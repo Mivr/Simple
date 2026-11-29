@@ -1,4 +1,4 @@
-load("@gate//rules:c.bzl", "c_library")
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
 
 c_library(
     name = "tokencheck",
@@ -13,3 +13,42 @@ c_library(
     ],
     visibility = ["PUBLIC"],
 )
+
+c_library(
+    name = "testkit",
+    srcs = [],
+    headers = ["tests/tkfx.h", "tests/tkfx_tokens.h"],
+    deps = [],
+    exported_deps = [":tokencheck"],
+)
+
+_FIXTURE = [
+    "tests/tkfx.c",
+    "tests/tk_moduli.c",
+    "tests/tk_table.c",
+    "tests/tk_tokens_1.c",
+    "tests/tk_tokens_2.c",
+    "tests/tk_tokens_3.c",
+]
+
+_DEPS = [":tokencheck", ":testkit"]
+
+c_test(name = "tokencheck_ok_test", srcs = ["tests/ok_test.c"] + _FIXTURE, deps = _DEPS)
+
+c_test(name = "tokencheck_order_test", srcs = ["tests/order_test.c"] + _FIXTURE, deps = _DEPS)
+
+c_test(name = "tokencheck_header_test", srcs = ["tests/header_test.c"] + _FIXTURE, deps = _DEPS)
+
+c_test(name = "tokencheck_shape_test", srcs = ["tests/shape_test.c"] + _FIXTURE, deps = _DEPS)
+
+c_test(name = "tokencheck_signature_test", srcs = ["tests/signature_test.c"] + _FIXTURE, deps = _DEPS)
+
+c_test(name = "tokencheck_claims_test", srcs = ["tests/claims_test.c"] + _FIXTURE, deps = _DEPS)
+
+c_test(name = "tokencheck_time_test", srcs = ["tests/time_test.c"] + _FIXTURE, deps = _DEPS)
+
+c_test(name = "tokencheck_verdict_test", srcs = ["tests/verdict_test.c"] + _FIXTURE, deps = _DEPS)
+
+c_test(name = "tokencheck_wipe_test", srcs = ["tests/wipe_test.c"] + _FIXTURE, deps = _DEPS)
+
+c_fuzz(name = "tokencheck_fuzz", srcs = ["tests/tokencheck_fuzz.c"] + _FIXTURE, deps = _DEPS)
