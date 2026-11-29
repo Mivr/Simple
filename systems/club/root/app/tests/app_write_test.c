@@ -95,7 +95,7 @@ static void t_a_read_only_call_appends_nothing(ctest_t *t) {
     CHECK(t, !fx_tool_error(fx_call_as(&g_app, k_ana, "list_people", "{\"include_removed\":true}")));
     CHECK_EQ_I64(t, fx_count(fx_list(&g_app)), 0);
     CHECK(t, !fx_tool_error(fx_call_as(&g_app, k_ana, "list_series", "{}")));
-    CHECK(t, fx_text_is(fx_call_as(&g_app, k_ana, "get_sync_status", "{}"), "No outside systems are connected.\n"));
+    CHECK(t, fx_text_starts(fx_call_as(&g_app, k_ana, "get_sync_status", "{}"), "1 outside system.\npos: "));
     CHECK_EQ_U64(t, log_bytes(), bytes);
     CHECK_EQ_U64(t, fx_fsyncs(), syncs);
 }
@@ -109,8 +109,8 @@ static void t_a_write_call_that_changes_nothing_appends_nothing(ctest_t *t) {
     CHECK(t, !fx_tool_error(r));
     CHECK(t, fx_text_starts(r, "No change.\n"));
     r = fx_call_as(&g_app, k_ana, "sync_now", "{}");
-    CHECK(t, fx_tool_error(r));
-    CHECK(t, fx_text_is(r, "Refused: no outside systems are connected."));
+    CHECK(t, !fx_tool_error(r));
+    CHECK(t, fx_text_starts(r, "Requested a sync of pos; it runs in the background.\n"));
     CHECK_EQ_U64(t, log_bytes(), bytes);
 }
 
@@ -210,7 +210,7 @@ static void t_replaying_the_new_log_gives_every_slice_byte_for_byte(ctest_t *t) 
             compared++;
         }
     }
-    CHECK_EQ_U64(t, compared, 12);
+    CHECK_EQ_U64(t, compared, 13);
 }
 
 enum { REGISTERED_TOOLS = 43 };

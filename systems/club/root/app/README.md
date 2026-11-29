@@ -21,9 +21,16 @@ of its own: the HTTPS client is the port `app_https_t`, the clocks are passed in
 | 5 | `catalog_module` | `postool_toolset` |
 | 6 | `resv_module` | |
 | 7 | `shifts_module` | |
+| 8 | `icashsync_module` | |
 
-No adapters yet (`app_adapters` is empty; the lead appends the `icash`, `d1` and `access` rows when their wire
-modules merge): `synctool` is bound with an empty list. All three lists are append-only (ruling 18): the index of a toolset and of
+| Order | Adapters |
+|---|---|
+| 0 | `icash_adapter` (`pos`, id 1, session 304 bytes) |
+
+`d1` is not registered: `systems/club/d1/d1wire` is still a stub (its `build` returns false, its `parse`
+`BAD_ANSWER`). Without its `ICASH_*` keys `icash` makes no call: its `build` refuses, the root answers `REFUSED` with
+status 0 and no exchange, `icashsync` reads that as "not configured" and asks again after 900 s, and
+`get_sync_status` says `not configured`. All three lists are append-only (ruling 18): the index of a toolset and of
 a tool in its table are written into `CLUB_CALLED`, so a new row goes at the end and a retired toolset keeps its row
 with `n_tools` 0. A row is one line in `src/registry.c` and one dep in `BUCK`.
 
@@ -276,3 +283,6 @@ to 16 bits, none after a transport failure), `app_net_guard_test` (requests answ
   pages with 300 syncs and requests in between; nothing runs during replay; no port; an oversized body),
   `app_tick_test`, `app_adapters_test` and `app_too_many_adapters_test` (`tests/netreg5.c`, five rows),
   `app_credentials_test` (every rule, with invented keys and fake values) and `app_import_poll_test` (real registry).
+- `app_icash_test` (real registry and the HTTPS fake): without credentials an hour of ticks makes no exchange and
+  appends nothing, `get_sync_status` says `not configured`, `sync_now` does not change that; with invented `ICASH_*`
+  keys the first exchange is the adapter's own login and a refused login shows in the status.

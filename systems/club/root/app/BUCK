@@ -41,6 +41,7 @@ c_library(
         "//systems/club/staff/shifts:shifts",
         "//systems/club/reservations/resvtool:resvtool",
         "//systems/club/staff/shifttool:shifttool",
+        "//systems/club/icash/icashsync:icashsync",
     ],
     exported_deps = [
         "//lib/base/ports:ports",
@@ -141,6 +142,8 @@ c_test(name = "app_tick_test", srcs = ["tests/app_tick_test.c", "tests/netreg.c"
 c_test(name = "app_adapters_test", srcs = ["tests/app_adapters_test.c", "tests/netreg.c"], deps = _NET_DEPS)
 
 c_test(name = "app_too_many_adapters_test", srcs = ["tests/app_too_many_adapters_test.c", "tests/netreg5.c"], deps = _NET_DEPS)
+
+c_test(name = "app_icash_test", srcs = ["tests/app_icash_test.c"], deps = _NET_DEPS)
 
 c_test(name = "app_credentials_test", srcs = ["tests/app_credentials_test.c"] + _FIXTURES, deps = _TEST_DEPS)
 
