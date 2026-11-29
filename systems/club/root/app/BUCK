@@ -3,12 +3,18 @@ load("@gate//rules:c.bzl", "c_library", "c_test")
 c_library(
     name = "app",
     srcs = [
+        "src/adapters.c",
         "src/bind.c",
         "src/caller.c",
+        "src/credentials.c",
         "src/import.c",
+        "src/importpoll.c",
+        "src/netqueue.c",
+        "src/netturn.c",
         "src/open.c",
         "src/registry.c",
         "src/serve.c",
+        "src/tick.c",
         "src/write.c",
     ],
     headers = [
@@ -93,3 +99,47 @@ c_test(
     srcs = ["tests/app_registry_test.c", "tests/appreg.c"] + _FIXTURES,
     deps = _TEST_DEPS,
 )
+
+c_library(
+    name = "netfx",
+    srcs = [
+        "tests/appfx.c",
+        "tests/appjwt.c",
+        "tests/netfx_https.c",
+        "tests/netfx_modules.c",
+        "tests/netfx_tool.c",
+        "tests/netfx_wire.c",
+    ],
+    headers = ["tests/netfx.h"],
+    deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/jdom:jdom",
+        "//lib/rt/rx:rx",
+        "//lib/sim/simclock:simclock",
+        "//lib/sim/simfs:simfs",
+        "//systems/club/calendar/cal:cal",
+    ],
+    exported_deps = [
+        ":app",
+        ":appfx",
+        "//lib/rt/ev:ev",
+        "//systems/club/base/kit:kit",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+_NET_DEPS = _TEST_DEPS + [":netfx"]
+
+c_test(name = "app_net_test", srcs = ["tests/app_net_test.c", "tests/netreg.c"], deps = _NET_DEPS)
+
+c_test(name = "app_net_guard_test", srcs = ["tests/app_net_guard_test.c", "tests/netreg.c"], deps = _NET_DEPS)
+
+c_test(name = "app_tick_test", srcs = ["tests/app_tick_test.c", "tests/netreg.c"], deps = _NET_DEPS)
+
+c_test(name = "app_adapters_test", srcs = ["tests/app_adapters_test.c", "tests/netreg.c"], deps = _NET_DEPS)
+
+c_test(name = "app_too_many_adapters_test", srcs = ["tests/app_too_many_adapters_test.c", "tests/netreg5.c"], deps = _NET_DEPS)
+
+c_test(name = "app_credentials_test", srcs = ["tests/app_credentials_test.c"] + _FIXTURES, deps = _TEST_DEPS)
+
+c_test(name = "app_import_poll_test", srcs = ["tests/app_import_poll_test.c"] + _FIXTURES, deps = _TEST_DEPS)

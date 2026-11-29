@@ -1,82 +1,107 @@
 # clubd: the club server
 
-The binary of the club system, and the pure parser of its command line (`clubd.h`, library `:args`). It binds the
-real ports (`lib/io/posix_fs`, `lib/io/posix_clock`, `lib/io/posix_listen`) to `systems/club/root/app` and runs
-the loop. All memory is one `static` struct in `src/main.c` (the `app_t` plus the ports and the parsed
-arguments).
+The binary of the club system and its library `:server` (`clubd.h`): the pure parser of the command line, the loop
+of `clubd serve` over a listener, clocks and the app, and the client of `clubd import`. `src/main.c` binds the real
+ports (`lib/io/posix_fs`, `lib/io/posix_clock`, `lib/io/posix_listen`, `lib/io/osal`, and `lib/io/httpsx` behind the
+app's HTTPS port) and holds all memory in one `static` struct. Everything else is tested through the ports with
+fakes. The contract is `plan/wave2/platform.md` sections 4.5 and 5 with the rulings of `plan/wave2.md` section 11.
 
 ## Command line
 
 ```
-clubd serve --dir D --port P [--origin O]...
+clubd serve --dir D --port P [--origin O]... [--credentials PATH]
 clubd import --dir D FILE
 ```
 
 - Options come in any order, each with one value; `FILE` is the one argument that does not start with `-`.
 - `--dir` is required and given once. `--port` is required for `serve` and given once, decimal `1..65535`
   (leading zeros allowed, no sign). `--origin` may be given up to 8 times (`CLUBD_ORIGINS_MAX`), only for
-  `serve`. `import` takes exactly one `FILE` and neither `--port` nor `--origin`.
-- Every value is 1 to `CLUBD_ARG_MAX` (4096) bytes. Anything else (an unknown command or option, a missing,
-  repeated or empty value, a ninth origin, a port out of range) prints
-  `usage: clubd serve --dir D --port P [--origin O]... | clubd import --dir D FILE` to standard error and exits 2.
+  `serve`. `--credentials` is optional, once, only for `serve`. `import` takes exactly one `FILE` and none of the
+  `serve` options.
+- Every value is 1 to `CLUBD_ARG_MAX` (4096) bytes. Anything else prints
+  `usage: clubd serve --dir D --port P [--origin O]... [--credentials PATH] | clubd import --dir D FILE` to standard
+  error and exits 2.
 
 `clubd_parse_args` fills the caller's `clubd_args_t` and returns its mode; on any error the struct is zeroed and
 the mode is `CLUBD_USAGE`. It keeps views into `argv`; it neither allocates nor copies.
 
-## import
-
-Opens the directory `D` (created when missing, mode 0700, only the last path component), opens and replays the
-log, then imports `FILE`, a name inside `D` read through the same `ports_kfs_t`. On success it prints
-`imported: commands N, facts appended M, rejected K` and exits 0. Any failure prints one line starting with
-`clubd:` to standard error (an import stopped midway also says what was done before it) and exits 1, or 3 when
-appending to the log failed. It must not run while a `serve` holds the same directory: nothing locks the log.
-
 ## serve
 
-Opens and replays like `import`, binds `127.0.0.1:P` (never another address), prints
-`serving http://127.0.0.1:P/mcp, events replayed N, torn bytes cut T` and serves one connection at a time:
+1. Clock, listener and HTTPS client (`httpsx_init` with the vendored roots, `User-Agent: simple-club/0.2`); a
+   failure prints one line and exits 1.
+2. The data directory `D` (created when missing, mode 0700). With `--credentials PATH`, `PATH` is split at its last
+   `/` (no `/`: the current directory), the directory is opened with a second `posix_fs_t` whose `mkdir` always fails
+   (a missing directory is never created), the file is read by `app_load_credentials` and the directory closed. A
+   refusal prints `clubd: ` and the app's text (`cannot read the credentials file`, `the credentials file is larger
+   than 16384 bytes`, `the credentials file is invalid at line N: ...`; never a value) and exits 1.
+3. `app_open` (replay), bind `127.0.0.1:P` (never another address), print
+   `serving http://127.0.0.1:P/mcp, events replayed N, torn bytes cut T`, then the loop.
 
-1. `plis_wait` (while no connection is open: at most 60 s, then again) and `plis_accept`.
-2. Read into the app's request buffer until `app_serve` has a reply, with a total deadline of 10 s from the
-   accept, waiting with `plis_wait_conn` for that connection to be readable (the listener is not part of the
-   wait) and the monotonic clock. A client that sends nothing or too slowly, or a connection error, is closed
-   at the deadline with no reply.
-3. Send the whole reply (at most 10 s), waiting with `plis_wait_conn` for the connection to be writable
-   whenever the send buffer is full. Every reply says `Connection: close`.
-4. After a refusal (a request not read to its end, for example `413` for an oversized body) read and discard
-   what the client still sends for up to 2 s or until it closes, so the close does not reset the connection
-   before the client has read the reply.
-5. Close the connection.
+### The loop (`clubd_turn`, `clubd_serve`)
 
-A bad request or a client error never ends the process. It ends (exit 1, one line) when the listener itself
-fails, and with exit 3 when appending to the event log failed: `app_serve` answers `APP_STOP`, `clubd` sends the
-`500`, closes the connection, prints
-`clubd: appending to the event log failed; stopping so that a restart replays the log` and exits, so that the
-service manager restarts it and the replay decides what reached the disk. After a connection on which a module
-emitted more than it declared (`app_take_fault`) it prints `clubd: a module emitted more than it declared` and keeps
-running. Stop it with a signal (`SIGTERM`); the log is consistent after every append, so there is nothing to flush.
+One thread. Per turn:
+
+1. `plis_wait` for 0 ms when an exchange or a refusal is pending, for 1,000 ms while the wall clock is unsynced,
+   else until the next tick, at most 1,000 ms.
+2. A ready connection is accepted and served: read into the app's request buffer until `app_serve` has a reply
+   (10 s from the accept, waiting with `plis_wait_conn` on that connection alone), send the whole reply (at most
+   10 s), after a refusal drain what the client still sends for up to 2 s, close. `APP_STOP` (a failed append) prints
+   `clubd: appending to the event log failed; stopping so that a restart replays the log` after the reply and ends
+   the loop with exit 3. After a request for which `app_wrote` is true, one extra tick (when the wall clock is synced);
+   it does not move the schedule.
+3. A due tick: the first turn after open, then 1,000 ms after the last periodic tick (no catch-up after a long
+   exchange), never while the wall clock is unsynced.
+4. `app_import_poll` with the monotonic now. A request that is not `<nonce> <FILE>` prints `clubd: ignored an import
+   request that is not "<nonce> <FILE>"`; a stale one `clubd: ignored an import request older than 300 s`; a disk
+   failure `clubd: an import request could not be handled: a disk read or write failed`. A failed append exits 3
+   after the result was written.
+5. One `app_net_turn` when `app_net_pending`. A failed append exits 3.
+
+After steps 2, 4 and 5 every `app_take_second_call` prints `clubd: adapter N asked for a second call` and a hub fault
+prints `clubd: a module emitted more than it declared`; both keep running. A broken listener prints
+`clubd: waiting for connections failed: the listener is broken` (exit 1). Stop the service with a signal; the log is
+consistent after every append.
+
+The HTTPS shim copies the six views of `club_request_t` into `httpsx_request_t` and maps `httpsx_rc_t` one to one onto
+`app_https_rc_t` (`HTTPSX_E_REQUEST` is `APP_HTTPS_REFUSED`). The deadline the app computes is on the same
+`posix_clock_t` the client was given.
+
+## import
+
+`clubd import --dir D FILE` hands the import to the `clubd serve` running on `D` and never touches the log:
+
+1. A `FILE` that cannot be sent (empty, over 64 bytes, or with a control byte) prints the line the service would
+   print, `clubd: import stopped: not a valid file name in the data directory after commands 0, facts appended 0,
+   rejected 0`, and exits 1 without writing anything.
+2. It removes a stale `import.result`, then writes `import.request` with `replace` (mode 0600): `<nonce> <FILE>\n`,
+   the nonce being its monotonic milliseconds.
+3. Every 200 ms (a timed wait on an `osal` condition nobody signals) for up to 300 s from the nonce it reads
+   `import.result`. Only a result that starts with its own nonce and a space and ends with LF is taken: the rest of
+   the line goes to standard output when it starts with `imported:` (exit 0), else to standard error (exit 1), and
+   the result file is removed. A result of another client is ignored.
+4. With no answer in time it removes `import.request` and prints `clubd: the running service did not answer within
+   300 s; is clubd serve running on this directory?` (exit 1). A request left by a client that died is ignored by the
+   service once it is older than 300 s.
 
 ## Exit codes
 
-0 done, 1 failure, 2 usage, 3 an append to the event log failed (`EXIT_LOG`).
+0 done, 1 failure, 2 usage, 3 an append to the event log failed (`CLUBD_EXIT_LOG`).
 
-When `app_open` refuses the modules (`APP_E_HUB`), the line names the hub's code and the module:
-`clubd: cannot open the event log: the modules do not compose into one runtime: hub code N in module M`.
+## Memory
 
-## Limits that come from `lib/io/posix_listen`
-
-- `plis_wait` always waits on the listener together with the open connections, so `clubd` uses it only when no
-  connection is open. While a connection is served it waits with `plis_wait_conn` on that connection alone, so a
-  second client queued on the listener does not wake it: the process sleeps (the connection waits in the OS
-  backlog until the first one is closed). Before this, such a hold cost about 9.6 s of CPU in 10 s.
-- There is no half-close; step 4 drains instead.
-
-## Output
-
-Only `write` on file descriptors 1 and 2.
+`g_clubd` is 20,586,112 bytes (measured with `nm` on the release binary): the `app_t` (19,746,944), the TLS arena
+of `httpsx` (`HTTPSX_HEAP_BYTES` 786,448), its request head and read buffers (16,384 each), `httpsx_t`
+(`HTTPSX_STATE_BYTES` 15,360), the credentials directory path (4,097), and the ports. The binary's `.bss` is
+20,598,120 bytes, `.data` 44.
 
 ## Layout
 
-- `clubd.h`, `src/args.c`: the argument parser (pure). `src/main.c`: the ports, `import`, `serve` and the loop.
-- `tests/args_test.c`: valid and invalid command lines, eight and nine origins, ports at and beyond the range,
-  overlong values.
+- `clubd.h`, `src/args.c` (the parser), `src/loop.c` (the turn), `src/conn.c` (one connection), `src/client.c`
+  (`clubd import`), `src/main.c` (the real ports, `serve`, `import`).
+- `tests/lisfx.c`: a scripted `plis_sys_t` whose waits advance the fake clock and whose connections arrive at given
+  monotonic times, and a capture of the printed lines. `tests/loopreg.c`: the invented registry of the app's tests.
+- `args_test`; `loop_test` (an hour of ticks, the extra tick after a write, none while unsynced, exit 3 on
+  `APP_STOP`, a broken listener, import requests); `loop_net_test` (one exchange per turn with requests between,
+  one tick after a 15 s exchange, the second-call line, exit 3 on a failed append inside `parse`); `client_test`
+  (with the service polled from the fake wait: the line and exit code, a failure line, a result of another client,
+  the 300 s give-up, names that cannot be sent, the request bytes).

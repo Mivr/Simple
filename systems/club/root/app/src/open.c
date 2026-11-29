@@ -87,8 +87,8 @@ static void reset(app_t *a) {
     a->n_pending_ = 0;
     a->n_toolsets_ = 0;
     a->faults_ = 0;
-    a->signals_dropped_ = 0;
     a->call_ = (club_call_t){0, 0};
+    app_net_reset(a);
     memset(&a->hub_report_, 0, sizeof a->hub_report_);
     a->hub_report_.module = HUB_NO_MODULE;
 }
@@ -96,6 +96,9 @@ static void reset(app_t *a) {
 static app_rc_t start(app_t *a, ports_kfs_t fs, const core_str_t *origins, size_t n_origins,
                       app_replay_t *replayed) {
     app_rc_t rc = open_hub(a);
+    if (rc == APP_OK) {
+        rc = app_open_adapters(a);
+    }
     if (rc == APP_OK) {
         rc = replay(a, fs, replayed);
     }

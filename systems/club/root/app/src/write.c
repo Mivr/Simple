@@ -79,6 +79,7 @@ static bool queue_called(app_t *a) {
     a->corr_ = (uint32_t)(next + a->n_pending_);
     queue(a, &e, a->corr_);
     a->written_ = true;
+    a->wrote_ = true;
     return true;
 }
 
@@ -103,18 +104,12 @@ static bool tool_facts(void *ctx, const ev_t *facts, size_t n) {
     return true;
 }
 
-static void drop_signal(void *ctx, const ev_t *signal) {
-    app_t *a = ctx;
-    (void)signal;
-    a->signals_dropped_++;
-}
-
 hub_out_t app_plain_out(app_t *a) {
-    return (hub_out_t){a, plain_facts, drop_signal};
+    return (hub_out_t){a, plain_facts, app_net_signal};
 }
 
 hub_out_t app_tool_out(app_t *a) {
-    return (hub_out_t){a, tool_facts, drop_signal};
+    return (hub_out_t){a, tool_facts, app_net_signal};
 }
 
 void app_count_run(app_t *a, hub_rc_t rc) {
