@@ -1,6 +1,4 @@
-#include "systems/club/feedback/requests/requests.h"
-
-enum { REQUESTS_TYPE_VERSION = 1 };
+#include "systems/club/feedback/requests/src/requests_internal.h"
 
 const ev_type_t requests_types[] = {
     {REQUESTS_OPEN, REQUESTS_TYPE_VERSION, EV_EPHEMERAL, 0, sizeof(requests_open_t), "requests.open"},
@@ -23,7 +21,10 @@ const size_t requests_n_types = sizeof(requests_types) / sizeof(requests_types[0
 _Static_assert(sizeof(requests_types) / sizeof(requests_types[0]) == 13, "five commands and eight facts");
 
 const ev_type_t *requests_row(uint16_t id) {
-    (void)id;
+    size_t i;
+    for (i = 0; i < sizeof(requests_types) / sizeof(requests_types[0]); i++) {
+        if (requests_types[i].id == id) return &requests_types[i];
+    }
     return NULL;
 }
 

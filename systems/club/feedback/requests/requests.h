@@ -15,8 +15,8 @@ enum {
     REQUESTS_COMMENTS_CAP = 4096,
     REQUESTS_CHANGES_CAP = 4096,
     REQUESTS_TITLE_MAX = 160,
-    REQUESTS_BODY_MAX = 1024,
-    REQUESTS_COMMENT_MAX = 256,
+    REQUESTS_BODY_MAX = 4096,
+    REQUESTS_COMMENT_MAX = 1024,
     REQUESTS_NOTE_MAX = 48
 };
 
@@ -241,11 +241,11 @@ _Static_assert(sizeof(requests_entry_t) == 216, "a request entry is 216 bytes");
 _Static_assert(offsetof(requests_entry_t, title_state) == 48, "requests_entry_t has no implicit padding");
 _Static_assert(offsetof(requests_entry_t, title) == 56, "requests_entry_t has no implicit padding");
 _Static_assert(sizeof(requests_slice_t) == 221192, "the list slice is 221192 bytes");
-_Static_assert(sizeof(requests_body_t) == 1032, "a body entry is 1032 bytes");
-_Static_assert(sizeof(requests_bodies_t) == 1056768, "the bodies slice is 1056768 bytes");
-_Static_assert(sizeof(requests_comment_entry_t) == 280, "a comment entry is 280 bytes");
+_Static_assert(sizeof(requests_body_t) == 4104, "a body entry is 4104 bytes");
+_Static_assert(sizeof(requests_bodies_t) == 4202496, "the bodies slice is 4202496 bytes");
+_Static_assert(sizeof(requests_comment_entry_t) == 1048, "a comment entry is 1048 bytes");
 _Static_assert(offsetof(requests_comment_entry_t, state) == 20, "requests_comment_entry_t has no implicit padding");
-_Static_assert(sizeof(requests_comments_t) == 1146888, "the comments slice is 1146888 bytes");
+_Static_assert(sizeof(requests_comments_t) == 4292616, "the comments slice is 4292616 bytes");
 _Static_assert(sizeof(requests_change_t) == 72, "a change entry is 72 bytes");
 _Static_assert(offsetof(requests_change_t, edits) == 23, "requests_change_t has no implicit padding");
 _Static_assert(sizeof(requests_history_t) == 294920, "the history slice is 294920 bytes");
