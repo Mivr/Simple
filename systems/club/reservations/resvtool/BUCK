@@ -1,0 +1,18 @@
+load("@gate//rules:c.bzl", "c_library")
+
+c_library(
+    name = "resvtool",
+    srcs = glob(["src/*.c"]),
+    headers = ["resvtool.h"] + glob(["src/*.h"]),
+    deps = [
+        "//lib/ds/textparts:textparts",
+        "//lib/fmt/eutime:eutime",
+        "//lib/fmt/jdom:jdom",
+        "//systems/club/calendar/cal:cal",
+        "//systems/club/reservations/resv:resv",
+    ],
+    exported_deps = [
+        "//systems/club/base/kit:kit",
+    ],
+    visibility = ["PUBLIC"],
+)
