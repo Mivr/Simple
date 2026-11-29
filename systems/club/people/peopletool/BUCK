@@ -1,4 +1,4 @@
-load("@gate//rules:c.bzl", "c_library")
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
 
 c_library(
     name = "peopletool",
@@ -14,4 +14,59 @@ c_library(
         "//systems/club/people/people:people",
     ],
     visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "ptfx",
+    srcs = [],
+    headers = ["tests/ptfx.h"],
+    deps = [],
+    exported_deps = [
+        ":peopletool",
+        "//lib/fmt/jdom:jdom",
+        "//systems/club/base/hub:hub",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+_TEST_DEPS = [
+    ":peopletool",
+    ":ptfx",
+    "//lib/base/core:core",
+    "//lib/fmt/jdom:jdom",
+    "//lib/fmt/mcp:mcp",
+    "//systems/club/base/hub:hub",
+    "//systems/club/people/people:people",
+]
+
+_FIXTURES = ["tests/ptfx.c"]
+
+c_test(name = "peopletool_table_test", srcs = ["tests/peopletool_table_test.c"] + _FIXTURES, deps = _TEST_DEPS)
+
+c_test(name = "peopletool_args_test", srcs = ["tests/peopletool_args_test.c"] + _FIXTURES, deps = _TEST_DEPS)
+
+c_test(name = "peopletool_list_test", srcs = ["tests/peopletool_list_test.c"] + _FIXTURES, deps = _TEST_DEPS)
+
+c_test(name = "peopletool_add_test", srcs = ["tests/peopletool_add_test.c"] + _FIXTURES, deps = _TEST_DEPS)
+
+c_test(name = "peopletool_update_test", srcs = ["tests/peopletool_update_test.c"] + _FIXTURES, deps = _TEST_DEPS)
+
+c_test(name = "peopletool_remove_test", srcs = ["tests/peopletool_remove_test.c"] + _FIXTURES, deps = _TEST_DEPS)
+
+c_test(
+    name = "peopletool_refusal_test",
+    srcs = ["tests/peopletool_refusal_test.c"] + _FIXTURES,
+    deps = _TEST_DEPS,
+)
+
+c_fuzz(
+    name = "peopletool_fuzz",
+    srcs = ["tests/peopletool_fuzz.c"],
+    deps = [
+        ":peopletool",
+        "//lib/base/core:core",
+        "//lib/fmt/jdom:jdom",
+        "//systems/club/base/hub:hub",
+        "//systems/club/people/people:people",
+    ],
 )
