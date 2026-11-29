@@ -1,0 +1,21 @@
+load("@gate//rules:c.bzl", "c_library")
+
+c_library(
+    name = "icashwire",
+    srcs = glob(["src/*.c"]),
+    headers = ["icashwire.h"] + glob(["src/*.h"]),
+    deps = [
+        "//lib/fmt/eutime:eutime",
+        "//lib/fmt/hmac:hmac",
+        "//lib/fmt/jpull:jpull",
+        "//lib/fmt/pct:pct",
+        "//systems/club/money/sales:sales",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/rt/ev:ev",
+        "//systems/club/base/kit:kit",
+        "//systems/club/pos/catalog:catalog",
+    ],
+    visibility = ["PUBLIC"],
+)
