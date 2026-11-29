@@ -12,8 +12,10 @@
 #include "systems/club/pos/catalog/catalog.h"
 #include "systems/club/pos/postool/postool.h"
 #include "systems/club/reservations/resv/resv.h"
+#include "systems/club/reservations/resvtool/resvtool.h"
 #include "systems/club/root/synctool/synctool.h"
 #include "systems/club/staff/shifts/shifts.h"
+#include "systems/club/staff/shifttool/shifttool.h"
 
 const club_module_t *const app_modules[] = {
     &cal_module,
@@ -35,6 +37,8 @@ const club_toolset_t *const app_toolsets[] = {
     &reqtool_toolset,
     &moneytool_toolset,
     &postool_toolset,
+    &resvtool_toolset,
+    &shifttool_toolset,
 };
 
 const size_t app_n_toolsets = sizeof app_toolsets / sizeof app_toolsets[0];

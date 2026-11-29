@@ -39,6 +39,8 @@ c_library(
         "//systems/club/pos/postool:postool",
         "//systems/club/reservations/resv:resv",
         "//systems/club/staff/shifts:shifts",
+        "//systems/club/reservations/resvtool:resvtool",
+        "//systems/club/staff/shifttool:shifttool",
     ],
     exported_deps = [
         "//lib/base/ports:ports",

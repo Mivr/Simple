@@ -316,3 +316,5 @@ below, this file wins. An implementer who finds another conflict stops and repor
     discards any half-received text of that record and field and starts the comparison and the assembly afresh,
     whatever state an interrupted earlier pull left. A text can therefore never be assembled from parts of two
     different pulls. (`reservations.md` 6.3 step 4 prefers "continue"; this ruling overrides it.)
+35. **Tool working memory in the root.** `APP_TOOLCTX_BYTES` is 1,048,576 (the header is changed): after ruling 33
+    the reservation and shift tool contexts hold their per-call buffers and no longer fit 16 KB.
