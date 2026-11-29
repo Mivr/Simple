@@ -26,9 +26,17 @@ clubd_exit_t clubd_fail(const clubd_say_t *say, const char *what, const char *wh
     return CLUBD_EXIT_FAIL;
 }
 
+static void say_app_line(void *ctx, core_str_t text) {
+    const clubd_say_t *say = ctx;
+    if (say->line != NULL) {
+        say->line(say->ctx, true, text);
+    }
+}
+
 void clubd_loop_init(clubd_loop_t *l, app_t *app, plis_t *lis, ports_clock_t mono, ports_wall_t wall,
                      clubd_say_t say) {
     *l = (clubd_loop_t){app, lis, mono, wall, say, 0};
+    app_use_log(app, (app_log_t){&l->say, say_app_line});
 }
 
 static uint64_t now_ms(const clubd_loop_t *l) {
@@ -151,8 +159,16 @@ clubd_exit_t clubd_turn(clubd_loop_t *l) {
     return code == CLUBD_RUNNING ? net_turn(l) : code;
 }
 
-clubd_exit_t clubd_serve(clubd_loop_t *l) {
+clubd_exit_t clubd_start(clubd_loop_t *l) {
     clubd_exit_t code = CLUBD_RUNNING;
+    for (size_t i = 0; i < APP_ADAPTERS_MAX && code == CLUBD_RUNNING && app_net_pending(l->app); i++) {
+        code = net_turn(l);
+    }
+    return code;
+}
+
+clubd_exit_t clubd_serve(clubd_loop_t *l) {
+    clubd_exit_t code = clubd_start(l);
     while (code == CLUBD_RUNNING) {
         code = clubd_turn(l);
     }

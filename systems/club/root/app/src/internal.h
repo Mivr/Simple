@@ -23,7 +23,21 @@ app_rc_t app_bind_toolsets(app_t *a);
 
 app_rc_t app_self_test(app_t *a);
 
-void app_read_caller(app_t *a);
+void app_take_unchecked_email(app_t *a, core_str_t token);
+
+bool app_check_caller(app_t *a);
+
+app_rc_t app_open_access(app_t *a);
+
+void app_access_start(app_t *a, int64_t now_utc);
+
+void app_access_reset(app_t *a);
+
+void app_access_log_request(app_t *a, tokencheck_verdict_t verdict);
+
+void app_access_log_keys(app_t *a, const club_net_done_t *done);
+
+bool app_is_access(const club_adapter_t *adapter);
 
 bool app_admit(void *ctx, size_t toolset, size_t tool, core_buf_t *text);
 

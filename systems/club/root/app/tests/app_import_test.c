@@ -18,7 +18,7 @@ static core_str_t name_of(const char *s) {
 }
 
 static bool open_app(app_t *a) {
-    return app_open(a, fx_fs(), NULL, 0, &g_replayed) == APP_OK;
+    return fx_access_log(a) && app_open(a, fx_fs(), NULL, 0, &g_replayed) == APP_OK;
 }
 
 static void first_file(void) {
@@ -262,6 +262,7 @@ static void t_a_corrupt_log_refuses_to_open(ctest_t *t) {
     static const char junk[40] = "not a log at all, only invented bytes..";
     CHECK(t, fx_start());
     CHECK(t, fx_write_raw("club.dlog", junk, sizeof junk));
+    CHECK(t, fx_access_log(&g_app));
     CHECK_EQ_I64(t, app_open(&g_app, fx_fs(), NULL, 0, &g_replayed), APP_E_CORRUPT);
     CHECK_EQ_I64(t, import_named(&g_app, "first.bin"), APP_E_ARG);
 }
@@ -277,6 +278,7 @@ static void t_a_log_holding_a_command_refuses_to_replay(ctest_t *t) {
     e.h.seq = 1;
     CHECK_EQ_I64(t, dlog_open(&l, fx_fs(), app_log_name(), 1, g_io, sizeof g_io, NULL, NULL, &n, &torn), DLOG_OK);
     CHECK_EQ_I64(t, dlog_append(&l, &e), DLOG_OK);
+    CHECK(t, fx_access_log(&g_app));
     CHECK_EQ_I64(t, app_open(&g_app, fx_fs(), NULL, 0, &g_replayed), APP_E_REPLAY);
 }
 
@@ -291,6 +293,7 @@ static void t_bad_open_arguments_are_refused(ctest_t *t) {
     CHECK_EQ_I64(t, app_open(&g_app, fx_fs(), origins, 9, &g_replayed), APP_E_ARG);
     CHECK_EQ_I64(t, app_open(&g_app, fx_fs(), NULL, 1, &g_replayed), APP_E_ARG);
     CHECK_EQ_I64(t, app_open(&g_app, fx_fs(), empty, 1, &g_replayed), APP_E_ARG);
+    CHECK(t, fx_access_log(&g_app));
     CHECK_EQ_I64(t, app_open(&g_app, fx_fs(), origins, 2, &g_replayed), APP_OK);
     CHECK_EQ_I64(t, app_import(NULL, NULL, 0, &g_counts), APP_E_ARG);
     CHECK_EQ_I64(t, app_import(&g_app, NULL, 96, &g_counts), APP_E_ARG);

@@ -172,6 +172,9 @@ static void exchange_oldest(app_t *a, ports_clock_t mono, ports_wall_t wall) {
         a->net_busy_adapter_ = c.wanted.adapter;
         run_call(a, &c, mono);
         a->net_busy_ = false;
+        if (app_is_access(c.adapter)) {
+            app_access_log_keys(a, &c.done);
+        }
     }
     c.done.now_utc = wall_now(wall);
     if (!a->dead_) {

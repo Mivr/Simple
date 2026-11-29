@@ -6,7 +6,7 @@
 #include "systems/club/root/app/tests/appfx.h"
 #include "systems/club/root/app/tests/netfx.h"
 
-enum { HOUR_S = 3600, ICASH_ID = 1 };
+enum { HOUR_S = 3600, ICASH_ID = 1, ICASH_TURNS_IN_AN_HOUR = HOUR_S / 900 + 1, HOURLY_KEY_FETCH = 1 };
 
 static const char k_ana[] = "ana@example.com";
 static const char k_icash[] = "ICASH_KEY=fake-key-1\n"
@@ -18,36 +18,36 @@ static const char k_icash[] = "ICASH_KEY=fake-key-1\n"
                               "ICASH_CASH_PAY_TYPES=1\n"
                               "ICASH_CARD_PAY_TYPES=2\n"
                               "ICASH_TIP_ITEMS=TIP1\n";
-static const char k_not_configured[] = "1 outside system.\n"
+static const char k_not_configured[] = "2 outside systems.\n"
                                        "pos: last successful pull never; last failure 2027-01-01 03:00: not "
-                                       "configured; waiting changes 0; failed changes 0; idle.\n";
+                                       "configured; waiting changes 0; failed changes 0; idle.\n"
+                                       "access: last successful pull 2027-01-01 03:00; last failure none; "
+                                       "waiting changes 0; failed changes 0; idle.\n";
 
 static const char k_denied[] = "{\"status\":0,\"error_message\":\"Access denied\"}";
 
 static app_t g_app;
 static app_replay_t g_replayed;
-static char g_why[256];
 
 static bool opened(void) {
     fxn_reset();
     if (!fx_start()) {
         return false;
     }
-    app_forget_credentials(&g_app);
     app_use_https(&g_app, fxn_https());
-    return app_open(&g_app, fx_fs(), NULL, 0, &g_replayed) == APP_OK;
+    app_use_clocks(&g_app, fx_mono(), fx_wall());
+    return fx_access_log(&g_app) && app_open(&g_app, fx_fs(), NULL, 0, &g_replayed) == APP_OK &&
+           fxn_take_keys(&g_app);
 }
 
 static bool configured(void) {
-    core_buf_t why;
     fxn_reset();
-    if (!fx_start() || !fx_write_raw("credentials", k_icash, sizeof k_icash - 1u) ||
-        !core_buf_init(&why, g_why, sizeof g_why) ||
-        app_load_credentials(&g_app, fx_fs(), core_str_from_cstr("credentials"), &why) != APP_OK) {
+    if (!fx_start() || !fx_credentials_with_access(&g_app, "log", k_icash)) {
         return false;
     }
     app_use_https(&g_app, fxn_https());
-    return app_open(&g_app, fx_fs(), NULL, 0, &g_replayed) == APP_OK;
+    app_use_clocks(&g_app, fx_mono(), fx_wall());
+    return app_open(&g_app, fx_fs(), NULL, 0, &g_replayed) == APP_OK && fxn_take_keys(&g_app);
 }
 
 static int64_t wall_now(void) {
@@ -58,7 +58,7 @@ static int64_t wall_now(void) {
 
 static size_t run_seconds(uint32_t seconds) {
     size_t net_turns = 0;
-    for (uint32_t second = 0; second <= seconds; second++) {
+    for (uint32_t slot = 0; slot <= seconds; slot++) {
         if (app_tick(&g_app, wall_now(), fx_mono_now()) != APP_OK) {
             return SIZE_MAX;
         }
@@ -68,7 +68,7 @@ static size_t run_seconds(uint32_t seconds) {
                 return SIZE_MAX;
             }
         }
-        if (second < seconds) {
+        if (slot < seconds) {
             fx_advance(1000);
         }
     }
@@ -91,7 +91,8 @@ static void t_without_credentials_an_hour_of_ticks_makes_no_call(ctest_t *t) {
     CHECK(t, opened());
     size = fx_file_size(app_log_name());
     net_turns = run_seconds(HOUR_S);
-    CHECK_EQ_U64(t, net_turns, HOUR_S / 900 + 1u);
+    CHECK_EQ_U64(t, net_turns, ICASH_TURNS_IN_AN_HOUR + HOURLY_KEY_FETCH);
+    CHECK_EQ_U64(t, fxn_key_fetches(), 1u + HOURLY_KEY_FETCH);
     CHECK_EQ_U64(t, fxn_calls(), 0);
     CHECK(t, !fxn_overcalled());
     CHECK_EQ_U64(t, fx_file_size(app_log_name()), size);
@@ -100,7 +101,7 @@ static void t_without_credentials_an_hour_of_ticks_makes_no_call(ctest_t *t) {
 static void t_without_credentials_the_status_says_not_configured(ctest_t *t) {
     core_str_t reply;
     CHECK(t, opened());
-    CHECK_EQ_U64(t, run_seconds(HOUR_S), HOUR_S / 900 + 1u);
+    CHECK_EQ_U64(t, run_seconds(HOUR_S), ICASH_TURNS_IN_AN_HOUR + HOURLY_KEY_FETCH);
     reply = fx_call_as(&g_app, k_ana, "get_sync_status", "{}");
     CHECK(t, !fx_tool_error(reply));
     CHECK(t, fx_text_is(reply, k_not_configured));

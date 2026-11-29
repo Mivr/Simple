@@ -11,6 +11,11 @@
 
 enum { FX_FILES = 8, FX_DATA = 1 << 20, FX_STORE = FX_DATA + (1 << 16), FX_RECORDS = 256, FX_JSON = 1 << 18 };
 enum { FX_COPY = 1 << 16, FX_RAW = 1 << 14, FX_HEADER = 1 << 13, FX_CALL = 1 << 12 };
+enum { FX_CREDENTIALS_FILES = 2, FX_CREDENTIALS_DATA = 1 << 15, FX_CREDENTIALS_STORE = 1 << 17 };
+
+static const char fx_credentials_name[] = "credentials";
+static const char fx_access_issuer_line[] = "ACCESS_ISSUER=https://club-team.example.net\n";
+static const char fx_access_audience_line[] = "ACCESS_AUDIENCE=0f1e2d3c4b5a69788796a5b4c3d2e1f0\n";
 
 static const char fx_default_caller[] = "ana@example.com";
 
@@ -27,6 +32,10 @@ static char g_copy[2][FX_COPY];
 static char g_raw[FX_RAW];
 static char g_header[FX_HEADER];
 static _Alignas(8) unsigned char g_log_io[DLOG_REC_BYTES * 8];
+static _Alignas(16) unsigned char g_credentials_store[FX_CREDENTIALS_STORE];
+static simfs_t g_credentials_sim;
+static char g_credentials[APP_CREDENTIALS_BYTES];
+static char g_credentials_why[256];
 static dlog_t g_reader;
 
 int64_t fx_now(void) {
@@ -39,6 +48,41 @@ bool fx_start(void) {
     simclock_init(&g_clock, 1);
     simclock_wall_set(&g_clock, fx_now_default, 0);
     return need != 0 && need <= sizeof g_store && simfs_init(&g_sim, g_store, need, FX_FILES, FX_DATA);
+}
+
+bool fx_credentials(app_t *a, const char *text) {
+    size_t need = simfs_storage_bytes(FX_CREDENTIALS_FILES, FX_CREDENTIALS_DATA);
+    core_str_t name = {fx_credentials_name, sizeof fx_credentials_name - 1u};
+    ports_kfs_t fs;
+    core_buf_t why;
+    if (need == 0 || need > sizeof g_credentials_store ||
+        !simfs_init(&g_credentials_sim, g_credentials_store, need, FX_CREDENTIALS_FILES, FX_CREDENTIALS_DATA)) {
+        return false;
+    }
+    fs = simfs_port(&g_credentials_sim);
+    return fs.ops->replace(fs.ctx, name, text, strlen(text), 0600) == PORTS_KFS_OK &&
+           core_buf_init(&why, g_credentials_why, sizeof g_credentials_why) &&
+           app_load_credentials(a, fs, name, &why) == APP_OK;
+}
+
+bool fx_credentials_with_access(app_t *a, const char *mode, const char *extra) {
+    core_buf_t b;
+    if (!core_buf_init(&b, g_credentials, sizeof g_credentials)) {
+        return false;
+    }
+    if (mode != NULL) {
+        core_buf_put_str(&b, core_str_from_cstr("ACCESS_MODE="));
+        core_buf_put_str(&b, core_str_from_cstr(mode));
+        core_buf_put_char(&b, '\n');
+    }
+    core_buf_put_str(&b, core_str_from_cstr(fx_access_issuer_line));
+    core_buf_put_str(&b, core_str_from_cstr(fx_access_audience_line));
+    core_buf_put_str(&b, core_str_from_cstr(extra));
+    return !core_buf_overflow(&b) && fx_credentials(a, core_buf_cstr(&b));
+}
+
+bool fx_access_log(app_t *a) {
+    return fx_credentials_with_access(a, "log", "");
 }
 
 ports_kfs_t fx_fs(void) {

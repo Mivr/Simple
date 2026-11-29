@@ -141,9 +141,13 @@ static clubd_exit_t open_app(clubd_t *c, const clubd_args_t *args, app_replay_t 
     if (load_credentials(c, args->credentials) != CLUBD_EXIT_OK) {
         return CLUBD_EXIT_FAIL;
     }
+    app_use_clocks(&c->app, posix_clock_port(&c->clock), posix_wall_port(&c->clock));
     rc = app_open(&c->app, posix_fs_port(&c->fs), args->origins, args->n_origins, replayed);
     if (rc == APP_E_HUB) {
         return fail_hub(&c->app);
+    }
+    if (rc == APP_E_ACCESS) {
+        return fail(app_access_problem_text(app_access_problem(&c->app)), NULL);
     }
     return rc == APP_OK ? CLUBD_EXIT_OK : fail("cannot open the event log", app_rc_text(rc));
 }

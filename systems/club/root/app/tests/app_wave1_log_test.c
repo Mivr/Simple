@@ -136,7 +136,7 @@ static bool opened_on_wave1_log(void) {
     }
     wave1_facts();
     fold_like_wave1();
-    return write_wave1_log() && app_open(&g_app, fx_fs(), NULL, 0, &g_replayed) == APP_OK;
+    return write_wave1_log() && fx_access_log(&g_app) && app_open(&g_app, fx_fs(), NULL, 0, &g_replayed) == APP_OK;
 }
 
 static void same_text(ctest_t *t, core_str_t got, core_str_t want) {
@@ -188,6 +188,7 @@ static void t_a_wave1_log_with_a_new_caller_replays_again_to_the_same_calendar(c
     core_str_t first;
     CHECK(t, opened_on_wave1_log());
     first = fx_keep(fx_tool_text(fx_list(&g_app)), 1);
+    CHECK(t, fx_access_log(&g_again));
     CHECK_EQ_I64(t, app_open(&g_again, fx_fs(), NULL, 0, &g_replayed), APP_OK);
     CHECK_EQ_U64(t, g_replayed.events, g_n_facts + 2u);
     a = app_slice(&g_app, CLUB_SLICE_CALENDAR, &na);

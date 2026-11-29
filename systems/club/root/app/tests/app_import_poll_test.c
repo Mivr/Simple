@@ -19,7 +19,8 @@ static bool opened_with_a_file(void) {
     fx_clear();
     fx_brand(1, "Invented Collective", "https://events.example/e/");
     fx_event(1, fx_now() + 86400, fx_now() + 90000, 1, "Invented Night");
-    return fx_write_records("night.bin") && app_open(&g_app, fx_fs(), NULL, 0, &g_replayed) == APP_OK;
+    return fx_write_records("night.bin") && fx_access_log(&g_app) &&
+           app_open(&g_app, fx_fs(), NULL, 0, &g_replayed) == APP_OK;
 }
 
 static bool request(const char *text) {

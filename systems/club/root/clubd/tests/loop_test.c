@@ -24,8 +24,10 @@ static bool started(void) {
         return false;
     }
     app_use_https(&g_app, fxn_https());
+    app_use_clocks(&g_app, fx_mono(), fx_wall());
     clubd_loop_init(&g_loop, &g_app, lisfx_listener(), fx_mono(), fx_wall(), lisfx_say());
-    return app_open(&g_app, fx_fs(), NULL, 0, &g_replayed) == APP_OK;
+    return fx_access_log(&g_app) && app_open(&g_app, fx_fs(), NULL, 0, &g_replayed) == APP_OK &&
+           clubd_start(&g_loop) == CLUBD_RUNNING && fxn_key_fetches() == 1 && !app_net_pending(&g_app);
 }
 
 static const char *call_request(const char *tool) {
@@ -78,7 +80,7 @@ static void t_ticks_come_once_a_second_over_an_hour(ctest_t *t) {
     CHECK_EQ_U64(t, lisfx_wait_asked(0), 0);
     CHECK_EQ_U64(t, lisfx_wait_asked(1), APP_TICK_MS);
     CHECK_EQ_U64(t, fx_file_size(app_log_name()), DLOG_HDR_BYTES);
-    CHECK_EQ_U64(t, lisfx_lines(), 0);
+    CHECK_EQ_U64(t, lisfx_lines_other_than("clubd: access keys ok "), 0);
 }
 
 static void t_a_write_gives_one_extra_tick_and_keeps_the_schedule(ctest_t *t) {
@@ -182,7 +184,7 @@ static void t_the_loop_runs_import_requests_and_reports_bad_ones(ctest_t *t) {
     CHECK(t, request_file(fx_mono_now() + 2u * APP_IMPORT_WAIT_MS, "two.bin"));
     CHECK_EQ_U64(t, turns(1), 1);
     CHECK(t, lisfx_said("clubd: ignored an import request older than 300 s"));
-    CHECK_EQ_U64(t, lisfx_lines(), 2);
+    CHECK_EQ_U64(t, lisfx_lines_other_than("clubd: access keys ok "), 2);
 }
 
 CTEST_SUITE("clubd_loop",

@@ -215,6 +215,14 @@ bool lisfx_said(const char *text) {
     return false;
 }
 
+size_t lisfx_lines_other_than(const char *prefix) {
+    size_t n = 0;
+    for (size_t i = 0; i < g_n_lines; i++) {
+        n += strncmp(g_lines[i], prefix, strlen(prefix)) == 0 ? 0u : 1u;
+    }
+    return n;
+}
+
 unsigned lisfx_status(const lisfx_conn_t *c) {
     return fx_status((core_str_t){c->reply, c->reply_len});
 }

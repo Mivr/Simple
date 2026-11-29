@@ -5,13 +5,15 @@
 #include "systems/club/root/app/tests/appfx.h"
 #include "systems/club/root/app/tests/netfx.h"
 
+enum { ACCESS_SESSION_CARVED = (sizeof(keywire_session_t) + 63u) / 64u * 64u };
+
 static app_t g_app;
 static app_replay_t g_replayed;
 
 static bool started(void) {
     fxn_reset();
     app_use_https(&g_app, fxn_https());
-    return fx_start();
+    return fx_start() && fx_access_log(&g_app);
 }
 
 static app_rc_t open_app(void) {
@@ -69,9 +71,9 @@ static void t_an_adapter_whose_sync_slice_has_no_fold_is_refused(ctest_t *t) {
 
 static void t_sessions_that_do_not_fit_together_are_refused(ctest_t *t) {
     CHECK(t, started());
-    fxn_pull_adapter.session_bytes = APP_SESSION_BYTES - 64u;
+    fxn_pull_adapter.session_bytes = APP_SESSION_BYTES - 64u - ACCESS_SESSION_CARVED;
     CHECK_EQ_I64(t, open_app(), APP_OK);
-    fxn_pull_adapter.session_bytes = APP_SESSION_BYTES - 63u;
+    fxn_pull_adapter.session_bytes = APP_SESSION_BYTES - 63u - ACCESS_SESSION_CARVED;
     CHECK_EQ_I64(t, open_app(), APP_E_ADAPTERS);
     fxn_pull_adapter.session_bytes = SIZE_MAX;
     CHECK_EQ_I64(t, open_app(), APP_E_ADAPTERS);

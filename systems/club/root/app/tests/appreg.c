@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "lib/base/core/buf.h"
+#include "systems/club/access/keysync/keysync.h"
 #include "systems/club/people/people/people.h"
 #include "systems/club/root/app/app.h"
 #include "systems/club/root/app/src/registry.h"
@@ -36,12 +37,12 @@ club_module_t fxr_tally;
 club_toolset_t fxr_tallytool;
 club_toolset_t fxr_spare;
 
-const club_module_t *const app_modules[] = {&fxr_first, &fxr_tally};
+const club_module_t *const app_modules[] = {&fxr_first, &fxr_tally, &keysync_module};
 const size_t app_n_modules = sizeof app_modules / sizeof app_modules[0];
 const club_toolset_t *const app_toolsets[] = {&fxr_tallytool, &fxr_spare};
 const size_t app_n_toolsets = sizeof app_toolsets / sizeof app_toolsets[0];
-const club_adapter_t *const app_adapters[] = {NULL};
-const size_t app_n_adapters = 0;
+const club_adapter_t *const app_adapters[] = {&access_adapter};
+const size_t app_n_adapters = sizeof app_adapters / sizeof app_adapters[0];
 
 static const ev_type_t k_types[] = {
     {TALLY_ADD, 1, EV_EPHEMERAL, 0, sizeof(tally_pair_t), "tally.add"},

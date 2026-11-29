@@ -22,10 +22,12 @@ of its own: the HTTPS client is the port `app_https_t`, the clocks are passed in
 | 6 | `resv_module` | |
 | 7 | `shifts_module` | |
 | 8 | `icashsync_module` | |
+| 9 | `keysync_module` | |
 
 | Order | Adapters |
 |---|---|
 | 0 | `icash_adapter` (`pos`, id 1, session 304 bytes) |
+| 1 | `access_adapter` (`access`, id 3, session 2,640 bytes: the proxy's key store) |
 
 `d1` is not registered: `systems/club/d1/d1wire` is still a stub (its `build` returns false, its `parse`
 `BAD_ANSWER`). Without its `ICASH_*` keys `icash` makes no call: its `build` refuses, the root answers `REFUSED` with
@@ -36,7 +38,7 @@ with `n_tools` 0. A row is one line in `src/registry.c` and one dep in `BUCK`.
 
 ## Memory
 
-`app_t` holds all the memory of the application, 19,746,944 bytes on LP64 (measured); no allocation. It holds pointers into
+`app_t` holds all the memory of the application, 20,804,928 bytes on LP64 (measured); no allocation. It holds pointers into
 itself, so it must not be moved after `app_open`. Only the binary's main file declares one (`static`).
 
 | Part | Bytes |
@@ -54,14 +56,15 @@ itself, so it must not be moved after `app_open`. Only the binary's main file de
 | pending facts of one input (`APP_BATCH_MAX` = 256 events) and their framing (`APP_BATCH_BYTES`) | 24,576 + 26,624 |
 | file and log I/O (`APP_IO_BYTES`) | 24,960 |
 | `hub_t` | about 24 KiB |
-| tool contexts (`APP_TOOLCTX_BYTES`) | 16,384 |
-| JWT scratch (`CLAIMS_SCRATCH_BYTES`) and email (`APP_EMAIL_MAX` + 1) | 12,288 + 255 |
+| tool contexts (`APP_TOOLCTX_BYTES`, ruling 35) | 1,048,576 |
+| token check scratch (`TOKENCHECK_SCRATCH_BYTES`: claims, signature, RSA work; also the claims scratch of log mode) and email (`APP_EMAIL_MAX` + 1) | 37,376 + 255 |
+| `tokencheck_result_t`, copies of `ACCESS_ISSUER` and `ACCESS_AUDIENCE`, one log line (`APP_ACCESS_LINE_MAX`) | 408 + 261 + 128 + 768 |
 
 ## app_open
 
 1. `hub_open` over the registry into `slices_`; a refusal is `APP_E_HUB`, and `app_hub_refusal` gives the hub's code
    and the name of the module at fault (`none` when no module is). Then the adapters are checked and their sessions
-   carved (below); the executor queue starts empty.
+   carved (below); the executor queue starts empty. Then the access configuration (below): `APP_E_ACCESS`.
 2. Replay of `club.dlog` (`app_log_name`, created when missing): every record goes to `hub_replay`; anything but
    `HUB_OK` (a command or an unknown type in the log) stops with `APP_E_REPLAY`. Nothing else runs meanwhile.
 3. Bind: for each toolset in registry order, `ctx_bytes` rounded up to 64 is carved from `toolctx_` and zeroed, and
@@ -73,6 +76,8 @@ itself, so it must not be moved after `app_open`. Only the binary's main file de
    otherwise.
 5. Self-test: one legacy `tools/list` through `mcp_handle` with the app's buffers must answer 200 (a bad schema, a
    duplicate tool name or a list larger than `APP_BODY_CAP` is `APP_E_TOOLS`).
+6. When the wall clock set with `app_use_clocks` is synced, `KEYSYNC_WANTED {now, START}` is pushed once through the
+   hub (access.md 4.6); otherwise it is pushed by the first `app_tick`, before that tick. Never during replay.
 
 | Result | When |
 |---|---|
@@ -80,20 +85,71 @@ itself, so it must not be moved after `app_open`. Only the binary's main file de
 | `APP_E_ARG` | NULL `a` or `replayed`, a port without ops, more than 8 origins, a NULL or empty origin |
 | `APP_E_HUB`, `APP_E_BIND`, `APP_E_TOOLS` | above |
 | `APP_E_ADAPTERS` | more than `APP_ADAPTERS_MAX` (4) adapters, a NULL row, two with one id, a NULL `name`, `build`, `parse` or `status`, a `sync_slice` no fold writes, or sessions that do not fit `APP_SESSION_BYTES` together |
+| `APP_E_ACCESS` | a missing or invalid `ACCESS_*` key, or a registry without `keysync_module` and `access_adapter`; `app_access_problem` says which |
 | `APP_E_IO`, `APP_E_CORRUPT`, `APP_E_REPLAY` | the directory failed, the log is damaged other than at its tail, a record does not replay |
 
 After a failure the app is closed: imports return `APP_E_ARG`, `app_serve` answers `500`. Opening again starts from
 the log.
 
+## The access check (`plan/wave2/access.md` sections 3 to 5)
+
+Configuration, read from the credentials file at `app_open` and copied into `app_t` (so a later
+`app_forget_credentials` does not change the check):
+
+| Key | Value | Absent | `app_access_problem_text` when refused |
+|---|---|---|---|
+| `ACCESS_ISSUER` | `https://` and a host (`keywire_issuer_host`) | refused | `the credentials file lacks ACCESS_ISSUER` / `ACCESS_ISSUER must be https:// followed by a host name` |
+| `ACCESS_AUDIENCE` | 1..128 bytes of 0x21..0x7E | refused | `the credentials file lacks ACCESS_AUDIENCE` / `ACCESS_AUDIENCE must be 1 to 128 printable ASCII characters` |
+| `ACCESS_MODE` | exactly `log` or `enforce` | `enforce` | `ACCESS_MODE must be log or enforce` |
+
+The keys are checked in this order, then the registry (`the access adapter is not registered`). The texts never
+hold a value; `clubd` prints them after `clubd: ` and exits 1. Without any credentials file `app_open` is
+`APP_E_ACCESS` with `the credentials file lacks ACCESS_ISSUER`: the service fails closed (access.md departure 4).
+
+Per request, before routing, when the header `Cf-Access-Jwt-Assertion` is present: `tokencheck_run` over the access
+adapter's key store (`keywire_store` of its session, the one session the root reads), the request's wall seconds,
+the configuration and `check_`. The RSA check never runs while an exchange is open: a request served while
+`app_net_turn` is inside the port (only a reentrant port could do that) gets the verdict `internal` without a check.
+A verdict `no_keys` or `kid_unknown` pushes `KEYSYNC_WANTED {now, NO_KEYS or UNKNOWN_KEY}` through the hub; the
+reactor starts at most one fetch a minute (and per back-off while the proxy fails) and nothing reaches the log.
+Then one log line (below), then by mode:
+
+| Class of the verdict | `enforce` | `log` |
+|---|---|---|
+| no header | no caller | as before: no caller |
+| `PASS` | caller = the verified `email` | as before: the unchecked `email` claim (`claims_string`) |
+| `FORGED` (shape, algorithm, kid form, signature, issuer, audience, time claims' form) | `403`, no body; routing and MCP are not run, for every method | as before |
+| `UNCHECKABLE` (no keys, unknown kid, unsynced clock, internal) | no caller, `admit`: `Refused: the server cannot check sign-ins right now. Try again in a minute.` | as before |
+| `STALE` (expired, not yet valid, 60 s allowance) | no caller, `admit`: `Refused: the sign-in has expired or is not valid yet. Sign in again, then retry.` | as before |
+| `NO_EMAIL` | no caller, `admit`: `Refused: the sign-in carries no usable email address.` | as before |
+
+`initialize`, `server/discover` and `tools/list` are served to every caller but a forged one. The result of the
+check (`result_`) and the claims scratch are zeroed after each request; nothing about a token is kept or stored.
+
+### What is logged
+
+Through the port set with `app_use_log` (kept across opens; `clubd` binds it to standard error):
+
+```
+clubd: access <log|enforce> verdict=<word> kid=<kid|-> exp_in=<seconds|-> email=<yes|no> suppressed=<n>
+clubd: access keys <ok|failed: <words>> http=<status> keys=<n> skipped=<s> dropped=<d> kids=<kid>,<kid>|-
+```
+
+The first, one per request that carried the header, at most `APP_ACCESS_LOG_LINES` (10) per
+`APP_ACCESS_LOG_WINDOW_MS` (60,000) of the monotonic clock set with `app_use_clocks` (none set: time 0); the lines
+over that are counted and the next line printed carries the count. `kid` is the token's kid when well formed,
+`exp_in` is `exp` minus now when `exp` was read, `email` is whether the verdict is `ok`. The second after every
+call of the access adapter, with the outcome words of `synctool`. Never logged: the token or a segment of it, the
+email, any other claim value, `ACCESS_ISSUER`, `ACCESS_AUDIENCE`.
+
 ## The caller
 
-Per request the header `Cf-Access-Jwt-Assertion` is read and its payload member `email` taken with `claims_string`;
-the email is kept only on `CLAIMS_OK` (at most `APP_EMAIL_MAX` bytes). The signature is not checked yet. For every
-`tools/call` (and nothing else) `mcp` calls the app's `admit`:
+For every `tools/call` (and nothing else) `mcp` calls the app's `admit`:
 
 | Case | Answer (a tool error, HTTP 200, nothing written) |
 |---|---|
-| no email kept | `Refused: no signed-in caller. This server answers tool calls only for requests that pass its sign-in proxy.` |
+| no email kept, no access refusal | `Refused: no signed-in caller. This server answers tool calls only for requests that pass its sign-in proxy.` |
+| no email kept, an access refusal (above) | its text |
 | no people module | `Refused: this server has no people list.` |
 | unknown email that `people_email_ok` refuses, or that no `people.add` can hold | `Refused: the sign-in email cannot be used here.` |
 | unknown email, people list full (`PEOPLE_CAP`) | `Refused: the caller could not be added to the people list, because it is full.` |
@@ -258,7 +314,9 @@ not open). `app_take_fault(a)` is true once after a hub fault. `app_rc_text(rc)`
 ## Layout
 
 - `app.h`: the struct, the limits and the operations. `src/registry.c`: the rows. `src/open.c`: hub, replay,
-  server, open. `src/bind.c`: toolsets and self-test. `src/caller.c`: the email and `admit`. `src/write.c`:
+  server, open. `src/bind.c`: toolsets and self-test. `src/caller.c`: the unchecked email of log mode and `admit`.
+  `src/access.c`: the access configuration, the start push, the per-request check and the trigger.
+  `src/accesslog.c`: the log port, the limiter, both log lines and the problem texts. `src/write.c`:
   pending facts, `CLUB_CALLED`, the sink, the batch append. `src/import.c`, `src/serve.c`. `src/tick.c`: ticks and
   `app_wrote`. `src/adapters.c`: adapter checks and sessions. `src/netqueue.c`: the signal callback, refusals and
   notes. `src/netturn.c`: one exchange. `src/credentials.c`: the file and `club_config_t`. `src/importpoll.c`: the
@@ -286,3 +344,20 @@ to 16 bits, none after a transport failure), `app_net_guard_test` (requests answ
 - `app_icash_test` (real registry and the HTTPS fake): without credentials an hour of ticks makes no exchange and
   appends nothing, `get_sync_status` says `not configured`, `sync_now` does not change that; with invented `ICASH_*`
   keys the first exchange is the adapter's own login and a refused login shows in the status.
+- Access (access.md 6.4): `tests/accessfx.c` holds the public 2048- and 4096-bit test moduli as two invented key
+  documents and five tokens signed by `systems/club/access/tokencheck/tests` (copied, never a private key);
+  `tests/accessrun.c` opens an app with a log capture and builds requests. The HTTPS fake answers the key fetch
+  (`GET https://club-team.example.net/cdn-cgi/access/certs`) on its own, outside its script, so every scripted test
+  keeps its order. `app_access_open_test` (each `APP_E_ACCESS` case, the mode default, the start fetch and its line,
+  an unsynced start), `app_access_test` (enforce: a full session with a write recorded under the verified email, 403
+  without body on `initialize`, `tools/list` and `tools/call`, the three `admit` texts, expiry edges, an unknown kid
+  and the one-a-minute trigger, a withdrawn key, a start without network, no check inside an exchange, replay),
+  `app_access_log_test` (log mode answers as before for every verdict, the line forms, no token, email or claim
+  bytes in any line, the limiter and `suppressed`), `app_no_access_test` (`tests/noaccessreg.c`: no access adapter).
+- Adaptations the start-up rule forced on the older tests: every opened app is given `ACCESS_MODE=log` with an
+  invented issuer and audience (`fx_access_log`, `fx_credentials_with_access`); the invented registries
+  (`appreg.c`, `netreg.c`, `clubd/tests/loopreg.c`) gain `keysync_module` and `access_adapter`; tests that drive the
+  executor set the clocks and let the start fetch finish before their script (`fxn_take_keys`, `clubd_start`); the
+  key document names the invented kid of `tests/appjwt.c`, so its unsigned tokens are `signature` (no trigger); counts
+  that include the access adapter (registry pins, sessions that fit, probe done counts, printed lines, slices compared
+  after replay, which leave out the access slice that a restart starts from zero) follow.

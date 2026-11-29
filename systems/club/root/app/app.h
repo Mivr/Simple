@@ -14,6 +14,8 @@
 #include "lib/rt/dlog/dlog.h"
 #include "lib/rt/ev/ev.h"
 #include "systems/club/base/hub/hub.h"
+#include "systems/club/access/keywire/keywire.h"
+#include "systems/club/access/tokencheck/tokencheck.h"
 #include "systems/club/base/kit/kit.h"
 
 enum {
@@ -48,7 +50,10 @@ enum {
     APP_IMPORT_WAIT_MS = 300000,
     APP_IMPORT_POLL_MS = 200,
     APP_IMPORT_REQUEST_MAX = 128,
-    APP_IMPORT_LINE_MAX = 320
+    APP_IMPORT_LINE_MAX = 320,
+    APP_ACCESS_LOG_LINES = 10,
+    APP_ACCESS_LOG_WINDOW_MS = 60000,
+    APP_ACCESS_LINE_MAX = 768
 };
 
 _Static_assert(APP_IO_BYTES % sizeof(ev_t) == 0, "the import reads whole command records");
@@ -72,8 +77,26 @@ typedef enum {
     APP_E_TOOLS,
     APP_E_ADAPTERS,
     APP_E_CREDENTIALS,
-    APP_E_STALE
+    APP_E_STALE,
+    APP_E_ACCESS
 } app_rc_t;
+
+typedef enum { APP_ACCESS_ENFORCE = 0, APP_ACCESS_LOG } app_access_mode_t;
+
+typedef enum {
+    APP_ACCESS_FINE = 0,
+    APP_ACCESS_NO_ISSUER,
+    APP_ACCESS_NO_AUDIENCE,
+    APP_ACCESS_BAD_MODE,
+    APP_ACCESS_BAD_ISSUER,
+    APP_ACCESS_BAD_AUDIENCE,
+    APP_ACCESS_NOT_REGISTERED
+} app_access_problem_t;
+
+typedef struct {
+    void *ctx;
+    void (*line)(void *ctx, core_str_t text);
+} app_log_t;
 
 typedef enum {
     APP_HTTPS_OK = 0,
@@ -144,6 +167,19 @@ typedef struct {
     size_t n_pending_;
     uint32_t faults_;
     app_https_t https_;
+    app_log_t log_;
+    ports_clock_t mono_;
+    ports_wall_t wall_;
+    tokencheck_config_t access_config_;
+    const keywire_store_t *access_keys_;
+    const char *access_refusal_;
+    uint64_t access_window_ms_;
+    uint32_t access_lines_;
+    uint32_t access_suppressed_;
+    app_access_mode_t access_mode_;
+    app_access_problem_t access_problem_;
+    bool access_started_;
+    tokencheck_result_t result_;
     size_t session_at_[APP_ADAPTERS_MAX];
     club_net_wanted_t net_queue_[APP_ADAPTERS_MAX];
     size_t n_net_;
@@ -170,8 +206,11 @@ typedef struct {
     _Alignas(64) unsigned char arena_mem_[APP_ARENA_CAP];
     _Alignas(8) unsigned char io_[APP_IO_BYTES];
     _Alignas(8) unsigned char batch_io_[APP_BATCH_BYTES];
-    _Alignas(8) unsigned char claims_[CLAIMS_SCRATCH_BYTES];
+    _Alignas(16) unsigned char check_[TOKENCHECK_SCRATCH_BYTES];
     char email_[APP_EMAIL_MAX + 1];
+    char access_issuer_[TOKENCHECK_ISSUER_MAX];
+    char access_audience_[TOKENCHECK_AUDIENCE_MAX];
+    char access_line_[APP_ACCESS_LINE_MAX];
     char inbox_[APP_INBOX_CAP];
     char text_[APP_TEXT_CAP];
     char body_[APP_BODY_CAP];
@@ -229,3 +268,13 @@ core_str_t app_import_result_name(void);
 bool app_import_line(app_rc_t rc, const app_import_t *counts, core_buf_t *out);
 
 app_rc_t app_import_poll(app_t *a, uint64_t now_ms);
+
+void app_use_clocks(app_t *a, ports_clock_t mono, ports_wall_t wall);
+
+void app_use_log(app_t *a, app_log_t log);
+
+app_access_problem_t app_access_problem(const app_t *a);
+
+const char *app_access_problem_text(app_access_problem_t problem);
+
+app_access_mode_t app_access_mode(const app_t *a);

@@ -1,8 +1,13 @@
 #include <string.h>
 
 #include "lib/base/core/buf.h"
+#include "systems/club/root/app/tests/accessfx.h"
 #include "systems/club/root/app/tests/appfx.h"
 #include "systems/club/root/app/tests/netfx.h"
+
+enum { FXN_KEY_PATH_BYTES = 21 };
+
+static const char k_key_path[] = "/cdn-cgi/access/certs";
 
 static fxn_answer_t g_script[FXN_SCRIPT_MAX];
 static fxn_seen_t g_seen[FXN_SCRIPT_MAX];
@@ -10,6 +15,11 @@ static uint32_t g_retry_after[FXN_SCRIPT_MAX];
 static size_t g_n_script;
 static size_t g_calls;
 static bool g_overcalled;
+static fxn_answer_t g_keys;
+static fxn_seen_t g_key_seen;
+static size_t g_key_fetches;
+static void (*g_during)(void *ctx);
+static void *g_during_ctx;
 
 void fxn_reset_https(void) {
     memset(g_script, 0, sizeof g_script);
@@ -18,6 +28,31 @@ void fxn_reset_https(void) {
     g_n_script = 0;
     g_calls = 0;
     g_overcalled = false;
+}
+
+void fxn_reset_keys(void) {
+    g_keys = (fxn_answer_t){APP_HTTPS_OK, 200, fxa_doc_one, strlen(fxa_doc_one), 0};
+    memset(&g_key_seen, 0, sizeof g_key_seen);
+    g_key_fetches = 0;
+    g_during = NULL;
+    g_during_ctx = NULL;
+}
+
+void fxn_keys_answer(app_https_rc_t rc, uint16_t status, const char *body) {
+    g_keys = (fxn_answer_t){rc, status, body, body == NULL ? 0u : strlen(body), 0};
+}
+
+size_t fxn_key_fetches(void) {
+    return g_key_fetches;
+}
+
+const fxn_seen_t *fxn_key_seen(void) {
+    return &g_key_seen;
+}
+
+void fxn_during_exchange(void (*during)(void *ctx), void *ctx) {
+    g_during = during;
+    g_during_ctx = ctx;
 }
 
 void fxn_script(const fxn_answer_t *answers, size_t n) {
@@ -70,19 +105,12 @@ static void remember(fxn_seen_t *s, const club_request_t *request, uint64_t dead
     s->now_ms = fx_mono().ops->now_ms(fx_mono().ctx);
 }
 
-static app_https_rc_t answer(void *ctx, const club_request_t *request, uint64_t deadline_ms, char *body,
-                             size_t cap, app_https_answer_t *out) {
-    const fxn_answer_t *a;
-    (void)ctx;
-    if (g_calls >= g_n_script) {
-        g_overcalled = true;
-        g_calls++;
-        return APP_HTTPS_UNREACHABLE;
-    }
-    a = &g_script[g_calls];
-    out->retry_after_s = g_retry_after[g_calls];
-    remember(&g_seen[g_calls], request, deadline_ms);
-    g_calls++;
+static bool for_keys(const club_request_t *request) {
+    return core_str_eq(request->host, core_str_from_cstr(fxa_issuer_host)) &&
+           core_str_eq(request->path, (core_str_t){k_key_path, FXN_KEY_PATH_BYTES});
+}
+
+static app_https_rc_t give(const fxn_answer_t *a, char *body, size_t cap, app_https_answer_t *out) {
     fx_advance(a->takes_ms);
     if (a->rc != APP_HTTPS_OK) {
         return a->rc;
@@ -96,6 +124,40 @@ static app_https_rc_t answer(void *ctx, const club_request_t *request, uint64_t 
     out->status = a->status;
     out->body_len = a->body_len;
     return APP_HTTPS_OK;
+}
+
+static app_https_rc_t answer(void *ctx, const club_request_t *request, uint64_t deadline_ms, char *body,
+                             size_t cap, app_https_answer_t *out) {
+    const fxn_answer_t *a;
+    (void)ctx;
+    if (g_during != NULL) {
+        g_during(g_during_ctx);
+    }
+    if (for_keys(request)) {
+        remember(&g_key_seen, request, deadline_ms);
+        g_key_fetches++;
+        return give(&g_keys, body, cap, out);
+    }
+    if (g_calls >= g_n_script) {
+        g_overcalled = true;
+        g_calls++;
+        return APP_HTTPS_UNREACHABLE;
+    }
+    a = &g_script[g_calls];
+    out->retry_after_s = g_retry_after[g_calls];
+    remember(&g_seen[g_calls], request, deadline_ms);
+    g_calls++;
+    return give(a, body, cap, out);
+}
+
+bool fxn_take_keys(app_t *a) {
+    size_t before = g_key_fetches;
+    for (size_t i = 0; i < APP_ADAPTERS_MAX && app_net_pending(a); i++) {
+        if (app_net_turn(a, fx_mono(), fx_wall()) != APP_OK) {
+            return false;
+        }
+    }
+    return g_key_fetches > before && !app_net_pending(a);
 }
 
 app_https_t fxn_https(void) {

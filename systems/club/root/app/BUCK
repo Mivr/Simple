@@ -3,6 +3,8 @@ load("@gate//rules:c.bzl", "c_library", "c_test")
 c_library(
     name = "app",
     srcs = [
+        "src/access.c",
+        "src/accesslog.c",
         "src/adapters.c",
         "src/bind.c",
         "src/caller.c",
@@ -42,6 +44,7 @@ c_library(
         "//systems/club/reservations/resvtool:resvtool",
         "//systems/club/staff/shifttool:shifttool",
         "//systems/club/icash/icashsync:icashsync",
+        "//systems/club/access/keysync:keysync",
     ],
     exported_deps = [
         "//lib/base/ports:ports",
@@ -50,6 +53,8 @@ c_library(
         "//lib/fmt/mcp:mcp",
         "//lib/rt/dlog:dlog",
         "//lib/rt/ev:ev",
+        "//systems/club/access/keywire:keywire",
+        "//systems/club/access/tokencheck:tokencheck",
         "//systems/club/base/hub:hub",
         "//systems/club/base/kit:kit",
     ],
@@ -72,6 +77,7 @@ c_library(
 _TEST_DEPS = [
     ":app",
     ":appfx",
+    "//systems/club/access/keysync:keysync",
     "//lib/base/core:core",
     "//lib/base/ports:ports",
     "//lib/fmt/jdom:jdom",
@@ -106,6 +112,8 @@ c_test(
 c_library(
     name = "netfx",
     srcs = [
+        "tests/accessfx.c",
+        "tests/accessrun.c",
         "tests/appfx.c",
         "tests/appjwt.c",
         "tests/netfx_https.c",
@@ -113,7 +121,7 @@ c_library(
         "tests/netfx_tool.c",
         "tests/netfx_wire.c",
     ],
-    headers = ["tests/netfx.h"],
+    headers = ["tests/accessfx.h", "tests/netfx.h"],
     deps = [
         "//lib/base/core:core",
         "//lib/fmt/jdom:jdom",
@@ -144,6 +152,14 @@ c_test(name = "app_adapters_test", srcs = ["tests/app_adapters_test.c", "tests/n
 c_test(name = "app_too_many_adapters_test", srcs = ["tests/app_too_many_adapters_test.c", "tests/netreg5.c"], deps = _NET_DEPS)
 
 c_test(name = "app_icash_test", srcs = ["tests/app_icash_test.c"], deps = _NET_DEPS)
+
+c_test(name = "app_access_open_test", srcs = ["tests/app_access_open_test.c", "tests/netreg.c"], deps = _NET_DEPS)
+
+c_test(name = "app_access_test", srcs = ["tests/app_access_test.c", "tests/netreg.c"], deps = _NET_DEPS)
+
+c_test(name = "app_access_log_test", srcs = ["tests/app_access_log_test.c", "tests/netreg.c"], deps = _NET_DEPS)
+
+c_test(name = "app_no_access_test", srcs = ["tests/app_no_access_test.c", "tests/noaccessreg.c"], deps = _NET_DEPS)
 
 c_test(name = "app_credentials_test", srcs = ["tests/app_credentials_test.c"] + _FIXTURES, deps = _TEST_DEPS)
 

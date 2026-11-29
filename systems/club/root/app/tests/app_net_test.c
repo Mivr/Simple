@@ -19,16 +19,15 @@ static bool opened(void) {
     if (!fx_start()) {
         return false;
     }
-    app_forget_credentials(&g_app);
     app_use_https(&g_app, fxn_https());
-    return app_open(&g_app, fx_fs(), NULL, 0, &g_replayed) == APP_OK;
+    app_use_clocks(&g_app, fx_mono(), fx_wall());
+    return fx_access_log(&g_app) && app_open(&g_app, fx_fs(), NULL, 0, &g_replayed) == APP_OK &&
+           fxn_take_keys(&g_app);
 }
 
 static bool with_credentials(void) {
     core_buf_t why;
-    return fx_write_raw("credentials", k_credentials, sizeof k_credentials - 1u) &&
-           core_buf_init(&why, g_why, sizeof g_why) &&
-           app_load_credentials(&g_app, fx_fs(), core_str_from_cstr("credentials"), &why) == APP_OK;
+    return core_buf_init(&why, g_why, sizeof g_why) && fx_credentials_with_access(&g_app, "log", k_credentials);
 }
 
 static bool ask(uint8_t adapter, uint16_t op, uint32_t call, uint32_t deadline_ms) {
@@ -177,7 +176,9 @@ static void t_a_second_call_for_a_busy_adapter_is_answered_limited(ctest_t *t) {
 static void t_a_call_for_an_unknown_adapter_is_answered_limited(ctest_t *t) {
     const club_net_done_t *d;
     uint8_t adapter = 0;
+    uint32_t before;
     CHECK(t, opened());
+    before = fxn_done_count(&g_app, FXN_UNKNOWN_ID);
     fxn_script(NULL, 0);
     CHECK(t, ask(FXN_UNKNOWN_ID, FXN_OP_PAGE, 5, 0));
     CHECK(t, app_net_pending(&g_app));
@@ -185,7 +186,7 @@ static void t_a_call_for_an_unknown_adapter_is_answered_limited(ctest_t *t) {
     CHECK_EQ_U64(t, adapter, FXN_UNKNOWN_ID);
     CHECK_EQ_I64(t, turn(), APP_OK);
     d = fxn_last_done(&g_app, FXN_UNKNOWN_ID);
-    CHECK_EQ_U64(t, fxn_done_count(&g_app, FXN_UNKNOWN_ID), 1);
+    CHECK_EQ_U64(t, fxn_done_count(&g_app, FXN_UNKNOWN_ID), before + 1u);
     CHECK_EQ_U64(t, d->call, 5);
     CHECK_EQ_U64(t, d->outcome, CLUB_NET_LIMITED);
     CHECK_EQ_U64(t, d->http_status, 0);

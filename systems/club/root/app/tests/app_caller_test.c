@@ -18,7 +18,7 @@ static app_import_t g_counts;
 static ev_t g_log[FX_LOG_MAX];
 
 static bool opened(void) {
-    return fx_start() && app_open(&g_app, fx_fs(), NULL, 0, &g_replayed) == APP_OK;
+    return fx_start() && fx_access_log(&g_app) && app_open(&g_app, fx_fs(), NULL, 0, &g_replayed) == APP_OK;
 }
 
 static const people_slice_t *people(void) {
