@@ -1,4 +1,5 @@
-#pragma once
+#ifndef RESV_SRC_INTERNAL_H
+#define RESV_SRC_INTERNAL_H
 
 #include "systems/club/calendar/cal/cal.h"
 #include "systems/club/reservations/resv/resv.h"
@@ -74,3 +75,4 @@ void resv_react_request(const resv_ctx_t *c);
 void resv_react_apply(const resv_ctx_t *c);
 void resv_react_fail(const resv_ctx_t *c);
 void resv_booking_id(resv_request_t *r);
+#endif

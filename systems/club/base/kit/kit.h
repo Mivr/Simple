@@ -1,4 +1,5 @@
-#pragma once
+#ifndef KIT_H
+#define KIT_H
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -240,3 +241,4 @@ size_t club_id_to_uuid_text(const uint8_t id[CLUB_ID_BYTES], char *text, size_t 
 
 const void *club_slice(const club_env_t *env, uint8_t slice);
 club_submit_rc_t club_submit(const club_env_t *env, const ev_t *command, ev_t *facts, size_t cap, size_t *n_facts);
+#endif

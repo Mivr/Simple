@@ -1,4 +1,5 @@
-#pragma once
+#ifndef APP_TESTS_APPFX_H
+#define APP_TESTS_APPFX_H
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -65,3 +66,4 @@ bool fx_lists(core_str_t response, size_t i, const char *name);
 size_t fx_read_log(ev_t *out, size_t cap);
 
 const char *fx_jwt(const char *payload_json);
+#endif

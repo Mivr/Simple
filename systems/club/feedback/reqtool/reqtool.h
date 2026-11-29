@@ -1,4 +1,5 @@
-#pragma once
+#ifndef REQTOOL_H
+#define REQTOOL_H
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -38,3 +39,4 @@ typedef struct {
 } reqtool_ctx_t;
 
 extern const club_toolset_t reqtool_toolset;
+#endif

@@ -1,4 +1,5 @@
-#pragma once
+#ifndef ICASHSYNC_SRC_INTERNAL_H
+#define ICASHSYNC_SRC_INTERNAL_H
 
 #include "systems/club/icash/icashsync/icashsync.h"
 
@@ -26,3 +27,4 @@ uint32_t icash_add_saturating(uint32_t total, uint32_t more);
 
 void icash_fold_ended(icash_slice_t *sync, const ev_t *event);
 void icash_react_listed(const void *const *slices, const ev_t *event, rx_emit_t *out);
+#endif

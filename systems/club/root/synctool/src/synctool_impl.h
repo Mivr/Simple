@@ -1,4 +1,5 @@
-#pragma once
+#ifndef SYNCTOOL_SRC_IMPL_H
+#define SYNCTOOL_SRC_IMPL_H
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -40,3 +41,4 @@ void synctool_put_time(core_buf_t *text, int64_t utc);
 void synctool_put_outcome(core_buf_t *text, uint8_t outcome);
 
 void synctool_put_status_line(core_buf_t *text, const club_env_t *env, const club_adapter_t *adapter);
+#endif

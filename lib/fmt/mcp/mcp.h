@@ -1,4 +1,5 @@
-#pragma once
+#ifndef MCP_H
+#define MCP_H
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -50,3 +51,4 @@ typedef struct {
 
 bool mcp_handle(const mcp_server_t *srv, const mcp_in_t *in, core_arena_t *scratch, core_buf_t *text_scratch,
                 core_buf_t *body, mcp_out_t *out);
+#endif

@@ -1,4 +1,5 @@
-#pragma once
+#ifndef APP_SRC_INTERNAL_H
+#define APP_SRC_INTERNAL_H
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -52,3 +53,4 @@ const club_adapter_t *app_adapter_by_id(uint8_t id, size_t *index);
 void *app_session(app_t *a, size_t index);
 
 bool app_run_plain(app_t *a, const ev_t *input);
+#endif

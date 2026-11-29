@@ -1,4 +1,5 @@
-#pragma once
+#ifndef REQTOOL_TESTS_RTFX_H
+#define REQTOOL_TESTS_RTFX_H
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -63,3 +64,4 @@ const char *rtfx_expected(void);
 
 const char *rtfx_repeat(const char *unit, size_t times);
 const char *rtfx_join(const char *first, const char *second);
+#endif

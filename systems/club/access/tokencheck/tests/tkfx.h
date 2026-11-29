@@ -1,4 +1,5 @@
-#pragma once
+#ifndef TOKENCHECK_TESTS_TKFX_H
+#define TOKENCHECK_TESTS_TKFX_H
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -78,3 +79,4 @@ void tkfx_replace_raw(tkfx_segment_t segment, const uint8_t *raw, size_t len);
 void tkfx_build(const char *header, const char *payload, const uint8_t *sig, size_t sig_len);
 
 core_str_t tkfx_view(const char *text);
+#endif

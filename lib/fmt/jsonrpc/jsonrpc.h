@@ -1,4 +1,5 @@
-#pragma once
+#ifndef JSONRPC_H
+#define JSONRPC_H
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -36,3 +37,4 @@ void jsonrpc_result_end(json_writer_t *w);
 
 void jsonrpc_error(json_writer_t *w, const jsonrpc_id_t *id, int32_t code, core_str_t message,
                    const core_str_t *data_supported, size_t n_supported);
+#endif

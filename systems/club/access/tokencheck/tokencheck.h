@@ -1,4 +1,5 @@
-#pragma once
+#ifndef TOKENCHECK_H
+#define TOKENCHECK_H
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -75,3 +76,4 @@ tokencheck_verdict_t tokencheck_run(core_str_t token, const keywire_store_t *key
 tokencheck_class_t tokencheck_class(tokencheck_verdict_t verdict);
 
 const char *tokencheck_word(tokencheck_verdict_t verdict);
+#endif

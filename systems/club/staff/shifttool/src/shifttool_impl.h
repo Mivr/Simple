@@ -1,4 +1,5 @@
-#pragma once
+#ifndef SHIFTTOOL_SRC_IMPL_H
+#define SHIFTTOOL_SRC_IMPL_H
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -156,3 +157,4 @@ void shifttool_put_followers(shifttool_call_t *c, const uint8_t series[CLUB_ID_B
 bool shifttool_read_lines(const shifttool_call_t *c, shifts_line_t *lines, uint8_t *n);
 bool shifttool_list_positions(void *ctx, const json_value_t *args, core_buf_t *text, bool *is_error);
 bool shifttool_set_position(void *ctx, const json_value_t *args, core_buf_t *text, bool *is_error);
+#endif

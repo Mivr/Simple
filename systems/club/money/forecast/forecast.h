@@ -1,4 +1,5 @@
-#pragma once
+#ifndef FORECAST_H
+#define FORECAST_H
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -95,3 +96,4 @@ void forecast_react(const void *const *slices, const ev_t *e, rx_emit_t *out);
 
 const forecast_t *forecast_night(const forecast_slice_t *s, int32_t night);
 bool forecast_full(const forecast_slice_t *s);
+#endif

@@ -1,4 +1,5 @@
-#pragma once
+#ifndef SYNCTOOL_H
+#define SYNCTOOL_H
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -17,3 +18,4 @@ typedef struct {
 extern const club_toolset_t synctool_toolset;
 
 bool synctool_use_adapters(void *ctx, const club_adapter_t *const *adapters, size_t n);
+#endif

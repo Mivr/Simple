@@ -1,4 +1,5 @@
-#pragma once
+#ifndef SHIFTTOOL_TESTS_STFX_H
+#define SHIFTTOOL_TESTS_STFX_H
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -54,3 +55,4 @@ club_env_t stfx_env(void);
 
 bool stfx_save(void);
 bool stfx_restore(void);
+#endif

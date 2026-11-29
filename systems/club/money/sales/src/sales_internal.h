@@ -1,4 +1,5 @@
-#pragma once
+#ifndef SALES_SRC_INTERNAL_H
+#define SALES_SRC_INTERNAL_H
 
 #include "systems/club/money/sales/sales.h"
 
@@ -21,3 +22,4 @@ sales_kept_t sales_kept_of(const sales_receipt_t *receipt);
 bool sales_kept_matches(const sales_kept_t *kept, const sales_receipt_t *receipt);
 void sales_tally_add(sales_night_t *night, const sales_kept_t *kept);
 void sales_tally_remove(sales_night_t *night, const sales_kept_t *kept);
+#endif

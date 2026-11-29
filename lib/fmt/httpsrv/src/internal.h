@@ -1,4 +1,5 @@
-#pragma once
+#ifndef HTTPSRV_SRC_INTERNAL_H
+#define HTTPSRV_SRC_INTERNAL_H
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -52,3 +53,4 @@ bool hs_field_syntax(const char *buf, hs_line_t line, core_str_t *name, core_str
 httpsrv_rc_t hs_parse_head(hs_parse_t *p);
 httpsrv_rc_t hs_check_framing(const hs_parse_t *p);
 httpsrv_rc_t hs_parse_body(hs_parse_t *p, size_t *consumed);
+#endif

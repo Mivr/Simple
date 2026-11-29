@@ -1,4 +1,5 @@
-#pragma once
+#ifndef PEOPLETOOL_SRC_IMPL_H
+#define PEOPLETOOL_SRC_IMPL_H
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -77,3 +78,4 @@ bool peopletool_list_people(void *ctx, const json_value_t *args, core_buf_t *tex
 bool peopletool_add_person(void *ctx, const json_value_t *args, core_buf_t *text, bool *is_error);
 bool peopletool_update_person(void *ctx, const json_value_t *args, core_buf_t *text, bool *is_error);
 bool peopletool_remove_person(void *ctx, const json_value_t *args, core_buf_t *text, bool *is_error);
+#endif

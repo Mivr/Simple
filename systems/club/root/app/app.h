@@ -1,4 +1,5 @@
-#pragma once
+#ifndef APP_H
+#define APP_H
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -278,3 +279,4 @@ app_access_problem_t app_access_problem(const app_t *a);
 const char *app_access_problem_text(app_access_problem_t problem);
 
 app_access_mode_t app_access_mode(const app_t *a);
+#endif

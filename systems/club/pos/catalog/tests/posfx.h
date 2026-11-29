@@ -1,4 +1,5 @@
-#pragma once
+#ifndef CATALOG_TESTS_POSFX_H
+#define CATALOG_TESTS_POSFX_H
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -68,3 +69,4 @@ uint8_t posfx_change_mask(const pos_slice_t *catalog, uint32_t key);
 uint32_t posfx_change_pos_id(const pos_slice_t *catalog, uint32_t key);
 bool posfx_is(core_str_t text, const char *expected);
 rx_wiring_t posfx_wiring(void);
+#endif

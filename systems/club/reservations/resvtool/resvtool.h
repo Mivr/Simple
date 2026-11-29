@@ -1,4 +1,5 @@
-#pragma once
+#ifndef RESVTOOL_H
+#define RESVTOOL_H
 
 #include "systems/club/base/kit/kit.h"
 #include "systems/club/calendar/cal/cal.h"
@@ -20,3 +21,4 @@ typedef struct {
 } resvtool_ctx_t;
 
 extern const club_toolset_t resvtool_toolset;
+#endif

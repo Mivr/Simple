@@ -1,4 +1,5 @@
-#pragma once
+#ifndef HUB_H
+#define HUB_H
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -124,3 +125,4 @@ club_sink_t hub_sink(hub_sink_t *s);
 hub_out_t hub_memlog_out(hub_memlog_t *m);
 
 hub_rc_t hub_memlog_replay(hub_t *h, const hub_memlog_t *m);
+#endif

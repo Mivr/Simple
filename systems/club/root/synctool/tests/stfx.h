@@ -1,4 +1,5 @@
-#pragma once
+#ifndef SYNCTOOL_TESTS_STFX_H
+#define SYNCTOOL_TESTS_STFX_H
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -58,3 +59,4 @@ bool stfx_call_into(size_t tool, const char *args_json, char *text, size_t cap, 
 synctool_ctx_t *stfx_ctx(void);
 
 const club_env_t *stfx_env(void);
+#endif

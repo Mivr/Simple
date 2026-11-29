@@ -1,4 +1,5 @@
-#pragma once
+#ifndef HTTPSX_TESTS_KIT_H
+#define HTTPSX_TESTS_KIT_H
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -71,3 +72,4 @@ const char *kit_out(void);
 const char *kit_in(void);
 bool kit_all_zero(const void *p, size_t n);
 bool kit_holds(const void *hay, size_t n, const char *needle);
+#endif

@@ -1,4 +1,5 @@
-#pragma once
+#ifndef KEYSYNC_TESTS_KSFX_H
+#define KEYSYNC_TESTS_KSFX_H
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -44,3 +45,4 @@ typedef struct {
 size_t ksfx_simulate(const ksfx_plan_t *plan, int64_t *starts, size_t cap);
 
 size_t ksfx_react(const keysync_slice_t *s, const ev_t *input, ev_t *out, uint8_t cap);
+#endif

@@ -1,4 +1,5 @@
-#pragma once
+#ifndef POSTOOL_TESTS_PTFX_H
+#define POSTOOL_TESTS_PTFX_H
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -57,3 +58,4 @@ uint16_t ptfx_fact_type(size_t index);
 pos_change_set_t ptfx_change_set(size_t index);
 pos_rejected_t ptfx_rejected(size_t index);
 uint32_t ptfx_key(uint32_t pos_id);
+#endif

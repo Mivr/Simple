@@ -1,4 +1,5 @@
-#pragma once
+#ifndef MONEYTOOL_TESTS_MTFX_H
+#define MONEYTOOL_TESTS_MTFX_H
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -39,3 +40,4 @@ bool mtfx_example_week(void);
 
 const char *mtfx_call(const char *tool, const char *arguments, bool *is_error);
 size_t mtfx_text_len(void);
+#endif

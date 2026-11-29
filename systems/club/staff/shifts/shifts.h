@@ -1,4 +1,5 @@
-#pragma once
+#ifndef SHIFTS_H
+#define SHIFTS_H
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -313,3 +314,4 @@ size_t shifts_of_person(const shifts_slice_t *s, const cal_slice_t *cal, uint32_
                         int64_t to_utc, shifts_person_shift_t *out, size_t cap);
 core_str_t shifts_note(const shifts_slice_t *s, const uint8_t event[CLUB_ID_BYTES], uint8_t position, uint8_t slot);
 bool shifts_store_full(const shifts_slice_t *s);
+#endif

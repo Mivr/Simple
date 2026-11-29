@@ -1,4 +1,5 @@
-#pragma once
+#ifndef POSTOOL_SRC_INTERNAL_H
+#define POSTOOL_SRC_INTERNAL_H
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -124,3 +125,4 @@ bool postool_tool_update_product(void *ctx, const json_value_t *args, core_buf_t
 bool postool_tool_remove_product(void *ctx, const json_value_t *args, core_buf_t *text, bool *is_error);
 bool postool_tool_restore_product(void *ctx, const json_value_t *args, core_buf_t *text, bool *is_error);
 bool postool_tool_get_product_change(void *ctx, const json_value_t *args, core_buf_t *text, bool *is_error);
+#endif

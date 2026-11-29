@@ -1,4 +1,5 @@
-#pragma once
+#ifndef PEOPLETOOL_TESTS_PTFX_H
+#define PEOPLETOOL_TESTS_PTFX_H
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -33,3 +34,4 @@ bool ptfx_fact_is_rejected(size_t i, uint8_t reason, uint32_t person, uint32_t h
 
 const people_slice_t *ptfx_slice(void);
 peopletool_ctx_t *ptfx_ctx(void);
+#endif

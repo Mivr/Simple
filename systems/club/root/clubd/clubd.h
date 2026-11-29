@@ -1,4 +1,5 @@
-#pragma once
+#ifndef CLUBD_H
+#define CLUBD_H
 
 #include <stdbool.h>
 #include <stdint.h>
@@ -75,3 +76,4 @@ clubd_exit_t clubd_start(clubd_loop_t *l);
 clubd_exit_t clubd_serve(clubd_loop_t *l);
 
 clubd_exit_t clubd_import(clubd_client_t *c, core_str_t file);
+#endif

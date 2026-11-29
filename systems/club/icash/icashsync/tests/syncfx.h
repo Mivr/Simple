@@ -1,4 +1,5 @@
-#pragma once
+#ifndef ICASHSYNC_TESTS_SYNCFX_H
+#define ICASHSYNC_TESTS_SYNCFX_H
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -68,3 +69,4 @@ void sfx_pos_change_failed(uint32_t change);
 void sfx_sales_receipt(uint32_t receipt, uint8_t status, int64_t complete_utc);
 void sfx_sales_taken(int64_t up_to_utc);
 void sfx_cal_event(uint8_t tag, int64_t start_utc, int64_t end_utc, uint8_t status, uint8_t brand);
+#endif

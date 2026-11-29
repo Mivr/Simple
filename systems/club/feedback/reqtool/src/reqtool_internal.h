@@ -1,4 +1,5 @@
-#pragma once
+#ifndef REQTOOL_SRC_INTERNAL_H
+#define REQTOOL_SRC_INTERNAL_H
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -126,3 +127,4 @@ void reqtool_put_failure(const reqtool_run_t *run, const reqtool_result_t *resul
 void reqtool_put_history(const reqtool_run_t *run, uint32_t id);
 void reqtool_put_comments(const reqtool_run_t *run, uint32_t id, size_t newest);
 size_t reqtool_comment_total(const reqtool_ctx_t *ctx, uint32_t id);
+#endif

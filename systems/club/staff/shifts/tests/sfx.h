@@ -1,4 +1,5 @@
-#pragma once
+#ifndef SHIFTS_TESTS_SFX_H
+#define SHIFTS_TESTS_SFX_H
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -76,3 +77,4 @@ void sfx_replay(const sfx_world_t *w, shifts_slice_t *out);
 rx_wiring_t sfx_wiring(void);
 int64_t sfx_start(unsigned event);
 bool sfx_scene(sfx_world_t *w);
+#endif

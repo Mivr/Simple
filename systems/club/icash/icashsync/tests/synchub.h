@@ -1,4 +1,5 @@
-#pragma once
+#ifndef ICASHSYNC_TESTS_SYNCHUB_H
+#define ICASHSYNC_TESTS_SYNCHUB_H
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -99,3 +100,4 @@ bool shub_one_call_per_second(void);
 const shub_call_t *shub_last_call(void);
 
 bool shub_replay_rebuilds(void);
+#endif

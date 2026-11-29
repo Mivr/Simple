@@ -1,4 +1,5 @@
-#pragma once
+#ifndef CALTOOL_TESTS_CTHUB_H
+#define CALTOOL_TESTS_CTHUB_H
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -40,3 +41,4 @@ const cal_slice_t *cth_slice(void);
 caltool_bound_t *cth_bound(void);
 club_env_t *cth_env(void);
 club_call_t *cth_call_info(void);
+#endif

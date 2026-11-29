@@ -1,4 +1,5 @@
-#pragma once
+#ifndef SHIFTS_SRC_COMMAND_H
+#define SHIFTS_SRC_COMMAND_H
 
 #include "systems/club/people/people/people.h"
 #include "systems/club/staff/shifts/src/shifts_internal.h"
@@ -40,3 +41,4 @@ void shifts_react_unassign(const shifts_cmd_t *c);
 void shifts_react_add(const shifts_cmd_t *c);
 void shifts_react_remove(const shifts_cmd_t *c);
 void shifts_react_note(const shifts_cmd_t *c);
+#endif

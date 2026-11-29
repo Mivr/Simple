@@ -1,4 +1,5 @@
-#pragma once
+#ifndef PEOPLE_SRC_INTERNAL_H
+#define PEOPLE_SRC_INTERNAL_H
 
 #include "systems/club/people/people/people.h"
 
@@ -14,3 +15,4 @@ void people_emit(rx_emit_t *out, const ev_t *command, uint16_t type, const void 
 void people_reject(rx_emit_t *out, const ev_t *command, uint32_t person, uint32_t holder, uint8_t reason);
 bool people_decoded(rx_emit_t *out, const ev_t *command, void *payload, size_t n);
 void people_react_add(const people_slice_t *s, const ev_t *command, rx_emit_t *out);
+#endif

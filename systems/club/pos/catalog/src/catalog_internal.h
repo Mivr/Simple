@@ -1,4 +1,5 @@
-#pragma once
+#ifndef CATALOG_SRC_INTERNAL_H
+#define CATALOG_SRC_INTERNAL_H
 
 #include "systems/club/pos/catalog/catalog.h"
 
@@ -67,3 +68,4 @@ void pos_react_change_done(const pos_reply_t *reply);
 void pos_react_change_refused(const pos_reply_t *reply);
 void pos_react_request_add(const pos_reply_t *reply);
 void pos_react_request_change(const pos_reply_t *reply);
+#endif

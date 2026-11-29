@@ -1,4 +1,5 @@
-#pragma once
+#ifndef RS256_H
+#define RS256_H
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -39,3 +40,4 @@ bool rs256_key_ok(const rs256_key_t *key);
 
 rs256_rc_t rs256_verify(const rs256_key_t *key, const uint8_t *msg, size_t msg_len, const uint8_t *sig,
                         size_t sig_len, void *work, size_t work_cap, size_t *work_used);
+#endif

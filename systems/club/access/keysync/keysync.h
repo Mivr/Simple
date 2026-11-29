@@ -1,4 +1,5 @@
-#pragma once
+#ifndef KEYSYNC_H
+#define KEYSYNC_H
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -117,3 +118,4 @@ bool keysync_may_trigger(const keysync_slice_t *s, int64_t now_utc);
 bool keysync_status(const void *sync_slice, club_sync_status_t *out);
 
 bool keysync_make_wanted(ev_t *command, int64_t now_utc, keysync_reason_t reason);
+#endif

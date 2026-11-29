@@ -1,4 +1,5 @@
-#pragma once
+#ifndef REQUESTS_H
+#define REQUESTS_H
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -286,3 +287,4 @@ size_t requests_comments_of(const requests_comments_t *c, uint32_t request, size
                             const requests_comment_entry_t **out, size_t cap, size_t *total);
 bool requests_comment_complete(const requests_comment_entry_t *c);
 core_str_t requests_comment_text(const requests_comment_entry_t *c);
+#endif

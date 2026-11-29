@@ -1,4 +1,5 @@
-#pragma once
+#ifndef D1WIRE_H
+#define D1WIRE_H
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -196,3 +197,4 @@ size_t d1wire_normalized_email(core_str_t email, char *out, size_t cap);
 
 uint8_t d1wire_error_verdict(core_str_t message, int64_t code, uint16_t http_status, uint8_t kind,
                              char reason[RESV_REASON_BYTES]);
+#endif

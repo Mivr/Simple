@@ -1,4 +1,5 @@
-#pragma once
+#ifndef MONEYTOOL_SRC_IMPL_H
+#define MONEYTOOL_SRC_IMPL_H
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -84,3 +85,4 @@ bool moneytool_set_night_forecast(void *ctx, const json_value_t *args, core_buf_
 void moneytool_write_night(const moneytool_ctx_t *ctx, int32_t night, core_buf_t *text);
 void moneytool_write_range(const moneytool_ctx_t *ctx, int32_t from_night, int32_t to_night, uint32_t offset,
                            core_buf_t *text);
+#endif

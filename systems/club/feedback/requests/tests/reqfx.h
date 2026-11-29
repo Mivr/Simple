@@ -1,4 +1,5 @@
-#pragma once
+#ifndef REQUESTS_TESTS_REQFX_H
+#define REQUESTS_TESTS_REQFX_H
 
 #include "systems/club/feedback/requests/requests.h"
 
@@ -44,3 +45,4 @@ uint8_t rfx_set(rfx_store_t *st, uint32_t request, uint32_t by, uint8_t status, 
 uint8_t rfx_change(rfx_store_t *st, uint32_t request, uint32_t by, const char *title, const char *body);
 core_str_t rfx_str(const char *text);
 bool rfx_str_is(core_str_t s, const char *text);
+#endif

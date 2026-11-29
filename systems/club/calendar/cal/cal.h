@@ -1,4 +1,5 @@
-#pragma once
+#ifndef CAL_H
+#define CAL_H
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -167,3 +168,4 @@ size_t cal_series_list(const cal_slice_t *s, const cal_series_t **out, size_t ca
 size_t cal_series_upcoming(const cal_slice_t *s, const uint8_t series[16], int64_t now_utc);
 
 extern const club_module_t cal_module;
+#endif

@@ -1,4 +1,5 @@
-#pragma once
+#ifndef HTTPSRV_H
+#define HTTPSRV_H
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -55,3 +56,4 @@ uint16_t httpsrv_status_of(httpsrv_rc_t rc);
 
 bool httpsrv_write_response(core_buf_t *out, uint16_t status, const httpsrv_hdr_t *hdrs, size_t n_hdrs,
                             core_str_t body, bool keep_alive);
+#endif

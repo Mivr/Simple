@@ -1,4 +1,5 @@
-#pragma once
+#ifndef ICASHWIRE_H
+#define ICASHWIRE_H
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -231,3 +232,4 @@ bool icash_cents(core_str_t decimal, int64_t *cents);
 bool icash_local_utc(core_str_t text, int64_t *utc);
 size_t icash_local_text(int64_t utc, char *out, size_t cap);
 size_t icash_cut_text(core_str_t text, size_t cap);
+#endif

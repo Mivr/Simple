@@ -1,4 +1,5 @@
-#pragma once
+#ifndef REQUESTS_SRC_INTERNAL_H
+#define REQUESTS_SRC_INTERNAL_H
 
 #include "systems/club/feedback/requests/requests.h"
 
@@ -21,3 +22,4 @@ void requests_refuse(rx_emit_t *out, const ev_t *cmd, uint32_t subject, uint8_t 
 
 void requests_react_put_text(const requests_view_t *v, const ev_t *cmd, rx_emit_t *out);
 void requests_react_set_status(const requests_view_t *v, const ev_t *cmd, rx_emit_t *out);
+#endif

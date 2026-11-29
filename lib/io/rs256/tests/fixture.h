@@ -1,4 +1,5 @@
-#pragma once
+#ifndef RS256_TESTS_FIXTURE_H
+#define RS256_TESTS_FIXTURE_H
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -18,3 +19,4 @@ rs256_rc_t fixture_verify_vec(const vec_sig_t *vec);
 rs256_rc_t fixture_verify_capped(const vec_sig_t *vec, size_t work_offset, size_t work_cap, size_t *work_used);
 
 bool fixture_canary_intact(size_t work_offset, size_t work_cap);
+#endif

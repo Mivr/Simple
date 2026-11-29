@@ -1,4 +1,5 @@
-#pragma once
+#ifndef MONEYTOOL_H
+#define MONEYTOOL_H
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -24,3 +25,4 @@ typedef struct {
 } moneytool_ctx_t;
 
 extern const club_toolset_t moneytool_toolset;
+#endif

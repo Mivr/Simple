@@ -1,4 +1,5 @@
-#pragma once
+#ifndef ICASHSYNC_H
+#define ICASHSYNC_H
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -132,3 +133,4 @@ bool icash_needs_fetch(const icash_slice_t *sync, const sales_slice_t *sales, ui
 uint32_t icash_queue_head(const icash_slice_t *sync);
 uint32_t icash_queue_len(const icash_slice_t *sync);
 uint32_t icash_skipped(const icash_slice_t *sync);
+#endif

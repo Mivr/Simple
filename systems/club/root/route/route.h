@@ -1,4 +1,5 @@
-#pragma once
+#ifndef ROUTE_H
+#define ROUTE_H
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -40,3 +41,4 @@ route_reply_t route_parse_error(httpsrv_rc_t rc);
 route_reply_t route_bare(uint16_t status);
 
 bool route_write(const route_reply_t *reply, core_buf_t *out);
+#endif

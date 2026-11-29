@@ -1,4 +1,5 @@
-#pragma once
+#ifndef CALTOOL_SRC_IMPL_H
+#define CALTOOL_SRC_IMPL_H
 
 #include <stdbool.h>
 #include <stdint.h>
@@ -73,3 +74,4 @@ void caltool_put_span(core_buf_t *b, int64_t start_utc, int64_t end_utc);
 void caltool_put_id(core_buf_t *b, const uint8_t id[CLUB_ID_BYTES]);
 
 void caltool_put_count(core_buf_t *b, uint64_t n, const char *one, const char *many);
+#endif

@@ -1,4 +1,5 @@
-#pragma once
+#ifndef RESV_TESTS_RVFX_H
+#define RESV_TESTS_RVFX_H
 
 #include "systems/club/calendar/cal/cal.h"
 #include "systems/club/reservations/resv/resv.h"
@@ -71,3 +72,4 @@ core_str_t rvfx_text(const rvfx_store_t *st, unsigned resv, uint8_t field);
 rx_wiring_t rvfx_wiring(void);
 bool rvfx_zero(const void *bytes, size_t n);
 bool rvfx_add_draft_event(rvfx_store_t *st, unsigned n);
+#endif

@@ -1,4 +1,5 @@
-#pragma once
+#ifndef D1SYNC_H
+#define D1SYNC_H
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -143,3 +144,4 @@ void d1sync_tick_react(const void *const *slices, const ev_t *e, rx_emit_t *out)
 void d1sync_done_react(const void *const *slices, const ev_t *e, rx_emit_t *out);
 
 bool d1sync_status(const void *sync_slice, club_sync_status_t *out);
+#endif

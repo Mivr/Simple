@@ -1,4 +1,5 @@
-#pragma once
+#ifndef CATALOG_H
+#define CATALOG_H
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -406,3 +407,4 @@ bool pos_change_get(const pos_slice_t *catalog, uint32_t change, pos_change_info
 uint32_t pos_next_waiting(const pos_slice_t *catalog, uint32_t after);
 size_t pos_changes(const pos_slice_t *catalog, uint32_t *changes, size_t cap);
 void pos_change_counts(const pos_slice_t *catalog, uint32_t *waiting, uint32_t *failed);
+#endif

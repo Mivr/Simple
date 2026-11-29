@@ -1,4 +1,5 @@
-#pragma once
+#ifndef RS256_TESTS_VECTORS_H
+#define RS256_TESTS_VECTORS_H
 
 #include <stddef.h>
 #include <stdint.h>
@@ -45,3 +46,4 @@ size_t vec_valid_count(void);
 const vec_sig_t *vec_valid(size_t index);
 
 const vec_sig_t *vec_forged(vec_forged_id_t id);
+#endif

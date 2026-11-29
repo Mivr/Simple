@@ -1,4 +1,5 @@
-#pragma once
+#ifndef PEOPLE_H
+#define PEOPLE_H
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -117,3 +118,4 @@ bool people_make_add(ev_t *command, core_str_t email, core_str_t name);
 bool people_make_rename(ev_t *command, uint32_t person, core_str_t name);
 bool people_make_set_email(ev_t *command, uint32_t person, core_str_t email);
 bool people_make_remove(ev_t *command, uint32_t person);
+#endif

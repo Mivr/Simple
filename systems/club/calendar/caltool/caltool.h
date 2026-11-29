@@ -1,4 +1,5 @@
-#pragma once
+#ifndef CALTOOL_H
+#define CALTOOL_H
 
 #include <stddef.h>
 #include <stdint.h>
@@ -23,3 +24,4 @@ typedef struct {
 } caltool_bound_t;
 
 extern const club_toolset_t caltool_toolset;
+#endif

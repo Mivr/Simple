@@ -1,4 +1,5 @@
-#pragma once
+#ifndef SHIFTS_SRC_INTERNAL_H
+#define SHIFTS_SRC_INTERNAL_H
 
 #include "systems/club/staff/shifts/shifts.h"
 
@@ -86,3 +87,4 @@ void shifts_count_up(uint32_t *n);
 void shifts_count_down(uint32_t *n);
 void shifts_drop_note(shifts_slice_t *s, const uint8_t event[CLUB_ID_BYTES], uint8_t position, uint8_t slot);
 void shifts_drop_stale_notes(shifts_slice_t *s, uint32_t at);
+#endif

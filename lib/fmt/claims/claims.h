@@ -1,4 +1,5 @@
-#pragma once
+#ifndef CLAIMS_H
+#define CLAIMS_H
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -47,3 +48,4 @@ claims_rc_t claims_i64(core_str_t token, claims_segment_t segment, core_str_t na
 
 claims_rc_t claims_has_string(core_str_t token, claims_segment_t segment, core_str_t name, core_str_t value,
                               void *scratch, size_t scratch_cap, bool *found);
+#endif

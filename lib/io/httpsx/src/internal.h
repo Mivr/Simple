@@ -1,4 +1,5 @@
-#pragma once
+#ifndef HTTPSX_SRC_INTERNAL_H
+#define HTTPSX_SRC_INTERNAL_H
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -53,3 +54,4 @@ httpsx_rc_t httpsx_open(httpsx_obj_t *o, ports_stream_t port, core_str_t host);
 httpsx_rc_t httpsx_answer_read(httpsx_obj_t *o, ports_stream_t port);
 void httpsx_retry_after_take(httpsx_obj_t *obj, core_str_t name, core_str_t value);
 uint32_t httpsx_retry_after_s(const httpsx_obj_t *obj);
+#endif

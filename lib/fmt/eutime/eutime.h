@@ -1,4 +1,5 @@
-#pragma once
+#ifndef EUTIME_H
+#define EUTIME_H
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -21,3 +22,4 @@ int64_t eutime_local_to_utc(int32_t day, int32_t second_of_day, int32_t base_off
 bool eutime_day_from_text(core_str_t text, int32_t *day);
 
 size_t eutime_day_to_text(int32_t day, char *out, size_t cap);
+#endif

@@ -1,4 +1,5 @@
-#pragma once
+#ifndef HUB_TESTS_HUBFX_H
+#define HUB_TESTS_HUBFX_H
 
 #include <stddef.h>
 #include <stdint.h>
@@ -90,3 +91,4 @@ const uint8_t *hgen_same_slices(uint8_t slice);
 void *hgen_memory(void);
 size_t hgen_memory_cap(void);
 hub_rc_t hgen_open(hub_t *h, size_t n, hub_report_t *report);
+#endif

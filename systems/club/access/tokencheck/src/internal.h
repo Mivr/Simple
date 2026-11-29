@@ -1,4 +1,5 @@
-#pragma once
+#ifndef TOKENCHECK_SRC_INTERNAL_H
+#define TOKENCHECK_SRC_INTERNAL_H
 
 #include <stdint.h>
 
@@ -34,3 +35,4 @@ claims_rc_t tokencheck_read_string(const tokencheck_job_t *job, claims_segment_t
 tokencheck_verdict_t tokencheck_header_verdict(tokencheck_job_t *job);
 
 tokencheck_verdict_t tokencheck_payload_verdict(tokencheck_job_t *job);
+#endif

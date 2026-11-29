@@ -1,4 +1,5 @@
-#pragma once
+#ifndef HUB_SRC_INTERNAL_H
+#define HUB_SRC_INTERNAL_H
 
 #include "systems/club/base/hub/hub.h"
 
@@ -26,3 +27,4 @@ bool hub_lists(const uint16_t *list, size_t n, uint16_t id);
 uint16_t hub_row(const hub_t *h, uint16_t id);
 uint16_t hub_row_owner(const hub_plan_t *p, uint16_t row);
 bool hub_is_fact(const hub_t *h, uint16_t id);
+#endif

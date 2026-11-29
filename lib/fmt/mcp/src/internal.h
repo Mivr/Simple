@@ -1,4 +1,5 @@
-#pragma once
+#ifndef MCP_SRC_INTERNAL_H
+#define MCP_SRC_INTERNAL_H
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -69,3 +70,4 @@ void mcpi_discover(mcpi_call_t *c);
 void mcpi_ping(mcpi_call_t *c);
 void mcpi_tools_list(mcpi_call_t *c);
 void mcpi_tools_call(mcpi_call_t *c);
+#endif

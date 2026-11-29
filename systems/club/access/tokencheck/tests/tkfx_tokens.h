@@ -1,4 +1,5 @@
-#pragma once
+#ifndef TOKENCHECK_TESTS_TKFX_TOKENS_H
+#define TOKENCHECK_TESTS_TKFX_TOKENS_H
 
 typedef enum {
     TKFX_OK_2048,
@@ -178,3 +179,4 @@ extern const char *const tkfx_text_email_no_at[];
 extern const char *const tkfx_text_email_nul[];
 extern const char *const tkfx_text_email_del[];
 extern const char *const tkfx_text_email_tab[];
+#endif

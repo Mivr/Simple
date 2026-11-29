@@ -1,4 +1,5 @@
-#pragma once
+#ifndef DLOG_H
+#define DLOG_H
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -37,3 +38,4 @@ dlog_rc_t dlog_append_batch(dlog_t *l, const ev_t *events, size_t n, void *io, s
 
 uint64_t dlog_next_seq(const dlog_t *l);
 uint64_t dlog_bytes(const dlog_t *l);
+#endif

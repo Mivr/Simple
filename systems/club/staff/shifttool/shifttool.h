@@ -1,4 +1,5 @@
-#pragma once
+#ifndef SHIFTTOOL_H
+#define SHIFTTOOL_H
 
 #include "systems/club/base/kit/kit.h"
 #include "systems/club/staff/shifts/shifts.h"
@@ -16,3 +17,4 @@ typedef struct {
 } shifttool_ctx_t;
 
 extern const club_toolset_t shifttool_toolset;
+#endif

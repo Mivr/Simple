@@ -1,4 +1,5 @@
-#pragma once
+#ifndef KEYWIRE_H
+#define KEYWIRE_H
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -98,3 +99,4 @@ bool keywire_build(void *session, const club_config_t *config, const club_slices
 club_net_outcome_t keywire_parse(void *session, const club_net_wanted_t *wanted, uint16_t http_status,
                                  core_str_t body, core_arena_t *arena, const club_commands_t *out,
                                  uint8_t done_arg[CLUB_NET_DONE_ARG_BYTES]);
+#endif

@@ -1,4 +1,5 @@
-#pragma once
+#ifndef SALES_H
+#define SALES_H
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -176,3 +177,4 @@ int64_t sales_taken_up_to(const sales_slice_t *s);
 const sales_kept_t *sales_receipt(const sales_slice_t *s, uint32_t receipt);
 size_t sales_open_receipts(const sales_slice_t *s, uint32_t *out, size_t cap);
 int32_t sales_frozen_up_to(const sales_slice_t *s);
+#endif

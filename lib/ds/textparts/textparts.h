@@ -1,4 +1,5 @@
-#pragma once
+#ifndef TEXTPARTS_H
+#define TEXTPARTS_H
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -39,3 +40,4 @@ textparts_rc_t textparts_apply(textparts_state_t *state, char *dst, size_t cap, 
 bool textparts_complete(const textparts_state_t *state);
 
 core_str_t textparts_text(const textparts_state_t *state, const char *dst);
+#endif

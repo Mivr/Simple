@@ -1,4 +1,5 @@
-#pragma once
+#ifndef CAL_SRC_INTERNAL_H
+#define CAL_SRC_INTERNAL_H
 
 #include "systems/club/calendar/cal/cal.h"
 
@@ -28,3 +29,4 @@ void cal_fold_series_set(cal_slice_t *s, const ev_t *e);
 void cal_fold_series_removed(cal_slice_t *s, const ev_t *e);
 
 size_t cal_insert_by_start(const cal_entry_t *x, const cal_entry_t **out, size_t n, size_t cap);
+#endif

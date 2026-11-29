@@ -1,4 +1,5 @@
-#pragma once
+#ifndef POSTOOL_H
+#define POSTOOL_H
 
 #include <stddef.h>
 #include <stdint.h>
@@ -15,3 +16,4 @@ typedef struct {
 } postool_ctx_t;
 
 extern const club_toolset_t postool_toolset;
+#endif
