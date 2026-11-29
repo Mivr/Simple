@@ -23,10 +23,10 @@ read-only live probes. Field names below are the vendor's. Every value in an exa
 ## 2. How one call runs
 
 ```
-CLUB_TICK ──▶ icash_react ── icash.started (fact) + CLUB_NET_WANTED {op, arg} ──▶ root
+CLUB_TICK ──▶ icash_react ── icash.started (signal) + CLUB_NET_WANTED {op, arg} ──▶ root
 root: icash_build(session, config, slices, wanted) ──▶ HTTPS POST ──▶ icash_parse(session, wanted, body)
       parse issues pos.* / sales.* / icash.listed commands (each runs through the hub at once)
-root ──▶ CLUB_NET_DONE {outcome, http_status, done_arg} ──▶ icash_react ── icash.ended (fact)
+root ──▶ CLUB_NET_DONE {outcome, http_status, done_arg} ──▶ icash_react ── icash.ended (signal)
 ```
 
 - One call in flight at most. A call starts only on a `CLUB_TICK`, never on `CLUB_NET_DONE`, and only in a wall
@@ -36,31 +36,38 @@ root ──▶ CLUB_NET_DONE {outcome, http_status, done_arg} ──▶ icash_re
   The session holds the POS session id, the last nonce, the login state, and a copy of the non-secret mapping
   keys that `build` writes and `parse` reads (`parse` gets no `config`). The API key and the secret are read from
   `config` by `build` on every call and are never copied into the session, a slice, an event or done bytes.
-- All sync state is in one slice, `icash_slice_t` (4,368 bytes), changed only by `icash_fold`.
+- All sync state is in one slice, `icash_slice_t` (4,368 bytes), changed only by `icash_fold`, and only by the
+  module's own signals (ruling 26): none of it is stored, it starts zeroed at every start (9.5), and the
+  module appends nothing to the log. What must survive a restart is already durable elsewhere: the catalog
+  (`pos`), the receipts and the "taken up to" mark (`sales`), and the POS itself.
 
 ## 3. Event types
 
-Version 1, rank 0. Commands `EV_EPHEMERAL`, facts `EV_DURABLE`. No signals of its own; the reactor emits the root
-signal `CLUB_NET_WANTED`. Table `icash_types` (defined in `icashwire`, referenced by `icashsync_module`).
+Version 1, rank 0, every row `EV_EPHEMERAL`. The module has **no facts** (ruling 26): its bookkeeping travels as
+signals that its own fold consumes and no reactor consumes, so the runtime folds them and then hands them to the
+root as effects, which the root ignores (it acts only on `CLUB_NET_WANTED`); `hub_replay` never sees them because
+they are never in the log. The reactor also emits the root signal `CLUB_NET_WANTED`. Table `icash_types` (defined in `icashwire`, referenced by `icashsync_module`).
 
 | id | name | kind | payload | bytes | emitted by | consumed by |
 |---|---|---|---|---|---|---|
 | 0x0800 | `icash.listed` | command | `icash_listed_t` | 72 | `icash_parse` | `icash_react` |
-| 0x0840 | `icash.started` | fact | `icash_started_t` | 64 | `icash_react` | `icash_fold` |
-| 0x0841 | `icash.ended` | fact | `icash_ended_t` | 72 | `icash_react` | `icash_fold` |
-| 0x0842 | `icash.queued` | fact | `icash_queued_t` | 72 | `icash_react` | `icash_fold` |
-| 0x0843 | `icash.counts` | fact | `icash_counts_t` | 8 | `icash_react` | `icash_fold` |
-| 0x0844 | `icash.sync_requested` | fact | `icash_sync_requested_t` | 8 | `icash_react` | `icash_fold` |
-| 0x0845 | `icash.rejected` | fact | `icash_rejected_t` | 8 | `icash_react` | `icash_fold` |
+| 0x0880 | `icash.started` | signal | `icash_started_t` | 64 | `icash_react` | `icash_fold` |
+| 0x0881 | `icash.ended` | signal | `icash_ended_t` | 72 | `icash_react` | `icash_fold` |
+| 0x0882 | `icash.queued` | signal | `icash_queued_t` | 72 | `icash_react` | `icash_fold` |
+| 0x0883 | `icash.counts` | signal | `icash_counts_t` | 8 | `icash_react` | `icash_fold` |
+| 0x0884 | `icash.sync_requested` | signal | `icash_sync_requested_t` | 8 | `icash_react` | `icash_fold` |
+| 0x0885 | `icash.rejected` | signal | `icash_rejected_t` | 8 | `icash_react` | `icash_fold` |
 
 Commands `parse` issues to other subsystems: `pos.put_group`, `pos.put_item`, `pos.put_item_name`,
 `pos.pull_complete`, `pos.change_done`, `pos.change_refused`, `sales.put_receipt`, `sales.put_taken_up_to`.
 
 Wiring (`icashsync_module`, name `icashsync`): fold `icash_fold` on `ICASH_SLICE` (= `CLUB_SLICE_ICASH`, 4,368
-bytes), `in` = the six facts. Reactor `icash_react`, rank `CLUB_RANK_SYNC`, `in` = {`CLUB_TICK`, `CLUB_SYNC_NOW`,
+bytes), `in` = the six signals. Reactor `icash_react`, rank `CLUB_RANK_SYNC`, `in` = {`CLUB_TICK`, `CLUB_SYNC_NOW`,
 `CLUB_NET_DONE`, `icash.listed`}, `reads` = {`ICASH_SLICE`, `CLUB_SLICE_POS`, `SALES_SLICE`,
-`CLUB_SLICE_CALENDAR`}, `emits` = the six facts and `CLUB_NET_WANTED`, `max_emit` = `ICASH_MAX_EMIT` = 3
-(ruling 15). Fan-out: W(`CLUB_TICK`) = 3, W(`CLUB_NET_DONE`) = 1, W(`CLUB_SYNC_NOW`) = 1, W(`icash.listed`) = 1.
+`CLUB_SLICE_CALENDAR`}, `emits` = the six signals and `CLUB_NET_WANTED`, `max_emit` = `ICASH_MAX_EMIT` = 3
+(ruling 15). No reactor (of this module or any other) may list an `icash.*` signal in `in`: a consumed one
+would no longer reach the root, and the hub's outbox rule would not apply. They are not outputs in the sense of
+platform 1.2 (a fold consumes them), so the hub adds no outbox entry for them. Fan-out: W(`CLUB_TICK`) = 3, W(`CLUB_NET_DONE`) = 1, W(`CLUB_SYNC_NOW`) = 1, W(`icash.listed`) = 1.
 Slices `CLUB_SLICE_ICASH + 1 .. + 3` stay unused.
 
 `icash_adapter`: name `pos` (what `get_sync_status` and `sync_now` show), id `CLUB_ADAPTER_ICASH`, `sync_slice`
@@ -75,15 +82,19 @@ completed list) or `ICASH_PASS_OPEN` 2 (rows of the open list); `n` 0..16 ids in
 `ICASH_LISTED_END` 1 (the last chunk of the pass), `ICASH_LISTED_UNSORTED` 2 (the pass is not in ascending id
 order). Rejection: `icash.rejected {command 0x0800, reason ICASH_REJECT_BAD_COMMAND 1}` when `pass` is not 1 or 2,
 `n` > 16, an id below `n` is 0, an id at or above `n` is not 0, a reserved byte is not 0, or flags has other bits.
-`parse` never issues such a command; the rejection exists so a defect shows in the log. Facts: at most one
-`icash.queued` (4.2), else nothing.
+`parse` never issues such a command; the rejection exists so a defect is counted (`n_rejected`, for the session).
+Output: at most one `icash.queued` (9.5), else nothing.
 
-### 3.2 Facts
+### 3.2 Signals
 
-| fact | fields | meaning |
+All six are signals, including `icash.sync_requested` and `icash.rejected`: neither records anything the
+adapter cannot get again (a lost sync request is a sync that happens at its period anyway; a rejection only
+counts a defect of `parse`), so nothing of this module is stored.
+
+| signal | fields | meaning |
 |---|---|---|
 | `icash.started` | `call` (from 1, +1 per call), `op` (`icash_op_t`), `arg` (`icash_arg_t`, the exact `CLUB_NET_WANTED.arg`) | a call was asked of the root |
-| `icash.ended` | the layout of `club_net_done_t` with `adapter` replaced by `note` (`ICASH_NOTE_*`); `done` is `icash_done_t` | the call ended (or was given up) |
+| `icash.ended` | the layout of `club_net_done_t` (`retry_after_s` included) with `adapter` replaced by `note` (`ICASH_NOTE_*`); `done` is `icash_done_t` | the call ended (or was given up) |
 | `icash.queued` | `pass`, `n` 0..16, `overflow` 0/1, `ids` | receipts to fetch one by one |
 | `icash.counts` | `waiting`, `failed` | `pos_change_counts` as last seen |
 | `icash.sync_requested` | all zero | `sync_now` was asked |
@@ -91,7 +102,7 @@ order). Rejection: `icash.rejected {command 0x0800, reason ICASH_REJECT_BAD_COMM
 
 `note`: `NONE` 0; `STALE` 1 (a push whose `build` refused because the change moved on); `NOT_CONFIGURED` 2 (a
 `build` refusal for any other reason); `GIVEN_UP` 3 (no `CLUB_NET_DONE` within `ICASH_GIVE_UP_S` = 60 s: only
-after a restart, platform 5.2).
+in the same process, which the root's guarantee in platform 5.2 rules out; kept as a defence).
 
 ## 4. Payloads that travel between wire and sync
 
@@ -368,9 +379,9 @@ either, receipts are read every 15 minutes, so a night's first receipt shows wit
 
 ### 9.3 Folds (`icash_fold`)
 
-Every fact applied twice gives the bytes of once (`started` with `call <= call` and `ended` with no call in flight
-or another call are ignored; `queued` skips ids already queued). Other types, wrong versions and NULL change
-nothing.
+The fold consumes only the module's six signals. Applying one of them twice gives the bytes of once (`started`
+with `call <= call` and `ended` with no call in flight or another call are ignored; `queued` skips ids already
+queued), except `rejected`, which counts. Other types, wrong versions and NULL change nothing.
 
 **`icash.started`**: `call`, `op`, `arg`, `started_utc = arg.now_utc`. Offset 0 of ITEMS: `pull_active` 1,
 `pull_wanted` 0, `pull_started_utc`, cursor 0, `pull_unsorted = sort_off`. Offset 0 of COMPLETED: `pass_active` 1,
@@ -382,7 +393,7 @@ OPEN: likewise for their fields (`open_prev` 0, `open_unsorted` 0). RECEIPT: a n
 
 | case | effect |
 |---|---|
-| note NOT_CONFIGURED | `not_configured` 1, `config_retry_utc = t + 900`, failure time t, `last_outcome = ICASH_NOT_CONFIGURED_OUTCOME` |
+| note NOT_CONFIGURED | `not_configured` 1, `config_retry_utc = t + 900`, failure time t, `last_outcome = CLUB_NET_NOT_CONFIGURED` |
 | note STALE | nothing more (the next tick pushes the new rev) |
 | answer LOGGED_IN or SESSION_LOST | `relogins` + 1; above 3: a failure UNAUTHORIZED (9.4), `relogins` 0 |
 | answer SORT_REFUSED | `sort_off` 1, `pull_unsorted` 1, pull cursor 0 (the pull starts over, unsorted) |
@@ -409,9 +420,11 @@ sets `pass_overflow`. **`icash.counts`**: the two counts. **`icash.sync_requeste
 
 A failure records `last_failure_utc = t` and `last_outcome`. Then:
 
-- **LIMITED** (429): for RECEIPT, details pause until `max(detail_window_utc + 3600, t + ICASH_DETAIL_PAUSE_S)`
-  and `retry_at_utc = t + 10`; for any other op `limited_streak` + 1 and `retry_at_utc = t + min(10 x
-  2^(streak-1), 900)`. The request did not run (vendor rule), so nothing else changes.
+- **LIMITED** (429). Let r = `min(ended.retry_after_s, ICASH_RETRY_AFTER_MAX_S)` (3,600; ruling 27: the root's copy
+  of the `Retry-After` header, 0 when there was none). For RECEIPT, details pause until `t + r` when r > 0, else
+  until `max(detail_window_utc + 3600, t + ICASH_DETAIL_PAUSE_S)`, and `retry_at_utc = t + 10`; for any other op
+  `limited_streak` + 1 and `retry_at_utc = t + r` when r > 0, else `t + min(10 x 2^(streak-1), 900)`. The request
+  did not run (vendor rule), so nothing else changes. The cap keeps a wrong header from stopping a whole night.
 - **every other outcome**: `fail_streak` + 1 (at most 8) and `retry_at_utc = t + min(ICASH_RETRY_BASE_S x
   2^(streak-1), ICASH_RETRY_CAP_S)`: 60, 120, 240, 480, 900, 900 s. This is the push retry schedule too.
 - an ADD that ended TIMEOUT, UNREACHABLE, BAD_ANSWER, TOO_LARGE or GIVEN_UP may have reached the POS:
@@ -435,9 +448,14 @@ A failure records `last_failure_utc = t` and `last_outcome`. Then:
   receipt completed by then was listed. It is sent to `sales.put_taken_up_to` by the first page of the next
   completed pass, and only when the queue is empty, so every listed receipt has been put (or skipped) first. The
   mark lags by one period; `sales` keeps it in 600 s steps.
-- **Restart.** The slice is durable, so the cursors, the queue and the back-off survive; a call in flight at the
-  crash is given up after 60 s. The session memory starts zeroed: the first call logs in. Receipts resume from
-  `sales_taken_up_to - 1800 s`; the catalog pull resumes at its page.
+- **Restart.** Slice and session start zeroed. The first tick: `icash.counts` if changes are waiting, then one
+  call: ITEMS offset 0, because `pull_done_utc` is 0 (row 2 or row 7 of 9.2), and its build is a login, because
+  the session is empty; the next tick repeats ITEMS for real. No push goes out before that full pull, so an add
+  whose answer was lost before the restart is bound by its inventory number instead of being sent twice. Then
+  the completed pass (due, `pass_started_utc` 0) from `sales_taken_up_to - 1800 s`, the deleted and open passes,
+  and the details they queue. The lost queue is rebuilt: the overlap lists the recent completed receipts again,
+  the open pass finds the open receipts that left, and no mark is sent until a pass of this session completes
+  with an empty queue. The lost back-off, detail window and refused memory cost at most a few repeated calls.
 
 ### 9.6 Calls and limits per hour (about 100 receipts a night)
 
@@ -473,7 +491,7 @@ printed, logged or put in an event, a slice, a reply or a fixture.
 
 Missing or invalid required key, or an invalid `ICASH_RECEIPTS_FROM`: `build` refuses every call, no outside call is
 made, the fold records `not_configured`, `build` is tried again every 15 minutes or on `sync_now` (no outside call
-while it refuses), and the status reads as a failure with `ICASH_NOT_CONFIGURED_OUTCOME` (open question 3).
+while it refuses), and the status reads as a failure with `CLUB_NET_NOT_CONFIGURED` ("not configured", ruling 28).
 `icash_map_load(config, out)` is the part of this check that fills `icash_map_t`.
 
 ## 11. Status (`icash_status`)
@@ -498,8 +516,9 @@ of at most `cap` bytes that ends on a character boundary), `icash_map_load` (10)
 
 ## 13. Costs, and the disk
 
-- **Log.** Every call is two facts (`started`, `ended`): about 1,200 calls a day, so about 2,400 facts (230 KB) a
-  day, 83 MB a year, more than all domain facts together (open question 1). Unchanged pulls add no domain facts.
+- **Log.** The module stores nothing (ruling 26). What the adapter adds to the log are the domain facts its
+  commands cause in `pos` and `sales`: one or two per new or changed item, one per receipt and status change, a
+  `sales.taken_up_to` at most every 600 s; unchanged pulls add nothing.
 - **Disk syncs** (`lib/rt/dlog` writes the facts of one input in one synced batch; each command `parse` issues is
   one input). A first pull of a page of 100 new items is about 200 inputs with facts (`item_set`, `item_named`,
   `group_set`): at 2 to 10 ms per sync that blocks the loop 0.4 to 2 s for that page. It is split across loop
@@ -546,10 +565,11 @@ catalog slice built with `catalog_module` through `hub`):
 `icashsync_module`; slices driven by real commands):
 
 - layout of the slice; the wiring opens in `hub` (fan-out of `CLUB_TICK` 3).
-- fold: every row of 9.3 and 9.4 (each answer, each outcome, each op), idempotence of every fact, replay of a
-  scripted session into a zeroed slice gives the same bytes.
+- fold: every row of 9.3 and 9.4 (LIMITED with and without `retry_after_s`, and above the cap) (each answer, each outcome, each op), idempotence of every signal but
+  `rejected`; a run through `hub` appends no fact of this module and its signals reach the root's signal callback
+  (`hub_memlog_t.signals`); `hub_replay` of the domain facts of a scripted session leaves the sync slice zeroed.
 - reactor: each row of 9.1; a stale `CLUB_NET_DONE` and one of another adapter give nothing; give-up after 60 s;
-  counts only when changed; `sync_now` twice gives one fact.
+  counts only when changed; `sync_now` twice gives one signal; the first tick from a zeroed slice (9.5).
 - pick: each row of 9.2 in priority order; one call per wall second, a clock moved back by 6 s; back-off 60 to
   900; LIMITED for details and for others; not configured waits 15 minutes and `sync_now` clears it; a pull before
   the first push and after an add of unknown outcome; no push during a pull; the detail budget (900th call
@@ -600,7 +620,7 @@ On a scratch product, in one sitting, with the production key, writing down ever
 
 Departures (decided here):
 
-1. Credentials keys are upper case (`ICASH_KEY`, ...), because platform 5.4 allows only `A-Z 0-9 _`.
+1. Credentials keys are upper case (`ICASH_KEY`, ...), because platform 5.4 allows only `A-Z 0-9 _` (ruling 25).
 2. `build` substitutes the login request for the wanted op when there is no session; the op is repeated on a
    later tick. This keeps the session entirely out of events.
 3. `parse` gets no `config`, so `build` copies the non-secret mapping into the session for it.
@@ -609,22 +629,12 @@ Departures (decided here):
    meaning), and `prev_pos_id` names the last row read, not the last row put.
 6. `plan/wave2/platform.md` names `plan/wave2/adapters.md`; there is none: this file is the adapter contract.
 
+Open questions 1 to 3 of the first round are answered by rulings 26 (bookkeeping as signals), 27
+(`retry_after_s`) and 28 (`CLUB_NET_NOT_CONFIGURED`), and are applied above.
+
 Open questions, each with a recommendation:
 
-1. **Bookkeeping facts fill the log** (13: 83 MB a year, and the in-flight state must be durable only to stop a
-   second call). *Recommendation:* accept for wave 2; in a later wave allow a module to fold `EV_SESSION` facts
-   that the root does not store (zeroed at start, never replayed) and make `icash.started`, `icash.ended`,
-   `icash.queued`, `icash.counts` and `icash.sync_requested` such facts: the design already works from a zeroed
-   slice, so only the class in `icash_types` changes.
-2. **`Retry-After` is invisible**: `parse` gets no headers. Exact change: `club_net_done_t.reserved` (u16 at 10)
-   becomes `retry_after_s`, filled by the root from a `Retry-After` header in delta-seconds form (capped at 65,535,
-   0 when absent or a date), and `httpsx_response_t` gains `uint32_t retry_after_s`. *Recommendation:* do it in
-   T205-app and T208; then 9.4 waits `max(retry_after_s, the rule)`; until then the rule of 9.4 applies.
-3. **"Not configured" has no outcome word.** Exact change: `CLUB_NET_NOT_CONFIGURED = 8` appended to
-   `club_net_outcome_t` and the `synctool` word `not configured: keys are missing from the credentials file`; then
-   `ICASH_NOT_CONFIGURED_OUTCOME` becomes it. *Recommendation:* yes; until then it reads "the credentials were
-   refused".
-4. **Receipts in statuses `EDITED`, `FOR_DOWNLOAD`, `DOWNLOADED`** are skipped and counted. *Recommendation:* keep;
+1. **Receipts in statuses `EDITED`, `FOR_DOWNLOAD`, `DOWNLOADED`** are skipped and counted. *Recommendation:* keep;
    the checklist (item 11) shows whether `EDITED` happens here.
-5. **No `ICASH_RECEIPTS_FROM`** means seven days of history at first start. *Recommendation:* set it in the
+2. **No `ICASH_RECEIPTS_FROM`** means seven days of history at first start. *Recommendation:* set it in the
    deployment's credentials file to the day the POS went live.

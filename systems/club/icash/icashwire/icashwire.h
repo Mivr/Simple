@@ -32,7 +32,7 @@ enum {
 
 enum {
     ICASH_LISTED = CLUB_BASE_ICASH + CLUB_COMMANDS_AT,
-    ICASH_STARTED = CLUB_BASE_ICASH + CLUB_FACTS_AT,
+    ICASH_STARTED = CLUB_BASE_ICASH + CLUB_SIGNALS_AT,
     ICASH_ENDED,
     ICASH_QUEUED,
     ICASH_COUNTS,
@@ -131,7 +131,7 @@ typedef struct {
     uint8_t note;
     uint8_t outcome;
     uint16_t http_status;
-    uint16_t reserved;
+    uint16_t retry_after_s;
     uint32_t commands;
     int64_t now_utc;
     icash_done_t done;
@@ -200,6 +200,8 @@ _Static_assert(offsetof(icash_ended_t, now_utc) == 16, "icash_ended_t has no imp
 _Static_assert(offsetof(icash_ended_t, done) == 24, "icash_ended_t has no implicit padding");
 _Static_assert(offsetof(icash_ended_t, http_status) == offsetof(club_net_done_t, http_status),
                "icash_ended_t keeps the layout of club_net_done_t");
+_Static_assert(offsetof(icash_ended_t, retry_after_s) == offsetof(club_net_done_t, retry_after_s),
+               "icash_ended_t keeps retry_after_s where club_net_done_t has it");
 _Static_assert(sizeof(icash_queued_t) == 72, "ICASH_QUEUED payload is 72 bytes");
 _Static_assert(offsetof(icash_queued_t, ids) == 8, "icash_queued_t has no implicit padding");
 _Static_assert(sizeof(icash_counts_t) == 8, "ICASH_COUNTS payload is 8 bytes");
