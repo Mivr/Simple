@@ -1,4 +1,4 @@
-load("@gate//rules:c.bzl", "c_library")
+load("@gate//rules:c.bzl", "c_library", "c_test")
 
 c_library(
     name = "forecast",
@@ -11,4 +11,52 @@ c_library(
         "//systems/club/base/kit:kit",
     ],
     visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "forecast_layout_test",
+    srcs = ["tests/forecast_layout_test.c", "tests/forecastfx.c"],
+    deps = [":forecast"],
+)
+
+c_test(
+    name = "forecast_fold_test",
+    srcs = ["tests/forecast_fold_test.c", "tests/forecastfx.c"],
+    deps = [":forecast"],
+)
+
+c_test(
+    name = "forecast_put_test",
+    srcs = ["tests/forecast_put_test.c", "tests/forecastfx.c"],
+    deps = [":forecast"],
+)
+
+c_test(
+    name = "forecast_drop_test",
+    srcs = ["tests/forecast_drop_test.c", "tests/forecastfx.c"],
+    deps = [":forecast"],
+)
+
+c_test(
+    name = "forecast_capacity_test",
+    srcs = ["tests/forecast_capacity_test.c", "tests/forecastfx.c"],
+    deps = [":forecast"],
+)
+
+c_test(
+    name = "forecast_select_test",
+    srcs = ["tests/forecast_select_test.c", "tests/forecastfx.c"],
+    deps = [":forecast"],
+)
+
+c_test(
+    name = "forecast_replay_test",
+    srcs = ["tests/forecast_replay_test.c", "tests/forecastfx.c"],
+    deps = [":forecast"],
+)
+
+c_test(
+    name = "forecast_rx_test",
+    srcs = ["tests/forecast_rx_test.c", "tests/forecastfx.c"],
+    deps = [":forecast", "//lib/rt/rx:rx", "//lib/rt/elog:elog", "//lib/rt/rxindex:rxindex"],
 )
