@@ -78,11 +78,19 @@ void mcpi_ping(mcpi_call_t *c) {
     end_result_object(c);
 }
 
-static void write_read_only_annotation(json_writer_t *w) {
+static void write_hint(json_writer_t *w, const char *key, bool value) {
+    mcpi_key(w, key);
+    json_w_bool(w, value);
+}
+
+static void write_annotations(json_writer_t *w, uint8_t flags) {
     mcpi_key(w, "annotations");
     json_w_begin_object(w);
-    mcpi_key(w, "readOnlyHint");
-    json_w_bool(w, true);
+    write_hint(w, "readOnlyHint", flags == MCP_TOOL_READ_ONLY);
+    if (flags != MCP_TOOL_READ_ONLY) {
+        write_hint(w, "destructiveHint", (flags & MCP_TOOL_DESTRUCTIVE) != 0);
+        write_hint(w, "idempotentHint", (flags & MCP_TOOL_IDEMPOTENT) != 0);
+    }
     json_w_end_object(w);
 }
 
@@ -95,17 +103,26 @@ static bool write_tool(mcpi_call_t *c, const mcp_tool_t *t) {
     mcpi_key_str_if_any(w, "description", t->description);
     mcpi_key(w, "inputSchema");
     schema_ok = mcpi_emit_schema(w, c->scratch, t->input_schema);
-    write_read_only_annotation(w);
+    write_annotations(w, t->flags);
     json_w_end_object(w);
     return schema_ok;
+}
+
+static bool write_toolset(mcpi_call_t *c, const mcp_toolset_t *set) {
+    for (size_t k = 0; k < set->n_tools; k++) {
+        if (!write_tool(c, &set->tools[k])) {
+            return false;
+        }
+    }
+    return true;
 }
 
 void mcpi_tools_list(mcpi_call_t *c) {
     begin_result_object(c);
     mcpi_key(c->w, "tools");
     json_w_begin_array(c->w);
-    for (size_t k = 0; k < c->srv->n_tools; k++) {
-        if (!write_tool(c, &c->srv->tools[k])) {
+    for (size_t s = 0; s < c->srv->n_toolsets; s++) {
+        if (!write_toolset(c, &c->srv->toolsets[s])) {
             c->internal_failure = true;
             return;
         }

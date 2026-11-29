@@ -32,8 +32,17 @@ static void require(bool ok) {
 
 static core_str_t s(const char *c) { return core_str_from_cstr(c); }
 
+static unsigned g_first_ctx;
+static unsigned g_second_ctx;
+static unsigned g_admits;
+static bool g_refused;
+
+static void require_admitted(const void *ctx, const void *own) {
+    require(ctx == own && !g_refused);
+}
+
 static bool echo_tool(void *ctx, const json_value_t *args, core_buf_t *text, bool *is_error) {
-    (void)ctx;
+    require_admitted(ctx, &g_first_ctx);
     *is_error = false;
     if (args == NULL) {
         core_buf_put_str(text, s("absent"));
@@ -43,27 +52,46 @@ static bool echo_tool(void *ctx, const json_value_t *args, core_buf_t *text, boo
 }
 
 static bool soft_tool(void *ctx, const json_value_t *args, core_buf_t *text, bool *is_error) {
-    (void)ctx;
+    require_admitted(ctx, &g_first_ctx);
     *is_error = json_len(args) == 0;
     core_buf_put_str(text, s("caf\xc3\xa9 \"done\"\n"));
     return !core_buf_overflow(text);
 }
 
 static bool fail_tool(void *ctx, const json_value_t *args, core_buf_t *text, bool *is_error) {
-    (void)ctx;
+    require_admitted(ctx, &g_second_ctx);
     (void)args;
     (void)text;
     *is_error = false;
     return false;
 }
 
-static const mcp_tool_t k_tools[3] = {
-    {{"echo", 4}, {"Echo", 4}, {"Echoes its arguments.", 21}, {"{\"type\":\"object\"}", 17}, echo_tool},
-    {{"caf\xc3\xa9", 5}, {"", 0}, {"", 0}, {"{\"type\":\"object\",\"properties\":{\"q\":{}}}", 39}, soft_tool},
-    {{"fail", 4}, {"", 0}, {"", 0}, {"{\"type\":\"object\",\"additionalProperties\":false}", 46}, fail_tool},
+static const mcp_tool_t k_first[2] = {
+    {{"echo", 4}, {"Echo", 4}, {"Echoes its arguments.", 21}, {"{\"type\":\"object\"}", 17}, echo_tool,
+     MCP_TOOL_READ_ONLY},
+    {{"caf\xc3\xa9", 5}, {"", 0}, {"", 0}, {"{\"type\":\"object\",\"properties\":{\"q\":{}}}", 39}, soft_tool,
+     MCP_TOOL_IDEMPOTENT},
 };
 
-static const mcp_server_t k_server = {{"fuzz-server", 11}, {"0.0.1", 5}, {"Fuzz.", 5}, k_tools, 3, NULL};
+static const mcp_tool_t k_second[1] = {
+    {{"fail", 4}, {"", 0}, {"", 0}, {"{\"type\":\"object\",\"additionalProperties\":false}", 46}, fail_tool,
+     MCP_TOOL_DESTRUCTIVE | MCP_TOOL_IDEMPOTENT},
+};
+
+static const mcp_toolset_t k_toolsets[2] = {{k_first, 2, &g_first_ctx}, {k_second, 1, &g_second_ctx}};
+
+static bool admit_two_of_three(void *ctx, size_t toolset, size_t tool, core_buf_t *text) {
+    require(ctx == &g_admits && toolset < 2 && tool < k_toolsets[toolset].n_tools);
+    g_admits += 1;
+    g_refused = g_admits % 3 == 0;
+    if (g_refused) {
+        core_buf_put_str(text, s("Refused: every third call."));
+    }
+    return !g_refused;
+}
+
+static const mcp_server_t k_server = {
+    {"fuzz-server", 11}, {"0.0.1", 5}, {"Fuzz.", 5}, k_toolsets, 2, admit_two_of_three, &g_admits};
 
 static core_str_t header(const char *const *table, size_t n, uint8_t pick) {
     core_str_t absent = {NULL, 0};
@@ -104,6 +132,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     in.method = header(k_methods, N_METHODS, (uint8_t)(data[0] / N_VERSIONS));
     in.name = header(k_names, N_NAMES, data[1]);
     in.body = (core_str_t){(const char *)data + HEADER_BYTES, size - HEADER_BYTES};
+    g_refused = false;
     require(core_arena_init(&arena, g_arena_mem, sizeof g_arena_mem));
     require(core_buf_init(&text, g_text_mem, sizeof g_text_mem) && core_buf_init(&body, g_body_mem, sizeof g_body_mem));
     require(mcp_handle(&k_server, &in, &arena, &text, &body, &out));
