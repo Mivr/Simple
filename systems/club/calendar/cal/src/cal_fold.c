@@ -2,10 +2,6 @@
 
 #include "systems/club/calendar/cal/src/cal_internal.h"
 
-static void count_unapplied(cal_slice_t *s) {
-    if (s->n_rejected < UINT32_MAX) s->n_rejected++;
-}
-
 static cal_entry_t *claim_free_slot(cal_slice_t *s, const uint8_t *id) {
     uint32_t i;
     for (i = 0; i < CAL_EVENTS_CAP; i++) {
@@ -33,7 +29,7 @@ static void fold_core(cal_slice_t *s, const ev_t *e) {
     if (!ev_get(e, cal_row(CAL_EVENT_SET), &c, sizeof c)) return;
     x = entry_or_new(s, c.id);
     if (x == NULL) {
-        count_unapplied(s);
+        cal_count_unapplied(s);
         return;
     }
     memcpy(&x->core, &c, sizeof c);
@@ -45,7 +41,7 @@ static void fold_text(cal_slice_t *s, const ev_t *e, uint16_t type) {
     if (!ev_get(e, cal_row(type), &t, sizeof t)) return;
     x = entry_or_new(s, t.id);
     if (x == NULL) {
-        count_unapplied(s);
+        cal_count_unapplied(s);
         return;
     }
     memcpy(type == CAL_EVENT_NAMED ? x->name : x->slug, t.text, CAL_TEXT);
@@ -55,7 +51,7 @@ static void fold_brand(cal_slice_t *s, const ev_t *e) {
     cal_brand_t b;
     if (!ev_get(e, cal_row(CAL_BRAND_SET), &b, sizeof b)) return;
     if (b.brand == 0 || b.brand > CAL_BRANDS_CAP) {
-        count_unapplied(s);
+        cal_count_unapplied(s);
         return;
     }
     memcpy(&s->brand[b.brand - 1u], &b, sizeof b);
@@ -71,9 +67,21 @@ static void fold_removed(cal_slice_t *s, const ev_t *e) {
     if (s->n_events > 0) s->n_events--;
 }
 
+static void fold_event_series(cal_slice_t *s, const ev_t *e) {
+    cal_event_series_t p;
+    cal_entry_t *x;
+    if (!ev_get(e, cal_row(CAL_EVENT_SERIES_SET), &p, sizeof p)) return;
+    x = entry_or_new(s, p.id);
+    if (x == NULL) {
+        cal_count_unapplied(s);
+        return;
+    }
+    memcpy(x->series, p.series, sizeof x->series);
+}
+
 static void fold_rejected(cal_slice_t *s, const ev_t *e) {
     cal_rejected_t r;
-    if (ev_get(e, cal_row(CAL_REJECTED), &r, sizeof r)) count_unapplied(s);
+    if (ev_get(e, cal_row(CAL_REJECTED), &r, sizeof r)) cal_count_unapplied(s);
 }
 
 void cal_fold(void *slice, const ev_t *e) {
@@ -86,6 +94,9 @@ void cal_fold(void *slice, const ev_t *e) {
     case CAL_BRAND_SET: fold_brand(s, e); break;
     case CAL_EVENT_REMOVED: fold_removed(s, e); break;
     case CAL_REJECTED: fold_rejected(s, e); break;
+    case CAL_EVENT_SERIES_SET: fold_event_series(s, e); break;
+    case CAL_SERIES_SET: cal_fold_series_set(s, e); break;
+    case CAL_SERIES_REMOVED: cal_fold_series_removed(s, e); break;
     default: break;
     }
 }
