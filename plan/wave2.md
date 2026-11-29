@@ -278,3 +278,10 @@ below, this file wins. An implementer who finds another conflict stops and repor
     (a bad host, method or header value). The root's port gains `APP_HTTPS_REFUSED` for it, reported to the sync
     module as `CLUB_NET_REFUSED`. `lib/io/httpsx/README.md` is the exact behaviour of the client; `platform.md`
     section 5.3 gives way to it where they differ.
+24. **Access task names and vectors.** The tasks `access.md` calls T210-* are T234-rs256, T234-claims, T234-keywire,
+    T234-keysync, T234-tokencheck and T234-app. The signature library's test vectors are generated locally with
+    OpenSSL (an independent implementation) and committed as public keys, messages and signatures only, with the
+    generating commands in the README; hand-built malformed encodings cover the refusals. The published vector
+    sets `access.md` names are a later addition.
+25. **Configuration keys have no dots.** The credentials file takes `NAME=VALUE` with upper-case names, so the keys
+    are `ICASH_*`, `D1_*` and `ACCESS_*`.
