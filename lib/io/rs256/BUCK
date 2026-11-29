@@ -1,0 +1,10 @@
+load("@gate//rules:c.bzl", "c_library")
+
+c_library(
+    name = "rs256",
+    srcs = glob(["src/*.c"]),
+    headers = ["rs256.h"] + glob(["src/*.h"]),
+    deps = ["gate//third_party/mbedtls:mbedtls"],
+    exported_deps = [],
+    visibility = ["PUBLIC"],
+)
