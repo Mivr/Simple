@@ -1,14 +1,71 @@
-load("@gate//rules:c.bzl", "c_library")
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
 
 c_library(
     name = "shifttool",
     srcs = glob(["src/*.c"]),
     headers = ["shifttool.h"] + glob(["src/*.h"]),
     deps = [
-        "//systems/club/staff/shifts:shifts",
+        "//lib/base/core:core",
+        "//lib/fmt/eutime:eutime",
+        "//lib/fmt/jdom:jdom",
+        "//systems/club/people/people:people",
     ],
     exported_deps = [
+        "//lib/fmt/mcp:mcp",
         "//systems/club/base/kit:kit",
+        "//systems/club/calendar/cal:cal",
+        "//systems/club/staff/shifts:shifts",
     ],
     visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "stfx",
+    srcs = [],
+    headers = ["tests/stfx.h"],
+    deps = [],
+    exported_deps = [":shifttool"],
+    visibility = [],
+)
+
+_TEST_DEPS = [
+    ":shifttool",
+    ":stfx",
+    "//lib/base/core:core",
+    "//lib/fmt/eutime:eutime",
+    "//lib/fmt/jdom:jdom",
+    "//systems/club/base/hub:hub",
+    "//systems/club/people/people:people",
+]
+
+_FIXTURES = ["tests/stfx.c", "tests/stfx_call.c"]
+
+c_test(name = "shifttool_list_test", srcs = ["tests/shifttool_list_test.c"] + _FIXTURES, deps = _TEST_DEPS)
+
+c_test(name = "shifttool_defaults_test", srcs = ["tests/shifttool_defaults_test.c"] + _FIXTURES, deps = _TEST_DEPS)
+
+c_test(name = "shifttool_assign_test", srcs = ["tests/shifttool_assign_test.c"] + _FIXTURES, deps = _TEST_DEPS)
+
+c_test(name = "shifttool_add_test", srcs = ["tests/shifttool_add_test.c"] + _FIXTURES, deps = _TEST_DEPS)
+
+c_test(name = "shifttool_person_test", srcs = ["tests/shifttool_person_test.c"] + _FIXTURES, deps = _TEST_DEPS)
+
+c_test(name = "shifttool_freeze_test", srcs = ["tests/shifttool_freeze_test.c"] + _FIXTURES, deps = _TEST_DEPS)
+
+c_test(name = "shifttool_position_test", srcs = ["tests/shifttool_position_test.c"] + _FIXTURES, deps = _TEST_DEPS)
+
+c_test(name = "shifttool_args_test", srcs = ["tests/shifttool_args_test.c"] + _FIXTURES, deps = _TEST_DEPS)
+
+c_test(name = "shifttool_time_test", srcs = ["tests/shifttool_time_test.c"] + _FIXTURES, deps = _TEST_DEPS)
+
+c_test(name = "shifttool_budget_test", srcs = ["tests/shifttool_budget_test.c"] + _FIXTURES, deps = _TEST_DEPS)
+
+c_test(name = "shifttool_capacity_test", srcs = ["tests/shifttool_capacity_test.c"] + _FIXTURES, deps = _TEST_DEPS)
+
+c_test(name = "shifttool_table_test", srcs = ["tests/shifttool_table_test.c"] + _FIXTURES, deps = _TEST_DEPS)
+
+c_fuzz(
+    name = "shifttool_fuzz",
+    srcs = ["tests/shifttool_fuzz.c"] + _FIXTURES,
+    deps = _TEST_DEPS + ["//lib/fmt/jutf8:jutf8"],
 )
