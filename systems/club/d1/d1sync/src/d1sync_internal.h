@@ -68,6 +68,5 @@ void d1_slice_start(d1sync_slice_t *sync, const d1_started_t *started);
 void d1_slice_end(d1sync_slice_t *sync, const club_net_done_t *done);
 
 bool d1_next(const d1_world_t *world, const d1_step_t *step, d1_call_t *call);
-bool d1_change_arg(const resv_outbound_t *change, uint8_t rounds, uint8_t arg[CLUB_NET_ARG_BYTES]);
 
 #endif

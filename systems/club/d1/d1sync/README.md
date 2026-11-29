@@ -83,8 +83,8 @@ back-off and the configuration wait. Every signal but `d1.started` applied twice
   retry a failing write every 60 s forever; keeping it gives the growing wait of 8.6 (60, 120, 240 ... 900 s).
 - **A due stream already marked in progress restarts at page 0** when step 2 could not continue it (a missing-id
   range that came up empty).
-- **The push argument** is built here from `resv_outbound_t` (`d1_change_arg`) with `d1wire_notes_hash`, field for
-  field as `d1wire_change_arg` is specified, so this module works before `d1wire` is implemented.
+- **The push argument** is `d1wire_change_arg` of the change `resv_next_change` gives, the one implementation
+  `d1wire_build` compares a check or write argument against.
 - `skipped_records` of the status is the sum of `skipped_last`, cut to 65,535.
 
 ## Layout
