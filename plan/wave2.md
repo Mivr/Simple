@@ -227,9 +227,10 @@ below, this file wins. An implementer who finds another conflict stops and repor
    bytes. The implementer of `requests` changes the constants and the pinned sizes that follow from them, and
    nothing else in the header. The larger slices are accepted because T20B switches slice version tracking off.
 5. **`reqtool` and `shifttool` hold `const people_slice_t *`**, not `const void *`, now that `people.h` is in the tree.
-6. **One disk sync per input.** T20D adds to `lib/rt/dlog` an append that does not sync and a `dlog_sync`; the
-   composition root appends every fact of one input and syncs once before the answer leaves. The existing
-   `dlog_append` keeps its behaviour.
+6. **One disk sync per input.** T20D adds `dlog_append_batch` to `lib/rt/dlog`: it frames several events into
+   caller scratch and writes them with one synced append. The storage port has no unsynced write, and is not
+   changed. The composition root collects every fact of one input and appends them as one batch before the
+   answer leaves. The existing `dlog_append` keeps its behaviour.
 7. **`mcp_server_t.admit`** from `platform.md` is accepted: it lets the root refuse a call without a known caller
    and learn which tool runs.
 8. **No tick inside a tool call.** The root runs ticks only between requests, so a tool that submits several
