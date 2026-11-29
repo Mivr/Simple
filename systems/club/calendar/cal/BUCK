@@ -4,10 +4,14 @@ c_library(
     name = "cal",
     srcs = glob(["src/*.c"]),
     headers = ["cal.h"] + glob(["src/*.h"]),
-    deps = [],
+    deps = [
+        "//lib/fmt/eutime:eutime",
+    ],
     exported_deps = [
+        "//lib/base/core:core",
         "//lib/rt/ev:ev",
         "//lib/rt/rxwire:rxwire",
+        "//systems/club/base/kit:kit",
     ],
     visibility = ["PUBLIC"],
 )
