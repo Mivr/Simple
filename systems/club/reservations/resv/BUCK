@@ -1,4 +1,4 @@
-load("@gate//rules:c.bzl", "c_library")
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
 
 c_library(
     name = "resv",
@@ -14,3 +14,37 @@ c_library(
     ],
     visibility = ["PUBLIC"],
 )
+
+c_library(
+    name = "rvfx",
+    srcs = ["tests/rvfx.c", "tests/rvfx_run.c", "tests/rvfx_wire.c"],
+    headers = ["tests/rvfx.h"],
+    deps = [],
+    exported_deps = [":resv", "//systems/club/calendar/cal:cal"],
+)
+
+c_test(name = "resv_layout_test", srcs = ["tests/resv_layout_test.c"], deps = [":resv", ":rvfx"])
+
+c_test(name = "resv_scenario_test", srcs = ["tests/resv_scenario_test.c"], deps = [":resv", ":rvfx"])
+
+c_test(name = "resv_fold_test", srcs = ["tests/resv_fold_test.c"], deps = [":resv", ":rvfx"])
+
+c_test(name = "resv_mirror_test", srcs = ["tests/resv_mirror_test.c"], deps = [":resv", ":rvfx"])
+
+c_test(name = "resv_request_test", srcs = ["tests/resv_request_test.c"], deps = [":resv", ":rvfx"])
+
+c_test(name = "resv_lifecycle_test", srcs = ["tests/resv_lifecycle_test.c"], deps = [":resv", ":rvfx"])
+
+c_test(name = "resv_view_test", srcs = ["tests/resv_view_test.c"], deps = [":resv", ":rvfx"])
+
+c_test(name = "resv_capacity_test", srcs = ["tests/resv_capacity_test.c"], deps = [":resv", ":rvfx"])
+
+c_test(name = "resv_replay_test", srcs = ["tests/resv_replay_test.c"], deps = [":resv", ":rvfx"])
+
+c_test(
+    name = "resv_rx_test",
+    srcs = ["tests/resv_rx_test.c"],
+    deps = [":resv", ":rvfx", "//lib/rt/rx:rx", "//lib/rt/elog:elog", "//lib/rt/rxindex:rxindex"],
+)
+
+c_fuzz(name = "resv_react_fuzz", srcs = ["tests/resv_react_fuzz.c"], deps = [":resv", ":rvfx"])
