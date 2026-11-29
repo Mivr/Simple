@@ -1,4 +1,4 @@
-load("@gate//rules:c.bzl", "c_library")
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
 
 c_library(
     name = "moneytool",
@@ -17,4 +17,41 @@ c_library(
         "//systems/club/money/sales:sales",
     ],
     visibility = ["PUBLIC"],
+)
+
+# Test-only fixture: a hub over cal, sales and forecast with the toolset bound (tests/mtfx.c, tests/mtweek.c).
+c_library(
+    name = "mtfx",
+    srcs = [],
+    headers = ["tests/mtfx.h"],
+    deps = [],
+    exported_deps = [":moneytool"],
+    visibility = [],
+)
+
+_TEST_DEPS = [
+    ":moneytool",
+    ":mtfx",
+    "//lib/base/core:core",
+    "//lib/fmt/eutime:eutime",
+    "//lib/fmt/jdom:jdom",
+    "//systems/club/base/hub:hub",
+]
+
+_FIXTURES = ["tests/mtfx.c", "tests/mtweek.c"]
+
+c_test(name = "moneytool_get_test", srcs = ["tests/moneytool_get_test.c"] + _FIXTURES, deps = _TEST_DEPS)
+
+c_test(name = "moneytool_list_test", srcs = ["tests/moneytool_list_test.c"] + _FIXTURES, deps = _TEST_DEPS)
+
+c_test(name = "moneytool_set_test", srcs = ["tests/moneytool_set_test.c"] + _FIXTURES, deps = _TEST_DEPS)
+
+c_test(name = "moneytool_text_test", srcs = ["tests/moneytool_text_test.c"] + _FIXTURES, deps = _TEST_DEPS)
+
+c_test(name = "moneytool_args_test", srcs = ["tests/moneytool_args_test.c"] + _FIXTURES, deps = _TEST_DEPS)
+
+c_fuzz(
+    name = "moneytool_fuzz",
+    srcs = ["tests/moneytool_fuzz.c"] + _FIXTURES,
+    deps = _TEST_DEPS + ["//lib/fmt/jutf8:jutf8"],
 )

@@ -1,4 +1,4 @@
-load("@gate//rules:c.bzl", "c_library")
+load("@gate//rules:c.bzl", "c_library", "c_test")
 
 c_library(
     name = "keysync",
@@ -12,3 +12,32 @@ c_library(
     ],
     visibility = ["PUBLIC"],
 )
+
+c_library(
+    name = "ksfx",
+    srcs = [],
+    headers = ["tests/ksfx.h"],
+    deps = [],
+    exported_deps = [":keysync", "//systems/club/base/hub:hub"],
+)
+
+_FX = ["tests/ksfx.c"]
+
+_DEPS = [
+    ":keysync",
+    ":ksfx",
+    "//systems/club/access/keywire:keywire",
+    "//systems/club/base/hub:hub",
+]
+
+c_test(name = "keysync_layout_test", srcs = ["tests/keysync_layout_test.c"], deps = _DEPS)
+
+c_test(name = "keysync_fold_test", srcs = ["tests/keysync_fold_test.c"] + _FX, deps = _DEPS)
+
+c_test(name = "keysync_pace_test", srcs = ["tests/keysync_pace_test.c"] + _FX, deps = _DEPS)
+
+c_test(name = "keysync_react_test", srcs = ["tests/keysync_react_test.c"] + _FX, deps = _DEPS)
+
+c_test(name = "keysync_hub_test", srcs = ["tests/keysync_hub_test.c"] + _FX, deps = _DEPS)
+
+c_test(name = "keysync_storm_test", srcs = ["tests/keysync_storm_test.c"] + _FX, deps = _DEPS)

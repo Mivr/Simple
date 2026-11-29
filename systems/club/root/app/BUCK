@@ -3,35 +3,66 @@ load("@gate//rules:c.bzl", "c_library", "c_test")
 c_library(
     name = "app",
     srcs = [
+        "src/bind.c",
+        "src/caller.c",
         "src/import.c",
         "src/open.c",
+        "src/registry.c",
         "src/serve.c",
+        "src/write.c",
     ],
     headers = [
         "app.h",
         "src/internal.h",
+        "src/registry.h",
     ],
     deps = [
-        "//lib/rt/rxindex:rxindex",
-        "//lib/rt/rxwire:rxwire",
+        "//lib/base/core:core",
+        "//systems/club/calendar/cal:cal",
+        "//systems/club/calendar/caltool:caltool",
+        "//systems/club/feedback/requests:requests",
+        "//systems/club/money/forecast:forecast",
+        "//systems/club/money/sales:sales",
+        "//systems/club/people/people:people",
+        "//systems/club/people/peopletool:peopletool",
+        "//systems/club/pos/catalog:catalog",
         "//systems/club/root/route:route",
+        "//systems/club/root/synctool:synctool",
+        "//systems/club/feedback/reqtool:reqtool",
+        "//systems/club/money/moneytool:moneytool",
+        "//systems/club/pos/postool:postool",
+        "//systems/club/reservations/resv:resv",
+        "//systems/club/staff/shifts:shifts",
     ],
     exported_deps = [
-        "//lib/base/core:core",
         "//lib/base/ports:ports",
+        "//lib/fmt/claims:claims",
         "//lib/fmt/httpsrv:httpsrv",
         "//lib/fmt/mcp:mcp",
         "//lib/rt/dlog:dlog",
         "//lib/rt/ev:ev",
-        "//lib/rt/rx:rx",
-        "//systems/club/calendar/cal:cal",
-        "//systems/club/calendar/caltool:caltool",
+        "//systems/club/base/hub:hub",
+        "//systems/club/base/kit:kit",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "appfx",
+    srcs = [],
+    headers = ["tests/appfx.h"],
+    deps = [],
+    exported_deps = [
+        ":app",
+        "//lib/fmt/jdom:jdom",
+        "//lib/sim/simfs:simfs",
     ],
     visibility = ["PUBLIC"],
 )
 
 _TEST_DEPS = [
     ":app",
+    ":appfx",
     "//lib/base/core:core",
     "//lib/base/ports:ports",
     "//lib/fmt/jdom:jdom",
@@ -39,9 +70,26 @@ _TEST_DEPS = [
     "//lib/rt/ev:ev",
     "//lib/sim/simclock:simclock",
     "//lib/sim/simfs:simfs",
+    "//systems/club/base/kit:kit",
     "//systems/club/calendar/cal:cal",
+    "//systems/club/calendar/caltool:caltool",
+    "//systems/club/people/people:people",
 ]
 
-c_test(name = "app_import_test", srcs = ["tests/app_import_test.c", "tests/appfx.c"], deps = _TEST_DEPS)
+_FIXTURES = ["tests/appfx.c", "tests/appjwt.c"]
 
-c_test(name = "app_serve_test", srcs = ["tests/app_serve_test.c", "tests/appfx.c"], deps = _TEST_DEPS)
+c_test(name = "app_import_test", srcs = ["tests/app_import_test.c"] + _FIXTURES, deps = _TEST_DEPS)
+
+c_test(name = "app_serve_test", srcs = ["tests/app_serve_test.c"] + _FIXTURES, deps = _TEST_DEPS)
+
+c_test(name = "app_caller_test", srcs = ["tests/app_caller_test.c"] + _FIXTURES, deps = _TEST_DEPS)
+
+c_test(name = "app_write_test", srcs = ["tests/app_write_test.c"] + _FIXTURES, deps = _TEST_DEPS)
+
+c_test(name = "app_wave1_log_test", srcs = ["tests/app_wave1_log_test.c"] + _FIXTURES, deps = _TEST_DEPS)
+
+c_test(
+    name = "app_registry_test",
+    srcs = ["tests/app_registry_test.c", "tests/appreg.c"] + _FIXTURES,
+    deps = _TEST_DEPS,
+)

@@ -1,4 +1,4 @@
-#include "systems/club/staff/shifts/shifts.h"
+#include "systems/club/staff/shifts/src/shifts_internal.h"
 
 enum { SHIFTS_TYPE_VERSION = 1 };
 
@@ -24,6 +24,14 @@ const ev_type_t shifts_types[] = {
 const size_t shifts_n_types = sizeof(shifts_types) / sizeof(shifts_types[0]);
 
 _Static_assert(sizeof(shifts_types) / sizeof(shifts_types[0]) == 16, "eight commands and eight facts");
+
+const ev_type_t *shifts_row_of(uint16_t type) {
+    size_t i;
+    for (i = 0; i < shifts_n_types; i++) {
+        if (shifts_types[i].id == type) return &shifts_types[i];
+    }
+    return NULL;
+}
 
 static const uint16_t fold_in[] = {
     SHIFTS_POSITION_SET, SHIFTS_DEFAULTS_STAGED, SHIFTS_DEFAULTS_SET, SHIFTS_ROW_SET,

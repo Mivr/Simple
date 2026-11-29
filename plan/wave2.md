@@ -307,3 +307,12 @@ below, this file wins. An implementer who finds another conflict stops and repor
 32. **No fact may lead to a fact, also not in two steps.** A reactor that consumes a fact emits nothing that any
     reactor consumes. (The hub refuses a reactor that turns a fact straight into a fact; it does not yet catch a
     chain fact → command → fact, which would be folded twice on replay.)
+33. **A tool module's context may hold working memory.** The gate limits a function's stack frame to 512 bytes
+    and bans mutable statics, so buffers a tool needs during one call (facts returned by `club_submit`, sort keys,
+    id lists) live in the tool module's own context struct, which the root carves from static memory by
+    `ctx_bytes`. The implementer of a tool module may add such fields to its own `*_ctx_t` in the public header,
+    and nothing else. The fields are scratch: nothing is kept between calls.
+34. **A mirrored text always restarts at its first part.** In `resv`, a text-put command whose part number is 0
+    discards any half-received text of that record and field and starts the comparison and the assembly afresh,
+    whatever state an interrupted earlier pull left. A text can therefore never be assembled from parts of two
+    different pulls. (`reservations.md` 6.3 step 4 prefers "continue"; this ruling overrides it.)

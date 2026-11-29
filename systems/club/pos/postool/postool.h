@@ -10,6 +10,8 @@ enum { POSTOOL_TEXT_BUDGET = 24000, POSTOOL_FACTS_CAP = POS_MAX_EMIT };
 
 typedef struct {
     club_env_t env;
+    uint32_t keys[POS_ITEMS_CAP];
+    ev_t facts[POSTOOL_FACTS_CAP];
 } postool_ctx_t;
 
 extern const club_toolset_t postool_toolset;

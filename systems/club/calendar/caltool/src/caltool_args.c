@@ -9,7 +9,7 @@ static core_str_t literal(const char *text) {
     return core_str_from_cstr(text);
 }
 
-static bool lower_equal(core_str_t a, core_str_t b) {
+bool caltool_lower_equal(core_str_t a, core_str_t b) {
     size_t i;
     if (a.len != b.len) return false;
     for (i = 0; i < a.len; i++) {
@@ -53,12 +53,12 @@ static bool parse_limit(const json_value_t *args, caltool_query_t *query, core_b
     return true;
 }
 
-static uint8_t brand_by_name(const cal_slice_t *cal, core_str_t name) {
+uint8_t caltool_brand_by_name(const cal_slice_t *cal, core_str_t name) {
     size_t i;
     for (i = 0; i < CAL_BRANDS_CAP; i++) {
         const cal_brand_t *b = &cal->brand[i];
         if (b->brand == 0) continue;
-        if (lower_equal(caltool_field(b->name, sizeof b->name), name)) return b->brand;
+        if (caltool_lower_equal(caltool_field(b->name, sizeof b->name), name)) return b->brand;
     }
     return 0;
 }
@@ -69,7 +69,7 @@ static bool parse_brand(const cal_slice_t *cal, const json_value_t *args, caltoo
     core_str_t name;
     if (v == NULL) return true;
     if (!json_get_str(v, &name)) return fail(message, "brand must be a string");
-    query->brand = brand_by_name(cal, name);
+    query->brand = caltool_brand_by_name(cal, name);
     if (query->brand == 0) return fail(message, "unknown brand");
     return true;
 }
