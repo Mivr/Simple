@@ -274,3 +274,7 @@ below, this file wins. An implementer who finds another conflict stops and repor
 22. **Argument names are the same everywhere:** a date range is `from_date` and `to_date`; a wall-clock time is
     `start_time` / `end_time` as `HH:MM`; an offset in minutes is `start_offset_min` / `end_offset_min`. Where a
     tool takes a series it takes `series_id`, and every tool that prints a series prints its id next to the name.
+23. **The HTTPS port has one more result.** `lib/io/httpsx` returns `HTTPSX_E_REQUEST` for a request it will not send
+    (a bad host, method or header value). The root's port gains `APP_HTTPS_REFUSED` for it, reported to the sync
+    module as `CLUB_NET_REFUSED`. `lib/io/httpsx/README.md` is the exact behaviour of the client; `platform.md`
+    section 5.3 gives way to it where they differ.
