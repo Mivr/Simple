@@ -1,0 +1,10 @@
+load("@gate//rules:c.bzl", "c_library")
+
+c_library(
+    name = "synctool",
+    srcs = glob(["src/*.c"]),
+    headers = ["synctool.h"],
+    deps = [],
+    exported_deps = ["//systems/club/base/kit:kit"],
+    visibility = ["PUBLIC"],
+)
