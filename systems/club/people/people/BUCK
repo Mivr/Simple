@@ -1,4 +1,4 @@
-load("@gate//rules:c.bzl", "c_library")
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
 
 c_library(
     name = "people",
@@ -13,3 +13,31 @@ c_library(
     ],
     visibility = ["PUBLIC"],
 )
+
+c_test(name = "people_layout_test", srcs = ["tests/people_layout_test.c"], deps = [":people"])
+
+c_test(name = "people_fold_test", srcs = ["tests/people_fold_test.c", "tests/pfx.c"], deps = [":people"])
+
+c_test(name = "people_react_add_test", srcs = ["tests/people_react_add_test.c", "tests/pfx.c"], deps = [":people"])
+
+c_test(
+    name = "people_react_change_test",
+    srcs = ["tests/people_react_change_test.c", "tests/pfx.c"],
+    deps = [":people"],
+)
+
+c_test(name = "people_values_test", srcs = ["tests/people_values_test.c", "tests/pfx.c"], deps = [":people"])
+
+c_test(name = "people_select_test", srcs = ["tests/people_select_test.c", "tests/pfx.c"], deps = [":people"])
+
+c_test(name = "people_make_test", srcs = ["tests/people_make_test.c", "tests/pfx.c"], deps = [":people"])
+
+c_test(name = "people_capacity_test", srcs = ["tests/people_capacity_test.c", "tests/pfx.c"], deps = [":people"])
+
+c_test(
+    name = "people_rx_test",
+    srcs = ["tests/people_rx_test.c", "tests/pfx.c"],
+    deps = [":people", "//lib/rt/rx:rx", "//lib/rt/elog:elog", "//lib/rt/rxindex:rxindex"],
+)
+
+c_fuzz(name = "people_fuzz", srcs = ["tests/people_fuzz.c"], deps = [":people"])
