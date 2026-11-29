@@ -1,4 +1,4 @@
-load("@gate//rules:c.bzl", "c_library")
+load("@gate//rules:c.bzl", "c_library", "c_test")
 
 c_library(
     name = "icashsync",
@@ -18,3 +18,43 @@ c_library(
     ],
     visibility = ["PUBLIC"],
 )
+
+c_library(
+    name = "syncfx",
+    srcs = [],
+    headers = ["tests/syncfx.h", "tests/synchub.h"],
+    deps = [],
+    exported_deps = [
+        ":icashsync",
+        "//lib/fmt/eutime:eutime",
+        "//systems/club/base/hub:hub",
+    ],
+)
+
+_DEPS = [":icashsync", ":syncfx"]
+
+_UNIT = ["tests/syncfx.c"]
+
+_HUB = ["tests/synchub.c", "tests/syncpos.c"]
+
+c_test(name = "icashsync_layout_test", srcs = ["tests/icashsync_layout_test.c"] + _HUB, deps = _DEPS)
+
+c_test(name = "icashsync_fold_test", srcs = ["tests/icashsync_fold_test.c"] + _UNIT, deps = _DEPS)
+
+c_test(name = "icashsync_backoff_test", srcs = ["tests/icashsync_backoff_test.c"] + _UNIT, deps = _DEPS)
+
+c_test(name = "icashsync_react_test", srcs = ["tests/icashsync_react_test.c"] + _UNIT, deps = _DEPS)
+
+c_test(name = "icashsync_table_test", srcs = ["tests/icashsync_table_test.c"] + _UNIT, deps = _DEPS)
+
+c_test(name = "icashsync_pick_test", srcs = ["tests/icashsync_pick_test.c"] + _UNIT, deps = _DEPS)
+
+c_test(name = "icashsync_select_test", srcs = ["tests/icashsync_select_test.c"] + _UNIT, deps = _DEPS)
+
+c_test(name = "icashsync_start_test", srcs = ["tests/icashsync_start_test.c"] + _HUB, deps = _DEPS)
+
+c_test(name = "icashsync_push_test", srcs = ["tests/icashsync_push_test.c"] + _HUB, deps = _DEPS)
+
+c_test(name = "icashsync_trouble_test", srcs = ["tests/icashsync_trouble_test.c"] + _HUB, deps = _DEPS)
+
+c_test(name = "icashsync_night_test", srcs = ["tests/icashsync_night_test.c"] + _HUB, deps = _DEPS)
