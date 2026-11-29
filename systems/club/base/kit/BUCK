@@ -6,6 +6,7 @@ c_library(
     headers = ["kit.h"],
     deps = [],
     exported_deps = [
+        "//lib/base/core:core",
         "//lib/fmt/mcp:mcp",
         "//lib/rt/ev:ev",
         "//lib/rt/rxwire:rxwire",

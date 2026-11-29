@@ -4,6 +4,9 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "lib/base/core/arena.h"
+#include "lib/base/core/buf.h"
+#include "lib/base/core/str.h"
 #include "lib/fmt/mcp/mcp.h"
 #include "lib/rt/ev/ev.h"
 #include "lib/rt/rxwire/rxwire.h"
@@ -180,6 +183,51 @@ typedef struct {
     size_t ctx_bytes;
     bool (*bind)(void *ctx, const club_env_t *env);
 } club_toolset_t;
+
+typedef struct {
+    core_str_t method;
+    core_str_t host;
+    core_str_t path;
+    core_str_t content_type;
+    core_str_t authorization;
+    core_str_t body;
+} club_request_t;
+
+typedef struct {
+    void *ctx;
+    core_str_t (*get)(void *ctx, core_str_t key);
+} club_config_t;
+
+typedef struct {
+    void *ctx;
+    bool (*command)(void *ctx, const ev_t *command);
+} club_commands_t;
+
+typedef struct {
+    int64_t last_ok_utc;
+    int64_t last_failure_utc;
+    uint32_t waiting_changes;
+    uint32_t failed_changes;
+    uint8_t last_outcome;
+    uint8_t in_flight;
+    uint8_t reserved[6];
+} club_sync_status_t;
+
+enum { CLUB_NET_DONE_ARG_BYTES = CLUB_NET_ARG_BYTES - 8 };
+
+typedef struct {
+    const char *name;
+    uint8_t id;
+    uint8_t sync_slice;
+    size_t session_bytes;
+    bool (*build)(void *session, const club_config_t *config, const club_slices_t *slices,
+                  const club_net_wanted_t *wanted, core_buf_t *scratch, club_request_t *request);
+    club_net_outcome_t (*parse)(void *session, const club_net_wanted_t *wanted, uint16_t http_status, core_str_t body,
+                                core_arena_t *arena, const club_commands_t *out, uint8_t done_arg[CLUB_NET_DONE_ARG_BYTES]);
+    bool (*status)(const void *sync_slice, club_sync_status_t *out);
+} club_adapter_t;
+
+_Static_assert(sizeof(club_sync_status_t) == 32, "club_sync_status_t has no implicit padding");
 
 enum { CLUB_ID_BYTES = 16 };
 

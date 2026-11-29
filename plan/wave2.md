@@ -105,6 +105,26 @@ Header-only contracts plus id helpers. The header in the tree is the contract; i
 
 A tool that needs several commands for one user action (a record and its text parts) submits the record first.
 
+### Adapters
+
+An adapter subsystem exports one `const club_adapter_t <name>_adapter` next to the `club_module_t` of its sync module.
+
+- The **sync module** is an ordinary state module. Its reactor consumes `CLUB_TICK`, `CLUB_SYNC_NOW` and
+  `CLUB_NET_DONE`, reads its own slice and the slices of the subsystems it serves (to find waiting changes), and
+  emits `CLUB_NET_WANTED` signals and its own facts (cursors, last outcome). It never has more than one call in
+  flight. It spaces calls to respect the outside system's limits and backs off after failures. It holds no secret.
+- `build(session, config, slices, wanted, scratch, request)` is called by `root` for one `CLUB_NET_WANTED`. It
+  writes the request (method, host, path, content type, authorization value, body) into `scratch` and points
+  `request` at it. `config` gives values from the credentials file by key. `session` is memory owned by `root`,
+  `session_bytes` long, zero at start, for secrets that live only for a session.
+- `parse(session, wanted, http_status, body, arena, out, done_arg)` is called with the whole response body. It
+  issues command records through `out` (to the owning subsystems, and to its own sync module if needed), in
+  streaming fashion so a large list never needs a second copy, and returns the outcome. `done_arg` travels back to
+  the sync reactor inside `CLUB_NET_DONE`.
+- `status(sync_slice, out)` feeds the `get_sync_status` tool.
+
+`build` and `parse` are pure functions of their arguments: no clock, no I/O, no statics. They are fuzzed.
+
 ## 5. `lib/ds/textparts`
 
 Text longer than a payload travels as parts of at most 52 bytes, one part per event, in order.
