@@ -1,0 +1,17 @@
+load("@gate//rules:c.bzl", "c_library")
+
+c_library(
+    name = "keywire",
+    srcs = glob(["src/*.c"]),
+    headers = ["keywire.h"] + glob(["src/*.h"]),
+    deps = [
+        "//lib/fmt/claims:claims",
+        "//lib/fmt/jpull:jpull",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/io/rs256:rs256",
+        "//systems/club/base/kit:kit",
+    ],
+    visibility = ["PUBLIC"],
+)

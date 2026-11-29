@@ -1,0 +1,14 @@
+load("@gate//rules:c.bzl", "c_library")
+
+c_library(
+    name = "keysync",
+    srcs = glob(["src/*.c"]),
+    headers = ["keysync.h"] + glob(["src/*.h"]),
+    deps = ["//systems/club/access/keywire:keywire"],
+    exported_deps = [
+        "//lib/rt/ev:ev",
+        "//lib/rt/rxwire:rxwire",
+        "//systems/club/base/kit:kit",
+    ],
+    visibility = ["PUBLIC"],
+)
