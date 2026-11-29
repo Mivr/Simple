@@ -97,12 +97,14 @@ static void set_server(app_t *a, const core_str_t *origins, size_t n_origins) {
     }
     a->n_origins_ = n_origins;
     a->tool_ctx_ = (caltool_ctx_t){&a->cal_, 0};
+    a->toolset_ = (mcp_toolset_t){caltool_tools, caltool_n_tools, &a->tool_ctx_};
     a->server_ = (mcp_server_t){{k_server_name, sizeof k_server_name - 1u},
                                 {k_server_version, sizeof k_server_version - 1u},
                                 {k_instructions, sizeof k_instructions - 1u},
-                                caltool_tools,
-                                caltool_n_tools,
-                                &a->tool_ctx_};
+                                &a->toolset_,
+                                1,
+                                NULL,
+                                NULL};
 }
 
 static bool origins_valid(const core_str_t *origins, size_t n_origins) {

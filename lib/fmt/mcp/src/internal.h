@@ -38,6 +38,9 @@ typedef struct {
     bool internal_failure;
 } mcpi_call_t;
 
+bool mcpi_str_valid(core_str_t s);
+bool mcpi_server_valid(const mcp_server_t *srv);
+
 const core_str_t *mcpi_versions(size_t *n);
 bool mcpi_version_served(core_str_t v);
 bool mcpi_version_modern(core_str_t v);

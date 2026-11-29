@@ -59,6 +59,7 @@ const mcp_tool_t caltool_tools[] = {
         .description = {tool_description, sizeof tool_description - 1u},
         .input_schema = {tool_input_schema, sizeof tool_input_schema - 1u},
         .call = list_upcoming_events,
+        .flags = MCP_TOOL_READ_ONLY,
     },
 };
 

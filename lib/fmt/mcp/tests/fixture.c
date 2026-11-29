@@ -34,6 +34,7 @@ void fx_caps(size_t arena, size_t text, size_t body);
 const mcp_server_t *fx_server(void);
 const mcp_server_t *fx_server_with_schema(const char *schema);
 const mcp_server_t *fx_server_without_call(void);
+const mcp_server_t *fx_server_with_flags(uint8_t flags);
 const mcp_server_t *fx_server_bare(void);
 bool fx_post(const mcp_server_t *srv, const char *version, const char *method, const char *name, const char *body);
 uint16_t fx_status(void);
@@ -113,18 +114,21 @@ static const char k_lookup_schema[] = "{ \"type\" : \"object\",\n \"properties\"
                                       "\"additionalProperties\": false }";
 
 static mcp_tool_t g_tools[5];
+static mcp_toolset_t g_set;
 static mcp_server_t g_server;
 static mcp_tool_t g_one_tool;
+static mcp_toolset_t g_one_set;
 static mcp_server_t g_one_server;
 
 static mcp_tool_t tool(const char *name, const char *title, const char *description, const char *schema,
                        mcp_tool_fn call) {
-    mcp_tool_t t = {fx_s(name), fx_s(title), fx_s(description), fx_s(schema), call};
+    mcp_tool_t t = {fx_s(name), fx_s(title), fx_s(description), fx_s(schema), call, MCP_TOOL_READ_ONLY};
     return t;
 }
 
-static mcp_server_t server(const mcp_tool_t *tools, size_t n, const char *instructions) {
-    mcp_server_t s = {fx_s("example-server"), fx_s("1.0.0"), fx_s(instructions), tools, n, &g_ctx};
+static mcp_server_t server(mcp_toolset_t *set, const mcp_tool_t *tools, size_t n, const char *instructions) {
+    mcp_server_t s = {fx_s("example-server"), fx_s("1.0.0"), fx_s(instructions), set, 1, NULL, NULL};
+    *set = (mcp_toolset_t){tools, n, &g_ctx};
     return s;
 }
 
@@ -134,24 +138,31 @@ const mcp_server_t *fx_server(void) {
     g_tools[2] = tool("caf\xc3\xa9", "Caf\xc3\xa9", "Says hello.", "{\"type\":\"object\"}", greet_tool);
     g_tools[3] = tool("broken", "", "", "{\"type\":\"object\",\"additionalProperties\":false}", broken_tool);
     g_tools[4] = tool("garbled", "", "", "{\"type\":\"object\"}", garbled_tool);
-    g_server = server(g_tools, 5, "Use the tools to read example data.");
+    g_server = server(&g_set, g_tools, 5, "Use the tools to read example data.");
     return &g_server;
 }
 
 const mcp_server_t *fx_server_with_schema(const char *schema) {
     g_one_tool = tool("only", "", "", schema, echo_tool);
-    g_one_server = server(&g_one_tool, 1, "");
+    g_one_server = server(&g_one_set, &g_one_tool, 1, "");
+    return &g_one_server;
+}
+
+const mcp_server_t *fx_server_with_flags(uint8_t flags) {
+    g_one_tool = tool("only", "", "", "{\"type\":\"object\"}", echo_tool);
+    g_one_tool.flags = flags;
+    g_one_server = server(&g_one_set, &g_one_tool, 1, "");
     return &g_one_server;
 }
 
 const mcp_server_t *fx_server_without_call(void) {
     g_one_tool = tool("nocall", "", "", "{\"type\":\"object\"}", NULL);
-    g_one_server = server(&g_one_tool, 1, "");
+    g_one_server = server(&g_one_set, &g_one_tool, 1, "");
     return &g_one_server;
 }
 
 const mcp_server_t *fx_server_bare(void) {
-    g_one_server = server(NULL, 0, "");
+    g_one_server = server(&g_one_set, NULL, 0, "");
     return &g_one_server;
 }
 

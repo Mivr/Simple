@@ -9,6 +9,7 @@ c_library(
         "src/mcp.c",
         "src/methods.c",
         "src/name.c",
+        "src/valid.c",
         "src/version.c",
         "src/write.c",
     ],
@@ -44,5 +45,11 @@ c_test(name = "rpc_test", srcs = ["tests/rpc_test.c", "tests/fixture.c"], deps =
 c_test(name = "tools_test", srcs = ["tests/tools_test.c", "tests/fixture.c"], deps = _TEST_DEPS)
 
 c_test(name = "limits_test", srcs = ["tests/limits_test.c", "tests/fixture.c"], deps = _TEST_DEPS)
+
+c_test(name = "annotations_test", srcs = ["tests/annotations_test.c", "tests/fixture.c"], deps = _TEST_DEPS)
+
+c_test(name = "toolsets_test", srcs = ["tests/toolsets_test.c", "tests/fixture.c", "tests/setfx.c"], deps = _TEST_DEPS)
+
+c_test(name = "admit_test", srcs = ["tests/admit_test.c", "tests/fixture.c", "tests/setfx.c"], deps = _TEST_DEPS)
 
 c_fuzz(name = "handle_fuzz", srcs = ["tests/handle_fuzz.c"], deps = _TEST_DEPS)
