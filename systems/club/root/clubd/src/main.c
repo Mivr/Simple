@@ -10,7 +10,10 @@
 #include "systems/club/root/clubd/clubd.h"
 
 enum { IDLE_WAIT_MS = 60000, REQUEST_MS = 10000, SEND_MS = 10000, DRAIN_MS = 2000, LINE_CAP = 256 };
-enum { FD_OUT = 1, FD_ERR = 2, EXIT_OK = 0, EXIT_FAIL = 1, EXIT_USAGE = 2 };
+enum { FD_OUT = 1, FD_ERR = 2, EXIT_OK = 0, EXIT_FAIL = 1, EXIT_USAGE = 2, EXIT_LOG = 3 };
+
+static const char k_log_stop[] = "clubd: appending to the event log failed; stopping so that a restart replays the log\n";
+static const char k_fault[] = "clubd: a module emitted more than it declared\n";
 
 typedef struct {
     app_t app;
@@ -43,6 +46,9 @@ static const char *const k_app_errors[] = {
     "not a valid file name in the data directory",
     "the file is not a whole number of 96-byte command records",
     "appending to the event log failed",
+    "the modules do not compose into one runtime",
+    "a tool module could not be bound",
+    "the tool list failed its self-test",
 };
 
 static void say(int fd, core_str_t text) {
@@ -79,12 +85,36 @@ static const char *app_error(app_rc_t rc) {
     return i < sizeof k_app_errors / sizeof k_app_errors[0] ? k_app_errors[i] : "unknown error";
 }
 
+static void say_text(int fd, const char *text, size_t n) {
+    say(fd, (core_str_t){text, n});
+}
+
+static int fail_hub(const app_t *a) {
+    char mem[LINE_CAP];
+    core_buf_t b;
+    app_hub_refusal_t r = app_hub_refusal(a);
+    if (core_buf_init(&b, mem, sizeof mem)) {
+        put(&b, "clubd: cannot open the event log: ");
+        put(&b, app_error(APP_E_HUB));
+        put(&b, ": hub code ");
+        core_buf_put_u64(&b, (uint64_t)r.rc);
+        put(&b, " in module ");
+        put(&b, r.module);
+        put(&b, "\n");
+        say(FD_ERR, core_buf_str(&b));
+    }
+    return EXIT_FAIL;
+}
+
 static int open_app(clubd_t *c, const clubd_args_t *args, app_replay_t *replayed) {
     app_rc_t rc;
     if (posix_fs_open(&c->fs, &posix_fs_sys_libc, NULL, args->dir, 0700) != PORTS_KFS_OK) {
         return fail_line("cannot open the data directory", args->dir);
     }
     rc = app_open(&c->app, posix_fs_port(&c->fs), args->origins, args->n_origins, replayed);
+    if (rc == APP_E_HUB) {
+        return fail_hub(&c->app);
+    }
     return rc == APP_OK ? EXIT_OK : fail_line("cannot open the event log", app_error(rc));
 }
 
@@ -118,6 +148,9 @@ static int run_import(clubd_t *c, const clubd_args_t *args) {
     put_counts(&b, &counts);
     put(&b, "\n");
     say(rc == APP_OK ? FD_OUT : FD_ERR, core_buf_str(&b));
+    if (rc == APP_E_LOG) {
+        return EXIT_LOG;
+    }
     return rc == APP_OK ? EXIT_OK : EXIT_FAIL;
 }
 
@@ -173,33 +206,48 @@ static void drain(clubd_t *c, uint32_t conn) {
     }
 }
 
-static void serve_conn(clubd_t *c, uint32_t conn) {
+static app_serve_t serve_conn(clubd_t *c, uint32_t conn) {
     clubd_conn_t k = {conn, 0, false, now_ms(c) + REQUEST_MS};
     core_str_t reply = {NULL, 0};
     app_serve_t s;
     while ((s = app_serve(&c->app, k.len, k.peer_done, c->wall, &reply)) == APP_NEED_MORE) {
         if (!read_more(c, &k)) {
-            return;
+            return APP_NEED_MORE;
         }
     }
     send_all(c, conn, reply);
     if (s == APP_REFUSE && !k.peer_done) {
         drain(c, conn);
     }
+    return s;
+}
+
+static int serve_one(clubd_t *c, uint32_t conn) {
+    app_serve_t s = serve_conn(c, conn);
+    bool closed = plis_close_conn(&c->lis, conn) == PLIS_OK;
+    if (app_take_fault(&c->app)) {
+        say_text(FD_ERR, k_fault, sizeof k_fault - 1u);
+    }
+    if (s == APP_STOP) {
+        say_text(FD_ERR, k_log_stop, sizeof k_log_stop - 1u);
+        return EXIT_LOG;
+    }
+    return closed ? EXIT_OK : fail_line("closing a connection failed", "the listener is broken");
 }
 
 static int serve_forever(clubd_t *c) {
     for (;;) {
         uint32_t conn = 0;
         plis_rc_t rc = plis_wait(&c->lis, IDLE_WAIT_MS);
+        int code = EXIT_OK;
         if (rc == PLIS_NET || rc == PLIS_ARG) {
             return fail_line("waiting for connections failed", "the listener is broken");
         }
         if (rc == PLIS_OK && plis_accept(&c->lis, &conn) == PLIS_OK) {
-            serve_conn(c, conn);
-            if (plis_close_conn(&c->lis, conn) != PLIS_OK) {
-                return fail_line("closing a connection failed", "the listener is broken");
-            }
+            code = serve_one(c, conn);
+        }
+        if (code != EXIT_OK) {
+            return code;
         }
     }
 }

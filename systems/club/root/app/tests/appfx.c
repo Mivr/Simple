@@ -5,10 +5,14 @@
 #include "lib/fmt/jdom/jdom.h"
 #include "lib/sim/simclock/simclock.h"
 #include "lib/sim/simfs/simfs.h"
+#include "systems/club/calendar/cal/cal.h"
 #include "systems/club/root/app/app.h"
+#include "systems/club/root/app/tests/appfx.h"
 
 enum { FX_FILES = 8, FX_DATA = 1 << 20, FX_STORE = FX_DATA + (1 << 16), FX_RECORDS = 256, FX_JSON = 1 << 18 };
-enum { FX_COPY = 1 << 16, FX_RAW = 1 << 14 };
+enum { FX_COPY = 1 << 16, FX_RAW = 1 << 14, FX_HEADER = 1 << 13, FX_CALL = 1 << 12 };
+
+static const char fx_default_caller[] = "ana@example.com";
 
 static const int64_t fx_now_default = 1798761600;
 
@@ -21,6 +25,9 @@ static _Alignas(64) unsigned char g_json_mem[FX_JSON];
 static core_arena_t g_json;
 static char g_copy[2][FX_COPY];
 static char g_raw[FX_RAW];
+static char g_header[FX_HEADER];
+static _Alignas(8) unsigned char g_log_io[DLOG_REC_BYTES * 8];
+static dlog_t g_reader;
 
 int64_t fx_now(void) {
     return fx_now_default;
@@ -55,6 +62,10 @@ bool fx_arm(simfs_fault_kind_t kind, uint64_t arg) {
     return simfs_fault(&g_sim, &f);
 }
 
+uint64_t fx_fsyncs(void) {
+    return simfs_fsyncs(&g_sim);
+}
+
 uint64_t fx_file_size(core_str_t name) {
     ports_kfs_t fs = fx_fs();
     size_t n = 0;
@@ -76,11 +87,17 @@ static const ev_type_t *row(uint16_t id) {
     return NULL;
 }
 
+void fx_push(const ev_t *e) {
+    if (g_n_records < FX_RECORDS) {
+        g_records[g_n_records++] = *e;
+    }
+}
+
 static void add(uint16_t type, const void *payload, size_t n) {
     ev_t e;
     memset(&e, 0, sizeof e);
-    if (g_n_records < FX_RECORDS && ev_put(&e, row(type), payload, n)) {
-        g_records[g_n_records++] = e;
+    if (ev_put(&e, row(type), payload, n)) {
+        fx_push(&e);
     }
 }
 
@@ -193,20 +210,45 @@ const char *fx_post(const char *headers, const char *body) {
     return core_buf_overflow(&b) ? "" : core_buf_cstr(&b);
 }
 
-core_str_t fx_list_with(app_t *a, const char *arguments) {
-    static char body[1024];
+const char *fx_caller(const char *email) {
+    static char payload[512];
+    core_buf_t p, h;
+    if (!core_buf_init(&p, payload, sizeof payload) || !core_buf_init(&h, g_header, sizeof g_header)) {
+        return "";
+    }
+    core_buf_put_str(&p, core_str_from_cstr("{\"email\":\""));
+    core_buf_put_str(&p, core_str_from_cstr(email));
+    core_buf_put_str(&p, core_str_from_cstr("\",\"iss\":\"https://team.example.com\"}"));
+    core_buf_put_str(&h, core_str_from_cstr("Cf-Access-Jwt-Assertion: "));
+    core_buf_put_str(&h, core_str_from_cstr(fx_jwt(core_buf_cstr(&p))));
+    core_buf_put_str(&h, core_str_from_cstr("\r\n"));
+    return core_buf_overflow(&p) || core_buf_overflow(&h) ? "" : core_buf_cstr(&h);
+}
+
+core_str_t fx_call(app_t *a, const char *headers, const char *tool, const char *arguments, app_serve_t *kind) {
+    static char body[FX_CALL];
     core_buf_t b;
-    app_serve_t kind;
     const char *raw;
     if (!core_buf_init(&b, body, sizeof body)) {
         return (core_str_t){NULL, 0};
     }
     core_buf_put_str(&b, core_str_from_cstr("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{"
-                                            "\"name\":\"list_upcoming_events\",\"arguments\":"));
+                                            "\"name\":\""));
+    core_buf_put_str(&b, core_str_from_cstr(tool));
+    core_buf_put_str(&b, core_str_from_cstr("\",\"arguments\":"));
     core_buf_put_str(&b, core_str_from_cstr(arguments));
     core_buf_put_str(&b, core_str_from_cstr("}}"));
-    raw = fx_post("", core_buf_cstr(&b));
-    return fx_serve(a, raw, strlen(raw), false, &kind);
+    raw = fx_post(headers, core_buf_cstr(&b));
+    return fx_serve(a, raw, strlen(raw), false, kind);
+}
+
+core_str_t fx_call_as(app_t *a, const char *email, const char *tool, const char *arguments) {
+    app_serve_t kind;
+    return fx_call(a, fx_caller(email), tool, arguments, &kind);
+}
+
+core_str_t fx_list_with(app_t *a, const char *arguments) {
+    return fx_call_as(a, fx_default_caller, "list_upcoming_events", arguments);
 }
 
 core_str_t fx_list(app_t *a) {
@@ -260,11 +302,31 @@ bool fx_str_is(const json_value_t *v, const char *want) {
     return json_get_str(v, &s) && core_str_eq(s, core_str_from_cstr(want));
 }
 
-const json_value_t *fx_tool_result(core_str_t response) {
+core_str_t fx_tool_text(core_str_t response) {
     const json_value_t *text = fx_at(json_at(fx_at(fx_at(fx_json_body(response), "result"), "content"), 0), "text");
+    core_str_t s = {NULL, 0};
+    return json_get_str(text, &s) ? s : (core_str_t){NULL, 0};
+}
+
+bool fx_tool_error(core_str_t response) {
+    bool error = false;
+    return json_get_bool(fx_at(fx_at(fx_json_body(response), "result"), "isError"), &error) && error;
+}
+
+bool fx_text_is(core_str_t response, const char *want) {
+    core_str_t text = fx_tool_text(response);
+    return text.ptr != NULL && core_str_eq(text, core_str_from_cstr(want));
+}
+
+bool fx_text_starts(core_str_t response, const char *want) {
+    core_str_t text = fx_tool_text(response);
+    return text.ptr != NULL && core_str_starts_with(text, core_str_from_cstr(want));
+}
+
+const json_value_t *fx_tool_result(core_str_t response) {
+    core_str_t s = fx_tool_text(response);
     const json_value_t *root = NULL;
-    core_str_t s;
-    if (!json_get_str(text, &s) || json_parse(&g_json, s, NULL, &root, NULL) != JSON_OK) {
+    if (s.ptr == NULL || json_parse(&g_json, s, NULL, &root, NULL) != JSON_OK) {
         return NULL;
     }
     return root;
@@ -277,4 +339,28 @@ int64_t fx_count(core_str_t response) {
 
 bool fx_lists(core_str_t response, size_t i, const char *name) {
     return fx_str_is(fx_at(json_at(fx_at(fx_tool_result(response), "events"), i), "name"), name);
+}
+
+typedef struct {
+    ev_t *out;
+    size_t cap;
+    size_t n;
+} fx_seen_t;
+
+static bool seen(void *ctx, const ev_t *e) {
+    fx_seen_t *s = ctx;
+    if (s->n < s->cap) {
+        s->out[s->n] = *e;
+    }
+    s->n++;
+    return true;
+}
+
+size_t fx_read_log(ev_t *out, size_t cap) {
+    fx_seen_t s = {out, cap, 0};
+    uint64_t n = 0, torn = 0;
+    if (dlog_open(&g_reader, fx_fs(), app_log_name(), 1, g_log_io, sizeof g_log_io, seen, &s, &n, &torn) != DLOG_OK) {
+        return SIZE_MAX;
+    }
+    return s.n;
 }

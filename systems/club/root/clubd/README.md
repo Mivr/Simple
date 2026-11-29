@@ -1,4 +1,4 @@
-# clubd: the club calendar server
+# clubd: the club server
 
 The binary of the club system, and the pure parser of its command line (`clubd.h`, library `:args`). It binds the
 real ports (`lib/io/posix_fs`, `lib/io/posix_clock`, `lib/io/posix_listen`) to `systems/club/root/app` and runs
@@ -28,8 +28,8 @@ the mode is `CLUBD_USAGE`. It keeps views into `argv`; it neither allocates nor 
 Opens the directory `D` (created when missing, mode 0700, only the last path component), opens and replays the
 log, then imports `FILE`, a name inside `D` read through the same `ports_kfs_t`. On success it prints
 `imported: commands N, facts appended M, rejected K` and exits 0. Any failure prints one line starting with
-`clubd:` to standard error (an import stopped midway also says what was done before it) and exits 1. It must not
-run while a `serve` holds the same directory: nothing locks the log.
+`clubd:` to standard error (an import stopped midway also says what was done before it) and exits 1, or 3 when
+appending to the log failed. It must not run while a `serve` holds the same directory: nothing locks the log.
 
 ## serve
 
@@ -48,8 +48,20 @@ Opens and replays like `import`, binds `127.0.0.1:P` (never another address), pr
    before the client has read the reply.
 5. Close the connection.
 
-A bad request or a client error never ends the process. It ends (exit 1, one line) only when the listener itself
-fails. Stop it with a signal (`SIGTERM`); the log is consistent after every append, so there is nothing to flush.
+A bad request or a client error never ends the process. It ends (exit 1, one line) when the listener itself
+fails, and with exit 3 when appending to the event log failed: `app_serve` answers `APP_STOP`, `clubd` sends the
+`500`, closes the connection, prints
+`clubd: appending to the event log failed; stopping so that a restart replays the log` and exits, so that the
+service manager restarts it and the replay decides what reached the disk. After a connection on which a module
+emitted more than it declared (`app_take_fault`) it prints `clubd: a module emitted more than it declared` and keeps
+running. Stop it with a signal (`SIGTERM`); the log is consistent after every append, so there is nothing to flush.
+
+## Exit codes
+
+0 done, 1 failure, 2 usage, 3 an append to the event log failed (`EXIT_LOG`).
+
+When `app_open` refuses the modules (`APP_E_HUB`), the line names the hub's code and the module:
+`clubd: cannot open the event log: the modules do not compose into one runtime: hub code N in module M`.
 
 ## Limits that come from `lib/io/posix_listen`
 

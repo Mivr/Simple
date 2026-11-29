@@ -1,72 +1,32 @@
 #include <string.h>
 
-#include "lib/rt/rxindex/rxindex.h"
-#include "lib/rt/rxwire/rxwire.h"
 #include "systems/club/root/app/app.h"
 #include "systems/club/root/app/src/internal.h"
+#include "systems/club/root/app/src/registry.h"
 
 static const char k_log_name[] = "club.dlog";
 static const char k_server_name[] = "simple-club";
-static const char k_server_version[] = "0.1.0";
+static const char k_server_version[] = "0.2.0";
 static const char k_instructions[] =
-    "Lists the upcoming public events of one venue, and every time it gives is in UTC.";
-
-static const uint16_t k_commands[] = {CAL_PUT_EVENT, CAL_PUT_NAME, CAL_PUT_SLUG, CAL_PUT_BRAND, CAL_DROP_EVENT};
-static const uint16_t k_facts[] = {CAL_EVENT_SET,     CAL_EVENT_NAMED,   CAL_EVENT_SLUGGED,
-                                   CAL_BRAND_SET,     CAL_EVENT_REMOVED, CAL_REJECTED};
-static const uint8_t k_reads[] = {0};
-static const rx_fold_desc_t k_folds[] = {{0, k_facts, 6, cal_fold, "cal"}};
-static const rx_reactor_desc_t k_reactors[] = {
-    {k_commands, 5, k_reads, 1, k_facts, 6, 1, 1, cal_import_react, "cal_import"}};
+    "Runs one venue: its events, people, feedback, reservations, money, staff and point of sale, some of them "
+    "mirrored from outside systems. Every tool says whether a change is immediate or waits for an outside system. "
+    "Times are the venue's local time unless a tool says otherwise.";
+static const char k_no_module[] = "none";
 
 core_str_t app_log_name(void) {
     return (core_str_t){k_log_name, sizeof k_log_name - 1u};
 }
 
-bool app_step(app_t *a, const ev_t *e) {
-    return rx_push(&a->rx_, e) && rx_step(&a->rx_, &a->fx_) && a->fx_.flags == 0;
-}
-
-static app_rc_t check_wiring(app_t *a) {
-    rxwire_report_t report;
-    if (cal_n_types > RXW_MAX_TYPES) {
-        return APP_E_WIRING;
+static app_rc_t open_hub(app_t *a) {
+    if (hub_open(&a->hub_, app_modules, app_n_modules, a->slices_, sizeof a->slices_, &a->hub_report_) != HUB_OK) {
+        return APP_E_HUB;
     }
-    a->wiring_ = (rx_wiring_t){cal_types, (uint16_t)cal_n_types, k_folds, 1, k_reactors, 1, 1};
-    if (rxwire_validate(&a->wiring_, &report) != RXW_OK) {
-        return APP_E_WIRING;
-    }
-    return rxwire_index_bytes(&a->wiring_) <= sizeof a->index_ ? APP_OK : APP_E_WIRING;
-}
-
-static app_rc_t start_runtime(app_t *a) {
-    rx_config_t cfg;
-    app_rc_t rc = check_wiring(a);
-    if (rc != APP_OK) {
-        return rc;
-    }
-    memset(&a->cal_, 0, sizeof a->cal_);
-    a->slice_ = (rx_slice_t){&a->cal_, sizeof a->cal_};
-    cfg = (rx_config_t){.wiring = &a->wiring_,
-                        .slices = &a->slice_,
-                        .n_slices = 1,
-                        .queue = a->queue_,
-                        .qcap = 1,
-                        .log_storage = a->log_,
-                        .log_cap = APP_LOG_CAP,
-                        .index_storage = a->index_,
-                        .index_cap = sizeof a->index_,
-                        .scratch = &a->scratch_,
-                        .scratch_cap = sizeof a->scratch_};
-    if (!rx_init(&a->rx_, &cfg) || !core_arena_init(&a->arena_, a->arena_mem_, sizeof a->arena_mem_)) {
-        return APP_E_RUNTIME;
-    }
-    return APP_OK;
+    return core_arena_init(&a->arena_, a->arena_mem_, sizeof a->arena_mem_) ? APP_OK : APP_E_RUNTIME;
 }
 
 static bool replay_one(void *ctx, const ev_t *e) {
     app_t *a = ctx;
-    return app_step(a, e) && a->fx_.n == 0;
+    return hub_replay(&a->hub_, e) == HUB_OK;
 }
 
 static app_rc_t app_rc_of(dlog_rc_t rc) {
@@ -96,15 +56,13 @@ static void set_server(app_t *a, const core_str_t *origins, size_t n_origins) {
         a->origins_[i] = origins[i];
     }
     a->n_origins_ = n_origins;
-    a->tool_ctx_ = (caltool_ctx_t){&a->cal_, 0};
-    a->toolset_ = (mcp_toolset_t){caltool_tools, caltool_n_tools, &a->tool_ctx_};
     a->server_ = (mcp_server_t){{k_server_name, sizeof k_server_name - 1u},
                                 {k_server_version, sizeof k_server_version - 1u},
                                 {k_instructions, sizeof k_instructions - 1u},
-                                &a->toolset_,
-                                1,
-                                NULL,
-                                NULL};
+                                a->toolsets_,
+                                a->n_toolsets_,
+                                app_admit,
+                                a};
 }
 
 static bool origins_valid(const core_str_t *origins, size_t n_origins) {
@@ -119,21 +77,79 @@ static bool origins_valid(const core_str_t *origins, size_t n_origins) {
     return true;
 }
 
+static void reset(app_t *a) {
+    a->open_ = false;
+    a->dead_ = false;
+    a->in_call_ = false;
+    a->written_ = false;
+    a->has_email_ = false;
+    a->import_ = NULL;
+    a->n_pending_ = 0;
+    a->n_toolsets_ = 0;
+    a->faults_ = 0;
+    a->signals_dropped_ = 0;
+    a->call_ = (club_call_t){0, 0};
+    memset(&a->hub_report_, 0, sizeof a->hub_report_);
+    a->hub_report_.module = HUB_NO_MODULE;
+}
+
+static app_rc_t start(app_t *a, ports_kfs_t fs, const core_str_t *origins, size_t n_origins,
+                      app_replay_t *replayed) {
+    app_rc_t rc = open_hub(a);
+    if (rc == APP_OK) {
+        rc = replay(a, fs, replayed);
+    }
+    if (rc == APP_OK) {
+        rc = app_bind_toolsets(a);
+    }
+    if (rc == APP_OK) {
+        set_server(a, origins, n_origins);
+        rc = app_self_test(a);
+    }
+    return rc;
+}
+
 app_rc_t app_open(app_t *a, ports_kfs_t fs, const core_str_t *origins, size_t n_origins, app_replay_t *replayed) {
     app_rc_t rc;
     if (a == NULL || replayed == NULL || fs.ops == NULL || !origins_valid(origins, n_origins)) {
         return APP_E_ARG;
     }
-    a->open_ = false;
+    reset(a);
     *replayed = (app_replay_t){0, 0};
-    rc = start_runtime(a);
-    if (rc == APP_OK) {
-        rc = replay(a, fs, replayed);
+    rc = start(a, fs, origins, n_origins, replayed);
+    a->open_ = rc == APP_OK;
+    return rc;
+}
+
+app_hub_refusal_t app_hub_refusal(const app_t *a) {
+    app_hub_refusal_t r = {HUB_E_ARG, k_no_module};
+    if (a == NULL) {
+        return r;
     }
-    if (rc != APP_OK) {
-        return rc;
+    r.rc = a->hub_report_.rc;
+    if (a->hub_report_.module < app_n_modules && app_modules[a->hub_report_.module] != NULL) {
+        r.module = app_modules[a->hub_report_.module]->name;
     }
-    set_server(a, origins, n_origins);
-    a->open_ = true;
-    return APP_OK;
+    return r;
+}
+
+const void *app_slice(const app_t *a, uint8_t slice, size_t *bytes) {
+    const void *p = NULL;
+    size_t n = 0;
+    if (a != NULL && a->open_) {
+        p = hub_slice(&a->hub_, slice);
+        n = hub_slice_bytes(&a->hub_, slice);
+    }
+    if (bytes != NULL) {
+        *bytes = n;
+    }
+    return p;
+}
+
+bool app_take_fault(app_t *a) {
+    bool faulted = a != NULL && a->faults_ > 0;
+    if (faulted) {
+        a->faults_ = 0;
+    }
+    return faulted;
 }

@@ -4,26 +4,7 @@
 #include "lib/fmt/jdom/jdom.h"
 #include "lib/sim/simfs/simfs.h"
 #include "systems/club/root/app/app.h"
-
-int64_t fx_now(void);
-bool fx_start(void);
-ports_kfs_t fx_fs(void);
-ports_wall_t fx_unsynced_wall(void);
-void fx_set_now(int64_t utc_sec);
-void fx_clear(void);
-void fx_brand(uint8_t brand, const char *name, const char *url_base);
-void fx_event(unsigned n, int64_t start, int64_t end, uint8_t brand, const char *name);
-const void *fx_records(size_t *len);
-core_str_t fx_serve(app_t *a, const char *raw, size_t len, bool peer_done, app_serve_t *kind);
-const char *fx_post(const char *headers, const char *body);
-core_str_t fx_list(app_t *a);
-core_str_t fx_list_with(app_t *a, const char *arguments);
-unsigned fx_status(core_str_t response);
-const json_value_t *fx_json_body(core_str_t response);
-const json_value_t *fx_at(const json_value_t *v, const char *key);
-bool fx_str_is(const json_value_t *v, const char *want);
-int64_t fx_count(core_str_t response);
-bool fx_lists(core_str_t response, size_t i, const char *name);
+#include "systems/club/root/app/tests/appfx.h"
 
 static app_t g_app;
 static app_replay_t g_replayed;
@@ -176,7 +157,7 @@ static void t_a_chunked_request_is_served(ctest_t *t) {
     CHECK(t, fx_str_is(fx_at(fx_json_body(r), "id"), "c"));
 }
 
-static void t_the_server_is_simple_club_and_says_times_are_utc(ctest_t *t) {
+static void t_the_server_is_simple_club_and_says_times_are_local(ctest_t *t) {
     app_serve_t kind;
     const json_value_t *result;
     core_str_t r;
@@ -186,9 +167,9 @@ static void t_the_server_is_simple_club_and_says_times_are_utc(ctest_t *t) {
                    false, &kind);
     result = fx_at(fx_json_body(r), "result");
     CHECK(t, fx_str_is(fx_at(fx_at(result, "serverInfo"), "name"), "simple-club"));
-    CHECK(t, fx_str_is(fx_at(fx_at(result, "serverInfo"), "version"), "0.1.0"));
-    CHECK(t, has(r, "\"instructions\":\"Lists the upcoming public events of one venue"));
-    CHECK(t, has(r, " in UTC.\""));
+    CHECK(t, fx_str_is(fx_at(fx_at(result, "serverInfo"), "version"), "0.2.0"));
+    CHECK(t, has(r, "\"instructions\":\"Runs one venue: its events, people, feedback"));
+    CHECK(t, has(r, "Times are the venue's local time unless a tool says otherwise.\""));
 }
 
 static void t_an_unsynced_wall_clock_answers_503(ctest_t *t) {
@@ -247,7 +228,8 @@ CTEST_SUITE("app_serve",
              t_a_broken_request_is_refused_with_its_parser_status},
             {"a_request_that_fills_the_inbox_is_413", t_a_request_that_fills_the_inbox_is_413},
             {"a_chunked_request_is_served", t_a_chunked_request_is_served},
-            {"the_server_is_simple_club_and_says_times_are_utc", t_the_server_is_simple_club_and_says_times_are_utc},
+            {"the_server_is_simple_club_and_says_times_are_local",
+             t_the_server_is_simple_club_and_says_times_are_local},
             {"an_unsynced_wall_clock_answers_503", t_an_unsynced_wall_clock_answers_503},
             {"the_origin_allow_list_given_at_open_is_enforced", t_the_origin_allow_list_given_at_open_is_enforced},
             {"the_http_rules_of_the_route_apply", t_the_http_rules_of_the_route_apply},
