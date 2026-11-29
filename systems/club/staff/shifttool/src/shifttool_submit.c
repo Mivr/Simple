@@ -104,6 +104,21 @@ void shifttool_put_refusal(const shifttool_call_t *c, const char *prefix) {
     core_buf_put_char(c->text, '\n');
 }
 
+bool shifttool_refuse_twice(const shifttool_call_t *call, uint32_t person, uint8_t position, uint8_t slot) {
+    shifts_rejected_t refusal;
+    memset(&refusal, 0, sizeof refusal);
+    refusal.command = SHIFTS_ASSIGN;
+    refusal.reason = SHIFTS_REJECT_TWICE;
+    refusal.position = position;
+    refusal.slot = slot;
+    refusal.person = person;
+    *call->is_error = true;
+    shifttool_put(call->text, "Refused: ");
+    put_reason(call, &refusal);
+    core_buf_put_char(call->text, '\n');
+    return false;
+}
+
 bool shifttool_answer_failure(shifttool_call_t *c, shifttool_outcome_t outcome) {
     if (outcome == SHIFTTOOL_NOT_RECORDED) return shifttool_fail(c, "the change could not be recorded");
     *c->is_error = true;

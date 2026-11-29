@@ -43,6 +43,8 @@ c_test(name = "shifts_react_defaults_test", srcs = ["tests/shifts_react_defaults
 
 c_test(name = "shifts_react_assign_test", srcs = ["tests/shifts_react_assign_test.c"] + _FX, deps = _FX_DEPS)
 
+c_test(name = "shifts_react_repeat_test", srcs = ["tests/shifts_react_repeat_test.c"] + _FX, deps = _FX_DEPS)
+
 c_test(name = "shifts_react_keys_test", srcs = ["tests/shifts_react_keys_test.c"] + _FX, deps = _FX_DEPS)
 
 c_test(name = "shifts_select_test", srcs = ["tests/shifts_select_test.c"] + _FX, deps = _FX_DEPS)

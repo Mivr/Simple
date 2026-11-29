@@ -46,6 +46,10 @@ c_test(name = "shifttool_defaults_test", srcs = ["tests/shifttool_defaults_test.
 
 c_test(name = "shifttool_assign_test", srcs = ["tests/shifttool_assign_test.c"] + _FIXTURES, deps = _TEST_DEPS)
 
+c_test(name = "shifttool_repeat_test", srcs = ["tests/shifttool_repeat_test.c"] + _FIXTURES, deps = _TEST_DEPS)
+
+c_test(name = "shifttool_replay_test", srcs = ["tests/shifttool_replay_test.c"] + _FIXTURES, deps = _TEST_DEPS)
+
 c_test(name = "shifttool_add_test", srcs = ["tests/shifttool_add_test.c"] + _FIXTURES, deps = _TEST_DEPS)
 
 c_test(name = "shifttool_person_test", srcs = ["tests/shifttool_person_test.c"] + _FIXTURES, deps = _TEST_DEPS)

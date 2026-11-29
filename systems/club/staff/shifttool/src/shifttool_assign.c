@@ -37,13 +37,35 @@ bool shifttool_no_open(const shifttool_call_t *c, uint8_t position) {
     return false;
 }
 
+static bool held_shift(shifttool_call_t *call, const assign_args_t *args, shifts_shift_t *held) {
+    size_t count = shifttool_view(call, &args->ev), at;
+    for (at = 0; at < count; at++) {
+        if (call->ctx->view[at].person != args->person) continue;
+        *held = call->ctx->view[at];
+        return true;
+    }
+    return false;
+}
+
+static bool default_slot(shifttool_call_t *call, assign_args_t *args) {
+    shifts_shift_t held;
+    bool holds = held_shift(call, args, &held);
+    if (holds && held.position == args->position) {
+        args->slot = held.slot;
+        return true;
+    }
+    args->slot = shifttool_open_slot(call, &args->ev, args->position, false);
+    if (args->slot != 0) return true;
+    if (holds) return shifttool_refuse_twice(call, args->person, held.position, held.slot);
+    return shifttool_no_open(call, args->position);
+}
+
 static bool read_assign(shifttool_call_t *c, assign_args_t *a) {
     memset(a, 0, sizeof *a);
     if (!shifttool_read_event(c, &a->ev) || !shifttool_read_position(c, true, &a->position)) return false;
     if (!shifttool_read_slot(c, &a->slot) || !shifttool_read_person(c, true, &a->person)) return false;
     if (!shifttool_read_extras(c, &a->x)) return false;
-    if (a->slot == 0) a->slot = shifttool_open_slot(c, &a->ev, a->position, false);
-    return a->slot != 0 || shifttool_no_open(c, a->position);
+    return a->slot != 0 || default_slot(c, a);
 }
 
 static bool build_assign(shifttool_call_t *c, const assign_args_t *a, shifts_put_t *put) {
@@ -99,11 +121,10 @@ bool shifttool_assign_shift(void *ctx, const json_value_t *args, core_buf_t *tex
 }
 
 static bool person_key(shifttool_call_t *c, assign_args_t *a) {
-    size_t n = shifttool_view(c, &a->ev), i;
-    for (i = 0; i < n; i++) {
-        if (c->ctx->view[i].person != a->person) continue;
-        a->position = c->ctx->view[i].position;
-        a->slot = c->ctx->view[i].slot;
+    shifts_shift_t held;
+    if (held_shift(c, a, &held)) {
+        a->position = held.position;
+        a->slot = held.slot;
         return true;
     }
     *c->is_error = true;

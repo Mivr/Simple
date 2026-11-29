@@ -73,7 +73,12 @@ Every line ends with `\n`. A tool error or refusal is one line with `is_error` s
   Offsets are minutes from the event start and end; outside ±1440 is `<arg> must lie within a day of the event`.
   Giving one fixes both; the other keeps the shift's current offset (for `add`, the first default line of the
   position when defaults apply, else 0).
-- Default slot: `assign_shift` the first OPEN shift of the position, `remove_shift` the highest-numbered OPEN one.
+- Default slot: `remove_shift` the highest-numbered OPEN shift of the position. `assign_shift` first looks at the
+  person: a shift of that position the person already holds is the slot (the same call again is `Unchanged`, no
+  fact); else the first OPEN shift of the position. With none open, a person already on another shift of the event
+  gets the `TWICE` line (`Refused: <who> is already on <pos> <slot> of this event.`, a check of the tool, no fact),
+  anyone else `no open <pos> shift on this event; give slot, or use add_shift`. A given slot goes to the state
+  module as it is.
 - `list_shifts` modes: `event_id`; `date`; `from_date` and `to_date` (at most 31 nights,
   `[night_start(from), night_start(to + 1))`); none (tonight and the next 6 nights); `person` alone (upcoming:
   `end_utc > now`, then the orphan part) or with `date` / the range (shifts of events starting in those nights).

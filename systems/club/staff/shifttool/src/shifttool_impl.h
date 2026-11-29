@@ -127,6 +127,7 @@ shifttool_outcome_t shifttool_submit(shifttool_call_t *c, uint16_t type, const v
 bool shifttool_fact(const shifttool_call_t *c, uint16_t type, void *out, size_t bytes);
 void shifttool_put_refusal(const shifttool_call_t *c, const char *prefix);
 bool shifttool_answer_failure(shifttool_call_t *c, shifttool_outcome_t outcome);
+bool shifttool_refuse_twice(const shifttool_call_t *call, uint32_t person, uint8_t position, uint8_t slot);
 bool shifttool_note_room(shifttool_call_t *c, const shifts_event_t *ev, uint8_t position, uint8_t slot,
                          const shifttool_extras_t *x);
 void shifttool_note(shifttool_call_t *c, const shifts_event_t *ev, uint8_t position, uint8_t slot,
