@@ -87,7 +87,8 @@ typedef enum {
     CLUB_NET_BAD_ANSWER,
     CLUB_NET_TOO_LARGE,
     CLUB_NET_UNAUTHORIZED,
-    CLUB_NET_LIMITED
+    CLUB_NET_LIMITED,
+    CLUB_NET_NOT_CONFIGURED
 } club_net_outcome_t;
 
 typedef struct {
@@ -96,7 +97,7 @@ typedef struct {
     uint8_t adapter;
     uint8_t outcome;
     uint16_t http_status;
-    uint16_t reserved;
+    uint16_t retry_after_s;
     uint32_t commands;
     int64_t now_utc;
     uint8_t arg[CLUB_NET_ARG_BYTES - 8];

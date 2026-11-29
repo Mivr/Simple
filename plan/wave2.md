@@ -285,3 +285,12 @@ below, this file wins. An implementer who finds another conflict stops and repor
     sets `access.md` names are a later addition.
 25. **Configuration keys have no dots.** The credentials file takes `NAME=VALUE` with upper-case names, so the keys
     are `ICASH_*`, `D1_*` and `ACCESS_*`.
+26. **Sync bookkeeping is not stored.** What a sync module tracks only to run itself (a call started or ended, the
+    queue of ids to fetch, pacing, counts copied for status) travels as signals: class `EV_EPHEMERAL`, ids from
+    `CLUB_SIGNALS_AT`, folded by the sync module's own fold and never appended to the log. A sync module must work
+    from a zeroed slice after a restart. A sync module stores a fact only for what cannot be rebuilt by asking the
+    outside system again. The root ignores a signal it does not recognise.
+27. **`club_net_done_t.retry_after_s`** (the former `reserved` field; the header is changed) carries the seconds of a
+    `Retry-After` answer header, 0 when there was none; the root fills it.
+28. **`CLUB_NET_NOT_CONFIGURED`** is added to `club_net_outcome_t` (the header is changed). An adapter whose
+    configuration keys are missing makes no call and reports this outcome; `get_sync_status` says "not configured".
