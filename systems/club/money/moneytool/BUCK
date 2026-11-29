@@ -1,0 +1,20 @@
+load("@gate//rules:c.bzl", "c_library")
+
+c_library(
+    name = "moneytool",
+    srcs = glob(["src/*.c"]),
+    headers = ["moneytool.h"] + glob(["src/*.h"]),
+    deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/eutime:eutime",
+        "//lib/fmt/jdom:jdom",
+    ],
+    exported_deps = [
+        "//lib/fmt/mcp:mcp",
+        "//systems/club/base/kit:kit",
+        "//systems/club/calendar/cal:cal",
+        "//systems/club/money/forecast:forecast",
+        "//systems/club/money/sales:sales",
+    ],
+    visibility = ["PUBLIC"],
+)
