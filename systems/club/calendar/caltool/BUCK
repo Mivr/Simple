@@ -1,4 +1,4 @@
-load("@gate//rules:c.bzl", "c_library", "c_test")
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
 
 c_library(
     name = "caltool",
@@ -8,6 +8,7 @@ c_library(
         "//lib/base/core:core",
         "//lib/fmt/jdom:jdom",
         "//lib/fmt/eutime:eutime",
+        "//lib/fmt/jutf8:jutf8",
         "//lib/fmt/jw:jw",
     ],
     exported_deps = [
@@ -40,4 +41,51 @@ c_test(
     name = "caltool_text_test",
     srcs = ["tests/caltool_text_test.c", "tests/ctfx.c"],
     deps = [":caltool", "//lib/base/core:core", "//lib/fmt/jdom:jdom"],
+)
+
+c_library(
+    name = "cthub",
+    srcs = [],
+    headers = ["tests/cthub.h"],
+    deps = [],
+    exported_deps = [":caltool", "//systems/club/base/hub:hub"],
+    visibility = ["PUBLIC"],
+)
+
+_HUB_TEST_DEPS = [":caltool", ":cthub", "//lib/base/core:core", "//lib/fmt/jdom:jdom", "//systems/club/base/hub:hub"]
+
+c_test(
+    name = "caltool_toolset_test",
+    srcs = ["tests/caltool_toolset_test.c", "tests/cthub.c"],
+    deps = _HUB_TEST_DEPS,
+)
+
+c_test(
+    name = "caltool_find_args_test",
+    srcs = ["tests/caltool_find_args_test.c", "tests/cthub.c"],
+    deps = _HUB_TEST_DEPS,
+)
+
+c_test(
+    name = "caltool_find_test",
+    srcs = ["tests/caltool_find_test.c", "tests/cthub.c"],
+    deps = _HUB_TEST_DEPS + ["//lib/fmt/eutime:eutime"],
+)
+
+c_test(
+    name = "caltool_find_page_test",
+    srcs = ["tests/caltool_find_page_test.c", "tests/cthub.c"],
+    deps = _HUB_TEST_DEPS,
+)
+
+c_test(
+    name = "caltool_series_test",
+    srcs = ["tests/caltool_series_test.c", "tests/cthub.c"],
+    deps = _HUB_TEST_DEPS,
+)
+
+c_fuzz(
+    name = "caltool_args_fuzz",
+    srcs = ["tests/caltool_args_fuzz.c"],
+    deps = [":caltool", "//lib/base/core:core", "//lib/fmt/jdom:jdom", "//lib/fmt/jutf8:jutf8"],
 )
