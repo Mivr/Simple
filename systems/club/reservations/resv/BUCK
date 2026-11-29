@@ -41,6 +41,8 @@ c_test(name = "resv_capacity_test", srcs = ["tests/resv_capacity_test.c"], deps 
 
 c_test(name = "resv_replay_test", srcs = ["tests/resv_replay_test.c"], deps = [":resv", ":rvfx"])
 
+c_test(name = "resv_restart_test", srcs = ["tests/resv_restart_test.c"], deps = [":resv", ":rvfx"])
+
 c_test(
     name = "resv_rx_test",
     srcs = ["tests/resv_rx_test.c"],

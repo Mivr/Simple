@@ -35,16 +35,33 @@ static uint8_t put_text_problem(const resv_ctx_t *c, incoming_t *in, const resv_
     return assembly_problem(c->texts, in, RESV_OWNER_RECORD);
 }
 
+static bool half_received_here(const resv_stage_t *st, const textparts_part_t *p) {
+    return st->kind == RESV_OWNER_RECORD && st->field == p->field && resv_same_id(st->owner, p->owner) &&
+           st->state.n_parts != 0;
+}
+
 static bool repeats_stored(const resv_ctx_t *c, const incoming_t *in) {
     const textparts_part_t *p = &in->part;
     if (in->mode == RESV_MODE_CONTINUE) return false;
+    if (p->part == 0 && half_received_here(&c->texts->stage, p)) return false;
     return resv_part_matches_stored(resv_blob_text(c->texts, p->owner, RESV_OWNER_RECORD, p->field), p);
 }
 
-static void maybe_outside(const resv_ctx_t *c, const textparts_part_t *p, const resv_record_t *rec) {
+static bool completes_stored(const resv_ctx_t *c, const incoming_t *in) {
+    const textparts_part_t *p = &in->part;
+    core_str_t stored = resv_blob_text(c->texts, p->owner, RESV_OWNER_RECORD, p->field);
+    const char *prefix = in->mode == RESV_MODE_CONTINUE ? c->texts->stage.text : stored.ptr;
+    if (stored.len != in->base + p->len) return false;
+    if (in->base > 0 && memcmp(prefix, stored.ptr, in->base) != 0) return false;
+    return memcmp(p->text, stored.ptr + in->base, p->len) == 0;
+}
+
+static void maybe_outside(const resv_ctx_t *c, const incoming_t *in, const resv_record_t *rec) {
+    const textparts_part_t *p = &in->part;
     resv_outside_t o;
     uint8_t bit = resv_field_bit_of_text(p->field);
     if (!is_last(p) || (rec->flags & RESV_REC_SEEN) == 0 || (rec->flags & RESV_REC_FRESH) != 0) return;
+    if (completes_stored(c, in)) return;
     if ((resv_waiting_fields(c->core, p->owner) & bit) != 0) return;
     memset(&o, 0, sizeof o);
     memcpy(o.id, p->owner, sizeof o.id);
@@ -69,7 +86,7 @@ void resv_react_put_text(const resv_ctx_t *c) {
         return;
     }
     resv_emit(c, RESV_TEXT_SET, &in.part, sizeof in.part);
-    maybe_outside(c, &in.part, rec);
+    maybe_outside(c, &in, rec);
 }
 
 static const resv_change_t *change_of_owner(const resv_slice_t *s, const uint8_t owner[RESV_ID_BYTES],

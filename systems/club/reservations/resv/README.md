@@ -99,11 +99,16 @@ build the view of every record and waiting booking (about 2,048 x 256 entry visi
   commands through its reactor and fold), builders, a runner that reacts and folds, and the composed wiring.
 - Tests: `resv_layout_test`, `resv_fold_test`, `resv_mirror_test`, `resv_request_test`, `resv_lifecycle_test`,
   `resv_view_test`, `resv_capacity_test`, `resv_scenario_test` (pulls and changes interleaved), `resv_replay_test`,
+  `resv_restart_test` (ruling 34),
   `resv_rx_test` (`cal_module` and `resv_module` in `lib/rt/rx` with `RX_VERSIONS_BY_CALL`), and `resv_react_fuzz`.
 
-## Known weakness of the contract
+## A text restarts at its first part (ruling 34)
 
-`reservations.md` 6.3 step 4 prefers *continue* over *prime*. When a pull stops between the parts of a text, the
-stage keeps that partial text; if the next pull's leading parts equal the stored text they are skipped, and a later
-part with the stage's `next_part` continues the stale stage instead of priming from the stored text. The result is a
-text mixing the two pulls. It needs an interrupted pull and is not handled here.
+`reservations.md` 6.3 step 4 prefers *continue*; ruling 34 overrides it for part 0. A `resv.put_text` part 0 that
+repeats the stored text is skipped only when no half-received text of that record and field is staged. If one is
+staged (a pull stopped between parts), part 0 is emitted, so the fold's start mode discards the stale stage and the
+whole text is assembled again from this pull: a text is never made of parts of two pulls. The first re-pull after an
+interruption therefore writes every part once, even of an identical text; that commit changes no stored byte and
+emits no `resv.changed_outside`, because the completed text is compared with the stored one. Without an
+interruption the stage is empty after every completed text, so a re-pull of an unchanged row still appends nothing.
+A change's texts already restart at part 0: `resv.request_text` has no skipping and part 0 always opens a new stage.
