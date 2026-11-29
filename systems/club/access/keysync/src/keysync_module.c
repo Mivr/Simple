@@ -4,21 +4,21 @@
 
 static const ev_type_t keysync_types[] = {
     {KEYSYNC_WANTED, KEYSYNC_TYPE_VERSION, EV_EPHEMERAL, 0, sizeof(keysync_wanted_t), "access.keys_wanted"},
-    {KEYSYNC_ASKED, KEYSYNC_TYPE_VERSION, EV_DURABLE, 0, sizeof(keysync_asked_t), "access.fetch_asked"},
-    {KEYSYNC_STARTED, KEYSYNC_TYPE_VERSION, EV_DURABLE, 0, sizeof(keysync_started_t), "access.fetch_started"},
-    {KEYSYNC_ENDED, KEYSYNC_TYPE_VERSION, EV_DURABLE, 0, sizeof(keysync_ended_t), "access.fetch_ended"},
+    {KEYSYNC_ASKED, KEYSYNC_TYPE_VERSION, EV_EPHEMERAL, 0, sizeof(keysync_asked_t), "access.fetch_asked"},
+    {KEYSYNC_STARTED, KEYSYNC_TYPE_VERSION, EV_EPHEMERAL, 0, sizeof(keysync_started_t), "access.fetch_started"},
+    {KEYSYNC_ENDED, KEYSYNC_TYPE_VERSION, EV_EPHEMERAL, 0, sizeof(keysync_ended_t), "access.fetch_ended"},
 };
 
 static const uint16_t keysync_inputs[] = {CLUB_TICK, CLUB_SYNC_NOW, CLUB_NET_DONE, KEYSYNC_WANTED};
 
-static const uint16_t keysync_facts[] = {KEYSYNC_ASKED, KEYSYNC_STARTED, KEYSYNC_ENDED};
+static const uint16_t keysync_signals[] = {KEYSYNC_ASKED, KEYSYNC_STARTED, KEYSYNC_ENDED};
 
 static const uint16_t keysync_emits[] = {KEYSYNC_ASKED, KEYSYNC_STARTED, KEYSYNC_ENDED, CLUB_NET_WANTED};
 
 static const uint8_t keysync_reads[] = {CLUB_SLICE_ACCESS};
 
 static const club_fold_t keysync_folds[] = {
-    {CLUB_SLICE_ACCESS, sizeof(keysync_slice_t), keysync_fold, keysync_facts, 3, "access.fold"},
+    {CLUB_SLICE_ACCESS, sizeof(keysync_slice_t), keysync_fold, keysync_signals, 3, "access.fold"},
 };
 
 static const club_reactor_t keysync_reactors[] = {
@@ -26,10 +26,10 @@ static const club_reactor_t keysync_reactors[] = {
      "access.sync"},
 };
 
-_Static_assert(sizeof(keysync_types) / sizeof(keysync_types[0]) == 4, "one command and three facts");
+_Static_assert(sizeof(keysync_types) / sizeof(keysync_types[0]) == 4, "one command and three signals");
 _Static_assert(sizeof(keysync_inputs) / sizeof(keysync_inputs[0]) == 4, "the reactor takes four inputs");
-_Static_assert(sizeof(keysync_facts) / sizeof(keysync_facts[0]) == 3, "the fold takes the three facts");
-_Static_assert(sizeof(keysync_emits) / sizeof(keysync_emits[0]) == 4, "the three facts and CLUB_NET_WANTED");
+_Static_assert(sizeof(keysync_signals) / sizeof(keysync_signals[0]) == 3, "the fold takes the three signals");
+_Static_assert(sizeof(keysync_emits) / sizeof(keysync_emits[0]) == 4, "the three signals and CLUB_NET_WANTED");
 
 const club_module_t keysync_module = {
     "access", keysync_types, 4, keysync_folds, 1, keysync_reactors, 1,
