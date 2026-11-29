@@ -1,5 +1,5 @@
-/* Tests for rxwire.h: a wiring with exactly RXW_MAX_TYPES rows (validate, error cases, index with exact storage and
- * canaries, lookups of ids that are not rows). Public header only. */
+/* Tests for rxwire.h: a wiring with exactly RXW_MAX_TYPES (256) rows (validate, error cases, index with exact storage
+ * and canaries, lookups of ids that are not rows), and one row more refused. Public header only. */
 #include <stdlib.h>
 #include <stdint.h>
 #include <string.h>
@@ -8,7 +8,7 @@
 #include "lib/rt/rxwire/rxwire.h"
 #include "ctest/ctest.h"
 
-#define MT 130u
+#define MT 258u
 #define MF 16u
 #define MR 64u
 #define POOL 4096u
@@ -142,17 +142,27 @@ static uint16_t rid(unsigned row) {
     return (uint16_t)(3 * row + 7);
 }
 
-/* 128 type rows (ids 3*row+7). A chain of `count` types over rows start..start+count-1 (reversed: the chain starts at
- * the last of those rows); reactor j has rank j. One fold eats every row. Depth == count. */
+#define HALF (RXW_MAX_TYPES / 2u)
+#define LAST (RXW_MAX_TYPES - 1u)
+
+/* The fold that eats `row`: n_in is a uint8_t, so fold 0 (slice 0) eats the rows below HALF and fold 1 the rest. */
+static uint16_t fold_of(unsigned row) {
+    return row < HALF ? 0 : 1;
+}
+
+/* RXW_MAX_TYPES type rows (ids 3*row+7). A chain of `count` types over rows start..start+count-1 (reversed: the chain
+ * starts at the last of those rows); reactor j has rank j. Two folds eat every row. Depth == count. */
 static void mk_full(fx_t *f, unsigned start, unsigned count, bool rev) {
     unsigned i, j;
-    uint16_t all[RXW_MAX_TYPES];
-    fx_reset(f, 1);
+    uint16_t half[HALF];
+    fx_reset(f, 2);
     for (i = 0; i < RXW_MAX_TYPES; i++) {
         fx_type(f, rid(i), (uint8_t)(1 + i % 3));
-        all[i] = rid(i);
+        half[i % HALF] = rid(i);
+        if (i % HALF == HALF - 1) {
+            fx_fold(f, (uint8_t)fold_of(i), half, (uint8_t)HALF);
+        }
     }
-    fx_fold(f, 0, all, RXW_MAX_TYPES);
     for (j = 0; j + 1 < count; j++) {
         unsigned a = rev ? start + count - 1 - j : start + j;
         unsigned b = rev ? a - 1 : a + 1;
@@ -190,7 +200,7 @@ static void index_full(ctest_t *t, const fx_t *f) {
         CHECK(t, rxwire_lookup(&ix, f->w.types[row].id, &c));
         CHECK_EQ_U64(t, c.n_folds, 1);
         if (c.n_folds == 1) {
-            CHECK_EQ_U64(t, c.folds[0], 0);
+            CHECK_EQ_U64(t, c.folds[0], fold_of(row));
         }
         CHECK_EQ_U64(t, c.n_reactors, nr);
         if (c.n_reactors == nr && nr > 0) {
@@ -204,13 +214,13 @@ static void index_full(ctest_t *t, const fx_t *f) {
         CHECK_EQ_U64(t, c.n_folds + c.n_reactors, 0);
     }
     CHECK(t, !rxwire_lookup(&ix, 0, &c));
-    CHECK(t, !rxwire_lookup(&ix, (uint16_t)(rid(RXW_MAX_TYPES - 1) + 1), &c));
+    CHECK(t, !rxwire_lookup(&ix, (uint16_t)(rid(LAST) + 1), &c));
     CHECK(t, !rxwire_lookup(&ix, 65535, &c));
 }
 
 static void t_full_valid_forward(ctest_t *t) {
     rxwire_report_t r;
-    mk_full(&g_a, 97, 31, false); /* rows 97..127: the last row is emitted */
+    mk_full(&g_a, LAST - 30, 31, false); /* rows LAST-30..LAST: the last row is emitted */
     CHECK_EQ_U64(t, g_a.w.n_types, RXW_MAX_TYPES);
     expect(t, &g_a, RXW_OK, &r);
     check_rep(t, &r, RXW_OK, NO, NO, NO, NO, NO, 31, 1);
@@ -218,7 +228,7 @@ static void t_full_valid_forward(ctest_t *t) {
 
 static void t_full_valid_reverse(ctest_t *t) {
     rxwire_report_t r;
-    mk_full(&g_a, 97, 31, true); /* starts at row 127 */
+    mk_full(&g_a, LAST - 30, 31, true); /* starts at row LAST */
     expect(t, &g_a, RXW_OK, &r);
     check_rep(t, &r, RXW_OK, NO, NO, NO, NO, NO, 31, 1);
 }
@@ -228,7 +238,7 @@ static void t_full_valid_at_bound_from_row0(ctest_t *t) {
     mk_full(&g_a, 0, 32, false);
     expect(t, &g_a, RXW_OK, &r);
     check_rep(t, &r, RXW_OK, NO, NO, NO, NO, NO, 32, 1);
-    mk_full(&g_a, 96, 32, true);
+    mk_full(&g_a, LAST - 31, 32, true);
     expect(t, &g_a, RXW_OK, &r);
     check_rep(t, &r, RXW_OK, NO, NO, NO, NO, NO, 32, 1);
     mk_full(&g_a, 0, 1, false); /* no reactors: every type has depth 1 */
@@ -238,33 +248,56 @@ static void t_full_valid_at_bound_from_row0(ctest_t *t) {
 
 static void t_full_errors(ctest_t *t) {
     rxwire_report_t r;
-    mk_full(&g_a, 95, 33, false);
+    mk_full(&g_a, LAST - 32, 33, false);
     expect(t, &g_a, RXW_QUEUE_BOUND, &r);
-    check_rep(t, &r, RXW_QUEUE_BOUND, rid(95), NO, NO, NO, NO, 33, NO);
-    mk_full(&g_a, 95, 33, true);
+    check_rep(t, &r, RXW_QUEUE_BOUND, rid(LAST - 32), NO, NO, NO, NO, 33, NO);
+    mk_full(&g_a, LAST - 32, 33, true);
     expect(t, &g_a, RXW_QUEUE_BOUND, &r);
-    check_rep(t, &r, RXW_QUEUE_BOUND, rid(127), NO, NO, NO, NO, 33, NO);
-    mk_full(&g_a, 97, 31, false);
-    g_a.rs[29].rank = 5; /* consumes row 126 (emitted by reactor 28, rank 28) */
+    check_rep(t, &r, RXW_QUEUE_BOUND, rid(LAST), NO, NO, NO, NO, 33, NO);
+    mk_full(&g_a, LAST - 30, 31, false);
+    g_a.rs[29].rank = 5; /* consumes row LAST-1 (emitted by reactor 28, rank 28) */
     expect(t, &g_a, RXW_RANK_CYCLE, &r);
-    check_rep(t, &r, RXW_RANK_CYCLE, rid(126), NO, 29, 28, NO, 0, NO);
-    mk_full(&g_a, 97, 31, false);
-    g_a.types[127].cls = 0;
+    check_rep(t, &r, RXW_RANK_CYCLE, rid(LAST - 1), NO, 29, 28, NO, 0, NO);
+    mk_full(&g_a, LAST - 30, 31, false);
+    g_a.types[LAST].cls = 0;
     expect(t, &g_a, RXW_UNKNOWN_CLASS, &r);
-    check_rep(t, &r, RXW_UNKNOWN_CLASS, rid(127), NO, NO, NO, NO, 0, NO);
-    mk_full(&g_a, 97, 31, false);
+    check_rep(t, &r, RXW_UNKNOWN_CLASS, rid(LAST), NO, NO, NO, NO, 0, NO);
+    mk_full(&g_a, LAST - 30, 31, false);
     g_a.rs[30 - 1].emits = (const uint16_t[]){9999}; /* undeclared, at the last reactor */
     expect(t, &g_a, RXW_UNDECLARED_TYPE, &r);
     check_rep(t, &r, RXW_UNDECLARED_TYPE, 9999, NO, 29, NO, NO, 0, NO);
 }
 
 static void t_full_index(ctest_t *t) {
-    mk_full(&g_a, 97, 31, false);
+    mk_full(&g_a, LAST - 30, 31, false);
     index_full(t, &g_a);
-    mk_full(&g_a, 97, 31, true);
+    mk_full(&g_a, LAST - 30, 31, true);
     index_full(t, &g_a);
     mk_full(&g_a, 0, 33, false); /* an index does not need a valid wiring */
     index_full(t, &g_a);
+}
+
+/* The limit is 256 rows: 256 are valid and indexed, 257 are not well formed (RXW_ARG, index size 0, no index). */
+static void t_full_limit_256(ctest_t *t) {
+    rxwire_report_t r;
+    rx_index_t ix = {NULL};
+    rx_consumers_t c;
+    CHECK_EQ_U64(t, RXW_MAX_TYPES, 256);
+    mk_full(&g_a, 0, 2, false);
+    CHECK_EQ_U64(t, g_a.w.n_types, 256);
+    CHECK(t, rxwire_well_formed(&g_a.w));
+    expect(t, &g_a, RXW_OK, &r);
+    check_rep(t, &r, RXW_OK, NO, NO, NO, NO, NO, 2, 1);
+    CHECK_EQ_U64(t, rxwire_index_bytes(&g_a.w), 3096); /* round_up_8(16 + 10 * 256 + 2 * (256 + 1)) */
+    index_full(t, &g_a);
+    fx_type(&g_a, rid(256), EV_DURABLE);
+    CHECK_EQ_U64(t, g_a.w.n_types, 257);
+    CHECK(t, !rxwire_well_formed(&g_a.w));
+    expect(t, &g_a, RXW_ARG, &r);
+    check_rep(t, &r, RXW_ARG, NO, NO, NO, NO, NO, 0, NO);
+    CHECK_EQ_U64(t, rxwire_index_bytes(&g_a.w), 0);
+    CHECK(t, !rxwire_index(&g_a.w, g_store, sizeof g_store, &ix));
+    CHECK(t, !rxwire_lookup(&ix, rid(0), &c));
 }
 
 CTEST_SUITE("rxwire_full",
@@ -272,4 +305,5 @@ CTEST_SUITE("rxwire_full",
     {"full_valid_reverse", t_full_valid_reverse},
     {"full_valid_at_bound_from_row0", t_full_valid_at_bound_from_row0},
     {"full_errors", t_full_errors},
-    {"full_index", t_full_index})
+    {"full_index", t_full_index},
+    {"full_limit_256", t_full_limit_256})

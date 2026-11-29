@@ -10,8 +10,14 @@ static const ev_type_t *type_row(const rx_wiring_t *w, uint16_t id) {
     return &w->types[i];
 }
 
+/* Calls the fold and keeps the version of its slice: +1 per call (by call), or +1 when the bytes changed (by content). */
 static void run_fold(rx_t *rx, const rx_fold_desc_t *f, const ev_t *e) {
     const rx_slice_t *s = &rx->sl_[f->slice];
+    if (rx->versions_ == RX_VERSIONS_BY_CALL) {
+        f->fn(s->mem, e);
+        rx->ver_[f->slice]++;
+        return;
+    }
     memcpy(rx->scratch_, s->mem, s->size);
     f->fn(s->mem, e);
     if (memcmp(rx->scratch_, s->mem, s->size) != 0) rx->ver_[f->slice]++;
