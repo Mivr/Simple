@@ -1,4 +1,4 @@
-#include "systems/club/money/forecast/forecast.h"
+#include "systems/club/money/forecast/src/forecast_internal.h"
 
 const ev_type_t forecast_types[] = {
     {FORECAST_PUT, FORECAST_TYPE_VERSION, EV_EPHEMERAL, 0, sizeof(forecast_t), "forecast.put"},
@@ -11,6 +11,14 @@ const ev_type_t forecast_types[] = {
 const size_t forecast_n_types = sizeof(forecast_types) / sizeof(forecast_types[0]);
 
 _Static_assert(sizeof(forecast_types) / sizeof(forecast_types[0]) == 5, "two commands and three facts");
+
+const ev_type_t *forecast_row(uint16_t type) {
+    size_t row;
+    for (row = 0; row < sizeof forecast_types / sizeof forecast_types[0]; row++) {
+        if (forecast_types[row].id == type) return &forecast_types[row];
+    }
+    return NULL;
+}
 
 static const uint16_t forecast_facts[] = {FORECAST_SET, FORECAST_CLEARED, FORECAST_REJECTED};
 
