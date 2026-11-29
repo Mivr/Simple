@@ -1,0 +1,16 @@
+load("@gate//rules:c.bzl", "c_library")
+
+c_library(
+    name = "sales",
+    srcs = glob(["src/*.c"]),
+    headers = ["sales.h"] + glob(["src/*.h"]),
+    deps = [
+        "//lib/fmt/eutime:eutime",
+    ],
+    exported_deps = [
+        "//lib/rt/ev:ev",
+        "//lib/rt/rxwire:rxwire",
+        "//systems/club/base/kit:kit",
+    ],
+    visibility = ["PUBLIC"],
+)
