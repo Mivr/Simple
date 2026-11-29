@@ -2,10 +2,12 @@
  * the cascade of internal events it causes. Per event: log it, run the folds of its type, run the reactors of its
  * type. No malloc, no globals, no recursion. Not thread-safe.
  *
- * Level L3. Deps: ev, elog, rxwire, rxindex, ring. Memory: the caller's queue (qcap * 96 B), the
- * caller's log storage, index storage and scratch, plus the rx_t itself (it holds the cascade buffer of
- * RX_CASCADE_CAP events, the emit buffer and the slice versions; far above 512 B, so keep an rx_t static). Complexity per event:
- * O(folds + reactors subscribed to its type + emits), bounded by the wiring.
+ * Level L3. Deps: ev, elog, rxwire, rxindex, ring. Memory: the caller's queue (qcap * 96 B), the caller's log
+ * storage, index storage and scratch (only with RX_VERSIONS_BY_CONTENT), plus the rx_t itself (it holds the cascade
+ * buffer of RX_CASCADE_CAP events, the emit buffer, the slice versions and the version mode; far above 512 B, so
+ * keep an rx_t static). Complexity per event: O(folds + reactors subscribed to its type + emits), bounded by the
+ * wiring; with RX_VERSIONS_BY_CONTENT each fold call also copies and compares its whole slice (O(slice size)), with
+ * RX_VERSIONS_BY_CALL it does not.
  *
  * ---- Words ------------------------------------------------------------------------------------------------------
  * wiring    a rx_wiring_t of rxwire.h that passes rxwire_validate (that header is the contract of its fields).
@@ -37,8 +39,11 @@
  *      (inputs and internal events alike) in PROCESSING ORDER, as the 96 bytes of the event with the assigned seq,
  *      and nothing else (events discarded by a fault below are never logged).
  *   2. FOLDS: every fold listing the type in `in`, in static order, each called once with the memory of its slice
- *      and the event. After each call, if the first `size` bytes of the slice differ from before the call, the
- *      version of that slice increases by one (see rx_version).
+ *      and the event. The version of that slice (see rx_version) then follows cfg->versions:
+ *      RX_VERSIONS_BY_CONTENT  the slice is copied into scratch before the call and compared after it; the version
+ *                              increases by one iff the first `size` bytes of the slice differ from before the call.
+ *      RX_VERSIONS_BY_CALL     no copy and no compare; the version increases by one on every call, whether the
+ *                              fold changed the slice or not (a version still changes whenever the slice may have).
  *   3. REACTORS: every reactor listing the type in `in`, in static order, each called once, AFTER all folds of this
  *      event have run, with: slices = an array of n_reads pointers, slices[k] pointing to the memory of slice
  *      reads[k] as it is now (const; a repeated entry gives the same pointer again), the event, and an emit buffer
@@ -85,7 +90,10 @@
  * (n_slices > 0 and cfg->slices is NULL), or a slice has mem == NULL or size == 0; a reactor has n_reads > RX_MAX_READS (16); cfg->queue is NULL or qcap is
  * not a power of two in [1, 65536] (0 is refused); cfg->log_storage is NULL or log_cap is not a power of two in
  * [1, ELOG_MAX_CAP]; index_storage is NULL, not 8-byte aligned, or index_cap < rxwire_index_bytes(wiring);
- * scratch is NULL or scratch_cap is smaller than the largest slice size (not required when n_slices == 0).
+ * cfg->versions is neither RX_VERSIONS_BY_CONTENT nor RX_VERSIONS_BY_CALL; with RX_VERSIONS_BY_CONTENT only,
+ * scratch is NULL or scratch_cap is smaller than the largest slice size (not required when n_slices == 0). With
+ * RX_VERSIONS_BY_CALL, scratch and scratch_cap are ignored (NULL and 0 are fine) and scratch is not kept.
+ * rx keeps the mode until it is initialised again.
  * The wiring tables, the slices array and every buffer cfg points to must outlive rx; cfg itself need not.
  * Contents of the buffers before init are irrelevant.
  *
@@ -117,6 +125,10 @@
 #define RX_F_CASCADE_FULL 0x04u
 #define RX_F_EFFECTS_FULL 0x08u
 
+/* How slice versions are kept (see rx_step, step 2). BY_CONTENT (0, the default): +1 when a fold call changed the
+ * slice bytes. BY_CALL: +1 on every fold call of the slice, no copy and no compare. */
+typedef enum { RX_VERSIONS_BY_CONTENT = 0, RX_VERSIONS_BY_CALL = 1 } rx_versions_t;
+
 /* Caller memory of one slice (slice index = position in the array given to rx_init). */
 typedef struct {
     void *mem;
@@ -133,8 +145,9 @@ typedef struct {
     uint32_t log_cap;
     void *index_storage; /* 8-aligned, >= rxwire_index_bytes(wiring) */
     size_t index_cap;
-    void *scratch; /* >= the largest slice size */
+    void *scratch; /* >= the largest slice size; ignored with RX_VERSIONS_BY_CALL */
     size_t scratch_cap;
+    rx_versions_t versions; /* RX_VERSIONS_BY_CONTENT is 0, so a zero-filled config keeps the old behaviour */
 } rx_config_t;
 
 /* The result of one instant: effects in emission order and the fault flags. */
@@ -159,6 +172,7 @@ typedef struct {
     uint32_t qmask_, qhead_, qlen_, nfront_;
     uint32_t ver_[RX_MAX_SLICES];
     uint8_t chead_, clen_;
+    rx_versions_t versions_;
     bool ok_;
 } rx_t;
 
@@ -179,8 +193,9 @@ bool rx_emit(rx_emit_t *out, const ev_t *e);
 /* Number of input events queued (both lanes); 0 for NULL / uninitialised. */
 uint32_t rx_pending(const rx_t *rx);
 
-/* Version of slice i: 0 after init, +1 (mod 2^32) per fold call that changed the slice bytes; 0 for NULL /
- * uninitialised rx or i >= n_slices. */
+/* Version of slice i: 0 after init, then +1 (mod 2^32) per fold call of slice i that changed the slice bytes
+ * (RX_VERSIONS_BY_CONTENT) or per fold call of slice i (RX_VERSIONS_BY_CALL); 0 for NULL / uninitialised rx or
+ * i >= n_slices. */
 uint32_t rx_version(const rx_t *rx, uint8_t slice);
 
 /* The log (every processed event, see rx_step); NULL for NULL / uninitialised rx. Read-only. */

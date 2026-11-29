@@ -1,30 +1,10 @@
 #include "lib/fmt/mcp/src/internal.h"
 
-static bool str_valid(core_str_t s) { return s.ptr != NULL || s.len == 0; }
-
 static bool buf_fresh(const core_buf_t *b) { return b != NULL && core_buf_len(b) == 0 && !core_buf_overflow(b); }
 
-static bool tool_valid(const mcp_tool_t *t) {
-    return str_valid(t->name) && str_valid(t->title) && str_valid(t->description) && str_valid(t->input_schema);
-}
-
-static bool server_valid(const mcp_server_t *srv) {
-    if (!str_valid(srv->name) || !str_valid(srv->version) || !str_valid(srv->instructions)) {
-        return false;
-    }
-    if (srv->tools == NULL && srv->n_tools > 0) {
-        return false;
-    }
-    for (size_t k = 0; k < srv->n_tools; k++) {
-        if (!tool_valid(&srv->tools[k])) {
-            return false;
-        }
-    }
-    return true;
-}
-
 static bool input_valid(const mcp_in_t *in) {
-    return str_valid(in->protocol_version) && str_valid(in->method) && str_valid(in->name) && str_valid(in->body);
+    return mcpi_str_valid(in->protocol_version) && mcpi_str_valid(in->method) && mcpi_str_valid(in->name) &&
+           mcpi_str_valid(in->body);
 }
 
 static bool arguments_valid(const mcp_server_t *srv, const mcp_in_t *in, const core_arena_t *scratch,
@@ -32,7 +12,7 @@ static bool arguments_valid(const mcp_server_t *srv, const mcp_in_t *in, const c
     if (srv == NULL || in == NULL || scratch == NULL || out == NULL || text == body) {
         return false;
     }
-    return buf_fresh(text) && buf_fresh(body) && server_valid(srv) && input_valid(in);
+    return buf_fresh(text) && buf_fresh(body) && mcpi_server_valid(srv) && input_valid(in);
 }
 
 static bool refuse(core_buf_t *body, mcp_out_t *out) {

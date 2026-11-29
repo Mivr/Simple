@@ -1,4 +1,4 @@
-load("@gate//rules:c.bzl", "c_library")
+load("@gate//rules:c.bzl", "c_library", "c_test")
 
 c_library(
     name = "eutime",
@@ -10,3 +10,16 @@ c_library(
     ],
     visibility = ["PUBLIC"],
 )
+
+_TEST_DEPS = [
+    ":eutime",
+    "//lib/base/core:core",
+]
+
+c_test(name = "offset_test", srcs = ["tests/offset_test.c", "tests/eufx.c"], deps = _TEST_DEPS)
+
+c_test(name = "local_test", srcs = ["tests/local_test.c", "tests/eufx.c"], deps = _TEST_DEPS)
+
+c_test(name = "night_test", srcs = ["tests/night_test.c", "tests/eufx.c"], deps = _TEST_DEPS)
+
+c_test(name = "text_test", srcs = ["tests/text_test.c"], deps = _TEST_DEPS)

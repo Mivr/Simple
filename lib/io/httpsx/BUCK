@@ -1,0 +1,63 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "httpsx",
+    srcs = glob(["src/*.c"]),
+    headers = ["httpsx.h"] + glob(["src/*.h"]),
+    deps = [
+        "//lib/fmt/httpdef:httpdef",
+        "//lib/fmt/httpresp:httpresp",
+        "//lib/fmt/url:url",
+        "//lib/io/cabundle:cacert",
+        "//lib/io/tls_stream:tls_stream",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/base/ports:ports",
+        "//lib/io/posix_net:posix_net",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "testkit",
+    srcs = [],
+    headers = ["tests/kit.h"],
+    deps = [],
+    exported_deps = [
+        ":httpsx",
+        "//lib/base/core:core",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+_TEST_SRCS = [
+    "tests/kit.c",
+    "tests/kit_net.c",
+]
+
+_TEST_DEPS = [
+    ":httpsx",
+    ":testkit",
+    "//lib/base/core:core",
+    "//lib/base/ports:ports",
+    "//lib/io/posix_net:posix_net",
+    "gate//third_party/tls_peer:tls_peer",
+]
+
+c_test(name = "framing_test", srcs = ["tests/framing_test.c"] + _TEST_SRCS, deps = _TEST_DEPS)
+
+c_test(name = "limits_test", srcs = ["tests/limits_test.c"] + _TEST_SRCS, deps = _TEST_DEPS)
+
+c_test(name = "failure_test", srcs = ["tests/failure_test.c"] + _TEST_SRCS, deps = _TEST_DEPS)
+
+c_test(name = "deadline_test", srcs = ["tests/deadline_test.c"] + _TEST_SRCS, deps = _TEST_DEPS)
+
+c_test(name = "memo_test", srcs = ["tests/memo_test.c"] + _TEST_SRCS, deps = _TEST_DEPS)
+
+c_test(name = "request_test", srcs = ["tests/request_test.c"] + _TEST_SRCS, deps = _TEST_DEPS)
+
+c_test(name = "init_test", srcs = ["tests/init_test.c"] + _TEST_SRCS, deps = _TEST_DEPS + [
+    "//lib/io/cabundle:cacert",
+    "//lib/io/tls_stream:tls_stream",
+])

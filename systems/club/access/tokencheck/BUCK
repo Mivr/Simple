@@ -1,0 +1,15 @@
+load("@gate//rules:c.bzl", "c_library")
+
+c_library(
+    name = "tokencheck",
+    srcs = glob(["src/*.c"]),
+    headers = ["tokencheck.h"] + glob(["src/*.h"]),
+    deps = [],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/claims:claims",
+        "//lib/io/rs256:rs256",
+        "//systems/club/access/keywire:keywire",
+    ],
+    visibility = ["PUBLIC"],
+)

@@ -36,6 +36,9 @@ const club_module_t people_module = {
 };
 
 const ev_type_t *people_type(uint16_t id) {
-    (void)id;
+    size_t i;
+    for (i = 0; i < sizeof people_types / sizeof people_types[0]; i++) {
+        if (people_types[i].id == id) return &people_types[i];
+    }
     return NULL;
 }

@@ -282,6 +282,16 @@ static void undo_failed_append(dlog_t *l) {
     }
 }
 
+static dlog_rc_t write_records(dlog_t *l, const unsigned char *p, size_t count) {
+    if (l->fs_.ops->append_sync(l->fs_.ctx, l->name_, p, count * DLOG_REC_BYTES) != PORTS_KFS_OK) {
+        undo_failed_append(l);
+        return DLOG_IO;
+    }
+    l->next_seq_ += count;
+    l->bytes_ += (uint64_t)count * DLOG_REC_BYTES;
+    return DLOG_OK;
+}
+
 dlog_rc_t dlog_append(dlog_t *l, const ev_t *e) {
     if (l == NULL || !l->open_ || e == NULL) {
         return DLOG_ARG;
@@ -291,13 +301,42 @@ dlog_rc_t dlog_append(dlog_t *l, const ev_t *e) {
     }
     unsigned char r[DLOG_REC_BYTES];
     record_build(r, e);
-    if (l->fs_.ops->append_sync(l->fs_.ctx, l->name_, r, sizeof r) != PORTS_KFS_OK) {
-        undo_failed_append(l);
-        return DLOG_IO;
+    return write_records(l, r, 1);
+}
+
+static bool batch_args_valid(const dlog_t *l, const ev_t *events, size_t n, const void *io, size_t io_cap) {
+    if (l == NULL || !l->open_) {
+        return false;
     }
-    l->next_seq_++;
-    l->bytes_ += DLOG_REC_BYTES;
-    return DLOG_OK;
+    return n == 0 || (events != NULL && io != NULL && io_cap / DLOG_REC_BYTES >= n);
+}
+
+static bool batch_seqs_follow(const dlog_t *l, const ev_t *events, size_t n) {
+    uint64_t want = l->next_seq_;
+    for (size_t i = 0; i < n; i++) {
+        if (events[i].h.seq != want || !seq_storable(want)) {
+            return false;
+        }
+        want++;
+    }
+    return true;
+}
+
+dlog_rc_t dlog_append_batch(dlog_t *l, const ev_t *events, size_t n, void *io, size_t io_cap) {
+    if (!batch_args_valid(l, events, n, io, io_cap)) {
+        return DLOG_ARG;
+    }
+    if (n == 0) {
+        return DLOG_OK;
+    }
+    if (!batch_seqs_follow(l, events, n)) {
+        return DLOG_SEQ;
+    }
+    unsigned char *r = io;
+    for (size_t i = 0; i < n; i++) {
+        record_build(r + i * DLOG_REC_BYTES, &events[i]);
+    }
+    return write_records(l, r, n);
 }
 
 uint64_t dlog_next_seq(const dlog_t *l) {

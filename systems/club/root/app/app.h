@@ -72,6 +72,7 @@ typedef struct {
     dlog_t dlog_;
     ports_kfs_t fs_;
     caltool_ctx_t tool_ctx_;
+    mcp_toolset_t toolset_;
     mcp_server_t server_;
     core_str_t origins_[APP_ORIGINS_MAX];
     size_t n_origins_;

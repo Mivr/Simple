@@ -956,7 +956,7 @@ static void t_index_bytes_refused_is_zero(ctest_t *t) {
     fx_reset(&g_a, 0);
     g_a.w.types = g_big;
     g_a.w.n_types = RXW_MAX_TYPES;
-    CHECK_EQ_U64(t, rxwire_index_bytes(&g_a.w), 16 + 10 * RXW_MAX_TYPES);   /* 1296, a multiple of 8 */
+    CHECK_EQ_U64(t, rxwire_index_bytes(&g_a.w), 16 + 10 * RXW_MAX_TYPES);   /* 2576, a multiple of 8 */
     g_a.w.n_types = RXW_MAX_TYPES + 1u;
     refused(t, &g_a.w);
 }

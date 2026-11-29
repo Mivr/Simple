@@ -40,8 +40,11 @@ static const mcp_tool_t g_tools[] = {{{"invented_tool", 13},
                                       {"Invented tool", 13},
                                       {"Answers with a fixed invented text.", 35},
                                       {"{\"type\":\"object\"}", 17},
-                                      invented_tool}};
-static const mcp_server_t g_server = {{"invented-server", 15}, {"9.9.9", 5}, {"Invented.", 9}, g_tools, 1, NULL};
+                                      invented_tool,
+                                      MCP_TOOL_READ_ONLY}};
+static const mcp_toolset_t g_toolsets[] = {{g_tools, 1, NULL}};
+static const mcp_server_t g_server = {{"invented-server", 15}, {"9.9.9", 5}, {"Invented.", 9}, g_toolsets, 1, NULL,
+                                      NULL};
 
 static route_reply_t route_raw(const char *raw) {
     size_t len = strlen(raw), consumed = 0;

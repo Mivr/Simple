@@ -4,7 +4,8 @@
  * event of a type (any id, also unknown ones) with header fields derived from the tag and seq 0x5EC0DE.
  * fx_build(folds, reactors, ...) fills the wiring `fx_cfg.wiring` and the rest of `fx_cfg` (queue of 64 events,
  * a log of up to 1024, index and scratch storage, `nsl` slices of type fx_slice_t = fx_sl[0..nsl)) from specs that
- * the caller keeps alive. It does NOT call rx_init. Slices start as {id = index, mode 0, count 0, sum 0}.
+ * the caller keeps alive (versions by content). It does NOT call rx_init. Slices start as {id = index, mode 0,
+ * count 0, sum 0}.
  * Fold (one function for all, identified by its slice id): appends a trace record ('F', id) and then, by slice mode
  * 0: count++ and sum += tag; mode 1: changes nothing; mode 2: count++ only when the tag is even.
  * Reactor k (the k-th reactor of the table): appends ('R', k) with seen = count of its first read slice (or
@@ -182,5 +183,6 @@ void fx_build(const fx_fold_t *f, unsigned nf, const fx_react_t *r, unsigned nr,
         g_slices[i] = (rx_slice_t){&g_sl[i], sizeof g_sl[i]};
     }
     g_w = (rx_wiring_t){g_types, 16, g_fd, (uint8_t)nf, g_rd, (uint8_t)nr, nsl};
-    g_cfg = (rx_config_t){&g_w, g_slices, nsl, g_q, qcap, g_log, logcap, g_ix, sizeof g_ix, g_scr, sizeof g_scr};
+    g_cfg = (rx_config_t){&g_w,  g_slices,    nsl,   g_q,          qcap, g_log, logcap,
+                          g_ix, sizeof g_ix, g_scr, sizeof g_scr, RX_VERSIONS_BY_CONTENT};
 }

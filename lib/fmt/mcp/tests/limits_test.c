@@ -162,6 +162,7 @@ static void t_buffers_that_are_not_fresh_are_invalid(ctest_t *t) {
 
 static void t_slices_with_a_null_pointer_and_a_length_are_invalid(ctest_t *t) {
     static mcp_tool_t tool;
+    static mcp_toolset_t set;
     static mcp_server_t srv;
     CHECK(t, fresh(t));
     g_in.body = (core_str_t){NULL, 3};
@@ -170,13 +171,14 @@ static void t_slices_with_a_null_pointer_and_a_length_are_invalid(ctest_t *t) {
     g_in.name = (core_str_t){NULL, 1};
     expect_invalid(t, mcp_handle(fx_server(), &g_in, &g_arena, &g_text, &g_body, &g_out));
     srv = *fx_server();
-    tool = srv.tools[0];
+    tool = srv.toolsets[0].tools[0];
     tool.input_schema = (core_str_t){NULL, 2};
-    srv.tools = &tool;
-    srv.n_tools = 1;
+    set = (mcp_toolset_t){&tool, 1, srv.toolsets[0].ctx};
+    srv.toolsets = &set;
+    srv.n_toolsets = 1;
     CHECK(t, fresh(t));
     expect_invalid(t, mcp_handle(&srv, &g_in, &g_arena, &g_text, &g_body, &g_out));
-    srv.tools = NULL;
+    set.tools = NULL;
     expect_invalid(t, mcp_handle(&srv, &g_in, &g_arena, &g_text, &g_body, &g_out));
 }
 

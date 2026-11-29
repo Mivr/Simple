@@ -5,7 +5,8 @@ and `Mcp-Name`) into one HTTP status and one response body. It serves both proto
 as [docs/mcp-clients.md](../../../docs/mcp-clients.md) ("Requirements") specifies. That document is the authority;
 this file says how it was implemented and what was decided where it is silent.
 
-Generic: the server identity and the tools are a const table handed in by the caller. No malloc, no globals, no
+Generic: the server identity, its toolsets (each a const table of tools with its own context) and an optional
+admission callback are handed in by the caller. No malloc, no globals, no
 recursion, no I/O, no state between calls. Re-entrant as far as the caller's tools are.
 
 Not here (they belong to the composition root): the HTTP method, the path, `Origin`, `405`, `413`, the well-known
@@ -36,8 +37,11 @@ The caller initialises both before every call.
 | `false` | `body` overflowed: too small for the response, and therefore for any response | `{500, false}` | emptied (its overflow flag stays set) |
 
 Invalid arguments: `srv`, `in`, `scratch`, `text_scratch`, `body` or `out` NULL; `text_scratch == body`; a buffer
-that is not fresh; `srv->tools` NULL with `n_tools > 0`; any slice in `in`, `srv` or a tool with a NULL pointer and a
-non-zero length.
+that is not fresh; `srv->toolsets` NULL with `n_toolsets > 0`; a toolset with `tools` NULL and `n_tools > 0`; a tool
+whose `flags` is not 0, `MCP_TOOL_READ_ONLY`, `MCP_TOOL_DESTRUCTIVE`, `MCP_TOOL_IDEMPOTENT` or both of the last two
+(read-only stands alone: it implies idempotent and not destructive); two tools with the same name (byte comparison)
+anywhere in the server, in one toolset or across two; any slice in `in`, `srv` or a tool with a NULL pointer and a
+non-zero length. The server is checked on every call (at most a few thousand short name comparisons).
 
 Why `false` on a small `body`: `core_buf` overflow is sticky and only `core_buf_init` clears it, which needs the
 storage the caller owns. So a truncated body is never left behind and never paired with a status: the caller answers
@@ -102,8 +106,19 @@ examples; the data is public and the server has no auth).
 
 ## Tools
 
-`tools/list` lists the table in its order. Each entry is `name`, `title` and `description` when set, `inputSchema`,
-and `annotations: {"readOnlyHint": true}`. Every call parses each `input_schema` with jdom and re-emits the DOM
+`tools/list` lists toolset 0's tools in table order, then toolset 1's, and so on; an empty toolset lists nothing.
+Each entry is `name`, `title` and `description` when set, `inputSchema`, and `annotations`, the same text in every
+served version (annotations exist since `2025-03-26`):
+
+| `flags` | `annotations` |
+|---|---|
+| `MCP_TOOL_READ_ONLY` | `{"readOnlyHint":true}` |
+| 0 | `{"readOnlyHint":false,"destructiveHint":false,"idempotentHint":false}` |
+| `MCP_TOOL_DESTRUCTIVE` | `{"readOnlyHint":false,"destructiveHint":true,"idempotentHint":false}` |
+| `MCP_TOOL_IDEMPOTENT` | `{"readOnlyHint":false,"destructiveHint":false,"idempotentHint":true}` |
+| both | `{"readOnlyHint":false,"destructiveHint":true,"idempotentHint":true}` |
+
+`destructiveHint` is always written for a write tool because the protocol's default for it is `true`. Every call parses each `input_schema` with jdom and re-emits the DOM
 through the writer (compact, members in source order, numbers verbatim, strings re-escaped). A schema that is not
 JSON, not exactly one value, has a repeated key, is not an object whose `type` is the string `"object"`, or nests
 deeper than 60 levels (64, the writer's limit, minus the four levels around it) makes the whole `tools/list` a 500.
@@ -117,11 +132,18 @@ business, and must be valid UTF-8 like every other table string.
 | `params.name` absent or not a string | `-32602` (modern: header mismatch first, see admission) |
 | no tool has that name (byte comparison, case-sensitive) | `-32602` "Unknown tool" |
 | `arguments` present and not an object (`null` included) | `-32602`; the tool is not called |
+| `srv->admit` set and it overflows `text_scratch` (whatever it answers) | 500, `-32603`; the tool is not called |
+| `srv->admit` returns false | 200, its text with `"isError":true` (+ `resultType` modern); the tool is not called; text that is not UTF-8 is 500, `-32603` |
 | the tool's `call` is NULL, returns false, or overflows `text_scratch` | 500, `-32603` |
 | the text is not valid UTF-8 | 500, `-32603` |
 | otherwise | 200, `{"content":[{"type":"text","text":<text>}],"isError":<is_error>}` (+ `resultType` modern) |
 
-`call` gets `srv->tool_ctx`, `arguments` (NULL when absent; the DOM lives in `scratch` and is valid during the call)
+Admission: after the name is found and `arguments` is absent or an object, `admit(admit_ctx, toolset, tool,
+text_scratch)` is called with the indices of the tool (its toolset in `srv->toolsets`, the tool in that table).
+True: `text_scratch` is emptied and the tool runs. `admit` NULL admits every call. `admit` is called for no other
+method and for no call that failed before it.
+
+`call` gets its own toolset's `ctx`, `arguments` (NULL when absent; the DOM lives in `scratch` and is valid during the call)
 and `text_scratch`. `tools/call` does not read the tool's schema and does not validate the arguments against it.
 
 ## Statuses and error codes
@@ -150,7 +172,8 @@ tool text that is not UTF-8, a bad schema) is replaced whole by the `-32603` res
 - `text_scratch` too small: the tool's problem by contract (it returns false), answered 500.
 - `body`: see "The call". A `tools/call` response is at most about `6 x text + 6 x id + 120` bytes (control bytes are
   escaped as `\u00xx`); a `tools/list` response is fixed for a given table.
-- Cost: linear in the body plus the schema texts; a tool lookup is linear in `n_tools`; a `_meta` lookup is linear in
+- Cost: linear in the body plus the schema texts; a tool lookup is linear in the number of tools; the duplicate
+  name check is quadratic in it; a `_meta` lookup is linear in
   the members of `params` and `_meta`.
 
 ## Inherited points that are inferred or unverified
@@ -177,11 +200,16 @@ tool text that is not UTF-8, a bad schema) is replaced whole by the `-32603` res
 - `src/mcp.c`: arguments, parsing, era choice, dispatch, the final answer. `src/era.c`: era rules and modern
   admission. `src/name.c`: `Mcp-Name` comparison and base64. `src/version.c`: the served versions.
   `src/methods.c`: `initialize`, `server/discover`, `ping`, `tools/list`. `src/call.c`: `tools/call`.
-  `src/emit.c`: schema validation and DOM re-emission. `src/write.c`: writer and error helpers.
+  `src/emit.c`: schema validation and DOM re-emission. `src/valid.c`: the server's validity (strings, toolsets,
+  flags, unique names). `src/write.c`: writer and error helpers.
 - `tests/fixture.c`: fake tools (`echo` echoes its arguments, `lookup` with a tool-level error, `café` with a
   non-ASCII name and escaped text, `broken` returns false, `garbled` writes invalid UTF-8), buffers and a path
   reader that parses every body back with jdom. `tests/legacy_test.c`, `tests/modern_test.c`,
-  `tests/headers_test.c`, `tests/rpc_test.c`, `tests/tools_test.c`, `tests/limits_test.c`: one test per rule.
+  `tests/headers_test.c`, `tests/rpc_test.c`, `tests/tools_test.c`, `tests/limits_test.c`,
+  `tests/annotations_test.c`: one test per rule. `tests/setfx.c`: servers of two or three toolsets whose tools answer
+  the label of the context they get, duplicate names, and an admission callback that records its indices;
+  `tests/toolsets_test.c` and `tests/admit_test.c` use it.
   `tests/handle_fuzz.c` (`c_fuzz`): arbitrary bytes as the body, the three headers picked by the first two bytes from
-  fixed lists, a fixed table and fixed buffers; asserts a true return, a known status, `has_body` exactly when not
+  fixed lists, two fixed toolsets (each tool checks it gets its own toolset's context and runs only when admitted),
+  an admission callback that refuses every third call, and fixed buffers; asserts a true return, a known status, `has_body` exactly when not
   202, an empty body for 202, a rewound arena, and that every body parses with jdom as one response object.

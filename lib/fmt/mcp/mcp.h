@@ -9,19 +9,31 @@
 #include "lib/base/core/str.h"
 #include "lib/fmt/jdom/jdom.h"
 
+enum { MCP_TOOL_READ_ONLY = 1, MCP_TOOL_DESTRUCTIVE = 2, MCP_TOOL_IDEMPOTENT = 4 };
+
 typedef bool (*mcp_tool_fn)(void *ctx, const json_value_t *args, core_buf_t *text, bool *is_error);
 
 typedef struct {
     core_str_t name, title, description;
     core_str_t input_schema;
     mcp_tool_fn call;
+    uint8_t flags;
 } mcp_tool_t;
 
 typedef struct {
-    core_str_t name, version, instructions;
     const mcp_tool_t *tools;
     size_t n_tools;
-    void *tool_ctx;
+    void *ctx;
+} mcp_toolset_t;
+
+typedef bool (*mcp_admit_fn)(void *ctx, size_t toolset, size_t tool, core_buf_t *text);
+
+typedef struct {
+    core_str_t name, version, instructions;
+    const mcp_toolset_t *toolsets;
+    size_t n_toolsets;
+    mcp_admit_fn admit;
+    void *admit_ctx;
 } mcp_server_t;
 
 typedef struct {
