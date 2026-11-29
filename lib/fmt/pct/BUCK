@@ -1,0 +1,15 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "pct",
+    srcs = ["src/pct.c"],
+    headers = ["pct.h"],
+    deps = [],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/url:url",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(name = "url_pct_test", srcs = ["tests/url_pct_test.c"], deps = [":pct", "//lib/base/core:core"])

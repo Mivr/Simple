@@ -1,0 +1,25 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "httpreq",
+    srcs = glob(["src/*.c"]),
+    headers = ["httpreq.h"] + glob(["src/*.h"]),
+    deps = [],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/httpdef:httpdef",
+        "//lib/fmt/url:url",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(name = "request_test", srcs = ["tests/request_test.c"], deps = [":httpreq", "//lib/fmt/url:url", "//lib/base/core:core"])
+c_test(name = "with_exact_test", srcs = ["tests/with_exact_test.c"], deps = [":httpreq", "//lib/fmt/url:url", "//lib/base/core:core"])
+c_test(name = "with_name_test", srcs = ["tests/with_name_test.c"], deps = [":httpreq", "//lib/fmt/url:url", "//lib/base/core:core"])
+c_test(name = "with_value_test", srcs = ["tests/with_value_test.c"], deps = [":httpreq", "//lib/fmt/url:url", "//lib/base/core:core"])
+c_test(name = "with_gap_test", srcs = ["tests/with_gap_test.c"], deps = [":httpreq", "//lib/fmt/url:url", "//lib/base/core:core"])
+c_test(name = "write_gap_test", srcs = ["tests/write_gap_test.c"], deps = [":httpreq", "//lib/fmt/url:url", "//lib/base/core:core"])
+c_test(name = "req_exact_test", srcs = ["tests/req_exact_test.c"], deps = [":httpreq", "//lib/fmt/url:url", "//lib/base/core:core"])
+c_test(name = "req_field_test", srcs = ["tests/req_field_test.c"], deps = [":httpreq", "//lib/fmt/url:url", "//lib/base/core:core"])
+c_test(name = "req_body_test", srcs = ["tests/req_body_test.c"], deps = [":httpreq", "//lib/fmt/url:url", "//lib/base/core:core"])
+c_test(name = "req_gap_test", srcs = ["tests/req_gap_test.c"], deps = [":httpreq", "//lib/fmt/url:url", "//lib/base/core:core"])

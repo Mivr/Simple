@@ -1,0 +1,330 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+# The adapter. src/tls_stream.c: init/connect/read/write/close and the error mapping; src/bio.c: the mbedTLS
+# BIO callbacks over the transport seam (errno handling, deadline, wait); src/heap.c: the arena allocator
+# handed to mbedtls_platform_set_calloc_free; src/pnet.c: the production transport, a seam table over
+# posix_net; src/internal.h: the private state shared by them.
+c_library(
+    name = "tls_stream",
+    srcs = glob(["src/*.c"]),
+    headers = ["tls_stream.h"] + glob(["src/*.h"]),
+    deps = [
+        "gate//third_party/mbedtls:mbedtls",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/base/ports:ports",
+        "//lib/io/posix_net:posix_net",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+# Test-only scaffolding: the header of the in-memory pipe to the TLS peer. Its sources, tests/kit_net.c (the
+# fault-injecting transport, the manual clock) and tests/kit_peer.c (the glue to the peer), are listed in the
+# `srcs` of every c_test below that uses them, because only a c_test may name the peer.
+c_library(
+    name = "testkit",
+    srcs = [],
+    headers = ["tests/kit.h"],
+    deps = [],
+    exported_deps = [
+        ":tls_stream",
+        "//lib/base/core:core",
+        "//lib/base/ports:ports",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "api_test",
+    srcs = [
+        "tests/api_test.c",
+        "tests/kit_net.c",
+        "tests/kit_peer.c",
+    ],
+    deps = [
+        ":testkit",
+        ":tls_stream",
+        "//lib/base/core:core",
+        "gate//third_party/tls_peer:tls_peer",
+    ],
+)
+
+c_test(
+    name = "state_test",
+    srcs = [
+        "tests/state_test.c",
+        "tests/kit_net.c",
+        "tests/kit_peer.c",
+    ],
+    deps = [
+        ":testkit",
+        ":tls_stream",
+        "//lib/base/core:core",
+        "gate//third_party/tls_peer:tls_peer",
+    ],
+)
+
+c_test(
+    name = "session_test",
+    srcs = [
+        "tests/session_test.c",
+        "tests/kit_net.c",
+        "tests/kit_peer.c",
+    ],
+    deps = [
+        ":testkit",
+        ":tls_stream",
+        "//lib/base/core:core",
+        "gate//third_party/tls_peer:tls_peer",
+    ],
+)
+
+c_test(
+    name = "bulk_test",
+    srcs = [
+        "tests/bulk_test.c",
+        "tests/kit_net.c",
+        "tests/kit_peer.c",
+    ],
+    deps = [
+        ":testkit",
+        ":tls_stream",
+        "//lib/base/core:core",
+        "gate//third_party/tls_peer:tls_peer",
+    ],
+)
+
+c_test(
+    name = "split_test",
+    srcs = [
+        "tests/split_test.c",
+        "tests/kit_net.c",
+        "tests/kit_peer.c",
+    ],
+    deps = [
+        ":testkit",
+        ":tls_stream",
+        "//lib/base/core:core",
+        "gate//third_party/tls_peer:tls_peer",
+    ],
+)
+
+c_test(
+    name = "cert_test",
+    srcs = [
+        "tests/cert_test.c",
+        "tests/kit_net.c",
+        "tests/kit_peer.c",
+    ],
+    deps = [
+        ":testkit",
+        ":tls_stream",
+        "//lib/base/core:core",
+        "gate//third_party/tls_peer:tls_peer",
+    ],
+)
+
+c_test(
+    name = "wall_bound_test",
+    srcs = [
+        "tests/wall_bound_test.c",
+        "tests/kit_net.c",
+        "tests/kit_peer.c",
+    ],
+    deps = [
+        ":testkit",
+        ":tls_stream",
+        "//lib/base/core:core",
+        "gate//third_party/mbedtls:mbedtls",
+        "gate//third_party/tls_peer:tls_peer",
+    ],
+)
+
+c_test(
+    name = "host_test",
+    srcs = [
+        "tests/host_test.c",
+        "tests/kit_net.c",
+        "tests/kit_peer.c",
+    ],
+    deps = [
+        ":testkit",
+        ":tls_stream",
+        "//lib/base/core:core",
+        "gate//third_party/tls_peer:tls_peer",
+    ],
+)
+
+c_test(
+    name = "trust_test",
+    srcs = [
+        "tests/trust_test.c",
+        "tests/kit_net.c",
+        "tests/kit_peer.c",
+    ],
+    deps = [
+        ":testkit",
+        ":tls_stream",
+        "//lib/base/core:core",
+        "gate//third_party/tls_peer:tls_peer",
+    ],
+)
+
+c_test(
+    name = "eof_test",
+    srcs = [
+        "tests/eof_test.c",
+        "tests/kit_net.c",
+        "tests/kit_peer.c",
+    ],
+    deps = [
+        ":testkit",
+        ":tls_stream",
+        "//lib/base/core:core",
+        "gate//third_party/tls_peer:tls_peer",
+    ],
+)
+
+c_test(
+    name = "alert_test",
+    srcs = [
+        "tests/alert_test.c",
+        "tests/kit_net.c",
+        "tests/kit_peer.c",
+    ],
+    deps = [
+        ":testkit",
+        ":tls_stream",
+        "//lib/base/core:core",
+        "gate//third_party/tls_peer:tls_peer",
+    ],
+)
+
+c_test(
+    name = "deadline_test",
+    srcs = [
+        "tests/deadline_test.c",
+        "tests/kit_net.c",
+        "tests/kit_peer.c",
+    ],
+    deps = [
+        ":testkit",
+        ":tls_stream",
+        "//lib/base/core:core",
+        "gate//third_party/tls_peer:tls_peer",
+    ],
+)
+
+c_test(
+    name = "fault_test",
+    srcs = [
+        "tests/fault_test.c",
+        "tests/kit_net.c",
+        "tests/kit_peer.c",
+    ],
+    deps = [
+        ":testkit",
+        ":tls_stream",
+        "//lib/base/core:core",
+        "gate//third_party/tls_peer:tls_peer",
+    ],
+)
+
+c_test(
+    name = "errno_test",
+    srcs = [
+        "tests/errno_test.c",
+        "tests/kit_net.c",
+        "tests/kit_peer.c",
+    ],
+    deps = [
+        ":testkit",
+        ":tls_stream",
+        "//lib/base/core:core",
+        "gate//third_party/tls_peer:tls_peer",
+    ],
+)
+
+c_test(
+    name = "reuse_test",
+    srcs = [
+        "tests/reuse_test.c",
+        "tests/kit_net.c",
+        "tests/kit_peer.c",
+    ],
+    deps = [
+        ":testkit",
+        ":tls_stream",
+        "//lib/base/core:core",
+        "gate//third_party/tls_peer:tls_peer",
+    ],
+)
+
+c_test(
+    name = "sizing_test",
+    srcs = [
+        "tests/sizing_test.c",
+        "tests/kit_net.c",
+        "tests/kit_peer.c",
+    ],
+    deps = [
+        ":testkit",
+        ":tls_stream",
+        "//lib/base/core:core",
+        "gate//third_party/tls_peer:tls_peer",
+    ],
+)
+
+c_test(
+    name = "heap_test",
+    srcs = [
+        "tests/heap_test.c",
+        "tests/kit_net.c",
+        "tests/kit_peer.c",
+    ],
+    deps = [
+        ":testkit",
+        ":tls_stream",
+        "//lib/base/core:core",
+        "gate//third_party/mbedtls:mbedtls",
+        "gate//third_party/tls_peer:tls_peer",
+    ],
+)
+
+c_test(
+    name = "gap_test",
+    srcs = [
+        "tests/gap_test.c",
+        "tests/kit_net.c",
+        "tests/kit_peer.c",
+    ],
+    deps = [
+        ":testkit",
+        ":tls_stream",
+        "//lib/base/core:core",
+        "gate//third_party/mbedtls:mbedtls",
+        "gate//third_party/tls_peer:tls_peer",
+    ],
+)
+
+# The production transport needs no TLS peer: it is tested on loopback against listeners the test creates.
+c_test(
+    name = "pnet_test",
+    srcs = ["tests/pnet_test.c"],
+    deps = [
+        ":tls_stream",
+        "//lib/base/core:core",
+        "//lib/io/posix_net:posix_net",
+    ],
+)
+
+c_test(
+    name = "pnet_ctx_test",
+    srcs = ["tests/pnet_ctx_test.c"],
+    deps = [
+        ":tls_stream",
+        "//lib/base/core:core",
+        "//lib/io/posix_net:posix_net",
+    ],
+)
