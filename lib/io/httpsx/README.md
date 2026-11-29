@@ -106,13 +106,19 @@ stream straight from the caller's memory, never copied.
 - The body never exceeds `cap`: a declared length above `cap` fails at once, a chunked or close-delimited body as
   soon as byte `cap + 1` arrives. A body of exactly `cap` bytes is OK.
 - Once the message has ended the connection is closed; nothing after it is read or judged.
-- On every result other than `HTTPSX_OK`, `rs` is `{0, 0}` and the content of `body` is unspecified.
+- `rs->retry_after_s` is the delta-seconds of a `Retry-After` header of the answer (ruling 27), whatever the
+  status: the value, after the parser has trimmed spaces and tabs around it, is 1 or more ASCII digits (leading
+  zeros allowed) and at most `HTTPSX_RETRY_AFTER_MAX_S` (86,400). It is 0 when there is no such header, when the
+  value is an HTTP date, is anything but a plain non-negative integer (a sign, a fraction, letters, an inner space,
+  empty), exceeds 86,400, or when the answer has more than one `Retry-After` line. The name is matched without
+  regard to case. A `Retry-After` in the trailers of a chunked body is not the header and is ignored.
+- On every result other than `HTTPSX_OK`, `rs` is `{0, 0, 0}` and the content of `body` is unspecified.
 
 ## Results
 
 | Result | When |
 |---|---|
-| `HTTPSX_OK` | an HTTP status and the whole body were read |
+| `HTTPSX_OK` | an HTTP status and the whole body were read (`status`, `body_len`, `retry_after_s` set) |
 | `HTTPSX_E_UNREACHABLE` | the name did not resolve, no address accepted the connection, the server went away during the handshake or while the request was written |
 | `HTTPSX_E_TLS` | the certificate is not trusted, not valid now, or not for `host`; a handshake failure; a TLS alert at any time |
 | `HTTPSX_E_TIMEOUT` | the deadline passed in any phase (also when it had passed before the call: then nothing is touched) |
@@ -182,6 +188,8 @@ address and open descriptors, and keeps the plaintext request the server receive
   across a slow connect; a deadline already passed.
 - `memo_test`: every rule of the "Deadlines" section, eviction included.
 - `request_test`: the exact bytes sent, every request rule, the wiping, `rs` on failure.
+- `retry_after_test`: every rule of `retry_after_s`, each on a 429 and a 503 with a `Content-Length` and a chunked
+  body; a trailer; a failed exchange; the next exchange starting from 0.
 - `init_test`: every configuration rule and the arena sizes.
 
 ## Deviations from the composition the task named

@@ -6,6 +6,7 @@
 
 static fxn_answer_t g_script[FXN_SCRIPT_MAX];
 static fxn_seen_t g_seen[FXN_SCRIPT_MAX];
+static uint32_t g_retry_after[FXN_SCRIPT_MAX];
 static size_t g_n_script;
 static size_t g_calls;
 static bool g_overcalled;
@@ -13,6 +14,7 @@ static bool g_overcalled;
 void fxn_reset_https(void) {
     memset(g_script, 0, sizeof g_script);
     memset(g_seen, 0, sizeof g_seen);
+    memset(g_retry_after, 0, sizeof g_retry_after);
     g_n_script = 0;
     g_calls = 0;
     g_overcalled = false;
@@ -23,6 +25,12 @@ void fxn_script(const fxn_answer_t *answers, size_t n) {
     g_n_script = answers == NULL ? 0u : n < FXN_SCRIPT_MAX ? n : FXN_SCRIPT_MAX;
     if (g_n_script > 0) {
         memcpy(g_script, answers, g_n_script * sizeof answers[0]);
+    }
+}
+
+void fxn_script_retry_after(size_t answer, uint32_t seconds) {
+    if (answer < FXN_SCRIPT_MAX) {
+        g_retry_after[answer] = seconds;
     }
 }
 
@@ -63,7 +71,7 @@ static void remember(fxn_seen_t *s, const club_request_t *request, uint64_t dead
 }
 
 static app_https_rc_t answer(void *ctx, const club_request_t *request, uint64_t deadline_ms, char *body,
-                             size_t cap, uint16_t *status, size_t *body_len) {
+                             size_t cap, app_https_answer_t *out) {
     const fxn_answer_t *a;
     (void)ctx;
     if (g_calls >= g_n_script) {
@@ -72,6 +80,7 @@ static app_https_rc_t answer(void *ctx, const club_request_t *request, uint64_t 
         return APP_HTTPS_UNREACHABLE;
     }
     a = &g_script[g_calls];
+    out->retry_after_s = g_retry_after[g_calls];
     remember(&g_seen[g_calls], request, deadline_ms);
     g_calls++;
     fx_advance(a->takes_ms);
@@ -84,8 +93,8 @@ static app_https_rc_t answer(void *ctx, const club_request_t *request, uint64_t 
     if (a->body_len > 0) {
         memcpy(body, a->body, a->body_len);
     }
-    *status = a->status;
-    *body_len = a->body_len;
+    out->status = a->status;
+    out->body_len = a->body_len;
     return APP_HTTPS_OK;
 }
 

@@ -62,8 +62,9 @@ prints `clubd: a module emitted more than it declared`; both keep running. A bro
 `clubd: waiting for connections failed: the listener is broken` (exit 1). Stop the service with a signal; the log is
 consistent after every append.
 
-The HTTPS shim copies the six views of `club_request_t` into `httpsx_request_t` and maps `httpsx_rc_t` one to one onto
-`app_https_rc_t` (`HTTPSX_E_REQUEST` is `APP_HTTPS_REFUSED`). The deadline the app computes is on the same
+The HTTPS shim copies the six views of `club_request_t` into `httpsx_request_t`, maps `httpsx_rc_t` one to one onto
+`app_https_rc_t` (`HTTPSX_E_REQUEST` is `APP_HTTPS_REFUSED`) and hands status, body length and `retry_after_s` of
+`httpsx_response_t` to the app. The deadline the app computes is on the same
 `posix_clock_t` the client was given.
 
 ## import

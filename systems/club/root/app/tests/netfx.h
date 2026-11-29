@@ -92,6 +92,7 @@ extern club_adapter_t fxn_push_adapter;
 
 void fxn_reset(void);
 void fxn_script(const fxn_answer_t *answers, size_t n);
+void fxn_script_retry_after(size_t answer, uint32_t seconds);
 size_t fxn_calls(void);
 bool fxn_overcalled(void);
 const fxn_seen_t *fxn_seen(size_t i);

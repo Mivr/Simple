@@ -169,14 +169,13 @@ static app_https_rc_t https_rc(httpsx_rc_t rc) {
 }
 
 static app_https_rc_t https_exchange(void *ctx, const club_request_t *request, uint64_t deadline_ms, char *body,
-                                     size_t cap, uint16_t *status, size_t *body_len) {
+                                     size_t cap, app_https_answer_t *answer) {
     clubd_t *c = ctx;
     httpsx_request_t rq = {request->method,        request->host,          request->path,
                            request->content_type, request->authorization, request->body};
-    httpsx_response_t rs = {0, 0};
+    httpsx_response_t rs = {0, 0, 0};
     app_https_rc_t rc = https_rc(httpsx_exchange(&c->https, &rq, deadline_ms, body, cap, &rs));
-    *status = rs.status;
-    *body_len = rs.body_len;
+    *answer = (app_https_answer_t){rs.status, rs.body_len, rs.retry_after_s};
     return rc;
 }
 

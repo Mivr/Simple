@@ -86,9 +86,15 @@ typedef enum {
 } app_https_rc_t;
 
 typedef struct {
+    uint16_t status;
+    size_t body_len;
+    uint32_t retry_after_s;
+} app_https_answer_t;
+
+typedef struct {
     void *ctx;
     app_https_rc_t (*exchange)(void *ctx, const club_request_t *request, uint64_t deadline_ms, char *body,
-                               size_t cap, uint16_t *status, size_t *body_len);
+                               size_t cap, app_https_answer_t *answer);
 } app_https_t;
 
 typedef struct {

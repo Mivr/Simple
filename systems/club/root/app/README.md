@@ -169,7 +169,7 @@ oldest entry:
    `corr` 0. It returns true when the hub ran it (a rejection is a fact, so it counts; a module fault counts), and
    false for NULL, a type in the root range `0x0F00..0x0FFF`, `HUB_E_TYPE`, `HUB_E_KIND` or a dead app. A failed
    append kills the app; every later command is false and no `CLUB_NET_DONE` is pushed.
-6. `CLUB_NET_DONE {call, op, adapter, outcome, http_status, retry_after_s 0, commands, now_utc (0 when unsynced),
+6. `CLUB_NET_DONE {call, op, adapter, outcome, http_status, retry_after_s, commands, now_utc (0 when unsynced),
    arg}` is pushed through the hub; a sync reactor may then ask for its next call.
 7. `APP_E_LOG` when the app died, else `APP_OK`. `app_net_pending(a)` is true while a call or a refusal waits.
 
@@ -182,13 +182,16 @@ oldest entry:
 | `APP_HTTPS_BAD_ANSWER` (also a port that reports more than `cap` bytes) | `CLUB_NET_BAD_ANSWER` |
 | `APP_HTTPS_REFUSED` (`HTTPSX_E_REQUEST`: a request the client will not send, ruling 23) | `CLUB_NET_REFUSED` |
 
-`retry_after_s` is always 0: `lib/io/httpsx` returns only the status and the body length (`httpsx_response_t`), not
-the answer's headers, so the root cannot read `Retry-After` (ruling 27). A false `build` is reported as `REFUSED` with
-status 0, never as `CLUB_NET_NOT_CONFIGURED`; the sync modules read that as "not configured" (ruling 28).
+`retry_after_s` (ruling 27) is the port's `answer.retry_after_s`, the delta-seconds of the answer's `Retry-After`
+header as `lib/io/httpsx` reads it (0 when there was none, when it was a date or not a plain integer, or above
+86,400 s), cut to 65,535 because the field of `club_net_done_t` has 16 bits; it is 0 for every transport failure, a
+refused build and a refusal of the executor. A false `build` is reported as `REFUSED` with status 0, never as
+`CLUB_NET_NOT_CONFIGURED`; the sync modules read that as "not configured" (ruling 28).
 
 ## The HTTPS port
 
-`app_https_t {ctx, exchange(ctx, request, deadline_ms, body, cap, &status, &body_len)}`, set with
+`app_https_t {ctx, exchange(ctx, request, deadline_ms, body, cap, &answer)}` with `app_https_answer_t {status,
+body_len, retry_after_s}` (read only when the result is `APP_HTTPS_OK`), set with
 `app_use_https(a, port)` (kept across `app_open`). `clubd` binds `lib/io/httpsx`; the tests bind the scripted fake of
 `tests/netfx_https.c`. Whatever the port does, the root never waits longer than the port does: the port is given the
 absolute deadline.
@@ -267,7 +270,8 @@ not open). `app_take_fault(a)` is true once after a hub fault. `app_rc_text(rc)`
   `clubd`'s tests too. `app_net_test` (one exchange per turn, request fields, outcome, status, commands and
   `done_arg`, every transport mapping, budgets 0 / 1,234 / 15,000 / 15,001 / 20,000, `LIMITED` for a busy or unknown
   adapter, a false build and an empty host, the zeroed scratch, a failed append inside `parse`, commands the hub
-  refuses, 429 and 401 with `retry_after_s` 0), `app_net_guard_test` (requests answered before, between and after
+  refuses, 429 and 401 with `retry_after_s` 0, the `Retry-After` of a 429 and a 503 seen by the sync module and cut
+to 16 bits, none after a transport failure), `app_net_guard_test` (requests answered before, between and after
   exchanges that time out, are refused, are too large, or whose commands are rejected; a pull of 300 records in three
   pages with 300 syncs and requests in between; nothing runs during replay; no port; an oversized body),
   `app_tick_test`, `app_adapters_test` and `app_too_many_adapters_test` (`tests/netreg5.c`, five rows),
