@@ -304,3 +304,6 @@ below, this file wins. An implementer who finds another conflict stops and repor
     when it is not zero.
 31. **Bookings made here do not trigger the website's own notifications.** The D1 adapter inserts a booking with
     the delivery flags already set. This is the owner's to reverse.
+32. **No fact may lead to a fact, also not in two steps.** A reactor that consumes a fact emits nothing that any
+    reactor consumes. (The hub refuses a reactor that turns a fact straight into a fact; it does not yet catch a
+    chain fact → command → fact, which would be folded twice on replay.)
