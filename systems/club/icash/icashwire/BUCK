@@ -1,4 +1,4 @@
-load("@gate//rules:c.bzl", "c_library")
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
 
 c_library(
     name = "icashwire",
@@ -19,3 +19,49 @@ c_library(
     ],
     visibility = ["PUBLIC"],
 )
+
+c_library(
+    name = "icashfx",
+    srcs = [],
+    headers = ["tests/icashfx.h"],
+    deps = [],
+    exported_deps = [
+        ":icashwire",
+        "//systems/club/base/hub:hub",
+        "//systems/club/money/sales:sales",
+    ],
+)
+
+_FX = ["tests/icashfx.c", "tests/icashfx_pos.c"]
+
+_FX_DEPS = [
+    ":icashfx",
+    ":icashwire",
+    "//lib/fmt/eutime:eutime",
+    "//systems/club/base/hub:hub",
+    "//systems/club/money/sales:sales",
+]
+
+c_test(name = "icashwire_layout_test", srcs = ["tests/icashwire_layout_test.c"], deps = [":icashwire"])
+
+c_test(name = "icashwire_text_test", srcs = ["tests/icashwire_text_test.c"], deps = [":icashwire"])
+
+c_test(name = "icashwire_build_test", srcs = ["tests/icashwire_build_test.c"] + _FX, deps = _FX_DEPS)
+
+c_test(name = "icashwire_refuse_test", srcs = ["tests/icashwire_refuse_test.c"] + _FX, deps = _FX_DEPS)
+
+c_test(name = "icashwire_answer_test", srcs = ["tests/icashwire_answer_test.c"] + _FX, deps = _FX_DEPS)
+
+c_test(name = "icashwire_items_test", srcs = ["tests/icashwire_items_test.c"] + _FX, deps = _FX_DEPS)
+
+c_test(name = "icashwire_lists_test", srcs = ["tests/icashwire_lists_test.c"] + _FX, deps = _FX_DEPS)
+
+c_test(name = "icashwire_receipt_test", srcs = ["tests/icashwire_receipt_test.c"] + _FX, deps = _FX_DEPS)
+
+c_fuzz(
+    name = "icash_parse_fuzz",
+    srcs = ["tests/icash_parse_fuzz.c"],
+    deps = [":icashwire", "//systems/club/money/sales:sales"],
+)
+
+c_fuzz(name = "icash_build_fuzz", srcs = ["tests/icash_build_fuzz.c"], deps = [":icashwire"])
