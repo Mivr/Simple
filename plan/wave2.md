@@ -294,3 +294,13 @@ below, this file wins. An implementer who finds another conflict stops and repor
     `Retry-After` answer header, 0 when there was none; the root fills it.
 28. **`CLUB_NET_NOT_CONFIGURED`** is added to `club_net_outcome_t` (the header is changed). An adapter whose
     configuration keys are missing makes no call and reports this outcome; `get_sync_status` says "not configured".
+29. **`resv_record_ids`** is added to `resv.h` for the D1 adapter: `size_t resv_record_ids(const resv_slice_t *s,
+    const uint8_t after[16], uint8_t out[][16], size_t cap);` writes, in ascending byte order of the id, up to `cap`
+    ids of mirrored reservations (those that exist outside, not bookings still waiting to be written) that are
+    greater than `after` (`after` NULL starts from the lowest) and returns how many it wrote. The implementer of
+    `resv` implements and tests it; `d1.md` describes its use.
+30. **`club_sync_status_t.skipped_records`** (two of the former reserved bytes; the header is changed) counts the
+    outside records an adapter skipped as invalid since the last successful full pull; `get_sync_status` shows it
+    when it is not zero.
+31. **Bookings made here do not trigger the website's own notifications.** The D1 adapter inserts a booking with
+    the delivery flags already set. This is the owner's to reverse.

@@ -58,3 +58,11 @@ void resv_counts(const resv_slice_t *s, resv_counts_t *out) {
     (void)s;
     (void)out;
 }
+
+size_t resv_record_ids(const resv_slice_t *s, const uint8_t after[16], uint8_t out[][16], size_t cap) {
+    (void)s;
+    (void)after;
+    (void)out;
+    (void)cap;
+    return 0;
+}

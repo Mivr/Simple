@@ -211,7 +211,8 @@ typedef struct {
     uint32_t failed_changes;
     uint8_t last_outcome;
     uint8_t in_flight;
-    uint8_t reserved[6];
+    uint16_t skipped_records;
+    uint8_t reserved[4];
 } club_sync_status_t;
 
 enum { CLUB_NET_DONE_ARG_BYTES = CLUB_NET_ARG_BYTES - 8 };
