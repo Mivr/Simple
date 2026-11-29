@@ -1,0 +1,17 @@
+load("@gate//rules:c.bzl", "c_library")
+
+c_library(
+    name = "peopletool",
+    srcs = glob(["src/*.c"]),
+    headers = ["peopletool.h"] + glob(["src/*.h"]),
+    deps = [
+        "//lib/fmt/jdom:jdom",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/mcp:mcp",
+        "//systems/club/base/kit:kit",
+        "//systems/club/people/people:people",
+    ],
+    visibility = ["PUBLIC"],
+)
