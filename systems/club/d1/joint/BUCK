@@ -1,0 +1,49 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "d1joint",
+    srcs = [],
+    headers = ["tests/d1joint.h"],
+    deps = [],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/jdom:jdom",
+        "//lib/fmt/jw:jw",
+        "//systems/club/base/hub:hub",
+        "//systems/club/d1/d1sync:d1sync",
+    ],
+)
+
+_FX = [
+    "tests/d1joint_answer.c",
+    "tests/d1joint_config.c",
+    "tests/d1joint_data.c",
+    "tests/d1joint_hub.c",
+    "tests/d1joint_mirror.c",
+    "tests/d1joint_pull.c",
+    "tests/d1joint_request.c",
+    "tests/d1joint_site.c",
+    "tests/d1joint_sql.c",
+    "tests/d1joint_write.c",
+]
+
+_DEPS = [
+    ":d1joint",
+    "//lib/base/core:core",
+    "//lib/ds/textparts:textparts",
+    "//lib/fmt/eutime:eutime",
+    "//lib/fmt/jdom:jdom",
+    "//lib/fmt/jw:jw",
+    "//systems/club/base/hub:hub",
+    "//systems/club/base/kit:kit",
+    "//systems/club/calendar/cal:cal",
+    "//systems/club/d1/d1sync:d1sync",
+    "//systems/club/d1/d1wire:d1wire",
+    "//systems/club/reservations/resv:resv",
+]
+
+c_test(name = "d1joint_pull_test", srcs = ["tests/d1joint_pull_test.c"] + _FX, deps = _DEPS)
+
+c_test(name = "d1joint_push_test", srcs = ["tests/d1joint_push_test.c"] + _FX, deps = _DEPS)
+
+c_test(name = "d1joint_trouble_test", srcs = ["tests/d1joint_trouble_test.c"] + _FX, deps = _DEPS)
