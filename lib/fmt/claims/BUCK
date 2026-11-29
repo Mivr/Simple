@@ -1,10 +1,30 @@
-load("@gate//rules:c.bzl", "c_library")
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
 
 c_library(
     name = "claims",
-    srcs = glob(["src/*.c"]),
-    headers = ["claims.h"],
-    deps = [],
+    srcs = [
+        "src/claims.c",
+        "src/decode.c",
+        "src/split.c",
+    ],
+    headers = [
+        "claims.h",
+        "src/internal.h",
+    ],
+    deps = ["//lib/fmt/jpull:jpull"],
     exported_deps = ["//lib/base/core:core"],
     visibility = ["PUBLIC"],
 )
+
+_TEST_DEPS = [
+    ":claims",
+    "//lib/base/core:core",
+]
+
+c_test(name = "claims_split_test", srcs = ["tests/split_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "claims_decode_test", srcs = ["tests/decode_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "claims_string_test", srcs = ["tests/string_test.c", "tests/token.c"], deps = _TEST_DEPS)
+
+c_fuzz(name = "claims_fuzz", srcs = ["tests/claims_fuzz.c"], deps = _TEST_DEPS + ["//lib/fmt/jutf8:jutf8"])
