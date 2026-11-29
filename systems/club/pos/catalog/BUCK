@@ -1,4 +1,4 @@
-load("@gate//rules:c.bzl", "c_library")
+load("@gate//rules:c.bzl", "c_library", "c_test")
 
 c_library(
     name = "catalog",
@@ -12,4 +12,42 @@ c_library(
         "//systems/club/base/kit:kit",
     ],
     visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "posfx",
+    srcs = [],
+    headers = ["tests/posfx.h"],
+    deps = [],
+    exported_deps = [":catalog"],
+)
+
+c_test(name = "catalog_layout_test", srcs = ["tests/catalog_layout_test.c", "tests/posfx.c"], deps = [":catalog", ":posfx"])
+
+c_test(name = "catalog_fold_test", srcs = ["tests/catalog_fold_test.c", "tests/posfx.c"], deps = [":catalog", ":posfx"])
+
+c_test(name = "catalog_pull_test", srcs = ["tests/catalog_pull_test.c", "tests/posfx.c"], deps = [":catalog", ":posfx"])
+
+c_test(name = "catalog_add_test", srcs = ["tests/catalog_add_test.c", "tests/posfx.c"], deps = [":catalog", ":posfx"])
+
+c_test(name = "catalog_change_test", srcs = ["tests/catalog_change_test.c", "tests/posfx.c"], deps = [":catalog", ":posfx"])
+
+c_test(name = "catalog_view_test", srcs = ["tests/catalog_view_test.c", "tests/posfx.c"], deps = [":catalog", ":posfx"])
+
+c_test(
+    name = "catalog_capacity_test",
+    srcs = ["tests/catalog_capacity_test.c", "tests/posfx.c"],
+    deps = [":catalog", ":posfx"],
+)
+
+c_test(
+    name = "catalog_scenario_test",
+    srcs = ["tests/catalog_scenario_test.c", "tests/posfx.c"],
+    deps = [":catalog", ":posfx"],
+)
+
+c_test(
+    name = "catalog_rx_test",
+    srcs = ["tests/catalog_rx_test.c", "tests/posfx.c"],
+    deps = [":catalog", ":posfx", "//lib/rt/elog:elog", "//lib/rt/rx:rx", "//lib/rt/rxindex:rxindex"],
 )
