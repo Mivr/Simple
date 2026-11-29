@@ -10,6 +10,7 @@
  *     round_up_8(16 + 10 * n_types + 2 * E),  E = (sum over folds of n_in) + (sum over reactors of n_in),
  * counting repeated ids and ids that are not rows (it looks only at the first n entries of every list and table). That
  * is a 16-byte header, 5 uint16 per type (id, fold start and count, reactor start and count) and at most E uint16 ids.
+ * With RXW_MAX_TYPES (256) rows that is at most round_up_8(2576 + 2 * E) bytes.
  * rxwire_index(w, storage, cap, out) needs `storage` non-NULL and 8-byte aligned and cap >= rxwire_index_bytes(w);
  * it writes only into storage[0, rxwire_index_bytes(w)) and fills *out. The index keeps pointers into
  * `storage` and into nothing else: it stays valid while `storage` is kept, even if the wiring tables are dropped.

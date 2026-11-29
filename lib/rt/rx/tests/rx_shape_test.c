@@ -251,7 +251,7 @@ static void t_reads_in_list_order(ctest_t *t) {
         slices[k] = (rx_slice_t){&g_spy_val[k], sizeof g_spy_val[k]};
     }
     cfg = (rx_config_t){&w, slices, SPY_SLICES, g_spy_q, 4, g_spy_log, 4, g_spy_ix, sizeof g_spy_ix, g_spy_scr,
-                        sizeof g_spy_scr};
+                        sizeof g_spy_scr, RX_VERSIONS_BY_CONTENT};
     CHECK(t, rx_init(&g_rx, &cfg));
     fx_ev(&e, 1, 1);
     CHECK(t, rx_push(&g_rx, &e));

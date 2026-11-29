@@ -21,3 +21,5 @@ c_test(name = "rx_version_test", srcs = ["tests/rx_version_test.c", "tests/rxfx.
 c_test(name = "rx_trace_test", srcs = ["tests/rx_trace_test.c", "tests/rxfx.c"], deps = [":rx", "//lib/rt/elog:elog"])
 
 c_test(name = "rx_shape_test", srcs = ["tests/rx_shape_test.c", "tests/rxfx.c"], deps = [":rx"])
+
+c_test(name = "rx_by_call_test", srcs = ["tests/rx_by_call_test.c", "tests/rxfx.c"], deps = [":rx", "//lib/rt/elog:elog"])

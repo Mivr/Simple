@@ -9,15 +9,21 @@ static bool is_pow2_in(uint32_t v, uint32_t max) {
     return v != 0 && v <= max && (v & (v - 1u)) == 0;
 }
 
-/* Slice table checks: every slice has memory and fits in the scratch buffer. */
+/* Slice table checks: every slice has memory and, when versions go by content, fits in the scratch buffer. */
 static bool slices_ok(const rx_config_t *c, const rx_wiring_t *w) {
     uint8_t i;
+    bool by_content = c->versions == RX_VERSIONS_BY_CONTENT;
     if (c->n_slices != w->n_slices || c->n_slices > RX_MAX_SLICES) return false;
-    if (c->n_slices > 0 && (c->slices == NULL || c->scratch == NULL)) return false;
+    if (c->n_slices > 0 && (c->slices == NULL || (by_content && c->scratch == NULL))) return false;
     for (i = 0; i < c->n_slices; i++) {
-        if (c->slices[i].mem == NULL || c->slices[i].size == 0 || c->slices[i].size > c->scratch_cap) return false;
+        if (c->slices[i].mem == NULL || c->slices[i].size == 0) return false;
+        if (by_content && c->slices[i].size > c->scratch_cap) return false;
     }
     return true;
+}
+
+static bool versions_ok(rx_versions_t v) {
+    return v == RX_VERSIONS_BY_CONTENT || v == RX_VERSIONS_BY_CALL;
 }
 
 static bool reads_ok(const rx_wiring_t *w) {
@@ -33,6 +39,7 @@ bool rx_init(rx_t *rx, const rx_config_t *cfg) {
     rx_index_t ix;
     if (rx == NULL || cfg == NULL) return false;
     if (cfg->wiring == NULL || rxwire_validate(cfg->wiring, NULL) != RXW_OK) return false;
+    if (!versions_ok(cfg->versions)) return false;
     if (!slices_ok(cfg, cfg->wiring) || !reads_ok(cfg->wiring)) return false;
     if (cfg->queue == NULL || !is_pow2_in(cfg->qcap, RX_QCAP_MAX)) return false;
     if (!elog_init(&log, cfg->log_storage, cfg->log_cap, 1)) return false;
@@ -41,7 +48,8 @@ bool rx_init(rx_t *rx, const rx_config_t *cfg) {
     rx->sl_ = cfg->slices;
     rx->ix_ = ix;
     rx->q_ = cfg->queue;
-    rx->scratch_ = cfg->scratch;
+    rx->scratch_ = cfg->versions == RX_VERSIONS_BY_CONTENT ? cfg->scratch : NULL;
+    rx->versions_ = cfg->versions;
     rx->log_ = log;
     rx->qmask_ = cfg->qcap - 1u;
     rx->qlen_ = 0;
