@@ -1,11 +1,24 @@
 load("@gate//rules:c.bzl", "c_binary", "c_library", "c_test")
 
 c_library(
-    name = "args",
-    srcs = ["src/args.c"],
-    headers = ["clubd.h"],
+    name = "server",
+    srcs = [
+        "src/args.c",
+        "src/client.c",
+        "src/conn.c",
+        "src/loop.c",
+    ],
+    headers = [
+        "clubd.h",
+        "src/internal.h",
+    ],
     deps = [],
-    exported_deps = ["//lib/base/core:core"],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/base/ports:ports",
+        "//lib/io/posix_listen:posix_listen",
+        "//systems/club/root/app:app",
+    ],
     visibility = ["PUBLIC"],
 )
 
@@ -13,14 +26,48 @@ c_binary(
     name = "clubd",
     srcs = ["src/main.c"],
     deps = [
-        ":args",
+        ":server",
         "//lib/base/core:core",
         "//lib/base/ports:ports",
+        "//lib/io/httpsx:httpsx",
+        "//lib/io/osal:osal",
         "//lib/io/posix_clock:posix_clock",
         "//lib/io/posix_fs:posix_fs",
         "//lib/io/posix_listen:posix_listen",
+        "//lib/io/posix_net:posix_net",
         "//systems/club/root/app:app",
     ],
 )
 
-c_test(name = "args_test", srcs = ["tests/args_test.c"], deps = [":args", "//lib/base/core:core"])
+c_library(
+    name = "lisfx",
+    srcs = ["tests/lisfx.c"],
+    headers = ["tests/lisfx.h"],
+    deps = ["//systems/club/root/app:netfx"],
+    exported_deps = [
+        ":server",
+        "//lib/base/core:core",
+        "//lib/io/posix_listen:posix_listen",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+_TEST_DEPS = [
+    ":lisfx",
+    ":server",
+    "//lib/base/core:core",
+    "//lib/base/ports:ports",
+    "//lib/io/posix_listen:posix_listen",
+    "//lib/sim/simfs:simfs",
+    "//systems/club/people/people:people",
+    "//systems/club/root/app:app",
+    "//systems/club/root/app:netfx",
+]
+
+c_test(name = "args_test", srcs = ["tests/args_test.c"], deps = [":server", "//lib/base/core:core"])
+
+c_test(name = "loop_test", srcs = ["tests/loop_test.c", "tests/loopreg.c"], deps = _TEST_DEPS)
+
+c_test(name = "loop_net_test", srcs = ["tests/loop_net_test.c", "tests/loopreg.c"], deps = _TEST_DEPS)
+
+c_test(name = "client_test", srcs = ["tests/client_test.c", "tests/loopreg.c"], deps = _TEST_DEPS)

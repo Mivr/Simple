@@ -5,7 +5,9 @@ The composition root of `clubd`: the registry of state modules and tool modules,
 server with one toolset per tool module (`lib/fmt/mcp`) and the HTTP rules (`systems/club/root/route`). Everything
 but real I/O: the directory is a `ports_kfs_t` and the wall clock a `ports_wall_t`, so the tests run on
 `lib/sim/simfs` and `lib/sim/simclock`. The contract is `plan/wave2/platform.md` section 4 with the rulings of
-`plan/wave2.md` section 11. Ticks, outside calls and import into the running service are the next task.
+`plan/wave2.md` section 11. Part 2 (`platform.md` section 5) adds ticks, the executor of outside calls behind an
+HTTPS port, the credentials file, adapter sessions and the import into the running service. Nothing here does I/O
+of its own: the HTTPS client is the port `app_https_t`, the clocks are passed in.
 
 ## Registry (`src/registry.c`)
 
@@ -14,23 +16,31 @@ but real I/O: the directory is a `ports_kfs_t` and the wall clock a `ports_wall_
 | 0 | `cal_module` | `caltool_toolset` |
 | 1 | `people_module` | `peopletool_toolset` |
 | 2 | `requests_module` | `synctool_toolset` |
-| 3 | `sales_module` | |
-| 4 | `forecast_module` | |
-| 5 | `catalog_module` | |
+| 3 | `sales_module` | `reqtool_toolset` |
+| 4 | `forecast_module` | `moneytool_toolset` |
+| 5 | `catalog_module` | `postool_toolset` |
+| 6 | `resv_module` | |
+| 7 | `shifts_module` | |
 
-No adapters yet: `synctool` is bound with an empty list. Both lists are append-only: the index of a toolset and of
+No adapters yet (`app_adapters` is empty; the lead appends the `icash`, `d1` and `access` rows when their wire
+modules merge): `synctool` is bound with an empty list. All three lists are append-only (ruling 18): the index of a toolset and of
 a tool in its table are written into `CLUB_CALLED`, so a new row goes at the end and a retired toolset keeps its row
 with `n_tools` 0. A row is one line in `src/registry.c` and one dep in `BUCK`.
 
 ## Memory
 
-`app_t` holds all the memory of the application, about 18.6 MB on LP64; no allocation. It holds pointers into
+`app_t` holds all the memory of the application, 19,746,944 bytes on LP64 (measured); no allocation. It holds pointers into
 itself, so it must not be moved after `app_open`. Only the binary's main file declares one (`static`).
 
 | Part | Bytes |
 |---|---|
 | slices (`APP_SLICE_BYTES`; the registered modules use about 10 MB of it, 9 MB of that for feedback) | 16,777,216 |
-| MCP scratch arena (`APP_ARENA_CAP`) | 1,048,576 |
+| MCP scratch arena (`APP_ARENA_CAP`), also the arena of `parse` | 1,048,576 |
+| answer body of one outside call (`APP_NET_BODY_BYTES`) | 1,048,576 |
+| adapter sessions (`APP_SESSION_BYTES`) | 65,536 |
+| credentials (`APP_CREDENTIALS_BYTES`) and their index | 16,384 + 256 |
+| request scratch of `build` (`APP_NET_REQUEST_BYTES`) | 16,384 |
+| import request and result line | 128 + 320 |
 | response buffer and response body | 263,168 + 262,144 |
 | request buffer (`APP_INBOX_CAP`) | 81,920 |
 | tool text (`APP_TEXT_CAP`) | 32,768 |
@@ -43,7 +53,8 @@ itself, so it must not be moved after `app_open`. Only the binary's main file de
 ## app_open
 
 1. `hub_open` over the registry into `slices_`; a refusal is `APP_E_HUB`, and `app_hub_refusal` gives the hub's code
-   and the name of the module at fault (`none` when no module is).
+   and the name of the module at fault (`none` when no module is). Then the adapters are checked and their sessions
+   carved (below); the executor queue starts empty.
 2. Replay of `club.dlog` (`app_log_name`, created when missing): every record goes to `hub_replay`; anything but
    `HUB_OK` (a command or an unknown type in the log) stops with `APP_E_REPLAY`. Nothing else runs meanwhile.
 3. Bind: for each toolset in registry order, `ctx_bytes` rounded up to 64 is carved from `toolctx_` and zeroed, and
@@ -61,6 +72,7 @@ itself, so it must not be moved after `app_open`. Only the binary's main file de
 | `APP_OK` | open |
 | `APP_E_ARG` | NULL `a` or `replayed`, a port without ops, more than 8 origins, a NULL or empty origin |
 | `APP_E_HUB`, `APP_E_BIND`, `APP_E_TOOLS` | above |
+| `APP_E_ADAPTERS` | more than `APP_ADAPTERS_MAX` (4) adapters, a NULL row, two with one id, a NULL `name`, `build`, `parse` or `status`, a `sync_slice` no fold writes, or sessions that do not fit `APP_SESSION_BYTES` together |
 | `APP_E_IO`, `APP_E_CORRUPT`, `APP_E_REPLAY` | the directory failed, the log is damaged other than at its tail, a record does not replay |
 
 After a failure the app is closed: imports return `APP_E_ARG`, `app_serve` answers `500`. Opening again starts from
@@ -90,7 +102,7 @@ call are collected and appended with one `dlog_append_batch` (one sync) after th
 leaves: first `CLUB_CALLED {person, toolset, tool, now_utc}` with `corr` = its own `seq`, then every fact in emission
 order with that `corr`. A call that produces no fact writes nothing. A call with more than `APP_BATCH_MAX` records is
 written in several batches, all with the one `CLUB_CALLED` and `corr`. Facts outside a tool call (the caller's add,
-imports) are one batch per input with `corr` 0. Signals are counted and dropped in this task.
+imports) are one batch per input with `corr` 0. Signals go to the executor (below).
 
 A failed append (or a closed log) marks the app dead: the sink answers `CLUB_SUBMIT_FAILED`, `app_serve` answers
 `APP_STOP` with `500`, no body and `Connection: close` (also for every later request), and every import answers
@@ -122,19 +134,141 @@ read:
 
 Every reply says `Connection: close`.
 
+## Ticks
+
+`app_tick(a, now_utc, mono_ms)` runs one `CLUB_TICK {now_utc, mono_ms}` through the hub with the plain output (facts
+`corr` 0). `APP_E_LOG` when the app is dead or the append failed, `APP_E_ARG` when not open or inside a tool call
+(a tool cannot reach it anyway: ticks run only between requests, ruling 8). The schedule is `clubd`'s: the first
+turn after open, then every `APP_TICK_MS` (1,000) from the last periodic tick, one more after a request for which
+`app_wrote(a)` is true (a `CLUB_CALLED` was written; it does not move the schedule), and none while the wall clock is
+unsynced. One tick fans out to at most 16 events over all reactors: `hub_open` refuses more (`HUB_E_FANOUT`,
+ruling 15).
+
+## The executor for `CLUB_NET_WANTED`
+
+The signal callback of every hub output (tool calls, imports, ticks, adapter commands) queues each `CLUB_NET_WANTED`
+in a FIFO of `APP_ADAPTERS_MAX` (4). Every other signal is ignored (ruling 26). A call for an adapter id not in the
+registry, for an adapter that already has one queued or in flight, or that does not fit, is refused: it is answered
+`CLUB_NET_DONE {call, op, adapter, CLUB_NET_LIMITED, status 0, commands 0, now_utc}` at the start of the next
+`app_net_turn` (queue of `APP_NET_REFUSALS_MAX` = 8; one beyond that is dropped), and `app_take_second_call` gives its
+adapter id once (for the line `clubd: adapter N asked for a second call`; at most `APP_NOTES_MAX` = 8 kept).
+
+`app_net_turn(a, mono, wall)` first answers the refusals queued so far, then makes at most one exchange, for the
+oldest entry:
+
+1. The budget is `deadline_ms` of the signal: 0 means `APP_NET_DEADLINE_DEFAULT_MS` (10,000), above
+   `APP_NET_DEADLINE_MAX_MS` it is 15,000. The deadline is `mono` now plus the budget.
+2. `build(session, config, slices, wanted, scratch, request)` with `scratch` over `APP_NET_REQUEST_BYTES` (16,384).
+   False, or an empty host: outcome `CLUB_NET_REFUSED`, status 0, no exchange.
+3. The exchange through the port set with `app_use_https` into `APP_NET_BODY_BYTES` (1 MiB). Without a port: `UNREACHABLE`.
+   Right after it the whole scratch and the request views are zeroed (they held the authorization and the body).
+4. A transport failure maps as below and `parse` is not called. Otherwise `parse(session, wanted, status, body,
+   arena, commands, done.arg)` with the MCP arena (marked before; the bytes it used are zeroed and the arena reset
+   after). The answer body is zeroed after `parse`.
+5. `commands.command(ctx, cmd)` runs `cmd` through the hub at once, one input with its own batch append and sync,
+   `corr` 0. It returns true when the hub ran it (a rejection is a fact, so it counts; a module fault counts), and
+   false for NULL, a type in the root range `0x0F00..0x0FFF`, `HUB_E_TYPE`, `HUB_E_KIND` or a dead app. A failed
+   append kills the app; every later command is false and no `CLUB_NET_DONE` is pushed.
+6. `CLUB_NET_DONE {call, op, adapter, outcome, http_status, retry_after_s 0, commands, now_utc (0 when unsynced),
+   arg}` is pushed through the hub; a sync reactor may then ask for its next call.
+7. `APP_E_LOG` when the app died, else `APP_OK`. `app_net_pending(a)` is true while a call or a refusal waits.
+
+| Port result | `CLUB_NET_DONE.outcome` |
+|---|---|
+| `APP_HTTPS_OK` | what `parse` returns |
+| `APP_HTTPS_UNREACHABLE`, `APP_HTTPS_TLS` | `CLUB_NET_UNREACHABLE` |
+| `APP_HTTPS_TIMEOUT` | `CLUB_NET_TIMEOUT` |
+| `APP_HTTPS_TOO_LARGE` | `CLUB_NET_TOO_LARGE` |
+| `APP_HTTPS_BAD_ANSWER` (also a port that reports more than `cap` bytes) | `CLUB_NET_BAD_ANSWER` |
+| `APP_HTTPS_REFUSED` (`HTTPSX_E_REQUEST`: a request the client will not send, ruling 23) | `CLUB_NET_REFUSED` |
+
+`retry_after_s` is always 0: `lib/io/httpsx` returns only the status and the body length (`httpsx_response_t`), not
+the answer's headers, so the root cannot read `Retry-After` (ruling 27). A false `build` is reported as `REFUSED` with
+status 0, never as `CLUB_NET_NOT_CONFIGURED`; the sync modules read that as "not configured" (ruling 28).
+
+## The HTTPS port
+
+`app_https_t {ctx, exchange(ctx, request, deadline_ms, body, cap, &status, &body_len)}`, set with
+`app_use_https(a, port)` (kept across `app_open`). `clubd` binds `lib/io/httpsx`; the tests bind the scripted fake of
+`tests/netfx_https.c`. Whatever the port does, the root never waits longer than the port does: the port is given the
+absolute deadline.
+
+## The credentials file
+
+`app_load_credentials(a, dir, name, why)` reads `name` from the `ports_kfs_t` `dir` with one `read_all` into
+`APP_CREDENTIALS_BYTES` (16,384) inside `app_t` and parses it in place. It is called before `app_open`, which keeps it;
+`app_forget_credentials(a)` wipes it. `app_config(a)` is the `club_config_t` the adapters' `build` gets: `get(ctx,
+key)` returns a view of the value inside `app_t`, or `{NULL, 0}` for a missing key or when nothing was loaded.
+
+Lines end with LF (the last may lack it); empty lines and lines starting with `#` are skipped; every other line is
+`KEY=VALUE` with KEY 1..64 bytes of `A-Z 0-9 _` starting with a letter and VALUE 1..4096 bytes without NUL, CR or LF;
+nothing is trimmed; at most 32 keys. On any refusal `APP_E_CREDENTIALS`, the buffer is wiped (no key is kept) and
+`why` gets one of these texts, which name at most a line number and a key, never a value or other bytes of the line:
+
+| Case | `why` |
+|---|---|
+| missing, unreadable, or not a valid kfs name | `cannot read the credentials file` |
+| larger than 16,384 bytes | `the credentials file is larger than 16384 bytes` |
+| a CR anywhere, a comment included | `the credentials file is invalid at line N: the line holds a carriage return; lines end with LF alone` |
+| not `KEY=VALUE`, or a bad key | `the credentials file is invalid at line N: the line is not KEY=VALUE with KEY of A-Z, 0-9 and _ starting with a letter` |
+| empty value | `... at line N: the value of KEY is empty` |
+| value over 4,096 bytes | `... at line N: the value of KEY is longer than 4096 bytes` |
+| a NUL in the value | `... at line N: the value of KEY holds a NUL byte` |
+| a repeated key | `... at line N: the key KEY is given twice` |
+| a 33rd key | `... at line N: it has more than 32 keys` |
+
+## Adapter sessions
+
+`session_bytes` of each adapter, rounded up to 64, carved from `APP_SESSION_BYTES` (65,536) in registry order and
+zeroed at every `app_open`; the root never reads or writes them otherwise, never logs or stores them.
+
+## Import into the running service
+
+`app_import_poll(a, now_ms)` is called once per loop turn. It reads `import.request` (`app_import_request_name`) with
+one `read_all` of at most `APP_IMPORT_REQUEST_MAX` (128) bytes; NOT_FOUND is `APP_OK` and nothing else happens.
+Otherwise it removes the request first (`APP_E_IO` when that fails: nothing is imported), then:
+
+| Request | Result |
+|---|---|
+| not `<nonce> <FILE>\n` (nonce: 1..20 decimal digits, no leading zero, not 0; one space; exactly one LF, at the end), or too large | `APP_E_FORMAT`, no result written |
+| `nonce > now_ms`, or `now_ms - nonce > APP_IMPORT_WAIT_MS` (300,000): its client has given up or died | `APP_E_STALE`, nothing imported, no result |
+| fresh | `app_import_file(FILE)`, then `import.result` (`app_import_result_name`) is replaced (mode 0600) with `<nonce> <line>\n`; `APP_E_LOG` after writing it when an append failed, `APP_E_IO` when the result could not be written, else `APP_OK` |
+
+The line is `app_import_line(rc, counts)`, the line the offline import printed: `imported: commands N, facts appended
+M, rejected K`, or `clubd: import stopped: <app_rc_text(rc)> after commands N, facts appended M, rejected K`. The
+nonce is the client's monotonic milliseconds; the service compares it with its own monotonic clock (the same
+`CLOCK_MONOTONIC` on one host), so a request older than the client's wait, or from before a reboot, is never run.
+
 ## Other functions
 
 `app_slice(a, slice, &bytes)` reads a registered slice by its `CLUB_SLICE_*` id (NULL and 0 when none, or the app is
-not open). `app_take_fault(a)` is true once after a hub fault.
+not open). `app_take_fault(a)` is true once after a hub fault. `app_rc_text(rc)` is the words of a result code
+(`unknown error` beyond the table).
 
 ## Layout
 
 - `app.h`: the struct, the limits and the operations. `src/registry.c`: the rows. `src/open.c`: hub, replay,
   server, open. `src/bind.c`: toolsets and self-test. `src/caller.c`: the email and `admit`. `src/write.c`:
-  pending facts, `CLUB_CALLED`, the sink, the batch append. `src/import.c`, `src/serve.c`.
+  pending facts, `CLUB_CALLED`, the sink, the batch append. `src/import.c`, `src/serve.c`. `src/tick.c`: ticks and
+  `app_wrote`. `src/adapters.c`: adapter checks and sessions. `src/netqueue.c`: the signal callback, refusals and
+  notes. `src/netturn.c`: one exchange. `src/credentials.c`: the file and `club_config_t`. `src/importpoll.c`: the
+  import request, the result line and `app_rc_text`.
 - Tests: `tests/appfx.c` (simfs, simclock, records, requests, tool results, the log read back), `tests/appjwt.c`
   (unsigned tokens with an invented signature). `app_import_test`, `app_serve_test`, `app_caller_test`,
   `app_write_test`, `app_wave1_log_test` (a log of wave 1 facts replays unchanged and `list_upcoming_events` answers
   byte for byte as the wave 1 tool did) run on the real registry. `app_registry_test` links `tests/appreg.c`, an
   invented registry (people and a tally module, two toolsets) whose rows the tests change to reach every open error,
   a module fault and a call larger than one batch.
+- Part 2: `tests/netreg.c` is a registry of invented modules and adapters (people, a records module, a probe sync
+  module that folds its own signals, and the adapters `pull` (21) and `push` (22) of `tests/netfx_wire.c`), composed
+  through the same `app_modules` / `app_adapters` mechanism, so a real adapter is one more row. `tests/netfx_https.c`
+  is the scripted HTTPS fake (up to 16 answers; it copies the request, remembers where the authorization and the body
+  were, advances the fake clock and flags a call beyond the script). The library `:netfx` carries the fixtures for
+  `clubd`'s tests too. `app_net_test` (one exchange per turn, request fields, outcome, status, commands and
+  `done_arg`, every transport mapping, budgets 0 / 1,234 / 15,000 / 15,001 / 20,000, `LIMITED` for a busy or unknown
+  adapter, a false build and an empty host, the zeroed scratch, a failed append inside `parse`, commands the hub
+  refuses, 429 and 401 with `retry_after_s` 0), `app_net_guard_test` (requests answered before, between and after
+  exchanges that time out, are refused, are too large, or whose commands are rejected; a pull of 300 records in three
+  pages with 300 syncs and requests in between; nothing runs during replay; no port; an oversized body),
+  `app_tick_test`, `app_adapters_test` and `app_too_many_adapters_test` (`tests/netreg5.c`, five rows),
+  `app_credentials_test` (every rule, with invented keys and fake values) and `app_import_poll_test` (real registry).

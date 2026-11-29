@@ -53,6 +53,24 @@ ports_wall_t fx_unsynced_wall(void) {
     return simclock_wall_port(NULL);
 }
 
+ports_clock_t fx_mono(void) {
+    return simclock_port(&g_clock);
+}
+
+uint64_t fx_mono_now(void) {
+    ports_clock_t c = fx_mono();
+    return c.ops->now_ms(c.ctx);
+}
+
+void fx_advance(uint64_t ms) {
+    simclock_advance(&g_clock, ms);
+}
+
+void fx_unsync(void) {
+    uint64_t now = fx_mono_now();
+    simclock_init(&g_clock, now);
+}
+
 void fx_set_now(int64_t utc_sec) {
     simclock_wall_set(&g_clock, utc_sec, 0);
 }

@@ -54,6 +54,10 @@ static bool take_option(clubd_args_t *a, core_str_t option, core_str_t value) {
     if (is(option, "--port") && a->port == 0) {
         return parse_port(value, &a->port);
     }
+    if (is(option, "--credentials") && a->credentials.ptr == NULL) {
+        a->credentials = value;
+        return true;
+    }
     if (is(option, "--origin") && a->n_origins < CLUBD_ORIGINS_MAX) {
         a->origins[a->n_origins++] = value;
         return true;
@@ -96,7 +100,7 @@ static bool complete(const clubd_args_t *a) {
     if (a->mode == CLUBD_SERVE) {
         return a->port != 0 && a->file.ptr == NULL;
     }
-    return a->file.ptr != NULL && a->port == 0 && a->n_origins == 0;
+    return a->file.ptr != NULL && a->port == 0 && a->n_origins == 0 && a->credentials.ptr == NULL;
 }
 
 clubd_mode_t clubd_parse_args(int argc, const char *const *argv, clubd_args_t *out) {

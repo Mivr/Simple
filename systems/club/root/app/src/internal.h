@@ -26,3 +26,15 @@ app_rc_t app_self_test(app_t *a);
 void app_read_caller(app_t *a);
 
 bool app_admit(void *ctx, size_t toolset, size_t tool, core_buf_t *text);
+
+void app_net_signal(void *ctx, const ev_t *signal);
+
+void app_net_reset(app_t *a);
+
+app_rc_t app_open_adapters(app_t *a);
+
+const club_adapter_t *app_adapter_by_id(uint8_t id, size_t *index);
+
+void *app_session(app_t *a, size_t index);
+
+bool app_run_plain(app_t *a, const ev_t *input);

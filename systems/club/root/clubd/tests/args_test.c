@@ -151,7 +151,18 @@ static void t_an_overlong_value_is_usage(ctest_t *t) {
     CHECK_EQ_I64(t, mode_of(6, argv), CLUBD_SERVE);
 }
 
+static void t_serve_takes_one_credentials_path(ctest_t *t) {
+    const clubd_args_t *a = parse("clubd serve --dir d --credentials /etc/club/credentials --port 9");
+    CHECK_EQ_I64(t, a->mode, CLUBD_SERVE);
+    CHECK(t, str_is(a->credentials, "/etc/club/credentials"));
+    CHECK(t, parse("clubd serve --dir d --port 9")->credentials.ptr == NULL);
+    CHECK(t, is_usage("clubd serve --dir d --port 9 --credentials a --credentials b"));
+    CHECK(t, is_usage("clubd serve --dir d --port 9 --credentials"));
+    CHECK(t, is_usage("clubd import --dir d --credentials a file.bin"));
+}
+
 CTEST_SUITE("clubd_args",
+            {"serve_takes_one_credentials_path", t_serve_takes_one_credentials_path},
             {"serve_with_dir_and_port_parses", t_serve_with_dir_and_port_parses},
             {"serve_options_come_in_any_order", t_serve_options_come_in_any_order},
             {"eight_origins_are_accepted", t_eight_origins_are_accepted},

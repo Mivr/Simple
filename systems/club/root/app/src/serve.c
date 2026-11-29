@@ -37,6 +37,7 @@ static bool route_now(app_t *a, int64_t now_utc, route_reply_t *r) {
     route_work_t work = {&a->arena_, a->text_, sizeof a->text_, a->body_, sizeof a->body_};
     route_origins_t origins = {a->origins_, a->n_origins_};
     a->now_utc_ = now_utc;
+    a->wrote_ = false;
     app_read_caller(a);
     *r = route_request(&a->req_, &origins, &a->server_, &work);
     return app_end_call(a);
@@ -76,6 +77,7 @@ app_serve_t app_serve(app_t *a, size_t len, bool peer_done, ports_wall_t wall, c
     if (a == NULL) {
         return APP_REFUSE;
     }
+    a->wrote_ = false;
     if (!a->open_ || a->dead_ || len > APP_INBOX_CAP) {
         return failed(a, reply);
     }
