@@ -6,7 +6,17 @@
 #include "systems/club/root/app/tests/appfx.h"
 #include "systems/club/root/app/tests/netfx.h"
 
-enum { HOUR_S = 3600, ICASH_ID = 1, ICASH_TURNS_IN_AN_HOUR = HOUR_S / 900 + 1, HOURLY_KEY_FETCH = 1 };
+enum {
+    HOUR_S = 3600,
+    ICASH_ID = 1,
+    ICASH_TURNS_IN_AN_HOUR = HOUR_S / 900 + 1,
+    HOURLY_KEY_FETCH = 1,
+    WEBSITE_REFUSED_BUILDS_UNTIL_SYNC_NOW = 1,
+    TURNS_IN_AN_HOUR = ICASH_TURNS_IN_AN_HOUR + HOURLY_KEY_FETCH + WEBSITE_REFUSED_BUILDS_UNTIL_SYNC_NOW,
+    ICASH_FIRST_TURN = 1,
+    FIRST_TURNS = ICASH_FIRST_TURN + WEBSITE_REFUSED_BUILDS_UNTIL_SYNC_NOW,
+    ICASH_TURNS_AFTER_ITS_SYNC_NOW = 1
+};
 
 static const char k_ana[] = "ana@example.com";
 static const char k_icash[] = "ICASH_KEY=fake-key-1\n"
@@ -18,11 +28,13 @@ static const char k_icash[] = "ICASH_KEY=fake-key-1\n"
                               "ICASH_CASH_PAY_TYPES=1\n"
                               "ICASH_CARD_PAY_TYPES=2\n"
                               "ICASH_TIP_ITEMS=TIP1\n";
-static const char k_not_configured[] = "2 outside systems.\n"
+static const char k_not_configured[] = "3 outside systems.\n"
                                        "pos: last successful pull never; last failure 2027-01-01 03:00: not "
                                        "configured; waiting changes 0; failed changes 0; idle.\n"
                                        "access: last successful pull 2027-01-01 03:00; last failure none; "
-                                       "waiting changes 0; failed changes 0; idle.\n";
+                                       "waiting changes 0; failed changes 0; idle.\n"
+                                       "website: last successful pull never; last failure 2027-01-01 02:00: not "
+                                       "configured; waiting changes 0; failed changes 0; idle.\n";
 
 static const char k_denied[] = "{\"status\":0,\"error_message\":\"Access denied\"}";
 
@@ -91,7 +103,7 @@ static void t_without_credentials_an_hour_of_ticks_makes_no_call(ctest_t *t) {
     CHECK(t, opened());
     size = fx_file_size(app_log_name());
     net_turns = run_seconds(HOUR_S);
-    CHECK_EQ_U64(t, net_turns, ICASH_TURNS_IN_AN_HOUR + HOURLY_KEY_FETCH);
+    CHECK_EQ_U64(t, net_turns, TURNS_IN_AN_HOUR);
     CHECK_EQ_U64(t, fxn_key_fetches(), 1u + HOURLY_KEY_FETCH);
     CHECK_EQ_U64(t, fxn_calls(), 0);
     CHECK(t, !fxn_overcalled());
@@ -101,7 +113,7 @@ static void t_without_credentials_an_hour_of_ticks_makes_no_call(ctest_t *t) {
 static void t_without_credentials_the_status_says_not_configured(ctest_t *t) {
     core_str_t reply;
     CHECK(t, opened());
-    CHECK_EQ_U64(t, run_seconds(HOUR_S), ICASH_TURNS_IN_AN_HOUR + HOURLY_KEY_FETCH);
+    CHECK_EQ_U64(t, run_seconds(HOUR_S), TURNS_IN_AN_HOUR);
     reply = fx_call_as(&g_app, k_ana, "get_sync_status", "{}");
     CHECK(t, !fx_tool_error(reply));
     CHECK(t, fx_text_is(reply, k_not_configured));
@@ -111,12 +123,12 @@ static void t_without_credentials_the_status_says_not_configured(ctest_t *t) {
 static void t_sync_now_without_credentials_still_makes_no_call(ctest_t *t) {
     core_str_t reply;
     CHECK(t, opened());
-    CHECK_EQ_U64(t, run_seconds(10), 1);
+    CHECK_EQ_U64(t, run_seconds(10), FIRST_TURNS);
     reply = fx_call_as(&g_app, k_ana, "sync_now", "{\"system\":\"pos\"}");
     CHECK(t, !fx_tool_error(reply));
     CHECK(t, fx_text_starts(reply, "Requested a sync of pos; it runs in the background.\n"));
     CHECK(t, holds(fx_tool_text(reply), ": not configured;"));
-    CHECK_EQ_U64(t, run_seconds(60), 1);
+    CHECK_EQ_U64(t, run_seconds(60), ICASH_TURNS_AFTER_ITS_SYNC_NOW);
     CHECK_EQ_U64(t, fxn_calls(), 0);
 }
 
@@ -125,7 +137,7 @@ static void t_with_configuration_the_first_exchange_is_the_adapters_own_login(ct
     const fxn_seen_t *seen;
     CHECK(t, configured());
     fxn_script(script, 1);
-    CHECK_EQ_U64(t, run_seconds(0), 1);
+    CHECK_EQ_U64(t, run_seconds(0), FIRST_TURNS);
     CHECK_EQ_U64(t, fxn_calls(), 1);
     CHECK(t, !fxn_overcalled());
     seen = fxn_seen(0);
@@ -143,7 +155,7 @@ static void t_with_configuration_a_refused_login_is_reported(ctest_t *t) {
     core_str_t reply;
     CHECK(t, configured());
     fxn_script(script, 1);
-    CHECK_EQ_U64(t, run_seconds(30), 1);
+    CHECK_EQ_U64(t, run_seconds(30), FIRST_TURNS);
     reply = fx_call_as(&g_app, k_ana, "get_sync_status", "{}");
     CHECK(t, holds(fx_tool_text(reply), "pos: last successful pull never; last failure 2027-01-01 02:00: the "
                                     "credentials were refused;"));

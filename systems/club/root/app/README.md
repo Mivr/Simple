@@ -23,22 +23,28 @@ of its own: the HTTPS client is the port `app_https_t`, the clocks are passed in
 | 7 | `shifts_module` | |
 | 8 | `icashsync_module` | |
 | 9 | `keysync_module` | |
+| 10 | `d1sync_module` | |
 
 | Order | Adapters |
 |---|---|
 | 0 | `icash_adapter` (`pos`, id 1, session 304 bytes) |
 | 1 | `access_adapter` (`access`, id 3, session 2,640 bytes: the proxy's key store) |
+| 2 | `d1_adapter` (`website`, id 2, session 712 bytes: the brand table of `D1_BRAND_*`) |
 
-`d1` is not registered: `systems/club/d1/d1wire` is still a stub (its `build` returns false, its `parse`
-`BAD_ANSWER`). Without its `ICASH_*` keys `icash` makes no call: its `build` refuses, the root answers `REFUSED` with
-status 0 and no exchange, `icashsync` reads that as "not configured" and asks again after 900 s, and
-`get_sync_status` says `not configured`. All three lists are append-only (ruling 18): the index of a toolset and of
+Without its `ICASH_*` keys `icash` makes no call: its `build` refuses, the root answers `REFUSED` with status 0 and no
+exchange, `icashsync` reads that as "not configured" and asks again after 900 s, and `get_sync_status` says `not
+configured`. Without all four of `D1_ACCOUNT`, `D1_DATABASE`, `D1_TOKEN` and `D1_MANAGE_KEY` (or with one that breaks
+its rule) `d1` makes no call either: the first tick asks for the reservation pull, its `build` refuses, `d1sync` marks
+itself not configured and asks nothing more until a `sync_now` that names it (`d1.md` 8.5), so it costs one refused
+build after each start, not one per period. With them the first exchange is the reservation pull from the start of the
+table, followed in the same turn by the event, series and missing-id pulls. All three lists are append-only (ruling 18): the index of a toolset and of
 a tool in its table are written into `CLUB_CALLED`, so a new row goes at the end and a retired toolset keeps its row
 with `n_tools` 0. A row is one line in `src/registry.c` and one dep in `BUCK`.
 
 ## Memory
 
-`app_t` holds all the memory of the application, 20,804,928 bytes on LP64 (measured); no allocation. It holds pointers into
+`app_t` holds all the memory of the application, 20,804,928 bytes on LP64 (measured, also after `d1` was registered:
+its 512-byte slice and its session come out of the fixed slice and session memory); no allocation. It holds pointers into
 itself, so it must not be moved after `app_open`. Only the binary's main file declares one (`static`).
 
 | Part | Bytes |
@@ -46,7 +52,7 @@ itself, so it must not be moved after `app_open`. Only the binary's main file de
 | slices (`APP_SLICE_BYTES`; the registered modules use about 10 MB of it, 9 MB of that for feedback) | 16,777,216 |
 | MCP scratch arena (`APP_ARENA_CAP`), also the arena of `parse` | 1,048,576 |
 | answer body of one outside call (`APP_NET_BODY_BYTES`) | 1,048,576 |
-| adapter sessions (`APP_SESSION_BYTES`) | 65,536 |
+| adapter sessions (`APP_SESSION_BYTES`; the three registered adapters use 320 + 2,688 + 768 = 3,776 of it) | 65,536 |
 | credentials (`APP_CREDENTIALS_BYTES`) and their index | 16,384 + 256 |
 | request scratch of `build` (`APP_NET_REQUEST_BYTES`) | 16,384 |
 | import request and result line | 128 + 320 |
@@ -330,8 +336,10 @@ not open). `app_take_fault(a)` is true once after a hub fault. `app_rc_text(rc)`
 - Part 2: `tests/netreg.c` is a registry of invented modules and adapters (people, a records module, a probe sync
   module that folds its own signals, and the adapters `pull` (21) and `push` (22) of `tests/netfx_wire.c`), composed
   through the same `app_modules` / `app_adapters` mechanism, so a real adapter is one more row. `tests/netfx_https.c`
-  is the scripted HTTPS fake (up to 16 answers; it copies the request, remembers where the authorization and the body
-  were, advances the fake clock and flags a call beyond the script). The library `:netfx` carries the fixtures for
+  is the scripted HTTPS fake (up to 16 answers; it copies the request, bodies up to 4,095 bytes, remembers where the
+  authorization and the body were, advances the fake clock and flags a call beyond the script; after
+  `fxn_record_authorization_presence_only(true)` it records only that an authorization was sent and whether it is
+  `Bearer `, never its value). The library `:netfx` carries the fixtures for
   `clubd`'s tests too. `app_net_test` (one exchange per turn, request fields, outcome, status, commands and
   `done_arg`, every transport mapping, budgets 0 / 1,234 / 15,000 / 15,001 / 20,000, `LIMITED` for a busy or unknown
   adapter, a false build and an empty host, the zeroed scratch, a failed append inside `parse`, commands the hub
@@ -344,6 +352,14 @@ to 16 bits, none after a transport failure), `app_net_guard_test` (requests answ
 - `app_icash_test` (real registry and the HTTPS fake): without credentials an hour of ticks makes no exchange and
   appends nothing, `get_sync_status` says `not configured`, `sync_now` does not change that; with invented `ICASH_*`
   keys the first exchange is the adapter's own login and a refused login shows in the status.
+- `app_d1_test` (real registry and the HTTPS fake, invented `D1_*` keys): without the keys, and without
+  `D1_MANAGE_KEY` alone, an hour of ticks makes no exchange, the sync slice shows one refused call, and
+  `get_sync_status` says `website: ... not configured`; with them the first exchange is the cold-start reservation
+  pull (method, host, path, content type, a bearer authorization, the whole body as `d1.md` 5.1 writes it, the 10 s
+  budget), then the event, series and missing-id pulls; a page of two reservations and one event, read by the real
+  `parse`, is shown by `get_reservation`, `list_reservations` and `list_upcoming_events`; an `update_reservation`
+  reaches the fake as the read of its row, then the guarded `UPDATE ... WHERE id = ? AND status = 'active'` (15 s
+  budget), and ends applied; a 401 shows as `the credentials were refused` with no key value in the answer.
 - Access (access.md 6.4): `tests/accessfx.c` holds the public 2048- and 4096-bit test moduli as two invented key
   documents and five tokens signed by `systems/club/access/tokencheck/tests` (copied, never a private key);
   `tests/accessrun.c` opens an app with a log capture and builds requests. The HTTPS fake answers the key fetch
@@ -361,3 +377,10 @@ to 16 bits, none after a transport failure), `app_net_guard_test` (requests answ
   key document names the invented kid of `tests/appjwt.c`, so its unsigned tokens are `signature` (no trigger); counts
   that include the access adapter (registry pins, sessions that fit, probe done counts, printed lines, slices compared
   after replay, which leave out the access slice that a restart starts from zero) follow.
+- What registering `d1` changed in the older tests, each value derived from the contracts: `get_sync_status` counts
+  `3 outside systems.` and ends with the `website` line (registry order); `sync_now` without `system` names `pos,
+  access, website`; the replay test compares 14 slices, the 12 that facts build plus the two sync slices (`icash`
+  28, `d1` 32), which no tick reached in that test and which are zero before and after the restart (both are folds
+  of signals only); `app_icash_test` counts one more turn in each window, the one refused `d1` build after the start
+  (`WEBSITE_REFUSED_BUILDS_UNTIL_SYNC_NOW`), and none after it, since a not-configured `d1` waits for a `sync_now`
+  that names it.

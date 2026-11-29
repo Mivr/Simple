@@ -45,6 +45,12 @@ the mode is `CLUBD_USAGE`. It keeps views into `argv`; it neither allocates nor 
    it listens: it fails closed (`plan/wave2/access.md` 4.1 and departure 4). A deployment adds `ACCESS_MODE=log`,
    `ACCESS_ISSUER` and `ACCESS_AUDIENCE` first.
 
+The app registers three adapters, in this order (the app's README, Registry): `pos` (`icash`, keys `ICASH_*`),
+`access` (the proxy's signing keys, `ACCESS_*`) and `website` (`d1`, keys `D1_ACCOUNT`, `D1_DATABASE`, `D1_TOKEN`,
+`D1_MANAGE_KEY` and the optional `D1_BRAND_1..8`). Only the access keys are needed to start: without its keys `pos`
+refuses its build every 900 s and `website` once after the start, neither makes a network call, and `get_sync_status`
+shows both as `not configured`.
+
 ### The loop (`clubd_start`, `clubd_turn`, `clubd_serve`)
 
 `clubd_loop_init` also binds the app's log port to the loop's `say` (standard error), so the access lines
@@ -106,7 +112,7 @@ The HTTPS shim copies the six views of `club_request_t` into `httpsx_request_t`,
 ## Memory
 
 `g_clubd` is about 21,644,000 bytes (20,586,112 measured with `nm` before the tool contexts grew to 1 MiB and the access
-check was added): the `app_t` (20,804,928 measured), the TLS arena
+check was added): the `app_t` (20,804,928 measured, unchanged by the `d1` registration), the TLS arena
 of `httpsx` (`HTTPSX_HEAP_BYTES` 786,448), its request head and read buffers (16,384 each), `httpsx_t`
 (`HTTPSX_STATE_BYTES` 15,360), the credentials directory path (4,097), and the ports.
 

@@ -5,9 +5,10 @@
 #include "systems/club/root/app/tests/appfx.h"
 #include "systems/club/root/app/tests/netfx.h"
 
-enum { FXN_KEY_PATH_BYTES = 21 };
+enum { FXN_KEY_PATH_BYTES = 21, FXN_BEARER_BYTES = 7 };
 
 static const char k_key_path[] = "/cdn-cgi/access/certs";
+static const char k_bearer[] = "Bearer ";
 
 static fxn_answer_t g_script[FXN_SCRIPT_MAX];
 static fxn_seen_t g_seen[FXN_SCRIPT_MAX];
@@ -20,6 +21,7 @@ static fxn_seen_t g_key_seen;
 static size_t g_key_fetches;
 static void (*g_during)(void *ctx);
 static void *g_during_ctx;
+static bool g_presence_only;
 
 void fxn_reset_https(void) {
     memset(g_script, 0, sizeof g_script);
@@ -36,6 +38,11 @@ void fxn_reset_keys(void) {
     g_key_fetches = 0;
     g_during = NULL;
     g_during_ctx = NULL;
+    g_presence_only = false;
+}
+
+void fxn_record_authorization_presence_only(bool presence_only) {
+    g_presence_only = presence_only;
 }
 
 void fxn_keys_answer(app_https_rc_t rc, uint16_t status, const char *body) {
@@ -89,15 +96,21 @@ static void copy(char *dst, size_t cap, core_str_t src) {
     }
 }
 
+static bool is_bearer(core_str_t authorization) {
+    return authorization.ptr != NULL && authorization.len > FXN_BEARER_BYTES &&
+           memcmp(authorization.ptr, k_bearer, FXN_BEARER_BYTES) == 0;
+}
+
 static void remember(fxn_seen_t *s, const club_request_t *request, uint64_t deadline_ms) {
     copy(s->method, sizeof s->method, request->method);
     copy(s->host, sizeof s->host, request->host);
     copy(s->path, sizeof s->path, request->path);
     copy(s->content_type, sizeof s->content_type, request->content_type);
-    copy(s->authorization, sizeof s->authorization, request->authorization);
+    copy(s->authorization, sizeof s->authorization, g_presence_only ? (core_str_t){NULL, 0} : request->authorization);
     copy(s->body, sizeof s->body, request->body);
     s->body_len = request->body.len;
     s->authorized = request->authorization.len > 0;
+    s->bearer = is_bearer(request->authorization);
     s->authorization_at = request->authorization.ptr;
     s->authorization_len = request->authorization.len;
     s->body_at = request->body.ptr;
