@@ -130,26 +130,31 @@ Time per call (estimate; mbedTLS 3.6.7 built without assembly, 64-bit limbs, `e 
 multiplications plus one R^2 reduction): about 0.05 ms for a 2048-bit key, 0.2 ms for 4096 bits, SHA-256 of a
 1 KB token included.
 
-### 1.5 Tests (T210-rs256)
+### 1.5 Tests (T234-rs256)
 
-Vectors, all public, transcribed into `tests/vectors.c` (the lead provides the files, see open question 2):
+Vectors (ruling 24): generated locally with OpenSSL, an implementation independent of mbedTLS, and committed as
+public keys, messages and signatures only, as C arrays in `tests/vectors.c`; the generating commands are kept
+verbatim in the module's `README.md` and the private keys are deleted after use (as the gate's test PKI):
 
-- RFC 7515 Appendix A.2: the RS256 JWS example (2048-bit key of A.2.1 as JWK `n`, `e`; the JWS Signing Input of
-  A.2.1; the signature of A.2.1): valid; with any one bit of message, signature or modulus flipped: `RS256_E_BAD`.
-- RFC 7520 section 4.1: "RSA v1.5 Signature" with the 2048-bit key of section 3.4: valid.
-- NIST CAVP FIPS 186-3 `SigVer15_186-3.rsp`, the `SHAAlg = SHA256` cases under `[mod = 2048]` and `[mod = 3072]`:
-  each `Result = P` is `RS256_OK`, each `Result = F` is not `RS256_OK` (a changed `e` may be `RS256_E_KEY` when
-  the changed exponent is even; the test asserts the documented code per case).
-- Project Wycheproof `rsa_signature_2048_sha256_test.json`: `valid` cases `RS256_OK`; `invalid` and `acceptable`
-  cases not `RS256_OK` (`acceptable` are legacy encodings such as a missing NULL parameter: refused here).
-- 4096 bits: the Wycheproof RSASSA-PKCS1-v1_5 SHA-256 cases with `keySize` 4096 (open question 2 names the file).
+- keys of 2048, 3072 and 4096 bits with `e = 65537` (`openssl genpkey -algorithm RSA -pkeyopt
+  rsa_keygen_bits:N`), and one 2048-bit key with `e = 3`; `n` and `e` taken from `openssl pkey -pubin -text`;
+- per key, signatures (`openssl dgst -sha256 -sign key.pem`) of the empty message, a 1-byte message, a JWS signing
+  input of about 1 KB and a 9,000-byte message: each `RS256_OK`; the same with one bit of message, signature or
+  modulus flipped: `RS256_E_BAD`;
+- hand-built malformed encodings, signed with OpenSSL's raw private operation (`openssl pkeyutl -sign -pkeyopt
+  rsa_padding_mode:none` over a crafted block of the modulus length): the DigestInfo of SHA-1 and of SHA-384, a missing NULL
+  parameter, BER long-form lengths, 7 `FF` bytes, a non-`FF` byte in the padding, block type 02, garbage after the
+  hash with the hash moved left, and a correct encoding of a different digest: each `RS256_E_BAD`.
+
+The published sets (RFC 7515 A.2, RFC 7520 4.1, NIST CAVP `SigVer15_186-3.rsp`, Project Wycheproof
+`rsa_signature_*_sha256_test.json`) are a later addition (ruling 24).
 
 By behaviour: `key_set` each refusal of 1.2 and the copy (bytes after `n_len` zero); `key_ok` false for a key with a
 byte after `n_len` set; `verify` each row of 1.2 in order (NULLs, a key with `n_len` 255, `sig_len` one short and
 one long, `work_cap` 1024 for a 4096-bit key is `RS256_E_MEMORY`, signature equal to `n` and to `n + 1` is
 `RS256_E_BAD`, all-zero signature `RS256_E_BAD`); `work_used` 0 on early failures and at most 16384 for 4096 bits;
-canary bytes after `work[work_cap)` unchanged; `msg` NULL with length 0 verifies the RFC-style signature of the
-empty message made by the fixture key (section 4.6). Hooks: (a) a test installs a counting `calloc`/`free` pair
+canary bytes after `work[work_cap)` unchanged; `msg` NULL with length 0 verifies the generated signature of the
+empty message. Hooks: (a) a test installs a counting `calloc`/`free` pair
 with `mbedtls_platform_set_calloc_free`, calls `rs256_verify` and asserts its pair was called 0 times; (b) after
 `rs256_verify` returned, `mbedtls_mpi_grow` on a fresh `mbedtls_mpi` fails with `MBEDTLS_ERR_MPI_ALLOC_FAILED`
 (no dangling arena). Both tests depend on mbedTLS directly, as `tls_stream`'s `heap_test` does.
@@ -229,6 +234,13 @@ KEYWIRE_OP_FETCH`, `config->get("ACCESS_ISSUER")` is missing or not accepted by 
 does not fit `scratch`. Otherwise: the host is copied into `scratch`, and `request` = method `GET`, that host, path
 `/cdn-cgi/access/certs`, content type, authorization and body empty; true. `session` and `slices` are not read.
 
+Ruling 28 (`CLUB_NET_NOT_CONFIGURED`): both modes check every token, so both need `ACCESS_ISSUER` and
+`ACCESS_AUDIENCE`, and `app_open` refuses to start without them (4.1): the adapter never runs unconfigured, and no
+call is ever made without its keys. `build` returning false for a missing issuer is a defence only; the root
+reports a false `build` as platform 5.2 says. When `keysync` meets `CLUB_NET_NOT_CONFIGURED` in a `CLUB_NET_DONE`
+(should a later root report a false `build` so) it folds it as any failure, and `get_sync_status` says "not
+configured".
+
 `keywire_parse(session, wanted, http_status, body, arena, out, done_arg)` issues no command (`out` unused) and
 writes `done_arg` as `keywire_done_t` (zero first):
 
@@ -246,52 +258,58 @@ Replacing the store whole is what removes a withdrawn key. The arena is reset by
 
 ### 2.4 Events of `keysync`
 
-Version 1, rank 0. Payloads little-endian, no implicit padding, pinned in `keysync.h`.
+Version 1, rank 0. Payloads little-endian, no implicit padding, pinned in `keysync.h`. Ruling 26: the fetch
+bookkeeping is signals (`EV_EPHEMERAL`, ids from `CLUB_SIGNALS_AT`), folded by `keysync`'s own fold and never
+appended to the log; no reactor consumes them, so the runtime hands them to the root as signals after the fold has
+run, and the root ignores them. Nothing of `access` is ever in the log.
 
 | Id | Name | Kind | Payload (bytes) | Emitted by | Consumed by |
 |---|---|---|---|---|---|
 | `0x0A00` `KEYSYNC_WANTED` | `access.keys_wanted` | command | `keysync_wanted_t` (16): `now_utc` 0, `reason` 8 | `root` (section 5) through `keysync_make_wanted` | `keysync_react` |
-| `0x0A40` `KEYSYNC_ASKED` | `access.fetch_asked` | fact | `keysync_asked_t` (8): `reason` 0 | `keysync_react` on `CLUB_SYNC_NOW` | `keysync_fold` |
-| `0x0A41` `KEYSYNC_STARTED` | `access.fetch_started` | fact | `keysync_started_t` (16): `call` 0, `reason` 4, `started_utc` 8 | `keysync_react` | `keysync_fold` |
-| `0x0A42` `KEYSYNC_ENDED` | `access.fetch_ended` | fact | `keysync_ended_t` (24): `call` 0, `outcome` 4, `n_keys` 5, `n_skipped` 6, `n_dropped` 7, `http_status` 8, `doc_rc` 10, `ended_utc` 16 | `keysync_react` on `CLUB_NET_DONE` | `keysync_fold` |
+| `0x0A80` `KEYSYNC_ASKED` | `access.fetch_asked` | signal | `keysync_asked_t` (8): `reason` 0 | `keysync_react` on `CLUB_SYNC_NOW` | `keysync_fold` |
+| `0x0A81` `KEYSYNC_STARTED` | `access.fetch_started` | signal | `keysync_started_t` (16): `call` 0, `reason` 4, `started_utc` 8 | `keysync_react` | `keysync_fold` |
+| `0x0A82` `KEYSYNC_ENDED` | `access.fetch_ended` | signal | `keysync_ended_t` (24): `call` 0, `outcome` 4, `n_keys` 5, `n_skipped` 6, `n_dropped` 7, `http_status` 8, `doc_rc` 10, `retry_after_s` 12, `ended_utc` 16 | `keysync_react` on `CLUB_NET_DONE` | `keysync_fold` |
 
 Reasons (`keysync_reason_t`): `SCHEDULE` 1, `START` 2, `UNKNOWN_KEY` 3, `NO_KEYS` 4, `MANUAL` 5. The reactor
 also consumes the root commands `CLUB_TICK`, `CLUB_SYNC_NOW` and `CLUB_NET_DONE` and emits `CLUB_NET_WANTED`.
 
 **No rejection fact.** A `KEYSYNC_WANTED` that is malformed, rate-limited or arrives while a call runs produces
-nothing: no caller waits for an answer, and a fact per refused trigger would let anyone who can send a forged token
-grow the log (wave2.md ruling 17's concern). `keysync_make_wanted(command, now_utc, reason)` returns false (writing
+nothing: no caller waits for an answer, and `access` has no facts at all (ruling 26). `keysync_make_wanted(command, now_utc, reason)` returns false (writing
 nothing) for NULL, `now_utc <= 0`, or a reason other than `START`, `UNKNOWN_KEY`, `NO_KEYS`.
 
 ### 2.5 The slice
 
-`keysync_slice_t`, slice `CLUB_SLICE_ACCESS`, **48 bytes**, no capacity (counters saturate: `failures` at 255,
+`keysync_slice_t`, slice `CLUB_SLICE_ACCESS`, **56 bytes**, no capacity (counters saturate: `failures` at 255,
 `fetches` and `failed_fetches` wrap at 2^32, which at one fetch a minute takes 8,000 years). Zero is "never
-fetched". Fields: `last_call` (number of the last started call; calls are numbered from 1, 0 is skipped on wrap),
+fetched", and zero is what every start begins with (nothing is replayed into it), so the first tick with a synced
+clock is due. Fields: `last_call` (number of the last started call; calls are numbered from 1, 0 is skipped on wrap),
 `in_flight` (call running, 0 none), `started_utc` (of the last started call), `last_ok_utc`, `last_failure_utc`,
 `fetches`, `failed_fetches`, `last_http_status`, `last_outcome` (of the last failed call), `failures`
-(consecutive), `asked` (0/1), `reason` (of the last started call), `n_keys`, `n_skipped` (of the last success).
+(consecutive), `asked` (0/1), `reason` (of the last started call), `n_keys`, `n_skipped` (of the last success), `retry_after_s` (of the last
+failure, 0 when the answer had no `Retry-After`).
 
 Fold:
 
-| Fact | Effect |
+| Signal | Effect |
 |---|---|
 | `ASKED` | `asked = 1` |
 | `STARTED` | `last_call = in_flight = call`, `reason`, `started_utc`, `asked = 0` |
 | `ENDED`, `call != in_flight` | nothing |
-| `ENDED`, `call == in_flight` | `in_flight = 0`; `fetches++`; `t = ended_utc` or `started_utc` when `ended_utc` is 0; outcome `CLUB_NET_OK`: `last_ok_utc = t`, `failures = 0`, `n_keys`, `n_skipped`; otherwise `last_failure_utc = t`, `last_outcome`, `last_http_status`, `failures` + 1 (saturating), `failed_fetches++` |
+| `ENDED`, `call == in_flight` | `in_flight = 0`; `fetches++`; `t = ended_utc` or `started_utc` when `ended_utc` is 0; outcome `CLUB_NET_OK`: `last_ok_utc = t`, `failures = 0`, `n_keys`, `n_skipped`; otherwise `last_failure_utc = t`, `last_outcome`, `last_http_status`, `retry_after_s`, `failures` + 1 (saturating), `failed_fetches++` |
 
 ### 2.6 The reactor: state × input
 
 Helpers (public, pure): `keysync_backoff_s(f)` = `min(60 * 2^(f-1), 900)` for `f >= 1` (computed without overflow for any `f` up to 255), 0 for `f == 0` (60,
-120, 240, 480, 900, 900...). With `d(t) = now - t`:
+120, 240, 480, 900, 900...). `keysync_wait_s(s)` = 0 when `failures == 0`, else `max(backoff(failures),
+min(retry_after_s, 3600))` (ruling 27: a `Retry-After` from the proxy is honoured up to an hour). With `d(t) = now -
+t`:
 
 - `keysync_due(s, now)`: `now > 0` and (`s->asked`, or `failures == 0` and (`last_ok_utc == 0` or `d(last_ok_utc)
-  >= 3600` or `d(last_ok_utc) < 0`), or `failures > 0` and (`d(started_utc) >= backoff` or `d(started_utc) < 0`)).
-- `keysync_may_trigger(s, now)`: `now > 0` and (`started_utc == 0` or `d(started_utc) >= max(60, backoff(failures))`
+  >= 3600` or `d(last_ok_utc) < 0`), or `failures > 0` and (`d(started_utc) >= keysync_wait_s(s)` or `d(started_utc) < 0`)).
+- `keysync_may_trigger(s, now)`: `now > 0` and (`started_utc == 0` or `d(started_utc) >= max(60, keysync_wait_s(s))`
   or `d(started_utc) < 0`).
-- *busy*: `in_flight != 0` and `d(started_utc) < KEYSYNC_STALE_CALL_S` (120). A call older than that is given up
-  (it cannot happen while the process lives, platform 5.2; it covers a call recorded before a crash).
+- *busy*: `in_flight != 0`. While the process lives every `CLUB_NET_WANTED` gets its `CLUB_NET_DONE` (platform
+  5.2); after a restart the slice is zero, so no call recorded by an earlier process can hold it.
 
 "Start(r, now)" emits, in this order, `STARTED {call = last_call + 1 (1 after 0xFFFFFFFF), reason r, started_utc =
 now}` and `CLUB_NET_WANTED {call, op KEYWIRE_OP_FETCH, adapter 3, deadline_ms KEYSYNC_DEADLINE_MS 10000, arg =
@@ -303,18 +321,20 @@ keywire_fetch_arg_t {started_utc = now}}`.
 | `CLUB_TICK` | otherwise | nothing |
 | `CLUB_SYNC_NOW {adapter}` | `adapter == 3`, not busy, `asked == 0` | `ASKED {MANUAL}` (the next tick, which the root runs right after a writing tool call, starts the fetch with a time) |
 | `CLUB_SYNC_NOW` | otherwise | nothing |
-| `KEYSYNC_WANTED {now, START}` | `now > 0` | Start(`START`, now), busy or not (a call recorded by an earlier process gets no answer) |
+| `KEYSYNC_WANTED {now, START}` | `now > 0`, not busy | Start(`START`, now) |
 | `KEYSYNC_WANTED {now, UNKNOWN_KEY or NO_KEYS}` | `now > 0`, not busy, `keysync_may_trigger` | Start(reason, now) |
 | `KEYSYNC_WANTED` | otherwise (bad reason, bad time, busy, too soon) | nothing |
-| `CLUB_NET_DONE` | `adapter == 3`, `call == in_flight != 0` | `ENDED {call, outcome, http_status, n_keys/n_skipped/n_dropped/doc_rc from arg as keywire_done_t, ended_utc = now_utc}` |
+| `CLUB_NET_DONE` | `adapter == 3`, `call == in_flight != 0` | `ENDED {call, outcome, http_status, retry_after_s, n_keys/n_skipped/n_dropped/doc_rc from arg as keywire_done_t, ended_utc = now_utc}` |
 | `CLUB_NET_DONE` | otherwise | nothing |
 
 `max_emit` 2 (ruling 15: at most 3), rank `CLUB_RANK_SYNC`, reads `{CLUB_SLICE_ACCESS}`. Its share of one tick's
 fan-out is 2 events. A forged-key storm causes at most one fetch per minute (and per backoff while the proxy fails),
 and every fetch also learns a real new key, so a storm cannot delay a rotation by more than one gap.
 
-Log cost: two facts per hourly fetch, 17,520 facts or about 1.7 MB a year; a sustained forged-key storm adds at
-most two facts a minute.
+Log cost: none (ruling 26). Composition: the three signals are emitted by `keysync_react` and consumed by
+`keysync_fold` only, so `rxwire_validate` finds a consumer for each (check 8), no reactor consumes them (no rank
+edge, check 7), the cascade depth is 2 (`CLUB_TICK` → `STARTED`, `CLUB_NET_WANTED`), and the hub's outbox does not
+take them (a fold lists them); they are effects, folded in their instant and then delivered to `out->signal`.
 
 ### 2.7 Status and adapter
 
@@ -323,7 +343,7 @@ most two facts a minute.
 line for `access`, in whatever time format `synctool` uses after ruling 13.
 
 `access_adapter` = {`"access"`, `CLUB_ADAPTER_ACCESS`, `CLUB_SLICE_ACCESS`, `sizeof(keywire_session_t)` (2,640),
-`keywire_build`, `keywire_parse`, `keysync_status`}; `keysync_module` = {`"access"`, 4 types, 1 fold of 48 bytes, 1
+`keywire_build`, `keywire_parse`, `keysync_status`}; `keysync_module` = {`"access"`, 4 types, 1 fold of 56 bytes, 1
 reactor}. Both are appended at the end of the registry lists (ruling 18).
 
 ---
@@ -371,7 +391,7 @@ captured token. `iat` is not checked.
 `tokencheck_word(v)`: `ok`, `arg`, `clock`, `shape`, `alg`, `no_keys`, `kid_bad`, `kid_unknown`, `signature`,
 `internal`, `issuer`, `audience`, `times`, `not_yet`, `expired`, `email`; `unknown` for any other value.
 
-### 3.1 What `lib/fmt/claims` gains (task T210-claims)
+### 3.1 What `lib/fmt/claims` gains (task T234-claims)
 
 Two functions and one result value, with the check order of `claims_string`:
 
@@ -398,7 +418,7 @@ Tests: each row; `aud` as string and as array, matching first, last, none; an ar
 
 ---
 
-## 4. How the root uses it (task T210-app)
+## 4. How the root uses it (task T234-app)
 
 ### 4.1 Configuration, from the credentials file (platform 5.4)
 
@@ -429,7 +449,7 @@ In `app_serve`, before `route_request`:
 2. `v = tokencheck_run(value, store, wall seconds or 0 when unsynced, &config, check_, sizeof check_, &result_)`.
 3. Trigger: `v` is `NO_KEYS` or `KID_UNKNOWN` and the wall is synced: run `keysync_make_wanted(now, NO_KEYS or
    UNKNOWN_KEY)` through the hub with the plain root output (`corr` 0). The reactor rate-limits it (2.6), so this
-   adds at most two facts a minute whatever arrives; it is pushed here, never from `admit` (ruling 17).
+   starts at most one fetch a minute whatever arrives and writes nothing to the log; it is pushed here, never from `admit` (ruling 17).
 4. Log (4.5), then by mode:
 
 | Class of `v` | `enforce` | `log` |
@@ -528,7 +548,7 @@ token is stored anywhere, in memory beyond the request or in any event.
 
 ## 6. Tests
 
-### 6.1 `keywire` (T210-keywire)
+### 6.1 `keywire` (T234-keywire)
 
 `parse_doc`: each row of 2.2 in order; the invented example above (two keys, order, `kid`, `n_len`, `e`); a 4096-bit
 `n`; `alg` absent and `use` absent accepted; `kty` `EC`, `alg` `RS384`, `use` `enc`, `kid` with a space, `kid` of
@@ -542,21 +562,23 @@ failure, `fetched_utc` from the argument, a withdrawn key gone after a second do
 bytes up to 70,000 as the document; asserts a known code, `n_keys <= 4`, every stored key `rs256_key_ok` and
 `keywire_kid_ok`, no duplicate kid on OK, canaries after scratch and store unchanged.
 
-### 6.2 `keysync` (T210-keysync), per wave2.md section 9
+### 6.2 `keysync` (T234-keysync), per wave2.md section 9
 
-Layout (sizes and offsets of the four payloads and the slice); fold per fact (each row of 2.5, saturation of
+Layout (sizes and offsets of the four payloads and the slice); fold per signal (each row of 2.5, saturation of
 `failures` at 255, `ENDED` for another call ignored, `ended_utc` 0); reactor per input (each row of 2.6, through
 `hub` with `keysync_module` and an in-memory log): first tick ever starts `SCHEDULE`; tick at 3,599 and 3,600 s after
-`last_ok_utc`; backoff 60, 120, ..., 900 after failures; clock moved back; `START` while busy starts a new call and
-the late `NET_DONE` of the old one is ignored; `UNKNOWN_KEY` at 59 and 60 s; a storm of 100 `UNKNOWN_KEY` in one
+`last_ok_utc`; backoff 60, 120, ..., 900 after failures; clock moved back; `START` while busy does nothing; a `NET_DONE` for
+another call is ignored; `UNKNOWN_KEY` at 59 and 60 s; a storm of 100 `UNKNOWN_KEY` in one
 second gives one `STARTED`; `SYNC_NOW` gives `ASKED`, a second `SYNC_NOW` nothing, the next tick `STARTED` with
-`MANUAL`; `SYNC_NOW` for adapter 1 nothing; a busy call older than 120 s is given up by a tick; the
+`MANUAL`; `SYNC_NOW` for adapter 1 nothing; the
 `CLUB_NET_WANTED` fields and argument; `NET_DONE` with each outcome; call numbering across 0xFFFFFFFF;
 `keysync_make_wanted` refusals; idempotence (a repeated `SYNC_NOW`, a repeated stale `NET_DONE` add nothing);
-replay of the produced facts into a zeroed slice gives the same 48 bytes; `keysync_status` fields; `access_adapter`
+a restart: a zeroed slice and a tick start a fetch at once; no event of `access` reaches the log
+(`hub_memlog_t.n_facts` stays 0 and the three signals arrive through `signals`); `retry_after_s` 1,800 after a
+`LIMITED` answer delays the next tick-driven fetch to 1,800 s and 7,200 to 3,600 s; `keysync_status` fields; `access_adapter`
 fields; `hub_open` of `keysync_module` with the root types succeeds and the reactor's fan-out on `CLUB_TICK` is 2.
 
-### 6.3 `tokencheck` (T210-tokencheck)
+### 6.3 `tokencheck` (T234-tokencheck)
 
 Fixtures: one throwaway 2048-bit and one 4096-bit RSA key made once with OpenSSL (`openssl genpkey -algorithm RSA
 -pkeyopt rsa_keygen_bits:N`); tokens signed with `openssl dgst -sha256 -sign` over the signing input built with
@@ -577,7 +599,7 @@ and `1.764964800e9`; email of 254 and 255 bytes, empty, with a space, without `@
 the 2048 key, both), the rest up to 9,000 bytes is the token, a fixed clock; asserts a known verdict, `OK` only for
 the fixture tokens' bytes (the fuzz corpus seeds them), `email_len < 255` and NUL-terminated, canaries unchanged.
 
-### 6.4 The root (T210-app)
+### 6.4 The root (T234-app)
 
 Through `app.h` on `simfs`, `simclock` and the HTTPS fake, with fixture tokens of 6.3: open with each
 `APP_E_ACCESS` case; start pushes `START` and the fake sees one `GET /cdn-cgi/access/certs` to the issuer host; enforce:
@@ -593,12 +615,12 @@ them: the test scans standard error for the fixture's email, payload and signatu
 
 | Task | Paths | Needs merged first | Can run beside |
 |---|---|---|---|
-| T210-rs256 | `lib/io/rs256/**` (and the lead adds the gate policy row with `allow_mutable_data`) | nothing; vectors from the lead | all below |
-| T210-claims | `lib/fmt/claims/**` | nothing (`claims` is on `main`) | all |
-| T210-keywire | `systems/club/access/keywire/**` | T210-rs256 (its `rs256_key_set`) | T210-keysync, T210-claims |
-| T210-keysync | `systems/club/access/keysync/**` | T204-hub (tests), the `keywire` header (in the tree) | T210-keywire |
-| T210-tokencheck | `systems/club/access/tokencheck/**` | T210-rs256, T210-claims, T210-keywire | T210-keysync |
-| T210-app | `systems/club/root/app/**`, `systems/club/root/clubd/**`, registry rows | T205-app, T210-keysync, T210-tokencheck | none |
+| T234-rs256 | `lib/io/rs256/**` (and the lead adds the gate policy row with `allow_mutable_data`) | nothing | all below |
+| T234-claims | `lib/fmt/claims/**` | nothing (`claims` is on `main`) | all |
+| T234-keywire | `systems/club/access/keywire/**` | T234-rs256 (its `rs256_key_set`) | T234-keysync, T234-claims |
+| T234-keysync | `systems/club/access/keysync/**` | T204-hub (tests), the `keywire` header (in the tree) | T234-keywire |
+| T234-tokencheck | `systems/club/access/tokencheck/**` | T234-rs256, T234-claims, T234-keywire | T234-keysync |
+| T234-app | `systems/club/root/app/**`, `systems/club/root/clubd/**`, registry rows | T205-app, T234-keysync, T234-tokencheck | none |
 
 ---
 
@@ -606,7 +628,7 @@ them: the test scans standard error for the fixture's email, payload and signatu
 
 | Part | Bytes |
 |---|---|
-| slice `CLUB_SLICE_ACCESS` | 48 |
+| slice `CLUB_SLICE_ACCESS` | 56 |
 | adapter session (key store, 4 keys) | 2,640 of `APP_SESSION_BYTES` |
 | root check scratch (`TOKENCHECK_SCRATCH_BYTES`: claims 12,288 + signature 512 + RSA work 24,576), replacing the 12,288 of `claims_` | 37,376 |
 | `tokencheck_result_t` | 408 |
@@ -625,7 +647,9 @@ Keys of 2048 to 4096 bits (the proxy does not state its size; the note infers 20
 
 ## 10. Rulings applied
 
-Ruling 14: the slice is 48 bytes. Ruling 15: `max_emit` 2, two events per tick. Ruling 17: `admit` refuses with a
+Ruling 14: the slice is 56 bytes. Ruling 24: task names T234-*, vectors from OpenSSL. Ruling 26: the fetch
+bookkeeping is three signals, nothing is logged. Ruling 27: `retry_after_s` paces the next fetch. Ruling 28: see
+2.3. Ruling 15: `max_emit` 2, two events per tick. Ruling 17: `admit` refuses with a
 text and submits nothing; the key-fetch trigger is pushed before routing and is rate-limited by the reactor; a bad
 signature is refused at the HTTP level, not through `admit`. Ruling 18: registry rows at the end.
 
@@ -635,7 +659,7 @@ signature is refused at the HTTP level, not through `admit`. Ruling 18: registry
    allows only `A-Z 0-9 _` in keys.
 2. **The root reads one adapter session** (`keywire_store`), read-only; platform 5.5 says the root never touches a
    session again after zeroing it.
-3. **No `*_REJECTED` fact in `keysync`** (2.4); wave2.md section 3 rule 1 asks for one.
+3. **No `*_REJECTED` fact in `keysync`** (2.4); wave2.md section 3 rule 1 asks for one. `access` has no facts.
 4. **`app_open` fails without the access keys** in the credentials file (fail closed); every app test must supply
    them, and a deployment must add them before this lands (`ACCESS_MODE=log` for the first run).
 5. **`clubd` runs the start fetch before accepting connections** (4.6), a change to platform 5.7.
@@ -649,11 +673,7 @@ signature is refused at the HTTP level, not through `admit`. Ruling 18: registry
    need) and use mbedTLS only for SHA-256: no hook, no static, no constraint with TLS. Recommendation: keep mbedTLS
    (reviewed bignum and PKCS#1 code; the exception has a precedent) and tell T208 that `httpsx` must close its
    connection inside each exchange.
-2. *Test vectors offline.* Implementers have no network. Recommendation: the lead puts `SigVer15_186-3.rsp`,
-   Wycheproof `rsa_signature_2048_sha256_test.json` and the Wycheproof file with RSASSA-PKCS1-v1_5 SHA-256 cases of
-   `keySize` 4096 (check whether `testvectors_v1` has `rsa_signature_4096_sha256_test.json`; otherwise the 4096-bit
-   SHA-256 groups of `rsa_sig_gen_misc_test.json`), plus the text of RFC 7515 and RFC 7520, into
-   `/var/tmp/cache/T210-rs256/vectors/` with their sha256 in the task message.
+2. *(Settled by ruling 24: vectors from OpenSSL.)*
 3. *Default when `ACCESS_MODE` is absent.* Recommendation: `enforce` (fail closed); the first deployment writes
    `log` explicitly.
 4. *Key age limit of 24 hours.* If the key document cannot be fetched for a day, every tool call is refused.

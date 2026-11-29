@@ -16,6 +16,11 @@ int64_t keysync_backoff_s(uint8_t failures) {
     return KEYSYNC_BACKOFF_MAX_S;
 }
 
+int64_t keysync_wait_s(const keysync_slice_t *s) {
+    (void)s;
+    return KEYSYNC_BACKOFF_MAX_S;
+}
+
 bool keysync_due(const keysync_slice_t *s, int64_t now_utc) {
     (void)s;
     (void)now_utc;

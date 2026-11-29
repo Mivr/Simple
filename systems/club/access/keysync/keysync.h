@@ -13,7 +13,6 @@ enum {
     KEYSYNC_TRIGGER_GAP_S = 60,
     KEYSYNC_BACKOFF_FIRST_S = 60,
     KEYSYNC_BACKOFF_MAX_S = 900,
-    KEYSYNC_STALE_CALL_S = 120,
     KEYSYNC_DEADLINE_MS = 10000,
     KEYSYNC_MAX_EMIT = 2,
     KEYSYNC_TYPE_VERSION = 1
@@ -21,7 +20,7 @@ enum {
 
 enum {
     KEYSYNC_WANTED = CLUB_BASE_ACCESS + CLUB_COMMANDS_AT,
-    KEYSYNC_ASKED = CLUB_BASE_ACCESS + CLUB_FACTS_AT,
+    KEYSYNC_ASKED = CLUB_BASE_ACCESS + CLUB_SIGNALS_AT,
     KEYSYNC_STARTED,
     KEYSYNC_ENDED
 };
@@ -60,7 +59,9 @@ typedef struct {
     uint8_t n_dropped;
     uint16_t http_status;
     uint8_t doc_rc;
-    uint8_t reserved[5];
+    uint8_t reserved;
+    uint16_t retry_after_s;
+    uint8_t reserved2[2];
     int64_t ended_utc;
 } keysync_ended_t;
 
@@ -79,6 +80,8 @@ typedef struct {
     uint8_t reason;
     uint8_t n_keys;
     uint8_t n_skipped;
+    uint16_t retry_after_s;
+    uint8_t reserved[6];
 } keysync_slice_t;
 
 _Static_assert(sizeof(keysync_wanted_t) == 16, "access.keys_wanted payload is 16 bytes");
@@ -89,12 +92,14 @@ _Static_assert(offsetof(keysync_started_t, started_utc) == 8, "keysync_started_t
 _Static_assert(sizeof(keysync_ended_t) == 24, "access.fetch_ended payload is 24 bytes");
 _Static_assert(offsetof(keysync_ended_t, http_status) == 8, "keysync_ended_t has no implicit padding");
 _Static_assert(offsetof(keysync_ended_t, doc_rc) == 10, "keysync_ended_t has no implicit padding");
+_Static_assert(offsetof(keysync_ended_t, retry_after_s) == 12, "keysync_ended_t has no implicit padding");
 _Static_assert(offsetof(keysync_ended_t, ended_utc) == 16, "keysync_ended_t has no implicit padding");
-_Static_assert(sizeof(keysync_slice_t) == 48, "the access sync slice is 48 bytes");
+_Static_assert(sizeof(keysync_slice_t) == 56, "the access sync slice is 56 bytes");
 _Static_assert(offsetof(keysync_slice_t, started_utc) == 8, "keysync_slice_t has no implicit padding");
 _Static_assert(offsetof(keysync_slice_t, fetches) == 32, "keysync_slice_t has no implicit padding");
 _Static_assert(offsetof(keysync_slice_t, last_http_status) == 40, "keysync_slice_t has no implicit padding");
 _Static_assert(offsetof(keysync_slice_t, n_skipped) == 47, "keysync_slice_t has no implicit padding");
+_Static_assert(offsetof(keysync_slice_t, retry_after_s) == 48, "keysync_slice_t has no implicit padding");
 _Static_assert(KEYSYNC_MAX_EMIT <= 3, "a sync reactor emits at most 3 events (wave2.md ruling 15)");
 
 extern const club_module_t keysync_module;
@@ -106,6 +111,7 @@ void keysync_fold(void *slice, const ev_t *e);
 void keysync_react(const void *const *slices, const ev_t *e, rx_emit_t *out);
 
 int64_t keysync_backoff_s(uint8_t failures);
+int64_t keysync_wait_s(const keysync_slice_t *s);
 bool keysync_due(const keysync_slice_t *s, int64_t now_utc);
 bool keysync_may_trigger(const keysync_slice_t *s, int64_t now_utc);
 bool keysync_status(const void *sync_slice, club_sync_status_t *out);
