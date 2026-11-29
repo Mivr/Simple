@@ -1,0 +1,16 @@
+load("@gate//rules:c.bzl", "c_library")
+
+c_library(
+    name = "resv",
+    srcs = glob(["src/*.c"]),
+    headers = ["resv.h"] + glob(["src/*.h"]),
+    deps = [
+        "//systems/club/calendar/cal:cal",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/ds/textparts:textparts",
+        "//systems/club/base/kit:kit",
+    ],
+    visibility = ["PUBLIC"],
+)
