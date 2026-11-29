@@ -1,57 +1,82 @@
+#include <stdbool.h>
+#include <stddef.h>
+#include <string.h>
+
 #include "systems/club/access/keywire/keywire.h"
 
+static const char https_prefix[] = "https://";
+
+enum { HTTPS_PREFIX_BYTES = sizeof https_prefix - 1, KID_FIRST_BYTE = 0x21, KID_LAST_BYTE = 0x7E };
+
+static bool host_byte_ok(char c) {
+    return (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '.' || c == '-';
+}
+
+static bool host_edge_ok(char c) { return c != '.' && c != '-'; }
+
+static bool host_name_ok(core_str_t name) {
+    if (name.len == 0 || name.len > KEYWIRE_HOST_MAX) {
+        return false;
+    }
+    if (!host_edge_ok(name.ptr[0]) || !host_edge_ok(name.ptr[name.len - 1])) {
+        return false;
+    }
+    for (size_t at = 0; at < name.len; at++) {
+        if (!host_byte_ok(name.ptr[at])) {
+            return false;
+        }
+    }
+    return true;
+}
+
 bool keywire_issuer_host(core_str_t issuer, core_str_t *host) {
-    (void)issuer;
-    (void)host;
-    return false;
+    core_str_t name;
+    if (host == NULL || (issuer.ptr == NULL && issuer.len > 0)) {
+        return false;
+    }
+    if (!core_str_starts_with(issuer, core_str_from_cstr(https_prefix))) {
+        return false;
+    }
+    name = (core_str_t){issuer.ptr + HTTPS_PREFIX_BYTES, issuer.len - HTTPS_PREFIX_BYTES};
+    if (!host_name_ok(name)) {
+        return false;
+    }
+    *host = name;
+    return true;
 }
 
 bool keywire_kid_ok(core_str_t kid) {
-    (void)kid;
-    return false;
+    if (kid.ptr == NULL || kid.len == 0 || kid.len > KEYWIRE_KID_BYTES) {
+        return false;
+    }
+    for (size_t at = 0; at < kid.len; at++) {
+        unsigned char c = (unsigned char)kid.ptr[at];
+        if (c < KID_FIRST_BYTE || c > KID_LAST_BYTE) {
+            return false;
+        }
+    }
+    return true;
 }
 
-keywire_doc_rc_t keywire_parse_doc(core_str_t body, void *scratch, size_t scratch_cap, keywire_store_t *out,
-                                   keywire_doc_stats_t *stats) {
-    (void)body;
-    (void)scratch;
-    (void)scratch_cap;
-    (void)out;
-    (void)stats;
-    return KEYWIRE_E_ARG;
+static bool kid_matches(const keywire_key_t *key, core_str_t kid) {
+    return key->kid_len == kid.len && memcmp(key->kid, kid.ptr, kid.len) == 0;
 }
 
 const rs256_key_t *keywire_find(const keywire_store_t *store, core_str_t kid) {
-    (void)store;
-    (void)kid;
+    if (store == NULL || store->n_keys > KEYWIRE_KEYS_CAP || kid.ptr == NULL || kid.len == 0) {
+        return NULL;
+    }
+    for (uint32_t at = 0; at < store->n_keys; at++) {
+        if (kid_matches(&store->key[at], kid)) {
+            return &store->key[at].key;
+        }
+    }
     return NULL;
 }
 
 const keywire_store_t *keywire_store(const void *session) {
-    (void)session;
-    return NULL;
-}
-
-bool keywire_build(void *session, const club_config_t *config, const club_slices_t *slices,
-                   const club_net_wanted_t *wanted, core_buf_t *scratch, club_request_t *request) {
-    (void)session;
-    (void)config;
-    (void)slices;
-    (void)wanted;
-    (void)scratch;
-    (void)request;
-    return false;
-}
-
-club_net_outcome_t keywire_parse(void *session, const club_net_wanted_t *wanted, uint16_t http_status,
-                                 core_str_t body, core_arena_t *arena, const club_commands_t *out,
-                                 uint8_t done_arg[CLUB_NET_DONE_ARG_BYTES]) {
-    (void)session;
-    (void)wanted;
-    (void)http_status;
-    (void)body;
-    (void)arena;
-    (void)out;
-    (void)done_arg;
-    return CLUB_NET_BAD_ANSWER;
+    if (session == NULL) {
+        return NULL;
+    }
+    return &((const keywire_session_t *)session)->store;
 }
