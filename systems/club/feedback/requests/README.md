@@ -72,7 +72,7 @@ overflow mark (`n = cap + 1`), as `rx_emit` does.
 | `CHANGES_FULL` | 4,096 history entries exist |
 | `UNKNOWN` | no such request, or no such comment for a comment part |
 | `NOBODY` | person id 0 |
-| `MALFORMED` | a reserved byte, an id or `from` that must be 0, a bad bit, `at <= 0`, a note byte after `note_len`, `duplicate_of` without duplicate, a part `textparts_part_ok` refuses, a field outside 1..3, an owner that is not a `club_id_from_u32` value |
+| `MALFORMED` | a reserved byte, an id or `from` that must be 0, a bad bit, `at <= 0`, a note byte after `note_len`, `duplicate_of` without duplicate, a part `textparts_part_ok` refuses, a field outside 1..3, an owner that is not a `club_id_from_u32` value, including the zero id (owner 0) |
 | `BAD_KIND` | kind not 1 or 2 |
 | `BAD_STATUS` | status not 1..8 |
 | `BAD_LENGTH` | a declared length outside its range |

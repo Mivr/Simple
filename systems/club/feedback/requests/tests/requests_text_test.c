@@ -193,14 +193,16 @@ static void t_put_text_malformed(ctest_t *t) {
     p = rfx_part(REQUESTS_FIELD_TITLE, 1, "Lamps", 0);
     CHECK(t, make_foreign_owner(p.owner));
     CHECK(t, refused_part(&p, REQUESTS_REJECT_MALFORMED, 0));
+    p = rfx_part(REQUESTS_FIELD_BODY, 0, "Dim.", 0);
+    CHECK(t, refused_part(&p, REQUESTS_REJECT_MALFORMED, 0));
 }
 
 static void t_put_text_unknown(ctest_t *t) {
     textparts_part_t p = rfx_part(REQUESTS_FIELD_TITLE, 2, "Lamps", 0);
     start(5, 4);
     CHECK(t, refused_part(&p, REQUESTS_REJECT_UNKNOWN, 2));
-    p = rfx_part(REQUESTS_FIELD_BODY, 0, "Dim.", 0);
-    CHECK(t, refused_part(&p, REQUESTS_REJECT_UNKNOWN, 0));
+    p = rfx_part(REQUESTS_FIELD_BODY, 9, "Dim.", 0);
+    CHECK(t, refused_part(&p, REQUESTS_REJECT_UNKNOWN, 9));
     p = rfx_part(REQUESTS_FIELD_COMMENT, 1, "Agreed", 0);
     CHECK(t, refused_part(&p, REQUESTS_REJECT_UNKNOWN, 1));
 }
