@@ -1,0 +1,16 @@
+load("@gate//rules:c.bzl", "c_library")
+
+c_library(
+    name = "shifts",
+    srcs = glob(["src/*.c"]),
+    headers = ["shifts.h"] + glob(["src/*.h"]),
+    deps = [],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/rt/ev:ev",
+        "//lib/rt/rxwire:rxwire",
+        "//systems/club/base/kit:kit",
+        "//systems/club/calendar/cal:cal",
+    ],
+    visibility = ["PUBLIC"],
+)
