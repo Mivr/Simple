@@ -22,7 +22,8 @@ typedef enum {
     CLAIMS_E_MISSING,
     CLAIMS_E_NOT_STRING,
     CLAIMS_E_TWICE,
-    CLAIMS_E_TOO_SMALL
+    CLAIMS_E_TOO_SMALL,
+    CLAIMS_E_NOT_INTEGER
 } claims_rc_t;
 
 typedef enum { CLAIMS_HEADER = 0, CLAIMS_PAYLOAD = 1 } claims_segment_t;
@@ -40,3 +41,9 @@ claims_rc_t claims_decode(core_str_t text, uint8_t *out, size_t cap, size_t *len
 
 claims_rc_t claims_string(core_str_t token, claims_segment_t segment, core_str_t name, void *scratch,
                           size_t scratch_cap, char *out, size_t cap, size_t *len);
+
+claims_rc_t claims_i64(core_str_t token, claims_segment_t segment, core_str_t name, void *scratch,
+                       size_t scratch_cap, int64_t *out);
+
+claims_rc_t claims_has_string(core_str_t token, claims_segment_t segment, core_str_t name, core_str_t value,
+                              void *scratch, size_t scratch_cap, bool *found);

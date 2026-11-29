@@ -27,4 +27,8 @@ c_test(name = "claims_decode_test", srcs = ["tests/decode_test.c"], deps = _TEST
 
 c_test(name = "claims_string_test", srcs = ["tests/string_test.c", "tests/token.c"], deps = _TEST_DEPS)
 
+c_test(name = "claims_i64_test", srcs = ["tests/i64_test.c", "tests/token.c"], deps = _TEST_DEPS)
+
+c_test(name = "claims_has_string_test", srcs = ["tests/has_string_test.c", "tests/token.c"], deps = _TEST_DEPS)
+
 c_fuzz(name = "claims_fuzz", srcs = ["tests/claims_fuzz.c"], deps = _TEST_DEPS + ["//lib/fmt/jutf8:jutf8"])

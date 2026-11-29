@@ -7,15 +7,24 @@
 #include "lib/fmt/claims/claims.h"
 #include "lib/fmt/jpull/jpull.h"
 
+typedef enum { WANT_STRING = 0, WANT_INTEGER, WANT_TAG } member_want_t;
+
+enum { LIST_DEPTH = 2, DECIMAL_BASE = 10, LAST_DIGIT = 9 };
+
 typedef struct {
     core_str_t name;
+    member_want_t want;
     char *out;
     size_t cap;
+    core_str_t tag;
     size_t depth;
     size_t matches;
     bool awaiting_value;
+    bool in_list;
+    bool tag_seen;
     claims_rc_t first_value;
     size_t value_len;
+    int64_t number;
 } member_scan_t;
 
 static bool request_ok(claims_segment_t segment, core_str_t name) {
@@ -23,8 +32,12 @@ static bool request_ok(claims_segment_t segment, core_str_t name) {
     return segment_known && name.ptr != NULL && name.len > 0;
 }
 
+static bool scratch_ok(const void *scratch, size_t scratch_cap) {
+    return scratch != NULL && scratch_cap >= CLAIMS_SCRATCH_BYTES;
+}
+
 static bool storage_ok(const void *scratch, size_t scratch_cap, const char *out, size_t cap, const size_t *len) {
-    return len != NULL && out != NULL && scratch != NULL && cap > 0 && scratch_cap >= CLAIMS_SCRATCH_BYTES;
+    return len != NULL && out != NULL && cap > 0 && scratch_ok(scratch, scratch_cap);
 }
 
 static void note_key(member_scan_t *scan, core_str_t key) {
@@ -34,8 +47,7 @@ static void note_key(member_scan_t *scan, core_str_t key) {
     }
 }
 
-static void note_value(member_scan_t *scan, const jpull_tok_t *tok) {
-    scan->awaiting_value = false;
+static void note_string(member_scan_t *scan, const jpull_tok_t *tok) {
     if (tok->kind != JP_STRING) {
         scan->first_value = CLAIMS_E_NOT_STRING;
         return;
@@ -51,6 +63,71 @@ static void note_value(member_scan_t *scan, const jpull_tok_t *tok) {
     scan->first_value = CLAIMS_OK;
 }
 
+static bool parse_i64(core_str_t text, int64_t *value) {
+    bool negative = text.len > 0 && text.ptr[0] == '-';
+    uint64_t limit = negative ? (uint64_t)INT64_MAX + 1u : (uint64_t)INT64_MAX;
+    uint64_t magnitude = 0;
+    size_t at = negative ? 1 : 0;
+    if (at == text.len) {
+        return false;
+    }
+    for (; at < text.len; at++) {
+        uint64_t digit = (uint64_t)(uint8_t)text.ptr[at] - (uint64_t)'0';
+        if (digit > LAST_DIGIT || magnitude > (limit - digit) / DECIMAL_BASE) {
+            return false;
+        }
+        magnitude = magnitude * DECIMAL_BASE + digit;
+    }
+    if (!negative) {
+        *value = (int64_t)magnitude;
+    } else {
+        *value = magnitude == limit ? INT64_MIN : -(int64_t)magnitude;
+    }
+    return true;
+}
+
+static void note_integer(member_scan_t *scan, const jpull_tok_t *tok) {
+    bool integer = tok->kind == JP_NUMBER && parse_i64(tok->text, &scan->number);
+    scan->first_value = integer ? CLAIMS_OK : CLAIMS_E_NOT_INTEGER;
+}
+
+static void note_tag_value(member_scan_t *scan, const jpull_tok_t *tok) {
+    if (tok->kind == JP_STRING) {
+        scan->tag_seen = core_str_eq(tok->text, scan->tag);
+        scan->first_value = CLAIMS_OK;
+        return;
+    }
+    scan->in_list = tok->kind == JP_BEGIN_ARR;
+    scan->first_value = scan->in_list ? CLAIMS_OK : CLAIMS_E_NOT_STRING;
+}
+
+static void note_element(member_scan_t *scan, const jpull_tok_t *tok) {
+    if (tok->kind == JP_END_ARR) {
+        scan->in_list = false;
+        return;
+    }
+    if (tok->kind != JP_STRING) {
+        scan->first_value = CLAIMS_E_NOT_STRING;
+        return;
+    }
+    if (core_str_eq(tok->text, scan->tag)) {
+        scan->tag_seen = true;
+    }
+}
+
+static void note_value(member_scan_t *scan, const jpull_tok_t *tok) {
+    scan->awaiting_value = false;
+    if (scan->want == WANT_INTEGER) {
+        note_integer(scan, tok);
+        return;
+    }
+    if (scan->want == WANT_TAG) {
+        note_tag_value(scan, tok);
+        return;
+    }
+    note_string(scan, tok);
+}
+
 static size_t depth_after(size_t depth, jpull_kind_t kind) {
     if (kind == JP_BEGIN_OBJ || kind == JP_BEGIN_ARR) {
         return depth + 1;
@@ -62,11 +139,12 @@ static bool take(member_scan_t *scan, const jpull_tok_t *tok) {
     if (scan->depth == 0 && tok->kind != JP_BEGIN_OBJ) {
         return false;
     }
-    if (tok->kind == JP_KEY) {
+    if (scan->in_list && scan->depth == LIST_DEPTH) {
+        note_element(scan, tok);
+    } else if (tok->kind == JP_KEY) {
         note_key(scan, tok->text);
         return true;
-    }
-    if (scan->awaiting_value) {
+    } else if (scan->awaiting_value) {
         note_value(scan, tok);
     }
     scan->depth = depth_after(scan->depth, tok->kind);
@@ -116,7 +194,7 @@ static claims_rc_t find_member(core_str_t token, claims_segment_t segment, uint8
 
 claims_rc_t claims_string(core_str_t token, claims_segment_t segment, core_str_t name, void *scratch,
                           size_t scratch_cap, char *out, size_t cap, size_t *len) {
-    member_scan_t scan = {name, out, cap, 0, 0, false, CLAIMS_E_MISSING, 0};
+    member_scan_t scan = {.name = name, .want = WANT_STRING, .out = out, .cap = cap, .first_value = CLAIMS_E_MISSING};
     claims_rc_t rc;
     if (len != NULL) {
         *len = 0;
@@ -132,4 +210,41 @@ claims_rc_t claims_string(core_str_t token, claims_segment_t segment, core_str_t
     out[scan.value_len] = 0;
     *len = scan.value_len;
     return CLAIMS_OK;
+}
+
+claims_rc_t claims_i64(core_str_t token, claims_segment_t segment, core_str_t name, void *scratch,
+                       size_t scratch_cap, int64_t *out) {
+    member_scan_t scan = {.name = name, .want = WANT_INTEGER, .first_value = CLAIMS_E_MISSING};
+    claims_rc_t rc;
+    if (out != NULL) {
+        *out = 0;
+    }
+    if (out == NULL || !scratch_ok(scratch, scratch_cap) || !request_ok(segment, name)) {
+        return CLAIMS_E_ARG;
+    }
+    rc = find_member(token, segment, scratch, &scan);
+    if (rc == CLAIMS_OK) {
+        *out = scan.number;
+    }
+    return rc;
+}
+
+claims_rc_t claims_has_string(core_str_t token, claims_segment_t segment, core_str_t name, core_str_t value,
+                              void *scratch, size_t scratch_cap, bool *found) {
+    member_scan_t scan = {.name = name, .want = WANT_TAG, .tag = value, .first_value = CLAIMS_E_MISSING};
+    claims_rc_t rc;
+    if (found != NULL) {
+        *found = false;
+    }
+    if (found == NULL || !scratch_ok(scratch, scratch_cap) || !request_ok(segment, name)) {
+        return CLAIMS_E_ARG;
+    }
+    if (value.ptr == NULL && value.len > 0) {
+        return CLAIMS_E_ARG;
+    }
+    rc = find_member(token, segment, scratch, &scan);
+    if (rc == CLAIMS_OK) {
+        *found = scan.tag_seen;
+    }
+    return rc;
 }
