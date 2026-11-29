@@ -1,0 +1,112 @@
+# sales: income per night from POS receipts or imported night totals
+
+The state module of the `money` subsystem. It turns `sales.*` commands into facts and folds the facts into one
+slice that holds every night's income and a window of the most recent receipts. Pure: no allocation, no globals,
+no recursion, no I/O, no clock. The contract is `plan/wave2/money.md` section 3 and `plan/wave2.md` sections 3
+and 11.
+
+Words: a **night** is `eutime_night(utc, CLUB_UTC_OFFSET_S)`, valid from 10957 (2000-01-01) to 47481
+(2099-12-31). Amounts are euro cents including VAT. **Payments** are cash + card + other and include the tip;
+**income** is payments minus tip. A refund counts with sign -1.
+
+## Event types
+
+Version 1 and rank 0 for every row. Commands are `EV_EPHEMERAL`, facts `EV_DURABLE`.
+
+| id | name | payload | bytes |
+|---|---|---|---|
+| 0x0500 | `sales.put_receipt` | `sales_receipt_t` | 40 |
+| 0x0501 | `sales.put_night_totals` | `sales_night_totals_t` | 24 |
+| 0x0502 | `sales.put_taken_up_to` | `sales_taken_up_to_t` | 8 |
+| 0x0540 | `sales.receipt_set` | `sales_receipt_t` | 40 |
+| 0x0541 | `sales.night_totals_set` | `sales_night_totals_t` | 24 |
+| 0x0542 | `sales.night_totals_dropped` | `sales_night_totals_t` | 24 |
+| 0x0543 | `sales.taken_up_to` | `sales_taken_up_to_t` | 8 |
+| 0x0544 | `sales.rejected` | `sales_rejected_t` | 16 |
+
+Payload layouts are little-endian without implicit padding and are pinned in `sales.h` and in
+`tests/sales_layout_test.c`:
+
+- `sales_receipt_t`: `receipt` u32 at 0 (not 0), `night` i32 at 4, `complete_utc` i64 at 8, `cash_cents`,
+  `card_cents`, `other_cents`, `tip_cents` i32 at 16, 20, 24, 28, `reg` at 32 (1 door, 2 bar, 3 other),
+  `status` at 33 (1 open, 2 complete, 3 void), `kind` at 34 (1 sale, 2 refund), `reserved[5]` at 35 (zero).
+- `sales_night_totals_t`: `night` i32 at 0, `reserved` u32 at 4 (zero), `bar_cents` i64 at 8, `door_cents` i64 at 16.
+- `sales_taken_up_to_t`: `up_to_utc` i64 at 0.
+- `sales_rejected_t`: `receipt` u32 at 0, `night` i32 at 4, `command` u16 at 8, `reason` u8 at 10, `reserved[5]`.
+
+## Reactor `sales_react`
+
+Every fact copies `corr` and `mono_ms` of its command. A command whose row or version does not match, a fact, and
+NULL arguments produce nothing. Checks run in this order; the first failure emits one `sales.rejected` with the
+receipt id (0 without one), the night as received (0 for a mark), the command's type id and the reason.
+
+| command | check | reason |
+|---|---|---|
+| `put_receipt` | void amounts are set to 0 first | - |
+| `put_receipt` | receipt 0, `reg`, `status` or `kind` out of range, a reserved byte not zero | `BAD_FIELD` 1 |
+| `put_receipt` | night out of range; `complete_utc < 0`; complete with `complete_utc == 0` or in another night | `BAD_NIGHT` 2 |
+| `put_receipt` | an amount < 0 or > 10,000,000; tip above payments | `BAD_AMOUNT` 3 |
+| `put_receipt` | not kept and night <= `frozen_up_to_night` | `TOO_OLD` 5 |
+| `put_receipt` | a new night while 1,024 nights are held | `FULL` 7 |
+| `put_night_totals` | reserved not zero / night out of range / bar or door < 0 or > 100,000,000 | 1 / 2 / 3 |
+| `put_night_totals` | the night has source receipts | `HAS_RECEIPTS` 6 |
+| `put_night_totals` | a new night while 1,024 nights are held | `FULL` 7 |
+| `put_taken_up_to` | `up_to_utc <= 0` or `>=` the start of night 47482 | `BAD_TIME` 4 |
+
+Then: a receipt that is kept with the same night, register, status, kind and amounts produces nothing (a change
+of `complete_utc` alone is nothing); otherwise a night with source totals first gets `night_totals_dropped`
+(carrying the dropped bar and door) and then `receipt_set` with the normalised payload. Totals equal to the stored
+totals produce nothing, else `night_totals_set`. A mark produces nothing when it is not later than the stored one
+or is less than `SALES_TAKEN_STEP_S` (600 s) later within the same night; else `taken_up_to`. At most 2 facts.
+
+## Fold `sales_fold`
+
+- `receipt_set` withdraws the kept record's contribution from its night, adds the new record's contribution to
+  the new night (created in order when missing; a totals night loses its bar and door and gets `totals_dropped`),
+  marks the night as source receipts and stores the record. Contributions: complete counts `receipts` or
+  `refunds`, adds `sign * income` to its register column and `sign *` each payment and the tip; open counts `open`
+  and adds `sign * payments` to `open_cents`; void counts `voided`.
+- `night_totals_set` sets source totals with bar and door; `night_totals_dropped` clears a totals night to source
+  none with `totals_dropped`; `taken_up_to` keeps the maximum; `rejected` counts `n_rejected`, and a `TOO_OLD` one
+  also counts `refused` on its night when that night is held. Counters saturate.
+- A fact the reactor cannot emit (a receipt or totals for a new night in a full table, totals on a receipts night,
+  a malformed receipt or totals payload) only counts `n_rejected`. Other types, wrong versions and NULL change
+  nothing. Every state fact applied twice equals once; a replay of the facts into a zero slice gives the same bytes.
+
+## Kept window
+
+`SALES_KEPT_CAP` = 4,096 receipts are kept by first sight in a ring. A new receipt takes slot `kept_next`; a
+receipt already there is evicted, keeps its last contribution for ever (an open one stays open) and raises
+`frozen_up_to_night` to its night; an update of a kept receipt stays in its slot. A delivery for a receipt that
+is not kept and whose night is at or before `frozen_up_to_night` could be a correction of an evicted receipt, so
+it is refused `TOO_OLD` and counted in that night's `refused`; the totals stay exact for every accepted delivery.
+
+## Slice `SALES_SLICE` (`CLUB_SLICE_MONEY + 0`), 213,024 bytes
+
+| field | offset | |
+|---|---|---|
+| `nights[1024]` of `sales_night_t` (96 bytes) | 0 | ascending by night, first `n_nights` used |
+| `kept[4096]` of `sales_kept_t` (28 bytes) | 98,304 | ring; `receipt == 0` is a free slot |
+| `taken_up_to_utc` i64 | 212,992 | 0: never |
+| `n_nights`, `n_kept`, `kept_next`, `frozen_up_to_night`, `n_rejected`, `reserved` | 213,000 | |
+
+For source receipts `bar + door + other_reg == cash + card + other_pay - tip` holds on every night. A zero slice is
+the empty state. Selectors return pointers into the slice, valid until it is next folded.
+
+## Cost
+
+A command or fact costs one scan of the 4,096 kept slots and a binary search of the nights; inserting a night
+moves at most 1,023 records. A full replay of a year (about 50,000 facts) needs no copies with
+`RX_VERSIONS_BY_CALL`.
+
+## Layout
+
+- `sales.h`: the public contract.
+- `src/sales_types.c`: the type table and `sales_module`; `src/sales_check.c`: field checks and normalisation;
+  `src/sales_find.c`: night and kept lookups; `src/sales_tally.c`: contributions; `src/sales_fold.c`,
+  `src/sales_react.c`, `src/sales_select.c`.
+- `tests/`: `salesfx.c` (fixtures) and `salesmodel.c` (an invented-receipt generator and an independent model of
+  night totals) are shared. `sales_property_test` delivers long shuffled sequences with repeats and changes and
+  compares every night with the totals of each receipt's last state; `sales_window_test` runs past the kept window
+  with corrections of evicted receipts; `sales_rx_test` runs `sales_module` through `lib/rt/rx` with
+  `RX_VERSIONS_BY_CALL`, including a replay of the log.

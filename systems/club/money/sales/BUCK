@@ -1,4 +1,4 @@
-load("@gate//rules:c.bzl", "c_library")
+load("@gate//rules:c.bzl", "c_library", "c_test")
 
 c_library(
     name = "sales",
@@ -13,4 +13,38 @@ c_library(
         "//systems/club/base/kit:kit",
     ],
     visibility = ["PUBLIC"],
+)
+
+SALES_TEST_DEPS = [":sales", "//lib/fmt/eutime:eutime"]
+
+c_test(name = "sales_layout_test", srcs = ["tests/sales_layout_test.c", "tests/salesfx.c"], deps = SALES_TEST_DEPS)
+
+c_test(name = "sales_fold_test", srcs = ["tests/sales_fold_test.c", "tests/salesfx.c"], deps = SALES_TEST_DEPS)
+
+c_test(name = "sales_react_test", srcs = ["tests/sales_react_test.c", "tests/salesfx.c"], deps = SALES_TEST_DEPS)
+
+c_test(name = "sales_sources_test", srcs = ["tests/sales_sources_test.c", "tests/salesfx.c"], deps = SALES_TEST_DEPS)
+
+c_test(name = "sales_machine_test", srcs = ["tests/sales_machine_test.c", "tests/salesfx.c"], deps = SALES_TEST_DEPS)
+
+c_test(name = "sales_capacity_test", srcs = ["tests/sales_capacity_test.c", "tests/salesfx.c"], deps = SALES_TEST_DEPS)
+
+c_test(name = "sales_select_test", srcs = ["tests/sales_select_test.c", "tests/salesfx.c"], deps = SALES_TEST_DEPS)
+
+c_test(
+    name = "sales_property_test",
+    srcs = ["tests/sales_property_test.c", "tests/salesfx.c", "tests/salesmodel.c"],
+    deps = SALES_TEST_DEPS,
+)
+
+c_test(
+    name = "sales_window_test",
+    srcs = ["tests/sales_window_test.c", "tests/salesfx.c", "tests/salesmodel.c"],
+    deps = SALES_TEST_DEPS,
+)
+
+c_test(
+    name = "sales_rx_test",
+    srcs = ["tests/sales_rx_test.c", "tests/salesfx.c"],
+    deps = SALES_TEST_DEPS + ["//lib/rt/rx:rx", "//lib/rt/elog:elog", "//lib/rt/rxindex:rxindex"],
 )
