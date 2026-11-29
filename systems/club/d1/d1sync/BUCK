@@ -1,0 +1,18 @@
+load("@gate//rules:c.bzl", "c_library")
+
+c_library(
+    name = "d1sync",
+    srcs = glob(["src/*.c"]),
+    headers = ["d1sync.h"] + glob(["src/*.h"]),
+    deps = [],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/rt/ev:ev",
+        "//lib/rt/rxwire:rxwire",
+        "//systems/club/base/kit:kit",
+        "//systems/club/calendar/cal:cal",
+        "//systems/club/d1/d1wire:d1wire",
+        "//systems/club/reservations/resv:resv",
+    ],
+    visibility = ["PUBLIC"],
+)

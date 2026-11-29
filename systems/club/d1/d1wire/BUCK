@@ -1,0 +1,22 @@
+load("@gate//rules:c.bzl", "c_library")
+
+c_library(
+    name = "d1wire",
+    srcs = glob(["src/*.c"]),
+    headers = ["d1wire.h"] + glob(["src/*.h"]),
+    deps = [
+        "//lib/fmt/eutime:eutime",
+        "//lib/fmt/hmac:hmac",
+        "//lib/fmt/jnum:jnum",
+        "//lib/fmt/jpull:jpull",
+        "//lib/fmt/jw:jw",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/ds/textparts:textparts",
+        "//systems/club/base/kit:kit",
+        "//systems/club/calendar/cal:cal",
+        "//systems/club/reservations/resv:resv",
+    ],
+    visibility = ["PUBLIC"],
+)
