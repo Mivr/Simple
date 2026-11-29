@@ -33,5 +33,7 @@ dlog_rc_t dlog_open(dlog_t *l, ports_kfs_t fs, core_str_t name, uint64_t first_s
 
 dlog_rc_t dlog_append(dlog_t *l, const ev_t *e);
 
+dlog_rc_t dlog_append_batch(dlog_t *l, const ev_t *events, size_t n, void *io, size_t io_cap);
+
 uint64_t dlog_next_seq(const dlog_t *l);
 uint64_t dlog_bytes(const dlog_t *l);

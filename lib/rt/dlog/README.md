@@ -73,19 +73,44 @@ the log and the log stays open with the same `dlog_next_seq` (a retry is safe). 
 file may hold nothing, a prefix, or the whole record after the valid end, and a reopen decides (whole record:
 replayed; prefix: cut).
 
+## dlog_append_batch
+
+`dlog_append_batch(l, events, n, io, io_cap)` frames `events[0 .. n)` into `io`, record `i` at byte `104 * i`,
+exactly as `dlog_append` frames one, and writes the `104 * n` bytes with one `append_sync`: one sync for the
+group. `io` is scratch, used only during the call. A batch of one writes the same bytes as `dlog_append`, and a
+batch of `n` the same bytes as `n` appends.
+
+| Result | When | State after |
+|---|---|---|
+| `DLOG_OK` | all `n` records written and durable; also `n == 0` on an open log (no port call) | `dlog_next_seq` + n, `dlog_bytes` + 104 n |
+| `DLOG_ARG` | `l` NULL or the log not open (whatever `n`); with `n > 0`, `events` or `io` NULL, or `io_cap < 104 n` | unchanged, no port call |
+| `DLOG_SEQ` | `events[i].h.seq != dlog_next_seq + i` for some `i`, or the batch would store `UINT64_MAX` | unchanged, no port call |
+| `DLOG_IO` | `append_sync` failed | as for `dlog_append`, below |
+
+After a failed `append_sync` the batch is undone exactly as a failed `dlog_append` is: one `truncate` back to
+`dlog_bytes`. If it succeeds no record of the batch is in the log, `dlog_next_seq` and `dlog_bytes` are what they
+were before the call, and the log stays open (a retry writes the batch once). If it fails the log is closed
+(`dlog_next_seq` and `dlog_bytes` return 0, every write is `DLOG_ARG`) and a reopen replays the whole records of
+the batch that reached the file and cuts the partial one.
+
 `dlog_next_seq` and `dlog_bytes` return 0 for NULL or a closed log. Cost: `dlog_open` is O(file size) reads plus
-at most one probe read and one truncate; `dlog_append` is one port call (two when it fails); the getters are O(1).
+at most one probe read and one truncate; `dlog_append` and `dlog_append_batch` are one port call each (two when
+it fails), the batch also O(n) framing; the getters are O(1).
 
 ## Crash model
 
 | Crash during | File after | Reopen |
 |---|---|---|
 | create (`replace`) | absent, or the whole header | creates again, or opens an empty log |
-| `append_sync` | old content, old plus the whole record, or old plus a prefix of it | replays what is whole, cuts the prefix |
-| the cut in `dlog_open` or the undo in `dlog_append` (`truncate`) | old length or the cut length | cuts again if needed |
+| `append_sync` (one record or a batch) | old content, old plus all the records, or old plus a prefix of them | replays the whole records in order, cuts the partial one |
+| the cut in `dlog_open` or the undo of a failed write (`truncate`) | old length or the cut length | cuts again if needed |
 
-Only one record is ever in flight, so tail damage never spans more than 104 bytes. Damage anywhere else is
-`DLOG_CORRUPT` and is never repaired.
+A batch is not atomic across a crash. On `DLOG_OK` all its records are durable; after a crash, or a failed
+write whose undo also failed, a reopen may replay its first records and drop the rest. dlog relies on a torn
+tail being a prefix of the appended bytes (the port promises only that it is detectable; `simfs` models a
+prefix), so the bytes that do not form a whole record never span more than 104. A port that persisted a later
+part of a batch without an earlier one would leave a bad record that is not the last: the reopen is
+`DLOG_CORRUPT`. Damage anywhere else is `DLOG_CORRUPT` and is never repaired.
 
 ## Test gaps
 
