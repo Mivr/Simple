@@ -64,18 +64,25 @@ static bool push(const icash_slice_t *s, const pos_slice_t *catalog, icash_start
     return true;
 }
 
-static bool pick_running(const icash_slice_t *s, const pos_slice_t *catalog, icash_started_t *p) {
-    if (s->pull_active != 0) return items_next_page(s, p);
-    if (catalog != NULL && push(s, catalog, p)) return true;
-    if (s->pass_active != 0) return completed(s, p, s->pass_from_utc, s->pass_offset);
-    if (s->deleted_active != 0) return deleted(p, s->deleted_from_utc, s->deleted_offset);
-    if (s->open_active != 0) return open_list(p, s->open_offset, s->open_prev, s->open_unsorted != 0);
-    return false;
-}
-
 static bool detail_due(const icash_slice_t *s, int64_t now) {
     if (s->queue_len == 0 || now < s->detail_pause_utc) return false;
     return s->detail_calls < ICASH_DETAIL_BUDGET || now >= s->detail_window_utc + ICASH_DETAIL_WINDOW_S;
+}
+
+static bool page_waits_for_details(const icash_slice_t *s, int64_t now) {
+    return s->queue_len + (uint32_t)ICASH_PAGE_ROWS > (uint32_t)ICASH_QUEUE_CAP && detail_due(s, now);
+}
+
+static bool pick_running(const icash_slice_t *s, const pos_slice_t *catalog, int64_t now, icash_started_t *p) {
+    if (s->pull_active != 0) return items_next_page(s, p);
+    if (catalog != NULL && push(s, catalog, p)) return true;
+    if (s->pass_active != 0 && !page_waits_for_details(s, now)) {
+        return completed(s, p, s->pass_from_utc, s->pass_offset);
+    }
+    if (s->pass_active != 0) return false;
+    if (s->deleted_active != 0) return deleted(p, s->deleted_from_utc, s->deleted_offset);
+    if (s->open_active != 0) return open_list(p, s->open_offset, s->open_prev, s->open_unsorted != 0);
+    return false;
 }
 
 static int64_t pass_from(const sales_slice_t *sales) {
@@ -113,7 +120,7 @@ bool icash_pick(const icash_slice_t *sync, const pos_slice_t *catalog, const sal
     memset(&pick, 0, sizeof pick);
     pick.call = sync->call + 1u;
     pick.arg.now_utc = now_utc;
-    if (!pick_running(sync, catalog, &pick) && !pick_due(sync, sales, cal, now_utc, &pick)) return false;
+    if (!pick_running(sync, catalog, now_utc, &pick) && !pick_due(sync, sales, cal, now_utc, &pick)) return false;
     *out = pick;
     return true;
 }

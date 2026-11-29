@@ -19,7 +19,7 @@ enum {
     IJ_RECEIPTS = 120,
     IJ_COMPLETE_RECEIPTS = 118,
     IJ_ITEMS_CAP = 80,
-    IJ_RECEIPTS_CAP = 140,
+    IJ_RECEIPTS_CAP = 800,
     IJ_LINES_CAP = 3,
     IJ_PAYS_CAP = 2,
     IJ_NAME_BYTES = 64,
@@ -37,7 +37,11 @@ enum {
     IJ_CARD_TYPE = 3,
     IJ_QUEUE_CAP = 4,
     IJ_CHAIN_MAX = 4,
-    IJ_LOCAL_TEXT = 19
+    IJ_LOCAL_TEXT = 19,
+    IJ_WEEK_FIRST_RECEIPT = 6001,
+    IJ_WEEK_NIGHTS = 4,
+    IJ_WEEK_VOIDS = 2,
+    IJ_WEEK_NOW = IJ_NOW + 2 * IJ_DAY_S
 };
 
 typedef enum { IJ_CONFIG_FULL = 0, IJ_CONFIG_NO_KEY = 1 } ij_config_t;
@@ -160,6 +164,7 @@ extern ij_pos_t ij_pos;
 extern ij_stats_t ij_stats;
 
 bool ij_open(ij_config_t config);
+bool ij_restart(void);
 size_t ij_tick(int64_t now_utc);
 size_t ij_ticks(int64_t from_utc, int64_t to_utc);
 void ij_sync_now(void);
@@ -175,6 +180,10 @@ core_str_t ij_config_get(void *ctx, core_str_t key);
 core_str_t ij_config_value(core_str_t key);
 
 void ij_seed(void);
+void ij_seed_week(void);
+ij_receipt_t *ij_add_receipt(uint32_t ident, uint8_t status, int64_t create_utc, int64_t complete_utc);
+int64_t ij_night_end(int32_t night);
+size_t ij_receipts_with(uint8_t status);
 ij_item_t *ij_item_of(uint32_t ident);
 ij_receipt_t *ij_receipt_of(uint32_t ident);
 const char *ij_group_name(uint32_t group);

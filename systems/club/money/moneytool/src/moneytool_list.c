@@ -3,8 +3,8 @@
 typedef struct {
     int64_t bar, door, other_reg, cash, card, other_pay, tips;
     uint64_t receipts, voided;
-    int64_t forecast_expected, forecast_income;
-    uint32_t listed, forecast_nights, not_final;
+    int64_t forecast_expected, forecast_income, forecast_ahead;
+    uint32_t listed, forecast_nights, ahead_nights, not_final, receipt_nights, imported_nights;
 } moneytool_totals_t;
 
 static void add_record(moneytool_totals_t *totals, const sales_night_t *record) {
@@ -19,14 +19,24 @@ static void add_record(moneytool_totals_t *totals, const sales_night_t *record) 
     totals->voided += record->voided;
 }
 
+static void add_forecast(moneytool_totals_t *totals, const moneytool_night_t *view) {
+    if (view->forecast == NULL) return;
+    if (!view->started) {
+        totals->forecast_ahead += view->forecast->expected_cents;
+        totals->ahead_nights++;
+        return;
+    }
+    totals->forecast_expected += view->forecast->expected_cents;
+    totals->forecast_income += moneytool_income(view->record);
+    totals->forecast_nights++;
+}
+
 static void add_night(moneytool_totals_t *totals, const moneytool_night_t *view) {
     totals->listed++;
     if (view->record != NULL) add_record(totals, view->record);
-    if (view->forecast != NULL && view->started) {
-        totals->forecast_expected += view->forecast->expected_cents;
-        totals->forecast_income += moneytool_income(view->record);
-        totals->forecast_nights++;
-    }
+    if (view->record != NULL && view->record->source == SALES_SOURCE_TOTALS) totals->imported_nights++;
+    if (view->record != NULL && view->record->source == SALES_SOURCE_RECEIPTS) totals->receipt_nights++;
+    add_forecast(totals, view);
     if (view->state == MONEYTOOL_STATE_RUNNING || view->state == MONEYTOOL_STATE_NOTHING_TAKEN) totals->not_final++;
 }
 
@@ -40,8 +50,8 @@ static void gather(const moneytool_ctx_t *ctx, int32_t from_night, int32_t to_ni
 }
 
 static void put_header(core_buf_t *text, uint32_t listed, int32_t from_night, int32_t to_night) {
-    moneytool_put_u64(text, listed);
-    moneytool_put(text, " nights from ");
+    moneytool_put_count(text, listed, "night", "nights");
+    moneytool_put(text, " from ");
     moneytool_put_date(text, from_night);
     moneytool_put(text, " to ");
     moneytool_put_date(text, to_night);
@@ -49,9 +59,18 @@ static void put_header(core_buf_t *text, uint32_t listed, int32_t from_night, in
                         "not include tips.\n");
 }
 
+static void put_forecast_ahead(core_buf_t *text, const moneytool_totals_t *totals) {
+    moneytool_put(text, "forecast ");
+    moneytool_put_cents(text, totals->forecast_ahead);
+    moneytool_put(text, " over ");
+    moneytool_put_count(text, totals->ahead_nights, "night", "nights");
+    moneytool_put(text, " not started yet");
+}
+
 static void put_forecast_total(core_buf_t *text, const moneytool_totals_t *totals) {
     if (totals->forecast_nights == 0) {
-        moneytool_put(text, "no forecast to compare.\n");
+        if (totals->ahead_nights > 0) put_forecast_ahead(text, totals);
+        moneytool_put(text, totals->ahead_nights > 0 ? "; nothing to compare yet.\n" : "no forecast to compare.\n");
         return;
     }
     moneytool_put(text, "forecast ");
@@ -61,27 +80,48 @@ static void put_forecast_total(core_buf_t *text, const moneytool_totals_t *total
     moneytool_put(text, ", diff ");
     moneytool_put_versus(text, totals->forecast_income, totals->forecast_expected);
     moneytool_put(text, " over ");
-    moneytool_put_u64(text, totals->forecast_nights);
-    moneytool_put(text, " nights with a forecast.\n");
+    moneytool_put_count(text, totals->forecast_nights, "night", "nights");
+    moneytool_put(text, " with a forecast.\n");
 }
 
-static void put_trailer(core_buf_t *text, const moneytool_ctx_t *ctx, const moneytool_totals_t *totals) {
-    moneytool_put(text, "Totals over ");
-    moneytool_put_u64(text, totals->listed);
-    moneytool_put(text, " nights: ");
-    moneytool_put_income_sum(text, totals->bar, totals->door, &totals->other_reg);
-    moneytool_put(text, " | ");
+static void put_receipt_totals(core_buf_t *text, const moneytool_totals_t *totals) {
     moneytool_put_payments_segments(text, totals->cash, totals->card, totals->other_pay, totals->tips);
     moneytool_put(text, "receipts ");
     moneytool_put_u64(text, totals->receipts);
     moneytool_put(text, ", voided ");
     moneytool_put_u64(text, totals->voided);
+    if (totals->imported_nights == 0) return;
+    moneytool_put(text, " on the ");
+    moneytool_put_count(text, totals->receipt_nights, "night", "nights");
+    moneytool_put(text, " with POS receipts; cash, card and tips not known for the ");
+    moneytool_put_count(text, totals->imported_nights, "imported night", "imported nights");
+}
+
+static void put_money_totals(core_buf_t *text, const moneytool_totals_t *totals) {
+    bool imported_only = totals->imported_nights > 0 && totals->receipt_nights == 0;
+    moneytool_put_income_sum(text, totals->bar, totals->door, imported_only ? NULL : &totals->other_reg);
     moneytool_put(text, " | ");
-    put_forecast_total(text, totals);
-    if (totals->not_final > 0) {
-        moneytool_put_u64(text, totals->not_final);
-        moneytool_put(text, " of these nights are not final.\n");
+    if (imported_only) {
+        moneytool_put(text, "cash, card and tips not known: imported night totals have bar and door only");
+    } else {
+        put_receipt_totals(text, totals);
     }
+    moneytool_put(text, " | ");
+}
+
+static void put_not_final(core_buf_t *text, uint32_t not_final) {
+    if (not_final == 0) return;
+    moneytool_put_u64(text, not_final);
+    moneytool_put(text, not_final == 1u ? " of these nights is not final.\n" : " of these nights are not final.\n");
+}
+
+static void put_trailer(core_buf_t *text, const moneytool_ctx_t *ctx, const moneytool_totals_t *totals) {
+    moneytool_put(text, "Totals over ");
+    moneytool_put_count(text, totals->listed, "night", "nights");
+    moneytool_put(text, ": ");
+    put_money_totals(text, totals);
+    put_forecast_total(text, totals);
+    put_not_final(text, totals->not_final);
     if (sales_nights_full(ctx->sales)) moneytool_put_table_full(text);
     moneytool_put(text, "Tips: tips recorded at the bar's POS; tips given on the card terminal's own prompt are not "
                         "included.\n");
@@ -117,8 +157,8 @@ static uint32_t put_lines(core_buf_t *text, const moneytool_ctx_t *ctx, int32_t 
 }
 
 static void put_not_shown(core_buf_t *text, uint32_t not_shown, uint32_t next_offset) {
-    moneytool_put_u64(text, not_shown);
-    moneytool_put(text, " more nights not shown; call again with offset ");
+    moneytool_put_count(text, not_shown, "more night", "more nights");
+    moneytool_put(text, " not shown; call again with offset ");
     moneytool_put_u64(text, next_offset);
     moneytool_put(text, " to see them.\n");
 }

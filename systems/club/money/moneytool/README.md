@@ -39,7 +39,10 @@ an empty name is `(no name)`; a cancelled event (status 3) gets `, cancelled`. T
 
 A night's state, the first that applies: imported (source totals), final (`sales_night_final`) with or without a
 record, not started (now before the night's start and no record), not final with nothing taken in
-(`sales_taken_up_to` 0), not final with a mark. A record of source none counts as no record; in `get_night_income` the
+(`sales_taken_up_to` 0), not final with a mark. With nothing taken in, a night that has a record says `not final,
+the receipts are still being taken in` (money.md 5.2 says `no receipts taken in yet`, which contradicted the
+receipt count printed below it); a night without one keeps `no receipts taken in yet`. A not-final state ends `; the
+night ends <time>`, or `; the night ended <time>` once the end is past. A record of source none counts as no record; in `get_night_income` the
 open, refused and replaced-totals lines read the stored night whatever its source. The difference to expected is shown once the night
 has started; income of a night without a record is 0.
 
@@ -48,7 +51,13 @@ has started; income of a night without a record is 0.
 A night is listed when it has a record, a forecast or at least one event (`cal_events_between` over the night,
 at most `MONEYTOOL_EVENTS_PER_NIGHT`). The totals cover every listed night of the range, whatever `offset` is; the
 forecast comparison covers listed nights with a forecast that have started; the not-final count counts the
-nights shown as `not final`. At most `MONEYTOOL_NAMES_PER_LINE` names are printed per line, then `; and <n> more`.
+nights shown as `not final`. Counts read `1 night`, `1 of these nights is not final`, `1 more night not shown`.
+Cash, card, tips and receipts in the totals come from POS nights only: when every listed night with income is
+imported the segment reads `cash, card and tips not known: imported night totals have bar and door only` (and the
+income sum has no `+ other`); when both kinds are listed the receipts segment ends `on the <r> nights with POS
+receipts; cash, card and tips not known for the <i> imported nights`. With no started night to compare but
+forecasts for nights not started, the forecast segment reads `forecast <sum> over <u> nights not started yet;
+nothing to compare yet.` instead of `no forecast to compare.` At most `MONEYTOOL_NAMES_PER_LINE` names are printed per line, then `; and <n> more`.
 
 No answer is longer than 24,000 bytes (`MONEYTOOL_TEXT_BUDGET`). `list_income` measures its trailing lines first,
 then writes whole night lines while they fit in the budget less the trailer and 128 bytes; when nights remain it

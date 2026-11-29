@@ -80,13 +80,50 @@ static void t_imported_night_line_has_bar_and_door_only(ctest_t *t) {
     CHECK(t, mtfx_open(mtfx_local("2026-12-21", 2, 0)));
     CHECK(t, mtfx_totals(mtfx_night("2025-03-14"), 70000, 28000));
     CHECK_EQ_STR(t, mtfx_call("list_income", "{\"from_date\":\"2025-03-14\",\"to_date\":\"2025-03-14\"}", &is_error),
-                 "1 nights from 2025-03-14 to 2025-03-14 with income, a forecast or an event. Amounts in EUR, gross "
+                 "1 night from 2025-03-14 to 2025-03-14 with income, a forecast or an event. Amounts in EUR, gross "
                  "(VAT included); income does not include tips.\n"
                  "2025-03-14 Fri | imported | income 980.00 = bar 700.00 + door 280.00 | forecast none | no events\n"
-                 "Totals over 1 nights: income 980.00 = bar 700.00 + door 280.00 + other 0.00 | cash 0.00, card 0.00, "
-                 "other 0.00 | tips 0.00 | receipts 0, voided 0 | no forecast to compare.\n"
+                 "Totals over 1 night: income 980.00 = bar 700.00 + door 280.00 | cash, card and tips not known: "
+                 "imported night totals have bar and door only | no forecast to compare.\n"
                  "Tips: tips recorded at the bar's POS; tips given on the card terminal's own prompt are not "
                  "included.\n");
+}
+
+static void t_imported_and_pos_nights_say_where_cash_card_and_tips_are_known(ctest_t *t) {
+    static const mtfx_receipt_t sale = {SALES_REG_DOOR, SALES_STATUS_COMPLETE, SALES_KIND_SALE, 1000, 0, 0, 0};
+    bool is_error = true;
+    CHECK(t, mtfx_open(mtfx_local("2026-12-20", 2, 0)));
+    CHECK(t, mtfx_totals(mtfx_night("2026-12-18"), 70000, 28000));
+    CHECK(t, mtfx_receipts(1, 2, "2026-12-19", &sale));
+    CHECK_EQ_STR(t, mtfx_call("list_income", "{\"from_date\":\"2026-12-18\",\"to_date\":\"2026-12-19\"}", &is_error),
+                 "2 nights from 2026-12-18 to 2026-12-19 with income, a forecast or an event. Amounts in EUR, gross "
+                 "(VAT included); income does not include tips.\n"
+                 "2026-12-18 Fri | imported | income 980.00 = bar 700.00 + door 280.00 | forecast none | no events\n"
+                 "2026-12-19 Sat | not final | income 20.00 = bar 0.00 + door 20.00 + other 0.00 | cash 20.00, card "
+                 "0.00, other 0.00 | tips 0.00 | receipts 2, voided 0 | forecast none | no events\n"
+                 "Totals over 2 nights: income 1000.00 = bar 700.00 + door 300.00 + other 0.00 | cash 20.00, card "
+                 "0.00, other 0.00 | tips 0.00 | receipts 2, voided 0 on the 1 night with POS receipts; cash, card and "
+                 "tips not known for the 1 imported night | no forecast to compare.\n"
+                 "1 of these nights is not final.\n"
+                 "Tips: tips recorded at the bar's POS; tips given on the card terminal's own prompt are not "
+                 "included.\n");
+    CHECK(t, !is_error);
+}
+
+static void t_forecasts_of_nights_not_started_are_summed_not_called_missing(ctest_t *t) {
+    bool is_error = true;
+    CHECK(t, mtfx_open(mtfx_local("2026-12-08", 12, 0)));
+    CHECK(t, mtfx_example_week());
+    CHECK_EQ_STR(t, mtfx_call("list_income", "{\"from_date\":\"2026-12-09\",\"to_date\":\"2026-12-10\"}", &is_error),
+                 "1 night from 2026-12-09 to 2026-12-10 with income, a forecast or an event. Amounts in EUR, gross "
+                 "(VAT included); income does not include tips.\n"
+                 "2026-12-10 Thu | not started | no income | forecast 600.00 | events: Vinyl Thursday\n"
+                 "Totals over 1 night: income 0.00 = bar 0.00 + door 0.00 + other 0.00 | cash 0.00, card 0.00, other "
+                 "0.00 | tips 0.00 | receipts 0, voided 0 | forecast 600.00 over 1 night not started yet; nothing to "
+                 "compare yet.\n"
+                 "Tips: tips recorded at the bar's POS; tips given on the card terminal's own prompt are not "
+                 "included.\n");
+    CHECK(t, !is_error);
 }
 
 static void t_more_than_four_events_name_four_and_count_the_rest(ctest_t *t) {
@@ -100,11 +137,11 @@ static void t_more_than_four_events_name_four_and_count_the_rest(ctest_t *t) {
     for (at = 0; at < 6; at++) filled = filled && mtfx_event(ids[at], "2026-12-12", 13 + at, 1, names[at], at == 1 ? 3 : 1);
     CHECK(t, filled);
     CHECK_EQ_STR(t, mtfx_call("list_income", "{\"from_date\":\"2026-12-12\",\"to_date\":\"2026-12-12\"}", &is_error),
-                 "1 nights from 2026-12-12 to 2026-12-12 with income, a forecast or an event. Amounts in EUR, gross "
+                 "1 night from 2026-12-12 to 2026-12-12 with income, a forecast or an event. Amounts in EUR, gross "
                  "(VAT included); income does not include tips.\n"
                  "2026-12-12 Sat | not started | no income | forecast none | events: One; Two, cancelled; Three; Four; "
                  "and 2 more\n"
-                 "Totals over 1 nights: income 0.00 = bar 0.00 + door 0.00 + other 0.00 | cash 0.00, card 0.00, other "
+                 "Totals over 1 night: income 0.00 = bar 0.00 + door 0.00 + other 0.00 | cash 0.00, card 0.00, other "
                  "0.00 | tips 0.00 | receipts 0, voided 0 | no forecast to compare.\n"
                  "Tips: tips recorded at the bar's POS; tips given on the card terminal's own prompt are not "
                  "included.\n");
@@ -179,6 +216,10 @@ CTEST_SUITE("moneytool_list",
             {"running_nights_without_forecast_are_counted_as_not_final",
              t_running_nights_without_forecast_are_counted_as_not_final},
             {"imported_night_line_has_bar_and_door_only", t_imported_night_line_has_bar_and_door_only},
+            {"imported_and_pos_nights_say_where_cash_card_and_tips_are_known",
+             t_imported_and_pos_nights_say_where_cash_card_and_tips_are_known},
+            {"forecasts_of_nights_not_started_are_summed_not_called_missing",
+             t_forecasts_of_nights_not_started_are_summed_not_called_missing},
             {"more_than_four_events_name_four_and_count_the_rest",
              t_more_than_four_events_name_four_and_count_the_rest},
             {"long_range_stops_within_the_budget_and_offset_continues",

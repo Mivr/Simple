@@ -16,6 +16,12 @@ void moneytool_put_u64(core_buf_t *text, uint64_t value) {
     core_buf_put_u64(text, value);
 }
 
+void moneytool_put_count(core_buf_t *text, uint64_t count, const char *one, const char *many) {
+    core_buf_put_u64(text, count);
+    moneytool_put(text, " ");
+    moneytool_put(text, count == 1u ? one : many);
+}
+
 static uint64_t magnitude(int64_t value) {
     return value < 0 ? (uint64_t)0 - (uint64_t)value : (uint64_t)value;
 }

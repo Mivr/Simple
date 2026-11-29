@@ -44,6 +44,7 @@ typedef enum { MONEYTOOL_ARG_ABSENT, MONEYTOOL_ARG_GIVEN, MONEYTOOL_ARG_BAD } mo
 
 void moneytool_put(core_buf_t *text, const char *literal);
 void moneytool_put_u64(core_buf_t *text, uint64_t value);
+void moneytool_put_count(core_buf_t *text, uint64_t count, const char *one, const char *many);
 void moneytool_put_cents(core_buf_t *text, int64_t cents);
 void moneytool_put_signed_cents(core_buf_t *text, int64_t cents);
 void moneytool_put_percent(core_buf_t *text, int64_t difference, int64_t expected);

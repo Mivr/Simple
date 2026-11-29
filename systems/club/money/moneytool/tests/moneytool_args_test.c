@@ -98,7 +98,7 @@ static void t_list_offset_is_a_whole_number_up_to_the_range_limit(ctest_t *t) {
     check_error(t, "list_income", "{\"from_date\":\"2026-12-05\",\"to_date\":\"2026-12-05\",\"offset\":\"1\"}", message);
     CHECK(t, strstr(mtfx_call("list_income", "{\"from_date\":\"2026-12-05\",\"to_date\":\"2026-12-05\",\"offset\":62}",
                               &is_error),
-                    "Totals over 1 nights") != NULL);
+                    "Totals over 1 night:") != NULL);
     CHECK(t, !is_error);
     CHECK(t, strstr(mtfx_call("list_income", "{\"from_date\":\"2026-12-05\",\"to_date\":\"2026-12-05\",\"offset\":1}",
                               &is_error),
