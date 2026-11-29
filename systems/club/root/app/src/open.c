@@ -65,6 +65,14 @@ static void set_server(app_t *a, const core_str_t *origins, size_t n_origins) {
                                 a};
 }
 
+static int64_t synced_now(ports_wall_t wall) {
+    ports_wall_time_t now = {0, 0};
+    if (wall.ops == NULL || wall.ops->now_utc == NULL || wall.ops->now_utc(wall.ctx, &now) != PORTS_WALL_OK) {
+        return 0;
+    }
+    return now.sec;
+}
+
 static bool origins_valid(const core_str_t *origins, size_t n_origins) {
     if (n_origins > APP_ORIGINS_MAX || (origins == NULL && n_origins > 0)) {
         return false;
@@ -89,6 +97,7 @@ static void reset(app_t *a) {
     a->faults_ = 0;
     a->call_ = (club_call_t){0, 0};
     app_net_reset(a);
+    app_access_reset(a);
     memset(&a->hub_report_, 0, sizeof a->hub_report_);
     a->hub_report_.module = HUB_NO_MODULE;
 }
@@ -98,6 +107,9 @@ static app_rc_t start(app_t *a, ports_kfs_t fs, const core_str_t *origins, size_
     app_rc_t rc = open_hub(a);
     if (rc == APP_OK) {
         rc = app_open_adapters(a);
+    }
+    if (rc == APP_OK) {
+        rc = app_open_access(a);
     }
     if (rc == APP_OK) {
         rc = replay(a, fs, replayed);
@@ -121,6 +133,9 @@ app_rc_t app_open(app_t *a, ports_kfs_t fs, const core_str_t *origins, size_t n_
     *replayed = (app_replay_t){0, 0};
     rc = start(a, fs, origins, n_origins, replayed);
     a->open_ = rc == APP_OK;
+    if (a->open_) {
+        app_access_start(a, synced_now(a->wall_));
+    }
     return rc;
 }
 

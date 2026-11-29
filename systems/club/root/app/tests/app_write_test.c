@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "ctest/ctest.h"
+#include "systems/club/access/keysync/keysync.h"
 #include "systems/club/people/people/people.h"
 #include "systems/club/root/app/app.h"
 #include "systems/club/root/app/tests/appfx.h"
@@ -17,11 +18,21 @@ static app_import_t g_counts;
 static ev_t g_log[FX_LOG_MAX];
 
 static bool opened(void) {
-    return fx_start() && app_open(&g_app, fx_fs(), NULL, 0, &g_replayed) == APP_OK;
+    return fx_start() && fx_access_log(&g_app) && app_open(&g_app, fx_fs(), NULL, 0, &g_replayed) == APP_OK;
 }
 
 static bool opened_with_ana(void) {
     return opened() && !fx_tool_error(fx_call_as(&g_app, k_ana, "list_people", "{}"));
+}
+
+static bool all_zero(const void *p, size_t n) {
+    const unsigned char *bytes = p;
+    for (size_t i = 0; p != NULL && i < n; i++) {
+        if (bytes[i] != 0) {
+            return false;
+        }
+    }
+    return p != NULL;
 }
 
 static uint64_t log_bytes(void) {
@@ -95,7 +106,7 @@ static void t_a_read_only_call_appends_nothing(ctest_t *t) {
     CHECK(t, !fx_tool_error(fx_call_as(&g_app, k_ana, "list_people", "{\"include_removed\":true}")));
     CHECK_EQ_I64(t, fx_count(fx_list(&g_app)), 0);
     CHECK(t, !fx_tool_error(fx_call_as(&g_app, k_ana, "list_series", "{}")));
-    CHECK(t, fx_text_is(fx_call_as(&g_app, k_ana, "get_sync_status", "{}"), "No outside systems are connected.\n"));
+    CHECK(t, fx_text_starts(fx_call_as(&g_app, k_ana, "get_sync_status", "{}"), "2 outside systems.\npos: "));
     CHECK_EQ_U64(t, log_bytes(), bytes);
     CHECK_EQ_U64(t, fx_fsyncs(), syncs);
 }
@@ -109,8 +120,8 @@ static void t_a_write_call_that_changes_nothing_appends_nothing(ctest_t *t) {
     CHECK(t, !fx_tool_error(r));
     CHECK(t, fx_text_starts(r, "No change.\n"));
     r = fx_call_as(&g_app, k_ana, "sync_now", "{}");
-    CHECK(t, fx_tool_error(r));
-    CHECK(t, fx_text_is(r, "Refused: no outside systems are connected."));
+    CHECK(t, !fx_tool_error(r));
+    CHECK(t, fx_text_starts(r, "Requested a sync of pos, access; it runs in the background.\n"));
     CHECK_EQ_U64(t, log_bytes(), bytes);
 }
 
@@ -166,6 +177,7 @@ static void t_a_failed_append_answers_500_and_stops_every_later_operation(ctest_
     r = fx_call(&g_app, fx_caller(k_ana), "list_people", "{}", &kind);
     stopped(t, r, kind);
     CHECK_EQ_I64(t, app_import(&g_app, NULL, 0, &g_counts), APP_E_LOG);
+    CHECK(t, fx_access_log(&g_again));
     CHECK_EQ_I64(t, app_open(&g_again, fx_fs(), NULL, 0, &g_replayed), APP_OK);
     CHECK_EQ_U64(t, g_replayed.events, 2);
     CHECK_EQ_U64(t, person_of(&g_again, "cara@example.com"), 0);
@@ -198,6 +210,7 @@ static void t_replaying_the_new_log_gives_every_slice_byte_for_byte(ctest_t *t) 
     size_t compared = 0;
     CHECK(t, opened_with_ana());
     CHECK(t, busy_history());
+    CHECK(t, fx_access_log(&g_again));
     CHECK_EQ_I64(t, app_open(&g_again, fx_fs(), NULL, 0, &g_replayed), APP_OK);
     CHECK_EQ_U64(t, g_replayed.events, fx_read_log(g_log, FX_LOG_MAX));
     for (unsigned s = 0; s < ALL_SLICES; s++) {
@@ -205,12 +218,13 @@ static void t_replaying_the_new_log_gives_every_slice_byte_for_byte(ctest_t *t) 
         const void *a = app_slice(&g_app, (uint8_t)s, &na);
         const void *b = app_slice(&g_again, (uint8_t)s, &nb);
         CHECK_EQ_U64(t, na, nb);
-        if (a != NULL && b != NULL) {
+        if (a != NULL && b != NULL && s != CLUB_SLICE_ACCESS) {
             CHECK_EQ_MEM(t, a, na, b, nb);
             compared++;
         }
     }
-    CHECK_EQ_U64(t, compared, 12);
+    CHECK_EQ_U64(t, compared, 13);
+    CHECK(t, all_zero(app_slice(&g_again, CLUB_SLICE_ACCESS, NULL), sizeof(keysync_slice_t)));
 }
 
 enum { REGISTERED_TOOLS = 43 };

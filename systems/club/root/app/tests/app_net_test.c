@@ -19,16 +19,15 @@ static bool opened(void) {
     if (!fx_start()) {
         return false;
     }
-    app_forget_credentials(&g_app);
     app_use_https(&g_app, fxn_https());
-    return app_open(&g_app, fx_fs(), NULL, 0, &g_replayed) == APP_OK;
+    app_use_clocks(&g_app, fx_mono(), fx_wall());
+    return fx_access_log(&g_app) && app_open(&g_app, fx_fs(), NULL, 0, &g_replayed) == APP_OK &&
+           fxn_take_keys(&g_app);
 }
 
 static bool with_credentials(void) {
     core_buf_t why;
-    return fx_write_raw("credentials", k_credentials, sizeof k_credentials - 1u) &&
-           core_buf_init(&why, g_why, sizeof g_why) &&
-           app_load_credentials(&g_app, fx_fs(), core_str_from_cstr("credentials"), &why) == APP_OK;
+    return core_buf_init(&why, g_why, sizeof g_why) && fx_credentials_with_access(&g_app, "log", k_credentials);
 }
 
 static bool ask(uint8_t adapter, uint16_t op, uint32_t call, uint32_t deadline_ms) {
@@ -177,7 +176,9 @@ static void t_a_second_call_for_a_busy_adapter_is_answered_limited(ctest_t *t) {
 static void t_a_call_for_an_unknown_adapter_is_answered_limited(ctest_t *t) {
     const club_net_done_t *d;
     uint8_t adapter = 0;
+    uint32_t before;
     CHECK(t, opened());
+    before = fxn_done_count(&g_app, FXN_UNKNOWN_ID);
     fxn_script(NULL, 0);
     CHECK(t, ask(FXN_UNKNOWN_ID, FXN_OP_PAGE, 5, 0));
     CHECK(t, app_net_pending(&g_app));
@@ -185,7 +186,7 @@ static void t_a_call_for_an_unknown_adapter_is_answered_limited(ctest_t *t) {
     CHECK_EQ_U64(t, adapter, FXN_UNKNOWN_ID);
     CHECK_EQ_I64(t, turn(), APP_OK);
     d = fxn_last_done(&g_app, FXN_UNKNOWN_ID);
-    CHECK_EQ_U64(t, fxn_done_count(&g_app, FXN_UNKNOWN_ID), 1);
+    CHECK_EQ_U64(t, fxn_done_count(&g_app, FXN_UNKNOWN_ID), before + 1u);
     CHECK_EQ_U64(t, d->call, 5);
     CHECK_EQ_U64(t, d->outcome, CLUB_NET_LIMITED);
     CHECK_EQ_U64(t, d->http_status, 0);
@@ -268,7 +269,7 @@ static void t_commands_the_hub_refuses_are_not_counted(ctest_t *t) {
     CHECK(t, fx_text_is(fx_call_as(&g_app, k_ana, "show_records", "{}"), "records 1 rejected 1"));
 }
 
-static void t_retry_after_is_zero_because_the_client_exposes_no_headers(ctest_t *t) {
+static void t_retry_after_is_zero_when_the_answer_has_none(ctest_t *t) {
     fxn_answer_t script[] = {answer(APP_HTTPS_OK, 429, "slow down"), answer(APP_HTTPS_OK, 401, "")};
     const club_net_done_t *d;
     CHECK(t, opened());
@@ -283,6 +284,37 @@ static void t_retry_after_is_zero_because_the_client_exposes_no_headers(ctest_t 
     CHECK_EQ_I64(t, turn(), APP_OK);
     CHECK_EQ_U64(t, fxn_last_done(&g_app, FXN_PULL_ID)->outcome, CLUB_NET_UNAUTHORIZED);
     CHECK_EQ_U64(t, fxn_last_done(&g_app, FXN_PULL_ID)->http_status, 401);
+}
+
+static void t_a_sync_module_sees_the_retry_after_of_the_answer(ctest_t *t) {
+    fxn_answer_t script[] = {answer(APP_HTTPS_OK, 429, "wait"), answer(APP_HTTPS_OK, 503, "wait"),
+                             answer(APP_HTTPS_OK, 503, "wait"), answer(APP_HTTPS_OK, 200, "wait")};
+    const uint32_t given[] = {120, 3600, 86400, 0};
+    const uint32_t want[] = {120, 3600, UINT16_MAX, 0};
+    CHECK(t, opened());
+    fxn_script(script, 4);
+    for (uint32_t answer_at = 0; answer_at < 4; answer_at++) {
+        fxn_script_retry_after(answer_at, given[answer_at]);
+    }
+    for (uint32_t answer_at = 0; answer_at < 4; answer_at++) {
+        CHECK(t, ask(FXN_PULL_ID, FXN_OP_PAGE, answer_at + 1u, 0));
+        CHECK_EQ_I64(t, turn(), APP_OK);
+        CHECK_EQ_U64(t, fxn_last_done(&g_app, FXN_PULL_ID)->call, answer_at + 1u);
+        CHECK_EQ_U64(t, fxn_last_done(&g_app, FXN_PULL_ID)->http_status, script[answer_at].status);
+        CHECK_EQ_U64(t, fxn_last_done(&g_app, FXN_PULL_ID)->retry_after_s, want[answer_at]);
+    }
+    CHECK(t, !fxn_overcalled());
+}
+
+static void t_a_transport_failure_carries_no_retry_after(ctest_t *t) {
+    fxn_answer_t script[] = {answer(APP_HTTPS_TIMEOUT, 0, NULL)};
+    CHECK(t, opened());
+    fxn_script(script, 1);
+    fxn_script_retry_after(0, 30);
+    CHECK(t, ask(FXN_PULL_ID, FXN_OP_PAGE, 1, 0));
+    CHECK_EQ_I64(t, turn(), APP_OK);
+    CHECK_EQ_U64(t, fxn_last_done(&g_app, FXN_PULL_ID)->outcome, CLUB_NET_TIMEOUT);
+    CHECK_EQ_U64(t, fxn_last_done(&g_app, FXN_PULL_ID)->retry_after_s, 0);
 }
 
 static void t_the_done_of_an_unsynced_wall_clock_has_time_zero(ctest_t *t) {
@@ -309,6 +341,7 @@ CTEST_SUITE("app_net",
             {"the_scratch_is_zero_after_the_exchange", t_the_scratch_is_zero_after_the_exchange},
             {"a_failed_append_inside_parse_stops_with_app_e_log", t_a_failed_append_inside_parse_stops_with_app_e_log},
             {"commands_the_hub_refuses_are_not_counted", t_commands_the_hub_refuses_are_not_counted},
-            {"retry_after_is_zero_because_the_client_exposes_no_headers",
-             t_retry_after_is_zero_because_the_client_exposes_no_headers},
+            {"retry_after_is_zero_when_the_answer_has_none", t_retry_after_is_zero_when_the_answer_has_none},
+            {"a_sync_module_sees_the_retry_after_of_the_answer", t_a_sync_module_sees_the_retry_after_of_the_answer},
+            {"a_transport_failure_carries_no_retry_after", t_a_transport_failure_carries_no_retry_after},
             {"the_done_of_an_unsynced_wall_clock_has_time_zero", t_the_done_of_an_unsynced_wall_clock_has_time_zero})

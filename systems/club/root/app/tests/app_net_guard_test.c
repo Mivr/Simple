@@ -19,9 +19,10 @@ static bool opened(void) {
     if (!fx_start()) {
         return false;
     }
-    app_forget_credentials(&g_app);
     app_use_https(&g_app, fxn_https());
-    return app_open(&g_app, fx_fs(), NULL, 0, &g_replayed) == APP_OK;
+    app_use_clocks(&g_app, fx_mono(), fx_wall());
+    return fx_access_log(&g_app) && app_open(&g_app, fx_fs(), NULL, 0, &g_replayed) == APP_OK &&
+           fxn_take_keys(&g_app);
 }
 
 static bool ask(uint16_t op, uint32_t call) {
@@ -106,6 +107,7 @@ static void t_nothing_of_the_executor_runs_during_replay(ctest_t *t) {
     CHECK(t, app_net_pending(&g_app));
     CHECK_EQ_I64(t, app_open(&g_app, fx_fs(), NULL, 0, &g_replayed), APP_OK);
     CHECK_EQ_U64(t, g_replayed.events, 1);
+    CHECK(t, fxn_take_keys(&g_app));
     CHECK(t, !app_net_pending(&g_app));
     CHECK_EQ_I64(t, turn(), APP_OK);
     CHECK_EQ_U64(t, fxn_calls(), 0);

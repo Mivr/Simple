@@ -164,6 +164,7 @@ httpsx_rc_t httpsx_exchange(httpsx_t *x, const httpsx_request_t *rq, uint64_t de
     if (rs != NULL) {
         rs->status = 0;
         rs->body_len = 0;
+        rs->retry_after_s = 0;
     }
     if (o == NULL || !call_ok(rq, deadline_ms, body, cap, rs)) {
         return HTTPSX_E_REQUEST;
@@ -179,6 +180,7 @@ httpsx_rc_t httpsx_exchange(httpsx_t *x, const httpsx_request_t *rq, uint64_t de
     if (rc == HTTPSX_OK) {
         rs->status = o->status;
         rs->body_len = o->body_len;
+        rs->retry_after_s = httpsx_retry_after_s(o);
     }
     return rc;
 }

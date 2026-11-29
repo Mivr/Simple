@@ -94,30 +94,34 @@ static void answer_refusals(app_t *a, ports_wall_t wall) {
     }
 }
 
-static void parse_answer(app_t *a, net_call_t *c, uint16_t status, size_t body_len) {
+static uint16_t retry_after_of(uint32_t seconds) {
+    return seconds > UINT16_MAX ? (uint16_t)UINT16_MAX : (uint16_t)seconds;
+}
+
+static void parse_answer(app_t *a, net_call_t *c, const app_https_answer_t *answer) {
     size_t mark = core_arena_mark(&a->arena_);
     net_commands_t ran = {a, 0};
     club_commands_t out = {&ran, run_command};
-    core_str_t body = {a->net_body_, body_len};
-    club_net_outcome_t outcome =
-        c->adapter->parse(app_session(a, c->index), &c->wanted, status, body, &a->arena_, &out, c->done.arg);
+    core_str_t body = {a->net_body_, answer->body_len};
+    club_net_outcome_t outcome = c->adapter->parse(app_session(a, c->index), &c->wanted, answer->status, body,
+                                                   &a->arena_, &out, c->done.arg);
     size_t used = core_arena_used(&a->arena_);
     memset(a->arena_mem_ + mark, 0, used - mark);
     (void)core_arena_reset_to(&a->arena_, mark);
-    memset(a->net_body_, 0, body_len);
+    memset(a->net_body_, 0, answer->body_len);
     c->done.outcome = (uint8_t)outcome;
-    c->done.http_status = status;
+    c->done.http_status = answer->status;
+    c->done.retry_after_s = retry_after_of(answer->retry_after_s);
     c->done.commands = ran.ran;
 }
 
-static app_https_rc_t exchange(app_t *a, const club_request_t *request, uint64_t deadline, uint16_t *status,
-                               size_t *body_len) {
+static app_https_rc_t exchange(app_t *a, const club_request_t *request, uint64_t deadline,
+                               app_https_answer_t *answer) {
     app_https_rc_t rc = APP_HTTPS_UNREACHABLE;
     if (a->https_.exchange != NULL) {
-        rc = a->https_.exchange(a->https_.ctx, request, deadline, a->net_body_, sizeof a->net_body_, status,
-                                body_len);
+        rc = a->https_.exchange(a->https_.ctx, request, deadline, a->net_body_, sizeof a->net_body_, answer);
     }
-    if (rc == APP_HTTPS_OK && *body_len > sizeof a->net_body_) {
+    if (rc == APP_HTTPS_OK && answer->body_len > sizeof a->net_body_) {
         rc = APP_HTTPS_BAD_ANSWER;
     }
     return rc;
@@ -136,15 +140,14 @@ static bool build(app_t *a, net_call_t *c, club_request_t *request) {
 static void run_call(app_t *a, net_call_t *c, ports_clock_t mono) {
     uint64_t deadline = mono.ops->now_ms(mono.ctx) + budget_ms(c->wanted.deadline_ms);
     club_request_t request;
-    uint16_t status = 0;
-    size_t body_len = 0;
+    app_https_answer_t answer = {0, 0, 0};
     app_https_rc_t rc;
     bool built = build(a, c, &request);
-    rc = built ? exchange(a, &request, deadline, &status, &body_len) : APP_HTTPS_REFUSED;
+    rc = built ? exchange(a, &request, deadline, &answer) : APP_HTTPS_REFUSED;
     memset(a->net_request_, 0, sizeof a->net_request_);
     memset(&request, 0, sizeof request);
     if (rc == APP_HTTPS_OK) {
-        parse_answer(a, c, status, body_len);
+        parse_answer(a, c, &answer);
         return;
     }
     c->done.outcome = (uint8_t)outcome_of(rc);
@@ -169,6 +172,9 @@ static void exchange_oldest(app_t *a, ports_clock_t mono, ports_wall_t wall) {
         a->net_busy_adapter_ = c.wanted.adapter;
         run_call(a, &c, mono);
         a->net_busy_ = false;
+        if (app_is_access(c.adapter)) {
+            app_access_log_keys(a, &c.done);
+        }
     }
     c.done.now_utc = wall_now(wall);
     if (!a->dead_) {

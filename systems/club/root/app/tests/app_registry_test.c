@@ -22,7 +22,7 @@ static app_replay_t g_replayed;
 static ev_t g_log[FX_LOG_MAX];
 
 static app_rc_t open_app(void) {
-    return app_open(&g_app, fx_fs(), NULL, 0, &g_replayed);
+    return fx_access_log(&g_app) ? app_open(&g_app, fx_fs(), NULL, 0, &g_replayed) : APP_E_CREDENTIALS;
 }
 
 static bool started(void) {

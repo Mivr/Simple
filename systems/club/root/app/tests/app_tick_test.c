@@ -14,7 +14,9 @@ static bool opened(void) {
         return false;
     }
     app_use_https(&g_app, fxn_https());
-    return app_open(&g_app, fx_fs(), NULL, 0, &g_replayed) == APP_OK;
+    app_use_clocks(&g_app, fx_mono(), fx_wall());
+    return fx_access_log(&g_app) && app_open(&g_app, fx_fs(), NULL, 0, &g_replayed) == APP_OK &&
+           fxn_take_keys(&g_app);
 }
 
 static void t_a_tick_reaches_the_sync_modules_and_writes_nothing(ctest_t *t) {

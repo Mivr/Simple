@@ -17,7 +17,8 @@ enum {
     HTTPSX_HOSTS = 8,
     HTTPSX_HOST_MAX = 253,
     HTTPSX_PRODUCT_MAX = 128,
-    HTTPSX_PORT = 443
+    HTTPSX_PORT = 443,
+    HTTPSX_RETRY_AFTER_MAX_S = 86400
 };
 
 typedef enum {
@@ -42,6 +43,7 @@ typedef struct {
 typedef struct {
     uint16_t status;
     size_t body_len;
+    uint32_t retry_after_s;
 } httpsx_response_t;
 
 typedef struct {

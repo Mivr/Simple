@@ -25,6 +25,7 @@ static const char *const k_rc_texts[] = {
     "the adapters do not fit together",
     "the credentials file was refused",
     "the import request was older than the wait of its client",
+    "the access check is not configured",
 };
 
 const char *app_rc_text(app_rc_t rc) {

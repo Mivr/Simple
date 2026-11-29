@@ -141,9 +141,13 @@ static clubd_exit_t open_app(clubd_t *c, const clubd_args_t *args, app_replay_t 
     if (load_credentials(c, args->credentials) != CLUBD_EXIT_OK) {
         return CLUBD_EXIT_FAIL;
     }
+    app_use_clocks(&c->app, posix_clock_port(&c->clock), posix_wall_port(&c->clock));
     rc = app_open(&c->app, posix_fs_port(&c->fs), args->origins, args->n_origins, replayed);
     if (rc == APP_E_HUB) {
         return fail_hub(&c->app);
+    }
+    if (rc == APP_E_ACCESS) {
+        return fail(app_access_problem_text(app_access_problem(&c->app)), NULL);
     }
     return rc == APP_OK ? CLUBD_EXIT_OK : fail("cannot open the event log", app_rc_text(rc));
 }
@@ -169,14 +173,13 @@ static app_https_rc_t https_rc(httpsx_rc_t rc) {
 }
 
 static app_https_rc_t https_exchange(void *ctx, const club_request_t *request, uint64_t deadline_ms, char *body,
-                                     size_t cap, uint16_t *status, size_t *body_len) {
+                                     size_t cap, app_https_answer_t *answer) {
     clubd_t *c = ctx;
     httpsx_request_t rq = {request->method,        request->host,          request->path,
                            request->content_type, request->authorization, request->body};
-    httpsx_response_t rs = {0, 0};
+    httpsx_response_t rs = {0, 0, 0};
     app_https_rc_t rc = https_rc(httpsx_exchange(&c->https, &rq, deadline_ms, body, cap, &rs));
-    *status = rs.status;
-    *body_len = rs.body_len;
+    *answer = (app_https_answer_t){rs.status, rs.body_len, rs.retry_after_s};
     return rc;
 }
 

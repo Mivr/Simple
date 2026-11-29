@@ -1,9 +1,11 @@
 #include "systems/club/root/app/src/registry.h"
 
+#include "systems/club/access/keysync/keysync.h"
 #include "systems/club/calendar/cal/cal.h"
 #include "systems/club/calendar/caltool/caltool.h"
 #include "systems/club/feedback/reqtool/reqtool.h"
 #include "systems/club/feedback/requests/requests.h"
+#include "systems/club/icash/icashsync/icashsync.h"
 #include "systems/club/money/forecast/forecast.h"
 #include "systems/club/money/moneytool/moneytool.h"
 #include "systems/club/money/sales/sales.h"
@@ -26,6 +28,8 @@ const club_module_t *const app_modules[] = {
     &catalog_module,
     &resv_module,
     &shifts_module,
+    &icashsync_module,
+    &keysync_module,
 };
 
 const size_t app_n_modules = sizeof app_modules / sizeof app_modules[0];
@@ -43,6 +47,9 @@ const club_toolset_t *const app_toolsets[] = {
 
 const size_t app_n_toolsets = sizeof app_toolsets / sizeof app_toolsets[0];
 
-const club_adapter_t *const app_adapters[] = {NULL};
+const club_adapter_t *const app_adapters[] = {
+    &icash_adapter,
+    &access_adapter,
+};
 
-const size_t app_n_adapters = 0;
+const size_t app_n_adapters = sizeof app_adapters / sizeof app_adapters[0];

@@ -44,6 +44,9 @@ static verdict_t on_event(httpsx_obj_t *o, const http_event_t *ev)
     case HTTP_EV_STATUS:
         o->status = (uint16_t) ev->status;
         return more();
+    case HTTP_EV_HEADER:
+        httpsx_retry_after_take(o, ev->name, ev->value);
+        return more();
     case HTTP_EV_HEADERS_END:
         return ev->framing == HTTP_FRAMING_LENGTH && ev->content_length > o->cap ? failed(HTTPSX_E_TOO_LARGE)
                                                                                 : more();
@@ -105,6 +108,8 @@ httpsx_rc_t httpsx_answer_read(httpsx_obj_t *o, ports_stream_t port)
     (void) http_parser_init(&o->parser);
     o->status = 0;
     o->body_len = 0;
+    o->retry_after_lines = 0;
+    o->retry_after_s = 0;
     while (v.step == STEP_MORE) {
         v = read_some(o, port);
     }

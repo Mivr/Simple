@@ -34,10 +34,25 @@ the mode is `CLUBD_USAGE`. It keeps views into `argv`; it neither allocates nor 
    (a missing directory is never created), the file is read by `app_load_credentials` and the directory closed. A
    refusal prints `clubd: ` and the app's text (`cannot read the credentials file`, `the credentials file is larger
    than 16384 bytes`, `the credentials file is invalid at line N: ...`; never a value) and exits 1.
-3. `app_open` (replay), bind `127.0.0.1:P` (never another address), print
+3. `app_use_clocks` with the real clocks, `app_open` (replay; it pushes the start key fetch when the wall clock is
+   synced), bind `127.0.0.1:P` (never another address), print
    `serving http://127.0.0.1:P/mcp, events replayed N, torn bytes cut T`, then the loop.
+4. `APP_E_ACCESS` prints `clubd: ` and `app_access_problem_text` (exit 1), one of: `the credentials file lacks
+   ACCESS_ISSUER`, `the credentials file lacks ACCESS_AUDIENCE`, `ACCESS_MODE must be log or enforce`,
+   `ACCESS_ISSUER must be https:// followed by a host name`, `ACCESS_AUDIENCE must be 1 to 128 printable ASCII
+   characters`, `the access adapter is not registered`. Without `--credentials` (or with a file that lacks the
+   access keys) `clubd serve` therefore prints `clubd: the credentials file lacks ACCESS_ISSUER` and exits 1 before
+   it listens: it fails closed (`plan/wave2/access.md` 4.1 and departure 4). A deployment adds `ACCESS_MODE=log`,
+   `ACCESS_ISSUER` and `ACCESS_AUDIENCE` first.
 
-### The loop (`clubd_turn`, `clubd_serve`)
+### The loop (`clubd_start`, `clubd_turn`, `clubd_serve`)
+
+`clubd_loop_init` also binds the app's log port to the loop's `say` (standard error), so the access lines
+(`clubd: access ...`, see the app's README) are printed. `clubd_serve` first runs `clubd_start`: `app_net_turn` while
+`app_net_pending`, at most `APP_ADAPTERS_MAX` times, before the first `plis_wait`; at start that is only the key fetch
+(budget 10 s), so the first request normally finds the keys loaded (access.md 4.6, departure 5). A failed fetch is
+one line and the loop goes on. Requests are served only between exchanges, so the RSA check of a token never runs
+while a TLS connection is open.
 
 One thread. Per turn:
 
@@ -62,8 +77,9 @@ prints `clubd: a module emitted more than it declared`; both keep running. A bro
 `clubd: waiting for connections failed: the listener is broken` (exit 1). Stop the service with a signal; the log is
 consistent after every append.
 
-The HTTPS shim copies the six views of `club_request_t` into `httpsx_request_t` and maps `httpsx_rc_t` one to one onto
-`app_https_rc_t` (`HTTPSX_E_REQUEST` is `APP_HTTPS_REFUSED`). The deadline the app computes is on the same
+The HTTPS shim copies the six views of `club_request_t` into `httpsx_request_t`, maps `httpsx_rc_t` one to one onto
+`app_https_rc_t` (`HTTPSX_E_REQUEST` is `APP_HTTPS_REFUSED`) and hands status, body length and `retry_after_s` of
+`httpsx_response_t` to the app. The deadline the app computes is on the same
 `posix_clock_t` the client was given.
 
 ## import
@@ -89,10 +105,10 @@ The HTTPS shim copies the six views of `club_request_t` into `httpsx_request_t` 
 
 ## Memory
 
-`g_clubd` is 20,586,112 bytes (measured with `nm` on the release binary): the `app_t` (19,746,944), the TLS arena
+`g_clubd` is about 21,644,000 bytes (20,586,112 measured with `nm` before the tool contexts grew to 1 MiB and the access
+check was added): the `app_t` (20,804,928 measured), the TLS arena
 of `httpsx` (`HTTPSX_HEAP_BYTES` 786,448), its request head and read buffers (16,384 each), `httpsx_t`
-(`HTTPSX_STATE_BYTES` 15,360), the credentials directory path (4,097), and the ports. The binary's `.bss` is
-20,598,120 bytes, `.data` 44.
+(`HTTPSX_STATE_BYTES` 15,360), the credentials directory path (4,097), and the ports.
 
 ## Layout
 
@@ -100,8 +116,9 @@ of `httpsx` (`HTTPSX_HEAP_BYTES` 786,448), its request head and read buffers (16
   (`clubd import`), `src/main.c` (the real ports, `serve`, `import`).
 - `tests/lisfx.c`: a scripted `plis_sys_t` whose waits advance the fake clock and whose connections arrive at given
   monotonic times, and a capture of the printed lines. `tests/loopreg.c`: the invented registry of the app's tests.
-- `args_test`; `loop_test` (an hour of ticks, the extra tick after a write, none while unsynced, exit 3 on
+- `args_test`; `loop_test` (an hour of ticks (no line but the access keys lines), the extra tick after a write, none while unsynced, exit 3 on
   `APP_STOP`, a broken listener, import requests); `loop_net_test` (one exchange per turn with requests between,
-  one tick after a 15 s exchange, the second-call line, exit 3 on a failed append inside `parse`); `client_test`
+  one tick after a 15 s exchange, the second-call line, exit 3 on a failed append inside `parse`, the start fetch
+before the first wait and its line, a failed start fetch that does not stop the loop); `client_test`
   (with the service polled from the fake wait: the line and exit code, a failure line, a result of another client,
   the 300 s give-up, names that cannot be sent, the request bytes).

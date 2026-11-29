@@ -206,7 +206,7 @@ static void t_slice_without_bytes_is_refused(ctest_t *t)
 
 static void t_bad_call_is_refused_and_reports_nothing(ctest_t *t)
 {
-    httpsx_response_t rs = {777u, 777u};
+    httpsx_response_t rs = {777u, 777u, 777u};
     httpsx_request_t rq = post();
     uint64_t deadline;
     CHECK(t, ready("HTTP/1.1 204 No Content\r\n\r\n"));
@@ -214,6 +214,7 @@ static void t_bad_call_is_refused_and_reports_nothing(ctest_t *t)
     CHECK_EQ_U64(t, httpsx_exchange(kit_x(), NULL, deadline, NULL, 0u, &rs), HTTPSX_E_REQUEST);
     CHECK_EQ_U64(t, rs.status, 0);
     CHECK_EQ_U64(t, rs.body_len, 0);
+    CHECK_EQ_U64(t, rs.retry_after_s, 0);
     CHECK_EQ_U64(t, httpsx_exchange(kit_x(), &rq, deadline, NULL, 0u, NULL), HTTPSX_E_REQUEST);
     CHECK_EQ_U64(t, httpsx_exchange(kit_x(), &rq, deadline, NULL, 1u, &rs), HTTPSX_E_REQUEST);
     CHECK_EQ_U64(t, httpsx_exchange(kit_x(), &rq, PORTS_NO_DEADLINE, NULL, 0u, &rs), HTTPSX_E_REQUEST);
@@ -223,12 +224,13 @@ static void t_bad_call_is_refused_and_reports_nothing(ctest_t *t)
 
 static void t_failure_reports_nothing(ctest_t *t)
 {
-    httpsx_response_t rs = {777u, 777u};
+    httpsx_response_t rs = {777u, 777u, 777u};
     httpsx_request_t rq = post();
     CHECK(t, ready("HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\n{}"));
     CHECK_EQ_U64(t, kit_exchange(&rq, 1u, &rs), HTTPSX_E_TOO_LARGE);
     CHECK_EQ_U64(t, rs.status, 0);
     CHECK_EQ_U64(t, rs.body_len, 0);
+    CHECK_EQ_U64(t, rs.retry_after_s, 0);
 }
 
 CTEST_SUITE("httpsx_request",

@@ -21,7 +21,7 @@ static bool open_with_events(void) {
     fx_event(1, fx_now() + 600, fx_now() + 3600, 1, "Soon Night");
     fx_event(2, fx_now() + 86400, fx_now() + 90000, 1, "Next Night");
     records = fx_records(&len);
-    return app_open(&g_app, fx_fs(), g_origins, 1, &g_replayed) == APP_OK &&
+    return fx_access_log(&g_app) && app_open(&g_app, fx_fs(), g_origins, 1, &g_replayed) == APP_OK &&
            app_import(&g_app, records, len, &g_counts) == APP_OK && g_counts.facts == 7;
 }
 
@@ -42,6 +42,7 @@ static bool has(core_str_t s, const char *needle) {
 static void t_a_request_before_any_import_returns_an_empty_list(ctest_t *t) {
     core_str_t r;
     CHECK(t, fx_start());
+    CHECK(t, fx_access_log(&g_app));
     CHECK_EQ_I64(t, app_open(&g_app, fx_fs(), NULL, 0, &g_replayed), APP_OK);
     r = fx_list(&g_app);
     CHECK_EQ_U64(t, fx_status(r), 200);

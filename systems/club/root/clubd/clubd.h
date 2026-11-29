@@ -70,6 +70,8 @@ void clubd_loop_init(clubd_loop_t *l, app_t *app, plis_t *lis, ports_clock_t mon
 
 clubd_exit_t clubd_turn(clubd_loop_t *l);
 
+clubd_exit_t clubd_start(clubd_loop_t *l);
+
 clubd_exit_t clubd_serve(clubd_loop_t *l);
 
 clubd_exit_t clubd_import(clubd_client_t *c, core_str_t file);

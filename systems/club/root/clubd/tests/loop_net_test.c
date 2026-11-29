@@ -23,8 +23,10 @@ static bool started(void) {
         return false;
     }
     app_use_https(&g_app, fxn_https());
+    app_use_clocks(&g_app, fx_mono(), fx_wall());
     clubd_loop_init(&g_loop, &g_app, lisfx_listener(), fx_mono(), fx_wall(), lisfx_say());
-    return app_open(&g_app, fx_fs(), NULL, 0, &g_replayed) == APP_OK;
+    return fx_access_log(&g_app) && app_open(&g_app, fx_fs(), NULL, 0, &g_replayed) == APP_OK &&
+           clubd_start(&g_loop) == CLUBD_RUNNING && fxn_key_fetches() == 1 && !app_net_pending(&g_app);
 }
 
 static const char *show_request(void) {
@@ -48,6 +50,33 @@ static core_str_t reply(const lisfx_conn_t *c) {
 static bool ask(uint8_t adapter, uint32_t call) {
     ev_t e = fxn_ask(adapter, FXN_OP_PAGE, call, 0, 1);
     return fxn_run(&g_app, &e);
+}
+
+static void t_the_start_fetch_runs_before_the_first_wait(ctest_t *t) {
+    CHECK(t, started());
+    CHECK_EQ_U64(t, fxn_key_fetches(), 1);
+    CHECK_EQ_U64(t, lisfx_waits(), 0);
+    CHECK_EQ_U64(t, fxn_calls(), 0);
+    CHECK(t, lisfx_said("clubd: access keys ok http=200 keys=2 skipped=0 dropped=0 kids=5c1f0e7a,invented-key-1"));
+    CHECK(t, lisfx_line_was_error(0));
+    CHECK_EQ_I64(t, clubd_start(&g_loop), CLUBD_RUNNING);
+    CHECK_EQ_U64(t, fxn_key_fetches(), 1);
+}
+
+static void t_a_failed_start_fetch_does_not_stop_the_loop(ctest_t *t) {
+    fxn_reset();
+    lisfx_reset();
+    CHECK(t, fx_start());
+    app_use_https(&g_app, fxn_https());
+    app_use_clocks(&g_app, fx_mono(), fx_wall());
+    clubd_loop_init(&g_loop, &g_app, lisfx_listener(), fx_mono(), fx_wall(), lisfx_say());
+    fxn_keys_answer(APP_HTTPS_TIMEOUT, 0, NULL);
+    CHECK(t, fx_access_log(&g_app));
+    CHECK_EQ_I64(t, app_open(&g_app, fx_fs(), NULL, 0, &g_replayed), APP_OK);
+    CHECK_EQ_I64(t, clubd_start(&g_loop), CLUBD_RUNNING);
+    CHECK(t, lisfx_said("clubd: access keys failed: timed out http=0 keys=0 skipped=0 dropped=0 kids=-"));
+    CHECK(t, !app_net_pending(&g_app));
+    CHECK_EQ_U64(t, turns(3), 3);
 }
 
 static void t_one_exchange_per_turn_and_requests_are_served_between(ctest_t *t) {
@@ -129,6 +158,8 @@ static void t_a_failed_append_during_an_exchange_ends_the_loop_with_exit_3(ctest
 }
 
 CTEST_SUITE("clubd_loop_net",
+            {"the_start_fetch_runs_before_the_first_wait", t_the_start_fetch_runs_before_the_first_wait},
+            {"a_failed_start_fetch_does_not_stop_the_loop", t_a_failed_start_fetch_does_not_stop_the_loop},
             {"one_exchange_per_turn_and_requests_are_served_between",
              t_one_exchange_per_turn_and_requests_are_served_between},
             {"a_long_exchange_gives_one_tick_after_it_not_a_burst", t_a_long_exchange_gives_one_tick_after_it_not_a_burst},

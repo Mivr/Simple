@@ -47,6 +47,8 @@ _TEST_DEPS = [
 
 c_test(name = "framing_test", srcs = ["tests/framing_test.c"] + _TEST_SRCS, deps = _TEST_DEPS)
 
+c_test(name = "retry_after_test", srcs = ["tests/retry_after_test.c"] + _TEST_SRCS, deps = _TEST_DEPS + ["//lib/base/core:core"])
+
 c_test(name = "limits_test", srcs = ["tests/limits_test.c"] + _TEST_SRCS, deps = _TEST_DEPS)
 
 c_test(name = "failure_test", srcs = ["tests/failure_test.c"] + _TEST_SRCS, deps = _TEST_DEPS)

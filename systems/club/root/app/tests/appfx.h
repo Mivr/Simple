@@ -14,6 +14,9 @@ enum { FX_LOG_MAX = 512 };
 
 int64_t fx_now(void);
 bool fx_start(void);
+bool fx_credentials(app_t *a, const char *text);
+bool fx_credentials_with_access(app_t *a, const char *mode, const char *extra);
+bool fx_access_log(app_t *a);
 ports_kfs_t fx_fs(void);
 ports_wall_t fx_wall(void);
 ports_wall_t fx_unsynced_wall(void);

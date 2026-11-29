@@ -3,7 +3,7 @@
 #include "systems/club/root/app/src/internal.h"
 #include "systems/club/root/route/route.h"
 
-enum { STATUS_FAILED = 500, STATUS_UNSYNCED = 503 };
+enum { STATUS_FORBIDDEN = 403, STATUS_FAILED = 500, STATUS_UNSYNCED = 503 };
 
 char *app_inbox(app_t *a) {
     return a == NULL ? NULL : a->inbox_;
@@ -38,7 +38,10 @@ static bool route_now(app_t *a, int64_t now_utc, route_reply_t *r) {
     route_origins_t origins = {a->origins_, a->n_origins_};
     a->now_utc_ = now_utc;
     a->wrote_ = false;
-    app_read_caller(a);
+    if (!app_check_caller(a)) {
+        *r = route_bare(STATUS_FORBIDDEN);
+        return app_end_call(a);
+    }
     *r = route_request(&a->req_, &origins, &a->server_, &work);
     return app_end_call(a);
 }

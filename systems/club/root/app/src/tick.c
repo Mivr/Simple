@@ -18,6 +18,7 @@ app_rc_t app_tick(app_t *a, int64_t now_utc, uint64_t mono_ms) {
     if (a->dead_) {
         return APP_E_LOG;
     }
+    app_access_start(a, now_utc);
     if (!ev_put(&e, hub_type(&a->hub_, CLUB_TICK), &tick, sizeof tick)) {
         return APP_E_RUNTIME;
     }

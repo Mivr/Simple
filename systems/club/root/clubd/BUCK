@@ -59,6 +59,7 @@ _TEST_DEPS = [
     "//lib/base/ports:ports",
     "//lib/io/posix_listen:posix_listen",
     "//lib/sim/simfs:simfs",
+    "//systems/club/access/keysync:keysync",
     "//systems/club/people/people:people",
     "//systems/club/root/app:app",
     "//systems/club/root/app:netfx",

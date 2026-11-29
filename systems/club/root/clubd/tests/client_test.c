@@ -47,7 +47,8 @@ static bool started(service_t service) {
     g_client.wait_ctx = NULL;
     g_client.wait_until = wait_until;
     g_client.say = lisfx_say();
-    return fx_write_records("one.bin") && app_open(&g_app, fx_fs(), NULL, 0, &g_replayed) == APP_OK;
+    return fx_write_records("one.bin") && fx_access_log(&g_app) &&
+           app_open(&g_app, fx_fs(), NULL, 0, &g_replayed) == APP_OK;
 }
 
 static bool gone(core_str_t name) {

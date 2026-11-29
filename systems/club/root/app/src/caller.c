@@ -1,10 +1,10 @@
+#include <string.h>
+
 #include "lib/base/core/buf.h"
 #include "lib/fmt/claims/claims.h"
-#include "lib/fmt/httpsrv/httpsrv.h"
 #include "systems/club/people/people/people.h"
 #include "systems/club/root/app/src/internal.h"
 
-static const char k_token_header[] = "Cf-Access-Jwt-Assertion";
 static const char k_email_claim[] = "email";
 static const char k_no_caller[] =
     "Refused: no signed-in caller. This server answers tool calls only for requests that pass its sign-in proxy.";
@@ -13,20 +13,15 @@ static const char k_bad_email[] = "Refused: the sign-in email cannot be used her
 static const char k_list_full[] = "Refused: the caller could not be added to the people list, because it is full.";
 static const char k_not_added[] = "Refused: the caller could not be added to the people list.";
 
-void app_read_caller(app_t *a) {
-    core_str_t token = httpsrv_header(&a->req_, (core_str_t){k_token_header, sizeof k_token_header - 1u});
+void app_take_unchecked_email(app_t *a, core_str_t token) {
     core_str_t claim = {k_email_claim, sizeof k_email_claim - 1u};
     size_t len = 0;
-    a->has_email_ = false;
-    a->n_email_ = 0;
-    if (token.ptr == NULL) {
-        return;
-    }
-    if (claims_string(token, CLAIMS_PAYLOAD, claim, a->claims_, sizeof a->claims_, a->email_, sizeof a->email_,
+    if (claims_string(token, CLAIMS_PAYLOAD, claim, a->check_, CLAIMS_SCRATCH_BYTES, a->email_, sizeof a->email_,
                       &len) == CLAIMS_OK) {
         a->has_email_ = true;
         a->n_email_ = len;
     }
+    memset(a->check_, 0, CLAIMS_SCRATCH_BYTES);
 }
 
 static core_str_t local_part(core_str_t email) {
@@ -59,7 +54,7 @@ static const char *find_caller(app_t *a, uint32_t *person) {
     core_str_t email = {a->email_, a->n_email_};
     const char *refusal;
     if (!a->has_email_) {
-        return k_no_caller;
+        return a->access_refusal_ != NULL ? a->access_refusal_ : k_no_caller;
     }
     if (people == NULL) {
         return k_no_people;

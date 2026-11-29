@@ -6,6 +6,7 @@
 ev_t fxn_make(uint16_t type, const void *payload, size_t n);
 void fxn_reset_modules(void);
 void fxn_reset_https(void);
+void fxn_reset_keys(void);
 
 enum { JUNK_TYPE = 0x0D3F };
 
@@ -243,6 +244,7 @@ void *fxn_session_seen(size_t adapter_index) {
 void fxn_reset(void) {
     fxn_reset_modules();
     fxn_reset_https();
+    fxn_reset_keys();
     g_sessions[0] = NULL;
     g_sessions[1] = NULL;
     fxn_pull_adapter = (club_adapter_t){"pull", FXN_PULL_ID, FXN_SLICE_PROBE, FXN_PULL_SESSION_BYTES,

@@ -9,7 +9,7 @@
 #include "lib/io/posix_listen/posix_listen.h"
 #include "systems/club/root/clubd/clubd.h"
 
-enum { LISFX_CONNS = 16, LISFX_REPLY = 8192, LISFX_LINES = 32, LISFX_LINE = 160, LISFX_WAITS = 64 };
+enum { LISFX_CONNS = 16, LISFX_REPLY = 8192, LISFX_LINES = 512, LISFX_LINE = 160, LISFX_WAITS = 64 };
 
 typedef struct {
     char request[4096];
@@ -33,6 +33,7 @@ size_t lisfx_lines(void);
 const char *lisfx_line(size_t i);
 bool lisfx_line_was_error(size_t i);
 bool lisfx_said(const char *text);
+size_t lisfx_lines_other_than(const char *prefix);
 unsigned lisfx_status(const lisfx_conn_t *c);
 
 #endif
