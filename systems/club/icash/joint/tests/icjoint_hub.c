@@ -88,6 +88,19 @@ bool ij_open(ij_config_t config) {
            hub_open(&g_hub, k_modules, total, g_mem, sizeof g_mem, NULL) == HUB_OK;
 }
 
+bool ij_restart(void) {
+    size_t total = sizeof k_modules / sizeof k_modules[0];
+    memset(g_session, 0, sizeof g_session);
+    g_queued = 0;
+    if (g_n_facts >= FACTS_CAP || hub_open(&g_hub, k_modules, total, g_mem, sizeof g_mem, NULL) != HUB_OK) {
+        return false;
+    }
+    for (size_t index = 0; index < g_n_facts; index++) {
+        if (hub_replay(&g_hub, &g_facts[index]) != HUB_OK) return false;
+    }
+    return true;
+}
+
 core_str_t ij_config_get(void *ctx, core_str_t key) {
     (void)ctx;
     if (g_config == IJ_CONFIG_NO_KEY && core_str_eq(key, core_str_from_cstr("ICASH_KEY"))) return (core_str_t){NULL, 0};

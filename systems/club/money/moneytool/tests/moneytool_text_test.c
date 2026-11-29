@@ -87,7 +87,7 @@ static void t_summer_time_shows_three_hours_ahead_of_utc(ctest_t *t) {
     CHECK(t, mtfx_taken(mtfx_local("2026-07-11", 4, 10)));
     CHECK(t, mtfx_forecast("2026-07-10", FORECAST_SOURCE_IMPORT, 1783332000, 50000, 0, NULL));
     CHECK_EQ_STR(t, mtfx_call("get_night_income", "{\"date\":\"2026-07-10\"}", &is_error),
-                 "Night 2026-07-10 (Friday): not final, receipts taken in up to 2026-07-11 04:10; the night ends "
+                 "Night 2026-07-10 (Friday): not final, receipts taken in up to 2026-07-11 04:10; the night ended "
                  "2026-07-11 12:00.\n"
                  "Events: none in the calendar.\n"
                  "No income recorded.\n"

@@ -14,13 +14,14 @@ static void put_state(core_buf_t *text, const moneytool_ctx_t *ctx, const moneyt
         moneytool_put_local_time(text, view->start_utc);
         return;
     } else if (view->state == MONEYTOOL_STATE_NOTHING_TAKEN) {
-        moneytool_put(text, "not final, no receipts taken in yet");
+        moneytool_put(text, view->record != NULL ? "not final, the receipts are still being taken in"
+                                                 : "not final, no receipts taken in yet");
     } else {
         moneytool_put(text, "not final, receipts taken in up to ");
         moneytool_put_local_time(text, sales_taken_up_to(ctx->sales));
     }
     if (view->final) return;
-    moneytool_put(text, "; the night ends ");
+    moneytool_put(text, moneytool_now(ctx) >= view->end_utc ? "; the night ended " : "; the night ends ");
     moneytool_put_local_time(text, view->end_utc);
 }
 

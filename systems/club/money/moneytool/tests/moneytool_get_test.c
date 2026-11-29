@@ -75,8 +75,8 @@ static void t_running_night_is_not_final_and_says_so_far(ctest_t *t) {
 
 static void t_a_mark_at_the_end_of_the_night_makes_it_final(ctest_t *t) {
     static const char running[] =
-        "Night 2026-12-05 (Saturday): not final, receipts taken in up to 2026-12-06 11:59; the night ends 2026-12-06 "
-        "12:00.\n";
+        "Night 2026-12-05 (Saturday): not final, receipts taken in up to 2026-12-06 11:59; the night ended "
+        "2026-12-06 12:00.\n";
     bool is_error = true;
     CHECK(t, open_week(mtfx_local("2026-12-06", 12, 30)));
     CHECK(t, mtfx_taken(mtfx_night_end("2026-12-05") - 1));
@@ -85,12 +85,36 @@ static void t_a_mark_at_the_end_of_the_night_makes_it_final(ctest_t *t) {
     CHECK(t, strncmp(saturday(&is_error), "Night 2026-12-05 (Saturday): final.\n", 36) == 0);
 }
 
-static void t_night_without_any_mark_has_nothing_taken_in_yet(ctest_t *t) {
+static void t_receipts_but_no_mark_say_they_are_still_being_taken_in(ctest_t *t) {
     static const char expected[] =
-        "Night 2026-12-05 (Saturday): not final, no receipts taken in yet; the night ends 2026-12-06 12:00.\n";
+        "Night 2026-12-05 (Saturday): not final, the receipts are still being taken in; the night ends 2026-12-06 "
+        "12:00.\n";
     bool is_error = true;
     CHECK(t, open_week(mtfx_local("2026-12-06", 2, 0)));
     CHECK(t, strncmp(saturday(&is_error), expected, sizeof expected - 1u) == 0);
+    CHECK(t, strstr(saturday(&is_error), "Receipts 131,") != NULL);
+    CHECK(t, strstr(saturday(&is_error), "no receipts taken in yet") == NULL);
+}
+
+static void t_an_ended_night_with_receipts_but_no_mark_says_it_ended(ctest_t *t) {
+    static const char expected[] =
+        "Night 2026-12-05 (Saturday): not final, the receipts are still being taken in; the night ended 2026-12-06 "
+        "12:00.\n";
+    bool is_error = true;
+    CHECK(t, open_week(mtfx_local("2026-12-08", 23, 50)));
+    CHECK(t, strncmp(saturday(&is_error), expected, sizeof expected - 1u) == 0);
+    CHECK(t, !is_error);
+}
+
+static void t_night_without_receipts_or_mark_has_nothing_taken_in_yet(ctest_t *t) {
+    bool is_error = true;
+    CHECK(t, open_week(mtfx_local("2026-12-07", 13, 0)));
+    CHECK_EQ_STR(t, mtfx_call("get_night_income", "{\"date\":\"2026-12-07\"}", &is_error),
+                 "Night 2026-12-07 (Monday): not final, no receipts taken in yet; the night ends 2026-12-08 12:00.\n"
+                 "Events: none in the calendar.\n"
+                 "No income recorded.\n"
+                 "Forecast: none.\n");
+    CHECK(t, !is_error);
 }
 
 static void t_imported_night_has_bar_and_door_only(ctest_t *t) {
@@ -211,7 +235,12 @@ CTEST_SUITE("moneytool_get", {"final_night_shows_registers_payments_tips_voids_o
             {"event_id_and_date_give_the_same_night", t_event_id_and_date_give_the_same_night},
             {"running_night_is_not_final_and_says_so_far", t_running_night_is_not_final_and_says_so_far},
             {"a_mark_at_the_end_of_the_night_makes_it_final", t_a_mark_at_the_end_of_the_night_makes_it_final},
-            {"night_without_any_mark_has_nothing_taken_in_yet", t_night_without_any_mark_has_nothing_taken_in_yet},
+            {"receipts_but_no_mark_say_they_are_still_being_taken_in",
+             t_receipts_but_no_mark_say_they_are_still_being_taken_in},
+            {"an_ended_night_with_receipts_but_no_mark_says_it_ended",
+             t_an_ended_night_with_receipts_but_no_mark_says_it_ended},
+            {"night_without_receipts_or_mark_has_nothing_taken_in_yet",
+             t_night_without_receipts_or_mark_has_nothing_taken_in_yet},
             {"imported_night_has_bar_and_door_only", t_imported_night_has_bar_and_door_only},
             {"past_night_without_anything_is_final_with_no_receipts",
              t_past_night_without_anything_is_final_with_no_receipts},

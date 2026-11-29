@@ -57,7 +57,8 @@ that applies:
 |---|---|---|
 | 1 | a pull is running | the next items page |
 | 2 | a change is waiting | first page of a pull before the first pull or after an add of unknown outcome; else ADD (not on the POS) or UPDATE |
-| 3, 4, 5 | a completed, deleted or open pass is running | its next page |
+| 3 | a completed pass is running, and the queue has room for a page or no detail is due | its next page |
+| 4, 5 | a deleted or open pass is running (and row 3 is not waiting) | its next page |
 | 6 | receipts queued, no detail pause, and fewer than 900 details in the window or the window is an hour old | the queue head |
 | 7 | a pull is wanted or 600 s old | first items page |
 | 8 | a pass is wanted or its period is over: 120 s on a running night, else 900 s | completed from the sales mark minus 1,800 s (0 when none), with the slice mark when the queue is empty |
@@ -112,6 +113,14 @@ pass of 20, a side pass of 10. The open complement scans the lowest 64 open rece
   failure happened (platform departure 7); icash.md 9.3 says it is set to 0.
 - A pull cut at 8 pages counts as done for the pull-before-push rule, so pushes cannot stall behind a long menu.
 - A first page with the mark is also sent when the first page of a running pass is asked again after a failure.
+- A completed pass waits for details while the queue has less room than a page (100 ids) and a detail is due
+  (icash.md 9.2 puts row 3 before row 6). The first pass of a cold start lists every receipt since
+  `ICASH_RECEIPTS_FROM`; with more than 512 of them (four busy nights are enough) the queue overflowed, the
+  pass set no mark, and the nights before the start stayed not final for two more periods (about 30 minutes when
+  idle). Paging only into room keeps that pass whole, so its mark is sent by the next pass. With the detail budget
+  spent the pages go on as before and an overflow still withholds the mark.
+- Receipts that stay open on the POS never hold the mark back: the mark covers the completion window that was
+  listed and fetched; an open receipt is kept apart by `sales` and counts on the night it completes in.
 - The complement of the open pass scans 64 open receipts, not 256: a 256-entry list does not fit the 512-byte stack
   frame the build allows.
 

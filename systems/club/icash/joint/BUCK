@@ -23,6 +23,7 @@ _FX = [
     "tests/icjoint_pos.c",
     "tests/icjoint_receipts.c",
     "tests/icjoint_request.c",
+    "tests/icjoint_week.c",
 ]
 
 _DEPS = [
@@ -46,3 +47,5 @@ c_test(name = "icjoint_pull_test", srcs = ["tests/icjoint_pull_test.c"] + _FX, d
 c_test(name = "icjoint_push_test", srcs = ["tests/icjoint_push_test.c"] + _FX, deps = _DEPS)
 
 c_test(name = "icjoint_trouble_test", srcs = ["tests/icjoint_trouble_test.c"] + _FX, deps = _DEPS)
+
+c_test(name = "icjoint_week_test", srcs = ["tests/icjoint_week_test.c"] + _FX, deps = _DEPS)
