@@ -62,7 +62,8 @@ changed payload gets a new id.
 **Rules for reactors and folds.**
 
 1. A command is answered by exactly one reactor, with at most 8 events. A refused command is answered with the
-   subsystem's `*_REJECTED` fact carrying a reason code, never with silence.
+   subsystem's `*_REJECTED` fact carrying a reason code. A command that would change nothing (the same set again)
+   produces no fact at all, so a repeated pull adds nothing to the log.
 2. **A reactor that emits facts consumes only commands and signals, never facts.** On replay every fact is fed in
    again as an input; a reactor that turned facts into facts would write them twice.
 3. Folds consume facts only. A fold is a pure function of (slice, event): no clock, no I/O.
@@ -168,6 +169,10 @@ bool cal_event_series(const cal_slice_t *s, const uint8_t id[16], uint8_t series
 core_str_t cal_series_name(const cal_slice_t *s, const uint8_t series[16]);
 ```
 
+`bool people_active(const people_slice_t *s, uint32_t person);` is fixed too. `people_exists` is true for removed
+people as well, so old records still show a name; a subsystem that takes a person for new work (a shift, an
+assignment) checks `people_active`.
+
 Person id 0 means "nobody". `people_slice_t` is slice `CLUB_SLICE_PEOPLE`; `cal_slice_t` is `CLUB_SLICE_CALENDAR`.
 
 ## 8. Tools
@@ -177,13 +182,18 @@ Person id 0 means "nobody". `people_slice_t` is slice `CLUB_SLICE_PEOPLE`; `cal_
   an outside system.
 - A tool takes a night as `date` (`YYYY-MM-DD`, the local date the night starts) and an event as `event_id` (UUID
   text). Where both make sense, either is accepted.
-- Output is plain text built like `caltool` does it: one record per line or short block, stable field order, ids
-  included so the next call can use them, and a first line that states the count or the outcome.
+- Output of every new tool is plain text: one record per line or short block, stable field order, ids included so
+  the next call can use them, and a first line that states the count or the outcome. `list_upcoming_events` keeps
+  the JSON it returns today.
+- Times are shown in local time (`lib/fmt/eutime`, `CLUB_UTC_OFFSET_S`) as `YYYY-MM-DD HH:MM`, never in UTC. Money
+  is shown as euro with two decimals.
 - A write tool answers with the outcome first ("Added.", "Requested; not yet on the POS.", "Refused: table B3 is
   taken."), then the record as it now is.
 - Every tool declares its flags. A tool that changes anything is not read-only; a tool that removes or cancels is
   destructive.
 - Arguments are validated before any command is submitted; a bad argument is a tool error that names the argument.
+- A refused action (a rejection fact, or a rule the tool checks itself) is a tool error: `is_error` true and a text
+  that starts with `Refused: ` and says why in plain words. "Nothing found" is not an error.
 
 ## 9. Tests every state module ships
 
@@ -204,3 +214,30 @@ bytes), and one test through the real runtime with the module's `club_module_t`.
 | `pos` | [wave2/pos.md](wave2/pos.md) | `catalog` | `postool` |
 | adapters | [wave2/adapters.md](wave2/adapters.md) | wire and sync modules | `synctool` |
 | platform | [wave2/platform.md](wave2/platform.md) | `hub`, `claims`, `httpsx` | - |
+
+## 11. Rulings after the contract round
+
+The subsystem contract files were written in parallel. Where one of them disagrees with this file or with a ruling
+below, this file wins. An implementer who finds another conflict stops and reports it.
+
+1. **Refusals are tool errors** (section 8). `people.md` says otherwise; follow section 8.
+2. **Local time in tool text** (section 8). `money.md` proposes UTC; follow section 8.
+3. **`people_active`** is what `shifts` calls where `staff.md` says `people_exists` for "unknown or not active".
+4. **Feedback text limits are raised:** title 160 bytes, body 4,096 bytes, comment 1,024 bytes, status note 48
+   bytes. The implementer of `requests` changes the constants and the pinned sizes that follow from them, and
+   nothing else in the header. The larger slices are accepted because T20B switches slice version tracking off.
+5. **`reqtool` and `shifttool` hold `const people_slice_t *`**, not `const void *`, now that `people.h` is in the tree.
+6. **One disk sync per input.** T20D adds to `lib/rt/dlog` an append that does not sync and a `dlog_sync`; the
+   composition root appends every fact of one input and syncs once before the answer leaves. The existing
+   `dlog_append` keeps its behaviour.
+7. **`mcp_server_t.admit`** from `platform.md` is accepted: it lets the root refuse a call without a known caller
+   and learn which tool runs.
+8. **No tick inside a tool call.** The root runs ticks only between requests, so a tool that submits several
+   commands (a record, then its text parts) is never interleaved with a tick.
+9. **A domain reactor may emit facts on `CLUB_TICK`** (`shifts` freezes an event's shifts when it starts). Such a
+   reactor must be idempotent: a second tick for the same condition emits nothing.
+10. **Event history is kept.** The capacities chosen (512 events, 704 events with shifts, 1,024 nights, 2,048
+    reservations) give three to seven years. Pruning is a later wave.
+11. **Task names.** Platform: T201-mcp, T201-claims, T202 (`textparts`), T209 (`eutime`), T20B (`lib/rt` limits),
+    T20D (`dlog` sync), T204-hub, T204-app, T205-app, T20S (`synctool`), T208 (`lib/io/httpsx`). Subsystems: one
+    task per state module, then one per tool module, as each contract file lists them.
