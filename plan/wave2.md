@@ -312,3 +312,7 @@ below, this file wins. An implementer who finds another conflict stops and repor
     id lists) live in the tool module's own context struct, which the root carves from static memory by
     `ctx_bytes`. The implementer of a tool module may add such fields to its own `*_ctx_t` in the public header,
     and nothing else. The fields are scratch: nothing is kept between calls.
+34. **A mirrored text always restarts at its first part.** In `resv`, a text-put command whose part number is 0
+    discards any half-received text of that record and field and starts the comparison and the assembly afresh,
+    whatever state an interrupted earlier pull left. A text can therefore never be assembled from parts of two
+    different pulls. (`reservations.md` 6.3 step 4 prefers "continue"; this ruling overrides it.)
