@@ -28,6 +28,11 @@ c_library(
         "//systems/club/pos/catalog:catalog",
         "//systems/club/root/route:route",
         "//systems/club/root/synctool:synctool",
+        "//systems/club/feedback/reqtool:reqtool",
+        "//systems/club/money/moneytool:moneytool",
+        "//systems/club/pos/postool:postool",
+        "//systems/club/reservations/resv:resv",
+        "//systems/club/staff/shifts:shifts",
     ],
     exported_deps = [
         "//lib/base/ports:ports",

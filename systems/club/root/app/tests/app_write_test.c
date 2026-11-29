@@ -210,8 +210,10 @@ static void t_replaying_the_new_log_gives_every_slice_byte_for_byte(ctest_t *t) 
             compared++;
         }
     }
-    CHECK_EQ_U64(t, compared, 9);
+    CHECK_EQ_U64(t, compared, 12);
 }
+
+enum { REGISTERED_TOOLS = 27 };
 
 static void t_tools_list_follows_the_registry_order(ctest_t *t) {
     static const char *const names[] = {"list_upcoming_events", "find_events",   "list_series",     "list_people",
@@ -228,7 +230,8 @@ static void t_tools_list_follows_the_registry_order(ctest_t *t) {
     for (size_t i = 0; i < sizeof names / sizeof names[0]; i++) {
         CHECK(t, fx_str_is(fx_at(json_at(tools, i), "name"), names[i]));
     }
-    CHECK(t, json_at(tools, sizeof names / sizeof names[0]) == NULL);
+    CHECK(t, json_at(tools, REGISTERED_TOOLS - 1) != NULL);
+    CHECK(t, json_at(tools, REGISTERED_TOOLS) == NULL);
 }
 
 CTEST_SUITE("app_write",
