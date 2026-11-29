@@ -29,7 +29,8 @@ static bool start_runtime(rx_t *rx, cal_slice_t *cal, rx_slice_t *slice, ev_t *q
     memset(cal, 0, sizeof *cal);
     *slice = (rx_slice_t){cal, sizeof *cal};
     if (rxwire_index_bytes(&g_w) > sizeof g_index) return false;
-    cfg = (rx_config_t){&g_w, slice, 1, queue, 64, log, 1024, index, sizeof g_index, &g_scratch, sizeof g_scratch};
+    cfg = (rx_config_t){&g_w, slice, 1, queue, 64, log, 1024, index, sizeof g_index, &g_scratch, sizeof g_scratch,
+                        RX_VERSIONS_BY_CONTENT};
     return rx_init(rx, &cfg);
 }
 
