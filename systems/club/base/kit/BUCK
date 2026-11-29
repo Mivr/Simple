@@ -1,4 +1,4 @@
-load("@gate//rules:c.bzl", "c_library")
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
 
 c_library(
     name = "kit",
@@ -13,3 +13,16 @@ c_library(
     ],
     visibility = ["PUBLIC"],
 )
+
+_TEST_DEPS = [
+    ":kit",
+    "//lib/rt/ev:ev",
+]
+
+c_test(name = "kit_id_test", srcs = ["tests/kit_id_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "kit_uuid_test", srcs = ["tests/kit_uuid_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "kit_env_test", srcs = ["tests/kit_env_test.c"], deps = _TEST_DEPS)
+
+c_fuzz(name = "kit_uuid_fuzz", srcs = ["tests/kit_uuid_fuzz.c"], deps = _TEST_DEPS)
