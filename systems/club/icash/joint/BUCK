@@ -1,0 +1,48 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "icjoint",
+    srcs = [],
+    headers = ["tests/icjoint.h"],
+    deps = [],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/jw:jw",
+        "//systems/club/base/hub:hub",
+        "//systems/club/icash/icashsync:icashsync",
+    ],
+)
+
+_FX = [
+    "tests/icjoint_config.c",
+    "tests/icjoint_data.c",
+    "tests/icjoint_form.c",
+    "tests/icjoint_hub.c",
+    "tests/icjoint_items.c",
+    "tests/icjoint_mirror.c",
+    "tests/icjoint_pos.c",
+    "tests/icjoint_receipts.c",
+    "tests/icjoint_request.c",
+]
+
+_DEPS = [
+    ":icjoint",
+    "//lib/base/core:core",
+    "//lib/fmt/eutime:eutime",
+    "//lib/fmt/hmac:hmac",
+    "//lib/fmt/jw:jw",
+    "//lib/fmt/pct:pct",
+    "//systems/club/base/hub:hub",
+    "//systems/club/base/kit:kit",
+    "//systems/club/calendar/cal:cal",
+    "//systems/club/icash/icashsync:icashsync",
+    "//systems/club/icash/icashwire:icashwire",
+    "//systems/club/money/sales:sales",
+    "//systems/club/pos/catalog:catalog",
+]
+
+c_test(name = "icjoint_pull_test", srcs = ["tests/icjoint_pull_test.c"] + _FX, deps = _DEPS)
+
+c_test(name = "icjoint_push_test", srcs = ["tests/icjoint_push_test.c"] + _FX, deps = _DEPS)
+
+c_test(name = "icjoint_trouble_test", srcs = ["tests/icjoint_trouble_test.c"] + _FX, deps = _DEPS)

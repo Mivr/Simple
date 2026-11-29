@@ -10,20 +10,9 @@ static bool may_call(const d1_step_t *step) {
     return step->tat_utc - now <= (int64_t)(D1_BURST_CALLS - 1) * D1_CALL_COST_S;
 }
 
-bool d1_change_arg(const resv_outbound_t *change, uint8_t rounds, uint8_t arg[CLUB_NET_ARG_BYTES]) {
+static bool change_call_arg(const resv_outbound_t *change, uint8_t rounds, uint8_t arg[CLUB_NET_ARG_BYTES]) {
     d1_arg_change_t out;
-    const resv_request_t *request = &change->request;
-    memset(&out, 0, sizeof out);
-    out.change = request->change;
-    out.rounds = rounds;
-    out.kind = request->kind;
-    out.fields = request->fields;
-    out.texts = request->texts;
-    memcpy(out.resv, request->resv, sizeof out.resv);
-    memcpy(out.table, request->table, sizeof out.table);
-    out.notes_hash = d1wire_notes_hash(change->text[RESV_TEXT_NOTES - 1]);
-    out.arrival_min = request->arrival_min;
-    out.party = request->party;
+    if (!d1wire_change_arg(change, rounds, &out)) return false;
     memcpy(arg, &out, sizeof out);
     return out.change != 0;
 }
@@ -35,7 +24,7 @@ static bool push_call(const d1_world_t *world, const d1_step_t *step, d1_call_t 
     if (change.request.change != push.change) push = (d1sync_push_t){change.request.change, 0, 0, {0, 0}, 0};
     if (step->now_utc < push.next_utc) return false;
     call->operation = push.phase == D1_PHASE_PUSH ? (uint16_t)D1_OP_PUSH : (uint16_t)D1_OP_CHECK;
-    return d1_change_arg(&change, push.rounds, call->arg);
+    return change_call_arg(&change, push.rounds, call->arg);
 }
 
 static uint16_t ids_after(const resv_slice_t *resv, const uint8_t *after, uint8_t upto[16]) {
