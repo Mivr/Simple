@@ -1,0 +1,41 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "caltool",
+    srcs = glob(["src/*.c"]),
+    headers = ["caltool.h"] + glob(["src/*.h"]),
+    deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/jdom:jdom",
+        "//lib/fmt/jw:jw",
+    ],
+    exported_deps = [
+        "//lib/fmt/mcp:mcp",
+        "//systems/club/calendar/cal:cal",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "caltool_time_test",
+    srcs = ["tests/caltool_time_test.c", "tests/ctfx.c"],
+    deps = [":caltool", "//lib/base/core:core", "//lib/fmt/jdom:jdom"],
+)
+
+c_test(
+    name = "caltool_list_test",
+    srcs = ["tests/caltool_list_test.c", "tests/ctfx.c"],
+    deps = [":caltool", "//lib/base/core:core", "//lib/fmt/jdom:jdom"],
+)
+
+c_test(
+    name = "caltool_args_test",
+    srcs = ["tests/caltool_args_test.c", "tests/ctfx.c"],
+    deps = [":caltool", "//lib/base/core:core", "//lib/fmt/jdom:jdom"],
+)
+
+c_test(
+    name = "caltool_text_test",
+    srcs = ["tests/caltool_text_test.c", "tests/ctfx.c"],
+    deps = [":caltool", "//lib/base/core:core", "//lib/fmt/jdom:jdom"],
+)

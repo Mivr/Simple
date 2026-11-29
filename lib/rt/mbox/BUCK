@@ -1,0 +1,23 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "mbox",
+    srcs = ["src/mbox.c"],
+    headers = ["mbox.h"],
+    deps = [], exported_deps = [
+        "//lib/rt/ev:ev",
+        "//lib/ds/ring:ring",
+        "//lib/base/ports:ports",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(name = "mbox_init_test", srcs = ["tests/mbox_init_test.c", "tests/mbox_fake.c"], deps = [":mbox", "//lib/base/ports:ports"])
+
+c_test(name = "mbox_lane_test", srcs = ["tests/mbox_lane_test.c", "tests/mbox_fake.c"], deps = [":mbox", "//lib/ds/ring:ring", "//lib/base/ports:ports"])
+
+c_test(name = "mbox_model_test", srcs = ["tests/mbox_model_test.c", "tests/mbox_fake.c"], deps = [":mbox", "//lib/base/ports:ports"])
+
+c_test(name = "mbox_wait_test", srcs = ["tests/mbox_wait_test.c", "tests/mbox_fake.c"], deps = [":mbox", "//lib/base/ports:ports"])
+
+c_test(name = "mbox_latest_test", srcs = ["tests/mbox_latest_test.c", "tests/mbox_fake.c"], deps = [":mbox", "//lib/base/ports:ports"])

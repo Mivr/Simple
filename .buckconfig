@@ -1,0 +1,34 @@
+[cells]
+  simple = .
+  root = gate
+  prelude = prelude
+  toolchains = gate/toolchains
+  none = none
+
+[cell_aliases]
+  gate = root
+  config = prelude
+  ovr_config = prelude
+  fbcode = none
+  fbsource = none
+  fbcode_macros = none
+  buck = none
+
+[external_cells]
+  prelude = bundled
+
+[project]
+  ignore = .git, buck-out, cache, gate/.git
+
+[build]
+  execution_platforms = toolchains//:platforms
+
+[http]
+  connect_timeout_ms = 120000
+  read_timeout_ms = 900000
+
+[parser]
+  target_platform_detector_spec = target:simple//...->toolchains//:linux_release
+
+# The remote-execution farm is configured per machine in .buckconfig.local
+# (section [buck2_re_client]), which is not committed. See docs/dev.md.

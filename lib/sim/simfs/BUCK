@@ -1,0 +1,35 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "simfs",
+    srcs = ["src/simfs.c"],
+    headers = ["simfs.h"],
+    deps = ["//lib/sim/simfs_tab:simfs_tab"], exported_deps = ["//lib/base/ports:ports", "//lib/base/core:core"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(name = "simfs_init_test", srcs = ["tests/simfs_init_test.c"], deps = [":simfs", "//lib/base/ports:ports", "//lib/base/core:core"])
+
+c_test(name = "simfs_args_test", srcs = ["tests/simfs_args_test.c"], deps = [":simfs", "//lib/base/ports:ports", "//lib/base/core:core"])
+
+c_test(name = "simfs_rw_test", srcs = ["tests/simfs_rw_test.c"], deps = [":simfs", "//lib/base/ports:ports", "//lib/base/core:core"])
+
+c_test(name = "simfs_list_test", srcs = ["tests/simfs_list_test.c"], deps = [":simfs", "//lib/base/ports:ports", "//lib/base/core:core"])
+
+c_test(name = "simfs_space_test", srcs = ["tests/simfs_space_test.c"], deps = [":simfs", "//lib/base/ports:ports", "//lib/base/core:core"])
+
+c_test(name = "simfs_model_test", srcs = ["tests/simfs_model_test.c"], deps = [":simfs", "//lib/base/ports:ports", "//lib/base/core:core"])
+
+c_test(name = "simfs_crash_test", srcs = ["tests/simfs_crash_test.c"], deps = [":simfs", "//lib/base/ports:ports", "//lib/base/core:core"])
+
+c_test(name = "simfs_fault_test", srcs = ["tests/simfs_fault_test.c"], deps = [":simfs", "//lib/base/ports:ports", "//lib/base/core:core"])
+
+c_test(name = "simfs_canary_test", srcs = ["tests/simfs_canary_test.c"], deps = [":simfs", "//lib/base/ports:ports", "//lib/base/core:core"])
+
+c_test(name = "simfs_store_test", srcs = ["tests/simfs_store_test.c"], deps = [":simfs", "//lib/base/ports:ports", "//lib/base/core:core"])
+
+c_test(name = "simfs_port_test", srcs = ["tests/simfs_port_test.c"], deps = [":simfs", "//lib/base/ports:ports", "//lib/base/core:core"])
+
+c_test(name = "simfs_at_test", srcs = ["tests/simfs_at_test.c"], deps = [":simfs", "//lib/base/ports:ports", "//lib/base/core:core"])
+
+c_test(name = "simfs_trunc_test", srcs = ["tests/simfs_trunc_test.c"], deps = [":simfs", "//lib/base/ports:ports", "//lib/base/core:core"])

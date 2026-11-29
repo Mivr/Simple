@@ -1,0 +1,23 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "rxwire",
+    srcs = ["src/rxwire.c"],
+    headers = ["rxwire.h"],
+    deps = [], exported_deps = ["//lib/rt/ev:ev"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(name = "rxwire_red_test", srcs = ["tests/rxwire_red_test.c"], deps = [":rxwire"])
+
+c_test(name = "rxwire_bound_test", srcs = ["tests/rxwire_bound_test.c"], deps = [":rxwire"])
+
+c_test(name = "rxwire_random_test", srcs = ["tests/rxwire_random_test.c"], deps = [":rxwire"])
+
+c_test(name = "rxwire_args_test", srcs = ["tests/rxwire_args_test.c"], deps = [":rxwire", "//lib/rt/rxindex:rxindex"])
+
+c_test(name = "rxwire_edge_test", srcs = ["tests/rxwire_edge_test.c"], deps = [":rxwire"])
+
+c_test(name = "rxwire_full_test", srcs = ["tests/rxwire_full_test.c"], deps = [":rxwire", "//lib/rt/rxindex:rxindex"])
+
+c_test(name = "rxwire_table_test", srcs = ["tests/rxwire_table_test.c"], deps = [":rxwire", "//lib/rt/rxindex:rxindex"])

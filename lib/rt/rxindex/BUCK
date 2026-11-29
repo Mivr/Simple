@@ -1,0 +1,13 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "rxindex",
+    srcs = ["src/rxindex.c"],
+    headers = ["rxindex.h"],
+    deps = [], exported_deps = [
+        "//lib/rt/rxwire:rxwire",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(name = "rxwire_index_test", srcs = ["tests/rxwire_index_test.c"], deps = [":rxindex", "//lib/rt/rxwire:rxwire"])

@@ -1,0 +1,26 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "route",
+    srcs = ["src/route.c"],
+    headers = ["route.h"],
+    deps = [],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/httpsrv:httpsrv",
+        "//lib/fmt/mcp:mcp",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "route_test",
+    srcs = ["tests/route_test.c"],
+    deps = [
+        ":route",
+        "//lib/base/core:core",
+        "//lib/fmt/httpsrv:httpsrv",
+        "//lib/fmt/jdom:jdom",
+        "//lib/fmt/mcp:mcp",
+    ],
+)

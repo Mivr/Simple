@@ -1,0 +1,12 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "ring",
+    srcs = ["src/ring.c"],
+    headers = ["ring.h"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(name = "ring_api_test", srcs = ["tests/ring_api_test.c"], deps = [":ring"])
+
+c_test(name = "ring_model_test", srcs = ["tests/ring_model_test.c"], deps = [":ring"])

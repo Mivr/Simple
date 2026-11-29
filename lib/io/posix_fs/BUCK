@@ -1,0 +1,47 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "posix_fs",
+    srcs = glob(["src/*.c"]),
+    headers = ["posix_fs.h"] + glob(["src/*.h"]),
+    deps = ["//lib/base/core:core"], exported_deps = ["//lib/base/ports:ports"],
+    visibility = ["PUBLIC"],
+)
+
+# Test-only scaffolding (scripted fault-injecting fake seam, real-directory helpers); not part of the product. A
+# library may not name the ctest target, so tests/kit.c is listed in the `srcs` of every c_test.
+c_library(
+    name = "testkit",
+    srcs = [],
+    headers = ["tests/kit.h", "tests/kit_int.h", "tests/sweep.h"],
+    deps = [], exported_deps = [
+        ":posix_fs",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(name = "kfs_sweep_test", srcs = ["tests/kfs_sweep_test.c", "tests/kit.c", "tests/kit_view.c", "tests/sweep.c"], deps = [":posix_fs", ":testkit"])
+c_test(name = "kfs_args_test", srcs = ["tests/kfs_args_test.c", "tests/kit.c", "tests/kit_view.c"], deps = [":posix_fs", ":testkit"])
+
+c_test(name = "kfs_open_test", srcs = ["tests/kfs_open_test.c", "tests/kit.c", "tests/kit_view.c"], deps = [":posix_fs", ":testkit"])
+
+c_test(name = "kfs_read_test", srcs = ["tests/kfs_read_test.c", "tests/kit.c", "tests/kit_view.c"], deps = [":posix_fs", ":testkit"])
+
+c_test(name = "kfs_write_test", srcs = ["tests/kfs_write_test.c", "tests/kit.c", "tests/kit_view.c"], deps = [":posix_fs", ":testkit"])
+
+c_test(name = "kfs_list_test", srcs = ["tests/kfs_list_test.c", "tests/kit.c", "tests/kit_view.c"], deps = [":posix_fs", ":testkit"])
+
+c_test(name = "kfs_real_test", srcs = ["tests/kfs_real_test.c", "tests/kit.c", "tests/kit_view.c", "tests/realdir.c"], deps = [":posix_fs", ":testkit"])
+
+
+c_test(name = "kfs_fd0_test", srcs = ["tests/kfs_fd0_test.c", "tests/kit.c", "tests/kit_view.c"], deps = [":posix_fs", ":testkit"])
+
+c_test(name = "kfs_at_real_test", srcs = ["tests/kfs_at_real_test.c", "tests/kit.c", "tests/kit_view.c", "tests/realdir.c"], deps = [":posix_fs", ":testkit"])
+
+c_test(name = "kfs_at_fake_test", srcs = ["tests/kfs_at_fake_test.c", "tests/kit.c", "tests/kit_view.c"], deps = [":posix_fs", ":testkit"])
+
+c_test(name = "kfs_pread_test", srcs = ["tests/kfs_pread_test.c", "tests/kit.c", "tests/kit_view.c"], deps = [":posix_fs", ":testkit"])
+
+c_test(name = "kfs_tempname_test", srcs = ["tests/kfs_tempname_test.c", "tests/kit.c", "tests/kit_view.c"], deps = [":posix_fs", ":testkit"])
+
+c_test(name = "kfs_tempname_real_test", srcs = ["tests/kfs_tempname_real_test.c", "tests/kit.c", "tests/kit_view.c", "tests/realdir.c"], deps = [":posix_fs", ":testkit", "//lib/io/osal:osal"])

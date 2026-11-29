@@ -1,0 +1,17 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "elog",
+    srcs = ["src/elog.c"],
+    headers = ["elog.h"],
+    deps = [], exported_deps = ["//lib/rt/ev:ev", "//lib/ds/ring:ring"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(name = "elog_api_test", srcs = ["tests/elog_api_test.c"], deps = [":elog", "//lib/rt/ev:ev"])
+
+c_test(name = "elog_since_test", srcs = ["tests/elog_since_test.c"], deps = [":elog", "//lib/rt/ev:ev"])
+
+c_test(name = "elog_hash_test", srcs = ["tests/elog_hash_test.c"], deps = [":elog", "//lib/rt/ev:ev"])
+
+c_test(name = "elog_model_test", srcs = ["tests/elog_model_test.c"], deps = [":elog", "//lib/rt/ev:ev"])

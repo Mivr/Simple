@@ -1,0 +1,25 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "trace",
+    srcs = ["src/trace.c"],
+    headers = ["trace.h"],
+    deps = [
+        "//lib/fmt/jw:jw",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/rt/ev:ev",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(name = "trace_golden_test", srcs = ["tests/trace_golden_test.c"], deps = [":trace", "//lib/rt/ev:ev"])
+
+c_test(name = "trace_hash_test", srcs = ["tests/trace_hash_test.c"], deps = [":trace", "//lib/rt/ev:ev"])
+
+c_test(name = "trace_fail_test", srcs = ["tests/trace_fail_test.c"], deps = [":trace", "//lib/rt/ev:ev"])
+
+c_test(name = "trace_args_test", srcs = ["tests/trace_args_test.c"], deps = [":trace", "//lib/rt/ev:ev"])
+
+c_test(name = "trace_diff_test", srcs = ["tests/trace_diff_test.c"], deps = [":trace", "//lib/rt/ev:ev"])

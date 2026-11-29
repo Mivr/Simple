@@ -1,0 +1,11 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "httpchunk",
+    srcs = ["src/chunk.c"],
+    headers = ["httpchunk.h"],
+    deps = [], exported_deps = ["//lib/fmt/httpdef:httpdef"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(name = "httpchunk_test", srcs = ["tests/httpchunk_test.c"], deps = [":httpchunk"])

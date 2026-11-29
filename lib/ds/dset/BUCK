@@ -1,0 +1,14 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "dset",
+    srcs = ["src/dset.c"],
+    headers = ["dset.h"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(name = "dset_api_test", srcs = ["tests/dset_api_test.c"], deps = [":dset"])
+
+c_test(name = "dset_model_test", srcs = ["tests/dset_model_test.c"], deps = [":dset"])
+
+c_test(name = "dset_order_test", srcs = ["tests/dset_order_test.c"], deps = [":dset"])

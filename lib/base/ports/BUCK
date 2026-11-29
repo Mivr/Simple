@@ -1,0 +1,10 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "ports",
+    headers = ["ports.h"],
+    deps = [], exported_deps = ["//lib/base/core:core"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(name = "ports_compile_test", srcs = ["tests/ports_compile_test.c"], deps = [":ports"])

@@ -1,0 +1,16 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "ev",
+    srcs = ["src/ev.c"],
+    headers = ["ev.h"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(name = "ev_put_test", srcs = ["tests/ev_put_test.c"], deps = [":ev"])
+
+c_test(name = "ev_get_test", srcs = ["tests/ev_get_test.c"], deps = [":ev"])
+
+c_test(name = "ev_args_test", srcs = ["tests/ev_args_test.c"], deps = [":ev"])
+
+c_test(name = "ev_table_test", srcs = ["tests/ev_table_test.c"], deps = [":ev"])

@@ -1,0 +1,26 @@
+load("@gate//rules:c.bzl", "c_binary", "c_library", "c_test")
+
+c_library(
+    name = "args",
+    srcs = ["src/args.c"],
+    headers = ["clubd.h"],
+    deps = [],
+    exported_deps = ["//lib/base/core:core"],
+    visibility = ["PUBLIC"],
+)
+
+c_binary(
+    name = "clubd",
+    srcs = ["src/main.c"],
+    deps = [
+        ":args",
+        "//lib/base/core:core",
+        "//lib/base/ports:ports",
+        "//lib/io/posix_clock:posix_clock",
+        "//lib/io/posix_fs:posix_fs",
+        "//lib/io/posix_listen:posix_listen",
+        "//systems/club/root/app:app",
+    ],
+)
+
+c_test(name = "args_test", srcs = ["tests/args_test.c"], deps = [":args", "//lib/base/core:core"])

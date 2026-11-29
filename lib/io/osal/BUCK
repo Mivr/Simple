@@ -1,0 +1,31 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "osal",
+    srcs = glob(["src/*.c"]),
+    headers = ["osal.h"] + glob(["src/*.h"]),
+    system_libs = ["pthread"],
+    deps = [],
+    exported_deps = [
+        "//lib/base/ports:ports",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "osal_test",
+    srcs = ["tests/osal_test.c"],
+    deps = [
+        ":osal",
+        "//lib/base/ports:ports",
+    ],
+)
+
+c_test(
+    name = "osal_real_test",
+    srcs = ["tests/osal_real_test.c"],
+    deps = [
+        ":osal",
+        "//lib/base/ports:ports",
+    ],
+)

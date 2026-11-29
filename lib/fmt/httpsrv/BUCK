@@ -1,0 +1,31 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "httpsrv",
+    srcs = [
+        "src/body.c",
+        "src/head.c",
+        "src/httpsrv.c",
+        "src/lex.c",
+        "src/write.c",
+    ],
+    headers = [
+        "httpsrv.h",
+        "src/internal.h",
+    ],
+    deps = [],
+    exported_deps = ["//lib/base/core:core"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(name = "request_test", srcs = ["tests/request_test.c"], deps = [":httpsrv", "//lib/base/core:core"])
+
+c_test(name = "errors_test", srcs = ["tests/errors_test.c"], deps = [":httpsrv", "//lib/base/core:core"])
+
+c_test(name = "limits_test", srcs = ["tests/limits_test.c"], deps = [":httpsrv", "//lib/base/core:core"])
+
+c_test(name = "stream_test", srcs = ["tests/stream_test.c"], deps = [":httpsrv", "//lib/base/core:core"])
+
+c_test(name = "write_test", srcs = ["tests/write_test.c"], deps = [":httpsrv", "//lib/base/core:core"])
+
+c_fuzz(name = "parse_fuzz", srcs = ["tests/parse_fuzz.c"], deps = [":httpsrv", "//lib/base/core:core"])

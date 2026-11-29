@@ -1,0 +1,21 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "simrng",
+    srcs = ["src/simrng.c"],
+    headers = ["simrng.h"],
+    deps = [], exported_deps = [
+        "//lib/base/ports:ports",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(name = "simrng_vectors_test", srcs = ["tests/simrng_vectors_test.c"], deps = [":simrng"])
+
+c_test(name = "simrng_split_test", srcs = ["tests/simrng_split_test.c"], deps = [":simrng"])
+
+c_test(name = "simrng_below_test", srcs = ["tests/simrng_below_test.c"], deps = [":simrng"])
+
+c_test(name = "simrng_port_test", srcs = ["tests/simrng_port_test.c"], deps = [":simrng"])
+
+c_test(name = "simrng_port_shape_test", srcs = ["tests/simrng_port_shape_test.c"], deps = [":simrng"])

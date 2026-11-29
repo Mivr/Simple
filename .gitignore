@@ -1,0 +1,7 @@
+buck-out/
+.buckd/
+/cache/
+*.profraw
+*.profdata
+# Machine-specific build settings (farm addresses). Never committed.
+.buckconfig.local

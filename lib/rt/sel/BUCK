@@ -1,0 +1,12 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "sel",
+    srcs = ["src/sel.c"],
+    headers = ["sel.h"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(name = "sel_api_test", srcs = ["tests/sel_api_test.c"], deps = [":sel"])
+
+c_test(name = "sel_model_test", srcs = ["tests/sel_model_test.c"], deps = [":sel"])

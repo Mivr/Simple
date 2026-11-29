@@ -1,0 +1,42 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "simnet",
+    srcs = ["src/simnet.c"],
+    headers = ["simnet.h"],
+    deps = [],
+    exported_deps = [
+        "//lib/base/ports:ports",
+        "//lib/base/core:core",
+        "//lib/sim/simclock:simclock",
+        "//lib/sim/simrng:simrng",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "testkit",
+    srcs = [],
+    headers = ["tests/peerkit.h"],
+    deps = [],
+    exported_deps = [
+        ":simnet",
+        "//lib/sim/simclock:simclock",
+        "//lib/sim/simrng:simrng",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(name = "simnet_api_test", srcs = ["tests/simnet_api_test.c", "tests/peerkit.c"], deps = [":simnet", ":testkit", "//lib/base/core:core", "//lib/sim/simclock:simclock", "//lib/sim/simrng:simrng"])
+
+c_test(name = "simnet_stream_test", srcs = ["tests/simnet_stream_test.c", "tests/peerkit.c"], deps = [":simnet", ":testkit", "//lib/base/core:core", "//lib/sim/simclock:simclock", "//lib/sim/simrng:simrng"])
+
+c_test(name = "simnet_time_test", srcs = ["tests/simnet_time_test.c", "tests/peerkit.c"], deps = [":simnet", ":testkit", "//lib/base/core:core", "//lib/sim/simclock:simclock", "//lib/sim/simrng:simrng"])
+
+c_test(name = "simnet_fault_conn_test", srcs = ["tests/simnet_fault_conn_test.c", "tests/peerkit.c"], deps = [":simnet", ":testkit", "//lib/base/core:core", "//lib/sim/simclock:simclock", "//lib/sim/simrng:simrng"])
+
+c_test(name = "simnet_fault_rx_test", srcs = ["tests/simnet_fault_rx_test.c", "tests/peerkit.c"], deps = [":simnet", ":testkit", "//lib/base/core:core", "//lib/sim/simclock:simclock", "//lib/sim/simrng:simrng"])
+
+c_test(name = "simnet_seed_test", srcs = ["tests/simnet_seed_test.c", "tests/peerkit.c"], deps = [":simnet", ":testkit", "//lib/base/core:core", "//lib/sim/simclock:simclock", "//lib/sim/simrng:simrng"])
+
+c_test(name = "simnet_edge_test", srcs = ["tests/simnet_edge_test.c", "tests/peerkit.c"], deps = [":simnet", ":testkit", "//lib/base/core:core", "//lib/sim/simclock:simclock", "//lib/sim/simrng:simrng"])

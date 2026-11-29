@@ -1,0 +1,11 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "simfs_tab",
+    srcs = ["src/simfs_tab.c"],
+    headers = ["simfs_tab.h"],
+    deps = [], exported_deps = ["//lib/base/ports:ports", "//lib/base/core:core"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(name = "simfs_tab_test", srcs = ["tests/simfs_tab_test.c"], deps = [":simfs_tab"])

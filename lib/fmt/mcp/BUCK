@@ -1,0 +1,48 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "mcp",
+    srcs = [
+        "src/call.c",
+        "src/emit.c",
+        "src/era.c",
+        "src/mcp.c",
+        "src/methods.c",
+        "src/name.c",
+        "src/version.c",
+        "src/write.c",
+    ],
+    headers = [
+        "mcp.h",
+        "src/internal.h",
+    ],
+    deps = [
+        "//lib/fmt/jsonrpc:jsonrpc",
+        "//lib/fmt/jw:jw",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/jdom:jdom",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+_TEST_DEPS = [
+    ":mcp",
+    "//lib/base/core:core",
+    "//lib/fmt/jdom:jdom",
+]
+
+c_test(name = "legacy_test", srcs = ["tests/legacy_test.c", "tests/fixture.c"], deps = _TEST_DEPS)
+
+c_test(name = "modern_test", srcs = ["tests/modern_test.c", "tests/fixture.c"], deps = _TEST_DEPS)
+
+c_test(name = "headers_test", srcs = ["tests/headers_test.c", "tests/fixture.c"], deps = _TEST_DEPS)
+
+c_test(name = "rpc_test", srcs = ["tests/rpc_test.c", "tests/fixture.c"], deps = _TEST_DEPS)
+
+c_test(name = "tools_test", srcs = ["tests/tools_test.c", "tests/fixture.c"], deps = _TEST_DEPS)
+
+c_test(name = "limits_test", srcs = ["tests/limits_test.c", "tests/fixture.c"], deps = _TEST_DEPS)
+
+c_fuzz(name = "handle_fuzz", srcs = ["tests/handle_fuzz.c"], deps = _TEST_DEPS)

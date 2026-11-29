@@ -1,0 +1,29 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "cal",
+    srcs = glob(["src/*.c"]),
+    headers = ["cal.h"] + glob(["src/*.h"]),
+    deps = [],
+    exported_deps = [
+        "//lib/rt/ev:ev",
+        "//lib/rt/rxwire:rxwire",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(name = "cal_layout_test", srcs = ["tests/cal_layout_test.c", "tests/calfx.c"], deps = [":cal"])
+
+c_test(name = "cal_fold_test", srcs = ["tests/cal_fold_test.c", "tests/calfx.c"], deps = [":cal"])
+
+c_test(name = "cal_react_test", srcs = ["tests/cal_react_test.c", "tests/calfx.c"], deps = [":cal"])
+
+c_test(name = "cal_capacity_test", srcs = ["tests/cal_capacity_test.c", "tests/calfx.c"], deps = [":cal"])
+
+c_test(name = "cal_upcoming_test", srcs = ["tests/cal_upcoming_test.c", "tests/calfx.c"], deps = [":cal"])
+
+c_test(
+    name = "cal_rx_test",
+    srcs = ["tests/cal_rx_test.c", "tests/calfx.c"],
+    deps = [":cal", "//lib/rt/rx:rx", "//lib/rt/elog:elog", "//lib/rt/rxindex:rxindex"],
+)

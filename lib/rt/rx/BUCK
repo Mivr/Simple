@@ -1,0 +1,23 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "rx",
+    srcs = glob(["src/*.c"]),
+    headers = ["rx.h"] + glob(["src/*.h"]),
+    deps = [], exported_deps = ["//lib/rt/ev:ev", "//lib/rt/elog:elog", "//lib/rt/rxwire:rxwire", "//lib/rt/rxindex:rxindex", "//lib/ds/ring:ring"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(name = "rx_order_test", srcs = ["tests/rx_order_test.c", "tests/rxfx.c"], deps = [":rx", "//lib/rt/elog:elog"])
+
+c_test(name = "rx_effects_test", srcs = ["tests/rx_effects_test.c", "tests/rxfx.c"], deps = [":rx", "//lib/rt/elog:elog"])
+
+c_test(name = "rx_fault_test", srcs = ["tests/rx_fault_test.c", "tests/rxfx.c"], deps = [":rx", "//lib/rt/elog:elog"])
+
+c_test(name = "rx_init_test", srcs = ["tests/rx_init_test.c", "tests/rxfx.c"], deps = [":rx", "//lib/rt/elog:elog", "//lib/rt/rxwire:rxwire", "//lib/rt/rxindex:rxindex"])
+
+c_test(name = "rx_version_test", srcs = ["tests/rx_version_test.c", "tests/rxfx.c"], deps = [":rx", "//lib/rt/elog:elog"])
+
+c_test(name = "rx_trace_test", srcs = ["tests/rx_trace_test.c", "tests/rxfx.c"], deps = [":rx", "//lib/rt/elog:elog"])
+
+c_test(name = "rx_shape_test", srcs = ["tests/rx_shape_test.c", "tests/rxfx.c"], deps = [":rx"])

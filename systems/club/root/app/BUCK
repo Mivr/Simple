@@ -1,0 +1,47 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "app",
+    srcs = [
+        "src/import.c",
+        "src/open.c",
+        "src/serve.c",
+    ],
+    headers = [
+        "app.h",
+        "src/internal.h",
+    ],
+    deps = [
+        "//lib/rt/rxindex:rxindex",
+        "//lib/rt/rxwire:rxwire",
+        "//systems/club/root/route:route",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/base/ports:ports",
+        "//lib/fmt/httpsrv:httpsrv",
+        "//lib/fmt/mcp:mcp",
+        "//lib/rt/dlog:dlog",
+        "//lib/rt/ev:ev",
+        "//lib/rt/rx:rx",
+        "//systems/club/calendar/cal:cal",
+        "//systems/club/calendar/caltool:caltool",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+_TEST_DEPS = [
+    ":app",
+    "//lib/base/core:core",
+    "//lib/base/ports:ports",
+    "//lib/fmt/jdom:jdom",
+    "//lib/rt/dlog:dlog",
+    "//lib/rt/ev:ev",
+    "//lib/sim/simclock:simclock",
+    "//lib/sim/simfs:simfs",
+    "//systems/club/calendar/cal:cal",
+]
+
+c_test(name = "app_import_test", srcs = ["tests/app_import_test.c", "tests/appfx.c"], deps = _TEST_DEPS)
+
+c_test(name = "app_serve_test", srcs = ["tests/app_serve_test.c", "tests/appfx.c"], deps = _TEST_DEPS)
