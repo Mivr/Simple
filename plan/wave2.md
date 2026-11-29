@@ -226,7 +226,8 @@ below, this file wins. An implementer who finds another conflict stops and repor
 4. **Feedback text limits are raised:** title 160 bytes, body 4,096 bytes, comment 1,024 bytes, status note 48
    bytes. The implementer of `requests` changes the constants and the pinned sizes that follow from them, and
    nothing else in the header. The larger slices are accepted because T20B switches slice version tracking off.
-5. **`reqtool` and `shifttool` hold `const people_slice_t *`**, not `const void *`, now that `people.h` is in the tree.
+5. **`reqtool` holds `const people_slice_t *`** (the header is changed). `shifttool` keeps only its `club_env_t`
+   and reads the people and calendar slices through `club_slice`.
 6. **One disk sync per input.** T20D adds `dlog_append_batch` to `lib/rt/dlog`: it frames several events into
    caller scratch and writes them with one synced append. The storage port has no unsynced write, and is not
    changed. The composition root collects every fact of one input and appends them as one batch before the
@@ -240,5 +241,36 @@ below, this file wins. An implementer who finds another conflict stops and repor
 10. **Event history is kept.** The capacities chosen (512 events, 704 events with shifts, 1,024 nights, 2,048
     reservations) give three to seven years. Pruning is a later wave.
 11. **Task names.** Platform: T201-mcp, T201-claims, T202 (`textparts`), T209 (`eutime`), T20B (`lib/rt` limits),
-    T20D (`dlog` sync), T204-hub, T204-app, T205-app, T20S (`synctool`), T208 (`lib/io/httpsx`). Subsystems: one
-    task per state module, then one per tool module, as each contract file lists them.
+    T20D (`dlog` batch append), T204-hub (which also implements and tests `systems/club/base/kit`), T204-app
+    (needs T20D and uses `dlog_append_batch`, one batch per input), T205-app, T20S (`synctool`), T208
+    (`lib/io/httpsx`). Subsystems: one task per state module, then one per tool module, as each contract file
+    lists them.
+
+### Rulings after the independent review
+
+12. **Tool flags.** `lib/fmt/mcp` accepts only the flag values 0, 1 (`MCP_TOOL_READ_ONLY`), 2, 4 and 6. A read-only
+    tool declares `MCP_TOOL_READ_ONLY` alone, never together with `MCP_TOOL_IDEMPOTENT`, whatever its contract
+    file says.
+13. **Rulings 1 and 2 hold for every contract file**, not only the two they name: every refusal is `is_error` true
+    with a text starting `Refused: `, and every time in tool text and in the server instructions is local time.
+14. **Slice sizes.** `HUB_SLICE_MAX_BYTES` is 8,388,608 (the header is changed) and the root's slice memory
+    (`APP_SLICE_BYTES`) is 16,777,216. The model "40 slices of 256 KiB" in `platform.md` section 8 no longer holds.
+15. **Tick fan-out.** One `CLUB_TICK` may produce at most 16 events over all reactors. `RESV_TICK_FAILS` and
+    `SHIFTS_FREEZE_PER_TICK` are 2 (the headers are changed); the rest of the work waits for the next tick. A sync
+    reactor of an adapter has `max_emit` at most 3.
+16. **Text budget.** No tool writes more than 24,000 bytes. A tool that has more to show stops at a record
+    boundary and ends with one line that says how many records were not shown and which argument fetches them
+    (`get_request` gains `comments_from`; listing tools use `offset`). Tool descriptions state limits from the
+    constants, not from numbers copied into prose.
+17. **Adding the caller on first sight.** The root checks `people_email_ok` and that the list is not full before it
+    submits the add. When the person cannot be added, `admit` refuses the call with a text that says why, and no
+    command is submitted, so a bad email cannot grow the log on every call.
+18. **The registry is append-only.** New modules, toolsets and adapters go at the end; nothing is reordered,
+    because toolset and tool numbers are in the log.
+19. **The hub checks an input's type row and class only**, not its version; `calendar.md` says otherwise.
+20. **A known event** is an entry `cal_event` returns whose core is set (`core.brand != 0`). An entry that has only a
+    name or a slug so far is not an event for reservations, shifts or money.
+21. **A known series** is one for which `cal_series` returns an entry; an empty name does not make it unknown.
+22. **Argument names are the same everywhere:** a date range is `from_date` and `to_date`; a wall-clock time is
+    `start_time` / `end_time` as `HH:MM`; an offset in minutes is `start_offset_min` / `end_offset_min`. Where a
+    tool takes a series it takes `series_id`, and every tool that prints a series prints its id next to the name.

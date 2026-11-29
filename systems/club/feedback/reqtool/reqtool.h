@@ -6,6 +6,7 @@
 
 #include "systems/club/base/kit/kit.h"
 #include "systems/club/feedback/requests/requests.h"
+#include "systems/club/people/people/people.h"
 
 enum {
     REQTOOL_PAGE = 20,
@@ -33,7 +34,7 @@ typedef struct {
     const requests_bodies_t *bodies;
     const requests_comments_t *comments;
     const requests_history_t *history;
-    const void *people;
+    const people_slice_t *people;
 } reqtool_ctx_t;
 
 extern const club_toolset_t reqtool_toolset;
