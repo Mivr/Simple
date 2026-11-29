@@ -1,4 +1,4 @@
-load("@gate//rules:c.bzl", "c_library", "c_test")
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
 
 c_library(
     name = "cal",
@@ -31,3 +31,31 @@ c_test(
     srcs = ["tests/cal_rx_test.c", "tests/calfx.c"],
     deps = [":cal", "//lib/rt/rx:rx", "//lib/rt/elog:elog", "//lib/rt/rxindex:rxindex"],
 )
+
+_SERIES_FX = ["tests/calfx.c", "tests/calsfx.c"]
+
+c_test(name = "cal_series_layout_test", srcs = ["tests/cal_series_layout_test.c"], deps = [":cal"])
+
+c_test(name = "cal_series_fold_test", srcs = ["tests/cal_series_fold_test.c"] + _SERIES_FX, deps = [":cal"])
+
+c_test(name = "cal_series_react_test", srcs = ["tests/cal_series_react_test.c"] + _SERIES_FX, deps = [":cal"])
+
+c_test(name = "cal_gap_test", srcs = ["tests/cal_gap_test.c"] + _SERIES_FX, deps = [":cal"])
+
+c_test(name = "cal_series_capacity_test", srcs = ["tests/cal_series_capacity_test.c"] + _SERIES_FX, deps = [":cal"])
+
+c_test(name = "cal_select_test", srcs = ["tests/cal_select_test.c"] + _SERIES_FX, deps = [":cal"])
+
+c_test(name = "cal_series_select_test", srcs = ["tests/cal_series_select_test.c"] + _SERIES_FX, deps = [":cal"])
+
+c_test(name = "cal_mirror_test", srcs = ["tests/cal_mirror_test.c"] + _SERIES_FX, deps = [":cal"])
+
+c_test(name = "cal_wave1_log_test", srcs = ["tests/cal_wave1_log_test.c"] + _SERIES_FX, deps = [":cal"])
+
+c_test(
+    name = "cal_module_rx_test",
+    srcs = ["tests/cal_module_rx_test.c"] + _SERIES_FX,
+    deps = [":cal", "//lib/rt/rx:rx", "//lib/rt/elog:elog", "//lib/rt/rxindex:rxindex"],
+)
+
+c_fuzz(name = "cal_react_fuzz", srcs = ["tests/cal_react_fuzz.c"], deps = [":cal"])

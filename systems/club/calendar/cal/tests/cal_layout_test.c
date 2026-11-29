@@ -37,7 +37,7 @@ static void t_other_offsets_are_fixed(ctest_t *t) {
 }
 
 static void t_type_table_is_valid(ctest_t *t) {
-    CHECK_EQ_U64(t, cal_n_types, 11);
+    CHECK_EQ_U64(t, cal_n_types, 19);
     CHECK(t, ev_table_check(cal_types, cal_n_types));
 }
 
