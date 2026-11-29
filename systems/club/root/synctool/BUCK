@@ -1,10 +1,55 @@
-load("@gate//rules:c.bzl", "c_library")
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
 
 c_library(
     name = "synctool",
     srcs = glob(["src/*.c"]),
-    headers = ["synctool.h"],
-    deps = [],
-    exported_deps = ["//systems/club/base/kit:kit"],
+    headers = ["synctool.h"] + glob(["src/*.h"]),
+    deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/eutime:eutime",
+        "//lib/fmt/jdom:jdom",
+        "//lib/rt/ev:ev",
+    ],
+    exported_deps = [
+        "//lib/fmt/mcp:mcp",
+        "//systems/club/base/kit:kit",
+    ],
     visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "stfx",
+    srcs = [],
+    headers = ["tests/stfx.h"],
+    deps = [],
+    exported_deps = [
+        ":synctool",
+        "//systems/club/base/hub:hub",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+_TEST_DEPS = [
+    ":stfx",
+    ":synctool",
+    "//lib/base/core:core",
+    "//lib/fmt/jdom:jdom",
+    "//lib/rt/ev:ev",
+    "//lib/rt/rx:rx",
+    "//systems/club/base/hub:hub",
+    "//systems/club/base/kit:kit",
+]
+
+_FIXTURE = ["tests/stfx.c"]
+
+c_test(name = "synctool_table_test", srcs = ["tests/synctool_table_test.c"] + _FIXTURE, deps = _TEST_DEPS)
+
+c_test(name = "synctool_status_test", srcs = ["tests/synctool_status_test.c"] + _FIXTURE, deps = _TEST_DEPS)
+
+c_test(name = "synctool_now_test", srcs = ["tests/synctool_now_test.c"] + _FIXTURE, deps = _TEST_DEPS)
+
+c_fuzz(
+    name = "synctool_args_fuzz",
+    srcs = ["tests/synctool_args_fuzz.c"] + _FIXTURE,
+    deps = _TEST_DEPS + ["//lib/fmt/jutf8:jutf8"],
 )
