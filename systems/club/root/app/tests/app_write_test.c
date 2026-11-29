@@ -6,7 +6,13 @@
 #include "systems/club/root/app/app.h"
 #include "systems/club/root/app/tests/appfx.h"
 
-enum { TOOLSET_PEOPLE = 1, TOOL_ADD_PERSON = 1, ALL_SLICES = 64 };
+enum {
+    TOOLSET_PEOPLE = 1,
+    TOOL_ADD_PERSON = 1,
+    ALL_SLICES = 64,
+    SLICES_OF_FACTS = 12,
+    SYNC_SLICES_ZERO_WITHOUT_A_TICK = 2
+};
 
 static const char k_ana[] = "ana@example.com";
 static const char k_bea[] = "bea@example.com";
@@ -106,7 +112,7 @@ static void t_a_read_only_call_appends_nothing(ctest_t *t) {
     CHECK(t, !fx_tool_error(fx_call_as(&g_app, k_ana, "list_people", "{\"include_removed\":true}")));
     CHECK_EQ_I64(t, fx_count(fx_list(&g_app)), 0);
     CHECK(t, !fx_tool_error(fx_call_as(&g_app, k_ana, "list_series", "{}")));
-    CHECK(t, fx_text_starts(fx_call_as(&g_app, k_ana, "get_sync_status", "{}"), "2 outside systems.\npos: "));
+    CHECK(t, fx_text_starts(fx_call_as(&g_app, k_ana, "get_sync_status", "{}"), "3 outside systems.\npos: "));
     CHECK_EQ_U64(t, log_bytes(), bytes);
     CHECK_EQ_U64(t, fx_fsyncs(), syncs);
 }
@@ -121,7 +127,7 @@ static void t_a_write_call_that_changes_nothing_appends_nothing(ctest_t *t) {
     CHECK(t, fx_text_starts(r, "No change.\n"));
     r = fx_call_as(&g_app, k_ana, "sync_now", "{}");
     CHECK(t, !fx_tool_error(r));
-    CHECK(t, fx_text_starts(r, "Requested a sync of pos, access; it runs in the background.\n"));
+    CHECK(t, fx_text_starts(r, "Requested a sync of pos, access, website; it runs in the background.\n"));
     CHECK_EQ_U64(t, log_bytes(), bytes);
 }
 
@@ -206,6 +212,13 @@ static bool busy_history(void) {
            fx_tool_error(fx_call_as(&g_app, k_ana, "update_person", "{\"person\":2,\"name\":\"Late\"}"));
 }
 
+static bool sync_slice_zero_in_both(uint8_t slice) {
+    size_t before = 0, after = 0;
+    const void *ran = app_slice(&g_app, slice, &before);
+    const void *replayed = app_slice(&g_again, slice, &after);
+    return before > 0 && all_zero(ran, before) && all_zero(replayed, after);
+}
+
 static void t_replaying_the_new_log_gives_every_slice_byte_for_byte(ctest_t *t) {
     size_t compared = 0;
     CHECK(t, opened_with_ana());
@@ -223,7 +236,9 @@ static void t_replaying_the_new_log_gives_every_slice_byte_for_byte(ctest_t *t) 
             compared++;
         }
     }
-    CHECK_EQ_U64(t, compared, 13);
+    CHECK_EQ_U64(t, compared, SLICES_OF_FACTS + SYNC_SLICES_ZERO_WITHOUT_A_TICK);
+    CHECK(t, sync_slice_zero_in_both(CLUB_SLICE_ICASH));
+    CHECK(t, sync_slice_zero_in_both(CLUB_SLICE_D1));
     CHECK(t, all_zero(app_slice(&g_again, CLUB_SLICE_ACCESS, NULL), sizeof(keysync_slice_t)));
 }
 
