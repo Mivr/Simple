@@ -1,0 +1,17 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "hmac",
+    srcs = glob(["src/*.c"]),
+    headers = ["hmac.h"] + glob(["src/*.h"]),
+    deps = ["gate//third_party/mbedtls:mbedtls"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(name = "rfc4231_test", srcs = ["tests/rfc4231_test.c"], deps = [":hmac"])
+
+c_test(name = "edge_test", srcs = ["tests/edge_test.c"], deps = [":hmac"])
+
+c_test(name = "verify_test", srcs = ["tests/verify_test.c"], deps = [":hmac"])
+
+c_test(name = "hex_test", srcs = ["tests/hex_test.c"], deps = [":hmac"])

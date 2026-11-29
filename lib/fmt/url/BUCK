@@ -1,0 +1,23 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "url",
+    srcs = [
+        "src/base.c",
+        "src/split.c",
+    ],
+    headers = ["url.h"],
+    deps = [],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/httpdef:httpdef",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(name = "survivor_url_test", srcs = ["tests/survivor_url_test.c"], deps = [":url", "//lib/base/core:core"])
+
+c_test(name = "url_base_test", srcs = ["tests/url_base_test.c"], deps = [":url", "//lib/base/core:core"])
+
+c_test(name = "url_test", srcs = ["tests/url_test.c"], deps = [":url", "//lib/base/core:core"])
+c_test(name = "url_edge_test", srcs = ["tests/url_edge_test.c"], deps = [":url", "//lib/fmt/pct:pct", "//lib/base/core:core"])

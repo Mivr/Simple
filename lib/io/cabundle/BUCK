@@ -1,0 +1,21 @@
+load("@gate//rules:c.bzl", "c_embed", "c_test")
+
+# cacert.pem: the Mozilla CA certificate bundle as published by curl.se (https://curl.se/ca/cacert.pem),
+# "Certificate data from Mozilla as of: Thu Nov  5 04:12:01 2026 GMT", MPL-2.0 (licence: LICENSE-MPL-2.0.txt).
+# sha256 427c064216761a1e72a8b30f0d954d08cb6e4435a82091fb865afd20c8497285, 200116 bytes.
+# nul = True: cabundle_cacert has cabundle_cacert_len + 1 bytes and ends in a 0x00 byte (a C string);
+# cabundle_cacert_len is the file size (the NUL is not counted).
+c_embed(
+    name = "cacert",
+    src = "cacert.pem",
+    symbol = "cabundle_cacert",
+    max_bytes = 229376,
+    nul = True,
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "cacert_test",
+    srcs = ["tests/cacert_test.c"],
+    deps = [":cacert"],
+)

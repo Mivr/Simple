@@ -1,0 +1,24 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "posix_rand",
+    srcs = [
+        "src/rand.c",
+        "src/sys.c",
+    ],
+    headers = ["posix_rand.h"],
+    deps = [],
+    exported_deps = [
+        "//lib/base/ports:ports",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "rand_test",
+    srcs = ["tests/rand_test.c"],
+    deps = [
+        ":posix_rand",
+        "//lib/base/ports:ports",
+    ],
+)

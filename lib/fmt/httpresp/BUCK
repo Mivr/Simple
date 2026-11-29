@@ -1,0 +1,48 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "httpresp",
+    srcs = [
+        "src/parse.c",
+        "src/status.c",
+    ],
+    headers = [
+        "httpresp.h",
+        "src/internal.h",
+    ],
+    deps = [
+        "//lib/fmt/httpchunk:httpchunk",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/httpdef:httpdef",
+        "//lib/fmt/httphdr:httphdr",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(name = "complexity_test", srcs = ["tests/complexity_test.c"], deps = [":httpresp", "//lib/fmt/url:url", "//lib/fmt/httpreq:httpreq", "//lib/base/core:core"])
+
+c_test(name = "parse_basic_test", srcs = ["tests/parse_basic_test.c"], deps = [":httpresp", "//lib/base/core:core"])
+
+c_test(name = "parse_count_test", srcs = ["tests/parse_count_test.c"], deps = [":httpresp", "//lib/base/core:core"])
+
+c_test(name = "parse_framing_test", srcs = ["tests/parse_framing_test.c"], deps = [":httpresp", "//lib/base/core:core"])
+
+c_test(name = "parse_limits_test", srcs = ["tests/parse_limits_test.c"], deps = [":httpresp", "//lib/base/core:core"])
+
+c_test(name = "parse_reject_chunk_test", srcs = ["tests/parse_reject_chunk_test.c"], deps = [":httpresp", "//lib/base/core:core"])
+
+c_test(name = "parse_reject_framing_test", srcs = ["tests/parse_reject_framing_test.c"], deps = [":httpresp", "//lib/base/core:core"])
+
+c_test(name = "parse_reject_syntax_test", srcs = ["tests/parse_reject_syntax_test.c"], deps = [":httpresp", "//lib/base/core:core"])
+
+c_test(name = "parse_split_test", srcs = ["tests/parse_split_test.c"], deps = [":httpresp", "//lib/base/core:core"])
+
+c_test(name = "parse_stream_test", srcs = ["tests/parse_stream_test.c"], deps = [":httpresp", "//lib/base/core:core"])
+
+c_test(name = "survivor_chars_test", srcs = ["tests/survivor_chars_test.c"], deps = [":httpresp", "//lib/fmt/url:url", "//lib/base/core:core"])
+
+c_test(name = "survivor_edges_test", srcs = ["tests/survivor_edges_test.c"], deps = [":httpresp", "//lib/fmt/url:url", "//lib/fmt/httpreq:httpreq", "//lib/base/core:core"])
+
+c_test(name = "survivor_head_test", srcs = ["tests/survivor_head_test.c"], deps = [":httpresp", "//lib/base/core:core"])
