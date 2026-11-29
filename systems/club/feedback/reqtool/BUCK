@@ -1,0 +1,13 @@
+load("@gate//rules:c.bzl", "c_library")
+
+c_library(
+    name = "reqtool",
+    srcs = glob(["src/*.c"]),
+    headers = ["reqtool.h"],
+    deps = [],
+    exported_deps = [
+        "//systems/club/base/kit:kit",
+        "//systems/club/feedback/requests:requests",
+    ],
+    visibility = ["PUBLIC"],
+)
