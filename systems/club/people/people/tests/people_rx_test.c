@@ -53,7 +53,7 @@ static bool start_runtime(rx_t *rx, people_slice_t *s, rx_slice_t *slice, ev_t *
     *slice = (rx_slice_t){s, sizeof *s};
     if (rxwire_index_bytes(&g_w) > sizeof g_index) return false;
     cfg = (rx_config_t){&g_w, slice, 1, queue, QUEUE_CAP, log, LOG_CAP, index, sizeof g_index, &g_scratch,
-                        sizeof g_scratch};
+                        sizeof g_scratch, RX_VERSIONS_BY_CONTENT};
     return rx_init(rx, &cfg);
 }
 
