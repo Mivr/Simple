@@ -23,9 +23,9 @@ static char g_doc[ICASHFX_JSON_BYTES];
 static char g_long[6000];
 
 static const char cola[] = "{'OperationSaleItemStatus':'NORMAL','SaleItemInventoryID':'COLA-1',"
-                           "'OperationSaleItemQty':'2.00000','OperationSaleItemPrice':'5.00000'}";
+                           "'OperationSaleItemPMUQuantity':'2.00000','OperationSaleItemPrice':'5.00000'}";
 static const char tip_one[] = "{'OperationSaleItemStatus':'NORMAL','SaleItemInventoryID':'TIP-1',"
-                              "'OperationSaleItemQty':'1.00000','OperationSaleItemPrice':'1.60000'}";
+                              "'OperationSaleItemPMUQuantity':'1.00000','OperationSaleItemPrice':'1.60000'}";
 
 static receipt_t base(void) {
     receipt_t spec = {"5021", "'NORMAL'", "'Sell'", "'2025-12-05 22:00:00'", "'2025-12-05 21:59:50'",
@@ -124,12 +124,12 @@ static void t_tips_sum_normal_tip_lines_only(ctest_t *t) {
     strcat(lines, cola);
     strcat(lines, ",");
     strcat(lines, tip_one);
-    strcat(lines, ",{'SaleItemInventoryID':'9001','OperationSaleItemPrice':0.45,'OperationSaleItemQty':2,"
+    strcat(lines, ",{'SaleItemInventoryID':'9001','OperationSaleItemPrice':0.45,'OperationSaleItemPMUQuantity':2,"
                   "'OperationSaleItemStatus':'NORMAL'}");
     strcat(lines, ",{'OperationSaleItemStatus':'DELETED','SaleItemInventoryID':'TIP-1',"
-                  "'OperationSaleItemQty':'1','OperationSaleItemPrice':'5'}");
+                  "'OperationSaleItemPMUQuantity':'1','OperationSaleItemPrice':'5'}");
     strcat(lines, ",{'OperationSaleItemStatus':'NORMAL','SaleItemInventoryID':'tip-1',"
-                  "'OperationSaleItemQty':'1','OperationSaleItemPrice':'5'}]");
+                  "'OperationSaleItemPMUQuantity':'1','OperationSaleItemPrice':'5'}]");
     spec.lines = lines;
     expected.tip_cents = 250;
     CHECK(t, put_as(&spec, &expected));
@@ -139,11 +139,11 @@ static void t_a_tip_is_rounded_exactly_and_cut_to_the_payments(ctest_t *t) {
     receipt_t spec = base();
     sales_receipt_t expected = complete();
     icashfx_session_open(&g_session);
-    spec.lines = "[{'OperationSaleItemStatus':'NORMAL','SaleItemInventoryID':'TIP-1','OperationSaleItemQty':'0.33333',"
+    spec.lines = "[{'OperationSaleItemStatus':'NORMAL','SaleItemInventoryID':'TIP-1','OperationSaleItemPMUQuantity':'0.33333',"
               "'OperationSaleItemPrice':'0.15000'}]";
     expected.tip_cents = 5;
     CHECK(t, put_as(&spec, &expected));
-    spec.lines = "[{'OperationSaleItemStatus':'NORMAL','SaleItemInventoryID':'TIP-1','OperationSaleItemQty':'-1',"
+    spec.lines = "[{'OperationSaleItemStatus':'NORMAL','SaleItemInventoryID':'TIP-1','OperationSaleItemPMUQuantity':'-1',"
               "'OperationSaleItemPrice':'99.99'}]";
     expected.tip_cents = 1760;
     CHECK(t, put_as(&spec, &expected));
@@ -153,19 +153,34 @@ static void t_a_tip_quantity_or_price_over_the_bound_skips_the_receipt(ctest_t *
     receipt_t spec = base();
     sales_receipt_t expected = complete();
     icashfx_session_open(&g_session);
-    spec.lines = "[{'OperationSaleItemStatus':'NORMAL','SaleItemInventoryID':'TIP-1','OperationSaleItemQty':'10000.00001',"
+    spec.lines = "[{'OperationSaleItemStatus':'NORMAL','SaleItemInventoryID':'TIP-1','OperationSaleItemPMUQuantity':'10000.00001',"
               "'OperationSaleItemPrice':'1'}]";
     CHECK(t, skipped(&spec, 5021));
-    spec.lines = "[{'OperationSaleItemStatus':'NORMAL','SaleItemInventoryID':'TIP-1','OperationSaleItemQty':'1',"
+    spec.lines = "[{'OperationSaleItemStatus':'NORMAL','SaleItemInventoryID':'TIP-1','OperationSaleItemPMUQuantity':'1',"
               "'OperationSaleItemPrice':'-10000.00001'}]";
     CHECK(t, skipped(&spec, 5021));
-    spec.lines = "[{'OperationSaleItemStatus':'NORMAL','SaleItemInventoryID':'TIP-1','OperationSaleItemQty':'10000',"
+    spec.lines = "[{'OperationSaleItemStatus':'NORMAL','SaleItemInventoryID':'TIP-1','OperationSaleItemPMUQuantity':'10000',"
               "'OperationSaleItemPrice':'0.0001'}]";
     expected.tip_cents = 100;
     CHECK(t, put_as(&spec, &expected));
-    spec.lines = "[{'OperationSaleItemStatus':'NORMAL','SaleItemInventoryID':'COLA-1','OperationSaleItemQty':'99999999',"
+    spec.lines = "[{'OperationSaleItemStatus':'NORMAL','SaleItemInventoryID':'COLA-1','OperationSaleItemPMUQuantity':'99999999',"
               "'OperationSaleItemPrice':'x'}]";
     expected.tip_cents = 0;
+    CHECK(t, put_as(&spec, &expected));
+}
+
+static void t_a_tip_line_without_quantity_or_price_skips_the_receipt(ctest_t *t) {
+    receipt_t spec = base();
+    sales_receipt_t expected = complete();
+    icashfx_session_open(&g_session);
+    spec.lines = "[{'OperationSaleItemStatus':'NORMAL','SaleItemInventoryID':'TIP-1','OperationSaleItemPrice':'1.60000'}]";
+    CHECK(t, skipped(&spec, 5021));
+    spec.lines = "[{'OperationSaleItemStatus':'NORMAL','SaleItemInventoryID':'TIP-1','OperationSaleItemPMUQuantity':null,"
+                 "'OperationSaleItemPrice':'1.60000'}]";
+    CHECK(t, skipped(&spec, 5021));
+    spec.lines = "[{'OperationSaleItemStatus':'NORMAL','SaleItemInventoryID':'TIP-1','OperationSaleItemPMUQuantity':'1.00000'}]";
+    CHECK(t, skipped(&spec, 5021));
+    spec.lines = "[{'OperationSaleItemStatus':'NORMAL','SaleItemInventoryID':'COLA-1','OperationSaleItemPrice':'5.00000'}]";
     CHECK(t, put_as(&spec, &expected));
 }
 
@@ -298,6 +313,8 @@ CTEST_SUITE("icashwire_receipt",
             {"a_tip_is_rounded_exactly_and_cut_to_the_payments", t_a_tip_is_rounded_exactly_and_cut_to_the_payments},
             {"a_tip_quantity_or_price_over_the_bound_skips_the_receipt",
              t_a_tip_quantity_or_price_over_the_bound_skips_the_receipt},
+            {"a_tip_line_without_quantity_or_price_skips_the_receipt",
+             t_a_tip_line_without_quantity_or_price_skips_the_receipt},
             {"a_refund_is_kind_two", t_a_refund_is_kind_two},
             {"open_and_temp_receipts_take_the_device_time_night", t_open_and_temp_receipts_take_the_device_time_night},
             {"a_deleted_receipt_is_void_by_its_best_time", t_a_deleted_receipt_is_void_by_its_best_time},

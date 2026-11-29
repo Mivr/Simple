@@ -7,7 +7,7 @@ enum { OP_KEYS = 8, K_PAYMENTS = OP_KEYS, K_LINES, K_COUNT };
 
 enum { P_TYPE, P_SUM, P_COUNT };
 
-enum { L_STATUS, L_INVENTORY, L_QTY, L_PRICE, L_COUNT };
+enum { L_STATUS, L_INVENTORY, L_QUANTITY, L_PRICE, L_COUNT };
 
 static const int64_t units5_bound = 1000000000;
 static const int64_t units10_per_cent = 100000000;
@@ -30,11 +30,11 @@ typedef struct {
 } payment_t;
 
 typedef struct {
-    int64_t qty5;
+    int64_t quantity5;
     int64_t price5;
     bool normal;
     bool tip;
-    bool qty_ok;
+    bool quantity_ok;
     bool price_ok;
 } line_t;
 
@@ -53,7 +53,7 @@ static const char *const receipt_keys[K_COUNT] = {
 static const char *const payment_keys[P_COUNT] = {"PaymentPayTypeID", "PaymentSum"};
 
 static const char *const line_keys[L_COUNT] = {
-    "OperationSaleItemStatus", "SaleItemInventoryID", "OperationSaleItemQty", "OperationSaleItemPrice"};
+    "OperationSaleItemStatus", "SaleItemInventoryID", "OperationSaleItemPMUQuantity", "OperationSaleItemPrice"};
 
 static bool held(const uint32_t *ids, uint8_t count, uint32_t value) {
     uint8_t index;
@@ -91,7 +91,7 @@ static icash_take_t line_field(icash_walk_t *walk, void *item, uint8_t key, jpul
     bool text_ok = icash_value_string(&walk->reader, kind, &text);
     if (key == L_STATUS) line->normal = text_ok && icash_text_is(text, "NORMAL");
     if (key == L_INVENTORY) line->tip = text_ok && tip_inventory(&walk->session->map, text);
-    if (key == L_QTY) line->qty_ok = units_of(&walk->reader, kind, &line->qty5);
+    if (key == L_QUANTITY) line->quantity_ok = units_of(&walk->reader, kind, &line->quantity5);
     if (key == L_PRICE) line->price_ok = units_of(&walk->reader, kind, &line->price5);
     return ICASH_TAKE_SKIP;
 }
@@ -118,7 +118,7 @@ static void apply_payment(icash_walk_t *walk, receipt_row_t *row, const void *it
 }
 
 static int64_t line_cents(const line_t *line) {
-    int64_t product = line->qty5 * line->price5;
+    int64_t product = line->quantity5 * line->price5;
     int64_t magnitude = product < 0 ? -product : product;
     int64_t cents = magnitude / units10_per_cent;
     if ((magnitude % units10_per_cent) * 2 >= units10_per_cent) cents++;
@@ -133,7 +133,7 @@ static void apply_line(icash_walk_t *walk, receipt_row_t *row, const void *item,
     const line_t *line = item;
     (void)walk;
     if (!line->normal || !line->tip) return;
-    if (repeated || !line->qty_ok || !line->price_ok || !within(line->qty5, units5_bound) ||
+    if (repeated || !line->quantity_ok || !line->price_ok || !within(line->quantity5, units5_bound) ||
         !within(line->price5, units5_bound)) {
         row->bad = true;
         return;

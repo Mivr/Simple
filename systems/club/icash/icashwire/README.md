@@ -143,8 +143,10 @@ RECEIPT: register by `OperationCashRegisterID` (door 1, bar 2, anything else 3);
 `other` sum `|PaymentSum|` of `OperationPayments` by `PaymentPayTypeID` (missing or unknown type is other), each
 capped at `INT32_MAX`; a payment without a valid sum skips the receipt. The tip sums, over `OperationSaleItems` with
 `OperationSaleItemStatus` `NORMAL` and `SaleItemInventoryID` equal to a tip item, `q5 x p5 / 10^8` rounded half away
-from zero (`q5` = `OperationSaleItemQty` in 10^-5, `p5` = `OperationSaleItemPrice` in 10^-5 EUR, each at most 10^9
-in size, else the receipt is skipped); then its absolute value, at most `cash + card + other`. A complete receipt
+from zero (`q5` = `OperationSaleItemPMUQuantity` in 10^-5, a decimal string such as `1.00000`; `p5` =
+`OperationSaleItemPrice` in 10^-5 EUR; each at most 10^9 in size); a tip line whose quantity or price is missing,
+null, not a decimal or over that size skips the receipt, so a tip is never read as zero. Lines that are not tip
+lines are not read further. Then the tip's absolute value, at most `cash + card + other`. A complete receipt
 needs a valid `OperationCompleteDate` (`icash_local_utc`), and its night is the night of that time; an open or void
 one has `complete_utc` 0 and the night of `OperationPosCompleteDate`, else `OperationCompleteDate`, else
 `OperationCreateDate`. `done.status` is the status put, or `ICASH_FETCHED_SKIPPED` with `done.skipped` 1.
@@ -157,12 +159,12 @@ COMPLETED, DELETED: id of the last row whose id was read; OPEN: the last id list
 
 ## Readings of the contract
 
-- The receipt line fields for quantity and unit price are named `OperationSaleItemQty` and `OperationSaleItemPrice`.
-  The contract and the notes do not name them; check them with item 9 of the live checklist.
 - A list answer whose `data` or `data.Data` is missing is `MALFORMED`, not an empty last page: an empty last page of
   a catalog pull would mark every remaining item gone. The vendor sends `Data: []` past the end.
 - `last_id` of OPEN follows the listed ids, so the next page's chunks chain from the last listed receipt.
 - `Bad signature or nonce` is matched exactly, like the session texts.
+- The contract does not name the receipt line fields for quantity and unit price. `OperationSaleItemPMUQuantity`
+  and `OperationSaleItemPrice` were confirmed from live answers on 2026-11-29.
 
 ## Layout
 
