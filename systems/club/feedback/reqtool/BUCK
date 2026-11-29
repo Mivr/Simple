@@ -1,10 +1,17 @@
-load("@gate//rules:c.bzl", "c_library")
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
 
 c_library(
     name = "reqtool",
     srcs = glob(["src/*.c"]),
-    headers = ["reqtool.h"],
-    deps = [],
+    headers = ["reqtool.h"] + glob(["src/*.h"]),
+    deps = [
+        "//lib/base/core:core",
+        "//lib/ds/textparts:textparts",
+        "//lib/fmt/eutime:eutime",
+        "//lib/fmt/jdom:jdom",
+        "//lib/fmt/mcp:mcp",
+        "//lib/rt/ev:ev",
+    ],
     exported_deps = [
         "//systems/club/base/kit:kit",
         "//systems/club/feedback/requests:requests",
@@ -12,3 +19,44 @@ c_library(
     ],
     visibility = ["PUBLIC"],
 )
+
+c_library(
+    name = "rtfx",
+    srcs = [],
+    headers = ["tests/rtfx.h"],
+    deps = [],
+    exported_deps = [
+        ":reqtool",
+        "//systems/club/base/hub:hub",
+    ],
+)
+
+_TEST_DEPS = [
+    ":reqtool",
+    ":rtfx",
+    "//lib/base/core:core",
+    "//lib/fmt/jdom:jdom",
+    "//systems/club/base/hub:hub",
+]
+
+_FIXTURE = ["tests/rtfx.c"]
+
+c_test(name = "reqtool_create_test", srcs = ["tests/reqtool_create_test.c"] + _FIXTURE, deps = _TEST_DEPS)
+
+c_test(name = "reqtool_list_test", srcs = ["tests/reqtool_list_test.c"] + _FIXTURE, deps = _TEST_DEPS)
+
+c_test(name = "reqtool_get_test", srcs = ["tests/reqtool_get_test.c"] + _FIXTURE, deps = _TEST_DEPS)
+
+c_test(name = "reqtool_write_test", srcs = ["tests/reqtool_write_test.c"] + _FIXTURE, deps = _TEST_DEPS)
+
+c_test(name = "reqtool_status_test", srcs = ["tests/reqtool_status_test.c"] + _FIXTURE, deps = _TEST_DEPS)
+
+c_test(name = "reqtool_args_test", srcs = ["tests/reqtool_args_test.c"] + _FIXTURE, deps = _TEST_DEPS)
+
+c_test(
+    name = "reqtool_table_test",
+    srcs = ["tests/reqtool_table_test.c"] + _FIXTURE,
+    deps = _TEST_DEPS + ["//lib/fmt/mcp:mcp"],
+)
+
+c_fuzz(name = "reqtool_args_fuzz", srcs = ["tests/reqtool_args_fuzz.c"] + _FIXTURE, deps = _TEST_DEPS)
