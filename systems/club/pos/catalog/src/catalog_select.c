@@ -1,53 +1,133 @@
-#include "systems/club/pos/catalog/catalog.h"
+#include <string.h>
+
+#include "systems/club/pos/catalog/src/catalog_internal.h"
 
 bool pos_menu_read(const pos_slice_t *catalog) {
-    (void)catalog;
+    uint32_t slot;
+    if (catalog == NULL) return false;
+    for (slot = 0; slot < POS_ITEMS_CAP; slot++) {
+        if (catalog->items[slot].key != 0 && (catalog->items[slot].flags & POS_FLAG_PULLED) != 0) return true;
+    }
     return false;
 }
 
 uint32_t pos_key_of_pos_id(const pos_slice_t *catalog, uint32_t pos_id) {
-    (void)catalog;
-    (void)pos_id;
-    return 0;
+    uint32_t slot;
+    if (catalog == NULL || pos_id == 0) return 0;
+    slot = pos_item_at_pos_id(catalog, pos_id);
+    return slot == POS_MISSING ? 0 : catalog->items[slot].key;
 }
 
 bool pos_view(const pos_slice_t *catalog, uint32_t key, pos_view_t *out) {
-    (void)catalog;
-    (void)key;
-    (void)out;
-    return false;
+    uint32_t slot;
+    if (catalog == NULL || key == 0 || out == NULL) return false;
+    slot = pos_item_at(catalog, key);
+    if (slot == POS_MISSING) return false;
+    pos_view_at(catalog, slot, out);
+    return true;
+}
+
+static bool listed(const pos_view_t *view, const pos_query_t *query) {
+    if (query == NULL) return view->sale == POS_SALE_ON;
+    if (!query->include_retired && view->sale != POS_SALE_ON) return false;
+    if (query->group != 0 && !pos_view_has_group(view, query->group)) return false;
+    return query->search.len == 0 || pos_fold_contains(view->name, query->search);
+}
+
+static int item_order(const pos_slice_t *catalog, uint32_t left, uint32_t right) {
+    pos_view_t first, second;
+    int order;
+    pos_view_at(catalog, left, &first);
+    pos_view_at(catalog, right, &second);
+    if ((first.n_groups == 0) != (second.n_groups == 0)) return first.n_groups == 0 ? 1 : -1;
+    if (first.n_groups != 0) {
+        order = pos_text_order(pos_group_name(catalog, first.groups[0]), pos_group_name(catalog, second.groups[0]));
+        if (order != 0) return order;
+    }
+    order = pos_text_order(first.name, second.name);
+    if (order != 0) return order;
+    if (first.key == second.key) return 0;
+    return first.key < second.key ? -1 : 1;
 }
 
 size_t pos_list(const pos_slice_t *catalog, const pos_query_t *query, uint32_t *keys, size_t cap) {
-    (void)catalog;
-    (void)query;
-    (void)keys;
-    (void)cap;
-    return 0;
+    size_t count = 0, index;
+    uint32_t slot;
+    pos_view_t view;
+    if (catalog == NULL || keys == NULL || cap == 0) return 0;
+    for (slot = 0; slot < POS_ITEMS_CAP; slot++) {
+        if (catalog->items[slot].key == 0) continue;
+        pos_view_at(catalog, slot, &view);
+        if (listed(&view, query)) count = pos_insert_sorted(catalog, item_order, keys, count, cap, slot);
+    }
+    for (index = 0; index < count; index++) keys[index] = catalog->items[keys[index]].key;
+    return count;
 }
 
 core_str_t pos_group_name(const pos_slice_t *catalog, uint32_t group) {
-    (void)catalog;
-    (void)group;
-    return (core_str_t){NULL, 0};
+    uint32_t slot;
+    if (catalog == NULL || group == 0) return pos_empty_text();
+    slot = pos_group_at(catalog, group);
+    if (slot == POS_MISSING) return pos_empty_text();
+    return pos_text(catalog->groups[slot].name, POS_NAME_BYTES);
 }
 
 uint32_t pos_group_by_name(const pos_slice_t *catalog, core_str_t name) {
-    (void)catalog;
-    (void)name;
-    return 0;
+    uint32_t slot, best = 0;
+    if (catalog == NULL) return 0;
+    for (slot = 0; slot < POS_GROUPS_CAP; slot++) {
+        const pos_group_t *group = &catalog->groups[slot];
+        if (group->group == 0 || (best != 0 && group->group > best)) continue;
+        if (pos_fold_equal(pos_text(group->name, POS_NAME_BYTES), name)) best = group->group;
+    }
+    return best;
+}
+
+static void count_sales(const pos_slice_t *catalog, uint32_t group, pos_group_info_t *out) {
+    uint32_t slot;
+    pos_view_t view;
+    for (slot = 0; slot < POS_ITEMS_CAP; slot++) {
+        if (catalog->items[slot].key == 0) continue;
+        pos_view_at(catalog, slot, &view);
+        if (!pos_view_has_group(&view, group)) continue;
+        if (view.sale == POS_SALE_ON) out->on_sale++;
+        if (view.sale == POS_SALE_RETIRED) out->retired++;
+    }
 }
 
 bool pos_group_info(const pos_slice_t *catalog, uint32_t group, pos_group_info_t *out) {
-    (void)catalog;
-    (void)group;
-    (void)out;
-    return false;
+    uint32_t slot, source;
+    if (catalog == NULL || group == 0 || out == NULL) return false;
+    slot = pos_group_at(catalog, group);
+    if (slot == POS_MISSING) return false;
+    memset(out, 0, sizeof *out);
+    out->group = group;
+    out->flags = catalog->groups[slot].flags;
+    out->name = pos_text(catalog->groups[slot].name, POS_NAME_BYTES);
+    count_sales(catalog, group, out);
+    source = pos_default_source(catalog, group);
+    if (source != POS_MISSING) {
+        out->tax_group = catalog->items[source].tax_group;
+        out->unit = catalog->items[source].unit;
+    }
+    return true;
+}
+
+static int group_order(const pos_slice_t *catalog, uint32_t left, uint32_t right) {
+    const pos_group_t *first = &catalog->groups[left], *second = &catalog->groups[right];
+    int order = pos_text_order(pos_text(first->name, POS_NAME_BYTES), pos_text(second->name, POS_NAME_BYTES));
+    if (order != 0) return order;
+    if (first->group == second->group) return 0;
+    return first->group < second->group ? -1 : 1;
 }
 
 size_t pos_group_list(const pos_slice_t *catalog, uint32_t *groups, size_t cap) {
-    (void)catalog;
-    (void)groups;
-    (void)cap;
-    return 0;
+    size_t count = 0, index;
+    uint32_t slot;
+    if (catalog == NULL || groups == NULL || cap == 0) return 0;
+    for (slot = 0; slot < POS_GROUPS_CAP; slot++) {
+        if (catalog->groups[slot].group != 0) count = pos_insert_sorted(catalog, group_order, groups, count, cap, slot);
+    }
+    for (index = 0; index < count; index++) groups[index] = catalog->groups[groups[index]].group;
+    return count;
 }
