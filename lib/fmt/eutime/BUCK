@@ -1,0 +1,12 @@
+load("@gate//rules:c.bzl", "c_library")
+
+c_library(
+    name = "eutime",
+    srcs = ["src/eutime.c"],
+    headers = ["eutime.h"],
+    deps = [],
+    exported_deps = [
+        "//lib/base/core:core",
+    ],
+    visibility = ["PUBLIC"],
+)

@@ -1,0 +1,186 @@
+# Wave 2: write tools, more subsystems, adapters to outside systems
+
+*2026-11-29 · shared contracts for parallel tasks · orchestrator document*
+
+Wave 1 gave a server with one read-only tool over one module. Wave 2 makes `clubd` the central system: tools that
+write, seven subsystems, and adapters inside `clubd` that mirror outside systems and send changes back to them.
+
+This file fixes what every task shares. Each subsystem has its own contract file in [wave2/](wave2/).
+
+## 1. Shape
+
+```
+client ──HTTPS──▶ sign-in proxy ──▶ clubd
+                                     ├─ subsystems (pure): calendar, people, feedback, reservations,
+                                     │    money, staff, pos
+                                     ├─ adapter subsystems (pure): one per outside system
+                                     ├─ base: kit (shared types), hub (modules → one runtime)
+                                     └─ root: log, listener, timer, HTTPS client, credentials
+```
+
+- **Every change is first a fact in the log of `clubd`.** Outside systems follow.
+- **A subsystem** is `systems/club/<subsystem>/` with a state module and a tool module, as `calendar` has `cal`
+  and `caltool`.
+- **An adapter subsystem** has a wire module (stateless codec: builds one request, turns one response into command
+  records) and a sync module (a state machine that decides the next call). `root` does the network exchange.
+- **Mirror in:** the adapter pulls and issues "set" commands to the owning subsystem.
+- **Changes out:** a tool records a change request in the owning subsystem. Tools show the mirror with waiting
+  changes applied on top, marked as not yet applied outside. The adapter pushes, and the change ends as applied or
+  failed with a reason.
+- **Who wins:** a waiting change beats what the mirror brings. With no waiting change, an outside edit is accepted
+  into the mirror.
+
+## 2. Rules for every task
+
+- [AGENTS.md](../AGENTS.md) and `gate/AGENTS.md` apply in full. One task, one worktree, one branch.
+- Touch only the paths your task lists. Public headers are the contract: names, types, constants and signatures
+  are fixed. If one cannot work, stop and report; do not change it on your own.
+- Static memory, no allocation, no recursion, every return value checked, files at most 500 lines.
+- **Style:** no comments, no macros (only those of `gate/ctest/ctest.h`, in tests), `#pragma once`, functions of
+  about 25 lines or fewer, `enum` or `static const` for constants. The contract goes into names and types, then
+  into tests named after the behaviour they prove, then into a short `README.md` in the module directory.
+- Code that reads outside input (JSON from a client or from an outside system) ships a `c_fuzz` target.
+- This repository is public: every fixture value is invented. Field names of outside systems are fine.
+- Done means: your targets pass in `toolchains//:linux_release` and `toolchains//:linux_san`, every result line is
+  `pass`, and the whole tree still passes in both.
+
+## 3. Events
+
+The envelope is `ev_t` of `lib/rt/ev`: 24-byte header, 72-byte payload.
+
+**Type ids.** A subsystem owns 256 ids from its base in `systems/club/base/kit/kit.h` (`CLUB_BASE_*`). New
+subsystems place commands from `base + CLUB_COMMANDS_AT`, facts from `base + CLUB_FACTS_AT` and signals from
+`base + CLUB_SIGNALS_AT`. `calendar` keeps the ids it has. An id, once in a log, is never reused or re-laid-out; a
+changed payload gets a new id.
+
+| Kind | Class | Enters as | Leaves as |
+|---|---|---|---|
+| Command | `EV_EPHEMERAL` | input (tool, adapter, import) | nothing; a reactor answers it with facts |
+| Fact | `EV_DURABLE` | emitted by a reactor; input on replay | appended to the log |
+| Signal | `EV_EPHEMERAL` | emitted by a reactor, or input from `root` | handed to `root` when no reactor consumes it |
+
+**Rules for reactors and folds.**
+
+1. A command is answered by exactly one reactor, with at most 8 events. A refused command is answered with the
+   subsystem's `*_REJECTED` fact carrying a reason code, never with silence.
+2. **A reactor that emits facts consumes only commands and signals, never facts.** On replay every fact is fed in
+   again as an input; a reactor that turned facts into facts would write them twice.
+3. Folds consume facts only. A fold is a pure function of (slice, event): no clock, no I/O.
+4. Ranks: domain reactors `CLUB_RANK_DOMAIN`, sync reactors `CLUB_RANK_SYNC`, root `CLUB_RANK_ROOT`.
+5. Payload structs have no implicit padding and are pinned with `_Static_assert` on size and offsets.
+6. Money is integer euro cents. Times are Unix seconds UTC. A night is the local date, as days since 1970-01-01,
+   of a moment minus 12 hours (`lib/fmt/eutime`, `CLUB_UTC_OFFSET_S`).
+7. Mirrored records keep the outside id. A UUID is 16 raw bytes. A numeric outside id and a counter born in
+   `clubd` are stored with `club_id_from_u32` when a 16-byte id is needed.
+8. "Set" facts are idempotent: the same set twice leaves the slice byte-identical.
+9. Secrets never enter an event or a slice.
+
+**Slices.** A subsystem owns four slice ids from its `CLUB_SLICE_*` base. Keep a slice small: the runtime copies
+and compares a slice around each fold call until task T20B removes that. Aim for 256 KB or less per slice and put
+long text in a slice of its own, so short facts do not pay for it. Every capacity is an `enum` constant, every
+"full" case is a rejection reason with a test.
+
+**Who and when.** `root` appends one `CLUB_CALLED` fact (person, tool, wall time) before the facts of every tool
+call that writes; they share the header field `corr`. A module puts a person id or a time in its own payload only
+when one of its selectors needs it.
+
+## 4. `systems/club/base/kit`
+
+Header-only contracts plus id helpers. The header in the tree is the contract; in words:
+
+- `club_module_t`: what a state module exports for composition: its type table, its folds (slice id, slice bytes,
+  consumed types) and its reactors (consumed types, slices read, emitted types, `max_emit`, rank). Every state
+  module exports one `const club_module_t <module>_module`.
+- `club_toolset_t`: what a tool module exports: its `mcp_tool_t` table, the size of its context struct and a
+  `bind` function that fills the context from a `club_env_t`. Every tool module exports one
+  `const club_toolset_t <module>_toolset`.
+- `club_env_t`: what a tool sees: `slices` (read any registered slice by id), `sink` (submit one command, get back
+  the facts it produced), `call` (the person calling and the wall time, refreshed by `root` before each call).
+- `club_submit`: runs one command to completion. `CLUB_SUBMIT_OK` means the facts are in the log; the tool reads
+  them to learn the outcome (a new id, or a rejection reason). The tool then answers from the slices, which
+  already include the change.
+- Root signals: `CLUB_TICK` (about once a second and after every tool call that writes), `CLUB_SYNC_NOW`,
+  `CLUB_NET_WANTED` (emitted by a sync reactor: adapter, operation, call number, deadline, 56 argument bytes),
+  `CLUB_NET_DONE` (input from `root` after the exchange: outcome, HTTP status, number of commands issued).
+
+A tool that needs several commands for one user action (a record and its text parts) submits the record first.
+
+## 5. `lib/ds/textparts`
+
+Text longer than a payload travels as parts of at most 52 bytes, one part per event, in order.
+
+- `textparts_count(text)`: number of parts; 0 for empty text or text that needs more than 255 parts.
+- `textparts_make(text, part, out)`: fills `part`, `n_parts`, `len` and `text` of part number `part`. Cuts fall on
+  UTF-8 character boundaries. `owner` and `field` are left zero for the caller.
+- `textparts_apply(state, dst, cap, part)`: part 0 restarts the text; part k is accepted only after part k-1 of
+  the same count; a part that does not fit `cap` is refused and the state is unchanged. Returns
+  `TEXTPARTS_COMPLETE` on the last part.
+- `textparts_text(state, dst)`: the text when complete, otherwise empty.
+
+A module that stores text declares its own command and fact ids whose payload is `textparts_part_t`, and says
+what `field` means. Text of 52 bytes or less may sit inline in the module's own payload instead.
+
+## 6. Changes to existing modules
+
+| Task | Module | Change |
+|---|---|---|
+| T201 | `lib/fmt/mcp` | `mcp_tool_t` gains `uint8_t flags` (`MCP_TOOL_READ_ONLY = 1`, `MCP_TOOL_DESTRUCTIVE = 2`, `MCP_TOOL_IDEMPOTENT = 4`), written as tool annotations. `mcp_server_t` holds toolsets (`tools`, `n_tools`, `ctx` each) instead of one table and one context. The tool function signature does not change. |
+| T201 | new `lib/fmt/claims` | Reads one string claim from the payload of a compact JWT without checking the signature. |
+| T204 | new `systems/club/base/hub` | Builds one validated runtime from a list of `club_module_t`, owns the slice memory, runs one input to completion, hands facts and signals to its caller, replays facts with all outputs discarded. Pure: no I/O. |
+| T204 | `systems/club/root/app` | Uses `hub`. Resolves the caller's email to a person (adding the person on first sight), writes `CLUB_CALLED`, binds the toolsets. A failed log append stops the process; the slice undo copy goes away. |
+| T205 | `systems/club/root/app`, `clubd` | Ticks, the executor for `CLUB_NET_WANTED`, the credentials file, import into the running service. |
+| T206 | `systems/club/calendar` | Series on events (see below). |
+| T20B | `lib/rt/rxwire`, `lib/rt/rxindex`, `lib/rt/rx` | 256 types in a wiring instead of 128; slice version tracking can be switched off. |
+
+## 7. Fixed interfaces between subsystems
+
+A subsystem reads another's slice only through that module's selector functions. These are fixed here so the
+subsystems can be designed in parallel; each owner may add more.
+
+```c
+uint32_t people_by_email(const people_slice_t *s, core_str_t email);
+bool people_exists(const people_slice_t *s, uint32_t person);
+core_str_t people_name(const people_slice_t *s, uint32_t person);
+
+const cal_entry_t *cal_event(const cal_slice_t *s, const uint8_t id[16]);
+size_t cal_events_between(const cal_slice_t *s, int64_t from_utc, int64_t to_utc, const cal_entry_t **out, size_t cap);
+bool cal_event_series(const cal_slice_t *s, const uint8_t id[16], uint8_t series[16]);
+core_str_t cal_series_name(const cal_slice_t *s, const uint8_t series[16]);
+```
+
+Person id 0 means "nobody". `people_slice_t` is slice `CLUB_SLICE_PEOPLE`; `cal_slice_t` is `CLUB_SLICE_CALENDAR`.
+
+## 8. Tools
+
+- Names are `verb_noun` in lower snake case. Titles and descriptions are English and say what the tool does, what
+  it needs and what it does not do. A write tool's description says whether the change is immediate or waits for
+  an outside system.
+- A tool takes a night as `date` (`YYYY-MM-DD`, the local date the night starts) and an event as `event_id` (UUID
+  text). Where both make sense, either is accepted.
+- Output is plain text built like `caltool` does it: one record per line or short block, stable field order, ids
+  included so the next call can use them, and a first line that states the count or the outcome.
+- A write tool answers with the outcome first ("Added.", "Requested; not yet on the POS.", "Refused: table B3 is
+  taken."), then the record as it now is.
+- Every tool declares its flags. A tool that changes anything is not read-only; a tool that removes or cancels is
+  destructive.
+- Arguments are validated before any command is submitted; a bad argument is a tool error that names the argument.
+
+## 9. Tests every state module ships
+
+Layout (sizes and offsets), fold per fact, reactor per command including every rejection reason, capacity (the
+last free slot, then full), idempotent set, replay (feeding the produced facts into a zeroed slice gives the same
+bytes), and one test through the real runtime with the module's `club_module_t`.
+
+## 10. Subsystems
+
+| Subsystem | Contract | State module | Tool module |
+|---|---|---|---|
+| `calendar` | [wave2/calendar.md](wave2/calendar.md) | `cal` | `caltool` |
+| `people` | [wave2/people.md](wave2/people.md) | `people` | `peopletool` |
+| `feedback` | [wave2/feedback.md](wave2/feedback.md) | `requests` | `reqtool` |
+| `reservations` | [wave2/reservations.md](wave2/reservations.md) | `resv` | `resvtool` |
+| `money` | [wave2/money.md](wave2/money.md) | `sales`, `forecast` | `moneytool` |
+| `staff` | [wave2/staff.md](wave2/staff.md) | `shifts` | `shifttool` |
+| `pos` | [wave2/pos.md](wave2/pos.md) | `catalog` | `postool` |
+| adapters | [wave2/adapters.md](wave2/adapters.md) | wire and sync modules | `synctool` |
+| platform | [wave2/platform.md](wave2/platform.md) | `hub`, `claims`, `httpsx` | - |
