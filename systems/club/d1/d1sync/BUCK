@@ -1,4 +1,4 @@
-load("@gate//rules:c.bzl", "c_library")
+load("@gate//rules:c.bzl", "c_library", "c_test")
 
 c_library(
     name = "d1sync",
@@ -16,3 +16,38 @@ c_library(
     ],
     visibility = ["PUBLIC"],
 )
+
+c_library(
+    name = "d1fx",
+    srcs = [],
+    headers = ["tests/d1fx.h"],
+    deps = [],
+    exported_deps = [
+        ":d1sync",
+        "//systems/club/base/hub:hub",
+    ],
+)
+
+_DEPS = [":d1sync", ":d1fx"]
+
+_FX = ["tests/d1fx.c", "tests/d1site.c", "tests/d1serve.c", "tests/d1unit.c"]
+
+c_test(name = "d1sync_layout_test", srcs = ["tests/d1sync_layout_test.c"] + _FX, deps = _DEPS)
+
+c_test(name = "d1sync_fold_test", srcs = ["tests/d1sync_fold_test.c"] + _FX, deps = _DEPS)
+
+c_test(name = "d1sync_end_test", srcs = ["tests/d1sync_end_test.c"] + _FX, deps = _DEPS)
+
+c_test(name = "d1sync_verdict_test", srcs = ["tests/d1sync_verdict_test.c"] + _FX, deps = _DEPS)
+
+c_test(name = "d1sync_next_test", srcs = ["tests/d1sync_next_test.c"] + _FX, deps = _DEPS)
+
+c_test(name = "d1sync_react_test", srcs = ["tests/d1sync_react_test.c"] + _FX, deps = _DEPS)
+
+c_test(name = "d1sync_table_test", srcs = ["tests/d1sync_table_test.c"] + _FX, deps = _DEPS)
+
+c_test(name = "d1sync_start_test", srcs = ["tests/d1sync_start_test.c"] + _FX, deps = _DEPS)
+
+c_test(name = "d1sync_push_test", srcs = ["tests/d1sync_push_test.c"] + _FX, deps = _DEPS)
+
+c_test(name = "d1sync_trouble_test", srcs = ["tests/d1sync_trouble_test.c"] + _FX, deps = _DEPS)
