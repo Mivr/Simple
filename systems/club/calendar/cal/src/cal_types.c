@@ -18,7 +18,7 @@ const ev_type_t cal_types[] = {
 
 const size_t cal_n_types = sizeof(cal_types) / sizeof(cal_types[0]);
 
-_Static_assert(sizeof(cal_types) / sizeof(cal_types[0]) == 11, "five commands and six facts");
+_Static_assert(sizeof(cal_types) / sizeof(cal_types[0]) == CAL_TYPE_ROWS, "five commands and six facts");
 
 const ev_type_t *cal_row(uint16_t id) {
     size_t i;

@@ -7,10 +7,12 @@ c_library(
     deps = [
         "//lib/base/core:core",
         "//lib/fmt/jdom:jdom",
+        "//lib/fmt/eutime:eutime",
         "//lib/fmt/jw:jw",
     ],
     exported_deps = [
         "//lib/fmt/mcp:mcp",
+        "//systems/club/base/kit:kit",
         "//systems/club/calendar/cal:cal",
     ],
     visibility = ["PUBLIC"],
