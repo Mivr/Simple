@@ -1,10 +1,10 @@
-load("@gate//rules:c.bzl", "c_library")
+load("@gate//rules:c.bzl", "c_library", "c_test")
 
 c_library(
     name = "shifts",
     srcs = glob(["src/*.c"]),
     headers = ["shifts.h"] + glob(["src/*.h"]),
-    deps = [],
+    deps = ["//systems/club/people/people:people"],
     exported_deps = [
         "//lib/base/core:core",
         "//lib/rt/ev:ev",
@@ -13,4 +13,50 @@ c_library(
         "//systems/club/calendar/cal:cal",
     ],
     visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "shifts_testkit",
+    srcs = [],
+    headers = ["tests/sfx.h"],
+    deps = [],
+    exported_deps = [
+        ":shifts",
+        "//systems/club/calendar/cal:cal",
+        "//systems/club/people/people:people",
+    ],
+)
+
+_FX = ["tests/sfx.c", "tests/sfx_make.c", "tests/sfx_scene.c", "tests/sfx_wire.c"]
+
+_FX_DEPS = [
+    ":shifts",
+    ":shifts_testkit",
+    "//systems/club/calendar/cal:cal",
+    "//systems/club/people/people:people",
+]
+
+c_test(name = "shifts_layout_test", srcs = ["tests/shifts_layout_test.c"] + _FX, deps = _FX_DEPS)
+c_test(name = "shifts_fold_test", srcs = ["tests/shifts_fold_test.c"] + _FX, deps = _FX_DEPS)
+
+c_test(name = "shifts_react_defaults_test", srcs = ["tests/shifts_react_defaults_test.c"] + _FX, deps = _FX_DEPS)
+
+c_test(name = "shifts_react_assign_test", srcs = ["tests/shifts_react_assign_test.c"] + _FX, deps = _FX_DEPS)
+
+c_test(name = "shifts_react_keys_test", srcs = ["tests/shifts_react_keys_test.c"] + _FX, deps = _FX_DEPS)
+
+c_test(name = "shifts_select_test", srcs = ["tests/shifts_select_test.c"] + _FX, deps = _FX_DEPS)
+
+c_test(name = "shifts_capacity_test", srcs = ["tests/shifts_capacity_test.c"] + _FX, deps = _FX_DEPS)
+
+c_test(name = "shifts_cases_test", srcs = ["tests/shifts_cases_test.c"] + _FX, deps = _FX_DEPS)
+
+c_test(name = "shifts_freeze_test", srcs = ["tests/shifts_freeze_test.c"] + _FX, deps = _FX_DEPS)
+
+c_test(name = "shifts_replay_test", srcs = ["tests/shifts_replay_test.c"] + _FX, deps = _FX_DEPS)
+
+c_test(
+    name = "shifts_rx_test",
+    srcs = ["tests/shifts_rx_test.c"] + _FX,
+    deps = _FX_DEPS + ["//lib/rt/rx:rx", "//lib/rt/elog:elog", "//lib/rt/rxindex:rxindex"],
 )
