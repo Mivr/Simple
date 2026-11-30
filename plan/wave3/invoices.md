@@ -415,7 +415,7 @@ may be NULL or have a NULL `status`: every request then counts as unknown.
 | `invoices_should_notify(slice, texts, ledger, requests, id, today)` | 4.7 rules 1..7 | false |
 | `invoices_waiting(slice, include_unreadable, skip, out, cap, &matched)` | ids, ascending, whose effective state is `new`, and with the flag also `unreadable` ones without verdict or correction; skipping `skip`, at most `cap`; `matched` = all | 0, `matched` 0 |
 | `invoices_list(slice, texts, ledger, requests, filter, skip, out, cap, &matched)` | ids, ascending, that pass the filter, as `invoices_waiting` pages | NULL filter or from > to (both set): 0 |
-| `invoices_of_request(slice, request, out, cap)` | ids linked to that request, ascending; the return value counts all, at most `cap` written | 0 |
+| `invoices_of_request(slice, request, out, cap)` | ids whose stored link is that request (also when it is cancelled, 4.6 "live link"), ascending; the return value counts all, at most `cap` written; for bank's request views | 0 |
 | `invoices_of_ledger_entry(slice, entry, out, cap)` | the same for a cash ledger entry | 0 |
 | `invoices_cash_candidates(slice, ledger, id, entries, cap)` | for a `read` record with a positive euro gross: cash ledger entries not voided, direction out, kind expense, amount = that euro gross, night from issue day - 2 to (due day, else issue day) + 7, not linked to any invoice; ordered by distance of the night from the issue day, then id; at most `cap` | 0 |
 | `invoices_text(texts, id, field)` | the complete text of a slot field (1, 3, 6, 17..20) | empty |
@@ -429,14 +429,18 @@ compared case-insensitively, other bytes exactly).
 
 **Live link** (for `ALREADY_LINKED`): a request whose status is requested or paid; a cash entry not voided;
 elsewhere. A link to a cancelled request or a voided entry is dead: the invoice counts as unpaid and a new link may
-replace it.
+replace it. A cancelled request's links are **not cleared** (no fact is written when a request is cancelled; bank
+owns that): they stay as they are, are ignored for the pay state and the notification, show as `unpaid; request
+<r> was cancelled`, and are overwritten by the next `set_payment` (a new request, a cash entry or elsewhere) or
+removed by an unlink. `invoices_of_request` therefore also lists the invoices of a cancelled request until they are
+linked elsewhere.
 
 ### 4.7 The unpaid notification (ruling 3)
 
 `invoices_tick` consumes `CLUB_TICK`. today = `eutime_local_day(tick.now_utc, CLUB_UTC_OFFSET_S)`. For ids 1, 2, …
-it raises for each invoice for which `invoices_should_notify` is true and `notify_raised(notify slice,
-NOTIFY_KIND_INVOICE_UNPAID, club_id_from_u32(id))` is false, and stops after `INVOICES_RAISE_PER_TICK` (2). The
-rest waits for the next tick. `invoices_should_notify` is true when all hold:
+it raises for the first invoice for which `invoices_should_notify` is true and `notify_raised(notify slice,
+NOTIFY_KIND_INVOICE_UNPAID, club_id_from_u32(id))` is false, and stops: `INVOICES_RAISE_PER_TICK` is 1 (wave3 3,
+one raise per input). The rest waits for the next ticks. `invoices_should_notify` is true when all hold:
 
 1. the effective state is `read` and the kind is `invoice` or `debit_note`;
 2. `invoices_pay_state` is `UNPAID` (a requested payment is not overdue here; bank raises its own kind);
@@ -449,7 +453,7 @@ rest waits for the next tick. `invoices_should_notify` is true when all hold:
 
 The implementation evaluates the cheap rules first (state, kind, dates from the record), then the pay state, the
 twin and `notify_raised`. `NOTIFY_RAISE` payload: `kind` 0x0E01, `subsystem` `INVOICES_SUBSYSTEM` (0x0E), `night` =
-due, `subject` = `club_id_from_u32(id)`, `amount_cents` = `invoices_gross_cents`, `title` = `Unpaid invoice ` + the
+due, `raised_utc` = the tick's `now_utc` (as `uint32_t`), `subject` = `club_id_from_u32(id)`, `amount_cents` = `invoices_gross_cents`, `title` = `Unpaid invoice ` + the
 number (or `#<id>` when it has none), cut to 32 bytes on a UTF-8 boundary, zero padded; reserved bytes zero; `corr`
 and `mono_ms` of the tick. A tick also emits nothing when the slices are missing.
 
@@ -458,7 +462,7 @@ and `mono_ms` of the tick. A tick also emits nothing when the slices are missing
 Folds: `invoices_fold` on `INVOICES_SLICE` (`invoices.core`, `in` = the seven facts) and `invoices_texts_fold` on
 `INVOICES_TEXTS_SLICE` (`invoices.texts`, `in` = every fact but `rejected`). Reactors: `invoices_react`
 (`invoices`, `in` = the six commands, `emits` = the seven facts, `max_emit` 1) and `invoices_tick`
-(`invoices.unpaid`, `in` = `CLUB_TICK`, `emits` = `NOTIFY_RAISE`, `max_emit` 2), both `CLUB_RANK_DOMAIN`, both with
+(`invoices.unpaid`, `in` = `CLUB_TICK`, `emits` = `NOTIFY_RAISE`, `max_emit` 1), both `CLUB_RANK_DOMAIN`, both with
 `reads` = `INVOICES_SLICE`, `INVOICES_TEXTS_SLICE`, `LEDGER_SLICE`, notify's slice and the payreq slice. The stub
 lists the first three; the implementer adds the other two (and the BUCK deps) once the notify and bank headers are
 merged, by the names those headers give. The stub `src/invoices_types.c` holds the real rows.
@@ -959,7 +963,7 @@ byte and one more; each fold rule including a fact applied twice and an id gap; 
 `cap`, `matched` and bad input; pay state for each link and status with a fake `invoices_requests_t`; twins;
 check fields and problems for each bit; cash candidates (window edges, voided, in, other kind, already linked,
 order); the notification: each rule of 4.7 at its edge (due day, start day, the 60-day window, a twin, a requested
-payment), two raises per tick then the rest on the next tick, nothing when `notify_raised` is true, the payload
+payment), one raise per tick then the next on the next tick, nothing when `notify_raised` is true, the payload
 bytes, the title cut on a UTF-8 boundary; replay (all facts of a mixed history into zeroed slices give the same bytes
 of both); one test through the real runtime with `invoices_module`.
 
@@ -975,9 +979,9 @@ and stays within the budget.
 
 | task | paths | depends on |
 |---|---|---|
-| T300-invoices-state | `systems/club/invoices/invoices/**` | kit, `textparts`, `eutime`, `ledger` (merged); the notify header (T300-notify) for `notify_raised`, `NOTIFY_RAISE` and `NOTIFY_KIND_INVOICE_UNPAID`; the payreq header (T300-bank) for `payreq_status` and its slice id. Starts with the reactors' `reads` and BUCK deps of 4.8. |
+| T300-invoices-state | `systems/club/invoices/invoices/**` | kit, `textparts`, `eutime`, `ledger` (merged); `systems/club/notify/alerts/alerts.h` (T300-notify) for `notify_raised`, `NOTIFY_RAISE`, its payload and `NOTIFY_KIND_INVOICE_UNPAID`; `systems/club/bank/payreq/payreq.h` (T300-bank) for `payreq_status` and its slice id; only the reactors need them. Starts with the reactors' `reads` and BUCK deps of 4.8. |
 | T300-invtool | `systems/club/invoices/invtool/**` | T300-invoices-state merged; payreq header; `people`, `ledger`, `lib/fmt/mcp` (merged) |
-| T300-invoices-registry | `systems/club/root/app/src/registry.c`, `systems/club/root/app/BUCK`, the root tests that pin the registry or the server instructions; with question 1 also `APP_SLICE_BYTES` in `app.h` | both merged, after notify and bank (the tick reactor emits `NOTIFY_RAISE`, which the notify module defines); appends `invoices_module` and `invtool_toolset` at the end (wave2 ruling 18) |
+| T300-invoices-registry | `systems/club/root/app/src/registry.c`, `systems/club/root/app/BUCK`, the root tests that pin the registry or the server instructions | both merged, after notify and bank (the tick reactor emits `NOTIFY_RAISE`, which `alerts_module` defines); `APP_SLICE_BYTES` 32 MiB (wave3 ruling 8); appends `invoices_module` and `invtool_toolset` at the end (wave2 ruling 18) |
 | T300-reader (private) | the private repository | [reader.md](reader.md); the tool contract here (fixed); runs against a deployed `clubd` with T300-invoices-registry |
 
 The headers are the contract; each module task writes its sources, tests and `README.md`. T300-invtool may add
@@ -987,8 +991,11 @@ working-memory fields to `invtool_ctx_t` (ruling 33), nothing else. A static ass
 ## 9. Departures and notes for the lead
 
 - `invoices.h` takes the payreq status through `invoices_requests_t` (a context and a status function) instead of
-  including the payreq header, so the state module, its header and its tests do not depend on bank; the values are
-  those of wave3 8. The reactors call `payreq_status` and `notify_raised` directly.
+  including `systems/club/bank/payreq/payreq.h`, and it does not include `systems/club/notify/alerts/alerts.h`
+  either. This is kept on purpose: the header, the selectors and their tests stay independent of bank and notify,
+  so T300-invoices-state can start its selectors and folds before those modules merge. Only the two reactors (in
+  `src/`, with the BUCK deps and the `reads` of 4.8) call `payreq_status` and `notify_raised` directly; the
+  values of `invoices_request_status_t` are pinned to `payreq_status_t` by a static assertion in `src/`.
 - Owner additions to the fixed names: `INVOICES_PAID_ELSEWHERE` 3 (paid by the owner's card or another way outside
   `clubd`), and the paid mark of the document (`paid_on_document`) counts as paid.
 - Wave2 3 "who and when": person and time are in the correction, mark and payment payloads because `get_invoice`
@@ -1000,15 +1007,10 @@ working-memory fields to `invtool_ctx_t` (ruling 33), nothing else. A static ass
 
 ## 10. Open questions (with recommendations)
 
-1. **Root slice memory.** Before wave 3 the root's slices use about 11.6 MB of `APP_SLICE_BYTES` (16 MiB); invoices
-   adds 3.18 MB, and bank (card sales per night for years) will need more. Recommended: the registry task raises
-   `APP_SLICE_BYTES` to 33,554,432. Alternative: `INVOICES_CAP` 6,144 and a 1 MiB pool (about 2.4 MB, 3.4 years).
-2. **History not notified.** An invoice whose due date (or date + 14) falls before the first file ever submitted is
-   never notified, and none is notified more than 60 days after it fell due. Recommended: accept; the first reader
-   run loads the history without a burst of notifications, and `list_invoices` still shows those unpaid.
-3. **Is "paid on the document" paid?** A document with a paid mark, an attached till receipt or card payment at a
-   terminal counts as paid without a link. Recommended: yes; card invoices have no other way to be matched until
-   wallet transactions are readable.
+1. **Root slice memory.** Decided (wave3 ruling 8): `APP_SLICE_BYTES` goes to 32 MiB in the registry task; invoices
+   takes 3.18 MB of it.
+2. **History not notified** (4.7 rules 4 and 5). Decided (wave3 ruling 9): accepted.
+3. **"Paid on the document" counts as paid.** Decided (wave3 ruling 9): accepted, as is `INVOICES_PAID_ELSEWHERE`.
 4. **Proforma.** Payable (a request may link it) but never notified, because the final invoice follows.
    Recommended: accept.
 5. **Matching to the bank.** Wallet transactions are not readable yet (wave3 6), so invoices are matched to the
