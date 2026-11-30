@@ -92,9 +92,9 @@ person in `CLUB_CALLED`. It holds no rights a person does not have.
 - **Viva, readable today** with the merchant id and API key (Basic auth, host of the classic API): card sales by
   date window (at most 72 hours, no paging; an error answers HTTP 200 with `Success` false), wallet balances, and
   saved beneficiaries (bank account id, IBAN, beneficiary name, friendly name, archived flag).
-- **Viva tips:** `TipAmount` per sale, already inside `Amount`. Some terminals record no tip at all; there the tip
-  exists only as the tip line on the fiscal receipt. Compare card totals including tips, and take the tip split from
-  the receipts whenever Viva shows none.
+- **Tips are entered on the POS.** Since the end of November the tip is a line on the fiscal receipt and Viva
+  receives the whole amount with `TipAmount` 0. Older sales may carry `TipAmount`, already inside `Amount`. Compare
+  card totals including tips; the tip split comes from the receipts.
 - **Viva, not readable yet:** the wallet's own transaction list (fees, payouts, transfers out). It needs credentials
   the owner has not issued. The adapter has the operation, configured off: `VIVA_ACCOUNT_*` keys absent means the
   sync never asks and the tools say "not available yet".
