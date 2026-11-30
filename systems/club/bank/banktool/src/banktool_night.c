@@ -18,11 +18,12 @@ void banktool_put_difference(core_buf_t *text, int64_t difference, bool sentence
     }
 }
 
-static void put_read_up_to(core_buf_t *text, int64_t up_to_utc) {
+static void put_side(core_buf_t *text, const char *read_up_to, const char *not_read, int64_t up_to_utc) {
     if (up_to_utc <= 0) {
-        banktool_put(text, "not read yet");
+        banktool_put(text, not_read);
         return;
     }
+    banktool_put(text, read_up_to);
     banktool_put_time(text, up_to_utc);
 }
 
@@ -34,10 +35,9 @@ static void put_state(core_buf_t *text, const banktool_run_t *run, const cardpay
     } else if (match->viva_final != 0 && match->fiscal_final != 0) {
         banktool_put_line(text, ": final on both sides.");
     } else {
-        banktool_put(text, ": not final: Viva read up to ");
-        put_read_up_to(text, cardpay_taken_up_to(run->cardpay));
-        banktool_put(text, ", receipts taken in up to ");
-        put_read_up_to(text, sales_taken_up_to(run->sales));
+        banktool_put(text, ": not final: ");
+        put_side(text, "Viva read up to ", "Viva not read yet", cardpay_taken_up_to(run->cardpay));
+        put_side(text, ", receipts taken in up to ", ", receipts not taken in yet", sales_taken_up_to(run->sales));
         banktool_put_line(text, ".");
     }
 }

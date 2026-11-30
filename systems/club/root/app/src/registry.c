@@ -1,17 +1,25 @@
 #include "systems/club/root/app/src/registry.h"
 
 #include "systems/club/access/keysync/keysync.h"
+#include "systems/club/bank/banktool/banktool.h"
+#include "systems/club/bank/cardpay/cardpay.h"
+#include "systems/club/bank/payreq/payreq.h"
+#include "systems/club/bank/wallet/wallet.h"
 #include "systems/club/calendar/cal/cal.h"
 #include "systems/club/calendar/caltool/caltool.h"
 #include "systems/club/d1/d1sync/d1sync.h"
 #include "systems/club/feedback/reqtool/reqtool.h"
 #include "systems/club/feedback/requests/requests.h"
 #include "systems/club/icash/icashsync/icashsync.h"
+#include "systems/club/invoices/invoices/invoices.h"
+#include "systems/club/invoices/invtool/invtool.h"
 #include "systems/club/money/forecast/forecast.h"
 #include "systems/club/money/ledger/ledger.h"
 #include "systems/club/money/ledgertool/ledgertool.h"
 #include "systems/club/money/moneytool/moneytool.h"
 #include "systems/club/money/sales/sales.h"
+#include "systems/club/notify/alerts/alerts.h"
+#include "systems/club/notify/alerttool/alerttool.h"
 #include "systems/club/people/people/people.h"
 #include "systems/club/people/peopletool/peopletool.h"
 #include "systems/club/pos/catalog/catalog.h"
@@ -21,6 +29,7 @@
 #include "systems/club/root/synctool/synctool.h"
 #include "systems/club/staff/shifts/shifts.h"
 #include "systems/club/staff/shifttool/shifttool.h"
+#include "systems/club/viva/vivasync/vivasync.h"
 
 const club_module_t *const app_modules[] = {
     &cal_module,
@@ -35,6 +44,12 @@ const club_module_t *const app_modules[] = {
     &keysync_module,
     &d1sync_module,
     &ledger_module,
+    &alerts_module,
+    &cardpay_module,
+    &wallet_module,
+    &payreq_module,
+    &vivasync_module,
+    &invoices_module,
 };
 
 const size_t app_n_modules = sizeof app_modules / sizeof app_modules[0];
@@ -49,6 +64,9 @@ const club_toolset_t *const app_toolsets[] = {
     &resvtool_toolset,
     &shifttool_toolset,
     &ledgertool_toolset,
+    &alerttool_toolset,
+    &banktool_toolset,
+    &invtool_toolset,
 };
 
 const size_t app_n_toolsets = sizeof app_toolsets / sizeof app_toolsets[0];
@@ -57,6 +75,7 @@ const club_adapter_t *const app_adapters[] = {
     &icash_adapter,
     &access_adapter,
     &d1_adapter,
+    &viva_adapter,
 };
 
 const size_t app_n_adapters = sizeof app_adapters / sizeof app_adapters[0];
@@ -154,6 +173,38 @@ static const mcp_action_t k_cash_actions[] = {
     {{"book_till", 9}, {"Book one night's POS cash as one income entry.", 46}, {"book_till_cash", 14}},
 };
 
+static const mcp_action_t k_notifications_actions[] = {
+    {{"list", 4}, {"Notifications, newest first; open ones by default.", 50}, {"list_notifications", 18}},
+    {{"mark_done", 9}, {"Mark a notification done, with an optional note; final.", 55}, {"mark_notification_done", 22}},
+};
+
+static const mcp_action_t k_bank_actions[] = {
+    {{"card_income", 11},
+     {"Viva card income against the receipts, per night or one night in detail.", 72},
+     {"get_card_income", 15}},
+    {{"wallet", 6}, {"Wallet balances and saved beneficiaries as last read from Viva.", 63}, {"get_wallet", 10}},
+    {{"request_payment", 15}, {"Record a payment request to pay in the Viva app.", 48}, {"request_payment", 15}},
+    {{"list_requests", 13}, {"Payment requests, or one in detail.", 35}, {"list_payment_requests", 21}},
+    {{"mark_paid", 9}, {"Record that a request was paid in the Viva app.", 47}, {"mark_payment_paid", 17}},
+    {{"cancel_request", 14}, {"Cancel an open payment request.", 31}, {"cancel_payment_request", 22}},
+};
+
+static const mcp_action_t k_invoices_actions[] = {
+    {{"submit_file", 11}, {"Record a file found in the folder (for the reader).", 51}, {"submit_invoice_file", 19}},
+    {{"list_files", 10}, {"Files waiting to be read (for the reader).", 42}, {"list_invoice_files_to_read", 26}},
+    {{"submit_reading", 14},
+     {"Record what was read from a file (for the reader).", 50},
+     {"submit_invoice_reading", 22}},
+    {{"list", 4}, {"Invoices with what is needed to pay them, and totals.", 53}, {"list_invoices", 13}},
+    {{"get", 3}, {"One invoice with everything known about it.", 43}, {"get_invoice", 11}},
+    {{"correct", 7}, {"Correct fields as a person read them.", 37}, {"correct_invoice", 15}},
+    {{"link_payment", 12},
+     {"Link an invoice to a cash entry or mark it paid elsewhere.", 58},
+     {"link_invoice_payment", 20}},
+    {{"unlink_payment", 14}, {"Remove an invoice's payment link.", 33}, {"unlink_invoice_payment", 22}},
+    {{"mark_not_invoice", 16}, {"Mark a file as not an invoice.", 30}, {"mark_not_an_invoice", 19}},
+};
+
 static const mcp_family_t k_families[] = {
     {{"calendar", 8},
      {"Calendar", 8},
@@ -204,6 +255,24 @@ static const mcp_family_t k_families[] = {
       "Amounts in euro. Changes are immediate.", 135},
      k_cash_actions,
      sizeof k_cash_actions / sizeof k_cash_actions[0]},
+    {{"notifications", 13},
+     {"Notifications", 13},
+     {"Notifications the system raised for the team: unpaid invoices, overdue payment requests, card income gaps, "
+      "failing outside systems. Changes are immediate.", 154},
+     k_notifications_actions,
+     sizeof k_notifications_actions / sizeof k_notifications_actions[0]},
+    {{"bank", 4},
+     {"Bank", 4},
+     {"Card income from Viva against the fiscal receipts, the Viva wallet, and payment requests a person pays in the "
+      "Viva app. Changes are immediate and stay in this system; it never moves money.", 188},
+     k_bank_actions,
+     sizeof k_bank_actions / sizeof k_bank_actions[0]},
+    {{"invoices", 8},
+     {"Supplier invoices", 17},
+     {"Supplier invoice files found in the invoices folder, what was read from them, and how each was paid. Changes "
+      "are immediate and stay in this system.", 147},
+     k_invoices_actions,
+     sizeof k_invoices_actions / sizeof k_invoices_actions[0]},
 };
 
 const mcp_family_t *const app_families = k_families;

@@ -8,10 +8,11 @@ static const char k_log_name[] = "club.dlog";
 static const char k_server_name[] = "simple-club";
 static const char k_server_version[] = "0.2.0";
 static const char k_instructions[] =
-    "Runs one venue: its events, people, staff, money, point of sale and more, some of it mirrored from outside "
-    "systems. Each tool covers one area: call it with action, which names what to do, and that action's arguments; "
-    "the tool's description lists its actions. Each area says whether its changes are immediate or wait for an "
-    "outside system. Times are the venue's local time unless a tool says otherwise.";
+    "Runs one venue: its events, people, staff, money, point of sale, bank, supplier invoices, notifications and "
+    "more, some of it mirrored from outside systems. Each tool covers one area: call it with action, which names "
+    "what to do, and that action's arguments; the tool's description lists its actions. Each area says whether its "
+    "changes are immediate or wait for an outside system. Times are the venue's local time unless a tool says "
+    "otherwise.";
 static const char k_no_module[] = "none";
 
 core_str_t app_log_name(void) {

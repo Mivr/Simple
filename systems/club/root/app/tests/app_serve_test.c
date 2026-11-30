@@ -169,7 +169,8 @@ static void t_the_server_is_simple_club_and_says_times_are_local(ctest_t *t) {
     result = fx_at(fx_json_body(r), "result");
     CHECK(t, fx_str_is(fx_at(fx_at(result, "serverInfo"), "name"), "simple-club"));
     CHECK(t, fx_str_is(fx_at(fx_at(result, "serverInfo"), "version"), "0.2.0"));
-    CHECK(t, has(r, "\"instructions\":\"Runs one venue: its events, people, staff"));
+    CHECK(t, has(r, "\"instructions\":\"Runs one venue: its events, people, staff, money, point of sale, bank, "
+                    "supplier invoices, notifications and more"));
     CHECK(t, has(r, "call it with action, which names what to do, and that action's arguments"));
     CHECK(t, has(r, "Times are the venue's local time unless a tool says otherwise.\""));
 }

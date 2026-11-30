@@ -10,8 +10,8 @@ enum {
     TOOLSET_PEOPLE = 1,
     TOOL_ADD_PERSON = 1,
     ALL_SLICES = 64,
-    SLICES_OF_FACTS = 14,
-    SYNC_SLICES_ZERO_WITHOUT_A_TICK = 2
+    SLICES_OF_FACTS = 22,
+    SYNC_SLICES_ZERO_WITHOUT_A_TICK = 3
 };
 
 static const char k_ana[] = "ana@example.com";
@@ -112,7 +112,7 @@ static void t_a_read_only_call_appends_nothing(ctest_t *t) {
     CHECK(t, !fx_tool_error(fx_act_as(&g_app, k_ana, "people", "list", "{\"include_removed\":true}")));
     CHECK_EQ_I64(t, fx_count(fx_list(&g_app)), 0);
     CHECK(t, !fx_tool_error(fx_act_as(&g_app, k_ana, "calendar", "series", "{}")));
-    CHECK(t, fx_text_starts(fx_act_as(&g_app, k_ana, "sync", "status", "{}"), "3 outside systems.\npos: "));
+    CHECK(t, fx_text_starts(fx_act_as(&g_app, k_ana, "sync", "status", "{}"), "4 outside systems.\npos: "));
     CHECK_EQ_U64(t, log_bytes(), bytes);
     CHECK_EQ_U64(t, fx_fsyncs(), syncs);
 }
@@ -127,7 +127,7 @@ static void t_a_write_call_that_changes_nothing_appends_nothing(ctest_t *t) {
     CHECK(t, fx_text_starts(r, "No change.\n"));
     r = fx_act_as(&g_app, k_ana, "sync", "run", "{}");
     CHECK(t, !fx_tool_error(r));
-    CHECK(t, fx_text_starts(r, "Requested a sync of pos, access, website; it runs in the background.\n"));
+    CHECK(t, fx_text_starts(r, "Requested a sync of pos, access, website, viva; it runs in the background.\n"));
     CHECK_EQ_U64(t, log_bytes(), bytes);
 }
 
@@ -239,14 +239,15 @@ static void t_replaying_the_new_log_gives_every_slice_byte_for_byte(ctest_t *t) 
     CHECK_EQ_U64(t, compared, SLICES_OF_FACTS + SYNC_SLICES_ZERO_WITHOUT_A_TICK);
     CHECK(t, sync_slice_zero_in_both(CLUB_SLICE_ICASH));
     CHECK(t, sync_slice_zero_in_both(CLUB_SLICE_D1));
+    CHECK(t, sync_slice_zero_in_both(CLUB_SLICE_VIVA));
     CHECK(t, all_zero(app_slice(&g_again, CLUB_SLICE_ACCESS, NULL), sizeof(keysync_slice_t)));
 }
 
-enum { REGISTERED_FAMILIES = 9 };
+enum { REGISTERED_FAMILIES = 12 };
 
 static void t_tools_list_follows_the_registry_order(ctest_t *t) {
-    static const char *const names[] = {"calendar", "people",       "sync",   "feedback", "money",
-                                        "pos",      "reservations", "shifts", "cash"};
+    static const char *const names[] = {"calendar",     "people", "sync", "feedback",      "money", "pos",
+                                        "reservations", "shifts", "cash", "notifications", "bank",  "invoices"};
     const json_value_t *tools;
     app_serve_t kind;
     core_str_t r;

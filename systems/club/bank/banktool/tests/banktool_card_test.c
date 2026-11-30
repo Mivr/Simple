@@ -112,8 +112,7 @@ static void t_a_side_never_read_says_so(ctest_t *t) {
     CHECK(t, bkfx_open(bkfx_local("2026-11-30", 14, 30)));
     CHECK(t, bkfx_receipt(1, bkfx_local("2026-11-29", 22, 0), 700, 0));
     CHECK_EQ_STR(t, bkfx_line(bkfx_ok("get_card_income", "{\"date\":\"2026-11-29\"}"), 0),
-                 "Night 2026-11-29 (Sunday): not final: Viva read up to not read yet, receipts taken in up to not read "
-                 "yet.");
+                 "Night 2026-11-29 (Sunday): not final: Viva not read yet, receipts not taken in yet.");
 }
 
 static void t_summer_and_winter_times_are_local(ctest_t *t) {

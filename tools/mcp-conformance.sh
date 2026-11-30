@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # mcp-conformance.sh - black-box checks of the club MCP server `clubd` over HTTP on
 # loopback: the transport and protocol rules every tools-only MCP server answers (the two
-# protocol eras, headers, origins), then the club's own contract (9 family tools over 9
-# toolsets, each taking an action that names one of 54 operations, annotations, the caller
+# protocol eras, headers, origins), then the club's own contract (12 family tools over 12
+# toolsets, each taking an action that names one of 71 operations, annotations, the caller
 # read from Cf-Access-Jwt-Assertion, the feedback, people, money, staff, reservation, POS,
-# sync and cash ledger tools, start-up refusals, replay after a restart, the import into the
-# running service).
+# sync, cash ledger, notification, bank and invoice tools, start-up refusals, replay after a
+# restart, the import into the running service).
 #
 # Usage:
 #   mcp-conformance.sh <base-url>        e.g. http://127.0.0.1:8080/mcp
@@ -174,7 +174,7 @@ def scope(msg):
         't': tool_text(res),
         'x': isinstance(res, dict) and res.get('isError') is True,
         'isint': isint, 'isstr': isstr, 'isobj': isobj, 'islist': islist,
-        'DATE': DATE, 'NAME': NAME, 're': re, 'json': json,
+        'DATE': DATE, 'NAME': NAME, 're': re, 'json': json, 'FAMILIES': FAMILIES,
     }
 
 
@@ -370,8 +370,9 @@ def cmd_call(body, hdr, era):
     return 0
 
 
-FAMILIES = ['calendar', 'people', 'sync', 'feedback', 'money', 'pos', 'reservations', 'shifts', 'cash']
-TOOLSETS = 9
+FAMILIES = ['calendar', 'people', 'sync', 'feedback', 'money', 'pos', 'reservations', 'shifts', 'cash',
+            'notifications', 'bank', 'invoices']
+TOOLSETS = 12
 ACTIONS = [
     ('list_upcoming_events', 'calendar', 'upcoming'), ('find_events', 'calendar', 'find'),
     ('list_series', 'calendar', 'series'),
@@ -400,15 +401,24 @@ ACTIONS = [
     ('get_cash_summary', 'cash', 'summary'), ('list_cash_counts', 'cash', 'counts'),
     ('add_cash_entry', 'cash', 'add'), ('void_cash_entry', 'cash', 'void'), ('record_cash_count', 'cash', 'count'),
     ('book_till_cash', 'cash', 'book_till'),
+    ('list_notifications', 'notifications', 'list'), ('mark_notification_done', 'notifications', 'mark_done'),
+    ('get_card_income', 'bank', 'card_income'), ('get_wallet', 'bank', 'wallet'),
+    ('request_payment', 'bank', 'request_payment'), ('list_payment_requests', 'bank', 'list_requests'),
+    ('mark_payment_paid', 'bank', 'mark_paid'), ('cancel_payment_request', 'bank', 'cancel_request'),
+    ('submit_invoice_file', 'invoices', 'submit_file'), ('list_invoice_files_to_read', 'invoices', 'list_files'),
+    ('submit_invoice_reading', 'invoices', 'submit_reading'), ('list_invoices', 'invoices', 'list'),
+    ('get_invoice', 'invoices', 'get'), ('correct_invoice', 'invoices', 'correct'),
+    ('link_invoice_payment', 'invoices', 'link_payment'), ('unlink_invoice_payment', 'invoices', 'unlink_payment'),
+    ('mark_not_an_invoice', 'invoices', 'mark_not_invoice'),
 ]
 READ_ONLY = {'calendar'}
-IDEMPOTENT = {'sync', 'money'}
-DESTRUCTIVE = {'people', 'feedback', 'pos', 'reservations', 'shifts', 'cash'}
+IDEMPOTENT = {'sync', 'money', 'notifications'}
+DESTRUCTIVE = {'people', 'feedback', 'pos', 'reservations', 'shifts', 'cash', 'notifications', 'bank', 'invoices'}
 DESCRIPTION_LIMIT = 2048
 SCHEMA_KEYS = {
     'type', 'properties', 'required', 'additionalProperties', 'description', 'enum', 'minimum',
     'maximum', 'default', 'items', 'maxItems', 'minItems', 'minLength', 'maxLength', 'title',
-    'pattern', 'format',
+    'pattern', 'format', 'uniqueItems',
 }
 SCHEMA_TYPES = {'object', 'array', 'string', 'integer', 'number', 'boolean', 'null'}
 OLD_ARGUMENT_NAMES = {'from', 'to', 'start', 'end', 'series', 'page', 'comment_page', 'start_offset', 'end_offset'}
@@ -445,7 +455,9 @@ def schema_problems(schema, where, top):
     default = schema.get('default')
     if is_number(default) and ((is_number(low) and default < low) or (is_number(high) and default > high)):
         bad.append('%s: default %s is outside minimum..maximum' % (where, default))
-    if 'object' in kinds:
+    if 'object' in kinds and 'properties' not in schema and isobj(schema.get('additionalProperties')):
+        bad.extend(schema_problems(schema['additionalProperties'], where + '{}', False))
+    elif 'object' in kinds:
         props = schema.get('properties')
         if not isobj(props):
             bad.append('%s: an object schema needs properties' % where)
@@ -520,8 +532,10 @@ def cmd_catalog(body, hdr, label):
         ann = by_name.get(name, {}).get('annotations')
         return ann.get(key) if isobj(ann) else None
 
-    bad = [n for n in IDEMPOTENT if hint(n, 'idempotentHint') is not True or hint(n, 'destructiveHint') is True]
-    verdict(label + ' the %d idempotent families carry idempotentHint true and no destructiveHint' % len(IDEMPOTENT), not bad, ', '.join(sorted(bad)))
+    bad = [n for n in IDEMPOTENT if hint(n, 'idempotentHint') is not True or (hint(n, 'destructiveHint') is True) != (n in DESTRUCTIVE)]
+    verdict(label + ' the %d idempotent families carry idempotentHint true, destructiveHint only when destructive' % len(IDEMPOTENT), not bad, ', '.join(sorted(bad)))
+    bad = [n for n in by_name if n not in IDEMPOTENT and n not in READ_ONLY and hint(n, 'idempotentHint') is True]
+    verdict(label + ' no other write family is marked idempotent', not bad, ', '.join(sorted(bad)))
     bad = [n for n in READ_ONLY if hint(n, 'readOnlyHint') is not True]
     verdict(label + ' the %d read-only tools carry readOnlyHint true' % len(READ_ONLY), not bad, ', '.join(sorted(bad)))
     bad = [n for n in READ_ONLY if hint(n, 'destructiveHint') is True]
@@ -661,6 +675,32 @@ def cmd_futuredate(salt, base_year):
     return 0
 
 
+def cmd_localday(days):
+    import datetime
+    day = datetime.datetime.utcfromtimestamp(local_now()).date() + datetime.timedelta(days=int(days))
+    print(day.isoformat())
+    return 0
+
+
+def cmd_iban(salt):
+    bban = 'XMPL' + ('%014d' % (int(salt) % 10 ** 14))
+    digits = ''.join(str(int(c, 36)) for c in bban + 'BG00')
+    print('BG%02d%s' % (98 - int(digits) % 97, bban))
+    return 0
+
+
+def cmd_md5(text):
+    import hashlib
+    print(hashlib.md5(text.encode('utf-8')).hexdigest())
+    return 0
+
+
+def cmd_desclen(body, hdr):
+    for tool in load(body, hdr)['result']['tools']:
+        print('%s %d' % (tool.get('name'), len(tool.get('description', ''))))
+    return 0
+
+
 def cmd_stable(path):
     out = []
     for line in open(path, encoding='utf-8', errors='replace').read().splitlines():
@@ -688,6 +728,7 @@ COMMANDS = {
     'catalog': cmd_catalog, 'required': cmd_required, 'actions': cmd_actions, 'sametools': cmd_sametools,
     'freeport': cmd_freeport, 'mkimport': cmd_mkimport, 'mkbadimport': cmd_mkbadimport,
     'note': cmd_note, 'localgap': cmd_localgap, 'futuredate': cmd_futuredate, 'stable': cmd_stable,
+    'localday': cmd_localday, 'iban': cmd_iban, 'md5': cmd_md5, 'desclen': cmd_desclen,
 }
 sys.exit(COMMANDS[sys.argv[1]](*sys.argv[2:]))
 PYEOF
@@ -1406,7 +1447,7 @@ fi
 
 
 # --------------------------------------------------------------------------
-# 5. The tool catalogue: 9 family tools over 9 toolsets (54 actions), stable order, valid
+# 5. The tool catalogue: 12 family tools over 12 toolsets (71 actions), stable order, valid
 #    schemas, annotations that are the union of each family's actions.
 # --------------------------------------------------------------------------
 list_any c-list
@@ -1434,6 +1475,8 @@ if [ "$ERAS" = both ]; then
     fail "[catalog] both protocol eras list the same tools" "the tools arrays differ"
   fi
 fi
+
+note "[catalog] description lengths (characters): $(py desclen "$T/catalog.b" "$T/catalog.h" | tr '\n' ' ')"
 
 BAD=
 for name in $(py required "$T/catalog.b" "$T/catalog.h"); do
@@ -1471,6 +1514,15 @@ ck "[families] an old tool name is a tool error that names its family and action
   "x and t == 'Unknown tool list_cash_counts: it is now the tool cash with action counts.'"
 tcall_raw fam-strip "$A" cash '{"action":"counts","colour":"red"}'
 ck "[families] the action's own argument check still names an unknown argument" "x and 'colour' in t"
+tcall_raw fam-unknown3 "$A" bank '{"action":"pay"}'
+ck "[families] an unknown bank action lists the six bank actions" \
+  "x and t == 'action: give one of card_income, wallet, request_payment, list_requests, mark_paid, cancel_request.'"
+tcall_raw fam-old3 "$A" list_invoices '{}'
+ck "[families] the old name of a wave 3 tool names its family and action" \
+  "x and t == 'Unknown tool list_invoices: it is now the tool invoices with action list.'"
+tcall_raw fam-old4 "$A" mark_notification_done '{"notification_id":1}'
+ck "[families] an old notifications name runs nothing and names its family and action" \
+  "x and t == 'Unknown tool mark_notification_done: it is now the tool notifications with action mark_done.'"
 
 # --------------------------------------------------------------------------
 # 6. The caller: Cf-Access-Jwt-Assertion (a compact JWT with an email claim).
@@ -1948,6 +2000,68 @@ ck "[cash] add_cash_entry with replaces_entry_id copies the voided entry and ent
   "not x and t.startswith('Added entry ') and '; it replaces voided entry $CASH_E2.\n' in t and ': out 40.00 | expense/supplies | Dostavchik Ltd | ' in t and ' | replaces entry $CASH_E2 | note: $CASH_NOTE_CYR\n' in t and ' | by $B_NAME ' in t"
 
 # --------------------------------------------------------------------------
+# 10b. Notifications, bank and invoices (wave 3): every action once with valid arguments.
+#      The writes touch only records this run creates: three invoice files with run-made
+#      checksums, two payment requests to a run-made IBAN. No money moves: a payment request
+#      is a record, and no outside system is configured in managed mode.
+# --------------------------------------------------------------------------
+W3_TODAY=$(py localday 0)
+W3_DUE=$(py localday 20)
+W3_IBAN=$(py iban "$RUN")
+W3_SUPPLIER="Conformance Supplier $RUN"
+w3_file() { # <n>: submit_invoice_file of file n of this run; prints the new invoice id
+  tcall "w3-file$1" "$A" submit_invoice_file '{"drive_file_id":"conf-'"$RUN"'-'"$1"'","path":"Conformance/'"$RUN"'/file-'"$1"'.pdf","md5":"'"$(py md5 "conformance $RUN $1")"'","size_bytes":2048,"mime_type":"application/pdf","modified_utc_s":'"$RUN"'}'
+}
+tcall w3-nlist "$A" list_notifications '{"status":"all"}'
+ck "[notifications] list: all notifications, a count first" "not x and re.match(r'(No|\d+) ', t) is not None"
+W3_NOTES=$(val "int(re.match(r'(\d+) ', t).group(1)) if re.match(r'\d+ ', t) else 0")
+W3_NO_NOTE=$(( ${W3_NOTES:-0} + 1 ))
+tcall w3-ndone "$A" mark_notification_done '{"notification_id":'"$W3_NO_NOTE"',"note":"conformance run '"$RUN"'"}'
+ck "[notifications] mark_done of a notification that does not exist (none can be raised within a run) names it and writes nothing" \
+  "x and t.strip() == 'notification_id: no notification $W3_NO_NOTE.'"
+tcall w3-card "$A" get_card_income '{}'
+ck "[bank] card_income: the last nights, read only" "not x and len(t) > 0"
+tcall w3-wallet "$A" get_wallet '{}'
+ck "[bank] wallet: balances and beneficiaries as last read, read only" "not x and len(t) > 0"
+w3_file 1
+ck "[invoices] submit_file: a new file gets an invoice id and waits to be read" "not x and re.match(r'Added invoice \d+: waiting to be read\.\n', t) is not None"
+W3_INV1=$(val "re.match(r'Added invoice (\d+):', t).group(1)")
+w3_file 1
+ck "[invoices] submit_file again with the same checksum adds nothing and names the invoice" "not x and t.startswith('Already known: invoice ${W3_INV1:-0}')"
+tcall w3-waiting "$A" list_invoice_files_to_read '{}'
+ck "[invoices] list_files: the new file waits to be read" "not x and 'Conformance/$RUN/file-1.pdf' in t"
+tcall w3-read "$A" submit_invoice_reading '{"invoice_id":'"${W3_INV1:-0}"',"outcome":"read","supplier_name":"'"$W3_SUPPLIER"'","iban":"'"$W3_IBAN"'","invoice_number":"CONF-'"$RUN"'","issue_date":"'"$W3_TODAY"'","gross":12.34,"currency":"EUR","payment_method":"bank_transfer","extractors":"local"}'
+ck "[invoices] submit_reading: the fields are recorded" "not x and t.startswith('Recorded the reading of invoice ${W3_INV1:-0}')"
+tcall w3-correct "$A" correct_invoice '{"invoice_id":'"${W3_INV1:-0}"',"invoice_number":"CONF-'"$RUN"'-A"}'
+ck "[invoices] correct: a person's correction is recorded" "not x and t.startswith('Corrected invoice ${W3_INV1:-0}')"
+tcall w3-get "$A" get_invoice '{"invoice_id":'"${W3_INV1:-0}"'}'
+ck "[invoices] get: the invoice shows the corrected number and the IBAN" "not x and 'CONF-$RUN-A' in t and '$W3_IBAN' in t"
+tcall w3-list "$A" list_invoices '{"supplier":"'"$W3_SUPPLIER"'"}'
+ck "[invoices] list: the unpaid invoice of the run's supplier is listed" "not x and 'CONF-$RUN-A' in t"
+tcall w3-req "$A" request_payment '{"iban":"'"$W3_IBAN"'","amount":12.34,"reason":"Conformance '"$RUN"'","due_date":"'"$W3_DUE"'","invoice_ids":['"${W3_INV1:-0}"']}'
+ck "[bank] request_payment: a request for the run's invoice, not paid, with what to enter in the app" "not x and re.match(r'Requested payment \d+; not paid yet\.', t) is not None"
+W3_REQ1=$(val "re.match(r'Requested payment (\d+);', t).group(1)")
+tcall w3-reqs "$A" list_payment_requests '{"request_id":'"${W3_REQ1:-0}"'}'
+ck "[bank] list_requests: the request in detail" "not x and '$W3_IBAN' in t"
+tcall w3-paid "$A" mark_payment_paid '{"request_id":'"${W3_REQ1:-0}"'}'
+ck "[bank] mark_paid: the run's request is recorded as paid" "not x and t.startswith('Marked request ${W3_REQ1:-0}')"
+tcall w3-req2 "$A" request_payment '{"iban":"'"$W3_IBAN"'","amount":1.5,"reason":"Conformance '"$RUN"' second","due_date":"'"$W3_DUE"'"}'
+W3_REQ2=$(val "re.match(r'Requested payment (\d+);', t).group(1)")
+tcall w3-cancel "$A" cancel_payment_request '{"request_id":'"${W3_REQ2:-0}"'}'
+ck "[bank] cancel_request: the run's second request is cancelled" "not x and t.startswith('Cancelled request ${W3_REQ2:-0}')"
+w3_file 2
+W3_INV2=$(val "re.match(r'Added invoice (\d+):', t).group(1)")
+tcall w3-read2 "$A" submit_invoice_reading '{"invoice_id":'"${W3_INV2:-0}"',"outcome":"read","supplier_name":"'"$W3_SUPPLIER"'","invoice_number":"CONF-'"$RUN"'-B","issue_date":"'"$W3_TODAY"'","gross":3.2,"currency":"EUR","payment_method":"card"}'
+tcall w3-link "$A" link_invoice_payment '{"invoice_id":'"${W3_INV2:-0}"',"paid_elsewhere":"conformance run"}'
+ck "[invoices] link_payment: the run's second file is marked paid elsewhere" "not x and t.startswith('Marked invoice ${W3_INV2:-0}')"
+tcall w3-unlink "$A" unlink_invoice_payment '{"invoice_id":'"${W3_INV2:-0}"'}'
+ck "[invoices] unlink_payment: the link is removed" "not x and t.startswith('Unlinked invoice ${W3_INV2:-0}')"
+w3_file 3
+W3_INV3=$(val "re.match(r'Added invoice (\d+):', t).group(1)")
+tcall w3-notinv "$A" mark_not_an_invoice '{"invoice_id":'"${W3_INV3:-0}"',"reason":"conformance run, a delivery note"}'
+ck "[invoices] mark_not_invoice: the run's third file is not an invoice" "not x and t.startswith('Marked invoice ${W3_INV3:-0}')"
+
+# --------------------------------------------------------------------------
 # 11. Bad arguments, an oversized argument, an unknown tool.
 # --------------------------------------------------------------------------
 tcall ar-unknown "$A" no_such_tool_exists '{}'
@@ -2015,7 +2129,7 @@ if [ "$MANAGED" = 1 ]; then
     fi
     list_any en-list2
     if [ "$STATUS" = 200 ]; then
-      expect "[enforce] tools/list without a token is served" "isobj(r) and len(r.get('tools', [])) == 9"
+      expect "[enforce] tools/list without a token is served" "isobj(r) and len(r.get('tools', [])) == len(FAMILIES)"
     else
       fail "[enforce] tools/list without a token is served" "HTTP $STATUS"
     fi

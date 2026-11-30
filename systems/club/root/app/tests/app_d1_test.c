@@ -206,7 +206,7 @@ static void check_no_call_and_not_configured(ctest_t *t) {
     CHECK_EQ_U64(t, slice == NULL ? 0u : slice->run.not_configured, 1);
     reply = fx_act_as(&g_app, k_ana, "sync", "status", "{}");
     CHECK(t, !fx_tool_error(reply));
-    CHECK(t, fx_text_starts(reply, "3 outside systems.\n"));
+    CHECK(t, fx_text_starts(reply, "4 outside systems.\n"));
     CHECK(t, holds(fx_tool_text(reply), k_not_configured));
     CHECK(t, holds_no_secret(reply));
 }
