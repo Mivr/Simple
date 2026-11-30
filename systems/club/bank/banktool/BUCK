@@ -1,4 +1,4 @@
-load("@gate//rules:c.bzl", "c_library")
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
 
 c_library(
     name = "banktool",
@@ -6,8 +6,11 @@ c_library(
     headers = ["banktool.h"] + glob(["src/*.h"]),
     deps = [
         "//lib/base/core:core",
+        "//lib/ds/textparts:textparts",
         "//lib/fmt/eutime:eutime",
         "//lib/fmt/jdom:jdom",
+        "//lib/fmt/jutf8:jutf8",
+        "//systems/club/people/people:people",
     ],
     exported_deps = [
         "//lib/fmt/mcp:mcp",
@@ -21,4 +24,56 @@ c_library(
         "//systems/club/money/sales:sales",
     ],
     visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "bkfx",
+    srcs = [
+        "tests/bkfx.c",
+        "tests/bkfx_world.c",
+    ],
+    headers = ["tests/bkfx.h"],
+    deps = [
+        "//lib/base/core:core",
+        "//lib/ds/textparts:textparts",
+        "//lib/fmt/eutime:eutime",
+        "//lib/fmt/jdom:jdom",
+        "//systems/club/base/hub:hub",
+        "//systems/club/notify/alerts:alerts",
+        "//systems/club/people/people:people",
+    ],
+    exported_deps = [":banktool"],
+)
+
+_TEST_DEPS = [":bkfx"]
+
+c_test(name = "banktool_examples_test", srcs = ["tests/banktool_examples_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "banktool_args_test", srcs = ["tests/banktool_args_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "banktool_request_test", srcs = ["tests/banktool_request_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "banktool_close_test", srcs = ["tests/banktool_close_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "banktool_card_test", srcs = ["tests/banktool_card_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "banktool_wallet_test", srcs = ["tests/banktool_wallet_test.c"], deps = _TEST_DEPS)
+
+c_test(
+    name = "banktool_table_test",
+    srcs = ["tests/banktool_table_test.c"],
+    deps = _TEST_DEPS + [
+        "//lib/base/core:core",
+        "//lib/fmt/jdom:jdom",
+    ],
+)
+
+c_fuzz(
+    name = "banktool_fuzz",
+    srcs = ["tests/banktool_fuzz.c"],
+    deps = _TEST_DEPS + [
+        "//lib/base/core:core",
+        "//lib/fmt/jdom:jdom",
+        "//lib/fmt/jutf8:jutf8",
+    ],
 )
