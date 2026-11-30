@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 # mcp-conformance.sh - black-box checks of the club MCP server `clubd` over HTTP on
 # loopback: the transport and protocol rules every tools-only MCP server answers (the two
-# protocol eras, headers, origins), then the club's own contract (54 tools in 9 toolsets,
-# annotations, the caller read from Cf-Access-Jwt-Assertion, the feedback, people, money,
-# staff, reservation, POS, sync and cash ledger tools, start-up refusals, replay after a restart, the
-# import into the running service).
+# protocol eras, headers, origins), then the club's own contract (9 family tools over 9
+# toolsets, each taking an action that names one of 54 operations, annotations, the caller
+# read from Cf-Access-Jwt-Assertion, the feedback, people, money, staff, reservation, POS,
+# sync and cash ledger tools, start-up refusals, replay after a restart, the import into the
+# running service).
 #
 # Usage:
 #   mcp-conformance.sh <base-url>        e.g. http://127.0.0.1:8080/mcp
@@ -369,35 +370,41 @@ def cmd_call(body, hdr, era):
     return 0
 
 
-TOOLS = [
-    'list_upcoming_events', 'find_events', 'list_series',
-    'list_people', 'add_person', 'update_person', 'remove_person',
-    'get_sync_status', 'sync_now',
-    'request_feature', 'report_bug', 'list_requests', 'get_request', 'comment_on_request',
-    'edit_request', 'withdraw_request', 'set_request_status',
-    'get_night_income', 'list_income', 'set_night_forecast',
-    'list_products', 'list_categories', 'add_product', 'update_product', 'remove_product',
-    'restore_product', 'get_product_change', 'add_category', 'update_category', 'remove_category',
-    'list_reservations', 'get_reservation', 'update_reservation', 'cancel_reservation',
-    'reinstate_reservation', 'book_reservation',
-    'list_shifts', 'my_shifts', 'assign_shift', 'unassign_shift', 'add_shift', 'remove_shift',
-    'list_default_shifts', 'set_default_shifts', 'list_positions', 'set_position',
-    'list_cash_ledger', 'get_cash_balance', 'get_cash_summary', 'list_cash_counts',
-    'add_cash_entry', 'void_cash_entry', 'record_cash_count', 'book_till_cash',
-]
+FAMILIES = ['calendar', 'people', 'sync', 'feedback', 'money', 'pos', 'reservations', 'shifts', 'cash']
 TOOLSETS = 9
-READ_ONLY = {
-    'list_upcoming_events', 'find_events', 'list_series', 'list_people', 'get_sync_status',
-    'list_requests', 'get_request', 'get_night_income', 'list_income', 'list_products',
-    'list_categories', 'get_product_change', 'list_reservations', 'get_reservation',
-    'list_shifts', 'my_shifts', 'list_default_shifts', 'list_positions',
-    'list_cash_ledger', 'get_cash_balance', 'get_cash_summary', 'list_cash_counts',
-}
-DESTRUCTIVE = {
-    'remove_person', 'withdraw_request', 'remove_product', 'cancel_reservation',
-    'unassign_shift', 'remove_shift', 'set_default_shifts', 'remove_category',
-    'void_cash_entry',
-}
+ACTIONS = [
+    ('list_upcoming_events', 'calendar', 'upcoming'), ('find_events', 'calendar', 'find'),
+    ('list_series', 'calendar', 'series'),
+    ('list_people', 'people', 'list'), ('add_person', 'people', 'add'), ('update_person', 'people', 'update'),
+    ('remove_person', 'people', 'remove'),
+    ('get_sync_status', 'sync', 'status'), ('sync_now', 'sync', 'run'),
+    ('request_feature', 'feedback', 'request'), ('report_bug', 'feedback', 'report'),
+    ('list_requests', 'feedback', 'list'), ('get_request', 'feedback', 'get'),
+    ('comment_on_request', 'feedback', 'comment'), ('edit_request', 'feedback', 'edit'),
+    ('withdraw_request', 'feedback', 'withdraw'), ('set_request_status', 'feedback', 'set_status'),
+    ('get_night_income', 'money', 'get'), ('list_income', 'money', 'list'),
+    ('set_night_forecast', 'money', 'set_forecast'),
+    ('list_products', 'pos', 'list_products'), ('list_categories', 'pos', 'list_categories'),
+    ('add_product', 'pos', 'add_product'), ('update_product', 'pos', 'update_product'),
+    ('remove_product', 'pos', 'remove_product'), ('restore_product', 'pos', 'restore_product'),
+    ('get_product_change', 'pos', 'check_changes'), ('add_category', 'pos', 'add_category'),
+    ('update_category', 'pos', 'update_category'), ('remove_category', 'pos', 'remove_category'),
+    ('list_reservations', 'reservations', 'list'), ('get_reservation', 'reservations', 'get'),
+    ('update_reservation', 'reservations', 'update'), ('cancel_reservation', 'reservations', 'cancel'),
+    ('reinstate_reservation', 'reservations', 'reinstate'), ('book_reservation', 'reservations', 'book'),
+    ('list_shifts', 'shifts', 'list'), ('my_shifts', 'shifts', 'mine'), ('assign_shift', 'shifts', 'assign'),
+    ('unassign_shift', 'shifts', 'unassign'), ('add_shift', 'shifts', 'add'), ('remove_shift', 'shifts', 'remove'),
+    ('list_default_shifts', 'shifts', 'list_defaults'), ('set_default_shifts', 'shifts', 'set_defaults'),
+    ('list_positions', 'shifts', 'list_positions'), ('set_position', 'shifts', 'set_position'),
+    ('list_cash_ledger', 'cash', 'list'), ('get_cash_balance', 'cash', 'balance'),
+    ('get_cash_summary', 'cash', 'summary'), ('list_cash_counts', 'cash', 'counts'),
+    ('add_cash_entry', 'cash', 'add'), ('void_cash_entry', 'cash', 'void'), ('record_cash_count', 'cash', 'count'),
+    ('book_till_cash', 'cash', 'book_till'),
+]
+READ_ONLY = {'calendar'}
+IDEMPOTENT = {'sync', 'money'}
+DESTRUCTIVE = {'people', 'feedback', 'pos', 'reservations', 'shifts', 'cash'}
+DESCRIPTION_LIMIT = 2048
 SCHEMA_KEYS = {
     'type', 'properties', 'required', 'additionalProperties', 'description', 'enum', 'minimum',
     'maximum', 'default', 'items', 'maxItems', 'minItems', 'minLength', 'maxLength', 'title',
@@ -406,7 +413,7 @@ SCHEMA_KEYS = {
 SCHEMA_TYPES = {'object', 'array', 'string', 'integer', 'number', 'boolean', 'null'}
 OLD_ARGUMENT_NAMES = {'from', 'to', 'start', 'end', 'series', 'page', 'comment_page', 'start_offset', 'end_offset'}
 IMMEDIACY = re.compile(r'(?i)immediate|wait|not yet|outside system')
-SNAKE = re.compile(r'^[a-z]+(_[a-z]+)+$')
+SNAKE = re.compile(r'^[a-z]+(_[a-z]+)*$')
 
 
 def is_number(value):
@@ -471,21 +478,24 @@ def cmd_catalog(body, hdr, label):
         emit('F', label + ' tools/list answers', str(exc))
         return 0
     names = [t.get('name') for t in tools if isobj(t)]
-    verdict(label + ' lists %d tools' % len(TOOLS), len(tools) == len(TOOLS), 'got %d' % len(tools))
-    if names == TOOLS:
-        verdict(label + ' lists the tools in the registry order (%d toolsets)' % TOOLSETS, True)
+    verdict(label + ' lists %d family tools' % len(FAMILIES), len(tools) == len(FAMILIES), 'got %d' % len(tools))
+    if names == FAMILIES:
+        verdict(label + ' lists the families in the registry order (%d toolsets)' % TOOLSETS, True)
     else:
-        missing = [n for n in TOOLS if n not in names]
-        extra = [n for n in names if n not in TOOLS]
+        missing = [n for n in FAMILIES if n not in names]
+        extra = [n for n in names if n not in FAMILIES]
         detail = ('missing %s; unexpected %s' % (missing, extra)) if missing or extra else 'same names in another order: %s' % names
-        verdict(label + ' lists the tools in the registry order (%d toolsets)' % TOOLSETS, False, detail)
+        verdict(label + ' lists the families in the registry order (%d toolsets)' % TOOLSETS, False, detail)
     by_name = {t['name']: t for t in tools if isobj(t) and isstr(t.get('name'))}
     bad = [n for n in by_name if not SNAKE.match(n)]
-    verdict(label + ' tool names are verb_noun in lower snake case', not bad, ', '.join(bad))
+    verdict(label + ' tool names are lower snake case', not bad, ', '.join(bad))
     bad = [n for n, t in by_name.items() if not isstr(t.get('title')) or not t['title'].strip()]
     verdict(label + ' every tool has a title', not bad, ', '.join(bad))
     bad = [n for n, t in by_name.items() if not isstr(t.get('description')) or len(t['description'].strip()) < 40]
     verdict(label + ' every tool has a description of 40 or more characters', not bad, ', '.join(bad))
+    bad = [n for n, t in by_name.items() if isstr(t.get('description')) and len(t['description']) > DESCRIPTION_LIMIT]
+    verdict(label + ' every description fits in %d characters (Claude Code cuts longer ones)' % DESCRIPTION_LIMIT, not bad, ', '.join(bad))
+    family_checks(by_name, label)
     bad = []
     for n, t in by_name.items():
         bad.extend(schema_problems(t.get('inputSchema'), n, True))
@@ -510,6 +520,8 @@ def cmd_catalog(body, hdr, label):
         ann = by_name.get(name, {}).get('annotations')
         return ann.get(key) if isobj(ann) else None
 
+    bad = [n for n in IDEMPOTENT if hint(n, 'idempotentHint') is not True or hint(n, 'destructiveHint') is True]
+    verdict(label + ' the %d idempotent families carry idempotentHint true and no destructiveHint' % len(IDEMPOTENT), not bad, ', '.join(sorted(bad)))
     bad = [n for n in READ_ONLY if hint(n, 'readOnlyHint') is not True]
     verdict(label + ' the %d read-only tools carry readOnlyHint true' % len(READ_ONLY), not bad, ', '.join(sorted(bad)))
     bad = [n for n in READ_ONLY if hint(n, 'destructiveHint') is True]
@@ -518,11 +530,36 @@ def cmd_catalog(body, hdr, label):
     bad = [n for n in writes if hint(n, 'readOnlyHint') is True]
     verdict(label + ' none of the %d write tools carries readOnlyHint true' % len(writes), not bad, ', '.join(sorted(bad)))
     bad = [n for n in DESTRUCTIVE if hint(n, 'destructiveHint') is not True]
-    verdict(label + ' the %d removing or cancelling tools carry destructiveHint true' % len(DESTRUCTIVE), not bad, ', '.join(sorted(bad)))
+    verdict(label + ' the %d families with a removing or cancelling action carry destructiveHint true' % len(DESTRUCTIVE), not bad, ', '.join(sorted(bad)))
     bad = [n for n in writes if n not in DESTRUCTIVE and hint(n, 'destructiveHint') is True]
     verdict(label + ' no other write tool is marked destructive', not bad, ', '.join(sorted(bad)))
     bad = [n for n in writes if not IMMEDIACY.search(by_name[n].get('description', ''))]
     verdict(label + ' every write tool says whether its change is immediate or waits', not bad, ', '.join(sorted(bad)))
+    return 0
+
+
+def family_checks(by_name, label):
+    bad = []
+    for family in FAMILIES:
+        tool = by_name.get(family, {})
+        schema = tool.get('inputSchema') if isobj(tool.get('inputSchema')) else {}
+        action = schema.get('properties', {}).get('action', {}) if isobj(schema.get('properties')) else {}
+        want = [a for _, f, a in ACTIONS if f == family]
+        if action.get('enum') != want:
+            bad.append('%s actions %s' % (family, action.get('enum')))
+        if schema.get('required') != ['action']:
+            bad.append('%s required %s' % (family, schema.get('required')))
+        text = tool.get('description', '') if isstr(tool.get('description')) else ''
+        lines = [line for line in text.split('\n') if line.startswith('- ')]
+        expected = ['- %s (%s): ' % (a, old) for old, f, a in ACTIONS if f == family]
+        if len(lines) != len(expected) or any(not line.startswith(e) for line, e in zip(lines, expected)):
+            bad.append('%s description lines' % family)
+    verdict(label + ' each family lists its actions in its action enum and one description line each, old tool name in parentheses', not bad, '; '.join(bad[:6]))
+
+
+def cmd_actions():
+    for old, family, action in ACTIONS:
+        print(old, family, action)
     return 0
 
 
@@ -532,9 +569,10 @@ def cmd_required(body, hdr):
     except Exception:
         return 1
     for t in tools:
-        req = t.get('inputSchema', {}).get('required')
-        if islist(req) and req:
-            print(t['name'])
+        for line in t.get('description', '').split('\n'):
+            match = re.match(r'- [a-z_]+ \(([a-z_]+)\): .*\(required\)', line)
+            if match:
+                print(match.group(1))
     return 0
 
 
@@ -647,7 +685,7 @@ COMMANDS = {
     'chk': cmd_chk, 'get': cmd_get, 'hdr': cmd_hdr, 'urlparts': cmd_urlparts,
     'tmpdir': cmd_tmpdir, 'rmtree': cmd_rmtree, 'gen': cmd_gen, 'jstr': cmd_jstr,
     'mcpname': cmd_mcpname, 'tools': cmd_tools, 'call': cmd_call,
-    'catalog': cmd_catalog, 'required': cmd_required, 'sametools': cmd_sametools,
+    'catalog': cmd_catalog, 'required': cmd_required, 'actions': cmd_actions, 'sametools': cmd_sametools,
     'freeport': cmd_freeport, 'mkimport': cmd_mkimport, 'mkbadimport': cmd_mkbadimport,
     'note': cmd_note, 'localgap': cmd_localgap, 'futuredate': cmd_futuredate, 'stable': cmd_stable,
 }
@@ -655,6 +693,12 @@ sys.exit(COMMANDS[sys.argv[1]](*sys.argv[2:]))
 PYEOF
 
 py() { python3 -I -c "$PY" "$@"; }
+
+declare -A FAMILY_OF ACTION_OF
+while read -r old_tool family action; do
+  FAMILY_OF[$old_tool]=$family
+  ACTION_OF[$old_tool]=$action
+done < <(py actions)
 
 # --------------------------------------------------------------------------
 # Bookkeeping
@@ -987,11 +1031,9 @@ A=$A_NAME@example.com
 B=$B_NAME@example.com
 C=$C_NAME@example.com
 
-# tcall <tag> <caller> <tool> [arguments json] [extra curl arguments...]
-# caller: an email (a token for it is sent), '-' for no identity header, raw:<value> for any header value.
-# The answer is left in STATUS, HDR and BODY; the text is added to the file that the final checks read.
-tcall() {
-  local tag=$1 who=$2 name=$3 args=${4:-'{}'} n
+# tcall_raw <tag> <caller> <name> [arguments json] [extra curl arguments...]: one tools/call of <name>.
+tcall_raw() {
+  local tag=$1 who=$2 name=$3 args=${4:-'{}'}
   local extra=("${@:5}")
   local who_hdr=()
   case $who in
@@ -1005,6 +1047,29 @@ tcall() {
   else
     lpost "$tag" '{"jsonrpc":"2.0","id":60,"method":"tools/call","params":{"name":"'"$name"'","arguments":'"$args"'}}' \
       ${who_hdr[@]+"${who_hdr[@]}"} ${extra[@]+"${extra[@]}"}
+  fi
+}
+
+# with_action <action> <arguments json>: the arguments with "action" added as their first member.
+with_action() {
+  case $2 in
+    '{}') printf '{"action":"%s"}' "$1" ;;
+    '{'*) printf '{"action":"%s",%s' "$1" "${2#\{}" ;;
+    *) printf '%s' "$2" ;;
+  esac
+}
+
+# tcall <tag> <caller> <tool> [arguments json] [extra curl arguments...]
+# <tool> is an operation's old tool name: it is sent as its family tool with "action" (see ACTIONS);
+# any other name is sent as given (tcall_raw sends every name as given).
+# caller: an email (a token for it is sent), '-' for no identity header, raw:<value> for any header value.
+# The answer is left in STATUS, HDR and BODY; the text is added to the file that the final checks read.
+tcall() {
+  local tag=$1 who=$2 name=$3 args=${4:-'{}'} n
+  if [ -n "${FAMILY_OF[$name]+set}" ]; then
+    tcall_raw "$tag" "$who" "${FAMILY_OF[$name]}" "$(with_action "${ACTION_OF[$name]}" "$args")" "${@:5}"
+  else
+    tcall_raw "$tag" "$who" "$name" "$args" "${@:5}"
   fi
   if [ "$name" != list_upcoming_events ]; then
     n=$(py note "$BODY" "$HDR" "$ALLTEXTS")
@@ -1101,16 +1166,17 @@ else
     "isint(r.get('ttlMs')) and r['ttlMs'] >= 0 and r.get('cacheScope') in ('public', 'private')"
   emit_lines < <(py tools "$BODY" "$HDR" modern)
   MODERN_TOOL=$(py get "$BODY" "$HDR" "r['tools'][0]['name']" 2>/dev/null)
+  FIRST_ARGS=$(py get "$BODY" "$HDR" "json.dumps({'action': r['tools'][0]['inputSchema']['properties']['action']['enum'][0]})" 2>/dev/null || echo '{}')
 
   if [ -z "$MODERN_TOOL" ]; then
     fail "[modern] tools/call of the first listed tool" "no tool name available from tools/list"
   else
     TOOL_JSON=$(py jstr "$MODERN_TOOL")
     TOOL_HDR=$(py mcpname "$MODERN_TOOL")
-    CALL='{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":'"$TOOL_JSON"',"arguments":{},'"$META"'}}'
+    CALL='{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":'"$TOOL_JSON"',"arguments":'"$FIRST_ARGS"','"$META"'}}'
 
     mpost m-call tools/call "$CALL" -H "Mcp-Name: $TOOL_HDR" "${CALLER_HDR[@]}"
-    check_status "[modern] tools/call '$MODERN_TOOL' with {} returns 200" 200
+    check_status "[modern] tools/call '$MODERN_TOOL' with $FIRST_ARGS returns 200" 200
     emit_lines < <(py call "$BODY" "$HDR" modern)
 
     mpost m-mismatch tools/call "$CALL" -H 'Mcp-Name: not-the-tool-in-the-body'
@@ -1205,12 +1271,13 @@ else
   expect "[legacy] tools/list echoes the id in a JSON-RPC result" "d.get('id') == 2 and isobj(r) and e is None"
   emit_lines < <(py tools "$BODY" "$HDR" legacy)
   LEGACY_TOOL=$(py get "$BODY" "$HDR" "r['tools'][0]['name']" 2>/dev/null)
+  FIRST_ARGS=$(py get "$BODY" "$HDR" "json.dumps({'action': r['tools'][0]['inputSchema']['properties']['action']['enum'][0]})" 2>/dev/null || echo '{}')
 
   if [ -z "$LEGACY_TOOL" ]; then
     fail "[legacy] tools/call of the first listed tool" "no tool name available from tools/list"
   else
-    lpost l-call '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":'"$(py jstr "$LEGACY_TOOL")"',"arguments":{}}}' "${CALLER_HDR[@]}"
-    check_status "[legacy] tools/call '$LEGACY_TOOL' with {} returns 200" 200
+    lpost l-call '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":'"$(py jstr "$LEGACY_TOOL")"',"arguments":'"$FIRST_ARGS"'}}' "${CALLER_HDR[@]}"
+    check_status "[legacy] tools/call '$LEGACY_TOOL' with $FIRST_ARGS returns 200" 200
     expect "[legacy] tools/call echoes the id" "d.get('id') == 3"
     emit_lines < <(py call "$BODY" "$HDR" legacy)
   fi
@@ -1339,8 +1406,8 @@ fi
 
 
 # --------------------------------------------------------------------------
-# 5. The tool catalogue: 54 tools in 9 toolsets, stable order, valid schemas,
-#    annotations consistent with each tool's kind.
+# 5. The tool catalogue: 9 family tools over 9 toolsets (54 actions), stable order, valid
+#    schemas, annotations that are the union of each family's actions.
 # --------------------------------------------------------------------------
 list_any c-list
 check_status "[catalog] tools/list returns 200" 200
@@ -1380,6 +1447,30 @@ if [ -z "$BAD" ]; then
 else
   fail "[catalog] every tool with required arguments answers {} with a tool error (isError true)" "not a tool error:$BAD"
 fi
+
+BAD=
+while read -r old_tool family action; do
+  tcall act "$A" "$old_tool" '{}'
+  if [ "$STATUS" != 200 ] || ! py chk "$BODY" "$HDR" "isobj(r) and len(t) > 0" >/dev/null 2>&1; then
+    BAD="$BAD $family/$action"
+  fi
+done < <(py actions)
+if [ -z "$BAD" ]; then
+  pass "[families] each of the ${#FAMILY_OF[@]} actions answers a call with a tool result"
+else
+  fail "[families] each of the ${#FAMILY_OF[@]} actions answers a call with a tool result" "no tool result:$BAD"
+fi
+tcall_raw fam-missing "$A" people '{"name":"Nobody"}'
+ck "[families] a call without action is a tool error that lists the actions" \
+  "x and t == 'action: required; give one of list, add, update, remove.'"
+tcall_raw fam-unknown "$A" sync '{"action":"now"}'
+ck "[families] an unknown action is a tool error that lists the actions" \
+  "x and t == 'action: give one of status, run.'"
+tcall_raw fam-old "$A" list_cash_counts '{}'
+ck "[families] an old tool name is a tool error that names its family and action" \
+  "x and t == 'Unknown tool list_cash_counts: it is now the tool cash with action counts.'"
+tcall_raw fam-strip "$A" cash '{"action":"counts","colour":"red"}'
+ck "[families] the action's own argument check still names an unknown argument" "x and 'colour' in t"
 
 # --------------------------------------------------------------------------
 # 6. The caller: Cf-Access-Jwt-Assertion (a compact JWT with an email claim).
@@ -1431,11 +1522,11 @@ fi
 tcall id-alive "$A" list_people '{}'
 ck "[identity] the server answers the next request after the oversized header" "not x and t.startswith('Active people: ')"
 if [ "$ERAS" != legacy ]; then
-  mpost id-m-none tools/call '{"jsonrpc":"2.0","id":62,"method":"tools/call","params":{"name":"list_people","arguments":{},'"$META"'}}' -H 'Mcp-Name: list_people'
+  mpost id-m-none tools/call '{"jsonrpc":"2.0","id":62,"method":"tools/call","params":{"name":"people","arguments":{"action":"list"},'"$META"'}}' -H 'Mcp-Name: people'
   ck "[identity] 2026-07-28 era, no identity header: 'Refused: no signed-in caller.' with resultType complete" \
     "x and t.startswith('Refused: no signed-in caller.') and r.get('resultType') == 'complete'"
-  mpost id-m-tok tools/call '{"jsonrpc":"2.0","id":63,"method":"tools/call","params":{"name":"list_people","arguments":{},'"$META"'}}' \
-    -H 'Mcp-Name: list_people' -H "Cf-Access-Jwt-Assertion: $(mktoken "$A")"
+  mpost id-m-tok tools/call '{"jsonrpc":"2.0","id":63,"method":"tools/call","params":{"name":"people","arguments":{"action":"list"},'"$META"'}}' \
+    -H 'Mcp-Name: people' -H "Cf-Access-Jwt-Assertion: $(mktoken "$A")"
   ck "[identity] 2026-07-28 era with a token: the people list, resultType complete" \
     "not x and t.startswith('Active people: ') and r.get('resultType') == 'complete'"
 else
@@ -1879,7 +1970,7 @@ ck "[arguments] a title of 161 bytes is a tool error that names the argument and
 tcall ar-big "$A" request_feature '{"title":"'"$(head -c 30000 /dev/zero | tr '\0' 'q')"'"}'
 ck "[arguments] a title of 30,000 bytes is a tool error that names the argument, not a crash" "x and t.startswith('title is too long: 30000 bytes')"
 head -c 70000 /dev/zero | tr '\0' 'q' >"$T/big-title.txt"
-printf '{"jsonrpc":"2.0","id":61,"method":"tools/call","params":{"name":"request_feature","arguments":{"title":"%s"}}}' "$(cat "$T/big-title.txt")" >"$T/big-call.json"
+printf '{"jsonrpc":"2.0","id":61,"method":"tools/call","params":{"name":"feedback","arguments":{"action":"request","title":"%s"}}}' "$(cat "$T/big-title.txt")" >"$T/big-call.json"
 post ar-huge "@$T/big-call.json" -H "MCP-Protocol-Version: $NEGOTIATED" -H "Cf-Access-Jwt-Assertion: $(mktoken "$A")" -H 'Expect:'
 if [ "$STATUS" = 413 ] || [ "$STATUS" = 400 ]; then
   pass "[arguments] a request body of 70,000 bytes is refused with $STATUS (the cap is 65,536 bytes)"
@@ -1924,7 +2015,7 @@ if [ "$MANAGED" = 1 ]; then
     fi
     list_any en-list2
     if [ "$STATUS" = 200 ]; then
-      expect "[enforce] tools/list without a token is served" "isobj(r) and len(r.get('tools', [])) == 54"
+      expect "[enforce] tools/list without a token is served" "isobj(r) and len(r.get('tools', [])) == 9"
     else
       fail "[enforce] tools/list without a token is served" "HTTP $STATUS"
     fi

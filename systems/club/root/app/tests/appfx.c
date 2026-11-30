@@ -309,8 +309,32 @@ core_str_t fx_call_as(app_t *a, const char *email, const char *tool, const char 
     return fx_call(a, fx_caller(email), tool, arguments, &kind);
 }
 
+static const char *with_action(const char *action, const char *arguments) {
+    static char joined[FX_CALL];
+    core_buf_t buffer;
+    const char *rest = arguments[0] == '{' ? arguments + 1 : arguments;
+    if (!core_buf_init(&buffer, joined, sizeof joined)) {
+        return "";
+    }
+    core_buf_put_str(&buffer, core_str_from_cstr("{\"action\":\""));
+    core_buf_put_str(&buffer, core_str_from_cstr(action));
+    core_buf_put_str(&buffer, core_str_from_cstr(rest[0] == '}' ? "\"" : "\","));
+    core_buf_put_str(&buffer, core_str_from_cstr(rest));
+    return core_buf_overflow(&buffer) ? "" : core_buf_cstr(&buffer);
+}
+
+core_str_t fx_act(app_t *a, const char *headers, const char *family, const char *action, const char *arguments,
+                  app_serve_t *kind) {
+    return fx_call(a, headers, family, with_action(action, arguments), kind);
+}
+
+core_str_t fx_act_as(app_t *a, const char *email, const char *family, const char *action, const char *arguments) {
+    app_serve_t kind;
+    return fx_act(a, fx_caller(email), family, action, arguments, &kind);
+}
+
 core_str_t fx_list_with(app_t *a, const char *arguments) {
-    return fx_call_as(a, fx_default_caller, "list_upcoming_events", arguments);
+    return fx_act_as(a, fx_default_caller, "calendar", "upcoming", arguments);
 }
 
 core_str_t fx_list(app_t *a) {

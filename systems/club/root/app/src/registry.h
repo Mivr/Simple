@@ -11,4 +11,6 @@ extern const club_toolset_t *const app_toolsets[];
 extern const size_t app_n_toolsets;
 extern const club_adapter_t *const app_adapters[];
 extern const size_t app_n_adapters;
+extern const mcp_family_t *const app_families;
+extern const size_t app_n_families;
 #endif

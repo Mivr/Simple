@@ -44,7 +44,7 @@ static const mcp_tool_t g_tools[] = {{{"invented_tool", 13},
                                       MCP_TOOL_READ_ONLY}};
 static const mcp_toolset_t g_toolsets[] = {{g_tools, 1, NULL}};
 static const mcp_server_t g_server = {{"invented-server", 15}, {"9.9.9", 5}, {"Invented.", 9}, g_toolsets, 1, NULL,
-                                      NULL};
+                                      NULL, NULL, 0};
 
 static route_reply_t route_raw(const char *raw) {
     size_t len = strlen(raw), consumed = 0;

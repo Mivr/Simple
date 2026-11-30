@@ -6,6 +6,11 @@ c_library(
         "src/call.c",
         "src/emit.c",
         "src/era.c",
+        "src/famcall.c",
+        "src/famlist.c",
+        "src/famschema.c",
+        "src/famtext.c",
+        "src/famvalid.c",
         "src/mcp.c",
         "src/methods.c",
         "src/name.c",
@@ -51,5 +56,19 @@ c_test(name = "annotations_test", srcs = ["tests/annotations_test.c", "tests/fix
 c_test(name = "toolsets_test", srcs = ["tests/toolsets_test.c", "tests/fixture.c", "tests/setfx.c"], deps = _TEST_DEPS)
 
 c_test(name = "admit_test", srcs = ["tests/admit_test.c", "tests/fixture.c", "tests/setfx.c"], deps = _TEST_DEPS)
+
+c_library(
+    name = "famfx",
+    srcs = [],
+    headers = ["tests/famfx.h"],
+    deps = [],
+    exported_deps = [":mcp"],
+)
+
+_FAMILY_SRCS = ["tests/fixture.c", "tests/famfx.c"]
+
+c_test(name = "families_test", srcs = ["tests/families_test.c"] + _FAMILY_SRCS, deps = _TEST_DEPS + [":famfx"])
+
+c_test(name = "famcall_test", srcs = ["tests/famcall_test.c"] + _FAMILY_SRCS, deps = _TEST_DEPS + [":famfx"])
 
 c_fuzz(name = "handle_fuzz", srcs = ["tests/handle_fuzz.c"], deps = _TEST_DEPS)

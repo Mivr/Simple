@@ -204,7 +204,7 @@ static void check_no_call_and_not_configured(ctest_t *t) {
     CHECK(t, slice != NULL);
     CHECK_EQ_U64(t, slice == NULL ? 0u : slice->run.last_call, REFUSED_BUILDS_UNTIL_SYNC_NOW);
     CHECK_EQ_U64(t, slice == NULL ? 0u : slice->run.not_configured, 1);
-    reply = fx_call_as(&g_app, k_ana, "get_sync_status", "{}");
+    reply = fx_act_as(&g_app, k_ana, "sync", "status", "{}");
     CHECK(t, !fx_tool_error(reply));
     CHECK(t, fx_text_starts(reply, "3 outside systems.\n"));
     CHECK(t, holds(fx_tool_text(reply), k_not_configured));
@@ -252,17 +252,17 @@ static void t_a_cold_start_makes_the_two_reservations_and_the_event_readable(cte
     core_str_t reply;
     CHECK(t, opened_with(k_d1_keys));
     CHECK(t, cold_start());
-    reply = fx_tool_text(fx_call_as(&g_app, k_ana, "get_reservation", k_get_first));
+    reply = fx_tool_text(fx_act_as(&g_app, k_ana, "reservations", "get", k_get_first));
     CHECK(t, holds(reply, "Reservation 6f1c2a3b-4d5e-4f60-8a71-0b2c3d4e5f01: in sync.\n"));
     CHECK(t, holds(reply, "\"Invented Winter Night\", starts 2027-01-02 21:00\n"));
     CHECK(t, holds(reply, "party: 4\n"));
     CHECK(t, holds(reply, "name: Ana Guest\n"));
     CHECK(t, holds(reply, "notes: Near the stage\n"));
-    reply = fx_tool_text(fx_call_as(&g_app, k_ana, "list_reservations", "{\"date\":\"2027-01-02\"}"));
+    reply = fx_tool_text(fx_act_as(&g_app, k_ana, "reservations", "list", "{\"date\":\"2027-01-02\"}"));
     CHECK(t, holds(reply, "2 reservations on 2027-01-02 in 1 event.\n"));
     CHECK(t, holds(reply, k_first) && holds(reply, k_second));
     CHECK(t, holds(reply, "Bo Guest"));
-    reply = fx_tool_text(fx_call_as(&g_app, k_ana, "list_upcoming_events", "{}"));
+    reply = fx_tool_text(fx_act_as(&g_app, k_ana, "calendar", "upcoming", "{}"));
     CHECK(t, holds(reply, "\"count\":1"));
     CHECK(t, holds(reply, "\"name\":\"Invented Winter Night\""));
     CHECK(t, holds(reply, "\"brand\":\"Example Club\""));
@@ -275,7 +275,7 @@ static void t_an_update_is_read_then_written_with_the_guard_and_ends_applied(cte
     core_str_t reply;
     CHECK(t, opened_with(k_d1_keys));
     CHECK(t, cold_start());
-    reply = fx_call_as(&g_app, k_ana, "update_reservation",
+    reply = fx_act_as(&g_app, k_ana, "reservations", "update",
                        "{\"reservation_id\":\"6f1c2a3b-4d5e-4f60-8a71-0b2c3d4e5f01\",\"party_size\":5}");
     CHECK(t, !fx_tool_error(reply));
     CHECK(t, fx_text_starts(reply, "Requested; not yet on the website.\n"));
@@ -286,7 +286,7 @@ static void t_an_update_is_read_then_written_with_the_guard_and_ends_applied(cte
     CHECK(t, sent_whole(fxn_seen(0), k_check_read));
     CHECK(t, sent_whole(fxn_seen(1), k_guarded_party_update));
     CHECK_EQ_U64(t, fxn_seen(1)->deadline_ms - fxn_seen(1)->now_ms, PUSH_BUDGET_MS);
-    reply = fx_tool_text(fx_call_as(&g_app, k_ana, "get_reservation", k_get_first));
+    reply = fx_tool_text(fx_act_as(&g_app, k_ana, "reservations", "get", k_get_first));
     CHECK(t, holds(reply, "Reservation 6f1c2a3b-4d5e-4f60-8a71-0b2c3d4e5f01: in sync.\n"));
     CHECK(t, holds(reply, "party: 5\n"));
     CHECK(t, holds(reply, "| update party | applied\n"));
@@ -300,7 +300,7 @@ static void t_a_401_is_a_credentials_problem_shown_without_a_secret(ctest_t *t) 
     CHECK(t, run_seconds(60));
     CHECK_EQ_U64(t, fxn_calls(), UNAUTHORIZED_EXCHANGES);
     CHECK(t, !fxn_overcalled());
-    reply = fx_call_as(&g_app, k_ana, "get_sync_status", "{}");
+    reply = fx_act_as(&g_app, k_ana, "sync", "status", "{}");
     CHECK(t, !fx_tool_error(reply));
     CHECK(t, holds(fx_tool_text(reply), k_credentials_refused));
     CHECK(t, holds_no_secret(reply));

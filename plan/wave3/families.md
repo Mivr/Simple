@@ -667,3 +667,19 @@ initializers so that T303-mcp does not break it.
 4. *Where the 2,048-byte cap is enforced.* Recommendation: in the club's tests and the conformance script only, not
    in `mcp` (a library limit would encode one client's current behaviour).
 5. *Order T303 before T302-registry* (section 11). Recommendation: yes.
+
+## 13. Implementation notes (T303, phase 2)
+
+Lead rulings: questions 1 to 4 of section 12 accepted as recommended; T303 lands before T302-registry. Deviations
+from sections 4.4 and 10, decided while implementing:
+
+- `fx_act` / `fx_act_as` take the other arguments as a whole JSON object (`"{}"` for none) and add `action` as its
+  first member, so existing argument texts moved over unchanged.
+- `app_families_test` item 5 calls one read action of every family and checks a 200 tool result that is not an
+  error, instead of comparing with a direct call of the tool function; the unchanged expected texts of the existing
+  app tests (now called through families) cover byte-for-byte equality. Item 6 is covered by `app_write_test`
+  (`people`/`add` writes `CLUB_CALLED` with toolset 1, tool 1).
+- The family test fixture is `lib/fmt/mcp/tests/famfx.{h,c}` (a `c_library` named `famfx` for the header), used by
+  `families_test` and `famcall_test`.
+- The conformance script keeps `TOOLSETS`, adds `FAMILIES`, `ACTIONS`, `IDEMPOTENT` and `DESCRIPTION_LIMIT`, and
+  calls each of the 54 actions once with `{}` after the catalogue checks.

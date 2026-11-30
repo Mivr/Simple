@@ -114,7 +114,7 @@ static void t_without_credentials_the_status_says_not_configured(ctest_t *t) {
     core_str_t reply;
     CHECK(t, opened());
     CHECK_EQ_U64(t, run_seconds(HOUR_S), TURNS_IN_AN_HOUR);
-    reply = fx_call_as(&g_app, k_ana, "get_sync_status", "{}");
+    reply = fx_act_as(&g_app, k_ana, "sync", "status", "{}");
     CHECK(t, !fx_tool_error(reply));
     CHECK(t, fx_text_is(reply, k_not_configured));
     CHECK_EQ_U64(t, fxn_calls(), 0);
@@ -124,7 +124,7 @@ static void t_sync_now_without_credentials_still_makes_no_call(ctest_t *t) {
     core_str_t reply;
     CHECK(t, opened());
     CHECK_EQ_U64(t, run_seconds(10), FIRST_TURNS);
-    reply = fx_call_as(&g_app, k_ana, "sync_now", "{\"system\":\"pos\"}");
+    reply = fx_act_as(&g_app, k_ana, "sync", "run", "{\"system\":\"pos\"}");
     CHECK(t, !fx_tool_error(reply));
     CHECK(t, fx_text_starts(reply, "Requested a sync of pos; it runs in the background.\n"));
     CHECK(t, holds(fx_tool_text(reply), ": not configured;"));
@@ -156,7 +156,7 @@ static void t_with_configuration_a_refused_login_is_reported(ctest_t *t) {
     CHECK(t, configured());
     fxn_script(script, 1);
     CHECK_EQ_U64(t, run_seconds(30), FIRST_TURNS);
-    reply = fx_call_as(&g_app, k_ana, "get_sync_status", "{}");
+    reply = fx_act_as(&g_app, k_ana, "sync", "status", "{}");
     CHECK(t, holds(fx_tool_text(reply), "pos: last successful pull never; last failure 2027-01-01 02:00: the "
                                     "credentials were refused;"));
     CHECK(t, !fxn_overcalled());

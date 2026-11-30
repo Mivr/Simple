@@ -103,7 +103,7 @@ static void t_bind_refuses_null_arguments(ctest_t *t) {
 static bool handle(const char *request, core_buf_t *body, mcp_out_t *out) {
     mcp_toolset_t set = {peopletool_toolset.tools, peopletool_toolset.n_tools, ptfx_ctx()};
     mcp_server_t srv = {core_str_from_cstr("clubd"), core_str_from_cstr("0"), core_str_from_cstr(""), &set, 1,
-                        NULL, NULL};
+                        NULL, NULL, NULL, 0};
     mcp_in_t in = {{NULL, 0}, {NULL, 0}, {NULL, 0}, core_str_from_cstr(request)};
     core_arena_t arena;
     core_buf_t text;

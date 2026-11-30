@@ -28,7 +28,7 @@ static bool opened(void) {
 }
 
 static bool opened_with_ana(void) {
-    return opened() && !fx_tool_error(fx_call_as(&g_app, k_ana, "list_people", "{}"));
+    return opened() && !fx_tool_error(fx_act_as(&g_app, k_ana, "people", "list", "{}"));
 }
 
 static bool all_zero(const void *p, size_t n) {
@@ -71,7 +71,7 @@ static void t_a_write_appends_called_and_its_facts_in_one_batch_and_one_corr(cte
     core_str_t r;
     CHECK(t, opened_with_ana());
     syncs = fx_fsyncs();
-    r = fx_call_as(&g_app, k_ana, "add_person", k_add_cara);
+    r = fx_act_as(&g_app, k_ana, "people", "add", k_add_cara);
     CHECK(t, !fx_tool_error(r));
     CHECK(t, fx_text_starts(r, "Added.\nperson 2: Cara Example; email cara@example.com; active\n"));
     CHECK_EQ_U64(t, fx_fsyncs(), syncs + 1u);
@@ -93,7 +93,7 @@ static void t_a_new_caller_who_writes_is_added_first_with_corr_zero(ctest_t *t) 
     uint64_t syncs;
     CHECK(t, opened());
     syncs = fx_fsyncs();
-    CHECK(t, !fx_tool_error(fx_call_as(&g_app, k_bea, "add_person", k_add_cara)));
+    CHECK(t, !fx_tool_error(fx_act_as(&g_app, k_bea, "people", "add", k_add_cara)));
     CHECK_EQ_U64(t, fx_fsyncs(), syncs + 2u);
     CHECK_EQ_U64(t, fx_read_log(g_log, FX_LOG_MAX), 5);
     CHECK_EQ_U64(t, g_log[0].h.type, PEOPLE_ADDED);
@@ -109,10 +109,10 @@ static void t_a_read_only_call_appends_nothing(ctest_t *t) {
     CHECK(t, opened_with_ana());
     bytes = log_bytes();
     syncs = fx_fsyncs();
-    CHECK(t, !fx_tool_error(fx_call_as(&g_app, k_ana, "list_people", "{\"include_removed\":true}")));
+    CHECK(t, !fx_tool_error(fx_act_as(&g_app, k_ana, "people", "list", "{\"include_removed\":true}")));
     CHECK_EQ_I64(t, fx_count(fx_list(&g_app)), 0);
-    CHECK(t, !fx_tool_error(fx_call_as(&g_app, k_ana, "list_series", "{}")));
-    CHECK(t, fx_text_starts(fx_call_as(&g_app, k_ana, "get_sync_status", "{}"), "3 outside systems.\npos: "));
+    CHECK(t, !fx_tool_error(fx_act_as(&g_app, k_ana, "calendar", "series", "{}")));
+    CHECK(t, fx_text_starts(fx_act_as(&g_app, k_ana, "sync", "status", "{}"), "3 outside systems.\npos: "));
     CHECK_EQ_U64(t, log_bytes(), bytes);
     CHECK_EQ_U64(t, fx_fsyncs(), syncs);
 }
@@ -122,10 +122,10 @@ static void t_a_write_call_that_changes_nothing_appends_nothing(ctest_t *t) {
     core_str_t r;
     CHECK(t, opened_with_ana());
     bytes = log_bytes();
-    r = fx_call_as(&g_app, k_ana, "update_person", "{\"person\":1,\"name\":\"ana\"}");
+    r = fx_act_as(&g_app, k_ana, "people", "update", "{\"person\":1,\"name\":\"ana\"}");
     CHECK(t, !fx_tool_error(r));
     CHECK(t, fx_text_starts(r, "No change.\n"));
-    r = fx_call_as(&g_app, k_ana, "sync_now", "{}");
+    r = fx_act_as(&g_app, k_ana, "sync", "run", "{}");
     CHECK(t, !fx_tool_error(r));
     CHECK(t, fx_text_starts(r, "Requested a sync of pos, access, website; it runs in the background.\n"));
     CHECK_EQ_U64(t, log_bytes(), bytes);
@@ -135,7 +135,7 @@ static void t_a_refused_write_is_logged_under_its_call(ctest_t *t) {
     core_str_t r;
     size_t n;
     CHECK(t, opened_with_ana());
-    r = fx_call_as(&g_app, k_ana, "add_person", "{\"name\":\"Copy\",\"email\":\"ANA@example.com\"}");
+    r = fx_act_as(&g_app, k_ana, "people", "add", "{\"name\":\"Copy\",\"email\":\"ANA@example.com\"}");
     CHECK(t, fx_tool_error(r));
     CHECK(t, fx_text_starts(r, "Refused: the email ANA@example.com already belongs to person 1."));
     n = fx_read_log(g_log, FX_LOG_MAX);
@@ -148,9 +148,9 @@ static void t_a_refused_write_is_logged_under_its_call(ctest_t *t) {
 static void t_two_callers_writing_alternately_are_named_in_their_called_facts(ctest_t *t) {
     size_t n;
     CHECK(t, opened_with_ana());
-    CHECK(t, !fx_tool_error(fx_call_as(&g_app, k_ana, "add_person", "{\"name\":\"Dan Example\"}")));
-    CHECK(t, !fx_tool_error(fx_call_as(&g_app, k_bea, "add_person", "{\"name\":\"Eve Example\"}")));
-    CHECK(t, !fx_tool_error(fx_call_as(&g_app, k_ana, "update_person", "{\"person\":2,\"name\":\"Dan Other\"}")));
+    CHECK(t, !fx_tool_error(fx_act_as(&g_app, k_ana, "people", "add", "{\"name\":\"Dan Example\"}")));
+    CHECK(t, !fx_tool_error(fx_act_as(&g_app, k_bea, "people", "add", "{\"name\":\"Eve Example\"}")));
+    CHECK(t, !fx_tool_error(fx_act_as(&g_app, k_ana, "people", "update", "{\"person\":2,\"name\":\"Dan Other\"}")));
     n = fx_read_log(g_log, FX_LOG_MAX);
     CHECK_EQ_U64(t, n, 10);
     CHECK_EQ_U64(t, g_log[2].h.type, CLUB_CALLED);
@@ -177,10 +177,10 @@ static void t_a_failed_append_answers_500_and_stops_every_later_operation(ctest_
     CHECK(t, opened_with_ana());
     bytes = log_bytes();
     CHECK(t, fx_arm(SIMFS_FAULT_FSYNC_IO, 1));
-    r = fx_call(&g_app, fx_caller(k_ana), "add_person", k_add_cara, &kind);
+    r = fx_act(&g_app, fx_caller(k_ana), "people", "add", k_add_cara, &kind);
     stopped(t, r, kind);
     CHECK_EQ_U64(t, log_bytes(), bytes);
-    r = fx_call(&g_app, fx_caller(k_ana), "list_people", "{}", &kind);
+    r = fx_act(&g_app, fx_caller(k_ana), "people", "list", "{}", &kind);
     stopped(t, r, kind);
     CHECK_EQ_I64(t, app_import(&g_app, NULL, 0, &g_counts), APP_E_LOG);
     CHECK(t, fx_access_log(&g_again));
@@ -194,7 +194,7 @@ static void t_a_failed_append_while_adding_a_new_caller_stops_too(ctest_t *t) {
     core_str_t r;
     CHECK(t, opened());
     CHECK(t, fx_arm(SIMFS_FAULT_FSYNC_IO, 1));
-    r = fx_call(&g_app, fx_caller(k_bea), "list_people", "{}", &kind);
+    r = fx_act(&g_app, fx_caller(k_bea), "people", "list", "{}", &kind);
     stopped(t, r, kind);
     CHECK_EQ_U64(t, log_bytes(), DLOG_HDR_BYTES);
 }
@@ -206,10 +206,10 @@ static bool busy_history(void) {
     fx_event(1, fx_now() + 3600, fx_now() + 7200, 1, "Soon Night");
     fx_bad_event(2);
     return app_import(&g_app, fx_records(&len), len, &g_counts) == APP_OK &&
-           !fx_tool_error(fx_call_as(&g_app, k_bea, "add_person", k_add_cara)) &&
-           !fx_tool_error(fx_call_as(&g_app, k_ana, "update_person", "{\"person\":2,\"email\":\"\"}")) &&
-           !fx_tool_error(fx_call_as(&g_app, k_ana, "remove_person", "{\"person\":2}")) &&
-           fx_tool_error(fx_call_as(&g_app, k_ana, "update_person", "{\"person\":2,\"name\":\"Late\"}"));
+           !fx_tool_error(fx_act_as(&g_app, k_bea, "people", "add", k_add_cara)) &&
+           !fx_tool_error(fx_act_as(&g_app, k_ana, "people", "update", "{\"person\":2,\"email\":\"\"}")) &&
+           !fx_tool_error(fx_act_as(&g_app, k_ana, "people", "remove", "{\"person\":2}")) &&
+           fx_tool_error(fx_act_as(&g_app, k_ana, "people", "update", "{\"person\":2,\"name\":\"Late\"}"));
 }
 
 static bool sync_slice_zero_in_both(uint8_t slice) {
@@ -242,12 +242,11 @@ static void t_replaying_the_new_log_gives_every_slice_byte_for_byte(ctest_t *t) 
     CHECK(t, all_zero(app_slice(&g_again, CLUB_SLICE_ACCESS, NULL), sizeof(keysync_slice_t)));
 }
 
-enum { REGISTERED_TOOLS = 54 };
+enum { REGISTERED_FAMILIES = 9 };
 
 static void t_tools_list_follows_the_registry_order(ctest_t *t) {
-    static const char *const names[] = {"list_upcoming_events", "find_events",   "list_series",     "list_people",
-                                        "add_person",           "update_person", "remove_person",   "get_sync_status",
-                                        "sync_now"};
+    static const char *const names[] = {"calendar", "people",       "sync",   "feedback", "money",
+                                        "pos",      "reservations", "shifts", "cash"};
     const json_value_t *tools;
     app_serve_t kind;
     core_str_t r;
@@ -259,8 +258,8 @@ static void t_tools_list_follows_the_registry_order(ctest_t *t) {
     for (size_t i = 0; i < sizeof names / sizeof names[0]; i++) {
         CHECK(t, fx_str_is(fx_at(json_at(tools, i), "name"), names[i]));
     }
-    CHECK(t, json_at(tools, REGISTERED_TOOLS - 1) != NULL);
-    CHECK(t, json_at(tools, REGISTERED_TOOLS) == NULL);
+    CHECK(t, json_at(tools, REGISTERED_FAMILIES - 1) != NULL);
+    CHECK(t, json_at(tools, REGISTERED_FAMILIES) == NULL);
 }
 
 CTEST_SUITE("app_write",

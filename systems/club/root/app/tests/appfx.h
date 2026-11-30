@@ -47,6 +47,9 @@ const char *fx_post(const char *headers, const char *body);
 const char *fx_caller(const char *email);
 core_str_t fx_call(app_t *a, const char *headers, const char *tool, const char *arguments, app_serve_t *kind);
 core_str_t fx_call_as(app_t *a, const char *email, const char *tool, const char *arguments);
+core_str_t fx_act(app_t *a, const char *headers, const char *family, const char *action, const char *arguments,
+                  app_serve_t *kind);
+core_str_t fx_act_as(app_t *a, const char *email, const char *family, const char *action, const char *arguments);
 core_str_t fx_list_with(app_t *a, const char *arguments);
 core_str_t fx_list(app_t *a);
 core_str_t fx_keep(core_str_t s, unsigned slot);

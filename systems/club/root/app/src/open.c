@@ -8,9 +8,10 @@ static const char k_log_name[] = "club.dlog";
 static const char k_server_name[] = "simple-club";
 static const char k_server_version[] = "0.2.0";
 static const char k_instructions[] =
-    "Runs one venue: its events, people, feedback, reservations, money, staff and point of sale, some of them "
-    "mirrored from outside systems. Every tool says whether a change is immediate or waits for an outside system. "
-    "Times are the venue's local time unless a tool says otherwise.";
+    "Runs one venue: its events, people, staff, money, point of sale and more, some of it mirrored from outside "
+    "systems. Each tool covers one area: call it with action, which names what to do, and that action's arguments; "
+    "the tool's description lists its actions. Each area says whether its changes are immediate or wait for an "
+    "outside system. Times are the venue's local time unless a tool says otherwise.";
 static const char k_no_module[] = "none";
 
 core_str_t app_log_name(void) {
@@ -62,7 +63,9 @@ static void set_server(app_t *a, const core_str_t *origins, size_t n_origins) {
                                 a->toolsets_,
                                 a->n_toolsets_,
                                 app_admit,
-                                a};
+                                a,
+                                app_families,
+                                app_n_families};
 }
 
 static int64_t synced_now(ports_wall_t wall) {

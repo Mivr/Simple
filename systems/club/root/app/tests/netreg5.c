@@ -9,3 +9,6 @@ const size_t app_n_toolsets = sizeof app_toolsets / sizeof app_toolsets[0];
 const club_adapter_t *const app_adapters[] = {&fxn_pull_adapter, &fxn_push_adapter, &fxn_pull_adapter,
                                               &fxn_push_adapter, &fxn_pull_adapter};
 const size_t app_n_adapters = sizeof app_adapters / sizeof app_adapters[0];
+
+const mcp_family_t *const app_families = NULL;
+const size_t app_n_families = 0;
