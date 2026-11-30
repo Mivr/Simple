@@ -14,6 +14,9 @@ static const char *const k_methods[IJ_M_COUNT] = {
     "get-operation",
     "add-sale-item",
     "update-sale-item",
+    "get-sale-item-groups",
+    "add-sale-item-group",
+    "edit-sale-item-group",
 };
 
 static const char k_session_expired[] = "Session expired";
@@ -34,12 +37,17 @@ static ij_method_t list_method(void) {
     return strcmp(status, "POS_OPEN") == 0 ? IJ_M_OPEN : IJ_M_UNKNOWN;
 }
 
+static bool group_method(ij_method_t method) {
+    return method == IJ_M_GROUPS || method == IJ_M_GROUP_ADD || method == IJ_M_GROUP_TRAP;
+}
+
 static ij_method_t method_of(core_str_t path) {
     core_str_t prefix = core_str_from_cstr("/clientapi/v1/"), name;
     if (!core_str_starts_with(path, prefix)) return IJ_M_UNKNOWN;
     name = (core_str_t){path.ptr + prefix.len, path.len - prefix.len};
     if (core_str_eq(name, core_str_from_cstr("operations-list"))) return list_method();
     for (int method = IJ_M_LOGIN; method < IJ_M_COUNT; method++) {
+        if (ij_pos.groups_off && group_method((ij_method_t)method)) continue;
         if (core_str_eq(name, core_str_from_cstr(k_methods[method]))) return (ij_method_t)method;
     }
     return IJ_M_UNKNOWN;
@@ -84,8 +92,22 @@ static bool serve_login(core_buf_t *out) {
     return ij_answer_data_close(&writer);
 }
 
+static bool refused_once(ij_method_t method) {
+    if (ij_pos.fault != IJ_FAULT_REFUSE || ij_pos.fault_method != method || ij_pos.fault_times == 0) return false;
+    ij_pos.fault_times--;
+    return true;
+}
+
+static const char *serve_group_method(ij_method_t method, core_buf_t *out) {
+    if (method == IJ_M_GROUPS) return ij_serve_groups(&g_form, out);
+    if (method == IJ_M_GROUP_TRAP) return ij_serve_group_trap(&g_form, out);
+    if (refused_once(method)) return "Групата не е записана";
+    return ij_serve_group_add(&g_form, out);
+}
+
 static const char *serve_method(ij_method_t method, core_buf_t *out) {
     if (method == IJ_M_LOGIN) return serve_login(out) ? NULL : "Authentication Error";
+    if (group_method(method)) return serve_group_method(method, out);
     if (method == IJ_M_ITEMS) return ij_serve_items(&g_form, out) ? NULL : k_bad_parameters;
     if (method == IJ_M_RECEIPT) return ij_serve_receipt(&g_form, out) ? NULL : "Operation not found";
     if (method == IJ_M_ADD || method == IJ_M_UPDATE) {
@@ -131,6 +153,7 @@ ij_answer_t ij_serve(const club_request_t *request, char *body, size_t cap) {
     if (!core_buf_init(&out, body, cap)) return answer;
     if (envelope_ok(request) && ij_form_read(request->body, &g_form)) method = method_of(request->path);
     ij_pos.served[method]++;
+    if (ij_pos.n_served_log < IJ_LOG_CAP) ij_pos.served_log[ij_pos.n_served_log++] = (uint8_t)method;
     if (method == IJ_M_UNKNOWN) {
         answer.status = 404;
         core_buf_put_str(&out, core_str_from_cstr("<html>Not Found</html>"));
@@ -163,4 +186,13 @@ void ij_answer_data_open(json_writer_t *writer, core_buf_t *out) {
 bool ij_answer_data_close(json_writer_t *writer) {
     json_w_end_object(writer);
     return json_w_ok(writer) && json_w_done(writer);
+}
+
+bool ij_served_before(ij_method_t first, ij_method_t second) {
+    size_t first_at = IJ_LOG_CAP, second_at = IJ_LOG_CAP;
+    for (size_t index = ij_pos.n_served_log; index > 0; index--) {
+        if (ij_pos.served_log[index - 1u] == first) first_at = index - 1u;
+        if (ij_pos.served_log[index - 1u] == second) second_at = index - 1u;
+    }
+    return first_at < second_at;
 }

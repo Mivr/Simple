@@ -113,7 +113,10 @@ static bool price_of(const char *text, int32_t *cents) {
     return true;
 }
 
-static bool group_known(int64_t group) { return group > 0 && ij_group_name((uint32_t)group) != NULL; }
+static bool group_known(int64_t group) {
+    const ij_group_t *known = group > 0 && group <= UINT32_MAX ? ij_group_of((uint32_t)group) : NULL;
+    return known != NULL && !known->removed;
+}
 
 static bool inventory_free(const char *inv) {
     for (size_t index = 0; index < ij_pos.n_items; index++) {

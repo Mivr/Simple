@@ -49,6 +49,7 @@ size_t ij_item_mismatches(void) {
     for (size_t index = 0; index < ij_pos.n_items; index++) wrong += item_matches(&ij_pos.items[index]) ? 0u : 1u;
     for (size_t index = 0; index < ij_pos.n_groups; index++) {
         const ij_group_t *group = &ij_pos.groups[index];
+        if (group->removed) continue;
         wrong += same_text(pos_group_name(ij_catalog(), group->ident), group->name) ? 0u : 1u;
     }
     return wrong + (ij_catalog()->n_items == ij_pos.n_items ? 0u : 1u);

@@ -4,7 +4,7 @@
 #include "systems/club/icash/joint/tests/icjoint.h"
 
 enum {
-    COLD_EXCHANGES = 124,
+    COLD_EXCHANGES = 125,
     COLD_END = IJ_NOW + 300,
     REPEAT_AT = IJ_NOW + 300,
     REPEAT_END = IJ_NOW + 400,
@@ -50,16 +50,16 @@ static void t_a_repeated_pull_changes_nothing_and_appends_no_fact(ctest_t *t) {
     CHECK(t, cold_start());
     facts = ij_facts();
     ij_sync_now();
-    CHECK_EQ_U64(t, ij_ticks(REPEAT_AT, REPEAT_END), 5);
+    CHECK_EQ_U64(t, ij_ticks(REPEAT_AT, REPEAT_END), 6);
     CHECK_EQ_U64(t, ij_facts(), facts + 1);
     CHECK_EQ_U64(t, ij_facts_of(SALES_TAKEN_UP_TO), 1);
     CHECK(t, sales_taken_up_to(ij_sales()) > 0);
     facts = ij_facts();
     ij_sync_now();
-    CHECK_EQ_U64(t, ij_ticks(REPEAT_END, REPEAT_END + 100), 4);
+    CHECK_EQ_U64(t, ij_ticks(REPEAT_END, REPEAT_END + 100), 5);
     CHECK_EQ_U64(t, ij_facts(), facts);
     CHECK_EQ_U64(t, ij_pos.served[IJ_M_RECEIPT], IJ_COMPLETE_RECEIPTS);
-    CHECK_EQ_U64(t, ij_pos.exchanges, COLD_EXCHANGES + 5 + 4);
+    CHECK_EQ_U64(t, ij_pos.exchanges, COLD_EXCHANGES + 6 + 5);
     CHECK_EQ_U64(t, ij_item_mismatches(), 0);
     CHECK_EQ_U64(t, ij_receipt_mismatches(), 0);
     CHECK(t, ij_quiet());
@@ -78,7 +78,7 @@ static void t_outside_edits_and_deletions_are_picked_up(ctest_t *t) {
     CHECK(t, cold_start());
     edit_outside();
     ij_sync_now();
-    CHECK_EQ_U64(t, ij_ticks(REPEAT_AT, REPEAT_END), 5);
+    CHECK_EQ_U64(t, ij_ticks(REPEAT_AT, REPEAT_END), 6);
     CHECK_EQ_U64(t, ij_item_mismatches(), 0);
     CHECK_EQ_U64(t, ij_receipt_mismatches(), 0);
     CHECK(t, pos_view(ij_catalog(), ij_key_of(PRICED_ITEM), &view));
@@ -98,7 +98,7 @@ static void t_a_receipt_first_open_then_complete_is_fetched_once_complete(ctest_
     receipt->status = IJ_OP_NORMAL;
     receipt->complete_utc = IJ_NOW + 200;
     ij_sync_now();
-    CHECK_EQ_U64(t, ij_ticks(REPEAT_AT, REPEAT_END), 6);
+    CHECK_EQ_U64(t, ij_ticks(REPEAT_AT, REPEAT_END), 7);
     CHECK_EQ_U64(t, ij_pos.served[IJ_M_RECEIPT], IJ_COMPLETE_RECEIPTS + 1);
     CHECK_EQ_U64(t, sales_receipt(ij_sales(), IJ_OPEN_RECEIPT)->status, SALES_STATUS_COMPLETE);
     CHECK_EQ_U64(t, ij_receipt_mismatches(), 0);

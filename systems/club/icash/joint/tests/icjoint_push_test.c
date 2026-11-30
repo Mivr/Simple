@@ -4,7 +4,7 @@
 #include "systems/club/icash/joint/tests/icjoint.h"
 
 enum {
-    COLD_EXCHANGES = 124,
+    COLD_EXCHANGES = 125,
     PUSH_AT = IJ_NOW + 300,
     UPDATED_ITEM = 1003,
     RETIRED_ITEM = 1004,
@@ -44,9 +44,10 @@ static bool pushed_then_pulled(ctest_t *t, uint32_t change, ij_method_t method) 
     CHECK_EQ_U64(t, ij_pos.served[method], 1);
     CHECK_EQ_U64(t, ij_stats.last_outcome, CLUB_NET_OK);
     CHECK_EQ_U64(t, ij_tick(PUSH_AT + 1), 1);
+    CHECK_EQ_U64(t, ij_tick(PUSH_AT + 2), 1);
     CHECK_EQ_U64(t, ij_pos.served[IJ_M_ITEMS], 2);
     CHECK_EQ_U64(t, ij_pos.writes, 1);
-    CHECK_EQ_U64(t, ij_pos.exchanges, COLD_EXCHANGES + 2);
+    CHECK_EQ_U64(t, ij_pos.exchanges, COLD_EXCHANGES + 3);
     return ij_pos.writes == 1;
 }
 
@@ -115,10 +116,11 @@ static void t_a_refused_change_ends_failed_with_the_pos_reason(ctest_t *t) {
     CHECK_EQ_U64(t, info.state, POS_STATE_FAILED);
     CHECK(t, core_str_eq(info.reason, core_str_from_cstr("Артикул с това име вече съществува")));
     CHECK_EQ_U64(t, ij_tick(PUSH_AT + 1), 1);
+    CHECK_EQ_U64(t, ij_tick(PUSH_AT + 2), 1);
     CHECK_EQ_U64(t, ij_pos.served[IJ_M_ITEMS], 2);
-    CHECK_EQ_U64(t, ij_ticks(PUSH_AT + 2, PUSH_AT + 60), 0);
+    CHECK_EQ_U64(t, ij_ticks(PUSH_AT + 3, PUSH_AT + 60), 0);
     CHECK_EQ_U64(t, ij_pos.writes, 0);
-    CHECK_EQ_U64(t, ij_pos.exchanges, COLD_EXCHANGES + 2);
+    CHECK_EQ_U64(t, ij_pos.exchanges, COLD_EXCHANGES + 3);
     CHECK_EQ_U64(t, ij_item_mismatches(), 0);
     CHECK_EQ_U64(t, ij_items_not_on_pos(), 1);
     CHECK(t, ij_quiet());
@@ -135,12 +137,12 @@ static void t_a_lost_answer_to_an_add_does_not_add_twice(ctest_t *t) {
     CHECK_EQ_U64(t, ij_stats.last_outcome, CLUB_NET_TIMEOUT);
     CHECK_EQ_U64(t, ij_pos.n_items, IJ_ITEMS + 1);
     CHECK_EQ_U64(t, ij_ticks(PUSH_AT + 1, PUSH_AT + 60), 0);
-    CHECK_EQ_U64(t, ij_ticks(PUSH_AT + 60, PUSH_AT + 70), 3);
+    CHECK_EQ_U64(t, ij_ticks(PUSH_AT + 60, PUSH_AT + 70), 5);
     CHECK_EQ_U64(t, ij_pos.served[IJ_M_ADD], 1);
     CHECK_EQ_U64(t, ij_pos.served[IJ_M_UPDATE], 1);
     CHECK_EQ_U64(t, ij_pos.served[IJ_M_ITEMS], 3);
     CHECK_EQ_U64(t, ij_pos.n_items, IJ_ITEMS + 1);
-    CHECK_EQ_U64(t, ij_pos.exchanges, COLD_EXCHANGES + 4);
+    CHECK_EQ_U64(t, ij_pos.exchanges, COLD_EXCHANGES + 6);
     CHECK(t, applied(t, change, NEW_ITEM));
 }
 

@@ -66,11 +66,8 @@ static void numbered(char *out, size_t cap, const char *head, uint64_t number, s
 }
 
 static void seed_groups(void) {
-    for (uint32_t index = 0; index < IJ_GROUPS; index++) {
-        ij_group_t *group = &ij_pos.groups[ij_pos.n_groups++];
-        group->ident = index + 1;
-        memcpy(group->name, k_group_names[index], strlen(k_group_names[index]));
-    }
+    ij_pos.next_group_id = 1;
+    for (uint32_t index = 0; index < IJ_GROUPS; index++) (void)ij_group_new(k_group_names[index], (int32_t)index + 2);
 }
 
 static void seed_item(uint32_t index) {

@@ -3,7 +3,7 @@
 #include "ctest/ctest.h"
 #include "systems/club/icash/joint/tests/icjoint.h"
 
-enum { COLD_EXCHANGES = 124, AFTER_COLD = IJ_NOW + 300, RETRY_AFTER_S = 30, DETAIL_PAUSE_S = 20 };
+enum { COLD_EXCHANGES = 125, AFTER_COLD = IJ_NOW + 300, RETRY_AFTER_S = 30, DETAIL_PAUSE_S = 20 };
 
 static bool cold_start(void) {
     if (!ij_open(IJ_CONFIG_FULL)) return false;
@@ -24,13 +24,14 @@ static void t_a_rate_limit_answer_waits_its_retry_after(ctest_t *t) {
     fault_next(IJ_FAULT_LIMITED, IJ_M_ITEMS, RETRY_AFTER_S);
     ij_sync_now();
     CHECK_EQ_U64(t, ij_tick(AFTER_COLD), 1);
+    CHECK_EQ_U64(t, ij_tick(AFTER_COLD + 1), 1);
     CHECK_EQ_U64(t, ij_stats.last_outcome, CLUB_NET_LIMITED);
     CHECK(t, icash_adapter.status(ij_sync(), &status));
     CHECK_EQ_U64(t, status.last_outcome, CLUB_NET_LIMITED);
-    CHECK_EQ_U64(t, ij_ticks(AFTER_COLD + 1, AFTER_COLD + RETRY_AFTER_S), 0);
-    CHECK_EQ_U64(t, ij_ticks(AFTER_COLD + RETRY_AFTER_S, AFTER_COLD + RETRY_AFTER_S + 100), 5);
+    CHECK_EQ_U64(t, ij_ticks(AFTER_COLD + 2, AFTER_COLD + 1 + RETRY_AFTER_S), 0);
+    CHECK_EQ_U64(t, ij_ticks(AFTER_COLD + 1 + RETRY_AFTER_S, AFTER_COLD + 1 + RETRY_AFTER_S + 100), 5);
     CHECK_EQ_U64(t, ij_pos.served[IJ_M_ITEMS], 1 + 2);
-    CHECK_EQ_U64(t, ij_pos.exchanges, COLD_EXCHANGES + 1 + 5);
+    CHECK_EQ_U64(t, ij_pos.exchanges, COLD_EXCHANGES + 2 + 5);
     CHECK_EQ_U64(t, ij_item_mismatches(), 0);
     CHECK(t, ij_quiet());
 }
@@ -46,7 +47,7 @@ static void t_a_rate_limited_receipt_pauses_the_details_only(ctest_t *t) {
     CHECK_EQ_U64(t, ij_ticks(IJ_NOW + 20, IJ_NOW + 30), 2);
     CHECK_EQ_U64(t, ij_pos.served[IJ_M_DELETED], 1);
     CHECK_EQ_U64(t, ij_pos.served[IJ_M_OPEN], 1);
-    CHECK_EQ_U64(t, ij_ticks(IJ_NOW + 30, AFTER_COLD), 112);
+    CHECK_EQ_U64(t, ij_ticks(IJ_NOW + 30, AFTER_COLD), 113);
     CHECK_EQ_U64(t, ij_pos.served[IJ_M_RECEIPT], IJ_COMPLETE_RECEIPTS + 1);
     CHECK_EQ_U64(t, ij_pos.exchanges, COLD_EXCHANGES + 1);
     CHECK_EQ_U64(t, ij_receipt_mismatches(), 0);
@@ -58,14 +59,15 @@ static void t_an_expired_session_logs_in_again_and_repeats_the_call(ctest_t *t) 
     fault_next(IJ_FAULT_EXPIRE, IJ_M_ITEMS, 0);
     ij_sync_now();
     CHECK_EQ_U64(t, ij_tick(AFTER_COLD), 1);
-    CHECK_EQ_U64(t, ij_stats.last_outcome, CLUB_NET_REFUSED);
     CHECK_EQ_U64(t, ij_tick(AFTER_COLD + 1), 1);
-    CHECK_EQ_U64(t, ij_pos.served[IJ_M_LOGIN], 2);
+    CHECK_EQ_U64(t, ij_stats.last_outcome, CLUB_NET_REFUSED);
     CHECK_EQ_U64(t, ij_tick(AFTER_COLD + 2), 1);
+    CHECK_EQ_U64(t, ij_pos.served[IJ_M_LOGIN], 2);
+    CHECK_EQ_U64(t, ij_tick(AFTER_COLD + 3), 1);
     CHECK_EQ_U64(t, ij_pos.served[IJ_M_ITEMS], 3);
     CHECK_EQ_U64(t, ij_stats.last_outcome, CLUB_NET_OK);
-    CHECK_EQ_U64(t, ij_ticks(AFTER_COLD + 3, AFTER_COLD + 100), 4);
-    CHECK_EQ_U64(t, ij_pos.exchanges, COLD_EXCHANGES + 3 + 4);
+    CHECK_EQ_U64(t, ij_ticks(AFTER_COLD + 4, AFTER_COLD + 100), 4);
+    CHECK_EQ_U64(t, ij_pos.exchanges, COLD_EXCHANGES + 4 + 4);
     CHECK_EQ_U64(t, ij_item_mismatches(), 0);
     CHECK_EQ_U64(t, ij_receipt_mismatches(), 0);
     CHECK(t, ij_quiet());

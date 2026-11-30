@@ -41,7 +41,13 @@ enum {
     IJ_WEEK_FIRST_RECEIPT = 6001,
     IJ_WEEK_NIGHTS = 4,
     IJ_WEEK_VOIDS = 2,
-    IJ_WEEK_NOW = IJ_NOW + 2 * IJ_DAY_S
+    IJ_WEEK_NOW = IJ_NOW + 2 * IJ_DAY_S,
+    IJ_GROUPS_CAP = 32,
+    IJ_CATEGORIES = 20,
+    IJ_EMPTY_CATEGORIES = 3,
+    IJ_COMMENT_BYTES = 32,
+    IJ_SHORT_ROWS = 8,
+    IJ_LOG_CAP = 256
 };
 
 typedef enum { IJ_CONFIG_FULL = 0, IJ_CONFIG_NO_KEY = 1 } ij_config_t;
@@ -56,10 +62,22 @@ typedef enum {
     IJ_M_RECEIPT,
     IJ_M_ADD,
     IJ_M_UPDATE,
+    IJ_M_GROUPS,
+    IJ_M_GROUP_ADD,
+    IJ_M_GROUP_TRAP,
     IJ_M_COUNT
 } ij_method_t;
 
-typedef enum { IJ_FAULT_NONE = 0, IJ_FAULT_LIMITED, IJ_FAULT_LOST, IJ_FAULT_EXPIRE, IJ_FAULT_REFUSE } ij_fault_t;
+typedef enum {
+    IJ_FAULT_NONE = 0,
+    IJ_FAULT_LIMITED,
+    IJ_FAULT_LOST,
+    IJ_FAULT_EXPIRE,
+    IJ_FAULT_REFUSE,
+    IJ_FAULT_SHORT,
+    IJ_FAULT_NO_TOTAL,
+    IJ_FAULT_CREATES
+} ij_fault_t;
 
 typedef enum { IJ_OP_NORMAL = 0, IJ_OP_OPEN = 1, IJ_OP_DELETED = 2 } ij_op_status_t;
 
@@ -79,7 +97,11 @@ typedef struct {
 
 typedef struct {
     uint32_t ident;
+    int32_t order;
+    uint32_t stand;
+    bool removed;
     char name[IJ_NAME_BYTES];
+    char comment[IJ_COMMENT_BYTES];
 } ij_group_t;
 
 typedef struct {
@@ -120,8 +142,13 @@ typedef struct {
 typedef struct {
     ij_item_t items[IJ_ITEMS_CAP];
     size_t n_items;
-    ij_group_t groups[IJ_GROUPS + 2];
+    ij_group_t groups[IJ_GROUPS_CAP];
     size_t n_groups;
+    uint32_t next_group_id;
+    uint32_t trap_calls;
+    bool groups_off;
+    uint8_t served_log[IJ_LOG_CAP];
+    size_t n_served_log;
     ij_receipt_t receipts[IJ_RECEIPTS_CAP];
     size_t n_receipts;
     char ses[IJ_SES_BYTES];
@@ -171,6 +198,7 @@ void ij_sync_now(void);
 hub_rc_t ij_command(uint16_t type, const void *payload, size_t bytes);
 size_t ij_facts(void);
 size_t ij_facts_of(uint16_t type);
+size_t ij_facts_between(uint16_t first, uint16_t last);
 bool ij_quiet(void);
 const icash_slice_t *ij_sync(void);
 const pos_slice_t *ij_catalog(void);
@@ -205,14 +233,26 @@ const char *ij_serve_add(const ij_form_t *form, core_buf_t *out);
 const char *ij_serve_update(const ij_form_t *form, core_buf_t *out);
 bool ij_serve_list(ij_method_t method, const ij_form_t *form, core_buf_t *out);
 bool ij_serve_receipt(const ij_form_t *form, core_buf_t *out);
+const char *ij_serve_groups(const ij_form_t *form, core_buf_t *out);
+const char *ij_serve_group_add(const ij_form_t *form, core_buf_t *out);
+const char *ij_serve_group_trap(const ij_form_t *form, core_buf_t *out);
+ij_group_t *ij_group_of(uint32_t ident);
+ij_group_t *ij_group_new(const char *name, int32_t order);
+size_t ij_live_groups(void);
 
 uint32_t ij_request_add(const char *name, int32_t price_cents, uint32_t group);
 uint32_t ij_request_change(uint32_t pos_id, uint8_t mask, int32_t price_cents, uint8_t forbid, const char *name);
+uint32_t ij_request_category_add(const char *name, uint8_t mask, uint16_t order);
+bool ij_request_category_change(uint32_t group, uint8_t mask, uint16_t order, const char *name);
+uint16_t ij_last_rejection(void);
 uint32_t ij_key_of(uint32_t pos_id);
 bool ij_change_info(uint32_t change, pos_change_info_t *out);
 
 size_t ij_item_mismatches(void);
 size_t ij_items_not_on_pos(void);
 size_t ij_receipt_mismatches(void);
+size_t ij_category_mismatches(void);
+void ij_seed_categories(void);
+bool ij_served_before(ij_method_t first, ij_method_t second);
 
 #endif

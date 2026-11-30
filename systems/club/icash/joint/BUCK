@@ -14,9 +14,11 @@ c_library(
 )
 
 _FX = [
+    "tests/icjoint_categories.c",
     "tests/icjoint_config.c",
     "tests/icjoint_data.c",
     "tests/icjoint_form.c",
+    "tests/icjoint_groups.c",
     "tests/icjoint_hub.c",
     "tests/icjoint_items.c",
     "tests/icjoint_mirror.c",
@@ -49,3 +51,9 @@ c_test(name = "icjoint_push_test", srcs = ["tests/icjoint_push_test.c"] + _FX, d
 c_test(name = "icjoint_trouble_test", srcs = ["tests/icjoint_trouble_test.c"] + _FX, deps = _DEPS)
 
 c_test(name = "icjoint_week_test", srcs = ["tests/icjoint_week_test.c"] + _FX, deps = _DEPS)
+
+c_test(name = "icjoint_category_test", srcs = ["tests/icjoint_category_test.c"] + _FX, deps = _DEPS)
+
+c_test(name = "icjoint_category_trouble_test", srcs = ["tests/icjoint_category_trouble_test.c"] + _FX, deps = _DEPS)
+
+c_test(name = "icjoint_deploy_test", srcs = ["tests/icjoint_deploy_test.c"] + _FX, deps = _DEPS)

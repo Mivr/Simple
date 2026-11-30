@@ -211,7 +211,7 @@ size_t ij_facts(void) { return g_n_facts; }
 bool ij_quiet(void) {
     return ij_stats.icash_facts == 0 && ij_stats.rejections == 0 && ij_stats.failed_runs == 0 &&
            ij_stats.failed_commands == 0 && ij_stats.second_wanted == 0 && ij_stats.storms == 0 &&
-           ij_stats.most_events <= ICASH_MAX_EMIT;
+           ij_stats.most_events <= ICASH_MAX_EMIT && ij_pos.trap_calls == 0;
 }
 
 const icash_slice_t *ij_sync(void) { return hub_slice(&g_hub, ICASH_SLICE); }
@@ -219,6 +219,24 @@ const icash_slice_t *ij_sync(void) { return hub_slice(&g_hub, ICASH_SLICE); }
 const pos_slice_t *ij_catalog(void) { return hub_slice(&g_hub, CLUB_SLICE_POS); }
 
 const sales_slice_t *ij_sales(void) { return hub_slice(&g_hub, SALES_SLICE); }
+
+uint16_t ij_last_rejection(void) {
+    pos_rejected_t rejected;
+    for (size_t index = g_n_facts; index > 0; index--) {
+        if (g_facts[index - 1u].h.type != POS_REJECTED) continue;
+        memcpy(&rejected, g_facts[index - 1u].p.b, sizeof rejected);
+        return rejected.reason;
+    }
+    return 0;
+}
+
+size_t ij_facts_between(uint16_t first, uint16_t last) {
+    size_t count = 0;
+    for (size_t index = 0; index < g_n_facts; index++) {
+        if (g_facts[index].h.type >= first && g_facts[index].h.type <= last) count++;
+    }
+    return count;
+}
 
 size_t ij_facts_of(uint16_t type) {
     size_t count = 0;
