@@ -1,4 +1,4 @@
-#include "systems/club/money/ledger/ledger.h"
+#include "systems/club/money/ledger/src/ledger_internal.h"
 
 const int32_t ledger_denomination_cents[LEDGER_DENOMINATIONS] = {
     50000, 20000, 10000, 5000, 2000, 1000, 500, 200, 100,
@@ -23,6 +23,14 @@ const ev_type_t ledger_types[] = {
 const size_t ledger_n_types = sizeof(ledger_types) / sizeof(ledger_types[0]);
 
 _Static_assert(sizeof(ledger_types) / sizeof(ledger_types[0]) == 11, "six commands and five facts");
+
+const ev_type_t *ledger_row(uint16_t type) {
+    size_t row;
+    for (row = 0; row < ledger_n_types; row++) {
+        if (ledger_types[row].id == type) return &ledger_types[row];
+    }
+    return NULL;
+}
 
 static const uint16_t ledger_commands[] = {
     LEDGER_ADD_ENTRY,          LEDGER_PUT_TEXT,           LEDGER_VOID_ENTRY,
