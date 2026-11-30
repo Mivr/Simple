@@ -7,6 +7,7 @@ typedef struct {
     icash_creds_t creds;
     icash_arg_t arg;
     pos_change_info_t change;
+    pos_category_push_t category;
     core_str_t ses;
     int64_t nonce;
     char signature[ICASH_SIGNATURE_BYTES];
@@ -28,16 +29,19 @@ static const char content_type[] = "application/x-www-form-urlencoded";
 static const char path_prefix[] = "/clientapi/v1/";
 
 static const char *const method_names[] = {
-    "login", "get-sale-items", "operations-list", "operations-list", "operations-list",
-    "get-operation", "add-sale-item", "update-sale-item",
+    "login",           "get-sale-items",   "operations-list",      "operations-list",
+    "operations-list", "get-operation",    "add-sale-item",        "update-sale-item",
+    "get-sale-item-groups", "add-sale-item-group", "add-sale-item-group",
 };
+
+_Static_assert(sizeof method_names / sizeof method_names[0] == ICASH_OP_GROUP_UPDATE + 1, "one method name per op");
 
 static bool change_ok(const club_slices_t *slices, uint16_t operation, const icash_arg_t *arg, pos_change_info_t *out) {
     const pos_slice_t *catalog;
     if (slices->slice == NULL) return false;
     catalog = slices->slice(slices->ctx, CLUB_SLICE_POS);
     if (catalog == NULL || !pos_change_get(catalog, arg->id, out)) return false;
-    if (out->state != POS_STATE_WAITING || out->rev != arg->rev) return false;
+    if (out->state != POS_STATE_WAITING || out->rev != arg->rev || pos_group_is_local(out->group)) return false;
     return operation == ICASH_OP_ADD ? out->pos_id == 0 : out->pos_id != 0;
 }
 
@@ -55,8 +59,9 @@ static bool push(uint16_t operation) {
 
 static bool op_ok(const club_slices_t *slices, icash_plan_t *plan) {
     uint16_t operation = plan->operation;
-    if (operation < ICASH_OP_ITEMS || operation > ICASH_OP_UPDATE || plan->arg.now_utc <= 0) return false;
+    if (operation < ICASH_OP_ITEMS || operation > ICASH_OP_GROUP_UPDATE || plan->arg.now_utc <= 0) return false;
     if (push(operation)) return change_ok(slices, operation, &plan->arg, &plan->change);
+    if (icash_group_write(operation)) return icash_group_push_ok(slices, operation, &plan->arg, &plan->category);
     if (operation != ICASH_OP_COMPLETED && operation != ICASH_OP_DELETED) return true;
     return icash_local_text(from_utc(plan), plan->from, sizeof plan->from) == ICASH_LOCAL_TEXT_BYTES;
 }
@@ -101,6 +106,7 @@ static bool body_of(icash_form_t *form, const icash_plan_t *plan) {
         return icash_form_put(form, "WareHouseID", plan->creds.warehouse) &&
                icash_form_put(form, "UserID", plan->creds.user);
     }
+    if (icash_group_write(plan->operation)) return icash_body_group(form, plan->operation, plan->ses, &plan->category);
     return icash_body_op(form, plan->operation, &plan->arg, plan->ses, plan->from, &plan->change);
 }
 

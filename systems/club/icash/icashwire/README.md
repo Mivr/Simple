@@ -4,7 +4,8 @@ The stateless wire module of the `icash` adapter. `icash_build` writes one HTTPS
 point-of-sale system (the POS, the vendor's product "iCash"); `icash_parse` turns one answer into command records for
 `pos` (`catalog`), `money` (`sales`) and the adapter's own sync module, and into the 48 `done_arg` bytes. Both are pure
 functions of their arguments: no clock, no I/O, no statics, no allocation, no recursion. The contract is
-`plan/wave2/icash.md` (sections 2, 4, 6, 7, 8, 10 and 12); `plan/wave2.md` section 11 wins where they differ.
+`plan/wave2/icash.md` (sections 2, 4, 6, 7, 8, 10 and 12) and, for categories (the POS's item groups),
+`plan/wave2/categories.md` section 11.1; `plan/wave2.md` section 11 wins where they differ.
 
 The type table `icash_types` (one command, six signals, all `EV_EPHEMERAL`, version 1, rank 0) lives here and is
 used by `icashsync`. The `icash_adapter` row is defined by `icashsync` next to its module; this module supplies its
@@ -44,10 +45,14 @@ the wanted call.
 ## Requests (`icash_build`)
 
 `build` returns false and writes nothing to `request` or the session (the scratch keeps its earlier content) when an
-argument is NULL, the adapter is not `CLUB_ADAPTER_ICASH`, the op is not 1..7, `now_utc <= 0`, a key is missing or
+argument is NULL, the adapter is not `CLUB_ADAPTER_ICASH`, the op is not 1..10, `now_utc <= 0`, a key is missing or
 invalid, the `from` time cannot be written, the nonce would overflow, for ADD and UPDATE the catalog slice is missing
-or the change is unknown, not waiting, at another rev, or of the wrong kind (ADD needs `pos_id` 0, UPDATE a POS id),
-or the request does not fit the scratch. The wanted call is checked in full even when a login is sent instead.
+or the change is unknown, not waiting, at another rev, of the wrong kind (ADD needs `pos_id` 0, UPDATE a POS id), or
+names a category still waiting to be added (a local group ref), for GROUP_ADD and GROUP_UPDATE the catalog slice is
+missing or `pos_category_push(catalog, arg.id)` is false, not waiting, at another rev or not pushable, GROUP_ADD with
+a change that is not an ADD or `arg.group` not 0, GROUP_UPDATE with a change that is not an UPDATE, a group of 0 or
+above `ICASH_GROUP_ID_MAX`, or a group other than `arg.group`, or the request does not fit the scratch. The wanted call
+is checked in full even when a login is sent instead.
 
 Every string of the request points into the scratch: method `POST`, host `icash_host`, path `/clientapi/v1/<method>`,
 content type `application/x-www-form-urlencoded`, an empty authorization, and a body of `name=value` pairs joined by
@@ -63,6 +68,23 @@ content type `application/x-www-form-urlencoded`, an empty authorization, and a 
 | RECEIPT | `get-operation` | `ses`, `OperationID` |
 | ADD | `add-sale-item` | `ses`, `SaleItemInventoryID`, `SaleItemName`, `SaleItemCashRegisterName`, `SaleItemType=PRODUCT`, `SaleItemPrimaryMeasureUnitID`, `SaleItemTaxGroupID`, `SaleItemSellPrice`, `SaleItemForbidSales`, `SaleItemSaleItemGroupID` |
 | UPDATE | `update-sale-item` | `ses`, `EditSaleItemID`, then by mask: name (`SaleItemName`, `SaleItemCashRegisterName`), price, group, sales |
+| GROUPS | `get-sale-item-groups` | `ses`, `sort=SaleItemGroupID&order=ASC` (always, `ICASH_ARG_SORT_OFF` is ignored), `offset`, `count=100` |
+| GROUP_ADD | `add-sale-item-group` | `ses`, `SaleItemGroupName`, then `SaleItemGroupOrder` only when the push says `send_order` |
+| GROUP_UPDATE | `add-sale-item-group` | `ses`, `EditSaleItemGroupID`, `SaleItemGroupName`, `SaleItemGroupOrder`, always all three |
+
+**Categories.** The POS replaces every field of a group on an update and blanks the ones left out, so an update always
+sends the id, the name and the order, with the values `pos_category_push` gives: the requested ones and, for the rest,
+the mirror's (a requested rename sends the order read from the POS back, a new order sends the POS name back). An update
+the catalog cannot fill completely is not pushable (the list has not described the category, it is gone, it holds a
+stand, remark, picture, accounting code or unknown field, or its POS name is cut and no new name is asked), and `build`
+refuses it. No stand, remark, picture or accounting field is ever sent. The order is a signed decimal without leading
+zeros (`-3`).
+
+**`edit-sale-item-group` is never called.** On the POS it ignores the id and creates a new group. The path of every
+request comes from the one table of method names in `src/icashwire_build.c`, indexed by op; both group writes map to
+`add-sale-item-group`, and no other string of the module names a group write. `icashwire_build_test` builds every op
+0..255 in every session state and `icash_build_fuzz` builds arbitrary input; both assert that each path is one of the
+eight methods and that no path, method, host or content type contains `edit-`.
 
 - **Nonce**: `max(last_nonce + 1, now_utc)`. **Signature**: `icash_sign`, HMAC-SHA256 keyed with the secret over the
   nonce digits, the warehouse text and the key, as 64 upper-case hex digits; false for `nonce <= 0`, an empty part,
@@ -84,16 +106,22 @@ When the session was `LOGIN_SENT`, the answer is read as the login answer, and a
 | HTTP 429 | `HTTP_ERROR` | `LIMITED` |
 | HTTP 401, 403 | `HTTP_ERROR` | `UNAUTHORIZED` |
 | other HTTP status but 200 | `HTTP_ERROR` | `BAD_ANSWER` |
-| not one valid JSON object, a repeated top-level `status`, `error_message` or `data` (or `Data`, `TotalRecords`, `SaleItemID`, `session_id` inside `data`), no `status`, a `status` other than `0` or `1` (number or string), a list answer whose `data.Data` is not one array, a command that returned false, an arena without room | `MALFORMED` | `BAD_ANSWER` |
+| not one valid JSON object, a repeated top-level `status`, `error_message` or `data` (or `Data`, `TotalRecords`, `SaleItemID`, `session_id`, `SaleItemGroupID`, `mode` inside `data`), no `status`, a `status` other than `0` or `1` (number or string), a list answer whose `data.Data` is not one array, a command that returned false, an arena without room | `MALFORMED` | `BAD_ANSWER` |
 | `status` 0, `error_message` exactly `Session expired` or `Missing value for ses` | `SESSION_LOST` (state `NONE`) | `REFUSED` |
 | `status` 0, starting `Access denied`, or exactly `Authentication Error` | `ACCESS_DENIED` | `UNAUTHORIZED` |
 | `status` 0, exactly `Bad signature or nonce` | `BAD_SIGNATURE` (nonce + 3,600) | `UNAUTHORIZED` |
 | `status` 0, starting `sort must be in list`, ITEMS | `SORT_REFUSED` | `REFUSED` |
 | `status` 0, other text (or none), ADD or UPDATE | `CHANGE_REFUSED`, one `pos.change_refused` | `REFUSED` |
+| `status` 0, other text (or none), GROUP_ADD or GROUP_UPDATE | `CHANGE_REFUSED`, one `pos.category_refused` | `REFUSED` |
 | `status` 0, other text, other calls | `API_ERROR` | `REFUSED` |
 | `status` 1 to a login, `data.session_id` of 1..64 bytes `0-9 A-Z a-z` | `LOGGED_IN` | `OK` |
 | `status` 1 to a login without such a value, or to an ADD without a positive `data.SaleItemID` | `MALFORMED` | `BAD_ANSWER` |
 | `status` 1, ADD / UPDATE | `CHANGE_DONE`, one `pos.change_done` | `OK` |
+| `status` 1, GROUP_ADD, `data.mode` exactly `created` and `data.SaleItemGroupID` 1..`ICASH_GROUP_ID_MAX` | `CHANGE_DONE`, one `pos.category_done {arg.id, arg.rev, id}`, `done.pos_id` = id | `OK` |
+| `status` 1, GROUP_ADD otherwise (no id, a bad id, `mode` missing, `updated` or anything else) | `MALFORMED` | `BAD_ANSWER` |
+| `status` 1, GROUP_UPDATE, `data.mode` exactly `updated` and `data.SaleItemGroupID` equal to `arg.group` | `CHANGE_DONE`, one `pos.category_done {arg.id, arg.rev, 0}` | `OK` |
+| `status` 1, GROUP_UPDATE, `data.mode` exactly `created` | `CHANGE_REFUSED`, one `pos.category_refused` with the reason `the POS made a new category instead of changing this one` | `REFUSED` |
+| `status` 1, GROUP_UPDATE otherwise (another id, no id, `mode` missing or other) | `MALFORMED` | `BAD_ANSWER` |
 | `status` 1, other calls | `DATA` | `OK` |
 
 A `pos.change_refused` reason is `error_message` cut to 64 bytes on a character boundary, control bytes, DEL and NUL
@@ -123,8 +151,22 @@ and gives all of it back before it returns.
 | DELETED | rows `DELETED` with a valid type: `sales.put_receipt` void, night of `OperationCompleteDate`, else of `OperationCreateDate` | - |
 | OPEN | rows `POS_OPEN` with a valid type and `OperationCreateDate`: `sales.put_receipt` open, `other = |OperationPayedSum|` (null is 0), and the id into an `icash.listed {OPEN}` chunk | the last chunk, `END` on the last page (an empty last page sends one chunk with no ids) |
 | RECEIPT | `data` an object with `OperationID == arg.id`: one `sales.put_receipt` | - |
+| GROUPS | `pos.put_category_name {group, name cut to 56, NAME_CUT}`, then `pos.put_category {group, prev_group, order, stand, flags, stand name cut to 52}` | on the last page: `pos.categories_complete {largest id read in the list, arg.count + put}`, count 0 when unsorted |
 
-ITEMS: `prev_pos_id` is `arg.prev_id` for the first row, then the id of the last row whose id was read (put or
+GROUPS: a row is valid when `SaleItemGroupID` is 1..`ICASH_GROUP_ID_MAX` (integer or digits), `SaleItemGroupName` a
+string without a NUL in its first 56 bytes (empty is allowed), `SaleItemGroupOrder` an `int32_t` (integer, or digits
+with an optional `-`; null is 0) and `SaleItemGroupStandID` null or 0..`ICASH_GROUP_ID_MAX`; these four must be
+present. `StandName` is null, missing or a string, and a stand name without a stand makes the row invalid. `EXTRAS`
+(the category is locked against changes from here) is set when the remark, the picture or one of the four
+`SaleItemGroupBulmar...` fields holds anything but null or `""`, when the stand is not null or 0, or when a key
+outside the 13 known names holds anything but null, `""`, `0` or `"0"` (objects and arrays included).
+`SaleItemGroupCreateUserID` and `SaleItemGroupCreateDate` are not read. A name over 56 bytes or a stand name over 52
+bytes is cut on a character boundary with `NAME_CUT` / `STAND_CUT`. `prev_group` and `UNSORTED` follow the items rule
+below, from the id of the last row whose id was valid; an `arg.prev_id` above `ICASH_GROUP_ID_MAX` makes the page
+unsorted.
+
+ITEMS: an id in `SaleItemGroupID` above `ICASH_GROUP_ID_MAX` makes the item invalid (skipped and counted).
+`prev_pos_id` is `arg.prev_id` for the first row, then the id of the last row whose id was read (put or
 not). From the first id not above the one before, or with `ICASH_ARG_UNSORTED`, every put carries
 `prev_pos_id = pos_id` and `done.flags` has `UNSORTED`. Groups: one id takes the whole `SaleItemGroupName`; several
 take its `,`-separated parts, leading spaces removed, only when there are as many parts as ids; a group without a
@@ -154,8 +196,9 @@ one has `complete_utc` 0 and the night of `OperationPosCompleteDate`, else `Oper
 ### `done_arg` (`icash_done_t`)
 
 `rows` (elements of `data.Data`), `total` (`TotalRecords`, 0 when absent or not an integer), `last_id` (ITEMS,
-COMPLETED, DELETED: id of the last row whose id was read; OPEN: the last id listed; else `arg.prev_id`), `put`,
-`skipped`, `newest_utc` (COMPLETED), `pos_id` (ADD), `answer`, `flags` (`END`, `UNSORTED`), `status` (RECEIPT).
+COMPLETED, DELETED, GROUPS: id of the last row whose id was read; OPEN: the last id listed; else `arg.prev_id`), `put`,
+`skipped`, `newest_utc` (COMPLETED), `pos_id` (ADD, GROUP_ADD), `answer`, `flags` (`END`, `UNSORTED`), `status`
+(RECEIPT).
 
 ## Readings of the contract
 
@@ -163,6 +206,15 @@ COMPLETED, DELETED: id of the last row whose id was read; OPEN: the last id list
   a catalog pull would mark every remaining item gone. The vendor sends `Data: []` past the end.
 - `last_id` of OPEN follows the listed ids, so the next page's chunks chain from the last listed receipt.
 - `Bad signature or nonce` is matched exactly, like the session texts.
+- A group row must carry `SaleItemGroupStandID` (null allowed) as well as the id, the name and the order: the catalog
+  marks a listed category as one whose order and stand are known, so a row without the stand field is not listed.
+  `StandName` is only the stand's joined name; when it is missing it is read as null.
+- A group id above `ICASH_GROUP_ID_MAX` is not "read": it is neither the previous id of the next row nor the largest id
+  of the list, so no command ever carries an id the catalog would take for a local ref.
+- An add answered with an id another category already holds is passed on as `pos.category_done`; the catalog answers it
+  with `pos.category_failed` (`the POS gave it a number another category has`), never with `pos.category_applied`.
+  `parse` sees no slice and cannot check it itself; `icashwire_groups_answer_test` runs the command through the catalog.
+- `ICASH_ARG_SORT_OFF` is not honoured for GROUPS: the contract fixes the sort for the group list.
 - The contract does not name the receipt line fields for quantity and unit price. `OperationSaleItemPMUQuantity`
   and `OperationSaleItemPrice` were confirmed from live answers on 2026-11-29.
 
@@ -174,9 +226,14 @@ COMPLETED, DELETED: id of the last row whose id was read; OPEN: the last id list
   `src/icashwire_sign.c`, `src/icashwire_config.c`, `src/icashwire_build.c` and `src/icashwire_body.c` (requests),
   `src/icashwire_read.c` and `src/icashwire_walk.c` (the pull reader, objects, lists, command issue, chunks),
   `src/icashwire_survey.c` (pass one), `src/icashwire_parse.c` (the answer table), `src/icashwire_items.c`,
-  `src/icashwire_ops.c` (COMPLETED, DELETED, OPEN), `src/icashwire_receipt.c`.
-- `tests/`: `icashfx.c` (fake configuration, command recorder, answer documents written with `'` for `"`) and
-  `icashfx_pos.c` (a catalog run through `hub` with `catalog_module`); one test binary per area: layout, text, build,
-  refuse, answer, items, lists, receipt; `icash_parse_fuzz` (every call type from arbitrary bytes, raw or inside a
-  list or receipt skeleton, with a seeded session) and `icash_build_fuzz` (arbitrary wanted bytes, session bytes and
-  configuration values).
+  `src/icashwire_ops.c` (COMPLETED, DELETED, OPEN), `src/icashwire_receipt.c`, `src/icashwire_groups.c` (the group
+  list), `src/icashwire_groups_build.c` (the category push check) and `src/icashwire_groups_answer.c` (the answers to
+  the two group writes).
+- `tests/`: `icashfx.c` (fake configuration, command recorder, answer documents written with `'` for `"`),
+  `icashfx_pos.c` (a catalog run through `hub` with `catalog_module`, including category commands) and
+  `icashfx_groups.c` (group list documents in the live shape); one test binary per area: layout, text, build, refuse,
+  answer, items, lists, receipt, groups build, groups (rows), groups list (pages), groups answer; `icash_parse_fuzz`
+  (every call type from arbitrary bytes, raw or inside a list, receipt or write skeleton, plus generated group rows and
+  write answers, with a seeded session; every category command is checked against the catalog's rules) and
+  `icash_build_fuzz` (arbitrary wanted bytes, session bytes, configuration values and category entries; every path is
+  one of the eight methods, and every group write carries exactly the fields above with the catalog's values).

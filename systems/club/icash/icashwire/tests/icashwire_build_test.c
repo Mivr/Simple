@@ -246,6 +246,129 @@ static void t_no_secret_reaches_the_session(ctest_t *t) {
     CHECK(t, !holds(&g_session, "4711"));
 }
 
+static const char *const allowed_methods[] = {
+    "login",         "get-sale-items",   "operations-list",      "get-operation",
+    "add-sale-item", "update-sale-item", "get-sale-item-groups", "add-sale-item-group",
+};
+
+typedef struct {
+    uint32_t built;
+    uint32_t group_adds;
+    uint32_t group_updates;
+    uint32_t group_lists;
+} trap_counts_t;
+
+static bool allowed_path(core_str_t path) {
+    char full[64];
+    size_t index;
+    for (index = 0; index < sizeof allowed_methods / sizeof allowed_methods[0]; index++) {
+        full[0] = 0;
+        strncat(full, "/clientapi/v1/", sizeof full - 1u);
+        strncat(full, allowed_methods[index], sizeof full - strlen(full) - 1u);
+        if (icashfx_is(path, full)) return true;
+    }
+    return false;
+}
+
+static bool names_edit(core_str_t text) {
+    return core_str_find(text, core_str_from_cstr("edit-")) != CORE_NPOS;
+}
+
+static bool request_names_edit(const club_request_t *request) {
+    return names_edit(request->method) || names_edit(request->host) || names_edit(request->path) ||
+           names_edit(request->content_type) || names_edit(request->authorization) || names_edit(request->body);
+}
+
+static bool next_field(core_str_t *rest, core_str_t *field) {
+    core_str_t whole = *rest;
+    if (whole.len == 0) return false;
+    if (core_str_split_once(whole, core_str_from_cstr("&"), field, rest)) return true;
+    *field = whole;
+    rest->len = 0;
+    return true;
+}
+
+static bool field_named(core_str_t field, const char *name) {
+    return core_str_starts_with(field, core_str_from_cstr(name));
+}
+
+static bool update_fields_follow_ses(core_str_t body) {
+    static const char *const after_ses[] = {"EditSaleItemGroupID=", "SaleItemGroupName=", "SaleItemGroupOrder="};
+    core_str_t rest = body, field;
+    size_t index;
+    bool found = false;
+    while (!found && next_field(&rest, &field)) found = field_named(field, "ses=");
+    for (index = 0; found && index < 3; index++) found = next_field(&rest, &field) && field_named(field, after_ses[index]);
+    return found && rest.len == 0;
+}
+
+static void open_trap_catalog(void) {
+    pos_request_change_t change;
+    icashfx_catalog_open();
+    icashfx_list_category(9, "Напитки", 0, -3, 0);
+    icashfx_list_category(12, "Кафе", 0, 4, 0);
+    (void)icashfx_category_add("Шотове", 15, POS_CATEGORY_FIELDS_ALL);
+    (void)icashfx_category_change(9, "Коктейли", 0, POS_CATEGORY_FIELD_NAME);
+    (void)icashfx_request_add("Мохито", 650);
+    memset(&change, 0, sizeof change);
+    change.key = icashfx_key_of(52);
+    change.mask = POS_FIELD_PRICE;
+    change.price_cents = 280;
+    (void)icashfx_request_change(&change);
+}
+
+static void session_in(uint8_t state) {
+    icashfx_session_open(&g_session);
+    if (state == 0) memset(&g_session, 0, sizeof g_session);
+    if (state == 1) g_session.state = ICASH_SESSION_LOGIN_SENT;
+    if (state == 3) g_session.ses_len = 0;
+}
+
+static bool trap_build_ok(uint16_t operation, const icash_arg_t *arg, uint8_t state, trap_counts_t *counts) {
+    club_request_t request;
+    bool login;
+    session_in(state);
+    if (!icashfx_build(&g_session, operation, arg, &request)) return true;
+    counts->built++;
+    if (!allowed_path(request.path) || request_names_edit(&request)) return false;
+    login = icashfx_is(request.path, "/clientapi/v1/login");
+    if (!login && operation == ICASH_OP_GROUPS) counts->group_lists++;
+    if (!login && operation == ICASH_OP_GROUP_ADD) counts->group_adds++;
+    if (login || operation != ICASH_OP_GROUP_UPDATE) return true;
+    counts->group_updates++;
+    return icashfx_is(request.path, "/clientapi/v1/add-sale-item-group") && update_fields_follow_ses(request.body);
+}
+
+static bool trap_op_ok(uint16_t operation, trap_counts_t *counts) {
+    static const uint32_t groups[] = {0, 9, 12};
+    icash_arg_t arg = icashfx_arg();
+    uint32_t id, group;
+    uint8_t state;
+    for (id = 1; id <= 3; id++) {
+        for (group = 0; group < 3; group++) {
+            for (state = 0; state < 4; state++) {
+                arg.id = id;
+                arg.rev = 1;
+                arg.group = groups[group];
+                if (!trap_build_ok(operation, &arg, state, counts)) return false;
+            }
+        }
+    }
+    return true;
+}
+
+static void t_no_request_of_any_op_or_session_names_edit_sale_item_group(ctest_t *t) {
+    trap_counts_t counts;
+    uint32_t operation;
+    memset(&counts, 0, sizeof counts);
+    open_trap_catalog();
+    for (operation = 0; operation <= 255; operation++) CHECK(t, trap_op_ok((uint16_t)operation, &counts));
+    CHECK(t, counts.built > 0);
+    CHECK_EQ_U64(t, counts.group_lists, 9);
+    CHECK_EQ_U64(t, counts.group_adds, 1);
+    CHECK_EQ_U64(t, counts.group_updates, 1);
+}
+
 CTEST_SUITE("icashwire_build",
             {"login_replaces_the_wanted_op_while_no_session_is_open", t_login_replaces_the_wanted_op_while_no_session_is_open},
             {"an_open_state_without_a_session_value_logs_in", t_an_open_state_without_a_session_value_logs_in},
@@ -263,4 +386,6 @@ CTEST_SUITE("icashwire_build",
             {"update_fields_keep_their_order_for_every_bit", t_update_fields_keep_their_order_for_every_bit},
             {"nonce_is_the_tick_second_or_one_past_the_last", t_nonce_is_the_tick_second_or_one_past_the_last},
             {"bad_signature_bumps_the_next_nonce_by_an_hour", t_bad_signature_bumps_the_next_nonce_by_an_hour},
-            {"no_secret_reaches_the_session", t_no_secret_reaches_the_session})
+            {"no_secret_reaches_the_session", t_no_secret_reaches_the_session},
+            {"no_request_of_any_op_or_session_names_edit_sale_item_group",
+             t_no_request_of_any_op_or_session_names_edit_sale_item_group})

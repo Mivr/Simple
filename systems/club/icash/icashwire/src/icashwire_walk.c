@@ -29,7 +29,7 @@ bool icash_walk_to_data(icash_walk_t *walk, jpull_kind_t *kind) {
     return to_key(&walk->reader, data_key, kind);
 }
 
-bool icash_walk_object(icash_walk_t *walk, void *row, const icash_fields_t *fields, bool *repeated) {
+static bool walk_members(icash_walk_t *walk, void *row, const icash_fields_t *fields, bool *repeated, bool all_keys) {
     uint32_t seen = 0;
     for (;;) {
         jpull_kind_t kind = icash_reader_next(&walk->reader);
@@ -41,28 +41,38 @@ bool icash_walk_object(icash_walk_t *walk, void *row, const icash_fields_t *fiel
         if (key < fields->n_keys && (seen & (1u << key)) != 0) *repeated = true;
         if (key < fields->n_keys) seen |= 1u << key;
         kind = icash_reader_next(&walk->reader);
-        if (key < fields->n_keys) take = fields->field(walk, row, key, kind);
+        if (key < fields->n_keys || all_keys) take = fields->field(walk, row, key, kind);
         if (take == ICASH_TAKE_FAIL) return false;
         if (take == ICASH_TAKE_SKIP && !icash_reader_skip(&walk->reader, kind)) return false;
     }
 }
 
-static bool list_element(icash_walk_t *walk, jpull_kind_t kind, void *row, size_t row_bytes,
-                         const icash_fields_t *fields, void (*row_end)(icash_walk_t *, void *, bool)) {
+bool icash_walk_object(icash_walk_t *walk, void *row, const icash_fields_t *fields, bool *repeated) {
+    return walk_members(walk, row, fields, repeated, false);
+}
+
+typedef struct {
+    void *row;
+    size_t row_bytes;
+    const icash_fields_t *fields;
+    void (*row_end)(icash_walk_t *walk, void *row, bool repeated);
+    bool all_keys;
+} icash_rows_t;
+
+static bool list_element(icash_walk_t *walk, jpull_kind_t kind, const icash_rows_t *rows) {
     bool repeated = false;
     if (walk->done.rows < UINT32_MAX) walk->done.rows++;
     if (kind != JP_BEGIN_OBJ) {
         walk->done.skipped++;
         return icash_reader_skip(&walk->reader, kind);
     }
-    memset(row, 0, row_bytes);
-    if (!icash_walk_object(walk, row, fields, &repeated)) return false;
-    row_end(walk, row, repeated);
+    memset(rows->row, 0, rows->row_bytes);
+    if (!walk_members(walk, rows->row, rows->fields, &repeated, rows->all_keys)) return false;
+    rows->row_end(walk, rows->row, repeated);
     return !walk->failed;
 }
 
-bool icash_walk_list(icash_walk_t *walk, void *row, size_t row_bytes, const icash_fields_t *fields,
-                     void (*row_end)(icash_walk_t *walk, void *row, bool repeated)) {
+static bool walk_rows(icash_walk_t *walk, const icash_rows_t *rows) {
     jpull_kind_t kind;
     if (!icash_walk_to_data(walk, &kind) || kind != JP_BEGIN_OBJ) return false;
     if (!to_key(&walk->reader, list_key, &kind) || kind != JP_BEGIN_ARR) return false;
@@ -70,8 +80,20 @@ bool icash_walk_list(icash_walk_t *walk, void *row, size_t row_bytes, const icas
         kind = icash_reader_next(&walk->reader);
         if (kind == JP_END_ARR) return true;
         if (kind == JP_ERROR || kind == JP_END) return false;
-        if (!list_element(walk, kind, row, row_bytes, fields, row_end)) return false;
+        if (!list_element(walk, kind, rows)) return false;
     }
+}
+
+bool icash_walk_list(icash_walk_t *walk, void *row, size_t row_bytes, const icash_fields_t *fields,
+                     void (*row_end)(icash_walk_t *walk, void *row, bool repeated)) {
+    icash_rows_t rows = {row, row_bytes, fields, row_end, false};
+    return walk_rows(walk, &rows);
+}
+
+bool icash_walk_list_all(icash_walk_t *walk, void *row, size_t row_bytes, const icash_fields_t *fields,
+                         void (*row_end)(icash_walk_t *walk, void *row, bool repeated)) {
+    icash_rows_t rows = {row, row_bytes, fields, row_end, true};
+    return walk_rows(walk, &rows);
 }
 
 bool icash_last_page(const icash_walk_t *walk, const icash_survey_t *survey) {

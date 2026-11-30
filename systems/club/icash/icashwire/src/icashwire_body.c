@@ -34,6 +34,14 @@ bool icash_form_cents(icash_form_t *form, const char *name, int32_t cents) {
     return !core_buf_overflow(form->buf);
 }
 
+static bool form_i32(icash_form_t *form, const char *name, int32_t value) {
+    int64_t magnitude = value < 0 ? -(int64_t)value : (int64_t)value;
+    put_name(form, name);
+    if (value < 0) core_buf_put_char(form->buf, '-');
+    core_buf_put_u64(form->buf, (uint64_t)magnitude);
+    return !core_buf_overflow(form->buf);
+}
+
 static bool put_text(icash_form_t *form, const char *name, const char *value) {
     return icash_form_put(form, name, core_str_from_cstr(value));
 }
@@ -106,6 +114,24 @@ bool icash_body_op(icash_form_t *form, uint16_t operation, const icash_arg_t *ar
     case ICASH_OP_RECEIPT: return icash_form_u64(form, "OperationID", arg->id);
     case ICASH_OP_ADD: return add_body(form, change);
     case ICASH_OP_UPDATE: return update_body(form, change);
+    case ICASH_OP_GROUPS: return page_tail(form, "SaleItemGroupID", arg);
     default: return false;
     }
+}
+
+static bool group_add_body(icash_form_t *form, const pos_category_push_t *push) {
+    bool fine = icash_form_put(form, "SaleItemGroupName", push->name);
+    if (fine && push->send_order) fine = form_i32(form, "SaleItemGroupOrder", push->order);
+    return fine;
+}
+
+static bool group_update_body(icash_form_t *form, const pos_category_push_t *push) {
+    return icash_form_u64(form, "EditSaleItemGroupID", push->group) &&
+           icash_form_put(form, "SaleItemGroupName", push->name) && form_i32(form, "SaleItemGroupOrder", push->order);
+}
+
+bool icash_body_group(icash_form_t *form, uint16_t operation, core_str_t ses, const pos_category_push_t *push) {
+    if (!icash_form_put(form, "ses", ses)) return false;
+    if (operation == ICASH_OP_GROUP_ADD) return group_add_body(form, push);
+    return operation == ICASH_OP_GROUP_UPDATE && group_update_body(form, push);
 }

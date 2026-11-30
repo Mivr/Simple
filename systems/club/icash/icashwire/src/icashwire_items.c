@@ -102,7 +102,7 @@ static bool group_list(core_str_t text, item_row_t *row) {
     uint32_t group;
     if (trim_spaces(text).len == 0) return true;
     while (icash_next_part(&rest, &part)) {
-        if (!icash_digits_u32(trim_spaces(part), &group) || group == 0) return false;
+        if (!icash_digits_u32(trim_spaces(part), &group) || group == 0 || group > ICASH_GROUP_ID_MAX) return false;
         if (row->n_ids < POS_ITEM_GROUPS) row->groups[row->n_ids] = group;
         if (row->n_ids < UINT32_MAX) row->n_ids++;
     }
@@ -114,7 +114,7 @@ static bool group_ids(const icash_reader_t *reader, jpull_kind_t kind, item_row_
     if (kind == JP_NULL) return true;
     if (kind == JP_NUMBER) {
         row->n_ids = 1;
-        return icash_value_u32(reader, kind, false, &row->groups[0]);
+        return icash_value_u32(reader, kind, false, &row->groups[0]) && row->groups[0] <= ICASH_GROUP_ID_MAX;
     }
     return icash_value_string(reader, kind, &text) && group_list(text, row);
 }

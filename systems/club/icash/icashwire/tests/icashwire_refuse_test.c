@@ -64,7 +64,7 @@ static void t_another_adapter_an_unknown_op_and_no_time_are_refused(ctest_t *t) 
     wanted.adapter = CLUB_ADAPTER_D1;
     CHECK(t, refused_unchanged(&g_session, &wanted, ICASHFX_SCRATCH_BYTES));
     CHECK(t, refused_op(0, &arg));
-    CHECK(t, refused_op(8, &arg));
+    CHECK(t, refused_op(11, &arg));
     arg.now_utc = 0;
     CHECK(t, refused_op(ICASH_OP_ITEMS, &arg));
     arg.now_utc = -1;
