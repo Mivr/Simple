@@ -248,6 +248,66 @@ static void t_identical_put_emits_nothing(ctest_t *t) {
     CHECK_EQ_U64(t, react_put(&stored), 0);
 }
 
+static void t_same_figures_made_later_emit_nothing(ctest_t *t) {
+    forecast_t stored = fixture_every_part(FIXTURE_NIGHT, FIXTURE_MADE_UTC);
+    forecast_t put = fixture_every_part(FIXTURE_NIGHT, FIXTURE_MADE_UTC + 3600);
+    reset();
+    store(&stored);
+    CHECK_EQ_U64(t, react_put(&put), 0);
+}
+
+static void expect_one_figure_changed_is_set(ctest_t *t, size_t offset) {
+    forecast_t stored = fixture_every_part(FIXTURE_NIGHT, FIXTURE_MADE_UTC);
+    forecast_t put = fixture_every_part(FIXTURE_NIGHT, FIXTURE_MADE_UTC + 3600);
+    int64_t cents;
+    memcpy(&cents, (unsigned char *)&put + offset, sizeof cents);
+    cents += offset == offsetof(forecast_t, high_cents) ? 1 : -1;
+    memcpy((unsigned char *)&put + offset, &cents, sizeof cents);
+    store(&stored);
+    expect_set(t, &put);
+}
+
+static void t_one_figure_different_made_later_is_set(ctest_t *t) {
+    reset();
+    expect_one_figure_changed_is_set(t, offsetof(forecast_t, low_cents));
+    reset();
+    expect_one_figure_changed_is_set(t, offsetof(forecast_t, high_cents));
+    reset();
+    expect_one_figure_changed_is_set(t, offsetof(forecast_t, bar_cents));
+    reset();
+    expect_one_figure_changed_is_set(t, offsetof(forecast_t, door_cents));
+}
+
+static void t_expected_or_parts_given_different_made_later_is_set(ctest_t *t) {
+    forecast_t stored = fixture_forecast(FIXTURE_NIGHT, FIXTURE_EXPECTED, FIXTURE_MADE_UTC);
+    forecast_t put = fixture_forecast(FIXTURE_NIGHT, FIXTURE_EXPECTED + 1, FIXTURE_MADE_UTC + 3600);
+    reset();
+    store(&stored);
+    expect_set(t, &put);
+    reset();
+    store(&stored);
+    put = fixture_forecast(FIXTURE_NIGHT, FIXTURE_EXPECTED, FIXTURE_MADE_UTC + 3600);
+    put.has = FORECAST_HAS_LOW;
+    expect_set(t, &put);
+}
+
+static void t_same_figures_from_another_source_is_set(ctest_t *t) {
+    forecast_t stored = fixture_every_part(FIXTURE_NIGHT, FIXTURE_MADE_UTC);
+    forecast_t put = fixture_every_part(FIXTURE_NIGHT, FIXTURE_MADE_UTC + 3600);
+    reset();
+    put.source = stored.source == FORECAST_SOURCE_HAND ? FORECAST_SOURCE_IMPORT : FORECAST_SOURCE_HAND;
+    store(&stored);
+    expect_set(t, &put);
+}
+
+static void t_same_figures_made_earlier_are_still_refused_older(ctest_t *t) {
+    forecast_t stored = fixture_every_part(FIXTURE_NIGHT, FIXTURE_MADE_UTC + 3600);
+    forecast_t put = fixture_every_part(FIXTURE_NIGHT, FIXTURE_MADE_UTC);
+    reset();
+    store(&stored);
+    expect_refused(t, &put, FORECAST_REJECT_OLDER);
+}
+
 CTEST_SUITE("forecast_put",
     {"valid_put_emits_set_with_corr_and_time_of_the_command", t_valid_put_emits_set_with_corr_and_time_of_the_command},
     {"put_with_expected_only_emits_set", t_put_with_expected_only_emits_set},
@@ -266,4 +326,9 @@ CTEST_SUITE("forecast_put",
     {"later_made_utc_replaces", t_later_made_utc_replaces},
     {"equal_made_utc_with_other_values_replaces", t_equal_made_utc_with_other_values_replaces},
     {"earlier_made_utc_is_refused_older", t_earlier_made_utc_is_refused_older},
-    {"identical_put_emits_nothing", t_identical_put_emits_nothing})
+    {"identical_put_emits_nothing", t_identical_put_emits_nothing},
+    {"same_figures_made_later_emit_nothing", t_same_figures_made_later_emit_nothing},
+    {"one_figure_different_made_later_is_set", t_one_figure_different_made_later_is_set},
+    {"expected_or_parts_given_different_made_later_is_set", t_expected_or_parts_given_different_made_later_is_set},
+    {"same_figures_from_another_source_is_set", t_same_figures_from_another_source_is_set},
+    {"same_figures_made_earlier_are_still_refused_older", t_same_figures_made_earlier_are_still_refused_older})

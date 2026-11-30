@@ -33,6 +33,12 @@ static uint8_t stored_problem(const forecast_slice_t *s, const forecast_t *put, 
     return FORECAST_VALID;
 }
 
+static bool same_figures_and_source(const forecast_t *stored, const forecast_t *put) {
+    forecast_t at_stored_time = *put;
+    at_stored_time.made_utc = stored->made_utc;
+    return memcmp(stored, &at_stored_time, sizeof at_stored_time) == 0;
+}
+
 static void react_put(const forecast_slice_t *s, const ev_t *command, rx_emit_t *out) {
     forecast_t put;
     const forecast_t *stored;
@@ -45,7 +51,7 @@ static void react_put(const forecast_slice_t *s, const ev_t *command, rx_emit_t 
         reject(out, command, put.night, problem);
         return;
     }
-    if (stored != NULL && memcmp(stored, &put, sizeof put) == 0) return;
+    if (stored != NULL && same_figures_and_source(stored, &put)) return;
     emit_fact(out, command, FORECAST_SET, &put, sizeof put);
 }
 

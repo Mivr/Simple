@@ -57,7 +57,9 @@ reactor sets the overflow mark (`n = cap + 1`).
 | `OLDER` (4) | the stored record of the night has a later `made_utc` |
 | `FULL` (5) | a new night while 1,024 nights are stored |
 
-Then a put identical to the stored record yields nothing; otherwise `forecast.set`. An equal `made_utc` with other
+Then a put equal to the stored record in every field but `made_utc` (night, `has`, `source`, reserved bytes and
+every amount) yields nothing, and the stored record keeps its `made_utc`; otherwise `forecast.set`. The same figures
+from the other source are a change. An equal `made_utc` with other
 values replaces (a corrected re-import). A hand edit carries the call time, so an old import cannot undo it.
 
 `forecast.drop`: `BAD_FIELD` when `reserved` is not zero, then `BAD_NIGHT`; a night without forecast yields nothing;

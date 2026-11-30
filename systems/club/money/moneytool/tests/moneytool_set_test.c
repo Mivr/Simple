@@ -67,6 +67,42 @@ static void t_the_same_forecast_at_the_same_time_is_unchanged(ctest_t *t) {
     CHECK(t, !is_error);
 }
 
+static void t_the_same_figures_called_later_are_unchanged_and_keep_their_time(ctest_t *t) {
+    static char expected[512];
+    bool is_error = true;
+    CHECK(t, mtfx_open(call_time()));
+    CHECK(t, !strncmp(set(example_args, &is_error), "Set.\n", 5));
+    mtfx_set_now(call_time() + 3600);
+    strcpy(expected, "Unchanged.\n");
+    strcat(expected, example_forecast);
+    CHECK_EQ_STR(t, set(example_args, &is_error), expected);
+    CHECK(t, !is_error);
+}
+
+static void t_one_figure_different_called_later_is_set(ctest_t *t) {
+    bool is_error = true;
+    CHECK(t, mtfx_open(call_time()));
+    CHECK(t, !strncmp(set(example_args, &is_error), "Set.\n", 5));
+    mtfx_set_now(call_time() + 3600);
+    CHECK_EQ_STR(t, set("{\"date\":\"2026-12-12\",\"expected\":1450,\"low\":1200,\"bar\":1100,\"door\":349.99}",
+                        &is_error),
+                 "Set; it replaces the forecast made 2026-12-02 16:03 by hand (expected 1450.00 EUR).\n"
+                 "Forecast for night 2026-12-12 (Saturday): 1450.00 EUR (low 1200.00; bar 1100.00, door 349.99), "
+                 "made 2026-12-02 17:03 by hand, gross (VAT included).\n");
+    CHECK(t, !is_error);
+}
+
+static void t_the_same_figures_by_hand_replace_an_import(ctest_t *t) {
+    bool is_error = true;
+    CHECK(t, mtfx_open(call_time()));
+    CHECK(t, import_thirteen_hundred());
+    CHECK_EQ_STR(t, set("{\"date\":\"2026-12-12\",\"expected\":1300}", &is_error),
+                 "Set; it replaces the forecast made 2026-12-01 11:30 by import (expected 1300.00 EUR).\n"
+                 "Forecast for night 2026-12-12 (Saturday): 1300.00 EUR, made 2026-12-02 16:03 by hand, gross (VAT "
+                 "included).\n");
+    CHECK(t, !is_error);
+}
+
 static void t_a_stored_forecast_made_later_refuses_the_call(ctest_t *t) {
     bool is_error = false;
     CHECK(t, mtfx_open(mtfx_local("2026-11-29", 15, 3) + 11));
@@ -198,6 +234,10 @@ CTEST_SUITE("moneytool_set", {"first_forecast_of_a_night_is_set", t_first_foreca
             {"an_imported_forecast_is_replaced_and_shown_once", t_an_imported_forecast_is_replaced_and_shown_once},
             {"a_hand_forecast_is_replaced_by_a_later_one", t_a_hand_forecast_is_replaced_by_a_later_one},
             {"the_same_forecast_at_the_same_time_is_unchanged", t_the_same_forecast_at_the_same_time_is_unchanged},
+            {"the_same_figures_called_later_are_unchanged_and_keep_their_time",
+             t_the_same_figures_called_later_are_unchanged_and_keep_their_time},
+            {"one_figure_different_called_later_is_set", t_one_figure_different_called_later_is_set},
+            {"the_same_figures_by_hand_replace_an_import", t_the_same_figures_by_hand_replace_an_import},
             {"a_stored_forecast_made_later_refuses_the_call", t_a_stored_forecast_made_later_refuses_the_call},
             {"a_full_table_refuses_a_new_night_and_still_replaces",
              t_a_full_table_refuses_a_new_night_and_still_replaces},
