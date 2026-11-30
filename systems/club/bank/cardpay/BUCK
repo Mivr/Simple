@@ -1,4 +1,4 @@
-load("@gate//rules:c.bzl", "c_library")
+load("@gate//rules:c.bzl", "c_library", "c_test")
 
 c_library(
     name = "cardpay",
@@ -15,4 +15,42 @@ c_library(
         "//systems/club/money/sales:sales",
     ],
     visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "cpfx",
+    srcs = ["tests/cpfx.c"],
+    headers = ["tests/cpfx.h"],
+    deps = ["//lib/fmt/eutime:eutime"],
+    exported_deps = [":cardpay"],
+)
+
+c_library(
+    name = "cpmodel",
+    srcs = ["tests/cpmodel.c"],
+    headers = ["tests/cpmodel.h"],
+    deps = [":cpfx"],
+    exported_deps = [":cardpay"],
+)
+
+c_test(name = "cardpay_layout_test", srcs = ["tests/cardpay_layout_test.c"], deps = [":cpfx"])
+
+c_test(name = "cardpay_react_test", srcs = ["tests/cardpay_react_test.c"], deps = [":cpfx", "//lib/fmt/eutime:eutime"])
+
+c_test(name = "cardpay_fold_test", srcs = ["tests/cardpay_fold_test.c"], deps = [":cpfx"])
+
+c_test(name = "cardpay_select_test", srcs = ["tests/cardpay_select_test.c"], deps = [":cpfx"])
+
+c_test(name = "cardpay_capacity_test", srcs = ["tests/cardpay_capacity_test.c"], deps = [":cpfx"])
+
+c_test(name = "cardpay_property_test", srcs = ["tests/cardpay_property_test.c"], deps = [":cpfx", ":cpmodel"])
+
+c_test(name = "cardpay_window_test", srcs = ["tests/cardpay_window_test.c"], deps = [":cpfx", ":cpmodel"])
+
+c_test(name = "cardpay_match_test", srcs = ["tests/cardpay_match_test.c"], deps = [":cpfx"])
+
+c_test(
+    name = "cardpay_hub_test",
+    srcs = ["tests/cardpay_hub_test.c"],
+    deps = [":cpfx", "//systems/club/base/hub:hub"],
 )
