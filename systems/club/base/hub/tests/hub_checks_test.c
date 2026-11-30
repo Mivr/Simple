@@ -159,35 +159,37 @@ static void reactors_on(uint16_t in, size_t n, uint8_t max_emit) {
     for (i = 0; i < n; i++) reactor(1 + i, in, SIG, max_emit, CLUB_RANK_SYNC);
 }
 
-static void t_fanout_of_exactly_16_opens(ctest_t *t) {
+static void t_fanout_of_exactly_32_opens(ctest_t *t) {
     hub_report_t r;
     hgen_reset();
     declare_four_types();
-    reactors_on(CMD, 2, 8);
-    CHECK_EQ_U64(t, open_gen(3, &r), HUB_OK);
+    reactors_on(CMD, 4, 8);
+    CHECK_EQ_U64(t, open_gen(5, &r), HUB_OK);
 }
 
-static void t_fanout_of_18_is_refused_and_names_the_input_type(ctest_t *t) {
+static void t_fanout_of_33_is_refused_and_names_the_input_type(ctest_t *t) {
     hub_report_t r;
     hgen_reset();
     declare_four_types();
-    reactors_on(CMD, 3, 6);
-    CHECK_EQ_U64(t, open_gen(4, &r), HUB_E_FANOUT);
+    reactors_on(CMD, 4, 8);
+    reactor(5, CMD, SIG, 1, CLUB_RANK_SYNC);
+    CHECK_EQ_U64(t, open_gen(6, &r), HUB_E_FANOUT);
     CHECK_EQ_U64(t, r.wiring.type, CMD);
     CHECK_EQ_U64(t, r.wiring.err, RXW_OK);
     CHECK_EQ_U64(t, r.module, 0);
 }
 
-static void t_a_tick_fanout_of_18_names_club_tick_and_no_module(ctest_t *t) {
+static void t_a_tick_fanout_of_33_names_club_tick_and_no_module(ctest_t *t) {
     hub_report_t r;
     hgen_reset();
     declare_four_types();
-    reactors_on(CLUB_TICK, 3, 2);
-    CHECK_EQ_U64(t, open_gen(4, &r), HUB_OK);
+    reactors_on(CLUB_TICK, 4, 8);
+    CHECK_EQ_U64(t, open_gen(5, &r), HUB_OK);
     hgen_reset();
     declare_four_types();
-    reactors_on(CLUB_TICK, 3, 6);
-    CHECK_EQ_U64(t, open_gen(4, &r), HUB_E_FANOUT);
+    reactors_on(CLUB_TICK, 4, 8);
+    reactor(5, CLUB_TICK, SIG, 1, CLUB_RANK_SYNC);
+    CHECK_EQ_U64(t, open_gen(6, &r), HUB_E_FANOUT);
     CHECK_EQ_U64(t, r.wiring.type, CLUB_TICK);
     CHECK_EQ_U64(t, r.module, HUB_NO_MODULE);
 }
@@ -201,9 +203,9 @@ static void chain(uint8_t first, uint8_t second) {
 
 static void t_fanout_counts_the_whole_cascade_of_an_input(ctest_t *t) {
     hub_report_t r;
-    chain(4, 3);
+    chain(8, 3);
     CHECK_EQ_U64(t, open_gen(3, &r), HUB_OK);
-    chain(4, 4);
+    chain(8, 4);
     CHECK_EQ_U64(t, open_gen(3, &r), HUB_E_FANOUT);
     CHECK_EQ_U64(t, r.wiring.type, CMD);
 }
@@ -242,9 +244,9 @@ CTEST_SUITE("hub_checks",
     {"a_fact_nobody_folds_is_a_wiring_error", t_a_fact_nobody_folds_is_a_wiring_error},
     {"a_fold_of_an_undeclared_type_names_the_fold_owner", t_a_fold_of_an_undeclared_type_names_the_fold_owner},
     {"a_reactor_over_the_emit_bound_is_a_wiring_error", t_a_reactor_over_the_emit_bound_is_a_wiring_error},
-    {"fanout_of_exactly_16_opens", t_fanout_of_exactly_16_opens},
-    {"fanout_of_18_is_refused_and_names_the_input_type", t_fanout_of_18_is_refused_and_names_the_input_type},
-    {"a_tick_fanout_of_18_names_club_tick_and_no_module", t_a_tick_fanout_of_18_names_club_tick_and_no_module},
+    {"fanout_of_exactly_32_opens", t_fanout_of_exactly_32_opens},
+    {"fanout_of_33_is_refused_and_names_the_input_type", t_fanout_of_33_is_refused_and_names_the_input_type},
+    {"a_tick_fanout_of_33_names_club_tick_and_no_module", t_a_tick_fanout_of_33_names_club_tick_and_no_module},
     {"fanout_counts_the_whole_cascade_of_an_input", t_fanout_counts_the_whole_cascade_of_an_input},
     {"exactly_hub_memory_bytes_opens_and_one_byte_less_is_refused",
      t_exactly_hub_memory_bytes_opens_and_one_byte_less_is_refused},

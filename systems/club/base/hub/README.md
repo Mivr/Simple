@@ -60,14 +60,14 @@ its seven `uint16_t` fields are `RXW_NONE`, except `wiring.type` for `HUB_E_FANO
 | 8 | `HUB_E_NO_SLICE` | a read of a sparse id no fold writes | the reader's module |
 | 9 | `HUB_E_FACT_FROM_FACT` | a reactor with a durable type in `in` and a durable type in `emits` | its module |
 | 10 | `HUB_E_WIRING` | `rxwire_validate` refuses (rank cycle, a fact nobody folds, an undeclared type, `max_emit` above 8, depth, id 0) | owner of the report's `fold`, else of its `reactor`, else none |
-| 11 | `HUB_E_FANOUT` | W(t) > 16 for a row t (below); `wiring.type` = the first such id in table order | the module declaring t; none for a root type |
+| 11 | `HUB_E_FANOUT` | W(t) > 32 for a row t (below); `wiring.type` = the first such id in table order | the module declaring t; none for a root type |
 | 12 | `HUB_E_MEMORY` | `cap < hub_memory_bytes` | none |
 | 13 | `HUB_E_RUNTIME` | `rx_init` refused: a defect, unreachable after checks 1..12 | none |
 
 W(t) = sum over reactors r listing t in `in` (once each) of `r.max_emit x (1 + max over u in r.emits of W(u))`,
 0 when no reactor consumes t. It bounds the internal events of one instant that starts with t, so the runtime's
-cascade and effects buffers (16 each) never overflow. Two reactors of `max_emit` 8 on one command give 16 and open;
-three of 6 give 18 and are refused.
+cascade and effects buffers (32 each) never overflow. Four reactors of `max_emit` 8 on one command give 32 and open;
+six of 6 give 36 and are refused.
 
 ## Running one input (`hub_run`)
 
