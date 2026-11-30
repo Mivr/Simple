@@ -248,26 +248,44 @@ static void t_ephemeral(ctest_t *t) {
     if (g_fx.n == 2) CHECK_EQ_U64(t, g_fx.ev[1].h.seq, 4);
 }
 
-/* ---- effects buffer full: first 16 kept in order, the rest still processed, flag set ---- */
+/* ---- effects buffer: 32 fit in order; the 33rd is processed but not delivered, flag set ---- */
 static const fx_fold_t Q_F[] = {{.slice = 0, .in = {5}, .n_in = 1}};
+static const fx_react_t Q_FIT[] = {
+    {.in = {1}, .n_in = 1, .emits = {9}, .n_emits = 1, .max_emit = 8, .out = {9, 9, 9, 9, 9, 9, 9, 9}, .n_out = 8},
+    {.in = {1}, .n_in = 1, .emits = {9}, .n_emits = 1, .max_emit = 8, .out = {9, 9, 9, 9, 9, 9, 9, 9}, .n_out = 8},
+    {.in = {9}, .n_in = 1, .emits = {5}, .n_emits = 1, .max_emit = 1, .rank = 1, .out = {5}, .n_out = 1},
+};
 static const fx_react_t Q_R[] = {
     {.in = {1}, .n_in = 1, .emits = {9}, .n_emits = 1, .max_emit = 8, .out = {9, 9, 9, 9, 9, 9, 9, 9}, .n_out = 8},
-    {.in = {1}, .n_in = 1, .emits = {9}, .n_emits = 1, .max_emit = 1, .out = {9}, .n_out = 1},
+    {.in = {1}, .n_in = 1, .emits = {9}, .n_emits = 1, .max_emit = 8, .out = {9, 9, 9, 9, 9, 9, 9, 9}, .n_out = 8},
+    {.in = {1}, .n_in = 1, .emits = {5}, .n_emits = 1, .max_emit = 1, .out = {5}, .n_out = 1},
     {.in = {9}, .n_in = 1, .emits = {5}, .n_emits = 1, .max_emit = 1, .rank = 1, .out = {5}, .n_out = 1},
 };
 
+static void t_effects_exact(ctest_t *t) {
+    fx_build(Q_F, 1, Q_FIT, 3, 1, 8, 128);
+    CHECK(t, rx_init(&g_rx, &fx_cfg));
+    push(t, 1, 1);
+    step(t);
+    CHECK_EQ_U64(t, g_fx.n, RX_EFFECTS_CAP);
+    CHECK_EQ_U64(t, g_fx.flags, 0);
+    CHECK_EQ_U64(t, fx_sl[0].count, 16);
+    CHECK_EQ_U64(t, elog_len(rx_log(&g_rx)), 33);
+    CHECK_EQ_U64(t, g_fx.ev[31].h.seq, 33);
+}
+
 static void t_effects_full(ctest_t *t) {
     uint32_t i;
-    fx_build(Q_F, 1, Q_R, 3, 1, 8, 32);
+    fx_build(Q_F, 1, Q_R, 4, 1, 8, 128);
     CHECK(t, rx_init(&g_rx, &fx_cfg));
     push(t, 1, 1);
     step(t);
     CHECK_EQ_U64(t, g_fx.n, RX_EFFECTS_CAP);
     CHECK_EQ_U64(t, g_fx.flags, RX_F_EFFECTS_FULL);
-    for (i = 0; i < g_fx.n; i++) CHECK_EQ_U64(t, g_fx.ev[i].h.type, i < 9 ? 9 : 5);
-    CHECK_EQ_U64(t, fx_sl[0].count, 9);
-    CHECK_EQ_U64(t, elog_len(rx_log(&g_rx)), 19);
-    CHECK_EQ_U64(t, g_fx.ev[15].h.seq, 17);
+    for (i = 0; i < g_fx.n; i++) CHECK_EQ_U64(t, g_fx.ev[i].h.type, i < 16 ? 9 : 5);
+    CHECK_EQ_U64(t, fx_sl[0].count, 17);
+    CHECK_EQ_U64(t, elog_len(rx_log(&g_rx)), 34);
+    CHECK_EQ_U64(t, g_fx.ev[31].h.seq, 33);
     push(t, 2, 1);
     step(t);
     CHECK_EQ_U64(t, g_fx.n, 0);
@@ -280,4 +298,5 @@ CTEST_SUITE("rx_effects",
     {"effect_order_and_bytes", t_effect_order_and_bytes},
     {"log_contents", t_log_contents},
     {"ephemeral", t_ephemeral},
+    {"effects_exact", t_effects_exact},
     {"effects_full", t_effects_full})

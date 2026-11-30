@@ -174,7 +174,7 @@ void payreq_texts_fold(void *slice, const ev_t *event);
 void payreq_react(const void *const *slices, const ev_t *event, rx_emit_t *out);
 void payreq_watch(const void *const *slices, const ev_t *event, rx_emit_t *out);
 
-payreq_status_t payreq_status(const payreq_slice_t *s, uint32_t request, int32_t *paid_night);
+payreq_status_t payreq_status(const payreq_slice_t *slice, uint32_t request, int32_t *paid_day);
 
 const payreq_record_t *payreq_get(const payreq_slice_t *payreq, uint32_t request);
 uint32_t payreq_count(const payreq_slice_t *payreq);

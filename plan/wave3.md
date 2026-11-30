@@ -66,7 +66,9 @@ signal so that `notify` stays the only owner of its slice.
   usually `CLUB_TICK`), and lists it in its emits. It raises **at most one notification per input**; the rest wait
   for the next tick. `notify` keeps no clock: the time of a notification is `raised_utc`. It first asks `notify_raised(slice, kind, subject)` and does not
   raise again what was ever raised.
-- `notify`'s reactor consumes `NOTIFY_RAISE` and answers with a fact. One notification per `(kind, subject)`, ever:
+- `notify`'s reactor consumes `NOTIFY_RAISE` and answers with a fact, `NOTIFY_OPENED`, which carries no id: notify's
+  fold numbers the notifications in log order (`n_records + 1`), so two raises answered in one input (bank and
+  invoices on the same `CLUB_TICK`) get two ids. One notification per `(kind, subject)`, ever:
   a second raise of the same pair changes nothing, even after it was marked done. Marking done is final for the
   condition that raised it.
 - `notify` decides nothing about the condition. The raising subsystem owns the rule (for example "an invoice with
@@ -83,9 +85,9 @@ person in `CLUB_CALLED`. It holds no rights a person does not have.
 | Subsystem | Contract | State modules | Tool module |
 |---|---|---|---|
 | notify | [wave3/notify.md](wave3/notify.md) | `alerts` | `alerttool` |
-| bank | [wave3/bank.md](wave3/bank.md) | to be fixed by the designer | `banktool` |
+| bank | [wave3/bank.md](wave3/bank.md) | `cardpay`, `wallet`, `payreq` | `banktool` |
 | viva adapter | [wave3/viva.md](wave3/viva.md) | `vivawire`, `vivasync` | - |
-| invoices | [wave3/invoices.md](wave3/invoices.md) | to be fixed by the designer | `invtool` |
+| invoices | [wave3/invoices.md](wave3/invoices.md) | `invoices` | `invtool` |
 | invoice reader | [wave3/reader.md](wave3/reader.md) | outside `clubd` | - |
 
 ## 6. Outside facts the designers build on
@@ -120,17 +122,20 @@ person in `CLUB_CALLED`. It holds no rights a person does not have.
    night is final, and an adapter that has failed for 24 hours.
 4. **An invoice paid in cash** is matched to a cash ledger entry, not to the bank. One invoice links to at most one
    payment request or one ledger entry; one payment request may pay several invoices of one beneficiary.
-6. **Notify lives in `systems/club/notify/alerts/alerts.h`** (module `alerts_module`); the fixed names are unchanged.
-7. **Tick budget.** `RX_CASCADE_CAP` and `RX_EFFECTS_CAP` go from 16 to 32 (platform task T301-rx), because the tick
-   already fans out to 12 events and wave 3 adds sync and raising reactors.
-8. **Memory.** `APP_SLICE_BYTES` goes from 16 MiB to 32 MiB (in the registry task), and the service memory limit
-   rises to match.
-9. **Invoices:** a fourth way of being paid, `INVOICES_PAID_ELSEWHERE = 3` (a person says so), and "paid" printed on
-   the document counts. No notification for an invoice that was already past due before its file arrived, nor more
-   than 60 days past due.
 5. **Secrets:** the Viva keys live only in the credentials file (`VIVA_MERCHANT_ID`, `VIVA_API_KEY`, later
    `VIVA_ACCOUNT_CLIENT_ID`, `VIVA_ACCOUNT_CLIENT_SECRET`). An IBAN is not a secret but is personal data of a
    supplier: it lives in slices, never in this repository's fixtures (invent them).
+6. **Notify lives in `systems/club/notify/alerts/alerts.h`** (module `alerts_module`); the fixed names are unchanged.
+7. **Tick budget.** `RX_CASCADE_CAP` and `RX_EFFECTS_CAP` go from 16 to 32 (platform task T301-rx), because the tick
+   already fans out to 12 events and wave 3 adds sync and raising reactors. Measured with every wave 3 module: the
+   real `CLUB_TICK` weight is 18 (12 + `bank.watch` 2 + viva tick 2 + `invoices.unpaid` 2; viva raises on
+   `CLUB_NET_DONE`, which weighs 12, not on the tick), `CLUB_SYNC_NOW` 10.
+8. **Memory.** `APP_SLICE_BYTES` goes from 16 MiB to 32 MiB (in T302-registry), and the service memory limit
+   rises to match (T302-deploy).
+9. **Invoices:** a fourth way of being paid, `INVOICES_PAID_ELSEWHERE = 3` (a person says so), and "paid" printed on
+   the document counts. No notification for an invoice that was already past due (or past its 14-day mark, when no
+   due date is printed) before **its own** file arrived (the local day of that record's `seen_utc`, not of the first
+   file ever), nor for one more than 60 days past due.
 
 ## 8. Fixed interfaces between wave 3 subsystems
 
@@ -142,32 +147,86 @@ Designed in parallel; these names are fixed. Each owner may add more.
 |---|---|---|---|
 | `NOTIFY_KIND_PAYMENT_OVERDUE` | `0x0C01` | bank | payment request id (`club_id_from_u32`) |
 | `NOTIFY_KIND_CARD_GAP` | `0x0C02` | bank | the night (`club_id_from_u32` of the night) |
-| `NOTIFY_KIND_ADAPTER_FAILING` | `0x0D01` | viva sync | bytes 0–3 the adapter id, bytes 4–7 the night the failing streak began |
+| `NOTIFY_KIND_ADAPTER_FAILING` | `0x0D01` | viva sync | bytes 0–3 the adapter id, bytes 4–7 the night the failing streak began: `eutime_night(failing_since_utc)` (i32 little-endian) |
 | `NOTIFY_KIND_INVOICE_UNPAID` | `0x0E01` | invoices | invoice id |
 
 ```c
-bool notify_raised(const notify_slice_t *s, uint16_t kind, const uint8_t subject[16]);
+bool notify_raised(const notify_slice_t *slice, uint16_t kind, const uint8_t subject[16]);
 ```
 
 **Payment requests** (state module `payreq` in `systems/club/bank/payreq`). Ids are counters born in `clubd`, from 1.
 
 ```c
 typedef enum { PAYREQ_UNKNOWN = 0, PAYREQ_REQUESTED = 1, PAYREQ_PAID = 2, PAYREQ_CANCELLED = 3 } payreq_status_t;
-payreq_status_t payreq_status(const payreq_slice_t *s, uint32_t request, int32_t *paid_night);
+payreq_status_t payreq_status(const payreq_slice_t *slice, uint32_t request, int32_t *paid_day);
 ```
 
 **Invoices** (state module `invoices` in `systems/club/invoices/invoices`). Ids are counters born in `clubd`, from 1.
 
 ```c
-bool invoices_exists(const invoices_slice_t *s, uint32_t invoice);
-int64_t invoices_gross_cents(const invoices_slice_t *s, uint32_t invoice);
-core_str_t invoices_iban(const invoices_slice_t *s, uint32_t invoice);
+bool invoices_exists(const invoices_slice_t *slice, uint32_t invoice);
+int64_t invoices_gross_cents(const invoices_slice_t *slice, uint32_t invoice);
+core_str_t invoices_iban(const invoices_slice_t *slice, uint32_t invoice);
+uint8_t invoices_pay_state(const invoices_slice_t *slice, const ledger_slice_t *ledger,
+                           const invoices_requests_t *requests, uint32_t invoice);
+size_t invoices_of_request(const invoices_slice_t *slice, uint32_t request, uint32_t *out, size_t cap);
 ```
 
-- **Who owns the link.** `invoices` owns "invoice X is paid by Y", Y being a payment request or a cash ledger entry
-  (`INVOICES_PAID_BY_REQUEST = 1`, `INVOICES_PAID_BY_LEDGER = 2`). `banktool`'s `request_payment` takes invoice ids,
-  submits the request to `payreq`, then one link command per invoice to `invoices`. An invoice counts as paid when
-  its request's `payreq_status` is `PAYREQ_PAID`, or when it links to a ledger entry.
+Parameter names are not part of the ABI: the fixed `s` became `slice` (no one- or two-letter names), and
+`payreq_status`'s last argument is `paid_day` (a local day). Ways of being paid (`invoices_paid_by_t`):
+`INVOICES_PAID_BY_REQUEST = 1`, `INVOICES_PAID_BY_LEDGER = 2`, `INVOICES_PAID_ELSEWHERE = 3` (ruling 9).
+`invoices_of_request` lists the invoices whose stored link names the request, also after it was cancelled.
+
+- **Who owns the link.** `invoices` owns "invoice X is paid by Y", Y being a payment request, a cash ledger entry or
+  a person's word (`INVOICES_PAID_BY_REQUEST = 1`, `INVOICES_PAID_BY_LEDGER = 2`, `INVOICES_PAID_ELSEWHERE = 3`).
+  `banktool`'s `request_payment` takes invoice ids and **refuses before submitting anything** unless every invoice
+  exists, is unpaid (`invoices_pay_state` = `INVOICES_PAY_UNPAID`; a link to a cancelled request is dead and
+  ignored) and has an `invoices_iban` equal to the request's beneficiary IBAN; only then it submits the request to
+  `payreq`, then one link command per invoice to `invoices` (bank.md 9.4, invoices.md 4.1). An invoice counts as
+  paid when its request's `payreq_status` is `PAYREQ_PAID`, when it links to a cash entry that is not voided, when
+  it is paid elsewhere, or when the document says so.
 - **Fiscal side of card income.** `bank` reads the receipts through the selectors of `systems/club/money/sales`. If
   those do not give each receipt's card payment, tip line and time, the bank designer specifies the selector to add
   to `sales` in the bank contract; the lead assigns it.
+
+## 9. Task list
+
+The order of the review (`T300-review`, "Task order"), adjusted by the lead's decisions on it. A task starts when
+the tasks it names are merged. Each task touches only its paths; the contract files and the stub headers are
+already as section 8 and the subsystem files fix them (T300-fix).
+
+| # | Task | Paths | After | What |
+|---|---|---|---|---|
+| 1 | T301-rx | `lib/rt/rx/**` | - | `RX_CASCADE_CAP` and `RX_EFFECTS_CAP` 16 → 32 (ruling 7) in `rx.h`, and the shape test that pins them |
+| 2 | T300-fix | `plan/wave3.md`, `plan/wave3/*.md`, `systems/club/notify/**`, `systems/club/bank/**`, `systems/club/viva/**`, `systems/club/invoices/**` (headers and stubs only) | - | done: review blockers 2 to 4, ruling 9, the tick budget texts, one registry task, argument errors, names |
+| 3 | T300-sales | `systems/club/money/sales/**` | - | changes S1 and S2 of [wave3/bank.md](wave3/bank.md) section 8 |
+| 4 | T300-alerts | `systems/club/notify/alerts/**` | 2 | [wave3/notify.md](wave3/notify.md) section 4 |
+| 5a | T301-cardpay | `systems/club/bank/cardpay/**` | 3 | bank.md section 4 |
+| 5b | T301-wallet | `systems/club/bank/wallet/**` | 2 | bank.md section 5 |
+| 6 | T301-payreq | `systems/club/bank/payreq/**` | 4, 5a, 5b | bank.md section 6, the watch reactor included |
+| 7 | T300-invoices-state | `systems/club/invoices/invoices/**` | 4, 6 | [wave3/invoices.md](wave3/invoices.md) section 4 |
+| 8a | T300-alerttool | `systems/club/notify/alerttool/**` | 4 | notify.md section 6 |
+| 8b | T300-invtool | `systems/club/invoices/invtool/**` | 7 | invoices.md section 5 |
+| 8c | T301-banktool | `systems/club/bank/banktool/**` | 5a, 5b, 6, 7 | bank.md section 9 |
+| 9a | T301-vivawire | `systems/club/viva/vivawire/**` | 5a, 5b | [wave3/viva.md](wave3/viva.md) sections 4 to 8 |
+| 9b | T301-vivasync | `systems/club/viva/vivasync/**` | 4, 5a, 5b, 9a | viva.md sections 5, 9, 11, 12 |
+| 9c | T301-vivajoint | `systems/club/viva/joint/**` | 9a, 9b | viva.md section 13, the end-to-end test |
+| 10 | T302-registry | `systems/club/root/app/**`, `tools/mcp-conformance.sh` | 1, 4 to 9 | below |
+| 11 | T302-deploy (private) | the private repository | 10 | the `VIVA_*` keys, the service memory limit (ruling 8), the reader's service credential and person (section 4); then the lead runs the viva live checklist (viva.md section 15) |
+| 12 | T300-reader (private) | the private repository | 10, 11 | [wave3/reader.md](wave3/reader.md) |
+
+**T302-registry**, the one registry task of wave 3 (it replaces the registry tasks the subsystem files named):
+
+- `src/registry.c` and `BUCK`: append, at the end and in this order (wave2 ruling 18), the modules
+  `alerts_module`, `cardpay_module`, `wallet_module`, `payreq_module`, `vivasync_module`, `invoices_module`; the
+  toolsets `alerttool_toolset`, `banktool_toolset`, `invtool_toolset`; and last the adapter `viva_adapter` (4 of
+  `APP_ADAPTERS_MAX` 4; `synctool` lists it from the registry).
+- `app.h`: `APP_TOOLS_MAX` 64 → 96 (54 tools today + 17 = 71), `APP_SLICE_BYTES` 16 MiB → 32 MiB (33,554,432;
+  ruling 8), `APP_CREDENTIALS_KEYS` 32 → 48 (25 keys today + 6 `VIVA_*`); `src/credentials.c`: the refusal text
+  "more than 48 keys".
+- `src/open.c`: the server instructions name the notifications, bank and invoices tools.
+- Tests: `REGISTERED_TOOLS` 71 in `tests/app_write_test.c`, the credentials key limit in
+  `tests/app_credentials_test.c`, and every root test that pins the registry, the counts or the instructions; one
+  test that opens the full registry through `hub_open` (`HUB_OK`; `CLUB_TICK` weight 18 within 32).
+- `tools/mcp-conformance.sh`: the header comment (71 tools in 12 toolsets), `TOOLS` in registry order and
+  `TOOLSETS` 12.

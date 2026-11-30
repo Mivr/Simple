@@ -1,6 +1,6 @@
 # Wave 3 contract: `notify` (`alerts`, `alerttool`)
 
-*2026-11-30 · T300-notify · binds the implementers of T300-alerts, T300-alerttool and T300-registry, and every
+*2026-11-30 · T300-notify · binds the implementers of T300-alerts, T300-alerttool and T302-registry, and every
 subsystem that raises a notification*
 
 [plan/wave3.md](../wave3.md) (all of it) and [plan/wave2.md](../wave2.md) (sections 2, 3, 4, 7, 8, 9 and the rulings
@@ -57,9 +57,10 @@ All little-endian, no implicit padding, pinned by `_Static_assert` in `alerts.h`
 i32 @8, `raised_utc` u32 @12 (Unix seconds, from the tick or command being handled), `subject[16]` @16, `amount_cents` i64 @32, `title[32]` @40.
 
 **`notify_opened_t`** (72): `raised_utc` i64 @0, `amount_cents` i64 @8, `subject[16]` @16, `title[32]` @32, `night` i32
-@64, `kind` u16 @68, `id` u16 @70. The `subsystem` byte of the raise is not stored: a valid raise has
-`subsystem == kind >> 8`. The id is 16 bits because 72 bytes hold nothing more next to the time;
-`NOTIFY_CAP` (2048) is far below 65,535, which a `_Static_assert` pins.
+@64, `kind` u16 @68, `reserved` u16 @70 (zero). The `subsystem` byte of the raise is not stored: a valid raise has
+`subsystem == kind >> 8`. **The payload carries no id**: the records fold gives the notification its id (4.5), so
+that two raises answered in one input get two ids (lead ruling on review blocker 2). `NOTIFY_CAP` (2048) stays far
+below 65,535, the largest id a 16-bit index slot holds, which a `_Static_assert` pins.
 
 **`notify_done_t`** (24, command and fact alike): `id` u32 @0, `person` u32 @4, `done_utc` i64 @8, `note_len` u16 @16
 (bytes of the note that will follow, 0 for none), `reserved[6]` @18 (zero).
@@ -108,9 +109,12 @@ Checked in this order; the first that holds ends the handling **with no event at
 3. `notify_raised(slice, raise.kind, raise.subject)` is true: the pair was raised before, open or done.
 4. `n_records == NOTIFY_CAP` (the list is full).
 
-Otherwise it emits one `NOTIFY_OPENED`: `id = n_records + 1`, `raised_utc` widened from the raise, `kind`, `night`,
-`subject`, `amount_cents` and the 32 `title` bytes copied from the raise. Header: `corr` and `mono_ms` copied from
-the raise.
+Otherwise it emits one `NOTIFY_OPENED`: `raised_utc` widened from the raise, `kind`, `night`, `subject`,
+`amount_cents` and the 32 `title` bytes copied from the raise, `reserved` zero. Header: `corr` and `mono_ms` copied
+from the raise. The reactor assigns no id. Why: the facts of one input are folded only after its whole cascade, so
+when `bank.watch` and `invoices.unpaid` both raise on one `CLUB_TICK`, the reactor answers both raises against the
+same `n_records`; an id taken from it would be the same for both facts, and the second would be lost. The fold
+numbers the facts in log order instead (4.5).
 
 Why no rejection fact: a raise is not a command. The raiser raises again on every tick while the condition holds
 and `notify_raised` is false, so a refusal written to the log would add a fact every second. Cases 1 and 2 are bugs
@@ -190,10 +194,16 @@ slices gives the same bytes.
 
 Records fold (`notify_fold`, slice 40):
 
-- `NOTIFY_OPENED`: ignored (`n_ignored` + 1, nothing else changes) when `id != n_records + 1`, when `n_records ==
-  NOTIFY_CAP`, or when the index already holds (`kind`, `subject`). Otherwise `records[id - 1]` gets the payload's
-  fields, `state = NOTIFY_STATE_OPEN`, `done_utc = 0`, `done_by = 0`, `note_len = 0`, reserved bytes zero; the
-  index gets the id (4.7); `n_records` + 1, `n_open` + 1.
+- `NOTIFY_OPENED`: ignored (`n_ignored` + 1, nothing else changes) when `n_records == NOTIFY_CAP`, when `reserved`
+  is not zero, or when the index already holds (`kind`, `subject`). Otherwise **the fold assigns `id = n_records +
+  1`**: `records[id - 1]` gets the payload's fields, `state = NOTIFY_STATE_OPEN`, `done_utc = 0`, `done_by = 0`,
+  `note_len = 0`, reserved bytes zero; the index gets the id (4.7); `n_records` + 1, `n_open` + 1. Ids are
+  therefore dense, in log order, and replay gives every notification the id it had live.
+- **When the (kind, subject) check fires.** Never in a log the module wrote: the reactor drops a raise whose pair
+  `notify_raised` already finds (4.1, case 3), the facts of earlier inputs are folded before the next input is
+  handled, and within one input a pair cannot be raised twice (each raiser raises at most once per input, section
+  5.1, and each kind has exactly one raiser, 3.2). Two raises of **different** pairs in one input are both opened,
+  with consecutive ids. The check stays so that a duplicated log record cannot open a second notification.
 - `NOTIFY_DONE`: ignored (`n_ignored` + 1) when `id` is 0 or above `n_records`, or the record is already done.
   Otherwise `state = NOTIFY_STATE_DONE`, `done_by = person`, `done_utc`, `note_len`; `n_open` - 1.
 - `NOTIFY_REJECTED`: `n_rejected` + 1.
@@ -206,8 +216,8 @@ Notes fold (`notify_notes_fold`, slice 41):
 - `NOTIFY_NOTE_SET`: ignored (`n_ignored` + 1) when the owner gives no id in 1..`NOTIFY_CAP`, the ref is not
   assigned, or `textparts_apply(&ref.state, pool + ref.at, ref.note_len, part)` answers `TEXTPARTS_REFUSED`.
 
-A fact applied twice changes nothing the second time (each rule above ignores it), so a duplicated log record
-cannot double a notification.
+A fact applied twice changes nothing the second time (each rule above ignores it; a second `NOTIFY_OPENED` of a
+pair is caught by the index), so a duplicated log record cannot double a notification.
 
 ### 4.6 Wiring (`alerts_module`, defined in the stub as it must stay)
 
@@ -326,8 +336,11 @@ weighs a reactor as `max_emit × (1 + heaviest weight of what it emits)`. `NOTIF
 reservations 2); `alerts` adds nothing to it (a fold carries no weight).
 
 With `RX_EFFECTS_CAP` 16 the tick had room for only two raises in total. Lead ruling (wave3 ruling 7, task
-T301-rx): `RX_CASCADE_CAP` and `RX_EFFECTS_CAP` go to 32, and each raiser emits at most one raise per input, so
-three raisers cost 6 of the tick's weight. The raisers' registry tasks wait for T301-rx.
+T301-rx): `RX_CASCADE_CAP` and `RX_EFFECTS_CAP` go to 32, and each raiser emits at most one raise per input. Two
+reactors raise on `CLUB_TICK` (`bank.watch` and `invoices.unpaid`, 2 each); the viva sync raises on `CLUB_NET_DONE`,
+not on the tick (its tick reactor adds 2 without a raise). Measured with every wave 3 module composed from the
+stubs: **`CLUB_TICK` weighs 18** (12 + 2 + 2 + 2), `CLUB_NET_DONE` 12 and `CLUB_SYNC_NOW` 10, all within the caps
+of 32 (16 gives `HUB_E_FANOUT`). T302-registry waits for T301-rx.
 
 ## 6. `alerttool`
 
@@ -345,10 +358,11 @@ or a slice is missing. `alerttool_toolset.name` is `"notifications"`. "Now" is `
   no such line.
 - Counted words agree with the number: `1 open notification`, `2 open notifications`.
 - Times local `YYYY-MM-DD HH:MM` (`lib/fmt/eutime`, `CLUB_UTC_OFFSET_S`); dates `YYYY-MM-DD`; a night is shown as its
-  date. Money: euro with two decimals, a minus sign when negative, no thousands separator. A person is
+  date. Money as wave2 section 8 and the other wave 3 tools: euro with two decimals, a minus sign when negative, no
+  thousands separator, then ` EUR` (`23.50 EUR`, `-4.00 EUR`). A person is
   `people_name`, or `person <id>` when that is empty.
 - **Notification line** N, fields in this order, separated by ` | `:
-  `<id> | <open|done> | <kind words> | for <subject> | night <date or -> | amount <euro or -> | <title> | raised <time>[ | done by <person> <time>][ | note: <note>| note incomplete]`
+  `<id> | <open|done> | <kind words> | for <subject> | night <date or -> | amount <amount or -> | <title> | raised <time>[ | done by <person> <time>][ | note: <note>| note incomplete]`
   - `<subject>`: when `subject[8..15]` are zero and bytes 0..3 (u32 little-endian) give n > 0: `<subject words> <n>`
     (for `card income gap`: `night <date of night n>`), followed by `, since night <date>` when bytes 4..7 (i32
     little-endian) hold a night > 0 (the adapter-failing subject of wave3 section 8). Otherwise `subject <32 lowercase hex digits>`.
@@ -375,7 +389,7 @@ Title `List notifications`. Flags `MCP_TOOL_READ_ONLY`. Submits nothing. Descrip
 > Lists the notifications the system raised for the team, newest first: an invoice unpaid after its due date, a
 > payment request past its due date, a card income gap (a night whose card payments exceed the card payments on
 > its fiscal receipts) and an adapter that keeps failing to reach an outside system. By default only open ones;
-> give state done or all to see the others, and from_date / to_date (YYYY-MM-DD, the local date on which it was
+> give status done or all to see the others, and from_date / to_date (YYYY-MM-DD, the local date on which it was
 > raised) to narrow the range. Each line gives the notification id to pass to mark_notification_done, whether it
 > is open or done, what it is about and for which record, its night and amount when they matter, its title and
 > when it was raised, and for a done one who marked it done, when and the note. At most 24000 bytes per answer;
@@ -384,19 +398,19 @@ Title `List notifications`. Flags `MCP_TOOL_READ_ONLY`. Submits nothing. Descrip
 Schema:
 
 ```json
-{"type":"object","properties":{"state":{"type":"string","enum":["open","done","all"],"description":"open (default), done or all"},"from_date":{"type":"string","description":"YYYY-MM-DD, first local date raised"},"to_date":{"type":"string","description":"YYYY-MM-DD, last local date raised"},"offset":{"type":"integer","minimum":0,"maximum":2048,"description":"notifications to skip, from a previous answer"}},"additionalProperties":false}
+{"type":"object","properties":{"status":{"type":"string","enum":["open","done","all"],"description":"open (default), done or all"},"from_date":{"type":"string","description":"YYYY-MM-DD, first local date raised"},"to_date":{"type":"string","description":"YYYY-MM-DD, last local date raised"},"offset":{"type":"integer","minimum":0,"maximum":2048,"description":"notifications to skip, from a previous answer"}},"additionalProperties":false}
 ```
 
 Argument errors, in this order:
 
 | case | text |
 |---|---|
-| `state` | `state: give open, done or all.` |
+| `status` | `status: give open, done or all.` |
 | `from_date`, `to_date` | `<arg>: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.` |
 | `to_date` before `from_date` | `to_date: must not be before from_date.` |
 | `offset` | `offset: give a whole number from 0 to 2048.` |
 
-Answer: first line `<n> open notifications`, `<n> done notifications` or `<n> notifications` (state all), then
+Answer: first line `<n> open notifications`, `<n> done notifications` or `<n> notifications` (status all), then
 ` raised <from> to <to>`, ` raised from <from>` or ` raised up to <to>` when dates were given, then `, newest first.`
 (only `.` when n is 0). Then line N for each shown record, then the paging line, then the warnings. Never `is_error`.
 
@@ -404,11 +418,11 @@ Example (invented), `{}`:
 
 ```
 2 open notifications, newest first.
-14 | open | card income gap | for night 2026-12-04 | night 2026-12-04 | amount 23.50 | Card income above receipts | raised 2026-12-05 12:00
-12 | open | invoice unpaid | for invoice 31 | night - | amount 412.80 | Invoice 0000123 not paid | raised 2026-12-03 09:15
+14 | open | card income gap | for night 2026-12-04 | night 2026-12-04 | amount 23.50 EUR | Card income above receipts | raised 2026-12-05 12:00
+12 | open | invoice unpaid | for invoice 31 | night - | amount 412.80 EUR | Invoice 0000123 not paid | raised 2026-12-03 09:15
 ```
 
-Example (invented), `{"state":"done","from_date":"2026-11-01","to_date":"2026-11-30"}`:
+Example (invented), `{"status":"done","from_date":"2026-11-01","to_date":"2026-11-30"}`:
 
 ```
 1 done notification raised 2026-11-01 to 2026-11-30, newest first.
@@ -464,7 +478,7 @@ Example (invented), `{"notification_id":12,"note":"paid by transfer on 2026-12-0
 
 ```
 Done: notification 12.
-12 | done | invoice unpaid | for invoice 31 | night - | amount 412.80 | Invoice 0000123 not paid | raised 2026-12-03 09:15 | done by Boris Kolev 2026-12-05 11:02 | note: paid by transfer on 2026-12-04
+12 | done | invoice unpaid | for invoice 31 | night - | amount 412.80 EUR | Invoice 0000123 not paid | raised 2026-12-03 09:15 | done by Boris Kolev 2026-12-05 11:02 | note: paid by transfer on 2026-12-04
 1 open notification left.
 ```
 
@@ -472,14 +486,14 @@ The same call again:
 
 ```
 Unchanged: notification 12 was already done by Boris Kolev 2026-12-05 11:02.
-12 | done | invoice unpaid | for invoice 31 | night - | amount 412.80 | Invoice 0000123 not paid | raised 2026-12-03 09:15 | done by Boris Kolev 2026-12-05 11:02 | note: paid by transfer on 2026-12-04
+12 | done | invoice unpaid | for invoice 31 | night - | amount 412.80 EUR | Invoice 0000123 not paid | raised 2026-12-03 09:15 | done by Boris Kolev 2026-12-05 11:02 | note: paid by transfer on 2026-12-04
 The note was not saved: a done notification keeps what it has.
 1 open notification left.
 ```
 
 ### 6.4 No third tool
 
-A `get_notification` was considered: every field is in the list line, `state all` with a date range finds an old
+A `get_notification` was considered: every field is in the list line, `status all` with a date range finds an old
 one, and `mark_notification_done` answers with the line. Two tools are enough.
 
 ## 7. Who may do what
@@ -494,19 +508,26 @@ module validates in `hub`; kind words and subject words for each kind and an unk
 each rule (each reserved byte, subsystem mismatch, negative night, zero subject, empty title, a 32-byte title with no
 zero, a byte after the zero, broken UTF-8, a control byte, an unknown kind) and a valid raise with a negative
 amount; `notify_raise_make` cutting a 40-byte Cyrillic title on a character boundary and refusing what `raise_ok`
-refuses, `*out` untouched; the reactor on raises: the first raise opens with id 1 and the raise's `raised_utc`, a second
-raise of the same pair (open, then done) emits nothing, the same subject with another kind opens a new one, an
+refuses, `*out` untouched; the reactor on raises: the first raise emits a `NOTIFY_OPENED` with the raise's fields and
+`reserved` zero, which the fold opens as id 1, a second raise of the same pair (open, then done) emits nothing, the same subject with another kind opens a new one, an
 invalid raise (also `raised_utc` 0) and the list full each emit nothing; `MARK_DONE` with one test per rejection in check
 order, "first failure wins", done again giving no event, `note_len` exactly the pool room accepted and one more
 refused; `PUT_NOTE` with one test per rejection in check order, a 160-byte Cyrillic note in its parts, part 0
-restarting an incomplete note, a last part leaving the note short; each fold rule including a fact applied twice, an
-id gap, `n_open` after open and done; the index with colliding hashes
+restarting an incomplete note, a last part leaving the note short; each fold rule including a fact applied twice, a duplicated `NOTIFY_OPENED` (ignored by the index, `n_ignored` + 1),
+a non-zero `reserved`, `n_open` after open and done; **fold-assigned ids**: two `NOTIFY_OPENED` of different pairs
+produced by two raises handled in one input (the reactor called twice on the same slice, as the hub does within one
+cascade) are folded as ids 1 and 2, in that order; the index with colliding hashes
 (construct two subjects in the same slot) and wrap-around at the last slot; capacity: record 2048 opened and the
 2049th raise emitting nothing; `notify_list` per show value, date bounds at both ends (local midnight edges in
 summer and winter time), `skip`, `cap`, `matched`, newest first, and each bad input; every other selector with bad
 input; replay: all facts of a mixed history into zeroed slices give the same bytes of the records and notes slices;
 one test through the real runtime (`hub`) with `alerts_module` and an invented raiser module on `CLUB_TICK`, showing
-a tick producing exactly one `NOTIFY_OPENED` and no signal for the root, then a second tick producing nothing.
+a tick producing exactly one `NOTIFY_OPENED` and no signal for the root, then a second tick producing nothing;
+**the replay test of blocker 2**: through `hub`, `alerts_module` and two invented raiser modules of different kinds
+on `CLUB_TICK` (as `bank.watch` and `invoices.unpaid`); one tick yields two `NOTIFY_OPENED` facts in one batch and
+the records slice holds ids 1 and 2 with the two pairs, `n_ignored` 0; a second tick yields nothing; replaying the
+logged facts into a zeroed slice gives the same bytes, ids included; then a mark-done of id 2 marks the second
+pair.
 
 **alerttool**: every argument error of 6.1 to 6.3 in order; each outcome row of 6.3 with a fake sink (each
 rejection, submit failure, a part refused mid-note, a command producing no fact); the four examples checked whole
@@ -522,7 +543,7 @@ stays within the budget.
 |---|---|---|
 | T300-alerts | `systems/club/notify/alerts/**` | kit, `lib/ds/textparts`, `lib/fmt/eutime`, `lib/fmt/jutf8` (all merged) |
 | T300-alerttool | `systems/club/notify/alerttool/**` | T300-alerts merged; `people`, `lib/fmt/mcp` (merged) |
-| T300-registry | `systems/club/root/app/src/registry.c`, `systems/club/root/app/BUCK`, the root tests that pin the registry or the server instructions | both merged; appends `alerts_module` to `app_modules` and `alerttool_toolset` to `app_toolsets` at the end (ruling 18), before any raising module is appended; checks the two slices (344,088 bytes) still fit `APP_SLICE_BYTES` |
+| T302-registry | one task for all of wave 3, [wave3.md](../wave3.md) section 9 | both merged; appends `alerts_module` first among the wave 3 modules (before any raising module) and `alerttool_toolset` first among the wave 3 toolsets |
 
 The headers are the contract; each module task writes its sources, tests and `README.md`. T300-alerttool may add
 working-memory fields to `alerttool_ctx_t` (ruling 33), nothing else. The raising reactors belong to the bank, viva
@@ -533,7 +554,7 @@ and invoices tasks and follow section 5.
 - **Header path**: `systems/club/notify/alerts/alerts.h`, not `notify.h` (section 2). Names and values are as fixed.
 - **Raises are dropped, not rejected**, when invalid or when the list is full (4.1); a
   rejection fact would be written every second.
-- **`NOTIFY_OPENED.id` is 16 bits** (3.1).
+- **`NOTIFY_OPENED` carries no id**: the records fold assigns `n_records + 1` (3.1, 4.5; review blocker 2).
 - **`NOTIFY_RANK` is 4**, above `CLUB_RANK_ROOT`, so that sync reactors can raise.
 - **`notify_raised`** is declared with the parameter name `slice` instead of `s` (no two-letter names); the type and
   order are as fixed.
@@ -544,5 +565,7 @@ and invoices tasks and follow section 5.
 The lead's rulings closed every open question of the first draft: the raise carries `raised_utc` at offset 12 and
 `notify` keeps no clock; one raise per input, with `RX_CASCADE_CAP` / `RX_EFFECTS_CAP` raised to 32 in T301-rx; the
 adapter-failing subject holds the streak's first night in bytes 4..7; the header path above; capacity 2048, drop
-when full, flags 6 for `mark_notification_done`, notes only when marking done, rank 4, the 16-bit id and silent
-dropping of invalid raises are accepted. No question is open.
+when full, flags 6 for `mark_notification_done`, notes only when marking done, rank 4 and silent dropping of invalid
+raises are accepted. After the review (T300-fix): the fold assigns the id (blocker 2); the adapter-failing subject's
+bytes 4..7 are the night (blocker 3); the list filter argument is `status`, as in the other wave 3 tools; money
+prints with ` EUR`; one registry task, T302-registry. No question is open.

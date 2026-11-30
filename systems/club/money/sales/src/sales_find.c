@@ -39,6 +39,7 @@ sales_kept_t sales_kept_of(const sales_receipt_t *receipt) {
     memset(&kept, 0, sizeof kept);
     kept.receipt = receipt->receipt;
     kept.night = receipt->night;
+    kept.complete_utc = receipt->status == SALES_STATUS_COMPLETE ? receipt->complete_utc : 0;
     kept.cash_cents = receipt->cash_cents;
     kept.card_cents = receipt->card_cents;
     kept.other_cents = receipt->other_cents;
@@ -51,5 +52,6 @@ sales_kept_t sales_kept_of(const sales_receipt_t *receipt) {
 
 bool sales_kept_matches(const sales_kept_t *kept, const sales_receipt_t *receipt) {
     sales_kept_t delivered = sales_kept_of(receipt);
+    delivered.complete_utc = kept->complete_utc;
     return memcmp(kept, &delivered, sizeof delivered) == 0;
 }

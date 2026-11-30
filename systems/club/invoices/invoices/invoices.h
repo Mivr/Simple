@@ -460,15 +460,15 @@ bool invoices_eik_valid(core_str_t eik);
 bool invoices_to_euro(int64_t cents, uint16_t currency, int64_t *euro_cents);
 
 const invoices_record_t *invoices_record(const invoices_slice_t *slice, uint32_t invoice);
-bool invoices_exists(const invoices_slice_t *s, uint32_t invoice);
+bool invoices_exists(const invoices_slice_t *slice, uint32_t invoice);
 uint32_t invoices_by_checksum(const invoices_slice_t *slice, const uint8_t checksum[INVOICES_CHECKSUM_BYTES]);
 uint8_t invoices_state(const invoices_slice_t *slice, uint32_t invoice);
-int64_t invoices_gross_cents(const invoices_slice_t *s, uint32_t invoice);
-core_str_t invoices_iban(const invoices_slice_t *s, uint32_t invoice);
+int64_t invoices_gross_cents(const invoices_slice_t *slice, uint32_t invoice);
+core_str_t invoices_iban(const invoices_slice_t *slice, uint32_t invoice);
 core_str_t invoices_code(const invoices_slice_t *slice, uint32_t invoice, uint8_t field);
 int32_t invoices_date(const invoices_slice_t *slice, uint32_t invoice);
 int32_t invoices_due_day(const invoices_slice_t *slice, uint32_t invoice);
-int32_t invoices_start_day(const invoices_slice_t *slice);
+int32_t invoices_found_day(const invoices_slice_t *slice, uint32_t invoice);
 uint8_t invoices_pay_state(const invoices_slice_t *slice, const ledger_slice_t *ledger, const invoices_requests_t *requests,
                            uint32_t invoice);
 uint32_t invoices_twin(const invoices_slice_t *slice, const invoices_texts_t *texts, uint32_t invoice);

@@ -91,8 +91,8 @@ static void t_constants(ctest_t *t) {
     push(t, 1, 1);
     step(t);
     CHECK_EQ_U64(t, g_fx.n, 0);
-    CHECK_EQ_U64(t, RX_CASCADE_CAP, 16);
-    CHECK_EQ_U64(t, RX_EFFECTS_CAP, 16);
+    CHECK_EQ_U64(t, RX_CASCADE_CAP, 32);
+    CHECK_EQ_U64(t, RX_EFFECTS_CAP, 32);
     CHECK_EQ_U64(t, RX_MAX_SLICES, 64);
     CHECK_EQ_U64(t, RX_MAX_READS, 16);
     CHECK_EQ_U64(t, RX_QCAP_MAX, 65536);

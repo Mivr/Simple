@@ -25,7 +25,7 @@ no one- or two-letter identifiers in new code (`tasks/STYLE.md`).
 
 - **Night** N: `eutime_night(utc, CLUB_UTC_OFFSET_S)`, noon to noon local time (`plan/wave2.md` rule 6).
   **Local day** D: `eutime_local_day(utc, CLUB_UTC_OFFSET_S)`, midnight to midnight. A due date and a paid date are
-  local days; the fixed selector `payreq_status` returns the paid local day in its `paid_night` argument.
+  local days; the fixed selector `payreq_status` returns the paid local day in its `paid_day` argument.
 - **Viva sale**: one row of Viva's card transaction list (`cardpay_sale_t`). **Till sale**: a sale whose terminal
   is one of the venue's tills (flag `CARDPAY_FLAG_TILL`, set by the adapter from `VIVA_TILL_TERMINALS`; every sale
   when the key is absent). **Counted sale**: status `FINISHED` and Viva transaction type `CARDPAY_TYPE_CHARGE` (5);
@@ -373,7 +373,7 @@ start after a long backfill from raising years of old gaps; a gap found later th
 
 | function | returns | bad input |
 |---|---|---|
-| `payreq_status(s, request, paid_night)` (fixed) | the status; `*paid_night` = the paid local day for `PAID`, else 0 (when not NULL) | NULL, unknown: `PAYREQ_UNKNOWN` |
+| `payreq_status(slice, request, paid_day)` (fixed) | the status; `*paid_day` = the paid local day for `PAID`, else 0 (when not NULL) | NULL, unknown: `PAYREQ_UNKNOWN` |
 | `payreq_get(p, request)` | the record | NULL, unknown: NULL |
 | `payreq_count(p)`, `payreq_full(p)` | `n_requests`, `n_requests == 2048` | NULL: 0, false |
 | `payreq_list(p, status, skip, out, cap, matched)` | records of that status (0 = all), newest first, after skipping `skip`; `*matched` = all that match | NULL `p` or `out`: 0 |
@@ -388,13 +388,15 @@ and `bank.watch` (6.5).
 
 ## 7. Fan-out and composition
 
-- W(`CLUB_TICK`) gains 2 from `bank.watch`: `1 x (1 + W(NOTIFY_RAISE))` with `W(NOTIFY_RAISE)` = 1 if notify's
-  reactor emits one fact. With wave 2's 12 and the viva tick reactor's 2 (`viva.md` 3) that is 16, within the
-  limit of 32 that wave 3 ruling 7 sets (`RX_CASCADE_CAP`, `RX_EFFECTS_CAP`, task T301-rx).
+- W(`CLUB_TICK`) gains 2 from `bank.watch`: `1 x (1 + W(NOTIFY_RAISE))` with `W(NOTIFY_RAISE)` = 1 (notify's
+  reactor emits one fact). The real tick weight with every wave 3 module is **18**: wave 2's 12, `bank.watch` 2, the
+  viva tick reactor 2 (`viva.md` 3; viva raises on `CLUB_NET_DONE`, not on the tick) and `invoices.unpaid` 2. It
+  fits the caps of 32 that wave 3 ruling 7 sets (`RX_CASCADE_CAP`, `RX_EFFECTS_CAP`, task T301-rx); with 16 the hub
+  refuses it (`HUB_E_FANOUT`).
 - `NOTIFY_RAISE` is consumed by notify's reactor at rank 4 (ruling 6), above every raiser.
 - Commands from `viva_parse`: W(`cardpay.put_sale`) = 1, W(`wallet.put_beneficiary`) = 8.
-- New modules for the registry, at the end (ruling 18): `cardpay_module`, `wallet_module`, `payreq_module`; toolset
-  `banktool_toolset` (name `bank`). Slices: 4 (1.34 MB together).
+- New modules for the registry (task T302-registry, `plan/wave3.md` section 9): `cardpay_module`, `wallet_module`,
+  `payreq_module`; toolset `banktool_toolset` (name `bank`). Slices: 4 (1.34 MB together).
 
 ## 8. Changes to `sales` (task for the lead to assign: T300-sales)
 
@@ -416,9 +418,13 @@ Until S1 and S2 are merged, `cardpay_match_night` cannot be implemented beyond t
 
 ### 9.1 Common rules
 
-- Toolset name `bank`. Context `banktool_ctx_t`: the env and the working memory of one call (ruling 33; the
-  implementer may add fields). Slices are read at call time through `club_slice` (`CARDPAY_SLICE`, `WALLET_SLICE`,
-  `PAYREQ_SLICE`, `PAYREQ_TEXTS_SLICE`, `SALES_SLICE`, `CLUB_SLICE_PEOPLE`, and the invoices slice).
+- Toolset name `bank`. Context `banktool_ctx_t`: the env, `invoice_requests` (an `invoices_requests_t` whose
+  status function wraps `payreq_status` on the payreq slice, as `invtool` binds it) and the working memory of one call
+  (ruling 33; the implementer may add fields). Slices are read at call time through `club_slice`: `CARDPAY_SLICE`,
+  `WALLET_SLICE`, `PAYREQ_SLICE`, `PAYREQ_TEXTS_SLICE`, `SALES_SLICE`, `CLUB_SLICE_PEOPLE`, `INVOICES_SLICE` (for
+  `invoices_exists`, `invoices_iban`, `invoices_pay_state`, `invoices_gross_cents`, `invoices_of_request`) and
+  `LEDGER_SLICE` (for `invoices_pay_state`, which reads cash links). A missing slice: the tools answer `the bank
+  tools are not available.` (`is_error` true).
 - Money: `<euro>.<cents> EUR` (non-EUR wallets: the amount and `currency <n>`). Times: local `YYYY-MM-DD HH:MM`.
   Dates `YYYY-MM-DD`; nights also with the weekday (`2026-11-28 (Saturday)`). A Viva sale id as UUID text; a
   beneficiary id as `wallet_id_to_text`. People by `people_name`, `nobody` for 0.
@@ -427,8 +433,33 @@ Until S1 and S2 are merged, `cardpay_match_night` cannot be implemented beyond t
 - Output budget `BANKTOOL_TEXT_BUDGET` (24,000): stop at a record boundary and end with `<k> more not shown; call
   again with offset <n>.` (ruling 16).
 - Refusals (`plan/wave2.md` 8, rulings 1, 13): `is_error` true and text starting `Refused: `. A failed submit:
-  `is_error` true, `Not <done>: the change could not be recorded.` An argument error names the argument:
-  `Bad argument <name>: <why>.`
+  `is_error` true, `Not <done>: the change could not be recorded.`
+- Argument errors (`is_error` true, one line, nothing submitted) take the form of the other tools (`ledgertool`,
+  `notify`, `invoices`): `<arg>: give …` or `<arg>: <why>.`, checked in this order: `arguments: give a JSON
+  object.`; `unknown argument: <name>.` (cut to 64 bytes on a character boundary); then each tool's own, in schema
+  order:
+
+  | case | text |
+  |---|---|
+  | a date | `<arg>: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.` |
+  | `date` with `from_date` or `to_date` | `date: give either date or from_date and to_date.` |
+  | `to_date` before `from_date` | `to_date: must not be before from_date.` |
+  | a range over 62 nights | `to_date: give at most 62 nights from from_date.` |
+  | `offset` | `offset: give a whole number from 0 to <max>.` (`get_card_income` 1024, `list_payment_requests` 2048) |
+  | a boolean | `<arg>: give true or false.` |
+  | `status` | `status: give open, paid, cancelled or all.` |
+  | `request_id` | `request_id: give a whole number from 1 to 2048.` |
+  | no such request | `request_id: no request <n>.` |
+  | `paid_date` | `paid_date: give a date from <today - 366> to today.` |
+  | `beneficiary_id` and `iban` both or neither | `give either beneficiary_id or iban.` |
+  | `beneficiary_id` | `beneficiary_id: give a beneficiary_id from get_wallet.` (also when no saved beneficiary has it) |
+  | `iban` | `iban: give 15 to 34 letters and digits starting with a country code and two digits; spaces are removed.` |
+  | `amount` | `amount: give euro from 0.01 to 100000 with at most two decimals.` |
+  | `reason` | `reason: give 1 to 140 bytes of text without line breaks (about 70 Cyrillic or 140 Latin letters).` |
+  | `due_date` | `due_date: give a date from today to <today + 366>.` |
+  | `invoice_ids` | `invoice_ids: give 1 to 16 different invoice ids.` |
+  | an invoice that does not exist | `invoice_ids: no invoice <n>.` |
+  | missing | `<arg>: required.` |
 - Line R of a request (used by three tools):
   `Request <id> | <state> | <amount> EUR | <beneficiary> | IBAN <iban> | due <date> | reason: <reason> | by <person> <time>`
   where state is `open`, `open, OVERDUE` (today after the due date), `paid <paid date> (marked by <person>
@@ -465,7 +496,7 @@ Schema:
  "date":{"type":"string","description":"One night in detail, YYYY-MM-DD (the day the night starts)."},
  "from_date":{"type":"string","description":"First night of a list, YYYY-MM-DD."},
  "to_date":{"type":"string","description":"Last night of a list, YYYY-MM-DD; default from_date + 6 or today's night."},
- "offset":{"type":"integer","minimum":0,"description":"With date: skip this many Viva payments without receipt (for long lists)."}},
+ "offset":{"type":"integer","minimum":0,"maximum":1024,"description":"With date: skip this many Viva payments without receipt (for long lists)."}},
  "additionalProperties":false}
 ```
 
@@ -499,7 +530,7 @@ Viva <v> EUR, receipts <f> EUR, <difference phrase of step 4, lower case>.` or `
 
 | outcome | text | `is_error` |
 |---|---|---|
-| a date and a range, bad date text, range over 62 nights, `to < from` | `Bad argument <name>: ...` | true |
+| a date and a range, bad date text, range over 62 nights, `to < from` | the argument errors of 9.1 | true |
 | a night without any record | `Night <date> (<weekday>): no card payments on either side.` | false |
 
 Example (invented), `{"date":"2026-11-28"}`:
@@ -558,7 +589,8 @@ Title `Request a payment`. Flags 0. Description (exact):
 > beneficiary as beneficiary_id (from get_wallet) or as iban, the amount (euro, at most two decimals, at most
 > 100000), the reason (the text to type as the transfer's reason in the app, at most 140 bytes: about 70 Cyrillic or
 > 140 Latin letters), due_date (YYYY-MM-DD, today or later, at most a year ahead) and, optionally, invoice_ids (at
-> most 16) of the invoices this payment settles; each must name the same IBAN or none. The answer shows exactly
+> most 16) of the invoices this payment settles; each must be an unpaid invoice whose IBAN is the IBAN paid. Nothing
+> is recorded when one is not. The answer shows exactly
 > what to enter in the Viva app. A notification is raised when the request is still open after its due date. Once
 > it is paid in the app, call mark_payment_paid. The change is immediate and lives only in this system.
 
@@ -577,19 +609,32 @@ Schema:
 
 Steps:
 
-1. Arguments: exactly one of `beneficiary_id` and `iban`; `beneficiary_id` must parse (`wallet_id_from_text`) and
-   name a stored beneficiary (argument error otherwise); `iban` with spaces removed and letters upper-cased must pass
-   `wallet_iban_ok`; amount with at most two decimals; reason 1..140 bytes of valid UTF-8 without control bytes;
-   due date from today (local) to today + `BANKTOOL_DUE_DAYS_MAX` (366); invoice ids distinct and each
-   `invoices_exists` (argument error naming the id).
-2. Rules the tool checks (refusals, nothing submitted): the saved beneficiary is `GONE`: `Refused: beneficiary
-   <id> is no longer saved in the Viva app; nothing changed.`; an invoice whose `invoices_iban` is not empty and
-   differs: `Refused: invoice <i> names IBAN <x>, not <iban>; nothing changed.`; `payreq_full`: `Refused: the list
-   of payment requests is full (2048); nothing changed.`
+1. Arguments (9.1): exactly one of `beneficiary_id` and `iban`; `beneficiary_id` must parse (`wallet_id_from_text`)
+   and name a stored beneficiary; `iban` with spaces removed and letters upper-cased must pass `wallet_iban_ok`;
+   amount with at most two decimals; reason 1..140 bytes of valid UTF-8 without control bytes; due date from today
+   (local) to today + `BANKTOOL_DUE_DAYS_MAX` (366); invoice ids distinct and each `invoices_exists`. The
+   **request's IBAN** is then the saved beneficiary's IBAN, or the given one.
+2. Rules the tool checks **before submitting anything** (refusals, nothing submitted), in this order; each invoice
+   in the order given, the first that fails wins:
+   1. the saved beneficiary is `GONE`: `Refused: beneficiary <id> is no longer saved in the Viva app; nothing
+      changed.`
+   2. `invoices_pay_state(invoices, ledger, &invoice_requests, i)` is not `INVOICES_PAY_UNPAID` (invoices' own rules,
+      `plan/wave3/invoices.md` 4.6: a link to a cancelled request or a voided cash entry is dead and ignored, so such
+      an invoice is unpaid and its link is replaced by this request's):
+      `NOT_PAYABLE`: `Refused: invoice <i> is not a read invoice that can be paid (not read yet, not an invoice, or a
+      credit note); nothing changed.`; `REQUESTED`: `Refused: invoice <i> is already in payment request <r>; nothing
+      changed.` (`r` from `invoices_record`'s `paid_ref`); `PAID`: `Refused: invoice <i> is already paid; nothing
+      changed.`
+   3. `invoices_iban(invoices, i)` is empty: `Refused: invoice <i> has no valid IBAN; correct it with
+      correct_invoice first. Nothing changed.`; not equal to the request's IBAN: `Refused: invoice <i> names IBAN
+      <x>, not <iban>; nothing changed.`
+   4. `payreq_full`: `Refused: the list of payment requests is full (2048); nothing changed.`
 3. Submit `payreq.request` (`requested_by` = caller, `requested_utc` = now, `reason_len`); then the reason's parts
-   in order, stopping at the first part not answered by `payreq.reason_set`; then **the invoices link command** of
-   `invoices` once per invoice, naming the request (`INVOICES_PAID_BY_REQUEST`, the new id), stopping at nothing:
-   a refused link is reported and the next is tried.
+   in order, stopping at the first part not answered by `payreq.reason_set`; then `invoices.set_payment` once per
+   invoice (`INVOICES_PAID_BY_REQUEST`, `reference` = the new id, `person` = caller, `decided_utc` = now). After
+   step 2 every link is accepted (`invoices.md` 4.1: the invoice is payable and has no live link, the request is
+   requested); a link that is refused all the same (a submit failure) is reported as a warning and the next is
+   tried, so the request is never left without saying so.
 
 | outcome | first line | `is_error` |
 |---|---|---|
@@ -626,7 +671,7 @@ Title `List payment requests`. Flags `MCP_TOOL_READ_ONLY`. Description (exact):
 > when. status chooses open (default), paid, cancelled or all. Give request_id to see one request with exactly what
 > to enter in the Viva app. At most 50 per call; offset fetches the next ones. Reads only.
 
-Schema: `status` (enum `open`, `paid`, `cancelled`, `all`), `request_id` (integer 1..2048), `offset` (integer >= 0).
+Schema: `status` (enum `open`, `paid`, `cancelled`, `all`), `request_id` (integer 1..2048), `offset` (integer 0..2048).
 
 Output: `<n> <status> payment requests.` (`No open payment requests.` when none), then line R per request. With
 `request_id`: `Request <id>: <state>.`, line R, and for an open request `Pay it in the Viva app:` and block P;
@@ -655,7 +700,7 @@ Schema: `request_id` (integer 1..2048, required), `paid_date` (string). Submits 
 |---|---|---|
 | `payment_marked` | `Marked request <id> paid on <date>.` then line R | false |
 | `NOT_REQUESTED` | `Refused: request <id> is already <paid on <date>|cancelled>; nothing changed.` | true |
-| `UNKNOWN` | argument error `Bad argument request_id: no request <id>.` (checked before submitting) | true |
+| `UNKNOWN` | argument error `request_id: no request <id>.` (checked before submitting) | true |
 | other | `Refused: the change is not valid (reason <code>); nothing changed.` | true |
 | submit not OK | `Not marked: the change could not be recorded.` | true |
 
@@ -697,9 +742,12 @@ ticks, a paid request is not raised; a gap raises once per night, not for a nigh
 14 nights, overdue before gap in one tick; through `hub` with the real notify module once merged (until then a fake
 notify slice and a stub fold).
 
-**banktool**: every tool's examples byte for byte from invented slices built through `hub`; each argument error;
-each refusal; the beneficiary block for saved, archived and unsaved IBANs; links to invoices including a refused
-link (with the real or a fake invoices module); the reason cut in parts; text budget and `offset`; local times in
+**banktool**: every tool's examples byte for byte from invented slices built through `hub`; each argument error of
+9.1 in order; each refusal; `request_payment` refusing, with nothing submitted (the fake sink sees no command), an
+invoice not read, a credit note, one already requested, one paid (by request, cash, elsewhere, on the document), one
+without an IBAN, one with another IBAN, and the second of two invoices failing; an invoice linked to a cancelled
+request accepted and re-linked; the beneficiary block for saved, archived and unsaved IBANs; links to invoices
+including a link refused by a failing sink (with the real or a fake invoices module); the reason cut in parts; text budget and `offset`; local times in
 summer and winter; a `c_fuzz` target over the argument JSON of all six tools.
 
 ## 11. Implementation tasks
@@ -710,10 +758,10 @@ summer and winter; a `c_fuzz` target over the argument JSON of all six tools.
 | T301-cardpay | `systems/club/bank/cardpay/**` | `sales` header (S1, S2 for the match tests); `eutime`; `hub` for tests |
 | T301-wallet | `systems/club/bank/wallet/**` | kit; `hub` for tests |
 | T301-payreq | `systems/club/bank/payreq/**` | cardpay, wallet headers; `systems/club/notify/alerts/alerts.h` (`notify_raised`, `NOTIFY_RAISE` payload) from T300-notify; `textparts`, `eutime` |
-| T301-banktool | `systems/club/bank/banktool/**` | the three bank modules; `sales`; `people`; invoices header (link command, `invoices_exists`, `invoices_iban`, `invoices_gross_cents`, `invoices_of_request`) from T300-invoices; `jdom`, `eutime` |
+| T301-banktool | `systems/club/bank/banktool/**` | the three bank modules; `sales`; `people`; `ledger`; invoices (`invoices.set_payment`, `invoices_exists`, `invoices_iban`, `invoices_pay_state`, `invoices_record`, `invoices_gross_cents`, `invoices_of_request`) implemented by T300-invoices-state; `jdom`, `eutime` |
 
-Each writes its `README.md` (the parts of this file that concern it), its tests and real sources. The lead
-registers the modules and the toolset at the end of the registry.
+Each writes its `README.md` (the parts of this file that concern it), its tests and real sources. Registration is
+the single task T302-registry (`plan/wave3.md` section 9).
 
 ## 12. Departures and open questions
 
@@ -725,7 +773,8 @@ Departures (decided here):
    of the 24 free).
 3. Fiscal card money is the night's card total over all registers (door and bar), because `sales` keeps card per
    night, not per register; `VIVA_TILL_TERMINALS` must then name the door's terminal too if it has one.
-4. `payreq_status`'s `paid_night` carries the paid local day (a date, not a noon-to-noon night).
+4. `payreq_status`'s last argument is named `paid_day` (it carries the paid local day, a date, not a noon-to-noon
+   night; parameter names are not part of the ABI, so wave3 section 8 now says `paid_day`).
 5. The watch reads notify's slice as `CLUB_SLICE_NOTIFY` (+ 0) and `viva_react_done` does the same; if notify keeps
    `notify_raised`'s slice elsewhere, both `reads` lists take that id.
 

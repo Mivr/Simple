@@ -10,6 +10,8 @@
 #include "systems/club/bank/payreq/payreq.h"
 #include "systems/club/bank/wallet/wallet.h"
 #include "systems/club/base/kit/kit.h"
+#include "systems/club/invoices/invoices/invoices.h"
+#include "systems/club/money/ledger/ledger.h"
 #include "systems/club/money/sales/sales.h"
 
 enum {
@@ -28,6 +30,7 @@ enum {
 
 typedef struct {
     club_env_t env;
+    invoices_requests_t invoice_requests;
     cardpay_match_t match;
     const cardpay_night_t *viva_nights[BANKTOOL_RANGE_MAX_NIGHTS];
     const sales_night_t *fiscal_nights[BANKTOOL_RANGE_MAX_NIGHTS];

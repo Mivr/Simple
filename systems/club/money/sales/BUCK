@@ -31,6 +31,8 @@ c_test(name = "sales_capacity_test", srcs = ["tests/sales_capacity_test.c", "tes
 
 c_test(name = "sales_select_test", srcs = ["tests/sales_select_test.c", "tests/salesfx.c"], deps = SALES_TEST_DEPS)
 
+c_test(name = "sales_receipts_test", srcs = ["tests/sales_receipts_test.c", "tests/salesfx.c"], deps = SALES_TEST_DEPS)
+
 c_test(
     name = "sales_property_test",
     srcs = ["tests/sales_property_test.c", "tests/salesfx.c", "tests/salesmodel.c"],

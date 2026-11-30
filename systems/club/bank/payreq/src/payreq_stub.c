@@ -22,10 +22,10 @@ void payreq_watch(const void *const *slices, const ev_t *event, rx_emit_t *out) 
     (void)out;
 }
 
-payreq_status_t payreq_status(const payreq_slice_t *s, uint32_t request, int32_t *paid_night) {
-    (void)s;
+payreq_status_t payreq_status(const payreq_slice_t *slice, uint32_t request, int32_t *paid_day) {
+    (void)slice;
     (void)request;
-    (void)paid_night;
+    (void)paid_day;
     return PAYREQ_UNKNOWN;
 }
 

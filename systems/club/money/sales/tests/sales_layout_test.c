@@ -61,29 +61,31 @@ static void t_night_record_layout_is_fixed(ctest_t *t) {
 }
 
 static void t_kept_record_layout_is_fixed(ctest_t *t) {
-    CHECK_EQ_U64(t, sizeof(sales_kept_t), 28);
+    CHECK_EQ_U64(t, sizeof(sales_kept_t), 40);
+    CHECK_EQ_U64(t, offsetof(sales_kept_t, receipt), 0);
     CHECK_EQ_U64(t, offsetof(sales_kept_t, night), 4);
-    CHECK_EQ_U64(t, offsetof(sales_kept_t, cash_cents), 8);
-    CHECK_EQ_U64(t, offsetof(sales_kept_t, card_cents), 12);
-    CHECK_EQ_U64(t, offsetof(sales_kept_t, other_cents), 16);
-    CHECK_EQ_U64(t, offsetof(sales_kept_t, tip_cents), 20);
-    CHECK_EQ_U64(t, offsetof(sales_kept_t, reg), 24);
-    CHECK_EQ_U64(t, offsetof(sales_kept_t, status), 25);
-    CHECK_EQ_U64(t, offsetof(sales_kept_t, kind), 26);
-    CHECK_EQ_U64(t, offsetof(sales_kept_t, reserved), 27);
+    CHECK_EQ_U64(t, offsetof(sales_kept_t, complete_utc), 8);
+    CHECK_EQ_U64(t, offsetof(sales_kept_t, cash_cents), 16);
+    CHECK_EQ_U64(t, offsetof(sales_kept_t, card_cents), 20);
+    CHECK_EQ_U64(t, offsetof(sales_kept_t, other_cents), 24);
+    CHECK_EQ_U64(t, offsetof(sales_kept_t, tip_cents), 28);
+    CHECK_EQ_U64(t, offsetof(sales_kept_t, reg), 32);
+    CHECK_EQ_U64(t, offsetof(sales_kept_t, status), 33);
+    CHECK_EQ_U64(t, offsetof(sales_kept_t, kind), 34);
+    CHECK_EQ_U64(t, offsetof(sales_kept_t, reserved), 35);
 }
 
 static void t_slice_layout_is_fixed(ctest_t *t) {
-    CHECK_EQ_U64(t, sizeof(sales_slice_t), 213024);
+    CHECK_EQ_U64(t, sizeof(sales_slice_t), 262176);
     CHECK_EQ_U64(t, offsetof(sales_slice_t, nights), 0);
     CHECK_EQ_U64(t, offsetof(sales_slice_t, kept), 98304);
-    CHECK_EQ_U64(t, offsetof(sales_slice_t, taken_up_to_utc), 212992);
-    CHECK_EQ_U64(t, offsetof(sales_slice_t, n_nights), 213000);
-    CHECK_EQ_U64(t, offsetof(sales_slice_t, n_kept), 213004);
-    CHECK_EQ_U64(t, offsetof(sales_slice_t, kept_next), 213008);
-    CHECK_EQ_U64(t, offsetof(sales_slice_t, frozen_up_to_night), 213012);
-    CHECK_EQ_U64(t, offsetof(sales_slice_t, n_rejected), 213016);
-    CHECK_EQ_U64(t, offsetof(sales_slice_t, reserved), 213020);
+    CHECK_EQ_U64(t, offsetof(sales_slice_t, taken_up_to_utc), 262144);
+    CHECK_EQ_U64(t, offsetof(sales_slice_t, n_nights), 262152);
+    CHECK_EQ_U64(t, offsetof(sales_slice_t, n_kept), 262156);
+    CHECK_EQ_U64(t, offsetof(sales_slice_t, kept_next), 262160);
+    CHECK_EQ_U64(t, offsetof(sales_slice_t, frozen_up_to_night), 262164);
+    CHECK_EQ_U64(t, offsetof(sales_slice_t, n_rejected), 262168);
+    CHECK_EQ_U64(t, offsetof(sales_slice_t, reserved), 262172);
 }
 
 static void t_type_table_is_valid(ctest_t *t) {
@@ -135,7 +137,7 @@ static void t_module_declares_one_fold_and_one_domain_reactor(ctest_t *t) {
     CHECK_EQ_U64(t, sales_module.n_types, 8);
     CHECK_EQ_U64(t, sales_module.n_folds, 1);
     CHECK_EQ_U64(t, sales_module.folds[0].slice, SALES_SLICE);
-    CHECK_EQ_U64(t, sales_module.folds[0].bytes, 213024);
+    CHECK_EQ_U64(t, sales_module.folds[0].bytes, 262176);
     CHECK_EQ_U64(t, sales_module.folds[0].n_in, 5);
     CHECK_EQ_U64(t, sales_module.n_reactors, 1);
     CHECK_EQ_U64(t, sales_module.reactors[0].n_in, 3);

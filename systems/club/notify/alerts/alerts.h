@@ -75,7 +75,7 @@ typedef struct {
     char title[NOTIFY_TITLE_BYTES];
     int32_t night;
     uint16_t kind;
-    uint16_t id;
+    uint16_t reserved;
 } notify_opened_t;
 
 typedef struct {
@@ -118,7 +118,7 @@ _Static_assert(offsetof(notify_opened_t, subject) == 16, "notify_opened_t has no
 _Static_assert(offsetof(notify_opened_t, title) == 32, "notify_opened_t has no implicit padding");
 _Static_assert(offsetof(notify_opened_t, night) == 64, "notify_opened_t has no implicit padding");
 _Static_assert(offsetof(notify_opened_t, kind) == 68, "notify_opened_t has no implicit padding");
-_Static_assert(offsetof(notify_opened_t, id) == 70, "notify_opened_t has no implicit padding");
+_Static_assert(offsetof(notify_opened_t, reserved) == 70, "notify_opened_t has no implicit padding");
 
 _Static_assert(sizeof(notify_done_t) == 24, "NOTIFY_MARK_DONE and NOTIFY_DONE payloads are 24 bytes");
 _Static_assert(offsetof(notify_done_t, person) == 4, "notify_done_t has no implicit padding");
@@ -134,7 +134,7 @@ _Static_assert(offsetof(notify_rejected_t, reserved) == 7, "notify_rejected_t ha
 _Static_assert(sizeof(textparts_part_t) <= EV_PAYLOAD_BYTES, "a note part fits an event");
 _Static_assert(NOTIFY_NOTE_MAX <= TEXTPARTS_PART_BYTES * TEXTPARTS_MAX_PARTS, "the longest note fits textparts");
 _Static_assert(NOTIFY_NOTE_MAX <= UINT16_MAX, "a note length fits 16 bits");
-_Static_assert(NOTIFY_CAP <= UINT16_MAX, "a notification id fits the 16-bit id of NOTIFY_OPENED");
+_Static_assert(NOTIFY_CAP <= UINT16_MAX, "a notification id fits a 16-bit index slot");
 _Static_assert(NOTIFY_INDEX_SLOTS >= 2 * NOTIFY_CAP, "the index stays at most half full");
 _Static_assert((NOTIFY_INDEX_SLOTS & (NOTIFY_INDEX_SLOTS - 1)) == 0, "the index size is a power of two");
 
@@ -230,7 +230,7 @@ bool notify_raise_make(ev_t *out, uint16_t kind, int32_t night, uint32_t raised_
                        const uint8_t subject[CLUB_ID_BYTES], int64_t amount_cents, core_str_t title);
 
 bool notify_raised(const notify_slice_t *slice, uint16_t kind, const uint8_t subject[16]);
-const notify_record_t *notify_get(const notify_slice_t *slice, uint32_t id);
+const notify_record_t *notify_get(const notify_slice_t *slice, uint32_t notification);
 core_str_t notify_title(const notify_record_t *record);
 uint32_t notify_count(const notify_slice_t *slice);
 uint32_t notify_open_count(const notify_slice_t *slice);
@@ -238,7 +238,7 @@ uint32_t notify_free(const notify_slice_t *slice);
 size_t notify_list(const notify_slice_t *slice, const notify_filter_t *filter, size_t skip, uint32_t *out,
                    size_t cap, size_t *matched);
 
-core_str_t notify_note(const notify_notes_t *notes, uint32_t id);
-bool notify_note_complete(const notify_notes_t *notes, uint32_t id);
+core_str_t notify_note(const notify_notes_t *notes, uint32_t notification);
+bool notify_note_complete(const notify_notes_t *notes, uint32_t notification);
 uint32_t notify_note_room(const notify_notes_t *notes);
 #endif
