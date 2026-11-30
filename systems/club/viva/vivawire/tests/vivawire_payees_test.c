@@ -159,6 +159,33 @@ static void t_one_invalid_row_withholds_the_end_marker(ctest_t *t) {
     }
 }
 
+static bool previous_unknown(size_t index, uint8_t number) {
+    wallet_beneficiary_t payee = payee_at(index);
+    return payee.account[0] == number && memcmp(payee.prev_account, payee.account, CLUB_ID_BYTES) == 0;
+}
+
+static void t_a_skipped_row_leaves_every_previous_unknown_and_marks_none_gone(ctest_t *t) {
+    static const char *const bad_rows[] = {"{'BankAccountId':6,'Iban':'BG33ZZZZ00001234567890'}",
+                                           "{'Iban':'BG37ZZZZ00009876543210'}", "{'BankAccountId':6}", "7"};
+    size_t index;
+    for (index = 0; index < sizeof bad_rows / sizeof bad_rows[0]; index++) {
+        static viva_session_t session;
+        vivafx_parsed_t parsed;
+        sent_session(&session);
+        vivafx_text_reset();
+        vivafx_text_add("[{'BankAccountId':8,'Iban':'BG45ZZZZ00005555555555'},");
+        vivafx_text_add(bad_rows[index]);
+        vivafx_text_add(",{'BankAccountId':5,'Iban':'BG32ZZZZ00001234567890'}]");
+        parsed = vivafx_parse_body(&session, VIVA_OP_BENEFICIARIES, &(viva_arg_t){.now_utc = VIVAFX_WINTER_NOW}, 200,
+                                   vivafx_text());
+        CHECK_EQ_U64(t, parsed.commands, 6);
+        CHECK_EQ_U64(t, parsed.done.skipped, 1);
+        CHECK_EQ_U64(t, parsed.done.flags, 0);
+        CHECK(t, previous_unknown(0, 5));
+        CHECK(t, previous_unknown(3, 8));
+    }
+}
+
 static void t_more_than_128_rows_skip_the_rest_and_end_nothing(ctest_t *t) {
     static viva_session_t session;
     vivafx_parsed_t parsed;
@@ -199,5 +226,7 @@ CTEST_SUITE("vivawire_payees",
             {"a_long_cyrillic_name_is_cut_on_a_character_boundary", t_a_long_cyrillic_name_is_cut_on_a_character_boundary},
             {"a_duplicate_id_is_skipped_and_ends_nothing", t_a_duplicate_id_is_skipped_and_ends_nothing},
             {"one_invalid_row_withholds_the_end_marker", t_one_invalid_row_withholds_the_end_marker},
+            {"a_skipped_row_leaves_every_previous_unknown_and_marks_none_gone",
+             t_a_skipped_row_leaves_every_previous_unknown_and_marks_none_gone},
             {"more_than_128_rows_skip_the_rest_and_end_nothing", t_more_than_128_rows_skip_the_rest_and_end_nothing},
             {"an_empty_list_is_a_complete_list", t_an_empty_list_is_a_complete_list})

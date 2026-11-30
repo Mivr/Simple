@@ -184,6 +184,14 @@ static void t_a_put_out_of_order_marks_nothing(ctest_t *t) {
     CHECK(t, !gone(1) && !gone(2) && !gone(3));
 }
 
+static void t_a_put_naming_itself_as_previous_marks_nothing(ctest_t *t) {
+    wallet_beneficiary_t unknown_previous = wlfx_beneficiary(3, 3, wlfx_iban(3));
+    wlfx_reset(&g_run);
+    CHECK_EQ_U64(t, wlfx_pull(&g_run, k_three, 3), 3);
+    CHECK_EQ_U64(t, wlfx_put_beneficiary(&g_run, &unknown_previous), 0);
+    CHECK(t, !gone(1) && !gone(2) && !gone(3));
+}
+
 CTEST_SUITE("wallet_payee",
     {"unknown_flags_a_currency_above_999_or_reserved_is_bad_field",
      t_unknown_flags_a_currency_above_999_or_reserved_is_bad_field},
@@ -203,4 +211,5 @@ CTEST_SUITE("wallet_payee",
     {"archiving_and_unarchiving_set_the_beneficiary", t_archiving_and_unarchiving_set_the_beneficiary},
     {"a_changed_iban_or_currency_sets_it_again_and_keeps_its_names",
      t_a_changed_iban_or_currency_sets_it_again_and_keeps_its_names},
-    {"a_put_out_of_order_marks_nothing", t_a_put_out_of_order_marks_nothing})
+    {"a_put_out_of_order_marks_nothing", t_a_put_out_of_order_marks_nothing},
+    {"a_put_naming_itself_as_previous_marks_nothing", t_a_put_naming_itself_as_previous_marks_nothing})

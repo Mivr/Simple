@@ -79,8 +79,9 @@ Texts are cut on a character boundary, control bytes turned into spaces.
 - **WALLETS**: `wallet.put_balance` per object; `WalletId` and `CurrencyCode` and `Amount` required, `Available`
   and `Overdraft` absent or null are 0.
 - **BENEFICIARIES**: valid rows are collected (at most 128), sorted by account bytes and issued as
-  `put_beneficiary` plus both names, chained by `prev_account`; the end marker follows only when no row was
-  skipped.
+  `put_beneficiary` plus both names, chained by `prev_account`, and the end marker, only when no row was
+  skipped. After a skipped row every put carries its own account as `prev_account` (previous unknown) and no end
+  marker follows, so `wallet` marks no beneficiary gone from an incomplete list.
 - **ACCOUNT_TXNS**: `wallet.put_txn` per object; fewer than 500 rows sets `LIST_COMPLETE`.
 
 ## Layout

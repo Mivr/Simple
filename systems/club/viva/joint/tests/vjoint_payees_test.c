@@ -80,6 +80,36 @@ static void t_a_broken_row_withholds_the_end_of_the_list(ctest_t *test) {
     CHECK(test, vj_quiet());
 }
 
+static bool mirrored_with_iban(uint32_t number, const char *iban) {
+    const wallet_payee_t *payee = vj_mirrored_payee(number);
+    core_str_t expected = {iban, strlen(iban)};
+    return payee != NULL && core_str_eq(wallet_payee_iban(payee), expected);
+}
+
+static void t_a_malformed_row_in_the_middle_marks_nobody_gone(ctest_t *test) {
+    static const char kept_iban[] = "BG98QQQQ00004444555566";
+    vj_payee_t *malformed;
+    uint32_t skipped_before;
+    CHECK(test, opened());
+    skipped_before = vj_sync()->skipped;
+    malformed = vj_payee_of(VJ_FIRST_PAYEE + 1u);
+    CHECK(test, malformed != NULL && strcmp(malformed->iban, kept_iban) == 0);
+    memcpy(malformed->iban, "BG00QQQQ00004444555566", sizeof kept_iban);
+    vj_sync_now();
+    (void)vj_ticks(VJ_NOW + 3 * VJ_MINUTE, VJ_NOW + 4 * VJ_MINUTE);
+    CHECK_EQ_U64(test, vj_sync()->skipped, skipped_before + 1u);
+    CHECK(test, !gone(VJ_FIRST_PAYEE + 1u));
+    CHECK(test, mirrored_with_iban(VJ_FIRST_PAYEE + 1u, kept_iban));
+    CHECK_EQ_U64(test, listed(), SEEDED_PAYEES);
+    memcpy(malformed->iban, kept_iban, sizeof kept_iban);
+    CHECK_EQ_U64(test, vj_payee_mismatches(true), 0);
+    vj_sync_now();
+    (void)vj_ticks(VJ_NOW + 5 * VJ_MINUTE, VJ_NOW + 6 * VJ_MINUTE);
+    CHECK_EQ_U64(test, vj_payee_mismatches(true), 0);
+    CHECK_EQ_U64(test, listed(), SEEDED_PAYEES);
+    CHECK(test, vj_quiet());
+}
+
 static void t_balances_follow_every_quarter_hour(ctest_t *test) {
     const wallet_balance_t *primary;
     CHECK(test, opened());
@@ -99,4 +129,5 @@ static void t_balances_follow_every_quarter_hour(ctest_t *test) {
 CTEST_SUITE("vjoint_payees", {"the_first_list_is_mirrored_whole", t_the_first_list_is_mirrored_whole},
             {"beneficiaries_follow_the_outside_list", t_beneficiaries_follow_the_outside_list},
             {"a_broken_row_withholds_the_end_of_the_list", t_a_broken_row_withholds_the_end_of_the_list},
+            {"a_malformed_row_in_the_middle_marks_nobody_gone", t_a_malformed_row_in_the_middle_marks_nobody_gone},
             {"balances_follow_every_quarter_hour", t_balances_follow_every_quarter_hour})

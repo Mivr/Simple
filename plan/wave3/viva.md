@@ -225,7 +225,9 @@ more are skipped), so nothing is issued before the whole list was read. Per obje
 integer, `wallet_id_from_text`), `Iban` (spaces removed, letters upper-cased, `wallet_iban_ok`), `BeneficiaryName`
 and `FriendlyName` (string or null, cut to 52 bytes with the cut flag), `CurrencyCode` (as 8.2, null 0),
 `IsArchived` (boolean, null false). Then, in ascending order of the id bytes: `wallet.put_beneficiary {account,
-prev_account = the account before it (zero for the first), iban, flags ARCHIVED, currency}`,
+prev_account, iban, flags ARCHIVED, currency}` with `prev_account` the account before it (zero for the first) when no
+row was skipped, else the row's own account ("previous unknown": `wallet` marks nothing for a put whose
+`prev_account` is not below its account, so a row that fails validation never makes anyone gone),
 `wallet.put_beneficiary_name {account, BENEFICIARY, ...}`, `wallet.put_beneficiary_name {account, FRIENDLY, ...}`; and last, **only when no row was skipped**,
 the end marker `wallet.put_beneficiary {account zero, prev_account = the last account}` (flag `LIST_COMPLETE`), which lets `wallet`
 mark absent beneficiaries as gone (ruling 38: an answer that is not known complete concludes nothing). Two rows with
