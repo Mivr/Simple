@@ -19,17 +19,30 @@ of its own: the HTTPS client is the port `app_https_t`, the clocks are passed in
 | 3 | `sales_module` | `reqtool_toolset` |
 | 4 | `forecast_module` | `moneytool_toolset` |
 | 5 | `catalog_module` | `postool_toolset` |
-| 6 | `resv_module` | |
-| 7 | `shifts_module` | |
-| 8 | `icashsync_module` | |
-| 9 | `keysync_module` | |
-| 10 | `d1sync_module` | |
+| 6 | `resv_module` | `resvtool_toolset` |
+| 7 | `shifts_module` | `shifttool_toolset` |
+| 8 | `icashsync_module` | `ledgertool_toolset` |
+| 9 | `keysync_module` | `alerttool_toolset` |
+| 10 | `d1sync_module` | `banktool_toolset` |
+| 11 | `ledger_module` | `invtool_toolset` |
+| 12 | `alerts_module` | |
+| 13 | `cardpay_module` | |
+| 14 | `wallet_module` | |
+| 15 | `payreq_module` | |
+| 16 | `vivasync_module` | |
+| 17 | `invoices_module` | |
+
+Wave 3 (`plan/wave3.md` section 9, task 10) appended the six state modules from `alerts_module`, the three toolsets
+from `alerttool_toolset` and the adapter `viva_adapter`, in that order: 18 modules, 12 toolsets with 71 tools, 4
+adapters (all of `APP_ADAPTERS_MAX`). Opened in the hub, the real `CLUB_TICK` weighs 18 and `CLUB_SYNC_NOW` 10, within
+`RX_EFFECTS_CAP` 32 (ruling 7).
 
 | Order | Adapters |
 |---|---|
 | 0 | `icash_adapter` (`pos`, id 1, session 304 bytes) |
 | 1 | `access_adapter` (`access`, id 3, session 2,640 bytes: the proxy's key store) |
 | 2 | `d1_adapter` (`website`, id 2, session 712 bytes: the brand table of `D1_BRAND_*`) |
+| 3 | `viva_adapter` (`viva`, id 4, session 4,192 bytes) |
 
 Without its `ICASH_*` keys `icash` makes no call: its `build` refuses, the root answers `REFUSED` with status 0 and no
 exchange, `icashsync` reads that as "not configured" and asks again after 900 s, and `get_sync_status` says `not
@@ -37,31 +50,36 @@ configured`. Without all four of `D1_ACCOUNT`, `D1_DATABASE`, `D1_TOKEN` and `D1
 its rule) `d1` makes no call either: the first tick asks for the reservation pull, its `build` refuses, `d1sync` marks
 itself not configured and asks nothing more until a `sync_now` that names it (`d1.md` 8.5), so it costs one refused
 build after each start, not one per period. With them the first exchange is the reservation pull from the start of the
-table, followed in the same turn by the event, series and missing-id pulls. All three lists are append-only (ruling 18): the index of a toolset and of
-a tool in its table are written into `CLUB_CALLED`, so a new row goes at the end and a retired toolset keeps its row
-with `n_tools` 0. A row is one line in `src/registry.c` and one dep in `BUCK`.
+table, followed in the same turn by the event, series and missing-id pulls. Without `VIVA_MERCHANT_ID` and
+`VIVA_API_KEY` `viva` makes no call: its `build` refuses, `vivasync` marks itself not configured (not a failure: no
+failing streak, no notification) and asks again after 900 s; with them its first exchange reads the wallets. Without
+`VIVA_ACCOUNT_CLIENT_ID` and `VIVA_ACCOUNT_CLIENT_SECRET` the wallet's own transactions are never asked for.
+
+All three lists are append-only (ruling 18): the index of a toolset and of a tool in its table are written into
+`CLUB_CALLED`, so a new row goes at the end and a retired toolset keeps its row with `n_tools` 0. A row is one line
+in `src/registry.c` and one dep in `BUCK`.
 
 `src/registry.c` also declares the families (`app_families`, `app_n_families`; `plan/wave3/families.md` section 5):
 the server lists one tool per toolset, `calendar`, `people`, `sync`, `feedback`, `money`, `pos`, `reservations`,
-`shifts`, `cash`, each taking `action` plus that action's arguments, and each action runs one tool of its toolset
-unchanged. `admit` still gets the indices of that tool, so `CLUB_CALLED` holds the same toolset and tool as before.
-The family order is not in the log. Every tool must be the tool of exactly one action, or the server refuses to
-start (`APP_E_TOOLS` from the self-test). A test registry declares `app_families` NULL and `app_n_families` 0: its
-tools are then listed and called by their own names.
+`shifts`, `cash`, `notifications`, `bank`, `invoices`, each taking `action` plus that action's arguments, and each
+action runs one tool of its toolset unchanged. `admit` still gets the indices of that tool, so `CLUB_CALLED` holds the
+same toolset and tool as before. The family order is not in the log. Every tool must be the tool of exactly one
+action, or the server refuses to start (`APP_E_TOOLS` from the self-test). A test registry declares `app_families`
+NULL and `app_n_families` 0: its tools are then listed and called by their own names.
 
 ## Memory
 
-`app_t` holds all the memory of the application, 20,804,928 bytes on LP64 (measured, also after `d1` was registered:
-its 512-byte slice and its session come out of the fixed slice and session memory); no allocation. It holds pointers into
+`app_t` holds all the memory of the application, 37,586,944 bytes on LP64 (measured after wave 3 was registered;
+`APP_SLICE_BYTES` went from 16 to 32 MiB, ruling 8); no allocation. It holds pointers into
 itself, so it must not be moved after `app_open`. Only the binary's main file declares one (`static`).
 
 | Part | Bytes |
 |---|---|
-| slices (`APP_SLICE_BYTES`; the registered modules use about 10 MB of it, 9 MB of that for feedback) | 16,777,216 |
+| slices (`APP_SLICE_BYTES`; the registered modules use 16,538,560 bytes of it, `hub_memory_bytes`) | 33,554,432 |
 | MCP scratch arena (`APP_ARENA_CAP`), also the arena of `parse` | 1,048,576 |
 | answer body of one outside call (`APP_NET_BODY_BYTES`) | 1,048,576 |
-| adapter sessions (`APP_SESSION_BYTES`; the three registered adapters use 320 + 2,688 + 768 = 3,776 of it) | 65,536 |
-| credentials (`APP_CREDENTIALS_BYTES`) and their index | 16,384 + 256 |
+| adapter sessions (`APP_SESSION_BYTES`; the four registered adapters use 320 + 2,688 + 768 + 4,224 = 8,000 of it) | 65,536 |
+| credentials (`APP_CREDENTIALS_BYTES`) and their index | 16,384 + 384 |
 | request scratch of `build` (`APP_NET_REQUEST_BYTES`) | 16,384 |
 | import request and result line | 128 + 320 |
 | response buffer and response body | 263,168 + 262,144 |
@@ -84,10 +102,11 @@ itself, so it must not be moved after `app_open`. Only the binary's main file de
 3. Bind: for each toolset in registry order, `ctx_bytes` rounded up to 64 is carved from `toolctx_` and zeroed, and
    `bind` is called once with the app's environment (the hub's slices, the app's sink, the call record). A NULL
    row, a missing `bind`, a context that does not fit or a `bind` that returns false is `APP_E_BIND`; more than
-   `APP_TOOLSETS_MAX` (16) toolsets or families, or `APP_TOOLS_MAX` (64) tools, is `APP_E_TOOLS`. `synctool_use_adapters` is
+   `APP_TOOLSETS_MAX` (16) toolsets or families, or `APP_TOOLS_MAX` (96) tools, is `APP_E_TOOLS`. `synctool_use_adapters` is
    called for the row that is `&synctool_toolset`.
-4. Server `simple-club` `0.2.0`, with the families of the registry and instructions that say each tool takes an
-   action and that times are the venue's local time unless a tool says otherwise.
+4. Server `simple-club` `0.2.0`, with the families of the registry and instructions that name the areas (events,
+   people, staff, money, point of sale, bank, supplier invoices, notifications), say each tool takes an action and
+   that times are the venue's local time unless a tool says otherwise.
 5. Self-test: one legacy `tools/list` through `mcp_handle` with the app's buffers must answer 200 (a bad schema, a
    duplicate tool name or a list larger than `APP_BODY_CAP` is `APP_E_TOOLS`).
 6. When the wall clock set with `app_use_clocks` is synced, `KEYSYNC_WANTED {now, START}` is pushed once through the
@@ -282,7 +301,7 @@ key)` returns a view of the value inside `app_t`, or `{NULL, 0}` for a missing k
 
 Lines end with LF (the last may lack it); empty lines and lines starting with `#` are skipped; every other line is
 `KEY=VALUE` with KEY 1..64 bytes of `A-Z 0-9 _` starting with a letter and VALUE 1..4096 bytes without NUL, CR or LF;
-nothing is trimmed; at most 32 keys. On any refusal `APP_E_CREDENTIALS`, the buffer is wiped (no key is kept) and
+nothing is trimmed; at most 48 keys. On any refusal `APP_E_CREDENTIALS`, the buffer is wiped (no key is kept) and
 `why` gets one of these texts, which name at most a line number and a key, never a value or other bytes of the line:
 
 | Case | `why` |
@@ -295,7 +314,7 @@ nothing is trimmed; at most 32 keys. On any refusal `APP_E_CREDENTIALS`, the buf
 | value over 4,096 bytes | `... at line N: the value of KEY is longer than 4096 bytes` |
 | a NUL in the value | `... at line N: the value of KEY holds a NUL byte` |
 | a repeated key | `... at line N: the key KEY is given twice` |
-| a 33rd key | `... at line N: it has more than 32 keys` |
+| a 49th key | `... at line N: it has more than 48 keys` |
 
 ## Adapter sessions
 
@@ -392,3 +411,14 @@ to 16 bits, none after a transport failure), `app_net_guard_test` (requests answ
   of signals only); `app_icash_test` counts one more turn in each window, the one refused `d1` build after the start
   (`WEBSITE_REFUSED_BUILDS_UNTIL_SYNC_NOW`), and none after it, since a not-configured `d1` waits for a `sync_now`
   that names it.
+- `app_full_registry_test` (real registry and the HTTPS fake): the wave 3 rows sit at the end in the contract order
+  (18 modules, 12 toolsets and families, 71 tools, `viva_adapter` last); the whole registry opens through `hub_open`
+  within `APP_SLICE_BYTES`; the tick weight (the hub's own rule, recomputed from the module tables) is 18 and
+  `CLUB_SYNC_NOW` 10; without `VIVA_*` keys a minute of ticks makes no exchange, no fault and no notification, and the
+  status says `viva: ... not configured`; with invented keys the first exchange is `GET www.vivapayments.com
+  /api/wallets` with a Basic authorization.
+- What registering wave 3 changed in the older tests: `get_sync_status` counts `4 outside systems.` and ends with the
+  `viva` line; `sync_now` without `system` names `pos, access, website, viva`; the replay test compares 25 slices (the
+  22 that facts build plus the three sync slices, `viva` 48 added); `app_icash_test` counts the refused `viva` builds,
+  one at the start and one every 900 s (5 in an hour); the families test and `REGISTERED_FAMILIES` count 12; the
+  credentials limit is 48 keys.

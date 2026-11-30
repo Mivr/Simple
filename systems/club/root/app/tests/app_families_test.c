@@ -4,9 +4,9 @@
 #include "systems/club/root/app/app.h"
 #include "systems/club/root/app/tests/appfx.h"
 
-enum { FAMILY_COUNT = 9, DESCRIPTION_MAX = 2048, LIST_BODY_MAX = 65536, JOINED_MAX = 512 };
+enum { FAMILY_COUNT = 12, DESCRIPTION_MAX = 2048, LIST_BODY_MAX = 65536, JOINED_MAX = 512 };
 
-typedef enum { HINTS_READ_ONLY = 0, HINTS_IDEMPOTENT, HINTS_DESTRUCTIVE } hints_t;
+typedef enum { HINTS_READ_ONLY = 0, HINTS_IDEMPOTENT, HINTS_DESTRUCTIVE, HINTS_DESTRUCTIVE_IDEMPOTENT } hints_t;
 
 typedef struct {
     const char *name;
@@ -34,6 +34,13 @@ static const family_row_t k_families[FAMILY_COUNT] = {
      "\n- list (list_shifts): ", HINTS_DESTRUCTIVE},
     {"cash", "Cash ledger", "list,balance,summary,counts,add,void,count,book_till", "\n- list (list_cash_ledger): ",
      HINTS_DESTRUCTIVE},
+    {"notifications", "Notifications", "list,mark_done", "\n- list (list_notifications): ",
+     HINTS_DESTRUCTIVE_IDEMPOTENT},
+    {"bank", "Bank", "card_income,wallet,request_payment,list_requests,mark_paid,cancel_request",
+     "\n- card_income (get_card_income): ", HINTS_DESTRUCTIVE},
+    {"invoices", "Supplier invoices",
+     "submit_file,list_files,submit_reading,list,get,correct,link_payment,unlink_payment,mark_not_invoice",
+     "\n- submit_file (submit_invoice_file): ", HINTS_DESTRUCTIVE},
 };
 
 static const char k_ana[] = "ana@example.com";
@@ -89,8 +96,9 @@ static bool hints_are(const json_value_t *tool, hints_t hints) {
     if (hints == HINTS_READ_ONLY) {
         return hint_is(tool, "readOnlyHint", true);
     }
-    return hint_is(tool, "readOnlyHint", false) && hint_is(tool, "destructiveHint", hints == HINTS_DESTRUCTIVE) &&
-           hint_is(tool, "idempotentHint", hints == HINTS_IDEMPOTENT);
+    return hint_is(tool, "readOnlyHint", false) &&
+           hint_is(tool, "destructiveHint", hints == HINTS_DESTRUCTIVE || hints == HINTS_DESTRUCTIVE_IDEMPOTENT) &&
+           hint_is(tool, "idempotentHint", hints == HINTS_IDEMPOTENT || hints == HINTS_DESTRUCTIVE_IDEMPOTENT);
 }
 
 static void check_family(ctest_t *t, const json_value_t *tool, const family_row_t *row) {
@@ -105,7 +113,7 @@ static void check_family(ctest_t *t, const json_value_t *tool, const family_row_
     CHECK(t, hints_are(tool, row->hints));
 }
 
-static void t_tools_list_holds_the_nine_families_in_order(ctest_t *t) {
+static void t_tools_list_holds_the_twelve_families_in_order(ctest_t *t) {
     const json_value_t *tools;
     CHECK(t, opened());
     tools = fx_at(fx_at(fx_json_body(listed()), "result"), "tools");
@@ -154,6 +162,9 @@ static void t_every_family_answers_one_of_its_read_actions(ctest_t *t) {
         {"reservations", "list", "{\"date\":\"2027-01-02\"}"},
         {"shifts", "list_positions", "{}"},
         {"cash", "balance", "{}"},
+        {"notifications", "list", "{}"},
+        {"bank", "list_requests", "{}"},
+        {"invoices", "list", "{}"},
     };
     CHECK(t, opened());
     for (size_t index = 0; index < sizeof calls / sizeof calls[0]; index++) {
@@ -164,7 +175,7 @@ static void t_every_family_answers_one_of_its_read_actions(ctest_t *t) {
 }
 
 CTEST_SUITE("app_families",
-            {"tools_list_holds_the_nine_families_in_order", t_tools_list_holds_the_nine_families_in_order},
+            {"tools_list_holds_the_twelve_families_in_order", t_tools_list_holds_the_twelve_families_in_order},
             {"the_whole_list_stays_small", t_the_whole_list_stays_small},
             {"a_missing_or_unknown_action_names_the_actions", t_a_missing_or_unknown_action_names_the_actions},
             {"an_old_tool_name_says_where_it_went", t_an_old_tool_name_says_where_it_went},

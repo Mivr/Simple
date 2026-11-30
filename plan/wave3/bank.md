@@ -503,7 +503,8 @@ Schema:
 **One night** (`date`), with `m` = `cardpay_match_night`:
 
 1. `Night <date> (<weekday>): <state>.` with state `final on both sides`; `not final: Viva read up to <time>,
-   receipts taken in up to <time>` (either `not read yet`); `not started` for a night after the current one.
+   receipts taken in up to <time>` (a side never read says `Viva not read yet` or `receipts not taken in yet`);
+   `not started` for a night after the current one.
 2. `Viva card: <viva> EUR in <n> payments.` then, only when not zero: `Viva's own tip figure: <t> EUR.`;
    `Other Viva sources (not the venue's terminals): <n> payments, <x> EUR, not compared.`; `Not counted: <n> Viva
    rows, <x> EUR (failed, pending, refunded, cancelled, disputed or not a card charge).`

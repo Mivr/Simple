@@ -12,9 +12,12 @@ enum {
     ICASH_TURNS_IN_AN_HOUR = HOUR_S / 900 + 1,
     HOURLY_KEY_FETCH = 1,
     WEBSITE_REFUSED_BUILDS_UNTIL_SYNC_NOW = 1,
-    TURNS_IN_AN_HOUR = ICASH_TURNS_IN_AN_HOUR + HOURLY_KEY_FETCH + WEBSITE_REFUSED_BUILDS_UNTIL_SYNC_NOW,
+    VIVA_REFUSED_BUILDS_IN_AN_HOUR = HOUR_S / 900 + 1,
+    TURNS_IN_AN_HOUR = ICASH_TURNS_IN_AN_HOUR + HOURLY_KEY_FETCH + WEBSITE_REFUSED_BUILDS_UNTIL_SYNC_NOW +
+                       VIVA_REFUSED_BUILDS_IN_AN_HOUR,
     ICASH_FIRST_TURN = 1,
-    FIRST_TURNS = ICASH_FIRST_TURN + WEBSITE_REFUSED_BUILDS_UNTIL_SYNC_NOW,
+    VIVA_FIRST_REFUSED_BUILD = 1,
+    FIRST_TURNS = ICASH_FIRST_TURN + WEBSITE_REFUSED_BUILDS_UNTIL_SYNC_NOW + VIVA_FIRST_REFUSED_BUILD,
     ICASH_TURNS_AFTER_ITS_SYNC_NOW = 1
 };
 
@@ -28,12 +31,14 @@ static const char k_icash[] = "ICASH_KEY=fake-key-1\n"
                               "ICASH_CASH_PAY_TYPES=1\n"
                               "ICASH_CARD_PAY_TYPES=2\n"
                               "ICASH_TIP_ITEMS=TIP1\n";
-static const char k_not_configured[] = "3 outside systems.\n"
+static const char k_not_configured[] = "4 outside systems.\n"
                                        "pos: last successful pull never; last failure 2027-01-01 03:00: not "
                                        "configured; waiting changes 0; failed changes 0; idle.\n"
                                        "access: last successful pull 2027-01-01 03:00; last failure none; "
                                        "waiting changes 0; failed changes 0; idle.\n"
                                        "website: last successful pull never; last failure 2027-01-01 02:00: not "
+                                       "configured; waiting changes 0; failed changes 0; idle.\n"
+                                       "viva: last successful pull never; last failure 2027-01-01 03:00: not "
                                        "configured; waiting changes 0; failed changes 0; idle.\n";
 
 static const char k_denied[] = "{\"status\":0,\"error_message\":\"Access denied\"}";

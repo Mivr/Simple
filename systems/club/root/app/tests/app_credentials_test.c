@@ -130,7 +130,7 @@ static void t_an_empty_value_or_a_nul_names_the_key(ctest_t *t) {
     CHECK(t, why_hides("fake"));
 }
 
-static void t_keys_of_64_bytes_and_32_keys_are_the_limits(ctest_t *t) {
+static void t_keys_of_64_bytes_and_48_keys_are_the_limits(ctest_t *t) {
     core_buf_t b;
     CHECK(t, core_buf_init(&b, g_file, sizeof g_file));
     for (unsigned i = 0; i < APP_CREDENTIALS_KEYS; i++) {
@@ -139,10 +139,10 @@ static void t_keys_of_64_bytes_and_32_keys_are_the_limits(ctest_t *t) {
         core_buf_put_str(&b, core_str_from_cstr("=v\n"));
     }
     CHECK_EQ_I64(t, load_text(g_file, core_buf_len(&b)), APP_OK);
-    CHECK(t, value_is("K31", "v"));
-    core_buf_put_str(&b, core_str_from_cstr("K32=v\n"));
+    CHECK(t, value_is("K47", "v"));
+    core_buf_put_str(&b, core_str_from_cstr("K48=v\n"));
     CHECK_EQ_I64(t, load_text(g_file, core_buf_len(&b)), APP_E_CREDENTIALS);
-    CHECK(t, why_is("the credentials file is invalid at line 33: it has more than 32 keys"));
+    CHECK(t, why_is("the credentials file is invalid at line 49: it has more than 48 keys"));
     memset(g_file, 'K', 64);
     memcpy(g_file + 64, "=v", 2);
     CHECK_EQ_I64(t, load_text(g_file, 66), APP_OK);
@@ -164,4 +164,4 @@ CTEST_SUITE("app_credentials",
             {"a_value_over_the_limit_names_the_key_but_not_the_value",
              t_a_value_over_the_limit_names_the_key_but_not_the_value},
             {"an_empty_value_or_a_nul_names_the_key", t_an_empty_value_or_a_nul_names_the_key},
-            {"keys_of_64_bytes_and_32_keys_are_the_limits", t_keys_of_64_bytes_and_32_keys_are_the_limits})
+            {"keys_of_64_bytes_and_48_keys_are_the_limits", t_keys_of_64_bytes_and_48_keys_are_the_limits})

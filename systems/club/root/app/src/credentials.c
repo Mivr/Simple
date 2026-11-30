@@ -7,7 +7,7 @@ static const char k_too_large[] = "the credentials file is larger than 16384 byt
 static const char k_invalid_at[] = "the credentials file is invalid at line ";
 static const char k_carriage_return[] = ": the line holds a carriage return; lines end with LF alone";
 static const char k_not_key_value[] = ": the line is not KEY=VALUE with KEY of A-Z, 0-9 and _ starting with a letter";
-static const char k_too_many[] = ": it has more than 32 keys";
+static const char k_too_many[] = ": it has more than 48 keys";
 static const char k_value_of[] = ": the value of ";
 static const char k_empty[] = " is empty";
 static const char k_too_long[] = " is longer than 4096 bytes";

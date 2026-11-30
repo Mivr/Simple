@@ -111,8 +111,8 @@ The HTTPS shim copies the six views of `club_request_t` into `httpsx_request_t`,
 
 ## Memory
 
-`g_clubd` is about 21,644,000 bytes (20,586,112 measured with `nm` before the tool contexts grew to 1 MiB and the access
-check was added): the `app_t` (20,804,928 measured, unchanged by the `d1` registration), the TLS arena
+`g_clubd` is about 38,426,000 bytes (20,586,112 measured with `nm` before the tool contexts grew to 1 MiB, the access
+check was added and the slices grew to 32 MiB in wave 3): the `app_t` (37,586,944 measured with wave 3), the TLS arena
 of `httpsx` (`HTTPSX_HEAP_BYTES` 786,448), its request head and read buffers (16,384 each), `httpsx_t`
 (`HTTPSX_STATE_BYTES` 15,360), the credentials directory path (4,097), and the ports.
 
