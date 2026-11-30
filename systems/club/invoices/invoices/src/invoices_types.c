@@ -1,4 +1,4 @@
-#include "systems/club/invoices/invoices/invoices.h"
+#include "systems/club/invoices/invoices/src/invoices_internal.h"
 
 const ev_type_t invoices_types[] = {
     {INVOICES_ADD_FILE, INVOICES_TYPE_VERSION, EV_EPHEMERAL, 0, sizeof(invoices_file_t), "invoices.add_file"},
@@ -19,6 +19,11 @@ const ev_type_t invoices_types[] = {
 const size_t invoices_n_types = sizeof(invoices_types) / sizeof(invoices_types[0]);
 
 _Static_assert(sizeof(invoices_types) / sizeof(invoices_types[0]) == 13, "six commands and seven facts");
+_Static_assert((int)INVOICES_REQUEST_UNKNOWN == (int)PAYREQ_UNKNOWN, "request status follows payreq_status_t");
+_Static_assert((int)INVOICES_REQUEST_REQUESTED == (int)PAYREQ_REQUESTED, "request status follows payreq_status_t");
+_Static_assert((int)INVOICES_REQUEST_PAID == (int)PAYREQ_PAID, "request status follows payreq_status_t");
+_Static_assert((int)INVOICES_REQUEST_CANCELLED == (int)PAYREQ_CANCELLED, "request status follows payreq_status_t");
+_Static_assert(NOTIFY_KIND_INVOICE_UNPAID == CLUB_BASE_INVOICES + 0x01, "the unpaid kind is in the invoices range");
 
 static const uint16_t invoices_commands[] = {
     INVOICES_ADD_FILE, INVOICES_PUT_READING, INVOICES_CORRECT, INVOICES_PUT_TEXT, INVOICES_MARK, INVOICES_SET_PAYMENT,
@@ -39,11 +44,15 @@ static const uint16_t invoices_texts_in[] = {
     INVOICES_TEXT_SET,   INVOICES_MARKED,      INVOICES_PAYMENT_SET,
 };
 
-static const uint8_t invoices_reads[] = {INVOICES_SLICE, INVOICES_TEXTS_SLICE, LEDGER_SLICE};
+static const uint8_t invoices_reads[] = {
+    INVOICES_SLICE, INVOICES_TEXTS_SLICE, LEDGER_SLICE, NOTIFY_SLICE, PAYREQ_SLICE,
+};
+
+_Static_assert(sizeof invoices_reads == INVOICES_READ_SLICES, "both reactors read the five slices of the view");
 
 static const uint16_t invoices_tick_in[] = {CLUB_TICK};
 
-static const uint16_t invoices_tick_emits[] = {CLUB_BASE_NOTIFY + CLUB_SIGNALS_AT};
+static const uint16_t invoices_tick_emits[] = {NOTIFY_RAISE};
 
 static const club_fold_t invoices_folds[] = {
     {

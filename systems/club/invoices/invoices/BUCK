@@ -1,4 +1,4 @@
-load("@gate//rules:c.bzl", "c_library")
+load("@gate//rules:c.bzl", "c_library", "c_test")
 
 c_library(
     name = "invoices",
@@ -6,6 +6,8 @@ c_library(
     headers = ["invoices.h"] + glob(["src/*.h"]),
     deps = [
         "//lib/fmt/eutime:eutime",
+        "//systems/club/bank/payreq:payreq",
+        "//systems/club/notify/alerts:alerts",
     ],
     exported_deps = [
         "//lib/base/core:core",
@@ -16,4 +18,60 @@ c_library(
         "//systems/club/money/ledger:ledger",
     ],
     visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "invfx",
+    srcs = ["tests/invfx.c"],
+    headers = ["tests/invfx.h"],
+    deps = ["//lib/fmt/eutime:eutime"],
+    exported_deps = [
+        ":invoices",
+        "//systems/club/bank/payreq:payreq",
+        "//systems/club/notify/alerts:alerts",
+    ],
+)
+
+c_test(name = "invoices_layout_test", srcs = ["tests/invoices_layout_test.c"], deps = [":invfx"])
+
+c_test(name = "invoices_names_test", srcs = ["tests/invoices_names_test.c"], deps = [":invfx"])
+
+c_test(name = "invoices_file_test", srcs = ["tests/invoices_file_test.c"], deps = [":invfx"])
+
+c_test(name = "invoices_reading_test", srcs = ["tests/invoices_reading_test.c"], deps = [":invfx"])
+
+c_test(name = "invoices_correct_test", srcs = ["tests/invoices_correct_test.c"], deps = [":invfx"])
+
+c_test(name = "invoices_text_test", srcs = ["tests/invoices_text_test.c"], deps = [":invfx"])
+
+c_test(name = "invoices_payment_test", srcs = ["tests/invoices_payment_test.c"], deps = [":invfx"])
+
+c_test(name = "invoices_capacity_test", srcs = ["tests/invoices_capacity_test.c"], deps = [":invfx"])
+
+c_test(name = "invoices_fold_test", srcs = ["tests/invoices_fold_test.c"], deps = [":invfx"])
+
+c_test(
+    name = "invoices_select_test",
+    srcs = ["tests/invoices_select_test.c"],
+    deps = [":invfx", "//lib/fmt/eutime:eutime"],
+)
+
+c_test(name = "invoices_review_test", srcs = ["tests/invoices_review_test.c"], deps = [":invfx"])
+
+c_test(name = "invoices_list_test", srcs = ["tests/invoices_list_test.c"], deps = [":invfx"])
+
+c_test(
+    name = "invoices_notify_test",
+    srcs = ["tests/invoices_notify_test.c"],
+    deps = [":invfx", "//lib/fmt/eutime:eutime"],
+)
+
+c_test(name = "invoices_tick_test", srcs = ["tests/invoices_tick_test.c"], deps = [":invfx"])
+
+c_test(name = "invoices_replay_test", srcs = ["tests/invoices_replay_test.c"], deps = [":invfx"])
+
+c_test(
+    name = "invoices_hub_test",
+    srcs = ["tests/invoices_hub_test.c"],
+    deps = [":invfx", "//systems/club/base/hub:hub"],
 )
