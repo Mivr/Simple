@@ -147,10 +147,10 @@ static void t_a_full_page_is_the_last_only_when_the_total_says_so(ctest_t *t) {
     CHECK_EQ_U64(t, page_of(0, FULL_PAGE, "300", &arg).done.flags, ICASH_DONE_END);
 }
 
-static icashfx_parsed_t ids_page(const char *const *ids, size_t count, const icash_arg_t *arg) {
+static icashfx_parsed_t ids_page(const char *const *ids, size_t count, const char *total, const icash_arg_t *arg) {
     size_t index;
     icashfx_session_open(&g_session);
-    icashfx_groups_begin(NULL);
+    icashfx_groups_begin(total);
     for (index = 0; index < count; index++) {
         icashfx_group_row_t row = icashfx_group_row(ids[index], "'Бира'", "1");
         if (ids[index][0] == '8') row.name = "null";
@@ -168,7 +168,7 @@ static bool put_at(size_t index, uint32_t group, uint32_t prev) {
 static void t_unsorted_rows_turn_gone_detection_off(ctest_t *t) {
     static const char *const ids[] = {"5", "9", "7", "12"};
     icash_arg_t arg = icashfx_arg();
-    icashfx_parsed_t parsed = ids_page(ids, 4, &arg);
+    icashfx_parsed_t parsed = ids_page(ids, 4, "4", &arg);
     CHECK_EQ_U64(t, parsed.done.flags, ICASH_DONE_END | ICASH_DONE_UNSORTED);
     CHECK_EQ_U64(t, parsed.done.last_id, 12);
     CHECK(t, put_at(0, 5, 0) && put_at(2, 9, 5) && put_at(4, 7, 7) && put_at(6, 12, 12));
@@ -182,12 +182,12 @@ static void t_an_unsorted_earlier_page_or_a_bad_previous_id_stays_unsorted(ctest
     arg.prev_id = 3;
     arg.count = 4;
     arg.flags = ICASH_ARG_UNSORTED;
-    parsed = ids_page(ids, 2, &arg);
+    parsed = ids_page(ids, 2, "2", &arg);
     CHECK_EQ_U64(t, parsed.done.flags, ICASH_DONE_END | ICASH_DONE_UNSORTED);
     CHECK(t, put_at(0, 5, 5) && put_at(2, 9, 9) && completed_at(4, 9, 0));
     arg.flags = 0;
     arg.prev_id = POS_GROUP_LOCAL + 1u;
-    parsed = ids_page(ids, 2, &arg);
+    parsed = ids_page(ids, 2, "2", &arg);
     CHECK_EQ_U64(t, parsed.done.flags, ICASH_DONE_END | ICASH_DONE_UNSORTED);
     CHECK(t, put_at(0, 5, 5) && put_at(2, 9, 9) && completed_at(4, 9, 0));
 }
@@ -195,21 +195,21 @@ static void t_an_unsorted_earlier_page_or_a_bad_previous_id_stays_unsorted(ctest
 static void t_an_invalid_row_is_still_the_previous_id_of_the_next(ctest_t *t) {
     static const char *const ids[] = {"5", "8", "11"};
     icash_arg_t arg = icashfx_arg();
-    icashfx_parsed_t parsed = ids_page(ids, 3, &arg);
+    icashfx_parsed_t parsed = ids_page(ids, 3, "3", &arg);
     CHECK_EQ_U64(t, parsed.done.skipped, 1);
     CHECK_EQ_U64(t, parsed.done.put, 2);
     CHECK(t, put_at(0, 5, 0) && put_at(2, 11, 8) && completed_at(4, 11, 2));
 }
 
-static void t_an_empty_last_page_completes_with_the_count_so_far(ctest_t *t) {
+static void t_an_empty_page_at_the_total_completes_with_the_count_so_far(ctest_t *t) {
     icash_arg_t arg = icashfx_arg();
-    icashfx_parsed_t parsed = ids_page(NULL, 0, &arg);
+    icashfx_parsed_t parsed = ids_page(NULL, 0, "0", &arg);
     CHECK_EQ_U64(t, parsed.done.flags, ICASH_DONE_END);
     CHECK(t, parsed.commands == 1 && completed_at(0, 0, 0));
     arg.offset = FULL_PAGE;
     arg.prev_id = 140;
     arg.count = FULL_PAGE;
-    parsed = ids_page(NULL, 0, &arg);
+    parsed = ids_page(NULL, 0, "100", &arg);
     CHECK_EQ_U64(t, parsed.done.last_id, 140);
     CHECK(t, parsed.commands == 1 && completed_at(0, 140, FULL_PAGE));
 }
@@ -256,7 +256,8 @@ CTEST_SUITE("icashwire_groups_list",
             {"an_unsorted_earlier_page_or_a_bad_previous_id_stays_unsorted",
              t_an_unsorted_earlier_page_or_a_bad_previous_id_stays_unsorted},
             {"an_invalid_row_is_still_the_previous_id_of_the_next", t_an_invalid_row_is_still_the_previous_id_of_the_next},
-            {"an_empty_last_page_completes_with_the_count_so_far", t_an_empty_last_page_completes_with_the_count_so_far},
+            {"an_empty_page_at_the_total_completes_with_the_count_so_far",
+             t_an_empty_page_at_the_total_completes_with_the_count_so_far},
             {"a_group_list_without_its_array_or_broken_issues_nothing",
              t_a_group_list_without_its_array_or_broken_issues_nothing},
             {"a_refused_sort_on_the_group_list_is_an_api_error", t_a_refused_sort_on_the_group_list_is_an_api_error},

@@ -77,7 +77,7 @@ static icashfx_parsed_t finish(const icash_arg_t *arg) {
 
 static icashfx_parsed_t one(const row_t *spec) {
     icash_arg_t arg = icashfx_arg();
-    begin(NULL);
+    begin("1");
     add(spec);
     return finish(&arg);
 }
@@ -265,7 +265,7 @@ static void t_an_invalid_row_is_skipped_but_is_the_prev_of_the_next(ctest_t *t) 
     icashfx_parsed_t parsed;
     icashfx_session_open(&g_session);
     second_row.status = "'Archived'";
-    begin(NULL);
+    begin("3");
     add(&first_row);
     add(&second_row);
     add(&third_row);
@@ -390,7 +390,7 @@ static void t_the_total_ends_a_full_last_page(ctest_t *t) {
     CHECK(t, is_complete(200, 300, 300));
 }
 
-static void t_a_short_page_ends_the_pull_without_a_total(ctest_t *t) {
+static void t_a_short_page_without_a_total_ends_the_pull_concluding_nothing(ctest_t *t) {
     icash_arg_t arg = icashfx_arg();
     row_t first_row = row("205");
     icashfx_parsed_t parsed;
@@ -402,11 +402,11 @@ static void t_a_short_page_ends_the_pull_without_a_total(ctest_t *t) {
     add(&first_row);
     parsed = finish(&arg);
     CHECK_EQ_U64(t, parsed.done.flags, ICASH_DONE_END);
-    CHECK(t, is_complete(3, 205, 201));
+    CHECK(t, is_complete(3, 205, 0));
     begin(NULL);
     parsed = finish(&arg);
     CHECK_EQ_U64(t, parsed.done.last_id, 200);
-    CHECK(t, is_complete(0, 200, 200));
+    CHECK(t, is_complete(0, 200, 0));
 }
 
 static void t_a_failed_command_stops_the_page_as_malformed(ctest_t *t) {
@@ -445,5 +445,6 @@ CTEST_SUITE("icashwire_items",
             {"a_later_page_after_a_break_stays_unsorted", t_a_later_page_after_a_break_stays_unsorted},
             {"a_full_page_is_not_the_end_unless_the_total_says_so", t_a_full_page_is_not_the_end_unless_the_total_says_so},
             {"the_total_ends_a_full_last_page", t_the_total_ends_a_full_last_page},
-            {"a_short_page_ends_the_pull_without_a_total", t_a_short_page_ends_the_pull_without_a_total},
+            {"a_short_page_without_a_total_ends_the_pull_concluding_nothing",
+             t_a_short_page_without_a_total_ends_the_pull_concluding_nothing},
             {"a_failed_command_stops_the_page_as_malformed", t_a_failed_command_stops_the_page_as_malformed})

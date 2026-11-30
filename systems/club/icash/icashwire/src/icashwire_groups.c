@@ -205,15 +205,18 @@ static uint32_t listed_count(const icash_walk_t *walk, const group_state_t *stat
 bool icash_parse_groups(icash_walk_t *walk, const icash_survey_t *survey) {
     group_state_t *state = icash_walk_alloc(walk, sizeof *state);
     pos_categories_complete_t complete;
+    icash_page_t page;
     if (state == NULL) return false;
     start(state, &walk->arg);
     walk->pass = state;
     if (!icash_walk_list_all(walk, &state->row, sizeof state->row, &group_fields, group_end)) return false;
     walk->done.last_id = state->prev;
     if (state->unsorted) walk->done.flags |= ICASH_DONE_UNSORTED;
-    if (!icash_last_page(walk, survey)) return true;
+    page = icash_list_page(walk, survey);
+    if (page == ICASH_PAGE_EMPTY_EARLY) return false;
+    if (page == ICASH_PAGE_MORE) return true;
     walk->done.flags |= ICASH_DONE_END;
     complete.last_group = state->largest;
-    complete.count = listed_count(walk, state);
+    complete.count = page == ICASH_PAGE_COMPLETE ? listed_count(walk, state) : 0;
     return icash_issue(walk, POS_CATEGORIES_COMPLETE, &complete, sizeof complete);
 }

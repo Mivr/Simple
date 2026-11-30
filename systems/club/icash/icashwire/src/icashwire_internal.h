@@ -51,6 +51,13 @@ typedef enum {
 } icash_shape_t;
 
 typedef enum {
+    ICASH_PAGE_MORE = 0,
+    ICASH_PAGE_COMPLETE = 1,
+    ICASH_PAGE_END_UNKNOWN = 2,
+    ICASH_PAGE_EMPTY_EARLY = 3
+} icash_page_t;
+
+typedef enum {
     ICASH_MODE_MISSING = 0,
     ICASH_MODE_CREATED = 1,
     ICASH_MODE_UPDATED = 2,
@@ -192,6 +199,7 @@ bool icash_walk_list(icash_walk_t *walk, void *row, size_t row_bytes, const icas
 bool icash_walk_list_all(icash_walk_t *walk, void *row, size_t row_bytes, const icash_fields_t *fields,
                          void (*row_end)(icash_walk_t *walk, void *row, bool repeated));
 bool icash_last_page(const icash_walk_t *walk, const icash_survey_t *survey);
+icash_page_t icash_list_page(const icash_walk_t *walk, const icash_survey_t *survey);
 
 bool icash_issue(icash_walk_t *walk, uint16_t type, const void *payload, size_t bytes);
 bool icash_issue_failure(icash_walk_t *walk, uint16_t type, const char *reason, size_t len);

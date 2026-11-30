@@ -64,6 +64,8 @@ c_test(name = "icashwire_groups_test", srcs = ["tests/icashwire_groups_test.c", 
 
 c_test(name = "icashwire_groups_list_test", srcs = ["tests/icashwire_groups_list_test.c", "tests/icashfx_groups.c"] + _FX, deps = _FX_DEPS)
 
+c_test(name = "icashwire_list_end_test", srcs = ["tests/icashwire_list_end_test.c"] + _FX, deps = _FX_DEPS)
+
 c_test(name = "icashwire_groups_answer_test", srcs = ["tests/icashwire_groups_answer_test.c"] + _FX, deps = _FX_DEPS)
 
 c_fuzz(

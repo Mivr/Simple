@@ -12,7 +12,7 @@ static char g_plain[TEXT_BYTES];
 static icashfx_parsed_t one(const icashfx_group_row_t *row) {
     icash_arg_t arg = icashfx_arg();
     icashfx_session_open(&g_session);
-    icashfx_groups_begin(NULL);
+    icashfx_groups_begin("1");
     icashfx_groups_add(row);
     return icashfx_groups_finish(&g_session, &arg);
 }
@@ -61,6 +61,7 @@ static void t_a_valid_row_puts_its_name_then_its_category(ctest_t *t) {
     pos_put_category_t put = icashfx_put_category(5, 0, 3, 0);
     memset(&done, 0, sizeof done);
     done.rows = 1;
+    done.total = 1;
     done.last_id = 5;
     done.put = 1;
     done.answer = ICASH_ANSWER_DATA;

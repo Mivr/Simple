@@ -101,6 +101,14 @@ bool icash_last_page(const icash_walk_t *walk, const icash_survey_t *survey) {
     return survey->total_ok && (uint64_t)walk->arg.offset + walk->done.rows >= survey->total;
 }
 
+icash_page_t icash_list_page(const icash_walk_t *walk, const icash_survey_t *survey) {
+    uint64_t seen = (uint64_t)walk->arg.offset + walk->done.rows;
+    if (!survey->total_ok) return walk->done.rows < ICASH_PAGE_ROWS ? ICASH_PAGE_END_UNKNOWN : ICASH_PAGE_MORE;
+    if (seen == survey->total) return ICASH_PAGE_COMPLETE;
+    if (seen > survey->total) return ICASH_PAGE_END_UNKNOWN;
+    return walk->done.rows == 0 ? ICASH_PAGE_EMPTY_EARLY : ICASH_PAGE_MORE;
+}
+
 static const ev_type_t *row_of(uint16_t type) {
     size_t index;
     if (type >= CLUB_BASE_POS && type < CLUB_BASE_POS + CLUB_FACTS_AT) return pos_type(type);

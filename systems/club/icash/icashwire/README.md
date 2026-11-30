@@ -146,12 +146,12 @@ and gives all of it back before it returns.
 
 | call | per valid record | at the end of the page |
 |---|---|---|
-| ITEMS | each named group of the first 4 not yet put by this answer: `pos.put_group`; then `pos.put_item`; then `pos.put_item_name` (skipped and counted when the name holds a NUL) | on the last page (fewer than 100 rows, or `offset + rows >= TotalRecords`): `pos.pull_complete {largest id read in the pull, arg.count + put}`, count 0 when unsorted |
+| ITEMS | each named group of the first 4 not yet put by this answer: `pos.put_group`; then `pos.put_item`; then `pos.put_item_name` (skipped and counted when the name holds a NUL) | on the last page (see "The end of the item and group lists"): `pos.pull_complete {largest id read in the pull, arg.count + put}`, count 0 when unsorted or not concluded |
 | COMPLETED | first, when `arg.mark_utc > 0`: `sales.put_taken_up_to`; rows `NORMAL`, `Sell`/`ReturnClient`, with a valid `OperationCompleteDate`: their ids in `icash.listed {COMPLETED}` chunks of 16 | the last chunk |
 | DELETED | rows `DELETED` with a valid type: `sales.put_receipt` void, night of `OperationCompleteDate`, else of `OperationCreateDate` | - |
 | OPEN | rows `POS_OPEN` with a valid type and `OperationCreateDate`: `sales.put_receipt` open, `other = |OperationPayedSum|` (null is 0), and the id into an `icash.listed {OPEN}` chunk | the last chunk, `END` on the last page (an empty last page sends one chunk with no ids) |
 | RECEIPT | `data` an object with `OperationID == arg.id`: one `sales.put_receipt` | - |
-| GROUPS | `pos.put_category_name {group, name cut to 56, NAME_CUT}`, then `pos.put_category {group, prev_group, order, stand, flags, stand name cut to 52}` | on the last page: `pos.categories_complete {largest id read in the list, arg.count + put}`, count 0 when unsorted |
+| GROUPS | `pos.put_category_name {group, name cut to 56, NAME_CUT}`, then `pos.put_category {group, prev_group, order, stand, flags, stand name cut to 52}` | on the last page (as ITEMS): `pos.categories_complete {largest id read in the list, arg.count + put}`, count 0 when unsorted or not concluded |
 
 GROUPS: a row is valid when `SaleItemGroupID` is 1..`ICASH_GROUP_ID_MAX` (integer or digits), `SaleItemGroupName` a
 string without a NUL in its first 56 bytes (empty is allowed), `SaleItemGroupOrder` an `int32_t` (integer, or digits
@@ -192,6 +192,24 @@ lines are not read further. Then the tip's absolute value, at most `cash + card 
 needs a valid `OperationCompleteDate` (`icash_local_utc`), and its night is the night of that time; an open or void
 one has `complete_utc` 0 and the night of `OperationPosCompleteDate`, else `OperationCompleteDate`, else
 `OperationCreateDate`. `done.status` is the status put, or `ICASH_FETCHED_SKIPPED` with `done.skipped` 1.
+
+### The end of the item and group lists (ruling 38)
+
+A count other than 0 in `pos.pull_complete` or `pos.categories_complete` lets the catalog mark every record the list
+did not name as gone, so ITEMS and GROUPS conclude only from the answer's own `TotalRecords` (an integer or a digit
+string). With `seen = offset + rows`:
+
+| answer | `done.flags` | complete command |
+|---|---|---|
+| a valid total, `seen == total` | `END` | `{largest id, arg.count + put}` (0 when unsorted) |
+| a valid total, `seen < total`, `rows > 0` (short pages too) | none: the next page starts at `offset + rows` | none |
+| a valid total, `seen < total`, `rows == 0` | the answer is `MALFORMED`, outcome `BAD_ANSWER` (a failed pull) | none |
+| a valid total, `seen > total` (the total is below the rows already seen) | `END` | `{largest id, 0}`: nothing concluded |
+| no total, or one that is not a number (null, a string that is not digits, negative, a fraction, an object) | `END` when `rows < 100`, else none | `{largest id, 0}` on `END` |
+
+The sync module continues a list at `pull_offset + done.rows` (it already does), so a POS that sends fewer rows than
+`count=100` asks for is read page by page to its total. COMPLETED, DELETED and OPEN keep the rule "fewer than 100
+rows, or `offset + rows >= TotalRecords`".
 
 ### `done_arg` (`icash_done_t`)
 

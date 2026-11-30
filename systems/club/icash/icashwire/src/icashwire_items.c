@@ -270,6 +270,7 @@ static uint32_t pulled_count(const icash_walk_t *walk, const item_state_t *state
 bool icash_parse_items(icash_walk_t *walk, const icash_survey_t *survey) {
     item_state_t *state = icash_walk_alloc(walk, sizeof *state);
     pos_pull_complete_t complete;
+    icash_page_t page;
     if (state == NULL) return false;
     state->prev = walk->arg.prev_id;
     state->largest = walk->arg.prev_id;
@@ -278,9 +279,11 @@ bool icash_parse_items(icash_walk_t *walk, const icash_survey_t *survey) {
     if (!icash_walk_list(walk, &state->row, sizeof state->row, &item_fields, item_end)) return false;
     walk->done.last_id = state->prev;
     if (state->unsorted) walk->done.flags |= ICASH_DONE_UNSORTED;
-    if (!icash_last_page(walk, survey)) return true;
+    page = icash_list_page(walk, survey);
+    if (page == ICASH_PAGE_EMPTY_EARLY) return false;
+    if (page == ICASH_PAGE_MORE) return true;
     walk->done.flags |= ICASH_DONE_END;
     complete.last_pos_id = state->largest;
-    complete.count = pulled_count(walk, state);
+    complete.count = page == ICASH_PAGE_COMPLETE ? pulled_count(walk, state) : 0;
     return icash_issue(walk, POS_PULL_COMPLETE, &complete, sizeof complete);
 }
