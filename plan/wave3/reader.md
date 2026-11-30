@@ -1,7 +1,8 @@
 # Wave 3 contract: the invoice reader
 
 *2026-11-30 · T300-invoices · contract designer · binds the implementer of the reader (T300-reader, private
-repository) and fixes what `clubd` may expect from it*
+repository) and fixes what `clubd` may expect from it. Revised 2026-11-30 after T300-reader: timer every 30
+minutes, family actions (families.md), extractor A on images also for text-layer PDFs, narrowed Claude rule.*
 
 [wave3.md](../wave3.md) sections 1, 4 and 6 and [invoices.md](invoices.md) section 5 (the tools) bind this file.
 The OCR and model choices were made in a separate trial (private notes); this file fixes the stages, their order,
@@ -23,9 +24,9 @@ Drive; the parts come back as new files), sales invoices, payroll and HR documen
 
 ## 2. Where it runs and who it is
 
-- One process at a time on the workstation, started by a timer every 15 minutes (`flock` on a lock file; a run
-  that finds the lock held exits 0 at once). A run handles at most `max_documents_per_run` (default 50) readings so
-  GPU time stays bounded; the rest wait for the next run.
+- One process at a time on the workstation, started by a timer every 30 minutes (`flock` on a lock file; a run
+  that finds the lock held exits 0 at once). A run extracts at most `max_documents_per_run` (default 50) documents so
+  GPU time stays bounded (outcomes decided by routing alone, 3.5, are not counted); the rest wait for the next run.
 - It calls `clubd` as its own person (wave3 4): MCP over HTTPS through the sign-in proxy with its own service
   credential. Every write is attributed to that person in `CLUB_CALLED`. It has no other access to `clubd`.
 - Configuration is one private file (TOML) next to the program, mode 0600:
@@ -66,21 +67,26 @@ Drive stays in the mirror and in `clubd`. Google-native documents (no md5 in Dri
 (Drive file id), `Path`, `Size`, `MimeType`, `ModTime`, `Hashes.md5`. The reader checks the local copy's md5 against
 Drive's; a mismatch is copied again next run and not submitted now. Files without an md5 are skipped and logged.
 
+Every call to `clubd` is a `tools/call` of the family tool `invoices` with `action` plus that action's arguments
+(families.md section 5): `submit_file` (`submit_invoice_file`, invoices.md 5.2), `list_files`
+(`list_invoice_files_to_read`, 5.3) and `submit_reading` (`submit_invoice_reading`, 5.4). The answers are the
+member tools' texts, unchanged. The old tool names below name the operations; they are not callable.
+
 ### 3.3 Submit new files
 
 For every inventoried file whose (Drive id, md5) the state database has not seen acknowledged by `clubd`, call
-`submit_invoice_file` with `drive_file_id`, `path` (relative to the folder, cut to 255 bytes on a character
-boundary), `md5` (lower-case hex), `size_bytes`, `mime_type` and `modified_utc_s` (from `ModTime`). Both answers
-"Added invoice <id>" and "Already known: invoice <id>" acknowledge the file and give its invoice id, which the state
-database stores against the md5. A refusal is logged and retried next run. The call is idempotent (invoices.md 5.2),
-so after a lost state database the reader simply submits everything again.
+`invoices` action `submit_file` (`submit_invoice_file`) with `drive_file_id`, `path` (relative to the folder, cut to
+255 bytes on a character boundary), `md5` (lower-case hex), `size_bytes`, `mime_type` and `modified_utc_s` (from
+`ModTime`). Both answers "Added invoice <id>" and "Already known: invoice <id>" acknowledge the file and give its
+invoice id, which the state database stores against the md5. A refusal is logged and retried next run. The call is
+idempotent (invoices.md 5.2), so after a lost state database the reader simply submits everything again.
 
 ### 3.4 Work list
 
-`list_invoice_files_to_read` (paged with `offset`) is the authority on what to read; the reader does not read a file
-`clubd` does not list. Once a local day, the first run also passes `include_unreadable` true, so files found
-unreadable earlier are tried again with the current models. A listed invoice whose md5 the mirror does not hold is
-logged and left for the next run.
+`invoices` action `list_files` (`list_invoice_files_to_read`, paged with `offset`) is the authority on what to read;
+the reader does not read a file `clubd` does not list. Once a local day, the first run also passes
+`include_unreadable` true, so files found unreadable earlier are tried again with the current models. A listed invoice
+whose md5 the mirror does not hold is logged and left for the next run.
 
 ### 3.5 Route
 
@@ -107,8 +113,10 @@ By MIME kind and content:
 Both produce the same JSON (the fields of invoices.md 3.2 plus each amount per currency, document kind, payment
 method as printed, the paid mark), constrained by a JSON schema grammar:
 
-- **A**: a vision-language model given the page images (all pages in one request), or the text when the text layer
-  passed.
+- **A**: a vision-language model given the page images (all pages in one request, at most `vlm_max_pages`, default
+  6), also when the text layer passed: B already reads that text, and two text-only calls of the same model would
+  agree by construction and make agreement meaningless. Configurable (`vlm_sees_images_for_text_layer`, default
+  true).
 - **B**: an OCR model's page text (or the text layer), then a language model given that text.
 
 Amounts are asked per currency (EUR, BGN, other); the code, not the prompt, picks the currency: EUR for documents
@@ -133,7 +141,11 @@ Per field, in code:
 
 ### 3.9 Claude stage (automatic; owner's decision)
 
-Runs for a document when 3.8 leaves any field below the threshold or the extractors disagree on any field.
+Runs for a document only when a **key field** disagrees between the local extractors (one found it and the other
+did not counts as a disagreement) or its confidence is below the threshold. Key fields: `supplier_eik`,
+`invoice_number`, `issue_date`, `gross`, and `iban` when the resolved `payment_method` is `bank_transfer` (lead's
+decision, 2026-11-30). Other flagged fields, and a disagreement on whether the document is an invoice, go to
+`needs_review` for a person without a Claude call. The daily spend cap below is unchanged (2.00 USD).
 
 - Model `claude_model` (`claude-sonnet-5-5`). Input: the rendered page images of the document (at most
   `claude_max_pages`, 6; a document with more pages is not sent and keeps its flags), the OCR or text-layer text,
@@ -157,7 +169,7 @@ Runs for a document when 3.8 leaves any field below the threshold or the extract
 
 | finding | call |
 |---|---|
-| an invoice, credit note, debit note or proforma | `submit_invoice_reading` outcome `read`, the fields found, `confidence` (0..1 × 100, rounded), `needs_review`, `extractors`, optionally `reason` as a remark (for example `till receipt attached`) |
+| an invoice, credit note, debit note or proforma | `submit_reading` (`submit_invoice_reading`) outcome `read`, the fields found, `confidence` (0..1 × 100, rounded), `needs_review`, `extractors`, optionally `reason` as a remark (for example `till receipt attached`) |
 | a delivery note, statement, export, payment receipt without invoice data, manual, or any other document | outcome `not_an_invoice`, `reason` naming what it is, `extractors` |
 | several invoices in one file | outcome `unreadable`, reason `<n> invoices in one file; split the file in Drive` |
 | no field could be read | outcome `unreadable`, reason the cause |
