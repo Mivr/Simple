@@ -8,7 +8,7 @@
 #include "lib/fmt/jdom/jdom.h"
 #include "systems/club/base/hub/hub.h"
 
-enum { MEMORY_BYTES = 393216, FACTS_CAP = 8, TEXT_CAP = 32768, ARENA_BYTES = 65536, BRAND = 1 };
+enum { MEMORY_BYTES = 442368, FACTS_CAP = 8, TEXT_CAP = 32768, ARENA_BYTES = 65536, BRAND = 1 };
 
 static hub_t g_hub;
 static _Alignas(64) unsigned char g_memory[MEMORY_BYTES];

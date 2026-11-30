@@ -162,10 +162,47 @@ static void t_replaying_the_log_rebuilds_the_same_slice(ctest_t *t) {
     CHECK_EQ_U64(t, elog_len(rx_log(&g_replay.rx)), 9);
 }
 
+static void push_sales_at(const int64_t *after_start_s, unsigned count) {
+    unsigned at;
+    for (at = 0; at < count; at++) {
+        sales_receipt_t sale = sfx_sale(201u + at, NIGHT);
+        sale.complete_utc = sfx_start(NIGHT) + after_start_s[at];
+        (void)push(SALES_PUT_RECEIPT, &sale, sizeof sale);
+    }
+}
+
+static bool same_listing(const sales_kept_t *const *live, const sales_kept_t *const *replayed, size_t count) {
+    size_t at;
+    for (at = 0; at < count; at++) {
+        if (memcmp(live[at], replayed[at], sizeof *live[at]) != 0) return false;
+    }
+    return true;
+}
+
+static void t_replay_rebuilds_receipt_times_and_the_night_listing(ctest_t *t) {
+    static const int64_t after_start_s[] = {20000, 5000, 20000, 9000};
+    const sales_kept_t *live[8] = {0}, *replayed[8] = {0};
+    uint16_t types[8];
+    CHECK(t, start(&g_live));
+    push_sales_at(after_start_s, 4);
+    CHECK_EQ_U64(t, step_all(types, 8), 4);
+    CHECK_EQ_U64(t, replay_into_a_fresh_runtime(), 4);
+    CHECK_EQ_MEM(t, &g_replay.sales, sizeof g_replay.sales, &g_live.sales, sizeof g_live.sales);
+    CHECK_EQ_U64(t, sales_night_receipts(&g_live.sales, NIGHT, live, 8), 4);
+    CHECK_EQ_U64(t, sales_night_receipts(&g_replay.sales, NIGHT, replayed, 8), 4);
+    CHECK(t, same_listing(live, replayed, 4));
+    CHECK_EQ_U64(t, replayed[0]->receipt, 202);
+    CHECK_EQ_U64(t, replayed[1]->receipt, 204);
+    CHECK_EQ_U64(t, replayed[2]->receipt, 201);
+    CHECK_EQ_U64(t, replayed[3]->receipt, 203);
+    CHECK_EQ_I64(t, replayed[3]->complete_utc, sfx_start(NIGHT) + 20000);
+}
+
 CTEST_SUITE("sales_rx",
     {"a_receipt_sequence_through_rx_gives_the_expected_night",
      t_a_receipt_sequence_through_rx_gives_the_expected_night},
     {"totals_then_receipt_are_two_logged_effects_in_order", t_totals_then_receipt_are_two_logged_effects_in_order},
     {"an_identical_delivery_appends_nothing", t_an_identical_delivery_appends_nothing},
     {"a_refusal_is_a_logged_effect", t_a_refusal_is_a_logged_effect},
-    {"replaying_the_log_rebuilds_the_same_slice", t_replaying_the_log_rebuilds_the_same_slice})
+    {"replaying_the_log_rebuilds_the_same_slice", t_replaying_the_log_rebuilds_the_same_slice},
+    {"replay_rebuilds_receipt_times_and_the_night_listing", t_replay_rebuilds_receipt_times_and_the_night_listing})
