@@ -51,6 +51,13 @@ typedef enum {
 } icash_shape_t;
 
 typedef enum {
+    ICASH_MODE_MISSING = 0,
+    ICASH_MODE_CREATED = 1,
+    ICASH_MODE_UPDATED = 2,
+    ICASH_MODE_OTHER = 3
+} icash_mode_t;
+
+typedef enum {
     ICASH_ROW_STATUS_UNKNOWN = 0,
     ICASH_ROW_STATUS_NORMAL = 1,
     ICASH_ROW_STATUS_DELETED = 2,
@@ -90,9 +97,10 @@ typedef struct {
     bool total_ok;
     uint8_t ses_len;
     uint8_t reason_len;
-    uint8_t reserved;
+    uint8_t mode;
     uint32_t total;
     uint32_t sale_item_id;
+    uint32_t group_id;
     char ses[ICASH_SES_BYTES];
     char reason[ICASH_REASON_BYTES];
 } icash_survey_t;
@@ -159,6 +167,11 @@ bool icash_form_u64(icash_form_t *form, const char *name, uint64_t value);
 bool icash_form_cents(icash_form_t *form, const char *name, int32_t cents);
 bool icash_body_op(icash_form_t *form, uint16_t operation, const icash_arg_t *arg, core_str_t ses, const char *from,
                    const pos_change_info_t *change);
+bool icash_body_group(icash_form_t *form, uint16_t operation, core_str_t ses, const pos_category_push_t *push);
+
+bool icash_group_write(uint16_t operation);
+bool icash_group_push_ok(const club_slices_t *slices, uint16_t operation, const icash_arg_t *arg,
+                         pos_category_push_t *out);
 
 bool icash_reader_open(icash_reader_t *reader, core_str_t body, char *scratch);
 jpull_kind_t icash_reader_next(icash_reader_t *reader);
@@ -176,9 +189,12 @@ bool icash_walk_object(icash_walk_t *walk, void *row, const icash_fields_t *fiel
 bool icash_walk_to_data(icash_walk_t *walk, jpull_kind_t *kind);
 bool icash_walk_list(icash_walk_t *walk, void *row, size_t row_bytes, const icash_fields_t *fields,
                      void (*row_end)(icash_walk_t *walk, void *row, bool repeated));
+bool icash_walk_list_all(icash_walk_t *walk, void *row, size_t row_bytes, const icash_fields_t *fields,
+                         void (*row_end)(icash_walk_t *walk, void *row, bool repeated));
 bool icash_last_page(const icash_walk_t *walk, const icash_survey_t *survey);
 
 bool icash_issue(icash_walk_t *walk, uint16_t type, const void *payload, size_t bytes);
+bool icash_issue_failure(icash_walk_t *walk, uint16_t type, const char *reason, size_t len);
 bool icash_chunk_add(icash_walk_t *walk, icash_chunk_t *chunk, uint32_t receipt);
 bool icash_chunk_flush(icash_walk_t *walk, icash_chunk_t *chunk, bool end);
 
@@ -192,5 +208,7 @@ bool icash_parse_completed(icash_walk_t *walk, const icash_survey_t *survey);
 bool icash_parse_deleted(icash_walk_t *walk, const icash_survey_t *survey);
 bool icash_parse_open(icash_walk_t *walk, const icash_survey_t *survey);
 bool icash_parse_receipt(icash_walk_t *walk, bool data_is_object);
+bool icash_parse_groups(icash_walk_t *walk, const icash_survey_t *survey);
+uint8_t icash_group_answer(icash_walk_t *walk, uint16_t operation, const icash_survey_t *survey);
 
 #endif

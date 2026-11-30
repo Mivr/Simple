@@ -32,13 +32,8 @@ static bool change_operation(uint16_t operation) {
     return operation == ICASH_OP_ADD || operation == ICASH_OP_UPDATE;
 }
 
-static icash_verdict_t refuse_change(icash_walk_t *walk, const icash_survey_t *survey) {
-    pos_failure_t failure;
-    memset(&failure, 0, sizeof failure);
-    failure.change = walk->arg.id;
-    failure.rev = walk->arg.rev;
-    memcpy(failure.reason, survey->reason, survey->reason_len);
-    if (!icash_issue(walk, POS_CHANGE_REFUSED, &failure, sizeof failure)) return malformed();
+static icash_verdict_t refuse_change(icash_walk_t *walk, uint16_t type, const icash_survey_t *survey) {
+    if (!icash_issue_failure(walk, type, survey->reason, survey->reason_len)) return malformed();
     return verdict(ICASH_ANSWER_CHANGE_REFUSED, CLUB_NET_REFUSED);
 }
 
@@ -61,7 +56,8 @@ static icash_verdict_t error_verdict(icash_walk_t *walk, uint16_t operation, boo
     if (!login && operation == ICASH_OP_ITEMS && survey->message == ICASH_MESSAGE_SORT_REFUSED) {
         return verdict(ICASH_ANSWER_SORT_REFUSED, CLUB_NET_REFUSED);
     }
-    if (!login && change_operation(operation)) return refuse_change(walk, survey);
+    if (!login && change_operation(operation)) return refuse_change(walk, POS_CHANGE_REFUSED, survey);
+    if (!login && icash_group_write(operation)) return refuse_change(walk, POS_CATEGORY_REFUSED, survey);
     return verdict(ICASH_ANSWER_API_ERROR, CLUB_NET_REFUSED);
 }
 
@@ -101,12 +97,21 @@ static bool data_pass(icash_walk_t *walk, uint16_t operation, const icash_survey
     case ICASH_OP_COMPLETED: return icash_parse_completed(walk, survey);
     case ICASH_OP_DELETED: return icash_parse_deleted(walk, survey);
     case ICASH_OP_OPEN: return icash_parse_open(walk, survey);
+    case ICASH_OP_GROUPS: return icash_parse_groups(walk, survey);
     default: return icash_parse_receipt(walk, survey->data == ICASH_SHAPE_OBJECT);
     }
 }
 
+static icash_verdict_t group_verdict(icash_walk_t *walk, uint16_t operation, const icash_survey_t *survey) {
+    uint8_t answer = icash_group_answer(walk, operation, survey);
+    if (answer == ICASH_ANSWER_CHANGE_DONE) return verdict(answer, CLUB_NET_OK);
+    if (answer == ICASH_ANSWER_CHANGE_REFUSED) return verdict(answer, CLUB_NET_REFUSED);
+    return malformed();
+}
+
 static icash_verdict_t data_verdict(icash_walk_t *walk, uint16_t operation, const icash_survey_t *survey) {
     if (change_operation(operation)) return change_done(walk, operation, survey);
+    if (icash_group_write(operation)) return group_verdict(walk, operation, survey);
     if (!data_pass(walk, operation, survey)) return malformed();
     return verdict(ICASH_ANSWER_DATA, CLUB_NET_OK);
 }
@@ -128,7 +133,7 @@ static icash_verdict_t judge(icash_work_t *work, uint16_t operation, bool login,
 }
 
 static bool wanted_ok(const club_net_wanted_t *wanted) {
-    return wanted->adapter == CLUB_ADAPTER_ICASH && wanted->op >= ICASH_OP_ITEMS && wanted->op <= ICASH_OP_UPDATE;
+    return wanted->adapter == CLUB_ADAPTER_ICASH && wanted->op >= ICASH_OP_ITEMS && wanted->op <= ICASH_OP_GROUP_UPDATE;
 }
 
 static icash_verdict_t judge_in_arena(icash_work_t *work, const club_net_wanted_t *wanted, bool login, core_str_t body,

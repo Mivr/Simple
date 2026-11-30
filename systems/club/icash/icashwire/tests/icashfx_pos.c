@@ -100,10 +100,14 @@ static uint32_t last_change_set(void) {
 }
 
 uint32_t icashfx_request_add(const char *name, int32_t price_cents) {
+    return icashfx_request_add_in(name, price_cents, DRINKS);
+}
+
+uint32_t icashfx_request_add_in(const char *name, int32_t price_cents, uint32_t group) {
     pos_request_add_t add;
     memset(&add, 0, sizeof add);
     add.price_cents = price_cents;
-    add.group = DRINKS;
+    add.group = group;
     add.tax_group = TAX;
     add.unit = UNIT;
     copy_text(add.name, sizeof add.name, name);
@@ -153,4 +157,70 @@ icash_listed_t icashfx_listed(uint8_t pass, uint32_t prev_id, uint8_t flags, con
     listed.n = count;
     if (count > 0) memcpy(listed.ids, ids, count * sizeof ids[0]);
     return listed;
+}
+
+void icashfx_list_category(uint32_t group, const char *name, uint8_t name_flags, int32_t order, uint8_t flags) {
+    pos_group_t named = icashfx_put_group(group, name, name_flags);
+    pos_put_category_t put;
+    memset(&put, 0, sizeof put);
+    put.group = group;
+    put.prev_group = group;
+    put.order = order;
+    put.flags = flags;
+    run(POS_PUT_CATEGORY_NAME, &named, sizeof named);
+    run(POS_PUT_CATEGORY, &put, sizeof put);
+}
+
+static uint32_t last_category_change(void) {
+    size_t index;
+    pos_category_change_set_t set;
+    for (index = 0; index < g_pos_log.n_facts; index++) {
+        if (ev_get(&g_pos_facts[index], pos_type(POS_CATEGORY_CHANGE_SET), &set, sizeof set)) return set.change;
+    }
+    return 0;
+}
+
+uint32_t icashfx_category_add(const char *name, uint16_t order, uint8_t mask) {
+    pos_request_category_add_t add;
+    memset(&add, 0, sizeof add);
+    add.order = order;
+    add.mask = mask;
+    copy_text(add.name, sizeof add.name, name);
+    run(POS_REQUEST_CATEGORY_ADD, &add, sizeof add);
+    return last_category_change();
+}
+
+uint32_t icashfx_category_change(uint32_t group, const char *name, uint16_t order, uint8_t mask) {
+    pos_request_category_change_t change;
+    memset(&change, 0, sizeof change);
+    change.group = group;
+    change.order = order;
+    change.mask = mask;
+    if (name != NULL) copy_text(change.name, sizeof change.name, name);
+    run(POS_REQUEST_CATEGORY_CHANGE, &change, sizeof change);
+    return last_category_change();
+}
+
+void icashfx_category_done(uint32_t change, uint32_t rev, uint32_t group) {
+    pos_category_done_t done = {change, rev, group, 0};
+    run(POS_CATEGORY_DONE, &done, sizeof done);
+}
+
+void icashfx_category_refused(uint32_t change, uint32_t rev) {
+    pos_failure_t failure;
+    memset(&failure, 0, sizeof failure);
+    failure.change = change;
+    failure.rev = rev;
+    run(POS_CATEGORY_REFUSED, &failure, sizeof failure);
+}
+
+size_t icashfx_feed(const ev_t *command) {
+    hub_out_t out = hub_memlog_out(&g_pos_log);
+    g_pos_log.n_facts = 0;
+    if (command == NULL || hub_run(&g_pos_hub, command, &out, NULL) != HUB_OK) g_pos_log.n_facts = 0;
+    return g_pos_log.n_facts;
+}
+
+const ev_t *icashfx_fact(size_t index) {
+    return index < g_pos_log.n_facts ? &g_pos_facts[index] : NULL;
 }
