@@ -18,7 +18,7 @@ static bool warm(void) {
     shub_item(5001, 450, "Invented Lager");
     shub_item(5002, 300, "Invented Water");
     (void)shub_ticks(NOON, ASKED, 1);
-    return pos_menu_read(shub_catalog()) && shub_pos.n_calls == 5;
+    return pos_menu_read(shub_catalog()) && shub_pos.n_calls == 6;
 }
 
 static const shub_call_t *nth_call_from(int64_t from_utc, size_t nth) {
@@ -59,15 +59,16 @@ static void t_a_new_item_is_pushed_at_once_and_pulled_right_after(ctest_t *t) {
     CHECK_EQ_U64(t, op_of(ASKED, 0), ICASH_OP_ADD);
     CHECK_EQ_I64(t, nth_call_from(ASKED, 0)->at_utc, ASKED);
     CHECK(t, shub_tick(ASKED + 1));
-    CHECK_EQ_U64(t, op_of(ASKED, 1), ICASH_OP_ITEMS);
+    CHECK_EQ_U64(t, op_of(ASKED, 1), ICASH_OP_GROUPS);
     CHECK_EQ_U64(t, nth_call_from(ASKED, 1)->arg.offset, 0);
+    CHECK(t, shub_tick(ASKED + 2));
     CHECK_EQ_U64(t, waiting_changes(), 0);
     key = pos_key_of_pos_id(shub_catalog(), SHUB_FIRST_POS_ID + 2u);
     CHECK(t, key != 0);
     CHECK(t, pos_view(shub_catalog(), key, &view));
     CHECK_EQ_U64(t, view.sync, POS_SYNC_ON_POS);
     CHECK_EQ_I64(t, view.price_cents, 650);
-    (void)shub_ticks(ASKED + 2, ASKED + 4, 1);
+    (void)shub_ticks(ASKED + 3, ASKED + 5, 1);
     CHECK_EQ_U64(t, shub_sync()->waiting, 0);
     check_invariants(t);
 }
@@ -80,7 +81,8 @@ static void t_a_price_change_is_pushed_as_an_update_then_pulled(ctest_t *t) {
     CHECK(t, shub_tick(ASKED));
     CHECK_EQ_U64(t, op_of(ASKED, 0), ICASH_OP_UPDATE);
     CHECK(t, shub_tick(ASKED + 1));
-    CHECK_EQ_U64(t, op_of(ASKED, 1), ICASH_OP_ITEMS);
+    CHECK_EQ_U64(t, op_of(ASKED, 1), ICASH_OP_GROUPS);
+    CHECK(t, shub_tick(ASKED + 2));
     CHECK_EQ_I64(t, shub_pos.items[0].price_cents, 500);
     CHECK_EQ_U64(t, waiting_changes(), 0);
     check_invariants(t);
@@ -99,9 +101,10 @@ static void t_an_add_that_timed_out_but_landed_is_bound_by_the_pull_first(ctest_
     fail_next_add(CLUB_NET_TIMEOUT, true);
     (void)shub_ticks(ASKED, ASKED + 200, 1);
     CHECK_EQ_U64(t, op_of(ASKED, 0), ICASH_OP_ADD);
-    CHECK_EQ_U64(t, op_of(ASKED, 1), ICASH_OP_ITEMS);
+    CHECK_EQ_U64(t, op_of(ASKED, 1), ICASH_OP_GROUPS);
     CHECK_EQ_I64(t, nth_call_from(ASKED, 1)->at_utc, ASKED + ICASH_RETRY_BASE_S);
-    CHECK_EQ_U64(t, op_of(ASKED, 2), ICASH_OP_UPDATE);
+    CHECK_EQ_U64(t, op_of(ASKED, 2), ICASH_OP_ITEMS);
+    CHECK_EQ_U64(t, op_of(ASKED, 3), ICASH_OP_UPDATE);
     CHECK_EQ_U64(t, shub_calls_between(ICASH_OP_ADD, ASKED, ASKED + 200), 1);
     CHECK_EQ_U64(t, items_named_club(), 1);
     CHECK_EQ_U64(t, waiting_changes(), 0);
@@ -114,9 +117,10 @@ static void t_an_add_that_timed_out_and_did_not_land_is_sent_after_the_pull(ctes
     fail_next_add(CLUB_NET_UNREACHABLE, false);
     (void)shub_ticks(ASKED, ASKED + 200, 1);
     CHECK_EQ_U64(t, op_of(ASKED, 0), ICASH_OP_ADD);
-    CHECK_EQ_U64(t, op_of(ASKED, 1), ICASH_OP_ITEMS);
-    CHECK_EQ_U64(t, op_of(ASKED, 2), ICASH_OP_ADD);
-    CHECK_EQ_U64(t, op_of(ASKED, 3), ICASH_OP_ITEMS);
+    CHECK_EQ_U64(t, op_of(ASKED, 1), ICASH_OP_GROUPS);
+    CHECK_EQ_U64(t, op_of(ASKED, 2), ICASH_OP_ITEMS);
+    CHECK_EQ_U64(t, op_of(ASKED, 3), ICASH_OP_ADD);
+    CHECK_EQ_U64(t, op_of(ASKED, 4), ICASH_OP_GROUPS);
     CHECK_EQ_U64(t, items_named_club(), 1);
     CHECK_EQ_U64(t, waiting_changes(), 0);
     check_invariants(t);
@@ -147,7 +151,7 @@ static void t_a_refused_push_fails_the_change_without_a_back_off(ctest_t *t) {
     fail_next_add(CLUB_NET_REFUSED, false);
     (void)shub_ticks(ASKED, ASKED + 300, 1);
     CHECK_EQ_U64(t, op_of(ASKED, 0), ICASH_OP_ADD);
-    CHECK_EQ_U64(t, op_of(ASKED, 1), ICASH_OP_ITEMS);
+    CHECK_EQ_U64(t, op_of(ASKED, 1), ICASH_OP_GROUPS);
     CHECK_EQ_I64(t, nth_call_from(ASKED, 1)->at_utc, ASKED + 1);
     CHECK_EQ_U64(t, shub_calls_between(ICASH_OP_ADD, ASKED, ASKED + 300), 1);
     CHECK_EQ_U64(t, waiting_changes(), 1000);
@@ -182,12 +186,14 @@ static void t_a_cold_start_pulls_before_it_pushes_a_waiting_add(ctest_t *t) {
     seed_catalog();
     CHECK(t, shub_request_add(650, "Invented Cola"));
     CHECK_EQ_U64(t, waiting_changes(), 1);
-    (void)shub_ticks(NOON, NOON + 4, 1);
+    (void)shub_ticks(NOON, NOON + 6, 1);
     CHECK(t, shub_pos.calls[0].login);
-    CHECK_EQ_U64(t, shub_pos.calls[0].op, ICASH_OP_ITEMS);
-    CHECK_EQ_U64(t, shub_pos.calls[1].op, ICASH_OP_ITEMS);
-    CHECK_EQ_U64(t, shub_pos.calls[2].op, ICASH_OP_ADD);
-    CHECK_EQ_U64(t, shub_pos.calls[3].op, ICASH_OP_ITEMS);
+    CHECK_EQ_U64(t, shub_pos.calls[0].op, ICASH_OP_GROUPS);
+    CHECK_EQ_U64(t, shub_pos.calls[1].op, ICASH_OP_GROUPS);
+    CHECK_EQ_U64(t, shub_pos.calls[2].op, ICASH_OP_ITEMS);
+    CHECK_EQ_U64(t, shub_pos.calls[3].op, ICASH_OP_ADD);
+    CHECK_EQ_U64(t, shub_pos.calls[4].op, ICASH_OP_GROUPS);
+    CHECK_EQ_U64(t, shub_pos.calls[5].op, ICASH_OP_ITEMS);
     CHECK_EQ_U64(t, waiting_changes(), 0);
     check_invariants(t);
 }

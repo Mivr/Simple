@@ -19,7 +19,7 @@ static void t_slice_sizes_and_offsets_are_pinned(ctest_t *t) {
     CHECK_EQ_U64(t, offsetof(icash_slice_t, queue_head), 240);
     CHECK_EQ_U64(t, offsetof(icash_slice_t, limited_streak), 246);
     CHECK_EQ_U64(t, offsetof(icash_slice_t, head_attempts), 262);
-    CHECK_EQ_U64(t, offsetof(icash_slice_t, reserved), 263);
+    CHECK_EQ_U64(t, offsetof(icash_slice_t, reserved), 266);
     CHECK_EQ_U64(t, offsetof(icash_slice_t, queue), 272);
     CHECK_EQ_U64(t, offsetof(icash_slice_t, fetched), 2320);
     CHECK_EQ_U64(t, offsetof(icash_fetched_t, status), 4);

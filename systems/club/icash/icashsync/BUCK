@@ -58,3 +58,9 @@ c_test(name = "icashsync_push_test", srcs = ["tests/icashsync_push_test.c"] + _H
 c_test(name = "icashsync_trouble_test", srcs = ["tests/icashsync_trouble_test.c"] + _HUB, deps = _DEPS)
 
 c_test(name = "icashsync_night_test", srcs = ["tests/icashsync_night_test.c"] + _HUB, deps = _DEPS)
+
+c_test(name = "icashsync_group_pick_test", srcs = ["tests/icashsync_group_pick_test.c"] + _UNIT, deps = _DEPS)
+
+c_test(name = "icashsync_group_fold_test", srcs = ["tests/icashsync_group_fold_test.c"] + _UNIT, deps = _DEPS)
+
+c_test(name = "icashsync_group_test", srcs = ["tests/icashsync_group_test.c"] + _HUB, deps = _DEPS)

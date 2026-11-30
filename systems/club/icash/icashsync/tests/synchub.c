@@ -48,6 +48,10 @@ bool shub_open(void) {
     memset(&shub_stats, 0, sizeof shub_stats);
     memset(&g_log, 0, sizeof g_log);
     shub_pos.next_pos_id = SHUB_FIRST_POS_ID;
+    shub_pos.groups[0].id = SHUB_GROUP;
+    memcpy(shub_pos.groups[0].name, "Drinks", 6);
+    shub_pos.n_groups = 1;
+    shub_pos.next_group_id = SHUB_GROUP + 1u;
     g_log.facts = g_facts;
     g_log.facts_cap = SHUB_FACTS_CAP;
     g_log.signals = g_signals;
@@ -158,6 +162,7 @@ void shub_item(uint32_t pos_id, int32_t price_cents, const char *name) {
     item = &shub_pos.items[shub_pos.n_items++];
     memset(item, 0, sizeof *item);
     item->pos_id = pos_id;
+    item->group = SHUB_GROUP;
     item->price_cents = price_cents;
     memcpy(item->inv, "INV-", 4);
     item->inv[4] = (char)('A' + (char)(pos_id % 26u));
@@ -180,6 +185,25 @@ bool shub_request_add(int32_t price_cents, const char *name) {
     memset(&add, 0, sizeof add);
     add.price_cents = price_cents;
     add.group = SHUB_GROUP;
+    copy_text(add.name, POS_NAME_BYTES, name);
+    return shub_command(POS_REQUEST_ADD, &add, sizeof add) == HUB_OK;
+}
+
+bool shub_request_category(const char *name) {
+    pos_request_category_add_t add;
+    memset(&add, 0, sizeof add);
+    add.mask = POS_CATEGORY_FIELD_NAME;
+    copy_text(add.name, POS_NAME_BYTES, name);
+    return shub_command(POS_REQUEST_CATEGORY_ADD, &add, sizeof add) == HUB_OK;
+}
+
+bool shub_request_add_into(int32_t price_cents, const char *name, uint32_t group) {
+    pos_request_add_t add;
+    memset(&add, 0, sizeof add);
+    add.price_cents = price_cents;
+    add.group = group;
+    add.tax_group = SHUB_TAX_GROUP;
+    add.unit = SHUB_UNIT;
     copy_text(add.name, POS_NAME_BYTES, name);
     return shub_command(POS_REQUEST_ADD, &add, sizeof add) == HUB_OK;
 }

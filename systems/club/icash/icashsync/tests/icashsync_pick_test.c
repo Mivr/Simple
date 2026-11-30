@@ -30,6 +30,7 @@ static void everything_running(void) {
     sfx_pos_change(SFX_CHANGE, SFX_REV, SFX_KEY, POS_CHANGE_ADD);
     queue_one(777);
     s->pull_active = 1;
+    s->pull_phase = ICASH_PHASE_ITEMS;
     s->pull_offset = 100;
     s->pass_active = 1;
     s->pass_offset = 200;
@@ -59,7 +60,7 @@ static void t_the_rows_apply_in_priority_order(ctest_t *t) {
     CHECK_EQ_U64(t, op_at(SFX_EVENING), ICASH_OP_RECEIPT);
     CHECK_EQ_U64(t, g_pick.arg.id, 777);
     s->queue_len = 0;
-    CHECK_EQ_U64(t, op_at(SFX_EVENING), ICASH_OP_ITEMS);
+    CHECK_EQ_U64(t, op_at(SFX_EVENING), ICASH_OP_GROUPS);
     CHECK_EQ_U64(t, g_pick.arg.offset, 0);
     s->pull_wanted = 0;
     CHECK_EQ_U64(t, op_at(SFX_EVENING), ICASH_OP_COMPLETED);
@@ -83,6 +84,7 @@ static void t_a_running_pull_continues_with_its_cursor_and_flags(ctest_t *t) {
     icash_slice_t *s = sync_slice();
     sfx_reset();
     s->pull_active = 1;
+    s->pull_phase = ICASH_PHASE_ITEMS;
     s->pull_offset = 200;
     s->pull_prev = 5123;
     s->pull_count = 198;
@@ -98,7 +100,7 @@ static void t_no_push_goes_out_before_a_first_pull_or_after_a_lost_add(ctest_t *
     icash_slice_t *s = sync_slice();
     sfx_reset();
     sfx_pos_change(SFX_CHANGE, SFX_REV, SFX_KEY, POS_CHANGE_ADD);
-    CHECK_EQ_U64(t, op_at(SFX_EVENING), ICASH_OP_ITEMS);
+    CHECK_EQ_U64(t, op_at(SFX_EVENING), ICASH_OP_GROUPS);
     CHECK_EQ_U64(t, g_pick.arg.offset, 0);
     s->pull_done_utc = SFX_NOON;
     s->pull_started_utc = SFX_EVENING;
@@ -106,7 +108,7 @@ static void t_no_push_goes_out_before_a_first_pull_or_after_a_lost_add(ctest_t *
     CHECK_EQ_U64(t, g_pick.arg.id, SFX_CHANGE);
     CHECK_EQ_U64(t, g_pick.arg.rev, SFX_REV);
     s->pull_before_push = 1;
-    CHECK_EQ_U64(t, op_at(SFX_EVENING + 1), ICASH_OP_ITEMS);
+    CHECK_EQ_U64(t, op_at(SFX_EVENING + 1), ICASH_OP_GROUPS);
 }
 
 static void t_a_change_of_an_item_on_the_pos_is_an_update(ctest_t *t) {
@@ -123,6 +125,7 @@ static void t_no_push_runs_inside_a_pull(ctest_t *t) {
     sfx_pos_change(SFX_CHANGE, SFX_REV, SFX_KEY, POS_CHANGE_ADD);
     sync_slice()->pull_done_utc = SFX_NOON;
     sync_slice()->pull_active = 1;
+    sync_slice()->pull_phase = ICASH_PHASE_ITEMS;
     sync_slice()->pull_offset = 100;
     CHECK_EQ_U64(t, op_at(SFX_EVENING), ICASH_OP_ITEMS);
     CHECK_EQ_U64(t, g_pick.arg.offset, 100);
@@ -176,7 +179,7 @@ static void t_details_wait_for_a_pause_and_the_hourly_budget(ctest_t *t) {
     CHECK_EQ_U64(t, op_at(SFX_EVENING), ICASH_OP_RECEIPT);
     s->detail_calls = ICASH_DETAIL_BUDGET;
     CHECK_EQ_U64(t, op_at(SFX_EVENING), ICASH_OP_NONE);
-    CHECK_EQ_U64(t, op_at(SFX_EVENING - 100 + ICASH_DETAIL_WINDOW_S - 1), ICASH_OP_ITEMS);
+    CHECK_EQ_U64(t, op_at(SFX_EVENING - 100 + ICASH_DETAIL_WINDOW_S - 1), ICASH_OP_GROUPS);
     sfx_quiet(SFX_EVENING - 100 + ICASH_DETAIL_WINDOW_S);
     CHECK_EQ_U64(t, op_at(SFX_EVENING - 100 + ICASH_DETAIL_WINDOW_S), ICASH_OP_RECEIPT);
 }
@@ -188,7 +191,7 @@ static void t_the_catalog_is_pulled_every_ten_minutes(ctest_t *t) {
     sync_slice()->deleted_started_utc = SFX_EVENING + 10000;
     sync_slice()->open_started_utc = SFX_EVENING + 10000;
     CHECK_EQ_U64(t, op_at(SFX_EVENING - 1 + ICASH_CATALOG_S - 1), ICASH_OP_NONE);
-    CHECK_EQ_U64(t, op_at(SFX_EVENING - 1 + ICASH_CATALOG_S), ICASH_OP_ITEMS);
+    CHECK_EQ_U64(t, op_at(SFX_EVENING - 1 + ICASH_CATALOG_S), ICASH_OP_GROUPS);
 }
 
 static void t_receipts_are_read_every_fifteen_minutes_on_a_quiet_day(ctest_t *t) {
@@ -246,7 +249,7 @@ static void t_the_side_passes_read_the_last_day_and_the_open_list(ctest_t *t) {
     CHECK_EQ_U64(t, op_at(SFX_EVENING), ICASH_OP_DELETED);
     CHECK_EQ_I64(t, g_pick.arg.from_utc, SFX_EVENING - ICASH_DELETED_WINDOW_S);
     sync_slice()->deleted_wanted = 0;
-    CHECK_EQ_U64(t, op_at(SFX_EVENING - 1 + ICASH_SIDE_PASS_S), ICASH_OP_ITEMS);
+    CHECK_EQ_U64(t, op_at(SFX_EVENING - 1 + ICASH_SIDE_PASS_S), ICASH_OP_GROUPS);
     sync_slice()->pull_started_utc = SFX_EVENING + 100000;
     CHECK_EQ_U64(t, op_at(SFX_EVENING - 1 + ICASH_SIDE_PASS_S), ICASH_OP_DELETED);
 }
@@ -257,7 +260,7 @@ static void t_null_arguments(ctest_t *t) {
     CHECK(t, !icash_pick(NULL, &sfx_world.pos, &sfx_world.sales, &sfx_world.cal, SFX_EVENING, &g_pick));
     CHECK(t, !icash_pick(sync_slice(), &sfx_world.pos, &sfx_world.sales, &sfx_world.cal, SFX_EVENING, NULL));
     CHECK(t, icash_pick(sync_slice(), NULL, &sfx_world.sales, &sfx_world.cal, SFX_EVENING, &g_pick));
-    CHECK_EQ_U64(t, g_pick.op, ICASH_OP_ITEMS);
+    CHECK_EQ_U64(t, g_pick.op, ICASH_OP_GROUPS);
 }
 
 CTEST_SUITE("icashsync_pick",

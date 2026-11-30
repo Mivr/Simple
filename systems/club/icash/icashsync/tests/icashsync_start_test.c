@@ -36,18 +36,19 @@ static void t_a_cold_start_logs_in_pulls_the_catalog_then_reads_receipts_from_th
     shub_receipt(7001, MARK - 3000);
     shub_receipt(7002, MARK - 600);
     shub_receipt(7003, MARK + 600);
-    CHECK_EQ_U64(t, shub_ticks(NOON, NOON + 8, 1), 7);
+    CHECK_EQ_U64(t, shub_ticks(NOON, NOON + 9, 1), 8);
     CHECK(t, call_at(0)->login);
-    CHECK_EQ_U64(t, call_at(0)->op, ICASH_OP_ITEMS);
-    CHECK_EQ_U64(t, call_at(1)->op, ICASH_OP_ITEMS);
+    CHECK_EQ_U64(t, call_at(0)->op, ICASH_OP_GROUPS);
+    CHECK_EQ_U64(t, call_at(1)->op, ICASH_OP_GROUPS);
     CHECK(t, !call_at(1)->login);
-    CHECK_EQ_U64(t, call_at(2)->op, ICASH_OP_COMPLETED);
-    CHECK_EQ_I64(t, call_at(2)->arg.from_utc, MARK - ICASH_OVERLAP_S);
-    CHECK_EQ_U64(t, call_at(3)->op, ICASH_OP_RECEIPT);
-    CHECK_EQ_U64(t, call_at(3)->arg.id, 7002);
-    CHECK_EQ_U64(t, call_at(4)->arg.id, 7003);
-    CHECK_EQ_U64(t, call_at(5)->op, ICASH_OP_DELETED);
-    CHECK_EQ_U64(t, call_at(6)->op, ICASH_OP_OPEN);
+    CHECK_EQ_U64(t, call_at(2)->op, ICASH_OP_ITEMS);
+    CHECK_EQ_U64(t, call_at(3)->op, ICASH_OP_COMPLETED);
+    CHECK_EQ_I64(t, call_at(3)->arg.from_utc, MARK - ICASH_OVERLAP_S);
+    CHECK_EQ_U64(t, call_at(4)->op, ICASH_OP_RECEIPT);
+    CHECK_EQ_U64(t, call_at(4)->arg.id, 7002);
+    CHECK_EQ_U64(t, call_at(5)->arg.id, 7003);
+    CHECK_EQ_U64(t, call_at(6)->op, ICASH_OP_DELETED);
+    CHECK_EQ_U64(t, call_at(7)->op, ICASH_OP_OPEN);
     CHECK(t, pos_menu_read(shub_catalog()));
     CHECK(t, pos_key_of_pos_id(shub_catalog(), 5003) != 0);
     CHECK(t, sales_receipt(shub_sales(), 7001) == NULL);
@@ -58,10 +59,10 @@ static void t_a_cold_start_logs_in_pulls_the_catalog_then_reads_receipts_from_th
 
 static void t_a_cold_start_without_a_mark_reads_from_configuration(ctest_t *t) {
     CHECK(t, shub_open());
-    CHECK_EQ_U64(t, shub_ticks(NOON, NOON + 3, 1), 3);
-    CHECK_EQ_U64(t, call_at(2)->op, ICASH_OP_COMPLETED);
-    CHECK_EQ_I64(t, call_at(2)->arg.from_utc, 0);
-    CHECK_EQ_I64(t, call_at(2)->arg.mark_utc, 0);
+    CHECK_EQ_U64(t, shub_ticks(NOON, NOON + 4, 1), 4);
+    CHECK_EQ_U64(t, call_at(3)->op, ICASH_OP_COMPLETED);
+    CHECK_EQ_I64(t, call_at(3)->arg.from_utc, 0);
+    CHECK_EQ_I64(t, call_at(3)->arg.mark_utc, 0);
     check_invariants(t);
 }
 
@@ -79,8 +80,8 @@ static void t_the_next_pass_sends_the_mark_once_the_queue_is_empty(ctest_t *t) {
         }
     }
     CHECK(t, pass != NULL);
-    CHECK_EQ_I64(t, pass != NULL ? pass->arg.mark_utc : 0, NOON + 2 - ICASH_COMPLETE_LAG_S);
-    CHECK_EQ_I64(t, sales_taken_up_to(shub_sales()), NOON + 2 - ICASH_COMPLETE_LAG_S);
+    CHECK_EQ_I64(t, pass != NULL ? pass->arg.mark_utc : 0, NOON + 3 - ICASH_COMPLETE_LAG_S);
+    CHECK_EQ_I64(t, sales_taken_up_to(shub_sales()), NOON + 3 - ICASH_COMPLETE_LAG_S);
     check_invariants(t);
 }
 

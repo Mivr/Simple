@@ -34,10 +34,10 @@ static void t_a_first_tick_counts_then_starts_and_wants_one_call(ctest_t *t) {
     CHECK_EQ_U64(t, counts.waiting, 1);
     CHECK_EQ_U64(t, counts.failed, 0);
     CHECK_EQ_U64(t, started.call, 1);
-    CHECK_EQ_U64(t, started.op, ICASH_OP_ITEMS);
+    CHECK_EQ_U64(t, started.op, ICASH_OP_GROUPS);
     CHECK_EQ_I64(t, started.arg.now_utc, SFX_EVENING);
     CHECK_EQ_U64(t, wanted.call, 1);
-    CHECK_EQ_U64(t, wanted.op, ICASH_OP_ITEMS);
+    CHECK_EQ_U64(t, wanted.op, ICASH_OP_GROUPS);
     CHECK_EQ_U64(t, wanted.adapter, CLUB_ADAPTER_ICASH);
     CHECK_EQ_U64(t, wanted.deadline_ms, ICASH_DEADLINE_LIST_MS);
     CHECK_EQ_MEM(t, wanted.arg, sizeof wanted.arg, &started.arg, sizeof started.arg);

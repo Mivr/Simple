@@ -1,14 +1,26 @@
 #include "systems/club/icash/icashsync/src/icashsync_internal.h"
 
-static void start_pull(icash_slice_t *s, int64_t now) {
+static void start_pull(icash_slice_t *s, int64_t now, uint8_t phase) {
     s->pull_active = 1;
+    s->pull_phase = phase;
     s->pull_wanted = 0;
     s->pull_started_utc = now;
     s->pull_offset = 0;
     s->pull_prev = 0;
     s->pull_count = 0;
-    s->pull_unsorted = s->sort_off;
+}
+
+static void start_groups(icash_slice_t *s, int64_t now) {
+    start_pull(s, now, ICASH_PHASE_GROUPS);
+    s->pull_unsorted = 0;
     s->skipped = 0;
+}
+
+static void start_items(icash_slice_t *s, int64_t now) {
+    bool after_groups = s->pull_active != 0 && s->pull_phase == ICASH_PHASE_ITEMS;
+    start_pull(s, now, ICASH_PHASE_ITEMS);
+    s->pull_unsorted = s->sort_off;
+    if (!after_groups) s->skipped = 0;
 }
 
 static void start_pass(icash_slice_t *s, const icash_arg_t *arg) {
@@ -49,7 +61,8 @@ static void start_detail(icash_slice_t *s, int64_t now) {
 static void start_cursor(icash_slice_t *s, uint16_t op, const icash_arg_t *arg) {
     if (op == ICASH_OP_RECEIPT) start_detail(s, arg->now_utc);
     if (arg->offset != 0) return;
-    if (op == ICASH_OP_ITEMS) start_pull(s, arg->now_utc);
+    if (op == ICASH_OP_GROUPS) start_groups(s, arg->now_utc);
+    if (op == ICASH_OP_ITEMS) start_items(s, arg->now_utc);
     if (op == ICASH_OP_COMPLETED) start_pass(s, arg);
     if (op == ICASH_OP_DELETED) start_deleted(s, arg);
     if (op == ICASH_OP_OPEN) start_open(s, arg->now_utc);
@@ -58,7 +71,7 @@ static void start_cursor(icash_slice_t *s, uint16_t op, const icash_arg_t *arg) 
 static void fold_started(icash_slice_t *s, const ev_t *event) {
     icash_started_t started;
     if (!ev_get(event, icash_type(ICASH_STARTED), &started, sizeof started)) return;
-    if (started.call <= s->call || started.op == ICASH_OP_NONE || started.op > ICASH_OP_UPDATE) return;
+    if (started.call <= s->call || started.op == ICASH_OP_NONE || started.op > ICASH_OP_GROUP_UPDATE) return;
     s->call = started.call;
     s->op = started.op;
     s->arg = started.arg;

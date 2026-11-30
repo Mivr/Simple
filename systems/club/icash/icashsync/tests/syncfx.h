@@ -14,7 +14,9 @@ enum {
     SFX_CHANGE = 3,
     SFX_REV = 2,
     SFX_POS_ID = 4101,
-    SFX_KEY = 1
+    SFX_KEY = 1,
+    SFX_GROUP = 12,
+    SFX_CATEGORY_CHANGE = 5
 };
 
 enum { SFX_CAL_PUBLISHED = 1, SFX_CAL_COMPLETED = 2, SFX_CAL_CANCELLED = 3 };
@@ -64,8 +66,13 @@ void sfx_quiet(int64_t now_utc);
 
 void sfx_pos_item(uint32_t key, uint32_t pos_id);
 void sfx_pos_change(uint32_t change, uint32_t rev, uint32_t key, uint8_t kind);
+void sfx_pos_add_into(uint32_t change, uint32_t key, uint32_t group);
 void sfx_pos_change_done(uint32_t change, uint32_t key, uint32_t pos_id);
 void sfx_pos_change_failed(uint32_t change);
+void sfx_pos_category(uint32_t group, const char *name, uint8_t flags);
+void sfx_pos_category_add(uint32_t change, uint32_t rev, uint32_t key, const char *name);
+void sfx_pos_category_update(uint32_t change, uint32_t rev, uint32_t group, const char *name);
+void sfx_pos_category_failed(uint32_t change, uint32_t rev);
 void sfx_sales_receipt(uint32_t receipt, uint8_t status, int64_t complete_utc);
 void sfx_sales_taken(int64_t up_to_utc);
 void sfx_cal_event(uint8_t tag, int64_t start_utc, int64_t end_utc, uint8_t status, uint8_t brand);

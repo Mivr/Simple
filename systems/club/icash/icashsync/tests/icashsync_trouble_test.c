@@ -17,7 +17,7 @@ static bool warm(void) {
     if (!shub_open()) return false;
     shub_item(5001, 450, "Invented Lager");
     (void)shub_ticks(NOON, WARM, 1);
-    return shub_pos.n_calls == 5;
+    return shub_pos.n_calls == 6;
 }
 
 static const shub_call_t *call_from(int64_t from_utc, size_t nth) {
@@ -138,11 +138,12 @@ static void t_a_storm_of_sync_now_is_one_request_and_one_call_per_second(ctest_t
     CHECK(t, warm());
     CHECK_EQ_U64(t, storm(50), 1);
     (void)shub_ticks(WARM, WARM + 10, 1);
-    CHECK_EQ_U64(t, call_from(WARM, 0)->op, ICASH_OP_ITEMS);
-    CHECK_EQ_U64(t, call_from(WARM, 1)->op, ICASH_OP_COMPLETED);
-    CHECK_EQ_U64(t, call_from(WARM, 2)->op, ICASH_OP_DELETED);
-    CHECK_EQ_U64(t, call_from(WARM, 3)->op, ICASH_OP_OPEN);
-    CHECK(t, call_from(WARM, 4) == NULL);
+    CHECK_EQ_U64(t, call_from(WARM, 0)->op, ICASH_OP_GROUPS);
+    CHECK_EQ_U64(t, call_from(WARM, 1)->op, ICASH_OP_ITEMS);
+    CHECK_EQ_U64(t, call_from(WARM, 2)->op, ICASH_OP_COMPLETED);
+    CHECK_EQ_U64(t, call_from(WARM, 3)->op, ICASH_OP_DELETED);
+    CHECK_EQ_U64(t, call_from(WARM, 4)->op, ICASH_OP_OPEN);
+    CHECK(t, call_from(WARM, 5) == NULL);
     for (now = WARM + 10; now < WARM + 70; now++) {
         (void)storm(5);
         (void)shub_tick(now);

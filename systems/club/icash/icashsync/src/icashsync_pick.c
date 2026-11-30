@@ -26,8 +26,24 @@ static bool items_next_page(const icash_slice_t *s, icash_started_t *p) {
     return items(p, s->pull_offset, s->pull_prev, s->pull_count, sort_flags(s, s->pull_unsorted != 0));
 }
 
-static bool items_first_page(const icash_slice_t *s, icash_started_t *p) {
-    return items(p, 0, 0, 0, sort_flags(s, s->sort_off != 0));
+static bool groups(icash_started_t *p, uint32_t offset, uint32_t prev, uint32_t count, bool unsorted) {
+    p->op = ICASH_OP_GROUPS;
+    p->arg.offset = offset;
+    p->arg.prev_id = prev;
+    p->arg.count = count;
+    p->arg.flags = unsorted ? (uint8_t)ICASH_ARG_UNSORTED : 0;
+    return true;
+}
+
+static bool pull_next_page(const icash_slice_t *s, icash_started_t *p) {
+    if (s->pull_phase == ICASH_PHASE_GROUPS) {
+        return groups(p, s->pull_offset, s->pull_prev, s->pull_count, s->pull_unsorted != 0);
+    }
+    return items_next_page(s, p);
+}
+
+static bool pull_first_page(icash_started_t *p) {
+    return groups(p, 0, 0, 0, false);
 }
 
 static bool completed(const icash_slice_t *s, icash_started_t *p, int64_t from_utc, uint32_t offset) {
@@ -57,10 +73,23 @@ static bool push(const icash_slice_t *s, const pos_slice_t *catalog, icash_start
     pos_change_info_t change;
     uint32_t waiting = pos_next_waiting(catalog, 0);
     if (waiting == 0 || !pos_change_get(catalog, waiting, &change)) return false;
-    if (s->pull_before_push != 0 || s->pull_done_utc == 0) return items_first_page(s, p);
+    if (s->pull_before_push != 0 || s->pull_done_utc == 0) return pull_first_page(p);
     p->op = change.pos_id == 0 ? ICASH_OP_ADD : ICASH_OP_UPDATE;
     p->arg.id = waiting;
     p->arg.rev = change.rev;
+    return true;
+}
+
+static bool push_category(const icash_slice_t *s, const pos_slice_t *catalog, icash_started_t *p) {
+    pos_category_push_t push;
+    uint32_t waiting;
+    if (s->groups_listed == 0 || s->groups_before_push != 0) return false;
+    waiting = pos_category_next_waiting(catalog, 0);
+    if (waiting == 0 || !pos_category_push(catalog, waiting, &push)) return false;
+    p->op = push.kind == POS_CHANGE_ADD ? ICASH_OP_GROUP_ADD : ICASH_OP_GROUP_UPDATE;
+    p->arg.id = waiting;
+    p->arg.rev = push.rev;
+    p->arg.group = push.kind == POS_CHANGE_ADD ? 0 : push.group;
     return true;
 }
 
@@ -74,7 +103,8 @@ static bool page_waits_for_details(const icash_slice_t *s, int64_t now) {
 }
 
 static bool pick_running(const icash_slice_t *s, const pos_slice_t *catalog, int64_t now, icash_started_t *p) {
-    if (s->pull_active != 0) return items_next_page(s, p);
+    if (s->pull_active != 0) return pull_next_page(s, p);
+    if (catalog != NULL && push_category(s, catalog, p)) return true;
     if (catalog != NULL && push(s, catalog, p)) return true;
     if (s->pass_active != 0 && !page_waits_for_details(s, now)) {
         return completed(s, p, s->pass_from_utc, s->pass_offset);
@@ -102,7 +132,7 @@ static bool pick_due(const icash_slice_t *s, const sales_slice_t *sales, const c
         p->arg.id = icash_queue_head(s);
         return true;
     }
-    if (s->pull_wanted != 0 || now >= s->pull_started_utc + ICASH_CATALOG_S) return items_first_page(s, p);
+    if (s->pull_wanted != 0 || now >= s->pull_started_utc + ICASH_CATALOG_S) return pull_first_page(p);
     if (s->pass_wanted != 0 || now >= s->pass_started_utc + receipts_period(s, cal, now)) {
         return completed(s, p, pass_from(sales), 0);
     }

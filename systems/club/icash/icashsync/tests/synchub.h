@@ -14,6 +14,7 @@ enum {
     SHUB_RECEIPTS_CAP = 400,
     SHUB_OPEN_CAP = 16,
     SHUB_CALLS_CAP = 8192,
+    SHUB_GROUPS_CAP = 8,
     SHUB_GROUP = 7,
     SHUB_TAX_GROUP = 2,
     SHUB_UNIT = 1,
@@ -22,6 +23,7 @@ enum {
 
 typedef struct {
     uint32_t pos_id;
+    uint32_t group;
     int32_t price_cents;
     char inv[POS_INV_BYTES];
     char name[POS_NAME_BYTES];
@@ -31,6 +33,12 @@ typedef struct {
     uint32_t id;
     int64_t complete_utc;
 } shub_receipt_t;
+
+typedef struct {
+    uint32_t id;
+    int32_t order;
+    char name[POS_NAME_BYTES];
+} shub_group_t;
 
 typedef struct {
     uint16_t op;
@@ -46,6 +54,9 @@ typedef struct {
     size_t n_receipts;
     uint32_t open[SHUB_OPEN_CAP];
     size_t n_open;
+    shub_group_t groups[SHUB_GROUPS_CAP];
+    size_t n_groups;
+    uint32_t next_group_id;
     uint32_t next_pos_id;
     bool logged_in;
     bool expire_session;
@@ -90,6 +101,8 @@ void shub_item(uint32_t pos_id, int32_t price_cents, const char *name);
 void shub_receipt(uint32_t id, int64_t complete_utc);
 bool shub_request_add(int32_t price_cents, const char *name);
 bool shub_request_price(uint32_t key, int32_t price_cents);
+bool shub_request_category(const char *name);
+bool shub_request_add_into(int32_t price_cents, const char *name, uint32_t group);
 bool shub_cal_night(int64_t start_utc, int64_t end_utc);
 
 size_t shub_calls(uint16_t op);

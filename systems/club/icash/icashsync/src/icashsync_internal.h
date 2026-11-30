@@ -25,6 +25,10 @@ void icash_queue_pop(icash_slice_t *sync);
 void icash_remember(icash_slice_t *sync, uint32_t receipt, uint8_t status);
 uint32_t icash_add_saturating(uint32_t total, uint32_t more);
 
+bool icash_is_list(uint16_t op);
+bool icash_is_group_write(uint16_t op);
+bool icash_is_write(uint16_t op);
+
 void icash_fold_ended(icash_slice_t *sync, const ev_t *event);
 void icash_react_listed(const void *const *slices, const ev_t *event, rx_emit_t *out);
 #endif

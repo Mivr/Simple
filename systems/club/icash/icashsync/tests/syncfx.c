@@ -253,6 +253,21 @@ void sfx_pos_change(uint32_t change, uint32_t rev, uint32_t key, uint8_t kind) {
     fold_pos(POS_CHANGE_SET, &set, sizeof set);
 }
 
+void sfx_pos_add_into(uint32_t change, uint32_t key, uint32_t group) {
+    pos_change_set_t set;
+    memset(&set, 0, sizeof set);
+    set.change = change;
+    set.rev = 1;
+    set.key = key;
+    set.price_cents = 650;
+    set.group = group;
+    set.tax_group = 2;
+    set.unit = 1;
+    set.kind = POS_CHANGE_ADD;
+    set.mask = (uint8_t)POS_FIELDS_ALL;
+    fold_pos(POS_CHANGE_SET, &set, sizeof set);
+}
+
 void sfx_pos_change_done(uint32_t change, uint32_t key, uint32_t pos_id) {
     pos_change_applied_t applied;
     pos_change_info_t info;
@@ -273,6 +288,53 @@ void sfx_pos_change_failed(uint32_t change) {
     failure.rev = pos_change_get(&sfx_world.pos, change, &info) ? info.rev : 0;
     memcpy(failure.reason, "refused by the till", 19);
     fold_pos(POS_CHANGE_FAILED, &failure, sizeof failure);
+}
+
+static void copy_name(char *dst, const char *name) {
+    size_t len = strlen(name);
+    memcpy(dst, name, len < POS_NAME_BYTES ? len : POS_NAME_BYTES);
+}
+
+void sfx_pos_category(uint32_t group, const char *name, uint8_t flags) {
+    pos_group_t named;
+    pos_category_set_t set;
+    memset(&named, 0, sizeof named);
+    memset(&set, 0, sizeof set);
+    named.group = group;
+    copy_name(named.name, name);
+    set.group = group;
+    set.flags = flags;
+    fold_pos(POS_GROUP_SET, &named, sizeof named);
+    fold_pos(POS_CATEGORY_SET, &set, sizeof set);
+}
+
+static void category_change(uint32_t change, uint32_t rev, uint32_t group, uint8_t kind, const char *name) {
+    pos_category_change_set_t set;
+    memset(&set, 0, sizeof set);
+    set.change = change;
+    set.rev = rev;
+    set.group = group;
+    set.kind = kind;
+    set.mask = POS_CATEGORY_FIELD_NAME;
+    copy_name(set.name, name);
+    fold_pos(POS_CATEGORY_CHANGE_SET, &set, sizeof set);
+}
+
+void sfx_pos_category_add(uint32_t change, uint32_t rev, uint32_t key, const char *name) {
+    category_change(change, rev, POS_GROUP_LOCAL + key, POS_CHANGE_ADD, name);
+}
+
+void sfx_pos_category_update(uint32_t change, uint32_t rev, uint32_t group, const char *name) {
+    category_change(change, rev, group, POS_CHANGE_UPDATE, name);
+}
+
+void sfx_pos_category_failed(uint32_t change, uint32_t rev) {
+    pos_failure_t failure;
+    memset(&failure, 0, sizeof failure);
+    failure.change = change;
+    failure.rev = rev;
+    memcpy(failure.reason, "refused by the till", 19);
+    fold_pos(POS_CATEGORY_FAILED, &failure, sizeof failure);
 }
 
 void sfx_sales_receipt(uint32_t receipt, uint8_t status, int64_t complete_utc) {

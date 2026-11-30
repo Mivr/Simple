@@ -108,7 +108,10 @@ typedef struct {
     uint8_t open_unsorted;
     uint8_t relogins;
     uint8_t head_attempts;
-    uint8_t reserved[9];
+    uint8_t pull_phase;
+    uint8_t groups_listed;
+    uint8_t groups_before_push;
+    uint8_t reserved[6];
     uint32_t queue[ICASH_QUEUE_CAP];
     icash_fetched_t fetched[ICASH_FETCHED_CAP];
 } icash_slice_t;
@@ -118,6 +121,8 @@ _Static_assert(offsetof(icash_slice_t, call) == 56, "icash_slice_t has no implic
 _Static_assert(offsetof(icash_slice_t, started_utc) == 64, "icash_slice_t has no implicit padding");
 _Static_assert(offsetof(icash_slice_t, pull_offset) == 192, "icash_slice_t has no implicit padding");
 _Static_assert(offsetof(icash_slice_t, queue_head) == 240, "icash_slice_t has no implicit padding");
+_Static_assert(offsetof(icash_slice_t, pull_phase) == 263, "icash_slice_t has no implicit padding");
+_Static_assert(offsetof(icash_slice_t, reserved) == 266, "icash_slice_t has no implicit padding");
 _Static_assert(offsetof(icash_slice_t, queue) == 272, "icash_slice_t has no implicit padding");
 _Static_assert(offsetof(icash_slice_t, fetched) == 2320, "icash_slice_t has no implicit padding");
 _Static_assert(sizeof(icash_slice_t) == 4368, "the icash sync slice is 4368 bytes");

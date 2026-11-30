@@ -30,8 +30,12 @@ void icash_emit(rx_emit_t *out, const ev_t *input, uint16_t type, const void *pa
 static void emit_counts_if_changed(const icash_slice_t *s, const pos_slice_t *catalog, const ev_t *input,
                                    rx_emit_t *out) {
     icash_counts_t counts;
+    uint32_t category_waiting = 0, category_failed = 0;
     memset(&counts, 0, sizeof counts);
     pos_change_counts(catalog, &counts.waiting, &counts.failed);
+    pos_category_change_counts(catalog, &category_waiting, &category_failed);
+    counts.waiting = icash_add_saturating(counts.waiting, category_waiting);
+    counts.failed = icash_add_saturating(counts.failed, category_failed);
     if (counts.waiting == s->waiting && counts.failed == s->failed) return;
     icash_emit(out, input, ICASH_COUNTS, &counts, sizeof counts);
 }
@@ -48,7 +52,7 @@ static void emit_given_up(const icash_slice_t *s, int64_t now, const ev_t *input
 }
 
 static uint32_t deadline_of(uint16_t op) {
-    return op <= ICASH_OP_OPEN ? (uint32_t)ICASH_DEADLINE_LIST_MS : (uint32_t)ICASH_DEADLINE_MS;
+    return icash_is_list(op) ? (uint32_t)ICASH_DEADLINE_LIST_MS : (uint32_t)ICASH_DEADLINE_MS;
 }
 
 static void emit_call(const icash_started_t *started, const ev_t *input, rx_emit_t *out) {
@@ -104,14 +108,27 @@ static bool change_moved_on(const pos_slice_t *catalog, uint16_t op, const icash
     pos_change_info_t change;
     if (!pos_change_get(catalog, arg->id, &change)) return true;
     if (change.state != POS_STATE_WAITING || change.rev != arg->rev) return true;
+    if (pos_group_is_local(change.group)) return true;
     return op == ICASH_OP_ADD ? change.pos_id != 0 : change.pos_id == 0;
 }
 
+static bool category_moved_on(const pos_slice_t *catalog, uint16_t op, const icash_arg_t *arg) {
+    pos_category_push_t push;
+    if (!pos_category_push(catalog, arg->id, &push)) return true;
+    if (push.state != POS_STATE_WAITING || push.rev != arg->rev || !push.pushable) return true;
+    if (op == ICASH_OP_GROUP_ADD) return push.kind != POS_CHANGE_ADD;
+    return push.kind != POS_CHANGE_UPDATE || push.group != arg->group;
+}
+
+static bool push_moved_on(const pos_slice_t *catalog, uint16_t op, const icash_arg_t *arg) {
+    if (icash_is_group_write(op)) return category_moved_on(catalog, op, arg);
+    return change_moved_on(catalog, op, arg);
+}
+
 static uint8_t note_of(const icash_slice_t *s, const pos_slice_t *catalog, const club_net_done_t *done) {
-    bool push = s->op == ICASH_OP_ADD || s->op == ICASH_OP_UPDATE;
     if (done->outcome == CLUB_NET_NOT_CONFIGURED) return ICASH_NOTE_NOT_CONFIGURED;
     if (!is_build_refusal(done)) return ICASH_NOTE_NONE;
-    if (push && change_moved_on(catalog, s->op, &s->arg)) return ICASH_NOTE_STALE;
+    if (icash_is_write(s->op) && push_moved_on(catalog, s->op, &s->arg)) return ICASH_NOTE_STALE;
     return ICASH_NOTE_NOT_CONFIGURED;
 }
 

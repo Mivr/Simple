@@ -31,6 +31,22 @@ static bool receipt_unreadable(uint8_t outcome) {
     return outcome == CLUB_NET_REFUSED || outcome == CLUB_NET_BAD_ANSWER || outcome == CLUB_NET_TOO_LARGE;
 }
 
+static bool group_list_unusable(uint8_t outcome) {
+    return outcome == CLUB_NET_REFUSED || outcome == CLUB_NET_BAD_ANSWER || outcome == CLUB_NET_TOO_LARGE;
+}
+
+static bool add_outcome_unknown(uint8_t outcome, uint8_t note) {
+    return add_may_have_landed(outcome) || note == ICASH_NOTE_GIVEN_UP;
+}
+
+static void enter_items(icash_slice_t *s) {
+    s->pull_phase = ICASH_PHASE_ITEMS;
+    s->pull_offset = 0;
+    s->pull_prev = 0;
+    s->pull_count = 0;
+    s->pull_unsorted = s->sort_off;
+}
+
 static void count_head_attempt(icash_slice_t *s) {
     s->head_attempts++;
     if (s->head_attempts < ICASH_HEAD_ATTEMPTS_MAX) return;
@@ -49,10 +65,15 @@ static void fail(icash_slice_t *s, uint16_t op, const icash_ended_t *ended, uint
     }
     s->fail_streak = next_streak(s->fail_streak);
     s->retry_at_utc = t + doubling_delay(ICASH_RETRY_BASE_S, s->fail_streak, ICASH_RETRY_CAP_S);
-    if (op == ICASH_OP_ADD && (add_may_have_landed(outcome) || ended->note == ICASH_NOTE_GIVEN_UP)) {
+    if (op == ICASH_OP_ADD && add_outcome_unknown(outcome, ended->note)) {
         s->pull_before_push = 1;
         s->pull_wanted = 1;
     }
+    if (op == ICASH_OP_GROUP_ADD && add_outcome_unknown(outcome, ended->note)) {
+        s->groups_before_push = 1;
+        s->pull_wanted = 1;
+    }
+    if (op == ICASH_OP_GROUPS && group_list_unusable(outcome)) enter_items(s);
     if (op == ICASH_OP_RECEIPT && receipt_unreadable(outcome)) count_head_attempt(s);
 }
 
@@ -72,6 +93,27 @@ static void items_done(icash_slice_t *s, const icash_done_t *done, int64_t t) {
     s->pull_count = icash_add_saturating(s->pull_count, done->put);
     if ((done->flags & ICASH_DONE_UNSORTED) != 0) s->pull_unsorted = 1;
     if (s->pull_offset >= (uint32_t)ICASH_PULL_PAGES_MAX * ICASH_PAGE_ROWS) finish_pull(s, t);
+}
+
+static bool group_list_concluded(const icash_slice_t *s, const icash_done_t *done) {
+    uint64_t seen = (uint64_t)s->pull_offset + done->rows;
+    return (uint64_t)s->pull_count + done->put > 0 && done->total > 0 && seen == done->total;
+}
+
+static void groups_done(icash_slice_t *s, const icash_done_t *done) {
+    if ((done->flags & ICASH_DONE_END) != 0) {
+        if (group_list_concluded(s, done)) {
+            s->groups_listed = 1;
+            s->groups_before_push = 0;
+        }
+        enter_items(s);
+        return;
+    }
+    s->pull_offset += done->rows;
+    s->pull_prev = done->last_id;
+    s->pull_count = icash_add_saturating(s->pull_count, done->put);
+    if ((done->flags & ICASH_DONE_UNSORTED) != 0) s->pull_unsorted = 1;
+    if (s->pull_offset >= (uint32_t)ICASH_GROUP_PAGES_MAX * ICASH_PAGE_ROWS) enter_items(s);
 }
 
 static void completed_done(icash_slice_t *s, const icash_done_t *done) {
@@ -120,12 +162,13 @@ static void succeed(icash_slice_t *s, uint16_t op, const icash_done_t *done, int
     s->not_configured = 0;
     s->relogins = 0;
     s->skipped = icash_add_saturating(s->skipped, done->skipped);
+    if (op == ICASH_OP_GROUPS) groups_done(s, done);
     if (op == ICASH_OP_ITEMS) items_done(s, done, t);
     if (op == ICASH_OP_COMPLETED) completed_done(s, done);
     if (op == ICASH_OP_DELETED) deleted_done(s, done);
     if (op == ICASH_OP_OPEN) open_done(s, done);
     if (op == ICASH_OP_RECEIPT) receipt_done(s, done);
-    if (op == ICASH_OP_ADD || op == ICASH_OP_UPDATE) s->pull_wanted = 1;
+    if (icash_is_write(op)) s->pull_wanted = 1;
 }
 
 static void count_relogin(icash_slice_t *s, uint16_t op, const icash_ended_t *ended, int64_t t) {
@@ -150,12 +193,18 @@ static void mark_not_configured(icash_slice_t *s, int64_t t) {
     s->last_outcome = CLUB_NET_NOT_CONFIGURED;
 }
 
+static void stale_push(icash_slice_t *s, uint16_t op) {
+    if (!icash_is_group_write(op)) return;
+    s->groups_before_push = 1;
+    s->pull_wanted = 1;
+}
+
 static void apply_end(icash_slice_t *s, uint16_t op, const icash_ended_t *ended, int64_t t) {
     uint8_t answer = ended->done.answer;
     if (ended->note == ICASH_NOTE_NOT_CONFIGURED) {
         mark_not_configured(s, t);
     } else if (ended->note == ICASH_NOTE_STALE) {
-        return;
+        stale_push(s, op);
     } else if (answer == ICASH_ANSWER_LOGGED_IN || answer == ICASH_ANSWER_SESSION_LOST) {
         count_relogin(s, op, ended, t);
     } else if (answer == ICASH_ANSWER_SORT_REFUSED) {
