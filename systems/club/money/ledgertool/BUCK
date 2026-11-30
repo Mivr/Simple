@@ -1,4 +1,4 @@
-load("@gate//rules:c.bzl", "c_library")
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
 
 c_library(
     name = "ledgertool",
@@ -18,4 +18,55 @@ c_library(
         "//systems/club/people/people:people",
     ],
     visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "ltfx",
+    srcs = ["tests/ltfx.c", "tests/ltfx_data.c", "tests/ltstory.c"],
+    headers = ["tests/ltfx.h", "tests/ltstory.h"],
+    deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/eutime:eutime",
+        "//lib/fmt/jdom:jdom",
+        "//systems/club/base/hub:hub",
+    ],
+    exported_deps = [":ledgertool"],
+)
+
+_TEST_DEPS = [
+    ":ledgertool",
+    ":ltfx",
+    "//lib/base/core:core",
+    "//lib/fmt/eutime:eutime",
+    "//lib/fmt/jdom:jdom",
+]
+
+c_test(name = "ledgertool_examples_test", srcs = ["tests/ledgertool_examples_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "ledgertool_args_test", srcs = ["tests/ledgertool_args_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "ledgertool_amount_test", srcs = ["tests/ledgertool_amount_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "ledgertool_month_test", srcs = ["tests/ledgertool_month_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "ledgertool_paging_test", srcs = ["tests/ledgertool_paging_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "ledgertool_count_test", srcs = ["tests/ledgertool_count_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "ledgertool_entry_test", srcs = ["tests/ledgertool_entry_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "ledgertool_void_test", srcs = ["tests/ledgertool_void_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "ledgertool_till_test", srcs = ["tests/ledgertool_till_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "ledgertool_fake_test", srcs = ["tests/ledgertool_fake_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "ledgertool_meta_test", srcs = ["tests/ledgertool_meta_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "ledgertool_import_test", srcs = ["tests/ledgertool_import_test.c"], deps = _TEST_DEPS)
+
+c_fuzz(
+    name = "ledgertool_fuzz",
+    srcs = ["tests/ledgertool_fuzz.c"],
+    deps = _TEST_DEPS + ["//lib/fmt/jutf8:jutf8"],
 )
