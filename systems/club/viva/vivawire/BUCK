@@ -1,0 +1,20 @@
+load("@gate//rules:c.bzl", "c_library")
+
+c_library(
+    name = "vivawire",
+    srcs = glob(["src/*.c"]),
+    headers = ["vivawire.h"] + glob(["src/*.h"]),
+    deps = [
+        "//lib/fmt/eutime:eutime",
+        "//lib/fmt/jpull:jpull",
+        "//lib/fmt/pct:pct",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/rt/ev:ev",
+        "//systems/club/bank/cardpay:cardpay",
+        "//systems/club/bank/wallet:wallet",
+        "//systems/club/base/kit:kit",
+    ],
+    visibility = ["PUBLIC"],
+)

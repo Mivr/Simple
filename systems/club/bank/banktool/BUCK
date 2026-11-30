@@ -1,0 +1,22 @@
+load("@gate//rules:c.bzl", "c_library")
+
+c_library(
+    name = "banktool",
+    srcs = glob(["src/*.c"]),
+    headers = ["banktool.h"] + glob(["src/*.h"]),
+    deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/eutime:eutime",
+        "//lib/fmt/jdom:jdom",
+    ],
+    exported_deps = [
+        "//lib/fmt/mcp:mcp",
+        "//lib/rt/ev:ev",
+        "//systems/club/bank/cardpay:cardpay",
+        "//systems/club/bank/payreq:payreq",
+        "//systems/club/bank/wallet:wallet",
+        "//systems/club/base/kit:kit",
+        "//systems/club/money/sales:sales",
+    ],
+    visibility = ["PUBLIC"],
+)
