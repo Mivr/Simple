@@ -123,6 +123,11 @@ person in `CLUB_CALLED`. It holds no rights a person does not have.
 6. **Notify lives in `systems/club/notify/alerts/alerts.h`** (module `alerts_module`); the fixed names are unchanged.
 7. **Tick budget.** `RX_CASCADE_CAP` and `RX_EFFECTS_CAP` go from 16 to 32 (platform task T301-rx), because the tick
    already fans out to 12 events and wave 3 adds sync and raising reactors.
+8. **Memory.** `APP_SLICE_BYTES` goes from 16 MiB to 32 MiB (in the registry task), and the service memory limit
+   rises to match.
+9. **Invoices:** a fourth way of being paid, `INVOICES_PAID_ELSEWHERE = 3` (a person says so), and "paid" printed on
+   the document counts. No notification for an invoice that was already past due before its file arrived, nor more
+   than 60 days past due.
 5. **Secrets:** the Viva keys live only in the credentials file (`VIVA_MERCHANT_ID`, `VIVA_API_KEY`, later
    `VIVA_ACCOUNT_CLIENT_ID`, `VIVA_ACCOUNT_CLIENT_SECRET`). An IBAN is not a secret but is personal data of a
    supplier: it lives in slices, never in this repository's fixtures (invent them).
