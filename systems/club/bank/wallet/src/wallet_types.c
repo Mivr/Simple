@@ -1,4 +1,4 @@
-#include "systems/club/bank/wallet/wallet.h"
+#include "systems/club/bank/wallet/src/wallet_internal.h"
 
 const ev_type_t wallet_types[] = {
     {WALLET_PUT_BALANCE, WALLET_TYPE_VERSION, EV_EPHEMERAL, 0, sizeof(wallet_balance_t), "wallet.put_balance"},
@@ -18,6 +18,14 @@ const ev_type_t wallet_types[] = {
 const size_t wallet_n_types = sizeof(wallet_types) / sizeof(wallet_types[0]);
 
 _Static_assert(sizeof(wallet_types) / sizeof(wallet_types[0]) == 9, "four commands and five facts");
+
+const ev_type_t *wallet_row(uint16_t type) {
+    size_t row;
+    for (row = 0; row < wallet_n_types; row++) {
+        if (wallet_types[row].id == type) return &wallet_types[row];
+    }
+    return NULL;
+}
 
 static const uint16_t wallet_commands[] = {
     WALLET_PUT_BALANCE,
