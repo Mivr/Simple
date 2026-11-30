@@ -173,6 +173,8 @@ c_test(name = "app_access_open_test", srcs = ["tests/app_access_open_test.c", "t
 
 c_test(name = "app_access_test", srcs = ["tests/app_access_test.c", "tests/netreg.c"], deps = _NET_DEPS)
 
+c_test(name = "app_access_reader_test", srcs = ["tests/app_access_reader_test.c", "tests/netreg.c"], deps = _NET_DEPS)
+
 c_test(name = "app_access_log_test", srcs = ["tests/app_access_log_test.c", "tests/netreg.c"], deps = _NET_DEPS)
 
 c_test(name = "app_no_access_test", srcs = ["tests/app_no_access_test.c", "tests/noaccessreg.c"], deps = _NET_DEPS)

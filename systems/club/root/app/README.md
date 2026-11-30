@@ -90,7 +90,7 @@ itself, so it must not be moved after `app_open`. Only the binary's main file de
 | `hub_t` | about 24 KiB |
 | tool contexts (`APP_TOOLCTX_BYTES`, ruling 35) | 1,048,576 |
 | token check scratch (`TOKENCHECK_SCRATCH_BYTES`: claims, signature, RSA work; also the claims scratch of log mode) and email (`APP_EMAIL_MAX` + 1) | 37,376 + 255 |
-| `tokencheck_result_t`, copies of `ACCESS_ISSUER` and `ACCESS_AUDIENCE`, one log line (`APP_ACCESS_LINE_MAX`) | 408 + 261 + 128 + 768 |
+| `tokencheck_result_t`, copies of `ACCESS_ISSUER`, `ACCESS_AUDIENCE` and `ACCESS_READER_CLIENT_ID`, one log line (`APP_ACCESS_LINE_MAX`) | 536 + 261 + 128 + 129 + 768 |
 
 ## app_open
 
@@ -134,6 +134,7 @@ Configuration, read from the credentials file at `app_open` and copied into `app
 | `ACCESS_ISSUER` | `https://` and a host (`keywire_issuer_host`) | refused | `the credentials file lacks ACCESS_ISSUER` / `ACCESS_ISSUER must be https:// followed by a host name` |
 | `ACCESS_AUDIENCE` | 1..128 bytes of 0x21..0x7E | refused | `the credentials file lacks ACCESS_AUDIENCE` / `ACCESS_AUDIENCE must be 1 to 128 printable ASCII characters` |
 | `ACCESS_MODE` | exactly `log` or `enforce` | `enforce` | `ACCESS_MODE must be log or enforce` |
+| `ACCESS_READER_CLIENT_ID` | 1..128 bytes of 0x21..0x7E: the client id of the invoice reader's service token | no service token is a caller | `ACCESS_READER_CLIENT_ID must be 1 to 128 printable ASCII characters` |
 
 The keys are checked in this order, then the registry (`the access adapter is not registered`). The texts never
 hold a value; `clubd` prints them after `clubd: ` and exits 1. Without any credentials file `app_open` is
@@ -150,7 +151,8 @@ Then one log line (below), then by mode:
 | Class of the verdict | `enforce` | `log` |
 |---|---|---|
 | no header | no caller | as before: no caller |
-| `PASS` | caller = the verified `email` | as before: the unchecked `email` claim (`claims_string`) |
+| `PASS`, email identity | caller = the verified `email`; an email equal to `invoice-reader@service.invalid` (ASCII case ignored): no caller, `admit`: `Refused: this sign-in email is reserved for a service.` | as before: the unchecked `email` claim (`claims_string`) |
+| `PASS`, service identity | client id byte-equal to `ACCESS_READER_CLIENT_ID`: caller = `invoice-reader@service.invalid`, added if new as the person `Invoice reader`; any other client id or no key: no caller, `admit`: `Refused: this service token is not allowed here.` | as before: no `email` claim, no caller |
 | `FORGED` (shape, algorithm, kid form, signature, issuer, audience, time claims' form) | `403`, no body; routing and MCP are not run, for every method | as before |
 | `UNCHECKABLE` (no keys, unknown kid, unsynced clock, internal) | no caller, `admit`: `Refused: the server cannot check sign-ins right now. Try again in a minute.` | as before |
 | `STALE` (expired, not yet valid, 60 s allowance) | no caller, `admit`: `Refused: the sign-in has expired or is not valid yet. Sign in again, then retry.` | as before |
@@ -164,16 +166,21 @@ check (`result_`) and the claims scratch are zeroed after each request; nothing 
 Through the port set with `app_use_log` (kept across opens; `clubd` binds it to standard error):
 
 ```
-clubd: access <log|enforce> verdict=<word> kid=<kid|-> exp_in=<seconds|-> email=<yes|no> suppressed=<n>
+clubd: access <log|enforce> verdict=<word> kid=<kid|-> exp_in=<seconds|-> email=<yes|no>[ service=yes] suppressed=<n>
 clubd: access keys <ok|failed: <words>> http=<status> keys=<n> skipped=<s> dropped=<d> kids=<kid>,<kid>|-
 ```
 
 The first, one per request that carried the header, at most `APP_ACCESS_LOG_LINES` (10) per
 `APP_ACCESS_LOG_WINDOW_MS` (60,000) of the monotonic clock set with `app_use_clocks` (none set: time 0); the lines
 over that are counted and the next line printed carries the count. `kid` is the token's kid when well formed,
-`exp_in` is `exp` minus now when `exp` was read, `email` is whether the verdict is `ok`. The second after every
+`exp_in` is `exp` minus now when `exp` was read, `email=yes` is a verdict `ok` with an email identity, `email=no service=yes` a verdict `ok` with a service token's
+client id, `email=no` anything else. The second after every
 call of the access adapter, with the outcome words of `synctool`. Never logged: the token or a segment of it, the
-email, any other claim value, `ACCESS_ISSUER`, `ACCESS_AUDIENCE`.
+email, the client id, any other claim value, `ACCESS_ISSUER`, `ACCESS_AUDIENCE`, `ACCESS_READER_CLIENT_ID`.
+
+The invoice reader (`plan/wave3.md` sections 4 and 10) is an ordinary person: the same `admit`, rights and
+`PEOPLE_CAP` refusal; its calls are recorded in `CLUB_CALLED` under its person id like anyone's. An existing person
+with the reader email is the reader whatever its current name.
 
 ## The caller
 
@@ -388,7 +395,11 @@ to 16 bits, none after a transport failure), `app_net_guard_test` (requests answ
   reaches the fake as the read of its row, then the guarded `UPDATE ... WHERE id = ? AND status = 'active'` (15 s
   budget), and ends applied; a 401 shows as `the credentials were refused` with no key value in the answer.
 - Access (access.md 6.4): `tests/accessfx.c` holds the public 2048- and 4096-bit test moduli as two invented key
-  documents and five tokens signed by `systems/club/access/tokencheck/tests` (copied, never a private key);
+  documents and eight tokens signed by `systems/club/access/tokencheck/tests` (copied, never a private key: the
+  email tokens `ok_2048`, `ok_4096`, `forged_attacker`, `alg_none`, `email_missing`, and `ok_service` (the reader's
+  client id), `ok_service_128` (another), `ok_both`); plus `fxa_doc_reserved` and `fxa_token_reserved_email` (email
+  `Invoice-Reader@service.invalid`), signed with one throw-away 2048-bit key (kid `3f6b8d20`, OpenSSL 3.5.5) whose
+  private half was deleted when the token was made;
   `tests/accessrun.c` opens an app with a log capture and builds requests. The HTTPS fake answers the key fetch
   (`GET https://club-team.example.net/cdn-cgi/access/certs`) on its own, outside its script, so every scripted test
   keeps its order. `app_access_open_test` (each `APP_E_ACCESS` case, the mode default, the start fetch and its line,
@@ -396,7 +407,10 @@ to 16 bits, none after a transport failure), `app_net_guard_test` (requests answ
   without body on `initialize`, `tools/list` and `tools/call`, the three `admit` texts, expiry edges, an unknown kid
   and the one-a-minute trigger, a withdrawn key, a start without network, no check inside an exchange, replay),
   `app_access_log_test` (log mode answers as before for every verdict, the line forms, no token, email or claim
-  bytes in any line, the limiter and `suppressed`), `app_no_access_test` (`tests/noaccessreg.c`: no access adapter).
+  bytes in any line, the limiter and `suppressed`), `app_access_reader_test` (the reader's token writes as `Invoice
+  reader` in `CLUB_CALLED` and reuses the person, another client id and an absent key are refused with no write, email
+  tokens unchanged beside it, the reserved email refused, the three line forms without client id or reader email,
+  the key's limits at open), `app_no_access_test` (`tests/noaccessreg.c`: no access adapter).
 - Adaptations the start-up rule forced on the older tests: every opened app is given `ACCESS_MODE=log` with an
   invented issuer and audience (`fx_access_log`, `fx_credentials_with_access`); the invented registries
   (`appreg.c`, `netreg.c`, `clubd/tests/loopreg.c`) gain `keysync_module` and `access_adapter`; tests that drive the

@@ -248,7 +248,7 @@ On `OK` with an email, `out->identity == TOKENCHECK_IDENTITY_EMAIL`; on every ot
 token as `PASS` with an empty email and refuses it with "no usable email address", as it did before (its access
 log line says `verdict=ok ... email=yes` until rule 6 below).
 
-**Phase 2 (after the task now editing `systems/club/root/app` merges; paths `systems/club/root/app/**` only).**
+**Phase 2 (T302-service, done after T302-registry; paths `systems/club/root/app/**` only).**
 Constants (in `src/access.c` and `src/caller.c`, or one shared `static const` in `src/internal.h`):
 
 | Name | Value |
@@ -269,8 +269,8 @@ Rules:
    access_reader_[TOKENCHECK_CLIENT_ID_BYTES]`, `size_t access_reader_len_`), like the issuer and audience, so
    `app_forget_credentials` does not change it; `app_access_reset` clears it.
 2. Enforce, `PASS` (`src/access.c`, `take_checked_email` becomes `take_checked_identity`), by `result_.identity`:
-   - `TOKENCHECK_IDENTITY_EMAIL`: as today, except an email equal to the reader email (`people_email_equal`,
-     ASCII case-insensitive) is refused with the reserved-email text and no caller.
+   - `TOKENCHECK_IDENTITY_EMAIL`: as today, except an email equal to the reader email (ASCII case-insensitive,
+     compared in `src/access.c`: `people_email_equal` is internal to `people`) is refused with the reserved-email text and no caller.
    - `TOKENCHECK_IDENTITY_SERVICE`: a reader is configured and `client_id_len == access_reader_len_` and the bytes are
      equal: the caller's email is the reader email (`email_`, `n_email_`, `has_email_`) and the new `bool
      caller_is_reader_` is set (cleared with `has_email_` in `app_check_caller`). Any other client id, or none
@@ -293,10 +293,12 @@ Tests (phase 2): `tests/accessfx.c`, `tests/accessfx.h` recopy the two key docum
 and `tkfx_n_k4096` from `systems/club/access/tokencheck/tests/tk_moduli.c`) and the five tokens from the regenerated
 tokencheck fixture (`ok_2048`, `ok_4096`, `forged_attacker`, `alg_none`, `email_missing`: its keys
 changed in phase 1, so the old copies no longer match it), and add `ok_service` (client id
-`4c3b2a19f8e7d6c5b4a3928170f6e5d4.access`), `ok_service_128` (another client id) and `ok_both`; `tests/accessrun.c`
-a credentials helper with `ACCESS_READER_CLIENT_ID`. Cases: `app_access_open_test` (absent, empty-line refused by the
-credentials parser, 129 bytes, a space: `APP_ACCESS_BAD_READER`); `app_access_test` (the configured client id writes
-and the `CLUB_CALLED` record names the person "Invoice reader" with the reader email, a second call reuses it;
-`ok_service_128` and a reader not configured give the other-service-token text with no write; `ok_both` is Ana; an
-email token carrying the reader email gets the reserved-email text); `app_access_log_test` (the three line forms, no
-client id bytes in any line); `app_credentials_test` only if it pins the key count.
+`4c3b2a19f8e7d6c5b4a3928170f6e5d4.access`), `ok_service_128` (another client id) and `ok_both`, plus a key document
+and a token with the email `Invoice-Reader@service.invalid` signed by one throw-away key of the app's own (the
+tokencheck fixture has no such token); `tests/accessrun.c` `fxa_open_with` (extra credential lines). Cases, all in the new
+`tests/app_access_reader_test.c`: the configured client id writes and the `CLUB_CALLED` record names the person
+"Invoice reader" with the reader email, a second call reuses it; `ok_service_128` and a reader not configured give
+the other-service-token text with no write; `ok_both` is Ana; an email token carrying the reader email gets the
+reserved-email text; the three line forms with no client id or reader email in any line; the key at open (1, 128
+and punctuation open; 129 bytes, a space, a tab, DEL, UTF-8: `APP_ACCESS_BAD_READER`; empty is refused by the
+credentials parser). The existing access tests are unchanged.

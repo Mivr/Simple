@@ -12,6 +12,7 @@ static const char k_no_people[] = "Refused: this server has no people list.";
 static const char k_bad_email[] = "Refused: the sign-in email cannot be used here.";
 static const char k_list_full[] = "Refused: the caller could not be added to the people list, because it is full.";
 static const char k_not_added[] = "Refused: the caller could not be added to the people list.";
+static const char k_reader_name[] = "Invoice reader";
 
 void app_take_unchecked_email(app_t *a, core_str_t token) {
     core_str_t claim = {k_email_claim, sizeof k_email_claim - 1u};
@@ -33,6 +34,10 @@ static core_str_t local_part(core_str_t email) {
     return email;
 }
 
+static core_str_t caller_name(const app_t *a, core_str_t email) {
+    return a->caller_is_reader_ ? (core_str_t){k_reader_name, sizeof k_reader_name - 1u} : local_part(email);
+}
+
 static const char *add_caller(app_t *a, const people_slice_t *people, core_str_t email) {
     hub_out_t out = app_plain_out(a);
     ev_t command;
@@ -42,7 +47,7 @@ static const char *add_caller(app_t *a, const people_slice_t *people, core_str_t
     if (people_count(people) >= PEOPLE_CAP) {
         return k_list_full;
     }
-    if (!people_make_add(&command, email, local_part(email))) {
+    if (!people_make_add(&command, email, caller_name(a, email))) {
         return k_bad_email;
     }
     app_count_run(a, hub_run(&a->hub_, &command, &out, NULL));

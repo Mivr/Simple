@@ -91,7 +91,8 @@ typedef enum {
     APP_ACCESS_BAD_MODE,
     APP_ACCESS_BAD_ISSUER,
     APP_ACCESS_BAD_AUDIENCE,
-    APP_ACCESS_NOT_REGISTERED
+    APP_ACCESS_NOT_REGISTERED,
+    APP_ACCESS_BAD_READER
 } app_access_problem_t;
 
 typedef struct {
@@ -181,6 +182,7 @@ typedef struct {
     app_access_problem_t access_problem_;
     bool access_started_;
     tokencheck_result_t result_;
+    size_t access_reader_len_;
     size_t session_at_[APP_ADAPTERS_MAX];
     club_net_wanted_t net_queue_[APP_ADAPTERS_MAX];
     size_t n_net_;
@@ -197,6 +199,7 @@ typedef struct {
     uint16_t toolset_;
     uint16_t tool_;
     bool has_email_;
+    bool caller_is_reader_;
     bool in_call_;
     bool written_;
     bool dead_;
@@ -211,6 +214,7 @@ typedef struct {
     char email_[APP_EMAIL_MAX + 1];
     char access_issuer_[TOKENCHECK_ISSUER_MAX];
     char access_audience_[TOKENCHECK_AUDIENCE_MAX];
+    char access_reader_[TOKENCHECK_CLIENT_ID_BYTES];
     char access_line_[APP_ACCESS_LINE_MAX];
     char inbox_[APP_INBOX_CAP];
     char text_[APP_TEXT_CAP];

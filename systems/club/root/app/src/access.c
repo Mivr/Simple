@@ -9,11 +9,17 @@ static const char k_token_header[] = "Cf-Access-Jwt-Assertion";
 static const char k_mode_key[] = "ACCESS_MODE";
 static const char k_issuer_key[] = "ACCESS_ISSUER";
 static const char k_audience_key[] = "ACCESS_AUDIENCE";
+static const char k_reader_key[] = "ACCESS_READER_CLIENT_ID";
+static const char k_reader_email[] = "invoice-reader@service.invalid";
 static const char k_mode_log[] = "log";
 static const char k_mode_enforce[] = "enforce";
 static const char k_cannot_check[] = "Refused: the server cannot check sign-ins right now. Try again in a minute.";
 static const char k_expired[] = "Refused: the sign-in has expired or is not valid yet. Sign in again, then retry.";
 static const char k_no_email[] = "Refused: the sign-in carries no usable email address.";
+static const char k_other_service[] = "Refused: this service token is not allowed here.";
+static const char k_reserved_email[] = "Refused: this sign-in email is reserved for a service.";
+
+enum { READER_FIRST_BYTE = 0x21, READER_LAST_BYTE = 0x7E, ASCII_CASE_BIT = 0x20 };
 
 static core_str_t value_of(app_t *a, const char *key, size_t key_len) {
     club_config_t config = app_config(a);
@@ -33,6 +39,33 @@ static core_str_t keep(char *dst, size_t cap, core_str_t value) {
     memset(dst, 0, cap);
     memcpy(dst, value.ptr, value.len);
     return (core_str_t){dst, value.len};
+}
+
+static bool reader_ok(core_str_t reader) {
+    if (reader.len == 0 || reader.len >= TOKENCHECK_CLIENT_ID_BYTES) {
+        return false;
+    }
+    for (size_t at = 0; at < reader.len; at++) {
+        unsigned char byte = (unsigned char)reader.ptr[at];
+        if (byte < READER_FIRST_BYTE || byte > READER_LAST_BYTE) {
+            return false;
+        }
+    }
+    return true;
+}
+
+static bool configure_reader(app_t *a) {
+    core_str_t reader = value_of(a, k_reader_key, sizeof k_reader_key - 1u);
+    memset(a->access_reader_, 0, sizeof a->access_reader_);
+    a->access_reader_len_ = 0;
+    if (reader.ptr == NULL) {
+        return true;
+    }
+    if (!reader_ok(reader)) {
+        return false;
+    }
+    a->access_reader_len_ = keep(a->access_reader_, sizeof a->access_reader_, reader).len;
+    return true;
 }
 
 static bool registered(app_t *a) {
@@ -74,6 +107,9 @@ static app_access_problem_t configure(app_t *a) {
     if (!tokencheck_config_ok(&a->access_config_)) {
         return APP_ACCESS_BAD_AUDIENCE;
     }
+    if (!configure_reader(a)) {
+        return APP_ACCESS_BAD_READER;
+    }
     return registered(a) ? APP_ACCESS_FINE : APP_ACCESS_NOT_REGISTERED;
 }
 
@@ -110,22 +146,61 @@ static void trigger(app_t *a, tokencheck_verdict_t verdict) {
     }
 }
 
-static void take_checked_email(app_t *a) {
-    size_t len = a->result_.email_len;
-    if (len == 0 || len > APP_EMAIL_MAX) {
+static void take_email(app_t *a, core_str_t email) {
+    memcpy(a->email_, email.ptr, email.len);
+    a->email_[email.len] = '\0';
+    a->n_email_ = email.len;
+    a->has_email_ = true;
+}
+
+static char lower_ascii(char letter) {
+    return letter >= 'A' && letter <= 'Z' ? (char)(letter | ASCII_CASE_BIT) : letter;
+}
+
+static bool is_reader_email(core_str_t email) {
+    if (email.len != sizeof k_reader_email - 1u) {
+        return false;
+    }
+    for (size_t at = 0; at < email.len; at++) {
+        if (lower_ascii(email.ptr[at]) != k_reader_email[at]) {
+            return false;
+        }
+    }
+    return true;
+}
+
+static void take_service(app_t *a) {
+    core_str_t client_id = {a->result_.client_id, a->result_.client_id_len};
+    core_str_t reader = {a->access_reader_, a->access_reader_len_};
+    if (reader.len == 0 || !core_str_eq(client_id, reader)) {
+        a->access_refusal_ = k_other_service;
+        return;
+    }
+    take_email(a, (core_str_t){k_reader_email, sizeof k_reader_email - 1u});
+    a->caller_is_reader_ = true;
+}
+
+static void take_checked_identity(app_t *a) {
+    core_str_t email = {a->result_.email, a->result_.email_len};
+    if (a->result_.identity == TOKENCHECK_IDENTITY_SERVICE) {
+        take_service(a);
+        return;
+    }
+    if (a->result_.identity != TOKENCHECK_IDENTITY_EMAIL || email.len == 0 || email.len > APP_EMAIL_MAX) {
         a->access_refusal_ = k_no_email;
         return;
     }
-    memcpy(a->email_, a->result_.email, len);
-    a->email_[len] = '\0';
-    a->n_email_ = len;
-    a->has_email_ = true;
+    if (is_reader_email(email)) {
+        a->access_refusal_ = k_reserved_email;
+        return;
+    }
+    take_email(a, email);
 }
 
 static bool admit_by_class(app_t *a, tokencheck_class_t class) {
     switch (class) {
     case TOKENCHECK_PASS:
-        take_checked_email(a);
+        take_checked_identity(a);
         return true;
     case TOKENCHECK_FORGED:
         return false;
@@ -155,6 +230,7 @@ bool app_check_caller(app_t *a) {
     tokencheck_verdict_t verdict;
     bool admitted;
     a->has_email_ = false;
+    a->caller_is_reader_ = false;
     a->n_email_ = 0;
     a->access_refusal_ = NULL;
     if (token.ptr == NULL) {
@@ -178,6 +254,9 @@ void app_access_reset(app_t *a) {
     a->access_suppressed_ = 0;
     a->access_window_ms_ = 0;
     memset(&a->access_config_, 0, sizeof a->access_config_);
+    memset(a->access_reader_, 0, sizeof a->access_reader_);
+    a->access_reader_len_ = 0;
+    a->caller_is_reader_ = false;
     memset(&a->result_, 0, sizeof a->result_);
 }
 

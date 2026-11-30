@@ -11,6 +11,7 @@ static const char *const k_problems[] = {
     [APP_ACCESS_BAD_ISSUER] = "ACCESS_ISSUER must be https:// followed by a host name",
     [APP_ACCESS_BAD_AUDIENCE] = "ACCESS_AUDIENCE must be 1 to 128 printable ASCII characters",
     [APP_ACCESS_NOT_REGISTERED] = "the access adapter is not registered",
+    [APP_ACCESS_BAD_READER] = "ACCESS_READER_CLIENT_ID must be 1 to 128 printable ASCII characters",
 };
 
 static const char *const k_outcome_words[] = {
@@ -93,6 +94,16 @@ static void put_exp_in(core_buf_t *line, const app_t *a) {
     }
 }
 
+static const char *identity_words(tokencheck_verdict_t verdict, const tokencheck_result_t *result) {
+    if (verdict != TOKENCHECK_OK) {
+        return " email=no suppressed=";
+    }
+    if (result->identity == TOKENCHECK_IDENTITY_SERVICE) {
+        return " email=no service=yes suppressed=";
+    }
+    return result->identity == TOKENCHECK_IDENTITY_EMAIL ? " email=yes suppressed=" : " email=no suppressed=";
+}
+
 void app_access_log_request(app_t *a, tokencheck_verdict_t verdict) {
     core_buf_t line;
     if (!may_log(a) || !core_buf_init(&line, a->access_line_, sizeof a->access_line_)) {
@@ -107,7 +118,7 @@ void app_access_log_request(app_t *a, tokencheck_verdict_t verdict) {
         core_buf_put_char(&line, '-');
     }
     put_exp_in(&line, a);
-    put_text(&line, verdict == TOKENCHECK_OK ? " email=yes suppressed=" : " email=no suppressed=");
+    put_text(&line, identity_words(verdict, &a->result_));
     core_buf_put_u64(&line, a->access_suppressed_);
     a->access_suppressed_ = 0;
     say(a, &line);

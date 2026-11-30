@@ -54,13 +54,17 @@ void fxa_prepare(app_t *a) {
     app_use_log(a, (app_log_t){NULL, keep_line});
 }
 
-bool fxa_open(app_t *a, const char *mode, app_replay_t *replayed) {
+bool fxa_open_with(app_t *a, const char *mode, const char *extra, app_replay_t *replayed) {
     if (!fx_start()) {
         return false;
     }
     fx_set_now(FXA_NOW);
     fxa_prepare(a);
-    return fx_credentials_with_access(a, mode, "") && app_open(a, fx_fs(), NULL, 0, replayed) == APP_OK;
+    return fx_credentials_with_access(a, mode, extra) && app_open(a, fx_fs(), NULL, 0, replayed) == APP_OK;
+}
+
+bool fxa_open(app_t *a, const char *mode, app_replay_t *replayed) {
+    return fxa_open_with(a, mode, "", replayed);
 }
 
 const char *fxa_header(const char *token) {
