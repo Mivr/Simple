@@ -47,7 +47,7 @@ static const club_reactor_t viva_reactors[] = {
         .emits = viva_done_emits,
         .n_emits = (uint8_t)(sizeof(viva_done_emits) / sizeof(viva_done_emits[0])),
         .max_emit = VIVA_DONE_MAX_EMIT,
-        .rank = CLUB_RANK_DOMAIN,
+        .rank = CLUB_RANK_SYNC,
         .name = "viva.sync_done",
     },
 };

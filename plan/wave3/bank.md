@@ -80,8 +80,8 @@ given to a reactor, and NULL arguments produce nothing. A command whose payload 
 refused `BAD_FIELD`. Rejections are facts (`plan/wave2.md` rule 1) and are folded only as a counter.
 
 The bank also emits the signal `NOTIFY_RAISE` (`CLUB_BASE_NOTIFY + CLUB_SIGNALS_AT`, payload of `plan/wave3.md`
-section 3) from its watch reactor (6.5). The stub lists the id as that expression; the implementer uses the name
-from the notify header once T300-notify is merged.
+section 3, with `raised_utc`) from its watch reactor (6.5). The stub lists the id as that expression; the
+implementer uses the name from `systems/club/notify/alerts/alerts.h` once T300-notify is merged.
 
 ## 4. `cardpay`: the mirror of Viva card sales
 
@@ -355,13 +355,14 @@ both bank conditions of ruling 3 and raises at most one notification per tick (`
 
 1. **Overdue request.** For `r = payreq_next_overdue(payreq, today, r)` from 0 while `r != 0`: the first `r` for
    which `notify_raised(notify, NOTIFY_KIND_PAYMENT_OVERDUE, club_id_from_u32(r))` is false is raised:
-   `{kind 0x0C01, subsystem 0x0C, night 0, subject club_id_from_u32(r), amount_cents = the request's amount, title
-   "Payment <r> overdue"}`.
+   `{kind 0x0C01, subsystem 0x0C, night 0, raised_utc = now, subject club_id_from_u32(r), amount_cents = the
+   request's amount, title "Payment <r> overdue"}`.
 2. **Card gap.** Else for night N from `tonight - PAYREQ_GAP_LOOKBACK_NIGHTS` (14) up to `tonight - 1`, ascending:
    the first N with `cardpay_gap(cardpay, sales, N, &gap)` true and `notify_raised(notify, NOTIFY_KIND_CARD_GAP,
-   club_id_from_u32(N))` false is raised: `{kind 0x0C02, subsystem 0x0C, night N, subject
-   club_id_from_u32((uint32_t)N), amount_cents gap, title "Card gap <YYYY-MM-DD>"}`.
-3. Otherwise nothing. Titles are ASCII, zero padded to 32 bytes.
+   club_id_from_u32(N))` false is raised: `{kind 0x0C02, subsystem 0x0C, night N, raised_utc = now,
+   subject club_id_from_u32((uint32_t)N), amount_cents gap, title "Card gap <YYYY-MM-DD>"}`.
+3. Otherwise nothing: at most one raise per tick (`plan/wave3.md` section 3). Titles are ASCII, zero padded to 32
+   bytes.
 
 `payreq_next_overdue(p, today, after)`: the lowest id above `after` with status `REQUESTED` and `due_day < today`
 (the request is overdue from the day after its due date); 0 when none. The look-back of 14 nights keeps the first
@@ -388,10 +389,9 @@ and `bank.watch` (6.5).
 ## 7. Fan-out and composition
 
 - W(`CLUB_TICK`) gains 2 from `bank.watch`: `1 x (1 + W(NOTIFY_RAISE))` with `W(NOTIFY_RAISE)` = 1 if notify's
-  reactor emits one fact. With wave 2's 12 and the viva tick reactor's 2 (`viva.md` 3), the hub's limit of 16 is
-  reached exactly. Open question 1.
-- `NOTIFY_RAISE` must be consumed by a reactor whose rank is above `CLUB_RANK_DOMAIN` (rxwire check 7), because
-  `bank.watch` emits it at rank domain.
+  reactor emits one fact. With wave 2's 12 and the viva tick reactor's 2 (`viva.md` 3) that is 16, within the
+  limit of 32 that wave 3 ruling 7 sets (`RX_CASCADE_CAP`, `RX_EFFECTS_CAP`, task T301-rx).
+- `NOTIFY_RAISE` is consumed by notify's reactor at rank 4 (ruling 6), above every raiser.
 - Commands from `viva_parse`: W(`cardpay.put_sale`) = 1, W(`wallet.put_beneficiary`) = 8.
 - New modules for the registry, at the end (ruling 18): `cardpay_module`, `wallet_module`, `payreq_module`; toolset
   `banktool_toolset` (name `bank`). Slices: 4 (1.34 MB together).
@@ -434,7 +434,8 @@ Until S1 and S2 are merged, `cardpay_match_night` cannot be implemented beyond t
   where state is `open`, `open, OVERDUE` (today after the due date), `paid <paid date> (marked by <person>
   <time>)` or `cancelled (by <person> <time>)`; beneficiary is the saved beneficiary's friendly name, then `(saved
   as <beneficiary name>)` when that differs, from `wallet_payee_by_iban`, or `not saved in Viva`; an incomplete
-  reason shows `(reason incomplete)`.
+  reason shows `(reason incomplete)`. When `invoices_of_request` returns invoices, ` | invoices <i>, <j>` is added
+  after the reason (ascending ids).
 - Block P, what to enter in the Viva app (exactly these lines, two spaces in front):
   ```
     Beneficiary: <friendly name> (saved as <beneficiary name>), IBAN <iban>
@@ -708,8 +709,8 @@ summer and winter; a `c_fuzz` target over the argument JSON of all six tools.
 | T300-sales | `systems/club/money/sales/**` | change S1, S2 of section 8 |
 | T301-cardpay | `systems/club/bank/cardpay/**` | `sales` header (S1, S2 for the match tests); `eutime`; `hub` for tests |
 | T301-wallet | `systems/club/bank/wallet/**` | kit; `hub` for tests |
-| T301-payreq | `systems/club/bank/payreq/**` | cardpay, wallet headers; notify header (`notify_raised`, `NOTIFY_RAISE` payload) from T300-notify; `textparts`, `eutime` |
-| T301-banktool | `systems/club/bank/banktool/**` | the three bank modules; `sales`; `people`; invoices header (link command, `invoices_exists`, `invoices_iban`, `invoices_gross_cents`) from T300-invoices; `jdom`, `eutime` |
+| T301-payreq | `systems/club/bank/payreq/**` | cardpay, wallet headers; `systems/club/notify/alerts/alerts.h` (`notify_raised`, `NOTIFY_RAISE` payload) from T300-notify; `textparts`, `eutime` |
+| T301-banktool | `systems/club/bank/banktool/**` | the three bank modules; `sales`; `people`; invoices header (link command, `invoices_exists`, `invoices_iban`, `invoices_gross_cents`, `invoices_of_request`) from T300-invoices; `jdom`, `eutime` |
 
 Each writes its `README.md` (the parts of this file that concern it), its tests and real sources. The lead
 registers the modules and the toolset at the end of the registry.
@@ -730,20 +731,16 @@ Departures (decided here):
 
 Open questions, each with a recommendation:
 
-1. **Tick fan-out.** `bank.watch` (2) and the viva tick reactor (2) bring W(`CLUB_TICK`) to 16, the hub's limit;
-   `invoices` will add 2 more. *Recommendation:* the root sends a second signal once a minute (`CLUB_MINUTE`, root
-   id 0x0F03, same payload as `CLUB_TICK`) and every notification watcher consumes it instead of `CLUB_TICK`; a
-   minute is fine for overdue and gap checks. Alternatively raise `RX_CASCADE_CAP` and `RX_EFFECTS_CAP` to 32.
-2. **Card payment of a suggested line.** On the till, the card pay type starts tap-on-phone, so ringing up a
+Answered by the lead (wave 3 rulings 6 to 9): the tick caps go to 32; notify is `alerts` at rank 4; the `sales`
+change of section 8 is accepted (T300-sales); invoices adds `invoices_of_request` and re-linking after a
+cancelled request; slice memory is 32 MiB.
+
+1. **Card payment of a suggested line.** On the till, the card pay type starts tap-on-phone, so ringing up a
    suggested line "paid by card" may charge the guest's card again (the till's card pay type is wired to the tap-on-phone terminal).
    *Recommendation:* the owner adds a card pay type without the Viva link in the I-Cash back office before anyone
    uses the suggestions; the tool text stays "paid by card", and the owner agrees the practice with the accountant.
-3. **Refunds on Viva.** Only finished charges (type 5) count; a refunded charge (status R) stops counting, and other
+2. **Refunds on Viva.** Only finished charges (type 5) count; a refunded charge (status R) stops counting, and other
    rows show as "not counted". *Recommendation:* keep; item 4 of the viva live checklist confirms how a refund
    looks.
-4. **Invoices of a request.** `list_payment_requests` would show the invoices a request settles if `invoices`
-   offered `size_t invoices_paid_by_request(const invoices_slice_t *s, uint32_t request, uint32_t *out, size_t
-   cap)`. *Recommendation:* the invoices designer adds it; banktool shows `invoices <i>, <j>` in line R then.
-   Also: a link to a cancelled request must not block linking the invoice to a new request.
-5. **Wallet transactions** may include one fee row per card sale, which would fill 4,096 in weeks.
+3. **Wallet transactions** may include one fee row per card sale, which would fill 4,096 in weeks.
    *Recommendation:* decide capacity and filters when the credentials arrive and real rows can be seen.

@@ -65,13 +65,12 @@ No reactor of any module may list a `viva.*` signal in `in` (as for `icash.*`). 
 - reactor `viva.sync_tick`: `viva_react_tick`, rank `CLUB_RANK_SYNC`, `in` = {`CLUB_TICK`, `CLUB_SYNC_NOW`},
   `reads` = {`VIVA_SLICE`, `CARDPAY_SLICE`, `WALLET_SLICE`, `CLUB_SLICE_CALENDAR`}, `emits` = {`viva.started`,
   `viva.ended`, `viva.sync_requested`, `CLUB_NET_WANTED`}, `max_emit` `VIVA_TICK_MAX_EMIT` = 2;
-- reactor `viva.sync_done`: `viva_react_done`, rank `CLUB_RANK_DOMAIN`, `in` = {`CLUB_NET_DONE`}, `reads` =
+- reactor `viva.sync_done`: `viva_react_done`, rank `CLUB_RANK_SYNC`, `in` = {`CLUB_NET_DONE`}, `reads` =
   {`VIVA_SLICE`, `CLUB_SLICE_NOTIFY`}, `emits` = {`viva.ended`, `NOTIFY_RAISE`}, `max_emit` `VIVA_DONE_MAX_EMIT` = 2.
 
 Two reactors, so that `NOTIFY_RAISE` (consumed by notify's reactor) does not enter the tick's fan-out: W(`CLUB_TICK`)
-gains 2, W(`CLUB_NET_DONE`) gains `2 x (1 + W(NOTIFY_RAISE))` = 4 (total 12 with the three wave 2 adapters). The done
-reactor has rank domain, not sync (a departure from `plan/wave2.md` rule 4): it consumes only a root input, and its
-`NOTIFY_RAISE` must reach a consumer of higher rank (rxwire check 7); at rank domain, notify can sit at rank sync.
+gains 2, W(`CLUB_NET_DONE`) gains `2 x (1 + W(NOTIFY_RAISE))` = 4 (total 12 with the three wave 2 adapters), within
+the caps of 32 (wave 3 ruling 7). Notify's reactor has rank 4 (ruling 6), above both reactors.
 Slices `CLUB_SLICE_VIVA + 1 .. + 3` stay unused.
 
 `viva_adapter`: name `viva`, id `CLUB_ADAPTER_VIVA` (4), `sync_slice` `VIVA_SLICE`, `session_bytes` 4,192, `build`
@@ -259,8 +258,8 @@ null 0), `userDescription` else `counterPart` (string, cut to 20 bytes) -> `wall
    `done_arg` zero and op 1..3; `ACCOUNT_OFF` for the same with op 4; else `NONE`.
 2. Then, when the outcome is not OK, the note is `NONE`, `viva_failing_due(sync, done.now_utc)` (= `failing_since_utc
    > 0` and `now - failing_since_utc >= VIVA_FAILING_S`, 24 h) and `notify_raised(notify,
-   NOTIFY_KIND_ADAPTER_FAILING, subject)` is false: `NOTIFY_RAISE {kind 0x0D01, subsystem 0x0D, night 0, subject,
-   amount 0, title "Viva sync failing"}` with `subject` = `viva_failing_subject(failing_since_utc)`:
+   NOTIFY_KIND_ADAPTER_FAILING, subject)` is false: `NOTIFY_RAISE {kind 0x0D01, subsystem 0x0D, night 0,
+   raised_utc = done.now_utc, subject, amount 0, title "Viva sync failing"}` (at most one raise per input) with `subject` = `viva_failing_subject(failing_since_utc)`:
    `club_id_from_u32(CLUB_ADAPTER_VIVA)` and bytes 4..7 = `eutime_local_day(failing_since_utc)` as a little-endian
    int32. One notification per failure episode (departure 1).
 
@@ -452,7 +451,7 @@ False for NULL arguments. Otherwise `last_ok_utc`, `last_failure_utc`, `last_out
 | task | paths | depends on |
 |---|---|---|
 | T301-vivawire | `systems/club/viva/vivawire/**` | `cardpay`, `wallet` headers; `jpull`, `eutime`, `pct`; base64 written inside the module |
-| T301-vivasync | `systems/club/viva/vivasync/**` | vivawire header; `cardpay`, `wallet`, `cal` implemented for the hub tests; notify header (`notify_raised`, `NOTIFY_RAISE`) |
+| T301-vivasync | `systems/club/viva/vivasync/**` | vivawire header; `cardpay`, `wallet`, `cal` implemented for the hub tests; `systems/club/notify/alerts/alerts.h` (`notify_raised`, `NOTIFY_RAISE`) |
 | T301-vivajoint | `systems/club/viva/joint/**` | both merged |
 
 The lead registers `vivasync_module` and `viva_adapter` at the end of the registry and passes the adapter to
@@ -478,17 +477,15 @@ Departures (decided here):
 1. **The subject of `NOTIFY_KIND_ADAPTER_FAILING`** is the adapter id plus the local day the failure began (bytes
    4..7), not the adapter id alone: "one notification per (kind, subject), ever" would otherwise allow a single
    notification for the adapter's whole life. The lead confirms or changes `plan/wave3.md` section 8.
-2. **`viva_react_done` has rank domain** (9.1, section 3), and the module has two reactors, to keep `NOTIFY_RAISE`
-   out of the tick's fan-out.
+2. The module has two reactors (section 3), to keep `NOTIFY_RAISE` out of the tick's fan-out.
 3. Credentials keys: `VIVA_ACCOUNT_CLIENT_ID` / `_SECRET` as `plan/wave3.md` ruling 5 names them.
 4. The mark of finished card sales is stored in `bank` (`cardpay.put_taken_up_to`), not in the sync slice, as
    `sales.taken_up_to` is for I-Cash.
 
 Open questions, each with a recommendation:
 
-1. **Tick fan-out** (bank open question 1). *Recommendation:* a once-a-minute root signal for notification checks.
-2. **Raise "adapter failing" for "not configured"?** A deployment without the Viva keys would otherwise notify every
+Answered by the lead: tick caps 32 (ruling 7), notify `alerts` at rank 4 (ruling 6).
+
+1. **Raise "adapter failing" for "not configured"?** A deployment without the Viva keys would otherwise notify every
    day. *Recommendation:* no; `get_sync_status` shows "not configured".
-3. **Notify's reactor rank** must be above `CLUB_RANK_DOMAIN` (both bank raisers emit at rank domain).
-   *Recommendation:* `CLUB_RANK_SYNC` for notify's reactor.
-4. **Demo host.** Tests use fakes; a demo account exists at Viva. *Recommendation:* no configuration key for it now.
+2. **Demo host.** Tests use fakes; a demo account exists at Viva. *Recommendation:* no configuration key for it now.
