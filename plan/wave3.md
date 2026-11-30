@@ -57,13 +57,14 @@ signal so that `notify` stays the only owner of its slice.
   | 2 | `uint8_t subsystem` | the raising subsystem, by its type base high byte |
   | 3 | `uint8_t reserved[5]` | zero |
   | 8 | `int32_t night` | the night it concerns, or 0 |
-  | 12 | `uint8_t reserved2[4]` | zero |
+  | 12 | `uint32_t raised_utc` | Unix seconds, taken from the `CLUB_TICK` (or command) being handled |
   | 16 | `uint8_t subject[16]` | the record it concerns (invoice id, transaction id, …) |
   | 32 | `int64_t amount_cents` | an amount that matters, or 0 |
   | 40 | `char title[32]` | short English title, UTF-8, zero padded |
 
 - A raising reactor emits `NOTIFY_RAISE` only while handling a command or signal of its own (rule 2 of wave 2:
-  usually `CLUB_TICK`), and lists it in its emits. It first asks `notify_raised(slice, kind, subject)` and does not
+  usually `CLUB_TICK`), and lists it in its emits. It raises **at most one notification per input**; the rest wait
+  for the next tick. `notify` keeps no clock: the time of a notification is `raised_utc`. It first asks `notify_raised(slice, kind, subject)` and does not
   raise again what was ever raised.
 - `notify`'s reactor consumes `NOTIFY_RAISE` and answers with a fact. One notification per `(kind, subject)`, ever:
   a second raise of the same pair changes nothing, even after it was marked done. Marking done is final for the
@@ -119,6 +120,9 @@ person in `CLUB_CALLED`. It holds no rights a person does not have.
    night is final, and an adapter that has failed for 24 hours.
 4. **An invoice paid in cash** is matched to a cash ledger entry, not to the bank. One invoice links to at most one
    payment request or one ledger entry; one payment request may pay several invoices of one beneficiary.
+6. **Notify lives in `systems/club/notify/alerts/alerts.h`** (module `alerts_module`); the fixed names are unchanged.
+7. **Tick budget.** `RX_CASCADE_CAP` and `RX_EFFECTS_CAP` go from 16 to 32 (platform task T301-rx), because the tick
+   already fans out to 12 events and wave 3 adds sync and raising reactors.
 5. **Secrets:** the Viva keys live only in the credentials file (`VIVA_MERCHANT_ID`, `VIVA_API_KEY`, later
    `VIVA_ACCOUNT_CLIENT_ID`, `VIVA_ACCOUNT_CLIENT_SECRET`). An IBAN is not a secret but is personal data of a
    supplier: it lives in slices, never in this repository's fixtures (invent them).
@@ -133,7 +137,7 @@ Designed in parallel; these names are fixed. Each owner may add more.
 |---|---|---|---|
 | `NOTIFY_KIND_PAYMENT_OVERDUE` | `0x0C01` | bank | payment request id (`club_id_from_u32`) |
 | `NOTIFY_KIND_CARD_GAP` | `0x0C02` | bank | the night (`club_id_from_u32` of the night) |
-| `NOTIFY_KIND_ADAPTER_FAILING` | `0x0D01` | viva sync | the adapter id |
+| `NOTIFY_KIND_ADAPTER_FAILING` | `0x0D01` | viva sync | bytes 0–3 the adapter id, bytes 4–7 the night the failing streak began |
 | `NOTIFY_KIND_INVOICE_UNPAID` | `0x0E01` | invoices | invoice id |
 
 ```c
