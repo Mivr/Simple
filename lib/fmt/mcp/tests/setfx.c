@@ -53,7 +53,7 @@ static mcp_tool_t g_repeat[3];
 static mcp_toolset_t g_sets[3];
 
 static mcp_server_t server(size_t n_toolsets) {
-    mcp_server_t srv = {s("set-server"), s("2.0.0"), s(""), g_sets, n_toolsets, NULL, NULL};
+    mcp_server_t srv = {s("set-server"), s("2.0.0"), s(""), g_sets, n_toolsets, NULL, NULL, NULL, 0};
     return srv;
 }
 

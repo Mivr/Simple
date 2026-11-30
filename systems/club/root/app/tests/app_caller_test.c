@@ -37,7 +37,7 @@ static void refused_with(ctest_t *t, core_str_t r, const char *text) {
 
 static core_str_t call_with_header(const char *header) {
     app_serve_t kind;
-    return fx_call(&g_app, header, "list_people", k_list_people, &kind);
+    return fx_act(&g_app, header, "people", "list", k_list_people, &kind);
 }
 
 static void t_a_call_without_the_token_header_is_refused(ctest_t *t) {
@@ -80,11 +80,11 @@ static void t_the_first_call_from_a_new_email_adds_the_person_exactly_once(ctest
     core_str_t r;
     size_t n;
     CHECK(t, opened());
-    r = fx_call_as(&g_app, "Ana.Example@example.com", "list_people", "{}");
+    r = fx_act_as(&g_app, "Ana.Example@example.com", "people", "list", "{}");
     CHECK_EQ_U64(t, fx_status(r), 200);
     CHECK(t, !fx_tool_error(r));
     CHECK(t, fx_text_is(r, "Active people: 1.\nperson 1: Ana.Example; email Ana.Example@example.com; active\n"));
-    r = fx_call_as(&g_app, "ana.example@EXAMPLE.com", "list_people", "{}");
+    r = fx_act_as(&g_app, "ana.example@EXAMPLE.com", "people", "list", "{}");
     CHECK(t, fx_text_starts(r, "Active people: 1.\n"));
     n = fx_read_log(g_log, FX_LOG_MAX);
     CHECK_EQ_U64(t, n, 2);
@@ -97,10 +97,10 @@ static void t_the_first_call_from_a_new_email_adds_the_person_exactly_once(ctest
 
 static void t_two_callers_are_told_apart(ctest_t *t) {
     CHECK(t, opened());
-    CHECK(t, !fx_tool_error(fx_call_as(&g_app, "ana@example.com", "list_people", "{}")));
-    CHECK(t, !fx_tool_error(fx_call_as(&g_app, "bea@example.com", "list_people", "{}")));
-    CHECK(t, !fx_tool_error(fx_call_as(&g_app, "ana@example.com", "list_people", "{}")));
-    CHECK(t, !fx_tool_error(fx_call_as(&g_app, "bea@example.com", "list_people", "{}")));
+    CHECK(t, !fx_tool_error(fx_act_as(&g_app, "ana@example.com", "people", "list", "{}")));
+    CHECK(t, !fx_tool_error(fx_act_as(&g_app, "bea@example.com", "people", "list", "{}")));
+    CHECK(t, !fx_tool_error(fx_act_as(&g_app, "ana@example.com", "people", "list", "{}")));
+    CHECK(t, !fx_tool_error(fx_act_as(&g_app, "bea@example.com", "people", "list", "{}")));
     CHECK_EQ_U64(t, people_count(people()), 2);
     CHECK_EQ_U64(t, people_by_email(people(), core_str_from_cstr("ana@example.com")), 1);
     CHECK_EQ_U64(t, people_by_email(people(), core_str_from_cstr("bea@example.com")), 2);
@@ -117,8 +117,8 @@ static void t_an_unusable_email_is_refused_without_growing_the_log(ctest_t *t) {
     };
     CHECK(t, opened());
     for (size_t i = 0; i < sizeof emails / sizeof emails[0]; i++) {
-        refused_with(t, fx_call_as(&g_app, emails[i], "list_people", "{}"), k_bad_email);
-        refused_with(t, fx_call_as(&g_app, emails[i], "list_people", "{}"), k_bad_email);
+        refused_with(t, fx_act_as(&g_app, emails[i], "people", "list", "{}"), k_bad_email);
+        refused_with(t, fx_act_as(&g_app, emails[i], "people", "list", "{}"), k_bad_email);
     }
     CHECK_EQ_U64(t, log_bytes(), DLOG_HDR_BYTES);
     CHECK_EQ_U64(t, people_count(people()), 0);
@@ -152,10 +152,10 @@ static void t_a_full_people_list_refuses_a_new_caller_and_serves_known_ones(ctes
     CHECK(t, fill_people());
     CHECK_EQ_U64(t, people_count(people()), PEOPLE_CAP);
     before = log_bytes();
-    refused_with(t, fx_call_as(&g_app, "late@example.com", "list_people", "{}"), k_list_full);
-    refused_with(t, fx_call_as(&g_app, "late@example.com", "list_people", "{}"), k_list_full);
+    refused_with(t, fx_act_as(&g_app, "late@example.com", "people", "list", "{}"), k_list_full);
+    refused_with(t, fx_act_as(&g_app, "late@example.com", "people", "list", "{}"), k_list_full);
     CHECK_EQ_U64(t, log_bytes(), before);
-    r = fx_call_as(&g_app, "p7@example.com", "list_people", "{}");
+    r = fx_act_as(&g_app, "p7@example.com", "people", "list", "{}");
     CHECK(t, !fx_tool_error(r));
     CHECK(t, fx_text_starts(r, "Active people: 128.\n"));
 }
@@ -170,7 +170,7 @@ static void t_initialize_and_tools_list_need_no_caller(ctest_t *t) {
     CHECK_EQ_I64(t, kind, APP_ANSWER);
     CHECK_EQ_U64(t, fx_status(r), 200);
     CHECK(t, fx_str_is(fx_at(json_at(fx_at(fx_at(fx_json_body(r), "result"), "tools"), 0), "name"),
-                       "list_upcoming_events"));
+                       "calendar"));
     CHECK_EQ_U64(t, log_bytes(), DLOG_HDR_BYTES);
 }
 

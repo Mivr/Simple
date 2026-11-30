@@ -15,7 +15,7 @@ static size_t round_up(size_t n) {
 
 static bool counts_fit(void) {
     size_t tools = 0;
-    if (app_n_toolsets > APP_TOOLSETS_MAX) {
+    if (app_n_toolsets > APP_TOOLSETS_MAX || app_n_families > APP_TOOLSETS_MAX) {
         return false;
     }
     for (size_t i = 0; i < app_n_toolsets; i++) {

@@ -146,6 +146,46 @@ method and for no call that failed before it.
 `call` gets its own toolset's `ctx`, `arguments` (NULL when absent; the DOM lives in `scratch` and is valid during the call)
 and `text_scratch`. `tools/call` does not read the tool's schema and does not validate the arguments against it.
 
+## Families
+
+`srv->families` / `n_families` (after `admit_ctx`) switch the server to family mode. With `n_families` 0 nothing
+changes, byte for byte. A family (`mcp_family_t`: `name`, `title`, `summary`, `actions`) is one listed tool that runs
+one of several tools: each action (`mcp_action_t`: `name`, `summary`, `tool`) names the tool it runs, in any toolset.
+Contract: `plan/wave3/families.md` section 3.
+
+Validity in family mode, on every call (otherwise `mcp_handle` returns false with `{500, false}`): `families` not
+NULL; every family with a non-empty name, valid strings and at least one action; every action with a non-empty name,
+a valid summary and a `tool` that names a tool of the server; no two families with one name, no two actions of one
+family with one name; every tool of every toolset is the tool of exactly one action.
+
+`tools/list` lists the families only, in table order: `name`, `title` (when set), the composed description, the
+merged schema and the annotations of the union flags.
+
+- Description: the summary, a newline, `Give action and that action's arguments; others are refused. Answers may
+  name an action by its old tool name, shown in parentheses.`, then per action a newline and `- <action> (<tool>):
+  <summary> Arguments: <p1>, <p2> (required).` (the tool schema's `properties` in source order, ` (required)` for
+  those in its `required`), or ` No arguments.`.
+- Schema: `{"type":"object","properties":{"action":{"type":"string","enum":[<actions>],"description":"What to do:
+  one of the actions in the tool description."},<merged>},"required":["action"],"additionalProperties":false}`.
+  Properties in order of first appearance. A property used by several actions takes the first use's members in its
+  order; the uses must serialise identically without `description`, `enum`, `minimum`, `maximum` and `default`
+  (otherwise the whole `tools/list` is a 500). `enum`: the union in order of first appearance when every use has one,
+  else left out. `minimum` / `maximum`: the least / greatest when every use has an integer, the common text when all
+  are equal, else left out. `default`: kept when every use has the same text. `description`: the uses grouped by equal
+  text, each group `<action>, <action>: <text>` (or `<action>.` without text), joined by a space after a `.` and by
+  `; ` otherwise.
+- Flags: read-only when every tool is; otherwise destructive when any tool is, idempotent when every tool is
+  read-only or idempotent.
+
+`tools/call` in family mode, after the name check: a name that is not a family but is the tool of an action is a tool
+error `Unknown tool <tool>: it is now the tool <family> with action <action>.`; any other unknown name is `-32602`;
+`arguments` not an object is `-32602`; a missing `action` is the tool error `action: required; give one of <a>, <b>.`
+and an `action` that is not one of the family's names (or not a string) is `action: give one of <a>, <b>.` None of
+these calls `admit` or a tool. Otherwise the arguments without the top-level `action` are rewritten into `scratch`
+(a buffer of three times the request body plus two bytes, then parsed again; never NULL, `{}` when only `action` was
+given), `admit` gets the indices of the action's tool, and that tool runs with its own toolset's `ctx`. A `scratch`
+too small for the rewrite is a 500 and runs nothing.
+
 ## Statuses and error codes
 
 | Code | Message | Modern | Legacy |
@@ -201,15 +241,21 @@ tool text that is not UTF-8, a bad schema) is replaced whole by the `-32603` res
   admission. `src/name.c`: `Mcp-Name` comparison and base64. `src/version.c`: the served versions.
   `src/methods.c`: `initialize`, `server/discover`, `ping`, `tools/list`. `src/call.c`: `tools/call`.
   `src/emit.c`: schema validation and DOM re-emission. `src/valid.c`: the server's validity (strings, toolsets,
-  flags, unique names). `src/write.c`: writer and error helpers.
+  flags, unique names). `src/write.c`: writer and error helpers. `src/famvalid.c`: the validity of families.
+  `src/famlist.c`: one family in `tools/list` and its flags. `src/famtext.c`: its description. `src/famschema.c`:
+  its merged schema. `src/famcall.c`: `tools/call` of a family.
 - `tests/fixture.c`: fake tools (`echo` echoes its arguments, `lookup` with a tool-level error, `café` with a
   non-ASCII name and escaped text, `broken` returns false, `garbled` writes invalid UTF-8), buffers and a path
   reader that parses every body back with jdom. `tests/legacy_test.c`, `tests/modern_test.c`,
   `tests/headers_test.c`, `tests/rpc_test.c`, `tests/tools_test.c`, `tests/limits_test.c`,
   `tests/annotations_test.c`: one test per rule. `tests/setfx.c`: servers of two or three toolsets whose tools answer
   the label of the context they get, duplicate names, and an admission callback that records its indices;
-  `tests/toolsets_test.c` and `tests/admit_test.c` use it.
+  `tests/toolsets_test.c` and `tests/admit_test.c` use it. `tests/famfx.c` (header `tests/famfx.h`): a server
+  in family mode over two toolsets (tools echo their label and arguments), its broken variants and a recording
+  admission; `tests/families_test.c` (listing, description, schema, flags, validity) and `tests/famcall_test.c`
+  (dispatch, the rewrite, the three tool errors, admission indices, modern `Mcp-Name`, every arena size) use it.
   `tests/handle_fuzz.c` (`c_fuzz`): arbitrary bytes as the body, the three headers picked by the first two bytes from
-  fixed lists, two fixed toolsets (each tool checks it gets its own toolset's context and runs only when admitted),
+  fixed lists (the top bit of the second byte picks the same toolsets in family mode, one family over all three
+  tools), two fixed toolsets (each tool checks it gets its own toolset's context and runs only when admitted),
   an admission callback that refuses every third call, and fixed buffers; asserts a true return, a known status, `has_body` exactly when not
   202, an empty body for 202, a rewound arena, and that every body parses with jdom as one response object.

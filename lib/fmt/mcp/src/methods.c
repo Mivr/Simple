@@ -83,7 +83,7 @@ static void write_hint(json_writer_t *w, const char *key, bool value) {
     json_w_bool(w, value);
 }
 
-static void write_annotations(json_writer_t *w, uint8_t flags) {
+void mcpi_write_annotations(json_writer_t *w, uint8_t flags) {
     mcpi_key(w, "annotations");
     json_w_begin_object(w);
     write_hint(w, "readOnlyHint", flags == MCP_TOOL_READ_ONLY);
@@ -103,7 +103,7 @@ static bool write_tool(mcpi_call_t *c, const mcp_tool_t *t) {
     mcpi_key_str_if_any(w, "description", t->description);
     mcpi_key(w, "inputSchema");
     schema_ok = mcpi_emit_schema(w, c->scratch, t->input_schema);
-    write_annotations(w, t->flags);
+    mcpi_write_annotations(w, t->flags);
     json_w_end_object(w);
     return schema_ok;
 }
@@ -121,11 +121,17 @@ void mcpi_tools_list(mcpi_call_t *c) {
     begin_result_object(c);
     mcpi_key(c->w, "tools");
     json_w_begin_array(c->w);
-    for (size_t s = 0; s < c->srv->n_toolsets; s++) {
+    if (c->srv->n_families > 0) {
+        mcpi_families_list(c);
+    }
+    for (size_t s = 0; s < c->srv->n_toolsets && c->srv->n_families == 0; s++) {
         if (!write_toolset(c, &c->srv->toolsets[s])) {
             c->internal_failure = true;
             return;
         }
+    }
+    if (c->internal_failure) {
+        return;
     }
     json_w_end_array(c->w);
     if (c->era == MCPI_MODERN) {

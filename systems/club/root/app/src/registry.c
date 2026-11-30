@@ -60,3 +60,152 @@ const club_adapter_t *const app_adapters[] = {
 };
 
 const size_t app_n_adapters = sizeof app_adapters / sizeof app_adapters[0];
+
+static const mcp_action_t k_calendar_actions[] = {
+    {{"upcoming", 8},
+     {"Upcoming published events, soonest first, with times in UTC.", 60},
+     {"list_upcoming_events", 20}},
+    {{"find", 4},
+     {"Events of one night or a range of nights, past or future, with the event ids other tools take.", 94},
+     {"find_events", 11}},
+    {{"series", 6}, {"Event series with their ids and number of upcoming events.", 58}, {"list_series", 11}},
+};
+
+static const mcp_action_t k_people_actions[] = {
+    {{"list", 4}, {"People in id order; removed ones only with include_removed.", 59}, {"list_people", 11}},
+    {{"add", 3}, {"Add a person; returns the new id.", 33}, {"add_person", 10}},
+    {{"update", 6}, {"Rename a person or set or clear the sign-in email.", 50}, {"update_person", 13}},
+    {{"remove", 6}, {"Remove a person from the active list; cannot be undone.", 55}, {"remove_person", 13}},
+};
+
+static const mcp_action_t k_sync_actions[] = {
+    {{"status", 6},
+     {"When each outside system last synced or failed, and what still waits to be sent.", 80},
+     {"get_sync_status", 15}},
+    {{"run", 3}, {"Sync one or all outside systems in the background now; then check status.", 73}, {"sync_now", 8}},
+};
+
+static const mcp_action_t k_feedback_actions[] = {
+    {{"request", 7}, {"Ask for a new function of this server.", 38}, {"request_feature", 15}},
+    {{"report", 6}, {"Report that something on this server does not work.", 51}, {"report_bug", 10}},
+    {{"list", 4}, {"Requests and reports, most recently changed first, 20 per call.", 63}, {"list_requests", 13}},
+    {{"get", 3}, {"One request in full, with history and comments.", 47}, {"get_request", 11}},
+    {{"comment", 7}, {"Add a comment to a request.", 27}, {"comment_on_request", 18}},
+    {{"edit", 4}, {"Change the title or body of your own open request.", 50}, {"edit_request", 12}},
+    {{"withdraw", 8}, {"Withdraw your own open request.", 31}, {"withdraw_request", 16}},
+    {{"set_status", 10}, {"Move a request to another status.", 33}, {"set_request_status", 18}},
+};
+
+static const mcp_action_t k_money_actions[] = {
+    {{"get", 3}, {"Income of one night, split bar, door and other, with its forecast.", 66}, {"get_night_income", 16}},
+    {{"list", 4}, {"Income night by night over at most 62 nights, with totals.", 58}, {"list_income", 11}},
+    {{"set_forecast", 12}, {"Set the forecast of one night by hand.", 38}, {"set_night_forecast", 18}},
+};
+
+static const mcp_action_t k_pos_actions[] = {
+    {{"list_products", 13}, {"Products with price, category and sync state.", 45}, {"list_products", 13}},
+    {{"list_categories", 15}, {"Menu categories with their counts and defaults.", 47}, {"list_categories", 15}},
+    {{"add_product", 11}, {"Ask the POS to add a product.", 29}, {"add_product", 11}},
+    {{"update_product", 14},
+     {"Ask the POS to change a product's name, category or price.", 58},
+     {"update_product", 14}},
+    {{"remove_product", 14}, {"Take a product off sale (it stays as retired).", 46}, {"remove_product", 14}},
+    {{"restore_product", 15}, {"Put a retired product back on sale.", 35}, {"restore_product", 15}},
+    {{"check_changes", 13}, {"Whether changes asked for here reached the POS.", 47}, {"get_product_change", 18}},
+    {{"add_category", 12}, {"Ask the POS to add a category.", 30}, {"add_category", 12}},
+    {{"update_category", 15}, {"Ask the POS to rename a category or change its order.", 53}, {"update_category", 15}},
+    {{"remove_category", 15},
+     {"Say how to delete a category, or drop one not yet on the POS.", 61},
+     {"remove_category", 15}},
+};
+
+static const mcp_action_t k_reservations_actions[] = {
+    {{"list", 4}, {"Reservations of one event or one night.", 39}, {"list_reservations", 17}},
+    {{"get", 3}, {"One reservation in full, with its history.", 42}, {"get_reservation", 15}},
+    {{"update", 6}, {"Change table, party size, arrival or notes.", 43}, {"update_reservation", 18}},
+    {{"cancel", 6}, {"Cancel a reservation, with a reason.", 36}, {"cancel_reservation", 18}},
+    {{"reinstate", 9}, {"Make a cancelled reservation active again.", 42}, {"reinstate_reservation", 21}},
+    {{"book", 4}, {"Book a table for a guest.", 25}, {"book_reservation", 16}},
+};
+
+static const mcp_action_t k_shifts_actions[] = {
+    {{"list", 4}, {"Shifts by event, night, range of nights or person.", 50}, {"list_shifts", 11}},
+    {{"mine", 4}, {"Your own upcoming shifts.", 25}, {"my_shifts", 9}},
+    {{"assign", 6}, {"Put a person on a shift.", 24}, {"assign_shift", 12}},
+    {{"unassign", 8}, {"Take a person off a shift; the shift stays open.", 48}, {"unassign_shift", 14}},
+    {{"add", 3}, {"Add one shift to one event.", 27}, {"add_shift", 9}},
+    {{"remove", 6}, {"Remove one open shift from one event.", 37}, {"remove_shift", 12}},
+    {{"list_defaults", 13}, {"Default shifts of event series.", 31}, {"list_default_shifts", 19}},
+    {{"set_defaults", 12}, {"Replace the default shifts of a series.", 39}, {"set_default_shifts", 18}},
+    {{"list_positions", 14}, {"Staff positions with default pay.", 33}, {"list_positions", 14}},
+    {{"set_position", 12}, {"Add a position or change its name or pay.", 41}, {"set_position", 12}},
+};
+
+static const mcp_action_t k_cash_actions[] = {
+    {{"list", 4}, {"Ledger lines of a range of nights with the balance after each.", 62}, {"list_cash_ledger", 16}},
+    {{"balance", 7}, {"Book balance now or after a night, with the last count.", 55}, {"get_cash_balance", 16}},
+    {{"summary", 7},
+     {"Sums over a range of nights, and POS cash against till cash per night.", 70},
+     {"get_cash_summary", 16}},
+    {{"counts", 6}, {"Cash counts of a range of nights with their differences.", 56}, {"list_cash_counts", 16}},
+    {{"add", 3}, {"Record cash put in or taken out.", 32}, {"add_cash_entry", 14}},
+    {{"void", 4}, {"Void an entry; it stays listed as voided.", 41}, {"void_cash_entry", 15}},
+    {{"count", 5}, {"Record a count of the cash against the book.", 44}, {"record_cash_count", 17}},
+    {{"book_till", 9}, {"Book one night's POS cash as one income entry.", 46}, {"book_till_cash", 14}},
+};
+
+static const mcp_family_t k_families[] = {
+    {{"calendar", 8},
+     {"Calendar", 8},
+     {"The venue's calendar: published events, events by night and event series. Reads only.", 85},
+     k_calendar_actions,
+     sizeof k_calendar_actions / sizeof k_calendar_actions[0]},
+    {{"people", 6},
+     {"People", 6},
+     {"The venue's people (staff and owners) and their sign-in emails. Changes are immediate.", 86},
+     k_people_actions,
+     sizeof k_people_actions / sizeof k_people_actions[0]},
+    {{"sync", 4},
+     {"Sync", 4},
+     {"The outside systems this server mirrors (point of sale, website and others): their sync state, "
+      "and a sync on request that runs in the background without waiting.", 161},
+     k_sync_actions,
+     sizeof k_sync_actions / sizeof k_sync_actions[0]},
+    {{"feedback", 8},
+     {"Feedback", 8},
+     {"Feature requests and bug reports about this server, with comments and statuses. Changes are immediate.", 102},
+     k_feedback_actions,
+     sizeof k_feedback_actions / sizeof k_feedback_actions[0]},
+    {{"money", 5},
+     {"Money", 5},
+     {"Income per night from the point of sale, and income forecasts. Amounts in euro, VAT included. A "
+      "forecast set here is immediate.", 127},
+     k_money_actions,
+     sizeof k_money_actions / sizeof k_money_actions[0]},
+    {{"pos", 3},
+     {"Point of sale", 13},
+     {"The bar and door menu on the point-of-sale system (POS): products and categories. Changes wait "
+      "until the POS accepts them.", 122},
+     k_pos_actions,
+     sizeof k_pos_actions / sizeof k_pos_actions[0]},
+    {{"reservations", 12},
+     {"Table reservations", 18},
+     {"Table reservations of club events, mirrored with the website. Changes wait until the website has them.", 102},
+     k_reservations_actions,
+     sizeof k_reservations_actions / sizeof k_reservations_actions[0]},
+    {{"shifts", 6},
+     {"Staff shifts", 12},
+     {"Staff shifts of club events, series default shifts and staff positions. Changes are immediate.", 94},
+     k_shifts_actions,
+     sizeof k_shifts_actions / sizeof k_shifts_actions[0]},
+    {{"cash", 4},
+     {"Cash ledger", 11},
+     {"The club's cash ledger: cash put in and taken out, cash counts and the till cash of each night. "
+      "Amounts in euro. Changes are immediate.", 135},
+     k_cash_actions,
+     sizeof k_cash_actions / sizeof k_cash_actions[0]},
+};
+
+const mcp_family_t *const app_families = k_families;
+
+const size_t app_n_families = sizeof k_families / sizeof k_families[0];

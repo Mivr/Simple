@@ -1,18 +1,11 @@
 #include "lib/fmt/mcp/src/internal.h"
 
-typedef struct {
-    size_t toolset;
-    size_t tool;
-    const mcp_tool_t *t;
-    void *ctx;
-} found_tool_t;
-
-static bool tool_named(const mcp_server_t *srv, core_str_t name, found_tool_t *found) {
+bool mcpi_tool_named(const mcp_server_t *srv, core_str_t name, mcpi_found_t *found) {
     for (size_t s = 0; s < srv->n_toolsets; s++) {
         const mcp_toolset_t *set = &srv->toolsets[s];
         for (size_t k = 0; k < set->n_tools; k++) {
             if (core_str_eq(set->tools[k].name, name)) {
-                *found = (found_tool_t){s, k, &set->tools[k], set->ctx};
+                *found = (mcpi_found_t){s, k, &set->tools[k], set->ctx};
                 return true;
             }
         }
@@ -24,7 +17,7 @@ static bool arguments_absent_or_object(const json_value_t *args) {
     return args == NULL || json_type(args) == JSON_OBJECT;
 }
 
-static void write_text_result(mcpi_call_t *c, bool is_error) {
+void mcpi_write_text_result(mcpi_call_t *c, bool is_error) {
     json_writer_t *w = c->w;
     jsonrpc_result_begin(w, &c->req.id);
     json_w_begin_object(w);
@@ -45,23 +38,23 @@ static void write_text_result(mcpi_call_t *c, bool is_error) {
     c->status = MCPI_HTTP_OK;
 }
 
-static void run_tool(mcpi_call_t *c, const found_tool_t *f, const json_value_t *args) {
+static void run_tool(mcpi_call_t *c, const mcpi_found_t *f, const json_value_t *args) {
     bool is_error = false;
-    if (f->t->call == NULL || !f->t->call(f->ctx, args, c->text, &is_error) || core_buf_overflow(c->text)) {
+    if (f->row->call == NULL || !f->row->call(f->ctx, args, c->text, &is_error) || core_buf_overflow(c->text)) {
         c->internal_failure = true;
         return;
     }
-    write_text_result(c, is_error);
+    mcpi_write_text_result(c, is_error);
 }
 
-static void admit_and_run(mcpi_call_t *c, const found_tool_t *f, const json_value_t *args) {
+void mcpi_admit_and_run(mcpi_call_t *c, const mcpi_found_t *f, const json_value_t *args) {
     bool admitted = c->srv->admit == NULL || c->srv->admit(c->srv->admit_ctx, f->toolset, f->tool, c->text);
     if (core_buf_overflow(c->text)) {
         c->internal_failure = true;
         return;
     }
     if (!admitted) {
-        write_text_result(c, true);
+        mcpi_write_text_result(c, true);
         return;
     }
     core_buf_truncate(c->text, 0);
@@ -70,13 +63,17 @@ static void admit_and_run(mcpi_call_t *c, const found_tool_t *f, const json_valu
 
 void mcpi_tools_call(mcpi_call_t *c) {
     core_str_t name = {NULL, 0};
-    found_tool_t found = {0, 0, NULL, NULL};
+    mcpi_found_t found = {0, 0, NULL, NULL};
     const json_value_t *args = json_obj_get(c->req.params, mcpi_s("arguments"));
     if (!json_get_str(json_obj_get(c->req.params, mcpi_s("name")), &name)) {
         mcpi_rpc_error(c, MCPI_INVALID_PARAMS, "Invalid params: name must be a string");
         return;
     }
-    if (!tool_named(c->srv, name, &found)) {
+    if (c->srv->n_families > 0) {
+        mcpi_family_call(c, name, args);
+        return;
+    }
+    if (!mcpi_tool_named(c->srv, name, &found)) {
         mcpi_rpc_error(c, MCPI_INVALID_PARAMS, "Unknown tool");
         return;
     }
@@ -84,5 +81,5 @@ void mcpi_tools_call(mcpi_call_t *c) {
         mcpi_rpc_error(c, MCPI_INVALID_PARAMS, "Invalid params: arguments must be an object");
         return;
     }
-    admit_and_run(c, &found, args);
+    mcpi_admit_and_run(c, &found, args);
 }

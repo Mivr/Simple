@@ -127,7 +127,7 @@ static mcp_tool_t tool(const char *name, const char *title, const char *descript
 }
 
 static mcp_server_t server(mcp_toolset_t *set, const mcp_tool_t *tools, size_t n, const char *instructions) {
-    mcp_server_t s = {fx_s("example-server"), fx_s("1.0.0"), fx_s(instructions), set, 1, NULL, NULL};
+    mcp_server_t s = {fx_s("example-server"), fx_s("1.0.0"), fx_s(instructions), set, 1, NULL, NULL, NULL, 0};
     *set = (mcp_toolset_t){tools, n, &g_ctx};
     return s;
 }

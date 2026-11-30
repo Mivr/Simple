@@ -66,5 +66,5 @@ bool mcpi_server_valid(const mcp_server_t *srv) {
             return false;
         }
     }
-    return names_unique(srv);
+    return names_unique(srv) && mcpi_families_valid(srv);
 }

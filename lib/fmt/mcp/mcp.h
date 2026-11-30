@@ -27,6 +27,18 @@ typedef struct {
     void *ctx;
 } mcp_toolset_t;
 
+typedef struct {
+    core_str_t name;
+    core_str_t summary;
+    core_str_t tool;
+} mcp_action_t;
+
+typedef struct {
+    core_str_t name, title, summary;
+    const mcp_action_t *actions;
+    size_t n_actions;
+} mcp_family_t;
+
 typedef bool (*mcp_admit_fn)(void *ctx, size_t toolset, size_t tool, core_buf_t *text);
 
 typedef struct {
@@ -35,6 +47,8 @@ typedef struct {
     size_t n_toolsets;
     mcp_admit_fn admit;
     void *admit_ctx;
+    const mcp_family_t *families;
+    size_t n_families;
 } mcp_server_t;
 
 typedef struct {

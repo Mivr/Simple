@@ -104,6 +104,8 @@ c_test(name = "app_caller_test", srcs = ["tests/app_caller_test.c"] + _FIXTURES,
 
 c_test(name = "app_write_test", srcs = ["tests/app_write_test.c"] + _FIXTURES, deps = _TEST_DEPS)
 
+c_test(name = "app_families_test", srcs = ["tests/app_families_test.c"] + _FIXTURES, deps = _TEST_DEPS)
+
 c_test(name = "app_wave1_log_test", srcs = ["tests/app_wave1_log_test.c"] + _FIXTURES, deps = _TEST_DEPS)
 
 c_test(

@@ -41,6 +41,14 @@ table, followed in the same turn by the event, series and missing-id pulls. All 
 a tool in its table are written into `CLUB_CALLED`, so a new row goes at the end and a retired toolset keeps its row
 with `n_tools` 0. A row is one line in `src/registry.c` and one dep in `BUCK`.
 
+`src/registry.c` also declares the families (`app_families`, `app_n_families`; `plan/wave3/families.md` section 5):
+the server lists one tool per toolset, `calendar`, `people`, `sync`, `feedback`, `money`, `pos`, `reservations`,
+`shifts`, `cash`, each taking `action` plus that action's arguments, and each action runs one tool of its toolset
+unchanged. `admit` still gets the indices of that tool, so `CLUB_CALLED` holds the same toolset and tool as before.
+The family order is not in the log. Every tool must be the tool of exactly one action, or the server refuses to
+start (`APP_E_TOOLS` from the self-test). A test registry declares `app_families` NULL and `app_n_families` 0: its
+tools are then listed and called by their own names.
+
 ## Memory
 
 `app_t` holds all the memory of the application, 20,804,928 bytes on LP64 (measured, also after `d1` was registered:
@@ -76,10 +84,10 @@ itself, so it must not be moved after `app_open`. Only the binary's main file de
 3. Bind: for each toolset in registry order, `ctx_bytes` rounded up to 64 is carved from `toolctx_` and zeroed, and
    `bind` is called once with the app's environment (the hub's slices, the app's sink, the call record). A NULL
    row, a missing `bind`, a context that does not fit or a `bind` that returns false is `APP_E_BIND`; more than
-   `APP_TOOLSETS_MAX` (16) toolsets or `APP_TOOLS_MAX` (64) tools is `APP_E_TOOLS`. `synctool_use_adapters` is
+   `APP_TOOLSETS_MAX` (16) toolsets or families, or `APP_TOOLS_MAX` (64) tools, is `APP_E_TOOLS`. `synctool_use_adapters` is
    called for the row that is `&synctool_toolset`.
-4. Server `simple-club` `0.2.0`, with instructions that say times are the venue's local time unless a tool says
-   otherwise.
+4. Server `simple-club` `0.2.0`, with the families of the registry and instructions that say each tool takes an
+   action and that times are the venue's local time unless a tool says otherwise.
 5. Self-test: one legacy `tools/list` through `mcp_handle` with the app's buffers must answer 200 (a bad schema, a
    duplicate tool name or a list larger than `APP_BODY_CAP` is `APP_E_TOOLS`).
 6. When the wall clock set with `app_use_clocks` is synced, `KEYSYNC_WANTED {now, START}` is pushed once through the

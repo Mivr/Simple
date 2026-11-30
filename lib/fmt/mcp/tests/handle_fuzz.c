@@ -9,7 +9,7 @@
 #include "lib/fmt/mcp/mcp.h"
 
 enum { MAX_INPUT = 8192, ARENA_CAP = 1 << 16, TEXT_CAP = 4096, BODY_CAP = 1 << 16, BACK_CAP = 1 << 18 };
-enum { N_VERSIONS = 6, N_METHODS = 7, N_NAMES = 7, HEADER_BYTES = 2 };
+enum { N_VERSIONS = 6, N_METHODS = 7, N_NAMES = 8, HEADER_BYTES = 2, FAMILY_MODE_BIT = 0x80 };
 
 static _Alignas(64) unsigned char g_arena_mem[ARENA_CAP];
 static _Alignas(64) unsigned char g_back_mem[BACK_CAP];
@@ -20,7 +20,7 @@ static const char *const k_versions[N_VERSIONS] = {NULL, "2026-07-28", "2025-11-
 static const char *const k_methods[N_METHODS] = {NULL,           "tools/call", "tools/list", "server/discover",
                                                  "initialize", "ping",       "x"};
 static const char *const k_names[N_NAMES] = {NULL, "echo", "caf\xc3\xa9", "=?base64?Y2Fmw6k=?=", "=?base64?ZWNobw==?=",
-                                             "=?base64?!?=", "fail"};
+                                             "=?base64?!?=", "fail", "every"};
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
@@ -91,7 +91,18 @@ static bool admit_two_of_three(void *ctx, size_t toolset, size_t tool, core_buf_
 }
 
 static const mcp_server_t k_server = {
-    {"fuzz-server", 11}, {"0.0.1", 5}, {"Fuzz.", 5}, k_toolsets, 2, admit_two_of_three, &g_admits};
+    {"fuzz-server", 11}, {"0.0.1", 5}, {"Fuzz.", 5}, k_toolsets, 2, admit_two_of_three, &g_admits, NULL, 0};
+
+static const mcp_action_t k_actions[3] = {
+    {{"read", 4}, {"Echoes.", 7}, {"echo", 4}},
+    {{"soft", 4}, {"Answers softly.", 15}, {"caf\xc3\xa9", 5}},
+    {{"fail", 4}, {"Fails.", 6}, {"fail", 4}},
+};
+
+static const mcp_family_t k_families[1] = {{{"every", 5}, {"Every tool", 10}, {"All tools.", 10}, k_actions, 3}};
+
+static const mcp_server_t k_family_server = {
+    {"fuzz-server", 11}, {"0.0.1", 5}, {"Fuzz.", 5}, k_toolsets, 2, admit_two_of_three, &g_admits, k_families, 1};
 
 static core_str_t header(const char *const *table, size_t n, uint8_t pick) {
     core_str_t absent = {NULL, 0};
@@ -135,7 +146,8 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     g_refused = false;
     require(core_arena_init(&arena, g_arena_mem, sizeof g_arena_mem));
     require(core_buf_init(&text, g_text_mem, sizeof g_text_mem) && core_buf_init(&body, g_body_mem, sizeof g_body_mem));
-    require(mcp_handle(&k_server, &in, &arena, &text, &body, &out));
+    require(mcp_handle((data[1] & FAMILY_MODE_BIT) != 0 ? &k_family_server : &k_server, &in, &arena, &text, &body,
+                       &out));
     require(status_known(out.status) && out.has_body == (out.status != 202));
     require(core_arena_used(&arena) == 0);
     if (!out.has_body) {

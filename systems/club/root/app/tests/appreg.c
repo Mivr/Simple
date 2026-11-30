@@ -236,3 +236,6 @@ void fxr_spare_is_empty(void) {
     fxr_spare.tools = NULL;
     fxr_spare.n_tools = 0;
 }
+
+const mcp_family_t *const app_families = NULL;
+const size_t app_n_families = 0;
