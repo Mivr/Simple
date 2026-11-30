@@ -327,3 +327,10 @@ below, this file wins. An implementer who finds another conflict stops and repor
 37. **Cash ledger decisions.** `plan/wave2/ledger.md` is implemented as written: a count books an explicit correction
     entry by default; an entry dated before an existing count needs the explicit flag; cash per till and a link from
     payouts to shifts are later work.
+38. **A list is complete only when its own total says so.** For the item list and the category list of the
+    point-of-sale adapter, the wire module reports the end of a list (which lets the mirror mark absent records as
+    gone) only when `offset + rows >= TotalRecords` with a valid `TotalRecords` in the answer. A short page whose
+    total says more rows exist is not the end: the next page starts at `offset + rows`. An answer without a valid
+    total concludes nothing (the list is reported as not complete, count 0). A page with zero rows before the total
+    is reached is a failed pull, not an end. This overrides "a page under 100 rows is the last page" in `icash.md`
+    and `categories.md`.
