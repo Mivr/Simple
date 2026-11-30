@@ -28,6 +28,7 @@ enum {
     ICASH_DEADLINE_MS = 10000,
     ICASH_DELETED_WINDOW_S = 86400,
     ICASH_DEFAULT_HISTORY_S = 604800,
+    ICASH_GROUP_ID_MAX = 0x7FFFFFFF,
     ICASH_TYPE_VERSION = 1
 };
 
@@ -49,7 +50,10 @@ typedef enum {
     ICASH_OP_OPEN = 4,
     ICASH_OP_RECEIPT = 5,
     ICASH_OP_ADD = 6,
-    ICASH_OP_UPDATE = 7
+    ICASH_OP_UPDATE = 7,
+    ICASH_OP_GROUPS = 8,
+    ICASH_OP_GROUP_ADD = 9,
+    ICASH_OP_GROUP_UPDATE = 10
 } icash_op_t;
 
 typedef enum { ICASH_PASS_COMPLETED = 1, ICASH_PASS_OPEN = 2 } icash_pass_t;
@@ -93,7 +97,9 @@ typedef struct {
     uint32_t id;
     uint32_t rev;
     uint8_t flags;
-    uint8_t reserved[11];
+    uint8_t reserved[3];
+    uint32_t group;
+    uint32_t reserved2;
 } icash_arg_t;
 
 typedef struct {
@@ -190,6 +196,7 @@ typedef struct {
 _Static_assert(sizeof(icash_arg_t) == CLUB_NET_ARG_BYTES, "icash_arg_t fills CLUB_NET_WANTED.arg");
 _Static_assert(offsetof(icash_arg_t, offset) == 24, "icash_arg_t has no implicit padding");
 _Static_assert(offsetof(icash_arg_t, flags) == 44, "icash_arg_t has no implicit padding");
+_Static_assert(offsetof(icash_arg_t, group) == 48, "icash_arg_t has no implicit padding");
 _Static_assert(sizeof(icash_done_t) == CLUB_NET_DONE_ARG_BYTES, "icash_done_t fills CLUB_NET_DONE.arg");
 _Static_assert(offsetof(icash_done_t, answer) == 32, "icash_done_t has no implicit padding");
 _Static_assert(sizeof(icash_listed_t) == 72, "ICASH_LISTED payload is 72 bytes");

@@ -37,6 +37,7 @@ enum {
     ICASH_CONFIG_RETRY_S = 900,
     ICASH_CLOCK_BACK_S = 5,
     ICASH_PULL_PAGES_MAX = 8,
+    ICASH_GROUP_PAGES_MAX = 2,
     ICASH_PASS_PAGES_MAX = 20,
     ICASH_SIDE_PAGES_MAX = 10,
     ICASH_RELOGINS_MAX = 3,
@@ -44,6 +45,8 @@ enum {
     ICASH_RETRY_AFTER_MAX_S = 3600,
     ICASH_SLICE = CLUB_SLICE_ICASH + 0
 };
+
+enum { ICASH_PHASE_GROUPS = 0, ICASH_PHASE_ITEMS = 1 };
 
 typedef struct {
     uint32_t receipt;

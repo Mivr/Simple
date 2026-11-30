@@ -18,6 +18,9 @@ typedef struct {
 
 typedef int (*pos_order_t)(const pos_slice_t *catalog, uint32_t left, uint32_t right);
 
+extern const ev_type_t pos_category_type_rows[];
+extern const size_t pos_category_n_type_rows;
+
 uint32_t pos_item_at(const pos_slice_t *catalog, uint32_t key);
 uint32_t pos_item_at_pos_id(const pos_slice_t *catalog, uint32_t pos_id);
 uint32_t pos_change_at(const pos_slice_t *catalog, uint32_t change);

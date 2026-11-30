@@ -272,6 +272,175 @@ _Static_assert(sizeof(pos_rejected_t) == 24, "POS_REJECTED payload is 24 bytes")
 _Static_assert(offsetof(pos_rejected_t, key) == 4, "pos_rejected_t has no implicit padding");
 _Static_assert(offsetof(pos_rejected_t, reserved2) == 20, "pos_rejected_t has no implicit padding");
 
+enum {
+    POS_CATEGORY_ORDER_MAX = 9999,
+    POS_STAND_BYTES = 52,
+    POS_CATEGORY_GONE_PER_PUT = 6,
+    POS_CATEGORY_GONE_PER_PULL = 8
+};
+
+static const uint32_t POS_GROUP_LOCAL = 0x80000000u;
+
+enum {
+    POS_PUT_CATEGORY = POS_REQUEST_CHANGE + 1,
+    POS_PUT_CATEGORY_NAME,
+    POS_CATEGORIES_COMPLETE,
+    POS_CATEGORY_DONE,
+    POS_CATEGORY_REFUSED,
+    POS_REQUEST_CATEGORY_ADD,
+    POS_REQUEST_CATEGORY_CHANGE,
+    POS_REQUEST_CATEGORY_DISCARD,
+    POS_CATEGORY_SET = POS_REJECTED + 1,
+    POS_CATEGORY_GONE,
+    POS_CATEGORY_CHANGE_SET,
+    POS_CATEGORY_APPLIED,
+    POS_CATEGORY_FAILED,
+    POS_CATEGORY_DROPPED
+};
+
+enum {
+    POS_CATEGORY_FLAG_LISTED = 1,
+    POS_CATEGORY_FLAG_GONE = 2,
+    POS_CATEGORY_FLAG_EXTRAS = 4,
+    POS_CATEGORY_FLAG_STAND_CUT = 8,
+    POS_CATEGORY_FLAG_LOCAL = 16
+};
+
+enum { POS_CATEGORY_FIELD_NAME = 1, POS_CATEGORY_FIELD_ORDER = 2, POS_CATEGORY_FIELDS_ALL = 3 };
+
+enum {
+    POS_REJECT_CATEGORY_LOCKED = 18,
+    POS_REJECT_CATEGORY_NAME_CUT = 19,
+    POS_REJECT_CATEGORY_GONE = 20,
+    POS_REJECT_BAD_ORDER = 21,
+    POS_REJECT_CATEGORY_IN_USE = 22,
+    POS_REJECT_NOT_DISCARDABLE = 23
+};
+
+typedef struct {
+    uint32_t group;
+    uint32_t prev_group;
+    int32_t order;
+    uint32_t stand;
+    uint8_t flags;
+    uint8_t reserved[3];
+    char stand_name[POS_STAND_BYTES];
+} pos_put_category_t;
+
+typedef struct {
+    uint32_t last_group;
+    uint32_t count;
+} pos_categories_complete_t;
+
+typedef struct {
+    uint32_t change;
+    uint32_t rev;
+    uint32_t group;
+    uint32_t reserved;
+} pos_category_done_t;
+
+typedef struct {
+    uint16_t order;
+    uint8_t mask;
+    uint8_t reserved;
+    char name[POS_NAME_BYTES];
+} pos_request_category_add_t;
+
+typedef struct {
+    uint32_t group;
+    uint16_t order;
+    uint8_t mask;
+    uint8_t reserved;
+    char name[POS_NAME_BYTES];
+} pos_request_category_change_t;
+
+typedef struct {
+    uint32_t group;
+    int32_t order;
+    uint32_t stand;
+    uint8_t flags;
+    uint8_t reserved[3];
+    char stand_name[POS_STAND_BYTES];
+} pos_category_set_t;
+
+typedef struct {
+    uint32_t change;
+    uint32_t rev;
+    uint32_t group;
+    uint16_t order;
+    uint8_t kind;
+    uint8_t mask;
+    char name[POS_NAME_BYTES];
+} pos_category_change_set_t;
+
+typedef struct {
+    uint32_t change;
+    uint32_t rev;
+    uint32_t group;
+    uint32_t pos_group;
+    uint8_t outcome;
+    uint8_t reserved[7];
+} pos_category_applied_t;
+
+_Static_assert(POS_PUT_CATEGORY == 0x0708, "category commands follow the product commands");
+_Static_assert(POS_REQUEST_CATEGORY_DISCARD == 0x070F, "sixteen commands stay below the facts");
+_Static_assert(POS_CATEGORY_SET == 0x074B, "category facts follow the product facts");
+_Static_assert(POS_CATEGORY_DROPPED == 0x0750, "six category facts");
+_Static_assert(sizeof(pos_put_category_t) == 72, "POS_PUT_CATEGORY payload is 72 bytes");
+_Static_assert(offsetof(pos_put_category_t, flags) == 16, "pos_put_category_t has no implicit padding");
+_Static_assert(offsetof(pos_put_category_t, stand_name) == 20, "pos_put_category_t has no implicit padding");
+_Static_assert(sizeof(pos_categories_complete_t) == 8, "POS_CATEGORIES_COMPLETE payload is 8 bytes");
+_Static_assert(sizeof(pos_category_done_t) == 16, "POS_CATEGORY_DONE payload is 16 bytes");
+_Static_assert(offsetof(pos_category_done_t, group) == 8, "pos_category_done_t has no implicit padding");
+_Static_assert(sizeof(pos_request_category_add_t) == 60, "POS_REQUEST_CATEGORY_ADD payload is 60 bytes");
+_Static_assert(offsetof(pos_request_category_add_t, name) == 4, "pos_request_category_add_t has no implicit padding");
+_Static_assert(sizeof(pos_request_category_change_t) == 64, "POS_REQUEST_CATEGORY_CHANGE payload is 64 bytes");
+_Static_assert(offsetof(pos_request_category_change_t, mask) == 6,
+               "pos_request_category_change_t has no implicit padding");
+_Static_assert(offsetof(pos_request_category_change_t, name) == 8,
+               "pos_request_category_change_t has no implicit padding");
+_Static_assert(sizeof(pos_category_set_t) == 68, "POS_CATEGORY_SET payload is 68 bytes");
+_Static_assert(offsetof(pos_category_set_t, flags) == 12, "pos_category_set_t has no implicit padding");
+_Static_assert(offsetof(pos_category_set_t, stand_name) == 16, "pos_category_set_t has no implicit padding");
+_Static_assert(sizeof(pos_category_change_set_t) == 72, "POS_CATEGORY_CHANGE_SET payload is 72 bytes");
+_Static_assert(offsetof(pos_category_change_set_t, order) == 12, "pos_category_change_set_t has no implicit padding");
+_Static_assert(offsetof(pos_category_change_set_t, name) == 16, "pos_category_change_set_t has no implicit padding");
+_Static_assert(sizeof(pos_category_applied_t) == 24, "POS_CATEGORY_APPLIED payload is 24 bytes");
+_Static_assert(offsetof(pos_category_applied_t, outcome) == 16, "pos_category_applied_t has no implicit padding");
+
+typedef struct {
+    uint32_t key;
+    int32_t order;
+    uint32_t stand;
+    uint32_t change;
+    uint32_t rev;
+    uint16_t want_order;
+    uint8_t flags;
+    uint8_t kind;
+    uint8_t state;
+    uint8_t mask;
+    uint8_t reserved[2];
+    char stand_name[POS_STAND_BYTES];
+    char want_name[POS_NAME_BYTES];
+    char reason[POS_REASON_BYTES];
+} pos_category_t;
+
+typedef struct {
+    pos_category_t entries[POS_GROUPS_CAP];
+    uint32_t next_key;
+    uint32_t next_change;
+    uint32_t n_changes;
+    uint32_t reserved;
+} pos_categories_t;
+
+_Static_assert(sizeof(pos_category_t) == 200, "a category entry is 200 bytes");
+_Static_assert(offsetof(pos_category_t, want_order) == 20, "pos_category_t has no implicit padding");
+_Static_assert(offsetof(pos_category_t, stand_name) == 28, "pos_category_t has no implicit padding");
+_Static_assert(offsetof(pos_category_t, want_name) == 80, "pos_category_t has no implicit padding");
+_Static_assert(offsetof(pos_category_t, reason) == 136, "pos_category_t has no implicit padding");
+_Static_assert(sizeof(pos_categories_t) == 12816, "the category part of the catalog is 12816 bytes");
+_Static_assert(offsetof(pos_categories_t, next_key) == 12800, "pos_categories_t has no implicit padding");
+
 typedef struct {
     uint32_t key;
     uint32_t pos_id;
@@ -382,6 +551,44 @@ typedef struct {
     core_str_t search;
 } pos_query_t;
 
+typedef struct {
+    uint32_t group;
+    uint32_t key;
+    uint32_t change;
+    uint32_t rev;
+    int32_t order;
+    uint32_t stand;
+    uint32_t on_sale;
+    uint32_t retired;
+    uint32_t deleted;
+    uint32_t tax_group;
+    uint32_t unit;
+    uint8_t flags;
+    uint8_t name_flags;
+    uint8_t sync;
+    uint8_t kind;
+    uint8_t state;
+    uint8_t mask;
+    bool order_known;
+    bool empty;
+    core_str_t name;
+    core_str_t stand_name;
+    core_str_t reason;
+} pos_category_info_t;
+
+typedef struct {
+    uint32_t change;
+    uint32_t rev;
+    uint32_t group;
+    int32_t order;
+    uint8_t kind;
+    uint8_t state;
+    uint8_t mask;
+    bool send_order;
+    bool pushable;
+    core_str_t name;
+} pos_category_push_t;
+
 extern const ev_type_t pos_types[];
 extern const size_t pos_n_types;
 
@@ -407,4 +614,11 @@ bool pos_change_get(const pos_slice_t *catalog, uint32_t change, pos_change_info
 uint32_t pos_next_waiting(const pos_slice_t *catalog, uint32_t after);
 size_t pos_changes(const pos_slice_t *catalog, uint32_t *changes, size_t cap);
 void pos_change_counts(const pos_slice_t *catalog, uint32_t *waiting, uint32_t *failed);
+
+bool pos_group_is_local(uint32_t group);
+bool pos_category(const pos_slice_t *catalog, uint32_t group, pos_category_info_t *out);
+uint32_t pos_category_of_key(const pos_slice_t *catalog, uint32_t key);
+bool pos_category_push(const pos_slice_t *catalog, uint32_t change, pos_category_push_t *out);
+uint32_t pos_category_next_waiting(const pos_slice_t *catalog, uint32_t after);
+void pos_category_change_counts(const pos_slice_t *catalog, uint32_t *waiting, uint32_t *failed);
 #endif
