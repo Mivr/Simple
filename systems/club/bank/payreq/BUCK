@@ -1,0 +1,21 @@
+load("@gate//rules:c.bzl", "c_library")
+
+c_library(
+    name = "payreq",
+    srcs = glob(["src/*.c"]),
+    headers = ["payreq.h"] + glob(["src/*.h"]),
+    deps = [
+        "//lib/fmt/eutime:eutime",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/ds/textparts:textparts",
+        "//lib/rt/ev:ev",
+        "//lib/rt/rxwire:rxwire",
+        "//systems/club/bank/cardpay:cardpay",
+        "//systems/club/bank/wallet:wallet",
+        "//systems/club/base/kit:kit",
+        "//systems/club/money/sales:sales",
+    ],
+    visibility = ["PUBLIC"],
+)
