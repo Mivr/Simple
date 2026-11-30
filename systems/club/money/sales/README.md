@@ -63,7 +63,7 @@ or is less than `SALES_TAKEN_STEP_S` (600 s) later within the same night; else `
 
 - `receipt_set` withdraws the kept record's contribution from its night, adds the new record's contribution to
   the new night (created in order when missing; a totals night loses its bar and door and gets `totals_dropped`),
-  marks the night as source receipts and stores the record. Contributions: complete counts `receipts` or
+  marks the night as source receipts and stores the record with `complete_utc` (0 for open and void). Contributions: complete counts `receipts` or
   `refunds`, adds `sign * income` to its register column and `sign *` each payment and the tip; open counts `open`
   and adds `sign * payments` to `open_cents`; void counts `voided`.
 - `night_totals_set` sets source totals with bar and door; `night_totals_dropped` clears a totals night to source
@@ -81,17 +81,25 @@ receipt already there is evicted, keeps its last contribution for ever (an open 
 is not kept and whose night is at or before `frozen_up_to_night` could be a correction of an evicted receipt, so
 it is refused `TOO_OLD` and counted in that night's `refused`; the totals stay exact for every accepted delivery.
 
-## Slice `SALES_SLICE` (`CLUB_SLICE_MONEY + 0`), 213,024 bytes
+## Slice `SALES_SLICE` (`CLUB_SLICE_MONEY + 0`), 262,176 bytes
 
 | field | offset | |
 |---|---|---|
 | `nights[1024]` of `sales_night_t` (96 bytes) | 0 | ascending by night, first `n_nights` used |
-| `kept[4096]` of `sales_kept_t` (28 bytes) | 98,304 | ring; `receipt == 0` is a free slot |
-| `taken_up_to_utc` i64 | 212,992 | 0: never |
-| `n_nights`, `n_kept`, `kept_next`, `frozen_up_to_night`, `n_rejected`, `reserved` | 213,000 | |
+| `kept[4096]` of `sales_kept_t` (40 bytes) | 98,304 | ring; `receipt == 0` is a free slot |
+| `taken_up_to_utc` i64 | 262,144 | 0: never |
+| `n_nights`, `n_kept`, `kept_next`, `frozen_up_to_night`, `n_rejected`, `reserved` | 262,152 | |
+
+`sales_kept_t` is laid out like `sales_receipt_t`: `receipt` 0, `night` 4, `complete_utc` 8, the four amounts at
+16, 20, 24, 28, `reg` 32, `status` 33, `kind` 34, `reserved[5]` 35. The slice is rebuilt by replay; no fact
+payload changed when `complete_utc` was added to it.
 
 For source receipts `bar + door + other_reg == cash + card + other_pay - tip` holds on every night. A zero slice is
 the empty state. Selectors return pointers into the slice, valid until it is next folded.
+
+`sales_night_receipts` writes at most `cap` kept receipts of one night with status complete (sales and refunds),
+ascending by (`complete_utc`, `receipt`), and returns how many; NULL `s` or `out`, `cap` 0 or a night out of range
+give 0. The list is the whole night only while `night > sales_frozen_up_to(s)`.
 
 ## Cost
 
@@ -109,4 +117,5 @@ moves at most 1,023 records. A full replay of a year (about 50,000 facts) needs 
   night totals) are shared. `sales_property_test` delivers long shuffled sequences with repeats and changes and
   compares every night with the totals of each receipt's last state; `sales_window_test` runs past the kept window
   with corrections of evicted receipts; `sales_rx_test` runs `sales_module` through `lib/rt/rx` with
-  `RX_VERSIONS_BY_CALL`, including a replay of the log.
+  `RX_VERSIONS_BY_CALL`, including a replay of the log; `sales_receipts_test` covers `complete_utc` in the kept
+  record, `sales_night_receipts` and the fold of a receipt fact encoded byte by byte in the logged layout.

@@ -129,6 +129,7 @@ typedef struct {
 typedef struct {
     uint32_t receipt;
     int32_t night;
+    int64_t complete_utc;
     int32_t cash_cents;
     int32_t card_cents;
     int32_t other_cents;
@@ -136,7 +137,7 @@ typedef struct {
     uint8_t reg;
     uint8_t status;
     uint8_t kind;
-    uint8_t reserved;
+    uint8_t reserved[5];
 } sales_kept_t;
 
 typedef struct {
@@ -155,10 +156,13 @@ _Static_assert(sizeof(sales_night_t) == 96, "sales_night_t is 96 bytes");
 _Static_assert(offsetof(sales_night_t, receipts) == 8, "sales_night_t has no implicit padding");
 _Static_assert(offsetof(sales_night_t, bar_cents) == 32, "sales_night_t has no implicit padding");
 _Static_assert(offsetof(sales_night_t, open_cents) == 88, "sales_night_t has no implicit padding");
-_Static_assert(sizeof(sales_kept_t) == 28, "sales_kept_t is 28 bytes");
-_Static_assert(offsetof(sales_kept_t, reg) == 24, "sales_kept_t has no implicit padding");
-_Static_assert(sizeof(sales_slice_t) == 213024, "the sales slice is 213,024 bytes");
-_Static_assert(offsetof(sales_slice_t, taken_up_to_utc) == 212992, "sales_slice_t has no implicit padding");
+_Static_assert(sizeof(sales_kept_t) == 40, "sales_kept_t is 40 bytes");
+_Static_assert(offsetof(sales_kept_t, complete_utc) == 8, "sales_kept_t has no implicit padding");
+_Static_assert(offsetof(sales_kept_t, reg) == 32, "sales_kept_t has no implicit padding");
+_Static_assert(offsetof(sales_kept_t, reserved) == 35, "sales_kept_t has no implicit padding");
+_Static_assert(sizeof(sales_slice_t) == 262176, "the sales slice is 262,176 bytes");
+_Static_assert(offsetof(sales_slice_t, kept) == 98304, "sales_slice_t has no implicit padding");
+_Static_assert(offsetof(sales_slice_t, taken_up_to_utc) == 262144, "sales_slice_t has no implicit padding");
 
 extern const ev_type_t sales_types[];
 extern const size_t sales_n_types;
@@ -177,4 +181,5 @@ int64_t sales_taken_up_to(const sales_slice_t *s);
 const sales_kept_t *sales_receipt(const sales_slice_t *s, uint32_t receipt);
 size_t sales_open_receipts(const sales_slice_t *s, uint32_t *out, size_t cap);
 int32_t sales_frozen_up_to(const sales_slice_t *s);
+size_t sales_night_receipts(const sales_slice_t *s, int32_t night, const sales_kept_t **out, size_t cap);
 #endif
