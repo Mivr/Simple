@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # mcp-conformance.sh - black-box checks of the club MCP server `clubd` over HTTP on
 # loopback: the transport and protocol rules every tools-only MCP server answers (the two
-# protocol eras, headers, origins), then the club's own contract (46 tools in 8 toolsets,
+# protocol eras, headers, origins), then the club's own contract (54 tools in 9 toolsets,
 # annotations, the caller read from Cf-Access-Jwt-Assertion, the feedback, people, money,
-# staff, reservation, POS and sync tools, start-up refusals, replay after a restart, the
+# staff, reservation, POS, sync and cash ledger tools, start-up refusals, replay after a restart, the
 # import into the running service).
 #
 # Usage:
@@ -382,17 +382,21 @@ TOOLS = [
     'reinstate_reservation', 'book_reservation',
     'list_shifts', 'my_shifts', 'assign_shift', 'unassign_shift', 'add_shift', 'remove_shift',
     'list_default_shifts', 'set_default_shifts', 'list_positions', 'set_position',
+    'list_cash_ledger', 'get_cash_balance', 'get_cash_summary', 'list_cash_counts',
+    'add_cash_entry', 'void_cash_entry', 'record_cash_count', 'book_till_cash',
 ]
-TOOLSETS = 8
+TOOLSETS = 9
 READ_ONLY = {
     'list_upcoming_events', 'find_events', 'list_series', 'list_people', 'get_sync_status',
     'list_requests', 'get_request', 'get_night_income', 'list_income', 'list_products',
     'list_categories', 'get_product_change', 'list_reservations', 'get_reservation',
     'list_shifts', 'my_shifts', 'list_default_shifts', 'list_positions',
+    'list_cash_ledger', 'get_cash_balance', 'get_cash_summary', 'list_cash_counts',
 }
 DESTRUCTIVE = {
     'remove_person', 'withdraw_request', 'remove_product', 'cancel_reservation',
     'unassign_shift', 'remove_shift', 'set_default_shifts', 'remove_category',
+    'void_cash_entry',
 }
 SCHEMA_KEYS = {
     'type', 'properties', 'required', 'additionalProperties', 'description', 'enum', 'minimum',
@@ -1335,7 +1339,7 @@ fi
 
 
 # --------------------------------------------------------------------------
-# 5. The tool catalogue: 46 tools in 8 toolsets, stable order, valid schemas,
+# 5. The tool catalogue: 54 tools in 9 toolsets, stable order, valid schemas,
 #    annotations consistent with each tool's kind.
 # --------------------------------------------------------------------------
 list_any c-list
@@ -1728,6 +1732,131 @@ tcall sy-arg "$A" get_sync_status '{"x":1}'
 ck "[sync] get_sync_status takes no arguments" "x and t.startswith('Bad argument x: get_sync_status takes no arguments.')"
 
 # --------------------------------------------------------------------------
+# 10b. Cash ledger: empty reads, two entries by two callers, wrong amounts, a count with a
+#      difference, a void and a second void, the summary, the till booking, the counts.
+#      The expected balances are worked from the balance found at the start, so the checks
+#      also hold on an external server that already holds lines.
+# --------------------------------------------------------------------------
+cents_text() { printf '%d.%02d' $(($1 / 100)) $(($1 % 100)); }
+CASH_FROM=2090-01-01
+CASH_TO=2090-01-07
+tcall ca-list0 "$A" list_cash_ledger '{"from_date":"'"$CASH_FROM"'","to_date":"'"$CASH_TO"'"}'
+ck "[cash] list_cash_ledger of a range with no lines: 'No lines in the cash ledger from ... to ... Book balance after ...'" \
+  "not x and re.match(r'No lines in the cash ledger from $CASH_FROM to $CASH_TO\. Book balance after $CASH_TO: \d+\.\d\d EUR\.\n\$', t) is not None"
+tcall ca-bal0 "$A" get_cash_balance '{}'
+if [ "$(val "t.startswith('The cash ledger is empty')")" = True ]; then
+  ck "[cash] get_cash_balance of an empty ledger: 'The cash ledger is empty: no entries and no counts.'" "not x and t == 'The cash ledger is empty: no entries and no counts.\n'"
+  CASH_BASE=0
+else
+  ck "[cash] get_cash_balance names the balance, the last line's night and the last count" \
+    "not x and re.match(r'Book balance now: \d+\.\d\d EUR; the last line is on night \d{4}-\d\d-\d\d\.\nLast count: ', t) is not None"
+  CASH_BASE=$(val "int(re.match(r'Book balance now: (\d+)\.(\d\d) EUR', t).group(1)) * 100 + int(re.match(r'Book balance now: (\d+)\.(\d\d) EUR', t).group(2))")
+  CASH_BASE=${CASH_BASE:-0}
+fi
+tcall ca-sum0 "$A" get_cash_summary '{"from_date":"'"$CASH_FROM"'","to_date":"'"$CASH_TO"'"}'
+ck "[cash] get_cash_summary of a range with no lines: header, balances, nothing in or out, 'Counts: none.'" \
+  "not x and t.startswith('Cash ledger from $CASH_FROM to $CASH_TO (7 nights). Amounts in EUR.\nBook balance before $CASH_FROM: ') and re.search(r'^In 0\.00 in 0 entries; out 0\.00 in 0 entries\.\n', t, re.M) is not None and 'Counts: none.' in t"
+tcall ca-cnt0 "$A" list_cash_counts '{"from_date":"'"$CASH_FROM"'","to_date":"'"$CASH_TO"'"}'
+ck "[cash] list_cash_counts of a range with no counts: 'No counts from ... to ...'" "not x and t == 'No counts from $CASH_FROM to $CASH_TO.\n'"
+
+CASH_IN=12050
+CASH_OUT=4530
+CASH_NOTE_CYR='лимони и кафе за бара'
+tcall ca-add1 "$A" add_cash_entry '{"direction":"in","amount":120.5,"counterparty":"Guest Example","note":"tips jar emptied"}'
+ck "[cash] add_cash_entry in: 'Added entry N.' and the entry line" \
+  "not x and re.match(r'Added entry \d+\.\n\d{4}-\d\d-\d\d entry \d+: in 120\.50 \| income/operations \| Guest Example \| balance \d+\.\d\d \| by $A_NAME \d{4}-\d\d-\d\d \d\d:\d\d \| note: tips jar emptied\nBook balance now: \d+\.\d\d EUR\.\n', t) is not None"
+CASH_E1=$(val "re.match(r'Added entry (\d+)\.', t).group(1)")
+CASH_NIGHT=$(val "re.search(r'^(\d{4}-\d\d-\d\d) entry', t, re.M).group(1)")
+CASH_BAL1=$(cents_text $((CASH_BASE + CASH_IN)))
+ck "[cash] the balance after the first entry is the balance before plus the amount" "not x and 'balance $CASH_BAL1 | ' in t and t.endswith('Book balance now: $CASH_BAL1 EUR.\n')"
+tcall ca-add2 "$B" add_cash_entry '{"direction":"out","amount":45.3,"counterparty":"Dostavchik Ltd","note":"'"$CASH_NOTE_CYR"'","category":"supplies"}'
+ck "[cash] add_cash_entry out by another caller: expense/supplies, a Cyrillic note shown byte for byte, recorded by that caller" \
+  "not x and re.match(r'Added entry \d+\.\n$CASH_NIGHT entry \d+: out 45\.30 \| expense/supplies \| Dostavchik Ltd \| balance \d+\.\d\d \| by $B_NAME \d{4}-\d\d-\d\d \d\d:\d\d \| note: $CASH_NOTE_CYR\n', t) is not None"
+CASH_E2=$(val "re.match(r'Added entry (\d+)\.', t).group(1)")
+CASH_BAL2=$(cents_text $((CASH_BASE + CASH_IN - CASH_OUT)))
+ck "[cash] the balance after the out entry is lower by its amount" "not x and 'balance $CASH_BAL2 | ' in t and t.endswith('Book balance now: $CASH_BAL2 EUR.\n')"
+if [ -n "$CASH_E1" ] && [ -n "$CASH_E2" ] && [ "$CASH_E2" -gt "$CASH_E1" ]; then
+  pass "[cash] the second entry has a higher id than the first (#$CASH_E1, #$CASH_E2)"
+else
+  fail "[cash] the second entry has a higher id than the first" "ids '$CASH_E1' and '$CASH_E2'"
+fi
+tcall ca-list1 "$B" list_cash_ledger '{"from_date":"'"$CASH_NIGHT"'","to_date":"'"$CASH_NIGHT"'"}'
+ck "[cash] list_cash_ledger shows both entries in order with the running balance" \
+  "not x and re.search(r'^$CASH_NIGHT entry $CASH_E1: in 120\.50 .* \| balance $CASH_BAL1 \| by $A_NAME ', t, re.M) is not None and re.search(r'^$CASH_NIGHT entry $CASH_E2: out 45\.30 .* \| balance $CASH_BAL2 \| by $B_NAME ', t, re.M) is not None and t.index('entry $CASH_E1:') < t.index('entry $CASH_E2:') and t.endswith('Book balance after $CASH_NIGHT: $CASH_BAL2.\n')"
+ck "[cash] the first entry's line says A recorded it and the second says B: two callers are told apart" \
+  "not x and ('by $A_NAME' in re.search(r'entry $CASH_E1:.*', t).group(0)) and ('by $B_NAME' in re.search(r'entry $CASH_E2:.*', t).group(0)) and 'by $B_NAME' not in re.search(r'entry $CASH_E1:.*', t).group(0)"
+tcall ca-listdir "$A" list_cash_ledger '{"from_date":"'"$CASH_NIGHT"'","to_date":"'"$CASH_NIGHT"'","direction":"out"}'
+ck "[cash] list_cash_ledger with direction out lists only the out entry and says so" \
+  "not x and ', entries only (direction out)' in t.splitlines()[0] and 'entry $CASH_E2:' in t and 'entry $CASH_E1:' not in t"
+
+tcall ca-before "$A" list_cash_ledger '{"from_date":"'"$CASH_NIGHT"'","to_date":"'"$CASH_NIGHT"'"}'
+py get "$BODY" "$HDR" "t" >"$T/cash-before.txt" 2>/dev/null
+tcall ca-bad3 "$A" add_cash_entry '{"direction":"in","amount":1.234,"counterparty":"Guest Example","note":"three decimals"}'
+ck "[cash] an amount with three decimals is refused and names the argument" "x and t.startswith('amount: give euro as a number from 0.01 to 20000 with at most two decimals')"
+tcall ca-badcomma "$A" add_cash_entry '{"direction":"in","amount":"12,50","counterparty":"Guest Example","note":"a comma"}'
+ck "[cash] an amount written with a comma (a string) is refused and names the argument" "x and t.startswith('amount: give euro as a number from 0.01 to 20000 with at most two decimals')"
+tcall ca-badneg "$A" add_cash_entry '{"direction":"in","amount":-5,"counterparty":"Guest Example","note":"negative"}'
+ck "[cash] a negative amount is refused and names the argument" "x and t.startswith('amount: give euro as a number from 0.01 to 20000 with at most two decimals')"
+tcall ca-baddir "$A" add_cash_entry '{"direction":"sideways","amount":5,"counterparty":"Guest Example","note":"x"}'
+ck "[cash] a direction that is neither in nor out: 'direction: give in or out.'" "x and t.strip() == 'direction: give in or out.'"
+tcall ca-nocp "$A" add_cash_entry '{"direction":"in","amount":5,"note":"x"}'
+ck "[cash] an entry without a counterparty: 'counterparty: required.'" "x and t.strip() == 'counterparty: required.'"
+tcall ca-unk "$A" get_cash_balance '{"colour":"red"}'
+ck "[cash] an unknown argument is refused and named: 'unknown argument: colour.'" "x and t.strip() == 'unknown argument: colour.'"
+tcall ca-after "$A" list_cash_ledger '{"from_date":"'"$CASH_NIGHT"'","to_date":"'"$CASH_NIGHT"'"}'
+py get "$BODY" "$HDR" "t" >"$T/cash-after.txt" 2>/dev/null
+if [ -s "$T/cash-before.txt" ] && cmp -s "$T/cash-before.txt" "$T/cash-after.txt"; then
+  pass "[cash] the refused entries stored nothing: the ledger text is unchanged"
+else
+  fail "[cash] the refused entries stored nothing: the ledger text is unchanged" "the list of the night changed"
+fi
+
+CASH_COUNTED_TEXT=$(cents_text $((CASH_BASE + CASH_IN - CASH_OUT + 320)))
+CASH_BAL3=$CASH_COUNTED_TEXT
+tcall ca-count "$B" record_cash_count '{"total":'"$CASH_COUNTED_TEXT"',"note":"counted by B"}'
+ck "[cash] record_cash_count with 3.20 more than the book: the difference +3.20 with its verdict and the correction booked" \
+  "not x and re.match(r'Recorded count \d+\.\n$CASH_NIGHT count \d+: counted $CASH_COUNTED_TEXT \| book $CASH_BAL2 \| difference \+3\.20 \(within 10\.00: till change\) \| by $B_NAME \d{4}-\d\d-\d\d \d\d:\d\d \| difference booked as entry \d+ \| note: counted by B\nBooked the difference as correction entry \d+: in 3\.20; the book now follows the count\.\nBook balance now: $CASH_BAL3 EUR\.\n', t) is not None"
+CASH_C1=$(val "re.match(r'Recorded count (\d+)\.', t).group(1)")
+CASH_E3=$(val "re.search(r'correction entry (\d+):', t).group(1)")
+tcall ca-bal1 "$A" get_cash_balance '{}'
+ck "[cash] get_cash_balance now shows the count, its difference, the correction and the new balance" \
+  "not x and t.startswith('Book balance now: $CASH_BAL3 EUR;') and 'Last count: count $CASH_C1 of $CASH_NIGHT, counted $CASH_COUNTED_TEXT EUR by $B_NAME ' in t and 'the book said $CASH_BAL2 before it; difference +3.20 EUR (within 10.00: till change). Booked as correction entry $CASH_E3.' in t"
+tcall ca-cnt1 "$A" list_cash_counts '{"from_date":"'"$CASH_NIGHT"'","to_date":"'"$CASH_NIGHT"'"}'
+ck "[cash] list_cash_counts lists the count with its difference and what moved since the count before" \
+  "not x and t.startswith('1 count from $CASH_NIGHT to $CASH_NIGHT. Amounts in EUR.\n') and 'count $CASH_C1: counted $CASH_COUNTED_TEXT | book $CASH_BAL2 | difference +3.20 (within 10.00: till change) | by $B_NAME ' in t and re.search(r'difference booked as entry $CASH_E3 \| note: counted by B \| since (the start|count \d+): in 120\.50, out 45\.30 in 2 entries\n', t) is not None"
+tcall ca-cntbad "$A" record_cash_count '{}'
+ck "[cash] record_cash_count with nothing counted: 'give pieces, coins or total.'" "x and t.strip() == 'give pieces, coins or total.'"
+tcall ca-cntmis "$A" record_cash_count '{"pieces":{"100":1},"total":50}'
+ck "[cash] a total that does not match the pieces is refused and says what the pieces make" "x and t.strip() == 'total: 50.00 does not match the pieces and coins, which make 100.00.'"
+
+tcall ca-void0 "$A" void_cash_entry '{"entry_id":'"$CASH_E2"',"reason":"wrong amount"}'
+ck "[cash] voiding an entry that lies before a count is refused without before_count and changes nothing" \
+  "x and t.startswith('Refused: entry $CASH_E2 lies before count $CASH_C1 of $CASH_NIGHT; voiding it changes that count') and t.rstrip().endswith('Nothing changed.')"
+tcall ca-void "$A" void_cash_entry '{"entry_id":'"$CASH_E2"',"reason":"wrong amount","before_count":true}'
+CASH_BAL4=$(cents_text $((CASH_BASE + CASH_IN + 320)))
+ck "[cash] void_cash_entry with a reason: 'Voided entry N.', the VOIDED line with who and why, the changed count and the new balance" \
+  "not x and t.startswith('Voided entry $CASH_E2.\n$CASH_NIGHT entry $CASH_E2: VOIDED, was out 45.30 | expense/supplies | Dostavchik Ltd | ') and ' | voided by $A_NAME ' in t and ': wrong amount | note: $CASH_NOTE_CYR\n' in t and 'Count $CASH_C1 of $CASH_NIGHT: difference now -42.10 ' in t and '; it was +3.20.' in t and 'Book balance now: $CASH_BAL4 EUR.\n' in t and t.rstrip().endswith('call add_cash_entry with replaces_entry_id $CASH_E2.')"
+CASH_VOID_TIME=$(val "re.search(r'voided by \S+ (\d{4}-\d\d-\d\d \d\d:\d\d): wrong amount', t).group(1)")
+tcall ca-void2 "$B" void_cash_entry '{"entry_id":'"$CASH_E2"',"reason":"again","before_count":true}'
+ck "[cash] voiding the same entry again is refused: 'Refused: entry N is already voided (by ...: wrong amount); nothing changed.'" \
+  "x and t.strip() == 'Refused: entry $CASH_E2 is already voided (by $A_NAME $CASH_VOID_TIME: wrong amount); nothing changed.'"
+tcall ca-bal2 "$A" get_cash_balance '{}'
+ck "[cash] the balance after the void is the balance before the entry plus the count's correction, and the second void changed nothing" "not x and t.startswith('Book balance now: $CASH_BAL4 EUR;')"
+tcall ca-sum1 "$A" get_cash_summary '{"from_date":"'"$CASH_NIGHT"'","to_date":"'"$CASH_NIGHT"'"}'
+ck "[cash] get_cash_summary of the night: balances, in and out by kind, the voided entry not counted, the count" \
+  "not x and t.startswith('Cash ledger from $CASH_NIGHT to $CASH_NIGHT (1 night). Amounts in EUR.\nBook balance before $CASH_NIGHT: ') and 'after $CASH_NIGHT: $CASH_BAL4; ' in t and re.search(r'^in income/operations 120\.50 \(1 entry\)\n', t, re.M) is not None and re.search(r'^in correction/count_reconciliation 3\.20 \(1 entry\)\n', t, re.M) is not None and '1 voided entry not counted' in t and 'expense/supplies' not in t and re.search(r'^Counts: 1: ', t, re.M) is not None"
+tcall ca-till "$A" book_till_cash '{"date":"'"$CASH_NIGHT"'"}'
+ck "[cash] book_till_cash for a night without receipts: 'Nothing booked: night N has no POS receipts.' and not an error" \
+  "not x and t.strip() == 'Nothing booked: night $CASH_NIGHT has no POS receipts.'"
+tcall ca-till2 "$A" book_till_cash '{}'
+ck "[cash] book_till_cash without a date: 'date: required.'" "x and t.strip() == 'date: required.'"
+tcall ca-till3 "$A" get_cash_balance '{}'
+ck "[cash] nothing was booked for the night without receipts: the balance is unchanged" "not x and t.startswith('Book balance now: $CASH_BAL4 EUR;')"
+tcall ca-repl "$B" add_cash_entry '{"replaces_entry_id":'"$CASH_E2"',"amount":40,"before_count":true}'
+ck "[cash] add_cash_entry with replaces_entry_id copies the voided entry and enters it again, recorded by the new caller" \
+  "not x and t.startswith('Added entry ') and '; it replaces voided entry $CASH_E2.\n' in t and ': out 40.00 | expense/supplies | Dostavchik Ltd | ' in t and ' | replaces entry $CASH_E2 | note: $CASH_NOTE_CYR\n' in t and ' | by $B_NAME ' in t"
+
+# --------------------------------------------------------------------------
 # 11. Bad arguments, an oversized argument, an unknown tool.
 # --------------------------------------------------------------------------
 tcall ar-unknown "$A" no_such_tool_exists '{}'
@@ -1795,7 +1924,7 @@ if [ "$MANAGED" = 1 ]; then
     fi
     list_any en-list2
     if [ "$STATUS" = 200 ]; then
-      expect "[enforce] tools/list without a token is served" "isobj(r) and len(r.get('tools', [])) == 46"
+      expect "[enforce] tools/list without a token is served" "isobj(r) and len(r.get('tools', [])) == 54"
     else
       fail "[enforce] tools/list without a token is served" "HTTP $STATUS"
     fi
@@ -2031,6 +2160,10 @@ A|list_reservations|{"date":"${EVENT_DATE:-2090-01-01}"}
 A|get_reservation|{"reservation_id":"${RESV_ID:-$RESV_GHOST}"}
 A|list_products|{}
 A|get_product_change|{}
+A|list_cash_ledger|{"from_date":"$CASH_NIGHT","to_date":"$CASH_NIGHT"}
+B|get_cash_balance|{}
+A|get_cash_summary|{"from_date":"$CASH_NIGHT","to_date":"$CASH_NIGHT"}
+A|list_cash_counts|{"from_date":"$CASH_NIGHT","to_date":"$CASH_NIGHT"}
 LIST
   printf '%s\n' "$n" >"$dir/count"
 }
