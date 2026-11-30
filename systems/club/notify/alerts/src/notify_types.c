@@ -23,9 +23,7 @@ static const uint16_t notify_records_in[] = {NOTIFY_OPENED, NOTIFY_DONE, NOTIFY_
 
 static const uint16_t notify_notes_in[] = {NOTIFY_DONE, NOTIFY_NOTE_SET};
 
-static const uint16_t notify_clock_in[] = {CLUB_TICK};
-
-static const uint8_t notify_reads[] = {NOTIFY_SLICE, NOTIFY_NOTES_SLICE, NOTIFY_CLOCK_SLICE};
+static const uint8_t notify_reads[] = {NOTIFY_SLICE, NOTIFY_NOTES_SLICE};
 
 static const club_fold_t notify_folds[] = {
     {
@@ -43,14 +41,6 @@ static const club_fold_t notify_folds[] = {
         .in = notify_notes_in,
         .n_in = sizeof notify_notes_in / sizeof notify_notes_in[0],
         .name = "notify.notes",
-    },
-    {
-        .slice = NOTIFY_CLOCK_SLICE,
-        .bytes = sizeof(notify_clock_t),
-        .fn = notify_clock_fold,
-        .in = notify_clock_in,
-        .n_in = sizeof notify_clock_in / sizeof notify_clock_in[0],
-        .name = "notify.clock",
     },
 };
 

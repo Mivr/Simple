@@ -25,11 +25,12 @@ bool notify_raise_ok(const notify_raise_t *raise) {
     return false;
 }
 
-bool notify_raise_make(ev_t *out, uint16_t kind, int32_t night, const uint8_t subject[CLUB_ID_BYTES],
-                       int64_t amount_cents, core_str_t title) {
+bool notify_raise_make(ev_t *out, uint16_t kind, int32_t night, uint32_t raised_utc,
+                       const uint8_t subject[CLUB_ID_BYTES], int64_t amount_cents, core_str_t title) {
     (void)out;
     (void)kind;
     (void)night;
+    (void)raised_utc;
     (void)subject;
     (void)amount_cents;
     (void)title;

@@ -22,8 +22,7 @@ enum {
     NOTIFY_TYPE_VERSION = 1,
     NOTIFY_RANK = CLUB_RANK_ROOT + 1,
     NOTIFY_SLICE = CLUB_SLICE_NOTIFY,
-    NOTIFY_NOTES_SLICE = CLUB_SLICE_NOTIFY + 1,
-    NOTIFY_CLOCK_SLICE = CLUB_SLICE_NOTIFY + 2
+    NOTIFY_NOTES_SLICE = CLUB_SLICE_NOTIFY + 1
 };
 
 enum {
@@ -63,7 +62,7 @@ typedef struct {
     uint8_t subsystem;
     uint8_t reserved[5];
     int32_t night;
-    uint8_t reserved2[4];
+    uint32_t raised_utc;
     uint8_t subject[CLUB_ID_BYTES];
     int64_t amount_cents;
     char title[NOTIFY_TITLE_BYTES];
@@ -102,13 +101,13 @@ _Static_assert(NOTIFY_KIND_CARD_GAP == 0x0C02, "kind value fixed by plan/wave3.m
 _Static_assert(NOTIFY_KIND_ADAPTER_FAILING == 0x0D01, "kind value fixed by plan/wave3.md section 8");
 _Static_assert(NOTIFY_KIND_INVOICE_UNPAID == 0x0E01, "kind value fixed by plan/wave3.md section 8");
 _Static_assert(NOTIFY_RANK > CLUB_RANK_SYNC, "notify answers raises from domain and sync reactors");
-_Static_assert(NOTIFY_CLOCK_SLICE < CLUB_SLICE_NOTIFY + CLUB_SLICES_PER_SUBSYSTEM, "notify uses its own slice ids");
+_Static_assert(NOTIFY_NOTES_SLICE < CLUB_SLICE_NOTIFY + CLUB_SLICES_PER_SUBSYSTEM, "notify uses its own slice ids");
 
 _Static_assert(sizeof(notify_raise_t) == 72, "NOTIFY_RAISE payload is 72 bytes");
 _Static_assert(offsetof(notify_raise_t, subsystem) == 2, "notify_raise_t has no implicit padding");
 _Static_assert(offsetof(notify_raise_t, reserved) == 3, "notify_raise_t has no implicit padding");
 _Static_assert(offsetof(notify_raise_t, night) == 8, "notify_raise_t has no implicit padding");
-_Static_assert(offsetof(notify_raise_t, reserved2) == 12, "notify_raise_t has no implicit padding");
+_Static_assert(offsetof(notify_raise_t, raised_utc) == 12, "notify_raise_t has no implicit padding");
 _Static_assert(offsetof(notify_raise_t, subject) == 16, "notify_raise_t has no implicit padding");
 _Static_assert(offsetof(notify_raise_t, amount_cents) == 32, "notify_raise_t has no implicit padding");
 _Static_assert(offsetof(notify_raise_t, title) == 40, "notify_raise_t has no implicit padding");
@@ -179,11 +178,6 @@ typedef struct {
 } notify_notes_t;
 
 typedef struct {
-    int64_t now_utc;
-    uint8_t reserved[8];
-} notify_clock_t;
-
-typedef struct {
     int32_t from_day;
     int32_t to_day;
     uint8_t show;
@@ -217,7 +211,6 @@ _Static_assert(offsetof(notify_notes_t, pool) == 24584, "notify_notes_t has no i
 _Static_assert(sizeof(notify_notes_t) == 155656, "the note slice is 155,656 bytes");
 _Static_assert(sizeof(notify_notes_t) <= 262144, "the note slice keeps the 256 KB guidance");
 _Static_assert(NOTIFY_NOTE_POOL <= UINT32_MAX, "a pool offset fits 32 bits");
-_Static_assert(sizeof(notify_clock_t) == 16, "the clock slice is 16 bytes");
 _Static_assert(sizeof(notify_filter_t) == 12, "notify_filter_t has no implicit padding");
 _Static_assert(offsetof(notify_filter_t, show) == 8, "notify_filter_t has no implicit padding");
 
@@ -227,15 +220,14 @@ extern const club_module_t alerts_module;
 
 void notify_fold(void *slice, const ev_t *event);
 void notify_notes_fold(void *slice, const ev_t *event);
-void notify_clock_fold(void *slice, const ev_t *event);
 void notify_react(const void *const *slices, const ev_t *event, rx_emit_t *out);
 
 bool notify_kind_known(uint16_t kind);
 core_str_t notify_kind_words(uint16_t kind);
 core_str_t notify_subject_words(uint16_t kind);
 bool notify_raise_ok(const notify_raise_t *raise);
-bool notify_raise_make(ev_t *out, uint16_t kind, int32_t night, const uint8_t subject[CLUB_ID_BYTES],
-                       int64_t amount_cents, core_str_t title);
+bool notify_raise_make(ev_t *out, uint16_t kind, int32_t night, uint32_t raised_utc,
+                       const uint8_t subject[CLUB_ID_BYTES], int64_t amount_cents, core_str_t title);
 
 bool notify_raised(const notify_slice_t *slice, uint16_t kind, const uint8_t subject[16]);
 const notify_record_t *notify_get(const notify_slice_t *slice, uint32_t id);

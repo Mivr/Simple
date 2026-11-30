@@ -46,14 +46,15 @@ Seven types of the budget of ten. Version `NOTIFY_TYPE_VERSION` (1) for all.
 | `NOTIFY_REJECTED` = base + 0x43 (0x0B43) | `notify.rejected` | fact | `EV_DURABLE` | `notify_rejected_t` (8) | `notify` reactor | records fold |
 | `NOTIFY_RAISE` = base + 0x80 (0x0B80) | `notify.raise` | signal | `EV_EPHEMERAL` | `notify_raise_t` (72) | raising reactors of other subsystems | `notify` reactor |
 
-The `notify` module also folds the root's `CLUB_TICK` into its clock slice (4.4, 4.6).
+The module keeps no clock and folds no root type: the time of a notification is the raise's `raised_utc`, the time
+of marking done is the command's `done_utc` (wave3 section 3).
 
 ### 3.1 Payloads
 
 All little-endian, no implicit padding, pinned by `_Static_assert` in `alerts.h`.
 
 **`notify_raise_t`** (72, fixed by wave3 section 3): `kind` u16 @0, `subsystem` u8 @2, `reserved[5]` @3, `night`
-i32 @8, `reserved2[4]` @12, `subject[16]` @16, `amount_cents` i64 @32, `title[32]` @40.
+i32 @8, `raised_utc` u32 @12 (Unix seconds, from the tick or command being handled), `subject[16]` @16, `amount_cents` i64 @32, `title[32]` @40.
 
 **`notify_opened_t`** (72): `raised_utc` i64 @0, `amount_cents` i64 @8, `subject[16]` @16, `title[32]` @32, `night` i32
 @64, `kind` u16 @68, `id` u16 @70. The `subsystem` byte of the raise is not stored: a valid raise has
@@ -75,7 +76,7 @@ command's type id), `reason` u8 @6 (`notify_reject_t`), `reserved` u8 @7.
 |---|---|---|---|---|---|
 | `NOTIFY_KIND_PAYMENT_OVERDUE` | `CLUB_BASE_BANK + 1` = 0x0C01 | `payment overdue` | `payment request` | bank | `club_id_from_u32(request)` |
 | `NOTIFY_KIND_CARD_GAP` | `CLUB_BASE_BANK + 2` = 0x0C02 | `card income gap` | `night` | bank | `club_id_from_u32(night)` |
-| `NOTIFY_KIND_ADAPTER_FAILING` | `CLUB_BASE_VIVA + 1` = 0x0D01 | `adapter failing` | `adapter` | viva sync | `club_id_from_u32(adapter)`; see question 2 |
+| `NOTIFY_KIND_ADAPTER_FAILING` | `CLUB_BASE_VIVA + 1` = 0x0D01 | `adapter failing` | `adapter` | viva sync | bytes 0..3 the adapter id (u32 little-endian), bytes 4..7 the night the failing streak began (i32 little-endian), rest zero (wave3 section 8) |
 | `NOTIFY_KIND_INVOICE_UNPAID` | `CLUB_BASE_INVOICES + 1` = 0x0E01 | `invoice unpaid` | `invoice` | invoices | `club_id_from_u32(invoice)` |
 
 Only these kinds are accepted. A new kind is a change to `alerts.h` (the enum and the two word tables) made by the
@@ -105,17 +106,16 @@ Checked in this order; the first that holds ends the handling **with no event at
 1. `ev_get` of the payload fails.
 2. `notify_raise_ok(&raise)` is false (4.8).
 3. `notify_raised(slice, raise.kind, raise.subject)` is true: the pair was raised before, open or done.
-4. The clock slice holds `now_utc <= 0` (no `CLUB_TICK` since the process started).
-5. `n_records == NOTIFY_CAP` (the list is full).
+4. `n_records == NOTIFY_CAP` (the list is full).
 
-Otherwise it emits one `NOTIFY_OPENED`: `id = n_records + 1`, `raised_utc` = clock `now_utc`, `kind`, `night`,
+Otherwise it emits one `NOTIFY_OPENED`: `id = n_records + 1`, `raised_utc` widened from the raise, `kind`, `night`,
 `subject`, `amount_cents` and the 32 `title` bytes copied from the raise. Header: `corr` and `mono_ms` copied from
 the raise.
 
 Why no rejection fact: a raise is not a command. The raiser raises again on every tick while the condition holds
 and `notify_raised` is false, so a refusal written to the log would add a fact every second. Cases 1 and 2 are bugs
-of the raiser, caught by its own tests with `notify_raise_ok`; cases 4 and 5 end by themselves (the next tick sets
-the clock; nothing frees room, see 4.5, and the list tool warns). The raise is simply tried again by its owner.
+of the raiser, caught by its own tests with `notify_raise_ok`; in case 4 nothing frees room (4.4) and the list
+tool warns. The raise is simply tried again by its owner.
 
 ### 4.2 `NOTIFY_MARK_DONE`
 
@@ -157,9 +157,8 @@ note included. The tool never sends parts for a notification that was already do
 |---|---|---|---|
 | `NOTIFY_SLICE` = `CLUB_SLICE_NOTIFY` (40) | `notify_slice_t` | 188,432 | `NOTIFY_OPENED`, `NOTIFY_DONE`, `NOTIFY_REJECTED` |
 | `NOTIFY_NOTES_SLICE` = 41 | `notify_notes_t` | 155,656 | `NOTIFY_DONE`, `NOTIFY_NOTE_SET` |
-| `NOTIFY_CLOCK_SLICE` = 42 | `notify_clock_t` | 16 | `CLUB_TICK` |
 
-Slice 43 stays free. Total 344,104 bytes.
+Slices 42 and 43 stay free. Total 344,088 bytes.
 
 **`notify_slice_t`**: `records[NOTIFY_CAP]` of `notify_record_t` (88 bytes: `raised_utc`, `done_utc`, `amount_cents`,
 `subject[16]`, `title[32]`, `night`, `done_by`, `kind`, `state`, `reserved`, `note_len`, `reserved2[2]`); record
@@ -169,8 +168,6 @@ Slice 43 stays free. Total 344,104 bytes.
 **`notify_notes_t`**: `used` (pool bytes reserved), `n_ignored`, `refs[NOTIFY_CAP]` of `notify_note_ref_t` (`at`,
 `note_len`, `assigned`, `reserved`, `state`), `pool[NOTIFY_NOTE_POOL]` (131,072 bytes).
 
-**`notify_clock_t`**: `now_utc` (the wall time of the last `CLUB_TICK`), `reserved[8]`.
-
 **Capacities and what they assume.** A small venue: about 25 supplier invoices a month, a few payment requests a
 month, 150 to 200 open nights a year, three adapters. Realistic volume 150 to 250 notifications a year; the worst
 case (every invoice late, a gap every night) about 600. `NOTIFY_CAP` 2048 gives 8 or more years at the realistic
@@ -178,19 +175,16 @@ rate and 3.4 at the worst. The pool holds 819 notes of the full 160 bytes, or ab
 slices stay under 256 KB. Slices live in memory and are rebuilt from the log at every start, so a later wave raises
 the constants without any migration.
 
-**When full.** `NOTIFY_CAP` reached: new raises are dropped (4.1, case 5) and nothing is ever evicted. A ring of
+**When full.** `NOTIFY_CAP` reached: new raises are dropped (4.1, case 4) and nothing is ever evicted. A ring of
 done records was considered and refused: replay would stay deterministic, but an evicted pair would make
 `notify_raised` false again and the condition would raise a second notification, breaking "one per (kind, subject),
 ever" (wave3 section 3). Pool full: `mark_notification_done` with a note is refused `NOTES_FULL`; without a note it
 still works. The list tool warns from 10 % free (6.2).
 
-**The clock slice.** A fold is a pure function of (slice, event) and a reactor sees no clock, and the raise payload
-(fixed) has no time. So the module folds `CLUB_TICK` into `notify_clock_t`, and the reactor stamps `raised_utc` from
-it. Folds run before reactors for every event and a raise is emitted while handling a tick, so the stamp is that
-tick's own time; a raise emitted while handling another input gets the time of the last tick, about a second
-earlier (wave2 ruling 8: ticks between requests). The time enters the log inside `NOTIFY_OPENED`, so replay never
-needs the clock: after replay the clock slice is zero until the next tick, and the records and notes slices are
-byte-identical to the live ones. This is the one departure from wave2 rule 3 (section 10).
+**Time.** `raised_utc` comes in the raise (the raiser copies `now_utc` of the `CLUB_TICK`, or the time in the
+command it handles) and goes into `NOTIFY_OPENED` as an `int64_t`; `done_utc` comes in `NOTIFY_MARK_DONE`, filled by
+the tool from `env.call->now_utc`. Both slices are therefore functions of the facts alone, and replay into zeroed
+slices gives the same bytes.
 
 ### 4.5 Fold rules
 
@@ -212,9 +206,6 @@ Notes fold (`notify_notes_fold`, slice 41):
 - `NOTIFY_NOTE_SET`: ignored (`n_ignored` + 1) when the owner gives no id in 1..`NOTIFY_CAP`, the ref is not
   assigned, or `textparts_apply(&ref.state, pool + ref.at, ref.note_len, part)` answers `TEXTPARTS_REFUSED`.
 
-Clock fold (`notify_clock_fold`, slice 42): `CLUB_TICK` whose payload reads with `now_utc > 0` sets `now_utc`;
-anything else changes nothing.
-
 A fact applied twice changes nothing the second time (each rule above ignores it), so a duplicated log record
 cannot double a notification.
 
@@ -224,8 +215,8 @@ cannot double a notification.
 |---|---|
 | name | `"notify"` |
 | types | `notify_types` (7 rows, in the order of the table of section 3) |
-| folds | `notify.records` (slice 40), `notify.notes` (41), `notify.clock` (42) as in 4.4 |
-| reactor | `notify`: in `NOTIFY_MARK_DONE`, `NOTIFY_PUT_NOTE`, `NOTIFY_RAISE`; reads 40, 41, 42; emits `NOTIFY_OPENED`, `NOTIFY_DONE`, `NOTIFY_NOTE_SET`, `NOTIFY_REJECTED`; `max_emit` `NOTIFY_MAX_EMIT` (1); rank `NOTIFY_RANK` |
+| folds | `notify.records` (slice 40), `notify.notes` (41) as in 4.4 |
+| reactor | `notify`: in `NOTIFY_MARK_DONE`, `NOTIFY_PUT_NOTE`, `NOTIFY_RAISE`; reads 40, 41; emits `NOTIFY_OPENED`, `NOTIFY_DONE`, `NOTIFY_NOTE_SET`, `NOTIFY_REJECTED`; `max_emit` `NOTIFY_MAX_EMIT` (1); rank `NOTIFY_RANK` |
 
 `NOTIFY_RANK` is `CLUB_RANK_ROOT + 1` (4): it must exceed the rank of every raiser, and the viva sync reactor that
 raises `ADAPTER_FAILING` has `CLUB_RANK_SYNC` (2). The root has no reactor in the hub, so nothing else is ordered
@@ -249,8 +240,8 @@ through a NULL pointer.
 | `notify_kind_known(kind)` | true for the four kinds of 3.2 |
 | `notify_kind_words(kind)` | the words of 3.2; empty for an unknown kind |
 | `notify_subject_words(kind)` | the subject words of 3.2; empty for an unknown kind |
-| `notify_raise_ok(raise)` | true iff: `notify_kind_known(kind)`; `subsystem == kind >> 8`; `reserved` and `reserved2` all zero; `night >= 0`; `subject` not all zero; `title` holds 1 to 32 bytes before its first zero byte (32 when none), every byte after that zero is zero, the bytes are valid UTF-8 (`lib/fmt/jutf8`) and none is below 0x20 or 0x7F. Any amount, also negative or 0, is valid. NULL: false |
-| `notify_raise_make(out, kind, night, subject, amount_cents, title)` | builds a complete `NOTIFY_RAISE` event with `ev_put` (header fields zero; the caller then copies `mono_ms` and `corr` from its input) whose payload has `subsystem = kind >> 8`, zero reserved bytes and `title` cut to at most 32 bytes on a UTF-8 character boundary, zero padded; true when that payload passes `notify_raise_ok`. False, `*out` untouched, otherwise (also for NULL `out` or `subject`) |
+| `notify_raise_ok(raise)` | true iff: `notify_kind_known(kind)`; `subsystem == kind >> 8`; `reserved` all zero; `night >= 0`; `raised_utc > 0`; `subject` not all zero; `title` holds 1 to 32 bytes before its first zero byte (32 when none), every byte after that zero is zero, the bytes are valid UTF-8 (`lib/fmt/jutf8`) and none is below 0x20 or 0x7F. Any amount, also negative or 0, is valid. NULL: false |
+| `notify_raise_make(out, kind, night, raised_utc, subject, amount_cents, title)` | builds a complete `NOTIFY_RAISE` event with `ev_put` (header fields zero; the caller then copies `mono_ms` and `corr` from its input) whose payload has `subsystem = kind >> 8`, zero reserved bytes and `title` cut to at most 32 bytes on a UTF-8 character boundary, zero padded; true when that payload passes `notify_raise_ok`. False, `*out` untouched, otherwise (also for NULL `out` or `subject`) |
 | `notify_raised(slice, kind, subject)` | true iff a record with that kind and subject exists, open or done (fixed by wave3). NULL: false |
 | `notify_get(slice, id)` | the record for id 1..`n_records`; NULL otherwise |
 | `notify_title(record)` | the title bytes before the first zero (at most 32); empty for NULL |
@@ -273,8 +264,8 @@ wrote and sets `*matched` (when not NULL) to the number of all matches. Returns 
 
 | State | Input | Output | Next state |
 |---|---|---|---|
-| none | valid raise, clock set, room left | `NOTIFY_OPENED` | open |
-| none | raise not valid, no clock, or list full | nothing | none |
+| none | valid raise, room left | `NOTIFY_OPENED` | open |
+| none | raise not valid, or list full | nothing | none |
 | open or done | raise of the same (kind, subject) | nothing | unchanged |
 | open | `MARK_DONE` valid, note fits | `NOTIFY_DONE` | done (note expected when `note_len > 0`) |
 | open | `MARK_DONE` note too long for the pool | `REJECTED NOTES_FULL` | open |
@@ -293,11 +284,12 @@ There is no way back from done.
    ruling 32). A fact-fed raise would raise again on replay; the hub does not catch this case because the raise is
    a signal, so the raiser's tests must.
 3. Its `club_reactor_t` lists `NOTIFY_SLICE` in `reads`, `NOTIFY_RAISE` in `emits`, rank `CLUB_RANK_DOMAIN` or
-   `CLUB_RANK_SYNC` (below `NOTIFY_RANK`), and a `max_emit` that counts its raises.
+   `CLUB_RANK_SYNC` (below `NOTIFY_RANK`). It emits **at most one `NOTIFY_RAISE` per input** (wave3 section 3);
+   its `max_emit` counts that one raise plus whatever else it emits.
 4. For each condition it owns, in a fixed order (ascending record id): skip it when
-   `notify_raised(notify_slice, kind, subject)` is true; otherwise build the event with `notify_raise_make`, copy
-   `h.mono_ms` and `h.corr` from its input and `rx_emit` it. It stops at its `max_emit`; the rest go on the next
-   tick. Within one call it never raises the same pair twice.
+   `notify_raised(notify_slice, kind, subject)` is true; the first one left is raised: build the event with
+   `notify_raise_make` (`raised_utc` = `now_utc` of the tick, or the time carried by the command handled), copy
+   `h.mono_ms` and `h.corr` from its input and `rx_emit` it. The rest wait for the next tick, one per tick.
 5. The title is short English, at most 32 bytes, and tells what the record is ("Invoice 0000123 not paid").
    `amount_cents` is the amount a person needs (the invoice gross, the gap), `night` is the night concerned or 0.
 6. Tests of the raiser: `notify_raise_ok` holds for every event it emits; a condition already raised is not raised
@@ -326,16 +318,16 @@ throw-away test through `hub_open` / `hub_run` (not committed):
 
 ### 5.3 The cost of a raise in the tick budget
 
-`hub_check_fanout` refuses a wiring in which an input type can cause more than `RX_EFFECTS_CAP` (16) events. It
+`hub_check_fanout` refuses a wiring in which an input type can cause more than `RX_EFFECTS_CAP` events. It
 weighs a reactor as `max_emit × (1 + heaviest weight of what it emits)`. `NOTIFY_RAISE` weighs 1 (the fact), so
 **each raise a reactor may emit costs 2** in the weight of its input type. Measured with the current registry
 (`app_modules`) plus `alerts_module` and one test raiser on `CLUB_TICK`: `max_emit` 2 opens (`CLUB_TICK` weight 16),
 `max_emit` 3 is refused `HUB_E_FANOUT`. Today's tick weight is 12 (d1 sync 3, iCash sync 3, access sync 2, shifts 2,
 reservations 2); `alerts` adds nothing to it (a fold carries no weight).
 
-So the mechanism works, but the tick has room for **two raises in total** across bank, viva and invoices, and
-none for the viva sync reactor's own calls. Question 1 asks the lead to widen the limit before the raisers are
-registered.
+With `RX_EFFECTS_CAP` 16 the tick had room for only two raises in total. Lead ruling (wave3 ruling 7, task
+T301-rx): `RX_CASCADE_CAP` and `RX_EFFECTS_CAP` go to 32, and each raiser emits at most one raise per input, so
+three raisers cost 6 of the tick's weight. The raisers' registry tasks wait for T301-rx.
 
 ## 6. `alerttool`
 
@@ -359,7 +351,7 @@ or a slice is missing. `alerttool_toolset.name` is `"notifications"`. "Now" is `
   `<id> | <open|done> | <kind words> | for <subject> | night <date or -> | amount <euro or -> | <title> | raised <time>[ | done by <person> <time>][ | note: <note>| note incomplete]`
   - `<subject>`: when `subject[8..15]` are zero and bytes 0..3 (u32 little-endian) give n > 0: `<subject words> <n>`
     (for `card income gap`: `night <date of night n>`), followed by `, since night <date>` when bytes 4..7 (i32
-    little-endian) hold a night > 0 (question 2). Otherwise `subject <32 lowercase hex digits>`.
+    little-endian) hold a night > 0 (the adapter-failing subject of wave3 section 8). Otherwise `subject <32 lowercase hex digits>`.
   - `night -` when `night` is 0; `amount -` when `amount_cents` is 0.
   - The done segment only for a done record; the note segment only when `note_len > 0`: the note when complete,
     otherwise `note incomplete`.
@@ -502,13 +494,13 @@ module validates in `hub`; kind words and subject words for each kind and an unk
 each rule (each reserved byte, subsystem mismatch, negative night, zero subject, empty title, a 32-byte title with no
 zero, a byte after the zero, broken UTF-8, a control byte, an unknown kind) and a valid raise with a negative
 amount; `notify_raise_make` cutting a 40-byte Cyrillic title on a character boundary and refusing what `raise_ok`
-refuses, `*out` untouched; the reactor on raises: the first raise opens with id 1 and the clock's time, a second
+refuses, `*out` untouched; the reactor on raises: the first raise opens with id 1 and the raise's `raised_utc`, a second
 raise of the same pair (open, then done) emits nothing, the same subject with another kind opens a new one, an
-invalid raise, no clock, and the list full each emit nothing; `MARK_DONE` with one test per rejection in check
+invalid raise (also `raised_utc` 0) and the list full each emit nothing; `MARK_DONE` with one test per rejection in check
 order, "first failure wins", done again giving no event, `note_len` exactly the pool room accepted and one more
 refused; `PUT_NOTE` with one test per rejection in check order, a 160-byte Cyrillic note in its parts, part 0
 restarting an incomplete note, a last part leaving the note short; each fold rule including a fact applied twice, an
-id gap, `n_open` after open and done; the clock fold ignoring a zero time; the index with colliding hashes
+id gap, `n_open` after open and done; the index with colliding hashes
 (construct two subjects in the same slot) and wrap-around at the last slot; capacity: record 2048 opened and the
 2049th raise emitting nothing; `notify_list` per show value, date bounds at both ends (local midnight edges in
 summer and winter time), `skip`, `cap`, `matched`, newest first, and each bad input; every other selector with bad
@@ -530,7 +522,7 @@ stays within the budget.
 |---|---|---|
 | T300-alerts | `systems/club/notify/alerts/**` | kit, `lib/ds/textparts`, `lib/fmt/eutime`, `lib/fmt/jutf8` (all merged) |
 | T300-alerttool | `systems/club/notify/alerttool/**` | T300-alerts merged; `people`, `lib/fmt/mcp` (merged) |
-| T300-registry | `systems/club/root/app/src/registry.c`, `systems/club/root/app/BUCK`, the root tests that pin the registry or the server instructions | both merged; appends `alerts_module` to `app_modules` and `alerttool_toolset` to `app_toolsets` at the end (ruling 18), before any raising module is appended; checks the three slices (344,104 bytes) still fit `APP_SLICE_BYTES` |
+| T300-registry | `systems/club/root/app/src/registry.c`, `systems/club/root/app/BUCK`, the root tests that pin the registry or the server instructions | both merged; appends `alerts_module` to `app_modules` and `alerttool_toolset` to `app_toolsets` at the end (ruling 18), before any raising module is appended; checks the two slices (344,088 bytes) still fit `APP_SLICE_BYTES` |
 
 The headers are the contract; each module task writes its sources, tests and `README.md`. T300-alerttool may add
 working-memory fields to `alerttool_ctx_t` (ruling 33), nothing else. The raising reactors belong to the bank, viva
@@ -539,10 +531,7 @@ and invoices tasks and follow section 5.
 ## 10. Departures and notes for the lead
 
 - **Header path**: `systems/club/notify/alerts/alerts.h`, not `notify.h` (section 2). Names and values are as fixed.
-- **Wave2 rule 3**: the clock fold consumes `CLUB_TICK`, a root command (4.4). The clock slice is scratch, never
-  needed on replay; the durable slices are rebuilt from facts alone. The alternatives cost more: a time field does
-  not fit the fixed raise payload, and a "stamp" fact on the next tick would add tick weight (5.3).
-- **Raises are dropped, not rejected**, when invalid, before the first tick, or when the list is full (4.1); a
+- **Raises are dropped, not rejected**, when invalid or when the list is full (4.1); a
   rejection fact would be written every second.
 - **`NOTIFY_OPENED.id` is 16 bits** (3.1).
 - **`NOTIFY_RANK` is 4**, above `CLUB_RANK_ROOT`, so that sync reactors can raise.
@@ -550,23 +539,10 @@ and invoices tasks and follow section 5.
   order are as fixed.
 - The `mcp_tool_t` table stays empty in the stub (`n_tools` 0); the descriptions above are exact.
 
-## 11. Open questions (with recommendations)
+## 11. Rulings received (2026-11-30)
 
-1. **The tick budget is too small for wave 3.** Measured (5.3): `CLUB_TICK` weighs 12 of 16 now; each raise a
-   reactor may emit costs 2; the viva sync reactor alone will need up to 3. Recommended: raise `RX_EFFECTS_CAP` and
-   `RX_CASCADE_CAP` in `lib/rt/rx` from 16 to 32 (a small `lib/rt` task like T20B; `hub_check_fanout` follows
-   `RX_EFFECTS_CAP`; the buffers grow by a few KB). Alternative: teach the hub that a signal consumed by a reactor
-   is not an effect, which halves the cost of a raise but still leaves too little room. Raisers should then each use
-   one small raise reactor with `max_emit` 1 or 2, separate from their other tick work, so a raise does not double
-   the weight of that work.
-2. **One adapter-failing notification per adapter, ever.** With the subject fixed as the adapter id, a second
-   failure months after the first is done can never notify. Recommended: the viva sync puts
-   `club_id_from_u32(adapter)` in bytes 0..3 and the night the failing streak began (i32 little-endian) in bytes
-   4..7, so each streak is its own subject; the list already shows it as `for adapter 4, since night <date>`. The
-   same question does not arise for invoices, payment requests or nights, whose ids are not reused.
-3. **Clock from `CLUB_TICK`** (10). Recommended: accept.
-4. **Refuse when full, capacity 2048.** Recommended: accept; raise the constant later if the warning ever shows.
-5. **A note only when marking done.** A done notification cannot get or change a note later. Recommended: accept;
-   it keeps "done is final" simple.
-6. **`mark_notification_done` flags 6** (destructive and idempotent) make clients ask before marking. Recommended:
-   keep, since done cannot be undone; drop `MCP_TOOL_DESTRUCTIVE` if the owner finds the confirmation tiresome.
+The lead's rulings closed every open question of the first draft: the raise carries `raised_utc` at offset 12 and
+`notify` keeps no clock; one raise per input, with `RX_CASCADE_CAP` / `RX_EFFECTS_CAP` raised to 32 in T301-rx; the
+adapter-failing subject holds the streak's first night in bytes 4..7; the header path above; capacity 2048, drop
+when full, flags 6 for `mark_notification_done`, notes only when marking done, rank 4, the 16-bit id and silent
+dropping of invalid raises are accepted. No question is open.
