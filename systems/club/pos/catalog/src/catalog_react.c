@@ -35,6 +35,37 @@ void pos_emit_dropped(const pos_reply_t *reply, uint32_t key) {
     pos_emit(reply, POS_ITEM_DROPPED, &dropped, sizeof dropped);
 }
 
+void pos_emit_group_dropped(const pos_reply_t *reply, uint32_t group) {
+    pos_group_id_t dropped;
+    memset(&dropped, 0, sizeof dropped);
+    dropped.group = group;
+    pos_emit(reply, POS_GROUP_DROPPED, &dropped, sizeof dropped);
+}
+
+void pos_emit_category_failed(const pos_reply_t *reply, uint32_t change, uint32_t rev, const char *reason) {
+    pos_failure_t failed;
+    size_t length = strlen(reason);
+    memset(&failed, 0, sizeof failed);
+    failed.change = change;
+    failed.rev = rev;
+    memcpy(failed.reason, reason, length < sizeof failed.reason ? length : sizeof failed.reason);
+    pos_emit(reply, POS_CATEGORY_FAILED, &failed, sizeof failed);
+}
+
+static void react_category(const pos_reply_t *reply) {
+    switch (reply->command->h.type) {
+    case POS_PUT_CATEGORY: pos_react_put_category(reply); break;
+    case POS_PUT_CATEGORY_NAME: pos_react_put_category_name(reply); break;
+    case POS_CATEGORIES_COMPLETE: pos_react_categories_complete(reply); break;
+    case POS_CATEGORY_DONE: pos_react_category_done(reply); break;
+    case POS_CATEGORY_REFUSED: pos_react_category_refused(reply); break;
+    case POS_REQUEST_CATEGORY_ADD: pos_react_request_category_add(reply); break;
+    case POS_REQUEST_CATEGORY_CHANGE: pos_react_request_category_change(reply); break;
+    case POS_REQUEST_CATEGORY_DISCARD: pos_react_request_category_discard(reply); break;
+    default: break;
+    }
+}
+
 void pos_react(const void *const *slices, const ev_t *event, rx_emit_t *out) {
     pos_reply_t reply;
     if (slices == NULL || slices[0] == NULL || event == NULL || out == NULL) return;
@@ -50,6 +81,6 @@ void pos_react(const void *const *slices, const ev_t *event, rx_emit_t *out) {
     case POS_CHANGE_REFUSED: pos_react_change_refused(&reply); break;
     case POS_REQUEST_ADD: pos_react_request_add(&reply); break;
     case POS_REQUEST_CHANGE: pos_react_request_change(&reply); break;
-    default: break;
+    default: react_category(&reply); break;
     }
 }

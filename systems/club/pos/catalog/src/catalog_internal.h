@@ -7,7 +7,9 @@ enum {
     POS_MISSING = 0x40000000,
     POS_ACCEPTED = 0,
     POS_FIELD_UNCOVERED = 16,
-    POS_PUT_ITEM_FLAGS = POS_FLAG_INV_CUT | POS_FLAG_GROUPS_CUT
+    POS_PUT_ITEM_FLAGS = POS_FLAG_INV_CUT | POS_FLAG_GROUPS_CUT,
+    POS_PUT_CATEGORY_FLAGS = POS_CATEGORY_FLAG_EXTRAS | POS_CATEGORY_FLAG_STAND_CUT,
+    POS_CATEGORY_KEY_MAX = 0x7FFFFFFF
 };
 
 typedef struct {
@@ -17,9 +19,6 @@ typedef struct {
 } pos_reply_t;
 
 typedef int (*pos_order_t)(const pos_slice_t *catalog, uint32_t left, uint32_t right);
-
-extern const ev_type_t pos_category_type_rows[];
-extern const size_t pos_category_n_type_rows;
 
 uint32_t pos_item_at(const pos_slice_t *catalog, uint32_t key);
 uint32_t pos_item_at_pos_id(const pos_slice_t *catalog, uint32_t pos_id);
@@ -62,6 +61,19 @@ void pos_emit(const pos_reply_t *reply, uint16_t type, const void *payload, size
 pos_rejected_t pos_refusal(const pos_reply_t *reply, uint8_t reason);
 void pos_refuse(const pos_reply_t *reply, const pos_rejected_t *rejected);
 void pos_emit_dropped(const pos_reply_t *reply, uint32_t key);
+void pos_emit_group_dropped(const pos_reply_t *reply, uint32_t group);
+void pos_emit_category_failed(const pos_reply_t *reply, uint32_t change, uint32_t rev, const char *reason);
+
+const pos_category_t *pos_entry(const pos_slice_t *catalog, uint32_t slot);
+bool pos_entry_is(const pos_category_t *entry, unsigned flag);
+core_str_t pos_category_name_at(const pos_slice_t *catalog, uint32_t slot);
+uint8_t pos_category_name_flags_at(const pos_slice_t *catalog, uint32_t slot);
+int32_t pos_category_order_at(const pos_slice_t *catalog, uint32_t slot, bool *known);
+uint32_t pos_category_at_change(const pos_slice_t *catalog, uint32_t change);
+uint32_t pos_category_clash(const pos_slice_t *catalog, core_str_t name, uint32_t except_slot);
+bool pos_category_gone(const pos_slice_t *catalog, uint32_t group);
+bool pos_category_pushable(const pos_slice_t *catalog, uint32_t slot);
+uint32_t pos_item_key_naming(const pos_slice_t *catalog, uint32_t group);
 
 void pos_react_put_item(const pos_reply_t *reply);
 void pos_react_put_name(const pos_reply_t *reply);
@@ -71,4 +83,20 @@ void pos_react_change_done(const pos_reply_t *reply);
 void pos_react_change_refused(const pos_reply_t *reply);
 void pos_react_request_add(const pos_reply_t *reply);
 void pos_react_request_change(const pos_reply_t *reply);
+void pos_react_put_category_name(const pos_reply_t *reply);
+void pos_react_put_category(const pos_reply_t *reply);
+void pos_react_categories_complete(const pos_reply_t *reply);
+void pos_react_category_done(const pos_reply_t *reply);
+void pos_react_category_refused(const pos_reply_t *reply);
+void pos_react_request_category_add(const pos_reply_t *reply);
+void pos_react_request_category_change(const pos_reply_t *reply);
+void pos_react_request_category_discard(const pos_reply_t *reply);
+
+void pos_category_entry_freed(pos_slice_t *catalog, uint32_t slot);
+void pos_fold_category_set(pos_slice_t *catalog, const ev_t *event);
+void pos_fold_category_gone(pos_slice_t *catalog, const ev_t *event);
+void pos_fold_category_change_set(pos_slice_t *catalog, const ev_t *event);
+void pos_fold_category_applied(pos_slice_t *catalog, const ev_t *event);
+void pos_fold_category_failed(pos_slice_t *catalog, const ev_t *event);
+void pos_fold_category_dropped(pos_slice_t *catalog, const ev_t *event);
 #endif

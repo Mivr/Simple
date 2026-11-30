@@ -100,12 +100,36 @@ static bool group_referenced(const pos_slice_t *catalog, uint32_t group) {
     return false;
 }
 
+static bool evictable(const pos_slice_t *catalog, uint32_t slot) {
+    const pos_category_t *entry = &catalog->categories.entries[slot];
+    uint32_t group = catalog->groups[slot].group;
+    if (group == 0 || entry->change != 0 || (entry->flags & POS_CATEGORY_FLAG_LOCAL) != 0) return false;
+    return !group_referenced(catalog, group);
+}
+
+static bool evicted_first(const pos_slice_t *catalog, uint32_t slot, uint32_t best) {
+    bool gone, best_gone;
+    if (best == POS_MISSING) return true;
+    gone = (catalog->categories.entries[slot].flags & POS_CATEGORY_FLAG_GONE) != 0;
+    best_gone = (catalog->categories.entries[best].flags & POS_CATEGORY_FLAG_GONE) != 0;
+    if (gone != best_gone) return gone;
+    return catalog->groups[slot].group < catalog->groups[best].group;
+}
+
 uint32_t pos_evictable_group(const pos_slice_t *catalog) {
     uint32_t slot, best = POS_MISSING;
     for (slot = 0; slot < POS_GROUPS_CAP; slot++) {
-        uint32_t group = catalog->groups[slot].group;
-        if (group == 0 || group_referenced(catalog, group)) continue;
-        if (best == POS_MISSING || group < catalog->groups[best].group) best = slot;
+        if (evictable(catalog, slot) && evicted_first(catalog, slot, best)) best = slot;
+    }
+    return best;
+}
+
+uint32_t pos_item_key_naming(const pos_slice_t *catalog, uint32_t group) {
+    uint32_t slot, best = 0;
+    for (slot = 0; slot < POS_CHANGES_CAP; slot++) {
+        const pos_change_t *change = &catalog->changes[slot];
+        if (change->change == 0 || change->group != group) continue;
+        if (best == 0 || change->key < best) best = change->key;
     }
     return best;
 }

@@ -69,16 +69,17 @@ core_str_t pos_group_name(const pos_slice_t *catalog, uint32_t group) {
     if (catalog == NULL || group == 0) return pos_empty_text();
     slot = pos_group_at(catalog, group);
     if (slot == POS_MISSING) return pos_empty_text();
-    return pos_text(catalog->groups[slot].name, POS_NAME_BYTES);
+    return pos_category_name_at(catalog, slot);
 }
 
 uint32_t pos_group_by_name(const pos_slice_t *catalog, core_str_t name) {
     uint32_t slot, best = 0;
     if (catalog == NULL) return 0;
     for (slot = 0; slot < POS_GROUPS_CAP; slot++) {
-        const pos_group_t *group = &catalog->groups[slot];
-        if (group->group == 0 || (best != 0 && group->group > best)) continue;
-        if (pos_fold_equal(pos_text(group->name, POS_NAME_BYTES), name)) best = group->group;
+        uint32_t group = catalog->groups[slot].group;
+        if (group == 0 || (best != 0 && group > best)) continue;
+        if (pos_entry_is(pos_entry(catalog, slot), POS_CATEGORY_FLAG_GONE)) continue;
+        if (pos_fold_equal(pos_category_name_at(catalog, slot), name)) best = group;
     }
     return best;
 }
@@ -102,8 +103,9 @@ bool pos_group_info(const pos_slice_t *catalog, uint32_t group, pos_group_info_t
     if (slot == POS_MISSING) return false;
     memset(out, 0, sizeof *out);
     out->group = group;
-    out->flags = catalog->groups[slot].flags;
-    out->name = pos_text(catalog->groups[slot].name, POS_NAME_BYTES);
+    out->flags = (uint8_t)(catalog->groups[slot].flags & ~POS_FLAG_NAME_CUT);
+    out->flags = (uint8_t)(out->flags | pos_category_name_flags_at(catalog, slot));
+    out->name = pos_category_name_at(catalog, slot);
     count_sales(catalog, group, out);
     source = pos_default_source(catalog, group);
     if (source != POS_MISSING) {
@@ -114,11 +116,11 @@ bool pos_group_info(const pos_slice_t *catalog, uint32_t group, pos_group_info_t
 }
 
 static int group_order(const pos_slice_t *catalog, uint32_t left, uint32_t right) {
-    const pos_group_t *first = &catalog->groups[left], *second = &catalog->groups[right];
-    int order = pos_text_order(pos_text(first->name, POS_NAME_BYTES), pos_text(second->name, POS_NAME_BYTES));
+    uint32_t first = catalog->groups[left].group, second = catalog->groups[right].group;
+    int order = pos_text_order(pos_category_name_at(catalog, left), pos_category_name_at(catalog, right));
     if (order != 0) return order;
-    if (first->group == second->group) return 0;
-    return first->group < second->group ? -1 : 1;
+    if (first == second) return 0;
+    return first < second ? -1 : 1;
 }
 
 size_t pos_group_list(const pos_slice_t *catalog, uint32_t *groups, size_t cap) {

@@ -83,6 +83,9 @@ static uint8_t edit_problem(const pos_slice_t *catalog, const pos_edit_t *edit, 
     if ((request->mask & POS_FIELD_GROUP) != 0 && !pos_group_known(catalog, request->group)) {
         return POS_REJECT_UNKNOWN_GROUP;
     }
+    if ((request->mask & POS_FIELD_GROUP) != 0 && pos_category_gone(catalog, request->group)) {
+        return POS_REJECT_CATEGORY_GONE;
+    }
     if (checked && same_as_view(catalog, edit)) return POS_REJECT_NO_CHANGE;
     if (checks_names(request)) *other = edit_clash(catalog, edit);
     if (*other != 0) return POS_REJECT_DUPLICATE_NAME;

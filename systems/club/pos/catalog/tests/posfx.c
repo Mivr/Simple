@@ -70,6 +70,10 @@ unsigned posfx_logged(void) {
     return posfx_history_count;
 }
 
+uint16_t posfx_logged_type(unsigned index) {
+    return index < posfx_history_count ? posfx_history[index].h.type : 0;
+}
+
 void posfx_replay(pos_slice_t *fresh) {
     unsigned index;
     for (index = 0; index < posfx_history_count; index++) pos_fold(fresh, &posfx_history[index]);

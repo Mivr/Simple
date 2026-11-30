@@ -10,6 +10,7 @@ static bool put_item_bad(const pos_put_item_t *put) {
     if ((put->flags & ~POS_PUT_ITEM_FLAGS) != 0 || put->reserved != 0) return true;
     for (index = 0; index < POS_ITEM_GROUPS; index++) {
         if ((put->groups[index] == 0) == (index < put->n_groups)) return true;
+        if (pos_group_is_local(put->groups[index])) return true;
     }
     return !pos_text_ok(put->inv, POS_INV_BYTES);
 }
@@ -193,42 +194,6 @@ void pos_react_put_name(const pos_reply_t *reply) {
     named.flags = (uint8_t)(put.flags | (outside ? POS_FLAG_OUTSIDE : 0));
     memcpy(named.name, put.name, sizeof named.name);
     pos_emit(reply, POS_ITEM_NAMED, &named, sizeof named);
-}
-
-static uint8_t group_problem(const pos_slice_t *catalog, const pos_group_t *put, uint32_t *evict) {
-    uint32_t slot;
-    *evict = POS_MISSING;
-    if (put->group == 0 || (put->flags & ~POS_FLAG_NAME_CUT) != 0 || !pos_all_zero(put->reserved, 3)) {
-        return POS_REJECT_BAD_COMMAND;
-    }
-    if (!pos_text_ok(put->name, POS_NAME_BYTES)) return POS_REJECT_BAD_NAME;
-    slot = pos_group_at(catalog, put->group);
-    if (slot != POS_MISSING || pos_group_at(catalog, 0) != POS_MISSING) return POS_ACCEPTED;
-    *evict = pos_evictable_group(catalog);
-    return *evict == POS_MISSING ? POS_REJECT_GROUPS_FULL : POS_ACCEPTED;
-}
-
-void pos_react_put_group(const pos_reply_t *reply) {
-    pos_group_t put;
-    pos_group_id_t dropped;
-    uint32_t slot, evict;
-    uint8_t problem;
-    if (!ev_get(reply->command, pos_type(POS_PUT_GROUP), &put, sizeof put)) return;
-    problem = group_problem(reply->catalog, &put, &evict);
-    if (problem != POS_ACCEPTED) {
-        pos_rejected_t rejected = pos_refusal(reply, problem);
-        rejected.other = put.group;
-        pos_refuse(reply, &rejected);
-        return;
-    }
-    slot = pos_group_at(reply->catalog, put.group);
-    if (slot != POS_MISSING && memcmp(&reply->catalog->groups[slot], &put, sizeof put) == 0) return;
-    if (evict != POS_MISSING) {
-        memset(&dropped, 0, sizeof dropped);
-        dropped.group = reply->catalog->groups[evict].group;
-        pos_emit(reply, POS_GROUP_DROPPED, &dropped, sizeof dropped);
-    }
-    pos_emit(reply, POS_GROUP_SET, &put, sizeof put);
 }
 
 void pos_react_pull_complete(const pos_reply_t *reply) {
