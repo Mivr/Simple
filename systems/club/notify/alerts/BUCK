@@ -1,4 +1,4 @@
-load("@gate//rules:c.bzl", "c_library")
+load("@gate//rules:c.bzl", "c_library", "c_test")
 
 c_library(
     name = "alerts",
@@ -16,4 +16,38 @@ c_library(
         "//systems/club/base/kit:kit",
     ],
     visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "nfx",
+    srcs = ["tests/nfx.c"],
+    headers = ["tests/nfx.h"],
+    deps = [],
+    exported_deps = [":alerts"],
+)
+
+c_test(name = "alerts_layout_test", srcs = ["tests/alerts_layout_test.c"], deps = [":nfx"])
+
+c_test(name = "alerts_kinds_test", srcs = ["tests/alerts_kinds_test.c"], deps = [":nfx"])
+
+c_test(name = "alerts_raise_test", srcs = ["tests/alerts_raise_test.c"], deps = [":nfx"])
+
+c_test(name = "alerts_done_test", srcs = ["tests/alerts_done_test.c"], deps = [":nfx"])
+
+c_test(name = "alerts_note_test", srcs = ["tests/alerts_note_test.c"], deps = [":nfx"])
+
+c_test(name = "alerts_fold_test", srcs = ["tests/alerts_fold_test.c"], deps = [":nfx"])
+
+c_test(name = "alerts_index_test", srcs = ["tests/alerts_index_test.c"], deps = [":nfx"])
+
+c_test(name = "alerts_capacity_test", srcs = ["tests/alerts_capacity_test.c"], deps = [":nfx"])
+
+c_test(name = "alerts_list_test", srcs = ["tests/alerts_list_test.c"], deps = [":nfx", "//lib/fmt/eutime:eutime"])
+
+c_test(name = "alerts_replay_test", srcs = ["tests/alerts_replay_test.c"], deps = [":nfx"])
+
+c_test(
+    name = "alerts_hub_test",
+    srcs = ["tests/alerts_hub_test.c"],
+    deps = [":nfx", "//lib/rt/rx:rx", "//systems/club/base/hub:hub"],
 )
