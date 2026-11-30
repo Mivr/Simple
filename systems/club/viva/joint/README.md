@@ -62,7 +62,8 @@ The clock starts at `VJ_NOW`, 2026-12-10 14:00 local time (winter). `VIVA_SALES_
   turns final at 18:00.
 - `vjoint_payees_test`: the first list mirrored whole (archived, cut name); a rename, an archive, an addition and
   a removal followed after `sync_now`, the removed one marked gone; a row with a bad IBAN withholds the end of the
-  list, so a removed account above the last listed one stays, until the list is complete again; balances read every
+  list, so a removed account above the last listed one stays, until the list is complete again; a listed
+  beneficiary whose row turns malformed for one pull is not marked gone and keeps its stored values; balances read every
   15 minutes (4 per hour, beneficiaries once).
 - `vjoint_trouble_test`: the guard; a 429 with `Retry-After` 120 waits exactly 120 s; 429s without it wait 10 then
   20 s; `Success` false three times is `REFUSED` with error code 400 and backs off 60, 120, 240 s, then recovers; 503

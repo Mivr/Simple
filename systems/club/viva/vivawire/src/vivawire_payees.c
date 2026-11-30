@@ -146,16 +146,21 @@ static bool issue_end(viva_walk_t *walk, const uint8_t *prev) {
     return true;
 }
 
-bool viva_parse_payees(viva_walk_t *walk) {
+static const uint8_t *previous_of(const viva_payees_t *payees, uint32_t index, bool complete) {
     static const uint8_t none[CLUB_ID_BYTES] = {0};
+    if (!complete) return payees->list[index].account;
+    return index == 0 ? none : payees->list[index - 1u].account;
+}
+
+bool viva_parse_payees(viva_walk_t *walk) {
     viva_payees_t *payees = viva_walk_alloc(walk, sizeof *payees);
-    const uint8_t *prev = none;
+    bool complete;
     uint32_t index;
     if (payees == NULL || viva_reader_next(&walk->reader) != JP_BEGIN_ARR) return false;
     if (!viva_walk_array(walk, payees, &payee_rows)) return false;
+    complete = walk->done.skipped == 0;
     for (index = 0; index < payees->count; index++) {
-        if (!issue_payee(walk, &payees->list[index], prev)) return false;
-        prev = payees->list[index].account;
+        if (!issue_payee(walk, &payees->list[index], previous_of(payees, index, complete))) return false;
     }
-    return walk->done.skipped > 0 || issue_end(walk, prev);
+    return !complete || issue_end(walk, previous_of(payees, payees->count, complete));
 }
