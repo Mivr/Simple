@@ -72,7 +72,7 @@ static void seed_catalog(void) {
 static void seed_categories(uint32_t bits) {
     pos_category_t *update = &g_catalog.categories.entries[0];
     pos_category_t *add = &g_catalog.categories.entries[1];
-    g_catalog.groups[0] = (pos_group_t){24, 0, {0}, "Коктейли"};
+    g_catalog.groups[0] = (pos_group_t){74, 0, {0}, "Коктейли"};
     g_catalog.groups[1] = (pos_group_t){POS_GROUP_LOCAL + 1u, 0, {0}, ""};
     *update = (pos_category_t){0, -7, 0, 1, 1, 0, POS_CATEGORY_FLAG_LISTED, POS_CHANGE_UPDATE, POS_STATE_WAITING,
                                POS_CATEGORY_FIELD_NAME, {0}, "", "Шотове", ""};
@@ -233,7 +233,7 @@ static void shape_wanted(club_net_wanted_t *wanted, uint8_t mode) {
     if (mode & 4) arg.from_utc &= 0xFFFFFFF;
     if (mode & 8) arg.id = 1 + (arg.id & 3);
     if (mode & 8) arg.rev = 1 + (arg.rev & 3);
-    if (mode & 8) arg.group = (arg.group & 1) != 0 ? 24 : 0;
+    if (mode & 8) arg.group = (arg.group & 1) != 0 ? 74 : 0;
     memcpy(wanted->arg, &arg, sizeof arg);
 }
 

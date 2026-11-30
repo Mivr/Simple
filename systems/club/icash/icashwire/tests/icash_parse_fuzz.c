@@ -166,7 +166,7 @@ static core_str_t wrap(const char *head, const char *end, const uint8_t *data, s
     return body;
 }
 
-static const char *const write_ids[] = {"24", "\"24\"", "31", "0", "2147483648", "\"x\"", "null", "-5"};
+static const char *const write_ids[] = {"74", "\"74\"", "31", "0", "2147483648", "\"x\"", "null", "-5"};
 static const char *const write_modes[] = {"\"created\"", "\"updated\"", "\"Created\"", "1"};
 static const char *const row_extras[] = {
     "", ",\"SaleItemGroupComment\":\"x\"", ",\"SaleItemGroupImage\":\"y\"", ",\"SaleItemGroupColor\":\"v\"",
@@ -265,7 +265,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     arg.mark_utc = data[2] & 4 ? 1764900000 : 0;
     arg.id = data[2] & 8 ? 5021 : 7;
     arg.rev = 3;
-    arg.group = data[2] & 0x40 ? 24 : 0;
+    arg.group = data[2] & 0x40 ? 74 : 0;
     arg.count = data[2] & 0x80 ? 200 : 0;
     wanted.op = (uint16_t)(1 + data[0] % 10);
     wanted.adapter = CLUB_ADAPTER_ICASH;

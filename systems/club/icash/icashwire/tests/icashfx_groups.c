@@ -59,8 +59,8 @@ void icashfx_groups_add(const icashfx_group_row_t *row) {
     field("SaleItemGroupImage", row->image);
     field("SaleItemGroupOrder", row->order);
     for (index = 0; index < 4; index++) field(bulmar_keys[index], row->bulmar[index]);
-    field("SaleItemGroupCreateUserID", "2");
-    field("SaleItemGroupCreateDate", "'2026-11-30 08:27:00'");
+    field("SaleItemGroupCreateUserID", "7");
+    field("SaleItemGroupCreateDate", "'2025-03-14 19:05:00'");
     field(row->extra_key, row->extra_value);
     put("}");
     g_first = false;

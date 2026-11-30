@@ -73,9 +73,9 @@ static void t_a_valid_row_puts_its_name_then_its_category(ctest_t *t) {
 }
 
 static void t_ids_orders_and_stands_may_come_as_strings(ctest_t *t) {
-    icashfx_group_row_t row = icashfx_group_row("'24'", "'Бира'", "'-4'");
-    pos_group_t name = icashfx_put_group(24, "Бира", 0);
-    pos_put_category_t put = icashfx_put_category(24, 0, -4, 0);
+    icashfx_group_row_t row = icashfx_group_row("'74'", "'Бира'", "'-4'");
+    pos_group_t name = icashfx_put_group(74, "Бира", 0);
+    pos_put_category_t put = icashfx_put_category(74, 0, -4, 0);
     row.stand = "'0'";
     CHECK(t, listed_alone(&row, &name, &put));
 }
