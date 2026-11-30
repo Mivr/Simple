@@ -82,7 +82,6 @@ size_t viva_clean_copy(core_str_t text, char *out, size_t cap, bool *cut);
 
 bool viva_uuid(core_str_t text, uint8_t id[CLUB_ID_BYTES]);
 bool viva_account_id(core_str_t text, uint8_t account[CLUB_ID_BYTES]);
-bool viva_iban_ok(core_str_t iban);
 bool viva_iban_clean(core_str_t raw, char out[WALLET_IBAN_MAX], uint8_t *len);
 
 typedef struct {

@@ -86,7 +86,7 @@ Texts are cut on a character boundary, control bytes turned into spaces.
 ## Layout
 
 `src/vivawire_build.c` (plan and commit), `vivawire_request.c` (request bytes), `vivawire_config.c` (keys,
-base64, terminals, start day), `vivawire_text.c` (money, times, texts), `vivawire_ids.c` (UUIDs, account ids,
-IBAN check), `vivawire_parse.c` (verdicts), `vivawire_survey.c` (pass 1), `vivawire_read.c` and
+base64, terminals, start day), `vivawire_text.c` (money, times, texts), `vivawire_ids.c` (UUIDs; account ids and
+IBANs through `wallet_id_from_text` and `wallet_iban_ok`), `vivawire_parse.c` (verdicts), `vivawire_survey.c` (pass 1), `vivawire_read.c` and
 `vivawire_walk.c` (JSON walking and issuing), `vivawire_sales.c`, `vivawire_wallets.c`, `vivawire_payees.c`
 (rows). Tests use the fixture `tests/vivafx.*`; `tests/viva_*_fuzz.c` are the `c_fuzz` targets.
