@@ -73,12 +73,12 @@
  *                       rest are lost.
  *   RX_F_BAD_EMIT       a kept event of out has a type that is not in that reactor's `emits` list. That event is
  *                       discarded (not queued, not logged); the other events of out are unaffected.
- *   RX_F_CASCADE_FULL   the cascade queue already holds RX_CASCADE_CAP (16) pending events (queued and not yet
+ *   RX_F_CASCADE_FULL   the cascade queue already holds RX_CASCADE_CAP (32) pending events (queued and not yet
  *                       taken for processing) when one more event has to be appended. That event is discarded
  *                       whole (not logged, folded, reacted to or delivered as an effect), and so is every later
  *                       event of the same out; the events before it stay queued.
- *   RX_F_EFFECTS_FULL   an effect is processed while fx already holds RX_EFFECTS_CAP (16) effects. The event is
- *                       still logged, folded and reacted to, but its effect copy is not delivered. The first 16
+ *   RX_F_EFFECTS_FULL   an effect is processed while fx already holds RX_EFFECTS_CAP (32) effects. The event is
+ *                       still logged, folded and reacted to, but its effect copy is not delivered. The first 32
  *                       effects stay, in order.
  *
  * ---- rx_init ----------------------------------------------------------------------------------------------------
@@ -114,8 +114,8 @@
 #include "lib/rt/rxwire/rxwire.h"
 #include "lib/rt/rxindex/rxindex.h"
 
-#define RX_CASCADE_CAP 16u /* internal events pending at once in one instant */
-#define RX_EFFECTS_CAP 16u /* effects per instant */
+#define RX_CASCADE_CAP 32u /* internal events pending at once in one instant */
+#define RX_EFFECTS_CAP 32u /* effects per instant */
 #define RX_MAX_SLICES 64u
 #define RX_MAX_READS 16u /* most slices one reactor may read */
 #define RX_QCAP_MAX 65536u

@@ -177,9 +177,11 @@ static void t_bad_emit(ctest_t *t) {
     CHECK_EQ_U64(t, g_fx.n, 1);
 }
 
-/* ---- cascade queue full: 16 pending fit, the 17th and later are discarded and flagged ---- */
+/* ---- cascade queue full: 32 pending fit, the 33rd and later are discarded and flagged ---- */
 static const fx_fold_t C_F[] = {{.slice = 0, .in = {2}, .n_in = 1}, {.slice = 1, .in = {3}, .n_in = 1}};
 static const fx_react_t C_R0[] = {
+    {.in = {1}, .n_in = 1, .emits = {2}, .n_emits = 1, .max_emit = 8, .out = {2, 2, 2, 2, 2, 2, 2, 2}, .n_out = 8},
+    {.in = {1}, .n_in = 1, .emits = {2}, .n_emits = 1, .max_emit = 8, .out = {2, 2, 2, 2, 2, 2, 2, 2}, .n_out = 8},
     {.in = {1}, .n_in = 1, .emits = {2}, .n_emits = 1, .max_emit = 8, .out = {2, 2, 2, 2, 2, 2, 2, 2}, .n_out = 8},
     {.in = {1}, .n_in = 1, .emits = {2}, .n_emits = 1, .max_emit = 8, .out = {2, 2, 2, 2, 2, 2, 2, 2}, .n_out = 8},
     {.in = {1}, .n_in = 1, .emits = {3}, .n_emits = 1, .max_emit = 2, .out = {3, 3}, .n_out = 0},
@@ -187,30 +189,35 @@ static const fx_react_t C_R0[] = {
 static const fx_react_t C_R2[] = {
     {.in = {1}, .n_in = 1, .emits = {2}, .n_emits = 1, .max_emit = 8, .out = {2, 2, 2, 2, 2, 2, 2, 2}, .n_out = 8},
     {.in = {1}, .n_in = 1, .emits = {2}, .n_emits = 1, .max_emit = 8, .out = {2, 2, 2, 2, 2, 2, 2, 2}, .n_out = 8},
+    {.in = {1}, .n_in = 1, .emits = {2}, .n_emits = 1, .max_emit = 8, .out = {2, 2, 2, 2, 2, 2, 2, 2}, .n_out = 8},
+    {.in = {1}, .n_in = 1, .emits = {2}, .n_emits = 1, .max_emit = 8, .out = {2, 2, 2, 2, 2, 2, 2, 2}, .n_out = 8},
     {.in = {1}, .n_in = 1, .emits = {3}, .n_emits = 1, .max_emit = 2, .out = {3, 3}, .n_out = 2},
 };
 static const fx_react_t C_R1[] = {
+    {.in = {1}, .n_in = 1, .emits = {2}, .n_emits = 1, .max_emit = 8, .out = {2, 2, 2, 2, 2, 2, 2, 2}, .n_out = 8},
+    {.in = {1}, .n_in = 1, .emits = {2}, .n_emits = 1, .max_emit = 8, .out = {2, 2, 2, 2, 2, 2, 2, 2}, .n_out = 8},
     {.in = {1}, .n_in = 1, .emits = {2}, .n_emits = 1, .max_emit = 8, .out = {2, 2, 2, 2, 2, 2, 2, 2}, .n_out = 8},
     {.in = {1}, .n_in = 1, .emits = {2}, .n_emits = 1, .max_emit = 7, .out = {2, 2, 2, 2, 2, 2, 2}, .n_out = 7},
     {.in = {1}, .n_in = 1, .emits = {3}, .n_emits = 1, .max_emit = 2, .out = {3, 3}, .n_out = 2},
 };
 
 static void t_cascade_full(ctest_t *t) {
-    fx_build(C_F, 2, C_R0, 3, 2, 8, 32);
+    fx_build(C_F, 2, C_R0, 5, 2, 8, 64);
     CHECK(t, rx_init(&g_rx, &fx_cfg));
     push(t, 1, 1);
     step(t);
     CHECK_EQ_U64(t, g_fx.flags, 0);
-    CHECK_EQ_U64(t, fx_sl[0].count, 16);
-    fx_build(C_F, 2, C_R2, 3, 2, 8, 32);
+    CHECK_EQ_U64(t, fx_sl[0].count, 32);
+    CHECK_EQ_U64(t, g_fx.n, 32);
+    fx_build(C_F, 2, C_R2, 5, 2, 8, 64);
     CHECK(t, rx_init(&g_rx, &fx_cfg));
     push(t, 1, 1);
     step(t);
     CHECK_EQ_U64(t, g_fx.flags, RX_F_CASCADE_FULL);
-    CHECK_EQ_U64(t, fx_sl[0].count, 16);
+    CHECK_EQ_U64(t, fx_sl[0].count, 32);
     CHECK_EQ_U64(t, fx_sl[1].count, 0);
-    CHECK_EQ_U64(t, elog_len(rx_log(&g_rx)), 17);
-    CHECK_EQ_U64(t, g_fx.n, 16);
+    CHECK_EQ_U64(t, elog_len(rx_log(&g_rx)), 33);
+    CHECK_EQ_U64(t, g_fx.n, 32);
     push(t, 4, 1);
     step(t);
     CHECK_EQ_U64(t, g_fx.flags, 0);
@@ -219,15 +226,15 @@ static void t_cascade_full(ctest_t *t) {
 }
 
 static void t_cascade_partial(ctest_t *t) {
-    fx_build(C_F, 2, C_R1, 3, 2, 8, 32);
+    fx_build(C_F, 2, C_R1, 5, 2, 8, 64);
     CHECK(t, rx_init(&g_rx, &fx_cfg));
     push(t, 1, 1);
     step(t);
     CHECK_EQ_U64(t, g_fx.flags, RX_F_CASCADE_FULL);
-    CHECK_EQ_U64(t, fx_sl[0].count, 15);
+    CHECK_EQ_U64(t, fx_sl[0].count, 31);
     CHECK_EQ_U64(t, fx_sl[1].count, 1);
-    CHECK_EQ_U64(t, elog_len(rx_log(&g_rx)), 17);
-    CHECK_EQ_U64(t, g_fx.n, 16);
+    CHECK_EQ_U64(t, elog_len(rx_log(&g_rx)), 33);
+    CHECK_EQ_U64(t, g_fx.n, 32);
 }
 
 /* ---- overflow beyond cap: the kept events are handled, the flag is set (other flags not pinned) ---- */
