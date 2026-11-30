@@ -318,3 +318,12 @@ below, this file wins. An implementer who finds another conflict stops and repor
     different pulls. (`reservations.md` 6.3 step 4 prefers "continue"; this ruling overrides it.)
 35. **Tool working memory in the root.** `APP_TOOLCTX_BYTES` is 1,048,576 (the header is changed): after ruling 33
     the reservation and shift tool contexts hold their per-call buffers and no longer fit 16 KB.
+36. **Category writes: facts from the live tests.** `plan/wave2/categories.md` is implemented as written, with its
+    recommended answers to its open questions. Live tests on scratch categories showed: an update that leaves out
+    the comment or the order blanks them (so every update sends the current values back); the outside system
+    accepts two categories with the same name (so the unique-name rule is enforced here, before a change is
+    accepted); no category in use has a stand, comment, image or accounting code today, so the rule that such a
+    category cannot be changed from here locks nothing now and stays as the safe default.
+37. **Cash ledger decisions.** `plan/wave2/ledger.md` is implemented as written: a count books an explicit correction
+    entry by default; an entry dated before an existing count needs the explicit flag; cash per till and a link from
+    payouts to shifts are later work.
