@@ -122,3 +122,43 @@ person in `CLUB_CALLED`. It holds no rights a person does not have.
 5. **Secrets:** the Viva keys live only in the credentials file (`VIVA_MERCHANT_ID`, `VIVA_API_KEY`, later
    `VIVA_ACCOUNT_CLIENT_ID`, `VIVA_ACCOUNT_CLIENT_SECRET`). An IBAN is not a secret but is personal data of a
    supplier: it lives in slices, never in this repository's fixtures (invent them).
+
+## 8. Fixed interfaces between wave 3 subsystems
+
+Designed in parallel; these names are fixed. Each owner may add more.
+
+**Notification kinds** (`notify.h`), the high byte is the raising subsystem's type base:
+
+| Kind | Value | Raised by | Subject |
+|---|---|---|---|
+| `NOTIFY_KIND_PAYMENT_OVERDUE` | `0x0C01` | bank | payment request id (`club_id_from_u32`) |
+| `NOTIFY_KIND_CARD_GAP` | `0x0C02` | bank | the night (`club_id_from_u32` of the night) |
+| `NOTIFY_KIND_ADAPTER_FAILING` | `0x0D01` | viva sync | the adapter id |
+| `NOTIFY_KIND_INVOICE_UNPAID` | `0x0E01` | invoices | invoice id |
+
+```c
+bool notify_raised(const notify_slice_t *s, uint16_t kind, const uint8_t subject[16]);
+```
+
+**Payment requests** (state module `payreq` in `systems/club/bank/payreq`). Ids are counters born in `clubd`, from 1.
+
+```c
+typedef enum { PAYREQ_UNKNOWN = 0, PAYREQ_REQUESTED = 1, PAYREQ_PAID = 2, PAYREQ_CANCELLED = 3 } payreq_status_t;
+payreq_status_t payreq_status(const payreq_slice_t *s, uint32_t request, int32_t *paid_night);
+```
+
+**Invoices** (state module `invoices` in `systems/club/invoices/invoices`). Ids are counters born in `clubd`, from 1.
+
+```c
+bool invoices_exists(const invoices_slice_t *s, uint32_t invoice);
+int64_t invoices_gross_cents(const invoices_slice_t *s, uint32_t invoice);
+core_str_t invoices_iban(const invoices_slice_t *s, uint32_t invoice);
+```
+
+- **Who owns the link.** `invoices` owns "invoice X is paid by Y", Y being a payment request or a cash ledger entry
+  (`INVOICES_PAID_BY_REQUEST = 1`, `INVOICES_PAID_BY_LEDGER = 2`). `banktool`'s `request_payment` takes invoice ids,
+  submits the request to `payreq`, then one link command per invoice to `invoices`. An invoice counts as paid when
+  its request's `payreq_status` is `PAYREQ_PAID`, or when it links to a ledger entry.
+- **Fiscal side of card income.** `bank` reads the receipts through the selectors of `systems/club/money/sales`. If
+  those do not give each receipt's card payment, tip line and time, the bank designer specifies the selector to add
+  to `sales` in the bank contract; the lead assigns it.
