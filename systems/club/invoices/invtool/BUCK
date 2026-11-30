@@ -1,4 +1,4 @@
-load("@gate//rules:c.bzl", "c_library")
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
 
 c_library(
     name = "invtool",
@@ -8,6 +8,8 @@ c_library(
         "//lib/base/core:core",
         "//lib/fmt/eutime:eutime",
         "//lib/fmt/jdom:jdom",
+        "//lib/fmt/jutf8:jutf8",
+        "//systems/club/bank/payreq:payreq",
     ],
     exported_deps = [
         "//lib/fmt/mcp:mcp",
@@ -18,4 +20,62 @@ c_library(
         "//systems/club/people/people:people",
     ],
     visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "itfx",
+    srcs = ["tests/itfx.c"],
+    headers = ["tests/itfx.h"],
+    deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/eutime:eutime",
+        "//lib/fmt/jdom:jdom",
+        "//systems/club/base/hub:hub",
+        "//systems/club/money/sales:sales",
+        "//systems/club/notify/alerts:alerts",
+    ],
+    exported_deps = [
+        ":invtool",
+        "//systems/club/bank/payreq:payreq",
+    ],
+)
+
+_TEST_DEPS = [":itfx"]
+
+c_test(name = "invtool_examples_test", srcs = ["tests/invtool_examples_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "invtool_args_test", srcs = ["tests/invtool_args_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "invtool_file_test", srcs = ["tests/invtool_file_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "invtool_reading_test", srcs = ["tests/invtool_reading_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "invtool_list_test", srcs = ["tests/invtool_list_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "invtool_get_test", srcs = ["tests/invtool_get_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "invtool_correct_test", srcs = ["tests/invtool_correct_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "invtool_link_test", srcs = ["tests/invtool_link_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "invtool_text_test", srcs = ["tests/invtool_text_test.c"], deps = _TEST_DEPS)
+
+c_test(
+    name = "invtool_table_test",
+    srcs = ["tests/invtool_table_test.c"],
+    deps = _TEST_DEPS + [
+        "//lib/base/core:core",
+        "//lib/fmt/jdom:jdom",
+    ],
+)
+
+c_fuzz(
+    name = "invtool_fuzz",
+    srcs = ["tests/invtool_fuzz.c"],
+    deps = _TEST_DEPS + [
+        ":invtool",
+        "//lib/base/core:core",
+        "//lib/fmt/jdom:jdom",
+        "//lib/fmt/jutf8:jutf8",
+    ],
 )
