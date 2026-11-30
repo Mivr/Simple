@@ -47,7 +47,11 @@ static uint32_t next_above(const pos_slice_t *catalog, uint32_t after, bool wait
     for (slot = 0; slot < POS_CHANGES_CAP; slot++) {
         const pos_change_t *change = &catalog->changes[slot];
         if (change->change <= after || (best != 0 && change->change > best)) continue;
-        if (!waiting_only || change->state == POS_STATE_WAITING) best = change->change;
+        if (!waiting_only) {
+            best = change->change;
+        } else if (change->state == POS_STATE_WAITING && !pos_group_is_local(change->group)) {
+            best = change->change;
+        }
     }
     return best;
 }

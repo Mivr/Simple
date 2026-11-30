@@ -17,7 +17,7 @@ c_library(
 c_library(
     name = "posfx",
     srcs = [],
-    headers = ["tests/posfx.h"],
+    headers = ["tests/posfx.h", "tests/catfx.h"],
     deps = [],
     exported_deps = [":catalog"],
 )
@@ -50,4 +50,58 @@ c_test(
     name = "catalog_rx_test",
     srcs = ["tests/catalog_rx_test.c", "tests/posfx.c"],
     deps = [":catalog", ":posfx", "//lib/rt/elog:elog", "//lib/rt/rx:rx", "//lib/rt/rxindex:rxindex"],
+)
+
+c_test(
+    name = "catalog_category_test",
+    srcs = ["tests/catalog_category_test.c", "tests/posfx.c", "tests/catfx.c"],
+    deps = [":catalog", ":posfx"],
+)
+
+c_test(
+    name = "catalog_category_fold_test",
+    srcs = ["tests/catalog_category_fold_test.c", "tests/posfx.c", "tests/catfx.c"],
+    deps = [":catalog", ":posfx"],
+)
+
+c_test(
+    name = "catalog_category_request_test",
+    srcs = ["tests/catalog_category_request_test.c", "tests/posfx.c", "tests/catfx.c"],
+    deps = [":catalog", ":posfx"],
+)
+
+c_test(
+    name = "catalog_category_view_test",
+    srcs = ["tests/catalog_category_view_test.c", "tests/posfx.c", "tests/catfx.c"],
+    deps = [":catalog", ":posfx"],
+)
+
+c_test(
+    name = "catalog_category_capacity_test",
+    srcs = ["tests/catalog_category_capacity_test.c", "tests/posfx.c", "tests/catfx.c"],
+    deps = [":catalog", ":posfx"],
+)
+
+c_test(
+    name = "catalog_category_scenario_test",
+    srcs = ["tests/catalog_category_scenario_test.c", "tests/posfx.c", "tests/catfx.c"],
+    deps = [":catalog", ":posfx"],
+)
+
+c_test(
+    name = "catalog_compat_test",
+    srcs = ["tests/catalog_compat_test.c", "tests/posfx.c", "tests/catfx.c"],
+    deps = [":catalog", ":posfx"],
+)
+
+c_test(
+    name = "catalog_category_rx_test",
+    srcs = ["tests/catalog_category_rx_test.c", "tests/posfx.c", "tests/catfx.c"],
+    deps = [":catalog", ":posfx", "//lib/rt/elog:elog", "//lib/rt/rx:rx", "//lib/rt/rxindex:rxindex"],
+)
+
+c_test(
+    name = "catalog_category_outcome_test",
+    srcs = ["tests/catalog_category_outcome_test.c", "tests/posfx.c", "tests/catfx.c"],
+    deps = [":catalog", ":posfx"],
 )

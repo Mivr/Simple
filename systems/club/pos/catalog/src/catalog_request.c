@@ -16,6 +16,7 @@ static uint8_t add_problem(const pos_slice_t *catalog, pos_request_add_t *add) {
     if (!pos_request_name_ok(add->name)) return POS_REJECT_BAD_NAME;
     if (!pos_price_ok(add->price_cents)) return POS_REJECT_BAD_PRICE;
     if (!pos_group_known(catalog, add->group)) return POS_REJECT_UNKNOWN_GROUP;
+    if (pos_category_gone(catalog, add->group)) return POS_REJECT_CATEGORY_GONE;
     if (add->tax_group != 0 && !pos_tax_group_in_use(catalog, add->tax_group)) return POS_REJECT_UNKNOWN_TAX_GROUP;
     if (add->unit != 0 && !pos_unit_in_use(catalog, add->unit)) return POS_REJECT_UNKNOWN_UNIT;
     return fill_defaults(catalog, add);

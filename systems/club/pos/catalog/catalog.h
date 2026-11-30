@@ -486,6 +486,7 @@ typedef struct {
     uint32_t n_rejected;
     uint32_t n_unapplied;
     uint32_t reserved;
+    pos_categories_t categories;
 } pos_slice_t;
 
 _Static_assert(sizeof(pos_item_t) == 120, "an item entry is 120 bytes");
@@ -497,7 +498,8 @@ _Static_assert(offsetof(pos_change_t, reason) == 88, "pos_change_t has no implic
 _Static_assert(offsetof(pos_slice_t, groups) == 61440, "pos_slice_t has no implicit padding");
 _Static_assert(offsetof(pos_slice_t, changes) == 65536, "pos_slice_t has no implicit padding");
 _Static_assert(offsetof(pos_slice_t, next_key) == 104448, "pos_slice_t has no implicit padding");
-_Static_assert(sizeof(pos_slice_t) == 104480, "the catalog slice is 104480 bytes");
+_Static_assert(offsetof(pos_slice_t, categories) == 104480, "the category part follows the product part");
+_Static_assert(sizeof(pos_slice_t) == 117296, "the catalog slice is 117296 bytes");
 
 typedef struct {
     uint32_t key;

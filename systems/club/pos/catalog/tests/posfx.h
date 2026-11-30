@@ -29,6 +29,7 @@ pos_rejected_t posfx_rejected(unsigned index);
 
 void posfx_log_reset(void);
 unsigned posfx_logged(void);
+uint16_t posfx_logged_type(unsigned index);
 void posfx_replay(pos_slice_t *fresh);
 
 pos_put_item_t posfx_item(uint32_t pos_id, uint32_t prev_pos_id, int32_t price_cents, uint32_t group);

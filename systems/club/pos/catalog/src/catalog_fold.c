@@ -120,6 +120,7 @@ static void fold_group_dropped(pos_slice_t *catalog, const ev_t *event) {
     slot = pos_group_at(catalog, dropped.group);
     if (slot == POS_MISSING) return;
     memset(&catalog->groups[slot], 0, sizeof catalog->groups[slot]);
+    pos_category_entry_freed(catalog, slot);
     catalog->n_groups = counted_down(catalog->n_groups);
 }
 
@@ -128,7 +129,6 @@ static void fold_rejected(pos_slice_t *catalog, const ev_t *event) {
     if (!ev_get(event, pos_type(POS_REJECTED), &rejected, sizeof rejected)) return;
     catalog->n_rejected = saturating_up(catalog->n_rejected);
 }
-
 
 static uint32_t change_slot_for(const pos_slice_t *catalog, uint32_t change, bool *fresh) {
     uint32_t slot = pos_change_at(catalog, change);
@@ -261,6 +261,12 @@ void pos_fold(void *slice, const ev_t *event) {
     case POS_CHANGE_APPLIED: fold_change_applied(catalog, event); break;
     case POS_CHANGE_FAILED: fold_change_failed(catalog, event); break;
     case POS_REJECTED: fold_rejected(catalog, event); break;
+    case POS_CATEGORY_SET: pos_fold_category_set(catalog, event); break;
+    case POS_CATEGORY_GONE: pos_fold_category_gone(catalog, event); break;
+    case POS_CATEGORY_CHANGE_SET: pos_fold_category_change_set(catalog, event); break;
+    case POS_CATEGORY_APPLIED: pos_fold_category_applied(catalog, event); break;
+    case POS_CATEGORY_FAILED: pos_fold_category_failed(catalog, event); break;
+    case POS_CATEGORY_DROPPED: pos_fold_category_dropped(catalog, event); break;
     default: break;
     }
 }
