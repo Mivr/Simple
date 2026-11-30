@@ -1,0 +1,19 @@
+load("@gate//rules:c.bzl", "c_library")
+
+c_library(
+    name = "invoices",
+    srcs = glob(["src/*.c"]),
+    headers = ["invoices.h"] + glob(["src/*.h"]),
+    deps = [
+        "//lib/fmt/eutime:eutime",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/ds/textparts:textparts",
+        "//lib/rt/ev:ev",
+        "//lib/rt/rxwire:rxwire",
+        "//systems/club/base/kit:kit",
+        "//systems/club/money/ledger:ledger",
+    ],
+    visibility = ["PUBLIC"],
+)
