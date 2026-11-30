@@ -160,6 +160,67 @@ void ptfx_refused(uint32_t change, uint32_t rev, const char *reason) {
     command(POS_CHANGE_REFUSED, &failure, sizeof failure);
 }
 
+pos_put_category_t ptfx_category_of(uint32_t group, uint32_t prev_group, int32_t order) {
+    pos_put_category_t put;
+    memset(&put, 0, sizeof put);
+    put.group = group;
+    put.prev_group = prev_group;
+    put.order = order;
+    return put;
+}
+
+void ptfx_category_name(uint32_t group, const char *name) {
+    pos_group_t put;
+    memset(&put, 0, sizeof put);
+    put.group = group;
+    copy_text(put.name, sizeof put.name, name);
+    if (strlen(name) > sizeof put.name) put.flags = POS_FLAG_NAME_CUT;
+    command(POS_PUT_CATEGORY_NAME, &put, sizeof put);
+}
+
+void ptfx_put_category(const pos_put_category_t *put) {
+    command(POS_PUT_CATEGORY, put, sizeof *put);
+}
+
+void ptfx_category(uint32_t group, uint32_t prev_group, int32_t order, const char *name) {
+    pos_put_category_t put = ptfx_category_of(group, prev_group, order);
+    ptfx_category_name(group, name);
+    ptfx_put_category(&put);
+}
+
+void ptfx_categories_complete(uint32_t last_group, uint32_t count) {
+    pos_categories_complete_t done = {last_group, count};
+    command(POS_CATEGORIES_COMPLETE, &done, sizeof done);
+}
+
+void ptfx_category_done(uint32_t change, uint32_t rev, uint32_t group) {
+    pos_category_done_t done = {change, rev, group, 0};
+    command(POS_CATEGORY_DONE, &done, sizeof done);
+}
+
+void ptfx_category_refused(uint32_t change, uint32_t rev, const char *reason) {
+    pos_failure_t failure;
+    memset(&failure, 0, sizeof failure);
+    failure.change = change;
+    failure.rev = rev;
+    copy_text(failure.reason, sizeof failure.reason, reason);
+    command(POS_CATEGORY_REFUSED, &failure, sizeof failure);
+}
+
+void ptfx_list_menu(void) {
+    pos_put_category_t door = ptfx_category_of(PTFX_DOOR, PTFX_SOFT, 7);
+    door.stand = PTFX_STAND;
+    door.flags = POS_CATEGORY_FLAG_EXTRAS;
+    copy_text(door.stand_name, sizeof door.stand_name, "Door printer");
+    ptfx_category(PTFX_COCKTAILS, 0, 3, "Cocktails");
+    ptfx_category(PTFX_HOT, PTFX_COCKTAILS, 4, "Hot drinks");
+    ptfx_category(PTFX_SOFT, PTFX_HOT, 5, "Soft drinks");
+    ptfx_category_name(PTFX_DOOR, "Вход");
+    ptfx_put_category(&door);
+    ptfx_category(PTFX_SPECIALS, PTFX_DOOR, 9, "Specials");
+    ptfx_categories_complete(PTFX_SPECIALS, 5);
+}
+
 void ptfx_menu(void) {
     pos_put_item_t retired = ptfx_put_of(31, 250, PTFX_SOFT);
     retired.forbid = 1;

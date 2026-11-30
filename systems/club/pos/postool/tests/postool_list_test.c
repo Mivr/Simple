@@ -146,12 +146,13 @@ static void t_products_without_a_category_come_last(ctest_t *t) {
 }
 
 static void t_categories_list_counts_and_defaults(ctest_t *t) {
-    const char *const lines[] = {"5 categories.",
-                                 "5 | Cocktails | 2 on sale, 0 retired | defaults: tax group 2, unit 1",
-                                 "7 | Hot drinks | 2 on sale, 0 retired | defaults: tax group 2, unit 1",
-                                 "9 | Soft drinks | 1 on sale, 1 retired | defaults: tax group 2, unit 1",
-                                 "15 | Specials | 0 on sale, 0 retired | no defaults",
-                                 "12 | Вход | 1 on sale, 0 retired | defaults: tax group 2, unit 1"};
+    const char *const lines[] = {
+        "5 categories.",
+        "5 | Cocktails | 2 on sale, 0 retired | defaults: tax group 2, unit 1 | order - | stand - | -",
+        "7 | Hot drinks | 2 on sale, 0 retired | defaults: tax group 2, unit 1 | order - | stand - | -",
+        "9 | Soft drinks | 1 on sale, 1 retired | defaults: tax group 2, unit 1 | order - | stand - | -",
+        "15 | Specials | 0 on sale, 0 retired | no defaults | order - | stand - | - | empty",
+        "12 | Вход | 1 on sale, 0 retired | defaults: tax group 2, unit 1 | order - | stand - | -"};
     open_menu(t);
     expect_lines(t, PTFX_LIST_CATEGORIES, NULL, lines, 6);
     expect_lines(t, PTFX_LIST_CATEGORIES, "{}", lines, 6);
@@ -168,11 +169,12 @@ static void t_category_defaults_come_from_the_newest_product_on_sale(ctest_t *t)
     ptfx_put(&newest, "Latte");
     ptfx_put(&forbidden, "Old latte");
     expect(t, PTFX_LIST_CATEGORIES, NULL,
-           "5 categories.\n5 | Cocktails | 2 on sale, 0 retired | defaults: tax group 2, unit 1\n"
-           "7 | Hot drinks | 3 on sale, 1 retired | defaults: tax group 3, unit 4\n"
-           "9 | Soft drinks | 1 on sale, 1 retired | defaults: tax group 2, unit 1\n"
-           "15 | Specials | 0 on sale, 0 retired | no defaults\n"
-           "12 | Вход | 1 on sale, 0 retired | defaults: tax group 2, unit 1");
+           "5 categories.\n"
+           "5 | Cocktails | 2 on sale, 0 retired | defaults: tax group 2, unit 1 | order - | stand - | -\n"
+           "7 | Hot drinks | 3 on sale, 1 retired | defaults: tax group 3, unit 4 | order - | stand - | -\n"
+           "9 | Soft drinks | 1 on sale, 1 retired | defaults: tax group 2, unit 1 | order - | stand - | -\n"
+           "15 | Specials | 0 on sale, 0 retired | no defaults | order - | stand - | - | empty\n"
+           "12 | Вход | 1 on sale, 0 retired | defaults: tax group 2, unit 1 | order - | stand - | -");
 }
 
 static void t_one_category_and_a_shortened_name(ctest_t *t) {
@@ -180,12 +182,13 @@ static void t_one_category_and_a_shortened_name(ctest_t *t) {
     ptfx_group(33, "Long drinks served in the tall glasses at the back bar ok");
     ptfx_group(34, "");
     expect(t, PTFX_LIST_CATEGORIES, NULL,
-           "2 categories.\n34 | (no name) | 0 on sale, 0 retired | no defaults\n"
+           "2 categories.\n34 | (no name) | 0 on sale, 0 retired | no defaults | order - | stand - | - | empty\n"
            "33 | Long drinks served in the tall glasses at the back bar o | 0 on sale, 0 retired | no defaults | "
-           "name shortened");
+           "order - | stand - | - | empty | name shortened");
     CHECK(t, ptfx_open());
     ptfx_group(33, "Beer");
-    expect(t, PTFX_LIST_CATEGORIES, NULL, "1 category.\n33 | Beer | 0 on sale, 0 retired | no defaults");
+    expect(t, PTFX_LIST_CATEGORIES, NULL,
+           "1 category.\n33 | Beer | 0 on sale, 0 retired | no defaults | order - | stand - | - | empty");
 }
 
 static void t_an_offset_skips_products_of_the_list(ctest_t *t) {

@@ -61,6 +61,12 @@ static void refuse_not_on_pos(core_buf_t *text, const pos_slice_t *catalog, uint
     put_words(text, " and cannot be changed here.");
 }
 
+static void refuse_gone_category(core_buf_t *text, uint32_t group) {
+    put_words(text, "category ");
+    postool_put_category_id(text, group);
+    put_words(text, " is gone from the POS.");
+}
+
 static void refuse_other(core_buf_t *text, uint8_t reason) {
     put_words(text, "the catalog did not accept the request (reason ");
     core_buf_put_u64(text, reason);
@@ -80,6 +86,7 @@ static bool refuse_known(postool_call_t *call, const pos_rejected_t *rejected, c
     else if (reason == POS_REJECT_NO_DEFAULTS) refuse_no_defaults(text, call->catalog, subject->group);
     else if (reason == POS_REJECT_DUPLICATE_NAME) refuse_duplicate(text, call->catalog, rejected->other);
     else if (reason == POS_REJECT_NOT_ON_POS) refuse_not_on_pos(text, call->catalog, subject->key);
+    else if (reason == POS_REJECT_CATEGORY_GONE) refuse_gone_category(text, subject->group);
     else return false;
     return true;
 }

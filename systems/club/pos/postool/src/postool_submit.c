@@ -62,17 +62,24 @@ static void answer(postool_call_t *call, const answer_t *got, const postool_subj
     }
 }
 
-void postool_request(postool_call_t *call, uint16_t type, const void *payload, size_t bytes,
-                     const postool_subject_t *subject) {
+bool postool_submit(postool_call_t *call, uint16_t type, const void *payload, size_t bytes, size_t *count) {
     ev_t command;
-    answer_t got;
-    size_t count = 0;
+    *count = 0;
     memset(&command, 0, sizeof command);
     if (!ev_put(&command, pos_type(type), payload, bytes) ||
-        club_submit(call->env, &command, call->facts, POSTOOL_FACTS_CAP, &count) != CLUB_SUBMIT_OK) {
+        club_submit(call->env, &command, call->facts, POSTOOL_FACTS_CAP, count) != CLUB_SUBMIT_OK) {
         postool_fail(call, "the catalog could not record the request");
-        return;
+        return false;
     }
-    got = read_answer(call->facts, count < POSTOOL_FACTS_CAP ? count : POSTOOL_FACTS_CAP, subject->key);
+    if (*count > POSTOOL_FACTS_CAP) *count = POSTOOL_FACTS_CAP;
+    return true;
+}
+
+void postool_request(postool_call_t *call, uint16_t type, const void *payload, size_t bytes,
+                     const postool_subject_t *subject) {
+    answer_t got;
+    size_t count = 0;
+    if (!postool_submit(call, type, payload, bytes, &count)) return;
+    got = read_answer(call->facts, count, subject->key);
     answer(call, &got, subject);
 }

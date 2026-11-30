@@ -12,10 +12,28 @@ bool postool_find_product(postool_call_t *call, const postool_args_t *args, uint
     return false;
 }
 
-bool postool_find_category(postool_call_t *call, core_str_t category, uint32_t *group) {
+static uint32_t category_of_key(const pos_slice_t *catalog, core_str_t category) {
+    core_str_t prefix = core_str_from_cstr("new-");
+    uint32_t key = 0;
+    if (!core_str_starts_with(category, prefix)) return 0;
+    category.ptr += prefix.len;
+    category.len -= prefix.len;
+    if (category.len > 1 && category.ptr[0] == '0') return 0;
+    if (!postool_digits(category, &key)) return 0;
+    return pos_category_of_key(catalog, key);
+}
+
+static uint32_t category_of_id(const pos_slice_t *catalog, core_str_t category) {
     pos_group_info_t info;
+    uint32_t number = 0;
+    if (!postool_digits(category, &number) || pos_group_is_local(number)) return 0;
+    return pos_group_info(catalog, number, &info) ? number : 0;
+}
+
+bool postool_find_category(postool_call_t *call, core_str_t category, uint32_t *group) {
     uint32_t number = pos_group_by_name(call->catalog, category);
-    if (number == 0 && postool_digits(category, &number) && !pos_group_info(call->catalog, number, &info)) number = 0;
+    if (number == 0) number = category_of_key(call->catalog, category);
+    if (number == 0) number = category_of_id(call->catalog, category);
     if (number != 0) {
         *group = number;
         return true;

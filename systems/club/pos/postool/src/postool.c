@@ -27,10 +27,12 @@ static const char list_products_schema[] =
 static const char list_categories_name[] = "list_categories";
 static const char list_categories_title[] = "List categories";
 static const char list_categories_description[] =
-    "Lists the menu categories (the POS's item groups) with their numbers, how many products of each are on sale "
-    "and retired, and the tax group and unit a new product of that category gets unless add_product is told "
-    "otherwise. Categories cannot be added, renamed or removed here; that is done on the POS itself. Changes "
-    "nothing.";
+    "Lists the menu categories (the POS's item groups): number, name, how many products are on sale and retired, "
+    "the tax group and unit a new product of that category gets unless add_product is told otherwise, the order "
+    "number and the stand (the bar printer its orders print on) as the POS has them, and whether a change asked for "
+    "here is waiting or failed. Changes asked for here and not yet on the POS are shown on top. A category added "
+    "here has the number new-N until the POS gives it one; both work as category in the other tools. A category "
+    "that holds no product at all is marked empty. Changes nothing.";
 static const char list_categories_schema[] = "{\"type\":\"object\",\"properties\":{},\"additionalProperties\":false}";
 
 static const char add_product_name[] = "add_product";
@@ -41,7 +43,9 @@ static const char add_product_description[] =
     "price_eur (euro, for example 6.50) or as price_cents (whole cents, for example 650), never both. The tax group "
     "and unit are copied from a product of the same category unless tax_group and unit are given. Not immediate: "
     "the product is marked \"change waiting\" until the POS has accepted it, and its id is new-N until the POS gives "
-    "it a number. Refused if a product on sale in that category already has the name (case does not matter).";
+    "it a number. Refused if a product on sale in that category already has the name (case does not matter). The "
+    "category may be one still waiting to be added (new-N): the product then waits until the category is on the "
+    "POS.";
 static const char add_product_schema[] =
     "{\"type\":\"object\",\"properties\":{"
     "\"name\":{\"type\":\"string\",\"description\":\"Button label, 1 to 56 bytes (about 28 Cyrillic or 56 Latin "
@@ -62,7 +66,8 @@ static const char update_product_title[] = "Change a product";
 static const char update_product_description[] =
     "Asks the POS to change a product's name, category or price including VAT. Needs product_id from list_products "
     "and at least one of name, category, price_eur or price_cents (the price in one form only). A new category "
-    "replaces all the product's categories. Changes asked for while an earlier change of the same product is still "
+    "replaces all the product's categories. It may be a category still waiting to be added (new-N): the change then "
+    "waits until the category is on the POS. Changes asked for while an earlier change of the same product is still "
     "waiting are merged into it. Not immediate: the product is marked \"change waiting\" until the POS has accepted "
     "it. Cannot change the tax group or unit, and cannot take a product off sale (use remove_product).";
 static const char update_product_schema[] =
@@ -103,7 +108,7 @@ static const char get_product_change_description[] =
     "(waiting, failed with the POS's reason, or none, with whether the last change made here is on the POS or the "
     "POS changed the product itself since) and the values asked for. Without product_id: every change still waiting "
     "or failed, oldest first. To retry a failed change, ask for it again with update_product, remove_product or "
-    "restore_product. Changes nothing.";
+    "restore_product. Changes nothing. Changes of categories are shown by list_categories.";
 static const char get_product_change_schema[] =
     "{\"type\":\"object\",\"properties\":{"
     "\"product_id\":{\"type\":[\"string\",\"integer\"],\"description\":\"A product id from list_products; leave out "
@@ -111,6 +116,56 @@ static const char get_product_change_schema[] =
     "\"offset\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":256,\"default\":0,\"description\":\"Without "
     "product_id: skip this many changes. A list cut at the size limit ends with a line that gives the offset of the "
     "next changes.\"}},"
+    "\"additionalProperties\":false}";
+
+static const char add_category_name[] = "add_category";
+static const char add_category_title[] = "Add a category";
+static const char add_category_description[] =
+    "Asks the POS to add a menu category (an item group). Needs name (at most 56 bytes: about 28 Cyrillic or 56 "
+    "Latin letters); order, the category's order number on the POS from 0 to 9999, is optional (the POS gives 0 "
+    "without it). The category gets no stand (bar printer); a stand is set in the POS back office. Not immediate: "
+    "the category is marked \"change waiting\" and numbered new-N until the POS has accepted it; products can "
+    "already be added to it or moved into it, and they follow it to the POS. Refused if another category already "
+    "has the name (case does not matter).";
+static const char add_category_schema[] =
+    "{\"type\":\"object\",\"properties\":{"
+    "\"name\":{\"type\":\"string\",\"description\":\"Category name, 1 to 56 bytes (about 28 Cyrillic or 56 Latin "
+    "letters).\"},"
+    "\"order\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9999,\"description\":\"Order number of the category "
+    "on the POS, from 0 to 9999; leave out for 0.\"}},"
+    "\"required\":[\"name\"],\"additionalProperties\":false}";
+
+static const char update_category_name[] = "update_category";
+static const char update_category_title[] = "Change a category";
+static const char update_category_description[] =
+    "Asks the POS to rename a menu category or change its order number. Needs category (name or number from "
+    "list_categories) and at least one of name (at most 56 bytes) and order (from 0 to 9999). The category keeps its "
+    "products and everything else it has on the POS. Changes asked for while an earlier change of the same category "
+    "is still waiting are merged into it. Not immediate: the category is marked \"change waiting\" until the POS has "
+    "accepted it. Refused for a category that has a remark, a picture, accounting codes or a stand on the POS, "
+    "because a change sent from here would erase them: change such a category in the POS back office. Refused if "
+    "another category already has the new name (case does not matter).";
+static const char update_category_schema[] =
+    "{\"type\":\"object\",\"properties\":{"
+    "\"category\":{\"type\":\"string\",\"description\":\"The category to change: its name or number from "
+    "list_categories, for example 5 or new-2.\"},"
+    "\"name\":{\"type\":\"string\",\"description\":\"New name, 1 to 56 bytes.\"},"
+    "\"order\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9999,\"description\":\"New order number, from 0 to "
+    "9999.\"}},"
+    "\"required\":[\"category\"],\"additionalProperties\":false}";
+
+static const char remove_category_name[] = "remove_category";
+static const char remove_category_title[] = "Remove a category";
+static const char remove_category_description[] =
+    "Categories cannot be deleted through the POS's interface for this server: a person deletes an empty category "
+    "in the POS back office (Стоки, Артикулни групи). Needs category (name or number from list_categories). For a "
+    "category on the POS this changes nothing: it answers whether the category is empty and, if not, lists the "
+    "products still in it, which update_product can move to another category (products deleted on the POS can only "
+    "be moved in the back office). A category added here whose addition the POS refused is discarded instead, as it "
+    "never reached the POS. The discard is immediate.";
+static const char remove_category_schema[] =
+    "{\"type\":\"object\",\"properties\":{\"category\":{\"type\":\"string\",\"description\":\"The category: its "
+    "name or number from list_categories, for example 5 or new-2.\"}},\"required\":[\"category\"],"
     "\"additionalProperties\":false}";
 
 static const mcp_tool_t postool_tools[] = {
@@ -156,6 +211,24 @@ static const mcp_tool_t postool_tools[] = {
      {get_product_change_schema, sizeof get_product_change_schema - 1u},
      postool_tool_get_product_change,
      MCP_TOOL_READ_ONLY},
+    {{add_category_name, sizeof add_category_name - 1u},
+     {add_category_title, sizeof add_category_title - 1u},
+     {add_category_description, sizeof add_category_description - 1u},
+     {add_category_schema, sizeof add_category_schema - 1u},
+     postool_tool_add_category,
+     0},
+    {{update_category_name, sizeof update_category_name - 1u},
+     {update_category_title, sizeof update_category_title - 1u},
+     {update_category_description, sizeof update_category_description - 1u},
+     {update_category_schema, sizeof update_category_schema - 1u},
+     postool_tool_update_category,
+     MCP_TOOL_IDEMPOTENT},
+    {{remove_category_name, sizeof remove_category_name - 1u},
+     {remove_category_title, sizeof remove_category_title - 1u},
+     {remove_category_description, sizeof remove_category_description - 1u},
+     {remove_category_schema, sizeof remove_category_schema - 1u},
+     postool_tool_remove_category,
+     MCP_TOOL_DESTRUCTIVE | MCP_TOOL_IDEMPOTENT},
 };
 
 static bool postool_bind(void *ctx, const club_env_t *env) {

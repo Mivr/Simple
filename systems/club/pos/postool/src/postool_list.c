@@ -14,17 +14,20 @@ static void put_products_closing(core_buf_t *text, size_t left, size_t next) {
     put_words(text, " shows the next ones, or narrow the list with category or search.");
 }
 
-static void put_product_lines(postool_call_t *call, const uint32_t *keys, size_t count, size_t offset) {
+size_t postool_put_key_lines(postool_call_t *call, const uint32_t *keys, size_t from, size_t count) {
     size_t index;
-    for (index = offset; index < count; index++) {
+    for (index = from; index < count; index++) {
         size_t before = core_buf_len(call->text);
         core_buf_put_char(call->text, '\n');
         postool_put_key_line(call->text, call->catalog, keys[index]);
-        if (!postool_line_fits(call, before, count - index - 1)) {
-            put_products_closing(call->text, count - index, index);
-            return;
-        }
+        if (!postool_line_fits(call, before, count - index - 1)) return index;
     }
+    return count;
+}
+
+static void put_product_lines(postool_call_t *call, const uint32_t *keys, size_t count, size_t offset) {
+    size_t stop = postool_put_key_lines(call, keys, offset, count);
+    if (stop < count) put_products_closing(call->text, count - stop, stop);
 }
 
 static bool query_of(postool_call_t *call, const postool_args_t *args, pos_query_t *query) {
@@ -44,39 +47,23 @@ void postool_list_products(postool_call_t *call, const postool_args_t *args) {
     put_product_lines(call, call->keys, count, args->offset);
 }
 
-static void put_defaults(core_buf_t *text, const pos_group_info_t *info) {
-    if (info->tax_group == 0 && info->unit == 0) {
-        put_words(text, " | no defaults");
-        return;
+static size_t listed_categories(const pos_slice_t *catalog, uint32_t *groups) {
+    size_t count = pos_group_list(catalog, groups, POS_GROUPS_CAP), index, kept = 0;
+    pos_category_info_t info;
+    for (index = 0; index < count; index++) {
+        if (!pos_category(catalog, groups[index], &info) || (info.flags & POS_CATEGORY_FLAG_GONE) != 0) continue;
+        groups[kept++] = groups[index];
     }
-    put_words(text, " | defaults: tax group ");
-    core_buf_put_u64(text, info->tax_group);
-    put_words(text, ", unit ");
-    core_buf_put_u64(text, info->unit);
-}
-
-static void put_group_line(core_buf_t *text, const pos_slice_t *catalog, uint32_t group) {
-    pos_group_info_t info;
-    if (!pos_group_info(catalog, group, &info)) return;
-    core_buf_put_char(text, '\n');
-    core_buf_put_u64(text, info.group);
-    put_words(text, " | ");
-    if (info.name.len == 0) put_words(text, "(no name)");
-    postool_put_text(text, info.name);
-    put_words(text, " | ");
-    core_buf_put_u64(text, info.on_sale);
-    put_words(text, " on sale, ");
-    core_buf_put_u64(text, info.retired);
-    put_words(text, " retired");
-    put_defaults(text, &info);
-    if ((info.flags & POS_FLAG_NAME_CUT) != 0) put_words(text, " | name shortened");
+    return kept;
 }
 
 void postool_list_categories(postool_call_t *call, const postool_args_t *args) {
-    uint32_t groups[POS_GROUPS_CAP];
-    size_t count = pos_group_list(call->catalog, groups, POS_GROUPS_CAP), index;
+    size_t count = listed_categories(call->catalog, call->keys), index;
     (void)args;
     postool_put_count(call->text, count, "category.", "categories.");
     if (count == 0 && !pos_menu_read(call->catalog)) put_words(call->text, not_read);
-    for (index = 0; index < count; index++) put_group_line(call->text, call->catalog, groups[index]);
+    for (index = 0; index < count; index++) {
+        core_buf_put_char(call->text, '\n');
+        postool_put_group_line(call->text, call->catalog, call->keys[index]);
+    }
 }

@@ -49,9 +49,10 @@ static uint64_t schema_maximum(unsigned index, const char *property) {
     return maximum;
 }
 
-static void t_the_toolset_holds_seven_tools_in_contract_order(ctest_t *t) {
+static void t_the_toolset_holds_ten_tools_in_contract_order(ctest_t *t) {
     static const char *const names[] = {"list_products",   "list_categories", "add_product",       "update_product",
-                                        "remove_product",  "restore_product", "get_product_change"};
+                                        "remove_product",  "restore_product", "get_product_change", "add_category",
+                                        "update_category", "remove_category"};
     unsigned index;
     CHECK_EQ_STR(t, postool_toolset.name, "postool");
     CHECK_EQ_U64(t, postool_toolset.n_tools, PTFX_TOOLS);
@@ -69,6 +70,9 @@ static void t_titles_are_as_the_contract_writes_them(ctest_t *t) {
     CHECK(t, same(tool(PTFX_REMOVE_PRODUCT)->title, "Take a product off sale"));
     CHECK(t, same(tool(PTFX_RESTORE_PRODUCT)->title, "Put a product back on sale"));
     CHECK(t, same(tool(PTFX_GET_PRODUCT_CHANGE)->title, "Check product changes"));
+    CHECK(t, same(tool(PTFX_ADD_CATEGORY)->title, "Add a category"));
+    CHECK(t, same(tool(PTFX_UPDATE_CATEGORY)->title, "Change a category"));
+    CHECK(t, same(tool(PTFX_REMOVE_CATEGORY)->title, "Remove a category"));
 }
 
 static void t_read_only_tools_declare_read_only_alone(ctest_t *t) {
@@ -82,6 +86,9 @@ static void t_write_tools_declare_their_flags(ctest_t *t) {
     CHECK_EQ_U64(t, tool(PTFX_UPDATE_PRODUCT)->flags, MCP_TOOL_IDEMPOTENT);
     CHECK_EQ_U64(t, tool(PTFX_REMOVE_PRODUCT)->flags, MCP_TOOL_DESTRUCTIVE | MCP_TOOL_IDEMPOTENT);
     CHECK_EQ_U64(t, tool(PTFX_RESTORE_PRODUCT)->flags, MCP_TOOL_IDEMPOTENT);
+    CHECK_EQ_U64(t, tool(PTFX_ADD_CATEGORY)->flags, 0);
+    CHECK_EQ_U64(t, tool(PTFX_UPDATE_CATEGORY)->flags, MCP_TOOL_IDEMPOTENT);
+    CHECK_EQ_U64(t, tool(PTFX_REMOVE_CATEGORY)->flags, MCP_TOOL_DESTRUCTIVE | MCP_TOOL_IDEMPOTENT);
 }
 
 static void t_every_schema_parses_as_a_closed_object(ctest_t *t) {
@@ -141,7 +148,7 @@ static void t_described_name_and_price_limits_are_the_catalog_constants(ctest_t 
 
 static void t_descriptions_say_what_each_tool_does_and_does_not(ctest_t *t) {
     CHECK(t, contains(tool(PTFX_LIST_PRODUCTS)->description, "Changes nothing."));
-    CHECK(t, contains(tool(PTFX_LIST_CATEGORIES)->description, "cannot be added, renamed or removed here"));
+    CHECK(t, contains(tool(PTFX_LIST_CATEGORIES)->description, "is marked empty. Changes nothing."));
     CHECK(t, contains(tool(PTFX_ADD_PRODUCT)->description, "Not immediate"));
     CHECK(t, contains(tool(PTFX_UPDATE_PRODUCT)->description, "merged into it"));
     CHECK(t, contains(tool(PTFX_REMOVE_PRODUCT)->description, "Undo with restore_product."));
@@ -203,7 +210,7 @@ static void t_a_text_buffer_too_small_makes_the_call_fail(ctest_t *t) {
 }
 
 CTEST_SUITE("postool_table",
-            {"the_toolset_holds_seven_tools_in_contract_order", t_the_toolset_holds_seven_tools_in_contract_order},
+            {"the_toolset_holds_ten_tools_in_contract_order", t_the_toolset_holds_ten_tools_in_contract_order},
             {"titles_are_as_the_contract_writes_them", t_titles_are_as_the_contract_writes_them},
             {"read_only_tools_declare_read_only_alone", t_read_only_tools_declare_read_only_alone},
             {"write_tools_declare_their_flags", t_write_tools_declare_their_flags},

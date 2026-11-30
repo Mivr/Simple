@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # mcp-conformance.sh - black-box checks of the club MCP server `clubd` over HTTP on
 # loopback: the transport and protocol rules every tools-only MCP server answers (the two
-# protocol eras, headers, origins), then the club's own contract (43 tools in 8 toolsets,
+# protocol eras, headers, origins), then the club's own contract (46 tools in 8 toolsets,
 # annotations, the caller read from Cf-Access-Jwt-Assertion, the feedback, people, money,
 # staff, reservation, POS and sync tools, start-up refusals, replay after a restart, the
 # import into the running service).
@@ -377,7 +377,7 @@ TOOLS = [
     'edit_request', 'withdraw_request', 'set_request_status',
     'get_night_income', 'list_income', 'set_night_forecast',
     'list_products', 'list_categories', 'add_product', 'update_product', 'remove_product',
-    'restore_product', 'get_product_change',
+    'restore_product', 'get_product_change', 'add_category', 'update_category', 'remove_category',
     'list_reservations', 'get_reservation', 'update_reservation', 'cancel_reservation',
     'reinstate_reservation', 'book_reservation',
     'list_shifts', 'my_shifts', 'assign_shift', 'unassign_shift', 'add_shift', 'remove_shift',
@@ -392,7 +392,7 @@ READ_ONLY = {
 }
 DESTRUCTIVE = {
     'remove_person', 'withdraw_request', 'remove_product', 'cancel_reservation',
-    'unassign_shift', 'remove_shift', 'set_default_shifts',
+    'unassign_shift', 'remove_shift', 'set_default_shifts', 'remove_category',
 }
 SCHEMA_KEYS = {
     'type', 'properties', 'required', 'additionalProperties', 'description', 'enum', 'minimum',
@@ -1335,7 +1335,7 @@ fi
 
 
 # --------------------------------------------------------------------------
-# 5. The tool catalogue: 43 tools in 8 toolsets, stable order, valid schemas,
+# 5. The tool catalogue: 46 tools in 8 toolsets, stable order, valid schemas,
 #    annotations consistent with each tool's kind.
 # --------------------------------------------------------------------------
 list_any c-list
@@ -1686,6 +1686,26 @@ ck "[products] both price forms: 'give the price as price_eur or as price_cents,
   "x and t == 'give the price as price_eur or as price_cents, not both'"
 tcall po-after "$A" list_products '{}'
 ck "[products] the refused changes created nothing" "not x and t == '0 products. The POS menu has not been read yet.'"
+tcall pc-add-order "$A" add_category '{"name":"Conformance snacks","order":10000}'
+ck "[categories] add_category with an order above 9999: 'order must be a whole number from 0 to 9999'" \
+  "x and t == 'order must be a whole number from 0 to 9999'"
+tcall pc-add-name "$A" add_category '{"order":3}'
+ck "[categories] add_category without a name: 'name is required'" "x and t == 'name is required'"
+tcall pc-update-none "$A" update_category '{"category":"Beer"}'
+ck "[categories] update_category with neither name nor order: 'give at least one of name and order'" \
+  "x and t == 'give at least one of name and order'"
+tcall pc-update "$A" update_category '{"category":"Beer","name":"Ale"}'
+ck "[categories] update_category of a category not on the empty mirror is a tool error" \
+  "x and t == 'unknown category; list_categories shows them'"
+tcall pc-remove "$A" remove_category '{"category":"new-1"}'
+ck "[categories] remove_category of a category not on the empty mirror is a tool error" \
+  "x and t == 'unknown category; list_categories shows them'"
+tcall pc-after "$A" list_categories '{}'
+ck "[categories] the refused category requests created nothing" \
+  "not x and t == '0 categories. The POS menu has not been read yet.'"
+tcall pc-changes "$A" get_product_change '{}'
+ck "[categories] get_product_change still has nothing waiting: '0 changes: nothing is waiting for the POS.'" \
+  "not x and t == '0 changes: nothing is waiting for the POS.'"
 
 tcall sy-status "$A" get_sync_status '{}'
 ck "[sync] get_sync_status lists the outside systems; none has ever pulled" \
@@ -1775,7 +1795,7 @@ if [ "$MANAGED" = 1 ]; then
     fi
     list_any en-list2
     if [ "$STATUS" = 200 ]; then
-      expect "[enforce] tools/list without a token is served" "isobj(r) and len(r.get('tools', [])) == 43"
+      expect "[enforce] tools/list without a token is served" "isobj(r) and len(r.get('tools', [])) == 46"
     else
       fail "[enforce] tools/list without a token is served" "HTTP $STATUS"
     fi

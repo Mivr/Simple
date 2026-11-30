@@ -15,6 +15,7 @@ enum {
     PTFX_SPECIALS = 15,
     PTFX_TAX = 2,
     PTFX_UNIT = 1,
+    PTFX_STAND = 3,
     PTFX_TEXT_CAP = 32768
 };
 
@@ -26,6 +27,9 @@ enum {
     PTFX_REMOVE_PRODUCT,
     PTFX_RESTORE_PRODUCT,
     PTFX_GET_PRODUCT_CHANGE,
+    PTFX_ADD_CATEGORY,
+    PTFX_UPDATE_CATEGORY,
+    PTFX_REMOVE_CATEGORY,
     PTFX_TOOLS
 };
 
@@ -40,6 +44,15 @@ void ptfx_item(uint32_t pos_id, int32_t price_cents, uint32_t group, const char 
 void ptfx_pull_complete(uint32_t last_pos_id, uint32_t count);
 void ptfx_done(uint32_t change, uint32_t rev, uint32_t pos_id);
 void ptfx_refused(uint32_t change, uint32_t rev, const char *reason);
+
+pos_put_category_t ptfx_category_of(uint32_t group, uint32_t prev_group, int32_t order);
+void ptfx_category_name(uint32_t group, const char *name);
+void ptfx_put_category(const pos_put_category_t *put);
+void ptfx_category(uint32_t group, uint32_t prev_group, int32_t order, const char *name);
+void ptfx_categories_complete(uint32_t last_group, uint32_t count);
+void ptfx_category_done(uint32_t change, uint32_t rev, uint32_t group);
+void ptfx_category_refused(uint32_t change, uint32_t rev, const char *reason);
+void ptfx_list_menu(void);
 
 size_t ptfx_failures(void);
 

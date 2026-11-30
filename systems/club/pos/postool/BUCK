@@ -50,6 +50,20 @@ c_test(name = "postool_refusal_test", srcs = ["tests/postool_refusal_test.c", "t
 
 c_test(name = "postool_budget_test", srcs = ["tests/postool_budget_test.c", "tests/ptfx.c"], deps = _TEST_DEPS)
 
+c_test(name = "postool_category_test", srcs = ["tests/postool_category_test.c", "tests/ptfx.c"], deps = _TEST_DEPS)
+
+c_test(
+    name = "postool_category_args_test",
+    srcs = ["tests/postool_category_args_test.c", "tests/ptfx.c"],
+    deps = _TEST_DEPS,
+)
+
+c_test(
+    name = "postool_category_refusal_test",
+    srcs = ["tests/postool_category_refusal_test.c", "tests/ptfx.c"],
+    deps = _TEST_DEPS,
+)
+
 c_fuzz(
     name = "postool_args_fuzz",
     srcs = ["tests/postool_args_fuzz.c", "tests/ptfx.c"],

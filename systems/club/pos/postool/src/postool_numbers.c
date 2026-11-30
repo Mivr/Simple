@@ -1,6 +1,6 @@
 #include "systems/club/pos/postool/src/postool_internal.h"
 
-enum { EURO_DIGITS_MAX = 4, CENT_DIGITS_MAX = 2, CENTS_DIGITS_MAX = 6, CENTS_PER_EURO = 100 };
+enum { EURO_DIGITS_MAX = 4, CENT_DIGITS_MAX = 2, CENTS_DIGITS_MAX = 6, CENTS_PER_EURO = 100, ORDER_DIGITS_MAX = 4 };
 
 static void put_words(core_buf_t *text, const char *words) {
     core_buf_put_str(text, core_str_from_cstr(words));
@@ -105,4 +105,19 @@ bool postool_parse_products_offset(const json_value_t *value, postool_args_t *ar
 
 bool postool_parse_changes_offset(const json_value_t *value, postool_args_t *args, core_buf_t *text) {
     return offset_up_to(value, POS_CHANGES_CAP, args, text);
+}
+
+bool postool_parse_order(const json_value_t *value, postool_args_t *args, core_buf_t *text) {
+    core_str_t written;
+    uint32_t order = 0;
+    bool ok = json_number_text(value, &written) && written.len != 0 && written.len <= ORDER_DIGITS_MAX &&
+              leading_digits(written, 0, ORDER_DIGITS_MAX, &order) == written.len && order <= POS_CATEGORY_ORDER_MAX;
+    if (!ok) {
+        put_words(text, "order must be a whole number from 0 to ");
+        core_buf_put_u64(text, POS_CATEGORY_ORDER_MAX);
+        return false;
+    }
+    args->order = (uint16_t)order;
+    args->has_order = true;
+    return true;
 }
