@@ -334,3 +334,8 @@ below, this file wins. An implementer who finds another conflict stops and repor
     total concludes nothing (the list is reported as not complete, count 0). A page with zero rows before the total
     is reached is a failed pull, not an end. This overrides "a page under 100 rows is the last page" in `icash.md`
     and `categories.md`.
+39. **A voided entry is not a line for the count rules.** In the cash ledger, the rule that a count can only go
+    at the end (no line on a later night), and the rule that an entry before an existing count needs the explicit
+    flag, look at entries that are not voided. A voided entry stays visible in lists but never blocks a count and
+    never counts toward a balance or a count's difference. (Found in production: one voided verification entry
+    blocked counts for the six nights before it.)
