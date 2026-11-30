@@ -1,4 +1,4 @@
-load("@gate//rules:c.bzl", "c_library")
+load("@gate//rules:c.bzl", "c_library", "c_test")
 
 c_library(
     name = "vivasync",
@@ -6,6 +6,7 @@ c_library(
     headers = ["vivasync.h"] + glob(["src/*.h"]),
     deps = [
         "//lib/fmt/eutime:eutime",
+        "//systems/club/notify/alerts:alerts",
     ],
     exported_deps = [
         "//lib/rt/ev:ev",
@@ -18,3 +19,38 @@ c_library(
     ],
     visibility = ["PUBLIC"],
 )
+
+c_library(
+    name = "vsfx",
+    srcs = [],
+    headers = ["tests/vsfx.h", "tests/vshub.h"],
+    deps = [],
+    exported_deps = [
+        ":vivasync",
+        "//lib/fmt/eutime:eutime",
+        "//systems/club/base/hub:hub",
+        "//systems/club/notify/alerts:alerts",
+    ],
+)
+
+_DEPS = [":vivasync", ":vsfx"]
+
+_UNIT = ["tests/vsfx.c"]
+
+_HUB = ["tests/vshub.c", "tests/vsviva.c"]
+
+c_test(name = "vivasync_layout_test", srcs = ["tests/vivasync_layout_test.c"] + _HUB, deps = _DEPS)
+
+c_test(name = "vivasync_fold_test", srcs = ["tests/vivasync_fold_test.c"] + _UNIT, deps = _DEPS)
+
+c_test(name = "vivasync_backoff_test", srcs = ["tests/vivasync_backoff_test.c"] + _UNIT, deps = _DEPS)
+
+c_test(name = "vivasync_pick_test", srcs = ["tests/vivasync_pick_test.c"] + _UNIT, deps = _DEPS)
+
+c_test(name = "vivasync_react_test", srcs = ["tests/vivasync_react_test.c"] + _UNIT, deps = _DEPS)
+
+c_test(name = "vivasync_select_test", srcs = ["tests/vivasync_select_test.c"] + _UNIT, deps = _DEPS)
+
+c_test(name = "vivasync_pass_test", srcs = ["tests/vivasync_pass_test.c"] + _HUB, deps = _DEPS)
+
+c_test(name = "vivasync_trouble_test", srcs = ["tests/vivasync_trouble_test.c"] + _HUB, deps = _DEPS)
