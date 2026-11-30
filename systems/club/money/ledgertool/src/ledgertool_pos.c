@@ -69,18 +69,28 @@ static void put_night(core_buf_t *text, int32_t night, const pos_night_t *view) 
     ledgertool_put(text, "\n");
 }
 
+static void put_left_out(core_buf_t *text, const pos_totals_t *totals) {
+    if (totals->listed == totals->pos_nights) return;
+    ledgertool_put(text, "; ");
+    ledgertool_put_count(text, totals->listed - totals->pos_nights, "night", "nights");
+    ledgertool_put(text, " of imported night totals left out");
+}
+
 static void put_closing(core_buf_t *text, const pos_totals_t *totals) {
     ledgertool_put(text, "POS cash ");
     ledgertool_put_cents(text, totals->pos_cents);
     ledgertool_put(text, " on ");
     ledgertool_put_count(text, totals->pos_nights, "night", "nights");
-    ledgertool_put(text, "; booked ");
+    ledgertool_put(text, totals->pos_nights == 1 ? "; till cash booked on that night "
+                                                 : "; till cash booked on those nights ");
     ledgertool_put_cents(text, totals->booked_cents);
     ledgertool_put(text, "; difference ");
     ledgertool_put_signed_cents(text, totals->booked_cents - totals->pos_cents);
     ledgertool_put(text, "; ");
     ledgertool_put_count(text, totals->not_booked, "night", "nights");
-    ledgertool_put_line(text, " not booked.");
+    ledgertool_put(text, " not booked");
+    put_left_out(text, totals);
+    ledgertool_put_line(text, ".");
 }
 
 static size_t closing_bytes(core_buf_t *text, const pos_totals_t *totals) {

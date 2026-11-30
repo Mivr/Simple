@@ -210,8 +210,8 @@ static size_t night_lines(const char *text) {
 }
 
 static void t_a_long_till_list_is_cut_after_a_whole_night(ctest_t *t) {
-    static const char closing[] = "POS cash 0.00 on 366 nights; booked 3660.00; difference +3660.00; 0 nights not "
-                                  "booked.\n";
+    static const char closing[] = "POS cash 0.00 on 366 nights; till cash booked on those nights 3660.00; difference "
+                                  "+3660.00; 0 nights not booked.\n";
     size_t total = 0;
     long offset = 0;
     CHECK(t, open_nights());

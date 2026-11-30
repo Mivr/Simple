@@ -68,6 +68,23 @@ static void t_every_other_amount_form_is_refused_naming_the_argument(ctest_t *t)
     CHECK_EQ_U64(t, ltfx_ctx()->ledger->n_entries, 0);
 }
 
+static void t_the_one_amount_text_names_the_argument_the_range_and_an_example(ctest_t *t) {
+    const char *const forms[] = {"0.001", "\"1,50\"", "-5"};
+    size_t at;
+    CHECK(t, open_ledger());
+    for (at = 0; at < sizeof forms / sizeof forms[0]; at++) {
+        bool is_error = false;
+        const char *text = ltfx_call("add_cash_entry", entry_args(forms[at]), &is_error);
+        CHECK(t, is_error);
+        CHECK(t, strncmp(text, "amount: ", 8) == 0);
+        CHECK(t, strstr(text, " from 0.01 to 20000 ") != NULL);
+        CHECK(t, strstr(text, " with at most two decimals, ") != NULL);
+        CHECK(t, strstr(text, "for example 45.50.\n") != NULL);
+        CHECK_EQ_STR(t, text, amount_rule);
+    }
+    CHECK_EQ_U64(t, ltfx_ctx()->ledger->n_entries, 0);
+}
+
 static void t_the_largest_amount_books_exactly_twenty_thousand(ctest_t *t) {
     CHECK(t, open_ledger());
     CHECK_EQ_STR(t, ltfx_line(ltfx_ok("add_cash_entry", "{\"direction\":\"in\",\"amount\":20000,\"counterparty\":"
@@ -140,6 +157,8 @@ CTEST_SUITE("ledgertool_amount",
              t_an_amount_in_euro_with_up_to_two_decimals_is_taken_exactly},
             {"every_other_amount_form_is_refused_naming_the_argument",
              t_every_other_amount_form_is_refused_naming_the_argument},
+            {"the_one_amount_text_names_the_argument_the_range_and_an_example",
+             t_the_one_amount_text_names_the_argument_the_range_and_an_example},
             {"the_largest_amount_books_exactly_twenty_thousand", t_the_largest_amount_books_exactly_twenty_thousand},
             {"a_comma_or_a_currency_sign_is_refused_as_text", t_a_comma_or_a_currency_sign_is_refused_as_text},
             {"a_replacement_amount_follows_the_same_rule", t_a_replacement_amount_follows_the_same_rule},

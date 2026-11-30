@@ -37,6 +37,19 @@ uint32_t ledger_last_count_index(const ledger_slice_t *ledger) {
     return LEDGER_NO_INDEX;
 }
 
+static bool line_voided(const ledger_slice_t *ledger, uint16_t line) {
+    return !ledger_line_is_count(line) && (ledger->entries[line].flags & LEDGER_FLAG_VOIDED) != 0;
+}
+
+int32_t ledger_last_night_not_voided(const ledger_slice_t *ledger) {
+    uint32_t slot = ledger_lines_used(ledger);
+    while (slot > 0) {
+        uint16_t line = ledger->order[--slot];
+        if (!line_voided(ledger, line)) return ledger_line_night(ledger, line);
+    }
+    return 0;
+}
+
 bool ledger_count_follows(const ledger_slice_t *ledger, uint32_t position) {
     uint32_t last = ledger_last_count_index(ledger);
     return last != LEDGER_NO_INDEX && last >= position;

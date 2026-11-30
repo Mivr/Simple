@@ -71,3 +71,14 @@ uint32_t ledgertool_first_count_after(const ledgertool_ctx_t *ctx, int32_t night
     if (ledger_counts_between(ctx->ledger, night + 1, LEDGER_NIGHT_MAX, 0, &view, 1, &matched) != 1) return 0;
     return view.count;
 }
+
+int32_t ledgertool_last_night_not_voided(const ledgertool_ctx_t *ctx) {
+    const ledger_count_t *count = ledger_count(ctx->ledger, ledger_last_count(ctx->ledger, LEDGER_NIGHT_MAX));
+    int32_t last = count == NULL ? 0 : count->night;
+    uint32_t entry;
+    for (entry = 1; entry <= ctx->ledger->n_entries && entry <= LEDGER_ENTRIES_CAP; entry++) {
+        const ledger_record_t *record = ledger_entry(ctx->ledger, entry);
+        if ((record->flags & LEDGER_FLAG_VOIDED) == 0 && record->night > last) last = record->night;
+    }
+    return last;
+}

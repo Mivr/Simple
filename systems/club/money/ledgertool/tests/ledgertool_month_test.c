@@ -266,8 +266,8 @@ static void t_the_month_summary_lists_the_nights_with_till_cash(ctest_t *t) {
                           "2026-11-02 Mon | POS cash 0.00 | booked 460.50 | difference +460.50\n"
                           "2026-11-22 Sun | POS cash 0.00 | booked 200.00 | difference +200.00\n"
                           "2026-11-25 Wed | POS cash 150.00 | booked 150.00 | difference +0.00\n"
-                          "POS cash 150.00 on 3 nights; booked 810.50; difference +660.50; 0 nights not booked.\n") !=
-                 NULL);
+                          "POS cash 150.00 on 3 nights; till cash booked on those nights 810.50; difference +660.50; 0 "
+                          "nights not booked.\n") != NULL);
 }
 
 static void t_the_counts_of_the_month_show_cash_since_the_count_before(ctest_t *t) {

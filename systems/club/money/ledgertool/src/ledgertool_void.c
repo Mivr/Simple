@@ -80,6 +80,23 @@ static void put_refusal(core_buf_t *text, ledgertool_ctx_t *ctx, uint32_t entry,
     }
 }
 
+static bool is_till_booking(const ledger_record_t *record) {
+    return record != NULL && record->kind == LEDGER_KIND_INCOME && record->till == LEDGER_TILL_BOTH;
+}
+
+static void put_enter_again(core_buf_t *text, const ledgertool_ctx_t *ctx, uint32_t entry) {
+    const ledger_record_t *record = ledger_entry(ctx->ledger, entry);
+    if (is_till_booking(record)) {
+        ledgertool_put(text, "To book the till cash of that night again, call book_till_cash with date ");
+        ledgertool_put_date(text, record->night);
+        ledgertool_put_line(text, ".");
+        return;
+    }
+    ledgertool_put(text, "To enter it again with the right values, call add_cash_entry with replaces_entry_id ");
+    ledgertool_put_u64(text, entry);
+    ledgertool_put_line(text, ".");
+}
+
 static void put_voided(core_buf_t *text, ledgertool_ctx_t *ctx, uint32_t entry, const ledgertool_watch_t *watch) {
     ledger_view_t view;
     ledgertool_put(text, "Voided entry ");
@@ -88,9 +105,7 @@ static void put_voided(core_buf_t *text, ledgertool_ctx_t *ctx, uint32_t entry, 
     if (ledgertool_entry_view(ctx, entry, &view)) ledgertool_put_entry_line(text, ctx, &view);
     ledgertool_put_changed_counts(text, ctx, watch);
     ledgertool_put_balance_now(text, ctx);
-    ledgertool_put(text, "To enter it again with the right values, call add_cash_entry with replaces_entry_id ");
-    ledgertool_put_u64(text, entry);
-    ledgertool_put_line(text, ".");
+    put_enter_again(text, ctx, entry);
     ledgertool_put_nearly_full(text, ctx);
 }
 

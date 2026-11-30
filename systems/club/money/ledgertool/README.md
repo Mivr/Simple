@@ -63,8 +63,18 @@ Checked before anything is submitted, in this order: `arguments: give a JSON obj
 
 The till list of `get_cash_summary` lists the nights with POS cash on receipts or a till entry not voided. Nights
 of imported night totals show `POS cash not known` and are left out of the closing line's sums, so the closing
-difference equals the sum of the differences shown (a night not booked counts as booked 0). `, not final` is shown
-for nights of receipts that are not final yet.
+difference equals the sum of the differences shown (a night not booked counts as booked 0). The closing line says
+so: `POS cash <p> on <k> nights; till cash booked on those nights <b>; difference <D>; <u> nights not booked`, then
+`; <i> nights of imported night totals left out` when such nights are listed (`that night` and `1 night` in the
+singular). `, not final` is shown for nights of receipts that are not final yet.
+
+## Voids and counts
+
+After a void the last line tells how to enter the entry again: `To enter it again with the right values, call
+add_cash_entry with replaces_entry_id <id>.`, or for a till booking (income, till both, as `book_till_cash` makes it)
+`To book the till cash of that night again, call book_till_cash with date <date>.`; a voided till entry no longer
+counts as booked, so `book_till_cash` books the night again. A voided entry never blocks `record_cash_count`
+(ruling 39); `COUNT_NOT_LAST` names the last night with a count or an entry not voided.
 
 ## Failure cases
 

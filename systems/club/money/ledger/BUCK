@@ -72,3 +72,7 @@ c_test(name = "ledger_amount_test", srcs = ["tests/ledger_amount_test.c"], deps 
 c_test(name = "ledger_replay_test", srcs = ["tests/ledger_replay_test.c"], deps = [":lgfx"])
 
 c_test(name = "ledger_reasons_test", srcs = ["tests/ledger_reasons_test.c"], deps = [":lgfx"])
+
+c_test(name = "ledger_voided_line_test", srcs = ["tests/ledger_voided_line_test.c"], deps = [":lgfx"])
+
+c_test(name = "ledger_live_replay_test", srcs = ["tests/ledger_live_replay_test.c"], deps = [":lgfx"])

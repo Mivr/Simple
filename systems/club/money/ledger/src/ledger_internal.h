@@ -29,6 +29,7 @@ int32_t ledger_line_night(const ledger_slice_t *ledger, uint16_t line);
 uint32_t ledger_line_index(const ledger_slice_t *ledger, uint16_t line);
 uint32_t ledger_last_count_index(const ledger_slice_t *ledger);
 bool ledger_count_follows(const ledger_slice_t *ledger, uint32_t position);
+int32_t ledger_last_night_not_voided(const ledger_slice_t *ledger);
 uint32_t ledger_entry_position(const ledger_slice_t *ledger, const ledger_entry_t *entry);
 uint32_t ledger_count_position(const ledger_slice_t *ledger, int32_t night);
 void ledger_order_insert(ledger_slice_t *ledger, uint32_t position, uint16_t line);

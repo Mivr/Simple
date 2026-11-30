@@ -150,7 +150,7 @@ static void put_refusal(core_buf_t *text, const ledgertool_ctx_t *ctx, const led
     uint64_t size = difference_size(ctx, request);
     if (reason == LEDGER_REJECT_COUNT_NOT_LAST) {
         ledgertool_put(text, "Refused: the cash ledger already has lines for a later night (up to ");
-        ledgertool_put_date(text, ledger_last_night(ctx->ledger));
+        ledgertool_put_date(text, ledgertool_last_night_not_voided(ctx));
         ledgertool_put_line(text, "); a count can only go at the end. Nothing changed.");
     } else if (reason == LEDGER_REJECT_FULL) {
         put_full(text, ctx);

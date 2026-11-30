@@ -115,6 +115,33 @@ static void t_a_count_goes_only_at_the_end(ctest_t *t) {
     CHECK_EQ_STR(t, ltfx_log_types(mark), "rejected");
 }
 
+static bool void_entry_on(const char *date) {
+    ledger_entry_t entry = ltfx_entry(date, LEDGER_IN, LEDGER_KIND_INCOME, LEDGER_CATEGORY_OPERATIONS, 1);
+    uint32_t id = ltfx_add(&entry, "Check", "check entry, please ignore");
+    return id != 0 && ltfx_void(id, "check finished");
+}
+
+static void t_a_voided_entry_on_a_later_night_does_not_block_a_count(ctest_t *t) {
+    const char *listed, *counted, *voided;
+    CHECK(t, open_with_hundred() && void_entry_on("2026-12-05"));
+    CHECK_EQ_STR(t, ltfx_line(ltfx_ok("record_cash_count", "{\"date\":\"2026-12-04\",\"total\":100}"), 1),
+                 "2026-12-04 count 1: counted 100.00 | book 100.00 | difference +0.00 (exact) | by Ana Petrova "
+                 "2026-12-05 23:30");
+    listed = ltfx_ok("list_cash_ledger", "{\"from_date\":\"2026-12-04\"}");
+    counted = strstr(listed, "\n2026-12-04 count 1: counted 100.00 | book 100.00 |");
+    voided = strstr(listed, "\n2026-12-05 entry 2: VOIDED, was in 0.01 |");
+    CHECK(t, counted != NULL && voided != NULL && counted < voided);
+}
+
+static void t_the_refusal_names_the_last_night_with_a_line_not_voided(ctest_t *t) {
+    bool is_error = false;
+    CHECK(t, open_with_hundred() && void_entry_on("2026-12-05"));
+    CHECK_EQ_STR(t, count_call("{\"date\":\"2026-12-03\",\"total\":100}", &is_error),
+                 "Refused: the cash ledger already has lines for a later night (up to 2026-12-04); a count can only "
+                 "go at the end. Nothing changed.\n");
+    CHECK(t, is_error);
+}
+
 static void t_two_counts_on_one_night_are_both_kept(ctest_t *t) {
     CHECK(t, open_with_hundred());
     CHECK(t, strncmp(ltfx_ok("record_cash_count", "{\"total\":99}"), "Recorded count 1.\n", 18) == 0);
@@ -202,6 +229,10 @@ CTEST_SUITE("ledgertool_count",
             {"a_count_below_the_book_books_an_out_correction", t_a_count_below_the_book_books_an_out_correction},
             {"each_verdict_band_has_its_words", t_each_verdict_band_has_its_words},
             {"a_count_goes_only_at_the_end", t_a_count_goes_only_at_the_end},
+            {"a_voided_entry_on_a_later_night_does_not_block_a_count",
+             t_a_voided_entry_on_a_later_night_does_not_block_a_count},
+            {"the_refusal_names_the_last_night_with_a_line_not_voided",
+             t_the_refusal_names_the_last_night_with_a_line_not_voided},
             {"two_counts_on_one_night_are_both_kept", t_two_counts_on_one_night_are_both_kept},
             {"a_difference_larger_than_an_entry_is_not_booked", t_a_difference_larger_than_an_entry_is_not_booked},
             {"a_count_night_defaults_to_the_night_before_at_five",

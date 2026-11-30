@@ -52,7 +52,7 @@ static uint8_t settle_problem(const ledger_slice_t *ledger, const ledger_count_t
 static uint8_t count_place_problem(const ledger_ctx_t *ctx, const ledger_count_t *count) {
     const ledger_slice_t *ledger = ctx->ledger;
     uint8_t problem;
-    if (ledger_last_night(ledger) > count->night) return LEDGER_REJECT_COUNT_NOT_LAST;
+    if (ledger_last_night_not_voided(ledger) > count->night) return LEDGER_REJECT_COUNT_NOT_LAST;
     if (ledger->n_counts >= LEDGER_COUNTS_CAP) return LEDGER_REJECT_FULL;
     problem = settle_problem(ledger, count);
     if (problem != LEDGER_VALID) return problem;

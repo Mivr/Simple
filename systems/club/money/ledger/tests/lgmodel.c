@@ -103,10 +103,15 @@ void lgm_void(lgm_t *model, uint32_t entry) {
     model->n_voids++;
 }
 
+static bool line_voided(const lgm_t *model, uint16_t line) {
+    return !line_is_count(line) && model->entries[line].voided;
+}
+
 uint8_t lgm_count_refusal(const lgm_t *model, int32_t night) {
     uint32_t slot;
     for (slot = 0; slot < model->n_lines; slot++) {
-        if (line_night(model, model->order[slot]) > night) return LEDGER_REJECT_COUNT_NOT_LAST;
+        uint16_t line = model->order[slot];
+        if (!line_voided(model, line) && line_night(model, line) > night) return LEDGER_REJECT_COUNT_NOT_LAST;
     }
     return 0;
 }

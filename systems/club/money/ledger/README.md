@@ -18,7 +18,9 @@ counted minus the book balance just before it, and is always computed from the b
   book said when the count was recorded.
 - A count with `SETTLE` and a difference D != 0 is followed by an explicit correction entry (kind `correction`,
   category `count_reconciliation`, `FROM_COUNT`), in for D > 0 and out for D < 0, placed right after the count.
-- A count goes at the end: it is refused (`COUNT_NOT_LAST`) when a line exists on a later night. An entry or a void
+- A count goes at the end: it is refused (`COUNT_NOT_LAST`) when a count or an entry not voided exists on a later
+  night. A voided entry never blocks a count (ruling 39): the count goes after every line of its night and so
+  before voided entries of later nights, which count for nothing in its book or difference. An entry or a void
   that would come before a count is refused (`BEFORE_COUNT`) unless the command carries `BEFORE_COUNT`; imports can
   never carry it.
 - An import (`put_imported_entry`, `put_imported_count`) is keyed by night and import key; the same row again
@@ -124,4 +126,7 @@ Balances, views and totals are one pass over the lines or entries.
   entries, voids, replacements, counts with and without correction and shuffled imports with repeats, and compares
   order, every running balance, count differences and every per-cell total at several nights.
   `ledger_import_test` imports an invented history shaped like the real one and checks its balance column;
+  `ledger_live_replay_test` builds a log shaped like the live one (opening, 270 rows, 21 counts, 16 corrections,
+  two entries added and voided) and checks that it folds to the books and differences it was recorded with;
+  `ledger_voided_line_test` covers voided entries against the count rules;
   `ledger_rx_test` runs the module through `lib/rt/rx` with `RX_VERSIONS_BY_CALL` and through `hub`.

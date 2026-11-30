@@ -92,6 +92,7 @@ uint16_t ledgertool_note_len(const ledgertool_ctx_t *ctx, uint32_t entry);
 bool ledgertool_entry_view(ledgertool_ctx_t *ctx, uint32_t entry, ledger_view_t *view);
 uint32_t ledgertool_count_after_entry(ledgertool_ctx_t *ctx, uint32_t entry);
 uint32_t ledgertool_first_count_after(const ledgertool_ctx_t *ctx, int32_t night);
+int32_t ledgertool_last_night_not_voided(const ledgertool_ctx_t *ctx);
 void ledgertool_put_entry_line(core_buf_t *text, const ledgertool_ctx_t *ctx, const ledger_view_t *view);
 void ledgertool_put_count_line(core_buf_t *text, const ledgertool_ctx_t *ctx, const ledger_count_view_t *view);
 void ledgertool_put_pieces(core_buf_t *text, const ledger_count_t *count);

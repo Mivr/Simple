@@ -188,7 +188,8 @@ static void t_the_summary_compares_till_cash_with_the_receipts(ctest_t *t) {
                  "recorded at the POS included):\n"
                  "2026-12-04 Fri | POS cash 395.00 | booked 395.00 | difference +0.00\n"
                  "2026-12-05 Sat | POS cash 429.70 | booked 427.30 | difference -2.40\n"
-                 "POS cash 824.70 on 2 nights; booked 822.30; difference -2.40; 0 nights not booked.\n");
+                 "POS cash 824.70 on 2 nights; till cash booked on those nights 822.30; difference -2.40; 0 nights "
+                 "not booked.\n");
 }
 
 static void t_the_counts_list_shows_the_cash_since_the_count_before(ctest_t *t) {
