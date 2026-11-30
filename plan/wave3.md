@@ -230,3 +230,73 @@ already as section 8 and the subsystem files fix them (T300-fix).
   test that opens the full registry through `hub_open` (`HUB_OK`; `CLUB_TICK` weight 18 within 32).
 - `tools/mcp-conformance.sh`: the header comment (71 tools in 12 toolsets), `TOOLS` in registry order and
   `TOOLSETS` 12.
+
+## 10. Service identity
+
+Section 4 says the invoice reader calls `clubd` through the sign-in proxy with its own service credential. In
+`enforce` mode the proxy forwards, for a Cloudflare Access service token, a signed token with `common_name` (the
+service token's client id), an empty `sub`, `type` `app` and no `email`. Two phases make that a caller.
+
+**Phase 1 (T302-service, done): `systems/club/access/tokencheck`.** Every check before the identity is unchanged.
+Then, with `email` present, today's check byte for byte (`common_name` is never read: a token with both is the
+person, and a refused email is never rescued by a client id). With `email` absent, `common_name` must be 1 to 128
+bytes of 0x21..0x7E; then `TOKENCHECK_OK` with `out->identity == TOKENCHECK_IDENTITY_SERVICE`,
+`out->client_id`/`client_id_len` (NUL-terminated, at most 128) and `out->email` empty. Neither, or a bad
+`common_name`: `TOKENCHECK_E_EMAIL` as before (class `TOKENCHECK_NO_EMAIL`, "no usable identity"; no new verdict).
+On `OK` with an email, `out->identity == TOKENCHECK_IDENTITY_EMAIL`; on every other verdict
+`TOKENCHECK_IDENTITY_NONE`. `tokencheck_result_t` grows from 408 to 536 bytes. Until phase 2 the app sees a service
+token as `PASS` with an empty email and refuses it with "no usable email address", as it did before (its access
+log line says `verdict=ok ... email=yes` until rule 6 below).
+
+**Phase 2 (after the task now editing `systems/club/root/app` merges; paths `systems/club/root/app/**` only).**
+Constants (in `src/access.c` and `src/caller.c`, or one shared `static const` in `src/internal.h`):
+
+| Name | Value |
+|---|---|
+| credentials key | `ACCESS_READER_CLIENT_ID` |
+| reader email | `invoice-reader@service.invalid` (`.invalid` is reserved, RFC 2606: no person can own it) |
+| reader name | `Invoice reader` |
+| refusal, other service token | `Refused: this service token is not allowed here.` |
+| refusal, reserved email | `Refused: this sign-in email is reserved for a service.` |
+| problem text | `ACCESS_READER_CLIENT_ID must be 1 to 128 printable ASCII characters` |
+
+Rules:
+
+1. Configuration (`src/access.c` `configure`, after the audience): `ACCESS_READER_CLIENT_ID` is optional. Absent: no
+   service token is ever a caller. Present: 1 to 128 bytes of 0x21..0x7E, else `APP_E_ACCESS` with the new
+   `APP_ACCESS_BAD_READER`, appended after `APP_ACCESS_NOT_REGISTERED` in `app.h` (values of the others unchanged),
+   text in `src/accesslog.c`'s problem table. Copied into `app_t` at open (`char
+   access_reader_[TOKENCHECK_CLIENT_ID_BYTES]`, `size_t access_reader_len_`), like the issuer and audience, so
+   `app_forget_credentials` does not change it; `app_access_reset` clears it.
+2. Enforce, `PASS` (`src/access.c`, `take_checked_email` becomes `take_checked_identity`), by `result_.identity`:
+   - `TOKENCHECK_IDENTITY_EMAIL`: as today, except an email equal to the reader email (`people_email_equal`,
+     ASCII case-insensitive) is refused with the reserved-email text and no caller.
+   - `TOKENCHECK_IDENTITY_SERVICE`: a reader is configured and `client_id_len == access_reader_len_` and the bytes are
+     equal: the caller's email is the reader email (`email_`, `n_email_`, `has_email_`) and the new `bool
+     caller_is_reader_` is set (cleared with `has_email_` in `app_check_caller`). Any other client id, or none
+     configured: the other-service-token text and no caller.
+   - anything else: the no-usable-email text, as today.
+3. Person (`src/caller.c` `add_caller`): unchanged lookup by email; when the reader is not yet in the people list it
+   is added with `people_make_add(&command, reader email, reader name)` instead of the local part. An existing person
+   with that email is the reader whatever its current name. It is an ordinary person: same `admit`, same rights, the
+   same `PEOPLE_CAP` refusal.
+4. `CLUB_CALLED`: no change. `app_admit` sets `call_.person` to the reader's person id and `src/write.c`
+   `queue_called` records it as for any person; every write of the reader's calls is attributed to "Invoice reader".
+5. Log mode: unchanged (`app_take_unchecked_email` reads only `email`, so a service token is never a caller there).
+6. Access log line (`src/accesslog.c` `app_access_log_request`): ` email=yes` only when the verdict is `ok` and the
+   identity is email; ` email=no service=yes` when `ok` with a service identity; ` email=no` otherwise. Never the
+   client id, the configured value or the reader email.
+7. `README.md` of the app: the credentials table row, the memory table (`tokencheck_result_t` 536), the access
+   section and the test list.
+
+Tests (phase 2): `tests/accessfx.c`, `tests/accessfx.h` recopy the two key documents (base64url of `tkfx_n_k2048`
+and `tkfx_n_k4096` from `systems/club/access/tokencheck/tests/tk_moduli.c`) and the five tokens from the regenerated
+tokencheck fixture (`ok_2048`, `ok_4096`, `forged_attacker`, `alg_none`, `email_missing`: its keys
+changed in phase 1, so the old copies no longer match it), and add `ok_service` (client id
+`4c3b2a19f8e7d6c5b4a3928170f6e5d4.access`), `ok_service_128` (another client id) and `ok_both`; `tests/accessrun.c`
+a credentials helper with `ACCESS_READER_CLIENT_ID`. Cases: `app_access_open_test` (absent, empty-line refused by the
+credentials parser, 129 bytes, a space: `APP_ACCESS_BAD_READER`); `app_access_test` (the configured client id writes
+and the `CLUB_CALLED` record names the person "Invoice reader" with the reader email, a second call reuses it;
+`ok_service_128` and a reader not configured give the other-service-token text with no write; `ok_both` is Ana; an
+email token carrying the reader email gets the reserved-email text); `app_access_log_test` (the three line forms, no
+client id bytes in any line); `app_credentials_test` only if it pins the key count.

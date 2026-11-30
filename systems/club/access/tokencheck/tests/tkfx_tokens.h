@@ -88,10 +88,31 @@ typedef enum {
     TKFX_EMAIL_NUL,
     TKFX_EMAIL_DEL,
     TKFX_EMAIL_TAB,
+    TKFX_OK_SERVICE,
+    TKFX_OK_SERVICE_128,
+    TKFX_OK_SERVICE_AUD_STRING,
+    TKFX_OK_BOTH,
+    TKFX_BOTH_EMAIL_SPACE,
+    TKFX_BOTH_EMAIL_NULL,
+    TKFX_SERVICE_129,
+    TKFX_SERVICE_EMPTY,
+    TKFX_SERVICE_SPACE,
+    TKFX_SERVICE_TAB,
+    TKFX_SERVICE_NUL,
+    TKFX_SERVICE_DEL,
+    TKFX_SERVICE_UTF8,
+    TKFX_SERVICE_TWICE,
+    TKFX_SERVICE_NUMBER,
+    TKFX_SERVICE_NULL,
+    TKFX_SERVICE_ARRAY,
+    TKFX_SERVICE_ISS_OTHER,
+    TKFX_SERVICE_AUD_OTHER,
+    TKFX_SERVICE_EXP_STRING,
+    TKFX_SERVICE_FORGED,
     TKFX_TOKEN_COUNT
 } tkfx_token_t;
 
-enum { TKFX_POOL_BYTES = 71056 };
+enum { TKFX_POOL_BYTES = 85131 };
 
 extern const char *const tkfx_text_ok_2048[];
 extern const char *const tkfx_text_ok_4096[];
@@ -179,4 +200,25 @@ extern const char *const tkfx_text_email_no_at[];
 extern const char *const tkfx_text_email_nul[];
 extern const char *const tkfx_text_email_del[];
 extern const char *const tkfx_text_email_tab[];
+extern const char *const tkfx_text_ok_service[];
+extern const char *const tkfx_text_ok_service_128[];
+extern const char *const tkfx_text_ok_service_aud_string[];
+extern const char *const tkfx_text_ok_both[];
+extern const char *const tkfx_text_both_email_space[];
+extern const char *const tkfx_text_both_email_null[];
+extern const char *const tkfx_text_service_129[];
+extern const char *const tkfx_text_service_empty[];
+extern const char *const tkfx_text_service_space[];
+extern const char *const tkfx_text_service_tab[];
+extern const char *const tkfx_text_service_nul[];
+extern const char *const tkfx_text_service_del[];
+extern const char *const tkfx_text_service_utf8[];
+extern const char *const tkfx_text_service_twice[];
+extern const char *const tkfx_text_service_number[];
+extern const char *const tkfx_text_service_null[];
+extern const char *const tkfx_text_service_array[];
+extern const char *const tkfx_text_service_iss_other[];
+extern const char *const tkfx_text_service_aud_other[];
+extern const char *const tkfx_text_service_exp_string[];
+extern const char *const tkfx_text_service_forged[];
 #endif

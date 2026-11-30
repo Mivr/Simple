@@ -14,6 +14,7 @@ enum {
     TOKENCHECK_SKEW_S = 60,
     TOKENCHECK_KEYS_MAX_AGE_S = 86400,
     TOKENCHECK_EMAIL_BYTES = 255,
+    TOKENCHECK_CLIENT_ID_BYTES = 129,
     TOKENCHECK_AUDIENCE_MAX = 128,
     TOKENCHECK_ISSUER_MAX = 8 + KEYWIRE_HOST_MAX,
     TOKENCHECK_SIGNATURE_MAX = RS256_MODULUS_MAX_BYTES,
@@ -49,6 +50,12 @@ typedef enum {
 
 enum { TOKENCHECK_HAS_EXP = 1, TOKENCHECK_HAS_NBF = 2 };
 
+typedef enum {
+    TOKENCHECK_IDENTITY_NONE = 0,
+    TOKENCHECK_IDENTITY_EMAIL,
+    TOKENCHECK_IDENTITY_SERVICE
+} tokencheck_identity_t;
+
 typedef struct {
     core_str_t issuer;
     core_str_t audience;
@@ -62,10 +69,14 @@ typedef struct {
     uint8_t times;
     char email[TOKENCHECK_EMAIL_BYTES];
     char kid[KEYWIRE_KID_BYTES + 1];
+    uint8_t identity;
+    uint8_t client_id_len;
+    char client_id[TOKENCHECK_CLIENT_ID_BYTES];
 } tokencheck_result_t;
 
 _Static_assert(offsetof(tokencheck_result_t, email) == 20, "tokencheck_result_t has no implicit padding");
 _Static_assert(TOKENCHECK_EMAIL_BYTES <= 65535, "email_len fits 16 bits");
+_Static_assert(TOKENCHECK_CLIENT_ID_BYTES <= 256, "client_id_len fits 8 bits");
 
 bool tokencheck_config_ok(const tokencheck_config_t *config);
 

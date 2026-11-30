@@ -45,6 +45,8 @@ c_test(name = "tokencheck_signature_test", srcs = ["tests/signature_test.c"] + _
 
 c_test(name = "tokencheck_claims_test", srcs = ["tests/claims_test.c"] + _FIXTURE, deps = _DEPS)
 
+c_test(name = "tokencheck_identity_test", srcs = ["tests/identity_test.c"] + _FIXTURE, deps = _DEPS)
+
 c_test(name = "tokencheck_time_test", srcs = ["tests/time_test.c"] + _FIXTURE, deps = _DEPS)
 
 c_test(name = "tokencheck_verdict_test", srcs = ["tests/verdict_test.c"] + _FIXTURE, deps = _DEPS)

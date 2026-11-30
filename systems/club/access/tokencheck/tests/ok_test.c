@@ -17,6 +17,8 @@ static void check_passes_as_ana(ctest_t *t, tkfx_token_t id) {
     CHECK_EQ_I64(t, tkfx_check_id(id), TOKENCHECK_OK);
     CHECK_EQ_STR(t, out->email, tkfx_email);
     CHECK_EQ_U64(t, out->email_len, strlen(tkfx_email));
+    CHECK_EQ_U64(t, out->identity, TOKENCHECK_IDENTITY_EMAIL);
+    CHECK(t, zero_after(out->client_id, 0, sizeof out->client_id));
     CHECK(t, zero_after(out->email, out->email_len, sizeof out->email));
     CHECK(t, zero_after(out->kid, out->kid_len, sizeof out->kid));
 }
@@ -92,7 +94,7 @@ static void t_a_token_of_exactly_8192_bytes_passes(ctest_t *t) {
 
 static void t_the_result_holds_nothing_but_kid_times_and_email(ctest_t *t) {
     const tokencheck_result_t *out = tkfx_result();
-    tokencheck_result_t expected;
+    static tokencheck_result_t expected;
     CHECK_EQ_I64(t, tkfx_check_id(TKFX_OK_2048), TOKENCHECK_OK);
     memset(&expected, 0, sizeof expected);
     expected.exp_utc = TKFX_EXP;
@@ -102,6 +104,7 @@ static void t_the_result_holds_nothing_but_kid_times_and_email(ctest_t *t) {
     expected.kid_len = (uint8_t)strlen(tkfx_kid_2048);
     memcpy(expected.email, tkfx_email, expected.email_len);
     memcpy(expected.kid, tkfx_kid_2048, expected.kid_len);
+    expected.identity = TOKENCHECK_IDENTITY_EMAIL;
     CHECK_EQ_MEM(t, out, sizeof *out, &expected, sizeof expected);
 }
 

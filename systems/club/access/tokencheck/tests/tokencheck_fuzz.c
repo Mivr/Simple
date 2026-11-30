@@ -13,7 +13,9 @@ enum {
     STORE_BOTH = TKFX_KEY_LONG + 1,
     SEEDED_BIT = 4,
     SEED_SHIFT = 3,
-    EMAIL_MIN = 3
+    EMAIL_MIN = 3,
+    CLIENT_ID_FIRST_BYTE = 0x21,
+    CLIENT_ID_LAST_BYTE = 0x7E
 };
 
 typedef enum { EDIT_OVERWRITE, EDIT_INSERT, EDIT_DELETE, EDIT_TRUNCATE } edit_t;
@@ -29,11 +31,14 @@ static const seed_t seeds[] = {
     {TKFX_OK_AUD_STRING, TOKENCHECK_OK},
     {TKFX_OK_KID_LONG, TOKENCHECK_OK},
     {TKFX_OK_FAR_TIMES, TOKENCHECK_OK},
+    {TKFX_OK_SERVICE, TOKENCHECK_OK},
+    {TKFX_OK_BOTH, TOKENCHECK_OK},
     {TKFX_ALG_NONE, TOKENCHECK_E_ALG},
     {TKFX_HDR_CRIT, TOKENCHECK_E_SHAPE},
     {TKFX_FORGED_ATTACKER, TOKENCHECK_E_SIGNATURE},
     {TKFX_PAYLOAD_NOT_JSON, TOKENCHECK_E_SHAPE},
     {TKFX_EMAIL_NUL, TOKENCHECK_E_EMAIL},
+    {TKFX_SERVICE_DEL, TOKENCHECK_E_EMAIL},
 };
 
 static const uint32_t store_sizes[STORE_CHOICES] = {0, 1, STORE_BOTH};
@@ -107,16 +112,37 @@ static bool is_fixture_token(core_str_t token) {
     return false;
 }
 
+static bool printable(const char *text, size_t len) {
+    for (size_t at = 0; at < len; at++) {
+        unsigned char byte = (unsigned char)text[at];
+        if (byte < CLIENT_ID_FIRST_BYTE || byte > CLIENT_ID_LAST_BYTE) {
+            return false;
+        }
+    }
+    return true;
+}
+
+static void require_identity_sound(const tokencheck_result_t *out) {
+    if (out->identity == TOKENCHECK_IDENTITY_EMAIL) {
+        require(out->email_len >= EMAIL_MIN && memchr(out->email, '@', out->email_len) != NULL);
+        require(out->client_id_len == 0);
+        return;
+    }
+    require(out->identity == TOKENCHECK_IDENTITY_SERVICE && out->email_len == 0);
+    require(out->client_id_len > 0 && printable(out->client_id, out->client_id_len));
+}
+
 static void require_result_sound(const tokencheck_result_t *out, tokencheck_verdict_t verdict, core_str_t token) {
     require(out->email_len < TOKENCHECK_EMAIL_BYTES && out->email[out->email_len] == 0);
+    require(out->client_id_len < TOKENCHECK_CLIENT_ID_BYTES && out->client_id[out->client_id_len] == 0);
     require(out->kid_len <= KEYWIRE_KID_BYTES && out->kid[out->kid_len] == 0);
     require((out->times & ~(TOKENCHECK_HAS_EXP | TOKENCHECK_HAS_NBF)) == 0);
     if (verdict == TOKENCHECK_OK) {
         require(is_fixture_token(token));
-        require(out->email_len >= EMAIL_MIN && memchr(out->email, '@', out->email_len) != NULL);
+        require_identity_sound(out);
         require(out->kid_len > 0 && (out->times & TOKENCHECK_HAS_EXP) != 0);
     } else {
-        require(out->email_len == 0);
+        require(out->email_len == 0 && out->client_id_len == 0 && out->identity == TOKENCHECK_IDENTITY_NONE);
     }
 }
 

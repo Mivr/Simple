@@ -2,7 +2,8 @@
 
 The check the server runs on each request that carries the sign-in proxy's identity token (the
 `Cf-Access-Jwt-Assertion` header): an RS256 signature against the proxy's keys, then issuer, audience, the time
-claims and the caller's email. Pure: the clock is an argument, no I/O, no allocation, no recursion, no mutable static
+claims and the caller's identity: a person's email or, for a token without `email`, a service token's client id
+(`common_name`). Pure: the clock is an argument, no I/O, no allocation, no recursion, no mutable static
 data. Contract: `plan/wave2/access.md` section 3 (with `plan/wave2.md` sections 2 and 11).
 
 Dependencies: `lib/fmt/claims` (split, base64url, one member of header or payload), `lib/io/rs256` (the signature),
@@ -29,8 +30,9 @@ Dependencies: `lib/fmt/claims` (split, base64url, one member of header or payloa
 | 8a | `TOKENCHECK_E_TIMES` | `exp` missing, twice or not an integer (`"1764965400"`, `1.7649654e9`, `1764965400.0`, above `INT64_MAX`); `nbf` twice or not an integer |
 | 8b | `TOKENCHECK_E_NOT_YET` | `nbf` present and `now_utc < nbf - 60` |
 | 8c | `TOKENCHECK_E_EXPIRED` | `now_utc >= exp + 60` |
-| 9 | `TOKENCHECK_E_EMAIL` | `email` missing, twice, not a string, empty, over 254 bytes, a byte below 0x21 or equal to 0x7F, or no `@` |
-| | `TOKENCHECK_OK` | `out->email` holds the email, NUL-terminated, `email_len` bytes |
+| 9a | `TOKENCHECK_E_EMAIL` | `email` present but twice, not a string, empty, over 254 bytes, a byte below 0x21 or equal to 0x7F, or no `@` (`common_name` is then never read) |
+| 9b | `TOKENCHECK_E_EMAIL` | `email` absent and `common_name` missing, twice, not a string, empty, over 128 bytes, or a byte outside 0x21..0x7E |
+| | `TOKENCHECK_OK` | with `email`: `out->identity` is `TOKENCHECK_IDENTITY_EMAIL` and `out->email` holds the email, NUL-terminated, `email_len` bytes; without: `out->identity` is `TOKENCHECK_IDENTITY_SERVICE` and `out->client_id` holds the client id, NUL-terminated, `client_id_len` bytes, `out->email` empty |
 
 Values are compared after JSON unescaping, as `claims` reads them: `"RS256"` is `RS256` and
 `"alg"` is a second `alg`. Header members not named here (`typ`, `jku`, `x5u`, an embedded `jwk`) are ignored:
@@ -39,7 +41,23 @@ only the store decides which key verifies. The time comparisons cannot overflow 
 
 What leaves the function: the verdict, `out->kid`/`kid_len` from row 4a on when the kid is well formed (so also with
 `KID_UNKNOWN`), `exp_utc`, `nbf_utc` and the bits `TOKENCHECK_HAS_EXP`, `TOKENCHECK_HAS_NBF` of `times` from row 8 on
-(each as it was read), and the email on `OK`. Nothing else of the token.
+(each as it was read), and on `OK` the identity with the email or the client id (never both). On every other verdict
+`identity` is `TOKENCHECK_IDENTITY_NONE` and `email`, `client_id` are all zero. Nothing else of the token.
+
+## Identity: email or service client id
+
+A person signed in through the proxy carries `email`. A Cloudflare Access service token carries no `email`, an empty
+`sub`, `type` `app` and its client id in `common_name` (`notes/access-claims.md`, service-token variant). Rule:
+
+- `email` present: today's check, byte for byte; `common_name` is never read, so a token with both is the person
+  and a refused email is never rescued by a client id (no downgrade from a bad person to a service).
+- `email` absent: `common_name` must be 1 to 128 bytes of 0x21..0x7E (client ids are ASCII; no space, control or
+  UTF-8 byte); then `OK` with `TOKENCHECK_IDENTITY_SERVICE`.
+- Neither: `TOKENCHECK_E_EMAIL`, as before. A bad `common_name` is the same verdict: the class `TOKENCHECK_NO_EMAIL`
+  means "no usable identity", and no new verdict keeps every caller's words and classes unchanged.
+
+Which client ids may act, and as whom, is the caller's decision (`plan/wave3.md` section 10); `tokencheck` only
+proves the proxy signed this client id for this audience in time.
 
 ## Scratch
 
@@ -48,7 +66,7 @@ What leaves the function: the verdict, `out->kid`/`kid_len` from row 4a on when 
 | Bytes | Use |
 |---|---|
 | 0 .. 12,288 | `claims` scratch: the decoded segment, then jpull's string scratch |
-| 12,288 .. 12,800 | the value room: `alg`, `kid`, the decoded signature, then `iss`, then `email` |
+| 12,288 .. 12,800 | the value room: `alg`, `kid`, the decoded signature, then `iss`, then `email`, then `common_name` |
 | 12,800 .. 37,376 | `rs256` work memory (`RS256_WORK_BYTES`) |
 
 After every verdict from row 0b on, `scratch[0 .. TOKENCHECK_SCRATCH_BYTES)` is set to zero before the function
@@ -75,6 +93,8 @@ connect and its close (`lib/io/rs256/README.md`).
 - Modes are the caller's: in `enforce` a `FORGED` verdict is HTTP 403 without a body, `UNCHECKABLE`, `STALE` and
   `NO_EMAIL` leave the request without a caller (with the `admit` texts of the contract), and only `PASS` gives
   `out->email` as the caller; in `log` every verdict is logged and the request is served as before.
+- A `PASS` with `TOKENCHECK_IDENTITY_SERVICE` has an empty `out->email`: a caller that reads only the email (the app
+  before `plan/wave3.md` section 10) refuses it as having no usable email, as it refused the token before.
 - On `NO_KEYS` or `KID_UNKNOWN` with a synced clock, the caller pushes `keysync_make_wanted(now, NO_KEYS or
   UNKNOWN_KEY)`; `keysync` limits that to one fetch a minute.
 - The log line holds `tokencheck_word(v)`, `out->kid` when `kid_len > 0`, `exp_utc - now` when `times` has
@@ -85,7 +105,8 @@ connect and its close (`lib/io/rs256/README.md`).
 
 - `tokencheck.h`: the public header.
 - `src/tokencheck.c`: `tokencheck_run`, the signature step. `src/header.c`: rows 1 to 4. `src/payload.c`: rows 6
-  to 9. `src/verdict.c`: `tokencheck_config_ok`, `tokencheck_class`, `tokencheck_word`. `src/internal.h`: the
+  to 8. `src/identity.c`: row 9, the email or the client id. `src/verdict.c`: `tokencheck_config_ok`,
+  `tokencheck_class`, `tokencheck_word`. `src/internal.h`: the
   scratch offsets and the job shared by the steps.
 - `tests/tkfx.c`, `tests/tkfx.h`: the fixture: a store of the 2048-bit key (kid `5c1f0e7a`), the 4096-bit key
   (`9d22a6b1`) and the 2048-bit key again under a kid of 128 bytes, fetched 1,800 s before `nbf`; the config; a
@@ -98,18 +119,22 @@ connect and its close (`lib/io/rs256/README.md`).
   (`iss`, `aud`, `exp`/`nbf` forms, `email`), `tests/time_test.c` (allowance edges, key age, store size),
   `tests/verdict_test.c` (class and word of every value, config), `tests/wipe_test.c` (scratch zero after every
   verdict, bytes after the need untouched, unaligned scratch, `out` per step).
+- `tests/identity_test.c`: service tokens (passing, 128 bytes, every refused `common_name`, every earlier check
+  still applying, the whole result), a token with both claims, a bad email beside a good client id, neither.
 - `tests/tokencheck_fuzz.c` (`c_fuzz`): byte 0 picks the store (no key, the 2048-bit key, all three) and, with bit 2,
   a seed token edited by the rest in 4-byte groups (overwrite, insert, delete, truncate); otherwise the rest, cut at
   9,000 bytes, is the token. Fixed clock. Asserts a known verdict (never `ARG`, `CLOCK` or `INTERNAL`), `OK` only for
   the bytes of a fixture token, an unedited seed with all keys gives its known verdict, a NUL-terminated email under
-  255 bytes (with an `@` on `OK`, empty otherwise), the kid NUL-terminated, the scratch all zero after return and the
-  canaries after it intact.
+  255 bytes and client id under 129, on `OK` exactly one identity (an email with an `@` and no client id, or a
+  printable client id and no email), otherwise identity `NONE` and both empty, the kid NUL-terminated, the scratch
+  all zero after return and the canaries after it intact.
 
 ## Fixtures
 
 Invented values: issuer `https://club-team.example.net`, audience `0f1e2d3c4b5a69788796a5b4c3d2e1f0`, email
-`ana@example.org`, `nbf` 1764964800, `exp` 1764965400, the tests' clock 1764965000. Three throw-away RSA keys
-(2048 bits, 4096 bits, and a 2048-bit attacker key that is never in the default store) were made with OpenSSL 3.5.5
+`ana@example.org`, service client id `4c3b2a19f8e7d6c5b4a3928170f6e5d4.access`, `nbf` 1764964800, `exp` 1764965400,
+the tests' clock 1764965000. Three throw-away RSA keys (2048 bits, 4096 bits, and a 2048-bit attacker key that is
+never in the default store) were made with OpenSSL 3.5.5
 and deleted with their directory when the script ended; only the moduli (exponent 65537) and the tokens are checked
 in. The HS256 tokens are keyed with the 2048-bit key's public PEM and with its raw modulus (the key-confusion attack).
 Every file `tests/tk_*.c` and `tests/tkfx_tokens.h` is the output of one run of this script, as
@@ -133,6 +158,7 @@ KID_A = "5c1f0e7a"
 KID_B = "9d22a6b1"
 KID_LONG = ("k0" + "x" * 58 + "-~!#") * 2
 KID_UNKNOWN = "0e0e0e0e"
+CLIENT_ID = "4c3b2a19f8e7d6c5b4a3928170f6e5d4.access"
 BASE = [("aud", '["%s"]' % AUD), ("email", '"%s"' % EMAIL), ("exp", str(EXP)), ("iat", str(NBF)),
         ("iss", '"%s"' % ISS), ("nbf", str(NBF)), ("sub", '"6b1d0c2e"')]
 
@@ -153,6 +179,15 @@ def body(sets=None, drop=(), add=()):
     sets = sets or {}
     items = [(k, sets.get(k, v)) for k, v in BASE if k not in drop] + list(add)
     return "{" + ",".join('"%s":%s' % (k, v) for k, v in items) + "}"
+
+
+def service(name='"%s"' % CLIENT_ID, sets=None, add=()):
+    sets = dict({"sub": '""'}, **(sets or {}))
+    return body(sets, drop=("email", "nbf"), add=[("common_name", name), ("type", '"app"')] + list(add))
+
+
+def both(email='"%s"' % EMAIL):
+    return body({"email": email}, add=[("common_name", '"%s"' % CLIENT_ID)])
 
 
 class Keys:
@@ -305,6 +340,27 @@ def specs(keys):
         ("email_nul", k, hdr(), body({"email": '"ana\\u0000@example.org"'})),
         ("email_del", k, hdr(), body({"email": '"ana\\u007f@example.org"'})),
         ("email_tab", k, hdr(), body({"email": '"ana\\t@example.org"'})),
+        ("ok_service", k, hdr(), service()),
+        ("ok_service_128", k, hdr(), service('"%s"' % ("c" * 128))),
+        ("ok_service_aud_string", k, hdr(), service(sets={"aud": '"%s"' % AUD})),
+        ("ok_both", k, hdr(), both()),
+        ("both_email_space", k, hdr(), both('"ana @example.org"')),
+        ("both_email_null", k, hdr(), both("null")),
+        ("service_129", k, hdr(), service('"%s"' % ("c" * 129))),
+        ("service_empty", k, hdr(), service('""')),
+        ("service_space", k, hdr(), service('"4c3b 2a19.access"')),
+        ("service_tab", k, hdr(), service('"4c3b\\t2a19.access"')),
+        ("service_nul", k, hdr(), service('"4c3b\\u00002a19.access"')),
+        ("service_del", k, hdr(), service('"4c3b\\u007f2a19.access"')),
+        ("service_utf8", k, hdr(), service('"4c3b\u00e92a19.access"')),
+        ("service_twice", k, hdr(), service(add=[("common_name", '"%s"' % CLIENT_ID)])),
+        ("service_number", k, hdr(), service("7")),
+        ("service_null", k, hdr(), service("null")),
+        ("service_array", k, hdr(), service('["%s"]' % CLIENT_ID)),
+        ("service_iss_other", k, hdr(), service(sets={"iss": '"https://evil.example.com"'})),
+        ("service_aud_other", k, hdr(), service(sets={"aud": '"%s1"' % AUD[:-1]})),
+        ("service_exp_string", k, hdr(), service(sets={"exp": '"%d"' % EXP})),
+        ("service_forged", "attacker", hdr(), service()),
     ]
     return s
 
@@ -371,10 +427,11 @@ def table_file(out, tokens):
 
 def ids_file(out, tokens):
     pool = sum(len(text) + 1 for _, text in tokens)
-    lines = ["#pragma once", "", "typedef enum {"]
+    lines = ["#ifndef TOKENCHECK_TESTS_TKFX_TOKENS_H", "#define TOKENCHECK_TESTS_TKFX_TOKENS_H", "", "typedef enum {"]
     lines += ["    TKFX_%s," % name.upper() for name, _ in tokens]
     lines += ["    TKFX_TOKEN_COUNT", "} tkfx_token_t;", "", "enum { TKFX_POOL_BYTES = %d };" % pool, ""]
     lines += ["extern const char *const tkfx_text_%s[];" % name for name, _ in tokens]
+    lines += ["#endif"]
     write(os.path.join(out, "tkfx_tokens.h"), lines)
 
 

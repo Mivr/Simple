@@ -30,6 +30,7 @@ extern const uint8_t tkfx_n_attacker[256];
 extern const char tkfx_issuer[];
 extern const char tkfx_audience[];
 extern const char tkfx_email[];
+extern const char tkfx_client_id[];
 extern const char tkfx_kid_2048[];
 extern const char tkfx_kid_4096[];
 extern const char tkfx_kid_long[];

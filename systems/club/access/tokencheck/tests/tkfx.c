@@ -7,6 +7,7 @@ enum { GROUP_BYTES = 3, SEXTET_BITS = 6, SEXTET_MASK = 0x3F, BYTE_BITS = 8, EXPO
 const char tkfx_issuer[] = "https://club-team.example.net";
 const char tkfx_audience[] = "0f1e2d3c4b5a69788796a5b4c3d2e1f0";
 const char tkfx_email[] = "ana@example.org";
+const char tkfx_client_id[] = "4c3b2a19f8e7d6c5b4a3928170f6e5d4.access";
 const char tkfx_kid_2048[] = "5c1f0e7a";
 const char tkfx_kid_4096[] = "9d22a6b1";
 const char tkfx_kid_long[] = "k0xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx-~!#"

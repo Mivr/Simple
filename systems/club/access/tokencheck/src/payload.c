@@ -1,8 +1,4 @@
-#include <string.h>
-
 #include "systems/club/access/tokencheck/src/internal.h"
-
-enum { EMAIL_FIRST_BYTE = 0x21, EMAIL_DELETE_BYTE = 0x7F };
 
 static tokencheck_verdict_t issuer_verdict(const tokencheck_job_t *job) {
     core_str_t issuer = {NULL, 0};
@@ -55,33 +51,6 @@ static tokencheck_verdict_t times_verdict(const tokencheck_job_t *job) {
     return after_allowance(job->now_utc, out->exp_utc) ? TOKENCHECK_E_EXPIRED : TOKENCHECK_OK;
 }
 
-static bool email_ok(core_str_t email) {
-    bool at_seen = false;
-    for (size_t at = 0; at < email.len; at++) {
-        unsigned char c = (unsigned char)email.ptr[at];
-        if (c < EMAIL_FIRST_BYTE || c == EMAIL_DELETE_BYTE) {
-            return false;
-        }
-        at_seen = at_seen || c == '@';
-    }
-    return at_seen;
-}
-
-static tokencheck_verdict_t email_verdict(const tokencheck_job_t *job) {
-    core_str_t email = {NULL, 0};
-    tokencheck_result_t *out = job->out;
-    if (tokencheck_read_string(job, CLAIMS_PAYLOAD, "email", TOKENCHECK_EMAIL_BYTES, &email) != CLAIMS_OK) {
-        return TOKENCHECK_E_EMAIL;
-    }
-    if (!email_ok(email)) {
-        return TOKENCHECK_E_EMAIL;
-    }
-    memcpy(out->email, email.ptr, email.len);
-    out->email[email.len] = 0;
-    out->email_len = (uint16_t)email.len;
-    return TOKENCHECK_OK;
-}
-
 tokencheck_verdict_t tokencheck_payload_verdict(tokencheck_job_t *job) {
     tokencheck_verdict_t verdict = issuer_verdict(job);
     if (verdict == TOKENCHECK_OK) {
@@ -91,7 +60,7 @@ tokencheck_verdict_t tokencheck_payload_verdict(tokencheck_job_t *job) {
         verdict = times_verdict(job);
     }
     if (verdict == TOKENCHECK_OK) {
-        verdict = email_verdict(job);
+        verdict = tokencheck_identity_verdict(job);
     }
     return verdict;
 }

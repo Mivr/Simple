@@ -23,6 +23,7 @@ typedef struct {
 
 _Static_assert(TOKENCHECK_ISSUER_MAX + 1 <= TOKENCHECK_SIGNATURE_MAX, "the issuer fits the value room");
 _Static_assert(TOKENCHECK_EMAIL_BYTES <= TOKENCHECK_SIGNATURE_MAX, "the email fits the value room");
+_Static_assert(TOKENCHECK_CLIENT_ID_BYTES <= TOKENCHECK_SIGNATURE_MAX, "the client id fits the value room");
 _Static_assert(KEYWIRE_KID_BYTES + 1 <= TOKENCHECK_SIGNATURE_MAX, "the kid fits the value room");
 _Static_assert(TOKENCHECK_WORK_AT + RS256_WORK_BYTES == TOKENCHECK_SCRATCH_BYTES, "the scratch is claims, value, work");
 _Static_assert(TOKENCHECK_WORK_AT % 16 == 0, "the work memory keeps the scratch alignment");
@@ -33,6 +34,8 @@ claims_rc_t tokencheck_read_string(const tokencheck_job_t *job, claims_segment_t
                                    size_t cap, core_str_t *value);
 
 tokencheck_verdict_t tokencheck_header_verdict(tokencheck_job_t *job);
+
+tokencheck_verdict_t tokencheck_identity_verdict(const tokencheck_job_t *job);
 
 tokencheck_verdict_t tokencheck_payload_verdict(tokencheck_job_t *job);
 #endif
