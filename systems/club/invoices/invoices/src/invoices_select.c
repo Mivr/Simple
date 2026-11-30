@@ -11,8 +11,8 @@ const invoices_record_t *invoices_record(const invoices_slice_t *slice, uint32_t
     return NULL;
 }
 
-bool invoices_exists(const invoices_slice_t *s, uint32_t invoice) {
-    (void)s;
+bool invoices_exists(const invoices_slice_t *slice, uint32_t invoice) {
+    (void)slice;
     (void)invoice;
     return false;
 }
@@ -29,14 +29,14 @@ uint8_t invoices_state(const invoices_slice_t *slice, uint32_t invoice) {
     return 0;
 }
 
-int64_t invoices_gross_cents(const invoices_slice_t *s, uint32_t invoice) {
-    (void)s;
+int64_t invoices_gross_cents(const invoices_slice_t *slice, uint32_t invoice) {
+    (void)slice;
     (void)invoice;
     return 0;
 }
 
-core_str_t invoices_iban(const invoices_slice_t *s, uint32_t invoice) {
-    (void)s;
+core_str_t invoices_iban(const invoices_slice_t *slice, uint32_t invoice) {
+    (void)slice;
     (void)invoice;
     return invoices_nothing();
 }
@@ -60,8 +60,9 @@ int32_t invoices_due_day(const invoices_slice_t *slice, uint32_t invoice) {
     return 0;
 }
 
-int32_t invoices_start_day(const invoices_slice_t *slice) {
+int32_t invoices_found_day(const invoices_slice_t *slice, uint32_t invoice) {
     (void)slice;
+    (void)invoice;
     return 0;
 }
 

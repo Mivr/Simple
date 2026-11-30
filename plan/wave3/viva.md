@@ -260,8 +260,9 @@ null 0), `userDescription` else `counterPart` (string, cut to 20 bytes) -> `wall
    > 0` and `now - failing_since_utc >= VIVA_FAILING_S`, 24 h) and `notify_raised(notify,
    NOTIFY_KIND_ADAPTER_FAILING, subject)` is false: `NOTIFY_RAISE {kind 0x0D01, subsystem 0x0D, night 0,
    raised_utc = done.now_utc, subject, amount 0, title "Viva sync failing"}` (at most one raise per input) with `subject` = `viva_failing_subject(failing_since_utc)`:
-   `club_id_from_u32(CLUB_ADAPTER_VIVA)` and bytes 4..7 = `eutime_local_day(failing_since_utc)` as a little-endian
-   int32. One notification per failure episode (departure 1).
+   `club_id_from_u32(CLUB_ADAPTER_VIVA)` and bytes 4..7 = `eutime_night(failing_since_utc, CLUB_UTC_OFFSET_S)`, the
+   night (noon to noon) in which the failing streak began, as a little-endian int32 (wave3 section 8; notify prints
+   it as `since night <date>`). One notification per failure episode (departure 1).
 
 ### 9.2 `viva_pick(sync, cardpay, wallet, cal, now, out)`: the next call
 
@@ -442,7 +443,9 @@ False for NULL arguments. Otherwise `last_ok_utc`, `last_failure_utc`, `last_out
   without waiting; the mark never passes a night that ended less than 6 hours before the pass began; running vs idle
   period by calendar and by activity; too large halves the window and a small answer grows it.
 - notification: failures for 24 h raise once (through notify), not before, not for not configured or account off,
-  again after a success and a new 24 h episode; a stale `CLUB_NET_DONE` gives nothing.
+  again after a success and a new 24 h episode; a stale `CLUB_NET_DONE` gives nothing; `viva_failing_subject` holds
+  `eutime_night` of the streak's start: a streak that began at 11:59 local carries the previous night, one that
+  began at 12:00 the new night, in summer and winter time.
 - one end-to-end test (a `joint` directory as for I-Cash) with the real wire module and a scripted fake Viva:
   start, backfill of a week, a running night with a refund appearing in a re-read, beneficiaries changing, a 429.
 
@@ -454,8 +457,8 @@ False for NULL arguments. Otherwise `last_ok_utc`, `last_failure_utc`, `last_out
 | T301-vivasync | `systems/club/viva/vivasync/**` | vivawire header; `cardpay`, `wallet`, `cal` implemented for the hub tests; `systems/club/notify/alerts/alerts.h` (`notify_raised`, `NOTIFY_RAISE`) |
 | T301-vivajoint | `systems/club/viva/joint/**` | both merged |
 
-The lead registers `vivasync_module` and `viva_adapter` at the end of the registry and passes the adapter to
-`synctool`.
+Registration is task T302-registry ([wave3.md](../wave3.md) section 9): `vivasync_module` among the modules,
+`viva_adapter` last among the adapters (`synctool` lists it from there).
 
 ## 15. Live checklist before go-live (the lead runs it by hand, read-only calls only)
 
@@ -474,8 +477,8 @@ The lead registers `vivasync_module` and `viva_adapter` at the end of the regist
 
 Departures (decided here):
 
-1. **The subject of `NOTIFY_KIND_ADAPTER_FAILING`** is the adapter id plus the local day the failure began (bytes
-   4..7), not the adapter id alone: "one notification per (kind, subject), ever" would otherwise allow a single
+1. **The subject of `NOTIFY_KIND_ADAPTER_FAILING`** is the adapter id plus the night the failure began (bytes
+   4..7, `eutime_night`, review blocker 3), not the adapter id alone: "one notification per (kind, subject), ever" would otherwise allow a single
    notification for the adapter's whole life. The lead confirms or changes `plan/wave3.md` section 8.
 2. The module has two reactors (section 3), to keep `NOTIFY_RAISE` out of the tick's fan-out.
 3. Credentials keys: `VIVA_ACCOUNT_CLIENT_ID` / `_SECRET` as `plan/wave3.md` ruling 5 names them.

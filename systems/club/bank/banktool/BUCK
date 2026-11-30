@@ -16,6 +16,8 @@ c_library(
         "//systems/club/bank/payreq:payreq",
         "//systems/club/bank/wallet:wallet",
         "//systems/club/base/kit:kit",
+        "//systems/club/invoices/invoices:invoices",
+        "//systems/club/money/ledger:ledger",
         "//systems/club/money/sales:sales",
     ],
     visibility = ["PUBLIC"],

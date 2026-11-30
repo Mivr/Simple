@@ -12,9 +12,9 @@ bool notify_raised(const notify_slice_t *slice, uint16_t kind, const uint8_t sub
     return false;
 }
 
-const notify_record_t *notify_get(const notify_slice_t *slice, uint32_t id) {
+const notify_record_t *notify_get(const notify_slice_t *slice, uint32_t notification) {
     (void)slice;
-    (void)id;
+    (void)notification;
     return NULL;
 }
 
@@ -49,15 +49,15 @@ size_t notify_list(const notify_slice_t *slice, const notify_filter_t *filter, s
     return 0;
 }
 
-core_str_t notify_note(const notify_notes_t *notes, uint32_t id) {
+core_str_t notify_note(const notify_notes_t *notes, uint32_t notification) {
     (void)notes;
-    (void)id;
+    (void)notification;
     return notify_no_text();
 }
 
-bool notify_note_complete(const notify_notes_t *notes, uint32_t id) {
+bool notify_note_complete(const notify_notes_t *notes, uint32_t notification) {
     (void)notes;
-    (void)id;
+    (void)notification;
     return false;
 }
 
