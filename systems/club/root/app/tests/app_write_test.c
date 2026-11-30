@@ -10,7 +10,7 @@ enum {
     TOOLSET_PEOPLE = 1,
     TOOL_ADD_PERSON = 1,
     ALL_SLICES = 64,
-    SLICES_OF_FACTS = 12,
+    SLICES_OF_FACTS = 14,
     SYNC_SLICES_ZERO_WITHOUT_A_TICK = 2
 };
 
@@ -242,7 +242,7 @@ static void t_replaying_the_new_log_gives_every_slice_byte_for_byte(ctest_t *t) 
     CHECK(t, all_zero(app_slice(&g_again, CLUB_SLICE_ACCESS, NULL), sizeof(keysync_slice_t)));
 }
 
-enum { REGISTERED_TOOLS = 46 };
+enum { REGISTERED_TOOLS = 54 };
 
 static void t_tools_list_follows_the_registry_order(ctest_t *t) {
     static const char *const names[] = {"list_upcoming_events", "find_events",   "list_series",     "list_people",

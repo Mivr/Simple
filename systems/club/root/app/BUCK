@@ -46,6 +46,8 @@ c_library(
         "//systems/club/icash/icashsync:icashsync",
         "//systems/club/access/keysync:keysync",
         "//systems/club/d1/d1sync:d1sync",
+        "//systems/club/money/ledger:ledger",
+        "//systems/club/money/ledgertool:ledgertool",
     ],
     exported_deps = [
         "//lib/base/ports:ports",

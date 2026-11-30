@@ -8,6 +8,8 @@
 #include "systems/club/feedback/requests/requests.h"
 #include "systems/club/icash/icashsync/icashsync.h"
 #include "systems/club/money/forecast/forecast.h"
+#include "systems/club/money/ledger/ledger.h"
+#include "systems/club/money/ledgertool/ledgertool.h"
 #include "systems/club/money/moneytool/moneytool.h"
 #include "systems/club/money/sales/sales.h"
 #include "systems/club/people/people/people.h"
@@ -32,6 +34,7 @@ const club_module_t *const app_modules[] = {
     &icashsync_module,
     &keysync_module,
     &d1sync_module,
+    &ledger_module,
 };
 
 const size_t app_n_modules = sizeof app_modules / sizeof app_modules[0];
@@ -45,6 +48,7 @@ const club_toolset_t *const app_toolsets[] = {
     &postool_toolset,
     &resvtool_toolset,
     &shifttool_toolset,
+    &ledgertool_toolset,
 };
 
 const size_t app_n_toolsets = sizeof app_toolsets / sizeof app_toolsets[0];
