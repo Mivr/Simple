@@ -1,4 +1,4 @@
-load("@gate//rules:c.bzl", "c_library")
+load("@gate//rules:c.bzl", "c_library", "c_test")
 
 c_library(
     name = "payreq",
@@ -6,6 +6,7 @@ c_library(
     headers = ["payreq.h"] + glob(["src/*.h"]),
     deps = [
         "//lib/fmt/eutime:eutime",
+        "//systems/club/notify/alerts:alerts",
     ],
     exported_deps = [
         "//lib/base/core:core",
@@ -18,4 +19,36 @@ c_library(
         "//systems/club/money/sales:sales",
     ],
     visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "prfx",
+    srcs = ["tests/prfx.c"],
+    headers = ["tests/prfx.h"],
+    deps = ["//lib/fmt/eutime:eutime"],
+    exported_deps = [":payreq", "//systems/club/notify/alerts:alerts"],
+)
+
+c_test(name = "payreq_layout_test", srcs = ["tests/payreq_layout_test.c"], deps = [":prfx"])
+
+c_test(name = "payreq_request_test", srcs = ["tests/payreq_request_test.c"], deps = [":prfx"])
+
+c_test(name = "payreq_reason_test", srcs = ["tests/payreq_reason_test.c"], deps = [":prfx"])
+
+c_test(name = "payreq_close_test", srcs = ["tests/payreq_close_test.c"], deps = [":prfx"])
+
+c_test(name = "payreq_fold_test", srcs = ["tests/payreq_fold_test.c"], deps = [":prfx"])
+
+c_test(name = "payreq_capacity_test", srcs = ["tests/payreq_capacity_test.c"], deps = [":prfx"])
+
+c_test(name = "payreq_select_test", srcs = ["tests/payreq_select_test.c"], deps = [":prfx"])
+
+c_test(name = "payreq_replay_test", srcs = ["tests/payreq_replay_test.c"], deps = [":prfx"])
+
+c_test(name = "payreq_watch_test", srcs = ["tests/payreq_watch_test.c"], deps = [":prfx"])
+
+c_test(
+    name = "payreq_hub_test",
+    srcs = ["tests/payreq_hub_test.c"],
+    deps = [":prfx", "//systems/club/base/hub:hub"],
 )

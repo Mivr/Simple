@@ -1,4 +1,4 @@
-#include "systems/club/bank/payreq/payreq.h"
+#include "systems/club/bank/payreq/src/payreq_internal.h"
 
 const ev_type_t payreq_types[] = {
     {PAYREQ_REQUEST, PAYREQ_TYPE_VERSION, EV_EPHEMERAL, 0, sizeof(payreq_request_t), "payreq.request"},
@@ -28,11 +28,11 @@ static const uint16_t payreq_texts_in[] = {PAYREQ_ADDED, PAYREQ_REASON_SET};
 
 static const uint16_t payreq_watch_in[] = {CLUB_TICK};
 
-static const uint16_t payreq_watch_emits[] = {CLUB_BASE_NOTIFY + CLUB_SIGNALS_AT};
+static const uint16_t payreq_watch_emits[] = {NOTIFY_RAISE};
 
 static const uint8_t payreq_reads[] = {PAYREQ_SLICE, PAYREQ_TEXTS_SLICE};
 
-static const uint8_t payreq_watch_reads[] = {PAYREQ_SLICE, CARDPAY_SLICE, SALES_SLICE, CLUB_SLICE_NOTIFY};
+static const uint8_t payreq_watch_reads[] = {PAYREQ_SLICE, CARDPAY_SLICE, SALES_SLICE, NOTIFY_SLICE};
 
 static const club_fold_t payreq_folds[] = {
     {
