@@ -238,9 +238,9 @@ Fold `contracts_fold`; reactors `contracts_react` (rank domain, `max_emit` 1) an
   | property | actions | sub-schema |
   |---|---|---|
   | `person` | set_contract, report | `{"type":["integer","string"],"description":"Person id (the number after #) or email."}` (as `shifttool`) |
-  | `position` | set_contract, set_role | `{"type":"string","minLength":1,"maxLength":24,"description":"Position name from shifts list_positions; case does not matter."}` |
-  | `month` | report, approve_schedule, export | `{"type":"string","minLength":7,"maxLength":7,"description":"A month as YYYY-MM. Default the current month (report); required by approve_schedule and export."}` |
-  | `offset` | report, coverage, export | `{"type":"integer","minimum":0,"maximum":8192,"description":"Lines, nights or rows to skip; the last line of a cut answer gives it."}` |
+  | `position` | set_contract, set_role | `{"type":"string","minLength":1,"maxLength":24,"description":"Name from shifts list_positions."}` |
+  | `month` | report, approve_schedule, export | `{"type":"string","minLength":7,"maxLength":7,"description":"YYYY-MM. Default: current month (report)."}` |
+  | `offset` | report, coverage, export | `{"type":"integer","minimum":0,"maximum":8192,"description":"From a cut answer's last line."}` |
 
   `kind`, `role`, `part`, `date`, `from_date`, `to_date` and the other properties are used by one action only.
 - Argument errors besides books.md 7.1's (day, month, boolean, missing):
@@ -314,19 +314,19 @@ Schema:
 
 ```json
 {"type":"object","properties":{
- "contract":{"type":"integer","minimum":1,"maximum":64,"description":"The contract to change; omit to add one."},
+ "contract":{"type":"integer","minimum":1,"maximum":64,"description":"Omit to add one."},
  "person":{"type":["integer","string"],"description":"Person id (the number after #) or email."},
- "kind":{"type":"string","enum":["part_time","full_time","owner","civil"],"description":"The kind of record."},
- "daily_hours":{"type":"number","minimum":1,"maximum":8,"description":"Contract hours a day in quarter hours: 1 to 7.75 part_time, 8 full_time; omit for owner and civil."},
- "start_date":{"type":"string","minLength":10,"maxLength":10,"description":"YYYY-MM-DD: the first day of the contract."},
- "end_date":{"type":"string","maxLength":10,"description":"YYYY-MM-DD: the last day; \"\" while open."},
- "reference_months":{"type":"integer","minimum":0,"maximum":4,"description":"Summarised working time: reference period in months, 1 to 4; 0 none (default)."},
- "period_start":{"type":"string","minLength":7,"maxLength":7,"description":"YYYY-MM: the month the first reference period starts; with reference_months."},
- "break_minutes":{"type":"integer","minimum":0,"maximum":60,"description":"Break deducted from a shift over 6 hours; default 0."},
- "register_date":{"type":"string","maxLength":10,"description":"YYYY-MM-DD: the Employment Register entry; \"\" not yet."},
- "medical_date":{"type":"string","maxLength":10,"description":"YYYY-MM-DD: the last night-work medical check; \"\" none."},
- "night_worker":{"type":"boolean","description":"true when the person is a night worker; default false."},
- "position":{"type":"string","minLength":1,"maxLength":24,"description":"Position name from shifts list_positions; case does not matter."}},
+ "kind":{"type":"string","enum":["part_time","full_time","owner","civil"]},
+ "daily_hours":{"type":"number","minimum":1,"maximum":8,"description":"Hours a day in quarters: below 8 part_time, 8 full_time; omit for owner, civil."},
+ "start_date":{"type":"string","minLength":10,"maxLength":10,"description":"YYYY-MM-DD: first day."},
+ "end_date":{"type":"string","maxLength":10,"description":"YYYY-MM-DD: last day; \"\" while open."},
+ "reference_months":{"type":"integer","minimum":0,"maximum":4,"description":"Summarised working time period in months; 0 none (default)."},
+ "period_start":{"type":"string","minLength":7,"maxLength":7,"description":"YYYY-MM: start of the first period; with reference_months."},
+ "break_minutes":{"type":"integer","minimum":0,"maximum":60,"description":"Deducted from shifts over 6 hours; default 0."},
+ "register_date":{"type":"string","maxLength":10,"description":"YYYY-MM-DD: Employment Register entry; \"\" not yet."},
+ "medical_date":{"type":"string","maxLength":10,"description":"YYYY-MM-DD: last night-work medical check; \"\" none."},
+ "night_worker":{"type":"boolean","description":"Default false."},
+ "position":{"type":"string","minLength":1,"maxLength":24,"description":"Name from shifts list_positions."}},
  "additionalProperties":false}
 ```
 
@@ -370,8 +370,8 @@ Schema:
 
 ```json
 {"type":"object","properties":{
- "position":{"type":"string","minLength":1,"maxLength":24,"description":"Position name from shifts list_positions; case does not matter."},
- "role":{"type":"string","enum":["bar","door","none"],"description":"bar, door or none."}},
+ "position":{"type":"string","minLength":1,"maxLength":24,"description":"Name from shifts list_positions."},
+ "role":{"type":"string","enum":["bar","door","none"]}},
  "required":["position","role"],"additionalProperties":false}
 ```
 
@@ -407,10 +407,10 @@ Schema:
 
 ```json
 {"type":"object","properties":{
- "month":{"type":"string","minLength":7,"maxLength":7,"description":"A month as YYYY-MM. Default the current month (report); required by approve_schedule and export."},
- "to_month":{"type":"string","minLength":7,"maxLength":7,"description":"YYYY-MM: the last month of a range from month, at most four months."},
+ "month":{"type":"string","minLength":7,"maxLength":7,"description":"YYYY-MM. Default: current month (report)."},
+ "to_month":{"type":"string","minLength":7,"maxLength":7,"description":"YYYY-MM: last month, at most four."},
  "person":{"type":["integer","string"],"description":"Person id (the number after #) or email."},
- "offset":{"type":"integer","minimum":0,"maximum":8192,"description":"Lines, nights or rows to skip; the last line of a cut answer gives it."}},
+ "offset":{"type":"integer","minimum":0,"maximum":8192,"description":"From a cut answer's last line."}},
  "additionalProperties":false}
 ```
 
@@ -470,9 +470,9 @@ Schema:
 ```json
 {"type":"object","properties":{
  "date":{"type":"string","minLength":10,"maxLength":10,"description":"YYYY-MM-DD: one night (the day it starts)."},
- "from_date":{"type":"string","minLength":10,"maxLength":10,"description":"YYYY-MM-DD: the first night of a range."},
- "to_date":{"type":"string","minLength":10,"maxLength":10,"description":"YYYY-MM-DD: the last night of the range, at most 31 nights."},
- "offset":{"type":"integer","minimum":0,"maximum":8192,"description":"Lines, nights or rows to skip; the last line of a cut answer gives it."}},
+ "from_date":{"type":"string","minLength":10,"maxLength":10,"description":"YYYY-MM-DD: first night of a range."},
+ "to_date":{"type":"string","minLength":10,"maxLength":10,"description":"YYYY-MM-DD: last night, at most 31 nights."},
+ "offset":{"type":"integer","minimum":0,"maximum":8192,"description":"From a cut answer's last line."}},
  "additionalProperties":false}
 ```
 
@@ -526,7 +526,7 @@ Schema:
 
 ```json
 {"type":"object","properties":{
- "month":{"type":"string","minLength":7,"maxLength":7,"description":"A month as YYYY-MM. Default the current month (report); required by approve_schedule and export."}},
+ "month":{"type":"string","minLength":7,"maxLength":7,"description":"YYYY-MM. Default: current month (report)."}},
  "required":["month"],"additionalProperties":false}
 ```
 
@@ -569,9 +569,9 @@ Schema:
 
 ```json
 {"type":"object","properties":{
- "month":{"type":"string","minLength":7,"maxLength":7,"description":"A month as YYYY-MM. Default the current month (report); required by approve_schedule and export."},
- "part":{"type":"string","enum":["schedule","hours"],"description":"schedule (as approved) or hours (from the recorded shifts)."},
- "offset":{"type":"integer","minimum":0,"maximum":8192,"description":"Lines, nights or rows to skip; the last line of a cut answer gives it."}},
+ "month":{"type":"string","minLength":7,"maxLength":7,"description":"YYYY-MM. Default: current month (report)."},
+ "part":{"type":"string","enum":["schedule","hours"],"description":"schedule as approved, hours as worked."},
+ "offset":{"type":"integer","minimum":0,"maximum":8192,"description":"From a cut answer's last line."}},
  "required":["month","part"],"additionalProperties":false}
 ```
 

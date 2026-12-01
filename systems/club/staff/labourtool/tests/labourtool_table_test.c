@@ -18,19 +18,19 @@ typedef struct {
 
 static const tool_row_t k_rows[TOOLS] = {
     {"list_contracts", "List labour contracts", MCP_TOOL_READ_ONLY, "contracts",
-     "Labour contracts, the owner's record and which positions count as bar or door staff."},
+     "Contracts and position roles."},
     {"set_contract", "Add or change a labour contract", 0, "set_contract",
-     "Record a labour contract as signed, or change one."},
+     "Record or change a signed contract."},
     {"set_role", "Count a shift position as bar or door staff", MCP_TOOL_IDEMPOTENT, "set_role",
-     "Count a shift position as bar staff, door staff or neither."},
+     "Count a position as bar, door or neither."},
     {"get_labour_report", "Show the labour report", MCP_TOOL_READ_ONLY, "report",
-     "Hours per declared person and week, reference periods and labour findings."},
+     "Hours per declared person and week; findings."},
     {"get_staff_coverage", "Compare staffing with turnover", MCP_TOOL_READ_ONLY, "coverage",
-     "Declared staff per hour against receipts and turnover, night by night."},
+     "Declared staff per hour against turnover."},
     {"approve_schedule", "Approve a month's schedule", 0, "approve_schedule",
-     "Approve a month's named schedule as the shifts now stand."},
+     "Approve a month's schedule as it stands."},
     {"export_schedule", "Export the schedule and hours", MCP_TOOL_READ_ONLY, "export",
-     "The approved schedule or the worked hours of a month, as CSV (for the package)."},
+     "A month's approved schedule or hours, as CSV."},
 };
 
 static const char *const k_descriptions[TOOLS] = {
@@ -70,17 +70,14 @@ static const char *const k_descriptions[TOOLS] = {
 static const char k_person_schema[] =
     "{\"type\":[\"integer\",\"string\"],\"description\":\"Person id (the number after #) or email.\"}";
 static const char k_position_schema[] =
-    "{\"type\":\"string\",\"minLength\":1,\"maxLength\":24,\"description\":\"Position name from shifts list_positions"
-    "; case does not matter.\"}";
+    "{\"type\":\"string\",\"minLength\":1,\"maxLength\":24,\"description\":\"Name from shifts list_positions.\"}";
 static const char k_month_schema[] =
-    "{\"type\":\"string\",\"minLength\":7,\"maxLength\":7,\"description\":\"A month as YYYY-MM. Default the current m"
-    "onth (report); required by approve_schedule and export.\"}";
+    "{\"type\":\"string\",\"minLength\":7,\"maxLength\":7,\"description\":\"YYYY-MM. Default: current month"
+    " (report).\"}";
 static const char k_offset_schema[] =
-    "{\"type\":\"integer\",\"minimum\":0,\"maximum\":8192,\"description\":\"Lines, nights or rows to skip; the last l"
-    "ine of a cut answer gives it.\"}";
+    "{\"type\":\"integer\",\"minimum\":0,\"maximum\":8192,\"description\":\"From a cut answer's last line.\"}";
 static const char k_summary[] =
-    "Labour records from the recorded shifts: contracts, hours per declared person and week, staffing against turnove"
-    "r, the approved schedule and its export. Changes are immediate; shifts are never changed here.";
+    "Labour records from the recorded shifts, never changed here. Changes are immediate.";
 static const char k_list[] = "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/list\",\"params\":{}}";
 static const char k_call[] =
     "{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"tools/call\",\"params\":{\"name\":\"labour\",\"arguments\":"
@@ -200,8 +197,8 @@ static void t_the_merged_family_schema_lists_and_runs(ctest_t *test) {
     CHECK_EQ_U64(test, out.status, 200);
     CHECK(test, body_holds("\"name\":\"labour\""));
     CHECK(test, body_holds("set_contract, report: Person id (the number after #) or email."));
-    CHECK(test, body_holds("- approve_schedule (approve_schedule): Approve a month's named schedule as the shifts now "
-                           "stand. Arguments: month (required)."));
+    CHECK(test, body_holds("- approve_schedule (approve_schedule): Approve a month's schedule as it stands. Arguments:"
+                           " month (required)."));
     CHECK(test, post(k_call, &out));
     CHECK_EQ_U64(test, out.status, 200);
     CHECK(test, body_holds("Contracts: 0."));

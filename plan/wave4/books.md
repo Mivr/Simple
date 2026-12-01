@@ -462,13 +462,13 @@ Fold `recon_fold` on `RECON_SLICE`. Reactor `recon_react`: `in` = the three comm
 
   | property | actions | sub-schema |
   |---|---|---|
-  | `month` | accounts, lines, suggest, apply_suggestions | `{"type":"string","minLength":7,"maxLength":7,"description":"A month as YYYY-MM. Default: the last three months (accounts), the previous month (lines, suggest); required by apply_suggestions."}` |
-  | `account` | set_account, submit_statement, submit_lines, lines, suggest, apply_suggestions | `{"type":"string","minLength":1,"maxLength":20,"description":"An account's label or id, as accounts shows them."}` |
-  | `statement_id` | submit_statement, submit_lines, void | `{"type":"integer","minimum":1,"maximum":1024,"description":"A statement id, as submit_statement and accounts show it."}` |
-  | `from_date` | submit_statement, lines | `{"type":"string","minLength":10,"maxLength":10,"description":"YYYY-MM-DD: the first day of the statement, or of the range listed."}` |
-  | `to_date` | submit_statement, lines | `{"type":"string","minLength":10,"maxLength":10,"description":"YYYY-MM-DD: the last day of the statement, or of the range listed (at most 62 days)."}` |
-  | `source` | lines, suggest | `{"type":"string","enum":["bank","cash"],"description":"bank lines (default) or cash ledger entries."}` |
-  | `offset` | lines, suggest | `{"type":"integer","minimum":0,"maximum":16384,"description":"Lines or items to skip; the last line of a cut answer gives it."}` |
+  | `month` | accounts, lines, suggest, apply_suggestions | `{"type":"string","minLength":7,"maxLength":7,"description":"YYYY-MM. Default: last three months (accounts), previous month (lines, suggest)."}` |
+  | `account` | set_account, submit_statement, submit_lines, lines, suggest, apply_suggestions | `{"type":"string","minLength":1,"maxLength":20,"description":"Label or id from accounts."}` |
+  | `statement_id` | submit_statement, submit_lines, void | `{"type":"integer","minimum":1,"maximum":1024,"description":"From submit_statement or accounts."}` |
+  | `from_date` | submit_statement, lines | `{"type":"string","minLength":10,"maxLength":10,"description":"YYYY-MM-DD: first day of the statement or range."}` |
+  | `to_date` | submit_statement, lines | `{"type":"string","minLength":10,"maxLength":10,"description":"YYYY-MM-DD: last day of the statement or range (range at most 62 days)."}` |
+  | `source` | lines, suggest | `{"type":"string","enum":["bank","cash"],"description":"Default bank."}` |
+  | `offset` | lines, suggest | `{"type":"integer","minimum":0,"maximum":16384,"description":"From a cut answer's last line."}` |
 
   Every other property is used by one action only. `action` is never a member property (it is the family's).
 - Argument errors (one line, `is_error` true, nothing submitted), in this order: `arguments: give a JSON object.`;
@@ -582,7 +582,7 @@ Schema:
 
 ```json
 {"type":"object","properties":{
- "month":{"type":"string","minLength":7,"maxLength":7,"description":"A month as YYYY-MM. Default: the last three months (accounts), the previous month (lines, suggest); required by apply_suggestions."}},
+ "month":{"type":"string","minLength":7,"maxLength":7,"description":"YYYY-MM. Default: last three months (accounts), previous month (lines, suggest)."}},
  "additionalProperties":false}
 ```
 
@@ -626,13 +626,13 @@ Schema:
 
 ```json
 {"type":"object","properties":{
- "account":{"type":"string","minLength":1,"maxLength":20,"description":"An account's label or id, as accounts shows them."},
- "label":{"type":"string","minLength":1,"maxLength":20,"description":"1 to 20 lower-case letters, digits or '-', starting with a letter; used in file names of the package."},
- "kind":{"type":"string","enum":["bank","payment_institution","acquirer_wallet","other"],"description":"What the account is; only when adding."},
- "currency":{"type":"string","enum":["EUR","BGN","USD","GBP","CHF","RON","PLN","CZK","HUF","SEK","DKK","NOK","TRY"],"description":"The account's currency; only when adding."},
- "iban":{"type":"string","maxLength":42,"description":"The account's IBAN, spaces allowed; only when adding, and only when it has one."},
- "opened_date":{"type":"string","minLength":10,"maxLength":10,"description":"YYYY-MM-DD: the first day the account was active; required when adding."},
- "closed_date":{"type":"string","maxLength":10,"description":"YYYY-MM-DD: the last day the account was active; \"\" when it is still open."}},
+ "account":{"type":"string","minLength":1,"maxLength":20,"description":"Label or id from accounts."},
+ "label":{"type":"string","minLength":1,"maxLength":20,"description":"a-z, 0-9 or '-', starting with a letter; used in package file names."},
+ "kind":{"type":"string","enum":["bank","payment_institution","acquirer_wallet","other"],"description":"Only when adding."},
+ "currency":{"type":"string","enum":["EUR","BGN","USD","GBP","CHF","RON","PLN","CZK","HUF","SEK","DKK","NOK","TRY"],"description":"Only when adding."},
+ "iban":{"type":"string","maxLength":42,"description":"Spaces allowed; only when adding."},
+ "opened_date":{"type":"string","minLength":10,"maxLength":10,"description":"YYYY-MM-DD: first active day; required when adding."},
+ "closed_date":{"type":"string","maxLength":10,"description":"YYYY-MM-DD: last active day; \"\" while open."}},
  "additionalProperties":false}
 ```
 
@@ -683,17 +683,17 @@ Schema:
 
 ```json
 {"type":"object","properties":{
- "account":{"type":"string","minLength":1,"maxLength":20,"description":"An account's label or id, as accounts shows them."},
- "statement_id":{"type":"integer","minimum":1,"maximum":1024,"description":"A statement id, as submit_statement and accounts show it."},
- "from_date":{"type":"string","minLength":10,"maxLength":10,"description":"YYYY-MM-DD: the first day of the statement, or of the range listed."},
- "to_date":{"type":"string","minLength":10,"maxLength":10,"description":"YYYY-MM-DD: the last day of the statement, or of the range listed (at most 62 days)."},
- "opening":{"type":"number","minimum":-100000000,"maximum":100000000,"description":"Opening balance in the account's currency, at most two decimals."},
- "closing":{"type":"number","minimum":-100000000,"maximum":100000000,"description":"Closing balance in the account's currency, at most two decimals."},
- "line_count":{"type":"integer","minimum":0,"maximum":8192,"description":"Lines the statement holds after the reader's nightly sums."},
- "md5":{"type":"string","minLength":32,"maxLength":32,"description":"32 hex digits of the parsed source file; omit when typed."},
- "file_id":{"type":"integer","minimum":1,"maximum":8192,"description":"The invoices file record of the statement document to give the accountant."},
- "entered":{"type":"string","enum":["file","typed"],"description":"file (parsed from an export; default with md5) or typed by a person (default without md5)."},
- "source_file_id":{"type":"integer","minimum":1,"maximum":8192,"description":"The invoices file record of the parsed source file when it is not file_id (for example the transaction export behind a PDF statement)."}},
+ "account":{"type":"string","minLength":1,"maxLength":20,"description":"Label or id from accounts."},
+ "statement_id":{"type":"integer","minimum":1,"maximum":1024,"description":"From submit_statement or accounts."},
+ "from_date":{"type":"string","minLength":10,"maxLength":10,"description":"YYYY-MM-DD: first day of the statement or range."},
+ "to_date":{"type":"string","minLength":10,"maxLength":10,"description":"YYYY-MM-DD: last day of the statement or range (range at most 62 days)."},
+ "opening":{"type":"number","minimum":-100000000,"maximum":100000000,"description":"Account currency, two decimals."},
+ "closing":{"type":"number","minimum":-100000000,"maximum":100000000,"description":"Account currency, two decimals."},
+ "line_count":{"type":"integer","minimum":0,"maximum":8192,"description":"After the reader's nightly sums."},
+ "md5":{"type":"string","minLength":32,"maxLength":32,"description":"Of the parsed file; omit when typed."},
+ "file_id":{"type":"integer","minimum":1,"maximum":8192,"description":"Invoices file record of the statement document."},
+ "entered":{"type":"string","enum":["file","typed"],"description":"Default file with md5, typed without."},
+ "source_file_id":{"type":"integer","minimum":1,"maximum":8192,"description":"Invoices file record of the parsed source, if not file_id."}},
  "required":["account"],"additionalProperties":false}
 ```
 
@@ -749,22 +749,22 @@ Schema:
 
 ```json
 {"type":"object","properties":{
- "account":{"type":"string","minLength":1,"maxLength":20,"description":"An account's label or id, as accounts shows them."},
- "statement_id":{"type":"integer","minimum":1,"maximum":1024,"description":"A statement id, as submit_statement and accounts show it."},
- "lines":{"type":"array","minItems":1,"maxItems":50,"description":"The lines, each with booked_date, amount, bank_ref and seq.","items":{"type":"object","properties":{
-  "booked_date":{"type":"string","minLength":10,"maxLength":10,"description":"YYYY-MM-DD: the day the bank booked it."},
-  "amount":{"type":"number","minimum":-1000000,"maximum":1000000,"description":"Signed, in the account's currency: money in positive, out negative; not 0."},
-  "bank_ref":{"type":"string","minLength":1,"maxLength":36,"description":"The bank's id of the row (UUID, 32 hex digits or a decimal id), or the reader's derived id."},
-  "seq":{"type":"integer","minimum":1,"maximum":65535,"description":"Position of the line in its statement, from 1."},
-  "value_date":{"type":"string","minLength":10,"maxLength":10,"description":"YYYY-MM-DD, when it differs from booked_date (at most 7 days apart)."},
-  "balance_after":{"type":"number","minimum":-100000000,"maximum":100000000,"description":"Balance after the line, when the source gives it."},
-  "kind":{"type":"string","enum":["unknown","card_settlement","fee","transfer_in","transfer_out","own_transfer","payout","cash_deposit","cash_withdrawal","card_payment","tax","salary","interest","refund","other"],"description":"The reader's guess of what the line is; default unknown."},
-  "subtype":{"type":"integer","minimum":0,"maximum":65535,"description":"The source's own row type; default 0."},
-  "rows":{"type":"integer","minimum":1,"maximum":65535,"description":"Source rows summed into this line; default 1."},
-  "night":{"type":"string","minLength":10,"maxLength":10,"description":"YYYY-MM-DD: the bar night of a nightly sum of card credits or their fees; required when rows is above 1."},
-  "name":{"type":"string","description":"The other party's name; cut at 140 bytes."},
-  "reference":{"type":"string","description":"The payment reference or description; cut at 140 bytes."},
-  "party_account":{"type":"string","maxLength":42,"description":"The other party's IBAN or account number; spaces are removed."}},
+ "account":{"type":"string","minLength":1,"maxLength":20,"description":"Label or id from accounts."},
+ "statement_id":{"type":"integer","minimum":1,"maximum":1024,"description":"From submit_statement or accounts."},
+ "lines":{"type":"array","minItems":1,"maxItems":50,"items":{"type":"object","properties":{
+  "booked_date":{"type":"string","minLength":10,"maxLength":10,"description":"YYYY-MM-DD."},
+  "amount":{"type":"number","minimum":-1000000,"maximum":1000000,"description":"Account currency, in positive, out negative; not 0."},
+  "bank_ref":{"type":"string","minLength":1,"maxLength":36,"description":"The bank's row id, or the reader's own."},
+  "seq":{"type":"integer","minimum":1,"maximum":65535,"description":"Position in the statement, from 1."},
+  "value_date":{"type":"string","minLength":10,"maxLength":10,"description":"YYYY-MM-DD if not booked_date; at most 7 days apart."},
+  "balance_after":{"type":"number","minimum":-100000000,"maximum":100000000},
+  "kind":{"type":"string","enum":["unknown","card_settlement","fee","transfer_in","transfer_out","own_transfer","payout","cash_deposit","cash_withdrawal","card_payment","tax","salary","interest","refund","other"]},
+  "subtype":{"type":"integer","minimum":0,"maximum":65535},
+  "rows":{"type":"integer","minimum":1,"maximum":65535,"description":"Source rows summed; default 1."},
+  "night":{"type":"string","minLength":10,"maxLength":10,"description":"YYYY-MM-DD bar night; required when rows is above 1."},
+  "name":{"type":"string"},
+  "reference":{"type":"string"},
+  "party_account":{"type":"string","maxLength":42}},
   "required":["booked_date","amount","bank_ref","seq"],"additionalProperties":false}}},
  "required":["statement_id","lines"],"additionalProperties":false}
 ```
@@ -812,13 +812,13 @@ Schema:
 
 ```json
 {"type":"object","properties":{
- "month":{"type":"string","minLength":7,"maxLength":7,"description":"A month as YYYY-MM. Default: the last three months (accounts), the previous month (lines, suggest); required by apply_suggestions."},
- "from_date":{"type":"string","minLength":10,"maxLength":10,"description":"YYYY-MM-DD: the first day of the statement, or of the range listed."},
- "to_date":{"type":"string","minLength":10,"maxLength":10,"description":"YYYY-MM-DD: the last day of the statement, or of the range listed (at most 62 days)."},
- "account":{"type":"string","minLength":1,"maxLength":20,"description":"An account's label or id, as accounts shows them."},
- "source":{"type":"string","enum":["bank","cash"],"description":"bank lines (default) or cash ledger entries."},
- "status":{"type":"string","enum":["unmatched","matched","all"],"description":"unmatched (default), matched or all."},
- "offset":{"type":"integer","minimum":0,"maximum":16384,"description":"Lines or items to skip; the last line of a cut answer gives it."}},
+ "month":{"type":"string","minLength":7,"maxLength":7,"description":"YYYY-MM. Default: last three months (accounts), previous month (lines, suggest)."},
+ "from_date":{"type":"string","minLength":10,"maxLength":10,"description":"YYYY-MM-DD: first day of the statement or range."},
+ "to_date":{"type":"string","minLength":10,"maxLength":10,"description":"YYYY-MM-DD: last day of the statement or range (range at most 62 days)."},
+ "account":{"type":"string","minLength":1,"maxLength":20,"description":"Label or id from accounts."},
+ "source":{"type":"string","enum":["bank","cash"],"description":"Default bank."},
+ "status":{"type":"string","enum":["unmatched","matched","all"],"description":"Default unmatched."},
+ "offset":{"type":"integer","minimum":0,"maximum":16384,"description":"From a cut answer's last line."}},
  "additionalProperties":false}
 ```
 
@@ -860,17 +860,17 @@ Schema:
 
 ```json
 {"type":"object","properties":{
- "line_ids":{"type":"array","maxItems":16,"items":{"type":"integer","minimum":1,"maximum":16384},"description":"Bank line ids from lines."},
- "cash_ids":{"type":"array","maxItems":16,"items":{"type":"integer","minimum":1,"maximum":6144},"description":"Cash entry ids from lines with source cash."},
- "invoice_ids":{"type":"array","maxItems":16,"items":{"type":"integer","minimum":1,"maximum":8192},"description":"Invoice ids that explain the money."},
- "request_ids":{"type":"array","maxItems":4,"items":{"type":"integer","minimum":1,"maximum":2048},"description":"Payment request ids; their invoices are added."},
- "amounts":{"type":"object","additionalProperties":{"type":"number","minimum":0.01,"maximum":1000000},"description":"Optional euro allocations by key line:<id>, cash:<id>, invoice:<id>, request:<id> or reason; positive, at most two decimals."},
- "reason":{"type":"string","enum":["fee","card_income","salary","contributions","owner","own_transfer","refund","undocumented","other","vat","other_tax","count_difference"],"description":"A reason that explains the money, alone or with documents."},
- "class":{"type":"string","enum":["shift_pay","purchase","other"],"description":"With reason undocumented: what the money paid."},
- "night":{"type":"string","minLength":10,"maxLength":10,"description":"YYYY-MM-DD: the bar night, with card_income or shift_pay."},
- "payee":{"type":["integer","string"],"description":"Person id (the number after #) or email; with shift_pay (required) or salary."},
- "note":{"type":"string","minLength":1,"maxLength":160,"description":"1 to 160 bytes without line breaks; required with reason other."},
- "each":{"type":"boolean","description":"true: one match per money item, each with the reason given."}},
+ "line_ids":{"type":"array","maxItems":16,"items":{"type":"integer","minimum":1,"maximum":16384},"description":"From lines."},
+ "cash_ids":{"type":"array","maxItems":16,"items":{"type":"integer","minimum":1,"maximum":6144},"description":"From lines with source cash."},
+ "invoice_ids":{"type":"array","maxItems":16,"items":{"type":"integer","minimum":1,"maximum":8192}},
+ "request_ids":{"type":"array","maxItems":4,"items":{"type":"integer","minimum":1,"maximum":2048},"description":"Adds their invoices."},
+ "amounts":{"type":"object","additionalProperties":{"type":"number","minimum":0.01,"maximum":1000000},"description":"Euro by key line:<id>, cash:<id>, invoice:<id>, request:<id> or reason."},
+ "reason":{"type":"string","enum":["fee","card_income","salary","contributions","owner","own_transfer","refund","undocumented","other","vat","other_tax","count_difference"],"description":"Alone or with documents."},
+ "class":{"type":"string","enum":["shift_pay","purchase","other"],"description":"With reason undocumented."},
+ "night":{"type":"string","minLength":10,"maxLength":10,"description":"YYYY-MM-DD bar night, with card_income or shift_pay."},
+ "payee":{"type":["integer","string"],"description":"Person id or email; with shift_pay (required) or salary."},
+ "note":{"type":"string","minLength":1,"maxLength":160,"description":"Required with reason other; no line breaks."},
+ "each":{"type":"boolean","description":"One match per money item."}},
  "additionalProperties":false}
 ```
 
@@ -943,10 +943,10 @@ Schema:
 
 ```json
 {"type":"object","properties":{
- "month":{"type":"string","minLength":7,"maxLength":7,"description":"A month as YYYY-MM. Default: the last three months (accounts), the previous month (lines, suggest); required by apply_suggestions."},
- "account":{"type":"string","minLength":1,"maxLength":20,"description":"An account's label or id, as accounts shows them."},
- "source":{"type":"string","enum":["bank","cash"],"description":"bank lines (default) or cash ledger entries."},
- "offset":{"type":"integer","minimum":0,"maximum":16384,"description":"Lines or items to skip; the last line of a cut answer gives it."}},
+ "month":{"type":"string","minLength":7,"maxLength":7,"description":"YYYY-MM. Default: last three months (accounts), previous month (lines, suggest)."},
+ "account":{"type":"string","minLength":1,"maxLength":20,"description":"Label or id from accounts."},
+ "source":{"type":"string","enum":["bank","cash"],"description":"Default bank."},
+ "offset":{"type":"integer","minimum":0,"maximum":16384,"description":"From a cut answer's last line."}},
  "additionalProperties":false}
 ```
 
@@ -997,8 +997,8 @@ Schema:
 
 ```json
 {"type":"object","properties":{
- "month":{"type":"string","minLength":7,"maxLength":7,"description":"A month as YYYY-MM. Default: the last three months (accounts), the previous month (lines, suggest); required by apply_suggestions."},
- "account":{"type":"string","minLength":1,"maxLength":20,"description":"An account's label or id, as accounts shows them."}},
+ "month":{"type":"string","minLength":7,"maxLength":7,"description":"YYYY-MM. Default: last three months (accounts), previous month (lines, suggest)."},
+ "account":{"type":"string","minLength":1,"maxLength":20,"description":"Label or id from accounts."}},
  "required":["month"],"additionalProperties":false}
 ```
 
@@ -1035,8 +1035,8 @@ Schema:
 
 ```json
 {"type":"object","properties":{
- "match_id":{"type":"integer","minimum":1,"maximum":16384,"description":"The match to dissolve, as match and lines show it."},
- "why":{"type":"string","minLength":1,"maxLength":160,"description":"Why the match was wrong: 1 to 160 bytes without line breaks."}},
+ "match_id":{"type":"integer","minimum":1,"maximum":16384,"description":"From match or lines."},
+ "why":{"type":"string","minLength":1,"maxLength":160,"description":"No line breaks."}},
  "required":["match_id","why"],"additionalProperties":false}
 ```
 
@@ -1074,9 +1074,9 @@ Schema:
 
 ```json
 {"type":"object","properties":{
- "line_id":{"type":"integer","minimum":1,"maximum":16384,"description":"The bank line to take out."},
- "statement_id":{"type":"integer","minimum":1,"maximum":1024,"description":"A statement id, as submit_statement and accounts show it."},
- "void_reason":{"type":"string","enum":["duplicate","wrong_import","other"],"description":"duplicate, wrong_import or other."}},
+ "line_id":{"type":"integer","minimum":1,"maximum":16384,"description":"From lines."},
+ "statement_id":{"type":"integer","minimum":1,"maximum":1024,"description":"From submit_statement or accounts."},
+ "void_reason":{"type":"string","enum":["duplicate","wrong_import","other"]}},
  "required":["void_reason"],"additionalProperties":false}
 ```
 

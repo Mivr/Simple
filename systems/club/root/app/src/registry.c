@@ -34,6 +34,8 @@
 #include "systems/club/reservations/resv/resv.h"
 #include "systems/club/reservations/resvtool/resvtool.h"
 #include "systems/club/root/synctool/synctool.h"
+#include "systems/club/staff/contracts/contracts.h"
+#include "systems/club/staff/labourtool/labourtool.h"
 #include "systems/club/staff/shifts/shifts.h"
 #include "systems/club/staff/shifttool/shifttool.h"
 #include "systems/club/viva/vivasync/vivasync.h"
@@ -62,6 +64,7 @@ const club_module_t *const app_modules[] = {
     &recon_module,
     &fiscal_module,
     &monthcheck_module,
+    &contracts_module,
 };
 
 const size_t app_n_modules = sizeof app_modules / sizeof app_modules[0];
@@ -81,6 +84,7 @@ const club_toolset_t *const app_toolsets[] = {
     &invtool_toolset,
     &booktool_toolset,
     &closetool_toolset,
+    &labourtool_toolset,
 };
 
 const size_t app_n_toolsets = sizeof app_toolsets / sizeof app_toolsets[0];
@@ -220,44 +224,40 @@ static const mcp_action_t k_invoices_actions[] = {
 };
 
 static const mcp_action_t k_books_actions[] = {
-    {{"accounts", 8},
-     {"Accounts with each month's statement coverage and last balance.", 63},
-     {"list_bank_accounts", 18}},
-    {{"set_account", 11},
-     {"Add an account or change its label or open and close days.", 58},
-     {"set_bank_account", 16}},
-    {{"submit_statement", 16},
-     {"Record one statement of an account (for the reader).", 52},
-     {"submit_bank_statement", 21}},
-    {{"submit_lines", 12},
-     {"Record up to 50 lines of a statement (for the reader).", 54},
-     {"submit_bank_lines", 17}},
-    {{"lines", 5}, {"Bank lines or cash entries with how each is matched.", 52}, {"list_bank_lines", 15}},
-    {{"suggest", 7}, {"Proposed matches for a month's unmatched money.", 47}, {"suggest_matches", 15}},
-    {{"apply_suggestions", 17},
-     {"Make every match that suggest marks certain.", 44},
-     {"apply_certain_matches", 21}},
-    {{"match", 5}, {"Explain money by invoices, requests or a reason; must balance.", 62}, {"match_money", 11}},
+    {{"accounts", 8}, {"Accounts, statement coverage, balances.", 39}, {"list_bank_accounts", 18}},
+    {{"set_account", 11}, {"Add or change an account.", 25}, {"set_bank_account", 16}},
+    {{"submit_statement", 16}, {"Reader: record a statement.", 27}, {"submit_bank_statement", 21}},
+    {{"submit_lines", 12}, {"Reader: record up to 50 statement lines.", 40}, {"submit_bank_lines", 17}},
+    {{"lines", 5}, {"Bank lines or cash entries, with matches.", 41}, {"list_bank_lines", 15}},
+    {{"suggest", 7}, {"Proposed matches for unmatched money.", 37}, {"suggest_matches", 15}},
+    {{"apply_suggestions", 17}, {"Make the matches suggest marks certain.", 39}, {"apply_certain_matches", 21}},
+    {{"match", 5}, {"Explain money by documents or a reason; must balance.", 53}, {"match_money", 11}},
     {{"unmatch", 7}, {"Dissolve a wrong match; it stays listed.", 40}, {"dissolve_match", 14}},
-    {{"void", 4},
-     {"Take a duplicated or wrong line or statement out of the books.", 62},
-     {"void_bank_entry", 15}},
+    {{"void", 4}, {"Take a wrong line or statement out.", 35}, {"void_bank_entry", 15}},
 };
 
 static const mcp_action_t k_monthend_actions[] = {
-    {{"status", 6}, {"The checklist of a month and whether it can be closed.", 54}, {"get_month_status", 16}},
-    {{"confirm", 7}, {"Confirm a step, waive one with a note, or withdraw either.", 58}, {"confirm_month_item", 18}},
-    {{"devices", 7}, {"Fiscal devices and which monthly reports each has.", 50}, {"list_fiscal_devices", 19}},
-    {{"set_device", 10},
-     {"Add a fiscal device or change its label, POS register or days.", 62},
-     {"set_fiscal_device", 17}},
-    {{"submit_fiscal_report", 20}, {"Record one monthly report of a fiscal device.", 45}, {"submit_fiscal_report", 20}},
-    {{"fiscal", 6}, {"Fiscal reports against the receipts or the Z sums, per register.", 64}, {"get_fiscal_month", 16}},
-    {{"set_supplier_class", 18}, {"Set a supplier's expense class by EIK.", 38}, {"set_supplier_class", 18}},
-    {{"pnl", 3}, {"The month's profit and loss, accounting or real.", 48}, {"get_month_pnl", 13}},
-    {{"export", 6}, {"One part of a closed month's package, as CSV (for the pack).", 60}, {"export_month", 12}},
-    {{"close", 5}, {"Close a month that is ready, storing its figures.", 49}, {"close_month", 11}},
+    {{"status", 6}, {"A month's checklist and whether it can close.", 45}, {"get_month_status", 16}},
+    {{"confirm", 7}, {"Confirm, waive or withdraw a step.", 34}, {"confirm_month_item", 18}},
+    {{"devices", 7}, {"Fiscal devices and their monthly reports.", 41}, {"list_fiscal_devices", 19}},
+    {{"set_device", 10}, {"Add or change a fiscal device.", 30}, {"set_fiscal_device", 17}},
+    {{"submit_fiscal_report", 20}, {"Record a device's monthly report.", 33}, {"submit_fiscal_report", 20}},
+    {{"fiscal", 6}, {"Fiscal reports against receipts or Z sums.", 42}, {"get_fiscal_month", 16}},
+    {{"set_supplier_class", 18}, {"Set a supplier's expense class.", 31}, {"set_supplier_class", 18}},
+    {{"pnl", 3}, {"Profit and loss, accounting or real.", 36}, {"get_month_pnl", 13}},
+    {{"export", 6}, {"A part of a closed month's package, as CSV.", 43}, {"export_month", 12}},
+    {{"close", 5}, {"Close a ready month, storing its figures.", 41}, {"close_month", 11}},
     {{"reopen", 6}, {"Reopen a closed month, with a reason.", 37}, {"reopen_month", 12}},
+};
+
+static const mcp_action_t k_labour_actions[] = {
+    {{"contracts", 9}, {"Contracts and position roles.", 29}, {"list_contracts", 14}},
+    {{"set_contract", 12}, {"Record or change a signed contract.", 35}, {"set_contract", 12}},
+    {{"set_role", 8}, {"Count a position as bar, door or neither.", 41}, {"set_role", 8}},
+    {{"report", 6}, {"Hours per declared person and week; findings.", 45}, {"get_labour_report", 17}},
+    {{"coverage", 8}, {"Declared staff per hour against turnover.", 41}, {"get_staff_coverage", 18}},
+    {{"approve_schedule", 16}, {"Approve a month's schedule as it stands.", 40}, {"approve_schedule", 16}},
+    {{"export", 6}, {"A month's approved schedule or hours, as CSV.", 45}, {"export_schedule", 15}},
 };
 
 static const mcp_family_t k_families[] = {
@@ -330,17 +330,19 @@ static const mcp_family_t k_families[] = {
      sizeof k_invoices_actions / sizeof k_invoices_actions[0]},
     {{"books", 5},
      {"Bank books", 10},
-     {"Bank accounts, their statements and lines (the papers reader submits them), and matches that explain bank "
-      "lines and cash entries by invoices, payment requests or reasons. Changes are immediate and stay in this "
-      "system; it never moves money.", 239},
+     {"Bank accounts, statements, lines and their matches. Changes are immediate; no money moves.", 90},
      k_books_actions,
      sizeof k_books_actions / sizeof k_books_actions[0]},
     {{"monthend", 8},
      {"Month end", 9},
-     {"The month-end papers: the checklist, fiscal devices and their reports, supplier classes, the profit and loss, "
-      "the accountant's package and the close. Changes are immediate and stay in this system.", 196},
+     {"Month end: checklist, fiscal reports, profit and loss, package and close. Changes are immediate.", 96},
      k_monthend_actions,
      sizeof k_monthend_actions / sizeof k_monthend_actions[0]},
+    {{"labour", 6},
+     {"Labour records", 14},
+     {"Labour records from the recorded shifts, never changed here. Changes are immediate.", 83},
+     k_labour_actions,
+     sizeof k_labour_actions / sizeof k_labour_actions[0]},
 };
 
 const mcp_family_t *const app_families = k_families;

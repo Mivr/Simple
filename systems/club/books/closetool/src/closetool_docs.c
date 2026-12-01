@@ -8,9 +8,8 @@ const char closetool_status_description[] =
     " and whether its figures changed since. Reads only.";
 
 const char closetool_status_schema[] =
-    "{\"type\":\"object\",\"properties\":{\"month\":{\"type\":\"string\",\"minLength\":7,\"maxLength\":7,\"descript"
-    "ion\":\"A month as YYYY-MM. Default: the previous month (devices: the last three months); required by export, "
-    "close and reopen.\"}},\"additionalProperties\":false}";
+    "{\"type\":\"object\",\"properties\":{\"month\":{\"type\":\"string\",\"minLength\":7,\"maxLength\":7,\"description"
+    "\":\"YYYY-MM. Default: previous month (devices: last three).\"}},\"additionalProperties\":false}";
 
 const char closetool_confirm_description[] =
     "Records a person's word on one step of a month: confirm paper_invoices_scanned, undocumented_reviewed or packa"
@@ -20,19 +19,16 @@ const char closetool_confirm_description[] =
     "ed for a closed month except package_sent. The change is immediate and lives only in this system.";
 
 const char closetool_confirm_schema[] =
-    "{\"type\":\"object\",\"properties\":{\"month\":{\"type\":\"string\",\"minLength\":7,\"maxLength\":7,\"descript"
-    "ion\":\"A month as YYYY-MM. Default: the previous month (devices: the last three months); required by export, "
-    "close and reopen.\"},\"item\":{\"type\":\"string\",\"enum\":[\"statements\",\"fiscal\",\"invoices\",\"bank_mat"
-    "ched\",\"cash\",\"shifts\",\"paper_invoices_scanned\",\"undocumented_reviewed\",\"package_sent\"],\"descriptio"
-    "n\":\"The checklist step, as status names it.\"},\"mark\":{\"type\":\"string\",\"enum\":[\"confirm\",\"waive\""
-    ",\"withdraw\"],\"description\":\"confirm (default; paper_invoices_scanned, undocumented_reviewed, package_sent"
-    "), waive (a computed step) or withdraw.\"},\"account\":{\"type\":\"string\",\"minLength\":1,\"maxLength\":20,"
-    "\"description\":\"With item statements: waive for this account only (label or id from books accounts).\"},\"de"
-    "vice\":{\"type\":\"string\",\"minLength\":1,\"maxLength\":16,\"description\":\"A fiscal device's label or id, "
-    "as devices shows them.\"},\"kind\":{\"type\":\"string\",\"enum\":[\"payments\",\"vat\"],\"description\":\"A fi"
-    "scal report kind: payments (by payment type) or vat (by VAT group).\"},\"note\":{\"type\":\"string\",\"maxLeng"
-    "th\":48,\"description\":\"Why the step is waived: 1 to 48 bytes, required to waive; optional to confirm.\"}},"
-    "\"required\":[\"item\"],\"additionalProperties\":false}";
+    "{\"type\":\"object\",\"properties\":{\"month\":{\"type\":\"string\",\"minLength\":7,\"maxLength\":7,\"description"
+    "\":\"YYYY-MM. Default: previous month (devices: last three).\"},\"item\":{\"type\":\"string\",\"enum\":[\"statemen"
+    "ts\",\"fiscal\",\"invoices\",\"bank_matched\",\"cash\",\"shifts\",\"paper_invoices_scanned\",\"undocumented_review"
+    "ed\",\"package_sent\"]},\"mark\":{\"type\":\"string\",\"enum\":[\"confirm\",\"waive\",\"withdraw\"],\"description"
+    "\":\"Default confirm (manual steps); waive a computed step.\"},\"account\":{\"type\":\"string\",\"minLength\":1,\""
+    "maxLength\":20,\"description\":\"With item statements: one account from books"
+    " accounts.\"},\"device\":{\"type\":\"string\",\"minLength\":1,\"maxLength\":16,\"description\":\"Label or id from"
+    " devices.\"},\"kind\":{\"type\":\"string\",\"enum\":[\"payments\",\"vat\"],\"description\":\"payments by payment"
+    " type, vat by VAT group.\"},\"note\":{\"type\":\"string\",\"maxLength\":48,\"description\":\"Required to"
+    " waive.\"}},\"required\":[\"item\"],\"additionalProperties\":false}";
 
 const char closetool_devices_description[] =
     "Lists the fiscal devices (cash registers) with their vendor, the register each serves (door, bar, other), whet"
@@ -41,9 +37,8 @@ const char closetool_devices_description[] =
     " and from where (printed, or summed from its Z reports). Reads only.";
 
 const char closetool_devices_schema[] =
-    "{\"type\":\"object\",\"properties\":{\"month\":{\"type\":\"string\",\"minLength\":7,\"maxLength\":7,\"descript"
-    "ion\":\"A month as YYYY-MM. Default: the previous month (devices: the last three months); required by export, "
-    "close and reopen.\"}},\"additionalProperties\":false}";
+    "{\"type\":\"object\",\"properties\":{\"month\":{\"type\":\"string\",\"minLength\":7,\"maxLength\":7,\"description"
+    "\":\"YYYY-MM. Default: previous month (devices: last three).\"}},\"additionalProperties\":false}";
 
 const char closetool_set_device_description[] =
     "Adds a fiscal device or changes one: give label, vendor (datecs, daisy or other), register (door, bar or other"
@@ -54,20 +49,18 @@ const char closetool_set_device_description[] =
     "ves only in this system.";
 
 const char closetool_set_device_schema[] =
-    "{\"type\":\"object\",\"properties\":{\"device\":{\"type\":\"string\",\"minLength\":1,\"maxLength\":16,\"descri"
-    "ption\":\"A fiscal device's label or id, as devices shows them.\"},\"label\":{\"type\":\"string\",\"minLength"
-    "\":1,\"maxLength\":16,\"description\":\"1 to 16 lower-case letters, digits or '-', starting with a letter; use"
-    "d in file names of the package.\"},\"vendor\":{\"type\":\"string\",\"enum\":[\"datecs\",\"daisy\",\"other\"],"
-    "\"description\":\"The maker; only when adding.\"},\"register\":{\"type\":\"string\",\"enum\":[\"door\",\"bar\""
-    ",\"other\"],\"description\":\"The register the device serves; only when adding.\"},\"mirror\":{\"type\":\"stri"
-    "ng\",\"enum\":[\"pos\",\"none\"],\"description\":\"pos when its receipts reach this system through the POS, no"
-    "ne otherwise; only when adding.\"},\"pos_register\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":65535,\"de"
-    "scription\":\"The POS register number; required with mirror pos.\"},\"serial\":{\"type\":\"string\",\"minLengt"
-    "h\":1,\"maxLength\":16,\"description\":\"The device serial: letters and digits; only when adding.\"},\"fiscal_"
-    "memory\":{\"type\":\"string\",\"maxLength\":16,\"description\":\"The fiscal memory number: letters and digits;"
-    " only when adding.\"},\"from_date\":{\"type\":\"string\",\"minLength\":10,\"maxLength\":10,\"description\":\"Y"
-    "YYY-MM-DD: the first day in use; required when adding.\"},\"to_date\":{\"type\":\"string\",\"maxLength\":10,\""
-    "description\":\"YYYY-MM-DD: the last day in use; \\\"\\\" while in use.\"}},\"additionalProperties\":false}";
+    "{\"type\":\"object\",\"properties\":{\"device\":{\"type\":\"string\",\"minLength\":1,\"maxLength\":16,\"descriptio"
+    "n\":\"Label or id from devices.\"},\"label\":{\"type\":\"string\",\"minLength\":1,\"maxLength\":16,\"description\""
+    ":\"a-z, 0-9 or '-', starting with a letter; used in package file names.\"},\"vendor\":{\"type\":\"string\",\"enum"
+    "\":[\"datecs\",\"daisy\",\"other\"],\"description\":\"Only when adding.\"},\"register\":{\"type\":\"string\",\"enu"
+    "m\":[\"door\",\"bar\",\"other\"],\"description\":\"Only when adding.\"},\"mirror\":{\"type\":\"string\",\"enum\":["
+    "\"pos\",\"none\"],\"description\":\"pos if its receipts come through the POS; only when"
+    " adding.\"},\"pos_register\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":65535,\"description\":\"Required"
+    " with mirror pos.\"},\"serial\":{\"type\":\"string\",\"minLength\":1,\"maxLength\":16,\"description\":\"Letters"
+    " and digits; only when adding.\"},\"fiscal_memory\":{\"type\":\"string\",\"maxLength\":16,\"description\":\"Letter"
+    "s and digits; only when adding.\"},\"from_date\":{\"type\":\"string\",\"minLength\":10,\"maxLength\":10,\"descript"
+    "ion\":\"YYYY-MM-DD: first day in use; required when adding.\"},\"to_date\":{\"type\":\"string\",\"maxLength\":10,"
+    "\"description\":\"YYYY-MM-DD: last day in use; \\\"\\\" while in use.\"}},\"additionalProperties\":false}";
 
 const char closetool_submit_report_description[] =
     "Records the figures of one monthly report of one fiscal device: kind payments (figures cash, card, other, tota"
@@ -81,42 +74,32 @@ const char closetool_submit_report_description[] =
     " immediate.";
 
 const char closetool_submit_report_schema[] =
-    "{\"type\":\"object\",\"properties\":{\"device\":{\"type\":\"string\",\"minLength\":1,\"maxLength\":16,\"descri"
-    "ption\":\"A fiscal device's label or id, as devices shows them.\"},\"month\":{\"type\":\"string\",\"minLength"
-    "\":7,\"maxLength\":7,\"description\":\"A month as YYYY-MM. Default: the previous month (devices: the last thre"
-    "e months); required by export, close and reopen.\"},\"kind\":{\"type\":\"string\",\"enum\":[\"payments\",\"vat"
-    "\"],\"description\":\"A fiscal report kind: payments (by payment type) or vat (by VAT group).\"},\"source\":{"
-    "\"type\":\"string\",\"enum\":[\"printed\",\"zsum\"],\"description\":\"printed (default): a report the device p"
-    "rinted; zsum: the sum of the month's Z reports.\"},\"currency\":{\"type\":\"string\",\"enum\":[\"EUR\",\"BGN\""
-    "],\"description\":\"The currency printed; default EUR.\"},\"figures\":{\"type\":\"object\",\"description\":\"T"
-    "he report's figures in the currency printed; missing ones are 0.\",\"properties\":{\"cash\":{\"type\":\"number"
-    "\",\"minimum\":-100000000,\"maximum\":100000000,\"description\":\"payments: cash.\"},\"card\":{\"type\":\"numb"
-    "er\",\"minimum\":-100000000,\"maximum\":100000000,\"description\":\"payments: card.\"},\"other\":{\"type\":\"n"
-    "umber\",\"minimum\":-100000000,\"maximum\":100000000,\"description\":\"payments: other payment types.\"},\"tot"
-    "al\":{\"type\":\"number\",\"minimum\":-100000000,\"maximum\":100000000,\"description\":\"payments: total.\"},"
-    "\"storno\":{\"type\":\"number\",\"minimum\":-100000000,\"maximum\":100000000,\"description\":\"payments: storn"
-    "o total.\"},\"group_a\":{\"type\":\"number\",\"minimum\":-100000000,\"maximum\":100000000,\"description\":\"va"
-    "t: turnover of group A.\"},\"group_b\":{\"type\":\"number\",\"minimum\":-100000000,\"maximum\":100000000,\"des"
-    "cription\":\"vat: turnover of group B.\"},\"group_v\":{\"type\":\"number\",\"minimum\":-100000000,\"maximum\":"
-    "100000000,\"description\":\"vat: turnover of group V.\"},\"group_g\":{\"type\":\"number\",\"minimum\":-1000000"
-    "00,\"maximum\":100000000,\"description\":\"vat: turnover of group G.\"},\"rate_a\":{\"type\":\"string\",\"maxL"
-    "ength\":5,\"description\":\"Rate of group A as printed, percent with two decimals (20.00); vat only.\"},\"rate"
-    "_b\":{\"type\":\"string\",\"maxLength\":5,\"description\":\"Rate of group B as printed, percent with two decim"
-    "als (20.00); vat only.\"},\"rate_v\":{\"type\":\"string\",\"maxLength\":5,\"description\":\"Rate of group V as"
-    " printed, percent with two decimals (20.00); vat only.\"},\"rate_g\":{\"type\":\"string\",\"maxLength\":5,\"de"
-    "scription\":\"Rate of group G as printed, percent with two decimals (20.00); vat only.\"},\"vat\":{\"type\":\""
-    "number\",\"minimum\":-100000000,\"maximum\":100000000,\"description\":\"vat: the VAT of all groups.\"}},\"addi"
-    "tionalProperties\":false},\"other_groups\":{\"type\":\"boolean\",\"description\":\"vat: true when the report s"
-    "hows turnover in groups Д to З.\"},\"first_z\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":4294967295,\"de"
-    "scription\":\"The first Z number of the period; 0 when not printed.\"},\"last_z\":{\"type\":\"integer\",\"mini"
-    "mum\":0,\"maximum\":4294967295,\"description\":\"The last Z number of the period; 0 when not printed.\"},\"z_c"
-    "ount\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":255,\"description\":\"How many Z reports the period hol"
-    "ds.\"},\"file_id\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":8192,\"description\":\"printed: the invoice"
-    "s file record of the scan; omit when read from the journal.\"},\"review\":{\"type\":\"array\",\"maxItems\":5,"
-    "\"items\":{\"type\":\"string\",\"enum\":[\"cash\",\"card\",\"other\",\"total\",\"storno\",\"group_a\",\"group_"
-    "b\",\"group_v\",\"group_g\",\"vat\"]},\"description\":\"Figures the reader flags for a person to check.\"},\"c"
-    "hecked\":{\"type\":\"boolean\",\"description\":\"true when a person compared the figures with the paper; defau"
-    "lt false.\"}},\"required\":[\"device\",\"kind\"],\"additionalProperties\":false}";
+    "{\"type\":\"object\",\"properties\":{\"device\":{\"type\":\"string\",\"minLength\":1,\"maxLength\":16,\"descriptio"
+    "n\":\"Label or id from devices.\"},\"month\":{\"type\":\"string\",\"minLength\":7,\"maxLength\":7,\"description\":"
+    "\"YYYY-MM. Default: previous month (devices: last three).\"},\"kind\":{\"type\":\"string\",\"enum\":[\"payments\","
+    "\"vat\"],\"description\":\"payments by payment type, vat by VAT group.\"},\"source\":{\"type\":\"string\",\"enum\""
+    ":[\"printed\",\"zsum\"],\"description\":\"Default printed; zsum: the month's Z reports"
+    " summed.\"},\"currency\":{\"type\":\"string\",\"enum\":[\"EUR\",\"BGN\"],\"description\":\"Default"
+    " EUR.\"},\"figures\":{\"type\":\"object\",\"description\":\"In the currency printed; missing ones are 0."
+    " payments: cash, card, other, total, storno. vat: group_*, rate_* (percent as printed) and vat (all"
+    " groups).\",\"properties\":{\"cash\":{\"type\":\"number\",\"minimum\":-100000000,\"maximum\":100000000},\"card\":{"
+    "\"type\":\"number\",\"minimum\":-100000000,\"maximum\":100000000},\"other\":{\"type\":\"number\",\"minimum\":-1000"
+    "00000,\"maximum\":100000000},\"total\":{\"type\":\"number\",\"minimum\":-100000000,\"maximum\":100000000},\"storno"
+    "\":{\"type\":\"number\",\"minimum\":-100000000,\"maximum\":100000000},\"group_a\":{\"type\":\"number\",\"minimum\""
+    ":-100000000,\"maximum\":100000000},\"group_b\":{\"type\":\"number\",\"minimum\":-100000000,\"maximum\":100000000},"
+    "\"group_v\":{\"type\":\"number\",\"minimum\":-100000000,\"maximum\":100000000},\"group_g\":{\"type\":\"number\",\""
+    "minimum\":-100000000,\"maximum\":100000000},\"rate_a\":{\"type\":\"string\",\"maxLength\":5},\"rate_b\":{\"type\":"
+    "\"string\",\"maxLength\":5},\"rate_v\":{\"type\":\"string\",\"maxLength\":5},\"rate_g\":{\"type\":\"string\",\"max"
+    "Length\":5},\"vat\":{\"type\":\"number\",\"minimum\":-100000000,\"maximum\":100000000}},\"additionalProperties\":f"
+    "alse},\"other_groups\":{\"type\":\"boolean\",\"description\":\"vat: turnover in groups Д to"
+    " З.\"},\"first_z\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":4294967295,\"description\":\"0 when not"
+    " printed.\"},\"last_z\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":4294967295,\"description\":\"0 when not"
+    " printed.\"},\"z_count\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":255},\"file_id\":{\"type\":\"integer\",\""
+    "minimum\":1,\"maximum\":8192,\"description\":\"printed: the scan in invoices"
+    " files.\"},\"review\":{\"type\":\"array\",\"maxItems\":5,\"items\":{\"type\":\"string\",\"enum\":[\"cash\",\"card"
+    "\",\"other\",\"total\",\"storno\",\"group_a\",\"group_b\",\"group_v\",\"group_g\",\"vat\"]},\"description\":\"Figu"
+    "res for a person to check.\"},\"checked\":{\"type\":\"boolean\",\"description\":\"A person compared them with the"
+    " paper.\"}},\"required\":[\"device\",\"kind\"],\"additionalProperties\":false}";
 
 const char closetool_fiscal_description[] =
     "For one month, per register (door, bar, other): the figures of each device's two reports as entered and where "
@@ -127,9 +110,8 @@ const char closetool_fiscal_description[] =
     " the only group A item. Reads only.";
 
 const char closetool_fiscal_schema[] =
-    "{\"type\":\"object\",\"properties\":{\"month\":{\"type\":\"string\",\"minLength\":7,\"maxLength\":7,\"descript"
-    "ion\":\"A month as YYYY-MM. Default: the previous month (devices: the last three months); required by export, "
-    "close and reopen.\"}},\"additionalProperties\":false}";
+    "{\"type\":\"object\",\"properties\":{\"month\":{\"type\":\"string\",\"minLength\":7,\"maxLength\":7,\"description"
+    "\":\"YYYY-MM. Default: previous month (devices: last three).\"}},\"additionalProperties\":false}";
 
 const char closetool_set_class_description[] =
     "Sets the expense class of a supplier, by EIK, for the profit and loss: stock, rent, utilities, security, servi"
@@ -138,10 +120,10 @@ const char closetool_set_class_description[] =
     "osed months affected). The change is immediate and lives only in this system.";
 
 const char closetool_set_class_schema[] =
-    "{\"type\":\"object\",\"properties\":{\"eik\":{\"type\":\"string\",\"minLength\":9,\"maxLength\":13,\"descripti"
-    "on\":\"The supplier's EIK: 9 or 13 digits.\"},\"class\":{\"type\":\"string\",\"enum\":[\"stock\",\"rent\",\"ut"
-    "ilities\",\"security\",\"services\",\"marketing\",\"equipment\",\"fees\",\"other\",\"none\"],\"description\":"
-    "\"The expense class; none removes it.\"}},\"required\":[\"eik\",\"class\"],\"additionalProperties\":false}";
+    "{\"type\":\"object\",\"properties\":{\"eik\":{\"type\":\"string\",\"minLength\":9,\"maxLength\":13,\"description\""
+    ":\"9 or 13 digits.\"},\"class\":{\"type\":\"string\",\"enum\":[\"stock\",\"rent\",\"utilities\",\"security\",\"ser"
+    "vices\",\"marketing\",\"equipment\",\"fees\",\"other\",\"none\"],\"description\":\"none removes"
+    " it.\"}},\"required\":[\"eik\",\"class\"],\"additionalProperties\":false}";
 
 const char closetool_pnl_description[] =
     "Computes the profit and loss of one month. view accounting (default) shows what the documents support: sales n"
@@ -154,10 +136,9 @@ const char closetool_pnl_description[] =
     "e real view is never exported.";
 
 const char closetool_pnl_schema[] =
-    "{\"type\":\"object\",\"properties\":{\"month\":{\"type\":\"string\",\"minLength\":7,\"maxLength\":7,\"descript"
-    "ion\":\"A month as YYYY-MM. Default: the previous month (devices: the last three months); required by export, "
-    "close and reopen.\"},\"view\":{\"type\":\"string\",\"enum\":[\"accounting\",\"real\",\"both\"],\"description\""
-    ":\"accounting (default), real or both side by side.\"}},\"additionalProperties\":false}";
+    "{\"type\":\"object\",\"properties\":{\"month\":{\"type\":\"string\",\"minLength\":7,\"maxLength\":7,\"description"
+    "\":\"YYYY-MM. Default: previous month (devices: last three).\"},\"view\":{\"type\":\"string\",\"enum\":[\"accounti"
+    "ng\",\"real\",\"both\"],\"description\":\"Default accounting.\"}},\"additionalProperties\":false}";
 
 const char closetool_export_description[] =
     "For the pack program: returns one part of the accountant's package of a closed month as CSV (UTF-8, ';' separa"
@@ -168,12 +149,11 @@ const char closetool_export_description[] =
     "from labour.export. Reads only.";
 
 const char closetool_export_schema[] =
-    "{\"type\":\"object\",\"properties\":{\"month\":{\"type\":\"string\",\"minLength\":7,\"maxLength\":7,\"descript"
-    "ion\":\"A month as YYYY-MM. Default: the previous month (devices: the last three months); required by export, "
-    "close and reopen.\"},\"part\":{\"type\":\"string\",\"enum\":[\"manifest\",\"files\",\"bank_lines\",\"fiscal\","
-    "\"purchases\",\"cash\"],\"description\":\"The part to return.\"},\"offset\":{\"type\":\"integer\",\"minimum\":"
-    "0,\"maximum\":65535,\"description\":\"Rows to skip; the last line of a cut answer gives it.\"}},\"required\":["
-    "\"month\",\"part\"],\"additionalProperties\":false}";
+    "{\"type\":\"object\",\"properties\":{\"month\":{\"type\":\"string\",\"minLength\":7,\"maxLength\":7,\"description"
+    "\":\"YYYY-MM. Default: previous month (devices: last three).\"},\"part\":{\"type\":\"string\",\"enum\":[\"manifest"
+    "\",\"files\",\"bank_lines\",\"fiscal\",\"purchases\",\"cash\"]},\"offset\":{\"type\":\"integer\",\"minimum\":0,\"m"
+    "aximum\":65535,\"description\":\"From a cut answer's last line.\"}},\"required\":[\"month\",\"part\"],\"additional"
+    "Properties\":false}";
 
 const char closetool_close_description[] =
     "Closes a month once every step is done or waived and it is the 8th of the next month or later: stores the mont"
@@ -182,17 +162,16 @@ const char closetool_close_description[] =
     "pack program. The change is immediate.";
 
 const char closetool_close_schema[] =
-    "{\"type\":\"object\",\"properties\":{\"month\":{\"type\":\"string\",\"minLength\":7,\"maxLength\":7,\"descript"
-    "ion\":\"A month as YYYY-MM. Default: the previous month (devices: the last three months); required by export, "
-    "close and reopen.\"}},\"required\":[\"month\"],\"additionalProperties\":false}";
+    "{\"type\":\"object\",\"properties\":{\"month\":{\"type\":\"string\",\"minLength\":7,\"maxLength\":7,\"description"
+    "\":\"YYYY-MM. Default: previous month (devices: last three).\"}},\"required\":[\"month\"],\"additionalProperties\""
+    ":false}";
 
 const char closetool_reopen_description[] =
     "Reopens a closed month so that its books can be changed; give the reason (at most 56 bytes). The package alrea"
     "dy sent becomes out of date: close the month again and send the new package. The change is immediate.";
 
 const char closetool_reopen_schema[] =
-    "{\"type\":\"object\",\"properties\":{\"month\":{\"type\":\"string\",\"minLength\":7,\"maxLength\":7,\"descript"
-    "ion\":\"A month as YYYY-MM. Default: the previous month (devices: the last three months); required by export, "
-    "close and reopen.\"},\"reason\":{\"type\":\"string\",\"minLength\":1,\"maxLength\":56,\"description\":\"Why it"
-    " is reopened: 1 to 56 bytes without line breaks.\"}},\"required\":[\"month\",\"reason\"],\"additionalPropertie"
-    "s\":false}";
+    "{\"type\":\"object\",\"properties\":{\"month\":{\"type\":\"string\",\"minLength\":7,\"maxLength\":7,\"description"
+    "\":\"YYYY-MM. Default: previous month (devices: last three).\"},\"reason\":{\"type\":\"string\",\"minLength\":1,\""
+    "maxLength\":56,\"description\":\"No line breaks.\"}},\"required\":[\"month\",\"reason\"],\"additionalProperties\":"
+    "false}";

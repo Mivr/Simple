@@ -379,63 +379,65 @@ sub-schema (books.md 7.1, close.md 6.1, labour.md 5.1), so the merged schemas ar
 
 #### `books`
 
-Summary: `Bank accounts, their statements and lines (the papers reader submits them), and matches that explain bank lines and cash entries by invoices, payment requests or reasons. Changes are immediate and stay in this system; it never moves money.`
+Summary: `Bank accounts, statements, lines and their matches. Changes are immediate; no money moves.`
 
 | Action | Old tool (index) | Tool flags | Action summary |
 |---|---|---|---|
-| `accounts` | `list_bank_accounts` (0) | read-only | `Accounts with each month's statement coverage and last balance.` |
-| `set_account` | `set_bank_account` (1) | 0 | `Add an account or change its label or open and close days.` |
-| `submit_statement` | `submit_bank_statement` (2) | I | `Record one statement of an account (for the reader).` |
-| `submit_lines` | `submit_bank_lines` (3) | I | `Record up to 50 lines of a statement (for the reader).` |
-| `lines` | `list_bank_lines` (4) | read-only | `Bank lines or cash entries with how each is matched.` |
-| `suggest` | `suggest_matches` (5) | read-only | `Proposed matches for a month's unmatched money.` |
-| `apply_suggestions` | `apply_certain_matches` (6) | 0 | `Make every match that suggest marks certain.` |
-| `match` | `match_money` (7) | 0 | `Explain money by invoices, requests or a reason; must balance.` |
+| `accounts` | `list_bank_accounts` (0) | read-only | `Accounts, statement coverage, balances.` |
+| `set_account` | `set_bank_account` (1) | 0 | `Add or change an account.` |
+| `submit_statement` | `submit_bank_statement` (2) | I | `Reader: record a statement.` |
+| `submit_lines` | `submit_bank_lines` (3) | I | `Reader: record up to 50 statement lines.` |
+| `lines` | `list_bank_lines` (4) | read-only | `Bank lines or cash entries, with matches.` |
+| `suggest` | `suggest_matches` (5) | read-only | `Proposed matches for unmatched money.` |
+| `apply_suggestions` | `apply_certain_matches` (6) | 0 | `Make the matches suggest marks certain.` |
+| `match` | `match_money` (7) | 0 | `Explain money by documents or a reason; must balance.` |
 | `unmatch` | `dissolve_match` (8) | D | `Dissolve a wrong match; it stays listed.` |
-| `void` | `void_bank_entry` (9) | D | `Take a duplicated or wrong line or statement out of the books.` |
+| `void` | `void_bank_entry` (9) | D | `Take a wrong line or statement out.` |
 
 #### `monthend`
 
-Summary: `The month-end papers: the checklist, fiscal devices and their reports, supplier classes, the profit and loss, the accountant's package and the close. Changes are immediate and stay in this system.`
+Summary: `Month end: checklist, fiscal reports, profit and loss, package and close. Changes are immediate.`
 
 | Action | Old tool (index) | Tool flags | Action summary |
 |---|---|---|---|
-| `status` | `get_month_status` (0) | read-only | `The checklist of a month and whether it can be closed.` |
-| `confirm` | `confirm_month_item` (1) | I | `Confirm a step, waive one with a note, or withdraw either.` |
-| `devices` | `list_fiscal_devices` (2) | read-only | `Fiscal devices and which monthly reports each has.` |
-| `set_device` | `set_fiscal_device` (3) | 0 | `Add a fiscal device or change its label, POS register or days.` |
-| `submit_fiscal_report` | `submit_fiscal_report` (4) | I | `Record one monthly report of a fiscal device.` |
-| `fiscal` | `get_fiscal_month` (5) | read-only | `Fiscal reports against the receipts or the Z sums, per register.` |
-| `set_supplier_class` | `set_supplier_class` (6) | I | `Set a supplier's expense class by EIK.` |
-| `pnl` | `get_month_pnl` (7) | read-only | `The month's profit and loss, accounting or real.` |
-| `export` | `export_month` (8) | read-only | `One part of a closed month's package, as CSV (for the pack).` |
-| `close` | `close_month` (9) | 0 | `Close a month that is ready, storing its figures.` |
+| `status` | `get_month_status` (0) | read-only | `A month's checklist and whether it can close.` |
+| `confirm` | `confirm_month_item` (1) | I | `Confirm, waive or withdraw a step.` |
+| `devices` | `list_fiscal_devices` (2) | read-only | `Fiscal devices and their monthly reports.` |
+| `set_device` | `set_fiscal_device` (3) | 0 | `Add or change a fiscal device.` |
+| `submit_fiscal_report` | `submit_fiscal_report` (4) | I | `Record a device's monthly report.` |
+| `fiscal` | `get_fiscal_month` (5) | read-only | `Fiscal reports against receipts or Z sums.` |
+| `set_supplier_class` | `set_supplier_class` (6) | I | `Set a supplier's expense class.` |
+| `pnl` | `get_month_pnl` (7) | read-only | `Profit and loss, accounting or real.` |
+| `export` | `export_month` (8) | read-only | `A part of a closed month's package, as CSV.` |
+| `close` | `close_month` (9) | 0 | `Close a ready month, storing its figures.` |
 | `reopen` | `reopen_month` (10) | D | `Reopen a closed month, with a reason.` |
 
 #### `labour`
 
-Summary: `Labour records from the recorded shifts: contracts, hours per declared person and week, staffing against turnover, the approved schedule and its export. Changes are immediate; shifts are never changed here.`
+Summary: `Labour records from the recorded shifts, never changed here. Changes are immediate.`
 
 | Action | Old tool (index) | Tool flags | Action summary |
 |---|---|---|---|
-| `contracts` | `list_contracts` (0) | read-only | `Labour contracts, the owner's record and which positions count as bar or door staff.` |
-| `set_contract` | `set_contract` (1) | 0 | `Record a labour contract as signed, or change one.` |
-| `set_role` | `set_role` (2) | I | `Count a shift position as bar staff, door staff or neither.` |
-| `report` | `get_labour_report` (3) | read-only | `Hours per declared person and week, reference periods and labour findings.` |
-| `coverage` | `get_staff_coverage` (4) | read-only | `Declared staff per hour against receipts and turnover, night by night.` |
-| `approve_schedule` | `approve_schedule` (5) | 0 | `Approve a month's named schedule as the shifts now stand.` |
-| `export` | `export_schedule` (6) | read-only | `The approved schedule or the worked hours of a month, as CSV (for the package).` |
+| `contracts` | `list_contracts` (0) | read-only | `Contracts and position roles.` |
+| `set_contract` | `set_contract` (1) | 0 | `Record or change a signed contract.` |
+| `set_role` | `set_role` (2) | I | `Count a position as bar, door or neither.` |
+| `report` | `get_labour_report` (3) | read-only | `Hours per declared person and week; findings.` |
+| `coverage` | `get_staff_coverage` (4) | read-only | `Declared staff per hour against turnover.` |
+| `approve_schedule` | `approve_schedule` (5) | 0 | `Approve a month's schedule as it stands.` |
+| `export` | `export_schedule` (6) | read-only | `A month's approved schedule or hours, as CSV.` |
 
 Measured with the composition of families.md 3.3.1 and 3.3.2 from the schemas of the three contracts (bytes):
 
 | Family | Actions | Description | Merged schema |
 |---|---|---|---|
-| `books` | 10 | 1,895 | 8,317 |
-| `monthend` | 11 | 1,827 | 7,032 |
-| `labour` | 7 | 1,437 | 3,264 |
+| `books` | 10 | 1,588 | 6,601 |
+| `monthend` | 11 | 1,575 | 5,440 |
+| `labour` | 7 | 1,117 | 2,865 |
 
-`books` has the least room (153 bytes): a later argument or action there shortens its summary or an action line
-first. T402-registry adds each family in the registry round that registers its toolset, with its rows in the
+The whole `tools/list` of the 15 families must stay under 64 KiB (families.md 4.4 (4)); with `labour` it is
+61,272 bytes, so these texts keep to what a model needs to call correctly (required arguments, units, formats,
+defaults, where ids come from) and leave the rest to the answers. `books` has the least description room (460
+bytes); a later argument or action there shortens its summary or an action line first. T402-registry adds each family in the registry round that registers its toolset, with its rows in the
 conformance `ACTIONS` table, its name in `FAMILIES` and `DESTRUCTIVE` (`books`, `monthend`), and raises
 `REGISTERED_FAMILIES` by one per family.
 

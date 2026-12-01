@@ -18,22 +18,22 @@ typedef struct {
 
 static const tool_row_t k_rows[TOOLS] = {
     {"list_bank_accounts", "List bank accounts", MCP_TOOL_READ_ONLY, "accounts",
-     "Accounts with each month's statement coverage and last balance."},
+     "Accounts, statement coverage, balances."},
     {"set_bank_account", "Add or change a bank account", 0, "set_account",
-     "Add an account or change its label or open and close days."},
+     "Add or change an account."},
     {"submit_bank_statement", "Submit a bank statement", MCP_TOOL_IDEMPOTENT, "submit_statement",
-     "Record one statement of an account (for the reader)."},
+     "Reader: record a statement."},
     {"submit_bank_lines", "Submit bank statement lines", MCP_TOOL_IDEMPOTENT, "submit_lines",
-     "Record up to 50 lines of a statement (for the reader)."},
+     "Reader: record up to 50 statement lines."},
     {"list_bank_lines", "List bank lines or cash entries", MCP_TOOL_READ_ONLY, "lines",
-     "Bank lines or cash entries with how each is matched."},
-    {"suggest_matches", "Suggest matches", MCP_TOOL_READ_ONLY, "suggest", "Proposed matches for a month's unmatched money."},
+     "Bank lines or cash entries, with matches."},
+    {"suggest_matches", "Suggest matches", MCP_TOOL_READ_ONLY, "suggest", "Proposed matches for unmatched money."},
     {"apply_certain_matches", "Apply certain suggestions", 0, "apply_suggestions",
-     "Make every match that suggest marks certain."},
-    {"match_money", "Match money to documents", 0, "match", "Explain money by invoices, requests or a reason; must balance."},
+     "Make the matches suggest marks certain."},
+    {"match_money", "Match money to documents", 0, "match", "Explain money by documents or a reason; must balance."},
     {"dissolve_match", "Dissolve a match", MCP_TOOL_DESTRUCTIVE, "unmatch", "Dissolve a wrong match; it stays listed."},
     {"void_bank_entry", "Take a bank line or statement out of the books", MCP_TOOL_DESTRUCTIVE, "void",
-     "Take a duplicated or wrong line or statement out of the books."},
+     "Take a wrong line or statement out."},
 };
 
 static const char *const k_descriptions[TOOLS] = {
@@ -92,32 +92,26 @@ static const char *const k_descriptions[TOOLS] = {
 };
 
 static const char k_account_schema[] =
-    "{\"type\":\"string\",\"minLength\":1,\"maxLength\":20,\"description\":\"An account's label or id, as accounts "
-    "shows them.\"}";
+    "{\"type\":\"string\",\"minLength\":1,\"maxLength\":20,\"description\":\"Label or id from accounts.\"}";
 static const char k_statement_schema[] =
-    "{\"type\":\"integer\",\"minimum\":1,\"maximum\":1024,\"description\":\"A statement id, as submit_statement and "
-    "accounts show it.\"}";
+    "{\"type\":\"integer\",\"minimum\":1,\"maximum\":1024,\"description\":\"From submit_statement or accounts.\"}";
 static const char k_month_schema[] =
-    "{\"type\":\"string\",\"minLength\":7,\"maxLength\":7,\"description\":\"A month as YYYY-MM. Default: the last "
-    "three months (accounts), the previous month (lines, suggest); required by apply_suggestions.\"}";
+    "{\"type\":\"string\",\"minLength\":7,\"maxLength\":7,\"description\":\"YYYY-MM. Default: last three months"
+    " (accounts), previous month (lines, suggest).\"}";
 static const char k_from_schema[] =
-    "{\"type\":\"string\",\"minLength\":10,\"maxLength\":10,\"description\":\"YYYY-MM-DD: the first day of the "
-    "statement, or of the range listed.\"}";
+    "{\"type\":\"string\",\"minLength\":10,\"maxLength\":10,\"description\":\"YYYY-MM-DD: first day of the statement"
+    " or range.\"}";
 static const char k_to_schema[] =
-    "{\"type\":\"string\",\"minLength\":10,\"maxLength\":10,\"description\":\"YYYY-MM-DD: the last day of the "
-    "statement, or of the range listed (at most 62 days).\"}";
+    "{\"type\":\"string\",\"minLength\":10,\"maxLength\":10,\"description\":\"YYYY-MM-DD: last day of the statement or"
+    " range (range at most 62 days).\"}";
 
 static const char k_source_schema[] =
-    "{\"type\":\"string\",\"enum\":[\"bank\",\"cash\"],\"description\":\"bank lines (default) or cash ledger "
-    "entries.\"}";
+    "{\"type\":\"string\",\"enum\":[\"bank\",\"cash\"],\"description\":\"Default bank.\"}";
 static const char k_offset_schema[] =
-    "{\"type\":\"integer\",\"minimum\":0,\"maximum\":16384,\"description\":\"Lines or items to skip; the last "
-    "line of a cut answer gives it.\"}";
+    "{\"type\":\"integer\",\"minimum\":0,\"maximum\":16384,\"description\":\"From a cut answer's last line.\"}";
 
 static const char k_summary[] =
-    "Bank accounts, their statements and lines (the papers reader submits them), and matches that explain bank lines "
-    "and cash entries by invoices, payment requests or reasons. Changes are immediate and stay in this system; it "
-    "never moves money.";
+    "Bank accounts, statements, lines and their matches. Changes are immediate; no money moves.";
 static const char k_list[] = "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/list\",\"params\":{}}";
 static const char k_call[] =
     "{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"tools/call\",\"params\":{\"name\":\"books\",\"arguments\":"
@@ -252,12 +246,12 @@ static void t_the_merged_family_schema_lists_and_runs(ctest_t *test) {
     CHECK(test, post(k_list, &out));
     CHECK_EQ_U64(test, out.status, 200);
     CHECK(test, body_holds("\"name\":\"books\""));
-    CHECK(test, body_holds("set_account, submit_statement, submit_lines, lines, suggest, apply_suggestions: An "
-                           "account's label or id"));
-    CHECK(test, body_holds("- submit_lines (submit_bank_lines): Record up to 50 lines of a statement (for the reader). "
-                        "Arguments: account, statement_id (required), lines (required)."));
-    CHECK(test, body_holds("- void (void_bank_entry): Take a duplicated or wrong line or statement out of the books."));
-    CHECK(test, body_holds("- match (match_money): Explain money by invoices, requests or a reason; must balance."));
+    CHECK(test, body_holds("set_account, submit_statement, submit_lines, lines, suggest, apply_suggestions: Label or "
+                           "id from accounts."));
+    CHECK(test, body_holds("- submit_lines (submit_bank_lines): Reader: record up to 50 statement lines. Arguments:"
+                           " account, statement_id (required), lines (required)."));
+    CHECK(test, body_holds("- void (void_bank_entry): Take a wrong line or statement out."));
+    CHECK(test, body_holds("- match (match_money): Explain money by documents or a reason; must balance."));
     CHECK(test, post(k_call, &out));
     CHECK_EQ_U64(test, out.status, 200);
     CHECK(test, body_holds("Accounts: 0."));

@@ -409,9 +409,9 @@ with `bankbook` (it reads nothing else); `monthcheck` after `recon` and `fiscal`
 
   | property | actions | sub-schema |
   |---|---|---|
-  | `month` | status, confirm, devices, submit_fiscal_report, fiscal, pnl, export, close, reopen | `{"type":"string","minLength":7,"maxLength":7,"description":"A month as YYYY-MM. Default: the previous month (devices: the last three months); required by export, close and reopen."}` |
-  | `device` | confirm, set_device, submit_fiscal_report | `{"type":"string","minLength":1,"maxLength":16,"description":"A fiscal device's label or id, as devices shows them."}` |
-  | `kind` | confirm, submit_fiscal_report | `{"type":"string","enum":["payments","vat"],"description":"A fiscal report kind: payments (by payment type) or vat (by VAT group)."}` |
+  | `month` | status, confirm, devices, submit_fiscal_report, fiscal, pnl, export, close, reopen | `{"type":"string","minLength":7,"maxLength":7,"description":"YYYY-MM. Default: previous month (devices: last three)."}` |
+  | `device` | confirm, set_device, submit_fiscal_report | `{"type":"string","minLength":1,"maxLength":16,"description":"Label or id from devices."}` |
+  | `kind` | confirm, submit_fiscal_report | `{"type":"string","enum":["payments","vat"],"description":"payments by payment type, vat by VAT group."}` |
 
   Every other property (`item`, `mark`, `account`, `note`, `label`, `vendor`, `register`, `mirror`, `pos_register`,
   `serial`, `fiscal_memory`, `from_date`, `to_date`, `source`, `currency`, `figures`, `other_groups`, `first_z`,
@@ -496,7 +496,7 @@ Schema:
 
 ```json
 {"type":"object","properties":{
- "month":{"type":"string","minLength":7,"maxLength":7,"description":"A month as YYYY-MM. Default: the previous month (devices: the last three months); required by export, close and reopen."}},
+ "month":{"type":"string","minLength":7,"maxLength":7,"description":"YYYY-MM. Default: previous month (devices: last three)."}},
  "additionalProperties":false}
 ```
 
@@ -572,13 +572,13 @@ Schema:
 
 ```json
 {"type":"object","properties":{
- "month":{"type":"string","minLength":7,"maxLength":7,"description":"A month as YYYY-MM. Default: the previous month (devices: the last three months); required by export, close and reopen."},
- "item":{"type":"string","enum":["statements","fiscal","invoices","bank_matched","cash","shifts","paper_invoices_scanned","undocumented_reviewed","package_sent"],"description":"The checklist step, as status names it."},
- "mark":{"type":"string","enum":["confirm","waive","withdraw"],"description":"confirm (default; paper_invoices_scanned, undocumented_reviewed, package_sent), waive (a computed step) or withdraw."},
- "account":{"type":"string","minLength":1,"maxLength":20,"description":"With item statements: waive for this account only (label or id from books accounts)."},
- "device":{"type":"string","minLength":1,"maxLength":16,"description":"A fiscal device's label or id, as devices shows them."},
- "kind":{"type":"string","enum":["payments","vat"],"description":"A fiscal report kind: payments (by payment type) or vat (by VAT group)."},
- "note":{"type":"string","maxLength":48,"description":"Why the step is waived: 1 to 48 bytes, required to waive; optional to confirm."}},
+ "month":{"type":"string","minLength":7,"maxLength":7,"description":"YYYY-MM. Default: previous month (devices: last three)."},
+ "item":{"type":"string","enum":["statements","fiscal","invoices","bank_matched","cash","shifts","paper_invoices_scanned","undocumented_reviewed","package_sent"]},
+ "mark":{"type":"string","enum":["confirm","waive","withdraw"],"description":"Default confirm (manual steps); waive a computed step."},
+ "account":{"type":"string","minLength":1,"maxLength":20,"description":"With item statements: one account from books accounts."},
+ "device":{"type":"string","minLength":1,"maxLength":16,"description":"Label or id from devices."},
+ "kind":{"type":"string","enum":["payments","vat"],"description":"payments by payment type, vat by VAT group."},
+ "note":{"type":"string","maxLength":48,"description":"Required to waive."}},
  "required":["item"],"additionalProperties":false}
 ```
 
@@ -626,7 +626,7 @@ Schema:
 
 ```json
 {"type":"object","properties":{
- "month":{"type":"string","minLength":7,"maxLength":7,"description":"A month as YYYY-MM. Default: the previous month (devices: the last three months); required by export, close and reopen."}},
+ "month":{"type":"string","minLength":7,"maxLength":7,"description":"YYYY-MM. Default: previous month (devices: last three)."}},
  "additionalProperties":false}
 ```
 
@@ -659,16 +659,16 @@ Schema:
 
 ```json
 {"type":"object","properties":{
- "device":{"type":"string","minLength":1,"maxLength":16,"description":"A fiscal device's label or id, as devices shows them."},
- "label":{"type":"string","minLength":1,"maxLength":16,"description":"1 to 16 lower-case letters, digits or '-', starting with a letter; used in file names of the package."},
- "vendor":{"type":"string","enum":["datecs","daisy","other"],"description":"The maker; only when adding."},
- "register":{"type":"string","enum":["door","bar","other"],"description":"The register the device serves; only when adding."},
- "mirror":{"type":"string","enum":["pos","none"],"description":"pos when its receipts reach this system through the POS, none otherwise; only when adding."},
- "pos_register":{"type":"integer","minimum":1,"maximum":65535,"description":"The POS register number; required with mirror pos."},
- "serial":{"type":"string","minLength":1,"maxLength":16,"description":"The device serial: letters and digits; only when adding."},
- "fiscal_memory":{"type":"string","maxLength":16,"description":"The fiscal memory number: letters and digits; only when adding."},
- "from_date":{"type":"string","minLength":10,"maxLength":10,"description":"YYYY-MM-DD: the first day in use; required when adding."},
- "to_date":{"type":"string","maxLength":10,"description":"YYYY-MM-DD: the last day in use; \"\" while in use."}},
+ "device":{"type":"string","minLength":1,"maxLength":16,"description":"Label or id from devices."},
+ "label":{"type":"string","minLength":1,"maxLength":16,"description":"a-z, 0-9 or '-', starting with a letter; used in package file names."},
+ "vendor":{"type":"string","enum":["datecs","daisy","other"],"description":"Only when adding."},
+ "register":{"type":"string","enum":["door","bar","other"],"description":"Only when adding."},
+ "mirror":{"type":"string","enum":["pos","none"],"description":"pos if its receipts come through the POS; only when adding."},
+ "pos_register":{"type":"integer","minimum":1,"maximum":65535,"description":"Required with mirror pos."},
+ "serial":{"type":"string","minLength":1,"maxLength":16,"description":"Letters and digits; only when adding."},
+ "fiscal_memory":{"type":"string","maxLength":16,"description":"Letters and digits; only when adding."},
+ "from_date":{"type":"string","minLength":10,"maxLength":10,"description":"YYYY-MM-DD: first day in use; required when adding."},
+ "to_date":{"type":"string","maxLength":10,"description":"YYYY-MM-DD: last day in use; \"\" while in use."}},
  "additionalProperties":false}
 ```
 
@@ -720,33 +720,33 @@ Schema:
 
 ```json
 {"type":"object","properties":{
- "device":{"type":"string","minLength":1,"maxLength":16,"description":"A fiscal device's label or id, as devices shows them."},
- "month":{"type":"string","minLength":7,"maxLength":7,"description":"A month as YYYY-MM. Default: the previous month (devices: the last three months); required by export, close and reopen."},
- "kind":{"type":"string","enum":["payments","vat"],"description":"A fiscal report kind: payments (by payment type) or vat (by VAT group)."},
- "source":{"type":"string","enum":["printed","zsum"],"description":"printed (default): a report the device printed; zsum: the sum of the month's Z reports."},
- "currency":{"type":"string","enum":["EUR","BGN"],"description":"The currency printed; default EUR."},
- "figures":{"type":"object","description":"The report's figures in the currency printed; missing ones are 0.","properties":{
-  "cash":{"type":"number","minimum":-100000000,"maximum":100000000,"description":"payments: cash."},
-  "card":{"type":"number","minimum":-100000000,"maximum":100000000,"description":"payments: card."},
-  "other":{"type":"number","minimum":-100000000,"maximum":100000000,"description":"payments: other payment types."},
-  "total":{"type":"number","minimum":-100000000,"maximum":100000000,"description":"payments: total."},
-  "storno":{"type":"number","minimum":-100000000,"maximum":100000000,"description":"payments: storno total."},
-  "group_a":{"type":"number","minimum":-100000000,"maximum":100000000,"description":"vat: turnover of group A."},
-  "group_b":{"type":"number","minimum":-100000000,"maximum":100000000,"description":"vat: turnover of group B."},
-  "group_v":{"type":"number","minimum":-100000000,"maximum":100000000,"description":"vat: turnover of group V."},
-  "group_g":{"type":"number","minimum":-100000000,"maximum":100000000,"description":"vat: turnover of group G."},
-  "rate_a":{"type":"string","maxLength":5,"description":"Rate of group A as printed, percent with two decimals (20.00); vat only."},
-  "rate_b":{"type":"string","maxLength":5,"description":"Rate of group B as printed, percent with two decimals (20.00); vat only."},
-  "rate_v":{"type":"string","maxLength":5,"description":"Rate of group V as printed, percent with two decimals (20.00); vat only."},
-  "rate_g":{"type":"string","maxLength":5,"description":"Rate of group G as printed, percent with two decimals (20.00); vat only."},
-  "vat":{"type":"number","minimum":-100000000,"maximum":100000000,"description":"vat: the VAT of all groups."}},"additionalProperties":false},
- "other_groups":{"type":"boolean","description":"vat: true when the report shows turnover in groups Д to З."},
- "first_z":{"type":"integer","minimum":0,"maximum":4294967295,"description":"The first Z number of the period; 0 when not printed."},
- "last_z":{"type":"integer","minimum":0,"maximum":4294967295,"description":"The last Z number of the period; 0 when not printed."},
- "z_count":{"type":"integer","minimum":0,"maximum":255,"description":"How many Z reports the period holds."},
- "file_id":{"type":"integer","minimum":1,"maximum":8192,"description":"printed: the invoices file record of the scan; omit when read from the journal."},
- "review":{"type":"array","maxItems":5,"items":{"type":"string","enum":["cash","card","other","total","storno","group_a","group_b","group_v","group_g","vat"]},"description":"Figures the reader flags for a person to check."},
- "checked":{"type":"boolean","description":"true when a person compared the figures with the paper; default false."}},
+ "device":{"type":"string","minLength":1,"maxLength":16,"description":"Label or id from devices."},
+ "month":{"type":"string","minLength":7,"maxLength":7,"description":"YYYY-MM. Default: previous month (devices: last three)."},
+ "kind":{"type":"string","enum":["payments","vat"],"description":"payments by payment type, vat by VAT group."},
+ "source":{"type":"string","enum":["printed","zsum"],"description":"Default printed; zsum: the month's Z reports summed."},
+ "currency":{"type":"string","enum":["EUR","BGN"],"description":"Default EUR."},
+ "figures":{"type":"object","description":"In the currency printed; missing ones are 0. payments: cash, card, other, total, storno. vat: group_*, rate_* (percent as printed) and vat (all groups).","properties":{
+  "cash":{"type":"number","minimum":-100000000,"maximum":100000000},
+  "card":{"type":"number","minimum":-100000000,"maximum":100000000},
+  "other":{"type":"number","minimum":-100000000,"maximum":100000000},
+  "total":{"type":"number","minimum":-100000000,"maximum":100000000},
+  "storno":{"type":"number","minimum":-100000000,"maximum":100000000},
+  "group_a":{"type":"number","minimum":-100000000,"maximum":100000000},
+  "group_b":{"type":"number","minimum":-100000000,"maximum":100000000},
+  "group_v":{"type":"number","minimum":-100000000,"maximum":100000000},
+  "group_g":{"type":"number","minimum":-100000000,"maximum":100000000},
+  "rate_a":{"type":"string","maxLength":5},
+  "rate_b":{"type":"string","maxLength":5},
+  "rate_v":{"type":"string","maxLength":5},
+  "rate_g":{"type":"string","maxLength":5},
+  "vat":{"type":"number","minimum":-100000000,"maximum":100000000}},"additionalProperties":false},
+ "other_groups":{"type":"boolean","description":"vat: turnover in groups Д to З."},
+ "first_z":{"type":"integer","minimum":0,"maximum":4294967295,"description":"0 when not printed."},
+ "last_z":{"type":"integer","minimum":0,"maximum":4294967295,"description":"0 when not printed."},
+ "z_count":{"type":"integer","minimum":0,"maximum":255},
+ "file_id":{"type":"integer","minimum":1,"maximum":8192,"description":"printed: the scan in invoices files."},
+ "review":{"type":"array","maxItems":5,"items":{"type":"string","enum":["cash","card","other","total","storno","group_a","group_b","group_v","group_g","vat"]},"description":"Figures for a person to check."},
+ "checked":{"type":"boolean","description":"A person compared them with the paper."}},
  "required":["device","kind"],"additionalProperties":false}
 ```
 
@@ -807,7 +807,7 @@ Schema:
 
 ```json
 {"type":"object","properties":{
- "month":{"type":"string","minLength":7,"maxLength":7,"description":"A month as YYYY-MM. Default: the previous month (devices: the last three months); required by export, close and reopen."}},
+ "month":{"type":"string","minLength":7,"maxLength":7,"description":"YYYY-MM. Default: previous month (devices: last three)."}},
  "additionalProperties":false}
 ```
 
@@ -870,8 +870,8 @@ Schema:
 
 ```json
 {"type":"object","properties":{
- "eik":{"type":"string","minLength":9,"maxLength":13,"description":"The supplier's EIK: 9 or 13 digits."},
- "class":{"type":"string","enum":["stock","rent","utilities","security","services","marketing","equipment","fees","other","none"],"description":"The expense class; none removes it."}},
+ "eik":{"type":"string","minLength":9,"maxLength":13,"description":"9 or 13 digits."},
+ "class":{"type":"string","enum":["stock","rent","utilities","security","services","marketing","equipment","fees","other","none"],"description":"none removes it."}},
  "required":["eik","class"],"additionalProperties":false}
 ```
 
@@ -912,8 +912,8 @@ Schema:
 
 ```json
 {"type":"object","properties":{
- "month":{"type":"string","minLength":7,"maxLength":7,"description":"A month as YYYY-MM. Default: the previous month (devices: the last three months); required by export, close and reopen."},
- "view":{"type":"string","enum":["accounting","real","both"],"description":"accounting (default), real or both side by side."}},
+ "month":{"type":"string","minLength":7,"maxLength":7,"description":"YYYY-MM. Default: previous month (devices: last three)."},
+ "view":{"type":"string","enum":["accounting","real","both"],"description":"Default accounting."}},
  "additionalProperties":false}
 ```
 
@@ -980,9 +980,9 @@ Schema:
 
 ```json
 {"type":"object","properties":{
- "month":{"type":"string","minLength":7,"maxLength":7,"description":"A month as YYYY-MM. Default: the previous month (devices: the last three months); required by export, close and reopen."},
- "part":{"type":"string","enum":["manifest","files","bank_lines","fiscal","purchases","cash"],"description":"The part to return."},
- "offset":{"type":"integer","minimum":0,"maximum":65535,"description":"Rows to skip; the last line of a cut answer gives it."}},
+ "month":{"type":"string","minLength":7,"maxLength":7,"description":"YYYY-MM. Default: previous month (devices: last three)."},
+ "part":{"type":"string","enum":["manifest","files","bank_lines","fiscal","purchases","cash"]},
+ "offset":{"type":"integer","minimum":0,"maximum":65535,"description":"From a cut answer's last line."}},
  "required":["month","part"],"additionalProperties":false}
 ```
 
@@ -1050,7 +1050,7 @@ Schema:
 
 ```json
 {"type":"object","properties":{
- "month":{"type":"string","minLength":7,"maxLength":7,"description":"A month as YYYY-MM. Default: the previous month (devices: the last three months); required by export, close and reopen."}},
+ "month":{"type":"string","minLength":7,"maxLength":7,"description":"YYYY-MM. Default: previous month (devices: last three)."}},
  "required":["month"],"additionalProperties":false}
 ```
 
@@ -1083,8 +1083,8 @@ Schema:
 
 ```json
 {"type":"object","properties":{
- "month":{"type":"string","minLength":7,"maxLength":7,"description":"A month as YYYY-MM. Default: the previous month (devices: the last three months); required by export, close and reopen."},
- "reason":{"type":"string","minLength":1,"maxLength":56,"description":"Why it is reopened: 1 to 56 bytes without line breaks."}},
+ "month":{"type":"string","minLength":7,"maxLength":7,"description":"YYYY-MM. Default: previous month (devices: last three)."},
+ "reason":{"type":"string","minLength":1,"maxLength":56,"description":"No line breaks."}},
  "required":["month","reason"],"additionalProperties":false}
 ```
 

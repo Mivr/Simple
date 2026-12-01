@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # mcp-conformance.sh - black-box checks of the club MCP server `clubd` over HTTP on
 # loopback: the transport and protocol rules every tools-only MCP server answers (the two
-# protocol eras, headers, origins), then the club's own contract (14 family tools over 14
-# toolsets, each taking an action that names one of 92 operations, annotations, the caller
+# protocol eras, headers, origins), then the club's own contract (15 family tools over 15
+# toolsets, each taking an action that names one of 99 operations, annotations, the caller
 # read from Cf-Access-Jwt-Assertion, the feedback, people, money, staff, reservation, POS,
 # sync, cash ledger, notification, bank and invoice tools, start-up refusals, replay after a
 # restart, the import into the running service).
@@ -371,8 +371,8 @@ def cmd_call(body, hdr, era):
 
 
 FAMILIES = ['calendar', 'people', 'sync', 'feedback', 'money', 'pos', 'reservations', 'shifts', 'cash',
-            'notifications', 'bank', 'invoices', 'books', 'monthend']
-TOOLSETS = 14
+            'notifications', 'bank', 'invoices', 'books', 'monthend', 'labour']
+TOOLSETS = 15
 ACTIONS = [
     ('list_upcoming_events', 'calendar', 'upcoming'), ('find_events', 'calendar', 'find'),
     ('list_series', 'calendar', 'series'),
@@ -421,6 +421,10 @@ ACTIONS = [
     ('set_supplier_class', 'monthend', 'set_supplier_class'), ('get_month_pnl', 'monthend', 'pnl'),
     ('export_month', 'monthend', 'export'), ('close_month', 'monthend', 'close'),
     ('reopen_month', 'monthend', 'reopen'),
+    ('list_contracts', 'labour', 'contracts'), ('set_contract', 'labour', 'set_contract'),
+    ('set_role', 'labour', 'set_role'), ('get_labour_report', 'labour', 'report'),
+    ('get_staff_coverage', 'labour', 'coverage'), ('approve_schedule', 'labour', 'approve_schedule'),
+    ('export_schedule', 'labour', 'export'),
 ]
 READ_ONLY = {'calendar'}
 IDEMPOTENT = {'sync', 'money', 'notifications'}
@@ -1459,7 +1463,7 @@ fi
 
 
 # --------------------------------------------------------------------------
-# 5. The tool catalogue: 14 family tools over 14 toolsets (92 actions), stable order, valid
+# 5. The tool catalogue: 15 family tools over 15 toolsets (99 actions), stable order, valid
 #    schemas, annotations that are the union of each family's actions.
 # --------------------------------------------------------------------------
 list_any c-list

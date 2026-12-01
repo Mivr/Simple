@@ -101,14 +101,13 @@ static const char *const k_descriptions[TOOLS] = {
 };
 
 static const char k_month_schema[] =
-    "{\"type\":\"string\",\"minLength\":7,\"maxLength\":7,\"description\":\"A month as YYYY-MM. Default: the "
-    "previous month (devices: the last three months); required by export, close and reopen.\"}";
+    "{\"type\":\"string\",\"minLength\":7,\"maxLength\":7,\"description\":\"YYYY-MM. Default: previous month (devices:"
+    " last three).\"}";
 static const char k_device_schema[] =
-    "{\"type\":\"string\",\"minLength\":1,\"maxLength\":16,\"description\":\"A fiscal device's label or id, as "
-    "devices shows them.\"}";
+    "{\"type\":\"string\",\"minLength\":1,\"maxLength\":16,\"description\":\"Label or id from devices.\"}";
 static const char k_kind_schema[] =
-    "{\"type\":\"string\",\"enum\":[\"payments\",\"vat\"],\"description\":\"A fiscal report kind: payments (by "
-    "payment type) or vat (by VAT group).\"}";
+    "{\"type\":\"string\",\"enum\":[\"payments\",\"vat\"],\"description\":\"payments by payment type, vat by VAT"
+    " group.\"}";
 static const char k_list[] = "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/list\",\"params\":{}}";
 static const char k_call[] =
     "{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"tools/call\",\"params\":{\"name\":\"monthend\",\"arguments\":"
