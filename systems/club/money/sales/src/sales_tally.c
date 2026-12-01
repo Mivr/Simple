@@ -27,6 +27,7 @@ static void tally_complete(sales_night_t *night, const sales_kept_t *kept, int64
     night->card_cents += scale * kept->card_cents;
     night->other_pay_cents += scale * kept->other_cents;
     night->tip_cents += scale * kept->tip_cents;
+    sales_tally_time(night, kept, direction);
 }
 
 static void tally_open(sales_night_t *night, const sales_kept_t *kept, int64_t direction) {

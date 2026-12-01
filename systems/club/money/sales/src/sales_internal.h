@@ -22,4 +22,7 @@ sales_kept_t sales_kept_of(const sales_receipt_t *receipt);
 bool sales_kept_matches(const sales_kept_t *kept, const sales_receipt_t *receipt);
 void sales_tally_add(sales_night_t *night, const sales_kept_t *kept);
 void sales_tally_remove(sales_night_t *night, const sales_kept_t *kept);
+bool sales_split_register(uint8_t reg);
+uint32_t sales_split_row(uint8_t reg);
+void sales_tally_time(sales_night_t *night, const sales_kept_t *kept, int64_t direction);
 #endif

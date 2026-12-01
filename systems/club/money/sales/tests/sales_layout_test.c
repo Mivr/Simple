@@ -42,7 +42,7 @@ static void t_totals_mark_and_rejected_offsets_are_fixed(ctest_t *t) {
 }
 
 static void t_night_record_layout_is_fixed(ctest_t *t) {
-    CHECK_EQ_U64(t, sizeof(sales_night_t), 96);
+    CHECK_EQ_U64(t, sizeof(sales_night_t), 640);
     CHECK_EQ_U64(t, offsetof(sales_night_t, source), 4);
     CHECK_EQ_U64(t, offsetof(sales_night_t, totals_dropped), 5);
     CHECK_EQ_U64(t, offsetof(sales_night_t, receipts), 8);
@@ -58,6 +58,33 @@ static void t_night_record_layout_is_fixed(ctest_t *t) {
     CHECK_EQ_U64(t, offsetof(sales_night_t, other_pay_cents), 72);
     CHECK_EQ_U64(t, offsetof(sales_night_t, tip_cents), 80);
     CHECK_EQ_U64(t, offsetof(sales_night_t, open_cents), 88);
+    CHECK_EQ_U64(t, offsetof(sales_night_t, split), 96);
+    CHECK_EQ_U64(t, offsetof(sales_night_t, hours), 256);
+}
+
+static void t_split_and_hour_layouts_are_fixed(ctest_t *t) {
+    CHECK_EQ_U64(t, sizeof(sales_split_t), 40);
+    CHECK_EQ_U64(t, offsetof(sales_split_t, cash_cents), 0);
+    CHECK_EQ_U64(t, offsetof(sales_split_t, card_cents), 8);
+    CHECK_EQ_U64(t, offsetof(sales_split_t, other_cents), 16);
+    CHECK_EQ_U64(t, offsetof(sales_split_t, tip_cents), 24);
+    CHECK_EQ_U64(t, offsetof(sales_split_t, refund_cents), 32);
+    CHECK_EQ_U64(t, sizeof(sales_hour_t), 8);
+    CHECK_EQ_U64(t, offsetof(sales_hour_t, receipts), 0);
+    CHECK_EQ_U64(t, offsetof(sales_hour_t, reserved), 2);
+    CHECK_EQ_U64(t, offsetof(sales_hour_t, cents), 4);
+    CHECK_EQ_U64(t, sizeof(((sales_night_t *)0)->split), 160);
+    CHECK_EQ_U64(t, sizeof(((sales_night_t *)0)->hours), 384);
+    CHECK_EQ_U64(t, offsetof(sales_night_t, split[SALES_SPLIT_BAR][SALES_PART_AFTER_MIDNIGHT]), 216);
+    CHECK_EQ_U64(t, offsetof(sales_night_t, hours[SALES_SPLIT_BAR][0]), 448);
+}
+
+static void t_month_record_layout_is_fixed(ctest_t *t) {
+    CHECK_EQ_U64(t, sizeof(sales_month_t), 48);
+    CHECK_EQ_U64(t, offsetof(sales_month_t, cash_cents), 0);
+    CHECK_EQ_U64(t, offsetof(sales_month_t, refund_cents), 32);
+    CHECK_EQ_U64(t, offsetof(sales_month_t, nights), 40);
+    CHECK_EQ_U64(t, offsetof(sales_month_t, reserved), 44);
 }
 
 static void t_kept_record_layout_is_fixed(ctest_t *t) {
@@ -76,16 +103,16 @@ static void t_kept_record_layout_is_fixed(ctest_t *t) {
 }
 
 static void t_slice_layout_is_fixed(ctest_t *t) {
-    CHECK_EQ_U64(t, sizeof(sales_slice_t), 262176);
+    CHECK_EQ_U64(t, sizeof(sales_slice_t), 819232);
     CHECK_EQ_U64(t, offsetof(sales_slice_t, nights), 0);
-    CHECK_EQ_U64(t, offsetof(sales_slice_t, kept), 98304);
-    CHECK_EQ_U64(t, offsetof(sales_slice_t, taken_up_to_utc), 262144);
-    CHECK_EQ_U64(t, offsetof(sales_slice_t, n_nights), 262152);
-    CHECK_EQ_U64(t, offsetof(sales_slice_t, n_kept), 262156);
-    CHECK_EQ_U64(t, offsetof(sales_slice_t, kept_next), 262160);
-    CHECK_EQ_U64(t, offsetof(sales_slice_t, frozen_up_to_night), 262164);
-    CHECK_EQ_U64(t, offsetof(sales_slice_t, n_rejected), 262168);
-    CHECK_EQ_U64(t, offsetof(sales_slice_t, reserved), 262172);
+    CHECK_EQ_U64(t, offsetof(sales_slice_t, kept), 655360);
+    CHECK_EQ_U64(t, offsetof(sales_slice_t, taken_up_to_utc), 819200);
+    CHECK_EQ_U64(t, offsetof(sales_slice_t, n_nights), 819208);
+    CHECK_EQ_U64(t, offsetof(sales_slice_t, n_kept), 819212);
+    CHECK_EQ_U64(t, offsetof(sales_slice_t, kept_next), 819216);
+    CHECK_EQ_U64(t, offsetof(sales_slice_t, frozen_up_to_night), 819220);
+    CHECK_EQ_U64(t, offsetof(sales_slice_t, n_rejected), 819224);
+    CHECK_EQ_U64(t, offsetof(sales_slice_t, reserved), 819228);
 }
 
 static void t_type_table_is_valid(ctest_t *t) {
@@ -137,7 +164,7 @@ static void t_module_declares_one_fold_and_one_domain_reactor(ctest_t *t) {
     CHECK_EQ_U64(t, sales_module.n_types, 8);
     CHECK_EQ_U64(t, sales_module.n_folds, 1);
     CHECK_EQ_U64(t, sales_module.folds[0].slice, SALES_SLICE);
-    CHECK_EQ_U64(t, sales_module.folds[0].bytes, 262176);
+    CHECK_EQ_U64(t, sales_module.folds[0].bytes, 819232);
     CHECK_EQ_U64(t, sales_module.folds[0].n_in, 5);
     CHECK_EQ_U64(t, sales_module.n_reactors, 1);
     CHECK_EQ_U64(t, sales_module.reactors[0].n_in, 3);
@@ -161,6 +188,8 @@ CTEST_SUITE("sales_layout",
     {"receipt_offsets_are_fixed", t_receipt_offsets_are_fixed},
     {"totals_mark_and_rejected_offsets_are_fixed", t_totals_mark_and_rejected_offsets_are_fixed},
     {"night_record_layout_is_fixed", t_night_record_layout_is_fixed},
+    {"split_and_hour_layouts_are_fixed", t_split_and_hour_layouts_are_fixed},
+    {"month_record_layout_is_fixed", t_month_record_layout_is_fixed},
     {"kept_record_layout_is_fixed", t_kept_record_layout_is_fixed},
     {"slice_layout_is_fixed", t_slice_layout_is_fixed},
     {"type_table_is_valid", t_type_table_is_valid},

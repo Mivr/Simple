@@ -9,7 +9,7 @@
 #include "systems/club/base/hub/hub.h"
 
 enum {
-    MEMORY_BYTES = 2097152,
+    MEMORY_BYTES = 3145728,
     TEXT_CAP = 32768,
     ARENA_BYTES = 262144,
     LOG_RING = 1024,
