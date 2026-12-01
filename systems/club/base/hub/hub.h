@@ -11,8 +11,8 @@
 #include "systems/club/base/kit/kit.h"
 
 enum {
-    HUB_MAX_MODULES = 24,
-    HUB_MAX_TYPES = 256,
+    HUB_MAX_MODULES = 32,
+    HUB_MAX_TYPES = 320,
     HUB_MAX_FOLDS = 40,
     HUB_MAX_REACTORS = 40,
     HUB_MAX_READS = 320,

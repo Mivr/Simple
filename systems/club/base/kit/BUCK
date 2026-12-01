@@ -23,6 +23,8 @@ c_test(name = "kit_id_test", srcs = ["tests/kit_id_test.c"], deps = _TEST_DEPS)
 
 c_test(name = "kit_uuid_test", srcs = ["tests/kit_uuid_test.c"], deps = _TEST_DEPS)
 
+c_test(name = "kit_bases_test", srcs = ["tests/kit_bases_test.c"], deps = _TEST_DEPS)
+
 c_test(name = "kit_env_test", srcs = ["tests/kit_env_test.c"], deps = _TEST_DEPS)
 
 c_fuzz(name = "kit_uuid_fuzz", srcs = ["tests/kit_uuid_fuzz.c"], deps = _TEST_DEPS)

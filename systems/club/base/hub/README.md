@@ -10,8 +10,8 @@ no allocation, no recursion. The contract is `plan/wave2/platform.md` section 1 
 
 | Constant | Value | Meaning |
 |---|---|---|
-| `HUB_MAX_MODULES` | 24 | modules in one hub |
-| `HUB_MAX_TYPES` | 256 | rows of the composed type table, the 5 root rows included (also `RXW_MAX_TYPES`) |
+| `HUB_MAX_MODULES` | 32 | modules in one hub |
+| `HUB_MAX_TYPES` | 320 | rows of the composed type table, the 5 root rows included (also `RXW_MAX_TYPES`) |
 | `HUB_MAX_FOLDS` | 40 | module folds, one per module slice |
 | `HUB_MAX_SLICES` | 41 | runtime slices: module slices plus the hub's outbox slice |
 | `HUB_MAX_REACTORS` | 40 | module reactors |
@@ -46,7 +46,7 @@ its seven `uint16_t` fields are `RXW_NONE`, except `wiring.type` for `HUB_E_FANO
 
 | # | Code | When | `module` |
 |---|---|---|---|
-| 1 | `HUB_E_ARG` | `h` NULL; `modules` NULL with `n > 0`; `n > 24`; a module NULL; a table NULL with a count; a fold or reactor without `fn` or `name`, or a list NULL with a count | the module, else none |
+| 1 | `HUB_E_ARG` | `h` NULL; `modules` NULL with `n > 0`; `n > 32`; a module NULL; a table NULL with a count; a fold or reactor without `fn` or `name`, or a list NULL with a count | the module, else none |
 | 1 | `HUB_E_ARG` | some module has a fold and `mem` is NULL or not 64-aligned | none |
 | 2 | `HUB_E_ROOT` | a type id in `0x0F00..0x0FFF`; `CLUB_CALLED` in a fold or reactor `in`; a root id other than `CLUB_NET_WANTED` in `emits`; a fold slice or read in 60..63 | the module |
 | 3 | `HUB_E_SLICE_ID` | a fold slice or read of 64 or more | the module |

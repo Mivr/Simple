@@ -1,4 +1,4 @@
-/* Tests for rxwire.h: a wiring with exactly RXW_MAX_TYPES (256) rows (validate, error cases, index with exact storage
+/* Tests for rxwire.h: a wiring with exactly RXW_MAX_TYPES (320) rows (validate, error cases, index with exact storage
  * and canaries, lookups of ids that are not rows), and one row more refused. Public header only. */
 #include <stdlib.h>
 #include <stdint.h>
@@ -8,7 +8,7 @@
 #include "lib/rt/rxwire/rxwire.h"
 #include "ctest/ctest.h"
 
-#define MT 258u
+#define MT 322u
 #define MF 16u
 #define MR 64u
 #define POOL 4096u
@@ -277,21 +277,21 @@ static void t_full_index(ctest_t *t) {
     index_full(t, &g_a);
 }
 
-/* The limit is 256 rows: 256 are valid and indexed, 257 are not well formed (RXW_ARG, index size 0, no index). */
-static void t_full_limit_256(ctest_t *t) {
+/* The limit is 320 rows: 320 are valid and indexed, 321 are not well formed (RXW_ARG, index size 0, no index). */
+static void t_full_limit_320(ctest_t *t) {
     rxwire_report_t r;
     rx_index_t ix = {NULL};
     rx_consumers_t c;
-    CHECK_EQ_U64(t, RXW_MAX_TYPES, 256);
+    CHECK_EQ_U64(t, RXW_MAX_TYPES, 320);
     mk_full(&g_a, 0, 2, false);
-    CHECK_EQ_U64(t, g_a.w.n_types, 256);
+    CHECK_EQ_U64(t, g_a.w.n_types, 320);
     CHECK(t, rxwire_well_formed(&g_a.w));
     expect(t, &g_a, RXW_OK, &r);
     check_rep(t, &r, RXW_OK, NO, NO, NO, NO, NO, 2, 1);
-    CHECK_EQ_U64(t, rxwire_index_bytes(&g_a.w), 3096); /* round_up_8(16 + 10 * 256 + 2 * (256 + 1)) */
+    CHECK_EQ_U64(t, rxwire_index_bytes(&g_a.w), 3864); /* round_up_8(16 + 10 * 320 + 2 * (320 + 1)) */
     index_full(t, &g_a);
-    fx_type(&g_a, rid(256), EV_DURABLE);
-    CHECK_EQ_U64(t, g_a.w.n_types, 257);
+    fx_type(&g_a, rid(320), EV_DURABLE);
+    CHECK_EQ_U64(t, g_a.w.n_types, 321);
     CHECK(t, !rxwire_well_formed(&g_a.w));
     expect(t, &g_a, RXW_ARG, &r);
     check_rep(t, &r, RXW_ARG, NO, NO, NO, NO, NO, 0, NO);
@@ -306,4 +306,4 @@ CTEST_SUITE("rxwire_full",
     {"full_valid_at_bound_from_row0", t_full_valid_at_bound_from_row0},
     {"full_errors", t_full_errors},
     {"full_index", t_full_index},
-    {"full_limit_256", t_full_limit_256})
+    {"full_limit_320", t_full_limit_320})
