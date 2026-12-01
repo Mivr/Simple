@@ -32,4 +32,8 @@ int32_t eutime_month_days(int32_t month_first);
 int32_t eutime_weekday(int32_t day);
 
 int32_t eutime_week_monday(int32_t day);
+
+bool eutime_month_from_text(core_str_t text, int32_t *month_first);
+
+size_t eutime_month_to_text(int32_t month_first, char *out, size_t cap);
 #endif

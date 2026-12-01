@@ -22,6 +22,8 @@ A day is a count of days since 1970-01-01 (`int32_t`); day 0 is 1970-01-01 and d
 | `eutime_month_days(month_first)` | the number of days in the month, 28 to 31 | `month_test` |
 | `eutime_weekday(day)` | 0 Monday, 1 Tuesday .. 6 Sunday | `week_test` |
 | `eutime_week_monday(day)` | the Monday on or before `day`, at most 6 days earlier | `week_test` |
+| `eutime_month_from_text(text, &month_first)` | true and `*month_first` set for exactly `YYYY-MM` | `month_text_test` |
+| `eutime_month_to_text(month_first, out, cap)` | writes 7 bytes `YYYY-MM`, no NUL, returns 7 | `month_text_test` |
 
 `eutime_local_to_utc`:
 
@@ -43,6 +45,12 @@ like a Monday: check the range first where it matters.
 - Results may fall just outside the range: `eutime_month_next` of December 2099 is 47482 (2100-01-01), and
   `eutime_week_monday` of 2000-01-01 or 2000-01-02 is 10952 (1999-12-27). Both are ordinary eutime days.
 - A month is a calendar month of local days; a week runs Monday to Sunday.
+- `eutime_month_from_text` accepts exactly 7 bytes `YYYY-MM`: ASCII digits, `-` at offset 4, month 01 to 12,
+  year 2000 to 2099. Anything else (other length, sign, space, other separator, month 00 or 13, 1999-12,
+  2100-01, a NULL `month_first` or a NULL text pointer) returns false and leaves `*month_first` untouched. It
+  reads only `text.len` bytes.
+- `eutime_month_to_text` writes the month of any day in the range, so a mid-month day prints its month. It
+  returns 0 and writes nothing when `out` is NULL, `cap < 7`, or the day is outside the range.
 
 ## Text
 
