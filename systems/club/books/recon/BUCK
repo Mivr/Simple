@@ -1,4 +1,4 @@
-load("@gate//rules:c.bzl", "c_library")
+load("@gate//rules:c.bzl", "c_library", "c_test")
 
 c_library(
     name = "recon",
@@ -20,4 +20,48 @@ c_library(
         "//systems/club/money/ledger:ledger",
     ],
     visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "rcfx",
+    srcs = ["tests/rcfx.c", "tests/rcfx_run.c"],
+    headers = ["tests/rcfx.h"],
+    deps = ["//lib/fmt/eutime:eutime"],
+    exported_deps = [":recon", "//systems/club/books/monthend:monthend"],
+)
+
+c_test(name = "recon_layout_test", srcs = ["tests/recon_layout_test.c"], deps = [":rcfx"])
+
+c_test(name = "recon_member_test", srcs = ["tests/recon_member_test.c"], deps = [":rcfx"])
+
+c_test(name = "recon_usable_test", srcs = ["tests/recon_usable_test.c"], deps = [":rcfx"])
+
+c_test(name = "recon_cases_test", srcs = ["tests/recon_cases_test.c"], deps = [":rcfx"])
+
+c_test(name = "recon_balance_test", srcs = ["tests/recon_balance_test.c"], deps = [":rcfx"])
+
+c_test(name = "recon_month_test", srcs = ["tests/recon_month_test.c"], deps = [":rcfx"])
+
+c_test(name = "recon_text_test", srcs = ["tests/recon_text_test.c"], deps = [":rcfx"])
+
+c_test(name = "recon_capacity_test", srcs = ["tests/recon_capacity_test.c"], deps = [":rcfx"])
+
+c_test(
+    name = "recon_model_test",
+    srcs = ["tests/recon_model_test.c"],
+    deps = [":rcfx", "//lib/fmt/eutime:eutime"],
+)
+
+c_test(name = "recon_replay_test", srcs = ["tests/recon_replay_test.c"], deps = [":rcfx"])
+
+c_test(
+    name = "recon_hub_test",
+    srcs = ["tests/recon_hub_test.c"],
+    deps = [
+        ":rcfx",
+        "//systems/club/bank/cardpay:cardpay",
+        "//systems/club/base/hub:hub",
+        "//systems/club/money/sales:sales",
+        "//systems/club/notify/alerts:alerts",
+    ],
 )
