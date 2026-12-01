@@ -1,4 +1,4 @@
-load("@gate//rules:c.bzl", "c_library")
+load("@gate//rules:c.bzl", "c_library", "c_test")
 
 c_library(
     name = "monthcheck",
@@ -24,3 +24,25 @@ c_library(
     ],
     visibility = ["PUBLIC"],
 )
+
+c_library(
+    name = "mcfx",
+    srcs = ["tests/mcfx.c", "tests/mcfx_books.c", "tests/mcfx_night.c", "tests/mcfx_scene.c"],
+    headers = ["tests/mcfx.h"],
+    deps = ["//lib/fmt/eutime:eutime", "//lib/ds/textparts:textparts"],
+    exported_deps = [":monthcheck", "//systems/club/notify/alerts:alerts"],
+)
+
+c_test(name = "monthcheck_states_test", srcs = ["tests/monthcheck_states_test.c"], deps = [":mcfx"])
+
+c_test(name = "monthcheck_fiscal_test", srcs = ["tests/monthcheck_fiscal_test.c"], deps = [":mcfx"])
+
+c_test(name = "monthcheck_money_test", srcs = ["tests/monthcheck_money_test.c"], deps = [":mcfx"])
+
+c_test(name = "monthcheck_people_test", srcs = ["tests/monthcheck_people_test.c"], deps = [":mcfx"])
+
+c_test(name = "monthcheck_figures_test", srcs = ["tests/monthcheck_figures_test.c"], deps = [":mcfx"])
+
+c_test(name = "monthcheck_watch_test", srcs = ["tests/monthcheck_watch_test.c"], deps = [":mcfx"])
+
+c_test(name = "monthcheck_replay_test", srcs = ["tests/monthcheck_replay_test.c"], deps = [":mcfx"])
