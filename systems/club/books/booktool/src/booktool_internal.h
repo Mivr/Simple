@@ -10,6 +10,7 @@
 #include "lib/fmt/jdom/jdom.h"
 #include "systems/club/books/booktool/booktool.h"
 #include "systems/club/books/monthend/monthend.h"
+#include "systems/club/people/people/people.h"
 
 enum {
     BOOKTOOL_ARG_NAME_SHOWN = 64,
@@ -46,6 +47,13 @@ typedef struct {
 } booktool_result_t;
 
 typedef struct {
+    uint16_t command;
+    uint16_t fact;
+    uint32_t owner;
+    uint8_t field;
+} booktool_text_target_t;
+
+typedef struct {
     booktool_object_t object;
     uint8_t reason;
     uint8_t account;
@@ -63,6 +71,12 @@ typedef struct {
     const bankbook_slice_t *book;
     const monthend_slice_t *months;
     const invoices_slice_t *invoices;
+    const recon_slice_t *recon;
+    const ledger_slice_t *ledger;
+    const ledger_texts_t *ledger_texts;
+    const invoices_texts_t *invoice_texts;
+    const payreq_slice_t *requests;
+    const people_slice_t *people;
     int64_t now_utc;
     int32_t today;
 } booktool_run_t;
@@ -86,6 +100,7 @@ void booktool_put_account_line(core_buf_t *text, const booktool_run_t *run, uint
 void booktool_put_words(core_buf_t *text, const booktool_run_t *run, const booktool_refusal_t *refusal);
 bool booktool_refuse(core_buf_t *text, const booktool_run_t *run, const booktool_refusal_t *refusal);
 bool booktool_refuse_with(core_buf_t *text, const char *words);
+bool booktool_close_refusal(core_buf_t *text, size_t start);
 bool booktool_not_recorded(core_buf_t *text, const char *done);
 
 bool booktool_args_object(const json_value_t *args, core_buf_t *text);
@@ -119,6 +134,8 @@ bool booktool_fact(const booktool_ctx_t *ctx, const booktool_result_t *result, u
                    size_t bytes);
 bool booktool_send_text(booktool_ctx_t *ctx, uint32_t line, uint8_t field, core_str_t value,
                         booktool_result_t *stopped);
+bool booktool_send_parts(booktool_ctx_t *ctx, const booktool_text_target_t *target, core_str_t value,
+                         booktool_result_t *stopped);
 bool booktool_ref_of(core_str_t text, uint8_t ref[BANKBOOK_REF_BYTES]);
 int32_t booktool_first_closed_month(const booktool_run_t *run, int32_t from_day, int32_t to_day);
 
@@ -126,10 +143,22 @@ bool booktool_list_accounts(booktool_run_t *run, const json_value_t *args, core_
 bool booktool_set_account(booktool_run_t *run, const json_value_t *args, core_buf_t *text);
 bool booktool_submit_statement(booktool_run_t *run, const json_value_t *args, core_buf_t *text);
 bool booktool_submit_lines(booktool_run_t *run, const json_value_t *args, core_buf_t *text);
+bool booktool_list_lines(booktool_run_t *run, const json_value_t *args, core_buf_t *text);
+bool booktool_suggest(booktool_run_t *run, const json_value_t *args, core_buf_t *text);
+bool booktool_apply(booktool_run_t *run, const json_value_t *args, core_buf_t *text);
+bool booktool_match(booktool_run_t *run, const json_value_t *args, core_buf_t *text);
+bool booktool_unmatch(booktool_run_t *run, const json_value_t *args, core_buf_t *text);
+bool booktool_void(booktool_run_t *run, const json_value_t *args, core_buf_t *text);
 
 bool booktool_serve(void *ctx, const json_value_t *args, core_buf_t *text, bool *is_error, booktool_body_t body);
 bool booktool_accounts_tool(void *ctx, const json_value_t *args, core_buf_t *text, bool *is_error);
 bool booktool_set_account_tool(void *ctx, const json_value_t *args, core_buf_t *text, bool *is_error);
 bool booktool_submit_statement_tool(void *ctx, const json_value_t *args, core_buf_t *text, bool *is_error);
 bool booktool_submit_lines_tool(void *ctx, const json_value_t *args, core_buf_t *text, bool *is_error);
+bool booktool_lines_tool(void *ctx, const json_value_t *args, core_buf_t *text, bool *is_error);
+bool booktool_suggest_tool(void *ctx, const json_value_t *args, core_buf_t *text, bool *is_error);
+bool booktool_apply_tool(void *ctx, const json_value_t *args, core_buf_t *text, bool *is_error);
+bool booktool_match_tool(void *ctx, const json_value_t *args, core_buf_t *text, bool *is_error);
+bool booktool_unmatch_tool(void *ctx, const json_value_t *args, core_buf_t *text, bool *is_error);
+bool booktool_void_tool(void *ctx, const json_value_t *args, core_buf_t *text, bool *is_error);
 #endif

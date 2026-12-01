@@ -31,6 +31,7 @@ c_library(
     name = "btfx",
     srcs = [
         "tests/btfx.c",
+        "tests/btfx_docs.c",
         "tests/btfx_world.c",
     ],
     headers = ["tests/btfx.h"],
@@ -76,6 +77,16 @@ c_test(name = "booktool_statement_test", srcs = ["tests/booktool_statement_test.
 c_test(name = "booktool_lines_test", srcs = ["tests/booktool_lines_test.c"], deps = _TEST_DEPS)
 
 c_test(name = "booktool_coverage_test", srcs = ["tests/booktool_coverage_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "booktool_match_examples_test", srcs = ["tests/booktool_match_examples_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "booktool_match_args_test", srcs = ["tests/booktool_match_args_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "booktool_match_test", srcs = ["tests/booktool_match_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "booktool_suggest_test", srcs = ["tests/booktool_suggest_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "booktool_unmatch_void_test", srcs = ["tests/booktool_unmatch_void_test.c"], deps = _TEST_DEPS)
 
 c_fuzz(
     name = "booktool_fuzz",
