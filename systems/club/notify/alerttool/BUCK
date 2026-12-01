@@ -41,6 +41,8 @@ c_test(name = "alerttool_args_test", srcs = ["tests/alerttool_args_test.c"], dep
 
 c_test(name = "alerttool_line_test", srcs = ["tests/alerttool_line_test.c"], deps = _TEST_DEPS)
 
+c_test(name = "alerttool_subject_test", srcs = ["tests/alerttool_subject_test.c"], deps = _TEST_DEPS)
+
 c_test(name = "alerttool_mark_test", srcs = ["tests/alerttool_mark_test.c"], deps = _TEST_DEPS)
 
 c_test(name = "alerttool_paging_test", srcs = ["tests/alerttool_paging_test.c"], deps = _TEST_DEPS)
