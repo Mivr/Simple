@@ -161,6 +161,10 @@ position has that role and which covers at least 30 minutes of the hour. Rules: 
 ≥ ⌈receipts / 45⌉), `TURNOVER` (night bar turnover ÷ declared bar staff-hours ≤ 300.00 EUR). `contracts_coverage_t`
 holds per register the 24 hours (receipts, cents, declared staff, not-declared staff), the first failing hour per
 rule, the turnover per staff-hour, and `ok`. Not-declared staff is counted and shown, never used for the rules.
+S4 holds only the receipts `clubd` mirrors (the Daisy tills through I-Cash). Hours whose sales were rung on a Datecs
+device are invisible to these rules until a later wave mirrors Datecs receipts (wave4 question 14); `labour.coverage`
+says "Datecs receipts not counted" for a night of a month in which a Datecs device of that register was active
+(`fiscal_active`), so a reader does not take a quiet hour for a fact.
 
 ### 4.8 The watch `contracts_watch`
 
@@ -184,7 +188,8 @@ Fold `contracts_fold`; reactors `contracts_react` (rank domain, `max_emit` 1) an
 ### 5.1 Common rules
 
 As books.md 7.1. Toolset name `labour`. Slices: `CONTRACTS_SLICE`, `SHIFTS_SLICE`, `CLUB_SLICE_CALENDAR`,
-`SALES_SLICE`, `CLUB_SLICE_PEOPLE`. Missing: `the labour tools are not available.`. People by name and id. Hours as
+`SALES_SLICE`, `CLUB_SLICE_PEOPLE`, and `FISCAL_SLICE` when present (only for the "Datecs receipts not counted"
+note; absent, no note). Missing: `the labour tools are not available.`. People by name and id. Hours as
 `H:MM`. Extra argument errors: `person: give a person id or name from people.`, `kind: give part_time, full_time, owner
 or civil.`, `role: give bar, door or none.`, `daily_hours: give hours from 1 to 8 in quarter hours.`,
 `reference_months: give 0 to 4.`, `part: give schedule or hours.`. A range is at most 4 months (`report`) or 31 nights

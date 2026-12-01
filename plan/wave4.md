@@ -3,6 +3,10 @@
 *2026-12-01 · T400-design · orchestrator document · status: design for the owner's review, not yet split into
 tasks by the lead*
 
+*Revised 2026-12-01: five fiscal devices of two vendors (two Datecs outside the I-Cash mirror, three Daisy
+SmartPro tills inside it); Datecs month figures come automatically from the journals already collected (sections 5,
+12, 13, rulings 12, questions 3 and 14–18, task 9d; close.md 4).*
+
 Waves 2 and 3 made `clubd` mirror the till, the cash book, the shifts, Viva's card money and the supplier invoices.
 Wave 4 turns those mirrors into the **papers the accountant needs every month**, and into two management views the
 owner asked for: the month's profit and loss (the accounting one and the real one) and the labour records.
@@ -49,7 +53,7 @@ A **month** M is a calendar month in local time. What belongs to M (ruling 4):
 |---|---|
 | bank line | its booking day |
 | statement | every day it covers |
-| fiscal report | the calendar month it is printed for |
+| fiscal report | the calendar month it is printed for (a Z sum: the Z reports dated in the month) |
 | fiscal sales (receipts) | the local calendar day of completion (the fiscal day: devices close a Z report at 23:59:59) |
 | cash ledger entry, cash count, shift, bar night | the night's start date |
 | invoice | its tax event date, else its issue date |
@@ -60,7 +64,7 @@ unless a person waives it with a reason.
 | # | Step | Who | How it enters | Done when | Blocks | Target day (of M+1) |
 |---|---|---|---|---|---|---|
 | 1 | Bank statements | owner downloads; reader imports | statement files into the Drive month folder; the reader parses them and calls `books.submit_statement` / `submit_lines`; a person may type a short one | every account active in M is covered day by day for its active days, balances chain, every statement has its file attached | yes (`STATEMENTS`) | 3rd |
-| 2 | Fiscal reports | owner prints or exports on each device, scans | the two report files into the Drive month folder; the reader (or a person) enters the figures with `monthend.submit_fiscal_report` | every device active in M has both reports with a file, and the figures agree with the mirrored receipts within 1.00 EUR (or a person accepts the difference) | yes (`FISCAL`) | 8th (stornos for operator error are allowed until the 7th, Н-18 art. 31(4)) |
+| 2 | Fiscal reports | Datecs: automatic; Daisy: owner prints on each device, scans | Datecs: the month summary sums the stored Z journals and the reader submits it; Daisy: the two report scans into the Drive month folder, the reader (or a person) enters the figures; both with `monthend.submit_fiscal_report` | every device active in M has both reports; a Daisy's figures agree with the mirrored receipts within 1.00 EUR, a Datecs's Z numbers continue without a gap (or a person accepts the difference) | yes (`FISCAL`) | 8th (stornos for operator error are allowed until the 7th, Н-18 art. 31(4)) |
 | 3 | Paper invoices | staff scan | the office scanner into the Drive inbox; the wave 3 reader reads them | a person confirms "all paper invoices of M are scanned", and every invoice file is read (no file `new` or `unreadable`, no field waiting for a check) | yes (`PAPER_SCANNED`, `INVOICES`) | 5th |
 | 4 | Bank matching | agent proposes, person confirms | `books.suggest`, `books.apply_suggestions`, `books.match` | every bank line booked in M is fully allocated in balanced matches | yes (`BANK_MATCHED`) | 9th |
 | 5 | Cash book | staff count; person explains | `cash.count` on the last night of M (exists); `books.match` for each cash entry taken out | a count exists for the last night of M or later, and every cash entry taken out in M is allocated (to an invoice, a documented reason, or **undocumented**) | yes (`CASH`) | 9th |
@@ -99,9 +103,11 @@ booktool   (family `books`)     statements in, lines, matching, suggestions
 closetool  (family `monthend`)  checklist, fiscal reports, profit and loss, export, close
 labourtool (family `labour`)    contracts, labour report, coverage, schedule approval, export
 
-outside clubd (private repository):
-  papers reader = the wave 3 invoice reader, extended: statement files and fiscal report scans
+outside clubd:
+  papers reader = the wave 3 invoice reader, extended: statement files, fiscal report scans, Datecs month summaries
   pack program  = a subcommand of the reader: builds the accountant's package from `monthend.export` and the mirror
+  fiscal-month  = the Datecs month summary (close.md 4.5): sums the Z journals the existing collector stored;
+                  no device access
 ```
 
 - **books** is a new subsystem: it keeps what the month's papers say and how money is explained. It reads the
@@ -152,7 +158,8 @@ Counted on `main` today (2026-12-01, from the module tables): 199 event types of
 | **Paysera** business account | PDF and XLS from the web bank (Paysera's own page); ISO 20022 XML per a third-party FAQ (unverified); a Wallet API with a statements scope that Paysera support must grant; PSD2 access needs a licensed provider | **file import**: the owner downloads; the papers reader parses the XLS (or XML when offered) and attaches the PDF | **no API integration**: the account closes soon, and the API needs credentials granted by support. Download every month of history in PDF and the machine-readable format **before** asking to close (section 7.1) |
 | **Viva** wallet | portal: monthly account statement (PDF, XLS), MT940, "Wallet Transactions" report (Excel, also offered as CSV); API `accounttransactions/Search` needs Data Services access, which the venue's credentials do not have today (`invalid_scope`) | **file import** of the Wallet Transactions export (CSV or XLSX), the PDF attached; card-sale credits and their per-sale fees are summed per day (ruling 6) | when Data Services is granted, the wave 3 adapter's `ACCOUNT_TXNS` operation can feed the same `bankbook` lines (task T41x-vivalines, later) |
 | **another bank** active in a month | camt.053 or MT940 preferred, then CSV/XLS, then PDF | file import, or typed by a person for a few lines (`source` typed) | the account registry has open and close days (section 7) |
-| **fiscal device** reports, two per device per month | the device prints a short periodic fiscal-memory report (Н-18 appendix 1, section III item 7) and the POS reports by payment type; Н-18 requires no monthly report from a bar any more (art. 41 is for fuel systems) but the accountant uses them | the owner prints (or exports from I-Cash) on or after the 8th, scans into Drive; the reader extracts about ten figures with the same two-extractor scheme as invoices and submits them; a person checks flagged figures | `clubd` compares each figure with the receipts it mirrors (S3) and shows differences |
+| **Datecs** fiscal devices (2 today: door, bar), two reports per month | every receipt and every daily Z report is a document the device serves by number over its LAN API; the existing collectors already pull them with GET requests only and keep the raw journals (section 13). A Z journal holds the day's payment types (cash, card) and turnover, rate and VAT per group, so the month's two reports are the sum of its Z reports; a periodic report a person prints also lands in the journal | **automatic, no device access**: `fiscal-month` (close.md 4.5) reads the stored journals and writes a month summary per device; the reader submits it as `zsum` (and a printed periodic report as `printed`) | `clubd` does **not** mirror Datecs receipts (they never pass through I-Cash): the check is the Z sum itself, Z numbers continuing from the previous month, and a printed report agreeing with the sum |
+| **Daisy SmartPro** fiscal devices (3 today: door, bar, a third), two reports per month | the device prints a short periodic fiscal-memory report (Н-18 appendix 1, section III item 7; VAT groups, not payment types) and, if its menu offers one, a report by payment type for a range; I-Cash's client API has no report method and its back office reports come from its own records; no Daisy protocol client exists | **scan**: the owner prints on or after the 8th, scans into Drive; the reader extracts about ten figures with the same two-extractor scheme as invoices and submits them as `printed`; a person checks flagged figures | `clubd` compares each figure with the receipts it mirrors from I-Cash (S3) per register kind and shows differences |
 | **paper invoices** | scans and phone photos | wave 3 unchanged: Drive inbox, the reader | the month checklist adds the person's confirmation that the paper pile of M is scanned |
 | **cash** | the cash ledger (wave 2) | unchanged; each cash entry taken out is explained in `recon` | undocumented expenses are cash (or bank) money explained as `undocumented` |
 | **shifts** | `staff/shifts` (wave 2) | unchanged; times fixed by the manager become the attendance | labour contracts are new (`contracts`) |
@@ -220,8 +227,10 @@ fee taken from us is `+`.
 1. **Before asking Paysera to close**: the owner downloads every month since the account opened, as PDF and as XLS
    (and ISO 20022 XML if the statement page offers it), into the Drive month folders, next to the statements already there. Ask Paysera support in writing whether statements stay available after closing (the
    closing guide says nothing; research section A3).
-2. Move the balance to the main account (an own transfer: two lines, one match) and close.
-3. In `clubd`: `books.set_account` with `closed_date` = the day of closing. The last statement must end on that day
+2. Move every payment that still arrives there first: the door Datecs device's card terminal settles into this
+   account (question 18).
+3. Move the balance to the main account (an own transfer: two lines, one match) and close.
+4. In `clubd`: `books.set_account` with `closed_date` = the day of closing. The last statement must end on that day
    with a closing balance of 0.00; otherwise the month shows "closed account not at zero".
 
 ### 7.2 The rule
@@ -239,7 +248,7 @@ that is opened again is a new account (new id, same IBAN allowed).
 
 | Line | Source | Basis |
 |---|---|---|
-| sales, net of VAT | fiscal report figures per device (groups Б and Г net of their VAT); where a report is missing, the mirrored receipts (labelled so) | fiscal days of M |
+| sales, net of VAT | fiscal report figures per device, all vendors (`fiscal_register_month`: Daisy printed reports, Datecs Z sums; turnover of groups Б, В, Г net of the VAT their printed rates give); where a Daisy report is missing, the mirrored receipts (labelled so) | fiscal days of M |
 | tips collected (group А) | fiscal group А (the tip line) | shown apart, not as sales: tips are passed to staff (owner's question 6) |
 | purchases by class | invoices of M (net when the company is VAT registered, gross otherwise; credit notes negative), grouped by the supplier's class (`monthend.set_supplier_class`, by EIK; unclassified shown as such) | tax event date |
 | fees | bank lines explained `fee` | booking day |
@@ -280,7 +289,8 @@ not also a cash expense). Money explained by an invoice is not an expense line o
 - `labour.report`: per person per week: shifts with start and end, hours, night hours, converted hours, rest
   gaps; per reference period: norm, worked, idle time or excess; findings with the rule broken.
 - `labour.coverage`: per night: turnover and receipts per hour (from S4), the declared staff on shift per hour, and
-  the staffing rule below.
+  the staffing rule below. S4 holds the receipts `clubd` mirrors (the Daisy tills through I-Cash); receipts rung on
+  a Datecs device are not counted until a later wave mirrors them (question 14), and the report says so.
 - `labour.export`: the named schedule and the attendance of the declared staff for a month, as CSV for the package.
 
 ### 9.3 The staffing rule (the owner's call; proposed)
@@ -338,7 +348,7 @@ Who calls what: the papers reader calls `books.submit_statement`, `books.submit_
 in may call every action, as today; the owner's view (`pnl` with `view` `real`) is not restricted by the server
 (owner's question 11).
 
-## 12. Outside `clubd` (private repository)
+## 12. Outside `clubd` (private repository, and the Datecs month summary)
 
 **Papers reader** (extension of the wave 3 invoice reader, same identity, same timer):
 
@@ -352,7 +362,15 @@ in may call every action, as today; the owner's view (`pnl` with `view` `real`) 
    local extractors, checks them (groups add up to the total; VAT of Б = 20/120 of its turnover within a cent; cash
    + card + other = total), submits them with the fields that disagree flagged; a person confirms those in
    `monthend.fiscal`.
-4. Never writes to Drive and never deletes. Its tests use invented files.
+4. Datecs month summaries: reads the `datecs-<serial>-<YYYY-MM>.json` files `fiscal-month` wrote (close.md 4.5),
+   maps each serial to its device with `monthend.devices`, and submits both kinds with `source` `zsum` (and the
+   printed periodic report, when present, with `source` `printed` and no file). It refuses a summary whose device is
+   unknown or is a mirrored one.
+5. Never writes to Drive and never deletes. Its tests use invented files.
+
+**Datecs month summary** (`fiscal-month`, close.md 4.5): runs on the workstation that already pulls the Datecs
+journals, after the collector's pull, from the 1st of M+1 (and again on demand). It reuses the proven parser and
+grammar; it never talks to a device, never prints, and logs counts only.
 
 **Pack program** (`./run.sh pack YYYY-MM`): refuses an open month; calls `monthend.export` for each part (CSV, paged)
 and copies the source files from its read-only mirror by the Drive ids `clubd` holds; writes the package under
@@ -364,7 +382,8 @@ and copies the source files from its read-only mirror by the Drive ids `clubd` h
   00-manifest.txt                        what is inside: counts, sums, the close fingerprint, open items (none when closed)
   01-bank/<label>-<YYYY-MM>.pdf          statement files as downloaded (original names listed in the manifest)
   01-bank/bank-lines-<YYYY-MM>.csv       every line of every account, with its match (invoice numbers, reason)
-  02-fiscal/<label>-payments-<YYYY-MM>.pdf, <label>-vat-<YYYY-MM>.pdf
+  02-fiscal/<label>-payments-<YYYY-MM>.pdf, <label>-vat-<YYYY-MM>.pdf   Daisy scans
+  02-fiscal/<label>-z-<YYYY-MM>.txt      Datecs: the month's Z journals (and a printed periodic report), from fiscal-month
   02-fiscal/fiscal-<YYYY-MM>.csv         per device: VAT groups, payment types, the receipts cross-check
   03-purchases/<YYYY-MM-DD>-<EIK>-<number>.<ext>   the month's invoice files, renamed
   03-purchases/purchases-<YYYY-MM>.csv   invoice register: number, dates, supplier, EIK, net, VAT, gross, currency, how paid
@@ -403,6 +422,11 @@ The ones the design rests on:
 | Contracts go into the Employment Register (since 01.06.2025, replaces the art. 62(5) notice) | КТ art. 62(3) | yes |
 | No legal staff-to-turnover ratio | research D6 | yes (absence) |
 | I-Cash is made by Online Services Ltd; its period and operator reports exist on the device; archive or export to accountants not documented | icash.bg | **unverified** beyond that |
+| I-Cash's client API (24 methods: catalogue, operations, documents) has no fiscal report method; its back office reports sales, items, stock, margin and payment methods from its own records; the КЛЕН can be extracted by the device's service provider | I-Cash API PDF (private notes); icash.bg/faq | yes |
+| No public protocol or report documentation found for the Daisy SmartPro; Daisy's PC protocol is documented for other models (FX 1300) by integrators | web search, 2026-12-01 | **unverified** for SmartPro |
+| Datecs BlueCash Fiscal Service API v3: `GET /status`, `GET /documents-by-date`, `GET /document-info?number=` (any document with its journal), `GET /fiscalday?number=` (one Z day from fiscal memory: gross by tax group, read only); `POST /fiscalday` closes the day (Z) and `periodical-report`, `periodicalreports`, `fm-reports-print` print | the owner's data-ingestion repository (API notes, Postman collections) | yes (in daily use) |
+| Proven Datecs code, read only: two collectors that gap-fill documents by number over GET (a Python one in daily use by the staff bot; a Rust one with a typed four-GET client, at most 2 requests in flight, a structural guard against POST and print routes, a simulator, and a parser of sales, Z, X and periodic reports with payment and VAT lines, tested on anonymised real fixtures); reconciliation: receipt lines = receipt total, receipts = Z turnover, Viva card = fiscal card per night | data-ingestion; the club-apps repository (tasks T162–T169, T175 merged) | yes; the Rust collector is not yet run unattended against the real devices |
+| Datecs Z journals print payment lines (cash in EUR, debit card) and, per group, rate, turnover and VAT; the devices are programmed А 0 %, Б 20 %, В 20 %, Г 9 %; 2026 Z reports carry turnover only in А and Б | the stored journals (counts only) | yes |
 
 ## 14. Rulings
 
@@ -431,6 +455,8 @@ The ones the design rests on:
 11. **Wave 3 links are kept in step by `booktool`**, using existing commands (`invoices.set_payment` with
     `INVOICES_PAID_BY_LEDGER` or `INVOICES_PAID_ELSEWHERE`, `payreq.mark_paid`). No wave 3 module changes in wave 4
     except `sales` (S3, S4).
+12. **No wave 4 program talks to a fiscal device.** Datecs figures come from the journals the existing collector
+    already stores; nothing prints a report, and nothing sends a POST to a device. Daisy figures come from scans.
 
 ## 15. Open questions for the owner (each with a recommendation)
 
@@ -439,9 +465,11 @@ The ones the design rests on:
 2. **Other accounts.** Which other accounts were active since the start of the books (a bank, the Viva BGN wallet)?
    *Recommended: register every one with its open and close days; the empty BGN wallet gets a zero statement per
    month or a standing waiver.*
-3. **Fiscal reports.** Can the bar and door devices (or the I-Cash back office) print or export a report by payment
-   type for a whole month? *Recommended: try once on the device; if not, the accountant accepts the per-day
-   payment sums the package's `fiscal` CSV adds up from the receipts.*
+3. **Daisy fiscal reports.** Can the Daisy SmartPro tills print a periodic fiscal-memory report for a date range,
+   and a report by payment type for a range? *Recommended: try once on each device on the 8th; if there is no
+   payment-type report, waive the payments report per Daisy device (close.md 5.1) and the accountant takes the
+   payment split the package's `fiscal` CSV adds up from the mirrored receipts.* For the Datecs devices the Z sums
+   give both reports with nothing printed.
 4. **VAT registration.** Is the company VAT registered? *Recommended: assume yes (the supplier invoices it receives
    carry its BG VAT number, and receipts carry 20 % in group Б); purchases count net of VAT in the accounting P&L.*
 5. **Cash without documents in the package.** The cash book the accountant keeps will not equal the counted cash.
@@ -465,6 +493,25 @@ The ones the design rests on:
 13. **Summarised working time.** Is СИРВ introduced by order and in the internal rules, and with which reference
     period? *Recommended: yes, 1 month (simplest to check and to plan); confirm with the accountant, who does
     payroll.*
+14. **Datecs receipts in `clubd`.** Datecs sales reach the P&L and the fiscal check only as month sums; nights,
+    the staffing rule and the cash-to-receipts views see the Daisy tills only. *Recommended: accept for wave 4; if
+    the Datecs devices stay in use after the move to the Daisy tills, a later wave mirrors their receipts into
+    `sales` from the same stored journals.*
+15. **Which Datecs collector feeds the summary.** The Python pull the staff bot uses daily, or the Rust collector
+    (typed GET-only client, structural guard, simulator-tested, not yet run unattended on the real devices)?
+    *Recommended: the summary reads whichever store is current (same file layout); keep the daily pull until the
+    orchestrator has run the Rust collector on the real devices, then switch.*
+16. **The printed Datecs periodic report.** Does the accountant want the device's own periodic report on paper, or
+    do the Z sum and the Z journals in the package do? *Recommended: the Z sum and journals; if a printed one is
+    wanted, a person prints it from the device menu (it then enters automatically from the journal). Wave 4 code
+    never prints.*
+17. **The third Daisy till and retired devices.** Is the third till fiscalised and in use? Are the Datecs devices
+    staying, and until when? *Recommended: register every fiscalised device with its first day; a device not used
+    in a month still needs its reports (a zero periodic report, or a zero Z sum) or a waiver; set `to_date` only
+    when the device is deregistered.*
+18. **The door Datecs card terminal and Paysera.** The door device's built-in card terminal settles into the Paysera
+    account that is closing. *Recommended: move its settlement to the account that stays (or retire it) before
+    asking Paysera to close (section 7.1).*
 
 ## 16. Implementation tasks
 
@@ -485,18 +532,21 @@ A task starts when the tasks it names are merged. Each touches only its paths. C
 | 9a | T402-fiscal | `systems/club/books/fiscal/**` | 3, 8 | close.md 4 | - |
 | 9b | T402-monthend | `systems/club/books/monthend/**` | 4, 6, 9a | close.md 5, the watch included | - |
 | 9c | T402-closetool | `systems/club/books/closetool/**` | 7, 9a, 9b | close.md 6 | yes: checklist, P&L, close |
+| 9d | T404-datecs-month | the repository holding the Datecs collector and parser (question 15) | - | close.md 4.5: `fiscal-month`, the month summary from stored journals, reusing the existing Z and periodic report grammar; no network | yes: the Datecs month figures and Z gaps, before `clubd` has `fiscal` |
 | 10 | T402-registry | `systems/club/root/app/**`, `tools/mcp-conformance.sh` | 1, then each module as it merges (two rounds: after 5a, after 9c and 12b) | append modules, toolsets, families; `APP_TOOLS_MAX` 96 → 128; tests | - |
 | 11 | T402-alerts | `systems/club/notify/alerts/**` | 3 | the eight kinds of section 10 and their words | - |
 | 12a | T403-contracts | `systems/club/staff/contracts/**` | 1, 2, 3, 8, 11 | labour.md 3–4 | - |
 | 12b | T403-labourtool | `systems/club/staff/labourtool/**` | 12a | labour.md 5 | yes: labour report and coverage |
-| 13 | T400-reader-fiscal (private) | private repository | 9c | section 12 item 3 | - |
-| 14 | T400-pack (private) | private repository | 9c, 12b | section 12, pack program | yes: the accountant's package |
-| 15 | T402-deploy (private) | private repository | 10 | memory limit unchanged (22 of 32 MiB); register the accounts and devices; the lead runs the month-end of the first month by hand with the owner | - |
+| 13 | T400-reader-fiscal (private) | private repository | 9c, 9d | section 12 items 3–4 (Daisy scans, Datecs summaries) | - |
+| 14 | T400-pack (private) | private repository | 9c, 9d, 12b | section 12, pack program (with the Datecs Z journals) | yes: the accountant's package |
+| 15 | T402-deploy (private) | private repository | 10 | memory limit unchanged (22 of 32 MiB); register the accounts and the five devices (vendor, register, mirror); the lead runs the month-end of the first month by hand with the owner | - |
 
 **What ships first and is useful alone:** tasks 1, 2, 3, 4, 5a, 10 (first round) and 5b let the reader import every
 Paysera and Viva statement into `clubd`, before Paysera is closed. Tasks 6 and 7 then give the matching the
 accountant needs. The fiscal reports, the month close, the P&L and the labour records follow; none of them blocks the
 first two.
 
-**Parallel lanes:** 4 → 5a → 6 → 7 (bank); 8 → 9a → 9b → 9c (close); 12a → 12b (labour); 11 any time after 3. One
+**Parallel lanes:** 4 → 5a → 6 → 7 (bank); 8 → 9a → 9b → 9c (close); 12a → 12b (labour); 11 any time after 3;
+9d any time (it depends only on close.md 4.5 and the existing Datecs code), so the Datecs figures of the first month
+are ready before the close lane ends. One
 registry task per round keeps `registry.c` conflicts out of the module tasks.
