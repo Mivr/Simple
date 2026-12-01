@@ -39,7 +39,15 @@ typedef enum {
     NOTIFY_KIND_PAYMENT_OVERDUE = CLUB_BASE_BANK + 0x01,
     NOTIFY_KIND_CARD_GAP = CLUB_BASE_BANK + 0x02,
     NOTIFY_KIND_ADAPTER_FAILING = CLUB_BASE_VIVA + 0x01,
-    NOTIFY_KIND_INVOICE_UNPAID = CLUB_BASE_INVOICES + 0x01
+    NOTIFY_KIND_INVOICE_UNPAID = CLUB_BASE_INVOICES + 0x01,
+    NOTIFY_KIND_STATEMENT_MISSING = CLUB_BASE_BOOKS + 0x01,
+    NOTIFY_KIND_FISCAL_MISSING = CLUB_BASE_BOOKS + 0x02,
+    NOTIFY_KIND_UNMATCHED = CLUB_BASE_BOOKS + 0x03,
+    NOTIFY_KIND_MONTH_OPEN = CLUB_BASE_BOOKS + 0x04,
+    NOTIFY_KIND_CLOSED_CHANGED = CLUB_BASE_BOOKS + 0x05,
+    NOTIFY_KIND_LABOUR_FINDING = CLUB_BASE_STAFF + 0x01,
+    NOTIFY_KIND_SCHEDULE_UNAPPROVED = CLUB_BASE_STAFF + 0x02,
+    NOTIFY_KIND_COVERAGE = CLUB_BASE_STAFF + 0x03
 } notify_kind_t;
 
 typedef enum { NOTIFY_STATE_OPEN = 1, NOTIFY_STATE_DONE = 2 } notify_state_t;
@@ -100,6 +108,14 @@ _Static_assert(NOTIFY_KIND_PAYMENT_OVERDUE == 0x0C01, "kind value fixed by plan/
 _Static_assert(NOTIFY_KIND_CARD_GAP == 0x0C02, "kind value fixed by plan/wave3.md section 8");
 _Static_assert(NOTIFY_KIND_ADAPTER_FAILING == 0x0D01, "kind value fixed by plan/wave3.md section 8");
 _Static_assert(NOTIFY_KIND_INVOICE_UNPAID == 0x0E01, "kind value fixed by plan/wave3.md section 8");
+_Static_assert(NOTIFY_KIND_STATEMENT_MISSING == 0x1001, "kind value fixed by plan/wave4.md section 10");
+_Static_assert(NOTIFY_KIND_FISCAL_MISSING == 0x1002, "kind value fixed by plan/wave4.md section 10");
+_Static_assert(NOTIFY_KIND_UNMATCHED == 0x1003, "kind value fixed by plan/wave4.md section 10");
+_Static_assert(NOTIFY_KIND_MONTH_OPEN == 0x1004, "kind value fixed by plan/wave4.md section 10");
+_Static_assert(NOTIFY_KIND_CLOSED_CHANGED == 0x1005, "kind value fixed by plan/wave4.md section 10");
+_Static_assert(NOTIFY_KIND_LABOUR_FINDING == 0x0601, "kind value fixed by plan/wave4.md section 10");
+_Static_assert(NOTIFY_KIND_SCHEDULE_UNAPPROVED == 0x0602, "kind value fixed by plan/wave4.md section 10");
+_Static_assert(NOTIFY_KIND_COVERAGE == 0x0603, "kind value fixed by plan/wave4.md section 10");
 _Static_assert(NOTIFY_RANK > CLUB_RANK_SYNC, "notify answers raises from domain and sync reactors");
 _Static_assert(NOTIFY_NOTES_SLICE < CLUB_SLICE_NOTIFY + CLUB_SLICES_PER_SUBSYSTEM, "notify uses its own slice ids");
 

@@ -19,6 +19,29 @@ records the limits and what was decided where the contract is silent.
 Nothing is ever evicted. A full list drops new raises silently; a full pool refuses a mark-done with a note
 (`NOTIFY_REJECT_NOTES_FULL`), never one without.
 
+## Kinds
+
+A raise of any other kind is dropped. The subsystem byte of a raise is `kind >> 8`.
+
+| kind | value | words | subject words | subject bytes | longest title |
+|---|---|---|---|---|---|
+| `NOTIFY_KIND_PAYMENT_OVERDUE` | 0x0C01 | payment overdue | payment request | 0..3 request | |
+| `NOTIFY_KIND_CARD_GAP` | 0x0C02 | card income gap | night | 0..3 night | |
+| `NOTIFY_KIND_ADAPTER_FAILING` | 0x0D01 | adapter failing | adapter | 0..3 adapter, 4..7 first night | |
+| `NOTIFY_KIND_INVOICE_UNPAID` | 0x0E01 | invoice unpaid | invoice | 0..3 invoice | |
+| `NOTIFY_KIND_STATEMENT_MISSING` | 0x1001 | statement missing | account | 0 account, 1..4 month | `Statement 255 2026-12` (21) |
+| `NOTIFY_KIND_FISCAL_MISSING` | 0x1002 | fiscal reports missing | device | 0 device, 1..4 month | `Fiscal 255 2026-12` (18) |
+| `NOTIFY_KIND_UNMATCHED` | 0x1003 | unmatched money | month | 0..3 month | `Unmatched money 2026-12` (23) |
+| `NOTIFY_KIND_MONTH_OPEN` | 0x1004 | month not closed | month | 0..3 month | `Month 2026-12 not closed` (24) |
+| `NOTIFY_KIND_CLOSED_CHANGED` | 0x1005 | closed month changed | month | 0..3 month, 4 close count | `Closed month 2026-12 changed` (28) |
+| `NOTIFY_KIND_LABOUR_FINDING` | 0x0601 | labour rule broken | person | 0..3 person, 4..7 week, 8 rule | `Labour rule 255 2026-12-28` (26) |
+| `NOTIFY_KIND_SCHEDULE_UNAPPROVED` | 0x0602 | schedule not approved | month | 0..3 month | `Schedule 2026-12 not approved` (29) |
+| `NOTIFY_KIND_COVERAGE` | 0x0603 | staffing rule failed | night | 0..3 night | `Staffing 2026-12-31` (19) |
+
+Numbers are little-endian; a month is its first day and a week its Monday (days since 1970-01-01, i32). The words
+of the last eight are this module's choice: `plan/wave4.md` section 10 fixes their values, subjects and titles only.
+Adding kinds changed no fold: a log written before them replays to the same bytes.
+
 ## Slices
 
 | slice id | struct | bytes | folded from |

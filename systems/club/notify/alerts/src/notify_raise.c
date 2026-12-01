@@ -16,6 +16,14 @@ static const notify_kind_row_t notify_kind_rows[] = {
     {NOTIFY_KIND_CARD_GAP, "card income gap", "night"},
     {NOTIFY_KIND_ADAPTER_FAILING, "adapter failing", "adapter"},
     {NOTIFY_KIND_INVOICE_UNPAID, "invoice unpaid", "invoice"},
+    {NOTIFY_KIND_STATEMENT_MISSING, "statement missing", "account"},
+    {NOTIFY_KIND_FISCAL_MISSING, "fiscal reports missing", "device"},
+    {NOTIFY_KIND_UNMATCHED, "unmatched money", "month"},
+    {NOTIFY_KIND_MONTH_OPEN, "month not closed", "month"},
+    {NOTIFY_KIND_CLOSED_CHANGED, "closed month changed", "month"},
+    {NOTIFY_KIND_LABOUR_FINDING, "labour rule broken", "person"},
+    {NOTIFY_KIND_SCHEDULE_UNAPPROVED, "schedule not approved", "month"},
+    {NOTIFY_KIND_COVERAGE, "staffing rule failed", "night"},
 };
 
 static const notify_kind_row_t *kind_row(uint16_t kind) {
