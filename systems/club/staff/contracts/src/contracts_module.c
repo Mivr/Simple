@@ -1,6 +1,5 @@
-#include "systems/club/staff/contracts/contracts.h"
-
 #include "systems/club/notify/alerts/alerts.h"
+#include "systems/club/staff/contracts/src/contracts_internal.h"
 
 const ev_type_t contracts_types[] = {
     {CONTRACTS_PUT, CONTRACTS_TYPE_VERSION, EV_EPHEMERAL, 0, sizeof(contracts_contract_t), "contracts.put"},
@@ -18,6 +17,14 @@ const ev_type_t contracts_types[] = {
 };
 
 const size_t contracts_n_types = sizeof(contracts_types) / sizeof(contracts_types[0]);
+
+const ev_type_t *contracts_row_type(uint16_t type_id) {
+    size_t row;
+    for (row = 0; row < contracts_n_types; row++) {
+        if (contracts_types[row].id == type_id) return &contracts_types[row];
+    }
+    return NULL;
+}
 
 _Static_assert(sizeof(contracts_types) / sizeof(contracts_types[0]) == 9, "four commands and five facts");
 
