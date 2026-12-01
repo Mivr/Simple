@@ -2,7 +2,7 @@
 # mcp-conformance.sh - black-box checks of the club MCP server `clubd` over HTTP on
 # loopback: the transport and protocol rules every tools-only MCP server answers (the two
 # protocol eras, headers, origins), then the club's own contract (13 family tools over 13
-# toolsets, each taking an action that names one of 75 operations, annotations, the caller
+# toolsets, each taking an action that names one of 81 operations, annotations, the caller
 # read from Cf-Access-Jwt-Assertion, the feedback, people, money, staff, reservation, POS,
 # sync, cash ledger, notification, bank and invoice tools, start-up refusals, replay after a
 # restart, the import into the running service).
@@ -412,10 +412,14 @@ ACTIONS = [
     ('mark_not_an_invoice', 'invoices', 'mark_not_invoice'),
     ('list_bank_accounts', 'books', 'accounts'), ('set_bank_account', 'books', 'set_account'),
     ('submit_bank_statement', 'books', 'submit_statement'), ('submit_bank_lines', 'books', 'submit_lines'),
+    ('list_bank_lines', 'books', 'lines'), ('suggest_matches', 'books', 'suggest'),
+    ('apply_certain_matches', 'books', 'apply_suggestions'), ('match_money', 'books', 'match'),
+    ('dissolve_match', 'books', 'unmatch'), ('void_bank_entry', 'books', 'void'),
 ]
 READ_ONLY = {'calendar'}
 IDEMPOTENT = {'sync', 'money', 'notifications'}
-DESTRUCTIVE = {'people', 'feedback', 'pos', 'reservations', 'shifts', 'cash', 'notifications', 'bank', 'invoices'}
+DESTRUCTIVE = {'people', 'feedback', 'pos', 'reservations', 'shifts', 'cash', 'notifications', 'bank', 'invoices',
+               'books'}
 DESCRIPTION_LIMIT = 2048
 SCHEMA_KEYS = {
     'type', 'properties', 'required', 'additionalProperties', 'description', 'enum', 'minimum',
@@ -1449,7 +1453,7 @@ fi
 
 
 # --------------------------------------------------------------------------
-# 5. The tool catalogue: 13 family tools over 13 toolsets (75 actions), stable order, valid
+# 5. The tool catalogue: 13 family tools over 13 toolsets (81 actions), stable order, valid
 #    schemas, annotations that are the union of each family's actions.
 # --------------------------------------------------------------------------
 list_any c-list

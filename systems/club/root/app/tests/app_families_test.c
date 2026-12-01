@@ -47,8 +47,9 @@ static const family_row_t k_families[FAMILY_COUNT] = {
     {"invoices", "Supplier invoices",
      "submit_file,list_files,submit_reading,list,get,correct,link_payment,unlink_payment,mark_not_invoice",
      "\n- submit_file (submit_invoice_file): ", HINTS_DESTRUCTIVE},
-    {"books", "Bank books", "accounts,set_account,submit_statement,submit_lines",
-     "\n- accounts (list_bank_accounts): ", HINTS_WRITE},
+    {"books", "Bank books",
+     "accounts,set_account,submit_statement,submit_lines,lines,suggest,apply_suggestions,match,unmatch,void",
+     "\n- accounts (list_bank_accounts): ", HINTS_DESTRUCTIVE},
 };
 
 static const char k_ana[] = "ana@example.com";
@@ -159,6 +160,8 @@ static void t_an_old_tool_name_says_where_it_went(ctest_t *t) {
                                    "Unknown tool add_person: it is now the tool people with action add.");
     expect_refusal_without_writing(t, "list_bank_accounts", "{}",
                                    "Unknown tool list_bank_accounts: it is now the tool books with action accounts.");
+    expect_refusal_without_writing(t, "void_bank_entry", "{}",
+                                   "Unknown tool void_bank_entry: it is now the tool books with action void.");
 }
 
 static void t_every_family_answers_one_of_its_read_actions(ctest_t *t) {

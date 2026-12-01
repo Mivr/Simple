@@ -224,6 +224,16 @@ static const mcp_action_t k_books_actions[] = {
     {{"submit_lines", 12},
      {"Record up to 50 lines of a statement (for the reader).", 54},
      {"submit_bank_lines", 17}},
+    {{"lines", 5}, {"Bank lines or cash entries with how each is matched.", 52}, {"list_bank_lines", 15}},
+    {{"suggest", 7}, {"Proposed matches for a month's unmatched money.", 47}, {"suggest_matches", 15}},
+    {{"apply_suggestions", 17},
+     {"Make every match that suggest marks certain.", 44},
+     {"apply_certain_matches", 21}},
+    {{"match", 5}, {"Explain money by invoices, requests or a reason; must balance.", 62}, {"match_money", 11}},
+    {{"unmatch", 7}, {"Dissolve a wrong match; it stays listed.", 40}, {"dissolve_match", 14}},
+    {{"void", 4},
+     {"Take a duplicated or wrong line or statement out of the books.", 62},
+     {"void_bank_entry", 15}},
 };
 
 static const mcp_family_t k_families[] = {

@@ -45,6 +45,10 @@ Wave 4 registry round 1 (`plan/wave4.md` section 16, row 10.1) appended `monthen
 `submit_statement`, `submit_lines`): 20 modules, 13 toolsets and families with 75 tools. `APP_TOOLS_MAX` went from 96
 to 128 for the 99 tools of the whole wave. With only these actions `books` is a write family that is neither
 destructive nor idempotent; it becomes destructive when `unmatch` and `void` arrive. The tick weight is unchanged (18).
+When `booktool` grew its six matching actions (tools 4 to 9), the family took them in the same round: `lines`,
+`suggest`, `apply_suggestions`, `match`, `unmatch` and `void`, so `books` has 10 actions, the 13 toolsets hold 81 tools
+and `books` is destructive. The family layer refuses a toolset whose tools are not all reached by exactly one action,
+so a toolset that adds tools without its family rows makes `app_open` fail with `APP_E_TOOLS`.
 The slices of the 20 modules take 21,015,232 bytes (about 20.0 MiB) of `APP_SLICE_BYTES` (32 MiB): `bankbook`
 3,736,736 and `monthend` 182,800.
 
@@ -448,8 +452,8 @@ to 16 bits, none after a transport failure), `app_net_guard_test` (requests answ
   one at the start and one every 900 s (5 in an hour); the families test and `REGISTERED_FAMILIES` count 12; the
   credentials limit is 48 keys.
 - What registering wave 4 round 1 changed: `app_full_registry_test` counts 20 modules, 13 toolsets and families and
-  75 tools, checks that `monthend_module`, `bankbook_module` and `booktool_toolset` follow the wave 3 rows, that both
+  81 tools, checks that `monthend_module`, `bankbook_module` and `booktool_toolset` follow the wave 3 rows, that both
   books slices open in the hub, and that an account added with `books` `set_account` is logged and listed by
-  `accounts`; the families test holds 13 families (`books`: a write family, neither destructive nor idempotent) and
-  points `list_bank_accounts` to `books` `accounts`; the replay test compares 27 slices (24 that facts build, `monthend`
+  `accounts`; the families test holds 13 families (`books`: 10 actions, destructive, not idempotent) and
+  points `list_bank_accounts` to `books` `accounts` and `void_bank_entry` to `books` `void`; the replay test compares 27 slices (24 that facts build, `monthend`
   59 and `bankbook` 56 added); `REGISTERED_FAMILIES` counts 13.

@@ -22,7 +22,7 @@
 enum {
     MODULES = 20,
     TOOLSETS = 13,
-    TOOLS = 75,
+    TOOLS = 81,
     ADAPTERS = 4,
     WAVE3_MODULES_FROM = 12,
     WAVE3_TOOLSETS_FROM = 9,
