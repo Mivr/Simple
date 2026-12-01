@@ -32,7 +32,7 @@ static const sales_night_t *tonight(void) {
 }
 
 static bool night_is_empty(int32_t night) {
-    sales_night_t empty;
+    static sales_night_t empty;
     const sales_night_t *record = sales_night(&g_s, night);
     memset(&empty, 0, sizeof empty);
     empty.night = night;

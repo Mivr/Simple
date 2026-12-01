@@ -105,6 +105,36 @@ _Static_assert(offsetof(sales_rejected_t, reason) == 10, "sales_rejected_t has n
 _Static_assert(offsetof(sales_rejected_t, reserved) == 11, "sales_rejected_t has no implicit padding");
 _Static_assert(sizeof(sales_receipt_t) <= EV_PAYLOAD_BYTES, "every payload fits an event");
 
+enum {
+    SALES_SPLIT_REGISTERS = 2,
+    SALES_SPLIT_PARTS = 2,
+    SALES_NIGHT_HOURS = 24,
+    SALES_SPLIT_DOOR = 0,
+    SALES_SPLIT_BAR = 1,
+    SALES_PART_START_DAY = 0,
+    SALES_PART_AFTER_MIDNIGHT = 1
+};
+
+typedef struct {
+    int64_t cash_cents;
+    int64_t card_cents;
+    int64_t other_cents;
+    int64_t tip_cents;
+    int64_t refund_cents;
+} sales_split_t;
+
+typedef struct {
+    uint16_t receipts;
+    uint16_t reserved;
+    int32_t cents;
+} sales_hour_t;
+
+typedef struct {
+    int64_t cash_cents, card_cents, other_cents, tip_cents, refund_cents;
+    uint32_t nights;
+    uint32_t reserved;
+} sales_month_t;
+
 typedef struct {
     int32_t night;
     uint8_t source;
@@ -124,6 +154,8 @@ typedef struct {
     int64_t other_pay_cents;
     int64_t tip_cents;
     int64_t open_cents;
+    sales_split_t split[SALES_SPLIT_REGISTERS][SALES_SPLIT_PARTS];
+    sales_hour_t hours[SALES_SPLIT_REGISTERS][SALES_NIGHT_HOURS];
 } sales_night_t;
 
 typedef struct {
@@ -152,7 +184,13 @@ typedef struct {
     uint32_t reserved;
 } sales_slice_t;
 
-_Static_assert(sizeof(sales_night_t) == 96, "sales_night_t is 96 bytes");
+_Static_assert(sizeof(sales_split_t) == 40, "sales_split_t is 40 bytes");
+_Static_assert(sizeof(sales_hour_t) == 8, "sales_hour_t is 8 bytes");
+_Static_assert(offsetof(sales_hour_t, cents) == 4, "sales_hour_t has no implicit padding");
+_Static_assert(sizeof(sales_month_t) == 48, "sales_month_t is 48 bytes");
+_Static_assert(sizeof(sales_night_t) == 640, "sales_night_t is 640 bytes");
+_Static_assert(offsetof(sales_night_t, split) == 96, "the split follows the night totals");
+_Static_assert(offsetof(sales_night_t, hours) == 256, "the hours follow the split");
 _Static_assert(offsetof(sales_night_t, receipts) == 8, "sales_night_t has no implicit padding");
 _Static_assert(offsetof(sales_night_t, bar_cents) == 32, "sales_night_t has no implicit padding");
 _Static_assert(offsetof(sales_night_t, open_cents) == 88, "sales_night_t has no implicit padding");
@@ -160,9 +198,9 @@ _Static_assert(sizeof(sales_kept_t) == 40, "sales_kept_t is 40 bytes");
 _Static_assert(offsetof(sales_kept_t, complete_utc) == 8, "sales_kept_t has no implicit padding");
 _Static_assert(offsetof(sales_kept_t, reg) == 32, "sales_kept_t has no implicit padding");
 _Static_assert(offsetof(sales_kept_t, reserved) == 35, "sales_kept_t has no implicit padding");
-_Static_assert(sizeof(sales_slice_t) == 262176, "the sales slice is 262,176 bytes");
-_Static_assert(offsetof(sales_slice_t, kept) == 98304, "sales_slice_t has no implicit padding");
-_Static_assert(offsetof(sales_slice_t, taken_up_to_utc) == 262144, "sales_slice_t has no implicit padding");
+_Static_assert(sizeof(sales_slice_t) == 819232, "the sales slice is 819,232 bytes");
+_Static_assert(offsetof(sales_slice_t, kept) == 655360, "sales_slice_t has no implicit padding");
+_Static_assert(offsetof(sales_slice_t, taken_up_to_utc) == 819200, "sales_slice_t has no implicit padding");
 
 extern const ev_type_t sales_types[];
 extern const size_t sales_n_types;
@@ -182,4 +220,7 @@ const sales_kept_t *sales_receipt(const sales_slice_t *s, uint32_t receipt);
 size_t sales_open_receipts(const sales_slice_t *s, uint32_t *out, size_t cap);
 int32_t sales_frozen_up_to(const sales_slice_t *s);
 size_t sales_night_receipts(const sales_slice_t *s, int32_t night, const sales_kept_t **out, size_t cap);
+
+bool sales_month_register(const sales_slice_t *s, uint8_t reg, int32_t month_first, sales_month_t *out);
+bool sales_night_hours(const sales_slice_t *s, int32_t night, uint8_t reg, sales_hour_t out[24]);
 #endif

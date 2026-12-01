@@ -1,3 +1,4 @@
+#include "lib/fmt/eutime/eutime.h"
 #include "systems/club/money/sales/sales.h"
 
 int64_t sfx_start(int32_t night);
@@ -40,6 +41,29 @@ void smodel_normalise(sales_receipt_t *receipt) {
     if (receipt->status == SALES_STATUS_VOID) sfx_amounts(receipt, 0, 0, 0, 0);
 }
 
+static bool completed_after_midnight(const sales_receipt_t *receipt) {
+    return receipt->complete_utc >= eutime_local_to_utc(receipt->night + 1, 0, CLUB_UTC_OFFSET_S);
+}
+
+static unsigned hour_bucket(const sales_receipt_t *receipt) {
+    int64_t hour = (receipt->complete_utc - sfx_start(receipt->night)) / 3600;
+    return hour > 23 ? 23u : (unsigned)hour;
+}
+
+static void expect_split(sales_night_t *night, const sales_receipt_t *receipt, int64_t sign) {
+    unsigned row = receipt->reg == SALES_REG_DOOR ? 0u : 1u;
+    sales_split_t *split = &night->split[row][completed_after_midnight(receipt) ? 1 : 0];
+    sales_hour_t *hour = &night->hours[row][hour_bucket(receipt)];
+    int64_t paid = (int64_t)receipt->cash_cents + receipt->card_cents + receipt->other_cents;
+    split->cash_cents += sign * receipt->cash_cents;
+    split->card_cents += sign * receipt->card_cents;
+    split->other_cents += sign * receipt->other_cents;
+    split->tip_cents += sign * receipt->tip_cents;
+    if (sign < 0) split->refund_cents += paid;
+    if (sign > 0) hour->receipts++;
+    hour->cents += (int32_t)(sign * (paid - receipt->tip_cents));
+}
+
 static void expect_complete(sales_night_t *night, const sales_receipt_t *receipt, int64_t sign) {
     int64_t paid = (int64_t)receipt->cash_cents + receipt->card_cents + receipt->other_cents;
     int64_t income = sign * (paid - receipt->tip_cents);
@@ -52,6 +76,7 @@ static void expect_complete(sales_night_t *night, const sales_receipt_t *receipt
     night->card_cents += sign * receipt->card_cents;
     night->other_pay_cents += sign * receipt->other_cents;
     night->tip_cents += sign * receipt->tip_cents;
+    if (receipt->reg != SALES_REG_OTHER) expect_split(night, receipt, sign);
 }
 
 void smodel_expect(sales_night_t *night, const sales_receipt_t *receipt) {

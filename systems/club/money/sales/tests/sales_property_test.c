@@ -76,15 +76,25 @@ static void deliver_one(const sales_receipt_t *receipt) {
     g_n_facts += emitted < 2 ? emitted : 2;
 }
 
+static bool differs_only_in_time(const sales_receipt_t *before, const sales_receipt_t *delivered) {
+    sales_receipt_t same = *delivered;
+    same.complete_utc = before->complete_utc;
+    return before->receipt != 0 && memcmp(&same, before, sizeof same) == 0;
+}
+
 static void deliver_all(void) {
     size_t at;
     memset(&g_s, 0, sizeof g_s);
     memset(g_touched, 0, sizeof g_touched);
+    memset(g_final, 0, sizeof g_final);
     g_n_facts = 0;
     for (at = 0; at < g_n_deliveries; at++) {
         sales_receipt_t last = g_deliveries[at];
         deliver_one(&last);
         smodel_normalise(&last);
+        if (differs_only_in_time(&g_final[last.receipt], &last)) {
+            last.complete_utc = g_final[last.receipt].complete_utc;
+        }
         g_final[last.receipt] = last;
         g_touched[last.night - FIRST_NIGHT] = true;
     }
@@ -182,7 +192,48 @@ static void t_open_receipts_are_the_final_open_ones(ctest_t *t) {
     CHECK(t, ascending_and_open);
 }
 
+static int64_t hours_cents(const sales_night_t *night, unsigned row) {
+    int64_t sum = 0;
+    unsigned hour;
+    for (hour = 0; hour < SALES_NIGHT_HOURS; hour++) sum += night->hours[row][hour].cents;
+    return sum;
+}
+
+static int64_t split_income(const sales_night_t *night, unsigned row) {
+    int64_t sum = 0;
+    unsigned part;
+    for (part = 0; part < SALES_SPLIT_PARTS; part++) {
+        const sales_split_t *split = &night->split[row][part];
+        sum += split->cash_cents + split->card_cents + split->other_cents - split->tip_cents;
+    }
+    return sum;
+}
+
+static bool hours_and_split_add_up(const sales_night_t *record) {
+    return hours_cents(record, SALES_SPLIT_DOOR) == record->door_cents &&
+           hours_cents(record, SALES_SPLIT_BAR) == record->bar_cents &&
+           split_income(record, SALES_SPLIT_DOOR) == record->door_cents &&
+           split_income(record, SALES_SPLIT_BAR) == record->bar_cents;
+}
+
+static unsigned nights_whose_hours_and_split_add_up(void) {
+    unsigned matching = 0;
+    int32_t at;
+    for (at = 0; at < NIGHTS; at++) {
+        const sales_night_t *record = sales_night(&g_s, FIRST_NIGHT + at);
+        if (record != NULL && hours_and_split_add_up(record)) matching++;
+    }
+    return matching;
+}
+
+static void t_hours_and_split_add_up_to_the_register_totals(ctest_t *t) {
+    run_seed(17);
+    CHECK_EQ_U64(t, nights_matching_their_final_receipts(), NIGHTS);
+    CHECK_EQ_U64(t, nights_whose_hours_and_split_add_up(), NIGHTS);
+}
+
 CTEST_SUITE("sales_property",
+    {"hours_and_split_add_up_to_the_register_totals", t_hours_and_split_add_up_to_the_register_totals},
     {"shuffled_deliveries_leave_nights_equal_to_final_receipts",
      t_shuffled_deliveries_leave_nights_equal_to_final_receipts},
     {"delivering_the_final_states_again_emits_nothing", t_delivering_the_final_states_again_emits_nothing},

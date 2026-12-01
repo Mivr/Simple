@@ -2,7 +2,7 @@
 
 #include <string.h>
 
-enum { SHUB_MEM_BYTES = 512 * 1024, SHUB_SIGNALS_CAP = 16 };
+enum { SHUB_MEM_BYTES = 1280 * 1024, SHUB_SIGNALS_CAP = 16 };
 
 shub_pos_t shub_pos;
 shub_stats_t shub_stats;
