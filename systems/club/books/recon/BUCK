@@ -1,0 +1,23 @@
+load("@gate//rules:c.bzl", "c_library")
+
+c_library(
+    name = "recon",
+    srcs = glob(["src/*.c"]),
+    headers = ["recon.h"] + glob(["src/*.h"]),
+    deps = [
+        "//lib/fmt/eutime:eutime",
+        "//systems/club/books/monthend:monthend",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/ds/textparts:textparts",
+        "//lib/rt/ev:ev",
+        "//lib/rt/rxwire:rxwire",
+        "//systems/club/bank/payreq:payreq",
+        "//systems/club/base/kit:kit",
+        "//systems/club/books/bankbook:bankbook",
+        "//systems/club/invoices/invoices:invoices",
+        "//systems/club/money/ledger:ledger",
+    ],
+    visibility = ["PUBLIC"],
+)

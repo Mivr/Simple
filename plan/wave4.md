@@ -150,7 +150,7 @@ Counted on `main` today (2026-12-01, from the module tables): 199 event types of
 | modules | 18 | 6 (`monthend`, `bankbook`, `recon`, `fiscal`, `monthcheck`, `contracts`) | 24 | 24 | raise to 32 (T401-caps) |
 | folds / slices | 26 | 5 | 31 | 40 | none |
 | reactors | 24 | 7 (5 command reactors, 2 watches) | 31 | 40 | none |
-| reactor reads (`HUB_MAX_READS`) | about 50 | 30 (bankbook 2, recon 6, fiscal 2, monthend 1, monthcheck 10, contracts 3 + 6) | about 80 | 320 | none |
+| reactor reads (`HUB_MAX_READS`) | about 50 | 31 (bankbook 2, recon 6, fiscal 2, monthend 1, monthcheck 11, contracts 3 + 6) | about 81 | 320 | none |
 | tools | 71 | 28 (books 10, monthend 11, labour 7) | 99 | 96 | raise to 128 (T402-registry) |
 | toolsets / families (`APP_TOOLSETS_MAX`) | 12 | 3 | 15 | 16 | none (one left) |
 | slice memory | 16.5 MiB | about 8.1 MiB (bankbook 3.74, recon 3.25, fiscal 0.07, monthend 0.18, contracts 0.28, sales +0.55) | about 24.6 MiB | 32 MiB | none |
@@ -361,16 +361,83 @@ Titles fit `NOTIFY_TITLE_BYTES` (32) by naming subjects by id (`Statement 3 2026
 Three new toolsets, appended to `app_toolsets` and to the families (wave 3 families.md rules: one tool per family,
 an `action`, old names visible in parentheses, description at most 2,048 bytes):
 
-| # | Family | Toolset | Title | Actions |
-|---|---|---|---|---|
-| 12 | `books` | `booktool` | Bank books | `accounts`, `set_account`, `submit_statement`, `submit_lines`, `lines`, `suggest`, `apply_suggestions`, `match`, `unmatch`, `void` |
-| 13 | `monthend` | `closetool` | Month end | `status`, `confirm`, `devices`, `set_device`, `submit_fiscal_report`, `fiscal`, `set_supplier_class`, `pnl`, `export`, `close`, `reopen` |
-| 14 | `labour` | `labourtool` | Labour records | `contracts`, `set_contract`, `set_role`, `report`, `coverage`, `approve_schedule`, `export` |
+| # | Family | Toolset | Title | Actions | Flags of the family |
+|---|---|---|---|---|---|
+| 12 | `books` | `booktool` | Bank books | `accounts`, `set_account`, `submit_statement`, `submit_lines`, `lines`, `suggest`, `apply_suggestions`, `match`, `unmatch`, `void` | D |
+| 13 | `monthend` | `closetool` | Month end | `status`, `confirm`, `devices`, `set_device`, `submit_fiscal_report`, `fiscal`, `set_supplier_class`, `pnl`, `export`, `close`, `reopen` | D |
+| 14 | `labour` | `labourtool` | Labour records | `contracts`, `set_contract`, `set_role`, `report`, `coverage`, `approve_schedule`, `export` | write, neither D nor I |
 
 Who calls what: the papers reader calls `books.submit_statement`, `books.submit_lines`,
-`monthend.submit_fiscal_report` and `monthend.export` (the pack); people and agents call the rest. Everyone signed
-in may call every action, as today; the owner's view (`pnl` with `view` `real`) is not restricted by the server
-(owner's question 11).
+`monthend.devices`, `monthend.submit_fiscal_report` and `monthend.export` (the pack); people and agents call the
+rest. Everyone signed in may call every action, as today; the owner's view (`pnl` with `view` `real`) is not
+restricted by the server (owner's question 11).
+
+The summaries and action summaries below are exact strings (families.md 4.1 and 5.2) that `app_families_test` and the
+conformance script pin; "Old tool (index)" is the tool's index in its table, written into `CLUB_CALLED.tool`, and the
+tool contracts are books.md 7, close.md 6 and labour.md 5. Each property a family's actions share has one identical
+sub-schema (books.md 7.1, close.md 6.1, labour.md 5.1), so the merged schemas are valid.
+
+#### `books`
+
+Summary: `Bank accounts, their statements and lines (the papers reader submits them), and matches that explain bank lines and cash entries by invoices, payment requests or reasons. Changes are immediate and stay in this system; it never moves money.`
+
+| Action | Old tool (index) | Tool flags | Action summary |
+|---|---|---|---|
+| `accounts` | `list_bank_accounts` (0) | read-only | `Accounts with each month's statement coverage and last balance.` |
+| `set_account` | `set_bank_account` (1) | 0 | `Add an account or change its label or open and close days.` |
+| `submit_statement` | `submit_bank_statement` (2) | I | `Record one statement of an account (for the reader).` |
+| `submit_lines` | `submit_bank_lines` (3) | I | `Record up to 50 lines of a statement (for the reader).` |
+| `lines` | `list_bank_lines` (4) | read-only | `Bank lines or cash entries with how each is matched.` |
+| `suggest` | `suggest_matches` (5) | read-only | `Proposed matches for a month's unmatched money.` |
+| `apply_suggestions` | `apply_certain_matches` (6) | 0 | `Make every match that suggest marks certain.` |
+| `match` | `match_money` (7) | 0 | `Explain money by invoices, requests or a reason; must balance.` |
+| `unmatch` | `dissolve_match` (8) | D | `Dissolve a wrong match; it stays listed.` |
+| `void` | `void_bank_entry` (9) | D | `Take a duplicated or wrong line or statement out of the books.` |
+
+#### `monthend`
+
+Summary: `The month-end papers: the checklist, fiscal devices and their reports, supplier classes, the profit and loss, the accountant's package and the close. Changes are immediate and stay in this system.`
+
+| Action | Old tool (index) | Tool flags | Action summary |
+|---|---|---|---|
+| `status` | `get_month_status` (0) | read-only | `The checklist of a month and whether it can be closed.` |
+| `confirm` | `confirm_month_item` (1) | I | `Confirm a step, waive one with a note, or withdraw either.` |
+| `devices` | `list_fiscal_devices` (2) | read-only | `Fiscal devices and which monthly reports each has.` |
+| `set_device` | `set_fiscal_device` (3) | 0 | `Add a fiscal device or change its label, POS register or days.` |
+| `submit_fiscal_report` | `submit_fiscal_report` (4) | I | `Record one monthly report of a fiscal device.` |
+| `fiscal` | `get_fiscal_month` (5) | read-only | `Fiscal reports against the receipts or the Z sums, per register.` |
+| `set_supplier_class` | `set_supplier_class` (6) | I | `Set a supplier's expense class by EIK.` |
+| `pnl` | `get_month_pnl` (7) | read-only | `The month's profit and loss, accounting or real.` |
+| `export` | `export_month` (8) | read-only | `One part of a closed month's package, as CSV (for the pack).` |
+| `close` | `close_month` (9) | 0 | `Close a month that is ready, storing its figures.` |
+| `reopen` | `reopen_month` (10) | D | `Reopen a closed month, with a reason.` |
+
+#### `labour`
+
+Summary: `Labour records from the recorded shifts: contracts, hours per declared person and week, staffing against turnover, the approved schedule and its export. Changes are immediate; shifts are never changed here.`
+
+| Action | Old tool (index) | Tool flags | Action summary |
+|---|---|---|---|
+| `contracts` | `list_contracts` (0) | read-only | `Labour contracts, the owner's record and which positions count as bar or door staff.` |
+| `set_contract` | `set_contract` (1) | 0 | `Record a labour contract as signed, or change one.` |
+| `set_role` | `set_role` (2) | I | `Count a shift position as bar staff, door staff or neither.` |
+| `report` | `get_labour_report` (3) | read-only | `Hours per declared person and week, reference periods and labour findings.` |
+| `coverage` | `get_staff_coverage` (4) | read-only | `Declared staff per hour against receipts and turnover, night by night.` |
+| `approve_schedule` | `approve_schedule` (5) | 0 | `Approve a month's named schedule as the shifts now stand.` |
+| `export` | `export_schedule` (6) | read-only | `The approved schedule or the worked hours of a month, as CSV (for the package).` |
+
+Measured with the composition of families.md 3.3.1 and 3.3.2 from the schemas of the three contracts (bytes):
+
+| Family | Actions | Description | Merged schema |
+|---|---|---|---|
+| `books` | 10 | 1,895 | 8,317 |
+| `monthend` | 11 | 1,827 | 7,032 |
+| `labour` | 7 | 1,437 | 3,264 |
+
+`books` has the least room (153 bytes): a later argument or action there shortens its summary or an action line
+first. T402-registry adds each family in the registry round that registers its toolset, with its rows in the
+conformance `ACTIONS` table, its name in `FAMILIES` and `DESTRUCTIVE` (`books`, `monthend`), and raises
+`REGISTERED_FAMILIES` by one per family.
 
 ## 12. Outside `clubd` (private configuration and programs)
 
@@ -385,8 +452,8 @@ in may call every action, as today; the owner's view (`pnl` with `view` `real`) 
    of the same account and period is attached as the statement's `file`, the parsed export as its `source_file`.
 3. Fiscal report scans: marks the file `not_an_invoice` (reason "fiscal report"), extracts the figures with both
    local extractors, checks them (groups add up to the total; each group's VAT from its printed rate adds up to the
-   total VAT; cash + card + other = total), submits them with the fields that disagree flagged; a person confirms those in
-   `monthend.fiscal`.
+   total VAT; cash + card + other = total), submits them with the fields that disagree flagged; a person compares them in
+   `monthend.fiscal` and confirms with `monthend.submit_fiscal_report` and `checked` true.
 4. Journal month summaries: reads the `journal-<serial>-<YYYY-MM>.json` files `fiscal-month` wrote (close.md 4.5),
    maps each serial to its device with `monthend.devices`, and submits both kinds with `source` `zsum` (and the
    printed periodic report, when present, with `source` `printed` and no file). It refuses a summary marked
@@ -576,7 +643,7 @@ registry round registers a module only together with, or after, every module who
 | 9c | T402-closetool | `systems/club/books/closetool/**` | 7, 9b | close.md 6 | yes: checklist, P&L, close |
 | 10.2 | T402-registry round 2 | as 10.1 | 10.1, 6, 7, 9a, 9b, 9c | register `recon`, `fiscal`, `monthcheck`, `closetool` (family `monthend`) | - |
 | 9d | T404-datecs-month | outside this repository (private notes) | - | close.md 4.5: `fiscal-month`, the month summary from stored journals, reusing an existing tested parser; no network | yes: the journal devices' month figures and Z gaps, before `clubd` has `fiscal` |
-| 12a | T403-contracts | `systems/club/staff/contracts/**` | 1, 2, 3, 8, 11 | labour.md 3–4 | - |
+| 12a | T403-contracts | `systems/club/staff/contracts/**` | 1, 2, 3, 8, 9a, 11 | labour.md 3–4 | - |
 | 12b | T403-labourtool | `systems/club/staff/labourtool/**` | 12a, 9a | labour.md 5 (reads `fiscal` for the incomplete rule) | yes: labour report and coverage |
 | 10.3 | T402-registry round 3 | as 10.1 | 10.2, 12a, 12b | register `contracts`, `labourtool` (family `labour`) | - |
 | 13 | T400-reader-fiscal (private) | private configuration | 10.2, 9d | section 12 items 3–4 (scans, journal summaries) | - |

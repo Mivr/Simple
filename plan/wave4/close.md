@@ -299,7 +299,7 @@ time and figures; `reopened`: state open, `reopens` + 1, who and when; `class_se
 Selectors: `monthend_month_closed(slice, day)` (the month of `day` is closed; used by bankbook, recon, fiscal),
 `monthend_month(slice, month_day)`, `monthend_mark(slice, month_day, item, subject, report)` (the live mark or NULL),
 `monthend_class(slice, eik)` (0 none), `monthend_item_name`, `monthend_item_from_name`, `monthend_class_name`,
-`monthend_class_from_name`.
+`monthend_class_from_name` (each `_from_name(name, out)` returns `bool`).
 
 `MONTHEND_SLICE` (`CLUB_SLICE_BOOKS + 3` = 59), 182,800 bytes: `months[240]` of `monthend_month_t` (96: `month_day`,
 `state` u8, `closes` u8, `reopens` u8, reserved u8, `closed_by`, `reopened_by`, `closed_utc` i64, `reopened_utc` i64,
@@ -314,7 +314,7 @@ depends on it (`closetool` calls it). This split keeps the Buck graph acyclic: `
 only the leaf `monthend` (wave4 ruling 13).
 
 `monthcheck_inputs_t` holds const pointers to the slices `MONTHEND`, `BANKBOOK`, `RECON`, `FISCAL`, `LEDGER`,
-`INVOICES`, `SALES`, `SHIFTS`, `CLUB_SLICE_CALENDAR` (a NULL one makes its items `unknown`). It does not read
+`INVOICES`, `INVOICES_TEXTS` (for `invoices_check_fields`), `SALES`, `SHIFTS`, `CLUB_SLICE_CALENDAR` (a NULL one makes its items `unknown`). It does not read
 `contracts` or `people`: labour findings are not part of the close (wave4 ruling 14).
 
 ```c
@@ -326,7 +326,12 @@ int32_t monthcheck_first_month(const monthcheck_inputs_t *in);
 `monthcheck_t` (in the tool context, not on a stack: 9 items × 32 bytes + 16 = 304 bytes) holds, per item 1..9, a
 state (`MONTHCHECK_DONE` 1, `WAIVED` 2, `OPEN` 3, `NOT_YET` 4 = before its target day and open, `UNKNOWN` 5,
 `BEFORE_BOOKS` 6) and the first gap (`subject` u32, `day` i32, `count` u32, `amount_cents` i64, `code` u8 naming the
-problem); plus `closed`, `ready` and `changed`. `monthcheck_first_month` is the month of the earliest `opened_day` of
+problem); plus `closed`, `ready` and `changed`. Codes (`monthcheck_code_t`): 0 `NONE`, 1 `STATEMENT_GAP`, 2
+`BALANCE_BREAK`, 3 `STATEMENT_INCOMPLETE`, 4 `STATEMENT_NO_FILE`, 5 `CLOSED_NOT_ZERO`, 6 `REPORT_MISSING`, 7
+`REPORT_NO_FILE`, 8 `VAT_NOT_ADDING_UP`, 9 `Z_GAP`, 10 `PRINTED_DIFFERS`, 11 `RECEIPTS_DIFFER`, 12 `FILES_WAITING`, 13
+`FIELDS_TO_CHECK`, 14 `LINES_UNMATCHED`, 15 `MATCH_UNBALANCED`, 16 `NO_COUNT`, 17 `CASH_UNMATCHED`, 18
+`NIGHT_UNSTAFFED`, 19 `TIMES_NOT_FIXED`, 20 `UNSEEN_NIGHTS`, 21 `NOT_CONFIRMED` (a person's item 7..9 without its
+mark); the tool's texts are in 6.2. `monthcheck_first_month` is the month of the earliest `opened_day` of
 any account (0 when there is none); every item of an earlier month is `BEFORE_BOOKS` and the watch ignores it. Rules,
 for month M:
 
@@ -349,8 +354,8 @@ close 10, all of M+1.
 
 ### 5.5 The watch `monthcheck.watch` (notifications)
 
-Reactor `monthcheck.watch`, rank domain, `in` {`CLUB_TICK`}, `reads` the nine slices of `monthcheck_inputs_t` and
-`NOTIFY_SLICE` (10 of `RX_MAX_READS` 16), `emits` {`NOTIFY_RAISE`}, `max_emit` 1. With `today` the local day of the
+Reactor `monthcheck.watch`, rank domain, `in` {`CLUB_TICK`}, `reads` the ten slices of `monthcheck_inputs_t` and
+`NOTIFY_SLICE` (11 of `RX_MAX_READS` 16), `emits` {`NOTIFY_RAISE`}, `max_emit` 1. With `today` the local day of the
 tick's `now_utc` (nothing when `<= 0`), `M` = the month before today's month, `N` = `eutime_month_next(M)` (today's
 month's first day). Rules are tried in this order; for each, the candidate subjects are listed cheaply, each is
 first looked up with `notify_raised` (an O(1) test on the notify slice), and the rule's check runs only for a subject
@@ -384,14 +389,98 @@ with `bankbook` (it reads nothing else); `monthcheck` after `recon` and `fiscal`
 
 ### 6.1 Common rules
 
-As books.md 7.1 (money, days, months `YYYY-MM`, budget, refusals, argument errors in schema order). Toolset name
-`monthend`. Slices: those of `monthcheck_inputs_t`, `NOTIFY_SLICE` (not needed), `CLUB_SLICE_PEOPLE`, `CARDPAY_SLICE`,
-`INVOICES_TEXTS_SLICE`, `BANKBOOK_SLICE` texts, `LEDGER_TEXTS_SLICE`. Missing: `the month-end tools are not
-available.`. `month` defaults to the previous month. Extra argument errors: `item: give one of statements, fiscal,
-...` (the nine words), `kind: give payments or vat.`, `source: give printed or zsum.`, `vendor: give datecs, daisy or other.`, `mirror:
-give pos or none.`, `device: give a device label or id from devices.`, `class: give
-one of stock, rent, ...`, `eik: give 9 or 13 digits of a valid EIK.`, `view: give accounting, real or both.`, `part:
-give manifest, files, bank_lines, fiscal, purchases or cash.`.
+- As books.md 7.1 (money M, days, months `YYYY-MM`, budget, refusals, argument error order, `Not <done>: ...`).
+  Toolset name `monthend`. Slices: those of `monthcheck_inputs_t`, `CLUB_SLICE_PEOPLE`, `CARDPAY_SLICE`,
+  `INVOICES_TEXTS_SLICE`, `LEDGER_TEXTS_SLICE` (`NOTIFY_SLICE` is not read). A missing `MONTHEND_SLICE`: `the
+  month-end tools are not available.` (`is_error` true); another missing slice makes what it gives `unknown` (status)
+  or leaves it out with the line `Not available: <module>.`.
+- Tool table, in this order (the index is `CLUB_CALLED.tool`; wave4.md 11): 0 `get_month_status` (6.2), 1
+  `confirm_month_item` (6.3), 2 `list_fiscal_devices` (6.4), 3 `set_fiscal_device` (6.4), 4 `submit_fiscal_report`
+  (6.5), 5 `get_fiscal_month` (6.6), 6 `set_supplier_class` (6.7), 7 `get_month_pnl` (6.8), 8 `export_month` (6.9),
+  9 `close_month` (6.10), 10 `reopen_month` (6.10).
+- `month` defaults to the previous month (local today); `devices` defaults to the last three months; `export`,
+  `close` and `reopen` require it. A month after the current one is an argument error for every action
+  (`month: give a month that has started.`).
+- A read-only action never says `nothing changed`: its refusal is `Refused: <words>.`.
+- **Family schema rule** (families.md 3.3.2): one identical sub-schema per shared property. confirm's reason is
+  `note` (1..48 bytes, `monthend_mark_t.note`) and reopen's is `reason` (1..56 bytes, `monthend_reopen_t.note`), so
+  no name carries two limits; confirm's choice of confirm, waive or withdraw is `mark`, because `action` is the
+  family's own property; the fiscal figures are one object `figures` (6.5). Shared properties:
+
+  | property | actions | sub-schema |
+  |---|---|---|
+  | `month` | status, confirm, devices, submit_fiscal_report, fiscal, pnl, export, close, reopen | `{"type":"string","minLength":7,"maxLength":7,"description":"A month as YYYY-MM. Default: the previous month (devices: the last three months); required by export, close and reopen."}` |
+  | `device` | confirm, set_device, submit_fiscal_report | `{"type":"string","minLength":1,"maxLength":16,"description":"A fiscal device's label or id, as devices shows them."}` |
+  | `kind` | confirm, submit_fiscal_report | `{"type":"string","enum":["payments","vat"],"description":"A fiscal report kind: payments (by payment type) or vat (by VAT group)."}` |
+
+  Every other property (`item`, `mark`, `account`, `note`, `label`, `vendor`, `register`, `mirror`, `pos_register`,
+  `serial`, `fiscal_memory`, `from_date`, `to_date`, `source`, `currency`, `figures`, `other_groups`, `first_z`,
+  `last_z`, `z_count`, `file_id`, `review`, `checked`, `eik`, `class`, `view`, `part`, `offset`, `reason`) is used by
+  one action only.
+- Argument errors besides books.md 7.1's (day, `month`, boolean, missing):
+
+  | case | text |
+  |---|---|
+  | `item` | `item: give one of statements, fiscal, invoices, bank_matched, cash, shifts, paper_invoices_scanned, undocumented_reviewed or package_sent.` |
+  | `mark` | `mark: give confirm, waive or withdraw.` / `mark: <item> is computed; waive it instead.` / `mark: <item> is confirmed by a person; it cannot be waived.` |
+  | `account` | `account: give an account label or id from books accounts.` / `account: only to waive statements.` |
+  | `device` | `device: give a device label or id from devices.` / `device: only to waive fiscal.` |
+  | `kind` | `kind: give payments or vat.` / `kind: only with device.` |
+  | `note` | `note: give 1 to 48 bytes of text without line breaks.` / `note: required to waive.` / `note: not with withdraw.` |
+  | `label` | `label: give 1 to 16 lower-case letters, digits or '-', starting with a letter.` |
+  | `vendor` | `vendor: give datecs, daisy or other.` |
+  | `register` | `register: give door, bar or other.` |
+  | `mirror` | `mirror: give pos or none.` / `mirror: pos only for register door or bar.` |
+  | `pos_register` | `pos_register: give a whole number from 1 to 65535.` / `pos_register: required with mirror pos.` / `pos_register: not with mirror none.` |
+  | `serial`, `fiscal_memory` | `<arg>: give 1 to 16 letters and digits.` |
+  | `source` | `source: give printed or zsum.` |
+  | `currency` | `currency: give EUR or BGN.` |
+  | `figures` | `figures: give an object of the report's figures.` / `figures.<key>: not part of a <kind> report.` / `figures.<key>: give an amount with at most two decimals, at most 100000000 in size.` / `figures.rate_<g>: give a percent from 0.00 to 25.00 with two decimals.` |
+  | `other_groups` | `other_groups: only with kind vat.` |
+  | `first_z`, `last_z` | `<arg>: give a whole number from 0 to 4294967295.` / `last_z: must not be below first_z.` |
+  | `z_count` | `z_count: give a whole number from 0 to 255.` / `z_count: give at most last_z - first_z + 1.` |
+  | `file_id` | `file_id: give a whole number from 1 to 8192.` / `file_id: no file <n>.` / `file_id: not with source zsum.` |
+  | `review` | `review: give at most 5 different figure names of a <kind> report.` |
+  | `eik` | `eik: give 9 or 13 digits of a valid EIK.` |
+  | `class` | `class: give one of stock, rent, utilities, security, services, marketing, equipment, fees, other or none.` |
+  | `view` | `view: give accounting, real or both.` |
+  | `part` | `part: give manifest, files, bank_lines, fiscal, purchases or cash.` |
+  | `offset` | `offset: give a whole number from 0 to 65535.` |
+  | `reason` | `reason: give 1 to 56 bytes of text without line breaks.` |
+
+- **Reason words** (`<words>`, printed `Refused: <words>; nothing changed.` by the rule of books.md 7.1):
+
+  | `fiscal` reason | words |
+  |---|---|
+  | `BAD_FIELD` | `the <device\|report> is not valid (a field outside its limits)` |
+  | `BAD_DATE` | `the days, the month or the Z numbers are not valid` |
+  | `BAD_AMOUNT` | `a figure is above 100000000 in size` |
+  | `UNKNOWN` | `device <id> is not known` |
+  | `NOT_ACTIVE` | `<label> was not in use in <YYYY-MM>` |
+  | `CLOSED` | `<YYYY-MM> is closed; reopen it first` |
+  | `FIXED` | `serial, fiscal memory, vendor, mirror and register cannot change; add the device again from the first of a month` |
+  | `PERSON_DECIDED` | `a person already checked the <kind> report (<source>) of <label> for <YYYY-MM>; give checked true to replace it` |
+  | `FULL` | `the list of fiscal devices is full (8)` / `the list of fiscal reports is full (1024)` |
+
+  | `monthend` reason | words |
+  |---|---|
+  | `BAD_FIELD` | `the <mark\|close\|reopen\|class> is not valid (a field outside its limits)` |
+  | `BAD_MONTH` | `<YYYY-MM> has not started yet` |
+  | `UNKNOWN` | `the account or device is not known` (the leaf reactor never emits it) |
+  | `CLOSED` | `<YYYY-MM> is closed; only package_sent can be confirmed` |
+  | `NOT_CLOSED` | `<YYYY-MM> is not closed` (reopen) / `<YYYY-MM> is not closed; package_sent is confirmed after closing` (mark) |
+  | `ALREADY` | `<YYYY-MM> is already closed` |
+  | `TOO_EARLY` | `<YYYY-MM> can be closed from <date>` |
+  | `NOT_MARKED` | `<item> has no confirmation or waiver to withdraw` |
+  | `FULL` | `the month-end store is full (240 months, 2048 marks or 512 classes)` |
+
+  A code these tables do not hold prints `the change is not valid (reason <code>)`.
+- **Device line D** (devices, set_device, export manifest): `Device <id> <label> | <vendor> | <register> | <pos
+  <r>|not mirrored> | serial <serial> | memory <memory|none> | in use <from> to <to|now>`.
+- **Held reports H** of a device, kind and month: `<kind> ` then the held sources joined by ` and `: `printed (file
+  <f>[, checked][, <k> figures to check])` (`journal` instead of `file <f>` when `file` is 0), `Z sum Z
+  <first>-<last> (<z_count>)` (`Z sum, no Z reports` when `z_count` is 0), each followed by ` in BGN` for currency
+  975; `waived` when nothing is held and a live waiver covers it; else `missing`.
 
 ### 6.2 `get_month_status` (action `status`)
 
@@ -403,18 +492,69 @@ Title `Show the month-end checklist`. Flags `MCP_TOOL_READ_ONLY`. Description (e
 > day of each step, and whether the month can be closed now. A closed month also shows who closed it and whether its
 > figures changed since. Reads only.
 
-Output (invented example, `{"month":"2026-11"}` on 2026-12-06):
+Schema:
+
+```json
+{"type":"object","properties":{
+ "month":{"type":"string","minLength":7,"maxLength":7,"description":"A month as YYYY-MM. Default: the previous month (devices: the last three months); required by export, close and reopen."}},
+ "additionalProperties":false}
+```
+
+Steps: `monthcheck_check(in, M, today)`; people, labels and waivers from their slices.
+
+First line:
+
+| case | text |
+|---|---|
+| every item `BEFORE_BOOKS` | `Month <M>: before the books (the first account opened in <YYYY-MM>); nothing to check.` and nothing more |
+| `ready` | `Month <M>: open, ready to close.` |
+| open, not ready | `Month <M>: open, not ready (<k> steps open[; closing is possible from <date>]).` (`k` = items 1..8 neither done nor waived; the date part while today is before the 8th of M+1) |
+| closed | `Month <M>: closed on <date> <HH:MM> by <person>[ (closed <n> times)].` and, when `changed`, ` Figures changed since: <cash net\|invoices\|receipts\|shift pay>, ...` |
+
+Then one line per item 1..9: `<n> <item>: <state>[ (target <date>)].[ <gap>][ <waivers>][ <hint>]` with state `done`,
+`waived`, `open`, `not yet`, `unknown (<module> not available)`; the target for open and not yet items; `<waivers>`
+each live waiver of the item: `Waived[ for <label>[ (<kind> report)]] by <person> on <date>: <note>.`. Item 9 before
+closing reads `9 package_sent: after closing.`; a done manual item adds ` (confirmed by <person> on <date>)` to
+`done`. The gap texts, by the first gap's `code` (`MONTHCHECK_CODE_<NAME>`, numbered in 5.4):
+
+| item | problem (`code`) | gap fields used | text |
+|---|---|---|---|
+| statements | `STATEMENT_GAP` | subject account, day | `<label>: no statement from <day>; the reader submits it with books.submit_statement.` |
+| statements | `BALANCE_BREAK` | account, day | `<label>: balance does not chain at <day>; see books.accounts.` |
+| statements | `STATEMENT_INCOMPLETE` | account, count = statement | `<label>: statement <s> incomplete; the reader submits its lines with books.submit_lines.` |
+| statements | `STATEMENT_NO_FILE` | account, count = statement | `<label>: statement <s> has no file; use books.submit_statement with statement_id <s> and file_id.` |
+| statements | `CLOSED_NOT_ZERO` | account, amount | `<label>: closed with <M>, not 0.00; see books.accounts.` |
+| fiscal | `REPORT_MISSING` | device, count = kind × 4 + source | `<label>: no <kind> <printed report\|Z sum> yet.` |
+| fiscal | `REPORT_NO_FILE` | device, count = kind | `<label>: the <kind> report has no scan; give file_id with submit_fiscal_report.` |
+| fiscal | `VAT_NOT_ADDING_UP` | device | `<label>: the groups' VAT does not add up to the total VAT.` |
+| fiscal | `Z_GAP` | device, count = the earlier month's last Z | `<label>: Z numbers do not continue from <count>.` |
+| fiscal | `PRINTED_DIFFERS` | device, amount | `<label>: a printed report differs from the Z sum by <M>.` |
+| fiscal | `RECEIPTS_DIFFER` | subject register kind, amount | `<register>: the reports differ from the receipts by <M>; see fiscal.` |
+| invoices | `FILES_WAITING` | count, subject first id | `<count> files not read yet; first <id>. Use invoices.list_files.` |
+| invoices | `FIELDS_TO_CHECK` | count, subject first invoice | `<count> invoices with fields to check; first <id>. Use invoices.list_files.` |
+| bank_matched | `LINES_UNMATCHED` | count, amount, subject first line | `<count> lines, <M> unmatched; first line <id>. Use books.suggest.` |
+| bank_matched | `MATCH_UNBALANCED` | count, subject first match | `<count> unbalanced matches; first match <id>. Dissolve it with books.unmatch or complete it with books.match.` |
+| cash | `NO_COUNT` | day (M's last day) | `No count on or after <day>; use cash.count.` |
+| cash | `CASH_UNMATCHED` | count, amount, subject first entry | `<count> entries taken out, <M> not explained; first entry <id>. Use books.suggest with source cash.` |
+| shifts | `NIGHT_UNSTAFFED` | day | `Night <day> has receipts and no shift with a person.` |
+| shifts | `TIMES_NOT_FIXED` | count, day | `<count> shifts without fixed times; first on night <day>. Use shifts.list.` |
+| shifts | `UNSEEN_NIGHTS` | subject device | `A fiscal device outside the mirror was in use (<label>); check its nights, then waive with a note.` |
+
+Hints of the person's items: 7 open: `Confirm when every paper invoice of <M> is scanned.`; 8 open: `Review with pnl
+view real, then confirm.`; 9 closed and open: `Build the package with the pack program, send it, then confirm.`.
+
+Example (invented), `{"month":"2026-11"}` on 2026-12-06:
 
 ```
-Month 2026-11: open, not ready (3 steps open; closing is possible from 2026-12-08).
-1 statements: open (target 2026-12-03). viva-eur: statement 14 has no file; use books.submit_statement with statement_id 14 and file_id.
-2 fiscal: not yet (target 2026-12-08). door-a, bar-a: both summed from Z reports, ok. door-b, bar-b, spare: no reports yet.
-3 invoices: done. 142 files read.
+Month 2026-11: open, not ready (7 steps open; closing is possible from 2026-12-08).
+1 statements: open (target 2026-12-03). wallet-eur: statement 14 has no file; use books.submit_statement with statement_id 14 and file_id.
+2 fiscal: not yet (target 2026-12-08). bar-1: no payments printed report yet.
+3 invoices: done.
 4 bank_matched: open (target 2026-12-09). 23 lines, 1406.12 EUR unmatched; first line 802. Use books.suggest.
-5 cash: open (target 2026-12-09). 31 entries taken out, 2310.00 EUR not explained; first entry 1290. Count of 2026-11-30: yes.
-6 shifts: done. 17 nights with sales, all staffed; no blocking labour finding.
-7 paper_invoices_scanned: open. Confirm when every paper invoice of 2026-11 is scanned.
-8 undocumented_reviewed: open. Review with pnl view real, then confirm.
+5 cash: open (target 2026-12-09). 31 entries taken out, 2310.00 EUR not explained; first entry 1290. Use books.suggest with source cash.
+6 shifts: open (target 2026-12-05). A fiscal device outside the mirror was in use (door-1); check its nights, then waive with a note.
+7 paper_invoices_scanned: open (target 2026-12-05). Confirm when every paper invoice of 2026-11 is scanned.
+8 undocumented_reviewed: not yet (target 2026-12-09). Review with pnl view real, then confirm.
 9 package_sent: after closing.
 ```
 
@@ -424,22 +564,87 @@ Title `Confirm or waive a month-end step`. Flags `MCP_TOOL_IDEMPOTENT`. Descript
 
 > Records a person's word on one step of a month: confirm paper_invoices_scanned, undocumented_reviewed or
 > package_sent (the last only after closing); waive a computed step (statements, fiscal, invoices, bank_matched, cash,
-> shifts) with a reason of at most 48 bytes, for the whole step or, for statements and fiscal, one account or device;
-> or withdraw an earlier confirmation or waiver. Refused for a closed month except package_sent. The change is
-> immediate and lives only in this system.
+> shifts) with a note of at most 48 bytes, for the whole step or, for statements and fiscal, one account or device
+> (and for a device, one report kind); or withdraw an earlier confirmation or waiver (mark withdraw). Refused for a
+> closed month except package_sent. The change is immediate and lives only in this system.
 
-Schema: `month`, `item` (required), `action` (`confirm` default, `waive`, `withdraw`), `account`, `device`, `reason`.
-Submits `monthend.mark`. Outcome: `Confirmed <item> for <YYYY-MM>.` / `Waived ...` / `Withdrew ...` / `Unchanged.`,
-then the item's status line of 6.2.
+Schema:
+
+```json
+{"type":"object","properties":{
+ "month":{"type":"string","minLength":7,"maxLength":7,"description":"A month as YYYY-MM. Default: the previous month (devices: the last three months); required by export, close and reopen."},
+ "item":{"type":"string","enum":["statements","fiscal","invoices","bank_matched","cash","shifts","paper_invoices_scanned","undocumented_reviewed","package_sent"],"description":"The checklist step, as status names it."},
+ "mark":{"type":"string","enum":["confirm","waive","withdraw"],"description":"confirm (default; paper_invoices_scanned, undocumented_reviewed, package_sent), waive (a computed step) or withdraw."},
+ "account":{"type":"string","minLength":1,"maxLength":20,"description":"With item statements: waive for this account only (label or id from books accounts)."},
+ "device":{"type":"string","minLength":1,"maxLength":16,"description":"A fiscal device's label or id, as devices shows them."},
+ "kind":{"type":"string","enum":["payments","vat"],"description":"A fiscal report kind: payments (by payment type) or vat (by VAT group)."},
+ "note":{"type":"string","maxLength":48,"description":"Why the step is waived: 1 to 48 bytes, required to waive; optional to confirm."}},
+ "required":["item"],"additionalProperties":false}
+```
+
+Steps:
+
+1. Arguments (6.1): `mark` defaults to `confirm`; confirm only items 7..9, waive only items 1..6 (the `mark` texts);
+   `account` only with `statements` and waive, held in `bankbook`; `device` only with `fiscal` and waive, held in
+   `fiscal`; `kind` only with `device`; `note` required to waive, optional to confirm, refused with withdraw (1..48
+   bytes, valid UTF-8, no control byte). An unknown account or device is an argument error, since the leaf reactor
+   cannot check it.
+2. Submit `monthend.mark` (`subject` the account or device id or 0, `report` 1 payments, 2 vat or 0, `person` the
+   caller, `decided_utc` now, `note` zero padded). A withdraw names the same (item, subject, report) as the mark it
+   removes.
+
+| outcome | text | `is_error` |
+|---|---|---|
+| `marked`, confirm | `Confirmed <item> of <M>.` | false |
+| `marked`, waive | `Waived <item> of <M>[ for <label>[ (<kind> report)]]: <note>.` | false |
+| `marked`, withdraw | `Withdrew the <confirmation\|waiver> of <item> of <M>[ for <label>[ (<kind> report)]].` | false |
+| no fact | `Unchanged.` | false |
+| `CLOSED` | `Refused: <M> is closed; only package_sent can be confirmed. Nothing changed.` | true |
+| `NOT_CLOSED` | `Refused: <M> is not closed; package_sent is confirmed after closing. Nothing changed.` | true |
+| `NOT_MARKED` | `Refused: <item> has no confirmation or waiver to withdraw; nothing changed.` | true |
+| `BAD_MONTH`, `BAD_FIELD`, `FULL`, `UNKNOWN` | `Refused: <words>; nothing changed.` (6.1) | true |
+| submit not OK | `Not recorded: the change could not be recorded.` | true |
+
+After a success or `Unchanged.`, the item's status line of 6.2 follows. Example (invented), `{"month":"2026-11",
+"item":"shifts","mark":"waive","note":"Nights of door-1 checked by hand"}` on 2026-12-06:
+
+```
+Waived shifts of 2026-11: Nights of door-1 checked by hand.
+6 shifts: waived. Waived by Ana Petrova on 2026-12-06: Nights of door-1 checked by hand.
+```
 
 ### 6.4 `list_fiscal_devices` (action `devices`) and `set_fiscal_device` (action `set_device`)
 
-`devices`: title `List fiscal devices`, read-only. Description (exact):
+`devices`: title `List fiscal devices`, flags `MCP_TOOL_READ_ONLY`. Description (exact):
 
 > Lists the fiscal devices (cash registers) with their vendor, the register each serves (door, bar, other),
 > whether this system mirrors their receipts (pos, with the POS register number) or not (none), serial and fiscal
 > memory number, the days each was in use, and for the last three months which of its two monthly reports are held
 > and from where (printed, or summed from its Z reports). Reads only.
+
+Schema:
+
+```json
+{"type":"object","properties":{
+ "month":{"type":"string","minLength":7,"maxLength":7,"description":"A month as YYYY-MM. Default: the previous month (devices: the last three months); required by export, close and reopen."}},
+ "additionalProperties":false}
+```
+
+Output: `Devices: <n>.` (nothing more when 0), then per device in id order line D and per month `  <YYYY-MM>: not in
+use` or `  <YYYY-MM>: <H payments>, <H vat>` (6.1). The papers reader maps a journal summary's serial to the device
+whose serial matches and whose days hold the month. Example (invented), `{}` on 2026-12-06:
+
+```
+Devices: 2.
+Device 1 bar-1 | daisy | bar | pos 2 | serial XB000101 | memory 50000101 | in use 2025-06-01 to now
+  2026-10: payments printed (file 1290, checked), vat printed (file 1291, checked)
+  2026-11: payments missing, vat printed (file 1403, 2 figures to check)
+  2026-12: payments missing, vat missing
+Device 2 door-1 | datecs | door | not mirrored | serial XD000201 | memory 02000201 | in use 2026-02-01 to now
+  2026-10: payments Z sum Z 160-190 (31), vat Z sum Z 160-190 (31)
+  2026-11: payments Z sum Z 191-220 (30), vat Z sum Z 191-220 (30)
+  2026-12: payments missing, vat missing
+```
 
 `set_device`: title `Add or change a fiscal device`, flags 0. Description (exact):
 
@@ -450,25 +655,142 @@ then the item's status line of 6.2.
 > new record from the first of a month, with to_date set on the old one. The change is immediate and lives only in
 > this system.
 
+Schema:
+
+```json
+{"type":"object","properties":{
+ "device":{"type":"string","minLength":1,"maxLength":16,"description":"A fiscal device's label or id, as devices shows them."},
+ "label":{"type":"string","minLength":1,"maxLength":16,"description":"1 to 16 lower-case letters, digits or '-', starting with a letter; used in file names of the package."},
+ "vendor":{"type":"string","enum":["datecs","daisy","other"],"description":"The maker; only when adding."},
+ "register":{"type":"string","enum":["door","bar","other"],"description":"The register the device serves; only when adding."},
+ "mirror":{"type":"string","enum":["pos","none"],"description":"pos when its receipts reach this system through the POS, none otherwise; only when adding."},
+ "pos_register":{"type":"integer","minimum":1,"maximum":65535,"description":"The POS register number; required with mirror pos."},
+ "serial":{"type":"string","minLength":1,"maxLength":16,"description":"The device serial: letters and digits; only when adding."},
+ "fiscal_memory":{"type":"string","maxLength":16,"description":"The fiscal memory number: letters and digits; only when adding."},
+ "from_date":{"type":"string","minLength":10,"maxLength":10,"description":"YYYY-MM-DD: the first day in use; required when adding."},
+ "to_date":{"type":"string","maxLength":10,"description":"YYYY-MM-DD: the last day in use; \"\" while in use."}},
+ "additionalProperties":false}
+```
+
+Steps:
+
+1. Arguments (6.1); `serial` and `fiscal_memory` upper-cased. Without `device` (add): `label`, `vendor`,
+   `register`, `mirror`, `serial`, `from_date` required; `pos_register` exactly with mirror `pos`; mirror `pos` only
+   for register door or bar. With `device` (change): held, and at least one of `label`, `pos_register`, `from_date`,
+   `to_date` (`device: give label, pos_register, from_date or to_date to change.`); `vendor`, `register`, `mirror`,
+   `serial`, `fiscal_memory` only equal to the held values, else the `FIXED` refusal before submitting.
+2. Before submitting: another device with the label: `Refused: <label> is already used by device <id>; nothing
+   changed.`; another device with the serial whose days overlap: `Refused: serial <serial> is device <id> on those
+   days; set to_date on device <id> first. Nothing changed.`.
+3. Submit `fiscal.put_device` (`to_day` 0 for `""`).
+
+| outcome | text | `is_error` |
+|---|---|---|
+| `device_set`, new | `Added device <id> <label>.` then line D | false |
+| `device_set`, change | `Changed device <id>.` then line D | false |
+| no fact | `Unchanged.` then line D | false |
+| `FIXED` (also step 1) | `Refused: serial, fiscal memory, vendor, mirror and register cannot change; add the device again from the first of a month. Nothing changed.` | true |
+| `BAD_DATE` | `Refused: to_date is before from_date; nothing changed.` | true |
+| `FULL` | `Refused: the list of fiscal devices is full (8); nothing changed.` | true |
+| `BAD_FIELD`, `UNKNOWN` | `Refused: <words>; nothing changed.` | true |
+| submit not OK | `Not added: ...` / `Not changed: the change could not be recorded.` | true |
+
+Example (invented), `{"label":"bar-2","vendor":"daisy","register":"bar","mirror":"pos","pos_register":3,
+"serial":"XB000102","fiscal_memory":"50000102","from_date":"2026-12-01"}`:
+
+```
+Added device 3 bar-2.
+Device 3 bar-2 | daisy | bar | pos 3 | serial XB000102 | memory 50000102 | in use 2026-12-01 to now
+```
+
 ### 6.5 `submit_fiscal_report` (action `submit_fiscal_report`)
 
 Title `Submit a fiscal device's monthly report`. Flags `MCP_TOOL_IDEMPOTENT`. Description (exact):
 
-> Records the figures of one monthly report of one fiscal device: kind payments (cash, card, other, total, storno)
-> or vat (turnover of groups A, B, V, G, each group's rate as printed, and the total VAT); source printed (a report
-> the device printed: give file_id, the invoices file record of the scan, unless it was read from the device
-> journal) or zsum (the sum of the month's daily Z reports of a device this system does not mirror, from the journal
-> month summary); the first and last Z numbers and how many Z reports. The papers reader submits what it read with
-> review naming the figures to check; a person submits with checked true after comparing with the paper, and the
-> reader can then no longer overwrite them. The answer compares the figures with the receipts this system mirrors,
-> or with the device's own Z sum. Refused for a closed month.
+> Records the figures of one monthly report of one fiscal device: kind payments (figures cash, card, other, total,
+> storno) or vat (figures group_a, group_b, group_v, group_g, each group's rate as printed, and the total vat);
+> source printed (a report the device printed: give file_id, the invoices file record of the scan, unless it was
+> read from the device journal) or zsum (the sum of the month's daily Z reports of a device this system does not
+> mirror, from the journal month summary); the first and last Z numbers and how many Z reports. The papers reader
+> submits what it read with review naming the figures to check; a person submits with checked true after comparing
+> with the paper, and the reader can then no longer overwrite them. The answer compares the figures with the
+> receipts this system mirrors, or with the device's own Z sum. Refused for a closed month. The change is immediate.
 
-Schema: `device`, `month`, `kind` (required), `source` (default `printed`), `currency` (default `EUR`), `cash`,
-`card`, `other`, `total`, `storno` (payments), `group_a`, `group_b`, `group_v`, `group_g`, `rate_a`, `rate_b`,
-`rate_v`, `rate_g` (percent as text, `20.00`), `vat` (vat), `other_groups` (boolean), `first_z`, `last_z`, `z_count`,
-`file_id`, `review` (array of figure names), `checked` (boolean, default false). Figures of the other kind
-are an argument error; missing figures are 0. Submits `fiscal.put_report`. Output: `Recorded the <kind> report of
-<label> for <YYYY-MM>.` then the comparison block of 6.6 for that register.
+Schema:
+
+```json
+{"type":"object","properties":{
+ "device":{"type":"string","minLength":1,"maxLength":16,"description":"A fiscal device's label or id, as devices shows them."},
+ "month":{"type":"string","minLength":7,"maxLength":7,"description":"A month as YYYY-MM. Default: the previous month (devices: the last three months); required by export, close and reopen."},
+ "kind":{"type":"string","enum":["payments","vat"],"description":"A fiscal report kind: payments (by payment type) or vat (by VAT group)."},
+ "source":{"type":"string","enum":["printed","zsum"],"description":"printed (default): a report the device printed; zsum: the sum of the month's Z reports."},
+ "currency":{"type":"string","enum":["EUR","BGN"],"description":"The currency printed; default EUR."},
+ "figures":{"type":"object","description":"The report's figures in the currency printed; missing ones are 0.","properties":{
+  "cash":{"type":"number","minimum":-100000000,"maximum":100000000,"description":"payments: cash."},
+  "card":{"type":"number","minimum":-100000000,"maximum":100000000,"description":"payments: card."},
+  "other":{"type":"number","minimum":-100000000,"maximum":100000000,"description":"payments: other payment types."},
+  "total":{"type":"number","minimum":-100000000,"maximum":100000000,"description":"payments: total."},
+  "storno":{"type":"number","minimum":-100000000,"maximum":100000000,"description":"payments: storno total."},
+  "group_a":{"type":"number","minimum":-100000000,"maximum":100000000,"description":"vat: turnover of group A."},
+  "group_b":{"type":"number","minimum":-100000000,"maximum":100000000,"description":"vat: turnover of group B."},
+  "group_v":{"type":"number","minimum":-100000000,"maximum":100000000,"description":"vat: turnover of group V."},
+  "group_g":{"type":"number","minimum":-100000000,"maximum":100000000,"description":"vat: turnover of group G."},
+  "rate_a":{"type":"string","maxLength":5,"description":"Rate of group A as printed, percent with two decimals (20.00); vat only."},
+  "rate_b":{"type":"string","maxLength":5,"description":"Rate of group B as printed, percent with two decimals (20.00); vat only."},
+  "rate_v":{"type":"string","maxLength":5,"description":"Rate of group V as printed, percent with two decimals (20.00); vat only."},
+  "rate_g":{"type":"string","maxLength":5,"description":"Rate of group G as printed, percent with two decimals (20.00); vat only."},
+  "vat":{"type":"number","minimum":-100000000,"maximum":100000000,"description":"vat: the VAT of all groups."}},"additionalProperties":false},
+ "other_groups":{"type":"boolean","description":"vat: true when the report shows turnover in groups Д to З."},
+ "first_z":{"type":"integer","minimum":0,"maximum":4294967295,"description":"The first Z number of the period; 0 when not printed."},
+ "last_z":{"type":"integer","minimum":0,"maximum":4294967295,"description":"The last Z number of the period; 0 when not printed."},
+ "z_count":{"type":"integer","minimum":0,"maximum":255,"description":"How many Z reports the period holds."},
+ "file_id":{"type":"integer","minimum":1,"maximum":8192,"description":"printed: the invoices file record of the scan; omit when read from the journal."},
+ "review":{"type":"array","maxItems":5,"items":{"type":"string","enum":["cash","card","other","total","storno","group_a","group_b","group_v","group_g","vat"]},"description":"Figures the reader flags for a person to check."},
+ "checked":{"type":"boolean","description":"true when a person compared the figures with the paper; default false."}},
+ "required":["device","kind"],"additionalProperties":false}
+```
+
+Steps:
+
+1. Arguments (6.1): `figures` keys of the other kind, `rate_*` with payments, `other_groups` with payments, and
+   `review` names of the other kind are argument errors; a rate is `0.00`..`25.00` with two decimals; `first_z <=
+   last_z`; `z_count <= last_z - first_z + 1` when Z numbers are given; `file_id` not with `zsum`.
+2. Before submitting: `zsum` for a device whose mirror is `pos`: `Refused: <label> is mirrored through the POS; its
+   reports are printed, not summed. Nothing changed.`
+3. Submit `fiscal.put_report`: `amounts` by the index table of 4.1 (payments: cash, card, other, total, storno; vat:
+   group_a, group_b, group_v, group_g, vat), in cents; `rates` in hundredths of a percent; `review` bit `i` for the
+   figure at index `i`; `flags` `CHECKED` from `checked`, `OTHER_GROUPS` from `other_groups`; `currency` 978 or 975.
+
+| outcome | text | `is_error` |
+|---|---|---|
+| `report_set` | `Recorded the <kind> report (<printed\|Z sum>) of <label> for <M>.` | false |
+| no fact | `Unchanged: the <kind> report (<printed\|Z sum>) of <label> for <M> is already recorded.` | false |
+| `PERSON_DECIDED` | `Refused: a person already checked the <kind> report (<printed\|Z sum>) of <label> for <M>; give checked true to replace it. Nothing changed.` | true |
+| `CLOSED` | `Refused: <M> is closed; reopen it first. Nothing changed.` | true |
+| `NOT_ACTIVE` | `Refused: <label> was not in use in <M>; nothing changed.` | true |
+| `BAD_FIELD`, `BAD_DATE`, `BAD_AMOUNT`, `UNKNOWN`, `FULL` | `Refused: <words>; nothing changed.` (6.1) | true |
+| submit not OK | `Not recorded: the change could not be recorded.` | true |
+
+After a success or `Unchanged: ...`, the register block of 6.6 for the device's register follows. Example (invented),
+`{"device":"bar-1","month":"2026-11","kind":"payments","figures":{"cash":2104.50,"card":3310.20,"total":5414.70,
+"storno":12.00},"file_id":1402,"checked":true}`, with the vat report of 6.4 held:
+
+```
+Recorded the payments report (printed) of bar-1 for 2026-11.
+Bar:
+  bar-1 (daisy, pos 2): payments printed (file 1402, checked), vat printed (file 1403, 2 figures to check).
+  cash: reports 2104.50, receipts 2104.50, difference 0.00
+  card: reports 3310.20, receipts 3295.20, difference 15.00
+  other: reports 0.00, receipts 0.00, difference 0.00
+  total: reports 5414.70, receipts 5399.70, difference 15.00
+  storno: reports 12.00, receipts 12.00, difference 0.00
+  group_a: reports 210.30, receipts 210.30, difference 0.00
+  group_b: reports 5204.40, receipts 5189.40, difference 15.00
+  group_v: reports 0.00, receipts 0.00, difference 0.00
+  group_g: reports 0.00, receipts 0.00, difference 0.00
+  vat: report 867.40, from the groups 867.40
+  differences above 1.00 EUR: card 15.00, total 15.00, group_b 15.00
+```
 
 ### 6.6 `get_fiscal_month` (action `fiscal`)
 
@@ -481,10 +803,59 @@ Title `Compare fiscal reports with receipts`. Flags `MCP_TOOL_READ_ONLY`. Descri
 > numbers; and the figures waiting for a person's check. The VAT split from receipts assumes the tip line is the
 > only group A item. Reads only.
 
-Output per register: `Bar, 2026-11: bar-b (daisy, pos 2): payments printed (file 1402, checked), vat printed (file
-1403, 2 figures to check).` then lines `  cash: report 2104.50, receipts 2104.50, difference 0.00` for each figure,
-and `  ok` or `  differences above 1.00 EUR: card 15.00`; then `bar-a (datecs, not mirrored): Z 201-224 (24),
-payments and vat summed; printed vat: none.` with its figures, and `  ok` or `  Z gap: previous month ended at 199`.
+Schema:
+
+```json
+{"type":"object","properties":{
+ "month":{"type":"string","minLength":7,"maxLength":7,"description":"A month as YYYY-MM. Default: the previous month (devices: the last three months); required by export, close and reopen."}},
+ "additionalProperties":false}
+```
+
+Output: `Fiscal reports <M>: <ok|not ok>.` (`ok` when `fiscal_compare(...).ok` for every register kind with a
+device in use; `Fiscal reports <M>: no fiscal device was in use.` and nothing more when none was), then `The VAT split
+from receipts assumes the tip line is the only group A item.`, then a block per register kind with a device in use,
+in the order door, bar, other:
+
+1. `<Door|Bar|Other>:`
+2. per mirrored (`pos`) device in use: `  <label> (<vendor>, pos <r>): <H payments>, <H vat>.`; then, when there is
+   one, the sum of their EUR printed reports against `fiscal_expected`: `  <figure>: reports <a>, receipts <b>,
+   difference <d>` for cash, card, other, total, storno (against refunds), group_a (against tips), group_b, group_v,
+   group_g (amounts without code, euro); `  vat: report <v>, from the groups <g>`; then the verdict `  ok`, or the
+   problems joined by `; `: `differences above 1.00 EUR: <figure> <d>, ...`, `missing: <label> <kind> report`, `no
+   scan: <label> <kind> report`, `printed in BGN: shown, not compared`, `the groups' VAT does not add up`.
+3. per device outside the mirror in use: `  <label> (<vendor>, not mirrored): <H payments>, <H vat>; printed:
+   <none|agrees|differs by <d> on <figure>>.`, then `    payments: cash <a>, card <b>, other <c>, total <t>, storno
+   <s>` and `    vat: A <a> at <r> %, B <b> at <r> %, V <v> at <r> %, G <g> at <r> %, VAT <x>` from its Z sums (from
+   its printed reports where no Z sum is held; a line is left out when neither is held), then `    ok` or the
+   problems joined by `; `: `Z gap: previous month ended at <z>`, `missing: <kind> Z sum`, `the groups' VAT does not
+   add up`, `printed <kind> differs from the Z sum`.
+
+Last line: `Figures waiting for a person's check: <label> <kind>: <names>; ...` (reports with `review` bits and
+without `CHECKED`) or `No figures wait for a check.`. Example (invented), `{"month":"2026-11"}`:
+
+```
+Fiscal reports 2026-11: not ok.
+The VAT split from receipts assumes the tip line is the only group A item.
+Door:
+  door-1 (datecs, not mirrored): payments Z sum Z 191-220 (30), vat Z sum Z 191-220 (30); printed: none.
+    payments: cash 1520.40, card 1310.20, other 0.00, total 2830.60, storno 0.00
+    vat: A 0.00 at 0.00 %, B 2830.60 at 20.00 %, V 0.00 at 20.00 %, G 0.00 at 9.00 %, VAT 471.77
+    ok
+Bar:
+  bar-1 (daisy, pos 2): payments printed (file 1402, checked), vat printed (file 1403, 2 figures to check).
+  cash: reports 2104.50, receipts 2104.50, difference 0.00
+  card: reports 3310.20, receipts 3295.20, difference 15.00
+  other: reports 0.00, receipts 0.00, difference 0.00
+  total: reports 5414.70, receipts 5399.70, difference 15.00
+  storno: reports 12.00, receipts 12.00, difference 0.00
+  group_a: reports 210.30, receipts 210.30, difference 0.00
+  group_b: reports 5204.40, receipts 5189.40, difference 15.00
+  group_v: reports 0.00, receipts 0.00, difference 0.00
+  group_g: reports 0.00, receipts 0.00, difference 0.00
+  vat: report 867.40, from the groups 867.40
+  differences above 1.00 EUR: card 15.00, total 15.00, group_b 15.00
+Figures waiting for a person's check: bar-1 vat: group_a, group_b.
+```
 
 ### 6.7 `set_supplier_class` (action `set_supplier_class`)
 
@@ -495,7 +866,34 @@ Title `Set a supplier's expense class`. Flags `MCP_TOOL_IDEMPOTENT`. Description
 > included: their profit and loss and a package built again show the new class (the answer lists the closed months
 > affected). The change is immediate and lives only in this system.
 
-Schema: `eik` (required), `class` (required, the words or `none`). Submits `monthend.put_class`.
+Schema:
+
+```json
+{"type":"object","properties":{
+ "eik":{"type":"string","minLength":9,"maxLength":13,"description":"The supplier's EIK: 9 or 13 digits."},
+ "class":{"type":"string","enum":["stock","rent","utilities","security","services","marketing","equipment","fees","other","none"],"description":"The expense class; none removes it."}},
+ "required":["eik","class"],"additionalProperties":false}
+```
+
+Steps: `eik` must pass `invoices_eik_valid`; submit `monthend.put_class` (`class` 0 for `none`, `person` the caller).
+The supplier's name is the name of its latest read invoice (by issue date), else `no invoice yet`; the closed months
+affected are the closed months holding a read invoice of that EIK (by tax event date, else issue date).
+
+| outcome | text | `is_error` |
+|---|---|---|
+| `class_set`, a class | `Set <eik> (<supplier>) to <class>.` | false |
+| `class_set`, none | `Removed the class of <eik> (<supplier>).` | false |
+| no fact | `Unchanged: <eik> (<supplier>) is already <class\|without a class>.` | false |
+| `FULL`, `BAD_FIELD` | `Refused: <words>; nothing changed.` | true |
+| submit not OK | `Not changed: the change could not be recorded.` | true |
+
+A success adds `Invoices of this supplier: <n>; closed months affected: <YYYY-MM>, ... .` (`none` when there is no
+closed month). Example (invented), `{"eik":"204000010","class":"security"}`:
+
+```
+Set 204000010 (Example Guard Ltd) to security.
+Invoices of this supplier: 14; closed months affected: 2026-09, 2026-10.
+```
 
 ### 6.8 `get_month_pnl` (action `pnl`)
 
@@ -510,18 +908,43 @@ Title `Show the month's profit and loss`. Flags `MCP_TOOL_READ_ONLY`. Descriptio
 > paid. view both shows the two side by side. The month need not be closed; an open month's figures can change.
 > Reads only; the real view is never exported.
 
+Schema:
+
+```json
+{"type":"object","properties":{
+ "month":{"type":"string","minLength":7,"maxLength":7,"description":"A month as YYYY-MM. Default: the previous month (devices: the last three months); required by export, close and reopen."},
+ "view":{"type":"string","enum":["accounting","real","both"],"description":"accounting (default), real or both side by side."}},
+ "additionalProperties":false}
+```
+
 Rules: wave4.md section 8. Amounts net of VAT for invoices when the company is VAT registered
 (`CLOSETOOL_VAT_REGISTERED` = true, wave4 question 4); an invoice in another currency without a euro amount is listed
 as "not counted". **Fees are counted once, from the money**: the `Fees` line is money explained `fee` plus money
 matched to invoices of class `fees`; invoices of class `fees` are not in `Purchases` (they are listed under the
 result as "fee invoices: documents of the fee line"). `Salaries` = money explained `salary`; `Contributions` =
 `contributions`; `Other taxes` = `other_tax`; money explained `vat` is shown as `VAT paid to (refunded by) the tax
-office` below the result. All figures are euro (wave4.md 6, currency). Example (invented), `{"month":"2026-11","view":"both"}`:
+office` below the result. All figures are euro (wave4.md 6, currency).
+
+Layout: first line `Profit and loss <M> (<open; figures can still change|closed on <date>|closed on <date>;
+figures changed since>).`; with `both`, a header of 35 spaces, `accounting` and `      real`. Each row: the label
+left-aligned and padded with spaces to 35 bytes, then one figure per view right-aligned in 10 bytes (`-` where the
+row does not apply to the view), then for sales and tips `   (<note>)`. Rows in this order, a row whose figures are
+all 0 left out except sales and result: `Sales net of VAT` (note: per register with sales, `<register>: <sources>`
+joined by `; `, sources among `fiscal reports`, `Z sums`, `printed reports`, `receipts, a report missing`, joined by
+` and `), `Tips collected (group A)` (note `passed to staff; not in the result`), `Purchases: <class>` in class order
+1..7 and 9, `Purchases: unclassified (<n> EIKs)`, `Fees`, `Salaries`, `Contributions`, `Other taxes`, with real or
+both `Undocumented: shift pay`, `Undocumented: purchases`, `Undocumented: other`, then `Result`. Below: `VAT paid to
+the tax office: <x> EUR (not in the result).` (or `VAT refunded by the tax office: ...`); `Fee invoices: <n>
+(invoice <id>, <gross> EUR[; ...]), documents of the fee line.`; with real or both `Shift pay owed by the shifts of
+<M>: <o> EUR; paid as shift pay: <p> EUR documented by nothing, <r> EUR not yet paid or paid otherwise.` and `Card
+income received by the bank: <v> EUR; card payments on the receipts: <c> EUR.` (the month's nights in `cardpay`);
+`Not counted: <n> invoice[s] without a euro amount (invoice <id>[, ...]).`. A line with nothing to say is left out.
+Example (invented), `{"month":"2026-11","view":"both"}`:
 
 ```
 Profit and loss 2026-11 (open; figures can still change).
                                    accounting      real
-Sales net of VAT                     21450.00  21450.00   (bar: fiscal reports; door: Z sums and receipts, a report missing)
+Sales net of VAT                     21450.00  21450.00   (bar: fiscal reports; door: Z sums)
 Tips collected (group A)              1820.40   1820.40   (passed to staff; not in the result)
 Purchases: stock                     -6120.33  -6120.33
 Purchases: rent                      -2500.00  -2500.00
@@ -538,6 +961,7 @@ Result                                8651.03   6306.53
 VAT paid to the tax office: 2310.00 EUR (not in the result).
 Fee invoices: 1 (invoice 1290, 42.10 EUR), documents of the fee line.
 Shift pay owed by the shifts of 2026-11: 3940.00 EUR; paid as shift pay: 2160.00 EUR documented by nothing, 1780.00 EUR not yet paid or paid otherwise.
+Card income received by the bank: 9120.40 EUR; card payments on the receipts: 9105.40 EUR.
 Not counted: 1 invoice without a euro amount (invoice 1288).
 ```
 
@@ -552,17 +976,66 @@ Title `Export the accountant's package`. Flags `MCP_TOOL_READ_ONLY`. Description
 > with one line for the month's cash without documents as a net amount. Staff schedules and hours come from
 > labour.export. Reads only.
 
-Schema: `month` (required), `part` (required), `offset` (rows to skip). Refused for an open month: `Refused: <YYYY-MM>
-is not closed; close it first.`. Columns:
+Schema:
+
+```json
+{"type":"object","properties":{
+ "month":{"type":"string","minLength":7,"maxLength":7,"description":"A month as YYYY-MM. Default: the previous month (devices: the last three months); required by export, close and reopen."},
+ "part":{"type":"string","enum":["manifest","files","bank_lines","fiscal","purchases","cash"],"description":"The part to return."},
+ "offset":{"type":"integer","minimum":0,"maximum":65535,"description":"Rows to skip; the last line of a cut answer gives it."}},
+ "required":["month","part"],"additionalProperties":false}
+```
+
+Refused for a month that is not closed: `Refused: <YYYY-MM> is not closed; close it first.` (`is_error` true). CSV
+rules: amounts with a decimal point and no code (bank amounts in the account's currency, the rest euro), empty for
+none; a field holding `;`, `"` or a line break is written in `"` with `"` doubled; rows end with `\n`. `offset`
+skips data rows (the header is always written); a cut part ends with the plain line `<k> more rows not shown; call
+again with offset <n>.`. Columns:
 
 | part | header |
 |---|---|
 | `files` | `part;file_id;drive_id;source_path;target_name` (statements: `01-bank/<label>-<YYYY-MM>-s<id>.<ext>` and, for a `source_file`, `01-bank/<label>-<YYYY-MM>-s<id>-source.<ext>`; fiscal scans: `02-fiscal/<label>-<payments\|vat>-<YYYY-MM>.<ext>` (the journal devices' Z journals are not `invoices` files: the pack program copies them from the month summary, 4.5); invoices of M: `03-purchases/<issue YYYY-MM-DD>-<EIK>-<number>.<ext>`, the number reduced to `A-Za-z0-9-`) |
-| `bank_lines` | `account;booked;value;amount;balance_after;name;party_account;reference;bank_ref;kind;rows;match;explained_by` (`explained_by`: `invoice <number> <supplier>` joined by ` + `, `request <id>`, `fee`, `card income <night>`, `salary`, `tax`, `owner`, `own transfer <account>`, `refund`, `other: <note>`, and `no document` for `undocumented`) |
+| `bank_lines` | `account;booked;value;amount;balance_after;name;party_account;reference;bank_ref;kind;rows;match;explained_by` (`explained_by`: `invoice <number> <supplier>` joined by ` + `, `request <id>`, `fee`, `card income <night>`, `salary`, `contributions`, `vat`, `other tax`, `owner`, `own transfer <account>`, `in transit`, `refund`, `other: <note>`, and `no document` for `undocumented`; voided lines are left out) |
 | `fiscal` | `register;device;vendor;serial;kind;source;currency;first_z;last_z;z_count;group_a;group_b;group_v;group_g;rate_a;rate_b;rate_v;rate_g;vat;cash;card;other;total;storno;receipts_cash;receipts_card;receipts_other;receipts_tips;receipts_refunds` (the receipts columns only on rows of mirrored devices) |
 | `purchases` | `invoice_id;target_name;number;issue_date;tax_date;due_date;supplier;eik;vat_number;kind;net;vat;gross;currency;gross_eur;paid_by;paid_ref;class` |
 | `cash` | `night;direction;amount;kind;category;counterparty;document` for entries put in and entries taken out that are matched to an invoice or a reason other than `undocumented`; then the counts `night;count;counted;book;difference`; then `;;<amount>;;;cash without documents;` (the net of money explained `undocumented` with a night in M) |
-| `manifest` | text: month, close time and person, the fingerprint figures, counts and sums per part, accounts and devices, waivers with reasons |
+| `manifest` | text, below |
+
+The manifest, one line each, in this order: `Package <M>`; `Closed <date> <HH:MM> by <person> (close <n>).`;
+`Figures: bank net <a> EUR; cash net <b> EUR; invoices <c> EUR; receipts <d> EUR; fiscal <e> EUR.` (the stored
+figures; `undocumented_cents` and `shift_pay_cents` belong to the real view and are left out, ruling 9); `Part files:
+<n> files.`; `Part bank_lines: <n> lines, in <a> EUR, out <b> EUR, <all matched|<k> not matched>.`; `Part fiscal:
+<n> rows.`; `Part purchases: <n> invoices, gross <g> EUR.`; `Part cash: <n> entries, <k> counts, cash without
+documents <x> EUR.`; per account active in M `Account <id> <label> | <currency> | IBAN <iban> | statements <ids> |
+closing <M> on <date>`; per device in use in M `Device <id> <label> | <vendor> | <register> | <pos <r>|not mirrored>
+| <H payments>, <H vat>`; per live waiver `Waived: <item>[ for <label>[ (<kind> report)]] by <person> on <date>:
+<note>.`; `In transit: <n> own transfers, <x> EUR.` or `In transit: none.` (`recon_transit`); `Staff schedule and
+hours: labour export.`. Example (invented), `{"month":"2026-11","part":"manifest"}`:
+
+```
+Package 2026-11
+Closed 2026-12-09 18:40 by Ana Petrova (close 1).
+Figures: bank net 329.58 EUR; cash net 812.50 EUR; invoices 10840.20 EUR; receipts 25930.10 EUR; fiscal 25930.10 EUR.
+Part files: 151 files.
+Part bank_lines: 160 lines, in 6210.00 EUR, out -5880.42 EUR, all matched.
+Part fiscal: 4 rows.
+Part purchases: 142 invoices, gross 10840.20 EUR.
+Part cash: 96 entries, 30 counts, cash without documents -2344.50 EUR.
+Account 1 pay-old | EUR | IBAN LT123500010001234567 | statements 13 | closing 0.00 EUR on 2026-11-30
+Account 2 wallet-eur | EUR | IBAN BG18XMPL91550123456789 | statements 14 | closing 3120.55 EUR on 2026-11-30
+Device 1 bar-1 | daisy | bar | pos 2 | payments printed (file 1402, checked), vat printed (file 1403, checked)
+Device 2 door-1 | datecs | door | not mirrored | payments Z sum Z 191-220 (30), vat Z sum Z 191-220 (30)
+Waived: shifts by Ana Petrova on 2026-12-06: Nights of door-1 checked by hand.
+In transit: none.
+Staff schedule and hours: labour export.
+```
+
+Example (invented), `{"month":"2026-11","part":"bank_lines","offset":159}`:
+
+```
+account;booked;value;amount;balance_after;name;party_account;reference;bank_ref;kind;rows;match;explained_by
+bank-main;2026-11-30;2026-11-30;-245.80;;Example Ice Ltd;BG95EXMP12341012345678;Invoice 0000001234;5120001;transfer_out;1;240;invoice 0000001234 Example Ice Ltd
+```
 
 ### 6.10 `close_month` (action `close`) and `reopen_month` (action `reopen`)
 
@@ -573,14 +1046,63 @@ is not closed; close it first.`. Columns:
 > reopened. Refused with the open steps listed when the month is not ready. Then build the package with the pack
 > program. The change is immediate.
 
+Schema:
+
+```json
+{"type":"object","properties":{
+ "month":{"type":"string","minLength":7,"maxLength":7,"description":"A month as YYYY-MM. Default: the previous month (devices: the last three months); required by export, close and reopen."}},
+ "required":["month"],"additionalProperties":false}
+```
+
+Steps: `monthcheck_check`; before submitting, first failing wins: closed (`Refused: <M> is already closed; nothing
+changed.`); every item `BEFORE_BOOKS` (`Refused: <M> is before the books; nothing changed.`); an item 1..8 neither
+done nor waived (`Refused: <M> is not ready: <item>, <item>. Nothing changed.`, the items in checklist order);
+before the 8th of M+1 (`Refused: <M> can be closed from <date>; nothing changed.`). Then submit `monthend.close`
+with `monthcheck_figures`.
+
+| outcome | text | `is_error` |
+|---|---|---|
+| `closed` | `Closed <M>.` then `Figures stored: bank net <a> EUR; cash net <b> EUR; invoices <c> EUR; receipts <d> EUR; fiscal <e> EUR; undocumented <u> EUR; shift pay <s> EUR.` and `Build the package with the pack program, send it, then confirm package_sent.` | false |
+| `ALREADY`, `TOO_EARLY`, `BAD_MONTH`, `BAD_FIELD`, `FULL` | `Refused: <words>; nothing changed.` (6.1) | true |
+| submit not OK | `Not closed: the change could not be recorded.` | true |
+
+Example (invented), `{"month":"2026-11"}` on 2026-12-09:
+
+```
+Closed 2026-11.
+Figures stored: bank net 329.58 EUR; cash net 812.50 EUR; invoices 10840.20 EUR; receipts 25930.10 EUR; fiscal 25930.10 EUR; undocumented 2344.50 EUR; shift pay 3940.00 EUR.
+Build the package with the pack program, send it, then confirm package_sent.
+```
+
 `reopen`: title `Reopen a closed month`, flags `MCP_TOOL_DESTRUCTIVE`. Description (exact):
 
 > Reopens a closed month so that its books can be changed; give the reason (at most 56 bytes). The package already
 > sent becomes out of date: close the month again and send the new package. The change is immediate.
 
-`close` computes `monthcheck_check` and refuses before submitting when not `ready` (`Refused: 2026-11 is not ready:
-statements, bank_matched. Nothing changed.` or `Refused: 2026-11 can be closed from 2026-12-08.`); else submits
-`monthend.close` with `monthcheck_figures`. Outcome `Closed 2026-11.` then the figures.
+Schema:
+
+```json
+{"type":"object","properties":{
+ "month":{"type":"string","minLength":7,"maxLength":7,"description":"A month as YYYY-MM. Default: the previous month (devices: the last three months); required by export, close and reopen."},
+ "reason":{"type":"string","minLength":1,"maxLength":56,"description":"Why it is reopened: 1 to 56 bytes without line breaks."}},
+ "required":["month","reason"],"additionalProperties":false}
+```
+
+Steps: `reason` 1..56 bytes, valid UTF-8, no control byte; before submitting, a month that is not closed: `Refused:
+<M> is not closed; nothing changed.`. Submit `monthend.reopen` (`note` = `reason`, zero padded).
+
+| outcome | text | `is_error` |
+|---|---|---|
+| `reopened` | `Reopened <M> (reopen <n>): <reason>.` then `The package of <M> is out of date: fix the books, close the month again and send the new package.` | false |
+| `NOT_CLOSED`, `BAD_MONTH`, `BAD_FIELD` | `Refused: <words>; nothing changed.` (6.1) | true |
+| submit not OK | `Not reopened: the change could not be recorded.` | true |
+
+Example (invented), `{"month":"2026-11","reason":"Late supplier invoice found"}`:
+
+```
+Reopened 2026-11 (reopen 1): Late supplier invoice found.
+The package of 2026-11 is out of date: fix the books, close the month again and send the new package.
+```
 
 ## 7. Tests the implementers write
 
@@ -609,7 +1131,9 @@ closed month; the watch: each of the five raises once, in order, at most one per
 **closetool**: every example byte for byte; argument errors; `close` refusals and success with the figures; `export`
 of every part for an invented closed month, paging, the cash line, and that no row of `undocumented` money appears in
 `bank_lines` except as `no document`; `pnl` both views with VAT net, credit notes, unclassified suppliers, receipts
-fallback; a `c_fuzz` target over the arguments of all eleven actions.
+fallback; `confirm` with `mark` waive and withdraw, a device waiver with `kind`; `submit_fiscal_report` refusing
+`figures` keys of the other kind; the merged family schema validates (`month`, `device`, `kind` shared; `note` 48
+and `reason` 56 bytes apart); a `c_fuzz` target over the arguments of all eleven actions.
 
 ## 8. Implementation tasks
 

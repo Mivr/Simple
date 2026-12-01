@@ -1,0 +1,25 @@
+load("@gate//rules:c.bzl", "c_library")
+
+c_library(
+    name = "labourtool",
+    srcs = glob(["src/*.c"]),
+    headers = ["labourtool.h"] + glob(["src/*.h"]),
+    deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/eutime:eutime",
+        "//lib/fmt/jdom:jdom",
+        "//lib/fmt/jutf8:jutf8",
+        "//systems/club/books/fiscal:fiscal",
+        "//systems/club/calendar/cal:cal",
+        "//systems/club/money/sales:sales",
+        "//systems/club/people/people:people",
+        "//systems/club/staff/shifts:shifts",
+    ],
+    exported_deps = [
+        "//lib/fmt/mcp:mcp",
+        "//lib/rt/ev:ev",
+        "//systems/club/base/kit:kit",
+        "//systems/club/staff/contracts:contracts",
+    ],
+    visibility = ["PUBLIC"],
+)

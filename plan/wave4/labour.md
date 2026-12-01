@@ -116,7 +116,8 @@ empties the staging area; `rejected` counts. Idempotent; replay gives the same b
 
 `CONTRACTS_SLICE` (`CLUB_SLICE_STAFF + 1` = 21), 284,848 bytes: `contracts[64]` (4,608), `roles[SHIFTS_POSITIONS_CAP =
 32]` of `contracts_role_t` (256), `approvals[240]` (9,600), `approved_rows[8192]` of `contracts_row_t` (262,144),
-`staging[256]` of `contracts_row_t` (8,192), `staging_month` i32, `n_staged` u32, counters (16 + 8). A handful of
+`staging[256]` of `contracts_row_t` (8,192), then 48 bytes: `staging_month` i32, `n_staged` u32, `n_contracts`,
+`n_approvals`, `n_approved_rows`, `n_rejected`, `approvals_made` (u32) and `reserved` u32[5]. A handful of
 people work shifts; 64 contracts hold years of changes (a new contract per change of terms); about 60 schedule rows a
 month make 8,192 rows about 11 years (the law asks for 3), and 256 staged rows hold any one month. Above the 256 KiB
 guidance because the approved schedule must be kept as approved (wave4 review S4).
@@ -172,7 +173,7 @@ period holding `day` (from `period_start_day`, every `reference_months`; without
 | 9 | `NOT_REGISTERED`: a shift before the `register_day`, or with `register_day` 0 | part-time, full-time | yes | КТ art. 62(3), 63 |
 | 10 | `NOT_DECLARED`: a shift by a person with no contract of kind 1..3 that day | everyone else | no (shown; coverage counts without them) | КТ art. 414(3) |
 | 11 | `CIVIL_ON_SHIFT`: a shift by a person whose only contract that day is civil | civil | no (shown) | - |
-| 12 | `NOT_APPROVED` / `APPROVED_LATE` / `CHANGED_SINCE_APPROVAL`: the month's schedule | the month | no | НРВПО art. 9а |
+| 12, 14, 15 | `NOT_APPROVED` (12) / `APPROVED_LATE` (14) / `CHANGED_SINCE_APPROVAL` (15): the month's schedule | the month | no | НРВПО art. 9а |
 | 13 | `TIMES_NOT_CONFIRMED`: a shift of a past night whose times nobody fixed | everyone | no (shown; the month's `shifts` checklist item needs fixed times, close.md 5.4) | - |
 
 "Blocking" here means: raised by the watch and refusing `approve_schedule`. **No finding blocks the month close**
@@ -223,25 +224,80 @@ Fold `contracts_fold`; reactors `contracts_react` (rank domain, `max_emit` 1) an
 
 ### 5.1 Common rules
 
-As books.md 7.1. Toolset name `labour`. Slices: `CONTRACTS_SLICE`, `SHIFTS_SLICE`, `CLUB_SLICE_CALENDAR`,
-`SALES_SLICE`, `CLUB_SLICE_PEOPLE`, and `FISCAL_SLICE` (for `incomplete`; when it is absent every register reads
-`incomplete`). Missing: `the labour tools are not available.`. People by name and id. Hours as
-`H:MM`. Extra argument errors: `person: give a person id or name from people.`, `kind: give part_time, full_time, owner
-or civil.`, `role: give bar, door or none.`, `daily_hours: give hours from 1 to 8 in quarter hours.`,
-`reference_months: give 0 to 4.`, `part: give schedule or hours.`. A range is at most 4 months (`report`) or 31 nights
-(`coverage`).
+- As books.md 7.1 (refusals, `Not <done>: ...`, budget 24,000 bytes with `<k> more not shown; call again with offset
+  <n>.`, argument error order). Toolset name `labour`. Slices: `CONTRACTS_SLICE`, `SHIFTS_SLICE`,
+  `CLUB_SLICE_CALENDAR`, `SALES_SLICE`, `CLUB_SLICE_PEOPLE`, and `FISCAL_SLICE` (for `incomplete`; when it is absent
+  every register reads `incomplete`). A missing `CONTRACTS_SLICE`, `SHIFTS_SLICE` or `CLUB_SLICE_PEOPLE`: `the labour
+  tools are not available.` (`is_error` true). People as `<name> (<id>)`. Hours and minutes as `H:MM` (`182:30`).
+  Days `YYYY-MM-DD`, weekdays `Mon`..`Sun` in lines and the full word in a night's heading, local times `HH:MM`.
+- Tool table, in this order (the index is `CLUB_CALLED.tool`; wave4.md 11): 0 `list_contracts` (5.2), 1
+  `set_contract` (5.3), 2 `set_role` (5.4), 3 `get_labour_report` (5.5), 4 `get_staff_coverage` (5.6), 5
+  `approve_schedule` (5.7), 6 `export_schedule` (5.8).
+- **Family schema rule** (families.md 3.3.2), shared properties:
+
+  | property | actions | sub-schema |
+  |---|---|---|
+  | `person` | set_contract, report | `{"type":["integer","string"],"description":"Person id (the number after #) or email."}` (as `shifttool`) |
+  | `position` | set_contract, set_role | `{"type":"string","minLength":1,"maxLength":24,"description":"Position name from shifts list_positions; case does not matter."}` |
+  | `month` | report, approve_schedule, export | `{"type":"string","minLength":7,"maxLength":7,"description":"A month as YYYY-MM. Default the current month (report); required by approve_schedule and export."}` |
+  | `offset` | report, coverage, export | `{"type":"integer","minimum":0,"maximum":8192,"description":"Lines, nights or rows to skip; the last line of a cut answer gives it."}` |
+
+  `kind`, `role`, `part`, `date`, `from_date`, `to_date` and the other properties are used by one action only.
+- Argument errors besides books.md 7.1's (day, month, boolean, missing):
+
+  | case | text |
+  |---|---|
+  | `person` | `person: give a person id or email from people.` |
+  | `contract` | `contract: give a whole number from 1 to 64.` / `contract: no contract <n>.` |
+  | `kind` | `kind: give part_time, full_time, owner or civil.` |
+  | `daily_hours` | `daily_hours: give hours from 1 to 8 in quarter hours.` / `daily_hours: give 1 to 7.75 for part_time, 8 for full_time, none for owner or civil.` |
+  | `reference_months` | `reference_months: give 0 to 4.` / `reference_months: give 0 for owner or civil.` |
+  | `period_start` | `period_start: give a month as YYYY-MM.` / `period_start: required with reference_months above 0.` / `period_start: only with reference_months above 0.` |
+  | `break_minutes` | `break_minutes: give a whole number from 0 to 60.` |
+  | `position` | `position: give a position name from shifts list_positions.` |
+  | `role` | `role: give bar, door or none.` |
+  | `to_month` | `to_month: give a month as YYYY-MM.` / `to_month: give at most four months from month.` / `to_month: must not be before month.` |
+  | `date` with a range | `date: give either date or from_date and to_date.` |
+  | a range | `to_date: required with from_date.` / `to_date: must not be before from_date.` / `to_date: give at most 31 nights from from_date.` |
+  | `part` | `part: give schedule or hours.` |
+  | `offset` | `offset: give a whole number from 0 to 8192.` |
+
+- **Reason words** of `contracts` (`Refused: <words>; nothing changed.`, or `nothing approved` for 5.7):
+
+  | reason | words |
+  |---|---|
+  | `BAD_FIELD` | `the <contract\|role\|schedule> is not valid (a field outside its limits)` |
+  | `BAD_DATE` | `the dates are not valid (end_date before start_date, or a day outside its range)` |
+  | `UNKNOWN` | `the person, contract or position is not known` |
+  | `OVERLAP` | `<person> already has contract <c> on <date>; end it first` |
+  | `FIXED` | `the person of a contract cannot change; add a new contract` |
+  | `FULL` | `the list of contracts is full (64)` / `the schedule store is full (240 approvals, 8192 rows)` |
+  | `STAGING` | `the shifts changed while approving` |
+
+- **Contract line K**: `Contract <id> | <person> | <kind> | <<h:mm> a day|no daily hours> | <summarised <n>
+  month[s] from <YYYY-MM>|no summarised time> | <start> to <end|open> | register <date|not yet> | medical
+  <date|none>[ | night worker][ | position <name>][ | break <n> min]`.
+- **Positions line P**: `Positions: bar <names>; door <names>; others not counted.` (names joined by `, `, `none`
+  when there is none).
 
 ### 5.2 `list_contracts` (action `contracts`)
 
-Title `List labour contracts`. Read-only. Description (exact):
+Title `List labour contracts`. Flags `MCP_TOOL_READ_ONLY`. Description (exact):
 
 > Lists the labour contracts and the owner's own record: person, kind (part_time, full_time, owner, civil), daily
 > hours, summarised working time and its reference period, start and end, the Employment Register entry day, the
 > night-work medical check, and which shift positions count as bar or door staff. Reads only.
 
-Output: `Contracts: <n>.` then `Contract <id> | <person> (<pid>) | <kind> | <h:mm> a day | summarised <n> months
-from <YYYY-MM>|no summarised time | <start> to <end|open> | register <date|not yet> | medical <date|none>[ | night
-worker]`, then `Positions: bar <names>; door <names>; others not counted.`
+Schema: `{"type":"object","properties":{},"additionalProperties":false}`.
+
+Output: `Contracts: <n>.`, then line K per contract in id order, then line P. Example (invented), `{}`:
+
+```
+Contracts: 2.
+Contract 1 | Ana Petrova (3) | owner | no daily hours | no summarised time | 2025-03-01 to open | register not yet | medical none
+Contract 2 | Bar A (12) | part_time | 4:00 a day | summarised 1 month from 2026-11 | 2026-10-15 to open | register 2026-10-14 | medical 2026-10-10 | night worker | break 30 min
+Positions: bar Bar; door Door; others not counted.
+```
 
 ### 5.3 `set_contract` (action `set_contract`)
 
@@ -250,45 +306,158 @@ Title `Add or change a labour contract`. Flags 0. Description (exact):
 > Records a person's labour contract as signed, or the owner's own record: person, kind (part_time, full_time,
 > owner, civil), daily_hours (part-time: for example 4), start_date, and optionally end_date, reference_months
 > (summarised working time, 1 to 4) with period_start (YYYY-MM), break_minutes (deducted from shifts over 6 hours),
-> register_date (the Employment Register entry), medical_date (night work check) and night_worker. Give contract to
-> change one; the person cannot change. Two employment or owner records of one person cannot overlap. This records
-> what was signed; it does not file anything. The change is immediate.
+> register_date (the Employment Register entry), medical_date (night work check), night_worker and position (the
+> shift position it is for). Give contract to change one; the person cannot change. Two employment or owner records
+> of one person cannot overlap. This records what was signed; it does not file anything. The change is immediate.
+
+Schema:
+
+```json
+{"type":"object","properties":{
+ "contract":{"type":"integer","minimum":1,"maximum":64,"description":"The contract to change; omit to add one."},
+ "person":{"type":["integer","string"],"description":"Person id (the number after #) or email."},
+ "kind":{"type":"string","enum":["part_time","full_time","owner","civil"],"description":"The kind of record."},
+ "daily_hours":{"type":"number","minimum":1,"maximum":8,"description":"Contract hours a day in quarter hours: 1 to 7.75 part_time, 8 full_time; omit for owner and civil."},
+ "start_date":{"type":"string","minLength":10,"maxLength":10,"description":"YYYY-MM-DD: the first day of the contract."},
+ "end_date":{"type":"string","maxLength":10,"description":"YYYY-MM-DD: the last day; \"\" while open."},
+ "reference_months":{"type":"integer","minimum":0,"maximum":4,"description":"Summarised working time: reference period in months, 1 to 4; 0 none (default)."},
+ "period_start":{"type":"string","minLength":7,"maxLength":7,"description":"YYYY-MM: the month the first reference period starts; with reference_months."},
+ "break_minutes":{"type":"integer","minimum":0,"maximum":60,"description":"Break deducted from a shift over 6 hours; default 0."},
+ "register_date":{"type":"string","maxLength":10,"description":"YYYY-MM-DD: the Employment Register entry; \"\" not yet."},
+ "medical_date":{"type":"string","maxLength":10,"description":"YYYY-MM-DD: the last night-work medical check; \"\" none."},
+ "night_worker":{"type":"boolean","description":"true when the person is a night worker; default false."},
+ "position":{"type":"string","minLength":1,"maxLength":24,"description":"Position name from shifts list_positions; case does not matter."}},
+ "additionalProperties":false}
+```
+
+Steps:
+
+1. Arguments (5.1). Without `contract` (add): `person`, `kind`, `start_date` required, and `daily_hours` for
+   part_time and full_time. With `contract`: held; every argument not given keeps the held value; `""` clears
+   `end_date`, `register_date`, `medical_date`.
+2. After merging: `daily_hours` by kind (`daily_minutes` = hours × 60: 60..465 part_time, 480 full_time, 0 owner and
+   civil); `reference_months` 0 for owner and civil; `period_start` exactly when `reference_months` > 0.
+3. Before submitting: `person` differs from the held one: the `FIXED` refusal; another contract of kind 1..3 of the
+   person sharing a day (for kinds 1..3): the `OVERLAP` refusal with the first shared day.
+4. Submit `contracts.put` (`period_start_day` the month's first day, `position` 0 when absent).
+
+| outcome | text | `is_error` |
+|---|---|---|
+| `contract_set`, new | `Added contract <id> for <person>.` then line K | false |
+| `contract_set`, change | `Changed contract <id>.` then line K | false |
+| no fact | `Unchanged.` then line K | false |
+| `OVERLAP` | `Refused: <person> already has contract <c> on <date>; end it first. Nothing changed.` | true |
+| `FIXED` | `Refused: the person of a contract cannot change; add a new contract. Nothing changed.` | true |
+| `BAD_FIELD`, `BAD_DATE`, `UNKNOWN`, `FULL` | `Refused: <words>; nothing changed.` (5.1) | true |
+| submit not OK | `Not added: ...` / `Not changed: the change could not be recorded.` | true |
+
+Example (invented), `{"person":12,"kind":"part_time","daily_hours":4,"start_date":"2026-10-15",
+"reference_months":1,"period_start":"2026-11","break_minutes":30,"register_date":"2026-10-14",
+"medical_date":"2026-10-10","night_worker":true}`:
+
+```
+Added contract 2 for Bar A (12).
+Contract 2 | Bar A (12) | part_time | 4:00 a day | summarised 1 month from 2026-11 | 2026-10-15 to open | register 2026-10-14 | medical 2026-10-10 | night worker | break 30 min
+```
 
 ### 5.4 `set_role` (action `set_role`)
 
-Title `Count a shift position as bar or door staff`. Flags `MCP_TOOL_IDEMPOTENT`. Description: `Sets whether shifts of
-a staff position count as bar staff, door staff or neither for the staffing of a night. The change is immediate.`
-Schema: `position` (name or id), `role`.
+Title `Count a shift position as bar or door staff`. Flags `MCP_TOOL_IDEMPOTENT`. Description (exact): `Sets whether
+shifts of a staff position count as bar staff, door staff or neither for the staffing of a night. The change is
+immediate.`
+
+Schema:
+
+```json
+{"type":"object","properties":{
+ "position":{"type":"string","minLength":1,"maxLength":24,"description":"Position name from shifts list_positions; case does not matter."},
+ "role":{"type":"string","enum":["bar","door","none"],"description":"bar, door or none."}},
+ "required":["position","role"],"additionalProperties":false}
+```
+
+Steps: the position is looked up by name (ASCII case-insensitive, as `shifttool`); submit `contracts.put_role`.
+
+| outcome | text | `is_error` |
+|---|---|---|
+| `role_set`, bar or door | `Shifts of <position> now count as <bar\|door> staff.` then line P | false |
+| `role_set`, none | `Shifts of <position> no longer count as staff.` then line P | false |
+| no fact | `Unchanged: <position> already counts as <bar staff\|door staff\|neither>.` then line P | false |
+| `BAD_FIELD`, `UNKNOWN` | `Refused: <words>; nothing changed.` | true |
+| submit not OK | `Not changed: the change could not be recorded.` | true |
+
+Example (invented), `{"position":"bar","role":"bar"}`:
+
+```
+Shifts of Bar now count as bar staff.
+Positions: bar Bar; door Door; others not counted.
+```
 
 ### 5.5 `get_labour_report` (action `report`)
 
-Title `Show the labour report`. Read-only. Description (exact):
+Title `Show the labour report`. Flags `MCP_TOOL_READ_ONLY`. Description (exact):
 
-> For a month (default the current one) or a range of at most four months, and optionally one person: per declared
-> person and week, each shift with start, end, worked hours, night hours and converted hours (marked planned, not
-> confirmed, when nobody fixed its times), the rest before it, and the week's totals; per reference period the norm, the hours worked and the difference (idle time or excess); every
-> labour finding with the rule it breaks; the schedule approval of each month; and, apart, the shifts by people
-> without a labour contract (not declared), which the staffing rule does not count. Built only from the recorded
-> shifts. Reads only.
+> For a month (default the current one) or a range of at most four months (month to to_month), and optionally one
+> person: per declared person and week, each shift with start, end, worked hours, night hours and converted hours
+> (marked planned, not confirmed, when nobody fixed its times), the rest before it, and the week's totals; per
+> reference period the norm, the hours worked and the difference (idle time or excess); every labour finding with
+> the rule it breaks; the schedule approval of each month; and, apart, the shifts by people without a labour
+> contract (not declared), which the staffing rule does not count. Built only from the recorded shifts. Reads only.
 
-Example (invented), `{"month":"2026-11","person":"Bar A"}`:
+Schema:
+
+```json
+{"type":"object","properties":{
+ "month":{"type":"string","minLength":7,"maxLength":7,"description":"A month as YYYY-MM. Default the current month (report); required by approve_schedule and export."},
+ "to_month":{"type":"string","minLength":7,"maxLength":7,"description":"YYYY-MM: the last month of a range from month, at most four months."},
+ "person":{"type":["integer","string"],"description":"Person id (the number after #) or email."},
+ "offset":{"type":"integer","minimum":0,"maximum":8192,"description":"Lines, nights or rows to skip; the last line of a cut answer gives it."}},
+ "additionalProperties":false}
+```
+
+Steps: the nights are those of the months; shifts with a person on those nights (`shifts_view`); people declared on
+the shift's night (`contracts_declared`) go to the person blocks, the rest to the not-declared part; findings from
+`contracts_findings` over the range. `offset` skips output lines after the first (the budget cut ends with `<k> more
+not shown; call again with offset <n>.`).
+
+Output, in this order:
+
+1. `Labour report <M>[ to <M2>], <person>: <kind> <h:mm> a day, <summarised <n> month[s] from <YYYY-MM>|no
+   summarised time>.` with `person` (`<person>: not declared in <M>[ to <M2>].` when the person has no contract of
+   kind 1..3 there), or `Labour report <M>[ to <M2>]: <n> declared people.`.
+2. Per month: `Schedule <YYYY-MM>: approved <date> by <person>[ (after the month started)]; <unchanged
+   since|changed since approval>.` or `Schedule <YYYY-MM>: not approved.` (`contracts_approval`,
+   `contracts_fingerprint`).
+3. Per declared person (id order; without `person` the block starts with the line `<person>: <kind> ...` of item
+   1): per week (Monday order) `Week <monday>:`, its shifts `  <Wkd> <date> <HH:MM>-<HH:MM> | worked <h:mm> | night
+   <h:mm> | converted <h:mm> | rest before <h:mm|->[ | planned, not confirmed]` (rest from the end of the person's
+   previous recorded shift, also before the range; `-` when none) and `  week: <worked> worked, <converted>
+   converted; longest rest <h:mm>` (the longest time without a shift of the person inside the week, neighbouring
+   weeks' shifts counted); with summarised time, per reference period touching the range `Period <from> to <to>:
+   norm <h:mm> (<d> working days x <h:mm>), converted <h:mm>, <below the norm by <h:mm> (idle time)|above the norm
+   by <h:mm> (excess)|at the norm>[; the period has not ended].`
+4. `Findings: <finding>, ... .` or `Findings: none.` (with `person`, only theirs; without it, each person's block
+   ends with its own `Findings:` line); a finding reads `<RULE> <Wkd> <date> (rule <n>)`, for rules 5 and 6 `<RULE>
+   period <from> to <to> (rule <n>)`, for rule 12 `<RULE> <YYYY-MM> (rule 12)`; ordered as `contracts_findings`.
+5. `Not declared in <M>[ to <M2>] (shifts by people without a labour contract): none.` or the same heading ending
+   `:` and `  <person>: <n> shifts, <h:mm>; first <date>` per person.
+
+Example (invented), `{"month":"2026-11","person":12}` on 2026-12-02, where contract 2 of 5.2 and two shifts exist:
 
 ```
 Labour report 2026-11, Bar A (12): part_time 4:00 a day, summarised 1 month from 2026-11.
-Schedule 2026-11: approved 2026-10-28 by Owner; unchanged since.
+Schedule 2026-11: approved 2026-10-28 by Ana Petrova; unchanged since.
 Week 2026-11-02:
-  Fri 2026-11-06 22:00-06:00 | worked 7:30 | night 7:30 | converted 8:34 | rest before 72:00
+  Fri 2026-11-06 22:00-06:00 | worked 7:30 | night 7:30 | converted 8:34 | rest before -
   Sat 2026-11-07 22:00-06:00 | worked 7:30 | night 7:30 | converted 8:34 | rest before 16:00 | planned, not confirmed
-  week: 15:00 worked, 17:08 converted; longest rest 64:00
-...
-Period 2026-11-01 to 2026-11-30: norm 80:00 (20 working days x 4:00), converted 77:08, below the norm by 2:52 (idle time).
-Findings: TIMES_NOT_CONFIRMED Sat 2026-11-07 (rule 13).
+  week: 15:00 worked, 17:08 converted; longest rest 118:00
+Period 2026-11-01 to 2026-11-30: norm 84:00 (21 working days x 4:00), converted 17:08, below the norm by 66:52 (idle time).
+Findings: TIMES_NOT_CONFIRMED Sat 2026-11-07 (rule 13), BELOW_NORM period 2026-11-01 to 2026-11-30 (rule 6).
 Not declared in 2026-11 (shifts by people without a labour contract): none.
 ```
 
 ### 5.6 `get_staff_coverage` (action `coverage`)
 
-Title `Compare staffing with turnover`. Read-only. Description (exact):
+Title `Compare staffing with turnover`. Flags `MCP_TOOL_READ_ONLY`. Description (exact):
 
 > For one night (date) or a range of at most 31 nights: the bar and door turnover and receipts per hour, the
 > declared staff on shift per hour (people with a labour contract, and the owner), the people on shift without a
@@ -296,21 +465,52 @@ Title `Compare staffing with turnover`. Read-only. Description (exact):
 > receipts, one declared person per 45 receipts in an hour, and at most 300.00 EUR of bar turnover per declared
 > staff-hour. Nights that fail are listed first, with the hour and rule. Reads only.
 
+Schema:
+
+```json
+{"type":"object","properties":{
+ "date":{"type":"string","minLength":10,"maxLength":10,"description":"YYYY-MM-DD: one night (the day it starts)."},
+ "from_date":{"type":"string","minLength":10,"maxLength":10,"description":"YYYY-MM-DD: the first night of a range."},
+ "to_date":{"type":"string","minLength":10,"maxLength":10,"description":"YYYY-MM-DD: the last night of the range, at most 31 nights."},
+ "offset":{"type":"integer","minimum":0,"maximum":8192,"description":"Lines, nights or rows to skip; the last line of a cut answer gives it."}},
+ "additionalProperties":false}
+```
+
+Steps: `date`, or `from_date` and `to_date` (default: the last 7 nights before tonight); `contracts_coverage` per
+night (the tool context holds one `contracts_coverage_t`). Hour `h` is labelled with the clock time `12:00 + h`.
+Rule words: `presence`, `load`, `turnover`.
+
+One night (`date`):
+
+1. `Night <date> (<Weekday>): bar <a> EUR in <n> receipts, door <b> EUR in <m> receipts. <Fails: <rule> at <HH:MM>
+   (<register>)[, ...]|ok|incomplete>.` (the first failing hour per rule and register; `incomplete` when no rule
+   fails and a register is `incomplete`).
+2. Per register with receipts (bar, then door): `<Bar|Door>: <ok|fails|incomplete: sales on <device label> are not
+   visible here>.`, then one line per hour with receipts `<Bar |Door> | <HH:MM> <n> rc <cents> | <d> declared[, <k>
+   not declared] | <ok|presence: nobody declared|load: needs <x> declared>` (the register word padded to 4 bytes),
+   and for the bar `Bar turnover per declared staff-hour: <x> EUR (<h:mm> declared hours): <ok|above 300.00 EUR>.`
+   (declared hours: the worked minutes of declared people's bar shifts of the night).
+3. On a clock-change night: `Hours are counted from 12:00; on this night an hour label is one off against the shift
+   times.`
+4. A night without receipts: `Night <date> (<Weekday>): no receipts.`
+
+A range: `Coverage <from> to <to>: <n> nights with receipts, <f> fail, <i> incomplete.` then one line per night with
+receipts, failing nights first, each group by date: `<date> <Wkd> | bar <a> EUR <n> rc | door <b> EUR <m> rc |
+<fails: <rule> at <HH:MM> (<register>)[, ...]|ok|incomplete (<register>[, <register>])>`; `offset` skips nights.
+
 Example (invented), `{"date":"2026-11-07"}`:
 
 ```
-Night 2026-11-07 (Saturday): bar 1840.00 EUR in 212 receipts, door 960.00 EUR in 96 receipts. Fails: load at 01:00.
-Bar  | 22:00 18 rc 140.00 | 1 declared | ok
+Night 2026-11-07 (Saturday): bar 1168.00 EUR in 135 receipts, door 768.00 EUR in 96 receipts. Fails: load at 01:00 (bar).
+Bar: fails.
 Bar  | 23:00 39 rc 310.50 | 1 declared | ok
 Bar  | 00:00 44 rc 402.00 | 1 declared | ok
 Bar  | 01:00 52 rc 455.50 | 1 declared, 1 not declared | load: needs 2 declared
-...
-Bar turnover per declared staff-hour: 245.33 EUR (7:30 declared hours): ok.
-Door | 22:00..03:00 | 1 declared each hour | ok
+Bar turnover per declared staff-hour: 155.73 EUR (7:30 declared hours): ok.
+Door: ok.
+Door | 23:00 60 rc 480.00 | 2 declared | ok
+Door | 00:00 36 rc 288.00 | 1 declared | ok
 ```
-
-On a night when a fiscal device outside the mirror was active for a register, that register's first line ends with
-`incomplete: sales on <device label> are not visible here` and the register is never shown `ok`.
 
 ### 5.7 `approve_schedule` (action `approve_schedule`)
 
@@ -318,20 +518,46 @@ Title `Approve a month's schedule`. Flags 0. Description (exact):
 
 > Approves the named schedule of a month as the shifts of declared people now stand (normally before the month
 > starts, as summarised working time requires), keeping those rows as approved, with who approved it and when, so
-> the approved schedule can be shown later and later changes show. Refused while the planned shifts break a blocking rule (shift length, rest, weekly hours, the norm,
-> contract days, medical check, register entry); the answer lists them. Show the schedule to the staff after
-> approving. The change is immediate.
+> the approved schedule can be shown later and later changes show. Refused while the planned shifts break a
+> blocking rule (shift length, rest, weekly hours, the norm, contract days, medical check, register entry); the
+> answer lists them. Show the schedule to the staff after approving. The change is immediate.
 
-Steps: compute findings for the month on the shifts as they stand; refuse (`Refused: the schedule of 2026-12 breaks
-3 rules; nothing approved.` then the findings) when any is blocking; else submit `contracts.put_planned` for the
-month's rows in order, two per event (index 0 first), then `contracts.approve` with `contracts_fingerprint` and
-`late`; a `STAGING` refusal (the shifts changed while staging) answers `Not approved: the shifts changed while
-approving; call again.`. Output `Approved the schedule of <YYYY-MM>: <n> shifts, <h:mm> planned.` and a
-line `Approved after the month started.` when late.
+Schema:
+
+```json
+{"type":"object","properties":{
+ "month":{"type":"string","minLength":7,"maxLength":7,"description":"A month as YYYY-MM. Default the current month (report); required by approve_schedule and export."}},
+ "required":["month"],"additionalProperties":false}
+```
+
+Steps: compute findings for the month on the shifts as they stand; refuse when any is blocking (rules 1–5, 7–9),
+then the findings one per line `- <RULE> <person> <Wkd> <date> (rule <n>)`; refuse a month without a planned shift of
+a declared person; else submit `contracts.put_planned` for the month's rows in order, two per event (index 0
+first), then `contracts.approve` with `contracts_fingerprint` and `late` (the caller, now).
+
+| outcome | text | `is_error` |
+|---|---|---|
+| `approved` | `Approved the schedule of <M>: <n> shifts, <h:mm> planned.` and, when late, `Approved after the month started.` | false |
+| blocking findings | `Refused: the schedule of <M> breaks <n> rule[s]; nothing approved.` then the findings | true |
+| no shift | `Refused: <M> has no planned shift of a declared person; nothing approved.` | true |
+| `STAGING` | `Not approved: the shifts changed while approving; call again.` | true |
+| `BAD_FIELD`, `BAD_DATE`, `UNKNOWN`, `FULL` | `Refused: <words>; nothing approved.` (5.1) | true |
+| submit not OK | `Not approved: the change could not be recorded.` | true |
+
+Examples (invented), `{"month":"2026-12"}` on 2026-11-27, then the same with a short rest planned:
+
+```
+Approved the schedule of 2026-12: 26 shifts, 182:30 planned.
+```
+
+```
+Refused: the schedule of 2026-12 breaks 1 rule; nothing approved.
+- REST_SHORT Bar A (12) Sat 2026-12-05 (rule 2)
+```
 
 ### 5.8 `export_schedule` (action `export`)
 
-Title `Export the schedule and hours`. Read-only. Description (exact):
+Title `Export the schedule and hours`. Flags `MCP_TOOL_READ_ONLY`. Description (exact):
 
 > For the accountant's package and for an inspection: the named schedule as it was approved (part schedule) or the
 > worked hours from the recorded shifts (part hours) of a month for declared people only, as CSV (UTF-8, ';'
@@ -339,10 +565,30 @@ Title `Export the schedule and hours`. Read-only. Description (exact):
 > totals; a shift whose times nobody confirmed is marked planned. People without a labour contract are not in
 > it: it is the record of the employment contracts. Reads only.
 
-Columns: `schedule` (from `contracts_approved_rows`; empty with the line `not approved` when the month has no
-approval): `person;contract;date;start;end;position;worked;night;converted;approved_on`; `hours`:
-`person;contract;date;start;end;confirmed;worked;night;converted` per shift, then
-`person;contract;period_from;period_to;norm;worked;night;converted;difference;findings` per period. Paging with `offset` (rows).
+Schema:
+
+```json
+{"type":"object","properties":{
+ "month":{"type":"string","minLength":7,"maxLength":7,"description":"A month as YYYY-MM. Default the current month (report); required by approve_schedule and export."},
+ "part":{"type":"string","enum":["schedule","hours"],"description":"schedule (as approved) or hours (from the recorded shifts)."},
+ "offset":{"type":"integer","minimum":0,"maximum":8192,"description":"Lines, nights or rows to skip; the last line of a cut answer gives it."}},
+ "required":["month","part"],"additionalProperties":false}
+```
+
+Columns: `schedule` (from `contracts_approved_rows`, worked, night and converted computed with the contract's break;
+a month without an approval gives the header and the line `not approved`):
+`person;contract;date;start;end;position;worked;night;converted;approved_on`; `hours`:
+`person;contract;date;start;end;confirmed;worked;night;converted` per shift (`confirmed` `yes` or `planned`), then
+`person;contract;period_from;period_to;norm;worked;night;converted;difference;findings` per reference period
+(`findings` the rule names joined by a space). Hours `H:MM`, a difference with `-` below the norm; CSV quoting as
+close.md 6.9; `offset` skips data rows; a cut part ends with `<k> more rows not shown; call again with offset <n>.`.
+Example (invented), `{"month":"2026-11","part":"schedule"}` for the shifts of 5.5:
+
+```
+person;contract;date;start;end;position;worked;night;converted;approved_on
+Bar A;2;2026-11-06;22:00;06:00;Bar;7:30;7:30;8:34;2026-10-28
+Bar A;2;2026-11-07;22:00;06:00;Bar;7:30;7:30;8:34;2026-10-28
+```
 
 ## 6. Tests the implementers write
 
@@ -357,13 +603,15 @@ through `hub` with `shifts_module`, `cal_module`, `sales_module`.
 
 **labourtool**: examples byte for byte; argument errors; `approve_schedule` refusal and success, `late`, the
 schedule export showing the approved rows after a shift changed; the report's
-not-declared section; export CSV of both parts and that no not-declared person appears in it; a `c_fuzz` target.
+not-declared section; a `report` range with `to_month` (at most four months); export CSV of both parts and that no
+not-declared person appears in it; the merged family schema validates (`person`, `position`, `month`, `offset`
+shared); a `c_fuzz` target.
 
 ## 7. Implementation tasks
 
 | task | paths | depends on |
 |---|---|---|
-| T403-contracts | `systems/club/staff/contracts/**` | T401-caps, T401-eutime, T400-sales (S4), T402-alerts, `shifts`, `cal`, `people` |
+| T403-contracts | `systems/club/staff/contracts/**` | T401-caps, T401-eutime, T400-sales (S4), T402-fiscal (`contracts_coverage` takes the fiscal slice; the watch passes NULL, so no wiring dependency), T402-alerts, `shifts`, `cal`, `people` |
 | T403-labourtool | `systems/club/staff/labourtool/**` | T403-contracts, T402-fiscal (`fiscal_active` for `incomplete`) |
 
 ## 8. Open questions

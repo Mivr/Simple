@@ -1,0 +1,22 @@
+load("@gate//rules:c.bzl", "c_library")
+
+c_library(
+    name = "contracts",
+    srcs = glob(["src/*.c"]),
+    headers = ["contracts.h"] + glob(["src/*.h"]),
+    deps = [
+        "//lib/fmt/eutime:eutime",
+        "//systems/club/notify/alerts:alerts",
+    ],
+    exported_deps = [
+        "//lib/rt/ev:ev",
+        "//lib/rt/rxwire:rxwire",
+        "//systems/club/base/kit:kit",
+        "//systems/club/books/fiscal:fiscal",
+        "//systems/club/calendar/cal:cal",
+        "//systems/club/money/sales:sales",
+        "//systems/club/people/people:people",
+        "//systems/club/staff/shifts:shifts",
+    ],
+    visibility = ["PUBLIC"],
+)
