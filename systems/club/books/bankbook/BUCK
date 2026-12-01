@@ -1,4 +1,4 @@
-load("@gate//rules:c.bzl", "c_library")
+load("@gate//rules:c.bzl", "c_library", "c_test")
 
 c_library(
     name = "bankbook",
@@ -17,4 +17,40 @@ c_library(
         "//systems/club/base/kit:kit",
     ],
     visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "bbfx",
+    srcs = ["tests/bbfx.c", "tests/bbfx_run.c"],
+    headers = ["tests/bbfx.h"],
+    deps = ["//lib/fmt/eutime:eutime"],
+    exported_deps = [":bankbook", "//systems/club/books/monthend:monthend"],
+)
+
+c_test(name = "bankbook_layout_test", srcs = ["tests/bankbook_layout_test.c"], deps = [":bbfx"])
+
+c_test(name = "bankbook_account_test", srcs = ["tests/bankbook_account_test.c"], deps = [":bbfx"])
+
+c_test(name = "bankbook_statement_test", srcs = ["tests/bankbook_statement_test.c"], deps = [":bbfx"])
+
+c_test(name = "bankbook_line_test", srcs = ["tests/bankbook_line_test.c"], deps = [":bbfx"])
+
+c_test(name = "bankbook_text_test", srcs = ["tests/bankbook_text_test.c"], deps = [":bbfx"])
+
+c_test(name = "bankbook_void_test", srcs = ["tests/bankbook_void_test.c"], deps = [":bbfx"])
+
+c_test(name = "bankbook_coverage_test", srcs = ["tests/bankbook_coverage_test.c"], deps = [":bbfx"])
+
+c_test(name = "bankbook_select_test", srcs = ["tests/bankbook_select_test.c"], deps = [":bbfx"])
+
+c_test(name = "bankbook_names_test", srcs = ["tests/bankbook_names_test.c"], deps = [":bbfx"])
+
+c_test(name = "bankbook_capacity_test", srcs = ["tests/bankbook_capacity_test.c"], deps = [":bbfx"])
+
+c_test(name = "bankbook_replay_test", srcs = ["tests/bankbook_replay_test.c"], deps = [":bbfx"])
+
+c_test(
+    name = "bankbook_hub_test",
+    srcs = ["tests/bankbook_hub_test.c"],
+    deps = [":bbfx", "//lib/fmt/eutime:eutime", "//systems/club/base/hub:hub"],
 )
