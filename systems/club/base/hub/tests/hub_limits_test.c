@@ -175,6 +175,48 @@ static void t_the_type_limit_is_checked_before_the_fold_limit(ctest_t *t) {
     CHECK(t, too_many(2, 1));
 }
 
+enum { PINNED_TYPES = 320, PINNED_MODULES = 32, TYPES_PER_MODULE = 10 };
+
+static void spread_types(size_t modules, size_t own) {
+    size_t module, placed = 0;
+    hgen_reset();
+    for (module = 0; module < modules; module++) {
+        size_t here = module + 1 == modules ? own - placed : TYPES_PER_MODULE;
+        hgen_types(hgen_module(module), here, (uint16_t)(HGEN_FIRST_ID + placed), EV_EPHEMERAL);
+        placed += here;
+    }
+}
+
+static void t_the_hub_holds_320_types_and_32_modules(ctest_t *t) {
+    CHECK_EQ_U64(t, HUB_MAX_TYPES, PINNED_TYPES);
+    CHECK_EQ_U64(t, RXW_MAX_TYPES, PINNED_TYPES);
+    CHECK_EQ_U64(t, HUB_MAX_MODULES, PINNED_MODULES);
+}
+
+static void t_32_modules_sharing_320_types_open(ctest_t *t) {
+    size_t own = PINNED_TYPES - club_root_n_types;
+    spread_types(PINNED_MODULES, own);
+    CHECK(t, opens(PINNED_MODULES));
+    CHECK(t, hub_type(&g_hub, HGEN_FIRST_ID) != NULL);
+    CHECK(t, hub_type(&g_hub, (uint16_t)(HGEN_FIRST_ID + own - 1)) != NULL);
+    CHECK(t, hub_type(&g_hub, (uint16_t)(HGEN_FIRST_ID + own)) == NULL);
+}
+
+static void t_the_321st_type_is_refused_at_the_32nd_module(ctest_t *t) {
+    spread_types(PINNED_MODULES, PINNED_TYPES - club_root_n_types + 1);
+    CHECK(t, too_many(PINNED_MODULES, PINNED_MODULES - 1));
+}
+
+static void t_a_33rd_module_is_an_argument_error_even_without_types(ctest_t *t) {
+    hub_report_t report;
+    spread_types(PINNED_MODULES, PINNED_TYPES - club_root_n_types);
+    CHECK_EQ_U64(t, hgen_open(&g_hub, PINNED_MODULES + 1, &report), HUB_E_ARG);
+    CHECK_EQ_U64(t, report.rc, HUB_E_ARG);
+    CHECK_EQ_U64(t, report.module, HUB_NO_MODULE);
+    CHECK(t, hub_type(&g_hub, HGEN_FIRST_ID) == NULL);
+    CHECK_EQ_U64(t, hub_memory_bytes(hgen_modules(), PINNED_MODULES + 1), 0);
+}
+
 CTEST_SUITE("hub_limits",
     {"modules_open_at_the_limit_and_one_more_is_an_argument_error",
      t_modules_open_at_the_limit_and_one_more_is_an_argument_error},
@@ -190,4 +232,9 @@ CTEST_SUITE("hub_limits",
      t_index_bytes_open_at_the_limit_and_eight_more_are_refused},
     {"a_slice_opens_at_the_byte_limit_and_one_byte_more_is_refused",
      t_a_slice_opens_at_the_byte_limit_and_one_byte_more_is_refused},
-    {"the_type_limit_is_checked_before_the_fold_limit", t_the_type_limit_is_checked_before_the_fold_limit})
+    {"the_type_limit_is_checked_before_the_fold_limit", t_the_type_limit_is_checked_before_the_fold_limit},
+    {"the_hub_holds_320_types_and_32_modules", t_the_hub_holds_320_types_and_32_modules},
+    {"32_modules_sharing_320_types_open", t_32_modules_sharing_320_types_open},
+    {"the_321st_type_is_refused_at_the_32nd_module", t_the_321st_type_is_refused_at_the_32nd_module},
+    {"a_33rd_module_is_an_argument_error_even_without_types",
+     t_a_33rd_module_is_an_argument_error_even_without_types})

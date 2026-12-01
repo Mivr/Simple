@@ -14,8 +14,9 @@
  * Constants (fixed here, not taken from the wiring):
  *   RX_MAX_EMIT   8   capacity of the reactor emit buffer rx_emit_t (events per reactor call).
  *   RX_QUEUE_CAP  32  capacity of the event queue of one instant, in events.
- *   RXW_MAX_TYPES 256 most rows in a type table (so the validator can keep per-type scratch on the stack: one
- *                     uint16_t per row, 512 bytes).
+ *   RXW_MAX_TYPES 320 most rows in a type table (so the validator can keep per-type scratch on the stack: one
+ *                     byte per row, 320 bytes, holding dep(t) - 1, which is at most 255 because every edge of a
+ *                     chain is a distinct reactor and n_reactors is a uint8_t).
  *
  * ---- rxwire_validate -------------------------------------------------------------------------------------------
  * Returns RXW_OK or the FIRST error in this fixed check order (each check is complete before the next one starts):
@@ -63,7 +64,7 @@
  * (name, ver, payload and rank of a row are not looked at); every fold and reactor has non-NULL `fn` and `name`; every
  * list with n > 0 has a non-NULL pointer (fold in; reactor in, reads, emits); every fold `slice` < n_slices. An empty
  * wiring (all counts 0) is well formed and valid. The wiring is never modified; `fn` is never called.
- * Complexity: the unique-id check is O(T^2) (at most 32,640 id comparisons at 256 rows); validate O(T*(F+R)) time
+ * Complexity: the unique-id check is O(T^2) (at most 51,040 id comparisons at 320 rows); validate O(T*(F+R)) time
  * beyond it, bounded stack (no caller scratch); index O(T+F+R)-class work (see rxindex.h).
  *
  */
@@ -78,7 +79,7 @@
 
 #define RX_MAX_EMIT 8u
 #define RX_QUEUE_CAP 32u
-#define RXW_MAX_TYPES 256u
+#define RXW_MAX_TYPES 320u
 #define RXW_NONE 0xFFFFu
 
 /* The reactor emit buffer: `ev` has room for `cap` events; `n` of them are filled. */

@@ -2,7 +2,7 @@
 
 #include "systems/club/base/hub/tests/hubfx.h"
 
-enum { TYPE_POOL = 320, FOLD_POOL = 64, REACTOR_POOL = 64, LIST_POOL = 24, MEMORY_BYTES = 64 * HGEN_FOLD_BYTES };
+enum { TYPE_POOL = HUB_MAX_TYPES + 64, FOLD_POOL = 64, REACTOR_POOL = 64, LIST_POOL = 24, MEMORY_BYTES = 64 * HGEN_FOLD_BYTES };
 
 static club_module_t g_modules[HGEN_MODULES];
 static const club_module_t *g_pointers[HGEN_MODULES];

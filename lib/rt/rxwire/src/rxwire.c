@@ -210,19 +210,18 @@ static bool chk_no_consumer(const rx_wiring_t *w, rxwire_report_t *r) {
 
 /* ---- cascade depth ------------------------------------------------------------------------------------------- */
 
-/* Raises dep[] for the types reactor x consumes: one more than its deepest emitted type. */
-static void relax(const rx_wiring_t *w, const rx_reactor_desc_t *x, uint16_t *dep) {
-    uint16_t below = 0;
-    for (uint8_t i = 0; i < x->n_emits; i++) {
-        uint16_t d = dep[row_pos(w, x->emits[i])];
-        if (d > below) {
-            below = d;
+static void relax(const rx_wiring_t *w, const rx_reactor_desc_t *x, uint8_t *after) {
+    unsigned following = 0;
+    for (uint8_t emit = 0; emit < x->n_emits; emit++) {
+        unsigned chain = 1u + after[row_pos(w, x->emits[emit])];
+        if (chain > following) {
+            following = chain;
         }
     }
-    for (uint8_t i = 0; i < x->n_in; i++) {
-        uint16_t p = row_pos(w, x->in[i]);
-        if (dep[p] < below + 1) {
-            dep[p] = (uint16_t)(below + 1);
+    for (uint8_t input = 0; input < x->n_in; input++) {
+        uint16_t row = row_pos(w, x->in[input]);
+        if (after[row] < following) {
+            after[row] = (uint8_t)following;
         }
     }
 }
@@ -245,24 +244,22 @@ static bool next_rank(const rx_wiring_t *w, const uint8_t *prev, uint8_t *out) {
     return found;
 }
 
-/* Fills dep[] for every row and returns the depth. Reactors run from the highest rank down: every consumer of what a
- * reactor emits has a higher rank, so it is final by then. */
-static uint16_t depth_of(const rx_wiring_t *w, uint16_t *dep) {
+static uint16_t depth_of(const rx_wiring_t *w, uint8_t *after) {
     uint16_t depth = 0;
     uint8_t rank;
-    for (uint16_t i = 0; i < w->n_types; i++) {
-        dep[i] = 1;
+    for (uint16_t row = 0; row < w->n_types; row++) {
+        after[row] = 0;
     }
     for (bool more = next_rank(w, NULL, &rank); more; more = next_rank(w, &rank, &rank)) {
         for (uint8_t c = 0; c < w->n_reactors; c++) {
             if (w->reactors[c].rank == rank) {
-                relax(w, &w->reactors[c], dep);
+                relax(w, &w->reactors[c], after);
             }
         }
     }
-    for (uint16_t i = 0; i < w->n_types; i++) {
-        if (dep[i] > depth) {
-            depth = dep[i];
+    for (uint16_t row = 0; row < w->n_types; row++) {
+        if (1u + after[row] > depth) {
+            depth = (uint16_t)(1u + after[row]);
         }
     }
     return depth;
@@ -280,16 +277,16 @@ static uint16_t widest(const rx_wiring_t *w) {
 
 /* Check 9; on success (false) the report carries the depth and the fan-out. */
 static bool chk_queue(const rx_wiring_t *w, rxwire_report_t *r) {
-    uint16_t dep[RXW_MAX_TYPES];
-    r->depth = depth_of(w, dep);
+    uint8_t after[RXW_MAX_TYPES];
+    r->depth = depth_of(w, after);
     r->fanout = widest(w);
     if (r->depth <= RX_QUEUE_CAP) {
         return false;
     }
     r->fanout = RXW_NONE;
-    for (uint16_t i = 0; i < w->n_types; i++) {
-        if (dep[i] == r->depth) {
-            r->type = w->types[i].id;
+    for (uint16_t row = 0; row < w->n_types; row++) {
+        if (1u + after[row] == r->depth) {
+            r->type = w->types[row].id;
             break;
         }
     }

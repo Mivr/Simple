@@ -6,6 +6,18 @@ the export structs of state modules (`club_module_t`), tool modules (`club_tools
 `plan/wave2.md` sections 3 and 4; this file states the helpers exactly. Pure: no allocation, no globals written, no
 I/O.
 
+## Type and slice bases
+
+Each subsystem owns 256 type ids from its `CLUB_BASE_*` (commands at `+0x00`, facts at `+0x40`, signals at `+0x80`)
+and four slice ids from its `CLUB_SLICE_*`. The type ranges never overlap, nor do the slice ranges, and the 16 slice
+ranges fill the 64 slice ids exactly (`tests/kit_bases_test.c`).
+
+| Subsystem | Type base | Slices |
+|---|---|---|
+| calendar .. invoices | `0x0100` .. `0x0E00`, one `0x0100` step each | 0 .. 55, four each |
+| books | `CLUB_BASE_BOOKS` = `0x1000` | `CLUB_SLICE_BOOKS` = 56 .. 59 |
+| root | `CLUB_BASE_ROOT` = `0x0F00` | `CLUB_SLICE_ROOT` = 60 .. 63 |
+
 ## Root types (`club_root_types`, 5 rows, version 1)
 
 | id | name | class | payload |
