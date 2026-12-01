@@ -1,0 +1,719 @@
+# Wave 4 contract: `books` part 1 (`bankbook`, `recon`, `booktool`)
+
+*2026-12-01 · T400-design · binds `systems/club/books/bankbook`, `systems/club/books/recon`,
+`systems/club/books/booktool`, T402-registry and the papers reader where it calls these tools*
+
+[wave4.md](../wave4.md), [wave3.md](../wave3.md) and [wave2.md](../wave2.md) bind this file; where they disagree with
+it, they win. Style: include guards, no comments, no macros, no one- or two-letter identifiers (`tasks/STYLE.md`).
+Every example value is invented.
+
+## 1. Purpose and scope
+
+`bankbook` keeps the venue's bank accounts (with the day each opened and closed), the statements imported for them
+and every statement line. `recon` keeps **matches**: balanced groups of money (bank lines, cash ledger entries) and
+what explains it (invoices, payment requests, reasons). `booktool` lets the papers reader submit statements and lines,
+and lets people list lines, see suggestions, match and dissolve.
+
+Out of scope: reading files (the papers reader does, wave4.md 12); calling a bank (no adapter, wave4 ruling 1);
+moving money; editing or deleting a line (wave4 ruling 7); the month checklist and close (`monthend`,
+[close.md](close.md)); the P&L (closetool); changing wave 3 modules (`booktool` keeps their links in step with their
+own commands, 7.7).
+
+## 2. Words
+
+- **Day**: a local calendar day as days since 1970-01-01 (`eutime_day_from_text`), valid 10957..47481.
+  **Month** of a day: `eutime_month_first(day)` (T401-eutime), written `M`.
+- **Account**: a bank or payment account of the venue, id 1..16, a counter born in `clubd`. **Active on a day**:
+  `opened_day <= day` and (`closed_day == 0` or `day <= closed_day`).
+- **Statement**: what the bank says about one account for a range of days: opening and closing balance and the
+  number of lines. **Line**: one statement row as submitted (after the reader's daily sums, wave4 ruling 6), signed:
+  money in `+`, money out `−`.
+- **Money**: a bank line, or a cash ledger entry (`LEDGER_IN` `+`, `LEDGER_OUT` `−`). **Explanation**: an invoice,
+  a payment request or a reason.
+- **Allocation**: the signed part of a money item or document that one match uses. **Match**: money and explanations
+  whose allocations sum to 0 (**balanced**). A money item is **matched** when the allocations of the live matches
+  that hold it equal its amount and each of those matches is balanced.
+- **Closed month**: `monthend_month_closed(monthend, day)` ([close.md](close.md) 5.4) is true for the day's month.
+
+## 3. Event types
+
+Type base `CLUB_BASE_BOOKS` (0x1000). Version 1. Commands `EV_EPHEMERAL`, facts `EV_DURABLE`. Little-endian, no
+implicit padding, pinned in the headers. Every fact copies `corr` and `mono_ms` of its command. A command whose type
+row or version does not match, a fact given to a reactor, and NULL arguments produce nothing. Every command produces
+at most one fact (`BANKBOOK_MAX_EMIT`, `RECON_MAX_EMIT` = 1). Rejections are facts, folded as a counter.
+
+| id | name | kind | payload (bytes) | emitted by | consumed by |
+|---|---|---|---|---|---|
+| 0x1000 | `bankbook.put_account` | command | `bankbook_account_t` (72) | `booktool` | `bankbook_react` |
+| 0x1001 | `bankbook.put_statement` | command | `bankbook_statement_t` (56) | `booktool` | `bankbook_react` |
+| 0x1002 | `bankbook.put_line` | command | `bankbook_line_t` (72) | `booktool` | `bankbook_react` |
+| 0x1003 | `bankbook.put_text` | command | `textparts_part_t` (72) | `booktool` | `bankbook_react` |
+| 0x1040 | `bankbook.account_set` | fact | `bankbook_account_t` | `bankbook_react` | `bankbook_fold` |
+| 0x1041 | `bankbook.statement_set` | fact | `bankbook_statement_t` | `bankbook_react` | `bankbook_fold` |
+| 0x1042 | `bankbook.line_set` | fact | `bankbook_line_t` | `bankbook_react` | `bankbook_fold` |
+| 0x1043 | `bankbook.text_set` | fact | `textparts_part_t` | `bankbook_react` | `bankbook_fold` |
+| 0x1044 | `bankbook.rejected` | fact | `bankbook_rejected_t` (16) | `bankbook_react` | `bankbook_fold` |
+| 0x1010 | `recon.add_member` | command | `recon_member_t` (72) | `booktool` | `recon_react` |
+| 0x1011 | `recon.dissolve` | command | `recon_dissolve_t` (24) | `booktool` | `recon_react` |
+| 0x1012 | `recon.put_text` | command | `textparts_part_t` (72) | `booktool` | `recon_react` |
+| 0x1050 | `recon.member_added` | fact | `recon_member_t` | `recon_react` | `recon_fold` |
+| 0x1051 | `recon.dissolved` | fact | `recon_dissolve_t` | `recon_react` | `recon_fold` |
+| 0x1052 | `recon.text_set` | fact | `textparts_part_t` | `recon_react` | `recon_fold` |
+| 0x1053 | `recon.rejected` | fact | `recon_rejected_t` (16) | `recon_react` | `recon_fold` |
+
+16 of the 40 types of the `books` budget; `fiscal` and `monthend` take 14 ([close.md](close.md)).
+
+## 4. `bankbook`
+
+### 4.1 Payloads
+
+**`bankbook_account_t`** (72): `account` u8 @0 (0 in a command that adds one; the new id in the fact), `kind` u8 @1
+(`BANKBOOK_ACCOUNT_BANK` 1, `PAYMENT_INSTITUTION` 2, `ACQUIRER_WALLET` 3, `OTHER` 4), `currency` u16 @2 (ISO 4217
+numeric 1..999; 978 EUR), `opened_day` i32 @4, `closed_day` i32 @8 (0 = open), `iban_len` u8 @12 (0, or 15..34),
+`label_len` u8 @13 (1..20), `reserved` u16 @14, `iban` u8[34] @16 (upper-case letters and digits, zero after
+`iban_len`), `label` u8[20] @50 (lower-case ASCII letters, digits and `-`, starting with a letter; zero after
+`label_len`; used in file names of the package), `reserved2` u8[2] @70.
+
+**`bankbook_statement_t`** (56): `statement` u16 @0 (0 for a new one; the new id in the fact), `account` u8 @2,
+`source` u8 @3 (`BANKBOOK_SOURCE_FILE` 1 = parsed from an export, `TYPED` 2 = typed by a person, `API` 3 =
+later), `from_day` i32 @4, `to_day` i32 @8, `file` u32 @12 (the `invoices` record id of the statement file to give
+the accountant, 0 = none yet), `opening_cents` i64 @16, `closing_cents` i64 @24, `n_lines` u32 @32 (lines the
+statement holds after the reader's sums), `reserved` u32 @36, `checksum` u8[16] @40 (md5 of the parsed source file;
+all zero for typed).
+
+**`bankbook_line_t`** (72): `line` u32 @0 (0 in the command; the new id in the fact), `statement` u16 @4, `account` u8
+@6, `kind` u8 @7 (`bankbook_kind_t`, the reader's guess, 4.2), `booked_day` i32 @8, `value_day` i32 @12 (0 = the
+booked day), `amount_cents` i64 @16 (not 0), `balance_cents` i64 @24 (balance after the line, or
+`BANKBOOK_NO_BALANCE` = `INT64_MIN` when the source gives none), `bank_ref` u8[16] @32, `rows` u16 @48 (source rows
+in this line, 1 unless `AGGREGATE`), `flags` u8 @50 (`BANKBOOK_LINE_AGGREGATE` 1, `NAME_CUT` 2, `REFERENCE_CUT` 4),
+`name_len` u8 @51 (0..140), `reference_len` u8 @52 (0..140), `party_account_len` u8 @53 (0..34), `seq` u16 @54
+(1-based position in its statement), `subtype` u16 @56 (the source's own row type, for example Viva's `subTypeId`; 0
+none), `reserved` u8[14] @58.
+
+**`bank_ref`** is the bank's own id of the row: a UUID as 16 raw bytes; a decimal id as a little-endian u64 in bytes
+0..7, zero after; without an id (a PDF, a daily sum), the first 16 bytes of SHA-256 of the UTF-8 text
+`<label>|<booked YYYY-MM-DD>|<amount cents>|<n>` (`n` = 1 for the first line of that day and amount in the
+statement, 2 for the second, ...), or for an aggregate `agg|<label>|<value YYYY-MM-DD>|<subtype>`. The reader
+computes it; `clubd` only stores and compares it. Never all zero.
+
+Texts of a line (`textparts_part_t`, owner `club_id_from_u32(line)`): field `BANKBOOK_TEXT_NAME` 1 (the other
+party's name, 1..140 bytes, no control byte), `BANKBOOK_TEXT_REFERENCE` 2 (the payment reference or description,
+1..140 bytes, no control byte), `BANKBOOK_TEXT_PARTY_ACCOUNT` 3 (the other party's IBAN or account number, 1..34
+bytes of `A-Z0-9`, one part). Longer source texts are cut on a character boundary by the tool, with the `*_CUT` flag.
+
+**`bankbook_rejected_t`** (16): `id` u32 @0 (the line, statement or account as received; the decoded owner for a text
+part), `day` i32 @4 (the booked or from day as received, else 0), `command` u16 @8, `reason` u8 @10, `field` u8 @11
+(a text part's field, else 0), `reserved` u32 @12.
+
+### 4.2 Enums
+
+`bankbook_kind_t` (tool word in brackets): 0 `unknown`, 1 `card_settlement`, 2 `fee`, 3 `transfer_in`, 4
+`transfer_out`, 5 `own_transfer`, 6 `payout`, 7 `cash_deposit`, 8 `cash_withdrawal`, 9 `card_payment`, 10 `tax`,
+11 `salary`, 12 `interest`, 13 `refund`, 14 `other`.
+
+`bankbook_reject_t`:
+
+| code | name | meaning |
+|---|---|---|
+| 1 | `BAD_FIELD` | a field outside its set or limit, non-zero reserved bytes, a text part that is not `textparts_part_ok` or fails its format |
+| 2 | `BAD_DATE` | a day outside 10957..47481; `to_day < from_day`; a range over 400 days; a booked day outside its statement; `closed_day` before `opened_day` |
+| 3 | `BAD_AMOUNT` | a line amount 0 or above 100,000,000 cents in size; a balance above 10,000,000,000 cents in size (other than `NO_BALANCE`) |
+| 4 | `UNKNOWN` | no such account, statement or line; a line whose account is not its statement's |
+| 5 | `NOT_ACTIVE` | a statement range or a booked day outside the account's active days |
+| 6 | `CLOSED` | a statement or line in a closed month (a statement that only attaches `file` is allowed) |
+| 7 | `CHANGED` | a line with a known `(account, bank_ref, AGGREGATE bit)` and other content; a statement update that changes more than `file` |
+| 8 | `FIXED` | an account update that changes `kind`, `currency` or the IBAN |
+| 9 | `HAS_LINES` | an account update that would leave a held line or statement outside the active days |
+| 10 | `FULL` | 16 accounts, 1,024 statements or 8,192 lines |
+| 11 | `TEXTS_FULL` | the pool has fewer free bytes than the line declares |
+| 12 | `TEXT_ORDER` | a part for a text not declared, out of order, beyond its length, or a last part that leaves it short |
+| 13 | `TEXT_DONE` | a part for a complete text that differs from it |
+
+### 4.3 Reactor `bankbook_react`
+
+Reads `BANKBOOK_SLICE` and `MONTHEND_SLICE`. Checks run in the order given; the first failure emits
+`bankbook.rejected`.
+
+**`put_account`**:
+
+1. `BAD_FIELD`: `kind` not 1..4; `currency` 0 or > 999; `label_len` 0 or > 20 or a label byte outside its set or not
+   starting with a letter; `iban_len` not 0 and not 15..34, or an IBAN byte outside `A-Z0-9`; bytes after the lengths
+   or reserved bytes not zero.
+2. `BAD_DATE`: `opened_day` out of range; `closed_day` not 0 and (out of range or < `opened_day`).
+3. `account` not 0: `UNKNOWN` when not held; `FIXED` when `kind`, `currency`, `iban_len` or the IBAN differ;
+   `HAS_LINES` when a held line or statement of the account lies outside the new active days; equal to the record:
+   nothing.
+4. `account` 0: `FULL` at 16 accounts; another account with the same label: `BAD_FIELD`.
+5. `bankbook.account_set` (a new one with `account = n_accounts + 1`).
+
+**`put_statement`**:
+
+1. `BAD_FIELD`: `account` 0; `source` not 1..3; reserved not 0.
+2. `UNKNOWN`: no such account; `statement` not 0 and not held.
+3. `statement` not 0 (an update): `CHANGED` when any field but `file` differs from the record; the same `file`:
+   nothing; otherwise `bankbook.statement_set` (attaching or changing `file` is allowed in a closed month).
+4. `BAD_DATE`: a day out of range, `to_day < from_day`, `to_day - from_day >= 400`.
+5. `NOT_ACTIVE`: `from_day` or `to_day` not an active day of the account.
+6. `BAD_AMOUNT`: an opening or closing balance above 10,000,000,000 cents in size.
+7. A held statement with equal `account`, days, balances, `n_lines` and checksum: nothing (a retry).
+8. `CLOSED`: any month from `from_day` to `to_day` is closed.
+9. `FULL`: 1,024 statements.
+10. `bankbook.statement_set` with `statement = n_statements + 1`.
+
+**`put_line`**:
+
+1. `BAD_FIELD`: `line` not 0; `kind` > 14; flags outside the three bits; `rows` 0, or > 1 without `AGGREGATE`;
+   `name_len` or `reference_len` > 140; `party_account_len` > 34; `bank_ref` all zero; `seq` 0; reserved not 0.
+2. `UNKNOWN`: no such statement, or its account is not `account`.
+3. `BAD_DATE`: `booked_day` outside the statement's days; `value_day` not 0 and out of range.
+4. `BAD_AMOUNT`: amount 0 or above 100,000,000 cents in size; a balance other than `NO_BALANCE` above
+   10,000,000,000 cents in size.
+5. `NOT_ACTIVE`: `booked_day` not an active day of the account.
+6. A held line with the same `account`, `bank_ref` and `AGGREGATE` bit: nothing when every field but `line`,
+   `statement` and `seq` is equal (a re-import, also from an overlapping statement); otherwise `CHANGED`.
+7. `CLOSED`: the month of `booked_day` is closed.
+8. `FULL`: 8,192 lines. `TEXTS_FULL`: free pool bytes < `name_len + reference_len + party_account_len`.
+9. `bankbook.line_set` with `line = n_lines + 1`, the rest as received.
+
+**`put_text`** (one part): `BAD_FIELD` (not `textparts_part_ok`; field not 1..3; the owner does not decode to a held
+line id; field 3 not one part or a byte outside `A-Z0-9`; a control byte); `UNKNOWN`; then as `invoices.put_text`
+for text-slice fields (`invoices.md` 4.1 step 4): `TEXT_ORDER` when the line declared length 0 for the field; a
+complete text: nothing for a part equal to the same part of it (`textparts_make`), else `TEXT_DONE`; `TEXT_ORDER` when
+`textparts_apply` on a copy refuses or a last part leaves the text short; else `bankbook.text_set`. Part 0 of an
+incomplete text restarts it (wave 2 ruling 34).
+
+### 4.4 Fold `bankbook_fold`
+
+- `account_set`: write record `account - 1`; a new id equal to `n_accounts + 1` raises `n_accounts`; another id
+  above it counts `n_rejected`.
+- `statement_set`: a new id `n_statements + 1` appends; an held id replaces the record (only `file` can differ);
+  else `n_rejected`.
+- `line_set`: `line == n_lines + 1` appends the payload and declares its three texts (`declared` = the lengths, at
+  pool offset `pool_used`, which grows by their sum); `line <= n_lines`: nothing; else `n_rejected`.
+- `text_set`: apply the part to the declared text with `textparts_apply` (capacity = declared length); a refused part
+  counts `n_refused`.
+- `rejected`: `n_rejected` + 1 (saturating).
+
+Every state fact applied twice equals once; a replay of the facts into a zero slice gives the same bytes.
+
+### 4.5 Slice `BANKBOOK_SLICE` (`CLUB_SLICE_BOOKS + 0` = 56), 1,893,536 bytes
+
+| part | capacity | bytes | full |
+|---|---|---|---|
+| `accounts[16]` of `bankbook_account_t` (72) | 16 accounts | 1,152 | `FULL` |
+| `statements[1024]` of `bankbook_statement_t` (56) | 1,024 statements | 57,344 | `FULL` |
+| `lines[8192]` of `bankbook_line_rec_t` (96: the 72-byte line and `refs[3]` of `bankbook_text_ref_t` (8): `at` u32, `declared` u8, `received` u8, `next_part` u8, `n_parts` u8) | 8,192 lines | 786,432 | `FULL` |
+| `pool[1048576]` | 1 MiB of text | 1,048,576 | `TEXTS_FULL` |
+| `n_accounts`, `n_statements`, `n_lines`, `pool_used`, `n_rejected`, `n_refused`, `reserved[2]` (u32) | - | 32 | - |
+
+Assumptions: about 200 lines a month (Viva about 110 after the daily sums, a bank about 50, Paysera about 50 until it
+closes), so 8,192 lines last about 3.4 years; a text averages about 105 bytes (name 40, reference 50, account 22 on
+most lines), so the pool holds about 10,000 lines; statements: about 3 a month. Above the 256 KiB guidance: the line
+table must last years (wave 2 ruling 14 allows 8 MiB; T20B removed the per-fold copies). The tools warn from 90 %
+(7.1). Raising a capacity later is a code change and a replay.
+
+### 4.6 Selectors
+
+| function | returns | bad input |
+|---|---|---|
+| `bankbook_account(slice, account)` | the record or NULL | NULL |
+| `bankbook_accounts(slice, out, cap)` | records in id order | 0 |
+| `bankbook_account_by_label(slice, label)` | the id or 0 | 0 |
+| `bankbook_active(slice, account, from_day, to_day)` | the account is active on some day of the range | false |
+| `bankbook_statement(slice, statement)` | the record or NULL | NULL |
+| `bankbook_statements_of(slice, account, from_day, to_day, out, cap)` | ids of statements of the account overlapping the range, ascending by (`from_day`, id) | 0 |
+| `bankbook_statement_done(slice, statement, lines, sum)` | true when the held lines of its account booked in its days number `n_lines` and sum to `closing - opening`; `*lines`, `*sum` (not NULL) get the counts | false |
+| `bankbook_coverage(slice, account, month_day, out)` | fills `bankbook_coverage_t` (below); true when the account is active in the month | false |
+| `bankbook_line(slice, line)` | the 72-byte line or NULL | NULL |
+| `bankbook_line_by_ref(slice, account, bank_ref, aggregate)` | the id or 0 | 0 |
+| `bankbook_lines_between(slice, account, from_day, to_day, skip, out, cap, matched)` | line ids of the account (0 = all accounts) booked in the range, ordered by (`booked_day`, `account`, `statement`, `seq`, id), after skipping `skip`; `*matched` = all in range | 0 |
+| `bankbook_text(slice, line, field)` | the text when complete, else empty | empty |
+| `bankbook_kind_name(kind)`, `bankbook_kind_from_name(name)` | the words of 4.2 | empty / 0 |
+| `bankbook_ref_from_text(text, out)` | 36-character UUID or 32 hex digits (either case) → 16 raw bytes; 1..19 decimal digits without a leading zero → u64 LE in bytes 0..7 | false |
+| `bankbook_ref_to_text(ref, out, cap)` | the UUID form, or the decimal form when bytes 8..15 are zero | 0 when `cap` is short |
+| `bankbook_space(slice, out)` | used and free counts of each table and the pool | false |
+
+`bankbook_coverage_t` (48): `needed_from`, `needed_to` (the month's days intersected with the active days; 0 when not
+active), `covered_days` (days of that range inside some statement), `first_gap_day` (first needed day in no
+statement, 0 none), `balance_break_day` (the `from_day` of the first statement in the range whose opening differs from
+the closing of the statement that ends the day before, 0 none), `incomplete_statement` (the first statement in the
+range for which `bankbook_statement_done` is false, 0 none), `no_file_statement` (the first without `file`, 0 none),
+`closing_cents` (closing balance of the statement that covers `needed_to`, else 0), `ok` u8 (all of gaps, breaks,
+incomplete and files clean), `closed_not_zero` u8 (the account closed in this month and `closing_cents` is not 0),
+reserved. The coverage of a month with no active day is `ok` with `needed_from` 0.
+
+### 4.7 Wiring (`bankbook_module`)
+
+Fold `bankbook_fold` on `BANKBOOK_SLICE`, `in` = the five facts. Reactor `bankbook_react`: `in` = the four commands,
+`reads` = {`BANKBOOK_SLICE`, `MONTHEND_SLICE`}, `emits` = the five facts, `max_emit` 1, rank `CLUB_RANK_DOMAIN`.
+
+## 5. `recon` payloads and enums
+
+**`recon_member_t`** (72), command and fact alike:
+
+| off | field | rule |
+|---|---|---|
+| 0 | `match` u32 | 0 opens a new match with this member (the fact carries the new id); else an existing match |
+| 4 | `kind` u8 | `RECON_LINE` 1, `RECON_CASH` 2, `RECON_INVOICE` 3, `RECON_REQUEST` 4, `RECON_REASON` 5 |
+| 5 | `reason` u8 | `RECON_REASON` only: `FEE` 1, `CARD_INCOME` 2, `SALARY` 3, `TAX` 4, `OWNER` 5, `OWN_TRANSFER` 6, `REFUND` 7, `UNDOCUMENTED` 8, `OTHER` 9; else 0 |
+| 6 | `undocumented` u8 | `UNDOCUMENTED` only: `SHIFT_PAY` 1, `PURCHASE` 2, `OTHER` 3; else 0 |
+| 7 | `note_len` u8 | the match's note that follows as text field 1: 1..160 for `OTHER`; 0..160 for `OWNER`, `OWN_TRANSFER`, `REFUND`, `UNDOCUMENTED`; else 0 |
+| 8 | `ref` u32 | the line, cash entry, invoice or request id; 0 for a reason |
+| 12 | `person` u32 | who decided (the caller); not 0 |
+| 16 | `night` i32 | `CARD_INCOME` and `SHIFT_PAY`: the night (required); `SALARY`: optional; else 0 |
+| 20 | `payee` u32 | `SHIFT_PAY`: the person paid (required); `SALARY`: optional; else 0 |
+| 24 | `amount_cents` i64 | the signed allocation (5.1) |
+| 32 | `decided_utc` i64 | > 0 |
+| 40 | `reserved` u8[32] | zero |
+
+**`recon_dissolve_t`** (24): `match` u32 @0, `person` u32 @4, `decided_utc` i64 @8, `reason_len` u8 @16 (1..160, the
+reason follows as text field 2), `reserved` u8[7] @17.
+
+**`recon_rejected_t`** (16): `match` u32 @0 (as received), `ref` u32 @4 (as received), `command` u16 @8, `reason` u8
+@10, `kind` u8 @11 (the member kind, or the text field for a part), `reserved` u32 @12.
+
+Texts (`textparts_part_t`, owner `club_id_from_u32(match)`): `RECON_TEXT_NOTE` 1 (the match's note, at most one per
+match), `RECON_TEXT_DISSOLVE` 2 (why it was dissolved).
+
+### 5.1 Signs and bounds
+
+| member | allocation sign | bound (sum over live matches, this one included) | usable when |
+|---|---|---|---|
+| line | the line's sign | \|allocated\| <= \|amount\| | held |
+| cash entry | `+` for `LEDGER_IN`, `−` for `LEDGER_OUT` | \|allocated\| <= amount | held and not `LEDGER_FLAG_VOIDED` |
+| invoice | `+` (invoice, debit note), `−` (credit note) | \|allocated\| <= \|`invoices_gross_cents`\| | effective state `read`, kind not proforma, `invoices_gross_cents` not 0 |
+| request | 0 when `invoices_of_request` is not empty, else `+` | allocated <= the request's amount | `payreq_status` is requested or paid |
+| reason `FEE`, `SALARY`, `TAX`, `UNDOCUMENTED` | `+` | none | - |
+| reason `CARD_INCOME` | `−` | none | - |
+| reason `OWNER`, `OWN_TRANSFER`, `REFUND`, `OTHER` | either | none | - |
+
+Only a request member may have amount 0.
+
+`recon_reject_t`: 1 `BAD_FIELD`, 2 `UNKNOWN`, 3 `DISSOLVED`, 4 `MATCH_FULL` (32 members), 5 `TWICE`, 6 `NOT_USABLE`,
+7 `SIGN`, 8 `OVER`, 9 `CLOSED`, 10 `FULL` (12,288 matches or 32,768 members), 11 `TEXTS_FULL`, 12 `TEXT_ORDER`, 13
+`TEXT_DONE`, 14 `NO_MONEY` (a new match whose first member is not money).
+
+## 6. `recon`
+
+### 6.1 Reactor `recon_react`
+
+Reads `RECON_SLICE`, `BANKBOOK_SLICE`, `LEDGER_SLICE`, `INVOICES_SLICE`, `PAYREQ_SLICE`, `MONTHEND_SLICE`. Checks
+in this order.
+
+**`add_member`**:
+
+1. `BAD_FIELD`: `kind` not 1..5; `reason`, `undocumented`, `note_len`, `night`, `payee` against the table of 5;
+   `ref` 0 for kinds 1..4 or not 0 for a reason; `person` 0; `decided_utc <= 0`; amount 0 for a kind other than
+   request; reserved not 0; `note_len > 0` while the match already declared a note.
+2. `NO_MONEY`: `match` 0 and the kind is not line or cash.
+3. `UNKNOWN`: `match` not 0 and not held; the line, entry, invoice or request does not exist.
+4. `DISSOLVED`: the match is dissolved.
+5. `MATCH_FULL`: the match holds 32 members.
+6. `TWICE`: the match holds a member of the same kind and `ref` (a reason: the same reason, `night` and `payee`).
+7. `NOT_USABLE`, 8. `SIGN`, 9. `OVER`: by the table of 5.1.
+10. `CLOSED`: the member is money and its month (line: `booked_day`; cash entry: its night's start day) is closed;
+    or the match holds money of a closed month.
+11. `FULL`; `TEXTS_FULL` (pool < `note_len`).
+12. `recon.member_added` (with `match = n_matches + 1` when it was 0).
+
+**`dissolve`**: `BAD_FIELD` (`person` 0, `decided_utc <= 0`, `reason_len` 0 or > 160, reserved); `UNKNOWN`;
+`DISSOLVED`; `CLOSED` (a money member of a closed month); `TEXTS_FULL`; else `recon.dissolved`.
+
+**`put_text`**: as `bankbook` (4.3) with fields 1 and 2 of a held match: field 1 needs a declared note, field 2 a
+dissolved match.
+
+### 6.2 Fold `recon_fold`
+
+- `member_added`: when `match == n_matches + 1`, append a match record (`month_day` = the money member's month,
+  `opened_by` = `person`); when `match <= n_matches`, use it; else `n_rejected`. Append the member record (index
+  `n_members`), link it after the match's `last`, add `amount_cents` to the match's `sum_cents` and to the
+  allocation slot of its subject (`line_allocated[ref - 1]`, `cash_allocated`, `invoice_allocated`,
+  `request_allocated`; a reason has none); declare the note when `note_len > 0`. Recompute `BALANCED`
+  (`sum_cents == 0`); when it changes, move the match in and out of its month's `unbalanced` count (the month row is
+  created in ascending order when missing).
+- `dissolved`: set `DISSOLVED` and `dissolved_by`; subtract every member's allocation; when it was not balanced,
+  decrement its month's `unbalanced`; declare the dissolve reason.
+- `text_set`: apply the part; a refused part counts `n_refused`. `rejected`: `n_rejected` + 1.
+
+Idempotent per fact id order (a `member_added` whose match id is above `n_matches + 1` is refused; one that would make
+`n_members` pass its capacity is refused); replay into a zero slice gives the same bytes.
+
+### 6.3 Slice `RECON_SLICE` (`CLUB_SLICE_BOOKS + 1` = 57), 2,623,392 bytes
+
+| part | capacity | bytes |
+|---|---|---|
+| `matches[12288]` of `recon_match_t` (32): `month_day` i32, `n_members` u16, `flags` u16 (`DISSOLVED` 1, `BALANCED` 2), `sum_cents` i64, `first` u32, `last` u32, `opened_by` u32, `dissolved_by` u32 | 12,288 matches | 393,216 |
+| `members[32768]` of `recon_member_rec_t` (40): `match` u32, `next` u32 (index + 1, 0 = last), `ref` u32, `night` i32, `payee` u32, `decided_by` u32, `amount_cents` i64, `kind` u8, `reason` u8, `undocumented` u8, `flags` u8, `reserved` u32 | 32,768 members | 1,310,720 |
+| `line_allocated[BANKBOOK_LINES_CAP]`, `cash_allocated[LEDGER_ENTRIES_CAP]`, `invoice_allocated[INVOICES_CAP]`, `request_allocated[PAYREQ_CAP]` (i64) | one per subject | 196,608 |
+| `months[240]` of `recon_month_t` (8): `month_day` i32, `unbalanced` u32; ascending | 20 years | 1,920 |
+| `refs[12288][2]` of `bankbook_text_ref_t` (8) | note and dissolve reason per match | 196,608 |
+| `pool[524288]` | text | 524,288 |
+| `n_matches`, `n_members`, `pool_used`, `n_rejected`, `n_refused`, `n_months`, `reserved[2]` (u32) | - | 32 |
+
+Assumptions: about 600 members a month (200 lines, 100 cash entries taken out, 300 explanations) in about 250 matches:
+32,768 members last about 4.5 years, matches longer. Notes are rare (reasons `other` and some `undocumented`).
+
+### 6.4 Selectors
+
+| function | returns | bad input |
+|---|---|---|
+| `recon_match(slice, match)` | the record or NULL | NULL |
+| `recon_members(slice, match, out, cap)` | its member records in order | 0 |
+| `recon_line_allocated(slice, line)`, `recon_cash_allocated`, `recon_invoice_allocated`, `recon_request_allocated` | the live allocation sum | 0 |
+| `recon_line_matched(recon, bankbook, line)` | allocated equals the amount and every live match holding it is balanced | false |
+| `recon_cash_matched(recon, ledger, entry)` | the same for a cash entry; a voided entry counts as matched | false |
+| `recon_matches_of(slice, kind, ref, out, cap)` | live match ids that hold this subject, ascending | 0 |
+| `recon_month_unbalanced(slice, month_day)` | live unbalanced matches whose month is this one | 0 |
+| `recon_month_open_money(recon, bankbook, ledger, month_day, out)` | fills `recon_open_t`: count and absolute sum of unmatched lines booked in the month and of unmatched cash entries taken out with a night in the month | false |
+| `recon_reason_sum(recon, bankbook, ledger, month_day, reason, undocumented, sum)` | the sum of reason allocations of live balanced matches whose money is in the month (for the P&L); `undocumented` 0 = all classes | false |
+| `recon_text(slice, match, field)` | the text when complete | empty |
+| `recon_reason_name`, `recon_undocumented_name`, `recon_kind_name` and their `_from_name` | the tool words (7.1) | empty / 0 |
+
+### 6.5 Wiring (`recon_module`)
+
+Fold `recon_fold` on `RECON_SLICE`. Reactor `recon_react`: `in` = the three commands, `reads` = the six slices of
+6.1, `emits` = the four facts, `max_emit` 1, rank `CLUB_RANK_DOMAIN`.
+
+## 7. `booktool` (family `books`)
+
+### 7.1 Common rules
+
+- Toolset name `books`. Context `booktool_ctx_t`: the env, an `invoices_requests_t` bound like `banktool`'s, and the
+  working memory of one call. Slices read at call time through `club_slice`: `BANKBOOK_SLICE`, `RECON_SLICE`,
+  `MONTHEND_SLICE`, `LEDGER_SLICE`, `LEDGER_TEXTS_SLICE`, `INVOICES_SLICE`, `INVOICES_TEXTS_SLICE`, `PAYREQ_SLICE`,
+  `CARDPAY_SLICE`, `SALES_SLICE`, `CLUB_SLICE_PEOPLE`. A missing `BANKBOOK_SLICE`: `the bank books are not
+  available.` (`is_error` true). Another missing slice leaves out what it gives (until `recon` is registered, line
+  states read `match state not available`; the match actions answer `matching is not available yet.`), so the
+  submit and list actions ship before `recon` (wave4.md 16, first round).
+- Text rules of wave 2 section 8 and wave 3 (`bank.md` 9.1): money `<euro>.<cents> EUR` with a sign where it is
+  money (`-245.80 EUR`), days `YYYY-MM-DD`, local times, people by name, a month as `YYYY-MM`. Output budget 24,000
+  bytes with `<k> more not shown; call again with offset <n>.` Refusals start `Refused: `; a failed submit says
+  `Not <done>: the change could not be recorded.`
+- Words: kinds of 4.2; reasons `fee`, `card_income`, `salary`, `tax`, `owner`, `own_transfer`, `refund`,
+  `undocumented`, `other`; undocumented classes `shift_pay`, `purchase`, `other`.
+- Argument errors (one line, `is_error` true, nothing submitted), in this order: `arguments: give a JSON object.`;
+  `unknown argument: <name>.`; then each argument in schema order:
+
+  | case | text |
+  |---|---|
+  | a day | `<arg>: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.` |
+  | `month` | `month: give a month as YYYY-MM.` |
+  | `account` | `account: give an account label or id from accounts.` |
+  | an amount | `<arg>: give euro with at most two decimals, not 0, at most 1000000 in size.` |
+  | a balance | `<arg>: give euro with at most two decimals, at most 100000000 in size.` |
+  | `label` | `label: give 1 to 20 lower-case letters, digits or '-', starting with a letter.` |
+  | `iban` | `iban: give 15 to 34 letters and digits; spaces are removed.` |
+  | `bank_ref` | `bank_ref: give a UUID, 32 hex digits or a decimal id of up to 19 digits.` |
+  | `kind` (line) | `kind: give one of unknown, card_settlement, fee, ...` (the 15 words) |
+  | `lines` | `lines: give 1 to 50 lines.` then `lines[<i>].<field>: ...` with the texts above |
+  | `offset` | `offset: give a whole number from 0 to 8192.` |
+  | `status` | `status: give unmatched, matched or all.` |
+  | `source` | `source: give bank or cash.` |
+  | `reason` | `reason: give fee, card_income, salary, tax, owner, own_transfer, refund, undocumented or other.` |
+  | `match_id` | `match_id: give a whole number from 1 to 12288.` / `match_id: no match <n>.` |
+  | a note | `note: give 1 to 160 bytes of text without line breaks.` |
+  | missing | `<arg>: required.` |
+
+- Line L (four tools use it): `Line <id> | <date> | <account label> | <amount> EUR | <kind> | <name> | <reference> |
+  <party account> | <state>` where state is `unmatched`, `matched (match <m>[, <n>])`, `partly matched <a> of <b>
+  EUR (match <m>)` or `in unbalanced match <m>`; an aggregate adds ` | sum of <rows> rows`; empty texts are left out
+  with their bar.
+- Cash line C: `Cash <id> | night <date> | <in|out> <amount> EUR | <category> | <counterparty> | <state>`.
+
+### 7.2 `list_bank_accounts` (action `accounts`)
+
+Title `List bank accounts`. Flags `MCP_TOOL_READ_ONLY`. Description (exact):
+
+> Lists the venue's bank and payment accounts with the days each opened and closed, and for each of the last three
+> months (or the month given) whether its statements cover every active day, chain their balances, hold all their
+> lines and have their file for the accountant. Shows the closing balance of the last statement. Reads only.
+
+Schema: `{"month":{"type":"string","description":"YYYY-MM; default the last three months."}}`.
+
+Output: `Accounts: <n>.` then per account `Account <id> <label> | <kind words> | <currency code> | IBAN <iban> |
+opened <date>[ | closed <date>] | last balance <c> EUR on <date>` and per month `  <YYYY-MM>: <state>` where state
+is `covered`, `not active`, or the first problem: `no statement from <date>`, `balance does not chain at <date>`,
+`statement <s> incomplete (<k> of <n> lines, <sum> of <expected> EUR)`, `statement <s> has no file`, `closed with
+<c> EUR, not 0.00`. A warning line when `bankbook_space` shows a table at 90 %.
+
+Example (invented):
+
+```
+Accounts: 2.
+Account 1 paysera | payment institution | EUR | IBAN LT123500010001234567 | opened 2025-03-01 | closed 2026-12-15 | last balance 0.00 EUR on 2026-12-15
+  2026-10: covered
+  2026-11: covered
+  2026-12: no statement from 2026-12-01
+Account 2 viva-eur | acquirer wallet | EUR | IBAN BG18XMPL91550123456789 | opened 2025-06-01 | last balance 3120.55 EUR on 2026-11-30
+  2026-10: covered
+  2026-11: statement 14 has no file
+  2026-12: no statement from 2026-12-01
+```
+
+### 7.3 `set_bank_account` (action `set_account`)
+
+Title `Add or change a bank account`. Flags 0. Description (exact):
+
+> Adds a bank or payment account the venue holds or held, or changes one: give label (short, used in file names),
+> kind (bank, payment_institution, acquirer_wallet or other), currency, iban and opened_date to add; give account and
+> any of label, opened_date and closed_date to change. Set closed_date when the account is closed: its last
+> statement must end that day with a balance of 0.00. Kind, currency and IBAN cannot change; an account opened again
+> is added as a new one. The change is immediate and lives only in this system.
+
+Schema: `account` (string, label or id), `label`, `kind` (enum), `currency` (string, three letters), `iban`,
+`opened_date`, `closed_date` (string, `YYYY-MM-DD` or `""` to clear). Submits `bankbook.put_account`. Outcomes:
+`Added account <id> <label>.` / `Changed account <id>.` / `Unchanged.` then the account line of 7.2; refusals:
+`Refused: <label> is already used by account <id>; nothing changed.`, `Refused: kind, currency and IBAN cannot
+change; add a new account instead. Nothing changed.`, `Refused: account <id> has lines or statements outside those
+days (first <date>); nothing changed.`, `Refused: the list of accounts is full (16); nothing changed.`, other
+`Refused: the change is not valid (reason <code>); nothing changed.`.
+
+### 7.4 `submit_bank_statement` (action `submit_statement`)
+
+Title `Submit a bank statement`. Flags `MCP_TOOL_IDEMPOTENT`. Description (exact):
+
+> For the papers reader, or a person typing a short statement: records one statement of one account (from_date,
+> to_date, opening and closing balance, the number of lines it holds after daily sums, and the md5 of the parsed
+> file) and, optionally, file_id: the invoices file record of the statement document to give the accountant. Submit
+> the lines with submit_lines. The same statement again changes nothing; for a held statement only file_id can be
+> set. Refused for a closed month or days the account was not active.
+
+Schema:
+
+```json
+{"type":"object","properties":{
+ "account":{"type":"string","description":"Account label or id."},
+ "statement_id":{"type":"integer","minimum":1,"maximum":1024,"description":"Only to attach file_id to a held statement."},
+ "from_date":{"type":"string"},"to_date":{"type":"string"},
+ "opening":{"type":"number","description":"Opening balance, euro."},
+ "closing":{"type":"number","description":"Closing balance, euro."},
+ "line_count":{"type":"integer","minimum":0,"maximum":8192},
+ "md5":{"type":"string","description":"32 hex digits of the parsed source file; omit when typed."},
+ "file_id":{"type":"integer","minimum":1,"description":"The invoices file record of the statement document."},
+ "source":{"type":"string","enum":["file","typed"]}},
+ "required":["account"],"additionalProperties":false}
+```
+
+With `statement_id`: only `file_id` may be given besides `account`. Without it: `from_date`, `to_date`, `opening`,
+`closing`, `line_count` are required; `source` defaults to `file` with `md5`, `typed` without. `file_id` must name a
+held `invoices` record (`file_id: no file <n>.`). Outcomes: `Recorded statement <id> of <label>, <from> to <to>:
+<n> lines expected, <opening> to <closing> EUR.` / `Already recorded as statement <id>.` / `Attached file <f> to
+statement <id>.`; refusals by reason in words (`NOT_ACTIVE`: `Refused: <label> was not active on <date>; nothing
+changed.`, `CLOSED`: `Refused: <YYYY-MM> is closed; reopen it first. Nothing changed.`, `CHANGED`: `Refused: statement
+<id> differs; only file_id can be set. Nothing changed.`).
+
+### 7.5 `submit_bank_lines` (action `submit_lines`)
+
+Title `Submit bank statement lines`. Flags `MCP_TOOL_IDEMPOTENT`. Description (exact):
+
+> For the papers reader: records up to 50 lines of a statement recorded with submit_statement. Each line gives
+> booked_date, amount (signed euro: money in positive, out negative), bank_ref (the bank's id of the row; for rows
+> without one, the reader's derived id), seq (its position in the statement), and optionally value_date,
+> balance_after, kind, subtype, rows (for a daily sum of card settlements or their fees), name, reference and
+> party_account. A line already held with the same content changes nothing; with other content it is refused, and
+> the others are still recorded. Texts longer than 140 bytes are cut. The answer lists what was recorded and
+> refused, and whether the statement is now complete.
+
+Schema: `account` (string), `statement_id` (integer, required), `lines` (array of 1..50 objects, required) with
+`booked_date` (string, required), `amount` (number, required), `bank_ref` (string, required), `seq` (integer 1..65535,
+required), `value_date`, `balance_after` (number), `kind` (enum of 4.2), `subtype` (integer 0..65535), `rows`
+(integer 1..65535; more than 1 marks a daily sum), `name`, `reference` (strings), `party_account` (string, spaces
+removed, upper-cased). Every line is validated before anything is submitted (argument errors name `lines[<i>]`).
+Then per line in order: `bankbook.put_line`, then its text parts (name, reference, party account) in that order,
+stopping a line's texts at the first part not answered by `text_set`.
+
+Output: `Statement <id> of <label>: <r> recorded, <u> already held, <x> refused.` then one line per refused line
+`- line <i> (<booked> <amount> EUR): <reason in words>`; then `Statement <id> is complete: <n> lines, <sum> EUR from
+<opening> to <closing>.` or `Statement <id> is not complete yet: <k> of <n> lines, sum <s> EUR, expected <e> EUR.`.
+`is_error` true only when nothing at all was recorded or held and at least one line was refused.
+
+### 7.6 `list_bank_lines` (action `lines`)
+
+Title `List bank lines or cash entries`. Flags `MCP_TOOL_READ_ONLY`. Description (exact):
+
+> Lists the bank lines of a month (or a date range of at most 62 days) with how each is matched, or, with source
+> cash, the cash ledger entries taken out or put in with how each is explained. Filter by account and by status:
+> unmatched (default), matched or all. Ids are what match takes. Totals first: lines, money in and out, and what is
+> still unmatched. Reads only.
+
+Schema: `month`, `from_date`, `to_date`, `account`, `source` (`bank` default, `cash`), `status`, `offset`. Exactly one
+of `month` or a range (default: the previous month). Output: `Bank lines <range>[ of <label>]: <n> lines, in <a> EUR,
+out <b> EUR; unmatched <k>, <c> EUR.` then lines L (or C), oldest first.
+
+### 7.7 `match_money` (action `match`)
+
+Title `Match money to documents`. Flags 0. Description (exact):
+
+> Explains money: give bank line ids and/or cash entry ids, and what explains them: invoice ids, payment request ids
+> and/or one reason (fee, card_income, salary, tax, owner, own_transfer, refund, undocumented with class shift_pay,
+> purchase or other, or other with a note). Amounts default to what is still open on each item; give amounts to
+> split (a partial payment). The match must balance: money in equals what explains it, to the cent; an own transfer
+> is two bank lines of opposite sign with nothing else. With each true, every listed money item gets its own match
+> with the same reason. A completed match also marks a payment request paid and links each invoice to the cash
+> entry, or as paid by bank, when it has no payment link yet. Refused for closed months. The change is immediate and
+> lives only in this system; dissolve a wrong match with unmatch.
+
+Schema:
+
+```json
+{"type":"object","properties":{
+ "line_ids":{"type":"array","items":{"type":"integer","minimum":1},"maxItems":16},
+ "cash_ids":{"type":"array","items":{"type":"integer","minimum":1},"maxItems":16},
+ "invoice_ids":{"type":"array","items":{"type":"integer","minimum":1},"maxItems":16},
+ "request_ids":{"type":"array","items":{"type":"integer","minimum":1},"maxItems":4},
+ "amounts":{"type":"object","additionalProperties":{"type":"number"},"description":"Optional allocations by key: line:<id>, cash:<id>, invoice:<id>, request:<id>, reason; euro, positive."},
+ "reason":{"type":"string","enum":["fee","card_income","salary","tax","owner","own_transfer","refund","undocumented","other"]},
+ "class":{"type":"string","enum":["shift_pay","purchase","other"],"description":"With reason undocumented."},
+ "night":{"type":"string","description":"YYYY-MM-DD; with card_income or shift_pay."},
+ "payee":{"type":"string","description":"Person id or name; with shift_pay or salary."},
+ "note":{"type":"string","description":"1 to 160 bytes; required with reason other."},
+ "each":{"type":"boolean","description":"One match per money item, with the reason given."}},
+ "additionalProperties":false}
+```
+
+Steps:
+
+1. Arguments; at least one of `line_ids`, `cash_ids`; ids distinct; each exists (`line_ids: no line <n>.`); a
+   request's invoices are added to `invoice_ids` when not listed (and the request's member has amount 0); at most
+   32 members.
+2. Allocations: given amounts get their sign by 5.1; an item without an amount takes what is still open on it (its
+   amount minus its live allocation; for an invoice its euro gross minus its allocation); the reason takes what
+   balances the match. With `each`: one match per money item, the reason taking the item's open amount.
+3. Checks before submitting anything (refusals, nothing submitted), first failing wins: a closed month (`Refused:
+   <YYYY-MM> is closed; reopen it first. Nothing changed.`); an item with nothing open (`Refused: line <n> is already
+   matched (match <m>); nothing changed.`); a voided cash entry, an invoice not read or a proforma, a cancelled
+   request (`Refused: invoice <n> cannot take money (not read, a proforma, or no euro amount); nothing changed.`);
+   a sign or bound of 5.1 (`Refused: invoice <n> has only <x> EUR open; nothing changed.`); **the sum is not 0**
+   (`Refused: the match does not balance: money <m> EUR, explained <e> EUR, difference <d> EUR. Give amounts, add a
+   reason, or add the missing item. Nothing changed.`); `card_income`/`shift_pay` without `night`, `shift_pay`
+   without `payee`, `other` without `note`.
+4. Submit `recon.add_member` for the money members first (the first with `match` 0), then the explanations, then the
+   note's parts. A member refused despite step 3 (a submit failure or a race) stops the call: `Not matched completely:
+   match <m> holds <k> of <n> members and does not balance; dissolve it with unmatch and match again.`.
+5. Keeping wave 3 in step, after `recon.member_added` for every member, for each invoice: when
+   `invoices_pay_state` is `INVOICES_PAY_UNPAID` and the money is one cash entry, submit `invoices.set_payment`
+   (`INVOICES_PAID_BY_LEDGER`, the entry); when unpaid and the money is bank lines, submit `invoices.set_payment`
+   (`INVOICES_PAID_ELSEWHERE`, note `bank <label> line <id>, match <m>`). For each request with status
+   `PAYREQ_REQUESTED`, submit `payreq.mark_paid` (`paid_by` `WALLET` with `txn` = the line's `bank_ref` when the line's
+   account is an acquirer wallet, else `PERSON`; `paid_day` = the line's booked day). A refusal here is a warning
+   line, never an error.
+
+Output: `Matched <k> items as match <m>: money <a> EUR, explained by <list>.` (or with `each`: `Made <n> matches:` and
+one line per match), then lines L/C of the money, the invoices (`Invoice <id> | <supplier> | <number> | <gross> EUR |
+now <open> EUR open`), warnings. Example (invented), `{"line_ids":[812],"invoice_ids":[31]}`:
+
+```
+Matched 2 items as match 240: money -245.80 EUR, explained by invoice 31.
+Line 812 | 2026-11-30 | viva-eur | -245.80 EUR | transfer_out | Example Ice Ltd | Invoice 0000001234 | BG95EXMP12341012345678 | matched (match 240)
+Invoice 31 | Example Ice Ltd | 0000001234 | 245.80 EUR | now 0.00 EUR open
+Invoice 31 is now marked paid by bank (it had no payment link).
+```
+
+### 7.8 `suggest_matches` (action `suggest`)
+
+Title `Suggest matches`. Flags `MCP_TOOL_READ_ONLY`. Description (exact):
+
+> Proposes how to match the unmatched money of a month: for each bank line or cash entry taken out, the candidates
+> with why (same IBAN and amount as an unpaid invoice or a payment request, invoices of that IBAN that add up to the
+> amount, the other side of a transfer between own accounts, a cash deposit, a fee row, a day of card settlements),
+> and whether the candidate is certain. Certain ones can be applied together with apply_suggestions. Reads only.
+
+Schema: `month`, `account`, `source`, `offset`. Rules, per unmatched money item in the order of 7.6, the first rules
+that give candidates:
+
+| rule | candidate | certain when |
+|---|---|---|
+| R1 own transfer | an unmatched line of another account with the opposite amount, booked within 3 days | exactly one |
+| R2 cash deposit / withdrawal | a cash entry of kind transfer with the opposite sign and equal amount, night within 3 days of the booked day | exactly one |
+| R3 fee | a line of kind `fee`, or a negative line of at most 5.00 EUR whose reference contains `fee`, `такса` or `комисион` (case-insensitive) | kind `fee` |
+| R4 card income | a positive line of kind `card_settlement` of an acquirer wallet | always (reason `card_income`, night = the value day − 1) |
+| R5 payment request | a request requested or paid, same amount, the request's IBAN equals the line's party account, requested within 30 days before the booked day | exactly one |
+| R6 invoice by IBAN | unpaid invoices (allocation below gross) whose IBAN equals the party account: one with the open amount equal; else up to 4 of them (of at most 16, oldest first) whose open amounts add up exactly | never |
+| R7 invoice by number | an unpaid invoice whose number's digits appear in the reference and whose open amount equals | never |
+| R8 cash entry linked in wave 3 | a cash entry whose invoices (`invoices_of_ledger_entry`) add up to the entry | exactly so |
+
+Output: `Suggestions <month>: <n> items, <c> certain.` then per item line L/C and `  -> <certain|maybe>: <what>
+(<rule words>)`. Items without candidates: `  -> no suggestion`.
+
+### 7.9 `apply_certain_matches` (action `apply_suggestions`)
+
+Title `Apply certain suggestions`. Flags 0. Description (exact):
+
+> Applies, for one month, every suggestion that suggest marks certain (transfers between own accounts, cash deposits,
+> fee rows, card settlement days, a single matching payment request, cash entries already linked to invoices), as
+> if match had been called for each. Refused for a closed month. Answers how many matches were made and lists what
+> is still unmatched. The change is immediate; dissolve a wrong match with unmatch.
+
+Schema: `month` (required), `account`. Applies at most 200 matches per call, then says `call again for the rest.`.
+
+### 7.10 `dissolve_match` (action `unmatch`)
+
+Title `Dissolve a match`. Flags `MCP_TOOL_DESTRUCTIVE`. Description (exact):
+
+> Dissolves a match that was wrong: its money and documents count as unmatched again; the match stays listed as
+> dissolved with the reason. Payment links made in step with it (an invoice marked paid by bank or linked to the cash
+> entry) are removed when they still point to it; a payment request marked paid stays paid. Refused for a closed
+> month. The change is immediate and cannot be undone; match again instead.
+
+Schema: `match_id` (required), `reason` (string, 1..160, required). Submits `recon.dissolve` and its text, then
+`invoices.set_payment` `INVOICES_PAID_BY_NONE` for each invoice of the match whose link is the cash entry of the
+match or `elsewhere` with a note starting `bank ` and naming this match. Output `Dissolved match <m>.` then its
+members as they were and warnings.
+
+## 8. Tests the implementers write
+
+**bankbook**: layout of every struct; `bankbook_types` passes `ev_table_check`; every rejection of 4.3 with its
+reason; an account added, changed (label, closed day), refused changes (kind, currency, IBAN; closed day before a held
+line); statements: new, retry (nothing), file attached (also in a closed month), changed fields refused, overlapping
+statements; lines: re-import of an equal line from an overlapping statement (nothing), changed content (`CHANGED`),
+aggregate and single with the same ref are different lines; texts in parts, cut flags, a restart; coverage: a gap at
+the start, in the middle, at the end; a balance break; an incomplete statement; no file; an account opened and closed
+in the month (only its active days needed); closed not at zero; capacity of each table and the pool; replay into a
+zero slice; through `hub` with `monthend_module` (or a fake monthend slice until it merges).
+
+**recon**: layout; each rejection of 6.1 in order; the eleven cases of wave4.md 6.2 as matches; allocation sums and
+`matched` across two matches (partial payment); a request with invoices (amount 0) and without; signs of every row of
+5.1; dissolve restores allocations and the month's unbalanced count; closed month refusals for add and dissolve
+(lines and cash entries); one note per match; capacity (32 members per match, the tables); a property test against an
+independent model of allocations over random add and dissolve sequences; replay.
+
+**booktool**: every example byte for byte from slices built through `hub`; each argument error in order; `match`
+balancing (including the refusal text with the difference), defaults of open amounts, `each`, the wave 3 side effects
+(an unpaid invoice linked to the cash entry, one linked elsewhere for bank money, an invoice already linked left
+alone, a request marked paid with `WALLET` and `txn`, with `PERSON`), the stop on a failing sink; every rule of 7.8
+with a certain and an ambiguous case; `apply_suggestions` idempotent (a second call makes nothing); `unmatch` removes
+only the links it made; `submit_lines` with mixed recorded, held and refused lines; text cutting on a UTF-8 boundary;
+budget and `offset`; a `c_fuzz` target over the argument JSON of all nine tools.
+
+## 9. Implementation tasks
+
+| task | paths | depends on |
+|---|---|---|
+| T401-bankbook | `systems/club/books/bankbook/**` | T401-caps (kit ids), T401-eutime, `textparts`; `monthend.h` stub (`monthend_month_closed`) |
+| T401-booktool-in | `systems/club/books/booktool/**`: 7.1 to 7.5 | T401-bankbook; `invoices` (`invoices_exists` for `file_id`) |
+| T401-recon | `systems/club/books/recon/**` | T401-bankbook; `ledger`, `invoices`, `payreq` headers |
+| T401-booktool-match | `systems/club/books/booktool/**`: 7.6 to 7.10 | T401-booktool-in, T401-recon |
+
+Each writes its `README.md`, tests and sources. Registration is T402-registry (wave4.md 16).
+
+## 10. Departures and open questions
+
+Departures (decided here):
+
+1. Lines are never edited or deleted (wave4 ruling 7). A wrong line in an open month is matched with reason `other`
+   and a note; a delete command can be added later without changing any existing id.
+2. One note per match: a match is explained by its members; a note is for the rare `other` and `undocumented`.
+3. The wave 3 links are kept in step by `booktool` with existing commands (wave4 ruling 11) instead of a fourth way
+   of being paid in `invoices`.
+
+Open questions for the lead:
+
+1. **A fourth way of being paid** (`INVOICES_PAID_BY_MATCH = 4`, reference = the match) would replace the `elsewhere`
+   note in 7.7 step 5 with a real link that `invoices_pay_state` follows. *Recommendation:* not in wave 4; the note
+   works with no change to a merged module. Revisit if people find the `elsewhere` links confusing.
+2. **Viva account transactions by API.** When Data Services is granted, the wave 3 adapter's `ACCOUNT_TXNS` could
+   submit `bankbook.put_line` instead of (or besides) `wallet.put_txn`. *Recommendation:* a later task; the file import
+   stays the path for history and for every other bank.
+3. **Statement files for the accountant.** The `file` of a statement must be a record of `invoices` (the reader
+   submits every file it mirrors). *Recommendation:* keep; it means the statements folder must be inside the reader's
+   folder filter (private configuration).
