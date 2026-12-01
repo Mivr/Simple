@@ -54,6 +54,7 @@ bool alerttool_whole_number(const json_value_t *value, uint32_t max, uint32_t *o
 alerttool_arg_t alerttool_arg_date(const json_value_t *args, const char *name, int32_t *day, core_buf_t *text);
 alerttool_arg_t alerttool_arg_note(const json_value_t *args, core_str_t *note, core_buf_t *text);
 
+void alerttool_put_subject(core_buf_t *text, const notify_record_t *record);
 void alerttool_put_notification(core_buf_t *text, const alerttool_ctx_t *ctx, uint32_t notification);
 void alerttool_put_open_left(core_buf_t *text, const alerttool_ctx_t *ctx);
 

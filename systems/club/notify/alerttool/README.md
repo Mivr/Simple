@@ -44,9 +44,22 @@ The notification line:
 <id> | <open|done> | <kind words> | for <subject> | night <date|-> | amount <amount|-> | <title> | raised <time>[ | done by <person> <time>][ | note: <note>| note incomplete]
 ```
 
-The subject is `<subject words> <n>` (`night <date>` for a card income gap) when bytes 8..15 are zero and bytes
-0..3 give n > 0, followed by `, since night <date>` when bytes 4..7 hold a night above 0; otherwise `subject <32
-lowercase hex digits>`.
+The subject of the four wave 3 kinds is `<subject words> <n>` (`night <date>` for a card income gap) when bytes
+8..15 are zero and bytes 0..3 give n > 0, followed by `, since night <date>` when bytes 4..7 hold a night above 0.
+The eight wave 4 kinds (`plan/wave4.md` section 10) read their layout:
+
+| kind | subject bytes | shown |
+|---|---|---|
+| statement missing | 0 account, 1..4 month | `account 3, 2026-11` |
+| fiscal reports missing | 0 device, 1..4 month | `device 2, 2026-11` |
+| unmatched money, month not closed, schedule not approved | 0..3 month | `month 2026-11` |
+| closed month changed | 0..3 month, 4 close count | `month 2026-11, close 2` |
+| labour rule broken | 0..3 person, 4..7 week, 8 rule | `person 7, week of 2026-11-23, rule 3` |
+| staffing rule failed | 0..3 night | `night 2026-11-28` |
+
+A month must be the first day of a month and a week a Monday, each from 2000-01-01 to 2099-12-31, a night a day in
+that range; the account, device, person, close count and rule must be above 0 and the bytes past the layout zero.
+Any other subject is `subject <32 lowercase hex digits>`.
 
 `list_notifications` answers `<n> open notifications` / `<n> done notifications` / `<n> notifications`, the date
 range when given, `, newest first.` (`.` for none), the lines, `<k> more notifications not shown; call again with
@@ -86,7 +99,7 @@ only. Unknown keys are refused, so a caller (such as a family layer) must strip 
 - `alerttool.h`: the public header (fixed). `src/alerttool_internal.h`: what the sources share.
 - `src/alerttool.c`: descriptions, schemas, the tool table, `bind` and the toolset.
 - `src/alerttool_args.c` (object, keys, numbers, dates, note), `src/alerttool_put.c` (writers, money, local time,
-  names), `src/alerttool_line.c` (the notification line), `src/alerttool_submit.c` (commands and note parts),
+  names), `src/alerttool_subject.c` (the subject of each kind), `src/alerttool_line.c` (the notification line), `src/alerttool_submit.c` (commands and note parts),
   `src/alerttool_list.c`, `src/alerttool_mark.c` (the two tools).
 - `tests/atfx.h`, `tests/atfx.c`: a hub of `people_module` and `alerts_module`, invented people, notifications
   replayed as facts, the bound toolset, a sink that can fail the n-th submit, forge a rejection or an empty answer
@@ -94,7 +107,8 @@ only. Unknown keys are refused, so a caller (such as a family layer) must strip 
 - Tests: `alerttool_table_test` (toolset, flags, exact descriptions and schemas, bind with each slice missing),
   `alerttool_args_test` (every argument error in order), `alerttool_examples_test` (the four examples of the
   contract, whole), `alerttool_line_test` (subjects of each kind, since night, hex, `-` fields, negative amounts,
-  local time, done and note segments), `alerttool_mark_test` (each outcome with the fake sink and the real reactor),
+  local time, done and note segments), `alerttool_subject_test` (each wave 4 kind's subject in the list and in the
+  `Done` answer, and every layout that falls back to hex), `alerttool_mark_test` (each outcome with the fake sink and the real reactor),
   `alerttool_paging_test` (the budget, offsets, the header), `alerttool_warning_test` (the three warnings at their
   edges). `alerttool_fuzz` (`c_fuzz`): input bytes as the arguments of both tools, raw, as one key's value or in
   templates, over a seeded store; every call returns true with a non-empty answer of valid UTF-8 within 24,000
