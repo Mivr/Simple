@@ -1,4 +1,4 @@
-load("@gate//rules:c.bzl", "c_library")
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
 
 c_library(
     name = "labourtool",
@@ -22,4 +22,60 @@ c_library(
         "//systems/club/staff/contracts:contracts",
     ],
     visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "ltfx",
+    srcs = [
+        "tests/ltfx.c",
+        "tests/ltfx_world.c",
+    ],
+    headers = ["tests/ltfx.h"],
+    deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/eutime:eutime",
+        "//lib/fmt/jdom:jdom",
+        "//systems/club/base/hub:hub",
+        "//systems/club/books/fiscal:fiscal",
+        "//systems/club/calendar/cal:cal",
+        "//systems/club/money/sales:sales",
+        "//systems/club/notify/alerts:alerts",
+        "//systems/club/people/people:people",
+        "//systems/club/staff/shifts:shifts",
+    ],
+    exported_deps = [":labourtool"],
+)
+
+_TEST_DEPS = [":ltfx"]
+
+c_test(name = "labourtool_examples_test", srcs = ["tests/labourtool_examples_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "labourtool_args_test", srcs = ["tests/labourtool_args_test.c"], deps = _TEST_DEPS)
+
+c_test(
+    name = "labourtool_table_test",
+    srcs = ["tests/labourtool_table_test.c"],
+    deps = _TEST_DEPS + [
+        "//lib/base/core:core",
+        "//lib/fmt/jdom:jdom",
+        "//lib/fmt/mcp:mcp",
+    ],
+)
+
+c_test(name = "labourtool_contract_test", srcs = ["tests/labourtool_contract_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "labourtool_report_test", srcs = ["tests/labourtool_report_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "labourtool_schedule_test", srcs = ["tests/labourtool_schedule_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "labourtool_coverage_test", srcs = ["tests/labourtool_coverage_test.c"], deps = _TEST_DEPS)
+
+c_fuzz(
+    name = "labourtool_fuzz",
+    srcs = ["tests/labourtool_fuzz.c"],
+    deps = _TEST_DEPS + [
+        "//lib/base/core:core",
+        "//lib/fmt/jdom:jdom",
+        "//lib/fmt/jutf8:jutf8",
+    ],
 )
