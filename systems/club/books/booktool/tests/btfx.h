@@ -8,7 +8,7 @@
 #include "systems/club/books/booktool/booktool.h"
 #include "systems/club/books/monthend/monthend.h"
 
-enum { BTFX_ANA = 1, BTFX_NO_SLICE = 0xFF, BTFX_EUR = 978, BTFX_BGN = 975, BTFX_USD = 840 };
+enum { BTFX_ANA = 1, BTFX_BORIS = 2, BTFX_NO_SLICE = 0xFF, BTFX_EUR = 978, BTFX_BGN = 975, BTFX_USD = 840 };
 
 bool btfx_open(int64_t now_utc);
 void btfx_set_now(int64_t now_utc);
@@ -46,4 +46,24 @@ uint32_t btfx_lines_on(uint16_t statement, int32_t first_day, int32_t days, uint
 uint32_t btfx_files(uint32_t count);
 bool btfx_close_month(const char *month_first);
 bool btfx_void_statement(uint16_t statement);
+
+bool btfx_replay(uint16_t type, const void *payload, size_t bytes);
+void btfx_set_caller(uint32_t person);
+uint32_t btfx_bank_line(uint16_t statement, const char *booked, int64_t amount_cents, uint8_t kind, uint32_t seed,
+                        const char *name, const char *reference, const char *party);
+uint32_t btfx_card_night(uint16_t statement, const char *booked, int64_t amount_cents, const char *night,
+                         uint32_t seed);
+bool btfx_void_line(uint32_t line, uint8_t reason);
+uint32_t btfx_settle(uint32_t line, uint8_t reason);
+uint32_t btfx_member(uint32_t match, uint8_t kind, uint32_t ref, int64_t amount_cents);
+uint32_t btfx_cash(const char *night, int32_t cents, uint8_t direction, uint8_t kind, uint8_t category,
+                   const char *counterparty);
+bool btfx_void_cash(uint32_t entry);
+uint32_t btfx_invoice(int32_t gross_cents, uint16_t currency, uint8_t kind, const char *supplier, const char *number,
+                      const char *iban);
+bool btfx_link(uint32_t invoice, uint8_t paid_by, uint32_t reference);
+uint32_t btfx_request(int32_t cents, const char *iban, const char *requested);
+bool btfx_cancel_request(uint32_t request);
+uint32_t btfx_matches(void);
+bool btfx_match_world(void);
 #endif

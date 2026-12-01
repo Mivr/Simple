@@ -108,6 +108,110 @@ static const char lines_schema[] =
     "IBAN or account number; spaces are removed.\"}},\"required\":[\"booked_date\",\"amount\",\"bank_ref\",\"seq\"]"
     ",\"additionalProperties\":false}}},\"required\":[\"statement_id\",\"lines\"],\"additionalProperties\":false}";
 
+static const char list_lines_description[] =
+    "Lists the bank lines of a month (or a date range of at most 62 days) with how each is matched, or, with source c"
+    "ash, the cash ledger entries taken out or put in with how each is explained. Filter by account and by status: un"
+    "matched (default), matched or all. Ids are what match takes. Totals first: lines, money in and out, and what is "
+    "still unmatched. Reads only.";
+
+static const char list_lines_schema[] =
+    "{\"type\":\"object\",\"properties\":{\"month\":{\"type\":\"string\",\"minLength\":7,\"maxLength\":7,\"descriptio"
+    "n\":\"A month as YYYY-MM. Default: the last three months (accounts), the previous month (lines, suggest); requir"
+    "ed by apply_suggestions.\"},\"from_date\":{\"type\":\"string\",\"minLength\":10,\"maxLength\":10,\"description\""
+    ":\"YYYY-MM-DD: the first day of the statement, or of the range listed.\"},\"to_date\":{\"type\":\"string\",\"min"
+    "Length\":10,\"maxLength\":10,\"description\":\"YYYY-MM-DD: the last day of the statement, or of the range listed"
+    " (at most 62 days).\"},\"account\":{\"type\":\"string\",\"minLength\":1,\"maxLength\":20,\"description\":\"An ac"
+    "count's label or id, as accounts shows them.\"},\"source\":{\"type\":\"string\",\"enum\":[\"bank\",\"cash\"],\"d"
+    "escription\":\"bank lines (default) or cash ledger entries.\"},\"status\":{\"type\":\"string\",\"enum\":[\"unmat"
+    "ched\",\"matched\",\"all\"],\"description\":\"unmatched (default), matched or all.\"},\"offset\":{\"type\":\"int"
+    "eger\",\"minimum\":0,\"maximum\":16384,\"description\":\"Lines or items to skip; the last line of a cut answer g"
+    "ives it.\"}},\"additionalProperties\":false}";
+
+static const char match_description[] =
+    "Explains money: give bank line ids and/or cash entry ids, and what explains them: invoice ids, payment request i"
+    "ds and/or one reason (fee, card_income, salary, owner, own_transfer, refund, undocumented with class shift_pay, "
+    "purchase or other, or other with a note; contributions, vat, other_tax, count_difference). Amounts are euro and "
+    "default to what is still open on each item; give amounts to split (a partial payment). The match must balance: m"
+    "oney in equals what explains it, to the cent; an own transfer is two bank lines of opposite sign, or one line wi"
+    "th reason own_transfer while the other side is still in transit. With each true, every listed money item gets it"
+    "s own match with the same reason. When an invoice is fully paid by its matches, it is linked to the cash entry, "
+    "or as paid by bank, if it has no payment link yet; a completed match marks a payment request paid. Refused for c"
+    "losed months. The change is immediate and lives only in this system; dissolve a wrong match with unmatch.";
+
+static const char match_schema[] =
+    "{\"type\":\"object\",\"properties\":{\"line_ids\":{\"type\":\"array\",\"maxItems\":16,\"items\":{\"type\":\"inte"
+    "ger\",\"minimum\":1,\"maximum\":16384},\"description\":\"Bank line ids from lines.\"},\"cash_ids\":{\"type\":\"a"
+    "rray\",\"maxItems\":16,\"items\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":6144},\"description\":\"Cash en"
+    "try ids from lines with source cash.\"},\"invoice_ids\":{\"type\":\"array\",\"maxItems\":16,\"items\":{\"type\":"
+    "\"integer\",\"minimum\":1,\"maximum\":8192},\"description\":\"Invoice ids that explain the money.\"},\"request_i"
+    "ds\":{\"type\":\"array\",\"maxItems\":4,\"items\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":2048},\"descri"
+    "ption\":\"Payment request ids; their invoices are added.\"},\"amounts\":{\"type\":\"object\",\"additionalPropert"
+    "ies\":{\"type\":\"number\",\"minimum\":0.01,\"maximum\":1000000},\"description\":\"Optional euro allocations by "
+    "key line:<id>, cash:<id>, invoice:<id>, request:<id> or reason; positive, at most two decimals.\"},\"reason\":{"
+    "\"type\":\"string\",\"enum\":[\"fee\",\"card_income\",\"salary\",\"contributions\",\"owner\",\"own_transfer\",\""
+    "refund\",\"undocumented\",\"other\",\"vat\",\"other_tax\",\"count_difference\"],\"description\":\"A reason that "
+    "explains the money, alone or with documents.\"},\"class\":{\"type\":\"string\",\"enum\":[\"shift_pay\",\"purchas"
+    "e\",\"other\"],\"description\":\"With reason undocumented: what the money paid.\"},\"night\":{\"type\":\"string"
+    "\",\"minLength\":10,\"maxLength\":10,\"description\":\"YYYY-MM-DD: the bar night, with card_income or shift_pay."
+    "\"},\"payee\":{\"type\":[\"integer\",\"string\"],\"description\":\"Person id (the number after #) or email; with"
+    " shift_pay (required) or salary.\"},\"note\":{\"type\":\"string\",\"minLength\":1,\"maxLength\":160,\"descriptio"
+    "n\":\"1 to 160 bytes without line breaks; required with reason other.\"},\"each\":{\"type\":\"boolean\",\"descri"
+    "ption\":\"true: one match per money item, each with the reason given.\"}},\"additionalProperties\":false}";
+
+static const char suggest_description[] =
+    "Proposes how to match the unmatched money of a month: for each bank line or cash entry taken out, the candidates"
+    " with why (same IBAN and amount as an unpaid invoice or a payment request, invoices of that IBAN that add up to "
+    "the amount, the other side of a transfer between own accounts, a cash deposit, a fee row, a day of card settleme"
+    "nts), and whether the candidate is certain. Certain ones can be applied together with apply_suggestions. Reads o"
+    "nly.";
+
+static const char suggest_schema[] =
+    "{\"type\":\"object\",\"properties\":{\"month\":{\"type\":\"string\",\"minLength\":7,\"maxLength\":7,\"descriptio"
+    "n\":\"A month as YYYY-MM. Default: the last three months (accounts), the previous month (lines, suggest); requir"
+    "ed by apply_suggestions.\"},\"account\":{\"type\":\"string\",\"minLength\":1,\"maxLength\":20,\"description\":\""
+    "An account's label or id, as accounts shows them.\"},\"source\":{\"type\":\"string\",\"enum\":[\"bank\",\"cash\""
+    "],\"description\":\"bank lines (default) or cash ledger entries.\"},\"offset\":{\"type\":\"integer\",\"minimum\""
+    ":0,\"maximum\":16384,\"description\":\"Lines or items to skip; the last line of a cut answer gives it.\"}},\"add"
+    "itionalProperties\":false}";
+
+static const char apply_description[] =
+    "Applies, for one month, every suggestion that suggest marks certain (transfers between own accounts, cash deposi"
+    "ts, fee rows, card settlement nights, a single matching payment request, cash entries already linked to invoices"
+    ", cash count corrections), as if match had been called for each. Refused for a closed month. Answers how many ma"
+    "tches were made and lists what is still unmatched. The change is immediate; dissolve a wrong match with unmatch.";
+
+static const char apply_schema[] =
+    "{\"type\":\"object\",\"properties\":{\"month\":{\"type\":\"string\",\"minLength\":7,\"maxLength\":7,\"descriptio"
+    "n\":\"A month as YYYY-MM. Default: the last three months (accounts), the previous month (lines, suggest); requir"
+    "ed by apply_suggestions.\"},\"account\":{\"type\":\"string\",\"minLength\":1,\"maxLength\":20,\"description\":\""
+    "An account's label or id, as accounts shows them.\"}},\"required\":[\"month\"],\"additionalProperties\":false}";
+
+static const char unmatch_description[] =
+    "Dissolves a match that was wrong: its money and documents count as unmatched again; the match stays listed as di"
+    "ssolved with the reason. Payment links made in step with it (an invoice marked paid by bank or linked to the cas"
+    "h entry) are removed when they still point to it; a payment request marked paid stays paid. Refused for a closed"
+    " month. The change is immediate and cannot be undone; match again instead.";
+
+static const char unmatch_schema[] =
+    "{\"type\":\"object\",\"properties\":{\"match_id\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":16384,\"descri"
+    "ption\":\"The match to dissolve, as match and lines show it.\"},\"why\":{\"type\":\"string\",\"minLength\":1,\"m"
+    "axLength\":160,\"description\":\"Why the match was wrong: 1 to 160 bytes without line breaks.\"}},\"required\":["
+    "\"match_id\",\"why\"],\"additionalProperties\":false}";
+
+static const char void_description[] =
+    "Takes a duplicated or wrongly imported bank line, or a whole statement with its lines, out of the books: give li"
+    "ne_id or statement_id and void_reason (duplicate, wrong_import or other). It stays listed as voided and counts n"
+    "owhere (coverage, sums, matching). Refused for a line in a live match (dissolve it with unmatch first) and for a"
+    " closed month. The change is immediate and cannot be undone; submit the line again with a new bank_ref if needed"
+    ".";
+
+static const char void_schema[] =
+    "{\"type\":\"object\",\"properties\":{\"line_id\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":16384,\"descrip"
+    "tion\":\"The bank line to take out.\"},\"statement_id\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":1024,\"d"
+    "escription\":\"A statement id, as submit_statement and accounts show it.\"},\"void_reason\":{\"type\":\"string\""
+    ",\"enum\":[\"duplicate\",\"wrong_import\",\"other\"],\"description\":\"duplicate, wrong_import or other.\"}},\"r"
+    "equired\":[\"void_reason\"],\"additionalProperties\":false}";
+
 static const mcp_tool_t booktool_tools[] = {
     {{"list_bank_accounts", 18}, {"List bank accounts", 18}, {accounts_description, sizeof accounts_description - 1u},
      {accounts_schema, sizeof accounts_schema - 1u}, booktool_accounts_tool, MCP_TOOL_READ_ONLY},
@@ -119,6 +223,21 @@ static const mcp_tool_t booktool_tools[] = {
      booktool_submit_statement_tool, MCP_TOOL_IDEMPOTENT},
     {{"submit_bank_lines", 17}, {"Submit bank statement lines", 27}, {lines_description, sizeof lines_description - 1u},
      {lines_schema, sizeof lines_schema - 1u}, booktool_submit_lines_tool, MCP_TOOL_IDEMPOTENT},
+    {{"list_bank_lines", 15}, {"List bank lines or cash entries", 31},
+     {list_lines_description, sizeof list_lines_description - 1u}, {list_lines_schema, sizeof list_lines_schema - 1u},
+     booktool_lines_tool, MCP_TOOL_READ_ONLY},
+    {{"suggest_matches", 15}, {"Suggest matches", 15}, {suggest_description, sizeof suggest_description - 1u},
+     {suggest_schema, sizeof suggest_schema - 1u}, booktool_suggest_tool, MCP_TOOL_READ_ONLY},
+    {{"apply_certain_matches", 21}, {"Apply certain suggestions", 25},
+     {apply_description, sizeof apply_description - 1u}, {apply_schema, sizeof apply_schema - 1u},
+     booktool_apply_tool, 0},
+    {{"match_money", 11}, {"Match money to documents", 24}, {match_description, sizeof match_description - 1u},
+     {match_schema, sizeof match_schema - 1u}, booktool_match_tool, 0},
+    {{"dissolve_match", 14}, {"Dissolve a match", 16}, {unmatch_description, sizeof unmatch_description - 1u},
+     {unmatch_schema, sizeof unmatch_schema - 1u}, booktool_unmatch_tool, MCP_TOOL_DESTRUCTIVE},
+    {{"void_bank_entry", 15}, {"Take a bank line or statement out of the books", 46},
+     {void_description, sizeof void_description - 1u}, {void_schema, sizeof void_schema - 1u}, booktool_void_tool,
+     MCP_TOOL_DESTRUCTIVE},
 };
 
 static uint8_t request_status(const void *slice, uint32_t request) {

@@ -6,7 +6,7 @@
 #include "lib/fmt/jdom/jdom.h"
 #include "systems/club/books/booktool/tests/btfx.h"
 
-enum { TOOLS = 4, ARENA_BYTES = 1048576, TEXT_BYTES = 65536, BODY_BYTES = 131072, WRITE_CAP = 4096 };
+enum { TOOLS = 10, ARENA_BYTES = 1048576, TEXT_BYTES = 65536, BODY_BYTES = 131072, WRITE_CAP = 4096 };
 
 typedef struct {
     const char *name;
@@ -25,6 +25,15 @@ static const tool_row_t k_rows[TOOLS] = {
      "Record one statement of an account (for the reader)."},
     {"submit_bank_lines", "Submit bank statement lines", MCP_TOOL_IDEMPOTENT, "submit_lines",
      "Record up to 50 lines of a statement (for the reader)."},
+    {"list_bank_lines", "List bank lines or cash entries", MCP_TOOL_READ_ONLY, "lines",
+     "Bank lines or cash entries with how each is matched."},
+    {"suggest_matches", "Suggest matches", MCP_TOOL_READ_ONLY, "suggest", "Proposed matches for a month's unmatched money."},
+    {"apply_certain_matches", "Apply certain suggestions", 0, "apply_suggestions",
+     "Make every match that suggest marks certain."},
+    {"match_money", "Match money to documents", 0, "match", "Explain money by invoices, requests or a reason; must balance."},
+    {"dissolve_match", "Dissolve a match", MCP_TOOL_DESTRUCTIVE, "unmatch", "Dissolve a wrong match; it stays listed."},
+    {"void_bank_entry", "Take a bank line or statement out of the books", MCP_TOOL_DESTRUCTIVE, "void",
+     "Take a duplicated or wrong line or statement out of the books."},
 };
 
 static const char *const k_descriptions[TOOLS] = {
@@ -49,6 +58,37 @@ static const char *const k_descriptions[TOOLS] = {
     "fees), name, reference and party_account. A line already held with the same content changes nothing; with "
     "other content it is refused, and the others are still recorded. Texts longer than 140 bytes are cut. The answer "
     "lists what was recorded and refused, and whether the statement is now complete.",
+    "Lists the bank lines of a month (or a date range of at most 62 days) with how each is matched, or, with source c"
+    "ash, the cash ledger entries taken out or put in with how each is explained. Filter by account and by status: un"
+    "matched (default), matched or all. Ids are what match takes. Totals first: lines, money in and out, and what is "
+    "still unmatched. Reads only.",
+    "Proposes how to match the unmatched money of a month: for each bank line or cash entry taken out, the candidates"
+    " with why (same IBAN and amount as an unpaid invoice or a payment request, invoices of that IBAN that add up to "
+    "the amount, the other side of a transfer between own accounts, a cash deposit, a fee row, a day of card settleme"
+    "nts), and whether the candidate is certain. Certain ones can be applied together with apply_suggestions. Reads o"
+    "nly.",
+    "Applies, for one month, every suggestion that suggest marks certain (transfers between own accounts, cash deposi"
+    "ts, fee rows, card settlement nights, a single matching payment request, cash entries already linked to invoices"
+    ", cash count corrections), as if match had been called for each. Refused for a closed month. Answers how many ma"
+    "tches were made and lists what is still unmatched. The change is immediate; dissolve a wrong match with unmatch.",
+    "Explains money: give bank line ids and/or cash entry ids, and what explains them: invoice ids, payment request i"
+    "ds and/or one reason (fee, card_income, salary, owner, own_transfer, refund, undocumented with class shift_pay, "
+    "purchase or other, or other with a note; contributions, vat, other_tax, count_difference). Amounts are euro and "
+    "default to what is still open on each item; give amounts to split (a partial payment). The match must balance: m"
+    "oney in equals what explains it, to the cent; an own transfer is two bank lines of opposite sign, or one line wi"
+    "th reason own_transfer while the other side is still in transit. With each true, every listed money item gets it"
+    "s own match with the same reason. When an invoice is fully paid by its matches, it is linked to the cash entry, "
+    "or as paid by bank, if it has no payment link yet; a completed match marks a payment request paid. Refused for c"
+    "losed months. The change is immediate and lives only in this system; dissolve a wrong match with unmatch.",
+    "Dissolves a match that was wrong: its money and documents count as unmatched again; the match stays listed as di"
+    "ssolved with the reason. Payment links made in step with it (an invoice marked paid by bank or linked to the cas"
+    "h entry) are removed when they still point to it; a payment request marked paid stays paid. Refused for a closed"
+    " month. The change is immediate and cannot be undone; match again instead.",
+    "Takes a duplicated or wrongly imported bank line, or a whole statement with its lines, out of the books: give li"
+    "ne_id or statement_id and void_reason (duplicate, wrong_import or other). It stays listed as voided and counts n"
+    "owhere (coverage, sums, matching). Refused for a line in a live match (dissolve it with unmatch first) and for a"
+    " closed month. The change is immediate and cannot be undone; submit the line again with a new bank_ref if needed"
+    ".",
 };
 
 static const char k_account_schema[] =
@@ -66,6 +106,13 @@ static const char k_from_schema[] =
 static const char k_to_schema[] =
     "{\"type\":\"string\",\"minLength\":10,\"maxLength\":10,\"description\":\"YYYY-MM-DD: the last day of the "
     "statement, or of the range listed (at most 62 days).\"}";
+
+static const char k_source_schema[] =
+    "{\"type\":\"string\",\"enum\":[\"bank\",\"cash\"],\"description\":\"bank lines (default) or cash ledger "
+    "entries.\"}";
+static const char k_offset_schema[] =
+    "{\"type\":\"integer\",\"minimum\":0,\"maximum\":16384,\"description\":\"Lines or items to skip; the last "
+    "line of a cut answer gives it.\"}";
 
 static const char k_summary[] =
     "Bank accounts, their statements and lines (the papers reader submits them), and matches that explain bank lines "
@@ -115,7 +162,7 @@ static bool property_is(size_t tool, const char *name, const char *expected) {
     return strcmp(core_buf_cstr(&written), expected) == 0;
 }
 
-static void t_the_toolset_is_books_with_four_tools_in_contract_order(ctest_t *test) {
+static void t_the_toolset_is_books_with_ten_tools_in_contract_order(ctest_t *test) {
     size_t position;
     CHECK(test, strcmp(booktool_toolset.name, "books") == 0);
     CHECK_EQ_U64(test, booktool_toolset.n_tools, TOOLS);
@@ -153,6 +200,24 @@ static void t_shared_properties_have_one_sub_schema(ctest_t *test) {
     CHECK(test, property_is(2, "to_date", k_to_schema));
 }
 
+static void t_the_matching_actions_share_their_sub_schemas(ctest_t *test) {
+    size_t tool;
+    CHECK(test, parse_schemas());
+    for (tool = 4; tool <= 6; tool++) {
+        CHECK(test, property_is(tool, "month", k_month_schema));
+        CHECK(test, property_is(tool, "account", k_account_schema));
+    }
+    CHECK(test, property_is(4, "from_date", k_from_schema));
+    CHECK(test, property_is(4, "to_date", k_to_schema));
+    CHECK(test, property_is(4, "source", k_source_schema));
+    CHECK(test, property_is(5, "source", k_source_schema));
+    CHECK(test, property_is(4, "offset", k_offset_schema));
+    CHECK(test, property_is(5, "offset", k_offset_schema));
+    CHECK(test, property_is(9, "statement_id", k_statement_schema));
+    CHECK(test, property(7, "month") == NULL);
+    CHECK(test, property(8, "match_id") != NULL);
+}
+
 static void build_family(void) {
     size_t position;
     for (position = 0; position < TOOLS; position++) {
@@ -187,9 +252,12 @@ static void t_the_merged_family_schema_lists_and_runs(ctest_t *test) {
     CHECK(test, post(k_list, &out));
     CHECK_EQ_U64(test, out.status, 200);
     CHECK(test, body_holds("\"name\":\"books\""));
-    CHECK(test, body_holds("set_account, submit_statement, submit_lines: An account's label or id"));
+    CHECK(test, body_holds("set_account, submit_statement, submit_lines, lines, suggest, apply_suggestions: An "
+                           "account's label or id"));
     CHECK(test, body_holds("- submit_lines (submit_bank_lines): Record up to 50 lines of a statement (for the reader). "
                         "Arguments: account, statement_id (required), lines (required)."));
+    CHECK(test, body_holds("- void (void_bank_entry): Take a duplicated or wrong line or statement out of the books."));
+    CHECK(test, body_holds("- match (match_money): Explain money by invoices, requests or a reason; must balance."));
     CHECK(test, post(k_call, &out));
     CHECK_EQ_U64(test, out.status, 200);
     CHECK(test, body_holds("Accounts: 0."));
@@ -229,8 +297,9 @@ static void t_a_tool_without_an_answer_buffer_fails(ctest_t *test) {
 }
 
 CTEST_SUITE("booktool_table",
-            {"the_toolset_is_books_with_four_tools_in_contract_order",
-             t_the_toolset_is_books_with_four_tools_in_contract_order},
+            {"the_toolset_is_books_with_ten_tools_in_contract_order",
+             t_the_toolset_is_books_with_ten_tools_in_contract_order},
+            {"the_matching_actions_share_their_sub_schemas", t_the_matching_actions_share_their_sub_schemas},
             {"every_schema_is_a_closed_object_without_action", t_every_schema_is_a_closed_object_without_action},
             {"shared_properties_have_one_sub_schema", t_shared_properties_have_one_sub_schema},
             {"the_merged_family_schema_lists_and_runs", t_the_merged_family_schema_lists_and_runs},

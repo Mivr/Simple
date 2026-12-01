@@ -109,7 +109,7 @@ static bool holds_semicolon(core_str_t written, size_t from) {
     return false;
 }
 
-static bool close_refusal(core_buf_t *text, size_t start) {
+bool booktool_close_refusal(core_buf_t *text, size_t start) {
     if (holds_semicolon(core_buf_str(text), start)) return booktool_fail(text, ". Nothing changed.");
     return booktool_fail(text, "; nothing changed.");
 }
@@ -119,7 +119,7 @@ bool booktool_refuse(core_buf_t *text, const booktool_run_t *run, const booktool
     booktool_put(text, "Refused: ");
     start = core_buf_len(text);
     booktool_put_words(text, run, refusal);
-    return close_refusal(text, start);
+    return booktool_close_refusal(text, start);
 }
 
 bool booktool_refuse_with(core_buf_t *text, const char *words) {
@@ -127,7 +127,7 @@ bool booktool_refuse_with(core_buf_t *text, const char *words) {
     booktool_put(text, "Refused: ");
     start = core_buf_len(text);
     booktool_put(text, words);
-    return close_refusal(text, start);
+    return booktool_close_refusal(text, start);
 }
 
 bool booktool_not_recorded(core_buf_t *text, const char *done) {

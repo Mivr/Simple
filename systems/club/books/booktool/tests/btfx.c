@@ -45,7 +45,7 @@ static char g_row[ROW_CAP];
 static const club_module_t *const g_modules[] = {&people_module,   &sales_module,   &ledger_module,
                                                  &alerts_module,   &cardpay_module, &wallet_module,
                                                  &payreq_module,   &invoices_module, &monthend_module,
-                                                 &bankbook_module};
+                                                 &bankbook_module, &recon_module};
 
 static bool keep_facts(void *ctx, const ev_t *facts, size_t count) {
     (void)ctx;
@@ -134,6 +134,16 @@ bool btfx_command(uint16_t type, const void *payload, size_t bytes, uint16_t exp
     return false;
 }
 
+bool btfx_replay(uint16_t type, const void *payload, size_t bytes) {
+    ev_t fact;
+    memset(&fact, 0, sizeof fact);
+    return ev_put(&fact, hub_type(&g_hub, type), payload, bytes) && hub_replay(&g_hub, &fact) == HUB_OK;
+}
+
+void btfx_set_caller(uint32_t person) {
+    g_call.person = person;
+}
+
 static bool add_person(const char *email, const char *name) {
     ev_t event;
     size_t n_facts = 0;
@@ -165,7 +175,8 @@ bool btfx_open(int64_t now_utc) {
         HUB_OK) {
         return false;
     }
-    return btfx_rebind() && add_person("ana@example.test", "Ana Petrova");
+    return btfx_rebind() && add_person("ana@example.test", "Ana Petrova") &&
+           add_person("boris@example.test", "Boris Kolev");
 }
 
 void btfx_set_now(int64_t now_utc) {

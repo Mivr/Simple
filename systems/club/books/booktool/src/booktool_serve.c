@@ -13,6 +13,12 @@ static bool open_run(void *ctx, booktool_run_t *run) {
     run->book = club_slice(env, BANKBOOK_SLICE);
     run->months = club_slice(env, MONTHEND_SLICE);
     run->invoices = club_slice(env, INVOICES_SLICE);
+    run->recon = club_slice(env, RECON_SLICE);
+    run->ledger = club_slice(env, LEDGER_SLICE);
+    run->ledger_texts = club_slice(env, LEDGER_TEXTS_SLICE);
+    run->invoice_texts = club_slice(env, INVOICES_TEXTS_SLICE);
+    run->requests = club_slice(env, PAYREQ_SLICE);
+    run->people = club_slice(env, CLUB_SLICE_PEOPLE);
     run->now_utc = env->call->now_utc;
     run->today = eutime_local_day(run->now_utc, CLUB_UTC_OFFSET_S);
     bound->invoice_requests.ctx = club_slice(env, PAYREQ_SLICE);
@@ -46,4 +52,28 @@ bool booktool_submit_statement_tool(void *ctx, const json_value_t *args, core_bu
 
 bool booktool_submit_lines_tool(void *ctx, const json_value_t *args, core_buf_t *text, bool *is_error) {
     return booktool_serve(ctx, args, text, is_error, booktool_submit_lines);
+}
+
+bool booktool_lines_tool(void *ctx, const json_value_t *args, core_buf_t *text, bool *is_error) {
+    return booktool_serve(ctx, args, text, is_error, booktool_list_lines);
+}
+
+bool booktool_suggest_tool(void *ctx, const json_value_t *args, core_buf_t *text, bool *is_error) {
+    return booktool_serve(ctx, args, text, is_error, booktool_suggest);
+}
+
+bool booktool_apply_tool(void *ctx, const json_value_t *args, core_buf_t *text, bool *is_error) {
+    return booktool_serve(ctx, args, text, is_error, booktool_apply);
+}
+
+bool booktool_match_tool(void *ctx, const json_value_t *args, core_buf_t *text, bool *is_error) {
+    return booktool_serve(ctx, args, text, is_error, booktool_match);
+}
+
+bool booktool_unmatch_tool(void *ctx, const json_value_t *args, core_buf_t *text, bool *is_error) {
+    return booktool_serve(ctx, args, text, is_error, booktool_unmatch);
+}
+
+bool booktool_void_tool(void *ctx, const json_value_t *args, core_buf_t *text, bool *is_error) {
+    return booktool_serve(ctx, args, text, is_error, booktool_void);
 }
