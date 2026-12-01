@@ -5,6 +5,9 @@
 #include "systems/club/bank/cardpay/cardpay.h"
 #include "systems/club/bank/payreq/payreq.h"
 #include "systems/club/bank/wallet/wallet.h"
+#include "systems/club/books/bankbook/bankbook.h"
+#include "systems/club/books/booktool/booktool.h"
+#include "systems/club/books/monthend/monthend.h"
 #include "systems/club/calendar/cal/cal.h"
 #include "systems/club/calendar/caltool/caltool.h"
 #include "systems/club/d1/d1sync/d1sync.h"
@@ -50,6 +53,8 @@ const club_module_t *const app_modules[] = {
     &payreq_module,
     &vivasync_module,
     &invoices_module,
+    &monthend_module,
+    &bankbook_module,
 };
 
 const size_t app_n_modules = sizeof app_modules / sizeof app_modules[0];
@@ -67,6 +72,7 @@ const club_toolset_t *const app_toolsets[] = {
     &alerttool_toolset,
     &banktool_toolset,
     &invtool_toolset,
+    &booktool_toolset,
 };
 
 const size_t app_n_toolsets = sizeof app_toolsets / sizeof app_toolsets[0];
@@ -205,6 +211,21 @@ static const mcp_action_t k_invoices_actions[] = {
     {{"mark_not_invoice", 16}, {"Mark a file as not an invoice.", 30}, {"mark_not_an_invoice", 19}},
 };
 
+static const mcp_action_t k_books_actions[] = {
+    {{"accounts", 8},
+     {"Accounts with each month's statement coverage and last balance.", 63},
+     {"list_bank_accounts", 18}},
+    {{"set_account", 11},
+     {"Add an account or change its label or open and close days.", 58},
+     {"set_bank_account", 16}},
+    {{"submit_statement", 16},
+     {"Record one statement of an account (for the reader).", 52},
+     {"submit_bank_statement", 21}},
+    {{"submit_lines", 12},
+     {"Record up to 50 lines of a statement (for the reader).", 54},
+     {"submit_bank_lines", 17}},
+};
+
 static const mcp_family_t k_families[] = {
     {{"calendar", 8},
      {"Calendar", 8},
@@ -273,6 +294,13 @@ static const mcp_family_t k_families[] = {
       "are immediate and stay in this system.", 147},
      k_invoices_actions,
      sizeof k_invoices_actions / sizeof k_invoices_actions[0]},
+    {{"books", 5},
+     {"Bank books", 10},
+     {"Bank accounts, their statements and lines (the papers reader submits them), and matches that explain bank "
+      "lines and cash entries by invoices, payment requests or reasons. Changes are immediate and stay in this "
+      "system; it never moves money.", 239},
+     k_books_actions,
+     sizeof k_books_actions / sizeof k_books_actions[0]},
 };
 
 const mcp_family_t *const app_families = k_families;

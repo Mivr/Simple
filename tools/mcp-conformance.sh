@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # mcp-conformance.sh - black-box checks of the club MCP server `clubd` over HTTP on
 # loopback: the transport and protocol rules every tools-only MCP server answers (the two
-# protocol eras, headers, origins), then the club's own contract (12 family tools over 12
-# toolsets, each taking an action that names one of 71 operations, annotations, the caller
+# protocol eras, headers, origins), then the club's own contract (13 family tools over 13
+# toolsets, each taking an action that names one of 75 operations, annotations, the caller
 # read from Cf-Access-Jwt-Assertion, the feedback, people, money, staff, reservation, POS,
 # sync, cash ledger, notification, bank and invoice tools, start-up refusals, replay after a
 # restart, the import into the running service).
@@ -371,8 +371,8 @@ def cmd_call(body, hdr, era):
 
 
 FAMILIES = ['calendar', 'people', 'sync', 'feedback', 'money', 'pos', 'reservations', 'shifts', 'cash',
-            'notifications', 'bank', 'invoices']
-TOOLSETS = 12
+            'notifications', 'bank', 'invoices', 'books']
+TOOLSETS = 13
 ACTIONS = [
     ('list_upcoming_events', 'calendar', 'upcoming'), ('find_events', 'calendar', 'find'),
     ('list_series', 'calendar', 'series'),
@@ -410,6 +410,8 @@ ACTIONS = [
     ('get_invoice', 'invoices', 'get'), ('correct_invoice', 'invoices', 'correct'),
     ('link_invoice_payment', 'invoices', 'link_payment'), ('unlink_invoice_payment', 'invoices', 'unlink_payment'),
     ('mark_not_an_invoice', 'invoices', 'mark_not_invoice'),
+    ('list_bank_accounts', 'books', 'accounts'), ('set_bank_account', 'books', 'set_account'),
+    ('submit_bank_statement', 'books', 'submit_statement'), ('submit_bank_lines', 'books', 'submit_lines'),
 ]
 READ_ONLY = {'calendar'}
 IDEMPOTENT = {'sync', 'money', 'notifications'}
@@ -1447,7 +1449,7 @@ fi
 
 
 # --------------------------------------------------------------------------
-# 5. The tool catalogue: 12 family tools over 12 toolsets (71 actions), stable order, valid
+# 5. The tool catalogue: 13 family tools over 13 toolsets (75 actions), stable order, valid
 #    schemas, annotations that are the union of each family's actions.
 # --------------------------------------------------------------------------
 list_any c-list

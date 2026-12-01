@@ -57,6 +57,9 @@ c_library(
         "//systems/club/notify/alerttool:alerttool",
         "//systems/club/bank/banktool:banktool",
         "//systems/club/invoices/invtool:invtool",
+        "//systems/club/books/monthend:monthend",
+        "//systems/club/books/bankbook:bankbook",
+        "//systems/club/books/booktool:booktool",
     ],
     exported_deps = [
         "//lib/base/ports:ports",
@@ -195,4 +198,14 @@ _WAVE3_DEPS = [
     "//systems/club/viva/vivasync:vivasync",
 ]
 
-c_test(name = "app_full_registry_test", srcs = ["tests/app_full_registry_test.c"], deps = _NET_DEPS + _WAVE3_DEPS)
+_WAVE4_DEPS = [
+    "//systems/club/books/bankbook:bankbook",
+    "//systems/club/books/booktool:booktool",
+    "//systems/club/books/monthend:monthend",
+]
+
+c_test(
+    name = "app_full_registry_test",
+    srcs = ["tests/app_full_registry_test.c"],
+    deps = _NET_DEPS + _WAVE3_DEPS + _WAVE4_DEPS,
+)

@@ -25,17 +25,28 @@ of its own: the HTTPS client is the port `app_https_t`, the clocks are passed in
 | 9 | `keysync_module` | `alerttool_toolset` |
 | 10 | `d1sync_module` | `banktool_toolset` |
 | 11 | `ledger_module` | `invtool_toolset` |
-| 12 | `alerts_module` | |
+| 12 | `alerts_module` | `booktool_toolset` |
 | 13 | `cardpay_module` | |
 | 14 | `wallet_module` | |
 | 15 | `payreq_module` | |
 | 16 | `vivasync_module` | |
 | 17 | `invoices_module` | |
+| 18 | `monthend_module` | |
+| 19 | `bankbook_module` | |
 
 Wave 3 (`plan/wave3.md` section 9, task 10) appended the six state modules from `alerts_module`, the three toolsets
 from `alerttool_toolset` and the adapter `viva_adapter`, in that order: 18 modules, 12 toolsets with 71 tools, 4
 adapters (all of `APP_ADAPTERS_MAX`). Opened in the hub, the real `CLUB_TICK` weighs 18 and `CLUB_SYNC_NOW` 10, within
 `RX_EFFECTS_CAP` 32 (ruling 7).
+
+Wave 4 registry round 1 (`plan/wave4.md` section 16, row 10.1) appended `monthend_module`, then `bankbook_module`
+(its reactor reads `MONTHEND_SLICE`, so `monthend` comes first, as the wiring rule of `hub_meaning.c` requires), and
+`booktool_toolset` as the family `books` with its four submit and list actions (`accounts`, `set_account`,
+`submit_statement`, `submit_lines`): 20 modules, 13 toolsets and families with 75 tools. `APP_TOOLS_MAX` went from 96
+to 128 for the 99 tools of the whole wave. With only these actions `books` is a write family that is neither
+destructive nor idempotent; it becomes destructive when `unmatch` and `void` arrive. The tick weight is unchanged (18).
+The slices of the 20 modules take 21,015,232 bytes (about 20.0 MiB) of `APP_SLICE_BYTES` (32 MiB): `bankbook`
+3,736,736 and `monthend` 182,800.
 
 | Order | Adapters |
 |---|---|
@@ -61,7 +72,7 @@ in `src/registry.c` and one dep in `BUCK`.
 
 `src/registry.c` also declares the families (`app_families`, `app_n_families`; `plan/wave3/families.md` section 5):
 the server lists one tool per toolset, `calendar`, `people`, `sync`, `feedback`, `money`, `pos`, `reservations`,
-`shifts`, `cash`, `notifications`, `bank`, `invoices`, each taking `action` plus that action's arguments, and each
+`shifts`, `cash`, `notifications`, `bank`, `invoices`, `books`, each taking `action` plus that action's arguments, and each
 action runs one tool of its toolset unchanged. `admit` still gets the indices of that tool, so `CLUB_CALLED` holds the
 same toolset and tool as before. The family order is not in the log. Every tool must be the tool of exactly one
 action, or the server refuses to start (`APP_E_TOOLS` from the self-test). A test registry declares `app_families`
@@ -102,7 +113,7 @@ itself, so it must not be moved after `app_open`. Only the binary's main file de
 3. Bind: for each toolset in registry order, `ctx_bytes` rounded up to 64 is carved from `toolctx_` and zeroed, and
    `bind` is called once with the app's environment (the hub's slices, the app's sink, the call record). A NULL
    row, a missing `bind`, a context that does not fit or a `bind` that returns false is `APP_E_BIND`; more than
-   `APP_TOOLSETS_MAX` (16) toolsets or families, or `APP_TOOLS_MAX` (96) tools, is `APP_E_TOOLS`. `synctool_use_adapters` is
+   `APP_TOOLSETS_MAX` (16) toolsets or families, or `APP_TOOLS_MAX` (128) tools, is `APP_E_TOOLS`. `synctool_use_adapters` is
    called for the row that is `&synctool_toolset`.
 4. Server `simple-club` `0.2.0`, with the families of the registry and instructions that name the areas (events,
    people, staff, money, point of sale, bank, supplier invoices, notifications), say each tool takes an action and
@@ -436,3 +447,9 @@ to 16 bits, none after a transport failure), `app_net_guard_test` (requests answ
   22 that facts build plus the three sync slices, `viva` 48 added); `app_icash_test` counts the refused `viva` builds,
   one at the start and one every 900 s (5 in an hour); the families test and `REGISTERED_FAMILIES` count 12; the
   credentials limit is 48 keys.
+- What registering wave 4 round 1 changed: `app_full_registry_test` counts 20 modules, 13 toolsets and families and
+  75 tools, checks that `monthend_module`, `bankbook_module` and `booktool_toolset` follow the wave 3 rows, that both
+  books slices open in the hub, and that an account added with `books` `set_account` is logged and listed by
+  `accounts`; the families test holds 13 families (`books`: a write family, neither destructive nor idempotent) and
+  points `list_bank_accounts` to `books` `accounts`; the replay test compares 27 slices (24 that facts build, `monthend`
+  59 and `bankbook` 56 added); `REGISTERED_FAMILIES` counts 13.

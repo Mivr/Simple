@@ -4,9 +4,15 @@
 #include "systems/club/root/app/app.h"
 #include "systems/club/root/app/tests/appfx.h"
 
-enum { FAMILY_COUNT = 12, DESCRIPTION_MAX = 2048, LIST_BODY_MAX = 65536, JOINED_MAX = 512 };
+enum { FAMILY_COUNT = 13, DESCRIPTION_MAX = 2048, LIST_BODY_MAX = 65536, JOINED_MAX = 512 };
 
-typedef enum { HINTS_READ_ONLY = 0, HINTS_IDEMPOTENT, HINTS_DESTRUCTIVE, HINTS_DESTRUCTIVE_IDEMPOTENT } hints_t;
+typedef enum {
+    HINTS_READ_ONLY = 0,
+    HINTS_WRITE,
+    HINTS_IDEMPOTENT,
+    HINTS_DESTRUCTIVE,
+    HINTS_DESTRUCTIVE_IDEMPOTENT
+} hints_t;
 
 typedef struct {
     const char *name;
@@ -41,6 +47,8 @@ static const family_row_t k_families[FAMILY_COUNT] = {
     {"invoices", "Supplier invoices",
      "submit_file,list_files,submit_reading,list,get,correct,link_payment,unlink_payment,mark_not_invoice",
      "\n- submit_file (submit_invoice_file): ", HINTS_DESTRUCTIVE},
+    {"books", "Bank books", "accounts,set_account,submit_statement,submit_lines",
+     "\n- accounts (list_bank_accounts): ", HINTS_WRITE},
 };
 
 static const char k_ana[] = "ana@example.com";
@@ -113,7 +121,7 @@ static void check_family(ctest_t *t, const json_value_t *tool, const family_row_
     CHECK(t, hints_are(tool, row->hints));
 }
 
-static void t_tools_list_holds_the_twelve_families_in_order(ctest_t *t) {
+static void t_tools_list_holds_the_thirteen_families_in_order(ctest_t *t) {
     const json_value_t *tools;
     CHECK(t, opened());
     tools = fx_at(fx_at(fx_json_body(listed()), "result"), "tools");
@@ -149,6 +157,8 @@ static void t_an_old_tool_name_says_where_it_went(ctest_t *t) {
                                    "Unknown tool list_cash_counts: it is now the tool cash with action counts.");
     expect_refusal_without_writing(t, "add_person", "{\"name\":\"Ana\"}",
                                    "Unknown tool add_person: it is now the tool people with action add.");
+    expect_refusal_without_writing(t, "list_bank_accounts", "{}",
+                                   "Unknown tool list_bank_accounts: it is now the tool books with action accounts.");
 }
 
 static void t_every_family_answers_one_of_its_read_actions(ctest_t *t) {
@@ -165,6 +175,7 @@ static void t_every_family_answers_one_of_its_read_actions(ctest_t *t) {
         {"notifications", "list", "{}"},
         {"bank", "list_requests", "{}"},
         {"invoices", "list", "{}"},
+        {"books", "accounts", "{}"},
     };
     CHECK(t, opened());
     for (size_t index = 0; index < sizeof calls / sizeof calls[0]; index++) {
@@ -175,7 +186,7 @@ static void t_every_family_answers_one_of_its_read_actions(ctest_t *t) {
 }
 
 CTEST_SUITE("app_families",
-            {"tools_list_holds_the_twelve_families_in_order", t_tools_list_holds_the_twelve_families_in_order},
+            {"tools_list_holds_the_thirteen_families_in_order", t_tools_list_holds_the_thirteen_families_in_order},
             {"the_whole_list_stays_small", t_the_whole_list_stays_small},
             {"a_missing_or_unknown_action_names_the_actions", t_a_missing_or_unknown_action_names_the_actions},
             {"an_old_tool_name_says_where_it_went", t_an_old_tool_name_says_where_it_went},

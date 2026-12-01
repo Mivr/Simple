@@ -5,6 +5,9 @@
 #include "systems/club/bank/cardpay/cardpay.h"
 #include "systems/club/bank/payreq/payreq.h"
 #include "systems/club/bank/wallet/wallet.h"
+#include "systems/club/books/bankbook/bankbook.h"
+#include "systems/club/books/booktool/booktool.h"
+#include "systems/club/books/monthend/monthend.h"
 #include "systems/club/base/hub/hub.h"
 #include "systems/club/invoices/invoices/invoices.h"
 #include "systems/club/invoices/invtool/invtool.h"
@@ -17,12 +20,14 @@
 #include "systems/club/viva/vivasync/vivasync.h"
 
 enum {
-    MODULES = 18,
-    TOOLSETS = 12,
-    TOOLS = 71,
+    MODULES = 20,
+    TOOLSETS = 13,
+    TOOLS = 75,
     ADAPTERS = 4,
     WAVE3_MODULES_FROM = 12,
     WAVE3_TOOLSETS_FROM = 9,
+    WAVE4_MODULES_FROM = 18,
+    WAVE4_TOOLSETS_FROM = 12,
     TICK_WEIGHT = 18,
     SYNC_NOW_WEIGHT = 10,
     TYPE_IDS = 65536,
@@ -116,12 +121,24 @@ static void t_the_registry_appends_wave_three_in_the_contract_order(ctest_t *t) 
     CHECK(t, app_adapters[ADAPTERS - 1] == &viva_adapter);
 }
 
+static void t_the_registry_appends_the_first_books_round_in_the_contract_order(ctest_t *t) {
+    CHECK_EQ_U64(t, app_n_modules, MODULES);
+    CHECK_EQ_U64(t, app_n_toolsets, TOOLSETS);
+    CHECK(t, app_modules[WAVE4_MODULES_FROM] == &monthend_module);
+    CHECK(t, app_modules[WAVE4_MODULES_FROM + 1] == &bankbook_module);
+    CHECK(t, app_toolsets[WAVE4_TOOLSETS_FROM] == &booktool_toolset);
+    CHECK(t, registered_tools() <= APP_TOOLS_MAX);
+    CHECK(t, app_n_families <= APP_TOOLSETS_MAX);
+}
+
 static void t_the_full_registry_opens_through_hub_open(ctest_t *t) {
     CHECK(t, hub_memory_bytes(app_modules, app_n_modules) <= APP_SLICE_BYTES);
     CHECK_EQ_I64(t, hub_open(&g_hub, app_modules, app_n_modules, g_slices, sizeof g_slices, &g_report), HUB_OK);
     CHECK(t, hub_slice(&g_hub, VIVA_SLICE) != NULL);
     CHECK(t, hub_slice(&g_hub, INVOICES_TEXTS_SLICE) != NULL);
     CHECK(t, hub_slice(&g_hub, NOTIFY_NOTES_SLICE) != NULL);
+    CHECK(t, hub_slice(&g_hub, MONTHEND_SLICE) != NULL);
+    CHECK(t, hub_slice(&g_hub, BANKBOOK_SLICE) != NULL);
 }
 
 static void t_the_tick_weighs_eighteen_within_the_effects_cap(ctest_t *t) {
@@ -223,9 +240,29 @@ static void t_with_viva_keys_the_first_call_reads_the_wallets(ctest_t *t) {
     CHECK(t, viva_sync() != NULL && viva_sync()->not_configured == 0);
 }
 
+static void t_an_account_added_through_books_is_logged_and_listed(ctest_t *t) {
+    static const char account[] = "{\"label\":\"pay-main\",\"kind\":\"payment_institution\",\"currency\":"
+                                  "\"EUR\",\"opened_date\":\"2026-01-05\"}";
+    uint64_t before;
+    core_str_t reply;
+    CHECK(t, opened_with(""));
+    before = fx_file_size(app_log_name());
+    reply = fx_act_as(&g_app, k_ana, "books", "set_account", account);
+    CHECK(t, !fx_tool_error(reply));
+    CHECK(t, fx_text_starts(reply, "Added account 1 pay-main.\n"));
+    CHECK(t, fx_file_size(app_log_name()) > before);
+    reply = fx_act_as(&g_app, k_ana, "books", "accounts", "{}");
+    CHECK(t, !fx_tool_error(reply));
+    CHECK(t, holds(fx_tool_text(reply), "pay-main"));
+}
+
 CTEST_SUITE("app_full_registry",
             {"the_registry_appends_wave_three_in_the_contract_order",
              t_the_registry_appends_wave_three_in_the_contract_order},
+            {"the_registry_appends_the_first_books_round_in_the_contract_order",
+             t_the_registry_appends_the_first_books_round_in_the_contract_order},
+            {"an_account_added_through_books_is_logged_and_listed",
+             t_an_account_added_through_books_is_logged_and_listed},
             {"the_full_registry_opens_through_hub_open", t_the_full_registry_opens_through_hub_open},
             {"the_tick_weighs_eighteen_within_the_effects_cap", t_the_tick_weighs_eighteen_within_the_effects_cap},
             {"without_viva_keys_the_app_starts_and_viva_is_not_configured",
