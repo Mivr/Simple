@@ -7,7 +7,11 @@
 #include "systems/club/bank/wallet/wallet.h"
 #include "systems/club/books/bankbook/bankbook.h"
 #include "systems/club/books/booktool/booktool.h"
+#include "systems/club/books/closetool/closetool.h"
+#include "systems/club/books/fiscal/fiscal.h"
+#include "systems/club/books/monthcheck/monthcheck.h"
 #include "systems/club/books/monthend/monthend.h"
+#include "systems/club/books/recon/recon.h"
 #include "systems/club/calendar/cal/cal.h"
 #include "systems/club/calendar/caltool/caltool.h"
 #include "systems/club/d1/d1sync/d1sync.h"
@@ -55,6 +59,9 @@ const club_module_t *const app_modules[] = {
     &invoices_module,
     &monthend_module,
     &bankbook_module,
+    &recon_module,
+    &fiscal_module,
+    &monthcheck_module,
 };
 
 const size_t app_n_modules = sizeof app_modules / sizeof app_modules[0];
@@ -73,6 +80,7 @@ const club_toolset_t *const app_toolsets[] = {
     &banktool_toolset,
     &invtool_toolset,
     &booktool_toolset,
+    &closetool_toolset,
 };
 
 const size_t app_n_toolsets = sizeof app_toolsets / sizeof app_toolsets[0];
@@ -236,6 +244,22 @@ static const mcp_action_t k_books_actions[] = {
      {"void_bank_entry", 15}},
 };
 
+static const mcp_action_t k_monthend_actions[] = {
+    {{"status", 6}, {"The checklist of a month and whether it can be closed.", 54}, {"get_month_status", 16}},
+    {{"confirm", 7}, {"Confirm a step, waive one with a note, or withdraw either.", 58}, {"confirm_month_item", 18}},
+    {{"devices", 7}, {"Fiscal devices and which monthly reports each has.", 50}, {"list_fiscal_devices", 19}},
+    {{"set_device", 10},
+     {"Add a fiscal device or change its label, POS register or days.", 62},
+     {"set_fiscal_device", 17}},
+    {{"submit_fiscal_report", 20}, {"Record one monthly report of a fiscal device.", 45}, {"submit_fiscal_report", 20}},
+    {{"fiscal", 6}, {"Fiscal reports against the receipts or the Z sums, per register.", 64}, {"get_fiscal_month", 16}},
+    {{"set_supplier_class", 18}, {"Set a supplier's expense class by EIK.", 38}, {"set_supplier_class", 18}},
+    {{"pnl", 3}, {"The month's profit and loss, accounting or real.", 48}, {"get_month_pnl", 13}},
+    {{"export", 6}, {"One part of a closed month's package, as CSV (for the pack).", 60}, {"export_month", 12}},
+    {{"close", 5}, {"Close a month that is ready, storing its figures.", 49}, {"close_month", 11}},
+    {{"reopen", 6}, {"Reopen a closed month, with a reason.", 37}, {"reopen_month", 12}},
+};
+
 static const mcp_family_t k_families[] = {
     {{"calendar", 8},
      {"Calendar", 8},
@@ -311,6 +335,12 @@ static const mcp_family_t k_families[] = {
       "system; it never moves money.", 239},
      k_books_actions,
      sizeof k_books_actions / sizeof k_books_actions[0]},
+    {{"monthend", 8},
+     {"Month end", 9},
+     {"The month-end papers: the checklist, fiscal devices and their reports, supplier classes, the profit and loss, "
+      "the accountant's package and the close. Changes are immediate and stay in this system.", 196},
+     k_monthend_actions,
+     sizeof k_monthend_actions / sizeof k_monthend_actions[0]},
 };
 
 const mcp_family_t *const app_families = k_families;

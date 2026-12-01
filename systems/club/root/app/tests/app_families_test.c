@@ -4,7 +4,7 @@
 #include "systems/club/root/app/app.h"
 #include "systems/club/root/app/tests/appfx.h"
 
-enum { FAMILY_COUNT = 13, DESCRIPTION_MAX = 2048, LIST_BODY_MAX = 65536, JOINED_MAX = 512 };
+enum { FAMILY_COUNT = 14, DESCRIPTION_MAX = 2048, LIST_BODY_MAX = 65536, JOINED_MAX = 512 };
 
 typedef enum {
     HINTS_READ_ONLY = 0,
@@ -50,6 +50,9 @@ static const family_row_t k_families[FAMILY_COUNT] = {
     {"books", "Bank books",
      "accounts,set_account,submit_statement,submit_lines,lines,suggest,apply_suggestions,match,unmatch,void",
      "\n- accounts (list_bank_accounts): ", HINTS_DESTRUCTIVE},
+    {"monthend", "Month end",
+     "status,confirm,devices,set_device,submit_fiscal_report,fiscal,set_supplier_class,pnl,export,close,reopen",
+     "\n- status (get_month_status): ", HINTS_DESTRUCTIVE},
 };
 
 static const char k_ana[] = "ana@example.com";
@@ -122,7 +125,7 @@ static void check_family(ctest_t *t, const json_value_t *tool, const family_row_
     CHECK(t, hints_are(tool, row->hints));
 }
 
-static void t_tools_list_holds_the_thirteen_families_in_order(ctest_t *t) {
+static void t_tools_list_holds_the_fourteen_families_in_order(ctest_t *t) {
     const json_value_t *tools;
     CHECK(t, opened());
     tools = fx_at(fx_at(fx_json_body(listed()), "result"), "tools");
@@ -162,6 +165,8 @@ static void t_an_old_tool_name_says_where_it_went(ctest_t *t) {
                                    "Unknown tool list_bank_accounts: it is now the tool books with action accounts.");
     expect_refusal_without_writing(t, "void_bank_entry", "{}",
                                    "Unknown tool void_bank_entry: it is now the tool books with action void.");
+    expect_refusal_without_writing(t, "reopen_month", "{}",
+                                   "Unknown tool reopen_month: it is now the tool monthend with action reopen.");
 }
 
 static void t_every_family_answers_one_of_its_read_actions(ctest_t *t) {
@@ -179,6 +184,7 @@ static void t_every_family_answers_one_of_its_read_actions(ctest_t *t) {
         {"bank", "list_requests", "{}"},
         {"invoices", "list", "{}"},
         {"books", "accounts", "{}"},
+        {"monthend", "devices", "{}"},
     };
     CHECK(t, opened());
     for (size_t index = 0; index < sizeof calls / sizeof calls[0]; index++) {
@@ -189,7 +195,7 @@ static void t_every_family_answers_one_of_its_read_actions(ctest_t *t) {
 }
 
 CTEST_SUITE("app_families",
-            {"tools_list_holds_the_thirteen_families_in_order", t_tools_list_holds_the_thirteen_families_in_order},
+            {"tools_list_holds_the_fourteen_families_in_order", t_tools_list_holds_the_fourteen_families_in_order},
             {"the_whole_list_stays_small", t_the_whole_list_stays_small},
             {"a_missing_or_unknown_action_names_the_actions", t_a_missing_or_unknown_action_names_the_actions},
             {"an_old_tool_name_says_where_it_went", t_an_old_tool_name_says_where_it_went},

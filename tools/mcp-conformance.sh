@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # mcp-conformance.sh - black-box checks of the club MCP server `clubd` over HTTP on
 # loopback: the transport and protocol rules every tools-only MCP server answers (the two
-# protocol eras, headers, origins), then the club's own contract (13 family tools over 13
-# toolsets, each taking an action that names one of 81 operations, annotations, the caller
+# protocol eras, headers, origins), then the club's own contract (14 family tools over 14
+# toolsets, each taking an action that names one of 92 operations, annotations, the caller
 # read from Cf-Access-Jwt-Assertion, the feedback, people, money, staff, reservation, POS,
 # sync, cash ledger, notification, bank and invoice tools, start-up refusals, replay after a
 # restart, the import into the running service).
@@ -371,8 +371,8 @@ def cmd_call(body, hdr, era):
 
 
 FAMILIES = ['calendar', 'people', 'sync', 'feedback', 'money', 'pos', 'reservations', 'shifts', 'cash',
-            'notifications', 'bank', 'invoices', 'books']
-TOOLSETS = 13
+            'notifications', 'bank', 'invoices', 'books', 'monthend']
+TOOLSETS = 14
 ACTIONS = [
     ('list_upcoming_events', 'calendar', 'upcoming'), ('find_events', 'calendar', 'find'),
     ('list_series', 'calendar', 'series'),
@@ -415,11 +415,17 @@ ACTIONS = [
     ('list_bank_lines', 'books', 'lines'), ('suggest_matches', 'books', 'suggest'),
     ('apply_certain_matches', 'books', 'apply_suggestions'), ('match_money', 'books', 'match'),
     ('dissolve_match', 'books', 'unmatch'), ('void_bank_entry', 'books', 'void'),
+    ('get_month_status', 'monthend', 'status'), ('confirm_month_item', 'monthend', 'confirm'),
+    ('list_fiscal_devices', 'monthend', 'devices'), ('set_fiscal_device', 'monthend', 'set_device'),
+    ('submit_fiscal_report', 'monthend', 'submit_fiscal_report'), ('get_fiscal_month', 'monthend', 'fiscal'),
+    ('set_supplier_class', 'monthend', 'set_supplier_class'), ('get_month_pnl', 'monthend', 'pnl'),
+    ('export_month', 'monthend', 'export'), ('close_month', 'monthend', 'close'),
+    ('reopen_month', 'monthend', 'reopen'),
 ]
 READ_ONLY = {'calendar'}
 IDEMPOTENT = {'sync', 'money', 'notifications'}
 DESTRUCTIVE = {'people', 'feedback', 'pos', 'reservations', 'shifts', 'cash', 'notifications', 'bank', 'invoices',
-               'books'}
+               'books', 'monthend'}
 DESCRIPTION_LIMIT = 2048
 SCHEMA_KEYS = {
     'type', 'properties', 'required', 'additionalProperties', 'description', 'enum', 'minimum',
@@ -1453,7 +1459,7 @@ fi
 
 
 # --------------------------------------------------------------------------
-# 5. The tool catalogue: 13 family tools over 13 toolsets (81 actions), stable order, valid
+# 5. The tool catalogue: 14 family tools over 14 toolsets (92 actions), stable order, valid
 #    schemas, annotations that are the union of each family's actions.
 # --------------------------------------------------------------------------
 list_any c-list

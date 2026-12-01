@@ -60,6 +60,10 @@ c_library(
         "//systems/club/books/monthend:monthend",
         "//systems/club/books/bankbook:bankbook",
         "//systems/club/books/booktool:booktool",
+        "//systems/club/books/recon:recon",
+        "//systems/club/books/fiscal:fiscal",
+        "//systems/club/books/monthcheck:monthcheck",
+        "//systems/club/books/closetool:closetool",
     ],
     exported_deps = [
         "//lib/base/ports:ports",
@@ -201,7 +205,11 @@ _WAVE3_DEPS = [
 _WAVE4_DEPS = [
     "//systems/club/books/bankbook:bankbook",
     "//systems/club/books/booktool:booktool",
+    "//systems/club/books/closetool:closetool",
+    "//systems/club/books/fiscal:fiscal",
+    "//systems/club/books/monthcheck:monthcheck",
     "//systems/club/books/monthend:monthend",
+    "//systems/club/books/recon:recon",
 ]
 
 c_test(

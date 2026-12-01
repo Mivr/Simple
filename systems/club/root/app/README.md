@@ -26,13 +26,16 @@ of its own: the HTTPS client is the port `app_https_t`, the clocks are passed in
 | 10 | `d1sync_module` | `banktool_toolset` |
 | 11 | `ledger_module` | `invtool_toolset` |
 | 12 | `alerts_module` | `booktool_toolset` |
-| 13 | `cardpay_module` | |
+| 13 | `cardpay_module` | `closetool_toolset` |
 | 14 | `wallet_module` | |
 | 15 | `payreq_module` | |
 | 16 | `vivasync_module` | |
 | 17 | `invoices_module` | |
 | 18 | `monthend_module` | |
 | 19 | `bankbook_module` | |
+| 20 | `recon_module` | |
+| 21 | `fiscal_module` | |
+| 22 | `monthcheck_module` | |
 
 Wave 3 (`plan/wave3.md` section 9, task 10) appended the six state modules from `alerts_module`, the three toolsets
 from `alerttool_toolset` and the adapter `viva_adapter`, in that order: 18 modules, 12 toolsets with 71 tools, 4
@@ -51,6 +54,23 @@ and `books` is destructive. The family layer refuses a toolset whose tools are n
 so a toolset that adds tools without its family rows makes `app_open` fail with `APP_E_TOOLS`.
 The slices of the 20 modules take 21,015,232 bytes (about 20.0 MiB) of `APP_SLICE_BYTES` (32 MiB): `bankbook`
 3,736,736 and `monthend` 182,800.
+
+Wave 4 registry round 2 (row 10.2) appended `recon_module` (its reactor reads `bankbook`, `ledger`, `invoices`,
+`payreq` and `monthend`), `fiscal_module` (reads `monthend`), then `monthcheck_module` (no slice; its tick watch reads
+`recon` and `fiscal` among eleven slices, so it comes after both), and `closetool_toolset` as the family `monthend`
+with the eleven actions of `plan/wave4.md` section 11 (`status`, `confirm`, `devices`, `set_device`,
+`submit_fiscal_report`, `fiscal`, `set_supplier_class`, `pnl`, `export`, `close`, `reopen`): 23 modules, 14 toolsets
+and families with 92 tools. `monthend` is destructive (`reopen`) and not idempotent; its description is 1,827 bytes
+and its merged schema 7,040. Its argument names shared with `books` (`month`, `note`, `reason`, `kind`, `offset` and
+others) differ in shape there, which is allowed: each family merges only its own actions. The monthcheck watch adds
+2 to the tick (one raise of weight 1), so `CLUB_TICK` weighs 20. The slices of the 23 modules take 24,335,616 bytes
+(about 23.2 MiB) of the 32 MiB: `recon` 3,245,984 and `fiscal` 74,320 added. The tool contexts take 419,264 bytes of
+`APP_TOOLCTX_BYTES` (`closetool` 4,688). `tools/list` is 60,958 bytes (2025-11-25 era).
+
+Round 3 (row 10.3: `contracts_module`, `labourtool_toolset` as the family `labour`, 7 actions) is not registered: with
+it `tools/list` grows to 65,858 bytes, over the 64 KiB that `plan/wave3/families.md` section 4.4 (4) sets and
+`app_families_test` checks. It waits for a decision on that budget or on shorter texts in `labourtool`, `closetool`
+or `booktool`. Its slice would take 284,848 bytes (24,620,480 in all) and its tick watch would make `CLUB_TICK` 22.
 
 | Order | Adapters |
 |---|---|
@@ -76,7 +96,7 @@ in `src/registry.c` and one dep in `BUCK`.
 
 `src/registry.c` also declares the families (`app_families`, `app_n_families`; `plan/wave3/families.md` section 5):
 the server lists one tool per toolset, `calendar`, `people`, `sync`, `feedback`, `money`, `pos`, `reservations`,
-`shifts`, `cash`, `notifications`, `bank`, `invoices`, `books`, each taking `action` plus that action's arguments, and each
+`shifts`, `cash`, `notifications`, `bank`, `invoices`, `books`, `monthend`, each taking `action` plus that action's arguments, and each
 action runs one tool of its toolset unchanged. `admit` still gets the indices of that tool, so `CLUB_CALLED` holds the
 same toolset and tool as before. The family order is not in the log. Every tool must be the tool of exactly one
 action, or the server refuses to start (`APP_E_TOOLS` from the self-test). A test registry declares `app_families`
@@ -84,7 +104,7 @@ NULL and `app_n_families` 0: its tools are then listed and called by their own n
 
 ## Memory
 
-`app_t` holds all the memory of the application, 37,586,944 bytes on LP64 (measured after wave 3 was registered;
+`app_t` holds all the memory of the application, 37,588,224 bytes on LP64 (measured after wave 4 round 2;
 `APP_SLICE_BYTES` went from 16 to 32 MiB, ruling 8); no allocation. It holds pointers into
 itself, so it must not be moved after `app_open`. Only the binary's main file declares one (`static`).
 
@@ -457,3 +477,10 @@ to 16 bits, none after a transport failure), `app_net_guard_test` (requests answ
   `accounts`; the families test holds 13 families (`books`: 10 actions, destructive, not idempotent) and
   points `list_bank_accounts` to `books` `accounts` and `void_bank_entry` to `books` `void`; the replay test compares 27 slices (24 that facts build, `monthend`
   59 and `bankbook` 56 added); `REGISTERED_FAMILIES` counts 13.
+- What registering wave 4 round 2 changed: `app_full_registry_test` counts 23 modules, 14 toolsets and families and
+  92 tools, checks that `recon_module`, `fiscal_module`, `monthcheck_module` and `closetool_toolset` come last in that
+  order, that the `recon` and `fiscal` slices open in the hub, that the tick weighs 20, and that a device added with
+  `monthend` `set_device` is logged and listed by `devices`; the families test holds 14 families (`monthend`: 11
+  actions, destructive, not idempotent), points `reopen_month` to `monthend` `reopen` and reads `monthend` `devices`;
+  the replay test compares 29 slices (26 that facts build, `recon` 57 and `fiscal` 58 added);
+  `REGISTERED_FAMILIES` counts 14.

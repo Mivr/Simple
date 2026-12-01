@@ -7,7 +7,11 @@
 #include "systems/club/bank/wallet/wallet.h"
 #include "systems/club/books/bankbook/bankbook.h"
 #include "systems/club/books/booktool/booktool.h"
+#include "systems/club/books/closetool/closetool.h"
+#include "systems/club/books/fiscal/fiscal.h"
+#include "systems/club/books/monthcheck/monthcheck.h"
 #include "systems/club/books/monthend/monthend.h"
+#include "systems/club/books/recon/recon.h"
 #include "systems/club/base/hub/hub.h"
 #include "systems/club/invoices/invoices/invoices.h"
 #include "systems/club/invoices/invtool/invtool.h"
@@ -20,15 +24,17 @@
 #include "systems/club/viva/vivasync/vivasync.h"
 
 enum {
-    MODULES = 20,
-    TOOLSETS = 13,
-    TOOLS = 81,
+    MODULES = 23,
+    TOOLSETS = 14,
+    TOOLS = 92,
     ADAPTERS = 4,
     WAVE3_MODULES_FROM = 12,
     WAVE3_TOOLSETS_FROM = 9,
     WAVE4_MODULES_FROM = 18,
     WAVE4_TOOLSETS_FROM = 12,
-    TICK_WEIGHT = 18,
+    MONTHEND_MODULES_FROM = 20,
+    MONTHEND_TOOLSET_AT = 13,
+    TICK_WEIGHT = 20,
     SYNC_NOW_WEIGHT = 10,
     TYPE_IDS = 65536,
     RANKS = 256,
@@ -131,6 +137,15 @@ static void t_the_registry_appends_the_first_books_round_in_the_contract_order(c
     CHECK(t, app_n_families <= APP_TOOLSETS_MAX);
 }
 
+static void t_the_registry_appends_the_monthend_round_in_the_contract_order(ctest_t *t) {
+    CHECK(t, app_modules[MONTHEND_MODULES_FROM] == &recon_module);
+    CHECK(t, app_modules[MONTHEND_MODULES_FROM + 1] == &fiscal_module);
+    CHECK(t, app_modules[MONTHEND_MODULES_FROM + 2] == &monthcheck_module);
+    CHECK(t, app_toolsets[MONTHEND_TOOLSET_AT] == &closetool_toolset);
+    CHECK_EQ_U64(t, MONTHEND_MODULES_FROM + 3u, MODULES);
+    CHECK_EQ_U64(t, MONTHEND_TOOLSET_AT + 1u, TOOLSETS);
+}
+
 static void t_the_full_registry_opens_through_hub_open(ctest_t *t) {
     CHECK(t, hub_memory_bytes(app_modules, app_n_modules) <= APP_SLICE_BYTES);
     CHECK_EQ_I64(t, hub_open(&g_hub, app_modules, app_n_modules, g_slices, sizeof g_slices, &g_report), HUB_OK);
@@ -139,9 +154,11 @@ static void t_the_full_registry_opens_through_hub_open(ctest_t *t) {
     CHECK(t, hub_slice(&g_hub, NOTIFY_NOTES_SLICE) != NULL);
     CHECK(t, hub_slice(&g_hub, MONTHEND_SLICE) != NULL);
     CHECK(t, hub_slice(&g_hub, BANKBOOK_SLICE) != NULL);
+    CHECK(t, hub_slice(&g_hub, RECON_SLICE) != NULL);
+    CHECK(t, hub_slice(&g_hub, FISCAL_SLICE) != NULL);
 }
 
-static void t_the_tick_weighs_eighteen_within_the_effects_cap(ctest_t *t) {
+static void t_the_tick_weighs_twenty_within_the_effects_cap(ctest_t *t) {
     weigh_types();
     CHECK_EQ_U64(t, g_weight[CLUB_TICK], TICK_WEIGHT);
     CHECK_EQ_U64(t, g_weight[CLUB_SYNC_NOW], SYNC_NOW_WEIGHT);
@@ -256,6 +273,23 @@ static void t_an_account_added_through_books_is_logged_and_listed(ctest_t *t) {
     CHECK(t, holds(fx_tool_text(reply), "pay-main"));
 }
 
+static void t_a_device_added_through_monthend_is_logged_and_listed(ctest_t *t) {
+    static const char device[] = "{\"label\":\"bar-1\",\"vendor\":\"daisy\",\"register\":\"bar\",\"mirror\":\"pos\","
+                                 "\"pos_register\":2,\"serial\":\"XB000101\",\"fiscal_memory\":\"50000101\","
+                                 "\"from_date\":\"2025-06-01\"}";
+    uint64_t before;
+    core_str_t reply;
+    CHECK(t, opened_with(""));
+    before = fx_file_size(app_log_name());
+    reply = fx_act_as(&g_app, k_ana, "monthend", "set_device", device);
+    CHECK(t, !fx_tool_error(reply));
+    CHECK(t, fx_text_starts(reply, "Added device 1 bar-1."));
+    CHECK(t, fx_file_size(app_log_name()) > before);
+    reply = fx_act_as(&g_app, k_ana, "monthend", "devices", "{}");
+    CHECK(t, !fx_tool_error(reply));
+    CHECK(t, holds(fx_tool_text(reply), "bar-1"));
+}
+
 CTEST_SUITE("app_full_registry",
             {"the_registry_appends_wave_three_in_the_contract_order",
              t_the_registry_appends_wave_three_in_the_contract_order},
@@ -263,8 +297,13 @@ CTEST_SUITE("app_full_registry",
              t_the_registry_appends_the_first_books_round_in_the_contract_order},
             {"an_account_added_through_books_is_logged_and_listed",
              t_an_account_added_through_books_is_logged_and_listed},
+            {"the_registry_appends_the_monthend_round_in_the_contract_order",
+             t_the_registry_appends_the_monthend_round_in_the_contract_order},
+            {"a_device_added_through_monthend_is_logged_and_listed",
+             t_a_device_added_through_monthend_is_logged_and_listed},
+
             {"the_full_registry_opens_through_hub_open", t_the_full_registry_opens_through_hub_open},
-            {"the_tick_weighs_eighteen_within_the_effects_cap", t_the_tick_weighs_eighteen_within_the_effects_cap},
+            {"the_tick_weighs_twenty_within_the_effects_cap", t_the_tick_weighs_twenty_within_the_effects_cap},
             {"without_viva_keys_the_app_starts_and_viva_is_not_configured",
              t_without_viva_keys_the_app_starts_and_viva_is_not_configured},
             {"with_viva_keys_the_first_call_reads_the_wallets", t_with_viva_keys_the_first_call_reads_the_wallets})
