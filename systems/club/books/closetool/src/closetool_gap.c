@@ -152,11 +152,24 @@ static void put_shift_gap(core_buf_t *text, const closetool_run_t *run, const mo
     }
 }
 
+static void put_not_set_up(core_buf_t *text, const monthcheck_item_t *item) {
+    static const char *const missing[] = {"No bank account is registered for ", "No fiscal device is registered for ",
+                                          "No shift with a person is recorded for "};
+    static const char *const remedy[] = {"; use books.set_account.", "; use monthend.set_device.",
+                                         "; use shifts.assign."};
+    size_t index = (size_t)(item->code - MONTHCHECK_CODE_NO_ACCOUNT);
+    closetool_put(text, missing[index]);
+    closetool_put_month(text, item->day);
+    closetool_put(text, remedy[index]);
+}
+
 void closetool_put_gap(core_buf_t *text, const closetool_run_t *run, const monthcheck_item_t *item) {
     uint8_t code = item->code;
     if (code == MONTHCHECK_CODE_NONE || code == MONTHCHECK_CODE_NOT_CONFIRMED) return;
     core_buf_put_char(text, ' ');
-    if (code <= MONTHCHECK_CODE_CLOSED_NOT_ZERO) {
+    if (code >= MONTHCHECK_CODE_NO_ACCOUNT && code <= MONTHCHECK_CODE_NO_SHIFT) {
+        put_not_set_up(text, item);
+    } else if (code <= MONTHCHECK_CODE_CLOSED_NOT_ZERO) {
         put_statement_gap(text, run, item);
     } else if (code <= MONTHCHECK_CODE_PRINTED_DIFFERS) {
         put_device_gap(text, run, item);

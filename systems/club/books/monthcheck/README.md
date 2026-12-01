@@ -14,17 +14,19 @@ receipt or shift pay figure moved off the stored fingerprint.
 
 | item | needs | first gap |
 |---|---|---|
-| statements | `monthend`, `bankbook` | first account by id: gap day, balance break day, incomplete statement, statement without file, closed not zero |
-| fiscal | `monthend`, `fiscal`, `sales` | first device: missing kind and source (`kind × 4 + source`), no scan, VAT not adding up, Z gap (the earlier last Z), printed against Z sum; then the first register kind whose reports differ from the receipts (largest difference) |
+| statements | `monthend`, `bankbook` | no account active in the month (`NO_ACCOUNT`); else first account by id: gap day, balance break day, incomplete statement, statement without file, closed not zero |
+| fiscal | `monthend`, `fiscal`, `sales` | no device active in the month (`NO_DEVICE`, receipts not compared); else first device: missing kind and source (`kind × 4 + source`), no scan, VAT not adding up, Z gap (the earlier last Z), printed against Z sum; then the first register kind whose reports differ from the receipts (largest difference) |
 | invoices | `invoices`, `invoice_texts` | files `new` or `unreadable` found up to the 9th of the next month; else read invoices of the month with fields to check |
-| bank_matched | `recon`, `bankbook`, `ledger` | unmatched lines (count, absolute euro sum, first line); else unbalanced matches (count, first match) |
+| bank_matched | `recon`, `bankbook`, `ledger` | no account active in the month (`NO_ACCOUNT`); else unmatched lines (count, absolute euro sum, first line); else unbalanced matches (count, first match) |
 | cash | `recon`, `bankbook`, `ledger` | no count on or after the month's last night; else unmatched cash taken out (count, sum, first entry) |
-| shifts | `monthend`, `fiscal`, `sales`, `shifts`, `calendar` | first night with receipts and nobody on shift; else shifts without fixed times (count, first night); else a device outside the mirror in use |
+| shifts | `monthend`, `fiscal`, `sales`, `shifts`, `calendar` | first night with receipts and nobody on shift; else shifts without fixed times (count, first night); else no shift with a person in the month (`NO_SHIFT`); else a device outside the mirror in use |
 | 7, 8 | `monthend` | a live confirm mark |
 | package_sent | `monthend` | a live confirm mark decided after the month's last close, while closed |
 
 Items 1..6 take a waiver of the whole item; statements a waiver per account; fiscal a waiver per device or per
-report kind of a device. A state reached only through a waiver is `WAIVED`; its gap is cleared.
+report kind of a device. A state reached only through a waiver is `WAIVED`; its gap is cleared. An item is never done
+by absence: `NO_ACCOUNT`, `NO_DEVICE` and `NO_SHIFT` carry the month in `day` and keep the item open until something
+is registered or the item is waived. The watch's unmatched rule ignores `bank_matched` open for `NO_ACCOUNT`.
 
 ## Figures (`monthcheck_figures`)
 
@@ -74,4 +76,4 @@ ignored by rules 1 to 4.
 `monthcheck_fiscal.c`, `monthcheck_money.c`, `monthcheck_shifts.c` and `monthcheck_event.c` the items;
 `monthcheck_figures.c` figures and `changed`; `monthcheck_watch.c` the reactor; `monthcheck_module.c` the wiring.
 Tests build their slices from facts through each module's fold with the `mcfx` fixture (`tests/mcfx*.c`); invoice
-records are written into their slice directly.
+records are written into their slice directly. `tests/monthcheck_empty_test.c` proves no step is done by absence.

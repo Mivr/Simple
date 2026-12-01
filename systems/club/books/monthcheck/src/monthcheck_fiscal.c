@@ -102,6 +102,14 @@ bool monthcheck_device_failing(const monthcheck_scope_t *scope, uint8_t device, 
     return false;
 }
 
+bool monthcheck_any_device(const monthcheck_scope_t *scope) {
+    uint8_t device;
+    for (device = 1; fiscal_device(scope->inputs->fiscal, device) != NULL; device++) {
+        if (fiscal_active(scope->inputs->fiscal, device, scope->month)) return true;
+    }
+    return false;
+}
+
 static bool register_has_waiver(const monthcheck_scope_t *scope, uint8_t register_kind) {
     const fiscal_device_t *record;
     uint8_t device;
@@ -153,6 +161,11 @@ bool monthcheck_item_fiscal(const monthcheck_scope_t *scope, monthcheck_item_t *
     bool used_waiver = false;
     uint8_t device;
     if (scope->inputs->fiscal == NULL || scope->inputs->sales == NULL || scope->inputs->monthend == NULL) return false;
+    if (!monthcheck_any_device(scope)) {
+        monthcheck_not_set_up(scope, MONTHCHECK_CODE_NO_DEVICE, item);
+        monthcheck_settle(scope, MONTHEND_ITEM_FISCAL, false, item);
+        return true;
+    }
     for (device = 1; fiscal_device(scope->inputs->fiscal, device) != NULL; device++) {
         if (monthcheck_device_failing(scope, device, &used_waiver, &gap)) take_gap(item, &gap);
     }

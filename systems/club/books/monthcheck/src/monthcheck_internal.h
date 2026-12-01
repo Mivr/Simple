@@ -19,6 +19,7 @@ typedef struct {
 } monthcheck_tally_t;
 
 typedef struct {
+    uint32_t staffed;
     uint32_t unstaffed_night;
     int32_t unstaffed_day;
     uint32_t unfixed;
@@ -30,6 +31,9 @@ bool monthcheck_scope_of(const monthcheck_inputs_t *inputs, int32_t month_day, m
 bool monthcheck_waived(const monthcheck_scope_t *scope, uint8_t item, uint8_t subject, uint8_t report);
 bool monthcheck_confirmed(const monthcheck_scope_t *scope, uint8_t item, int64_t after_utc);
 void monthcheck_open(monthcheck_item_t *item, uint8_t code, uint32_t subject);
+void monthcheck_not_set_up(const monthcheck_scope_t *scope, uint8_t code, monthcheck_item_t *item);
+bool monthcheck_any_account(const monthcheck_scope_t *scope);
+bool monthcheck_any_device(const monthcheck_scope_t *scope);
 void monthcheck_settle(const monthcheck_scope_t *scope, uint8_t item_kind, bool used_waiver, monthcheck_item_t *item);
 
 bool monthcheck_account_failing(const monthcheck_scope_t *scope, uint8_t account, monthcheck_item_t *gap);

@@ -159,7 +159,8 @@ static bool money_open(const watch_t *watch) {
     memset(&matched, 0, sizeof matched);
     memset(&cash, 0, sizeof cash);
     if (!monthcheck_item_matched(&watch->scope, &matched) || !monthcheck_item_cash(&watch->scope, &cash)) return false;
-    return matched.state == MONTHCHECK_OPEN || cash.state == MONTHCHECK_OPEN;
+    if (cash.state == MONTHCHECK_OPEN) return true;
+    return matched.state == MONTHCHECK_OPEN && matched.code != MONTHCHECK_CODE_NO_ACCOUNT;
 }
 
 static bool rule_unmatched(watch_t *watch) {

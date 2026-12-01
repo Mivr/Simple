@@ -46,3 +46,5 @@ c_test(name = "monthcheck_figures_test", srcs = ["tests/monthcheck_figures_test.
 c_test(name = "monthcheck_watch_test", srcs = ["tests/monthcheck_watch_test.c"], deps = [":mcfx"])
 
 c_test(name = "monthcheck_replay_test", srcs = ["tests/monthcheck_replay_test.c"], deps = [":mcfx"])
+
+c_test(name = "monthcheck_empty_test", srcs = ["tests/monthcheck_empty_test.c"], deps = [":mcfx"])

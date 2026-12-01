@@ -331,18 +331,19 @@ problem); plus `closed`, `ready` and `changed`. Codes (`monthcheck_code_t`): 0 `
 `REPORT_NO_FILE`, 8 `VAT_NOT_ADDING_UP`, 9 `Z_GAP`, 10 `PRINTED_DIFFERS`, 11 `RECEIPTS_DIFFER`, 12 `FILES_WAITING`, 13
 `FIELDS_TO_CHECK`, 14 `LINES_UNMATCHED`, 15 `MATCH_UNBALANCED`, 16 `NO_COUNT`, 17 `CASH_UNMATCHED`, 18
 `NIGHT_UNSTAFFED`, 19 `TIMES_NOT_FIXED`, 20 `UNSEEN_NIGHTS`, 21 `NOT_CONFIRMED` (a person's item 7..9 without its
-mark); the tool's texts are in 6.2. `monthcheck_first_month` is the month of the earliest `opened_day` of
+mark), 22 `NO_ACCOUNT`, 23 `NO_DEVICE`, 24 `NO_SHIFT` (nothing registered yet that the item could check: never done
+by absence, `day` = M); the tool's texts are in 6.2. `monthcheck_first_month` is the month of the earliest `opened_day` of
 any account (0 when there is none); every item of an earlier month is `BEFORE_BOOKS` and the watch ignores it. Rules,
 for month M:
 
 | item | done when | first gap reported |
 |---|---|---|
-| `statements` | every account active in M has `bankbook_coverage(...).ok` and not `closed_not_zero`, or a waiver for that account or the item | account, problem, day |
-| `fiscal` | every device active in M has `fiscal_device_check(...).ok` (a mirrored device: both kinds printed with a file; a device outside the mirror: both kinds summed from its Z reports, no Z gap, any printed report agreeing), in EUR (or leva for a month before 2026-02), and `fiscal_compare(...).ok` for each register kind; or a waiver for the item, a device, or one report kind of a device | device, missing kind and source, Z gap, or the largest difference |
+| `statements` | at least one account is active in M (else `NO_ACCOUNT`), and every account active in M has `bankbook_coverage(...).ok` and not `closed_not_zero`, or a waiver for that account or the item | account, problem, day |
+| `fiscal` | at least one device is active in M (else `NO_DEVICE`, and the receipts are not compared), and every device active in M has `fiscal_device_check(...).ok` (a mirrored device: both kinds printed with a file; a device outside the mirror: both kinds summed from its Z reports, no Z gap, any printed report agreeing), in EUR (or leva for a month before 2026-02), and `fiscal_compare(...).ok` for each register kind; or a waiver for the item, a device, or one report kind of a device | device, missing kind and source, Z gap, or the largest difference |
 | `invoices` | no `invoices` record found up to the 9th of M+1 is `new` or `unreadable`, and no read invoice whose month is M has a field waiting for a check (`invoices_check_fields`) | count, first id |
-| `bank_matched` | `recon_month_open_money` has no unmatched, not voided line and `recon_month_unbalanced(M)` is 0 (money matched `own_transfer` alone counts as matched: in transit) | count, sum, first line |
+| `bank_matched` | at least one account is active in M (else `NO_ACCOUNT`), and `recon_month_open_money` has no unmatched, not voided line and `recon_month_unbalanced(M)` is 0 (money matched `own_transfer` alone counts as matched: in transit) | count, sum, first line |
 | `cash` | a cash count exists for a night on or after M's last day (`ledger_counts_between`), and every live cash entry taken out with a night in M is matched (`recon_cash_matched`; corrections by `count_difference`) | count, sum, first entry |
-| `shifts` | every night of M with mirrored receipts has at least one shift with a person, and every shift of M's nights has its times fixed (`SHIFTS_ROW_TIMES_FIXED`); **and** no fiscal device outside the mirror was active in M, because nights whose sales were rung only there are invisible: in such a month the item stays `OPEN` with code `UNSEEN_NIGHTS` until a person waives it ("nights of the unmirrored devices checked") | night, shift, or `UNSEEN_NIGHTS` |
+| `shifts` | every night of M with mirrored receipts has at least one shift with a person, and every shift of M's nights has its times fixed (`SHIFTS_ROW_TIMES_FIXED`), and at least one shift of M's nights has a person (else `NO_SHIFT`, after the two checks before it); **and** no fiscal device outside the mirror was active in M, because nights whose sales were rung only there are invisible: in such a month the item stays `OPEN` with code `UNSEEN_NIGHTS` until a person waives it ("nights of the unmirrored devices checked") | night, shift, or `UNSEEN_NIGHTS` |
 | `paper_invoices_scanned`, `undocumented_reviewed` | a live confirm mark | - |
 | `package_sent` | a live confirm mark decided after the month's last close (`decided_utc > closed_utc`; only after closing) | - |
 
@@ -367,7 +368,7 @@ not raised yet. The first due, unraised, failing subject is raised, then nothing
 2. `today >= N + 7`: the first device active in M whose `fiscal` item is open: `NOTIFY_KIND_FISCAL_MISSING`, subject
    byte 0 the device, bytes 1..4 M; title `Fiscal <device id> <YYYY-MM>` (for a device outside the mirror the body
    says the journal month summary is missing or incomplete, since nobody scans it).
-3. `today >= N + 8` and item `bank_matched` or `cash` open: `NOTIFY_KIND_UNMATCHED`, subject bytes 0..3 M, amount the
+3. `today >= N + 8` and item `bank_matched` (not for `NO_ACCOUNT`) or `cash` open: `NOTIFY_KIND_UNMATCHED`, subject bytes 0..3 M, amount the
    unmatched sum; title `Unmatched money <YYYY-MM>`.
 4. `today >= N + 10` and M not closed: `NOTIFY_KIND_MONTH_OPEN`; title `Month <YYYY-MM> not closed`.
 5. For each of the three months before N that is closed and `changed`: `NOTIFY_KIND_CLOSED_CHANGED`, subject bytes
@@ -519,11 +520,13 @@ closing reads `9 package_sent: after closing.`; a done manual item adds ` (confi
 
 | item | problem (`code`) | gap fields used | text |
 |---|---|---|---|
+| statements, bank_matched | `NO_ACCOUNT` | day (M) | `No bank account is registered for <YYYY-MM>; use books.set_account.` |
 | statements | `STATEMENT_GAP` | subject account, day | `<label>: no statement from <day>; the reader submits it with books.submit_statement.` |
 | statements | `BALANCE_BREAK` | account, day | `<label>: balance does not chain at <day>; see books.accounts.` |
 | statements | `STATEMENT_INCOMPLETE` | account, count = statement | `<label>: statement <s> incomplete; the reader submits its lines with books.submit_lines.` |
 | statements | `STATEMENT_NO_FILE` | account, count = statement | `<label>: statement <s> has no file; use books.submit_statement with statement_id <s> and file_id.` |
 | statements | `CLOSED_NOT_ZERO` | account, amount | `<label>: closed with <M>, not 0.00; see books.accounts.` |
+| fiscal | `NO_DEVICE` | day (M) | `No fiscal device is registered for <YYYY-MM>; use monthend.set_device.` |
 | fiscal | `REPORT_MISSING` | device, count = kind × 4 + source | `<label>: no <kind> <printed report\|Z sum> yet.` |
 | fiscal | `REPORT_NO_FILE` | device, count = kind | `<label>: the <kind> report has no scan; give file_id with submit_fiscal_report.` |
 | fiscal | `VAT_NOT_ADDING_UP` | device | `<label>: the groups' VAT does not add up to the total VAT.` |
@@ -538,6 +541,7 @@ closing reads `9 package_sent: after closing.`; a done manual item adds ` (confi
 | cash | `CASH_UNMATCHED` | count, amount, subject first entry | `<count> entries taken out, <M> not explained; first entry <id>. Use books.suggest with source cash.` |
 | shifts | `NIGHT_UNSTAFFED` | day | `Night <day> has receipts and no shift with a person.` |
 | shifts | `TIMES_NOT_FIXED` | count, day | `<count> shifts without fixed times; first on night <day>. Use shifts.list.` |
+| shifts | `NO_SHIFT` | day (M) | `No shift with a person is recorded for <YYYY-MM>; use shifts.assign.` |
 | shifts | `UNSEEN_NIGHTS` | subject device | `A fiscal device outside the mirror was in use (<label>); check its nights, then waive with a note.` |
 
 Hints of the person's items: 7 open: `Confirm when every paper invoice of <M> is scanned.`; 8 open: `Review with pnl

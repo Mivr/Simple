@@ -37,6 +37,11 @@ void monthcheck_open(monthcheck_item_t *item, uint8_t code, uint32_t subject) {
     item->subject = subject;
 }
 
+void monthcheck_not_set_up(const monthcheck_scope_t *scope, uint8_t code, monthcheck_item_t *item) {
+    monthcheck_open(item, code, 0);
+    item->day = scope->month;
+}
+
 static void clear_gap(monthcheck_item_t *item) {
     int32_t target_day = item->target_day;
     memset(item, 0, sizeof *item);

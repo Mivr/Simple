@@ -72,7 +72,9 @@ bool monthcheck_item_matched(const monthcheck_scope_t *scope, monthcheck_item_t 
     uint32_t unbalanced;
     if (!open_money(scope, &open)) return false;
     unbalanced = recon_month_unbalanced(scope->inputs->recon, scope->month);
-    if (open.lines != 0) {
+    if (!monthcheck_any_account(scope)) {
+        monthcheck_not_set_up(scope, MONTHCHECK_CODE_NO_ACCOUNT, item);
+    } else if (open.lines != 0) {
         monthcheck_open(item, MONTHCHECK_CODE_LINES_UNMATCHED, open.first_line);
         item->count = open.lines;
         item->amount_cents = open.lines_cents;

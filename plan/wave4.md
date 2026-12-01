@@ -66,13 +66,13 @@ unless a person waives it with a reason.
 
 | # | Step | Who | How it enters | Done when | Blocks | Target day (of M+1) |
 |---|---|---|---|---|---|---|
-| 1 | Bank statements | owner downloads; reader imports | statement files into the Drive month folder; the reader parses them and calls `books.submit_statement` / `submit_lines`; a person may type a short one | every account active in M is covered day by day for its active days, balances chain, every statement has its file attached | yes (`STATEMENTS`) | 3rd |
-| 2 | Fiscal reports | journal devices: automatic; print-only devices: owner prints on each device, scans | journal device: the month summary sums the stored Z journals and the reader submits it; print-only device: the two report scans into the Drive month folder, the reader (or a person) enters the figures; both with `monthend.submit_fiscal_report` | every device active in M has both reports; a mirrored device's figures agree with the mirrored receipts within 1.00 EUR, a journal device's Z numbers continue without a gap (or a person accepts the difference) | yes (`FISCAL`) | 8th (stornos for operator error are allowed until the 7th, Н-18 art. 31(4)) |
+| 1 | Bank statements | owner downloads; reader imports | statement files into the Drive month folder; the reader parses them and calls `books.submit_statement` / `submit_lines`; a person may type a short one | at least one account is active in M, and every account active in M is covered day by day for its active days, balances chain, every statement has its file attached | yes (`STATEMENTS`) | 3rd |
+| 2 | Fiscal reports | journal devices: automatic; print-only devices: owner prints on each device, scans | journal device: the month summary sums the stored Z journals and the reader submits it; print-only device: the two report scans into the Drive month folder, the reader (or a person) enters the figures; both with `monthend.submit_fiscal_report` | at least one device is active in M, and every device active in M has both reports; a mirrored device's figures agree with the mirrored receipts within 1.00 EUR, a journal device's Z numbers continue without a gap (or a person accepts the difference) | yes (`FISCAL`) | 8th (stornos for operator error are allowed until the 7th, Н-18 art. 31(4)) |
 | 3 | Paper invoices | staff scan | the office scanner into the Drive inbox; the wave 3 reader reads them | a person confirms "all paper invoices of M are scanned", and every invoice file is read (no file `new` or `unreadable`, no field waiting for a check) | yes (`PAPER_SCANNED`, `INVOICES`) | 5th |
-| 4 | Bank matching | agent proposes, person confirms | `books.suggest`, `books.apply_suggestions`, `books.match` | every bank line booked in M is fully allocated in balanced matches | yes (`BANK_MATCHED`) | 9th |
+| 4 | Bank matching | agent proposes, person confirms | `books.suggest`, `books.apply_suggestions`, `books.match` | at least one account is active in M, and every bank line booked in M is fully allocated in balanced matches | yes (`BANK_MATCHED`) | 9th |
 | 5 | Cash book | staff count; person explains | `cash.count` on the last night of M (exists); `books.match` for each cash entry taken out | a count exists for the last night of M or later, and every cash entry taken out in M is allocated (to an invoice, a documented reason, or **undocumented**) | yes (`CASH`) | 9th |
 | 6 | Undocumented expenses | owner | `books.match` with reason `undocumented` (step 5), then reviewed in `monthend.pnl` | the owner confirms the month's undocumented expenses | yes (`UNDOCUMENTED_REVIEWED`) | 9th |
-| 7 | Shifts | manager | shifts (exist): people and fixed times | every night of M with mirrored sales has its shifts with people, every shift of M has fixed times, and (when a journal device was active) a person has confirmed its nights by a waiver; labour findings are reported, not blocking (ruling 14) | yes (`SHIFTS`) | 5th |
+| 7 | Shifts | manager | shifts (exist): people and fixed times | at least one shift of M has a person, every night of M with mirrored sales has its shifts with people, every shift of M has fixed times, and (when a journal device was active) a person has confirmed its nights by a waiver; labour findings are reported, not blocking (ruling 14) | yes (`SHIFTS`) | 5th |
 | 8 | Profit and loss | computed | `monthend.pnl` | always available; final once the month is closed | no | - |
 | 9 | Close | owner | `monthend.close` | all blocking steps done or waived, and not before the 8th of M+1 | - | 10th |
 | 10 | Package | pack program, then a person | `monthend.export` per part, assembled by the pack program (section 12) | the package is built from the closed month; a person sends it and confirms | no (`PACKAGE_SENT`, after closing) | 10th |
@@ -560,6 +560,9 @@ Full notes with every link are in the design's scratch notes (not in the reposit
 14. **Labour findings never block the close.** Past rest, medical or register findings cannot be fixed after the
     fact, and the only way to clear them would be to change the records. They stay in `labour.report` and the
     notifications; the close needs only staffed nights with confirmed times (question 17).
+15. **Nothing is done by absence.** A step whose records cannot exist yet (no bank account, no fiscal device active in
+    M, no shift with a person in M) is open and says what to register, never `done`; a person may still waive it
+    (close.md 5.4, 6.2). No notification kind is added for it.
 
 ## 15. Open questions for the owner (each with a recommendation)
 

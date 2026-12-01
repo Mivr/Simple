@@ -24,6 +24,7 @@ static void add_night(const monthcheck_scope_t *scope, int32_t night, monthcheck
     monthcheck_tally_t tally;
     tally_night(scope->inputs, night, &tally);
     out->pay_cents += tally.pay_cents;
+    out->staffed += tally.staffed;
     if (tally.staffed == 0 && night_has_receipts(scope->inputs->sales, night)) {
         if (out->unstaffed_night == 0) out->unstaffed_day = night;
         out->unstaffed_night++;
@@ -68,6 +69,8 @@ bool monthcheck_item_shifts(const monthcheck_scope_t *scope, monthcheck_item_t *
         monthcheck_open(item, MONTHCHECK_CODE_TIMES_NOT_FIXED, 0);
         item->day = staffing.unfixed_day;
         item->count = staffing.unfixed;
+    } else if (staffing.staffed == 0) {
+        monthcheck_not_set_up(scope, MONTHCHECK_CODE_NO_SHIFT, item);
     } else if (monthcheck_unmirrored_device(scope, &device)) {
         monthcheck_open(item, MONTHCHECK_CODE_UNSEEN_NIGHTS, device);
     }

@@ -46,11 +46,20 @@ static void keep_first(monthcheck_item_t *item, const monthcheck_item_t *gap) {
     item->amount_cents = gap->amount_cents;
 }
 
+bool monthcheck_any_account(const monthcheck_scope_t *scope) {
+    uint8_t account;
+    for (account = 1; bankbook_account(scope->inputs->bankbook, account) != NULL; account++) {
+        if (account_active(scope, account)) return true;
+    }
+    return false;
+}
+
 bool monthcheck_item_statements(const monthcheck_scope_t *scope, monthcheck_item_t *item) {
     monthcheck_item_t gap;
     bool used_waiver = false;
     uint8_t account;
     if (scope->inputs->bankbook == NULL || scope->inputs->monthend == NULL) return false;
+    if (!monthcheck_any_account(scope)) monthcheck_not_set_up(scope, MONTHCHECK_CODE_NO_ACCOUNT, item);
     for (account = 1; bankbook_account(scope->inputs->bankbook, account) != NULL; account++) {
         if (!monthcheck_account_failing(scope, account, &gap)) continue;
         if (monthcheck_waived(scope, MONTHEND_ITEM_STATEMENTS, account, MONTHEND_REPORT_BOTH)) {
