@@ -12,7 +12,13 @@ enum {
     DAYS_FROM_YEAR_ZERO_TO_1970 = 719468,
     DAYS_PER_ERA = 146097,
     EPOCH_WEEKDAY_FROM_SUNDAY = 4,
-    DAYS_PER_WEEK = 7
+    DAYS_PER_WEEK = 7,
+    EPOCH_WEEKDAY_FROM_MONDAY = 3,
+    FIRST_DAY_OF_2000 = 10957,
+    LAST_DAY_OF_2099 = 47481,
+    FIRST_MONTH_YEAR = 2000,
+    LAST_MONTH_YEAR = 2099,
+    MONTH_TEXT_BYTES = 7
 };
 
 static const int64_t LAST_UTC = ((int64_t)LAST_DAY + 1) * SECONDS_PER_DAY - 1;
@@ -185,4 +191,73 @@ size_t eutime_day_to_text(int32_t day, char *out, size_t cap) {
     out[7] = '-';
     write_digits(out + 8, 2, c.day);
     return EUTIME_DAY_TEXT_BYTES;
+}
+
+static bool in_2000_to_2099(int32_t day) {
+    return day >= FIRST_DAY_OF_2000 && day <= LAST_DAY_OF_2099;
+}
+
+int32_t eutime_month_first(int32_t day) {
+    if (!in_2000_to_2099(day)) {
+        return 0;
+    }
+    return day - civil_from_day(day).day + 1;
+}
+
+int32_t eutime_month_days(int32_t month_first) {
+    civil_t date;
+    if (!in_2000_to_2099(month_first)) {
+        return 0;
+    }
+    date = civil_from_day(month_first);
+    return days_in_month(date.year, date.month);
+}
+
+int32_t eutime_month_next(int32_t month_first) {
+    int32_t first = eutime_month_first(month_first);
+    if (first == 0) {
+        return 0;
+    }
+    return first + eutime_month_days(first);
+}
+
+int32_t eutime_weekday(int32_t day) {
+    if (!in_2000_to_2099(day)) {
+        return 0;
+    }
+    return (day + EPOCH_WEEKDAY_FROM_MONDAY) % DAYS_PER_WEEK;
+}
+
+int32_t eutime_week_monday(int32_t day) {
+    if (!in_2000_to_2099(day)) {
+        return 0;
+    }
+    return day - eutime_weekday(day);
+}
+
+bool eutime_month_from_text(core_str_t text, int32_t *month_first) {
+    civil_t month = {0, 0, 1};
+    if (month_first == NULL || text.ptr == NULL || text.len != MONTH_TEXT_BYTES || text.ptr[4] != '-') {
+        return false;
+    }
+    if (!read_digits(text.ptr, 4, &month.year) || !read_digits(text.ptr + 5, 2, &month.month)) {
+        return false;
+    }
+    if (month.year < FIRST_MONTH_YEAR || month.year > LAST_MONTH_YEAR || month.month < 1 || month.month > 12) {
+        return false;
+    }
+    *month_first = day_from_civil(month);
+    return true;
+}
+
+size_t eutime_month_to_text(int32_t month_first, char *out, size_t cap) {
+    civil_t month;
+    if (out == NULL || cap < MONTH_TEXT_BYTES || !in_2000_to_2099(month_first)) {
+        return 0;
+    }
+    month = civil_from_day(month_first);
+    write_digits(out, 4, month.year);
+    out[4] = '-';
+    write_digits(out + 5, 2, month.month);
+    return MONTH_TEXT_BYTES;
 }

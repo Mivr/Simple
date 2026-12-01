@@ -17,6 +17,13 @@ A day is a count of days since 1970-01-01 (`int32_t`); day 0 is 1970-01-01 and d
 | `eutime_local_to_utc(day, second_of_day, base)` | the UTC instant of that local wall time | `local_test` |
 | `eutime_day_from_text(text, &day)` | true and `*day` set for exactly `YYYY-MM-DD` | `text_test` |
 | `eutime_day_to_text(day, out, cap)` | writes 10 bytes, no NUL, returns 10 | `text_test` |
+| `eutime_month_first(day)` | the first day of the month that contains `day` | `month_test` |
+| `eutime_month_next(month_first)` | the first day of the following month | `month_test` |
+| `eutime_month_days(month_first)` | the number of days in the month, 28 to 31 | `month_test` |
+| `eutime_weekday(day)` | 0 Monday, 1 Tuesday .. 6 Sunday | `week_test` |
+| `eutime_week_monday(day)` | the Monday on or before `day`, at most 6 days earlier | `week_test` |
+| `eutime_month_from_text(text, &month_first)` | true and `*month_first` set for exactly `YYYY-MM` | `month_text_test` |
+| `eutime_month_to_text(month_first, out, cap)` | writes 7 bytes `YYYY-MM`, no NUL, returns 7 | `month_text_test` |
 
 `eutime_local_to_utc`:
 
@@ -26,6 +33,24 @@ A day is a count of days since 1970-01-01 (`int32_t`); day 0 is 1970-01-01 and d
 - `second_of_day` outside `0 .. 86399` is allowed and simply adds to the day.
 
 A night is 23 hours long when it contains the March switch and 25 hours when it contains the October switch.
+
+## Months and weeks
+
+The month and week functions take local days of the years 2000 to 2099 only: day 10957 (2000-01-01) to day 47481
+(2099-12-31). A day outside that range gives 0 from all five, and `eutime_weekday` of such a day is therefore 0
+like a Monday: check the range first where it matters.
+
+- `eutime_month_next` and `eutime_month_days` accept any day of the month, not only its first day, and answer for
+  the month that contains it.
+- Results may fall just outside the range: `eutime_month_next` of December 2099 is 47482 (2100-01-01), and
+  `eutime_week_monday` of 2000-01-01 or 2000-01-02 is 10952 (1999-12-27). Both are ordinary eutime days.
+- A month is a calendar month of local days; a week runs Monday to Sunday.
+- `eutime_month_from_text` accepts exactly 7 bytes `YYYY-MM`: ASCII digits, `-` at offset 4, month 01 to 12,
+  year 2000 to 2099. Anything else (other length, sign, space, other separator, month 00 or 13, 1999-12,
+  2100-01, a NULL `month_first` or a NULL text pointer) returns false and leaves `*month_first` untouched. It
+  reads only `text.len` bytes.
+- `eutime_month_to_text` writes the month of any day in the range, so a mid-month day prints its month. It
+  returns 0 and writes nothing when `out` is NULL, `cap < 7`, or the day is outside the range.
 
 ## Text
 
@@ -50,8 +75,8 @@ The results below are defined and tested so that no input crashes or overflows; 
 ## Layout
 
 - `eutime.h`: the public interface.
-- `src/eutime.c`: civil-date arithmetic (days from and to year, month, day), the summer window, the conversions
-  and the text form.
+- `src/eutime.c`: civil-date arithmetic (days from and to year, month, day), the summer window, the conversions,
+  the text form, months and weeks.
 - `tests/`: one test binary per area; `eufx.c` holds helpers shared by the time tests. Expected switch instants
   for 1970, 2000, 2018 (last Sunday 25 March), 2024 (31 March), 2026, 2029, 2100 (31 October) and 2199 are
   literal UTC seconds computed independently; the rule was also cross-checked against the tz database for
