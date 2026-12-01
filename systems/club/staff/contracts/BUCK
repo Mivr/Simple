@@ -1,4 +1,4 @@
-load("@gate//rules:c.bzl", "c_library")
+load("@gate//rules:c.bzl", "c_library", "c_test")
 
 c_library(
     name = "contracts",
@@ -20,3 +20,56 @@ c_library(
     ],
     visibility = ["PUBLIC"],
 )
+
+c_library(
+    name = "cfx",
+    srcs = ["tests/cfx.c", "tests/cfx_make.c"],
+    headers = ["tests/cfx.h"],
+    deps = [
+        "//lib/fmt/eutime:eutime",
+        "//systems/club/books/fiscal:fiscal",
+        "//systems/club/calendar/cal:cal",
+        "//systems/club/money/sales:sales",
+        "//systems/club/people/people:people",
+        "//systems/club/staff/shifts:shifts",
+    ],
+    exported_deps = [
+        ":contracts",
+        "//systems/club/base/hub:hub",
+        "//systems/club/notify/alerts:alerts",
+    ],
+)
+
+c_test(name = "contracts_layout_test", srcs = ["tests/contracts_layout_test.c"], deps = [":cfx"])
+
+c_test(name = "contracts_time_test", srcs = ["tests/contracts_time_test.c"], deps = [":cfx"])
+
+c_test(name = "contracts_react_test", srcs = ["tests/contracts_react_test.c"], deps = [":cfx"])
+
+c_test(name = "contracts_schedule_test", srcs = ["tests/contracts_schedule_test.c"], deps = [":cfx"])
+
+c_test(
+    name = "contracts_capacity_test",
+    srcs = ["tests/contracts_capacity_test.c"],
+    deps = [":cfx", "//lib/fmt/eutime:eutime"],
+)
+
+c_test(name = "contracts_findings_test", srcs = ["tests/contracts_findings_test.c"], deps = [":cfx"])
+
+c_test(
+    name = "contracts_week_test",
+    srcs = ["tests/contracts_week_test.c"],
+    deps = [":cfx", "//lib/fmt/eutime:eutime"],
+)
+
+c_test(name = "contracts_month_test", srcs = ["tests/contracts_month_test.c"], deps = [":cfx"])
+
+c_test(name = "contracts_coverage_test", srcs = ["tests/contracts_coverage_test.c"], deps = [":cfx"])
+
+c_test(
+    name = "contracts_watch_test",
+    srcs = ["tests/contracts_watch_test.c"],
+    deps = [":cfx", "//lib/fmt/eutime:eutime"],
+)
+
+c_test(name = "contracts_replay_test", srcs = ["tests/contracts_replay_test.c"], deps = [":cfx"])
