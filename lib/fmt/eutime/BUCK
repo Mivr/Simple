@@ -23,3 +23,7 @@ c_test(name = "local_test", srcs = ["tests/local_test.c", "tests/eufx.c"], deps 
 c_test(name = "night_test", srcs = ["tests/night_test.c", "tests/eufx.c"], deps = _TEST_DEPS)
 
 c_test(name = "text_test", srcs = ["tests/text_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "month_test", srcs = ["tests/month_test.c", "tests/eufx.c"], deps = _TEST_DEPS)
+
+c_test(name = "week_test", srcs = ["tests/week_test.c", "tests/eufx.c"], deps = _TEST_DEPS)
