@@ -127,7 +127,8 @@ typedef enum {
     SIMFS_FAULT_FSYNC_IO,
     SIMFS_FAULT_RENAME_IO,
     SIMFS_FAULT_TORN_APPEND,
-    SIMFS_FAULT_CRASH
+    SIMFS_FAULT_CRASH,
+    SIMFS_FAULT_DIE
 } simfs_fault_kind_t;
 
 typedef struct {
@@ -153,6 +154,8 @@ ports_kfs_t simfs_port(simfs_t *fs);
 /* Arms one fault (see "Faults"). Returns false and arms nothing for NULL fs or f, an uninitialised fs, an
  * unknown kind, or arg == 0 for FSYNC_IO, RENAME_IO, CRASH. */
 bool simfs_fault(simfs_t *fs, const simfs_fault_t *f);
+
+bool simfs_revive(simfs_t *fs);
 
 /* Total steps / fsync steps attempted since simfs_init (see "Steps"). 0 for NULL or uninitialised fs.
  * A crash point does not reset them. */
