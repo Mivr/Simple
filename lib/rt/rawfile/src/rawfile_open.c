@@ -37,15 +37,17 @@ static rawfile_rc find_or_create(const rawfile_open_args *args, rawfile_opened *
     return result;
 }
 
-static rawfile_rc read_header(const rawfile_open_args *args, uint64_t size, uint32_t *group_max, uint64_t *value) {
+static rawfile_rc read_header(rawfile_walk_state *walk, uint32_t *group_max, uint64_t *value) {
+    const rawfile_open_args *args = walk->args;
     size_t got = 0;
     ports_kfs_err_t err;
-    if (size < RAWFILE_HEADER_BYTES) return RAWFILE_CORRUPT;
+    if (walk->size < RAWFILE_HEADER_BYTES) return RAWFILE_CORRUPT;
     err = args->files.ops->read_at(args->files.ctx, args->name, 0, args->buffer, RAWFILE_HEADER_BYTES, &got);
     if (err != PORTS_KFS_OK) return rawfile_rc_of(err);
     if (got != RAWFILE_HEADER_BYTES) return RAWFILE_IO;
     if (!rawfile_header_check(args->buffer, group_max, value)) return RAWFILE_CORRUPT;
     if (args->buffer_bytes < (uint64_t)*group_max + RAWFILE_COMMIT_BYTES) return RAWFILE_ARG;
+    walk->header_crc = rawfile_crc32c(args->buffer, RAWFILE_HEADER_BYTES);
     return RAWFILE_OK;
 }
 
@@ -67,11 +69,11 @@ static void start_walk(rawfile_walk_state *walk, uint32_t group_max, uint64_t va
 }
 
 static rawfile_rc open_file(rawfile *file, const rawfile_open_args *args, rawfile_opened *opened) {
-    rawfile_walk_state walk = {file, args, opened, 0, 0, 0, 0, 0};
+    rawfile_walk_state walk = {file, args, opened, 0, 0, 0, 0, 0, 0};
     uint32_t group_max = 0;
     uint64_t value = 0;
     rawfile_rc result = find_or_create(args, opened, &walk.size);
-    if (result == RAWFILE_OK) result = read_header(args, walk.size, &group_max, &value);
+    if (result == RAWFILE_OK) result = read_header(&walk, &group_max, &value);
     if (result != RAWFILE_OK) return result;
     start_walk(&walk, group_max, value);
     result = rawfile_walk(&walk);

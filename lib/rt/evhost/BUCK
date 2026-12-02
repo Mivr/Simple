@@ -89,4 +89,6 @@ c_test(name = "evhost_crash_die_test", srcs = ["tests/evhost_crash_die_test.c"],
 
 c_test(name = "evhost_crash_point_test", srcs = ["tests/evhost_crash_point_test.c"], deps = _DEPS)
 
+c_test(name = "evhost_cut_test", srcs = ["tests/evhost_cut_test.c"], deps = _DEPS + ["//lib/rt/evreplay:evreplay"])
+
 c_fuzz(name = "evhost_fuzz", srcs = ["tests/evhost_fuzz.c"], deps = _DEPS)

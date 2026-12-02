@@ -6,7 +6,7 @@
 #include "ctest/ctest.h"
 #include "lib/rt/evhost/tests/kit.h"
 
-enum { PAIR_FLOOR = 38024, PAIR_STEP_MARK = 104656, PAIR_PUSH_MARK = 116944 };
+enum { PAIR_FLOOR = 104704, PAIR_STEP_MARK = 171336, PAIR_PUSH_MARK = 183624 };
 
 static void open_pair(ctest_t *test) {
     kit_reset();

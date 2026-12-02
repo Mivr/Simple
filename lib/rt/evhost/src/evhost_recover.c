@@ -16,7 +16,7 @@ static const evhost_rc FILE_RESULTS[] = {
     [RAWFILE_OK] = EVHOST_OK,          [RAWFILE_END] = EVHOST_IO,       [RAWFILE_ARG] = EVHOST_GROUP,
     [RAWFILE_MISSING] = EVHOST_IO,     [RAWFILE_IO] = EVHOST_IO,        [RAWFILE_NO_SPACE] = EVHOST_NO_SPACE,
     [RAWFILE_CORRUPT] = EVHOST_CORRUPT, [RAWFILE_REFUSED] = EVHOST_IO,  [RAWFILE_CLOSED] = EVHOST_IO,
-    [RAWFILE_POISONED] = EVHOST_POISONED, [RAWFILE_DAMAGED] = EVHOST_DAMAGED,
+    [RAWFILE_POISONED] = EVHOST_POISONED, [RAWFILE_DAMAGED] = EVHOST_DAMAGED, [RAWFILE_UNSAVED] = EVHOST_UNSAVED,
 };
 
 static const evhost_rc LINK_RESULTS[] = {
@@ -101,6 +101,8 @@ evhost_rc evhost_recover(evhost *host, evhost_report *report) {
     rawfile_rc result = rawfile_open(&host->file, &args, &opened);
     report->file = result;
     report->torn_bytes = opened.torn_bytes;
+    report->saved = opened.saved;
+    report->saved_at = opened.saved_at;
     memset(host->area, 0, host->area_cap);
     if (result == RAWFILE_REFUSED) return walk.result;
     return evhost_file_failure(result);

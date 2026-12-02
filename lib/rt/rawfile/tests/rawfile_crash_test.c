@@ -5,7 +5,13 @@
 #include "lib/rt/rawfile/rawfile.h"
 #include "lib/rt/rawfile/tests/rawfile_fixture.h"
 
-enum { GROUP_RECORDS = 3, GROUP_BYTES = GROUP_RECORDS * FIXTURE_EVENT_BYTES, OLD_END = 64 + 2 * (72 + 40) };
+enum {
+    GROUP_RECORDS = 3,
+    GROUP_BYTES = GROUP_RECORDS * FIXTURE_EVENT_BYTES,
+    OLD_END = 64 + 2 * (72 + 40),
+    SAVE_STEPS = 3 + 2,
+    CUT_STEPS = 2
+};
 
 static rawfile g_file;
 static fixture_visits g_visits;
@@ -119,7 +125,7 @@ static void t_cut_die_cuts_again(ctest_t *test) {
     uint64_t step;
     for (step = 1; step <= 2; step++) {
         CHECK(test, make_torn_file());
-        CHECK(test, fixture_fault(SIMFS_FAULT_DIE, step));
+        CHECK(test, fixture_fault(SIMFS_FAULT_DIE, SAVE_STEPS + step));
         CHECK_EQ_U64(test, reopen_fresh(false, &opened), RAWFILE_IO);
         CHECK(test, !rawfile_is_open(&g_file));
         CHECK(test, simfs_revive(fixture_fs()));
@@ -152,7 +158,7 @@ static void t_writable_open_cuts_a_torn_tail_with_one_truncate(ctest_t *test) {
     CHECK(test, make_torn_file());
     steps = simfs_steps(fixture_fs());
     CHECK_EQ_U64(test, reopen_fresh(false, &opened), RAWFILE_OK);
-    CHECK_EQ_U64(test, simfs_steps(fixture_fs()), steps + 2);
+    CHECK_EQ_U64(test, simfs_steps(fixture_fs()), steps + SAVE_STEPS + CUT_STEPS);
     CHECK_EQ_U64(test, opened.torn_bytes, FIXTURE_EVENT_BYTES + 20);
     CHECK_EQ_U64(test, fixture_commit(&g_file, 3, 1), RAWFILE_OK);
     CHECK_EQ_U64(test, reopen_fresh(false, &opened), RAWFILE_OK);

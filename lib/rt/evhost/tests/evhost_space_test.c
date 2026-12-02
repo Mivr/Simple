@@ -7,15 +7,15 @@
 #include "lib/rt/evhost/tests/kit.h"
 
 enum {
-    PAIR_FLOOR = 38024,
-    PAIR_STEP_MARK = 104656,
-    PAIR_PUSH_MARK = 116944,
+    PAIR_FLOOR = 104704,
+    PAIR_STEP_MARK = 171336,
+    PAIR_PUSH_MARK = 183624,
     DEMO_GROUP_BYTES = 131072,
     DEMO_BLOCK_BYTES = 4096,
     DEMO_RESERVE_BYTES = 65536,
-    DEMO_FLOOR = 59528,
-    DEMO_STEP_MARK = 198832,
-    DEMO_PUSH_MARK = 264368
+    DEMO_FLOOR = 198880,
+    DEMO_STEP_MARK = 338184,
+    DEMO_PUSH_MARK = 403720
 };
 
 static evhost_config config;

@@ -10,10 +10,11 @@ enum {
     DEMO_GROUP_BYTES = 131072,
     DEMO_BLOCK_BYTES = 4096,
     DEMO_RESERVE_BYTES = 65536,
-    DEMO_STEP_MARK = 198832,
-    DEMO_PUSH_MARK = 264368,
+    DEMO_STEP_MARK = 338184,
+    DEMO_PUSH_MARK = 403720,
     HEADER_BYTES = 16,
     COMMIT_BYTES = 40,
+    CUT_HEAD_BYTES = 48,
     SEEN_CAP = 16,
     GARBAGE = 0x5A,
     LOW_FREE = 8,
@@ -193,7 +194,8 @@ static uint64_t slack_of(const evhost_config *built) {
 static uint64_t floor_of(const evhost_config *built) {
     const ev_application *application = built->application;
     uint64_t slack = slack_of(built);
-    uint64_t total = HEADER_BYTES + RAWFILE_MAX_BODY_BYTES + COMMIT_BYTES + slack;
+    uint64_t cut = CUT_HEAD_BYTES + built->group_bytes + COMMIT_BYTES + slack;
+    uint64_t total = cut + HEADER_BYTES + RAWFILE_MAX_BODY_BYTES + COMMIT_BYTES + slack;
     for (uint16_t system = 0; system < application->system_count; system++) {
         total += application->systems[system]->step_bytes + COMMIT_BYTES + slack;
     }

@@ -5,6 +5,7 @@
 #include <string.h>
 
 #include "lib/rt/rawfile/rawfile.h"
+#include "lib/rt/rawfile/tests/rawfile_side.h"
 #include "lib/sim/simfs/simfs.h"
 #include "lib/sim/simrng/simrng.h"
 
@@ -63,6 +64,10 @@ static uint8_t take(fuzz_input *input) {
 
 static core_str_t file_name(void) {
     return core_str_from_cstr("fuzz");
+}
+
+static core_str_t side_name(void) {
+    return core_str_from_cstr("fuzz.cut");
 }
 
 static bool remember(void *context, const rawfile_record *record) {
@@ -225,6 +230,12 @@ static void require_unchanged(size_t before) {
     require(file_bytes(g_after, &after) && after == before && memcmp(g_image, g_after, before) == 0);
 }
 
+static bool side_present(void) {
+    ports_kfs_t port = simfs_port(&g_fs);
+    size_t size = 0;
+    return port.ops->read_all(port.ctx, side_name(), NULL, 0, &size) != PORTS_KFS_E_NOT_FOUND;
+}
+
 static void check_opens(void) {
     rawfile_opened looked;
     rawfile_opened opened;
@@ -234,11 +245,15 @@ static void check_opens(void) {
     result = open_file(true, &g_first, &looked);
     require(result == RAWFILE_OK || result == RAWFILE_CORRUPT);
     require_unchanged(before);
+    require(side_snapshot(simfs_port(&g_fs), file_name()));
     require(open_file(false, &g_second, &opened) == result && same_seen(&g_first, &g_second));
+    require(side_keeps_every_byte(simfs_port(&g_fs), file_name(), side_name()));
     if (result != RAWFILE_OK) {
         require_unchanged(before);
+        require(!side_present());
         return;
     }
+    require(opened.saved == (opened.torn_bytes > 0) && opened.saved_at == 0 && side_present() == opened.saved);
     require(opened.torn_bytes == looked.torn_bytes && opened.end == looked.end && opened.end + opened.torn_bytes == before);
     require_cursor_reads(&g_second);
     require(open_file(false, &g_first, &looked) == RAWFILE_OK && looked.torn_bytes == 0 && looked.end == opened.end);

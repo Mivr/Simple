@@ -69,13 +69,17 @@ static bool tail_has_commit_frame(const rawfile_walk_state *walk, uint32_t left)
     return false;
 }
 
+static bool longer_than_a_first_group(const rawfile_walk_state *walk, uint64_t left) {
+    return walk->start == RAWFILE_HEADER_BYTES && left > RAWFILE_FIRST_GROUP_MAX;
+}
+
 static rawfile_rc tail_verdict(rawfile_walk_state *walk, uint64_t left) {
-    const rawfile_open_args *args = walk->args;
     if (left > (uint64_t)walk->file->group_max + RAWFILE_COMMIT_BYTES) return RAWFILE_CORRUPT;
     if (tail_has_commit_frame(walk, (uint32_t)left)) return RAWFILE_CORRUPT;
+    if (longer_than_a_first_group(walk, left)) return RAWFILE_CORRUPT;
     walk->opened->torn_bytes = left;
-    if (args->read_only) return RAWFILE_OK;
-    return rawfile_rc_of(args->files.ops->truncate(args->files.ctx, args->name, walk->start));
+    if (walk->args->read_only) return RAWFILE_OK;
+    return rawfile_cut(walk, walk_group_bytes(walk), left);
 }
 
 static rawfile_rc walk_step(rawfile_walk_state *walk, bool *more) {
