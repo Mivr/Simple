@@ -4,8 +4,8 @@
 systems' states, writes an OPEN group, delivers the last step group's outlets again, writes a start group, and then
 runs groups of steps, one per `evhost_run`, from the driver's inputs (the inboxes) and from routed records (the link
 cursors). It allocates nothing: every byte it uses is the caller's `memory`, tables and scratch, and the host value
-itself, which users declare `static`. `evhost.h` is a byte-for-byte copy of section 3.10 of
-`plan/wave5/runtime.md`.
+itself, which users declare `static`. `evhost.h` is section 3.10 of
+`plan/wave5/runtime.md` with the marked block of "The space figures" appended.
 
 Source files, by concern:
 
@@ -20,7 +20,7 @@ Source files, by concern:
 | `src/evhost_finish.c` | commit, refold, delivery, refusal count |
 | `src/evhost_run.c` | `evhost_run`: free space, readiness, the order rule |
 | `src/evhost_push.c` | `evhost_push` |
-| `src/evhost_query.c` | close, fail, `evhost_set_blobs`, the accessors |
+| `src/evhost_query.c` | close, fail, `evhost_set_blobs`, the accessors, `evhost_space_read` |
 
 System numbers: `evhost_input.system`, `evhost_delivery.system` and `report.system` are system indices, 0-based, in
 the order of `application->systems`. The file stores numbers (index + 1).
@@ -49,6 +49,24 @@ the group area last.
 Free space is read with `files.free_bytes` at open (step 7 below) and at the start of every `evhost_run`; a push
 compares with the last reading. The demo (group 131,072, block 4,096, reserve 65,536) gives F 59,528, S 198,832,
 P 264,368, which `space_marks_reproduce_the_demo_figures` checks.
+
+## The space figures: `evhost_space_read`
+
+`bool evhost_space_read(const evhost *host, evhost_space *space)` copies `free_bytes` (the last reading), `step_mark`
+(`S`) and `push_mark` (`P`) into `*space`. It reads no port and changes nothing: a failing `files.free_bytes` cannot
+reach it. The reading it copies is the one of open step 7, then the one taken at the start of every `evhost_run`,
+idle runs and runs that answer `EVHOST_LOW_SPACE` included (a run inside `deliver` is `EVHOST_ARG` and takes none).
+
+It answers true on an open host, from the OPEN group on: during redelivery, where the reading is the one of step 7,
+and inside `deliver`, where it is the reading of the run that is delivering. It is false, with `*space` zeroed, for a
+NULL host or `space` (nothing is written through a NULL pointer), before `evhost_open`, after a failed open (also one
+that fails in redelivery or the start group), after `evhost_close` and after any run that closes the host.
+
+The figures are those the host compares: `evhost_push` answers `EVHOST_FULL` for space exactly when
+`free_bytes < push_mark` (after its argument, kind and payload checks), and `evhost_run` answers `EVHOST_LOW_SPACE`
+exactly when something is ready and `free_bytes < step_mark`; with nothing ready it is `EVHOST_IDLE` whatever the
+space. This is how the driver loop reports low space: it reads `free_bytes < push_mark` here in the same turn,
+without a push or a port call.
 
 ## The open sequence
 

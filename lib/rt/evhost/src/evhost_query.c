@@ -60,3 +60,13 @@ const void *evhost_state(const evhost *host, uint16_t system, uint16_t selector,
     if (!evhost_is_open(host)) return NULL;
     return evplan_state(&host->plan, system, selector, bytes);
 }
+
+bool evhost_space_read(const evhost *host, evhost_space *space) {
+    if (space == NULL) return false;
+    memset(space, 0, sizeof *space);
+    if (!evhost_is_open(host)) return false;
+    space->free_bytes = host->free_bytes;
+    space->step_mark = host->step_mark;
+    space->push_mark = host->push_mark;
+    return true;
+}
