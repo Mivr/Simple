@@ -60,6 +60,6 @@ c_test(name = "mcpwrap_answer_test", srcs = ["tests/mcpwrap_answer_test.c"], dep
 
 c_test(name = "mcpwrap_args_test", srcs = ["tests/mcpwrap_args_test.c"], deps = _TEST_DEPS)
 
-c_test(name = "mcpwrap_sizes_test", srcs = ["tests/mcpwrap_sizes_test.c"], deps = _TEST_DEPS)
+c_test(name = "mcpwrap_sizes_test", srcs = ["tests/mcpwrap_sizes_test.c"], deps = _TEST_DEPS + ["//lib/fmt/httproute:httproute"])
 
 c_fuzz(name = "mcpwrap_fuzz", srcs = ["tests/mcpwrap_fuzz.c"], deps = _TEST_DEPS)

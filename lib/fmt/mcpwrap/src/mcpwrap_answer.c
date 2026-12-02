@@ -32,7 +32,7 @@ static bool out_usable(const mcpwrap_out *out) {
 }
 
 static bool reply_usable(const mcpwrap_server *server, const mcpwrap_reply *reply) {
-    if (!text_readable(reply->id) || !text_readable(reply->text) || reply->family >= server->server.n_families) {
+    if (!text_readable(reply->id_text) || !text_readable(reply->text) || reply->family >= server->server.n_families) {
         return false;
     }
     return reply->action < server->server.families[reply->family].n_actions;
@@ -90,7 +90,7 @@ static bool request_built(const mcpwrap_server *server, const mcpwrap_reply *rep
     const json_value_t *identity = NULL;
     json_writer_t writer;
     json_type_t kind = JSON_NONE;
-    if (json_parse(out->arena, reply->id, NULL, &identity, NULL) != JSON_OK || !json_w_init(&writer, out->args)) {
+    if (json_parse(out->arena, reply->id_text, NULL, &identity, NULL) != JSON_OK || !json_w_init(&writer, out->args)) {
         return false;
     }
     kind = json_type(identity);

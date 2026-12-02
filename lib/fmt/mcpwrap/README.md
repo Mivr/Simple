@@ -19,12 +19,12 @@ Contract: `plan/wave5/host.md` section 4.10 (the header, byte for byte), D8, the
 |---|---|
 | `mcpwrap_server` | The `mcp_server_t` view with its own arrays: at most 80 toolsets, 160 tools, 24 families, 192 actions. The caller fills `server` so that `server.toolsets` is `toolsets`, `server.families` is `families`, every toolset's `tools` is a run inside `tools` and every family's `actions` a run inside `actions` |
 | `mcpwrap_bind(server)` | Points every one of the 160 tools' `call` and the `admit` hook at the wrapper's functions, and every toolset's `ctx` and `admit_ctx` at `server->work`. Route and answer bind again before they run, so a caller cannot forget it; NULL does nothing |
-| `mcpwrap_route(server, in, out)` | The first pass, below. `MCPWRAP_ANSWERED`: `out->body` and `out->status` are the answer. `MCPWRAP_CALL`: a resolved `tools/call`, described in `out`. `MCPWRAP_FAILED`: `out->status` is `{500, false}` and `out->body` empty, which is what `mcp_handle` returning false gives; the caller answers the bare 500 as `route.c` does today |
+| `mcpwrap_route(server, request, out)` | The first pass, below. `MCPWRAP_ANSWERED`: `out->body` and `out->status` are the answer. `MCPWRAP_CALL`: a resolved `tools/call`, described in `out`. `MCPWRAP_FAILED`: `out->status` is `{500, false}` and `out->body` empty, which is what `mcp_handle` returning false gives; the caller answers the bare 500 as `route.c` does today |
 | `mcpwrap_answer(server, reply, out)` | The second pass, below. True: `out->body` and `out->status` are the answer. False: `{500, false}`, body empty, the bare 500 |
 | `mcpwrap_bad_id(out)` | Writes into `out->body` (emptied first) `{"jsonrpc":"2.0","id":null,"error":{"code":-32600,"message":"Invalid Request"}}` with `{400, true}`: byte for byte what `mcp_handle` answers to an invalid request (the test compares it with `mcp_handle`'s answer to `[]`). False, with `{500, false}`, when `out` or its body is NULL, the body has overflowed or is too small |
 
-`out->arena`, `out->text`, `out->body`, `out->args` and `out->id` are the caller's. Route needs all five; answer needs
-all but `id` (it may be NULL). Every buffer must be fresh (initialised by `core_buf_init`, empty, not overflowed), as
+`out->arena`, `out->text`, `out->body`, `out->args` and `out->id_text` are the caller's. Route needs all five; answer needs
+all but `id_text` (it may be NULL). Every buffer must be fresh (initialised by `core_buf_init`, empty, not overflowed), as
 `mcp_handle` requires; one that is not, a NULL argument or a view that breaks the rule of the first row makes route
 `MCPWRAP_FAILED` and answer false. The arena is rewound to where it was on every return.
 
@@ -32,7 +32,7 @@ all but `id` (it may be NULL). Every buffer must be fresh (initialised by `core_
 
 1. Check the arguments, the buffers and the view; bind; set `server->work` to the route phase and `out->toolset`,
    `tool`, `family`, `action` to `UINT16_MAX`.
-2. `mcp_handle(&server->server, in, out->arena, out->text, out->body, &out->status)`. Its admit hook records
+2. `mcp_handle(&server->server, request, out->arena, out->text, out->body, &out->status)`. Its admit hook records
    `toolset` and `tool` in `out` and admits; its tool function marks the call as captured, `json_write`s the arguments
    object it is given into `out->args` and returns true with an empty text.
 3. `mcp_handle` returned false: `MCPWRAP_FAILED`.
@@ -43,7 +43,7 @@ all but `id` (it may be NULL). Every buffer must be fresh (initialised by `core_
    in its toolset).
 6. The body is parsed again into the arena and its `id` member written by `json_write` into a 258-byte buffer on the
    stack. Above 256 bytes (`MCPWRAP_ID_MAX`), the answer is `mcpwrap_bad_id`'s, `MCPWRAP_ANSWERED`. Otherwise it is
-   copied into `out->id` (`MCPWRAP_FAILED` when it does not fit).
+   copied into `out->id_text` (`MCPWRAP_FAILED` when it does not fit).
 7. The body `mcp_handle` wrote is discarded: `out->body` is emptied, `out->status` is `{0, false}`: `MCPWRAP_CALL`.
 
 ## What route returns for each kind of request
@@ -74,7 +74,7 @@ becomes pending keeps its id text.
   to the parser's limit). The bytes are not the client's bytes: whitespace is gone, `\/` is `/`, an escaped
   non-control character is raw UTF-8, a control character is `\u00xx`. None of this changes a value; nothing is
   trimmed, converted, reordered or checked.
-- `out->id`: the request's `id` as `json_write` writes it, at most 256 bytes. The answer reads it back.
+- `out->id_text`: the request's `id` as `json_write` writes it, at most 256 bytes. The answer reads it back.
 
 ### What `mcp_handle` checks before a tool runs (and so before a call is handed on)
 
@@ -92,7 +92,7 @@ Nothing else: no argument's type, presence or value is looked at (ruling K).
 ## Answer, step by step
 
 1. Check the arguments, the buffers, the view, `reply->family` and `reply->action` against the view.
-2. Parse `reply->id`; it must be one JSON string or number. Build in `out->args`
+2. Parse `reply->id_text`; it must be one JSON string or number. Build in `out->args`
    `{"jsonrpc":"2.0","id":<id>,"method":"tools/call","params":{"name":"<family>","arguments":{"action":"<action>"}}}`,
    the id written back through the writer, and, when `reply->headers.protocol_version` is present and is not one of the
    legacy versions `2025-11-25`, `2025-06-18`, `2025-03-26`, the member
@@ -108,7 +108,7 @@ Nothing else: no argument's type, presence or value is looked at (ruling K).
 An admission refusal is answered the same way, with the refusal text and `is_error`: `mcp_handle` writes a refusal and
 a tool error with the same `mcpi_write_text_result(c, true)`.
 
-`reply->text` must not lie inside `out->text`'s storage, and `reply->id` may lie anywhere (it is parsed first).
+`reply->text` must not lie inside `out->text`'s storage, and `reply->id_text` may lie anywhere (it is parsed first).
 
 ## Memory
 
@@ -118,10 +118,11 @@ a tool error with the same `mcpi_write_text_result(c, true)`.
 | `text` | nothing is written | `reply->text`, at most its capacity minus 1 |
 | `body` | today's answer to a non-call; for a call the empty-text result (about 90 bytes and the id) before it is discarded | today's answer: about `6 × text + 6 × id + 120` bytes at worst |
 | `args` | the handed-on arguments; `json_write` may write more than the client sent (an escaped control character is 6 bytes) | the built request: 195 bytes plus the id, family, action and version (92 without `_meta`) |
-| `id` | at most 256 bytes and the NUL | not used |
+| `id_text` | at most 256 bytes and the NUL | not used |
 | stack | under 512 bytes per frame (the gate's limit): a 258-byte id buffer in route, a `json_writer_t` in answer and `mcpwrap_bad_id` | |
 
-Measured at the sizes of section 2.7 (`mcpserve_scratch`: arena 1,048,576, text 32,768, body 131,072, args 65,536),
+Measured at the sizes of section 2.7 (`mcpserve_scratch`: arena 1,048,576, text 32,768, body 262,144, args 65,536,
+answer 262,400),
 tests in `tests/mcpwrap_sizes_test.c`:
 
 - A request of 61,440 bytes (the largest `http.received` body) holding one long argument is routed and answered; its
@@ -130,10 +131,12 @@ tests in `tests/mcpwrap_sizes_test.c`:
   the two parses and the rewrite, so the arena holds a call of at most 5,743 array elements (an 11,619-byte body).
   Larger ones get today's 500 `-32603` with id null in both passes alike. Today's server has the same 1 MiB arena, so
   this is not a difference a client can see.
-- The largest printable answer (32,767 bytes of text, a 256-byte id) fits the 131,072-byte body.
-- An answer whose text is mostly control bytes does not: a newline is written as 6 bytes, so the body holds at most
-  21,830 of them (id 1); a longer one makes `mcp_handle` return false in both passes alike (the bare 500). Today's body is
-  262,144 bytes and holds all 32,767; at the section's sizes this is a difference a client could see (below).
+- The largest printable answer (32,767 bytes of text, a 256-byte id) fits the 262,144-byte body, and so does the
+  largest answer of control bytes (32,767 newlines, each written as 6 bytes: about 196,700 bytes), a 200 as today.
+- A body of exactly 262,143 bytes (a `tools/list` of one tool with a long description) is answered by route; one
+  byte more makes `mcp_handle` return false, so route is `MCPWRAP_FAILED`, as one pass returns false, the bare 500.
+  The 262,143-byte body and the head `httproute_write_json` writes fit the 262,400-byte answer buffer (the head is
+  under 256 bytes); an answer buffer one byte shorter than that answer is refused.
 - Every arena size from 0 to 12,288 bytes (step 8) gives the same answer in one and two passes for a legacy and a
   modern call, and every size to 49,152 (step 64) for `tools/list`.
 
@@ -143,10 +146,7 @@ tests in `tests/mcpwrap_sizes_test.c`:
    the generated test).
 2. A resolved call on a view without families is `MCPWRAP_FAILED`: the reply names a family and an action, so a call
    to a bare tool cannot be answered. The view `mcpserve` builds always has families.
-3. Not a difference of this library, but of the section's sizes: the 131,072-byte body of `mcpserve_scratch` is
-   smaller than today's 262,144, so an answer longer than 131,071 bytes (only possible with a text of many control
-   bytes) is the bare 500 where today it is a 200.
-4. The arena is per pass: an answer's built request can need slightly more arena than the client's request when the
+3. The arena is per pass: an answer's built request can need slightly more arena than the client's request when the
    id holds control characters written shorter by the client (`\n` against `\u000a`). Only an arena within a few
    hundred bytes of the request's own need can tell; at 1 MiB none can.
 
@@ -169,6 +169,8 @@ and body.
 - `mcpwrap_generated_test`: 15,000 generated requests in five tests of 3,000: 2,039 calls routed and answered,
   12,961 answered by route (399 of them resolved calls with a long id), no failure, zero differences.
 - `mcpwrap_route_test`, `mcpwrap_answer_test`, `mcpwrap_args_test`, `mcpwrap_sizes_test`: the behaviours above.
+  `mcpwrap_answer_test` checks the built request byte for byte: no `_meta` without the version header or with each
+  legacy version, `_meta` with `2026-07-28`, and `_meta` (then a refusal) with a present version that is neither.
 - `mcpwrap_fuzz`: arbitrary bytes as the body under headers picked by the second byte, compared in one and two passes
   (a difference aborts); or arbitrary reply fields to `mcpwrap_answer`, which must answer or refuse cleanly with the
   arena rewound.

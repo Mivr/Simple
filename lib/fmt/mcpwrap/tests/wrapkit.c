@@ -18,10 +18,10 @@ static const char bad_id_answer[] = "{\"jsonrpc\":\"2.0\",\"id\":null,\"error\":
 
 static _Alignas(64) unsigned char one_arena_memory[WRAPKIT_ARENA];
 static char one_text_memory[WRAPKIT_TEXT];
-static char one_body_memory[WRAPKIT_TODAY_BODY];
+static char one_body_memory[WRAPKIT_BODY];
 static _Alignas(64) unsigned char two_arena_memory[WRAPKIT_ARENA];
 static char two_text_memory[WRAPKIT_TEXT];
-static char two_body_memory[WRAPKIT_TODAY_BODY];
+static char two_body_memory[WRAPKIT_BODY];
 static char two_args_memory[WRAPKIT_ARGS];
 static char two_id_memory[WRAPKIT_ID];
 static _Alignas(64) unsigned char elsewhere_arena_memory[WRAPKIT_ARENA];
@@ -53,7 +53,7 @@ mcp_in_t wrapkit_in(const char *version, const char *method, const char *name, c
 void wrapkit_sizes(size_t arena, size_t text, size_t body) {
     arena_size = arena <= WRAPKIT_ARENA ? arena : WRAPKIT_ARENA;
     text_size = text <= WRAPKIT_TEXT ? text : WRAPKIT_TEXT;
-    body_size = body <= WRAPKIT_TODAY_BODY ? body : WRAPKIT_TODAY_BODY;
+    body_size = body <= WRAPKIT_BODY ? body : WRAPKIT_BODY;
 }
 
 void wrapkit_section_sizes(void) { wrapkit_sizes(WRAPKIT_ARENA, WRAPKIT_TEXT, WRAPKIT_BODY); }
@@ -128,7 +128,7 @@ static void answer_call(const mcp_in_t *request, wrapkit_scratch *work) {
     memset(&reply, 0, sizeof reply);
     work_elsewhere(&work->out, &reply);
     reply.headers = *request;
-    reply.id = core_buf_str(&work->id_text);
+    reply.id_text = core_buf_str(&work->id_text);
     reply.family = work->out.family;
     reply.action = work->out.action;
     if (!core_buf_init(&work->text, two_text_memory, text_size) || !core_buf_init(&work->body, two_body_memory, body_size) ||

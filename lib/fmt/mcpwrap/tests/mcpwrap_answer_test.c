@@ -15,7 +15,7 @@ static mcpwrap_reply reply_for(uint16_t family, uint16_t action, const char *ide
     mcpwrap_reply reply;
     memset(&reply, 0, sizeof reply);
     reply.headers = wrapkit_in(NULL, NULL, NULL, NULL);
-    reply.id = core_str_from_cstr(identity);
+    reply.id_text = core_str_from_cstr(identity);
     reply.family = family;
     reply.action = action;
     reply.text = core_str_from_cstr(text);
@@ -162,7 +162,7 @@ static void t_answer_refuses_missing_or_used_buffers(ctest_t *test) {
 static void t_answer_needs_no_id_buffer(ctest_t *test) {
     mcpwrap_reply reply = reply_for(0, 0, "1", "ok");
     wrapkit_scratch *used = wrapkit_fresh_scratch();
-    used->out.id = NULL;
+    used->out.id_text = NULL;
     CHECK(test, mcpwrap_answer(wrapkit_view(), &reply, &used->out));
     CHECK_EQ_U64(test, used->out.status.status, 200);
 }
@@ -175,6 +175,41 @@ static void t_an_args_buffer_too_small_for_the_request_is_refused(ctest_t *test)
     CHECK(test, !mcpwrap_answer(wrapkit_view(), &reply, &used->out));
     CHECK_EQ_U64(test, used->out.status.status, 500);
     CHECK_EQ_U64(test, core_arena_used(&used->arena), 0);
+}
+
+static const char plain_request[] =
+    "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"people\",\"arguments\":{\"action\":\"add\"}}}";
+static const char meta_request[] =
+    "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"people\",\"arguments\":{\"action\":\"add\"},"
+    "\"_meta\":{\"io.modelcontextprotocol/protocolVersion\":\"2026-07-28\",\"io.modelcontextprotocol/clientCapabilities\":{}}}}";
+
+static bool built_request_is(const char *version, const char *method, const char *want) {
+    mcpwrap_reply reply = reply_for(0, 0, "1", "ok");
+    wrapkit_scratch *used = NULL;
+    reply.headers = wrapkit_in(version, method, "people", NULL);
+    return answered(&reply, &used) && core_str_eq(core_buf_str(&used->args), core_str_from_cstr(want));
+}
+
+static void t_the_built_request_carries_meta_only_for_a_modern_version(ctest_t *test) {
+    static const char *const legacy[] = {"2025-11-25", "2025-06-18", "2025-03-26"};
+    CHECK(test, built_request_is(NULL, NULL, plain_request));
+    for (size_t index = 0; index < 3; index++) {
+        CHECK(test, built_request_is(legacy[index], NULL, plain_request));
+        CHECK(test, built_request_is(legacy[index], "tools/call", plain_request));
+    }
+    CHECK(test, built_request_is("2026-07-28", "tools/call", meta_request));
+}
+
+static void t_a_version_neither_legacy_nor_served_gets_meta_and_is_refused(ctest_t *test) {
+    mcpwrap_reply reply = reply_for(0, 0, "1", "ok");
+    wrapkit_scratch *used = NULL;
+    reply.headers = wrapkit_in("1999-01-01", "tools/call", "people", NULL);
+    CHECK(test, !answered(&reply, &used));
+    CHECK(test, core_str_find(core_buf_str(&used->args), core_str_from_cstr("\"_meta\":{\"io.modelcontextprotocol/"
+                                                                             "protocolVersion\":\"1999-01-01\"")) != CORE_NPOS);
+    reply.headers = wrapkit_in("", "tools/call", "people", NULL);
+    CHECK(test, !answered(&reply, &used));
+    CHECK(test, core_str_find(core_buf_str(&used->args), core_str_from_cstr("protocolVersion\":\"\",")) != CORE_NPOS);
 }
 
 CTEST_SUITE("mcpwrap_answer", {"the_reply_text_becomes_the_tool_result", t_the_reply_text_becomes_the_tool_result},
@@ -190,4 +225,8 @@ CTEST_SUITE("mcpwrap_answer", {"the_reply_text_becomes_the_tool_result", t_the_r
             {"headers_that_no_longer_name_the_family_are_refused", t_headers_that_no_longer_name_the_family_are_refused},
             {"answer_refuses_missing_or_used_buffers", t_answer_refuses_missing_or_used_buffers},
             {"answer_needs_no_id_buffer", t_answer_needs_no_id_buffer},
-            {"an_args_buffer_too_small_for_the_request_is_refused", t_an_args_buffer_too_small_for_the_request_is_refused})
+            {"an_args_buffer_too_small_for_the_request_is_refused", t_an_args_buffer_too_small_for_the_request_is_refused},
+            {"the_built_request_carries_meta_only_for_a_modern_version",
+             t_the_built_request_carries_meta_only_for_a_modern_version},
+            {"a_version_neither_legacy_nor_served_gets_meta_and_is_refused",
+             t_a_version_neither_legacy_nor_served_gets_meta_and_is_refused})

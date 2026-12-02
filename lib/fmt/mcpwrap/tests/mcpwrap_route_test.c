@@ -152,7 +152,7 @@ static void t_route_fails_on_missing_arguments(ctest_t *test) {
     used->out.arena = NULL;
     CHECK_EQ_U64(test, mcpwrap_route(wrapkit_view(), &request, &used->out), MCPWRAP_FAILED);
     used = wrapkit_fresh_scratch();
-    used->out.id = NULL;
+    used->out.id_text = NULL;
     CHECK_EQ_U64(test, mcpwrap_route(wrapkit_view(), &request, &used->out), MCPWRAP_FAILED);
 }
 

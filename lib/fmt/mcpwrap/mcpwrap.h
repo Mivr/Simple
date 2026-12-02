@@ -24,7 +24,7 @@ typedef struct {
     core_buf_t *text;
     core_buf_t *body;
     core_buf_t *args;
-    core_buf_t *id;
+    core_buf_t *id_text;
     mcp_out_t status;
     uint16_t toolset;
     uint16_t tool;
@@ -53,7 +53,7 @@ typedef struct {
 
 typedef struct {
     mcp_in_t headers;
-    core_str_t id;
+    core_str_t id_text;
     uint16_t family;
     uint16_t action;
     uint8_t is_error;
@@ -63,7 +63,7 @@ typedef struct {
 } mcpwrap_reply;
 
 void mcpwrap_bind(mcpwrap_server *server);
-mcpwrap_rc mcpwrap_route(mcpwrap_server *server, const mcp_in_t *in, mcpwrap_out *out);
+mcpwrap_rc mcpwrap_route(mcpwrap_server *server, const mcp_in_t *request, mcpwrap_out *out);
 bool mcpwrap_answer(mcpwrap_server *server, const mcpwrap_reply *reply, mcpwrap_out *out);
 bool mcpwrap_bad_id(mcpwrap_out *out);
 

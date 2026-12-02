@@ -57,7 +57,7 @@ static mcpwrap_reply reply_of(const uint8_t *data, size_t size) {
     memset(&reply, 0, sizeof reply);
     reply.headers = wrapkit_in(versions[(data[1] >> 6) * 2 % VERSION_COUNT], data[1] >> 7 ? "tools/call" : NULL,
                                names[(data[1] >> 5) % MCP_NAMES], NULL);
-    reply.id = (core_str_t){rest, id_length};
+    reply.id_text = (core_str_t){rest, id_length};
     reply.text = line == NULL ? (core_str_t){NULL, 0} : (core_str_t){line + 1, length - id_length - 1u};
     reply.family = (uint16_t)(data[1] % 4u);
     reply.action = (uint16_t)((data[1] >> 2) % 4u);

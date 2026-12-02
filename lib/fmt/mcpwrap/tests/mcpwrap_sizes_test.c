@@ -2,11 +2,14 @@
 #include <string.h>
 
 #include "ctest/ctest.h"
+#include "lib/base/core/arena.h"
 #include "lib/base/core/buf.h"
+#include "lib/fmt/httproute/httproute.h"
+#include "lib/fmt/mcp/mcp.h"
 #include "lib/fmt/mcpwrap/mcpwrap.h"
 #include "lib/fmt/mcpwrap/tests/wrapkit.h"
 
-enum { TEXT_MOST = WRAPKIT_TEXT - 1, SWEEP_TOP = 12288, SWEEP_STEP = 8, LIST_SWEEP_STEP = 64 };
+enum { WIDE_ARENA = 65536, TEXT_MOST = WRAPKIT_TEXT - 1, SWEEP_TOP = 12288, SWEEP_STEP = 8, LIST_SWEEP_STEP = 64 };
 
 static char body_storage[WRAPKIT_REQUEST_MAX + 1];
 
@@ -99,39 +102,103 @@ static void t_the_largest_printable_answer_and_longest_id_fit_the_section_body(c
     CHECK(test, wrapkit_two_pass().body.len > TEXT_MOST + MCPWRAP_ID_MAX);
 }
 
-static size_t newline_answer_overhead(void) {
-    mcp_in_t request = status_call("1", 0, "\"\\n\"");
-    wrapkit_section_sizes();
-    if (wrapkit_compare(&request) != WRAPKIT_SAME) {
-        return 0;
-    }
-    return wrapkit_two_pass().body.len;
-}
-
-static void t_control_bytes_fit_the_section_body_only_up_to_its_size(ctest_t *test) {
-    size_t overhead = newline_answer_overhead();
-    size_t most = (WRAPKIT_BODY - 1u - overhead) / 6u;
-    mcp_in_t fits = status_call("1", most, "\"\\n\"");
-    CHECK_EQ_U64(test, wrapkit_compare(&fits), WRAPKIT_SAME);
-    CHECK(test, wrapkit_two_pass().returned);
-    CHECK_EQ_U64(test, wrapkit_two_pass().body.len, overhead + 6u * most);
-    mcp_in_t over = status_call("1", most + 1u, "\"\\n\"");
-    CHECK_EQ_U64(test, wrapkit_compare(&over), WRAPKIT_SAME);
-    CHECK_EQ_U64(test, wrapkit_routed(), MCPWRAP_CALL);
-    CHECK(test, !wrapkit_two_pass().returned);
-    CHECK_EQ_U64(test, wrapkit_two_pass().status.status, 500);
-    CHECK(test, !wrapkit_two_pass().status.has_body);
-    CHECK(test, most < TEXT_MOST);
-}
-
-static void t_the_largest_answer_of_control_bytes_fits_todays_body(ctest_t *test) {
+static void t_the_largest_answer_of_control_bytes_fits_the_section_body(ctest_t *test) {
     mcp_in_t request = status_call("1", TEXT_MOST, "\"\\n\"");
-    wrapkit_sizes(WRAPKIT_ARENA, WRAPKIT_TEXT, WRAPKIT_TODAY_BODY);
+    wrapkit_section_sizes();
     CHECK_EQ_U64(test, wrapkit_compare(&request), WRAPKIT_SAME);
+    CHECK_EQ_U64(test, wrapkit_routed(), MCPWRAP_CALL);
     CHECK(test, wrapkit_two_pass().returned);
     CHECK_EQ_U64(test, wrapkit_two_pass().status.status, 200);
-    CHECK(test, wrapkit_two_pass().body.len > WRAPKIT_BODY);
+    CHECK(test, wrapkit_two_pass().body.len > 6u * TEXT_MOST);
+}
+
+static mcp_tool_t wide_tool;
+static mcp_toolset_t wide_toolset;
+static mcp_server_t wide_server;
+static mcpwrap_server wide_view;
+static char wide_description[WRAPKIT_BODY];
+static _Alignas(64) unsigned char one_arena_memory[WIDE_ARENA];
+static char one_text_memory[WRAPKIT_TEXT];
+static char one_body_memory[WRAPKIT_BODY];
+static char answer_memory[WRAPKIT_ANSWER + 1];
+
+static const mcp_server_t *wide_server_of(size_t description) {
+    memset(wide_description, 'd', sizeof wide_description);
+    wide_tool = (mcp_tool_t){core_str_from_cstr("wide_tool"), core_str_from_cstr(""),
+                             (core_str_t){wide_description, description}, core_str_from_cstr("{\"type\":\"object\"}"), NULL,
+                             MCP_TOOL_READ_ONLY};
+    wide_toolset = (mcp_toolset_t){&wide_tool, 1, NULL};
+    wide_server = (mcp_server_t){core_str_from_cstr("wide"), core_str_from_cstr("1"), core_str_from_cstr(""),
+                                 &wide_toolset, 1, NULL, NULL, NULL, 0};
+    wrapkit_fill_view(&wide_view, &wide_server);
+    return &wide_server;
+}
+
+static bool one_pass_list(const mcp_server_t *server, const mcp_in_t *request, core_buf_t *body, mcp_out_t *status) {
+    core_arena_t arena;
+    core_buf_t text;
+    if (!core_arena_init(&arena, one_arena_memory, sizeof one_arena_memory) ||
+        !core_buf_init(&text, one_text_memory, sizeof one_text_memory) ||
+        !core_buf_init(body, one_body_memory, sizeof one_body_memory)) {
+        return false;
+    }
+    return mcp_handle(server, request, &arena, &text, body, status);
+}
+
+static size_t wide_list_length(size_t description) {
+    mcp_in_t list = wrapkit_in(NULL, NULL, NULL, "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/list\"}");
+    core_buf_t body;
+    mcp_out_t status = {0, false};
+    if (!one_pass_list(wide_server_of(description), &list, &body, &status)) {
+        return 0;
+    }
+    return core_buf_len(&body);
+}
+
+static mcpwrap_rc wide_route(size_t description, mcp_out_t *one_status, bool *same) {
+    mcp_in_t list = wrapkit_in(NULL, NULL, NULL, "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/list\"}");
+    core_buf_t body;
+    bool returned = one_pass_list(wide_server_of(description), &list, &body, one_status);
+    wrapkit_scratch *used = NULL;
+    mcpwrap_rc routed = MCPWRAP_FAILED;
     wrapkit_section_sizes();
+    used = wrapkit_fresh_scratch();
+    routed = mcpwrap_route(&wide_view, &list, &used->out);
+    *same = returned == (routed == MCPWRAP_ANSWERED) && core_str_eq(core_buf_str(&body), core_buf_str(&used->body)) &&
+            one_status->status == used->out.status.status && one_status->has_body == used->out.status.has_body;
+    return routed;
+}
+
+static void t_a_body_at_the_limit_is_answered_and_one_past_it_fails_alike(ctest_t *test) {
+    size_t base = wide_list_length(1) - 1u;
+    size_t fitting = WRAPKIT_BODY - 1u - base;
+    mcp_out_t status = {0, false};
+    bool same = false;
+    CHECK(test, base > 1);
+    CHECK_EQ_U64(test, wide_list_length(fitting), WRAPKIT_BODY - 1u);
+    CHECK_EQ_U64(test, wide_route(fitting, &status, &same), MCPWRAP_ANSWERED);
+    CHECK(test, same);
+    CHECK_EQ_U64(test, status.status, 200);
+    CHECK_EQ_U64(test, wide_route(fitting + 1u, &status, &same), MCPWRAP_FAILED);
+    CHECK(test, same);
+    CHECK_EQ_U64(test, status.status, 500);
+    CHECK(test, !status.has_body);
+}
+
+static void t_the_largest_body_and_its_head_fit_the_answer_buffer(ctest_t *test) {
+    size_t fitting = WRAPKIT_BODY - wide_list_length(1);
+    mcp_out_t status = {0, false};
+    bool same = false;
+    core_buf_t answer;
+    CHECK_EQ_U64(test, wide_route(fitting, &status, &same), MCPWRAP_ANSWERED);
+    CHECK(test, core_buf_init(&answer, answer_memory, WRAPKIT_ANSWER));
+    CHECK(test, httproute_write_json(200, (core_str_t){one_body_memory, WRAPKIT_BODY - 1u}, &answer));
+    CHECK(test, core_buf_len(&answer) - (WRAPKIT_BODY - 1u) <= WRAPKIT_ANSWER - WRAPKIT_BODY);
+    size_t length = core_buf_len(&answer);
+    CHECK(test, core_buf_init(&answer, answer_memory, length + 1u));
+    CHECK(test, httproute_write_json(200, (core_str_t){one_body_memory, WRAPKIT_BODY - 1u}, &answer));
+    CHECK(test, core_buf_init(&answer, answer_memory, length));
+    CHECK(test, !httproute_write_json(200, (core_str_t){one_body_memory, WRAPKIT_BODY - 1u}, &answer));
 }
 
 static void sweep(ctest_t *test, const mcp_in_t *request, size_t step) {
@@ -181,8 +248,10 @@ CTEST_SUITE("mcpwrap_sizes",
              t_the_largest_request_of_small_values_exceeds_the_arena_alike},
             {"the_largest_printable_answer_and_longest_id_fit_the_section_body",
              t_the_largest_printable_answer_and_longest_id_fit_the_section_body},
-            {"control_bytes_fit_the_section_body_only_up_to_its_size",
-             t_control_bytes_fit_the_section_body_only_up_to_its_size},
-            {"the_largest_answer_of_control_bytes_fits_todays_body", t_the_largest_answer_of_control_bytes_fits_todays_body},
+            {"the_largest_answer_of_control_bytes_fits_the_section_body",
+             t_the_largest_answer_of_control_bytes_fits_the_section_body},
+            {"a_body_at_the_limit_is_answered_and_one_past_it_fails_alike",
+             t_a_body_at_the_limit_is_answered_and_one_past_it_fails_alike},
+            {"the_largest_body_and_its_head_fit_the_answer_buffer", t_the_largest_body_and_its_head_fit_the_answer_buffer},
             {"every_arena_size_answers_a_call_alike_in_both_passes", t_every_arena_size_answers_a_call_alike_in_both_passes},
             {"every_arena_size_answers_a_list_alike_in_both_passes", t_every_arena_size_answers_a_list_alike_in_both_passes})
