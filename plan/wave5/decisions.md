@@ -282,3 +282,25 @@ right; when an operator tool is written it follows that reader. Stated weak poin
 that look like a side record (an operator tool trusts only records whose offsets and header CRC fit the event
 file), and an event file named `x` beside one named `x.cut` would collide (the root never names a file so).
 New space figures: demo F 198,880, S 338,184, P 403,720.
+
+## Notes from T558 (`lib/mod/call`): a gap in the border check, and three design points
+
+**Fifteen of the sixteen descriptors escape the glue check.** `tools/evborders.py` takes exactly one file per
+package as glue (`src/<name>_glue.c`) and checks its shape against section 5.2 (one descriptor, one handler
+table, one slot table), so that a generator can later produce it. The design needs sixteen modules
+(`call.unwrap_1` to `call.unwrap_16`, one per envelope kind, since a handler's kind is fixed in its descriptor).
+The implementer put unwrap 1 in the glue file and the other fifteen descriptors, with their own copies of the
+thunks, as data in `src/call_modules.c`, which the check does not read. The module works and is tested; the
+check is blind to most of it. Follow-up for the runtime designer (the border check is section 7.4 of
+`runtime.md`): either the check learns a numbered family of descriptors in one package (`src/<name>_glue_<n>.c`
+or a declared family in one glue file), or handlers gain an open slot for their input kind so that one module can
+be instantiated sixteen times; then task T558b moves the fifteen into checked glue. Until then the sixteen
+symbols are `call_module` (unwrap 1) and `call_unwrap_N_module` (2 to 16).
+
+For the host designer: the starts rule is implemented as equality (an envelope whose start differs from the
+instance's is dropped, a newer one too; before any start only 0 matches), where section 2 says "the instance's"
+and D5 and D27 say "older": make them agree; D31's "out-of-range values are counted in the module's state" is
+not implemented (a fold cannot see the handler's decision, AD1): say where such a count lives or drop it; an
+envelope with a ticket out of range, a caller outside 1 to 3 or non-zero reserved bytes is dropped, since
+forwarding it would get the step refused, and Front then answers at its deadline: say whether that is wanted or
+Front should be told at once.
