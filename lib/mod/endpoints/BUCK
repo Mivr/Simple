@@ -50,3 +50,9 @@ c_test(name = "endpoints_order_test", srcs = ["tests/endpoints_order_test.c"], d
 c_test(name = "endpoints_caps_test", srcs = ["tests/endpoints_caps_test.c"], deps = _DEPS)
 
 c_test(name = "endpoints_texts_test", srcs = ["tests/endpoints_texts_test.c"], deps = _DEPS)
+
+c_test(name = "endpoints_readers_test", srcs = ["tests/endpoints_readers_test.c"], deps = _DEPS)
+
+c_test(name = "endpoints_stored_test", srcs = ["tests/endpoints_stored_test.c"], deps = _DEPS)
+
+c_test(name = "endpoints_agree_test", srcs = ["tests/endpoints_agree_test.c"], deps = _DEPS)

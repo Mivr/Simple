@@ -4,7 +4,7 @@
 
 #include "lib/view/declare/declare.h"
 
-enum { BENCH_DIGEST_BYTES = 16, BENCH_AREA_BYTES = 65536, BENCH_JOURNAL_BYTES = 2097152, BENCH_MARKS = ENDPOINTS_TEXT_MAX / 8 };
+enum { BENCH_DIGEST_BYTES = 16, BENCH_AREA_BYTES = 65536, BENCH_JOURNAL_BYTES = 6291456, BENCH_MARKS = ENDPOINTS_TEXT_MAX / 8 };
 
 static _Alignas(8) unsigned char bench_area[BENCH_AREA_BYTES];
 static _Alignas(8) unsigned char bench_journal[BENCH_JOURNAL_BYTES];
