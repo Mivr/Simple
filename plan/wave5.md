@@ -10,7 +10,8 @@ has that shape. It adds no feature.
 
 - **Goal:** the first application runs on the target runtime: variable-size events with the 32-byte header,
   every event stored in one raw event file, four systems with mandatory borders, a host made of a core and
-  drivers, HTTP and MCP served by pure modules from an endpoint table, and no hand-written tool modules.
+  drivers, HTTP and MCP served by pure modules from an endpoint table, and no tool code in the host: each tool's argument checks and reply texts are pure
+  modules of the subsystem that answers it.
 - **Reliability comes first.** A step is finished when it is proven, not when it compiles. Where speed and
   proof compete, proof wins.
 - **Not in this wave:** new tools or behaviour, links between machines, the archive, workers, per-person
@@ -67,8 +68,8 @@ Each phase ends with its exit check passing on the integration branch.
 | Phase | What | Exit check |
 |---|---|---|
 | 1. Runtime | The contract header, catalogs with lock files, the sequencer with scopes and systems, the raw event file, replay | A two-system sample application runs, crashes at every write point in simulation and recovers to identical state; a replay re-runs every handler and compares outputs byte for byte |
-| 2. Host | Drivers (socket, HTTPS client, clock, blob files, secrets) and the generic pure modules (HTTP, MCP, access, outgoing calls), the endpoint table, views and the renderer | The sample application serves a declared tool over MCP in simulation, end to end, with no hand-written tool code |
-| 3. First subsystem | `people` on the new runtime and framework | Its tools answer exactly as the old ones on the conformance cases; lines of code, events per second and nanoseconds per event are measured and written down |
+| 2. Host | Drivers (socket, HTTPS client, clock, blob files, secrets) and the generic pure modules (HTTP, MCP, access, outgoing calls), the endpoint table, the argument and view libraries and the renderer | The sample application serves a declared tool over MCP in simulation, end to end, with no tool code outside its subsystem |
+| 3. First subsystems | `people` and `reservations` on the new runtime and framework: one simple case and one with cross-field rules and state lookups | Their tools answer exactly as the old ones on the conformance cases; lines of code, events per second, nanoseconds per event and stored bytes per request are measured and written down |
 | 4. Port | The other subsystems, one system at a time | Per tool family: same answers as the old code on the conformance cases; per system: no dependency crosses its border except through external events |
 | 5. Data | A converter from the old log to the raw event file, and the lake writer | State rebuilt from the converted file equals state rebuilt by the old code from the old log, for every selector, on a full-size log |
 | 6. Removal | The old runtime, the hub, the old composition root and the tool modules are deleted | The tree builds and passes without them; the binary serves every tool family |
@@ -99,6 +100,8 @@ Written by one designer each, reviewed by an independent reviewer before any imp
 | File | Covers |
 |---|---|
 | `plan/wave5/inventory.md` | Measured facts about today's code: every event type, state layout, cross-module read, tool action and library module |
+| `plan/wave5/arguments.md` | Measured facts about every tool's arguments: formats, checks, their order and every error text |
+| `plan/wave5/rulings.md` | The lead's rulings on the design reviews; binding for the three designs |
 | `plan/wave5/runtime.md` | Phase 1: contract header, catalog form and lock, sequencer, scopes, systems, raw event file, replay, interim checks |
 | `plan/wave5/host.md` | Phase 2: drivers, HTTP, MCP, access, outgoing calls, endpoint declarations, views, the composition root |
 | `plan/wave5/port.md` | Phases 3 to 6: the order of subsystems, how each is ported and proven, the converter, the lake writer, removal |

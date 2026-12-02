@@ -132,9 +132,7 @@ more consistency pass. No implementation task starts before that pass is clean.
    starts of the file, and a counter), stored in the received-request event. `runtime.md` exposes the count
    of starts. `host.md` lists the outlets each system must declare and says what each driver does when a
    push is refused as full.
-2. **Arguments.** The generic field tables of `host.md` check and convert arguments in one place. They are
-   extended so that each field carries the old error texts and the tables keep the old order of checks. A
-   check a table cannot express is listed by `port.md` per tool, with the text that changes.
+2. **Arguments.** Replaced by section K.
 3. **Requests.** Front emits one envelope kind per target system, routed only to that system; each
    subsystem's `unwrap` re-emits it as the typed request. Every chain ends in one closing `answered` event.
 4. **Families and actions** are declared by the application's Front table; tools by the subsystem that
@@ -239,9 +237,7 @@ Where no ruling is given for a finding, its "Change" text is the ruling.
     per-reservation token included, has a test. No derived credential is ever passed in an event.
 13. **Secrets are bound to hosts (M9).** Each configured secret names the hosts it may be sent to; the driver
     refuses any other. Captured secrets live in their own namespace and cannot shadow a configured one.
-14. **Argument checks (M10)** are as ruling G2. The measured list of every tool's arguments, formats,
-    cross-field checks, check order and error texts is `plan/wave5/arguments.md`; the field tables are
-    designed against it, and the size estimate of the argument module is redone.
+14. **Argument checks (M10)** are as section K.
 15. **A client always gets an answer (M11).** A view that overflows emits a fixed error row or today's cut
     text. A refused step of Front still produces a reply for its connection, through the refusal outlet
     (ruling E1).
@@ -251,3 +247,36 @@ Where no ruling is given for a finding, its "Change" text is the ruling.
     row. Declared state follows what Front accepted.
 18. **Client-visible differences (m3)** are all listed in `host.md` section 1.1. The query string is removed
     from the canonical request. The 503 for unknown time keeps today's order after the framing statuses.
+
+## K. Arguments (replaces G2 and J14; settles C6 in part, H M10)
+
+The measurement is `plan/wave5/arguments.md`: 99 actions, 380 arguments, 62 distinct formats, 698 error texts.
+A plain field table (name, type, required, trim, length, range, choice, constant texts) expresses 4 of the 99
+actions fully. The other 95 need cross-field rules, state lookups, texts that contain the value, a check
+order that field order cannot give, or two JSON types for one field. A generic checker cannot reproduce
+today's answers, and "same answers as the old code" is the proof this wave rests on. So:
+
+1. **Arguments are checked in the subsystem, in today's order, with today's texts.** Each tool group has a
+   pure `ask` module in its subsystem. It receives the call envelope, whose tail is the raw arguments object
+   as the client sent it, parses it, runs the checks in the order the old tool ran them, and emits either the
+   typed request or the closing `answered` event with the argument error.
+2. **Front checks nothing about arguments** beyond what the MCP protocol itself requires (a well-formed
+   call, a known tool). It does not trim, convert or reorder.
+3. **One library for reading arguments** (`lib/view/args`): a typed reader for each of the 62 formats, one
+   copy each; the six unknown-key rules; required, optional and default handling; fields that accept two
+   JSON types; and the builder of error texts. An `ask` module is then a short sequence of calls in the old
+   order. Helpers that exist in several differing copies today keep their differences as separate, named
+   readers; nothing is unified that would change an answer.
+4. **Declaration rows still carry each tool's name, description and input schema**, byte for byte as today,
+   because that is what clients list. They do not drive checking.
+5. **A check that reads state** stays where it is today: in the `ask` module when the old tool looked the
+   state up before submitting, in the handler when the old event module rejected the command.
+6. **The 12 disagreements between code, schemas and descriptions** (`arguments.md` section 7) are carried
+   over unchanged and listed as known defects in `port.md`.
+7. **The phase 3 checkpoint ports two subsystems, not one:** `people`, and `reservations` as a case with
+   cross-field rules, state lookups and value-dependent texts. The measurement of lines before and after is
+   taken on both, because `people` alone would flatter the result.
+8. **What this means for size.** Tool modules do not vanish into rows. Each splits into an `ask` module
+   (arguments to request) and views (answer to reply rows), both pure. What goes away is the dispatch, the
+   submit plumbing, the registry and the duplicated helpers. How much smaller the result is, is measured in
+   phase 3, not assumed.

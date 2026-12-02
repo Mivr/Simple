@@ -749,12 +749,19 @@ flowchart TD
   reads the same rows to check that each one names an existing request event.
 - **The raw request is an event.** The event cap (§4.7) is large enough for it, so parsing HTTP and MCP is
   done by pure modules and is replayed like everything else.
-- **One call is one request event.** The MCP module builds it from the call's arguments using the field
-  table the catalog scan generates (§6.3). Nobody writes argument parsing by hand.
+- **One call is one request event.** The MCP module passes the call on as an envelope whose tail is the
+  arguments as the client sent them.
+- **Arguments are checked by the subsystem.** A pure module of the subsystem reads the arguments with a
+  shared library of typed readers and emits the typed request, or the answer that says what was wrong.
+  Measured on the first application (`plan/wave5/arguments.md`): a plain table of fields can express the
+  checks of 4 of its 99 tool actions; the other 95 have rules across fields, lookups in state, or texts that
+  contain the value. A generic checker in the host cannot give their answers, so the checks stay with the
+  subsystem that owns the meaning.
 - **The reply is built by a view.** A view is a pure module of the subsystem: it reads state and the answer
   events and emits reply rows. A generic renderer turns rows into text or JSON.
-- **What a subsystem writes per tool** is therefore one declaration row and, when the reply is more than
-  the answer event itself, a view.
+- **What a subsystem writes per tool** is therefore a declaration row, its argument checks and, when the
+  reply is more than the answer event itself, a view. What it no longer writes is dispatch, submitting,
+  registration and its own copies of parsing helpers.
 - **Proposed: a reply above the event cap is paged or becomes a blob** (§9.4).
 - **Not built and not measured.** The first experiment is to move one small subsystem onto this and compare
   lines of code before and after (§16).
