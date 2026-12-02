@@ -1599,7 +1599,8 @@ typedef enum {
     EVLINK_BACKFILL,
     EVLINK_SKIPPED,
     EVLINK_MISMATCH,
-    EVLINK_IMPORT
+    EVLINK_IMPORT,
+    EVLINK_DROPPED
 } evlink_rc;
 
 typedef struct {
@@ -1647,6 +1648,10 @@ typedef struct {
     evlink_target targets[EV_MAX_SYSTEMS];
     evlink_outlets latest[EV_MAX_SYSTEMS];
     evlink_outlets prior[EV_MAX_SYSTEMS];
+    uint64_t dropped_offset;
+    uint16_t dropped_route;
+    bool dropped;
+    uint8_t dropped_reserved[5];
 } evlink;
 
 typedef struct {
@@ -1667,6 +1672,7 @@ uint64_t evlink_starts(const evlink *links);
 uint64_t evlink_import_end(const evlink *links);
 uint64_t evlink_last_step_group(const evlink *links);
 bool evlink_prior_outlet(const evlink *links, uint16_t system, uint16_t kind);
+bool evlink_dropped_at(const evlink *links, uint16_t *route, uint64_t *offset);
 
 #endif
 ```
@@ -1675,7 +1681,7 @@ bool evlink_prior_outlet(const evlink *links, uint16_t system, uint16_t kind);
 |---|---|
 | `evlink_init` | false for NULL pointers, `windows` not 8-aligned, or `window_bytes` below `RAWFILE_MIN_WINDOW_BYTES`; the windows are `system_count × window_bytes` bytes, one per target. Every route and target starts unknown, `starts` 0 |
 | `evlink_apply` | takes one visited record. OPEN: the identity checks of section 8.5 (`EVLINK_SYSTEMS`, `EVLINK_CATALOG`); the start number, each listed target's position, the stored route table (from, from kind, to, to kind, `since`) and each system's outlet set become current; when a step group was seen since the previous OPEN, the previous outlet sets are kept first as the prior ones (`latest` is copied to `prior`). In recovery mode routes are matched to this build's routes by the tuple; in replay mode the model routes are the stored ones, whatever this build declares (R2-12), and it first requires that no routed record lies between a target's model position and the stored position (`EVLINK_SKIPPED`). IMPORT (section 8.3): a begun mark, with system count 0, must be the first record of the file (at byte 64, written by the creating `replace`), an ended mark must follow a begun one with no OPEN between, and either one twice is `EVLINK_ORDER`; the ended mark sets `import_end` to the end of its group. EVENT or RECEIVED after `import_end`: its group becomes the last step group. RECEIVED in target T: in recovery mode T's position becomes at least the end of the origin record (`origin.offset + 48 + round8(len)`); in replay mode the model cursor's next routed record into T must have the origin's system, `seq` and offset, the record's kind must be its mapped kind, its `len`, `time_us` and payload must equal the origin's, and the origin's offset must lie before the record's group (`EVLINK_MISMATCH`); then the model cursor takes it. Other records: nothing |
-| `evlink_begin` | host only, after recovery. `EVLINK_IMPORT` when the file has a begun mark and no ended mark: a conversion did not finish, and a host may not open it (decision 43). With `E` the synced end before the OPEN group is written: a route not listed in the last OPEN gets `since = E`, or, when it is a backfill route into a target that the last OPEN did not list, `since = max(64, import_end)`; a backfill route into a listed target is `EVLINK_BACKFILL`. A target the last OPEN did not list starts at `E`, or at the smallest `since` of its backfill routes. `starts` grows by 1 |
+| `evlink_begin` | host only, after recovery (replay mode: `EVLINK_ARG`). It first clears the dropped-record fields. `EVLINK_IMPORT` when the file has a begun mark and no ended mark: a conversion did not finish, and a host may not open it (decision 43). Then the removed-route search (T518b, below): `EVLINK_DROPPED`, with nothing else changed, so a second call answers the same. With `E` the synced end before the OPEN group is written: a route not listed in the last OPEN gets `since = E`, or, when it is a backfill route into a target that the last OPEN did not list, `since = max(64, import_end)`; a backfill route into a listed target is `EVLINK_BACKFILL`. A target the last OPEN did not list starts at `E`, or at the smallest `since` of its backfill routes. `starts` grows by 1 |
 | `evlink_body` | writes the OPEN body of section 8.3 for the coming start, with this build's routes and each system's declared outlets; returns its size, 0 when it does not fit `cap` |
 | `evlink_peek` | the next record routed into `target` at or after its position and before the synced end: an EVENT record of another system that a route delivers into `target` with `since <= offset`, or an EVENT `rt.step_refused` whose payload names `target` as its origin system. Records passed over move the position. `EVLINK_END` when there is none yet; `EVLINK_IO`, `EVLINK_CORRUPT` from the cursor. The record's pointers are valid until the next call for this target |
 | `evlink_take` | moves the target's position past the peeked record |
@@ -1683,7 +1689,22 @@ bool evlink_prior_outlet(const evlink *links, uint16_t system, uint16_t kind);
 | `evlink_pending` | the number of routed records into `target` after its position and before the synced end |
 | `evlink_starts` | the count of starts: the last OPEN's start number, plus 1 after `evlink_begin` |
 | `evlink_last_step_group` | the offset of the first record of the last committed group after `import_end` that holds an EVENT or RECEIVED record, or 0 when there is none; an OPEN or IMPORT group is never a step group, so nothing of an imported range is ever redelivered |
+| `evlink_dropped_at` | after an `evlink_begin` that returned `EVLINK_DROPPED`: true, with the removed route's index in the last OPEN's stored table (0-based) and the offset of the first undelivered record it carried. It answers from the handle's fields `dropped_offset`, `dropped_route` and `dropped` (ruling W4), which every `evlink_begin` clears first, so it answers the same until the next live `evlink_begin`, whatever is peeked, taken or read in between. False before the first `evlink_begin`, after one that found nothing, and for NULL pointers |
 | `evlink_prior_outlet` | true when `kind` is `rt.step_refused`, or is listed as an outlet of `system` in the OPEN record in force at the last step group (the last OPEN before it); false when there is no such OPEN. Redelivery asks this and this build's `EVPLAN_OUTLET` flag, and needs both (R2-12) |
+
+**The removed-route search** (T518b, merged; 6.4). In live mode, after the import check and before any route or
+target is placed (so before backfill placement and `EVLINK_BACKFILL`), `evlink_begin` takes each route that the
+last OPEN listed and this build lacks (no route of the build has its `from`, `from_kind`, `into` and `into_kind`),
+in the order of the stored table, and reads the file from the larger of the route's `since` and its target's
+position (already moved past the origin of every later RECEIVED) up to the synced end, looking for an EVENT of its
+`from_kind` in its source system. The first one found is `EVLINK_DROPPED`; the host reports it as `EVHOST_LINKS`
+with `report.links` `EVLINK_DROPPED`, and nothing is written. Each removed route is judged alone: a new route of
+the same kinds, into the same or another target, starts at `E` and never carries the old records, so it does not
+rescue them. A record before the start point, or in a torn or unsynced tail, does not count. When the last OPEN
+lies at or past the synced end there is nothing after it to lose and the search is skipped. Cost: one read from
+the start point to the synced end per removed route, through `evlink`'s windows, at most 256 routes; the search
+clobbers the windows, so `evlink_begin` also forgets every cursor cache. The operator's remedy: restore the route,
+or run a build that still has it until `evlink_pending` of its target is 0, then the build without it.
 
 ### 3.10 `lib/rt/evhost/evhost.h`
 
@@ -1904,10 +1925,10 @@ is needed.
 | `EVHOST_LOCKED` | `lock.acquire(lock_key, EVHOST_LOCK_DEADLINE)` does not return OK: one attempt, no wait; nothing else has been touched, the plan tables included | not open |
 | `EVHOST_WIRING` | `evplan_build` in strict mode finds something (`EVPLAN_WIRING` or `EVPLAN_STATE_SHARED`); `report.wiring` says what | not open, lock released |
 | `EVHOST_POISONED` | `rawfile_open` gave `RAWFILE_POISONED`: this process's guard, or the poison mark on disk | not open, lock released |
-| `EVHOST_GROUP` | the file's `group_max` is above `group_bytes`, or some system's `step_bytes` is above `min(group_bytes, group_max)` | not open, lock released, file unchanged |
+| `EVHOST_GROUP` | the file's `group_max` is above `group_bytes`, or some system's `step_bytes` is above `min(group_bytes, group_max)` | not open, lock released; nothing written but a torn tail, which `rawfile_open` has already cut (bytes never acknowledged) |
 | `EVHOST_IO`, `EVHOST_NO_SPACE`, `EVHOST_CORRUPT`, `EVHOST_DAMAGED` | `rawfile_open`, a commit of the OPEN or start group, a cursor read or the free-space reading failed (`report.file` holds the rawfile result; `EVHOST_DAMAGED` for `RAWFILE_DAMAGED`) | not open, lock released, file as rawfile leaves it |
 | `EVHOST_CATALOG`, `EVHOST_SYSTEMS` | an OPEN record names a catalog identity that is not a prefix of this build's, or systems that are not this build's first systems (section 8.5) | not open, lock released, file unchanged |
-| `EVHOST_LINKS` | IMPORT marks out of order or twice; a begun import with no ended mark (`EVLINK_IMPORT`: a conversion in progress or interrupted); a backfill route into a target the last OPEN listed (`report.links` says which) | not open, lock released, file unchanged |
+| `EVHOST_LINKS` | IMPORT marks out of order or twice; a begun import with no ended mark (`EVLINK_IMPORT`: a conversion in progress or interrupted); a removed route with undelivered records (`EVLINK_DROPPED`, T518b); a backfill route into a target the last OPEN listed (`report.links` says which) | not open, lock released; nothing written but a torn tail, which `rawfile_open` has already cut (bytes never acknowledged) |
 | `EVHOST_SEQUENCE` | a stored record whose `seq` is not its system's next number, whose kind has no entry, or whose payload fails `evcat_layout` | not open, lock released, file unchanged |
 | `EVHOST_OUTLET` | `deliver` returned false during redelivery or the start group | not open, lock released; the groups written stay, and inputs pushed during redelivery are dropped with the inbox (a supervisor that restarts at once appends an OPEN group and a start group each time; it should back off, section 9.3) |
 | `EVHOST_REFUSALS` | the start group's refusals reached `refusal_limit` | as above |
@@ -2091,7 +2112,9 @@ them in `report.unrouted` (10.2 step 4). `EVREPLAY_SAME` with `unrouted` 0 says 
 `unrouted` N it says "same, but N records of removed routes were folded and not re-run". `report.imported` counts
 records of the imported range; `report.pending` counts routed records not
 yet delivered at the end of the file, over all targets (0 for a file whose host ran to idle). With `fold_only`
-it re-runs nothing and checks no link: it folds every record and leaves the states for a projection (port.md R7).
+it re-runs nothing and checks no delivery: `evlink` runs in recovery mode, so the identities of every OPEN record
+and the order of IMPORT marks are still checked (10.2 wins over revision 5's "checks no link"); it folds every
+record and leaves the states for a projection (port.md R7).
 `blobs` and `blob_context` are the blob window the steps were run with (NULL for none); a step whose handler read a
 blob replays the same only with the same window. Like the host, replay zeroes its group area before the first step
 and after each group it has compared, so the engine's zero check on entry (3.8) holds. `evreplay_next_seq`,
@@ -2101,114 +2124,6 @@ the fold, which is `SAME` unless a check of 10.2 step 1 failed.
 Section 10.2 has the algorithm.
 
 ### 3.12 `lib/rt/evtest/evtest.h` (test kit)
-
-```c
-#ifndef LIB_RT_EVTEST_EVTEST_H
-#define LIB_RT_EVTEST_EVTEST_H
-
-#include <stdbool.h>
-#include <stdint.h>
-
-#include "lib/rt/evcontract/evcontract.h"
-#include "lib/rt/evdecl/evdecl.h"
-#include "lib/rt/evplan/evplan.h"
-#include "lib/rt/evwire/evwire.h"
-
-enum { EVTEST_MAX_KINDS = 512, EVTEST_MAX_REFS = 1024, EVTEST_MAX_INSTANCES = EV_MAX_INSTANCES + EV_MAX_SHARED };
-
-typedef enum {
-    EVTEST_OK = 0,
-    EVTEST_ARG,
-    EVTEST_MEMORY,
-    EVTEST_WIRING,
-    EVTEST_UNKNOWN_KIND,
-    EVTEST_NOT_HANDLED,
-    EVTEST_INVALID,
-    EVTEST_REFUSED,
-    EVTEST_OUTPUT
-} evtest_rc;
-
-typedef struct {
-    const char *system_name;
-    const ev_subsystem *subsystem;
-    const ev_catalog *foreign;
-    const ev_instance *shared;
-    uint16_t shared_count;
-    const char *module;
-    unsigned char *area;
-    uint32_t area_bytes;
-    void *scratch;
-    uint32_t scratch_bytes;
-} evtest_config;
-
-typedef struct {
-    uint16_t kind;
-    uint32_t len;
-    const void *payload;
-    int64_t time_us;
-    bool stored;
-} evtest_event;
-
-typedef struct {
-    evtest_config config;
-    ev_system system;
-    const ev_system *systems[1];
-    ev_application application;
-    evplan plan;
-    evplan_kind kinds[EVTEST_MAX_KINDS];
-    evplan_ref refs[EVTEST_MAX_REFS];
-    evplan_instance instances[EVTEST_MAX_INSTANCES];
-    uint16_t instance;
-    uint64_t next_seq;
-    uint32_t outputs;
-    uint32_t output_bytes;
-    ev_refusal refusal;
-} evtest;
-
-evtest_rc evtest_open(evtest *bench, const evtest_config *config, evwire_report *report);
-evtest_rc evtest_fold(evtest *bench, const evtest_event *event);
-evtest_rc evtest_deliver(evtest *bench, const evtest_event *event);
-uint32_t evtest_output_count(const evtest *bench);
-bool evtest_output(const evtest *bench, uint32_t index, ev_head *head, const unsigned char **payload);
-ev_refusal evtest_refusal(const evtest *bench);
-const void *evtest_state(const evtest *bench, const char *selector, uint32_t *bytes);
-uint64_t evtest_next_seq(const evtest *bench);
-
-#endif
-```
-
-The bench builds, inside itself, an application with one system named `system_name` (the name of the system the
-subsystem belongs to; NULL is `EVTEST_ARG`) that holds `subsystem` (all its
-instances, with the state objects the test declared), `foreign` and `shared`, and plans it in `EVWIRE_BENCH`
-mode, which runs the cycle check of section 3.6. A subsystem larger than the bench tables is `EVTEST_MEMORY`.
-`evtest_fold` checks layout and values (layout only when the event is marked `stored`, as recovery does), gives the
-event the next `seq` and folds it into every fold row of its kind. `evtest_deliver` checks the event the same way
-(`EVTEST_UNKNOWN_KIND`, `EVTEST_INVALID`), requires that the instance named
-`module` handles it (`EVTEST_NOT_HANDLED`), gives it the next `seq`, drops the previous outputs (zeroing their
-bytes, so the engine's zero check on entry holds, 3.8) and calls the
-handler once through `evstep_call` with `check_states` set; it folds nothing. Then it re-parses every output with
-`rawfile_parse`, `evcat_layout` and `evcat_values`; any failure is `EVTEST_OUTPUT` (a runtime defect, never a module
-one). Outputs keep their order; `evtest_output` copies the head into `*head` and sets `*payload`, or returns false
-past the count. A test declares the bench `static` (R15): it is about 40 KB. `stored` is how a test and a fuzz
-target feed a fold or a handler an out-of-range value that only a stored, routed or imported record can carry
-(decision 47).
-
-### 3.12b (accepted, T521b) `lib/rt/evtest/evtest.h`, additive revision
-
-**Accepted by ruling T6; T521b is building it.** Until it merges, the block of 3.12 above stays the merged header
-byte for byte. This is the
-header T521b would produce: every declaration of 3.12 unchanged and in place, with the lines marked below added.
-Nothing changes for the merged tests: they compile and pass as they are. Why: the three module kits merged so far
-(`lib/mod/roll/tests/roll_test.c`, `counter_bench.*`, `desk_bench.*`) each repeat about 40 lines (open, deliver,
-fold, "the only output is", "output n is", a bitmap bit), and `decisions.md` lists what the bench cannot do: no
-blob window; after `EVTEST_REFUSED` the instance and the emit kind are not reported; a handler that wrote state
-illegally leaves the bench spoiled without saying so; folding a delivery's outputs back in, and delivering one
-event to every handling instance with the cascade, are loops each test writes. Phase 3 brings about forty modules,
-with blobs, several instances per kind and long conversations; each would write the same kit again.
-
-The additions are a wrapper type, `evtest_kit`, around an unchanged `evtest`, plus two free functions on
-`evtest`. A wrapper rather than new members of `evtest` keeps the merged object's size and every merged behaviour
-exactly as tested (ruling T6 accepts this as additive):
 
 ```c
 #ifndef LIB_RT_EVTEST_EVTEST_H
@@ -2332,40 +2247,81 @@ bool evtest_only_output(const evtest *bench, const evtest_expect *expected);
 #endif
 ```
 
-Added to the merged header: the include of `evstep.h` (for `evstep_blob_fn`) and everything after
-`evtest_next_seq`; every other line is the 3.12 block.
+The bench builds, inside itself, an application with one system named `system_name` (the name of the system the
+subsystem belongs to; NULL is `EVTEST_ARG`) that holds `subsystem` (all its
+instances, with the state objects the test declared), `foreign` and `shared`, and plans it in `EVWIRE_BENCH`
+mode, which runs the cycle check of section 3.6. A subsystem larger than the bench tables is `EVTEST_MEMORY`.
+`evtest_fold` checks layout and values (layout only when the event is marked `stored`, as recovery does), gives the
+event the next `seq` and folds it into every fold row of its kind. `evtest_deliver` checks the event the same way
+(`EVTEST_UNKNOWN_KIND`, `EVTEST_INVALID`), requires that the instance named
+`module` handles it (`EVTEST_NOT_HANDLED`), gives it the next `seq`, drops the previous outputs (zeroing their
+bytes, so the engine's zero check on entry holds, 3.8) and calls the
+handler once through `evstep_call` with `check_states` set; it folds nothing. Then it re-parses every output with
+`rawfile_parse`, `evcat_layout` and `evcat_values`; any failure is `EVTEST_OUTPUT` (a runtime defect, never a module
+one). Outputs keep their order; `evtest_output` copies the head into `*head` and sets `*payload`, or returns false
+past the count. A test declares the bench `static` (R15): it is about 40 KB. `stored` is how a test and a fuzz
+target feed a fold or a handler an out-of-range value that only a stored, routed or imported record can carry
+(decision 47).
+
+**The kit** (T521b, merged; ruling T6 accepted it as additive). The block above is the merged header: 3.12 as
+first merged, plus the include of `evstep.h` (for `evstep_blob_fn`) and everything after `evtest_next_seq`. The
+kit, `evtest_kit`, wraps an unchanged `evtest` and adds what a host does around a handler. Its implementer's
+choices, each checked against the merged code and `lib/rt/evtest/README.md`, are in the table:
 
 | Declaration | Semantics |
 |---|---|
-| `evtest_kit_config` | `journal` (8-aligned, `journal_bytes` long, or NULL and 0): where the kit keeps a copy of every fold and preset, so it can refold. `inputs`: kinds the kit's system declares as driver inputs, so `evtest_kit_step` can run them (NULL and 0 for none). `step_bytes`: the system's step budget for `evtest_kit_step` (0: the whole area). `blobs`, `blob_context`: the blob window handed to the engine on every delivery and step (NULL: none, as today) |
-| `evtest_kit_open` | `evtest_open` with the same config and the same results, then the extras: the kit's system also declares `inputs` and `step_bytes` (wiring in `EVWIRE_BENCH` mode as today; an input kind without an entry is `EVTEST_WIRING`, finding 11); `journal_used` 0, `spoiled` false. `EVTEST_ARG` for a NULL `extra`, a journal not 8-aligned, or `journal_bytes` above 0 with a NULL `journal` |
-| `evtest_kit_fold` | `evtest_fold` with the same checks and results, then appends the event to the journal (`{u16 kind, u16 0, u32 len, i64 time_us, u8 stored, u8[7] 0, payload, padding to 8}`). A journal too small for it is `EVTEST_MEMORY`, nothing folded |
+| `evtest_kit_config` | `journal` (8-aligned, `journal_bytes` long, or NULL and 0): where the kit keeps a copy of every fold and preset, so it can refold; no journal is a journal of capacity 0. `inputs`: kinds the kit's system declares as driver inputs, so `evtest_kit_step` can run them (NULL and 0 for none). `step_bytes`: the system's step budget for `evtest_kit_step` (0: the area, at most `EV_MAX_STEP_BYTES`). `blobs`, `blob_context`: the blob window handed to the engine on every delivery and step (NULL: none, as today) |
+| `evtest_kit_open` | `evtest_open` with the same config and the same results, then the extras: the kit's system also declares `inputs` and `step_bytes` (wiring in `EVWIRE_BENCH` mode as today; an input kind without an entry is `EVTEST_WIRING` with `EVWIRE_UNKNOWN_KIND`, another entry `EVWIRE_ENTRY_MISMATCH`, a runtime kind `EVWIRE_RUNTIME_KIND`, more than 256 `EVWIRE_TOO_MANY`); `journal_used` 0, `spoiled` false. `EVTEST_ARG` for a NULL `extra`, a journal not 8-aligned, or `journal_bytes` above 0 with a NULL `journal` |
+| `evtest_kit_fold` | `evtest_fold` with the same checks and results, then appends the event to the journal. A journal too small for it, or none, is `EVTEST_MEMORY`: nothing folded, no number taken |
 | `evtest_kit_preset` | copies `len` bytes into the named selector's state (`len` must equal the selector's size, else `EVTEST_ARG`; an unknown selector `EVTEST_ARG`) and journals it, so that refolds reapply it in order. It stands for "a stored record made the state this", for values no fold reaches in a test's time (a count at `UINT32_MAX`) |
-| `evtest_kit_deliver` | `evtest_deliver` with the same checks and results, with the blob window. On `EVTEST_REFUSED` it reads the refusal record and fills `refusal` (reason, the instance and its module name, the kind, the emit kind, `at_seq`), then refolds: every state is reset to its initial content or zeroes and the journal is folded again in order, so a handler's illegal write is undone; with no journal the kit is marked `spoiled` instead |
-| `evtest_kit_step` | runs `evstep_run` on the kit's system with the event as a driver input (`check_states` set, the blob window, `stored` as given): every handling instance of the subsystem is called in plan order, every record is folded as it is reached, and the cascade runs breadth first, as in a host. The event's kind must be one of `inputs` (else `EVTEST_NOT_HANDLED`). Afterwards `evtest_output_count` and `evtest_output` on `&kit->bench` index the step's records after the input, a refusal record included. `EVTEST_OK` for a completed step (the input and every output journaled, since the engine folded them); `EVTEST_REFUSED` for a refused one, `refusal` filled, then the refold of `evtest_kit_deliver`, after which the input and the refusal record are folded and journaled as a host's recovery would; `EVTEST_INVALID` and `EVTEST_UNKNOWN_KIND` as for a delivery |
-| `evtest_kit_fold_outputs` | folds the outputs of the last `evtest_kit_deliver` into every fold row of their kinds, in order, journaled, as the host folds a step's records; their `seq` and `cause` are those the delivery gave. After a step it does nothing (the engine folded them); after a refusal it is `EVTEST_ARG` |
-| `evtest_kit_refold` | resets every state and folds the journal again; `EVTEST_OK`, or `EVTEST_ARG` without a journal. A test may compare a state before and after to prove the module's folds are a function of the records alone |
-| `evtest_kit_refusal` | the last refusal (`reason` `EV_REFUSED_NONE` when the last call was not refused) |
-| `evtest_kit_spoiled` | true after a refusal with no journal; every later kit call except `evtest_kit_open` is then `EVTEST_ARG` |
+| `evtest_kit_deliver` | `evtest_deliver` with the same checks and results, with the blob window. On `EVTEST_REFUSED` it fills `refusal` from the engine's `evstep_result` (reason, the instance and its module name, the kind, the emit kind, `at_seq`), then refolds: every state is reset to its initial content or zeroes and the journal is folded again in order, so a handler's illegal write is undone; with no journal the kit is marked `spoiled` instead |
+| `evtest_kit_step` | runs `evstep_run` on the kit's system with the event as a driver input (`check_states` set, the blob window, `stored` as given): every handling instance of the subsystem is called in plan order, every record is folded as it is reached, and the cascade runs breadth first, as in a host. The event's kind must be one of `inputs` (else `EVTEST_NOT_HANDLED`), so `rt.started`, which no system declares as an input, cannot be stepped. The step needs `step_bytes` of journal room before it runs (else `EVTEST_MEMORY`, nothing runs), as a host does not start a step below its step mark. Afterwards the input record is removed from the area and the step's other records are moved to offset 0, so `evtest_output_count` and `evtest_output` on `&kit->bench` index the step's records after the input, a refusal record included. `EVTEST_OK` for a completed step (the input and every output journaled, since the engine folded them); `EVTEST_REFUSED` for a refused one, `refusal` filled from the `rt.step_refused` record, then the refold of `evtest_kit_deliver`, after which the input and the refusal record are folded and journaled as a host's recovery would; `EVTEST_INVALID` and `EVTEST_UNKNOWN_KIND` as for a delivery |
+| `evtest_kit_fold_outputs` | folds the outputs of the last `evtest_kit_deliver` into every fold row of their kinds, in order, journaled, as the host folds a step's records; their `seq` and `cause` are those the delivery gave. When the first output's `seq` is already in the journal (after a step, or a second call) it does nothing; after a refusal it is `EVTEST_ARG`; without room for every output `EVTEST_MEMORY`, none folded. It never folds the delivered input (T521c) |
+| `evtest_kit_refold` | resets every state (initial content or zeroes) and folds the journal again, after reading it all back; `EVTEST_OK`, or `EVTEST_ARG` without a journal or for one that does not read back (nothing changed); `evtest_next_seq` is not changed. A test may compare a state before and after to prove the module's folds are a function of the records alone |
+| `evtest_kit_refusal` | the last refusal; every kit call clears it first unless the kit is spoiled, so after a call that was not refused it is `EV_REFUSED_NONE`, `EV_NO_INSTANCE`, `EV_NO_KIND` twice, `at_seq` 0, `module` NULL |
+| `evtest_kit_spoiled` | true after any refusal with no journal (no journal means capacity 0, so nothing can be refolded), or a refusal whose refold finds a journal that does not read back; every later kit call that returns a result is then `EVTEST_ARG` until `evtest_kit_open`, and `evtest_kit_refusal` keeps the refusal that spoiled it |
 | `evtest_output_is` | true when output `index` exists and has `expected->kind`, `len` and payload bytes |
 | `evtest_only_output` | true when there is exactly one output and it is as `expected` |
 
-Folds and deliveries made directly on `&kit->bench` with the 3.12 functions still work but are not journaled, so a
-refold leaves them out; reads (`evtest_output`, `evtest_state`, `evtest_refusal`, `evtest_next_seq`) are always
-fine. The kit adds about 100 bytes to the bench's 48,320; it is declared `static`, as the bench is.
+**The journal entry** is 8-aligned: `{u16 kind, u16 selector, u32 len, i64 time_us, u8 stored, u8[7] 0, u64 seq,
+u64 cause, payload, zeroes to 8}`, 40 bytes plus the payload rounded to 8. A record keeps its own `seq` and `cause`
+(selector 0), because a fold may depend on them and a refold must rebuild that state; a preset has kind
+`EV_NO_KIND`, the selector's number, `len` its size and zero time, flag, `seq` and `cause`. Revision 5's 24-byte
+entry without `seq` and `cause` could not do that. Folds and deliveries made directly on `&kit->bench` with the
+bench functions still work but are not journaled, so a refold leaves them out; reads are always fine. The kit
+adds about 100 bytes to the bench's 48,320; it is declared `static`, as the bench is.
 
-What T521b tests: each existing test of `lib/rt/evtest` unchanged and passing; `evtest_kit_open` with each `ARG`
-case and an input without an entry (`EVTEST_WIRING`); a fold journaled and a full journal (`EVTEST_MEMORY`, state
-unchanged); a preset of the wrong size and of an unknown selector; a handler that reads a blob through the window
-(a named hash found, another hash NULL, no window NULL); a refusal of each kind the engine can produce with
-`refusal` naming instance, module, kind, emit kind and `at_seq` (an undeclared emit, `most` exceeded, a byte past
-the reservation with `EV_NO_KIND`); an illegal state write refused and undone by the refold (state equal to the
-journal's fold) and, without a journal, `spoiled` and `EVTEST_ARG` after; `fold_outputs` equal to the host's fold
-of the same step (compared with an `evstep_run` of a twin system); a step that reaches two instances handling one
-kind and a cascade of three records, outputs in breadth-first order, folds applied; a step on a kind not among
-`inputs` (`EVTEST_NOT_HANDLED`); a refused step followed by the refold and the folds of the input and the refusal;
-`evtest_output_is` and `evtest_only_output` true and false on kind, length and one byte; and each module kit
-(`counter_bench`, `desk_bench`, roll's test) rewritten on the kit in a branch, to show the forty lines go.
+**What the kit is for.** It gives a module test capabilities the bench lacks (refold after an illegal write, the
+refusal's instance and kinds, the blob window, a whole step with every handler and the cascade, presets of state
+no fold reaches in a test's time, the outputs folded as a host folds them); it is not a line saver. Rewriting the
+three demo kits on it took their test support from 224 to 209, 80 to 73 and 174 to 155 lines, 7 to 19 lines per
+module and not the 40 lines per test file revision 5 estimated, which counted the helpers each kit has once.
+
+**Three gaps, and T521c** (an additive change: the declarations below are added after `evtest_only_output`;
+nothing else changes). Ported modules need them: ruling V1 makes every module that waits for a driver's answer
+handle `rt.started`, and a reply from another system arrives as a routed input.
+
+```c
+evtest_rc evtest_kit_start(evtest_kit *kit, uint64_t starts, int64_t time_us);
+evtest_rc evtest_kit_fold_delivery(evtest_kit *kit, const evtest_event *event);
+bool evtest_outputs_caused_by(const evtest *bench, uint64_t cause, int64_t time_us);
+```
+
+| Gap | Decision |
+|---|---|
+| no way to step `rt.started` | `evtest_kit_start` is what a restart does to the kit's system: it refolds every state from the journal, as recovery does from the file, then runs one `rt.started` step with payload `{starts}` and the given time, exactly as `evtest_kit_step` runs a step (every handler, the cascade, every record folded and journaled, outputs at offset 0, a refusal refolded). Results as `evtest_kit_step`; `EVTEST_MEMORY` without journal room for `step_bytes`; `EVTEST_ARG` for `starts` 0. This is how a module proves 4.8 item 9's `a_wait_open_at_a_restart_is_settled` |
+| no way to step a routed input as a host would | no new call: list the routed kind in `inputs` and step it with `stored` true and the origin's `time_us`. A module cannot tell that step from the host's step of the RECEIVED record: its view, head, payload, `stored` and time are the same, and the origin is not visible to handlers or folds; only the record's frame in the file differs, which a module never reads. T521c proves it with a test against a host step of a two-system twin |
+| `fold_outputs` never folds the delivered input | `evtest_kit_fold_delivery` folds what a host step folds after the one handler ran: the delivered input (given again by the caller, with the `seq` and time the delivery gave it, checked to be the last delivery's: the same kind, length and payload CRC-32C, else `EVTEST_ARG`), then every output, in order, journaled. `EVTEST_ARG` after a refused delivery, or when the input is already journaled; `EVTEST_MEMORY` without room for all, nothing folded. `fold_outputs` keeps its meaning |
+| reading an output's `seq`, `cause` and time by hand | `evtest_outputs_caused_by` is true when there is at least one output and every output has `cause` equal to `cause`, `time_us` equal to `time_us`, and `seq` numbered `cause + 1` onward in order, which is the numbering of a delivery (3.12, "Deliver in detail" of the README). After a step it is false whenever the cascade made a record caused by another output, so a step test reads heads with `evtest_output` |
+
+The kit struct needs one more field for `evtest_kit_fold_delivery`'s check (the last delivery's kind, length and
+CRC): `evtest_kit` gains `uint32_t delivered_crc; uint32_t delivered_len; uint16_t delivered_kind; uint8_t
+delivered_reserved[6];` at its end, appended so every existing member keeps its offset (as ruling W4 did for
+`evlink`). T521c tests: a start after a fold of a pending request settles it (a fixture module that waits); `starts`
+0; a start that refuses; a start without journal room; the routed-input equivalence against a host twin; a
+delivery folded whole with its input and outputs, the state equal to a host step's; the wrong input given back; a
+second fold of the delivery; `evtest_outputs_caused_by` true after a delivery with three outputs, false for a
+wrong cause, a wrong time, no output, and after a cascading step; every merged kit and module test unchanged.
 
 ### 3.13 `lib/rt/evinbox/evinbox.h`
 
@@ -2743,7 +2699,7 @@ CTEST_SUITE("counts_lock",
 | `src/counter_glue.h`, `src/counter_glue.c` | author now, in the fixed shape of section 5 | yes, generated |
 | `tests/counter_test.c`, `tests/counter_fuzz.c` | author | no |
 | `tests/counter_edges_test.c`, `tests/counter_output_test.c`, `tests/counter_fold_test.c` | author | no |
-| `tests/counter_bench.h`, `tests/counter_bench.c` | author: the module's test kit (section 3.12b) | no |
+| `tests/counter_bench.h`, `tests/counter_bench.c` | author: the module's test kit (section 3.12, the kit) | no |
 
 `counter.h` (the module's public header: its descriptor, its state struct and the selector types other modules of
 `counts` may read):
@@ -2964,7 +2920,7 @@ c_library(
 c_test(
     name = "counter_test",
     srcs = ["tests/counter_test.c"],
-    deps = [":counter", "//lib/rt/evtest:evtest"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
 )
 
 c_test(
@@ -2994,22 +2950,24 @@ c_fuzz(
 
 ### 4.3 The test: `tests/counter_test.c`
 
-The bench, its area and the state object are `static`: the sealed `-Wframe-larger-than=512` applies to tests too.
+The tests run on the module's kit `tests/counter_bench.c`, written on the bench kit of 3.12 (T521b rewrote it
+there). The kit, its area, its journal and the state object are `static`: the sealed `-Wframe-larger-than=512`
+applies to tests too.
+
+`tests/counter_bench.c`:
 
 ```c
 #include <stdbool.h>
 #include <stdint.h>
 
-#include "ctest/ctest.h"
-#include "lib/rt/evtest/evtest.h"
-#include "systems/demo_tally/counts/catalog/counts_catalog.h"
-#include "systems/demo_tally/counts/counter/counter.h"
+#include "systems/demo_tally/counts/counter/tests/counter_bench.h"
 
-enum { AREA_BYTES = 4096 };
+enum { BENCH_AREA_BYTES = 4096, BENCH_JOURNAL_BYTES = 65536 };
 
-static _Alignas(8) unsigned char bench_area[AREA_BYTES];
+static _Alignas(8) unsigned char bench_area[BENCH_AREA_BYTES];
 static counter_state bench_counter_state;
-static evtest bench;
+static _Alignas(8) unsigned char bench_journal[BENCH_JOURNAL_BYTES];
+static evtest_kit kit;
 
 static const ev_instance bench_instances[] = {
     {.module = &counter_module, .state = &bench_counter_state, .state_bytes = sizeof bench_counter_state},
@@ -3018,80 +2976,89 @@ static const ev_instance bench_instances[] = {
 static const ev_subsystem bench_subsystem = {
     .name = "counts", .catalog = &counts_catalog, .instances = bench_instances, .instance_count = 1};
 
-static bool open_bench(void) {
+bool counter_bench_open(void) {
     evtest_config config = {.system_name = "demo_tally", .subsystem = &bench_subsystem, .module = "counts.counter",
                             .area = bench_area, .area_bytes = sizeof bench_area};
-    evwire_report report;
-    return evtest_open(&bench, &config, &report) == EVTEST_OK;
+    evtest_kit_config extra = {.journal = bench_journal, .journal_bytes = sizeof bench_journal};
+    return evtest_kit_open(&kit, &config, &extra, NULL) == EVTEST_OK;
 }
 
-static evtest_rc deliver_add_as(uint32_t counter, int32_t amount, bool stored) {
+evtest *counter_bench_get(void) {
+    return &kit.bench;
+}
+
+const counter_totals *counter_bench_totals(void) {
+    return evtest_state(&kit.bench, "counts.totals", NULL);
+}
+
+evtest_rc counter_bench_deliver(uint16_t kind, const void *bytes, uint32_t length, bool stored) {
+    evtest_event event = {.kind = kind, .len = length, .payload = bytes, .time_us = 1000, .stored = stored};
+    return evtest_kit_deliver(&kit, &event);
+}
+
+evtest_rc counter_bench_fold(uint16_t kind, const void *bytes, uint32_t length, bool stored) {
+    evtest_event event = {.kind = kind, .len = length, .payload = bytes, .time_us = 900, .stored = stored};
+    return evtest_kit_fold(&kit, &event);
+}
+
+evtest_rc counter_bench_add(uint32_t counter, int32_t amount, bool stored) {
     counts_add add = {.ticket = 7, .counter = counter, .amount = amount};
-    evtest_event event = {.kind = COUNTS_ADD, .len = sizeof add, .payload = &add, .time_us = 1000, .stored = stored};
-    return evtest_deliver(&bench, &event);
+    return counter_bench_deliver(COUNTS_ADD, &add, sizeof add, stored);
 }
 
-static evtest_rc deliver_add(uint32_t counter, int32_t amount) {
-    return deliver_add_as(counter, amount, false);
-}
-
-static evtest_rc fold_added_as(uint32_t counter, int64_t total, bool stored) {
+evtest_rc counter_bench_added(uint32_t counter, int64_t total, bool stored) {
     counts_added added = {.ticket = 3, .total = total, .counter = counter};
-    evtest_event event = {.kind = COUNTS_ADDED, .len = sizeof added, .payload = &added, .time_us = 900,
-                          .stored = stored};
-    return evtest_fold(&bench, &event);
+    return counter_bench_fold(COUNTS_ADDED, &added, sizeof added, stored);
 }
 
-static evtest_rc fold_added(uint32_t counter, int64_t total) {
-    return fold_added_as(counter, total, false);
-}
+```
 
-static void check_only_output(ctest_t *test, uint16_t kind, const void *expected, uint32_t bytes) {
-    ev_head head = {0};
-    const unsigned char *payload = NULL;
-    CHECK_EQ_U64(test, evtest_output_count(&bench), 1);
-    CHECK(test, evtest_output(&bench, 0, &head, &payload));
-    if (payload == NULL) return;
-    CHECK_EQ_U64(test, head.kind, kind);
-    CHECK_EQ_MEM(test, payload, head.len, expected, bytes);
-}
+`tests/counter_test.c`:
+
+```c
+#include <stdbool.h>
+#include <stdint.h>
+
+#include "ctest/ctest.h"
+#include "lib/rt/evtest/evtest.h"
+#include "systems/demo_tally/counts/counter/tests/counter_bench.h"
 
 static void t_add_to_empty_counter_confirms_amount(ctest_t *test) {
     counts_added expected = {.ticket = 7, .total = 25, .counter = 3};
-    CHECK(test, open_bench());
-    CHECK_EQ_I64(test, deliver_add(3, 25), EVTEST_OK);
-    check_only_output(test, COUNTS_ADDED, &expected, sizeof expected);
+    CHECK(test, counter_bench_open());
+    CHECK_EQ_I64(test, counter_bench_add(3, 25, false), EVTEST_OK);
+    CHECK(test, evtest_only_output(counter_bench_get(), &(evtest_expect){COUNTS_ADDED, sizeof expected, &expected}));
 }
 
 static void t_add_builds_on_folded_total(ctest_t *test) {
     counts_added expected = {.ticket = 7, .total = 15, .counter = 3};
-    CHECK(test, open_bench());
-    CHECK_EQ_I64(test, fold_added(3, 40), EVTEST_OK);
-    CHECK_EQ_I64(test, deliver_add(3, -25), EVTEST_OK);
-    check_only_output(test, COUNTS_ADDED, &expected, sizeof expected);
+    CHECK(test, counter_bench_open());
+    CHECK_EQ_I64(test, counter_bench_added(3, 40, false), EVTEST_OK);
+    CHECK_EQ_I64(test, counter_bench_add(3, -25, false), EVTEST_OK);
+    CHECK(test, evtest_only_output(counter_bench_get(), &(evtest_expect){COUNTS_ADDED, sizeof expected, &expected}));
 }
 
 static void t_add_to_counter_past_64_is_refused_unknown(ctest_t *test) {
     counts_refused expected = {.ticket = 7, .counter = 65, .reason = COUNTS_REFUSED_UNKNOWN};
-    CHECK(test, open_bench());
-    CHECK_EQ_I64(test, deliver_add(65, 1), EVTEST_OK);
-    check_only_output(test, COUNTS_REFUSED, &expected, sizeof expected);
+    CHECK(test, counter_bench_open());
+    CHECK_EQ_I64(test, counter_bench_add(65, 1, false), EVTEST_OK);
+    CHECK(test, evtest_only_output(counter_bench_get(), &(evtest_expect){COUNTS_REFUSED, sizeof expected, &expected}));
 }
 
 static void t_add_past_total_limit_is_refused_full(ctest_t *test) {
     counts_refused expected = {.ticket = 7, .counter = 2, .reason = COUNTS_REFUSED_FULL};
-    CHECK(test, open_bench());
-    CHECK_EQ_I64(test, fold_added(2, COUNTS_TOTAL_LIMIT), EVTEST_OK);
-    CHECK_EQ_I64(test, deliver_add(2, 1), EVTEST_OK);
-    check_only_output(test, COUNTS_REFUSED, &expected, sizeof expected);
+    CHECK(test, counter_bench_open());
+    CHECK_EQ_I64(test, counter_bench_added(2, COUNTS_TOTAL_LIMIT, false), EVTEST_OK);
+    CHECK_EQ_I64(test, counter_bench_add(2, 1, false), EVTEST_OK);
+    CHECK(test, evtest_only_output(counter_bench_get(), &(evtest_expect){COUNTS_REFUSED, sizeof expected, &expected}));
 }
 
 static void t_folded_added_sets_total(ctest_t *test) {
     uint32_t bytes = 0;
     const counter_totals *totals;
-    CHECK(test, open_bench());
-    CHECK_EQ_I64(test, fold_added(5, -12), EVTEST_OK);
-    totals = evtest_state(&bench, "counts.totals", &bytes);
+    CHECK(test, counter_bench_open());
+    CHECK_EQ_I64(test, counter_bench_added(5, -12, false), EVTEST_OK);
+    totals = evtest_state(counter_bench_get(), "counts.totals", &bytes);
     CHECK(test, totals != NULL && bytes == sizeof(counter_totals));
     if (totals == NULL) return;
     CHECK_EQ_I64(test, totals->total[4], -12);
@@ -3099,23 +3066,23 @@ static void t_folded_added_sets_total(ctest_t *test) {
 }
 
 static void t_add_with_counter_zero_is_invalid(ctest_t *test) {
-    CHECK(test, open_bench());
-    CHECK_EQ_I64(test, deliver_add(0, 1), EVTEST_INVALID);
+    CHECK(test, counter_bench_open());
+    CHECK_EQ_I64(test, counter_bench_add(0, 1, false), EVTEST_INVALID);
 }
 
 static void t_stored_add_with_counter_zero_is_refused_unknown(ctest_t *test) {
     counts_refused expected = {.ticket = 7, .counter = 0, .reason = COUNTS_REFUSED_UNKNOWN};
-    CHECK(test, open_bench());
-    CHECK_EQ_I64(test, deliver_add_as(0, 1, true), EVTEST_OK);
-    check_only_output(test, COUNTS_REFUSED, &expected, sizeof expected);
+    CHECK(test, counter_bench_open());
+    CHECK_EQ_I64(test, counter_bench_add(0, 1, true), EVTEST_OK);
+    CHECK(test, evtest_only_output(counter_bench_get(), &(evtest_expect){COUNTS_REFUSED, sizeof expected, &expected}));
 }
 
 static void t_stored_added_past_64_changes_nothing(ctest_t *test) {
     uint32_t bytes = 0;
     const counter_totals *totals;
-    CHECK(test, open_bench());
-    CHECK_EQ_I64(test, fold_added_as(500, 7, true), EVTEST_OK);
-    totals = evtest_state(&bench, "counts.totals", &bytes);
+    CHECK(test, counter_bench_open());
+    CHECK_EQ_I64(test, counter_bench_added(500, 7, true), EVTEST_OK);
+    totals = evtest_state(counter_bench_get(), "counts.totals", &bytes);
     CHECK(test, totals != NULL);
     if (totals == NULL) return;
     CHECK_EQ_U64(test, totals->changes, 0);
@@ -3132,11 +3099,11 @@ CTEST_SUITE("counter",
             {"stored_added_past_64_changes_nothing", t_stored_added_past_64_changes_nothing})
 ```
 
-`evtest_open` rebuilds the plan, which copies initial content or zeroes `bench_counter_state`, so every test
-starts from an empty state.
+`evtest_kit_open` rebuilds the plan, which copies initial content or zeroes `bench_counter_state`, and empties
+the journal, so every test starts from an empty state.
 
-The merged module has three more test files on a shared kit, `tests/counter_bench.c` (`counter_bench_open`,
-`_deliver`, `_fold`, `_add`, `_added`, `_totals`, `_only_output`; the `bench` library in `BUCK`):
+The merged module has three more test files on the same kit (`counter_bench_open`, `_get`, `_totals`, `_deliver`,
+`_fold`, `_add`, `_added`; the `bench` library in `BUCK`, on which `counter_test` now depends too):
 
 | File | Covers | Names a later module copies |
 |---|---|---|
@@ -3544,7 +3511,8 @@ unsigned char *desk_emit_counts_add(ev_out *out, const counts_add *event, uint32
 A tail entry's emit function returns the tail to fill; the author fills it and calls `ev_commit`. An entry without
 a tail has an emit function that commits itself and returns `bool`.
 
-The merged module's tests, on the kit `tests/desk_bench.c` (which until T527 held a stand-in `kiosk.foreign`):
+The merged module's tests, on the kit `tests/desk_bench.c` (written on the bench kit of 3.12; it holds a stand-in
+`kiosk.foreign`, `desk_bench_foreign`, so the module is tested without the kiosk system):
 
 | File | Covers | Names section 11 and later modules rely on |
 |---|---|---|
@@ -3988,14 +3956,11 @@ Every OPEN record stores the full route table with each route's `since` (section
 build's routes; verification replay builds its model routes from it, so a route that a later build removed does
 not make an older file fail replay (R2-12).
 
-**Known limit: removing a route drops what it had not delivered** (`decisions.md`, found by the implementer of
-`lib/rt/evlink`). When a new build leaves out a route that the last OPEN listed, `evlink_begin` drops it, and the
-records of its `from_kind` that its target had not yet taken are no longer routed: the target's cursor passes
-over them. Nothing reports it. The records stay in the file as EVENT records of the source system; the target
-never receives them; `evreplay` agrees, because its model routes follow the OPEN in force, so `pending` does not
-count them either. What an operator sees: an open that succeeds, a replay that is `SAME`, and a conversation that
-never completes (for the demo, an ask whose answer never comes). Until T518b is built (section 13), a route is
-removed only after its target has taken everything the route carries (`evlink_pending` 0 with the old build).
+**A removed route with undelivered records stops the open** (T518b, merged; until then a known limit found by the
+implementer of `lib/rt/evlink`). When a new build leaves out a route that the last OPEN listed while records of its
+`from_kind` wait untaken by its target, `evlink_begin` returns `EVLINK_DROPPED` and the host refuses the open
+with `EVHOST_LINKS`, nothing written (3.9 "The removed-route search"). Before T518b such records were passed over
+silently. A route whose target has taken everything it carries is removed without a finding.
 The model cursor of replay finds a RECEIVED that names the wrong record, but it uses the same route lookup as the
 host, so a fault in that lookup would mislead both alike; section 11's `cross_system_delivery_is_exactly_once`
 therefore matches routes itself.
@@ -4620,7 +4585,7 @@ after it, unless it is declared a backfill route into a new system (R9, ruling D
 | false | the host closes with `EVHOST_OUTLET`; the group is committed, so its outlets are delivered again at the next open |
 | at least once | after every open, once the OPEN group is committed and the host is open (it accepts pushes), the host delivers again, with `again` true, every outlet of the last committed step group (the last group after the imported range with any EVENT or RECEIVED record). Only kinds that are outlets both in the OPEN in force when that group was written and in this build are delivered again, plus `rt.step_refused` (R2-12). Fail-stop guarantees that no earlier group can hold undelivered outlets: a group's delivery ends before the next group is built (ruling C3, R3) |
 | redelivered effects | a delivery with `again` true may already have been acted on by a process that died. A driver never performs an effect request delivered again: it pushes the effect's unknown-outcome result (ruling J10, M2), from inside `deliver` or later, and the module that asked decides from that. The push succeeds during redelivery (ruling Q1); the input runs after its system's `rt.started`. Only replies and other harmless outlets may be acted on again |
-| answers to effects (stated limit) | **redelivery covers outlets, not the answers drivers push for them.** An answer (a result, or the unknown-outcome input of a redelivered request) is in memory until the group holding its step commits. Redelivery repeats only the last step group, so once any later group commits (a start group, a tick, a step of any system) and the process then dies before the answer's group commits, the answer is lost and its request is never delivered again. Members: the unknown-outcome input pushed during redelivery when the start group commits and the process dies (merged test `crash_after_the_start_group_loses_a_pushed_unknown_outcome`); a result of an effect the driver performed in this process while another group committed (with `clock.tick` every second, any effect that takes a second is exposed); a held input (a driver holding a result on `EVHOST_FULL`); and every other driver answer to an outlet (`io.blob_stored` after blob parts, `http.closed` after `http.send`). The runtime does not close it: **every module that waits for a driver's answer settles each wait itself**: every wait still open when it handles `rt.started` ends as "outcome unknown", and every wait has a due time compared on `clock.tick` steps (decision 18 of `host.md`) after which it ends as "no answer". A late or duplicate answer then changes nothing. Section 4.8 item 9 names the tests |
+| answers to effects (stated limit) | **redelivery covers outlets, not the answers drivers push for them.** An answer (a result, or the unknown-outcome input of a redelivered request) is in memory until the group holding its step commits. Redelivery repeats only the last step group, so once any later group commits (a start group, a tick, a step of any system) and the process then dies before the answer's group commits, the answer is lost and its request is never delivered again. Members: the unknown-outcome input pushed during redelivery when the start group commits and the process dies (merged test `crash_after_the_start_group_loses_a_pushed_unknown_outcome`); three that need no crash (`review-evhost.md`, ruling V3): the start group commits and then `deliver` returns false, or the refusal limit is reached, on a start-group outlet, so the open fails and the pushed input goes with the inbox; any `evhost_close` before the first `evhost_run` commits a group; a restart after an `EVHOST_LOW_SPACE` stop, where a push during redelivery is always `EVHOST_FULL`; a result of an effect the driver performed in this process while another group committed (with `clock.tick` every second, any effect that takes a second is exposed); a held input (a driver holding a result on `EVHOST_FULL`); and every other driver answer to an outlet (`io.blob_stored` after blob parts, `http.closed` after `http.send`). The runtime does not close it: **every module that waits for a driver's answer settles each wait itself**: every wait still open when it handles `rt.started` ends as "outcome unknown", and every wait has a due time compared on `clock.tick` steps (decision 18 of `host.md`) after which it ends as "no answer". A late or duplicate answer then changes nothing. Section 4.8 item 9 names the tests |
 | time | a delivered or redelivered outlet carries its stored `time_us`; redelivery stamps nothing |
 | duplicates | identified by (system, `head.seq`); consumers that keep memory drop them. host.md says what each driver does with one |
 | inside `deliver` | `evhost_push` is allowed; `evhost_run` is `EVHOST_ARG`; `evhost_close` does nothing. A driver stops the host by returning false |
@@ -4738,7 +4703,12 @@ replays inside the visit, with `evlink` in replay mode, whose model routes come 
    records in `report.unrouted`; the result stays `EVREPLAY_SAME` if nothing else fails. An operator tells "same"
    (`unrouted` 0) from "same, but N records of removed routes were folded and not re-run" (`unrouted` N). Any
    other `EVSTEP_NOT_INPUT` (an EVENT with `cause` 0 that is not an input of this build) is `EVREPLAY_ORPHAN`,
-   `EVSTEP_INVALID` is `EVREPLAY_SEQUENCE`, and `EVSTEP_NO_ROOM` is `EVREPLAY_DIFFERENT` at byte 0.
+   `EVSTEP_INVALID` is `EVREPLAY_SEQUENCE`, and `EVSTEP_NO_ROOM` is `EVREPLAY_DIFFERENT` at byte 0. The folded
+   step ends at the first record that does not qualify: a record of another system, of another group, or one that
+   can start a step. A later record of the same system in that group with a `cause` is then outside any step and
+   `EVREPLAY_ORPHAN` (step 7). A host writes a step's records together, so only an edited file can differ (T520,
+   as built). The handle marks this folding with its `refused` field, which the merged header has no other field
+   for; T520b gives it one (below).
 5. The produced records must equal the stored ones byte for byte, compared as the visit delivers them: frames,
    origins, heads (`len`, `kind`, `reserved`, `seq`, `cause`, `time_us`), payloads, padding and CRCs. The first
    differing byte ends the replay with `EVREPLAY_DIFFERENT`. A step whose records cross into another group, or
@@ -4780,6 +4750,22 @@ the folded states equal those recovery builds; the exit tests compare them anywa
 (`torn_bytes`) and not replayed. Ranges never tighten (decision 23), so the re-run's value checks on emitted
 records refuse only where the code changed; then replay reports `EVREPLAY_DIFFERENT`, which is right, since the
 current code would not produce that file.
+
+**T520b (proposed, no change of behaviour).** The next additive revision of 3.11 appends a field of its own to
+the `evreplay` handle, so `refused` means only a refused step again:
+
+```diff
+ lib/rt/evreplay/evreplay.h
+     bool refused;
+     evreplay_report report;
++    bool unrouted_step;
++    uint8_t unrouted_reserved[7];
+ } evreplay;
+```
+
+Appended after `report`, so every existing member keeps its offset (as ruling W4 did for `evlink`). Tests: the
+merged replay tests unchanged; `unrouted_step` true while a removed route's step is folded and false after it; a
+refused step and a removed route's step in one file each reported as before.
 
 ### 10.3 The imported range
 
@@ -4870,6 +4856,21 @@ lower the scenario.
 | `outlet_set_of_the_file_limits_redelivery` | a variant build that adds `desk.waiting` as an outlet: its first open redelivers no `desk.waiting` record of a group written by the old build (R2-12) |
 | `removed_route_still_replays` | a file written with the demo's four routes, replayed by a variant without the `roll.present` route: `EVREPLAY_SAME` (R2-12) |
 | `converted_prefix_replays` | a file written by the test through `rawfile`: a begun mark, an imported range of asks, routed records and answers with arbitrary causes and stamps that go back in time, then an ended mark; a host opens it, redelivers nothing (`report.redelivered` 0), runs the scenario's last 16 asks; replay is `EVREPLAY_SAME` with `imported` equal to the range's records, and no imported record was delivered by a link |
+
+**Clarifications** (revision 5, eighth edit; none adds a requirement). Every test above can be asserted on the
+merged runtime under rulings T2 to T5, V1 and W4:
+
+- No test requires a pushed input to survive a restart. "Every ask" means every `desk.ask` record; a pushed ask
+  whose step never committed has none. In `crash_at_every_write_point_recovers`, a repeated ask (requests 0 to 2)
+  lost in the crash while its request is already marked seen is not pushed again by the rule above and has no
+  record, so it needs no answer.
+- In `redelivered_effect_is_not_performed`, the stand-in pushed during redelivery runs because each iteration has
+  one crash only: the stated limit of 9.3 (ruling V1) needs a second death after the start group commits.
+- `removed_route_still_replays` is `EVREPLAY_SAME` with `report.unrouted` counting the folded RECEIVED
+  `roll.present` records of kiosk (10.2 step 4); `cross_system_delivery_is_exactly_once` requires `unrouted` 0
+  because its build has every route.
+- `demo_run_answers_every_ask` holds with T525b whatever the turn order; the desk's waits are on routed records,
+  which are durable, so V1's rule does not apply to it.
 
 Measurements, written down by the lead in `plan/wave5/decisions.md` with the machine and the date:
 
@@ -4987,49 +4988,42 @@ accepts it). "Opus" marks the stronger model; the reason is given where ruling H
 
 | Task | Paths | Depends on | Tests the implementer writes (by behaviour) | Done when | Model |
 |---|---|---|---|---|---|
-| T510 | `lib/rt/evcontract/` | — | head layout and offsets; each inline call reaches its function pointer; `ev_view_state` refuses an index past `read_count` and a wrong size; `ev_view_tail`; `ev_view_blob` NULL without a blob function; `ev_view_kind` past the slots; `ev_time_known` | header byte-identical to 3.1 | Sonnet |
-| T511 | `lib/rt/evdecl/` with `runtime.lock` | T510 | `rt.step_refused` and `rt.started` layouts; the runtime rows, `reason` bounded 1..9; `EV_REFUSED_SEAL_BROKEN` is 9; `ev_system.inbox_inputs` and `EV_MAX_INBOX_INPUTS`; every kind below `EV_NO_KIND`; overheads match 8.2 | header identical to 3.2; rows and `runtime.lock` (with its range line) as 3.2 | Sonnet |
-| T512 | `lib/rt/evcat/` | T511 | one test per `evcat_rc`, a text tail without a part field among the `EVCAT_TAIL` cases; both canonical vectors of 3.3; ranges change no hash; every lock of this file, range lines included, as a fixture (layouts copied into `tests/`); the runtime lock test; one test per `evcat_lock_rc` with its `expected`, `EVCAT_LOCK_RANGE_CHANGED` for a changed, a missing and an extra range line; each `evcat_validity`, both tail forms; wrap seeds (parts summing past 2^32, count × size past 2^32); unsigned bounds compared as unsigned; fuzz `evcat_lock_fuzz`, `evcat_layout_fuzz` | all vectors and locks match; fuzzers clean | Opus: parsers (lock files, payload layouts) |
-| T513 | `lib/sim/simfs/` | — | `SIMFS_FAULT_DIE` k at every step of `replace`, `append_sync`, `truncate` and `remove` leaves the durable state that `CRASH` k leaves; after it every table call, reads and `free_bytes` included, returns `E_IO` with 0 steps and no effect; DIE `arg` 0 is refused by `simfs_fault` (false); DIE armed in one call fires in a later one (counts run across calls); a call that fails before its first step (ARG, NAME, NOT_FOUND, NO_SPACE) leaves DIE armed; while dead, `simfs_fault` arms nothing and returns false, and `simfs_fault(NONE)` does not revive; `bool simfs_revive(simfs_t *fs)` makes calls work again on the durable state, disarms every fault and returns true, and returns false for NULL or an uninitialised simfs; `simfs_init` clears the dead state; `DIE` 2 after a `TORN_APPEND` keeps the torn bytes; every existing simfs test passes unchanged | `lib/sim/simfs/README.md` documents DIE and revive (the header gains only the enum value and the prototype, no comments, `plan/wave5.md` style rule); the old suite is untouched and green (ruling M4, Q2, R3-8) | Sonnet: a small, fully specified addition to a simulation |
-| T514 | `lib/rt/rawfile/` | T510, T513 | CRC vector; header (file value at 24) and every record layout byte by byte, the 40-byte COMMIT; put, body, seal and parse with their caps, parse checking structure only and giving a COMMIT's bytes 16 to 40; create with a `simrng` port, create with `import` (header and begun group in one `replace`), open, commit with the CRC check before it (`RAWFILE_DAMAGED`), cursor; the poison mark and `rawfile_unpoison`; read-only open of a marked file; the table of 8.9, with the `tear_port` test wrapper; fuzz `rawfile_open_fuzz`, `rawfile_parse_fuzz` | 8.9 complete, on DIE where it says DIE | Opus: file format and parser |
-| T515a | `lib/rt/evwire/` | T512 | one fixture application per finding 1 to 16 that fails with exactly that finding, and a passing twin, including a handled slot bound to another subsystem's kind (`slot-unresolved`, with a fold-only twin that passes); `module-name-clash`: a system-scope `money.sales` and a module `money.sales` of subsystem `money`, its twin with `money.sales_book`, and one generic module in two subsystems, which passes; `too-many` for six subsystems, for 21 instances in one subsystem (generic ones among them) and for nine system-scope instances, with twins at 5, 20 and 8; the order (two faults, the first reported); bench mode skips strict-only findings; slot resolution order (bind, own, foreign); open slots; fan-in binds; library and generic names; finding names of all 25 | every finding 1 to 16 and each cap has a failing fixture and a passing twin | Opus: decides what wiring is allowed, the gate's judge in waiting |
-| T515b | `lib/rt/evreach/` | T515a | one fixture application per finding 17 to 22 that fails with exactly that finding, and a passing twin, including a route into a kind nobody consumes (`event-without-subscriber`); a route whose `from` or `into` is past the systems, which `evwire_check` passes and finding 20 reports; the order; bench mode skips findings 21 and 22 | 3.14 complete; every finding 17 to 22 has a failing fixture and a passing twin | Opus: as T515a |
-| T516 | `lib/rt/evplan/` (with the bound) | T515b | `evplan_need` exact for fixtures; build results, a finding of each of `evwire_check` and `evreach_check` reported through `evplan_build` (one call of `evreach_check`, no second `evwire_check`); each link rule in strict mode with its report, and skipped in bench mode: `EVPLAN_ROUTED_UNREAD` for a kind routed into S whose only "consumer" is a route out of S, its twin with a fold row of S on that kind; `EVPLAN_ROUTE_UNFED` for a route whose `from_kind` nothing in `from` emits or takes as input (a fold of it there does not help), its twin with an emit row; `EVPLAN_FOREIGN_INPUT` for an input of a foreign kind with no route out (one with a `EV_RECORDED_ONLY` entry and nothing consuming it, one handled in S), its twin with a route out; the demo passes all three; `EVPLAN_EMITTED` set on primary emit kinds after relocation; `evplan_result_name` for every result; `EVPLAN_STATE_SHARED` for two instances on one state object (in one system, and in two systems), for two state objects whose ranges overlap without sharing a start (one inside a larger array at an offset), each with its report, and a passing twin whose objects lie end to end; nothing written to any table or state on that result; kind rows (order, flags, targets); relocation per instance and fan-in references; views (reads, slots, system, base); initial content copied, zero without; `clear_states` touches one system; `selector_named` with ambiguity; a failed build leaves accessors empty; a three-kind cycle; the bound of a fan-out fixture exactly; routed +16; `rt.started`; routed refusal 96; budget finding with bytes and limit; inbox finding; bench mode checks cycles only; `evplan_step_bound`; the demo's 7.2 figures | 3.6, 3.7 and 7.2 tested clause by clause | Sonnet |
-| T516b | `lib/rt/evplan/` | T516 | `state-shared` covers `initial` (3.7 "state objects"): an instance whose `initial` is its own state object fails; one whose `initial` lies inside another instance's state at an offset fails; one whose `initial` overlaps its own state partially (the state inside a larger array, the initial a few bytes before it) fails; each with its report (`limit` 1, `kind` and `other` the state's instance); twins: an `initial` in its own `const` object passes, and two instances sharing one `initial` object pass; the README's `memmove` note says the overlap is now refused | 3.7 "state objects" tested clause by clause | Sonnet |
-| T517 | `lib/rt/evstep/` | T514, T516 | input record bytes; FIFO of a fan-out cascade; a handler sees state before its event; folds after handlers; `seq` at return in commit order; `cause`; every record of a step carries the input's `time_us`, whatever it is; slot relocation at reserve; one test per `ev_refusal` with fixture modules, including a write after `ev_commit`, a state change, and a raw write into the handled record (`EV_REFUSED_SEAL_BROKEN`, input record rewritten); refusal record bytes; cut-back zeroes; scratch zeroed and sized; the tail set only during the call; the blob function: a hash named in the handled payload reaches the window, another hash and a NULL window give NULL; `evstep_call`; `evstep_fold`; same input, same bytes; fuzz `evstep_input_fuzz` | 3.8 complete | Opus: the engine every module trusts to seal records |
-| T517b | `lib/rt/evstep/` | T517 | the memory checks of 3.8 "Memory a handler may not write", each with a cheating `probe.act` behaviour and a behaving twin, with the flag on and off: a change to the handled record, the input and an earlier record of the step, each also resealed with `rawfile_seal` (`EV_REFUSED_SEAL_BROKEN` naming the calling instance); one byte written past the reservation, inside and past the step's budget (`EV_REFUSED_INVALID_EMIT`, `emit_kind` `EV_NO_KIND`); one byte past the declared scratch, the own view's `tail` and another instance's `reads`, a kind row and a reference (`EV_REFUSED_STATE_CHANGED`); a write into a state of another system; a non-zero byte past `used` on entry is `EVSTEP_ARG` with the flag and accepted without it; the same for `evstep_call`, its payload included; with the flag off: the cheats are not refused, the records stay valid and a later record never carries a stray byte (`reserve` zeroes its whole span); every refusal's area exactly the input plus the refusal; the fuzz target's guards extended to the plan; the costs measured in the README | 3.8 tested clause by clause, "Memory a handler may not write" included | Opus: the guarantee every module test rests on |
-| T518 | `lib/rt/evlink/` | T514, T516 | OPEN body bytes with outlet sets; identity checks; route start offsets; new targets; backfill rules; IMPORT marks (begun first, at byte 64 with system count 0, ended once, `EVLINK_IMPORT` for begun without ended, `import_end`); last step group never inside the range; prior outlet set across OPENs with and without step groups between; position after RECEIVED; peek and take order across routes; many-to-one; routed refusal; replay mode: model routes from OPEN (a route this build removed still checks), skipped, mismatch of origin, kind, `time_us`, payload, group; pending; fuzz on OPEN and IMPORT body decoding | 3.9 complete | Opus: file format |
-| T519a | `lib/rt/evinbox/` | T516 | init; push results, `EVINBOX_FULL` by count and by bytes, nothing changed on a failure; the skip at the end; FIFO order; peek and take; zeroed bytes after take and clear; `evinbox_first` for each combination of an empty or non-empty inbox, a ready or idle link and `inbox_next`, and the alternation over a sequence of takes; fuzz `evinbox_fuzz` over push and take sequences | 3.13 complete | Sonnet |
-| T519b | `lib/rt/evhost/` | T517b, T518, T519a | the group area zeroed at open and after every commit; with `check_states`, a later step that changes an earlier step's record in the group, resealed or not, makes `evhost_run` `EVHOST_DAMAGED` with nothing of the group written, and without the flag the resealed change is committed (the documented production gap); each `evhost_open` result, `EVHOST_ARG` for a long file name, `EVHOST_LINKS` for an unfinished import, `EVHOST_DAMAGED`; the open sequence of 9.5 step by step, the host open from the OPEN group: a push inside a redelivery's `deliver` returns OK and its step follows `rt.started`, the accessors answer during redelivery, `report.free_bytes` read before the OPEN group, pushed inputs dropped when the open then fails; lock; poison by guard and by mark; group limit; push results, `FULL` by count and below `P`; `LOW_SPACE` below `S` with inputs and with routed records, host still open; the open exempt from the marks; the order of 9.1 (round robin, alternation through `evinbox_first`, every close rule); a routed step stamped with its origin's `time_us`, a driver step and `rt.started` from the wall clock, unknown when unsynced and on overflow; outlets after the second sync with `again` false; redelivery with `again` true, limited to prior and current outlets; `deliver` false; push, run and close inside `deliver`; refold before delivery; refusal limit; accessors after close; start group; `evhost_set_blobs` before open reaches the engine, on an open host does nothing; a route added later starts at the end; backfill into a new system; fixture systems live in `tests/` | 3.10 tested clause by clause | Opus |
-| T518b | `lib/rt/evlink/` (`evlink.h`, `src/evlink_routes.c`, tests), `lib/rt/evhost/src/evhost_recover.c` (one mapping line), `lib/rt/evhost/tests` | T519b; parallel with T519c (no file in common but `lib/rt/evhost/BUCK` if a test target is added) | `evlink_begin` in live mode, for each route the last OPEN listed and this build lacks, looks for an EVENT of its `from_kind` in its source system at or after the larger of its `since` and its target's position, up to the synced end; if one exists it returns `EVLINK_DROPPED` and keeps the route's index in the last OPEN and the record's offset for `evlink_dropped_at`; the host maps `EVLINK_DROPPED` to `EVHOST_LINKS` (`report.links` `EVLINK_DROPPED`), the file unchanged. Tests: a removed route with nothing pending opens; one pending record gives `EVLINK_DROPPED` with route and offset, and through the host `EVHOST_LINKS` with `simfs_steps` unchanged; a removed route whose records all lie before its target's position opens; a route removed and a new route of the same kinds into another target; a removed route whose source system is gone (`EVHOST_SYSTEMS` first, as today); replay mode unchanged (`EVLINK_ARG` from `evlink_begin`); `evreplay` on such a file unchanged | 6.4 and 3.9 state the rule; the header change below merged | Sonnet |
-| T519c | `lib/rt/evinbox/` (`evinbox.h`, `src`, tests), `lib/rt/evhost/src/evhost_run.c`, `src/evhost_push.c`, `lib/rt/evhost/tests` | T519b; parallel with T518b | `evinbox_sound`: true when the fields are sound (the checks `evinbox_push` makes for `EVINBOX_ARG`) and, when `entries` is above 0, the oldest entry passes `evinbox_peek`'s checks. The host calls it at each system's turn before it reads `evinbox_count`, and in `evhost_push` before `evinbox_push`; false is `EVHOST_DAMAGED` from `evhost_run` (the host closes, nothing taken, the file untouched) and from `evhost_push` (likewise). The merged host already stops on a false `evinbox_peek` with entries waiting; T519c adds the field check that a damaged `entries` or `first` would hide. Tests: each damaged field (`first`, `end` past `cap` or unaligned, `entries` above `max_entries`, `entries` 0 with bytes waiting, a kind of 0, a reserved field, a `len` past `end`) makes `evinbox_sound` false and the host stop with `EVHOST_DAMAGED`; an empty, a full and a wrapped inbox are sound; a reopen after the stop gives `EVHOST_OK` | 3.13 and 3.10 state the rule; the header change below merged | Sonnet |
-| T520 | `lib/rt/evreplay/` | T517b, T518 | the group area zeroed before the first step and after each group; same on a clean file; different (offset and byte); orphan, a stored record left over after a step included; each link mismatch; a route removed since the file was written, `SAME` with `report.unrouted` equal to the folded records, with a target handler that emitted records in the old build (all folded, none `ORPHAN`) and one that emitted none, and `unrouted` 0 on a file without removed routes; `evreplay_memory_bytes` equal to `2 × round8(group_bytes + 40) + (systems + 1) × window_bytes` and `EVREPLAY_MEMORY` one byte below; a file whose `group_max` is above `group_bytes` is `ARG`; the query functions answer nothing after a result other than `SAME`; the refold after a refused step ends at the step; stamps going back in time; refused steps replay the same; torn tail reported; the file is never written (`simfs_steps`); a poison mark does not stop it; a step that read a blob replays the same with the same window; imported range folded and not re-run; IMPORT marks out of order; `EVREPLAY_IMPORT`; `fold_only` states, also on an unfinished import; pending | 10.2, 10.3 complete | Opus |
-| T521 | `lib/rt/evtest/` | T516b, T517b | open, fold, deliver, not handled, unknown kind, invalid, `stored` skips the value check only, refusal, outputs replaced per deliver (and their bytes zeroed), re-parse of outputs, numbering, state by name, a subsystem too large for the bench; `system_name` NULL is `EVTEST_ARG`; a bench with a system-scope instance named after `system_name` opens, one named after another system fails finding 3 | 3.12 complete | Sonnet |
-| T521b | `lib/rt/evtest/` | T521 (accepted, ruling T6) | the tests listed at the end of 3.12b: the merged tests unchanged; kit open, journal, preset, blob window, refusal detail, refold and spoiled, fold of outputs against a host step, a step over two handling instances and a cascade, the expectation helpers; each module kit rewritten on it in a branch | 3.12b becomes 3.12, and `evtest.h` equals it | Sonnet |
-| T522 | `tools/evlock.py`, `tools/evborders.py`, `tools/evscopes.toml`, `tools/wave5-check.sh`, `tools/tests/` | — | Python `unittest` per finding of 7.3 and 7.4 on fixture trees under `tools/tests/fixtures/`, `range-tightened` (narrowed and newly bounded), a widening that passes, `library-range-mismatch`, `generic-absolute-kind` and `library-reaches-outside` (for each of the three new lists, and a driver using another driver) included; every hash vector and lock of this file, range lines included, computed from fixture struct text, the nested probe included | every finding has a fixture; the vectors match | Opus: parses C struct text and BUCK files |
-| T522b | `tools/evborders.py`, `tools/evlock.py`, `tools/evscopes.toml`, `tools/tests/` | T522 | the changes for the check scripts listed under revision 5 in section 15: `module-too-large` (2,001 code lines fail, 2,000 pass; lines under `tests/`, comment lines, blank lines and a subdirectory with its own `BUCK` not counted); `library-reaches-outside` for `lib/rt` (a runtime package on `lib/io` fails, on `lib/base` passes, a legacy `lib/rt/rx` is counted, not checked); the test rule (a driver test on `lib/io` and on `lib/sim` passes, a view library test on `lib/io` fails); the tail fold thunk of 5.2 accepted and its earlier form refused (`glue-shape`); the open-slot emit accepted with an emit row of `.entry = NULL` and `glue-emit-undeclared` without one; `catalog-name-path` in `tools/evlock.py lint` (a subsystem catalog named for another system fails, `<S>.<B>` passes; the same for a foreign and a library catalog) | every new case has a fixture; `tools/wave5-check.sh` passes on the integration branch with `lib/rt` scanned | Sonnet |
-| T523 | `lib/mod/roll/catalog/`, `lib/mod/roll/` | T512, T521 | the library lock test; on `rt.started` one `roll.present` with starts, system, base and label; a label above 32 emits nothing; the constant selector holds the initial label; two benches in two subsystems relocate the slot differently | 4.7 | Sonnet |
-| T524 | `systems/demo_tally/counts/catalog/`, `systems/demo_tally/counts/counter/` | T523 | the lock tests; section 4.3, the stored cases included; the fuzz target over handler and fold | 4.1 to 4.3 | Sonnet |
-| T525 | `systems/demo_kiosk/desk/catalog/`, `systems/demo_kiosk/desk/desk/` | T524 | (merged with rulings T2 to T4: outcome 6, the fold floor and saturation, a reply answered once) the lock test; each outcome 1 to 6; the label copied; `desk.book` folds; `desk.roster` counts announcements of both kinds; stored requests above 255 and systems outside 1..16 change nothing and emit nothing; fuzz `desk_fuzz` with stored payloads of all five kinds | 4.6 | Sonnet |
-| T525b | `systems/demo_kiosk/desk/desk/` | T525 (ruling T5; merged) | the fold of `desk.answer` marks the request answered for every outcome except 5; `a_duplicate_before_the_reply_does_not_close_the_conversation`, `a_duplicate_answer_leaves_the_request_open`; the existing tests unchanged except where they pinned the old marking; the fuzz model follows | 4.6 "Defect at merge" | Sonnet |
-| T526 | `systems/demo_tally/system/` | T524 | each instance's `state_bytes` matches its module; a one-system application of tally passes the wiring check in bench mode | 4.4 | Sonnet |
-| T527 | `systems/demo_kiosk/foreign/`, `systems/demo_kiosk/system/` | T525 | the foreign lock test; the kiosk declaration as for T526 | 4.4, 4.6 | Sonnet |
-| T528 | `apps/demo/app/` | T526, T527 | `demo_wiring_test` as 4.5 says | 4.5 | Sonnet |
+| T510 (merged) | `lib/rt/evcontract/` | — | head layout and offsets; each inline call reaches its function pointer; `ev_view_state` refuses an index past `read_count` and a wrong size; `ev_view_tail`; `ev_view_blob` NULL without a blob function; `ev_view_kind` past the slots; `ev_time_known` | header byte-identical to 3.1 | Sonnet |
+| T511 (merged) | `lib/rt/evdecl/` with `runtime.lock` | T510 | `rt.step_refused` and `rt.started` layouts; the runtime rows, `reason` bounded 1..9; `EV_REFUSED_SEAL_BROKEN` is 9; `ev_system.inbox_inputs` and `EV_MAX_INBOX_INPUTS`; every kind below `EV_NO_KIND`; overheads match 8.2 | header identical to 3.2; rows and `runtime.lock` (with its range line) as 3.2 | Sonnet |
+| T512 (merged) | `lib/rt/evcat/` | T511 | one test per `evcat_rc`, a text tail without a part field among the `EVCAT_TAIL` cases; both canonical vectors of 3.3; ranges change no hash; every lock of this file, range lines included, as a fixture (layouts copied into `tests/`); the runtime lock test; one test per `evcat_lock_rc` with its `expected`, `EVCAT_LOCK_RANGE_CHANGED` for a changed, a missing and an extra range line; each `evcat_validity`, both tail forms; wrap seeds (parts summing past 2^32, count × size past 2^32); unsigned bounds compared as unsigned; fuzz `evcat_lock_fuzz`, `evcat_layout_fuzz` | all vectors and locks match; fuzzers clean | Opus: parsers (lock files, payload layouts) |
+| T513 (merged) | `lib/sim/simfs/` | — | `SIMFS_FAULT_DIE` k at every step of `replace`, `append_sync`, `truncate` and `remove` leaves the durable state that `CRASH` k leaves; after it every table call, reads and `free_bytes` included, returns `E_IO` with 0 steps and no effect; DIE `arg` 0 is refused by `simfs_fault` (false); DIE armed in one call fires in a later one (counts run across calls); a call that fails before its first step (ARG, NAME, NOT_FOUND, NO_SPACE) leaves DIE armed; while dead, `simfs_fault` arms nothing and returns false, and `simfs_fault(NONE)` does not revive; `bool simfs_revive(simfs_t *fs)` makes calls work again on the durable state, disarms every fault and returns true, and returns false for NULL or an uninitialised simfs; `simfs_init` clears the dead state; `DIE` 2 after a `TORN_APPEND` keeps the torn bytes; every existing simfs test passes unchanged | `lib/sim/simfs/README.md` documents DIE and revive (the header gains only the enum value and the prototype, no comments, `plan/wave5.md` style rule); the old suite is untouched and green (ruling M4, Q2, R3-8) | Sonnet: a small, fully specified addition to a simulation |
+| T514 (merged) | `lib/rt/rawfile/` | T510, T513 | CRC vector; header (file value at 24) and every record layout byte by byte, the 40-byte COMMIT; put, body, seal and parse with their caps, parse checking structure only and giving a COMMIT's bytes 16 to 40; create with a `simrng` port, create with `import` (header and begun group in one `replace`), open, commit with the CRC check before it (`RAWFILE_DAMAGED`), cursor; the poison mark and `rawfile_unpoison`; read-only open of a marked file; the table of 8.9, with the `tear_port` test wrapper; fuzz `rawfile_open_fuzz`, `rawfile_parse_fuzz` | 8.9 complete, on DIE where it says DIE | Opus: file format and parser |
+| T515a (merged) | `lib/rt/evwire/` | T512 | one fixture application per finding 1 to 16 that fails with exactly that finding, and a passing twin, including a handled slot bound to another subsystem's kind (`slot-unresolved`, with a fold-only twin that passes); `module-name-clash`: a system-scope `money.sales` and a module `money.sales` of subsystem `money`, its twin with `money.sales_book`, and one generic module in two subsystems, which passes; `too-many` for six subsystems, for 21 instances in one subsystem (generic ones among them) and for nine system-scope instances, with twins at 5, 20 and 8; the order (two faults, the first reported); bench mode skips strict-only findings; slot resolution order (bind, own, foreign); open slots; fan-in binds; library and generic names; finding names of all 25 | every finding 1 to 16 and each cap has a failing fixture and a passing twin | Opus: decides what wiring is allowed, the gate's judge in waiting |
+| T515b (merged) | `lib/rt/evreach/` | T515a | one fixture application per finding 17 to 22 that fails with exactly that finding, and a passing twin, including a route into a kind nobody consumes (`event-without-subscriber`); a route whose `from` or `into` is past the systems, which `evwire_check` passes and finding 20 reports; the order; bench mode skips findings 21 and 22 | 3.14 complete; every finding 17 to 22 has a failing fixture and a passing twin | Opus: as T515a |
+| T516 (merged) | `lib/rt/evplan/` (with the bound) | T515b | `evplan_need` exact for fixtures; build results, a finding of each of `evwire_check` and `evreach_check` reported through `evplan_build` (one call of `evreach_check`, no second `evwire_check`); each link rule in strict mode with its report, and skipped in bench mode: `EVPLAN_ROUTED_UNREAD` for a kind routed into S whose only "consumer" is a route out of S, its twin with a fold row of S on that kind; `EVPLAN_ROUTE_UNFED` for a route whose `from_kind` nothing in `from` emits or takes as input (a fold of it there does not help), its twin with an emit row; `EVPLAN_FOREIGN_INPUT` for an input of a foreign kind with no route out (one with a `EV_RECORDED_ONLY` entry and nothing consuming it, one handled in S), its twin with a route out; the demo passes all three; `EVPLAN_EMITTED` set on primary emit kinds after relocation; `evplan_result_name` for every result; `EVPLAN_STATE_SHARED` for two instances on one state object (in one system, and in two systems), for two state objects whose ranges overlap without sharing a start (one inside a larger array at an offset), each with its report, and a passing twin whose objects lie end to end; nothing written to any table or state on that result; kind rows (order, flags, targets); relocation per instance and fan-in references; views (reads, slots, system, base); initial content copied, zero without; `clear_states` touches one system; `selector_named` with ambiguity; a failed build leaves accessors empty; a three-kind cycle; the bound of a fan-out fixture exactly; routed +16; `rt.started`; routed refusal 96; budget finding with bytes and limit; inbox finding; bench mode checks cycles only; `evplan_step_bound`; the demo's 7.2 figures | 3.6, 3.7 and 7.2 tested clause by clause | Sonnet |
+| T516b (merged) | `lib/rt/evplan/` | T516 | `state-shared` covers `initial` (3.7 "state objects"): an instance whose `initial` is its own state object fails; one whose `initial` lies inside another instance's state at an offset fails; one whose `initial` overlaps its own state partially (the state inside a larger array, the initial a few bytes before it) fails; each with its report (`limit` 1, `kind` and `other` the state's instance); twins: an `initial` in its own `const` object passes, and two instances sharing one `initial` object pass; the README's `memmove` note says the overlap is now refused | 3.7 "state objects" tested clause by clause | Sonnet |
+| T517 (merged) | `lib/rt/evstep/` | T514, T516 | input record bytes; FIFO of a fan-out cascade; a handler sees state before its event; folds after handlers; `seq` at return in commit order; `cause`; every record of a step carries the input's `time_us`, whatever it is; slot relocation at reserve; one test per `ev_refusal` with fixture modules, including a write after `ev_commit`, a state change, and a raw write into the handled record (`EV_REFUSED_SEAL_BROKEN`, input record rewritten); refusal record bytes; cut-back zeroes; scratch zeroed and sized; the tail set only during the call; the blob function: a hash named in the handled payload reaches the window, another hash and a NULL window give NULL; `evstep_call`; `evstep_fold`; same input, same bytes; fuzz `evstep_input_fuzz` | 3.8 complete | Opus: the engine every module trusts to seal records |
+| T517b (merged) | `lib/rt/evstep/` | T517 | the memory checks of 3.8 "Memory a handler may not write", each with a cheating `probe.act` behaviour and a behaving twin, with the flag on and off: a change to the handled record, the input and an earlier record of the step, each also resealed with `rawfile_seal` (`EV_REFUSED_SEAL_BROKEN` naming the calling instance); one byte written past the reservation, inside and past the step's budget (`EV_REFUSED_INVALID_EMIT`, `emit_kind` `EV_NO_KIND`); one byte past the declared scratch, the own view's `tail` and another instance's `reads`, a kind row and a reference (`EV_REFUSED_STATE_CHANGED`); a write into a state of another system; a non-zero byte past `used` on entry is `EVSTEP_ARG` with the flag and accepted without it; the same for `evstep_call`, its payload included; with the flag off: the cheats are not refused, the records stay valid and a later record never carries a stray byte (`reserve` zeroes its whole span); every refusal's area exactly the input plus the refusal; the fuzz target's guards extended to the plan; the costs measured in the README | 3.8 tested clause by clause, "Memory a handler may not write" included | Opus: the guarantee every module test rests on |
+| T518 (merged) | `lib/rt/evlink/` | T514, T516 | OPEN body bytes with outlet sets; identity checks; route start offsets; new targets; backfill rules; IMPORT marks (begun first, at byte 64 with system count 0, ended once, `EVLINK_IMPORT` for begun without ended, `import_end`); last step group never inside the range; prior outlet set across OPENs with and without step groups between; position after RECEIVED; peek and take order across routes; many-to-one; routed refusal; replay mode: model routes from OPEN (a route this build removed still checks), skipped, mismatch of origin, kind, `time_us`, payload, group; pending; fuzz on OPEN and IMPORT body decoding | 3.9 complete | Opus: file format |
+| T519a (merged) | `lib/rt/evinbox/` | T516 | init; push results, `EVINBOX_FULL` by count and by bytes, nothing changed on a failure; the skip at the end; FIFO order; peek and take; zeroed bytes after take and clear; `evinbox_first` for each combination of an empty or non-empty inbox, a ready or idle link and `inbox_next`, and the alternation over a sequence of takes; fuzz `evinbox_fuzz` over push and take sequences | 3.13 complete | Sonnet |
+| T519b (merged) | `lib/rt/evhost/` | T517b, T518, T519a | the group area zeroed at open and after every commit; with `check_states`, a later step that changes an earlier step's record in the group, resealed or not, makes `evhost_run` `EVHOST_DAMAGED` with nothing of the group written, and without the flag the resealed change is committed (the documented production gap); each `evhost_open` result, `EVHOST_ARG` for a long file name, `EVHOST_LINKS` for an unfinished import, `EVHOST_DAMAGED`; the open sequence of 9.5 step by step, the host open from the OPEN group: a push inside a redelivery's `deliver` returns OK and its step follows `rt.started`, the accessors answer during redelivery, `report.free_bytes` read before the OPEN group, pushed inputs dropped when the open then fails; lock; poison by guard and by mark; group limit; push results, `FULL` by count and below `P`; `LOW_SPACE` below `S` with inputs and with routed records, host still open; the open exempt from the marks; the order of 9.1 (round robin, alternation through `evinbox_first`, every close rule); a routed step stamped with its origin's `time_us`, a driver step and `rt.started` from the wall clock, unknown when unsynced and on overflow; outlets after the second sync with `again` false; redelivery with `again` true, limited to prior and current outlets; `deliver` false; push, run and close inside `deliver`; refold before delivery; refusal limit; accessors after close; start group; `evhost_set_blobs` before open reaches the engine, on an open host does nothing; a route added later starts at the end; backfill into a new system; fixture systems live in `tests/` | 3.10 tested clause by clause | Opus |
+| T518b (merged) | `lib/rt/evlink/` (`evlink.h`, `src/evlink_routes.c`, tests), `lib/rt/evhost/src/evhost_recover.c` (one mapping line), `lib/rt/evhost/tests` | T519b; parallel with T519c (no file in common but `lib/rt/evhost/BUCK` if a test target is added) | `evlink_begin` in live mode, for each route the last OPEN listed and this build lacks, looks for an EVENT of its `from_kind` in its source system at or after the larger of its `since` and its target's position, up to the synced end; if one exists it returns `EVLINK_DROPPED` and keeps the route's index in the last OPEN and the record's offset for `evlink_dropped_at`; the host maps `EVLINK_DROPPED` to `EVHOST_LINKS` (`report.links` `EVLINK_DROPPED`), the file unchanged. Tests: a removed route with nothing pending opens; one pending record gives `EVLINK_DROPPED` with route and offset, and through the host `EVHOST_LINKS` with `simfs_steps` unchanged; a removed route whose records all lie before its target's position opens; a route removed and a new route of the same kinds into another target; a removed route whose source system is gone (`EVHOST_SYSTEMS` first, as today); replay mode unchanged (`EVLINK_ARG` from `evlink_begin`); `evreplay` on such a file unchanged | 6.4 and 3.9 state the rule; the header change below merged | Sonnet |
+| T519c | `lib/rt/evinbox/` (`evinbox.h`, `src`, tests), `lib/rt/evhost/src/evhost_run.c`, `src/evhost_push.c`, `lib/rt/evhost/tests` | T519b; parallel with T518b | `evinbox_sound`: true when the fields are sound (the checks `evinbox_push` makes for `EVINBOX_ARG`) and, when `entries` is above 0, the oldest entry passes `evinbox_peek`'s checks. The host calls it at each system's turn before it reads `evinbox_count`, and in `evhost_push` before `evinbox_push`; false is `EVHOST_DAMAGED` from `evhost_run` (the host closes, nothing taken, the file untouched) and from `evhost_push` (likewise). The merged host already stops on a false `evinbox_peek` with entries waiting; T519c adds the field check that a damaged `entries` or `first` would hide. Tests: each damaged field (`first`, `end` past `cap` or unaligned, `entries` above `max_entries`, `entries` 0 with bytes waiting, a kind of 0, a reserved field, a `len` past `end`) makes `evinbox_sound` false and the host stop with `EVHOST_DAMAGED`; an empty, a full and a wrapped inbox are sound; a reopen after the stop gives `EVHOST_OK`  Also (ruling V3, the review's test gaps): the accessors `evhost_state`, `evhost_selector` and `evhost_next_seq` during redelivery; pushed inputs dropped when the open fails after the start group commits (pinned as the stated limit of 9.3); `doubled` as the check where `effects_twice` only counts; the fuzz target checks delivery (an outlet only after its group is synced, every outlet delivered, none twice without `again`); the README's crash table corrected (the start group's own outlets are redelivered) | 3.13 and 3.10 state the rule; the header change below merged | Sonnet |
+| T520 (merged) | `lib/rt/evreplay/` | T517b, T518 | the group area zeroed before the first step and after each group; same on a clean file; different (offset and byte); orphan, a stored record left over after a step included; each link mismatch; a route removed since the file was written, `SAME` with `report.unrouted` equal to the folded records, with a target handler that emitted records in the old build (all folded, none `ORPHAN`) and one that emitted none, and `unrouted` 0 on a file without removed routes; `evreplay_memory_bytes` equal to `2 × round8(group_bytes + 40) + (systems + 1) × window_bytes` and `EVREPLAY_MEMORY` one byte below; a file whose `group_max` is above `group_bytes` is `ARG`; the query functions answer nothing after a result other than `SAME`; the refold after a refused step ends at the step; stamps going back in time; refused steps replay the same; torn tail reported; the file is never written (`simfs_steps`); a poison mark does not stop it; a step that read a blob replays the same with the same window; imported range folded and not re-run; IMPORT marks out of order; `EVREPLAY_IMPORT`; `fold_only` states, also on an unfinished import; pending | 10.2, 10.3 complete | Opus |
+| T520b | `lib/rt/evreplay/` | T520; a ruling on 10.2 "T520b" | the tests under "T520b" in 10.2 | 3.11 with `unrouted_step`; the merged replay tests unchanged | Sonnet |
+| T521 (merged) | `lib/rt/evtest/` | T516b, T517b | open, fold, deliver, not handled, unknown kind, invalid, `stored` skips the value check only, refusal, outputs replaced per deliver (and their bytes zeroed), re-parse of outputs, numbering, state by name, a subsystem too large for the bench; `system_name` NULL is `EVTEST_ARG`; a bench with a system-scope instance named after `system_name` opens, one named after another system fails finding 3 | 3.12 complete | Sonnet |
+| T521b (merged) | `lib/rt/evtest/` | T521 (ruling T6) | the tests listed in 3.12 (the kit): the merged tests unchanged; kit open, journal, preset, blob window, refusal detail, refold and spoiled, fold of outputs against a host step, a step over two handling instances and a cascade, the expectation helpers; each module kit rewritten on it in a branch | 3.12b becomes 3.12, and `evtest.h` equals it | Sonnet |
+| T521c | `lib/rt/evtest/` | T521b; a ruling on 3.12 "Three gaps" | the tests listed under "Three gaps, and T521c" in 3.12: start, routed-input equivalence, delivery folded whole, `evtest_outputs_caused_by` | 3.12 with the T521c declarations; every merged kit and module test unchanged | Sonnet |
+| T522 (merged) | `tools/evlock.py`, `tools/evborders.py`, `tools/evscopes.toml`, `tools/wave5-check.sh`, `tools/tests/` | — | Python `unittest` per finding of 7.3 and 7.4 on fixture trees under `tools/tests/fixtures/`, `range-tightened` (narrowed and newly bounded), a widening that passes, `library-range-mismatch`, `generic-absolute-kind` and `library-reaches-outside` (for each of the three new lists, and a driver using another driver) included; every hash vector and lock of this file, range lines included, computed from fixture struct text, the nested probe included | every finding has a fixture; the vectors match | Opus: parses C struct text and BUCK files |
+| T522b (merged) | `tools/evborders.py`, `tools/evlock.py`, `tools/evscopes.toml`, `tools/tests/` | T522 | the changes for the check scripts listed under revision 5 in section 15: `module-too-large` (2,001 code lines fail, 2,000 pass; lines under `tests/`, comment lines, blank lines and a subdirectory with its own `BUCK` not counted); `library-reaches-outside` for `lib/rt` (a runtime package on `lib/io` fails, on `lib/base` passes, a legacy `lib/rt/rx` is counted, not checked); the test rule (a driver test on `lib/io` and on `lib/sim` passes, a view library test on `lib/io` fails); the tail fold thunk of 5.2 accepted and its earlier form refused (`glue-shape`); the open-slot emit accepted with an emit row of `.entry = NULL` and `glue-emit-undeclared` without one; `catalog-name-path` in `tools/evlock.py lint` (a subsystem catalog named for another system fails, `<S>.<B>` passes; the same for a foreign and a library catalog) | every new case has a fixture; `tools/wave5-check.sh` passes on the integration branch with `lib/rt` scanned | Sonnet |
+| T523 (merged) | `lib/mod/roll/catalog/`, `lib/mod/roll/` | T512, T521 | the library lock test; on `rt.started` one `roll.present` with starts, system, base and label; a label above 32 emits nothing; the constant selector holds the initial label; two benches in two subsystems relocate the slot differently | 4.7 | Sonnet |
+| T524 (merged) | `systems/demo_tally/counts/catalog/`, `systems/demo_tally/counts/counter/` | T523 | the lock tests; section 4.3, the stored cases included; the fuzz target over handler and fold | 4.1 to 4.3 | Sonnet |
+| T525 (merged) | `systems/demo_kiosk/desk/catalog/`, `systems/demo_kiosk/desk/desk/` | T524 | (merged with rulings T2 to T4: outcome 6, the fold floor and saturation, a reply answered once) the lock test; each outcome 1 to 6; the label copied; `desk.book` folds; `desk.roster` counts announcements of both kinds; stored requests above 255 and systems outside 1..16 change nothing and emit nothing; fuzz `desk_fuzz` with stored payloads of all five kinds | 4.6 | Sonnet |
+| T525b (merged) | `systems/demo_kiosk/desk/desk/` | T525 (ruling T5) | the fold of `desk.answer` marks the request answered for every outcome except 5; `a_duplicate_before_the_reply_does_not_close_the_conversation`, `a_duplicate_answer_leaves_the_request_open`; the existing tests unchanged except where they pinned the old marking; the fuzz model follows | 4.6 "Defect at merge" | Sonnet |
+| T526 (merged) | `systems/demo_tally/system/` | T524 | each instance's `state_bytes` matches its module; a one-system application of tally passes the wiring check in bench mode | 4.4 | Sonnet |
+| T527 (merged) | `systems/demo_kiosk/foreign/`, `systems/demo_kiosk/system/` | T525 | the foreign lock test; the kiosk declaration as for T526 | 4.4, 4.6 | Sonnet |
+| T528 (merged) | `apps/demo/app/` | T526, T527 | `demo_wiring_test` as 4.5 says | 4.5 | Sonnet |
 | T529 | `apps/demo/exit/` | T519b, T520, T525b, T528 (not T518b or T519c) | section 11, every test, split into the targets of its time-limit table, with the `tear_port` wrapper; `demo_perf`; `demo_bench` | section 11 passes with every target under 10 s in both modes, the times recorded; the bench runs on a scratch directory | Opus |
 
-Header changes of T518b and T519c, each an addition to a merged header (the lines marked `+` are added after the
-line shown before them; nothing else changes):
-
-```diff
- lib/rt/evlink/evlink.h
-     EVLINK_MISMATCH,
--    EVLINK_IMPORT
-+    EVLINK_IMPORT,
-+    EVLINK_DROPPED
- } evlink_rc;
- bool evlink_prior_outlet(const evlink *links, uint16_t system, uint16_t kind);
-+bool evlink_dropped_at(const evlink *links, uint16_t *route, uint64_t *offset);
-```
+Header changes of T518b (merged) and T519c (running), each an addition to a merged header. T518b's is in 3.9:
+`EVLINK_DROPPED` appended to `evlink_rc`, `evlink_dropped_at`, and, by ruling W4, the four fields
+`dropped_offset`, `dropped_route`, `dropped` and `dropped_reserved[5]` at the end of the handle. T519c's (the line
+marked `+` is added after the line shown before it; nothing else changes):
 
 ```diff
  lib/rt/evinbox/evinbox.h
@@ -5037,14 +5031,24 @@ line shown before them; nothing else changes):
 +bool evinbox_sound(const evinbox *inbox);
 ```
 
-`EVLINK_DROPPED` is appended, so every existing value keeps its number; the comma after `EVLINK_IMPORT` is the
-only changed line. `evlink_dropped_at` is false when the last `evlink_begin` found nothing. `evhost.h` does not
-change: `EVHOST_LINKS` and `EVHOST_DAMAGED` exist.
+`evhost.h` does not change for either: `EVHOST_LINKS` and `EVHOST_DAMAGED` exist.
 
-T529, the exit check, does not wait for either: its scenario removes no route and damages no inbox, so it can be
-written now; when T518b merges, a test `removed_route_with_pending_records_is_refused` (a build without the
-kiosk-to-tally route opened on a file with an undelivered `counts.add`: `EVHOST_LINKS`, `EVLINK_DROPPED`, the file
-unchanged) is added to it.
+T529, the exit check, waits for neither: its scenario removes no route and damages no inbox. The test
+`removed_route_with_pending_records_is_refused` (a build without the kiosk-to-tally route opened on a file with an
+undelivered `counts.add`: `EVHOST_LINKS`, `EVLINK_DROPPED`, the file unchanged) goes into a follow-up T529b after
+T529 merges, so T529 is built from section 11 as it stands.
+
+**What remains of phase 1**, in order:
+
+| Task | State | Waits for |
+|---|---|---|
+| T519c | running | nothing more (T519b merged) |
+| T529 | running | nothing more (T519b, T520, T525b, T528 merged) |
+| T529b | next | T529 merged (T518b merged) |
+| T520b | proposed | a ruling; nothing else, any time |
+| T521c | proposed | a ruling; T521b merged. Phase 2's module tasks that wait for a driver (ruling V1) should wait for it, as ruling W3 made them wait for T521b |
+
+Phase 1 ends when T529 merges with section 11 passing in both modes; T519c, T529b, T520b and T521c may follow it.
 
 What moved in revision 5: T515a gains finding 16 and the cap fixtures, T515b's findings become 17 to 22, and T522b
 takes the check-script changes, since T522 has merged. After the reviews of T516 and T517, T516b adds `initial` to
@@ -5133,7 +5137,8 @@ reviews of `evstep` (T517) and `evplan` (T516); it changes no header block, adds
 to T4): it changes no merged header block; it changes the 3.11 header of `evreplay` (T520, not merged) by one
 report field, `unrouted`; it replaces the section 4 listings, lock texts and `BUCK` files with the merged ones,
 and proposes 3.12b, T521b and T525b. The seventh follows the merge of the host core (T519b) and rulings T5 and
-T6; it changes no merged header block. Finding numbers in the
+T6; it changes no merged header block. The eighth follows the merges of T518b, T520 and T521b and rulings V and
+W: 3.9 and 3.12 become the merged headers, and T520b and T521c propose additive changes. Finding numbers in the
 tables of revisions 2 to 4 below are those of their revision; a finding numbered 16 or above there is one higher
 now.
 
@@ -5207,6 +5212,11 @@ Nothing else in 7.3 or 7.4 changes. `module-name-clash` and the caps are C findi
 | Sixth edit: the author's rules | 4.8 item 8: rulings T1, T3, T4 (and T2) as a checklist with the test names |
 | Sixth edit: wiring of each system alone | 4.4 table (tally strict: finding 22 for `COUNTS_REFUSED`; kiosk strict: finding 8 for `KIOSK_FOREIGN_COUNTS_ADD`; both pass in bench mode); 4.5 `demo_wiring_test` results, finding 21 with its place |
 | Sixth edit: the bench | 3.12b proposed, T521b in 13; 3.12 unchanged |
+| Eighth edit: links (T518b, ruling W4) | 3.9 the merged `evlink.h` with `EVLINK_DROPPED`, `evlink_dropped_at` and the four handle fields; the removed-route search (order, lifetime, skipped search, no rescue by a new route); 6.4; 3.10 `EVHOST_LINKS` row |
+| Eighth edit: the kit (T521b) | 3.12 is the merged header; the kit's choices (no journal is capacity 0, step room, `fold_outputs` and the journal, refusal clearing and source, outputs at 0, the 40-byte entry); what the kit is for, the estimate corrected; T521c proposed; 4.3 the merged `counter_bench.c`, `counter_test.c` and `BUCK`; 4.6 the desk kit |
+| Eighth edit: review of the host (V3) | 9.3 three no-crash cases; 3.10 `EVHOST_GROUP` and `EVHOST_LINKS` "nothing written but a torn tail"; the T519c row carries the review's test gaps |
+| Eighth edit: replay (T520's notes) | 10.2 step 4, where a removed route's folded step ends; 3.11 `fold_only` still checks identities and IMPORT order; T520b proposed |
+| Eighth edit: tasks and the exit check | 13 merged tasks marked, T520b, T521c, T529b, what remains of phase 1; 11 clarifications |
 | Seventh edit: answers to effects | 9.3 row "answers to effects", 9.5 last paragraph, 3.10 "The host is open", 4.8 item 9, 12.1 "redelivered effects", 12.2 "driver answers": a stated limit (a driver's answer lost in a crash is never asked for again; the merged test `crash_after_the_start_group_loses_a_pushed_unknown_outcome`), covered by every waiting module at `rt.started` and by a `clock.tick` deadline, with three required tests |
 | Seventh edit: the host's digest and choices | 3.10 "The group area" (the chain of per-record CRC-32C values, why it holds), 3.8; 3.10 "Choices of the merged host" (0-based system indices, `EVHOST_DAMAGED` for a damaged inbox or an unrunnable driver input, `EVHOST_CORRUPT` for an unrunnable routed input, unknown time above 999 ms); 3.13 the input is taken after its step ran |
 | Seventh edit: tasks | 13: T518b and T519c rows with their header additions; T529 needs neither; T521b and T525b accepted (T5, T6), T525b merged; 4.6 the merged `desk_fold.c` and tests; 14 items 4 to 7 settled |
