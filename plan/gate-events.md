@@ -24,13 +24,13 @@ The design only holds if its rules cannot be weakened by the agent that writes t
 
 ## 2. Where the first product stands
 
-Measured on 2026-12-02 in `systems/club`:
+Measured on 2026-12-02 in `systems/club`; the full tables are in `plan/wave5/inventory.md`:
 
-- One system with 17 subsystems and 49 modules; 79,000 source lines.
-- 25 event modules, 338 event types, one flat scope. No subsystem or system border exists in the wiring.
-- About 100 dependencies between modules through public headers, many of them direct reads of another
-  module's state layout.
-- 15 modules above 2,000 lines.
+- One system with 17 subsystems and 52 modules (3 of them hold tests only); 70,400 code lines.
+- 24 event modules, 240 event types, one flat scope. No subsystem or system border exists in the wiring.
+- 237 build dependencies between modules, many of them direct reads of another module's state layout.
+  Against the four target systems, 941 call sites stay inside a system and 69 cross a border.
+- 15 modules above 2,000 lines; 314 functions with more than 4 parameters; 56 function bodies over 20 lines.
 - The product is not registered in the gate. No gate check runs on it.
 
 Every rule below therefore starts with many violations. **Each new judge needs a baseline that may only
