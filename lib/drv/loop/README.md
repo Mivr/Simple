@@ -236,7 +236,9 @@ episodes, crashes and reopens, deliveries with extreme fields; after every turn:
 `63 + group_steps` steps, no tick late by the guarantee outside low space, `work_left` and `low_space` as the result
 says; at the end: every outlet reached exactly its bound drivers once, and for each of the three tick bindings the
 sum of `1 + missed` equals the seconds of the model's clock; each driver's floods and spins share a budget of 128 per
-input, which keeps its delivery records within their 512). They run on the real host over `lib/sim/simfs` with the fixture application of
+input, which keeps its delivery records within their 512; the fuzz opens its host with `check_states` off, the
+host's own per-step digest, which every other test of this module keeps on and which was 85% of an input's time:
+200,000 runs take under three minutes). They run on the real host over `lib/sim/simfs` with the fixture application of
 `tests/fixture_app.c`: `tock` declares `clock.tick` and has three outlets (one bound to each fake driver, one to
 none), `calm` has two outlets and no tick, `echo` has only `clock.tick` and an inbox of two, `lone` has
 `clock.tick`, an ask and one outlet with an inbox of one input (the smallest the plan allows). A fake driver can

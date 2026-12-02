@@ -254,6 +254,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     fx_settings.ticks[fx_settings.tick_count++] = (drv_tick){.system = ECHO, .kind = ECHO_TICK};
     fx_settings.ticks[fx_settings.tick_count++] = (drv_tick){.system = LONE, .kind = LONE_TICK};
     fx_ring_to(1);
+    fx_settings.check_states = false;
     require(fx_open());
     watch_start();
     for (uint32_t index = 0; index < OPERATIONS_MAX && bytes.position < bytes.size; index++) operate(&bytes);

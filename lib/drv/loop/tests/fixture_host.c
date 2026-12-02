@@ -90,6 +90,7 @@ static void default_settings(void) {
     fx_settings.driver_count = FIXTURE_DRIVERS;
     fx_settings.group_steps = FIXTURE_GROUP_STEPS;
     fx_settings.refusal_limit = FIXTURE_REFUSAL_LIMIT;
+    fx_settings.check_states = true;
 }
 
 void fx_reset_unsynced(void) {
@@ -143,7 +144,7 @@ static evhost_config host_config(void) {
     config.group_steps = fx_settings.group_steps;
     config.refusal_limit = fx_settings.refusal_limit;
     config.reserve_bytes = drain_bound();
-    config.check_states = true;
+    config.check_states = fx_settings.check_states;
     return config;
 }
 

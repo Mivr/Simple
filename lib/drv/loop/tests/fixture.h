@@ -133,6 +133,7 @@ typedef struct {
     uint8_t driver_count;
     uint16_t group_steps;
     uint16_t refusal_limit;
+    bool check_states;
 } fixture_settings;
 
 typedef struct {
