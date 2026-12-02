@@ -1,0 +1,13 @@
+lock 1 kiosk.desk 1
+0 desk.ask 67bc7c7a9002a2b808dd1cdc718b8262295a456bfb4f49a5af99d441e93bdb1b
+range field request 0 255
+range field label_bytes 0 32
+1 desk.waiting c8917c5286ac9eecf22a0f97fcf0a4f1a737bd3032a938ee0e32ec7cbdf633e1
+range field request 0 255
+2 desk.answer 6979e5a72dee58bdcf11c3acba34a139e54abf45cc3efd7b75054677902d5f02
+range field request 0 255
+range field outcome 1 5
+3 roll.present 991fd5d5d7e8c2538a64043aa4260277f9ed2c8c0e18076e7238834edbfcda83
+range field system 1 16
+range field label_bytes 0 32
+head 4 097f85c15312ac62bf1266a0f66db726d2f3700c96ed8449c0605c907c65fd46

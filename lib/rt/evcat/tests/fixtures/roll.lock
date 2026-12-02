@@ -1,0 +1,5 @@
+lock 1 roll library
+0 roll.present 991fd5d5d7e8c2538a64043aa4260277f9ed2c8c0e18076e7238834edbfcda83
+range field system 1 16
+range field label_bytes 0 32
+head 1 ab4c676b8b295fb4d01d96cf03a2390f975944b4c6a7950389a44e20fc9b4b78
