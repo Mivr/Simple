@@ -421,7 +421,8 @@ typedef enum {
     EV_REFUSED_COMMIT_WITHOUT_RESERVE,
     EV_REFUSED_OVER_BUDGET,
     EV_REFUSED_STATE_CHANGED,
-    EV_REFUSED_SEAL_BROKEN
+    EV_REFUSED_SEAL_BROKEN,
+    EV_REFUSED_BLOB_WINDOWS
 } ev_refusal;
 
 typedef struct {
@@ -626,20 +627,20 @@ _Static_assert(EV_STEP_REFUSAL_BYTES == EV_RECORD_EVENT_OVERHEAD + 32, "a refusa
 
 | Index | Entry | Fixed part (offset) | Tail | Border, use |
 |---|---|---|---|---|
-| 0 | `rt.step_refused` | `at_seq u64` (0), `origin_seq u64` (8), `reason u16` (16) 1..9 (1..10 after T517c, 3.8 "Blob windows"), `module u16` (18), `kind u16` (20), `emit_kind u16` (22), `origin_system u16` (24), `reserved u8[6]` (26) | none | external, recorded only |
+| 0 | `rt.step_refused` | `at_seq u64` (0), `origin_seq u64` (8), `reason u16` (16) 1..10 (10 since T517c, 3.8 "Blob windows"), `module u16` (18), `kind u16` (20), `emit_kind u16` (22), `origin_system u16` (24), `reserved u8[6]` (26) | none | external, recorded only |
 | 1 | `rt.started` | `starts u64` (0) | none | external, recorded only |
 
 ```
 lock 1 rt 0
 0 rt.step_refused 3b65ec69931ebb5f72ff3d928d4285f469b06ef02f06d8d762763ce83f290772
-range field reason 1 9
+range field reason 1 10
 1 rt.started 2e489677a752d444c545ab05c14dea6a9fba765ec051720ee623cb688a0adc5e
 head 2 9ddab19f7daf5b225aecf11596feb1e3554f5110987be66c3ddcefc38aabaecf
 ```
 
 The entry hashes and the head are those of revision 2: the reason range grew from 1..8 to 1..9 when
-`EV_REFUSED_SEAL_BROKEN` was added, and ranges are not hashed. Growing it is a widening, which the lock-growth
-check allows.
+`EV_REFUSED_SEAL_BROKEN` was added and to 1..10 with `EV_REFUSED_BLOB_WINDOWS` (T517c), and ranges are not hashed.
+Growing it is a widening, which the lock-growth check allows.
 
 ### 3.3 `lib/rt/evcat/evcat.h`
 
@@ -920,7 +921,8 @@ typedef enum {
     RAWFILE_REFUSED,
     RAWFILE_CLOSED,
     RAWFILE_POISONED,
-    RAWFILE_DAMAGED
+    RAWFILE_DAMAGED,
+    RAWFILE_UNSAVED
 } rawfile_rc;
 
 typedef struct {
@@ -976,7 +978,14 @@ typedef struct {
     uint64_t torn_bytes;
     bool created;
     bool poisoned;
+    bool saved;
+    uint64_t saved_at;
 } rawfile_opened;
+enum {
+    RAWFILE_CUT_HEAD_BYTES = 48,
+    RAWFILE_CUT_LIMIT_GROUPS = 64,
+    RAWFILE_FIRST_GROUP_MAX = RAWFILE_FRAME_BYTES + RAWFILE_MAX_BODY_BYTES + RAWFILE_COMMIT_BYTES
+};
 
 typedef struct {
     ports_kfs_t files;
@@ -1329,6 +1338,8 @@ typedef enum {
     EVSTEP_INVALID
 } evstep_rc;
 
+enum { EVSTEP_BLOB_WINDOWS = 2 };
+
 typedef const unsigned char *(*evstep_blob_fn)(void *context, const unsigned char *hash, uint32_t *bytes);
 
 typedef struct {
@@ -1459,7 +1470,7 @@ appear in the payload of the record being handled (fixed part or tail, at any of
 16), and a replay given the same window reads the same bytes. With `blobs` NULL, `ev_view_blob` returns `NULL`, as
 section 3.1 says for phase 1.
 
-**Blob windows, T517c (proposed; ruling AC3).** The blob driver (`lib/drv/blobs`, merged) serves the blob function
+**Blob windows, T517c (merged; ruling AC3).** The blob driver (`lib/drv/blobs`, merged) serves the blob function
 from `BLOBS_WINDOWS` (2) buffers used in turn, and the engine set no limit on how many blobs one handler call reads;
 so a handler that asks for a third blob is handed the first buffer again, and its first pointer then shows the third
 blob's bytes, silently (`host.md` 4.4 "T548b" item 6). The host's `window_bytes` and `spare_window` are the event
@@ -1508,38 +1519,13 @@ operator has, and "blob windows" names the cause, which no existing reason does.
 function the test gives (one that keeps every blob in memory too), and not first in production; and a step the host
 refused for it is refused in replay with the same record, so replay stays `SAME`.
 
-**Header changes** (additive: appended enum values and one new constant; a range widening, which the lock-growth
-check allows and which no hash covers, as when `EV_REFUSED_SEAL_BROKEN` was added):
-
-```diff
- lib/rt/evdecl/evdecl.h
-     EV_REFUSED_STATE_CHANGED,
--    EV_REFUSED_SEAL_BROKEN
-+    EV_REFUSED_SEAL_BROKEN,
-+    EV_REFUSED_BLOB_WINDOWS
- } ev_refusal;
-```
-
-```diff
- lib/rt/evdecl/runtime.lock
- 0 rt.step_refused 3b65ec69931ebb5f72ff3d928d4285f469b06ef02f06d8d762763ce83f290772
--range field reason 1 9
-+range field reason 1 10
-```
-
-```diff
- lib/rt/evstep/evstep.h
-     EVSTEP_INVALID
- } evstep_rc;
- 
-+enum { EVSTEP_BLOB_WINDOWS = 2 };
-+
- typedef const unsigned char *(*evstep_blob_fn)(void *context, const unsigned char *hash, uint32_t *bytes);
-```
-
-The same range line changes in `lib/rt/evcat/tests/fixtures/runtime.lock`, and the row of `reason` in
-`lib/rt/evdecl/src/evdecl_runtime.c` gets the high bound 10. The 3.2 and 3.8 blocks stay the merged headers until
-T517c merges; `evcontract.h`, `evreplay.h`, `evtest.h` and `evhost.h` do not change. Section 13 gives the task.
+**As merged.** `evdecl.h` (3.2) gained `EV_REFUSED_BLOB_WINDOWS` (10), appended; `runtime.lock` (3.2) widened
+`reason` to 1..10, its hashes and head unchanged; `evstep.h` (the block above) gained `EVSTEP_BLOB_WINDOWS`. The
+blocks of 3.2 and 3.8 are the merged headers and lock. The implementer's notes: the bench's chain fixture gained a
+kind, `chain.more` (the event that carries the remaining hashes to a later call), inserted before `chain.seen`,
+whose number moved by one (a fixture of the tests, no lock); and in the kit a refused step leaves the
+`rt.step_refused` record as its one output (`bench.outputs` 1, read with `evtest_output(bench, 0, ...)`; the input
+is not an output), which is how a kit test reads the refusal record's fields besides `evtest_kit_refusal`.
 
 **`evstep_call`** calls one instance's handler on one event, without cascade and without folds, with the same
 `ev_out`, the same checks at return and the same sealing. Outputs are written at `area->used`, numbered from
@@ -1833,7 +1819,8 @@ typedef enum {
     EVHOST_INVALID,
     EVHOST_FULL,
     EVHOST_LOW_SPACE,
-    EVHOST_DAMAGED
+    EVHOST_DAMAGED,
+    EVHOST_UNSAVED
 } evhost_rc;
 
 typedef struct {
@@ -1892,6 +1879,8 @@ typedef struct {
     uint64_t torn_bytes;
     uint64_t redelivered;
     uint64_t free_bytes;
+    bool saved;
+    uint64_t saved_at;
 } evhost_report;
 
 typedef struct {
@@ -3431,6 +3420,16 @@ reply, a reply to a request never asked and a reply after a stored answer emit n
 `forward` cannot fire through the runtime, since the layout check requires the tail's length to equal
 `label_bytes` even for a stored record; it guards the copy on its own.
 
+**A finding of ruling AE1 (fixed by T525c, proposed).** The desk decides a duplicate from `seen`, which the fold
+of its INPUT `desk.ask` sets. If the ask's step is refused after the desk forwarded it (some handler of the same
+cascade breaks its contract), the forward and `desk.waiting` are dropped, but the ask is folded and `seen` set; the
+asker's retry is then answered outcome 5, a duplicate, and no first answer ever comes. By the rule of 9.4 that is a
+fault of the worked example. T525c (section 13): `desk.book`'s first bitmap becomes `forwarded`, marked by the fold
+of the desk's own `desk.waiting`; the desk no longer folds `desk.ask`; a request is taken (a repeat is a duplicate)
+when it is forwarded or answered, and open (a reply is answered) when it is forwarded and not answered. Without a
+refused step every outcome is as today: a valid ask is forwarded exactly when it is first seen, and an invalid one is
+answered at once, which marks it answered. The listings below are the merged code until T525c merges.
+
 **Folds** (ruling T2). `desk.book` folds `desk.ask` (marks the request seen), `desk.waiting` (`waiting` + 1, only
 below `UINT32_MAX`) and `desk.answer` (for outcome 5 nothing: a duplicate answers the repeated ask, not the
 conversation, ruling T5; for every other outcome marks the request answered, and `waiting` - 1 for outcomes 1, 2,
@@ -3871,6 +3870,19 @@ number, so the two announcements differ in the payload, never in how the module 
    **Required tests:** `a_wait_open_at_a_restart_is_settled`, `a_wait_with_no_answer_ends_at_its_deadline`,
    `an_answer_after_the_wait_ended_changes_nothing`. `outcall` is the model: `UNKNOWN` for a call in flight at
    `rt.started`, `LOST` after `deadline_us` plus 15 s.
+11. **A conversation changes only in folds of the module's own records** (ruling AE1, 9.4 "The rule for modules").
+   The fold of an input records only that it was seen, with what it says; opening, advancing or closing a
+   conversation, and deciding that a later input is a duplicate, rest on records the module emitted. **Required
+   test** (on the kit, for every module with a conversation): `a_refused_step_leaves_the_conversation_open`. Run the
+   module's opening input with `evtest_kit_step` (a journal is needed, so the kit can restore the state) in a bench
+   whose subsystem holds, besides the module, a test-only instance that handles one of the module's own emitted kinds
+   and refuses (its handler reserves a kind it does not declare: `EV_REFUSED_UNDECLARED_EMIT`), switched on for this
+   one step by a flag of the test; then: the step is `EVTEST_REFUSED` and its one output is the `rt.step_refused`
+   record; the module's state equals the state before the step except for what the input's fold may record; and with
+   the flag off, the retry of the same input (or the next `clock.tick`, for a module with a deadline) completes the
+   conversation with the answer it would have given. The merged kit expresses this as it is (`evtest_config.subsystem`
+   takes any instances; a refused `evtest_kit_step` refolds the journal and folds the input and the refusal record,
+   as a host does); no kit change is needed.
 10. **At most two blob windows per handler call, each valid only until the call returns** (3.8 "Blob windows",
    T517c): a third `ev_view_blob` that reaches the blob function refuses the step (`EV_REFUSED_BLOB_WINDOWS`); a
    handler that needs a third blob emits an internal event naming it and reads it in that event's handler; a window
@@ -4483,7 +4495,7 @@ the file format; it is listed in section 14 and must be settled before the forma
 the cut bytes are kept in the side file (8.4b), so an operator can put the group back; the limit remains that the
 runtime cannot tell, and opens on what remains.
 
-### 8.4b A cut never destroys bytes (T514b; rulings AA1, AA2)
+### 8.4b A cut never destroys bytes (T514b, merged; rulings AA1, AA2)
 
 A truncation is the only act of the runtime that destroys bytes, and its trigger is a judgement ("these bytes are a
 tear") that can be wrong: a damaged last COMMIT, or a header resealed with another file value, which leaves no
@@ -4511,20 +4523,29 @@ mark is `<name>.poisoned`), mode 0600, written only with `append_sync`. It is a 
 
 All integers are little-endian. The side file may end in a torn record (a crash inside an append); a reader walks
 records from 0 and, at a head that is not whole, does not verify or runs past the end, looks for the next `rawcut01`
-8 bytes later on and goes on, reporting the bytes it skipped. The runtime itself never reads the side file's
-content: no host, no replay, no recovery. The one thing it reads is its size, by `read_all` with a capacity of 0.
+starting at the NEXT BYTE after that head's first byte, and goes on, reporting the bytes it skipped. Not 8 bytes on:
+a head append torn after 1 to 7 bytes is followed by the next open's whole record at that unaligned offset, which an
+8-byte stride never finds (the notes of T514b; `lib/rt/rawfile/tests/rawfile_side.c` is the reader that does it
+right, and an operator tool follows it). A reader trusts a record only when its `offset`, `file_size` and
+`header_crc` fit the event file beside it, since a payload can carry bytes that look like a side record. The runtime
+itself never reads the side file's content: no host, no replay, no recovery. The one thing it reads is its size, by
+`read_all` with a capacity of 0.
 
-**Order of a cut** (`rawfile_open`, writable, verdict torn tail with `end > C`):
+**Order of a cut** (`rawfile_open`, writable, verdict torn tail with `end > C`; as built, `src/rawfile_cut.c`):
 
-1. Read the side file's size (`NOT_FOUND`: 0). If `size + 48 + length` is above `RAWFILE_CUT_LIMIT_GROUPS × (group_max
-   + 88)` (64 cuts of the largest size), stop: `RAWFILE_UNSAVED`.
-2. Read `[C, end)` of the event file into the walk buffer (at most `group_max + 40` bytes, which the buffer holds)
-   and compute both CRCs.
+1. Read the side file's size by `read_all` with a capacity of 0 (`NOT_FOUND`: 0). If the record, `48 + length`,
+   would take the side file past `RAWFILE_CUT_LIMIT_GROUPS × (group_max + 88)` (64 cuts of the largest size), stop:
+   `RAWFILE_UNSAVED`. A record that ends exactly at the limit is written. The size found is `saved_at`.
+2. Compute both CRCs over the bytes the walk already holds: the walk read `[C, end)` into its buffer to judge the
+   tail (at most `group_max + 40` bytes, which the buffer holds), so there is no second read.
 3. `append_sync(<name>.cut, head, 48)`, which creates the file and syncs its directory the first time.
-4. `append_sync(<name>.cut, bytes, length)`.
-5. `truncate(<name>, C)`, as today; a failure poisons the guard and the disk, as today (8.6).
+4. `append_sync(<name>.cut, bytes, length)`. `opened.saved` is now true and `opened.saved_at` set.
+5. `truncate(<name>, C)`. A failure poisons the guard and writes the poison mark `<name>.poisoned`, as a failed
+   truncate after a commit does (8.6), and the open fails with the port's error; the bytes are saved. (The open
+   before T514b did not poison on a failed cut; "as today" in the proposal was wrong, and the merged code poisons:
+   `a_failed_truncate_after_the_save_poisons_as_before`.)
 
-A failure of step 1 to 4 (`E_IO`, `E_NO_SPACE`, `E_NAME`, a short read) is `RAWFILE_UNSAVED`: the open fails, the
+A failure of step 1, 3 or 4 (`E_IO`, `E_NO_SPACE`, `E_NAME`) is `RAWFILE_UNSAVED`: the open fails, the
 event file is not touched, the guard is not poisoned (nothing of the event file was written) and `opened.torn_bytes`
 says what would have been cut. A read-only open (replay, offline readers) never writes the side file and never
 cuts, as today.
@@ -4566,51 +4587,23 @@ writer other than the host that uses `rawfile` (tests, the converter) keeps its 
 or its torn first group is refused rather than cut.
 
 **What a caller sees.** `rawfile_open` reports the save in `opened.saved` and `opened.saved_at` (the side record's
-offset in `<name>.cut`); `evhost_open` copies both into its report and maps `RAWFILE_UNSAVED` to `EVHOST_UNSAVED`
-(not open, lock released, nothing written). The root prints, on an open that cut: `<program>: cut <torn_bytes>
+offset in `<name>.cut`, the size found in step 1). The host's open calls `rawfile_open` in `src/evhost_recover.c`,
+which is where `RAWFILE_UNSAVED` maps to `EVHOST_UNSAVED` (not open, lock released, nothing written) and where
+`report.saved` and `report.saved_at` are copied. The root prints, on an open that cut: `<program>: cut <torn_bytes>
 bytes from the end of <name> at offset <C>; saved in <name>.cut at <saved_at>`, and on `EVHOST_UNSAVED`:
 `<program>: cannot save the torn end of <name> to <name>.cut (<reason>); nothing cut; not starting`, with the exit
 code `host.md` gives a failed open. `host.md` writes both lines into its section 7.2.
 
-**Header changes** (additive; the 3.4 and 3.10 blocks stay the merged headers until T514b merges):
+**Header changes, merged.** `rawfile.h` (3.4) gained `RAWFILE_UNSAVED`, `rawfile_opened.saved` and `saved_at`, and
+the enum of `RAWFILE_CUT_HEAD_BYTES`, `RAWFILE_CUT_LIMIT_GROUPS` and `RAWFILE_FIRST_GROUP_MAX`; `evhost.h` (3.10)
+gained `EVHOST_UNSAVED`, `evhost_report.saved` and `saved_at`; every new value and member is appended, so every
+existing one keeps its number and offset. The blocks of 3.4 and 3.10 are the merged headers. `evreplay.h` does not
+change: replay opens read-only, never cuts and never reads the side file; it reports `torn_bytes` as before, and the
+refusal of a commitless long file as `EVREPLAY_CORRUPT`.
 
-```diff
- lib/rt/rawfile/rawfile.h
-     RAWFILE_POISONED,
--    RAWFILE_DAMAGED
-+    RAWFILE_DAMAGED,
-+    RAWFILE_UNSAVED
- } rawfile_rc;
-     bool created;
-     bool poisoned;
-+    bool saved;
-+    uint64_t saved_at;
- } rawfile_opened;
-+enum {
-+    RAWFILE_CUT_HEAD_BYTES = 48,
-+    RAWFILE_CUT_LIMIT_GROUPS = 64,
-+    RAWFILE_FIRST_GROUP_MAX = RAWFILE_FRAME_BYTES + RAWFILE_MAX_BODY_BYTES + RAWFILE_COMMIT_BYTES
-+};
-```
-
-```diff
- lib/rt/evhost/evhost.h
-     EVHOST_LOW_SPACE,
--    EVHOST_DAMAGED
-+    EVHOST_DAMAGED,
-+    EVHOST_UNSAVED
- } evhost_rc;
-     uint64_t redelivered;
-     uint64_t free_bytes;
-+    bool saved;
-+    uint64_t saved_at;
- } evhost_report;
-```
-
-The new `enum` goes after the `rawfile_opened` type; each new result is appended, so every existing value keeps
-its number, and each new member is appended to its struct. `evreplay.h` does not change: replay opens read-only,
-never cuts and never reads the side file; it reports `torn_bytes` as today, and the refusal of a commitless long
-file as `EVREPLAY_CORRUPT`.
+**Stated weak points** (the notes of T514b). A payload can hold bytes that look like a side record, so a reader
+checks a record against the event file (above). An event file named `x` beside one named `x.cut` would share the
+side file's name; the root never names an event file so.
 
 ### 8.5 Catalog identity and systems
 
@@ -4900,26 +4893,70 @@ A step that breaks a declaration is refused (section 3.8). The record:
 | head | `seq` = input `seq + 1`, `cause` = input `seq`, `time_us` = the step's stamp (for a routed input, its origin's) |
 | `at_seq` | `seq` of the record being handled when the refusal happened (the input's for a check at return of the input's handler; the input's for a broken seal found at step end) |
 | `origin_seq`, `origin_system` | from the RECEIVED input's origin; 0 for a driver input or `rt.started` |
-| `reason` | the `ev_refusal`, 1 to 9; after T517c 1 to 10, with 10 `EV_REFUSED_BLOB_WINDOWS` (a third blob window in one handler call, 3.8) |
+| `reason` | the `ev_refusal`, 1 to 10; 10 is `EV_REFUSED_BLOB_WINDOWS` (a third blob window in one handler call, 3.8, T517c) |
 | `module` | the system-wide instance number, or `EV_NO_INSTANCE` |
 | `kind`, `emit_kind` | the kind being handled; the kind the instance tried to emit, or `EV_NO_KIND` |
 
-With `check_states`, the memory checks of section 3.8 (revision 5) refuse with existing reasons, so `reason` stays
-1 to 9: a change to the step's bytes before the call, resealed or not, is `EV_REFUSED_SEAL_BROKEN` naming the
-calling instance (at step end it still names `EV_NO_INSTANCE`); a non-zero byte in the guard window past the
-call's records is `EV_REFUSED_INVALID_EMIT` with `emit_kind` `EV_NO_KIND`, naming the calling instance, and one
-farther away, found when the step ends, the same naming `EV_NO_INSTANCE`; a change to any state, to the scratch
-past the module's size or to the plan is `EV_REFUSED_STATE_CHANGED` (section 7.5 gives the reason for not adding
-reasons). A fold that writes outside its selector is refused with the same reasons, naming the fold's instance,
-the kind folded and its `seq` as `at_seq`. (A clarification of what `evstep` produces as merged with T517b; the
-host stores the refusal record `evstep` writes and builds nothing new for it.)
+With `check_states`, the memory checks of section 3.8 (revision 5) refuse with the reasons 1 to 9 that existed: a
+change to the step's bytes before the call, resealed or not, is `EV_REFUSED_SEAL_BROKEN` naming the calling instance
+(at step end it still names `EV_NO_INSTANCE`); a non-zero byte in the guard window past the call's records is
+`EV_REFUSED_INVALID_EMIT` with `emit_kind` `EV_NO_KIND`, naming the calling instance, and one farther away, found
+when the step ends, the same naming `EV_NO_INSTANCE`; a change to any state, to the scratch past the module's size
+or to the plan is `EV_REFUSED_STATE_CHANGED` (section 7.5 gives the reason for not adding reasons). A fold that
+writes outside its selector is refused with the same reasons, naming the fold's instance, the kind folded and its
+`seq` as `at_seq`. (A clarification of what `evstep` produces as merged with T517b; the host stores the refusal
+record `evstep` writes and builds nothing new for it.)
 
 | Rule | How |
 |---|---|
 | never silent (E1, R12) | `rt.step_refused` is an outlet of every system. For a routed input it is also routed back: the origin system's link cursor takes it as a RECEIVED record, which is an outlet there too and keeps the stamp |
 | refold before delivery (E2) | the refused system's states are cleared (initial content or zeroes) and every record of the system from byte 64 to the synced end is folded, with the layout check only, through the spare window; only then are outlets delivered, so `deliver` never sees a half-folded state |
 | bounded cost (E3) | a refusal is a defect, not a normal path. The host counts refusals since open and closes itself at `refusal_limit`. One refold costs a pass over the file; it is measured in the exit check and recorded. Snapshots would bound it; they are not in this wave |
-| the input counts | the input of a refused step is stored and folded like any input, because recovery folds every stored record. A module that must forget it folds `rt.step_refused`: in the refused system it keys its state by the record's `cause` (the input's `seq`); in the origin system, where the refusal arrives as a RECEIVED record with `cause` 0, by `origin_seq` (R2-13) |
+| the input counts | the input of a refused step is stored and folded like any input, because recovery folds every stored record. A module that must forget it folds `rt.step_refused`: in the refused system it keys its state by the record's `cause` (the input's `seq`); in the origin system, where the refusal arrives as a RECEIVED record with `cause` 0, by `origin_seq` (R2-13). Since ruling AE1 a module needs no such forgetting for its conversations: it changes them only in folds of its own records (below) |
+
+**What a refused step stores and folds** (the merged code: `evstep_run` and `evstep_refusal_record`, the host's
+`evhost_group_step`, `evhost_group_finish` and `evhost_refold`, recovery's fold in `evhost_recover.c`, replay's
+`end_step` and `evreplay_refold`, the kit's `recover_step`). Within a step the engine handles a record with every
+handler of its kind and only then folds it, record by record in file order; at the first refusal it stops, cuts the
+area back to the end of the input record, zeroes the rest and writes the refusal record after the input.
+
+| | Driver input | Routed input | `rt.started` |
+|---|---|---|---|
+| stored in the refused system | the input as an EVENT record (its `seq`), then `rt.step_refused` (`seq + 1`, `cause` = the input's `seq`, `origin_seq` and `origin_system` 0) | the input as a RECEIVED record with its origin, then `rt.step_refused` with `origin_seq` and `origin_system` of that origin | `rt.started` as an EVENT record, then `rt.step_refused` (origin 0); the start group is committed at once and the next system's start step goes on |
+| folded live, during the step | the input only if all its handlers returned without a refusal (then its folds ran); every output up to the record whose handler refused, each after its own handlers | the same | the same |
+| outputs of the cascade | cut back and zeroed: never stored, never folded in the end (their live folds are undone by the refold), never routed, never delivered | the same | the same |
+| folded after the step | the group closes after the refused step (no further step joins it), commits, and the host clears the system's states and folds every stored record of the system from byte 64: so the input and the `rt.step_refused` record are folded, whether or not the input was folded live | the same, the input as a RECEIVED record | the same |
+| at recovery and in replay | recovery folds every stored record, so the same two; replay runs the step again, compares the two records byte for byte, and refolds the system up to the refusal record: the same state | the same | the same |
+| in the kit (`evtest_kit_step`) | the kit refolds its journal (the state before the step), then folds and journals the input and the refusal record: the same state as a host; the refusal record is the step's one output | the same, with `stored` true | the kit's start (`evtest_kit_start`) the same |
+| other systems | untouched; `rt.step_refused` is an outlet | the refusal is also routed back: the origin system's link takes it as a RECEIVED record, folded there by any fold of `rt.step_refused` | untouched |
+
+`evtest_kit_deliver` and the plain bench's `evtest_deliver` call one handler without folds; a refused delivery
+leaves the state as before the delivery (the kit refolds its journal) and folds nothing, so only `evtest_kit_step`
+shows what a host does with a refused step.
+
+**The rule for modules** (ruling AE1, with AD1 the whole rule for folds). A module changes the state of a
+conversation (opens, advances or closes one, or decides what a later input is answered) only in the fold of a record
+it emitted itself. The fold of an input may record only that the input was seen, with what it says: a count, a
+total, a last value shown to people, a fact the input carries (a sale, a bank line), or a mark that the module reads
+together with its own records and never alone to decide an answer. After a refused step the input is folded and the
+module's own records of that step are gone, so a conversation is then exactly as before the step, and the next
+retry, the next tick or the module's deadline completes it. Duplicate detection is a decision: it must rest on the
+module's own records (a request is taken once the module stored its answer or its forward), not on an input's fold,
+or a retry after a refused step is answered as a duplicate with no first answer. The demo desk did exactly that
+(4.6; fixed by T525c). The test every module with a conversation has is 4.8 item 11.
+
+**Not folding the input of a refused step** (asked by the lead; not adopted here, 9.4's behaviour unchanged).
+The alternative: a refused step leaves every state untouched, the input stored for the record but not folded. What
+it costs: every reader that folds the file (the host's refold and recovery, replay's refold, the kit's journal,
+`apps/demo/exit`'s model, every selector over the log that later designs add) must skip an input that the next
+record of its system cancels (`rt.step_refused` with `cause` equal to its `seq`), a one-record look-ahead in each
+walk, and "state is the fold of every stored record" becomes "of every stored record not cancelled", the one
+invariant that full replay and selectors rest on. It gives nothing the rule above does not: under AE1 an input's
+fold changes no conversation, so a refused input that is folded leaves every conversation as it was; and it would
+lose a fact that a driver input carries and a module folds (a sale, a bank line) whenever some later handler of its
+step is refused, while the driver has already let the input go. A refused step is a defect, counted and capped
+(`refusal_limit`); the cheaper and safer place for its consequences is the module rule and its test, not every
+reader of the file. The better rule is the current one with AE1.
 
 ### 9.5 The open sequence
 
@@ -5244,6 +5281,7 @@ reports of `evcat`, `evhost` and `evreplay` have `result` instead of `rc`.
 | library catalogs | `ev_catalog` with `scope = EV_SCOPE_LIBRARY`, name `<library>`, entries `<library>.<word>`, own lock `lock 1 <library> library`; subsystem catalogs list the entries by pointer and name the library in `libraries` | same name and hash in every catalog; a library name may not equal a subsystem name of a system that lists it |
 | constant selectors | a selector with no fold rows; the content comes from the instance's `initial` object | copied at build and every refold |
 | system-scope selectors | `ev_system.shared`, modules at `systems/<S>/shared/<module>`, names `<system>.<word>` | fold-only, external kinds only, readable by every subsystem of S; at most 8 per system |
+| refused steps and folds | 9.4 "What a refused step stores and folds": the input and `rt.step_refused` are stored and folded (live or at the refold that follows, at recovery, in replay, in the kit); the cascade's outputs are dropped; a routed input's refusal is routed back | ruling AE1: a module changes a conversation only in folds of its own records; an input's fold records only that it was seen; every module with a conversation has `a_refused_step_leaves_the_conversation_open` on the kit (4.8 item 11); `host.md` 3.8 (T560b) and its sweep apply it |
 | states | one object per instance of the module's state struct, declared in the system declaration; no two state objects of an application overlap, in one system or in two | at most 64 MiB per instance; the runtime uses `memcpy`/`memset` only; an overlap is `EVPLAN_STATE_SHARED`, so `EVHOST_WIRING` at open; an instance's `initial` object may not overlap any state, its own included |
 | handler memory | a handler writes only the payload of its open reservations; with `check_states` (every test, not production) the engine refuses a write anywhere else in the area (within the 4,096-byte guard window when the call returns, farther when the step ends), the scratch past the module's size, the plan or any state, and a record changed and resealed, and a fold that writes outside its own selector (§3.8, §7.5); the host refuses to commit a group whose earlier steps changed (`EVHOST_DAMAGED`) | reasons stay 1 to 9: `EV_REFUSED_SEAL_BROKEN`, `EV_REFUSED_INVALID_EMIT`, `EV_REFUSED_STATE_CHANGED`; in production a stray write never enters a later record, and anything else shows as a replay difference |
 | routes | `ev_route {from, from_kind, into, into_kind, entry, backfill}` | one-to-one, one-to-many, many-to-one; at most 256; §6.4; a route must be fed (an input or an emit of its kind in `from`) and read (a handler, fold or outlet of its kind in `into`), "plan rules" |
@@ -5290,6 +5328,7 @@ reports of `evcat`, `evhost` and `evreplay` have `result` instead of `rc`.
 | module size | at most 2,000 code lines per package, tests not counted (`module-too-large`, §7.4) |
 | blobs | `ev_view_blob` with the install call `evhost_set_blobs` (12.1 "blobs"; declared since version 4, so `port.md`'s Q2 is answered) |
 | module tests | may depend on modules of the same subsystem (ruling G7); the bench takes the system's name (`evtest_config.system_name`), so system-scope instances can be benched |
+| refused steps and folds | as 12.1: the input of a refused step is folded, its outputs are not; a Money or Venue module closes or answers a conversation only through folds of its own records (ruling AE1), and has `a_refused_step_leaves_the_conversation_open` |
 | states | no two instances share or overlap a state object, across systems too, and no `initial` object overlaps a state (`EVPLAN_STATE_SHARED`); a ported module that kept one state for several instances needs one object each |
 | handler memory | as 12.1 "handler memory": a ported module's tests run with `check_states`, which refuses any write outside its reservations; a module that relied on scratch past its declared size or on writing into its view fails there |
 | driver answers | **a ported module that waits for a driver's answer (a sync module's result, an unknown-outcome handler) follows §4.8 item 9: it settles every wait open at `rt.started` and every wait past its due time on `clock.tick`, with the three tests named there; the runtime does not redeliver a request whose answer was lost in a crash (§9.3)** |
@@ -5339,21 +5378,21 @@ accepts it). "Opus" marks the stronger model; the reason is given where ruling H
 | T528 (merged) | `apps/demo/app/` | T526, T527 | `demo_wiring_test` as 4.5 says | 4.5 | Sonnet |
 | T529 (merged) | `apps/demo/exit/` | T519b, T520, T525b, T528 (not T518b or T519c) | section 11, every test, split into the targets of its time-limit table, with the `tear_port` wrapper; `demo_perf`; `demo_bench` | section 11 passes with every target under 10 s in both modes, the times recorded; the bench runs on a scratch directory | Opus |
 | T529b (merged) | `apps/demo/exit/` | T529, T518b, T519c | the widening of section 11 "As merged": removed routes, two crashes, reopen and redelivery deaths, damage and reseals, inbox damage | section 11 passes with its 67 targets | Opus |
-| T514b | `lib/rt/rawfile/`: `rawfile.h`, `src/rawfile_walk.c` (the cut), tests, `README.md`. `lib/rt/evhost/`: `evhost.h`, `src/evhost_open.c` (the mapping to `EVHOST_UNSAVED`, `saved`, `saved_at`), `src/evhost_memory.c` (`evhost_marks`: the `cut` term of 8.7), `README.md` (the result table, the `F` row and the demo's figures), and the tests whose pinned figures change: `tests/evhost_space_test.c` (`PAIR_FLOOR` 104,704, `PAIR_STEP_MARK` 171,336, `PAIR_PUSH_MARK` 183,624, `DEMO_FLOOR` 198,880, `DEMO_STEP_MARK` 338,184, `DEMO_PUSH_MARK` 403,720), `tests/evhost_push_test.c` and `tests/evhost_limit_test.c` (the same `PAIR_` figures), `tests/evhost_space_read_test.c` (`DEMO_STEP_MARK`, `DEMO_PUSH_MARK`, and the `cut` term in its own `floor_of`). `apps/demo/exit/`: `tests/exit.h` (`EXIT_STEP_MARK` 338,184, `EXIT_PUSH_MARK` 403,720), the one changed expectation of `resealed_header_answers_as_section_8_states`, `README.md`. Checked and unchanged: `apps/demo/exit/tests/free_space_test.c` (its marks come from `exit.h`; its large limit, 1 MiB, is above the new `P`), `full_disk_test.c` (its 512 KiB limit is above the new `P`, and its failure is a failed append cut back by 8.6, not a cut), `lib/drv/loop` (tests leave 100 bytes, below every mark; the README gives no figure), `lib/rt/evtest/README.md` and the exit README's bench tables (no mark) | T519d, T529b (merged); rulings AA1 and AA2 (given); nothing of the runtime is in flight | The design is 8.4b: the side file `<file>.cut` and its record (48-byte head: `rawcut01`, crc, 0, offset, length, file size, header CRC, `group_max`; then the bytes), the order of a cut (1 size probe and limit, 2 read `[C, end)`, 3 append the head, 4 append the bytes, 5 truncate) with the table of what a crash at each point leaves, `RAWFILE_UNSAVED` for a failure of steps 1 to 4, the refusal of a commitless file longer than `RAWFILE_FIRST_GROUP_MAX`, the caller's fields and the root's two lines, and the two header diffs (`rawfile.h`, `evhost.h`); and 8.7, the `cut` term. Tests, rawfile: `torn_tail_is_saved_before_the_cut` (the side record byte for byte against 8.4b's table, both CRCs), `a_second_cut_appends_a_second_record`, `crash_at_every_step_of_a_cut_keeps_every_byte` (`DIE` k at every `simfs` step of steps 3 to 5; after revive every cut byte is in the event file or a whole side record, and the reopen ends clean), `torn_side_record_is_followed_by_a_whole_one` (`TORN_APPEND` on the head and on the bytes), `side_file_that_cannot_be_written_fails_closed` (`E_IO` and `E_NO_SPACE` on each append, the size probe failing: `RAWFILE_UNSAVED`, the event file unchanged, guard not poisoned), `side_file_at_its_limit_fails_closed` (at the limit and one byte under), `read_only_open_writes_no_side_file`, `a_clean_file_writes_no_side_file`, `no_commit_and_more_than_a_first_group_is_corrupt` (32,825 bytes after the header: `RAWFILE_CORRUPT`, read-only too), `a_torn_first_group_is_cut_and_saved` (32,824 bytes), `a_failed_truncate_after_the_save_poisons_as_before`, `side_record_vector` (pinned bytes of one record). evhost: `open_reports_the_saved_cut`, `open_fails_unsaved_and_releases_the_lock`, `replay_never_reads_the_side_file` (the side file absent, present and full of garbage: the same report), `the_floor_leaves_room_for_one_saved_cut` (the simulated disk's limit set so that the host's own writes leave exactly `F` free after the records of a group of `group_bytes`, a crash at that group's COMMIT append, revive, reopen under the same limit: `EVHOST_OK`, `report.saved`, the side record whole, the OPEN and start groups written), `a_disk_filled_by_others_gives_unsaved` (a torn group, then a limit that leaves no room at all: `EVHOST_UNSAVED`, the event file and side file unchanged, the lock released; a later open with room: `EVHOST_OK` and the cut saved), the space tests with the figures above. exit: the resealed header with another file value is `EVHOST_CORRUPT`, replay `EVREPLAY_CORRUPT`, the file unchanged; every other exit test unchanged with the new marks | 8.4b and the `cut` term of 8.7 hold; the headers of 3.4 and 3.10 equal their blocks with the 8.4b diffs applied; every merged test passes, those listed with their new figures and the one exit case changed as stated | Opus: the cut is the runtime's one destructive act |
+| T514b (merged) | `lib/rt/rawfile/`: `rawfile.h`, `src/rawfile_cut.c` (the cut, as built; the proposal named `src/rawfile_walk.c`), tests, `README.md`. `lib/rt/evhost/`: `evhost.h`, `src/evhost_open.c` (the mapping to `EVHOST_UNSAVED`, `saved`, `saved_at`), `src/evhost_memory.c` (`evhost_marks`: the `cut` term of 8.7), `README.md` (the result table, the `F` row and the demo's figures), and the tests whose pinned figures change: `tests/evhost_space_test.c` (`PAIR_FLOOR` 104,704, `PAIR_STEP_MARK` 171,336, `PAIR_PUSH_MARK` 183,624, `DEMO_FLOOR` 198,880, `DEMO_STEP_MARK` 338,184, `DEMO_PUSH_MARK` 403,720), `tests/evhost_push_test.c` and `tests/evhost_limit_test.c` (the same `PAIR_` figures), `tests/evhost_space_read_test.c` (`DEMO_STEP_MARK`, `DEMO_PUSH_MARK`, and the `cut` term in its own `floor_of`). `apps/demo/exit/`: `tests/exit.h` (`EXIT_STEP_MARK` 338,184, `EXIT_PUSH_MARK` 403,720), the one changed expectation of `resealed_header_answers_as_section_8_states`, `README.md`. Checked and unchanged: `apps/demo/exit/tests/free_space_test.c` (its marks come from `exit.h`; its large limit, 1 MiB, is above the new `P`), `full_disk_test.c` (its 512 KiB limit is above the new `P`, and its failure is a failed append cut back by 8.6, not a cut), `lib/drv/loop` (tests leave 100 bytes, below every mark; the README gives no figure), `lib/rt/evtest/README.md` and the exit README's bench tables (no mark) | T519d, T529b (merged); rulings AA1 and AA2 (given); nothing of the runtime is in flight | The design is 8.4b: the side file `<file>.cut` and its record (48-byte head: `rawcut01`, crc, 0, offset, length, file size, header CRC, `group_max`; then the bytes), the order of a cut (1 size probe and limit, 2 read `[C, end)`, 3 append the head, 4 append the bytes, 5 truncate) with the table of what a crash at each point leaves, `RAWFILE_UNSAVED` for a failure of steps 1 to 4, the refusal of a commitless file longer than `RAWFILE_FIRST_GROUP_MAX`, the caller's fields and the root's two lines, and the two header diffs (`rawfile.h`, `evhost.h`); and 8.7, the `cut` term. Tests, rawfile: `torn_tail_is_saved_before_the_cut` (the side record byte for byte against 8.4b's table, both CRCs), `a_second_cut_appends_a_second_record`, `crash_at_every_step_of_a_cut_keeps_every_byte` (`DIE` k at every `simfs` step of steps 3 to 5; after revive every cut byte is in the event file or a whole side record, and the reopen ends clean), `torn_side_record_is_followed_by_a_whole_one` (`TORN_APPEND` on the head and on the bytes), `side_file_that_cannot_be_written_fails_closed` (`E_IO` and `E_NO_SPACE` on each append, the size probe failing: `RAWFILE_UNSAVED`, the event file unchanged, guard not poisoned), `side_file_at_its_limit_fails_closed` (at the limit and one byte under), `read_only_open_writes_no_side_file`, `a_clean_file_writes_no_side_file`, `no_commit_and_more_than_a_first_group_is_corrupt` (32,825 bytes after the header: `RAWFILE_CORRUPT`, read-only too), `a_torn_first_group_is_cut_and_saved` (32,824 bytes), `a_failed_truncate_after_the_save_poisons_as_before`, `side_record_vector` (pinned bytes of one record). evhost: `open_reports_the_saved_cut`, `open_fails_unsaved_and_releases_the_lock`, `replay_never_reads_the_side_file` (the side file absent, present and full of garbage: the same report), `the_floor_leaves_room_for_one_saved_cut` (the simulated disk's limit set so that the host's own writes leave exactly `F` free after the records of a group of `group_bytes`, a crash at that group's COMMIT append, revive, reopen under the same limit: `EVHOST_OK`, `report.saved`, the side record whole, the OPEN and start groups written), `a_disk_filled_by_others_gives_unsaved` (a torn group, then a limit that leaves no room at all: `EVHOST_UNSAVED`, the event file and side file unchanged, the lock released; a later open with room: `EVHOST_OK` and the cut saved), the space tests with the figures above. exit: the resealed header with another file value is `EVHOST_CORRUPT`, replay `EVREPLAY_CORRUPT`, the file unchanged; every other exit test unchanged with the new marks | 8.4b and the `cut` term of 8.7 hold; the headers of 3.4 and 3.10 equal their blocks with the 8.4b diffs applied; every merged test passes, those listed with their new figures and the one exit case changed as stated | Opus: the cut is the runtime's one destructive act |
 | T521d (merged) | `lib/rt/evtest/`: `evtest.h` (the diff of 3.12), `src/evtest_open.c` (the check of `system_number` and its write into every instance view after `evplan_build`), `src/evtest_kit.c` and `src/evtest_journal.c` (a reset and a refold keep it), `README.md` (the "system number" difference from a host is gone), tests: a new `tests/evtest_system_number_test.c` and `tests/evtest_kit_host_test.c` with `tests/rest_host.c` (the two comparisons with a real host) | T521c (merged); ruling AA3 (given); nothing of the runtime is in flight | 3.12 "The system number, T521d": `default_system_number_is_one`, `a_bench_of_system_three_sees_three`, `a_kit_of_system_two_sees_two_after_a_refold`, `system_number_past_the_cap_is_arg`, `roll_as_the_second_system_announces_two_as_the_host_does`, `a_routed_input_steps_as_the_host_steps_it_in_system_two` | `ev_view_system` in the bench equals `system_number` (1 when it is 0); the routed-input equivalence holds for system 2 against a real host; every merged test unchanged | Sonnet |
-| T517c | `lib/rt/evdecl/`: `evdecl.h`, `runtime.lock`, `src/evdecl_runtime.c` (the `reason` row's high bound 10), `README.md` (reasons, the row), `tests/evdecl_layout_test.c` (`seal_broken_is_nine_and_is_the_last_reason` becomes `blob_windows_is_ten_and_is_the_last_reason`, `EV_REFUSED_SEAL_BROKEN` still 9) and `tests/evdecl_runtime_rows_test.c` (`reason` bounded 1..10). `lib/rt/evcat/tests/fixtures/runtime.lock` (the same range line). `lib/rt/evstep/`: `evstep.h`, `src/evstep_internal.h` (a count in `evstep_blob_call`), `src/evstep_blob.c`, `src/evstep_handle.c`, `README.md` (Blobs, the reasons), `tests/evstep_input_fuzz.c` (its bound becomes `EV_REFUSED_BLOB_WINDOWS`), a new `tests/evstep_blob_test.c`. `lib/rt/evtest/`: `tests/evtest_kit_window_test.c`, the chain fixture's blob reader, `README.md` ("Blob window"). `lib/rt/evreplay/`: one test, `README.md` (one line). `lib/drv/blobs/`: `tests/blobs_window_test.c` (one test) and `README.md` (the window's lifetime: the engine now holds a handler to two) | T517b, T548 (merged); ruling AC3 (given). It shares no path with T514b (`rawfile`, `evhost`, `apps/demo/exit`) and may run beside it. T548b (`host.md`) waits for it | 3.8 "Blob windows" and its three header diffs. evstep: `a_third_window_in_one_call_is_refused` (an event naming three blobs, a blob function with three separate buffers so no bytes could be wrong: the function is called twice, the third `ev_view_blob` is `NULL` and 0, the step is refused with `EV_REFUSED_BLOB_WINDOWS` naming the reader, `emit_kind` `EV_NO_KIND`, a record emitted before the third read is gone; with and without `check_states`; through `evstep_call`: `EVSTEP_REFUSED` with the reason; a request for an unnamed hash and one for a missing blob: the first not counted, the second counted), `two_windows_in_one_call_hold_their_own_bytes` (a blob function of two buffers used in turn, as the driver's: the handler reads two blobs, then checks both windows' bytes after the second read and emits their CRCs; the step completes and both CRCs are right), `a_window_does_not_outlive_its_call` (a handler reads two blobs and emits an internal event naming two more; its handler, in the same cascade, reads two without refusal; `ev_view_blob` through the first handler's view, kept by the test, answers `NULL` and 0 after that handler returned and the blob function's call count does not move). kit (`evtest_kit_window_test.c`): the same three by the same names, through `evtest_kit_deliver` and `evtest_kit_step`. replay: `replay_refuses_a_third_window_as_the_host_did` (a file whose step the host refused for blob windows replays `SAME` with the same blob function). drv/blobs: `a_third_window_reads_nothing_not_wrong_bytes` (three blobs stored with `blobs_put`, an event naming all three through a real host with `evhost_set_blobs`: the stored `rt.step_refused` has reason 10, no output carries a byte of the third blob, and the driver was asked twice) | the rule of 3.8 holds in the engine, the kit, replay and through the host with the real driver; the headers of 3.2 and 3.8 equal their blocks with the diffs applied, the locks with the range line; every merged test passes, the three named above changed as stated | Sonnet: a count, a reason and tests in a settled engine |
+| T517c (merged) | `lib/rt/evdecl/`: `evdecl.h`, `runtime.lock`, `src/evdecl_runtime.c` (the `reason` row's high bound 10), `README.md` (reasons, the row), `tests/evdecl_layout_test.c` (`seal_broken_is_nine_and_is_the_last_reason` becomes `blob_windows_is_ten_and_is_the_last_reason`, `EV_REFUSED_SEAL_BROKEN` still 9) and `tests/evdecl_runtime_rows_test.c` (`reason` bounded 1..10). `lib/rt/evcat/tests/fixtures/runtime.lock` (the same range line). `lib/rt/evstep/`: `evstep.h`, `src/evstep_internal.h` (a count in `evstep_blob_call`), `src/evstep_blob.c`, `src/evstep_handle.c`, `README.md` (Blobs, the reasons), `tests/evstep_input_fuzz.c` (its bound becomes `EV_REFUSED_BLOB_WINDOWS`), a new `tests/evstep_blob_test.c`. `lib/rt/evtest/`: `tests/evtest_kit_window_test.c`, the chain fixture's blob reader, `README.md` ("Blob window"). `lib/rt/evreplay/`: one test, `README.md` (one line). `lib/drv/blobs/`: `tests/blobs_window_test.c` (one test) and `README.md` (the window's lifetime: the engine now holds a handler to two) | T517b, T548 (merged); ruling AC3 (given). It shares no path with T514b (`rawfile`, `evhost`, `apps/demo/exit`) and may run beside it. T548b (`host.md`) waits for it | 3.8 "Blob windows" and its three header diffs. evstep: `a_third_window_in_one_call_is_refused` (an event naming three blobs, a blob function with three separate buffers so no bytes could be wrong: the function is called twice, the third `ev_view_blob` is `NULL` and 0, the step is refused with `EV_REFUSED_BLOB_WINDOWS` naming the reader, `emit_kind` `EV_NO_KIND`, a record emitted before the third read is gone; with and without `check_states`; through `evstep_call`: `EVSTEP_REFUSED` with the reason; a request for an unnamed hash and one for a missing blob: the first not counted, the second counted), `two_windows_in_one_call_hold_their_own_bytes` (a blob function of two buffers used in turn, as the driver's: the handler reads two blobs, then checks both windows' bytes after the second read and emits their CRCs; the step completes and both CRCs are right), `a_window_does_not_outlive_its_call` (a handler reads two blobs and emits an internal event naming two more; its handler, in the same cascade, reads two without refusal; `ev_view_blob` through the first handler's view, kept by the test, answers `NULL` and 0 after that handler returned and the blob function's call count does not move). kit (`evtest_kit_window_test.c`): the same three by the same names, through `evtest_kit_deliver` and `evtest_kit_step`. replay: `replay_refuses_a_third_window_as_the_host_did` (a file whose step the host refused for blob windows replays `SAME` with the same blob function). drv/blobs: `a_third_window_reads_nothing_not_wrong_bytes` (three blobs stored with `blobs_put`, an event naming all three through a real host with `evhost_set_blobs`: the stored `rt.step_refused` has reason 10, no output carries a byte of the third blob, and the driver was asked twice) | the rule of 3.8 holds in the engine, the kit, replay and through the host with the real driver; the headers of 3.2 and 3.8 equal their blocks with the diffs applied, the locks with the range line; every merged test passes, the three named above changed as stated | Sonnet: a count, a reason and tests in a settled engine |
+| T525c | `systems/demo_kiosk/desk/desk/`: `desk.h` (`desk_book.seen` renamed `forwarded`, same offset; the book stays 72 bytes), `src/desk_fold.c` (`desk_book_on_ask` removed; `desk_book_on_waiting` also marks `forwarded`), `src/desk_glue.h` and `src/desk_glue.c` (the fold row and thunk of `desk.ask` removed from `desk.book`), `src/desk_on.c` (taken: `forwarded` or `answered`; open: `forwarded` and not `answered`), `README.md`, `tests/desk_fold_test.c`, `tests/desk_fuzz.c` (its model marks `forwarded` from `desk.waiting`), a new `tests/desk_refused_test.c`. `apps/demo/exit/tests/exit_model.c` (`fold_kiosk` marks `forwarded` on `desk.waiting`, not `seen` on `desk.ask`) | T525b (merged); ruling AE1 (given) | 4.6 "A finding of ruling AE1". New: `a_refused_step_leaves_the_conversation_open` (4.8 item 11: the ask stepped with a refusing test instance on `desk.waiting`; `EVTEST_REFUSED`, one output, the `rt.step_refused` record; the book unchanged, `waiting` 0, request not forwarded; the retry is forwarded with `counts.add` and `desk.waiting`, and `counts.added` then answers outcome 1), `a_rejected_ask_repeated_is_a_duplicate` (the answered bit alone makes a duplicate), `ask_fold_changes_nothing`, `waiting_fold_marks_the_request_forwarded`. Changed: `ask_fold_marks_the_request_seen_and_nothing_else` gives way to `ask_fold_changes_nothing`; `a_request_can_be_seen_waiting_and_answered` becomes `a_request_can_be_forwarded_waiting_and_answered`; the fuzz target's model as above. Every other desk test and every exit test unchanged in outcome | the rule of 9.4 holds for the desk; outcomes 1 to 6 as before when no step is refused; `apps/demo/exit` passes with its model changed as stated | Sonnet |
 
-The header changes of T518b, T519c, T519d, T520b, T521c and T521d are merged and in their blocks in section 3.
-T514b's are in 8.4b and T517c's in 3.8, each as an additive diff.
+The header changes of T514b, T517c, T518b, T519c, T519d, T520b, T521c and T521d are merged and in their blocks in
+section 3 (the runtime lock of 3.2 with them). T525c changes `desk.h` by one field name, given in its row.
 
-**What remains of phase 1.** Every task of the runtime's first plan has merged, the exit check (T529, T529b)
-included, and it passes. The follow-ups, in order:
+**What remains of the runtime.** Every task of the runtime's plan has merged, the exit check (T529, T529b) and the
+follow-ups T514b, T517c and T521d included. The follow-ups, in order:
 
 | Task | Waits for |
 |---|---|
-| T514b (8.4b and the `cut` of 8.7: a cut never destroys bytes) | nothing (rulings AA1 and AA2 given). It changes one expectation of the exit check and the pinned marks listed in its row; the exit check is run again after it |
-| T521d (the bench's system number) | merged |
-| T517c (3.8 "Blob windows": at most two per handler call) | nothing (ruling AC3 given); it may run beside T514b, since they share no path. T548b of `host.md` waits for it |
+| T525c (the desk's duplicate rests on its own records, ruling AE1) | nothing (ruling AE1 given); `apps/demo/exit` is run again after it |
+| a desk answer for a request whose tally step was refused (14 item 13) | a ruling |
 
 What moved in revision 5: T515a gains finding 16 and the cap fixtures, T515b's findings become 17 to 22, and T522b
 takes the check-script changes, since T522 has merged. After the reviews of T516 and T517, T516b adds `initial` to
@@ -5431,6 +5470,17 @@ word, and the text holds the closest working design.
    because a `NULL` alone reads as a missing blob. *For the host designer:* item 6 and its test
    `a_third_window_reads_nothing_not_wrong_bytes` take the refusal (the step is refused, reason 10); T517c writes that
    test in `lib/drv/blobs/tests/blobs_window_test.c`, so T548b keeps only its `_Static_assert`.
+13. **The desk never answers a request whose tally step was refused** (found while checking the demo against ruling
+   AE1; ruling T3 says a module that waits for another system's reply always completes the conversation). Tally's
+   `rt.step_refused` is routed back to kiosk (`refused_step_is_stored_routed_back_and_replayed` shows it), but no
+   kiosk module handles it and the desk has no deadline, so the request stays open and `waiting` stays raised.
+   *Recommendation:* the desk handles the routed `rt.step_refused` and answers outcome 6 ("other") for the request
+   whose `counts.add` it names: the refusal's `origin_seq` is the seq of that `counts.add`, which is the seq of the
+   desk's own `desk.waiting` minus 1 (the forward commits the two in that order), so the fold of `desk.waiting` records
+   it per request (256 × 8 bytes more in `desk.book`, an own record, as AE1 asks). A task after T525c, in the same
+   package, with `a_refused_tally_step_is_answered_as_other`; or, if ruled otherwise, a stated limit of the demo.
+14. **Not folding a refused step's input** (9.4): not adopted; the current behaviour with ruling AE1 is the better
+   rule, for the cost 9.4 states.
 
 ## 15. Changes in this revision
 
@@ -5456,7 +5506,9 @@ space figures (ruling W6). The tenth follows the merges of T519c, T519d, T520b, 
 no merged header block, and proposes two additive tasks, T514b (8.4b, a cut never destroys bytes) and T521d (the
 bench's system number). The eleventh follows rulings AA1 to AA3: 8.4b accepted, the floor `F` raised by one
 saved cut (8.7), T514b and T521d made complete. The twelfth follows the merges of T521d and T548 and ruling AC3:
-3.12 the merged header, and T517c proposed (3.8 "Blob windows"), which adds one refusal reason. Finding numbers in the
+3.12 the merged header, and T517c proposed (3.8 "Blob windows"), which adds one refusal reason. The thirteenth
+follows the merges of T514b and T517c and ruling AE1: the merged headers and lock, 8.4b and 3.8 as built, and what a
+refused step stores and folds (9.4). Finding numbers in the
 tables of revisions 2 to 4 below are those of their revision; a finding numbered 16 or above there is one higher
 now.
 
@@ -5530,6 +5582,9 @@ Nothing else in 7.3 or 7.4 changes. `module-name-clash` and the caps are C findi
 | Sixth edit: the author's rules | 4.8 item 8: rulings T1, T3, T4 (and T2) as a checklist with the test names |
 | Sixth edit: wiring of each system alone | 4.4 table (tally strict: finding 22 for `COUNTS_REFUSED`; kiosk strict: finding 8 for `KIOSK_FOREIGN_COUNTS_ADD`; both pass in bench mode); 4.5 `demo_wiring_test` results, finding 21 with its place |
 | Sixth edit: the bench | 3.12b proposed, T521b in 13; 3.12 unchanged |
+| Thirteenth edit: refused steps (ruling AE1) | 9.4 "What a refused step stores and folds" (the table), "The rule for modules", "Not folding the input of a refused step" (not adopted); 4.8 item 11 with `a_refused_step_leaves_the_conversation_open`; 4.6 the desk's finding; 12.1 and 12.2 "refused steps and folds"; T525c in 13; 14 items 13 and 14 |
+| Thirteenth edit: T514b as built | 3.4 and 3.10 the merged headers; 8.4b order of a cut as built (no second read, the limit's boundary, `saved_at`, the poisoning truncate), the reader's scan from the next byte, where `EVHOST_UNSAVED` is mapped, the weak points; 13 |
+| Thirteenth edit: T517c as built | 3.2 the merged `evdecl.h` and `runtime.lock` (reason 1..10), 3.8 the merged `evstep.h`, "As merged" with the implementer's notes; 9.4 the reason row; 13 |
 | Twelfth edit: blob windows (ruling AC3) | 3.8 "Blob windows" (the rule, the third request refused with `EV_REFUSED_BLOB_WINDOWS`, the lifetime, three blobs through the cascade, why two and why the engine's, replay and the kit, the diffs of `evdecl.h`, `runtime.lock` and `evstep.h`); 3.2 and 9.4 the reason range; 7.5; 4.8 item 10; T517c in 13 |
 | Twelfth edit: T521d merged | 3.12 the merged `evtest.h` with `system_number` and the merged tests; 13 |
 | Eleventh edit: the full disk (ruling AA2) | 8.7 "One saved cut in the floor", the formula with `cut`, the demo's figures merged and after T514b, the test pair's, the club's and the host demo's, the sentence for `host.md` 7.3; 8.4b "A full disk"; 3.10 `F` row; 11 the exit check's marks; 12.1 "inbox"; T514b's paths, figures and two tests |
