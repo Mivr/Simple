@@ -13,6 +13,7 @@
 #include "lib/mod/http/catalog/http_catalog.h"
 #include "lib/mod/io/catalog/io_catalog.h"
 #include "lib/mod/mcpserve/catalog/mcpserve_catalog.h"
+#include "lib/mod/outcall/catalog/outcall_catalog.h"
 #include "lib/mod/signin/catalog/signin_catalog.h"
 #include "lib/rt/evcat/evcat.h"
 #include "systems/demo_front/mcp/catalog/mcp_catalog.h"
@@ -20,7 +21,8 @@
 
 static const ev_catalog *const libraries[] = {&clock_library,    &io_library,     &http_library,
                                               &call_library,     &declare_library, &endpoints_library,
-                                              &caller_library,   &mcpserve_library, &signin_library};
+                                              &caller_library,   &mcpserve_library, &signin_library,
+                                              &outcall_library};
 
 static bool lock_has_line(const char *line) {
     size_t length = strlen(line);
@@ -56,24 +58,24 @@ static void check_listed(ctest_t *test, const ev_entry *library_entry, size_t in
 
 static void t_every_entry_of_every_library_is_listed_in_library_order(ctest_t *test) {
     size_t index = 0;
-    for (size_t library = 0; library < 9; library++)
+    for (size_t library = 0; library < 10; library++)
         for (size_t entry = 0; entry < libraries[library]->entry_count; entry++)
             check_listed(test, libraries[library]->entries[entry], index++);
     CHECK_EQ_U64(test, index, mcp_catalog.entry_count);
 }
 
 static void t_the_listed_libraries_are_the_libraries_themselves(ctest_t *test) {
-    CHECK_EQ_U64(test, mcp_catalog.library_count, 9);
-    for (size_t library = 0; library < 9; library++) {
+    CHECK_EQ_U64(test, mcp_catalog.library_count, 10);
+    for (size_t library = 0; library < 10; library++) {
         CHECK(test, mcp_catalog.libraries[library] == libraries[library]);
         CHECK_EQ_I64(test, libraries[library]->scope, EV_SCOPE_LIBRARY);
     }
 }
 
 static void t_the_library_sizes_add_up_to_the_catalog_entries(ctest_t *test) {
-    const size_t sizes[] = {1, 4, 4, 18, 1, 1, 4, 2, 5};
+    const size_t sizes[] = {1, 4, 4, 18, 1, 1, 4, 2, 5, 6};
     size_t total = 0;
-    for (size_t library = 0; library < 9; library++) {
+    for (size_t library = 0; library < 10; library++) {
         CHECK_EQ_U64(test, libraries[library]->entry_count, sizes[library]);
         total += libraries[library]->entry_count;
     }

@@ -202,4 +202,38 @@ range field retry_after_s 0 3600
 39 signin.keys_fetched c232f5c09cfcdec1beb0a765482645630be0ec3db5118b6e29b64ccc7e00f842
 range field issuer_bytes 0 253
 range field keys_bytes 0 2624
-head 40 7c20922332cceaaad98aaba1c8584fb21995f78607b171a696684f9e3b16225b
+40 outcall.want d247e071ed407c75614ebba56445f48445c18911996f5ea6375c1a5428a9a0a3
+range field budget_ms 0 15000
+range field attempts_max 1 8
+41 outcall.go cd9670e292f83d55fd8b781e37400763516d56e771ad7cae1523a9d0deadd8be
+range field budget_ms 0 15000
+range field attempt 1 8
+42 outcall.result f85f53c19627b488463907fc00b99daf627b04d0ce300751366a65102484072b
+range field http_status 0 599
+range field outcome 0 10
+range field exchanged 0 1
+43 outcall.done 0903b6e35f94de77dd5b2f7db2156ddd73f8506fcf8f08922af9791da8dae0d0
+range field retry_after_s 0 3600
+range field http_status 0 599
+range field outcome 0 10
+range field attempts 0 8
+44 outcall.request e590ce07fcc38188fc0010c8ac6e47f1da960d82da0870125e264d63bae462eb
+range field budget_ms 0 15000
+range field answer_max 0 1048576
+range field method_bytes 1 16
+range field host_bytes 1 253
+range field to_blob 0 1
+45 outcall.answered 559e070fef5a70694ddf851e1cdb41a9fa8a2fdcb7630da424257b2cf830fff6
+range field body_bytes 0 65400
+range field captured 0 4
+range field status 0 599
+range field outcome 0 9
+range field in_blob 0 1
+range field exchanged 0 1
+range field plain_count 0 4
+range field plain_state 0 3
+range field plain_bytes_1 0 256
+range field plain_bytes_2 0 256
+range field plain_bytes_3 0 256
+range field plain_bytes_4 0 256
+head 46 65a2f607bf1c0baeb527569efd339e323f23be8c5cc1a611dd77258673d863d6

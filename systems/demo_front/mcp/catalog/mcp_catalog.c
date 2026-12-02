@@ -8,6 +8,7 @@
 #include "lib/mod/endpoints/catalog/endpoints_catalog.h"
 #include "lib/mod/caller/catalog/caller_catalog.h"
 #include "lib/mod/mcpserve/catalog/mcpserve_catalog.h"
+#include "lib/mod/outcall/catalog/outcall_catalog.h"
 #include "lib/mod/signin/catalog/signin_catalog.h"
 
 static const ev_entry *const mcp_entries[] = {
@@ -24,12 +25,14 @@ static const ev_entry *const mcp_entries[] = {
     &caller_known_entry, &caller_gone_entry, &caller_refused_entry,
     &mcpserve_pending_entry, &mcpserve_resumed_entry, &signin_issuer_entry,
     &signin_keys_wanted_entry, &signin_fetch_now_entry, &signin_fetch_status_entry,
-    &signin_keys_fetched_entry};
+    &signin_keys_fetched_entry,
+    &outcall_want_entry, &outcall_go_entry, &outcall_result_entry,
+    &outcall_done_entry, &outcall_request_entry, &outcall_answered_entry};
 
 static const ev_catalog *const mcp_libraries[] = {
     &clock_library, &io_library, &http_library, &call_library,
     &declare_library, &endpoints_library, &caller_library, &mcpserve_library,
-    &signin_library};
+    &signin_library, &outcall_library};
 
 const ev_catalog mcp_catalog = {
     .name = "demo_front.mcp",

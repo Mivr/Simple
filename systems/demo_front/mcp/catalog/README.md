@@ -2,10 +2,10 @@
 
 The subsystem catalog of the `mcp` subsystem of the `demo_front` system of the sample application (system 3,
 scope 1, kinds from 4096): Front's serving catalog. `plan/wave5/host.md` section 2 (the module table), section 3 and
-section 7.1 are the contract. It has no entries of its own. It lists the nine library catalogs whose generic modules
-Front's `mcp` instantiates, in the order of the module table's row, so each library entry has a kind in Front.
-The order fixes the kind numbers: catalogs only grow, so a later library (`outcall`, which section 7.1 also names)
-is appended after `signin` and no number here moves.
+section 7.1 are the contract. It has no entries of its own. It lists the ten library catalogs whose generic modules
+Front's `mcp` instantiates, in the order of section 7.1, so each library entry has a kind in Front.
+The order fixes the kind numbers. The lead's ruling lists ten libraries in the order of section 7.1, `outcall` last
+(Front has an `outcall.queue` instance and an `outcall.request` outlet).
 
 | Index | Kind | Entry | Library |
 |---|---|---|---|
@@ -49,8 +49,14 @@ is appended after `signin` and no number here moves.
 | 37 | `MCP_SIGNIN_FETCH_NOW` 4133 | `signin.fetch_now` | `signin` |
 | 38 | `MCP_SIGNIN_FETCH_STATUS` 4134 | `signin.fetch_status` | `signin` |
 | 39 | `MCP_SIGNIN_KEYS_FETCHED` 4135 | `signin.keys_fetched` | `signin` |
+| 40 | `MCP_OUTCALL_WANT` 4136 | `outcall.want` | `outcall` |
+| 41 | `MCP_OUTCALL_GO` 4137 | `outcall.go` | `outcall` |
+| 42 | `MCP_OUTCALL_RESULT` 4138 | `outcall.result` | `outcall` |
+| 43 | `MCP_OUTCALL_DONE` 4139 | `outcall.done` | `outcall` |
+| 44 | `MCP_OUTCALL_REQUEST` 4140 | `outcall.request` | `outcall` |
+| 45 | `MCP_OUTCALL_ANSWERED` 4141 | `outcall.answered` | `outcall` |
 
-Totals: 9 libraries, 40 entries (limits: 16 libraries, 4,095 entries, 4,096 kinds per scope).
+Totals: 10 libraries, 46 entries (limits: 16 libraries, 4,095 entries, 4,096 kinds per scope).
 
 ## Files
 
@@ -60,4 +66,4 @@ Totals: 9 libraries, 40 entries (limits: 16 libraries, 4,095 entries, 4,096 kind
 | `mcp.lock` | produced by `python3 -I -B tools/evlock.py write systems/demo_front/mcp/catalog` |
 | `tests/mcp_lock_test.c` | layout and the lock against the catalog through `lib/rt/evcat` |
 | `tests/mcp_catalog_test.c` | name, scope, order, every kind number pinned, pointer equality, no collision, limits, lock lines and head |
-| `tests/mcp_table_test.c` | walks the nine libraries: each entry's pointer, name, fixed size, tail and lock line |
+| `tests/mcp_table_test.c` | walks the ten libraries: each entry's pointer, name, fixed size, tail and lock line |
