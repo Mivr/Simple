@@ -30,6 +30,8 @@ changed here and in the work that followed from it.
 | 2026-12-02 | Raw bytes of the event file never enter an event | The file's random value, which makes a commit marker unforgeable, must stay unknown to clients |
 | 2026-12-02 | Exception to "a driver parses nothing": the access check at the edge and the capture of a session secret from an answer run in a driver's call path. They are pure libraries, fuzzed, and judged as libraries (`rulings.md` P) | A credential must be checked and dropped before anything is stored; the design proposed exactly this in section 9.6 |
 | 2026-12-02 | The HTTP path stays declared by a row in the endpoint table, although the host designer proposed a constant (`rulings.md` P, Q6 declined) | The owner decided that HTTP endpoints are set up with events, like tools |
+| 2026-12-02 | A large answer of an outside service is parsed one slice per second, so a large page takes effect up to 7 seconds later than today | The runtime refuses a chain of events that loops within one step; parsing in bounded steps was ruled (`rulings.md` G11) and the tick is the only safe continuation |
+| 2026-12-02 | Step budgets: Front 1 MiB, Outside 2 MiB, Venue 4 MiB, Money 8 MiB; about 83 MiB of free disk are needed to keep taking requests | Computed by the port design from the largest call each system can receive |
 | 2026-12-02 | No task touches the deployed server, its log or its credentials. The proof of the data conversion uses generated logs of full size, not production data | The repository is public, and production is not part of this wave |
 
 ## Open for the owner
