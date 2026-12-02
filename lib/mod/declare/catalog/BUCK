@@ -1,0 +1,29 @@
+load("@gate//rules:c.bzl", "c_embed", "c_library", "c_test")
+
+c_library(
+    name = "catalog",
+    srcs = ["declare_catalog.c"],
+    headers = ["declare_catalog.h"],
+    exported_deps = ["//lib/mod/call/catalog:catalog", "//lib/rt/evdecl:evdecl"],
+    visibility = ["PUBLIC"],
+)
+
+c_embed(name = "declare_lock", src = "declare.lock", symbol = "declare_lock", max_bytes = 65536)
+
+c_test(
+    name = "declare_lock_test",
+    srcs = ["tests/declare_lock_test.c"],
+    deps = [":catalog", ":declare_lock", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "declare_rows_test",
+    srcs = ["tests/declare_rows_test.c"],
+    deps = [":catalog", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "declare_payload_test",
+    srcs = ["tests/declare_payload_test.c"],
+    deps = [":catalog", "//lib/rt/evcat:evcat"],
+)
