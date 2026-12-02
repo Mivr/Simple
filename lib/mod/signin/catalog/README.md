@@ -93,7 +93,7 @@ layout check only compares the parts with the tail, so `signin.check` refuses a 
 | Type | Bytes | Selector | Contents |
 |---|---|---|---|
 | `signin_store` | 2,904 | `signin.keys` | `issuer_bytes` u16 at 0, `reserved` u8[6] at 2, `issuer` char[253] at 8, `issuer_pad` u8[3] at 261, `store` (`keyset_store_t`, 2,640) at 264 |
-| `signin_pace` | 320 | `signin.pace` | times `started_utc`, `last_ok_utc`, `last_failure_utc` (i64, from heads) at 0, 8, 16; `last_call`, `in_flight`, `fetches`, `failed_fetches`, `retry_after_s` (u32) at 24 to 40; `last_http_status`, `issuer_bytes` (u16) at 44, 46; `last_outcome`, `failures`, `asked`, `reason`, `n_keys`, `n_skipped` (u8) at 48 to 53; `reserved` u8[2] at 54; `issuer` char[253] at 56; `issuer_pad` u8[11] at 309 |
+| `signin_pace` | 328 | `signin.pace` | times `started_utc`, `last_ok_utc`, `last_failure_utc` (i64, from heads) at 0, 8, 16; `last_call`, `in_flight`, `fetches`, `failed_fetches`, `retry_after_s` (u32) at 24 to 40; `last_http_status`, `issuer_bytes` (u16) at 44, 46; `last_outcome`, `failures`, `asked`, `reason`, `n_keys`, `n_skipped` (u8) at 48 to 53; `reserved` u8[2] at 54; `issuer` char[253] at 56; `issuer_pad` u8[11] at 309; `go_seq` u64 at 320: the sequence number of the `outcall.go` whose request is in flight, so that the fetch acts only on the answer to its own request (0: no request of its own in flight) |
 
-A zeroed object is the empty state in both: no issuer, no key, nothing in flight, nothing asked, no failure. The layout
+A zeroed object is the empty state in both: no issuer, no key, nothing in flight (no `go_seq`), nothing asked, no failure. The layout
 of `signin_pace` is the catalog's choice (the plan fixes its size and its fields, not their order).

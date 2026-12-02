@@ -35,7 +35,7 @@ static void t_zeroed_store_is_the_empty_state(ctest_t *test) {
 }
 
 static void t_pace_size_and_offsets_equal_the_plan(ctest_t *test) {
-    CHECK_EQ_U64(test, sizeof(signin_pace), 320);
+    CHECK_EQ_U64(test, sizeof(signin_pace), 328);
     CHECK_EQ_U64(test, offsetof(signin_pace, started_utc), 0);
     CHECK_EQ_U64(test, offsetof(signin_pace, last_ok_utc), 8);
     CHECK_EQ_U64(test, offsetof(signin_pace, last_failure_utc), 16);
@@ -55,10 +55,11 @@ static void t_pace_size_and_offsets_equal_the_plan(ctest_t *test) {
     CHECK_EQ_U64(test, offsetof(signin_pace, reserved), 54);
     CHECK_EQ_U64(test, offsetof(signin_pace, issuer), 56);
     CHECK_EQ_U64(test, offsetof(signin_pace, issuer_pad), 309);
+    CHECK_EQ_U64(test, offsetof(signin_pace, go_seq), 320);
 }
 
 static void t_pace_fills_its_size_with_no_implicit_padding(ctest_t *test) {
-    size_t sum = 3 * sizeof(int64_t) + 5 * sizeof(uint32_t) + 2 * sizeof(uint16_t) + 6 * sizeof(uint8_t);
+    size_t sum = 3 * sizeof(int64_t) + 5 * sizeof(uint32_t) + sizeof(uint64_t) + 2 * sizeof(uint16_t) + 6 * sizeof(uint8_t);
     sum += SIGNIN_PACE_RESERVED_BYTES + SIGNIN_HOST_MAX + SIGNIN_PACE_PAD_BYTES;
     CHECK_EQ_U64(test, sum, sizeof(signin_pace));
 }
@@ -75,6 +76,7 @@ static void t_zeroed_pace_is_the_empty_state(ctest_t *test) {
     CHECK_EQ_U64(test, pace.in_flight, 0);
     CHECK_EQ_U64(test, pace.last_call, 0);
     CHECK_EQ_U64(test, pace.asked, 0);
+    CHECK_EQ_U64(test, pace.go_seq, 0);
     CHECK_EQ_U64(test, pace.failures, 0);
     CHECK_EQ_U64(test, pace.fetches, 0);
     CHECK_EQ_I64(test, pace.last_ok_utc, 0);
