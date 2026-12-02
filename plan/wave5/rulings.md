@@ -381,3 +381,26 @@ finding's "Change" text is the ruling.
 | Q10: the five client-visible differences of `host.md` section 1.1 | Listed for the owner in `decisions.md`; work continues |
 | Q11: a `clock` library that holds only `clock.tick` | Accepted |
 | Q12: the 656-byte key record becomes a stored format, pinned by an assertion and a lock test | Accepted |
+
+## Q. The third runtime review (`review-runtime-3.md`: no blockers, 3 major, 7 minor) and the host design's gap
+
+The verdict is "yes, for named tasks only". T510 (the contract header) and T522 (the check scripts) start
+now; their merge waits for the final consistency pass. The rest of phase 1 starts after the edit below.
+
+1. **Finding 1.** A driver must be able to push the unknown-outcome result while outlets are delivered again.
+   Redelivery therefore happens when the host is open and accepts pushes, as the review proposes.
+2. **Finding 2: option (a).** The tear tests arm their faults through a small wrapper around the storage port
+   in each test, just before the n-th append. The simulated file system is not changed for this.
+3. **Finding 3.** The import-begun mark is part of the write that creates the file, so a converter that dies
+   leaves either no file or a file a host refuses.
+4. **Finding 7.** The inbox is split out of the host core into its own module before the host core's task
+   starts. No module is planned above 1,700 lines.
+5. **Findings 4 to 6 and 8 to 10** are adopted as proposed. The exit crash tests are sized or split so that
+   each test target runs inside the 10-second limit under the sanitizers.
+6. **The free-space reserve (gap found by `host.md`).** As written, the push reserve assumes an inbox filled
+   with the smallest possible input, each causing a worst-case step, which comes to about 13.5 GiB for the
+   first application. An inbox is therefore capped by a declared number of inputs as well as by bytes, and
+   the drain bound is that number times the step budget. `runtime.md` recomputes the marks for the demo, and
+   `host.md` and `port.md` state the numbers for theirs.
+7. **`runtime.md` adds** the blob install call and the include lists for drivers, edge libraries and view
+   libraries (ruling P, Q1 and Q2b).
