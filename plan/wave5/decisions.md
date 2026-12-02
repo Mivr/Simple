@@ -78,3 +78,18 @@ Found by implementers on 2026-12-02; none changes merged code. The host designer
   action); `mcpserve` always builds families, so the case is unreachable in the application. The answer pass needs
   its own arena: a client id with escaped control characters makes the rebuilt request longer than the client's.
   At the 1 MiB arena this cannot fail; the section should state the bound (T539).
+
+## Gaps in the test bench (T521), for the runtime designer
+
+The bench `lib/rt/evtest` is merged as section 3.12 gives it. Its implementer and the lead's reading found what a
+module author cannot do with it yet. None blocks the demo application; each needs a change to a fixed header, so
+the runtime designer decides before phase 3:
+
+- No blob window: a handler that reads a blob (`ev_view_blob`) cannot be tested on the bench.
+- After `EVTEST_REFUSED` the refusal's emit kind and instance are not reported, only the reason.
+- A handler that wrote state illegally is refused, but the bench has no file to refold from, so the written bytes
+  stay; a test must not go on using that bench (the README says so; the header does not enforce it).
+- `EVTEST_OUTPUT` and `EVTEST_MEMORY` cannot be returned by `evtest_deliver` through the public header: the engine's
+  own checks come first. They stay as defensive results, tested through the internal functions.
+- Convenience only: folding a delivery's outputs back in, and delivering one event to every handling instance,
+  are loops each test writes itself.
