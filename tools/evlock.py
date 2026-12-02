@@ -1,8 +1,14 @@
 #!/usr/bin/env python3
-"""Catalog lock tool of plan/wave5/runtime.md section 7.3: `lint`, `check` and `grows <base-rev>`.
+"""Catalog lock tool of plan/wave5/runtime.md section 7.3: `lint`, `check`, `grows <base-rev>` and `write <catalog>`.
+
+`write` prints to standard output the lock file (section 3.3) that `check` accepts for one catalog, named by its
+catalog source or its directory, relative to --root. It is built by the parser, the hashing and the library
+resolution `check` uses, and read back by `check`'s own line checks before anything is printed. It writes no
+file: a lock changes only when a contributor redirects the output into it and commits it, so `grows` still
+compares the result with the base. Its findings and summary go to standard error.
 
 Exit 0: everything named in the summary line was checked and nothing was found.
-Exit 1: findings, one line each: `<finding> <file>:<line>: <detail>`.
+Exit 1: findings, one line each: `<finding> <file>:<line>: <detail>`; `write` prints no lock then.
 Exit 2: an input the tool cannot read or understand, a bad base revision or bad usage. It never passes.
 """
 
@@ -948,18 +954,86 @@ def name_findings(index, root):
     return [finding for finding in (name_finding(catalog, names) for catalog in index.catalogs) if finding]
 
 
-def run_lint(root):
-    index = build_index(root)
-    findings, arrays = name_findings(index, root), 0
+def lint_findings(index, root):
+    findings = name_findings(index, root)
     for unit in index.units:
-        arrays += len(unit.arrays)
         for rows in unit.arrays.values():
             findings += lint_rows(rows, unit)
         findings += prefix_findings(unit, index)
+    return findings
+
+
+def run_lint(root):
+    index = build_index(root)
+    findings, arrays = lint_findings(index, root), sum(len(unit.arrays) for unit in index.units)
     if not index.units:
         return findings, "evlock lint: found no catalog sources; nothing checked"
     return findings, (f"evlock lint: {arrays} field arrays and {len(index.entries)} entries in "
                       f"{len(index.units)} catalog sources checked, {len(findings)} findings")
+
+
+def target_catalog(root, index, target):
+    """The catalog that `target` names: its directory, or the source that defines it, relative to the root."""
+    path = os.path.normpath(os.path.relpath(target, os.path.abspath(root)) if os.path.isabs(target) else target)
+    if path in (".", "..") or path.startswith("../"):
+        raise InputError(f"{target}: not a catalog source or directory inside the root")
+    if os.path.isdir(os.path.join(root, path)):
+        catalog = index.catalog_in(path)
+    else:
+        catalog = next((found for found in index.catalogs if found.unit.path == path), None)
+    if catalog is None:
+        raise InputError(f"{target}: neither a catalog directory nor the source that defines a catalog")
+    return catalog
+
+
+def resolved(model, locks):
+    """A listed library or foreign entry as its owner's lock has it, the line `check` compares with (sections 3.3,
+    6.3); an owner lock that is a link, lacks the entry or disagrees with the owner's source is an error."""
+    if model.owner is None:
+        return model
+    path = locks.path_in(model.owner)
+    if locks.link(model.owner):
+        raise InputError(f"{path}: a symbolic link; '{model.name}' cannot be resolved")
+    owner = locks.entry(model.owner, model.name)
+    if owner is None:
+        raise InputError(f"{path}: has no line for '{model.name}'; write that lock first")
+    if (owner.digest, owner.ranges) != (model.digest, model.ranges):
+        raise InputError(f"{path}: its lines for '{model.name}' do not match its source; write that lock first")
+    return Model(owner.name, owner.digest, owner.ranges, model.owner)
+
+
+def lock_text(catalog, models):
+    """The canonical lock of section 3.3: the first line, each entry line followed by its range lines (bounded
+    fixed fields, then bounded tail record fields, in field order) and the head line, each ending in a newline."""
+    lines = [f"lock 1 {catalog.name} {scope_word(catalog.scope)}"]
+    for position, model in enumerate(models):
+        lines += [entry_line(position, model)] + [range_line(item) for item in model.ranges]
+    lines.append(f"head {len(models)} {chain_head(catalog.name, [model.digest for model in models])}")
+    return "\n".join(lines) + "\n"
+
+
+def checked_text(catalog, models, locks):
+    """The lock text, read back by `check`'s parser and line checks; a finding there is a fault of this tool."""
+    text = lock_text(catalog, [resolved(model, locks) for model in models])
+    lock = parse_lock(text.encode("ascii"), f"<lock of {catalog.name}>")
+    findings = [entry_finding(entry, models, lock.path, locks) for entry in lock.entries]
+    findings = [finding for finding in findings + [end_finding(catalog, models, lock)] if finding]
+    if findings:
+        raise InputError(f"{findings[0].where}: the written lock fails check: {findings[0].name}; nothing printed")
+    return text
+
+
+def run_write(root, target):
+    """Findings, the lock text (None with findings) and a summary for the catalog `target` names."""
+    index = build_index(root)
+    catalog = target_catalog(root, index, target)
+    findings = [finding for finding in lint_findings(index, root)
+                if catalog_directory(finding.where.split(":")[0]) == catalog.directory]
+    if findings:
+        return findings, None, f"evlock write: {catalog.name}: {len(findings)} lint findings; nothing printed"
+    models = catalog_models(catalog, index)
+    text = checked_text(catalog, models, Locks(root))
+    return [], text, f"evlock write: printed the lock of {catalog.name} with {len(models)} entries; wrote no file"
 
 
 def git_output(root, arguments):
@@ -1048,6 +1122,14 @@ def arguments(argv):
     commands.add_parser("lint", help="descriptor rows against the structs")
     commands.add_parser("check", help="hashes and range lines against the lock files")
     commands.add_parser("grows", help="lock files against those of a base revision").add_argument("base")
+    write = commands.add_parser("write", help="print the lock that check accepts for one catalog; writes no file",
+                                description="Prints to standard output the lock file that 'check' accepts for one "
+                                "catalog, byte for byte. It never writes or changes a file: redirect the output into "
+                                "the catalog's lock and commit it; 'grows' still compares that lock with the base, so a "
+                                "changed, removed or reordered entry or a tightened range is still refused. A catalog "
+                                "source with lint findings, or a listed library or foreign entry whose owner's lock "
+                                "does not resolve it, prints nothing.")
+    write.add_argument("target", help="the catalog's directory or the source that defines it, relative to --root")
     return parser.parse_args(argv)
 
 
@@ -1059,17 +1141,31 @@ def run(options):
     return run_grows(options.root, options.base)
 
 
+def report(findings, summary, stream):
+    for finding in findings:
+        print(f"{finding.name} {finding.where}: {finding.detail}", file=stream)
+    print(summary, file=stream)
+    return EXIT_FINDINGS if findings else EXIT_CLEAN
+
+
+def write_lock(options):
+    """Only the lock text goes to standard output, and only once all of it is built and checked."""
+    findings, text, summary = run_write(options.root, options.target)
+    if text is not None:
+        sys.stdout.write(text)
+    return report(findings, summary, sys.stderr)
+
+
 def main(argv=None):
     options = arguments(argv)
     try:
+        if options.command == "write":
+            return write_lock(options)
         findings, summary = run(options)
     except InputError as error:
         print(f"evlock {options.command}: error: {error}", file=sys.stderr)
         return EXIT_ERROR
-    for finding in findings:
-        print(f"{finding.name} {finding.where}: {finding.detail}")
-    print(summary)
-    return EXIT_FINDINGS if findings else EXIT_CLEAN
+    return report(findings, summary, sys.stdout)
 
 
 if __name__ == "__main__":

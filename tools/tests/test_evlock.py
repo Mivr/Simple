@@ -1,11 +1,14 @@
 """Tests of tools/evlock.py: the vectors of runtime.md section 3.3 and every finding of section 7.3."""
 
+import contextlib
 import hashlib
+import io
 import os
 import shutil
+import subprocess
 import unittest
 
-from fixturetree import evlock, names, run_main, tree
+from fixturetree import REPOSITORY, evlock, names, run_main, tree
 
 COUNTS_C = "systems/demo_tally/counts/catalog/counts_catalog.c"
 COUNTS_H = "systems/demo_tally/counts/catalog/counts_catalog.h"
@@ -335,6 +338,184 @@ class Findings(unittest.TestCase):
                    edit(DESK_LOCK, "range field request 0 255\n2 desk", "range field request 0 300\n2 desk")]
         with tree(widened) as built:
             self.assertEqual(evlock.run_check(built.root)[0], [])
+
+
+ROLL_PRESENT = "0 roll.present 991f"
+WRITE_UNRESOLVED = [
+    (DESK_C, [edit(ROLL_LOCK, ROLL_PRESENT, "0 roll.absent 991f")]),
+    (DESK_C, [edit(ROLL_LOCK, ROLL_PRESENT, "0 roll.present 001f")]),
+    (DESK_C, [edit(ROLL_LOCK, "range field system 1 16", "range field system 1 15")]),
+    (DESK_C, [edit(ROLL_LOCK, "range field label_bytes 0 32\n", "")]),
+    (DESK_C, ROLL_LINK),
+    (DESK_C, [("remove", ROLL_LOCK)]),
+    (FOREIGN_C, [edit(COUNTS_LOCK, "0 counts.add 2cca", "0 counts.add 3cca")]),
+    (FOREIGN_C, [edit(COUNTS_LOCK, "range field amount -1000 1000", "range field amount -999 1000")]),
+]
+WRITE_NO_CATALOG = ["lib/mod/no_such/catalog", "lib/mod/roll/src/roll_on.c", "lib/mod/roll", "lib/mod/roll/catalog/roll.lock",
+                    ".", "..", "../tree/lib/mod/roll/catalog", os.sep]
+DESK_EXTRA = [edit(DESK_C, "static const ev_entry *const desk_entries", EXTRA_ENTRY.replace("roll.extra", "desk.extra") +
+                   "static const ev_entry *const desk_entries"),
+              edit(DESK_C, DESK_LIST, DESK_LIST + ", &desk_extra_entry")]
+WRITE_PADDED = [edit(COUNTS_H, "uint8_t reserved[6];\n} counts_add;", "uint8_t reserved[2];\n} counts_add;"),
+                edit(COUNTS_C, "offsetof(counts_add, reserved), .count = 6", "offsetof(counts_add, reserved), .count = 2")]
+REAL_LOCKS = [("lib/rt/evdecl", "lib/rt/evdecl/runtime.lock"), ("lib/rt/evdecl/src/evdecl_runtime.c", "lib/rt/evdecl/runtime.lock"),
+              ("lib/mod/http/catalog", "lib/mod/http/catalog/http.lock"),
+              ("lib/mod/http/catalog/http_catalog.c", "lib/mod/http/catalog/http.lock")]
+
+
+def write_main(root, target):
+    """Runs `evlock.py --root <root> write <target>`; returns the exit code, standard output and standard error."""
+    output, errors = io.StringIO(), io.StringIO()
+    with contextlib.redirect_stdout(output), contextlib.redirect_stderr(errors):
+        code = evlock.main(["--root", root, "write", target])
+    return code, output.getvalue(), errors.getvalue()
+
+
+def lint_target(edits):
+    """The catalog directory a lint case's edits are about."""
+    path = edits[-1][1]
+    return os.path.dirname(COUNTS_C) if path == SCOPES else os.path.dirname(path)
+
+
+def tree_state(root):
+    """Every path under the root with its type, size, mode and times, and git's view of the work tree."""
+    state = []
+    for directory, subdirectories, files in os.walk(root):
+        subdirectories[:] = sorted(name for name in subdirectories if name != ".git")
+        for name in sorted(subdirectories + files):
+            info = os.lstat(os.path.join(directory, name))
+            state.append((os.path.relpath(os.path.join(directory, name), root), info.st_mode, info.st_size,
+                          info.st_mtime_ns, info.st_ctime_ns))
+    status = subprocess.run(["git", "-C", root, "status", "--porcelain", "--ignored", "--untracked-files=all"],
+                            capture_output=True, check=True)
+    return state, status.stdout
+
+
+class Write(unittest.TestCase):
+
+    def assert_written(self, root, target, lock):
+        code, output, errors = write_main(root, target)
+        self.assertEqual(code, evlock.EXIT_CLEAN, errors)
+        with open(os.path.join(root, lock), "rb") as handle:
+            self.assertEqual(output.encode("ascii"), handle.read())
+        self.assertIn("wrote no file", errors)
+        return output
+
+    def written(self, built):
+        """The text `write` prints for each catalog of a tree, by directory, source and absolute path alike."""
+        index, locks, texts = evlock.build_index(built.root), evlock.Locks(built.root), {}
+        for catalog in index.catalogs:
+            lock = locks.path_in(catalog.directory)
+            for target in (catalog.directory, catalog.unit.path, built.path(catalog.unit.path)):
+                with self.subTest(catalog=catalog.name, target=target):
+                    texts[catalog.name] = self.assert_written(built.root, target, lock)
+        return texts
+
+    def test_write_reproduces_every_fixture_lock_that_check_passes_byte_for_byte(self):
+        with tree() as built:
+            self.assertEqual(evlock.run_check(built.root)[0], [])
+            texts = self.written(built)
+        self.assertEqual(set(texts), {"rt", "tally.counts", "kiosk.desk", "kiosk.foreign", "roll", "probe"})
+        self.assertIn("range record value -9223372036854775808 -1\n", texts["probe"])
+        self.assertIn(DESK_ROLL_LINES, texts["kiosk.desk"])
+        self.assertIn("0 counts.add " + ENTRY_VECTORS["counts.add"] + "\n", texts["kiosk.foreign"])
+
+    def test_written_locks_carry_every_entry_and_head_vector_of_the_design(self):
+        with tree() as built:
+            texts = self.written(built)
+        found = {}
+        for name, text in texts.items():
+            lock = evlock.parse_lock(text.encode("ascii"), name)
+            found.update({entry.name: entry.digest for entry in lock.entries})
+            if name in HEAD_VECTORS:
+                self.assertEqual(lock.head_digest, HEAD_VECTORS[name])
+        self.assertEqual({name: found[name] for name in ENTRY_VECTORS}, ENTRY_VECTORS)
+
+    def test_write_reproduces_the_real_catalogs_of_the_tree_byte_for_byte(self):
+        for target, lock in REAL_LOCKS:
+            with self.subTest(target=target):
+                self.assert_written(REPOSITORY, target, lock)
+        command = ["python3", "-I", "-B", "tools/evlock.py", "write", "lib/mod/http/catalog"]
+        result = subprocess.run(command, cwd=REPOSITORY, capture_output=True, check=False)
+        self.assertEqual(result.returncode, evlock.EXIT_CLEAN, result.stderr)
+        with open(os.path.join(REPOSITORY, "lib/mod/http/catalog/http.lock"), "rb") as handle:
+            self.assertEqual(result.stdout, handle.read())
+
+    def test_a_written_lock_passes_check_and_an_appended_entry_grows(self):
+        with tree(DESK_EXTRA + [("remove", COUNTS_LOCK)], committed=True) as built:
+            original = built.read(DESK_LOCK)
+            built.write(DESK_LOCK, write_main(built.root, os.path.dirname(DESK_C))[1])
+            self.assertTrue(built.read(DESK_LOCK).startswith(original[:original.index("head 4")]))
+            self.assertIn("4 desk.extra ", built.read(DESK_LOCK))
+            code, output, _ = write_main(built.root, os.path.dirname(COUNTS_C))
+            self.assertEqual(code, evlock.EXIT_CLEAN)
+            built.write(COUNTS_LOCK, output)
+            self.assertEqual(evlock.run_check(built.root)[0], [])
+            self.assertEqual(evlock.run_grows(built.root, "base")[0], [])
+
+    def test_a_rewritten_lock_passes_check_but_grows_still_refuses_what_it_refused(self):
+        cases = [("range-tightened", [edit(DESK_C, WAITING_REQUEST, WAITING_REQUEST.replace("DESK_REQUEST_MAX", "200"))]),
+                 ("lock-not-extending-base", [edit(DESK_C, DESK_LIST, DESK_LIST.replace("&desk_ask_entry, ", "") +
+                                                   ", &desk_ask_entry")]),
+                 ("lock-not-extending-base", [edit(DESK_C, WAITING_RESERVED, ".offset = offsetof(desk_waiting, reserved)")])]
+        for finding, edits in cases:
+            with self.subTest(finding=finding), tree(edits, committed=True) as built:
+                built.write(DESK_LOCK, write_main(built.root, DESK_C)[1])
+                self.assertEqual(evlock.run_check(built.root)[0], [])
+                self.assertEqual(names(evlock.run_grows(built.root, "base")[0]), {finding})
+
+    def test_a_catalog_with_lint_findings_prints_nothing_and_exits_with_them(self):
+        for finding, edits in LINT_CASES + NAME_CASES:
+            with self.subTest(finding=finding, edits=edits), tree(edits) as built:
+                code, output, errors = write_main(built.root, lint_target(edits))
+                self.assertEqual((code, output), (evlock.EXIT_FINDINGS, ""))
+                self.assertTrue(errors.startswith(finding + " "), errors)
+                self.assertIn("nothing printed", errors)
+
+    def test_a_lint_finding_of_another_catalog_does_not_stop_write(self):
+        with tree(LINT_CASES[0][1]) as built:
+            self.assertEqual(write_main(built.root, DESK_C)[0], evlock.EXIT_CLEAN)
+            self.assertEqual(write_main(built.root, COUNTS_C)[0], evlock.EXIT_FINDINGS)
+
+    def test_a_source_it_cannot_parse_prints_nothing_and_exits_2(self):
+        for position, edits in enumerate(SOURCE_ERROR_EDITS + CHECK_ERROR_EDITS[3:] + [WRITE_PADDED]):
+            with self.subTest(case=position), tree(edits) as built:
+                code, output, errors = write_main(built.root, os.path.dirname(COUNTS_C))
+                self.assertEqual((code, output), (evlock.EXIT_ERROR, ""))
+                self.assertIn("evlock write: error:", errors)
+
+    def test_a_library_or_foreign_entry_its_owner_lock_does_not_resolve_is_an_error(self):
+        for position, (source, edits) in enumerate(WRITE_UNRESOLVED):
+            with self.subTest(case=position), tree(edits) as built:
+                code, output, errors = write_main(built.root, source)
+                self.assertEqual((code, output), (evlock.EXIT_ERROR, ""), errors)
+                self.assertIn("evlock write: error:", errors)
+
+    def test_a_target_that_names_no_catalog_is_an_error(self):
+        with tree() as built:
+            for target in WRITE_NO_CATALOG:
+                with self.subTest(target=target):
+                    code, output, _ = write_main(built.root, target)
+                    self.assertEqual((code, output), (evlock.EXIT_ERROR, ""))
+        with self.assertRaises(SystemExit) as stopped, contextlib.redirect_stderr(io.StringIO()):
+            evlock.main(["write"])
+        self.assertEqual(stopped.exception.code, evlock.EXIT_ERROR)
+
+    def test_write_changes_no_file_of_the_tree(self):
+        with tree(committed=True) as built:
+            before = tree_state(built.root)
+            self.written(built)
+            write_main(built.root, os.path.dirname(COUNTS_C) + "/missing")
+            after = tree_state(built.root)
+        self.assertEqual(before[1], b"")
+        self.assertEqual(after, before)
+
+    def test_help_says_that_write_writes_no_file(self):
+        with self.assertRaises(SystemExit) as stopped, contextlib.redirect_stdout(io.StringIO()) as output:
+            evlock.main(["write", "--help"])
+        self.assertEqual(stopped.exception.code, 0)
+        self.assertIn("never writes or changes a file", " ".join(output.getvalue().split()))
+        self.assertIn("write <catalog>", evlock.__doc__)
 
 
 class FailsClosed(unittest.TestCase):
