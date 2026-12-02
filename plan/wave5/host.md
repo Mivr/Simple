@@ -1,6 +1,6 @@
 # Wave 5, phase 2: the host, the drivers and the HTTP and MCP framework
 
-*2026-12-02 · revision 2, fourth pass · status: design for review · covers phase 2 of [plan/wave5.md](../wave5.md) ·
+*2026-12-02 · revision 2, fifth pass · status: design for review · covers phase 2 of [plan/wave5.md](../wave5.md) ·
 binds: [runtime.md](runtime.md) revision 5, [rulings.md](rulings.md) sections A, C3, E1, G, H, J, K, L, M, N, O, P, Q,
 R, S, [arguments.md](arguments.md), [port.md](port.md) Appendix A.2*
 
@@ -16,8 +16,8 @@ and of `review-consistency.md` that concerns this file, and every requirement of
 that only widen, the input order, the time of a routed step), this file follows the rulings. The third pass applies
 rulings Q, R and S and `review-consistency-2.md` against `runtime.md` version 4. The fourth pass fixes `http.send`
 and checks every entry of section 3 with the merged catalog tools, against `runtime.md` revision 5 and the merged
-libraries. Section 13 lists where each is handled. Every example value (names, emails, hosts, keys, amounts) is
-invented.
+libraries. The fifth pass settles what the implementer of `lib/fmt/cred` (T538) found in 4.11. Section 13 lists
+where each is handled. Every example value (names, emails, hosts, keys, amounts) is invented.
 
 ## 0. Starting point
 
@@ -109,7 +109,7 @@ header is merged and frozen (T510); nothing here needs anything it lacks.
 | D21 | Unknown wall clock (J18) | Framing statuses first; then 503 when the edge could not read the wall clock, or when the Front step's time is unknown; then the other statuses | Today's order (`serve.c`) |
 | D22 | A full inbox (J4; B4) | A driver never drops an input. On `FULL` it holds the input and pushes it again at its next turn, before anything new. While the socket driver holds one it accepts and reads nothing; while the HTTPS driver holds one it starts no exchange; the clock coalesces held ticks. Inboxes are sized for the worst case (section 7.3) | No request, answer or tick is lost |
 | D23 | Duplicates of outlets (C3, G13, M2) | A delivery marked "again" (the redelivery after an open) is never performed. The HTTPS driver pushes an unknown-outcome answer for it; the socket driver drops it (the connection is gone); the blob driver ignores it (its staging files are removed at start); the console drops it. Within one run the loop drops a second delivery of one (system, `seq`). Section 7.2 has the table | An effect requested before a crash is never sent again by a driver; `outcall` and the sync modules decide |
-| D24 | Secrets (J2, J12, J13; B2, M8, M9) | Each configured secret names its hosts (`<NAME>_HOSTS` in the credentials file); the driver fills a secret only into a request to one of them. Captured secrets live in their own namespace, values up to 4,096 bytes, 8 slots. A request with capture rules gets back only status and one captured flag per rule, never the body; any failed rule is `BAD_ANSWER` and captures nothing. Credential templates compose base64, base64url, hex-decoding, truncation, JSON-string escaping and HMAC over runs of segments; derived credentials exist only in the driver | No credential can reach an event or another host |
+| D24 | Secrets (J2, J12, J13; B2, M8, M9) | Each configured secret names its hosts (`<NAME>_HOSTS` in the credentials file); the driver fills a secret only into a request to one of them. Captured secrets live in their own namespace, values up to 4,096 bytes, 8 slots. A request with capture rules gets back only the status, the number of secrets captured and the plain fields the codec named (strings and integers within stated bounds, never equal to or holding a captured secret), never the body; a secret rule not met captures nothing. Credential templates compose base64, base64url, hex-decoding, truncation, JSON-string escaping and HMAC over runs of segments; derived credentials exist only in the driver. After every exchange the driver searches the answer for every value it filled in, raw and encoded, and stores nothing of an answer that echoes one; a fill failure is one outcome in events whatever its cause (4.3) | No credential can reach an event or another host |
 | D25 | The key store (J5; M1; S2) | `signin.keys` is emptied by `rt.started` and replaced whole by each `signin.keys_fetched` of the current start; `signin.fetch` (section 4.13) fetches the issuer's keys once after every start and then as today's `keysync` paces it; each fetch names its issuer, and the edge uses keys only of its configured issuer | After a restart nothing is trusted until a fetch succeeds, as today |
 | D26 | A client always gets an answer (J7, J15; M3, M11; port H14) | A reply is rendered with today's 32,768-byte text cap; a longer text, or a `call.reply` flagged as overflowing its 65,488-byte tail, gets today's internal-failure answer. A call with no reply after 100 s gets a tool result with `isError` and a fixed text saying the outcome is unknown. A refused Front step whose input was a request gets today's bare 500 from the socket driver, which learns the request's `seq` from the `http.received` outlet and sees an `rt.step_refused` whose head's `cause` is that `seq`. A refused step of another system whose input was an envelope is routed back to Front as `rt.step_refused` with the envelope's `seq` as `origin_seq`; `mcpserve.calls` folds it and `mcpserve.reply` answers that call with today's internal-failure answer at the next tick | No silent connection |
 | D27 | Calls from before a restart (J16; m9) | `mcpserve.calls` is cleared by `rt.started`; every `call.unwrap_<n>` drops an envelope whose `starts` is below its own; no driver acts on a delivery marked "again" (D23) | A write never runs for a connection that is gone |
@@ -161,7 +161,7 @@ replaces (`inventory.md` section 9 for libraries). Every module stays under 2,00
 |---|---|---|---|---|
 | `lib/drv/loop` | Driver port types; bindings from (system, kind) to a driver; `drvloop_deliver`, the `evhost_deliver_fn` the root gives the host; the turn: each driver's `turn` with its wait and the time it spent away; `evhost_run` until idle; the periodic clock binding that pushes `clock.tick` | 550 | port, loop, run, ticks | evhost, ports, `lib/mod/clock/catalog` |
 | `lib/drv/socket` | Drop every delivery marked "again"; accept on 127.0.0.1 (none while the HTTPS driver is busy or an input is held), read into 77,824-byte buffers, call the edge, push `http.received` or `http.refused` (hold on `FULL`), send `http.send` parts, close, push `http.closed`; learn each request's `seq` from the `http.received` outlet and answer 500 to an `rt.step_refused` whose head's `cause` is that `seq` | 750 | accept, read, push, send, close | loop, `lib/io/posix_listen`, `lib/edge/access`, `lib/mod/http/catalog` |
-| `lib/drv/https` | Queue `outcall.request` (8 slots); a request delivered "again" gets an unknown-outcome answer and is never sent; per turn the oldest: refuse after `start_by_us`, fill the templates with host-bound secrets, one exchange to `min(deadline_us, now + budget)`, zero the work memory, capture fail-closed or keep the body inline or as a blob (always as a blob when the request asks), push `outcall.answered` (hold on `FULL`) | 800 | queue, fill, exchange, answer | loop, secrets, blobs, `lib/fmt/cred`, `lib/mod/outcall/catalog`; production transport `lib/io/httpsx` |
+| `lib/drv/https` | Queue `outcall.request` (8 slots); a request delivered "again" gets an unknown-outcome answer and is never sent; per turn the oldest: refuse after `start_by_us`, fill the path, authorization and body templates with host-bound secrets each within its own limit, one exchange to `min(deadline_us, now + budget)`, search the answer for every filled value (echo check), zero the work memory, capture secrets fail-closed with the plain fields returned, or keep the body inline or as a blob (always as a blob when the request asks), push `outcall.answered` (hold on `FULL`); fill and capture codes only on the operator line | 950 | queue, fill, exchange, echo, answer | loop, secrets, blobs, `lib/fmt/cred`, `lib/mod/outcall/catalog`; production transport `lib/io/httpsx` |
 | `lib/drv/blobs` | Remove staging files at start and ignore parts delivered "again"; store blobs from drivers and from `io.blob_part` runs under their SHA-256, staging names qualified by system; push `io.blob_stored`; give the host a read window | 500 | store, parts, window | loop, ports kfs, `lib/mod/io/catalog` |
 | `lib/drv/secrets` | Load the credentials file through `lib/fmt/credfile`, bind each secret to its hosts, keep captured secrets in a second namespace; no events | 450 | load, hosts, taken | `lib/fmt/credfile` |
 | `lib/drv/root` | What every application's binary shares: the command line (copied from `clubd_parse_args`), start checks, the open, the start run, the endpoint check, the serving line, exit codes; the `ports_lock_t` adapter over a lock file (`flock`); the console driver for `io.line` (a line delivered "again" is dropped: it was printed or lost with the process) | 900 | args, start, lock, console, main loop | loop, socket, https, blobs, secrets, evhost, `lib/io/posix_*` |
@@ -179,7 +179,7 @@ replaces (`inventory.md` section 9 for libraries). Every module stays under 2,00
 |---|---|---|---|---|
 | `lib/fmt/httproute` | Copy of `systems/club/root/route`'s rules over a table instead of constants: origin, `httproute_match` (path and method against endpoint rows), the method codes, the bare answers and their bytes (`Allow` from a row's methods, `Connection: close`), the answer head for a body | 300 | origin, match, write | `lib/fmt/httpsrv` |
 | `lib/fmt/mcpwrap` | The two passes through `mcp_handle` (D8): `mcpwrap_route`, `mcpwrap_answer`, the server view type | 450 | route, answer, request | `lib/fmt/mcp`, `lib/fmt/jdom`, `lib/fmt/jw` |
-| `lib/fmt/cred` | Credential templates (literal, secret, captured, group, HMAC-SHA256, base64, base64url, hex-decode, truncate, JSON string, percent) and capture rules (JSON field, exact name, unescaped, once) | 1,200 | template, encode, fill, capture, check | `lib/fmt/hmac`, `lib/fmt/pct`, `lib/fmt/jpull` |
+| `lib/fmt/cred` | Credential templates (literal, secret, captured, group, HMAC-SHA256, base64, base64url, hex-decode, upper hex, truncate, JSON string, percent) with per-output limits and the spans of secret material, capture rules (secret fields: exact name, unescaped, once; plain fields: numbers and texts within bounds) | 1,300 (T538 wrote about 980 code lines; plain fields about 200, spans and limits about 100, the writer's `open` about the same as the read-back it replaces) | template, encode, fill, capture, plain, writer, check | `lib/fmt/hmac`, `lib/fmt/pct`, `lib/fmt/jpull`, `lib/fmt/jutf8` |
 | `lib/fmt/credfile` | Copy of `app/src/credentials.c`'s parser with today's limits and texts, prefix `credfile_` | 300 | parse, texts | `lib/base/core` |
 | `lib/fmt/keyset` | Copy of `systems/club/access/keywire` (key records, the JWKS parse and build, `find`, `issuer_host`, `kid_ok`), prefix `keyset_`; used by the edge (`find`, `kid_ok`) and by `signin.fetch` (the request host and the document) | 550 | keys, parse, build | `lib/fmt/jpull`, `lib/fmt/claims` |
 
@@ -878,20 +878,22 @@ names an issuer other than the one `signin.issuer` set, and `keyset_find` never 
 ```c
 enum {
     OUTCALL_WANT_BYTES = 72, OUTCALL_GO_BYTES = 96, OUTCALL_RESULT_BYTES = 72, OUTCALL_DONE_BYTES = 72,
-    OUTCALL_REQUEST_BYTES = 64, OUTCALL_ANSWERED_BYTES = 64
+    OUTCALL_REQUEST_BYTES = 64, OUTCALL_ANSWERED_BYTES = 104
 };
 
 enum {
     OUTCALL_ARG_BYTES = 56, OUTCALL_DONE_ARG_BYTES = 48, OUTCALL_HASH_BYTES = 32, OUTCALL_TAIL_MAX = 65440,
-    OUTCALL_METHOD_MAX = 16, OUTCALL_HOST_MAX = 253, OUTCALL_ANSWER_MAX = 1048576, OUTCALL_BUDGET_MAX_MS = 15000,
-    OUTCALL_ATTEMPTS_MAX = 8, OUTCALL_STATUS_MAX = 599, OUTCALL_RETRY_AFTER_MAX = 3600, OUTCALL_CAPTURED_MAX = 4
+    OUTCALL_ANSWERED_TAIL_MAX = 65400, OUTCALL_METHOD_MAX = 16, OUTCALL_HOST_MAX = 253,
+    OUTCALL_ANSWER_MAX = 1048576, OUTCALL_BUDGET_MAX_MS = 15000, OUTCALL_ATTEMPTS_MAX = 8, OUTCALL_STATUS_MAX = 599,
+    OUTCALL_RETRY_AFTER_MAX = 3600, OUTCALL_CAPTURED_MAX = 4, OUTCALL_PLAIN_MAX = 4, OUTCALL_PLAIN_TEXT_MAX = 256,
+    OUTCALL_PLAIN_STATE_MAX = 3
 };
 
 enum { OUTCALL_OUTCOME_MAX = 10, OUTCALL_DRIVER_OUTCOME_MAX = 9 };
 
 enum {
     OUTCALL_WANT_RESERVED_BYTES = 3, OUTCALL_GO_RESERVED_BYTES = 3, OUTCALL_RESULT_RESERVED_BYTES = 4,
-    OUTCALL_REQUEST_RESERVED_BYTES = 7, OUTCALL_ANSWERED_RESERVED_BYTES = 7
+    OUTCALL_REQUEST_RESERVED_BYTES = 7, OUTCALL_ANSWERED_RESERVED_BYTES = 2
 };
 
 typedef struct {
@@ -968,7 +970,14 @@ typedef struct {
     uint8_t outcome;
     uint8_t in_blob;
     uint8_t exchanged;
+    uint8_t plain_count;
+    uint8_t plain_state[OUTCALL_PLAIN_MAX];
+    uint16_t plain_bytes_1;
+    uint16_t plain_bytes_2;
+    uint16_t plain_bytes_3;
+    uint16_t plain_bytes_4;
     uint8_t reserved[OUTCALL_ANSWERED_RESERVED_BYTES];
+    uint64_t plain_number[OUTCALL_PLAIN_MAX];
     uint8_t blob_hash[OUTCALL_HASH_BYTES];
 } outcall_answered;
 
@@ -977,7 +986,7 @@ _Static_assert(sizeof(outcall_go) == OUTCALL_GO_BYTES, "outcall_go is 96 bytes")
 _Static_assert(sizeof(outcall_result) == OUTCALL_RESULT_BYTES, "outcall_result is 72 bytes");
 _Static_assert(sizeof(outcall_done) == OUTCALL_DONE_BYTES, "outcall_done is 72 bytes");
 _Static_assert(sizeof(outcall_request) == OUTCALL_REQUEST_BYTES, "outcall_request is 64 bytes");
-_Static_assert(sizeof(outcall_answered) == OUTCALL_ANSWERED_BYTES, "outcall_answered is 64 bytes");
+_Static_assert(sizeof(outcall_answered) == OUTCALL_ANSWERED_BYTES, "outcall_answered is 104 bytes");
 ```
 
 | Index | Entry | Tail | Crosses | From | To |
@@ -986,8 +995,8 @@ _Static_assert(sizeof(outcall_answered) == OUTCALL_ANSWERED_BYTES, "outcall_answ
 | 1 | `outcall.go` | none | no | `outcall.queue` | the service's codec module |
 | 2 | `outcall.result` | none | no | codec module | `outcall.queue` |
 | 3 | `outcall.done` | none | no | `outcall.queue` | the sync module |
-| 4 | `outcall.request` | parts `method`, `host`, `path`, content `type`, `auth` (authorization template), `capture` (capture rules), `body` (body template); 65,440 | yes | codec module | HTTPS driver (outlet) |
-| 5 | `outcall.answered` | one part `body_bytes`: the body when inline and no capture rule; 65,440 | yes | HTTPS driver (input) | codec module |
+| 4 | `outcall.request` | parts `method`, `host`, `path` (path template), content `type`, `auth` (authorization template), `capture` (capture rules: secret and plain, 4.11), `body` (body template); 65,440 | yes | codec module | HTTPS driver (outlet) |
+| 5 | `outcall.answered` | parts `body_bytes` (the body, inline, only for a request without capture rules), then `plain_bytes_1` to `plain_bytes_4` (the plain text fields, in rule order, only for a request with capture rules); 65,400 | yes | HTTPS driver (input) | codec module |
 
 | Entry | Ranges |
 |---|---|
@@ -996,20 +1005,27 @@ _Static_assert(sizeof(outcall_answered) == OUTCALL_ANSWERED_BYTES, "outcall_answ
 | `outcall.result` | `http_status` 0..599, `outcome` 0..10, `exchanged` 0..1; none: `go_seq`, `retry_after_s` (as received), `commands`, `done_arg` |
 | `outcall.done` | `retry_after_s` 0..3,600 (capped by the queue), `http_status` 0..599, `outcome` 0..10, `attempts` 0..8; none: `call`, `service`, `operation`, `commands`, `done_arg` |
 | `outcall.request` | `budget_ms` 0..15,000, `answer_max` 0..1,048,576, `method_bytes` 1..16, `host_bytes` 1..253, `to_blob` 0..1; none: `starts`, `go_seq`, `start_by_us`, `deadline_us`, `path_bytes`, `type_bytes`, `auth_bytes`, `capture_bytes`, `body_bytes` (bounded by the tail) |
-| `outcall.answered` | `body_bytes` 0..65,440, `captured` 0..4, `status` 0..599, `outcome` 0..9 (the driver's `https_outcome`), `in_blob` 0..1, `exchanged` 0..1; none: `go_seq`, `retry_after_s`, `blob_hash` |
+| `outcall.answered` | `body_bytes` 0..65,400, `captured` 0..4, `status` 0..599, `outcome` 0..9 (the driver's `https_outcome`), `in_blob` 0..1, `exchanged` 0..1, `plain_count` 0..4, `plain_state` 0..3 (each element), `plain_bytes_1` to `plain_bytes_4` 0..256; none: `go_seq`, `retry_after_s`, `plain_number`, `blob_hash` |
 
 `arg` is 56 bytes and `done_arg` 48, the sizes of today's `CLUB_NET_ARG_BYTES` and `CLUB_NET_DONE_ARG_BYTES` that
 the copied codecs fill (`keyset_fetch_arg_t` and `keyset_done_t` in `lib/fmt/keyset`). A budget of 0 is the
-driver's 10,000 ms. `captured` counts the values stored (at most `CRED_RULES`, 4).
+driver's 10,000 ms. `captured` counts the secret values stored (`CRED_RULES`, at most 4): the number of secret
+rules when every one was met, else 0 (J2). `plain_count` is the number of plain rules of the request; element `i`
+of `plain_state` is `cred_plain_state` of plain rule `i + 1` (0 absent, 1 given, 2 cut to its most, 3 refused); a
+number field's value is `plain_number[i]`, a text field's bytes are the tail part `plain_bytes_<i + 1>` (0 for a
+number field, an absent or refused one). The tail holds the body or the plain texts, never both (4.11).
 
 Outcomes keep today's values (`club_net_outcome_t`, `kit.h`; `keyset_outcome_t`): `OK` 0, `REFUSED` 1,
 `UNREACHABLE` 2, `TIMEOUT` 3, `BAD_ANSWER` 4, `TOO_LARGE` 5, `UNAUTHORIZED` 6, `LIMITED` 7, `NOT_CONFIGURED` 8, and
 add `UNKNOWN` 9 (in flight at a restart, or delivered "again") and `LOST` 10 (no result by `deadline_us` plus 15
 s). Both reach the sync module like any outcome, where `port.md` 4.7's handlers apply. The driver's own outcomes
 (`outcall.answered.outcome`, `https_outcome` 0 to 9) map as `ANSWERED` to the codec's reading, `UNREACHABLE` and
-`TLS` to `UNREACHABLE`, `TIMEOUT` to `TIMEOUT`, `TOO_LARGE` and `NO_ROOM` to `TOO_LARGE`, `BAD_ANSWER` and a failed
-capture to `BAD_ANSWER`, `NO_SECRET` (missing or not bound to the host) to `NOT_CONFIGURED`, `BUSY` to `LIMITED`
-(m8), `AGAIN` to `UNKNOWN`. `to_blob` asks that the body be stored as a blob whatever its size (port H9).
+`TLS` to `UNREACHABLE`, `TIMEOUT` to `TIMEOUT`, `TOO_LARGE` and `NO_ROOM` to `TOO_LARGE`, `BAD_ANSWER` (a body
+the driver could not read, or an answer that echoed a credential, 4.3) to `BAD_ANSWER`, `NO_SECRET` (every
+`cred_fill` failure, whatever its cause, so no event tells a missing secret from a malformed or too long one) to
+`NOT_CONFIGURED`, `BUSY` to `LIMITED` (m8), `AGAIN` to `UNKNOWN`. A request whose secret rules were not all met is
+`ANSWERED` with `captured` 0: the codec reads the status and the plain fields as today's codec reads an error
+answer. `to_blob` asks that the body be stored as a blob whatever its size (port H9).
 `exchanged` is 0 when no request byte left the host (refused before the exchange, start-by passed, connect failed),
 else 1. `outcall_request.go_seq` and `outcall_result.go_seq` are the `seq` of the `outcall.go` served, which the
 codec reads from `head->seq`.
@@ -1251,8 +1267,9 @@ enum {
     HTTPS_BUDGET_DEFAULT_MS = 10000,
     HTTPS_BUDGET_MAX_MS = 15000,
     HTTPS_BODY_MAX = 1048576,
-    HTTPS_INLINE_MAX = 65440,
+    HTTPS_INLINE_MAX = 65400,
     HTTPS_REQUEST_MAX = 65504,
+    HTTPS_WORK_BYTES = 53248,
     HTTPS_SYSTEMS = 4
 };
 
@@ -1330,7 +1347,7 @@ typedef struct {
     drv_inlet inlet;
     unsigned char held[HTTPS_REQUEST_MAX];
     https_slot queue[HTTPS_QUEUE];
-    unsigned char work[8192];
+    unsigned char work[HTTPS_WORK_BYTES];
     unsigned char answer[HTTPS_BODY_MAX];
     uint64_t starts;
     uint16_t first;
@@ -1348,8 +1365,10 @@ drv https_driver(https *https_driver);
 |---|---|
 | `take` | `outcall.request` delivered `again`: never sent; the driver pushes `outcall.answered {AGAIN, exchanged 1}`, which the codec reports as `UNKNOWN` (M2). Queue full: push `outcall.answered {BUSY, exchanged 0}` at once (a push inside `deliver` is allowed; if held, the request is answered on the next turn). Else copy into the queue |
 | `busy` | True while the queue is not empty or an input is held; the socket driver then accepts nothing (J8) |
-| `turn` | Retry a held input first. Then the oldest request. Wall now at or past `start_by_us`, or the wall clock unsynced: `TIMEOUT`, `exchanged` 0, no exchange (J3). Fill the authorization and body templates (`cred_fill`) with secrets bound to the request's host; a missing or unbound secret is `NO_SECRET` with no exchange (J13). One exchange with the deadline `min(deadline_us, now + budget)` mapped to the monotonic clock (budget 0 is 10,000 ms, above 15,000 is 15,000). Zero `work` (the filled request) |
-| Answer | With capture rules (J2): run `cred_capture` on the body; all rules found once, each value 1 to 4,096 printable bytes: store each with `secrets_take` under the request's host, push `ANSWERED` with `captured` set and no body; any rule failed: `BAD_ANSWER`, nothing stored, no body. Without capture rules: a body up to `HTTPS_INLINE_MAX` inline; larger up to `answer_max` (at most 1 MiB), or any size when `to_blob` is set, through `blobs_put` (which pushes `io.blob_stored` first) with `in_blob`; larger is `TOO_LARGE`. Zero `answer` |
+| `turn` | Retry a held input first. Then the oldest request. Wall now at or past `start_by_us`, or the wall clock unsynced: `TIMEOUT`, `exchanged` 0, no exchange (J3). Fill the path, authorization and body templates (`cred_fill`) with secrets bound to the request's host, each into its own region of `work` with its own limit: the path `CRED_PATH_MAX` (2,048) in 4,096 bytes, the authorization `CRED_AUTHORIZATION_MAX` (8,192) in 16,384, the body `CRED_BODY_MAX` (16,384) in 32,768 (twice the limit: the output and the fill's work area, 4.11), 53,248 in all. The lookup returns `secrets_for_host` or `secrets_taken` for the request's host and records each value it returned (a pointer and length into the store, no copy) for the echo check. Any fill failure is `NO_SECRET` with no exchange (J13; "Fill failures" below). One exchange with the deadline `min(deadline_us, now + budget)` mapped to the monotonic clock (budget 0 is 10,000 ms, above 15,000 is 15,000). Zero `work` (the filled request) after the echo check |
+| Echo check | After every exchange and before anything of the answer is pushed, stored as a blob or captured, the driver searches the body and the kept header value (`Retry-After`, the only header the transport returns) for every value it filled into this request: each value the lookup returned (secrets and taken values, raw) and each span `cred_fill` reported (the forms the template sent: every encoding, signature and group result built from a secret, as it appears in the output). A value is searched when it is at least `CRED_ECHO_MIN` (8) bytes, at least `CRED_ECHO_HEX_MIN` (10) when every byte is a hex digit, at least `CRED_ECHO_DIGITS_MIN` (12) when every byte is a decimal digit: a shorter value matches by chance (a 4-digit warehouse number inside any list of amounts), and at these lengths a value of its alphabet matches by chance in a 1 MiB answer with a probability of about 10^-6 or less (2^20 / 95^8, 16^10, 10^12). On a hit nothing of the answer is pushed, stored or captured: the driver pushes `outcall.answered {BAD_ANSWER, exchanged 1}` with no tail and prints one operator line naming the service host and the secret's name (never a value, never the answer). The search reads `answer` and the store in place and copies nothing |
+| Answer | With capture rules (J2): run `cred_capture` on the body. Every secret rule met: store each value with `secrets_take` under the request's host and set `captured` to their number; any not met: store nothing, `captured` 0, and print the capture result code on the operator line. In both cases push `ANSWERED` with the status, `Retry-After` and the plain fields (`plain_count`, `plain_state`, `plain_number`, the texts as tail parts) and no body: everything else in the body is dropped. A body that is not one JSON object is `ANSWERED` with `captured` 0 and every plain field absent. Without capture rules: a body up to `HTTPS_INLINE_MAX` (65,400, the tail of `outcall.answered`) inline; larger up to `answer_max` (at most 1 MiB), or any size when `to_blob` is set, through `blobs_put` (which pushes `io.blob_stored` first) with `in_blob`; larger is `TOO_LARGE`. Zero `answer` |
+| Fill failures | Every `cred_fill` failure (`CRED_NO_SECRET`, `CRED_MALFORMED` from a hex digit or UTF-8 check of a looked-up value or of the template, `CRED_TOO_LONG` of a value, an intermediate or the output) is the one outcome `NO_SECRET` in the event (`NOT_CONFIGURED` for the codec): a result code written into an event would tell a property of a secret (its length, that it is not hex). The precise code goes only to the operator line with the service host, the output (path, authorization or body) and the secret's name, never a value |
 | Retry-After | Passed as received; `outcall.queue` caps it at 3,600 s |
 | Transport | Production wraps `httpsx_exchange` as `clubd/src/main.c` does; it follows no redirect and returns no header but `Retry-After` |
 
@@ -1389,10 +1408,10 @@ void secrets_forget(secrets *store);
 | Blob files | One file per blob in `<dir>/blobs`, named by the 64 hex digits of its hash, written with `replace` (mode 0600). Parts go to `part-<system as 4 hex>-<stream as 16 hex>` with `append_sync` (m8); `io.blob_close` hashes, replaces into the final name and removes the part file; at start every part file is removed. A blob that exists is never rewritten. `blobs_window` is the `evhost_blob_fn` the root installs with `evhost_set_blobs` before the open, and passes as `evreplay_config.blobs` to a verification replay |
 | Retention (ruling R) | A blob file is never removed while the event file holds a record that names its hash: replay must see the same window. Phase 2 removes no blob at all; a later removal must first prove no stored record names the hash |
 | Parts delivered `again` | Ignored (M2; their staging file was removed at start); the owner saw no `io.blob_stored` and starts its stream again |
-| `secrets_load` | Today's file format, limits and refusal texts through `lib/fmt/credfile`. A line `<NAME>_HOSTS=<host>[,<host>]` (at most 4 hosts) binds `<NAME>`; it is not itself a secret |
+| `secrets_load` | Today's file format, limits and refusal texts through `lib/fmt/credfile`. A line `<NAME>_HOSTS=<host>[,<host>]` (at most 4 hosts) binds `<NAME>`; it is not itself a secret. A bound value shorter than the echo check's minimum (4.3: 8 bytes, 10 hex digits, 12 decimal digits) is loaded, and the root prints its name once at start as "not checked for echoes"; such values are identifiers (an icash warehouse or user number), not keys |
 | `secrets_local` | Values the host uses itself and never sends (`ACCESS_*`): only names without a `_HOSTS` line |
 | `secrets_for_host` | The value only when `host` equals one of its bound hosts (exact, ASCII case ignored), else empty |
-| Taken secrets | A second namespace (J13): `secrets_take` stores a captured value for the host that sent it; `secrets_taken` returns it only for that host; a taken name never shadows a loaded one. Values up to 4,096 bytes, 8 slots (B2). Memory only: after a restart a codec finds its session missing and logs in again |
+| Taken secrets | A second namespace (J13): `secrets_take` stores a captured value for the host that sent it; `secrets_taken` returns it only for that host; a taken name never shadows a loaded one. A taken name is the capture rule's field path (`access_token`, `data.session_id`). Values up to 4,096 bytes (`CRED_VALUE_MAX`), 8 slots (B2). Memory only: after a restart a codec finds its session missing and logs in again |
 
 ### 4.5 `lib/edge/access/access.h`
 
@@ -1918,7 +1937,21 @@ bool mcpwrap_bad_id(mcpwrap_out *out);
 #include "lib/base/core/buf.h"
 #include "lib/base/core/str.h"
 
-enum { CRED_SEGMENTS = 32, CRED_DEPTH = 4, CRED_OUT_MAX = 4096, CRED_RULES = 4, CRED_RULE_NAME_MAX = 64 };
+enum {
+    CRED_SEGMENTS = 32,
+    CRED_DEPTH = 8,
+    CRED_VALUE_MAX = 4096,
+    CRED_AUTHORIZATION_MAX = 8192,
+    CRED_PATH_MAX = 2048,
+    CRED_BODY_MAX = 16384,
+    CRED_RULES = 4,
+    CRED_PLAIN_MAX = 4,
+    CRED_PLAIN_TEXT_MAX = 256,
+    CRED_RULE_NAME_MAX = 64,
+    CRED_ECHO_MIN = 8,
+    CRED_ECHO_HEX_MIN = 10,
+    CRED_ECHO_DIGITS_MIN = 12
+};
 
 typedef enum {
     CRED_LITERAL = 1,
@@ -1932,10 +1965,14 @@ typedef enum {
     CRED_HEX_UPPER,
     CRED_TRUNCATE,
     CRED_JSON_STRING,
-    CRED_PERCENT
+    CRED_PERCENT,
+    CRED_PLAIN_NUMBER,
+    CRED_PLAIN_TEXT
 } cred_kind;
 
 typedef enum { CRED_OK = 0, CRED_MALFORMED, CRED_NO_SECRET, CRED_TOO_LONG, CRED_NOT_FOUND, CRED_TWICE } cred_rc;
+
+typedef enum { CRED_PLAIN_ABSENT = 0, CRED_PLAIN_GIVEN, CRED_PLAIN_CUT, CRED_PLAIN_REFUSED } cred_plain_state;
 
 typedef struct {
     uint8_t kind;
@@ -1951,50 +1988,109 @@ typedef struct {
 } cred_source;
 
 typedef struct {
+    core_buf_t *out;
+    uint32_t most;
+    uint8_t spans;
+    uint8_t reserved[3];
+    uint32_t span_start[CRED_SEGMENTS];
+    uint32_t span_bytes[CRED_SEGMENTS];
+} cred_filled;
+
+typedef struct {
     core_str_t names[CRED_RULES];
     core_str_t values[CRED_RULES];
+    core_str_t plain_names[CRED_PLAIN_MAX];
+    core_str_t plain_text[CRED_PLAIN_MAX];
+    uint64_t plain_number[CRED_PLAIN_MAX];
     uint8_t count;
-    uint8_t reserved[7];
+    uint8_t plain_count;
+    uint8_t plain_state[CRED_PLAIN_MAX];
+    uint8_t reserved[2];
 } cred_captured;
 
 typedef struct {
     core_buf_t *out;
+    uint32_t open[CRED_DEPTH];
     uint8_t depth;
-    uint8_t open[CRED_DEPTH];
-    uint8_t reserved[3];
+    uint8_t segments;
+    uint8_t reserved[6];
 } cred_writer;
 
 cred_rc cred_check(core_str_t template_bytes);
-cred_rc cred_fill(core_str_t template_bytes, const cred_source *source, core_buf_t *out);
+cred_rc cred_fill(core_str_t template_bytes, const cred_source *source, cred_filled *filled);
 cred_rc cred_capture(core_str_t rules, core_str_t body, cred_captured *captured);
 void cred_put_literal(cred_writer *writer, core_str_t literal);
 void cred_put_name(cred_writer *writer, uint8_t kind, core_str_t name);
+void cred_put_plain(cred_writer *writer, uint8_t kind, uint32_t most, core_str_t name);
 void cred_open(cred_writer *writer, uint8_t kind, uint16_t bytes);
 void cred_close(cred_writer *writer);
 
 #endif
 ```
 
+Changes to the header T538 implemented, in order: the enum gains `CRED_VALUE_MAX`, `CRED_AUTHORIZATION_MAX`,
+`CRED_PATH_MAX`, `CRED_BODY_MAX`, `CRED_PLAIN_MAX`, `CRED_PLAIN_TEXT_MAX`, `CRED_ECHO_MIN`, `CRED_ECHO_HEX_MIN` and
+`CRED_ECHO_DIGITS_MIN`, loses `CRED_OUT_MAX`, and `CRED_DEPTH` is 8; `cred_kind` gains `CRED_PLAIN_NUMBER` (13) and
+`CRED_PLAIN_TEXT` (14); `cred_plain_state` is new; `cred_filled` is new and `cred_fill` takes it in place of
+`core_buf_t *out`; `cred_captured` gains `plain_names`, `plain_text`, `plain_number`, `plain_count`, `plain_state`
+and its `reserved` is 2 bytes; `cred_writer`'s `open` holds `uint32_t` offsets and is used, `segments` is new and
+`reserved` is 6 bytes; `cred_put_plain` is new. The header passes `tools/evlimits.py` (checked on a scratch copy).
+
 | Rule | Detail |
 |---|---|
-| Wire | A template is a run of segments, each a 4-byte header and its bytes. `LITERAL`, `SECRET`, `TAKEN`: `bytes` of text (a name for the last two). Every other kind applies to the `operands` segments that follow it: `GROUP` concatenates, `HMAC_SHA256` takes two (key, message), the encoders and `TRUNCATE` (to `bytes` bytes) take one. At most 32 segments, depth 4, every output at most 4,096 bytes |
-| Where | The path, the authorization value and the body of `outcall.request` are templates; a template of one `LITERAL` is a plain value. Capture rules are a run of rule names |
-| `cred_fill` | Runs only in the HTTPS driver, with a lookup over `secrets_for_host` and `secrets_taken` for the request's host; a missing or unbound name is `CRED_NO_SECRET` and nothing is sent. The output buffer is zeroed after the exchange |
-| `cred_capture` | Each rule names one top-level JSON string field of the answer: found exactly once, unescaped, 1 to 4,096 printable bytes. Any rule not met fails the whole capture (J2) |
-| Writer | Codec modules build templates with the writer into their emit tail; they never see a secret value |
+| Wire | A template is a run of segments laid end to end, each a 4-byte header (`cred_segment`: `kind`, `operands`, `bytes` little-endian) and its payload. `LITERAL`: `bytes` bytes of text, any byte values. `SECRET`, `TAKEN`: a name of 1 to 64 bytes of `A-Z a-z 0-9 _ - .`. `PLAIN_NUMBER`, `PLAIN_TEXT` (capture rules only): `bytes` is 4 plus the name's length, the payload a little-endian `uint32_t most` and then the name. Every other kind is an operation on the `operands` segments that follow it, in prefix order: `GROUP` (1 or more) concatenates, `HMAC_SHA256` takes two (key, message), the encoders (`BASE64` with `=` padding, `BASE64URL` without, `HEX_DECODE` of an even run of hex digits of either case, `HEX_UPPER`, `JSON_STRING`, `PERCENT`) and `TRUNCATE` (to its first `bytes` bytes, 1 to 16,384; all of it when shorter) take one. The run itself concatenates, and an empty run is a valid template whose value is empty. At most 32 segments |
+| Depth | The depth of an operation is the number of operations it lies inside, plus one: an operation in the top-level run has depth 1, its operand operation depth 2. Leaves add nothing. A template with an operation of depth above `CRED_DEPTH` (8) is malformed; equivalently, at most 8 operations are open at once while the template is read or written. The deepest real form, d1's manage token, has depth 5 (`JSON_STRING` 1, `BASE64URL` 2, `TRUNCATE` 3, `HMAC_SHA256` 4, `HEX_DECODE` 5); 8 leaves room for a `GROUP` and two encoders around any real form |
+| Limits | Each output has its own limit, which the caller passes as `filled->most`: the path `CRED_PATH_MAX`, the authorization value `CRED_AUTHORIZATION_MAX`, the body `CRED_BODY_MAX` (the table below gives where each number comes from). Within one fill, every literal, every intermediate result and the value are at most `most`; every looked-up value and every captured secret is at most `CRED_VALUE_MAX`. Above any of them is `CRED_TOO_LONG` |
+| Where | The path, the authorization value and the body of `outcall.request` are templates; a template of one `LITERAL` is a plain value. The capture rules are a run of `TAKEN` (secret) and `PLAIN_*` (plain) segments |
+| `cred_fill` | Runs only in the HTTPS driver (4.3). The caller sets `filled->out` (an output buffer of twice `most`) and `most`; `cred_fill` runs `cred_check`, then asks the lookup for names in template order and stops at the first one missing (`CRED_NO_SECRET`). It appends the value to `out` after its current content; the free capacity of `out` is the work area (operands laid end to end, each operation replacing its operands with its result), and a shortage is `CRED_TOO_LONG`. On every return every byte of `out`'s storage after its content is zero, and on failure the content is the earlier content alone. Looked-up values are read where the lookup points; no copy of a secret or an intermediate stays in the module's stack beyond the one to three bytes an encoder is turning into symbols, which it zeroes before it returns |
+| Spans | On success `filled` lists the spans of the value that carry secret material: for each `SECRET` or `TAKEN` leaf and each operation with a `SECRET` or `TAKEN` leaf beneath it, whose parent is the top-level run or a `GROUP` (so its bytes are contiguous in the value), its offset from the start of the value (`span_start`) and its length (`span_bytes`); `spans` counts them (at most 32). The driver's echo check (4.3) searches the answer for each span and for each raw looked-up value. On failure `spans` is 0 |
+| `cred_capture` | The rules are 0 to 4 `TAKEN` segments (secret fields) and 0 to 4 `PLAIN_NUMBER` or `PLAIN_TEXT` segments (plain fields), at least one rule, every name used once: a field is secret or plain, never both (`CRED_MALFORMED` otherwise). A name is the field's path: a key of the top-level object, or `<key>.<key>`, a key of the object that is the value of a top-level key (icash's `data.session_id`); keys holding `.` cannot be named. The body must be exactly one JSON object (strict UTF-8, nested at most 64 deep, nothing after it), read with `jpull` and no string scratch, so no byte of it is copied; else `CRED_MALFORMED` and nothing is captured. A secret field is met when its path names a key exactly once, written without escapes, whose value is a string of 1 to 4,096 bytes of 0x21 to 0x7E with no backslash; a key that decodes to the name through `\u00XX` escapes fails it. The result is `CRED_OK` only when every secret field is met; then `names[i]` and `values[i]` point into the rules and the body, in rule order, and `count` is their number; else (`CRED_NOT_FOUND`, `CRED_TWICE`, `CRED_MALFORMED`, `CRED_TOO_LONG`) `count` is 0 and every secret pointer is zero (J2) |
+| Plain fields | Read whenever the body is one JSON object, whether or not the secret fields were met, in rule order into `plain_names`, `plain_state`, `plain_number` and `plain_text`; `plain_count` is the number of plain rules. `PLAIN_NUMBER` (`most` the largest value): a JSON number or string whose text is 1 to 20 ASCII digits and fits 64 bits (today's `viva_digits_u64` rule), at most `most`: `GIVEN` with `plain_number`. `PLAIN_TEXT` (`most` 1 to 256): a JSON string, as the bytes between its quotes with escapes as written, or a JSON number, as its literal: `GIVEN`, or `CUT` when longer than `most`, cut to `most` bytes and then back so that no UTF-8 sequence and no `\` escape is split; the codec decodes it with today's reader rules. `ABSENT`: no such key. `REFUSED`: a repeated key, another JSON type, a number outside its rule, or a value that equals a secret captured from this answer or contains one of at least the echo minimum (8 bytes; 10 hex digits; 12 decimal digits). A refused or absent field has no value. Nothing else of the body is returned |
+| Result codes | Never written into an event: the HTTPS driver maps every fill failure to `NO_SECRET` and every capture failure to `captured` 0, and prints the code on the operator line only (4.3) |
+| Writer | A codec builds a template into its emit tail with a zeroed `cred_writer` whose `out` holds nothing but this template (the template starts at the buffer's first byte). `cred_put_literal`, `cred_put_name` (`SECRET` or `TAKEN`) and `cred_put_plain` (`PLAIN_NUMBER` or `PLAIN_TEXT`, with `most`) append a leaf; `cred_open(kind, bytes)` appends an operation header (`bytes` only for `TRUNCATE`) and records its offset in `open[depth]`; `cred_close` ends the innermost open operation and writes a `GROUP`'s operand count, which is 0 while it is open. `depth` is the number of open operations (0 to 8), `segments` the number written (0 to 32); `reserved` is zero. Every misuse (a bad name or kind, a literal above `CRED_BODY_MAX`, an operand too many, a close of an operation that lacks operands or of an empty group, a ninth open operation, a 33rd segment, a buffer that does not hold a template) sets `out`'s overflow flag and `depth` to 255; every later call does nothing. A template is finished when `out` has not overflowed and `depth` is 0; it then passes `cred_check`. Capture rules are written the same way |
+| Zeroing outside | `hmac_sha256` of `lib/fmt/hmac` leaves its padded key block on its stack, and `url_pct_encode` of `lib/fmt/pct` its last `%XX` triple; T538c makes both wipe (section 10). `cred_capture` zeroes its `jpull` state (which holds up to 4 decoded bytes of a skipped string) before it returns. `lib/io/rs256` only verifies with public keys and holds no secret; `lib/fmt/jutf8` copies nothing; mbedTLS's SHA-256 contexts are wiped by `mbedtls_sha256_free` |
 
-Every real credential form has a test with invented values:
+Accepted from T538's README where this section was silent: capture rules written as `TAKEN` segments; "printable" is
+0x21 to 0x7E; `JSON_STRING` includes the quotes and escapes exactly as `json_w_string` of `lib/fmt/jw` (`"` and `\`
+with a backslash, every byte below 0x20 as `\u00xx` with lower-case digits, the operand valid UTF-8); `BASE64URL`
+has no padding; the top-level run concatenates and an empty template is valid; the output buffer's free capacity
+is the work area; the writer needs the template at the start of its buffer.
 
-| Form | Template |
-|---|---|
-| viva Basic for the token call | `GROUP(LITERAL "Basic ", BASE64(GROUP(SECRET VIVA_CLIENT_ID, LITERAL ":", SECRET VIVA_CLIENT_SECRET)))` |
-| viva OAuth token | capture rule `access_token` on the token call; then `GROUP(LITERAL "Bearer ", TAKEN access_token)` |
-| icash signature | `HEX_UPPER(HMAC_SHA256(SECRET ICASH_SECRET, GROUP(LITERAL "<nonce digits>", SECRET ICASH_WAREHOUSE, SECRET ICASH_KEY)))`, equal to `icash_sign` byte for byte; the session value: capture rule `ses`, then `TAKEN ses` |
-| d1 bearer | `GROUP(LITERAL "Bearer ", SECRET D1_TOKEN)` |
-| d1 manage token in the body | `JSON_STRING(TRUNCATE 18(BASE64URL(HMAC_SHA256(HEX_DECODE(SECRET D1_MANAGE_KEY), LITERAL "3f2a6c1e-8d4b-4e7a-9c5d-1a2b3c4d5e6f"))))` |
+Where each limit comes from (today's code):
 
-The secret names are the configuration names the codec tasks find in `app/src/credentials.c` users; the table
-above shows the form, and each codec task pins its own names in a test against the old builder.
+| Limit | Value | Today's largest | Why this value |
+|---|---|---|---|
+| `CRED_VALUE_MAX` | 4,096 | a configured value (`APP_CREDENTIAL_VALUE_MAX`, `SECRETS_VALUE_MAX`) and a viva token (`VIVA_TOKEN_MAX_BYTES`), each 4,096 | equal to them |
+| `CRED_AUTHORIZATION_MAX` | 8,192 | `Bearer ` and a 4,096-byte viva token, 4,103 (viva Basic of two values of at most 128 bytes, 350; d1 `Bearer ` and a `D1_TOKEN` of at most 512, 519) | twice today's largest, rounded to a power of two; the 4,096 cap refused tokens of 4,090 to 4,096 bytes |
+| `CRED_PATH_MAX` | 2,048 | d1's `/client/v4/accounts/<32 hex>/d1/database/<uuid>/query`, 107; viva's search path with its page, at most 99 | more than 19 times today's largest |
+| `CRED_BODY_MAX` | 16,384 | a whole request (line, headers and body) fits `APP_NET_REQUEST_BYTES` (16,384, the scratch every builder writes into, `systems/club/root/app/app.h`) and `HTTPSX_OUT_BYTES` (16,384, the transport's buffer), so no body today is longer; the largest built is d1's reservation insert (`d1_push_params`, with notes of up to 1,024 bytes JSON-escaped) | equal to today's request area; the transport still refuses a request that does not fit its buffer, as today |
+
+Every real credential form has a test with invented values; T538's comparison with today's builders (`icash_sign`,
+`viva_basic_auth`, `viva_request_write`, `d1wire_manage_token`) found every form below equal on tens of thousands of
+inputs, the d1 manage token in this order:
+
+| Form | Template | Depth |
+|---|---|---|
+| viva Basic for the token call | `GROUP(LITERAL "Basic ", BASE64(GROUP(SECRET VIVA_ACCOUNT_CLIENT_ID, LITERAL ":", SECRET VIVA_ACCOUNT_CLIENT_SECRET)))`, equal to `viva_basic_auth` | 3 |
+| viva Basic for the other calls | the same with `SECRET VIVA_MERCHANT_ID` and `SECRET VIVA_API_KEY` | 3 |
+| viva OAuth token | capture rules on the token call: `TAKEN access_token`, `PLAIN_NUMBER expires_in` (most 86,400); then `GROUP(LITERAL "Bearer ", TAKEN access_token)` | 1 |
+| icash signature | `HEX_UPPER(HMAC_SHA256(SECRET ICASH_SECRET, GROUP(LITERAL "<nonce digits>", SECRET ICASH_WAREHOUSE, SECRET ICASH_KEY)))`, equal to `icash_sign` byte for byte | 3 |
+| icash body | the run `LITERAL "api_key="`, `PERCENT(SECRET ICASH_KEY)`, `LITERAL "&nonce=<nonce digits>&signature="`, the signature; for the login `LITERAL "&WareHouseID="`, `PERCENT(SECRET ICASH_WAREHOUSE)`, `LITERAL "&UserID="`, `PERCENT(SECRET ICASH_USER)`; for another call the fields `icash_body_op` writes, with `ses` as `PERCENT(TAKEN data.session_id)`; equal to today's form writer (`url_pct_encode` of every value) | 3 |
+| icash session | capture rules on the login call: `TAKEN data.session_id`, `PLAIN_TEXT status` (most 8), `PLAIN_TEXT error_message` (most 256) | |
+| d1 bearer | `GROUP(LITERAL "Bearer ", SECRET D1_TOKEN)` | 1 |
+| d1 manage token in the body | `JSON_STRING(BASE64URL(TRUNCATE 18(HMAC_SHA256(HEX_DECODE(SECRET D1_MANAGE_KEY), LITERAL "3f2a6c1e-8d4b-4e7a-9c5d-1a2b3c4d5e6f"))))`: the first 18 bytes of the MAC, encoded as 24 symbols, in quotes, equal to `d1wire_manage_token` | 5 |
+
+Capture per connector, from today's parsers (`vivawire_survey.c` `take_token`, `take_expires`;
+`icashwire_survey.c` `take_session_id`, `take_status`, `take_message`):
+
+| Call | Secret fields (stored, never returned) | Plain fields (returned in `outcall.answered`) | The codec then |
+|---|---|---|---|
+| viva token (`POST /connect/token`) | `access_token` | `expires_in`, number, most 86,400 (`VIVA_TOKEN_LIFE_MAX_S`) | refuses below 300 (`VIVA_TOKEN_LIFE_MIN_S`) and keeps the expiry in its state, as `token_answer` |
+| icash login (`/clientapi/v1/login`) | `data.session_id` | `status`, text, most 8; `error_message`, text, most 256 | compares `status` with `0` and `1` and classifies `error_message` as `icash_message_class`, keeping its first 64 bytes (`ICASH_REASON_BYTES`) with control bytes as spaces |
+| every other viva, icash and d1 call, and the key fetch | none: no capture rules | none: the body is returned inline or as a blob, as today | reads the body as today |
+
+The secret names are the configuration names of today's `*_config.c` files; each codec task pins its own templates
+in a test against the old builder.
 
 ### 4.12 `lib/drv/root/root.h`
 
@@ -2528,9 +2624,10 @@ Envelopes per step are one per bound slot because `mcpserve.serve` resumes one p
 |---|---|
 | Edge | every framing status and its order; origin, path and method; a forged token in both modes; the token never in any pushed payload; the work memory zero after each request; fuzz `edge_access_frame` |
 | Socket | read and send deadlines minus away time; four slots; a held push stops accepting; buffers zero on every close; "again" dropped; 500 on a refused Front step |
-| HTTPS | start-by passed gives `TIMEOUT` with no exchange; host-bound secrets; capture: too long, twice, escaped, error body, each fails closed; "again" never sent; exchanges per logical request counted by the scripted transport |
+| HTTPS | start-by passed gives `TIMEOUT` with no exchange; host-bound secrets; each output at its limit and one byte over (path 2,048, authorization 8,192 with a 4,096-byte token, body 16,384); capture: too long, twice, escaped, error body, each fails closed, with the plain fields still returned; "again" never sent; exchanges per logical request counted by the scripted transport. Echo: an answer holding a filled secret raw, its base64 form inside a Basic value, its percent form, a taken session value, the icash signature, or a secret in the `Retry-After` value, each in an inline body and in a body bound for a blob: `BAD_ANSWER`, no tail, no blob file, no `io.blob_stored`, no captured value, one operator line without the value; a 7-byte value, a 9-hex-digit value and an 11-digit value are not searched, and the same values one byte longer are. Fill failures: a missing secret, a `D1_MANAGE_KEY` that is not hex and a value over its limit give byte-identical `outcall.answered` records; the operator line names the code and the secret, never the value |
 | Secrets | a scan of every pushed payload and every blob file for the invented secret values (J2) |
-| `lib/fmt/cred` | every form of section 4.11 against the old builders; fuzz `cred_fill` and `cred_capture` |
+| `lib/fmt/cred` | every form of section 4.11 against the old builders, the d1 manage token in its corrected order (24 symbols); depth 8 passes and 9 is malformed, the d1 form at depth 5 inside a `GROUP` and two encoders; each output limit at and one over; spans of every form (the Basic value, its base64 part, the signature, a percent-encoded session); plain fields: viva's `expires_in` as number and as string, above its most, icash's `status` as `1` and `"1"`, a 300-byte `error_message` cut at 256 without splitting a UTF-8 sequence or an escape, a plain field equal to or holding the captured secret refused, a name used as secret and plain malformed, a failed secret rule with the plain fields still read; `jpull` state and encoder bytes zero after every call; fuzz `cred_fill`, `cred_capture` and writer-then-fill |
+| `lib/fmt/hmac`, `lib/fmt/pct` | the existing tests and the RFC 4231 vectors unchanged; a stack probe (a function called right after `hmac_sha256` at the same depth, with a 480-byte volatile local array, below the 512-byte frame limit) finds no 16-byte run of the key block, the inner pad or the outer pad, in the release mode (`-O2`) and the san mode; the same for the last `%XX` of `url_pct_encode` |
 | `lib/fmt/mcpwrap` | the byte comparison of section 4.10; fuzz route |
 | `lib/view/args*` | every argument case of `arguments.md` per reader; fuzz each reader |
 | `lib/view/rows` | measure equals fill; render of every cell; fuzz `rows_render` |
@@ -2584,11 +2681,13 @@ is edited only by T562b and T563d, which never run at once.
 | T534a | `lib/mod/caller/catalog` | Sonnet | T511, T512, T522 | |
 | T534b | `lib/mod/mcpserve/catalog` | Sonnet | T511, T512, T522 | |
 | T534c | `lib/mod/signin/catalog` (entries of 3.7, key store, `signin_pace`) | Sonnet | T511, T512, T522 | T537 |
-| T534d | `lib/mod/outcall/catalog` | Sonnet | T511, T512, T522 | |
+| T534d | `lib/mod/outcall/catalog` (`outcall.answered` with the plain fields of 3.8, 104 bytes) | Sonnet | T511, T512, T522 | |
 | T535 | `lib/fmt/httproute` | Opus | none | |
 | T536 | `lib/fmt/credfile` | Opus | none | |
 | T537 | `lib/fmt/keyset` | Opus | none | |
-| T538 | `lib/fmt/cred` | Opus | none | |
+| T538 | `lib/fmt/cred` (written against 4.11 before the fifth pass) | Opus | none | |
+| T538b | `lib/fmt/cred`, the follow-up of T538 to 4.11 as the fifth pass revises it: the header changes listed there; depth 8 counted in operations, `open` and `segments` used; per-output limits through `cred_filled.most` and `CRED_VALUE_MAX` in place of `CRED_OUT_MAX`; spans; plain fields and `cred_put_plain`; field paths `<key>.<key>`; the d1 manage token test in its corrected order; `jpull` state and encoder bytes zeroed; the tests of section 8 | Opus | none | T538 |
+| T538c | `lib/fmt/hmac` and `lib/fmt/pct`: every buffer that held key material is wiped before every return, results unchanged (their tests and the RFC 4231 vectors pass as they are); in `hmac_sha256` `k0`, `pad` and `inner`, in `hmac_sha256_verify` `mac`, in `hmac_hex_decode` `bytes`, with `mbedtls_platform_zeroize` (`mbedtls/platform_util.h` of the gate's mbedTLS, which `lib/fmt/hmac` already links); in `url_pct_encode` the triple `t`, through a `volatile char *` store loop (`lib/fmt/pct` does not link mbedTLS). Neither wipe can be dropped under the sealed flags: `mbedtls_platform_zeroize` is compiled in mbedTLS's own translation unit and calls `memset` through a volatile function pointer, and the sealed flags have no link-time optimisation, so the caller's compiler can neither see nor remove it; every store through a volatile lvalue is an observable side effect (C17 5.1.2.3) that no optimisation level may remove. The stack probe test of section 8 | Sonnet | none | |
 | T539 | `lib/fmt/mcpwrap` | Opus | none | |
 | T540a | `lib/view/args` | Opus | none | |
 | T540b | `lib/view/argday` | Opus | none | T540a |
@@ -2605,7 +2704,7 @@ is edited only by T562b and T563d, which never run at once.
 | T547 | `lib/drv/secrets` | Opus | none | T536 |
 | T548 | `lib/drv/blobs` | Opus | T519b | T546 |
 | T549 | `lib/drv/socket` | Opus | T519b | T545, T546 |
-| T550 | `lib/drv/https` | Opus | T519b | T534d, T538, T547, T548 |
+| T550 | `lib/drv/https` (with the per-output fill regions of `work`, the echo check, the plain fields of `outcall.answered`, every fill failure as `NO_SECRET`, the operator lines, and the HTTPS tests of section 8) | Opus | T519b | T534d, T538b, T547, T548 |
 | T551 | `lib/drv/root` | Opus | T519b | T546 to T550 |
 | T552 | `lib/mod/http` | Opus | T521 | T531, T533b, T535 |
 | T553 | `lib/mod/mcpserve` | Opus | T521 | T533b, T534a, T534b, T539, T543 |
@@ -2634,7 +2733,7 @@ row rules) and T562b (Front's `/mcp` row); each task's tests include the section
 
 Rounds, at most four tasks at once counting the runtime's, no two running tasks on one path. Rounds 1 to 14 run
 beside the runtime's rounds of the same number and fill their free places (runtime runs 3, 2, 2, 1, 1, 1, 3, 3, 1,
-1, 2, 1, 1, 1 tasks in its rounds 1 to 14, counting T514 in round 3); rounds 15 to 21 follow the runtime's last.
+1, 2, 1, 1, 1 tasks in its rounds 1 to 14, counting T514 in round 3); rounds 15 to 22 follow the runtime's last.
 
 | Round | Beside runtime round | Host tasks |
 |---|---|---|
@@ -2652,13 +2751,14 @@ beside the runtime's rounds of the same number and fill their free places (runti
 | 12 | 12 | T542, T545, T547 |
 | 13 | 13 | T546, T552, T555 |
 | 14 | 14 | T548, T549, T557 |
-| 15 | after 14 | T550, T553, T558, T559 |
-| 16 | | T551, T554, T556, T560 |
-| 17 | | T561, T562a, T563a, T566 |
-| 18 | | T562b, T563b, T563c, T563e |
-| 19 | | T563d |
-| 20 | | T564 |
-| 21 | | T565 |
+| 15 | after 14 | T538b, T538c, T563e |
+| 16 | | T550, T553, T558, T559 |
+| 17 | | T551, T554, T556, T560 |
+| 18 | | T561, T562a, T563a, T566 |
+| 19 | | T562b, T563b, T563c |
+| 20 | | T563d |
+| 21 | | T564 |
+| 22 | | T565 |
 
 Each task's dependencies merge in an earlier round; the catalogs start in round 4 because T512 (evcat, the lock
 check) merges in round 3; modules start in round 13 because T521 (evtest) merges in round 8 and the catalogs they
@@ -2724,8 +2824,9 @@ time is the head's `time_us`. No timer module: a due time is computed in a step 
 `outcall.want`, `outcall.go`, `outcall.result`, `outcall.done`, `outcall.request`, `outcall.answered` as section
 3.8: 56 argument bytes, outcomes 0 to 8 plus `UNKNOWN` 9 and `LOST` 10, one call in flight per service,
 `attempts_max` per want (1 for every club operation), `Retry-After` capped at 3,600 s. The request's path,
-authorization and body are `lib/fmt/cred` templates; capture rules name JSON fields; `to_blob` stores the body as a
-blob.
+authorization and body are `lib/fmt/cred` templates with their own limits (4.11); capture rules name secret fields,
+which are stored and never returned, and plain fields, which come back in `outcall.answered` (4.11 lists them per
+connector); `to_blob` stores the body as a blob.
 
 ### 11.9 Blobs
 
@@ -2787,6 +2888,20 @@ its four systems, raising a budget and recomputing `D` if its bounds need it; th
 (D9); the key fetch as T566 with `signin.fetch_now` from Outside; the fetch times taken from heads.
 
 ## 13. Changes in this revision
+
+Fifth pass (what T538, the `lib/fmt/cred` implementation on branch `task/T538`, found in 4.11):
+
+| Point | Handled in |
+|---|---|
+| Depth: the d1 manage token nests five operations, `CRED_DEPTH` was 4 and the writer's `open` and `reserved` were unused | 4.11: depth defined as operations counted from 1 at the top-level run, leaves not counted; `CRED_DEPTH` 8; `open` holds the offsets of the open headers, `segments` is new, `reserved` is padding |
+| The d1 manage token was written `TRUNCATE 18(BASE64URL(...))`, 18 symbols | 4.11: `BASE64URL(TRUNCATE 18(HMAC_SHA256(...)))`, 24 symbols, as `d1wire_manage_token`; every other form checked against T538's comparisons; viva's configuration names corrected (`VIVA_ACCOUNT_CLIENT_ID`, `VIVA_ACCOUNT_CLIENT_SECRET`); the viva classic Basic, the icash body and the icash session forms added |
+| One 4,096-byte cap on every output | 4.11: `CRED_VALUE_MAX` 4,096 for each looked-up or captured value; per output `CRED_AUTHORIZATION_MAX` 8,192, `CRED_PATH_MAX` 2,048, `CRED_BODY_MAX` 16,384, passed as `cred_filled.most`, with their sources; 4.3 (`HTTPS_WORK_BYTES` 53,248, a region of twice each limit) |
+| Capture dropped the plain values codecs need (`expires_in`) | 4.11 plain fields (`PLAIN_NUMBER`, `PLAIN_TEXT`, field paths `<key>.<key>`, the safety rule, `cred_captured`, `cred_put_plain`), the table per connector; 3.8 (`outcall.answered` 104 bytes with `plain_count`, `plain_state`, `plain_number`, `plain_bytes_1` to `_4`, tail 65,400; checked with `tools/evlock.py lint` and `check` on a scratch source); 4.3 (`HTTPS_INLINE_MAX` 65,400; a failed secret rule is `ANSWERED` with `captured` 0 and the plain fields); D24 |
+| An echoed secret would be stored | 4.3 "Echo check" (every looked-up value and every span `cred_fill` reports, in the body and `Retry-After`; minimum 8 bytes, 10 hex digits, 12 decimal digits, justified there); 4.4 (short values named at start); 3.8; 8 |
+| Result codes describing a secret | 4.3 "Fill failures": every fill failure is `NO_SECRET` (`NOT_CONFIGURED`) in events, capture failures only `captured` 0; codes only on the operator line; 3.8; 4.11 "Result codes" |
+| `hmac_sha256` leaves its key block on the stack | 10: T538c (`lib/fmt/hmac` with `mbedtls_platform_zeroize`, and `lib/fmt/pct`'s last `%XX` with a volatile store loop; why neither is removed); 4.11 "Zeroing outside" (`lib/io/rs256` holds no secret; `jpull`'s state is zeroed by `cred_capture`); 8 |
+| T538's other choices | 4.11, accepted as the contract |
+| Header, size, tasks | 4.11 header and its list of changes; 2.3 (1,300 lines), 2.1 (`lib/drv/https`, 950 lines); 10 (T538b, T538c, T550's scope, T534d, rounds 15 to 22 with T538b, T538c and T563e in round 15) |
 
 Fourth pass (the merged `evcat`, `evdecl`, `tools/evlock.py`, `tools/evlimits.py`, `lib/view/args`, `argday`,
 `argtext`, `lib/fmt/keyset`; `runtime.md` revision 5; `port.md` D37). Every catalog of section 3 was written as a
