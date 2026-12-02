@@ -1,0 +1,42 @@
+#ifndef LIB_MOD_OUTCALL_TESTS_OUTCALL_MODEL_H
+#define LIB_MOD_OUTCALL_TESTS_OUTCALL_MODEL_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#include "lib/mod/clock/catalog/clock_catalog.h"
+#include "lib/mod/outcall/catalog/outcall_catalog.h"
+#include "lib/mod/outcall/outcall.h"
+#include "lib/rt/evcontract/evcontract.h"
+
+enum { OUTCALL_MODEL_RECORD_BYTES = 128, OUTCALL_MODEL_RECORDS = 48, OUTCALL_MODEL_WANTS = 512 };
+
+typedef struct {
+    ev_head head;
+    unsigned char payload[OUTCALL_MODEL_RECORD_BYTES];
+} outcall_model_record;
+
+typedef struct {
+    uint32_t dones;
+    uint32_t gos;
+    uint8_t unsure;
+    uint8_t reserved[7];
+} outcall_model_want;
+
+typedef struct {
+    outcall_calls calls;
+    uint32_t ids[OUTCALL_QUEUE_SLOTS];
+    outcall_model_want wants[OUTCALL_MODEL_WANTS];
+    uint32_t want_count;
+    uint32_t record_count;
+    outcall_model_record records[OUTCALL_MODEL_RECORDS];
+    uint32_t broken;
+    uint32_t reserved;
+} outcall_model;
+
+void outcall_model_reset(outcall_model *model);
+void outcall_model_fold(outcall_model *model, const ev_head *head, const unsigned char *payload);
+void outcall_model_step(outcall_model *model, const ev_head *input, const unsigned char *payload);
+bool outcall_model_settled(const outcall_model *model);
+
+#endif

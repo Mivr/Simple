@@ -1,0 +1,46 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "outcall",
+    srcs = glob(["src/*.c"]),
+    headers = ["outcall.h"] + glob(["src/*.h"]),
+    deps = ["//lib/rt/evcontract:evcontract"],
+    exported_deps = [
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/outcall/catalog:catalog",
+        "//lib/rt/evdecl:evdecl",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "bench",
+    srcs = ["tests/outcall_bench.c", "tests/outcall_codec.c", "tests/outcall_model.c"],
+    headers = ["tests/outcall_bench.h", "tests/outcall_codec.h", "tests/outcall_model.h"],
+    exported_deps = [
+        ":outcall",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/outcall/catalog:catalog",
+        "//lib/rt/evtest:evtest",
+    ],
+)
+
+c_test(name = "outcall_test", srcs = ["tests/outcall_test.c"], deps = [":bench", "//lib/rt/evtest:evtest"])
+
+c_test(name = "outcall_reply_test", srcs = ["tests/outcall_reply_test.c"], deps = [":bench", "//lib/rt/evtest:evtest"])
+
+c_test(name = "outcall_wait_test", srcs = ["tests/outcall_wait_test.c"], deps = [":bench", "//lib/rt/evtest:evtest"])
+
+c_test(name = "outcall_repeat_test", srcs = ["tests/outcall_repeat_test.c"], deps = [":bench", "//lib/rt/evtest:evtest"])
+
+c_test(name = "outcall_queue_test", srcs = ["tests/outcall_queue_test.c"], deps = [":bench", "//lib/rt/evtest:evtest"])
+
+c_test(name = "outcall_stored_test", srcs = ["tests/outcall_stored_test.c"], deps = [":bench", "//lib/rt/evtest:evtest"])
+
+c_test(name = "outcall_range_test", srcs = ["tests/outcall_range_test.c"], deps = [":bench", "//lib/rt/evtest:evtest"])
+
+c_fuzz(
+    name = "outcall_fuzz",
+    srcs = ["tests/outcall_fuzz.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
