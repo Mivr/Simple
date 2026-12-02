@@ -36,7 +36,7 @@ static evreplay_rc begin_step(evreplay *replay, const rawfile_record *record, ev
 static evreplay_rc not_input(evreplay *replay, const rawfile_record *record) {
     if (record->type != RAWFILE_RECEIVED) return evreplay_fail(replay, EVREPLAY_ORPHAN, record);
     replay->report.steps++;
-    replay->refused = true;
+    replay->unrouted_step = true;
     replay->step_system = (uint16_t)(record->system - 1u);
     return evreplay_fold_unrouted(replay, record);
 }

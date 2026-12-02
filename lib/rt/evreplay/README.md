@@ -4,8 +4,9 @@
 mode), and re-runs every step stored in the file with today's code, comparing each produced record with the stored
 one byte for byte. It never writes the file, the poison mark or anything else: it opens with `read_only`, so a
 torn tail is reported and not cut, and a poison mark does not stop it. It allocates nothing, uses no recursion and
-keeps all its working memory in the caller's `memory`. `evreplay.h` is a byte-for-byte copy of section 3.11 of
-`plan/wave5/runtime.md`; the contract is section 10.2 and 10.3 there.
+keeps all its working memory in the caller's `memory`. `evreplay.h` is section 3.11 of
+`plan/wave5/runtime.md` plus the two lines of T520b (`unrouted_step` and its padding); the contract is section 10.2 and
+10.3 there.
 
 Source files, by concern: `src/evreplay_run.c` (memory, configuration, plan, open, report), `src/evreplay_walk.c`
 (the visit, stored-record checks, end of the walk), `src/evreplay_step.c` (re-running a step and comparing),
@@ -36,6 +37,16 @@ It does not prove:
 - anything about the steps of removed routes beyond layout, `seq` and links: they are folded, not re-run, and
   `report.unrouted` counts their records;
 - anything when `fold_only` is set: then no step is re-run (below).
+
+## The handle's state fields
+
+- `in_step`: a step has been re-run and its produced records are being compared with the stored ones.
+- `refused`: the step being compared was refused by `evstep_run`; at its end the system's states are refolded.
+- `unrouted_step`: the records that follow belong to the step of a removed route and are folded, not re-run; cleared
+  by any record that does not continue that step and by the end of the group.
+- `unrouted_reserved`: padding, zero.
+
+All are zero when `evreplay_run` starts, whatever the handle held before.
 
 ## The walk
 

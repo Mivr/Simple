@@ -92,3 +92,7 @@ c_test(name = "evreplay_flip_sealed_0_3_test", srcs = ["tests/evreplay_flip_seal
 c_test(name = "evreplay_flip_sealed_4_7_test", srcs = ["tests/evreplay_flip_sealed_4_7_test.c"], deps = _TEST_DEPS)
 
 c_fuzz(name = "evreplay_replay_fuzz", srcs = ["tests/evreplay_replay_fuzz.c"], deps = _TEST_DEPS)
+
+c_test(name = "evreplay_unrouted_test", srcs = ["tests/evreplay_unrouted_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "evreplay_unrouted_flag_test", srcs = ["tests/evreplay_unrouted_flag_test.c"], deps = _TEST_DEPS)

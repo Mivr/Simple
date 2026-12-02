@@ -79,6 +79,8 @@ typedef struct {
     bool in_step;
     bool refused;
     evreplay_report report;
+    bool unrouted_step;
+    uint8_t unrouted_reserved[7];
 } evreplay;
 
 size_t evreplay_memory_bytes(const evreplay_config *config);
