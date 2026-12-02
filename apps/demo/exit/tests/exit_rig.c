@@ -37,7 +37,17 @@ simfs_t exit_fs;
 simclock_t exit_clock;
 rawfile_guard exit_guard;
 
+typedef struct {
+    simfs_t files;
+    simclock_t clock;
+    simrng_t random;
+    exit_tear tearing;
+    exit_driver outlet;
+} rig_snapshot;
+
 static _Alignas(16) unsigned char storage[RIG_STORAGE_BYTES];
+static _Alignas(16) unsigned char snapshot_storage[RIG_STORAGE_BYTES];
+static rig_snapshot snapshot;
 static rig_room first_room;
 static rig_room second_room;
 static simrng_t file_rng;
@@ -129,7 +139,29 @@ void exit_process_died(void) {
     release_locks();
     exit_guard.poisoned = false;
     memset(&exit_host, 0, sizeof exit_host);
+    exit_outlet.dead = false;
     exit_outlet.process++;
+}
+
+void exit_snapshot_take(void) {
+    memcpy(snapshot_storage, storage, sizeof storage);
+    snapshot.files = exit_fs;
+    snapshot.clock = exit_clock;
+    snapshot.random = file_rng;
+    snapshot.tearing = exit_tearing;
+    snapshot.outlet = exit_outlet;
+}
+
+void exit_snapshot_restore(void) {
+    memcpy(storage, snapshot_storage, sizeof storage);
+    exit_fs = snapshot.files;
+    exit_clock = snapshot.clock;
+    file_rng = snapshot.random;
+    exit_tearing = snapshot.tearing;
+    exit_outlet = snapshot.outlet;
+    exit_guard.poisoned = false;
+    release_locks();
+    memset(&exit_host, 0, sizeof exit_host);
 }
 
 bool exit_lock_free(void) {

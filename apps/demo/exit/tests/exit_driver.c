@@ -28,8 +28,11 @@ static void remember(exit_delivery *seen, const evhost_delivery *delivery) {
     seen->outcome = answer.outcome;
 }
 
-static void push_stand_in(void) {
+static void push_stand_in(const evhost_delivery *delivery) {
     demo_load_ask ask = exit_ask_of(EXIT_STAND_IN_BASE + exit_outlet.stand_in_count, 1, 0);
+    if (exit_outlet.stand_in_count < EXIT_STAND_IN_SLOTS) {
+        exit_outlet.stand_in_answer[exit_outlet.stand_in_count] = delivery->head.seq;
+    }
     exit_outlet.stand_in_count++;
     if (evhost_synced_end(&exit_host) == 0 || evhost_starts(&exit_host) == 0) exit_outlet.silent_inside++;
     if (exit_push(&ask) != EVHOST_OK) exit_outlet.stand_in_failures++;
@@ -42,11 +45,13 @@ static void act_as_effect_driver(const evhost_delivery *delivery) {
         return;
     }
     exit_outlet.unknowns++;
-    if (exit_outlet.stand_ins) push_stand_in();
+    if (exit_outlet.stand_ins) push_stand_in(delivery);
 }
 
 static bool deliver(void *context, const evhost_delivery *delivery) {
     (void)context;
+    if (exit_outlet.before != NULL) exit_outlet.before(delivery);
+    if (exit_outlet.dead) return true;
     if (exit_outlet.count < EXIT_DELIVERIES) remember(&exit_outlet.seen[exit_outlet.count], delivery);
     exit_outlet.count++;
     act_as_effect_driver(delivery);

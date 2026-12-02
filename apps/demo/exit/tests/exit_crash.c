@@ -90,6 +90,18 @@ uint32_t exit_repush(void) {
     return pushed;
 }
 
+uint32_t exit_stand_ins_stored(uint32_t count, uint32_t from, uint32_t upto) {
+    uint32_t stored = 0;
+    for (uint32_t index = 0; index < count; index++) {
+        const exit_record *record = &exit_records[index];
+        uint32_t request;
+        if (record->type != RAWFILE_EVENT || record->system != DEMO_KIOSK || record->kind != DESK_ASK) continue;
+        request = exit_ask_payload(record).request;
+        if (record->cause == 0 && request >= EXIT_STAND_IN_BASE + from && request < EXIT_STAND_IN_BASE + upto) stored++;
+    }
+    return stored;
+}
+
 static void check_reopen(exit_crash_findings *findings) {
     static evreplay_report report;
     uint32_t count;
@@ -111,6 +123,7 @@ static void check_final(exit_crash_findings *findings) {
     exit_fold(count, &folded_states);
     findings->final_states_differ = exit_states_differ(&final_states, &folded_states);
     exit_model_outcomes(exit_scenario, EXIT_ASKS, model_outcomes, &model_totals);
+    model_totals.changes += exit_stand_ins_stored(count, 0, EXIT_STAND_IN_SLOTS);
     findings->totals_differ = memcmp(&final_states.totals, &model_totals, sizeof model_totals) != 0 ? 1u : 0u;
     findings->requests_missing = exit_requests_missing(count);
     exit_check_answers(count, &findings->answers);
@@ -129,6 +142,20 @@ void exit_second_process(exit_crash_findings *findings) {
     findings->repushed = exit_repush();
     (void)exit_run_idle(NULL);
     check_final(findings);
+    evhost_close(&exit_host);
+}
+
+void exit_middle_process(exit_crash_findings *findings) {
+    static evhost_report report;
+    memset(findings, 0, sizeof *findings);
+    findings->reopened = exit_open_app(&demo_application, &report) == EVHOST_OK;
+    findings->torn_bytes = report.torn_bytes;
+    findings->redelivered = report.redelivered;
+    if (findings->reopened) {
+        check_reopen(findings);
+        findings->repushed = exit_repush();
+        (void)exit_run_idle(NULL);
+    }
     evhost_close(&exit_host);
 }
 
@@ -231,6 +258,18 @@ uint32_t exit_redelivery_mismatches(uint32_t process) {
         matched++;
     }
     return wrong + (matched != expected_count ? 1u : 0u);
+}
+
+uint32_t exit_redelivery_prefix_mismatches(uint32_t process, uint32_t delivered) {
+    uint32_t matched = 0;
+    uint32_t wrong = 0;
+    for (uint32_t index = 0; index < exit_outlet.count && index < EXIT_DELIVERIES; index++) {
+        const exit_delivery *seen = &exit_outlet.seen[index];
+        if (seen->process != process || !seen->opening) continue;
+        if (matched >= delivered || matched >= expected_count || !seen->again || !same_outlet(seen, &expected[matched])) wrong++;
+        matched++;
+    }
+    return wrong + (matched != delivered ? 1u : 0u);
 }
 
 static bool effect_counted(uint64_t seq) {

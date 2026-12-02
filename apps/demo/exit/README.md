@@ -2,7 +2,9 @@
 
 The exit check of `plan/wave5/runtime.md` section 11 (task T529): the demo application (kiosk and tally) run on
 `lib/sim/simfs` with `simclock` as the wall clock, every guarantee of the runtime shown on the scenario of 64 asks,
-plus `demo_perf` and `demo_bench`, which measure production settings (`check_states` off).
+plus `demo_perf` and `demo_bench`, which measure production settings (`check_states` off). Task T529b widened it:
+two crashes in one scenario, crashes during the reopen and during redelivery, damage in the middle of the file, a
+damaged inbox and the removed route with pending records (section "T529b" below).
 
 ## Layout
 
@@ -12,6 +14,9 @@ plus `demo_perf` and `demo_bench`, which measure production settings (`check_sta
 | `variant/` | `:variant` | the test-only variants of section 11: tally counters that add `amount + 1`, emit an undeclared kind for counter 7, write one byte backwards into the previous record (counter 9), or write through a const-dropping cast into the handled `counts.add` (counter 9); a fold-only `counts.seen` module; the application variants built from them |
 | `tests/exit_*.c` | `:exit_kit` | the harness: static simfs (1 MiB), rooms, the process-local fake lock, the `tear_port` wrapper (8.9), the driver that records every delivery and stands in for the effect driver, the scenario, the file walk, the model, the checks, the crash harness and the converter |
 | `tests/crash_steps.c` | `:crash_kit` | the crash, redelivery and torn-group loops shared by the split targets (compiled into each target, since a library may not depend on ctest) |
+| `tests/exit_twice.c`, `tests/exit_reopen.c` | `:exit_kit` | T529b: the second and third process, a snapshot of the simulated disk after the first process (`exit_snapshot_take`, `exit_snapshot_restore` in `exit_rig.c`), the death inside `deliver`, the stand-in accounting of the stated limit V1 |
+| `tests/exit_damage.c`, `tests/exit_damage_cases.c` | `:exit_kit` | T529b: the damaged file (one byte changed, optionally resealed), the run of the replay and the host on it, the judge, and the cases with the answers of sections 8 and 10 |
+| `tests/twice_steps.c`, `tests/reopen_steps.c`, `tests/damage_steps.c` | `:crash_kit` | T529b: the loops of the split targets, compiled into each target as `crash_steps.c` is |
 | `perf/demo_perf.c` | `demo_perf` (`c_perf`) | the perf driver |
 | `bench/` | `:bench`, `demo_bench` (`c_binary`) | the bench on `lib/io/posix_fs` and `lib/io/posix_clock` |
 
@@ -68,7 +73,38 @@ builds running). Every target is under 5 s in both modes; none had to be split f
 | `removed_route_still_replays` | `removed_route_still_replays`, `removed_route_variant_as_stated_fails_the_wiring_check` | see "Finding" below | | 0.05 | 0.06 |
 | `converted_prefix_replays` | same | a converted file (begun mark, imported range with arbitrary causes and stamps going back, ended mark): open redelivers nothing, runs the last 16 asks; replay `SAME`, `imported` equals the range; no imported record delivered | | 0.01 | 0.03 |
 
-Totals: 36 test targets, 50 ctest cases, 13 of them negatives (plus the pinned wiring refusal below); all pass in release and san.
+Totals of T529: 36 test targets, 50 ctest cases, 13 of them negatives (plus the pinned wiring refusal below); all pass in
+release and san.
+
+### T529b
+
+Measured 2026-12-02 the same way (each binary with `--out /dev/null`, release then san, one after the other), load
+average 13 to 16 with other builds running. Every target is under 2.1 s in both modes.
+
+| Target | ctest cases (negatives in italics) | What it proves | Independent of | Release s | San s |
+|---|---|---|---|---|---|
+| `removed_route_with_pending_records_is_refused` | `removed_route_with_pending_records_is_refused`, `removed_route_with_records_delivered_opens`, *`removed_route_check_changed_file_is_caught`*, *`removed_route_check_wrong_offset_is_caught`* | the demo is closed after a reopen whose start group left tally's `roll.present` undelivered; the valid variant without that route (tally's fold-only `counts.seen`, as `removed_route_still_replays`) is refused twice in a row: `EVHOST_LINKS`, `report.links` `EVLINK_DROPPED`, `evlink_dropped_at` the route's index in the demo's table and the offset of the undelivered record, host not open, lock free, nothing delivered, `simfs_steps` and every byte of the file unchanged; replay by the variant `SAME` with `unrouted` the folded kiosk steps of the route and `pending` 1. With the record delivered first (a run of the full build), the variant opens with states equal to the own fold, runs, and replays `SAME` with `unrouted` counted and `pending` 0 | evlink (the undelivered record, the route index and `unrouted` are found by the test's walk and route table) | 0.07 | 0.13 |
+| `twice_points_1` .. `twice_points_18` | `crash_twice_at_every_pair_recovers`, *`crash_twice_check_lost_group_of_the_middle_process_is_caught`* (1) | for every `first` in 1..K (K = 108; six per target, by ranges) and every `second` in 1..16: DIE `first` in the first process; revive; DIE `second` counted from the second process's start, which includes its whole open sequence (create 4 or cut 2 steps, OPEN group 4, start group 4: at most 12 steps, asserted below 16 for every `first`) and its first group; the second process reopens (unless it died there), replays `SAME` with states equal to its host's and the own fold, re-pushes and runs; revive; the third process passes `crash_expect_sound`. 1,728 pairs, 1,712 of them with both crashes (the second process of `first` 103..108 ends before step 16 in 16 pairs) | evhost recovery, evreplay | 1.00 to 1.44 | 1.31 to 1.95 |
+| `reopen_crash_points` | `crash_during_reopen_recovers`, *`reopen_crash_check_dropped_unknown_outcome_is_caught`* | the first process ends clean, or torn (`TORN_APPEND` 40 on the last group's records, `DIE` 2), so the second process's open includes the cut; the driver pushes a stand-in from inside every `deliver` with `again`; the second process dies at every one of its file steps (20 and 22); the third process is sound, no stand-in runs before its open's `rt.started`, and every answer delivered again has its stand-in stored, except where the limit below applies | evhost open sequence, redelivery | 0.72 | 1.03 |
+| `reopen_limit` | `a_pushed_answer_is_lost_when_dying_after_the_start_group_commit` | the stated limit V1, crash form, with its exact condition: the loss happens exactly when the second process's start group is in the file and the group holding its stand-ins is not (measured: steps 8 to 11 after a clean first process, 10 to 13 after a torn one); then each stand-in of the second process that is not in the file leaves its answer unsettled for good (asserted: unsettled equals pushed minus stored; measured: all 2 or 3 lost), the third open redelivers nothing, and the file is still sound; everywhere else nothing is unsettled | evhost, from the file walk | 0.70 | 1.02 |
+| `redelivery_death_1` .. `redelivery_death_5` | `crash_during_redelivery_recovers`, *`redelivery_death_check_delivery_after_death_is_caught`* (1) | for every `first` in 0..K (0: a clean close; by ranges) and every redelivery point of the second open, the second process dies before that delivery or inside it after the stand-in push (the driver stops seeing deliveries and `DIE` 1 fires at the next file step, the start group's records append, with no fsync after the death): its open fails, what it saw is the expected prefix with `again`, the third open redelivers the whole last step group with `again`, the run is sound and every answer delivered again has its stand-in stored. 504 deaths (252 points, two each) | evhost redelivery | 0.22 to 1.53 | 0.31 to 2.00 |
+| `damaged_records_are_refused` | `damaged_record_is_refused_and_the_file_left_alone`, *`damage_check_changed_file_is_caught`* | 126 cases: one byte flipped, CRC left wrong, in the first, middle and last record of the first, a middle and the last step group, at the CRC, size, system, type, zero and detail bytes, the head's `len`, `kind`, `reserved`, `seq`, `cause`, `time_us`, the first payload byte and the last byte: open `EVHOST_CORRUPT` twice in a row, file bytes and `simfs_steps` unchanged, no state shown, nothing delivered, guard not poisoned and no poison mark (corruption is not a failed write); replay `EVREPLAY_CORRUPT` | rawfile's reader (the answers come from the 8.4 table) | 0.61 | 0.84 |
+| `damaged_commit_and_header_are_refused` | `damaged_commit_is_refused`, `damaged_header_is_refused`, `damaged_last_commit_is_cut_as_a_torn_tail_a_stated_limit` | ten bytes of the COMMIT of the OPEN group, the first and a middle step group: refused as above (30); ten header bytes: refused (10); the stated limit: any of the ten bytes of the last COMMIT, and its file value changed and resealed, cut as a torn tail of the last group plus 40 (`report.torn_bytes`, replay `SAME` with the same `torn_bytes`), states equal the fold of what remains (11) | | 0.18 | 0.28 |
+| `resealed_records_answer_as_stated` | `resealed_output_replays_different_at_its_offset`, `resealed_input_answers_as_sections_8_and_10_state`, `resealed_head_answers_as_sections_8_and_10_state`, `resealed_input_replays_same_as_replay_does_not_prove_inputs`, *`damage_check_wrong_replay_offset_is_caught`*, *`damage_check_state_not_folded_is_caught`* | CRC recomputed after the change. An output's first payload byte, `cause` or `time_us`: opens, states equal the own fold, replay `DIFFERENT` at that record (18). An input's first payload byte or `time_us`: replay `DIFFERENT` at its step's first output; its `cause`: `ORPHAN` at the input; a RECEIVED payload: the host opens (recovery does not compare a RECEIVED with its origin), replay `LINK` at it; a reserved payload byte: `EVHOST_SEQUENCE`, `EVREPLAY_SEQUENCE` (17). A head's `seq` or `kind`: `EVHOST_SEQUENCE`; its system set to 9: `EVHOST_SYSTEMS`; its `reserved`, `len` (size formula), frame zero or detail byte: `EVHOST_CORRUPT`; replay the same, at the record (42). A duplicate ask's `amount`: opens, replay `SAME` (replay does not prove inputs, 10.2) | evreplay, evhost recovery | 0.45 | 0.63 |
+| `resealed_commit_and_header_answer_as_stated` | `resealed_commit_is_refused`, `resealed_header_answers_as_section_8_states` | a resealed COMMIT with another `group_bytes`, `records` or `group_number` is still a COMMIT frame, so it is refused also as the last COMMIT; another file value is refused before the last (15). A resealed header: magic, version, sizes, zero bytes: `EVHOST_CORRUPT`; `group_max` raised to 262,144: `EVHOST_GROUP`, replay `EVREPLAY_ARG`; `group_max` 0: corrupt; another file value: no COMMIT frame is left and the file (35,640 bytes) is below `group_max + 40` after the header, so the whole file is cut as a torn tail and the host opens empty (9) | | 0.07 | 0.12 |
+| `damaged_inbox_stops_the_host` | `damaged_inbox_fields_stop_the_host_and_reopen_sound`, `damaged_inbox_entry_stops_the_host_and_reopens_sound`, *`damaged_inbox_check_changed_file_is_caught`* | 64 asks pushed, then kiosk's inbox damaged (first unaligned or past cap, end past cap or unaligned, entries above max or 0 with bytes waiting; the oldest entry's kind 0, reserved field, len past end), then `evhost_run` and, separately, a push: `EVHOST_DAMAGED`, host closed, lock free, file bytes and `simfs_steps` unchanged, nothing delivered; the reopen is sound (`exit_second_process`: replay `SAME`, states equal the fold, all 64 re-pushed and answered, `crash_expect_sound`) | evhost | 0.17 | 0.27 |
+
+Totals with T529b: 67 test targets, 98 ctest cases, 22 of them negatives; all pass in release and san.
+
+The expected answer of every damage case is written by `tests/exit_damage_cases.c` from the case alone (sections 8.2,
+8.4, 9.5 and 10.2), and the judge compares field by field: the replay result and, where the record is named, its
+offset; the host result; no poison; for an open host the states against the own fold of the file after the open and
+the torn bytes; for a refusal the file, the steps, the hidden state, no delivery and the same answer again.
+
+The redelivery set of the second and third open is the last step group's outlets as the test's walk finds them
+(`exit_expect_redelivery`). A stand-in names the answer it settles (`exit_driver.stand_in_answer`); an answer is
+"unsettled" when it was delivered with `again` and no stand-in for it is stored. Final totals count each stored
+stand-in as one more change of counter 1 (amount 0), as the model would.
 
 ## Finding: `removed_route_still_replays` as stated cannot pass
 
@@ -104,11 +140,20 @@ The lead decides whether the section's wording changes.
 
 ## Stated limits (what the check does not cover)
 
-- One crash per scenario run; no crash during the second process's open or redelivery (the stand-in push inside
-  `deliver` is not crashed).
-- No damaged (not torn) record or COMMIT in the middle of the file; blob windows are not exercised by the demo.
-- The T518b test of a removed route with pending records is not here (T518b is not merged).
-- `demo_bench` uses the fake lock (no `ports_lock_t` adapter exists yet).
+- At most two crashes per scenario, and the second only at the second process's steps 1 to 16 (its open sequence
+  and its first group), not later in its run; no third crash.
+- Crashes during the reopen with stand-ins pushed in `deliver` follow only a clean or a torn first process; after a
+  crash at every write point the reopen is crashed without stand-ins (`twice_points_*`).
+- A death inside `deliver` is `DIE` 1 armed there: the process goes on until its next file step, which is an append
+  that does not survive, and the test checks that no fsync followed; a death at the very instant is not modelled.
+- Damage is one byte at the listed positions of three step groups (and the COMMIT of the OPEN group), not every
+  byte; no multi-byte damage, no lost page inside a committed group, no damage to an OPEN or IMPORT body, no damage
+  combined with a crash.
+- The stated limit V1 is pinned here in its crash form only; its three forms without a crash are pinned on the
+  fixture systems of `lib/rt/evhost/tests/evhost_limit_test.c`, not on the demo.
+- Blob windows are not exercised by the demo.
+- `demo_bench` and `second_writer_is_refused` use the fake lock: no `ports_lock_t` adapter exists in `lib/io` or
+  `lib/base/ports` (searched 2026-12-02 for T529b).
 - The demo has 256 requests (`DESK_REQUEST_MAX` 255). In `demo_perf` and `demo_bench` asks past the 256th reuse a
   request and are answered as duplicates by kiosk alone (two records, no route), so the large sizes mostly measure
   the duplicate path.
@@ -121,6 +166,11 @@ names the broken guarantee (`replayed`, `reopen_states_differ` and so on), and t
 iterations is checked at the end. State differences are a bitmask: 1 book, 2 roster, 4 kiosk label, 8 totals,
 16 tally label, 32 next numbers. A negative test (`..._is_caught`) failing means the positive check next to it can
 no longer see the fault it was written for.
+
+A damage case that fails shows `offset × 1024 + mask` against `offset × 1024`: the offset is the changed byte, the
+mask 1 replay result, 2 replay offset, 4 replay torn bytes, 8 host result, 16 poisoned, 32 states differ from the
+fold, 64 host torn bytes, 128 file or steps changed by a refusal, 256 state shown, delivery or a different second
+answer. The removed-route and inbox checks use masks the same way (`refusal_wrong`, `stop_wrong` in their tests).
 
 ## Measurements
 
