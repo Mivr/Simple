@@ -35,5 +35,6 @@ void evinbox_link_taken(evinbox *inbox);
 bool evinbox_first(const evinbox *inbox, bool link_ready);
 uint32_t evinbox_count(const evinbox *inbox);
 void evinbox_clear(evinbox *inbox);
+bool evinbox_sound(const evinbox *inbox);
 
 #endif

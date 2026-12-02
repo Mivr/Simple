@@ -46,7 +46,11 @@ typedef struct {
     uint64_t synced_end;
     uint64_t fsyncs;
     uint64_t starts;
+    uint64_t next_seq;
+    uint64_t file_end;
+    uint16_t selector;
     bool open;
+    bool starting;
     bool states_folded;
 } kit_seen;
 
@@ -57,6 +61,7 @@ typedef struct {
     bool push_unknown;
     bool run_and_close;
     bool check_states;
+    bool damage_inbox;
     evhost_rc pushed;
     evhost_rc ran_inside;
     uint32_t effects;

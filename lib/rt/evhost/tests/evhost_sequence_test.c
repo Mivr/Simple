@@ -73,13 +73,25 @@ static void t_sequence_redelivers_the_last_step_group_with_again(ctest_t *test) 
 }
 
 static void t_sequence_accessors_answer_during_redelivery(ctest_t *test) {
+    kit_model model;
     run_effect_and_reply(test);
+    kit_fold_model(kit_walk(), &model);
     kit_clear_outlet();
+    kit_outlet.check_states = true;
     CHECK_EQ_I64(test, kit_open_app(&pair_application), EVHOST_OK);
     CHECK(test, kit_outlet.seen[0].open);
     CHECK_EQ_U64(test, kit_outlet.seen[0].starts, 2);
     CHECK(test, kit_outlet.seen[0].synced_end > 0);
     CHECK(test, kit_outlet.seen[0].synced_end < kit_file_size());
+    CHECK_EQ_U64(test, kit_outlet.count, 2);
+    for (uint32_t index = 0; index < 2; index++) {
+        CHECK(test, kit_outlet.seen[index].again);
+        CHECK(test, kit_outlet.seen[index].states_folded);
+        CHECK_EQ_U64(test, kit_outlet.seen[index].next_seq, model.next_seq[FRONT]);
+        CHECK_EQ_U64(test, kit_outlet.seen[index].selector, evhost_selector(&kit_host, FRONT, "desk.tally"));
+    }
+    CHECK(test, kit_outlet.seen[0].selector != EVHOST_NONE);
+    CHECK(test, model.next_seq[FRONT] < evhost_next_seq(&kit_host, FRONT));
 }
 
 static void t_sequence_push_inside_redelivery_runs_after_started(ctest_t *test) {
@@ -123,6 +135,32 @@ static void t_sequence_drops_pushed_inputs_when_the_open_then_fails(ctest_t *tes
     CHECK_EQ_U64(test, report.redelivered, 2);
     CHECK(test, kit_file_size() > size);
     CHECK_EQ_U64(test, kit_count_kind(kit_walk(), FRONT, DESK_ASK), 2);
+}
+
+static void t_sequence_drops_pushed_inputs_when_the_open_fails_after_start(ctest_t *test) {
+    uint32_t count;
+    run_effect_and_reply(test);
+    kit_clear_outlet();
+    kit_outlet.push_unknown = true;
+    pair_knob.started_reply = true;
+    kit_outlet.refuse_at = 3;
+    CHECK_EQ_I64(test, kit_open_app(&pair_application), EVHOST_OUTLET);
+    CHECK_EQ_I64(test, kit_outlet.pushed, EVHOST_OK);
+    CHECK(test, !evhost_is_open(&kit_host));
+    CHECK(test, !kit_lock_held());
+    CHECK_EQ_U64(test, evinbox_count(&kit_host.inboxes[FRONT]), 0);
+    count = kit_walk();
+    CHECK_EQ_U64(test, kit_count_kind(count, FRONT, EV_KIND_STARTED), 2);
+    CHECK_EQ_U64(test, kit_count_kind(count, BACK, EV_KIND_STARTED), 2);
+    pair_knob.started_reply = false;
+    kit_clear_outlet();
+    config = kit_config(&pair_application);
+    CHECK_EQ_I64(test, kit_open(&config, &report), EVHOST_OK);
+    CHECK_EQ_U64(test, report.redelivered, 1);
+    CHECK_EQ_U64(test, kit_outlet.unknowns, 0);
+    CHECK_EQ_I64(test, kit_drain(NULL), EVHOST_IDLE);
+    CHECK_EQ_U64(test, kit_count_kind(kit_walk(), FRONT, DESK_ASK), 2);
+    CHECK(test, kit_states_match());
 }
 
 static void t_sequence_start_group_outlets_are_delivered_not_again(ctest_t *test) {
@@ -228,6 +266,8 @@ CTEST_SUITE("evhost_sequence",
              t_sequence_push_inside_redelivery_runs_after_started},
             {"sequence_drops_pushed_inputs_when_the_open_then_fails",
              t_sequence_drops_pushed_inputs_when_the_open_then_fails},
+            {"sequence_drops_pushed_inputs_when_the_open_fails_after_start",
+             t_sequence_drops_pushed_inputs_when_the_open_fails_after_start},
             {"sequence_start_group_outlets_are_delivered_not_again",
              t_sequence_start_group_outlets_are_delivered_not_again},
             {"sequence_start_group_is_redelivered_after_a_restart",

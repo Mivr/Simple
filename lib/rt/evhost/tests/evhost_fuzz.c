@@ -20,8 +20,14 @@ typedef struct {
     bool refusing;
 } fuzz_faults;
 
+typedef struct {
+    bool delivered[KIT_RECORDS];
+    uint32_t checked;
+} fuzz_ledger;
+
 static evhost_config config;
 static fuzz_faults faults;
+static fuzz_ledger ledger;
 static _Alignas(8) unsigned char payload[PAYLOAD_MAX];
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
@@ -33,6 +39,67 @@ static void require(bool holds) {
 static uint8_t next_byte(fuzz_bytes *bytes) {
     if (bytes->position >= bytes->size) return 0;
     return bytes->data[bytes->position++];
+}
+
+static bool stepped(const kit_record *record) {
+    return record->type == RAWFILE_EVENT || record->type == RAWFILE_RECEIVED;
+}
+
+static bool outlet_record(const kit_record *record) {
+    if (!stepped(record)) return false;
+    if (record->kind == EV_KIND_STEP_REFUSED) return true;
+    if (record->system == FRONT) return record->kind == DESK_REPLY || record->kind == DESK_EFFECT;
+    return record->system == BACK && record->kind == WORK_DONE;
+}
+
+static uint32_t record_of(uint32_t count, const kit_seen *seen) {
+    for (uint32_t index = 0; index < count; index++) {
+        const kit_record *record = &kit_records[index];
+        if (stepped(record) && record->system == seen->system && record->seq == seen->seq) return index;
+    }
+    return UINT32_MAX;
+}
+
+static uint64_t commit_end(uint32_t count, uint64_t group) {
+    uint64_t end = 0;
+    for (uint32_t index = 0; index < count; index++) {
+        const kit_record *record = &kit_records[index];
+        if (record->group == group) end = record->offset + record->size;
+    }
+    return end + RAWFILE_COMMIT_BYTES;
+}
+
+static void check_delivery(uint32_t count, const kit_seen *seen, bool stopped) {
+    uint32_t found = record_of(count, seen);
+    require(found != UINT32_MAX && outlet_record(&kit_records[found]));
+    require(commit_end(count, kit_records[found].group) <= seen->file_end);
+    if (!seen->again) require(!ledger.delivered[found]);
+    if (seen->again && !ledger.delivered[found]) require(stopped && seen->starting);
+    ledger.delivered[found] = true;
+}
+
+static uint64_t last_step_group(uint32_t count) {
+    uint64_t group = 0;
+    for (uint32_t index = 0; index < count; index++) {
+        if (stepped(&kit_records[index]) && kit_records[index].group > group) group = kit_records[index].group;
+    }
+    return group;
+}
+
+static void check_deliveries(bool stopped) {
+    uint32_t count = kit_walk();
+    uint64_t last = 0;
+    require(kit_outlet.count <= KIT_SEEN);
+    if (count == UINT32_MAX) {
+        require(faults.died && !evhost_is_open(&kit_host));
+        return;
+    }
+    for (; ledger.checked < kit_outlet.count; ledger.checked++) check_delivery(count, &kit_outlet.seen[ledger.checked], stopped);
+    if (!evhost_is_open(&kit_host)) last = last_step_group(count);
+    for (uint32_t index = 0; index < count; index++) {
+        if (!outlet_record(&kit_records[index]) || ledger.delivered[index]) continue;
+        require(!evhost_is_open(&kit_host) && kit_records[index].group == last);
+    }
 }
 
 static bool pushed_well(evhost_rc result) {
@@ -75,10 +142,12 @@ static void run_once(void) {
     evhost_rc result = evhost_run(&kit_host, NULL);
     require(run_well(result, was_open));
     require(evhost_is_open(&kit_host) == (result == EVHOST_OK || result == EVHOST_IDLE));
+    check_deliveries(false);
     simclock_advance(&kit_clock, 1);
 }
 
 static void reopen(void) {
+    bool stopped = !evhost_is_open(&kit_host);
     evhost_close(&kit_host);
     if (faults.died) {
         require(simfs_revive(&kit_fs));
@@ -89,6 +158,7 @@ static void reopen(void) {
     kit_outlet.refuse_at = 0;
     require(kit_open(&config, NULL) == EVHOST_OK);
     require(kit_states_match());
+    check_deliveries(stopped);
 }
 
 static void set_wall(fuzz_bytes *bytes) {
@@ -128,6 +198,7 @@ static void drain_to_idle(void) {
     for (uint32_t round = 0; round < KIT_RECORDS; round++) {
         evhost_rc result = evhost_run(&kit_host, NULL);
         simclock_advance(&kit_clock, 1);
+        check_deliveries(false);
         if (result == EVHOST_IDLE) return;
         if (result != EVHOST_OK) reopen();
     }
@@ -137,9 +208,11 @@ static void drain_to_idle(void) {
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     fuzz_bytes bytes = {data, size, 0};
     kit_reset();
+    memset(&ledger, 0, sizeof ledger);
     faults = (fuzz_faults){false, false, false};
     config = kit_config(&pair_application);
     require(kit_open(&config, NULL) == EVHOST_OK);
+    check_deliveries(false);
     for (uint32_t count = 0; count < MAX_OPERATIONS && bytes.position < size; count++) operate(&bytes);
     simclock_wall_set(&kit_clock, KIT_WALL_SECONDS, KIT_WALL_MS);
     reopen();

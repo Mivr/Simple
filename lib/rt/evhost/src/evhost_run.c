@@ -49,6 +49,7 @@ static evhost_rc take_turn(evhost_group *group, uint16_t system, bool *took, boo
     evhost_rc result = link_state(host, system, &delivery, &link_ready);
     *took = false;
     if (result != EVHOST_OK) return result;
+    if (!evinbox_sound(&host->inboxes[system])) return EVHOST_DAMAGED;
     if (!link_ready && evinbox_count(&host->inboxes[system]) == 0) return EVHOST_OK;
     if (!evhost_group_fits(group, system)) {
         *full = true;
@@ -89,6 +90,7 @@ static evhost_rc any_ready(evhost *host, bool *ready) {
         bool link_ready = false;
         evhost_rc result = link_state(host, system, &delivery, &link_ready);
         if (result != EVHOST_OK) return result;
+        if (!evinbox_sound(&host->inboxes[system])) return EVHOST_DAMAGED;
         *ready = link_ready || evinbox_count(&host->inboxes[system]) > 0;
     }
     return EVHOST_OK;

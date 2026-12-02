@@ -83,6 +83,8 @@ P 264,368, which `space_marks_reproduce_the_demo_figures` checks.
 11. `EVHOST_OK`; the round robin starts again at system 0, and every system's next source is its inbox.
 
 A failure at step 8 or later closes the host: the file, the inboxes (inputs pushed in step 9 are lost) and the lock.
+A failure after a group of step 10 committed loses those inputs for good: that group is now the last step group, so
+the next open redelivers it and nothing before it (the stated limit V1 below).
 
 ## The run loop
 
@@ -90,7 +92,9 @@ A failure at step 8 or later closes the host: the file, the inboxes (inputs push
 (`EVHOST_ARG`); the free-space reading (`EVHOST_IO`, the host closes); whether any system has an inbox entry or a
 routed record ready (a failing cursor read is `EVHOST_CORRUPT` or `EVHOST_IO` and closes); none ready is
 `EVHOST_IDLE` with nothing written; free space below `S` is `EVHOST_LOW_SPACE` with nothing written and the host
-open. Then one group:
+open. Before it reads a system's inbox count, here and at the system's turn in the group, the host asks
+`evinbox_sound`; false is `EVHOST_DAMAGED`: the host closes, nothing of the group is written and the inboxes are
+dropped. Then one group:
 
 - **Order.** Systems take turns in index order, starting after the system that took the last step (system 0 after
   open). A system with nothing ready is skipped. A system with both an inbox entry and a routed record ready
@@ -144,7 +148,7 @@ before delivery), `evhost_push` works, `evhost_run` is `EVHOST_ARG` and `evhost_
 | `EVHOST_IO` | open, run | a file, sync, cursor or `free_bytes` failure |
 | `EVHOST_NO_SPACE` | open, run | a commit found no room |
 | `EVHOST_CORRUPT` | open, run | a bad record in the file, a bad routed record, or a routed input the step engine cannot take |
-| `EVHOST_DAMAGED` | open, run | `RAWFILE_DAMAGED`; the `check_states` digest differs; an inbox entry is unreadable or its step cannot be written |
+| `EVHOST_DAMAGED` | open, run, push | `RAWFILE_DAMAGED`; the `check_states` digest differs; an inbox entry is unreadable or its step cannot be written; an inbox whose `evinbox_sound` is false (below) |
 | `EVHOST_CATALOG`, `EVHOST_SYSTEMS` | open | the file's catalogs or systems are not this build's |
 | `EVHOST_LINKS` | open | IMPORT marks out of order, an unfinished import, a backfill into a listed target, a route the last OPEN listed and this build lacks while a record of it is undelivered (`report.links` `EVLINK_DROPPED`, the file unchanged) |
 | `EVHOST_SEQUENCE` | open | a stored record out of sequence, of an unknown kind, or failing its layout |
@@ -156,7 +160,19 @@ before delivery), `evhost_push` works, `evhost_run` is `EVHOST_ARG` and `evhost_
 | `EVHOST_FULL` | push | the inbox count or bytes are full, or free space below `P` (after the kind and layout checks) |
 | `EVHOST_NOT_INPUT`, `EVHOST_INVALID` | push | not an input of the system; layout or value check failed |
 
-Every code from run other than `OK`, `IDLE` and `LOW_SPACE` closes the host. After a close the accessors answer
+Every code from run other than `OK`, `IDLE` and `LOW_SPACE` closes the host.
+
+**Damaged inbox storage.** The inboxes are memory, so damage is a stray write of the process. `evinbox_sound` checks
+every field (`first`, `end` aligned and not past `cap`; `cap` and `max_entries` those of the plan; `entries` not
+above `max_entries`; `entries` 0 only with `first` and `end` at 0) and the oldest entry (kind not 0, reserved field
+0, `len` not past `end`). `evhost_run` asks it for each system before reading `evinbox_count` (while it looks for a
+ready system and at each system's turn); `evhost_push` asks it for the target system before `evinbox_push`, after
+the argument checks and before the push mark. False is `EVHOST_DAMAGED`: the host closes, nothing is taken, nothing
+of the group is written (`simfs_steps` and the file's bytes unchanged), and a reopen gives `EVHOST_OK`; the inputs
+that waited are lost, none of them was stored. A push from inside `deliver` that finds the damage returns
+`EVHOST_DAMAGED` without closing, since nothing closes the host inside `deliver`; the next `evhost_run` stops. A
+change that leaves a consistent inbox (an `entries` lowered within range, a `first` moved onto a later entry) is not
+damage the check can see; `lib/rt/evinbox/README.md` says what such a change does. After a close the accessors answer
 closed values: `evhost_state` NULL, `evhost_next_seq`, `evhost_starts` and `evhost_synced_end` 0, `evhost_selector`
 `EVHOST_NONE`.
 
@@ -169,14 +185,46 @@ closed values: `evhost_state` NULL, `evhost_next_seq`, `evhost_starts` and `evho
 | after the COMMIT's sync, before or during delivery | the group is stored; its outlets are delivered at the next open with `again` true |
 | after delivery | the group is stored; if it is still the last step group, its outlets come again with `again` true |
 | during the OPEN group or redelivery | the next open redelivers the same group |
-| after the start group's commit, before the next group's | the start group is now the last step group: nothing is redelivered, and inputs pushed during redelivery are lost |
+| after the start group's commit, before the next group's | the start group is now the last step group: its own outlets are redelivered with `again` true, nothing before it is, and inputs pushed during redelivery are lost (V1 below) |
 
 `evhost_crash_die_test` kills the file system at every step of a two-open scenario and checks that the states equal
 an independent fold of the file, that no outlet was delivered before its group was synced, that every outlet in the
 file was delivered, that no outlet was delivered twice with `again` false, that every routed record was received
 exactly once, and that every unknown-outcome input ran after its open's `rt.started`.
 `evhost_crash_point_test` does the same with a crash point and with a failed sync at every step, the same process
-going on.
+going on. Both also check that no effect request was delivered twice with `again` false.
+
+The die test cannot see a lost answer. Its checks look at the outlets and at the unknown-outcome inputs that are in
+the file (run too early, or twice); an answer that was pushed and lost leaves nothing in the file and the checks
+have no list of the answers pushed to compare with. And a loss it can cause (the disk dies after the second open's
+start group committed, before the answer's group) is the stated limit, an allowed outcome, which a check could only
+tell from a forbidden loss by knowing which group committed when. The loss is covered by the pinned tests of the
+stated limit instead: `crash_after_the_start_group_loses_a_pushed_unknown_outcome` (the crash form) and the four
+`a_pushed_answer_is_lost_when_*` tests of `evhost_limit_test` (the forms without a crash).
+
+## The stated limit V1: a driver's answer can be lost
+
+Redelivery covers outlets, not the answers drivers push for them (ruling V1, runtime.md 9.3 "answers to effects").
+An answer (the result of an effect, the unknown-outcome input for a request delivered again, `io.blob_stored`,
+`http.closed`) is in memory until the group holding its step commits. Once a later group is durable, the request is
+never delivered again, so an answer lost then is lost for good. Besides a crash, it is lost without any crash in
+three forms, each pinned by a test of `evhost_limit_test` that asserts exactly what happens (the answer is not in
+the file after the next open, the request is not delivered again, the file reopens and the states equal an
+independent fold):
+
+| Form | What happens | Test |
+|---|---|---|
+| (a) the open's start group commits, then `deliver` returns false on one of its outlets, or its refusals reach `refusal_limit` | the open fails (`EVHOST_OUTLET`, `EVHOST_REFUSALS`) and drops the inbox; the next open redelivers only the start group | `a_pushed_answer_is_lost_when_a_start_group_outlet_is_refused`, `a_pushed_answer_is_lost_when_start_group_refusals_hit_the_limit` |
+| (b) `evhost_close` (after `LOW_SPACE`, for example) before the first `evhost_run` commits | the inbox is dropped; the start group is the last step group | `a_pushed_answer_is_lost_when_closed_before_the_first_run_commits` |
+| (c) a restart after a `LOW_SPACE` stop | free space is below `S`, so below `P`: the push during redelivery is `EVHOST_FULL` and the answer never enters | `a_pushed_answer_is_lost_when_a_low_space_restart_finds_push_full` |
+
+In steady state the same holds for an answer pushed (even inside `deliver`) when the next group closes before that
+system's turn and commits. The host cannot close this: it does not know which outlet is a request or which input
+answers it. **The rule for module authors:** a module that waits for a driver's answer ends every wait still open
+when it handles `rt.started` as "outcome unknown", gives every wait a due time compared on `clock.tick` steps after
+which it ends as "no answer", never repeats an effect whose outcome is unknown on its own (asking again is the owning
+subsystem's rule, and only where the outside operation is safe to repeat), and treats a late or duplicate answer as
+changing nothing.
 
 ## What a driver may assume
 
@@ -190,9 +238,10 @@ going on.
 
 - That a pushed input survives a crash: it is durable only when the group that holds its step is committed, which
   the driver learns from an outlet or from the state.
-- That an unknown-outcome result pushed during redelivery runs: if the process dies after the start group is
-  committed and before the input's group is, the next open does not redeliver (test
-  `crash_after_the_start_group_loses_a_pushed_unknown_outcome`).
+- That an answer it pushes runs: if the process dies, or the host stops or is closed, after a later group (a start
+  group included) committed and before the answer's group does, the next open does not redeliver the request (test
+  `crash_after_the_start_group_loses_a_pushed_unknown_outcome` and the stated limit V1 above). A push during the
+  redelivery after a `LOW_SPACE` stop is `EVHOST_FULL`.
 - That a delivery with `again` true was not acted on before: it may have been. It must never perform an effect
   delivered again.
 - That `evhost_run` or `evhost_close` work inside `deliver`.
@@ -201,7 +250,15 @@ going on.
 
 `evhost_open_test`, `evhost_sequence_test`, `evhost_order_test`, `evhost_time_test`, `evhost_push_test`,
 `evhost_space_test`, `evhost_fail_test`, `evhost_refusal_test`, `evhost_damage_test`, `evhost_outlet_test`,
-`evhost_link_test`, `evhost_crash_die_test`, `evhost_crash_point_test`, and the fuzz target `evhost_fuzz`, which
+`evhost_link_test`, `evhost_removed_test`, `evhost_inbox_test` (damaged inbox storage), `evhost_limit_test` (the
+stated limit V1), `evhost_crash_die_test`, `evhost_crash_point_test`, and the fuzz target `evhost_fuzz`, which
 mixes pushes of valid and random inputs, runs, reopens, wall-clock changes, a dying disk, cheating steps and a
-refusing driver, and checks every result code and, at each reopen, the states against an independent fold. The
+refusing driver, and checks every result code and, at each reopen, the states against an independent fold. It also
+checks delivery after every run and every reopen, against a walk of the file: every delivery is an outlet of a
+stored record whose group's COMMIT ends at or before the file size the simulated file system reported at the moment
+of delivery; no outlet is delivered twice with `again` false; a first delivery carries `again` only in the
+redelivery of an open that follows a stop (the stopped group was committed but not, or not wholly, delivered); and
+every outlet in the file has been delivered, except, while the host is stopped, outlets of the last step group (the
+stops that leave one: `EVHOST_OUTLET`, and `EVHOST_IO` or `EVHOST_CORRUPT` after the commit, from the dying disk at
+the commit's last step or in a refold); the next open delivers them. The
 fixture systems (`front`, `back`, `audit`) are in `tests/pair_*.c`; the kit in `tests/kit*.c`.

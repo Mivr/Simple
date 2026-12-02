@@ -15,6 +15,7 @@ typedef struct {
     uint32_t missing;
     uint32_t undelivered;
     uint32_t doubled;
+    uint32_t effects_doubled;
     uint32_t again_first;
     uint32_t links_wrong;
     uint32_t unknown_early;

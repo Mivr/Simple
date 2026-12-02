@@ -16,6 +16,7 @@ static void expect_sound(ctest_t *test) {
     CHECK_EQ_U64(test, findings.missing, 0);
     CHECK_EQ_U64(test, findings.undelivered, 0);
     CHECK_EQ_U64(test, findings.doubled, 0);
+    CHECK_EQ_U64(test, findings.effects_doubled, 0);
     CHECK_EQ_U64(test, findings.links_wrong, 0);
     CHECK_EQ_U64(test, findings.unknown_early, 0);
     CHECK_EQ_U64(test, findings.unknown_twice, 0);
@@ -25,6 +26,7 @@ static void t_crash_die_at_every_file_step_then_reopen(ctest_t *test) {
     uint64_t steps = crash_scenario_steps();
     uint64_t unknowns = 0;
     uint64_t effects_twice = 0;
+    uint64_t effects_doubled = 0;
     CHECK(test, steps > 20);
     for (uint64_t step = 1; step <= steps; step++) {
         kit_reset();
@@ -35,9 +37,11 @@ static void t_crash_die_at_every_file_step_then_reopen(ctest_t *test) {
         crash_second_process(&findings);
         expect_sound(test);
         unknowns += kit_outlet.unknowns;
+        effects_doubled += findings.effects_doubled;
         effects_twice += kit_outlet.effects > 3u;
     }
     CHECK(test, unknowns > 0);
+    CHECK_EQ_U64(test, effects_doubled, 0);
     CHECK_EQ_U64(test, effects_twice, 0);
 }
 
