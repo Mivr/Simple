@@ -214,7 +214,9 @@ const plis_sys_t *net_sys(void) {
 
 void net_reset(void) {
     net_ready_cost_ms = 0;
-    for (uint32_t index = 0; index < kit_net_count; index++) memset(&kit_net[index], 0, sizeof kit_net[index]);
+    for (uint32_t index = 0; index < kit_net_count; index++) {
+        memset(&kit_net[index].chunk_count, 0, sizeof kit_net[index] - offsetof(net_conn, chunk_count));
+    }
     kit_net_count = 0;
     next_arrival = 0;
 }
@@ -230,7 +232,7 @@ net_conn *net_arrive(uint64_t at_ms) {
     net_conn *conn;
     if (kit_net_count >= NET_CONNS) return NULL;
     conn = &kit_net[kit_net_count++];
-    memset(conn, 0, sizeof *conn);
+    memset(&conn->chunk_count, 0, sizeof *conn - offsetof(net_conn, chunk_count));
     conn->arrive_ms = at_ms;
     conn->end_ms = UINT64_MAX;
     conn->reset_ms = UINT64_MAX;

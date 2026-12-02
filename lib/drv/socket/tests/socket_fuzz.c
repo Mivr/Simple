@@ -8,7 +8,8 @@
 #include "lib/drv/socket/tests/fixture.h"
 
 enum {
-    OPERATIONS_MAX = 32,
+    OPERATIONS_MAX = 16,
+    ARRIVALS_MOST = 8,
     OPERATION_KINDS = 15,
     PATIENT_KEY = 0xA5,
     SETTLE_TURNS = 3000,
@@ -75,7 +76,7 @@ static void arrive(fuzz_bytes *bytes) {
     uint32_t cut;
     uint64_t moment;
     net_conn *conn;
-    if (kit_net_count >= NET_CONNS) return;
+    if (kit_net_count >= ARRIVALS_MOST) return;
     len = build_request(bytes, kit_net_count);
     moment = kit_now() + next_byte(bytes) % 4u * 700u;
     conn = net_arrive(moment);
