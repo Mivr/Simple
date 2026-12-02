@@ -244,7 +244,7 @@ static void on_want(model_run *run, const unsigned char *payload, uint64_t cause
     outcall_want want;
     outcall_done done;
     void *place;
-    uint32_t id;
+    uint32_t number;
     memcpy(&want, payload, sizeof want);
     if (want_taken(&run->model->calls, &want)) return;
     memset(&done, 0, sizeof done);
@@ -254,8 +254,8 @@ static void on_want(model_run *run, const unsigned char *payload, uint64_t cause
     done.outcome = OUTCALL_OUTCOME_LIMITED;
     place = emit(run, OUTCALL_BENCH_DONE, sizeof done, cause);
     if (place != NULL) memcpy(place, &done, sizeof done);
-    id = take_id(run->model);
-    run->model->wants[id].dones = 1;
+    number = take_id(run->model);
+    run->model->wants[number].dones = 1;
 }
 
 static void on_result(model_run *run, const unsigned char *payload, uint64_t cause) {
@@ -392,10 +392,10 @@ void outcall_model_step(outcall_model *model, const ev_head *input, const unsign
 bool outcall_model_settled(const outcall_model *model) {
     uint32_t count = slots_used(&model->calls);
     if (model->broken != 0u) return false;
-    for (uint32_t id = 0; id < model->want_count; id++) {
+    for (uint32_t number = 0; number < model->want_count; number++) {
         bool present = false;
-        for (uint32_t place = 0; place < count; place++) present = present || model->ids[place] == id;
-        if (present ? model->wants[id].dones != 0u : model->wants[id].dones != 1u) return false;
+        for (uint32_t place = 0; place < count; place++) present = present || model->ids[place] == number;
+        if (present ? model->wants[number].dones != 0u : model->wants[number].dones != 1u) return false;
     }
     return true;
 }

@@ -57,6 +57,7 @@ evtest_rc outcall_bench_tick(int64_t time_us, uint32_t missed);
 evtest_rc outcall_bench_result(const outcall_result *result, int64_t time_us);
 evtest_rc outcall_bench_answered(const outcall_answered *answered, int64_t time_us);
 evtest_rc outcall_bench_start(uint64_t starts, int64_t time_us);
+evtest_rc outcall_bench_step(const evtest_event *event);
 evtest_rc outcall_bench_step_stored(uint16_t kind, const void *payload, uint32_t length, int64_t time_us);
 outcall_answered outcall_bench_answered_of(uint64_t go_seq, uint8_t outcome, uint16_t status);
 uint64_t outcall_bench_send(uint32_t call, uint16_t service, int64_t time_us);

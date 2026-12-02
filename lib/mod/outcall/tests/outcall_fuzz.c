@@ -13,6 +13,7 @@ enum { PRELUDE_MAX = 12, PRELUDE_BYTES = 16, OP_BYTES = 8, OPS_MAX = 64, SECOND 
 
 typedef struct {
     int64_t clock;
+    int64_t when;
     uint64_t starts;
     uint64_t last_go;
     uint16_t last_kind;
@@ -71,16 +72,11 @@ static void check_state(void) {
     require(model.broken == 0u);
 }
 
-static void step(uint16_t kind, const void *payload, uint32_t length, int64_t time_us, bool stored) {
+static void step(uint16_t kind, const void *payload, uint32_t length, bool stored) {
+    evtest_event event = {.kind = kind, .len = length, .payload = payload, .time_us = run.when, .stored = stored};
     ev_head head = {.len = length, .kind = kind, .seq = evtest_next_seq(&outcall_bench_kit()->bench),
-                    .time_us = time_us};
-    evtest_rc stepped;
-    if (stored) stepped = outcall_bench_step_stored(kind, payload, length, time_us);
-    else if (kind == OUTCALL_BENCH_TICK) stepped = outcall_bench_tick(time_us, ((const clock_tick *)payload)->missed);
-    else if (kind == OUTCALL_BENCH_RESULT) stepped = outcall_bench_result(payload, time_us);
-    else if (kind == OUTCALL_BENCH_ANSWERED) stepped = outcall_bench_answered(payload, time_us);
-    else stepped = outcall_bench_step_want(payload, time_us);
-    require(stepped == EVTEST_OK);
+                    .time_us = run.when};
+    require(outcall_bench_step(&event) == EVTEST_OK);
     outcall_model_step(&model, &head, payload);
     check_outputs(kind, head.seq);
     check_state();
@@ -160,19 +156,21 @@ static uint64_t target(uint8_t selector, uint64_t raw) {
     return slot != NULL ? slot->go_seq : raw;
 }
 
-static void op_want(const uint8_t *op) {
+static void op_want(const uint8_t *code) {
     static const uint16_t services[] = {1, 1, 2, 3, 8, 0, 9, UINT16_MAX};
-    outcall_want want = outcall_bench_want_of(op[1] % 6u, services[op[2] % 8u], pick_u32(op[3], op[4] * 131u),
-                                              (uint8_t)pick_u32(op[5], op[6]));
+    outcall_want want = outcall_bench_want_of(code[1] % 6u, services[code[2] % 8u], pick_u32(code[3], code[4] * 131u),
+                                              (uint8_t)pick_u32(code[5], code[6]));
     bool stored = want.budget_ms > OUTCALL_BUDGET_MAX_MS || want.attempts_max < 1u || want.attempts_max > 8u;
-    step(OUTCALL_BENCH_WANT, &want, sizeof want, pick_time(op[7], run.clock), stored);
+    run.when = pick_time(code[7], run.clock);
+    step(OUTCALL_BENCH_WANT, &want, sizeof want, stored);
 }
 
-static void op_tick(const uint8_t *op) {
-    clock_tick tick = {.missed = pick_u32(op[1], (uint32_t)op[2] << 8), .reserved = 0};
-    int64_t time_us = pick_time(op[3], run.clock);
-    if (op[3] < 200u) run.clock = time_us;
-    step(OUTCALL_BENCH_TICK, &tick, sizeof tick, time_us, false);
+static void op_tick(const uint8_t *code) {
+    clock_tick tick = {.missed = pick_u32(code[1], (uint32_t)code[2] << 8), .reserved = 0};
+    int64_t time_us = pick_time(code[3], run.clock);
+    if (code[3] < 200u) run.clock = time_us;
+    run.when = time_us;
+    step(OUTCALL_BENCH_TICK, &tick, sizeof tick, false);
 }
 
 static void remember(uint16_t kind, const void *payload, uint32_t length, bool stored) {
@@ -181,66 +179,69 @@ static void remember(uint16_t kind, const void *payload, uint32_t length, bool s
     memcpy(run.last, payload, length);
 }
 
-static void op_answered(const uint8_t *op) {
+static void op_answered(const uint8_t *code) {
     static const uint16_t statuses[] = {200, 204, 401, 429, 503, 599, 600, UINT16_MAX};
-    outcall_answered answered = outcall_bench_answered_of(target(op[1], op[2]), op[3] % 11u, statuses[op[4] % 8u]);
+    outcall_answered answered = outcall_bench_answered_of(target(code[1], code[2]), code[3] % 11u, statuses[code[4] % 8u]);
     bool stored;
-    answered.exchanged = op[5] % 3u;
-    answered.retry_after_s = pick_u32(op[6], (uint32_t)op[7] * 977u);
+    answered.exchanged = code[5] % 3u;
+    answered.retry_after_s = pick_u32(code[6], (uint32_t)code[7] * 977u);
     stored = answered.outcome > 9u || answered.exchanged > 1u || answered.status > 599u;
     remember(OUTCALL_BENCH_ANSWERED, &answered, sizeof answered, stored);
-    step(OUTCALL_BENCH_ANSWERED, &answered, sizeof answered, run.clock, stored);
+    run.when = run.clock;
+    step(OUTCALL_BENCH_ANSWERED, &answered, sizeof answered, stored);
 }
 
-static void op_result(const uint8_t *op) {
+static void op_result(const uint8_t *code) {
     static const uint16_t statuses[] = {0, 200, 404, 429, 599, 600, UINT16_MAX, 302};
-    outcall_result result = outcall_bench_result_of(target(op[1], op[2]), op[3] % 13u, op[5] % 3u, statuses[op[4] % 8u]);
+    outcall_result result = outcall_bench_result_of(target(code[1], code[2]), code[3] % 13u, code[5] % 3u, statuses[code[4] % 8u]);
     bool stored = result.outcome > 10u || result.exchanged > 1u || result.http_status > 599u;
-    result.retry_after_s = pick_u32(op[6], (uint32_t)op[7] * 977u);
-    result.commands = op[7];
-    memset(result.done_arg, op[2], sizeof result.done_arg);
+    result.retry_after_s = pick_u32(code[6], (uint32_t)code[7] * 977u);
+    result.commands = code[7];
+    memset(result.done_arg, code[2], sizeof result.done_arg);
     remember(OUTCALL_BENCH_RESULT, &result, sizeof result, stored);
-    step(OUTCALL_BENCH_RESULT, &result, sizeof result, run.clock, stored);
+    run.when = run.clock;
+    step(OUTCALL_BENCH_RESULT, &result, sizeof result, stored);
 }
 
-static void op_start(const uint8_t *op) {
+static void op_start(const uint8_t *code) {
     ev_head head = {.len = sizeof(ev_started), .kind = EV_KIND_STARTED,
-                    .seq = evtest_next_seq(&outcall_bench_kit()->bench), .time_us = pick_time(op[1], run.clock)};
-    ev_started started = {.starts = op[2] == 255u ? UINT64_MAX : ++run.starts};
+                    .seq = evtest_next_seq(&outcall_bench_kit()->bench), .time_us = pick_time(code[1], run.clock)};
+    ev_started started = {.starts = code[2] == 255u ? UINT64_MAX : ++run.starts};
     require(outcall_bench_start(started.starts, head.time_us) == EVTEST_OK);
     outcall_model_step(&model, &head, (const unsigned char *)&started);
     check_outputs(EV_KIND_STARTED, head.seq);
     check_state();
 }
 
-static void op_stored_go(const uint8_t *op) {
-    const outcall_slot *slot = slot_pick(op[1], OUTCALL_PHASE_QUEUED);
+static void op_stored_go(const uint8_t *code) {
+    const outcall_slot *slot = slot_pick(code[1], OUTCALL_PHASE_QUEUED);
     outcall_go sent;
     memset(&sent, 0, sizeof sent);
-    sent.call = slot != NULL ? slot->want.call : op[2];
-    sent.service = slot != NULL ? slot->want.service : op[3];
-    sent.deadline_us = pick_time(op[4], run.clock);
-    sent.attempt = op[5];
-    sent.budget_ms = pick_u32(op[6], op[7]);
-    fold(OUTCALL_BENCH_GO, &sent, sizeof sent, pick_time(op[7], run.clock));
+    sent.call = slot != NULL ? slot->want.call : code[2];
+    sent.service = slot != NULL ? slot->want.service : code[3];
+    sent.deadline_us = pick_time(code[4], run.clock);
+    sent.attempt = code[5];
+    sent.budget_ms = pick_u32(code[6], code[7]);
+    fold(OUTCALL_BENCH_GO, &sent, sizeof sent, pick_time(code[7], run.clock));
 }
 
 static void op_again(void) {
     uint32_t length = run.last_kind == OUTCALL_BENCH_RESULT ? OUTCALL_RESULT_BYTES : OUTCALL_ANSWERED_BYTES;
     if (run.last_kind == 0u) return;
-    step(run.last_kind, run.last, length, run.clock, run.last_stored);
+    run.when = run.clock;
+    step(run.last_kind, run.last, length, run.last_stored);
 }
 
-static void operate(const uint8_t *op) {
-    switch (op[0] % 9u) {
-    case 0: op_want(op); break;
-    case 1: case 2: op_tick(op); break;
-    case 3: op_answered(op); break;
-    case 4: op_result(op); break;
-    case 5: op_start(op); break;
-    case 6: op_stored_go(op); break;
+static void operate(const uint8_t *code) {
+    switch (code[0] % 9u) {
+    case 0: op_want(code); break;
+    case 1: case 2: op_tick(code); break;
+    case 3: op_answered(code); break;
+    case 4: op_result(code); break;
+    case 5: op_start(code); break;
+    case 6: op_stored_go(code); break;
     case 7: op_again(); break;
-    default: op_want(op); break;
+    default: op_want(code); break;
     }
 }
 

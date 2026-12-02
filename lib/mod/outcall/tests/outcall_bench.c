@@ -154,10 +154,14 @@ static evtest_rc step(uint16_t kind, const void *payload, uint32_t length, int64
     return step_event(&event);
 }
 
+evtest_rc outcall_bench_step(const evtest_event *event) {
+    if (event->kind == OUTCALL_BENCH_WANT && event->len >= sizeof(outcall_want)) note_want(event->payload);
+    return step_event(event);
+}
+
 evtest_rc outcall_bench_step_stored(uint16_t kind, const void *payload, uint32_t length, int64_t time_us) {
     evtest_event event = {.kind = kind, .len = length, .payload = payload, .time_us = time_us, .stored = true};
-    if (kind == OUTCALL_BENCH_WANT && length >= sizeof(outcall_want)) note_want(payload);
-    return step_event(&event);
+    return outcall_bench_step(&event);
 }
 
 outcall_answered outcall_bench_answered_of(uint64_t go_seq, uint8_t outcome, uint16_t status) {
