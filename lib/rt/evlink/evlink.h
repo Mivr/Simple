@@ -20,7 +20,8 @@ typedef enum {
     EVLINK_BACKFILL,
     EVLINK_SKIPPED,
     EVLINK_MISMATCH,
-    EVLINK_IMPORT
+    EVLINK_IMPORT,
+    EVLINK_DROPPED
 } evlink_rc;
 
 typedef struct {
@@ -88,5 +89,6 @@ uint64_t evlink_starts(const evlink *links);
 uint64_t evlink_import_end(const evlink *links);
 uint64_t evlink_last_step_group(const evlink *links);
 bool evlink_prior_outlet(const evlink *links, uint16_t system, uint16_t kind);
+bool evlink_dropped_at(const evlink *links, uint16_t *route, uint64_t *offset);
 
 #endif

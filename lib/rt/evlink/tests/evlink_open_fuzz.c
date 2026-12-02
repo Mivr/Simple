@@ -101,12 +101,22 @@ static void require_same(const evlink *left, const evlink *right) {
     }
 }
 
+static void check_dropped(const evlink *links) {
+    uint16_t route = EV_MAX_ROUTES;
+    uint64_t offset = 0;
+    require(evlink_dropped_at(links, &route, &offset));
+    require(route < EV_MAX_ROUTES && offset >= 64 && offset < rawfile_synced_end(&g_host.file));
+}
+
 static void round_trip(const rawfile_record *record) {
     evlink_args args = {g_plan, &g_host.file, g_windows, KIT_WINDOW_BYTES, false};
     rawfile_record again = *record;
     uint64_t end = rawfile_synced_end(&g_host.file);
     uint32_t bytes;
-    if (evlink_begin(&g_links) != EVLINK_OK) return;
+    evlink_rc began = evlink_begin(&g_links);
+    if (began == EVLINK_DROPPED) check_dropped(&g_links);
+    if (began != EVLINK_OK) return;
+    require(!evlink_dropped_at(&g_links, &(uint16_t){0}, &(uint64_t){0}));
     bytes = evlink_body(&g_links, g_written, BODY_CAP);
     require(bytes > 0);
     require(evlink_init(&g_again, &args));

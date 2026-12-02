@@ -76,6 +76,7 @@ simfs_t *kit_fs(void);
 uint64_t kit_file_size(void);
 bool kit_read(uint64_t offset, unsigned char *into, uint32_t count);
 bool kit_flip_file_byte(uint64_t offset);
+bool kit_truncate_file(uint64_t size);
 const evplan *kit_plan(uint16_t slot, const ev_application *application);
 
 evlink_rc kit_walk(kit_host *host, const evplan *plan, bool replay);

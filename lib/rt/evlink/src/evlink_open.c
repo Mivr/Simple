@@ -60,6 +60,7 @@ static evlink_rc walk_routes(evlink_pass *pass, evlink_reader *reader) {
     evlink_rc result = EVLINK_OK;
     uint16_t index;
     for (index = 0; result == EVLINK_OK && index < pass->head.routes; index++) {
+        pass->route_index = index;
         result = read_route(reader, pass->head.systems, &route);
         if (result == EVLINK_OK && pass->route_rule != NULL) result = pass->route_rule(pass, &route);
     }
@@ -112,7 +113,7 @@ static evlink_rc check_route(evlink_pass *pass, const evlink_route *route) {
 }
 
 evlink_rc evlink_open_check(evlink *links, const rawfile_record *record) {
-    evlink_pass pass = {links, record, check_head, check_system, check_route, {0, 0, 0}, listed_before(links)};
+    evlink_pass pass = {links, record, check_head, check_system, check_route, {0, 0, 0}, listed_before(links), 0};
     return evlink_open_walk(&pass);
 }
 
@@ -123,6 +124,6 @@ static evlink_rc skip_system(evlink_pass *pass, const evlink_listed *listed) {
 }
 
 evlink_rc evlink_open_skips(evlink *links, const rawfile_record *record) {
-    evlink_pass pass = {links, record, NULL, skip_system, NULL, {0, 0, 0}, 0};
+    evlink_pass pass = {links, record, NULL, skip_system, NULL, {0, 0, 0}, 0, 0};
     return evlink_open_walk(&pass);
 }

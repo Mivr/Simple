@@ -6,13 +6,13 @@ recovery (`replay` false), then calls `evlink_begin`, writes the OPEN body of `e
 routed records as link inputs. A verification replay (`evreplay`) feeds it the same records with `replay` true; it
 then builds its routes from the OPEN records alone and checks every RECEIVED record against a model cursor. It does
 no I/O of its own beyond `rawfile_next` on the file it is given, allocates nothing and has no writable data outside
-the `evlink` value. `evlink.h` is a byte-for-byte copy of section 3.9 of `plan/wave5/runtime.md`.
+the `evlink` value. `evlink.h` is section 3.9 of `plan/wave5/runtime.md` with the two additions of the T518b row of section 13 (`EVLINK_DROPPED` and `evlink_dropped_at`).
 
 Source files, by concern: `src/evlink_bytes.c` (little-endian loads, bounds-checked body reader and writer),
 `src/evlink_decl.c` (systems, routes, catalogs and outlets of the build), `src/evlink_body.c` (`evlink_body`),
 `src/evlink_open.c` (OPEN body walk and checks), `src/evlink_identity.c` (names and catalog heads, section 8.5),
 `src/evlink_adopt.c` (taking a checked OPEN), `src/evlink_routes.c` (route tables, `evlink_begin` placement,
-`evlink_routed`), `src/evlink_cursor.c` (`evlink_peek`, `evlink_take`, `evlink_pending`), `src/evlink_model.c`
+`evlink_routed`), `src/evlink_dropped.c` (the removed-route search of `evlink_begin`, `evlink_dropped_at`), `src/evlink_cursor.c` (`evlink_peek`, `evlink_take`, `evlink_pending`), `src/evlink_model.c`
 (RECEIVED in both modes), `src/evlink_import.c` (IMPORT marks), `src/evlink_links.c` (`evlink_init`,
 `evlink_apply`, `evlink_begin`, accessors, `evlink_prior_outlet`).
 
@@ -102,7 +102,41 @@ In order; nothing changes unless every check passes.
 | first OPEN of a converted file | every route and target is new, so `E` (after the ended mark) | `E`, or `import_end` for backfill |
 | begun mark without an ended mark | refused, `EVLINK_IMPORT`, nothing changes | |
 
-`evlink_begin` in replay mode is `EVLINK_ARG`. It grows `starts` by 1; `evlink_body` writes that number.
+`evlink_begin` in replay mode is `EVLINK_ARG`, as before. It grows `starts` by 1; `evlink_body` writes that number.
+
+## A removed route with undelivered records (`EVLINK_DROPPED`)
+
+A route the last OPEN listed and this build lacks (no route of this build has its `from`, `from_kind`, `into` and
+`into_kind`) would, once the build drops it, leave the records of its `from_kind` that its target had not taken
+unrouted: the target's position passes over them and nothing reports it. `evlink_begin` in live mode therefore
+looks first, before it places any route or target. For each such route, in the order the last OPEN lists them, it
+reads the file from the larger of the route's `since` and its target's position (the position already moved past the
+origin of every later RECEIVED) up to the synced end, and looks for an EVENT of the route's `from_kind` in the
+route's source system. If there is one, `evlink_begin` returns `EVLINK_DROPPED` and changes nothing else: `starts`,
+routes and targets stay as recovery left them, so a second call answers the same. `evlink_dropped_at(links, &route,
+&offset)` then gives the route's index in the last OPEN (0-based, in the order of the stored table) and the offset of
+the first such record; it is false after any `evlink_begin` that found nothing, for NULL pointers, and before the
+first `evlink_begin`.
+
+- The rule judges each removed route alone: a new route of the same kinds into another target starts at the end of
+  the file, so it never carries the old records; the removed route's undelivered records still count.
+- A record before the larger of `since` and the position does not count (the route never carried it, or its target
+  took it). A record in a torn or unsynced tail does not count, because the read stops at the synced end.
+- Cost: one read of the file from the start point to the synced end per removed route, through the windows of `evlink`
+  (the OPEN record is read through the window of system 0, the search through the window of the route's target, or of
+  its source when the target is system 0); at most 256 routes. Every value taken from the stored table is checked
+  against the build's system count before it indexes anything; a read failure is `EVLINK_IO` or `EVLINK_CORRUPT`.
+- An OPEN that lies at or past the synced end (a caller applied a record that the file does not hold) has no
+  records after it to lose, so the search is skipped.
+- The header has no field for the result, so it is kept in the cursor cache of target 0 (window null, `window_bytes`
+  the route, `window_at` the offset); every call of `evlink_begin` clears the cursor caches first and a peek
+  re-creates its cursor, so the result lives until the next `evlink_begin` or `evlink_peek` of target 0.
+- Replay mode is unchanged: `evlink_begin` is `EVLINK_ARG`, and the model routes of `evlink_apply` still come from
+  the stored OPEN records, so `evreplay` agrees with the file as before.
+
+What the operator does when the host refuses with `EVLINK_DROPPED` (`EVHOST_LINKS`, the file untouched): bring the
+route back in the build, so the records are delivered, or deliver and remove in two builds: run a build that still
+has the route until the target has taken everything the route carries (`evlink_pending` 0), then the build without it.
 
 ## Delivery of one routed record, step by step
 
@@ -169,6 +203,10 @@ every OPEN refusal), `evlink_begin_test` (route and target placement, backfill, 
 (marks, order, `import_end`), `evlink_outlets_test` (prior outlets, last step group), `evlink_cursor_test` (peek,
 take, many-to-one, two routes out, refusals routed back, pending), `evlink_model_test` (duplicate, skip, changed
 byte, kind, time, length, origin, stored positions), `evlink_crash_test` (exactly once at every crash step, new
-route, backfill into a new system, imported range, unfinished import). Fuzz targets: `evlink_open_fuzz` (OPEN and
-IMPORT bodies, random and mutated, both modes, round trip of accepted bodies) and `evlink_model_fuzz` (random
+route, backfill into a new system, imported range, unfinished import), `evlink_dropped_test` (the removed-route
+search: nothing pending, one pending record with route and offset and the file unchanged, records before the position,
+a new route beside a removed one, a gone system, replay mode, several removed routes, a record exactly at `since` and
+at the target's position, before `since`, in the last group, in a torn tail, of another system, 256 routes). Fuzz targets: `evlink_open_fuzz` (OPEN and
+IMPORT bodies, random and mutated, both modes, round trip of accepted bodies; `EVLINK_DROPPED` from `evlink_begin` is a defined outcome there, though the
+fuzzed OPEN is never in the file, so the search is skipped) and `evlink_model_fuzz` (random
 host runs with at most one injected delivery fault; replay must report it, and only it).

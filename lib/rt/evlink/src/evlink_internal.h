@@ -72,6 +72,7 @@ struct evlink_pass {
     evlink_route_fn route_rule;
     evlink_open_head head;
     uint16_t previous;
+    uint16_t route_index;
 };
 
 uint16_t evlink_load16(const unsigned char *bytes);
@@ -114,10 +115,13 @@ bool evlink_inside_ended_group(const evlink *links, const rawfile_record *record
 
 void evlink_routes_from_build(evlink *links);
 void evlink_routes_forget(evlink *links);
+bool evlink_build_has(const evlink *links, const evlink_route *stored);
 void evlink_route_match(evlink *links, const evlink_route *stored);
+evlink_rc evlink_routes_dropped(evlink *links);
 evlink_rc evlink_routes_place(evlink *links, uint64_t end);
 void evlink_targets_place(evlink *links, uint64_t end);
 
+evlink_rc evlink_file_rc(rawfile_rc result);
 evlink_rc evlink_find(evlink *links, uint16_t target);
 evlink_rc evlink_recover_received(evlink *links, const rawfile_record *record, uint16_t target);
 evlink_rc evlink_model_received(evlink *links, const rawfile_record *record, uint16_t target);

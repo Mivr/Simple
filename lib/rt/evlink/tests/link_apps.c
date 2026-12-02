@@ -111,6 +111,13 @@ static const ev_route trio_less_routes[] = {
     {ALPHA, ALPHA_NOTE, BETA, BETA_NOTE, &src_note_entry, false},
     {GAMMA, GAMMA_NOTE, BETA, BETA_NOTE, &src_note_entry, false},
 };
+static const ev_route trio_alone_routes[] = {
+    {ALPHA, ALPHA_NOTE, BETA, BETA_NOTE, &src_note_entry, false},
+};
+static const ev_route trio_moved_routes[] = {
+    {ALPHA, ALPHA_NOTE, GAMMA, GAMMA_NOTE, &src_note_entry, false},
+    {GAMMA, GAMMA_NOTE, BETA, BETA_NOTE, &src_note_entry, false},
+};
 static const ev_route trio_backfill_routes[] = {
     {ALPHA, ALPHA_NOTE, BETA, BETA_NOTE, &src_note_entry, false},
     {ALPHA, ALPHA_NOTE, GAMMA, GAMMA_NOTE, &src_note_entry, true},
@@ -137,4 +144,8 @@ const ev_application trio_less_application = {.name = "trio", .systems = trio_sy
                                               .routes = trio_less_routes, .route_count = 2};
 const ev_application trio_backfill_application = {.name = "trio", .systems = trio_systems, .system_count = 3,
                                                   .routes = trio_backfill_routes, .route_count = 2};
+const ev_application trio_alone_application = {.name = "trio", .systems = trio_systems, .system_count = 3,
+                                              .routes = trio_alone_routes, .route_count = 1};
+const ev_application trio_moved_application = {.name = "trio", .systems = trio_systems, .system_count = 3,
+                                               .routes = trio_moved_routes, .route_count = 2};
 const ev_application empty_application = {.name = "empty"};

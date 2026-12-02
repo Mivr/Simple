@@ -129,6 +129,14 @@ const ev_application *wide_application(void) {
     return &wide_built;
 }
 
+const ev_application *wide_bare_application(void) {
+    static ev_application bare;
+    bare = *wide_application();
+    bare.routes = NULL;
+    bare.route_count = 0;
+    return &bare;
+}
+
 const char *wide_system_name(uint16_t system) {
     return system < WIDE_SYSTEMS ? wide_names[system] : NULL;
 }
