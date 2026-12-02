@@ -1,0 +1,53 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "argtext",
+    srcs = [
+        "src/argtext_common.c",
+        "src/argtext_feedback.c",
+        "src/argtext_ids.c",
+        "src/argtext_people.c",
+        "src/argtext_printable.c",
+        "src/argtext_refs.c",
+        "src/argtext_tags.c",
+        "src/argtext_uuid.c",
+    ],
+    headers = [
+        "argtext.h",
+        "src/argtext_internal.h",
+    ],
+    deps = [
+        "//lib/fmt/jutf8:jutf8",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/view/args:args",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "kit",
+    srcs = ["tests/kit.c"],
+    headers = ["tests/kit.h"],
+    deps = [],
+    exported_deps = [":argtext"],
+)
+
+c_test(name = "argtext_uuid_test", srcs = ["tests/argtext_uuid_test.c"], deps = [":argtext", ":kit"])
+
+c_test(name = "argtext_printable_test", srcs = ["tests/argtext_printable_test.c"], deps = [":argtext", ":kit"])
+
+c_test(name = "argtext_feedback_test", srcs = ["tests/argtext_feedback_test.c"], deps = [":argtext", ":kit"])
+
+c_test(name = "argtext_people_test", srcs = ["tests/argtext_people_test.c"], deps = [":argtext", ":kit"])
+
+c_test(name = "argtext_ids_test", srcs = ["tests/argtext_ids_test.c"], deps = [":argtext", ":kit"])
+
+c_test(name = "argtext_refs_test", srcs = ["tests/argtext_refs_test.c"], deps = [":argtext", ":kit"])
+
+c_test(name = "argtext_tags_test", srcs = ["tests/argtext_tags_test.c"], deps = [":argtext", ":kit"])
+
+c_test(name = "argtext_order_test", srcs = ["tests/argtext_order_test.c"], deps = [":argtext", ":kit"])
+
+c_fuzz(name = "argtext_fuzz", srcs = ["tests/argtext_fuzz.c"], deps = [":argtext"])
