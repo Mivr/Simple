@@ -65,6 +65,20 @@ class Tree:
     def remove(self, relative):
         os.remove(self.path(relative))
 
+    def copy(self, source, relative):
+        """Writes `relative` as a regular file with the text of `source`, replacing a link there."""
+        text = self.read(source)
+        if os.path.lexists(self.path(relative)):
+            os.remove(self.path(relative))
+        self.write(relative, text)
+
+    def link(self, relative, target):
+        """Replaces `relative` by a symbolic link to `target`, a path relative to the link's directory."""
+        if os.path.lexists(self.path(relative)):
+            os.remove(self.path(relative))
+        os.makedirs(os.path.dirname(self.path(relative)), exist_ok=True)
+        os.symlink(target, self.path(relative))
+
     def commit(self):
         git(self.root, "init", "-q", "-b", "base")
         git(self.root, "add", "-A")
@@ -78,15 +92,21 @@ class Tree:
                 self.write(*edit[1:])
             elif edit[0] == "rmtree":
                 shutil.rmtree(self.path(edit[1]))
+            elif edit[0] == "copy":
+                self.copy(*edit[1:])
+            elif edit[0] == "link":
+                self.link(*edit[1:])
             else:
                 self.remove(edit[1])
 
 
 @contextlib.contextmanager
-def tree(edits=(), committed=False):
-    """A fixture tree with `edits` applied; with `committed`, the unedited tree is the commit `base`."""
+def tree(edits=(), committed=False, base=()):
+    """A fixture tree with `edits` applied; with `committed`, the tree with only `base` applied is the commit
+    `base`."""
     with tempfile.TemporaryDirectory(prefix="t522-") as scratch:
         built = Tree(scratch)
+        built.apply(base)
         if committed:
             built.commit()
         built.apply(edits)

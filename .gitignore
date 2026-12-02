@@ -5,3 +5,4 @@ buck-out/
 *.profdata
 # Machine-specific build settings (farm addresses). Never committed.
 .buckconfig.local
+__pycache__/

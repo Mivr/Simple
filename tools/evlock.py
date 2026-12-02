@@ -502,6 +502,13 @@ def walk_error(error):
     raise InputError(f"{error.filename}: cannot list: {error.strerror}")
 
 
+def catalog_lock(path):
+    """A catalog's lock file is a *.lock under lib/, systems/ or apps/ outside every tests directory, in the work
+    tree and on a base commit alike; a *.lock under tests/ is a test fixture and no catalog's lock (section 7.3)."""
+    parts = path.split("/")
+    return path.endswith(".lock") and parts[0] in SCAN_ROOTS and "tests" not in parts[1:-1]
+
+
 def tree_files(root, suffix):
     """Every file ending in `suffix` under lib/, systems/ and apps/, outside tests directories."""
     found = []
@@ -671,6 +678,11 @@ def scope_word(scope):
     return "library" if scope == LIBRARY_SCOPE else str(scope)
 
 
+def link_finding(path, shown):
+    """A catalog's lock is its own file: a symbolic link is refused, never followed (section 7.3, T522c)."""
+    return Finding("lock-is-link", shown, f"'{path}' is a symbolic link; a catalog's lock must be a regular file")
+
+
 class Locks:
     """The lock file of each catalog directory, read and parsed once."""
 
@@ -682,6 +694,11 @@ class Locks:
         if len(names) != 1:
             raise InputError(f"{directory}: a catalog directory needs exactly one .lock file, it has {len(names)}")
         return os.path.join(directory, names[0])
+
+    def link(self, directory):
+        """The lock-is-link finding of a catalog directory whose lock is a symbolic link, else None."""
+        path = self.path_in(directory)
+        return link_finding(path, path) if os.path.islink(os.path.join(self.root, path)) else None
 
     def of(self, directory):
         path = self.path_in(directory)
@@ -718,6 +735,8 @@ def range_finding(name, entry, expected, path):
 
 def library_finding(entry, model, path, locks):
     """A listed library or foreign entry must have its owner's hash and range lines (sections 6.3, 7.3)."""
+    if locks.link(model.owner):
+        return link_finding(locks.path_in(model.owner), f"{path}:{entry.line}")
     owner = locks.entry(model.owner, entry.name)
     if owner is None or owner.digest != entry.digest:
         return Finding("library-hash-mismatch", f"{path}:{entry.line}",
@@ -753,6 +772,8 @@ def end_finding(catalog, models, lock):
 
 def lock_finding(catalog, models, locks):
     """The first problem in line order, as evcat_lock_check reports it (section 3.3)."""
+    if locks.link(catalog.directory):
+        return locks.link(catalog.directory)
     lock = locks.of(catalog.directory)
     first = f"lock 1 {catalog.name} {scope_word(catalog.scope)}"
     if f"lock 1 {lock.name} {lock.scope}" != first:
@@ -801,7 +822,17 @@ def lint_row(row, leaves, unit):
         found.append(Finding("row-type", where, f"row scalar {row.scalar}, member '{row.member}' is {leaf.scalar}"))
     if row.count != leaf.count:
         found.append(Finding("row-count", where, f"row count {row.count}, member '{row.member}' has {leaf.count}"))
-    return found
+    return found + reserved_range_findings(row, where)
+
+
+def reserved_range_findings(row, where):
+    """A reserved field must be zero: a range on it is refused, and one without 0 fails every event's value check."""
+    if row.role != "reserved" or not row.bounded:
+        return []
+    effect = "every event of the entry fails the value check" if not row.low <= 0 <= row.high else \
+        "a reserved field is always zero, so the range only misleads"
+    return [Finding("row-reserved-range", where, f"reserved field '{row.name}' has the range {row.low}..{row.high}; "
+                    f"{effect}")]
 
 
 def order_findings(rows, leaves, unit):
@@ -860,10 +891,19 @@ def git_output(root, arguments):
     return result.stdout
 
 
+def base_entries(root, commit):
+    """Every file of a commit as (path, mode); a mode 120000 is a symbolic link, whose blob is its target path."""
+    entries = []
+    for item in git_output(root, ["ls-tree", "-r", "-z", commit]).split(b"\0"):
+        if item:
+            head, _, name = item.partition(b"\t")
+            entries.append((name.decode("utf-8", "surrogateescape"), head.split(b" ")[0].decode("ascii")))
+    return entries
+
+
 def base_lock_paths(root, commit):
-    listing = git_output(root, ["ls-tree", "-r", "-z", "--name-only", commit]).split(b"\0")
-    names = [name.decode("utf-8", "surrogateescape") for name in listing if name]
-    return [name for name in names if name.endswith(".lock") and name.split("/")[0] in SCAN_ROOTS]
+    """The catalog locks of the base commit with their modes; fixtures under tests/ are no catalog's lock."""
+    return [(name, mode) for name, mode in base_entries(root, commit) if catalog_lock(name)]
 
 
 def range_growth(old, new, path):
@@ -895,10 +935,15 @@ def compare_growth(base, current):
     return findings
 
 
-def grow_one(root, commit, path):
-    base = parse_lock(git_output(root, ["cat-file", "blob", f"{commit}:{path}"]), f"{commit[:12]}:{path}")
+def grow_one(root, commit, path, mode):
+    shown = f"{commit[:12]}:{path}"
+    if mode == "120000":
+        return [link_finding(shown, shown)]
+    base = parse_lock(git_output(root, ["cat-file", "blob", f"{commit}:{path}"]), shown)
     if not os.path.lexists(os.path.join(root, path)):
         return [Finding("lock-not-extending-base", path, "the lock file of the base commit was removed")]
+    if os.path.islink(os.path.join(root, path)):
+        return [link_finding(path, path)]
     return compare_growth(base, parse_lock(read_bytes(os.path.join(root, path)), path))
 
 
@@ -906,12 +951,12 @@ def run_grows(root, base):
     revision = git_output(root, ["rev-parse", "--verify", "--quiet", "--end-of-options", base + "^{commit}"])
     commit = revision.decode("ascii").strip()
     findings, paths = [], base_lock_paths(root, commit)
-    for path in paths:
-        findings += grow_one(root, commit, path)
+    for path, mode in paths:
+        findings += grow_one(root, commit, path, mode)
     if not paths:
-        return findings, f"evlock grows: base {base} ({commit[:12]}) has no lock files; nothing compared"
-    return findings, (f"evlock grows: {len(paths)} lock files of base {base} ({commit[:12]}) compared, "
-                      f"{len(findings)} findings")
+        return findings, f"evlock grows: base {base} ({commit[:12]}) has no catalog lock files; nothing compared"
+    return findings, (f"evlock grows: {len(paths)} catalog lock files of base {base} ({commit[:12]}) compared "
+                      f"(*.lock under tests/ are fixtures), {len(findings)} findings")
 
 
 def arguments(argv):

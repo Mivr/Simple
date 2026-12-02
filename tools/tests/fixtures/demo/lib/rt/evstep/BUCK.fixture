@@ -1,0 +1,21 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "evstep",
+    srcs = glob(["src/*.c"]),
+    headers = ["evstep.h"],
+    deps = ["gate//third_party/mbedtls:mbedtls", "//lib/base/core:core"],
+    exported_deps = ["//lib/rt/evdecl:evdecl", "//lib/base/ports:ports"],
+    visibility = ["PUBLIC"],
+)
+
+_TEST_DEPS = [
+    ":evstep",
+    "//lib/rt/evcat:evcat",
+]
+
+_SIM_DEPS = ["//lib/sim/simfs:simfs"]
+
+c_test(name = "evstep_test", srcs = ["tests/evstep_test.c"], deps = _TEST_DEPS + _SIM_DEPS)
+
+c_fuzz(name = "evstep_fuzz", srcs = ["tests/evstep_fuzz.c"], deps = [":evstep"] + _SIM_DEPS)

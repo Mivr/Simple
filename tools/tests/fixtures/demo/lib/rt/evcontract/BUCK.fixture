@@ -1,0 +1,5 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(name = "evcontract", headers = ["evcontract.h"], visibility = ["PUBLIC"])
+
+c_test(name = "evcontract_head_test", srcs = ["tests/evcontract_head_test.c"], deps = [":evcontract"])

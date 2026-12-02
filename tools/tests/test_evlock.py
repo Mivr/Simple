@@ -15,6 +15,10 @@ DESK_LOCK = "systems/demo_kiosk/desk/catalog/desk.lock"
 FOREIGN_LOCK = "systems/demo_kiosk/foreign/foreign.lock"
 PROBE_C = "lib/mod/probe/catalog/probe_catalog.c"
 RT_LOCK = "lib/rt/evdecl/runtime.lock"
+ROLL_LOCK = "lib/mod/roll/catalog/roll.lock"
+DESK_LINK = [("copy", DESK_LOCK, "tools/desk.lock.copy"), ("link", DESK_LOCK, "../../../../tools/desk.lock.copy")]
+ROLL_LINK = [("copy", ROLL_LOCK, "tools/roll.lock.copy"), ("link", ROLL_LOCK, "../../../../tools/roll.lock.copy")]
+ASK_RESERVED = "offsetof(desk_ask, reserved), .count = 2}"
 WAITING_RESERVED = ".role = EV_RESERVED, .offset = offsetof(desk_waiting, reserved)"
 WAITING_REQUEST = "offsetof(desk_waiting, request), .count = 1,\n     .bounded = true, .low = 0, .high = DESK_REQUEST_MAX"
 DESK_LIST = "&desk_ask_entry, &desk_waiting_entry, &desk_answer_entry, &roll_present_entry"
@@ -80,6 +84,11 @@ LINT_CASES = [
     ("row-missing", [edit(COUNTS_C, AMOUNT_ROW, "")]),
     ("library-entry-redefined", [edit(DESK_C, "static const ev_entry *const desk_entries", EXTRA_ENTRY +
                                       "static const ev_entry *const desk_entries")]),
+    ("row-reserved-range", [edit(DESK_C, ASK_RESERVED, ASK_RESERVED[:-1] + ", .bounded = true, .low = 1, .high = 9}")]),
+    ("row-reserved-range", [edit(DESK_C, ASK_RESERVED, ASK_RESERVED[:-1] + ", .bounded = true, .low = 0, .high = 0}")]),
+]
+LINT_PASSING = [
+    [edit(DESK_C, ASK_RESERVED, ASK_RESERVED[:-1] + ", .bounded = false, .low = 1, .high = 9}")],
 ]
 CHECK_CASES = [
     ("entry-changed", [edit(DESK_C, WAITING_RESERVED, ".offset = offsetof(desk_waiting, reserved)")]),
@@ -94,6 +103,8 @@ CHECK_CASES = [
     ("library-hash-mismatch", [edit(DESK_LOCK, "3 roll.present 991f", "3 roll.present 001f")]),
     ("library-hash-mismatch", [edit(FOREIGN_LOCK, "0 counts.add 2cca", "0 counts.add 3cca")]),
     ("library-range-mismatch", [edit(DESK_LOCK, DESK_ROLL, DESK_ROLL.replace("1 16", "1 15"))]),
+    ("lock-is-link", DESK_LINK),
+    ("lock-is-link", ROLL_LINK),
 ]
 GROWS_CASES = [
     ("lock-not-extending-base", [edit(DESK_LOCK, "1 desk.waiting c891", "1 desk.waiting d891")]),
@@ -106,6 +117,18 @@ GROWS_CASES = [
     ("range-tightened", [edit(COUNTS_LOCK, "range field amount -1000 1000", "range field amount -999 1000")]),
     ("range-tightened", [edit(DESK_LOCK, "range field request 0 255\nrange field label_bytes",
                               "range field request 0 255\nrange field counter 0 9\nrange field label_bytes")]),
+    ("lock-is-link", DESK_LINK),
+    ("lock-not-extending-base", [("copy", DESK_LOCK, "systems/demo_kiosk/desk/catalog/tests/desk.lock"),
+                                 ("remove", DESK_LOCK)]),
+]
+FIXTURE_LOCK = "lib/mod/probe/catalog/tests/fixtures/runtime.lock"
+GROWS_FROM_BASE = [
+    ("lock-is-link", DESK_LINK, [("copy", "tools/desk.lock.copy", DESK_LOCK)]),
+]
+GROWS_PASSING_FROM_BASE = [
+    ([("link", FIXTURE_LOCK, "../../../../../rt/evdecl/runtime.lock")], []),
+    ([("copy", RT_LOCK, FIXTURE_LOCK)], [edit(FIXTURE_LOCK, "0 rt.step_refused", "0 rt.other")]),
+    ([("copy", RT_LOCK, FIXTURE_LOCK)], [("remove", FIXTURE_LOCK)]),
 ]
 GROWS_PASSING = [
     [edit(DESK_LOCK, "range field request 0 255\n2 desk", "range field request 0 300\n2 desk")],
@@ -227,6 +250,43 @@ class Findings(unittest.TestCase):
         for position, edits in enumerate(GROWS_PASSING):
             with self.subTest(case=position), tree(edits, committed=True) as built:
                 self.assertEqual(evlock.run_grows(built.root, "base")[0], [])
+
+    def test_grows_refuses_a_lock_that_was_a_link_on_the_base(self):
+        for position, (finding, base, edits) in enumerate(GROWS_FROM_BASE):
+            with self.subTest(case=position), tree(edits, committed=True, base=base) as built:
+                findings, _ = evlock.run_grows(built.root, "base")
+                self.assertEqual(names(findings), {finding}, findings)
+                self.assertTrue(findings[0].where.endswith(f":{DESK_LOCK}"), findings)
+
+    def test_a_lock_under_tests_is_a_fixture_and_never_compared(self):
+        for position, (base, edits) in enumerate(GROWS_PASSING_FROM_BASE):
+            with self.subTest(case=position), tree(edits, committed=True, base=base) as built:
+                findings, summary = evlock.run_grows(built.root, "base")
+                self.assertEqual(findings, [])
+                self.assertIn("6 catalog lock files of base base", summary)
+        self.assertTrue(evlock.catalog_lock("lib/rt/evdecl/runtime.lock"))
+        self.assertFalse(evlock.catalog_lock("lib/rt/evcat/tests/fixtures/runtime.lock"))
+        self.assertFalse(evlock.catalog_lock("tools/tests/fixtures/demo/lib/rt/evdecl/runtime.lock"))
+        self.assertFalse(evlock.catalog_lock("lib/rt/evdecl/runtime.lock.orig"))
+
+    def test_a_link_is_reported_without_being_followed(self):
+        with tree([("link", DESK_LOCK, "../../../../no-such-file.lock")]) as built:
+            findings, _ = evlock.run_check(built.root)
+            self.assertEqual([(finding.name, finding.where) for finding in findings], [("lock-is-link", DESK_LOCK)])
+
+    def test_a_range_on_a_reserved_field_is_refused_and_says_why(self):
+        details = {}
+        for low, high in ((1, 9), (0, 0)):
+            bounded = ASK_RESERVED[:-1] + f", .bounded = true, .low = {low}, .high = {high}}}"
+            with tree([edit(DESK_C, ASK_RESERVED, bounded)]) as built:
+                details[low] = [finding.detail for finding in evlock.run_lint(built.root)[0]]
+        self.assertEqual(details[1], ["reserved field 'reserved' has the range 1..9; every event of the entry fails "
+                                      "the value check"])
+        self.assertEqual(details[0], ["reserved field 'reserved' has the range 0..0; a reserved field is always "
+                                      "zero, so the range only misleads"])
+        for position, edits in enumerate(LINT_PASSING):
+            with self.subTest(case=position), tree(edits) as built:
+                self.assertEqual(evlock.run_lint(built.root)[0], [])
 
     def test_a_widening_made_in_rows_and_lock_together_passes_check(self):
         widened = [edit(DESK_C, WAITING_REQUEST, WAITING_REQUEST.replace("DESK_REQUEST_MAX", "300")),

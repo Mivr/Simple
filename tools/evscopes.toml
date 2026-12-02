@@ -1,4 +1,4 @@
-# The border check's scope file, plan/wave5/runtime.md section 7.4 (revision 4).
+# The border check's scope file, plan/wave5/runtime.md section 7.4 (revision 5), and the limits check's scope.
 
 [[application]]
 name = "demo"
@@ -13,8 +13,22 @@ driver_may_use = ["lib/rt/evhost", "lib/rt/evcontract", "lib/mod/*/catalog", "li
                   "lib/base"]
 edge_may_use = ["lib/fmt", "lib/io/rs256", "lib/view/caller", "lib/mod/*/catalog", "lib/base"]
 view_may_use = ["lib/fmt", "lib/base", "lib/mod/*/catalog", "lib/rt/evcontract"]
+runtime_may_use = ["lib/base"]
 
 # Code that predates wave 5 lies outside the new scopes until phase 6 (ruling G9): its targets are counted, not
-# checked. Only whole system or application roots can be listed here, never one that is declared above.
+# checked. A legacy root is a whole system or application root that is not declared above, or lib/rt/<word>.
 [legacy]
-roots = ["systems/club"]
+roots = ["systems/club", "lib/rt/ev", "lib/rt/elog", "lib/rt/dlog", "lib/rt/mbox", "lib/rt/rx", "lib/rt/rxindex",
+         "lib/rt/rxwire", "lib/rt/sel"]
+
+# The limits check's scope, plan/wave5.md section 2 (tools/evlimits.py). A path is a prefix of whole path parts:
+# lib/rt/ev covers lib/rt/ev/... and never lib/rt/evcat. When a file lies under a checked and an exempt path, the
+# longer path decides; a path in both lists is an error. Checked code is held to the rule table of section 2; exempt
+# code predates wave 5 and is restyled later. A C file added since the base revision in neither list is a finding.
+# An exception is a [[limits.allow]] entry with file, function, measure, allowed and reason; the lead adds them.
+[limits]
+checked = ["apps", "systems", "lib/rt", "lib/mod", "lib/drv", "lib/edge", "lib/view", "lib/fmt/keyset",
+           "lib/fmt/httproute", "lib/fmt/credfile", "lib/fmt/cred", "lib/fmt/mcpwrap", "tools/parity", "tools/dump"]
+exempt = ["systems/club", "gate", "lib/base", "lib/ds", "lib/fmt", "lib/io", "lib/sim", "lib/rt/ev", "lib/rt/elog",
+          "lib/rt/dlog", "lib/rt/mbox", "lib/rt/rx", "lib/rt/rxindex", "lib/rt/rxwire", "lib/rt/sel",
+          "tools/tests/fixtures"]

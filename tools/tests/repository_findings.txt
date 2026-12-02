@@ -1,0 +1,59 @@
+library-reaches-outside lib/rt/rawfile/BUCK: rawfile_fixture depends on //lib/sim/simfs:simfs: 'lib/sim/simfs' is outside runtime_may_use and lib/rt
+library-reaches-outside lib/rt/rawfile/BUCK: rawfile_fixture depends on //lib/sim/simrng:simrng: 'lib/sim/simrng' is outside runtime_may_use and lib/rt
+short-name lib/rt/evcat/evcat.h: field 'rc'
+short-name lib/rt/evcat/evcat.h: field 'rc'
+short-name lib/rt/evcat/src/evcat_catalog.c: local 'rc'
+short-name lib/rt/evcat/src/evcat_catalog.c: local 'rc'
+short-name lib/rt/evcat/src/evcat_catalog.c: local 'rc'
+short-name lib/rt/evcat/src/evcat_entry.c: local 'rc'
+short-name lib/rt/evcat/src/evcat_entry.c: local 'rc'
+short-name lib/rt/evcat/src/evcat_fields.c: parameter 'rc' of evcat_report_set
+short-name lib/rt/evcat/src/evcat_fields.c: local 'rc'
+short-name lib/rt/evcat/src/evcat_fields.c: local 'rc'
+short-name lib/rt/evcat/src/evcat_fields.c: local 'rc'
+short-name lib/rt/evcat/src/evcat_internal.h: parameter 'rc' of evcat_report_set
+short-name lib/rt/evcat/src/evcat_internal.h: parameter 'at' of evcat_load_unsigned
+short-name lib/rt/evcat/src/evcat_internal.h: parameter 'at' of evcat_load_signed
+short-name lib/rt/evcat/src/evcat_layout.c: parameter 'at' of zero_bytes
+short-name lib/rt/evcat/src/evcat_lock_check.c: parameter 'rc' of lock_fail
+short-name lib/rt/evcat/src/evcat_lock_check.c: local 'rc'
+short-name lib/rt/evcat/src/evcat_lock_check.c: local 'rc'
+short-name lib/rt/evcat/src/evcat_lock_check.c: local 'at'
+short-name lib/rt/evcat/src/evcat_lock_check.c: local 'rc'
+short-name lib/rt/evcat/src/evcat_lock_lines.c: local 'at'
+short-name lib/rt/evcat/src/evcat_lock_lines.c: local 'at'
+short-name lib/rt/evcat/src/evcat_lock_lines.c: local 'at'
+short-name lib/rt/evcat/src/evcat_lock_parse.c: local 'at'
+short-name lib/rt/evcat/src/evcat_lock_parse.c: local 'at'
+short-name lib/rt/evcat/src/evcat_lock_parse.c: parameter 'at' of digit_at
+short-name lib/rt/evcat/src/evcat_lock_parse.c: local 'at'
+short-name lib/rt/evcat/src/evcat_lock_parse.c: local 'at'
+short-name lib/rt/evcat/src/evcat_names.c: parameter 'at' of name_letter_fits
+short-name lib/rt/evcat/src/evcat_names.c: local 'at'
+short-name lib/rt/evcat/src/evcat_payload.c: parameter 'at' of evcat_load_unsigned
+short-name lib/rt/evcat/src/evcat_payload.c: parameter 'at' of evcat_load_signed
+short-name lib/rt/evcat/src/evcat_values.c: parameter 'at' of element_in_range
+short-name lib/rt/evcat/src/evcat_values.c: local 'at'
+short-name lib/rt/evcat/tests/evcat_catalog_test.c: local 'at'
+short-name lib/rt/evcat/tests/evcat_layout_fuzz.c: parameter 'at' of load
+short-name lib/rt/evcat/tests/evcat_layout_fuzz.c: local 'at'
+short-name lib/rt/evcat/tests/evcat_layout_fuzz.c: local 'at'
+short-name lib/rt/evcat/tests/evcat_layout_fuzz.c: local 'at'
+short-name lib/rt/evcat/tests/evcat_lock_fuzz.c: local 'at'
+short-name lib/rt/evcat/tests/evcat_lock_fuzz.c: local 'rc'
+short-name lib/rt/evcat/tests/evcat_lock_fuzz.c: local 'at'
+short-name lib/rt/evcat/tests/evcat_lock_rc_test.c: parameter 'at' of drop_line
+short-name lib/rt/evcat/tests/evcat_lock_rc_test.c: parameter 'at' of put_line
+short-name lib/rt/evcat/tests/evcat_lock_rc_test.c: field 'rc'
+short-name lib/rt/evcat/tests/evcat_lock_rc_test.c: local 'rc'
+short-name lib/rt/evcat/tests/evcat_runtime_lock_test.c: local 'rc'
+short-name lib/rt/evdecl/evdecl.h: field 'to'
+short-name lib/rt/rawfile/rawfile.h: parameter 'at' of rawfile_put_event
+short-name lib/rt/rawfile/rawfile.h: parameter 'at' of rawfile_put_body
+short-name lib/rt/rawfile/src/rawfile_put.c: parameter 'at' of rawfile_put_event
+short-name lib/rt/rawfile/src/rawfile_put.c: parameter 'at' of rawfile_put_body
+parameter-count lib/rt/rawfile/tests/rawfile_fixture.c: tear_read_all: parameters 5, limit 4
+parameter-count lib/rt/rawfile/tests/rawfile_fixture.c: tear_read_at: parameters 6, limit 4
+parameter-count lib/rt/rawfile/tests/rawfile_fixture.c: tear_replace: parameters 5, limit 4
+parameter-count lib/rt/rawfile/tests/rawfile_fixture.c: tear_list: parameters 6, limit 4
+parameter-count lib/rt/rawfile/tests/rawfile_layout_test.c: check_commit: parameters 5, limit 4

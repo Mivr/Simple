@@ -32,7 +32,8 @@ static void desk_thunk_refused(const ev_view *view, const ev_head *head, const u
 static void desk_book_thunk_ask(void *state, const ev_head *head, const unsigned char *payload) {
     desk_ask event;
     memcpy(&event, payload, sizeof event);
-    ev_bytes tail = {payload + sizeof event, head->len - sizeof event};
+    uint32_t fixed = sizeof event;
+    ev_bytes tail = {.bytes = payload + fixed, .len = head->len - fixed};
     desk_book_on_ask(state, head, &event, tail);
 }
 
@@ -51,7 +52,8 @@ static void desk_book_thunk_answer(void *state, const ev_head *head, const unsig
 static void desk_roster_thunk_present(void *state, const ev_head *head, const unsigned char *payload) {
     roll_present event;
     memcpy(&event, payload, sizeof event);
-    ev_bytes tail = {payload + sizeof event, head->len - sizeof event};
+    uint32_t fixed = sizeof event;
+    ev_bytes tail = {.bytes = payload + fixed, .len = head->len - fixed};
     desk_roster_on_present(state, head, &event, tail);
 }
 

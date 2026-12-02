@@ -11,6 +11,11 @@ driver_may_use = ["lib/rt/evhost", "lib/rt/evcontract", "lib/mod/*/catalog", "li
                   "lib/base"]
 edge_may_use = ["lib/fmt", "lib/io/rs256", "lib/view/caller", "lib/mod/*/catalog", "lib/base"]
 view_may_use = ["lib/fmt", "lib/base", "lib/mod/*/catalog", "lib/rt/evcontract"]
+runtime_may_use = ["lib/base"]
 
 [legacy]
-roots = ["systems/oldclub"]
+roots = ["systems/oldclub", "lib/rt/rx"]
+
+[limits]
+checked = ["apps", "systems", "lib"]
+exempt = ["gate", "lib/rt/evdecl", "systems/oldclub"]

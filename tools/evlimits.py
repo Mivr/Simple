@@ -7,6 +7,10 @@ plus every body of a control statement or label that is not a compound statement
 statements (`else if` stays flat) and bare blocks, the body being depth 0; cyclomatic is 1 plus each
 `if for while do case ?: && || goto`; a `...` is one parameter.
 
+A file under both a checked and an exempt path of [limits] is placed by the longer path. A [[limits.allow]] entry
+raises one measure's limit for one function of one file to its `allowed` value; an entry that no checked function
+needs is `allow-stale`, and every run prints how many entries are in use.
+
 Exit 0: everything named in the summary line was checked and nothing was found.
 Exit 1: findings, one line each: `<finding> <file>:<line>: <detail>`.
 Exit 2: a scope file or C file the tool cannot read or parse, a bad base revision or bad usage. It never passes.
@@ -65,7 +69,10 @@ Directive = collections.namedtuple("Directive", "line name words")
 Declarator = collections.namedtuple("Declarator", "name line params")
 Name = collections.namedtuple("Name", "text line role owner position")
 Function = collections.namedtuple("Function", "name line params body_lines statements nesting cyclomatic")
-Scope = collections.namedtuple("Scope", "checked exempt")
+Scope = collections.namedtuple("Scope", "checked exempt allows")
+Allow = collections.namedtuple("Allow", "file function measure allowed reason")
+ALLOW_KEYS = Allow._fields
+ALLOW_FILE = re.compile(r"[a-z0-9_]+(?:/[a-z0-9_]+)*\.[ch]")
 Macro = collections.namedtuple("Macro", "decisions functions")
 
 
@@ -679,15 +686,37 @@ def text_findings(path, text, limits):
     return found
 
 
-def function_findings(path, functions, limits):
-    found = []
+def limits_of(path):
+    return TEST_LIMITS if "tests" in path.split("/")[:-1] else PRODUCT_LIMITS
+
+
+def function_findings(path, functions, allows):
+    """A measure above its limit is a finding, unless an allow entry names it and the value stays within it."""
+    found, limits = [], limits_of(path)
     for function in functions:
         for finding, field, words in MEASURES:
             value, limit = getattr(function, field), getattr(limits, field)
+            allow = allows.get((path, function.name, finding))
+            if value > limit and allow is not None:
+                allows.used.add(allow)
+                limit = allow.allowed
             if value > limit:
                 found.append(Finding(finding, f"{path}:{function.line}",
                                      f"{function.name}: {words} {value}, limit {limit}"))
     return found
+
+
+class Allows(dict):
+    """The allow entries by (file, function, measure), and those a function over its limit used on this run."""
+
+    def __init__(self, entries):
+        super().__init__(((entry.file, entry.function, entry.measure), entry) for entry in entries)
+        self.used = set()
+
+    def stale(self):
+        return [Finding("allow-stale", entry.file, f"[[limits.allow]] {entry.function} {entry.measure} "
+                        f"{entry.allowed}: no checked function of that name exceeds the limit of that measure")
+                for entry in self.values() if entry not in self.used]
 
 
 def module_of(path):
@@ -735,8 +764,9 @@ def fixed_elsewhere(context, path, lexed, name):
 class Context:
     """The tree being checked: the ctest macro names and the parameter names fixed by other modules' headers."""
 
-    def __init__(self, root, macros):
+    def __init__(self, root, macros, allows):
         self.root, self.macros, self.fixed, self.functions, self.tests = root, macros, {}, 0, 0
+        self.allows = allows
 
     def parse(self, path):
         text = utf8_text(evlock.read_bytes(os.path.join(self.root, path)), path)
@@ -755,11 +785,11 @@ class Context:
     def check(self, path):
         text, lexed, parsed = self.parse(path)
         test = "tests" in path.split("/")[:-1]
-        limits = TEST_LIMITS if test else PRODUCT_LIMITS
         self.functions += len(parsed.functions)
         self.tests += test
-        found = text_findings(path, text, limits) + comment_findings(path, lexed)
-        found += macro_findings(path, lexed, self.macros, test) + function_findings(path, parsed.functions, limits)
+        found = text_findings(path, text, limits_of(path)) + comment_findings(path, lexed)
+        found += macro_findings(path, lexed, self.macros, test) + function_findings(path, parsed.functions,
+                                                                                    self.allows)
         found += short_name_findings(self, path, lexed, parsed)
         return sorted(found, key=lambda finding: (int(finding.where.partition(":")[2] or 0), finding.name))
 
@@ -804,22 +834,52 @@ def path_list(table, key):
     return value
 
 
+def allow_entry(value, measures):
+    """One [[limits.allow]] entry: a function whose signature or shape an interface it does not own fixes."""
+    if not isinstance(value, dict) or set(value) != set(ALLOW_KEYS):
+        raise InputError(f"{SCOPE_FILE}: a [[limits.allow]] entry needs exactly the keys {', '.join(ALLOW_KEYS)}")
+    entry = Allow(*(value[key] for key in ALLOW_KEYS))
+    if not isinstance(entry.file, str) or not ALLOW_FILE.fullmatch(entry.file) or \
+            not isinstance(entry.function, str) or not IDENTIFIER.fullmatch(entry.function):
+        raise InputError(f"{SCOPE_FILE}: [[limits.allow]] needs a C file path and a function name: {value}")
+    if not isinstance(entry.measure, str) or entry.measure not in measures or not isinstance(entry.reason, str) or \
+            not entry.reason.strip():
+        raise InputError(f"{SCOPE_FILE}: [[limits.allow]] for {entry.function} needs a measure of "
+                         f"{', '.join(measures)} and a reason")
+    limit = getattr(limits_of(entry.file), measures[entry.measure])
+    if type(entry.allowed) is not int or entry.allowed <= limit:
+        raise InputError(f"{SCOPE_FILE}: [[limits.allow]] for {entry.function}: allowed must be an integer above "
+                         f"the limit {limit}")
+    return entry
+
+
+def allow_entries(table):
+    value = table.get("allow", [])
+    if not isinstance(value, list):
+        raise InputError(f"{SCOPE_FILE}: [limits] allow must be an array of tables, [[limits.allow]]")
+    measures = {finding: field for finding, field, _ in MEASURES}
+    entries = [allow_entry(item, measures) for item in value]
+    keys = [(entry.file, entry.function, entry.measure) for entry in entries]
+    if len(set(keys)) != len(keys):
+        raise InputError(f"{SCOPE_FILE}: [[limits.allow]] names one file, function and measure twice")
+    return entries
+
+
 def load_scope(root):
     text = evlock.ascii_text(evlock.read_bytes(os.path.join(root, SCOPE_FILE)), SCOPE_FILE)
     try:
         table = tomllib.loads(text).get("limits")
     except tomllib.TOMLDecodeError as error:
         raise InputError(f"{SCOPE_FILE}: {error}") from error
-    if not isinstance(table, dict) or set(table) != {"checked", "exempt"}:
-        raise InputError(f"{SCOPE_FILE}: needs a [limits] table with exactly the lists 'checked' and 'exempt'")
-    scope = Scope(path_list(table, "checked"), path_list(table, "exempt"))
+    if not isinstance(table, dict) or not {"checked", "exempt"} <= set(table) <= {"checked", "exempt", "allow"}:
+        raise InputError(f"{SCOPE_FILE}: needs a [limits] table with the lists 'checked' and 'exempt' and, at most, "
+                         f"[[limits.allow]] entries")
+    scope = Scope(path_list(table, "checked"), path_list(table, "exempt"), allow_entries(table))
     if not scope.checked:
         raise InputError(f"{SCOPE_FILE}: [limits] checked is empty, so nothing would be checked")
-    for checked in scope.checked:
-        for exempt in scope.exempt:
-            if under(checked, exempt) or under(exempt, checked):
-                raise InputError(f"{SCOPE_FILE}: [limits] '{checked}' and '{exempt}' overlap; a path is checked or "
-                                 f"exempt, never both")
+    both = sorted(set(scope.checked) & set(scope.exempt))
+    if both:
+        raise InputError(f"{SCOPE_FILE}: [limits] '{both[0]}' is both checked and exempt")
     return scope
 
 
@@ -829,11 +889,10 @@ def under(path, prefix):
 
 
 def place_of(path, scope):
-    if any(under(path, prefix) for prefix in scope.checked):
-        return "checked"
-    if any(under(path, prefix) for prefix in scope.exempt):
-        return "exempt"
-    return None
+    """The longest matching prefix decides, so a checked library inside an exempt tier is checked, and the reverse."""
+    matches = [(len(prefix), place) for place, prefixes in (("checked", scope.checked), ("exempt", scope.exempt))
+               for prefix in prefixes if under(path, prefix)]
+    return max(matches)[1] if matches else None
 
 
 def git_names(root, arguments):
@@ -855,7 +914,7 @@ def base_files(root, base):
 
 def run(root, base):
     scope = load_scope(root)
-    context, old = Context(root, ctest_macros(root)), base_files(root, base)
+    context, old = Context(root, ctest_macros(root), Allows(scope.allows)), base_files(root, base)
     findings, counts = [], collections.Counter()
     for path in tree_files(root):
         place = place_of(path, scope)
@@ -865,9 +924,11 @@ def run(root, base):
         elif place is None and path not in old:
             findings.append(Finding("file-without-limits-scope", path, f"added since {base} and under no checked "
                                     f"or exempt path of [limits] in {SCOPE_FILE}"))
+    findings += context.allows.stale()
     summary = (f"evlimits: {counts['checked']} files under checked paths ({context.tests} in tests/) with "
                f"{context.functions} function definitions checked; {counts['exempt']} files under exempt paths and "
-               f"{counts['unscoped']} unscoped files of base {base} not checked; {len(findings)} findings")
+               f"{counts['unscoped']} unscoped files of base {base} not checked; {len(context.allows.used)} of "
+               f"{len(scope.allows)} allow entries in use; {len(findings)} findings")
     return findings, summary
 
 
