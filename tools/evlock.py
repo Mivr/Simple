@@ -14,8 +14,12 @@ import os
 import re
 import subprocess
 import sys
+import tomllib
 
 EXIT_CLEAN, EXIT_FINDINGS, EXIT_ERROR = 0, 1, 2
+SCOPE_FILE = "tools/evscopes.toml"
+SYSTEM_ROOT = re.compile(r"systems/[a-z][a-z0-9_]*")
+SYSTEM_NAME = re.compile(r"[a-z][a-z0-9_]*")
 SCAN_ROOTS = ("lib", "systems", "apps")
 LIBRARY_SCOPE = 16
 MAX_NAME_BYTES = 47
@@ -866,33 +870,87 @@ def prefix_findings(unit, index):
             for entry in entries if not entry.name.startswith(prefix)]
 
 
-def path_name(directory):
-    """The name a catalog's directory gives it: <S>.<B> under systems/<S>/<B>/catalog, <S>.foreign under
-    systems/<S>/foreign, <L> under lib/mod/<L>/catalog; None for any other directory, the runtime's included."""
+def system_entry(value):
+    """One entry of an application's `systems`: "systems/<dir>" names the system <dir>; a table
+    {name = "<name>", root = "systems/<dir>"} names it <name>. Returns (root, name)."""
+    if isinstance(value, str):
+        root, name = value, value.rsplit("/", 1)[-1]
+    elif isinstance(value, dict) and set(value) == {"name", "root"}:
+        root, name = value["root"], value["name"]
+    else:
+        raise InputError(f"{SCOPE_FILE}: a system is \"systems/<dir>\" or "
+                         f"{{ name = \"<name>\", root = \"systems/<dir>\" }}")
+    if not isinstance(root, str) or not SYSTEM_ROOT.fullmatch(root) or not isinstance(name, str) or \
+            not SYSTEM_NAME.fullmatch(name):
+        raise InputError(f"{SCOPE_FILE}: system '{name}' at '{root}': a root is systems/<word>, a name one word")
+    return root, name
+
+
+def system_names(applications):
+    """The name of every system root the applications list; one root with two names or two roots with one name is
+    an error of the scope file."""
+    names = {}
+    for application in applications:
+        systems = application.get("systems") if isinstance(application, dict) else None
+        if not isinstance(systems, list):
+            raise InputError(f"{SCOPE_FILE}: an application's 'systems' must be a list")
+        for root, name in (system_entry(value) for value in systems):
+            if names.get(root, name) != name or any(other != root and known == name for other, known in names.items()):
+                raise InputError(f"{SCOPE_FILE}: system '{name}' at '{root}' clashes with an earlier root or name")
+            names[root] = name
+    return names
+
+
+def load_system_names(root):
+    text = ascii_text(read_bytes(os.path.join(root, SCOPE_FILE)), SCOPE_FILE)
+    try:
+        applications = tomllib.loads(text).get("application", [])
+    except tomllib.TOMLDecodeError as error:
+        raise InputError(f"{SCOPE_FILE}: {error}") from error
+    if not isinstance(applications, list):
+        raise InputError(f"{SCOPE_FILE}: 'application' must be an array of tables")
+    return system_names(applications)
+
+
+def path_name(directory, names):
+    """The name a catalog's directory gives it: <system>.<B> under systems/<dir>/<B>/catalog and <system>.foreign
+    under systems/<dir>/foreign, <system> being the name the scope file gives systems/<dir>; <L> under
+    lib/mod/<L>/catalog; None for any other directory, the runtime's included. A system root the scope file does
+    not list raises KeyError."""
     parts = directory.split("/")
     if len(parts) == 4 and parts[0] == "systems" and parts[3] == "catalog":
-        return f"{parts[1]}.{parts[2]}"
+        return f"{names['/'.join(parts[:2])]}.{parts[2]}"
     if len(parts) == 3 and parts[0] == "systems" and parts[2] == "foreign":
-        return f"{parts[1]}.foreign"
+        return f"{names['/'.join(parts[:2])]}.foreign"
     if len(parts) == 4 and parts[:2] == ["lib", "mod"] and parts[3] == "catalog":
         return parts[2]
     return None
 
 
-def name_findings(index):
-    """catalog-name-path (section 7.3, revision 5): a catalog's name follows the directory it lives in."""
-    findings = []
-    for catalog in index.catalogs:
-        wanted = path_name(catalog.directory)
-        if wanted is not None and catalog.name != wanted:
-            findings.append(Finding("catalog-name-path", f"{catalog.unit.path}:{catalog.line}",
-                                    f"catalog '{catalog.name}' in {catalog.directory} must be named '{wanted}'"))
-    return findings
+def name_finding(catalog, names):
+    where = f"{catalog.unit.path}:{catalog.line}"
+    try:
+        wanted = path_name(catalog.directory, names)
+    except KeyError:
+        return Finding("catalog-outside-system", where, f"catalog '{catalog.name}' lies under a system root that no "
+                       f"application of {SCOPE_FILE} lists")
+    if wanted is None or catalog.name == wanted:
+        return None
+    return Finding("catalog-name-path", where, f"catalog '{catalog.name}' in {catalog.directory} must be named "
+                   f"'{wanted}'")
+
+
+def name_findings(index, root):
+    """catalog-name-path (section 7.3, revision 5): a catalog's name follows the directory it lives in, and the
+    system word the name the scope file gives that system's root."""
+    names = load_system_names(root) if any(catalog.directory.startswith("systems/") for catalog in index.catalogs) \
+        else {}
+    return [finding for finding in (name_finding(catalog, names) for catalog in index.catalogs) if finding]
 
 
 def run_lint(root):
     index = build_index(root)
-    findings, arrays = name_findings(index), 0
+    findings, arrays = name_findings(index, root), 0
     for unit in index.units:
         arrays += len(unit.arrays)
         for rows in unit.arrays.values():

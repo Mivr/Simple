@@ -1,9 +1,12 @@
 # The border check's scope file, plan/wave5/runtime.md section 7.4 (revision 5), and the limits check's scope.
+# An application's systems are "systems/<dir>", the system named <dir>, or { name = "<name>", root = "systems/<dir>" }:
+# the sample's systems tally and kiosk live in systems/demo_tally and systems/demo_kiosk. One root has one name and
+# one name one root. evlock.py lint checks a catalog's system word against this name (catalog-name-path).
 
 [[application]]
 name = "demo"
 root = "apps/demo"
-systems = ["systems/demo_kiosk", "systems/demo_tally"]
+systems = [{ name = "kiosk", root = "systems/demo_kiosk" }, { name = "tally", root = "systems/demo_tally" }]
 
 [libraries]
 module_may_use = ["lib/rt/evcontract", "lib/rt/evdecl", "lib/base/core", "lib/fmt", "lib/ds", "lib/view",

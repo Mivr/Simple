@@ -1,9 +1,8 @@
 """Fixture trees for the tool tests.
 
 `fixtures/demo` is the sample of plan/wave5/runtime.md section 4 (catalogs, locks, glue, BUCK files) plus the
-nested probe of section 3.3 and driver, edge, view and runtime packages. Its systems lie in systems/tally and
-systems/kiosk, not systems/demo_tally and systems/demo_kiosk as in section 4, because `catalog-name-path` (7.3)
-ties the catalog names tally.counts, kiosk.desk and kiosk.foreign to those directories. Its BUCK files are stored
+nested probe of section 3.3 and driver, edge, view and runtime packages. Its scope file maps the system `tally` to
+systems/demo_tally and `kiosk` to systems/demo_kiosk, as the real one does. Its BUCK files are stored
 as `BUCK.fixture` so that Buck2 never loads them; `Tree` copies the fixture into a scratch directory (under
 $TMPDIR), renames them to `BUCK` and applies one case's edits there.
 """

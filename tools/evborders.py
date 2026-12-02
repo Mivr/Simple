@@ -40,7 +40,7 @@ SLOT_CONSTANT = re.compile(r"\b(\w+)\s*=\s*EV_SCOPE_SLOT\s*\*\s*EV_SCOPE_KINDS\s
 COMMENT_OR_LITERAL = re.compile(r'"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\'|/\*.*?\*/|//[^\n]*', re.S)
 INCLUDE_LINE = re.compile(r'\s*#\s*include\s+(?:<[\w./]+>|"[\w./]+")\s*')
 
-Scopes = collections.namedtuple("Scopes", "applications systems lists legacy")
+Scopes = collections.namedtuple("Scopes", "applications systems lists legacy names")
 Application = collections.namedtuple("Application", "name root systems")
 Place = collections.namedtuple("Place", "kind system subsystem")
 Target = collections.namedtuple("Target", "package name rule deps srcs src line kit")
@@ -66,8 +66,9 @@ def application_of(value):
     if not isinstance(table["name"], str) or table["root"] != "apps/" + str(table["name"]) or \
             not re.fullmatch(WORD, table["name"]):
         raise InputError(f"{SCOPE_FILE}: an application needs a name and the root apps/<name>")
-    systems = string_list(table["systems"], re.compile(f"systems/{WORD}"), f"application {table['name']} systems")
-    return Application(table["name"], table["root"], systems)
+    if not isinstance(table["systems"], list):
+        raise InputError(f"{SCOPE_FILE}: application {table['name']} systems must be a list")
+    return Application(table["name"], table["root"], [evlock.system_entry(value)[0] for value in table["systems"]])
 
 
 def legacy_roots(data, roots):
@@ -92,7 +93,13 @@ def load_scopes(root):
     lists = {name: string_list(libraries[name], LIST_ENTRY, name) for name in LISTS}
     systems = {system for application in applications for system in application.systems}
     roots = systems | {application.root for application in applications}
-    return Scopes(applications, systems, lists, legacy_roots(data, roots))
+    names = evlock.system_names(data["application"])
+    return Scopes(applications, systems, lists, legacy_roots(data, roots), names)
+
+
+def system_name(scopes, word):
+    """The name the scope file gives the system root systems/<word>; the word itself for a root it does not list."""
+    return scopes.names.get(f"systems/{word}", word)
 
 
 def under(path, root):
@@ -314,26 +321,28 @@ def generic_rule(place, dep):
     return None
 
 
-def test_rule(place, other):
+def test_rule(place, other, shown):
     """A module's test may reach modules of its own subsystem only (ruling G7)."""
     if other.kind in ("catalog", "foreign"):
         return None
     if other.kind == "system" or other.system != place.system:
-        return "test-reaches-component", f"a {other.kind} of system '{other.system}'"
+        return "test-reaches-component", f"a {other.kind} of system '{shown}'"
     if other.kind == "module" and other.subsystem != place.subsystem:
         return "test-reaches-component", f"a module of subsystem '{other.subsystem}'"
     return None
 
 
-def system_rule(target, place, dep):
+def system_rule(target, place, dep, scopes):
+    """Systems are compared by root, which the scope file maps one to one onto names; findings print the name."""
     if not dep.startswith("systems/") or place.system is None:
         return None
     other = place_of(dep)
+    shown = system_name(scopes, other.system)
     if place.kind in ("module", "shared") and is_test(target):
-        return test_rule(place, other)
+        return test_rule(place, other, shown)
     if place.kind in ("module", "shared", "catalog", "foreign", "system") and other.system != place.system:
         if other.kind not in ("catalog", "foreign"):
-            return "crosses-system", f"'{dep}' is a {other.kind} of system '{other.system}'"
+            return "crosses-system", f"'{dep}' is a {other.kind} of system '{shown}'"
         return None
     if place.kind == "module" and other.kind == "module" and other.subsystem != place.subsystem:
         return "crosses-subsystem", f"'{dep}' is a module of subsystem '{other.subsystem}'"
@@ -346,7 +355,7 @@ def target_findings(target, place, scopes):
         if dep is None or dep == target.package:
             continue
         for found in (library_rule(target, place, dep, scopes), generic_rule(place, dep),
-                      system_rule(target, place, dep)):
+                      system_rule(target, place, dep, scopes)):
             if found:
                 findings.append(Finding(found[0], f"{target.package}/BUCK:{target.line}",
                                         f"{target.name} depends on {label}: {found[1]}"))

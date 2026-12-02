@@ -13,7 +13,7 @@ from fixturetree import REPOSITORY, TESTS, TOOLS, tree
 
 SCRIPT = os.path.join(TOOLS, "wave5-check.sh")
 KNOWN = os.path.join(TESTS, "repository_findings.txt")
-COUNTER_ON = "systems/tally/counts/counter/src/counter_on.c"
+COUNTER_ON = "systems/demo_tally/counts/counter/src/counter_on.c"
 LIMITS_CASES = [
     ("comment", [("edit", COUNTER_ON, "    (void)head;", "    (void)head; // a comment")]),
     ("short-name", [("edit", COUNTER_ON, "    (void)head;", "    int ab = 0;\n    (void)ab;\n    (void)head;")]),
@@ -22,7 +22,7 @@ LIMITS_CASES = [
 FAILING = (test_evlock.LINT_CASES + test_evlock.NAME_CASES + test_evlock.CHECK_CASES + test_evlock.GROWS_CASES +
            test_evborders.CASES + LIMITS_CASES + [("error", [edit]) for edit in test_evlock.LOCK_SYNTAX_EDITS] +
            [("error", edits) for edits in test_evlock.SOURCE_ERROR_EDITS + test_evlock.CHECK_ERROR_EDITS] +
-           [("error", edits) for edits in test_evborders.INPUT_ERRORS])
+           [("error", edits) for edits in test_evborders.INPUT_ERRORS + test_evlock.SCOPE_ERRORS])
 NOTES = ("evlock ", "evborders: ", "evlimits: ", "wave5-check: ", "application '")
 LOCK_SUMMARIES = (r"evlock lint: .*, 0 findings", r"evlock check: .*, 0 findings", r"evlock grows: .*, 0 findings")
 
