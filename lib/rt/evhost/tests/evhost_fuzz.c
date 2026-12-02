@@ -6,7 +6,15 @@
 
 #include "lib/rt/evhost/tests/kit.h"
 
-enum { MAX_OPERATIONS = 24, PAYLOAD_MAX = 48, OPERATIONS = 10, WALL_STEP = 40000000 };
+enum {
+    MAX_OPERATIONS = 24,
+    PAYLOAD_MAX = 48,
+    OPERATIONS = 10,
+    WALL_STEP = 40000000,
+    IMAGE_BYTES = 4 * 1024 * 1024,
+    CUT_HEAD_BYTES = 48,
+    CUTS_MAX = 64
+};
 
 typedef struct {
     const uint8_t *data;
@@ -25,10 +33,26 @@ typedef struct {
     uint32_t checked;
 } fuzz_ledger;
 
+typedef struct {
+    uint64_t at;
+    uint64_t offset;
+    uint64_t length;
+} fuzz_cut;
+
+typedef struct {
+    unsigned char bytes[IMAGE_BYTES];
+    uint64_t size;
+} fuzz_image;
+
 static evhost_config config;
 static fuzz_faults faults;
 static fuzz_ledger ledger;
 static _Alignas(8) unsigned char payload[PAYLOAD_MAX];
+static fuzz_image before_open;
+static fuzz_image after_open;
+static fuzz_image side_file;
+static fuzz_cut cuts[CUTS_MAX];
+static uint32_t cut_count;
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
@@ -146,6 +170,81 @@ static void run_once(void) {
     simclock_advance(&kit_clock, 1);
 }
 
+static void read_image(const char *name, fuzz_image *image) {
+    ports_kfs_t files = simfs_port(&kit_fs);
+    size_t size = 0;
+    ports_kfs_err_t result = files.ops->read_all(files.ctx, core_str_from_cstr(name), image->bytes, IMAGE_BYTES, &size);
+    require(result == PORTS_KFS_OK || result == PORTS_KFS_E_NOT_FOUND);
+    image->size = result == PORTS_KFS_OK ? size : 0;
+}
+
+static uint32_t crc32c(const unsigned char *bytes, uint64_t count) {
+    uint32_t crc = 0xFFFFFFFFu;
+    for (uint64_t index = 0; index < count; index++) {
+        crc ^= bytes[index];
+        for (uint32_t bit = 0; bit < 8u; bit++) crc = (crc >> 1) ^ (0x82F63B78u & (0u - (crc & 1u)));
+    }
+    return ~crc;
+}
+
+static uint64_t load_le(const unsigned char *bytes, uint32_t count) {
+    uint64_t value = 0;
+    for (uint32_t index = count; index > 0; index--) value = (value << 8) | bytes[index - 1u];
+    return value;
+}
+
+static bool whole_cut(uint64_t at, fuzz_cut *cut) {
+    const unsigned char *head = side_file.bytes + at;
+    unsigned char pair[8];
+    uint32_t head_crc;
+    uint32_t bytes_crc;
+    if (side_file.size - at < CUT_HEAD_BYTES || memcmp(head, "rawcut01", 8) != 0) return false;
+    cut->at = at;
+    cut->offset = load_le(head + 16, 8);
+    cut->length = load_le(head + 24, 8);
+    if (load_le(head + 12, 4) != 0 || cut->length > side_file.size - at - CUT_HEAD_BYTES) return false;
+    head_crc = crc32c(head + 12, CUT_HEAD_BYTES - 12);
+    bytes_crc = crc32c(head + CUT_HEAD_BYTES, cut->length);
+    for (uint32_t index = 0; index < 4u; index++) {
+        pair[index] = (unsigned char)((head_crc >> (8u * index)) & 0xFFu);
+        pair[4u + index] = (unsigned char)((bytes_crc >> (8u * index)) & 0xFFu);
+    }
+    return load_le(head + 8, 4) == crc32c(pair, sizeof pair);
+}
+
+static void collect_cuts(void) {
+    uint64_t at = 0;
+    cut_count = 0;
+    while (at < side_file.size) {
+        if (cut_count < CUTS_MAX && whole_cut(at, &cuts[cut_count])) {
+            at += CUT_HEAD_BYTES + cuts[cut_count++].length;
+            continue;
+        }
+        at++;
+        while (at + 8u <= side_file.size && memcmp(side_file.bytes + at, "rawcut01", 8) != 0) at++;
+        if (at + 8u > side_file.size) at = side_file.size;
+    }
+}
+
+static bool byte_saved(uint64_t position) {
+    for (uint32_t index = 0; index < cut_count; index++) {
+        const fuzz_cut *cut = &cuts[index];
+        if (position < cut->offset || position - cut->offset >= cut->length) continue;
+        if (side_file.bytes[cut->at + CUT_HEAD_BYTES + (position - cut->offset)] == before_open.bytes[position]) return true;
+    }
+    return false;
+}
+
+static void require_every_byte_kept(void) {
+    read_image("events", &after_open);
+    read_image("events.cut", &side_file);
+    collect_cuts();
+    for (uint64_t position = 0; position < before_open.size; position++) {
+        if (position < after_open.size && after_open.bytes[position] == before_open.bytes[position]) continue;
+        require(byte_saved(position));
+    }
+}
+
 static void reopen(void) {
     bool stopped = !evhost_is_open(&kit_host);
     evhost_close(&kit_host);
@@ -156,7 +255,9 @@ static void reopen(void) {
     faults = (fuzz_faults){false, false, false};
     pair_knob.stray_cheat = CHEAT_NONE;
     kit_outlet.refuse_at = 0;
+    read_image("events", &before_open);
     require(kit_open(&config, NULL) == EVHOST_OK);
+    require_every_byte_kept();
     require(kit_states_match());
     check_deliveries(stopped);
 }
