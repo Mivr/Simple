@@ -11,7 +11,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 typedef struct {
     const uint8_t *data;
     size_t size;
-    size_t at;
+    size_t position;
 } reader;
 
 typedef struct {
@@ -39,8 +39,8 @@ static void require(bool holds) {
 }
 
 static uint8_t take_byte(reader *input) {
-    if (input->at >= input->size) return 0;
-    return input->data[input->at++];
+    if (input->position >= input->size) return 0;
+    return input->data[input->position++];
 }
 
 static uint64_t take_value(reader *input, unsigned bytes) {
@@ -192,7 +192,7 @@ static void run_direct(reader *input) {
 }
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
-    reader input = {.data = data, .size = size, .at = 0};
+    reader input = {.data = data, .size = size, .position = 0};
     unsigned count;
     if (size < 4) return 0;
     ensure_open(&input);
