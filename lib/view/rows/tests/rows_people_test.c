@@ -159,10 +159,25 @@ static void t_a_person_without_email_says_no_email(ctest_t *test) {
                  "Removed.\nperson 1: Mila Example; no email; active\n");
 }
 
+static void t_the_people_replies_take_64_lines_of_view_code(ctest_t *test) {
+    people_view_subject removed = people_subject(2, true);
+    people_view_subject missing = people_subject(3, false);
+    people_view_subject everyone = people_subject(0, false);
+    everyone.include_removed = true;
+    CHECK_EQ_STR(test, kit_text_of(people_view_fill_removed, &removed),
+                 "Removed.\nperson 2: Old Example; email old@example.com; removed\n");
+    CHECK_EQ_STR(test, kit_text_of(people_view_fill_no_person, &missing), "Refused: there is no person 3.\n");
+    CHECK_EQ_STR(test, kit_text_of(people_view_fill_list, &everyone),
+                 "People: 2 (1 active, 1 removed).\n"
+                 "person 1: Ana Example; email ana@example.com; active\n"
+                 "person 2: Old Example; email old@example.com; removed\n");
+}
+
 CTEST_SUITE("rows_people", {"remove_of_an_active_person_says_removed", t_remove_of_an_active_person_says_removed},
             {"remove_again_says_already_removed", t_remove_again_says_already_removed},
             {"remove_of_no_such_person_is_refused", t_remove_of_no_such_person_is_refused},
             {"argument_failures_pass_the_ask_text_unchanged", t_argument_failures_pass_the_ask_text_unchanged},
             {"list_shows_the_active_people", t_list_shows_the_active_people},
             {"list_with_removed_shows_everyone", t_list_with_removed_shows_everyone},
-            {"a_person_without_email_says_no_email", t_a_person_without_email_says_no_email})
+            {"a_person_without_email_says_no_email", t_a_person_without_email_says_no_email},
+            {"the_people_replies_take_64_lines_of_view_code", t_the_people_replies_take_64_lines_of_view_code})
