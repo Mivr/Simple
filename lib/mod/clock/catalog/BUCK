@@ -1,0 +1,29 @@
+load("@gate//rules:c.bzl", "c_embed", "c_library", "c_test")
+
+c_library(
+    name = "catalog",
+    srcs = ["clock_catalog.c"],
+    headers = ["clock_catalog.h"],
+    exported_deps = ["//lib/rt/evdecl:evdecl"],
+    visibility = ["PUBLIC"],
+)
+
+c_embed(name = "clock_lock", src = "clock.lock", symbol = "clock_lock", max_bytes = 65536)
+
+c_test(
+    name = "clock_lock_test",
+    srcs = ["tests/clock_lock_test.c"],
+    deps = [":catalog", ":clock_lock", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "clock_rows_test",
+    srcs = ["tests/clock_rows_test.c"],
+    deps = [":catalog", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "clock_payload_test",
+    srcs = ["tests/clock_payload_test.c"],
+    deps = [":catalog", "//lib/rt/evcat:evcat"],
+)
