@@ -34,7 +34,7 @@ typedef struct {
 } fuzz_ledger;
 
 typedef struct {
-    uint64_t at;
+    uint64_t start;
     uint64_t offset;
     uint64_t length;
 } fuzz_cut;
@@ -193,16 +193,16 @@ static uint64_t load_le(const unsigned char *bytes, uint32_t count) {
     return value;
 }
 
-static bool whole_cut(uint64_t at, fuzz_cut *cut) {
-    const unsigned char *head = side_file.bytes + at;
+static bool whole_cut(uint64_t start, fuzz_cut *cut) {
+    const unsigned char *head = side_file.bytes + start;
     unsigned char pair[8];
     uint32_t head_crc;
     uint32_t bytes_crc;
-    if (side_file.size - at < CUT_HEAD_BYTES || memcmp(head, "rawcut01", 8) != 0) return false;
-    cut->at = at;
+    if (side_file.size - start < CUT_HEAD_BYTES || memcmp(head, "rawcut01", 8) != 0) return false;
+    cut->start = start;
     cut->offset = load_le(head + 16, 8);
     cut->length = load_le(head + 24, 8);
-    if (load_le(head + 12, 4) != 0 || cut->length > side_file.size - at - CUT_HEAD_BYTES) return false;
+    if (load_le(head + 12, 4) != 0 || cut->length > side_file.size - start - CUT_HEAD_BYTES) return false;
     head_crc = crc32c(head + 12, CUT_HEAD_BYTES - 12);
     bytes_crc = crc32c(head + CUT_HEAD_BYTES, cut->length);
     for (uint32_t index = 0; index < 4u; index++) {
@@ -213,16 +213,16 @@ static bool whole_cut(uint64_t at, fuzz_cut *cut) {
 }
 
 static void collect_cuts(void) {
-    uint64_t at = 0;
+    uint64_t start = 0;
     cut_count = 0;
-    while (at < side_file.size) {
-        if (cut_count < CUTS_MAX && whole_cut(at, &cuts[cut_count])) {
-            at += CUT_HEAD_BYTES + cuts[cut_count++].length;
+    while (start < side_file.size) {
+        if (cut_count < CUTS_MAX && whole_cut(start, &cuts[cut_count])) {
+            start += CUT_HEAD_BYTES + cuts[cut_count++].length;
             continue;
         }
-        at++;
-        while (at + 8u <= side_file.size && memcmp(side_file.bytes + at, "rawcut01", 8) != 0) at++;
-        if (at + 8u > side_file.size) at = side_file.size;
+        start++;
+        while (start + 8u <= side_file.size && memcmp(side_file.bytes + start, "rawcut01", 8) != 0) start++;
+        if (start + 8u > side_file.size) start = side_file.size;
     }
 }
 
@@ -230,7 +230,7 @@ static bool byte_saved(uint64_t position) {
     for (uint32_t index = 0; index < cut_count; index++) {
         const fuzz_cut *cut = &cuts[index];
         if (position < cut->offset || position - cut->offset >= cut->length) continue;
-        if (side_file.bytes[cut->at + CUT_HEAD_BYTES + (position - cut->offset)] == before_open.bytes[position]) return true;
+        if (side_file.bytes[cut->start + CUT_HEAD_BYTES + (position - cut->offset)] == before_open.bytes[position]) return true;
     }
     return false;
 }

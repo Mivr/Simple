@@ -10,7 +10,7 @@
 enum { SIDE_HEAD_BYTES = 48, SIDE_RECORDS_MAX = 96, SIDE_IMAGE_BYTES = 1024 * 1024 };
 
 typedef struct {
-    uint64_t at;
+    uint64_t start;
     uint64_t offset;
     uint64_t length;
     uint64_t file_size;

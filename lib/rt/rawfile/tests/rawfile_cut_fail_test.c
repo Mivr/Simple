@@ -39,11 +39,6 @@ static bool is_side(core_str_t name) {
     return name.len == 10 && memcmp(name.ptr, "events.cut", 10) == 0;
 }
 
-static ports_kfs_err_t refuse_read_all(void *ctx, core_str_t name, void *buf, size_t cap, size_t *bytes) {
-    if (is_side(name) && g_refuse.where == REFUSE_PROBE) return g_refuse.err;
-    return g_refuse.inner.ops->read_all(ctx, name, buf, cap, bytes);
-}
-
 static ports_kfs_err_t refuse_append(void *ctx, core_str_t name, const void *bytes, size_t count) {
     if (is_side(name)) g_refuse.appends++;
     if (is_side(name) && g_refuse.where == REFUSE_HEAD && g_refuse.appends == 1) return g_refuse.err;
@@ -56,7 +51,6 @@ static ports_kfs_t refusing_port(refuse_at where, ports_kfs_err_t err) {
     ports_kfs_t port;
     g_refuse.inner = fixture_port();
     ops = *g_refuse.inner.ops;
-    ops.read_all = refuse_read_all;
     ops.append_sync = refuse_append;
     g_refuse.where = where;
     g_refuse.err = err;
@@ -102,8 +96,18 @@ static bool fault_fails_closed(simfs_fault_kind_t kind, uint64_t arg) {
     return fixture_fault(kind, arg) && fails_closed(fixture_port());
 }
 
+static ports_kfs_t probe_refusing_port(ports_kfs_err_t err) {
+    static tear_state tear;
+    simfs_fault_t none = {SIMFS_FAULT_NONE, 0};
+    ports_kfs_t port = tear_port(&tear, 0, none, none);
+    tear.refused = side_name();
+    tear.refusal = err;
+    return port;
+}
+
 static bool port_fails_closed(refuse_at where, ports_kfs_err_t err) {
-    return make_torn_file() && fails_closed(refusing_port(where, err));
+    if (!make_torn_file()) return false;
+    return fails_closed(where == REFUSE_PROBE ? probe_refusing_port(err) : refusing_port(where, err));
 }
 
 static bool room_for_exactly_one_record_saves(void) {
@@ -116,16 +120,18 @@ static bool room_for_exactly_one_record_saves(void) {
 
 static void t_side_file_that_cannot_be_written_fails_closed(ctest_t *test) {
     static const ports_kfs_err_t errors[] = {PORTS_KFS_E_IO, PORTS_KFS_E_NO_SPACE, PORTS_KFS_E_NAME, PORTS_KFS_E_ARG};
-    for (uint32_t fsync = 1; fsync <= 3; fsync++) CHECK(test, fault_fails_closed(SIMFS_FAULT_FSYNC_IO, fsync));
-    CHECK(test, fault_fails_closed(SIMFS_FAULT_NO_SPACE, 0));
-    CHECK(test, fault_fails_closed(SIMFS_FAULT_NO_SPACE, SIDE_HEAD_BYTES - 1));
-    CHECK(test, fault_fails_closed(SIMFS_FAULT_NO_SPACE, SIDE_HEAD_BYTES + TORN - 1));
+    uint32_t closed = 0;
+    for (uint32_t fsync = 1; fsync <= 3; fsync++) closed += fault_fails_closed(SIMFS_FAULT_FSYNC_IO, fsync);
+    closed += fault_fails_closed(SIMFS_FAULT_NO_SPACE, 0);
+    closed += fault_fails_closed(SIMFS_FAULT_NO_SPACE, SIDE_HEAD_BYTES - 1);
+    closed += fault_fails_closed(SIMFS_FAULT_NO_SPACE, SIDE_HEAD_BYTES + TORN - 1);
     for (uint32_t index = 0; index < sizeof errors / sizeof errors[0]; index++) {
-        CHECK(test, port_fails_closed(REFUSE_PROBE, errors[index]));
-        CHECK(test, port_fails_closed(REFUSE_HEAD, errors[index]));
-        CHECK(test, port_fails_closed(REFUSE_BYTES, errors[index]));
+        closed += port_fails_closed(REFUSE_PROBE, errors[index]);
+        closed += port_fails_closed(REFUSE_HEAD, errors[index]);
+        closed += port_fails_closed(REFUSE_BYTES, errors[index]);
     }
-    CHECK(test, room_for_exactly_one_record_saves());
+    CHECK_EQ_U64(test, closed, 3 + 3 + 3 * 4);
+    CHECK_EQ_U64(test, room_for_exactly_one_record_saves(), true);
 }
 
 static ports_kfs_t big_port(void) {

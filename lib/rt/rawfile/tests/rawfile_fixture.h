@@ -46,6 +46,8 @@ typedef struct {
     uint32_t arm_before;
     simfs_fault_t first;
     simfs_fault_t second;
+    core_str_t refused;
+    ports_kfs_err_t refusal;
 } tear_state;
 
 bool fixture_start(void);

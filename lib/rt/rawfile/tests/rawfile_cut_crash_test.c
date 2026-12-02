@@ -112,7 +112,7 @@ static void t_crash_at_every_step_of_a_cut_keeps_every_byte(ctest_t *test) {
     CHECK_EQ_U64(test, seen.copies, 1);
 }
 
-static bool tear_and_reopen(uint32_t append, uint32_t torn, uint64_t *saved_at) {
+static bool tear_fails_closed(uint32_t append, uint32_t torn) {
     static rawfile_guard guard;
     simfs_fault_t tear = {SIMFS_FAULT_TORN_APPEND, torn};
     simfs_fault_t die = {SIMFS_FAULT_DIE, 2};
@@ -120,7 +120,12 @@ static bool tear_and_reopen(uint32_t append, uint32_t torn, uint64_t *saved_at) 
     guard.poisoned = false;
     if (!make_torn_file()) return false;
     if (open_with(tear_port(&g_tear, append, tear, die), &guard, &opened) != RAWFILE_UNSAVED) return false;
-    if (guard.poisoned || g_tear.appends != append || !simfs_revive(fixture_fs()) || !keeps()) return false;
+    return !guard.poisoned && g_tear.appends == append;
+}
+
+static bool tear_and_reopen(uint32_t append, uint32_t torn, uint64_t *saved_at) {
+    rawfile_opened opened;
+    if (!tear_fails_closed(append, torn) || !simfs_revive(fixture_fs()) || !keeps()) return false;
     if (fixture_size() != OLD_END + TORN || reopen(&opened) != RAWFILE_OK || !opened.saved) return false;
     *saved_at = opened.saved_at;
     return keeps() && side_read(fixture_port(), side_name(), &g_walk);
@@ -128,7 +133,7 @@ static bool tear_and_reopen(uint32_t append, uint32_t torn, uint64_t *saved_at) 
 
 static bool one_whole_after(uint64_t torn_bytes, uint64_t saved_at) {
     if (saved_at != torn_bytes || g_walk.count != 1 || g_walk.skipped != torn_bytes) return false;
-    return g_walk.records[0].at == torn_bytes && side_copies(&g_walk, OLD_END, TORN) == 1;
+    return g_walk.records[0].start == torn_bytes && side_copies(&g_walk, OLD_END, TORN) == 1;
 }
 
 static void t_torn_side_record_is_followed_by_a_whole_one(ctest_t *test) {

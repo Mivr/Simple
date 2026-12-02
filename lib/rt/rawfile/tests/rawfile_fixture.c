@@ -184,8 +184,14 @@ static ports_kfs_t tear_inner(void *ctx) {
     return ((tear_state *)ctx)->inner;
 }
 
+static bool tear_refuses(const tear_state *tear, core_str_t name) {
+    if (tear->refusal == PORTS_KFS_OK || name.len != tear->refused.len) return false;
+    return memcmp(name.ptr, tear->refused.ptr, name.len) == 0;
+}
+
 static ports_kfs_err_t tear_read_all(void *ctx, core_str_t name, void *buf, size_t cap, size_t *bytes) {
     ports_kfs_t inner = tear_inner(ctx);
+    if (tear_refuses(ctx, name)) return ((tear_state *)ctx)->refusal;
     return inner.ops->read_all(inner.ctx, name, buf, cap, bytes);
 }
 
@@ -241,5 +247,7 @@ ports_kfs_t tear_port(tear_state *tear, uint32_t arm_before, simfs_fault_t first
     tear->arm_before = arm_before;
     tear->first = first;
     tear->second = second;
+    tear->refused = core_str_from_cstr("");
+    tear->refusal = PORTS_KFS_OK;
     return port;
 }

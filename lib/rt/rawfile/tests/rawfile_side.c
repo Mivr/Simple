@@ -72,13 +72,13 @@ static bool crc_holds(const unsigned char *head, uint64_t length) {
     return load(head + CRC_AT, 4) == side_crc32c(pair, PAIR_BYTES);
 }
 
-static bool whole_at(uint64_t size, uint64_t at, side_record *record) {
-    const unsigned char *head = g_side + at;
+static bool whole_at(uint64_t size, uint64_t start, side_record *record) {
+    const unsigned char *head = g_side + start;
     uint64_t length;
-    if (size - at < SIDE_HEAD_BYTES || memcmp(head, side_magic, MAGIC_BYTES) != 0) return false;
+    if (size - start < SIDE_HEAD_BYTES || memcmp(head, side_magic, MAGIC_BYTES) != 0) return false;
     length = load(head + LENGTH_AT, 8);
-    if (load(head + ZERO_AT, 4) != 0 || length > size - at - SIDE_HEAD_BYTES || !crc_holds(head, length)) return false;
-    record->at = at;
+    if (load(head + ZERO_AT, 4) != 0 || length > size - start - SIDE_HEAD_BYTES || !crc_holds(head, length)) return false;
+    record->start = start;
     record->offset = load(head + OFFSET_AT, 8);
     record->length = length;
     record->file_size = load(head + SIZE_AT, 8);
@@ -88,8 +88,8 @@ static bool whole_at(uint64_t size, uint64_t at, side_record *record) {
 }
 
 static uint64_t next_magic(uint64_t size, uint64_t from) {
-    for (uint64_t at = from; at + MAGIC_BYTES <= size; at++) {
-        if (memcmp(g_side + at, side_magic, MAGIC_BYTES) == 0) return at;
+    for (uint64_t start = from; start + MAGIC_BYTES <= size; start++) {
+        if (memcmp(g_side + start, side_magic, MAGIC_BYTES) == 0) return start;
     }
     return size;
 }
@@ -97,21 +97,21 @@ static uint64_t next_magic(uint64_t size, uint64_t from) {
 bool side_read(ports_kfs_t port, core_str_t side_name, side_walk *walk) {
     ports_kfs_err_t err = read_whole(port, side_name, g_side, &walk->size);
     side_record record;
-    uint64_t at = 0;
+    uint64_t start = 0;
     walk->count = 0;
     walk->skipped = 0;
     walk->present = err != PORTS_KFS_E_NOT_FOUND;
     if (err != PORTS_KFS_OK && err != PORTS_KFS_E_NOT_FOUND) return false;
-    while (at < walk->size) {
+    while (start < walk->size) {
         uint64_t next;
-        if (walk->count < SIDE_RECORDS_MAX && whole_at(walk->size, at, &record)) {
+        if (walk->count < SIDE_RECORDS_MAX && whole_at(walk->size, start, &record)) {
             walk->records[walk->count++] = record;
-            at += SIDE_HEAD_BYTES + record.length;
+            start += SIDE_HEAD_BYTES + record.length;
             continue;
         }
-        next = next_magic(walk->size, at + 1u);
-        walk->skipped += next - at;
-        at = next;
+        next = next_magic(walk->size, start + 1u);
+        walk->skipped += next - start;
+        start = next;
     }
     return true;
 }
@@ -119,7 +119,7 @@ bool side_read(ports_kfs_t port, core_str_t side_name, side_walk *walk) {
 static bool holds_snapshot(const side_record *record, uint64_t offset, uint64_t length) {
     if (record->offset != offset || record->length != length) return false;
     if (length > g_before_size || offset > g_before_size - length) return false;
-    return memcmp(g_side + record->at + SIDE_HEAD_BYTES, g_before + offset, (size_t)length) == 0;
+    return memcmp(g_side + record->start + SIDE_HEAD_BYTES, g_before + offset, (size_t)length) == 0;
 }
 
 uint32_t side_copies(const side_walk *walk, uint64_t offset, uint64_t length) {
@@ -132,7 +132,7 @@ static bool byte_saved(const side_walk *walk, uint64_t position) {
     for (uint32_t index = 0; index < walk->count; index++) {
         const side_record *record = &walk->records[index];
         if (position < record->offset || position - record->offset >= record->length) continue;
-        if (g_side[record->at + SIDE_HEAD_BYTES + (position - record->offset)] == g_before[position]) return true;
+        if (g_side[record->start + SIDE_HEAD_BYTES + (position - record->offset)] == g_before[position]) return true;
     }
     return false;
 }

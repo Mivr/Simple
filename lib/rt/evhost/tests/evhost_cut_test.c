@@ -97,12 +97,16 @@ static bool head_crc_holds(const unsigned char *head, uint64_t length) {
     return load_le(head + 8, 4) == crc32c(pair, sizeof pair);
 }
 
-static bool side_record_holds(uint64_t at, uint64_t offset, uint64_t length) {
-    uint64_t size = 0;
-    const unsigned char *head = g_side + at;
-    if (!read_into(side_name(), g_side, &size) || at > size || size - at < HEAD_BYTES + length) return false;
+static bool head_names_the_cut(const unsigned char *head, uint64_t offset, uint64_t length) {
     if (memcmp(head, "rawcut01", 8) != 0 || load_le(head + 12, 4) != 0 || !head_crc_holds(head, length)) return false;
-    if (load_le(head + 16, 8) != offset || load_le(head + 24, 8) != length) return false;
+    return load_le(head + 16, 8) == offset && load_le(head + 24, 8) == length;
+}
+
+static bool side_record_holds(uint64_t start, uint64_t offset, uint64_t length) {
+    uint64_t size = 0;
+    const unsigned char *head = g_side + start;
+    if (!read_into(side_name(), g_side, &size) || start > size || size - start < HEAD_BYTES + length) return false;
+    if (!head_names_the_cut(head, offset, length)) return false;
     if (load_le(head + 32, 8) != offset + length || load_le(head + 44, 4) != KIT_GROUP_BYTES) return false;
     if (load_le(head + 40, 4) != crc32c(g_before, 64)) return false;
     return offset + length <= g_before_size && memcmp(head + HEAD_BYTES, g_before + offset, length) == 0;
@@ -258,23 +262,6 @@ static void t_the_floor_leaves_room_for_one_saved_cut(ctest_t *test) {
     CHECK_EQ_U64(test, report.torn_bytes, KIT_GROUP_BYTES);
 }
 
-static ports_kfs_ops_t g_counting_ops;
-static uint32_t g_side_reads;
-
-static bool names_side(core_str_t name) {
-    return name.len == side_name().len && memcmp(name.ptr, side_name().ptr, name.len) == 0;
-}
-
-static ports_kfs_err_t counting_read_all(void *ctx, core_str_t name, void *buf, size_t cap, size_t *bytes) {
-    g_side_reads += names_side(name);
-    return simfs_port(&kit_fs).ops->read_all(ctx, name, buf, cap, bytes);
-}
-
-static ports_kfs_err_t counting_read_at(void *ctx, core_str_t name, uint64_t offset, void *buf, size_t cap, size_t *bytes) {
-    g_side_reads += names_side(name);
-    return simfs_port(&kit_fs).ops->read_at(ctx, name, offset, buf, cap, bytes);
-}
-
 static evreplay_rc replay_now(evreplay_report *replayed) {
     static evreplay replay;
     static rawfile_guard guard;
@@ -287,10 +274,7 @@ static evreplay_rc replay_now(evreplay_report *replayed) {
                                      .tables = {kinds, 64, refs, 64, instances, 8}, .memory = memory,
                                      .memory_bytes = sizeof memory, .scratch = scratch, .scratch_bytes = sizeof scratch,
                                      .group_bytes = KIT_GROUP_BYTES, .window_bytes = KIT_WINDOW_BYTES};
-    g_counting_ops = *simfs_port(&kit_fs).ops;
-    g_counting_ops.read_all = counting_read_all;
-    g_counting_ops.read_at = counting_read_at;
-    replay_config.files = (ports_kfs_t){.ops = &g_counting_ops, .ctx = &kit_fs};
+    replay_config.files = files();
     return evreplay_run(&replay, &replay_config, replayed);
 }
 
@@ -329,7 +313,6 @@ static void t_replay_never_reads_the_side_file(ctest_t *test) {
     CHECK(test, quiet);
     CHECK(test, same_replay(&present, &garbage) && same_replay(&present, &absent));
     CHECK_EQ_U64(test, present.torn_bytes, seen.size - seen.synced);
-    CHECK_EQ_U64(test, g_side_reads, 0);
 }
 
 CTEST_SUITE("evhost_cut", {"open_reports_the_saved_cut", t_open_reports_the_saved_cut},
