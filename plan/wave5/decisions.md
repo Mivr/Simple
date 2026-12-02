@@ -38,7 +38,7 @@ changed here and in the work that followed from it.
 |---|---|---|
 | 2026-12-02 | The new binary has no `import` command; the converter of phase 5 covers its one use. Agree or keep it? | Everything; removal of old code is phase 6 |
 | 2026-12-02 | Changing the idle conformance check to allow stored clock ticks (above) | Everything; the check is only run by the lead |
-| 2026-12-02 | Five differences a client could see (`host.md` section 1.1): request bodies capped at 60 KiB instead of 64; the three MCP header values capped at 3,584 bytes together; a call id above 256 bytes refused; an "outcome unknown" answer after 100 seconds without a reply; up to four requests in progress at once. The reviews found none reached by today's clients | Everything |
+| 2026-12-02 | Five differences a client could see (`host.md` section 1.1): request bodies capped at 60 KiB instead of 64; the three MCP header values capped at 3,328 bytes together; a call id above 256 bytes refused; an "outcome unknown" answer after 100 seconds without a reply; up to four requests in progress at once. The reviews found none reached by today's clients | Everything |
 | 2026-12-02 | An operator change at cut-over: every secret sent to an outside service needs a line naming the hosts it may go to; a secret without one is never sent | Everything; it matters only when the new binary is deployed |
 | 2026-12-02 | The extra clock tick the old server pushes right after every writing request is dropped; watchers and connectors react up to one second later | Everything |
 | 2026-12-02 | Whether house style becomes a gate judge or stays a script per repository (`plan/gate-events.md`, section 7) | Everything; it only affects where the check lives |
