@@ -435,3 +435,17 @@ on 2026-12-02 and is frozen. Where nothing more is said, a finding's resolution 
 5. **Finding 5.** Every task of `host.md` and `port.md` names the exact runtime tasks it depends on.
 6. **Finding 6.** Two tasks that edit one catalog directory never run at once; `host.md` orders them.
 7. The partly open first-round findings 15 and 29 are closed by rulings 2 and 1 above.
+
+## T. Found by the lead while merging T524 (the demo counter)
+
+**T1. Arithmetic on a value read from state is checked like an index.** Decision 47 says a value used as an index,
+a size or a count is bounds-checked in code, because a stored, routed or imported record is checked for layout
+only. The worked example of `runtime.md` 4.2 applied that to `counter` and not to the sum: its fold stores the total
+of a stored `counts.added` as given (a test pins `INT64_MAX`), and the handler then computed `total + amount`
+unchecked, a signed overflow, which is undefined behaviour in a pure module that every later author copies. Rule:
+a handler or a fold that computes with a value read from state or from an event checks the operands first, so that
+no signed operation can overflow and no unsigned one can wrap unnoticed, whatever a stored record put there. The
+fuzz target of every module folds stored records with extreme values BEFORE it delivers, not only presets state
+"at the limits". Section 4.2's handler and text are corrected; task T524b fixes the merged module, adds the tests
+`add_to_a_stored_total_past_the_limit_is_refused_full` (both signs, under the sanitizers) and extends the fuzz. The
+port design's checklist for module authors gains this line.

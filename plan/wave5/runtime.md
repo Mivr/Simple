@@ -2580,19 +2580,19 @@ static bool total_fits(int64_t total) {
 
 void counter_on_add(const ev_view *view, const ev_head *head, const counts_add *event, ev_out *out) {
     const counter_totals *totals = counter_read_totals(view);
-    int64_t total;
+    int64_t held;
     (void)head;
     if (totals == NULL) return;
     if (event->counter == 0u || event->counter > COUNTS_COUNTERS) {
         refuse(out, event, COUNTS_REFUSED_UNKNOWN);
         return;
     }
-    total = totals->total[event->counter - 1u] + event->amount;
-    if (!total_fits(total)) {
+    held = totals->total[event->counter - 1u];
+    if (!total_fits(held) || !total_fits(held + event->amount)) {
         refuse(out, event, COUNTS_REFUSED_FULL);
         return;
     }
-    confirm(out, event, total);
+    confirm(out, event, held + event->amount);
 }
 ```
 
@@ -2600,9 +2600,13 @@ The handler checks `counter` against both ends of `total[]` itself, although the
 `1..1000`: `counter` is an index, and a value used as an index, a size or a count is bounds-checked in code
 (decision 47). Ranges protect new input, not memory. A driver input is value-checked at push and an emitted record
 when it is sealed, but a routed record is delivered with `stored` set (layout only), and a record of an imported
-range or one written under an older, wider range reaches handlers and folds the same way. The amount needs no
-check: `int64_t` holds any `int32_t` sum, and `total_fits` bounds the result. Reserved bytes need none: the layout
-check runs on every record.
+range or one written under an older, wider range reaches handlers and folds the same way. The same holds for
+arithmetic (ruling T1): a value read from state was put there by a fold, and a fold applies stored records, so the
+held total is any `int64_t` (a stored `counts.added` may carry `INT64_MAX`) and adding to it unchecked is a signed
+overflow. The handler therefore checks the held total with `total_fits` before it adds; a held total within the
+limit plus any `int32_t` amount cannot overflow, and `total_fits` bounds the result. A counter whose held total is
+outside the limit refuses every addition as full. Reserved bytes need no check: the layout check runs on every
+record.
 
 `src/counter_fold.c`:
 
