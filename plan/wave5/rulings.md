@@ -694,3 +694,10 @@ answered with bytes of another blob.
 **AC4.** The number of tick bindings of the Outside system differs between `host.md` 7.3 and the port design's
 D23. The port designer settles it in the port design's next pass, which is due before phase 3 starts and must
 also take in rulings T to AC.
+
+**AC5.** T517c is accepted as the runtime designer specifies it: at most two blob windows per handler call
+(`EVSTEP_BLOB_WINDOWS`); a third request returns nothing AND the step is refused with the new reason
+`EV_REFUSED_BLOB_WINDOWS` (10); a window lasts until its handler call returns; the same check in replay and in
+the bench kit. The runtime's lock gains the reason in its range line (`1 10`), which the growth check against the
+previous tip will report: that one line is accepted. `host.md` 4.4 follows the runtime's text (the step is
+refused, not only the read).
