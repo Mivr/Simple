@@ -592,3 +592,10 @@ open and is stated: a secret split over several fields in pieces shorter than th
 the only place that sees them: its echo check refuses an answer field that shares such a run with any secret it
 holds for that host, not only one that contains a whole value. The host designer writes it into 4.3 and 4.11
 with the function the driver calls.
+
+**X3. Confirmed choices of T538e.** Each shared run is judged by its own class: 12 bytes for decimal digits, 10
+for hex digits, 8 for anything else. Equality with a whole secret stays a check of its own, since it also covers
+secrets shorter than the minimum. When a value on a secret path is longer than `CRED_VALUE_MAX`, every plain
+field of that answer is refused, so the search stays bounded and nothing is compared against a truncated secret.
+A text can be refused because it shares a run that is not secret in itself (a date or a prefix that the secret
+also contains); that costs a diagnostic text, never a secret, and is accepted.
