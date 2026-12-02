@@ -1,0 +1,63 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "declare",
+    srcs = [
+        "src/declare_check.c",
+        "src/declare_hash.c",
+        "src/declare_kinds.c",
+        "src/declare_read.c",
+        "src/declare_text.c",
+        "src/declare_wire.c",
+    ],
+    headers = [
+        "declare.h",
+        "src/declare_internal.h",
+    ],
+    deps = [
+        "//lib/fmt/jutf8:jutf8",
+        "gate//third_party/mbedtls:mbedtls",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/mod/declare/catalog:catalog",
+        "//lib/mod/endpoints/catalog:catalog",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "kit",
+    srcs = [
+        "tests/examples_front.c",
+        "tests/examples_people.c",
+        "tests/examples_reservations.c",
+        "tests/kit.c",
+    ],
+    headers = [
+        "tests/examples.h",
+        "tests/kit.h",
+    ],
+    deps = [],
+    exported_deps = [":declare"],
+)
+
+c_test(name = "declare_wire_test", srcs = ["tests/declare_wire_test.c"], deps = [":declare", ":kit"])
+
+c_test(name = "declare_caps_test", srcs = ["tests/declare_caps_test.c"], deps = [":declare", ":kit"])
+
+c_test(name = "declare_read_test", srcs = ["tests/declare_read_test.c"], deps = [":declare"])
+
+c_test(name = "declare_check_test", srcs = ["tests/declare_check_test.c"], deps = [":declare", ":kit"])
+
+c_test(name = "declare_hash_test", srcs = ["tests/declare_hash_test.c"], deps = [":declare"])
+
+c_test(
+    name = "declare_examples_test",
+    srcs = ["tests/declare_examples_test.c"],
+    deps = [":declare", ":kit", "//lib/fmt/mcp:mcp"],
+)
+
+c_fuzz(name = "declare_read_fuzz", srcs = ["tests/declare_read_fuzz.c"], deps = [":declare"])
+
+c_fuzz(name = "declare_write_fuzz", srcs = ["tests/declare_write_fuzz.c"], deps = [":declare"])
