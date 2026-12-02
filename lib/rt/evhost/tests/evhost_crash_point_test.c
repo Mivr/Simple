@@ -14,6 +14,7 @@ static void expect_sound(ctest_t *test) {
     CHECK_EQ_U64(test, findings.missing, 0);
     CHECK_EQ_U64(test, findings.undelivered, 0);
     CHECK_EQ_U64(test, findings.doubled, 0);
+    CHECK_EQ_U64(test, findings.effects_doubled, 0);
     CHECK_EQ_U64(test, findings.links_wrong, 0);
     CHECK_EQ_U64(test, findings.unknown_early, 0);
     CHECK_EQ_U64(test, findings.unknown_twice, 0);

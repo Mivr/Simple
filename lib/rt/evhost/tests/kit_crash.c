@@ -80,7 +80,9 @@ static void check_deliveries(uint32_t count, crash_findings *findings) {
             continue;
         }
         if (kit_records[found].offset + kit_records[found].size > seen->synced_end) findings->unsynced++;
-        if (!seen->again && delivered_before(index, seen->system, seen->seq, true)) findings->doubled++;
+        if (seen->again || !delivered_before(index, seen->system, seen->seq, true)) continue;
+        findings->doubled++;
+        if (seen->system == FRONT && seen->kind == DESK_EFFECT) findings->effects_doubled++;
     }
 }
 

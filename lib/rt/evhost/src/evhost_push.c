@@ -21,13 +21,17 @@ static evhost_rc input_check(const evhost *host, const evhost_input *input) {
     return EVHOST_FULL;
 }
 
+static evhost_rc damaged_inbox(evhost *host) {
+    return host->delivering ? EVHOST_DAMAGED : evhost_fail(host, EVHOST_DAMAGED);
+}
+
 evhost_rc evhost_push(evhost *host, const evhost_input *input) {
     evinbox_entry entry;
     evinbox_rc result;
     if (host == NULL || input == NULL) return EVHOST_ARG;
     if (!host->open) return EVHOST_NOT_OPEN;
-    if (input->system >= evplan_system_count(&host->plan)) return EVHOST_ARG;
-    if (input->payload == NULL && input->len > 0) return EVHOST_ARG;
+    if (input->system >= evplan_system_count(&host->plan) || (input->payload == NULL && input->len > 0)) return EVHOST_ARG;
+    if (!evinbox_sound(&host->inboxes[input->system])) return damaged_inbox(host);
     if (host->free_bytes < host->push_mark) return input_check(host, input);
     entry.kind = input->kind;
     entry.len = input->len;

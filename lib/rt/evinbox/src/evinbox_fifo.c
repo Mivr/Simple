@@ -15,16 +15,20 @@ static bool system_limits(const evplan *plan, uint16_t system, uint32_t *cap, ui
     return true;
 }
 
-static bool positions_sound(const evinbox *inbox) {
-    if (inbox->cap % EV_ALIGN != 0 || inbox->cap > EV_MAX_INBOX_BYTES) return false;
-    if (inbox->first > inbox->cap || inbox->end > inbox->cap) return false;
-    return inbox->first % EV_ALIGN == 0 && inbox->end % EV_ALIGN == 0;
+bool evinbox_storage_sound(const evinbox *inbox) {
+    uint32_t cap = 0;
+    uint32_t inputs = 0;
+    if (inbox == NULL || inbox->bytes == NULL) return false;
+    if (!system_limits(inbox->plan, inbox->system, &cap, &inputs)) return false;
+    return inbox->cap == cap && inbox->max_entries == inputs;
 }
 
-bool evinbox_sound(const evinbox *inbox) {
-    if (inbox == NULL || inbox->plan == NULL || inbox->bytes == NULL) return false;
-    if (!positions_sound(inbox)) return false;
-    return inbox->max_entries <= EV_MAX_INBOX_INPUTS && inbox->entries <= inbox->max_entries;
+bool evinbox_fields_sound(const evinbox *inbox) {
+    if (!evinbox_storage_sound(inbox)) return false;
+    if (inbox->first > inbox->cap || inbox->end > inbox->cap) return false;
+    if (inbox->first % EV_ALIGN != 0 || inbox->end % EV_ALIGN != 0) return false;
+    if (inbox->entries > inbox->max_entries) return false;
+    return inbox->entries > 0 || (inbox->first == 0 && inbox->end == 0);
 }
 
 uint64_t evinbox_entry_bytes(uint32_t len) {
@@ -39,16 +43,22 @@ bool evinbox_read_header(const evinbox *inbox, uint32_t offset, evinbox_header *
 
 bool evinbox_front(const evinbox *inbox, evinbox_header *header) {
     uint64_t limit;
-    if (!evinbox_sound(inbox) || inbox->entries == 0) return false;
+    if (!evinbox_fields_sound(inbox) || inbox->entries == 0) return false;
     if (!evinbox_read_header(inbox, inbox->first, header)) return false;
     if (header->kind == 0 || header->zero != 0 || header->len > EV_MAX_PAYLOAD_BYTES) return false;
     limit = inbox->first < inbox->end ? inbox->end : inbox->cap;
     return (uint64_t)inbox->first + evinbox_entry_bytes(header->len) <= limit;
 }
 
+bool evinbox_sound(const evinbox *inbox) {
+    evinbox_header header;
+    if (!evinbox_fields_sound(inbox)) return false;
+    return inbox->entries == 0 || evinbox_front(inbox, &header);
+}
+
 void evinbox_clear(evinbox *inbox) {
     if (inbox == NULL) return;
-    if (evinbox_sound(inbox)) memset(inbox->bytes, 0, inbox->cap);
+    if (evinbox_storage_sound(inbox)) memset(inbox->bytes, 0, inbox->cap);
     inbox->first = 0;
     inbox->end = 0;
     inbox->entries = 0;

@@ -42,4 +42,8 @@ c_test(name = "evinbox_damage_test", srcs = ["tests/evinbox_damage_test.c"] + _K
 
 c_test(name = "evinbox_size_test", srcs = ["tests/evinbox_size_test.c"] + _KIT, deps = _DEPS)
 
+c_test(name = "evinbox_sound_test", srcs = ["tests/evinbox_sound_test.c"] + _KIT, deps = _DEPS)
+
+c_test(name = "evinbox_sound_byte_test", srcs = ["tests/evinbox_sound_byte_test.c"] + _KIT, deps = _DEPS)
+
 c_fuzz(name = "evinbox_fuzz", srcs = ["tests/evinbox_fuzz.c"] + _KIT, deps = _DEPS)

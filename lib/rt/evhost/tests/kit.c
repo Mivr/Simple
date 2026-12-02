@@ -110,7 +110,18 @@ static void remember_delivery(kit_seen *seen, const evhost_delivery *delivery) {
     seen->synced_end = evhost_synced_end(&kit_host);
     seen->fsyncs = simfs_fsyncs(&kit_fs);
     seen->starts = evhost_starts(&kit_host);
+    seen->next_seq = evhost_next_seq(&kit_host, delivery->system);
+    seen->file_end = kit_file_size();
+    seen->selector = evhost_selector(&kit_host, FRONT, "desk.tally");
     seen->open = evhost_is_open(&kit_host);
+    seen->starting = kit_host.starting;
+}
+
+static void damage_then_push(void) {
+    evinbox *inbox = &kit_host.inboxes[FRONT];
+    kit_outlet.damage_inbox = false;
+    inbox->entries = inbox->max_entries + 1u;
+    kit_outlet.pushed = kit_ask(KIT_UNKNOWN_BASE, ACT_QUIET);
 }
 
 static void act_inside(const evhost_delivery *delivery, kit_seen *seen) {
@@ -119,6 +130,7 @@ static void act_inside(const evhost_delivery *delivery, kit_seen *seen) {
         evhost_close(&kit_host);
     }
     if (kit_outlet.check_states) seen->states_folded = kit_states_match();
+    if (kit_outlet.damage_inbox) damage_then_push();
     if (delivery->head.kind != DESK_EFFECT || delivery->system != FRONT) return;
     if (!delivery->again) {
         kit_outlet.effects++;
