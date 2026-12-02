@@ -1,8 +1,8 @@
 # Wave 5 design: the port (phases 3 to 6)
 
-*2026-12-02 · revision 3 · status: design, for review · covers phases 3 to 6 of [plan/wave5.md](../wave5.md) · binds:
-[rulings.md](rulings.md) (sections D, F to P), [runtime.md](runtime.md) version 3 section 12, [host.md](host.md)
-revision 2 section 11, [arguments.md](arguments.md), [inventory.md](inventory.md)*
+*2026-12-02 · revision 4 · status: design, for review · covers phases 3 to 6 of [plan/wave5.md](../wave5.md) · binds:
+[rulings.md](rulings.md) (sections D, F to S), [runtime.md](runtime.md) version 4 sections 12 and 13,
+[host.md](host.md) as merged on 2026-12-02 (sections 7, 10, 11), [arguments.md](arguments.md), [inventory.md](inventory.md)*
 
 This file says how the 17 subsystems of `systems/club` move onto the target runtime, in what order, how each move
 is proven, how the stored data is converted, how the lake is fed and how the old code is removed. It designs no part
@@ -10,10 +10,10 @@ of the runtime or of the host. Appendix A lists each runtime facility used, with
 each requirement on `host.md`. Every count is taken from `inventory.md` (base commit `aa74b42`) or `arguments.md`
 unless the row names another source.
 
-Revision 2 applied the rulings up to K and answered the review findings that name this file. Revision 3 aligns
-it with `host.md` revision 2, `runtime.md` version 3 and rulings M to P: time follows the call's chain (N1), the
-questions of revision 2 are decisions now (N2 to N7), and the host's names are used throughout. The last section
-lists where each item is handled.
+Revision 2 applied the rulings up to K. Revision 3 aligned the file with rulings M to P: time follows the call's
+chain (N1) and the host's names are used. Revision 4 applies rulings Q to S and `review-consistency-2.md`: the
+inbox and step budgets of the four systems (S1), the key fetch as host code (S2), unique module names (S3), exact
+task dependencies (S5), and Front as `host.md` now composes it. The last section lists where each item is handled.
 
 ## 0. What is being moved
 
@@ -49,12 +49,12 @@ In the last column, rulings come before the semicolon and review findings after 
 |---|---|---|---|
 | D1 | Paths | Systems `systems/{venue,money,outside,front}/<subsystem>/<module>`; system-scope modules `systems/<S>/shared/<module>`; system declaration `systems/<S>/system`; foreign catalog `systems/<S>/foreign`; the application `apps/club/app` (declaration, routes, wiring test) and `apps/club/clubd` (binary). `systems/club` is not edited before phase 6 | G8, G9, G12; C14, C22 |
 | D2 | Old and new side by side | No bridge. New systems are built behind their borders; the old binary stays untouched and is the oracle until phase 6 (section 5) | C22 |
-| D3 | Catalogs first | Every catalog of a system, and its foreign catalog, is locked before any module that emits or folds its entries. All Venue, Front `notify` and Money catalogs, and Outside's `sync` catalog, are locked in the first round of phase 4 | the Venue–Money cycle |
-| D4 | Order | Phase 3: `people` and `reservations` (Venue) with the Venue and Front composition. Phase 4: rest of Venue, Front `notify` and key fetch, Money, Outside (section 3) | K7, frame §4 |
+| D3 | Catalogs first | Every catalog of a system, and its foreign catalog, is locked before any module that emits or folds its entries. All Venue, Front `notify` and Money catalogs are locked in the first round of phase 4 | the Venue–Money cycle |
+| D4 | Order | Phase 3: `people` and `reservations` (Venue) with the Venue and Front composition. Phase 4: rest of Venue, Front `notify`, Money, Outside (section 3). The key fetch is host code (`signin.fetch`, host T566), built in phase 2 | K7, frame §4, S2 |
 | D5 | Reads inside a system | A module reads the selectors of its own subsystem and the system-scope selectors of its system, nothing else. A state that another subsystem of the same system reads lives in a system-scope module, folded from its owner's external events; the owner's own modules read it there too, so it is folded once | F1, F2; C5 |
 | D6 | Reads across systems | A copy of another system's state is a system-scope selector over that system's external events arriving on a link. Where the reader needs a computed figure, the owner publishes the figure as an external event computed by its own code. No `copies` directories | F3; C5 |
-| D7 | Shape of a subsystem | A catalog directory (entries, lock, lock test and the tool declaration rows), domain modules (state and handlers), one pure `ask` module per tool group, view modules, and the generic instances of `host.md` (`declare.rows`, `call.unwrap_<n>`; `outcall.queue` where the subsystem calls out; no timer module, ruling P Q5). At most 20 instances, generic ones counted; at most 5 subsystems per system (section 4.5) | K1, K8, F4; C20 |
-| D8 | The request chain | Front's `mcpserve.serve` emits the envelope `call.request_<n>` to system `n`; the subsystem's `call.unwrap_<n>` re-emits it as `call.asked`, one kind per subsystem (raw arguments in the tail); the `ask` module checks the arguments in the old order and emits the typed request, or the closing `<sub>.answered` with the argument error. The domain handler emits facts and then `<sub>.answered`. A read goes from `ask` straight to `answered`. The view renders on `answered` only and emits one `call.reply`. Every typed request and every `answered` starts with `call_request`; every chain ends in exactly one `answered`, which carries the request fields the view prints | G3, G6, K1, K5, N6; C6 |
+| D7 | Shape of a subsystem | A catalog directory (entries, lock, lock test and the tool declaration rows), domain modules (state and handlers), one pure `ask` module per tool group, view modules, and the generic instances of `host.md` (`declare.rows`, `call.unwrap_<n>`; `outcall.queue` where the subsystem calls out; no timer module, ruling P Q5). A tool subsystem of Front itself (`notify`) has no generic instance: its `ask` handles `mcp`'s `call.request_4`, its view emits `mcp`'s `call.reply`, its tool rows are in Front's table (host D36). At most 20 instances, generic ones counted; at most 5 subsystems per system (section 4.5) | K1, K8, F4; C20 |
+| D8 | The request chain | Front's `mcpserve.serve` emits the envelope `call.request_<n>`, routed into system `n`'s foreign kind (host D36); each tool subsystem's `call.unwrap_<n>` keeps its own address and re-emits it as `call.asked`, one kind per subsystem (raw arguments in the tail); the `ask` module checks the arguments in the old order and emits the typed request, or the closing `<sub>.answered` with the argument error. The domain handler emits facts and then `<sub>.answered`. A read goes from `ask` straight to `answered`. The view renders on `answered` only and emits one `call.reply`. Every typed request and every `answered` starts with `call_request`; every chain ends in exactly one `answered`, which carries the request fields the view prints | G3, G6, K1, K5, N6; C6 |
 | D9 | Multi-command tools | What a tool did with several `club_submit` calls becomes one request; the handler reproduces every partial outcome (an email set, then a rename refused) | architecture §12.2 |
 | D10 | Text in events | Text-part sequences and staged lists (`shifts.defaults_staged`) become the tail of one event. Split facts that each answer one command (`pos.item_set`/`pos.item_named`, `cal.event_set`/`cal.event_named`, `wallet.beneficiary_set`/`_named`) stay separate | owner's rule on text parts |
 | D11 | Time | Time follows the chain: a driver input (and `rt.started`) is stamped from the wall clock; a step started by a routed record keeps its origin's `time_us`, so a call carries its admission time in the head of every event of its chain, in every system. Payloads keep a time field only where the time is data; every "when this happened" field goes, and handlers and folds read `head->time_us` instead (section 4.10). Time within a stream is not monotonic and nothing assumes it is. A step whose time is unknown (`INT64_MIN`) sets nothing from it and decides nothing that needs it | N1 (overrides revision 2's D11) |
@@ -66,20 +66,24 @@ In the last column, rulings come before the semicolon and review findings after 
 | D17 | State equivalence | Canonical dumps of the old slices and the new selectors, compared line for line; plus read sweeps | |
 | D18 | Parity | Twin runners in simulation; exact compare of every reply (section 6) | |
 | D19 | Lake | A small C printer that reads committed groups through `rawfile`, and a conversion to Parquet by DuckDB outside the server; no Parquet writer by hand (section 8) | C9, I (port 3); C18 |
-| D20 | `sync` family | A fourth Outside subsystem `sync` holds its `ask` and view; statuses reach it through the system-scope selector `outside.status` | |
+| D20 | `sync` family | A fourth Outside subsystem `sync` holds its `ask` and view; statuses reach it through the system-scope selector `outside.status`, the key fetch's as `signin.fetch_status` with its times from the heads; `sync.run` asks for a key fetch with `signin.fetch_now` (host 3.7) | S2 |
 | D21 | Caller to person | `host.md`'s caller conversation, unchanged (host 3.5, 11.6). The `people` handler answers `caller.ask` and emits `caller.known` and `caller.gone` on every email change; it re-sends the directory after every start, 64 at a time (section 4.3) | G5, J6, N7; C7, M2 |
 | D22 | Mirror inputs | The fed subsystem owns the input kinds (`cal.put_event`, `resv.put`, `sales.put_receipt`, `pos.put_item`, `cardpay.put_sale`, `wallet.put_txn` …). Outside lists them in its foreign catalog and emits them; a route delivers them | runtime §4.6 |
 | D23 | Clock | Each system declares one `clock.tick` input; the clock driver's periodic binding pushes it once a second. No timer module: a due time is compared in `clock.tick` steps. The old extra tick after every writing request is dropped; watchers and connectors react at the next second | G10, N5, P Q5 |
 | D24 | Ported tests | Every old test case of a moved module is ported with its name and its expected strings | |
-| D25 | Large outside answers | Parsed as a walk of bounded steps: the answer body is a blob (`to_blob`), the parse position is state folded from a continuation event, each step emits at most 64 records of a kind (section 4.7) | G11; C16 |
+| D25 | Large outside answers | Parsed as a walk of bounded steps: the answer body is a blob (`to_blob`); the first step is the `outcall.answered` step, each next one a `clock.tick` step (a continuation handled in its own cascade would be a `cascade-cycle`); the parse position is state folded from a continuation event; each step emits at most 64 records of a kind (section 4.7) | G11; C16 |
 | D26 | Outgoing effects | Every connector operation is classified, with its handler for an unknown outcome (section 4.7). An `outcall.request` delivered again is never sent: it comes back as `UNKNOWN` and the same handler applies. Connector arguments stay 56 bytes | J10, J11, M2; M6, M7 |
 | D27 | Order | Nothing relies on an order beyond `runtime.md` §9.1: round robin over systems, and inside a system link and inbox alternate. A copy is not guaranteed to be updated before the next tick | D4, D5, M7; C15 |
 | D28 | Arguments | Checked in the subsystem by `ask` modules, in today's order and with today's texts, through `lib/view/args`. A check that reads state stays where it is today: in `ask` when the old tool looked it up, in the handler when the old event module refused the command. The `ask` module builds the error text and carries it in `answered` | K1–K5; C6, M10 |
 | D29 | Reply size | Each view keeps its tool's text budget (`*_TEXT_BUDGET` = 24,000 in seven tool modules) and its "more" line under the 32,768-byte cap of `lib/view/rows`, so `call.reply` never overflows | C28, J15 |
 | D30 | Task ids | Ranges of ruling H3; one module per task; related tasks share a number told apart by a letter (`T603a`); each lettered task is one module, one worktree, one branch | H3, H4, N2 |
 | D31 | Removal tasks | Each removal task deletes one dependency layer, so the tree builds after every merge (section 9) | N3 |
-| D32 | Phase 3 | 30 tasks (section 11.1), all needed again in phase 4. Ruling N4 accepted 33; three fall away because Front's `http` and `mcp` are one subsystem (no `http` catalog) and library entries need no foreign catalog, so Venue and Front have none before phase 4 | N4, P Q4 |
+| D32 | Phase 3 | 30 tasks (section 11.1), all needed again in phase 4. Ruling N4 accepted 33; Front's `http` catalog (P Q4), its `access` catalog (S2: every host module of Front is in `mcp`) and Front's foreign catalog fall away; Venue's foreign catalog stays, because it lists `call.request_1` and `endpoints.verdict` (host D36) | N4, P Q4, S2 |
 | D33 | Ranges | Each bounded field's range is set from what the old code accepts and may only widen. A value a fold or handler uses as an index, a size or a count is bounds-checked in code, and every module's fuzz target feeds stored payloads to its folds and handlers. Where old data lies outside a range, the range is widened before conversion; data is never changed | M3, O |
+| D34 | Entry names | This file writes entries with the old event family as prefix (`cal.*`, `resv.*`, `sales.*` …) so that each can be found in the old code. In the catalogs an own entry is `<subsystem>.<word>` (`runtime.md` 6.3): where the family is the subsystem's only old event module the family is replaced by the subsystem (`cal.event_set` → `calendar.event_set`, `resv.put` → `reservations.put`, `requests.opened` → `feedback.opened`; `pos.*`, `people.*`, `notify.*`, `invoices.*` unchanged); otherwise the family becomes the first word (`sales.night_figures` → `money.sales_night_figures`, `shifts.row_set` → `staff.shifts_row_set`, `cardpay.sale_set` → `bank.cardpay_sale_set`, `fiscal.device_set` → `books.fiscal_device_set`). Library entries keep their library's name | runtime 6.3 |
+| D35 | One `answered` per view | A subsystem with one view has `<sub>.answered`; one with several has one kind per view (`staff.answered_shifts`, `staff.answered_report`, `staff.answered_records`), each handled by its view alone. The static step bound then counts one `call.reply` per answer path, not one per view | runtime 7.2 |
+| D36 | Module names | A module name is unique within a system, across its subsystems and its system scope. Money's subsystem `money` has modules `sales` and `ledger` (`money.sales`, `money.ledger`), so the Money shared modules are `money.sales_shared` and `money.ledger_shared`. No other system has a subsystem named like itself, so no other shared module can clash; a generic module has one instance per subsystem that lists it, by `runtime.md` 6.1, and no shared module bears a library's name | S3 |
+| D37 | Budgets | Inboxes as `host.md` 7.3 (4 inputs each); step budgets Front 1 MiB and Outside 2 MiB as there, Venue raised to 4 MiB and Money to 8 MiB because the routed envelope's static bound passes 2 MiB (section 4.8) | S1, Q6 |
 
 ## 2. The dependency map
 
@@ -94,14 +98,14 @@ system-scope modules (`systems/<S>/shared/<module>`, name `<system>.<word>`). At
 | Venue | `venue.calendar` | calendar | `cal_event`, `cal_events_between`, `cal_event_series`, `cal_series`, `cal_series_name`, `cal_event_night` | calendar, reservations, staff |
 | Venue | `venue.people` | people | `people_by_email`, `people_exists`, `people_active`, `people_name`, `people_count` | people, reservations, staff, feedback |
 | Venue | `venue.money` | Money's `sales.night_figures`, `fiscal.device_set` (copy, D6) | `sales_night*`, `sales_register`, `sales_row`, `sales_split`, `fiscal_active`, `fiscal_device` | staff |
-| Money | `money.sales` | money (sales facts) | `sales_night`, `sales_night_final`, `sales_nights_between`, `sales_taken_up_to`, `sales_frozen_up_to`, `sales_night_receipts`, `sales_month_register` | money, bank, books |
-| Money | `money.ledger` | money (ledger facts) | `ledger_entry`, `ledger_counts_between` | money, invoices, bank, books |
+| Money | `money.sales_shared` | money (sales facts) | `sales_night`, `sales_night_final`, `sales_nights_between`, `sales_taken_up_to`, `sales_frozen_up_to`, `sales_night_receipts`, `sales_month_register` | money, bank, books |
+| Money | `money.ledger_shared` | money (ledger facts) | `ledger_entry`, `ledger_counts_between` | money, invoices, bank, books |
 | Money | `money.bank` | bank (`payreq`, `cardpay` facts) | `payreq_lookup`, `payreq_status`, `payreq_get`, `cardpay_*` | bank, invoices, books |
 | Money | `money.invoices` | invoices | `invoices_exists`, `invoices_gross_cents`, `invoices_of_request`, `invoices_record`, `invoices_state` and the seven checklist selectors | invoices, bank, books |
 | Money | `money.venue` | Venue's calendar, people and shifts facts (copy) | `cal_event*`, `people_by_email`, `people_exists`, `people_name`, `shifts_events_between`, `shifts_view` | money, bank, invoices, books |
 | Outside | `outside.venue` | Venue's calendar and reservation facts (copy) | `cal_events_between`, `cal_series_list`, `resv_counts`, `resv_next_change`, `resv_record_ids`, `resv_outbound`, `resv_valid` | icash, d1, viva |
 | Outside | `outside.money` | Money's pos change and group facts, `sales.receipt_set`, `sales.taken_up_to`, `cardpay.*`, `wallet.*` marks (copy) | `pos_next_waiting`, `pos_change_*`, `pos_category_*`, `pos_group_is_local`, `sales_open_receipts`, `sales_receipt`, `sales_status_of`, `cardpay_newest_utc`, `wallet_primary` … | icash, viva |
-| Outside | `outside.status` | each connector's status facts; Front's `signin.fetch_status` (copy; Outside's `sync` catalog lists the `signin` library) | each adapter's `status()` | sync |
+| Outside | `outside.status` | each connector's status facts; Front's `signin.fetch_status` (copy; one record when a fetch starts and one when it ends, its time taken from the head, host D32; Outside's `sync` catalog lists the `signin` library) | each adapter's `status()` | sync |
 | Front | `front.people` | Venue's people facts (copy) | `people_name` in `alerttool` | notify |
 
 Inside one subsystem nothing changes in form: `shifts` and `contracts` are both in `staff`; `sales`, `forecast` and
@@ -141,16 +145,16 @@ Inside one subsystem nothing changes in form: `shifts` and `contracts` are both 
 | 24 | Outside `vivasync` | Front `notify` | raise "adapter failing" | as row 4 |
 | 25 | Front `root/app` caller | Venue `people` | by email, count, email check; `PEOPLE_ADD` | `host.md`'s `caller.*` conversation (D21) |
 | 26 | Front `alerttool` | Venue `people` | names | people facts routed to Front; `front.people` |
-| 27 | Front `root/synctool` | Outside, Front `access` | each adapter's status | the view moves to `outside/sync`; Front's `signin.fetch_status` routed to Outside; `outside.status` |
-| 28 | Front `root/app` (sync now) | Outside, Front `access` | `CLUB_SYNC_NOW` | `sync.run` in Outside; `sync.requested` routed to Front for the key fetch |
+| 27 | Front `root/synctool` | Outside, Front `access` (now host `signin.fetch`) | each adapter's status | the view moves to `outside/sync`; Front's `signin.fetch_status` routed to Outside; `outside.status` |
+| 28 | Front `root/app` (sync now) | Outside, Front `access` (now host `signin.fetch`) | `CLUB_SYNC_NOW` | `sync.run` in Outside; `signin.fetch_now` routed to Front's `mcp` (host 3.7) |
 
 ### 2.3 Routes per pair of systems
 
-Host routes (host 7.1) and the port's own:
+Host routes (host 7.1, D36) and the port's own. System numbers: Venue 1, Money 2, Outside 3, Front 4.
 
 | From → to | Entries |
 |---|---|
-| Front → Venue, Money, Outside | `call.request_<n>` of that system (one kind each, G3); `endpoints.verdict`; Front → Venue also `caller.ask`; Front → each raising system `notify.opened`, `notify.rejected`; Front → Outside `signin.fetch_status` |
+| Front → Venue, Money, Outside | `call.request_<n>` of that system and `endpoints.verdict`, each into the target's foreign kind (G3, host D36); Front → Venue also `caller.ask` into `people`'s kind; Front → each raising system `notify.opened`, `notify.rejected`; Front → Outside `signin.fetch_status` |
 | Venue → Front | `call.reply`; `declare.row`; `caller.known`, `caller.gone`, `caller.refused`; people facts; `notify.raise` |
 | Venue → Money | `cal.*`, people and shifts facts listed in rows 5, 6, 8 |
 | Venue → Outside | `cal.*` and `resv.*` facts of rows 15, 16 |
@@ -158,20 +162,21 @@ Host routes (host 7.1) and the port's own:
 | Money → Venue | `sales.night_figures`, `fiscal.device_set` |
 | Money → Outside | facts of rows 19, 20, 22 |
 | Outside → Venue, Money | the owned input kinds of rows 17, 21, 23 |
-| Outside → Front | `call.reply`; `declare.row`; `notify.raise`; `sync.requested` |
+| Outside → Front | `call.reply`; `declare.row`; `notify.raise`; `signin.fetch_now` |
 
-`call.reply` and `declare.row` from many subsystems are many-to-one routes into Front's one kind (`runtime.md`
-§6.4). Front's own `notify` takes `call.request_<front>` without a route. The route table lives in `apps/club/app`
-and grows with each system (section 4.8); it stays under the 256 routes of §12.1.
+`call.reply`, `declare.row` and the `caller.*` answers are many-to-one routes into `mcp`'s kinds (`runtime.md`
+6.4). Front's own `notify` gets no route: its `ask` handles `mcp`'s `call.request_4` (host D36). The route table
+lives in `apps/club/app` and grows with each system (section 4.8); it stays under the 256 routes of `runtime.md`
+12.1.
 
 ## 3. The order of the port
 
 | Step | Phase | What | Needs before it starts |
 |---|---|---|---|
-| 1 | 3 | `people` and `reservations`; the calendar catalog and `venue.calendar` (no calendar module); the Venue and Front composition with `apps/club`; the twin runners; the converter frame and its Venue mapping (calendar, people, reservations); the dumps; the measurement | phase 2 exit |
-| 2 | 4 | Catalog round: every Venue, Front `notify` and Money catalog, Outside's `sync` catalog (`sync.requested`, read by the key fetch), and the foreign catalogs they need | step 1 measured, the lead's go |
+| 1 | 3 | `people` and `reservations`; the calendar catalog and `venue.calendar` (no calendar module); the Venue and Front composition with `apps/club`; the twin runners; the converter frame and its Venue mapping (calendar, people, reservations); the dumps; the measurement | the runtime and host tasks each phase 3 task names (section 11.1), not the whole phase 2 exit |
+| 2 | 4 | Catalog round: every Venue, Front `notify` and Money catalog, and the foreign catalogs they need | step 1 measured, the lead's go |
 | 3 | 4 | Venue: calendar, staff, feedback, `venue.money` | step 2 |
-| 4 | 4 | Front: `notify`, `front.people`, the key fetch | step 2 |
+| 4 | 4 | Front: `notify`, `front.people` | step 2 |
 | 5 | 4 | Money: money, pos, bank, invoices, books | steps 3 and 4 |
 | 6 | 4 | Outside: icash, d1, viva, sync, the full parity | steps 3 and 5; host's HTTPS client, outgoing calls, secrets, blobs |
 | 7 | 5 | Full-size conversion, read sweeps, lake | step 6 |
@@ -194,18 +199,18 @@ logs, and the border check reports no dependency across the system's border othe
 
 | Part | Path | Content |
 |---|---|---|
-| catalog | `systems/<S>/<sub>/catalog/` | entries (fixed part at most 256 bytes, at most one tail), lock file with its range lines (D33), lock test, and the tool declaration rows: each tool's name, title, description, input schema and annotations, byte for byte as today (K4). The rows are the `initial` content of the subsystem's `declare.rows` instance (constant selector `declare.table`, host 11.5). Lists the libraries `call`, `declare`, `endpoints` and those it uses |
+| catalog | `systems/<S>/<sub>/catalog/` | entries (fixed part at most 256 bytes, at most one tail), lock file with its range lines (D33), lock test, and the tool declaration rows: each tool's name, title, description, input schema and annotations, byte for byte as today (K4). The rows are the `initial` content of the subsystem's `declare.rows` instance (constant selector `declare.table`, host 11.5). Lists the libraries `clock`, `call` (`call.asked`, `call.reply`), `declare` (`declare.row`) and those it uses; `call.request_<n>` and `endpoints.verdict` are in the system's foreign catalog (host 7.1, D36). Front's `notify` catalog has no tool rows: they are in Front's table |
 | domain module | `systems/<S>/<sub>/<module>/` | state of one old event module (or a part of it) and its handlers: typed requests, inputs, `clock.tick`, `rt.started`. Emits facts, rejections and `answered`; takes "when" from `head->time_us` (section 4.10); bounds-checks every value it uses as an index, a size or a count (D33) |
 | `ask` | `systems/<S>/<sub>/ask/` (or `ask_<group>`) | handles `call.asked` for its tool rows: reads the raw arguments with `lib/view/args` and the format readers (host 11.3) in the old order, runs the state checks the old tool ran before submitting, emits the typed request or `answered` (bad arguments, refused, or read) |
-| view | `systems/<S>/<sub>/view/` (or `view_<group>`) | handles `answered`: builds the reply text from `answered`, its own subsystem's state and shared selectors, emits one `call.reply` through `rows_prepare` and `rows_fill` (host 11.4) |
-| generic | instances in `systems/<S>/system` | `declare.rows` and `call.unwrap_<n>` (n the system's number) in every tool subsystem; `outcall.queue` in subsystems that call out (host 7.1) |
+| view | `systems/<S>/<sub>/view/` (or `view_<group>`) | handles its own `answered` kind (D35): builds the reply text from `answered`, its own subsystem's state and shared selectors, emits one `call.reply` through `rows_prepare` and `rows_fill` (host 11.4) |
+| generic | instances in `systems/<S>/system` | `declare.rows` and `call.unwrap_<n>` (n the system's number) in every tool subsystem of Venue, Money and Outside; `outcall.queue` in subsystems that call out (host 7.1); none in Front's `notify` (D7) |
 | shared | `systems/<S>/shared/<module>/` | fold-only module, external entries only (D5, D6) |
 
 The chain of one writing call, `people.update`:
 
 ```
 Front step   mcpserve.serve ─▶ call.request_1 (call_request: ticket, starts, address, args_bytes; args tail) ──route──▶
-Venue step   call.request_1 ─▶ call.unwrap_1 ─▶ call.asked ─▶ people/ask ─▶ people.update | people.answered(bad args)
+Venue step   call.request_1 (foreign kind) ─▶ call.unwrap_1 of each tool subsystem; people's keeps it ─▶ call.asked ─▶ people/ask ─▶ people.update | people.answered(bad args)
              people.update ─▶ people/people ─▶ email_set, named, rejected … ─▶ people.answered(outcome, fields)
              people.answered ─▶ people/view ─▶ call.reply ──route──▶ Front (mcpserve.reply)
 ```
@@ -248,7 +253,8 @@ handles it every fact of the call is folded.
 
 5 instances in the subsystem.
 
-**Catalog** `venue.people` (scope 2):
+**Catalog** `venue.people` (scope 2; the subsystem catalog, named `<system>.<subsystem>`, not the shared module of
+the same name, runtime 6.3):
 
 | Entry | Fixed part | Tail | Border |
 |---|---|---|---|
@@ -263,7 +269,7 @@ handles it every fact of the call is folded.
 | `people.answered` | `call_request`, outcome (read, changed, unchanged, refused, bad arguments), reason, person, holder, given flags | the argument error text, or the request's email for an `EMAIL_TAKEN` refusal (G6) | internal |
 | `people.seed_next` | next person index | none | internal |
 | `people.imported_call` | person, toolset, tool | none | internal (converter only, section 7) |
-| listed libraries | `call` (`call.request_1`, `call.asked`, `call.reply`), `declare`, `endpoints`, `caller` (`caller.ask`, `caller.known`, `caller.gone`, `caller.refused`) | | host 3.3 to 3.5, 7.1 |
+| listed libraries | `clock`, `call` (`call.asked`, `call.reply`), `declare` (`declare.row`), `caller` (`caller.ask`, `caller.known`, `caller.gone`, `caller.refused`); `call.request_1` and `endpoints.verdict` are in `systems/venue/foreign` | | host 3.3 to 3.5, 7.1, D36 |
 
 **`ask` rules**, in the old order (arguments.md, people): the unknown-key check over the whole object first, with
 the constant text per action (`unknown argument; the arguments are name and email`, …); then `name` (string,
@@ -359,7 +365,7 @@ arguments.md §5 for the subsystem's actions (§5.1–5.3 easy, otherwise the co
 | staff (4) | `shifts` 1,000, `assign` 1,030, `contracts` 1,300, `labourwatch` 940, `ask_shifts` 800, `ask_labour` 700, `view_shifts` 1,110, `view_report` 1,000, `view_records` 920, `declare.rows`, `call.unwrap_<n>` | 11 | 850 | shifts: list C, X, O; assign, unassign, add, remove X+O, S, M, D; set_defaults N; labour: set_contract X, O, D, S; report, coverage C, X |
 | feedback (5) | `requests` 810, `ask` 560, `view` 770, `declare.rows`, `call.unwrap_<n>` | 5 | 650 | all U; W on texts; M+F36 ids; set_status X+O |
 
-**Money** (5 subsystems; shared `money.sales` 310, `money.ledger` 460, `money.bank` 460, `money.invoices` 660,
+**Money** (5 subsystems; shared `money.sales_shared` 310, `money.ledger_shared` 460, `money.bank` 460, `money.invoices` 660,
 `money.venue` 700)
 
 | Subsystem | Instances (lines) | Count | Catalog | Ask difficulty |
@@ -386,18 +392,19 @@ without a library. No module needs a timer: watches and connectors compare due t
 | viva (3) | `sync` 790, `request` 500, `parse` 1,560, `outcall.queue` | 4 | 150 |
 | sync (4) | `ask` 120, `view` 240, `declare.rows`, `call.unwrap_<n>` | 4 | 300 |
 
-**Front** (3 subsystems, ruling P Q4; shared `front.people` 200)
+**Front** (2 subsystems; shared `front.people` 200). Every host module of Front is in `mcp` (host D9, 7.1), the
+key fetch included (ruling S2), so ruling P's `access` subsystem holds nothing and is not declared.
 
 | Subsystem | Instances | Count | Catalog |
 |---|---|---|---|
-| mcp (1) | `http.route`, `mcpserve.serve`, `mcpserve.reply`, `caller.directory`, `endpoints.table`, `declare.rows` with the Front table (all host) | 6 | 80, plus the Front table `systems/front/mcp/families` 600 |
-| access (2) | `signin.check` (host), `keyfetch` 590 (port: `keysync`'s pacing; the codec `lib/fmt/keyset`, host T537), `outcall.queue` | 3 | 100 |
-| notify (3) | `alerts` 700, `ask` 180, `view` 700, `declare.rows`, `call.unwrap_<n>` | 5 | 260 |
+| mcp (1) | `http.route`, `mcpserve.serve`, `mcpserve.reply`, `caller.directory`, `endpoints.table`, `declare.rows` with the Front table, `signin.check`, `signin.fetch`, `outcall.queue` (all host) | 9 | 80 (lists the ten libraries of host 7.1 and `call.request_1` to `call.request_4`), plus the Front table `systems/front/mcp/families` 600 |
+| notify (2) | `alerts` 700, `ask` 180, `view` 700 (no generic instance, host D36) | 3 | 260 |
 
-The Front table holds the 15 family rows, the 99 action rows in registry order, the old tool names
-(`refuse_old_name`), the server row (name, version, instructions) and the `/mcp` endpoint row, from
-`root/app/src/registry.c` byte for byte (G4). By ruling P Q6 the endpoint is a row: `endpoints.table` holds it and
-`http.route` answers from that table. `host.md` 11.5 still has a constant path; section 12 lists it.
+The Front table holds the 15 family rows, the 99 action rows in registry order (Front's `notify` rows included,
+host D7), the old tool names (`refuse_old_name`), the server row (name, version, instructions) and the `/mcp`
+endpoint row (`/mcp`, `POST`, MCP; host D33, 5.5), from `root/app/src/registry.c` byte for byte (G4).
+`mcpserve.serve`'s open slots 0 to 3 are bound to `mcp`'s `call.request_1` to `call.request_4`; slot 3 reaches
+`notify`'s `ask` without a route.
 
 ### 4.6 Line estimates
 
@@ -405,15 +412,15 @@ Rules, applied per module and summed:
 
 | Part | Rule | Total |
 |---|---|---|
-| domain modules (event, connector, wire) | old code lines − its `ev_type_t` table (to the catalog) − half its header lines (payload structs, to the catalog) − one third of the lines of its files that use `textparts` − the fold moved to a shared module (owners of shared state) − request signing (to host templates) + 150 to 250 lines of glue per module (`runtime.md` §5.2: thunks, rows, emit functions, accessors, descriptor) + 150 per parse walk | 33,870 |
+| domain modules (event, connector, wire) | old code lines − its `ev_type_t` table (to the catalog) − half its header lines (payload structs, to the catalog) − one third of the lines of its files that use `textparts` − the fold moved to a shared module (owners of shared state) − request signing (to host templates) + 150 to 250 lines of glue per module (`runtime.md` 5.2: thunks, rows, emit functions, accessors, descriptor) + 150 per parse walk; without `keysync` and `keywire`, now host code (S2) | 33,280 |
 | `ask` and views (with `rules` and `planner`, which come from `booktool`) | old tool code lines − submit, serve and call files (1,221) − tool tables (1,412, to catalogs) − 4% for helper copies moved to `lib/view/args` + 60 per new module | 29,380 |
 | shared modules | folds moved out of owners 2,460 + new copies of other systems 2,800 | 5,260 |
-| catalogs | 25 lines per entry (struct, rows, lock test) + the tool rows moved; foreign catalogs | 9,770 |
+| catalogs | 25 lines per entry (struct, rows, lock test) + the tool rows moved; foreign catalogs; no Front `access` catalog | 9,670 |
 | composition | 4 system declarations 1,100, `apps/club/app` 450, `apps/club/clubd` 250 | 1,800 |
-| **ported application** | | **about 80,000** |
+| **ported application** | | **about 79,400** |
 
-Against today's 70,386: about 14% more. Gains: submit plumbing, the registry, duplicated helpers and `root/app`,
-`clubd`, `route`, `hub`, `kit` (replaced by host libraries, which are not counted here). Costs: catalogs (9,770) and glue
+Against today's 70,386: about 13% more (79,390; revision 3 had 80,080). Gains: submit plumbing, the registry, duplicated helpers and `root/app`,
+`clubd`, `route`, `hub`, `kit` (replaced by host libraries, which are not counted here). Costs: catalogs (9,670) and glue
 (about 8,500), copies of other systems' state (2,800, today a direct call). The estimate is not a promise: phase 3
 measures `people` and `reservations` and the lead compares before phase 4 (K8).
 
@@ -434,16 +441,17 @@ the deadline) from `outcall.queue`. No operation is "neither".
 | d1 | `RESV_CHANGED`, `RESV_ALL`, `RESV_MISSING`, `EVENTS`, `SERIES`, `CHECK` | read only | retry with the delay | `d1wire_sql.c` (all `SELECT`) |
 | d1 | `PUSH` | deduplicates by key (`INSERT` keyed by the reservation id; `UNIQUE constraint failed: reservations.id` is `UNSURE`; updates guarded by `WHERE id = ? AND status = …`) and can be asked (`CHECK`) | as today's `D1_DONE_UNSURE`: the change goes to the `CHECK` phase before anything else | `d1wire_sql.c`, `d1wire_error.c`, `d1sync_verdict.c` |
 | viva | token call, `SALES`, `WALLETS`, `BENEFICIARIES`, `ACCOUNT_TXNS` | read only | retry | `vivawire.h` |
-| Front key fetch | `FETCH` | read only | retry under `keysync`'s pacing | `keywire.h` |
-| every connector | any `outcall.request` delivered again (`again` set) | not performed | the HTTPS driver never sends it and pushes `outcall.answered` `AGAIN`, which `outcall.queue` reports as `UNKNOWN`; the operation's row above applies | `runtime.md` §9.3, §12.1; host 7.2 |
+| every connector | any `outcall.request` delivered again (`again` set) | not performed | the HTTPS driver never sends it and pushes `outcall.answered` `AGAIN`, which `outcall.queue` reports as `UNKNOWN`; the operation's row above applies | `runtime.md` 9.3, 12.1; host 7.2 |
 
-`Retry-After` stays capped at 3,600 s in every sync module (`ICASH_`, `D1_`, `VIVA_RETRY_AFTER_MAX_S`, `keysync`'s
-`RETRY_AFTER_CAP_S`); `outcall.queue` caps it too (host 11.8). This is the one behaviour change of the connectors:
+The key fetch (`FETCH`, read only) is host code now, `signin.fetch` (host 4.13, ruling S2), with today's pacing.
+
+`Retry-After` stays capped at 3,600 s in every sync module (`ICASH_`, `D1_`, `VIVA_RETRY_AFTER_MAX_S`);
+`outcall.queue` caps it too (host 11.8). This is the one behaviour change of the connectors:
 today a call in flight at a crash is forgotten and sent again by the next tick; now it is handled as above
 (decisions.md, J10, M2).
 
 **Arguments (J11, M7).** Every codec argument stays 56 bytes (`d1_arg_change_t` with `notes_hash` at offset 40,
-`icash_arg_t`, `viva_arg_t`, `keywire_arg_t`), carried in `outcall.want` and `outcall.go` (host 3.8, 11.8). The
+`icash_arg_t`, `viva_arg_t`), carried in `outcall.want` and `outcall.go` (host 3.8, 11.8). The
 pull's reference time stays in `icash_arg_t` and `viva_arg_t` as `now_utc`: it is data that sets the window
 (section 4.10).
 
@@ -453,10 +461,16 @@ pull's reference time stays in `icash_arg_t` and `viva_arg_t` as `now_utc`: it i
 
 - A read operation that returns a page sets `to_blob` (host 11.8, 11.9). Small answers (writes, `CHECK`, the key
   fetch) stay inline.
-- On `outcall.answered {in_blob 1, blob_hash}`, which follows `io.blob_stored`, the parse module emits `<sub>.parse_next {go_seq, blob hash, offset, rows, phase}`. Its
-  state folds the continuation (the parse position, G11). Each `parse_next` step reads the blob through
-  `ev_view_blob`, parses whole records from `offset`, emits at most 64 records of each kind and the next
-  `parse_next`, or at the end `outcall.result` with the counts.
+- On `outcall.answered {in_blob 1, blob_hash}`, which follows `io.blob_stored`, the parse module reads the blob
+  through `ev_view_blob` (installed by `evhost_set_blobs`, `runtime.md` 3.10), parses whole records from the
+  start, emits at most 64 records of each kind and `<sub>.parse_next {go_seq, blob hash, offset, rows, phase}`,
+  which its own state folds (the parse position, G11). No module handles `parse_next`: handling it in the same
+  cascade would be a `cascade-cycle` (`runtime.md` 7.1, finding 22). The walk goes on in the next `clock.tick`
+  steps, one slice of at most 64 records of each kind per tick, and ends with `outcall.result` and the counts.
+  A page of 500 card transactions takes 8 steps, so 7 more seconds than today's one-pass parse (accepted
+  difference 5); a page of 100 items, 2.
+- Mirror input kinds have small tails (the largest is `resv.put`: name 128, phone 32, email 128, notes 1,024 and
+  cancel reason 128 bytes, `resv.h`), so a slice of 64 records stays far below the step budget (section 4.8).
 - A record never spans two steps: `offset` is always the start of an array element. Same blob, same records, same
   order as today's one-pass parse; tests compare the emitted inputs with the old parse output of the same answer.
 
@@ -468,14 +482,47 @@ a template segment (`lib/fmt/cred`, host 4.11).
 
 | Part | Path | Content | Grows |
 |---|---|---|---|
-| system declaration | `systems/<S>/system/` | state objects of every instance and shared module; initial content (`declare.table` = the tool rows); binds (Front: `mcpserve.serve`'s open slots to the `call.request_<n>` of the systems that exist); inputs and outlets as host 7.1 (`clock.tick` everywhere; Front's `http.*`; `outcall.answered`, `io.blob_stored` in, `outcall.request`, `io.blob_*` out where a subsystem calls out); budgets as host 7.3 | once per port step of the system |
-| foreign catalog | `systems/<S>/foreign/` | other systems' external entries the system stores, with lock and lock test | same |
+| system declaration | `systems/<S>/system/` | state objects of every instance and shared module; initial content (`declare.table` = the tool rows); binds (Front: `mcpserve.serve`'s open slots 0 to 3 to `mcp`'s `call.request_1` to `call.request_4`); inputs and outlets as host 7.1 (`clock.tick` everywhere; Front's `http.*`, `signin.issuer`; `outcall.answered`, `io.blob_stored` in, `outcall.request`, `io.blob_*` out where a subsystem calls out, Front's `mcp` included); `inbox_inputs`, `inbox_bytes`, `step_bytes` as below | once per port step of the system |
+| foreign catalog | `systems/<S>/foreign/` | other systems' external entries the system stores, with lock and lock test; in Venue, Money and Outside also `call.request_<n>` and `endpoints.verdict` (host D36) | same |
 | application | `apps/club/app/` | the four systems, the routes of section 2.3 and host 7.1, plan table sizes, `club_wiring_test` (sizes, strict build and bound, a route removed fails) | after each system's step |
 | system numbers | `apps/club/app/` | Venue 1, Money 2, Outside 3, Front 4: Venue's envelope is `call.request_1`, received by `call.unwrap_1` | fixed |
 | binary | `apps/club/clubd/` | `main`: `root_main` (host 4.12, 7.2) with the club application; command line, refusals, exit codes and lines as `clubd` minus `import` | phase 3 |
 | scopes | `tools/evscopes.toml` | the system's lines for the border check (C13), edited by the system declaration task | with the declaration |
 
-Two tasks never edit `tools/evscopes.toml` or `apps/club/app` at once.
+Two tasks never edit `tools/evscopes.toml` or `apps/club/app` at once; section 11 orders them.
+
+**Inboxes and budgets (rulings Q6, S1).** Inboxes are `host.md` 7.3's. Step budgets are host 7.3's for Front and
+Outside; Venue's and Money's are raised, as host 7.3 lets this file do, because the static bound of a routed
+envelope passes 2 MiB:
+
+| System | `inbox_inputs` | `inbox_bytes` | `step_bytes` | Largest start kind and its bound |
+|---|---|---|---|---|
+| Front | 4 | 131,072 | 1,048,576 (host 7.3) | `clock.tick`: host 7.3's 855,376 plus `notify`'s cascade under a resumed `call.request_4` (two answer paths, so two `call.reply`, about 135,000); room 193,120 |
+| Venue | 4 | 4,096 | 4,194,304 (host 7.3: 2,097,152) | routed `call.request_1`: at least 16 + 34 × 65,552 = 2,228,784 (the envelope, 5 `call.asked`, and 28 `call.reply`: 6 `ask` modules and 22 writing actions, D35), plus typed requests, `answered` records and facts; room 1,965,440 for those |
+| Money | 4 | 4,096 | 8,388,608 (host 7.3: 2,097,152) | routed `call.request_2`: at least 16 + 48 × 65,552 = 3,146,512 (the envelope, 5 `call.asked`, 42 `call.reply`: 8 `ask` modules and 34 writing actions), plus requests, `answered` and facts (`books` emits up to 64 records of a kind); room 5,242,016 |
+| Outside | 4 | 196,608 | 2,097,152 (host 7.3) | `clock.tick`: 4 parse slices (at most 64 records of each mirror kind, each record below 1,800 bytes), 3 sync modules and `outcall.queue`s, 8 `declare.row` of `sync`; about 1.1 MB by this estimate. Routed `call.request_3`: 16 + 4 × 65,552 = 262,224 plus `sync`'s small facts |
+
+65,552 is `rec` of an entry with a full tail (`runtime.md` 7.2: `48 + round8(fixed + tail max)`; `call.request_<n>`,
+`call.asked` and `call.reply` all have it). The static bound sums every branch a handler may take, so every
+answer path of a system adds one `call.reply`, whichever action runs. The figures with "at least" are counted from
+inventory §7 (99 actions, 58 writing); the rest depends on tail caps the catalog tasks fix, so each system
+declaration task (T605b, T605e, T616b, T634b, T650b, T676b) reports its system's exact bound from `evplan` and, if
+the bound plus 80 passes the budget, doubles the budget (at most 16 MiB, `EV_MAX_STEP_BYTES`) and recomputes the
+marks below. Venue's and Money's ticks (5 `declare.rows` sending 8 rows each, 1,318,400, plus watches) and
+`rt.started` steps stay well below their budgets.
+
+The marks, by `runtime.md` 3.10 and 8.7 as host 7.3 computes them (block 4,096, slack 8,192, `group_bytes` the
+largest `step_bytes`):
+
+| Value | Club |
+|---|---|
+| `F = (16 + 32,768 + 40 + 8,192) + Σ (step_bytes + 40 + 8,192)` | 41,016 + 1,056,808 + 4,202,536 + 8,396,840 + 2,105,384 = 15,802,584 |
+| `S = F + group_bytes + 40 + 8,192` | 15,802,584 + 8,396,840 = 24,199,424 |
+| `D = Σ inbox_inputs × step_bytes` | 4 × (1,048,576 + 4,194,304 + 8,388,608 + 2,097,152) = 62,914,560 |
+| `P = S + reserve_bytes`, `reserve_bytes = D` | 87,113,984 (83.1 MiB) |
+
+So the club takes new inputs while about 83 MiB are free beyond its file, not host 7.3's 37 MiB; host 7.3, D34 and
+1.2 take these figures when this file is ruled on (section 12).
 
 ### 4.9 Phase 3 measurement
 
@@ -500,8 +547,8 @@ Front's `mcpserve.serve` step, so its `call.request_<n>`, `call.asked`, typed re
 
 | Group | Fields | What happens |
 |---|---|---|
-| kit kinds the host replaces | 6: `club_tick` `now_utc`, `mono_ms`; `club_net_done` `retry_after_s`, `now_utc`; `club_called` `now_utc`; `club_net_wanted` `deadline_ms` | the kinds go: `clock.tick` (`wall_us`), `outcall.result`, the head of the call's chain, `outcall.queue`'s deadline |
-| removed: "when this happened" | 34: keysync `wanted.now_utc`, `started_utc`, `ended_utc`; payreq `requested_utc`, `marked_utc`, `cancelled_utc`; bankbook void `decided_utc`; monthend mark, close, reopen `decided_utc`; recon member, dissolve `decided_utc`; d1 `started.now_utc`, `ended.now_utc`; requests open, edit, status, comment `at`; icash `ended.now_utc`; invoices `seen_utc` and reading, mark, payment `decided_utc`; forecast `made_utc`; ledger `recorded_utc`, `voided_utc`, `counted_utc`; notify `done_utc`, `opened.raised_utc`, `raise.raised_utc`; resv request `at_utc`; contracts approval `decided_utc`; shifts commit `since_utc`; viva `ended.now_utc` | the field leaves the payload; the fold or handler that read it reads `head->time_us` / 1,000,000 (for example `requests` sets `changed_utc` from the head, `d1` its `since_utc`); the converter puts the old value into the head (section 7.2) |
+| kit kinds the host replaces | 6: `club_tick` `now_utc`, `mono_ms`; `club_net_done` `retry_after_s`, `now_utc`; `club_called` `now_utc`; `club_net_wanted` `deadline_ms` | the kinds go: `clock.tick` (its head time; the tick has no time field, host 3.2), `outcall.result`, the head of the call's chain, `outcall.queue`'s deadline |
+| removed: "when this happened" | 34: keysync `wanted.now_utc`, `started_utc`, `ended_utc` (now host `signin.fetch`, which keeps them out too, host D32); payreq `requested_utc`, `marked_utc`, `cancelled_utc`; bankbook void `decided_utc`; monthend mark, close, reopen `decided_utc`; recon member, dissolve `decided_utc`; d1 `started.now_utc`, `ended.now_utc`; requests open, edit, status, comment `at`; icash `ended.now_utc`; invoices `seen_utc` and reading, mark, payment `decided_utc`; forecast `made_utc`; ledger `recorded_utc`, `voided_utc`, `counted_utc`; notify `done_utc`, `opened.raised_utc`, `raise.raised_utc`; resv request `at_utc`; contracts approval `decided_utc`; shifts commit `since_utc`; viva `ended.now_utc` | the field leaves the payload; the fold or handler that read it reads `head->time_us` / 1,000,000 (for example `requests` sets `changed_utc` from the head, `d1` its `since_utc`); the converter puts the old value into the head (section 7.2) |
 | kept: days, nights, months | 41: every `night`, `*_day`, `month_day` and `day` | data: the night or day a record is about |
 | kept: durations | 10: 5 `retry_after_s` (a server's answer), `arrival_min` 2, `reference_months`, `daily_minutes`, `break_minutes`, `minutes` | data |
 | kept: event and shift times | 6: calendar `start_utc`, `end_utc`; frozen `start_utc`, `end_utc`; planned rows `start_utc`, `end_utc` | data: when the event or shift is |
@@ -515,12 +562,12 @@ So 34 fields go and 80 stay as data; the 6 kit fields go with their kinds.
 **Nothing assumes time increases.** Checked in the old code (`grep` of every comparison and difference of a
 time with "now" under `systems/club`, tests excluded):
 
-- Due times and spacing (`icashsync_pick.c`, `vivasync_pick.c`, `d1sync_next.c`, `keysync_pace.c`, the
+- Due times and spacing (`icashsync_pick.c`, `vivasync_pick.c`, `d1sync_next.c`, `keysync_pace.c` (now host code), the
   `GIVE_UP` checks of `icashsync_react.c` and `vivasync_react.c`) are signed comparisons `now >= t + C` or
   `now < t`; `ICASH_CLOCK_BACK_S`, `VIVA_CLOCK_BACK_S` and `keysync_pace`'s `now_utc < since_utc` already treat a
   clock that went back. They stay as they are. The `t` they compare is set only in a step started by a driver
   input of the owner's own system (`clock.tick`, `outcall.answered`), and the comparison runs only in `clock.tick`
-  steps (host D18). A routed step (a `sync.run` call, `sync.requested`) only sets a "wanted" flag.
+  steps (host D18). A routed step (a `sync.run` call; `signin.fetch_now` in Front) only sets a "wanted" flag.
 - `d1sync_next.c`'s `now - since_utc < D1_STALE_S` is signed: a negative difference waits, as today.
 - The watches (`labourwatch`, `payreq`, invoices `watch`, `monthcheck`) compare due times with the tick's time
   only.
@@ -564,7 +611,8 @@ parity oracle until phase 6.
   `app_https_t`. Edits no old code. Keeps the old log it wrote (the synthetic logs of section 7.4). A case may start
   from a seed log.
 - `tools/parity/new/`: runs the same case on `apps/club/app` in `lib/sim/hostsim` (host 8, H11), with
-  `hostsim_quiesce`. A seed log is
+  `hostsim_quiesce`. Callers sign in from phase 3 on: `signin.fetch` (host T566) fetches the keys of `hostsim`'s
+  key fixture (T561) from the scripted HTTPS answer, and the case's callers carry fixture tokens. A seed log is
   converted by `tools/convert` and the new side opens the converted file.
 - Between steps both run to quiescence: every queued input, every routed record and every driver request is
   handled before the next step. The comparison therefore relies on no order between systems (D27).
@@ -615,6 +663,7 @@ and the lead's initials and date. Expected:
 | 2 | `the list of … is not available` and the other "slice not available" texts | a view always has its declared state |
 | 3 | notification numbers when two systems raise in the same second | numbering follows the order Front takes routed records, which `runtime.md` §9.1 does not fix between systems (I port 5, D5) |
 | 4 | a watcher or connector reacts at the next second instead of right after a write | no tick after a write (D23); no text changes |
+| 5 | a pull of a large page ends up to 7 seconds later (one slice of 64 records per tick) | the bounded parse goes on in `clock.tick` steps (4.7); sync status texts change only in their timing |
 
 The client-visible differences of the host (60 KiB bodies, 256-byte ids, the outcome-unknown answer after 100 s,
 four requests at once) are `host.md`'s, section 1.1.
@@ -628,8 +677,9 @@ four requests at once) are `host.md`'s, section 1.1.
 - **Frame** (`tools/convert/frame/`): reads the old log with a vendored reader (header, CRC-32C per record, torn
   tail cut, corruption stops); groups records by `corr`; hands each record to its system's mapping; assigns `seq`
   from 1 per system; writes through `rawfile_open`, `rawfile_put_event`, `rawfile_seal`, `rawfile_put_body`,
-  `rawfile_commit` (`runtime.md` §12.2 R6) to a temporary name: a group with the begun IMPORT mark first, then the
-  converted groups, then a group with the ended IMPORT mark; then it renames. A host refuses a file with a begun
+  `rawfile_commit` (`runtime.md` 12.2 R6) to a temporary name. It creates the file with `import`, so the begun
+  IMPORT mark is part of the write that creates it (ruling Q3); then the converted groups, then a group with the
+  ended IMPORT mark; then it renames. A converter that dies leaves no file or one a host refuses. A host refuses a file with a begun
   mark and no ended mark (`EVHOST_LINKS`, decision 43), so a half-finished conversion is never served. The frame
   copies no raw file bytes into any event (§12.2 R6, ruling O).
 - **Checks.** Every record it writes passes `evcat_layout` and `evcat_values`. A value outside its range stops the
@@ -679,7 +729,7 @@ four requests at once) are `host.md`'s, section 1.1.
 | invoices | 7 | `reading_set`, `corrected` with texts; others same | `text_set` |
 | books/bankbook, recon, fiscal, monthend | 6, 4, 3, 5 | record events with their texts; others same | `text_set` |
 | notify | 4 | `opened`, `done` with the note, `rejected`; their deliveries to the raising system by the routes | `note_set` |
-| icash, d1, viva, access | none stored | none: sync states start empty (D14) | |
+| icash, d1, viva, access | none stored | none: sync states start empty (D14); the key store is host state | |
 
 119 old stored kinds. A mapping task depends on the catalogs of its kinds.
 
@@ -706,10 +756,12 @@ four requests at once) are `host.md`'s, section 1.1.
 
 - **`tools/lake/print/`** (C): `lakeprint <raw file> <marks file>`. Opens the file with `rawfile_open` and
   `read_only`; its visit returns committed groups only, so a torn group is never read and no `seq` it held is ever
-  printed (C18, §12.2 R6). For each EVENT and RECEIVED record whose (system, `seq`) is above the mark of its system it
+  printed (C18, `runtime.md` 12.2 R6). For each EVENT and RECEIVED record whose (system, `seq`) is above the mark of its system it
   prints one tab-separated line: system, kind, `seq`, `cause`, `time_us`, received flag, origin system, origin
-  `seq`, payload as hex. Then it prints the new marks. It never writes the raw file and links nothing but
-  `lib/rt/rawfile` and `lib/io`.
+  `seq`, payload as hex. Then it prints the new marks with the last group's COMMIT (offset, `group_number`, CRC).
+  At its next run it first checks that the last group it printed still ends with that COMMIT and, if not, drops
+  that group's rows from the batch before it is written (a group seen before its COMMIT was synced; decision 33,
+  12.2 R6). It never writes the raw file and links nothing but `lib/rt/rawfile` and `lib/io`.
 - **`tools/lake/parquet/`**: a shell script and one SQL file that run a pinned DuckDB through `uv` on the printed
   lines and write `<lake>/<system>/<kind>/<yyyy-mm-dd UTC>/part-<first seq>-<last seq>.parquet` under a temporary
   name, with each row in the day of its own `time_us` (a batch may hold rows of several days in any order, and
@@ -719,7 +771,8 @@ four requests at once) are `host.md`'s, section 1.1.
   the script; no server target depends on either (checked by a test that queries reverse dependencies).
 - **Tests (printer):** `prints_committed_groups_only`, `a_torn_group_is_never_printed`, `marks_skip_printed_records`,
   `the_raw_file_is_never_written` (simfs write count 0), `an_empty_and_a_64_KB_payload_print`,
-  `received_records_name_their_origin`, `rows_out_of_time_order_go_to_their_own_day`. **Script:** `duckdb_reads_every_column_back`, `a_rerun_after_a_crash_gives_each_row_once`
+  `received_records_name_their_origin`, `rows_out_of_time_order_go_to_their_own_day`,
+  `a_last_group_whose_commit_changed_is_dropped`. **Script:** `duckdb_reads_every_column_back`, `a_rerun_after_a_crash_gives_each_row_once`
   on a small fixture.
 
 ## 9. Removal (phase 6)
@@ -765,14 +818,16 @@ builds; every test passes in both modes; the conformance script passes in manage
 ## 11. Tasks
 
 Ranges of ruling H3. One module per task; a task may also hold the one catalog directory it needs (H4). Several
-tasks share a number, told apart by a letter (D30, N2). "RT" is the runtime's tasks of phase 1 (T510–T529);
-phase 2 tasks are named by their ids in `host.md` section 10 (T530a–T565). The port's range T600–T699 clashes with
-neither. At most four tasks run at once and no two share a path; tasks that edit `tools/evscopes.toml`, a system
-declaration or `apps/club/app` run one at a time.
-
-Host dependencies that every task of a kind has are not repeated in the rows after phase 3: every catalog task
-depends on the library catalogs it lists (T530a–T534d), every `ask` task on T540a–f, every view task on T541,
-every system declaration task on T557 and T558, and on T560 where a subsystem calls out.
+tasks share a number, told apart by a letter (D30, N2). Every row names every task it needs (ruling S5): runtime
+tasks from `runtime.md` version 4 section 13 (T510–T529 with T515a, T515b, T519a, T519b), host tasks from
+`host.md` section 10 (T530a–T566), port tasks from this section. The ranges do not clash. The runtime tasks a kind of
+task needs: a catalog or foreign catalog T511, T512 and T522 (`evdecl`, `evcat`, `evlock.py`); a module T521
+(`evtest`); a system declaration and an application T516 (`evplan`, the wiring check and the bound); a file tool
+T514 (`rawfile`), T519b and T520 where it opens or replays a file. The host tasks: every catalog the library
+catalogs it lists; every `ask` T540a–f; every view T541; every system declaration T557 and T558 (and T560 where a
+subsystem calls out). At most four tasks run at once and no two share a path; tasks that edit
+`tools/evscopes.toml`, a system declaration or `apps/club/app` are chained in the dependencies so they never run at
+once (review finding 9).
 
 ### 11.1 Phase 3 (T600–T609)
 
@@ -780,170 +835,192 @@ every system declaration task on T557 and T558, and on T560 where a subsystem ca
 |---|---|---|---|---|
 | T600a | `tools/parity/case/` | — | `reads_every_step_kind`; `a_bad_line_is_refused_with_its_number`; `captures_and_substitutes`; `transcript_lines_are_stable`; fuzz of the reader | Opus (parser) |
 | T600b | `tools/parity/old/` | T600a | `a_case_runs_on_the_old_app_with_simulated_time`; `same_case_twice_same_transcript`; `writes_golden_tools_list_and_initialize`; `scripted_answers_reach_the_adapter`; `keeps_the_old_log`; `starts_from_a_seed_log` | Opus |
-| T600c | `tools/parity/new/` | T600a, T605f, T606a, T561 | `a_case_runs_on_the_new_app`; `runs_to_quiescence_between_steps`; `starts_from_a_converted_seed`; `same_case_twice_same_transcript` | Opus |
+| T600c | `tools/parity/new/` | T600a, T605f, T606a, T561, T566 | `a_case_runs_on_the_new_app`; `runs_to_quiescence_between_steps`; `starts_from_a_converted_seed`; `a_fixture_token_signs_a_caller_in`; `same_case_twice_same_transcript` | Opus |
 | T600d | `tools/parity/sweep/` | T600b | `writes_the_missing_required_cases`; `writes_every_wrong_type`; `writes_bounds`; `same_schema_same_cases` | Sonnet |
-| T601a | `systems/venue/calendar/catalog/` | RT, T532, T533a, T533b | `lock_matches`; layout and value checks per entry; tool rows equal golden; fuzz of the value check | Sonnet |
-| T601b | `systems/venue/people/catalog/` | RT, T532, T533a, T533b, T534a | as T601a; `call_and_caller_libraries_listed` | Sonnet |
-| T601c | `systems/venue/reservations/catalog/` | RT, T530a, T532, T533a, T533b | as T601a; `texts_of_a_booking_fit_one_tail` | Sonnet |
-| T602a | `systems/venue/shared/calendar/` | T601a | every old `cal_fold` and `cal_select` case; `night_of_an_event_as_before` | Sonnet |
-| T602b | `systems/venue/shared/people/` | T601b | section 4.3 `venue.people` | Sonnet |
-| T603a | `systems/venue/people/people/` | T602b | section 4.3 `people` | Sonnet |
-| T603b | `systems/venue/people/ask/` | T602b, T540a–f | section 4.3 `ask`; the texts of 6.3 it emits | Opus (parser) |
-| T603c | `systems/venue/people/view/` | T602b, T541 | section 4.3 `view`; the texts of 6.3 it emits (people 498, 504, 515, 518) | Sonnet |
-| T604a | `systems/venue/reservations/resv/` | T601c, T602a | every old `resv` fold and react case for website inputs and tick; `text_missing_shows_incomplete`; `unchanged_put_emits_nothing` | Opus (state machine of outbound changes) |
-| T604b | `systems/venue/reservations/change/` | T604a | every old react case of book, update, cancel, reinstate; `taken_table_is_refused_with_the_table` | Sonnet |
-| T604c | `systems/venue/reservations/ask/` | T604a, T602a, T540a–f | every argument case of the old `resvtool` tests; the texts of 6.3 it emits; `event_lookup_runs_before_other_fields` | Opus (parser) |
-| T604d | `systems/venue/reservations/view/` | T604a, T602b, T541 | every reply case of the old `resvtool` tests; the texts of 6.3 it emits | Sonnet |
-| T605a | `systems/venue/system/`, Venue lines of `tools/evscopes.toml` | T602a, T602b, T603a–c, T604a–d, T557, T558 | each instance's `state_bytes`; `call.unwrap_1` and `declare.rows` with the tool rows as initial content; inputs and outlets as host 7.1; a one-system build passes in bench mode | Sonnet |
-| T605b | `systems/front/mcp/catalog/` | T530a, T530b, T531, T532, T533a, T533b, T534a, T534b | lock; the eight libraries of host 7.1 listed | Sonnet |
-| T605c | `systems/front/mcp/families/` | T542, T600b (golden) | `rows_equal_registry_c`; `old_tool_names_as_today`; `the_mcp_endpoint_is_a_row`; `tools_list_and_initialize_equal_golden` once wired | Sonnet |
-| T605d | `systems/front/access/catalog/` | T530a, T530b, T534c, T534d | lock | Sonnet |
-| T605e | `systems/front/system/`, Front lines of `tools/evscopes.toml` | T605b–d, T552 to T559 | as T605a; `mcpserve.serve`'s slots bound to `call.request_1` | Sonnet |
-| T605f | `apps/club/app/` | T605a, T605e | `club_wiring_test`: sizes, strict build and bound, a removed route fails | Sonnet |
-| T605g | `apps/club/clubd/` | T605f, T551 | the start-up refusals and exit codes of `clubd` minus `import`; `serves_people_over_mcp_in_simulation` | Sonnet |
-| T606a | `tools/convert/frame/` | RT | `cuts_a_torn_tail`; `a_corrupt_record_stops`; `seq_starts_at_one_per_system`; `called_becomes_imported_call_per_system`; `deliveries_are_in_a_later_group`; `import_begun_first_and_ended_last`; `a_file_cut_before_the_ended_mark_is_refused_by_a_host`; `every_record_is_value_checked`; `a_value_out_of_range_stops_with_kind_field_and_value`; `head_time_is_the_old_stamp`; `no_raw_file_bytes_in_any_event`; `the_result_replays_same`; `an_unmapped_kind_stops_with_its_id`; `a_crash_at_every_write_point_leaves_no_output` | Opus (file format) |
+| T601a | `systems/venue/calendar/catalog/` | T511, T512, T522; T530a, T532, T533a | `lock_matches`; layout and value checks per entry; tool rows equal golden; fuzz of the value check | Sonnet |
+| T601b | `systems/venue/people/catalog/` | T511, T512, T522; T530a, T532, T533a, T534a | as T601a; `call_and_caller_libraries_listed` | Sonnet |
+| T601c | `systems/venue/reservations/catalog/` | T511, T512, T522; T530a, T532, T533a | as T601a; `texts_of_a_booking_fit_one_tail` | Sonnet |
+| T602a | `systems/venue/shared/calendar/` | T521; T601a | every old `cal_fold` and `cal_select` case; `night_of_an_event_as_before` | Sonnet |
+| T602b | `systems/venue/shared/people/` | T521; T601b | section 4.3 `venue.people` | Sonnet |
+| T603a | `systems/venue/people/people/` | T521; T602b | section 4.3 `people` | Sonnet |
+| T603b | `systems/venue/people/ask/` | T521; T540a–f; T602b | section 4.3 `ask`; the texts of 6.3 it emits | Opus (parser) |
+| T603c | `systems/venue/people/view/` | T521; T541; T602b | section 4.3 `view`; the texts of 6.3 it emits (people 498, 504, 515, 518) | Sonnet |
+| T604a | `systems/venue/reservations/resv/` | T521; T601c, T602a | every old `resv` fold and react case for website inputs and tick; `text_missing_shows_incomplete`; `unchanged_put_emits_nothing` | Opus (state machine of outbound changes) |
+| T604b | `systems/venue/reservations/change/` | T521; T604a | every old react case of book, update, cancel, reinstate; `taken_table_is_refused_with_the_table` | Sonnet |
+| T604c | `systems/venue/reservations/ask/` | T521; T540a–f; T604a, T602a | every argument case of the old `resvtool` tests; the texts of 6.3 it emits; `event_lookup_runs_before_other_fields` | Opus (parser) |
+| T604d | `systems/venue/reservations/view/` | T521; T541; T604a, T602b | every reply case of the old `resvtool` tests; the texts of 6.3 it emits | Sonnet |
+| T605a | `systems/venue/foreign/` | T511, T512, T522; T532, T533b | lock; lists `call.request_1` and `endpoints.verdict` (host D36) | Sonnet |
+| T605b | `systems/venue/system/`, Venue lines of `tools/evscopes.toml` | T516; T557, T558; T602a, T602b, T603a–c, T604a–d, T605a | each instance's `state_bytes`; `call.unwrap_1` and `declare.rows` of each subsystem with the tool rows as initial content; inputs, outlets and budgets of section 4.8; the bound reported (`evplan`) and below `step_bytes`; a one-system build passes in bench mode | Sonnet |
+| T605c | `systems/front/mcp/catalog/` | T511, T512, T522; T530a, T530b, T531, T532, T533a, T533b, T534a, T534b, T534c, T534d | lock; the ten libraries of host 7.1 listed with `call.request_1` to `call.request_4` | Sonnet |
+| T605d | `systems/front/mcp/families/` | T542; T600b (golden) | `rows_equal_registry_c`; `old_tool_names_as_today`; `the_mcp_endpoint_is_a_row`; `tools_list_and_initialize_equal_golden` once wired | Sonnet |
+| T605e | `systems/front/system/`, Front lines of `tools/evscopes.toml` | T516; T552 to T560, T566; T605b, T605c, T605d | as T605b; `mcpserve.serve`'s slot 0 bound to `call.request_1`; `signin.issuer` an input; Front's bound below 1,048,576 | Sonnet |
+| T605f | `apps/club/app/` | T516; T605b, T605e | `club_wiring_test`: sizes, strict build and bound, a removed route fails; the marks of section 4.8 for the systems present | Sonnet |
+| T605g | `apps/club/clubd/` | T551, T561; T605f | the start-up refusals and exit codes of `clubd` minus `import`; `serves_people_over_mcp_in_simulation` with a fixture token | Sonnet |
+| T606a | `tools/convert/frame/` | T512, T514, T519b, T520 | `cuts_a_torn_tail`; `a_corrupt_record_stops`; `seq_starts_at_one_per_system`; `called_becomes_imported_call_per_system`; `deliveries_are_in_a_later_group`; `the_file_is_created_with_the_begun_mark`; `ended_mark_last`; `a_file_cut_before_the_ended_mark_is_refused_by_a_host`; `every_record_is_value_checked`; `a_value_out_of_range_stops_with_kind_field_and_value`; `head_time_is_the_old_stamp`; `no_raw_file_bytes_in_any_event`; `the_result_replays_same`; `an_unmapped_kind_stops_with_its_id`; `a_crash_at_every_write_point_leaves_no_output` | Opus (file format) |
 | T606b | `tools/convert/venue/` (calendar, people, reservations) | T606a, T601a–c, T605f | one test per old kind; `sign_in_rejects_map_to_caller`; text joins and cut sequences; `vendored_layouts_equal_old_headers` | Opus (file format) |
-| T607a | `tools/dump/old/` (frame; calendar, people, reservations) | RT | `an_empty_log_dumps_initial_states`; one line per record; `sync_slices_are_initial` | Sonnet |
-| T607b | `tools/dump/new/` (frame; same subsystems and shared modules) | RT, T602a, T602b, T604a | `an_empty_file_dumps_initial_states`; `old_and_new_dumps_of_the_phase3_seed_are_equal` | Sonnet |
-| T608a | `tools/parity/cases/people/` | T600b–d, T603a–c, T605g | conformance people (lines 1708–1741) and identity (1546–1610) cases; sweeps; string coverage of `peopletool` | Sonnet |
+| T607a | `tools/dump/old/` (frame; calendar, people, reservations) | — (old code only) | `an_empty_log_dumps_initial_states`; one line per record; `sync_slices_are_initial` | Sonnet |
+| T607b | `tools/dump/new/` (frame; same subsystems and the shared modules `venue.calendar`, `venue.people`) | T520; T602a, T602b, T604a, T605f | `an_empty_file_dumps_initial_states`; `old_and_new_dumps_of_the_phase3_seed_are_equal` | Sonnet |
+| T608a | `tools/parity/cases/people/` | T600b–d, T603a–c, T605g | conformance people (lines 1708–1741) and identity (1546–1610) cases, callers signed in with fixture tokens; sweeps; string coverage of `peopletool` | Sonnet |
 | T608b | `tools/parity/cases/reservations/`, creates `plan/wave5/parity.md` | T600b–d, T604a–d, T606b, T605g | conformance reservation cases from a converted seed; sweeps; string coverage of `resvtool` | Sonnet |
 | T609a | `tools/bench/phase3/`, writes `plan/wave5/phase3-measure.md` | T608a, T608b | section 4.9 | Opus |
+
+**Where phase 3 can start, and its order four at a time.** T600a and T607a need nothing and can start now, beside
+runtime round 1. The rest waits for the runtime and host tasks in its row; the last column names the round of
+`runtime.md` 13 or `host.md` 10 whose merge it waits for, besides the port rounds before it.
+
+| Round | Tasks | Waits for |
+|---|---|---|
+| 1 | T600a, T607a | nothing |
+| 2 | T600b | T600a |
+| 3 | T600d, T601a, T601b, T601c | T600b; runtime T511, T512, T522 (runtime round 3); host T530a, T532 (host round 4), T533a, T534a (host round 5) |
+| 4 | T602a, T605a, T605c, T606a | T521 (runtime round 8); T533b (host round 8); T519b, T520 (runtime round 8); every library catalog (host round 8) |
+| 5 | T602b, T604a, T605d | T542 (host round 12) for T605d |
+| 6 | T603a, T603c, T604b, T604d | T541 (host round 9) |
+| 7 | T603b, T604c | T540a–f (host round 11) |
+| 8 | T605b | T557 (host round 14), T558 (host round 15) |
+| 9 | T605e | T552 to T560 (host round 16), T566 (host round 17) |
+| 10 | T605f | T605b, T605e |
+| 11 | T600c, T605g, T606b, T607b | T551 (host round 16), T561 (host round 17) |
+| 12 | T608a, T608b | the runners and both subsystems |
+| 13 | T609a | both case sets |
+
+So 7 of phase 3's 30 tasks (rounds 1 to 3) need nothing past runtime round 3 and host round 5; from round 4 on
+phase 3 follows runtime round 8 and the host rounds, and its composition tasks from T605e on follow host round 17.
 
 ### 11.2 Venue (T610–T629)
 
 | Id | Path | Depends on | Tests by behaviour | Model |
 |---|---|---|---|---|
-| T610a | `systems/venue/staff/catalog/` | T609a (go), T640a, T640e | lock; `staged_defaults_fit_one_tail` | Sonnet |
-| T610b | `systems/venue/feedback/catalog/` | T609a | lock; `a_4096_byte_body_fits` | Sonnet |
-| T611a | `systems/venue/calendar/cal/` | T602a | every old `cal_react*` case; `gap_drops_remove_between_ids`; `full_refuses` | Sonnet |
-| T611b | `systems/venue/calendar/ask/` | T602a | every `caltool` argument case; `presence_rules_run_before_formats` | Opus |
-| T611c | `systems/venue/calendar/view/` | T602a | every `caltool` reply case | Sonnet |
-| T612a | `systems/venue/staff/shifts/` | T610a, T602a, T602b | old `shifts` fold, select and position/default cases; `defaults_set_in_one_request` | Sonnet |
-| T612b | `systems/venue/staff/assign/` | T612a | old row, note and freeze cases | Sonnet |
-| T612c | `systems/venue/staff/ask_shifts/` | T612a | `shifttool` argument cases; the texts of 6.3 it emits | Opus |
-| T612d | `systems/venue/staff/view_shifts/` | T612a | `shifttool` reply cases; the texts of 6.3 it emits, 338 as a module test (unreachable) | Sonnet |
-| T613a | `systems/venue/staff/contracts/` | T610a, T612a | old `contracts` fold and react cases; `approve_emits_planned_rows_then_approved` | Sonnet |
-| T613b | `systems/venue/staff/labourwatch/` | T613a, T614a | old watch cases; `raises_at_most_one_per_tick`; `pending_raise_is_not_repeated`; `a_rejected_raise_is_retried` | Opus |
-| T613c | `systems/venue/staff/ask_labour/` | T613a | `labourtool` argument cases | Opus |
-| T613d | `systems/venue/staff/view_report/` | T613a, T614a | report and coverage cases | Sonnet |
-| T613e | `systems/venue/staff/view_records/` | T613a | contracts, roles, approval, export cases; text 528 | Sonnet |
-| T614a | `systems/venue/shared/money/` | T640a, T640e | one test per copied entry; `night_figures_replace_the_night` | Sonnet |
-| T615a | `systems/venue/feedback/requests/` | T610b, T602b | old `requests` cases; `title_and_body_in_one_request` | Sonnet |
-| T615b | `systems/venue/feedback/ask/` | T615a | `reqtool` argument cases | Opus |
-| T615c | `systems/venue/feedback/view/` | T615a | `reqtool` reply cases; text 2 | Sonnet |
-| T616a | `systems/venue/foreign/` (Money, Front entries) | T640a, T640e, T630a | lock | Sonnet |
-| T616b | `systems/venue/system/` and its scopes | T611a–T616a | as T605a | Sonnet |
-| T616c | `apps/club/app/` (Venue routes) | T616b | `club_wiring_test` | Sonnet |
+| T610a | `systems/venue/staff/catalog/` | T511, T512, T522; T530a, T532, T533a; T609a (go), T640a, T640e | lock; `staged_defaults_fit_one_tail` | Sonnet |
+| T610b | `systems/venue/feedback/catalog/` | T511, T512, T522; T530a, T532, T533a; T609a | lock; `a_4096_byte_body_fits` | Sonnet |
+| T611a | `systems/venue/calendar/cal/` | T521; T602a | every old `cal_react*` case; `gap_drops_remove_between_ids`; `full_refuses` | Sonnet |
+| T611b | `systems/venue/calendar/ask/` | T521; T540a–f; T602a | every `caltool` argument case; `presence_rules_run_before_formats` | Opus |
+| T611c | `systems/venue/calendar/view/` | T521; T541; T602a | every `caltool` reply case | Sonnet |
+| T612a | `systems/venue/staff/shifts/` | T521; T610a, T602a, T602b | old `shifts` fold, select and position/default cases; `defaults_set_in_one_request` | Sonnet |
+| T612b | `systems/venue/staff/assign/` | T521; T612a | old row, note and freeze cases | Sonnet |
+| T612c | `systems/venue/staff/ask_shifts/` | T521; T540a–f; T612a | `shifttool` argument cases; the texts of 6.3 it emits | Opus |
+| T612d | `systems/venue/staff/view_shifts/` | T521; T541; T612a | `shifttool` reply cases; the texts of 6.3 it emits, 338 as a module test (unreachable) | Sonnet |
+| T613a | `systems/venue/staff/contracts/` | T521; T610a, T612a | old `contracts` fold and react cases; `approve_emits_planned_rows_then_approved` | Sonnet |
+| T613b | `systems/venue/staff/labourwatch/` | T521; T613a, T614a | old watch cases; `raises_at_most_one_per_tick`; `pending_raise_is_not_repeated`; `a_rejected_raise_is_retried` | Opus |
+| T613c | `systems/venue/staff/ask_labour/` | T521; T540a–f; T613a | `labourtool` argument cases | Opus |
+| T613d | `systems/venue/staff/view_report/` | T521; T541; T613a, T614a | report and coverage cases | Sonnet |
+| T613e | `systems/venue/staff/view_records/` | T521; T541; T613a | contracts, roles, approval, export cases; text 528 | Sonnet |
+| T614a | `systems/venue/shared/money/` | T521; T616a | one test per copied entry; `night_figures_replace_the_night` | Sonnet |
+| T615a | `systems/venue/feedback/requests/` | T521; T610b, T602b | old `requests` cases; `title_and_body_in_one_request` | Sonnet |
+| T615b | `systems/venue/feedback/ask/` | T521; T540a–f; T615a | `reqtool` argument cases | Opus |
+| T615c | `systems/venue/feedback/view/` | T521; T541; T615a | `reqtool` reply cases; text 2 | Sonnet |
+| T616a | `systems/venue/foreign/` (Money, Front entries) | T511, T512, T522; T605a, T640a, T640e, T630a | lock | Sonnet |
+| T616b | `systems/venue/system/` and its scopes | T516; T557, T558; T611a–T616a, T605e (the `tools/evscopes.toml` chain) | as T605a | Sonnet |
+| T616c | `apps/club/app/` (Venue routes) | T516; T616b | `club_wiring_test` | Sonnet |
 | T617a | `tools/convert/venue/` (feedback, staff) | T610a, T610b, T606b | one test per old kind; staged defaults joined | Sonnet |
 | T617b | `tools/dump/old/` (Venue) | T607a | dumps of the Venue seed | Sonnet |
-| T617c | `tools/dump/new/` (Venue) | T607b, T616b | `old_and_new_dumps_equal` | Sonnet |
-| T618a–d | `tools/parity/cases/{calendar,shifts,labour,feedback}/` (one each) | the family's modules, T616c | transcripts equal; string coverage; the last one runs the Venue border check | Sonnet |
+| T617c | `tools/dump/new/` (Venue) | T520; T607b, T616b | `old_and_new_dumps_equal` | Sonnet |
+| T618a–d | `tools/parity/cases/{calendar,shifts,labour,feedback}/` (one each) | T600b–d, T616c and the family's modules (T611a–c, T612a–d, T613a–e, T615a–c in that order) | transcripts equal; string coverage; the last one runs the Venue border check | Sonnet |
 
 ### 11.3 Front (T630–T639)
 
 | Id | Path | Depends on | Tests by behaviour | Model |
 |---|---|---|---|---|
-| T630a | `systems/front/notify/catalog/` | T609a | lock; `a_raise_from_each_system_validates` | Sonnet |
-| T631a | `systems/front/notify/alerts/` | T630a | old `alerts` cases; `same_kind_and_subject_opens_once`; `cap_2048` | Sonnet |
-| T631b | `systems/front/notify/ask/` | T631a | `alerttool` argument cases | Opus |
-| T631c | `systems/front/notify/view/` | T631a, T632a | `alerttool` reply cases | Sonnet |
-| T632a | `systems/front/shared/people/` | T601b | one test per people entry | Sonnet |
-| T633a | `systems/front/access/keyfetch/` | T605d, T634a, T534c, T537, T560 | old `keysync` cases; `keys_wanted_starts_a_fetch`; `sync_requested_starts_a_fetch`; `status_is_published`; `retry_after_capped_at_3600` | Opus (access) |
-| T634a | `systems/front/foreign/` (people facts, `sync.requested`) | T601b, T670d | lock | Sonnet |
-| T634b | `systems/front/system/` and its scopes | T631a–T634a | as T605a | Sonnet |
-| T634c | `apps/club/app/` (Front routes) | T634b | `club_wiring_test` | Sonnet |
+| T630a | `systems/front/notify/catalog/` | T511, T512, T522; T609a | lock; `a_raise_from_each_system_validates` | Sonnet |
+| T631a | `systems/front/notify/alerts/` | T521; T630a | old `alerts` cases; `same_kind_and_subject_opens_once`; `cap_2048` | Sonnet |
+| T631b | `systems/front/notify/ask/` | T521; T540a–f; T631a | `alerttool` argument cases | Opus |
+| T631c | `systems/front/notify/view/` | T521; T541; T631a, T632a | `alerttool` reply cases | Sonnet |
+| T632a | `systems/front/shared/people/` | T521; T634a | one test per people entry | Sonnet |
+| T634a | `systems/front/foreign/` (Venue's people facts) | T511, T512, T522; T601b | lock | Sonnet |
+| T634b | `systems/front/system/` and its scopes | T516; T631a–c, T632a, T634a, T616b (the `tools/evscopes.toml` chain) | as T605a | Sonnet |
+| T634c | `apps/club/app/` (Front routes) | T516; T634b, T616c (the `apps/club/app` chain) | `club_wiring_test` | Sonnet |
 | T635a | `tools/convert/front/` | T630a, T606a | one test per old kind; `opened_is_delivered_to_the_raiser` | Sonnet |
 | T635b | `tools/dump/old/` (notify) | T607a | dumps | Sonnet |
-| T635c | `tools/dump/new/` (notify) | T607b, T634b | dumps equal | Sonnet |
-| T636a | `tools/parity/cases/notifications/` | T634c, T613b | transcripts equal; a labour finding raised in Venue is listed by Front | Sonnet |
+| T635c | `tools/dump/new/` (notify) | T520; T607b, T634b | dumps equal | Sonnet |
+| T636a | `tools/parity/cases/notifications/` | T600b–d, T634c, T613b | transcripts equal; a labour finding raised in Venue is listed by Front | Sonnet |
 
 ### 11.4 Money (T640–T669)
 
 | Id | Path | Depends on | Tests by behaviour | Model |
 |---|---|---|---|---|
-| T640a–e | `systems/money/{money,pos,bank,invoices,books}/catalog/` (one each) | T609a | lock; money: `night_figures_layout`; books: `fifty_lines_fit_one_request` | Sonnet (money, books: Opus) |
+| T640a–e | `systems/money/{money,pos,bank,invoices,books}/catalog/` (one each) | T511, T512, T522; T530a, T532, T533a; T609a | lock; money: `night_figures_layout`; books: `fifty_lines_fit_one_request` | Sonnet (money, books: Opus) |
 | T641a | `lib/fmt/euro/` | — | the old `invoices_to_euro` cases | Sonnet |
-| T642a–e | `systems/money/shared/{sales,ledger,bank,invoices,venue}/` (one each) | their catalogs; `venue`: T601a, T601b, T610a | old fold and select cases of the folded states; copies: one test per entry | Sonnet |
-| T643a | `systems/money/money/sales/` | T642a | old `sales` cases; `night_figures_follow_each_changed_night` | Opus |
-| T643b | `systems/money/money/forecast/` | T640a | old `forecast` cases | Sonnet |
-| T643c | `systems/money/money/ledger/` | T642b, T642a | old `ledger` cases; `book_till_in_one_request` | Sonnet |
-| T643d | `systems/money/money/ask_money/` | T642a, T642e | `moneytool` argument cases; the texts of 6.3 it emits | Opus |
-| T643e | `systems/money/money/ask_cash/` | T642b | `ledgertool` argument cases; the texts of 6.3 it emits | Opus |
-| T643f–h | `systems/money/money/{view_money,view_cash_books,view_cash_write}/` | the states read | the reply cases of the old tools | Sonnet |
-| T644a | `systems/money/pos/items/` | T640b | old pull, item and group cases | Opus |
-| T644b | `systems/money/pos/changes/` | T644a | old change, category and done/refused cases | Sonnet |
-| T644c | `systems/money/pos/ask/` | T644a | `postool` argument cases | Opus |
-| T644d, e | `systems/money/pos/{view_products,view_categories}/` | T644a | reply cases; the texts of 6.3 they emit | Sonnet |
-| T645a | `systems/money/bank/cardpay/` | T642c, T642a | old `cardpay` cases | Opus |
-| T645b | `systems/money/bank/wallet/` | T640c | old `wallet` cases | Sonnet |
-| T645c | `systems/money/bank/payreq/` | T642c, T642d | old `payreq` cases; pending and retry of raises | Opus |
-| T645d | `systems/money/bank/ask/` | T642c, T642d | `banktool` argument cases; the texts of 6.3 it emits | Opus |
-| T645e, f | `systems/money/bank/{view_card,view_requests}/` | the bank states | reply cases | Sonnet |
-| T646a | `systems/money/invoices/invoices/` | T642d, T642b, T642c | old `invoices` cases | Sonnet |
-| T646b | `systems/money/invoices/watch/` | T642d | old tick cases; pending and retry | Opus |
-| T646c | `systems/money/invoices/ask/` | T642d | `invtool` argument cases | Opus |
-| T646d, e | `systems/money/invoices/{view_list,view_files}/` | T642d | reply cases | Sonnet |
-| T647a–e | `systems/money/books/{bankbook,recon,fiscal,monthend,monthcheck}/` (one each) | T640e and the shared modules read | old cases of each module; `monthcheck`: pending and retry | Sonnet (recon, monthcheck: Opus) |
-| T648a | `systems/money/books/rules/` | T647a, T647b | old candidate, plan and rule cases | Opus |
-| T648b | `systems/money/books/planner/` | T648a | old apply, match, unmatch, void cases; `a_failed_member_stops_with_the_old_words` | Opus |
-| T648c–e | `systems/money/books/{ask_lines,ask_match,ask_close}/` (one each) | the books states | `booktool` and `closetool` argument cases; the texts of 6.3 they emit | Opus |
-| T649a–f | `systems/money/books/{view_lines,view_match,view_status,view_pnl,view_devices,view_export}/` (one each) | the books states | reply cases; the texts of 6.3 they emit | Sonnet |
-| T650a | `systems/money/foreign/` | T601a, T601b, T610a, T630a | lock | Sonnet |
-| T650b | `systems/money/system/` and its scopes | every Money module task | as T605a | Sonnet |
-| T650c | `apps/club/app/` (Money routes) | T650b | `club_wiring_test` | Sonnet |
+| T642a–e | `systems/money/shared/{sales_shared,ledger_shared,bank,invoices,venue}/` (one each) | T521; `sales_shared` and `ledger_shared` T640a, `bank` T640c, `invoices` T640d, `venue` T650a | old fold and select cases of the folded states; copies: one test per entry | Sonnet |
+| T643a | `systems/money/money/sales/` | T521; T642a | old `sales` cases; `night_figures_follow_each_changed_night` | Opus |
+| T643b | `systems/money/money/forecast/` | T521; T640a | old `forecast` cases | Sonnet |
+| T643c | `systems/money/money/ledger/` | T521; T642b, T642a | old `ledger` cases; `book_till_in_one_request` | Sonnet |
+| T643d | `systems/money/money/ask_money/` | T521; T540a–f; T642a, T642e | `moneytool` argument cases; the texts of 6.3 it emits | Opus |
+| T643e | `systems/money/money/ask_cash/` | T521; T540a–f; T642b | `ledgertool` argument cases; the texts of 6.3 it emits | Opus |
+| T643f–h | `systems/money/money/{view_money,view_cash_books,view_cash_write}/` | T521; T541; T642a, T642b, T642e, T643b | the reply cases of the old tools | Sonnet |
+| T644a | `systems/money/pos/items/` | T521; T640b | old pull, item and group cases | Opus |
+| T644b | `systems/money/pos/changes/` | T521; T644a | old change, category and done/refused cases | Sonnet |
+| T644c | `systems/money/pos/ask/` | T521; T540a–f; T644a | `postool` argument cases | Opus |
+| T644d, e | `systems/money/pos/{view_products,view_categories}/` | T521; T541; T644a | reply cases; the texts of 6.3 they emit | Sonnet |
+| T645a | `systems/money/bank/cardpay/` | T521; T642c, T642a | old `cardpay` cases | Opus |
+| T645b | `systems/money/bank/wallet/` | T521; T640c | old `wallet` cases | Sonnet |
+| T645c | `systems/money/bank/payreq/` | T521; T642c, T642d | old `payreq` cases; pending and retry of raises | Opus |
+| T645d | `systems/money/bank/ask/` | T521; T540a–f; T642c, T642d | `banktool` argument cases; the texts of 6.3 it emits | Opus |
+| T645e, f | `systems/money/bank/{view_card,view_requests}/` | T521; T541; T642c, T645b | reply cases | Sonnet |
+| T646a | `systems/money/invoices/invoices/` | T521; T642d, T642b, T642c | old `invoices` cases | Sonnet |
+| T646b | `systems/money/invoices/watch/` | T521; T642d | old tick cases; pending and retry | Opus |
+| T646c | `systems/money/invoices/ask/` | T521; T540a–f; T642d | `invtool` argument cases | Opus |
+| T646d, e | `systems/money/invoices/{view_list,view_files}/` | T521; T541; T642d | reply cases | Sonnet |
+| T647a–e | `systems/money/books/{bankbook,recon,fiscal,monthend,monthcheck}/` (one each) | T521; T640e, T642a–e | old cases of each module; `monthcheck`: pending and retry | Sonnet (recon, monthcheck: Opus) |
+| T648a | `systems/money/books/rules/` | T521; T647a, T647b | old candidate, plan and rule cases | Opus |
+| T648b | `systems/money/books/planner/` | T521; T648a | old apply, match, unmatch, void cases; `a_failed_member_stops_with_the_old_words` | Opus |
+| T648c–e | `systems/money/books/{ask_lines,ask_match,ask_close}/` (one each) | T521; T540a–f; T647a–e, T648a | `booktool` and `closetool` argument cases; the texts of 6.3 they emit | Opus |
+| T649a–f | `systems/money/books/{view_lines,view_match,view_status,view_pnl,view_devices,view_export}/` (one each) | T521; T541; T647a–e, T648a | reply cases; the texts of 6.3 they emit | Sonnet |
+| T650a | `systems/money/foreign/` | T511, T512, T522; T532, T533b; T601a, T601b, T610a, T630a | lock | Sonnet |
+| T650b | `systems/money/system/` and its scopes | T516; T557, T558; T642a–e, T643a–h, T644a–e, T645a–f, T646a–e, T647a–e, T648a–e, T649a–f, T650a, T634b (the `tools/evscopes.toml` chain) | as T605a | Sonnet |
+| T650c | `apps/club/app/` (Money routes) | T516; T650b, T634c (the `apps/club/app` chain) | `club_wiring_test` | Sonnet |
 | T651a | `tools/convert/money/` (money, pos, bank) | T640a–c, T606a | one test per old kind; `night_figures_after_the_last_fact` | Opus |
 | T651b | `tools/convert/books/` (invoices, books) | T640d, T640e, T606a | one test per old kind; text joins | Sonnet |
 | T651c | `tools/dump/old/` (Money) | T607a | dumps | Sonnet |
-| T651d | `tools/dump/new/` (Money) | T607b, T650b | dumps equal | Sonnet |
-| T652a–g | `tools/parity/cases/{money,cash,pos,bank,invoices,books,monthend}/` (one each) | the family's modules, T650c, T636a | transcripts equal; string coverage; the last one runs the Money border check and re-runs the labour cases | Sonnet |
+| T651d | `tools/dump/new/` (Money) | T520; T607b, T650b | dumps equal | Sonnet |
+| T652a–g | `tools/parity/cases/{money,cash,pos,bank,invoices,books,monthend}/` (one each) | T600b–d, T636a, T650c (after every Money module task) | transcripts equal; string coverage; the last one runs the Money border check and re-runs the labour cases | Sonnet |
 
 ### 11.5 Outside (T670–T689)
 
 | Id | Path | Depends on | Tests by behaviour | Model |
 |---|---|---|---|---|
-| T670a–d | `systems/outside/{icash,d1,viva,sync}/catalog/` (one each) | Venue and Money catalogs | lock | Sonnet |
-| T671a | `systems/outside/shared/venue/` | T601a, T601c | `outbound_change_as_resv_outbound`; `ids_and_counts_as_before` | Opus |
-| T671b | `systems/outside/shared/money/` | T640a–c | `next_waiting_as_pos_next_waiting`; `open_receipts_as_before`; `newest_marks_as_before` | Opus |
-| T671c | `systems/outside/shared/status/` | T670a–c, T633a | one test per status entry; `starts_empty_after_rt_started` | Sonnet |
-| T672a | `systems/outside/icash/sync/` | T670a, T671a, T671b, T560 | old `icashsync` cases; `starts_empty`; the unknown-outcome rows of 4.7, `again` included; `a_step_older_than_the_last_is_handled` | Opus |
-| T672b | `systems/outside/icash/request/` | T670a, T671b, T538, T560 | old build cases; `no_secret_in_any_event`; `args_are_56_bytes` | Opus |
-| T672c | `systems/outside/icash/parse_menu/` | T670a, T640b, T548, T560 | old item and group parse cases; `a_page_of_100_items_takes_two_steps`; `same_records_as_one_pass` | Opus (parser) |
-| T672d | `systems/outside/icash/parse_receipts/` | T670a, T640a, T548, T560 | old operation, receipt and survey parse cases; walk tests as T672c | Opus (parser) |
-| T673a–c | `systems/outside/d1/{sync,request,parse}/` (one each) | T670b, T671a, T538, T548, T560 | old `d1sync` and `d1wire` cases; `unknown_push_goes_to_check`; `manage_token_by_template_only`; walk tests | Opus |
-| T674a–c | `systems/outside/viva/{sync,request,parse}/` (one each) | T670c, T671b, T538, T548, T560 | old `vivasync` and `vivawire` cases; `token_never_in_an_event`; walk of 500 transactions | Opus |
-| T675a | `systems/outside/sync/ask/` | T671c | `synctool` argument cases | Opus |
-| T675b | `systems/outside/sync/view/` | T671c | `synctool` reply cases | Sonnet |
-| T676a | `systems/outside/foreign/` | Venue and Money catalogs, T630a | lock | Sonnet |
-| T676b | `systems/outside/system/` and its scopes | every Outside module task, T560 | as T605a | Sonnet |
-| T676c | `apps/club/app/` (Outside routes) | T676b | `club_wiring_test` | Sonnet |
-| T677a–d | `tools/parity/cases/{icash,d1,viva,sync}/` (one each) | T676c | transcripts equal with scripted answers; crash-in-flight cases; canaries absent; d1 re-runs the reservation cases; the last runs the Outside border check | Opus |
-| T678a | `tools/parity/cases/all/` | every phase 4 task | every case file on the whole binary; `tools/list` and `initialize` equal golden; conformance script in managed mode | Opus |
+| T670a–d | `systems/outside/{icash,d1,viva,sync}/catalog/` (one each) | T511, T512, T522; icash, d1, viva: T530a, T530b, T534d; sync: T530a, T532, T533a, T534c; T609a | lock | Sonnet |
+| T671a | `systems/outside/shared/venue/` | T521; T676a | `outbound_change_as_resv_outbound`; `ids_and_counts_as_before` | Opus |
+| T671b | `systems/outside/shared/money/` | T521; T676a | `next_waiting_as_pos_next_waiting`; `open_receipts_as_before`; `newest_marks_as_before` | Opus |
+| T671c | `systems/outside/shared/status/` | T521; T670a–d | one test per status entry; `starts_empty_after_rt_started` | Sonnet |
+| T672a | `systems/outside/icash/sync/` | T521; T560; T670a, T671a, T671b | old `icashsync` cases; `starts_empty`; the unknown-outcome rows of 4.7, `again` included; `a_step_older_than_the_last_is_handled` | Opus |
+| T672b | `systems/outside/icash/request/` | T521; T538, T560; T670a, T671b | old build cases; `no_secret_in_any_event`; `args_are_56_bytes` | Opus |
+| T672c | `systems/outside/icash/parse_menu/` | T521; T560; T670a, T676a | old item and group parse cases; `a_page_of_100_items_takes_two_steps`; `same_records_as_one_pass` | Opus (parser) |
+| T672d | `systems/outside/icash/parse_receipts/` | T521; T560; T670a, T676a | old operation, receipt and survey parse cases; walk tests as T672c | Opus (parser) |
+| T673a–c | `systems/outside/d1/{sync,request,parse}/` (one each) | T521; T538, T560; T670b, T671a, T676a | old `d1sync` and `d1wire` cases; `unknown_push_goes_to_check`; `manage_token_by_template_only`; walk tests | Opus |
+| T674a–c | `systems/outside/viva/{sync,request,parse}/` (one each) | T521; T538, T560; T670c, T671b, T676a | old `vivasync` and `vivawire` cases; `token_never_in_an_event`; walk of 500 transactions | Opus |
+| T675a | `systems/outside/sync/ask/` | T521; T540a–f; T670d, T671c | `synctool` argument cases | Opus |
+| T675b | `systems/outside/sync/view/` | T521; T541; T671c | `synctool` reply cases | Sonnet |
+| T676a | `systems/outside/foreign/` | T511, T512, T522; T532, T533b; T601a, T601c, T640a–c, T630a | lock | Sonnet |
+| T676b | `systems/outside/system/` and its scopes | T516; T557, T558, T560; T671a–c, T672a–d, T673a–c, T674a–c, T675a, T675b, T676a, T650b (the `tools/evscopes.toml` chain) | as T605a | Sonnet |
+| T676c | `apps/club/app/` (Outside routes) | T516; T676b, T650c (the `apps/club/app` chain) | `club_wiring_test` | Sonnet |
+| T677a–d | `tools/parity/cases/{icash,d1,viva,sync}/` (one each) | T600b–d, T676c | transcripts equal with scripted answers; crash-in-flight cases; canaries absent; d1 re-runs the reservation cases; the last runs the Outside border check | Opus |
+| T678a | `tools/parity/cases/all/` | T618a–d, T636a, T652a–g, T677a–d | every case file on the whole binary; `tools/list` and `initialize` equal golden; conformance script in managed mode | Opus |
 
 ### 11.6 Phases 5 and 6 (T690–T699)
 
 | Id | Path | Depends on | Tests by behaviour | Model |
 |---|---|---|---|---|
 | T690a | `tools/loggen/` | T600b | `writes_n_days_of_cases`; `every_write_tool_appears`; `fill_variant_reaches_every_cap`; `same_seed_same_log` | Sonnet |
-| T691a | `tools/convert/check/`, writes `plan/wave5/convert-report.md` | T690a, every convert and dump task | the full-size log converts; every record passes the value check; dumps equal; replay of the converted file is `SAME`; head times per kind (exact, from `club.called`, carried, unknown) | Opus |
+| T691a | `tools/convert/check/`, writes `plan/wave5/convert-report.md` | T606a, T606b, T607a, T607b, T617a–c, T635a–c, T651a–d, T690a | the full-size log converts; every record passes the value check; dumps equal; replay of the converted file is `SAME`; head times per kind (exact, from `club.called`, carried, unknown) | Opus |
 | T692a | `tools/parity/readsweep/` | T691a | every read tool over every id and night, old and new equal | Sonnet |
-| T693a | `tools/lake/print/` | RT | section 8 | Opus (file format) |
+| T693a | `tools/lake/print/` | T514 | section 8 | Opus (file format) |
 | T693b | `tools/lake/parquet/` | T693a | section 8 | Sonnet |
 | T694a | golden files under `tools/parity/golden/`, `tools/dump/golden/`; the tag | T678a, T691a, T692a, the owner | `parity_against_golden_passes`; `dumps_against_golden_pass` | Sonnet |
 | T695a, b; T696a, b; T697a, b; T698a, b; T699a | the deletions of section 9 | the step before | the check of section 9 | Sonnet |
 
-Counts: phase 3 30 tasks; Venue 28; Front 13; Money 65; Outside 27; phases 5 and 6 15. In all 178. No id clashes
-with `host.md` (T530a–T565) or `runtime.md` (T510–T529); every id in a "Depends on" cell is a task of one of the
+Counts: phase 3 30 tasks; Venue 28; Front 12; Money 65; Outside 27; phases 5 and 6 15. In all 177. No id clashes
+with `host.md` (T530a–T566) or `runtime.md` (T510–T529); every id in a "Depends on" cell is a task of one of the
 three files.
 
 ## 12. Open questions for the lead
 
-The seven questions of revision 2 are ruled (N2 to N7, N1 for time) and stand as decisions D11, D21, D23, D30 to
-D32. What `host.md` and `runtime.md` do not give yet:
+The questions of revision 2 are ruled (N1 to N7) and stand as decisions. `host.md` and `runtime.md` version 4 now
+give everything revision 3 listed as missing: the `/mcp` endpoint row (host D33, 5.5, 11.5) and the blob install
+call `evhost_set_blobs` (`runtime.md` 3.10). One figure is not yet theirs:
 
-| # | Missing | Exact requirement | Owner |
+| # | Item | Exact requirement | Owner |
 |---|---|---|---|
-| Q1 | The `/mcp` endpoint row (ruling P Q6). `host.md` 11.5 and 12 Q6 still say "the endpoint path is the constant `/mcp`; there are no endpoint rows" | An endpoint row kind in the declaration wire form (`lib/view/declare`), carrying the path `/mcp` and the server it serves; Front's table (T605c) declares one such row; `endpoints.table` checks it and holds it in `endpoints.rows`; `http.route` routes a request by the path rows of `endpoints.rows`, with today's answers for any other path; with the one row, every byte a client sees is as today | `host.md` |
-| Q2 | The blob install call (ruling P Q1: `runtime.md` adds it). Version 3 promises "one new `evhost` call" but does not declare it | `typedef const unsigned char *(*evhost_blob_fn)(void *context, const unsigned char *hash, uint32_t *bytes);` and `void evhost_set_blobs(evhost *host, evhost_blob_fn window, void *context);`, called before `evhost_open`; `ev_view_blob` returns NULL for a hash not named in the handled event. Without it the parse walks of section 4.7 (T672c, T672d, T673c, T674c) cannot read a blob | `runtime.md` |
+| Q1 | The club's step budgets and free-space marks. Host 7.3 gives Venue and Money 2,097,152 bytes per step and computes `D` = 29,360,128 and `P` = 38,879,488 (about 37 MiB, also in host D34 and 1.2) | Venue `step_bytes` 4,194,304 and Money 8,388,608 (section 4.8, D37); with them `F` = 15,802,584, `S` = 24,199,424, `D` = `reserve_bytes` = 62,914,560, `P` = 87,113,984 (83.1 MiB), and the operator line of host 1.2 says about 83 MiB; if T605b or T650b measure a larger bound, the doubled budget and its marks | `host.md` 7.3, D34, 1.2, once the lead accepts D37 |
 
 ## Appendix A. What this plan uses from `runtime.md` and `host.md`
 
@@ -958,19 +1035,22 @@ D32. What `host.md` and `runtime.md` do not give yet:
 | read rule: state as of the event before; breadth first | `answered` last (4.1); the caller answer | decision 1, §5.4; §12.2 R4 |
 | emit limits: fixed part ≤ 256, event ≤ 65,536, `most` ≤ 64 per kind per call | the directory re-send (4.3); the bounded parse (4.7) | §12.1; §12.2 R9 |
 | scratch | `ask` modules (the JSON arena of `lib/view/args`), parse modules | decision 15 |
-| blobs (`ev_view_blob`) | parse walks of large answers | decision 16; the install call is missing (section 12, Q2) |
+| blobs (`ev_view_blob`, installed by `evhost_set_blobs` before the open; only a hash named in the handled payload) | parse walks of large answers | decision 16; 3.10; 12.1 "blobs" |
 | library catalogs, generic instances, open slots and binds, fan-in, many-to-one routes | `declare.rows`, `call.unwrap_<n>`, `outcall.queue`; `call.asked`, `call.reply`, `declare.row`, `caller.*`, `clock.tick` | §6.1–§6.4, §4.7, decision 35 |
 | system-scope selectors (fold only, external kinds, ≤ 8 per system, not a subsystem) | section 2.1 | §6.5, decision 40; §12.2 R2 |
 | constant selectors, initial content | `declare.table` of every tool subsystem; the Front table | §6.6, decision 41 |
-| foreign catalogs | `systems/<S>/foreign` | decision 5, §4.6 |
+| foreign catalogs | `systems/<S>/foreign`, also holding `call.request_<n>` and `endpoints.verdict` (host D36) | decision 5, 6.3, 4.6 |
+| inbox capped by inputs and bytes; free-space marks `F`, `S`, `P`; drain bound `D = Σ inbox_inputs × step_bytes` | section 4.8 budgets | decision 31, 3.13, 8.7; 12.1 "inbox"; 12.2 "free space" |
+| the static step bound: `rec = 48 + round8(fixed + tail max)`, the cascade sum, routed +16, `step-budget-exceeded`, `inbox-too-small`; no cycles | section 4.8 budgets; the parse walk goes on in ticks (4.7) | 7.1 findings 22 to 24; 7.2 |
+| names: system module `<subsystem>.<word>`, system-scope module `<system>.<word>`, own entry `<subsystem>.<word>` | D34, D36 | 6.3; 6.7 |
 | routes: one to one, one to many, many to one, into an own kind; ≤ 256 | section 2.3 | §6.4 |
 | `rt.started` (payload `starts`), stamped from the wall clock | sync resets (D14), the directory re-send, `declare.rows` | decision 42; §12.2 R5; ruling O |
 | `rt.step_refused` | a defect; Front answers through the refusal outlet (H14) | §9.4 |
 | outlets delivered at least once; `evhost_delivery {system, again, head, payload}`; a redelivered effect is never performed and gets its unknown-outcome result | connectors: `again` → `UNKNOWN` (4.7) | decision 27, §9.3; §12.1 "outlets", "redelivered effects" |
 | input order: round robin over systems; link and inbox alternate inside a system, inbox first after open; nothing more | parity quiescence; nothing else (D27) | decision 38, §9.1; §12.1 |
 | time: one stamp per step; driver inputs and `rt.started` read the wall clock; a routed step keeps its origin's stamp; not monotonic; `INT64_MIN` unknown | D11, section 4.10; converter head times | decision 10; §12.1 "time"; §12.2 R8 |
-| `rawfile` offline: read-only visit of committed groups; writing a new file; no raw file bytes in an event | dumps, lake, converter | §12.2 R6, decision 33 |
-| imported range: begun IMPORT mark, converted groups, ended mark; a host refuses an unfinished import; nothing of it routed or redelivered; `evcat_layout` and `evcat_values` on every record; head time from the old stamp; deliveries in a later group | converter (7.1, 7.2) | decision 43, §10.3; §12.2 "converted files", R3, R8 |
+| `rawfile` offline: read-only visit of committed groups; writing a new file; no raw file bytes in an event; a last group seen before its COMMIT was synced is checked again | dumps, lake, converter | 12.2 R6, decision 33 |
+| imported range: the file created with `import` (begun IMPORT mark in the creating write), converted groups, ended mark; a host refuses an unfinished import; nothing of it routed or redelivered; `evcat_layout` and `evcat_values` on every record; head time from the old stamp; deliveries in a later group | converter (7.1, 7.2) | decision 43, §10.3; §12.2 "converted files", R3, R8 |
 | `imported_call` in a subsystem catalog | `people.`, `money.`, `notify.imported_call` | §12.2 |
 | `evreplay_run` `fold_only`, `evreplay_selector`, `evreplay_state` | `tools/dump/new` | §12.2 R7 |
 | `evtest` bench; tests link modules of their own subsystem | every module test | §3.12; §12.2 |
@@ -986,22 +1066,24 @@ revision 2, kept so that `host.md` 11.10 still points at them), with the section
 |---|---|---|---|
 | H1 | The envelope: one kind per target system, routed only there; ticket, start count, address, argument bytes; the arguments object as `strip_action` leaves it, nothing checked or converted (K2) | 11.1, 3.3: `call.request_<n>` with `call_request {call_ticket ticket; uint64_t starts; call_address address; uint32_t args_bytes;}`; the admission time is the head's `time_us` (D32 there, ruling P Q7) | D8, 4.1, 4.3 |
 | H2 | `call.asked`: same fixed part and tail, one kind per subsystem; an envelope of another address or an earlier start dropped | 11.1, 3.3: `call.unwrap_<n>` (one instance per tool subsystem) | D8, 4.1 |
-| H3 | Declarations: tool rows byte for byte, not driving checks; families, actions, old names, server row and the `/mcp` endpoint row in Front's table; `tools/list` and `initialize` byte-identical | 11.5, 3.4, 4.7: `declare_tool`, `declare_table`, `declare.rows` with constant selector `declare.table`, `declare.row`, `endpoints.table`, `endpoints.verdict`. **Not provided:** the endpoint row (section 12, Q1) | 4.1, 4.5 (Front), T605c |
+| H3 | Declarations: tool rows byte for byte, not driving checks; families, actions, old names, server row and the `/mcp` endpoint row in Front's table; `tools/list` and `initialize` byte-identical | 11.5, 3.4, 4.7: `declare_tool`, `declare_table`, `declare.rows` with constant selector `declare.table`, `declare.row`, `endpoints.table`, `endpoints.verdict`. `endpoints.rows`; the endpoint row `/mcp`, `POST`, MCP (D33, 5.5) | 4.1, 4.5 (Front), T605d |
 | H4 | Replies: one per call, routed many-to-one to Front, rendered to today's text; the view keeps its budget | 11.4, 11.2, 4.6: `call.reply` through `rows_prepare` and `rows_fill`, text cap 32,768 | D29, 4.1 |
 | H5 | The caller conversation, compared like `people_by_email`, the name `caller.c` computes, the refusal texts and order of `caller.c` | 11.6, 3.5, 4.8: `caller.ask`, `caller.known`, `caller.gone`, `caller.refused` (reasons 1 to 3, with the email); the re-send in steps of 64 (N7); 256 directory entries | D21, 4.3 |
-| H6 | Clock: one `clock.tick` a second into each system that declares it; no timer | 11.7, 3.2: `clock.tick {wall_us, missed}`, library `clock`; due times compared on ticks; no extra tick (N5) | D23, 4.10 |
+| H6 | Clock: one `clock.tick` a second into each system that declares it; no timer | 11.7, 3.2: `clock.tick {missed}`, its time in the head, library `clock`; due times compared on ticks; no extra tick (N5) | D23, 4.10 |
 | H7 | Outgoing calls: 56 argument bytes; old outcomes plus `UNKNOWN` and `LOST`; one call in flight per service; `Retry-After` ≤ 3,600 s; `attempts_max` 1; an "again" delivery never sent | 11.8, 3.8, 7.2: `outcall.want`, `go`, `result`, `done`, `request`, `answered`; `outcall.queue`; outcomes 0 to 8, `UNKNOWN` 9, `LOST` 10; the HTTPS driver's `AGAIN` | D26, 4.7 |
 | H8 | Credentials: icash HMAC and login capture; d1 bearer and manage token; viva Basic and OAuth capture; secrets bound to hosts | 4.11 (`lib/fmt/cred`), `lib/drv/secrets`; `<NAME>_HOSTS` lines (ruling P Q8) | 4.7 |
-| H9 | Blobs: a body stored as a blob, named in the answer, read with `ev_view_blob` | 11.9, 3.8: `to_blob`, `outcall.answered {in_blob, blob_hash}` after `io.blob_stored`. **Not provided:** the install call, which `runtime.md` must declare (section 12, Q2) | D25, 4.7 |
-| H10 | Key fetch: its status routed Front → Outside; keys wanted and fetched; the `keywire` codec for `keyfetch` | 3.7, 2.3: `signin.fetch_status`, `signin.keys_wanted`, `signin.keys_fetched`; `lib/fmt/keyset` (T537) with the 656-byte record pinned (ruling P Q12) | 4.5 (Front), T633a |
-| H11 | Simulation: simulated clock, socket input, scripted HTTPS answers, crash and restart, run to quiescence, exchange count | 8: `lib/sim/hostsim`, `hostsim_quiesce` (T561) | 6.1, T600c |
+| H9 | Blobs: a body stored as a blob, named in the answer, read with `ev_view_blob` | 11.9, 3.8: `to_blob`, `outcall.answered {in_blob, blob_hash}` after `io.blob_stored`; `ev_view_blob` through `evhost_set_blobs` (`runtime.md` 3.10) | D25, 4.7 |
+| H10 | Key fetch: its status routed Front → Outside, with its times; a way for `sync.run` to ask for a fetch | 3.7, 4.13, 7.1: the key fetch is `signin.fetch` (T566) in Front's `mcp` (ruling S2); `signin.fetch_status` (no time field: the heads carry the times), `signin.fetch_now` from Outside | D20, 2.1, 4.5 (Front) |
+| H11 | Simulation: simulated clock, socket input, scripted HTTPS answers, crash and restart, run to quiescence, exchange count, callers that sign in | 8: `lib/sim/hostsim`, `hostsim_quiesce`, the key fixture (T561) | 6.1, T600c, T608a |
 | H12 | Binary: a root that `apps/club/clubd` calls; command line, refusals, exit codes and lines as `clubd` minus `import` | 4.12, 7.2: `root_main` (T551) | 4.8, T605g |
 | H13 | Argument readers: one per format of `arguments.md` §3.3, differing copies kept; unknown-key rules; error texts; validity functions for F22, F27, F39 | 11.3, 4.9: `lib/view/args`, `argday`, `argnum`, `argtext`, `argcode`, `argpick` (T540a–f); `argcode_iban_valid`, `argcode_eik_valid`, `argtext_wallet_id_valid`; scratch `{arena[262144]; text[4096]}` | D15, D28, 4.3 |
 | H14 | A refused step that handled an envelope answered by Front | 11.2, 6.4 | 6.4 |
 
-Other host facts this plan relies on: Front is `mcp`, `access`, `notify` (ruling P Q4; host D9); inputs, outlets
-and routes per system (host 7.1); budgets (host 7.3: Venue and Money inbox 65,536 and step 512 KiB, Outside
-655,360, Front 393,216); what each driver does with an "again" delivery (host 7.2).
+Other host facts this plan relies on: Front is `mcp` and `notify`, every host module in `mcp` (host D9, ruling S2),
+Front's own tool subsystem without `unwrap` (host D36); inputs, outlets and routes per system (host 7.1); inboxes
+and budgets (host 7.3: `inbox_inputs` 4 in every system; `inbox_bytes` Front 131,072, Outside 196,608, Venue and
+Money 4,096; `step_bytes` Front 1,048,576, the others 2,097,152, of which this file raises Venue's and Money's,
+section 4.8); what each driver does with an "again" delivery (host 7.2).
 
 ## Appendix B. Known defects carried over unchanged
 
@@ -1027,7 +1109,32 @@ Listed so that nobody fixes them inside the port.
 
 ## Changes in this revision
 
-Revision 3 (alignment with `host.md` revision 2, `runtime.md` version 3, rulings M to P):
+Revision 4 (rulings Q to S, `review-consistency-2.md`, `runtime.md` version 4, `host.md` as merged on 2026-12-02):
+
+| Ruling or finding | Where it is handled now |
+|---|---|
+| S1, Q6 (inbox figures; only numbers that exist) | D37; section 4.8 (inbox and budget table, bounds, marks); A.2 closing note cites host 7.3's real figures; section 12, Q1 |
+| S1 check of step bounds | section 4.8: Front holds at 1 MiB, Outside at 2 MiB; Venue (at least 2,228,784) and Money (at least 3,146,512) pass 2 MiB on a routed envelope and are raised to 4 MiB and 8 MiB; D35 (one `answered` per view) keeps the bound to one reply per answer path |
+| Bound and cycles: the parse continuation | D25, section 4.7: `parse_next` is folded, not handled (a handler would be a `cascade-cycle`); the walk goes on in `clock.tick` steps; accepted difference 5 |
+| S2 (key fetch is host code) | D4, D20; sections 2.1, 2.2 rows 27–28, 2.3, 4.5 (Front), 4.7, 4.10; port's `keyfetch` and T633a dropped; Front's `access` subsystem and catalog (T605d of revision 3) dropped; `signin.fetch_now` replaces `sync.requested`; T600c, T605g, T608a sign callers in with `hostsim`'s key fixture |
+| S3 (module names unique in a system) | D36: `money.sales` → `money.sales_shared`, `money.ledger` → `money.ledger_shared` (2.1, 4.5, T642a–e); every system checked |
+| S5 (exact dependencies) | section 11: every row names runtime (T510–T529) and host (T530a–T566) tasks; where phase 3 can start and its 13 rounds four at a time |
+| Review finding 1 | section 4.8 states `inbox_inputs` and `inbox_bytes` per system; A.2 note corrected |
+| Review finding 2 | superseded by S2: the keys come from `signin.fetch` (T566) and `hostsim`'s key fixture (T561) |
+| Review finding 3 | D36 |
+| Review finding 5 | section 11 (T601a–c: T511, T512, T522; T606a: T512, T514, T519b, T520; T607a needs nothing; T607b: T520) |
+| Review finding 7 (stale citations) | header binds `runtime.md` version 4 and the current `host.md`; revision 3's open questions Q1 (endpoint row) and Q2 (blob install call) deleted, both provided; A.1 blobs, A.2 H3 and H9, section 4.5 note no longer say "not provided" |
+| Review finding 9 (one-at-a-time tasks) | T605e after T605b; `tools/evscopes.toml` chain T605b → T605e → T616b → T634b → T650b → T676b; `apps/club/app` chain T605f → T616c → T634c → T650c → T676c |
+| Short list: `venue.people` names two things | section 4.3 (the catalog) and T607b (prints the shared module) |
+| Host D36 (fan-out through the foreign catalog; Front's own tool subsystem without `unwrap`) | D7, D8; sections 2.3, 4.1, 4.3, 4.5, 4.8; Venue's foreign catalog back in phase 3 (T605a); T616a, T650a, T676a list the envelope and `endpoints.verdict` |
+| Host D9 (every host module of Front in `mcp`) | section 4.5: `mcp` 9 instances, `notify` 3, no `access` |
+| Host 3.2, D32 (`clock.tick` without a time field) | section 4.10, A.2 H6 |
+| Runtime 6.3 entry prefix | D34 |
+| Runtime 12.2 R6 (lake re-check of the last group) and ruling Q3 (begun mark in the creating write) | sections 8, 7.1; T606a tests |
+| Counts | phase 3 30, Venue 28, Front 12, Money 65, Outside 27, phases 5 and 6 15: 177 tasks; about 79,400 lines (without `keysync`, `keywire` and the `access` catalog) |
+
+Revision 3 (alignment with `host.md` revision 2, `runtime.md` version 3, rulings M to P; ids and names as they were
+then):
 
 | Ruling or input | Where it is handled now |
 |---|---|
@@ -1052,7 +1159,7 @@ Revision 3 (alignment with `host.md` revision 2, `runtime.md` version 3, rulings
 | `host.md` 11 names | everywhere: `call.request_<n>`, `call.unwrap_<n>`, `call.asked`, `call.reply`, `call_request`, `declare.rows`, `declare.table`, `declare.row`, `endpoints.table`, `endpoints.verdict`, `caller.*`, `clock.tick`, `outcall.*`, `outcall.queue`, `signin.*`, `lib/fmt/keyset`, `root_main`, `lib/sim/hostsim`; Appendix A.2 rewritten as a table of host sections |
 | host task ids | section 11: "HOST" replaced by T530a–T565 ids; no clash; the dependency of the key fetch on `sync.requested` made explicit (T634a, catalog round) |
 
-Revision 2:
+Revision 2 (ids and names as they were then):
 
 | Ruling or finding | Where it is handled now |
 |---|---|
