@@ -94,10 +94,10 @@ evcat_rc evcat_entry_rules(const ev_entry *entry, const evcat_place *place, evca
     report->entry = place->index;
     for (size_t step = 0; step < sizeof ENTRY_RULES / sizeof ENTRY_RULES[0]; step++) {
         evcat_report_set(report, EVCAT_OK, EVCAT_NO_INDEX, false);
-        evcat_rc rc = ENTRY_RULES[step](entry, place, report);
-        if (rc != EVCAT_OK) {
-            report->rc = rc;
-            return rc;
+        evcat_rc verdict = ENTRY_RULES[step](entry, place, report);
+        if (verdict != EVCAT_OK) {
+            report->result = verdict;
+            return verdict;
         }
     }
     return EVCAT_OK;
@@ -107,9 +107,9 @@ evcat_rc evcat_entry_check(const ev_entry *entry, evcat_report *report) {
     evcat_place place = {.catalog = NULL, .prefix = NULL, .prefix_bytes = 0, .form = EVCAT_FORM_ALONE,
                          .index = EVCAT_NO_INDEX};
     evcat_report local;
-    evcat_rc rc = evcat_entry_rules(entry, &place, &local);
+    evcat_rc result = evcat_entry_rules(entry, &place, &local);
     if (report != NULL) *report = local;
-    return rc;
+    return result;
 }
 
 uint32_t evcat_payload_max(const ev_entry *entry) {

@@ -44,9 +44,9 @@ static const ev_entry *pick_entry(uint8_t choice) {
     return entries[choice % ENTRIES];
 }
 
-static uint64_t load(const unsigned char *payload, uint64_t at, uint32_t size) {
+static uint64_t load(const unsigned char *payload, uint64_t offset, uint32_t size) {
     uint64_t value = 0;
-    for (uint32_t index = 0; index < size; index++) value |= (uint64_t)payload[at + index] << (8 * index);
+    for (uint32_t index = 0; index < size; index++) value |= (uint64_t)payload[offset + index] << (8 * index);
     return value;
 }
 
@@ -66,8 +66,8 @@ static bool zero_reserved(const ev_field *fields, uint16_t count, const unsigned
     for (uint16_t index = 0; index < count; index++) {
         uint64_t bytes = (uint64_t)size_of(fields[index].scalar) * fields[index].count;
         if (fields[index].role != EV_RESERVED) continue;
-        for (uint64_t at = 0; at < bytes; at++) {
-            if (part[fields[index].offset + at] != 0) return false;
+        for (uint64_t byte = 0; byte < bytes; byte++) {
+            if (part[fields[index].offset + byte] != 0) return false;
         }
     }
     return true;
@@ -91,8 +91,8 @@ static bool tail_fits(const ev_entry *entry, const unsigned char *payload, uint3
 
 static bool records_zero(const ev_entry *entry, const unsigned char *payload, uint32_t len) {
     if (entry->tail != EV_TAIL_RECORDS) return true;
-    for (uint64_t at = entry->fixed_bytes; at + entry->tail_record_bytes <= len; at += entry->tail_record_bytes) {
-        if (!zero_reserved(entry->tail_fields, entry->tail_field_count, payload + at)) return false;
+    for (uint64_t record_start = entry->fixed_bytes; record_start + entry->tail_record_bytes <= len; record_start += entry->tail_record_bytes) {
+        if (!zero_reserved(entry->tail_fields, entry->tail_field_count, payload + record_start)) return false;
     }
     return true;
 }
@@ -116,15 +116,15 @@ static void check_payload(const ev_entry *entry, const unsigned char *payload, u
 
 static uint32_t seeded(const uint8_t *data, size_t size, const ev_entry **entry) {
     const payload_seed *seed = &SEEDS_LIST[data[0] % SEEDS];
-    size_t at = data[2] % (seed->len + 1u);
+    size_t position = data[2] % (seed->len + 1u);
     size_t insert = size - HEADER_BYTES;
     size_t len = seed->len;
     *entry = pick_entry(seed->entry);
-    if (insert > PAYLOAD_CAP - at) insert = PAYLOAD_CAP - at;
+    if (insert > PAYLOAD_CAP - position) insert = PAYLOAD_CAP - position;
     memset(buffer, 0, sizeof buffer);
     memcpy(buffer, seed->bytes, seed->len);
-    memcpy(buffer + at, data + HEADER_BYTES, insert);
-    if (at + insert > len) len = at + insert;
+    memcpy(buffer + position, data + HEADER_BYTES, insert);
+    if (position + insert > len) len = position + insert;
     memmove(buffer + PAYLOAD_CAP - len, buffer, len);
     return (uint32_t)len;
 }

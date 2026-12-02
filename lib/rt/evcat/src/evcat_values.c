@@ -9,10 +9,10 @@ static bool unsigned_in_range(const ev_field *field, uint64_t value) {
     return above_low && field->high >= 0 && value <= (uint64_t)field->high;
 }
 
-static bool element_in_range(const ev_field *field, const unsigned char *at, uint32_t size) {
+static bool element_in_range(const ev_field *field, const unsigned char *element, uint32_t size) {
     int64_t value = 0;
-    if (!evcat_scalar_signed(field->scalar)) return unsigned_in_range(field, evcat_load_unsigned(at, size));
-    value = evcat_load_signed(at, size);
+    if (!evcat_scalar_signed(field->scalar)) return unsigned_in_range(field, evcat_load_unsigned(element, size));
+    value = evcat_load_signed(element, size);
     return value >= field->low && value <= field->high;
 }
 
@@ -20,8 +20,8 @@ static evcat_validity field_values(const ev_field *field, const unsigned char *p
     evcat_span span;
     if (!field->bounded) return EVCAT_VALID;
     if (!evcat_field_span(field, 0, part_bytes, &span)) return EVCAT_SHORT;
-    for (uint64_t at = 0; at < span.bytes; at += span.size) {
-        if (!element_in_range(field, part + span.start + at, span.size)) return EVCAT_OUT_OF_RANGE;
+    for (uint64_t offset = 0; offset < span.bytes; offset += span.size) {
+        if (!element_in_range(field, part + span.start + offset, span.size)) return EVCAT_OUT_OF_RANGE;
     }
     return EVCAT_VALID;
 }

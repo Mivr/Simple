@@ -144,17 +144,22 @@ static void t_header_layout_is_byte_exact(ctest_t *test) {
     CHECK(test, !all_zero(value, 0, 8));
 }
 
-static void check_commit(ctest_t *test, const unsigned char *commit, uint32_t group_bytes, uint32_t records,
-                         uint64_t number) {
+typedef struct {
+    uint32_t group_bytes;
+    uint32_t records;
+    uint64_t number;
+} commit_want;
+
+static void check_commit(ctest_t *test, const unsigned char *commit, commit_want want) {
     CHECK_EQ_U64(test, little(commit, 4), rawfile_crc32c(commit + 4, 36));
     CHECK_EQ_U64(test, little(commit + 4, 4), 40);
     CHECK_EQ_U64(test, little(commit + 8, 2), 0);
     CHECK_EQ_U64(test, commit[10], RAWFILE_COMMIT);
     CHECK_EQ_U64(test, commit[11], 0);
     CHECK_EQ_U64(test, little(commit + 12, 4), 0);
-    CHECK_EQ_U64(test, little(commit + 16, 4), group_bytes);
-    CHECK_EQ_U64(test, little(commit + 20, 4), records);
-    CHECK_EQ_U64(test, little(commit + 24, 8), number);
+    CHECK_EQ_U64(test, little(commit + 16, 4), want.group_bytes);
+    CHECK_EQ_U64(test, little(commit + 20, 4), want.records);
+    CHECK_EQ_U64(test, little(commit + 24, 8), want.number);
     CHECK_EQ_MEM(test, commit + 32, 8, g_file + 24, 8);
 }
 
@@ -166,9 +171,9 @@ static void t_commit_record_layout_is_byte_exact(ctest_t *test) {
     CHECK(test, fixture_read(0, g_file, 64));
     CHECK_EQ_U64(test, fixture_size(), 64 + 2 * (3 * FIXTURE_EVENT_BYTES + 40));
     CHECK(test, fixture_read(64 + 3 * FIXTURE_EVENT_BYTES, commit, 40));
-    check_commit(test, commit, 3 * FIXTURE_EVENT_BYTES, 3, 1);
+    check_commit(test, commit, (commit_want){.group_bytes = 3 * FIXTURE_EVENT_BYTES, .records = 3, .number = 1});
     CHECK(test, fixture_read(64 + 2 * (3 * FIXTURE_EVENT_BYTES) + 40, commit, 40));
-    check_commit(test, commit, 3 * FIXTURE_EVENT_BYTES, 3, 2);
+    check_commit(test, commit, (commit_want){.group_bytes = 3 * FIXTURE_EVENT_BYTES, .records = 3, .number = 2});
 }
 
 static void t_converted_file_starts_with_the_begun_group(ctest_t *test) {
@@ -188,7 +193,7 @@ static void t_converted_file_starts_with_the_begun_group(ctest_t *test) {
     CHECK_EQ_U64(test, g_file[74], RAWFILE_IMPORT);
     CHECK_EQ_U64(test, little(g_file + 76, 4), 8);
     CHECK_EQ_MEM(test, g_file + 80, 8, begun, 8);
-    check_commit(test, g_file + 88, 24, 1, 1);
+    check_commit(test, g_file + 88, (commit_want){.group_bytes = 24, .records = 1, .number = 1});
 }
 
 static void t_event_bytes_follows_the_formula(ctest_t *test) {
