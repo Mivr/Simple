@@ -37,36 +37,36 @@ uint32_t rawfile_event_bytes(rawfile_type type, uint32_t len) {
     return 0;
 }
 
-uint32_t rawfile_put_event(unsigned char *at, uint32_t cap, const rawfile_event *event) {
+uint32_t rawfile_put_event(unsigned char *place, uint32_t cap, const rawfile_event *event) {
     rawfile_type type;
     uint32_t size;
-    if (!rawfile_aligned(at) || event == NULL || !event_is_storable(event)) return 0;
+    if (!rawfile_aligned(place) || event == NULL || !event_is_storable(event)) return 0;
     type = event->origin == NULL ? RAWFILE_EVENT : RAWFILE_RECEIVED;
     size = rawfile_event_bytes(type, event->head.len);
     if (size == 0 || size > cap) return 0;
-    memset(at, 0, size);
-    put_frame(at, size, event->system, type);
+    memset(place, 0, size);
+    put_frame(place, size, event->system, type);
     if (event->origin == NULL) {
-        put_head(at + RAWFILE_EVENT_HEAD_AT, &event->head);
+        put_head(place + RAWFILE_EVENT_HEAD_AT, &event->head);
         return size;
     }
-    rawfile_store32(at + RAWFILE_DETAIL_AT, event->origin->system);
-    rawfile_store64(at + RAWFILE_ORIGIN_SEQ_AT, event->origin->seq);
-    rawfile_store64(at + RAWFILE_ORIGIN_OFFSET_AT, event->origin->offset);
-    put_head(at + RAWFILE_RECEIVED_HEAD_AT, &event->head);
+    rawfile_store32(place + RAWFILE_DETAIL_AT, event->origin->system);
+    rawfile_store64(place + RAWFILE_ORIGIN_SEQ_AT, event->origin->seq);
+    rawfile_store64(place + RAWFILE_ORIGIN_OFFSET_AT, event->origin->offset);
+    put_head(place + RAWFILE_RECEIVED_HEAD_AT, &event->head);
     return size;
 }
 
-uint32_t rawfile_put_body(unsigned char *at, uint32_t cap, rawfile_type type, ev_bytes body) {
+uint32_t rawfile_put_body(unsigned char *place, uint32_t cap, rawfile_type type, ev_bytes body) {
     uint64_t size = RAWFILE_BODY_AT + rawfile_round8(body.len);
     if (type != RAWFILE_OPEN && type != RAWFILE_IMPORT) return 0;
-    if (!rawfile_aligned(at) || body.len > RAWFILE_MAX_BODY_BYTES || size > cap) return 0;
+    if (!rawfile_aligned(place) || body.len > RAWFILE_MAX_BODY_BYTES || size > cap) return 0;
     if (body.bytes == NULL && body.len > 0) return 0;
-    if (body.len > 0) memmove(at + RAWFILE_BODY_AT, body.bytes, body.len);
-    memset(at + RAWFILE_BODY_AT + body.len, 0, (size_t)(size - RAWFILE_BODY_AT - body.len));
-    put_frame(at, (uint32_t)size, 0, type);
-    rawfile_store32(at + RAWFILE_DETAIL_AT, body.len);
-    if (!rawfile_seal(at, cap)) return 0;
+    if (body.len > 0) memmove(place + RAWFILE_BODY_AT, body.bytes, body.len);
+    memset(place + RAWFILE_BODY_AT + body.len, 0, (size_t)(size - RAWFILE_BODY_AT - body.len));
+    put_frame(place, (uint32_t)size, 0, type);
+    rawfile_store32(place + RAWFILE_DETAIL_AT, body.len);
+    if (!rawfile_seal(place, cap)) return 0;
     return (uint32_t)size;
 }
 

@@ -38,7 +38,7 @@ typedef enum {
 } evcat_rc;
 
 typedef struct {
-    evcat_rc rc;
+    evcat_rc result;
     uint16_t entry;
     uint16_t field;
     bool in_tail;
@@ -66,7 +66,7 @@ typedef enum {
 } evcat_lock_rc;
 
 typedef struct {
-    evcat_lock_rc rc;
+    evcat_lock_rc result;
     uint32_t line;
     uint16_t entry;
     char expected[EVCAT_LOCK_LINE_BYTES];

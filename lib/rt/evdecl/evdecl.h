@@ -219,8 +219,8 @@ typedef struct {
 typedef struct {
     uint16_t from;
     uint16_t from_kind;
-    uint16_t to;
-    uint16_t to_kind;
+    uint16_t into;
+    uint16_t into_kind;
     const ev_entry *entry;
     bool backfill;
 } ev_route;

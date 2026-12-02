@@ -4,9 +4,9 @@
 
 #include "lib/rt/evcat/src/evcat_internal.h"
 
-static bool zero_bytes(const unsigned char *at, uint64_t bytes) {
+static bool zero_bytes(const unsigned char *region, uint64_t bytes) {
     for (uint64_t index = 0; index < bytes; index++) {
-        if (at[index] != 0) return false;
+        if (region[index] != 0) return false;
     }
     return true;
 }

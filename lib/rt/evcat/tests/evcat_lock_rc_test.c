@@ -41,26 +41,26 @@ static size_t join(const lock_lines *lines) {
     return used;
 }
 
-static void drop_line(lock_lines *lines, size_t at) {
-    for (size_t index = at; index + 1 < lines->count; index++) lines->lines[index] = lines->lines[index + 1];
+static void drop_line(lock_lines *lines, size_t position) {
+    for (size_t index = position; index + 1 < lines->count; index++) lines->lines[index] = lines->lines[index + 1];
     lines->count--;
 }
 
-static void put_line(lock_lines *lines, size_t at, const char *line) {
-    for (size_t index = lines->count; index > at; index--) lines->lines[index] = lines->lines[index - 1];
-    lines->lines[at] = line;
+static void put_line(lock_lines *lines, size_t position, const char *line) {
+    for (size_t index = lines->count; index > position; index--) lines->lines[index] = lines->lines[index - 1];
+    lines->lines[position] = line;
     lines->count++;
 }
 
 typedef struct {
-    evcat_lock_rc rc;
+    evcat_lock_rc result;
     uint32_t line;
 } lock_want;
 
 static void expect(ctest_t *test, const ev_catalog *catalog, size_t len, lock_want want) {
     evcat_lock_report report;
-    CHECK_EQ_I64(test, evcat_lock_check(catalog, kit_text(text), len, &report), want.rc);
-    CHECK_EQ_I64(test, report.rc, want.rc);
+    CHECK_EQ_I64(test, evcat_lock_check(catalog, kit_text(text), len, &report), want.result);
+    CHECK_EQ_I64(test, report.result, want.result);
     CHECK_EQ_U64(test, report.line, want.line);
 }
 
@@ -71,9 +71,9 @@ static lock_want syntax_at(uint32_t line) {
 
 static void expect_report(ctest_t *test, const lock_lines *lines, evcat_lock_rc want, evcat_lock_report *report) {
     size_t len = join(lines);
-    evcat_lock_rc rc = evcat_lock_check(&roll_library, kit_text(text), len, report);
-    CHECK_EQ_I64(test, rc, want);
-    CHECK_EQ_I64(test, report->rc, want);
+    evcat_lock_rc result = evcat_lock_check(&roll_library, kit_text(text), len, report);
+    CHECK_EQ_I64(test, result, want);
+    CHECK_EQ_I64(test, report->result, want);
 }
 
 static void t_lock_ok_has_empty_expected(ctest_t *test) {
