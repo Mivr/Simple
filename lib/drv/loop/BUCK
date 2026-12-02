@@ -1,0 +1,68 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "loop",
+    srcs = [
+        "src/drvloop.c",
+        "src/drvloop_run.c",
+        "src/drvloop_ticks.c",
+        "src/drvport.c",
+    ],
+    headers = [
+        "drvloop.h",
+        "drvport.h",
+        "src/drvloop_internal.h",
+    ],
+    deps = [
+        "//lib/mod/clock/catalog:catalog",
+    ],
+    exported_deps = [
+        "//lib/base/ports:ports",
+        "//lib/rt/evcontract:evcontract",
+        "//lib/rt/evhost:evhost",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "loop_kit",
+    srcs = [
+        "tests/fixture_app.c",
+        "tests/fixture_drivers.c",
+        "tests/fixture_host.c",
+    ],
+    headers = [
+        "tests/fixture.h",
+    ],
+    exported_deps = [
+        ":loop",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/rt/evcat:evcat",
+        "//lib/sim/simclock:simclock",
+        "//lib/sim/simfs:simfs",
+        "//lib/sim/simrng:simrng",
+    ],
+)
+
+_DEPS = [
+    ":loop",
+    ":loop_kit",
+]
+
+c_test(name = "drvloop_init_test", srcs = ["tests/drvloop_init_test.c"], deps = _DEPS)
+
+c_test(name = "drvloop_inlet_test", srcs = ["tests/drvloop_inlet_test.c"], deps = _DEPS)
+
+c_test(name = "drvloop_deliver_test", srcs = ["tests/drvloop_deliver_test.c"], deps = _DEPS)
+
+c_test(name = "drvloop_again_test", srcs = ["tests/drvloop_again_test.c"], deps = _DEPS)
+
+c_test(name = "drvloop_turn_test", srcs = ["tests/drvloop_turn_test.c"], deps = _DEPS)
+
+c_test(name = "drvloop_space_test", srcs = ["tests/drvloop_space_test.c"], deps = _DEPS)
+
+c_test(name = "drvloop_tick_test", srcs = ["tests/drvloop_tick_test.c"], deps = _DEPS)
+
+c_test(name = "drvloop_tick_limits_test", srcs = ["tests/drvloop_tick_limits_test.c"], deps = _DEPS)
+
+c_fuzz(name = "drvloop_fuzz", srcs = ["tests/drvloop_fuzz.c"], deps = _DEPS)
