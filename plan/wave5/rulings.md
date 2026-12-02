@@ -510,3 +510,21 @@ unchanged declarations of 3.12 count as additive: the merged tests compile and p
 on the kit. The follow-ups T518b (a removed route with undelivered records stops the open with a finding) and
 T519c (damaged inbox storage stops the host) are accepted and run after T519b merges, since they touch what it
 builds on.
+
+## V. After the host core merged (T519b)
+
+**V1. A driver's answer can be lost; every wait has two ends.** The host redelivers the last step group's outlets
+at open, and inputs wait in memory until their step commits. So an answer a driver pushed (the result of an
+effect it performed, an "unknown outcome" for a request delivered again, `io.blob_stored`, `http.closed`) is lost
+if the process dies before its step commits while a later group is already durable. The runtime cannot close
+this: it does not know which outlet is a request or which input answers it. Ruled as the runtime designer
+proposes (runtime.md 9.3, 9.5, 12, 4.8 item 9): every module that waits for a driver's answer ends every open wait
+at `rt.started` as "outcome unknown", and ends any wait at a deadline counted in `clock.tick`. Three tests under
+the names 4.8 gives are required of each such module. An effect whose outcome is unknown is never repeated by the
+module on its own; what happens next is the owning subsystem's rule (ask again only where the outside operation
+is safe to repeat).
+
+**V2. Blob streams.** The module that asks for a blob to be stored owns the wait for `io.blob_stored` and follows
+V1: at `rt.started` and at its deadline the stream is "not stored". Because blobs are named by their content
+hash, storing again is safe, so the owner may ask again; it never assumes a blob is stored without the answer.
+The host designer writes this into `host.md` (the `io` rows and section 11).
