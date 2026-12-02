@@ -6,7 +6,7 @@
 
 #include "lib/rt/evreplay/tests/replay_kit.h"
 
-enum { MAX_ASKS = 8, MAX_CHANGES = 4, RAW_FILE = 0x80 };
+enum { BASES = 5, BASE_MAX = 16384, MAX_CHANGES = 4, RAW_FILE = 0x80 };
 
 typedef struct {
     const uint8_t *bytes;
@@ -14,9 +14,16 @@ typedef struct {
     size_t next;
 } fuzz_input;
 
+typedef struct {
+    unsigned char bytes[BASE_MAX];
+    uint64_t size;
+    kit_model model;
+} fuzz_base;
+
+static fuzz_base bases[BASES];
+static bool ready;
 static unsigned char before[KIT_FILE_MAX];
 static unsigned char after[KIT_FILE_MAX];
-static kit_model model;
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
@@ -29,33 +36,91 @@ static uint8_t take(fuzz_input *input) {
     return input->bytes[input->next++];
 }
 
-static bool push_asks(fuzz_input *input, uint32_t count) {
+static host_setup base_setup(uint32_t group_steps, int64_t clock_step) {
+    host_setup setup = kit_setup(&replay_app);
+    setup.group_steps = group_steps;
+    setup.clock_step = clock_step;
+    setup.blobs = kit_blob_window;
+    setup.blob_context = kit_blob_bytes();
+    return setup;
+}
+
+static bool session(const host_setup *setup, const kit_ask *asks, uint32_t count) {
     uint32_t index;
+    if (!host_open(setup)) return false;
     for (index = 0; index < count; index++) {
-        uint8_t mode = take(input);
-        int8_t amount = (int8_t)take(input);
-        kit_ask ask = kit_ask_of(take(input), amount, (uint16_t)(mode % 4u));
-        if (mode >= 0xC0) ask = kit_blob_ask(index);
-        if (!host_push(&ask)) return false;
+        if (!host_push(&asks[index])) return false;
     }
+    if (!host_run_idle()) return false;
+    host_close();
     return true;
 }
 
-static bool generate(fuzz_input *input) {
-    host_setup setup = kit_setup(&replay_app);
-    uint32_t asks = take(input) % MAX_ASKS;
-    uint32_t first;
-    setup.clock_step = (int8_t)take(input) * 1000;
-    setup.group_steps = 1u + take(input) % 4u;
-    setup.blobs = kit_blob_window;
-    setup.blob_context = kit_blob_bytes();
-    first = (take(input) & 1u) != 0 ? asks / 2u : asks;
-    if (!host_open(&setup) || !push_asks(input, first) || !host_run_idle()) return false;
-    host_close();
-    if (first == asks) return true;
-    if (!host_open(&setup) || !push_asks(input, asks - first) || !host_run_idle()) return false;
+static bool refusals(void) {
+    host_setup setup = base_setup(4, 1000);
+    kit_ask asks[2];
+    asks[0] = kit_ask_of(1, 10, ASK_FORWARD);
+    asks[1] = kit_ask_of(2, 20, ASK_REFUSE);
+    return session(&setup, asks, 2);
+}
+
+static bool single_steps(void) {
+    host_setup setup = base_setup(1, 1000);
+    kit_ask asks[2];
+    asks[0] = kit_ask_of(3, 30, ASK_REFUSE_THERE);
+    asks[1] = kit_blob_ask(4);
+    return session(&setup, asks, 2);
+}
+
+static bool two_sessions(void) {
+    host_setup setup = base_setup(3, -7000);
+    kit_ask asks[1];
+    asks[0] = kit_ask_of(5, -50, ASK_FORWARD);
+    if (!session(&setup, asks, 1)) return false;
+    return session(&setup, asks, 0);
+}
+
+static bool pending(void) {
+    host_setup setup = base_setup(1, 1000);
+    kit_ask ask = kit_ask_of(7, 70, ASK_FORWARD);
+    if (!host_open(&setup) || !host_push(&ask)) return false;
+    if (host_run() != 1 || host_run() != 1) return false;
     host_close();
     return true;
+}
+
+static bool imported(void) {
+    host_setup setup = base_setup(4, 1000);
+    desk_ask ask = {1, 50, ASK_FORWARD, 0};
+    desk_reply reply = {1, 999};
+    kit_ask asks[1];
+    if (!conv_create() || !conv_event(FRONT, DESK_ASK, 0, kit_bytes(&ask, sizeof ask))) return false;
+    if (!conv_event(FRONT, DESK_REPLY, 1, kit_bytes(&reply, sizeof reply)) || !conv_commit()) return false;
+    if (!conv_end_import(2)) return false;
+    conv_close();
+    asks[0] = kit_ask_of(8, 80, ASK_FORWARD);
+    return session(&setup, asks, 1);
+}
+
+static bool build_base(fuzz_base *base, uint32_t index) {
+    bool built = false;
+    require(kit_start());
+    if (index == 0) built = refusals();
+    if (index == 1) built = single_steps();
+    if (index == 2) built = two_sessions();
+    if (index == 3) built = pending();
+    if (index == 4) built = imported();
+    if (!built || !kit_file_bytes(base->bytes, sizeof base->bytes, &base->size)) return false;
+    return kit_model_fold(&base->model);
+}
+
+static void prepare(void) {
+    uint32_t index;
+    if (ready) return;
+    for (index = 0; index < KIT_BLOB_BYTES; index++) kit_blob_bytes()[index] = (unsigned char)(index + 1u);
+    for (index = 0; index < BASES; index++) require(build_base(&bases[index], index));
+    require(kit_start());
+    ready = true;
 }
 
 static uint32_t mutate(fuzz_input *input) {
@@ -102,22 +167,20 @@ static void replay_raw(const uint8_t *data, size_t size) {
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     fuzz_input input = {data, size, 0};
-    uint32_t index;
-    require(kit_start());
+    const fuzz_base *base;
+    prepare();
     if (size > 0 && (data[0] & RAW_FILE) != 0) {
         replay_raw(data + 1, size - 1u);
         return 0;
     }
-    for (index = 0; index < KIT_BLOB_BYTES; index++) kit_blob_bytes()[index] = (unsigned char)(index + 1u);
-    require(generate(&input));
-    if (mutate(&input) == 0) {
-        require(replay_checked(false) == EVREPLAY_SAME);
-        require(kit_model_fold(&model) && kit_states_match(&model));
-        require(replay_checked(true) == EVREPLAY_SAME);
-        require(kit_states_match(&model));
+    base = &bases[take(&input) % BASES];
+    require(kit_file_replace(base->bytes, base->size));
+    if (mutate(&input) > 0) {
+        replay_checked(false);
+        replay_checked(true);
         return 0;
     }
-    replay_checked(false);
-    replay_checked(true);
+    require(replay_checked(false) == EVREPLAY_SAME && kit_states_match(&base->model));
+    require(replay_checked(true) == EVREPLAY_SAME && kit_states_match(&base->model));
     return 0;
 }

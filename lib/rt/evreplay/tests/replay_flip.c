@@ -3,10 +3,9 @@
 #include <stdint.h>
 #include <string.h>
 
-#include "ctest/ctest.h"
-#include "lib/rt/evreplay/tests/replay_kit.h"
+#include "lib/rt/evreplay/tests/replay_flip.h"
 
-enum { PARTS = 8, MAX_RECORDS = 512, TIME_AT = 40, PAYLOAD_AT = 48, BODY_AT = 16, OPEN_HEAD_BYTES = 16 };
+enum { MAX_RECORDS = 512, TIME_AT = 40, PAYLOAD_AT = 48, BODY_AT = 16, OPEN_HEAD_BYTES = 16 };
 enum { SYSTEM_HEAD_BYTES = 64, POSITION_AT = 48, CATALOG_BYTES = 40, ROUTE_BYTES = 16, SINCE_AT = 8 };
 
 typedef struct {
@@ -80,28 +79,12 @@ static bool raw_verdict_holds(uint64_t offset, evreplay_rc result) {
 }
 
 static uint32_t loop_range(uint32_t part, uint64_t *first, uint64_t *end) {
-    uint64_t span = (original_size + PARTS - 1u) / PARTS;
+    uint64_t span = (original_size + FLIP_PARTS - 1u) / FLIP_PARTS;
     *first = (uint64_t)part * span;
     *end = *first + span > original_size ? original_size : *first + span;
     return (uint32_t)(*end - *first);
 }
 
-static void raw_part(ctest_t *test, uint32_t part) {
-    static const unsigned char masks[] = {0x01, 0x80};
-    uint64_t first = 0;
-    uint64_t end = 0;
-    uint64_t offset;
-    uint32_t wrong = 0;
-    CHECK(test, prepare());
-    CHECK(test, loop_range(part, &first, &end) > 0);
-    for (offset = first; offset < end; offset++) {
-        for (uint32_t mask = 0; mask < sizeof masks; mask++) {
-            CHECK(test, kit_file_replace(original, original_size) && kit_raw_change(offset, masks[mask]));
-            if (!raw_verdict_holds(offset, replay_now())) wrong++;
-        }
-    }
-    CHECK_EQ_U64(test, wrong, 0);
-}
 
 static bool open_field_harmless(const unsigned char *body, uint32_t place) {
     uint32_t systems = (uint32_t)body[0] | ((uint32_t)body[1] << 8);
@@ -142,54 +125,39 @@ static bool sealed_verdict_holds(uint64_t offset, evreplay_rc result) {
     return result != EVREPLAY_SAME;
 }
 
-static void sealed_part(ctest_t *test, uint32_t part) {
+static void count_wrong(flip_tally *tally, uint64_t offset) {
+    if (tally->wrong == 0) tally->first_wrong = offset;
+    tally->wrong++;
+}
+
+flip_tally flip_raw_part(uint32_t part) {
+    static const unsigned char masks[] = {0x01, 0x80};
+    flip_tally tally = {0, UINT64_MAX, false};
     uint64_t first = 0;
     uint64_t end = 0;
     uint64_t offset;
-    uint32_t wrong = 0;
-    uint64_t first_wrong = UINT64_MAX;
-    CHECK(test, prepare());
-    CHECK(test, loop_range(part, &first, &end) > 0);
+    uint32_t mask;
+    if (!prepare() || loop_range(part, &first, &end) == 0) return tally;
+    tally.ready = true;
     for (offset = first; offset < end; offset++) {
-        CHECK(test, kit_file_replace(original, original_size) && kit_seal_change(offset, 0x41));
-        if (sealed_verdict_holds(offset, replay_now())) continue;
-        if (wrong == 0) first_wrong = offset;
-        wrong++;
+        for (mask = 0; mask < sizeof masks; mask++) {
+            bool changed = kit_file_replace(original, original_size) && kit_raw_change(offset, masks[mask]);
+            if (!changed || !raw_verdict_holds(offset, replay_now())) count_wrong(&tally, offset);
+        }
     }
-    CHECK_EQ_U64(test, first_wrong, UINT64_MAX);
-    CHECK_EQ_U64(test, wrong, 0);
+    return tally;
 }
 
-static void t_raw_change_0(ctest_t *test) { raw_part(test, 0); }
-static void t_raw_change_1(ctest_t *test) { raw_part(test, 1); }
-static void t_raw_change_2(ctest_t *test) { raw_part(test, 2); }
-static void t_raw_change_3(ctest_t *test) { raw_part(test, 3); }
-static void t_raw_change_4(ctest_t *test) { raw_part(test, 4); }
-static void t_raw_change_5(ctest_t *test) { raw_part(test, 5); }
-static void t_raw_change_6(ctest_t *test) { raw_part(test, 6); }
-static void t_raw_change_7(ctest_t *test) { raw_part(test, 7); }
-static void t_sealed_change_0(ctest_t *test) { sealed_part(test, 0); }
-static void t_sealed_change_1(ctest_t *test) { sealed_part(test, 1); }
-static void t_sealed_change_2(ctest_t *test) { sealed_part(test, 2); }
-static void t_sealed_change_3(ctest_t *test) { sealed_part(test, 3); }
-static void t_sealed_change_4(ctest_t *test) { sealed_part(test, 4); }
-static void t_sealed_change_5(ctest_t *test) { sealed_part(test, 5); }
-static void t_sealed_change_6(ctest_t *test) { sealed_part(test, 6); }
-static void t_sealed_change_7(ctest_t *test) { sealed_part(test, 7); }
-
-CTEST_SUITE("evreplay_flip", {"every_raw_byte_change_is_corrupt_or_a_torn_tail_part_0", t_raw_change_0},
-            {"every_raw_byte_change_is_corrupt_or_a_torn_tail_part_1", t_raw_change_1},
-            {"every_raw_byte_change_is_corrupt_or_a_torn_tail_part_2", t_raw_change_2},
-            {"every_raw_byte_change_is_corrupt_or_a_torn_tail_part_3", t_raw_change_3},
-            {"every_raw_byte_change_is_corrupt_or_a_torn_tail_part_4", t_raw_change_4},
-            {"every_raw_byte_change_is_corrupt_or_a_torn_tail_part_5", t_raw_change_5},
-            {"every_raw_byte_change_is_corrupt_or_a_torn_tail_part_6", t_raw_change_6},
-            {"every_raw_byte_change_is_corrupt_or_a_torn_tail_part_7", t_raw_change_7},
-            {"every_resealed_byte_change_is_detected_or_harmless_part_0", t_sealed_change_0},
-            {"every_resealed_byte_change_is_detected_or_harmless_part_1", t_sealed_change_1},
-            {"every_resealed_byte_change_is_detected_or_harmless_part_2", t_sealed_change_2},
-            {"every_resealed_byte_change_is_detected_or_harmless_part_3", t_sealed_change_3},
-            {"every_resealed_byte_change_is_detected_or_harmless_part_4", t_sealed_change_4},
-            {"every_resealed_byte_change_is_detected_or_harmless_part_5", t_sealed_change_5},
-            {"every_resealed_byte_change_is_detected_or_harmless_part_6", t_sealed_change_6},
-            {"every_resealed_byte_change_is_detected_or_harmless_part_7", t_sealed_change_7})
+flip_tally flip_sealed_part(uint32_t part) {
+    flip_tally tally = {0, UINT64_MAX, false};
+    uint64_t first = 0;
+    uint64_t end = 0;
+    uint64_t offset;
+    if (!prepare() || loop_range(part, &first, &end) == 0) return tally;
+    tally.ready = true;
+    for (offset = first; offset < end; offset++) {
+        bool changed = kit_file_replace(original, original_size) && kit_seal_change(offset, 0x41);
+        if (!changed || !sealed_verdict_holds(offset, replay_now())) count_wrong(&tally, offset);
+    }
+    return tally;
+}
