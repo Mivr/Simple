@@ -107,7 +107,7 @@ of `review-runtime-2.md`.
 | 42 | After every open, each system gets `rt.started` (payload: the count of starts) as one input step, before any routed or pushed input (inputs pushed during redelivery included). Modules may handle `rt.started` and fold any runtime kind; they may handle no other runtime kind and emit none. `evhost_starts` returns the count. | Timers, declarations and outgoing calls re-arm on start; drivers build connection ids from it. | ruling A11, G1; C3, C4 |
 | 43 | A converted file may begin with an imported range, opened by an IMPORT record marked begun and closed by one marked ended. The begun mark is written by the same `replace` that creates the file, so a converter that dies leaves no file or a file with the mark. A file with a begun mark and no ended mark cannot be opened by a host. Recovery folds the range like any other part. Verification replay folds it and re-runs nothing in it; links never deliver it, and nothing in it is ever redelivered. | Converted files can pass replay; a half-finished conversion is never served. | C17; ruling M5, Q3; R2-5; R3-3 |
 | 44 | The interim checks are C tests that run in every build plus Python scripts that `tools/wave5-check.sh` runs; the lead runs that script against the integration branch before every merge. | A `c_test` cannot read git history or `BUCK` files. | ruling H1; runtime q2 |
-| 45 | A configuration flag makes the step engine check around every handler call that the call wrote nothing outside its open reservations: every state of the application, the step's bytes before the call, the area after its records, the scratch past its size and the plan (section 3.8, revision 5; revision 4 checked the system's states only), and verify again, when the step ends, the seal of every record of the step; the host then checks the group's bytes before commit. Every test sets it except the performance targets. | Ruling H2 asks for it; a raw write into an earlier record, resealed or not, is caught as a refusal, not as a corrupt file or a replay difference. | ruling H2, L, M9; R21; R2-11; the T517 review |
+| 45 | A configuration flag makes the step engine check around every handler call that the call wrote nothing outside its open reservations: every state of the application, the step's bytes before the call, a 4,096-byte guard window after its records, the scratch past its size and the plan; around every fold call that the fold wrote nothing outside its own selector; and, when the step ends, the seal of every record of the step and zeroes over the rest of the area (section 3.8 as merged with T517b; revision 4 checked the system's states only); the host then checks the group's bytes before commit. Every test sets it except the performance targets. | Ruling H2 asks for it; a raw write into an earlier record, resealed or not, is caught as a refusal, not as a corrupt file or a replay difference. | ruling H2, L, M9; R21; R2-11; the T517 review |
 | 46 | Phase 1 runs every system of a host on one thread. Snapshots, workers, links between machines and blobs are not built; section 8.10 says where room is left. | Phase 1 needs none of them. | architecture §7, §16 q14 |
 | 47 | A value used as an index, a size or a count in a fold or a handler is bounds-checked in code. The fuzz targets feed out-of-range fixed parts to folds as well as to handlers. | Ranges protect new input, not memory. | ruling M3; R2-3 |
 | 48 | `rawfile_commit` verifies the CRC of every record of the group before its first append, always. On a mismatch it writes nothing and returns `RAWFILE_DAMAGED`; the host closes and the unacknowledged group is lost. | A stray write into an earlier step of the group must not make the file fail to open; it costs about 130 µs per 128 KiB group, small next to two fsyncs. | ruling Q5; R3-5 |
@@ -1395,21 +1395,24 @@ stamp for a routed input, decision 10; the engine never reads a clock), seals it
 oldest first, as section 0 shows:
 
 1. Copy the record's head into a local `ev_head` with `memcpy`.
-2. For each handler reference of its kind, in order: with `check_states`, take the CRC-32C of every state object
-   of the application (revision 5; revision 4 said of the system) and the other digests of "Memory a handler may not
-   write" below; zero the module's scratch (its `scratch_bytes` only); set the instance view's tail to the
-   record's tail (`payload + entry->fixed_bytes`, `len - fixed_bytes`, or NULL and 0); when `engine->blobs` is
-   set, set the view's `blob` to the engine's blob function and its `host` to a local `{blobs, blob_context,
-   payload, len}` of the call; call the row's thunk with the view, the local head, the payload in the area and the
-   step's `ev_out`; clear the tail, `blob` and `host` fields; check and seal every record the call committed
-   (table below); with `check_states`, compare the CRCs.
+2. For each handler reference of its kind, in order: with `check_states`, take the digests of "Memory a handler may
+   not write" below (every state object of the application, the step's bytes before the call) and zero the whole
+   engine scratch; without it, zero the module's scratch only (its `scratch_bytes`); set the instance view's tail
+   to the record's tail (`payload + entry->fixed_bytes`, `len - fixed_bytes`, or NULL and 0); when `engine->blobs`
+   is set, set the view's `blob` to the engine's blob function and its `host` to a local `{blobs, blob_context,
+   payload, len}` of the call; with `check_states`, take the digest of the plan; call the row's thunk with the
+   view, the local head, the payload in the area and the step's `ev_out`; with `check_states`, take the plan's
+   digest again; clear the tail, `blob` and `host` fields; run the checks at return (table below).
 3. Fold the record into every fold reference of its kind, in order, through the row's thunk with the instance's
-   state plus the selector's offset.
+   state plus the selector's offset; with `check_states` every fold call is checked too (below, "What a fold may
+   write").
 4. When no record is left, and only with `check_states`: verify the CRC of every record of the step again, the
-   input included. A handler can reach an earlier record only through a cast that drops `const` or an integer
-   round trip, but such a write would otherwise surface as `RAWFILE_CORRUPT` at the next open (R2-11). A mismatch
-   refuses the step with `EV_REFUSED_SEAL_BROKEN`; the refusal then writes the input record again from `input`
-   before cutting back, since its bytes in the area may be the ones changed.
+   input included, then check that the whole area past the step's last record, `[end, cap)`, is zero. A handler
+   can reach an earlier record only through a cast that drops `const` or an integer round trip, but such a write
+   would otherwise surface as `RAWFILE_CORRUPT` at the next open (R2-11). A record that no longer verifies refuses
+   the step with `EV_REFUSED_SEAL_BROKEN`, a non-zero byte with `EV_REFUSED_INVALID_EMIT`, both naming no instance;
+   the refusal then writes the input record again from `input` before cutting back, since its bytes in the area
+   may be the ones changed.
 
 The step's `ev_out`:
 
@@ -1429,16 +1432,21 @@ When the handler call returns:
 
 | Check, in order | Refused with |
 |---|---|
+| with `check_states`: the plan's digest changed during the call (compared right after the call, before the engine clears the view fields and reads the plan again) | `EV_REFUSED_STATE_CHANGED` |
 | a reservation is still open | `EV_REFUSED_OPEN_RESERVATION` |
-| every committed record: `evcat_layout`, `evcat_values`, zero padding after the payload | `EV_REFUSED_INVALID_EMIT` |
-| with `check_states`: a state CRC differs | `EV_REFUSED_STATE_CHANGED` |
+| every committed record, in commit order: head as reserved (`seq` 0, `reserved` 0, `cause`, `time_us`), size inside the call's bytes, frame (`rawfile_parse`: type, system, sizes, zero padding), `evcat_layout`, `evcat_values`, its kind declared and counted against `most` again, the count of records equal to the commits | `EV_REFUSED_INVALID_EMIT` (`emit_kind` the failing record's kind) |
+| with `check_states`: the digest of the step's bytes before the call differs | `EV_REFUSED_SEAL_BROKEN` |
+| with `check_states`: a non-zero byte in the guard window past what the call committed | `EV_REFUSED_INVALID_EMIT` (`emit_kind` `EV_NO_KIND`) |
+| with `check_states`: a non-zero byte in the engine scratch past the module's `scratch_bytes` | `EV_REFUSED_STATE_CHANGED` |
+| with `check_states`: the digest of the state objects of the application differs | `EV_REFUSED_STATE_CHANGED` |
 | none failed | each committed record gets the next `seq` in commit order and is sealed |
 
-At the end of the step, with `check_states`, a record whose seal no longer verifies is refused with
-`EV_REFUSED_SEAL_BROKEN` (step 4 above).
+At the end of the step, with `check_states`, a record whose seal no longer verifies, or a non-zero byte past the
+step's last record, refuses the step (step 4 above).
 
 After the first refusal every `reserve` returns NULL and every `commit` does nothing; when the handler returns,
-the step is cut back to the end of the input record, the bytes after it are zeroed, and one `rt.step_refused`
+the step is cut back to the end of the input record, the bytes after it are zeroed (with `check_states`, every byte
+up to `area->cap`, so a stray byte past the step goes too), and one `rt.step_refused`
 record is added and sealed: `seq` = input `seq + 1`, `cause` = input `seq`, `time_us` = step time, payload as in
 section 9.4. The result is `EVSTEP_REFUSED`; the system's states have folded part of the step and must be
 refolded by the caller. `result` gives the step's first byte, its bytes and records, `next_seq`, and for a
@@ -1465,25 +1473,48 @@ hold.
 thunks; `head` is the caller's local copy of the record's head and `payload` its payload. It does nothing for a
 kind with no entry.
 
-**Memory a handler may not write** (revision 5; the merged engine of T517 does the state digest only, T517b adds
-the rest). With `check_states`, around every handler call of `evstep_run` and `evstep_call` the engine checks every
-region of runtime memory the handler may not write, and a change anywhere is a refusal. `start` is the step's
-first byte, `first` the offset where the call's own records begin, `end` the end of what it committed:
+**Memory a handler may not write** (merged with T517b, under the lead's rulings on its report: a fixed guard
+window per call and one full pass over the area at the end of the step, instead of revision 5's pass over
+`[end, cap)` per call; the checks run around fold calls too). A handler may write only the payload of its open
+reservation (before `ev_commit`) and its module's scratch (`scratch_bytes` of its module); a fold only its own
+selector's bytes of its instance's state. `ev_reserve` zeroes the record's whole span (frame, head, payload,
+padding) before it returns, in every mode, so no record can hold a byte left in the area by anything earlier.
 
-| Region | Check, with what | Cost per call | Refusal |
-|---|---|---|---|
-| the step's bytes before the call, `[start, first)`: the input, the handled record and every earlier record of the step, whether or not its seal still verifies | a CRC-32C digest (`rawfile_crc32c`, streamed): before the call, the previous call's digest extended over the records the engine sealed since; after the call, one full pass compared with it | one pass over at most `step_bytes` | `EV_REFUSED_SEAL_BROKEN`, `module` the calling instance |
-| the area past what the call committed, `[end, area->cap)` | must be zero: a loop that copies 8 bytes at a time into a `uint64_t` with `memcpy` and compares it with 0 | one pass over `cap - end` | `EV_REFUSED_INVALID_EMIT`, `emit_kind` `EV_NO_KIND` |
-| the scratch past the module's size, `[module scratch_bytes, engine->scratch_bytes)` | the engine zeroes the whole engine scratch before the call (production zeroes the module's part only, which is all the module may see), and checks this part is still zero after it | one `memset` and one zero pass over `engine->scratch_bytes` | `EV_REFUSED_STATE_CHANGED` |
-| the plan: the `evplan` object and its kind, reference and instance tables up to the counts in use | a CRC-32C digest taken after the engine set the calling instance's four per-call view fields and compared before it clears them | two passes over the plan: about 600 bytes per instance, 32 per kind row and 8 per reference; the demo's about 3 KB plus the 2.3 KB `evplan` object | `EV_REFUSED_STATE_CHANGED` |
-| every state object of the application | the chained CRC-32C digest the engine already takes, over every system's instances instead of one system's | two passes over all states | `EV_REFUSED_STATE_CHANGED` |
+With `check_states`, around every handler call of `evstep_run` and `evstep_call` the engine checks the rest of the
+runtime's memory; a change anywhere is a refusal. `start` is the step's first byte, `first` the offset where the
+call's own records begin, `end` the end of what it committed; the guard window is the internal constant
+`EVSTEP_GUARD_BYTES`, 4,096 bytes:
 
-For `evstep_call` the first region is `[area->bytes, area->used)` plus the `head.len` bytes of `call->payload`.
-With `check_states`, `evstep_run` and `evstep_call` also require `[area->used, area->cap)` to be zero on entry (one
-zero pass; otherwise `EVSTEP_ARG`, nothing written), so that a non-zero byte after a call is that call's write. The
-callers keep it so: the host zeroes its area at open and the committed bytes after every commit, replay likewise,
-and the bench zeroes its outputs before each call. Together the checks cover every byte of the area, the scratch,
-the plan and the states; what is left is the engine's own frame and memory outside the runtime.
+| Region the handler may not write | Check, with what | Refusal |
+|---|---|---|
+| the step's bytes before the call, `[start, first)`: the input, the handled record and every earlier record of the step, resealed or not; for `evstep_call`, `[0, used)` plus the `head.len` bytes of `call->payload` | a chained CRC-32C (`rawfile_crc32c` over 1,024-byte blocks): before the call, the previous call's digest extended over the bytes sealed since; after it, one full pass | `EV_REFUSED_SEAL_BROKEN`, the calling instance |
+| the guard window past what the call committed, `[end, end + 4,096)`, cut at `area->cap` | must be zero, 8 bytes at a time through a `uint64_t` | `EV_REFUSED_INVALID_EMIT`, `emit_kind` `EV_NO_KIND`, the calling instance; no instance when the byte lies in a part of the window that no check had seen zero before the call (below) |
+| the engine scratch past the module's size | the whole engine scratch is zeroed before the call; the part past the module's `scratch_bytes` must be zero after it | `EV_REFUSED_STATE_CHANGED` |
+| the plan: the `evplan` object, kind rows, references and instances (views and `reads` included) up to the counts in use, which the engine computes once per step | a chained CRC-32C taken after the four per-call view fields are set, compared right after the call, before they are cleared | `EV_REFUSED_STATE_CHANGED` |
+| every state object of every system | a chained CRC-32C of each instance's state, before and after the call | `EV_REFUSED_STATE_CHANGED` |
+
+**Past the guard window.** A stray byte past the reservation is caught at once and attributed when it lies in the
+call's guard window. One farther away is caught when the step ends (step 4: `[end, cap)` must be zero) and names
+no instance (`module` `EV_NO_INSTANCE`, `emit_kind` `EV_NO_KIND`, `kind` and `at_seq` the step's input's), as the
+step-end seal check does; none survives a step. Attribution is exact: the engine remembers how far past `end` the
+area was last seen zero (all of it after the entry check, `end + 4,096` after each later check). A non-zero byte in
+the part of a window seen zero before the call can only be the call's write and names it; one beyond can be an
+earlier call's far stray that a later window reached, so it refuses as at step end, naming no instance. A far stray
+that a later `reserve` of the same step covers is zeroed by that `reserve` and never reaches a record.
+`evstep_call` ends with the same pass over `[end, cap)`.
+
+**What a fold may write.** With `check_states`, around every fold call of a step the engine checks, in this order:
+the plan (digest before and after, `EV_REFUSED_STATE_CHANGED`); the step's records `[start, end)` (the streamed
+digest, `EV_REFUSED_SEAL_BROKEN`); the guard window after the step's last record (`EV_REFUSED_INVALID_EMIT`); every
+state of the application except the fold's own selector bytes (one chained digest before and one after, the owned
+bytes left out of their instance's CRC, `EV_REFUSED_STATE_CHANGED`). The refusal names the instance whose fold
+ran, the kind folded and its `seq`. `evstep_fold` (recovery and replay's `fold_only`) does not check.
+
+On entry, with `check_states`, `evstep_run` and `evstep_call` require `[used, cap)` to be zero (`EVSTEP_ARG`,
+nothing written; checked last among the argument checks), so a non-zero byte after a call is that call's write.
+The callers keep it so: the host zeroes its area at open and the committed bytes after every commit, replay
+likewise, and the bench zeroes its outputs before each call. A refusal with the flag zeroes `[start, cap)`, so the
+area then holds exactly the input and the refusal.
 
 The area before `start`, the earlier steps of the group, is not checked per call: refusing the current step could
 not undo a change to an earlier step, so it is the host's check. With `check_states` the host keeps a CRC-32C of
@@ -1492,18 +1523,44 @@ in one pass; a difference is `EVHOST_DAMAGED`, nothing of the group is written a
 Replay compares every byte with the file and needs no such check.
 
 The digests are 32 bits. A change that leaves one unchanged is missed with probability 2^-32 per changed region
-per call: acceptable for a check that exists to catch defects in tests. It is not a defence against a module
-written to forge a collision of a digest it cannot read; that is a matter for review and the gate, not the engine.
+per call: enough for a check that exists to catch defects in tests, and no defence against a module written to
+forge a collision of a digest it cannot read, which is a matter for review and the gate.
 
-Without `check_states` (production) this remains: every byte of every record is written by the engine (frame,
-head, zeroed payload and padding of the whole span at `reserve`, the whole input record by `rawfile_put_event`,
-zeroes over what a refusal cuts back) or by the handler inside its open reservation, and the host zeroes its area
-at open and after each commit, so a stray write never becomes part of a later record. A write that breaks the seal
-of a record of the group is refused when the step loop reaches the record (`EV_REFUSED_SEAL_BROKEN`) or stops the
-commit (`RAWFILE_DAMAGED`, `EVHOST_DAMAGED`). Undetected in production: a changed record that the module resealed
-itself, a write into any state, into scratch past its size, into the plan or into any other memory. Such a defect
-changes what later handlers see and shows as a difference in verification replay (`evreplay_run`) or after a
-refold; every test runs with the check on to find it first.
+**Cost, measured** (`lib/rt/evstep/README.md`: the lab system, a step of 13 records, 7 handler calls and 13 fold
+calls, release build):
+
+| Area | Flag off | Flag on, state digest of one system only (T517) | Flag on, `[end, cap)` per call (revision 5 as first written) | Flag on, as merged |
+|---|---|---|---|---|
+| 8 KiB | 9.4 µs | 20.3 µs | 218 µs | 591 µs |
+| 8 MiB | 9.3 µs | 20.1 µs | 4,573 µs | 1,718 µs |
+
+A checked handler call or fold call costs about 30 µs with the lab's plan, and most of it is the two passes of the
+plan digest: the plan is about 5 KB (a 1,864-byte `evplan`, 480 bytes per instance, 48 per kind row), read through
+the byte-wise `rawfile_crc32c`. **Known limit:** that cost grows with the plan, at roughly 3 µs per KB per checked
+call, so a bench or host test of an application with a 60 KB plan (about a hundred instances) spends about 0.35 ms
+on every handler and fold call. It is a cost of tests only (production leaves the flag off); a developer sees slow
+suites, never a wrong result. The area costs two passes per step, the entry check and the step-end pass, about
+0.85 ms each over 8 MiB, instead of one per call. A faster CRC-32C (by eight bytes at a time, or the CPU's
+instruction behind the same function) would cut both without changing any result.
+
+**Without `check_states` (production)** the only guarantee beyond the checks at return is the zeroing at
+`reserve`, the input record written whole by `rawfile_put_event` and the zeroes over what a refusal cuts back, so a
+stray write never becomes part of a later record. Detected then: a record of the step that no longer parses when
+the loop reaches it (`EV_REFUSED_SEAL_BROKEN`), every check at return on the call's own records, and at commit a
+record of the group whose seal is broken (`RAWFILE_DAMAGED`, `EVHOST_DAMAGED`). **Known limit:** not detected in
+production are a change to the input, the handled record or an earlier record that the loop has passed (resealed,
+it is committed), a byte past the reservation (it never enters a record: the next `reserve` over it zeroes it, and
+one past every later record stays in the free area, which the host zeroes only up to `used`, until a later
+`reserve` over it zeroes it), a byte past the
+declared scratch, a write into the plan (the per-call view fields are reset by the engine; anything else stays)
+and a write into any state. Such a defect changes what later handlers see; an operator sees it only as
+`EVREPLAY_DIFFERENT` in a verification replay or as states that differ after a refold. Every test runs with the
+flag on to find it first.
+
+**With `check_states`, still undetected:** a write into memory outside the runtime's model (the engine's own
+frame, the caller's `input->payload` during `evstep_run`, globals of a module, the area before `start`, which is
+the host's check at commit); a wrong value a fold writes into its own selector (a fold defect, not a memory
+fault); a stray byte that the same step then covers with a later `reserve`; a 32-bit digest collision.
 
 **Choices of the merged engine, now the contract** (`lib/rt/evstep/README.md`): `EVSTEP_ARG` also covers `used` not
 a multiple of 8, an area not 8-aligned, `seq` 0 or within `EV_MAX_STEP_BYTES` of `UINT64_MAX` (the numbers of a
@@ -1948,6 +2005,7 @@ typedef struct {
     evlink_rc links;
     uint64_t steps;
     uint64_t imported;
+    uint64_t unrouted;
     uint64_t records;
     uint64_t torn_bytes;
     uint64_t pending;
@@ -1983,20 +2041,37 @@ const void *evreplay_state(const evreplay *replay, uint16_t system, uint16_t sel
 ```
 
 `evreplay_run` never writes the file: it opens it with `read_only` and its own guard check; a poison mark on disk
-does not stop it, because verifying the file is how an operator may clear the mark (section 8.6). Memory is the
-group area (`group_bytes + 40`), one model-cursor window per system and one spare window. Results: `EVREPLAY_SAME` when
-every step after the imported range re-ran to the stored bytes and every link check held; `EVREPLAY_DIFFERENT` at
+does not stop it, because verifying the file is how an operator may clear the mark (section 8.6).
+
+**Memory** (revision 5, sixth edit, from T520): `evreplay_memory_bytes` is `2 × round8(group_bytes + 40) +
+(systems + 1) × window_bytes`: the step area (one group and its COMMIT), the walk buffer `rawfile_open` reads
+groups into (it cannot share the step area, because a group's steps are re-run while the walk buffer still holds
+that group), one model-cursor window per system and one spare window for the refold and the import check. The
+caller provides `memory` of at least that size, 8-aligned; the `evreplay` value, the plan tables (at least
+`evplan_need`), `scratch` (at least the largest `scratch_bytes`) and `guard`; replay allocates nothing else, and a
+`group_bytes` below the file's `group_max` is `EVREPLAY_ARG` (the walk buffer could not hold a group the file
+allows). Revision 5 as first written counted one group area only.
+
+Results: `EVREPLAY_SAME` when every step after the imported range re-ran to the stored bytes, apart from the steps
+of removed routes that `report.unrouted` counts (below), and every link check held; `EVREPLAY_DIFFERENT` at
 the first byte that differs, with the step's system, the `seq` of its input, the file offset of the differing
 record and the byte inside it; `EVREPLAY_ORPHAN` when a record that is not an input appears where a step must
 start; `EVREPLAY_LINK` when a model cursor check fails (`report.links` says which); `EVREPLAY_IMPORT` for a begun
 import with no ended mark, unless `fold_only`; the others as for `evhost_open`. The model routes are those of the
-OPEN records, so a route this build removed does not fail an older file. `report.imported` counts records of the
-imported range; `report.pending` counts routed records not
+OPEN records, so a route this build removed does not fail an older file: a RECEIVED record delivered by such a
+route is still checked by the model cursor, but this build has no route for it, so `evstep_run` would answer
+`EVSTEP_NOT_INPUT`; replay folds that record and every record of its stored step, re-runs none of them, and counts
+them in `report.unrouted` (10.2 step 4). `EVREPLAY_SAME` with `unrouted` 0 says every step was re-run; with
+`unrouted` N it says "same, but N records of removed routes were folded and not re-run". `report.imported` counts
+records of the imported range; `report.pending` counts routed records not
 yet delivered at the end of the file, over all targets (0 for a file whose host ran to idle). With `fold_only`
 it re-runs nothing and checks no link: it folds every record and leaves the states for a projection (port.md R7).
 `blobs` and `blob_context` are the blob window the steps were run with (NULL for none); a step whose handler read a
 blob replays the same only with the same window. Like the host, replay zeroes its group area before the first step
-and after each group it has compared, so the engine's zero check on entry (3.8) holds.
+and after each group it has compared, so the engine's zero check on entry (3.8) holds. `evreplay_next_seq`,
+`evreplay_selector` and `evreplay_state` answer only after a replay that ended `EVREPLAY_SAME` (0, `EVPLAN_NONE`
+and NULL otherwise), so no caller reads states of a file that was not judged; with `fold_only` they answer after
+the fold, which is `SAME` unless a check of 10.2 step 1 failed.
 Section 10.2 has the algorithm.
 
 ### 3.12 `lib/rt/evtest/evtest.h` (test kit)
@@ -2092,6 +2167,179 @@ past the count. A test declares the bench `static` (R15): it is about 40 KB. `st
 target feed a fold or a handler an out-of-range value that only a stored, routed or imported record can carry
 (decision 47).
 
+### 3.12b (proposed, T521b) `lib/rt/evtest/evtest.h`, additive revision
+
+**A proposal, not yet a contract.** The block of 3.12 above stays the merged header byte for byte. This is the
+header T521b would produce: every declaration of 3.12 unchanged and in place, with the lines marked below added.
+Nothing changes for the merged tests: they compile and pass as they are. Why: the three module kits merged so far
+(`lib/mod/roll/tests/roll_test.c`, `counter_bench.*`, `desk_bench.*`) each repeat about 40 lines (open, deliver,
+fold, "the only output is", "output n is", a bitmap bit), and `decisions.md` lists what the bench cannot do: no
+blob window; after `EVTEST_REFUSED` the instance and the emit kind are not reported; a handler that wrote state
+illegally leaves the bench spoiled without saying so; folding a delivery's outputs back in, and delivering one
+event to every handling instance with the cascade, are loops each test writes. Phase 3 brings about forty modules,
+with blobs, several instances per kind and long conversations; each would write the same kit again.
+
+The additions are a wrapper type, `evtest_kit`, around an unchanged `evtest`, plus two free functions on
+`evtest`. A wrapper rather than new members of `evtest` keeps the merged object's size and every merged behaviour
+exactly as tested (section 14 asks whether the lead reads "additive" this way):
+
+```c
+#ifndef LIB_RT_EVTEST_EVTEST_H
+#define LIB_RT_EVTEST_EVTEST_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#include "lib/rt/evcontract/evcontract.h"
+#include "lib/rt/evdecl/evdecl.h"
+#include "lib/rt/evplan/evplan.h"
+#include "lib/rt/evstep/evstep.h"
+#include "lib/rt/evwire/evwire.h"
+
+enum { EVTEST_MAX_KINDS = 512, EVTEST_MAX_REFS = 1024, EVTEST_MAX_INSTANCES = EV_MAX_INSTANCES + EV_MAX_SHARED };
+
+typedef enum {
+    EVTEST_OK = 0,
+    EVTEST_ARG,
+    EVTEST_MEMORY,
+    EVTEST_WIRING,
+    EVTEST_UNKNOWN_KIND,
+    EVTEST_NOT_HANDLED,
+    EVTEST_INVALID,
+    EVTEST_REFUSED,
+    EVTEST_OUTPUT
+} evtest_rc;
+
+typedef struct {
+    const char *system_name;
+    const ev_subsystem *subsystem;
+    const ev_catalog *foreign;
+    const ev_instance *shared;
+    uint16_t shared_count;
+    const char *module;
+    unsigned char *area;
+    uint32_t area_bytes;
+    void *scratch;
+    uint32_t scratch_bytes;
+} evtest_config;
+
+typedef struct {
+    uint16_t kind;
+    uint32_t len;
+    const void *payload;
+    int64_t time_us;
+    bool stored;
+} evtest_event;
+
+typedef struct {
+    evtest_config config;
+    ev_system system;
+    const ev_system *systems[1];
+    ev_application application;
+    evplan plan;
+    evplan_kind kinds[EVTEST_MAX_KINDS];
+    evplan_ref refs[EVTEST_MAX_REFS];
+    evplan_instance instances[EVTEST_MAX_INSTANCES];
+    uint16_t instance;
+    uint64_t next_seq;
+    uint32_t outputs;
+    uint32_t output_bytes;
+    ev_refusal refusal;
+} evtest;
+
+evtest_rc evtest_open(evtest *bench, const evtest_config *config, evwire_report *report);
+evtest_rc evtest_fold(evtest *bench, const evtest_event *event);
+evtest_rc evtest_deliver(evtest *bench, const evtest_event *event);
+uint32_t evtest_output_count(const evtest *bench);
+bool evtest_output(const evtest *bench, uint32_t index, ev_head *head, const unsigned char **payload);
+ev_refusal evtest_refusal(const evtest *bench);
+const void *evtest_state(const evtest *bench, const char *selector, uint32_t *bytes);
+uint64_t evtest_next_seq(const evtest *bench);
+
+typedef struct {
+    unsigned char *journal;
+    uint32_t journal_bytes;
+    uint32_t step_bytes;
+    const ev_kind_ref *inputs;
+    uint16_t input_count;
+    evstep_blob_fn blobs;
+    void *blob_context;
+} evtest_kit_config;
+
+typedef struct {
+    ev_refusal reason;
+    uint16_t instance;
+    uint16_t kind;
+    uint16_t emit_kind;
+    uint64_t at_seq;
+    const char *module;
+} evtest_refusal_info;
+
+typedef struct {
+    uint16_t kind;
+    uint32_t len;
+    const void *payload;
+} evtest_expect;
+
+typedef struct {
+    evtest bench;
+    evtest_kit_config extra;
+    uint32_t journal_used;
+    evtest_refusal_info refusal;
+    bool spoiled;
+} evtest_kit;
+
+evtest_rc evtest_kit_open(evtest_kit *kit, const evtest_config *config, const evtest_kit_config *extra,
+                          evwire_report *report);
+evtest_rc evtest_kit_fold(evtest_kit *kit, const evtest_event *event);
+evtest_rc evtest_kit_preset(evtest_kit *kit, const char *selector, const void *bytes, uint32_t len);
+evtest_rc evtest_kit_deliver(evtest_kit *kit, const evtest_event *event);
+evtest_rc evtest_kit_step(evtest_kit *kit, const evtest_event *event);
+evtest_rc evtest_kit_fold_outputs(evtest_kit *kit);
+evtest_rc evtest_kit_refold(evtest_kit *kit);
+evtest_refusal_info evtest_kit_refusal(const evtest_kit *kit);
+bool evtest_kit_spoiled(const evtest_kit *kit);
+bool evtest_output_is(const evtest *bench, uint32_t index, const evtest_expect *expected);
+bool evtest_only_output(const evtest *bench, const evtest_expect *expected);
+
+#endif
+```
+
+Added to the merged header: the include of `evstep.h` (for `evstep_blob_fn`) and everything after
+`evtest_next_seq`; every other line is the 3.12 block.
+
+| Declaration | Semantics |
+|---|---|
+| `evtest_kit_config` | `journal` (8-aligned, `journal_bytes` long, or NULL and 0): where the kit keeps a copy of every fold and preset, so it can refold. `inputs`: kinds the kit's system declares as driver inputs, so `evtest_kit_step` can run them (NULL and 0 for none). `step_bytes`: the system's step budget for `evtest_kit_step` (0: the whole area). `blobs`, `blob_context`: the blob window handed to the engine on every delivery and step (NULL: none, as today) |
+| `evtest_kit_open` | `evtest_open` with the same config and the same results, then the extras: the kit's system also declares `inputs` and `step_bytes` (wiring in `EVWIRE_BENCH` mode as today; an input kind without an entry is `EVTEST_WIRING`, finding 11); `journal_used` 0, `spoiled` false. `EVTEST_ARG` for a NULL `extra`, a journal not 8-aligned, or `journal_bytes` above 0 with a NULL `journal` |
+| `evtest_kit_fold` | `evtest_fold` with the same checks and results, then appends the event to the journal (`{u16 kind, u16 0, u32 len, i64 time_us, u8 stored, u8[7] 0, payload, padding to 8}`). A journal too small for it is `EVTEST_MEMORY`, nothing folded |
+| `evtest_kit_preset` | copies `len` bytes into the named selector's state (`len` must equal the selector's size, else `EVTEST_ARG`; an unknown selector `EVTEST_ARG`) and journals it, so that refolds reapply it in order. It stands for "a stored record made the state this", for values no fold reaches in a test's time (a count at `UINT32_MAX`) |
+| `evtest_kit_deliver` | `evtest_deliver` with the same checks and results, with the blob window. On `EVTEST_REFUSED` it reads the refusal record and fills `refusal` (reason, the instance and its module name, the kind, the emit kind, `at_seq`), then refolds: every state is reset to its initial content or zeroes and the journal is folded again in order, so a handler's illegal write is undone; with no journal the kit is marked `spoiled` instead |
+| `evtest_kit_step` | runs `evstep_run` on the kit's system with the event as a driver input (`check_states` set, the blob window, `stored` as given): every handling instance of the subsystem is called in plan order, every record is folded as it is reached, and the cascade runs breadth first, as in a host. The event's kind must be one of `inputs` (else `EVTEST_NOT_HANDLED`). Afterwards `evtest_output_count` and `evtest_output` on `&kit->bench` index the step's records after the input, a refusal record included. `EVTEST_OK` for a completed step (the input and every output journaled, since the engine folded them); `EVTEST_REFUSED` for a refused one, `refusal` filled, then the refold of `evtest_kit_deliver`, after which the input and the refusal record are folded and journaled as a host's recovery would; `EVTEST_INVALID` and `EVTEST_UNKNOWN_KIND` as for a delivery |
+| `evtest_kit_fold_outputs` | folds the outputs of the last `evtest_kit_deliver` into every fold row of their kinds, in order, journaled, as the host folds a step's records; their `seq` and `cause` are those the delivery gave. After a step it does nothing (the engine folded them); after a refusal it is `EVTEST_ARG` |
+| `evtest_kit_refold` | resets every state and folds the journal again; `EVTEST_OK`, or `EVTEST_ARG` without a journal. A test may compare a state before and after to prove the module's folds are a function of the records alone |
+| `evtest_kit_refusal` | the last refusal (`reason` `EV_REFUSED_NONE` when the last call was not refused) |
+| `evtest_kit_spoiled` | true after a refusal with no journal; every later kit call except `evtest_kit_open` is then `EVTEST_ARG` |
+| `evtest_output_is` | true when output `index` exists and has `expected->kind`, `len` and payload bytes |
+| `evtest_only_output` | true when there is exactly one output and it is as `expected` |
+
+Folds and deliveries made directly on `&kit->bench` with the 3.12 functions still work but are not journaled, so a
+refold leaves them out; reads (`evtest_output`, `evtest_state`, `evtest_refusal`, `evtest_next_seq`) are always
+fine. The kit adds about 100 bytes to the bench's 48,320; it is declared `static`, as the bench is.
+
+What T521b tests: each existing test of `lib/rt/evtest` unchanged and passing; `evtest_kit_open` with each `ARG`
+case and an input without an entry (`EVTEST_WIRING`); a fold journaled and a full journal (`EVTEST_MEMORY`, state
+unchanged); a preset of the wrong size and of an unknown selector; a handler that reads a blob through the window
+(a named hash found, another hash NULL, no window NULL); a refusal of each kind the engine can produce with
+`refusal` naming instance, module, kind, emit kind and `at_seq` (an undeclared emit, `most` exceeded, a byte past
+the reservation with `EV_NO_KIND`); an illegal state write refused and undone by the refold (state equal to the
+journal's fold) and, without a journal, `spoiled` and `EVTEST_ARG` after; `fold_outputs` equal to the host's fold
+of the same step (compared with an `evstep_run` of a twin system); a step that reaches two instances handling one
+kind and a cascade of three records, outputs in breadth-first order, folds applied; a step on a kind not among
+`inputs` (`EVTEST_NOT_HANDLED`); a refused step followed by the refold and the folds of the input and the refusal;
+`evtest_output_is` and `evtest_only_output` true and false on kind, length and one byte; and each module kit
+(`counter_bench`, `desk_bench`, roll's test) rewritten on the kit in a branch, to show the forty lines go.
+
 ### 3.13 `lib/rt/evinbox/evinbox.h`
 
 Split out of `evhost` in revision 4 (ruling Q4); the section is added at the end so that the numbers of 3.1 to 3.12,
@@ -2144,15 +2392,34 @@ void evinbox_clear(evinbox *inbox);
 | `evinbox_init` | an empty inbox of system `system` over `bytes`, which holds the system's `inbox_bytes` (rounded to 8) and is 8-aligned; `max_entries` is the system's `inbox_inputs`; `inbox_next` true. False for NULL pointers, an unbuilt plan, an unknown system or unaligned bytes |
 | `evinbox_push` | `EVINBOX_ARG` for NULL, or a NULL payload with `len > 0`; `EVINBOX_NOT_INPUT` when `kind` is not a declared input of the system (`rt.started` is not pushed); `EVINBOX_INVALID` when `evcat_layout` or `evcat_values` fails; `EVINBOX_FULL` when the inbox holds `max_entries` entries or the entry does not fit; else it copies the entry in and returns `EVINBOX_OK`. Nothing changes on a failure |
 | entry format | `{u16 kind, u16 0, u32 len, payload, zero padding to 8}`. An entry never wraps: when the space left at the end is too small it is skipped and the entry starts at 0; a push that does not fit, skip included, is `EVINBOX_FULL` |
-| `evinbox_peek` | the oldest entry, its payload in the inbox and valid until the next take or push; false when empty |
-| `evinbox_take` | drops the oldest entry and zeroes its bytes; `inbox_next` becomes false |
+| `evinbox_peek` | the oldest entry, its payload in the inbox and valid until the next take or push; false when empty, and false when the stored entry is damaged (a kind of 0, a non-zero reserved field, a `len` above `EV_MAX_PAYLOAD_BYTES`, an entry that runs past `end` or `cap`), the output untouched (as merged) |
+| `evinbox_take` | drops the oldest entry and zeroes its bytes; `inbox_next` becomes false. When the oldest entry is damaged it drops the whole inbox as `evinbox_clear` does, so damaged storage is never read past its bounds (as merged) |
 | `evinbox_link_taken` | the system took a routed record: `inbox_next` becomes true |
 | `evinbox_first` | true when the next step of the system takes the inbox: the inbox has an entry and either `link_ready` is false or `inbox_next` is true. This is the alternation of 9.1 (ruling M7); after `evinbox_init` and `evinbox_clear` the inbox comes first |
 | `evinbox_count` | the number of entries |
 | `evinbox_clear` | drops every entry, zeroes the used bytes, `inbox_next` true; the host calls it at close |
 
 The module does no I/O and reads no clock. The host keeps one `evinbox` per system in `evhost.inboxes`, checks the
-push mark before it calls `evinbox_push`, and asks `evinbox_first` at each turn.
+push mark before it calls `evinbox_push`, and asks `evinbox_first` at each turn. The merged module also refuses a
+push into an inbox whose fields are unsound (`EVINBOX_ARG`: `cap`, `first` or `end` not multiples of 8 or past
+`cap`, `entries` above `max_entries`) and checks every length and offset it reads back before use.
+
+**Known limits** (`decisions.md`, found by the implementer of `lib/rt/evinbox`; stated here, nothing in this
+section changes what T519b builds):
+
+- *Damaged inbox storage.* The inbox lives in the host's memory, so damage means a stray write of the process. A
+  damaged oldest entry makes `evinbox_peek` false while `evinbox_count` is not 0, and `evinbox_take` then drops
+  every waiting input. Consequence: the inputs queued at that moment are lost, and none of them was stored. A host
+  that takes regardless loses them silently; the lead's brief for T519b asks the host to treat a false peek with
+  inputs waiting as damage and stop, and section 14 proposes the check that also covers damaged fields (an
+  `entries` that reads 0 hides everything behind it).
+- *An input taken whose step cannot be written.* The host takes the input when it starts the step; when the group
+  holding that step then fails to commit (`EVHOST_IO`, `EVHOST_NO_SPACE`, `EVHOST_DAMAGED`), the host stops and the
+  input cannot be put back. It is lost together with every input still queued, since the inbox is memory and is
+  cleared at close. `EVHOST_OK` from a push means queued, not stored; an input is durable only once its step's
+  group is committed, and its effect is known only from an outlet. What an operator sees: the host stops with the
+  failure; after a reopen, an input whose outlet never arrived must be pushed again by its driver, which is what
+  section 11's crash test does for every ask without a delivered answer and not marked seen.
 
 ### 3.14 `lib/rt/evreach/evreach.h`
 
@@ -2387,7 +2654,30 @@ c_test(
     srcs = ["tests/counts_lock_test.c"],
     deps = [":catalog", ":counts_lock", "//lib/rt/evcat:evcat"],
 )
+
+c_test(
+    name = "counts_rows_test",
+    srcs = ["tests/counts_rows_test.c"],
+    deps = [":catalog", "//lib/mod/roll/catalog:catalog", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "counts_payload_test",
+    srcs = ["tests/counts_payload_test.c"],
+    deps = [":catalog", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "counts_catalog_test",
+    srcs = ["tests/counts_catalog_test.c"],
+    deps = [":catalog", ":counts_lock", "//lib/mod/roll/catalog:catalog", "//lib/rt/evcat:evcat"],
+)
 ```
+
+The merged catalog has three more tests beside the lock test: `counts_catalog_test` (name, scope, kind numbers, kind
+to entry, the lock's lines, hashes, head and ranges), `counts_rows_test` (every row against its struct, entry
+attributes, offsets, largest payloads) and `counts_payload_test` (every range at its edge and one past, lengths,
+tails and reserved bytes). Every catalog of a system has the same four.
 
 `tests/counts_lock_test.c`:
 
@@ -2425,6 +2715,8 @@ CTEST_SUITE("counts_lock",
 | `src/counter_fold.c` | author: typed folds | no |
 | `src/counter_glue.h`, `src/counter_glue.c` | author now, in the fixed shape of section 5 | yes, generated |
 | `tests/counter_test.c`, `tests/counter_fuzz.c` | author | no |
+| `tests/counter_edges_test.c`, `tests/counter_output_test.c`, `tests/counter_fold_test.c` | author | no |
+| `tests/counter_bench.h`, `tests/counter_bench.c` | author: the module's test kit (section 3.12b) | no |
 
 `counter.h` (the module's public header: its descriptor, its state struct and the selector types other modules of
 `counts` may read):
@@ -2635,16 +2927,41 @@ c_library(
     visibility = ["PUBLIC"],
 )
 
+c_library(
+    name = "bench",
+    srcs = ["tests/counter_bench.c"],
+    headers = ["tests/counter_bench.h"],
+    exported_deps = [":counter", "//lib/rt/evtest:evtest", "//systems/demo_tally/counts/catalog:catalog"],
+)
+
 c_test(
     name = "counter_test",
     srcs = ["tests/counter_test.c"],
     deps = [":counter", "//lib/rt/evtest:evtest"],
 )
 
+c_test(
+    name = "counter_edges_test",
+    srcs = ["tests/counter_edges_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "counter_output_test",
+    srcs = ["tests/counter_output_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "counter_fold_test",
+    srcs = ["tests/counter_fold_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
 c_fuzz(
     name = "counter_fuzz",
     srcs = ["tests/counter_fuzz.c"],
-    deps = [":counter", "//lib/rt/evtest:evtest"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
 )
 ```
 
@@ -2789,12 +3106,29 @@ CTEST_SUITE("counter",
 ```
 
 `evtest_open` rebuilds the plan, which copies initial content or zeroes `bench_counter_state`, so every test
-starts from an empty state. `tests/counter_fuzz.c` opens the same bench once and uses the fuzzer's first byte to
-choose: deliver the rest as a `counts.add` payload, or fold it as a `counts.added` payload (kind fixed, `len` = the
-size left, up to the entry's largest payload), each marked `stored` when the byte is odd, so that out-of-range
-fixed parts reach the fold and the handler as they would from the file (decision 47). The only allowed results are
-`EVTEST_OK` and `EVTEST_INVALID`, a delivery with `EVTEST_OK` must leave exactly one output, and the sanitizers see
-no access outside `total[]`.
+starts from an empty state.
+
+The merged module has three more test files on a shared kit, `tests/counter_bench.c` (`counter_bench_open`,
+`_deliver`, `_fold`, `_add`, `_added`, `_totals`, `_only_output`; the `bench` library in `BUCK`):
+
+| File | Covers | Names a later module copies |
+|---|---|---|
+| `counter_edges_test.c` | every counter, amount and total edge; refusals; `stored`; adds to a stored total past the limit (ruling T1) | `add_to_a_stored_total_past_the_limit_is_refused_full` (stored totals `INT64_MAX`, `INT64_MIN`, one past each limit, each with a lowering and a raising amount), `stored_folded_total_past_the_limit_refuses_a_lowering_add`, `stored_extreme_amounts_are_refused_full`, `add_reads_only_its_own_counter` |
+| `counter_output_test.c` | output bytes pinned, head fields (`cause`, `time_us`), tails, unhandled kinds, no state change by a delivery | `added_bytes_are_pinned_exactly`, `a_delivery_changes_no_state`, `a_short_or_dirty_add_is_invalid_even_stored`, `the_module_handles_nothing_but_add` |
+| `counter_fold_test.c` | the fold from an empty and from a full state, value limits, `stored` | `stored_fold_past_a_value_limit_is_applied`, `stored_fold_outside_the_array_changes_nothing_in_a_full_state`, `opening_again_empties_a_full_state` |
+
+`tests/counter_fuzz.c` opens the same bench for every input. It first folds up to 8 stored `counts.added` records
+(the count from the second byte, 10 bytes each): counters chosen among 0 to 70, 1000, `UINT32_MAX` and 1 to 64;
+totals near `INT64_MAX`, near `INT64_MIN`, within -6000..6000 or any 64-bit value, so the handler meets held totals
+past the limit and at the ends of `int64_t` (ruling T1). Only then does it deliver the rest as a `counts.add`
+payload or fold it as a `counts.added` payload (kind fixed, `len` the size left, up to the entry's largest payload),
+marked `stored` when the first byte is odd, so that out-of-range fixed parts reach the fold and the handler as they
+would from the file (decision 47); a flag in the first byte may aim the add at the last preset counter. The only
+allowed results are `EVTEST_OK` and `EVTEST_INVALID`; a delivery leaves the state unchanged and, with
+`EVTEST_OK`, exactly one output equal to the model's (refusal reason or new total); a fold leaves exactly the
+model's state; the sanitizers see no access outside `total[]` and no signed overflow. The merged model sums in
+`__int128`, which is not standard C; section 4.8 asks later modules to model in standard C (the check of
+`counter_on_add`, held total first, needs no wider type).
 
 A test may depend on other modules of its own subsystem (ruling G7) when the handler reads their selectors: it
 lists their instances in its bench subsystem with their own static state objects.
@@ -2833,11 +3167,23 @@ const ev_system tally_system = {
 };
 ```
 
-`kiosk_system` (`systems/demo_kiosk/system/`) is the same shape: instances `desk.desk` (state `desk_state`) and
-`roll.call` (initial label `"kiosk desk"`) in subsystem `desk`, `.foreign = &kiosk_foreign`, `.inputs = {{DESK_ASK,
-&desk_ask_entry}}`, `.outlets = {{DESK_ANSWER, &desk_answer_entry}}`, `.step_bytes = 1024`, `.inbox_bytes = 8192`
-and `.inbox_inputs = 64` (64 asks of at most `8 + 48 = 56` bytes take 3,584 bytes, so the count, not the bytes, is
-what fills first). The foreign catalog `kiosk.foreign` lives next to it in `systems/demo_kiosk/foreign/`.
+`kiosk_system` (`systems/demo_kiosk/system/`, merged with T527) is the same shape: instances `desk.desk` (state
+`desk_state`) and `roll.call` (initial label `"kiosk desk"`) in subsystem `desk`, `.foreign = &kiosk_foreign`,
+`.inputs = {{DESK_ASK, &desk_ask_entry}}`, `.outlets = {{DESK_ANSWER, &desk_answer_entry}}`, `.step_bytes = 1024`,
+`.inbox_bytes = 8192` and `.inbox_inputs = 64` (64 asks of at most `8 + 48 = 56` bytes take 3,584 bytes, so the
+count, not the bytes, is what fills first). The foreign catalog `kiosk.foreign` lives next to it in
+`systems/demo_kiosk/foreign/`.
+
+**What the wiring check reports for each system alone** (as T526 and T527 built and tested it; the system
+benches build a one-system application with no routes):
+
+| Application | Bench mode | Strict mode |
+|---|---|---|
+| tally alone | no finding; the plan builds | `evwire_check` passes; `evreach_check`, so `evplan_build`, reports finding 22 `event-without-subscriber` for `COUNTS_REFUSED` (4098): system 0, subsystem 0, instance 0 (`counts.counter`), `other` 0, the emit row; nobody in tally handles a refusal. `evplan_build` is `EVPLAN_WIRING`, the plan not built |
+| kiosk alone | no finding; the plan builds | `evwire_check` reports finding 8 `foreign-not-owned` for `KIOSK_FOREIGN_COUNTS_ADD` (61440): system 0, `other` `EVWIRE_NONE`, since no subsystem of another system lists `counts.add`; `evplan_build` is `EVPLAN_WIRING` with the same finding |
+
+A system alone is therefore tested in bench mode, and in strict mode only for these stated findings; strict mode
+is for whole applications.
 
 ### 4.5 The application: `apps/demo/app/`
 
@@ -2876,8 +3222,13 @@ const ev_application demo_application = {
 `demo_app.h` declares `enum { DEMO_KIOSK = 0, DEMO_TALLY = 1 };`, `enum { DEMO_PLAN_KINDS = 15, DEMO_PLAN_REFS = 15,
 DEMO_PLAN_INSTANCES = 4 };` and `extern const ev_application demo_application;`. Whoever opens a host on it
 declares the tables (`static evplan_kind kinds[DEMO_PLAN_KINDS];` and so on). Its test `demo_wiring_test`
-requires: `evplan_need` equals those three sizes; `evplan_build` in strict mode returns OK; a
-copy of the application with the first route removed fails with `cross-system-without-link`.
+requires: `evplan_need` equals those three sizes; `evwire_check` and `evreach_check` in strict mode find nothing
+and `evplan_build` in strict mode returns `EVPLAN_OK` (every emitted kind has a reader: `counts.added` is folded by
+`counts.totals` and routed, `counts.refused` and `roll.present` are routed into kiosk, kiosk's answers are an
+outlet and folded by `desk.book`); a copy of the application with the first route removed fails with finding 21
+`cross-system-without-link` (`EVPLAN_WIRING`): system 0 (kiosk), subsystem 0, instance 0 (`desk.desk`), kind
+`KIOSK_FOREIGN_COUNTS_ADD` (61440), `other` 0, the handler row of `desk.ask`, whose emit of the foreign kind has
+no route from kiosk. Each system's own wiring test keeps the one-system results of 4.4.
 
 ### 4.6 What `desk.desk` adds
 
@@ -2887,7 +3238,7 @@ The kiosk catalogs, layouts and locks:
 |---|---|---|---|---|---|
 | `kiosk.desk` (scope 1) | 0 | `desk.ask` | `request u32` (0) 0..255, `counter u32` (4), `amount i32` (8), `label_bytes u16` (12) part 0..32, `reserved u8[2]` (14) | text 32 | internal |
 | | 1 | `desk.waiting` | `request u32` (0) 0..255, `reserved u32` (4) | none | internal |
-| | 2 | `desk.answer` | `total i64` (0), `counter u32` (8), `request u32` (12) 0..255, `outcome u16` (16) 1..5, `reserved u8[6]` (18) | none | internal |
+| | 2 | `desk.answer` | `total i64` (0), `counter u32` (8), `request u32` (12) 0..255, `outcome u16` (16) 1..6, `reserved u8[6]` (18) | none | internal |
 | | 3 | `roll.present` | the library entry (section 4.7) | text 32 | external |
 | `kiosk.foreign` (15) | 0, 1, 2 | `counts.add`, `counts.added`, `counts.refused` | the `tally.counts` entries, by pointer | | external |
 
@@ -2900,7 +3251,7 @@ range field label_bytes 0 32
 range field request 0 255
 2 desk.answer 6979e5a72dee58bdcf11c3acba34a139e54abf45cc3efd7b75054677902d5f02
 range field request 0 255
-range field outcome 1 5
+range field outcome 1 6
 3 roll.present 991fd5d5d7e8c2538a64043aa4260277f9ed2c8c0e18076e7238834edbfcda83
 range field system 1 16
 range field label_bytes 0 32
@@ -2921,8 +3272,9 @@ range field reason 1 2
 head 3 d310f87e184606706fb9e48654806fecfea0ccf81fff91ad1dd1865ffb89e634
 ```
 
-`systems/demo_kiosk/foreign/kiosk_foreign.h` names the foreign kinds for the routes; the desk module does not use
-them. It names tally's entries by slot, so it can never confuse tally's numbering with kiosk's (R11):
+`systems/demo_kiosk/foreign/kiosk_foreign.h` (merged with T527) names the foreign kinds for the routes; the desk
+module does not use them. It names tally's entries by slot, so it can never confuse tally's numbering with kiosk's
+(R11). The slot enum is in `src/desk_glue.h`, the slot table in `src/desk_glue.c`:
 
 ```c
 enum {
@@ -2937,26 +3289,219 @@ static const ev_entry *const desk_slots[] = {&counts_add_entry, &counts_added_en
 The plan relocates each slot to the kind of kiosk that lists that entry: none of the three is in `kiosk.desk`, so
 each resolves to its index in `kiosk.foreign` (section 6.1).
 
-Behaviour: `desk.ask` with a request already in `desk.book` answers outcome 5 (duplicate); with `counter` 0 or
-above 1,000, or an amount outside ±1,000, answers outcome 4 (rejected) at once; otherwise emits `counts.add`
-(ticket = request, label copied) and `desk.waiting`. `counts.added` answers outcome 1 with the total;
-`counts.refused` answers 2 (full) or 3 (unknown counter). `desk.book` folds `desk.ask` (marks the request seen),
-`desk.waiting` (waiting + 1) and `desk.answer` (marks it answered; waiting − 1 for outcomes 1 to 3); its state is
-`{uint64_t seen[4]; uint64_t answered[4]; uint32_t waiting; uint32_t reserved;}`, 72 bytes. `desk.roster` folds
+**Behaviour** (as merged with T525 under rulings T1 to T4). Outcomes of `desk.answer`: 1 added (with the total), 2
+full, 3 unknown counter, 4 rejected, 5 duplicate, 6 other (`DESK_OUTCOME_OTHER`: refused for a reason this desk
+does not know, ruling T3).
+
+| Input | Condition, in order | Output |
+|---|---|---|
+| `desk.ask` | request above 255, or no `desk.book` view | nothing |
+| | the request is marked seen in `desk.book` | `desk.answer` outcome 5 |
+| | `counter` outside 1..1000 or `amount` outside -1000..1000 | `desk.answer` outcome 4 |
+| | the tail's length is above 32 or differs from `label_bytes` | nothing |
+| | otherwise | `counts.add` (ticket = request, label copied), then `desk.waiting` |
+| `counts.added` | ticket above 255, no view, or the request is not open (seen and not answered) | nothing (ruling T4) |
+| | otherwise | `desk.answer` outcome 1 with the total |
+| `counts.refused` | ticket above 255, no view, or the request is not open | nothing (ruling T4) |
+| | reason full / unknown counter / any other value | `desk.answer` outcome 2 / 3 / 6 (ruling T3) |
+
+Every reply the desk receives for an open request up to 255 is answered, whatever it says: a module that waits for
+another system's reply always completes the conversation (rulings T2, T3). A reply is answered once (ruling T4):
+the reply handlers read `desk.book` and answer only a request marked seen and not marked answered, so a repeated
+reply, a reply to a request never asked and a reply after a stored answer emit nothing. The label check in
+`forward` cannot fire through the runtime, since the layout check requires the tail's length to equal
+`label_bytes` even for a stored record; it guards the copy on its own.
+
+**Folds** (ruling T2). `desk.book` folds `desk.ask` (marks the request seen), `desk.waiting` (`waiting` + 1, only
+below `UINT32_MAX`) and `desk.answer` (marks the request answered for every outcome; `waiting` - 1 for outcomes 1,
+2, 3 and 6, only above 0; outcomes 4 and 5 leave it). A stored answer with nothing waiting leaves `waiting` at 0. The
+fold of `desk.answer` does not look at the bitmaps: a stored answer is folded as given. `desk.roster` folds
 `roll.present` (`DESK_ROLL_PRESENT`, kiosk's own kind, which also receives tally's announcements) into
-`{uint64_t presents[16];}`, 128 bytes, counting per system number. The module's state struct is `desk_state {
-desk_book book; desk_roster roster; }`.
+`presents[16]`, counting per system number; the 64-bit count is left unchecked (it needs 2^64 folds).
 
-Bounds in code (decision 47): `request` indexes the `seen` and `answered` bitmaps and `system` indexes `presents`,
-so every fold of `desk.book` returns at once for a request above 255, and the `desk.roster` fold for a system
-outside 1 to 16. The handlers of `desk.ask`, `counts.added` and `counts.refused` (whose `ticket` is the request)
-emit nothing for a request above 255: an answer could not carry it, since `desk.answer.request` is `0..255`, and
-such a value can only come from a stored, routed or imported record. `tests/desk_fuzz.c` feeds stored payloads of
-all five kinds to the folds and the handlers.
+**Defect at merge, proposed fix T525b (a ruling is asked for, section 14).** Because `desk.answer` marks the
+request answered for outcome 5 as well, a duplicate ask that arrives while the first ask's reply is still on its
+way closes the first conversation: when `counts.added` or `counts.refused` comes back, the request is no longer
+open, nothing is answered, and `waiting` stays one too high. The first ask then never gets an answer. In section
+11's scenario that happens whenever a repeated ask (requests 0, 1 and 2 asked again) is taken before tally's reply
+to the first; which comes first depends on the host's turn order. The fix: the fold of `desk.answer` marks the
+request answered for every outcome except 5 (a duplicate answers the repeated ask, not the conversation). Tests:
+`a_duplicate_before_the_reply_does_not_close_the_conversation` (ask, ask again, then `counts.added`: outcome 5,
+then outcome 1, `waiting` back to 0) and `a_duplicate_answer_leaves_the_request_open` in the fold test; the
+desk fuzz model follows. T529 depends on T525b.
 
-The tail and the slot emit add these glue functions, of the fixed shape:
+**Bounds in code** (decision 47, ruling T1): `request` indexes the `seen` and `answered` bitmaps and `system`
+indexes `presents`, so every fold of `desk.book` returns at once for a request above 255, and the `desk.roster`
+fold for a system outside 1 to 16. The handlers emit nothing for a request (or ticket) above 255: an answer could
+not carry it, since `desk.answer.request` is `0..255`, and such a value can only come from a stored, routed or
+imported record. `tests/desk_fuzz.c` first folds up to 12 stored records of the four folded kinds with extreme
+fields, then delivers or folds one payload of any of the five kinds, stored or not.
+
+`desk.h`:
 
 ```c
+#ifndef SYSTEMS_DEMO_KIOSK_DESK_DESK_DESK_H
+#define SYSTEMS_DEMO_KIOSK_DESK_DESK_DESK_H
+
+#include <stdint.h>
+
+#include "lib/rt/evdecl/evdecl.h"
+#include "systems/demo_kiosk/desk/catalog/desk_catalog.h"
+
+enum { DESK_BITMAP_WORDS = 4, DESK_ROSTER_SYSTEMS = 16 };
+
+typedef struct {
+    uint64_t seen[DESK_BITMAP_WORDS];
+    uint64_t answered[DESK_BITMAP_WORDS];
+    uint32_t waiting;
+    uint32_t reserved;
+} desk_book;
+
+typedef struct {
+    uint64_t presents[DESK_ROSTER_SYSTEMS];
+} desk_roster;
+
+typedef struct {
+    desk_book book;
+    desk_roster roster;
+} desk_state;
+
+_Static_assert(sizeof(desk_book) == 72, "the book state is 72 bytes");
+_Static_assert(sizeof(desk_roster) == 128, "the roster state is 128 bytes");
+
+extern const ev_module desk_module;
+
+#endif
+```
+
+`src/desk_on.c`:
+
+```c
+#include <stdbool.h>
+#include <stdint.h>
+#include <string.h>
+
+#include "systems/demo_kiosk/desk/desk/src/desk_glue.h"
+
+static void answer(ev_out *out, const desk_answer *event) {
+    (void)desk_emit_answer(out, event);
+}
+
+static bool seen_before(const desk_book *book, uint32_t request) {
+    return ((book->seen[request / 64u] >> (request % 64u)) & 1u) != 0u;
+}
+
+static bool is_open(const desk_book *book, uint32_t request) {
+    return seen_before(book, request) && ((book->answered[request / 64u] >> (request % 64u)) & 1u) == 0u;
+}
+
+static bool ask_is_valid(const desk_ask *event) {
+    return event->counter >= 1u && event->counter <= DESK_COUNTER_MAX && event->amount >= -DESK_AMOUNT_LIMIT &&
+           event->amount <= DESK_AMOUNT_LIMIT;
+}
+
+static void forward(const ev_view *view, ev_out *out, const desk_ask *event) {
+    counts_add add = {.ticket = event->request, .counter = event->counter, .amount = event->amount,
+                      .label_bytes = event->label_bytes};
+    desk_waiting waiting = {.request = event->request};
+    uint32_t label_bytes = 0;
+    const unsigned char *label = ev_view_tail(view, &label_bytes);
+    unsigned char *tail;
+    if (label_bytes > DESK_LABEL_MAX || label_bytes != event->label_bytes) return;
+    tail = desk_emit_counts_add(out, &add, label_bytes);
+    if (tail == NULL) return;
+    if (label_bytes > 0) memcpy(tail, label, label_bytes);
+    ev_commit(out);
+    (void)desk_emit_waiting(out, &waiting);
+}
+
+void desk_on_ask(const ev_view *view, const ev_head *head, const desk_ask *event, ev_out *out) {
+    const desk_book *book = desk_read_book(view);
+    desk_answer reply = {.counter = event->counter, .request = event->request};
+    (void)head;
+    if (book == NULL || event->request > DESK_REQUEST_MAX) return;
+    if (seen_before(book, event->request)) {
+        reply.outcome = DESK_OUTCOME_DUPLICATE;
+        answer(out, &reply);
+    } else if (!ask_is_valid(event)) {
+        reply.outcome = DESK_OUTCOME_REJECTED;
+        answer(out, &reply);
+    } else {
+        forward(view, out, event);
+    }
+}
+
+void desk_on_added(const ev_view *view, const ev_head *head, const counts_added *event, ev_out *out) {
+    const desk_book *book = desk_read_book(view);
+    desk_answer reply = {.total = event->total, .counter = event->counter, .request = (uint32_t)event->ticket,
+                         .outcome = DESK_OUTCOME_ADDED};
+    (void)head;
+    if (book == NULL || event->ticket > DESK_REQUEST_MAX || !is_open(book, reply.request)) return;
+    answer(out, &reply);
+}
+
+void desk_on_refused(const ev_view *view, const ev_head *head, const counts_refused *event, ev_out *out) {
+    const desk_book *book = desk_read_book(view);
+    desk_answer reply = {.counter = event->counter, .request = (uint32_t)event->ticket};
+    (void)head;
+    if (book == NULL || event->ticket > DESK_REQUEST_MAX || !is_open(book, reply.request)) return;
+    if (event->reason == COUNTS_REFUSED_FULL) reply.outcome = DESK_OUTCOME_FULL;
+    else if (event->reason == COUNTS_REFUSED_UNKNOWN) reply.outcome = DESK_OUTCOME_UNKNOWN;
+    else reply.outcome = DESK_OUTCOME_OTHER;
+    answer(out, &reply);
+}
+```
+
+`src/desk_fold.c`:
+
+```c
+#include <stdint.h>
+
+#include "systems/demo_kiosk/desk/desk/src/desk_glue.h"
+
+static void mark(uint64_t *bitmap, uint32_t request) {
+    bitmap[request / 64u] |= (uint64_t)1 << (request % 64u);
+}
+
+static bool counts_against_waiting(uint16_t outcome) {
+    return (outcome >= DESK_OUTCOME_ADDED && outcome <= DESK_OUTCOME_UNKNOWN) || outcome == DESK_OUTCOME_OTHER;
+}
+
+void desk_book_on_ask(desk_book *state, const ev_head *head, const desk_ask *event, ev_bytes tail) {
+    (void)head;
+    (void)tail;
+    if (event->request > DESK_REQUEST_MAX) return;
+    mark(state->seen, event->request);
+}
+
+void desk_book_on_waiting(desk_book *state, const ev_head *head, const desk_waiting *event) {
+    (void)head;
+    if (event->request > DESK_REQUEST_MAX) return;
+    if (state->waiting < UINT32_MAX) state->waiting++;
+}
+
+void desk_book_on_answer(desk_book *state, const ev_head *head, const desk_answer *event) {
+    (void)head;
+    if (event->request > DESK_REQUEST_MAX) return;
+    mark(state->answered, event->request);
+    if (counts_against_waiting(event->outcome) && state->waiting > 0u) state->waiting--;
+}
+
+void desk_roster_on_present(desk_roster *state, const ev_head *head, const roll_present *event, ev_bytes tail) {
+    (void)head;
+    (void)tail;
+    if (event->system < 1u || event->system > DESK_ROSTER_SYSTEMS) return;
+    state->presents[event->system - 1u]++;
+}
+```
+
+The tail, the slot emit and the read add these glue functions to `src/desk_glue.c`, of the fixed shape:
+
+```c
+const desk_book *desk_read_book(const ev_view *view) {
+    return ev_view_state(view, 0, sizeof(desk_book));
+}
+
 unsigned char *desk_emit_counts_add(ev_out *out, const counts_add *event, uint32_t tail_bytes) {
     unsigned char *payload = ev_reserve(out, DESK_SLOT_COUNTS_ADD, COUNTS_ADD_BYTES + tail_bytes);
     if (payload == NULL) return NULL;
@@ -2965,25 +3510,18 @@ unsigned char *desk_emit_counts_add(ev_out *out, const counts_add *event, uint32
 }
 ```
 
-and the author's code that uses them, reading the tail of `desk.ask` in place:
-
-```c
-static void desk_forward(const ev_view *view, ev_out *out, const desk_ask *event) {
-    counts_add add = {.ticket = event->request, .counter = event->counter, .amount = event->amount,
-                      .label_bytes = event->label_bytes};
-    desk_waiting waiting = {.request = event->request};
-    uint32_t label_bytes = 0;
-    const unsigned char *label = ev_view_tail(view, &label_bytes);
-    unsigned char *tail = desk_emit_counts_add(out, &add, label_bytes);
-    if (tail == NULL) return;
-    if (label_bytes > 0) memcpy(tail, label, label_bytes);
-    ev_commit(out);
-    (void)desk_emit_waiting(out, &waiting);
-}
-```
-
 A tail entry's emit function returns the tail to fill; the author fills it and calls `ev_commit`. An entry without
 a tail has an emit function that commits itself and returns `bool`.
+
+The merged module's tests, on the kit `tests/desk_bench.c` (which until T527 held a stand-in `kiosk.foreign`):
+
+| File | Covers | Names section 11 and later modules rely on |
+|---|---|---|
+| `desk_test.c` | outcomes 1 to 5, the label, duplicates, ruling T4 | `ask_for_a_seen_request_answers_outcome_five`, `a_seen_request_is_a_duplicate_before_it_is_rejected`, `a_repeated_reply_is_not_answered_again`, `a_repeated_refusal_is_not_answered_again`, `a_reply_to_a_request_never_asked_is_not_answered`, `a_reply_after_a_stored_answer_is_not_answered`, `a_first_reply_for_a_seen_unanswered_request_is_answered` |
+| `desk_edges_test.c` | every counter, amount, request, label and ticket edge and one past | `request_two_hundred_fifty_six_is_refused_as_invalid`, `refused_with_ticket_two_fifty_six_answers_nothing` |
+| `desk_output_test.c` | output bytes pinned, head fields, no state change, unhandled kinds | `duplicate_answer_bytes_are_pinned_exactly` |
+| `desk_fold_test.c` | both selectors from an empty and a full state, edges, ruling T2 | `answer_fold_for_outcome_six_lowers_waiting`, `answer_fold_with_nothing_waiting_leaves_waiting_zero`, `waiting_fold_saturates_at_the_top_of_its_type` |
+| `desk_stored_test.c` | stored records with extreme fields folded before the delivery; unknown refusal reasons | `stored_refusal_with_an_unknown_reason_answers_other`, `after_extreme_stored_folds_state_holds_only_the_in_range_part` |
 
 ### 4.7 A generic module: `lib/mod/roll/`
 
@@ -3001,14 +3539,51 @@ range field label_bytes 0 32
 head 1 ab4c676b8b295fb4d01d96cf03a2390f975944b4c6a7950389a44e20fc9b4b78
 ```
 
-`roll_catalog.h` declares `typedef struct { uint64_t starts; uint16_t system; uint16_t base; uint16_t
-label_bytes; uint16_t reserved; } roll_present;`, `extern const ev_entry roll_present_entry;` and `extern const
-ev_catalog roll_library;` (`.scope = EV_SCOPE_LIBRARY`, no libraries of its own). It defines no kind numbers: a
-library entry has a kind only where a catalog lists it.
+`catalog/roll_catalog.h` (as merged with T523; the constants are the ones section 5.2 requires of a catalog
+header). It defines no kind numbers: a library entry has a kind only where a catalog lists it, and the library
+catalog has `.scope = EV_SCOPE_LIBRARY` and no libraries of its own:
+
+```c
+#ifndef LIB_MOD_ROLL_CATALOG_ROLL_CATALOG_H
+#define LIB_MOD_ROLL_CATALOG_ROLL_CATALOG_H
+
+#include <stddef.h>
+#include <stdint.h>
+
+#include "lib/rt/evdecl/evdecl.h"
+
+enum { ROLL_PRESENT_BYTES = 16, ROLL_PRESENT_SYSTEM_MAX = 16, ROLL_PRESENT_LABEL_MAX = 32 };
+
+typedef struct {
+    uint64_t starts;
+    uint16_t system;
+    uint16_t base;
+    uint16_t label_bytes;
+    uint16_t reserved;
+} roll_present;
+
+_Static_assert(sizeof(roll_present) == ROLL_PRESENT_BYTES, "roll.present has a 16-byte fixed part");
+_Static_assert(offsetof(roll_present, system) == 8, "system is at byte 8");
+_Static_assert(offsetof(roll_present, base) == 10, "base is at byte 10");
+_Static_assert(offsetof(roll_present, label_bytes) == 12, "label_bytes is at byte 12");
+_Static_assert(offsetof(roll_present, reserved) == 14, "reserved is at byte 14");
+
+extern const ev_entry roll_present_entry;
+extern const ev_catalog roll_library;
+
+#endif
+```
 
 `roll.h`:
 
 ```c
+#ifndef LIB_MOD_ROLL_ROLL_H
+#define LIB_MOD_ROLL_ROLL_H
+
+#include <stdint.h>
+
+#include "lib/rt/evdecl/evdecl.h"
+
 typedef struct {
     uint16_t len;
     uint16_t reserved;
@@ -3020,12 +3595,48 @@ typedef struct {
 } roll_state;
 
 extern const ev_module roll_module;
+
+#endif
 ```
 
-The glue names `roll.present` only by slot and `rt.started` by its runtime kind, which is the same in every system:
+The glue names `roll.present` only by slot and `rt.started` by its runtime kind, which is the same in every system.
+`src/roll_glue.h`:
 
 ```c
+#ifndef LIB_MOD_ROLL_SRC_ROLL_GLUE_H
+#define LIB_MOD_ROLL_SRC_ROLL_GLUE_H
+
+#include <stdint.h>
+
+#include "lib/mod/roll/catalog/roll_catalog.h"
+#include "lib/mod/roll/roll.h"
+#include "lib/rt/evcontract/evcontract.h"
+#include "lib/rt/evdecl/evdecl.h"
+
 enum { ROLL_SLOT_PRESENT = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 0, ROLL_LABEL_MAX = 32 };
+
+const roll_label *roll_read_label(const ev_view *view);
+unsigned char *roll_emit_present(ev_out *out, const roll_present *event, uint32_t tail_bytes);
+
+void roll_on_started(const ev_view *view, const ev_head *head, const ev_started *event, ev_out *out);
+
+#endif
+```
+
+`src/roll_glue.c`, with its read table, its slot table and the descriptor's name `roll.call`:
+
+```c
+#include <stddef.h>
+#include <stdint.h>
+#include <string.h>
+
+#include "lib/mod/roll/src/roll_glue.h"
+
+static void roll_thunk_started(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
+    ev_started event;
+    memcpy(&event, payload, sizeof event);
+    roll_on_started(view, head, &event, out);
+}
 
 static const ev_entry *const roll_slots[] = {&roll_present_entry};
 
@@ -3041,12 +3652,45 @@ static const ev_handler roll_handlers[] = {
 static const ev_selector roll_selectors[] = {
     {.name = "roll.label", .offset = offsetof(roll_state, label), .bytes = sizeof(roll_label)},
 };
+
+static const ev_read roll_reads[] = {
+    {.selector = "roll.label", .bytes = sizeof(roll_label)},
+};
+
+const ev_module roll_module = {
+    .name = "roll.call",
+    .handlers = roll_handlers,
+    .handler_count = sizeof roll_handlers / sizeof roll_handlers[0],
+    .reads = roll_reads,
+    .read_count = sizeof roll_reads / sizeof roll_reads[0],
+    .selectors = roll_selectors,
+    .selector_count = sizeof roll_selectors / sizeof roll_selectors[0],
+    .slots = roll_slots,
+    .slot_count = sizeof roll_slots / sizeof roll_slots[0],
+    .state_bytes = sizeof(roll_state),
+};
+
+const roll_label *roll_read_label(const ev_view *view) {
+    return ev_view_state(view, 0, sizeof(roll_label));
+}
+
+unsigned char *roll_emit_present(ev_out *out, const roll_present *event, uint32_t tail_bytes) {
+    unsigned char *payload = ev_reserve(out, ROLL_SLOT_PRESENT, ROLL_PRESENT_BYTES + tail_bytes);
+    if (payload == NULL) return NULL;
+    memcpy(payload, event, sizeof *event);
+    return payload + sizeof *event;
+}
 ```
 
 `roll.label` has no fold rows: it is a constant selector, filled from the instance's `initial` object at build
-and at every refold. The handler:
+and at every refold. The handler, `src/roll_on.c`:
 
 ```c
+#include <stdint.h>
+#include <string.h>
+
+#include "lib/mod/roll/src/roll_glue.h"
+
 void roll_on_started(const ev_view *view, const ev_head *head, const ev_started *event, ev_out *out) {
     const roll_label *label = roll_read_label(view);
     roll_present present = {.starts = event->starts, .system = ev_view_system(view), .base = ev_view_base(view)};
@@ -3083,6 +3727,18 @@ number, so the two announcements differ in the payload, never in how the module 
    feeds `stored` payloads, out-of-range fixed parts included, to every fold and handler.
 7. A bounds check in code for every value a fold or handler uses as an index, a size or a count (decision 47).
    A range in the catalog never replaces it.
+8. The three rules of rulings T1, T3 and T4, each with the tests that show it (checklist; the names are the
+   counter's and the desk's, and a module uses the same pattern with its own words):
+
+| Rule | The author's code | Tests it requires |
+|---|---|---|
+| T1: values from events and from state are checked before use as an index, a size or a count, and before arithmetic; a state value is whatever a stored record put there | check the operands so that no signed operation can overflow and no unsigned one wraps unnoticed (the counter checks the held total with `total_fits` before it adds) | a stored record with each extreme value (`INT64_MAX`, `INT64_MIN`, one past each limit, indices past the array) folded, then a delivery that reads it: `add_to_a_stored_total_past_the_limit_is_refused_full`, `stored_fold_outside_the_array_changes_nothing_in_a_full_state`; a fuzz target that folds stored records with extreme values first and only then delivers or folds a payload, `stored` on and off; the fuzz model in standard C (no `__int128`: check the operands as the module does) |
+| T3: a module that waits for another system's reply always completes the conversation | a branch for "a value I do not know" that still answers (the desk answers outcome 6 for any refusal reason other than the two it knows); every outcome that ends a wait lowers the waiting count | `stored_refusal_with_an_unknown_reason_answers_other`; `answer_fold_for_outcome_six_lowers_waiting` |
+| T4: a reply is answered once | the reply handlers read the module's own book and answer only a request seen and not answered; the folds never look at the book (a stored answer is folded as given, floors and saturation included) | `a_repeated_reply_is_not_answered_again`, `a_reply_to_a_request_never_asked_is_not_answered`, `a_reply_after_a_stored_answer_is_not_answered`, `a_first_reply_for_a_seen_unanswered_request_is_answered` |
+
+   T2 is the same discipline for folds (a count floors at 0 and saturates at its type's top:
+   `answer_fold_with_nothing_waiting_leaves_waiting_zero`, `waiting_fold_saturates_at_the_top_of_its_type`).
+   An answer to a repeated request must not close the first request's conversation (4.6, T525b).
 
 A system author writes the system declaration (section 4.4): one state object per instance, initial content where
 wanted, binds where a slot needs one, inputs, outlets, budgets. An application author writes the routes and the
@@ -3157,7 +3813,7 @@ generator writes both glue files from them.
 | emitting more than `most` | run time: `EV_REFUSED_TOO_MANY_EMITS` |
 | changing an emitted record after `ev_commit` | impossible through the glue: the handler holds only its local copy; a raw write into a record of the same call fails at the return check; one into an earlier record of the step (the handled record included), even resealed by the module, fails the digest of the step's bytes after the call, `EV_REFUSED_SEAL_BROKEN`; one into an earlier step of the group fails the host's digest before commit, `EVHOST_DAMAGED`; in every test (decision 45, section 3.8) |
 | writing state through a view pointer | `-Wcast-qual` for a cast; any other route: `EV_REFUSED_STATE_CHANGED` in every test (decision 45), for the states of every system |
-| writing past its reservation into the rest of the area | in every test: the area past what the call committed must be zero, `EV_REFUSED_INVALID_EMIT`; in production the bytes are zeroed at the next `reserve` and never reach a record (3.8) |
+| writing past its reservation into the rest of the area | in every test: a byte in the 4,096-byte guard window past what the call committed is refused when the call returns, `EV_REFUSED_INVALID_EMIT` naming the call; a byte farther away when the step ends, naming no instance; in production the bytes are zeroed at the next `reserve` over them and never reach a record (3.8) |
 | writing past its declared scratch, or into the plan (its own view, another instance's view, the tables) | in every test: `EV_REFUSED_STATE_CHANGED` (3.8) |
 | reading a selector that has no accessor | build |
 | `ev_reserve(`, `ev_view_state(`, `out->` or `view->` in a module source other than `src/*_glue.c` | `tools/evborders.py`, rule `raw-contract-call` (R21) |
@@ -3293,6 +3949,18 @@ Every OPEN record stores the full route table with each route's `since` (section
 build's routes; verification replay builds its model routes from it, so a route that a later build removed does
 not make an older file fail replay (R2-12).
 
+**Known limit: removing a route drops what it had not delivered** (`decisions.md`, found by the implementer of
+`lib/rt/evlink`). When a new build leaves out a route that the last OPEN listed, `evlink_begin` drops it, and the
+records of its `from_kind` that its target had not yet taken are no longer routed: the target's cursor passes
+over them. Nothing reports it. The records stay in the file as EVENT records of the source system; the target
+never receives them; `evreplay` agrees, because its model routes follow the OPEN in force, so `pending` does not
+count them either. What an operator sees: an open that succeeds, a replay that is `SAME`, and a conversation that
+never completes (for the demo, an ask whose answer never comes). Until section 14's proposal is built, a route is
+removed only after its target has taken everything the route carries (`evlink_pending` 0 with the old build).
+The model cursor of replay finds a RECEIVED that names the wrong record, but it uses the same route lookup as the
+host, so a fault in that lookup would mislead both alike; section 11's `cross_system_delivery_is_exactly_once`
+therefore matches routes itself.
+
 ### 6.5 System-scope selectors
 
 `ev_system.shared` lists instances of fold-only modules (`systems/<S>/shared/<module>`): no handler rows, no slots.
@@ -3338,7 +4006,7 @@ Python checks are the gate's G1, G3 and G4 judges in waiting, reading the same f
 | Wiring | `evplan_build` (which runs `evreach_check`, itself running `evwire_check` first, then its own rules and the bound) inside `evhost_open`, `evreplay_run`, `evtest_open`; the c_test `apps/<app>/app/tests/<app>_wiring_test` of every application; fixtures in `lib/rt/evwire/tests`, `lib/rt/evreach/tests` and `lib/rt/evplan/tests` | the C declarations | every finding of 7.1 and the own rules of `evplan_build` (3.7) |
 | Catalog lock | the c_test `<catalog dir>/tests/<name>_lock_test` of every catalog of every form; `tools/evlock.py lint`, `check`, `grows <base>` | the descriptor rows, the struct text, the lock files with their range lines, the lock files on the base commit | 7.3 |
 | Border | `tools/evborders.py` | `tools/evscopes.toml`, every `BUCK` under `systems/`, `apps/` and `lib/mod`, `lib/drv`, `lib/edge`, `lib/view`, `lib/rt`, the module sources | 7.4 |
-| Memory unchanged by handlers | the step engine, with `check_states`, in every test except the performance targets; the host before each commit | the state objects of the application; the step's bytes before each call; the area past each call's records; scratch past the module's size; the plan; the group before commit | `EV_REFUSED_STATE_CHANGED`, `EV_REFUSED_SEAL_BROKEN`, `EV_REFUSED_INVALID_EMIT`, `EVHOST_DAMAGED` |
+| Memory unchanged by handlers | the step engine, with `check_states`, in every test except the performance targets; the host before each commit | around each handler call: the state objects of the application, the step's bytes before the call, a 4,096-byte guard window past its records, scratch past the module's size, the plan; around each fold call: the plan, the step's records, the window, every state but the fold's selector; at step end: every record's seal and the area past the step; the group before commit | `EV_REFUSED_STATE_CHANGED`, `EV_REFUSED_SEAL_BROKEN`, `EV_REFUSED_INVALID_EMIT`, `EVHOST_DAMAGED` |
 
 `tools/wave5-check.sh <base-rev>` runs `evlock.py lint`, `evlock.py check`, `evlock.py grows <base-rev>` and
 `evborders.py`, and exits non-zero on any finding. The lead runs it against the integration branch before every
@@ -3516,16 +4184,20 @@ The source rules are textual and rely on the fixed shape and on the fixed parame
 ### 7.5 Handlers write only their reservations
 
 With `check_states`, the step engine checks around every handler call that the handler wrote nothing but the
-payload of its open reservations (section 3.8, "Memory a handler may not write"): the state objects of every
-system (CRC-32C digest, `EV_REFUSED_STATE_CHANGED`), the step's bytes before the call (digest, so a record changed
-and resealed by the module is caught too, `EV_REFUSED_SEAL_BROKEN`), the area past what the call committed (must be
-zero, `EV_REFUSED_INVALID_EMIT`), the scratch past the module's declared size (zeroed before, must be zero after,
-`EV_REFUSED_STATE_CHANGED`) and the plan's object and tables (digest, `EV_REFUSED_STATE_CHANGED`). The host checks
-the earlier steps of a group with one digest before each commit (`EVHOST_DAMAGED`). When the step ends, the same
-flag verifies the seal of every record of the step again. A handler can reach this memory only by a const-dropping
-cast (`-Wcast-qual` stops it), an integer round trip or a stray write; the checks catch all three in every test.
-Each costs one or two passes over its region per handler call (3.8 gives the figures); the digests are 32 bits,
-which is enough for a check against defects. `evtest` always sets the flag; every test of section 11 sets it except
+payload of its open reservations (section 3.8, "Memory a handler may not write", as merged with T517b): the state
+objects of every system (CRC-32C digest, `EV_REFUSED_STATE_CHANGED`), the step's bytes before the call (digest, so
+a record changed and resealed by the module is caught too, `EV_REFUSED_SEAL_BROKEN`), a 4,096-byte guard window
+past what the call committed (must be zero, `EV_REFUSED_INVALID_EMIT`), the scratch past the module's declared size
+(zeroed before, must be zero after, `EV_REFUSED_STATE_CHANGED`) and the plan's object and tables (digest,
+`EV_REFUSED_STATE_CHANGED`). Around every fold call it checks that the fold wrote nothing but its own selector's
+bytes: the plan, the step's records, the guard window after them and every other state. When the step ends, the
+same flag verifies the seal of every record of the step again and that the area past the step's last record is
+zero (a far stray, refused naming no instance). The host checks the earlier steps of a group with one digest
+before each commit (`EVHOST_DAMAGED`). A handler can reach this memory only by a const-dropping cast
+(`-Wcast-qual` stops it), an integer round trip or a stray write; the checks catch all three in every test. A
+checked call costs about 30 µs with the lab's 5 KB plan, mostly the plan digest, and the area two passes per step
+(3.8 gives the figures and the limit this sets on large plans); the digests are 32 bits, which is enough for a
+check against defects. `evtest` always sets the flag; every test of section 11 sets it except
 `demo_perf` and `demo_bench`, which measure production and leave it off, as production does. Ruling H2 asked for it
 in the sanitizer build only; the runtime cannot tell the build mode without the preprocessor, so the flag stands in
 for it, which ruling L accepts.
@@ -3660,6 +4332,18 @@ A payload is author-controlled and 8-aligned, so in revision 2 an event whose pa
 could make a torn group look damaged: the scan found the frame inside the payload, and the host refused to start
 (R2-1). A payload cannot hold the file value, which is random per file and never exposed, except by a 2⁻⁶⁴ guess;
 so the scan now counts only real COMMIT records.
+
+**Known limit: a damaged last COMMIT** (`decisions.md`, found by the implementer of `lib/rt/rawfile`). If the 40
+bytes of the last group's COMMIT record are damaged on disk after it was synced, no COMMIT frame follows `C`, and
+the table above calls that group a torn tail and cuts it, although it was acknowledged: its outlets were
+delivered, and the next steps reuse its numbers. A torn tail left by a crash at the COMMIT's append looks the same
+byte for byte, so the reader cannot tell them apart. What an operator sees: `evhost_open` returns `EVHOST_OK` with
+`report.torn_bytes` equal to the whole group plus its 40 COMMIT bytes, and `evreplay` is `SAME` on what remains;
+consumers that saw the group's outlets hold answers whose records are gone, and a consumer that drops duplicates
+by (system, `seq`) may drop the different record that later takes a reused number. Damage anywhere else is
+detected and refuses the open. The cure (a second copy of the COMMIT, or a committed-up-to mark elsewhere) changes
+the file format; it is listed in section 14 and must be settled before the format holds real data. (A statement
+of the merged reader's behaviour; it adds nothing T519b or T520 must build.)
 
 ### 8.5 Catalog identity and systems
 
@@ -3917,9 +4601,13 @@ A step that breaks a declaration is refused (section 3.8). The record:
 
 With `check_states`, the memory checks of section 3.8 (revision 5) refuse with existing reasons, so `reason` stays
 1 to 9: a change to the step's bytes before the call, resealed or not, is `EV_REFUSED_SEAL_BROKEN` naming the
-calling instance (at step end it still names `EV_NO_INSTANCE`); a non-zero byte past the call's records is
-`EV_REFUSED_INVALID_EMIT` with `emit_kind` `EV_NO_KIND`; a change to any state, to the scratch past the module's
-size or to the plan is `EV_REFUSED_STATE_CHANGED` (section 7.5 gives the reason for not adding reasons).
+calling instance (at step end it still names `EV_NO_INSTANCE`); a non-zero byte in the guard window past the
+call's records is `EV_REFUSED_INVALID_EMIT` with `emit_kind` `EV_NO_KIND`, naming the calling instance, and one
+farther away, found when the step ends, the same naming `EV_NO_INSTANCE`; a change to any state, to the scratch
+past the module's size or to the plan is `EV_REFUSED_STATE_CHANGED` (section 7.5 gives the reason for not adding
+reasons). A fold that writes outside its selector is refused with the same reasons, naming the fold's instance,
+the kind folded and its `seq` as `at_seq`. (A clarification of what `evstep` produces as merged with T517b; the
+host stores the refusal record `evstep` writes and builds nothing new for it.)
 
 | Rule | How |
 |---|---|
@@ -3997,14 +4685,51 @@ replays inside the visit, with `evlink` in replay mode, whose model routes come 
    for byte; and the origin must lie in an earlier group (`EVREPLAY_LINK`). The cursor compares a record with its
    own origin only; it never compares stamps of different records, so streams whose time goes back pass.
 4. `evstep_run` runs on replay's own area with the stored input: same system, kind, payload, `seq`, `time_us`
-   and origin, `stored` set (no value check on the input), `check_states` set.
+   and origin, `stored` set (no value check on the input), `check_states` set, the area's `used` the input's
+   offset in its group. **A RECEIVED of a removed route** (revision 5, sixth edit): when the OPEN in force had the
+   route and this build does not, the model cursor of step 3 still checks the record, but `evstep_run` answers
+   `EVSTEP_NOT_INPUT`. Replay then folds the record with `evstep_fold` and, with it, every following stored record
+   of the same system and group that cannot start a step (an EVENT with `cause` other than 0), since the old
+   build's step wrote them; none is re-run or compared. Each such step counts in `report.steps`, and each of its
+   records in `report.unrouted`; the result stays `EVREPLAY_SAME` if nothing else fails. An operator tells "same"
+   (`unrouted` 0) from "same, but N records of removed routes were folded and not re-run" (`unrouted` N). Any
+   other `EVSTEP_NOT_INPUT` (an EVENT with `cause` 0 that is not an input of this build) is `EVREPLAY_ORPHAN`,
+   `EVSTEP_INVALID` is `EVREPLAY_SEQUENCE`, and `EVSTEP_NO_ROOM` is `EVREPLAY_DIFFERENT` at byte 0.
 5. The produced records must equal the stored ones byte for byte, compared as the visit delivers them: frames,
    origins, heads (`len`, `kind`, `reserved`, `seq`, `cause`, `time_us`), payloads, padding and CRCs. The first
    differing byte ends the replay with `EVREPLAY_DIFFERENT`. A step whose records cross into another group, or
    that is unfinished at the end of the file, is `EVREPLAY_DIFFERENT` too.
-6. After a refused step, the system's states are cleared and refolded from byte 64 to the end of the current group,
-   as the host does.
-7. At the end, `report.pending` counts routed records not yet delivered to their targets.
+6. After a refused step, the system's states are cleared and refolded from byte 64 to the end of that step, through
+   the spare window. A host closes the group at a refusal (9.1 step 4), so in a host's file the step ends its
+   group and this is the host's refold; in an edited file a later record of the group is still re-run and
+   compared, not folded (T520's choice; revision 5 as first written said "to the end of the current group").
+7. After a step, a stored record of the step's system that the re-run did not produce is outside the step: an
+   EVENT with `cause` other than 0 there is `EVREPLAY_ORPHAN` (the old code emitted something today's does not,
+   or a record was inserted).
+8. At the end, a step still open is `EVREPLAY_DIFFERENT` at the offset where its next record should have been, a
+   begun import without an ended mark is `EVREPLAY_IMPORT` (not with `fold_only`), and `report.pending` counts
+   routed records not yet delivered to their targets.
+
+Choices T520 made where this section was silent, now the contract: `fold_only` runs `evlink` in recovery mode
+(identities and the order of IMPORT marks still checked, delivery not); IMPORT marks out of order are
+`EVREPLAY_SEQUENCE`, and so is an ended mark whose last `seq` of a system differs from the last record walked; a
+file whose `group_max` is above the configured `group_bytes` is `EVREPLAY_ARG`, judged before any record; the
+query functions answer only after `EVREPLAY_SAME` (3.11).
+
+**What replay does not prove** (stated limits). `EVREPLAY_SAME` proves that the stored outputs follow from the
+stored inputs under this build, not that the inputs are what the drivers sent:
+
+- A driver input whose payload or stamp was changed and resealed (CRC recomputed) replays as `SAME` when the
+  outputs of its step do not depend on the changed bytes; when they do, the step is `DIFFERENT` at its first
+  output. The input itself is taken as given.
+- The OPEN fields that only place cursors and outlet sets (positions, `since`, outlet kinds) are checked only as
+  far as `evlink_apply` checks them: a stored position may not skip a routed record, but one changed and resealed
+  in a way that skips nothing replays the same.
+- The imported range is trusted: its records are checked for system, layout and `seq` and folded, never re-run,
+  and the links inside it are not checked (10.3).
+- Steps of removed routes (step 4) are folded, not re-run; `report.unrouted` counts their records.
+- A torn tail is reported, not judged, and `pending` records may never be delivered.
+- With `fold_only` nothing is re-run and no delivery is checked.
 
 Because each step's state is the fold of all earlier records, a replay that ends `EVREPLAY_SAME` also proves that
 the folded states equal those recovery builds; the exit tests compare them anyway. A torn tail is reported
@@ -4075,10 +4800,10 @@ lower the scenario.
 
 | Test | What it proves |
 |---|---|
-| `demo_run_answers_every_ask` | every ask (each `desk.ask` record, so requests 0, 1 and 2 count twice) has exactly one `desk.answer` record matched to it by `cause` and at least one delivered answer; outcomes and totals equal a model computed in the test; every outcome 1 to 5 occurs; `desk.book` and `counts.totals` equal the model (R2-8) |
+| `demo_run_answers_every_ask` | every ask (each `desk.ask` record, so requests 0, 1 and 2 count twice) has exactly one `desk.answer` record matched to it by `cause` and at least one delivered answer; outcomes and totals equal a model computed in the test, which follows the desk of 4.6 (the fold rules of ruling T2; a reply answered only for a request seen and not answered, ruling T4; a duplicate answered 5 without closing the first ask's conversation, T525b); every outcome 1 to 5 occurs, and 6 does not, since tally refuses only with reasons 1 and 2; `desk.book` (with `waiting` 0 at the end) and `counts.totals` equal the model (R2-8). Whether a repeated ask is taken before or after tally's reply to the first depends on the turn order; the test holds either way only with T525b, which is why T529 depends on it |
 | `routed_steps_carry_the_origin_stamp` | every RECEIVED record and every record of its step carry the `time_us` of the origin record, and so every `desk.answer` of outcome 1 to 3 carries its ask's stamp although the clock moved on; kiosk's stream holds a stamp lower than an earlier one at least once (a routed `counts.added` taken after a later queued ask, by the alternation), and recovery and replay accept it (ruling N1, R3-6) |
 | `answers_leave_only_after_their_commit_sync` | at each `deliver` call, `simfs_fsyncs` has grown by 2 since the group's commit began, and the answer's record lies below `evhost_synced_end` |
-| `cross_system_delivery_is_exactly_once` | walking the file in the test: every RECEIVED names the next routed record of its target by system, `seq` and offset, through the right route, with an equal payload and an origin in an earlier group; no routed record is left undelivered; `evreplay_run` agrees (`EVREPLAY_SAME`, `pending` 0) |
+| `cross_system_delivery_is_exactly_once` | walking the file in the test with `rawfile` alone and matching routes itself from `demo_application.routes`, without `evlink` (whose route lookup the host and the model cursor share, 6.4): every RECEIVED names the next routed record of its target by system, `seq` and offset, through the right route, with an equal payload and an origin in an earlier group; per route, the count of EVENT records of its `from_kind` in its source equals the count of RECEIVED records it delivered; no routed record is left undelivered; `evreplay_run` agrees (`EVREPLAY_SAME`, `pending` 0, `unrouted` 0) |
 | `recovery_matches_live_state` | after the run the test copies every state, closes the host, opens a new one on the same simfs: byte-equal states and equal next numbers |
 | `crash_at_every_write_point_recovers` | let K be `simfs_steps` of a clean run. For k = 1..K: a fresh simfs, `SIMFS_FAULT_DIE` k, run until the host fails, then `simfs_revive` and a new host with a fresh guard (a new process): reopen gives `EVHOST_OK`; `evreplay_run` gives `EVREPLAY_SAME` and states equal to the reopened host's; the harness pushes again every ask that has no delivered answer and whose request is not marked seen in `desk.book`, in their original order (they are a suffix of the 64, since the inbox is FIFO, R3-10c), and runs to idle. Then every ask has at least one delivered answer over both runs and exactly one `desk.answer` record matched to it by `cause`, and the final `counts.totals` equals the clean run's (ruling M4, R2-8) |
 | `redelivered_effect_is_not_performed` | for every k from 1 to K: DIE k, revive, reopen, run to idle, with the harness counting effects over both processes. No `desk.answer` is counted as an effect twice, and every answer delivered again arrives with `again` true and is recorded as an unknown outcome. For each, the harness pushes from inside `deliver` a stand-in for the unknown-outcome result: a `desk.ask` for request 200 + n, counter 1, amount 0. The push returns `EVHOST_OK`, `evhost_synced_end` and `evhost_starts` answer during that `deliver`, and the stand-in's step comes after kiosk's `rt.started` of that open (ruling Q1, R3-1). The k of the first file step after a group's delivery is the case of R2-2: that group is delivered, then redelivered at open (ruling M2) |
@@ -4159,7 +4884,7 @@ reports of `evcat`, `evhost` and `evreplay` have `result` instead of `rc`.
 | constant selectors | a selector with no fold rows; the content comes from the instance's `initial` object | copied at build and every refold |
 | system-scope selectors | `ev_system.shared`, modules at `systems/<S>/shared/<module>`, names `<system>.<word>` | fold-only, external kinds only, readable by every subsystem of S; at most 8 per system |
 | states | one object per instance of the module's state struct, declared in the system declaration; no two state objects of an application overlap, in one system or in two | at most 64 MiB per instance; the runtime uses `memcpy`/`memset` only; an overlap is `EVPLAN_STATE_SHARED`, so `EVHOST_WIRING` at open; an instance's `initial` object may not overlap any state, its own included |
-| handler memory | a handler writes only the payload of its open reservations; with `check_states` (every test, not production) the engine refuses a write anywhere else in the area, the scratch past the module's size, the plan or any state, and a record changed and resealed (§3.8, §7.5); the host refuses to commit a group whose earlier steps changed (`EVHOST_DAMAGED`) | reasons stay 1 to 9: `EV_REFUSED_SEAL_BROKEN`, `EV_REFUSED_INVALID_EMIT`, `EV_REFUSED_STATE_CHANGED`; in production a stray write never enters a later record, and anything else shows as a replay difference |
+| handler memory | a handler writes only the payload of its open reservations; with `check_states` (every test, not production) the engine refuses a write anywhere else in the area (within the 4,096-byte guard window when the call returns, farther when the step ends), the scratch past the module's size, the plan or any state, and a record changed and resealed, and a fold that writes outside its own selector (§3.8, §7.5); the host refuses to commit a group whose earlier steps changed (`EVHOST_DAMAGED`) | reasons stay 1 to 9: `EV_REFUSED_SEAL_BROKEN`, `EV_REFUSED_INVALID_EMIT`, `EV_REFUSED_STATE_CHANGED`; in production a stray write never enters a later record, and anything else shows as a replay difference |
 | routes | `ev_route {from, from_kind, into, into_kind, entry, backfill}` | one-to-one, one-to-many, many-to-one; at most 256; §6.4; a route must be fed (an input or an emit of its kind in `from`) and read (a handler, fold or outlet of its kind in `into`), "plan rules" |
 | driver input | `evhost_push(evhost *, const evhost_input *)` with `evhost_input {uint16_t system; uint16_t kind; uint32_t len; const void *payload;}` | results `OK`, `NOT_OPEN`, `ARG`, `NOT_INPUT`, `INVALID`, `FULL` (the inbox holds `inbox_inputs` inputs or has no room for the bytes, or free space is below the push mark `P`); no sequence number; allowed inside `deliver`, during the redelivery of an open too (§9.5) |
 | count of starts | `uint64_t evhost_starts(const evhost *)` | 1 on a new file's first open; a connection id can be (starts, counter) |
@@ -4231,17 +4956,19 @@ accepts it). "Opus" marks the stronger model; the reason is given where ruling H
 | T518 | `lib/rt/evlink/` | T514, T516 | OPEN body bytes with outlet sets; identity checks; route start offsets; new targets; backfill rules; IMPORT marks (begun first, at byte 64 with system count 0, ended once, `EVLINK_IMPORT` for begun without ended, `import_end`); last step group never inside the range; prior outlet set across OPENs with and without step groups between; position after RECEIVED; peek and take order across routes; many-to-one; routed refusal; replay mode: model routes from OPEN (a route this build removed still checks), skipped, mismatch of origin, kind, `time_us`, payload, group; pending; fuzz on OPEN and IMPORT body decoding | 3.9 complete | Opus: file format |
 | T519a | `lib/rt/evinbox/` | T516 | init; push results, `EVINBOX_FULL` by count and by bytes, nothing changed on a failure; the skip at the end; FIFO order; peek and take; zeroed bytes after take and clear; `evinbox_first` for each combination of an empty or non-empty inbox, a ready or idle link and `inbox_next`, and the alternation over a sequence of takes; fuzz `evinbox_fuzz` over push and take sequences | 3.13 complete | Sonnet |
 | T519b | `lib/rt/evhost/` | T517b, T518, T519a | the group area zeroed at open and after every commit; with `check_states`, a later step that changes an earlier step's record in the group, resealed or not, makes `evhost_run` `EVHOST_DAMAGED` with nothing of the group written, and without the flag the resealed change is committed (the documented production gap); each `evhost_open` result, `EVHOST_ARG` for a long file name, `EVHOST_LINKS` for an unfinished import, `EVHOST_DAMAGED`; the open sequence of 9.5 step by step, the host open from the OPEN group: a push inside a redelivery's `deliver` returns OK and its step follows `rt.started`, the accessors answer during redelivery, `report.free_bytes` read before the OPEN group, pushed inputs dropped when the open then fails; lock; poison by guard and by mark; group limit; push results, `FULL` by count and below `P`; `LOW_SPACE` below `S` with inputs and with routed records, host still open; the open exempt from the marks; the order of 9.1 (round robin, alternation through `evinbox_first`, every close rule); a routed step stamped with its origin's `time_us`, a driver step and `rt.started` from the wall clock, unknown when unsynced and on overflow; outlets after the second sync with `again` false; redelivery with `again` true, limited to prior and current outlets; `deliver` false; push, run and close inside `deliver`; refold before delivery; refusal limit; accessors after close; start group; `evhost_set_blobs` before open reaches the engine, on an open host does nothing; a route added later starts at the end; backfill into a new system; fixture systems live in `tests/` | 3.10 tested clause by clause | Opus |
-| T520 | `lib/rt/evreplay/` | T517b, T518 | the group area zeroed before the first step and after each group; same on a clean file; different (offset and byte); orphan; each link mismatch; a route removed since the file was written; stamps going back in time; refused steps replay the same; torn tail reported; the file is never written (`simfs_steps`); a poison mark does not stop it; a step that read a blob replays the same with the same window; imported range folded and not re-run; IMPORT marks out of order; `EVREPLAY_IMPORT`; `fold_only` states, also on an unfinished import; pending | 10.2, 10.3 complete | Opus |
+| T520 | `lib/rt/evreplay/` | T517b, T518 | the group area zeroed before the first step and after each group; same on a clean file; different (offset and byte); orphan, a stored record left over after a step included; each link mismatch; a route removed since the file was written, `SAME` with `report.unrouted` equal to the folded records, with a target handler that emitted records in the old build (all folded, none `ORPHAN`) and one that emitted none, and `unrouted` 0 on a file without removed routes; `evreplay_memory_bytes` equal to `2 × round8(group_bytes + 40) + (systems + 1) × window_bytes` and `EVREPLAY_MEMORY` one byte below; a file whose `group_max` is above `group_bytes` is `ARG`; the query functions answer nothing after a result other than `SAME`; the refold after a refused step ends at the step; stamps going back in time; refused steps replay the same; torn tail reported; the file is never written (`simfs_steps`); a poison mark does not stop it; a step that read a blob replays the same with the same window; imported range folded and not re-run; IMPORT marks out of order; `EVREPLAY_IMPORT`; `fold_only` states, also on an unfinished import; pending | 10.2, 10.3 complete | Opus |
 | T521 | `lib/rt/evtest/` | T516b, T517b | open, fold, deliver, not handled, unknown kind, invalid, `stored` skips the value check only, refusal, outputs replaced per deliver (and their bytes zeroed), re-parse of outputs, numbering, state by name, a subsystem too large for the bench; `system_name` NULL is `EVTEST_ARG`; a bench with a system-scope instance named after `system_name` opens, one named after another system fails finding 3 | 3.12 complete | Sonnet |
+| T521b | `lib/rt/evtest/` | T521 (proposed, after the lead accepts 3.12b) | the tests listed at the end of 3.12b: the merged tests unchanged; kit open, journal, preset, blob window, refusal detail, refold and spoiled, fold of outputs against a host step, a step over two handling instances and a cascade, the expectation helpers; each module kit rewritten on it in a branch | 3.12b becomes 3.12, and `evtest.h` equals it | Sonnet |
 | T522 | `tools/evlock.py`, `tools/evborders.py`, `tools/evscopes.toml`, `tools/wave5-check.sh`, `tools/tests/` | — | Python `unittest` per finding of 7.3 and 7.4 on fixture trees under `tools/tests/fixtures/`, `range-tightened` (narrowed and newly bounded), a widening that passes, `library-range-mismatch`, `generic-absolute-kind` and `library-reaches-outside` (for each of the three new lists, and a driver using another driver) included; every hash vector and lock of this file, range lines included, computed from fixture struct text, the nested probe included | every finding has a fixture; the vectors match | Opus: parses C struct text and BUCK files |
 | T522b | `tools/evborders.py`, `tools/evlock.py`, `tools/evscopes.toml`, `tools/tests/` | T522 | the changes for the check scripts listed under revision 5 in section 15: `module-too-large` (2,001 code lines fail, 2,000 pass; lines under `tests/`, comment lines, blank lines and a subdirectory with its own `BUCK` not counted); `library-reaches-outside` for `lib/rt` (a runtime package on `lib/io` fails, on `lib/base` passes, a legacy `lib/rt/rx` is counted, not checked); the test rule (a driver test on `lib/io` and on `lib/sim` passes, a view library test on `lib/io` fails); the tail fold thunk of 5.2 accepted and its earlier form refused (`glue-shape`); the open-slot emit accepted with an emit row of `.entry = NULL` and `glue-emit-undeclared` without one; `catalog-name-path` in `tools/evlock.py lint` (a subsystem catalog named for another system fails, `<S>.<B>` passes; the same for a foreign and a library catalog) | every new case has a fixture; `tools/wave5-check.sh` passes on the integration branch with `lib/rt` scanned | Sonnet |
 | T523 | `lib/mod/roll/catalog/`, `lib/mod/roll/` | T512, T521 | the library lock test; on `rt.started` one `roll.present` with starts, system, base and label; a label above 32 emits nothing; the constant selector holds the initial label; two benches in two subsystems relocate the slot differently | 4.7 | Sonnet |
 | T524 | `systems/demo_tally/counts/catalog/`, `systems/demo_tally/counts/counter/` | T523 | the lock tests; section 4.3, the stored cases included; the fuzz target over handler and fold | 4.1 to 4.3 | Sonnet |
-| T525 | `systems/demo_kiosk/desk/catalog/`, `systems/demo_kiosk/desk/desk/` | T524 | the lock test; each outcome 1 to 5; the label copied; `desk.book` folds; `desk.roster` counts announcements of both kinds; stored requests above 255 and systems outside 1..16 change nothing and emit nothing; fuzz `desk_fuzz` with stored payloads of all five kinds | 4.6 | Sonnet |
+| T525 | `systems/demo_kiosk/desk/catalog/`, `systems/demo_kiosk/desk/desk/` | T524 | (merged with rulings T2 to T4: outcome 6, the fold floor and saturation, a reply answered once) the lock test; each outcome 1 to 6; the label copied; `desk.book` folds; `desk.roster` counts announcements of both kinds; stored requests above 255 and systems outside 1..16 change nothing and emit nothing; fuzz `desk_fuzz` with stored payloads of all five kinds | 4.6 | Sonnet |
+| T525b | `systems/demo_kiosk/desk/desk/` | T525 (proposed, needs a ruling, section 14) | the fold of `desk.answer` marks the request answered for every outcome except 5; `a_duplicate_before_the_reply_does_not_close_the_conversation`, `a_duplicate_answer_leaves_the_request_open`; the existing tests unchanged except where they pinned the old marking; the fuzz model follows | 4.6 "Defect at merge" | Sonnet |
 | T526 | `systems/demo_tally/system/` | T524 | each instance's `state_bytes` matches its module; a one-system application of tally passes the wiring check in bench mode | 4.4 | Sonnet |
 | T527 | `systems/demo_kiosk/foreign/`, `systems/demo_kiosk/system/` | T525 | the foreign lock test; the kiosk declaration as for T526 | 4.4, 4.6 | Sonnet |
 | T528 | `apps/demo/app/` | T526, T527 | `demo_wiring_test` as 4.5 says | 4.5 | Sonnet |
-| T529 | `apps/demo/exit/` | T519b, T520, T528 | section 11, every test, split into the targets of its time-limit table, with the `tear_port` wrapper; `demo_perf`; `demo_bench` | section 11 passes with every target under 10 s in both modes, the times recorded; the bench runs on a scratch directory | Opus |
+| T529 | `apps/demo/exit/` | T519b, T520, T525b, T528 | section 11, every test, split into the targets of its time-limit table, with the `tear_port` wrapper; `demo_perf`; `demo_bench` | section 11 passes with every target under 10 s in both modes, the times recorded; the bench runs on a scratch directory | Opus |
 
 What moved in revision 5: T515a gains finding 16 and the cap fixtures, T515b's findings become 17 to 22, and T522b
 takes the check-script changes, since T522 has merged. After the reviews of T516 and T517, T516b adds `initial` to
@@ -4305,6 +5032,39 @@ word, and the text holds the closest working design.
    15, 16 to 21, 22 to 24; "findings 1 to 24"); `port.md` cites version 3, lists the blob install call as missing,
    and gives Money two module pairs that now clash (`module-name-clash`). Section 12 states the current forms.
    *Recommendation:* each design updates its citations in its next pass; `port.md` renames one Money pair.
+4. **The desk's duplicate closes the first conversation (4.6, T525b).** The merged fold marks a request answered for
+   outcome 5 too, so a repeated ask taken before tally's reply makes the first ask unanswerable (ruling T4 then
+   drops the reply) and leaves `waiting` one too high. Section 11's scenario reaches it when a repeated ask of
+   requests 0 to 2 is taken before the first ask's reply, which the turn order makes likely. *Recommendation:*
+   rule that a duplicate answers the repeated ask only, and run T525b before T529.
+5. **"Additive" for the bench (3.12b, T521b).** The proposal adds a wrapper type `evtest_kit` and two free
+   functions, leaving `evtest` and every merged declaration as they are. Appending members to `evtest` instead
+   would be shorter for authors (one object) but changes the merged object and its tested size. *Recommendation:*
+   accept the wrapper.
+6. **Follow-up: a removed route with undelivered records stops the open (6.4).** Smallest change, task T518b
+   (`lib/rt/evlink`, then the host's mapping in T519b's successor): `evlink_begin` in live mode, for each route the
+   last OPEN listed and this build lacks, looks for a record of its `from_kind` in its source system at or after
+   the larger of its `since` and its target's position, up to `E`; if one exists it returns a new `EVLINK_DROPPED`,
+   appended to `evlink_rc` (existing values unchanged), with the route's index in the last OPEN and the record's
+   offset in the link report; the host maps it to `EVHOST_LINKS` (an existing result), so the open is refused and
+   nothing is written. An operator then runs the previous build until `evlink_pending` is 0, or keeps the route.
+   Tests: a removed route with nothing pending opens; with one pending record it is `EVLINK_DROPPED` naming the
+   route and the offset, and through the host `EVHOST_LINKS` with the file unchanged; a removed route whose records
+   all lie before its target's position opens; a route removed and a new route of the same kinds into another
+   target; `evreplay` on such a file unchanged. Replay needs no change: it does not re-place cursors.
+7. **Follow-up: damaged inbox storage stops the host (3.13).** Smallest change, task T519c (`lib/rt/evinbox` and
+   the host): an additive `bool evinbox_sound(const evinbox *inbox);`, true when the fields are sound (the
+   checks `evinbox_push` makes for `EVINBOX_ARG`) and, when `entries` is above 0, the oldest entry passes the
+   checks of `evinbox_peek`. The host calls it before it takes an input and before it reads `evinbox_count` for
+   the push marks; false is `EVHOST_DAMAGED` from `evhost_run` or the push, the host closes, nothing is taken and
+   the file is untouched. If T519b already stops on a false `evinbox_peek` with inputs waiting (the lead's brief
+   asks for it), T519c adds only the field check. Tests: each damaged field (`first`, `end`, `entries` past its
+   bounds, `entries` 0 with bytes waiting, a kind of 0, a reserved field, a `len` past `end`) makes
+   `evinbox_sound` false and the host stop with `EVHOST_DAMAGED`; a sound inbox, empty and full, is true; a reopen
+   after the stop gives `EVHOST_OK`.
+8. **The damaged last COMMIT (8.4)** needs a file-format change (a second copy of the COMMIT, or a committed-up-to
+   mark elsewhere). *Recommendation:* a separate design item before any real data is written in the format; not
+   in phase 1.
 
 ## 15. Changes in this revision
 
@@ -4320,7 +5080,10 @@ result code) and 3.12 (a config field), which are not built yet. The fourth answ
 `evreach` found; it changes no header block of 3.1 to 3.5 or 3.14, only the `evplan` header of 3.7 (three result
 codes, the flag `EVPLAN_EMITTED`, `evplan_result_name`), which T516 has not started. The fifth answers the
 reviews of `evstep` (T517) and `evplan` (T516); it changes no header block, adds no refusal reason and leaves
-`evdecl.h` and `runtime.lock` as merged. Finding numbers in the
+`evdecl.h` and `runtime.lock` as merged. The sixth brings the text in line with what was merged up to T527 and ruled (T1
+to T4): it changes no merged header block; it changes the 3.11 header of `evreplay` (T520, not merged) by one
+report field, `unrouted`; it replaces the section 4 listings, lock texts and `BUCK` files with the merged ones,
+and proposes 3.12b, T521b and T525b. Finding numbers in the
 tables of revisions 2 to 4 below are those of their revision; a finding numbered 16 or above there is one higher
 now.
 
@@ -4386,6 +5149,15 @@ Nothing else in 7.3 or 7.4 changes. `module-name-clash` and the caps are C findi
 | `evstep` review: states of every system | 3.8 step 2 and the memory table; 7.5; decision 45 |
 | `evplan` review 6: `initial` overlapping a state | 3.7 "state objects": `state-shared` covers `initial`, its own state included, report `limit` 1; T516b; 12.1 and 12.2 "states" |
 | Performance targets | 7.5 and 11: `demo_perf` and `demo_bench` run without `check_states`, like production |
+| Sixth edit: memory checks as merged (T517b) | 3.8 steps 2 to 4, the table of checks at return, "Memory a handler may not write" (guard window of 4,096 bytes per call, the step-end pass over `[end, cap)`, attribution, folds checked, entry check, `[start, cap)` zeroed at a refusal, measured cost, what stays undetected with and without the flag); 5.3; 7 row "Memory unchanged by handlers"; 7.5; 9.4 (a clarification); 12.1; decision 45 |
+| Sixth edit: known limits | 3.8 (production gap, cost of the plan digest); 3.13 (damaged inbox storage, an input taken whose step cannot be written); 6.4 (a removed route drops undelivered records; the shared route lookup); 8.4 (a damaged last COMMIT, a clarification); follow-ups in 14 items 6 to 8 |
+| Sixth edit: the counter (T524, T524b) | 4.1 and 4.2 `BUCK` as merged (the three extra catalog tests, the `bench` library and three extra module tests); 4.2 file table; 4.3 the extra test files and their names, the fuzz target folding stored extremes first (ruling T1) |
+| Sixth edit: the desk (T525, rulings T2 to T4) | 4.6: outcome 6 and range 1..6 in the table and the lock, the merged `desk.h`, `desk_on.c`, `desk_fold.c` and glue, the behaviour and fold rules, the test names; the duplicate defect and T525b; 11 `demo_run_answers_every_ask`; the T525 row |
+| Sixth edit: roll (T523) | 4.7: the merged `roll_catalog.h` with its constants, `roll.h`, `roll_glue.h`, `roll_glue.c` (read table, slots, `roll.call`), `roll_on.c` |
+| Sixth edit: the author's rules | 4.8 item 8: rulings T1, T3, T4 (and T2) as a checklist with the test names |
+| Sixth edit: wiring of each system alone | 4.4 table (tally strict: finding 22 for `COUNTS_REFUSED`; kiosk strict: finding 8 for `KIOSK_FOREIGN_COUNTS_ADD`; both pass in bench mode); 4.5 `demo_wiring_test` results, finding 21 with its place |
+| Sixth edit: the bench | 3.12b proposed, T521b in 13; 3.12 unchanged |
+| Sixth edit: replay (T520's report) | 3.11 header `unrouted`, memory formula `2 × round8(group_bytes + 40) + (systems + 1) × window_bytes`, results, queries after `SAME`; 10.2 steps 4, 6 to 8, T520's choices, what replay does not prove; T520 row; 11 `cross_system_delivery_is_exactly_once` matches routes itself |
 
 ### Revision 4
 
