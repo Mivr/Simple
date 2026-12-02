@@ -1,0 +1,45 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "evinbox",
+    srcs = glob(["src/*.c"]),
+    headers = ["evinbox.h"] + glob(["src/*.h"]),
+    exported_deps = [
+        "//lib/rt/evcat:evcat",
+        "//lib/rt/evcontract:evcontract",
+        "//lib/rt/evplan:evplan",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "testkit",
+    srcs = [],
+    headers = ["tests/kit.h"],
+    exported_deps = [":evinbox"],
+)
+
+_KIT = ["tests/kit.c"]
+
+_DEPS = [
+    ":evinbox",
+    ":testkit",
+]
+
+c_test(name = "evinbox_init_test", srcs = ["tests/evinbox_init_test.c"] + _KIT, deps = _DEPS)
+
+c_test(name = "evinbox_push_test", srcs = ["tests/evinbox_push_test.c"] + _KIT, deps = _DEPS)
+
+c_test(name = "evinbox_full_test", srcs = ["tests/evinbox_full_test.c"] + _KIT, deps = _DEPS)
+
+c_test(name = "evinbox_wrap_test", srcs = ["tests/evinbox_wrap_test.c"] + _KIT, deps = _DEPS)
+
+c_test(name = "evinbox_fifo_test", srcs = ["tests/evinbox_fifo_test.c"] + _KIT, deps = _DEPS)
+
+c_test(name = "evinbox_first_test", srcs = ["tests/evinbox_first_test.c"] + _KIT, deps = _DEPS)
+
+c_test(name = "evinbox_damage_test", srcs = ["tests/evinbox_damage_test.c"] + _KIT, deps = _DEPS)
+
+c_test(name = "evinbox_size_test", srcs = ["tests/evinbox_size_test.c"] + _KIT, deps = _DEPS)
+
+c_fuzz(name = "evinbox_fuzz", srcs = ["tests/evinbox_fuzz.c"] + _KIT, deps = _DEPS)
