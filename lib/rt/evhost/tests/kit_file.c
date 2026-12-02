@@ -93,17 +93,23 @@ static void fold_back(kit_model *model, const kit_record *record) {
     if (record->kind == EV_KIND_STEP_REFUSED) model->back.refusals++;
 }
 
+static void fold_audit(kit_model *model, const kit_record *record) {
+    if (record->kind != AUDIT_ORDER) return;
+    model->audit.orders++;
+    model->audit.order_sum += record->value;
+}
+
+static void fold_one(kit_model *model, const kit_record *record) {
+    if (record->type != RAWFILE_EVENT && record->type != RAWFILE_RECEIVED) return;
+    if (record->system < EV_MAX_SYSTEMS) model->next_seq[record->system] = record->seq + 1u;
+    if (record->system == FRONT) fold_front(model, record);
+    if (record->system == BACK) fold_back(model, record);
+    if (record->system == AUDIT) fold_audit(model, record);
+}
+
 void kit_fold_model(uint32_t count, kit_model *model) {
     memset(model, 0, sizeof *model);
-    for (uint32_t index = 0; index < count && index < KIT_RECORDS; index++) {
-        const kit_record *record = &kit_records[index];
-        if (record->type != RAWFILE_EVENT && record->type != RAWFILE_RECEIVED) continue;
-        if (record->system < EV_MAX_SYSTEMS) model->next_seq[record->system] = record->seq + 1u;
-        if (record->system == FRONT) fold_front(model, record);
-        if (record->system == BACK) fold_back(model, record);
-        if (record->system == AUDIT && record->kind == AUDIT_ORDER) model->audit.orders++;
-        if (record->system == AUDIT && record->kind == AUDIT_ORDER) model->audit.order_sum += record->value;
-    }
+    for (uint32_t index = 0; index < count && index < KIT_RECORDS; index++) fold_one(model, &kit_records[index]);
 }
 
 static bool state_equals(uint16_t system, const char *name, const void *expected, uint32_t bytes) {

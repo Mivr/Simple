@@ -72,9 +72,6 @@ typedef struct {
 
 typedef struct {
     uint32_t appends;
-    uint32_t arm_at;
-    simfs_fault_t fault;
-    simfs_fault_t then;
     uint64_t free_claimed;
 } kit_tear;
 
@@ -108,6 +105,7 @@ bool kit_lock_held(void);
 rawfile_rc kit_craft_import(void);
 rawfile_rc kit_craft_event(uint16_t number, uint16_t kind, uint64_t seq, uint64_t value);
 void kit_clear_outlet(void);
+void kit_process_died(void);
 evhost_input kit_input(uint16_t system, uint16_t kind, const void *payload, uint32_t len);
 
 #endif

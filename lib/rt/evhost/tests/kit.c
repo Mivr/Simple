@@ -77,63 +77,26 @@ static const ports_lock_ops_t lock_ops = {.acquire = lock_acquire, .release = lo
 
 kit_tear kit_tearing;
 
-static ports_kfs_t base_port(void *context) {
-    return simfs_port(context);
-}
-
-static ports_kfs_err_t tear_read_all(void *context, core_str_t name, void *into, size_t cap, size_t *got) {
-    ports_kfs_t base = base_port(context);
-    return base.ops->read_all(base.ctx, name, into, cap, got);
-}
-
-static ports_kfs_err_t tear_read_at(void *context, core_str_t name, uint64_t at, void *into, size_t cap,
-                                    size_t *got) {
-    ports_kfs_t base = base_port(context);
-    return base.ops->read_at(base.ctx, name, at, into, cap, got);
-}
-
-static ports_kfs_err_t tear_truncate(void *context, core_str_t name, uint64_t size) {
-    ports_kfs_t base = base_port(context);
-    return base.ops->truncate(base.ctx, name, size);
-}
-
-static ports_kfs_err_t tear_replace(void *context, core_str_t name, const void *bytes, size_t count, uint16_t mode) {
-    ports_kfs_t base = base_port(context);
-    return base.ops->replace(base.ctx, name, bytes, count, mode);
-}
+static ports_kfs_ops_t tear_ops;
 
 static ports_kfs_err_t tear_append(void *context, core_str_t name, const void *bytes, size_t count) {
-    ports_kfs_t base = base_port(context);
+    ports_kfs_t base = simfs_port(context);
     kit_tearing.appends++;
-    if (kit_tearing.arm_at != 0 && kit_tearing.appends == kit_tearing.arm_at) {
-        (void)simfs_fault(context, &kit_tearing.fault);
-        if (kit_tearing.then.kind != SIMFS_FAULT_NONE) (void)simfs_fault(context, &kit_tearing.then);
-    }
     return base.ops->append_sync(base.ctx, name, bytes, count);
 }
 
-static ports_kfs_err_t tear_list(void *context, core_str_t after, ports_kfs_dirent_t *out, uint32_t cap,
-                                 uint32_t *count, bool *more) {
-    ports_kfs_t base = base_port(context);
-    return base.ops->list(base.ctx, after, out, cap, count, more);
-}
-
-static ports_kfs_err_t tear_remove(void *context, core_str_t name) {
-    ports_kfs_t base = base_port(context);
-    return base.ops->remove(base.ctx, name);
-}
-
 static ports_kfs_err_t tear_free(void *context, uint64_t *free_bytes) {
-    ports_kfs_t base = base_port(context);
+    ports_kfs_t base = simfs_port(context);
     ports_kfs_err_t result = base.ops->free_bytes(base.ctx, free_bytes);
     if (result == PORTS_KFS_OK && kit_tearing.free_claimed != 0) *free_bytes = kit_tearing.free_claimed;
     return result;
 }
 
-static const ports_kfs_ops_t tear_ops = {.read_all = tear_read_all, .read_at = tear_read_at,
-                                         .truncate = tear_truncate, .replace = tear_replace,
-                                         .append_sync = tear_append, .list = tear_list, .remove = tear_remove,
-                                         .free_bytes = tear_free};
+static void tear_port_init(void) {
+    tear_ops = *simfs_port(&kit_fs).ops;
+    tear_ops.append_sync = tear_append;
+    tear_ops.free_bytes = tear_free;
+}
 
 static void remember_delivery(kit_seen *seen, const evhost_delivery *delivery) {
     pair_note note = {.value = 0};
@@ -188,10 +151,19 @@ void kit_reset(void) {
     second_lock.held = false;
     lock_owner = NULL;
     memset(&kit_tearing, 0, sizeof kit_tearing);
+    tear_port_init();
     memset(&kit_host, 0, sizeof kit_host);
     memset(&kit_second, 0, sizeof kit_second);
     kit_clear_outlet();
     pair_reset();
+}
+
+void kit_process_died(void) {
+    first_lock.held = false;
+    second_lock.held = false;
+    lock_owner = NULL;
+    kit_guard.poisoned = false;
+    memset(&kit_host, 0, sizeof kit_host);
 }
 
 static uint64_t drain_bound(const ev_application *application) {

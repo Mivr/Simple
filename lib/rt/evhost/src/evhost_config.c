@@ -58,11 +58,15 @@ static bool tables_fit(const evhost_config *config) {
     return config->tables.instance_cap >= counts.instances;
 }
 
+static bool parts_hold(const evhost_config *config) {
+    if (config->outlet.deliver == NULL || config->guard == NULL || !ports_hold(config)) return false;
+    if (!name_holds(config->file_name) || !tables_hold(&config->tables) || !scratch_holds(config)) return false;
+    return aligned(config->memory.bytes);
+}
+
 evhost_rc evhost_config_check(const evhost_config *config) {
     size_t need = evhost_memory_bytes(config);
-    if (need == 0 || config->outlet.deliver == NULL || config->guard == NULL || !ports_hold(config)) return EVHOST_ARG;
-    if (!name_holds(config->file_name) || !tables_hold(&config->tables) || !scratch_holds(config)) return EVHOST_ARG;
-    if (!aligned(config->memory.bytes)) return EVHOST_ARG;
+    if (need == 0 || !parts_hold(config)) return EVHOST_ARG;
     if (config->memory.size < need || !tables_fit(config)) return EVHOST_MEMORY;
     return EVHOST_OK;
 }

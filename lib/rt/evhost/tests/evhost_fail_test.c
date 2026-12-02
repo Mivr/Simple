@@ -104,17 +104,17 @@ static void t_fail_failed_truncate_poisons_the_guard_and_the_disk(ctest_t *test)
 static void t_fail_damaged_link_record_closes_the_host_with_corrupt(ctest_t *test) {
     uint64_t size = 0;
     uint32_t count;
-    uint64_t at = 0;
+    uint64_t position = 0;
     kit_reset();
     CHECK_EQ_I64(test, kit_open_app(&pair_application), EVHOST_OK);
     CHECK_EQ_I64(test, kit_ask(12, ACT_ORDER), EVHOST_OK);
     CHECK_EQ_I64(test, evhost_run(&kit_host, NULL), EVHOST_OK);
     count = kit_walk();
     for (uint32_t index = 0; index < count; index++) {
-        if (kit_records[index].kind == DESK_ORDER) at = kit_records[index].offset;
+        if (kit_records[index].kind == DESK_ORDER) position = kit_records[index].offset;
     }
-    CHECK(test, at > 0 && kit_read_file(file_copy, sizeof file_copy, &size));
-    file_copy[at + 48] ^= 0x40;
+    CHECK(test, position > 0 && kit_read_file(file_copy, sizeof file_copy, &size));
+    file_copy[position + 48] ^= 0x40;
     CHECK(test, kit_write_file(file_copy, size));
     CHECK_EQ_I64(test, evhost_run(&kit_host, NULL), EVHOST_CORRUPT);
     expect_stopped(test);
