@@ -471,3 +471,30 @@ so the example must show the pattern: the handler of a reply reads the book and 
 seen and not yet answered. The fold stays as T2 rules it. For the port: every handler of a reply checks that the
 conversation is open before it acts, and has the tests `a_repeated_reply_is_not_answered_again` and
 `a_reply_to_a_request_never_asked_is_not_answered` under those names.
+
+## U. The edge token check (T544 stopped on gaps in `host.md`)
+
+**U1. `edgetoken_run` is declared.** `host.md` named the function and never declared it; today's takes seven
+parameters. Fixed interface: `edgetoken_verdict_t edgetoken_run(const edgetoken_input_t *input, void *scratch,
+size_t scratch_cap, edgetoken_result_t *out)` with `edgetoken_input_t {core_str_t token; const signin_store *keys;
+const edgetoken_config_t *config; int64_t now_utc;}`. A NULL `input`, `keys`, `config` or `out` is `E_ARG`. All
+other types, enumerator values, limits and the order of checks are today's `tokencheck` with the prefix changed.
+
+**U2. The issuer match belongs to the check, not to the edge.** A store whose issuer is not the configured
+issuer's, or whose `issuer_bytes` is out of range, is treated as an empty store (`E_NO_KEYS`).
+
+**U3. Keys still expire after 86,400 seconds.** Ruling S4 removed every "when" field from payloads and `host.md`
+4.13 left the store's `fetched_utc` at 0; today's check refuses keys with `fetched_utc <= 0` or older than a day,
+so an exact copy would refuse every token and dropping the rule would trust a key set for ever when fetches fail.
+Ruled: the age rule stays as today. The fold of `signin.keys` sets `store.fetched_utc` to the head time of the
+`signin.keys_fetched` record in whole seconds, and to 0 when that time is unknown or not positive; keys of unknown
+age are never trusted. This keeps S4 (the time is the record's head time, not a payload field). T559 implements
+the fold with the tests `keys_take_the_fetch_records_time` and `keys_of_unknown_time_are_never_trusted`; the phase
+2 exit check gains `tokens_are_refused_when_the_keys_are_a_day_old`.
+
+**U4. One accepted difference.** A stored key record with a modulus length above 512 is skipped by the key
+lookup, so its token is "uncheckable" where today's code would say "forged" for a record today's store cannot
+hold. Both refuse.
+
+The unchecked email claim of log mode is extracted by the edge (`lib/edge/access`, T545), as `caller.c` does today;
+the check returns an email only on `OK`.
