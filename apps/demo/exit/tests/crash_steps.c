@@ -68,7 +68,7 @@ static bool stand_in_after_start(uint32_t position) {
     return false;
 }
 
-static uint32_t stand_ins_early(uint32_t count, uint32_t *stand_ins) {
+uint32_t crash_stand_ins_early(uint32_t count, uint32_t *stand_ins) {
     uint32_t early = 0;
     *stand_ins = 0;
     for (uint32_t index = 0; index < count; index++) {
@@ -95,7 +95,7 @@ static void redelivery_second_process(ctest_t *test, uint32_t *r22_cases) {
     CHECK_EQ_U64(test, exit_outlet.silent_inside, 0);
     CHECK_EQ_I64(test, exit_run_idle(NULL), EVHOST_IDLE);
     count = exit_walk();
-    CHECK_EQ_U64(test, stand_ins_early(count, &stand_ins), 0);
+    CHECK_EQ_U64(test, crash_stand_ins_early(count, &stand_ins), 0);
     CHECK_EQ_U64(test, stand_ins, exit_outlet.stand_in_count);
     CHECK_EQ_U64(test, exit_outlet.unknowns, exit_outlet.stand_in_count);
     exit_check_deliveries(count, &deliveries);

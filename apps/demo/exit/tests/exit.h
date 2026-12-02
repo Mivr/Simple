@@ -31,6 +31,7 @@ enum {
     EXIT_DELIVERIES = 1024,
     EXIT_PAYLOAD_COPY = 64,
     EXIT_STAND_IN_BASE = 200,
+    EXIT_STAND_IN_SLOTS = 56,
     EXIT_NONE = 0xFFFF,
     EXIT_NOT_FOUND = 0x7FFFFFFF,
     EXIT_WALL_SECONDS = 1800000000,
@@ -81,6 +82,9 @@ typedef struct {
     uint32_t stand_in_failures;
     uint32_t silent_inside;
     exit_inside_fn inside;
+    exit_inside_fn before;
+    bool dead;
+    uint64_t stand_in_answer[EXIT_STAND_IN_SLOTS];
 } exit_driver;
 
 typedef struct {
@@ -121,6 +125,8 @@ evhost_config exit_second_config(const ev_application *application);
 evhost_rc exit_open(const evhost_config *config, evhost_report *report);
 evhost_rc exit_open_app(const ev_application *application, evhost_report *report);
 void exit_process_died(void);
+void exit_snapshot_take(void);
+void exit_snapshot_restore(void);
 evhost_rc exit_push(const demo_load_ask *ask);
 uint32_t exit_push_all(const demo_load_ask *asks, uint32_t count);
 evhost_rc exit_run_idle(uint32_t *groups);

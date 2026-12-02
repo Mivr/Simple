@@ -41,12 +41,16 @@ c_library(
         "tests/exit_check.c",
         "tests/exit_convert.c",
         "tests/exit_crash.c",
+        "tests/exit_damage.c",
+        "tests/exit_damage_cases.c",
         "tests/exit_driver.c",
         "tests/exit_links.c",
         "tests/exit_model.c",
         "tests/exit_replay.c",
         "tests/exit_rig.c",
+        "tests/exit_reopen.c",
         "tests/exit_scenario.c",
+        "tests/exit_twice.c",
         "tests/exit_walk.c",
     ],
     headers = [
@@ -54,6 +58,10 @@ c_library(
         "tests/exit_check.h",
         "tests/exit_convert.h",
         "tests/exit_crash.h",
+        "tests/exit_damage.h",
+        "tests/exit_damage_cases.h",
+        "tests/exit_reopen.h",
+        "tests/exit_twice.h",
     ],
     deps = [
         "//lib/mod/roll/catalog:catalog",
@@ -81,7 +89,12 @@ c_library(
 c_library(
     name = "crash_kit",
     srcs = [],
-    headers = ["tests/crash_steps.h"],
+    headers = [
+        "tests/crash_steps.h",
+        "tests/damage_steps.h",
+        "tests/reopen_steps.h",
+        "tests/twice_steps.h",
+    ],
     exported_deps = [":exit_kit"],
 )
 
@@ -168,6 +181,122 @@ c_test(name = "torn_group_3_tail", srcs = ["tests/torn_group_3_tail_test.c", "te
 c_test(name = "torn_group_4_head", srcs = ["tests/torn_group_4_head_test.c", "tests/crash_steps.c"], deps = _CRASH_DEPS)
 
 c_test(name = "torn_group_4_tail", srcs = ["tests/torn_group_4_tail_test.c", "tests/crash_steps.c"], deps = _CRASH_DEPS)
+
+c_test(name = "twice_points_1", srcs = ["tests/twice_points_1_test.c", "tests/crash_steps.c", "tests/twice_steps.c"], deps = _CRASH_DEPS)
+
+c_test(name = "twice_points_2", srcs = ["tests/twice_points_2_test.c", "tests/crash_steps.c", "tests/twice_steps.c"], deps = _CRASH_DEPS)
+
+c_test(name = "twice_points_3", srcs = ["tests/twice_points_3_test.c", "tests/crash_steps.c", "tests/twice_steps.c"], deps = _CRASH_DEPS)
+
+c_test(name = "twice_points_4", srcs = ["tests/twice_points_4_test.c", "tests/crash_steps.c", "tests/twice_steps.c"], deps = _CRASH_DEPS)
+
+c_test(name = "twice_points_5", srcs = ["tests/twice_points_5_test.c", "tests/crash_steps.c", "tests/twice_steps.c"], deps = _CRASH_DEPS)
+
+c_test(name = "twice_points_6", srcs = ["tests/twice_points_6_test.c", "tests/crash_steps.c", "tests/twice_steps.c"], deps = _CRASH_DEPS)
+
+c_test(name = "twice_points_7", srcs = ["tests/twice_points_7_test.c", "tests/crash_steps.c", "tests/twice_steps.c"], deps = _CRASH_DEPS)
+
+c_test(name = "twice_points_8", srcs = ["tests/twice_points_8_test.c", "tests/crash_steps.c", "tests/twice_steps.c"], deps = _CRASH_DEPS)
+
+c_test(name = "twice_points_9", srcs = ["tests/twice_points_9_test.c", "tests/crash_steps.c", "tests/twice_steps.c"], deps = _CRASH_DEPS)
+
+c_test(name = "twice_points_10", srcs = ["tests/twice_points_10_test.c", "tests/crash_steps.c", "tests/twice_steps.c"], deps = _CRASH_DEPS)
+
+c_test(name = "twice_points_11", srcs = ["tests/twice_points_11_test.c", "tests/crash_steps.c", "tests/twice_steps.c"], deps = _CRASH_DEPS)
+
+c_test(name = "twice_points_12", srcs = ["tests/twice_points_12_test.c", "tests/crash_steps.c", "tests/twice_steps.c"], deps = _CRASH_DEPS)
+
+c_test(name = "twice_points_13", srcs = ["tests/twice_points_13_test.c", "tests/crash_steps.c", "tests/twice_steps.c"], deps = _CRASH_DEPS)
+
+c_test(name = "twice_points_14", srcs = ["tests/twice_points_14_test.c", "tests/crash_steps.c", "tests/twice_steps.c"], deps = _CRASH_DEPS)
+
+c_test(name = "twice_points_15", srcs = ["tests/twice_points_15_test.c", "tests/crash_steps.c", "tests/twice_steps.c"], deps = _CRASH_DEPS)
+
+c_test(name = "twice_points_16", srcs = ["tests/twice_points_16_test.c", "tests/crash_steps.c", "tests/twice_steps.c"], deps = _CRASH_DEPS)
+
+c_test(name = "twice_points_17", srcs = ["tests/twice_points_17_test.c", "tests/crash_steps.c", "tests/twice_steps.c"], deps = _CRASH_DEPS)
+
+c_test(name = "twice_points_18", srcs = ["tests/twice_points_18_test.c", "tests/crash_steps.c", "tests/twice_steps.c"], deps = _CRASH_DEPS)
+
+c_test(
+    name = "reopen_crash_points",
+    srcs = [
+        "tests/reopen_crash_points_test.c",
+        "tests/crash_steps.c",
+        "tests/twice_steps.c",
+        "tests/reopen_steps.c",
+    ],
+    deps = _CRASH_DEPS,
+)
+
+c_test(name = "reopen_limit", srcs = ["tests/reopen_limit_test.c", "tests/crash_steps.c", "tests/twice_steps.c", "tests/reopen_steps.c"], deps = _CRASH_DEPS)
+
+c_test(
+    name = "redelivery_death_1",
+    srcs = [
+        "tests/redelivery_death_1_test.c",
+        "tests/crash_steps.c",
+        "tests/twice_steps.c",
+        "tests/reopen_steps.c",
+    ],
+    deps = _CRASH_DEPS,
+)
+
+c_test(
+    name = "redelivery_death_2",
+    srcs = [
+        "tests/redelivery_death_2_test.c",
+        "tests/crash_steps.c",
+        "tests/twice_steps.c",
+        "tests/reopen_steps.c",
+    ],
+    deps = _CRASH_DEPS,
+)
+
+c_test(
+    name = "redelivery_death_3",
+    srcs = [
+        "tests/redelivery_death_3_test.c",
+        "tests/crash_steps.c",
+        "tests/twice_steps.c",
+        "tests/reopen_steps.c",
+    ],
+    deps = _CRASH_DEPS,
+)
+
+c_test(
+    name = "redelivery_death_4",
+    srcs = [
+        "tests/redelivery_death_4_test.c",
+        "tests/crash_steps.c",
+        "tests/twice_steps.c",
+        "tests/reopen_steps.c",
+    ],
+    deps = _CRASH_DEPS,
+)
+
+c_test(
+    name = "redelivery_death_5",
+    srcs = [
+        "tests/redelivery_death_5_test.c",
+        "tests/crash_steps.c",
+        "tests/twice_steps.c",
+        "tests/reopen_steps.c",
+    ],
+    deps = _CRASH_DEPS,
+)
+
+c_test(name = "damaged_records_are_refused", srcs = ["tests/damaged_records_test.c", "tests/damage_steps.c"], deps = _CRASH_DEPS)
+
+c_test(name = "damaged_commit_and_header_are_refused", srcs = ["tests/damaged_commits_test.c", "tests/damage_steps.c"], deps = _CRASH_DEPS)
+
+c_test(name = "resealed_records_answer_as_stated", srcs = ["tests/resealed_records_test.c", "tests/damage_steps.c"], deps = _CRASH_DEPS)
+
+c_test(name = "resealed_commit_and_header_answer_as_stated", srcs = ["tests/resealed_commits_test.c", "tests/damage_steps.c"], deps = _CRASH_DEPS)
+
+c_test(name = "removed_route_with_pending_records_is_refused", srcs = ["tests/removed_route_pending_test.c"], deps = _DEPS)
+
+c_test(name = "damaged_inbox_stops_the_host", srcs = ["tests/damaged_inbox_test.c", "tests/crash_steps.c"], deps = _CRASH_DEPS)
 
 c_perf(
     name = "demo_perf",
