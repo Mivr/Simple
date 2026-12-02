@@ -6,13 +6,9 @@
 #include "lib/fmt/cred/cred.h"
 #include "lib/fmt/cred/tests/credfx.h"
 
-enum { BODY_ROOM = 1024, PAYLOAD_ROOM = 80, TEXT_MOST = 256, PROBE_BYTES = 400 };
+enum { BODY_ROOM = 1024, PAYLOAD_ROOM = 80, TEXT_MOST = 256 };
 
 static const char g_token[] = "FakeTok3n-not-real-0000-abcdefghijklmnop";
-static const char g_probed_body[] = "{\"field\":\"-not-real-\",\"tok\":\"FakeTok3n-not-real-0000-abcdefghijklmnop\"}";
-
-static const char g_shared_body[] =
-    "{\"field\":\"bad token FakeTok3n-not-real-0000-abcdef\",\"tok\":\"FakeTok3n-not-real-0000-abcdefghijklmnop\"}";
 
 static credfx_template g_rules;
 static char g_body[BODY_ROOM];
@@ -215,84 +211,6 @@ static void t_a_piece_of_a_failed_secret_rule_is_refused(ctest_t *test) {
     CHECK(test, refused() && g_captured.count == 0);
 }
 
-static bool area_holds(const volatile unsigned char *area, const char *needle) {
-    size_t length = strlen(needle);
-    for (size_t index = 0; index + length <= PROBE_BYTES; index++) {
-        size_t matched = 0;
-        while (matched < length && area[index + matched] == (unsigned char)needle[matched]) {
-            matched++;
-        }
-        if (matched == length) {
-            return true;
-        }
-    }
-    return false;
-}
-
-static bool probe_last(const char *needle) {
-    volatile unsigned char area[PROBE_BYTES];
-    return area_holds(area, needle);
-}
-
-static bool (*volatile g_probe_last)(const char *needle) = probe_last;
-
-static bool probe_fourth(const char *needle) {
-    volatile unsigned char area[PROBE_BYTES];
-    bool deeper = g_probe_last(needle);
-    return area_holds(area, needle) || deeper;
-}
-
-static bool (*volatile g_probe_fourth)(const char *needle) = probe_fourth;
-
-static bool probe_third(const char *needle) {
-    volatile unsigned char area[PROBE_BYTES];
-    bool deeper = g_probe_fourth(needle);
-    return area_holds(area, needle) || deeper;
-}
-
-static bool (*volatile g_probe_third)(const char *needle) = probe_third;
-
-static bool probe_second(const char *needle) {
-    volatile unsigned char area[PROBE_BYTES];
-    bool deeper = g_probe_third(needle);
-    return area_holds(area, needle) || deeper;
-}
-
-static bool (*volatile g_probe_second)(const char *needle) = probe_second;
-
-static bool probe_first(const char *needle) {
-    volatile unsigned char area[PROBE_BYTES];
-    bool deeper = g_probe_second(needle);
-    return area_holds(area, needle) || deeper;
-}
-
-static bool (*volatile g_probe)(const char *needle) = probe_first;
-
-static void t_a_refusal_leaves_no_byte_of_the_piece_behind(ctest_t *test) {
-    bool on_stack;
-    credfx_clear(&g_rules);
-    credfx_text(&g_rules, CRED_TAKEN, "tok");
-    add_plain(CRED_PLAIN_TEXT, TEXT_MOST, "field");
-    CHECK(test, capture_body(view(g_probed_body)) == CRED_OK);
-    on_stack = g_probe("-not-real-");
-    CHECK(test, refused() && g_captured.count == 1);
-    CHECK(test, !on_stack);
-    CHECK(test, !credfx_holds((const char *)&g_captured, sizeof g_captured, "-not-real-"));
-    CHECK(test, !credfx_holds((const char *)&g_captured, sizeof g_captured, "-not-rea"));
-}
-
-static void t_a_shared_run_refusal_leaves_no_copy_on_the_stack(ctest_t *test) {
-    bool on_stack;
-    credfx_clear(&g_rules);
-    credfx_text(&g_rules, CRED_TAKEN, "tok");
-    add_plain(CRED_PLAIN_TEXT, TEXT_MOST, "field");
-    CHECK(test, capture_body(view(g_shared_body)) == CRED_OK);
-    on_stack = g_probe("FakeTok3n-not");
-    CHECK(test, refused() && g_captured.count == 1);
-    CHECK(test, !on_stack);
-    CHECK(test, !credfx_holds((const char *)&g_captured, sizeof g_captured, "FakeTok3"));
-}
-
 CTEST_SUITE("cred_piece",
             {"a_piece_at_the_start_middle_or_end_of_the_secret_is_refused",
              t_a_piece_at_the_start_middle_or_end_of_the_secret_is_refused},
@@ -310,6 +228,4 @@ CTEST_SUITE("cred_piece",
             {"the_comparison_is_byte_exact_in_case", t_the_comparison_is_byte_exact_in_case},
             {"an_escaped_piece_is_refused", t_an_escaped_piece_is_refused},
             {"a_text_cut_to_a_piece_is_refused", t_a_text_cut_to_a_piece_is_refused},
-            {"a_piece_of_a_failed_secret_rule_is_refused", t_a_piece_of_a_failed_secret_rule_is_refused},
-            {"a_refusal_leaves_no_byte_of_the_piece_behind", t_a_refusal_leaves_no_byte_of_the_piece_behind},
-            {"a_shared_run_refusal_leaves_no_copy_on_the_stack", t_a_shared_run_refusal_leaves_no_copy_on_the_stack})
+            {"a_piece_of_a_failed_secret_rule_is_refused", t_a_piece_of_a_failed_secret_rule_is_refused})

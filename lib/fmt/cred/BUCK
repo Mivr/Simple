@@ -46,6 +46,8 @@ c_test(name = "cred_piece_test", srcs = ["tests/cred_piece_test.c"] + _FX, deps 
 
 c_test(name = "cred_run_test", srcs = ["tests/cred_run_test.c"] + _FX, deps = _DEPS)
 
+c_test(name = "cred_wipe_test", srcs = ["tests/cred_wipe_test.c"] + _FX, deps = _DEPS)
+
 c_test(name = "cred_span_test", srcs = ["tests/cred_span_test.c"] + _FX, deps = _DEPS)
 
 c_test(name = "cred_writer_test", srcs = ["tests/cred_writer_test.c"] + _FX, deps = _DEPS)
