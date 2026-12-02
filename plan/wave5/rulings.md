@@ -565,3 +565,14 @@ accepted as the runtime designer proposes them, additive: `evtest_kit_start` (th
 runs it, which ruling V1 makes every waiting module handle), `evtest_kit_fold_delivery`, `evtest_outputs_caused_by`
 and the check fields; a routed input is stepped by listing its kind in `inputs` with `stored` set. T521c runs
 before any phase 2 module task; T520b is small and runs when a slot is free.
+
+**W6. The driver loop's design defects (T546b), as the host designer decides them.** Low space: the loop reads
+the host's own figures after every run and reports `DRVLOOP_LOW_SPACE` in the turn the disk fills, with nothing
+queued too. Ticks: pushed first in every turn, one inlet per tick binding, so a tick due at second N is in its
+system's inbox by the start of the second loop turn at or after N, whatever the drivers push. Spinning: a turn
+stops running the host after 64 steps and says work is left. Missed seconds: at most one tick per binding per
+turn, carrying the count of seconds missed; a module that counts ticks adds one plus the count. An unbound outlet
+other than `rt.step_refused` makes the root refuse to start. The changes to `drvloop.h` that are not additive
+(the `wall` port dropped, a field renamed, per-binding tick fields) are accepted: only the loop's tests read
+them. The runtime gains the accessor the loop needs, `evhost_space_read`, as task T519d (after T519c, same
+files); T546b runs after it.
