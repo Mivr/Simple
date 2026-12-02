@@ -628,3 +628,22 @@ the bound per host in 4.3 and what limits the number of secrets per host.
 **Z3.** T534f is accepted: `mcpserve.pending` carries the same presence bits (its byte 34) for a parked call, for
 the reason of Z1. It runs after T531b, since both produce Front's lock again. A part longer than 0 whose bit is
 clear is refused by the reader (`mcpserve.serve` answers the bare 500 and counts it), as the designer states.
+
+## AA. The runtime never destroys a byte it did not write
+
+**AA1. Section 8.4b is accepted (task T514b).** Cutting a torn tail is the one destructive act of the runtime, and
+it rests on a judgement that can be wrong (a replaced file header makes every COMMIT look stale; a damaged last
+COMMIT looks like a tear). Before `rawfile_open` truncates, the bytes it is about to cut are appended, with a
+48-byte head, to `<file>.cut` and synced; only then is the file truncated. If the side file cannot be written the
+open fails with `RAWFILE_UNSAVED` / `EVHOST_UNSAVED`: nothing is cut, nothing is poisoned, the lock is released.
+A crash at any point leaves every byte in the event file or in a whole side record. The operator reads and
+removes the side file; the runtime and replay never read it. With no verifying COMMIT in the whole file and more
+than one first group's worth after the header, the open is `CORRUPT` and cuts nothing.
+
+**AA2. Full disk.** Both: `UNSAVED` stays the answer when the side file cannot be written, since other processes
+can fill the disk whatever the host reserves; and the floor `F` of section 8.7 is raised by one saved cut (the
+largest group plus the COMMIT plus the side record's head), so that after the host's own writes filled the disk
+and tore a group, the next open can still save what it cuts. The designer gives the new formula and the demo's
+new figures; the tests that pin the old ones change in T514b.
+
+**AA3.** T521d (a system number in the bench's and the kit's configuration) is accepted.
