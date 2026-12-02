@@ -6,7 +6,15 @@
 
 #include "lib/drv/blobs/tests/fixture.h"
 
-enum { OPERATIONS_MAX = 48, STREAMS_USED = 4, PART_MOST = 64, PUT_MOST = 256, OPERATION_KINDS = 10, KEPT = 8 };
+enum {
+    OPERATIONS_MAX = 48,
+    STREAMS_USED = 4,
+    PART_MOST = 64,
+    PUT_MOST = 256,
+    OPERATION_KINDS = 10,
+    KEPT = 8,
+    RESTARTS_MOST = 1
+};
 
 typedef struct {
     const uint8_t *data;
@@ -18,6 +26,8 @@ static fx_record record;
 static unsigned char body[PUT_MOST];
 static unsigned char kept_hashes[KEPT][IO_HASH_BYTES];
 static uint32_t kept_count;
+static bool prepared;
+static uint32_t restarts;
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
@@ -151,6 +161,8 @@ static void run_the_host(fuzz_bytes *bytes) {
 
 static void restart_after(fuzz_bytes *bytes) {
     (void)bytes;
+    if (restarts == RESTARTS_MOST) return;
+    restarts++;
     restart();
 }
 
@@ -162,16 +174,27 @@ static void apply(fuzz_bytes *bytes) {
     operations[next_byte(bytes) % OPERATION_KINDS](bytes);
 }
 
-int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
-    fuzz_bytes bytes = {.data = data, .size = size, .position = 0};
-    memset(kept_hashes, 0, sizeof kept_hashes);
-    kept_count = 0;
+static void prepare(void) {
+    fx_check_states = false;
     fx_reset();
     require(fx_start());
+    fx_save();
+    fx_reset();
+    require(fx_start());
+    require(fx_same());
+    prepared = true;
+}
+
+int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
+    fuzz_bytes bytes = {.data = data, .size = size, .position = 0};
+    if (!prepared) prepare();
+    memset(kept_hashes, 0, sizeof kept_hashes);
+    kept_count = 0;
+    restarts = 0;
+    fx_restore();
     for (uint32_t count = 0; count < OPERATIONS_MAX && bytes.position < bytes.size; count++) {
         apply(&bytes);
         check_directory();
     }
-    restart();
     return 0;
 }

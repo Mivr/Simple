@@ -2,6 +2,7 @@
 #define LIB_DRV_BLOBS_TESTS_FIXTURE_H
 
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 
 #include "lib/drv/blobs/blobs.h"
@@ -104,6 +105,7 @@ extern simclock_t fx_clock;
 extern blobs_kinds fx_kinds[BLOBS_KINDS];
 extern uint16_t fx_kind_count;
 extern uint64_t fx_keep_free;
+extern bool fx_check_states;
 extern fx_moment fx_staging_removed;
 extern uint32_t fx_bad_names;
 
@@ -111,6 +113,13 @@ void fixture_reset_states(void);
 
 void fx_reset(void);
 void fx_files_reset(void);
+size_t fx_used_storage(simfs_t *files, uint32_t count, uint64_t cap);
+void fx_files_save(void);
+void fx_files_restore(void);
+bool fx_files_same(void);
+void fx_save(void);
+void fx_restore(void);
+bool fx_same(void);
 ports_kfs_t fx_blob_port(void);
 blobs_config fx_config(void);
 bool fx_start(void);

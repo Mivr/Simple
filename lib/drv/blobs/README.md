@@ -167,7 +167,7 @@ HTTPS driver in the loop's array (left to `lib/drv/root`). No function has more 
 | `tests/blobs_again_test.c` | "again" ignored; after a crash the owner sees "not stored" at `rt.started` and storing again answers without a write |
 | `tests/blobs_crash_test.c` | `SIMFS_FAULT_DIE` at every step of a stream and of a put; the answer follows the directory sync |
 | `tests/blobs_tear_test.c` | a tear at every byte of a creating and of a later part append |
-| `tests/blobs_fuzz.c` | deliveries with extreme fields, puts, reads, turns, faults and restarts: every final name hashes right, every answer names a readable blob, no other name is touched |
+| `tests/blobs_fuzz.c` | deliveries with extreme fields, puts, reads, turns, faults and at most one restart per input: every final name hashes right, every answer names a readable blob, no other name is touched. The host and both file systems are started once per process and restored from a saved copy per input (checked once against a second fresh start); the host's own state checks are off here and on in every unit test |
 
 They run on the real host (`lib/rt/evhost`) over two `lib/sim/simfs` directories, one for the event file and one
 for the blobs, with the fixture application of `tests/fixture_app.c`: systems `ink` and `pad`, each with a module

@@ -20,6 +20,11 @@ fx_moment fx_staging_removed;
 uint32_t fx_bad_names;
 
 static _Alignas(16) unsigned char blob_storage[BLOB_STORAGE_BYTES];
+static _Alignas(16) unsigned char saved_storage[BLOB_STORAGE_BYTES];
+static simfs_t saved_files;
+static fx_moment saved_moment;
+static uint32_t saved_bad_names;
+static size_t saved_bytes;
 static ports_kfs_ops_t watched_ops;
 static unsigned char read_back[BLOBS_BYTES_MAX + 1];
 static const char HEX_DIGITS[] = "0123456789abcdef";
@@ -79,6 +84,35 @@ void fx_files_reset(void) {
     watched_ops.truncate = watched_truncate;
     memset(&fx_staging_removed, 0, sizeof fx_staging_removed);
     fx_bad_names = 0;
+}
+
+size_t fx_used_storage(simfs_t *files, uint32_t count, uint64_t cap) {
+    ports_kfs_t port = simfs_port(files);
+    uint64_t free_bytes = cap;
+    (void)port.ops->free_bytes(port.ctx, &free_bytes);
+    return simfs_storage_bytes(count, 0) + (size_t)(cap - free_bytes);
+}
+
+void fx_files_save(void) {
+    saved_bytes = fx_used_storage(&fx_blob_fs, BLOB_FILES, BLOB_DATA_BYTES);
+    memcpy(saved_storage, blob_storage, saved_bytes);
+    saved_files = fx_blob_fs;
+    saved_moment = fx_staging_removed;
+    saved_bad_names = fx_bad_names;
+}
+
+void fx_files_restore(void) {
+    memcpy(blob_storage, saved_storage, saved_bytes);
+    fx_blob_fs = saved_files;
+    fx_staging_removed = saved_moment;
+    fx_bad_names = saved_bad_names;
+}
+
+bool fx_files_same(void) {
+    if (fx_used_storage(&fx_blob_fs, BLOB_FILES, BLOB_DATA_BYTES) != saved_bytes) return false;
+    if (memcmp(blob_storage, saved_storage, saved_bytes) != 0) return false;
+    if (memcmp(&fx_blob_fs, &saved_files, sizeof saved_files) != 0) return false;
+    return memcmp(&fx_staging_removed, &saved_moment, sizeof saved_moment) == 0 && fx_bad_names == saved_bad_names;
 }
 
 ports_kfs_t fx_blob_port(void) {

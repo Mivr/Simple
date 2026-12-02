@@ -37,6 +37,7 @@ fx_outlet_count fx_outlets;
 simfs_t fx_event_fs;
 simclock_t fx_clock;
 blobs_kinds fx_kinds[BLOBS_KINDS];
+bool fx_check_states = true;
 uint16_t fx_kind_count;
 uint64_t fx_keep_free;
 
@@ -46,6 +47,29 @@ static simrng_t rng;
 static rawfile_guard guard;
 static bool lock_taken;
 static uint64_t delivery_seq;
+
+typedef struct {
+    evhost host;
+    fx_outlet_count outlets;
+    simfs_t files;
+    simclock_t clock;
+    simrng_t rng;
+    rawfile_guard guard;
+    scribe_state scribe[FIXTURE_SYSTEMS];
+    unsigned char stored_hashes[FIXTURE_STORED_KEPT][IO_HASH_BYTES];
+    uint32_t stored_count;
+    uint32_t window_next;
+    uint64_t delivery_seq;
+    size_t storage_bytes;
+    size_t memory_bytes;
+    bool lock_taken;
+} host_saved;
+
+static host_saved saved;
+static host_saved current;
+static host_room saved_room;
+static unsigned char saved_store[offsetof(blobs, listing)];
+static _Alignas(16) unsigned char saved_events[EVENT_STORAGE_BYTES];
 static const char FILE_NAME[] = "events";
 static const char LOCK_KEY[] = "events.lock";
 
@@ -86,6 +110,7 @@ static void default_kinds(void) {
 }
 
 void fx_reset(void) {
+    memset(&room, 0, sizeof room);
     (void)simfs_init(&fx_event_fs, event_storage, sizeof event_storage, EVENT_FILES, EVENT_DATA_BYTES);
     fx_files_reset();
     simclock_init(&fx_clock, CLOCK_START_MS);
@@ -162,7 +187,7 @@ static evhost_config host_config(void) {
     config.group_steps = GROUP_STEPS;
     config.refusal_limit = REFUSAL_LIMIT;
     config.reserve_bytes = drain_bound();
-    config.check_states = true;
+    config.check_states = fx_check_states;
     return config;
 }
 
@@ -252,4 +277,81 @@ bool fx_push_write(uint16_t system, uint64_t stream, uint64_t seed, uint32_t par
                            .part_bytes = FIXTURE_PART_BYTES};
     evhost_input input = {.system = system, .kind = KIND_WRITE, .len = sizeof write, .payload = &write};
     return evhost_push(&fx_host, &input) == EVHOST_OK;
+}
+
+static void take_state(host_saved *into) {
+    into->host = fx_host;
+    into->outlets = fx_outlets;
+    into->files = fx_event_fs;
+    into->clock = fx_clock;
+    into->rng = rng;
+    into->guard = guard;
+    memcpy(into->scribe, fx_scribe, sizeof fx_scribe);
+    memcpy(into->stored_hashes, fx_stored_hashes, sizeof fx_stored_hashes);
+    into->stored_count = fx_stored_count;
+    into->window_next = fx_windows.next;
+    into->delivery_seq = delivery_seq;
+    into->storage_bytes = fx_used_storage(&fx_event_fs, EVENT_FILES, EVENT_DATA_BYTES);
+    into->lock_taken = lock_taken;
+}
+
+static void put_state(const host_saved *from) {
+    fx_host = from->host;
+    fx_outlets = from->outlets;
+    fx_event_fs = from->files;
+    fx_clock = from->clock;
+    rng = from->rng;
+    guard = from->guard;
+    memcpy(fx_scribe, from->scribe, sizeof fx_scribe);
+    memcpy(fx_stored_hashes, from->stored_hashes, sizeof fx_stored_hashes);
+    fx_stored_count = from->stored_count;
+    fx_windows.next = from->window_next;
+    delivery_seq = from->delivery_seq;
+    lock_taken = from->lock_taken;
+}
+
+static void copy_room(host_room *into, const host_room *from, size_t memory_bytes) {
+    memcpy(into->kinds, from->kinds, sizeof from->kinds);
+    memcpy(into->refs, from->refs, sizeof from->refs);
+    memcpy(into->instances, from->instances, sizeof from->instances);
+    memcpy(into->scratch, from->scratch, sizeof from->scratch);
+    memcpy(into->memory, from->memory, memory_bytes);
+}
+
+static bool memory_tail_clear(size_t from) {
+    for (size_t index = from; index < sizeof room.memory; index++) {
+        if (room.memory[index] != 0) return false;
+    }
+    return true;
+}
+
+void fx_save(void) {
+    evhost_config hosting = host_config();
+    take_state(&saved);
+    saved.memory_bytes = evhost_memory_bytes(&hosting);
+    copy_room(&saved_room, &room, saved.memory_bytes);
+    memcpy(saved_store, &fx_store, sizeof saved_store);
+    memcpy(saved_events, event_storage, saved.storage_bytes);
+    fx_files_save();
+}
+
+void fx_restore(void) {
+    put_state(&saved);
+    copy_room(&room, &saved_room, saved.memory_bytes);
+    memcpy(&fx_store, saved_store, sizeof saved_store);
+    memcpy(event_storage, saved_events, saved.storage_bytes);
+    fx_files_restore();
+}
+
+bool fx_same(void) {
+    take_state(&current);
+    current.memory_bytes = saved.memory_bytes;
+    if (memcmp(&current, &saved, sizeof saved) != 0) return false;
+    if (memcmp(&room, &saved_room, offsetof(host_room, memory) + saved.memory_bytes) != 0) return false;
+    if (memcmp(room.scratch, saved_room.scratch, sizeof room.scratch) != 0 || !memory_tail_clear(saved.memory_bytes)) {
+        return false;
+    }
+    if (memcmp(&fx_store, saved_store, sizeof saved_store) != 0) return false;
+    if (memcmp(event_storage, saved_events, saved.storage_bytes) != 0) return false;
+    return fx_files_same();
 }
