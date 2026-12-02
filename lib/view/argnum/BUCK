@@ -1,0 +1,43 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "argnum",
+    srcs = [
+        "src/argnum_common.c",
+        "src/argnum_digits.c",
+        "src/argnum_euro.c",
+        "src/argnum_rates.c",
+    ],
+    headers = [
+        "argnum.h",
+        "src/argnum_internal.h",
+    ],
+    deps = [],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/view/args:args",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "kit",
+    srcs = ["tests/kit.c"],
+    headers = ["tests/kit.h"],
+    deps = [],
+    exported_deps = [":argnum"],
+)
+
+c_test(name = "argnum_euro_test", srcs = ["tests/argnum_euro_test.c"], deps = [":argnum", ":kit"])
+
+c_test(name = "argnum_signed_test", srcs = ["tests/argnum_signed_test.c"], deps = [":argnum", ":kit"])
+
+c_test(name = "argnum_price_test", srcs = ["tests/argnum_price_test.c"], deps = [":argnum", ":kit"])
+
+c_test(name = "argnum_rates_test", srcs = ["tests/argnum_rates_test.c"], deps = [":argnum", ":kit"])
+
+c_test(name = "argnum_limits_test", srcs = ["tests/argnum_limits_test.c"], deps = [":argnum", ":kit"])
+
+c_test(name = "argnum_order_test", srcs = ["tests/argnum_order_test.c"], deps = [":argnum", ":kit"])
+
+c_fuzz(name = "argnum_fuzz", srcs = ["tests/argnum_fuzz.c"], deps = [":argnum"])
