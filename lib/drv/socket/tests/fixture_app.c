@@ -160,6 +160,7 @@ static void front_fold(void *state, const ev_head *head, const unsigned char *pa
     if (head->kind == KIND_CLOSED) fold_closed(front, payload);
     if (head->kind != KIND_RECEIVED && head->kind != KIND_REFUSED) return;
     memcpy(&conn, payload, sizeof conn);
+    front->order[(front->received + front->refused) % FIXTURE_CONNS] = (uint8_t)counter_of(conn);
     if (head->kind == KIND_RECEIVED) {
         front->received++;
         front->received_of[counter_of(conn)]++;

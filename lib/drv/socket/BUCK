@@ -57,3 +57,7 @@ _DEPS = [
 ]
 
 c_test(name = "socket_serve_test", srcs = ["tests/socket_serve_test.c"], deps = _DEPS)
+
+c_test(name = "socket_cases_test", srcs = ["tests/socket_cases_test.c"], deps = _DEPS)
+
+c_test(name = "socket_read_test", srcs = ["tests/socket_read_test.c"], deps = _DEPS)

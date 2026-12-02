@@ -55,9 +55,10 @@ typedef struct {
     uint8_t reason_of[FIXTURE_CONNS];
     uint32_t sent_of[FIXTURE_CONNS];
     uint16_t status_of[FIXTURE_CONNS];
+    uint8_t order[FIXTURE_CONNS];
 } front_state;
 
-enum { NET_CHUNKS = 8 };
+enum { NET_CHUNKS = 256 };
 
 typedef struct {
     uint64_t at_ms;
@@ -148,6 +149,15 @@ bool kit_deliver_caused(uint16_t kind, uint64_t cause, const void *payload, uint
 bool kit_send_part(uint64_t conn, uint32_t offset, uint32_t total, uint32_t bytes, uint8_t last);
 bool kit_send_again(uint64_t conn, uint32_t offset, uint32_t total, uint32_t bytes, uint8_t last);
 
+enum { KIT_REQUEST_MAX = 81920, KIT_HEADERS_MAX = 12288 };
+extern char kit_built[KIT_REQUEST_MAX];
+uint32_t kit_post(const char *path, const char *headers, const char *body, uint32_t body_len);
+uint32_t kit_initialize(void);
+uint32_t kit_raw(const char *text);
+uint32_t kit_filler(uint32_t body_len);
+uint32_t kit_mcp_headers(uint32_t total);
+uint32_t kit_many_headers(uint32_t count);
+uint32_t kit_padded(uint32_t pad);
 uint32_t kit_request(char plan, uint32_t size, char *into, uint32_t room);
 uint32_t kit_request_body(const char *body, uint32_t body_len, char *into, uint32_t room);
 net_conn *kit_client(uint64_t at_ms, const char *bytes, uint32_t len);
