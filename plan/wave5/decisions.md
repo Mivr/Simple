@@ -245,3 +245,13 @@ through the library; wipes are a store loop through a volatile pointer. What the
 and the root: the HTTPS driver must ask with the host it actually connects to; nobody may copy a secret out of
 its span; views do not survive a take, a load or a forget; the root calls `secrets_forget` at exit. Not tested: a
 read that fails partway, which the simulated file system cannot produce.
+
+## The lock growth check now runs against the previous tip of `wave5` too
+
+`tools/wave5-check.sh origin/main` cannot see a change to a catalog entry that was merged earlier in this wave:
+`main` has none of the wave's lock files, so "a lock only grows" was checked against nothing. Found at T531b,
+whose ruled change of `http.received` (Z1) passed the check silently. Since then the lead also runs
+`tools/wave5-check.sh HEAD~1` after every merge: its growth check must report no finding, or only the lines a
+ruling names. Checked back over the wave's history (every fourth merge as base, the current locks compared with
+each): the only entries that changed after they were merged are `http.received` in `lib/mod/http/catalog` and its
+line in Front's catalog, both by ruling Z1.
