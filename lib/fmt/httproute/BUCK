@@ -1,0 +1,39 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "httproute",
+    srcs = [
+        "src/httproute_match.c",
+        "src/httproute_verb.c",
+        "src/httproute_write.c",
+    ],
+    headers = [
+        "httproute.h",
+        "src/httproute_internal.h",
+    ],
+    deps = ["//lib/fmt/httpsrv:httpsrv"],
+    exported_deps = ["//lib/base/core:core"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "routekit",
+    srcs = ["tests/routekit.c"],
+    headers = ["tests/routekit.h"],
+    deps = [],
+    exported_deps = [
+        ":httproute",
+        "//lib/base/core:core",
+        "//lib/fmt/httpsrv:httpsrv",
+    ],
+)
+
+c_test(name = "httproute_twin_test", srcs = ["tests/httproute_twin_test.c"], deps = [":httproute", ":routekit"])
+
+c_test(name = "httproute_match_test", srcs = ["tests/httproute_match_test.c"], deps = [":httproute", ":routekit"])
+
+c_test(name = "httproute_verb_origin_test", srcs = ["tests/httproute_verb_origin_test.c"], deps = [":httproute", ":routekit"])
+
+c_test(name = "httproute_write_test", srcs = ["tests/httproute_write_test.c"], deps = [":httproute", ":routekit"])
+
+c_fuzz(name = "httproute_fuzz", srcs = ["tests/httproute_fuzz.c"], deps = [":httproute", "//lib/base/core:core"])
