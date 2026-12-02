@@ -16,6 +16,25 @@ void evstep_refuse(evstep_work *work, ev_refusal reason, uint16_t emit_kind) {
     work->fault.at_seq = work->turn.active ? work->turn.seq : work->input_seq;
 }
 
+static void set_fault(evstep_work *work, ev_refusal reason, uint16_t instance, uint16_t kind) {
+    work->fault.reason = reason;
+    work->fault.emit_kind = EV_NO_KIND;
+    work->fault.instance = instance;
+    work->fault.kind = kind;
+}
+
+void evstep_refuse_unnamed(evstep_work *work, ev_refusal reason) {
+    if (work->fault.reason != EV_REFUSED_NONE) return;
+    set_fault(work, reason, EV_NO_INSTANCE, work->input_kind);
+    work->fault.at_seq = work->input_seq;
+}
+
+void evstep_refuse_named(evstep_work *work, ev_refusal reason, uint16_t instance, const ev_head *head) {
+    if (work->fault.reason != EV_REFUSED_NONE) return;
+    set_fault(work, reason, instance, head->kind);
+    work->fault.at_seq = head->seq;
+}
+
 void evstep_zero_step(evstep_work *work) {
     uint32_t last = work->engine->check_states ? work->area->cap : work->end;
     memset(work->area->bytes + work->start, 0, (size_t)(last - work->start));

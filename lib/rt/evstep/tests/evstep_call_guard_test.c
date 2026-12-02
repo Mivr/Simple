@@ -40,17 +40,21 @@ static lab_kit *call_cheat(const call_plan *plan, evstep_rc expected, ctest_t *t
     return kit;
 }
 
-static void call_refused_as(ctest_t *test, const call_plan *plan, ev_refusal reason) {
+static lab_kit *call_refused(ctest_t *test, const call_plan *plan, ev_refusal reason) {
     lab_kit *kit = call_cheat(plan, EVSTEP_REFUSED, test);
     uint32_t used = plan->earlier ? EARLIER_BYTES : 0;
     CHECK_EQ_I64(test, kit->result.reason, reason);
-    CHECK_EQ_U64(test, kit->result.instance, ACT_INSTANCE);
     CHECK_EQ_U64(test, kit->result.kind, PROBE_GO);
     CHECK_EQ_U64(test, kit->result.emit_kind, EV_NO_KIND);
     CHECK_EQ_U64(test, kit->result.at_seq, CALL_SEQ);
     CHECK_EQ_U64(test, kit->result.records, 0);
     CHECK_EQ_U64(test, kit->area.used, used);
     CHECK(test, kit_zero_from(kit, used) && kit_guards_hold(kit));
+    return kit;
+}
+
+static void call_refused_as(ctest_t *test, const call_plan *plan, ev_refusal reason) {
+    CHECK_EQ_U64(test, call_refused(test, plan, reason)->result.instance, ACT_INSTANCE);
 }
 
 static void t_call_payload_change_is_refused(ctest_t *test) {
@@ -80,10 +84,14 @@ static void t_call_area_before_used_read_twin_runs(ctest_t *test) {
 }
 
 static void t_call_byte_past_the_reservation_is_refused(ctest_t *test) {
-    call_plan plan = {.act = GO_STRAY, .arg = STRAY_INSIDE_BUDGET, .check_states = true, .earlier = false};
+    call_plan plan = {.act = GO_STRAY, .arg = STRAY_JUST_PAST, .check_states = true, .earlier = false};
     call_refused_as(test, &plan, EV_REFUSED_INVALID_EMIT);
+    plan.arg = STRAY_WINDOW_LAST;
+    call_refused_as(test, &plan, EV_REFUSED_INVALID_EMIT);
+    plan.arg = STRAY_WINDOW_BEYOND;
+    CHECK_EQ_U64(test, call_refused(test, &plan, EV_REFUSED_INVALID_EMIT)->result.instance, EV_NO_INSTANCE);
     plan.arg = STRAY_PAST_BUDGET;
-    call_refused_as(test, &plan, EV_REFUSED_INVALID_EMIT);
+    CHECK_EQ_U64(test, call_refused(test, &plan, EV_REFUSED_INVALID_EMIT)->result.instance, EV_NO_INSTANCE);
 }
 
 static void t_call_byte_inside_the_reservation_twin_runs(ctest_t *test) {
@@ -120,7 +128,7 @@ static void t_call_cheats_without_the_flag_complete(ctest_t *test) {
     call_plan plan = {.act = GO_HANDLED_CHANGE, .arg = CHEAT_WRITE, .check_states = false, .earlier = false};
     lab_kit *kit = call_cheat(&plan, EVSTEP_DONE, test);
     CHECK_EQ_U64(test, kit->payload[offsetof(probe_go, arg)], CHEAT_WRITE + 1u);
-    plan = (call_plan){.act = GO_STRAY, .arg = STRAY_INSIDE_BUDGET, .check_states = false, .earlier = false};
+    plan = (call_plan){.act = GO_STRAY, .arg = STRAY_JUST_PAST, .check_states = false, .earlier = false};
     kit = call_cheat(&plan, EVSTEP_DONE, test);
     CHECK(test, kit_walk_area(kit, &walk));
     CHECK_EQ_U64(test, walk.count, 1);

@@ -73,7 +73,7 @@ static void go_stray(const cheat_call *call) {
     if (note == 1) tail[0] = FILL_BYTE;
     ev_commit(call->out);
     if (note == 1) return;
-    tail[lab_remembered.cheat == STRAY_PAST_BUDGET ? LAB_STEP_BYTES : STRAY_AFTER_RECORD] = STRAY_BYTE;
+    tail[lab_stray_offset(lab_remembered.cheat)] = STRAY_BYTE;
     lab_remembered.cheated = true;
 }
 
@@ -106,6 +106,10 @@ static void go_other_system(const cheat_call *call) {
     lab_remembered.cheated = true;
 }
 
+static void go_fold(const cheat_call *call) {
+    lab_remembered.fold_target = (uint16_t)(FOLD_OTHER_STATE + (call->event->act - GO_FOLD_OTHER_STATE));
+}
+
 static void go_fill(const cheat_call *call) {
     uint32_t len = call->event->arg;
     probe_first first = {.index = INDEX_HIGH, .seen = UINT32_MAX, .act = FIRST_QUIET, .note_bytes = 0};
@@ -125,7 +129,8 @@ static void go_fill(const cheat_call *call) {
 
 static const cheat_fn cheat_acts[] = {go_handled_change, go_input_change, go_earlier_change, go_stray,
                                       go_scratch_past,   go_plan,         go_plan,           go_plan,
-                                      go_plan,           go_other_system, go_fill};
+                                      go_plan,           go_other_system, go_fold,           go_fold,
+                                      go_fold,           go_fold,         go_fill};
 
 _Static_assert(sizeof cheat_acts / sizeof cheat_acts[0] == GO_ACT_COUNT - GO_HANDLED_CHANGE, "one cheat per act");
 
@@ -172,4 +177,34 @@ void lab_bump_plan(const ev_view *view, uint8_t choice) {
     }
     own->tail_bytes++;
     lab_remembered.cheated = true;
+}
+
+uint32_t lab_stray_offset(uint16_t stray) {
+    static const uint32_t offsets[STRAY_COUNT] = {0, STRAY_AFTER_RECORD, LAB_GUARD_BYTES - 1u, LAB_GUARD_BYTES,
+                                                  LAB_GUARD_BYTES + 512u, WIDE_STEP_BYTES};
+    return stray < STRAY_COUNT ? offsets[stray] : 0;
+}
+
+static uint32_t fold_read(uint16_t target, const unsigned char *payload) {
+    if (target == FOLD_OTHER_STATE) return (uint32_t)lab_kept_state()->notes;
+    if (target == FOLD_RECORD) return payload[0];
+    if (target == FOLD_PLAN) return lab_remembered.plan == NULL ? 0 : lab_remembered.plan->tables.kinds[0].reserved;
+    return payload[LAB_STEP_BYTES];
+}
+
+static void fold_write(uint16_t target, const unsigned char *payload) {
+    unsigned char *bytes = (unsigned char *)(uintptr_t)payload;
+    lab_remembered.cheated = true;
+    if (target == FOLD_OTHER_STATE) lab_kept_state()->notes++;
+    if (target == FOLD_RECORD) bytes[0] = (unsigned char)(bytes[0] + 1u);
+    if (target == FOLD_PLAN) lab_bump_plan(NULL, 2);
+    if (target == FOLD_WINDOW) bytes[LAB_STEP_BYTES] = STRAY_BYTE;
+}
+
+void lab_fold_cheat(probe_seen *seen, const unsigned char *payload) {
+    uint16_t target = lab_remembered.fold_target;
+    lab_remembered.fold_target = FOLD_NONE;
+    if (target == FOLD_NONE || target >= FOLD_COUNT) return;
+    if (cheating()) fold_write(target, payload);
+    else seen->reserved = fold_read(target, payload);
 }

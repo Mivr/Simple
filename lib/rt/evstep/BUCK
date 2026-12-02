@@ -64,4 +64,8 @@ c_test(name = "evstep_call_test", srcs = ["tests/evstep_call_test.c"] + _TEST_SR
 
 c_test(name = "evstep_call_guard_test", srcs = ["tests/evstep_call_guard_test.c"] + _TEST_SRCS, deps = _TEST_DEPS)
 
+c_test(name = "evstep_window_test", srcs = ["tests/evstep_window_test.c"] + _TEST_SRCS, deps = _TEST_DEPS)
+
+c_test(name = "evstep_fold_guard_test", srcs = ["tests/evstep_fold_guard_test.c"] + _TEST_SRCS, deps = _TEST_DEPS)
+
 c_fuzz(name = "evstep_input_fuzz", srcs = ["tests/evstep_input_fuzz.c"], deps = _TEST_DEPS)

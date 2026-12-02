@@ -42,6 +42,8 @@ enum {
     ACT_HIGH = 63,
     LAB_STEP_BYTES = 2048,
     TIGHT_STEP_BYTES = 224,
+    WIDE_STEP_BYTES = 6144,
+    LAB_GUARD_BYTES = 4096,
     POST_STEP_BYTES = 1024,
     NOTE_TWICE = 999
 };
@@ -89,13 +91,27 @@ typedef enum {
     GO_KIND_ROW,
     GO_REFERENCE,
     GO_OTHER_SYSTEM,
+    GO_FOLD_OTHER_STATE,
+    GO_FOLD_RECORD,
+    GO_FOLD_PLAN,
+    GO_FOLD_WINDOW,
     GO_FILL,
     GO_ACT_COUNT
 } probe_go_act;
 
 typedef enum { CHEAT_NONE = 0, CHEAT_WRITE, CHEAT_RESEAL } lab_cheat;
 
-typedef enum { STRAY_NONE = 0, STRAY_INSIDE_BUDGET, STRAY_PAST_BUDGET } lab_stray;
+typedef enum {
+    STRAY_NONE = 0,
+    STRAY_JUST_PAST,
+    STRAY_WINDOW_LAST,
+    STRAY_WINDOW_BEYOND,
+    STRAY_FAR_IN_BUDGET,
+    STRAY_PAST_BUDGET,
+    STRAY_COUNT
+} lab_stray;
+
+typedef enum { FOLD_NONE = 0, FOLD_OTHER_STATE, FOLD_RECORD, FOLD_PLAN, FOLD_WINDOW, FOLD_COUNT } lab_fold_target;
 
 enum { STRAY_AFTER_RECORD = 20, STRAY_BYTE = 0x5A, FILL_BYTE = 'f' };
 
@@ -167,6 +183,7 @@ typedef struct {
     unsigned char *earlier;
     const evplan *plan;
     uint16_t cheat;
+    uint16_t fold_target;
     bool cheats;
     bool cheated;
 } lab_memory;
@@ -193,9 +210,11 @@ extern const ev_module desk_keep_module;
 
 extern const ev_system lab_system;
 extern const ev_system tight_system;
+extern const ev_system wide_system;
 extern const ev_system post_system;
 extern const ev_application lab_application;
 extern const ev_application tight_application;
+extern const ev_application wide_application;
 
 extern const unsigned char lab_blob_hash[EV_BLOB_HASH_BYTES];
 extern const unsigned char lab_other_hash[EV_BLOB_HASH_BYTES];
@@ -212,6 +231,8 @@ void lab_go_cheat(const ev_view *view, const probe_go *event, ev_out *out);
 void lab_first_cheat(const ev_view *view, const probe_first *event, ev_out *out);
 void lab_change(unsigned char *payload, uint32_t offset);
 void lab_bump_plan(const ev_view *view, uint8_t choice);
+void lab_fold_cheat(probe_seen *seen, const unsigned char *payload);
+uint32_t lab_stray_offset(uint16_t stray);
 void lab_script(const ev_view *view, ev_out *out, const unsigned char *script, uint32_t bytes);
 unsigned char *probe_emit_first(ev_out *out, const probe_first *event, uint32_t note_bytes);
 bool probe_emit_second(ev_out *out, const probe_second *event);

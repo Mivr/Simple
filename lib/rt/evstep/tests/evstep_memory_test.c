@@ -7,11 +7,7 @@
 #include "lib/rt/evstep/tests/expect.h"
 #include "lib/rt/evstep/tests/kit.h"
 
-enum {
-    INPUT_BYTES = EV_RECORD_EVENT_OVERHEAD + sizeof(probe_go),
-    FIRST_BYTES = EV_RECORD_EVENT_OVERHEAD + sizeof(probe_first),
-    STRAY_TAIL = INPUT_BYTES + FIRST_BYTES
-};
+enum { INPUT_BYTES = EV_RECORD_EVENT_OVERHEAD + sizeof(probe_go) };
 
 static kit_walk walk;
 
@@ -93,36 +89,6 @@ static void t_earlier_resealed_without_the_flag_completes_changed(ctest_t *test)
                               INPUT_BYTES + EV_RECORD_EVENT_OVERHEAD + offsetof(probe_first, seen));
 }
 
-static void t_byte_past_the_reservation_inside_the_budget_is_refused(ctest_t *test) {
-    expect_cheat_refused(test, GO_STRAY, STRAY_INSIDE_BUDGET, EV_REFUSED_INVALID_EMIT);
-}
-
-static void t_byte_past_the_reservation_past_the_budget_is_refused(ctest_t *test) {
-    expect_cheat_refused(test, GO_STRAY, STRAY_PAST_BUDGET, EV_REFUSED_INVALID_EMIT);
-}
-
-static void t_byte_inside_the_reservation_twin_runs(ctest_t *test) {
-    expect_twin_runs(test, GO_STRAY, 5);
-}
-
-static void t_stray_without_the_flag_completes_and_next_reserve_clears_it(ctest_t *test) {
-    lab_kit *kit = expect_cheat(test, expect_order(GO_STRAY, STRAY_INSIDE_BUDGET), false, EVSTEP_DONE);
-    CHECK(test, kit_walk_area(kit, &walk));
-    CHECK_EQ_U64(test, walk.count, 5);
-    CHECK_EQ_U64(test, walk.records[2].offset, STRAY_TAIL);
-    CHECK(test, kit->area.bytes[STRAY_TAIL + STRAY_AFTER_RECORD] != STRAY_BYTE);
-    CHECK(test, kit_zero_from(kit, kit->area.used) && kit_guards_hold(kit));
-}
-
-static void t_stray_past_budget_without_the_flag_stays_outside_records(ctest_t *test) {
-    lab_kit *kit = expect_cheat(test, expect_order(GO_STRAY, STRAY_PAST_BUDGET), false, EVSTEP_DONE);
-    CHECK(test, kit_walk_area(kit, &walk));
-    CHECK_EQ_U64(test, walk.count, 5);
-    CHECK(test, kit->area.used <= STRAY_TAIL + LAB_STEP_BYTES);
-    CHECK_EQ_U64(test, kit->area.bytes[STRAY_TAIL + LAB_STEP_BYTES], STRAY_BYTE);
-    CHECK(test, kit_zero_from(kit, STRAY_TAIL + LAB_STEP_BYTES + 1u) && kit_guards_hold(kit));
-}
-
 CTEST_SUITE("evstep_memory", {"handled_record_change_is_refused_naming_the_instance", t_handled_record_change_is_refused_naming_the_instance},
             {"handled_record_change_resealed_is_refused_naming_the_instance", t_handled_record_change_resealed_is_refused_naming_the_instance},
             {"handled_record_read_twin_runs", t_handled_record_read_twin_runs},
@@ -137,9 +103,4 @@ CTEST_SUITE("evstep_memory", {"handled_record_change_is_refused_naming_the_insta
             {"input_change_without_the_flag_completes_unsealed", t_input_change_without_the_flag_completes_unsealed},
             {"input_resealed_without_the_flag_completes_changed", t_input_resealed_without_the_flag_completes_changed},
             {"earlier_change_without_the_flag_completes_unsealed", t_earlier_change_without_the_flag_completes_unsealed},
-            {"earlier_resealed_without_the_flag_completes_changed", t_earlier_resealed_without_the_flag_completes_changed},
-            {"byte_past_the_reservation_inside_the_budget_is_refused", t_byte_past_the_reservation_inside_the_budget_is_refused},
-            {"byte_past_the_reservation_past_the_budget_is_refused", t_byte_past_the_reservation_past_the_budget_is_refused},
-            {"byte_inside_the_reservation_twin_runs", t_byte_inside_the_reservation_twin_runs},
-            {"stray_without_the_flag_completes_and_next_reserve_clears_it", t_stray_without_the_flag_completes_and_next_reserve_clears_it},
-            {"stray_past_budget_without_the_flag_stays_outside_records", t_stray_past_budget_without_the_flag_stays_outside_records})
+            {"earlier_resealed_without_the_flag_completes_changed", t_earlier_resealed_without_the_flag_completes_changed})

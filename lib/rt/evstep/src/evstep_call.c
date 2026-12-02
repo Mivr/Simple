@@ -26,6 +26,14 @@ static evstep_rc call_checks(const evstep_engine *engine, const evstep_call_args
     return EVSTEP_DONE;
 }
 
+static void finish_call(evstep_work *work) {
+    if (work->fault.reason == EV_REFUSED_NONE && work->engine->check_states) evstep_check_rest(work);
+    if (work->fault.reason == EV_REFUSED_NONE) return;
+    evstep_zero_step(work);
+    work->records = 0;
+    work->next_seq = work->input_seq + 1u;
+}
+
 evstep_rc evstep_call(const evstep_engine *engine, const evstep_call_args *call, evstep_area *area,
                       evstep_result *result) {
     evstep_work work;
@@ -40,7 +48,7 @@ evstep_rc evstep_call(const evstep_engine *engine, const evstep_call_args *call,
     work.time_us = call->head.time_us;
     work.next_seq = call->head.seq + 1u;
     evstep_handle(&work, ref_of(engine->plan, call), &call->head, call->payload);
-    if (work.fault.reason != EV_REFUSED_NONE) evstep_zero_step(&work);
+    finish_call(&work);
     area->used = work.end;
     evstep_result_of(&work, result);
     return work.fault.reason == EV_REFUSED_NONE ? EVSTEP_DONE : EVSTEP_REFUSED;

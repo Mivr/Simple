@@ -80,6 +80,7 @@ void evstep_close_turn(evstep_work *work) {
     ev_refusal reason;
     if (work->fault.reason != EV_REFUSED_NONE) return;
     reason = turn_refusal(work, &kind);
+    if (reason != EV_REFUSED_NONE && work->guard.unnamed) evstep_refuse_unnamed(work, reason);
     if (reason != EV_REFUSED_NONE) {
         evstep_refuse(work, reason, kind);
         return;
