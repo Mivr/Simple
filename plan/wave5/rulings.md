@@ -701,3 +701,14 @@ also take in rulings T to AC.
 the bench kit. The runtime's lock gains the reason in its range line (`1 10`), which the growth check against the
 previous tip will report: that one line is accepted. `host.md` 4.4 follows the runtime's text (the step is
 refused, not only the read).
+
+## AD. Folds (found by the implementer of T556)
+
+**AD1. A fold never re-derives a decision that needs anything outside its own state part and the record's
+payload.** `host.md` 3.4 had the fold of `declare.row` repeat the handler's decision, which needs the table's own
+address (a fold has no view) and three state parts written by three folds in turn. Ruled as the host designer
+now has it: the endpoint table is ONE selector with ONE fold, handler and fold run the same function on the same
+part and record, and the table's own address is a field of the state filled from the instance's `initial`
+object and checked against the plan by the system's wiring test. The sweep of every module (3.10) fixed the same
+fault in `declare.rows` and `signin.check`; `outcall.queue` and the others are clean. Task T533d changes the
+endpoints catalog header first; T556 resumes after it.
