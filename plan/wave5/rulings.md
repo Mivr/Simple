@@ -415,3 +415,23 @@ now; their merge waits for the final consistency pass. The rest of phase 1 start
 | Exit test times are estimates; the exit task halves any target that runs over 5 seconds | Accepted |
 | The drain bound covers steps from the inbox, not from links, so a backlog of routed events can still reach low space | Accepted: low space from routed events is an alert, the host stays open and takes no pushes until space returns |
 | Replay needs the same blob window; blobs that stored events name are kept | Accepted; `host.md` states the retention rule for the blob driver |
+
+## S. The final consistency pass (`review-consistency-2.md`: 2 blockers, 4 major, 3 minor)
+
+Its three answers: the contract header and the check scripts may be merged; the rest of phase 1 may start;
+phase 2 may not be planned from `host.md` until findings 1 and 2 are fixed. The contract header was merged
+on 2026-12-02 and is frozen. Where nothing more is said, a finding's resolution text is the ruling.
+
+1. **Finding 1.** `host.md` applies ruling Q6: every system declares the number of inputs its inbox may hold,
+   the reserve is that number times the step budget, and the free-space figure an operator sees is
+   recomputed. `port.md` gives the inbox figures of the four systems and cites only numbers that exist.
+2. **Finding 2: the key fetch is generic code of the host design, built in phase 2.** Fetching the sign-in
+   keys of the issuer is access infrastructure, not a matter of the first application. `host.md` gains the
+   module and its task, so that its own exit tests and the phase 3 parity runs can sign callers in.
+   `port.md` keeps only the wiring of it into Front.
+3. **Finding 3.** A module name is unique within a system, across its subsystems and its system scope.
+   `runtime.md` adds the wiring finding before the wiring task starts; `port.md` renames the shared modules.
+4. **Finding 4.** `host.md` removes the "when" fields from its payloads (ruling N1).
+5. **Finding 5.** Every task of `host.md` and `port.md` names the exact runtime tasks it depends on.
+6. **Finding 6.** Two tasks that edit one catalog directory never run at once; `host.md` orders them.
+7. The partly open first-round findings 15 and 29 are closed by rulings 2 and 1 above.
