@@ -6,6 +6,7 @@ c_library(
         "src/rawfile_bytes.c",
         "src/rawfile_commit.c",
         "src/rawfile_crc.c",
+        "src/rawfile_cut.c",
         "src/rawfile_create.c",
         "src/rawfile_cursor.c",
         "src/rawfile_header.c",
@@ -40,9 +41,21 @@ c_library(
     ],
 )
 
+c_library(
+    name = "rawfile_side",
+    srcs = ["tests/rawfile_side.c"],
+    headers = ["tests/rawfile_side.h"],
+    deps = [],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/base/ports:ports",
+    ],
+)
+
 _TEST_DEPS = [
     ":rawfile",
     ":rawfile_fixture",
+    ":rawfile_side",
     "//lib/base/core:core",
     "//lib/base/ports:ports",
     "//lib/rt/evcontract:evcontract",
@@ -74,10 +87,16 @@ c_test(name = "rawfile_tail_test", srcs = ["tests/rawfile_tail_test.c"], deps = 
 
 c_test(name = "rawfile_cursor_test", srcs = ["tests/rawfile_cursor_test.c"], deps = _TEST_DEPS)
 
+c_test(name = "rawfile_cut_test", srcs = ["tests/rawfile_cut_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "rawfile_cut_crash_test", srcs = ["tests/rawfile_cut_crash_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "rawfile_cut_fail_test", srcs = ["tests/rawfile_cut_fail_test.c"], deps = _TEST_DEPS)
+
 c_fuzz(name = "rawfile_parse_fuzz", srcs = ["tests/rawfile_parse_fuzz.c"], deps = [":rawfile"])
 
 c_fuzz(
     name = "rawfile_open_fuzz",
     srcs = ["tests/rawfile_open_fuzz.c"],
-    deps = [":rawfile", "//lib/sim/simfs:simfs", "//lib/sim/simrng:simrng"],
+    deps = [":rawfile", ":rawfile_side", "//lib/sim/simfs:simfs", "//lib/sim/simrng:simrng"],
 )

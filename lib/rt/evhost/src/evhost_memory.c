@@ -96,7 +96,8 @@ void evhost_marks(evhost *host) {
     const evhost_config *config = &host->config;
     const ev_application *application = config->application;
     uint64_t slack = (uint64_t)EVHOST_SLACK_BLOCKS * config->block_bytes;
-    uint64_t floor = RAWFILE_FRAME_BYTES + RAWFILE_MAX_BODY_BYTES + RAWFILE_COMMIT_BYTES + slack;
+    uint64_t cut = RAWFILE_CUT_HEAD_BYTES + (uint64_t)config->group_bytes + RAWFILE_COMMIT_BYTES + slack;
+    uint64_t floor = cut + RAWFILE_FRAME_BYTES + RAWFILE_MAX_BODY_BYTES + RAWFILE_COMMIT_BYTES + slack;
     for (uint16_t system = 0; system < application->system_count; system++) {
         uint64_t step = (uint64_t)application->systems[system]->step_bytes + RAWFILE_COMMIT_BYTES + slack;
         floor = evhost_add(floor, step);

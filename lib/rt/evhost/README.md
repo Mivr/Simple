@@ -5,7 +5,8 @@ systems' states, writes an OPEN group, delivers the last step group's outlets ag
 runs groups of steps, one per `evhost_run`, from the driver's inputs (the inboxes) and from routed records (the link
 cursors). It allocates nothing: every byte it uses is the caller's `memory`, tables and scratch, and the host value
 itself, which users declare `static`. `evhost.h` is section 3.10 of
-`plan/wave5/runtime.md` with the marked block of "The space figures" appended.
+`plan/wave5/runtime.md` with the marked block of "The space figures" appended and the additive diff of section 8.4b
+applied (`EVHOST_UNSAVED`, `report.saved`, `report.saved_at`).
 
 Source files, by concern:
 
@@ -42,13 +43,30 @@ the group area last.
 
 | Mark | Value | Use |
 |---|---|---|
-| floor `F` | `(16 + RAWFILE_MAX_BODY_BYTES + 40 + slack) + Σ (step_bytes + 40 + slack)` | room for the OPEN group and a start group; not checked, the open sequence is exempt |
+| one saved cut `cut` | `48 + group_bytes + 40 + slack` | room for the side record of the largest cut an open can make (section 8.4b, ruling AA2) |
+| floor `F` | `cut + (16 + RAWFILE_MAX_BODY_BYTES + 40 + slack) + Σ (step_bytes + 40 + slack)` | room for one saved cut, the OPEN group and a start group; not checked, the open sequence is exempt |
 | step mark `S` | `F + group_bytes + 40 + slack` | `evhost_run` returns `EVHOST_LOW_SPACE` when a source is ready and free space is below it |
 | push mark `P` | `S + reserve_bytes` | `evhost_push` returns `EVHOST_FULL` while the last reading is below it |
 
 Free space is read with `files.free_bytes` at open (step 7 below) and at the start of every `evhost_run`; a push
-compares with the last reading. The demo (group 131,072, block 4,096, reserve 65,536) gives F 59,528, S 198,832,
-P 264,368, which `space_marks_reproduce_the_demo_figures` checks.
+compares with the last reading.
+
+Why `cut` is in the floor: after a crash the open starts with the cut of section 8.4b, which needs room before it
+frees any. It appends a 48-byte head and then the cut bytes to `<file>.cut` with two `append_sync` calls (one block
+of slack each) and only then truncates the event file. The cut bytes are at most `group_max + 40`, and the open
+refuses a file whose `group_max` is above `group_bytes` (`EVHOST_GROUP`), so one saved cut needs at most `cut`. A host
+that stopped at `S`, or died in a group it began at or above `S`, leaves at least `F` free, so the next open can save
+its cut, write its OPEN group and run its start group; only space taken by others makes the save fail, and that is
+`EVHOST_UNSAVED` (`the_floor_leaves_room_for_one_saved_cut`, `a_disk_filled_by_others_gives_unsaved`).
+
+| Figures | `cut` | `F` | `S` | `P` |
+|---|---|---|---|---|
+| the demo (group 131,072, block 4,096, both `step_bytes` 1,024, reserve 65,536) | 139,352 | 198,880 | 338,184 | 403,720 |
+| the test pair (group 65,568, block 512, two `step_bytes` 1,024, reserve 12,288) | 66,680 | 104,704 | 171,336 | 183,624 |
+
+`space_marks_reproduce_the_demo_figures` and `space_marks_follow_the_formula_for_the_pair` pin them;
+`space_read_marks_equal_the_section_8_7_figures` recomputes them from the formula. Before T514b, without `cut`, they
+were F 59,528, S 198,832, P 264,368 (demo) and F 38,024, S 104,656, P 116,944 (pair).
 
 ## The space figures: `evhost_space_read`
 
@@ -83,8 +101,14 @@ without a push or a port call.
    RECEIVED records the system must be in the build (`EVHOST_SYSTEMS`), the kind must have an entry and pass
    `evcat_layout`, and `seq` must be the system's next number (`EVHOST_SEQUENCE`); then `evlink_apply` and
    `evstep_fold`. OPEN and IMPORT records go to `evlink_apply` (`EVHOST_CATALOG`, `EVHOST_SYSTEMS`,
-   `EVHOST_LINKS`). File results map to `EVHOST_GROUP` (`RAWFILE_ARG`), `EVHOST_POISONED`, `EVHOST_CORRUPT`,
-   `EVHOST_DAMAGED`, `EVHOST_NO_SPACE`, else `EVHOST_IO`. The area is zeroed after the walk.
+   `EVHOST_LINKS`). A torn tail is cut only after `rawfile_open` saved it in `<file>.cut` (section 8.4b and
+   `lib/rt/rawfile/README.md`); `report.torn_bytes`, `report.saved` and `report.saved_at` (the side record's offset
+   in `<file>.cut`) say what was cut and where it is kept. A file in which no COMMIT verifies and more than
+   `RAWFILE_FIRST_GROUP_MAX` (32,824) bytes follow the header is refused, not cut. File results map to
+   `EVHOST_GROUP` (`RAWFILE_ARG`), `EVHOST_POISONED`, `EVHOST_CORRUPT`, `EVHOST_DAMAGED`, `EVHOST_NO_SPACE`,
+   `EVHOST_UNSAVED` (`RAWFILE_UNSAVED`: the side record could not be written; nothing was cut, nothing poisoned, the
+   lock is released, `report.torn_bytes` says what would have been cut), else `EVHOST_IO`. The area is zeroed after
+   the walk.
 5. The group limit: the file's `group_max` above `group_bytes`, or a `step_bytes` above `group_max`:
    `EVHOST_GROUP`.
 6. `evlink_begin` (`EVHOST_LINKS` for an unfinished import, a bad backfill, or a removed route with an undelivered record: `report.links` is `EVLINK_DROPPED`, nothing is written and the host is not open).
@@ -165,7 +189,7 @@ before delivery), `evhost_push` works, `evhost_run` is `EVHOST_ARG` and `evhost_
 | `EVHOST_GROUP` | open | the file's group or a step budget does not fit `group_bytes` |
 | `EVHOST_IO` | open, run | a file, sync, cursor or `free_bytes` failure |
 | `EVHOST_NO_SPACE` | open, run | a commit found no room |
-| `EVHOST_CORRUPT` | open, run | a bad record in the file, a bad routed record, or a routed input the step engine cannot take |
+| `EVHOST_CORRUPT` | open, run | a bad record in the file, a file with no verifying COMMIT and more than 32,824 bytes after its header, a bad routed record, or a routed input the step engine cannot take |
 | `EVHOST_DAMAGED` | open, run, push | `RAWFILE_DAMAGED`; the `check_states` digest differs; an inbox entry is unreadable or its step cannot be written; an inbox whose `evinbox_sound` is false (below) |
 | `EVHOST_CATALOG`, `EVHOST_SYSTEMS` | open | the file's catalogs or systems are not this build's |
 | `EVHOST_LINKS` | open | IMPORT marks out of order, an unfinished import, a backfill into a listed target, a route the last OPEN listed and this build lacks while a record of it is undelivered (`report.links` `EVLINK_DROPPED`, the file unchanged) |
@@ -177,6 +201,7 @@ before delivery), `evhost_push` works, `evhost_run` is `EVHOST_ARG` and `evhost_
 | `EVHOST_LOW_SPACE` | run | something ready, free space below `S`; host open |
 | `EVHOST_FULL` | push | the inbox count or bytes are full, or free space below `P` (after the kind and layout checks) |
 | `EVHOST_NOT_INPUT`, `EVHOST_INVALID` | push | not an input of the system; layout or value check failed |
+| `EVHOST_UNSAVED` | open | the open found a torn tail and could not save it in `<file>.cut` (I/O, no space, a name the port refuses, or the side file at its limit of 64 cuts' worth): nothing cut, nothing written, nothing poisoned, the host not open, the lock released |
 
 Every code from run other than `OK`, `IDLE` and `LOW_SPACE` closes the host.
 
@@ -203,6 +228,7 @@ closed values: `evhost_state` NULL, `evhost_next_seq`, `evhost_starts` and `evho
 | after the COMMIT's sync, before or during delivery | the group is stored; its outlets are delivered at the next open with `again` true |
 | after delivery | the group is stored; if it is still the last step group, its outlets come again with `again` true |
 | during the OPEN group or redelivery | the next open redelivers the same group |
+| during the cut of a torn tail at open (saving it to `<file>.cut`, or the truncate) | every byte the open found is in the event file or in a whole side record; the next open saves and cuts again (a second, identical side record when the first was whole) or finds the file cut (`lib/rt/rawfile/README.md`) |
 | after the start group's commit, before the next group's | the start group is now the last step group: its own outlets are redelivered with `again` true, nothing before it is, and inputs pushed during redelivery are lost (V1 below) |
 
 `evhost_crash_die_test` kills the file system at every step of a two-open scenario and checks that the states equal
@@ -269,7 +295,10 @@ changing nothing.
 `evhost_open_test`, `evhost_sequence_test`, `evhost_order_test`, `evhost_time_test`, `evhost_push_test`,
 `evhost_space_test`, `evhost_fail_test`, `evhost_refusal_test`, `evhost_damage_test`, `evhost_outlet_test`,
 `evhost_link_test`, `evhost_removed_test`, `evhost_inbox_test` (damaged inbox storage), `evhost_limit_test` (the
-stated limit V1), `evhost_crash_die_test`, `evhost_crash_point_test`, and the fuzz target `evhost_fuzz`, which
+stated limit V1), `evhost_crash_die_test`, `evhost_crash_point_test`, `evhost_cut_test` (the saved cut:
+`open_reports_the_saved_cut`, `open_fails_unsaved_and_releases_the_lock`, `a_disk_filled_by_others_gives_unsaved`,
+`the_floor_leaves_room_for_one_saved_cut`, `replay_never_reads_the_side_file`; it reads `<file>.cut` with its own
+reader), and the fuzz target `evhost_fuzz`, which
 mixes pushes of valid and random inputs, runs, reopens, wall-clock changes, a dying disk, cheating steps and a
 refusing driver, and checks every result code and, at each reopen, the states against an independent fold. It also
 checks delivery after every run and every reopen, against a walk of the file: every delivery is an outlet of a
@@ -278,5 +307,7 @@ of delivery; no outlet is delivered twice with `again` false; a first delivery c
 redelivery of an open that follows a stop (the stopped group was committed but not, or not wholly, delivered); and
 every outlet in the file has been delivered, except, while the host is stopped, outlets of the last step group (the
 stops that leave one: `EVHOST_OUTLET`, and `EVHOST_IO` or `EVHOST_CORRUPT` after the commit, from the dying disk at
-the commit's last step or in a refold); the next open delivers them. The
+the commit's last step or in a refold); the next open delivers them. At every reopen it also checks that every byte
+the event file held before the open is afterwards in the event file or in a whole, CRC-valid record of `<file>.cut`.
+The
 fixture systems (`front`, `back`, `audit`) are in `tests/pair_*.c`; the kit in `tests/kit*.c`.

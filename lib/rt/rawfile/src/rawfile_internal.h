@@ -56,6 +56,7 @@ typedef struct {
     uint64_t number;
     uint64_t window_at;
     uint32_t window_bytes;
+    uint32_t header_crc;
 } rawfile_walk_state;
 
 uint16_t rawfile_load16(const unsigned char *bytes);
@@ -79,6 +80,7 @@ bool rawfile_header_check(const unsigned char *header, uint32_t *group_max, uint
 
 rawfile_rc rawfile_create(const rawfile_open_args *args, uint64_t *size);
 rawfile_rc rawfile_walk(rawfile_walk_state *walk);
+rawfile_rc rawfile_cut(const rawfile_walk_state *walk, const unsigned char *tail, uint64_t length);
 
 bool rawfile_mark_name(core_str_t name, char *mark, core_str_t *out);
 rawfile_rc rawfile_mark_probe(const rawfile_open_args *args, rawfile_opened *opened);

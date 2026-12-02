@@ -9,8 +9,9 @@ All I/O goes through the storage port `ports_kfs_t` (`lib/base/ports/ports.h`); 
 operating system, allocates nothing and has no writable data. Depends on `lib/base/core`, `lib/base/ports` and
 `lib/rt/evcontract`.
 
-The header `rawfile.h` is a byte-for-byte copy of section 3.4 of `plan/wave5/runtime.md`; other modules are
-written against it. Do not change it.
+The header `rawfile.h` is section 3.4 of `plan/wave5/runtime.md` with the additive diff of section 8.4b applied
+(`RAWFILE_UNSAVED`, `opened.saved`, `opened.saved_at`, and the enum of `RAWFILE_CUT_HEAD_BYTES`,
+`RAWFILE_CUT_LIMIT_GROUPS`, `RAWFILE_FIRST_GROUP_MAX`); other modules are written against it. Do not change it.
 
 ## File format
 
@@ -112,13 +113,89 @@ When the walk meets the end of the file or an invalid record:
 | the end is reached exactly at `C` | clean end |
 | more than `group_max + 40` bytes after `C` | `RAWFILE_CORRUPT`, nothing changed |
 | some 8-aligned offset in `[C, end)` holds a COMMIT frame (parses as a COMMIT with a valid CRC and carries the file value) | `RAWFILE_CORRUPT`, nothing changed |
-| otherwise | torn tail: one `truncate` to `C` (only reported with `read_only`); `torn_bytes = end - C` |
+| no COMMIT verified in the whole file (`C` is 64) and more than `RAWFILE_FIRST_GROUP_MAX` (32,824) bytes after the header | `RAWFILE_CORRUPT`, nothing changed, read-only opens included |
+| otherwise | torn tail, `torn_bytes = end - C`: saved in `<name>.cut`, then one `truncate` to `C` (below); only reported with `read_only` |
 | a bad header (size below 64, magic, version, sizes, zero bytes, CRC, `group_max` out of range) | `RAWFILE_CORRUPT` |
 
 So a tail that was never acknowledged (any prefix, any subset of pages, zeros, whole records without COMMIT, a
 COMMIT with another file's value, a forged COMMIT inside a payload) is cut, and damage under a real COMMIT is
 refused. The walk reads the file in windows of `group_max + 40` bytes and keeps the unread part of a window, so
 each byte is read about once.
+
+The first group of every file a host writes is its OPEN group, at most `RAWFILE_FIRST_GROUP_MAX` = `16 + 32,768 + 40`
+= 32,824 bytes, and a converted file's first group is committed by the creating `replace`. So a file in which no
+COMMIT verifies and more than 32,824 bytes follow the header is not a fresh file torn in its first group: it is
+damage (a header replaced with another file value makes every COMMIT look foreign) and is refused. Up to 32,824
+bytes the two look the same, so that tail is cut, and saved. A writer other than a host keeps its first group within
+the same bound, or a torn first group of it is refused rather than cut.
+
+## The cut never destroys bytes: `<name>.cut`
+
+Cutting a torn tail is the only act of the module that destroys bytes of an event file it did not write in the
+current open, and its judgement can be wrong (a damaged last COMMIT, a replaced header). So a writable open saves
+every byte it is about to cut, whole and synced, in the side file `<name>.cut` next to the event file before it
+truncates (section 8.4b, rulings AA1 and AA2). The truncate back to the synced end after a failed commit removes only
+bytes this open wrote and never acknowledged, and is unchanged.
+
+The side file is created with mode 0600 and written only with `append_sync`. It is a sequence of cut records, each a
+48-byte head followed by the cut bytes, with no padding; all integers little-endian:
+
+| Offset | Bytes | Field |
+|---|---|---|
+| 0 | 8 | magic, the ASCII bytes `rawcut01` |
+| 8 | 4 | `crc`: CRC-32C of the 8 bytes `{u32 CRC-32C of head bytes 12 to 47, u32 CRC-32C of the cut bytes}` |
+| 12 | 4 | 0 |
+| 16 | 8 | `offset`: where the cut begins in the event file (`C`) |
+| 24 | 8 | `length`: the bytes cut (`end - C`), at most `group_max + 40` |
+| 32 | 8 | `file_size`: the event file's size before the cut (`offset + length`) |
+| 40 | 4 | `header_crc`: CRC-32C of the event file's 64-byte header as it stood, which names the file without copying its value |
+| 44 | 4 | `group_max` of the event file |
+| 48 | `length` | the cut bytes, exactly as they were |
+
+The order of a cut (`src/rawfile_cut.c`):
+
+1. Probe the side file's size with `read_all(<name>.cut, NULL, 0)` (missing: 0). If `size + 48 + length` is above
+   `RAWFILE_CUT_LIMIT_GROUPS × (group_max + 88)` (64 cuts of the largest size), stop with `RAWFILE_UNSAVED`.
+2. The bytes `[C, end)` are those the walk holds in its buffer (it read them to judge the tail); compute the CRC of
+   the head and of the bytes.
+3. `append_sync` the 48-byte head (this creates the file and syncs the directory the first time).
+4. `append_sync` the cut bytes.
+5. `truncate` the event file to `C`. A failure here poisons the guard and writes the poison mark `<name>.poisoned`
+   (content `C` in decimal), as a failed truncate after a failed commit does; the result is `RAWFILE_IO` and
+   `opened.saved` is true, since the bytes are already saved.
+
+Any failure of steps 1 to 4 (`E_IO`, `E_NO_SPACE`, `E_NAME`, any other port error, the limit) is `RAWFILE_UNSAVED`:
+nothing of the event file is touched, the guard is not poisoned, the file is closed and `opened.torn_bytes` says what
+would have been cut. On success `opened.saved` is true and `opened.saved_at` is the side record's offset in
+`<name>.cut` (the size probed in step 1). A read-only open never writes the side file and never cuts; a clean file
+never creates it. The module never reads the side file's content, only its size, and never removes, truncates or
+rewrites it.
+
+What a crash leaves, at each point (`crash_at_every_step_of_a_cut_keeps_every_byte`,
+`torn_side_record_is_followed_by_a_whole_one`):
+
+| The process dies | Event file | Side file | Next open |
+|---|---|---|---|
+| before or inside step 3 | whole | as before, or a torn head at its end | the same cut again: a whole record after the torn one |
+| between 3 and 4, or inside 4 | whole | a head without all its bytes, or (after step 4's sync) a whole record | the same cut: a whole record after it |
+| between 4 and 5 | whole | a whole record | the same cut again: a second, identical record |
+| inside 5 | the old length or `C` | a whole record | the same cut (a second record), or a clean end |
+| after 5 | cut at `C` | a whole record | a clean end |
+
+At every point every byte the open found in the event file is in the event file or in a whole side record; a torn
+side record holds only bytes the event file still has.
+
+**What an operator does with it.** On an open that cut, the host's root prints the cut and where it is saved; on
+`RAWFILE_UNSAVED` it does not start. Read `<name>.cut` with any reader of the format above: walk records from
+offset 0; a record is whole when its head is complete, its magic is `rawcut01`, bytes 12 to 15 are zero, its `length`
+bytes are present and both CRCs hold; at anything else, look for the next `rawcut01` from the next byte on (a torn
+head can be shorter than 8 bytes, so the next record can start anywhere after it) and report the bytes skipped. Two
+whole records with the same `offset`, `length`, `header_crc` and bytes are one cut saved twice. `header_crc` tells
+which event file a record came from (compare it with the CRC-32C of that file's first 64 bytes). To put a cut group
+back (a damaged last COMMIT that was a real group), stop the host, check the bytes, and rebuild the file from the
+event file's first `offset` bytes plus the saved bytes, with the COMMIT repaired; then move `<name>.cut` away. The
+limit: after 64 cuts' worth (`64 × (group_max + 88)` bytes) every writable open that needs a cut is `RAWFILE_UNSAVED`
+until the operator moves the side file away. A side file takes disk space like any other file.
 
 ## Failure cases
 
@@ -132,6 +209,8 @@ each byte is read about once.
 | missing file with `read_only` | `RAWFILE_MISSING` |
 | `import` on an existing file | `RAWFILE_ARG`, nothing touched |
 | NULL `random.ops` / failed `fill` when creating | `RAWFILE_ARG` / `RAWFILE_IO`, nothing written |
+| a torn tail that cannot be saved in `<name>.cut` (a port error on the size probe or either append, or the side file at its limit) | `RAWFILE_UNSAVED`, nothing cut, guard clean |
+| the truncate after the save fails | `RAWFILE_IO`, guard poisoned, poison mark written, `opened.saved` true |
 | no space when creating | `RAWFILE_NO_SPACE` |
 | a visit returns false | `RAWFILE_REFUSED`, the file unchanged |
 | any other port failure | `RAWFILE_IO` |
@@ -149,7 +228,7 @@ Every result but `RAWFILE_OK` leaves the file closed.
 | writing the poison mark | the mark absent or whole | with the mark: `RAWFILE_POISONED` until cleared |
 | creating the file | absent or the whole header | creates again, or opens an empty file |
 | creating a converted file | absent, or the header with the begun group | the converter creates again |
-| the cut at open | old length or the cut length | cuts again if needed |
+| the cut at open (the save, then the truncate) | whole, or the cut length once the side record is whole | saves and cuts again if needed (the table above) |
 
 ## Cursors
 
@@ -178,7 +257,11 @@ start, and `window_bytes` is then 0. `record.group` is `window_at`. Move a curso
 | `tests/rawfile_tear_test.c` | the torn rows of section 8.9 through `tear_port` (in `tests/rawfile_fixture.c`) |
 | `tests/rawfile_tail_test.c` | the hand-made files of section 8.9: forged, foreign, lost page, mismatched, long tails |
 | `tests/rawfile_fault_test.c` | the fsync, crash, no-space and poison rows of section 8.9; `rawfile_unpoison` |
-| `tests/rawfile_open_fuzz.c` | the fuzzer's bytes, or a generated file with a fuzzed tail or damage, open the same read-only and writable, again with nothing cut, and a cursor reads what open visited |
+| `tests/rawfile_cut_test.c` | the side record byte for byte (`side_record_vector`, pinned bytes), saved before the cut, a second record, no side file for a read-only open or a clean file, the first-group bound at 32,823, 32,824 and 32,825 bytes with and without a verifying COMMIT, a replaced header (refused above a first group, saved and cut below), a failed truncate after the save |
+| `tests/rawfile_cut_crash_test.c` | `DIE` at every step from the start of the open through the first commit after it, and the side file's head and bytes torn at every byte: every byte is kept, the reopen succeeds and ends clean |
+| `tests/rawfile_cut_fail_test.c` | every failure of the save fails closed (`RAWFILE_UNSAVED`, file unchanged, guard clean), through simfs faults and a refusing port; the side file at its limit |
+| `tests/rawfile_side.c` | the tests' own reader of the side file and of the invariant "every byte is in the event file or in a whole side record" (its own CRC-32C, not the module's) |
+| `tests/rawfile_open_fuzz.c` | the fuzzer's bytes, or a generated file with a fuzzed tail or damage, open the same read-only and writable, again with nothing cut, and a cursor reads what open visited; every byte of the file before the writable open is afterwards in the file or in a whole side record, and a side file exists exactly when bytes were cut |
 | `tests/rawfile_parse_fuzz.c` | a parsed record is consistent and rebuilds byte for byte with put and seal |
 
 Every row of the table of section 8.9 is a test of the same name.

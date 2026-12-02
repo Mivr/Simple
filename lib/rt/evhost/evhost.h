@@ -40,7 +40,8 @@ typedef enum {
     EVHOST_INVALID,
     EVHOST_FULL,
     EVHOST_LOW_SPACE,
-    EVHOST_DAMAGED
+    EVHOST_DAMAGED,
+    EVHOST_UNSAVED
 } evhost_rc;
 
 typedef struct {
@@ -99,6 +100,8 @@ typedef struct {
     uint64_t torn_bytes;
     uint64_t redelivered;
     uint64_t free_bytes;
+    bool saved;
+    uint64_t saved_at;
 } evhost_report;
 
 typedef struct {

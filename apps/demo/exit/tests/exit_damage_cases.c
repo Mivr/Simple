@@ -105,14 +105,6 @@ static exit_damage header_damage(uint32_t byte, uint8_t flip, uint8_t seal) {
     return (exit_damage){.offset = byte, .flip = flip, .seal = seal};
 }
 
-static exit_damage_expect file_value_changed(void) {
-    uint64_t after_header = exit_damage_base.size - RAWFILE_HEADER_BYTES;
-    if (after_header > (uint64_t)EXIT_GROUP_BYTES + RAWFILE_COMMIT_BYTES) {
-        return refused(EVHOST_CORRUPT, EVREPLAY_CORRUPT, 0);
-    }
-    return cut(after_header);
-}
-
 void exit_cases_header(exit_case_list *list, uint8_t seal) {
     for (uint32_t index = 0; index < sizeof header_bytes_hit / sizeof header_bytes_hit[0]; index++) {
         uint32_t byte = header_bytes_hit[index];
@@ -123,7 +115,7 @@ void exit_cases_header(exit_case_list *list, uint8_t seal) {
     if (seal != EXIT_SEAL_HEADER) return;
     add(list, header_damage(GROUP_MAX_BYTE, GROUP_MAX_RAISED_FLIP, seal), refused(EVHOST_GROUP, EVREPLAY_ARG, 0));
     add(list, header_damage(GROUP_MAX_BYTE, GROUP_MAX_ZERO_FLIP, seal), refused(EVHOST_CORRUPT, EVREPLAY_CORRUPT, 0));
-    add(list, header_damage(24, FLIP, seal), file_value_changed());
+    add(list, header_damage(24, FLIP, seal), refused(EVHOST_CORRUPT, EVREPLAY_CORRUPT, 0));
 }
 
 static bool is_event(const exit_record *record) {

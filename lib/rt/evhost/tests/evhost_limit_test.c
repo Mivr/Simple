@@ -6,7 +6,7 @@
 #include "ctest/ctest.h"
 #include "lib/rt/evhost/tests/kit.h"
 
-enum { PAIR_STEP_MARK = 104656 };
+enum { PAIR_STEP_MARK = 171336 };
 
 static evhost_config config;
 static evhost_report report;

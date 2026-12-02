@@ -45,7 +45,8 @@ typedef enum {
     RAWFILE_REFUSED,
     RAWFILE_CLOSED,
     RAWFILE_POISONED,
-    RAWFILE_DAMAGED
+    RAWFILE_DAMAGED,
+    RAWFILE_UNSAVED
 } rawfile_rc;
 
 typedef struct {
@@ -101,7 +102,14 @@ typedef struct {
     uint64_t torn_bytes;
     bool created;
     bool poisoned;
+    bool saved;
+    uint64_t saved_at;
 } rawfile_opened;
+enum {
+    RAWFILE_CUT_HEAD_BYTES = 48,
+    RAWFILE_CUT_LIMIT_GROUPS = 64,
+    RAWFILE_FIRST_GROUP_MAX = RAWFILE_FRAME_BYTES + RAWFILE_MAX_BODY_BYTES + RAWFILE_COMMIT_BYTES
+};
 
 typedef struct {
     ports_kfs_t files;
