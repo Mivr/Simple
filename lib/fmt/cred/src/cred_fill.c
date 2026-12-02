@@ -214,6 +214,16 @@ static cred_rc begin(cred_filling *filling, core_str_t template_bytes, const cre
     return verdict;
 }
 
+static cred_rc finish(cred_filled *filled, const cred_filling *filling, cred_rc verdict, uint32_t *forms) {
+    area_close(filled->out, &filling->area, verdict);
+    if (verdict != CRED_OK) {
+        forget_spans(filled);
+        return verdict;
+    }
+    *forms = filling->forms;
+    return verdict;
+}
+
 cred_rc cred_fill_forms(core_str_t template_bytes, const cred_source *source, cred_filled *filled, uint32_t *forms) {
     cred_filling filling;
     cred_rc verdict;
@@ -228,13 +238,7 @@ cred_rc cred_fill_forms(core_str_t template_bytes, const cred_source *source, cr
     if (verdict == CRED_OK) {
         verdict = run(&filling);
     }
-    area_close(filled->out, &filling.area, verdict);
-    if (verdict != CRED_OK) {
-        forget_spans(filled);
-        return verdict;
-    }
-    *forms = filling.forms;
-    return verdict;
+    return finish(filled, &filling, verdict, forms);
 }
 
 cred_rc cred_fill(core_str_t template_bytes, const cred_source *source, cred_filled *filled) {

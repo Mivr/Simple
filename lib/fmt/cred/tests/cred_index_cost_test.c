@@ -87,9 +87,9 @@ static void t_index_build_of_a_full_index_stays_below_six_million_comparisons(ct
 static void escaped_text(uint64_t *state) {
     static const char *const escapes[] = {"\\n", "\\u00e9", "\\ud83d\\ude00", "\\\"", "\\/", "\\u0047"};
     random_bytes(state, g_text, TEXT_BYTES);
-    for (size_t at = 0; at + 16 < TEXT_BYTES; at += ESCAPE_EVERY) {
+    for (size_t position = 0; position + 16 < TEXT_BYTES; position += ESCAPE_EVERY) {
         const char *escape = escapes[credidx_next(state) % 6];
-        memcpy(g_text + at, escape, strlen(escape));
+        memcpy(g_text + position, escape, strlen(escape));
     }
 }
 

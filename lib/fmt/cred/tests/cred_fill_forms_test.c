@@ -171,13 +171,17 @@ static void t_fill_forms_marks_every_encoder_and_truncate(ctest_t *test) {
     CHECK_EQ_U64(test, forms_of_template(), 0x1);
 }
 
-static void t_fill_forms_marks_a_group_beside_a_mac(ctest_t *test) {
-    start_writer();
-    cred_open(&g_writer, CRED_GROUP, 0);
+static void put_mac_of_plain(void) {
     cred_open(&g_writer, CRED_HMAC_SHA256, 0);
     secret("ICASH_SECRET");
     literal("message");
     cred_close(&g_writer);
+}
+
+static void t_fill_forms_marks_a_group_beside_a_mac(ctest_t *test) {
+    start_writer();
+    cred_open(&g_writer, CRED_GROUP, 0);
+    put_mac_of_plain();
     secret("PLAIN");
     cred_close(&g_writer);
     CHECK_EQ_U64(test, forms_of_template(), 0x2);
@@ -185,20 +189,15 @@ static void t_fill_forms_marks_a_group_beside_a_mac(ctest_t *test) {
     start_writer();
     cred_open(&g_writer, CRED_BASE64, 0);
     cred_open(&g_writer, CRED_GROUP, 0);
-    cred_open(&g_writer, CRED_HMAC_SHA256, 0);
-    secret("ICASH_SECRET");
-    literal("message");
-    cred_close(&g_writer);
+    put_mac_of_plain();
     secret("PLAIN");
     close_times(2);
     CHECK_EQ_U64(test, forms_of_template(), 0x1);
     CHECK_EQ_U64(test, g_filled.filled.spans, 1);
     start_writer();
     cred_open(&g_writer, CRED_TRUNCATE, 8);
-    cred_open(&g_writer, CRED_HMAC_SHA256, 0);
-    secret("ICASH_SECRET");
-    secret("PLAIN");
-    close_times(2);
+    put_mac_of_plain();
+    cred_close(&g_writer);
     CHECK_EQ_U64(test, forms_of_template(), 0);
     CHECK_EQ_U64(test, g_filled.filled.spans, 1);
 }

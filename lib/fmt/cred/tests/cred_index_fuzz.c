@@ -122,10 +122,20 @@ static void put_escaped_byte(fuzz_bytes *into, unsigned char byte, uint8_t style
     }
 }
 
+static size_t lead_length(unsigned char lead) {
+    if (lead < 0x80) {
+        return 1;
+    }
+    if (lead < 0xC0 || lead >= 0xF8) {
+        return 0;
+    }
+    return lead >= 0xF0 ? 4 : lead >= 0xE0 ? 3 : 2;
+}
+
 static size_t sequence_length(const unsigned char *bytes, size_t left, uint32_t *point) {
-    size_t length = bytes[0] >= 0xF0 ? 4 : bytes[0] >= 0xE0 ? 3 : bytes[0] >= 0xC0 ? 2 : 1;
+    size_t length = lead_length(bytes[0]);
     uint32_t value = length == 1 ? bytes[0] : bytes[0] & (0x3Fu >> (length - 1));
-    if (length > left || bytes[0] >= 0xF8 || (bytes[0] >= 0x80 && bytes[0] < 0xC0)) {
+    if (length == 0 || length > left) {
         return 0;
     }
     for (size_t index = 1; index < length; index++) {
@@ -264,15 +274,27 @@ static void model_put_point(uint32_t point) {
     put_bytes(&g_decoded, (const char *)bytes, length, TEXT_ROOM);
 }
 
-static size_t model_escape(const fuzz_bytes *text, size_t offset) {
+static size_t model_short_escape(const fuzz_bytes *text, size_t offset) {
     const char *letters = "\"\\/bfnrt";
     const char *values = "\"\\/\b\f\n\r\t";
+    const char *found;
+    if (offset + 1 >= text->len || text->bytes[offset + 1] == 0) {
+        return 0;
+    }
+    found = strchr(letters, text->bytes[offset + 1]);
+    if (found == NULL) {
+        return 0;
+    }
+    put_bytes(&g_decoded, values + (found - letters), 1, TEXT_ROOM);
+    return 2;
+}
+
+static size_t model_escape(const fuzz_bytes *text, size_t offset) {
     int32_t unit = model_unit(text, offset);
     int32_t low = model_unit(text, offset + 6);
-    const char *short_form = offset + 1 < text->len && text->bytes[offset + 1] != 0 ? strchr(letters, text->bytes[offset + 1]) : NULL;
-    if (short_form != NULL) {
-        put_bytes(&g_decoded, values + (short_form - letters), 1, TEXT_ROOM);
-        return 2;
+    size_t used = model_short_escape(text, offset);
+    if (used > 0) {
+        return used;
     }
     if (unit >= 0xD800 && unit <= 0xDBFF && low >= 0xDC00 && low <= 0xDFFF) {
         model_put_point(0x10000 + (uint32_t)((unit - 0xD800) * 0x400 + (low - 0xDC00)));

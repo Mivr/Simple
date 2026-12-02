@@ -69,57 +69,61 @@ static void t_index_misses_one_byte_below(ctest_t *test) {
     CHECK(test, !credidx_finds(&g_index, "FakeTok#3n-not-#real-00#00-xyz"));
 }
 
+typedef struct {
+    const char *value;
+    const char *text;
+    bool found;
+} echo_case;
+
+static const echo_case g_own_class[] = {
+    {"zz-12345678901-zz:abcdef012/", "#12345678901#", false}, {"zz-12345678901-zz:abcdef012/", "#abcdef012#", false},
+    {"zz-12345678901-zz:abcdef012/", "#8901-zz:#", true},     {"zz-12345678901-zz:abcdef012/", "#:abcdef0#", true},
+    {"zz-12345678901-zz:abcdef012/", "#:abcdef#", false},     {"12345678901", "12345678901", false},
+    {"abcdef012", "abcdef012", false},                        {"zz-12345678901", "112345678901", false}};
+
+static const echo_case g_classes_meet[] = {
+    {"key=0123456789a;", "#123456789a#", true},          {"key=0123456789a;", "#23456789a#", false},
+    {"key=0123456789a;", "#0123456789#", false},         {"abc123456789012def", "#123456789012#", true},
+    {"abc123456789012def", "#23456789012#", false},      {"abc123456789012def", "#c123456789#", true},
+    {"abc123456789012def", "#c12345678#", false},        {"0123456789-abcdef0123", "#89-abcde#", true},
+    {"0123456789-abcdef0123", "#9-abcde#", false},       {"0123456789-abcdef0123", "#89-abcd#", false},
+    {"0123456789-abcdef0123", "#abcdef0123#", true},     {"0123456789-abcdef0123", "#bcdef0123#", false},
+    {"98765432109fedcba", "#8765432109f#", true},        {"98765432109fedcba", "#98765432109#", false}};
+
+static const echo_case g_hex_case[] = {
+    {"deadbeef00cafe1234", "#DEADBEEF00#", true}, {"deadbeef00cafe1234", "#00CaFe1234#", true},
+    {"0A1B2C3D4E5F", "#0a1b2c3d4e#", true},       {"0A1B2C3D4E5F", "#0a1b2c3d4#", false},
+    {"Fake-Token-Value", "#FAkE-Tok#", true},     {"Fake-Token-Value", "#fAkE-TokEn#", true},
+    {"Fake-Token-Value", "#fake-tok#", false},    {"GHIJKLMNOP", "ghijklmnop", false},
+    {"GHIJKLMNOP", "GHIJKLMN", true}};
+
+static size_t first_wrong(const echo_case *cases, size_t count) {
+    for (size_t index = 0; index < count; index++) {
+        credidx_build_one(&g_index, cases[index].value);
+        if (credidx_finds(&g_index, cases[index].text) != cases[index].found) {
+            return index;
+        }
+    }
+    return count;
+}
+
 static void t_index_judges_a_run_by_its_own_class(ctest_t *test) {
-    credidx_build_one(&g_index, "zz-12345678901-zz:abcdef012/");
-    CHECK(test, !credidx_finds(&g_index, "#12345678901#"));
-    CHECK(test, !credidx_finds(&g_index, "#abcdef012#"));
-    CHECK(test, credidx_finds(&g_index, "#8901-zz:#"));
-    CHECK(test, credidx_finds(&g_index, "#:abcdef0#"));
-    CHECK(test, !credidx_finds(&g_index, "#:abcdef#"));
+    size_t count = sizeof g_own_class / sizeof g_own_class[0];
+    CHECK_EQ_U64(test, first_wrong(g_own_class, count), count);
     credidx_build_one(&g_index, "12345678901");
     CHECK_EQ_U64(test, (uint64_t)g_index.mixed + g_index.digits, 0);
-    CHECK(test, !credidx_finds(&g_index, "12345678901"));
     credidx_build_one(&g_index, "abcdef012");
     CHECK_EQ_U64(test, (uint64_t)g_index.mixed + g_index.digits, 0);
-    credidx_build_one(&g_index, "zz-12345678901");
-    CHECK(test, !credidx_finds(&g_index, "112345678901"));
 }
 
 static void t_index_finds_runs_where_the_classes_meet(ctest_t *test) {
-    credidx_build_one(&g_index, "key=0123456789a;");
-    CHECK(test, credidx_finds(&g_index, "#123456789a#"));
-    CHECK(test, !credidx_finds(&g_index, "#23456789a#"));
-    CHECK(test, !credidx_finds(&g_index, "#0123456789#"));
-    credidx_build_one(&g_index, "abc123456789012def");
-    CHECK(test, credidx_finds(&g_index, "#123456789012#"));
-    CHECK(test, !credidx_finds(&g_index, "#23456789012#"));
-    CHECK(test, credidx_finds(&g_index, "#c123456789#"));
-    CHECK(test, !credidx_finds(&g_index, "#c12345678#"));
-    credidx_build_one(&g_index, "0123456789-abcdef0123");
-    CHECK(test, credidx_finds(&g_index, "#89-abcde#"));
-    CHECK(test, !credidx_finds(&g_index, "#9-abcde#"));
-    CHECK(test, !credidx_finds(&g_index, "#89-abcd#"));
-    CHECK(test, credidx_finds(&g_index, "#abcdef0123#"));
-    CHECK(test, !credidx_finds(&g_index, "#bcdef0123#"));
-    credidx_build_one(&g_index, "98765432109fedcba");
-    CHECK(test, credidx_finds(&g_index, "#8765432109f#"));
-    CHECK(test, !credidx_finds(&g_index, "#98765432109#"));
+    size_t count = sizeof g_classes_meet / sizeof g_classes_meet[0];
+    CHECK_EQ_U64(test, first_wrong(g_classes_meet, count), count);
 }
 
 static void t_index_folds_hex_case(ctest_t *test) {
-    credidx_build_one(&g_index, "deadbeef00cafe1234");
-    CHECK(test, credidx_finds(&g_index, "#DEADBEEF00#"));
-    CHECK(test, credidx_finds(&g_index, "#00CaFe1234#"));
-    credidx_build_one(&g_index, "0A1B2C3D4E5F");
-    CHECK(test, credidx_finds(&g_index, "#0a1b2c3d4e#"));
-    CHECK(test, !credidx_finds(&g_index, "#0a1b2c3d4#"));
-    credidx_build_one(&g_index, "Fake-Token-Value");
-    CHECK(test, credidx_finds(&g_index, "#FAkE-Tok#"));
-    CHECK(test, credidx_finds(&g_index, "#fAkE-TokEn#"));
-    CHECK(test, !credidx_finds(&g_index, "#fake-tok#"));
-    credidx_build_one(&g_index, "GHIJKLMNOP");
-    CHECK(test, !credidx_finds(&g_index, "ghijklmnop"));
-    CHECK(test, credidx_finds(&g_index, "GHIJKLMN"));
+    size_t count = sizeof g_hex_case / sizeof g_hex_case[0];
+    CHECK_EQ_U64(test, first_wrong(g_hex_case, count), count);
 }
 
 static size_t windows_after_add(const char *value) {
@@ -155,10 +159,10 @@ static size_t random_text(uint64_t *state, const char *alphabet, char *into, siz
 static size_t splice_slice(uint64_t *state, core_str_t value, size_t text_len) {
     size_t from = value.len > 0 ? (size_t)(credidx_next(state) % value.len) : 0;
     size_t length = (size_t)(credidx_next(state) % SLICE_MOST);
-    size_t at = (size_t)(credidx_next(state) % (text_len + 1));
+    size_t position = (size_t)(credidx_next(state) % (text_len + 1));
     length = length < value.len - from ? length : value.len - from;
-    memmove(g_text + at + length, g_text + at, text_len - at);
-    memcpy(g_text + at, value.ptr + from, length);
+    memmove(g_text + position + length, g_text + position, text_len - position);
+    memcpy(g_text + position, value.ptr + from, length);
     return text_len + length;
 }
 

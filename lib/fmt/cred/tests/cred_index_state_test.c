@@ -34,6 +34,10 @@ static void t_index_fails_closed(ctest_t *test) {
     cred_index_seal(&g_index);
     CHECK_EQ_U64(test, g_index.state, CRED_INDEX_FAILED);
     CHECK(test, credidx_finds(&g_index, text));
+}
+
+static void t_index_fails_closed_on_null_views(ctest_t *test) {
+    const char *text = "nothing secret here at all";
     open_index();
     cred_index_add(&g_index, (core_str_t){NULL, 3});
     cred_index_seal(&g_index);
@@ -158,6 +162,7 @@ static void t_index_seal_drops_repeats_and_leaves_the_rest_zero(ctest_t *test) {
 }
 
 CTEST_SUITE("cred_index_state", {"index_fails_closed", t_index_fails_closed},
+            {"index_fails_closed_on_null_views", t_index_fails_closed_on_null_views},
             {"index_add_after_the_seal_fails_even_when_empty", t_index_add_after_the_seal_fails_even_when_empty},
             {"index_holds_its_capacity_and_fails_one_past", t_index_holds_its_capacity_and_fails_one_past},
             {"index_counts_both_regions_against_one_capacity", t_index_counts_both_regions_against_one_capacity},
