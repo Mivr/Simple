@@ -606,3 +606,21 @@ also contains); that costs a diagnostic text, never a secret, and is accepted.
 right: Front has an `outcall.queue` instance and an `outcall.request` outlet. The order is 7.1's: `clock`, `io`,
 `http`, `call`, `declare`, `endpoints`, `caller`, `mcpserve`, `signin`, `outcall`; kinds from 4096 in that order.
 Section 3 gains the table of Front's kind numbers as merged.
+
+## Z. The eleventh pass of the host design
+
+**Z1. A present but empty MCP header is recorded by a presence bit, not by a marker value.** Today's server
+treats an empty header as present (an empty version header is "modern" and refused, an absent one is served), and
+`http.received` stores only lengths. The designer proposed to store one space for "present and empty". Ruled
+against: a value that means something else than its bytes is in-band signalling, and the next reader that trims
+or copies it reintroduces the defect. `http_received` has a spare byte (`reserved`, at 47): it becomes `headers`,
+with one bit per MCP header that was present (version 1, method 2, name 4), range 0 to 7; the record's size does
+not change. The entry's hash changes, so the locks of `lib/mod/http/catalog` and of Front's catalog are produced
+again; nothing is in production and no stored file exists, so this is the cheapest moment. Task T531b (catalog,
+then the edge writes the bits, then `mcpwrap` and `mcpserve` read them); the designer writes the exact layout.
+
+**Z2. Accepted:** T538g (`cred_text_shares`, the shared-run search for one text against one secret, for the HTTPS
+driver's check against configured and earlier captured secrets) and T547b (`secrets_for_host_at`, so the driver
+can walk every secret it holds for a host). The driver's check costs up to about 134 million byte comparisons
+per answer at the caps; with the two to five secrets a host really has it is a few million. The designer states
+the bound per host in 4.3 and what limits the number of secrets per host.
