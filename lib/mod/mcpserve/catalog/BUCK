@@ -1,0 +1,29 @@
+load("@gate//rules:c.bzl", "c_embed", "c_library", "c_test")
+
+c_library(
+    name = "catalog",
+    srcs = ["mcpserve_catalog.c"],
+    headers = ["mcpserve_catalog.h"],
+    exported_deps = ["//lib/rt/evdecl:evdecl"],
+    visibility = ["PUBLIC"],
+)
+
+c_embed(name = "mcpserve_lock", src = "mcpserve.lock", symbol = "mcpserve_lock", max_bytes = 65536)
+
+c_test(
+    name = "mcpserve_lock_test",
+    srcs = ["tests/mcpserve_lock_test.c"],
+    deps = [":catalog", ":mcpserve_lock", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "mcpserve_rows_test",
+    srcs = ["tests/mcpserve_rows_test.c"],
+    deps = [":catalog", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "mcpserve_payload_test",
+    srcs = ["tests/mcpserve_payload_test.c"],
+    deps = [":catalog", "//lib/rt/evcat:evcat"],
+)
