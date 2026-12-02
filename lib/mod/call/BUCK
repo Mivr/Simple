@@ -16,4 +16,21 @@ c_library(
     exported_deps = [":call", "//lib/mod/call/catalog:catalog", "//lib/rt/evtest:evtest"],
 )
 
-c_test(name = "call_wiring_test", srcs = ["tests/call_wiring_test.c"], deps = [":bench"])
+
+c_test(name = "call_descriptor_test", srcs = ["tests/call_descriptor_test.c"], deps = [":bench"])
+
+c_test(name = "call_address_test", srcs = ["tests/call_address_test.c"], deps = [":bench"])
+
+c_test(name = "call_unwrap_test", srcs = ["tests/call_unwrap_test.c"], deps = [":bench"])
+
+c_test(name = "call_starts_test", srcs = ["tests/call_starts_test.c"], deps = [":bench"])
+
+c_test(name = "call_time_test", srcs = ["tests/call_time_test.c"], deps = [":bench"])
+
+c_test(name = "call_reply_test", srcs = ["tests/call_reply_test.c"], deps = [":bench"])
+
+c_test(name = "call_direct_test", srcs = ["tests/call_direct_test.c"], deps = [":bench"])
+
+c_test(name = "call_range_test", srcs = ["tests/call_range_test.c"], deps = [":bench"])
+
+c_fuzz(name = "call_fuzz", srcs = ["tests/call_fuzz.c"], deps = [":bench"])

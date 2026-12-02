@@ -14,6 +14,25 @@ enum {
     CALL_BENCH_REPLY_INDEX = 1
 };
 
+typedef struct {
+    unsigned char bytes[CALL_REQUEST_BYTES + CALL_ARGS_MAX + 16];
+    uint32_t reserved_bytes;
+    uint16_t reserved_kind;
+    uint32_t reserves;
+    uint32_t commits;
+    bool refuse;
+} call_bench_book;
+
+typedef struct {
+    uint16_t system;
+    uint16_t scope;
+    uint64_t own_starts;
+    const unsigned char *tail;
+    uint32_t tail_bytes;
+    uint16_t base_shift;
+    bool starts_part;
+} call_bench_scene;
+
 extern const ev_catalog call_bench_foreign;
 
 const ev_module *call_bench_module(uint16_t number);
@@ -31,6 +50,8 @@ bool call_bench_is_asked(const call_request *request, const void *tail, uint32_t
 bool call_bench_silent(void);
 evtest_rc call_bench_fold_started(uint64_t starts);
 uint64_t call_bench_starts(void);
+void call_bench_run_direct(const call_bench_scene *scene, uint16_t number, const call_request *request,
+                           call_bench_book *book);
 void call_bench_fill(unsigned char *bytes, uint32_t length, unsigned char seed);
 
 #endif

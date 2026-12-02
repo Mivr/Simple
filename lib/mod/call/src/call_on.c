@@ -16,6 +16,12 @@ static bool call_start_is_own(const ev_view *view, const call_request *event) {
     return own != NULL && own->value == event->starts;
 }
 
+static bool call_ticket_holds(const call_request *event) {
+    const call_ticket *ticket = &event->ticket;
+    if (ticket->tool > CALL_TOOL_MAX || ticket->reserved != 0u) return false;
+    return ticket->caller >= CALL_CALLER_PERSON && ticket->caller <= CALL_CALLER_LOGGED;
+}
+
 static bool call_tail_holds(const ev_view *view, const call_request *event, const unsigned char **tail) {
     uint32_t bytes = 0;
     *tail = ev_view_tail(view, &bytes);
@@ -28,7 +34,7 @@ void call_on_request(const ev_view *view, const ev_head *head, const call_reques
     unsigned char *copy;
     (void)head;
     if (!call_address_is_own(view, event) || !call_start_is_own(view, event)) return;
-    if (!call_tail_holds(view, event, &tail)) return;
+    if (!call_ticket_holds(event) || !call_tail_holds(view, event, &tail)) return;
     copy = call_emit_asked(out, event, event->args_bytes);
     if (copy == NULL) return;
     if (event->args_bytes > 0u) memcpy(copy, tail, event->args_bytes);

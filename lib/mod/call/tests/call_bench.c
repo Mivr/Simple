@@ -161,3 +161,30 @@ uint64_t call_bench_starts(void) {
 void call_bench_fill(unsigned char *bytes, uint32_t length, unsigned char seed) {
     for (uint32_t index = 0; index < length; index++) bytes[index] = (unsigned char)(seed + index * 7u);
 }
+
+static unsigned char *direct_reserve(ev_out *out, uint16_t kind, uint32_t len) {
+    call_bench_book *held = out->host;
+    held->reserves++;
+    if (held->refuse || len > sizeof held->bytes) return NULL;
+    held->reserved_kind = kind;
+    held->reserved_bytes = len;
+    return held->bytes;
+}
+
+static void direct_commit(ev_out *out) {
+    call_bench_book *held = out->host;
+    held->commits++;
+}
+
+void call_bench_run_direct(const call_bench_scene *scene, uint16_t number, const call_request *request,
+                           call_bench_book *book) {
+    call_starts own = {.value = scene->own_starts};
+    ev_view_read read = {.state = &own, .bytes = scene->starts_part ? sizeof own : sizeof own + 1u};
+    ev_view view = {.reads = &read, .read_count = 1, .tail = scene->tail, .tail_bytes = scene->tail_bytes,
+                    .system = scene->system, .base = (uint16_t)(scene->scope * EV_SCOPE_KINDS + scene->base_shift)};
+    ev_out out = {.reserve = direct_reserve, .commit = direct_commit, .host = book};
+    unsigned char payload[CALL_REQUEST_BYTES];
+    ev_head head = {.len = CALL_REQUEST_BYTES, .kind = 0, .seq = 1, .time_us = 1};
+    memcpy(payload, request, sizeof payload);
+    call_bench_module(number)->handlers[0].handle(&view, &head, payload, &out);
+}
