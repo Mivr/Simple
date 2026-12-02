@@ -5,6 +5,8 @@
 
 #include "lib/drv/socket/tests/fixture.h"
 
+uint32_t net_ready_cost_ms;
+
 enum { BOUND_PORT = 18080 };
 
 net_conn kit_net[NET_CONNS];
@@ -179,7 +181,10 @@ static uint64_t next_event(uint64_t now) {
 static int64_t sleep_until_ready(bool ready, uint32_t timeout_ms) {
     uint64_t now = now_ms();
     uint64_t next = next_event(now);
-    if (ready) return 1;
+    if (ready) {
+        advance(net_ready_cost_ms < timeout_ms ? net_ready_cost_ms : timeout_ms);
+        return 1;
+    }
     if (next <= now + timeout_ms) {
         advance(next - now);
         return 0;
@@ -208,6 +213,7 @@ const plis_sys_t *net_sys(void) {
 }
 
 void net_reset(void) {
+    net_ready_cost_ms = 0;
     for (uint32_t index = 0; index < kit_net_count; index++) memset(&kit_net[index], 0, sizeof kit_net[index]);
     kit_net_count = 0;
     next_arrival = 0;

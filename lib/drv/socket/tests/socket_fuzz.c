@@ -11,7 +11,8 @@ enum {
     OPERATIONS_MAX = 32,
     OPERATION_KINDS = 15,
     PATIENT_KEY = 0xA5,
-    SETTLE_TURNS = 800,
+    SETTLE_TURNS = 3000,
+    READY_COST_MS = 100,
     DIRECT_CONNS = 8,
     PLANS = 5,
     STATE_MOST = SOCK_PHASE_NOTICE + HTTP_CLOSED_UNKNOWN - 1
@@ -305,6 +306,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     fuzz_bytes bytes = {.data = data, .size = size, .position = 0};
     if (!prepared) prepare();
     kit_restore();
+    net_ready_cost_ms = READY_COST_MS;
     memset(&story, 0, sizeof story);
     for (uint32_t count = 0; count < OPERATIONS_MAX && bytes.position < bytes.size; count++) {
         operations[next_byte(&bytes) % OPERATION_KINDS](&bytes);

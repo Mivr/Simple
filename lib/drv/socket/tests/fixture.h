@@ -105,6 +105,7 @@ extern bool kit_busy;
 extern bool kit_check_states;
 extern uint32_t kit_outlets_again;
 extern uint32_t kit_outlets;
+extern uint32_t net_ready_cost_ms;
 
 void kit_reset_front(void);
 void kit_answer_bytes(uint64_t conn, uint32_t total, uint32_t from, uint32_t len, unsigned char *into);
