@@ -161,3 +161,14 @@ mode still checks identities and IMPORT order; the code follows 10.2. The handle
 "folding the step of a removed route", because the fixed header has no field of its own for it: give it one at
 the next revision of 3.11. Replay's limit, stated in 10.2: it proves that the stored outputs follow from the
 stored inputs under this build, not that the inputs are what the drivers received.
+
+## Notes from T540f (reference readers), for the host designer
+
+`args_ref` is declared in `argpick.h` (the merged `args.h` is frozen). Word and key tables are `const args_keys *`
+inside each reader's value, at most 255 words. Rule 61 hands out one record per call, to keep today's order of
+checks. Rule 51 takes strings only, as today (4.9's "Two JSON types" lists it as string or number). Category ids
+are encoded as 2^32 + key. A full arena fails with no text, as the args library does. `arguments.md` gives the
+books payee range as 1..1000000000 where the 9-digit cap makes it 1..999999999. The comparison with today's
+parsers (about 104,000 generated cases over the 20 readers, both modes, not committed) differs in 22 cases, all
+of them the ruled books-account wrap. Defects of today's code that are kept: the books payee maximum can never be
+reached; month-end sends `"0"` and `"0007"` to the label lookup; a month-end device with an empty label matches `""`.
