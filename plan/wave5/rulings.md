@@ -599,3 +599,10 @@ secrets shorter than the minimum. When a value on a secret path is longer than `
 field of that answer is refused, so the search stays bounded and nothing is compared against a truncated secret.
 A text can be refused because it shares a run that is not secret in itself (a date or a prefix that the secret
 also contains); that costs a diagnostic text, never a secret, and is accepted.
+
+## Y. Front's catalog (T562a)
+
+**Y1.** `host.md` section 2 lists nine libraries for `systems/demo_front/mcp/catalog` and section 7.1 ten. Ten is
+right: Front has an `outcall.queue` instance and an `outcall.request` outlet. The order is 7.1's: `clock`, `io`,
+`http`, `call`, `declare`, `endpoints`, `caller`, `mcpserve`, `signin`, `outcall`; kinds from 4096 in that order.
+Section 3 gains the table of Front's kind numbers as merged.
