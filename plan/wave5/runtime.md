@@ -1,8 +1,8 @@
 # Wave 5, phase 1: the event runtime
 
-*2026-12-02 · revision 2 · status: design for review · binds: [plan/wave5.md](../wave5.md) sections 2, 3, 4 and 6,
+*2026-12-02 · revision 3 · status: design for review · binds: [plan/wave5.md](../wave5.md) sections 2, 3, 4 and 6,
 [docs/architecture.md](../../docs/architecture.md), [plan/gate-events.md](../gate-events.md),
-[plan/wave5/rulings.md](rulings.md) (sections A to I)*
+[plan/wave5/rulings.md](rulings.md) (sections A to I, K, L and M)*
 
 This file designs the runtime of phase 1: the contract header, the declaration types, the catalog form and its
 lock, instancing of generic modules, the sequencer with scopes and systems, the raw event file, recovery,
@@ -12,8 +12,11 @@ the open questions and the list of changes made in this revision. Nothing here i
 The new runtime lives next to the old one. No existing module changes in phase 1; `systems/club` keeps running
 on `lib/rt/rx` and `lib/rt/dlog` until phase 6.
 
-Revision 2 applies every ruling of `rulings.md` that concerns the runtime and answers every finding of
-`review-runtime.md` and of `review-consistency.md` that concerns it. Section 15 lists where each one is handled.
+Revision 2 applied every ruling of `rulings.md` sections A to I that concerns the runtime and answered every
+finding of `review-runtime.md` and of `review-consistency.md` that concerns it. Revision 3 applies sections L and
+M and answers the 13 findings of `review-runtime-2.md`. Section 15 lists where each one is handled. Nothing here
+assumes a generic argument table: arguments are checked by each subsystem's own modules (ruling K), and the
+runtime only carries the envelope and its tail as bytes.
 
 ## 0. The shape in one page
 
@@ -24,10 +27,13 @@ host (one thread, phase 1)
 │                   views; pointers to the typed state objects the system declarations own
 ├── per system      inbox (driver inputs, bytes)  ·  link cursor (reads routed records from committed groups)
 ├── group area      steps of any system are built here in place, as file records, one after another
-└── raw event file  header · groups; each group = its records (append + sync) then a COMMIT record (append + sync)
+└── raw event file  header with a random file value · groups; each group = its records (append + sync), then a
+                    COMMIT record carrying the file value (append + sync)
 
 one step of system S, input I
-  write I as a record at the end of the group area          seq = next, cause = 0, time = wall clock now
+  write I as a record at the end of the group area          seq = next, cause = 0, time = the step's stamp:
+                                                            wall clock now for a driver input or rt.started,
+                                                            the origin record's time for a routed input
   for each record R from I to the end of the area (FIFO = breadth first = seq order):
       copy R's head into a local ev_head
       for each handler row of R.kind, in instance order:     the handler sees every state as of R.seq - 1
@@ -39,14 +45,17 @@ one step of system S, input I
 
 after the group: append_sync(records) -> append_sync(COMMIT) -> refold a refused system -> deliver outlets
                  -> link cursors may read the group
-at open:         recover by folding -> OPEN group -> deliver again the outlets of the last step group
-                 -> one rt.started step per system -> deliver its outlets
+at open:         recover by folding -> OPEN group -> deliver again, marked "again", the outlets of the last
+                 step group -> one rt.started step per system -> deliver its outlets
+each turn:       a system alternates between its link cursor and its inbox; no step starts below the step mark
+                 of free space
 ```
 
 ## 1. Decisions
 
 "Settles" names the rule of the design, the ruling or the review finding that the decision answers; "new" is a
-point no earlier text raised. `R n` is finding n of `review-runtime.md`, `C n` of `review-consistency.md`.
+point no earlier text raised. `R n` is finding n of `review-runtime.md`, `C n` of `review-consistency.md`, `R2-n`
+of `review-runtime-2.md`.
 
 | # | Decision | Reason | Settles |
 |---|---|---|---|
@@ -59,7 +68,7 @@ point no earlier text raised. `R n` is finding n of `review-runtime.md`, `C n` o
 | 7 | A module names kinds it does not own through **slots**: kinds of scope 14 whose index points into the module's `slots` list of entries. The plan relocates every slot per instance to a real kind of the instance's system. One instance per subsystem that lists the module; the instance learns its scope base and system number through its view. | A generic module is written once; an event reaches only the instance of its own subsystem because each subsystem's kind differs. | ruling A9; C2 |
 | 8 | One physical queue per system, and it is the group area itself: the records of the step in progress are processed in place, oldest first. | No copy; processing order equals sequence order. | architecture §7 |
 | 9 | Sequence numbers are per system and start at 1. The input gets its number when the step starts. Records committed by a handler call get theirs when that call returns and they are sealed, in commit order; the outputs of a refused call are discarded and never numbered. | File order equals sequence order. | R19 (rewording of the old decision 7) |
-| 10 | `time_us` is the wall clock read once when a step starts: `sec × 1,000,000 + ms × 1,000`. When the port reports `PORTS_WALL_E_UNSYNCED`, or the absolute value of `sec` is above 9,223,372,036,853, it is `INT64_MIN`, which means "unknown". Time need not increase from step to step. | One stamp per step; the port promises no guesses; no overflow. | ruling C10; R20; port R8 |
+| 10 | Every record of a step carries the step's one stamp `time_us`. Only a step started by a driver input, and the `rt.started` step, read the wall clock, once when the step starts: `sec × 1,000,000 + ms × 1,000`; when the port reports `PORTS_WALL_E_UNSYNCED`, or the absolute value of `sec` is above 9,223,372,036,853, it is `INT64_MIN`, which means "unknown". A step started by a routed record carries that record's `time_us` at its origin, so a call carries its admission time through every system it touches; its `rt.step_refused`, if any, carries the same. A redelivered outlet carries its stored stamp; records of an imported range carry what the converter took from the old record. Time within one system's stream is therefore not monotonic, and nothing in the runtime, in replay or in any check assumes it is. | The host stamps the first event and the rest follow; the port promises no guesses; no overflow. | ruling C10, N1; R20; port R8 |
 | 11 | Events are never read or written through a typed pointer into byte storage. A fixed part is at most 256 bytes; the glue copies it into a local with `memcpy`; the tail is read in place as `const unsigned char *` and a length; the runtime copies a head into a local `ev_head` before reading it. | Behaviour must not depend on a compiler flag. | ruling A1; R13 |
 | 12 | Selector state is a typed object. Each module declares one state struct for all its selectors; the system declaration defines one object of that struct per instance and hands its address to the plan. The runtime touches states only with `memset` and `memcpy`. | Folds and reads use the object's own type. | ruling A2; R13 |
 | 13 | `evplan`, `evhost`, `evreplay` and `evtest` are real struct types, declared `static` by their users. The plan's tables are typed arrays the caller declares; `evplan_need` gives their sizes. | No byte array cast to a private struct. | ruling A3; R13, R15 |
@@ -72,30 +81,31 @@ point no earlier text raised. `R n` is finding n of `review-runtime.md`, `C n` o
 | 20 | A nested fixed struct is allowed in an entry; its fields are flattened with dotted names. `char` arrays are a text field type of size 1. | host.md's payloads embed prefixes and text. | ruling A14; C12 |
 | 21 | `ev_commit` only closes the reservation. When the handler returns, the step engine checks layout, values, reserved bytes and padding of every record that call committed, numbers and seals them, or refuses the step. | A handler can no longer change a sealed record. | ruling A15; R1 |
 | 22 | The canonical text of an entry, and so its hash, holds each field's role; the order of tail parts is the field order. | A role change is a new entry, never a silent reinterpretation. | ruling B1; R2 |
-| 23 | `validate` is split. The layout check (lengths, tail sums, reserved bytes zero) runs on every record, stored ones included. The value check (ranges) runs only on a driver input at push and on an emitted record when it is sealed. | A range may be tightened without making old data unreadable. | ruling B2; R2 |
+| 23 | `validate` is split. The layout check (lengths, tail sums, reserved bytes zero) runs on every record, stored ones included. The value check (ranges) runs on a driver input at push, on an emitted record when it is sealed, and on every record the converter writes. Each field's range is in its lock line, outside the hash; the lock-growth check lets a range only widen, and a tighter range needs a new entry. | Ranges protect new input, not memory: stored, routed and imported records reach folds without a value check, so decision 47 applies. | ruling B2, M3; R2; R2-3 |
 | 24 | Tail part and tail count fields are at most 32 bits. Each part is checked against the bytes that remain; all size arithmetic is 64-bit. | No sum can wrap. | ruling B3; R10 |
-| 25 | Group commit with two syncs: a group's records are appended and synced, then its COMMIT record is appended and synced. A group holds whole steps of any systems. | A valid COMMIT proves its group was durable before it. | ruling C1; R5 |
-| 26 | A tail after the last committed group that contains no CRC-valid COMMIT was never acknowledged and is cut. A CRC-valid COMMIT anywhere after a damaged record means the file is corrupt. The end is clean only when the position equals the file size and the end of the last committed group. | Non-prefix tears are safe; damage to acknowledged data is never cut. | ruling C1, C2; R5, R16 |
-| 27 | Outlets are delivered after their group's COMMIT is synced, at least once: after every open the host delivers again the outlets of the last committed step group. Consumers drop duplicates by system and sequence number. `deliver` returns `bool`; false closes the host. | Fail-stop leaves at most one group with outlets not yet delivered. | ruling C3; R3 |
-| 28 | A failed write or sync is fail-stop. The file object truncates back to its synced end through the port; if that fails it poisons the process's guard, and every later open with that guard is refused. | A group past the last good sync is never trusted in this process. | ruling C4; R7 |
+| 25 | Group commit with two syncs: a group's records are appended and synced, then its COMMIT record is appended and synced. A group holds whole steps of any systems. The header holds a random 64-bit file value written at creation; every COMMIT carries it, and no event ever does. | A valid COMMIT proves its group was durable before it; a payload cannot forge one. | ruling C1, M1; R5; R2-1 |
+| 26 | A tail after the last committed group that contains no COMMIT frame (CRC-valid and carrying the file's value) was never acknowledged and is cut. Such a frame anywhere after a damaged record means the file is corrupt. The end is clean only when the position equals the file size and the end of the last committed group. | Non-prefix tears are safe; damage to acknowledged data is never cut; bytes inside a torn payload never count. | ruling C1, C2, M1; R5, R16; R2-1 |
+| 27 | Outlets are delivered after their group's COMMIT is synced, at least once: after every open the host delivers again, with the flag `again` set, the outlets of the last committed step group, limited to kinds that were outlets in the OPEN before that group and still are. A redelivered outlet that requests an effect is never performed: its driver pushes the effect's unknown-outcome result. Consumers drop duplicates by system and sequence number. `deliver` returns `bool`; false closes the host. | Fail-stop leaves at most one group with outlets not yet delivered; a driver that lost its memory must not act twice. | ruling C3, J10, M2; R3; R2-2, R2-12 |
+| 28 | A failed write or sync is fail-stop. The file object truncates back to its synced end through the port; if that fails it poisons the process's guard and writes the poison mark `<file>.poisoned`. Every later open with that guard, and every open that finds the mark, is refused. Only an operator command clears the mark, after a reboot or after `evreplay` verified the file. | A group past the last good sync is never trusted, in this process or the next. | ruling C4, M9; R7; R2-10 |
 | 29 | One writer: the host takes a lock through `ports_lock_t` before it opens the file and holds it while open; without the lock the open fails. | Two writers corrupt the file. | ruling C5; R18 |
 | 30 | A group is never filled past the smaller of the configured group size and the file's own. Any commit result other than success closes the host. A system whose step budget is above that limit is refused at open. | Every group fits the file it goes into. | ruling C6; R6 |
-| 31 | A free-space reserve is configured. Below it, pushes are refused as full, so a restart always has room for its OPEN group and its start group. | A full disk must not keep the host down. | ruling C7; R22 |
+| 31 | Free space has three marks (section 8.7): the floor F (room for one OPEN group and one start group), the step mark S = F + one group + slack, and the push mark P = S + a configured reserve. No step from any source starts below S; pushes are refused as full below P, so queued inputs drain first. The open sequence is exempt. | A full disk must not keep the host down. | ruling C7, M6; R22; R2-6 |
 | 32 | The used part of the group area is zeroed when it is reset. | A read past a record is deterministic, live and in replay. | ruling C8; R14 |
 | 33 | Every reader of the file reads committed groups only, through `rawfile`. | Records of a torn group are cut and their numbers reused. | ruling C9; C18 |
 | 34 | Links inside one process: each target system has one cursor over committed groups. A routed record is stored in the target's stream as a RECEIVED record naming its origin system, sequence number and offset. Each target's cursor position and each route's start offset are stored in the OPEN record; a route new to the file starts at the end of the file unless it is a backfill route into a system new to the file. | A later step by construction; the log is the resend buffer; a new route neither floods nor skips history by accident. | architecture §7, §8; ruling D2; R9 |
-| 35 | A route may be many-to-one: several routes, from several systems or subsystems, may deliver one entry into one kind of the target. Inside one system, an instance may bind more kinds to one slot it handles or folds. | Front folds one entry from many subsystems as one kind. | ruling A10; C2 |
+| 35 | A route may be many-to-one: several routes, from several systems or subsystems, may deliver one entry into one kind of the target. Inside one system, an instance may bind more kinds to one slot; a bound kind of another subsystem is allowed only for a slot the module only folds. | Front folds one entry from many subsystems as one kind; an event is handled only by the instance of its own subsystem. | ruling A9, A10, M9; C2; R2-9 |
 | 36 | Verification replay walks the file with a model cursor per target system and requires exactly-once delivery: each RECEIVED is the next routed record, through the right route, with equal payload. | A cursor bug can no longer pass replay. | ruling D1; R8 |
 | 37 | The static step bound covers every input kind, every kind a route delivers into the system, `rt.started` and a routed refusal. | No step can exceed its budget at run time. | ruling D3; R17 |
-| 38 | The order in which a host takes inputs is fixed (section 9.1): systems round-robin, the link cursor before the inbox. It is part of the replay contract, as are instance order and selector order. | Determinism; port.md may rely on exactly this and no more. | ruling D4, D5; R21; C15 |
+| 38 | The order in which a host takes inputs is fixed (section 9.1): systems round-robin; a system with both a routed record and an inbox input ready takes the source it did not take last time, starting with the inbox after open. It is part of the replay contract, as are instance order and selector order. | Determinism without starving driver inputs; port.md may rely on exactly this and no more. | ruling D4, D5, M7; R21; C15; R2-7 |
 | 39 | A refused step stores its input and one `rt.step_refused`. That record is an outlet of every system and carries its cause; for a routed input it is also routed back to the origin system. The system is refolded from the start of the file before anything is delivered. The host stops at a configured count of refusals. | A refusal is a defect, never silent, and bounded in cost. | ruling E1 to E3; R12 |
 | 40 | A system may have system-scope selectors: fold-only module instances listed in the system declaration, folding external kinds only, readable by every subsystem of the system. | Shared reading without a sixth subsystem. | ruling F1; C5 |
 | 41 | A selector with no fold rows is constant. Each instance may give initial content for its whole state object; the plan copies it at build and at every refold. | Declaration tables need constant state. | ruling A12; C19 |
 | 42 | After every open, each system gets `rt.started` (payload: the count of starts) as one input step, before any pushed input. Modules may handle `rt.started` and fold any runtime kind; they may handle no other runtime kind and emit none. `evhost_starts` returns the count. | Timers, declarations and outgoing calls re-arm on start; drivers build connection ids from it. | ruling A11, G1; C3, C4 |
-| 43 | A converted file may begin with an imported range closed by one IMPORT record. Recovery folds it like any other part. Verification replay folds it and re-runs nothing in it; links never deliver it. | Converted files can pass replay. | C17 |
+| 43 | A converted file may begin with an imported range, opened by an IMPORT record marked begun and closed by one marked ended. A file with a begun mark and no ended mark cannot be opened by a host. Recovery folds the range like any other part. Verification replay folds it and re-runs nothing in it; links never deliver it, and nothing in it is ever redelivered. | Converted files can pass replay; a half-finished conversion is never served. | C17; ruling M5; R2-5 |
 | 44 | The interim checks are C tests that run in every build plus Python scripts that `tools/wave5-check.sh` runs; the lead runs that script against the integration branch before every merge. | A `c_test` cannot read git history or `BUCK` files. | ruling H1; runtime q2 |
-| 45 | A configuration flag makes the step engine check, with CRC-32C over every state of the system, that no handler call changed any state. Every test and bench sets it. | Ruling H2 asks for it in the sanitizer build; see open question 1. | ruling H2; R21 |
+| 45 | A configuration flag makes the step engine check, with CRC-32C over every state of the system, that no handler call changed any state, and verify again, when the step ends, the seal of every record of the step. Every test and bench sets it. | Ruling H2 asks for it; a raw write into an earlier record is caught as a refusal, not as a corrupt file. | ruling H2, L, M9; R21; R2-11 |
 | 46 | Phase 1 runs every system of a host on one thread. Snapshots, workers, links between machines and blobs are not built; section 8.10 says where room is left. | Phase 1 needs none of them. | architecture §7, §16 q14 |
+| 47 | A value used as an index, a size or a count in a fold or a handler is bounds-checked in code. The fuzz targets feed out-of-range fixed parts to folds as well as to handlers. | Ranges protect new input, not memory. | ruling M3; R2-3 |
 
 ## 2. Modules
 
@@ -109,16 +119,15 @@ comparable existing code (`lib/rt/rxwire` 1,150, `lib/rt/dlog` 900, `lib/rt/rx` 
 |---|---|---|---|---|---|
 | `evcontract` | The frozen module contract: the event head, `ev_out`, `ev_view`, the inline calls, the handler and fold types. Header only. | 140 | 1 header | nothing | `lib/rt/ev` (head), `rx_emit_t` |
 | `evdecl` | Declaration types (entries, fields, catalogs, rows, modules, instances, subsystems, systems, routes, applications), the kind scheme, the limits, the runtime catalog `rt` and `runtime.lock`. | 420 | header 330, `src/evdecl_runtime.c` 90 | evcontract | `rxwire` tables, `ev_type_t` |
-| `evcat` | Catalog and entry layout check, canonical text, entry hash, chain head, lock file check, layout and value checks. | 1,450 | check, text, lock, valid (4 files) | evdecl, mbedTLS SHA-256 | nothing |
-| `rawfile` | The raw event file: record format, parse, put and seal, CRC-32C, create, open with the torn-tail rules, two-sync group commit, the guard, cursors. All I/O through `ports_kfs_t`. | 1,550 | record, crc, open, commit, cursor (5 files) | ports, core, evcontract | `lib/rt/dlog` |
-| `evwire` | The structural wiring check (section 7.1, findings 1 to 21) and slot resolution. | 1,700 | names, catalogs, instances, rows, reads, routes, systems, report (8 files) | evcat, evdecl | `rxwire_validate` |
-| `evbound` | The cascade graph per system: cycles, the static step bound, inbox size (findings 22 to 24). | 450 | graph, bound (2 files) | evplan, evwire | `RXW_RANK_CYCLE`, `RXW_QUEUE_BOUND` |
-| `evplan` | Plan tables in caller arrays: kinds, handler, fold and route references, instances with relocated slots, views, states, initial content. | 1,200 | need, build, relocate, views, query (5 files) | evwire, evcat, evdecl | `rxindex` |
-| `evstep` | The step engine: runs one step into an area, implements `ev_out`, seals at handler return, refuses steps, checks states, folds one stored event, calls one handler for the bench. No I/O. | 1,150 | run, out, seal, refuse, fold (5 files) | evplan, rawfile, evcat | `rx_step` |
-| `evlink` | Links: the OPEN body (identity, link positions, route start offsets), the route table of a file, per-target cursors, the routed refusal. | 1,000 | body, identity, routes, cursor (4 files) | evplan, rawfile, evcat | the link part of `hub` |
-| `evhost` | The host core: lock, open sequence, recovery fold, inboxes, input order, group building, commit, refold, outlets and redelivery, start group, refusal limit, free-space reserve. | 1,750 | open, recover, inbox, run, deliver, query (6 files) | evstep, evlink, evbound, evplan, rawfile, ports | `rx`, `hub`, the log part of `systems/club/root/app` |
-| `evreplay` | Verification replay: re-runs every step after the imported range and compares byte for byte; model cursors; fold-only mode for projections. | 1,050 | walk, step, model, report (4 files) | evstep, evlink, evbound, evplan, rawfile | nothing |
-| `evtest` | Module test bench (a test kit): one subsystem with its real state objects, fold events, deliver one event to one instance, read and re-parse its outputs. | 600 | bench, outputs (2 files) | evstep, evbound, evplan, evwire, rawfile | `hub` test helpers |
+| `evcat` | Catalog and entry layout check, canonical text, entry hash, chain head, lock file check with range lines, layout and value checks. | 1,500 | check, text, lock, valid (4 files) | evdecl, mbedTLS SHA-256 | nothing |
+| `rawfile` | The raw event file: record format, parse, put and seal, CRC-32C, create with the file value, open with the torn-tail rules, two-sync group commit, the guard and the poison mark, cursors. All I/O through `ports_kfs_t`. | 1,650 | record, crc, open, commit, poison, cursor (6 files) | ports, core, evcontract | `lib/rt/dlog` |
+| `evwire` | The structural wiring check (section 7.1, findings 1 to 21) and slot resolution. | 1,750 | names, catalogs, instances, rows, reads, routes, systems, report (8 files) | evcat, evdecl | `rxwire_validate` |
+| `evplan` | Plan tables in caller arrays: kinds, handler, fold and route references, instances with relocated slots, views, states, initial content; the cascade graph per system with its cycle check, static step bound and inbox size (findings 22 to 24), run by `evplan_build`. | 1,650 | need, build, relocate, views, query, graph, bound (7 files) | evwire, evcat, evdecl | `rxindex`, `RXW_RANK_CYCLE`, `RXW_QUEUE_BOUND` |
+| `evstep` | The step engine: runs one step into an area, implements `ev_out`, seals at handler return, refuses steps, checks states and re-verifies seals at step end, folds one stored event, calls one handler for the bench. No I/O. | 1,200 | run, out, seal, refuse, fold (5 files) | evplan, rawfile, evcat | `rx_step` |
+| `evlink` | Links: the OPEN body (identity, link positions, route start offsets, outlet sets), the IMPORT body and its marks, the route table of a file, per-target cursors, the prior outlet set, the routed refusal. | 1,150 | body, identity, routes, import, cursor (5 files) | evplan, rawfile, evcat | the link part of `hub` |
+| `evhost` | The host core: lock, open sequence, recovery fold, inboxes, input order, group building, commit, refold, outlets and redelivery, start group, refusal limit, free-space marks. | 1,900 | open, recover, inbox, run, space, deliver, query (7 files) | evstep, evlink, evplan, rawfile, ports | `rx`, `hub`, the log part of `systems/club/root/app` |
+| `evreplay` | Verification replay: re-runs every step after the imported range and compares byte for byte; model cursors over the routes of the OPEN records; fold-only mode for projections. | 1,150 | walk, step, model, report (4 files) | evstep, evlink, evplan, rawfile | nothing |
+| `evtest` | Module test bench (a test kit): one subsystem with its real state objects, fold events, deliver one event to one instance, read and re-parse its outputs. | 600 | bench, outputs (2 files) | evstep, evplan, evwire, rawfile | `hub` test helpers |
 
 ### 2.2 The sample application and the tools
 
@@ -139,7 +148,7 @@ The sample is the shape every product system copies, at the paths of ruling G8. 
 | `apps/demo/app` | the application declaration (systems, routes, plan table sizes) and its wiring test | 70 |
 | `apps/demo/exit` | the phase 1 exit tests, the perf target and the bench binary | 1,100 in 4 test files and 1 binary |
 
-Tools, Python 3 standard library only: `tools/evlock.py` (600 lines), `tools/evborders.py` (700),
+Tools, Python 3 standard library only: `tools/evlock.py` (700 lines), `tools/evborders.py` (750),
 `tools/evscopes.toml`, `tools/wave5-check.sh`, `tools/tests/`.
 
 ### 2.3 Existing modules
@@ -149,7 +158,8 @@ Tools, Python 3 standard library only: `tools/evlock.py` (600 lines), `tools/evb
 | `lib/rt/ev`, `rx`, `rxwire`, `rxindex`, `elog`, `sel` | unchanged, still used by `systems/club` | retired |
 | `lib/rt/dlog` | unchanged; the phase 5 converter reads its files | retired after phase 5 |
 | `lib/rt/mbox` | unchanged | retired unless `plan/wave5/host.md` uses it for threads |
-| `lib/sim/simfs`, `simfs_tab`, `simclock`, `simrng` | reused as they are (crash points, wall clock, seeds) | stay |
+| `lib/sim/simfs` | gains the fault `SIMFS_FAULT_DIE` and `simfs_revive` (task T513); every existing test still passes | stays |
+| `lib/sim/simfs_tab`, `simclock`, `simrng` | reused as they are (crash points, wall clock, seeds; `simrng_port` gives the file value) | stay |
 | `lib/sim/simhost`, `simnet` | unchanged; not used in phase 1 | stay |
 | `lib/sim/trace` | unchanged; tied to the 96-byte `ev_t` | retired or rewritten (host design) |
 | `lib/ds/textparts` | unchanged | retired: tails replace it |
@@ -304,7 +314,7 @@ _Static_assert(EV_MAX_FIXED_BYTES % EV_ALIGN == 0, "the fixed part cap is aligne
 | `reserved` | always 0; the layout check refuses anything else |
 | `seq` | position in the owning system's stream, from 1 |
 | `cause` | `seq` of the event whose handler emitted this one; 0 for an input (a driver input, a routed input or `rt.started`). Inside an imported range any value |
-| `time_us` | wall clock of the step, microseconds since 1970 UTC; `INT64_MIN` when unknown; not necessarily increasing |
+| `time_us` | the step's stamp, microseconds since 1970 UTC: the wall clock when a driver input or `rt.started` started the step, the origin record's stamp when a routed record did (decision 10); `INT64_MIN` when unknown; not monotonic within a stream, across steps or systems |
 | `ev_bytes` | a read-only byte range; used for the tail argument of typed folds |
 | `ev_view_read` | one declared read of the instance: the state object and its size |
 | `ev_view` | everything a handler may read besides the fixed part of its event: its reads, the tail of the event being handled, the blob window, its relocated slots, its system number (index + 1) and its scope base (`scope × 4096`). The runtime owns it; a handler gets it `const` |
@@ -399,7 +409,8 @@ typedef enum {
     EV_REFUSED_OPEN_RESERVATION,
     EV_REFUSED_COMMIT_WITHOUT_RESERVE,
     EV_REFUSED_OVER_BUDGET,
-    EV_REFUSED_STATE_CHANGED
+    EV_REFUSED_STATE_CHANGED,
+    EV_REFUSED_SEAL_BROKEN
 } ev_refusal;
 
 typedef struct {
@@ -576,7 +587,7 @@ _Static_assert(EV_STEP_REFUSAL_BYTES == EV_RECORD_EVENT_OVERHEAD + 32, "a refusa
 |---|---|
 | names | systems and subsystems: `[a-z][a-z0-9_]*`, 1 to 47 bytes. Selector, module, entry and catalog names: words of that form joined by `.`, 1 to 47 bytes. Field names: the same, the dots coming from nested structs (decision 20). The prefix rules are in section 6.3. |
 | `ev_scalar` | `EV_CHAR` is a text byte of size 1 (`char` in the struct); it may only be `EV_PLAIN`, may not be bounded, and is compared and copied as a byte |
-| `ev_field` | one field of a fixed part or of a tail record, in layout order. `count` is 1 for a scalar, the length for an array. `bounded` with `low`/`high` is the allowed range of every element, checked only by the value check. A signed field is compared as `int64_t`; an unsigned one as `uint64_t`, so its bounds must lie in `0 .. INT64_MAX` |
+| `ev_field` | one field of a fixed part or of a tail record, in layout order. `count` is 1 for a scalar, the length for an array. `bounded` with `low`/`high` is the allowed range of every element, checked only by the value check and recorded in the lock, never hashed; it may only widen (decision 23). A signed field is compared as `int64_t`; an unsigned one as `uint64_t`, so its bounds must lie in `0 .. INT64_MAX`. A range never makes a fold or handler safe: values used as an index, size or count are checked in code (decision 47) |
 | `ev_role` | `EV_RESERVED`: must be all zero. `EV_TAIL_PART`: an unsigned scalar of at most 32 bits giving the byte length of one part of a text tail; parts follow each other in field order and fill the tail exactly. `EV_TAIL_COUNT`: an unsigned scalar of at most 32 bits giving the number of tail records. Tail record fields may be `EV_PLAIN` or `EV_RESERVED` only |
 | `ev_entry` | `fixed_bytes` is at most 256 and a multiple of 8 when the entry has a tail; `use = EV_RECORDED_ONLY` exempts the kind from "every emitted kind has a consumer" |
 | `ev_catalog.scope` | 0 for `rt`; 1 to 5, the subsystem's slot in its system, for a subsystem catalog; 15 for a foreign catalog; `EV_SCOPE_LIBRARY` for a library catalog. Part of every stored kind; never changes |
@@ -603,15 +614,20 @@ _Static_assert(EV_STEP_REFUSAL_BYTES == EV_RECORD_EVENT_OVERHEAD + 32, "a refusa
 
 | Index | Entry | Fixed part (offset) | Tail | Border, use |
 |---|---|---|---|---|
-| 0 | `rt.step_refused` | `at_seq u64` (0), `origin_seq u64` (8), `reason u16` (16) 1..8, `module u16` (18), `kind u16` (20), `emit_kind u16` (22), `origin_system u16` (24), `reserved u8[6]` (26) | none | external, recorded only |
+| 0 | `rt.step_refused` | `at_seq u64` (0), `origin_seq u64` (8), `reason u16` (16) 1..9, `module u16` (18), `kind u16` (20), `emit_kind u16` (22), `origin_system u16` (24), `reserved u8[6]` (26) | none | external, recorded only |
 | 1 | `rt.started` | `starts u64` (0) | none | external, recorded only |
 
 ```
 lock 1 rt 0
 0 rt.step_refused 3b65ec69931ebb5f72ff3d928d4285f469b06ef02f06d8d762763ce83f290772
+range field reason 1 9
 1 rt.started 2e489677a752d444c545ab05c14dea6a9fba765ec051720ee623cb688a0adc5e
 head 2 9ddab19f7daf5b225aecf11596feb1e3554f5110987be66c3ddcefc38aabaecf
 ```
+
+The entry hashes and the head are those of revision 2: the reason range grew from 1..8 to 1..9 when
+`EV_REFUSED_SEAL_BROKEN` was added, and ranges are not hashed. Growing it is a widening, which the lock-growth
+check allows.
 
 ### 3.3 `lib/rt/evcat/evcat.h`
 
@@ -679,6 +695,7 @@ typedef enum {
     EVCAT_LOCK_ENTRY_CHANGED,
     EVCAT_LOCK_ENTRY_REMOVED,
     EVCAT_LOCK_ENTRY_REORDERED,
+    EVCAT_LOCK_RANGE_CHANGED,
     EVCAT_LOCK_STALE
 } evcat_lock_rc;
 
@@ -724,7 +741,7 @@ in order, and inside an entry the rows below top to bottom, fields in order, tai
 | `EVCAT_FIXED_TOO_LARGE` | `fixed_bytes` above 256 |
 | `EVCAT_ROLE` | `EV_TAIL_PART` or `EV_TAIL_COUNT` on a signed scalar, on `u64`, on `EV_CHAR` or on an array; `EV_RESERVED` on a signed scalar or `EV_CHAR`; a part or count role in a tail record |
 | `EVCAT_RANGE` | `bounded` with `low > high`, a bound outside the scalar's range, a bound on `EV_CHAR`, an unsigned bound below 0 |
-| `EVCAT_TAIL` | `EV_TAIL_NONE` with a tail size, record size, tail fields or part and count roles; `EV_TAIL_TEXT` with `tail_max_bytes` 0, record fields or a count role; `EV_TAIL_RECORDS` without exactly one count role, with a part role, with `tail_record_bytes` 0 or `tail_max_bytes` not a multiple of it; any tail with `fixed_bytes % 8 != 0` |
+| `EVCAT_TAIL` | `EV_TAIL_NONE` with a tail size, record size, tail fields or part and count roles; `EV_TAIL_TEXT` with `tail_max_bytes` 0, without a part field, with record fields or with a count role; `EV_TAIL_RECORDS` without exactly one count role, with a part role, with `tail_record_bytes` 0 or `tail_max_bytes` not a multiple of it; any tail with `fixed_bytes % 8 != 0` |
 | `EVCAT_TOO_LARGE` | `32 + fixed_bytes + tail_max_bytes > 65,536`, computed in 64 bits |
 | `EVCAT_LIBRARY` | a library catalog that lists libraries; an entry of a subsystem catalog without the catalog's prefix that is not an entry (the same pointer) of a listed library; a library entry whose name prefix is not its library's name |
 
@@ -741,11 +758,11 @@ tail none | tail text <max> | tail records <max> <record bytes>
 record <name> <type> <offset> <bytes> <role>     one line per tail record field, records only
 ```
 
-`<type>` is `u8 u16 u32 u64 i8 i16 i32 i64 char`, followed by `[<count>]` when `count > 1`; `<bytes>` is scalar
-size × count; `<role>` is `plain`, `reserved`, `part` or `count`. The order of tail parts is the order of their
-field lines. A nested struct's fields are lines of their own with dotted names, in layout order. Ranges, border
-and use are not hashed: a range only feeds the value check, which never runs on stored records (decision 23). The
-function returns the text length, or 0 when `cap` is too small or the entry fails `evcat_entry_check`.
+`<type>` is `u8 u16 u32 u64 i8 i16 i32 i64 char`, followed by `[<count>]` when `count > 1`; `<bytes>` is scalar size
+× count; `<role>` is `plain`, `reserved`, `part` or `count`. The order of tail parts is the order of their field
+lines. A nested struct's fields are lines of their own with dotted names, in layout order. Ranges, border and use
+are not hashed. A range is recorded in the lock instead (below), where the growth check lets it only widen (decision
+23). The function returns the text length, or 0 when `cap` is too small or the entry fails `evcat_entry_check`.
 `evcat_entry_hash` streams the same lines into SHA-256 one at a time; it needs no buffer above one line.
 
 Test vectors:
@@ -788,11 +805,17 @@ library catalog chains the entry hashes of the entries it lists under its own na
 ```
 lock 1 <catalog name> <scope number, or the word library>
 <index> <entry name> <entry hash, 64 lowercase hex>       one line per entry, index from 0
+range field <field name> <low> <high>                    after its entry line: one per bounded fixed field
+range record <field name> <low> <high>                   then one per bounded tail record field
 head <entry count> <h(entry count), 64 lowercase hex>
 ```
 
-A library entry listed by a subsystem catalog appears in that catalog's lock with its own name and the same hash
-as in its library's lock. Every line ends in `\n`; nothing else is allowed. **`evcat_lock_check`** walks the lock
+Ruling M3 puts each field's range "in its lock line". A field has no line of its own in the old format, and all
+of an entry's ranges on its entry line would pass the 160-byte line limit, so each bounded field gets one range
+line under its entry, in field order; unbounded fields have none. Bounds are decimal, `low` signed. The range
+lines are outside the hash and outside the head. A library entry listed by a subsystem catalog appears in that
+catalog's lock with its own name, the same hash and the same range lines as in its library's lock. Every line
+ends in `\n`; nothing else is allowed. **`evcat_lock_check`** walks the lock
 in line order and returns the first problem:
 
 | Code | When | `expected` |
@@ -803,11 +826,13 @@ in line order and returns the first problem:
 | `EVCAT_LOCK_ENTRY_REMOVED` | a lock line whose index is past the catalog, or whose name is in no entry | empty |
 | `EVCAT_LOCK_ENTRY_REORDERED` | a lock line whose name is at another index in the catalog | empty |
 | `EVCAT_LOCK_ENTRY_CHANGED` | same index and name, another hash | the right line |
+| `EVCAT_LOCK_RANGE_CHANGED` | under an entry line, a range line that differs from the entry's ranges, one missing, or one too many | the right range line, empty for one too many |
 | `EVCAT_LOCK_STALE` | the catalog has more entries than the lock, or the head line is wrong | the first missing or the right head line |
 | `EVCAT_LOCK_OK` | every line matches | empty |
 
 `line` is the 1-based line of the problem; `entry` the entry index or `EVCAT_NO_INDEX`. A lock test prints
-`expected`, so the author of a new entry copies the line from the failure.
+`expected`, so the author of a new entry copies the line from the failure. The C check only asks that the lock
+equals the build; that a range only widens is checked against history by `tools/evlock.py grows` (section 7.3).
 
 **`evcat_layout`** checks one payload of `len` bytes against its entry, reading values with `memcpy`,
 little-endian (a `_Static_assert` in the source refuses other hosts), all sizes in `uint64_t`:
@@ -821,7 +846,8 @@ little-endian (a `_Static_assert` in the source refuses other hosts), all sizes 
 
 A NULL entry, or a NULL payload with `len > 0`, is `EVCAT_SHORT`. **`evcat_values`** assumes a payload that passed
 `evcat_layout` and checks every bounded element of the fixed part and of each tail record: outside its range is
-`EVCAT_OUT_OF_RANGE`.
+`EVCAT_OUT_OF_RANGE`. Records read from the file get the layout check only, so a fold or handler must never rely
+on a range for memory safety (decision 47).
 
 | Where | Layout | Values |
 |---|---|---|
@@ -829,7 +855,8 @@ A NULL entry, or a NULL payload with `len > 0`, is `EVCAT_SHORT`. **`evcat_value
 | an emitted record, when its handler returns | yes, plus zero padding | yes |
 | `rt.started` and refusal records the runtime writes | yes | yes |
 | a record read from the file (recovery, refold, replay input, link cursor) | yes | no |
-| `evtest_fold`, `evtest_deliver` | yes | yes |
+| a record the converter writes (section 10.3) | yes | yes |
+| `evtest_fold`, `evtest_deliver` | yes | yes, unless the event is marked `stored` (layout only, as in recovery) |
 
 ### 3.4 `lib/rt/rawfile/rawfile.h`
 
@@ -850,14 +877,15 @@ enum {
     RAWFILE_HEADER_BYTES = 64,
     RAWFILE_FRAME_BYTES = 16,
     RAWFILE_ORIGIN_BYTES = 16,
-    RAWFILE_COMMIT_BYTES = 32,
+    RAWFILE_COMMIT_BYTES = 40,
     RAWFILE_EVENT_HEAD_AT = RAWFILE_FRAME_BYTES,
     RAWFILE_RECEIVED_HEAD_AT = RAWFILE_FRAME_BYTES + RAWFILE_ORIGIN_BYTES,
     RAWFILE_MAX_RECORD_BYTES = RAWFILE_RECEIVED_HEAD_AT + EV_MAX_EVENT_BYTES,
-    RAWFILE_MAX_BODY_BYTES = 16384,
+    RAWFILE_MAX_BODY_BYTES = 32768,
     RAWFILE_MIN_GROUP_BYTES = RAWFILE_MAX_RECORD_BYTES,
     RAWFILE_MAX_GROUP_BYTES = 67108864,
     RAWFILE_MIN_WINDOW_BYTES = RAWFILE_MAX_RECORD_BYTES,
+    RAWFILE_MAX_NAME_BYTES = 55,
     RAWFILE_FILE_MODE = 0600
 };
 
@@ -916,6 +944,7 @@ typedef struct {
 
 typedef struct {
     ports_kfs_t files;
+    ports_random_t random;
     core_str_t name;
     rawfile_guard *guard;
     uint32_t group_max;
@@ -932,12 +961,14 @@ typedef struct {
     uint64_t end;
     uint64_t torn_bytes;
     bool created;
+    bool poisoned;
 } rawfile_opened;
 
 typedef struct {
     ports_kfs_t files;
     core_str_t name;
     rawfile_guard *guard;
+    uint64_t value;
     uint64_t synced_end;
     uint64_t next_group;
     uint32_t group_max;
@@ -959,6 +990,7 @@ void rawfile_close(rawfile *file);
 bool rawfile_is_open(const rawfile *file);
 uint64_t rawfile_synced_end(const rawfile *file);
 uint32_t rawfile_group_max(const rawfile *file);
+rawfile_rc rawfile_unpoison(ports_kfs_t files, core_str_t name);
 
 bool rawfile_cursor_init(rawfile_cursor *cursor, unsigned char *window, uint32_t window_cap, uint64_t offset);
 rawfile_rc rawfile_next(const rawfile *file, rawfile_cursor *cursor, rawfile_record *record);
@@ -977,8 +1009,9 @@ The byte format is in section 8. The functions:
 
 | Function | Contract |
 |---|---|
-| `rawfile_open` | `RAWFILE_POISONED` before any I/O when `guard` is poisoned. `RAWFILE_ARG` before any I/O for NULL pointers or `buffer` not 8-aligned, and before any visit when `buffer_bytes` is below the file's `group_max + 32` (for a new file, the given `group_max`, which must be `RAWFILE_MIN_GROUP_BYTES` to `RAWFILE_MAX_GROUP_BYTES`). A missing file is created with its header (one `replace`, mode 0600, `group_max` from the arguments); with `read_only` a missing file is `RAWFILE_MISSING`. Then it walks the file (section 8.4): the records of each committed group are visited in file order (EVENT, RECEIVED, OPEN, IMPORT; never COMMIT) once its COMMIT has been read and checked; a torn tail is cut with one `truncate` (with `read_only` it is reported, not cut). While a group is visited, `rawfile_synced_end` already includes it, so a cursor opened inside a visit can read up to its end. A visit returning false stops the open with `RAWFILE_REFUSED`, the file unchanged. Port failures are `RAWFILE_IO` (`RAWFILE_NO_SPACE` when creating finds no space); damage is `RAWFILE_CORRUPT`, file unchanged. On any result but `RAWFILE_OK` the file is closed. `opened` counts visited records and groups and gives the end after the cut and the bytes cut. |
-| `rawfile_commit` | `group[0, used)` holds whole sealed records; `cap >= used + 32` and `used <= group_max`, else `RAWFILE_ARG` and nothing written; `RAWFILE_CLOSED` when not open or read-only; `used == 0` is an OK no-op. It appends `group[0, used)` with one `append_sync`, then writes the COMMIT record at `group + used` and appends those 32 bytes with a second `append_sync`. On OK `synced_end` grows by `used + 32`. On any failure of either call it calls the port's `truncate(name, synced_end)`; if that fails too, it sets `guard->poisoned`. Then it closes the file and returns `RAWFILE_NO_SPACE` for a port `E_NO_SPACE`, else `RAWFILE_IO`. |
+| `rawfile_open` | `RAWFILE_POISONED` before any I/O when `guard` is poisoned. `RAWFILE_ARG` before any I/O for NULL pointers, `buffer` not 8-aligned or a `name` above `RAWFILE_MAX_NAME_BYTES` (so that `<name>.poisoned` is a valid key), and before any visit when `buffer_bytes` is below the file's `group_max + 40` (for a new file, the given `group_max`, which must be `RAWFILE_MIN_GROUP_BYTES` to `RAWFILE_MAX_GROUP_BYTES`). Then it probes the poison mark `<name>.poisoned` with `read_all(mark, NULL, 0)`: found (OK or TOO_BIG) is `RAWFILE_POISONED` for a writable open; a read-only open sets `opened->poisoned` and goes on, so that `evreplay` can verify the file. A missing file is created with its header (one `replace`, mode 0600, `group_max` from the arguments, the file value from 8 bytes of `random`; a NULL `random.ops` is `RAWFILE_ARG`, a failed `fill` is `RAWFILE_IO`, both with nothing written; `random` is not used for an existing file); with `read_only` a missing file is `RAWFILE_MISSING`. The file value is read from the header into `file->value`; no function returns it and the runtime never copies it into an event. Then it walks the file (section 8.4): the records of each committed group are visited in file order (EVENT, RECEIVED, OPEN, IMPORT; never COMMIT) once its COMMIT has been read and checked; a torn tail is cut with one `truncate` (with `read_only` it is reported, not cut). While a group is visited, `rawfile_synced_end` already includes it, so a cursor opened inside a visit can read up to its end. A visit returning false stops the open with `RAWFILE_REFUSED`, the file unchanged. Port failures are `RAWFILE_IO` (`RAWFILE_NO_SPACE` when creating finds no space); damage is `RAWFILE_CORRUPT`, file unchanged. On any result but `RAWFILE_OK` the file is closed. `opened` counts visited records and groups and gives the end after the cut and the bytes cut. |
+| `rawfile_commit` | `group[0, used)` holds whole sealed records; `cap >= used + 40` and `used <= group_max`, else `RAWFILE_ARG` and nothing written; `RAWFILE_CLOSED` when not open or read-only; `used == 0` is an OK no-op. It appends `group[0, used)` with one `append_sync`, then writes the COMMIT record, with the file value, at `group + used` and appends those 40 bytes with a second `append_sync`. On OK `synced_end` grows by `used + 40`. On any failure of either call it calls the port's `truncate(name, synced_end)`; if that fails too, it sets `guard->poisoned` and writes the poison mark `<name>.poisoned` with `replace` (content: the synced end in decimal and `\n`; a failure of that write is ignored, the guard still holds). Then it closes the file and returns `RAWFILE_NO_SPACE` for a port `E_NO_SPACE`, else `RAWFILE_IO`. |
+| `rawfile_unpoison` | removes the poison mark of `name` with `remove`; NOT_FOUND counts as OK. Only the operator command of the host's binary calls it, after a reboot or after `evreplay` verified the file (section 8.6). It does not reset any process's guard |
 | `rawfile_close` | marks the file closed; no I/O |
 | `rawfile_cursor_init` | a cursor at `offset` over `window[0, window_cap)`; false when a pointer is NULL, `window` is not 8-aligned or `window_cap < RAWFILE_MIN_WINDOW_BYTES` |
 | `rawfile_next` | the next EVENT, RECEIVED, OPEN or IMPORT record at or after the cursor and before `rawfile_synced_end` (COMMIT records are skipped), checked as at open. `RAWFILE_END` at the synced end; `RAWFILE_CORRUPT` for a bad record; `RAWFILE_IO` for a port failure; `RAWFILE_CLOSED` for a closed file. The pointers in `record` are valid until the next call on this cursor |
@@ -1070,37 +1103,25 @@ uint16_t evwire_slot_kind(const ev_application *application, const evwire_place 
 #endif
 ```
 
-`evwire_check` runs findings 1 to 21 of section 7.1 in order and returns the first; findings 22 to 24 are
-`evbound_check`'s. `report` (may be NULL) is fully written on every call: fields that do not apply are
-`EVWIRE_NONE` or 0. A place names a subsystem instance (`subsystem` 0 to 4, `instance` its index) or a
-system-scope instance (`subsystem` `EVWIRE_NONE`, `instance` its index in `shared`). `evwire_kind_entry` is the
+`evwire_check` runs findings 1 to 21 of section 7.1 in order and returns the first; findings 22 to 24 need a built
+plan and are run by `evplan_build` (section 3.6). `report` (may be NULL) is fully written on every call: fields that
+do not apply are `EVWIRE_NONE` or 0. A place names a subsystem instance (`subsystem` 0 to 4, `instance` its index)
+or a system-scope instance (`subsystem` `EVWIRE_NONE`, `instance` its index in `shared`). `evwire_kind_entry` is the
 entry of a kind of a system (`rt`, a subsystem catalog or the foreign catalog), or NULL. `evwire_slot_kind` is the
-primary kind of a slot of the instance at `place` (section 6.1), or `EV_NO_KIND`. `evwire_finding_name` returns
-the stable name of section 7.1, never NULL. The check needs no memory beyond its own frame.
+primary kind of a slot of the instance at `place` (section 6.1), or `EV_NO_KIND`. `evwire_finding_name` returns the
+stable name of section 7.1, never NULL. The check needs no memory beyond its own frame.
 
-### 3.6 `lib/rt/evbound/evbound.h`
+### 3.6 The bound, inside `evplan`
 
-```c
-#ifndef LIB_RT_EVBOUND_EVBOUND_H
-#define LIB_RT_EVBOUND_EVBOUND_H
+Revision 2 had a module `evbound` for the cascade graph. It needed the plan's kind rows as its work space and
+`evplan` had nothing else to give it, so revision 3 folds it into `evplan` as two source files (`graph`, `bound`)
+behind the `evplan` header. The module list, the dependencies and the task list lose one module and one task.
 
-#include <stdbool.h>
-#include <stdint.h>
-
-#include "lib/rt/evplan/evplan.h"
-#include "lib/rt/evwire/evwire.h"
-
-evwire_finding evbound_check(evplan *plan, evwire_mode mode, evwire_report *report);
-uint64_t evbound_step(const evplan *plan, uint16_t system, uint16_t kind, bool routed);
-
-#endif
-```
-
-`evbound_check` runs findings 22 to 24 of section 7.1 on a built plan, using the `bound` and `pending` fields of
-the plan's kind rows as its work space, and returns the first finding or `EVWIRE_OK`. In `EVWIRE_BENCH` mode only
-`EVWIRE_CYCLE` is checked. `evbound_step` is the static bound of a step of `system` started by `kind`, as a
-driver input or `rt.started` (`routed` false) or as a routed input (`routed` true), after a successful check;
-otherwise 0.
+`evplan_build` runs findings 22 to 24 of section 7.1 after it has filled the tables, using the `bound` and
+`pending` fields of the plan's kind rows as its work space; in `EVWIRE_BENCH` mode only `EVWIRE_CYCLE` is checked.
+A finding is `EVPLAN_WIRING`, with the report filled as for `evwire_check`. `evplan_step_bound(plan, system, kind,
+routed)` is the static bound of a step of `system` started by `kind`, as a driver input or `rt.started` (`routed`
+false) or as a routed input (`routed` true), on a built plan; otherwise 0.
 
 ### 3.7 `lib/rt/evplan/evplan.h`
 
@@ -1201,7 +1222,6 @@ bool evplan_need(const ev_application *application, evplan_counts *counts);
 evplan_rc evplan_build(evplan *plan, const evplan_args *args, evwire_report *report);
 uint16_t evplan_system_count(const evplan *plan);
 const evplan_kind *evplan_kind_of(const evplan *plan, uint16_t system, uint16_t kind);
-evplan_kind *evplan_kind_work(evplan *plan, uint16_t system, uint16_t kind);
 const evplan_ref *evplan_ref_at(const evplan *plan, uint32_t index);
 uint16_t evplan_instance_count(const evplan *plan, uint16_t system);
 evplan_instance *evplan_instance_at(const evplan *plan, uint16_t system, uint16_t number);
@@ -1210,6 +1230,7 @@ const void *evplan_state(const evplan *plan, uint16_t system, uint16_t selector,
 void evplan_clear_states(const evplan *plan, uint16_t system);
 uint32_t evplan_step_bytes(const evplan *plan, uint16_t system);
 uint32_t evplan_largest_input(const evplan *plan, uint16_t system);
+uint64_t evplan_step_bound(const evplan *plan, uint16_t system, uint16_t kind, bool routed);
 
 #endif
 ```
@@ -1218,9 +1239,8 @@ uint32_t evplan_largest_input(const evplan *plan, uint16_t system);
 |---|---|
 | numbering | `system` is the index in `application->systems`. Instances are numbered across the system: subsystems in declaration order and their instances in order, then the system-scope instances. Selectors likewise: instance order, then selector order. These orders are part of the replay contract (decision 38) |
 | `evplan_need` | the table sizes the application needs: one kind row per entry of every catalog of every system (`rt`, subsystems, foreign), one reference per handler row, fold row and route target after relocation and binds, one instance per instance; false when the application fails the `EVWIRE_ARG` rules |
-| `evplan_build` | `EVPLAN_ARG` for NULL arguments or a table pointer that is NULL with a non-zero capacity; `EVPLAN_MEMORY` when a capacity is below `evplan_need`; `EVPLAN_WIRING` when `evwire_check` in `mode` finds anything (the report says what). Else it fills the tables, relocates every slot (section 6.1), points each instance's view at its reads, slots, system number and scope base, copies every instance's `initial` into its state (zeroes the state when `initial` is NULL) and returns `EVPLAN_OK`. A failed build leaves the plan unusable: every accessor returns NULL, 0 or `EVPLAN_NONE` |
+| `evplan_build` | `EVPLAN_ARG` for NULL arguments or a table pointer that is NULL with a non-zero capacity; `EVPLAN_MEMORY` when a capacity is below `evplan_need`; `EVPLAN_WIRING` when `evwire_check` in `mode` finds anything (the report says what). Else it fills the tables, relocates every slot (section 6.1), points each instance's view at its reads, slots, system number and scope base, runs findings 22 to 24 (section 3.6; `EVPLAN_WIRING` again), copies every instance's `initial` into its state (zeroes the state when `initial` is NULL) and returns `EVPLAN_OK`. A failed build leaves the plan unusable: every accessor returns NULL, 0 or `EVPLAN_NONE` |
 | `evplan_kind_of` | NULL for a kind with no entry in that system. Its handler references (instance, row) are in instance order; its fold references (instance, selector, row) in selector order; its targets (route index) in route order; `flags` has `EVPLAN_INPUT` for a declared input or `rt.started`, `EVPLAN_ROUTED_IN` when some route delivers into it, `EVPLAN_OUTLET` for a declared outlet or `rt.step_refused` |
-| `evplan_kind_work` | the same row, writable, for `evbound` |
 | `evplan_instance_at` | the instance, with its view; the step engine sets the view's tail fields around each handler call |
 | `evplan_selector_named` | `<selector>` when that name is unique in the system, or `<subsystem>/<selector>` for a selector of a subsystem instance (two instances of one generic module carry the same selector name); `EVPLAN_NONE` when absent or ambiguous |
 | `evplan_state` | the selector's part of its instance's state object and its size |
@@ -1301,13 +1321,15 @@ void evstep_fold(const evplan *plan, uint16_t system, const ev_head *head, const
 
 **`evstep_run`** checks, writing nothing on failure: NULL arguments, an unknown system, an area or scratch not
 8-aligned, `area->used > area->cap` (`EVSTEP_ARG`); `area->cap - area->used < evplan_step_bytes(system)`
-(`EVSTEP_NO_ROOM`); an input that is not an input of the system (`EVSTEP_NOT_INPUT`: a driver input, `origin`
-NULL, whose kind is not `EVPLAN_INPUT`; a routed input whose kind is not `EVPLAN_ROUTED_IN` and is not a routed
-`rt.step_refused`); a payload failing `evcat_layout`, or `evcat_values` unless `stored` (`EVSTEP_INVALID`).
-`stored` is set for every input read from the file: a routed record taken from a link cursor and every input that
-replay re-runs. It then
-writes the input record at `area->used` with `seq = input->head.seq`, `cause = 0`, `time_us =
-input->head.time_us`, seals it, and processes records in place, oldest first, as section 0 shows:
+(`EVSTEP_NO_ROOM`); an input that is not an input of the system (`EVSTEP_NOT_INPUT`: a driver input, `origin` NULL,
+whose kind is not `EVPLAN_INPUT`; a routed input whose kind is not `EVPLAN_ROUTED_IN` and is not a routed
+`rt.step_refused`); a payload failing `evcat_layout`, or `evcat_values` unless `stored` (`EVSTEP_INVALID`). `stored`
+is set for every input read from the file: a routed record taken from a link cursor and every input that replay
+re-runs. `input->payload` must not point into the area and must stay unchanged until the call returns. It then
+writes the input record at `area->used` with `seq = input->head.seq`, `cause = 0`, `time_us = input->head.time_us`
+(the caller's choice: the host passes the wall clock for a driver input or `rt.started` and the origin record's
+stamp for a routed input, decision 10; the engine never reads a clock), seals it, and processes records in place,
+oldest first, as section 0 shows:
 
 1. Copy the record's head into a local `ev_head` with `memcpy`.
 2. For each handler reference of its kind, in order: with `check_states`, take the CRC-32C of every state object
@@ -1317,6 +1339,11 @@ input->head.time_us`, seals it, and processes records in place, oldest first, as
    seal every record the call committed (table below); with `check_states`, compare the CRCs.
 3. Fold the record into every fold reference of its kind, in order, through the row's thunk with the instance's
    state plus the selector's offset.
+4. When no record is left, and only with `check_states`: verify the CRC of every record of the step again, the
+   input included. A handler can reach an earlier record only through a cast that drops `const` or an integer
+   round trip, but such a write would otherwise surface as `RAWFILE_CORRUPT` at the next open (R2-11). A mismatch
+   refuses the step with `EV_REFUSED_SEAL_BROKEN`; the refusal then writes the input record again from `input`
+   before cutting back, since its bytes in the area may be the ones changed.
 
 The step's `ev_out`:
 
@@ -1340,6 +1367,9 @@ When the handler call returns:
 | every committed record: `evcat_layout`, `evcat_values`, zero padding after the payload | `EV_REFUSED_INVALID_EMIT` |
 | with `check_states`: a state CRC differs | `EV_REFUSED_STATE_CHANGED` |
 | none failed | each committed record gets the next `seq` in commit order and is sealed |
+
+At the end of the step, with `check_states`, a record whose seal no longer verifies is refused with
+`EV_REFUSED_SEAL_BROKEN` (step 4 above).
 
 After the first refusal every `reserve` returns NULL and every `commit` does nothing; when the handler returns,
 the step is cut back to the end of the input record, the bytes after it are zeroed, and one `rt.step_refused`
@@ -1383,13 +1413,23 @@ typedef enum {
     EVLINK_ORDER,
     EVLINK_BACKFILL,
     EVLINK_SKIPPED,
-    EVLINK_MISMATCH
+    EVLINK_MISMATCH,
+    EVLINK_IMPORT
 } evlink_rc;
 
 typedef struct {
+    uint16_t from;
+    uint16_t from_kind;
+    uint16_t to;
+    uint16_t to_kind;
     uint64_t since;
     bool known;
 } evlink_route;
+
+typedef struct {
+    uint16_t count;
+    uint16_t kinds[EV_MAX_OUTLETS];
+} evlink_outlets;
 
 typedef struct {
     uint64_t next;
@@ -1413,10 +1453,15 @@ typedef struct {
     uint64_t starts;
     uint64_t import_end;
     uint64_t opened_at;
+    uint64_t last_step_group;
+    uint16_t route_count;
+    uint8_t import_state;
     bool opened;
-    bool imported;
+    bool stepped_since_open;
     evlink_route routes[EV_MAX_ROUTES];
     evlink_target targets[EV_MAX_SYSTEMS];
+    evlink_outlets latest[EV_MAX_SYSTEMS];
+    evlink_outlets prior[EV_MAX_SYSTEMS];
 } evlink;
 
 typedef struct {
@@ -1435,6 +1480,8 @@ bool evlink_routed(const evlink *links, const rawfile_record *record, uint16_t t
 uint64_t evlink_pending(evlink *links, uint16_t target);
 uint64_t evlink_starts(const evlink *links);
 uint64_t evlink_import_end(const evlink *links);
+uint64_t evlink_last_step_group(const evlink *links);
+bool evlink_prior_outlet(const evlink *links, uint16_t system, uint16_t kind);
 
 #endif
 ```
@@ -1442,14 +1489,16 @@ uint64_t evlink_import_end(const evlink *links);
 | Function | Contract |
 |---|---|
 | `evlink_init` | false for NULL pointers, `windows` not 8-aligned, or `window_bytes` below `RAWFILE_MIN_WINDOW_BYTES`; the windows are `system_count × window_bytes` bytes, one per target. Every route and target starts unknown, `starts` 0 |
-| `evlink_apply` | takes one visited record. OPEN: the identity checks of section 8.5 (`EVLINK_SYSTEMS`, `EVLINK_CATALOG`); the start number, each listed target's position and each listed route's `since` become current, matched to this build's routes by (from, from kind, to, to kind); in replay mode it first requires that no routed record lies between a target's model position and the stored position (`EVLINK_SKIPPED`). IMPORT: records `import_end`; a second IMPORT or one after an OPEN is `EVLINK_ORDER`. RECEIVED in target T: in recovery mode T's position becomes at least the end of the origin record (`origin.offset + 48 + round8(len)`); in replay mode the model cursor's next routed record into T must have the origin's system, `seq` and offset, the record's kind must be its mapped kind, the payloads must be byte-equal, and the origin's offset must lie before the record's group (`EVLINK_MISMATCH`); then the model cursor takes it. Other records: nothing |
-| `evlink_begin` | host only, after recovery. With `E` the synced end before the OPEN group is written: a route not listed in the last OPEN gets `since = E`, or, when it is a backfill route into a target that the last OPEN did not list, `since = max(64, import_end)`; a backfill route into a listed target is `EVLINK_BACKFILL`. A target the last OPEN did not list starts at `E`, or at the smallest `since` of its backfill routes. `starts` grows by 1 |
-| `evlink_body` | writes the OPEN body of section 8.3 for the coming start; returns its size, 0 when it does not fit `cap` |
+| `evlink_apply` | takes one visited record. OPEN: the identity checks of section 8.5 (`EVLINK_SYSTEMS`, `EVLINK_CATALOG`); the start number, each listed target's position, the stored route table (from, from kind, to, to kind, `since`) and each system's outlet set become current; when a step group was seen since the previous OPEN, the previous outlet sets are kept first as the prior ones (`latest` is copied to `prior`). In recovery mode routes are matched to this build's routes by the tuple; in replay mode the model routes are the stored ones, whatever this build declares (R2-12), and it first requires that no routed record lies between a target's model position and the stored position (`EVLINK_SKIPPED`). IMPORT (section 8.3): a begun mark must be the first record of the file, an ended mark must follow a begun one with no OPEN between, and either one twice is `EVLINK_ORDER`; the ended mark sets `import_end` to the end of its group. EVENT or RECEIVED after `import_end`: its group becomes the last step group. RECEIVED in target T: in recovery mode T's position becomes at least the end of the origin record (`origin.offset + 48 + round8(len)`); in replay mode the model cursor's next routed record into T must have the origin's system, `seq` and offset, the record's kind must be its mapped kind, the payloads must be byte-equal, and the origin's offset must lie before the record's group (`EVLINK_MISMATCH`); then the model cursor takes it. Other records: nothing |
+| `evlink_begin` | host only, after recovery. `EVLINK_IMPORT` when the file has a begun mark and no ended mark: a conversion did not finish, and a host may not open it (decision 43). With `E` the synced end before the OPEN group is written: a route not listed in the last OPEN gets `since = E`, or, when it is a backfill route into a target that the last OPEN did not list, `since = max(64, import_end)`; a backfill route into a listed target is `EVLINK_BACKFILL`. A target the last OPEN did not list starts at `E`, or at the smallest `since` of its backfill routes. `starts` grows by 1 |
+| `evlink_body` | writes the OPEN body of section 8.3 for the coming start, with this build's routes and each system's declared outlets; returns its size, 0 when it does not fit `cap` |
 | `evlink_peek` | the next record routed into `target` at or after its position and before the synced end: an EVENT record of another system that a route delivers into `target` with `since <= offset`, or an EVENT `rt.step_refused` whose payload names `target` as its origin system. Records passed over move the position. `EVLINK_END` when there is none yet; `EVLINK_IO`, `EVLINK_CORRUPT` from the cursor. The record's pointers are valid until the next call for this target |
 | `evlink_take` | moves the target's position past the peeked record |
 | `evlink_routed` | whether `record` is routed into `target`, and as which kind |
 | `evlink_pending` | the number of routed records into `target` after its position and before the synced end |
 | `evlink_starts` | the count of starts: the last OPEN's start number, plus 1 after `evlink_begin` |
+| `evlink_last_step_group` | the offset of the first record of the last committed group after `import_end` that holds an EVENT or RECEIVED record, or 0 when there is none; an OPEN or IMPORT group is never a step group, so nothing of an imported range is ever redelivered |
+| `evlink_prior_outlet` | true when `kind` is `rt.step_refused`, or is listed as an outlet of `system` in the OPEN record in force at the last step group (the last OPEN before it); false when there is no such OPEN. Redelivery asks this and this build's `EVPLAN_OUTLET` flag, and needs both (R2-12) |
 
 ### 3.10 `lib/rt/evhost/evhost.h`
 
@@ -1493,11 +1542,18 @@ typedef enum {
     EVHOST_NOT_OPEN,
     EVHOST_NOT_INPUT,
     EVHOST_INVALID,
-    EVHOST_FULL
+    EVHOST_FULL,
+    EVHOST_LOW_SPACE
 } evhost_rc;
 
-typedef bool (*evhost_deliver_fn)(void *context, uint16_t system, const ev_head *head,
-                                  const unsigned char *payload);
+typedef struct {
+    uint16_t system;
+    bool again;
+    ev_head head;
+    const unsigned char *payload;
+} evhost_delivery;
+
+typedef bool (*evhost_deliver_fn)(void *context, const evhost_delivery *delivery);
 
 typedef struct {
     void *context;
@@ -1516,6 +1572,7 @@ typedef struct {
     ports_lock_t lock;
     core_str_t lock_key;
     ports_wall_t wall;
+    ports_random_t random;
     evhost_outlet outlet;
     rawfile_guard *guard;
     evplan_tables tables;
@@ -1524,6 +1581,7 @@ typedef struct {
     uint32_t scratch_bytes;
     uint32_t group_bytes;
     uint32_t window_bytes;
+    uint32_t block_bytes;
     uint16_t group_steps;
     uint16_t refusal_limit;
     uint64_t reserve_bytes;
@@ -1541,6 +1599,7 @@ typedef struct {
     uint64_t records;
     uint64_t torn_bytes;
     uint64_t redelivered;
+    uint64_t free_bytes;
 } evhost_report;
 
 typedef struct {
@@ -1578,12 +1637,15 @@ typedef struct {
     uint32_t area_cap;
     uint32_t group_limit;
     unsigned char *spare_window;
-    uint64_t last_step_group;
+    uint64_t floor_bytes;
+    uint64_t step_mark;
+    uint64_t push_mark;
+    uint64_t free_bytes;
     uint16_t last_system;
     uint16_t refusals;
+    bool inbox_next[EV_MAX_SYSTEMS];
     bool open;
     bool delivering;
-    bool low_space;
 } evhost;
 
 size_t evhost_memory_bytes(const evhost_config *config);
@@ -1604,13 +1666,26 @@ const void *evhost_state(const evhost *host, uint16_t system, uint16_t selector,
 The fields of `evhost` are private; they are in the header so that the type is real (decision 13). Users declare
 the host `static`.
 
-**Memory.** `evhost_memory_bytes` is the group area (`group_bytes + 32`), one window per system for its link
+**Memory.** `evhost_memory_bytes` is the group area (`group_bytes + 40`), one window per system for its link
 cursor plus one spare window for refolds and redelivery (`window_bytes` each), and every system's inbox
 (`inbox_bytes`, rounded to 8); 0 when the application fails the `EVWIRE_ARG` rules or a size is out of range:
 `group_bytes` outside `RAWFILE_MIN_GROUP_BYTES .. RAWFILE_MAX_GROUP_BYTES` or below some system's `step_bytes`,
-`window_bytes` below `RAWFILE_MIN_WINDOW_BYTES`, `group_steps` outside `1 .. EVHOST_MAX_GROUP_STEPS`,
-`refusal_limit` 0, or `reserve_bytes` below the floor `16 + RAWFILE_MAX_BODY_BYTES + 64 + Σ (step_bytes + 32)`
-over the systems (the OPEN group and a start group of one group per system). The plan's tables are separate
+`window_bytes` below `RAWFILE_MIN_WINDOW_BYTES`, `block_bytes` not a power of two in `512 .. 65536`,
+`group_steps` outside `1 .. EVHOST_MAX_GROUP_STEPS`, `refusal_limit` 0, or `reserve_bytes` below the largest
+`step_bytes`.
+
+**Free-space marks** (decision 31, section 8.7), with `slack = 2 × block_bytes` per group (one block for each of
+its two appends):
+
+| Mark | Value | Use |
+|---|---|---|
+| floor `F` | `(16 + RAWFILE_MAX_BODY_BYTES + 40 + slack) + Σ over systems (step_bytes + 40 + slack)` | room for one OPEN group and a start group of up to one group per system |
+| step mark `S` | `F + group_bytes + 40 + slack` | no step from any source starts while free space is below it |
+| push mark `P` | `S + reserve_bytes` | `evhost_push` is `EVHOST_FULL` while free space is below it |
+
+The recommended `reserve_bytes` is the inbox drain bound `Σ over systems floor(inbox_bytes / smallest inbox entry)
+× step_bytes`, so that the inputs already queued can drain between `P` and `S`. Section 8.7 gives the demo's
+figures. The plan's tables are separate
 typed arrays (`evplan_need`); the scratch object is the application's union of every module's scratch type, at
 least the largest `scratch_bytes`.
 
@@ -1621,24 +1696,25 @@ least the largest `scratch_bytes`.
 | `EVHOST_ARG` | NULL host or config; NULL `deliver`; a port table with a NULL entry; memory, tables or scratch not 8-aligned; a bad size as above; scratch below the largest `scratch_bytes` | not open |
 | `EVHOST_MEMORY` | `memory.size < evhost_memory_bytes(config)` or a table capacity below `evplan_need` | not open |
 | `EVHOST_LOCKED` | `lock.acquire(lock_key, EVHOST_LOCK_DEADLINE)` does not return OK: one attempt, no wait; nothing else has been touched, the plan tables included | not open |
-| `EVHOST_WIRING` | `evplan_build` or `evbound_check` in strict mode finds something; `report.wiring` says what | not open, lock released |
-| `EVHOST_POISONED` | `rawfile_open` gave `RAWFILE_POISONED` | not open, lock released |
+| `EVHOST_WIRING` | `evplan_build` in strict mode finds something; `report.wiring` says what | not open, lock released |
+| `EVHOST_POISONED` | `rawfile_open` gave `RAWFILE_POISONED`: this process's guard, or the poison mark on disk | not open, lock released |
 | `EVHOST_GROUP` | the file's `group_max` is above `group_bytes`, or some system's `step_bytes` is above `min(group_bytes, group_max)` | not open, lock released, file unchanged |
 | `EVHOST_IO`, `EVHOST_NO_SPACE`, `EVHOST_CORRUPT` | `rawfile_open`, a commit of the OPEN or start group, or a cursor read failed (`report.file` holds the rawfile result) | not open, lock released, file as rawfile leaves it |
 | `EVHOST_CATALOG`, `EVHOST_SYSTEMS` | an OPEN record names a catalog identity that is not a prefix of this build's, or systems that are not this build's first systems (section 8.5) | not open, lock released, file unchanged |
-| `EVHOST_LINKS` | IMPORT after an OPEN or twice; a backfill route into a target the last OPEN listed (`report.links`) | not open, lock released, file unchanged |
+| `EVHOST_LINKS` | IMPORT marks out of order or twice; a begun import with no ended mark (`EVLINK_IMPORT`: a conversion in progress or interrupted); a backfill route into a target the last OPEN listed (`report.links` says which) | not open, lock released, file unchanged |
 | `EVHOST_SEQUENCE` | a stored record whose `seq` is not its system's next number, whose kind has no entry, or whose payload fails `evcat_layout` | not open, lock released, file unchanged |
-| `EVHOST_OUTLET` | `deliver` returned false during redelivery or the start group | not open, lock released; the groups written stay |
+| `EVHOST_OUTLET` | `deliver` returned false during redelivery or the start group | not open, lock released; the groups written stay (a supervisor that restarts at once appends an OPEN group and a start group each time; it should back off, section 9.3) |
 | `EVHOST_REFUSALS` | the start group's refusals reached `refusal_limit` | as above |
 | `EVHOST_OK` | recovered, OPEN group committed, outlets of the last step group delivered again, start group committed and delivered | open, lock held |
 
 `report.records` counts folded records, `report.torn_bytes` the bytes cut, `report.redelivered` the outlets
-delivered again.
+delivered again, `report.free_bytes` the free space found at open. Open does not check the marks: the open
+sequence is exempt (ruling M6), and `F` is what it needs.
 
 **`evhost_push`** copies a driver input into the system's inbox: `EVHOST_NOT_OPEN`; `EVHOST_ARG` (NULL, unknown
 system, NULL payload with `len > 0`); `EVHOST_NOT_INPUT` (kind not in the system's `inputs`); `EVHOST_INVALID`
-(`evcat_layout` or `evcat_values` fails); `EVHOST_FULL` (the inbox has no room, or free space was below
-`reserve_bytes` at the last check; nothing changes); else `EVHOST_OK`. Push returns no sequence number (ruling
+(`evcat_layout` or `evcat_values` fails); `EVHOST_FULL` (the inbox has no room, or free space was below the push
+mark `P` at the last check; nothing changes); else `EVHOST_OK`. Push returns no sequence number (ruling
 G1): the input is numbered when its step starts. A push from inside `deliver` is allowed.
 
 **Inbox.** A FIFO of entries `{u16 kind, u16 0, u32 len, payload, zero padding to 8}` in `inbox_bytes` bytes. An
@@ -1646,13 +1722,16 @@ entry never wraps: when the space left at the end is too small it is skipped and
 that does not fit, skip included, is `EVHOST_FULL`.
 
 **`evhost_run`** runs one group (section 9.1): `EVHOST_NOT_OPEN`; `EVHOST_ARG` when called from inside
-`deliver`; `EVHOST_IDLE` when no step ran; `EVHOST_IO`, `EVHOST_NO_SPACE` when the commit failed and
+`deliver`; `EVHOST_LOW_SPACE` when some input or routed record is ready but free space, read with `free_bytes`
+at the start of the call, is below the step mark `S` (nothing runs, the host stays open, the caller retries
+later; a failing `free_bytes` is `EVHOST_IO` and closes the host); `EVHOST_IDLE` when no step ran; `EVHOST_IO`, `EVHOST_NO_SPACE` when the commit failed and
 `EVHOST_CORRUPT`, `EVHOST_IO` when a link cursor read failed (the host closes); `EVHOST_OUTLET` when `deliver`
 returned false (the host closes after the group is committed); `EVHOST_REFUSALS` when this run reached
 `refusal_limit` refusals since open (the host closes after delivering); else `EVHOST_OK`. `ran` (may be NULL)
 counts steps, records, bytes, refusals and outlets.
 
-**`evhost_close`** releases the lock and closes the file; it does nothing on a closed host. After any close
+**`evhost_close`** releases the lock and closes the file; it does nothing on a closed host, and nothing when
+called from inside `deliver` (a driver stops the host by returning false from `deliver`). After any close
 `evhost_is_open` is false, `evhost_state` NULL, `evhost_next_seq`, `evhost_starts` and `evhost_synced_end` 0, and
 `evhost_selector` `EVHOST_NONE`, so nothing of a group that did not commit leaks out.
 
@@ -1692,6 +1771,7 @@ typedef enum {
     EVREPLAY_SEQUENCE,
     EVREPLAY_ORPHAN,
     EVREPLAY_LINK,
+    EVREPLAY_IMPORT,
     EVREPLAY_DIFFERENT
 } evreplay_rc;
 
@@ -1750,13 +1830,16 @@ const void *evreplay_state(const evreplay *replay, uint16_t system, uint16_t sel
 #endif
 ```
 
-`evreplay_run` never writes the file: it opens it with `read_only` and its own guard check. Memory is the group
-area (`group_bytes + 32`), one model-cursor window per system and one spare window. Results: `EVREPLAY_SAME` when
+`evreplay_run` never writes the file: it opens it with `read_only` and its own guard check; a poison mark on disk
+does not stop it, because verifying the file is how an operator may clear the mark (section 8.6). Memory is the
+group area (`group_bytes + 40`), one model-cursor window per system and one spare window. Results: `EVREPLAY_SAME` when
 every step after the imported range re-ran to the stored bytes and every link check held; `EVREPLAY_DIFFERENT` at
 the first byte that differs, with the step's system, the `seq` of its input, the file offset of the differing
 record and the byte inside it; `EVREPLAY_ORPHAN` when a record that is not an input appears where a step must
-start; `EVREPLAY_LINK` when a model cursor check fails (`report.links` says which); the others as for
-`evhost_open`. `report.imported` counts records of the imported range; `report.pending` counts routed records not
+start; `EVREPLAY_LINK` when a model cursor check fails (`report.links` says which); `EVREPLAY_IMPORT` for a begun
+import with no ended mark, unless `fold_only`; the others as for `evhost_open`. The model routes are those of the
+OPEN records, so a route this build removed does not fail an older file. `report.imported` counts records of the
+imported range; `report.pending` counts routed records not
 yet delivered at the end of the file, over all targets (0 for a file whose host ran to idle). With `fold_only`
 it re-runs nothing and checks no link: it folds every record and leaves the states for a projection (port.md R7).
 Section 10.2 has the algorithm.
@@ -1806,6 +1889,7 @@ typedef struct {
     uint32_t len;
     const void *payload;
     int64_t time_us;
+    bool stored;
 } evtest_event;
 
 typedef struct {
@@ -1838,14 +1922,17 @@ uint64_t evtest_next_seq(const evtest *bench);
 
 The bench builds, inside itself, an application with one system named `bench` that holds `subsystem` (all its
 instances, with the state objects the test declared), `foreign` and `shared`, and plans it in `EVWIRE_BENCH`
-mode; `evbound_check` runs in that mode too. A subsystem larger than the bench tables is `EVTEST_MEMORY`.
-`evtest_fold` checks layout and values, gives the event the next `seq` and folds it into every fold row of its
-kind. `evtest_deliver` checks the event (`EVTEST_UNKNOWN_KIND`, `EVTEST_INVALID`), requires that the instance named
+mode, which runs the cycle check of section 3.6. A subsystem larger than the bench tables is `EVTEST_MEMORY`.
+`evtest_fold` checks layout and values (layout only when the event is marked `stored`, as recovery does), gives the
+event the next `seq` and folds it into every fold row of its kind. `evtest_deliver` checks the event the same way
+(`EVTEST_UNKNOWN_KIND`, `EVTEST_INVALID`), requires that the instance named
 `module` handles it (`EVTEST_NOT_HANDLED`), gives it the next `seq`, drops the previous outputs and calls the
 handler once through `evstep_call` with `check_states` set; it folds nothing. Then it re-parses every output with
 `rawfile_parse`, `evcat_layout` and `evcat_values`; any failure is `EVTEST_OUTPUT` (a runtime defect, never a module
 one). Outputs keep their order; `evtest_output` copies the head into `*head` and sets `*payload`, or returns false
-past the count. A test declares the bench `static` (R15): it is about 40 KB.
+past the count. A test declares the bench `static` (R15): it is about 40 KB. `stored` is how a test and a fuzz
+target feed a fold or a handler an out-of-range value that only a stored, routed or imported record can carry
+(decision 47).
 
 ## 4. How a module is written
 
@@ -1969,8 +2056,7 @@ static const ev_field counts_added_fields[] = {
 
 static const ev_field counts_refused_fields[] = {
     {.name = "ticket", .scalar = EV_U64, .offset = offsetof(counts_refused, ticket), .count = 1},
-    {.name = "counter", .scalar = EV_U32, .offset = offsetof(counts_refused, counter), .count = 1,
-     .bounded = true, .low = 1, .high = COUNTS_COUNTER_MAX},
+    {.name = "counter", .scalar = EV_U32, .offset = offsetof(counts_refused, counter), .count = 1},
     {.name = "reason", .scalar = EV_U16, .offset = offsetof(counts_refused, reason), .count = 1,
      .bounded = true, .low = COUNTS_REFUSED_FULL, .high = COUNTS_REFUSED_UNKNOWN},
     {.name = "reserved", .scalar = EV_U16, .role = EV_RESERVED, .offset = offsetof(counts_refused, reserved),
@@ -2009,16 +2095,26 @@ Rules for this file: one `static const ev_field <entry>_fields[]` and one `const
 entry, rows with designated initializers in struct order, the field name string equal to the member named in
 `offsetof` (a nested member as `a.b`), counts by `sizeof`; library entries are listed by pointer and never
 redefined. These are what `tools/evlock.py lint` reads (section 7.3). Index 3 is the library entry
-`roll.present`, appended because catalogs only grow.
+`roll.present`, appended because catalogs only grow. `counts.refused.counter` has no range: a refusal echoes the
+counter it was given, and a stored or routed `counts.add` may carry any value (decision 47); in revision 2 it was
+`1..1000`, and dropping a bound is a widening.
 
 `counts.lock` (the real hashes of the layouts above):
 
 ```
 lock 1 tally.counts 1
 0 counts.add 2cca27c1b8aa38ee28f27620054b4b0fbb27c54a9b70ae602ff518bf1bbe0e63
+range field counter 1 1000
+range field amount -1000 1000
+range field label_bytes 0 32
 1 counts.added 4f24554a1848cdacdcfcf3ed3da2e693c142ae5d0ffad3a0a5a30ce851e256f2
+range field total -5000 5000
+range field counter 1 64
 2 counts.refused 4a8d03e211073fe79c8654829e5d1e141906da60edbd21375c797a50058659a3
+range field reason 1 2
 3 roll.present 991fd5d5d7e8c2538a64043aa4260277f9ed2c8c0e18076e7238834edbfcda83
+range field system 1 16
+range field label_bytes 0 32
 head 4 ac585859fe1f175e5a3577948c386853d94f043dab16d9568d58e4a72db23156
 ```
 
@@ -2239,7 +2335,7 @@ void counter_on_add(const ev_view *view, const ev_head *head, const counts_add *
     int64_t total;
     (void)head;
     if (totals == NULL) return;
-    if (event->counter > COUNTS_COUNTERS) {
+    if (event->counter == 0u || event->counter > COUNTS_COUNTERS) {
         refuse(out, event, COUNTS_REFUSED_UNKNOWN);
         return;
     }
@@ -2252,9 +2348,13 @@ void counter_on_add(const ev_view *view, const ev_head *head, const counts_add *
 }
 ```
 
-The handler needs no checks of `counter >= 1`, of the amount's range or of the reserved bytes: the layout and value
-checks ran on the event before any handler saw it (a driver input at push, an emitted record when sealed; a routed
-record was value-checked when its origin sealed it).
+The handler checks `counter` against both ends of `total[]` itself, although the range of `counts.add.counter` is
+`1..1000`: `counter` is an index, and a value used as an index, a size or a count is bounds-checked in code
+(decision 47). Ranges protect new input, not memory. A driver input is value-checked at push and an emitted record
+when it is sealed, but a routed record is delivered with `stored` set (layout only), and a record of an imported
+range or one written under an older, wider range reaches handlers and folds the same way. The amount needs no
+check: `int64_t` holds any `int32_t` sum, and `total_fits` bounds the result. Reserved bytes need none: the layout
+check runs on every record.
 
 `src/counter_fold.c`:
 
@@ -2263,6 +2363,7 @@ record was value-checked when its origin sealed it).
 
 void counter_totals_on_added(counter_totals *state, const ev_head *head, const counts_added *event) {
     (void)head;
+    if (event->counter == 0u || event->counter > COUNTS_COUNTERS) return;
     state->total[event->counter - 1u] = event->total;
     state->changes++;
 }
@@ -2328,16 +2429,25 @@ static bool open_bench(void) {
     return evtest_open(&bench, &config, &report) == EVTEST_OK;
 }
 
-static evtest_rc deliver_add(uint32_t counter, int32_t amount) {
+static evtest_rc deliver_add_as(uint32_t counter, int32_t amount, bool stored) {
     counts_add add = {.ticket = 7, .counter = counter, .amount = amount};
-    evtest_event event = {.kind = COUNTS_ADD, .len = sizeof add, .payload = &add, .time_us = 1000};
+    evtest_event event = {.kind = COUNTS_ADD, .len = sizeof add, .payload = &add, .time_us = 1000, .stored = stored};
     return evtest_deliver(&bench, &event);
 }
 
-static evtest_rc fold_added(uint32_t counter, int64_t total) {
+static evtest_rc deliver_add(uint32_t counter, int32_t amount) {
+    return deliver_add_as(counter, amount, false);
+}
+
+static evtest_rc fold_added_as(uint32_t counter, int64_t total, bool stored) {
     counts_added added = {.ticket = 3, .total = total, .counter = counter};
-    evtest_event event = {.kind = COUNTS_ADDED, .len = sizeof added, .payload = &added, .time_us = 900};
+    evtest_event event = {.kind = COUNTS_ADDED, .len = sizeof added, .payload = &added, .time_us = 900,
+                          .stored = stored};
     return evtest_fold(&bench, &event);
+}
+
+static evtest_rc fold_added(uint32_t counter, int64_t total) {
+    return fold_added_as(counter, total, false);
 }
 
 static void check_only_output(ctest_t *t, uint16_t kind, const void *expected, uint32_t bytes) {
@@ -2397,19 +2507,42 @@ static void t_add_with_counter_zero_is_invalid(ctest_t *t) {
     CHECK_EQ_I64(t, deliver_add(0, 1), EVTEST_INVALID);
 }
 
+static void t_stored_add_with_counter_zero_is_refused_unknown(ctest_t *t) {
+    counts_refused expected = {.ticket = 7, .counter = 0, .reason = COUNTS_REFUSED_UNKNOWN};
+    CHECK(t, open_bench());
+    CHECK_EQ_I64(t, deliver_add_as(0, 1, true), EVTEST_OK);
+    check_only_output(t, COUNTS_REFUSED, &expected, sizeof expected);
+}
+
+static void t_stored_added_past_64_changes_nothing(ctest_t *t) {
+    uint32_t bytes = 0;
+    const counter_totals *totals;
+    CHECK(t, open_bench());
+    CHECK_EQ_I64(t, fold_added_as(500, 7, true), EVTEST_OK);
+    totals = evtest_state(&bench, "counts.totals", &bytes);
+    CHECK(t, totals != NULL);
+    if (totals == NULL) return;
+    CHECK_EQ_U64(t, totals->changes, 0);
+}
+
 CTEST_SUITE("counter",
             {"add_to_empty_counter_confirms_amount", t_add_to_empty_counter_confirms_amount},
             {"add_builds_on_folded_total", t_add_builds_on_folded_total},
             {"add_to_counter_past_64_is_refused_unknown", t_add_to_counter_past_64_is_refused_unknown},
             {"add_past_total_limit_is_refused_full", t_add_past_total_limit_is_refused_full},
             {"folded_added_sets_total", t_folded_added_sets_total},
-            {"add_with_counter_zero_is_invalid", t_add_with_counter_zero_is_invalid})
+            {"add_with_counter_zero_is_invalid", t_add_with_counter_zero_is_invalid},
+            {"stored_add_with_counter_zero_is_refused_unknown", t_stored_add_with_counter_zero_is_refused_unknown},
+            {"stored_added_past_64_changes_nothing", t_stored_added_past_64_changes_nothing})
 ```
 
 `evtest_open` rebuilds the plan, which copies initial content or zeroes `bench_counter_state`, so every test
-starts from an empty state. `tests/counter_fuzz.c` opens the same bench once, takes the fuzzer's bytes as a
-`counts.add` payload (kind fixed, `len` = input size up to `COUNTS_ADD_BYTES + COUNTS_LABEL_MAX`) and delivers it;
-the only allowed results are `EVTEST_OK` and `EVTEST_INVALID`, and `EVTEST_OK` must leave exactly one output.
+starts from an empty state. `tests/counter_fuzz.c` opens the same bench once and uses the fuzzer's first byte to
+choose: deliver the rest as a `counts.add` payload, or fold it as a `counts.added` payload (kind fixed, `len` = the
+size left, up to the entry's largest payload), each marked `stored` when the byte is odd, so that out-of-range
+fixed parts reach the fold and the handler as they would from the file (decision 47). The only allowed results are
+`EVTEST_OK` and `EVTEST_INVALID`, a delivery with `EVTEST_OK` must leave exactly one output, and the sanitizers see
+no access outside `total[]`.
 
 A test may depend on other modules of its own subsystem (ruling G7) when the handler reads their selectors: it
 lists their instances in its bench subsystem with their own static state objects.
@@ -2490,7 +2623,7 @@ const ev_application demo_application = {
 `demo_app.h` declares `enum { DEMO_KIOSK = 0, DEMO_TALLY = 1 };`, `enum { DEMO_PLAN_KINDS = 15, DEMO_PLAN_REFS = 15,
 DEMO_PLAN_INSTANCES = 4 };` and `extern const ev_application demo_application;`. Whoever opens a host on it
 declares the tables (`static evplan_kind kinds[DEMO_PLAN_KINDS];` and so on). Its test `demo_wiring_test`
-requires: `evplan_need` equals those three sizes; `evplan_build` and `evbound_check` in strict mode return OK; a
+requires: `evplan_need` equals those three sizes; `evplan_build` in strict mode returns OK; a
 copy of the application with the first route removed fails with `cross-system-without-link`.
 
 ### 4.6 What `desk.desk` adds
@@ -2508,17 +2641,30 @@ The kiosk catalogs, layouts and locks:
 ```
 lock 1 kiosk.desk 1
 0 desk.ask 67bc7c7a9002a2b808dd1cdc718b8262295a456bfb4f49a5af99d441e93bdb1b
+range field request 0 255
+range field label_bytes 0 32
 1 desk.waiting c8917c5286ac9eecf22a0f97fcf0a4f1a737bd3032a938ee0e32ec7cbdf633e1
+range field request 0 255
 2 desk.answer 6979e5a72dee58bdcf11c3acba34a139e54abf45cc3efd7b75054677902d5f02
+range field request 0 255
+range field outcome 1 5
 3 roll.present 991fd5d5d7e8c2538a64043aa4260277f9ed2c8c0e18076e7238834edbfcda83
+range field system 1 16
+range field label_bytes 0 32
 head 4 097f85c15312ac62bf1266a0f66db726d2f3700c96ed8449c0605c907c65fd46
 ```
 
 ```
 lock 1 kiosk.foreign 15
 0 counts.add 2cca27c1b8aa38ee28f27620054b4b0fbb27c54a9b70ae602ff518bf1bbe0e63
+range field counter 1 1000
+range field amount -1000 1000
+range field label_bytes 0 32
 1 counts.added 4f24554a1848cdacdcfcf3ed3da2e693c142ae5d0ffad3a0a5a30ce851e256f2
+range field total -5000 5000
+range field counter 1 64
 2 counts.refused 4a8d03e211073fe79c8654829e5d1e141906da60edbd21375c797a50058659a3
+range field reason 1 2
 head 3 d310f87e184606706fb9e48654806fecfea0ccf81fff91ad1dd1865ffb89e634
 ```
 
@@ -2547,6 +2693,13 @@ above 1,000, or an amount outside ±1,000, answers outcome 4 (rejected) at once;
 `roll.present` (`DESK_ROLL_PRESENT`, kiosk's own kind, which also receives tally's announcements) into
 `{uint64_t presents[16];}`, 128 bytes, counting per system number. The module's state struct is `desk_state {
 desk_book book; desk_roster roster; }`.
+
+Bounds in code (decision 47): `request` indexes the `seen` and `answered` bitmaps and `system` indexes `presents`,
+so every fold of `desk.book` returns at once for a request above 255, and the `desk.roster` fold for a system
+outside 1 to 16. The handlers of `desk.ask`, `counts.added` and `counts.refused` (whose `ticket` is the request)
+emit nothing for a request above 255: an answer could not carry it, since `desk.answer.request` is `0..255`, and
+such a value can only come from a stored, routed or imported record. `tests/desk_fuzz.c` feeds stored payloads of
+all five kinds to the folds and the handlers.
 
 The tail and the slot emit add these glue functions, of the fixed shape:
 
@@ -2590,6 +2743,8 @@ The library catalog `lib/mod/roll/catalog/`:
 ```
 lock 1 roll library
 0 roll.present 991fd5d5d7e8c2538a64043aa4260277f9ed2c8c0e18076e7238834edbfcda83
+range field system 1 16
+range field label_bytes 0 32
 head 1 ab4c676b8b295fb4d01d96cf03a2390f975944b4c6a7950389a44e20fc9b4b78
 ```
 
@@ -2671,7 +2826,10 @@ number, so the two announcements differ in the payload, never in how the module 
    *state, const ev_head *head, const <entry> *event)`, with a fourth parameter `ev_bytes tail` when the entry has
    a tail.
 5. The glue, item by item as section 5.2 says, nothing else.
-6. Tests on the bench (section 4.3), with every bench, area and state object `static`.
+6. Tests on the bench (section 4.3), with every bench, area and state object `static`, and a fuzz target that
+   feeds `stored` payloads, out-of-range fixed parts included, to every fold and handler.
+7. A bounds check in code for every value a fold or handler uses as an index, a size or a count (decision 47).
+   A range in the catalog never replaces it.
 
 A system author writes the system declaration (section 4.4): one state object per instance, initial content where
 wanted, binds where a slot needs one, inputs, outlets, budgets. An application author writes the routes and the
@@ -2716,7 +2874,7 @@ generator writes both glue files from them.
 | an emit function for a kind that no emit row declares | `tools/evborders.py`, rule `glue-emit-undeclared`; at run time the step is refused with `EV_REFUSED_UNDECLARED_EMIT`, stored, and the module's tests fail |
 | emitting a declared kind from a handler whose row does not declare it | run time: `EV_REFUSED_UNDECLARED_EMIT` (the check is per row) |
 | emitting more than `most` | run time: `EV_REFUSED_TOO_MANY_EMITS` |
-| changing an emitted record after `ev_commit` | impossible through the glue: the handler holds only its local copy; a raw write still fails at the return check or the CRC |
+| changing an emitted record after `ev_commit` | impossible through the glue: the handler holds only its local copy; a raw write into a record of the same call fails at the return check, and one into an earlier record of the step (the handled record included) fails the seal re-verification at step end, `EV_REFUSED_SEAL_BROKEN`, in every test (decision 45) |
 | writing state through a view pointer | `-Wcast-qual` for a cast; any other route: `EV_REFUSED_STATE_CHANGED` in every test (decision 45) |
 | reading a selector that has no accessor | build |
 | `ev_reserve(`, `ev_view_state(`, `out->` or `view->` in a module source other than `src/*_glue.c` | `tools/evborders.py`, rule `raw-contract-call` (R21) |
@@ -2735,9 +2893,15 @@ generator writes both glue files from them.
   only during the call.
 - Locals of entry structs count against the 512-byte frame: one fixed part is at most 256 bytes, so a handler
   holds at most one large local at a time.
-- Time may be unknown (`ev_time_known`) and need not increase.
+- Time may be unknown (`ev_time_known`) and is not monotonic: a step started by a routed record carries the
+  stamp its call got where it was admitted, which may be older than the last step of this system (decision 10).
 - An emit function's false or NULL means the step is already refused; the handler returns at once.
 - A module never handles a runtime kind other than `rt.started`, never emits one, and may fold both.
+- Ranges protect new input, not memory (decision 47). A value used as an index, a size or a count is
+  bounds-checked in code, in folds and handlers alike: records read from the file, routed records and imported
+  records get the layout check only, and a range written under an older build may have been wider.
+- A generic module names kinds it does not own only through slots. A non-runtime absolute kind in `lib/mod` glue is
+  `tools/evborders.py` rule `generic-absolute-kind`.
 
 ## 6. Instancing, library catalogs, routes and shared state
 
@@ -2765,8 +2929,11 @@ For the instance at place P (system S, subsystem B with scope s), slot `i` resol
   generic module emit kinds the instance's subsystem defines (host.md's `unwrap` emits each subsystem's typed
   requests this way): the system declaration binds slot `k` to the kind, and the module emits through a glue
   function that takes the slot and a byte payload.
-- A bind `{slot, kind}` names a kind of S: of B, of another subsystem of S (then external), of the foreign
-  catalog, or of `rt`. Its entry must be `slots[slot]` for a named slot.
+- A bind `{slot, kind}` names a kind of S: of B, of the foreign catalog, or of `rt`. Its entry must be
+  `slots[slot]` for a named slot. A bind to a kind of another subsystem of S (an external one) is allowed only for
+  a slot that the module uses in fold rows alone; on a slot that a handler row or an emit row uses it is
+  `slot-unresolved`. Otherwise the instances of one generic module in B1 and B2 could both handle B1's events, and
+  both answer (ruling A9, R2-9).
 
 The plan stores the primary kinds in `evplan_instance.slots`; the view's `slots` points at them, so
 `ev_view_kind(view, i)` gives the real kind of slot `i` (for example to compare it with a kind a declaration
@@ -2805,14 +2972,15 @@ Lock files:
 
 | Lock | First line | Lines |
 |---|---|---|
-| subsystem catalog | `lock 1 <system>.<subsystem> <scope>` | every entry it lists, own and library, at its index, with its hash |
-| library catalog | `lock 1 <library> library` | the library's entries |
-| foreign catalog | `lock 1 <system>.foreign 15` | the listed entries |
-| `rt` | `lock 1 rt 0` | the runtime entries |
+| subsystem catalog | `lock 1 <system>.<subsystem> <scope>` | every entry it lists, own and library, at its index, with its hash, each followed by its range lines |
+| library catalog | `lock 1 <library> library` | the library's entries and their range lines |
+| foreign catalog | `lock 1 <system>.foreign 15` | the listed entries and their range lines |
+| `rt` | `lock 1 rt 0` | the runtime entries and their range lines |
 
-A library entry's hash is the same in its library's lock and in every lock that lists it; `tools/evlock.py`
-reports `library-hash-mismatch` otherwise. Growing a library means appending to its lock; a subsystem picks up the
-new entry by appending it to its own catalog and lock.
+A library entry's hash and range lines are the same in its library's lock and in every lock that lists it;
+`tools/evlock.py` reports `library-hash-mismatch` or `library-range-mismatch` otherwise. The same holds for an entry
+a foreign catalog lists and its owner's lock. Growing a library means appending to its lock; a subsystem picks up
+the new entry by appending it to its own catalog and lock.
 
 ### 6.4 Routes
 
@@ -2834,7 +3002,11 @@ A route is **new to a file** when the last OPEN record does not list it. A new r
 **backfill** route starts at the first record after the imported range instead, and is allowed only into a
 system that the last OPEN did not list (a new system); a backfill route into a system already in the file is
 refused at open (`EVHOST_LINKS`), because its cursor would have to move back over records other routes already
-delivered. Open question 3 asks whether more is needed.
+delivered. Ruling L accepts this.
+
+Every OPEN record stores the full route table with each route's `since` (section 8.3). Recovery matches it to this
+build's routes; verification replay builds its model routes from it, so a route that a later build removed does
+not make an older file fail replay (R2-12).
 
 ### 6.5 System-scope selectors
 
@@ -2860,7 +3032,7 @@ object only with `memcpy` and `memset` (decision 12).
 | one name, one entry object, per system | `entry-name-clash` |
 | an instance's `state_bytes` equals its module's; selector parts lie inside the state and do not overlap | `instance-malformed` |
 | a system-scope instance has no handler rows and no slots | `instance-malformed` |
-| every named slot resolves; binds name kinds of the system whose entry is the slot's; open slots only in emit rows | `slot-unresolved` |
+| every named slot resolves; binds name kinds of the system whose entry is the slot's; a bind to another subsystem's kind only on a slot used by fold rows alone; open slots only in emit rows | `slot-unresolved` |
 | every row's entry is the entry of its kind after relocation; `least` equals the entry's fixed size | `entry-mismatch` |
 | an instance of scope s touches internal kinds of scope s only; a system-scope selector folds external kinds only | `internal-event-crosses-subsystem` |
 | a module appears at most once per subsystem | `name-twice` |
@@ -2874,10 +3046,10 @@ Python checks are the gate's G1, G3 and G4 judges in waiting, reading the same f
 
 | Check | Where it runs | Reads | Fails on |
 |---|---|---|---|
-| Wiring | `evplan_build` (which runs `evwire_check`) and `evbound_check` inside `evhost_open`, `evreplay_run`, `evtest_open`; the c_test `apps/<app>/app/tests/<app>_wiring_test` of every application; fixtures in `lib/rt/evwire/tests` and `lib/rt/evbound/tests` | the C declarations | every finding of 7.1 |
-| Catalog lock | the c_test `<catalog dir>/tests/<name>_lock_test` of every catalog of every form; `tools/evlock.py lint`, `check`, `grows <base>` | the descriptor rows, the struct text, the lock files, the lock files on the base commit | 7.3 |
+| Wiring | `evplan_build` (which runs `evwire_check` and then the bound) inside `evhost_open`, `evreplay_run`, `evtest_open`; the c_test `apps/<app>/app/tests/<app>_wiring_test` of every application; fixtures in `lib/rt/evwire/tests` and `lib/rt/evplan/tests` | the C declarations | every finding of 7.1 |
+| Catalog lock | the c_test `<catalog dir>/tests/<name>_lock_test` of every catalog of every form; `tools/evlock.py lint`, `check`, `grows <base>` | the descriptor rows, the struct text, the lock files with their range lines, the lock files on the base commit | 7.3 |
 | Border | `tools/evborders.py` | `tools/evscopes.toml`, every `BUCK` under `systems/`, `apps/` and `lib/mod`, `lib/drv`, `lib/edge`, `lib/view`, the module sources | 7.4 |
-| States unchanged by handlers | the step engine, with `check_states`, in every test and bench | the state objects | `EV_REFUSED_STATE_CHANGED` |
+| States and seals unchanged by handlers | the step engine, with `check_states`, in every test and bench | the state objects; the records of the step | `EV_REFUSED_STATE_CHANGED`, `EV_REFUSED_SEAL_BROKEN` |
 
 `tools/wave5-check.sh <base-rev>` runs `evlock.py lint`, `evlock.py check`, `evlock.py grows <base-rev>` and
 `evborders.py`, and exits non-zero on any finding. The lead runs it against the integration branch before every
@@ -2887,7 +3059,8 @@ the Python checks compare with the base commit, so a lock edited to match a chan
 
 ### 7.1 The wiring check
 
-`evwire_check` returns the first of findings 1 to 21 in this order; `evbound_check` then checks 22 to 24.
+`evwire_check` returns the first of findings 1 to 21 in this order; `evplan_build` then checks 22 to 24 on the
+built plan (section 3.6).
 "Strict only" findings are skipped in `EVWIRE_BENCH`.
 
 | # | Finding | Name | When |
@@ -2901,7 +3074,7 @@ the Python checks compare with the base commit, so a lock edited to match a chan
 | 7 | `EVWIRE_ENTRY_CLASH` | `entry-name-clash` | two different entry objects with one name among the catalogs of one system |
 | 8 | `EVWIRE_FOREIGN` | `foreign-not-owned` | strict only: a foreign entry that no subsystem catalog of another system lists, or that a subsystem catalog of its own system lists |
 | 9 | `EVWIRE_INSTANCE` | `instance-malformed` | section 6.7 |
-| 10 | `EVWIRE_SLOT` | `slot-unresolved` | a slot kind past the module's slots; a named slot that does not resolve; a bind past the slots, to a kind with no entry, to a kind whose entry is not the slot's, or twice to one kind; an open slot outside an emit row; a slot row whose entry is not `slots[i]` |
+| 10 | `EVWIRE_SLOT` | `slot-unresolved` | a slot kind past the module's slots; a named slot that does not resolve; a bind past the slots, to a kind with no entry, to a kind whose entry is not the slot's, or twice to one kind; a bind to a kind of another subsystem on a slot that a handler row or an emit row uses; an open slot outside an emit row; a slot row whose entry is not `slots[i]` |
 | 11 | `EVWIRE_UNKNOWN_KIND` | `kind-unknown` | an absolute kind in a row, input, outlet or route with no entry in its system |
 | 12 | `EVWIRE_ENTRY_MISMATCH` | `entry-mismatch` | a row, input, outlet or route whose entry is not the entry of its kind after relocation; `least` not equal to the entry's `fixed_bytes` |
 | 13 | `EVWIRE_RUNTIME_KIND` | `runtime-kind` | a handler row of a scope-0 kind other than `rt.started`; any emit of a scope-0 kind; an input, outlet or route naming a scope-0 kind |
@@ -2912,7 +3085,7 @@ the Python checks compare with the base commit, so a lock edited to match a chan
 | 18 | `EVWIRE_READ_SIZE` | `read-size` | a read's `bytes` differs from the selector's |
 | 19 | `EVWIRE_ROUTE` | `route-malformed` | `from` or `to` out of range or equal; `from_kind` not an external kind of `from` (subsystem or foreign); `to_kind` not an external kind of `to`; the kinds' entries and `entry` not one object; two routes with one `from`, `from_kind` and `to` |
 | 20 | `EVWIRE_CROSS_WITHOUT_LINK` | `cross-system-without-link` | strict only: an instance of S emits a foreign kind with no route from S, or a handler or fold row of S consumes a foreign kind that no route delivers into S |
-| 21 | `EVWIRE_NO_SUBSCRIBER` | `event-without-subscriber` | strict only: a kind an instance of S emits, or an input of S, with no handler row, fold row, route from S or outlet of S, whose entry is not `EV_RECORDED_ONLY` |
+| 21 | `EVWIRE_NO_SUBSCRIBER` | `event-without-subscriber` | strict only: a kind an instance of S emits, an input of S, or a kind a route delivers into S, with no handler row, fold row, route from S or outlet of S, whose entry is not `EV_RECORDED_ONLY` (a routed record nobody consumes would be stored and never read, R2-13) |
 | 22 | `EVWIRE_CYCLE` | `cascade-cycle` | the graph with an edge k → j for every handler reference of k whose row may emit j has a cycle; `kind` is a kind on it |
 | 23 | `EVWIRE_STEP_BUDGET` | `step-budget-exceeded` | strict only: for some start kind of S (below), its bound plus `EV_STEP_REFUSAL_BYTES` exceeds `step_bytes`; `bytes` is the bound, `limit` the budget |
 | 24 | `EVWIRE_INBOX` | `inbox-too-small` | `step_bytes` 0 or above `EV_MAX_STEP_BYTES`; a system with inputs whose `inbox_bytes` is below `evplan_largest_input` or above the cap |
@@ -2941,10 +3114,10 @@ inbox needs `8 + 48 = 56` bytes and has 8,192.
 | Part | Where | What it proves |
 |---|---|---|
 | layout | `evcat_check` in the lock test | no implicit padding, aligned fields, fixed part at most 256, roles and tail rules, the 64 KB cap; offsets come from `offsetof`, so the compiler confirms them |
-| lock matches catalog | `evcat_lock_check` in the lock test | the lock file equals what the rows hash to: `entry-changed`, `entry-removed`, `entry-reordered`, `lock-stale` |
+| lock matches catalog | `evcat_lock_check` in the lock test | the lock file equals what the rows hash to, and its range lines equal the rows' ranges: `entry-changed`, `entry-removed`, `entry-reordered`, `range-changed`, `lock-stale` |
 | rows match structs | `tools/evlock.py lint` | in each catalog `.c`, every field row's name equals the member in its `offsetof` (dotted for nested structs), its scalar equals the member's type (`uint8_t` … `int64_t`, `char`), its `count` the array length, and the rows list every leaf member in struct order; findings `row-name`, `row-type`, `row-count`, `row-missing`; an entry defined in a catalog whose prefix it does not carry is `library-entry-redefined` |
-| hash from the struct text | `tools/evlock.py check` | an independent Python implementation builds the canonical text from the struct text (flattening nested structs) and the rows' roles and tail data, and compares the hashes with the lock; a library entry's hash must equal its library lock's (`library-hash-mismatch`). The C and Python implementations must agree, which is what the gate's G3 scanner will do |
-| only grows | `tools/evlock.py grows <base-rev>` | every lock file on the base commit is, line for line, a prefix of the current one apart from its head line; a removed lock file fails; finding `lock-not-extending-base` |
+| hash from the struct text | `tools/evlock.py check` | an independent Python implementation builds the canonical text from the struct text (flattening nested structs) and the rows' roles and tail data, and compares the hashes and the range lines with the lock; a library entry's hash and range lines must equal its library lock's (`library-hash-mismatch`, `library-range-mismatch`). The C and Python implementations must agree, which is what the gate's G3 scanner will do |
+| only grows | `tools/evlock.py grows <base-rev>` | the entry lines of every lock file on the base commit are, line for line, a prefix of the current entry lines; a removed lock file fails (`lock-not-extending-base`). Ranges may only widen (ruling M3): a field bounded on the base must now be unbounded or have a `low` no higher and a `high` no lower; a field unbounded on the base must stay unbounded, since adding a bound tightens (`range-tightened`). Tightening needs a new entry |
 
 A catalog of any form without a lock file or without a `*_lock_test` target in its `BUCK` is a finding of
 `tools/evborders.py` (`catalog-without-lock`). Lock growth is enforced when the lead runs the script before a merge
@@ -3001,6 +3174,7 @@ Path kinds (ruling G8):
 | `glue-read-mismatch` | an accessor's `ev_view_state(view, k, sizeof(T))` where row `k` of the read table does not say `sizeof(T)` |
 | `thunk-entry-mismatch` | a thunk's local type differs from the struct of its row's `.entry`, or `.least` is not `sizeof` that struct |
 | `glue-shape` | a glue file that does not match the shape of section 5.2 |
+| `generic-absolute-kind` | in a glue file under `lib/mod`, a kind written as a number or as a constant of a catalog other than `rt` instead of a slot; only `EV_KIND_STARTED` and the other runtime kinds may appear absolute (R2-9) |
 
 The source rules are textual and rely on the fixed shape and on the fixed parameter names `view` and `out`.
 
@@ -3009,9 +3183,12 @@ The source rules are textual and rely on the fixed shape and on the fixed parame
 With `check_states`, the step engine takes CRC-32C of every state object of the system before each handler call
 and after it returns; a difference refuses the step with `EV_REFUSED_STATE_CHANGED`. A handler can change state
 only by a const-dropping cast (`-Wcast-qual` stops it), an integer round trip or a stray write; this catches all
-three in every test. `evtest` always sets the flag; the exit tests and the bench set it; production leaves it off
-because it costs one pass over all state per handler call. Ruling H2 asks for it in the sanitizer build only; the
-runtime cannot tell the build mode without the preprocessor, so the flag stands in for it (open question 1).
+three in every test. When the step ends, the same flag verifies the seal of every record of the step again, so a
+raw write into the handled record or an earlier one is refused with `EV_REFUSED_SEAL_BROKEN` instead of making the
+next open `RAWFILE_CORRUPT` (R2-11). `evtest` always sets the flag; the exit tests and the bench set it;
+production leaves it off because it costs one pass over all state per handler call. Ruling H2 asked for it in the
+sanitizer build only; the runtime cannot tell the build mode without the preprocessor, so the flag stands in for
+it, which ruling L accepts.
 
 ## 8. The raw event file
 
@@ -3026,10 +3203,14 @@ One kfs file, little-endian everywhere.
 | 12 | 4 | header bytes, 64 |
 | 16 | 4 | `group_max`: the largest group, COMMIT excluded |
 | 20 | 4 | frame bytes, 16 |
-| 24 | 36 | zero |
+| 24 | 8 | the file value: 64 random bits from `ports_random_t` at creation (ruling M1) |
+| 32 | 28 | zero |
 | 60 | 4 | CRC-32C of bytes 0 to 59 |
 
-It is written once, with `replace`, when the file is created.
+It is written once, with `replace`, when the file is created. The file value never appears in an event: no
+function returns it, the runtime never copies header bytes into a record, and a tool that copies raw file bytes
+(a dump, the lake writer) must not copy them into events either. It is what makes a COMMIT unforgeable from inside
+a payload (8.4). The format version stays 1: phase 1 has written no file yet.
 
 ### 8.2 Records
 
@@ -3047,16 +3228,17 @@ Every record starts 8-aligned with a 16-byte frame:
 | Type | After the frame | Size |
 |---|---|---|
 | EVENT | the 32-byte head at 16, payload at 48, zero padding to 8 | `48 + round8(len)` |
-| RECEIVED | `origin_seq u64` at 16, `origin_offset u64` at 24, head at 32, payload at 64, zero padding | `64 + round8(len)` |
-| OPEN | the body (8.3) at 16, zero padding | `16 + round8(body bytes)`, body at most 16,384 |
-| COMMIT | `group_bytes u32` at 16, `records u32` at 20, `group_number u64` at 24 | 32 |
+| RECEIVED | `origin_seq u64` at 16, `origin_offset u64` at 24, head at 32, payload at 64, zero padding; the head's `time_us` is the origin record's (decision 10), so the origin's time needs no field of its own | `64 + round8(len)` |
+| OPEN | the body (8.3) at 16, zero padding | `16 + round8(body bytes)`, body at most 32,768 |
+| COMMIT | `group_bytes u32` at 16, `records u32` at 20, `group_number u64` at 24, `file_value u64` at 32 | 40 |
 | IMPORT | the body (8.3) at 16, zero padding | `16 + round8(body bytes)` |
 
 A record is valid when: `size` is at least 16, a multiple of 8, at most `RAWFILE_MAX_RECORD_BYTES`, and fits the
 bytes present; the CRC matches; the type is known; zero fields are zero; for EVENT and RECEIVED the head's
 `reserved` is 0, `len` at most `EV_MAX_PAYLOAD_BYTES`, `size` equals the formula and padding is zero; for RECEIVED
-the origin system is not 0 and not its own system; for COMMIT `size` is 32 and system 0. Event records carry their
-`seq`, so nothing else numbers them. All arithmetic on sizes and offsets is 64-bit.
+the origin system is not 0 and not its own system; for COMMIT `size` is 40, system 0 and `file_value` equal to the
+header's. Event records carry their `seq`, so nothing else numbers them. All arithmetic on sizes and offsets is
+64-bit.
 
 ### 8.3 OPEN and IMPORT bodies
 
@@ -3068,19 +3250,28 @@ The OPEN body, written by the host at every start:
 | 2 | 2 | route count `r` |
 | 4 | 4 | zero |
 | 8 | 8 | start number: the count of OPEN records in the file, this one included |
-| 16 | per system | 48 bytes of name, zero-padded; `u64` link position (the offset its cursor examines next); `u16` catalog count `c`; 6 zero bytes; then `c` × {`u16` scope, 2 zero bytes, `u32` entry count, 32 bytes chain head} |
+| 16 | per system | 48 bytes of name, zero-padded; `u64` link position (the offset its cursor examines next); `u16` catalog count `c`; `u16` outlet count `o`; 4 zero bytes; then `c` × {`u16` scope, 2 zero bytes, `u32` entry count, 32 bytes chain head}; then `o` × `u16` outlet kind, zero-padded to 8 |
 | after the systems | `r` × 16 | `u16` from system number, `u16` from kind, `u16` to system number, `u16` to kind, `u64` since |
 
 The catalogs of a system are listed in scope order: 0 (`rt`), its subsystems, 15 (foreign) when it has one. The
-largest body is `16 + 16 × (64 + 7 × 40) + 256 × 16 = 9,616` bytes, under the 16,384 cap.
+outlets are the system's declared outlets in declaration order; `rt.step_refused` is implied and not listed. The
+routes are this build's routes in declaration order. The largest body is `16 + 16 × (64 + 7 × 40 + 512) + 256 ×
+16 = 17,808` bytes, so `RAWFILE_MAX_BODY_BYTES` grows from 16,384 to 32,768 (revision 2's largest body, without
+outlet sets, was 9,616). The demo's body is `16 + (64 + 3 × 40 + 8) + (64 + 2 × 40) + 4 × 16 = 416` bytes, an OPEN
+record of 432.
 
-The IMPORT body, written once by a converter (section 10.3):
+The IMPORT body, written by a converter (section 10.3):
 
 | Offset | Bytes | Field |
 |---|---|---|
 | 0 | 2 | system count `n` |
-| 2 | 6 | zero |
-| 8 | `n` × 8 | the last imported `seq` of each system, 0 for none |
+| 2 | 2 | state: 1 begun, 2 ended |
+| 4 | 4 | zero |
+| 8 | `n` × 8 | for an ended mark, the last imported `seq` of each system, 0 for none; all 0 in a begun mark |
+
+A begun mark is the only record of the first group of the file. An ended mark is the only record of its group and
+closes the imported range; `import_end` is the end of that group, after its COMMIT. A file with a begun mark and no
+ended mark holds a conversion in progress or an interrupted one (ruling M5).
 
 ### 8.4 Reading, torn tails and corruption
 
@@ -3090,24 +3281,33 @@ number of that group (0 at first), and the records since `C` in its buffer. A va
 group: its records are visited in order, `C` moves past the COMMIT and `N` grows by 1. A COMMIT that does not
 match in any of the three is an invalid record at `p` (ruling C2).
 
+A **COMMIT frame** below is 40 bytes at an 8-aligned offset that parse as a COMMIT record with a valid CRC **and
+carry the file's value** at 32. Bytes that look like a COMMIT but carry another value are not one, wherever they
+are (ruling M1).
+
 When the walk meets the end of the file, or an invalid record at offset `p`:
 
 | Situation | Verdict |
 |---|---|
 | `p` equals the file size and equals `C` | clean end |
-| the bytes after `C` are more than `group_max + 32` | `RAWFILE_CORRUPT`, nothing changed |
-| some 8-aligned offset in `[C, end)` holds a COMMIT frame whose CRC is valid (whether or not it matches) | `RAWFILE_CORRUPT`, nothing changed |
+| the bytes after `C` are more than `group_max + 40` | `RAWFILE_CORRUPT`, nothing changed |
+| some 8-aligned offset in `[C, end)` holds a COMMIT frame (whether or not it matches) | `RAWFILE_CORRUPT`, nothing changed |
 | otherwise | torn tail: one `truncate` to `C`, `torn_bytes = end - C` |
 | a bad header (size below 64, magic, version, sizes, CRC, `group_max` out of range) | `RAWFILE_CORRUPT` |
 
 The reasoning: a host appends a group's records and syncs them, and only then appends and syncs its COMMIT
-(decision 25). So a CRC-valid COMMIT is on disk only after its whole group was durable; any damage before such a
-COMMIT is damage to data that was or could have been acknowledged, and is never cut. Bytes after the last
-committed group with no COMMIT among them were never acknowledged: whatever the disk kept of them (a prefix, a
-subset of pages, zeros where a page was lost), cutting them loses nothing a consumer saw. A host that sees a
-failed write stops (decision 28), so at most one unacknowledged group can follow the last COMMIT; a longer tail is
-damage. Damage inside an earlier group stops the walk before that group's COMMIT, which the scan then finds, so it
-is always `RAWFILE_CORRUPT`, also when a torn group follows it (the two-fault case of R5).
+(decision 25). So a COMMIT frame is on disk only after its whole group was durable; any damage before such a frame
+is damage to data that was or could have been acknowledged, and is never cut. Bytes after the last committed group
+with no COMMIT frame among them were never acknowledged: whatever the disk kept of them (a prefix, a subset of
+pages, zeros where a page was lost), cutting them loses nothing a consumer saw. A host that sees a failed write
+stops (decision 28), so at most one unacknowledged group can follow the last COMMIT; a longer tail is damage.
+Damage inside an earlier group stops the walk before that group's COMMIT, which the scan then finds, so it is
+always `RAWFILE_CORRUPT`, also when a torn group follows it (the two-fault case of R5).
+
+A payload is author-controlled and 8-aligned, so in revision 2 an event whose payload held a well-formed COMMIT
+could make a torn group look damaged: the scan found the frame inside the payload, and the host refused to start
+(R2-1). A payload cannot hold the file value, which is random per file and never exposed, except by a 2⁻⁶⁴ guess;
+so the scan now counts only real COMMIT records.
 
 ### 8.5 Catalog identity and systems
 
@@ -3116,80 +3316,121 @@ file, system `i` must be the application's system `i` by name, and the file may 
 build has (else `EVHOST_SYSTEMS`); for each listed catalog this build's catalog of that scope must be at least as
 long, with `evcat_head(catalog, length)` equal to the stored head (else `EVHOST_CATALOG`). Since catalogs and the
 list of systems only grow, a file written by an older build always opens in a newer one, and a forked catalog never
-does. Routes and their start offsets are stored too (section 9.2), so a changed route set is visible and handled,
-never silent (R9).
+does. Routes with their start offsets, and each system's outlet set, are stored too (sections 9.2 and 9.3), so a
+changed route or outlet set is visible and handled, never silent (R9, R2-12).
 
 ### 8.6 The write path of one group, and fail-stop
 
-1. `evhost_run` picks a system and an input; reads the wall clock once for the step.
+1. `evhost_run` checks free space against the step mark (8.7), picks a system and an input, and fixes the step's
+   stamp: the wall clock read once for a driver input, the routed record's own `time_us` for a link input
+   (decision 10).
 2. `evstep_run` writes the input record at the end of the group area and processes the step in place; each
-   handler call's records are checked and sealed when it returns. On a refusal the step is cut back to the input,
-   the rest of its bytes zeroed and the refusal record sealed.
+   handler call's records are checked and sealed when it returns, and with `check_states` every seal of the step
+   is verified again when it ends. On a refusal the step is cut back to the input, the rest of its bytes zeroed
+   and the refusal record sealed.
 3. More steps follow until the group closes (section 9.1).
-4. `rawfile_commit` appends the group's records with one `append_sync`, then appends its COMMIT record with a
-   second `append_sync`.
+4. `rawfile_commit` appends the group's records with one `append_sync`, then appends its COMMIT record, which
+   carries the file value, with a second `append_sync`.
 5. On OK: the synced end moves; a refused system is refolded; outlets of the group are delivered in file order;
    link cursors may now read the group; the used part of the area is zeroed and the area reset.
 6. On any failure: `rawfile` calls the port's `truncate(synced_end)`, which fsyncs, so nothing of the group stays
-   in the page cache as if it were durable (R7). If the truncate fails too, the guard is poisoned and every later
-   open with it is refused, in this process; the operator restarts the process. The file closes, the host
-   closes and releases its lock, and nothing of the group has been delivered. The states the host built for the
-   group are never shown: every state accessor returns NULL once closed.
+   in the page cache as if it were durable (R7). If the truncate fails too, the guard is poisoned and the poison
+   mark `<file>.poisoned` is written with `replace`; every later open with that guard, and every writable open
+   that finds the mark, is `RAWFILE_POISONED`. The file closes, the host closes and releases its lock, and nothing
+   of the group has been delivered. The states the host built for the group are never shown: every state accessor
+   returns NULL once closed.
 
 A whole group past the last OK commit is never trusted within one process: after a failed commit the only way on
-is `evhost_open`, which reads the file again and cuts anything not committed.
+is `evhost_open`, which reads the file again and cuts anything not committed. After a poison, a new process is not
+enough (R2-10): Linux may keep the failed pages in its page cache as if written, so a new process could read a
+valid COMMIT over a group whose fsync failed and adopt it. The mark stops every writable open until an operator
+clears it with the host binary's command, which calls `rawfile_unpoison`. The rule for the operator, stated in the
+command's help: clear the mark only after a reboot (which drops the page cache), or after `evreplay_run` has
+verified the file (`EVREPLAY_SAME`); a read-only open, and so `evreplay`, is not stopped by the mark. If the mark
+itself cannot be written, the guard still stops this process, and the operator learns of the failure from the
+host's `EVHOST_IO` report; that case is the limit of what a dying disk allows.
 
 ### 8.7 One writer, free space and the area
 
 | Rule | How |
 |---|---|
 | one writer (C5, R18) | `evhost_open` calls `lock.acquire(lock_key, EVHOST_LOCK_DEADLINE)` once, without waiting, before it opens the file; anything but OK is `EVHOST_LOCKED`. The lock is held while the host is open and released by `evhost_close` and by every close on failure. The lock key is the caller's, normally the file's path plus `.lock` |
-| free-space reserve (C7, R22) | at open and at the start of every `evhost_run` the host calls `free_bytes`; below `reserve_bytes`, `evhost_push` returns `EVHOST_FULL` until a later check finds room. Steps from links and the start group still run. The floor of `reserve_bytes` (section 3.10) is room for an OPEN group and a start group, so a restart after a full disk can always reach its first push |
+| free space (C7, R22, M6) | the marks `F`, `S` and `P` of section 3.10. At the start of every `evhost_run` the host calls `free_bytes`. Below `S` no step starts from any source (links, inbox, backfill): `evhost_run` returns `EVHOST_LOW_SPACE` and the host stays open. Below `P`, `evhost_push` returns `EVHOST_FULL`, so inputs already queued drain first. The open sequence is exempt: it needs at most `F`, which a host that stopped at `S` left free |
+| block slack | a file system allocates whole blocks, so one append can take a whole new block beyond its bytes: `slack = 2 × block_bytes` per group, one for each of its two appends |
 | zeroed area (C8, R14) | after every commit, and after a cut-back refusal, the used part of the group area is zeroed with `memset`; a read past a record then sees zeros live and in replay. Poisoning the area for ASan is not done: it needs a preprocessor conditional, which the style forbids |
 | group limit (C6, R6) | the host fills a group up to `min(group_bytes, file group_max)`; a system whose `step_bytes` is above that is refused at open (`EVHOST_GROUP`) |
+
+Why `S` holds: the check runs once per group, and one group writes at most `group_bytes + 40` bytes plus the slack
+of its two appends. So after any group at least `F` stays free, and a restart has room for its OPEN group (at most
+`16 + RAWFILE_MAX_BODY_BYTES + 40` plus slack) and for a start group of at most one group per system.
+
+The demo's figures (block 4,096, so slack 8,192; group 131,072; both systems `step_bytes` 1,024; kiosk
+`inbox_bytes` 8,192 whose smallest entry, a `desk.ask` without a label, is `8 + 16 = 24` bytes; tally has no
+inputs):
+
+| Value | Computation | Bytes |
+|---|---|---|
+| `F` | `(16 + 32,768 + 40 + 8,192) + 2 × (1,024 + 40 + 8,192)` | 59,528 |
+| `S` | `F + 131,072 + 40 + 8,192` | 198,832 |
+| drain bound | `floor(8,192 / 24) × 1,024 = 341 × 1,024` | 349,184 |
+| `P` with that reserve | `S + 349,184` | 548,016 |
+
+Revision 2's floor for the same demo was 18,576 bytes and applied to pushes only (R2-6).
 
 ### 8.8 Crash points
 
 | Crash during | File after | Next open |
 |---|---|---|
 | building steps (nothing written) | old content | recovers the old state; the inputs of the group are lost and were never acknowledged |
-| the records' `append_sync` | old content, or old plus any part of the records | no COMMIT after the last group: cut |
-| between the two syncs, or the COMMIT's append | old plus the whole group, maybe part of the COMMIT | no valid COMMIT: cut |
+| the records' `append_sync` | old content, or old plus any part of the records | no COMMIT frame after the last group: cut |
+| between the two syncs, or the COMMIT's append | old plus the whole group, maybe part of the COMMIT | no COMMIT frame: cut |
 | the COMMIT's fsync | old plus group plus COMMIT, or less | kept whole, or cut |
-| refolding or delivering outlets | the whole group | kept; its outlets are delivered again at open, because it is the last step group |
+| refolding or delivering outlets | the whole group | kept; its outlets are delivered again, marked `again`, at open, because it is the last step group |
 | the truncate after a failed commit | old content, or old plus the uncommitted group | cut |
+| writing the poison mark | the mark absent or whole (`replace`) | with the mark: `EVHOST_POISONED` until cleared; without it: as a crash in the truncate, and the operator reboots as for any crash |
 | creating the file (`replace`) | absent or the whole header | creates again, or opens an empty file |
 | the cut at open (`truncate`) | old length or the cut length | cuts again if needed |
 | the OPEN group or the start group | as for any group | as for any group; the OPEN group is never a step group, so redelivery still finds the last step group before it |
+| a converter between its begun and ended marks | a begun mark, maybe some groups | `EVHOST_LINKS` (`EVLINK_IMPORT`): the conversion is run again on a new file |
 
 ### 8.9 Crash-point tests on `lib/sim/simfs`
 
-In `lib/rt/rawfile/tests` (task T513). "Walk" means a reopen and the list of visited records.
+In `lib/rt/rawfile/tests` (task T514). They use the fault `SIMFS_FAULT_DIE` (task T513, ruling M4): the k-th step
+after arming completes, the crash is applied, and from then on every call returns `E_IO` with no effect until
+`simfs_revive`. That is what a dead process looks like: `rawfile_commit`'s own truncate after the failure also
+fails, so the file keeps exactly what the crash left. Each DIE test then revives simfs and reopens **with a fresh
+guard**, as a new process would. `SIMFS_FAULT_CRASH`, after which the caller keeps running, stays for the cases
+where the process survives the failure and the expected outcome is "file back at the synced end". "Walk" means a
+reopen and the list of visited records.
 
 | Test | Fault or file | Expected |
 |---|---|---|
-| `create_crash_at_each_step_leaves_no_partial_header` | `SIMFS_FAULT_CRASH` k = 1..4 during the creating `replace` | reopen creates the file again or opens it empty |
-| `crash_at_records_append_keeps_old_groups` | `CRASH` at step 1 of the records' `append_sync` | the old groups, nothing cut |
-| `crash_at_records_fsync_cuts_the_group` | `CRASH` at the records' fsync | the group is durable without a COMMIT: cut, `torn_bytes` = its size |
-| `crash_at_commit_append_cuts_the_group` | `CRASH` at the COMMIT's append | cut |
-| `crash_at_commit_fsync_keeps_the_group` | `CRASH` at the COMMIT's fsync | the group is visited whole |
-| `torn_records_at_every_byte_are_cut` | `SIMFS_FAULT_TORN_APPEND` for every `j` from 0 to the size of a three-record group | reopen cuts exactly `j` bytes and visits only the earlier groups |
-| `torn_commit_at_every_byte_is_cut` | `TORN_APPEND` on the COMMIT append, `j` from 0 to 31 | reopen cuts the group and the `j` bytes |
+| `create_die_at_each_step_leaves_no_partial_header` | `SIMFS_FAULT_DIE` k = 1..4 during the creating `replace`; revive | reopen creates the file again or opens it empty |
+| `die_at_records_append_keeps_old_groups` | `DIE` at step 1 of the records' `append_sync`; revive | the old groups, nothing cut |
+| `die_at_records_fsync_cuts_the_group` | `DIE` at the records' fsync; revive | the group is durable without a COMMIT: cut, `torn_bytes` = its size |
+| `die_at_commit_append_cuts_the_group` | `DIE` at the COMMIT's append; revive | cut, `torn_bytes` = the group's size |
+| `die_at_commit_fsync_keeps_the_group` | `DIE` at the COMMIT's fsync; revive | the group is visited whole, nothing cut |
+| `torn_records_at_every_byte_are_cut` | `SIMFS_FAULT_TORN_APPEND` `j` for every `j` from 0 to the size of a three-record group, with `DIE` 2 so that the truncate that follows dies; revive | reopen cuts exactly `j` bytes and visits only the earlier groups |
+| `torn_commit_at_every_byte_is_cut` | `TORN_APPEND` on the COMMIT append, `j` from 0 to 39, with `DIE` 2; revive | reopen cuts the group and the `j` bytes |
+| `forged_commit_in_payload_of_torn_group_is_cut` | a group whose EVENT payload holds a 40-byte COMMIT record with a valid CRC, a matching `group_bytes`, `records` and `group_number`, and a guessed value (0, and the value of another file), torn before its real COMMIT | cut, never `RAWFILE_CORRUPT` (R2-1) |
+| `commit_with_another_files_value_is_invalid` | a group closed by a COMMIT copied from another file with equal sizes | the COMMIT is an invalid record: the group is a torn tail and is cut |
 | `lost_page_inside_uncommitted_group_is_cut` | a file made with `replace`: committed groups, then a 3-page group with its middle page zeroed and no COMMIT | cut to the last COMMIT (the non-prefix tear of R5) |
 | `whole_records_without_commit_are_cut` | committed groups, then whole valid records and no COMMIT | cut (R16) |
 | `valid_commit_over_damaged_group_is_corrupt` | a group with one flipped byte and its valid COMMIT | `RAWFILE_CORRUPT`, size unchanged |
-| `damaged_group_then_torn_group_is_corrupt` | a damaged committed group followed by a torn group, together under `group_max + 32` | `RAWFILE_CORRUPT` |
-| `mismatched_commit_is_corrupt` | a CRC-valid COMMIT with a wrong `records` count | `RAWFILE_CORRUPT` |
-| `long_uncommitted_tail_is_corrupt` | a tail longer than `group_max + 32` | `RAWFILE_CORRUPT` |
-| `records_fsync_failure_truncates_and_closes` | `SIMFS_FAULT_FSYNC_IO` on the records' fsync | `RAWFILE_IO`, closed, file length back to the synced end, guard clean, reopen visits no trace of the group |
+| `damaged_group_then_torn_group_is_corrupt` | a damaged committed group followed by a torn group, together under `group_max + 40` | `RAWFILE_CORRUPT` |
+| `mismatched_commit_is_corrupt` | a COMMIT frame with a wrong `records` count | `RAWFILE_CORRUPT` |
+| `long_uncommitted_tail_is_corrupt` | a tail longer than `group_max + 40` | `RAWFILE_CORRUPT` |
+| `records_fsync_failure_truncates_and_closes` | `SIMFS_FAULT_FSYNC_IO` on the records' fsync (the process survives) | `RAWFILE_IO`, closed, file length back to the synced end, guard clean, no poison mark, reopen visits no trace of the group |
 | `commit_fsync_failure_truncates_and_closes` | `FSYNC_IO` on the COMMIT's fsync | the same |
-| `failed_truncate_poisons_the_guard` | `TORN_APPEND` on the records and `FSYNC_IO` k = 1, which then hits the truncate's fsync | `RAWFILE_IO`; the guard is poisoned; every open with it is `RAWFILE_POISONED`, read-only included |
+| `crash_reported_then_truncated_keeps_synced_end` | `SIMFS_FAULT_CRASH` at the COMMIT's append (the process survives) | `RAWFILE_IO`; the file is back at the synced end; reopen with the same guard visits no trace of the group |
+| `failed_truncate_poisons_guard_and_disk` | `TORN_APPEND` on the records and `FSYNC_IO` k = 1, which then hits the truncate's fsync | `RAWFILE_IO`; the guard is poisoned and `<name>.poisoned` exists; every writable open is `RAWFILE_POISONED`, with that guard and with a fresh one; a read-only open with a fresh guard succeeds and reports `poisoned`; after `rawfile_unpoison` a fresh guard opens and cuts |
 | `no_space_closes_file` | `SIMFS_FAULT_NO_SPACE` | `RAWFILE_NO_SPACE`, closed |
 | `group_above_group_max_is_refused` | `used = group_max + 8` | `RAWFILE_ARG`, `simfs_steps` unchanged |
 | `unaligned_buffer_or_window_is_refused` | buffer or window at an odd address | `RAWFILE_ARG`, false |
-| `cut_crash_cuts_again` | `CRASH` at either step of the cutting `truncate` | the next open cuts or finds it cut; same visits |
+| `cut_die_cuts_again` | `DIE` at either step of the cutting `truncate`; revive | the next open cuts or finds it cut; same visits |
 | `read_only_open_changes_nothing` | a torn tail, `read_only` | torn bytes reported, `simfs_steps` unchanged |
 | `commit_writes_two_syncs` | a clean commit | `simfs_fsyncs` grows by 2 |
+| `file_value_is_random_and_kept` | two files created with `simrng` seeds 1 and 2 | header bytes 24 to 31 differ between them, equal the first 8 bytes each `simrng` port gives, and every COMMIT carries them |
 
 A fuzz target `rawfile_open_fuzz` writes the fuzzer's bytes as the file with `replace` and opens it twice: no
 crash, the result is `RAWFILE_OK` or `RAWFILE_CORRUPT`, and when the first open is OK the second visits the same
@@ -3213,12 +3454,15 @@ records and cuts nothing. A second target `rawfile_parse_fuzz` parses the fuzzer
 `evhost_run` builds one group:
 
 1. `EVHOST_NOT_OPEN` when closed; `EVHOST_ARG` when called from inside `deliver`.
-2. The free-space check of 8.7.
+2. The free-space check of 8.7: `free_bytes`, compared with the step mark `S`; when some system is ready (step 3)
+   and free space is below `S`, `EVHOST_LOW_SPACE` and nothing runs.
 3. Turns go round the systems in index order, starting after the system that took the last step (system 0 after
    open). At its turn a system is **ready** when its link cursor has a readable routed record (`evlink_peek` is
    OK) or its inbox holds an entry. A ready system takes exactly one step when the group still has
-   `evplan_step_bytes` free: the link's record if there is one, else the oldest inbox entry. The step's time is
-   read from the wall clock once.
+   `evplan_step_bytes` free. When only one source is ready it takes that one. When both are, it takes the source
+   it did not take at its last step (ruling M7); after every open it starts with the inbox. The step's stamp is
+   the wall clock, read once, for an inbox input, and the routed record's own `time_us` for a link input
+   (decision 10).
 4. The group closes when `group_steps` steps ran, a step was refused, a ready system did not fit, or a whole round
    took no step.
 5. No step: `EVHOST_IDLE`.
@@ -3234,16 +3478,20 @@ What a ported design may rely on, and nothing more (ruling D5):
 |---|---|
 | one system's driver inputs | in push order |
 | routed records into one system | in file order of their origins, across all routes and sources, each exactly once |
-| a routed record against driver inputs | every routed record whose group committed before a system's turn is taken before that system's inbox; inbox inputs wait while the link has records |
+| a routed record against driver inputs | a system with both ready alternates: link, inbox, link, inbox; after open it starts with the inbox. Neither source can starve the other: a backlog on the link delays an inbox input by at most one step of that system |
 | a record and its delivery | the delivery is in a later group than the origin |
-| a step's records | contiguous in the file, in `seq` order, one group |
+| a step's records | contiguous in the file, in `seq` order, one group, one `time_us` |
+| time | a routed step carries its origin's stamp, so `time_us` within one stream is not monotonic (decision 10) |
 | `rt.started` | the first step of each system after every open, before any link or inbox input |
 | between systems | only the round-robin above; no promise of how many groups later a routed record arrives |
 
-The order is deterministic: the same file, the same pushes between the same `evhost_run` calls and the same
-wall-clock readings give the same bytes. Instance order and selector order within a system are part of the replay
-contract too: reordering instances in a system declaration changes the `seq` of emitted events and the meaning of
-`rt.step_refused.module`, so a file written before the change replays `DIFFERENT` (R21).
+The alternation is held per system in the host (`inbox_next`) and depends only on the steps taken since open. It is
+part of the replay contract (ruling M7) as the rest of this order is: the same file, pushes and `evhost_run` calls
+give the same bytes. Verification replay re-runs the stored steps in file order, so it needs no copy of the rule,
+and nothing new is stored. The order is deterministic: the same file, the same pushes between the same `evhost_run`
+calls and the same wall-clock readings give the same bytes. Instance order and selector order within a system are
+part of the replay contract too: reordering instances in a system declaration changes the `seq` of emitted events
+and the meaning of `rt.step_refused.module`, so a file written before the change replays `DIFFERENT` (R21).
 
 ### 9.2 Links
 
@@ -3251,8 +3499,8 @@ contract too: reordering instances in a system declaration changes the `seq` of 
 |---|---|
 | cursor | one per target system, over committed groups only (`rawfile_next` stops at the synced end) |
 | what is routed into T | an EVENT record of another system S whose kind is the `from_kind` of a route S → T with `since <= offset`, as that route's `to_kind`; and an EVENT `rt.step_refused` whose payload names T as `origin_system`, as `rt.step_refused` |
-| stored as | a RECEIVED record in T: origin system, origin `seq`, origin offset; head `len` and payload copied; `kind` the target kind; `seq` T's next; `cause` 0; `time_us` the step's time |
-| check | the routed payload passes `evcat_layout` when read; a failure closes the host with `EVHOST_CORRUPT` |
+| stored as | a RECEIVED record in T: origin system, origin `seq`, origin offset; head `len`, `time_us` and payload copied from the origin; `kind` the target kind; `seq` T's next; `cause` 0. Every record of the step carries that same `time_us` |
+| check | the routed payload passes `evcat_layout` when read; a failure closes the host with `EVHOST_CORRUPT`. No value check: handlers and folds bounds-check in code (decision 47) |
 | position at open | the last OPEN's stored position for T, moved past the origin of every later RECEIVED in T; for a target new to the file, the end of the file (or the smallest `since` of its backfill routes) |
 | routes at open | each route keeps the `since` of the last OPEN; a new route gets the end of the file; a backfill route into a new target the first record after the imported range |
 | stored at every open | each target's position and each route's (`from`, `from_kind`, `to`, `to_kind`, `since`) in the OPEN record |
@@ -3266,11 +3514,14 @@ after it, unless it is declared a backfill route into a new system (R9, ruling D
 |---|---|
 | what | records of a system whose kind is one of its declared outlets, plus every `rt.step_refused` record of the system, EVENT or RECEIVED |
 | when | after the group's COMMIT is synced and after any refold, in file order across systems |
-| how | `deliver(context, system, &head, payload)` with a local copy of the head and the payload in the group area or a window, valid during the call |
+| how | `deliver(context, &delivery)` with `evhost_delivery {system, again, head, payload}`: a local copy of the head, the payload in the group area or a window, valid during the call; `again` is false |
 | false | the host closes with `EVHOST_OUTLET`; the group is committed, so its outlets are delivered again at the next open |
-| at least once | after every open, once the OPEN group is committed, the host delivers again every outlet of the last committed step group (the last group with any EVENT or RECEIVED record). Fail-stop guarantees that no earlier group can hold undelivered outlets: a group's delivery ends before the next group is built (ruling C3, R3) |
-| duplicates | identified by (system, `head->seq`); consumers drop them. host.md says what each driver does with one |
-| inside `deliver` | `evhost_push` is allowed; `evhost_run` is `EVHOST_ARG` |
+| at least once | after every open, once the OPEN group is committed, the host delivers again, with `again` true, every outlet of the last committed step group (the last group after the imported range with any EVENT or RECEIVED record). Only kinds that are outlets both in the OPEN in force when that group was written and in this build are delivered again, plus `rt.step_refused` (R2-12). Fail-stop guarantees that no earlier group can hold undelivered outlets: a group's delivery ends before the next group is built (ruling C3, R3) |
+| redelivered effects | a delivery with `again` true may already have been acted on by a process that died. A driver never performs an effect request delivered again: it pushes the effect's unknown-outcome result (ruling J10, M2), and the module that asked decides from that. Only replies and other harmless outlets may be acted on again |
+| time | a delivered or redelivered outlet carries its stored `time_us`; redelivery stamps nothing |
+| duplicates | identified by (system, `head.seq`); consumers that keep memory drop them. host.md says what each driver does with one |
+| inside `deliver` | `evhost_push` is allowed; `evhost_run` is `EVHOST_ARG`; `evhost_close` does nothing. A driver stops the host by returning false |
+| restarts | `deliver` returning false, or the refusal limit, closes the host. Each restart appends an OPEN group and a start group, so a supervisor that restarts at once can grow the file without bound; it backs off (doubling from one second, for example) and reports. The open sequence is exempt from the free-space marks, so only the back-off bounds this growth |
 
 ### 9.4 Refusals
 
@@ -3278,36 +3529,41 @@ A step that breaks a declaration is refused (section 3.8). The record:
 
 | Field | Value |
 |---|---|
-| head | `seq` = input `seq + 1`, `cause` = input `seq`, `time_us` = the step's time |
-| `at_seq` | `seq` of the record being handled when the refusal happened (the input's for a check at return of the input's handler) |
+| head | `seq` = input `seq + 1`, `cause` = input `seq`, `time_us` = the step's stamp (for a routed input, its origin's) |
+| `at_seq` | `seq` of the record being handled when the refusal happened (the input's for a check at return of the input's handler; the input's for a broken seal found at step end) |
 | `origin_seq`, `origin_system` | from the RECEIVED input's origin; 0 for a driver input or `rt.started` |
-| `reason` | the `ev_refusal`, 1 to 8 |
+| `reason` | the `ev_refusal`, 1 to 9 |
 | `module` | the system-wide instance number, or `EV_NO_INSTANCE` |
 | `kind`, `emit_kind` | the kind being handled; the kind the instance tried to emit, or `EV_NO_KIND` |
 
 | Rule | How |
 |---|---|
-| never silent (E1, R12) | `rt.step_refused` is an outlet of every system. For a routed input it is also routed back: the origin system's link cursor takes it as a RECEIVED record, which is an outlet there too |
+| never silent (E1, R12) | `rt.step_refused` is an outlet of every system. For a routed input it is also routed back: the origin system's link cursor takes it as a RECEIVED record, which is an outlet there too and keeps the stamp |
 | refold before delivery (E2) | the refused system's states are cleared (initial content or zeroes) and every record of the system from byte 64 to the synced end is folded, with the layout check only, through the spare window; only then are outlets delivered, so `deliver` never sees a half-folded state |
 | bounded cost (E3) | a refusal is a defect, not a normal path. The host counts refusals since open and closes itself at `refusal_limit`. One refold costs a pass over the file; it is measured in the exit check and recorded. Snapshots would bound it; they are not in this wave |
-| the input counts | the input of a refused step is stored and folded like any input, because recovery folds every stored record. A module that must forget it folds `rt.step_refused` and keys its state by `cause` |
+| the input counts | the input of a refused step is stored and folded like any input, because recovery folds every stored record. A module that must forget it folds `rt.step_refused`: in the refused system it keys its state by the record's `cause` (the input's `seq`); in the origin system, where the refusal arrives as a RECEIVED record with `cause` 0, by `origin_seq` (R2-13) |
 
 ### 9.5 The open sequence
 
 1. Arguments, sizes and alignment (`EVHOST_ARG`, `EVHOST_MEMORY`).
 2. The lock, one attempt (`EVHOST_LOCKED`).
-3. `evplan_build` and `evbound_check` in strict mode (`EVHOST_WIRING`).
-4. `rawfile_open` with the recovery visit of section 10.1, creating the file with `group_max = group_bytes` when
-   it is missing. The group area is the walk's buffer; a file whose `group_max` is above `group_bytes` makes
-   `rawfile_open` return `RAWFILE_ARG`, which the host reports as `EVHOST_GROUP`.
+3. `evplan_build` in strict mode, the bound included (`EVHOST_WIRING`).
+4. `rawfile_open` with the recovery visit of section 10.1, creating the file with `group_max = group_bytes` and a
+   file value from `random` when it is missing. A poisoned guard or a poison mark is `EVHOST_POISONED`. The group
+   area is the walk's buffer; a file whose `group_max` is above `group_bytes` makes `rawfile_open` return
+   `RAWFILE_ARG`, which the host reports as `EVHOST_GROUP`.
 5. The group limit (`EVHOST_GROUP`).
-6. `evlink_begin`: new routes, new targets, backfill (`EVHOST_LINKS`); the start number grows by 1.
+6. `evlink_begin`: an unfinished import, new routes, new targets, backfill (`EVHOST_LINKS`); the start number
+   grows by 1.
 7. The OPEN group: one OPEN record with `evlink_body`, committed with two syncs.
-8. Redelivery: a cursor over the last step group found by the walk delivers its outlets again, in file order.
-9. The start group: one `rt.started` step per system, in index order, payload `{starts}`, time from the wall
+8. Redelivery: a cursor over the last step group found by the walk (`evlink_last_step_group`, never inside the
+   imported range) delivers again, with `again` true, each record whose kind passes `evlink_prior_outlet` and this
+   build's `EVPLAN_OUTLET` flag, in file order.
+9. The start group: one `rt.started` step per system, in index order, payload `{starts}`, stamped from the wall
    clock; groups close as in 9.1 when the next would not fit; each is committed, a refused system refolded, its
    outlets delivered and its refusals counted.
-10. The free-space check; the host is open.
+10. The free-space reading for `report.free_bytes` and the first push check; the host is open, every system's
+    next source is the inbox. Steps 4 to 9 never check the marks (ruling M6).
 
 ## 10. Replay
 
@@ -3317,29 +3573,33 @@ The visit of step 4 above, per record:
 
 | Record | Action |
 |---|---|
-| OPEN | `evlink_apply`: systems and catalog identities (8.5), start number, link positions, route start offsets |
-| IMPORT | `evlink_apply`: the end of the imported range; refused after an OPEN or a second time |
-| EVENT, RECEIVED of system S | S must be a system of the build (`EVHOST_SYSTEMS`); the kind must have an entry in S and pass `evcat_layout` (`EVHOST_SEQUENCE`); `seq` must be S's next number (`EVHOST_SEQUENCE`); fold it with `evstep_fold`; for RECEIVED, `evlink_apply` moves S's link position; the record's group becomes the last step group |
+| OPEN | `evlink_apply`: systems and catalog identities (8.5), start number, link positions, route table, outlet sets |
+| IMPORT | `evlink_apply`: a begun mark must be the first record; an ended mark sets `import_end`; anything else is out of order (`EVHOST_LINKS`) |
+| EVENT, RECEIVED of system S | S must be a system of the build (`EVHOST_SYSTEMS`); the kind must have an entry in S and pass `evcat_layout` (`EVHOST_SEQUENCE`); `seq` must be S's next number (`EVHOST_SEQUENCE`); fold it with `evstep_fold`; for RECEIVED, `evlink_apply` moves S's link position; after `import_end`, the record's group becomes the last step group |
 
-No handler runs, and no value check runs (decision 23): a range tightened since the file was written never stops
-a start. A refused step is recovered the same way: its input and its `rt.step_refused` are folded like any other
-record, so the state equals that of a host that never ran the refused part. The refold after a refusal in
-`evhost_run` is the same fold for one system, after clearing its states.
+Nothing checks `time_us`: it may be unknown, and it need not grow (decision 10). No handler runs, and no value
+check runs (decision 23): ranges only widen, and a stored value outside today's range reaches folds, which check
+bounds in code (decision 47). A refused step is recovered the same way: its input and its `rt.step_refused` are
+folded like any other record, so the state equals that of a host that never ran the refused part. The refold after
+a refusal in `evhost_run` is the same fold for one system, after clearing its states. After the walk,
+`evlink_begin` refuses a begun import without an ended mark.
 
 ### 10.2 Verification replay (`evreplay_run`)
 
-`evreplay` opens the file with `read_only`, builds a plan of its own in strict mode, runs `evbound_check`, and
-replays inside the visit, with `evlink` in replay mode:
+`evreplay` opens the file with `read_only`, builds a plan of its own in strict mode (the bound included), and
+replays inside the visit, with `evlink` in replay mode, whose model routes come from the OPEN records (R2-12):
 
 1. A record inside the imported range is checked (layout, `seq`) and folded; nothing is re-run and no link is
-   checked. With `fold_only`, every record is treated so.
+   checked. With `fold_only`, every record is treated so. A begun mark without an ended mark is `EVREPLAY_IMPORT`
+   unless `fold_only`.
 2. Outside a step, a record must start one: an EVENT with `cause` 0 (a driver input or `rt.started`) or a
    RECEIVED. OPEN records are checked by `evlink_apply` (8.5, and that no stored position skips a routed record)
    and skipped. Anything else is `EVREPLAY_ORPHAN`.
 3. A RECEIVED input is first checked against the model cursor of its system (decision 36): it must be the next
-   record routed into the system after the cursor, by origin system, `seq` and offset; its kind must be the route's
-   target kind; its payload must equal the origin's byte for byte; and the origin must lie in an earlier group
-   (`EVREPLAY_LINK`).
+   record routed into the system after the cursor, by the routes of the OPEN in force, by origin system, `seq` and
+   offset; its kind must be the route's target kind; its `len`, `time_us` and payload must equal the origin's byte
+   for byte; and the origin must lie in an earlier group (`EVREPLAY_LINK`). The cursor compares a record with its
+   own origin only; it never compares stamps of different records, so streams whose time goes back pass.
 4. `evstep_run` runs on replay's own area with the stored input: same system, kind, payload, `seq`, `time_us`
    and origin, `stored` set (no value check on the input), `check_states` set.
 5. The produced records must equal the stored ones byte for byte, compared as the visit delivers them: frames,
@@ -3352,27 +3612,32 @@ replays inside the visit, with `evlink` in replay mode:
 
 Because each step's state is the fold of all earlier records, a replay that ends `EVREPLAY_SAME` also proves that
 the folded states equal those recovery builds; the exit tests compare them anyway. A torn tail is reported
-(`torn_bytes`) and not replayed. A range tightened since a record was sealed makes the re-run refuse where the live
-run did not: replay then reports `EVREPLAY_DIFFERENT`, which is right, since the current code would not produce
-that file.
+(`torn_bytes`) and not replayed. Ranges never tighten (decision 23), so the re-run's value checks on emitted
+records refuse only where the code changed; then replay reports `EVREPLAY_DIFFERENT`, which is right, since the
+current code would not produce that file.
 
 ### 10.3 The imported range
 
-A converted file (port.md, phase 5) begins with groups the converter writes through `rawfile`, followed by one
-group holding only an IMPORT record. Rules:
+A converted file (port.md, phase 5) begins with a group holding only a begun IMPORT mark, then the groups the
+converter writes through `rawfile`, then one group holding only an ended IMPORT mark (8.3, ruling M5). The
+converter runs `evcat_layout` and `evcat_values` on every record it writes and stops on a failure (ruling M3): a
+value today's ranges refuse is converted by a rule in port.md or reported, never written as it is. It sets each
+head's `time_us` from the old record's stamp (ruling N1). Rules:
 
 | Rule | Where checked |
 |---|---|
-| at most one IMPORT; none after an OPEN | recovery and replay (`EVHOST_LINKS`, `EVREPLAY_SEQUENCE`) |
-| `seq` numbers in the range start at 1 per system and are contiguous; the IMPORT body's last `seq` of each system equals the last one stored | recovery (`EVHOST_SEQUENCE`), replay |
+| a begun mark first, one ended mark after it, no OPEN between, neither twice | recovery (`EVHOST_LINKS`), replay (`EVREPLAY_SEQUENCE`) |
+| a begun mark without an ended mark: no host may open the file | recovery (`EVHOST_LINKS`, `EVLINK_IMPORT`), replay (`EVREPLAY_IMPORT` unless `fold_only`) |
+| `seq` numbers in the range start at 1 per system and are contiguous; the ended mark's last `seq` of each system equals the last one stored | recovery (`EVHOST_SEQUENCE`), replay |
 | every record passes `evcat_layout` and has an entry in its system | recovery, replay |
-| `cause` may be anything, including 0 and the `seq` of an `imported_call` event; `time_us` need not increase | nothing checks them |
+| every record passes `evcat_values` when written | the converter |
+| `cause` may be anything, including 0 and the `seq` of an `imported_call` event; `time_us` is the old stamp and need not increase | nothing checks them |
 | RECEIVED records may appear; the converter writes each in a group after its origin | not checked inside the range |
-| links never deliver a record of the range | the first OPEN after it marks every route and target new, so they start at the end; a backfill route starts after the IMPORT record |
+| links never deliver a record of the range | the first OPEN after it marks every route and target new, so they start at the end; a backfill route starts after the ended mark |
+| nothing of the range is ever redelivered | the last step group is searched only after `import_end` (`evlink_last_step_group`), and OPEN and IMPORT groups are never step groups |
 
 Recovery folds the range like any part of the file. Verification replay folds it and re-runs nothing in it
-(`report.imported` counts it), then replays everything after it. Without an IMPORT record the whole file is
-replayed.
+(`report.imported` counts it), then replays everything after it. Without IMPORT marks the whole file is replayed.
 
 ## 11. Phase 1 exit check
 
@@ -3384,31 +3649,46 @@ The scenario: 64 asks. A fixed prefix of 16 reaches every outcome: requests 0 to
 sixth passes 5,000: outcome 2, full); request 6 has counter 0 and request 7 amount 1,500 (outcome 4, rejected);
 requests 8 and 9 name counters 66 and 70 (outcome 3, unknown); requests 0, 1 and 2 are asked again (outcome 5,
 duplicate); requests 10 to 12 are ordinary. 48 more come from a seeded `simrng` (seed 11): requests 13 to 60,
-counters 1 to 70, amounts −900 to 900, labels of 0 to 32 bytes. Group 128 KiB, window 72 KiB, `group_steps` 8,
-`refusal_limit` 8, `reserve_bytes` the floor. The harness is the driver: it pushes asks, runs the host until idle,
-advances the clock 1 ms per run call, and records every delivered outlet. Each test must finish within the
+counters 1 to 70, amounts −900 to 900, labels of 0 to 32 bytes. Group 128 KiB, window 72 KiB, block 4 KiB,
+`group_steps` 8, `refusal_limit` 8, `reserve_bytes` the drain bound 349,184 (section 8.7: `S` 198,832, `P`
+548,016), file value from `simrng` seed 5. The harness is the driver: it pushes asks, runs the host until idle,
+advances the clock 1 ms per run call, and records every delivered outlet with its `again` flag. It also stands in
+for an effect driver: it treats each `desk.answer` it receives as an effect request, counts an effect for it when
+`again` is false, and when `again` is true counts nothing and records an unknown outcome instead (ruling J10). Each
+ask is identified by the `seq` of its `desk.ask` record; an answer is matched to its ask by following `cause` back
+through the step to that record (the answer's `cause` is either the `desk.ask` itself or a RECEIVED `counts.added`
+or `counts.refused`, whose origin's `cause` chain leads to the `counts.add` that the ask's step emitted). No test
+compares the `time_us` of two different records except to require equality inside one step or across a route
+(decision 10). Each test must finish within the
 10-second ctest limit; the scenario size is chosen for that and may be lowered only by the lead.
 
 | Test | What it proves |
 |---|---|
-| `demo_run_answers_every_ask` | every request has at least one delivered `desk.answer` and exactly one `desk.answer` record in the file; outcomes and totals equal a model computed in the test; every outcome 1 to 5 occurs; `desk.book` and `counts.totals` equal the model |
+| `demo_run_answers_every_ask` | every ask (each `desk.ask` record, so requests 0, 1 and 2 count twice) has exactly one `desk.answer` record matched to it by `cause` and at least one delivered answer; outcomes and totals equal a model computed in the test; every outcome 1 to 5 occurs; `desk.book` and `counts.totals` equal the model (R2-8) |
+| `routed_steps_carry_the_origin_stamp` | every RECEIVED record and every record of its step carry the `time_us` of the origin record, and so every `desk.answer` of outcome 1 to 3 carries its ask's stamp although the clock moved on; tally's stream holds a stamp lower than an earlier one at least once, and recovery and replay accept it (ruling N1) |
 | `answers_leave_only_after_their_commit_sync` | at each `deliver` call, `simfs_fsyncs` has grown by 2 since the group's commit began, and the answer's record lies below `evhost_synced_end` |
 | `cross_system_delivery_is_exactly_once` | walking the file in the test: every RECEIVED names the next routed record of its target by system, `seq` and offset, through the right route, with an equal payload and an origin in an earlier group; no routed record is left undelivered; `evreplay_run` agrees (`EVREPLAY_SAME`, `pending` 0) |
 | `recovery_matches_live_state` | after the run the test copies every state, closes the host, opens a new one on the same simfs: byte-equal states and equal next numbers |
-| `crash_at_every_write_point_recovers` | let K be `simfs_steps` of a clean run. For k = 1..K: a fresh simfs, `SIMFS_FAULT_CRASH` k, run until the host fails; reopen gives `EVHOST_OK`; `evreplay_run` gives `EVREPLAY_SAME` and states equal to the reopened host's; the harness pushes again every request that has no delivered answer and is not marked seen in `desk.book`, and runs to idle. Then every request has at least one delivered `desk.answer` over both runs, the file has exactly one `desk.answer` record per request, and the final `counts.totals` equals the clean run's |
-| `torn_group_at_every_byte_recovers` | for each of the first four step groups of the clean run, every `j` from 0 to the records' size, and every `j` from 0 to 31 on its COMMIT: `SIMFS_FAULT_TORN_APPEND` `j`; reopen cuts the uncommitted group, replay is `EVREPLAY_SAME`, the continuation ends as above |
+| `crash_at_every_write_point_recovers` | let K be `simfs_steps` of a clean run. For k = 1..K: a fresh simfs, `SIMFS_FAULT_DIE` k, run until the host fails, then `simfs_revive` and a new host with a fresh guard (a new process): reopen gives `EVHOST_OK`; `evreplay_run` gives `EVREPLAY_SAME` and states equal to the reopened host's; the harness pushes again every ask that has no delivered answer and whose request is not marked seen in `desk.book`, and runs to idle. Then every ask has at least one delivered answer over both runs and exactly one `desk.answer` record matched to it by `cause`, and the final `counts.totals` equals the clean run's (ruling M4, R2-8) |
+| `redelivered_effect_is_not_performed` | for every k from 1 to K: DIE k, revive, reopen, run to idle, with the harness counting effects over both processes. No `desk.answer` is counted as an effect twice, and every answer delivered again arrives with `again` true and is recorded as an unknown outcome. The k of the first file step after a group's delivery is the case of R2-2: that group is delivered, then redelivered at open (ruling M2) |
+| `torn_group_at_every_byte_recovers` | for each of the first four step groups of the clean run, every `j` from 0 to the records' size, and every `j` from 0 to 39 on its COMMIT: `SIMFS_FAULT_TORN_APPEND` `j` with `DIE` on the truncate that follows; revive; reopen cuts the uncommitted group, replay is `EVREPLAY_SAME`, the continuation ends as above |
 | `sync_failure_stops_host_and_recovers` | `SIMFS_FAULT_FSYNC_IO` on the records' fsync, then in a second run on the COMMIT's fsync: `evhost_run` returns `EVHOST_IO`, push returns `EVHOST_NOT_OPEN`, `evhost_state` is NULL, no outlet of that group was delivered, the file is back at the synced end, reopen recovers |
-| `failed_truncate_refuses_reopen` | `TORN_APPEND` on the records and `FSYNC_IO` on the truncate: `EVHOST_IO`, then `evhost_open` with the same guard is `EVHOST_POISONED`; a fresh guard (a new process) opens and cuts |
+| `failed_truncate_refuses_reopen` | `TORN_APPEND` on the records and `FSYNC_IO` on the truncate: `EVHOST_IO`; then `evhost_open` is `EVHOST_POISONED` with the same guard and with a fresh guard (the mark on disk, R2-10); `evreplay_run` still verifies the file; after `rawfile_unpoison` a fresh guard opens and cuts |
 | `full_disk_stops_host_and_recovers` | `SIMFS_FAULT_NO_SPACE`: `EVHOST_NO_SPACE`, then as above with a larger limit |
-| `free_space_reserve_refuses_pushes` | a space limit that leaves less than `reserve_bytes`: pushes are `EVHOST_FULL` while routed steps still run; raising the limit lets pushes through; a restart at the low limit still opens |
+| `free_space_marks_hold` | a `NO_SPACE` limit leaving free space between `S` and `P`: pushes are `EVHOST_FULL` while queued asks and routed records still run; then a limit leaving less than `S`: `evhost_run` is `EVHOST_LOW_SPACE` with asks queued and routed records pending, nothing is written, the host stays open; a close and a restart at that limit open (`EVHOST_OK`, the OPEN and start groups fit in `F`); raising the limit lets everything drain (ruling M6) |
+| `link_and_inbox_alternate` | kiosk with 20 asks queued while 20 routed `counts.added` records are pending: kiosk's steps alternate between RECEIVED and `desk.ask` inputs, starting with an ask after open, until one source is empty (ruling M7) |
+| `unfinished_import_is_refused` | a file with a begun mark and two converted groups but no ended mark: `evhost_open` is `EVHOST_LINKS` (`EVLINK_IMPORT`), the file unchanged; `evreplay_run` is `EVREPLAY_IMPORT`, and with `fold_only` it folds (ruling M5) |
+| `raw_write_into_handled_record_is_refused` | a variant whose test-only counter writes through a const-dropping cast into the `counts.add` it handles: the step is refused with reason 9 (`EV_REFUSED_SEAL_BROKEN`), the file stays valid and reopens (R2-11) |
 | `second_writer_is_refused` | a second host with the same lock key while the first is open: `EVHOST_LOCKED`, the file unchanged |
 | `replay_of_clean_run_is_same` | `EVREPLAY_SAME`, steps equal the number of inputs (asks, routed records, `rt.started`), states equal the host's |
 | `replay_finds_changed_handler` | an application variant whose tally uses a test-only counter that adds `amount + 1`: `EVREPLAY_DIFFERENT`, system tally, the offset of the first `counts.added` record whose total differs |
 | `refused_step_is_stored_routed_back_and_replayed` | a variant whose test-only counter emits an undeclared kind for counter 7: tally's file part holds the routed input and `rt.step_refused` (reason 1, `cause` the input's `seq`, origin kiosk); kiosk receives it as a RECEIVED record; both are delivered as outlets; inside `deliver` tally's states already equal a fresh refold; replay is `EVREPLAY_SAME` |
 | `refusal_limit_stops_host` | the same variant with `refusal_limit` 2 and three asks on counter 7: `EVHOST_REFUSALS` after the group holding the second refusal is delivered |
 | `every_start_is_announced_by_both_instances` | after the clean run `desk.roster` counts one `roll.present` from each system; after two more opens, each run to idle, three from each; the two instances' payloads differ only in `system` and the label |
-| `outlets_of_last_group_are_delivered_again` | close after a run; reopen: `report.redelivered` equals the outlets of the last step group, each with the same (system, `seq`) as before |
-| `converted_prefix_replays` | a file written by the test through `rawfile`: an imported range of asks, routed records and answers with arbitrary causes, then IMPORT; a host opens it, runs the scenario's last 16 asks; replay is `EVREPLAY_SAME` with `imported` equal to the range's records, and no imported record was delivered by a link |
+| `outlets_of_last_group_are_delivered_again` | close after a run; reopen: `report.redelivered` equals the outlets of the last step group, each with the same (system, `seq`, `time_us`) as before and `again` true |
+| `outlet_set_of_the_file_limits_redelivery` | a variant build that adds `desk.waiting` as an outlet: its first open redelivers no `desk.waiting` record of a group written by the old build (R2-12) |
+| `removed_route_still_replays` | a file written with the demo's four routes, replayed by a variant without the `roll.present` route: `EVREPLAY_SAME` (R2-12) |
+| `converted_prefix_replays` | a file written by the test through `rawfile`: a begun mark, an imported range of asks, routed records and answers with arbitrary causes and stamps that go back in time, then an ended mark; a host opens it, redelivers nothing (`report.redelivered` 0), runs the scenario's last 16 asks; replay is `EVREPLAY_SAME` with `imported` equal to the range's records, and no imported record was delivered by a link |
 
 Measurements, written down by the lead in `plan/wave5/decisions.md` with the machine and the date:
 
@@ -3416,7 +3696,7 @@ Measurements, written down by the lead in `plan/wave5/decisions.md` with the mac
 |---|---|---|
 | `demo_perf` (`c_perf`, sizes 1,000 and 4,000 asks, seed 1) | `perf_run` opens a fresh host on a fresh simfs in static storage, pushes `n` asks, runs to idle and returns a digest of the states | instructions per stored record at both sizes (the ratio shows linearity); `wall_ns_median` as a cross-check only |
 | `demo_bench <directory> <asks> <group_steps>` (`c_binary`) | on `lib/io/posix_fs` and `lib/io/posix_clock`; 100,000 asks; `group_steps` 1 and 64; three runs each, median | one JSON line: asks, records, bytes, groups, fsyncs, seconds, nanoseconds per record, records per second |
-| `demo_bench --sync-probe <directory>` | 1,000 `append_sync` calls of 4 KiB and 1,000 of 32 bytes, alternating | median microseconds of each: the second size is the cost of the COMMIT's own sync (ruling C1) |
+| `demo_bench --sync-probe <directory>` | 1,000 `append_sync` calls of 4 KiB and 1,000 of 40 bytes, alternating | median microseconds of each: the second size is the cost of the COMMIT's own sync (ruling C1) |
 | `demo_bench --refold <directory> <asks>` | `asks` asks, then one refusing ask through the test-only variant | nanoseconds of the refold, bytes refolded, nanoseconds per MiB (ruling E3) |
 
 Nanoseconds per event is the run's monotonic time divided by the records stored (inputs, cascade, RECEIVED and
@@ -3436,7 +3716,9 @@ Names are exact; "§" points into this file only for detail.
 | Item | Exact form | Limits and rules |
 |---|---|---|
 | contract header | `lib/rt/evcontract/evcontract.h`, frozen when T510 merges | nothing else may change it |
-| event head | `ev_head {uint32_t len; uint16_t kind; uint16_t reserved; uint64_t seq; uint64_t cause; int64_t time_us;}`, 32 bytes | `time_us` is `INT64_MIN` when unknown (`ev_time_known`), not necessarily increasing |
+| event head | `ev_head {uint32_t len; uint16_t kind; uint16_t reserved; uint64_t seq; uint64_t cause; int64_t time_us;}`, 32 bytes | `time_us` is `INT64_MIN` when unknown (`ev_time_known`) |
+| time | one stamp per step, on every record of the step. A driver input's step and `rt.started` read the wall clock; a step started by a routed record carries that record's stamp from its origin, so a call keeps its admission time through every system; a routed-back `rt.step_refused` keeps the stamp too; a redelivered outlet carries its stored stamp; an imported record carries its old stamp (ruling N1) | not monotonic within a stream; nothing may assume it is |
+| bounds | a value a handler or fold uses as an index, a size or a count is checked in code; a stored, routed or imported record gets the layout check only (decision 47) | ranges only widen (lock range lines); tightening needs a new entry |
 | handler | `void <module>_on_<event>(const ev_view *view, const ev_head *head, const <entry> *event, ev_out *out)`; `event` is a local copy | four parameters; nothing kept after return |
 | typed fold | `void <module>_<selector>_on_<event>(<state type> *state, const ev_head *head, const <entry> *event)`, plus `ev_bytes tail` for a tail entry | |
 | reading | `ev_view_state(view, index, bytes)` (through glue accessors), `ev_view_tail(view, &bytes)` | tails are bytes; tail records are copied out with `memcpy` |
@@ -3455,12 +3737,16 @@ Names are exact; "§" points into this file only for detail.
 | system-scope selectors | `ev_system.shared`, modules at `systems/<S>/shared/<module>`, names `<system>.<word>` | fold-only, external kinds only, readable by every subsystem of S; at most 8 per system |
 | states | one object per instance of the module's state struct, declared in the system declaration | at most 64 MiB per instance; the runtime uses `memcpy`/`memset` only |
 | routes | `ev_route {from, from_kind, to, to_kind, entry, backfill}` | one-to-one, one-to-many, many-to-one; at most 256; §6.4 |
-| driver input | `evhost_push(evhost *, const evhost_input *)` with `evhost_input {uint16_t system; uint16_t kind; uint32_t len; const void *payload;}` | results `OK`, `NOT_OPEN`, `ARG`, `NOT_INPUT`, `INVALID`, `FULL` (inbox full or free space below the reserve); no sequence number; allowed inside `deliver` |
+| driver input | `evhost_push(evhost *, const evhost_input *)` with `evhost_input {uint16_t system; uint16_t kind; uint32_t len; const void *payload;}` | results `OK`, `NOT_OPEN`, `ARG`, `NOT_INPUT`, `INVALID`, `FULL` (inbox full or free space below the push mark `P`); no sequence number; allowed inside `deliver` |
 | count of starts | `uint64_t evhost_starts(const evhost *)` | 1 on a new file's first open; a connection id can be (starts, counter) |
-| outlets | `bool deliver(void *context, uint16_t system, const ev_head *head, const unsigned char *payload)` in `evhost_outlet` | declared outlets (`ev_system.outlets`) and `rt.step_refused`; after the COMMIT sync; file order; at least once (the last step group again after every open); duplicates by (system, `head->seq`); false closes the host |
-| host calls | `evhost_memory_bytes`, `evhost_open`, `evhost_push`, `evhost_run`, `evhost_close`, `evhost_is_open`, `evhost_starts`, `evhost_next_seq`, `evhost_synced_end`, `evhost_selector`, `evhost_state` | `evhost_run` builds one group; `EVHOST_IDLE` when nothing ran |
-| configuration | `evhost_config` (§3.10): files, file name, `ports_lock_t` lock and key, wall clock, outlet, guard, plan tables, memory, scratch, group bytes, window bytes, group steps, refusal limit, free-space reserve, `check_states` | a `ports_lock_t` adapter for `lib/io` is host.md's to write |
-| input order | §9.1 table | nothing more may be assumed |
+| outlets | `bool deliver(void *context, const evhost_delivery *delivery)` in `evhost_outlet`, with `evhost_delivery {uint16_t system; bool again; ev_head head; const unsigned char *payload;}` | declared outlets (`ev_system.outlets`) and `rt.step_refused`; after the COMMIT sync; file order; at least once (the last step group again after every open, `again` true, only kinds that were outlets when it was written and still are); duplicates by (system, `head.seq`); false closes the host; `evhost_close` inside `deliver` does nothing |
+| redelivered effects | a delivery with `again` true that requests an effect is never performed: the driver pushes that effect's unknown-outcome result (ruling J10, M2) | only replies and other harmless outlets may be acted on again |
+| restarts | every open appends an OPEN group and a start group | a supervisor backs off after `EVHOST_OUTLET` or `EVHOST_REFUSALS` |
+| host calls | `evhost_memory_bytes`, `evhost_open`, `evhost_push`, `evhost_run`, `evhost_close`, `evhost_is_open`, `evhost_starts`, `evhost_next_seq`, `evhost_synced_end`, `evhost_selector`, `evhost_state` | `evhost_run` builds one group; `EVHOST_IDLE` when nothing ran; `EVHOST_LOW_SPACE` when work is ready but free space is below the step mark `S` (the host stays open; retry later) |
+| configuration | `evhost_config` (§3.10): files, file name, `ports_lock_t` lock and key, wall clock, `ports_random_t` (the file value at creation), outlet, guard, plan tables, memory, scratch, group bytes, window bytes, block bytes, group steps, refusal limit, push reserve, `check_states` | a `ports_lock_t` adapter for `lib/io` is host.md's to write; `reserve_bytes` at least the largest `step_bytes`, recommended the inbox drain bound (§3.10, §8.7) |
+| poison | `<file>.poisoned` next to the file after a failed sync and a failed truncate; every writable open is `EVHOST_POISONED` until the host binary's operator command calls `rawfile_unpoison` | the command's rule: only after a reboot or an `evreplay_run` that returned `EVREPLAY_SAME`; the file name is at most 55 bytes |
+| input order | §9.1 table: round robin over systems; a system with both ready alternates link and inbox, starting with the inbox after open (ruling M7) | nothing more may be assumed; a port step "copied before the next tick" is no longer guaranteed when routed records are pending |
+| imports | a host never opens a file with a begun IMPORT mark and no ended mark (`EVHOST_LINKS`); nothing of an imported range is redelivered or routed | §10.3 |
 | ticks | a clock tick is an ordinary driver input of the systems that declare it (ruling G10) | stored like every input |
 | limits | 16 systems; 5 subsystems; 20 instances per subsystem, generic ones included; 64 handler rows, 8 selectors, 16 reads, 64 slots per module; 16 emits per row; 64 folds per selector; step ≤ 16 MiB; inbox ≤ 64 MiB | |
 | paths | `systems/<system>/<subsystem>/<module>`, `apps/<application>/`, `lib/mod/`, `lib/drv/`, `lib/edge/`, `lib/view/`; modules may use `lib/view` and library catalogs | §7.4 |
@@ -3475,10 +3761,11 @@ Names are exact; "§" points into this file only for detail.
 | R3 delivery | a RECEIVED record in the target stream (§8.2) holding the origin system, `seq` and offset; order as in §9.1; a delivery is always in a later group than its origin, so the converter writes deliveries in a following group |
 | R4 read rule | a handler sees state before its event; the cascade is breadth first |
 | R5 start event | `rt.started`, payload `starts`; a sync state that "folds only events since the last start" folds `rt.started` and resets |
-| R6 offline file access | `rawfile_open` with `read_only` and a visit reads committed groups only (the lake writer, dumps); `rawfile_open`, `rawfile_put_event`, `rawfile_seal`, `rawfile_put_body` and `rawfile_commit` write a new file (the converter) |
+| R6 offline file access | `rawfile_open` with `read_only` and a visit reads committed groups only (the lake writer, dumps; a read-only open is not stopped by a poison mark); `rawfile_open` with a `ports_random_t`, `rawfile_put_event`, `rawfile_seal`, `rawfile_put_body` and `rawfile_commit` write a new file (the converter). A tool that copies raw file bytes never copies them into an event: the header's file value must stay out of every payload |
 | R7 projections | `evreplay_run` with `fold_only`, then `evreplay_selector` and `evreplay_state` |
-| R8 numbers and time | `seq` from 1 per system, contiguous; `time_us` need not increase; inside the imported range `cause` may be anything, 0 included; after it, `cause` 0 means an input |
-| converted files | the imported range of §10.3: groups written by the converter, then one IMPORT group; replay folds the range and re-runs nothing in it; links never deliver it |
+| R8 numbers and time | `seq` from 1 per system, contiguous; `time_us` is the step's stamp, which a routed step takes from its origin, so it is not monotonic within a stream (ruling N1): the head carries "when this call was admitted", and a payload keeps a time field only where the time is data; inside the imported range `cause` may be anything, 0 included; after it, `cause` 0 means an input |
+| converted files | the imported range of §10.3: a group with a begun IMPORT mark first, then the converted groups, then a group with the ended mark; a host refuses a file whose import did not end; the converter runs `evcat_layout` and `evcat_values` on every record it writes and sets each head's `time_us` from the old record's stamp; replay folds the range and re-runs nothing in it; links never deliver it and nothing in it is redelivered |
+| ranges | each field's range is in its lock line and may only widen (`evlock.py grows`); a ported module bounds-checks in code every value it uses as an index, a size or a count, and its fuzz target feeds stored payloads to folds and handlers (decision 47) |
 | `imported_call` | must be an entry of a subsystem catalog, named `<subsystem>.imported_call` |
 | R9 parse budget | no larger budget: a step is at most 16 MiB and a call emits at most 64 of a kind; a large answer is parsed as a walk of bounded steps (ruling G11) |
 | R10 clock | ticks are ordinary inputs pushed by the clock driver (ruling G10) |
@@ -3492,82 +3779,135 @@ Every task: one worktree `/data/simple-wt/<T>`, branch `task/<T>`, the rules of 
 style rules (`tasks/STYLE.md` in the private repository), a `README.md` per module with the contract tables of
 this file, every public behaviour tested by a test named after it, both modes, `tools/wave5-check.sh` clean once
 T522 is merged. Headers of section 3 are copied exactly; a task that finds one wrong stops and reports. One task
-holds one module; a task may also hold the one catalog directory that module needs (ruling H4, as read in open
-question 2). "Opus" marks the stronger model; the reason is given where ruling H5 applies.
+holds one module; a task may also hold the one catalog directory that module needs (ruling H4, as ruling L
+accepts it). "Opus" marks the stronger model; the reason is given where ruling H5 applies.
 
 | Task | Paths | Depends on | Tests the implementer writes (by behaviour) | Done when | Model |
 |---|---|---|---|---|---|
 | T510 | `lib/rt/evcontract/` | — | head layout and offsets; each inline call reaches its function pointer; `ev_view_state` refuses an index past `read_count` and a wrong size; `ev_view_tail`; `ev_view_blob` NULL without a blob function; `ev_view_kind` past the slots; `ev_time_known` | header byte-identical to 3.1 | Sonnet |
-| T511 | `lib/rt/evdecl/` with `runtime.lock` | T510 | `rt.step_refused` and `rt.started` layouts; the runtime rows; every kind below `EV_NO_KIND`; overheads match 8.2 | header identical to 3.2; rows as 3.2 | Sonnet |
-| T512 | `lib/rt/evcat/` | T511 | one test per `evcat_rc`; both canonical vectors of 3.3; every lock of this file as a fixture (layouts copied into `tests/`); the runtime lock test; one test per `evcat_lock_rc` with its `expected`; each `evcat_validity`, both tail forms; wrap seeds (parts summing past 2^32, count × size past 2^32); unsigned bounds compared as unsigned; fuzz `evcat_lock_fuzz`, `evcat_layout_fuzz` | all vectors match; fuzzers clean | Opus: parsers (lock files, payload layouts) |
-| T513 | `lib/rt/rawfile/` | T510 | CRC vector; header and every record layout byte by byte; put, body, seal and parse with their caps; create, open, commit, cursor; the table of 8.9; fuzz `rawfile_open_fuzz`, `rawfile_parse_fuzz` | 8.9 complete | Opus: file format and parser |
-| T514 | `lib/rt/evwire/` | T512 | one fixture application per finding 1 to 21 that fails with exactly that finding, and a passing twin; the order (two faults, the first reported); bench mode skips strict-only findings; slot resolution order (bind, own, foreign); open slots; fan-in binds; library and generic names; finding names | every finding has a failing fixture and a passing twin | Opus: decides what wiring is allowed, the gate's judge in waiting |
-| T515 | `lib/rt/evplan/` | T514 | `evplan_need` exact for fixtures; build results; kind rows (order, flags, targets); relocation per instance and fan-in references; views (reads, slots, system, base); initial content copied, zero without; `clear_states` touches one system; `selector_named` with ambiguity; a failed build leaves accessors empty | all accessors tested | Sonnet |
-| T516 | `lib/rt/evbound/` | T515 | a three-kind cycle; the bound of a fan-out fixture exactly; routed +16; `rt.started`; routed refusal 96; budget finding with bytes and limit; inbox finding; bench mode checks cycles only; `evbound_step` | 7.2 complete | Sonnet |
-| T517 | `lib/rt/evstep/` | T513, T515 | input record bytes; FIFO of a fan-out cascade; a handler sees state before its event; folds after handlers; `seq` at return in commit order; `cause` and time; slot relocation at reserve; one test per `ev_refusal` with fixture modules, including a write after `ev_commit` and a state change; refusal record bytes; cut-back zeroes; scratch zeroed and sized; the tail set only during the call; `evstep_call`; `evstep_fold`; same input, same bytes; fuzz `evstep_input_fuzz` | 3.8 complete | Opus: the engine every module trusts to seal records |
-| T518 | `lib/rt/evlink/` | T513, T515 | OPEN body bytes; identity checks; route start offsets; new targets; backfill rules; position after RECEIVED; peek and take order across routes; many-to-one; routed refusal; replay mode: skipped, mismatch of origin, kind, payload, group; pending; fuzz on OPEN body decoding | 3.9 complete | Opus: file format |
-| T519 | `lib/rt/evhost/` | T516, T517, T518 | each `evhost_open` result; the open sequence of 9.5 step by step; lock; poison; group limit; push results; inbox wrap; the order of 9.1 (link before inbox, round robin, every close rule); outlets after the second sync; redelivery; `deliver` false; push inside `deliver`; run inside `deliver`; refold before delivery; refusal limit; free-space reserve; accessors after close; start group; time unknown when unsynced and on overflow; a route added later starts at the end; backfill into a new system; fixture systems live in `tests/` | 3.10 tested clause by clause | Opus |
-| T520 | `lib/rt/evreplay/` | T516, T517, T518 | same on a clean file; different (offset and byte); orphan; each link mismatch; refused steps replay the same; torn tail reported; the file is never written (`simfs_steps`); imported range folded and not re-run; IMPORT order; `fold_only` states; pending | 10.2, 10.3 complete | Opus |
-| T521 | `lib/rt/evtest/` | T516, T517 | open, fold, deliver, not handled, unknown kind, invalid, refusal, outputs replaced per deliver, re-parse of outputs, numbering, state by name, a subsystem too large for the bench | 3.12 complete | Sonnet |
-| T522 | `tools/evlock.py`, `tools/evborders.py`, `tools/evscopes.toml`, `tools/wave5-check.sh`, `tools/tests/` | — | Python `unittest` per finding of 7.3 and 7.4 on fixture trees under `tools/tests/fixtures/`; every hash vector and lock of this file computed from fixture struct text, the nested probe included | every finding has a fixture; the vectors match | Opus: parses C struct text and BUCK files |
+| T511 | `lib/rt/evdecl/` with `runtime.lock` | T510 | `rt.step_refused` and `rt.started` layouts; the runtime rows, `reason` bounded 1..9; `EV_REFUSED_SEAL_BROKEN` is 9; every kind below `EV_NO_KIND`; overheads match 8.2 | header identical to 3.2; rows and `runtime.lock` (with its range line) as 3.2 | Sonnet |
+| T512 | `lib/rt/evcat/` | T511 | one test per `evcat_rc`, a text tail without a part field among the `EVCAT_TAIL` cases; both canonical vectors of 3.3; ranges change no hash; every lock of this file, range lines included, as a fixture (layouts copied into `tests/`); the runtime lock test; one test per `evcat_lock_rc` with its `expected`, `EVCAT_LOCK_RANGE_CHANGED` for a changed, a missing and an extra range line; each `evcat_validity`, both tail forms; wrap seeds (parts summing past 2^32, count × size past 2^32); unsigned bounds compared as unsigned; fuzz `evcat_lock_fuzz`, `evcat_layout_fuzz` | all vectors and locks match; fuzzers clean | Opus: parsers (lock files, payload layouts) |
+| T513 | `lib/sim/simfs/` | — | `SIMFS_FAULT_DIE` k at every step of `replace`, `append_sync`, `truncate` and `remove` leaves the durable state that `CRASH` k leaves; after it every table call, reads and `free_bytes` included, returns `E_IO` with 0 steps and no effect; `simfs_revive` makes calls work again on the durable state and disarms every fault; `DIE` 2 after a `TORN_APPEND` keeps the torn bytes; every existing simfs test passes unchanged | the header documents DIE and revive in the style of its other faults; the old suite is untouched and green (ruling M4) | Sonnet: a small, fully specified addition to a simulation |
+| T514 | `lib/rt/rawfile/` | T510, T513 | CRC vector; header (file value at 24) and every record layout byte by byte, the 40-byte COMMIT; put, body, seal and parse with their caps; create with a `simrng` port, open, commit, cursor; the poison mark and `rawfile_unpoison`; read-only open of a marked file; the table of 8.9; fuzz `rawfile_open_fuzz`, `rawfile_parse_fuzz` | 8.9 complete, on DIE where it says DIE | Opus: file format and parser |
+| T515 | `lib/rt/evwire/` | T512 | one fixture application per finding 1 to 21 that fails with exactly that finding, and a passing twin, including a handled slot bound to another subsystem's kind (`slot-unresolved`, with a fold-only twin that passes) and a route into a kind nobody consumes (`event-without-subscriber`); the order (two faults, the first reported); bench mode skips strict-only findings; slot resolution order (bind, own, foreign); open slots; fan-in binds; library and generic names; finding names | every finding has a failing fixture and a passing twin | Opus: decides what wiring is allowed, the gate's judge in waiting |
+| T516 | `lib/rt/evplan/` (with the bound) | T515 | `evplan_need` exact for fixtures; build results; kind rows (order, flags, targets); relocation per instance and fan-in references; views (reads, slots, system, base); initial content copied, zero without; `clear_states` touches one system; `selector_named` with ambiguity; a failed build leaves accessors empty; a three-kind cycle; the bound of a fan-out fixture exactly; routed +16; `rt.started`; routed refusal 96; budget finding with bytes and limit; inbox finding; bench mode checks cycles only; `evplan_step_bound`; the demo's 7.2 figures | 3.6, 3.7 and 7.2 tested clause by clause | Sonnet |
+| T517 | `lib/rt/evstep/` | T514, T516 | input record bytes; FIFO of a fan-out cascade; a handler sees state before its event; folds after handlers; `seq` at return in commit order; `cause`; every record of a step carries the input's `time_us`, whatever it is; slot relocation at reserve; one test per `ev_refusal` with fixture modules, including a write after `ev_commit`, a state change, and a raw write into the handled record (`EV_REFUSED_SEAL_BROKEN`, input record rewritten); refusal record bytes; cut-back zeroes; scratch zeroed and sized; the tail set only during the call; `evstep_call`; `evstep_fold`; same input, same bytes; fuzz `evstep_input_fuzz` | 3.8 complete | Opus: the engine every module trusts to seal records |
+| T518 | `lib/rt/evlink/` | T514, T516 | OPEN body bytes with outlet sets; identity checks; route start offsets; new targets; backfill rules; IMPORT marks (begun first, ended once, `EVLINK_IMPORT` for begun without ended, `import_end`); last step group never inside the range; prior outlet set across OPENs with and without step groups between; position after RECEIVED; peek and take order across routes; many-to-one; routed refusal; replay mode: model routes from OPEN (a route this build removed still checks), skipped, mismatch of origin, kind, `time_us`, payload, group; pending; fuzz on OPEN and IMPORT body decoding | 3.9 complete | Opus: file format |
+| T519 | `lib/rt/evhost/` | T517, T518 | each `evhost_open` result, `EVHOST_LINKS` for an unfinished import; the open sequence of 9.5 step by step; lock; poison by guard and by mark; group limit; push results, `FULL` below `P`; `LOW_SPACE` below `S` with inputs and with routed records, host still open; the open exempt from the marks; inbox wrap; the order of 9.1 (round robin, alternation of link and inbox starting with the inbox, every close rule); a routed step stamped with its origin's `time_us`, a driver step and `rt.started` from the wall clock, unknown when unsynced and on overflow; outlets after the second sync with `again` false; redelivery with `again` true, limited to prior and current outlets; `deliver` false; push, run and close inside `deliver`; refold before delivery; refusal limit; accessors after close; start group; a route added later starts at the end; backfill into a new system; fixture systems live in `tests/` | 3.10 tested clause by clause | Opus |
+| T520 | `lib/rt/evreplay/` | T517, T518 | same on a clean file; different (offset and byte); orphan; each link mismatch; a route removed since the file was written; stamps going back in time; refused steps replay the same; torn tail reported; the file is never written (`simfs_steps`); a poison mark does not stop it; imported range folded and not re-run; IMPORT marks out of order; `EVREPLAY_IMPORT`; `fold_only` states, also on an unfinished import; pending | 10.2, 10.3 complete | Opus |
+| T521 | `lib/rt/evtest/` | T516, T517 | open, fold, deliver, not handled, unknown kind, invalid, `stored` skips the value check only, refusal, outputs replaced per deliver, re-parse of outputs, numbering, state by name, a subsystem too large for the bench | 3.12 complete | Sonnet |
+| T522 | `tools/evlock.py`, `tools/evborders.py`, `tools/evscopes.toml`, `tools/wave5-check.sh`, `tools/tests/` | — | Python `unittest` per finding of 7.3 and 7.4 on fixture trees under `tools/tests/fixtures/`, `range-tightened` (narrowed and newly bounded), a widening that passes, `library-range-mismatch` and `generic-absolute-kind` included; every hash vector and lock of this file, range lines included, computed from fixture struct text, the nested probe included | every finding has a fixture; the vectors match | Opus: parses C struct text and BUCK files |
 | T523 | `lib/mod/roll/catalog/`, `lib/mod/roll/` | T512, T521 | the library lock test; on `rt.started` one `roll.present` with starts, system, base and label; a label above 32 emits nothing; the constant selector holds the initial label; two benches in two subsystems relocate the slot differently | 4.7 | Sonnet |
-| T524 | `systems/demo_tally/counts/catalog/`, `systems/demo_tally/counts/counter/` | T523 | the lock tests; section 4.3; the fuzz target | 4.1 to 4.3 | Sonnet |
-| T525 | `systems/demo_kiosk/desk/catalog/`, `systems/demo_kiosk/desk/desk/` | T524 | the lock test; each outcome 1 to 5; the label copied; `desk.book` folds; `desk.roster` counts announcements of both kinds; fuzz on `desk.ask` | 4.6 | Sonnet |
+| T524 | `systems/demo_tally/counts/catalog/`, `systems/demo_tally/counts/counter/` | T523 | the lock tests; section 4.3, the stored cases included; the fuzz target over handler and fold | 4.1 to 4.3 | Sonnet |
+| T525 | `systems/demo_kiosk/desk/catalog/`, `systems/demo_kiosk/desk/desk/` | T524 | the lock test; each outcome 1 to 5; the label copied; `desk.book` folds; `desk.roster` counts announcements of both kinds; stored requests above 255 and systems outside 1..16 change nothing and emit nothing; fuzz `desk_fuzz` with stored payloads of all five kinds | 4.6 | Sonnet |
 | T526 | `systems/demo_tally/system/` | T524 | each instance's `state_bytes` matches its module; a one-system application of tally passes the wiring check in bench mode | 4.4 | Sonnet |
 | T527 | `systems/demo_kiosk/foreign/`, `systems/demo_kiosk/system/` | T525 | the foreign lock test; the kiosk declaration as for T526 | 4.4, 4.6 | Sonnet |
 | T528 | `apps/demo/app/` | T526, T527 | `demo_wiring_test` as 4.5 says | 4.5 | Sonnet |
 | T529 | `apps/demo/exit/` | T519, T520, T528 | section 11, every test; `demo_perf`; `demo_bench` | section 11 passes; the bench runs on a scratch directory | Opus |
 
+What moved since revision 2: the simulated file system fault is the new T513 and runs in round 1; rawfile moves
+from T513 to T514 and evwire from T514 to T515; `evbound` (T516) is folded into `evplan`, which keeps T516, so
+every number from T517 on is unchanged. The count stays twenty (ruling H3); ruling N2's lettered numbers were not
+needed.
+
 Order, never more than four at once, and no two running tasks share a path:
 
-| Round | Tasks |
-|---|---|
-| 1 | T510, T522 |
-| 2 | T511, T513 |
-| 3 | T512 (T513 may still run) |
-| 4 | T514 |
-| 5 | T515 |
-| 6 | T516, T517 |
-| 7 | T518, T521 |
-| 8 | T519, T520, T523 |
-| 9 | T524 |
-| 10 | T525, T526 |
-| 11 | T527 |
-| 12 | T528 |
-| 13 | T529 |
+| Round | Tasks | Paths |
+|---|---|---|
+| 1 | T510, T513, T522 | `lib/rt/evcontract`, `lib/sim/simfs`, `tools` |
+| 2 | T511, T514 | `lib/rt/evdecl`, `lib/rt/rawfile` |
+| 3 | T512 (T514 may still run) | `lib/rt/evcat` |
+| 4 | T515 | `lib/rt/evwire` |
+| 5 | T516 | `lib/rt/evplan` |
+| 6 | T517, T518 | `lib/rt/evstep`, `lib/rt/evlink` |
+| 7 | T519, T520, T521 | `lib/rt/evhost`, `lib/rt/evreplay`, `lib/rt/evtest` |
+| 8 | T523 | `lib/mod/roll` |
+| 9 | T524 | `systems/demo_tally/counts` |
+| 10 | T525, T526 | `systems/demo_kiosk/desk`, `systems/demo_tally/system` |
+| 11 | T527 | `systems/demo_kiosk/foreign`, `systems/demo_kiosk/system` |
+| 12 | T528 | `apps/demo/app` |
+| 13 | T529 | `apps/demo/exit` |
 
-T522 can run from round 1 because it reads only formats fixed in this file. T510 freezes the contract header when
-it merges; T511 is small and the lead can merge it within its round so the chain moves on.
+At most three tasks run at once (rounds 1, 3 with T514 still running, and 7), under the limit of four; the paths
+column shows that no two tasks of a round share a directory, and each task's dependencies merge in an earlier
+round. T522 can run from round 1 because it reads only formats fixed in this file. T510 freezes the contract
+header when it merges; T511 is small and the lead can merge it within its round so the chain moves on.
+
+Each task's tests prove its "done when": the claim is the section it implements, and the tests list one test per
+clause of that section (each result code, each table row, each figure this file gives). Where a claim rests on
+another task's code, the test sits with the claim: DIE's semantics in T513, the file's reaction to it in T514, the
+host's in T519, the whole chain in T529.
 
 ## 14. Open questions for the lead
 
-1. **Ruling H2 cannot be applied as written.** "In the sanitizer build" needs the code to know its build mode,
-   and the only way inside C is a preprocessor conditional, which the style forbids. Implemented instead: a
-   `check_states` flag (decision 45, section 7.5) that every test, the bench and the exit check set; since every
-   test runs in both modes, the check runs in the sanitizer build and in release. *Recommendation:* accept; if the
-   gate ever exposes the mode as a constant, switch to it.
-2. **Ruling H4 is read as "a module task may also hold one catalog directory".** Twenty task numbers (H3) cannot
-   hold twelve runtime modules, the tools and the sample with every catalog directory as a task of its own (24
-   would be needed). Three tasks pair a module with the catalog it needs (T523, T524, T525) and one pairs the
-   kiosk system declaration with its foreign catalog (T527). *Recommendation:* accept this reading; otherwise
-   grant T690-range numbers or three more runtime numbers.
-3. **Backfill only into a new system.** Ruling D2 allows a backfill route; a backfill into a system that the file
-   already knows would have to move its one cursor back over records other routes already delivered, so it is
-   refused at open (section 6.4). *Recommendation:* accept; a later need is met with a per-route cursor, which
-   the OPEN body already has room for.
-4. **Typed scratch needs a union object.** `ev_scratch` returns host memory; typed use of byte storage is what
-   ruling A1 forbids for events. The application therefore declares the scratch object as a union of every
-   module's scratch type (decision 15). *Recommendation:* accept; host.md lists the scratch type of each of its
-   modules.
-5. **No request for `-fno-strict-aliasing`.** Review finding 13 asked to request it. After rulings A1 to A4 no
-   runtime or module code reads byte storage through a typed pointer, so nothing needs it. *Recommendation:* record
-   in `decisions.md` that LTO stays off for `lib/rt` and for modules, and do not ask for the flag.
-6. **Refold cost.** A refold reads the whole file (ruling E3). With the refusal limit it is bounded per run, not
-   per file. *Recommendation:* keep, and decide on snapshots from the `--refold` measurement.
+Ruling L answered the six questions of revision 2 (all accepted; snapshots wait for the refold measurement of
+section 11). The questions below are new. The first three are places where a ruling could not be applied word for
+word; the closest working design is in the text and named here.
+
+1. **`rt.started` and ruling N1.** N1 says only a driver input is stamped from the wall clock, but `rt.started` is
+   not a driver input, and a chain must start with some stamp. Implemented: the host stamps `rt.started` from the
+   wall clock, as the origin of that chain (decision 10, 9.5 step 9). The alternative, `INT64_MIN`, would leave
+   every timer a module re-arms at start without a time. *Recommendation:* accept the host as the stamping origin
+   of its own start event.
+2. **"In its lock line" (ruling M3).** A field has no lock line of its own, and all of an entry's ranges on the
+   entry line would pass the 160-byte line limit (a 47-byte name, a 64-hex hash and a few 20-digit bounds). So
+   each bounded field gets one `range field|record <name> <low> <high>` line under its entry, outside the hash and
+   the head (3.3). *Recommendation:* accept; the growth check reads them as M3 says.
+3. **The step mark uses 40, not 32 (ruling M6, finding 6).** The finding's formula `floor + group_bytes + 32 +
+   slack` predates the 40-byte COMMIT of ruling M1, so the mark is `S = F + group_bytes + 40 + slack`, and `F`
+   counts slack per group too. The demo's marks are `F` 59,528, `S` 198,832 and `P` 548,016 bytes. *Recommendation:*
+   accept.
+4. **Push reserve size.** `reserve_bytes` must be at least the largest `step_bytes`; the drain bound (8.7) is only
+   recommended, because with alternation, link steps can use the room between `P` and `S` while queued inputs
+   drain, and no fixed figure covers an unbounded link backlog. Below `S` nothing is lost that was acknowledged.
+   *Recommendation:* host.md sets the drain bound for every product system and reports `EVHOST_LOW_SPACE` as an
+   alert.
+5. **Converter and today's ranges.** The converter now runs the value check on every record it writes (ruling M3),
+   so old data that today's ranges refuse stops a conversion. *Recommendation:* port.md lists, per entry, any
+   value class old data holds outside today's ranges; the fix is to widen the range before the conversion, never
+   to change the data.
+6. **What a dying disk leaves.** When the poison mark cannot be written either, only the process's guard stops a
+   reopen; a supervisor that restarts the process could then adopt a group whose fsync failed (finding 10's case).
+   *Recommendation:* host.md's supervisor treats `EVHOST_IO` from a commit as "reboot or verify before restart",
+   whatever the mark says.
+7. **The file value is only as secret as the raw file.** A forged COMMIT needs the file value; a payload can carry
+   it only if some tool copied raw file bytes into an event. *Recommendation:* record in `decisions.md` that raw
+   file bytes never enter events (12.2 R6), and that the lake writer copies records, never headers.
 
 ## 15. Changes in this revision
 
 One line per ruling and per finding: where it is handled now. "Declined" says why in the same line.
+
+### Revision 3
+
+`R2-n` is finding n of `review-runtime-2.md`.
+
+| Item | Where |
+|---|---|
+| Ruling M1, R2-1 (forged COMMIT) | decisions 25, 26; 3.4 (`random` in the open args, `file->value`, `RAWFILE_COMMIT_BYTES` 40); 3.10 `evhost_config.random`; 8.1 file value at 24; 8.2 COMMIT 40 bytes with `file_value` at 32; 8.4 "COMMIT frame", tail bound `group_max + 40`; 8.9 `forged_commit_in_payload_of_torn_group_is_cut`, `commit_with_another_files_value_is_invalid`, `file_value_is_random_and_kept`; 11 sync probe 40 bytes |
+| Ruling M2, R2-2 (redelivered effects) | decision 27; 3.10 `evhost_delivery` with `again`, `evhost_deliver_fn`; 9.3; 9.5 step 8; 12.1 outlets and redelivered effects; 11 `redelivered_effect_is_not_performed` |
+| Ruling M3, R2-3 (ranges protect input, not memory; replaces the last sentence of B2) | decisions 23, 47; 3.2 `ev_field`, runtime lock; 3.3 lock format with range lines, `EVCAT_LOCK_RANGE_CHANGED`, the value-check table; 4.1 (`counts.refused.counter` unbounded), 4.2 bounds checks in the handler and the fold, 4.3 stored tests and fuzz, 4.6 desk bounds, 4.8 items 6 and 7; 5.4; 6.3; 7.3 `range-changed`, `range-tightened`, `library-range-mismatch`; 10.1, 10.2, 10.3 converter value check; 12.1, 12.2 ranges |
+| Ruling M4, R2-4 (dead-process fault) | 2.3; new task T513 in `lib/sim/simfs`; 8.9 rewritten on `SIMFS_FAULT_DIE`, CRASH kept for surviving processes (`crash_reported_then_truncated_keeps_synced_end`); 11 crash tests on DIE with revive and a fresh guard |
+| Ruling M5, R2-5 (imports) | decision 43; 3.9 `EVLINK_IMPORT`, IMPORT marks, `evlink_last_step_group`; 3.10 `EVHOST_LINKS`; 3.11 `EVREPLAY_IMPORT`; 8.3 IMPORT state field; 8.8 last row; 9.5 steps 6 and 8; 10.1, 10.3; 11 `unfinished_import_is_refused`, `converted_prefix_replays` |
+| Ruling M6, R2-6 (free space for every source) | decision 31; 3.10 marks `F`, `S`, `P`, `block_bytes`, `EVHOST_LOW_SPACE`; 8.7 with the demo's figures; 9.1 step 2; 11 `free_space_marks_hold`; open questions 3 and 4 |
+| Ruling M7, R2-7 (alternating link and inbox) | decision 38; 3.10 `inbox_next`; 9.1 step 3 and table; 12.1 input order; 11 `link_and_inbox_alternate` |
+| Ruling M8, R2-8 (exit assertions per ask) | 11 scenario (answers matched by `cause`), `demo_run_answers_every_ask`, `crash_at_every_write_point_recovers` |
+| Ruling M9, R2-9 (binds across subsystems) | decision 35; 6.1; 6.7; 7.1 finding 10; 7.4 `generic-absolute-kind`; 5.4 |
+| Ruling M9, R2-10 (poison on disk) | decision 28; 3.4 `rawfile_unpoison`, `RAWFILE_MAX_NAME_BYTES`, `opened.poisoned`; 3.11; 8.6; 8.8; 8.9 `failed_truncate_poisons_guard_and_disk`; 11 `failed_truncate_refuses_reopen`; 12.1 poison; open question 6 |
+| Ruling M9, R2-11 (seals re-verified at step end) | decision 45; 3.2 `EV_REFUSED_SEAL_BROKEN` (reason range 1..9); 3.8 step 4; 5.3; 7.5; 9.4; 11 `raw_write_into_handled_record_is_refused` |
+| Ruling M9, R2-12 (routes and outlets from the file) | decision 27; 3.9 stored route table, `evlink_outlets`, `evlink_prior_outlet`; 6.4; 8.3 outlet sets (largest body 17,808, `RAWFILE_MAX_BODY_BYTES` 32,768); 9.3; 10.2; 11 `outlet_set_of_the_file_limits_redelivery`, `removed_route_still_replays` |
+| Ruling M9, R2-13 (smaller gaps) | 7.1 finding 21 covers routed kinds nobody consumes; 3.3 `EVCAT_TAIL` refuses a text tail without a part field; 9.4 keys by `origin_seq` in the origin system; 3.10 and 9.3 on `evhost_close` inside `deliver` and supervisor back-off |
+| Ruling N1 (time follows the chain) | decision 10; section 0; 3.1 `time_us`; 3.8 input stamp; 4.8 (5.4 time bullet); 8.2 RECEIVED; 8.6 step 1; 9.1 step 3 and table; 9.2; 9.3 time row; 9.4; 9.5 step 9; 10.1; 10.2 step 3 (stamps compared only with their own origin); 10.3; 11 scenario and `routed_steps_carry_the_origin_stamp`; 12.1 time; 12.2 R8; open question 1 |
+| Ruling N2 (lettered task numbers) | not needed: twenty numbers suffice after folding `evbound` into `evplan` (section 13) |
+| Ruling L (answers to revision 2's questions) | decision 45; 6.4; 7.5; section 13 introduction; section 14 introduction |
+| Ruling K (arguments checked in subsystems) | checked: nothing in this file assumes a generic argument table; the runtime carries the call envelope and its tail as bytes (introduction) |
+| Module list | `evbound` folded into `evplan` (3.6; 1,650 lines, 7 files); `rawfile` 1,650 (poison file), `evlink` 1,150 (import file), `evhost` 1,900 (space file), `evcat` 1,500, `evwire` 1,750, `evstep` 1,200, `evreplay` 1,150; `lib/sim/simfs` gains DIE |
+| Task list | T513 simfs DIE (new, round 1); rawfile T513 → T514; evwire T514 → T515; evbound and evplan → T516; T517 to T529 unchanged; rounds recomputed with a path column |
+| Recomputed | entry hashes, chain heads and `h(0)` unchanged (ranges are not hashed; recomputed and equal); every lock block, now with range lines; COMMIT 32 → 40 and every `+ 32` that followed it; OPEN body maximum 9,616 → 17,808 and the demo's 416; `RAWFILE_MAX_BODY_BYTES` 16,384 → 32,768; floor 18,576 → `F` 59,528, `S` 198,832, `P` 548,016; 7.2 bounds unchanged (the refusal stays 80, no catalog grew); struct sizes unchanged (`ev_step_refused` 32, `counter_totals` 520, `desk_state` 200) |
+
+### Revision 2
+
+Kept as written for revision 2. Its "open question" numbers are those of revision 2, which ruling L answered.
 
 | Item | Where |
 |---|---|
@@ -3587,7 +3927,7 @@ One line per ruling and per finding: where it is handled now. "Declined" says wh
 | Ruling A14 (nested structs, `char`) | decision 20; 3.2 `EV_CHAR`; 3.3 second vector; 7.3 |
 | Ruling A15 (sealing at handler return) | decision 21; 3.8 return table; 3.12 re-parse |
 | Ruling B1 (roles in the hash) | decision 22; 3.3 canonical text; every hash and lock recomputed (3.2, 3.3, 4.1, 4.6, 4.7) |
-| Ruling B2 (layout and value checks) | decision 23; 3.3 table; 10.1 |
+| Ruling B2 (layout and value checks) | decision 23; 3.3 table; 10.1 (its last sentence replaced by M3 in revision 3) |
 | Ruling B3 (32-bit tail fields, 64-bit arithmetic) | decision 24; 3.3 `EVCAT_ROLE`, `evcat_layout`; T512 wrap seeds |
 | Ruling C1 (COMMIT with its own sync) | decisions 25, 26; 3.4 `rawfile_commit`; 8.4, 8.6, 8.9; 11 `--sync-probe` |
 | Ruling C2 (clean end, mismatched COMMIT) | 8.4 |
