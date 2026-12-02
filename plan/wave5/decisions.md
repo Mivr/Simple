@@ -150,3 +150,14 @@ then the last step group and nothing is redelivered. Pinned by the test
 `crash_after_the_start_group_loses_a_pushed_unknown_outcome`. The runtime designer decides between closing it in
 the open sequence and stating it as a limit that every module waiting for a driver covers with a deadline. An
 independent review of `lib/rt/evhost` (Opus, read-only) runs before the phase 1 exit check.
+
+## Notes from T520 (replay), for the runtime designer
+
+Merged as built. 10.2's "every following stored record of the same system and group" does not say what happens
+when another system's record comes between them: the folded step ends at the first record that does not
+qualify, so a later output of that system in the same group is ORPHAN (a host always writes a step's records
+together, so this differs only on an edited file). 3.11 says `fold_only` "checks no link" where 10.2 says recovery
+mode still checks identities and IMPORT order; the code follows 10.2. The handle's `refused` field also marks
+"folding the step of a removed route", because the fixed header has no field of its own for it: give it one at
+the next revision of 3.11. Replay's limit, stated in 10.2: it proves that the stored outputs follow from the
+stored inputs under this build, not that the inputs are what the drivers received.
