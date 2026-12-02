@@ -1,0 +1,148 @@
+#ifndef LIB_DRV_SOCKET_TESTS_FIXTURE_H
+#define LIB_DRV_SOCKET_TESTS_FIXTURE_H
+
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+#include "lib/drv/loop/drvloop.h"
+#include "lib/drv/socket/socket.h"
+#include "lib/mod/http/catalog/http_catalog.h"
+#include "lib/sim/simclock/simclock.h"
+#include "lib/sim/simfs/simfs.h"
+
+enum { FRONT = 0, FIXTURE_SYSTEMS = 1 };
+
+enum {
+    KIND_RECEIVED = EV_SCOPE_KINDS + 0,
+    KIND_REFUSED = EV_SCOPE_KINDS + 1,
+    KIND_CLOSED = EV_SCOPE_KINDS + 2,
+    KIND_SEND = EV_SCOPE_KINDS + 3
+};
+
+enum {
+    FIXTURE_CONNS = 64,
+    FIXTURE_INBOX_INPUTS = 4,
+    FIXTURE_INBOX_BYTES = 131072,
+    FIXTURE_STEP_BYTES = 524288,
+    FIXTURE_PART_BYTES = HTTP_SEND_TAIL_MAX,
+    FIXTURE_ANSWER_MAX = 4 * FIXTURE_PART_BYTES,
+    FIXTURE_WALL_SECONDS = 1800000000,
+    FIXTURE_CLOCK_START_MS = 5000
+};
+
+enum {
+    NET_CONNS = 12,
+    NET_IN_BYTES = 81920,
+    NET_OUT_BYTES = FIXTURE_ANSWER_MAX + 1024,
+    NET_LISTENER_FD = 3,
+    NET_FIRST_FD = 10,
+    NET_RESET = 104,
+    NET_PIPE = 32,
+    NET_AGAIN = 11,
+    NET_BADF = 9
+};
+
+typedef struct {
+    uint64_t received;
+    uint64_t refused;
+    uint64_t closed;
+    uint64_t starts;
+    uint64_t answered;
+    uint8_t received_of[FIXTURE_CONNS];
+    uint8_t refused_of[FIXTURE_CONNS];
+    uint8_t closed_of[FIXTURE_CONNS];
+    uint8_t reason_of[FIXTURE_CONNS];
+    uint32_t sent_of[FIXTURE_CONNS];
+    uint16_t status_of[FIXTURE_CONNS];
+} front_state;
+
+typedef struct {
+    unsigned char in[NET_IN_BYTES];
+    unsigned char out[NET_OUT_BYTES];
+    uint32_t in_len;
+    uint32_t in_taken;
+    uint32_t chunk;
+    uint32_t out_len;
+    uint32_t window;
+    uint32_t client_read;
+    uint64_t arrive_ms;
+    uint64_t closed_ms;
+    uint64_t accepted_ms;
+    uint32_t recv_calls;
+    bool in_end;
+    bool reset;
+    bool accepted;
+    bool closed;
+    bool dead;
+} net_conn;
+
+extern const ev_application fixture_application;
+extern const unsigned char *fx_override;
+extern uint32_t fx_override_len;
+extern front_state fx_front;
+extern net_conn fx_net[NET_CONNS];
+extern uint32_t fx_net_count;
+extern sock fx_sock;
+extern drvloop fx_loop;
+extern evhost fx_host;
+extern simclock_t fx_clock;
+extern simfs_t fx_event_fs;
+extern plis_t fx_listener;
+extern bool fx_wall_synced;
+extern bool fx_busy;
+extern bool fx_check_states;
+extern uint32_t fx_outlets_again;
+extern uint32_t fx_outlets;
+
+void fixture_reset_front(void);
+void fx_answer_bytes(uint64_t conn, uint32_t total, uint32_t from, uint32_t len, unsigned char *into);
+uint32_t fx_answer_head(uint32_t total, unsigned char *into);
+uint32_t fx_bare(uint16_t status, uint8_t allow, unsigned char *into, uint32_t room);
+
+void net_reset(void);
+const plis_sys_t *net_sys(void);
+net_conn *net_arrive(uint64_t at_ms);
+uint32_t net_index(const net_conn *conn);
+void net_give(net_conn *conn, const void *bytes, uint32_t len);
+void net_end(net_conn *conn);
+void net_client_reads(net_conn *conn);
+bool net_writable(const net_conn *conn);
+bool net_readable(const net_conn *conn);
+void net_died(void);
+
+void fx_reset(void);
+bool fx_start(void);
+bool fx_restart(void);
+void fx_died(void);
+drv fx_port(void);
+drvloop_rc fx_turn(void);
+uint32_t fx_turns(uint32_t count);
+uint64_t fx_starts(void);
+uint64_t fx_now(void);
+void fx_advance(uint64_t ms);
+uint32_t fx_queued(void);
+bool fx_run(void);
+sock_config fx_config(void);
+void fx_driver_turn(uint32_t away_ms, bool accept, bool low_space);
+void fx_set_free_bytes(uint64_t bytes);
+void fx_save(void);
+void fx_restore(void);
+
+bool fx_deliver(uint16_t kind, bool again, const void *payload, uint32_t len);
+bool fx_deliver_caused(uint16_t kind, uint64_t cause, const void *payload, uint32_t len);
+bool fx_send_part(uint64_t conn, uint32_t offset, uint32_t total, uint32_t bytes, uint8_t last);
+bool fx_send_again(uint64_t conn, uint32_t offset, uint32_t total, uint32_t bytes, uint8_t last);
+
+uint32_t fx_request(char plan, uint32_t size, char *into, uint32_t room);
+uint32_t fx_request_body(const char *body, uint32_t body_len, char *into, uint32_t room);
+net_conn *fx_client(uint64_t at_ms, const char *bytes, uint32_t len);
+net_conn *fx_client_plan(char plan, uint32_t size);
+uint64_t fx_conn_of(uint32_t counter);
+bool fx_reply_is(const net_conn *conn, const unsigned char *bytes, uint32_t len);
+bool fx_answer_is(const net_conn *conn, uint32_t counter, uint32_t size);
+bool fx_status_is(const net_conn *conn, const char *line);
+bool fx_driver_zero(void);
+bool fx_driver_holds(const unsigned char *needle, uint32_t len);
+
+#endif
