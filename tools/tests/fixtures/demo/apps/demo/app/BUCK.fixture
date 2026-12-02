@@ -1,0 +1,21 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "app",
+    srcs = ["demo_app.c"],
+    headers = ["demo_app.h"],
+    deps = [
+        "//systems/demo_kiosk/system:system",
+        "//systems/demo_tally/system:system",
+        "//systems/demo_kiosk/foreign:foreign",
+        "//lib/mod/roll/catalog:catalog",
+    ],
+    exported_deps = ["//lib/rt/evdecl:evdecl"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "demo_wiring_test",
+    srcs = ["tests/demo_wiring_test.c"],
+    deps = [":app", "//lib/rt/evplan:evplan"],
+)

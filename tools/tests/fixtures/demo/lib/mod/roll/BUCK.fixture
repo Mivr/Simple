@@ -1,0 +1,16 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "roll",
+    srcs = glob(["src/*.c"]),
+    headers = ["roll.h"] + glob(["src/*.h"]),
+    deps = ["//lib/rt/evcontract:evcontract"],
+    exported_deps = ["//lib/rt/evdecl:evdecl", "//lib/mod/roll/catalog:catalog"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "roll_test",
+    srcs = ["tests/roll_test.c"],
+    deps = [":roll", "//lib/rt/evtest:evtest"],
+)
