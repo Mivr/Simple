@@ -326,3 +326,28 @@ finding's "Change" text is the ruling.
 9. **Findings 9 to 13** are adopted as proposed. The poison mark of a file whose sync and truncate both failed
    is written to disk and checked at every open (finding 10). With the state check on, the seal of every record
    of a step is verified again when the step ends (finding 11).
+
+## N. Questions from the revised port design
+
+1. **Time follows the chain, across systems too. This overrides the port design's choice to keep time stamps
+   in payloads.** The owner's rule is that the host stamps the first event and the rest follow. So:
+   - only an input from a driver is stamped from the wall clock;
+   - a step started by an event that arrived on a link carries the time stamp of the event at its origin, not
+     a fresh one;
+   - every event of that step carries the same stamp, as before.
+   A call therefore carries its admission time through every system it touches, in the head. Payloads keep a
+   time field only where the time is data (the arrival time of a reservation, the date of a night), never
+   for "when this happened". The converter sets the head's time from the old record's stamp.
+   Time within one system's stream is then not monotonic; nothing may assume it is. `runtime.md` states this.
+2. **Task numbers.** A number may hold related tasks told apart by a letter; each lettered task is one module,
+   one worktree, one branch.
+3. **Removal tasks** may delete one dependency layer each, so the tree builds after every merge.
+4. **Phase 3 has 33 tasks.** Accepted: all of it is needed again in phase 4.
+5. **The extra tick after a writing request is dropped.** Watchers and connectors react at the next second.
+   Recorded for the owner.
+6. **One `call.asked` kind per subsystem.** `unwrap` re-emits the envelope as that kind; the `ask` modules
+   pick their tool rows. `host.md` defines the entry.
+7. **`people` re-sends the caller directory after every start.** Accepted.
+8. **Size.** The port design estimates about 80,000 code lines for the ported application against 70,386
+   today, with the host libraries not counted. The estimate is recorded in `decisions.md`; the measurement
+   of phase 3 decides what is done about it before phase 4.
