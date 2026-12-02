@@ -193,3 +193,40 @@ or a code path, and goes to the host designer as follow-up T546b:
 The runtime's text wins where `host.md` 4.1 differs: a NULL `space` is not zeroed (it cannot be); a push is `FULL`
 for space only after the kind and payload checks; during redelivery the accessor returns the reading taken at
 open; 7.2's `<F>` collides with the floor `F` of runtime.md 8.7 and needs another letter.
+
+## Phase 1 exit (2026-12-02)
+
+The exit check `apps/demo/exit` (T529) is merged: 50 tests in 36 targets, 13 of them negative tests that show a
+check can fail; every target under 5 s in both modes; whole tree 1,128 result files and 10,461 tests per mode,
+merge check 5 of 5. Every guarantee of section 11 held on the merged runtime. Measured on this machine (NVMe,
+xfs, under `/data`, load 12 to 18): about 8,000 instructions per stored record, linear; 17,575 records per second
+with groups of 64 steps and 157 per second with one step per group (two syncs of about 2.4 ms each per group);
+a refold costs about 2.1 ms per MiB of file.
+
+One test of section 11 could not pass as worded, and the runtime is right: with the `roll.present` route removed
+the demo has an input nothing routes, so replay refuses the application before it reads the file. The check pins
+that refusal and passes on the nearest valid variant. The runtime designer corrects section 11's wording.
+
+Follow-ups of phase 1, none of which blocks phase 2: T519c (inbox soundness, the host review's test gaps;
+running), T519d (`evhost_space_read`), T520b (replay's field), T529b (the exit check gains: the removed route with
+pending records of T518b; two crashes in one scenario and a crash during reopen and redelivery; a record and a
+COMMIT damaged in the middle of the file; a real lock adapter when one exists), and a system number for the
+bench (the kit's `ev_view_system` is always 1, while a host gives the system's index plus 1: T521d, for the
+runtime designer).
+
+## Notes from T545 (the edge), for the host designer
+
+Merged as built; compared with today's server over 1,744 requests (not committed): only the stated differences 1
+and 2 appear at the edge, 3 to 5 lie behind it. Contract issue: `http.received` stores only the lengths of the MCP
+header values, so a header that is present and empty reads as absent, and `mcpwrap_answer` needs presence: decide
+(a presence bit in the record, or state that empty equals absent and show today's server agrees). Choices: a
+`mode` other than 2 counts as enforce; an internal failure writes a 500 refusal with a zero check block; the
+frame is untouched on NEED_MORE; missing keys give verdict 1 where today gives 9 (both uncheckable); an empty
+log-mode `email` claim becomes no claim. Today's path never checks the endpoint row's `serve` value.
+
+## Fuzz targets are not part of the merge verification
+
+The whole-tree build runs tests, not fuzz targets. T521c found the merged `evtest_fuzz` crashing on the merged
+tree: its fixture wrote up to 64 KB past a 4 KB area after a later change. Fixed there. Since then a sweep of
+every fuzz target of the wave runs on `wave5` (first sweep 2026-12-02, task FZ1), and is repeated before every
+phase exit.
