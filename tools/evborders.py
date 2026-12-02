@@ -43,7 +43,7 @@ INCLUDE_LINE = re.compile(r'\s*#\s*include\s+(?:<[\w./]+>|"[\w./]+")\s*')
 Scopes = collections.namedtuple("Scopes", "applications systems lists legacy")
 Application = collections.namedtuple("Application", "name root systems")
 Place = collections.namedtuple("Place", "kind system subsystem")
-Target = collections.namedtuple("Target", "package name rule deps srcs src line")
+Target = collections.namedtuple("Target", "package name rule deps srcs src line kit")
 
 
 def expect_table(value, allowed, required, where):
@@ -176,18 +176,36 @@ def literal_string(node, where, key):
     return node.value
 
 
-def gate_allowed(label, rule, kind):
+def is_test(target):
+    """A test target, or a test kit, which may depend on what a test target may (the lead's test-kit ruling)."""
+    return target.rule in TEST_RULES or target.kit
+
+
+def test_kit(call, keywords, constants, where):
+    """A c_library whose sources and headers, at least one, all lie under its package's tests/ directory. One file
+    outside tests/, or a list this tool cannot read (glob), makes it a product library."""
+    if call.func.id != "c_library":
+        return False
+    try:
+        files = [path for key in ("srcs", "headers") if key in keywords
+                 for path in list_value(keywords[key], constants, where, key)]
+    except InputError:
+        return False
+    return bool(files) and all(path.startswith("tests/") and ".." not in path.split("/") for path in files)
+
+
+def gate_allowed(label, testing, kind):
     """A test target may use the gate cell; a library of another kind its third-party code (mbedTLS, revision 5)."""
-    return rule in TEST_RULES or (kind in LIBRARY_KINDS and label.startswith("gate//third_party/"))
+    return testing or (kind in LIBRARY_KINDS and label.startswith("gate//third_party/"))
 
 
-def labels_of(keywords, constants, where, rule, kind):
+def labels_of(keywords, constants, where, testing, kind):
     labels = [label for key in LABEL_LISTS if key in keywords
               for label in list_value(keywords[key], constants, where, key)]
     if "module" in keywords:
         labels.append(literal_string(keywords["module"], where, "module"))
     for label in labels:
-        if label.startswith(("gate//", "root//")) and not gate_allowed(label, rule, kind):
+        if label.startswith(("gate//", "root//")) and not gate_allowed(label, testing, kind):
             raise InputError(f"{where}: '{label}': only a test target may depend on the gate cell, and a "
                              f"library its gate//third_party code")
     return labels
@@ -208,11 +226,12 @@ def target_of(call, package, path, constants):
     keywords = {keyword.arg: keyword.value for keyword in call.keywords}
     if None in keywords:
         raise InputError(f"{where}: '**' arguments not understood")
-    labels = labels_of(keywords, constants, where, call.func.id, place_of(package).kind)
+    kit = test_kit(call, keywords, constants, where)
+    labels = labels_of(keywords, constants, where, kit or call.func.id in TEST_RULES, place_of(package).kind)
     src = keywords["src"].value if isinstance(keywords.get("src"), ast.Constant) else None
     deps = [(label, label_package(label, package, where)) for label in labels]
     return Target(package, literal_string(keywords.get("name"), where, "name"), call.func.id, deps,
-                  sources_of(keywords, constants, where), src, call.lineno)
+                  sources_of(keywords, constants, where), src, call.lineno, kit)
 
 
 def assign(statement, constants, path):
@@ -270,7 +289,7 @@ def kind_rule(target, place, dep, scopes):
     """A driver, edge, view or runtime target uses its kind's list and its kind's root; a test target of it also
     test_may_use (revision 5)."""
     own_root, list_name = LIBRARY_KINDS[place.kind]
-    names = [list_name] + (["test_may_use"] if target.rule in TEST_RULES else [])
+    names = [list_name] + (["test_may_use"] if is_test(target) else [])
     if under(dep, own_root) or any(allowed_by(dep, scopes.lists[name]) for name in names):
         return None
     return "library-reaches-outside", f"'{dep}' is outside {' and '.join(names)} and {own_root}"
@@ -282,11 +301,11 @@ def library_rule(target, place, dep, scopes):
         return kind_rule(target, place, dep, scopes)
     if place.kind not in MODULE_KINDS | CATALOG_KINDS or not dep.startswith("lib/"):
         return None
-    lists = scopes.lists["module_may_use"] + (scopes.lists["test_may_use"] if target.rule in TEST_RULES else [])
+    lists = scopes.lists["module_may_use"] + (scopes.lists["test_may_use"] if is_test(target) else [])
     if allowed_by(dep, lists):
         return None
     return "module-reaches-host", f"'{dep}' is outside module_may_use" + (" and test_may_use" if
-                                                                          target.rule in TEST_RULES else "")
+                                                                          is_test(target) else "")
 
 
 def generic_rule(place, dep):
@@ -310,7 +329,7 @@ def system_rule(target, place, dep):
     if not dep.startswith("systems/") or place.system is None:
         return None
     other = place_of(dep)
-    if place.kind in ("module", "shared") and target.rule in TEST_RULES:
+    if place.kind in ("module", "shared") and is_test(target):
         return test_rule(place, other)
     if place.kind in ("module", "shared", "catalog", "foreign", "system") and other.system != place.system:
         if other.kind not in ("catalog", "foreign"):
@@ -332,6 +351,24 @@ def target_findings(target, place, scopes):
                 findings.append(Finding(found[0], f"{target.package}/BUCK:{target.line}",
                                         f"{target.name} depends on {label}: {found[1]}"))
     return findings
+
+
+def label_target(label, package):
+    """The (package, name) a dependency label names, or None outside this repository's cell."""
+    target_package = label_package(label, package, label)
+    if target_package is None:
+        return None
+    name = label.rpartition(":")[2] if ":" in label else target_package.rsplit("/", 1)[-1]
+    return target_package, name
+
+
+def kit_findings(targets):
+    """testkit-in-product: only test targets and other test kits may depend on a test kit."""
+    kits = {(target.package, target.name) for items in targets.values() for target in items if target.kit}
+    return [Finding("testkit-in-product", f"{target.package}/BUCK:{target.line}",
+                    f"{target.name} is a {target.rule}, not a test, and depends on the test kit {label}")
+            for items in targets.values() for target in items if not is_test(target)
+            for label, _ in target.deps if label_target(label, target.package) in kits]
 
 
 def catalog_directories(root, scopes):
@@ -729,10 +766,12 @@ def run(root):
     catalogs = catalog_directories(root, scopes)
     for directory in catalogs:
         findings += lock_findings(root, directory, targets.get(directory, []))
-    findings += application_findings(root, scopes, targets, notes)
+    findings += application_findings(root, scopes, targets, notes) + kit_findings(targets)
     count = sum(len(items) for items in targets.values())
+    kits = sum(target.kit for items in targets.values() for target in items)
     largest = max(context.sizes, default=(0, "none"))
-    notes.append(f"evborders: {len(found)} packages with {count} targets, {context.glue_files} glue files, "
+    notes.append(f"evborders: {len(found)} packages with {count} targets ({kits} test kits), {context.glue_files} "
+                 f"glue files, "
                  f"{len(catalogs)} catalog directories checked, the largest package {largest[1]} with {largest[0]} "
                  f"code lines; {legacy} legacy packages under {', '.join(scopes.legacy) or 'no legacy root'} not "
                  f"checked; {len(findings)} findings")

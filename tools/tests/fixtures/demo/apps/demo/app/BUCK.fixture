@@ -5,9 +5,9 @@ c_library(
     srcs = ["demo_app.c"],
     headers = ["demo_app.h"],
     deps = [
-        "//systems/demo_kiosk/system:system",
-        "//systems/demo_tally/system:system",
-        "//systems/demo_kiosk/foreign:foreign",
+        "//systems/kiosk/system:system",
+        "//systems/tally/system:system",
+        "//systems/kiosk/foreign:foreign",
         "//lib/mod/roll/catalog:catalog",
     ],
     exported_deps = ["//lib/rt/evdecl:evdecl"],

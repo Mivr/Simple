@@ -13,14 +13,14 @@ from fixturetree import REPOSITORY, TESTS, TOOLS, tree
 
 SCRIPT = os.path.join(TOOLS, "wave5-check.sh")
 KNOWN = os.path.join(TESTS, "repository_findings.txt")
-COUNTER_ON = "systems/demo_tally/counts/counter/src/counter_on.c"
+COUNTER_ON = "systems/tally/counts/counter/src/counter_on.c"
 LIMITS_CASES = [
     ("comment", [("edit", COUNTER_ON, "    (void)head;", "    (void)head; // a comment")]),
     ("short-name", [("edit", COUNTER_ON, "    (void)head;", "    int ab = 0;\n    (void)ab;\n    (void)head;")]),
     ("file-without-limits-scope", [("write", "tools/thing/thing.c", "int thing_one(void);\n")]),
 ]
-FAILING = (test_evlock.LINT_CASES + test_evlock.CHECK_CASES + test_evlock.GROWS_CASES + test_evborders.CASES +
-           LIMITS_CASES + [("error", [edit]) for edit in test_evlock.LOCK_SYNTAX_EDITS] +
+FAILING = (test_evlock.LINT_CASES + test_evlock.NAME_CASES + test_evlock.CHECK_CASES + test_evlock.GROWS_CASES +
+           test_evborders.CASES + LIMITS_CASES + [("error", [edit]) for edit in test_evlock.LOCK_SYNTAX_EDITS] +
            [("error", edits) for edits in test_evlock.SOURCE_ERROR_EDITS + test_evlock.CHECK_ERROR_EDITS] +
            [("error", edits) for edits in test_evborders.INPUT_ERRORS])
 NOTES = ("evlock ", "evborders: ", "evlimits: ", "wave5-check: ", "application '")
@@ -75,21 +75,19 @@ class Wave5Check(unittest.TestCase):
 
     def test_this_repository_has_exactly_its_known_findings_and_no_error(self):
         """The merge check fails on this repository until the code of repository_findings.txt is fixed or allowed.
-        This test does not hide that: the lock checks must pass, the border and limits checks must end with exit 1
-        (findings, never 2), and their findings must equal the list, in both directions. A new finding, a fixed one
-        and any tool error all fail it; the list is updated only together with the change that explains it."""
+        This test does not hide that: the lock checks must pass, no tool may end in an error, the script exits 1
+        exactly when the list is not empty, and the findings must equal the list in both directions. A new finding,
+        a fixed one and any tool error all fail it; the list changes only with the change that explains it."""
         code, output = run_script(REPOSITORY, "HEAD")
-        self.assertEqual(code, 1, output)
+        actual, known = findings_of(output), known_findings()
+        self.assertEqual(code, 1 if known else 0, output)
         for summary in LOCK_SUMMARIES:
             self.assertRegex(output, summary)
         self.assertNotIn("error:", output)
         self.assertNotIn("Traceback", output)
-        self.assertRegex(output, r"wave5-check: '\S+/evborders\.py --root \S+' exited 1\n")
-        self.assertRegex(output, r"wave5-check: '\S+/evlimits\.py --root \S+ HEAD' exited 1\n")
-        self.assertIn("wave5-check: 2 of 5 checks failed against HEAD", output)
+        self.assertNotRegex(output, r"exited [^1]")
         self.assertIn("lib/rt/ev, lib/rt/elog, lib/rt/dlog, lib/rt/mbox, lib/rt/rx, lib/rt/rxindex, lib/rt/rxwire, "
                       "lib/rt/sel not checked", output)
-        actual, known = findings_of(output), known_findings()
         message = ("the findings on this repository differ from tools/tests/repository_findings.txt.\nMissing: "
                    f"{sorted((known - actual).elements())}\nNew: {sorted((actual - known).elements())}\nThe whole "
                    "current list:\n" + "\n".join(sorted(actual.elements())))

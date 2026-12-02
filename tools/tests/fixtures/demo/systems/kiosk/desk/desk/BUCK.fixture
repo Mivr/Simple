@@ -1,0 +1,27 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "desk",
+    srcs = glob(["src/*.c"]),
+    headers = ["desk.h"] + glob(["src/*.h"]),
+    deps = ["//lib/rt/evcontract:evcontract"],
+    exported_deps = [
+        "//lib/rt/evdecl:evdecl",
+        "//systems/kiosk/desk/catalog:catalog",
+        "//systems/tally/counts/catalog:catalog",
+        "//lib/mod/roll/catalog:catalog",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "desk_test",
+    srcs = ["tests/desk_test.c"],
+    deps = [":desk", "//lib/rt/evtest:evtest"],
+)
+
+c_fuzz(
+    name = "desk_fuzz",
+    srcs = ["tests/desk_fuzz.c"],
+    deps = [":desk", "//lib/rt/evtest:evtest", "//lib/sim/simrng:simrng"],
+)

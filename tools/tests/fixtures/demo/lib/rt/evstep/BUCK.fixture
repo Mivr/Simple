@@ -9,8 +9,17 @@ c_library(
     visibility = ["PUBLIC"],
 )
 
+c_library(
+    name = "kit",
+    srcs = ["tests/kit.c"],
+    headers = ["tests/kit.h"],
+    exported_deps = [":evstep", "//lib/sim/simfs:simfs"],
+    visibility = ["PUBLIC"],
+)
+
 _TEST_DEPS = [
     ":evstep",
+    ":kit",
     "//lib/rt/evcat:evcat",
 ]
 

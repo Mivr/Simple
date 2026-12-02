@@ -1,0 +1,22 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "counter",
+    srcs = glob(["src/*.c"]),
+    headers = ["counter.h"] + glob(["src/*.h"]),
+    deps = ["//lib/rt/evcontract:evcontract"],
+    exported_deps = ["//lib/rt/evdecl:evdecl", "//systems/tally/counts/catalog:catalog"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "counter_test",
+    srcs = ["tests/counter_test.c"],
+    deps = [":counter", "//lib/rt/evtest:evtest"],
+)
+
+c_fuzz(
+    name = "counter_fuzz",
+    srcs = ["tests/counter_fuzz.c"],
+    deps = [":counter", "//lib/rt/evtest:evtest"],
+)

@@ -1,7 +1,7 @@
 [[application]]
 name = "demo"
 root = "apps/demo"
-systems = ["systems/demo_kiosk", "systems/demo_tally"]
+systems = ["systems/kiosk", "systems/tally"]
 
 [libraries]
 module_may_use = ["lib/rt/evcontract", "lib/rt/evdecl", "lib/base/core", "lib/fmt", "lib/ds", "lib/view",

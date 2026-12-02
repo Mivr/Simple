@@ -866,9 +866,33 @@ def prefix_findings(unit, index):
             for entry in entries if not entry.name.startswith(prefix)]
 
 
+def path_name(directory):
+    """The name a catalog's directory gives it: <S>.<B> under systems/<S>/<B>/catalog, <S>.foreign under
+    systems/<S>/foreign, <L> under lib/mod/<L>/catalog; None for any other directory, the runtime's included."""
+    parts = directory.split("/")
+    if len(parts) == 4 and parts[0] == "systems" and parts[3] == "catalog":
+        return f"{parts[1]}.{parts[2]}"
+    if len(parts) == 3 and parts[0] == "systems" and parts[2] == "foreign":
+        return f"{parts[1]}.foreign"
+    if len(parts) == 4 and parts[:2] == ["lib", "mod"] and parts[3] == "catalog":
+        return parts[2]
+    return None
+
+
+def name_findings(index):
+    """catalog-name-path (section 7.3, revision 5): a catalog's name follows the directory it lives in."""
+    findings = []
+    for catalog in index.catalogs:
+        wanted = path_name(catalog.directory)
+        if wanted is not None and catalog.name != wanted:
+            findings.append(Finding("catalog-name-path", f"{catalog.unit.path}:{catalog.line}",
+                                    f"catalog '{catalog.name}' in {catalog.directory} must be named '{wanted}'"))
+    return findings
+
+
 def run_lint(root):
     index = build_index(root)
-    findings, arrays = [], 0
+    findings, arrays = name_findings(index), 0
     for unit in index.units:
         arrays += len(unit.arrays)
         for rows in unit.arrays.values():

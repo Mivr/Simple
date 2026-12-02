@@ -1,0 +1,18 @@
+load("@gate//rules:c.bzl", "c_embed", "c_library", "c_test")
+
+c_library(
+    name = "foreign",
+    srcs = ["kiosk_foreign.c"],
+    headers = ["kiosk_foreign.h"],
+    deps = ["//systems/tally/counts/catalog:catalog"],
+    exported_deps = ["//lib/rt/evdecl:evdecl"],
+    visibility = ["PUBLIC"],
+)
+
+c_embed(name = "foreign_lock", src = "foreign.lock", symbol = "foreign_lock", max_bytes = 65536)
+
+c_test(
+    name = "foreign_lock_test",
+    srcs = ["tests/foreign_lock_test.c"],
+    deps = [":foreign", ":foreign_lock", "//lib/rt/evcat:evcat"],
+)

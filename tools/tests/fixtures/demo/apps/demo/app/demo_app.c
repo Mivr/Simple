@@ -1,11 +1,11 @@
 #include "apps/demo/app/demo_app.h"
 
 #include "lib/mod/roll/catalog/roll_catalog.h"
-#include "systems/demo_kiosk/desk/catalog/desk_catalog.h"
-#include "systems/demo_kiosk/foreign/kiosk_foreign.h"
-#include "systems/demo_kiosk/system/kiosk_system.h"
-#include "systems/demo_tally/counts/catalog/counts_catalog.h"
-#include "systems/demo_tally/system/tally_system.h"
+#include "systems/kiosk/desk/catalog/desk_catalog.h"
+#include "systems/kiosk/foreign/kiosk_foreign.h"
+#include "systems/kiosk/system/kiosk_system.h"
+#include "systems/tally/counts/catalog/counts_catalog.h"
+#include "systems/tally/system/tally_system.h"
 
 static const ev_system *const demo_systems[] = {&kiosk_system, &tally_system};
 

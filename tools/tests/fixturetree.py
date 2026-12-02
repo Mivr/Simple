@@ -1,9 +1,11 @@
 """Fixture trees for the tool tests.
 
 `fixtures/demo` is the sample of plan/wave5/runtime.md section 4 (catalogs, locks, glue, BUCK files) plus the
-nested probe of section 3.3 and driver, edge and view packages. Its BUCK files are stored as `BUCK.fixture` so
-that Buck2 never loads them; `Tree` copies the fixture into a scratch directory (under $TMPDIR), renames them to
-`BUCK` and applies one case's edits there.
+nested probe of section 3.3 and driver, edge, view and runtime packages. Its systems lie in systems/tally and
+systems/kiosk, not systems/demo_tally and systems/demo_kiosk as in section 4, because `catalog-name-path` (7.3)
+ties the catalog names tally.counts, kiosk.desk and kiosk.foreign to those directories. Its BUCK files are stored
+as `BUCK.fixture` so that Buck2 never loads them; `Tree` copies the fixture into a scratch directory (under
+$TMPDIR), renames them to `BUCK` and applies one case's edits there.
 """
 
 import contextlib
@@ -92,6 +94,9 @@ class Tree:
                 self.write(*edit[1:])
             elif edit[0] == "rmtree":
                 shutil.rmtree(self.path(edit[1]))
+            elif edit[0] == "move":
+                os.makedirs(os.path.dirname(self.path(edit[2])), exist_ok=True)
+                shutil.move(self.path(edit[1]), self.path(edit[2]))
             elif edit[0] == "copy":
                 self.copy(*edit[1:])
             elif edit[0] == "link":

@@ -5,10 +5,10 @@ import unittest
 
 from fixturetree import FIXTURES, evborders, evlock, names, run_main, tree
 
-COUNTER = "systems/demo_tally/counts/counter"
+COUNTER = "systems/tally/counts/counter"
 COUNTER_BUCK = f"{COUNTER}/BUCK"
 COUNTER_GLUE = f"{COUNTER}/src/counter_glue.c"
-COUNTS_BUCK = "systems/demo_tally/counts/catalog/BUCK"
+COUNTS_BUCK = "systems/tally/counts/catalog/BUCK"
 ROLL_BUCK = "lib/mod/roll/BUCK"
 ROLL_GLUE = "lib/mod/roll/src/roll_glue.c"
 LOOP_BUCK = "lib/drv/loop/BUCK"
@@ -16,7 +16,7 @@ ACCESS_BUCK = "lib/edge/access/BUCK"
 CALLER_BUCK = "lib/view/caller/BUCK"
 EVSTEP = "lib/rt/evstep"
 EVSTEP_BUCK = f"{EVSTEP}/BUCK"
-DESK_GLUE = "systems/demo_kiosk/desk/desk/src/desk_glue.c"
+DESK_GLUE = "systems/kiosk/desk/desk/src/desk_glue.c"
 APP_BUCK = "apps/demo/app/BUCK"
 SCOPES = "tools/evscopes.toml"
 COUNTER_DEPS = 'deps = ["//lib/rt/evcontract:evcontract"],'
@@ -28,6 +28,11 @@ ACCESS_DEPS = '"//lib/edge/tokencheck:tokencheck"]'
 CALLER_DEPS = '"//lib/mod/people/catalog:catalog"]'
 EVSTEP_DEPS = '"//lib/base/core:core"]'
 SIM_DEPS = '_SIM_DEPS = ["//lib/sim/simfs:simfs"]'
+KIT_FILES = 'srcs = ["tests/kit.c"],\n    headers = ["tests/kit.h"],'
+KIT_DEPS = 'exported_deps = [":evstep", "//lib/sim/simfs:simfs"]'
+EVSTEP_EXPORTS = 'exported_deps = ["//lib/rt/evdecl:evdecl", "//lib/base/ports:ports"]'
+EVDECL_EXPORTS = 'exported_deps = ["//lib/rt/evcontract:evcontract"]'
+EVCONTRACT_TEST = 'deps = [":evcontract"])'
 LOOP_TEST_DEPS = 'deps = [":loop", "//lib/fmt/jw:jw"]'
 CALLER_TEST_DEPS = 'deps = [":caller", "//lib/fmt/jw:jw"]'
 ACCESS_TEST_DEPS = 'deps = [":access", "//lib/fmt/jw:jw"]'
@@ -97,7 +102,7 @@ def open_slot(row=True, function=EMIT_SLOT):
 
 
 def catalog_under_tests():
-    package = "systems/demo_tally/tests/catalog"
+    package = "systems/tally/tests/catalog"
     buck = ('load("@gate//rules:c.bzl", "c_embed", "c_library", "c_test")\n\n'
             'c_library(name = "catalog", srcs = ["tests_catalog.c"], deps = ["//lib/rt/evdecl:evdecl"])\n\n'
             'c_embed(name = "tests_lock", src = "tests.lock", symbol = "tests_lock", max_bytes = 65536)\n\n'
@@ -107,7 +112,7 @@ def catalog_under_tests():
 
 CASES = [
     ("target-without-scope", [("write", "systems/stray/part/BUCK", STRAY_BUCK)]),
-    ("target-without-scope", [("write", "systems/demo_tally/counts/BUCK", STRAY_BUCK)]),
+    ("target-without-scope", [("write", "systems/tally/counts/BUCK", STRAY_BUCK)]),
     ("target-without-scope", [("write", "apps/other/app/BUCK", STRAY_BUCK)]),
     ("target-without-scope", [("write", "lib/mod/roll/extra/BUCK", STRAY_BUCK)]),
     ("module-reaches-host", [counter_dep("//lib/rt/evhost:evhost")]),
@@ -116,14 +121,14 @@ CASES = [
     ("module-reaches-host", [add_dep(ROLL_BUCK, ROLL_DEPS, "//lib/drv/loop:loop")]),
     ("module-reaches-host", [add_dep(COUNTS_BUCK, COUNTS_DEPS, "//lib/edge/access:access")]),
     ("module-reaches-host", [counter_dep("//lib/mod/people/extra/catalog:catalog")]),
-    ("crosses-subsystem", [counter_dep("//systems/demo_tally/other/helper:helper")]),
-    ("crosses-system", [counter_dep("//systems/demo_kiosk/desk/desk:desk")]),
-    ("crosses-system", [add_dep(COUNTS_BUCK, COUNTS_DEPS, "//systems/demo_kiosk/system:system")]),
-    ("generic-reaches-system", [add_dep(ROLL_BUCK, ROLL_DEPS, "//systems/demo_tally/counts/catalog:catalog")]),
-    ("test-reaches-component", [counter_test_dep("//systems/demo_tally/system:system")]),
-    ("test-reaches-component", [counter_test_dep("//systems/demo_tally/other/helper:helper")]),
-    ("test-reaches-component", [counter_test_dep("//systems/demo_kiosk/desk/desk:desk")]),
-    ("catalog-without-lock", [("remove", "systems/demo_tally/counts/catalog/counts.lock")]),
+    ("crosses-subsystem", [counter_dep("//systems/tally/other/helper:helper")]),
+    ("crosses-system", [counter_dep("//systems/kiosk/desk/desk:desk")]),
+    ("crosses-system", [add_dep(COUNTS_BUCK, COUNTS_DEPS, "//systems/kiosk/system:system")]),
+    ("generic-reaches-system", [add_dep(ROLL_BUCK, ROLL_DEPS, "//systems/tally/counts/catalog:catalog")]),
+    ("test-reaches-component", [counter_test_dep("//systems/tally/system:system")]),
+    ("test-reaches-component", [counter_test_dep("//systems/tally/other/helper:helper")]),
+    ("test-reaches-component", [counter_test_dep("//systems/kiosk/desk/desk:desk")]),
+    ("catalog-without-lock", [("remove", "systems/tally/counts/catalog/counts.lock")]),
     ("catalog-without-lock", [edit(COUNTS_BUCK, 'src = "counts.lock"', 'src = "other.lock"')]),
     ("catalog-without-lock", [edit(COUNTS_BUCK, 'name = "counts_lock_test"', 'name = "counts_layout_test"')]),
     ("catalog-without-lock", [("remove", "lib/mod/probe/catalog/BUCK")]),
@@ -150,7 +155,7 @@ CASES = [
     ("generic-absolute-kind", [edit(ROLL_GLUE, ROLL_EMIT_ROW, "{.kind = COUNTS_ROLL_PRESENT, .most = 1"),
                                edit(ROLL_GLUE, ROLL_RESERVE, "ev_reserve(out, COUNTS_ROLL_PRESENT,")]),
     ("library-reaches-outside", [library_dep(LOOP_BUCK, LOOP_DEPS, "//lib/sim/simfs:simfs")]),
-    ("library-reaches-outside", [library_dep(LOOP_BUCK, LOOP_DEPS, "//systems/demo_tally/counts/catalog:catalog")]),
+    ("library-reaches-outside", [library_dep(LOOP_BUCK, LOOP_DEPS, "//systems/tally/counts/catalog:catalog")]),
     ("library-reaches-outside", [library_dep(ACCESS_BUCK, ACCESS_DEPS, "//lib/io/posix_fs:posix_fs")]),
     ("library-reaches-outside", [library_dep(ACCESS_BUCK, ACCESS_DEPS, "//lib/drv/loop:loop")]),
     ("library-reaches-outside", [library_dep(CALLER_BUCK, CALLER_DEPS, "//lib/rt/evhost:evhost")]),
@@ -169,12 +174,19 @@ CASES = [
     ("glue-shape", open_slot(function=EMIT_SLOT.replace("ev_view_kind(view, slot)", "ev_view_kind(view, 0)"))),
     ("glue-emit-undeclared", open_slot(row=False)),
     ("catalog-without-lock", catalog_under_tests()),
+    ("library-reaches-outside", [test_dep(EVSTEP_BUCK, KIT_DEPS, "//lib/io/posix_fs:posix_fs")]),
+    ("testkit-in-product", [test_dep(EVSTEP_BUCK, EVSTEP_EXPORTS, ":kit")]),
+    ("testkit-in-product", [test_dep("lib/rt/evdecl/BUCK", EVDECL_EXPORTS, "//lib/rt/evstep:kit")]),
+    ("library-reaches-outside", [edit(EVSTEP_BUCK, KIT_FILES, KIT_FILES.replace('"tests/kit.c"]',
+                                                                               '"tests/kit.c", "src/kit_more.c"]'))]),
+    ("library-reaches-outside", [edit(EVSTEP_BUCK, KIT_FILES, KIT_FILES.replace('"tests/kit.h"]', '"kit.h"]'))]),
+    ("library-reaches-outside", [edit(EVSTEP_BUCK, KIT_FILES, 'srcs = glob(["tests/*.c"]),')]),
 ]
 PASSING = [
-    [counter_dep("//systems/demo_tally/other/catalog:catalog")],
-    [counter_dep("//systems/demo_kiosk/foreign:foreign")],
+    [counter_dep("//systems/tally/other/catalog:catalog")],
+    [counter_dep("//systems/kiosk/foreign:foreign")],
     [counter_dep("//lib/view/rows:rows")],
-    [counter_test_dep("//systems/demo_tally/counts/other:other")],
+    [counter_test_dep("//systems/tally/counts/other:other")],
     [counter_test_dep("//lib/sim/simfs:simfs")],
     [library_dep(LOOP_BUCK, LOOP_DEPS, "//lib/drv/https:https")],
     [library_dep(ACCESS_BUCK, ACCESS_DEPS, "//lib/io/rs256:rs256")],
@@ -192,12 +204,17 @@ PASSING = [
     sized(EVSTEP, 2000, "evstep"),
     [("write", f"{COUNTER}/src/counter_big.h", code_text(2000 - COUNTER_LINES, "counter"))],
     open_slot(),
+    [test_dep(EVSTEP_BUCK, KIT_DEPS, "//lib/rt/evtest:evtest")],
+    [edit("lib/rt/evcontract/BUCK", EVCONTRACT_TEST, 'deps = [":evcontract", "//lib/rt/evstep:kit"])')],
+    [edit(EVSTEP_BUCK, KIT_FILES, 'srcs = [],\n    headers = ["tests/kit.h", "tests/fixtures/kit_rows.h"],')],
+    [edit(EVSTEP_BUCK, "_SIM_DEPS = [", 'c_library(name = "kit_more", headers = ["tests/more.h"], deps = [":kit"])'
+                                         "\n\n_SIM_DEPS = [")],
 ]
 INPUT_ERRORS = [
     [("remove", SCOPES)],
     [edit(SCOPES, "[legacy]", "[legacy")],
     [edit(SCOPES, "[legacy]", "[extra]\nkey = 1\n\n[legacy]")],
-    [edit(SCOPES, 'roots = ["systems/oldclub", "lib/rt/rx"]', 'roots = ["systems/demo_tally"]')],
+    [edit(SCOPES, 'roots = ["systems/oldclub", "lib/rt/rx"]', 'roots = ["systems/tally"]')],
     [edit(SCOPES, 'root = "apps/demo"', 'root = "apps/other"')],
     [edit(SCOPES, '"lib/mod/*/catalog"]\ntest', '"lib/mod/*/catalog", "../x"]\ntest')],
     [edit(SCOPES, "view_may_use", "views_may_use")],
@@ -237,7 +254,7 @@ class Findings(unittest.TestCase):
         with tree() as built:
             code, output = run_main(evborders.main, ["--root", built.root])
             self.assertEqual(code, evlock.EXIT_CLEAN, output)
-            self.assertIn("18 packages with 41 targets, 3 glue files, 5 catalog directories checked, the largest "
+            self.assertIn("18 packages with 42 targets (1 test kits), 3 glue files, 5 catalog directories checked, the largest "
                           "package lib/rt/evdecl with 242 code lines", output)
             self.assertIn("2 legacy packages under systems/oldclub, lib/rt/rx not checked; 0 findings", output)
 
@@ -245,11 +262,20 @@ class Findings(unittest.TestCase):
         self.assertEqual(evborders.place_of("lib/rt/evstep").kind, "runtime")
         self.assertEqual(evborders.place_of("lib/rt/evstep/sub").kind, "runtime")
         self.assertEqual(evborders.place_of("lib/rt").kind, "unknown")
-        with tree([library_dep("lib/rt/rx/BUCK", '"//lib/io/posix_fs:posix_fs"]', "//systems/demo_tally/system:x")]) \
+        with tree([library_dep("lib/rt/rx/BUCK", '"//lib/io/posix_fs:posix_fs"]', "//systems/tally/system:x")]) \
                 as built:
             findings, notes = evborders.run(built.root)
             self.assertEqual(findings, [])
             self.assertIn("2 legacy packages under systems/oldclub, lib/rt/rx not checked", notes[-1])
+
+    def test_a_test_kit_is_a_library_made_only_of_tests_files(self):
+        with tree() as built:
+            kits = [(target.package, target.name) for package in ("lib/rt/evstep", "lib/rt/evdecl")
+                    for target in evborders.parse_buck(built.root, package) if target.kit]
+        self.assertEqual(kits, [("lib/rt/evstep", "kit")])
+        self.assertEqual(evborders.label_target(":kit", "lib/rt/evstep"), ("lib/rt/evstep", "kit"))
+        self.assertEqual(evborders.label_target("//lib/rt/evstep", "lib/x"), ("lib/rt/evstep", "evstep"))
+        self.assertIsNone(evborders.label_target("gate//ctest:ctest", "lib/x"))
 
     def test_module_too_large_names_the_package_and_its_count(self):
         with tree(sized(EVSTEP, 2001, "evstep")) as built:
