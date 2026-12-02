@@ -77,7 +77,7 @@ typedef struct {
     uint32_t window;
     uint32_t client_read;
     uint32_t recv_calls;
-    uint32_t reserved;
+    uint32_t closes;
     uint64_t arrive_ms;
     uint64_t end_ms;
     uint64_t reset_ms;

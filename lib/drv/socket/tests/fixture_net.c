@@ -147,6 +147,7 @@ static int64_t sys_close(void *context, int fd) {
     (void)context;
     if (conn == NULL) return -NET_BADF;
     conn->closed = true;
+    conn->closes++;
     conn->closed_ms = now_ms();
     return 0;
 }
