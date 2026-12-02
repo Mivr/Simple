@@ -269,8 +269,8 @@ uint64_t kit_now(void) {
     return mono.ops->now_ms(mono.ctx);
 }
 
-void kit_advance(uint64_t ms) {
-    simclock_advance(&kit_clock, ms);
+void kit_advance(uint64_t millis) {
+    simclock_advance(&kit_clock, millis);
 }
 
 uint32_t kit_queued(void) {
@@ -320,22 +320,20 @@ bool kit_deliver_caused(uint16_t kind, uint64_t cause, const void *payload, uint
     return deliver_head(head, false, payload);
 }
 
-static bool send_record(uint64_t conn, const uint32_t span[3], uint8_t last, bool again) {
+static bool send_record(uint64_t conn, kit_span span, uint8_t last, bool again) {
     static _Alignas(8) unsigned char record[HTTP_SEND_BYTES + HTTP_SEND_TAIL_MAX];
-    http_send part = {.conn = conn, .offset = span[0], .total = span[1], .bytes = span[2], .last = last};
-    uint32_t bytes = span[2] > HTTP_SEND_TAIL_MAX ? HTTP_SEND_TAIL_MAX : span[2];
+    http_send part = {.conn = conn, .offset = span.offset, .total = span.total, .bytes = span.bytes, .last = last};
+    uint32_t bytes = span.bytes > HTTP_SEND_TAIL_MAX ? HTTP_SEND_TAIL_MAX : span.bytes;
     memcpy(record, &part, sizeof part);
-    kit_answer_bytes(conn, span[1], span[0], bytes, record + sizeof part);
+    kit_answer_bytes(conn, (kit_span){span.offset, span.total, bytes}, record + sizeof part);
     return kit_deliver(KIND_SEND, again, record, (uint32_t)sizeof part + bytes);
 }
 
-bool kit_send_part(uint64_t conn, uint32_t offset, uint32_t total, uint32_t bytes, uint8_t last) {
-    const uint32_t span[3] = {offset, total, bytes};
+bool kit_send_part(uint64_t conn, kit_span span, uint8_t last) {
     return send_record(conn, span, last, false);
 }
 
-bool kit_send_again(uint64_t conn, uint32_t offset, uint32_t total, uint32_t bytes, uint8_t last) {
-    const uint32_t span[3] = {offset, total, bytes};
+bool kit_send_again(uint64_t conn, kit_span span, uint8_t last) {
     return send_record(conn, span, last, true);
 }
 

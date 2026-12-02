@@ -19,12 +19,12 @@ static uint64_t now_ms(void) {
     return clock_now != NULL ? clock_now() : kit_now();
 }
 
-static void advance(uint64_t ms) {
+static void advance(uint64_t millis) {
     if (clock_advance != NULL) {
-        clock_advance(ms);
+        clock_advance(millis);
         return;
     }
-    kit_advance(ms);
+    kit_advance(millis);
 }
 
 void net_clock_use(uint64_t (*now)(void), void (*advance_by)(uint64_t)) {
@@ -32,9 +32,9 @@ void net_clock_use(uint64_t (*now)(void), void (*advance_by)(uint64_t)) {
     clock_advance = advance_by;
 }
 
-static net_conn *conn_of(int fd) {
-    uint32_t index = (uint32_t)(fd - NET_FIRST_FD);
-    return fd >= NET_FIRST_FD && index < kit_net_count ? &kit_net[index] : NULL;
+static net_conn *conn_of(int handle) {
+    uint32_t index = (uint32_t)(handle - NET_FIRST_FD);
+    return handle >= NET_FIRST_FD && index < kit_net_count ? &kit_net[index] : NULL;
 }
 
 static bool arrived(void) {
@@ -71,44 +71,44 @@ static int64_t sys_socket(void *context) {
     return NET_LISTENER_FD;
 }
 
-static int64_t sys_reuse(void *context, int fd) {
+static int64_t sys_reuse(void *context, int handle) {
     (void)context;
-    (void)fd;
+    (void)handle;
     return 0;
 }
 
-static int64_t sys_bind(void *context, int fd, const uint8_t address[4], uint16_t port) {
+static int64_t sys_bind(void *context, int handle, const uint8_t address[4], uint16_t port) {
     (void)context;
-    (void)fd;
+    (void)handle;
     (void)port;
     return address[0] == 127 && address[1] == 0 && address[2] == 0 && address[3] == 1 ? 0 : -NET_BADF;
 }
 
-static int64_t sys_listen(void *context, int fd, int backlog) {
+static int64_t sys_listen(void *context, int handle, int backlog) {
     (void)context;
-    (void)fd;
+    (void)handle;
     (void)backlog;
     return 0;
 }
 
-static int64_t sys_name(void *context, int fd, uint16_t *port) {
+static int64_t sys_name(void *context, int handle, uint16_t *port) {
     (void)context;
-    (void)fd;
+    (void)handle;
     *port = BOUND_PORT;
     return 0;
 }
 
-static int64_t sys_accept(void *context, int fd) {
+static int64_t sys_accept(void *context, int handle) {
     (void)context;
-    (void)fd;
+    (void)handle;
     if (!arrived()) return -NET_AGAIN;
     kit_net[next_arrival].accepted = true;
     kit_net[next_arrival].accepted_ms = now_ms();
     return NET_FIRST_FD + (int64_t)next_arrival++;
 }
 
-static int64_t sys_recv(void *context, int fd, void *buffer, size_t cap) {
-    net_conn *conn = conn_of(fd);
+static int64_t sys_recv(void *context, int handle, void *buffer, size_t cap) {
+    net_conn *conn = conn_of(handle);
     uint32_t give;
     (void)context;
     if (conn == NULL || conn->closed) return -NET_BADF;
@@ -117,7 +117,7 @@ static int64_t sys_recv(void *context, int fd, void *buffer, size_t cap) {
     if (give == 0 && broken(conn)) return -NET_RESET;
     if (give == 0) return ended(conn) ? 0 : -NET_AGAIN;
     if (give > cap) give = (uint32_t)cap;
-    memcpy(buffer, conn->in + conn->in_taken, give);
+    memcpy(buffer, conn->inbound + conn->in_taken, give);
     conn->in_taken += give;
     return give;
 }
@@ -130,8 +130,8 @@ static uint64_t send_room(const net_conn *conn) {
     return room < conn->window - unread ? room : conn->window - unread;
 }
 
-static int64_t sys_send(void *context, int fd, const void *buffer, size_t len) {
-    net_conn *conn = conn_of(fd);
+static int64_t sys_send(void *context, int handle, const void *buffer, size_t len) {
+    net_conn *conn = conn_of(handle);
     uint64_t room;
     (void)context;
     if (conn == NULL || conn->closed) return -NET_BADF;
@@ -144,8 +144,8 @@ static int64_t sys_send(void *context, int fd, const void *buffer, size_t len) {
     return (int64_t)len;
 }
 
-static int64_t sys_close(void *context, int fd) {
-    net_conn *conn = conn_of(fd);
+static int64_t sys_close(void *context, int handle) {
+    net_conn *conn = conn_of(handle);
     (void)context;
     if (conn == NULL) return -NET_BADF;
     conn->closed = true;
@@ -154,9 +154,9 @@ static int64_t sys_close(void *context, int fd) {
     return 0;
 }
 
-static bool fd_ready(int fd, bool want_write) {
-    net_conn *conn = conn_of(fd);
-    if (fd == NET_LISTENER_FD) return arrived();
+static bool fd_ready(int handle, bool want_write) {
+    net_conn *conn = conn_of(handle);
+    if (handle == NET_LISTENER_FD) return arrived();
     if (conn == NULL || conn->closed) return true;
     return want_write ? net_writable(conn) : net_readable(conn);
 }
@@ -200,9 +200,9 @@ static int64_t sys_wait_readable(void *context, const int *fds, size_t count, ui
     return sleep_until_ready(ready, timeout_ms);
 }
 
-static int64_t sys_wait_fd(void *context, int fd, bool want_write, uint32_t timeout_ms) {
+static int64_t sys_wait_fd(void *context, int handle, bool want_write, uint32_t timeout_ms) {
     (void)context;
-    return sleep_until_ready(fd_ready(fd, want_write), timeout_ms);
+    return sleep_until_ready(fd_ready(handle, want_write), timeout_ms);
 }
 
 static const plis_sys_t net_table = {sys_socket, sys_reuse, sys_bind,  sys_listen,        sys_name,   sys_accept,
@@ -245,7 +245,7 @@ void net_give_at(net_conn *conn, uint64_t at_ms, const void *bytes, uint32_t len
     uint32_t room = NET_IN_BYTES - conn->in_len;
     uint32_t taken = len < room ? len : room;
     if (conn->chunk_count >= NET_CHUNKS) return;
-    memcpy(conn->in + conn->in_len, bytes, taken);
+    memcpy(conn->inbound + conn->in_len, bytes, taken);
     conn->in_len += taken;
     conn->chunks[conn->chunk_count++] = (net_chunk){.at_ms = at_ms, .end = conn->in_len};
 }

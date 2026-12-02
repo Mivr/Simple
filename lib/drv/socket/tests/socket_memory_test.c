@@ -47,7 +47,7 @@ static void no_request_byte_remains_after_an_answer(ctest_t *test) {
     started(test);
     conn = token_client("/mcp", 0);
     CHECK_EQ_U64(test, kit_turns(1), 1);
-    CHECK(test, kit_send_part(kit_conn_of(1), 0, 200, 200, 1));
+    CHECK(test, kit_send_part(kit_conn_of(1), (kit_span){0, 200, 200}, 1));
     CHECK_EQ_U64(test, kit_turns(2), 2);
     CHECK(test, conn->closed);
     CHECK(test, !holds_request_bytes());
@@ -108,7 +108,7 @@ static void no_request_byte_remains_after_a_failed_send(ctest_t *test) {
     conn = token_client("/mcp", 0);
     conn->window = 10;
     CHECK_EQ_U64(test, kit_turns(1), 1);
-    CHECK(test, kit_send_part(kit_conn_of(1), 0, 500, 500, 1));
+    CHECK(test, kit_send_part(kit_conn_of(1), (kit_span){0, 500, 500}, 1));
     for (uint32_t turn = 0; turn < 40 && !conn->closed; turn++) (void)kit_turn();
     CHECK(test, conn->closed);
     CHECK_EQ_U64(test, conn->out_len, 10);

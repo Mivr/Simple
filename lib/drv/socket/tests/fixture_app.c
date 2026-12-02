@@ -21,15 +21,15 @@ static const ev_catalog *const front_libraries[] = {&http_library};
 static const ev_catalog front_catalog = {.name = "front.web", .scope = 1, .entries = front_entries, .entry_count = 4,
                                          .libraries = front_libraries, .library_count = 1};
 
-void kit_answer_bytes(uint64_t conn, uint32_t total, uint32_t from, uint32_t len, unsigned char *into) {
+void kit_answer_bytes(uint64_t conn, kit_span span, unsigned char *into) {
     unsigned char head[64];
-    uint32_t head_len = kit_answer_head(total, head);
-    for (uint32_t index = 0; index < len; index++) {
-        uint64_t at = (uint64_t)from + index;
-        if (at < head_len) {
-            into[index] = head[at];
+    uint32_t head_len = kit_answer_head(span.total, head);
+    for (uint32_t index = 0; index < span.bytes; index++) {
+        uint64_t place = (uint64_t)span.offset + index;
+        if (place < head_len) {
+            into[index] = head[place];
         } else {
-            into[index] = (unsigned char)('a' + (at + (conn & 0xFFu)) % 26u);
+            into[index] = (unsigned char)('a' + (place + (conn & 0xFFu)) % 26u);
         }
     }
 }
@@ -71,7 +71,7 @@ static void emit_answer(ev_out *out, uint64_t conn, uint32_t total, uint8_t clos
         record.bytes = left < FIXTURE_PART_BYTES ? left : FIXTURE_PART_BYTES;
         record.last = offset + record.bytes == total ? closing : 0u;
         if (kit_override != NULL) memcpy(bytes, kit_override + offset, record.bytes);
-        if (kit_override == NULL) kit_answer_bytes(conn, total, offset, record.bytes, bytes);
+        if (kit_override == NULL) kit_answer_bytes(conn, (kit_span){offset, total, record.bytes}, bytes);
         emit_part(out, &record, bytes);
         offset += record.bytes;
     } while (offset < total);

@@ -129,7 +129,7 @@ static void a_fifth_client_waits_for_a_free_slot(ctest_t *test) {
     for (uint32_t index = 0; index < 5; index++) conns[index] = kit_client_plan('S', 0);
     CHECK_EQ_U64(test, kit_turns(2), 2);
     CHECK(test, !conns[4]->accepted);
-    CHECK(test, kit_send_part(kit_conn_of(2), 0, 100, 100, 1));
+    CHECK(test, kit_send_part(kit_conn_of(2), (kit_span){0, 100, 100}, 1));
     CHECK_EQ_U64(test, kit_turns(2), 2);
     CHECK(test, conns[1]->closed);
     CHECK(test, conns[4]->accepted);

@@ -43,7 +43,7 @@ static void four_connections_are_served_at_once_and_a_fifth_waits(ctest_t *test)
     for (uint32_t index = 0; index < 4; index++) CHECK(test, clients[index]->accepted);
     CHECK(test, !clients[4]->accepted);
     CHECK_EQ_U64(test, kit_front.received, 4);
-    CHECK(test, kit_send_part(kit_conn_of(2), 0, 100, 100, 1));
+    CHECK(test, kit_send_part(kit_conn_of(2), (kit_span){0, 100, 100}, 1));
     CHECK_EQ_U64(test, kit_turns(2), 2);
     CHECK(test, kit_answer_is(clients[1], 2, 100));
     CHECK(test, clients[4]->accepted);

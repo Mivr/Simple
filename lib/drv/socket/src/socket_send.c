@@ -80,16 +80,19 @@ static bool make_room(sock *driver, uint32_t index, uint32_t need) {
     return true;
 }
 
+static uint32_t slot_for(sock *driver, const http_send *record) {
+    uint32_t index = sock_find(driver, record->conn);
+    if (index == SOCK_NONE && record->last == 1) sock_closed_unknown(driver, record->conn);
+    return index;
+}
+
 void sock_take_send(sock *driver, const evhost_delivery *delivery) {
     http_send record;
     uint32_t index;
     sock_connection *slot;
     if (!layout_sound(driver, delivery, &record) || !span_sound(&record)) return;
-    index = sock_find(driver, record.conn);
-    if (index == SOCK_NONE) {
-        if (record.last == 1) sock_closed_unknown(driver, record.conn);
-        return;
-    }
+    index = slot_for(driver, &record);
+    if (index == SOCK_NONE) return;
     slot = &driver->connections[index];
     if (!part_fits(slot, &record)) return;
     start_sending(driver, slot);

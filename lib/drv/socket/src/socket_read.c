@@ -12,9 +12,9 @@ static void read_wall(const sock *driver, edge_frame *frame) {
     frame->now_utc = frame->now_known ? now.sec : 0;
 }
 
-static uint8_t flags_of(const sock *driver, edge_rc result, uint32_t len, bool peer_done) {
+static uint8_t flags_of(const sock *driver, uint32_t index, edge_rc result, uint32_t len) {
     http_refused refused;
-    uint8_t flags = peer_done ? (uint8_t)SOCK_PEER_DONE : 0u;
+    uint8_t flags = (uint8_t)(driver->connections[index].phase & SOCK_PEER_DONE);
     if (result != EDGE_REFUSED || len < sizeof refused) return flags;
     memcpy(&refused, driver->event, sizeof refused);
     return refused.reason == HTTP_REFUSED_FRAME ? (uint8_t)(flags | SOCK_DRAIN_AFTER) : flags;
@@ -35,10 +35,10 @@ static void pushed(sock *driver, uint32_t index, sock_push result, uint8_t flags
     slot->deadline_ms = hold_until;
 }
 
-static void framed(sock *driver, uint32_t index, edge_rc result, uint32_t len, bool peer_done) {
+static void framed(sock *driver, uint32_t index, edge_rc result, uint32_t len) {
     const sock_kinds *kinds = &driver->config.kinds;
     uint16_t kind = result == EDGE_RECEIVED ? kinds->received_kind : kinds->refused_kind;
-    uint8_t flags = flags_of(driver, result, len, peer_done);
+    uint8_t flags = flags_of(driver, index, result, len);
     sock_push result_of_push = SOCK_STOPPED;
     if (len >= HTTP_REFUSED_BYTES && len <= SOCK_EVENT_BYTES) {
         result_of_push = sock_push_input(driver, kind, driver->event, len);
@@ -52,12 +52,13 @@ static bool frame_slot(sock *driver, uint32_t index, bool peer_done) {
     edge_out out = {.event = driver->event, .capacity = SOCK_EVENT_BYTES, .len = 0};
     edge_rc result;
     read_wall(driver, &frame);
+    if (peer_done) slot->phase |= SOCK_PEER_DONE;
     result = edge_access_frame(&driver->config.edge, &frame, slot->conn, &out);
     if (result == EDGE_NEED_MORE) {
         if (peer_done) sock_drop(driver, index);
         return peer_done;
     }
-    framed(driver, index, result, out.len, peer_done);
+    framed(driver, index, result, out.len);
     return true;
 }
 

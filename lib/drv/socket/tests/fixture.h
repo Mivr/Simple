@@ -58,6 +58,12 @@ typedef struct {
     uint8_t order[FIXTURE_CONNS];
 } front_state;
 
+typedef struct {
+    uint32_t offset;
+    uint32_t total;
+    uint32_t bytes;
+} kit_span;
+
 enum { NET_CHUNKS = 256 };
 
 typedef struct {
@@ -67,7 +73,7 @@ typedef struct {
 } net_chunk;
 
 typedef struct {
-    unsigned char in[NET_IN_BYTES];
+    unsigned char inbound[NET_IN_BYTES];
     unsigned char out[NET_OUT_BYTES];
     net_chunk chunks[NET_CHUNKS];
     uint32_t chunk_count;
@@ -108,7 +114,7 @@ extern uint32_t kit_outlets;
 extern uint32_t net_ready_cost_ms;
 
 void kit_reset_front(void);
-void kit_answer_bytes(uint64_t conn, uint32_t total, uint32_t from, uint32_t len, unsigned char *into);
+void kit_answer_bytes(uint64_t conn, kit_span span, unsigned char *into);
 uint32_t kit_answer_head(uint32_t total, unsigned char *into);
 uint32_t kit_bare(uint16_t status, uint8_t allow, unsigned char *into, uint32_t room);
 
@@ -136,7 +142,7 @@ drvloop_rc kit_turn(void);
 uint32_t kit_turns(uint32_t count);
 uint64_t kit_starts(void);
 uint64_t kit_now(void);
-void kit_advance(uint64_t ms);
+void kit_advance(uint64_t millis);
 uint32_t kit_queued(void);
 bool kit_run(void);
 sock_config kit_config(void);
@@ -147,8 +153,8 @@ void kit_restore(void);
 
 bool kit_deliver(uint16_t kind, bool again, const void *payload, uint32_t len);
 bool kit_deliver_caused(uint16_t kind, uint64_t cause, const void *payload, uint32_t len);
-bool kit_send_part(uint64_t conn, uint32_t offset, uint32_t total, uint32_t bytes, uint8_t last);
-bool kit_send_again(uint64_t conn, uint32_t offset, uint32_t total, uint32_t bytes, uint8_t last);
+bool kit_send_part(uint64_t conn, kit_span span, uint8_t last);
+bool kit_send_again(uint64_t conn, kit_span span, uint8_t last);
 
 enum { KIT_REQUEST_MAX = 81920, KIT_HEADERS_MAX = 12288 };
 extern char kit_built[KIT_REQUEST_MAX];

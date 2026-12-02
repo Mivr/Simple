@@ -53,7 +53,7 @@ bool kit_reply_is(const net_conn *conn, const unsigned char *bytes, uint32_t len
 
 bool kit_answer_is(const net_conn *conn, uint32_t counter, uint32_t size) {
     if (size > sizeof expected) return false;
-    kit_answer_bytes(kit_conn_of(counter), size, 0, size, expected);
+    kit_answer_bytes(kit_conn_of(counter), (kit_span){0, size, size}, expected);
     return kit_reply_is(conn, expected, size);
 }
 

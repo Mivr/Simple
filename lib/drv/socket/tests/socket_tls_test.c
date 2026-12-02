@@ -54,7 +54,7 @@ static void replies_still_go_out_while_https_is_busy(ctest_t *test) {
     conn = kit_client_plan('S', 0);
     CHECK_EQ_U64(test, kit_turns(1), 1);
     kit_busy = true;
-    CHECK(test, kit_send_part(kit_conn_of(1), 0, 300, 300, 1));
+    CHECK(test, kit_send_part(kit_conn_of(1), (kit_span){0, 300, 300}, 1));
     CHECK_EQ_U64(test, kit_turns(1), 1);
     CHECK(test, kit_answer_is(conn, 1, 300));
     CHECK(test, conn->closed);

@@ -112,7 +112,7 @@ static void a_closed_notice_waits_while_an_input_is_held_and_goes_once(ctest_t *
     CHECK_EQ_U64(test, kit_turns(1), 1);
     CHECK_EQ_U64(test, kit_front.received, 1);
     fill_the_inbox(test, 3);
-    CHECK(test, kit_send_part(kit_conn_of(1), 0, 50, 50, 1));
+    CHECK(test, kit_send_part(kit_conn_of(1), (kit_span){0, 50, 50}, 1));
     kit_driver_turn(0, true, false);
     CHECK(test, quiet->closed);
     CHECK_EQ_U64(test, quiet->out_len, 50);

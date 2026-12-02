@@ -97,10 +97,17 @@ static void pass(sock *driver, const drv_turn *turn) {
     sock_accept(driver, turn);
 }
 
+static void rest(sock *driver, const drv_turn *turn) {
+    uint32_t timeout = idle_for(driver);
+    timeout = turn->wait_ms < timeout ? turn->wait_ms : timeout;
+    if (timeout == 0) return;
+    sock_wait(driver, turn, timeout);
+    pass(driver, turn);
+}
+
 static void turn_driver(void *self, const drv_turn *turn) {
     sock *driver = self;
     uint64_t before;
-    uint32_t timeout;
     if (driver == NULL || turn == NULL || driver->config.host == NULL) return;
     before = activity(driver);
     if (turn->starts != driver->starts) sock_restart(driver, turn->starts);
@@ -108,11 +115,7 @@ static void turn_driver(void *self, const drv_turn *turn) {
     charge(driver, turn->away_ms);
     pass(driver, turn);
     if (activity(driver) != before || (sock_holding(driver) && !turn->low_space)) return;
-    timeout = idle_for(driver);
-    timeout = turn->wait_ms < timeout ? turn->wait_ms : timeout;
-    if (timeout == 0) return;
-    sock_wait(driver, turn, timeout);
-    pass(driver, turn);
+    rest(driver, turn);
 }
 
 drv sock_driver(sock *socket_driver) {

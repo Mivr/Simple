@@ -32,14 +32,14 @@ static void refusal_of(uint64_t cause, bool again) {
 
 static void a_delivery_marked_again_writes_nothing_whatever_its_kind(ctest_t *test) {
     net_conn *conn = waiting_client(test);
-    CHECK(test, kit_send_again(kit_conn_of(1), 0, PART, PART, 1));
+    CHECK(test, kit_send_again(kit_conn_of(1), (kit_span){0, PART, PART}, 1));
     refusal_of(kit_sock.connections[0].request_seq, true);
-    CHECK(test, kit_send_again(kit_conn_of(7), 0, PART, PART, 1));
+    CHECK(test, kit_send_again(kit_conn_of(7), (kit_span){0, PART, PART}, 1));
     CHECK_EQ_U64(test, kit_turns(3), 3);
     CHECK_EQ_U64(test, conn->out_len, 0);
     CHECK(test, !conn->closed);
     CHECK_EQ_U64(test, kit_front.closed, 0);
-    CHECK(test, kit_send_part(kit_conn_of(1), 0, PART, PART, 1));
+    CHECK(test, kit_send_part(kit_conn_of(1), (kit_span){0, PART, PART}, 1));
     CHECK_EQ_U64(test, kit_turns(2), 2);
     CHECK(test, kit_answer_is(conn, 1, PART));
 }
@@ -78,9 +78,9 @@ static void a_refusal_of_another_step_or_a_routed_one_changes_nothing(ctest_t *t
     CHECK(test, kit_deliver_caused(EV_KIND_STEP_REFUSED, seq, NULL, 0));
     CHECK_EQ_U64(test, kit_turns(2), 2);
     CHECK_EQ_U64(test, conn->out_len, 0);
-    CHECK(test, kit_send_part(kit_conn_of(1), 0, PART, PART / 2u, 0));
+    CHECK(test, kit_send_part(kit_conn_of(1), (kit_span){0, PART, PART / 2u}, 0));
     refusal_of(seq, false);
-    CHECK(test, kit_send_part(kit_conn_of(1), PART / 2u, PART, PART / 2u, 1));
+    CHECK(test, kit_send_part(kit_conn_of(1), (kit_span){PART / 2u, PART, PART / 2u}, 1));
     CHECK_EQ_U64(test, kit_turns(2), 2);
     CHECK(test, kit_answer_is(conn, 1, PART));
 }

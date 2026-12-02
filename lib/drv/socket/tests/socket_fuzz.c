@@ -73,27 +73,27 @@ static uint32_t build_request(fuzz_bytes *bytes, uint32_t index) {
 static void arrive(fuzz_bytes *bytes) {
     uint32_t len;
     uint32_t cut;
-    uint64_t at;
+    uint64_t moment;
     net_conn *conn;
     if (kit_net_count >= NET_CONNS) return;
     len = build_request(bytes, kit_net_count);
-    at = kit_now() + next_byte(bytes) % 4u * 700u;
-    conn = net_arrive(at);
+    moment = kit_now() + next_byte(bytes) % 4u * 700u;
+    conn = net_arrive(moment);
     require(conn != NULL);
     cut = (uint32_t)((uint64_t)len * next_byte(bytes) / 256u);
-    net_give_at(conn, at, kit_built, cut);
-    net_give_at(conn, at + (uint64_t)next_byte(bytes) * 20u, kit_built + cut, len - cut);
+    net_give_at(conn, moment, kit_built, cut);
+    net_give_at(conn, moment + (uint64_t)next_byte(bytes) * 20u, kit_built + cut, len - cut);
 }
 
 static void peer(fuzz_bytes *bytes) {
     uint8_t shape = next_byte(bytes);
-    uint64_t at = kit_now() + (uint64_t)next_byte(bytes) * 40u;
+    uint64_t moment = kit_now() + (uint64_t)next_byte(bytes) * 40u;
     net_conn *conn;
     if (kit_net_count == 0) return;
     conn = &kit_net[(shape >> 2) % kit_net_count];
     switch (shape & 3u) {
-    case 0: net_end_at(conn, at); break;
-    case 1: net_reset_at(conn, at); break;
+    case 0: net_end_at(conn, moment); break;
+    case 1: net_reset_at(conn, moment); break;
     case 2: conn->window = (uint32_t)next_byte(bytes) * 64u; break;
     default: net_client_reads(conn); break;
     }
@@ -117,10 +117,10 @@ static void send_directly(fuzz_bytes *bytes) {
     uint32_t len = next_pair(bytes);
     story.touched[counter] = true;
     if ((flags & 0x80u) != 0) {
-        require(kit_send_again(conn, offset, total, len, (shape >> 6) & 3u));
+        require(kit_send_again(conn, (kit_span){offset, total, len}, (shape >> 6) & 3u));
         return;
     }
-    require(kit_send_part(conn, offset, total, len, (shape >> 6) & 3u));
+    require(kit_send_part(conn, (kit_span){offset, total, len}, (shape >> 6) & 3u));
 }
 
 static void refuse_directly(fuzz_bytes *bytes) {
@@ -276,7 +276,7 @@ static void end_silence(uint32_t index) {
     if (state != SOCK_PHASE_WAITING && state != SOCK_PHASE_SENDING) return;
     if (slot->send_len != 0 || sock_has(slot, SOCK_LAST_SEEN)) return;
     story.touched[(slot->conn & 0xFFFFFFFFu) % FIXTURE_CONNS] = true;
-    require(kit_send_part(slot->conn, offset, 0, offset == 0 ? 1u : 0u, 1));
+    require(kit_send_part(slot->conn, (kit_span){offset, 0, offset == 0 ? 1u : 0u}, 1));
 }
 
 static void settle_turn(void) {
