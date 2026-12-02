@@ -1,0 +1,38 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "credfile",
+    srcs = [
+        "src/credfile_hosts.c",
+        "src/credfile_lookup.c",
+        "src/credfile_parse.c",
+        "src/credfile_texts.c",
+    ],
+    headers = [
+        "credfile.h",
+        "src/credfile_internal.h",
+    ],
+    deps = [],
+    exported_deps = [
+        "//lib/base/core:core",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "credkit",
+    srcs = ["tests/credkit.c"],
+    headers = ["tests/credkit.h"],
+    deps = [],
+    exported_deps = [":credfile"],
+)
+
+c_test(name = "credfile_twin_test", srcs = ["tests/credfile_twin_test.c"], deps = [":credfile", ":credkit"])
+
+c_test(name = "credfile_hosts_test", srcs = ["tests/credfile_hosts_test.c"], deps = [":credfile", ":credkit"])
+
+c_test(name = "credfile_refusal_test", srcs = ["tests/credfile_refusal_test.c"], deps = [":credfile", ":credkit"])
+
+c_test(name = "credfile_lookup_test", srcs = ["tests/credfile_lookup_test.c"], deps = [":credfile", ":credkit"])
+
+c_fuzz(name = "credfile_fuzz", srcs = ["tests/credfile_fuzz.c"], deps = [":credfile"])
