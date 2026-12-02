@@ -1,0 +1,46 @@
+load("@gate//rules:c.bzl", "c_embed", "c_library", "c_test")
+
+c_library(
+    name = "catalog",
+    srcs = ["endpoints_catalog.c"],
+    headers = ["endpoints_catalog.h"],
+    exported_deps = [
+        "//lib/fmt/httproute:httproute",
+        "//lib/mod/call/catalog:catalog",
+        "//lib/mod/declare/catalog:catalog",
+        "//lib/rt/evdecl:evdecl",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_embed(name = "endpoints_lock", src = "endpoints.lock", symbol = "endpoints_lock", max_bytes = 65536)
+
+c_test(
+    name = "endpoints_lock_test",
+    srcs = ["tests/endpoints_lock_test.c"],
+    deps = [":catalog", ":endpoints_lock", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "endpoints_rows_test",
+    srcs = ["tests/endpoints_rows_test.c"],
+    deps = [":catalog", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "endpoints_payload_test",
+    srcs = ["tests/endpoints_payload_test.c"],
+    deps = [":catalog", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "endpoints_state_test",
+    srcs = ["tests/endpoints_state_test.c"],
+    deps = [":catalog"],
+)
+
+c_test(
+    name = "endpoints_route_test",
+    srcs = ["tests/endpoints_route_test.c"],
+    deps = [":catalog", "//lib/fmt/httproute:httproute"],
+)

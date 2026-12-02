@@ -1,0 +1,8 @@
+lock 1 endpoints library
+0 endpoints.verdict cb64345ca050d8da554b08391e4116d6eaa652935427cbac8556fbdf88a85483
+range field address.system 1 16
+range field address.slot 1 5
+range field row_kind 1 5
+range field verdict 1 6
+range field row 0 191
+head 1 ba380c83ef8db76684773e6623d99f5e0dd65c88aca4a513e974c23cf56b55e9
