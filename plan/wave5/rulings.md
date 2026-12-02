@@ -673,3 +673,24 @@ only the fact and the lengths in the event, and the operator line names the host
 
 What stays open and is stated: secrets shorter than the minimum, and a secret returned in pieces each shorter
 than the minimum.
+
+## AC. The thirteenth pass of the host design
+
+**AC1.** The index search of `host.md` 4.3 and 4.11 (task T538h) is accepted as the way rulings AB1 to AB3 are
+met: every window a qualifying run must contain is an exact 64-bit key, looked up at every position of the
+stored text as stored and JSON-unescaped, hex folded to lower case; the forms the driver sent are indexed with
+the secrets; the index lives in the driver's memory and is wiped every turn.
+
+**AC2. A refused answer's status and length are stored, its bytes never.** The length of an answer and its HTTP
+status say nothing about a secret and are what an operator needs to find the call at the outside service. The
+event of a `BAD_ANSWER` for a secret echo carries the status and the body length and no tail.
+
+**AC3.** Accepted: T530c (a known blob store failure is answered at once through an `outcome` field of
+`io.blob_stored`), the 120-second end of a stream left open, `blobs_window` with the runtime's function type, a
+put naming the asker's `io.blob_stored` kind (task T548b). The runtime gains a limit of two blob windows per
+handler call (T517c, for the runtime designer): a third read in one call is refused by the engine, never
+answered with bytes of another blob.
+
+**AC4.** The number of tick bindings of the Outside system differs between `host.md` 7.3 and the port design's
+D23. The port designer settles it in the port design's next pass, which is due before phase 3 starts and must
+also take in rulings T to AC.
