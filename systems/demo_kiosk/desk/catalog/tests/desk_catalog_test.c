@@ -73,7 +73,7 @@ static void t_lock_holds_every_range_and_none_for_counter_and_amount(ctest_t *te
     CHECK_EQ_U64(test, count_lines("range "), 7);
     CHECK_EQ_U64(test, count_lines("range field request 0 255\n"), 3);
     CHECK_EQ_U64(test, count_lines("range field label_bytes 0 32\n"), 2);
-    CHECK_EQ_U64(test, count_lines("range field outcome 1 5\n"), 1);
+    CHECK_EQ_U64(test, count_lines("range field outcome 1 6\n"), 1);
     CHECK_EQ_U64(test, count_lines("range field system 1 16\n"), 1);
     CHECK_EQ_U64(test, count_lines("range field counter"), 0);
     CHECK_EQ_U64(test, count_lines("range field amount"), 0);

@@ -102,7 +102,8 @@ static void t_answer_outcome_range_edges(ctest_t *test) {
     CHECK_EQ_I64(test, judge_answer(1, 0), EVCAT_OUT_OF_RANGE);
     CHECK_EQ_I64(test, judge_answer(1, 1), EVCAT_VALID);
     CHECK_EQ_I64(test, judge_answer(1, 5), EVCAT_VALID);
-    CHECK_EQ_I64(test, judge_answer(1, 6), EVCAT_OUT_OF_RANGE);
+    CHECK_EQ_I64(test, judge_answer(1, 6), EVCAT_VALID);
+    CHECK_EQ_I64(test, judge_answer(1, 7), EVCAT_OUT_OF_RANGE);
     CHECK_EQ_I64(test, judge_answer(1, UINT16_MAX), EVCAT_OUT_OF_RANGE);
 }
 

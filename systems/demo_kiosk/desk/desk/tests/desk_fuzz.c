@@ -40,14 +40,14 @@ static void mark(uint64_t *bitmap, uint32_t request) {
 }
 
 static void model_waiting_down(desk_book *model) {
-    if (model->waiting == 0u) model->waiting = UINT32_MAX;
-    else model->waiting--;
+    if (model->waiting > 0u) model->waiting--;
 }
 
 static void model_answer(desk_book *model, uint32_t request, uint16_t outcome) {
     if (request > DESK_REQUEST_MAX) return;
     mark(model->answered, request);
-    if (outcome >= DESK_OUTCOME_ADDED && outcome <= DESK_OUTCOME_UNKNOWN) model_waiting_down(model);
+    if ((outcome >= DESK_OUTCOME_ADDED && outcome <= DESK_OUTCOME_UNKNOWN) || outcome == DESK_OUTCOME_OTHER)
+        model_waiting_down(model);
 }
 
 static void fold_ask_preset(fuzz_case *current, uint32_t request) {
@@ -81,7 +81,7 @@ static void fold_preset(fuzz_case *current, const uint8_t *record) {
     else if (record[0] % 4u == 1u) {
         desk_waiting waiting = {.request = request};
         require(desk_bench_fold(DESK_WAITING, &waiting, sizeof waiting, true) == EVTEST_OK);
-        if (request <= DESK_REQUEST_MAX) current->book.waiting++;
+        if (request <= DESK_REQUEST_MAX && current->book.waiting < UINT32_MAX) current->book.waiting++;
     } else if (record[0] % 4u == 2u) fold_answer_preset(current, request, outcome);
     else fold_present_preset(current, system);
 }
@@ -219,8 +219,10 @@ static void deliver_refused(const fuzz_case *current, const unsigned char *paylo
     memcpy(&refused, payload, sizeof refused);
     expected.counter = refused.counter;
     expected.request = (uint32_t)refused.ticket;
-    expected.outcome = refused.reason == COUNTS_REFUSED_FULL ? DESK_OUTCOME_FULL : DESK_OUTCOME_UNKNOWN;
-    if (refused.ticket > DESK_REQUEST_MAX || (refused.reason != 1u && refused.reason != 2u)) {
+    expected.outcome = DESK_OUTCOME_OTHER;
+    if (refused.reason == COUNTS_REFUSED_FULL) expected.outcome = DESK_OUTCOME_FULL;
+    if (refused.reason == COUNTS_REFUSED_UNKNOWN) expected.outcome = DESK_OUTCOME_UNKNOWN;
+    if (refused.ticket > DESK_REQUEST_MAX) {
         require(evtest_output_count(desk_bench_get()) == 0);
         return;
     }
@@ -235,7 +237,7 @@ static void model_fold_ask(desk_book *model, const unsigned char *payload) {
 }
 
 static void model_fold_waiting(desk_book *model, const unsigned char *payload) {
-    if (read_u32(payload) <= DESK_REQUEST_MAX) model->waiting++;
+    if (read_u32(payload) <= DESK_REQUEST_MAX && model->waiting < UINT32_MAX) model->waiting++;
 }
 
 static void model_fold_answer(desk_book *model, const unsigned char *payload) {
@@ -275,7 +277,7 @@ static bool fold_ranges(uint16_t kind, const unsigned char *payload) {
     if (kind == DESK_WAITING) return read_u32(payload) <= DESK_REQUEST_MAX;
     if (kind == DESK_ANSWER) {
         memcpy(&answer, payload, sizeof answer);
-        return answer.request <= DESK_REQUEST_MAX && answer.outcome >= 1u && answer.outcome <= DESK_OUTCOME_DUPLICATE;
+        return answer.request <= DESK_REQUEST_MAX && answer.outcome >= 1u && answer.outcome <= DESK_OUTCOME_OTHER;
     }
     memcpy(&present, payload, sizeof present);
     return present.system >= 1u && present.system <= DESK_ROSTER_SYSTEMS;

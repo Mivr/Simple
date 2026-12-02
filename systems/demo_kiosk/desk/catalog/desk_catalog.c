@@ -25,7 +25,7 @@ static const ev_field desk_answer_fields[] = {
     {.name = "request", .scalar = EV_U32, .offset = offsetof(desk_answer, request), .count = 1,
      .bounded = true, .low = 0, .high = DESK_REQUEST_MAX},
     {.name = "outcome", .scalar = EV_U16, .offset = offsetof(desk_answer, outcome), .count = 1,
-     .bounded = true, .low = DESK_OUTCOME_ADDED, .high = DESK_OUTCOME_DUPLICATE},
+     .bounded = true, .low = DESK_OUTCOME_ADDED, .high = DESK_OUTCOME_OTHER},
     {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(desk_answer, reserved), .count = 6},
 };
 

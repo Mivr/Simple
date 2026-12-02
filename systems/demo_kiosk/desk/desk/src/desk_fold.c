@@ -7,7 +7,7 @@ static void mark(uint64_t *bitmap, uint32_t request) {
 }
 
 static bool counts_against_waiting(uint16_t outcome) {
-    return outcome >= DESK_OUTCOME_ADDED && outcome <= DESK_OUTCOME_UNKNOWN;
+    return (outcome >= DESK_OUTCOME_ADDED && outcome <= DESK_OUTCOME_UNKNOWN) || outcome == DESK_OUTCOME_OTHER;
 }
 
 void desk_book_on_ask(desk_book *state, const ev_head *head, const desk_ask *event, ev_bytes tail) {
@@ -20,14 +20,14 @@ void desk_book_on_ask(desk_book *state, const ev_head *head, const desk_ask *eve
 void desk_book_on_waiting(desk_book *state, const ev_head *head, const desk_waiting *event) {
     (void)head;
     if (event->request > DESK_REQUEST_MAX) return;
-    state->waiting++;
+    if (state->waiting < UINT32_MAX) state->waiting++;
 }
 
 void desk_book_on_answer(desk_book *state, const ev_head *head, const desk_answer *event) {
     (void)head;
     if (event->request > DESK_REQUEST_MAX) return;
     mark(state->answered, event->request);
-    if (counts_against_waiting(event->outcome)) state->waiting--;
+    if (counts_against_waiting(event->outcome) && state->waiting > 0u) state->waiting--;
 }
 
 void desk_roster_on_present(desk_roster *state, const ev_head *head, const roll_present *event, ev_bytes tail) {

@@ -6,7 +6,7 @@ range field label_bytes 0 32
 range field request 0 255
 2 desk.answer 6979e5a72dee58bdcf11c3acba34a139e54abf45cc3efd7b75054677902d5f02
 range field request 0 255
-range field outcome 1 5
+range field outcome 1 6
 3 roll.present 991fd5d5d7e8c2538a64043aa4260277f9ed2c8c0e18076e7238834edbfcda83
 range field system 1 16
 range field label_bytes 0 32

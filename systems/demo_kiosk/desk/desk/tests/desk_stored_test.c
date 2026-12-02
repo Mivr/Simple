@@ -88,10 +88,10 @@ static void t_stored_present_at_sixteen_with_extreme_fields_counts_once(ctest_t 
     CHECK_EQ_U64(test, desk_bench_roster()->presents[15], 1);
 }
 
-static void t_stored_answer_outcomes_outside_1_to_5_mark_without_waiting(ctest_t *test) {
+static void t_stored_answer_outcomes_outside_1_to_6_mark_without_waiting(ctest_t *test) {
     CHECK(test, desk_bench_open());
     CHECK_EQ_I64(test, desk_bench_fold_waiting(1, false), EVTEST_OK);
-    CHECK(test, fold_answer_extreme(9, 0) && fold_answer_extreme(10, 6) && fold_answer_extreme(11, UINT16_MAX));
+    CHECK(test, fold_answer_extreme(9, 0) && fold_answer_extreme(10, 7) && fold_answer_extreme(11, UINT16_MAX));
     CHECK_EQ_U64(test, desk_bench_book()->waiting, 1);
     CHECK(test, desk_bench_bit(desk_bench_book()->answered, 9));
     CHECK(test, desk_bench_bit(desk_bench_book()->answered, 10));
@@ -106,11 +106,25 @@ static void t_stored_ask_past_255_is_delivered_without_output(ctest_t *test) {
     CHECK_EQ_U64(test, evtest_output_count(desk_bench_get()), 0);
 }
 
-static void t_stored_refused_with_a_reason_outside_one_and_two_answers_nothing(ctest_t *test) {
+static void check_other_answer(ctest_t *test, uint16_t reason) {
+    unsigned char expected[DESK_ANSWER_BYTES] = {0};
+    expected[8] = 9;
+    expected[12] = 1;
+    expected[16] = DESK_OUTCOME_OTHER;
     CHECK(test, desk_bench_open());
-    CHECK_EQ_I64(test, desk_bench_refused(1, 1, 0, true), EVTEST_OK);
-    CHECK_EQ_U64(test, evtest_output_count(desk_bench_get()), 0);
-    CHECK_EQ_I64(test, desk_bench_refused(1, 1, 3, true), EVTEST_OK);
+    CHECK_EQ_I64(test, desk_bench_refused(1, 9, reason, true), EVTEST_OK);
+    CHECK(test, desk_bench_only_output(DESK_ANSWER, expected, sizeof expected));
+}
+
+static void t_stored_refusal_with_an_unknown_reason_answers_other(ctest_t *test) {
+    check_other_answer(test, 0);
+    check_other_answer(test, 3);
+    check_other_answer(test, UINT16_MAX);
+}
+
+static void t_stored_refusal_with_an_unknown_reason_past_255_answers_nothing(ctest_t *test) {
+    CHECK(test, desk_bench_open());
+    CHECK_EQ_I64(test, desk_bench_refused(256, 1, 0, true), EVTEST_OK);
     CHECK_EQ_U64(test, evtest_output_count(desk_bench_get()), 0);
     CHECK_EQ_I64(test, desk_bench_refused(UINT64_MAX, UINT32_MAX, UINT16_MAX, true), EVTEST_OK);
     CHECK_EQ_U64(test, evtest_output_count(desk_bench_get()), 0);
@@ -155,10 +169,12 @@ static void t_after_extreme_stored_folds_state_holds_only_the_in_range_part(ctes
     CHECK_EQ_U64(test, desk_bench_roster()->presents[15], 1);
 }
 
-static void t_defect_stored_answer_with_nothing_waiting_wraps_waiting(ctest_t *test) {
+static void t_stored_answer_with_nothing_waiting_leaves_waiting_zero(ctest_t *test) {
+    desk_book expected = {0};
     CHECK(test, desk_bench_open());
-    CHECK(test, fold_answer_extreme(3, DESK_OUTCOME_ADDED));
-    CHECK_EQ_U64(test, desk_bench_book()->waiting, UINT32_MAX);
+    CHECK(test, fold_answer_extreme(3, DESK_OUTCOME_ADDED) && fold_answer_extreme(4, DESK_OUTCOME_OTHER));
+    expected.answered[0] = 0x18u;
+    CHECK_EQ_MEM(test, desk_bench_book(), sizeof expected, &expected, sizeof expected);
 }
 
 CTEST_SUITE("desk_stored",
@@ -169,11 +185,13 @@ CTEST_SUITE("desk_stored",
              t_stored_present_fold_outside_one_to_sixteen_changes_nothing},
             {"stored_present_at_sixteen_with_extreme_fields_counts_once",
              t_stored_present_at_sixteen_with_extreme_fields_counts_once},
-            {"stored_answer_outcomes_outside_1_to_5_mark_without_waiting",
-             t_stored_answer_outcomes_outside_1_to_5_mark_without_waiting},
+            {"stored_answer_outcomes_outside_1_to_6_mark_without_waiting",
+             t_stored_answer_outcomes_outside_1_to_6_mark_without_waiting},
             {"stored_ask_past_255_is_delivered_without_output", t_stored_ask_past_255_is_delivered_without_output},
-            {"stored_refused_with_a_reason_outside_one_and_two_answers_nothing",
-             t_stored_refused_with_a_reason_outside_one_and_two_answers_nothing},
+            {"stored_refusal_with_an_unknown_reason_answers_other",
+             t_stored_refusal_with_an_unknown_reason_answers_other},
+            {"stored_refusal_with_an_unknown_reason_past_255_answers_nothing",
+             t_stored_refusal_with_an_unknown_reason_past_255_answers_nothing},
             {"stored_added_with_extreme_fields_answers_with_them", t_stored_added_with_extreme_fields_answers_with_them},
             {"stored_refused_with_an_extreme_counter_answers_with_it",
              t_stored_refused_with_an_extreme_counter_answers_with_it},
@@ -183,5 +201,5 @@ CTEST_SUITE("desk_stored",
              t_after_extreme_stored_folds_a_seen_request_is_a_duplicate},
             {"after_extreme_stored_folds_state_holds_only_the_in_range_part",
              t_after_extreme_stored_folds_state_holds_only_the_in_range_part},
-            {"defect_stored_answer_with_nothing_waiting_wraps_waiting",
-             t_defect_stored_answer_with_nothing_waiting_wraps_waiting})
+            {"stored_answer_with_nothing_waiting_leaves_waiting_zero",
+             t_stored_answer_with_nothing_waiting_leaves_waiting_zero})

@@ -64,6 +64,6 @@ void desk_on_refused(const ev_view *view, const ev_head *head, const counts_refu
     if (event->ticket > DESK_REQUEST_MAX) return;
     if (event->reason == COUNTS_REFUSED_FULL) reply.outcome = DESK_OUTCOME_FULL;
     else if (event->reason == COUNTS_REFUSED_UNKNOWN) reply.outcome = DESK_OUTCOME_UNKNOWN;
-    else return;
+    else reply.outcome = DESK_OUTCOME_OTHER;
     answer(out, &reply);
 }

@@ -60,7 +60,7 @@ static void t_answer_rows_equal_the_struct(ctest_t *test) {
         {.name = "request", .scalar = EV_U32, .offset = offsetof(desk_answer, request), .count = 1,
          .bounded = true, .low = 0, .high = 255},
         {.name = "outcome", .scalar = EV_U16, .offset = offsetof(desk_answer, outcome), .count = 1,
-         .bounded = true, .low = 1, .high = 5},
+         .bounded = true, .low = 1, .high = 6},
         {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(desk_answer, reserved),
          .count = 6},
     };
@@ -112,6 +112,7 @@ static void t_constants_hold_their_values(ctest_t *test) {
     CHECK_EQ_U64(test, DESK_OUTCOME_UNKNOWN, 3);
     CHECK_EQ_U64(test, DESK_OUTCOME_REJECTED, 4);
     CHECK_EQ_U64(test, DESK_OUTCOME_DUPLICATE, 5);
+    CHECK_EQ_U64(test, DESK_OUTCOME_OTHER, 6);
 }
 
 CTEST_SUITE("desk_rows",

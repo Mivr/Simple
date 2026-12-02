@@ -4,6 +4,7 @@
 
 #include "ctest/ctest.h"
 #include "lib/rt/evtest/evtest.h"
+#include "systems/demo_kiosk/desk/desk/src/desk_glue.h"
 #include "systems/demo_kiosk/desk/desk/tests/desk_bench.h"
 
 static bool fold_every_request(bool answer) {
@@ -162,6 +163,41 @@ static void t_selector_sizes_are_seventy_two_and_one_hundred_twenty_eight(ctest_
     CHECK_EQ_U64(test, bytes, 128);
 }
 
+static void t_answer_fold_for_outcome_six_lowers_waiting(ctest_t *test) {
+    static const uint32_t marked[] = {8};
+    CHECK(test, desk_bench_open());
+    CHECK_EQ_I64(test, desk_bench_fold_waiting(8, false), EVTEST_OK);
+    CHECK_EQ_I64(test, desk_bench_fold_waiting(9, false), EVTEST_OK);
+    CHECK_EQ_I64(test, desk_bench_fold_answer(8, DESK_OUTCOME_OTHER, false), EVTEST_OK);
+    CHECK_EQ_U64(test, desk_bench_book()->waiting, 1);
+    CHECK(test, only_bits(desk_bench_book()->answered, marked, 1));
+}
+
+static void t_answer_fold_with_nothing_waiting_leaves_waiting_zero(ctest_t *test) {
+    CHECK(test, desk_bench_open());
+    for (uint16_t outcome = DESK_OUTCOME_ADDED; outcome <= DESK_OUTCOME_OTHER; outcome++)
+        CHECK_EQ_I64(test, desk_bench_fold_answer(1, outcome, false), EVTEST_OK);
+    CHECK_EQ_U64(test, desk_bench_book()->waiting, 0);
+}
+
+static void t_waiting_fold_saturates_at_the_top_of_its_type(ctest_t *test) {
+    desk_book book = {.waiting = UINT32_MAX - 1u};
+    desk_waiting event = {.request = 1};
+    ev_head head = {0};
+    desk_book_on_waiting(&book, &head, &event);
+    CHECK_EQ_U64(test, book.waiting, UINT32_MAX);
+    desk_book_on_waiting(&book, &head, &event);
+    CHECK_EQ_U64(test, book.waiting, UINT32_MAX);
+}
+
+static void t_answer_fold_lowers_a_waiting_count_at_the_top_of_its_type(ctest_t *test) {
+    desk_book book = {.waiting = UINT32_MAX};
+    desk_answer event = {.request = 1, .outcome = DESK_OUTCOME_ADDED};
+    ev_head head = {0};
+    desk_book_on_answer(&book, &head, &event);
+    CHECK_EQ_U64(test, book.waiting, UINT32_MAX - 1u);
+}
+
 CTEST_SUITE("desk_fold",
             {"a_fresh_state_is_empty", t_a_fresh_state_is_empty},
             {"ask_fold_marks_the_request_seen_and_nothing_else", t_ask_fold_marks_the_request_seen_and_nothing_else},
@@ -178,4 +214,10 @@ CTEST_SUITE("desk_fold",
             {"roster_edges_are_system_one_and_sixteen", t_roster_edges_are_system_one_and_sixteen},
             {"roster_from_a_full_state_counts_every_system", t_roster_from_a_full_state_counts_every_system},
             {"selector_sizes_are_seventy_two_and_one_hundred_twenty_eight",
-             t_selector_sizes_are_seventy_two_and_one_hundred_twenty_eight})
+             t_selector_sizes_are_seventy_two_and_one_hundred_twenty_eight},
+            {"answer_fold_for_outcome_six_lowers_waiting", t_answer_fold_for_outcome_six_lowers_waiting},
+            {"answer_fold_with_nothing_waiting_leaves_waiting_zero",
+             t_answer_fold_with_nothing_waiting_leaves_waiting_zero},
+            {"waiting_fold_saturates_at_the_top_of_its_type", t_waiting_fold_saturates_at_the_top_of_its_type},
+            {"answer_fold_lowers_a_waiting_count_at_the_top_of_its_type",
+             t_answer_fold_lowers_a_waiting_count_at_the_top_of_its_type})

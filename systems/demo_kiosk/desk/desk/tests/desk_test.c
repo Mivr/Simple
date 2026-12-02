@@ -108,6 +108,24 @@ static void t_a_request_answered_but_never_asked_is_not_a_duplicate(ctest_t *tes
     CHECK_EQ_U64(test, evtest_output_count(desk_bench_get()), 2);
 }
 
+static void t_a_repeated_reply_is_answered_again_and_lowers_waiting_again(ctest_t *test) {
+    CHECK(test, desk_bench_open());
+    CHECK_EQ_I64(test, desk_bench_fold_waiting(1, false), EVTEST_OK);
+    CHECK_EQ_I64(test, desk_bench_fold_waiting(2, false), EVTEST_OK);
+    for (uint32_t round = 0; round < 2; round++) {
+        CHECK_EQ_I64(test, desk_bench_added(1, 5, 1, false), EVTEST_OK);
+        check_answer(test, answer_of(1, DESK_OUTCOME_ADDED, 5, 1));
+        CHECK_EQ_I64(test, desk_bench_fold_answer(1, DESK_OUTCOME_ADDED, false), EVTEST_OK);
+    }
+    CHECK_EQ_U64(test, desk_bench_book()->waiting, 0);
+}
+
+static void t_a_reply_to_a_request_never_asked_is_answered(ctest_t *test) {
+    CHECK(test, desk_bench_open());
+    CHECK_EQ_I64(test, desk_bench_refused(200, 3, COUNTS_REFUSED_FULL, false), EVTEST_OK);
+    check_answer(test, answer_of(200, DESK_OUTCOME_FULL, 0, 3));
+}
+
 CTEST_SUITE("desk",
             {"valid_ask_emits_counts_add_then_waiting", t_valid_ask_emits_counts_add_then_waiting},
             {"label_is_copied_into_counts_add", t_label_is_copied_into_counts_add},
@@ -124,4 +142,7 @@ CTEST_SUITE("desk",
              t_a_seen_request_is_a_duplicate_before_it_is_rejected},
             {"unseen_requests_are_not_duplicates", t_unseen_requests_are_not_duplicates},
             {"a_request_answered_but_never_asked_is_not_a_duplicate",
-             t_a_request_answered_but_never_asked_is_not_a_duplicate})
+             t_a_request_answered_but_never_asked_is_not_a_duplicate},
+            {"a_repeated_reply_is_answered_again_and_lowers_waiting_again",
+             t_a_repeated_reply_is_answered_again_and_lowers_waiting_again},
+            {"a_reply_to_a_request_never_asked_is_answered", t_a_reply_to_a_request_never_asked_is_answered})
