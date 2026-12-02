@@ -38,19 +38,15 @@ static void put_space_dash(core_buf_t *text, core_str_t value, size_t shown) {
     put_cut_mark(text, value, shown);
 }
 
+static void put_by_rule(core_buf_t *text, core_str_t value, size_t shown, uint8_t echo) {
+    if (echo == ARGS_ECHO_RAW || echo == ARGS_ECHO_KEEP_CONTROL) core_buf_put(text, value.ptr, shown);
+    if (echo == ARGS_ECHO_QUESTION || echo == ARGS_ECHO_MARK_CUT) put_mapped(text, value, shown, question_for_control);
+    if (echo == ARGS_ECHO_MARK_CUT) put_cut_mark(text, value, shown);
+    if (echo == ARGS_ECHO_SPACE_DASH) put_space_dash(text, value, shown);
+}
+
 void args_put_shown(core_buf_t *text, core_str_t value, uint8_t echo) {
     core_str_t shown_value = value.ptr == NULL ? (core_str_t){"", 0} : value;
-    size_t shown = shown_bytes(shown_value);
     if (text == NULL) return;
-    switch (echo) {
-    case ARGS_ECHO_RAW:
-    case ARGS_ECHO_KEEP_CONTROL: core_buf_put(text, shown_value.ptr, shown); break;
-    case ARGS_ECHO_MARK_CUT:
-        put_mapped(text, shown_value, shown, question_for_control);
-        put_cut_mark(text, shown_value, shown);
-        break;
-    case ARGS_ECHO_QUESTION: put_mapped(text, shown_value, shown, question_for_control); break;
-    case ARGS_ECHO_SPACE_DASH: put_space_dash(text, shown_value, shown); break;
-    default: break;
-    }
+    put_by_rule(text, shown_value, shown_bytes(shown_value), echo);
 }
