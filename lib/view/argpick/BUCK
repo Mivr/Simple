@@ -1,0 +1,57 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "argpick",
+    srcs = [
+        "src/argpick_common.c",
+        "src/argpick_ids.c",
+        "src/argpick_maps.c",
+        "src/argpick_names.c",
+        "src/argpick_numbers.c",
+        "src/argpick_records.c",
+        "src/argpick_refs.c",
+        "src/argpick_series.c",
+        "src/argpick_words.c",
+    ],
+    headers = [
+        "argpick.h",
+        "src/argpick_internal.h",
+    ],
+    deps = [],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/jdom:jdom",
+        "//lib/view/args:args",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "kit",
+    srcs = ["tests/kit.c"],
+    headers = ["tests/kit.h"],
+    deps = [],
+    exported_deps = [":argpick"],
+)
+
+c_test(name = "argpick_people_test", srcs = ["tests/argpick_people_test.c"], deps = [":argpick", ":kit"])
+
+c_test(name = "argpick_books_test", srcs = ["tests/argpick_books_test.c"], deps = [":argpick", ":kit"])
+
+c_test(name = "argpick_names_test", srcs = ["tests/argpick_names_test.c"], deps = [":argpick", ":kit"])
+
+c_test(name = "argpick_words_test", srcs = ["tests/argpick_words_test.c"], deps = [":argpick", ":kit"])
+
+c_test(name = "argpick_maps_test", srcs = ["tests/argpick_maps_test.c"], deps = [":argpick", ":kit"])
+
+c_test(name = "argpick_figures_test", srcs = ["tests/argpick_figures_test.c"], deps = [":argpick", ":kit"])
+
+c_test(name = "argpick_ids_test", srcs = ["tests/argpick_ids_test.c"], deps = [":argpick", ":kit"])
+
+c_test(name = "argpick_records_test", srcs = ["tests/argpick_records_test.c"], deps = [":argpick", ":kit"])
+
+c_test(name = "argpick_order_test", srcs = ["tests/argpick_order_test.c"], deps = [":argpick", ":kit"])
+
+c_test(name = "argpick_limits_test", srcs = ["tests/argpick_limits_test.c"], deps = [":argpick", ":kit"])
+
+c_fuzz(name = "argpick_fuzz", srcs = ["tests/argpick_fuzz.c"], deps = [":argpick"])
