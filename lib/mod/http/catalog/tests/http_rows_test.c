@@ -37,7 +37,7 @@ static const row_expect received_rows[] = {
     {"method_bytes", EV_U16, EV_TAIL_PART, offsetof(http_received, method_bytes), 1, true, 0, HTTP_HEAD_PARTS_MAX},
     {"name_bytes", EV_U16, EV_TAIL_PART, offsetof(http_received, name_bytes), 1, true, 0, HTTP_HEAD_PARTS_MAX},
     {"verb", EV_U8, EV_PLAIN, offsetof(http_received, verb), 1, true, 1, HTTP_VERB_MAX},
-    {"reserved", EV_U8, EV_RESERVED, offsetof(http_received, reserved), 1, false, 0, 0},
+    {"headers", EV_U8, EV_PLAIN, offsetof(http_received, headers), 1, true, 0, 7},
     {"body_bytes", EV_U32, EV_TAIL_PART, offsetof(http_received, body_bytes), 1, true, 0, HTTP_BODY_MAX},
     {"reserved_body", EV_U32, EV_RESERVED, offsetof(http_received, reserved_body), 1, false, 0, 0},
 };

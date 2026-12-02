@@ -45,11 +45,17 @@ A request that matched an endpoint row.
 | 42 | `method_bytes` | u16, 0..3328 | tail part 6 |
 | 44 | `name_bytes` | u16, 0..3328 | tail part 7 |
 | 46 | `verb` | u8, 1..8 | request method code |
-| 47 | `reserved` | u8 | zero |
+| 47 | `headers` | u8, 0..7 | bit 1 `MCP-Protocol-Version`, bit 2 `Mcp-Method`, bit 4 `Mcp-Name` present |
 | 48 | `body_bytes` | u32, 0..61440 | tail part 8 |
 | 52 | `reserved_body` | u32 | zero |
 
 Tail: path, kid, email, claim, version, method, name, body in that order, at most 65,448 bytes.
+
+`headers` has one bit per MCP header line present in the request (`HTTP_HEADER_VERSION` 1, `HTTP_HEADER_METHOD` 2,
+`HTTP_HEADER_NAME` 4), whatever the value's length, so a header present with an empty value differs from an absent
+one; a clear bit means the line was absent and its part is 0 bytes. The value check refuses any bit above 7. A part
+longer than 0 bytes with its bit clear relates two fields, which a range cannot say: the reader refuses it. A stored
+record may carry any value (ruling T1): the layout check passes it and readers must cope.
 
 ## http.refused
 

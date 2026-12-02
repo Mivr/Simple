@@ -1,5 +1,5 @@
 lock 1 http library
-0 http.received e76bf077c867a4f11202bec558fd94633d89ca455dd6225ef8e4672a0ceb8d3f
+0 http.received e116b0e67ed8998d793bf3380b4ae79813597f8bc354d939545fc7c00f9abce5
 range field check.present 0 1
 range field check.checked 0 1
 range field check.verdict 0 15
@@ -15,6 +15,7 @@ range field version_bytes 0 3328
 range field method_bytes 0 3328
 range field name_bytes 0 3328
 range field verb 1 8
+range field headers 0 7
 range field body_bytes 0 61440
 1 http.refused 2efa527c52fe5dc63a7ed3ffc69839ffddc727a7f53991aee4632fdc63c6e7c7
 range field check.present 0 1
@@ -34,4 +35,4 @@ range field reason 1 5
 3 http.send 467155ed58b1e8365a78810bd8d5f21fea33b383e98a072ba57509f0f1bbc93a
 range field bytes 0 65480
 range field last 0 1
-head 4 89808aa44d590d6711e9d9ce2bbbd2a31b869fd3b5324a207b52689bd124f331
+head 4 d7f8af0c632d3869f4288ff9068dea2823d4efa468e819b98c19a2f80ff608eb

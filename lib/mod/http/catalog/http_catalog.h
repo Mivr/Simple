@@ -38,6 +38,8 @@ enum {
     HTTP_VERB_MAX = 8
 };
 
+enum { HTTP_HEADER_VERSION = 1, HTTP_HEADER_METHOD = 2, HTTP_HEADER_NAME = 4 };
+
 enum {
     HTTP_REFUSED_FRAME = 1,
     HTTP_REFUSED_UNSYNCED = 2,
@@ -78,7 +80,7 @@ typedef struct {
     uint16_t method_bytes;
     uint16_t name_bytes;
     uint8_t verb;
-    uint8_t reserved;
+    uint8_t headers;
     uint32_t body_bytes;
     uint32_t reserved_body;
 } http_received;
@@ -135,7 +137,7 @@ _Static_assert(offsetof(http_received, version_bytes) == 40, "http_received.vers
 _Static_assert(offsetof(http_received, method_bytes) == 42, "http_received.method_bytes is at 42");
 _Static_assert(offsetof(http_received, name_bytes) == 44, "http_received.name_bytes is at 44");
 _Static_assert(offsetof(http_received, verb) == 46, "http_received.verb is at 46");
-_Static_assert(offsetof(http_received, reserved) == 47, "http_received.reserved is at 47");
+_Static_assert(offsetof(http_received, headers) == 47, "http_received.headers is at 47");
 _Static_assert(offsetof(http_received, body_bytes) == 48, "http_received.body_bytes is at 48");
 _Static_assert(offsetof(http_received, reserved_body) == 52, "http_received.reserved_body is at 52");
 
