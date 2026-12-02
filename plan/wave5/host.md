@@ -24,7 +24,7 @@ that only widen, the input order, the time of a routed step), this file follows 
 |---|---|---|
 | One struct holds everything: hub, log, HTTP buffers, MCP server, access check, credentials, outside-call queue, adapter sessions; 37.6 MB, about 90 fields | `systems/club/root/app/app.h`, `app/README.md` "Memory" | Section 7.4 maps every field group to its new home |
 | One connection at a time; read 10 s, send 10 s, drain 2 s; every reply says `Connection: close` | `systems/club/root/clubd/src/conn.c` | One request per connection stays; a connection lives across several steps, so it needs an identity the driver makes (D2) |
-| Order of answers: framing statuses (400, 411, 413, 431, 501, 505), then 503 when the wall clock cannot be read, then 403 for a forged token, then origin 403, path 404 (`/mcp` only), method 405 (`Allow: POST`), then MCP | `app/src/serve.c` `parse`, `answer`, `route_now`; `systems/club/root/route/src/route.c` | The edge decides every status that needs no state, in the same order; Front answers 503 at its step (D10, D21) |
+| Order of answers: framing statuses (400, 411, 413, 431, 501, 505), then 503 when the wall clock cannot be read, then 403 for a forged token, then origin 403, path 404 (`/mcp` only), method 405 (`Allow: POST`), then MCP | `app/src/serve.c` `parse`, `answer`, `route_now`; `systems/club/root/route/src/route.c` | The edge decides framing, clock, token and origin in the same order; path and method are decided by `http.route` from the endpoint table, which holds `/mcp` as a row (D33); Front answers 503 at its step (D10, D21) |
 | `mcp_handle` runs steps 1 to 8 of `arguments.md` section 1 and calls an `admit` hook (with toolset and tool index) and then the tool function `(ctx, args, text, is_error)`. An admission refusal and a tool error are both written by `mcpi_write_text_result(c, true)`; a tool that returns false or overflows `text` gets the internal-failure answer | `lib/fmt/mcp/mcp.h`, `lib/fmt/mcp/src/call.c`, `mcp.c` | Front serves MCP through `mcp_handle` unchanged, twice per call: once to route, once to render (D8). `lib/fmt/mcp` is 1,569 code lines (`inventory.md` section 9) and is not edited |
 | `json_write` serialises a DOM compactly, members in source order, numbers verbatim | `lib/fmt/jdom/jdom.h` | The arguments object a tool receives today (`strip_action`'s output) can be stored as bytes and re-parsed to the same values (D6) |
 | 99 actions, 380 arguments, 62 accepted-value rules, 698 error texts; a plain field table expresses 4 actions; six echo rules for unknown keys | `arguments.md` sections 2 to 5 | Arguments are checked by `ask` modules of each subsystem with `lib/view/args*` readers (ruling K, D6) |
@@ -37,39 +37,44 @@ that only widen, the input order, the time of a routed step), this file follows 
 
 ### 0.2 What this file uses from runtime.md
 
-Every row names the section of the revised `runtime.md` that provides it. Nothing else is assumed; what is
-missing is at the top of section 12.
+Every row names the section of `runtime.md` version 3 that provides it. Nothing else is assumed; what the next
+edit of `runtime.md` adds is in section 12.
 
 | Used | Exact form | runtime.md |
 |---|---|---|
-| Contract header | `lib/rt/evcontract/evcontract.h`: `ev_head`, `ev_bytes`, `ev_view`, `ev_out`, `ev_reserve`, `ev_commit`, `ev_scratch`, `ev_view_state`, `ev_view_tail`, `ev_view_blob`, `ev_view_kind`, `ev_view_base`, `ev_view_system`, `ev_time_known` | 3.1; 12.1 "contract header" |
-| Declaration types and limits | `ev_entry`, `ev_field` (nested structs as dotted names, `EV_CHAR`), `ev_catalog` (`EV_SCOPE_LIBRARY`, `libraries`), `ev_emit`, `ev_handler`, `ev_fold`, `ev_read`, `ev_selector`, `ev_module` (`slots`, `state_bytes`, `scratch_bytes`), `ev_bind`, `ev_instance` (`initial`), `ev_subsystem`, `ev_kind_ref`, `ev_system` (`inputs`, `outlets`, `step_bytes`, `inbox_bytes`), `ev_route`, `ev_application`; the limits of `evdecl.h` | 3.2; decisions 4, 20; 12.1 "limits" |
-| Handler shape | `void <module>_on_<event>(const ev_view *, const ev_head *, const <entry> *, ev_out *)`, `event` a local copy | 4.8 item 3; 5.2 "handler thunk"; 12.1 "handler" |
-| Fold shape | `void <module>_<selector>_on_<event>(<state> *, const ev_head *, const <entry> *)`, plus `ev_bytes tail` for a tail entry | 4.8 item 4; 5.2 "fold thunk"; 12.1 "typed fold" |
-| Typed emit and read | `bool <module>_emit_<entry>(ev_out *, const <entry> *)`; with a tail `unsigned char *<module>_emit_<entry>(ev_out *, const <entry> *, uint32_t)` then `ev_commit`; `<module>_read_<selector>(view)`; fixed part at most 256 bytes; event at most 65,536; at most `most` (64) records of a kind per call | 5.2; 4.6; 12.1 "emitting", "reading" |
+| Contract header | `lib/rt/evcontract/evcontract.h`: `ev_head` (32 bytes: `len`, `kind`, `seq`, `cause`, `time_us`), `ev_bytes`, `ev_view`, `ev_out`, `ev_reserve`, `ev_commit`, `ev_scratch`, `ev_view_state`, `ev_view_tail`, `ev_view_blob` (through `ev_blob_fn`), `ev_view_kind`, `ev_view_base`, `ev_view_system`, `ev_time_known` | 3.1; 12.1 "contract header", "event head" |
+| Declaration types and limits | `ev_entry`, `ev_field` (nested structs as dotted names, `char` text), `ev_catalog` (`EV_SCOPE_LIBRARY`, `libraries`), `ev_emit`, `ev_handler`, `ev_fold`, `ev_read`, `ev_selector`, `ev_module` (`slots`, `state_bytes`, `scratch_bytes`), `ev_bind`, `ev_instance` (`initial`), `ev_subsystem`, `ev_kind_ref`, `ev_system` (`inputs`, `outlets`, `shared`, `step_bytes`, `inbox_bytes`), `ev_route`, `ev_application` | 3.2; decisions 4, 20; 12.1 "limits" |
+| Handler shape | `void <module>_on_<event>(const ev_view *, const ev_head *, const <entry> *, ev_out *)`, `event` a local copy | decision 11; 4.8; 5.2; 12.1 "handler" |
+| Fold shape | `void <module>_<selector>_on_<event>(<state> *, const ev_head *, const <entry> *)`, plus `ev_bytes tail` for a tail entry | 5.2; 12.1 "typed fold" |
+| Typed emit and read | `bool <module>_emit_<entry>(ev_out *, const <entry> *)`; with a tail `unsigned char *<module>_emit_<entry>(ev_out *, const <entry> *, uint32_t)` then `ev_commit`; `<module>_read_<selector>(view)`; fixed part at most 256 bytes; event at most 65,536; at most `most` (64) records of a kind per call | 4.6; 5.2; 12.1 "emitting", "reading" |
 | Table dispatch, one descriptor | `const ev_module <module>_module`, glue in the fixed shape | decisions 17, 19; 5.1, 5.2 |
-| Scratch | `ev_scratch(out, &bytes)`, module field `scratch_bytes`, zeroed per call, at most 16 MiB; the application declares one union object and passes it in `evhost_config.scratch` | 3.1; 3.10 "Memory"; decision 15; 12.1 "scratch"; open question 4 (accepted, ruling L) |
-| Blob window | `ev_view_blob(view, hash, &bytes)`, NULL in phase 1; "phase 2 installs the blob function through one new `evhost` call" | 3.1; decision 16; 12.1 "blobs" (the call is not declared: section 12, Q1) |
-| Instance identity | `ev_view_system` (index + 1), `ev_view_base` (`scope × 4096`), `ev_view_kind(view, slot)` | 3.1; 6.2 |
+| Record numbering | numbers in commit order when a handler call returns, contiguous within a step | decision 9; 9.1 "a step's records" |
+| Scratch | `ev_scratch(out, &bytes)`, module field `scratch_bytes`, zeroed per call, at most 16 MiB; one union object in `evhost_config.scratch` | decision 15; 3.10 "Memory"; 12.1 "scratch" |
+| Blob window | `ev_view_blob(view, hash, &bytes)`, NULL until a blob function is installed; only blobs named in a handled event | decision 16; 3.1; 12.1 "blobs"; the install call: section 12 |
+| Instance identity | `ev_view_system` (index + 1), `ev_view_base` (`scope × 4096`), `ev_view_kind(view, slot)` | 6.2; 12.1 "instance identity" |
 | Kinds and scopes | `scope × 4096 + index`; subsystems 1 to 5, slots 14, foreign 15, runtime 0 | decision 4; 12.1 "kinds" |
-| Generic modules and slots | named slots relocate per instance; open slots (`slots[i] = NULL`) only in emit rows, emitted "through a glue function that takes the slot and a byte payload"; binds; fan-in binds; one instance per subsystem | 6.1, 6.2, 4.7; 12.1 "generic modules", "open slots", "fan-in" |
-| Library catalogs | `<library>` catalogs, entries `<library>.<word>`, listed by pointer, same hash everywhere; a library name may not equal a subsystem name of a system that lists it | decision 6; 6.3; 12.1 "library catalogs" |
+| Generic modules and slots | named slots relocate per instance; open slots (`slots[i] = NULL`) only in emit rows, bound by `ev_bind`; fan-in binds; one instance per subsystem | decision 7; 6.1, 6.2, 4.7; 12.1 "generic modules", "open slots", "fan-in" |
+| Library catalogs | `<library>` catalogs, entries `<library>.<word>`, same hash everywhere; a library name may not equal a subsystem name of a system that lists it | decision 6; 6.3; 12.1 "library catalogs" |
+| System-scope selectors | `ev_system.shared`, `systems/<S>/shared/<module>`, read by every subsystem of S | decision 40; 6.5 |
 | Constant selectors | a selector with no folds; content from the instance's `initial` object, copied at build and refold | decision 41; 6.6 |
-| Runtime kinds | `rt.started {uint64_t starts}` as one input step per system after every open, before any link or pushed input; modules may handle it and fold `rt.step_refused`, emit neither | decision 42; 3.2 runtime catalog; 9.1; 12.1 "runtime kinds", "start event" |
-| Refusals | `rt.step_refused` (32 bytes: `at_seq`, `origin_seq`, `origin_system`, reason, instance, kinds; head `seq` = input `seq + 1`, head `cause` = input `seq`) is an outlet of every system and routed back to the origin system for a routed input, where it may be folded and never handled; the input of a refused step is stored | decision 39; 9.4 |
-| Routes | one-to-one, one-to-many, many-to-one, into an own kind; kinds external; at most 256 | decision 35; 6.4 |
-| Driver input | `evhost_push(evhost *, const evhost_input *)`, `evhost_input {uint16_t system; uint16_t kind; uint32_t len; const void *payload;}`; results `OK`, `NOT_OPEN`, `ARG`, `NOT_INPUT`, `INVALID`, `FULL`; no sequence number; allowed inside `deliver` | 3.10 "`evhost_push`"; 12.1 "driver input" |
-| Count of starts | `uint64_t evhost_starts(const evhost *)` | 3.10; 12.1 "count of starts" |
-| Outlets | `bool deliver(void *context, uint16_t system, const ev_head *head, const unsigned char *payload)`; declared `ev_system.outlets` plus `rt.step_refused`; after the COMMIT sync, file order, at least once (the last step group again after every open); duplicates by (system, `head->seq`); false closes the host. Ruling M2 adds an "again" flag to a redelivery; its exact form is section 12, Q2 | decision 27; 9.3; 12.1 "outlets"; ruling M2 |
-| Host calls | `evhost_memory_bytes`, `evhost_open`, `evhost_run` (`EVHOST_IDLE`), `evhost_close`, `evhost_is_open`, `evhost_starts`, `evhost_selector`, `evhost_state`; `evhost_config` with `ports_lock_t` lock and key, wall clock, outlet, scratch | 3.10; 12.1 "host calls", "configuration" |
-| Input order | systems round robin; one system's inputs in push order; a system alternates between its link and its inbox (ruling M7, replacing "link before inbox"). Nothing here depends on the order between link and inbox | 9.1; ruling M7 |
-| Budgets | `step_bytes`, `inbox_bytes` (entry `8 + round8(len)`), the static bound with `most` | 3.2 overheads; 7.2 |
-| Time | `time_us == INT64_MIN` (`ev_time_known`) when the wall clock is unsynced. Only a driver input is stamped from the wall clock; a step started by a routed record carries its origin's stamp; time in a stream is not monotonic (ruling N1) | decision 10; ruling N1 |
-| Ranges | the value check runs at push and at seal only; a range may only widen; a value used as an index, size or count is bounds-checked in code (ruling M3) | decision 23; ruling M3 |
-| Module tests | `evtest` bench: `evtest_open`, `evtest_fold`, `evtest_deliver`, `evtest_output`; a test may use modules of its own subsystem | 3.12; 4.3; 12.1 "module tests" |
-| Paths and borders | `apps/<application>/`, `systems/<S>/<B>/<M>`, `lib/mod/<L>`, `lib/mod/<L>/catalog`, `lib/drv/**`, `lib/edge/**`, `lib/view/**`; `module_may_use` includes `lib/view` and `lib/mod/*/catalog` | 7.4; 12.1 "paths" (what drivers, edges and views may include is section 12, Q2b) |
-| Lock adapter | "a `ports_lock_t` adapter for `lib/io` is host.md's to write" | 2.3 last paragraph; 12.1 "configuration" |
-| The sample | `systems/demo_kiosk`, `systems/demo_tally`, `apps/demo/app` (kiosk is system 1, tally system 2), `lib/mod/roll` as the pattern of a generic module | 2.2; 4.4 to 4.7 |
+| Runtime kinds | `rt.started {uint64_t starts}`, one step per system after every open, before any link or pushed input, stamped from the wall clock; modules may handle it and fold `rt.step_refused`, emit neither | decisions 10, 42; 9.1; 12.1 "runtime kinds", "start event" |
+| Refusals | `rt.step_refused` (32 bytes: `at_seq`, `origin_seq`, `reason`, `module`, `kind`, `emit_kind`, `origin_system`); head `seq` = input `seq + 1`, `cause` = input `seq`; an outlet of every system; routed back to the origin system for a routed input, where it arrives as a RECEIVED record with `cause` 0, keeps its stamp, is an outlet too, and is keyed by `origin_seq`; the host closes at `refusal_limit` | decision 39; 9.4 |
+| Routes | one-to-one, one-to-many, many-to-one; a RECEIVED record keeps the origin's `time_us` and has `cause` 0; at most 256 | decisions 34, 35; 6.4; 9.2 |
+| Driver input | `evhost_push(evhost *, const evhost_input *)`, `evhost_input {uint16_t system; uint16_t kind; uint32_t len; const void *payload;}`; results `OK`, `NOT_OPEN`, `ARG`, `NOT_INPUT`, `INVALID`, `FULL` (inbox full, or free space below the push mark `P`); no sequence number; allowed inside `deliver` | 3.10 "`evhost_push`", "Inbox"; 12.1 "driver input" |
+| Count of starts | `uint64_t evhost_starts(const evhost *)`, 0 when not open | 3.10; 12.1 "count of starts" |
+| Outlets | `typedef bool (*evhost_deliver_fn)(void *context, const evhost_delivery *delivery)` in `evhost_outlet {void *context; evhost_deliver_fn deliver;}`, `evhost_delivery {uint16_t system; bool again; ev_head head; const unsigned char *payload;}` (the head is a copy, the payload valid during the call); declared outlets plus `rt.step_refused`; after the COMMIT sync, file order, at least once: after every open the last step group again with `again` true, carrying its stored stamps; duplicates by (system, `head.seq`); false closes the host | decision 27; 3.10; 9.3; 12.1 "outlets", "redelivered effects" |
+| Host calls | `evhost_memory_bytes`, `evhost_open` (with `evhost_report`), `evhost_run` (with `evhost_ran`; `EVHOST_IDLE`, `EVHOST_LOW_SPACE`), `evhost_close`, `evhost_is_open`, `evhost_starts`, `evhost_next_seq`, `evhost_synced_end`, `evhost_selector`, `evhost_state` | 3.10; 12.1 "host calls" |
+| Configuration | `evhost_config`: `application`, `files`, `file_name`, `lock`, `lock_key`, `wall`, `random`, `outlet`, `guard`, `tables`, `memory`, `scratch`, `scratch_bytes`, `group_bytes`, `window_bytes`, `block_bytes`, `group_steps`, `refusal_limit`, `reserve_bytes`, `check_states` | 3.10; 12.1 "configuration" |
+| Free space | marks `F`, `S = F + group_bytes + 40 + slack` (the 40-byte COMMIT), `P = S + reserve_bytes`; below `S` `evhost_run` is `EVHOST_LOW_SPACE` and the host stays open; below `P` pushes are `FULL`; the open is exempt; recommended reserve the inbox drain bound | decisions 25, 31; 3.10 "Free-space marks"; 8.7 |
+| Poison | `<file>.poisoned`; `EVHOST_POISONED` until the binary's operator command calls `rawfile_unpoison` | decision 28; 12.1 "poison" |
+| Input order | systems round robin; one system's inputs in push order; a system with both ready alternates link and inbox, starting with the inbox after open | decision 38; 9.1; 12.1 "input order" |
+| Time | one stamp per step; a driver input's step and `rt.started` read the wall clock; a routed step carries its origin's stamp; a redelivered outlet its stored stamp; `INT64_MIN` when unknown; not monotonic within a stream | decision 10; 9.1; 12.1 "time" |
+| Bounds and ranges | a value used as an index, size or count is checked in code; stored, routed and imported records get the layout check only; ranges only widen | decisions 23, 47; 12.1 "bounds" |
+| Module tests | `evtest` bench: `evtest_open`, `evtest_fold`, `evtest_deliver`, `evtest_output`; a test may use modules of its own subsystem; no recording `ev_out` | 3.12; 4.3; 12.1 "module tests" |
+| Simulated crash | `SIMFS_FAULT_DIE` and `simfs_revive` in `lib/sim/simfs` | 2.1; 8.9; 11 |
+| Paths and borders | `apps/<application>/`, `systems/<S>/<B>/<M>`, `lib/mod/<L>`, `lib/mod/<L>/catalog`, `lib/drv/**`, `lib/edge/**`, `lib/view/**`; `module_may_use` includes `lib/view` and library catalogs | 7.4; 12.1 "paths"; what drivers, edges and views may include: section 12 |
+| Lock adapter | "a `ports_lock_t` adapter for `lib/io` is host.md's to write" | 12.1 "configuration" |
+| The sample | `systems/demo_kiosk`, `systems/demo_tally`, `apps/demo/app` (kiosk system 1, tally system 2), `lib/mod/roll` as the pattern of a generic module | 2.2; 4.4 to 4.7 |
 
 ## 1. Decisions
 
@@ -79,14 +84,14 @@ missing is at the top of section 12.
 | D2 | Connection identity (ruling G1, J1; B5) | The socket driver makes `conn = starts << 32 | counter`, `starts` from `evhost_starts`, `counter` from 1 per start. It is stored in `http.received` and `http.refused` | No sequence number is needed at push; the value is unique for the life of the file because `starts` grows at every open |
 | D3 | Matching a reply to its call | `conn` is also the ticket. It travels in the envelope's `call_ticket`, through `call.asked`, the typed request and the closing `answered`, and back in `call.reply`. `cause` links events inside one stream only | One key across streams; a connection carries one call |
 | D4 | Addressing a subsystem (J1; B1) | `call_address {uint16_t system; uint16_t slot;}`: the system number (index + 1, as `ev_view_system`) and the subsystem's slot (1 to 5, `ev_view_base / 4096`). Used in the envelope, declaration rows, verdicts, blob stream names and driver bindings (which use `evhost_input.system`) | A bare scope repeats in every system |
-| D5 | The envelope (G3, J1, J16) | Front emits one envelope kind per target system: library entries `call.request_1` to `call.request_16`, entry `n` for system number `n`, each routed only to its system. `mcpserve` emits them through open slots the application binds. In the target, the generic `call.unwrap_<n>` instance of each subsystem drops any envelope whose address is not its own or whose `starts` is older than its own start, and re-emits the rest as the subsystem's internal `call.asked` | The route, not a filter, keeps an envelope out of other systems; a named slot needs a fixed entry, so the receiving module is one of 16 descriptors (section 12, Q3) |
+| D5 | The envelope (G3, J1, J16) | Front emits one envelope kind per target system: library entries `call.request_1` to `call.request_16`, entry `n` for system number `n`, each routed only to its system. `mcpserve` emits them through open slots the application binds. In the target, the generic `call.unwrap_<n>` instance of each subsystem drops any envelope whose address is not its own or whose `starts` is older than its own start, and re-emits the rest as the subsystem's internal `call.asked` | The route, not a filter, keeps an envelope out of other systems; a named slot needs a fixed entry, so the receiving module is one of 16 descriptors (ruling P, Q3) |
 | D6 | Arguments (ruling K) | Front checks nothing about arguments beyond what `mcp_handle` does today (`arguments.md` section 1, steps 1 to 8) and the admission of step 9. The envelope's tail is the arguments object exactly as today's tool receives it: `strip_action`'s object written by `json_write`. Each tool group has a pure `ask` module in its subsystem that reads it with `lib/view/args*` in today's order with today's texts and emits the typed request or the closing `answered` with the error text | The measured 95 actions need cross-field rules, state lookups, value texts or an order a table cannot give |
-| D7 | Declarations (G4, J17; m5) | Each subsystem's tool rows (name, title, description, schema, annotations, byte for byte) are the constant selector of its `declare.rows` instance. Families, actions and the one server row come only from Front's table, declared by the `declare.rows` instance in Front's serving subsystem. `endpoints.table` accepts or refuses each row and emits `endpoints.verdict`, routed to every declaring system; a `declare.rows` instance folds the verdicts of its own address, and on `rt.started` re-sends every row whose hash is not accepted | Presentation in one place; declared state follows Front's acceptance; an unchanged start writes nothing |
+| D7 | Declarations (G4, J17; m5) | Each subsystem's tool rows (name, title, description, schema, annotations, byte for byte) are the constant selector of its `declare.rows` instance. Families, actions, endpoints and the one server row come only from Front's table, declared by the `declare.rows` instance in Front's serving subsystem. `endpoints.table` accepts or refuses each row and emits `endpoints.verdict`, routed to every declaring system; a `declare.rows` instance folds the verdicts of its own address, and on `rt.started` re-sends every row whose hash is not accepted | Presentation in one place; declared state follows Front's acceptance; an unchanged start writes nothing |
 | D8 | Serving MCP without changing `lib/fmt/mcp` | `lib/fmt/mcpwrap` calls `mcp_handle` twice. To route: with an admit hook that admits and a tool function that records the tool index and `json_write`s the arguments; a recorded call becomes an envelope, anything else is the answer. To answer: with a minimal request built from the stored id (written back by `json_write`), headers, family and action names, and a tool function that returns the rendered text, or false for an overflow | Byte-identical answers by construction; `lib/fmt/mcp` (old code, 1,569 lines) gains nothing (G9, m10) |
-| D9 | Front's serving subsystem | `http.route`, `mcpserve.serve`, `mcpserve.reply`, `caller.directory`, `endpoints.table` and Front's `declare.rows` are instances in one subsystem, called `mcp` here; `signin.check` is in `access` | They read each other's state; one subsystem keeps each request body stored once (J9). This merges the frame's `http` and `mcp` (section 12, Q4) |
-| D10 | What is stored of a request (J9; M5) | Every request leaves one event. A request the edge can answer alone (unframeable, too large, forged in enforce mode, an origin not allowed, a path other than `/mcp`, a method other than `POST`, or an unreadable wall clock) is `http.refused`: status, reason, verdict, lengths and the `kid`, no request bytes. Only a `POST /mcp` with an allowed origin and an unforged token is `http.received`, with the three MCP header values and the body. No other header and no request line is stored. The body is copied once in Front's stream; the answer once, in `http.send` | No stranger's body is kept; nothing is copied between subsystems of Front |
+| D9 | Front's serving subsystem | `http.route`, `mcpserve.serve`, `mcpserve.reply`, `caller.directory`, `endpoints.table` and Front's `declare.rows` are instances in one subsystem, called `mcp` here; `signin.check` is in `access` | They read each other's state; one subsystem keeps each request body stored once (J9). This merges the frame's `http` and `mcp` (ruling P, Q4); Front is `mcp`, `access` and `notify` |
+| D10 | What is stored of a request (J9; M5) | Every request leaves one event. A request the edge refuses (unframeable, too large, forged in enforce mode, an origin not allowed, an unreadable wall clock) is `http.refused`: status, reason, verdict, lengths and the `kid`, no request bytes. A request whose path and method match no endpoint row is `http.refused` with reason `ENDPOINT` and its path (at most 256 bytes, no query string) and method code, no body; `http.route` answers it 404 or 405 from the table (D33). Only a request that matches an endpoint row, from an allowed origin with an unforged token, is `http.received`, with its path, the three MCP header values and the body. No other header is stored. The body is copied once in Front's stream; the answer once, in `http.send` | No stranger's body is kept; nothing is copied between subsystems of Front |
 | D11 | The caller check (m4; A14) | `caller_check` (32 bytes, nested in both request kinds) holds `present`, `checked`, `verdict`, `verdict_class`, `mode`, `identity`, `times` and three times. Zero means "not checked, no mode", which admits nobody. The `kid`, the verified email (only on `OK`) and the unchecked claim (only in log mode, only when not `OK`) are separate tail parts | A zeroed block never reads as a pass; a checked and an unchecked email never share a field |
-| D12 | The caller directory (G5, J6, N7; M2) | `caller.directory` is a fold of `caller.known` and `caller.gone`, emptied by `rt.started`; it compares emails as `people_by_email` does (ASCII case ignored, no trim). The directory system (`people`) re-sends `caller.known` (conn 0) for every person with an email after every start (ruling N7). An unknown email parks the call and sends `caller.ask` (email and the name `caller.c` computes) once per email; the directory system answers an ask for an email it holds with `caller.known` and the holder; `caller.known` resumes every call parked on that email | Same order and texts as `admit`; parallel first calls and existing people work |
+| D12 | The caller directory (G5, J6, N7; M2) | `caller.directory` is a fold of `caller.known` and `caller.gone`, emptied by `rt.started`; it compares emails as `people_by_email` does (ASCII case ignored, no trim). The directory system (`people`) re-sends `caller.known` (conn 0) for every person with an email after every start (ruling N7). An unknown email parks the call and sends `caller.ask` (email and the name `caller.c` computes) once per email; the directory system answers an ask for an email it holds with `caller.known` and the holder; `caller.known` resumes every call parked on that email, one envelope per step: the first in the `caller.known` step, the others in the following `clock.tick` steps (section 7.3) | Same order and texts as `admit`; parallel first calls and existing people work |
 | D13 | Threads (J8; M4) | One host thread. The socket driver accepts no connection while an outgoing request is queued; its read, send and drain deadlines count only time in which it could act (the loop reports the time spent in other drivers' turns) | The RSA check never overlaps a TLS connection; a long exchange does not time out a half-read request |
 | D14 | Outgoing calls (J3, J10, J11; B3, M6, M7) | `outcall.queue`, one instance per subsystem that calls out: one call in flight per service, budgets as today, arguments of 56 bytes. `outcall.go` carries a wall-clock `start_by_us` and `deadline_us`; the driver never starts after `start_by_us`. `outcall` reports `UNKNOWN` for a call in flight at a restart and `LOST` when no result came by `deadline_us` plus 15 s; it never repeats a call whose request may have left the host. Each operation's class and its unknown-outcome handler (ask before repeat, repeat, or report) live in the service's sync module, as `port.md` 4.7 tables them; `outcall` repeats on its own only a failure with nothing sent, up to `attempts_max`. `Retry-After` is capped at 3,600 s | An effect is repeated only where the operation's class says it is safe or after asking |
 | D15 | Scratch (A5, L) | Each generic module declares its scratch type (section 2.7); the application's union holds them | Parsers need an arena |
@@ -104,19 +109,22 @@ missing is at the top of section 12.
 | D27 | Calls from before a restart (J16; m9) | `mcpserve.calls` is cleared by `rt.started`; every `call.unwrap_<n>` drops an envelope whose `starts` is below its own; no driver acts on a delivery marked "again" (D23) | A write never runs for a connection that is gone |
 | D28 | Old code (G9; consistency 22) | Nothing under `systems/club` and no existing library is edited. What is needed is copied: `tokencheck` into `lib/edge/tokencheck`, `keywire` into `lib/fmt/keyset`, `credentials.c` into `lib/fmt/credfile`, the route rules into `lib/fmt/httproute`, `famvalid.c` rules into `endpoints.table`, `clubd`'s argument parser into `lib/drv/root`, with new symbol prefixes so old and new can link into one test | The old code stays the oracle |
 | D29 | JSON rendering of rows | Deferred; rows keep a shape per row and a key per cell | No tool needs it in this wave |
-| D30 | The edge exception (consistency 9) | Edge libraries and the capture rules of `lib/fmt/cred` are the only parsing in a driver's call path; they are pure, fuzzed, and tasks for the stronger model | The frame says drivers parse nothing; the lead records the exception (section 12) |
+| D30 | The edge exception (consistency 9) | Edge libraries and the capture rules of `lib/fmt/cred` are the only parsing in a driver's call path; they are pure, fuzzed, and tasks for the stronger model | The frame says drivers parse nothing; the exception is recorded in `decisions.md` (ruling P, Q9) |
 | D31 | Values from events used as indices (M3) | Every fold and handler of this file checks in code each value it uses as an index, size or count (a tool index, a row index, `keys_bytes`, a tail part, a pending slot), whatever the catalog range says; out-of-range is ignored and counted in the module's state. Fuzz targets feed out-of-range fixed parts to folds and handlers | A range may widen after the record was written |
 | D32 | Time of a call (N1) | The admission time of a call is the `time_us` of the Front step that took `http.received`; every event of the chain in every system carries it, so the envelope has no time field. No payload of this file holds a "when this happened" time; `clock.tick.wall_us` and the outgoing call's `start_by_us` and `deadline_us` are data the driver acts on | The owner's rule: the host stamps the first event and the rest follow |
+| D33 | HTTP endpoints are rows (ruling P, Q6 declined) | The application's Front table declares each endpoint as a row: path, allowed methods, what serves it (`/mcp`, `POST`, MCP today). `endpoints.table` checks it like any row (only from Front's table, a path held once, at most 8) and folds it into `endpoints.rows`. `http.route` answers 404 for a path no row holds and 405 with an `Allow` header built from the row for a method the row does not allow; `mcpserve.serve` takes only requests whose row says MCP. The edge reads the same rows between steps (as it reads the key store) only to decide whether a body is stored; both use `httproute_match`, so they cannot disagree | A second path is a row, not code; the owner's decision |
+| D34 | Low disk space (ruling O) | `evhost_config.reserve_bytes` is the inbox drain bound of the application, computed by the root from the declaration. `EVHOST_LOW_SPACE` from `evhost_run` is an alert: the loop stops running steps for that turn, every driver keeps holding (pushes are `FULL` below `P`), and the root prints one line to standard error at most once a minute until a step runs again (section 7.2) | No input is lost and no step starts without room for a restart |
+| D35 | Decisions for the owner (Q8, Q10) | The `<NAME>_HOSTS` lines (section 1.2) and the client differences of section 1.1 are listed for the owner in `decisions.md`; the design proceeds with them | Ruling P |
 
 ### 1.1 Differences MCP clients can see (J18)
 
 | # | Difference | Why |
 |---|---|---|
 | 1 | A decoded body above 61,440 bytes is 413 (today 65,536) | One `http.received` event holds it (D10) |
-| 2 | The three MCP header values (`MCP-Protocol-Version`, `Mcp-Method`, `Mcp-Name`) above 3,584 bytes together are 431 (today only the 8,192-byte raw head counts, which still applies). The query string counts for nothing: it is not stored and `route` never read it | Same reason; ruling J18 removes the query string |
+| 2 | The three MCP header values (`MCP-Protocol-Version`, `Mcp-Method`, `Mcp-Name`) above 3,328 bytes together are 431 (today only the 8,192-byte raw head counts, which still applies). The query string counts for nothing: it is not stored and `route` never read it | Same reason, with the path stored for the endpoint table (D33); ruling J18 removes the query string |
 | 3 | A `tools/call` whose id, as JSON text, is above 256 bytes is 400, `-32600`, id null | The pending call keeps the id text; other methods answer in their step and keep any id. Integer ids of any length are echoed verbatim, as today |
 | 4 | A call without a reply after 100 s gets a tool result, `isError` true, text `The server did not finish this call in time. Whether it took effect is unknown; check before trying again.` Today a call has no such limit | J7; under the tunnel's 125 s |
-| 5 | Up to four requests are in progress at once; a connection that arrives while an outgoing request is queued waits in the kernel backlog | Timing only |
+| 5 | Up to four requests are in progress at once; a connection that arrives while an outgoing request is queued waits in the kernel backlog; a new caller's parallel first calls past the first wait up to two seconds (D12) | Timing only |
 
 Not differences: the 503 order (D21); a half-closed connection is still answered (an end of file after a whole
 request is not `PEER_GONE`); parallel first calls of a new user are all served (D12); an overflowing text gets
@@ -127,10 +135,12 @@ today's internal-failure answer (D26); a refused step gets today's bare 500.
 | Change | Detail |
 |---|---|
 | The event file | `<dir>/events.raw`, lock `<dir>/events.raw.lock`; the conformance idle check reads this file instead of `club.dlog` and allows `clock.tick` records (ruling G10) |
-| The serving line | `serving http://127.0.0.1:P/mcp, events replayed N, torn bytes cut T`: same words; `N` now counts every stored record folded at open |
+| The serving line | `serving http://127.0.0.1:P/mcp, events replayed N, torn bytes cut T`: same words, the path being the first accepted endpoint row's (`/mcp`); `N` now counts every stored record folded at open |
 | `import` | Not in the new binary (decisions.md, open for the owner) |
 | Credentials | Every secret sent to an outside host needs a `<NAME>_HOSTS=<host>[,<host>]` line; a secret without one is never sent (`HTTPS_NO_SECRET`, outcome `NOT_CONFIGURED`). Today's lines keep their meaning |
 | Ticks | Each system that declares `clock.tick` stores one record per second |
+| Free space | The club server takes requests only while about 13.5 GiB are free beyond the event file (the push reserve, section 7.3); below that it prints a low-disk-space line once a minute and serves again when space returns |
+| Poisoned file | After a failed write whose truncate also failed, the binary refuses to open the file until the operator command `unpoison` runs after a reboot or a verifying replay (`runtime.md` 12.1 "poison") |
 
 ## 2. Modules
 
@@ -153,14 +163,14 @@ replaces (`inventory.md` section 9 for libraries). Every module stays under 2,00
 
 | Path | What it does | Lines | Files | Depends on |
 |---|---|---|---|---|
-| `lib/edge/access` | Frames with `httpsrv_parse`; decides frame, unsynced, forged, origin, path and method in today's order (`lib/fmt/httproute`); checks the token (`lib/edge/tokencheck`); writes `http.received` or `http.refused` into the driver's work memory; zeroes the token | 650 | frame, decide, write | `lib/fmt/httpsrv`, `lib/fmt/httproute`, `lib/edge/tokencheck`, `lib/view/caller`, `lib/mod/http/catalog`, `lib/mod/signin/catalog` |
+| `lib/edge/access` | Frames with `httpsrv_parse`; decides frame, unsynced, forged and origin in today's order; matches path and method against the endpoint rows (`httproute_match`) only to decide whether the body is stored; checks the token (`lib/edge/tokencheck`); writes `http.received` or `http.refused` into the driver's work memory; zeroes the token | 650 | frame, decide, write | `lib/fmt/httpsrv`, `lib/fmt/httproute`, `lib/edge/tokencheck`, `lib/view/caller`, `lib/mod/http/catalog`, `lib/mod/signin/catalog`, `lib/mod/endpoints/catalog` |
 | `lib/edge/tokencheck` | A copy of `systems/club/access/tokencheck`, prefix `edgetoken_`, reading keys from `signin.keys` records | 450 | check, claims, times | `lib/fmt/claims`, `lib/io/rs256`, `lib/fmt/keyset`, `lib/mod/signin/catalog` |
 
 ### 2.3 Format libraries (`lib/fmt/`: pure)
 
 | Path | What it does | Lines | Files | Depends on |
 |---|---|---|---|---|
-| `lib/fmt/httproute` | Copy of `systems/club/root/route`'s rules: origin, path `/mcp`, method, the bare answers and their bytes (`Allow: POST`, `Connection: close`), the answer head for a body | 250 | decide, write | `lib/fmt/httpsrv` |
+| `lib/fmt/httproute` | Copy of `systems/club/root/route`'s rules over a table instead of constants: origin, `httproute_match` (path and method against endpoint rows), the method codes, the bare answers and their bytes (`Allow` from a row's methods, `Connection: close`), the answer head for a body | 300 | origin, match, write | `lib/fmt/httpsrv` |
 | `lib/fmt/mcpwrap` | The two passes through `mcp_handle` (D8): `mcpwrap_route`, `mcpwrap_answer`, the server view type | 450 | route, answer, request | `lib/fmt/mcp`, `lib/fmt/jdom`, `lib/fmt/jw` |
 | `lib/fmt/cred` | Credential templates (literal, secret, captured, group, HMAC-SHA256, base64, base64url, hex-decode, truncate, JSON string, percent) and capture rules (JSON field, exact name, unescaped, once) | 1,200 | template, encode, fill, capture, check | `lib/fmt/hmac`, `lib/fmt/pct`, `lib/fmt/jpull` |
 | `lib/fmt/credfile` | Copy of `app/src/credentials.c`'s parser with today's limits and texts, prefix `credfile_` | 300 | parse, texts | `lib/base/core` |
@@ -206,11 +216,11 @@ under `lib/mod/` (runtime.md 7.4).
 
 | Path | Module | What it does | Lines |
 |---|---|---|---|
-| `lib/mod/http` | `http.route` | On `http.refused`: today's bare answer for its status (503 first when the step's time is unknown and the status is not a framing status). On `http.received`: 503 when the step's time is unknown, else nothing (`mcpserve.serve` takes it) | 250 |
-| `lib/mod/mcpserve` | `mcpserve.serve` | On `http.received`: route through `mcpwrap_route`; answer a non-call at once; for a call admit the caller (`lib/view/caller`, the directory), then emit the envelope to the tool's address, or park and ask, or answer the refusal; on `caller.known` and `caller.refused` resume or answer every call parked on that email. Folds `mcpserve.calls` | 1,150 |
+| `lib/mod/http` | `http.route` | Reads `endpoints.rows`. On `http.refused`: today's bare answer for its status (503 first when the step's time is unknown and the status is not a framing status); for reason `ENDPOINT` 404 or 405 from the rows. On `http.received`: 503 when the step's time is unknown; 404 or 405 when the rows no longer match; else nothing (`mcpserve.serve` takes it) | 350 |
+| `lib/mod/mcpserve` | `mcpserve.serve` | On `http.received` whose endpoint row serves MCP: route through `mcpwrap_route`; answer a non-call at once; for a call admit the caller (`lib/view/caller`, the directory), then emit the envelope to the tool's address, or park and ask, or answer the refusal; on `caller.known` resume the first call parked on that email and on each `clock.tick` the next whose email is known; on `caller.refused` answer every call parked on that email. Folds `mcpserve.calls` | 1,150 |
 | `lib/mod/mcpreply` | `mcpserve.reply` | On `call.reply`: render the rows, answer through `mcpwrap_answer`, emit `http.send` parts. On `clock.tick`: answer every call past its 100 s due time with the unknown-outcome text | 600 |
 | `lib/mod/caller` | `caller.directory` | Fold only: `caller.emails` from `caller.known` (replaces the entry of that person and of that email) and `caller.gone`, emptied by `rt.started` | 300 |
-| `lib/mod/endpoints` | `endpoints.table` | On `declare.row`: the structural check (copied `famvalid.c` rules, J1 names, J17 sources), emit `endpoints.verdict`; folds `endpoints.rows` with the same decision function | 1,000 |
+| `lib/mod/endpoints` | `endpoints.table` | On `declare.row`: the structural check (copied `famvalid.c` rules, J1 names, J17 sources, endpoint rows), emit `endpoints.verdict`; folds `endpoints.rows` (tools, families, actions, server, endpoints) with the same decision function | 1,100 |
 | `lib/mod/declare` | `declare.rows` | Holds the subsystem's table (constant selector `declare.table`) and folds `declare.accepted` from verdicts of its own address; on `rt.started` emits `declare.row` for every row not accepted with its current hash | 400 |
 | `lib/mod/call` | `call.unwrap_1` to `call.unwrap_16` | On the system's envelope: drop it unless its address is the instance's own and its `starts` is the instance's; else emit `call.asked` with the ticket and the arguments. Sixteen descriptors over one set of thunks | 450 |
 | `lib/mod/signin` | `signin.check` | Access log lines with today's limiter (`io.line`); `signin.keys_wanted` on start and on `NO_KEYS` or `KID_UNKNOWN`; folds `signin.keys` (emptied on start, replaced by a fetch) | 700 |
@@ -241,7 +251,7 @@ tools, 24 families, 192 actions), about 20 KB. The sample's union is therefore a
 |---|---|---|
 | `lib/sim/hostsim` | Test library: the real core and drivers with `simclock`, `simfs` (event file, blobs), an in-memory `plis_sys_t` driven by scripted MCP clients, a scripted HTTPS transport that counts exchanges per logical request, crash and restart at every write point, fixture applications in its `tests/` | 1,000 |
 | `systems/demo_front/mcp/catalog` | Front's serving catalog: lists the libraries `clock`, `io`, `http`, `call`, `declare`, `endpoints`, `caller`, `mcpserve`, `signin` | 120 |
-| `systems/demo_front/system` | Front's declaration: the instances, Front's table (server, family `counter`, its actions), binds, inputs, outlets, budgets | 250 |
+| `systems/demo_front/system` | Front's declaration: the instances, Front's table (server, endpoint `/mcp`, family `counter`, its actions), binds, inputs, outlets, budgets | 260 |
 | `systems/demo_tally/counts/ask` | The `counts` tool group's `ask` module and its tool rows; grows `systems/demo_tally/counts/catalog` (catalogs only grow) | 250 |
 | `systems/demo_tally/counts/view` | The `counts` view | 200 |
 | `systems/demo_tally/counts/members` | A minimal caller directory: every well-formed email gets the next person number; answers `caller.ask`, and re-sends `caller.known` for every member after every start (N7) | 250 |
@@ -283,14 +293,15 @@ typedef struct {
 typedef struct {
     uint64_t conn;
     caller_check check;
-    uint16_t listener;
+    uint16_t path_bytes;
     uint16_t kid_bytes;
     uint16_t email_bytes;
     uint16_t claim_bytes;
     uint16_t version_bytes;
     uint16_t method_bytes;
     uint16_t name_bytes;
-    uint16_t reserved;
+    uint8_t verb;
+    uint8_t reserved;
     uint32_t body_bytes;
     uint32_t reserved_body;
 } http_received;
@@ -298,11 +309,12 @@ typedef struct {
 typedef struct {
     uint64_t conn;
     caller_check check;
-    uint16_t listener;
+    uint16_t path_bytes;
     uint16_t status;
     uint8_t reason;
     uint8_t kid_bytes;
-    uint16_t reserved;
+    uint8_t verb;
+    uint8_t reserved;
     uint32_t head_bytes;
     uint32_t body_bytes;
 } http_refused;
@@ -331,8 +343,8 @@ _Static_assert(sizeof(http_closed) == 16, "http.closed has a 16-byte fixed part"
 
 | Entry | Tail parts (most) | Border | From | To |
 |---|---|---|---|---|
-| `http.received` | `kid` (128), `email` (254, only on `OK`), `claim` (254, only in log mode when not `OK`), `version`, `method`, `name` (together 3,584), `body` (61,440); at most 65,440 | ext | socket driver (input of Front) | `http.route`, `mcpserve.serve`, `signin.check`; also an outlet of Front for the socket driver |
-| `http.refused` | `kid` (128) | ext | socket driver (input) | `http.route`, `signin.check` |
+| `http.received` | `path` (256), `kid` (128), `email` (254, only on `OK`), `claim` (254, only in log mode when not `OK`), `version`, `method`, `name` (together 3,328), `body` (61,440); at most 65,440 | ext | socket driver (input of Front) | `http.route`, `mcpserve.serve`, `signin.check`; also an outlet of Front for the socket driver |
+| `http.refused` | `path` (256, reason `ENDPOINT` only), `kid` (128) | ext | socket driver (input) | `http.route`, `signin.check` |
 | `http.send` | the response bytes `[offset, offset + len)`; 65,480 | ext | `http.route`, `mcpserve.serve`, `mcpserve.reply` | socket driver (outlet) |
 | `http.closed` | none | ext | socket driver (input) | `mcpserve.serve` folds it (drops the pending call) |
 
@@ -341,11 +353,11 @@ time), 1 when `tokencheck` ran; `verdict` and `verdict_class` are the copied `to
 when `checked` is 1; `mode` 0 none, 1 enforce, 2 log; `identity` 0 none, 1 email, 2 service reader, 3 other
 service, set only on `OK`. The field rows bound `checked` to 0..1, `mode` to 0..2 and `identity` to 0..3, so the
 value check refuses anything else at push. `http.refused.reason`: 1 frame (`status` is the framing status), 2
-unsynced (503), 3 forged (403), 4 origin (403), 5 path (404), 6 method (405).
+unsynced (503), 3 forged (403), 4 origin (403), 5 `ENDPOINT` (no row matched path and method; `status` 0, `http.route` decides 404 or 405). `verb` is the request method as a code (`HTTPROUTE_POST` 1, `GET` 2, `HEAD` 3, `PUT` 4, `DELETE` 5, `OPTIONS` 6, `PATCH` 7, other 8); `path` is the request target up to `?`, its first 256 bytes (no row path is longer than 64, so a cut path matches none).
 
-The sizes add up: with both `email` and `claim` full the tail would be 128 + 254 + 254 + 3,584 + 61,440 = 65,660,
-above the 65,440 the entry allows; the edge never writes both (one is for `OK`, the other for not `OK`), so the
-largest tail it writes is 128 + 254 + 3,584 + 61,440 = 65,406.
+The sizes add up: with both `email` and `claim` full the tail would be 256 + 128 + 254 + 254 + 3,328 + 61,440 =
+65,660, above the 65,440 the entry allows; the edge never writes both (one is for `OK`, the other for not `OK`), so
+the largest tail it writes is 256 + 128 + 254 + 3,328 + 61,440 = 65,406.
 
 ### 3.2 `clock` and `io` (`lib/mod/clock/catalog/clock_catalog.h`, `lib/mod/io/catalog/io_catalog.h`)
 
@@ -441,10 +453,20 @@ _Static_assert(sizeof(endpoints_verdict) == 48, "endpoints.verdict has a 48-byte
 | `declare.row` | the row's wire form (section 4.7); 32,768 | ext | `declare.rows` | Front's `declare.row` kind, many to one; `endpoints.table` |
 | `endpoints.verdict` | none | ext | `endpoints.table` | every system with a `declare.rows` instance, one route each; `declare.rows` folds those of its own address |
 
-Row kinds: `TOOL` 1, `FAMILY` 2, `ACTION` 3, `SERVER` 4. A row is (address, kind, index); tables only grow, and a
-retired row keeps its index with an empty name (as `registry.c`). Verdicts: `ACCEPTED` 1, `NOT_FRONT` 2 (a family,
-action or server row from any address but Front's table), `SECOND_SERVER` 3, `NAME_TAKEN` 4 (a tool name another
-address holds), `FULL` 5, `MALFORMED` 6 (the wire or a `famvalid.c` rule). `generation` counts accepted changes.
+Row kinds: `TOOL` 1, `FAMILY` 2, `ACTION` 3, `SERVER` 4, `ENDPOINT` 5. A row is (address, kind, index); tables only
+grow, and a retired row keeps its index with an empty name (as `registry.c`). Verdicts: `ACCEPTED` 1, `NOT_FRONT` 2
+(a family, action, server or endpoint row from any address but Front's table), `SECOND_SERVER` 3, `NAME_TAKEN` 4 (a
+tool name another address holds, or an endpoint path another row holds), `FULL` 5, `MALFORMED` 6 (the wire, a
+`famvalid.c` rule, or an endpoint rule below). `generation` counts accepted changes.
+
+An endpoint row's wire form (section 4.7) holds the path and three bytes: `verbs` (a bit per method code of 3.1,
+`1 << (code - 1)`; `/mcp` has only `POST`), `serve` (1 MCP; no other value is defined) and the row order. Rules
+checked by `endpoints.table`: the path is 1 to 64 printable ASCII bytes, starts with `/`, holds no `?`, `#`, `%` or
+space; `verbs` is not 0 and has no bit above code 7; `serve` is 1; at most 8 endpoint rows. `endpoints.rows`
+(`lib/mod/endpoints/catalog/endpoints_catalog.h`) holds them as `endpoints_endpoint {char path[64]; uint8_t
+path_bytes; uint8_t verbs; uint8_t serve; uint8_t accepted; uint32_t reserved;}` (72 bytes) in an array of 8 with a
+`uint8_t endpoint_count`, next to the tool, family, action and server arrays. Every reader checks `endpoint_count`
+and `path_bytes` against their arrays (D31).
 
 ### 3.5 `caller`
 
@@ -489,7 +511,7 @@ typedef struct {
 
 | Entry | Tail | Border | From | To |
 |---|---|---|---|---|
-| `mcpserve.pending` (40 bytes, emitted right after the envelope it describes, so its `seq` minus 1 is the envelope's `seq`) | `id` (256), `version`, `method`, `name` (3,584), `email` (254, parked only), `args` (parked only); 65,464 | int | `mcpserve.serve` when it sends (`state` 1) or parks (`state` 2) a call | folded into `mcpserve.calls` |
+| `mcpserve.pending` (40 bytes, emitted right after the envelope it describes, so its `seq` minus 1 is the envelope's `seq`) | `id` (256), `version`, `method`, `name` (3,328), `email` (254, parked only), `args` (parked only); 65,464 | int | `mcpserve.serve` when it sends (`state` 1) or parks (`state` 2) a call | folded into `mcpserve.calls` |
 | `mcpserve.resumed` (16 bytes) | none | int | `mcpserve.serve` when a parked call is sent (`outcome` 1) or answered with a refusal (2) | folded |
 
 `mcpserve.serve` checks every tail before it emits: a call whose id, headers, email and arguments would not fit
@@ -649,20 +671,13 @@ typedef struct {
     uint32_t away_ms;
     uint64_t starts;
     bool accept;
-    uint8_t reserved[7];
+    bool low_space;
+    uint8_t reserved[6];
 } drv_turn;
 
 typedef struct {
-    uint16_t system;
-    bool again;
-    uint8_t reserved[5];
-    const ev_head *head;
-    const unsigned char *payload;
-} drv_delivery;
-
-typedef struct {
     void *self;
-    bool (*take)(void *self, const drv_delivery *delivery);
+    bool (*take)(void *self, const evhost_delivery *delivery);
     uint32_t (*idle_ms)(const void *self);
     void (*turn)(void *self, const drv_turn *turn);
     bool (*busy)(const void *self);
@@ -710,7 +725,7 @@ bool drv_inlet_holding(const drv_inlet *inlet);
 
 enum { DRVLOOP_DRIVERS = 8, DRVLOOP_BINDINGS = 128, DRVLOOP_TICKS = 16, DRVLOOP_WAIT_MAX_MS = 1000 };
 
-typedef enum { DRVLOOP_OK = 0, DRVLOOP_ARG, DRVLOOP_HOST, DRVLOOP_DRIVER } drvloop_rc;
+typedef enum { DRVLOOP_OK = 0, DRVLOOP_ARG, DRVLOOP_HOST, DRVLOOP_DRIVER, DRVLOOP_LOW_SPACE } drvloop_rc;
 
 typedef struct {
     evhost *host;
@@ -739,6 +754,7 @@ typedef struct {
     uint32_t missed[DRVLOOP_TICKS];
     evhost_rc host_rc;
     bool stopped;
+    bool low_space;
 } drvloop;
 
 bool drvloop_init(drvloop *loop, const drvloop_config *config);
@@ -752,8 +768,9 @@ uint32_t drvloop_wait_ms(const drvloop *loop);
 | Rule | Detail |
 |---|---|
 | `drv_inlet_push` | Maps `evhost_push`: `OK` is `DRV_PUSHED`; `FULL` copies the input into `bytes` (the driver gives a buffer of its largest input) and is `DRV_HELD`; anything else is `DRV_STOPPED` (a driver built a bad input: a defect; the loop stops). A driver calls `drv_inlet_retry` first in every turn and does nothing new while `drv_inlet_holding` is true (D22) |
-| `drvloop_deliver` | The outlet callback of the root's `evhost_outlet`, in the form ruling M2 gives it (`evhost_delivery {system, again, head, payload}` is this file's reading; section 12, Q2). Within one run it drops a (system, `seq`) not above the last it delivered for that system; then it calls `take` of every driver bound to (system, `head->kind`), passing `again`; `rt.step_refused` is bound with kind 0. A `take` that returns false makes it return false (the host closes) |
-| `drvloop_turn` | Turns every driver once in array order, the socket driver last with `wait_ms` = the least `idle_ms` of all (at most 1,000); `away_ms` is the monotonic time the driver spent outside its own turns since its last one; `accept` is false while any driver reports `busy` (J8); `starts` is `evhost_starts`. Then pushes due ticks, then calls `evhost_run` until `EVHOST_IDLE`; any other result stops the loop (`DRVLOOP_HOST`) |
+| `drvloop_deliver` | The `evhost_deliver_fn` of the root's `evhost_outlet`, exactly as `runtime.md` 3.10 declares it. Within one run it drops a (system, `head.seq`) not above the last it delivered for that system; then it calls `take` of every driver bound to (system, `delivery->head.kind`) with the same `evhost_delivery`, `again` included; `rt.step_refused` is bound with kind 0. A `take` that returns false makes it return false (the host closes) |
+| `drvloop_turn` | Turns every driver once in array order, the socket driver last with `wait_ms` = the least `idle_ms` of all (at most 1,000); `away_ms` is the monotonic time the driver spent outside its own turns since its last one; `accept` is false while any driver reports `busy` (J8); `starts` is `evhost_starts`; `low_space` is true while the last `evhost_run` said `EVHOST_LOW_SPACE`. Then pushes due ticks, then calls `evhost_run` until `EVHOST_IDLE` (`DRVLOOP_OK`) or `EVHOST_LOW_SPACE` (`DRVLOOP_LOW_SPACE`: no step ran, the host is open, the next turn tries again); any other result stops the loop (`DRVLOOP_HOST`) |
+| Low space | What each driver does while `low_space` is set (D34): socket: accepts nothing, keeps reading requests in progress, and holds their pushes, which are `FULL` below `P`; HTTPS: starts no exchange; clock: coalesces ticks into `missed`; blobs: `blobs_put` refuses (`HTTPS_NO_ROOM`, outcome `TOO_LARGE`) and parts wait; console: prints what was delivered. Nothing is dropped. The root prints the alert (section 7.2) |
 | Ticks | One `clock.tick {wall_us, missed}` per second of the monotonic clock into each (system, kind) of `ticks`. A held tick is not followed by another: `missed` counts the seconds coalesced. With the wall clock unsynced the tick is still pushed; its step's `time_us` is unknown and modules ignore it (G10) |
 
 ### 4.2 `lib/drv/socket/socket.h`
@@ -841,7 +858,7 @@ drv sock_driver(sock *socket_driver);
 | Accept | Only when a slot is free, `turn->accept` is true and no input is held. `conn = turn->starts << 32 | ++counter` |
 | Read | Into the slot's 77,824-byte buffer (m2); after every read `edge_access_frame`. `EDGE_NEED_MORE`: read on until the request deadline. A full buffer before a frame is 413, as today (`APP_INBOX_CAP`). The deadline is 10 s of socket time: wall time minus `away_ms` |
 | Push | `EDGE_RECEIVED` and `EDGE_REFUSED` push the event the edge wrote; then the read buffer and the event buffer are zeroed (every close path zeroes them too). `DRV_HELD`: the slot waits; nothing is read or accepted until the retry succeeds |
-| Outlets | A delivery marked `again`: dropped, whatever its kind (the connection belonged to the process that died; M2). `http.send` for a `conn` of this start: append to the slot's send buffer, send within 10 s of socket time; after `last` close. For a `conn` of this start with no slot: push `http.closed {UNKNOWN}`. For a `conn` of an earlier start: ignore (D23). `http.received` of this start: record its `head->seq` as the slot's `request_seq`. `rt.step_refused` whose head's `cause` is a slot's `request_seq`: send today's bare 500 and close (D26) |
+| Outlets | A delivery marked `again`: dropped, whatever its kind (the connection belonged to the process that died; M2). `http.send` for a `conn` of this start: append to the slot's send buffer, send within 10 s of socket time; after `last` close. For a `conn` of this start with no slot: push `http.closed {UNKNOWN}`. `http.received` of this start: record its `delivery->head.seq` as the slot's `request_seq`. `rt.step_refused` whose head's `cause` is a slot's `request_seq`: send today's bare 500 and close (D26); a routed-back one (`cause` 0) is not the socket's |
 | Close | After the last part (`SENT`), a failed send (`SEND_FAILED`), a peer reset before the answer (`PEER_GONE`), or 110 s of socket time after the push with no `last` (`TIMEOUT`, above the 100 s reply deadline); push `http.closed`. After a refused frame, drain up to 2 s before closing (as `clubd`). An end of file after a whole request is not `PEER_GONE` (half-close, m3) |
 | Time | `away_ms` is subtracted from every deadline (J8); the edge gets the wall clock read once per frame attempt |
 
@@ -1001,7 +1018,7 @@ void secrets_forget(secrets *store);
 
 | Rule | Detail |
 |---|---|
-| Blob files | One file per blob in `<dir>/blobs`, named by the 64 hex digits of its hash, written with `replace` (mode 0600). Parts go to `part-<system as 4 hex>-<stream as 16 hex>` with `append_sync` (m8); `io.blob_close` hashes, replaces into the final name and removes the part file; at start every part file is removed. A blob that exists is never rewritten. `blobs_window` is what the root installs as the view's blob function once runtime.md declares the call (section 12, Q1) |
+| Blob files | One file per blob in `<dir>/blobs`, named by the 64 hex digits of its hash, written with `replace` (mode 0600). Parts go to `part-<system as 4 hex>-<stream as 16 hex>` with `append_sync` (m8); `io.blob_close` hashes, replaces into the final name and removes the part file; at start every part file is removed. A blob that exists is never rewritten. `blobs_window` is what the root installs as the view's blob function through the install call `runtime.md` adds (section 12) |
 | Parts delivered `again` | Ignored (M2; their staging file was removed at start); the owner saw no `io.blob_stored` and starts its stream again |
 | `secrets_load` | Today's file format, limits and refusal texts through `lib/fmt/credfile`. A line `<NAME>_HOSTS=<host>[,<host>]` (at most 4 hosts) binds `<NAME>`; it is not itself a secret |
 | `secrets_local` | Values the host uses itself and never sends (`ACCESS_*`): only names without a `_HOSTS` line |
@@ -1018,17 +1035,21 @@ void secrets_forget(secrets *store);
 #include <stdint.h>
 
 #include "lib/base/core/str.h"
+#include "lib/mod/endpoints/catalog/endpoints_catalog.h"
 #include "lib/mod/signin/catalog/signin_catalog.h"
 
-enum { EDGE_ORIGINS = 8, EDGE_HEADERS_MAX = 3584, EDGE_BODY_MAX = 61440 };
+enum { EDGE_ORIGINS = 8, EDGE_HEADERS_MAX = 3328, EDGE_PATH_MAX = 256, EDGE_BODY_MAX = 61440 };
 
 typedef enum { EDGE_NEED_MORE = 0, EDGE_RECEIVED, EDGE_REFUSED } edge_rc;
 
 typedef const signin_store *(*edge_keys_fn)(void *context);
+typedef const endpoints_rows *(*edge_endpoints_fn)(void *context);
 
 typedef struct {
     edge_keys_fn keys;
     void *keys_context;
+    edge_endpoints_fn endpoints;
+    void *endpoints_context;
     core_str_t issuer;
     core_str_t audience;
     core_str_t reader_client_id;
@@ -1045,8 +1066,7 @@ typedef struct {
     int64_t now_utc;
     bool now_known;
     bool peer_done;
-    uint16_t listener;
-    uint32_t reserved;
+    uint8_t reserved[6];
 } edge_frame;
 
 typedef struct {
@@ -1063,12 +1083,55 @@ edge_rc edge_access_frame(const edge_access_config *config, edge_frame *frame, u
 `edge_access_frame` frames with `httpsrv_parse` in `frame->bytes`. A framing failure, a full buffer or `peer_done`
 before a frame is `EDGE_REFUSED` with reason 1 and today's status. Then, in today's order: the wall clock unknown is
 reason 2 (503, the token is not checked); the token is checked with `edgetoken_run` against `config->keys`'
-records whose issuer is `config->issuer` (J5); in enforce mode a forged token is reason 3; then origin (4), path other
-than `/mcp` (5), method other than `POST` (6) by `httproute_decide`. Anything refused is written as `http.refused`
-with no request byte (J9); the rest as `http.received` with the `kid`, the email or claim as D11 says, the three
-MCP header values and the decoded body. Before it returns, the token bytes in `frame->bytes` are zeroed. The keys
+records whose issuer is `config->issuer` (J5); in enforce mode a forged token is reason 3; then origin (4) by
+`httproute_origin`. Then `httproute_match` with the path and method code against `config->endpoints`' rows: no
+match is reason 5, `ENDPOINT`, stored with the path and no body. Anything refused is written as `http.refused` with
+no other request byte (J9); the rest as `http.received` with the path, the `kid`, the email or claim as D11 says,
+the three MCP header values and the decoded body. The endpoints reader returns the state `evhost_state` gives for
+Front's `endpoints.rows`, read in the socket driver's turn like the keys. Before it returns, the token bytes in `frame->bytes` are zeroed. The keys
 reader returns the state `evhost_state` gives for Front's `signin.keys`; the socket driver calls the edge only in
 its turn, never inside a step.
+
+`lib/fmt/httproute/httproute.h`, used by the edge and by `http.route`:
+
+```c
+typedef enum {
+    HTTPROUTE_POST = 1,
+    HTTPROUTE_GET,
+    HTTPROUTE_HEAD,
+    HTTPROUTE_PUT,
+    HTTPROUTE_DELETE,
+    HTTPROUTE_OPTIONS,
+    HTTPROUTE_PATCH,
+    HTTPROUTE_OTHER
+} httproute_verb;
+
+typedef enum { HTTPROUTE_SERVE = 0, HTTPROUTE_NO_PATH, HTTPROUTE_NO_VERB } httproute_rc;
+
+typedef struct {
+    core_str_t path;
+    uint8_t verbs;
+    uint8_t serve;
+    uint8_t reserved[6];
+} httproute_row;
+
+typedef struct {
+    const httproute_row *rows;
+    uint16_t count;
+    uint8_t reserved[6];
+} httproute_table;
+
+uint8_t httproute_verb_of(core_str_t method);
+bool httproute_origin(const core_str_t *origins, uint8_t count, core_str_t origin);
+httproute_rc httproute_match(const httproute_table *table, core_str_t path, uint8_t verb, uint16_t *row);
+bool httproute_write_bare(uint16_t status, uint8_t allow_verbs, core_buf_t *answer);
+```
+
+`httproute_match` compares the path byte for byte (as today's `route.c` compares `/mcp`); `HTTPROUTE_NO_PATH` is
+404, `HTTPROUTE_NO_VERB` is 405 with `Allow:` listing the row's methods in code order (`Allow: POST` for `/mcp`, as
+today). The edge, `http.route` and `mcpserve.serve` build the table from `endpoints.rows` with one function
+of the `endpoints` catalog, `bool endpoints_route_table(const endpoints_rows *rows, httproute_row *row_space,
+httproute_table *table)`, which checks `endpoint_count` and every `path_bytes` (D31); so all three match alike.
 
 ### 4.6 `lib/view/rows/rows.h`
 
@@ -1177,14 +1240,23 @@ typedef struct {
 } declare_server;
 
 typedef struct {
+    const char *path;
+    uint8_t verbs;
+    uint8_t serve;
+    uint16_t order;
+    uint8_t reserved[4];
+} declare_endpoint;
+
+typedef struct {
     const declare_tool *tools;
     const declare_family *families;
     const declare_action *actions;
     const declare_server *server;
+    const declare_endpoint *endpoints;
     uint16_t tool_count;
     uint16_t family_count;
     uint16_t action_count;
-    uint16_t reserved;
+    uint16_t endpoint_count;
 } declare_table;
 
 typedef struct {
@@ -1198,7 +1270,9 @@ typedef struct {
     uint16_t order;
     uint8_t annotations;
     uint8_t has_directory;
-    uint32_t reserved;
+    uint8_t verbs;
+    uint8_t serve;
+    uint16_t reserved;
 } declare_view;
 
 typedef enum {
@@ -1220,7 +1294,9 @@ Annotations: `DECLARE_READ_ONLY` 1, `DESTRUCTIVE` 2, `IDEMPOTENT` 4 (the values 
 row is an 8-byte header (`u16` lengths of up to four strings, then the order or flags) followed by the strings
 without terminators, in the order of the struct: a tool's name, title, description and schema are byte for byte
 today's constants (K4). `declare_wire_hash` is SHA-256 (mbedTLS, as `lib/fmt/hmac` uses it). A tool's index in
-`tools` is its `call_ticket.tool`; tables only grow.
+`tools` is its `call_ticket.tool`; tables only grow. An endpoint row is the path string with `verbs`, `serve` and
+`order` in the header; Front's table for the club and the sample is `{.path = "/mcp", .verbs = 1 << (HTTPROUTE_POST -
+1), .serve = 1}`.
 
 ### 4.8 `lib/view/caller/caller.h`
 
@@ -1752,14 +1828,41 @@ The lookup in step 4 reads the step's state; since time follows the call (N1), "
 the handler against the step's time, which is the admission time, as today's tool decides it against the time of
 its call.
 
+### 5.5 An endpoint row
+
+Front's table (`systems/demo_front/system`, and the club's Front declaration in `port.md`) declares:
+
+```c
+static const declare_endpoint front_endpoints[] = {
+    {.path = "/mcp", .verbs = 1 << (HTTPROUTE_POST - 1), .serve = 1, .order = 0},
+};
+```
+
+At start Front's `declare.rows` sends it as `declare.row {address Front's mcp subsystem, row_kind ENDPOINT, row 0}`;
+`endpoints.table` checks it (Front's address, path rules, path not held, at most 8), emits `endpoints.verdict
+{ACCEPTED}` and folds it into `endpoints.rows`. From then on the edge, `http.route` and `mcpserve.serve` read it.
+Bytes a client gets (origin allowed, token valid):
+
+| Request | Stored | Answer |
+|---|---|---|
+| `POST /mcp` with a `tools/list` body | `http.received`, path `/mcp` | today's `tools/list` answer |
+| `GET /mcp` | `http.refused {ENDPOINT}`, path `/mcp`, verb `GET`, no body | today's 405 with `Allow: POST` |
+| `POST /other` | `http.refused {ENDPOINT}`, path `/other`, no body | today's 404 |
+| `POST /mcp?debug=1` | `http.received`, path `/mcp` | as `POST /mcp` (the query string is not stored, as today it was not read) |
+
+A row with path `mcp` (no slash), `verbs` 0, `serve` 2, a second `/mcp`, a ninth endpoint, or any endpoint row from
+a tool subsystem's table is refused with `MALFORMED`, `NAME_TAKEN`, `FULL` or `NOT_FRONT`, and the start check of
+section 7.2 exits when no endpoint is accepted.
+
 ## 6. Paths
 
 ### 6.1 A tool call
 
-1. The socket driver reads `POST /mcp`; the edge frames, checks the origin and the token, and writes
-   `http.received` with `conn`, the caller check, the `kid`, the verified email, the three header values and the
-   body. The driver pushes it into Front (hold on `FULL`).
-2. Front's step (time T, stamped by the host): `http.route` passes (time known). `mcpserve.serve` runs
+1. The socket driver reads `POST /mcp`; the edge frames, checks the token and the origin, matches `/mcp` and
+   `POST` against the endpoint rows, and writes `http.received` with `conn`, the path, the caller check, the `kid`,
+   the verified email, the three header values and the body. The driver pushes it into Front (hold on `FULL`).
+2. Front's step (time T, stamped by the host): `http.route` finds the `/mcp` row and passes (time known);
+   `mcpserve.serve` finds the same row, which serves MCP, and runs
    `mcpwrap_route`; `MCPWRAP_CALL` with toolset and tool. It admits the caller with `caller_admit` and the
    directory: a known email gives the person.
 3. It emits `call.request_<n>` through open slot `n - 1` (`n` the tool's system) with the ticket and the arguments,
@@ -1776,7 +1879,8 @@ its call.
 At step 2 the email is not in the directory: `mcpserve.serve` emits `mcpserve.pending` (state 2, with the email and
 arguments) and, for the first call parked on that email, `caller.ask` with the name `caller_name` gives. The
 directory system answers `caller.known` (added, or the holder) or `caller.refused`. On `caller.known` Front
-resumes every call parked on that email: envelope, then `mcpserve.resumed {1}`; on `caller.refused` it answers
+resumes the calls parked on that email, one per step (the first at once, the others at the next ticks, so a
+third parallel first call waits at most two seconds): envelope, then `mcpserve.resumed {1}`; on `caller.refused` it answers
 each with `caller_refusal_text` and `mcpserve.resumed {2}`. Today's texts and order hold: admission runs before any
 argument is read.
 
@@ -1790,7 +1894,8 @@ larger list later still goes out. Byte equality with today is the test of sectio
 
 | Case | Who answers | What |
 |---|---|---|
-| Unframeable, too large, forged, origin, path, method | `http.route` on `http.refused` | today's bare answer |
+| Unframeable, too large, forged, origin | `http.route` on `http.refused` | today's bare answer |
+| Path or method matching no endpoint row | `http.route` on `http.refused {ENDPOINT}`, from `endpoints.rows` | 404, or 405 with `Allow` from the row |
 | Wall clock unknown | `http.route` | 503 after the framing statuses (D21) |
 | No reply 100 s after admission | `mcpserve.reply` on the first `clock.tick` step whose time is at or past `due_us` | tool result, `isError`, the unknown-outcome text |
 | Front step refused | socket driver on `rt.step_refused` | bare 500 |
@@ -1870,13 +1975,21 @@ nothing, and a due time is never moved by a later, smaller time.
    `--origin` values) at once, before any file is opened or any call made (m6); exit 1 with today's texts.
 3. Initialise the drivers and the loop; take the event file lock through the `ports_lock_t` adapter (`flock` on
    `<dir>/events.raw.lock`, today's "already running" text and exit code).
-4. `evhost_open` with `drvloop_deliver` as the outlet, the clock and wall clock, the scratch union and a refusal
-   limit of 8 (E3). The open delivers the last group "again" and then `rt.started`.
+4. `evhost_open` with `evhost_config` as `runtime.md` 3.10 declares it: `drvloop_deliver` as the outlet's
+   `deliver`, the wall clock, the `ports_random_t` for a new file's value, a fresh `rawfile_guard`, the plan tables
+   and memory sized by `evplan_need` and `evhost_memory_bytes`, the scratch union, `refusal_limit` 8 (E3) and
+   `reserve_bytes` = the inbox drain bound of section 7.3 (ruling O). The open delivers the last group "again" and
+   then `rt.started`. `EVHOST_POISONED` exits 1 with `<program>: the event file is poisoned; reboot or verify it,
+   then run <program> unpoison`; the other open failures exit 1 with the result's name.
 5. Run to idle, letting the HTTPS driver make at most four exchanges (the key fetch).
-6. Read `endpoints.rows` through `evhost_state`; an invalid table exits 1 with `clubd: the tool table is
-   invalid: <problem>` as today.
+6. Read `endpoints.rows` through `evhost_state`; an invalid table, or one with no accepted endpoint row, exits 1
+   with `clubd: the tool table is invalid: <problem>` as today (`<problem>` `no endpoint` for the second).
 7. Listen, print the serving line, then `drvloop_turn` until a signal or a host failure; an append failure exits 3
    as today.
+8. `DRVLOOP_LOW_SPACE` is an alert, not a failure (ruling O): the root prints `<program>: low disk space: <F>
+   bytes free, <S> needed before any step runs; waiting` to standard error, at most once a minute, with the free
+   space read through the file port, and `<program>: disk space recovered` at the first turn that runs a step
+   again. Each driver holds as section 4.1 "Low space" says.
 
 What each driver does with a delivery marked "again" (M2):
 
@@ -1895,10 +2008,24 @@ twice.
 
 | System | `inbox_bytes` | `step_bytes` | Why |
 |---|---|---|---|
-| Front | 393,216 | 1 MiB | four requests in progress (4 × 65,544) plus ticks and answers; a step writes at most two `http.send` parts, an envelope and a pending entry, each at most 65,536 |
-| Outside (club) | 655,360 | 1 MiB | eight answers of at most 65,544 plus blob notices and ticks |
-| Venue, Money (club) | 65,536 | 512 KiB | ticks only; envelopes come by link |
-| `demo_tally` | 65,536 | 256 KiB | ticks |
+| Front | 131,072 | 1 MiB | two requests of at most 65,544 at once; a third waits in its driver (D22). The static bound: the input, one envelope per bound open slot (`most` 1), a pending entry, two `http.send` parts and small records, under 1 MiB for four target systems |
+| Outside (club) | 196,608 | 1 MiB | answers come one exchange per turn; three of at most 65,544 fit |
+| Venue, Money (club) | 4,096 | 512 KiB | ticks only; envelopes come by link |
+| `demo_tally` | 4,096 | 256 KiB | ticks |
+
+The push reserve is the inbox drain bound (`runtime.md` 3.10, ruling O): `Σ floor(inbox_bytes / smallest
+entry) × step_bytes`. The smallest entry of every system here is a `clock.tick` (`8 + 16 = 24`):
+
+| Application | Computation | `reserve_bytes` |
+|---|---|---|
+| club | Front `5,461 × 1,048,576` + Outside `8,192 × 1,048,576` + Venue and Money `2 × 170 × 524,288` | 14,494,072,832 (13.5 GiB) |
+| demo | Front `5,461 × 1,048,576` + tally `170 × 262,144` + kiosk `341 × 1,024` | 5,770,935,040 (5.4 GiB) |
+
+The root computes it from the declaration at start. Below `P = S + reserve_bytes` the server takes no new request
+(pushes are `FULL`), so the club host needs about 13.5 GiB free beyond its file to serve; this is listed in section
+1.2. The bound counts every inbox byte as a tick; a smaller inbox is the only lever, and Front's 131,072 is chosen
+for that. Envelopes per step are one per bound slot because `mcpserve.serve` resumes one parked call per step
+(section 6.2).
 
 ### 7.4 Where `app_t` goes (consistency 14, m8)
 
@@ -1944,8 +2071,12 @@ system and driver until nothing moves), and a count of exchanges per logical req
 3. Crash at every write point of a call and restart: every call gets exactly one answer or none, the client sees
    no answer twice, no effect is seen twice by the counting fakes (M2), and the file replays `SAME`.
 4. An idle server appends nothing but `clock.tick` records.
-5. The sample has no tool code in Front: `systems/demo_front` holds only declarations.
-6. The phase's stored bytes per kind of request are measured and recorded (J9).
+5. The sample has no tool code in Front: `systems/demo_front` holds only declarations, its `/mcp` endpoint row
+   included; the requests of section 5.5 give today's 404 and 405, decided from that row, and a test build whose
+   Front table declares the endpoint at `/other` serves MCP there and answers 404 at `/mcp`.
+6. With the simulated file system's free space set below the push mark, the binary prints the low-space line,
+   takes no new request and loses none; when space returns it serves them in order.
+7. The phase's stored bytes per kind of request are measured and recorded (J9).
 
 ## 10. Tasks
 
@@ -1960,7 +2091,7 @@ number (N2); each is one module, one worktree, one branch. "Opus" for a parser, 
 | T531 | `lib/mod/http/catalog` | Sonnet | runtime |
 | T532 | `lib/mod/call/catalog` | Sonnet | runtime |
 | T533a | `lib/mod/declare/catalog` | Sonnet | runtime |
-| T533b | `lib/mod/endpoints/catalog` | Sonnet | T533a |
+| T533b | `lib/mod/endpoints/catalog` (with `endpoints_route_table`) | Sonnet | T533a, T535 |
 | T534a | `lib/mod/caller/catalog` | Sonnet | runtime |
 | T534b | `lib/mod/mcpserve/catalog` | Sonnet | runtime |
 | T534c | `lib/mod/signin/catalog` | Sonnet | runtime |
@@ -1980,14 +2111,14 @@ number (N2); each is one module, one worktree, one branch. "Opus" for a parser, 
 | T542 | `lib/view/declare` | Opus | |
 | T543 | `lib/view/caller` | Opus | T531 |
 | T544 | `lib/edge/tokencheck` | Opus | T534c, T537 |
-| T545 | `lib/edge/access` | Opus | T531, T535, T543, T544 |
+| T545 | `lib/edge/access` | Opus | T531, T533b, T535, T543, T544 |
 | T546 | `lib/drv/loop` | Sonnet | T530a |
 | T547 | `lib/drv/secrets` | Opus | T536 |
 | T548 | `lib/drv/blobs` | Opus | T546 |
 | T549 | `lib/drv/socket` | Opus | T545, T546 |
 | T550 | `lib/drv/https` | Opus | T538, T547, T548, T534d |
 | T551 | `lib/drv/root` | Opus | T549, T550 |
-| T552 | `lib/mod/http` | Opus | T531, T535 |
+| T552 | `lib/mod/http` | Opus | T531, T533b, T535 |
 | T553 | `lib/mod/mcpserve` | Opus | T534b, T539, T543, T533b |
 | T554 | `lib/mod/mcpreply` | Sonnet | T553, T541 |
 | T555 | `lib/mod/caller` | Sonnet | T534a |
@@ -2005,6 +2136,10 @@ number (N2); each is one module, one worktree, one branch. "Opus" for a parser, 
 | T563d | `systems/demo_tally/system` | Sonnet | T563a to T563c |
 | T564 | `apps/demo/app` | Sonnet | T562b, T563d |
 | T565 | `apps/demo/root` (binary and exit tests) | Opus | T551, T561, T564 |
+
+The endpoint rows of D33 are in T533b (state type and table helper), T535 (`httproute_match`), T542 (the row and
+its wire form), T545 (the edge's read), T552 (404 and 405 from the rows), T553 (only rows that serve MCP), T556 (the
+row rules) and T562b (Front's `/mcp` row); each task's tests include the section 5.5 table for its part.
 
 T566 to T569 are free. `tools/evscopes.toml` lines for these paths are edited by T562b and T563d only, never by two
 tasks at once.
@@ -2045,8 +2180,9 @@ argtext_wallet_id_valid(core_str_t)`. Recommended scratch `{arena[262144]; text[
 
 `lib/view/declare` as section 4.7: `declare_tool {name, title, description, schema, annotations}` rows and a
 `declare_table`, given as the `initial` content of the subsystem's `declare.rows` instance (constant selector
-`declare.table`). Families, actions, old names and the server row are only in the application's Front table. The
-endpoint path is the constant `/mcp`; there are no endpoint rows.
+`declare.table`). Families, actions, old names, endpoint rows and the server row are only in the application's Front
+table. The club's Front table declares the endpoint `{.path = "/mcp", .verbs = 1 << (HTTPROUTE_POST - 1), .serve =
+1}` (D33, section 5.5).
 
 ### 11.6 The caller conversation
 
@@ -2072,23 +2208,23 @@ blob.
 ### 11.9 Blobs
 
 `outcall.answered {in_blob 1, blob_hash}` names the blob, after `io.blob_stored` for it; a module that handles
-that event reads it with `ev_view_blob(view, hash, &bytes)` once `runtime.md` declares the install call (section
-12, Q1). Modules write blobs with `io.blob_part` and `io.blob_close` runs and learn the hash from
+that event reads it with `ev_view_blob(view, hash, &bytes)` through the install call `runtime.md` adds (section
+12). Modules write blobs with `io.blob_part` and `io.blob_close` runs and learn the hash from
 `io.blob_stored`.
 
 ### 11.10 Port Appendix A.2, one by one
 
 | # | Provided | Where |
 |---|---|---|
-| H1 | Yes, except the admission time, which is the head's `time_us` (ruling N1 overrides the payload field) | 3.3, D32 |
+| H1 | Yes; the admission time is the head's `time_us` of every event of the call (rulings N1 and P), not a payload field | 3.3, D32 |
 | H2 | Yes: `call.asked` with the envelope's fixed part and tail; one per subsystem (N6) | 3.3, 11.1 |
-| H3 | Yes for families, actions, old names, server rows and byte-identical `tools/list` and `initialize`. No endpoint rows: the path is the constant `/mcp` as today (section 12, Q6) | D7, 6.3, 11.5 |
+| H3 | Yes: families, actions, old names, server and endpoint rows in Front's table; byte-identical `tools/list` and `initialize` | D7, D33, 3.4, 5.5, 6.3, 11.5 |
 | H4 | Yes, named `call.reply`; the view keeps its budget and an overflow is today's internal-failure answer | 3.3, 4.6, D26 |
 | H5 | Yes | D12, 3.5, 11.6 |
 | H6 | Yes, `clock.tick` | D18, 11.7 |
 | H7 | Yes | D14, 3.8, 6.6 |
 | H8 | Yes | 4.11 |
-| H9 | Yes, with `to_blob`; `ev_view_blob` needs the install call | 3.8, 11.9, Q1 |
+| H9 | Yes, with `to_blob`; `ev_view_blob` through the install call `runtime.md` adds (section 12) | 3.8, 11.9, 12 |
 | H10 | Yes: `signin.fetch_status` (phase started, ended with outcome and time) routed Front to Outside; `signin.keys_wanted`, `signin.keys_fetched`; `lib/fmt/keyset` (a copy of `keywire`) for `keyfetch` | 3.7, 2.3 |
 | H11 | Yes, `lib/sim/hostsim` | 8 |
 | H12 | Yes, `root_main` | 4.12, 7.2 |
@@ -2097,30 +2233,50 @@ that event reads it with `ev_view_blob(view, hash, &bytes)` once `runtime.md` de
 
 ## 12. Open questions for the lead
 
-Missing from `runtime.md`, with the exact declarations this file assumes:
+None remain. Ruling P settled the questions of revision 2.
 
-| # | Needed | Declaration |
-|---|---|---|
-| Q1 | The blob install call (decision 16 promises "one new `evhost` call") | `typedef const unsigned char *(*evhost_blob_fn)(void *context, const unsigned char *hash, uint32_t *bytes);` and `void evhost_set_blobs(evhost *host, evhost_blob_fn window, void *context);`, called before `evhost_open`; `ev_view_blob` returns NULL for a hash not named in the handled event |
-| Q2 | The "again" flag of ruling M2 | `typedef struct { uint16_t system; bool again; uint8_t reserved[5]; const ev_head *head; const unsigned char *payload; } evhost_delivery;` and `typedef bool (*evhost_deliver_fn)(void *context, const evhost_delivery *delivery);` (review-runtime-2 finding 2's first form) |
-| Q2b | What drivers, edges and views may include | `lib/drv/**`: `lib/rt/evhost`, `lib/rt/evcontract`, `lib/mod/*/catalog`, `lib/edge/**`, `lib/fmt/**`, `lib/io/**`, `lib/base/**`. `lib/edge/**`: `lib/fmt/**`, `lib/io/rs256`, `lib/view/caller`, `lib/mod/*/catalog`, `lib/base/**`. `lib/view/**`: `lib/fmt/**`, `lib/base/**`, `lib/mod/*/catalog`, `lib/rt/evcontract` |
+Provided by `runtime.md` after its next edit (ruling P, Q1 and Q2b), listed so the reviewer can check them:
 
-Conflicts and choices to confirm, each with a recommendation:
+| Item | Declaration this file uses |
+|---|---|
+| Blob install call | `typedef const unsigned char *(*evhost_blob_fn)(void *context, const unsigned char *hash, uint32_t *bytes);` and `void evhost_set_blobs(evhost *host, evhost_blob_fn window, void *context);`, called before `evhost_open`; the view's `ev_blob_fn` calls it, and `ev_view_blob` returns NULL for a hash not named in the handled event. The root installs `blobs_window` |
+| Includes of drivers, edges and views (border check scope file) | `lib/drv/**`: `lib/rt/evhost`, `lib/rt/evcontract`, `lib/mod/*/catalog`, `lib/edge/**`, `lib/fmt/**`, `lib/io/**`, `lib/base/**`. `lib/edge/**`: `lib/fmt/**`, `lib/io/rs256`, `lib/view/caller`, `lib/mod/*/catalog`, `lib/base/**`. `lib/view/**`: `lib/fmt/**`, `lib/base/**`, `lib/mod/*/catalog`, `lib/rt/evcontract` |
 
-| # | Question | Recommendation |
-|---|---|---|
-| Q3 | A named slot needs a fixed entry, so the receiver of `call.request_<n>` is one of 16 descriptors `call.unwrap_1..16` over shared thunks. Alternative: open handler slots in `runtime.md` | Keep the 16 descriptors; no runtime change |
-| Q4 | Front's `http` and `mcp` subsystems of the frame are merged into one `mcp` subsystem so that a body is stored once (J9) | Accept |
-| Q5 | No `timer` module and no wakes (ruling J1 names "clock wakes" in addresses; `port.md` A.1 lists `timer`) | Accept: `port.md` already uses `clock.tick` for every watch |
-| Q6 | No endpoint rows (port H3): the path stays the constant `/mcp` of today's `route` | Accept; rows can be added when a second path exists |
-| Q7 | The envelope holds no admission time (port H1) because N1 puts it in the head | `port.md` drops the field |
-| Q8 | `<NAME>_HOSTS` lines in the credentials file, an operator change | Owner accepts; listed in 1.2 |
-| Q9 | The edge exception to "drivers parse nothing" (D30) | Record it in `decisions.md` |
-| Q10 | Client differences 1 to 5 of section 1.1 | Owner accepts |
-| Q11 | The library `clock` holds only `clock.tick` so that the entry has ruling G10's name | Accept |
-| Q12 | `signin.keys_fetched` carries `keywire_key_t` records (656 bytes) by `memcpy`; their layout becomes a stored format | Accept; `lib/fmt/keyset` pins it with a static assertion and a lock test |
+The delivery interface is `runtime.md` version 3's `evhost_delivery` and `evhost_deliver_fn` (section 0.2), used
+unchanged (ruling P, Q2).
+
+Settled by ruling P and now decisions of this file:
+
+| Question of revision 2 | Decision |
+|---|---|
+| Q3 sixteen `call.unwrap_<n>` descriptors | D5 |
+| Q4 Front's `http` and `mcp` are one subsystem `mcp` (Front is `mcp`, `access`, `notify`) | D9 |
+| Q5 no timer module; due times on `clock.tick` | D18 |
+| Q6 endpoints (declined: endpoints are rows) | D33 |
+| Q7 no admission time in the envelope | D32 |
+| Q8 `<NAME>_HOSTS` lines, listed for the owner | D24, D35, 1.2 |
+| Q9 the edge exception, in `decisions.md` | D30 |
+| Q10 client differences, listed for the owner | D35, 1.1 |
+| Q11 the `clock` library | 2.5, 3.2 |
+| Q12 the 656-byte key record as a stored format | 3.7, 2.3 |
 
 ## 13. Changes in this revision
+
+Alignment pass after the merge of revision 2 (rulings O and P, `runtime.md` version 3):
+
+| Point | Handled in |
+|---|---|
+| P Q6 declined: endpoints are rows | D33; 0.1; D7, D10; 2.2, 2.3, 2.6; 3.1 (`path`, `verb`, reason `ENDPOINT`); 3.4 (row kind 5, rules, `endpoints.rows`); 4.5 (edge reader, `httproute.h`); 4.7 (`declare_endpoint`); 5.5; 6.1, 6.4; 7.2 step 6; 9 items 5; 10; 11.5, 11.10 H3 |
+| P Q2: the runtime's delivery interface | 0.2 "Outlets"; 4.1 (`take` receives `evhost_delivery`, head by value; `drv_delivery` removed); 4.2 |
+| Citations against `runtime.md` version 3 | 0.2 rewritten: 40-byte COMMIT in `S`, free-space marks and `EVHOST_LOW_SPACE`, `FULL` below `P`, alternating input order, ranges that only widen, the N1 time rule (`rt.started` and redelivered stamps), routed-back refusals with `cause` 0, poison, `evhost_config` fields, `SIMFS_FAULT_DIE` |
+| O: the push reserve is the inbox drain bound; low space is an alert | D34; 4.1 (`DRVLOOP_LOW_SPACE`, `drv_turn.low_space`, what each driver does); 7.2 steps 4 and 8; 7.3 (inboxes resized, reserve figures); 1.2; 9 item 6 |
+| P Q1, Q2b: provided by `runtime.md` after its next edit | 12 |
+| P Q3, Q4, Q5, Q7, Q9, Q11, Q12 accepted; Q8, Q10 listed for the owner | 12 (settled table); D5, D9, D18, D30, D32, D35 |
+| Envelopes per step bounded for the static bound | D12, 2.6, 6.2 (one resumed call per step) |
+| Header limit lowered to make room for the stored path | 1.1 row 2 (3,328 bytes); 3.1; 3.6 |
+| Poisoned file | 7.2 step 4, 1.2 |
+
+Revision 2:
 
 | Finding or ruling | Handled in |
 |---|---|
@@ -2128,7 +2284,7 @@ Conflicts and choices to confirm, each with a recommendation:
 | A2, A3 typed state, handle structs | 4.1 (`drvloop`, `sock`, `https` as real structs) |
 | A4 8-aligned buffers | 2.7 (`_Alignas(16)` arenas) |
 | A5, L typed scratch | D15, 2.7 |
-| A6 blob window | 3.8, 4.4, 11.9, Q1 |
+| A6 blob window | 3.8, 4.4, 11.9, 12 |
 | A7, A8 table dispatch, rows name entries | 5.1, 7.1 |
 | A9, A10 instancing, library catalogs | D5, 2.5, 2.6, 7.1 |
 | A11 `rt.started` | D12, D25, D27, 6.5 |
@@ -2146,7 +2302,7 @@ Conflicts and choices to confirm, each with a recommendation:
 | G7 tests within the subsystem | 8 |
 | G8 paths | D20, 2 |
 | G9 old code not edited | D28, 2.8 |
-| G10 clock binding | D18, 3.2, Q11 |
+| G10 clock binding | D18, 2.5, 3.2 |
 | G11 bounded parse | 3.8 (`to_blob`), 6.6 |
 | G12 the first application's composition | 7, 4.12 |
 | G13 duplicates per driver | D23, 7.2 |
@@ -2173,7 +2329,7 @@ Conflicts and choices to confirm, each with a recommendation:
 | J16 calls before a restart | D27, 6.5 |
 | J17 presentation rows from Front only | D7, 3.4 |
 | J18 client differences | 1.1, D21 |
-| M2 "again" flag | D23, 4.1 (`drv_delivery`), 4.2, 4.3, 4.4, 7.2, Q2 |
+| M2 "again" flag | D23, 4.1 (`take` receives `runtime.md`'s `evhost_delivery`), 4.2, 4.3, 4.4, 7.2 |
 | M3 bounds in code | D31, 4.9, 5.1, 8 |
 | M7 input order | 0.2 |
 | N1 time follows the chain | D18, D32, 3.3, 6.1, 6.4, 6.6 |
@@ -2216,10 +2372,10 @@ Conflicts and choices to confirm, each with a recommendation:
 | Consistency 6 argument checking | D6 |
 | Consistency 7 caller twice | D12 |
 | Consistency 8 task ids | 10 |
-| Consistency 9 drivers parse | D30, Q9 |
+| Consistency 9 drivers parse | D30 |
 | Consistency 11 module tests | 8 (`evtest_deliver`) |
 | Consistency 12 payloads as entries | 3 |
-| Consistency 13 border paths | 0.2, Q2b |
+| Consistency 13 border paths | 0.2, 12 |
 | Consistency 14 composition | 7 |
 | Consistency 15 needs between files | D18, D23, 3.7, 11 |
 | Consistency 19 constant selectors | D7 |
