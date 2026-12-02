@@ -1,0 +1,17 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "evcontract",
+    headers = ["evcontract.h"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(name = "evcontract_head_test", srcs = ["tests/evcontract_head_test.c"], deps = [":evcontract"])
+
+c_test(name = "evcontract_out_test", srcs = ["tests/evcontract_out_test.c"], deps = [":evcontract"])
+
+c_test(name = "evcontract_view_test", srcs = ["tests/evcontract_view_test.c"], deps = [":evcontract"])
+
+c_test(name = "evcontract_blob_test", srcs = ["tests/evcontract_blob_test.c"], deps = [":evcontract"])
+
+c_test(name = "evcontract_types_test", srcs = ["tests/evcontract_types_test.c"], deps = [":evcontract"])
