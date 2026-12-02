@@ -182,3 +182,37 @@ core_str_t model_taken(core_str_t name, core_str_t host) {
     }
     return (core_str_t){model_slots[position].value, model_slots[position].value_len};
 }
+
+static core_str_t configured_at(core_str_t host, size_t *left) {
+    for (size_t index = 0; index < model.count; index++) {
+        core_str_t key = model.lines[index].key;
+        if (model_is_host_line(key) || model_for_host(key, host).ptr == NULL) {
+            continue;
+        }
+        if (*left == 0) {
+            return model.lines[index].value;
+        }
+        (*left)--;
+    }
+    return nothing();
+}
+
+static core_str_t taken_at(core_str_t host, size_t left) {
+    for (size_t index = 0; index < SECRETS_TAKEN; index++) {
+        const model_slot *slot = &model_slots[index];
+        if (!slot->used || !folded_equal(host, (core_str_t){slot->host, slot->host_len})) {
+            continue;
+        }
+        if (left == 0) {
+            return (core_str_t){slot->value, slot->value_len};
+        }
+        left--;
+    }
+    return nothing();
+}
+
+core_str_t model_for_host_at(core_str_t host, size_t position) {
+    size_t left = position;
+    core_str_t value = configured_at(host, &left);
+    return value.ptr != NULL ? value : taken_at(host, left);
+}

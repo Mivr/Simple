@@ -21,7 +21,8 @@ enum {
     WHY_BYTES = 8192,
     OP_BYTES = 3,
     VALUE_ROOM = SECRETS_VALUE_MAX + 200,
-    SEED_ROOM = CREDFILE_BYTES + 2048
+    SEED_ROOM = CREDFILE_BYTES + 2048,
+    HELD_PER_HOST = SECRETS_KEYS / 2 + SECRETS_TAKEN
 };
 
 typedef struct {
@@ -46,6 +47,7 @@ static fuzz_pools pools;
 static char value_room[VALUE_ROOM];
 static char seed_room[SEED_ROOM];
 static bool started;
+static core_str_t loaded_file;
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
@@ -60,6 +62,36 @@ static bool same(core_str_t got, core_str_t want) {
         return got.ptr == NULL && got.len == 0;
     }
     return inside_store(got) && got.len == want.len && memcmp(got.ptr, want.ptr, want.len) == 0;
+}
+
+static bool within_file(core_str_t view) {
+    uintptr_t start = (uintptr_t)view.ptr;
+    uintptr_t first = (uintptr_t)loaded_file.ptr;
+    return view.ptr != NULL && loaded_file.ptr != NULL && start >= first && start + view.len <= first + loaded_file.len;
+}
+
+static bool same_place(core_str_t got, core_str_t want) {
+    if (!same(got, want)) {
+        return false;
+    }
+    if (!within_file(want)) {
+        return true;
+    }
+    return (uintptr_t)got.ptr - (uintptr_t)fuzz_store.bytes == (uintptr_t)want.ptr - (uintptr_t)loaded_file.ptr;
+}
+
+static void check_walk(core_str_t host) {
+    size_t walked = 0;
+    while (walked <= HELD_PER_HOST) {
+        core_str_t want = model_for_host_at(host, walked);
+        fuzz_require(same_place(secrets_for_host_at(&fuzz_store, host, (uint16_t)walked), want));
+        if (want.ptr == NULL) {
+            break;
+        }
+        walked++;
+    }
+    fuzz_require(walked <= HELD_PER_HOST);
+    fuzz_require(secrets_for_host_at(&fuzz_store, host, UINT16_MAX).ptr == NULL);
 }
 
 static bool store_zero(void) {
@@ -166,6 +198,9 @@ static void check_pair(core_str_t name, core_str_t host) {
 }
 
 static void check_pairs(void) {
+    for (size_t host = 0; host < pools.host_count && host < PAIR_HOSTS; host++) {
+        check_walk(pools.hosts[host]);
+    }
     for (size_t name = 0; name < pools.name_count && name < PAIR_NAMES; name++) {
         fuzz_require(same(secrets_local(&fuzz_store, pools.names[name]), model_local(pools.names[name])));
         for (size_t host = 0; host < pools.host_count && host < PAIR_HOSTS; host++) {
@@ -192,11 +227,13 @@ static void load_and_check(core_str_t file) {
     fuzz_require(dir.ops->replace(dir.ctx, core_str_from_cstr(file_name), file.ptr, file.len, 0600) == PORTS_KFS_OK);
     result = secrets_load(&fuzz_store, dir, core_str_from_cstr(file_name), &why);
     model_clear();
+    loaded_file = (core_str_t){NULL, 0};
     fuzz_require(why_well_formed(core_buf_str(&why), result) && !core_buf_overflow(&why));
     if (result != SECRETS_OK) {
         fuzz_require(result == SECRETS_E_FILE && store_zero());
     } else {
         model_parse(file);
+        loaded_file = file;
         fuzz_require(fuzz_store.index.count == model_view()->count && zero_from(fuzz_store.bytes, file.len, CREDFILE_BYTES));
         fuzz_require(zero_from(fuzz_store.slots, 0, sizeof fuzz_store.slots));
     }
@@ -212,6 +249,7 @@ static core_str_t value_of(const unsigned char *operation) {
 static void check_take(core_str_t name, core_str_t host, core_str_t value) {
     fuzz_require(secrets_take(&fuzz_store, name, host, value) == model_take(name, host, value));
     check_pair(name, host);
+    check_walk(host);
 }
 
 static void check_take_from_store(core_str_t name, core_str_t host) {
@@ -228,6 +266,7 @@ static void forget_and_check(void) {
     secrets_forget(&fuzz_store);
     fuzz_require(store_zero());
     model_clear();
+    loaded_file = (core_str_t){NULL, 0};
 }
 
 static void run_operation(core_str_t file, const unsigned char *operation) {
@@ -237,6 +276,7 @@ static void run_operation(core_str_t file, const unsigned char *operation) {
     case 0:
     case 1:
         check_pair(name, host);
+        check_walk(host);
         break;
     case 2:
         fuzz_require(same(secrets_local(&fuzz_store, name), model_local(name)));

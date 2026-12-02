@@ -11,10 +11,11 @@ echo check, "Short secrets"), 4.11 (`lib/fmt/cred`), 7.2 (the start), D24; rulin
 
 ## The header
 
-`secrets.h` holds the section's block byte for byte (lines 13 to 22), plus what the block leaves out: the include
-guard and includes, the forward declaration `typedef struct secrets_store secrets;` before the block, and after it
-the layout of the store (`secrets_slot`, `struct secrets_store`) and the `_Static_assert`s that tie `SECRETS_KEYS`,
-`SECRETS_NAME_MAX`, `SECRETS_VALUE_MAX` and `SECRETS_HOSTS` to the `CREDFILE_*` values.
+`secrets.h` is the section's block byte for byte (the section now gives the merged header whole: include guard and
+includes, the forward declaration `typedef struct secrets_store secrets;`, the layout of the store (`secrets_slot`,
+`struct secrets_store`) and the `_Static_assert`s that tie `SECRETS_KEYS`, `SECRETS_NAME_MAX`, `SECRETS_VALUE_MAX` and
+`SECRETS_HOSTS` to the `CREDFILE_*` values), with the one declaration T547b adds after `secrets_taken`:
+`secrets_for_host_at`.
 
 ## What it holds and for how long
 
@@ -44,11 +45,24 @@ club needs the fixed 52,352 bytes and a file of at most 16,384 bytes (test `the_
 | `secrets_for_host(store, name, host)` | The value of `name` only when its host line names `host` (the rule below). Else `{NULL, 0}` |
 | `secrets_take(store, name, host, value)` | Stores a captured `value` under `name` for `host`. `SECRETS_OK`; `SECRETS_E_FULL` (8 other name and host pairs held: nothing changes); `SECRETS_E_TOO_LONG` (name over 64, host over 253, value over 4,096 bytes); `SECRETS_E_ARG` (NULL store, an empty or NULL view, a host byte outside 0x21 to 0x7E, or a name, host or value that lies inside the store). A failed take changes nothing, also the value it would have replaced |
 | `secrets_taken(store, name, host)` | The value captured under `name` from `host`, else `{NULL, 0}` |
+| `secrets_for_host_at(store, host, position)` | The `position`-th secret held for `host` (T547b, ruling X2): first the configured secrets whose host line names `host`, in the file order of their own lines (not of their host lines), then the values taken from `host`, in slot order. `{NULL, 0}` at the count and past it, for a NULL store, an empty or NULL host. The host is compared exactly as `secrets_for_host` and `secrets_taken` compare it (the next section); a secret without a host line is never visited |
 | `secrets_forget(store)` | Zeroes the whole store (`credfile_forget` for the index, then every byte). NULL does nothing |
 
 Every returned value is a view into the store, valid until the next `secrets_load`, `secrets_take` or
 `secrets_forget`. A name is matched byte for byte. Lookups on a store never loaded, after a failed load or after a
 forget give `{NULL, 0}`.
+
+## Walking every secret held for a host
+
+`secrets_for_host_at` lets the HTTPS driver, its one caller, apply the shared-run rule of ruling X2 (`plan/wave5/host.md`
+4.3, "Shared runs"): for each plain field of an answer with capture rules it calls `secrets_for_host_at(store, host, p)`
+for `p` from 0 until the view is empty, with the request's host, and `cred_text_shares(text, secret)` of
+`lib/fmt/cred` for each value. It visits exactly the values `secrets_for_host` and `secrets_taken` would give for that
+host, each once, as the same views into the store: a configured value is found through `secrets_for_host` itself, a
+taken one by the slot test of `secrets_taken`. The bound: a file holds 48 keys and a secret sent to a host needs its own
+host line, so at most 24 configured secrets name one host; with the 8 slots that is at most 32 positions for a host
+(test `a_host_holds_at_most_32_secrets`). Each call scans the index from the start (at most 48 entries, each one
+lookup), so a whole walk costs at most 33 such scans; the driver's run search dominates by far.
 
 ## The host rule
 
@@ -153,12 +167,22 @@ view across a `secrets_take`, `secrets_load` or `secrets_forget`.
   line without its secret, a repeated host line, four hosts and a fifth.
 - `secrets_taken_test`: the namespaces, host binding, 8 slots and a ninth, replacement, every limit at and one past,
   refused arguments, values from inside the store.
+- `secrets_walk_test`: the order and contents of the walk for each host of a fixture (secrets bound to two hosts, a
+  local `ACCESS_*` key and a configuration value never visited, taken values after configured ones), the walk equal to
+  the views the lookups give for every host of the fixture against a model built in the test, positions past the end,
+  every walked view inside the store, a NULL store.
+- `secrets_walk_change_test`: the host comparison of the lookups (case, empty, NULL, 253 and 254 bytes, control and NUL
+  bytes, a trailing dot, a port), a take and a load changing the walk, a replaced taken value walked with its new value,
+  nothing walked after a forget, a refused file or a missing one, and 24 configured plus 8 taken values for one host.
 - `secrets_wipe_test`: the whole store scanned for every fixture value after a failed load, a refused file, a too
   large file, a reload, a replacement and a forget; every returned text scanned for the values.
 - `secrets_fuzz`: file bytes and a script of lookups, takes, forgets and reloads. After every load it checks the store
   against a model built by its own parser of the documented format (`tests/secrets_fuzz_model.c`): every lookup on
   names and hosts drawn from the file and variants of them (upper case, trailing dot, port, subdomain, one byte short)
-  agrees with the model, and every take and captured lookup agrees with a model of the slots. A refused load must leave
+  agrees with the model, and every take and captured lookup agrees with a model of the slots. For each host of the pools, after every load, take
+  and lookup step, the walk `secrets_for_host_at` gives the views the model allows for that host, in its order (a
+  configured value at the same offset in the store as in the file, a taken value with the same bytes), then empty, at
+  most 32 of them, and nothing at position 65,535. A refused load must leave
   the whole store zero, which holds no run of a value's bytes (a value of NUL bytes aside, as zero is what a wipe
   writes).
 
