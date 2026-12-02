@@ -1,0 +1,54 @@
+load("@gate//rules:c.bzl", "c_embed", "c_library", "c_test")
+
+c_library(
+    name = "foreign",
+    srcs = ["tally_foreign.c"],
+    headers = ["tally_foreign.h"],
+    exported_deps = [
+        "//lib/mod/call/catalog:catalog",
+        "//lib/mod/endpoints/catalog:catalog",
+        "//lib/rt/evdecl:evdecl",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_embed(name = "tally_foreign_lock", src = "tally_foreign.lock", symbol = "tally_foreign_lock", max_bytes = 65536)
+
+c_test(
+    name = "tally_foreign_lock_test",
+    srcs = ["tests/tally_foreign_lock_test.c"],
+    deps = [":foreign", ":tally_foreign_lock", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "tally_foreign_entries_test",
+    srcs = ["tests/tally_foreign_entries_test.c"],
+    deps = [
+        ":foreign",
+        ":tally_foreign_lock",
+        "//lib/mod/call/catalog:catalog",
+        "//lib/mod/endpoints/catalog:catalog",
+        "//lib/rt/evcat:evcat",
+        "//systems/demo_front/mcp/catalog:catalog",
+    ],
+)
+
+c_library(
+    name = "bench",
+    srcs = ["tests/tally_foreign_bench.c"],
+    headers = ["tests/tally_foreign_bench.h"],
+    exported_deps = [
+        ":foreign",
+        "//lib/mod/call/catalog:catalog",
+        "//lib/mod/endpoints/catalog:catalog",
+        "//lib/rt/evwire:evwire",
+        "//systems/demo_front/mcp/catalog:catalog",
+        "//systems/demo_tally/system:system",
+    ],
+)
+
+c_test(
+    name = "tally_foreign_wiring_test",
+    srcs = ["tests/tally_foreign_wiring_test.c"],
+    deps = [":bench", ":foreign", "//lib/rt/evwire:evwire"],
+)
