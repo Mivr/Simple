@@ -1,0 +1,42 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "system",
+    srcs = ["tally_system.c"],
+    headers = ["tally_system.h"],
+    deps = [
+        "//lib/mod/roll:roll",
+        "//systems/demo_tally/counts/catalog:catalog",
+        "//systems/demo_tally/counts/counter:counter",
+    ],
+    exported_deps = ["//lib/rt/evdecl:evdecl"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "bench",
+    srcs = ["tests/tally_bench.c"],
+    headers = ["tests/tally_bench.h"],
+    exported_deps = [
+        ":system",
+        "//lib/rt/evplan:evplan",
+        "//lib/rt/evwire:evwire",
+    ],
+)
+
+_DEPS = [
+    ":bench",
+    ":system",
+    "//lib/mod/roll:roll",
+    "//lib/mod/roll/catalog:catalog",
+    "//lib/rt/evplan:evplan",
+    "//lib/rt/evwire:evwire",
+    "//systems/demo_tally/counts/catalog:catalog",
+    "//systems/demo_tally/counts/counter:counter",
+]
+
+c_test(name = "tally_instances_test", srcs = ["tests/tally_instances_test.c"], deps = _DEPS)
+
+c_test(name = "tally_wiring_test", srcs = ["tests/tally_wiring_test.c"], deps = _DEPS)
+
+c_test(name = "tally_plan_test", srcs = ["tests/tally_plan_test.c"], deps = _DEPS)
