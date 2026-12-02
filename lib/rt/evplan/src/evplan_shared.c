@@ -41,8 +41,16 @@ static uint64_t overlap(const evplan_span *left, const evplan_span *right) {
     return end > start ? (uint64_t)(end - start) : 0;
 }
 
-static void report_overlap(evwire_report *report, const evplan_holder *later, const evplan_holder *earlier,
-                           uint64_t bytes, uint64_t limit) {
+typedef struct {
+    const evplan_holder *later;
+    const evplan_holder *earlier;
+    uint64_t bytes;
+    uint64_t limit;
+} evplan_clash;
+
+static void report_overlap(evwire_report *report, const evplan_clash *clash) {
+    const evplan_holder *later = clash->later;
+    const evplan_holder *earlier = clash->earlier;
     evplan_fault fault;
     evplan_fault_clear(&fault);
     fault.system = later->seat.place.system;
@@ -50,8 +58,8 @@ static void report_overlap(evwire_report *report, const evplan_holder *later, co
     fault.instance = later->seat.place.instance;
     fault.kind = earlier->seat.place.system;
     fault.other = earlier->number;
-    fault.bytes = bytes;
-    fault.limit = limit;
+    fault.bytes = clash->bytes;
+    fault.limit = clash->limit;
     evplan_report(report, EVWIRE_OK, &fault);
 }
 
@@ -63,7 +71,8 @@ static bool clashes_before(const ev_application *application, const evplan_holde
             if (system == later->seat.place.system && earlier.number == later->number) break;
             bytes = span_of(&earlier.seat, &earlier.span) ? overlap(&earlier.span, &later->span) : 0;
             if (bytes == 0) continue;
-            report_overlap(report, later, &earlier, bytes, 0);
+            const evplan_clash clash = {later, &earlier, bytes, 0};
+            report_overlap(report, &clash);
             return true;
         }
     }
@@ -76,7 +85,8 @@ static bool initial_clashes(const ev_application *application, const evplan_hold
         for (owner.number = 0; evplan_seat_at(application, system, owner.number, &owner.seat); owner.number++) {
             uint64_t bytes = span_of(&owner.seat, &owner.span) ? overlap(&owner.span, &later->span) : 0;
             if (bytes == 0) continue;
-            report_overlap(report, later, &owner, bytes, 1);
+            const evplan_clash clash = {later, &owner, bytes, 1};
+            report_overlap(report, &clash);
             return true;
         }
     }
