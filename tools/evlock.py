@@ -1,8 +1,14 @@
 #!/usr/bin/env python3
-"""Catalog lock tool of plan/wave5/runtime.md section 7.3: `lint`, `check` and `grows <base-rev>`.
+"""Catalog lock tool of plan/wave5/runtime.md section 7.3: `lint`, `check`, `grows <base-rev>` and `write <catalog>`.
+
+`write` prints to standard output the lock file (section 3.3) that `check` accepts for one catalog, named by its
+catalog source or its directory, relative to --root. It is built by the parser, the hashing and the library
+resolution `check` uses, and read back by `check`'s own line checks before anything is printed. It writes no
+file: a lock changes only when a contributor redirects the output into it and commits it, so `grows` still
+compares the result with the base. Its findings and summary go to standard error.
 
 Exit 0: everything named in the summary line was checked and nothing was found.
-Exit 1: findings, one line each: `<finding> <file>:<line>: <detail>`.
+Exit 1: findings, one line each: `<finding> <file>:<line>: <detail>`; `write` prints no lock then.
 Exit 2: an input the tool cannot read or understand, a bad base revision or bad usage. It never passes.
 """
 
@@ -14,8 +20,12 @@ import os
 import re
 import subprocess
 import sys
+import tomllib
 
 EXIT_CLEAN, EXIT_FINDINGS, EXIT_ERROR = 0, 1, 2
+SCOPE_FILE = "tools/evscopes.toml"
+SYSTEM_ROOT = re.compile(r"systems/[a-z][a-z0-9_]*")
+SYSTEM_NAME = re.compile(r"[a-z][a-z0-9_]*")
 SCAN_ROOTS = ("lib", "systems", "apps")
 LIBRARY_SCOPE = 16
 MAX_NAME_BYTES = 47
@@ -502,6 +512,13 @@ def walk_error(error):
     raise InputError(f"{error.filename}: cannot list: {error.strerror}")
 
 
+def catalog_lock(path):
+    """A catalog's lock file is a *.lock under lib/, systems/ or apps/ outside every tests directory, in the work
+    tree and on a base commit alike; a *.lock under tests/ is a test fixture and no catalog's lock (section 7.3)."""
+    parts = path.split("/")
+    return path.endswith(".lock") and parts[0] in SCAN_ROOTS and "tests" not in parts[1:-1]
+
+
 def tree_files(root, suffix):
     """Every file ending in `suffix` under lib/, systems/ and apps/, outside tests directories."""
     found = []
@@ -671,6 +688,11 @@ def scope_word(scope):
     return "library" if scope == LIBRARY_SCOPE else str(scope)
 
 
+def link_finding(path, shown):
+    """A catalog's lock is its own file: a symbolic link is refused, never followed (section 7.3, T522c)."""
+    return Finding("lock-is-link", shown, f"'{path}' is a symbolic link; a catalog's lock must be a regular file")
+
+
 class Locks:
     """The lock file of each catalog directory, read and parsed once."""
 
@@ -682,6 +704,11 @@ class Locks:
         if len(names) != 1:
             raise InputError(f"{directory}: a catalog directory needs exactly one .lock file, it has {len(names)}")
         return os.path.join(directory, names[0])
+
+    def link(self, directory):
+        """The lock-is-link finding of a catalog directory whose lock is a symbolic link, else None."""
+        path = self.path_in(directory)
+        return link_finding(path, path) if os.path.islink(os.path.join(self.root, path)) else None
 
     def of(self, directory):
         path = self.path_in(directory)
@@ -718,6 +745,8 @@ def range_finding(name, entry, expected, path):
 
 def library_finding(entry, model, path, locks):
     """A listed library or foreign entry must have its owner's hash and range lines (sections 6.3, 7.3)."""
+    if locks.link(model.owner):
+        return link_finding(locks.path_in(model.owner), f"{path}:{entry.line}")
     owner = locks.entry(model.owner, entry.name)
     if owner is None or owner.digest != entry.digest:
         return Finding("library-hash-mismatch", f"{path}:{entry.line}",
@@ -753,6 +782,8 @@ def end_finding(catalog, models, lock):
 
 def lock_finding(catalog, models, locks):
     """The first problem in line order, as evcat_lock_check reports it (section 3.3)."""
+    if locks.link(catalog.directory):
+        return locks.link(catalog.directory)
     lock = locks.of(catalog.directory)
     first = f"lock 1 {catalog.name} {scope_word(catalog.scope)}"
     if f"lock 1 {lock.name} {lock.scope}" != first:
@@ -801,7 +832,17 @@ def lint_row(row, leaves, unit):
         found.append(Finding("row-type", where, f"row scalar {row.scalar}, member '{row.member}' is {leaf.scalar}"))
     if row.count != leaf.count:
         found.append(Finding("row-count", where, f"row count {row.count}, member '{row.member}' has {leaf.count}"))
-    return found
+    return found + reserved_range_findings(row, where)
+
+
+def reserved_range_findings(row, where):
+    """A reserved field must be zero: a range on it is refused, and one without 0 fails every event's value check."""
+    if row.role != "reserved" or not row.bounded:
+        return []
+    effect = "every event of the entry fails the value check" if not row.low <= 0 <= row.high else \
+        "a reserved field is always zero, so the range only misleads"
+    return [Finding("row-reserved-range", where, f"reserved field '{row.name}' has the range {row.low}..{row.high}; "
+                    f"{effect}")]
 
 
 def order_findings(rows, leaves, unit):
@@ -835,18 +876,164 @@ def prefix_findings(unit, index):
             for entry in entries if not entry.name.startswith(prefix)]
 
 
-def run_lint(root):
-    index = build_index(root)
-    findings, arrays = [], 0
+def system_entry(value):
+    """One entry of an application's `systems`: "systems/<dir>" names the system <dir>; a table
+    {name = "<name>", root = "systems/<dir>"} names it <name>. Returns (root, name)."""
+    if isinstance(value, str):
+        root, name = value, value.rsplit("/", 1)[-1]
+    elif isinstance(value, dict) and set(value) == {"name", "root"}:
+        root, name = value["root"], value["name"]
+    else:
+        raise InputError(f"{SCOPE_FILE}: a system is \"systems/<dir>\" or "
+                         f"{{ name = \"<name>\", root = \"systems/<dir>\" }}")
+    if not isinstance(root, str) or not SYSTEM_ROOT.fullmatch(root) or not isinstance(name, str) or \
+            not SYSTEM_NAME.fullmatch(name):
+        raise InputError(f"{SCOPE_FILE}: system '{name}' at '{root}': a root is systems/<word>, a name one word")
+    return root, name
+
+
+def system_names(applications):
+    """The name of every system root the applications list; one root with two names or two roots with one name is
+    an error of the scope file."""
+    names = {}
+    for application in applications:
+        systems = application.get("systems") if isinstance(application, dict) else None
+        if not isinstance(systems, list):
+            raise InputError(f"{SCOPE_FILE}: an application's 'systems' must be a list")
+        for root, name in (system_entry(value) for value in systems):
+            if names.get(root, name) != name or any(other != root and known == name for other, known in names.items()):
+                raise InputError(f"{SCOPE_FILE}: system '{name}' at '{root}' clashes with an earlier root or name")
+            names[root] = name
+    return names
+
+
+def load_system_names(root):
+    text = ascii_text(read_bytes(os.path.join(root, SCOPE_FILE)), SCOPE_FILE)
+    try:
+        applications = tomllib.loads(text).get("application", [])
+    except tomllib.TOMLDecodeError as error:
+        raise InputError(f"{SCOPE_FILE}: {error}") from error
+    if not isinstance(applications, list):
+        raise InputError(f"{SCOPE_FILE}: 'application' must be an array of tables")
+    return system_names(applications)
+
+
+def path_name(directory, names):
+    """The name a catalog's directory gives it: <system>.<B> under systems/<dir>/<B>/catalog and <system>.foreign
+    under systems/<dir>/foreign, <system> being the name the scope file gives systems/<dir>; <L> under
+    lib/mod/<L>/catalog; None for any other directory, the runtime's included. A system root the scope file does
+    not list raises KeyError."""
+    parts = directory.split("/")
+    if len(parts) == 4 and parts[0] == "systems" and parts[3] == "catalog":
+        return f"{names['/'.join(parts[:2])]}.{parts[2]}"
+    if len(parts) == 3 and parts[0] == "systems" and parts[2] == "foreign":
+        return f"{names['/'.join(parts[:2])]}.foreign"
+    if len(parts) == 4 and parts[:2] == ["lib", "mod"] and parts[3] == "catalog":
+        return parts[2]
+    return None
+
+
+def name_finding(catalog, names):
+    where = f"{catalog.unit.path}:{catalog.line}"
+    try:
+        wanted = path_name(catalog.directory, names)
+    except KeyError:
+        return Finding("catalog-outside-system", where, f"catalog '{catalog.name}' lies under a system root that no "
+                       f"application of {SCOPE_FILE} lists")
+    if wanted is None or catalog.name == wanted:
+        return None
+    return Finding("catalog-name-path", where, f"catalog '{catalog.name}' in {catalog.directory} must be named "
+                   f"'{wanted}'")
+
+
+def name_findings(index, root):
+    """catalog-name-path (section 7.3, revision 5): a catalog's name follows the directory it lives in, and the
+    system word the name the scope file gives that system's root."""
+    names = load_system_names(root) if any(catalog.directory.startswith("systems/") for catalog in index.catalogs) \
+        else {}
+    return [finding for finding in (name_finding(catalog, names) for catalog in index.catalogs) if finding]
+
+
+def lint_findings(index, root):
+    findings = name_findings(index, root)
     for unit in index.units:
-        arrays += len(unit.arrays)
         for rows in unit.arrays.values():
             findings += lint_rows(rows, unit)
         findings += prefix_findings(unit, index)
+    return findings
+
+
+def run_lint(root):
+    index = build_index(root)
+    findings, arrays = lint_findings(index, root), sum(len(unit.arrays) for unit in index.units)
     if not index.units:
         return findings, "evlock lint: found no catalog sources; nothing checked"
     return findings, (f"evlock lint: {arrays} field arrays and {len(index.entries)} entries in "
                       f"{len(index.units)} catalog sources checked, {len(findings)} findings")
+
+
+def target_catalog(root, index, target):
+    """The catalog that `target` names: its directory, or the source that defines it, relative to the root."""
+    path = os.path.normpath(os.path.relpath(target, os.path.abspath(root)) if os.path.isabs(target) else target)
+    if path in (".", "..") or path.startswith("../"):
+        raise InputError(f"{target}: not a catalog source or directory inside the root")
+    if os.path.isdir(os.path.join(root, path)):
+        catalog = index.catalog_in(path)
+    else:
+        catalog = next((found for found in index.catalogs if found.unit.path == path), None)
+    if catalog is None:
+        raise InputError(f"{target}: neither a catalog directory nor the source that defines a catalog")
+    return catalog
+
+
+def resolved(model, locks):
+    """A listed library or foreign entry as its owner's lock has it, the line `check` compares with (sections 3.3,
+    6.3); an owner lock that is a link, lacks the entry or disagrees with the owner's source is an error."""
+    if model.owner is None:
+        return model
+    path = locks.path_in(model.owner)
+    if locks.link(model.owner):
+        raise InputError(f"{path}: a symbolic link; '{model.name}' cannot be resolved")
+    owner = locks.entry(model.owner, model.name)
+    if owner is None:
+        raise InputError(f"{path}: has no line for '{model.name}'; write that lock first")
+    if (owner.digest, owner.ranges) != (model.digest, model.ranges):
+        raise InputError(f"{path}: its lines for '{model.name}' do not match its source; write that lock first")
+    return Model(owner.name, owner.digest, owner.ranges, model.owner)
+
+
+def lock_text(catalog, models):
+    """The canonical lock of section 3.3: the first line, each entry line followed by its range lines (bounded
+    fixed fields, then bounded tail record fields, in field order) and the head line, each ending in a newline."""
+    lines = [f"lock 1 {catalog.name} {scope_word(catalog.scope)}"]
+    for position, model in enumerate(models):
+        lines += [entry_line(position, model)] + [range_line(item) for item in model.ranges]
+    lines.append(f"head {len(models)} {chain_head(catalog.name, [model.digest for model in models])}")
+    return "\n".join(lines) + "\n"
+
+
+def checked_text(catalog, models, locks):
+    """The lock text, read back by `check`'s parser and line checks; a finding there is a fault of this tool."""
+    text = lock_text(catalog, [resolved(model, locks) for model in models])
+    lock = parse_lock(text.encode("ascii"), f"<lock of {catalog.name}>")
+    findings = [entry_finding(entry, models, lock.path, locks) for entry in lock.entries]
+    findings = [finding for finding in findings + [end_finding(catalog, models, lock)] if finding]
+    if findings:
+        raise InputError(f"{findings[0].where}: the written lock fails check: {findings[0].name}; nothing printed")
+    return text
+
+
+def run_write(root, target):
+    """Findings, the lock text (None with findings) and a summary for the catalog `target` names."""
+    index = build_index(root)
+    catalog = target_catalog(root, index, target)
+    findings = [finding for finding in lint_findings(index, root)
+                if catalog_directory(finding.where.split(":")[0]) == catalog.directory]
+    if findings:
+        return findings, None, f"evlock write: {catalog.name}: {len(findings)} lint findings; nothing printed"
+    models = catalog_models(catalog, index)
+    text = checked_text(catalog, models, Locks(root))
+    return [], text, f"evlock write: printed the lock of {catalog.name} with {len(models)} entries; wrote no file"
 
 
 def git_output(root, arguments):
@@ -860,10 +1047,19 @@ def git_output(root, arguments):
     return result.stdout
 
 
+def base_entries(root, commit):
+    """Every file of a commit as (path, mode); a mode 120000 is a symbolic link, whose blob is its target path."""
+    entries = []
+    for item in git_output(root, ["ls-tree", "-r", "-z", commit]).split(b"\0"):
+        if item:
+            head, _, name = item.partition(b"\t")
+            entries.append((name.decode("utf-8", "surrogateescape"), head.split(b" ")[0].decode("ascii")))
+    return entries
+
+
 def base_lock_paths(root, commit):
-    listing = git_output(root, ["ls-tree", "-r", "-z", "--name-only", commit]).split(b"\0")
-    names = [name.decode("utf-8", "surrogateescape") for name in listing if name]
-    return [name for name in names if name.endswith(".lock") and name.split("/")[0] in SCAN_ROOTS]
+    """The catalog locks of the base commit with their modes; fixtures under tests/ are no catalog's lock."""
+    return [(name, mode) for name, mode in base_entries(root, commit) if catalog_lock(name)]
 
 
 def range_growth(old, new, path):
@@ -895,10 +1091,15 @@ def compare_growth(base, current):
     return findings
 
 
-def grow_one(root, commit, path):
-    base = parse_lock(git_output(root, ["cat-file", "blob", f"{commit}:{path}"]), f"{commit[:12]}:{path}")
+def grow_one(root, commit, path, mode):
+    shown = f"{commit[:12]}:{path}"
+    if mode == "120000":
+        return [link_finding(shown, shown)]
+    base = parse_lock(git_output(root, ["cat-file", "blob", f"{commit}:{path}"]), shown)
     if not os.path.lexists(os.path.join(root, path)):
         return [Finding("lock-not-extending-base", path, "the lock file of the base commit was removed")]
+    if os.path.islink(os.path.join(root, path)):
+        return [link_finding(path, path)]
     return compare_growth(base, parse_lock(read_bytes(os.path.join(root, path)), path))
 
 
@@ -906,12 +1107,12 @@ def run_grows(root, base):
     revision = git_output(root, ["rev-parse", "--verify", "--quiet", "--end-of-options", base + "^{commit}"])
     commit = revision.decode("ascii").strip()
     findings, paths = [], base_lock_paths(root, commit)
-    for path in paths:
-        findings += grow_one(root, commit, path)
+    for path, mode in paths:
+        findings += grow_one(root, commit, path, mode)
     if not paths:
-        return findings, f"evlock grows: base {base} ({commit[:12]}) has no lock files; nothing compared"
-    return findings, (f"evlock grows: {len(paths)} lock files of base {base} ({commit[:12]}) compared, "
-                      f"{len(findings)} findings")
+        return findings, f"evlock grows: base {base} ({commit[:12]}) has no catalog lock files; nothing compared"
+    return findings, (f"evlock grows: {len(paths)} catalog lock files of base {base} ({commit[:12]}) compared "
+                      f"(*.lock under tests/ are fixtures), {len(findings)} findings")
 
 
 def arguments(argv):
@@ -921,6 +1122,14 @@ def arguments(argv):
     commands.add_parser("lint", help="descriptor rows against the structs")
     commands.add_parser("check", help="hashes and range lines against the lock files")
     commands.add_parser("grows", help="lock files against those of a base revision").add_argument("base")
+    write = commands.add_parser("write", help="print the lock that check accepts for one catalog; writes no file",
+                                description="Prints to standard output the lock file that 'check' accepts for one "
+                                "catalog, byte for byte. It never writes or changes a file: redirect the output into "
+                                "the catalog's lock and commit it; 'grows' still compares that lock with the base, so a "
+                                "changed, removed or reordered entry or a tightened range is still refused. A catalog "
+                                "source with lint findings, or a listed library or foreign entry whose owner's lock "
+                                "does not resolve it, prints nothing.")
+    write.add_argument("target", help="the catalog's directory or the source that defines it, relative to --root")
     return parser.parse_args(argv)
 
 
@@ -932,17 +1141,31 @@ def run(options):
     return run_grows(options.root, options.base)
 
 
+def report(findings, summary, stream):
+    for finding in findings:
+        print(f"{finding.name} {finding.where}: {finding.detail}", file=stream)
+    print(summary, file=stream)
+    return EXIT_FINDINGS if findings else EXIT_CLEAN
+
+
+def write_lock(options):
+    """Only the lock text goes to standard output, and only once all of it is built and checked."""
+    findings, text, summary = run_write(options.root, options.target)
+    if text is not None:
+        sys.stdout.write(text)
+    return report(findings, summary, sys.stderr)
+
+
 def main(argv=None):
     options = arguments(argv)
     try:
+        if options.command == "write":
+            return write_lock(options)
         findings, summary = run(options)
     except InputError as error:
         print(f"evlock {options.command}: error: {error}", file=sys.stderr)
         return EXIT_ERROR
-    for finding in findings:
-        print(f"{finding.name} {finding.where}: {finding.detail}")
-    print(summary)
-    return EXIT_FINDINGS if findings else EXIT_CLEAN
+    return report(findings, summary, sys.stdout)
 
 
 if __name__ == "__main__":

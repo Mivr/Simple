@@ -1,0 +1,44 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "evreach",
+    srcs = glob(["src/*.c"]),
+    headers = ["evreach.h"] + glob(["src/*.h"]),
+    exported_deps = ["//lib/rt/evwire:evwire"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "testkit",
+    srcs = [],
+    headers = [
+        "tests/expect.h",
+        "tests/fixtures/fixtures.h",
+        "tests/kit.h",
+    ],
+    exported_deps = [":evreach"],
+)
+
+_KIT = [
+    "tests/fixtures/fixtures_entries.c",
+    "tests/fixtures/fixtures_modules.c",
+    "tests/fixtures/fixtures_systems.c",
+    "tests/kit.c",
+]
+
+_TEST_KIT = _KIT + ["tests/expect.c"]
+
+_DEPS = [
+    ":evreach",
+    ":testkit",
+]
+
+c_test(name = "evreach_demo_test", srcs = ["tests/evreach_demo_test.c"] + _TEST_KIT, deps = _DEPS)
+
+c_test(name = "evreach_reads_test", srcs = ["tests/evreach_reads_test.c"] + _TEST_KIT, deps = _DEPS)
+
+c_test(name = "evreach_routes_test", srcs = ["tests/evreach_routes_test.c"] + _TEST_KIT, deps = _DEPS)
+
+c_test(name = "evreach_links_test", srcs = ["tests/evreach_links_test.c"] + _TEST_KIT, deps = _DEPS)
+
+c_fuzz(name = "evreach_check_fuzz", srcs = ["tests/evreach_check_fuzz.c"] + _KIT, deps = _DEPS)

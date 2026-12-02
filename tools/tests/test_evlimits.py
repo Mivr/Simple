@@ -2,6 +2,7 @@
 passes; the measures agree with gate/docs/structure.md on tricky code; whatever it cannot parse is exit 2."""
 
 import contextlib
+import json
 import os
 import tempfile
 import unittest
@@ -21,6 +22,13 @@ EXEMPT = 'exempt = ["lib/rt/ev", "gate"]'
 def case(name):
     with open(os.path.join(CASES, name), encoding="utf-8") as handle:
         return handle.read()
+
+
+def allow(reason="its signature is fixed by an interface it implements", **keys):
+    """An edit that appends one [[limits.allow]] entry to the scope file."""
+    keys["reason"] = reason
+    lines = "".join(f"{key} = {json.dumps(value)}\n" for key, value in keys.items())
+    return edit(SCOPES, EXEMPT, EXEMPT + "\n\n[[limits.allow]]\n" + lines)
 
 
 def place(relative, name):
@@ -130,8 +138,21 @@ INPUT_ERRORS = [
     [edit(SCOPES, CHECKED, 'checked = ["lib/rt/evcat", "lib/mod", "../apps"]')],
     [edit(SCOPES, CHECKED, 'checked = ["lib/rt/evcat", "lib/mod", "apps/"]')],
     [edit(SCOPES, CHECKED, 'checked = ["lib/rt/evcat", "lib/mod", "lib/mod"]')],
-    [edit(SCOPES, CHECKED, 'checked = ["lib/rt/evcat", "lib/mod", "lib/rt/ev/src"]')],
-    [edit(SCOPES, EXEMPT, 'exempt = ["lib/rt/ev", "gate", "lib/mod/sample/old"]')],
+    [edit(SCOPES, CHECKED, 'checked = ["lib/rt/evcat", "lib/mod", "lib/rt/ev"]')],
+    [edit(SCOPES, EXEMPT, 'exempt = ["lib/rt/ev", "gate", "lib/mod"]')],
+    [allow(file=SOURCE, function="sample_scale", measure="parameter-count", allowed=4)],
+    [allow(file=SOURCE, function="sample_scale", measure="short-name", allowed=5)],
+    [allow(file=SOURCE, function="sample_scale", measure=["parameter-count"], allowed=5)],
+    [allow(file=SOURCE, function="sample_scale", measure="parameter-count", allowed=True)],
+    [allow(file=SOURCE, function="sample_scale", measure="parameter-count", allowed="5")],
+    [allow(file=SOURCE, function="sample_scale", measure="parameter-count", allowed=5, reason="")],
+    [allow(file="../sample.c", function="sample_scale", measure="parameter-count", allowed=5)],
+    [allow(file=SOURCE, function="sample scale", measure="parameter-count", allowed=5)],
+    [allow(file=SOURCE, function="sample_scale", measure="parameter-count", allowed=5, extra="x")],
+    [allow(file=TEST, function="t_sum", measure="statement-count", allowed=30)],
+    [allow(file=SOURCE, function="sample_scale", measure="parameter-count", allowed=5),
+     allow(file=SOURCE, function="sample_scale", measure="parameter-count", allowed=6)],
+    [edit(SCOPES, EXEMPT, EXEMPT + '\nallow = 1')],
     [("remove", "gate/ctest/ctest.h")],
     [("write", "gate/ctest/ctest.h", "#ifndef CTEST_H\n#define CTEST_H\n#endif\n")],
     [("write", SOURCE, "int sample_\u00e9t\u00e9(void);\n")],
@@ -162,7 +183,8 @@ class Findings(unittest.TestCase):
             code, output = run_main(evlimits.main, ["--root", built.root, "base"])
             self.assertEqual(code, evlock.EXIT_CLEAN, output)
             self.assertIn("evlimits: 5 files under checked paths (1 in tests/) with 4 function definitions checked; "
-                          "3 files under exempt paths and 1 unscoped files of base base not checked; 0 findings",
+                          "3 files under exempt paths and 1 unscoped files of base base not checked; 0 of 0 allow entries in "
+                          "use; 0 findings",
                           output)
 
     def test_a_finding_names_the_function_its_measure_value_and_limit(self):
@@ -206,10 +228,72 @@ class Findings(unittest.TestCase):
         self.assertTrue(evlimits.under("lib/rt/ev", "lib/rt/ev"))
         self.assertFalse(evlimits.under("lib/rt/evcat/src/evcat.c", "lib/rt/ev"))
         self.assertFalse(evlimits.under("lib/rt/evx.c", "lib/rt/ev"))
-        scope = evlimits.Scope(["lib/rt/evcat"], ["lib/rt/ev"])
+        scope = evlimits.Scope(["lib/rt/evcat"], ["lib/rt/ev"], [])
         self.assertEqual(evlimits.place_of("lib/rt/evcat/evcat.h", scope), "checked")
         self.assertEqual(evlimits.place_of("lib/rt/ev/ev.h", scope), "exempt")
         self.assertIsNone(evlimits.place_of("lib/rt/evx/evx.h", scope))
+
+    def test_the_longer_of_a_checked_and_an_exempt_prefix_decides(self):
+        scope = evlimits.Scope(["lib/fmt/keyset", "lib/rt", "lib/old/x/y"], ["lib/fmt", "lib/rt/ev", "lib/old"], [])
+        self.assertEqual(evlimits.place_of("lib/fmt/keyset/src/keyset.c", scope), "checked")
+        self.assertEqual(evlimits.place_of("lib/fmt/jw/jw.h", scope), "exempt")
+        self.assertEqual(evlimits.place_of("lib/rt/evcat/evcat.h", scope), "checked")
+        self.assertEqual(evlimits.place_of("lib/rt/ev/src/ev.c", scope), "exempt")
+        self.assertEqual(evlimits.place_of("lib/old/x/y/z.c", scope), "checked")
+        self.assertEqual(evlimits.place_of("lib/old/x/z.c", scope), "exempt")
+        inner_checked = edit(SCOPES, CHECKED, 'checked = ["lib/rt/evcat", "lib/mod", "apps", "lib/rt/ev/src"]')
+        with limits_tree([inner_checked]) as built:
+            self.assertEqual([(finding.name, finding.where) for finding in check(built)[0]],
+                             [("comment", "lib/rt/ev/src/ev.c:3"), ("short-name", "lib/rt/ev/src/ev.c:4"),
+                              ("short-name", "lib/rt/ev/src/ev.c:4")])
+        inner_exempt = edit(SCOPES, EXEMPT, 'exempt = ["lib/rt/ev", "gate", "lib/mod/sample/src"]')
+        with limits_tree([inner_exempt, place("lib/mod/sample/src/sample_more.c", "comment_line.c")]) as built:
+            self.assertEqual(check(built)[0], [])
+
+
+class Allowed(unittest.TestCase):
+
+    def run_case(self, edits):
+        with limits_tree(edits) as built:
+            code, output = run_main(evlimits.main, ["--root", built.root, "base"])
+            return code, output, check(built)[0]
+
+    def test_an_allowed_value_holds_and_the_count_in_use_is_printed(self):
+        code, output, findings = self.run_case([place(SOURCE, "parameters_5.c"),
+                                                allow(file=SOURCE, function="sample_mix", measure="parameter-count",
+                                                      allowed=5)])
+        self.assertEqual((code, findings), (evlock.EXIT_CLEAN, []), output)
+        self.assertIn("1 of 1 allow entries in use; 0 findings", output)
+
+    def test_a_value_above_the_allowed_one_is_a_finding_naming_it(self):
+        code, output, findings = self.run_case([place(SOURCE, "parameters_5.c"),
+                                                allow(file=SOURCE, function="sample_mix", measure="statement-count",
+                                                      allowed=25)])
+        self.assertEqual([finding.name for finding in findings], ["parameter-count", "allow-stale"], output)
+        code, output, findings = self.run_case([place(TEST, "test_statements_31.c"),
+                                                allow(file=TEST, function="t_sum_counts_up",
+                                                      measure="statement-count", allowed=31)])
+        self.assertEqual(findings, [], output)
+        longer = case("test_statements_31.c").replace("total += 1;", "total += 1; total += 0;", 1)
+        with limits_tree([("write", TEST, longer),
+                          allow(file=TEST, function="t_sum_counts_up", measure="statement-count", allowed=31)]) as built:
+            self.assertEqual([finding.detail for finding in check(built)[0]],
+                             ["t_sum_counts_up: statements 32, limit 31"])
+
+    def test_an_entry_nothing_needs_is_stale(self):
+        stale = [[allow(file=SOURCE, function="sample_mix", measure="parameter-count", allowed=5)],
+                 [place(SOURCE, "parameters_4.c"),
+                  allow(file=SOURCE, function="sample_mix", measure="parameter-count", allowed=5)],
+                 [place(SOURCE, "parameters_5.c"),
+                  allow(file=SOURCE, function="sample_other", measure="parameter-count", allowed=5)],
+                 [place("lib/rt/ev/src/ev_more.c", "parameters_5.c"),
+                  allow(file="lib/rt/ev/src/ev_more.c", function="sample_mix", measure="parameter-count", allowed=5)]]
+        for position, edits in enumerate(stale):
+            with self.subTest(case=position):
+                code, output, findings = self.run_case(edits)
+                self.assertEqual(code, evlock.EXIT_FINDINGS, output)
+                self.assertIn("allow-stale", {finding.name for finding in findings})
+                self.assertIn("0 of 1 allow entries in use", output)
 
 
 class Measures(unittest.TestCase):

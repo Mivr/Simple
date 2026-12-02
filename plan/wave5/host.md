@@ -1,7 +1,7 @@
 # Wave 5, phase 2: the host, the drivers and the HTTP and MCP framework
 
-*2026-12-02 · revision 2, third pass · status: design for review · covers phase 2 of [plan/wave5.md](../wave5.md) ·
-binds: [runtime.md](runtime.md) version 4, [rulings.md](rulings.md) sections A, C3, E1, G, H, J, K, L, M, N, O, P, Q,
+*2026-12-02 · revision 2, fifth pass · status: design for review · covers phase 2 of [plan/wave5.md](../wave5.md) ·
+binds: [runtime.md](runtime.md) revision 5, [rulings.md](rulings.md) sections A, C3, E1, G, H, J, K, L, M, N, O, P, Q,
 R, S, [arguments.md](arguments.md), [port.md](port.md) Appendix A.2*
 
 This file designs the drivers, the edge libraries, the generic pure modules (HTTP, MCP serving, the caller
@@ -14,9 +14,10 @@ Revision 2 applies the rulings of `rulings.md` (M and N included) and answers ev
 and of `review-consistency.md` that concerns this file, and every requirement of `port.md` Appendix A.2 (section
 11.10). Where rulings M and N change `runtime.md` text that is not yet revised (the "again" flag of an outlet, ranges
 that only widen, the input order, the time of a routed step), this file follows the rulings. The third pass applies
-rulings Q, R and S and `review-consistency-2.md` against `runtime.md` version 4. Section 13 lists where each is
-handled. Every example value
-(names, emails, hosts, keys, amounts) is invented.
+rulings Q, R and S and `review-consistency-2.md` against `runtime.md` version 4. The fourth pass fixes `http.send`
+and checks every entry of section 3 with the merged catalog tools, against `runtime.md` revision 5 and the merged
+libraries. The fifth pass settles what the implementer of `lib/fmt/cred` (T538) found in 4.11. Section 13 lists
+where each is handled. Every example value (names, emails, hosts, keys, amounts) is invented.
 
 ## 0. Starting point
 
@@ -39,7 +40,8 @@ handled. Every example value
 
 ### 0.2 What this file uses from runtime.md
 
-Every row names the section of `runtime.md` version 4 that provides it. Nothing else is assumed. The contract
+Every row names the section of `runtime.md` revision 5 that provides it (its sections are numbered as version 4's;
+revision 5 adds finding 16, `module-name-clash`, so the wiring findings from 16 on are one higher than in version 4). Nothing else is assumed. The contract
 header is merged and frozen (T510); nothing here needs anything it lacks.
 
 | Used | Exact form | runtime.md |
@@ -56,7 +58,7 @@ header is merged and frozen (T510); nothing here needs anything it lacks.
 | Instance identity | `ev_view_system` (index + 1), `ev_view_base` (`scope × 4096`), `ev_view_kind(view, slot)` | 6.2; 12.1 "instance identity" |
 | Kinds and scopes | `scope × 4096 + index`; subsystems 1 to 5, slots 14, foreign 15, runtime 0 | decision 4; 12.1 "kinds" |
 | Generic modules and slots | named slots relocate per instance: a bind, else the subsystem's own kind, else the system's foreign kind; open slots (`slots[i] = NULL`) only in emit rows, bound by `ev_bind` to a kind of the instance's own subsystem; a bind to another subsystem's kind only on a slot used by fold rows alone (`slot-unresolved` otherwise); fan-in binds; one instance per subsystem | decision 7; 6.1, 6.2, 4.7; 12.1 "generic modules", "open slots", "fan-in" |
-| Library catalogs | `<library>` catalogs, entries `<library>.<word>`, same hash everywhere; a library name may not equal a subsystem name of a system that lists it | decision 6; 6.3; 12.1 "library catalogs" |
+| Library catalogs | `<library>` catalogs, entries `<library>.<word>`, same hash everywhere; external entries only (`EVCAT_BORDER`), no kind numbers; a library name may not equal a subsystem name of a system that lists it; the layout rules and lock of `lib/rt/evcat` and `tools/evlock.py` (`lint`, `check`, `grows`, `catalog-name-path`) | decision 6; 3.3; 6.3; 7.3; 12.1 "library catalogs" |
 | System-scope selectors | `ev_system.shared`, `systems/<S>/shared/<module>`, read by every subsystem of S | decision 40; 6.5 |
 | Constant selectors | a selector with no folds; content from the instance's `initial` object, copied at build and refold | decision 41; 6.6 |
 | Runtime kinds | `rt.started {uint64_t starts}`, one step per system after every open, before any link or pushed input, stamped from the wall clock; modules may handle it and fold `rt.step_refused`, emit neither | decisions 10, 42; 9.1; 12.1 "runtime kinds", "start event" |
@@ -69,7 +71,7 @@ header is merged and frozen (T510); nothing here needs anything it lacks.
 | Configuration | `evhost_config`: `application`, `files`, `file_name`, `lock`, `lock_key`, `wall`, `random`, `outlet`, `guard`, `tables`, `memory`, `scratch`, `scratch_bytes`, `group_bytes`, `window_bytes`, `block_bytes`, `group_steps`, `refusal_limit`, `reserve_bytes`, `check_states` | 3.10; 12.1 "configuration" |
 | Free space | marks `F = (16 + 32,768 + 40 + slack) + Σ (step_bytes + 40 + slack)`, `S = F + group_bytes + 40 + slack` (the 40-byte COMMIT), `D = Σ inbox_inputs × step_bytes`, `P = S + reserve_bytes` with `reserve_bytes >= D` (refused at open otherwise), `slack = 2 × block_bytes`; below `S` `evhost_run` is `EVHOST_LOW_SPACE` and the host stays open; below `P` pushes are `FULL`; the open is exempt; low space caused by routed records is an alert too | decisions 25, 31; 3.10 "Memory", "Free-space marks"; 8.7; 12.1 "inbox"; rulings Q6, R |
 | Inbox | `evinbox` inside the host: a FIFO capped by `inbox_inputs` entries and `inbox_bytes` bytes | 3.13 |
-| Wiring and bound checks | `evwire_check` findings 1 to 15, `evreach_check` 16 to 21, `evplan_build` 22 to 24 (`cascade-cycle`, `step-budget-exceeded`, `inbox-too-small`); the bound `C(k) = rec(k) + Σ most × C(j)` with `rec(k) = 48 + round8(fixed + tail max)`, +16 for a routed kind, refusal 80 | 3.5, 3.6, 3.14; 7.1; 7.2 |
+| Wiring and bound checks | `evwire_check` findings 1 to 16 (16 `module-name-clash`, revision 5), `evreach_check` 17 to 22 (22 `event-without-subscriber`), `evplan_build` 23 to 25 (`cascade-cycle`, `step-budget-exceeded`, `inbox-too-small`) and `state-shared`; the bound `C(k) = rec(k) + Σ most × C(j)` with `rec(k) = 48 + round8(fixed + tail max)`, +16 for a routed kind, refusal 80 | 3.5, 3.6, 3.14; 7.1; 7.2 |
 | Poison | `<file>.poisoned`; `EVHOST_POISONED` until the binary's operator command calls `rawfile_unpoison` | decision 28; 12.1 "poison" |
 | Input order | systems round robin; one system's inputs in push order; a system with both ready alternates link and inbox, starting with the inbox after open | decision 38; 9.1; 12.1 "input order" |
 | Time | one stamp per step; a driver input's step and `rt.started` read the wall clock; a routed step carries its origin's stamp; a redelivered outlet its stored stamp; `INT64_MIN` when unknown; not monotonic within a stream | decision 10; 9.1; 12.1 "time" |
@@ -88,16 +90,16 @@ header is merged and frozen (T510); nothing here needs anything it lacks.
 | D2 | Connection identity (ruling G1, J1; B5) | The socket driver makes `conn = starts << 32 | counter`, `starts` from `evhost_starts`, `counter` from 1 per start. It is stored in `http.received` and `http.refused` | No sequence number is needed at push; the value is unique for the life of the file because `starts` grows at every open |
 | D3 | Matching a reply to its call | `conn` is also the ticket. It travels in the envelope's `call_ticket`, through `call.asked`, the typed request and the closing `answered`, and back in `call.reply`. `cause` links events inside one stream only | One key across streams; a connection carries one call |
 | D4 | Addressing a subsystem (J1; B1) | `call_address {uint16_t system; uint16_t slot;}`: the system number (index + 1, as `ev_view_system`) and the subsystem's slot (1 to 5, `ev_view_base / 4096`). Used in the envelope, declaration rows, verdicts, blob stream names and driver bindings (which use `evhost_input.system`) | A bare scope repeats in every system |
-| D5 | The envelope (G3, J1, J16) | Front emits one envelope kind per target system: library entries `call.request_1` to `call.request_16`, entry `n` for system number `n`, each routed only to its system, into that system's foreign catalog kind (D36). `mcpserve` emits them through open slots the application binds to `mcp`'s own kinds. In the target, the generic `call.unwrap_<n>` instance of each tool subsystem, whose named slot resolves to that one foreign kind, drops any envelope whose address is not its own or whose `starts` is older than its own start, and re-emits the rest as the subsystem's internal `call.asked` | The route, not a filter, keeps an envelope out of other systems; a named slot needs a fixed entry, so the receiving module is one of 16 descriptors (ruling P, Q3) |
+| D5 | The envelope (G3, J1, J16) | Front emits one envelope kind per target system: library entries `call.request_1` to `call.request_16`, entry `n` for system number `n`, each routed only to its system, into that system's foreign catalog kind (D36). `mcpserve` emits them through open slots the application binds to `mcp`'s own kinds. In the target, the generic `call.unwrap_<n>` instance of each tool subsystem, whose named slot resolves to that one foreign kind, drops any envelope whose address is not its own or whose `starts` is older than its own start, and re-emits the rest as the subsystem's own `call.asked` (an external library entry its subsystem catalog lists, used inside the subsystem) | The route, not a filter, keeps an envelope out of other systems; a named slot needs a fixed entry, so the receiving module is one of 16 descriptors (ruling P, Q3) |
 | D6 | Arguments (ruling K) | Front checks nothing about arguments beyond what `mcp_handle` does today (`arguments.md` section 1, steps 1 to 8) and the admission of step 9. The envelope's tail is the arguments object exactly as today's tool receives it: `strip_action`'s object written by `json_write`. Each tool group has a pure `ask` module in its subsystem that reads it with `lib/view/args*` in today's order with today's texts and emits the typed request or the closing `answered` with the error text | The measured 95 actions need cross-field rules, state lookups, value texts or an order a table cannot give |
 | D7 | Declarations (G4, J17; m5) | Each subsystem's tool rows (name, title, description, schema, annotations, byte for byte) are the constant selector of its `declare.rows` instance. Families, actions, endpoints and the one server row come only from Front's table, declared by the `declare.rows` instance in Front's serving subsystem. `endpoints.table` accepts or refuses each row and emits `endpoints.verdict`, routed to every declaring system; a `declare.rows` instance folds the verdicts of its own address. After `rt.started` it sends each row whose hash is not accepted once, at most 8 rows per step (in the `rt.started` step and then one batch per `clock.tick`), so a table of any length stays under the step bound. Tool rows of a subsystem of Front itself are in Front's table (D36) | Presentation in one place; declared state follows Front's acceptance; an unchanged start writes nothing |
 | D8 | Serving MCP without changing `lib/fmt/mcp` | `lib/fmt/mcpwrap` calls `mcp_handle` twice. To route: with an admit hook that admits and a tool function that records the tool index and `json_write`s the arguments; a recorded call becomes an envelope, anything else is the answer. To answer: with a minimal request built from the stored id (written back by `json_write`), headers, family and action names, and a tool function that returns the rendered text, or false for an overflow | Byte-identical answers by construction; `lib/fmt/mcp` (old code, 1,569 lines) gains nothing (G9, m10) |
 | D9 | Front's serving subsystem | `http.route`, `mcpserve.serve`, `mcpserve.reply`, `caller.directory`, `endpoints.table`, Front's `declare.rows`, `signin.check`, `signin.fetch` and Front's `outcall.queue` are instances in one subsystem, called `mcp` here. A generic module may handle only kinds of its own subsystem (`runtime.md` 6.1: a bind to another subsystem's kind only on a fold-only slot), and `signin.check` handles `http.received`, `signin.fetch` handles `signin.keys_wanted`; so they share `mcp`. Front's `access` subsystem of ruling P holds nothing of this file | They read each other's state; one subsystem keeps each request body stored once (J9). This merges the frame's `http` and `mcp` (ruling P, Q4); Front is `mcp`, `access` and `notify` |
 | D10 | What is stored of a request (J9; M5) | Every request leaves one event. A request the edge refuses (unframeable, too large, forged in enforce mode, an origin not allowed, an unreadable wall clock) is `http.refused`: status, reason, verdict, lengths and the `kid`, no request bytes. A request whose path and method match no endpoint row is `http.refused` with reason `ENDPOINT` and its path (at most 256 bytes, no query string) and method code, no body; `http.route` answers it 404 or 405 from the table (D33). Only a request that matches an endpoint row, from an allowed origin with an unforged token, is `http.received`, with its path, the three MCP header values and the body. No other header is stored. The body is copied once in Front's stream; the answer once, in `http.send` | No stranger's body is kept; nothing is copied between subsystems of Front |
-| D11 | The caller check (m4; A14) | `caller_check` (24 bytes, nested in both request kinds) holds `present`, `checked`, `verdict`, `verdict_class`, `mode`, `identity`, `times` and the token's `exp` and `nbf`; the time of the check is the step's head time (S4), from which the access log's `exp_in` is computed. Zero means "not checked, no mode", which admits nobody. The `kid`, the verified email (only on `OK`) and the unchecked claim (only in log mode, only when not `OK`) are separate tail parts | A zeroed block never reads as a pass; a checked and an unchecked email never share a field |
+| D11 | The caller check (m4; A14) | `caller_check` (24 bytes, nested in both request kinds) holds `present`, `checked`, `verdict`, `verdict_class`, `mode`, `identity`, `times` (which of `exp` and `nbf` the token carried, `tokencheck_result_t.times`) and the token's `exp` and `nbf`; the time of the check is the step's head time (S4), from which the access log's `exp_in` is computed. Zero means "not checked, no mode", which admits nobody. The `kid`, the verified email (only on `OK`) and the unchecked claim (only in log mode, only when not `OK`) are separate tail parts | A zeroed block never reads as a pass; a checked and an unchecked email never share a field |
 | D12 | The caller directory (G5, J6, N7; M2) | `caller.directory` is a fold of `caller.known` and `caller.gone`, emptied by `rt.started`; it compares emails as `people_by_email` does (ASCII case ignored, no trim). The directory system (`people`) re-sends `caller.known` (conn 0) for every person with an email after every start (ruling N7). An unknown email parks the call and sends `caller.ask` (email and the name `caller.c` computes) once per email; the directory system answers an ask for an email it holds with `caller.known` and the holder; `caller.known` resumes every call parked on that email, one envelope per step: the first in the `caller.known` step, the others in the following `clock.tick` steps (section 7.3) | Same order and texts as `admit`; parallel first calls and existing people work |
 | D13 | Threads (J8; M4) | One host thread. The socket driver accepts no connection while an outgoing request is queued; its read, send and drain deadlines count only time in which it could act (the loop reports the time spent in other drivers' turns) | The RSA check never overlaps a TLS connection; a long exchange does not time out a half-read request |
-| D14 | Outgoing calls (J3, J10, J11; B3, M6, M7) | `outcall.queue`, one instance per subsystem that calls out: one call in flight per service, budgets as today, arguments of 56 bytes. `outcall.go` carries a wall-clock `start_by_us` and `deadline_us`; the driver never starts after `start_by_us`. `outcall` reports `UNKNOWN` for a call in flight at a restart and `LOST` when no result came by `deadline_us` plus 15 s; it never repeats a call whose request may have left the host. Each operation's class and its unknown-outcome handler (ask before repeat, repeat, or report) live in the service's sync module, as `port.md` 4.7 tables them; `outcall` repeats on its own only a failure with nothing sent, up to `attempts_max`. `Retry-After` is capped at 3,600 s | An effect is repeated only where the operation's class says it is safe or after asking |
+| D14 | Outgoing calls (J3, J10, J11; B3, M6, M7) | `outcall.queue`, one instance per subsystem that calls out: one call in flight per service, budgets as today, arguments of 56 bytes and results of 48 (today's `CLUB_NET_ARG_BYTES` and `CLUB_NET_DONE_ARG_BYTES`). `outcall.go` carries a wall-clock `start_by_us` and `deadline_us`; the driver never starts after `start_by_us`. `outcall` reports `UNKNOWN` for a call in flight at a restart and `LOST` when no result came by `deadline_us` plus 15 s; it never repeats a call whose request may have left the host. Each operation's class and its unknown-outcome handler (ask before repeat, repeat, or report) live in the service's sync module, as `port.md` 4.7 tables them; `outcall` repeats on its own only a failure with nothing sent, up to `attempts_max`. `Retry-After` is capped at 3,600 s | An effect is repeated only where the operation's class says it is safe or after asking |
 | D15 | Scratch (A5, L) | Each generic module declares its scratch type (section 2.7); the application's union holds them | Parsers need an arena |
 | D16 | Configuration | `ACCESS_ISSUER`, `ACCESS_AUDIENCE`, `ACCESS_READER_CLIENT_ID`, `ACCESS_MODE` stay in the credentials file, read only by the edge through the secrets driver. The `--origin` values go from the command line to the edge. Nothing of either is stored | The edge decides origin and token; replay uses the stored verdict |
 | D17 | Operator lines | `io.line` events, written by the console part of `lib/drv/root`; the access log lines and their limiter are `signin.check`'s | Printing is I/O |
@@ -107,7 +109,7 @@ header is merged and frozen (T510); nothing here needs anything it lacks.
 | D21 | Unknown wall clock (J18) | Framing statuses first; then 503 when the edge could not read the wall clock, or when the Front step's time is unknown; then the other statuses | Today's order (`serve.c`) |
 | D22 | A full inbox (J4; B4) | A driver never drops an input. On `FULL` it holds the input and pushes it again at its next turn, before anything new. While the socket driver holds one it accepts and reads nothing; while the HTTPS driver holds one it starts no exchange; the clock coalesces held ticks. Inboxes are sized for the worst case (section 7.3) | No request, answer or tick is lost |
 | D23 | Duplicates of outlets (C3, G13, M2) | A delivery marked "again" (the redelivery after an open) is never performed. The HTTPS driver pushes an unknown-outcome answer for it; the socket driver drops it (the connection is gone); the blob driver ignores it (its staging files are removed at start); the console drops it. Within one run the loop drops a second delivery of one (system, `seq`). Section 7.2 has the table | An effect requested before a crash is never sent again by a driver; `outcall` and the sync modules decide |
-| D24 | Secrets (J2, J12, J13; B2, M8, M9) | Each configured secret names its hosts (`<NAME>_HOSTS` in the credentials file); the driver fills a secret only into a request to one of them. Captured secrets live in their own namespace, values up to 4,096 bytes, 8 slots. A request with capture rules gets back only status and one captured flag per rule, never the body; any failed rule is `BAD_ANSWER` and captures nothing. Credential templates compose base64, base64url, hex-decoding, truncation, JSON-string escaping and HMAC over runs of segments; derived credentials exist only in the driver | No credential can reach an event or another host |
+| D24 | Secrets (J2, J12, J13; B2, M8, M9) | Each configured secret names its hosts (`<NAME>_HOSTS` in the credentials file); the driver fills a secret only into a request to one of them. Captured secrets live in their own namespace, values up to 4,096 bytes, 8 slots. A request with capture rules gets back only the status, the number of secrets captured and the plain fields the codec named (strings and integers within stated bounds, never equal to or holding a captured secret), never the body; a secret rule not met captures nothing. Credential templates compose base64, base64url, hex-decoding, truncation, JSON-string escaping and HMAC over runs of segments; derived credentials exist only in the driver. After every exchange the driver searches the answer for every value it filled in, raw and encoded, and stores nothing of an answer that echoes one; a fill failure is one outcome in events whatever its cause (4.3) | No credential can reach an event or another host |
 | D25 | The key store (J5; M1; S2) | `signin.keys` is emptied by `rt.started` and replaced whole by each `signin.keys_fetched` of the current start; `signin.fetch` (section 4.13) fetches the issuer's keys once after every start and then as today's `keysync` paces it; each fetch names its issuer, and the edge uses keys only of its configured issuer | After a restart nothing is trusted until a fetch succeeds, as today |
 | D26 | A client always gets an answer (J7, J15; M3, M11; port H14) | A reply is rendered with today's 32,768-byte text cap; a longer text, or a `call.reply` flagged as overflowing its 65,488-byte tail, gets today's internal-failure answer. A call with no reply after 100 s gets a tool result with `isError` and a fixed text saying the outcome is unknown. A refused Front step whose input was a request gets today's bare 500 from the socket driver, which learns the request's `seq` from the `http.received` outlet and sees an `rt.step_refused` whose head's `cause` is that `seq`. A refused step of another system whose input was an envelope is routed back to Front as `rt.step_refused` with the envelope's `seq` as `origin_seq`; `mcpserve.calls` folds it and `mcpserve.reply` answers that call with today's internal-failure answer at the next tick | No silent connection |
 | D27 | Calls from before a restart (J16; m9) | `mcpserve.calls` is cleared by `rt.started`; every `call.unwrap_<n>` drops an envelope whose `starts` is below its own; no driver acts on a delivery marked "again" (D23) | A write never runs for a connection that is gone |
@@ -117,7 +119,7 @@ header is merged and frozen (T510); nothing here needs anything it lacks.
 | D31 | Values from events used as indices (M3) | Every fold and handler of this file checks in code each value it uses as an index, size or count (a tool index, a row index, `keys_bytes`, a tail part, a pending slot), whatever the catalog range says; out-of-range is ignored and counted in the module's state. Fuzz targets feed out-of-range fixed parts to folds and handlers | A range may widen after the record was written |
 | D32 | Time of a call (N1) | The admission time of a call is the `time_us` of the Front step that took `http.received`; every event of the chain in every system carries it, so the envelope has no time field. No payload of this file holds a "when this happened" time (ruling S4): `checked_utc`, `fetched_utc`, `started_utc`, `ended_utc` and the tick's `wall_us` are gone; who needs them reads the head's `time_us`. Kept, because each is data and not the time of its record: `caller_check.exp_utc` and `nbf_utc` (claims of the token the verdict rests on), `outcall.go` and `outcall.request` `start_by_us` and `deadline_us` (deadlines the HTTPS driver enforces), `mcpserve.pending.due_us` (the reply deadline, set once and compared on later ticks) | The owner's rule: the host stamps the first event and the rest follow |
 | D33 | HTTP endpoints are rows (ruling P, Q6 declined) | The application's Front table declares each endpoint as a row: path, allowed methods, what serves it (`/mcp`, `POST`, MCP today). `endpoints.table` checks it like any row (only from Front's table, a path held once, at most 8) and folds it into `endpoints.rows`. `http.route` answers 404 for a path no row holds and 405 with an `Allow` header built from the row for a method the row does not allow; `mcpserve.serve` takes only requests whose row says MCP. The edge reads the same rows between steps (as it reads the key store) only to decide whether a body is stored; both use `httproute_match`, so they cannot disagree | A second path is a row, not code; the owner's decision |
-| D34 | Low disk space (rulings O, Q6, R) | Every system declares `inbox_inputs`; `evhost_config.reserve_bytes` is the drain bound `D = Σ inbox_inputs × step_bytes`, computed by the root from the declaration (section 7.3: club 29,360,128 bytes, demo 5,308,416). `EVHOST_LOW_SPACE` from `evhost_run` is an alert: the loop stops running steps for that turn, every driver keeps holding (pushes are `FULL` below `P`), and the root prints one line to standard error at most once a minute until a step runs again (section 7.2) | No input is lost and no step starts without room for a restart |
+| D34 | Low disk space (rulings O, Q6, R) | Every system declares `inbox_inputs`; `evhost_config.reserve_bytes` is the drain bound `D = Σ inbox_inputs × step_bytes`, computed by the root from the declaration (section 7.3: club 62,914,560 bytes, demo 5,308,416). `EVHOST_LOW_SPACE` from `evhost_run` is an alert: the loop stops running steps for that turn, every driver keeps holding (pushes are `FULL` below `P`), and the root prints one line to standard error at most once a minute until a step runs again (section 7.2) | No input is lost and no step starts without room for a restart |
 | D36 | Fan-out inside a target system (`runtime.md` 6.1, 6.4) | An entry Front sends to every subsystem of one system (`call.request_<n>`, `endpoints.verdict`) is routed into the target system's foreign catalog, which lists it; no subsystem catalog of the target lists it. One route then reaches one kind, to which every subsystem's `call.unwrap_<n>` and `declare.rows` resolve their named slot, and each keeps only its own address. A subsystem of Front itself gets no route: its `ask` (a system module, which may name `mcp`'s external kinds) handles `mcp`'s `call.request_<front>` directly and checks the address, its view emits `mcp`'s `call.reply`, and its tool rows are in Front's table; it has no `call.unwrap_<n>` or `declare.rows` instance | One route per (`from`, `from_kind`, `to`) and no handler bind across subsystems: this is the only wiring that passes `route-malformed` and `slot-unresolved` |
 | D35 | Decisions for the owner (Q8, Q10) | The `<NAME>_HOSTS` lines (section 1.2) and the client differences of section 1.1 are listed for the owner in `decisions.md`; the design proceeds with them | Ruling P |
 
@@ -144,7 +146,7 @@ today's internal-failure answer (D26); a refused step gets today's bare 500.
 | `import` | Not in the new binary (decisions.md, open for the owner) |
 | Credentials | Every secret sent to an outside host needs a `<NAME>_HOSTS=<host>[,<host>]` line; a secret without one is never sent (`HTTPS_NO_SECRET`, outcome `NOT_CONFIGURED`). Today's lines keep their meaning |
 | Ticks | Each system that declares `clock.tick` stores one record per second |
-| Free space | The club server takes new requests only while about 37 MiB (38,879,488 bytes: the push mark `P`, section 7.3) are free beyond the event file; below that it prints a low-disk-space line once a minute, holds new requests in the kernel backlog, and serves again when space returns |
+| Free space | The club server takes new requests only while about 83 MiB (87,113,984 bytes: the push mark `P`, section 7.3, `port.md` D37) are free beyond the event file; below that it prints a low-disk-space line once a minute, holds new requests in the kernel backlog, and serves again when space returns |
 | Poisoned file | After a failed write whose truncate also failed, the binary refuses to open the file until the operator command `unpoison` runs after a reboot or a verifying replay (`runtime.md` 12.1 "poison") |
 
 ## 2. Modules
@@ -159,7 +161,7 @@ replaces (`inventory.md` section 9 for libraries). Every module stays under 2,00
 |---|---|---|---|---|
 | `lib/drv/loop` | Driver port types; bindings from (system, kind) to a driver; `drvloop_deliver`, the `evhost_deliver_fn` the root gives the host; the turn: each driver's `turn` with its wait and the time it spent away; `evhost_run` until idle; the periodic clock binding that pushes `clock.tick` | 550 | port, loop, run, ticks | evhost, ports, `lib/mod/clock/catalog` |
 | `lib/drv/socket` | Drop every delivery marked "again"; accept on 127.0.0.1 (none while the HTTPS driver is busy or an input is held), read into 77,824-byte buffers, call the edge, push `http.received` or `http.refused` (hold on `FULL`), send `http.send` parts, close, push `http.closed`; learn each request's `seq` from the `http.received` outlet and answer 500 to an `rt.step_refused` whose head's `cause` is that `seq` | 750 | accept, read, push, send, close | loop, `lib/io/posix_listen`, `lib/edge/access`, `lib/mod/http/catalog` |
-| `lib/drv/https` | Queue `outcall.request` (8 slots); a request delivered "again" gets an unknown-outcome answer and is never sent; per turn the oldest: refuse after `start_by_us`, fill the templates with host-bound secrets, one exchange to `min(deadline_us, now + budget)`, zero the work memory, capture fail-closed or keep the body inline or as a blob (always as a blob when the request asks), push `outcall.answered` (hold on `FULL`) | 800 | queue, fill, exchange, answer | loop, secrets, blobs, `lib/fmt/cred`, `lib/mod/outcall/catalog`; production transport `lib/io/httpsx` |
+| `lib/drv/https` | Queue `outcall.request` (8 slots); a request delivered "again" gets an unknown-outcome answer and is never sent; per turn the oldest: refuse after `start_by_us`, fill the path, authorization and body templates with host-bound secrets each within its own limit, one exchange to `min(deadline_us, now + budget)`, search the answer for every filled value (echo check), zero the work memory, capture secrets fail-closed with the plain fields returned, or keep the body inline or as a blob (always as a blob when the request asks), push `outcall.answered` (hold on `FULL`); fill and capture codes only on the operator line | 950 | queue, fill, exchange, echo, answer | loop, secrets, blobs, `lib/fmt/cred`, `lib/mod/outcall/catalog`; production transport `lib/io/httpsx` |
 | `lib/drv/blobs` | Remove staging files at start and ignore parts delivered "again"; store blobs from drivers and from `io.blob_part` runs under their SHA-256, staging names qualified by system; push `io.blob_stored`; give the host a read window | 500 | store, parts, window | loop, ports kfs, `lib/mod/io/catalog` |
 | `lib/drv/secrets` | Load the credentials file through `lib/fmt/credfile`, bind each secret to its hosts, keep captured secrets in a second namespace; no events | 450 | load, hosts, taken | `lib/fmt/credfile` |
 | `lib/drv/root` | What every application's binary shares: the command line (copied from `clubd_parse_args`), start checks, the open, the start run, the endpoint check, the serving line, exit codes; the `ports_lock_t` adapter over a lock file (`flock`); the console driver for `io.line` (a line delivered "again" is dropped: it was printed or lost with the process) | 900 | args, start, lock, console, main loop | loop, socket, https, blobs, secrets, evhost, `lib/io/posix_*` |
@@ -177,7 +179,7 @@ replaces (`inventory.md` section 9 for libraries). Every module stays under 2,00
 |---|---|---|---|---|
 | `lib/fmt/httproute` | Copy of `systems/club/root/route`'s rules over a table instead of constants: origin, `httproute_match` (path and method against endpoint rows), the method codes, the bare answers and their bytes (`Allow` from a row's methods, `Connection: close`), the answer head for a body | 300 | origin, match, write | `lib/fmt/httpsrv` |
 | `lib/fmt/mcpwrap` | The two passes through `mcp_handle` (D8): `mcpwrap_route`, `mcpwrap_answer`, the server view type | 450 | route, answer, request | `lib/fmt/mcp`, `lib/fmt/jdom`, `lib/fmt/jw` |
-| `lib/fmt/cred` | Credential templates (literal, secret, captured, group, HMAC-SHA256, base64, base64url, hex-decode, truncate, JSON string, percent) and capture rules (JSON field, exact name, unescaped, once) | 1,200 | template, encode, fill, capture, check | `lib/fmt/hmac`, `lib/fmt/pct`, `lib/fmt/jpull` |
+| `lib/fmt/cred` | Credential templates (literal, secret, captured, group, HMAC-SHA256, base64, base64url, hex-decode, upper hex, truncate, JSON string, percent) with per-output limits and the spans of secret material, capture rules (secret fields: exact name, unescaped, once; plain fields: numbers and texts within bounds) | 1,300 (T538 wrote about 980 code lines; plain fields about 200, spans and limits about 100, the writer's `open` about the same as the read-back it replaces) | template, encode, fill, capture, plain, writer, check | `lib/fmt/hmac`, `lib/fmt/pct`, `lib/fmt/jpull`, `lib/fmt/jutf8` |
 | `lib/fmt/credfile` | Copy of `app/src/credentials.c`'s parser with today's limits and texts, prefix `credfile_` | 300 | parse, texts | `lib/base/core` |
 | `lib/fmt/keyset` | Copy of `systems/club/access/keywire` (key records, the JWKS parse and build, `find`, `issuer_host`, `kid_ok`), prefix `keyset_`; used by the edge (`find`, `kid_ok`) and by `signin.fetch` (the request host and the document) | 550 | keys, parse, build | `lib/fmt/jpull`, `lib/fmt/claims` |
 
@@ -201,17 +203,30 @@ Each is a catalog directory with its lock file and lock test. A library name equ
 that lists it: Front's subsystems are `mcp`, `access` and `notify` (ruling P), and every library here is listed by
 `mcp` or by a tool subsystem of another system.
 
-| Library | Entries | Lines |
+One form for every library `<L>`, the one T531 used for `http`:
+
+| Item | Form |
+|---|---|
+| Directory | `lib/mod/<L>/catalog`, one catalog in it (`tools/evlock.py`) |
+| Header | `<L>_catalog.h`: the enum constants (sizes, maxima, value codes, every array length), the structs, a `_Static_assert` on each size, `extern const ev_entry <L>_<word>_entry;` per entry and `extern const ev_catalog <L>_library;` |
+| Source | `<L>_catalog.c`: `static const ev_field <L>_<word>_fields[]` with one designated-initializer row per leaf member in struct order (`.name` the member path, dotted when nested, `.offset = offsetof(<struct>, <path>)`, `.count` 1 or the array's enum constant, `.role`, and `.bounded = true, .low, .high` where section 3 gives a range); entries sharing a fixed part share one array; `const ev_entry <L>_<word>_entry` with `.border = EV_EXTERNAL`, `.use = EV_CONSUMED`, `.fixed_bytes = sizeof(<struct>)`, `.field_count = sizeof <array> / sizeof <array>[0]`, `.tail = EV_TAIL_TEXT` and `.tail_max_bytes` from the header for a tail; `static const ev_entry *const <L>_entries[]` in section 3's index order; `const ev_catalog <L>_library = {.name = "<L>", .scope = EV_SCOPE_LIBRARY, ...}` |
+| Counts | every count `tools/evlock.py` reads (`.count`, an array length in a struct, `.tail_max_bytes`, `.low`, `.high`) is a literal or an enum constant of a header the source includes, since the tool evaluates nothing else; section 3 names them (`HTTP_SEND_RESERVED_BYTES` and so on) |
+| Lock | `<L>.lock` next to the header, written by `evcat_lock_write` and checked by `tools/evlock.py check`; embedded for the lock test by `c_embed(name = "<L>_lock", src = "<L>.lock", symbol = "<L>_lock", max_bytes = 65536)` |
+| Tests | `tests/<L>_lock_test.c` (the embedded lock equals `evcat_lock_write`'s text), `tests/<L>_rows_test.c` (`evcat_entry_check` of every entry, the rows against the structs), `tests/<L>_payload_test.c` (`evcat_layout` and `evcat_values` on a full, an empty and a one-off payload of each entry) |
+| Kinds | none: a library catalog defines no kind numbers and no kind constants. A subsystem catalog that lists the library gives each entry a kind of its own scope; a generic module names a library entry through a slot of its descriptor (named, relocated per instance, or open and bound by the application, `runtime.md` 6.1), a driver gets its kind numbers from the root's bindings (section 4.12) |
+| Order | entries are appended, never moved or removed (`entry-reordered`, `entry-removed`); a range only widens (`tools/evlock.py grows`) |
+
+| Library | Entries, in index order | Lines |
 |---|---|---|
 | `clock` | `clock.tick` (ruling G10's name, as `port.md` uses it) | 60 |
 | `io` | `io.line`, `io.blob_part`, `io.blob_close`, `io.blob_stored` | 160 |
-| `http` | `http.received`, `http.refused`, `http.send`, `http.closed`; the nested `caller_check` | 220 |
+| `http` | `http.received`, `http.refused`, `http.closed`, `http.send`; the nested `caller_check` | 220 |
 | `call` | `call.request_1` to `call.request_16`, `call.asked`, `call.reply`; the nested `call_ticket`, `call_address` | 350 |
 | `declare` | `declare.row` | 80 |
 | `endpoints` | `endpoints.verdict`; the table's state types | 120 |
 | `caller` | `caller.ask`, `caller.known`, `caller.gone`, `caller.refused`; the directory's state type | 200 |
 | `mcpserve` | `mcpserve.pending`, `mcpserve.resumed`; the pending table's state type | 150 |
-| `signin` | `signin.issuer`, `signin.keys_wanted`, `signin.fetch_now`, `signin.keys_fetched`, `signin.fetch_status`; the key record, store and pacing state types | 240 |
+| `signin` | `signin.issuer`, `signin.keys_wanted`, `signin.fetch_now`, `signin.fetch_status`, `signin.keys_fetched`; the state types `signin_store` (`signin.keys`: the issuer and a `keyset_store_t` of `lib/fmt/keyset`, whose records are `keyset_key_t`) and `signin_pace` | 240 |
 | `outcall` | `outcall.want`, `outcall.go`, `outcall.result`, `outcall.done`, `outcall.request`, `outcall.answered` | 250 |
 
 State types that modules of another library read (the endpoint table, the directory, the pending table, the key
@@ -244,7 +259,7 @@ under `lib/mod/` (runtime.md 7.4).
 | `endpoints.table` | none (rows are read in place from the tail) | 0 |
 | `declare.rows` | `declare_scratch {unsigned char wire[32768];}` | 32,768 |
 | `call.unwrap_<n>` | none | 0 |
-| `signin.fetch` | `signin_fetch_scratch {_Alignas(16) unsigned char parse[8192];}`: `keyset`'s scratch (4,688) and a trial store (2,640) | 8,192 |
+| `signin.fetch` | `signin_fetch_scratch {_Alignas(16) unsigned char parse[8192];}`: the `keyset_session_t` that `keyset_parse` fills (2,640) and the arena it takes (4,688: a trial store of 2,640 and `keyset`'s scratch of 2,048, `KEYSET_SCRATCH_BYTES`) | 8,192 |
 | `signin.check` | `signin_scratch {char line[1024];}` | 1,024 |
 | `outcall.queue` | none | 0 |
 | an `ask` module (recommended) | `<subsystem>_ask_scratch {_Alignas(16) unsigned char arena[262144]; char text[4096];}` | 266,240 |
@@ -277,14 +292,59 @@ tools, 24 families, 192 actions), about 20 KB. The sample's union is therefore a
 
 ## 3. Event kinds
 
-Every struct is little-endian, fixed-width, explicitly padded, its size a multiple of 8 and at most 256. "Tail"
-gives the parts in field order and the most bytes; the fixed part plus the tail plus the 32-byte head is at most
-65,536. Borders: "ext" crosses a subsystem border, "int" stays inside it. All are library entries; a subsystem lists
-the ones it uses (section 7.1).
+Every entry follows the layout rules that are now code (`lib/rt/evcat/README.md` "Layout rules", `tools/evlock.py
+lint`): fixed-width integer and `char` fields only, each at an offset that is a multiple of its size; padding is
+explicit, as reserved fields (unsigned, always zero, never with a range); the fixed part is at most 256 bytes and a
+multiple of 8 when the entry has a tail (every fixed part here is a multiple of 8); at most one tail; a text tail is
+divided by `part` fields (`u8`, `u16` or `u32` scalars, filled in field order; no entry here has a records tail);
+nested fixed structs are flattened with dotted names (`check.verdict`, `ticket.conn`, `address.system`); the 32-byte
+head, the fixed part and the tail together are at most 65,536 bytes; no field holds the time of its record (S4).
+
+A library catalog holds external entries only (`EVCAT_BORDER` refuses an internal one), so every entry here is
+`EV_EXTERNAL`; whether a kind crosses a subsystem border is a matter of the wiring, given in the "Crosses" column
+("yes" when a driver or another subsystem emits or consumes it, "no" when every emitter and consumer is in one
+subsystem). Every entry is `EV_CONSUMED`: each has a handler, a fold or an outlet. A library catalog defines no kind
+numbers: a subsystem catalog that lists the library gives each entry its kind, and modules name the kinds through
+slots (section 2.5).
+
+"Ranges" gives every field's range (`.bounded`, `.low`, `.high`); a field it does not name has none, and reserved
+fields never have one. The value check refuses an out-of-range value at push and at emit; stored, routed and
+imported records get the layout check only (decision 47). Each catalog below was written as a scratch catalog source
+in the form of section 2.5 and passes `tools/evlock.py lint` and `check` (its lock written from the same source) and
+the rules of `evcat_entry_check` with no finding; the code blocks are those sources' headers without their include
+lines and `extern` declarations.
 
 ### 3.1 `http` (`lib/mod/http/catalog/http_catalog.h`)
 
 ```c
+enum {
+    HTTP_CALLER_CHECK_BYTES = 24, HTTP_RECEIVED_BYTES = 56, HTTP_REFUSED_BYTES = 48, HTTP_CLOSED_BYTES = 16,
+    HTTP_SEND_BYTES = 24
+};
+
+enum {
+    HTTP_PATH_MAX = 256, HTTP_KID_MAX = 128, HTTP_EMAIL_MAX = 254, HTTP_CLAIM_MAX = 254, HTTP_HEAD_PARTS_MAX = 3328,
+    HTTP_BODY_MAX = 61440, HTTP_RECEIVED_TAIL_MAX = 65448, HTTP_REFUSED_TAIL_MAX = 384, HTTP_SEND_TAIL_MAX = 65480,
+    HTTP_STATUS_MAX = 599
+};
+
+enum { HTTP_CLOSED_RESERVED_BYTES = 3, HTTP_SEND_RESERVED_BYTES = 3 };
+
+enum {
+    HTTP_VERDICT_MAX = 15, HTTP_VERDICT_CLASS_MAX = 4, HTTP_MODE_MAX = 2, HTTP_IDENTITY_MAX = 3, HTTP_TIMES_MAX = 3,
+    HTTP_VERB_MAX = 8
+};
+
+enum {
+    HTTP_REFUSED_FRAME = 1, HTTP_REFUSED_UNSYNCED = 2, HTTP_REFUSED_FORGED = 3, HTTP_REFUSED_ORIGIN = 4,
+    HTTP_REFUSED_ENDPOINT = 5
+};
+
+enum {
+    HTTP_CLOSED_SENT = 1, HTTP_CLOSED_SEND_FAILED = 2, HTTP_CLOSED_PEER_GONE = 3, HTTP_CLOSED_TIMEOUT = 4,
+    HTTP_CLOSED_UNKNOWN = 5
+};
+
 typedef struct {
     uint8_t present;
     uint8_t checked;
@@ -329,60 +389,156 @@ typedef struct {
 
 typedef struct {
     uint64_t conn;
-    uint32_t offset;
-    uint32_t total;
-    uint8_t last;
-    uint8_t reserved[7];
-} http_send;
+    uint32_t sent;
+    uint8_t reason;
+    uint8_t reserved[HTTP_CLOSED_RESERVED_BYTES];
+} http_closed;
 
 typedef struct {
     uint64_t conn;
-    uint32_t sent;
-    uint8_t reason;
-    uint8_t reserved[3];
-} http_closed;
+    uint32_t offset;
+    uint32_t total;
+    uint32_t bytes;
+    uint8_t last;
+    uint8_t reserved[HTTP_SEND_RESERVED_BYTES];
+} http_send;
 
-_Static_assert(sizeof(caller_check) == 24, "caller_check is 24 bytes");
-_Static_assert(sizeof(http_received) == 56, "http.received has a 56-byte fixed part");
-_Static_assert(sizeof(http_refused) == 48, "http.refused has a 48-byte fixed part");
-_Static_assert(sizeof(http_send) == 24, "http.send has a 24-byte fixed part");
-_Static_assert(sizeof(http_closed) == 16, "http.closed has a 16-byte fixed part");
+_Static_assert(sizeof(caller_check) == HTTP_CALLER_CHECK_BYTES, "caller_check is 24 bytes");
+_Static_assert(sizeof(http_received) == HTTP_RECEIVED_BYTES, "http_received is 56 bytes");
+_Static_assert(sizeof(http_refused) == HTTP_REFUSED_BYTES, "http_refused is 48 bytes");
+_Static_assert(sizeof(http_closed) == HTTP_CLOSED_BYTES, "http_closed is 16 bytes");
+_Static_assert(sizeof(http_send) == HTTP_SEND_BYTES, "http_send is 24 bytes");
 ```
 
-| Entry | Tail parts (most) | Border | From | To |
-|---|---|---|---|---|
-| `http.received` | `path` (256), `kid` (128), `email` (254, only on `OK`), `claim` (254, only in log mode when not `OK`), `version`, `method`, `name` (together 3,328), `body` (61,440); at most 65,448 | ext | socket driver (input of Front) | `http.route`, `mcpserve.serve`, `signin.check`; also an outlet of Front for the socket driver |
-| `http.refused` | `path` (256, reason `ENDPOINT` only), `kid` (128) | ext | socket driver (input) | `http.route`, `signin.check` |
-| `http.send` | the response bytes `[offset, offset + len)`; 65,480 | ext | `http.route`, `mcpserve.serve`, `mcpserve.reply` | socket driver (outlet) |
-| `http.closed` | none | ext | socket driver (input) | `mcpserve.serve` folds it (drops the pending call) |
+| Index | Entry | Tail parts (most) | Crosses | From | To |
+|---|---|---|---|---|---|
+| 0 | `http.received` | `path` (256), `kid` (128), `email` (254, only on `OK`), `claim` (254, only in log mode when not `OK`), `version`, `method`, `name` (each at most 3,328, together at most 3,328), `body` (61,440); at most 65,448 | yes | socket driver (input of Front) | `http.route`, `mcpserve.serve`, `signin.check`; also an outlet of Front for the socket driver |
+| 1 | `http.refused` | `path` (256, reason `ENDPOINT` only), `kid` (128); 384 | yes | socket driver (input) | `http.route`, `signin.check` |
+| 2 | `http.closed` | none | yes | socket driver (input) | `mcpserve.serve` folds it (drops the pending call) |
+| 3 | `http.send` | one part `bytes`: the response bytes `[offset, offset + bytes)`; 65,480 | yes | `http.route`, `mcpserve.serve`, `mcpserve.reply` | socket driver (outlet) |
+
+The order is the lock's: T531 wrote entries 0 to 2 in this order and `http.send` is appended as entry 3, so the
+three hashes already written stay (an entry is never moved, `entry-reordered`). `http.send`'s fixed part gives its
+tail its part: `bytes` (`u32`, 0 to 65,480), the length of this piece; `offset` is where the piece starts in the
+response and `total` the response's length when known (0 when not); `last` is 1 on the final piece. A response
+longer than 65,480 bytes is several `http.send` records of one `conn`, each with its own `bytes`.
+
+| Entry | Ranges |
+|---|---|
+| `http.received` | `check.present` 0..1, `check.checked` 0..1, `check.verdict` 0..15, `check.verdict_class` 0..4, `check.mode` 0..2, `check.identity` 0..3, `check.times` 0..3, `path_bytes` 0..256, `kid_bytes` 0..128, `email_bytes` 0..254, `claim_bytes` 0..254, `version_bytes`, `method_bytes`, `name_bytes` 0..3,328 each, `verb` 1..8, `body_bytes` 0..61,440; none: `conn`, `check.exp_utc`, `check.nbf_utc` |
+| `http.refused` | the seven `check.*` ranges above, `path_bytes` 0..256, `status` 0..599, `reason` 1..5, `kid_bytes` 0..128, `verb` 0..8; none: `conn`, `check.exp_utc`, `check.nbf_utc`, `head_bytes`, `body_bytes` |
+| `http.closed` | `reason` 1..5; none: `conn`, `sent` |
+| `http.send` | `bytes` 0..65,480, `last` 0..1; none: `conn`, `offset`, `total` |
 
 `caller_check`: `present` 1 when the token header was there; `checked` 0 when no check ran (no token, or no
-time), 1 when `tokencheck` ran; `verdict` and `verdict_class` are the copied `tokencheck` values, meaningful only
-when `checked` is 1; `mode` 0 none, 1 enforce, 2 log; `identity` 0 none, 1 email, 2 service reader, 3 other
-service, set only on `OK`. The field rows bound `checked` to 0..1, `mode` to 0..2 and `identity` to 0..3, so the
-value check refuses anything else at push. `http.refused.reason`: 1 frame (`status` is the framing status), 2
-unsynced (503), 3 forged (403), 4 origin (403), 5 `ENDPOINT` (no row matched path and method; `status` 0, `http.route` decides 404 or 405). `verb` is the request method as a code (`HTTPROUTE_POST` 1, `GET` 2, `HEAD` 3, `PUT` 4, `DELETE` 5, `OPTIONS` 6, `PATCH` 7, other 8); `path` is the request target up to `?`, its first 256 bytes (no row path is longer than 64, so a cut path matches none).
+time), 1 when `tokencheck` ran; `verdict` and `verdict_class` are the copied `tokencheck_verdict_t` (0 `OK` to 15
+`E_EMAIL`) and `tokencheck_class_t` (0 `PASS` to 4 `NO_EMAIL`), meaningful only when `checked` is 1; `mode` 0 none,
+1 enforce, 2 log; `identity` 0 none, 1 email, 2 service reader, 3 other service, set only on `OK`; `times` is
+`tokencheck_result_t.times`, the claims the token carried: bit 1 (`TOKENCHECK_HAS_EXP`) `exp` was present and is in
+`exp_utc`, bit 2 (`TOKENCHECK_HAS_NBF`) `nbf` was present and is in `nbf_utc`; a time whose bit is 0 is 0 and is
+not read (the access log prints no `exp_in` then). `http.refused.reason`: 1 frame (`status` is the framing status), 2
+unsynced (503), 3 forged (403), 4 origin (403), 5 `ENDPOINT` (no row matched path and method; `status` 0,
+`http.route` decides 404 or 405). `verb` is the request method as a code (`HTTPROUTE_POST` 1, `GET` 2, `HEAD` 3,
+`PUT` 4, `DELETE` 5, `OPTIONS` 6, `PATCH` 7, other 8; on `http.refused` 0 when the request line was not read);
+`path` is the request target up to `?`, its first 256 bytes (no row path is longer than 64, so a cut path matches
+none). `http.closed.reason`: 1 `SENT` (after the last part), 2 `SEND_FAILED`, 3 `PEER_GONE` (reset before the
+answer), 4 `TIMEOUT` (110 s of socket time with no `last`), 5 `UNKNOWN` (an `http.send` for a `conn` of this start
+with no slot, section 4.2); `sent` is the bytes written to the socket.
 
 The sizes add up: with both `email` and `claim` full the tail would be 256 + 128 + 254 + 254 + 3,328 + 61,440 =
 65,660, above the 65,448 the entry allows; the edge never writes both (one is for `OK`, the other for not `OK`), so
-the largest tail it writes is 256 + 128 + 254 + 3,328 + 61,440 = 65,406.
+the largest tail it writes is 256 + 128 + 254 + 3,328 + 61,440 = 65,406. The layout check sums the parts against
+the payload's length, never against a range, so a part range above its share is harmless.
 
 ### 3.2 `clock` and `io` (`lib/mod/clock/catalog/clock_catalog.h`, `lib/mod/io/catalog/io_catalog.h`)
 
-| Entry | Fixed part | Tail | Border | From | To |
-|---|---|---|---|---|---|
-| `clock.tick` | 8: `missed` u32, reserved u32 (the tick's time is its head's `time_us`, S4) | none | ext | clock part of `lib/drv/loop` (input of each system that declares it) | `mcpserve.reply`, `outcall.queue`, `signin.check` (limiter window), port.md's watchers |
-| `io.line` | 16: `starts` u64, `bytes` u16, `stream` u8 (1 out, 2 error), reserved [5] | the line without newline; 1,024 | ext | `signin.check`, any module that reports | console part of `lib/drv/root` (outlet) |
-| `io.blob_part` | 24: `starts` u64, `stream` u64, `index` u32, `bytes` u32 | bytes; 65,480 | int | a module | blob driver (outlet) |
-| `io.blob_close` | 32: `starts` u64, `stream` u64, `parts` u32, reserved u32, `bytes` u64 | none | int | the same module | blob driver (outlet) |
-| `io.blob_stored` | 56: `stream` u64, `bytes` u64, `system` u16, `source` u8 (1 driver, 2 parts), reserved [5], `hash` [32] | none | ext | blob driver (input) | the module that wrote the stream, and any fold that tracks blobs |
+```c
+enum { CLOCK_TICK_BYTES = 8 };
 
-`missed` counts ticks the clock coalesced while one was held (D22). A tick pushed with the wall clock unsynced has
-a step time `INT64_MIN`, and every module ignores it (G10).
+typedef struct {
+    uint32_t missed;
+    uint32_t reserved;
+} clock_tick;
+
+_Static_assert(sizeof(clock_tick) == CLOCK_TICK_BYTES, "clock_tick is 8 bytes");
+```
+
+```c
+enum { IO_LINE_BYTES = 16, IO_BLOB_PART_BYTES = 24, IO_BLOB_CLOSE_BYTES = 32, IO_BLOB_STORED_BYTES = 56 };
+
+enum { IO_LINE_MAX = 1024, IO_BLOB_PART_MAX = 65480, IO_HASH_BYTES = 32, IO_SYSTEM_MAX = 16 };
+
+enum { IO_LINE_RESERVED_BYTES = 5, IO_STORED_RESERVED_BYTES = 5 };
+
+enum { IO_STREAM_OUT = 1, IO_STREAM_ERROR = 2, IO_SOURCE_DRIVER = 1, IO_SOURCE_PARTS = 2 };
+
+typedef struct {
+    uint64_t starts;
+    uint16_t bytes;
+    uint8_t stream;
+    uint8_t reserved[IO_LINE_RESERVED_BYTES];
+} io_line;
+
+typedef struct {
+    uint64_t starts;
+    uint64_t stream;
+    uint32_t index;
+    uint32_t bytes;
+} io_blob_part;
+
+typedef struct {
+    uint64_t starts;
+    uint64_t stream;
+    uint32_t parts;
+    uint32_t reserved;
+    uint64_t bytes;
+} io_blob_close;
+
+typedef struct {
+    uint64_t stream;
+    uint64_t bytes;
+    uint16_t system;
+    uint8_t source;
+    uint8_t reserved[IO_STORED_RESERVED_BYTES];
+    uint8_t hash[IO_HASH_BYTES];
+} io_blob_stored;
+
+_Static_assert(sizeof(io_line) == IO_LINE_BYTES, "io_line is 16 bytes");
+_Static_assert(sizeof(io_blob_part) == IO_BLOB_PART_BYTES, "io_blob_part is 24 bytes");
+_Static_assert(sizeof(io_blob_close) == IO_BLOB_CLOSE_BYTES, "io_blob_close is 32 bytes");
+_Static_assert(sizeof(io_blob_stored) == IO_BLOB_STORED_BYTES, "io_blob_stored is 56 bytes");
+```
+
+| Index | Entry | Tail | Crosses | From | To |
+|---|---|---|---|---|---|
+| 0 | `clock.tick` | none | yes | clock part of `lib/drv/loop` (input of each system that declares it) | `mcpserve.reply`, `outcall.queue`, `signin.check` (limiter window), `signin.fetch`, `declare.rows`, port.md's watchers |
+| 0 | `io.line` | one part `bytes`: the line without newline; 1,024 | yes | `signin.check`, any module that reports | console part of `lib/drv/root` (outlet) |
+| 1 | `io.blob_part` | one part `bytes`; 65,480 | yes | a module | blob driver (outlet) |
+| 2 | `io.blob_close` | none | yes | the same module | blob driver (outlet) |
+| 3 | `io.blob_stored` | none | yes | blob driver (input) | the module that wrote the stream, and any fold that tracks blobs |
+
+| Entry | Ranges |
+|---|---|
+| `clock.tick` | none: `missed` |
+| `io.line` | `bytes` 0..1,024, `stream` 1..2 (1 out, 2 error); none: `starts` |
+| `io.blob_part` | `bytes` 1..65,480; none: `starts`, `stream`, `index` |
+| `io.blob_close` | none: `starts`, `stream`, `parts`, `bytes` |
+| `io.blob_stored` | `system` 1..16, `source` 1..2 (1 driver, 2 parts); none: `stream`, `bytes`, `hash` |
+
+`missed` counts ticks the clock coalesced while one was held (D22); the tick's time is its head's `time_us` (S4).
+A tick pushed with the wall clock unsynced has a step time `INT64_MIN`, and every module ignores it (G10).
 
 ### 3.3 `call` (`lib/mod/call/catalog/call_catalog.h`)
 
 ```c
+enum { CALL_ADDRESS_BYTES = 4, CALL_TICKET_BYTES = 16, CALL_REQUEST_BYTES = 32, CALL_REPLY_BYTES = 16 };
+
+enum {
+    CALL_ARGS_MAX = 65472, CALL_REPLY_MAX = 65488, CALL_SYSTEM_MAX = 16, CALL_SLOT_MAX = 5, CALL_TOOL_MAX = 159
+};
+
+enum { CALL_CALLER_PERSON = 1, CALL_CALLER_READER = 2, CALL_CALLER_LOGGED = 3 };
+
 typedef struct {
     uint16_t system;
     uint16_t slot;
@@ -411,28 +567,40 @@ typedef struct {
     uint32_t bytes;
 } call_reply;
 
-_Static_assert(sizeof(call_address) == 4, "call_address is 4 bytes");
-_Static_assert(sizeof(call_ticket) == 16, "call_ticket is 16 bytes");
-_Static_assert(sizeof(call_request) == 32, "call.request_<n> has a 32-byte fixed part");
-_Static_assert(sizeof(call_reply) == 16, "call.reply has a 16-byte fixed part");
+_Static_assert(sizeof(call_address) == CALL_ADDRESS_BYTES, "call_address is 4 bytes");
+_Static_assert(sizeof(call_ticket) == CALL_TICKET_BYTES, "call_ticket is 16 bytes");
+_Static_assert(sizeof(call_request) == CALL_REQUEST_BYTES, "call_request is 32 bytes");
+_Static_assert(sizeof(call_reply) == CALL_REPLY_BYTES, "call_reply is 16 bytes");
 ```
 
-| Entry | Tail | Border | From | To |
-|---|---|---|---|---|
-| `call.request_<n>`, n = 1..16 | the arguments object (`json_write` of `strip_action`'s object); 65,472 | ext | `mcpserve.serve` (open slot `n - 1`) | system `n` by one route; `call.unwrap_<n>` of each subsystem there |
-| `call.asked` | fixed part `call_request`, as the envelope; the arguments; 65,472 | int | `call.unwrap_<n>`, one entry per subsystem that answers tools (ruling N6) | the subsystem's `ask` modules |
-| `call.reply` | rows (section 4.6); 65,488 | ext | a view | Front's `call.reply` kind, many to one; `mcpserve.reply` |
+| Index | Entry | Tail | Crosses | From | To |
+|---|---|---|---|---|---|
+| 0 to 15 | `call.request_<n>`, n = 1..16 (index `n - 1`) | one part `args_bytes`: the arguments object (`json_write` of `strip_action`'s object); 65,472 | yes | `mcpserve.serve` (open slot `n - 1`) | system `n` by one route; `call.unwrap_<n>` of each subsystem there |
+| 16 | `call.asked` | fixed part `call_request`, as the envelope; one part `args_bytes`, the arguments; 65,472 | no | `call.unwrap_<n>`, one entry per subsystem that answers tools (ruling N6) | the subsystem's `ask` modules |
+| 17 | `call.reply` | one part `bytes`: rows (section 4.6); 65,488 | yes | a view | Front's `call.reply` kind, many to one; `mcpserve.reply` |
 
-`call_ticket.caller`: 1 a person (the directory's person in `person`), 2 the service reader (`person` is the service
-person, 0 when the server row has no directory), 3 a caller admitted in log mode (as 1). `tool` is the tool's index
-in its subsystem's table. The ticket is copied unchanged into the typed request and the closing `answered`.
-`call.asked` is the envelope re-emitted byte for byte (port H2). No entry holds the admission time: it is the
-`time_us` of every event of the call's chain (D32). `call.unwrap_<n>` checks `args_bytes` against the tail it was
-given before it copies (D31).
+| Entry | Ranges |
+|---|---|
+| `call.request_<n>`, `call.asked` | `ticket.tool` 0..159, `ticket.caller` 1..3, `address.system` 1..16, `address.slot` 1..5, `args_bytes` 0..65,472; none: `ticket.conn`, `ticket.person`, `starts` |
+| `call.reply` | `is_error` 0..1, `overflow` 0..1, `bytes` 0..65,488; none: `conn`, `rows` |
+
+The seventeen entries with the fixed part `call_request` share one field array. `call_ticket.caller`: 1 a person
+(the directory's person in `person`), 2 the service reader (`person` is the service person, 0 when the server row
+has no directory), 3 a caller admitted in log mode (as 1). `tool` is the tool's index in its subsystem's table (at
+most 160 tools, D7). `address` is D4's (`system` the system number, `slot` the subsystem's slot 1 to 5). The ticket
+is copied unchanged into the typed request and the closing `answered`. `call.asked` is the envelope re-emitted byte
+for byte (port H2). No entry holds the admission time: it is the `time_us` of every event of the call's chain (D32).
+`call.unwrap_<n>` checks `args_bytes` against the tail it was given before it copies (D31).
 
 ### 3.4 `declare` and `endpoints`
 
+`lib/mod/declare/catalog/declare_catalog.h` (includes the `call` catalog header for `call_address`):
+
 ```c
+enum { DECLARE_ROW_BYTES = 48, DECLARE_WIRE_MAX = 32768, DECLARE_HASH_BYTES = 32, DECLARE_ROW_MAX = 191 };
+
+enum { DECLARE_TOOL = 1, DECLARE_FAMILY = 2, DECLARE_ACTION = 3, DECLARE_SERVER = 4, DECLARE_ENDPOINT = 5 };
+
 typedef struct {
     call_address address;
     uint8_t row_kind;
@@ -440,8 +608,21 @@ typedef struct {
     uint16_t row;
     uint32_t wire_bytes;
     uint32_t reserved_wire;
-    uint8_t hash[32];
+    uint8_t hash[DECLARE_HASH_BYTES];
 } declare_row;
+
+_Static_assert(sizeof(declare_row) == DECLARE_ROW_BYTES, "declare_row is 48 bytes");
+```
+
+`lib/mod/endpoints/catalog/endpoints_catalog.h` (includes the `call` and `declare` catalog headers):
+
+```c
+enum { ENDPOINTS_VERDICT_BYTES = 48, ENDPOINTS_HASH_BYTES = 32 };
+
+enum {
+    ENDPOINTS_ACCEPTED = 1, ENDPOINTS_NOT_FRONT = 2, ENDPOINTS_SECOND_SERVER = 3, ENDPOINTS_NAME_TAKEN = 4,
+    ENDPOINTS_FULL = 5, ENDPOINTS_MALFORMED = 6
+};
 
 typedef struct {
     call_address address;
@@ -450,23 +631,29 @@ typedef struct {
     uint16_t row;
     uint32_t generation;
     uint32_t reserved;
-    uint8_t hash[32];
+    uint8_t hash[ENDPOINTS_HASH_BYTES];
 } endpoints_verdict;
 
-_Static_assert(sizeof(declare_row) == 48, "declare.row has a 48-byte fixed part");
-_Static_assert(sizeof(endpoints_verdict) == 48, "endpoints.verdict has a 48-byte fixed part");
+_Static_assert(sizeof(endpoints_verdict) == ENDPOINTS_VERDICT_BYTES, "endpoints_verdict is 48 bytes");
 ```
 
-| Entry | Tail | Border | From | To |
-|---|---|---|---|---|
-| `declare.row` | the row's wire form (section 4.7); 32,768 | ext | `declare.rows` | Front's `declare.row` kind, many to one; `endpoints.table` |
-| `endpoints.verdict` | none | ext | `endpoints.table` | every system with a `declare.rows` instance, one route each; `declare.rows` folds those of its own address |
+| Index | Entry | Tail | Crosses | From | To |
+|---|---|---|---|---|---|
+| 0 | `declare.row` | one part `wire_bytes`: the row's wire form (section 4.7); 32,768 | yes | `declare.rows` | Front's `declare.row` kind, many to one; `endpoints.table` |
+| 0 | `endpoints.verdict` | none | yes | `endpoints.table` | every system with a `declare.rows` instance, one route each; `declare.rows` folds those of its own address |
 
-Row kinds: `TOOL` 1, `FAMILY` 2, `ACTION` 3, `SERVER` 4, `ENDPOINT` 5. A row is (address, kind, index); tables only
-grow, and a retired row keeps its index with an empty name (as `registry.c`). Verdicts: `ACCEPTED` 1, `NOT_FRONT` 2
-(a family, action, server or endpoint row from any address but Front's table), `SECOND_SERVER` 3, `NAME_TAKEN` 4 (a
-tool name another address holds, or an endpoint path another row holds), `FULL` 5, `MALFORMED` 6 (the wire, a
-`famvalid.c` rule, or an endpoint rule below). `generation` counts accepted changes.
+| Entry | Ranges |
+|---|---|
+| `declare.row` | `address.system` 1..16, `address.slot` 1..5, `row_kind` 1..5, `row` 0..191, `wire_bytes` 0..32,768; none: `hash` |
+| `endpoints.verdict` | `address.system` 1..16, `address.slot` 1..5, `row_kind` 1..5, `verdict` 1..6, `row` 0..191; none: `generation`, `hash` |
+
+Row kinds: `TOOL` 1, `FAMILY` 2, `ACTION` 3, `SERVER` 4, `ENDPOINT` 5. A row is (address, kind, index); the index
+is below the largest table (192 actions), and tables only grow, and a retired row keeps its index with an empty
+name (as `registry.c`). An empty or malformed wire is not refused by a range: `endpoints.table` answers it
+`MALFORMED`. Verdicts: `ACCEPTED` 1, `NOT_FRONT` 2 (a family, action, server or endpoint row from any address but
+Front's table), `SECOND_SERVER` 3, `NAME_TAKEN` 4 (a tool name another address holds, or an endpoint path another
+row holds), `FULL` 5, `MALFORMED` 6 (the wire, a `famvalid.c` rule, or an endpoint rule below). `generation` counts
+accepted changes.
 
 An endpoint row's wire form (section 4.7) holds the path and three bytes: `verbs` (a bit per method code of 3.1,
 `1 << (code - 1)`; `/mcp` has only `POST`), `serve` (1 MCP; no other value is defined) and the row order. Rules
@@ -477,22 +664,82 @@ path_bytes; uint8_t verbs; uint8_t serve; uint8_t accepted; uint32_t reserved;}`
 `uint8_t endpoint_count`, next to the tool, family, action and server arrays. Every reader checks `endpoint_count`
 and `path_bytes` against their arrays (D31).
 
-### 3.5 `caller`
+### 3.5 `caller` (`lib/mod/caller/catalog/caller_catalog.h`)
 
-| Entry | Fixed part | Tail | Border | From | To |
+```c
+enum { CALLER_ASK_BYTES = 16, CALLER_KNOWN_BYTES = 16, CALLER_GONE_BYTES = 8, CALLER_REFUSED_BYTES = 16 };
+
+enum { CALLER_EMAIL_MAX = 254, CALLER_NAME_MAX = 64, CALLER_ASK_TAIL_MAX = 318 };
+
+enum { CALLER_ASK_RESERVED_BYTES = 3, CALLER_REFUSED_RESERVED_BYTES = 5 };
+
+enum { CALLER_BAD_EMAIL = 1, CALLER_FULL = 2, CALLER_NOT_ADDED = 3 };
+
+typedef struct {
+    uint64_t conn;
+    uint16_t email_bytes;
+    uint16_t name_bytes;
+    uint8_t reader;
+    uint8_t reserved[CALLER_ASK_RESERVED_BYTES];
+} caller_ask;
+
+typedef struct {
+    uint64_t conn;
+    uint32_t person;
+    uint16_t email_bytes;
+    uint16_t reserved;
+} caller_known;
+
+typedef struct {
+    uint32_t person;
+    uint32_t reserved;
+} caller_gone;
+
+typedef struct {
+    uint64_t conn;
+    uint16_t email_bytes;
+    uint8_t reason;
+    uint8_t reserved[CALLER_REFUSED_RESERVED_BYTES];
+} caller_refused;
+
+_Static_assert(sizeof(caller_ask) == CALLER_ASK_BYTES, "caller_ask is 16 bytes");
+_Static_assert(sizeof(caller_known) == CALLER_KNOWN_BYTES, "caller_known is 16 bytes");
+_Static_assert(sizeof(caller_gone) == CALLER_GONE_BYTES, "caller_gone is 8 bytes");
+_Static_assert(sizeof(caller_refused) == CALLER_REFUSED_BYTES, "caller_refused is 16 bytes");
+```
+
+| Index | Entry | Tail | Crosses | From | To |
 |---|---|---|---|---|---|
-| `caller.ask` | 16: `conn` u64, `email_bytes` u16, `name_bytes` u16, `reader` u8, reserved [3] | email (254), then the name `caller.c` computes: the email's local part, or `Invoice reader` for the reader client (64) | ext | `mcpserve.serve` | the directory system |
-| `caller.known` | 16: `conn` u64 (0 when not an answer), `person` u32, `email_bytes` u16, reserved u16 | email; 254 | ext | the directory system: on every add and email change, for every person with an email after every start (N7), and as the answer to an ask (with the holder when the email was already held) | `caller.directory` folds; `mcpserve.serve` resumes |
-| `caller.gone` | 8: `person` u32, reserved u32 | none | ext | the directory system, when an email is cleared or its person removed | `caller.directory` |
-| `caller.refused` | 16: `conn` u64, `reason` u8 (1 bad email, 2 full, 3 not added), reserved u8, `email_bytes` u16, reserved u32 | email; 254 | ext | the directory system | `mcpserve.serve` answers every call parked on that email |
+| 0 | `caller.ask` | parts `email_bytes` (254), then `name_bytes`: the name `caller.c` computes, the email's local part or `Invoice reader` for the reader client (64); 318 | yes | `mcpserve.serve` | the directory system |
+| 1 | `caller.known` | one part `email_bytes`; 254 | yes | the directory system: on every add and email change, for every person with an email after every start (N7), and as the answer to an ask (with the holder when the email was already held) | `caller.directory` folds; `mcpserve.serve` resumes |
+| 2 | `caller.gone` | none | yes | the directory system, when an email is cleared or its person removed | `caller.directory` |
+| 3 | `caller.refused` | one part `email_bytes`; 254 | yes | the directory system | `mcpserve.serve` answers every call parked on that email |
+
+| Entry | Ranges |
+|---|---|
+| `caller.ask` | `email_bytes` 0..254, `name_bytes` 0..64, `reader` 0..1; none: `conn` |
+| `caller.known` | `email_bytes` 0..254; none: `conn` (0 when not an answer), `person` |
+| `caller.gone` | none: `person` |
+| `caller.refused` | `email_bytes` 0..254, `reason` 1..3 (1 bad email, 2 full, 3 not added); none: `conn` |
 
 `caller.emails` holds at most 256 entries of `{person u32, email_bytes u16, email char[64]}`: the directory's
 emails are `people`'s, at most 64 bytes; a longer sign-in email is never known and its ask is refused by `people`
 as a bad email. A `caller.known` at the cap replaces nothing and is counted (D31).
 
-### 3.6 `mcpserve`
+### 3.6 `mcpserve` (`lib/mod/mcpserve/catalog/mcpserve_catalog.h`)
 
 ```c
+enum { MCPSERVE_PENDING_BYTES = 40, MCPSERVE_RESUMED_BYTES = 16, MCPSERVE_PENDING_TAIL_MAX = 65464 };
+
+enum {
+    MCPSERVE_ID_MAX = 256, MCPSERVE_HEAD_PARTS_MAX = 3328, MCPSERVE_EMAIL_MAX = 254, MCPSERVE_FAMILY_MAX = 23,
+    MCPSERVE_ACTION_MAX = 191, MCPSERVE_TOOL_MAX = 159
+};
+
+enum { MCPSERVE_SENT = 1, MCPSERVE_PARKED = 2, MCPSERVE_RESUMED_SENT = 1, MCPSERVE_RESUMED_REFUSED = 2 };
+
+enum { MCPSERVE_RESUMED_RESERVED_BYTES = 3 };
+
 typedef struct {
     uint64_t conn;
     int64_t due_us;
@@ -514,15 +761,24 @@ typedef struct {
     uint64_t conn;
     uint32_t person;
     uint8_t outcome;
-    uint8_t reserved[3];
+    uint8_t reserved[MCPSERVE_RESUMED_RESERVED_BYTES];
 } mcpserve_resumed;
+
+_Static_assert(sizeof(mcpserve_pending) == MCPSERVE_PENDING_BYTES, "mcpserve_pending is 40 bytes");
+_Static_assert(sizeof(mcpserve_resumed) == MCPSERVE_RESUMED_BYTES, "mcpserve_resumed is 16 bytes");
 ```
 
-| Entry | Tail | Border | From | To |
-|---|---|---|---|---|
-| `mcpserve.pending` (40 bytes, emitted right after the envelope it describes, so its `seq` minus 1 is the envelope's `seq`) | `id` (256), `version`, `method`, `name` (3,328), `email` (254, parked only), `args` (parked only); 65,464 | int | `mcpserve.serve` when it sends (`state` 1) or parks (`state` 2) a call | folded into `mcpserve.calls` |
-| `mcpserve.resumed` (16 bytes) | none | int | `mcpserve.serve` when a parked call is sent (`outcome` 1) or answered with a refusal (2) | folded |
+| Index | Entry | Tail | Crosses | From | To |
+|---|---|---|---|---|---|
+| 0 | `mcpserve.pending` (emitted right after the envelope it describes, so its `seq` minus 1 is the envelope's `seq`) | parts `id` (256), `version`, `method`, `name` (each at most 3,328), `email` (254, parked only), `args` (parked only); 65,464 | no | `mcpserve.serve` when it sends (`state` 1) or parks (`state` 2) a call | folded into `mcpserve.calls` |
+| 1 | `mcpserve.resumed` | none | no | `mcpserve.serve` when a parked call is sent (`outcome` 1) or answered with a refusal (2) | folded |
 
+| Entry | Ranges |
+|---|---|
+| `mcpserve.pending` | `family` 0..23, `action` 0..191, `tool` 0..159, `state` 1..2, `reader` 0..1, `id_bytes` 0..256, `version_bytes`, `method_bytes`, `name_bytes` 0..3,328 each, `email_bytes` 0..254, `args_bytes` 0..65,464; none: `conn`, `due_us` |
+| `mcpserve.resumed` | `outcome` 1..2; none: `conn`, `person` |
+
+`family`, `action` and `tool` are indexes into `endpoints.rows` (24 families, 192 actions, 160 tools, D7).
 `mcpserve.serve` checks every tail before it emits: a call whose id, headers, email and arguments would not fit
 `mcpserve.pending`, or whose arguments would not fit the envelope, gets today's internal-failure answer. This can
 happen only when `json_write` writes the arguments longer than the client did inside a body of at most 61,440
@@ -534,34 +790,120 @@ for its `conn`, or `http.closed` for it, or `rt.started`. The fold also keeps ea
 (runtime.md decision 9: records committed by one handler call are numbered in commit order) and marks the call
 refused when Front stores an `rt.step_refused` whose `origin_seq` is that `seq` (port H14).
 
-### 3.7 `signin`
+### 3.7 `signin` (`lib/mod/signin/catalog/signin_catalog.h`)
 
-| Entry | Fixed part | Tail | Border | From | To |
+```c
+enum {
+    SIGNIN_ISSUER_BYTES = 8, SIGNIN_KEYS_WANTED_BYTES = 8, SIGNIN_FETCH_NOW_BYTES = 8,
+    SIGNIN_FETCH_STATUS_BYTES = 16, SIGNIN_KEYS_FETCHED_BYTES = 8
+};
+
+enum {
+    SIGNIN_HOST_MAX = 253, SIGNIN_KEYS_MAX = 2624, SIGNIN_KEYS_FETCHED_TAIL_MAX = 2877, SIGNIN_KEY_COUNT_MAX = 4,
+    SIGNIN_STATUS_MAX = 599, SIGNIN_RETRY_AFTER_MAX = 3600, SIGNIN_OUTCOME_MAX = 10
+};
+
+enum { SIGNIN_ISSUER_RESERVED_BYTES = 6, SIGNIN_REASON_RESERVED_BYTES = 7 };
+
+enum { SIGNIN_SCHEDULE = 1, SIGNIN_START = 2, SIGNIN_UNKNOWN_KEY = 3, SIGNIN_NO_KEYS = 4, SIGNIN_MANUAL = 5 };
+
+enum { SIGNIN_STARTED = 1, SIGNIN_ENDED = 2 };
+
+typedef struct {
+    uint16_t host_bytes;
+    uint8_t reserved[SIGNIN_ISSUER_RESERVED_BYTES];
+} signin_issuer;
+
+typedef struct {
+    uint8_t reason;
+    uint8_t reserved[SIGNIN_REASON_RESERVED_BYTES];
+} signin_keys_wanted;
+
+typedef struct {
+    uint8_t reason;
+    uint8_t reserved[SIGNIN_REASON_RESERVED_BYTES];
+} signin_fetch_now;
+
+typedef struct {
+    uint32_t call;
+    uint8_t phase;
+    uint8_t reason;
+    uint8_t outcome;
+    uint8_t keys;
+    uint8_t skipped;
+    uint8_t dropped;
+    uint16_t http_status;
+    uint32_t retry_after_s;
+} signin_fetch_status;
+
+typedef struct {
+    uint16_t issuer_bytes;
+    uint16_t reserved;
+    uint32_t keys_bytes;
+} signin_keys_fetched;
+
+_Static_assert(sizeof(signin_issuer) == SIGNIN_ISSUER_BYTES, "signin_issuer is 8 bytes");
+_Static_assert(sizeof(signin_keys_wanted) == SIGNIN_KEYS_WANTED_BYTES, "signin_keys_wanted is 8 bytes");
+_Static_assert(sizeof(signin_fetch_now) == SIGNIN_FETCH_NOW_BYTES, "signin_fetch_now is 8 bytes");
+_Static_assert(sizeof(signin_fetch_status) == SIGNIN_FETCH_STATUS_BYTES, "signin_fetch_status is 16 bytes");
+_Static_assert(sizeof(signin_keys_fetched) == SIGNIN_KEYS_FETCHED_BYTES, "signin_keys_fetched is 8 bytes");
+```
+
+| Index | Entry | Tail | Crosses | From | To |
 |---|---|---|---|---|---|
-| `signin.issuer` | 8: `host_bytes` u16, reserved [6] | the issuer's host (253), as `keyset_issuer_host` takes it from `ACCESS_ISSUER` | ext | the root, after every open (input of Front) | `signin.fetch` folds it and starts a fetch |
-| `signin.keys_wanted` | 8: `reason` u8 (3 kid unknown, 4 no keys; today's `keysync` numbers), reserved [7] | none | int | `signin.check` | `signin.fetch` |
-| `signin.fetch_now` | 8: `reason` u8 (5 manual), reserved [7] | none | ext | `port.md`'s Outside on `sync.run` for the key fetch (it replaces `sync.requested` for this use) | `signin.fetch` folds `asked` |
-| `signin.fetch_status` | 16: `call` u32, `phase` u8 (1 started, 2 ended), `reason` u8, `outcome` u8 (the `outcall` outcome), `keys` u8, `skipped` u8, `dropped` u8, `http_status` u16, `retry_after_s` u32 | none | ext | `signin.fetch` | `signin.fetch` folds `signin.pace`; routed Front to Outside for `port.md`'s status copy (port H10) |
-| `signin.keys_fetched` | 8: `issuer_bytes` u16, reserved u16, `keys_bytes` u32 | two text parts: the issuer host (253), then the keys, a multiple of 656 bytes, each today's `keywire_key_t` layout read with `memcpy` (at most 4); 2,877 | int | `signin.fetch` | `signin.check` folds `signin.keys` |
+| 0 | `signin.issuer` | one part `host_bytes`: the issuer's host, as `keyset_issuer_host` takes it from `ACCESS_ISSUER`; 253 | yes | the root, after every open (input of Front) | `signin.fetch` folds it and starts a fetch |
+| 1 | `signin.keys_wanted` | none | no | `signin.check` | `signin.fetch` |
+| 2 | `signin.fetch_now` | none | yes | `port.md`'s Outside on `sync.run` for the key fetch (it replaces `sync.requested` for this use) | `signin.fetch` folds `asked` |
+| 3 | `signin.fetch_status` | none | yes | `signin.fetch` | `signin.fetch` folds `signin.pace`; routed Front to Outside for `port.md`'s status copy (port H10) |
+| 4 | `signin.keys_fetched` | parts `issuer_bytes` (the issuer host, 253), then `keys_bytes` (the keys: a multiple of 656 bytes, each a `keyset_key_t` record read with `memcpy`, at most 4, 2,624); 2,877 | no | `signin.fetch` | `signin.check` folds `signin.keys` |
+
+| Entry | Ranges |
+|---|---|
+| `signin.issuer` | `host_bytes` 0..253 |
+| `signin.keys_wanted` | `reason` 3..4 (3 kid unknown, 4 no keys; today's `keysync` numbers) |
+| `signin.fetch_now` | `reason` 5..5 (manual) |
+| `signin.fetch_status` | `phase` 1..2 (1 started, 2 ended), `reason` 1..5 (`keysync`'s `SCHEDULE` 1, `START` 2, `UNKNOWN_KEY` 3, `NO_KEYS` 4, `MANUAL` 5), `outcome` 0..10 (the `outcall` outcome), `keys` 0..4, `http_status` 0..599, `retry_after_s` 0..3,600; none: `call`, `skipped`, `dropped` (they saturate at 255) |
+| `signin.keys_fetched` | `issuer_bytes` 0..253, `keys_bytes` 0..2,624 |
 
 No entry holds a time (S4): a fetch started and ended at its `signin.fetch_status` records' head times; the keys
 were fetched at the head time of `signin.keys_fetched`; Outside's copy reads the times from the heads, as
 `port.md` 2.1 does. A tail of records and a text part in one entry is not a form `runtime.md` 3.2 allows, so the
 keys are the second text part; `signin.check` refuses a part that is not a multiple of 656, holds more than 4, or
-names an issuer other than the one `signin.issuer` set. The fuzz target `signin_keys_fetched_fuzz` covers the fold
+names an issuer other than the one `signin.issuer` set, and `keyset_find` never matches a record whose `kid_len` or
+`key.n_len` is out of bounds (`lib/fmt/keyset` README). The fuzz target `signin_keys_fetched_fuzz` covers the fold
 (m7).
 
-### 3.8 `outcall`
+### 3.8 `outcall` (`lib/mod/outcall/catalog/outcall_catalog.h`)
 
 ```c
+enum {
+    OUTCALL_WANT_BYTES = 72, OUTCALL_GO_BYTES = 96, OUTCALL_RESULT_BYTES = 72, OUTCALL_DONE_BYTES = 72,
+    OUTCALL_REQUEST_BYTES = 64, OUTCALL_ANSWERED_BYTES = 104
+};
+
+enum {
+    OUTCALL_ARG_BYTES = 56, OUTCALL_DONE_ARG_BYTES = 48, OUTCALL_HASH_BYTES = 32, OUTCALL_TAIL_MAX = 65440,
+    OUTCALL_ANSWERED_TAIL_MAX = 65400, OUTCALL_METHOD_MAX = 16, OUTCALL_HOST_MAX = 253,
+    OUTCALL_ANSWER_MAX = 1048576, OUTCALL_BUDGET_MAX_MS = 15000, OUTCALL_ATTEMPTS_MAX = 8, OUTCALL_STATUS_MAX = 599,
+    OUTCALL_RETRY_AFTER_MAX = 3600, OUTCALL_CAPTURED_MAX = 4, OUTCALL_PLAIN_MAX = 4, OUTCALL_PLAIN_TEXT_MAX = 256,
+    OUTCALL_PLAIN_STATE_MAX = 3
+};
+
+enum { OUTCALL_OUTCOME_MAX = 10, OUTCALL_DRIVER_OUTCOME_MAX = 9 };
+
+enum {
+    OUTCALL_WANT_RESERVED_BYTES = 3, OUTCALL_GO_RESERVED_BYTES = 3, OUTCALL_RESULT_RESERVED_BYTES = 4,
+    OUTCALL_REQUEST_RESERVED_BYTES = 7, OUTCALL_ANSWERED_RESERVED_BYTES = 2
+};
+
 typedef struct {
     uint32_t call;
     uint16_t service;
-    uint16_t op;
+    uint16_t operation;
     uint32_t budget_ms;
     uint8_t attempts_max;
-    uint8_t reserved[3];
-    uint8_t arg[56];
+    uint8_t reserved[OUTCALL_WANT_RESERVED_BYTES];
+    uint8_t arg[OUTCALL_ARG_BYTES];
 } outcall_want;
 
 typedef struct {
@@ -570,11 +912,11 @@ typedef struct {
     int64_t deadline_us;
     uint32_t call;
     uint16_t service;
-    uint16_t op;
+    uint16_t operation;
     uint32_t budget_ms;
     uint8_t attempt;
-    uint8_t reserved[3];
-    uint8_t arg[56];
+    uint8_t reserved[OUTCALL_GO_RESERVED_BYTES];
+    uint8_t arg[OUTCALL_ARG_BYTES];
 } outcall_go;
 
 typedef struct {
@@ -584,21 +926,21 @@ typedef struct {
     uint16_t http_status;
     uint8_t outcome;
     uint8_t exchanged;
-    uint8_t reserved[4];
-    uint8_t done_arg[56];
+    uint8_t reserved[OUTCALL_RESULT_RESERVED_BYTES];
+    uint8_t done_arg[OUTCALL_DONE_ARG_BYTES];
 } outcall_result;
 
 typedef struct {
     uint32_t call;
     uint16_t service;
-    uint16_t op;
+    uint16_t operation;
     uint32_t retry_after_s;
     uint32_t commands;
     uint16_t http_status;
     uint8_t outcome;
     uint8_t attempts;
     uint32_t reserved;
-    uint8_t done_arg[56];
+    uint8_t done_arg[OUTCALL_DONE_ARG_BYTES];
 } outcall_done;
 
 typedef struct {
@@ -616,7 +958,7 @@ typedef struct {
     uint16_t capture_bytes;
     uint32_t body_bytes;
     uint8_t to_blob;
-    uint8_t reserved[7];
+    uint8_t reserved[OUTCALL_REQUEST_RESERVED_BYTES];
 } outcall_request;
 
 typedef struct {
@@ -628,37 +970,65 @@ typedef struct {
     uint8_t outcome;
     uint8_t in_blob;
     uint8_t exchanged;
-    uint8_t reserved[7];
-    uint8_t blob_hash[32];
+    uint8_t plain_count;
+    uint8_t plain_state[OUTCALL_PLAIN_MAX];
+    uint16_t plain_bytes_1;
+    uint16_t plain_bytes_2;
+    uint16_t plain_bytes_3;
+    uint16_t plain_bytes_4;
+    uint8_t reserved[OUTCALL_ANSWERED_RESERVED_BYTES];
+    uint64_t plain_number[OUTCALL_PLAIN_MAX];
+    uint8_t blob_hash[OUTCALL_HASH_BYTES];
 } outcall_answered;
 
-_Static_assert(sizeof(outcall_want) == 72, "outcall.want is 72 bytes");
-_Static_assert(sizeof(outcall_go) == 96, "outcall.go is 96 bytes");
-_Static_assert(sizeof(outcall_result) == 80, "outcall.result is 80 bytes");
-_Static_assert(sizeof(outcall_done) == 80, "outcall.done is 80 bytes");
-_Static_assert(sizeof(outcall_request) == 64, "outcall.request has a 64-byte fixed part");
-_Static_assert(sizeof(outcall_answered) == 64, "outcall.answered has a 64-byte fixed part");
+_Static_assert(sizeof(outcall_want) == OUTCALL_WANT_BYTES, "outcall_want is 72 bytes");
+_Static_assert(sizeof(outcall_go) == OUTCALL_GO_BYTES, "outcall_go is 96 bytes");
+_Static_assert(sizeof(outcall_result) == OUTCALL_RESULT_BYTES, "outcall_result is 72 bytes");
+_Static_assert(sizeof(outcall_done) == OUTCALL_DONE_BYTES, "outcall_done is 72 bytes");
+_Static_assert(sizeof(outcall_request) == OUTCALL_REQUEST_BYTES, "outcall_request is 64 bytes");
+_Static_assert(sizeof(outcall_answered) == OUTCALL_ANSWERED_BYTES, "outcall_answered is 104 bytes");
 ```
 
-| Entry | Tail | Border | From | To |
-|---|---|---|---|---|
-| `outcall.want` | none | int | the service's sync module | `outcall.queue` |
-| `outcall.go` | none | int | `outcall.queue` | the service's codec module |
-| `outcall.request` | method, host, path, content type, authorization template, capture rules, body template; 65,440 | int | codec module | HTTPS driver (outlet) |
-| `outcall.answered` | the body when inline and no capture rule; 65,440 | int | HTTPS driver (input) | codec module |
-| `outcall.result` | none | int | codec module | `outcall.queue` |
-| `outcall.done` | none | int | `outcall.queue` | the sync module |
+| Index | Entry | Tail | Crosses | From | To |
+|---|---|---|---|---|---|
+| 0 | `outcall.want` | none | no | the service's sync module | `outcall.queue` |
+| 1 | `outcall.go` | none | no | `outcall.queue` | the service's codec module |
+| 2 | `outcall.result` | none | no | codec module | `outcall.queue` |
+| 3 | `outcall.done` | none | no | `outcall.queue` | the sync module |
+| 4 | `outcall.request` | parts `method`, `host`, `path` (path template), content `type`, `auth` (authorization template), `capture` (capture rules: secret and plain, 4.11), `body` (body template); 65,440 | yes | codec module | HTTPS driver (outlet) |
+| 5 | `outcall.answered` | parts `body_bytes` (the body, inline, only for a request without capture rules), then `plain_bytes_1` to `plain_bytes_4` (the plain text fields, in rule order, only for a request with capture rules); 65,400 | yes | HTTPS driver (input) | codec module |
 
-Outcomes keep today's values (`club_net_outcome_t`, `kit.h`): `OK` 0, `REFUSED` 1, `UNREACHABLE` 2, `TIMEOUT` 3,
-`BAD_ANSWER` 4, `TOO_LARGE` 5, `UNAUTHORIZED` 6, `LIMITED` 7, `NOT_CONFIGURED` 8, and add `UNKNOWN` 9 (in flight at
-a restart, or delivered "again") and `LOST` 10 (no result by `deadline_us` plus 15 s). Both reach the sync module
-like any outcome, where `port.md` 4.7's handlers apply. The driver's own outcomes map as `ANSWERED` to the codec's
-reading, `UNREACHABLE` and `TLS` to `UNREACHABLE`, `TIMEOUT` to `TIMEOUT`, `TOO_LARGE` and `NO_ROOM` to
-`TOO_LARGE`, `BAD_ANSWER` and a failed capture to `BAD_ANSWER`, `NO_SECRET` (missing or not bound to the host) to
-`NOT_CONFIGURED`, `BUSY` to `LIMITED` (m8), `AGAIN` to `UNKNOWN`. `to_blob` asks that the body be stored as a blob
-whatever its size (port H9). `exchanged` is 0 when no request byte left the host (refused before
-the exchange, start-by passed, connect failed), else 1. `outcall_request.go_seq` and `outcall_result.go_seq` are the
-`seq` of the `outcall.go` served, which the codec reads from `head->seq`.
+| Entry | Ranges |
+|---|---|
+| `outcall.want` | `budget_ms` 0..15,000, `attempts_max` 1..8; none: `call`, `service`, `operation`, `arg` |
+| `outcall.go` | `budget_ms` 0..15,000, `attempt` 1..8; none: `starts`, `start_by_us`, `deadline_us`, `call`, `service`, `operation`, `arg` |
+| `outcall.result` | `http_status` 0..599, `outcome` 0..10, `exchanged` 0..1; none: `go_seq`, `retry_after_s` (as received), `commands`, `done_arg` |
+| `outcall.done` | `retry_after_s` 0..3,600 (capped by the queue), `http_status` 0..599, `outcome` 0..10, `attempts` 0..8; none: `call`, `service`, `operation`, `commands`, `done_arg` |
+| `outcall.request` | `budget_ms` 0..15,000, `answer_max` 0..1,048,576, `method_bytes` 1..16, `host_bytes` 1..253, `to_blob` 0..1; none: `starts`, `go_seq`, `start_by_us`, `deadline_us`, `path_bytes`, `type_bytes`, `auth_bytes`, `capture_bytes`, `body_bytes` (bounded by the tail) |
+| `outcall.answered` | `body_bytes` 0..65,400, `captured` 0..4, `status` 0..599, `outcome` 0..9 (the driver's `https_outcome`), `in_blob` 0..1, `exchanged` 0..1, `plain_count` 0..4, `plain_state` 0..3 (each element), `plain_bytes_1` to `plain_bytes_4` 0..256; none: `go_seq`, `retry_after_s`, `plain_number`, `blob_hash` |
+
+`arg` is 56 bytes and `done_arg` 48, the sizes of today's `CLUB_NET_ARG_BYTES` and `CLUB_NET_DONE_ARG_BYTES` that
+the copied codecs fill (`keyset_fetch_arg_t` and `keyset_done_t` in `lib/fmt/keyset`). A budget of 0 is the
+driver's 10,000 ms. `captured` counts the secret values stored (`CRED_RULES`, at most 4): the number of secret
+rules when every one was met, else 0 (J2). `plain_count` is the number of plain rules of the request; element `i`
+of `plain_state` is `cred_plain_state` of plain rule `i + 1` (0 absent, 1 given, 2 cut to its most, 3 refused); a
+number field's value is `plain_number[i]`, a text field's bytes are the tail part `plain_bytes_<i + 1>` (0 for a
+number field, an absent or refused one). The tail holds the body or the plain texts, never both (4.11).
+
+Outcomes keep today's values (`club_net_outcome_t`, `kit.h`; `keyset_outcome_t`): `OK` 0, `REFUSED` 1,
+`UNREACHABLE` 2, `TIMEOUT` 3, `BAD_ANSWER` 4, `TOO_LARGE` 5, `UNAUTHORIZED` 6, `LIMITED` 7, `NOT_CONFIGURED` 8, and
+add `UNKNOWN` 9 (in flight at a restart, or delivered "again") and `LOST` 10 (no result by `deadline_us` plus 15
+s). Both reach the sync module like any outcome, where `port.md` 4.7's handlers apply. The driver's own outcomes
+(`outcall.answered.outcome`, `https_outcome` 0 to 9) map as `ANSWERED` to the codec's reading, `UNREACHABLE` and
+`TLS` to `UNREACHABLE`, `TIMEOUT` to `TIMEOUT`, `TOO_LARGE` and `NO_ROOM` to `TOO_LARGE`, `BAD_ANSWER` (a body
+the driver could not read, or an answer that echoed a credential, 4.3) to `BAD_ANSWER`, `NO_SECRET` (every
+`cred_fill` failure, whatever its cause, so no event tells a missing secret from a malformed or too long one) to
+`NOT_CONFIGURED`, `BUSY` to `LIMITED` (m8), `AGAIN` to `UNKNOWN`. A request whose secret rules were not all met is
+`ANSWERED` with `captured` 0: the codec reads the status and the plain fields as today's codec reads an error
+answer. `to_blob` asks that the body be stored as a blob whatever its size (port H9).
+`exchanged` is 0 when no request byte left the host (refused before the exchange, start-by passed, connect failed),
+else 1. `outcall_request.go_seq` and `outcall_result.go_seq` are the `seq` of the `outcall.go` served, which the
+codec reads from `head->seq`.
 
 ## 4. Public headers
 
@@ -897,8 +1267,9 @@ enum {
     HTTPS_BUDGET_DEFAULT_MS = 10000,
     HTTPS_BUDGET_MAX_MS = 15000,
     HTTPS_BODY_MAX = 1048576,
-    HTTPS_INLINE_MAX = 65440,
+    HTTPS_INLINE_MAX = 65400,
     HTTPS_REQUEST_MAX = 65504,
+    HTTPS_WORK_BYTES = 53248,
     HTTPS_SYSTEMS = 4
 };
 
@@ -976,7 +1347,7 @@ typedef struct {
     drv_inlet inlet;
     unsigned char held[HTTPS_REQUEST_MAX];
     https_slot queue[HTTPS_QUEUE];
-    unsigned char work[8192];
+    unsigned char work[HTTPS_WORK_BYTES];
     unsigned char answer[HTTPS_BODY_MAX];
     uint64_t starts;
     uint16_t first;
@@ -994,8 +1365,10 @@ drv https_driver(https *https_driver);
 |---|---|
 | `take` | `outcall.request` delivered `again`: never sent; the driver pushes `outcall.answered {AGAIN, exchanged 1}`, which the codec reports as `UNKNOWN` (M2). Queue full: push `outcall.answered {BUSY, exchanged 0}` at once (a push inside `deliver` is allowed; if held, the request is answered on the next turn). Else copy into the queue |
 | `busy` | True while the queue is not empty or an input is held; the socket driver then accepts nothing (J8) |
-| `turn` | Retry a held input first. Then the oldest request. Wall now at or past `start_by_us`, or the wall clock unsynced: `TIMEOUT`, `exchanged` 0, no exchange (J3). Fill the authorization and body templates (`cred_fill`) with secrets bound to the request's host; a missing or unbound secret is `NO_SECRET` with no exchange (J13). One exchange with the deadline `min(deadline_us, now + budget)` mapped to the monotonic clock (budget 0 is 10,000 ms, above 15,000 is 15,000). Zero `work` (the filled request) |
-| Answer | With capture rules (J2): run `cred_capture` on the body; all rules found once, each value 1 to 4,096 printable bytes: store each with `secrets_take` under the request's host, push `ANSWERED` with `captured` set and no body; any rule failed: `BAD_ANSWER`, nothing stored, no body. Without capture rules: a body up to `HTTPS_INLINE_MAX` inline; larger up to `answer_max` (at most 1 MiB), or any size when `to_blob` is set, through `blobs_put` (which pushes `io.blob_stored` first) with `in_blob`; larger is `TOO_LARGE`. Zero `answer` |
+| `turn` | Retry a held input first. Then the oldest request. Wall now at or past `start_by_us`, or the wall clock unsynced: `TIMEOUT`, `exchanged` 0, no exchange (J3). Fill the path, authorization and body templates (`cred_fill`) with secrets bound to the request's host, each into its own region of `work` with its own limit: the path `CRED_PATH_MAX` (2,048) in 4,096 bytes, the authorization `CRED_AUTHORIZATION_MAX` (8,192) in 16,384, the body `CRED_BODY_MAX` (16,384) in 32,768 (twice the limit: the output and the fill's work area, 4.11), 53,248 in all. The lookup returns `secrets_for_host` or `secrets_taken` for the request's host and records each value it returned (a pointer and length into the store, no copy) for the echo check. Any fill failure is `NO_SECRET` with no exchange (J13; "Fill failures" below). One exchange with the deadline `min(deadline_us, now + budget)` mapped to the monotonic clock (budget 0 is 10,000 ms, above 15,000 is 15,000). Zero `work` (the filled request) after the echo check |
+| Echo check | After every exchange and before anything of the answer is pushed, stored as a blob or captured, the driver searches the body and the kept header value (`Retry-After`, the only header the transport returns) for every value it filled into this request: each value the lookup returned (secrets and taken values, raw) and each span `cred_fill` reported (the forms the template sent: every encoding, signature and group result built from a secret, as it appears in the output). A value is searched when it is at least `CRED_ECHO_MIN` (8) bytes, at least `CRED_ECHO_HEX_MIN` (10) when every byte is a hex digit, at least `CRED_ECHO_DIGITS_MIN` (12) when every byte is a decimal digit: a shorter value matches by chance (a 4-digit warehouse number inside any list of amounts), and at these lengths a value of its alphabet matches by chance in a 1 MiB answer with a probability of about 10^-6 or less (2^20 / 95^8, 16^10, 10^12). On a hit nothing of the answer is pushed, stored or captured: the driver pushes `outcall.answered {BAD_ANSWER, exchanged 1}` with no tail and prints one operator line naming the service host and the secret's name (never a value, never the answer). The search reads `answer` and the store in place and copies nothing |
+| Answer | With capture rules (J2): run `cred_capture` on the body. Every secret rule met: store each value with `secrets_take` under the request's host and set `captured` to their number; any not met: store nothing, `captured` 0, and print the capture result code on the operator line. In both cases push `ANSWERED` with the status, `Retry-After` and the plain fields (`plain_count`, `plain_state`, `plain_number`, the texts as tail parts) and no body: everything else in the body is dropped. A body that is not one JSON object is `ANSWERED` with `captured` 0 and every plain field absent. Without capture rules: a body up to `HTTPS_INLINE_MAX` (65,400, the tail of `outcall.answered`) inline; larger up to `answer_max` (at most 1 MiB), or any size when `to_blob` is set, through `blobs_put` (which pushes `io.blob_stored` first) with `in_blob`; larger is `TOO_LARGE`. Zero `answer` |
+| Fill failures | Every `cred_fill` failure (`CRED_NO_SECRET`, `CRED_MALFORMED` from a hex digit or UTF-8 check of a looked-up value or of the template, `CRED_TOO_LONG` of a value, an intermediate or the output) is the one outcome `NO_SECRET` in the event (`NOT_CONFIGURED` for the codec): a result code written into an event would tell a property of a secret (its length, that it is not hex). The precise code goes only to the operator line with the service host, the output (path, authorization or body) and the secret's name, never a value |
 | Retry-After | Passed as received; `outcall.queue` caps it at 3,600 s |
 | Transport | Production wraps `httpsx_exchange` as `clubd/src/main.c` does; it follows no redirect and returns no header but `Retry-After` |
 
@@ -1035,10 +1408,10 @@ void secrets_forget(secrets *store);
 | Blob files | One file per blob in `<dir>/blobs`, named by the 64 hex digits of its hash, written with `replace` (mode 0600). Parts go to `part-<system as 4 hex>-<stream as 16 hex>` with `append_sync` (m8); `io.blob_close` hashes, replaces into the final name and removes the part file; at start every part file is removed. A blob that exists is never rewritten. `blobs_window` is the `evhost_blob_fn` the root installs with `evhost_set_blobs` before the open, and passes as `evreplay_config.blobs` to a verification replay |
 | Retention (ruling R) | A blob file is never removed while the event file holds a record that names its hash: replay must see the same window. Phase 2 removes no blob at all; a later removal must first prove no stored record names the hash |
 | Parts delivered `again` | Ignored (M2; their staging file was removed at start); the owner saw no `io.blob_stored` and starts its stream again |
-| `secrets_load` | Today's file format, limits and refusal texts through `lib/fmt/credfile`. A line `<NAME>_HOSTS=<host>[,<host>]` (at most 4 hosts) binds `<NAME>`; it is not itself a secret |
+| `secrets_load` | Today's file format, limits and refusal texts through `lib/fmt/credfile`. A line `<NAME>_HOSTS=<host>[,<host>]` (at most 4 hosts) binds `<NAME>`; it is not itself a secret. A bound value shorter than the echo check's minimum (4.3: 8 bytes, 10 hex digits, 12 decimal digits) is loaded, and the root prints its name once at start as "not checked for echoes"; such values are identifiers (an icash warehouse or user number), not keys |
 | `secrets_local` | Values the host uses itself and never sends (`ACCESS_*`): only names without a `_HOSTS` line |
 | `secrets_for_host` | The value only when `host` equals one of its bound hosts (exact, ASCII case ignored), else empty |
-| Taken secrets | A second namespace (J13): `secrets_take` stores a captured value for the host that sent it; `secrets_taken` returns it only for that host; a taken name never shadows a loaded one. Values up to 4,096 bytes, 8 slots (B2). Memory only: after a restart a codec finds its session missing and logs in again |
+| Taken secrets | A second namespace (J13): `secrets_take` stores a captured value for the host that sent it; `secrets_taken` returns it only for that host; a taken name never shadows a loaded one. A taken name is the capture rule's field path (`access_token`, `data.session_id`). Values up to 4,096 bytes (`CRED_VALUE_MAX`), 8 slots (B2). Memory only: after a restart a codec finds its session missing and logs in again |
 
 ### 4.5 `lib/edge/access/access.h`
 
@@ -1428,10 +1801,10 @@ bool args_failing(const args_reader *reader);
 
 | Rule | Detail |
 |---|---|
-| `args_open` | Parses the `call.asked` tail with `json_parse` and `json_limits_default` into the ask module's scratch arena. The tail was written by `json_write` from an object `mcp_handle` accepted, so a parse failure is a defect: the ask answers the internal-failure text of its module (`the change could not be recorded` or the module's equivalent) and counts it (D31) |
+| `args_open` | Parses the `call.asked` tail with `json_parse` and `json_limits_default` into the ask module's scratch arena. It returns false and leaves the reader failing with no text when the tail is not JSON (a duplicate key, invalid UTF-8 and a too small arena included), when the root is not an object, or when the reader, arena or text is missing; `today` starts at 0. The tail was written by `json_write` from an object `mcp_handle` accepted, so a false return is a defect: the ask answers the internal-failure text of its module (`the change could not be recorded` or the module's equivalent) and counts it (D31) |
 | `args_known` | Today's unknown-key check: the whole object in source order before any value; the first unknown key answers `before`, then the key shown by `echo`, then `after`. `ARGS_ECHO_NONE` shows no key (people, calendar, pos: the constant text per action is `before` alone). `args_known_in` does the same inside a nested object with a prefix (books' `lines[<i>].`): the prefix and key are cut to 127 bytes, then shown cut to 64 |
-| Echo rules | The six rules of `arguments.md` section 2: `NONE`; `RAW` (sync: raw bytes cut to 64 at a UTF-8 boundary); `MARK_CUT` (feedback: cut to 64, bytes below 0x20 and 0x7F as `?`, `...` when cut); `KEEP_CONTROL` (money, cash: cut to 64, control bytes kept); `QUESTION` (notifications, bank, invoices, books, monthend, labour, shifts: cut to 64, `?` for control, no `...`); `SPACE_DASH` (reservations: cut to 64 and `...`, control as a space, an empty key as `-`). `args_put_shown` is the same rule for values a text echoes |
-| Fields | `missing` NULL means optional: an absent field is `ARGS_ABSENT` and the caller keeps its default; else `missing` is written and the result is `ARGS_FAILED`. `wrong` is the text for a wrong JSON type, `bad` for a value outside the format (`wrong` when NULL). `low` and `high` bound the readers that take a range |
+| Echo rules | The six rules of `arguments.md` section 2: `NONE`; `RAW` (sync: raw bytes cut to 64 at a UTF-8 boundary); `MARK_CUT` (feedback: cut to 64, bytes below 0x20 and 0x7F as `?`, `...` when cut); `KEEP_CONTROL` (money, cash: cut to 64, control bytes kept); `QUESTION` (notifications, bank, invoices, books, monthend, labour, shifts: cut to 64, `?` for control, no `...`); `SPACE_DASH` (reservations: cut to 64 and `...`, bytes below 0x20 as a space, 0x7F kept, an empty key as `-`). Every rule first cuts to 64 bytes and back over UTF-8 continuation bytes; `RAW` and `KEEP_CONTROL` write the same bytes; an `echo` outside the six shows nothing. `args_put_shown` is the same rule for values a text echoes |
+| Fields | `missing` NULL means optional: an absent field is `ARGS_ABSENT` and the caller keeps its default; else `missing` is written and the result is `ARGS_FAILED`. `wrong` is the text for a wrong JSON type, `bad` for a value outside the format (`wrong` when NULL). `low` and `high` bound the readers that take a range, and the range is always checked (`INT64_MIN..INT64_MAX` takes any integer; `high < 0` takes no `args_u64` value); `args_string` and `args_bool` ignore it. A member whose value is `null` is given: the format reader sees its type (shifts' `pay_cents` reads it as "no pay", every other reader refuses it as a wrong type). A NULL field, field name or value pointer fails the reader with no text. `args_value` returns the member of that exact name or NULL, failing or not |
 | Order | A reader does nothing once `failed` is set and returns `ARGS_FAILED`, so an ask is a straight sequence of calls in the old order and one check of `args_failing` at the end. A reader never writes when it passes |
 | Texts | Every text is a constant of the ask module or built by `args_fail_named` (`<name>` then `rest`) and `args_put_shown`; a module that ends failures with `\n` adds it in its view, as today's `*_fail` functions do |
 | `today` | The day of the step's time (D32), set by the ask before a reader that needs it (rule 4). With the step's time unknown, rule 4 fails as today's tool does when its clock read fails |
@@ -1564,7 +1937,21 @@ bool mcpwrap_bad_id(mcpwrap_out *out);
 #include "lib/base/core/buf.h"
 #include "lib/base/core/str.h"
 
-enum { CRED_SEGMENTS = 32, CRED_DEPTH = 4, CRED_OUT_MAX = 4096, CRED_RULES = 4, CRED_RULE_NAME_MAX = 64 };
+enum {
+    CRED_SEGMENTS = 32,
+    CRED_DEPTH = 8,
+    CRED_VALUE_MAX = 4096,
+    CRED_AUTHORIZATION_MAX = 8192,
+    CRED_PATH_MAX = 2048,
+    CRED_BODY_MAX = 16384,
+    CRED_RULES = 4,
+    CRED_PLAIN_MAX = 4,
+    CRED_PLAIN_TEXT_MAX = 256,
+    CRED_RULE_NAME_MAX = 64,
+    CRED_ECHO_MIN = 8,
+    CRED_ECHO_HEX_MIN = 10,
+    CRED_ECHO_DIGITS_MIN = 12
+};
 
 typedef enum {
     CRED_LITERAL = 1,
@@ -1578,10 +1965,14 @@ typedef enum {
     CRED_HEX_UPPER,
     CRED_TRUNCATE,
     CRED_JSON_STRING,
-    CRED_PERCENT
+    CRED_PERCENT,
+    CRED_PLAIN_NUMBER,
+    CRED_PLAIN_TEXT
 } cred_kind;
 
 typedef enum { CRED_OK = 0, CRED_MALFORMED, CRED_NO_SECRET, CRED_TOO_LONG, CRED_NOT_FOUND, CRED_TWICE } cred_rc;
+
+typedef enum { CRED_PLAIN_ABSENT = 0, CRED_PLAIN_GIVEN, CRED_PLAIN_CUT, CRED_PLAIN_REFUSED } cred_plain_state;
 
 typedef struct {
     uint8_t kind;
@@ -1597,50 +1988,109 @@ typedef struct {
 } cred_source;
 
 typedef struct {
+    core_buf_t *out;
+    uint32_t most;
+    uint8_t spans;
+    uint8_t reserved[3];
+    uint32_t span_start[CRED_SEGMENTS];
+    uint32_t span_bytes[CRED_SEGMENTS];
+} cred_filled;
+
+typedef struct {
     core_str_t names[CRED_RULES];
     core_str_t values[CRED_RULES];
+    core_str_t plain_names[CRED_PLAIN_MAX];
+    core_str_t plain_text[CRED_PLAIN_MAX];
+    uint64_t plain_number[CRED_PLAIN_MAX];
     uint8_t count;
-    uint8_t reserved[7];
+    uint8_t plain_count;
+    uint8_t plain_state[CRED_PLAIN_MAX];
+    uint8_t reserved[2];
 } cred_captured;
 
 typedef struct {
     core_buf_t *out;
+    uint32_t open[CRED_DEPTH];
     uint8_t depth;
-    uint8_t open[CRED_DEPTH];
-    uint8_t reserved[3];
+    uint8_t segments;
+    uint8_t reserved[6];
 } cred_writer;
 
 cred_rc cred_check(core_str_t template_bytes);
-cred_rc cred_fill(core_str_t template_bytes, const cred_source *source, core_buf_t *out);
+cred_rc cred_fill(core_str_t template_bytes, const cred_source *source, cred_filled *filled);
 cred_rc cred_capture(core_str_t rules, core_str_t body, cred_captured *captured);
 void cred_put_literal(cred_writer *writer, core_str_t literal);
 void cred_put_name(cred_writer *writer, uint8_t kind, core_str_t name);
+void cred_put_plain(cred_writer *writer, uint8_t kind, uint32_t most, core_str_t name);
 void cred_open(cred_writer *writer, uint8_t kind, uint16_t bytes);
 void cred_close(cred_writer *writer);
 
 #endif
 ```
 
+Changes to the header T538 implemented, in order: the enum gains `CRED_VALUE_MAX`, `CRED_AUTHORIZATION_MAX`,
+`CRED_PATH_MAX`, `CRED_BODY_MAX`, `CRED_PLAIN_MAX`, `CRED_PLAIN_TEXT_MAX`, `CRED_ECHO_MIN`, `CRED_ECHO_HEX_MIN` and
+`CRED_ECHO_DIGITS_MIN`, loses `CRED_OUT_MAX`, and `CRED_DEPTH` is 8; `cred_kind` gains `CRED_PLAIN_NUMBER` (13) and
+`CRED_PLAIN_TEXT` (14); `cred_plain_state` is new; `cred_filled` is new and `cred_fill` takes it in place of
+`core_buf_t *out`; `cred_captured` gains `plain_names`, `plain_text`, `plain_number`, `plain_count`, `plain_state`
+and its `reserved` is 2 bytes; `cred_writer`'s `open` holds `uint32_t` offsets and is used, `segments` is new and
+`reserved` is 6 bytes; `cred_put_plain` is new. The header passes `tools/evlimits.py` (checked on a scratch copy).
+
 | Rule | Detail |
 |---|---|
-| Wire | A template is a run of segments, each a 4-byte header and its bytes. `LITERAL`, `SECRET`, `TAKEN`: `bytes` of text (a name for the last two). Every other kind applies to the `operands` segments that follow it: `GROUP` concatenates, `HMAC_SHA256` takes two (key, message), the encoders and `TRUNCATE` (to `bytes` bytes) take one. At most 32 segments, depth 4, every output at most 4,096 bytes |
-| Where | The path, the authorization value and the body of `outcall.request` are templates; a template of one `LITERAL` is a plain value. Capture rules are a run of rule names |
-| `cred_fill` | Runs only in the HTTPS driver, with a lookup over `secrets_for_host` and `secrets_taken` for the request's host; a missing or unbound name is `CRED_NO_SECRET` and nothing is sent. The output buffer is zeroed after the exchange |
-| `cred_capture` | Each rule names one top-level JSON string field of the answer: found exactly once, unescaped, 1 to 4,096 printable bytes. Any rule not met fails the whole capture (J2) |
-| Writer | Codec modules build templates with the writer into their emit tail; they never see a secret value |
+| Wire | A template is a run of segments laid end to end, each a 4-byte header (`cred_segment`: `kind`, `operands`, `bytes` little-endian) and its payload. `LITERAL`: `bytes` bytes of text, any byte values. `SECRET`, `TAKEN`: a name of 1 to 64 bytes of `A-Z a-z 0-9 _ - .`. `PLAIN_NUMBER`, `PLAIN_TEXT` (capture rules only): `bytes` is 4 plus the name's length, the payload a little-endian `uint32_t most` and then the name. Every other kind is an operation on the `operands` segments that follow it, in prefix order: `GROUP` (1 or more) concatenates, `HMAC_SHA256` takes two (key, message), the encoders (`BASE64` with `=` padding, `BASE64URL` without, `HEX_DECODE` of an even run of hex digits of either case, `HEX_UPPER`, `JSON_STRING`, `PERCENT`) and `TRUNCATE` (to its first `bytes` bytes, 1 to 16,384; all of it when shorter) take one. The run itself concatenates, and an empty run is a valid template whose value is empty. At most 32 segments |
+| Depth | The depth of an operation is the number of operations it lies inside, plus one: an operation in the top-level run has depth 1, its operand operation depth 2. Leaves add nothing. A template with an operation of depth above `CRED_DEPTH` (8) is malformed; equivalently, at most 8 operations are open at once while the template is read or written. The deepest real form, d1's manage token, has depth 5 (`JSON_STRING` 1, `BASE64URL` 2, `TRUNCATE` 3, `HMAC_SHA256` 4, `HEX_DECODE` 5); 8 leaves room for a `GROUP` and two encoders around any real form |
+| Limits | Each output has its own limit, which the caller passes as `filled->most`: the path `CRED_PATH_MAX`, the authorization value `CRED_AUTHORIZATION_MAX`, the body `CRED_BODY_MAX` (the table below gives where each number comes from). Within one fill, every literal, every intermediate result and the value are at most `most`; every looked-up value and every captured secret is at most `CRED_VALUE_MAX`. Above any of them is `CRED_TOO_LONG` |
+| Where | The path, the authorization value and the body of `outcall.request` are templates; a template of one `LITERAL` is a plain value. The capture rules are a run of `TAKEN` (secret) and `PLAIN_*` (plain) segments |
+| `cred_fill` | Runs only in the HTTPS driver (4.3). The caller sets `filled->out` (an output buffer of twice `most`) and `most`; `cred_fill` runs `cred_check`, then asks the lookup for names in template order and stops at the first one missing (`CRED_NO_SECRET`). It appends the value to `out` after its current content; the free capacity of `out` is the work area (operands laid end to end, each operation replacing its operands with its result), and a shortage is `CRED_TOO_LONG`. On every return every byte of `out`'s storage after its content is zero, and on failure the content is the earlier content alone. Looked-up values are read where the lookup points; no copy of a secret or an intermediate stays in the module's stack beyond the one to three bytes an encoder is turning into symbols, which it zeroes before it returns |
+| Spans | On success `filled` lists the spans of the value that carry secret material: for each `SECRET` or `TAKEN` leaf and each operation with a `SECRET` or `TAKEN` leaf beneath it, whose parent is the top-level run or a `GROUP` (so its bytes are contiguous in the value), its offset from the start of the value (`span_start`) and its length (`span_bytes`); `spans` counts them (at most 32). The driver's echo check (4.3) searches the answer for each span and for each raw looked-up value. On failure `spans` is 0 |
+| `cred_capture` | The rules are 0 to 4 `TAKEN` segments (secret fields) and 0 to 4 `PLAIN_NUMBER` or `PLAIN_TEXT` segments (plain fields), at least one rule, every name used once: a field is secret or plain, never both (`CRED_MALFORMED` otherwise). A name is the field's path: a key of the top-level object, or `<key>.<key>`, a key of the object that is the value of a top-level key (icash's `data.session_id`); keys holding `.` cannot be named. The body must be exactly one JSON object (strict UTF-8, nested at most 64 deep, nothing after it), read with `jpull` and no string scratch, so no byte of it is copied; else `CRED_MALFORMED` and nothing is captured. A secret field is met when its path names a key exactly once, written without escapes, whose value is a string of 1 to 4,096 bytes of 0x21 to 0x7E with no backslash; a key that decodes to the name through `\u00XX` escapes fails it. The result is `CRED_OK` only when every secret field is met; then `names[i]` and `values[i]` point into the rules and the body, in rule order, and `count` is their number; else (`CRED_NOT_FOUND`, `CRED_TWICE`, `CRED_MALFORMED`, `CRED_TOO_LONG`) `count` is 0 and every secret pointer is zero (J2) |
+| Plain fields | Read whenever the body is one JSON object, whether or not the secret fields were met, in rule order into `plain_names`, `plain_state`, `plain_number` and `plain_text`; `plain_count` is the number of plain rules. `PLAIN_NUMBER` (`most` the largest value): a JSON number or string whose text is 1 to 20 ASCII digits and fits 64 bits (today's `viva_digits_u64` rule), at most `most`: `GIVEN` with `plain_number`. `PLAIN_TEXT` (`most` 1 to 256): a JSON string, as the bytes between its quotes with escapes as written, or a JSON number, as its literal: `GIVEN`, or `CUT` when longer than `most`, cut to `most` bytes and then back so that no UTF-8 sequence and no `\` escape is split; the codec decodes it with today's reader rules. `ABSENT`: no such key. `REFUSED`: a repeated key, another JSON type, a number outside its rule, or a value that equals a secret captured from this answer or contains one of at least the echo minimum (8 bytes; 10 hex digits; 12 decimal digits). A refused or absent field has no value. Nothing else of the body is returned |
+| Result codes | Never written into an event: the HTTPS driver maps every fill failure to `NO_SECRET` and every capture failure to `captured` 0, and prints the code on the operator line only (4.3) |
+| Writer | A codec builds a template into its emit tail with a zeroed `cred_writer` whose `out` holds nothing but this template (the template starts at the buffer's first byte). `cred_put_literal`, `cred_put_name` (`SECRET` or `TAKEN`) and `cred_put_plain` (`PLAIN_NUMBER` or `PLAIN_TEXT`, with `most`) append a leaf; `cred_open(kind, bytes)` appends an operation header (`bytes` only for `TRUNCATE`) and records its offset in `open[depth]`; `cred_close` ends the innermost open operation and writes a `GROUP`'s operand count, which is 0 while it is open. `depth` is the number of open operations (0 to 8), `segments` the number written (0 to 32); `reserved` is zero. Every misuse (a bad name or kind, a literal above `CRED_BODY_MAX`, an operand too many, a close of an operation that lacks operands or of an empty group, a ninth open operation, a 33rd segment, a buffer that does not hold a template) sets `out`'s overflow flag and `depth` to 255; every later call does nothing. A template is finished when `out` has not overflowed and `depth` is 0; it then passes `cred_check`. Capture rules are written the same way |
+| Zeroing outside | `hmac_sha256` of `lib/fmt/hmac` leaves its padded key block on its stack, and `url_pct_encode` of `lib/fmt/pct` its last `%XX` triple; T538c makes both wipe (section 10). `cred_capture` zeroes its `jpull` state (which holds up to 4 decoded bytes of a skipped string) before it returns. `lib/io/rs256` only verifies with public keys and holds no secret; `lib/fmt/jutf8` copies nothing; mbedTLS's SHA-256 contexts are wiped by `mbedtls_sha256_free` |
 
-Every real credential form has a test with invented values:
+Accepted from T538's README where this section was silent: capture rules written as `TAKEN` segments; "printable" is
+0x21 to 0x7E; `JSON_STRING` includes the quotes and escapes exactly as `json_w_string` of `lib/fmt/jw` (`"` and `\`
+with a backslash, every byte below 0x20 as `\u00xx` with lower-case digits, the operand valid UTF-8); `BASE64URL`
+has no padding; the top-level run concatenates and an empty template is valid; the output buffer's free capacity
+is the work area; the writer needs the template at the start of its buffer.
 
-| Form | Template |
-|---|---|
-| viva Basic for the token call | `GROUP(LITERAL "Basic ", BASE64(GROUP(SECRET VIVA_CLIENT_ID, LITERAL ":", SECRET VIVA_CLIENT_SECRET)))` |
-| viva OAuth token | capture rule `access_token` on the token call; then `GROUP(LITERAL "Bearer ", TAKEN access_token)` |
-| icash signature | `HEX_UPPER(HMAC_SHA256(SECRET ICASH_SECRET, GROUP(LITERAL "<nonce digits>", SECRET ICASH_WAREHOUSE, SECRET ICASH_KEY)))`, equal to `icash_sign` byte for byte; the session value: capture rule `ses`, then `TAKEN ses` |
-| d1 bearer | `GROUP(LITERAL "Bearer ", SECRET D1_TOKEN)` |
-| d1 manage token in the body | `JSON_STRING(TRUNCATE 18(BASE64URL(HMAC_SHA256(HEX_DECODE(SECRET D1_MANAGE_KEY), LITERAL "3f2a6c1e-8d4b-4e7a-9c5d-1a2b3c4d5e6f"))))` |
+Where each limit comes from (today's code):
 
-The secret names are the configuration names the codec tasks find in `app/src/credentials.c` users; the table
-above shows the form, and each codec task pins its own names in a test against the old builder.
+| Limit | Value | Today's largest | Why this value |
+|---|---|---|---|
+| `CRED_VALUE_MAX` | 4,096 | a configured value (`APP_CREDENTIAL_VALUE_MAX`, `SECRETS_VALUE_MAX`) and a viva token (`VIVA_TOKEN_MAX_BYTES`), each 4,096 | equal to them |
+| `CRED_AUTHORIZATION_MAX` | 8,192 | `Bearer ` and a 4,096-byte viva token, 4,103 (viva Basic of two values of at most 128 bytes, 350; d1 `Bearer ` and a `D1_TOKEN` of at most 512, 519) | twice today's largest, rounded to a power of two; the 4,096 cap refused tokens of 4,090 to 4,096 bytes |
+| `CRED_PATH_MAX` | 2,048 | d1's `/client/v4/accounts/<32 hex>/d1/database/<uuid>/query`, 107; viva's search path with its page, at most 99 | more than 19 times today's largest |
+| `CRED_BODY_MAX` | 16,384 | a whole request (line, headers and body) fits `APP_NET_REQUEST_BYTES` (16,384, the scratch every builder writes into, `systems/club/root/app/app.h`) and `HTTPSX_OUT_BYTES` (16,384, the transport's buffer), so no body today is longer; the largest built is d1's reservation insert (`d1_push_params`, with notes of up to 1,024 bytes JSON-escaped) | equal to today's request area; the transport still refuses a request that does not fit its buffer, as today |
+
+Every real credential form has a test with invented values; T538's comparison with today's builders (`icash_sign`,
+`viva_basic_auth`, `viva_request_write`, `d1wire_manage_token`) found every form below equal on tens of thousands of
+inputs, the d1 manage token in this order:
+
+| Form | Template | Depth |
+|---|---|---|
+| viva Basic for the token call | `GROUP(LITERAL "Basic ", BASE64(GROUP(SECRET VIVA_ACCOUNT_CLIENT_ID, LITERAL ":", SECRET VIVA_ACCOUNT_CLIENT_SECRET)))`, equal to `viva_basic_auth` | 3 |
+| viva Basic for the other calls | the same with `SECRET VIVA_MERCHANT_ID` and `SECRET VIVA_API_KEY` | 3 |
+| viva OAuth token | capture rules on the token call: `TAKEN access_token`, `PLAIN_NUMBER expires_in` (most 86,400); then `GROUP(LITERAL "Bearer ", TAKEN access_token)` | 1 |
+| icash signature | `HEX_UPPER(HMAC_SHA256(SECRET ICASH_SECRET, GROUP(LITERAL "<nonce digits>", SECRET ICASH_WAREHOUSE, SECRET ICASH_KEY)))`, equal to `icash_sign` byte for byte | 3 |
+| icash body | the run `LITERAL "api_key="`, `PERCENT(SECRET ICASH_KEY)`, `LITERAL "&nonce=<nonce digits>&signature="`, the signature; for the login `LITERAL "&WareHouseID="`, `PERCENT(SECRET ICASH_WAREHOUSE)`, `LITERAL "&UserID="`, `PERCENT(SECRET ICASH_USER)`; for another call the fields `icash_body_op` writes, with `ses` as `PERCENT(TAKEN data.session_id)`; equal to today's form writer (`url_pct_encode` of every value) | 3 |
+| icash session | capture rules on the login call: `TAKEN data.session_id`, `PLAIN_TEXT status` (most 8), `PLAIN_TEXT error_message` (most 256) | |
+| d1 bearer | `GROUP(LITERAL "Bearer ", SECRET D1_TOKEN)` | 1 |
+| d1 manage token in the body | `JSON_STRING(BASE64URL(TRUNCATE 18(HMAC_SHA256(HEX_DECODE(SECRET D1_MANAGE_KEY), LITERAL "3f2a6c1e-8d4b-4e7a-9c5d-1a2b3c4d5e6f"))))`: the first 18 bytes of the MAC, encoded as 24 symbols, in quotes, equal to `d1wire_manage_token` | 5 |
+
+Capture per connector, from today's parsers (`vivawire_survey.c` `take_token`, `take_expires`;
+`icashwire_survey.c` `take_session_id`, `take_status`, `take_message`):
+
+| Call | Secret fields (stored, never returned) | Plain fields (returned in `outcall.answered`) | The codec then |
+|---|---|---|---|
+| viva token (`POST /connect/token`) | `access_token` | `expires_in`, number, most 86,400 (`VIVA_TOKEN_LIFE_MAX_S`) | refuses below 300 (`VIVA_TOKEN_LIFE_MIN_S`) and keeps the expiry in its state, as `token_answer` |
+| icash login (`/clientapi/v1/login`) | `data.session_id` | `status`, text, most 8; `error_message`, text, most 256 | compares `status` with `0` and `1` and classifies `error_message` as `icash_message_class`, keeping its first 64 bytes (`ICASH_REASON_BYTES`) with control bytes as spaces |
+| every other viva, icash and d1 call, and the key fetch | none: no capture rules | none: the body is returned inline or as a blob, as today | reads the body as today |
+
+The secret names are the configuration names of today's `*_config.c` files; each codec task pins its own templates
+in a test against the old builder.
 
 ### 4.12 `lib/drv/root/root.h`
 
@@ -1701,8 +2151,8 @@ its own kinds. `issuer_kind` is Front's `signin.issuer` input, pushed after ever
 
 The module does what `systems/club/access/keysync` (pacing, 555 lines with its fold) and the request and response
 half of `systems/club/access/keywire` do today. Their logic is copied, not edited (D28): the pacing functions with
-prefix `signin_pace_`, the request and response rules on top of `lib/fmt/keyset` (T537, the copy of `keywire`'s
-document reader). It is a generic module, one instance in Front's `mcp` subsystem next to `signin.check` and
+prefix `signin_pace_`; the request and the response are `keyset_build` and `keyset_parse` of `lib/fmt/keyset` (T537,
+merged: the copy of `keywire` with its request, response and document rules). It is a generic module, one instance in Front's `mcp` subsystem next to `signin.check` and
 Front's `outcall.queue` (D9); the service number of the key fetch in that queue is 1, its only operation `FETCH` 1.
 
 State (`signin_pace`, in `lib/mod/signin/catalog/signin_catalog.h`, 320 bytes), selector `signin.pace`:
@@ -1731,19 +2181,23 @@ Handlers (`now` is the step's time in seconds; a step with unknown time does not
 | `signin.issuer` (every start) | the host is accepted by `keyset_issuer_host`, nothing in flight | Start(`START` 2) |
 | `clock.tick` | issuer known, nothing in flight, due | Start(`MANUAL` 5 if asked, else `SCHEDULE` 1) |
 | `signin.keys_wanted {UNKNOWN_KEY 3 or NO_KEYS 4}` | issuer known, nothing in flight, may trigger | Start(reason) |
-| `outcall.go {service 1}` | | `outcall.request`: `GET`, the issuer's host, path `/cdn-cgi/access/certs`, no authorization, no body, no capture, `answer_max` 65,536, the go's `start_by_us` and `deadline_us` |
-| `outcall.answered` of that go | | parse (below), `outcall.result`; on success also `signin.keys_fetched` |
+| `outcall.go {service 1}` | | `outcall.request` from `keyset_build` (wanted `{KEYSET_OP_FETCH, the go's arg}`; the configuration getter answers `ACCESS_ISSUER` with `https://` and the folded host, written in the scratch): `GET`, the issuer's host, path `/cdn-cgi/access/certs`, no authorization, no body, no capture, `answer_max` 65,536, the go's `start_by_us` and `deadline_us` |
+| `outcall.answered` of that go | | `keyset_parse` (below), `outcall.result` with its `done_arg`; on success also `signin.keys_fetched` |
 | `outcall.done {service 1}` | `call == in_flight` | `signin.fetch_status {ended, outcome, keys, skipped, dropped, http_status, retry_after_s}` from the result's `done_arg` |
 
 Start(r) emits `signin.fetch_status {started, call = last_call + 1, reason r}` and `outcall.want {call, service 1, op
 1, budget_ms 10000, attempts_max 1, arg = 56 zero bytes}`. `outcall.queue` turns it into `outcall.go` at its next
 `clock.tick` step (D18), so a fetch starts within a second.
 
-The response, as `keywire_parse`: 401 and 403 `UNAUTHORIZED`; 429 `LIMITED`; any other status but 200 `REFUSED`;
-200 with a document `keyset_parse_doc` refuses `BAD_ANSWER`; 200 with a document read `OK`, and `signin.keys_fetched`
-carries the issuer and the usable keys (at most 4). A body the driver stored as a blob (above the inline limit) is
+The response is `keyset_parse`'s (`lib/fmt/keyset` README, "One key fetch"), over a `keyset_session_t` in the
+scratch: 401 and 403 `UNAUTHORIZED`; 429 `LIMITED`; any other status but 200 `REFUSED`; 200 with a document
+`keyset_parse_doc` refuses, or an arena below 4,688 bytes, `BAD_ANSWER`; 200 with a document read `OK`, the
+session's store replaced whole, and `signin.keys_fetched` carries the issuer and the store's `n_keys` records (at
+most 4). `keyset_parse` writes the 48-byte `keyset_done_t` (`n_keys`, `n_skipped`, `n_dropped`, `doc_rc`) that
+`outcall.result.done_arg` carries; the store's `fetched_utc` comes from the 56 zero bytes of the want's `arg`, is 0
+and is never sent (S4). A body the driver stored as a blob (above the inline limit) is
 read through `ev_view_blob` with the hash `outcall.answered` names. The outcome travels in `outcall.result` and its
-`done_arg` (`keys`, `skipped`, `dropped`, `doc_rc`), and `Retry-After` is capped at 3,600 s by `outcall` and again
+`done_arg`, and `Retry-After` is capped at 3,600 s by `outcall` and again
 here. A failed fetch emits no `signin.keys_fetched`, so good keys stay until a fetch replaces them; `rt.started`
 empties them (J5).
 
@@ -2108,8 +2562,8 @@ that count holds the input (D22). The numbers `port.md` cites for the club, and 
 |---|---|---|---|---|---|
 | club Front | `http.*`, `clock.tick`, `outcall.answered`, `io.blob_stored`, `signin.issuer` | 4 | 131,072 | 1,048,576 | two requests (65,512 bytes each in the inbox) or four small inputs; more wait in their drivers |
 | club Outside | `clock.tick`, `outcall.answered` and `io.blob_stored` of each sync subsystem | 4 | 196,608 | 2,097,152 | one exchange per turn: an answer, its blob notice, ticks; the envelope cascade and bounded parse steps are `port.md`'s |
-| club Venue | `clock.tick` of each subsystem that lists `clock` | 4 | 4,096 | 2,097,152 | ticks; a routed envelope reaches up to 5 tool subsystems' `call.unwrap`, each cascade up to 4 records of 65,552 |
-| club Money | as Venue | 4 | 4,096 | 2,097,152 | as Venue |
+| club Venue | `clock.tick` of each subsystem that lists `clock` | 4 | 4,096 | 4,194,304 | ticks; a routed `call.request_1` reaches up to 5 tool subsystems' `call.unwrap`, and its static bound (at least 2,228,784, `port.md` 4.8) passes 2 MiB, so `port.md` raises the budget to 4 MiB (D37) |
+| club Money | as Venue | 4 | 4,096 | 8,388,608 | as Venue; the routed `call.request_2`'s bound is at least 3,146,512, so 8 MiB (`port.md` 4.8, D37) |
 | demo kiosk (system 1) | `desk.ask` | 64 | 8,192 | 1,024 | `runtime.md` 8.7, unchanged |
 | demo tally (system 2) | `clock.tick` | 2 | 4,096 | 524,288 | ticks; a routed envelope's cascade is 4 records of at most 65,552 |
 | demo Front (system 3) | as club Front | 4 | 131,072 | 1,048,576 | as club Front |
@@ -2119,13 +2573,13 @@ The marks, by `runtime.md` 3.10 and 8.7 with block 4,096 (slack 8,192) and `grou
 
 | Value | club | demo |
 |---|---|---|
-| `F = (16 + 32,768 + 40 + 8,192) + Σ (step_bytes + 40 + 8,192)` | 41,016 + 1,056,808 + 3 × 2,105,384 = 7,413,976 | 41,016 + 9,256 + 532,520 + 1,056,808 = 1,639,600 |
-| `S = F + group_bytes + 40 + 8,192` | 7,413,976 + 2,105,384 = 9,519,360 | 1,639,600 + 1,056,808 = 2,696,408 |
-| `D = Σ inbox_inputs × step_bytes` | 4 × 1,048,576 + 3 × 4 × 2,097,152 = 29,360,128 | 64 × 1,024 + 2 × 524,288 + 4 × 1,048,576 = 5,308,416 |
-| `P = S + reserve_bytes`, `reserve_bytes = D` | 38,879,488 (37.1 MiB) | 8,004,824 (7.6 MiB) |
+| `F = (16 + 32,768 + 40 + 8,192) + Σ (step_bytes + 40 + 8,192)` | 41,016 + 1,056,808 + 4,202,536 + 8,396,840 + 2,105,384 = 15,802,584 | 41,016 + 9,256 + 532,520 + 1,056,808 = 1,639,600 |
+| `S = F + group_bytes + 40 + 8,192` | 15,802,584 + 8,396,840 = 24,199,424 | 1,639,600 + 1,056,808 = 2,696,408 |
+| `D = Σ inbox_inputs × step_bytes` | 4 × (1,048,576 + 4,194,304 + 8,388,608 + 2,097,152) = 62,914,560 | 64 × 1,024 + 2 × 524,288 + 4 × 1,048,576 = 5,308,416 |
+| `P = S + reserve_bytes`, `reserve_bytes = D` | 87,113,984 (83.1 MiB) | 8,004,824 (7.6 MiB) |
 
 The root sets `reserve_bytes = D`, computed from the declaration. The club server takes new requests while about
-37 MiB are free beyond its file; that is the figure of section 1.2. A demo file written by phase 1 (group 131,072)
+83 MiB are free beyond its file; that is the figure of section 1.2 and of `plan/wave5/decisions.md` (2026-12-02). A demo file written by phase 1 (group 131,072)
 is refused by the phase 2 demo (`EVHOST_GROUP`, a step above the file's group); tests start from new files.
 
 Front's step bound (`runtime.md` 7.2: `rec = 48 + round8(fixed + tail max)`, `R` = 65,552 for every entry with a
@@ -2133,19 +2587,20 @@ full tail, `N` the bound envelope slots: 4 for the club, 1 for the demo):
 
 | Start kind | Cascade | Bound |
 |---|---|---|
-| `clock.tick` | 4 timeout answers, one resumed envelope per bound slot and `mcpserve.resumed`, a fetch start and its `outcall.go` → `outcall.request`, a `LOST` done and its status, 8 `declare.row` with their verdicts (8 × 32,960), one limiter line | `(5 + N) × R + 265,408`: club 855,376, demo 658,720 |
+| `clock.tick` | 4 timeout answers, one resumed envelope per bound slot and `mcpserve.resumed`, a fetch start and its `outcall.go` → `outcall.request`, a `LOST` done and its status, 8 `declare.row` with their verdicts (8 × 32,960), one limiter line | `(5 + N) × R + 265,400`: club 855,368, demo 658,712 |
 | `http.received` | the input, a bare answer, `N` envelope rows, `mcpserve.pending`, two `http.send`, `caller.ask`, an access line, `keys_wanted` → status and want | `(5 + N) × R + 1,712`: club 591,680 |
-| `outcall.answered` | result → done → status, go → request, `signin.keys_fetched` | `2 × R + 3,400` = 134,504 |
+| `outcall.answered` | result → done → status, go → request, `signin.keys_fetched` | `2 × R + 3,384` = 134,488 |
 | routed `caller.refused` | four answers | `4 × R + 336` = 262,544 |
 | routed `call.reply` | two `http.send` | `3 × R + 16` = 196,672 |
-| `rt.started` | 8 rows and verdicts, an `UNKNOWN` done and its status | 263,928 |
+| `rt.started` | 8 rows and verdicts, an `UNKNOWN` done and its status | 263,920 |
 
 The largest plus the 80 bytes of a refusal is below 1,048,576 for up to 6 bound slots; an application with more
 target systems gives Front `step_bytes` 2,097,152. Tally's largest is a routed envelope (`4 × R + 16` = 262,224)
 or a tick with 8 rows (262,968), below 524,288; every system passes `step-budget-exceeded` and `inbox-too-small`
 with these figures (`inbox_bytes` at least the largest input: Front 65,512, tally 64). The bounds of Venue, Money
-and Outside past the generic part are `port.md`'s, which checks them against 2,097,152 or raises the budget and
-recomputes `D` with this formula.
+and Outside past the generic part are `port.md`'s (4.8), which raised Venue to 4 MiB and Money to 8 MiB and keeps
+Outside at 2 MiB; a system declaration task that measures a larger bound doubles the budget and recomputes `D` and
+`P` with this formula.
 
 Envelopes per step are one per bound slot because `mcpserve.serve` resumes one parked call per step (section 6.2).
 
@@ -2169,9 +2624,10 @@ Envelopes per step are one per bound slot because `mcpserve.serve` resumes one p
 |---|---|
 | Edge | every framing status and its order; origin, path and method; a forged token in both modes; the token never in any pushed payload; the work memory zero after each request; fuzz `edge_access_frame` |
 | Socket | read and send deadlines minus away time; four slots; a held push stops accepting; buffers zero on every close; "again" dropped; 500 on a refused Front step |
-| HTTPS | start-by passed gives `TIMEOUT` with no exchange; host-bound secrets; capture: too long, twice, escaped, error body, each fails closed; "again" never sent; exchanges per logical request counted by the scripted transport |
+| HTTPS | start-by passed gives `TIMEOUT` with no exchange; host-bound secrets; each output at its limit and one byte over (path 2,048, authorization 8,192 with a 4,096-byte token, body 16,384); capture: too long, twice, escaped, error body, each fails closed, with the plain fields still returned; "again" never sent; exchanges per logical request counted by the scripted transport. Echo: an answer holding a filled secret raw, its base64 form inside a Basic value, its percent form, a taken session value, the icash signature, or a secret in the `Retry-After` value, each in an inline body and in a body bound for a blob: `BAD_ANSWER`, no tail, no blob file, no `io.blob_stored`, no captured value, one operator line without the value; a 7-byte value, a 9-hex-digit value and an 11-digit value are not searched, and the same values one byte longer are. Fill failures: a missing secret, a `D1_MANAGE_KEY` that is not hex and a value over its limit give byte-identical `outcall.answered` records; the operator line names the code and the secret, never the value |
 | Secrets | a scan of every pushed payload and every blob file for the invented secret values (J2) |
-| `lib/fmt/cred` | every form of section 4.11 against the old builders; fuzz `cred_fill` and `cred_capture` |
+| `lib/fmt/cred` | every form of section 4.11 against the old builders, the d1 manage token in its corrected order (24 symbols); depth 8 passes and 9 is malformed, the d1 form at depth 5 inside a `GROUP` and two encoders; each output limit at and one over; spans of every form (the Basic value, its base64 part, the signature, a percent-encoded session); plain fields: viva's `expires_in` as number and as string, above its most, icash's `status` as `1` and `"1"`, a 300-byte `error_message` cut at 256 without splitting a UTF-8 sequence or an escape, a plain field equal to or holding the captured secret refused, a name used as secret and plain malformed, a failed secret rule with the plain fields still read; `jpull` state and encoder bytes zero after every call; fuzz `cred_fill`, `cred_capture` and writer-then-fill |
+| `lib/fmt/hmac`, `lib/fmt/pct` | the existing tests and the RFC 4231 vectors unchanged; a stack probe (a function called right after `hmac_sha256` at the same depth, with a 480-byte volatile local array, below the 512-byte frame limit) finds no 16-byte run of the key block, the inner pad or the outer pad, in the release mode (`-O2`) and the san mode; the same for the last `%XX` of `url_pct_encode` |
 | `lib/fmt/mcpwrap` | the byte comparison of section 4.10; fuzz route |
 | `lib/view/args*` | every argument case of `arguments.md` per reader; fuzz each reader |
 | `lib/view/rows` | measure equals fill; render of every cell; fuzz `rows_render` |
@@ -2209,7 +2665,7 @@ that the phase 3 parity runs sign callers in through the real key fetch.
 
 One task, one module; a task may also hold the one catalog directory it needs (H4, L). Lettered tasks share a
 number (N2); each is one module, one worktree, one branch. "Opus" for a parser, an access decision or a file format
-(H5); `lib/mod/http` is Opus as asked. "Runtime" names the exact tasks of `runtime.md` version 4 section 13 (S5);
+(H5); `lib/mod/http` is Opus as asked. "Runtime" names the exact tasks of `runtime.md` section 13 (S5; revision 5 adds only T522b, the check script changes, merged as T522c);
 T510 is merged. A module task never edits a catalog directory: every entry and state type it uses is fixed in
 section 3 and written by the catalog task, so two tasks never edit one catalog directory (S6). `tools/evscopes.toml`
 is edited only by T562b and T563d, which never run at once.
@@ -2218,18 +2674,20 @@ is edited only by T562b and T563d, which never run at once.
 |---|---|---|---|---|
 | T530a | `lib/mod/clock/catalog` | Sonnet | T511, T512, T522 | |
 | T530b | `lib/mod/io/catalog` | Sonnet | T511, T512, T522 | |
-| T531 | `lib/mod/http/catalog` | Sonnet | T511, T512, T522 | |
+| T531 | `lib/mod/http/catalog` (written but for `http.send`; it appends `http.send` as entry 3 and adds the ranges of 3.1, the three hashes it wrote stay) | Sonnet | T511, T512, T522 | |
 | T532 | `lib/mod/call/catalog` | Sonnet | T511, T512, T522 | |
-| T533a | `lib/mod/declare/catalog` | Sonnet | T511, T512, T522 | |
-| T533b | `lib/mod/endpoints/catalog` (with `endpoints_route_table`) | Sonnet | T511, T512, T522 | T533a, T535 |
+| T533a | `lib/mod/declare/catalog` | Sonnet | T511, T512, T522 | T532 (`call_address`) |
+| T533b | `lib/mod/endpoints/catalog` (with `endpoints_route_table`) | Sonnet | T511, T512, T522 | T532, T533a, T535 |
 | T534a | `lib/mod/caller/catalog` | Sonnet | T511, T512, T522 | |
 | T534b | `lib/mod/mcpserve/catalog` | Sonnet | T511, T512, T522 | |
 | T534c | `lib/mod/signin/catalog` (entries of 3.7, key store, `signin_pace`) | Sonnet | T511, T512, T522 | T537 |
-| T534d | `lib/mod/outcall/catalog` | Sonnet | T511, T512, T522 | |
+| T534d | `lib/mod/outcall/catalog` (`outcall.answered` with the plain fields of 3.8, 104 bytes) | Sonnet | T511, T512, T522 | |
 | T535 | `lib/fmt/httproute` | Opus | none | |
 | T536 | `lib/fmt/credfile` | Opus | none | |
 | T537 | `lib/fmt/keyset` | Opus | none | |
-| T538 | `lib/fmt/cred` | Opus | none | |
+| T538 | `lib/fmt/cred` (written against 4.11 before the fifth pass) | Opus | none | |
+| T538b | `lib/fmt/cred`, the follow-up of T538 to 4.11 as the fifth pass revises it: the header changes listed there; depth 8 counted in operations, `open` and `segments` used; per-output limits through `cred_filled.most` and `CRED_VALUE_MAX` in place of `CRED_OUT_MAX`; spans; plain fields and `cred_put_plain`; field paths `<key>.<key>`; the d1 manage token test in its corrected order; `jpull` state and encoder bytes zeroed; the tests of section 8 | Opus | none | T538 |
+| T538c | `lib/fmt/hmac` and `lib/fmt/pct`: every buffer that held key material is wiped before every return, results unchanged (their tests and the RFC 4231 vectors pass as they are); in `hmac_sha256` `k0`, `pad` and `inner`, in `hmac_sha256_verify` `mac`, in `hmac_hex_decode` `bytes`, with `mbedtls_platform_zeroize` (`mbedtls/platform_util.h` of the gate's mbedTLS, which `lib/fmt/hmac` already links); in `url_pct_encode` the triple `t`, through a `volatile char *` store loop (`lib/fmt/pct` does not link mbedTLS). Neither wipe can be dropped under the sealed flags: `mbedtls_platform_zeroize` is compiled in mbedTLS's own translation unit and calls `memset` through a volatile function pointer, and the sealed flags have no link-time optimisation, so the caller's compiler can neither see nor remove it; every store through a volatile lvalue is an observable side effect (C17 5.1.2.3) that no optimisation level may remove. The stack probe test of section 8 | Sonnet | none | |
 | T539 | `lib/fmt/mcpwrap` | Opus | none | |
 | T540a | `lib/view/args` | Opus | none | |
 | T540b | `lib/view/argday` | Opus | none | T540a |
@@ -2246,7 +2704,7 @@ is edited only by T562b and T563d, which never run at once.
 | T547 | `lib/drv/secrets` | Opus | none | T536 |
 | T548 | `lib/drv/blobs` | Opus | T519b | T546 |
 | T549 | `lib/drv/socket` | Opus | T519b | T545, T546 |
-| T550 | `lib/drv/https` | Opus | T519b | T534d, T538, T547, T548 |
+| T550 | `lib/drv/https` (with the per-output fill regions of `work`, the echo check, the plain fields of `outcall.answered`, every fill failure as `NO_SECRET`, the operator lines, and the HTTPS tests of section 8) | Opus | T519b | T534d, T538b, T547, T548 |
 | T551 | `lib/drv/root` | Opus | T519b | T546 to T550 |
 | T552 | `lib/mod/http` | Opus | T521 | T531, T533b, T535 |
 | T553 | `lib/mod/mcpserve` | Opus | T521 | T533b, T534a, T534b, T539, T543 |
@@ -2275,7 +2733,7 @@ row rules) and T562b (Front's `/mcp` row); each task's tests include the section
 
 Rounds, at most four tasks at once counting the runtime's, no two running tasks on one path. Rounds 1 to 14 run
 beside the runtime's rounds of the same number and fill their free places (runtime runs 3, 2, 2, 1, 1, 1, 3, 3, 1,
-1, 2, 1, 1, 1 tasks in its rounds 1 to 14, counting T514 in round 3); rounds 15 to 21 follow the runtime's last.
+1, 2, 1, 1, 1 tasks in its rounds 1 to 14, counting T514 in round 3); rounds 15 to 22 follow the runtime's last.
 
 | Round | Beside runtime round | Host tasks |
 |---|---|---|
@@ -2293,13 +2751,14 @@ beside the runtime's rounds of the same number and fill their free places (runti
 | 12 | 12 | T542, T545, T547 |
 | 13 | 13 | T546, T552, T555 |
 | 14 | 14 | T548, T549, T557 |
-| 15 | after 14 | T550, T553, T558, T559 |
-| 16 | | T551, T554, T556, T560 |
-| 17 | | T561, T562a, T563a, T566 |
-| 18 | | T562b, T563b, T563c, T563e |
-| 19 | | T563d |
-| 20 | | T564 |
-| 21 | | T565 |
+| 15 | after 14 | T538b, T538c, T563e |
+| 16 | | T550, T553, T558, T559 |
+| 17 | | T551, T554, T556, T560 |
+| 18 | | T561, T562a, T563a, T566 |
+| 19 | | T562b, T563b, T563c |
+| 20 | | T563d |
+| 21 | | T564 |
+| 22 | | T565 |
 
 Each task's dependencies merge in an earlier round; the catalogs start in round 4 because T512 (evcat, the lock
 check) merges in round 3; modules start in round 13 because T521 (evtest) merges in round 8 and the catalogs they
@@ -2365,8 +2824,9 @@ time is the head's `time_us`. No timer module: a due time is computed in a step 
 `outcall.want`, `outcall.go`, `outcall.result`, `outcall.done`, `outcall.request`, `outcall.answered` as section
 3.8: 56 argument bytes, outcomes 0 to 8 plus `UNKNOWN` 9 and `LOST` 10, one call in flight per service,
 `attempts_max` per want (1 for every club operation), `Retry-After` capped at 3,600 s. The request's path,
-authorization and body are `lib/fmt/cred` templates; capture rules name JSON fields; `to_blob` stores the body as a
-blob.
+authorization and body are `lib/fmt/cred` templates with their own limits (4.11); capture rules name secret fields,
+which are stored and never returned, and plain fields, which come back in `outcall.answered` (4.11 lists them per
+connector); `to_blob` stores the body as a blob.
 
 ### 11.9 Blobs
 
@@ -2398,7 +2858,7 @@ that event reads it with `ev_view_blob(view, hash, &bytes)` installed by the roo
 
 None remain. Rulings P to S settled the questions of revision 2 and the review's findings.
 
-`runtime.md` version 4 provides, as this file declared them (ruling P, Q1 and Q2b):
+`runtime.md` version 4 provides (the same sections in revision 5), as this file declared them (ruling P, Q1 and Q2b):
 
 | Item | Where in `runtime.md` version 4 |
 |---|---|
@@ -2428,6 +2888,44 @@ its four systems, raising a budget and recomputing `D` if its bounds need it; th
 (D9); the key fetch as T566 with `signin.fetch_now` from Outside; the fetch times taken from heads.
 
 ## 13. Changes in this revision
+
+Fifth pass (what T538, the `lib/fmt/cred` implementation on branch `task/T538`, found in 4.11):
+
+| Point | Handled in |
+|---|---|
+| Depth: the d1 manage token nests five operations, `CRED_DEPTH` was 4 and the writer's `open` and `reserved` were unused | 4.11: depth defined as operations counted from 1 at the top-level run, leaves not counted; `CRED_DEPTH` 8; `open` holds the offsets of the open headers, `segments` is new, `reserved` is padding |
+| The d1 manage token was written `TRUNCATE 18(BASE64URL(...))`, 18 symbols | 4.11: `BASE64URL(TRUNCATE 18(HMAC_SHA256(...)))`, 24 symbols, as `d1wire_manage_token`; every other form checked against T538's comparisons; viva's configuration names corrected (`VIVA_ACCOUNT_CLIENT_ID`, `VIVA_ACCOUNT_CLIENT_SECRET`); the viva classic Basic, the icash body and the icash session forms added |
+| One 4,096-byte cap on every output | 4.11: `CRED_VALUE_MAX` 4,096 for each looked-up or captured value; per output `CRED_AUTHORIZATION_MAX` 8,192, `CRED_PATH_MAX` 2,048, `CRED_BODY_MAX` 16,384, passed as `cred_filled.most`, with their sources; 4.3 (`HTTPS_WORK_BYTES` 53,248, a region of twice each limit) |
+| Capture dropped the plain values codecs need (`expires_in`) | 4.11 plain fields (`PLAIN_NUMBER`, `PLAIN_TEXT`, field paths `<key>.<key>`, the safety rule, `cred_captured`, `cred_put_plain`), the table per connector; 3.8 (`outcall.answered` 104 bytes with `plain_count`, `plain_state`, `plain_number`, `plain_bytes_1` to `_4`, tail 65,400; checked with `tools/evlock.py lint` and `check` on a scratch source); 4.3 (`HTTPS_INLINE_MAX` 65,400; a failed secret rule is `ANSWERED` with `captured` 0 and the plain fields); D24 |
+| An echoed secret would be stored | 4.3 "Echo check" (every looked-up value and every span `cred_fill` reports, in the body and `Retry-After`; minimum 8 bytes, 10 hex digits, 12 decimal digits, justified there); 4.4 (short values named at start); 3.8; 8 |
+| Result codes describing a secret | 4.3 "Fill failures": every fill failure is `NO_SECRET` (`NOT_CONFIGURED`) in events, capture failures only `captured` 0; codes only on the operator line; 3.8; 4.11 "Result codes" |
+| `hmac_sha256` leaves its key block on the stack | 10: T538c (`lib/fmt/hmac` with `mbedtls_platform_zeroize`, and `lib/fmt/pct`'s last `%XX` with a volatile store loop; why neither is removed); 4.11 "Zeroing outside" (`lib/io/rs256` holds no secret; `jpull`'s state is zeroed by `cred_capture`); 8 |
+| T538's other choices | 4.11, accepted as the contract |
+| Header, size, tasks | 4.11 header and its list of changes; 2.3 (1,300 lines), 2.1 (`lib/drv/https`, 950 lines); 10 (T538b, T538c, T550's scope, T534d, rounds 15 to 22 with T538b, T538c and T563e in round 15) |
+
+Fourth pass (the merged `evcat`, `evdecl`, `tools/evlock.py`, `tools/evlimits.py`, `lib/view/args`, `argday`,
+`argtext`, `lib/fmt/keyset`; `runtime.md` revision 5; `port.md` D37). Every catalog of section 3 was written as a
+scratch catalog source in the form of 2.5 and run through `tools/evlock.py lint` and `check` (locks written from the
+sources), `tools/evlimits.py` and the rules of `evcat_entry_check` until none reported a finding; T531's three
+hashes come out unchanged.
+
+| Point | Handled in |
+|---|---|
+| `http.send` had no part field for its tail | 3.1: `uint32_t bytes` (part, 0..65,480) after `total`, `reserved` 7 bytes to 3, still 24 bytes; index 3, after `http.closed`, so T531's lock only grows; 2.5; T531's row in 10 |
+| Library entries marked "int" (`io.blob_part`, `io.blob_close`, `call.asked`, `mcpserve.pending`, `mcpserve.resumed`, `signin.keys_wanted`, `signin.keys_fetched`, the six `outcall` entries): `EVCAT_BORDER` refuses an internal entry in a library catalog | 3 (every entry `EV_EXTERNAL`, a "Crosses" column instead of "Border"); D5 |
+| `caller.refused` had two fields named `reserved` (`EVCAT_FIELD_TWICE`) | 3.5: `{conn, email_bytes, reason, reserved[5]}`, still 16 bytes |
+| `outcall.result` and `outcall.done`: `done_arg` was 56 bytes, the merged `keyset_done_t` and today's `CLUB_NET_DONE_ARG_BYTES` are 48 | 3.8 (both 72 bytes); D14; 4.13; 7.3 bounds (`clock.tick` 855,368 and 658,712, `outcall.answered` 134,488, `rt.started` 263,920) |
+| `op` in `outcall.want`, `outcall.go`, `outcall.done` is a two-letter member (`tools/evlimits.py` `short-name`) | 3.8: `operation` |
+| `caller_check.times` was never defined | 3.1, D11: `tokencheck_result_t.times`, bit 1 `exp` present, bit 2 `nbf` present, 0..3 |
+| `http.closed.reason` had no value list | 3.1: `SENT` 1, `SEND_FAILED` 2, `PEER_GONE` 3, `TIMEOUT` 4, `UNKNOWN` 5 |
+| A range for every field that has one, "none" for the others | 3.1 to 3.8, a "Ranges" table per catalog |
+| Kind constants, member counts, lock name | 2.5 (one form: `<L>_catalog.h`, `<L>_catalog.c`, `<L>_library`, `<L>_<word>_entry`, every count an enum constant, `<L>.lock` embedded as `<L>_lock`, three tests; no kind constants, slots instead); 3 (the constants by name) |
+| Step budgets Venue 4 MiB, Money 8 MiB; free space about 83 MiB | 1.2, D34, 7.3 (`F` 15,802,584, `S` 24,199,424, `D` 62,914,560, `P` 87,113,984) |
+| `keyset`'s scratch is 2,048 bytes | 2.7 (`signin.fetch`: a session of 2,640 and an arena of 4,688), 4.13 |
+| Findings by their old numbers | header and 0.2 (`runtime.md` revision 5: findings 1 to 16, 17 to 22, 23 to 25); 10 (T522b) |
+| `lib/view/args`, `argday`, `argtext` against 4.9 and 5 | the header and every reader signature match; 4.9 rows now say what the code does on a false `args_open`, the echo cut, `null` members, NULL fields, the range always checked and `args_value` |
+| `lib/fmt/keyset` against 4.13 | 4.13 uses `keyset_build` and `keyset_parse` instead of copying their rules; 2.5 (`signin_store` holds a `keyset_store_t`) |
+| `declare` and `endpoints` include the `call` catalog header | 10: T533a and T533b depend on T532 |
 
 Third pass (rulings Q, R, S; `review-consistency-2.md`; `runtime.md` version 4):
 
