@@ -624,3 +624,7 @@ driver's check against configured and earlier captured secrets) and T547b (`secr
 can walk every secret it holds for a host). The driver's check costs up to about 134 million byte comparisons
 per answer at the caps; with the two to five secrets a host really has it is a few million. The designer states
 the bound per host in 4.3 and what limits the number of secrets per host.
+
+**Z3.** T534f is accepted: `mcpserve.pending` carries the same presence bits (its byte 34) for a parked call, for
+the reason of Z1. It runs after T531b, since both produce Front's lock again. A part longer than 0 whose bit is
+clear is refused by the reader (`mcpserve.serve` answers the bare 500 and counts it), as the designer states.
