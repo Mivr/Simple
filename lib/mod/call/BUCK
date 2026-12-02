@@ -1,0 +1,19 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "call",
+    srcs = glob(["src/*.c"]),
+    headers = ["call.h"] + glob(["src/*.h"]),
+    deps = ["//lib/rt/evcontract:evcontract"],
+    exported_deps = ["//lib/rt/evdecl:evdecl", "//lib/mod/call/catalog:catalog"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "bench",
+    srcs = ["tests/call_bench.c"],
+    headers = ["tests/call_bench.h"],
+    exported_deps = [":call", "//lib/mod/call/catalog:catalog", "//lib/rt/evtest:evtest"],
+)
+
+c_test(name = "call_wiring_test", srcs = ["tests/call_wiring_test.c"], deps = [":bench"])
