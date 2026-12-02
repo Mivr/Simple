@@ -268,3 +268,17 @@ as an ordinary byte; an unsealed, failed or NULL index answers "found" (fail clo
 `cred_fill_forms` with NULL forms is `CRED_MALFORMED`. Stated and pinned by tests as what the search does not
 find: a secret returned in pieces each below the minimum, and a secret echoed in an encoding other than JSON
 escapes and hex case (HTML entities, for example).
+
+## Notes from T514b (a cut never destroys bytes), for the runtime designer
+
+Merged as built. To write into 8.4b: the `UNSAVED` mapping and the report's `saved` and `saved_at` live in
+`evhost_recover.c`, where `rawfile_open` is called; the cut bytes are the ones the walk already holds (no second
+read); a side file that would end exactly at the limit is allowed; `saved_at` is the side file's size found
+before the append. Two corrections: step 5 says a failed truncate poisons "as today", but today's open did not
+poison; the merged code poisons, as the step says. A reader of the side file must scan for the next `rawcut01`
+from the NEXT BYTE after a torn head, not 8 bytes on: after a head append torn at 1 to 7 bytes, the next open
+appends a whole record that an 8-byte stride never finds. The reader in the tests (`rawfile_side.c`) does it
+right; when an operator tool is written it follows that reader. Stated weak points: a payload can carry bytes
+that look like a side record (an operator tool trusts only records whose offsets and header CRC fit the event
+file), and an event file named `x` beside one named `x.cut` would collide (the root never names a file so).
+New space figures: demo F 198,880, S 338,184, P 403,720.
