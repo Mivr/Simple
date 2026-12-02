@@ -498,3 +498,15 @@ hold. Both refuse.
 
 The unchecked email claim of log mode is extracted by the edge (`lib/edge/access`, T545), as `caller.c` does today;
 the check returns an email only on `OK`.
+
+**T5. The desk's duplicate does not close the first conversation (found by the runtime designer after T4).** The
+merged fold of `desk.answer` marks the request answered for every outcome, the duplicate (5) included. With T4, a
+repeated ask that arrives before tally's reply then closes the first ask's conversation: the reply is not answered
+and `waiting` stays one too high. Ruled as the designer proposes (runtime.md 4.6, task T525b): the fold marks the
+request answered for every outcome except 5; a duplicate answers the repeated ask only. T529 depends on T525b.
+
+**T6. The bench revision 3.12b is accepted as additive (T521b).** A wrapper type and new functions beside the
+unchanged declarations of 3.12 count as additive: the merged tests compile and pass unchanged. Phase 3 is written
+on the kit. The follow-ups T518b (a removed route with undelivered records stops the open with a finding) and
+T519c (damaged inbox storage stops the host) are accepted and run after T519b merges, since they touch what it
+builds on.
