@@ -41,14 +41,15 @@ static uint32_t process_record(evstep_work *work, uint32_t offset) {
     memcpy(&head, &record.head, sizeof head);
     handle_all(work, &head, record.payload);
     if (refused(work)) return work->end;
-    evstep_fold(work->plan, work->system, &head, record.payload);
-    return offset + record.size;
+    evstep_fold_step(work, &head, record.payload);
+    return refused(work) ? work->end : offset + record.size;
 }
 
 void evstep_process(evstep_work *work) {
     uint32_t offset = work->start;
     while (offset < work->end && !refused(work)) offset = process_record(work, offset);
     if (!refused(work) && work->engine->check_states) evstep_verify_seals(work);
+    if (!refused(work) && work->engine->check_states) evstep_check_rest(work);
 }
 
 void evstep_verify_seals(evstep_work *work) {

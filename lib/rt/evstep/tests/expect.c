@@ -51,3 +51,29 @@ void expect_done(ctest_t *test, const lab_kit *kit, uint32_t records) {
     CHECK(test, kit_zero_from(kit, kit->area.used));
     CHECK(test, kit_guards_hold(kit));
 }
+
+probe_go expect_order(uint16_t act, uint16_t arg) {
+    probe_go order = {.act = act, .arg = arg, .script_bytes = 0, .reserved = 0};
+    return order;
+}
+
+lab_kit *expect_cheat(ctest_t *test, probe_go order, bool check_states, evstep_rc expected) {
+    lab_kit *kit = kit_open(&lab_application, EVWIRE_STRICT);
+    CHECK_EQ_I64(test, kit->built, EVPLAN_OK);
+    kit->engine.check_states = check_states;
+    kit_go(kit, &order, NULL);
+    CHECK_EQ_I64(test, kit_run(kit), expected);
+    return kit;
+}
+
+void expect_cheat_refused(ctest_t *test, uint16_t act, uint16_t arg, ev_refusal reason) {
+    lab_kit *kit = expect_cheat(test, expect_order(act, arg), true, EVSTEP_REFUSED);
+    ev_step_refused want = expect_want(reason, PROBE_GO, EV_NO_KIND);
+    expect_refusal(test, kit, &want);
+}
+
+void expect_twin_runs(ctest_t *test, uint16_t act, uint32_t records) {
+    lab_kit *kit = expect_cheat(test, expect_order(act, CHEAT_NONE), true, EVSTEP_DONE);
+    expect_done(test, kit, records);
+    CHECK(test, kit_plan_holds(kit));
+}

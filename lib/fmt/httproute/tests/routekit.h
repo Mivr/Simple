@@ -24,6 +24,8 @@ const httpsrv_req_t *routekit_parse(const char *raw);
 uint16_t routekit_decide(const routekit_rules *rules, const char *raw);
 uint16_t routekit_last_row(void);
 core_str_t routekit_written(uint16_t status, uint8_t allow_verbs);
+core_str_t routekit_json_written(uint16_t status, core_str_t body);
+core_str_t routekit_frame_method(const char *raw);
 bool routekit_is(core_str_t text, const char *want);
 
 #endif

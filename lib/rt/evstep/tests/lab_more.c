@@ -82,12 +82,13 @@ static void go_script(const more_call *call) {
 
 static const more_act_fn more_acts[] = {go_scratch, go_tail, go_blob, go_remember, go_pending, go_script};
 
-_Static_assert(sizeof more_acts / sizeof more_acts[0] == GO_ACT_COUNT - GO_SCRATCH, "one behaviour per act");
+_Static_assert(sizeof more_acts / sizeof more_acts[0] == GO_HANDLED_CHANGE - GO_SCRATCH, "one behaviour per act");
 
 void lab_go_more(const ev_view *view, const probe_go *event, ev_out *out) {
     more_call call = {.view = view, .event = event, .out = out};
     uint32_t act = event->act;
-    if (act < GO_SCRATCH || act >= GO_ACT_COUNT) return;
+    if (act >= GO_HANDLED_CHANGE) lab_go_cheat(view, event, out);
+    if (act < GO_SCRATCH || act >= GO_HANDLED_CHANGE) return;
     more_acts[act - GO_SCRATCH](&call);
 }
 
@@ -135,10 +136,11 @@ static void first_script(const first_call *call) {
 static const first_act_fn first_acts[] = {first_quiet,       first_pair,          first_scratch,
                                           first_write_input, first_write_pending, first_script};
 
-_Static_assert(sizeof first_acts / sizeof first_acts[0] == FIRST_ACT_COUNT, "one behaviour per first act");
+_Static_assert(sizeof first_acts / sizeof first_acts[0] == FIRST_KEEP, "one behaviour per first act");
 
 void probe_on_first(const ev_view *view, const ev_head *head, const probe_first *event, ev_out *out) {
     first_call call = {.view = view, .event = event, .out = out};
     (void)head;
-    if (event->act < FIRST_ACT_COUNT) first_acts[event->act](&call);
+    if (event->act < FIRST_KEEP) first_acts[event->act](&call);
+    else if (event->act < FIRST_ACT_COUNT) lab_first_cheat(view, event, out);
 }

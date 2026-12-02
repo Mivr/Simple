@@ -34,14 +34,20 @@ against the same states gives the same bytes. `evstep.h` is a byte-for-byte copy
    1. parse it with `rawfile_parse` (structure and CRC) and copy its head into a local `ev_head`; a record that no
       longer parses refuses the step with `EV_REFUSED_SEAL_BROKEN`;
    2. for each handler reference of its kind, in the plan's order (instance order): with `check_states`, take the
-      digest of every state object of the system; zero the module's scratch (`scratch_bytes` of the module only);
-      set the instance view's `tail` and `tail_bytes` to the record's tail; with `engine->blobs` set, set the view's
-      `blob` and `host`; call the row's thunk with the view, a fresh copy of the head, the payload in the area and
-      the step's `ev_out`; clear `tail`, `tail_bytes`, `blob` and `host`; run the checks at return (below);
-   3. fold the record into every fold reference of its kind, in selector order, each with a fresh copy of the head.
+      digests of "Memory a handler may not write" (below: every state object of the application, the step's bytes
+      before the call) and zero the whole engine scratch; without it, zero the module's scratch only
+      (`scratch_bytes` of the module); set the instance view's `tail` and `tail_bytes` to the record's tail; with
+      `engine->blobs` set, set the view's `blob` and `host`; with `check_states`, take the digest of the plan; call
+      the row's thunk with the view, a fresh copy of the head, the payload in the area and the step's `ev_out`; with
+      `check_states`, take the plan's digest again; clear `tail`, `tail_bytes`, `blob` and `host`; run the checks
+      at return (below);
+   3. fold the record into every fold reference of its kind, in selector order, each with a fresh copy of the head;
+      with `check_states`, each fold call is checked (below, "What a fold may write").
 4. When no record is left, and only with `check_states`: parse every record of the step again, the input included;
-   one that fails refuses the step with `EV_REFUSED_SEAL_BROKEN`.
-5. On a refusal: zero the bytes of the step, write the input record again from `input`, add one sealed
+   one that fails refuses the step with `EV_REFUSED_SEAL_BROKEN`; then check that the whole area past the step's last
+   record, `[end, cap)`, is zero, else `EV_REFUSED_INVALID_EMIT` naming no instance.
+5. On a refusal: zero the bytes of the step (with `check_states`, every byte from the step's start to `area->cap`,
+   so a stray byte past the step goes too), write the input record again from `input`, add one sealed
    `rt.step_refused` record after it and return `EVSTEP_REFUSED`. Otherwise set `area->used` to the end of the
    last record and return `EVSTEP_DONE`.
 
@@ -54,6 +60,7 @@ against the same states gives the same bytes. `evstep.h` is a byte-for-byte copy
 | `EVSTEP_NOT_INPUT` | a kind with no entry in the system; a driver input (`origin` NULL) whose kind lacks `EVPLAN_INPUT`; a routed input whose kind lacks `EVPLAN_ROUTED_IN` and is not `rt.step_refused` |
 | `EVSTEP_INVALID` | the payload fails `evcat_layout`, or `evcat_values` unless `stored` |
 | `EVSTEP_NO_ROOM` | the input record plus `EV_STEP_REFUSAL_BYTES` does not fit `step_bytes` (only a bench-mode plan, which does not check budgets, can reach this) |
+| `EVSTEP_ARG` | with `check_states`: a non-zero byte in `[area->used, area->cap)`. Checked last, because it is the one check that reads the whole free area, so the cheaper results above win when both apply |
 
 ### The step's `ev_out`
 
@@ -75,9 +82,13 @@ After the first refusal every `reserve` returns NULL and every `commit` does not
 
 | Check, in order | Refused with |
 |---|---|
+| with `check_states`: the plan's digest changed during the call (compared right after the call, before the engine clears the view and reads the plan again) | `EV_REFUSED_STATE_CHANGED` (`emit_kind` `EV_NO_KIND`) |
 | a reservation is still open | `EV_REFUSED_OPEN_RESERVATION` (`emit_kind` the open record's kind) |
 | every committed record, in commit order: head as reserved (`seq` 0, `reserved` 0, `cause`, `time_us`), size inside the call's bytes, frame (`rawfile_parse`: type, system, sizes, zero padding), `evcat_layout`, `evcat_values`, its kind declared and counted against `most` again, and the count of records equal to the commits | `EV_REFUSED_INVALID_EMIT` (`emit_kind` the failing record's kind) |
-| with `check_states`: the state digest differs | `EV_REFUSED_STATE_CHANGED` |
+| with `check_states`: the digest of the step's bytes before the call differs | `EV_REFUSED_SEAL_BROKEN` (`emit_kind` `EV_NO_KIND`) |
+| with `check_states`: a non-zero byte in the guard window `[end, end + EVSTEP_GUARD_BYTES)` (4,096 bytes, cut at `area->cap`) past what the call committed | `EV_REFUSED_INVALID_EMIT` (`emit_kind` `EV_NO_KIND`); naming no instance when the byte lies in a part of the window that no check had seen zero before the call |
+| with `check_states`: a non-zero byte in the engine scratch past the module's `scratch_bytes` | `EV_REFUSED_STATE_CHANGED` |
+| with `check_states`: the digest of every state object of the application differs | `EV_REFUSED_STATE_CHANGED` |
 | none failed | each committed record gets the next `seq` in commit order and is sealed |
 
 Records are numbered and sealed while they are checked; a later failure discards them with the rest of the step,
@@ -87,7 +98,8 @@ so the result is the same as numbering after all checks.
 
 After every refusal the area holds exactly, from `result.start`: the input record (rewritten from `input`, byte for
 byte the record of step 2) and one 80-byte `rt.step_refused` EVENT record, `seq` = input `seq + 1`, `cause` = input
-`seq`, `time_us` = the step's time; every other byte the step wrote is zero. `result.records` is 2, `result.next_seq`
+`seq`, `time_us` = the step's time; every other byte the step wrote is zero, and with `check_states` every byte up to
+`area->cap`. `result.records` is 2, `result.next_seq`
 is input `seq + 2`, and the states have folded part of the step: the caller must refold the system.
 
 | `ev_refusal` | Caused by | `module` | `kind`, `at_seq` | `emit_kind` |
@@ -95,11 +107,12 @@ is input `seq + 2`, and the states have folded part of the step: the caller must
 | `EV_REFUSED_UNDECLARED_EMIT` | reserving a kind the handler row does not emit | the calling instance | the handled record's | the relocated kind asked for |
 | `EV_REFUSED_TOO_MANY_EMITS` | reserving a kind already committed `most` times in this call | the calling instance | the handled record's | that kind |
 | `EV_REFUSED_BAD_LENGTH` | reserving a length outside the entry's range | the calling instance | the handled record's | that kind |
-| `EV_REFUSED_INVALID_EMIT` | a committed record that fails a check at return (layout, values, non-zero reserved bytes or padding, a changed head) | the calling instance | the handled record's | the failing record's kind |
+| `EV_REFUSED_INVALID_EMIT` | a committed record that fails a check at return (layout, values, non-zero reserved bytes or padding, a changed head); with `check_states`, a non-zero byte past what the call committed | the calling instance | the handled record's | the failing record's kind; `EV_NO_KIND` for a byte past the records |
 | `EV_REFUSED_OPEN_RESERVATION` | reserving while a reservation is open, or returning with one open | the calling instance | the handled record's | the kind asked for, or the open one |
 | `EV_REFUSED_COMMIT_WITHOUT_RESERVE` | committing with no open reservation (twice for one reserve included) | the calling instance | the handled record's | `EV_NO_KIND` |
 | `EV_REFUSED_OVER_BUDGET` | reserving past `start + step_bytes - 80` | the calling instance | the handled record's | that kind |
-| `EV_REFUSED_STATE_CHANGED` | with `check_states`, any state object of the system changed during a handler call | the calling instance | the handled record's | `EV_NO_KIND` |
+| `EV_REFUSED_STATE_CHANGED` | with `check_states`, during a handler call: any state object of any system changed, a byte of the engine scratch past the module's size, or the plan (its object, kind rows, references or instances, views included) | the calling instance | the handled record's | `EV_NO_KIND` |
+| `EV_REFUSED_SEAL_BROKEN` | with `check_states`, the step's bytes before the call changed during it (the input, the handled record or any earlier record of the step, resealed or not) | the calling instance | the handled record's | `EV_NO_KIND` |
 | `EV_REFUSED_SEAL_BROKEN` | a record of the step that no longer parses: when it is reached in the loop (any mode), or at step end with `check_states` | `EV_NO_INSTANCE` | the input's kind and `seq` | `EV_NO_KIND` |
 
 `origin_seq` and `origin_system` are the RECEIVED input's origin, 0 for a driver input or `rt.started`. The refusal
@@ -123,15 +136,83 @@ payload passes `evcat_layout` and `evcat_values` of `rt.step_refused` (`reason` 
 - It reserves only kinds its row emits, at most `most` per kind per call, within the entry's lengths and the step's
   budget, and it closes every reservation with one `ev_commit`.
 
-## The state check (ruling H2, section 7.5)
+## Memory a handler may write, and the checks of the rest (section 3.8, section 7.5)
 
-With `engine->check_states` set, before every handler call the engine takes a digest of every state object of the
-system: for each instance in order, `rawfile_crc32c` of its whole state object, chained through `rawfile_crc32c` of
-the pair (digest, CRC). After the call it takes the digest again; a difference refuses the step with
-`EV_REFUSED_STATE_CHANGED`. At the end of the step the same flag parses every record of the step again, input
-included, so a raw write into the handled record or an earlier one is refused with `EV_REFUSED_SEAL_BROKEN` instead
-of surfacing as `RAWFILE_DAMAGED` at commit. Every test of this module sets the flag except the ones that show what
-happens without it. Production leaves it off: it costs one CRC pass over all state per handler call.
+A handler may write only the payload bytes of its open reservation (`len` bytes, before `ev_commit`) and its
+module's scratch (`scratch_bytes` of its module). `ev_reserve` zeroes the record's whole span, frame, head,
+payload and padding, before it returns, in every mode (through `rawfile_put_event`, which zeroes the span by its
+contract in section 3.4; the merged engine already did so), so no record can hold a byte left in the area by
+anything earlier.
+
+With `engine->check_states` set (every test; production leaves it off), the engine checks around every handler call
+of `evstep_run` and `evstep_call` every other region of runtime memory. `start` is the step's first byte, `first`
+the offset where the call's records begin, `end` the end of what it committed.
+
+| Region the handler may not write | Check | Refused with |
+|---|---|---|
+| the step's bytes before the call, `[start, first)`: the input, the handled record, every earlier record, resealed or not; for `evstep_call`, `[0, used)` plus the `head.len` bytes of `call->payload` | a chained CRC-32C (`rawfile_crc32c` over 1,024-byte blocks): before the call, the previous call's digest extended over the bytes sealed since; after it, one full pass | `EV_REFUSED_SEAL_BROKEN`, the calling instance |
+| the guard window past what the call committed, `[end, end + EVSTEP_GUARD_BYTES)`, cut at `cap` (the lead's ruling 1 on the T517b report, which bounds section 3.8's per-call `[end, cap)`) | must be zero, 8 bytes at a time through a `uint64_t` | `EV_REFUSED_INVALID_EMIT`, `emit_kind` `EV_NO_KIND`, the calling instance (see attribution below) |
+| the rest of the area past the step's last record, `[end, cap)` | must be zero, one pass when the step ends (and when an `evstep_call` ends) | `EV_REFUSED_INVALID_EMIT`, naming no instance |
+| the engine scratch past the module's size | the whole engine scratch is zeroed before the call; the part past the module's `scratch_bytes` must be zero after it | `EV_REFUSED_STATE_CHANGED` |
+| the plan: the `evplan` object, kind rows, references and instances (views and `reads` included) up to the counts in use, which the engine computes once per step from the systems' layouts and the kind rows | a chained CRC-32C taken after the four per-call view fields are set and compared right after the call, before they are cleared | `EV_REFUSED_STATE_CHANGED` |
+| every state object of every system | a chained CRC-32C of each instance's state, before and after the call | `EV_REFUSED_STATE_CHANGED` |
+
+**A stray byte past the reservation** is caught at once and attributed when it lies in the call's guard window; one
+farther away is caught when the step ends and names no instance (`module` `EV_NO_INSTANCE`, `emit_kind`
+`EV_NO_KIND`, `kind` and `at_seq` those of the step's input, as for the step-end seal check); none survives a step.
+Attribution is exact: the engine remembers how far past `end` the area was last seen zero (all of it after the entry
+check, `end + EVSTEP_GUARD_BYTES` after each check). A non-zero byte in the part of a window seen zero before the
+call can only be the call's write and names it; one in the part beyond can be an earlier call's far stray that a
+later window reached, so it refuses as at step end, naming no instance. A far stray that a later `reserve` of the
+same step covers is zeroed by that `reserve` and never reaches a record.
+
+**What a fold may write.** A fold thunk may write its own selector's part of its instance's state and nothing else.
+With the flag, around every fold call of a step the engine checks, in this order: the plan (digest, before and
+after, `EV_REFUSED_STATE_CHANGED`); the step's records `[start, end)` (the streamed digest, `EV_REFUSED_SEAL_BROKEN`);
+the guard window after the step's last record (`EV_REFUSED_INVALID_EMIT`); every state of the application except
+the fold's own selector bytes (one chained digest before and one after, the owned bytes left out of their instance's
+CRC, `EV_REFUSED_STATE_CHANGED`). The refusal names the instance whose fold ran, the kind folded and its `seq`.
+`evstep_fold` (recovery) does not check.
+
+On entry, `[used, cap)` must be zero (`EVSTEP_ARG`, nothing written), checked last among the argument checks, so a
+non-zero byte after a call is that call's write; a refusal zeroes `[start, cap)`, so the area then holds exactly the
+input and the refusal. When the step ends the flag also re-parses every record of the step (`EV_REFUSED_SEAL_BROKEN`,
+no instance). The digests are 32 bits: a change is missed with probability 2^-32 per region and call, enough against
+defects, no defence against a forged collision.
+
+**Without the flag** the only guarantee beyond the merged engine's is the zeroing at `reserve`. Detected then: a
+record of the step that no longer parses when the loop reaches it (a later record changed by an earlier handler,
+`EV_REFUSED_SEAL_BROKEN`); every check at return on the call's own records. Not detected: a change to the input, the
+handled record or an earlier record that the loop has passed, by a handler or a fold (the step completes; unresealed,
+the seal is broken and the host's commit refuses the group, `RAWFILE_DAMAGED`; resealed, the change is committed), a
+byte past the reservation (it never enters a record: the next `reserve` over it zeroes it, and one past every later
+record stays in the free area, which the host zeroes only up to `used`), a byte past the declared scratch, a write
+into the plan (the per-call view fields are reset by the engine; anything else stays), a write into any state. Such
+a defect shows as a difference in verification replay or after a refold.
+
+**With the flag, still undetected:** a write into memory outside the runtime's model (the engine's own frame, the
+caller's `input->payload` during `evstep_run`, globals of a module, the area before `start` of the current step,
+which is the host's check); a wrong value a fold writes into its own selector (a fold defect, not a memory fault);
+a stray byte past the reservation that the same step then covers with a later `reserve` (zeroed, it never reaches a
+record); a 32-bit digest collision.
+
+### Cost, measured
+
+A step of the lab system with 13 records, 7 handler calls and 13 fold calls (`GO_FAN` 3), release build, mean of
+2,000 steps (8 KiB area) or 100 steps (8 MiB area) on the shared build machine:
+
+| Area | Flag off | Flag on, merged engine (state digest of one system) | Flag on, window per call, every call `[end, cap)` (first T517b) | Flag on, this engine (window, step-end pass, folds checked) |
+|---|---|---|---|---|
+| 8 KiB | 9.4 us | 20.3 us | 218 us | 591 us |
+| 8 MiB | 9.3 us | 20.1 us | 4,573 us | 1,718 us |
+
+A checked handler call or fold call costs about 30 us with this plan: a step with one handler call and one fold
+(`GO_QUIET`) takes 1.7 us off and 51.8 us on; one more record and its fold (`GO_DECLARED`) adds 0.6 us off and
+31.6 us on, so a fold call costs about 31 us. Most of it is the two passes of the plan digest (the lab's plan is
+about 5 KB: a 1,864-byte `evplan`, 480 bytes per instance, 48 per kind row) through the byte-wise `rawfile_crc32c`;
+the other states are digested once before and once after each fold, not once per state. The guard window is a
+fixed 4 KiB per call, so the area size now costs two passes per step (the entry check and the step-end pass), about
+0.85 ms each over 8 MiB, instead of one per call.
 
 ## Termination
 
@@ -143,7 +224,10 @@ A step always ends:
   plan's tables (at most 65,535 each);
 - the checks at return walk only `[first, end)` of the call, advancing by each record's size (at least 48 bytes), and
   the emit table of a row has at most `EV_MAX_EMITS` rows;
-- the blob search is at most `len` comparisons of 32 bytes; the state digest is one pass over the states;
+- the blob search is at most `len` comparisons of 32 bytes; with `check_states` every memory check of a call is a
+  fixed number of passes over a bounded region (the states, `[start, first)` or `[start, end)`, the guard window,
+  the scratch, the plan tables up to the counts in use, which the engine takes once per step), and the step ends with
+  one pass over `[end, cap)`;
 - no function recurses, and no loop's bound grows with anything but the plan's tables and the step's bytes.
 
 A handler that never returns is the handler's defect; the engine cannot stop it.
@@ -155,39 +239,47 @@ same numbering: outputs at `area->used`, numbered from `head.seq + 1`, `cause = 
 no cascade, no folds, no step-end check (nothing runs after the call). The budget is `step_bytes - 80` from
 `area->used`. `EVSTEP_ARG` for the run's argument rules and when the instance has no handler reference for
 `head.kind`; `EVSTEP_NO_ROOM` as for a step; `EVSTEP_INVALID` when the payload fails `evcat_layout` (the bench checks
-values itself). A refusal zeroes the outputs, leaves `area->used` unchanged, writes no `rt.step_refused` and returns
-`EVSTEP_REFUSED` with `result` naming the reason, the instance, `head.kind`, the attempted kind and `head.seq`.
+values itself); with `check_states`, `EVSTEP_ARG` for a non-zero byte past `used`, checked last. A refusal zeroes the
+outputs (with `check_states` everything from `area->used` to `area->cap`), leaves `area->used` unchanged, writes no
+`rt.step_refused` and returns `EVSTEP_REFUSED` with `result` naming the reason, the instance, `head.kind`, the
+attempted kind and `head.seq`. With `check_states` the same memory checks run around the call; the "step's bytes
+before the call" are `[0, area->used)` of the area plus the `head.len` bytes of `call->payload`. `head.seq` 0 is
+accepted: the contract's rule against `seq` 0 is about a step's input.
 
 `evstep_fold` folds one record into every fold reference of its kind in `system`. It does nothing for a NULL or
 unbuilt plan, an unknown system, a kind with no entry, a NULL head, a `len` above `EV_MAX_PAYLOAD_BYTES`, a NULL
 payload with `len > 0`, or a fold row whose `least` is above `len`. It does not run `evcat_layout`: the caller does.
 
-## Choices where the contract leaves room
+## Choices of the merged engine, now the contract (section 3.8)
+
+Section 3.8 adopted the merged engine's choices; each is implemented as stated there:
 
 - `EVSTEP_ARG` also covers: `used` not a multiple of 8, `seq` 0 or within `EV_MAX_STEP_BYTES` of `UINT64_MAX` (the
   numbers of the step must not wrap), an origin naming system 0 or the input's own system, a payload inside the
-  area, and an engine scratch smaller than the largest `scratch_bytes` of a module of the system.
+  area, and an engine scratch smaller than the largest `scratch_bytes` of a module of the system (already so).
 - An input record that cannot fit `step_bytes` together with the refusal is `EVSTEP_NO_ROOM`, checked after
-  `EVSTEP_INVALID`.
-- A record of the step that no longer parses when the loop reaches it (a raw write into a later, already sealed
-  record) refuses with `EV_REFUSED_SEAL_BROKEN` whatever `check_states` is: the engine cannot process it.
-- `EV_REFUSED_SEAL_BROKEN` names no instance (`EV_NO_INSTANCE`) and the input's kind and `seq`, both at step end and
-  in the loop.
+  `EVSTEP_INVALID` (already so).
+- A record of the step that no longer parses when the loop reaches it refuses with `EV_REFUSED_SEAL_BROKEN` whatever
+  `check_states` is (already so); it and the step-end check name no instance (`EV_NO_INSTANCE`) and the input's kind
+  and `seq`. A change caught around a call names the calling instance and the handled record (new).
 - A handler or fold reference the engine cannot follow (an instance, row or selector out of range, a NULL thunk, a
-  `len` below `least`) is skipped. A built plan never holds one: the wiring check rejects them.
-- The state check uses one chained 32-bit digest per call instead of one CRC per instance, so the frame stays under
-  512 bytes whatever the instance count.
+  `len` below `least`) is skipped (already so); with the flag, a write into the plan is refused before any later
+  reference is read.
+- The state check is one chained 32-bit digest per call (already so), now over the states of every system.
+- `evstep_call`'s budget is `step_bytes - EV_STEP_REFUSAL_BYTES` from `area->used` (already so).
 
 ## Tests
 
 `tests/lab.h` declares the fixture application `lab`: system `lab` with subsystems `probe` (`probe.act`, the
 misbehaving module; `probe.watch`, a second handler of `probe.first` that owns the selector `probe.seen`; the generic
 `echo.call`) and `mirror` (a second instance of `echo.call`), and system `post` whose `desk.note` is routed into
-`lab`. `probe.act` runs one named behaviour per `act` value of `probe.go` (`tests/lab_acts.c`, `tests/lab_more.c`),
-including a script interpreter (`tests/lab_script.c`) driven by the event's tail for the fuzz target. `tight` is the
-same system with a 224-byte budget, built in bench mode. `tests/kit.c` builds the plan into guarded tables, runs
-steps into a guarded area with a guarded scratch, and checks that a refused area holds exactly the input and the
-refusal.
+`lab`. `probe.act` runs one named behaviour per `act` value of `probe.go` (`tests/lab_acts.c`, `tests/lab_more.c`, and the
+cheats of the memory checks in `tests/lab_cheats.c`, where `arg` picks the behaving twin, the cheat or the cheat with
+a reseal), including a script interpreter (`tests/lab_script.c`) driven by the event's tail for the fuzz target. `tight` is the
+same system with a 224-byte budget, built in bench mode; `wide` is the lab application with a 6,144-byte budget for
+`lab`. A `probe.go` act can arm the `probe.seen` fold to cheat once on the next record it folds. `tests/kit.c` builds the plan into guarded tables, runs
+steps into a guarded area with a guarded scratch, keeps a copy of the built plan and its tables to compare and
+restore, and checks that a refused area holds exactly the input and the refusal.
 
 | File | Proves |
 |---|---|
@@ -196,6 +288,11 @@ refusal.
 | `tests/evstep_emit_test.c` | every refusal at `reserve` and `commit`, each with its behaving twin; the budget edge; reserves after a refusal; a refusal in a later record |
 | `tests/evstep_return_test.c` | every check at return with twins (layout, values, reserved bytes, padding, a write after commit, the own head); the refusal record byte by byte; a routed refusal and its origin; the cut-back zeroes |
 | `tests/evstep_check_test.c` | `EV_REFUSED_STATE_CHANGED` and `EV_REFUSED_SEAL_BROKEN` from modules that cheat through a cast (the handled record, an earlier record, a pending record), with and without the flag |
+| `tests/evstep_memory_test.c` | the step's bytes before the call: a change to the handled record, the input and an earlier record, each also resealed with `rawfile_seal`, refused naming the calling instance, with read-only twins, and what each leaves without the flag |
+| `tests/evstep_window_test.c` | on the `wide` system (a 6,144-byte budget, so a byte beyond the 4,096-byte window can still lie inside the budget): a byte just past the reservation and at the window's last byte refused naming the instance; at the window's first byte beyond, far past inside the budget and past the budget refused naming no instance; the twin inside the reservation; without the flag the next `reserve` clearing a near byte and far bytes staying outside every record |
+| `tests/evstep_fold_guard_test.c` | a fixture fold (`probe.seen`, armed by a `probe.go` act) that writes another state, a record, the plan or the guard window, each refused naming the fold's instance and the folded kind, each with a reading twin, and what each leaves without the flag |
+| `tests/evstep_guard_test.c` | one byte past the declared scratch; a write into the own view's `tail_bytes`, another instance's `reads`, the last kind row and the last reference in use; a write into a state of another system; each with its twin and without the flag; handlers that fill their whole reservation never refused (smallest and largest record, the area nearly full, a `cap` that is not a multiple of 8); a non-zero byte past `used` on entry (`EVSTEP_ARG` with the flag, accepted without, a byte before `used` accepted) |
+| `tests/evstep_call_guard_test.c` | the same checks for `evstep_call`: its payload, the area before `used` (also resealed), a byte past the reservation in the window (named) and beyond it (not named, caught when the call ends), scratch, plan and another system's state, a non-zero byte past `used` on entry, and the cheats without the flag |
 | `tests/evstep_view_test.c` | scratch zeroed and sized before every call and only its declared bytes; no scratch for a module without one; the tail during the call only; the blob window for a named hash, NULL for another hash and without a window |
 | `tests/evstep_call_test.c` | `evstep_call` (no cascade, no folds, numbering, refusal discards outputs, checks, argument results) and `evstep_fold` |
-| `tests/evstep_input_fuzz.c` | generated inputs and scripted handler behaviours: the area is a valid run of sealed records or exactly the input plus a refusal; guards around the area, the scratch and the states hold; two runs from the same state give the same bytes; folds of fuzzed payloads stay in bounds |
+| `tests/evstep_input_fuzz.c` | generated inputs and scripted handler behaviours, the cheats of the memory checks included (a change of the handled record with and without a reseal, a byte past the reservation, past the budget or beyond the guard window, a byte past the declared scratch, a write into the plan, a state of another system, and a fold armed to write another state, a record, the plan or the window): the area is a valid run of sealed records or exactly the input plus a refusal; with the flag on no step in which a cheat wrote completes; the plan and its tables are unchanged after every step without a cheat; guards around the area, the scratch and the states hold; two runs from the same state give the same bytes; folds of fuzzed payloads stay in bounds |

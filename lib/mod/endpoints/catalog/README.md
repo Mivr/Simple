@@ -32,13 +32,47 @@ No tail. Ranges: `address.system` 1..16, `address.slot` 1..5, `row_kind` 1..5, `
 
 ## State types
 
-`endpoints_endpoint` (72 bytes, no padding): `path` char x 64 at 0, `path_bytes` u8 at 64, `verbs` u8 at 65 (a bit per
-method code, `1 << (code - 1)`), `serve` u8 at 66 (1 is MCP), `accepted` u8 at 67, `reserved` u32 at 68.
+All state types are plain structs with explicit padding fields and no implicit padding; every size and every field
+offset is pinned by `_Static_assert` in the header and by `tests/endpoints_state_test.c`. A zeroed object of any of
+them is the empty state: no counts, no accepted slot, no text. The objects are large, so every user keeps them in
+static storage and never copies one by value.
 
-`endpoints_rows` (584 bytes): `endpoint_count` u8 at 0, `reserved` u8 x 7 at 1, `endpoints` of 8 `endpoints_endpoint`
-at 8. The cap of 8 endpoint rows (D33) is `ENDPOINTS_ROWS_MAX`, the path cap of 64 is `ENDPOINTS_PATH_MAX`. The
-section fixes `endpoints_endpoint`, the 8 rows and `endpoint_count`, but not their place in `endpoints_rows` or the
-tool, family, action and server arrays; this task holds the endpoint part only, with the layout above chosen here.
+| Type | Bytes | Caps | Fields (offset) |
+|---|---|---|---|
+| `endpoints_endpoint` | 72 | path 64 (`ENDPOINTS_PATH_MAX`) | `path` 0, `path_bytes` 64, `verbs` 65 (a bit per method code, `1 << (code - 1)`), `serve` 66 (1 is MCP), `accepted` 67, `reserved` u32 68 |
+| `endpoints_rows` | 584 | 8 rows (`ENDPOINTS_ROWS_MAX`) | `endpoint_count` 0, `reserved` u8 x 7 at 1, `endpoints` 8 |
+| `endpoints_text` | 8 | none | `start` u32 0, `bytes` u32 4 |
+| `endpoints_tool` | 72 | name 64, title 128, description 8,192, schema 16,384 | spans `name` 0, `title` 8, `description` 16, `schema` 24; `hash` 32; `address` 64; `row` 68; `annotations` 70; `accepted` 71 |
+| `endpoints_family` | 64 | name 64, title 128, summary 1,024 | spans 0, 8, 16; `hash` 24; `row` 56; `order` 58; `accepted` 60; `reserved` x 3 at 61 |
+| `endpoints_action` | 72 | name 64, summary 1,024 | spans `family` 0, `name` 8, `summary` 16, `tool` 24; `hash` 32; `row` 64; `accepted` 66; `reserved` x 5 at 67 |
+| `endpoints_server` | 80 | version 32, instructions 8,192, email 254, service 128 | spans `name` 0, `version` 8, `instructions` 16, `service_email` 24, `service_name` 32; `hash` 40; `has_directory` 72; `accepted` 73; `reserved` x 6 at 74 |
+| `endpoints_menu` | 26,976 | 160 tools, 24 families, 192 actions | `generation` 0, `list_bytes` 4, `tool_count` 8, `family_count` 10, `action_count` 12, `ignored` 14, `server` 16, `tools` 96, `families` 11,616, `actions` 13,152 |
+| `endpoints_texts` | 524,296 | 524,288 text bytes (`ENDPOINTS_TEXT_MAX`) | `used` u32 0, `reserved` u32 4, `bytes` 8 |
+
+The sums add up: the menu is 16 + 80 + 160 x 72 + 24 x 64 + 192 x 72 = 26,976, the texts 8 + 524,288 = 524,296.
+`ENDPOINTS_ROWS_MAX` and `ENDPOINTS_PATH_MAX` equal `HTTPROUTE_ROWS_MAX` and `HTTPROUTE_PATH_MAX`, by
+`_Static_assert`. The other caps are `ENDPOINTS_LIST_MAX` 98,304 (the strings `tools/list` is built from) and the
+string caps of the table above, named `ENDPOINTS_*_MAX` in the header.
+
+### The module state
+
+The endpoint table keeps one state of three parts, each a selector: `endpoints.rows` (`endpoints_rows`, 584 bytes),
+`endpoints.menu` (`endpoints_menu`, 26,976) and `endpoints.texts` (`endpoints_texts`, 524,296). In one struct
+`{endpoints_rows rows; endpoints_menu menu; endpoints_texts texts;}` they sit at 0, 584 and 27,560, each 8-aligned,
+551,856 bytes in all. The test builds that struct and pins the three offsets; the struct itself belongs to the module.
+
+### A text reference
+
+An `endpoints_text {start, bytes}` names `bytes` bytes of `endpoints_texts.bytes` from `start`; an absent or empty string
+is `{0, 0}`. The spans of one row lie end to end in the order of the row's struct, so a row's strings are one run.
+A reader checks every span against `used` and `used` against `ENDPOINTS_TEXT_MAX`.
+
+### A zeroed state
+
+A zeroed `endpoints_rows`, `endpoints_menu` and `endpoints_texts` are the empty table: no endpoint, no tool, family
+or action (`accepted` 0 everywhere), `generation` 0, no server, `used` 0. `accepted` is 1 for a slot that holds an
+accepted row. `generation` counts accepted changes and lives in the menu; `ignored` counts out-of-range values a
+reader skipped.
 
 ## endpoints_route_table
 
@@ -51,4 +85,4 @@ that never matches. The table has `endpoint_count` rows (none for an empty state
 
 ## Files
 
-`endpoints.lock` holds the hash; `tests/` has the lock, row, payload, state and route tests.
+`endpoints.lock` holds the hash; `tests/` has the lock, row, payload, state (every size and offset, caps and zeroed states) and route tests.

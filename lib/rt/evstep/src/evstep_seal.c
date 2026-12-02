@@ -63,19 +63,26 @@ static bool outputs_hold(evstep_work *work, uint16_t *kind) {
     return seen == work->turn.committed;
 }
 
-void evstep_close_turn(evstep_work *work, uint32_t digest) {
-    uint16_t kind = EV_NO_KIND;
-    if (work->fault.reason != EV_REFUSED_NONE) return;
+static ev_refusal turn_refusal(evstep_work *work, uint16_t *kind) {
+    if (work->guard.plan_changed) return EV_REFUSED_STATE_CHANGED;
     if (work->turn.open) {
-        evstep_refuse(work, EV_REFUSED_OPEN_RESERVATION, work->turn.open_kind);
-        return;
+        *kind = work->turn.open_kind;
+        return EV_REFUSED_OPEN_RESERVATION;
     }
-    if (!outputs_hold(work, &kind)) {
-        evstep_refuse(work, EV_REFUSED_INVALID_EMIT, kind);
-        return;
-    }
-    if (work->engine->check_states && evstep_states_digest(work->plan, work->system) != digest) {
-        evstep_refuse(work, EV_REFUSED_STATE_CHANGED, EV_NO_KIND);
+    if (!outputs_hold(work, kind)) return EV_REFUSED_INVALID_EMIT;
+    *kind = EV_NO_KIND;
+    if (!work->engine->check_states) return EV_REFUSED_NONE;
+    return evstep_guard_after(work);
+}
+
+void evstep_close_turn(evstep_work *work) {
+    uint16_t kind = EV_NO_KIND;
+    ev_refusal reason;
+    if (work->fault.reason != EV_REFUSED_NONE) return;
+    reason = turn_refusal(work, &kind);
+    if (reason != EV_REFUSED_NONE && work->guard.unnamed) evstep_refuse_unnamed(work, reason);
+    if (reason != EV_REFUSED_NONE) {
+        evstep_refuse(work, reason, kind);
         return;
     }
     work->next_seq += work->turn.committed;

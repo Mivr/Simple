@@ -104,6 +104,14 @@ static void check_step(const lab_kit *kit, evstep_rc result, uint32_t used_befor
     for (uint32_t index = 0; index < fuzz_walk.count; index++) check_done_record(kit, index);
 }
 
+static void check_cheats(lab_kit *kit, evstep_rc result) {
+    bool caught = kit->engine.check_states && result == EVSTEP_REFUSED;
+    require(!lab_remembered.cheated || caught);
+    if (kit_plan_holds(kit)) return;
+    require(lab_remembered.cheated && caught);
+    kit_restore_plan(kit);
+}
+
 static void run_case(lab_kit *kit, const fuzz_case *fuzz, fuzz_outcome *outcome) {
     memset(outcome, 0, sizeof *outcome);
     kit_reset(kit);
@@ -114,8 +122,10 @@ static void run_case(lab_kit *kit, const fuzz_case *fuzz, fuzz_outcome *outcome)
         uint32_t used_before = kit->area.used;
         build_input(kit, fuzz);
         if (step > 0) kit->input.head.seq = 1u + fuzz->seq + 64u * step;
+        lab_remembered.cheated = false;
         outcome->results[step] = kit_run(kit);
         check_step(kit, outcome->results[step], used_before);
+        check_cheats(kit, outcome->results[step]);
         memcpy(&outcome->steps[step], &kit->result, sizeof kit->result);
     }
     outcome->used = kit->area.used;

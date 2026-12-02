@@ -60,7 +60,11 @@ Every table must be 8-aligned (`evplan_ref` itself only needs 2); a table that i
    `[state, state + state_bytes)` ranges overlap, compared as `uintptr_t` ranges, later instance against every
    earlier one in (system, number) order; instances with no state are skipped. Report: `finding` `EVWIRE_OK`,
    `system`, `subsystem`, `instance` the later instance's place, `other` the earlier instance's number, `kind` the
-   earlier instance's system, `bytes` the overlap. Nothing is written to a table or a state.
+   earlier instance's system, `bytes` the overlap. Then, in instance order, each instance's `initial` range
+   `[initial, initial + state_bytes)` against every state of the application, its own included: an overlap is the
+   same result with `system`, `subsystem`, `instance` the instance whose `initial` overlaps, `kind` and `other` the
+   system and number of the instance whose state it overlaps, `bytes` the overlap and `limit` 1. Two instances may
+   share one `initial` object (it is only read). Nothing is written to a table or a state.
 5. The tables are filled: kinds, instances and views, flags, references (count, offsets, place).
 6. Strict mode only, in this order, each report with `finding` `EVWIRE_OK`:
    `EVPLAN_ROUTED_UNREAD` (`routed-without-reader`): a kind with `EVPLAN_ROUTED_IN`, an entry not
@@ -122,7 +126,8 @@ kind rows per system, W = 64 handler rows + 8 × 64 fold rows per instance, 65 k
   its number across the system.
 - `evplan_need` is also false above the `evdecl.h` caps; the build then returns the wiring finding.
 - The routed refusal (96 + 80) is checked against every system's budget, whether or not a route leaves it.
-- `initial` is copied with `memmove`, so an `initial` that overlaps its own state is still defined.
+- `initial` is copied with `memmove`, which stays; an `initial` that overlaps any state, its own included, is now
+  refused by `state-shared` (check 4), so the overlap case never reaches the copy.
 - A fault that the wiring checks should have made impossible (a row whose kind has no kind row, a table index past
   its capacity) is `EVPLAN_MEMORY`; no test reaches it through the header.
 

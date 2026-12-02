@@ -12,6 +12,8 @@
 
 static _Alignas(8) unsigned char block[2 * ROLL_LABEL_BYTES + 16];
 
+static const unsigned char label_initial[ROLL_LABEL_BYTES] = {9, 8, 7, 6, 5, 4, 3, 2, 1};
+
 static ev_instance *instance_at(kit_app *kit, uint16_t system, uint16_t subsystem, uint16_t instance) {
     evwire_place place = {system, subsystem, instance};
     return kit_instance(kit, &place);
@@ -92,6 +94,48 @@ static void t_shared_state_leaves_tables_and_states_unwritten(ctest_t *test) {
     CHECK_EQ_MEM(test, block, sizeof before, before, sizeof before);
 }
 
+static void t_initial_that_is_its_own_state_object_is_refused(ctest_t *test) {
+    kit_app *kit = kit_demo();
+    const expect_report expect = {EVWIRE_OK, DEMO_KIOSK, 0, 1, DEMO_KIOSK, 1, ROLL_LABEL_BYTES, 1};
+    ev_instance *kiosk = instance_at(kit, DEMO_KIOSK, 0, 1);
+    kiosk->initial = kiosk->state;
+    expect_shared(test, kit, &expect);
+}
+
+static void t_initial_inside_another_instances_state_is_refused(ctest_t *test) {
+    kit_app *kit = kit_demo();
+    const expect_report expect = {EVWIRE_OK, DEMO_TALLY, 0, 1, DEMO_KIOSK, 1, ROLL_LABEL_BYTES - 8, 1};
+    instance_at(kit, DEMO_TALLY, 0, 1)->initial = (unsigned char *)instance_at(kit, DEMO_KIOSK, 0, 1)->state + 8;
+    expect_shared(test, kit, &expect);
+}
+
+static void t_initial_overlapping_its_own_state_partially_is_refused(ctest_t *test) {
+    kit_app *kit = kit_demo();
+    const expect_report expect = {EVWIRE_OK, DEMO_KIOSK, 0, 1, DEMO_KIOSK, 1, ROLL_LABEL_BYTES - 4, 1};
+    ev_instance *kiosk = instance_at(kit, DEMO_KIOSK, 0, 1);
+    kiosk->state = block + 8;
+    kiosk->initial = block + 4;
+    expect_shared(test, kit, &expect);
+}
+
+static void t_initial_in_its_own_const_object_passes(ctest_t *test) {
+    kit_app *kit = kit_demo();
+    ev_instance *kiosk = instance_at(kit, DEMO_KIOSK, 0, 1);
+    kiosk->initial = label_initial;
+    expect_result(test, &kit->application, EVWIRE_STRICT, EVPLAN_OK);
+    expect_result(test, &kit->application, EVWIRE_BENCH, EVPLAN_OK);
+    CHECK_EQ_MEM(test, kiosk->state, ROLL_LABEL_BYTES, label_initial, ROLL_LABEL_BYTES);
+}
+
+static void t_two_instances_may_share_one_initial_object(ctest_t *test) {
+    kit_app *kit = kit_demo();
+    instance_at(kit, DEMO_KIOSK, 0, 1)->initial = label_initial;
+    instance_at(kit, DEMO_TALLY, 0, 1)->initial = label_initial;
+    expect_result(test, &kit->application, EVWIRE_STRICT, EVPLAN_OK);
+    expect_result(test, &kit->application, EVWIRE_BENCH, EVPLAN_OK);
+    CHECK_EQ_MEM(test, instance_at(kit, DEMO_TALLY, 0, 1)->state, ROLL_LABEL_BYTES, label_initial, ROLL_LABEL_BYTES);
+}
+
 CTEST_SUITE("evplan_shared",
             {"two_instances_on_one_state_in_one_system", t_two_instances_on_one_state_in_one_system},
             {"two_instances_on_one_state_in_two_systems", t_two_instances_on_one_state_in_two_systems},
@@ -99,4 +143,10 @@ CTEST_SUITE("evplan_shared",
             {"overlapping_ranges_without_a_shared_start", t_overlapping_ranges_without_a_shared_start},
             {"objects_end_to_end_do_not_overlap", t_objects_end_to_end_do_not_overlap},
             {"an_instance_without_state_is_skipped", t_an_instance_without_state_is_skipped},
-            {"shared_state_leaves_tables_and_states_unwritten", t_shared_state_leaves_tables_and_states_unwritten})
+            {"shared_state_leaves_tables_and_states_unwritten", t_shared_state_leaves_tables_and_states_unwritten},
+            {"initial_that_is_its_own_state_object_is_refused", t_initial_that_is_its_own_state_object_is_refused},
+            {"initial_inside_another_instances_state_is_refused", t_initial_inside_another_instances_state_is_refused},
+            {"initial_overlapping_its_own_state_partially_is_refused",
+             t_initial_overlapping_its_own_state_partially_is_refused},
+            {"initial_in_its_own_const_object_passes", t_initial_in_its_own_const_object_passes},
+            {"two_instances_may_share_one_initial_object", t_two_instances_may_share_one_initial_object})
