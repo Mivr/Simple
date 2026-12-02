@@ -28,16 +28,16 @@ static void fold_want(ctest_t *test, uint32_t call, uint16_t service) {
 }
 
 static void fold_go(ctest_t *test, uint32_t call, int64_t deadline_us, int64_t time_us) {
-    outcall_go go;
-    memset(&go, 0, sizeof go);
-    go.call = call;
-    go.service = 1;
-    go.start_by_us = INT64_MIN;
-    go.deadline_us = deadline_us;
-    go.budget_ms = UINT32_MAX;
-    go.attempt = UINT8_MAX;
-    go.starts = UINT64_MAX;
-    CHECK_EQ_I64(test, outcall_bench_fold(OUTCALL_BENCH_GO, &go, sizeof go, time_us), EVTEST_OK);
+    outcall_go sent;
+    memset(&sent, 0, sizeof sent);
+    sent.call = call;
+    sent.service = 1;
+    sent.start_by_us = INT64_MIN;
+    sent.deadline_us = deadline_us;
+    sent.budget_ms = UINT32_MAX;
+    sent.attempt = UINT8_MAX;
+    sent.starts = UINT64_MAX;
+    CHECK_EQ_I64(test, outcall_bench_fold(OUTCALL_BENCH_GO, &sent, sizeof sent, time_us), EVTEST_OK);
 }
 
 static bool nothing_out(void) {
@@ -111,26 +111,26 @@ static void t_a_tick_at_int64_max_ends_every_wait_and_sends_nothing(ctest_t *tes
 }
 
 static void t_a_tick_at_the_last_time_a_go_fits_sends_it(ctest_t *test) {
-    outcall_go go;
+    outcall_go sent;
     open_started(test);
     CHECK_EQ_I64(test, outcall_bench_want(8, 1), EVTEST_OK);
     CHECK_EQ_I64(test, outcall_bench_tick(go_fits_until + 1, 0), EVTEST_OK);
     CHECK(test, nothing_out());
     CHECK_EQ_I64(test, outcall_bench_tick(go_fits_until, 0), EVTEST_OK);
-    go = outcall_bench_go_at(0);
-    CHECK_EQ_U64(test, go.call, 8);
-    CHECK_EQ_I64(test, go.start_by_us, go_fits_until + 5 * second);
-    CHECK_EQ_I64(test, go.deadline_us, go_fits_until + 15 * second);
+    sent = outcall_bench_go_at(0);
+    CHECK_EQ_U64(test, sent.call, 8);
+    CHECK_EQ_I64(test, sent.start_by_us, go_fits_until + 5 * second);
+    CHECK_EQ_I64(test, sent.deadline_us, go_fits_until + 15 * second);
     CHECK_EQ_I64(test, outcall_bench_calls()->slots[0].lost_at_us, INT64_MAX);
 }
 
 static void t_a_tick_at_the_earliest_known_time_sends(ctest_t *test) {
-    outcall_go go;
+    outcall_go sent;
     open_started(test);
     CHECK_EQ_I64(test, outcall_bench_want(9, 1), EVTEST_OK);
     CHECK_EQ_I64(test, outcall_bench_tick(INT64_MIN + 1, 0), EVTEST_OK);
-    go = outcall_bench_go_at(0);
-    CHECK_EQ_I64(test, go.start_by_us, INT64_MIN + 1 + 5 * second);
+    sent = outcall_bench_go_at(0);
+    CHECK_EQ_I64(test, sent.start_by_us, INT64_MIN + 1 + 5 * second);
     CHECK_EQ_I64(test, outcall_bench_calls()->slots[0].lost_at_us, INT64_MIN + 1 + 30 * second);
     CHECK_EQ_I64(test, outcall_bench_tick(INT64_MIN + 1 + 30 * second, 0), EVTEST_OK);
     check_lost(test, 9);

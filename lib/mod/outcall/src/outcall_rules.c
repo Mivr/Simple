@@ -40,11 +40,11 @@ bool outcall_oldest_queued(const outcall_calls *calls, uint16_t service, uint32_
     return false;
 }
 
-bool outcall_queued_for_go(const outcall_calls *calls, const outcall_go *go, uint32_t *index) {
+bool outcall_queued_for_go(const outcall_calls *calls, const outcall_go *sent, uint32_t *index) {
     uint32_t count = outcall_count(calls);
     for (uint32_t place = 0; place < count; place++) {
         const outcall_slot *slot = &calls->slots[place];
-        bool same = slot->want.service == go->service && slot->want.call == go->call;
+        bool same = slot->want.service == sent->service && slot->want.call == sent->call;
         if (slot->phase == OUTCALL_PHASE_QUEUED && same) {
             *index = place;
             return true;
@@ -103,8 +103,8 @@ bool outcall_go_time_fits(int64_t now_us) {
     return now_us != INT64_MIN && now_us <= INT64_MAX - span;
 }
 
-int64_t outcall_lost_at(const outcall_go *go, const ev_head *head) {
-    int64_t by_deadline = outcall_later(go->deadline_us, OUTCALL_QUEUE_LOST_AFTER_US);
+int64_t outcall_lost_at(const outcall_go *sent, const ev_head *head) {
+    int64_t by_deadline = outcall_later(sent->deadline_us, OUTCALL_QUEUE_LOST_AFTER_US);
     int64_t by_go;
     if (!ev_time_known(head)) return by_deadline;
     by_go = outcall_later(head->time_us, OUTCALL_QUEUE_WAIT_MAX_US);
@@ -147,16 +147,16 @@ static uint32_t budget_ms(uint32_t asked) {
 }
 
 outcall_go outcall_go_of(const outcall_calls *calls, const outcall_slot *slot, int64_t now_us) {
-    outcall_go go;
-    memset(&go, 0, sizeof go);
-    go.starts = calls->starts;
-    go.call = slot->want.call;
-    go.service = slot->want.service;
-    go.operation = slot->want.operation;
-    go.budget_ms = budget_ms(slot->want.budget_ms);
-    go.attempt = slot->attempts < OUTCALL_ATTEMPTS_MAX ? (uint8_t)(slot->attempts + 1u) : (uint8_t)OUTCALL_ATTEMPTS_MAX;
-    go.start_by_us = now_us + OUTCALL_QUEUE_START_BY_US;
-    go.deadline_us = go.start_by_us + (int64_t)go.budget_ms * OUTCALL_QUEUE_US_PER_MS;
-    memcpy(go.arg, slot->want.arg, sizeof go.arg);
-    return go;
+    outcall_go sent;
+    memset(&sent, 0, sizeof sent);
+    sent.starts = calls->starts;
+    sent.call = slot->want.call;
+    sent.service = slot->want.service;
+    sent.operation = slot->want.operation;
+    sent.budget_ms = budget_ms(slot->want.budget_ms);
+    sent.attempt = slot->attempts < OUTCALL_ATTEMPTS_MAX ? (uint8_t)(slot->attempts + 1u) : (uint8_t)OUTCALL_ATTEMPTS_MAX;
+    sent.start_by_us = now_us + OUTCALL_QUEUE_START_BY_US;
+    sent.deadline_us = sent.start_by_us + (int64_t)sent.budget_ms * OUTCALL_QUEUE_US_PER_MS;
+    memcpy(sent.arg, slot->want.arg, sizeof sent.arg);
+    return sent;
 }

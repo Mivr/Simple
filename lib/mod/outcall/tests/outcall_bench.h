@@ -46,6 +46,7 @@ typedef struct {
 extern const int64_t outcall_bench_t0;
 
 bool outcall_bench_open(void);
+bool outcall_bench_reset(void);
 evtest_kit *outcall_bench_kit(void);
 const outcall_calls *outcall_bench_calls(void);
 const outcall_bench_ledger *outcall_bench_book(void);
@@ -63,7 +64,7 @@ outcall_go outcall_bench_go_at(uint32_t nth);
 outcall_done outcall_bench_done_at(uint32_t nth);
 evtest_rc outcall_bench_fold(uint16_t kind, const void *payload, uint32_t length, int64_t time_us);
 uint32_t outcall_bench_count(uint16_t kind);
-bool outcall_bench_nth(uint16_t kind, uint32_t nth, void *payload, uint32_t length, ev_head *head);
+bool outcall_bench_nth(uint16_t kind, uint32_t nth, void *payload, uint32_t length);
 bool outcall_bench_only_done(const outcall_done *expected);
 outcall_result outcall_bench_result_of(uint64_t go_seq, uint8_t outcome, uint8_t exchanged, uint16_t status);
 uint64_t outcall_bench_go_seq(uint32_t call);

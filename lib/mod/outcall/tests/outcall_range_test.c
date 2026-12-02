@@ -41,9 +41,9 @@ static void t_want_budget_at_its_top_is_sent(ctest_t *test) {
 }
 
 static void t_want_budget_one_past_its_top_is_sent_as_the_top(ctest_t *test) {
-    outcall_go go = go_for_stored_want(test, OUTCALL_BUDGET_MAX_MS + 1u, 1);
-    CHECK_EQ_U64(test, go.budget_ms, OUTCALL_BUDGET_MAX_MS);
-    CHECK_EQ_I64(test, go.deadline_us, go.start_by_us + 15 * second);
+    outcall_go sent = go_for_stored_want(test, OUTCALL_BUDGET_MAX_MS + 1u, 1);
+    CHECK_EQ_U64(test, sent.budget_ms, OUTCALL_BUDGET_MAX_MS);
+    CHECK_EQ_I64(test, sent.deadline_us, sent.start_by_us + 15 * second);
     CHECK_EQ_U64(test, go_for_stored_want(test, UINT32_MAX, 1).budget_ms, OUTCALL_BUDGET_MAX_MS);
 }
 
@@ -70,16 +70,16 @@ static void t_want_attempts_one_past_the_top_allow_eight(ctest_t *test) {
 
 static void fold_go(ctest_t *test, uint32_t budget_ms, uint8_t attempt) {
     outcall_want want = outcall_bench_want_of(2, 1, 0, 1);
-    outcall_go go;
+    outcall_go sent;
     open_started(test);
     CHECK_EQ_I64(test, outcall_bench_step_want(&want, outcall_bench_t0), EVTEST_OK);
-    memset(&go, 0, sizeof go);
-    go.call = 2;
-    go.service = 1;
-    go.deadline_us = outcall_bench_t0 + 15 * second;
-    go.budget_ms = budget_ms;
-    go.attempt = attempt;
-    CHECK_EQ_I64(test, outcall_bench_fold(OUTCALL_BENCH_GO, &go, sizeof go, outcall_bench_t0), EVTEST_OK);
+    memset(&sent, 0, sizeof sent);
+    sent.call = 2;
+    sent.service = 1;
+    sent.deadline_us = outcall_bench_t0 + 15 * second;
+    sent.budget_ms = budget_ms;
+    sent.attempt = attempt;
+    CHECK_EQ_I64(test, outcall_bench_fold(OUTCALL_BENCH_GO, &sent, sizeof sent, outcall_bench_t0), EVTEST_OK);
     CHECK_EQ_U64(test, outcall_bench_calls()->slots[0].phase, OUTCALL_PHASE_FLYING);
     CHECK_EQ_U64(test, outcall_bench_calls()->slots[0].attempts, 1);
     CHECK_EQ_I64(test, outcall_bench_calls()->slots[0].lost_at_us, outcall_bench_t0 + 30 * second);

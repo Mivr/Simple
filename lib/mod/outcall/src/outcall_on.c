@@ -42,10 +42,10 @@ static bool service_may_go(const outcall_calls *calls, uint16_t service, int64_t
 static void send_ready(const outcall_calls *calls, int64_t now_us, ev_out *out) {
     for (uint16_t service = 1; service <= OUTCALL_QUEUE_SERVICES; service++) {
         uint32_t index = 0;
-        outcall_go go;
+        outcall_go sent;
         if (!service_may_go(calls, service, now_us) || !outcall_oldest_queued(calls, service, &index)) continue;
-        go = outcall_go_of(calls, &calls->slots[index], now_us);
-        if (!outcall_emit_go(out, &go)) return;
+        sent = outcall_go_of(calls, &calls->slots[index], now_us);
+        if (!outcall_emit_go(out, &sent)) return;
     }
 }
 

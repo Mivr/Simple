@@ -15,8 +15,8 @@ c_library(
 
 c_library(
     name = "bench",
-    srcs = ["tests/outcall_bench.c", "tests/outcall_codec.c"],
-    headers = ["tests/outcall_bench.h", "tests/outcall_codec.h"],
+    srcs = ["tests/outcall_bench.c", "tests/outcall_codec.c", "tests/outcall_model.c"],
+    headers = ["tests/outcall_bench.h", "tests/outcall_codec.h", "tests/outcall_model.h"],
     exported_deps = [
         ":outcall",
         "//lib/mod/clock/catalog:catalog",
@@ -39,3 +39,8 @@ c_test(name = "outcall_stored_test", srcs = ["tests/outcall_stored_test.c"], dep
 
 c_test(name = "outcall_range_test", srcs = ["tests/outcall_range_test.c"], deps = [":bench", "//lib/rt/evtest:evtest"])
 
+c_fuzz(
+    name = "outcall_fuzz",
+    srcs = ["tests/outcall_fuzz.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)

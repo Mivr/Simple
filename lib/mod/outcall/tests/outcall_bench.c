@@ -51,6 +51,13 @@ bool outcall_bench_open(void) {
     return evtest_kit_open(&kit, &config, &extra, NULL) == EVTEST_OK;
 }
 
+bool outcall_bench_reset(void) {
+    memset(&ledger, 0, sizeof ledger);
+    if (evtest_kit_spoiled(&kit)) return outcall_bench_open();
+    kit.journal_used = 0;
+    return evtest_kit_refold(&kit) == EVTEST_OK;
+}
+
 evtest_kit *outcall_bench_kit(void) {
     return &kit;
 }
@@ -87,11 +94,11 @@ static void note_want(const outcall_want *want) {
 }
 
 static void note_go(const ev_head *head, const unsigned char *payload, uint16_t input_kind, uint64_t input_seq) {
-    outcall_go go;
+    outcall_go sent;
     outcall_bench_want_line *line;
-    memcpy(&go, payload, sizeof go);
+    memcpy(&sent, payload, sizeof sent);
     if (input_kind != OUTCALL_BENCH_TICK || head->cause != input_seq) ledger.go_not_from_tick++;
-    line = line_of(go.call, go.service);
+    line = line_of(sent.call, sent.service);
     if (line == NULL) return;
     if (line->ended_unsure != 0u) ledger.go_after_unsure++;
     line->gos++;
@@ -171,18 +178,16 @@ uint64_t outcall_bench_send(uint32_t call, uint16_t service, int64_t time_us) {
 }
 
 outcall_go outcall_bench_go_at(uint32_t nth) {
-    outcall_go go;
-    ev_head head;
-    memset(&go, 0, sizeof go);
-    if (!outcall_bench_nth(OUTCALL_BENCH_GO, nth, &go, sizeof go, &head)) memset(&go, 0, sizeof go);
-    return go;
+    outcall_go sent;
+    memset(&sent, 0, sizeof sent);
+    if (!outcall_bench_nth(OUTCALL_BENCH_GO, nth, &sent, sizeof sent)) memset(&sent, 0, sizeof sent);
+    return sent;
 }
 
 outcall_done outcall_bench_done_at(uint32_t nth) {
     outcall_done done;
-    ev_head head;
     memset(&done, 0, sizeof done);
-    if (!outcall_bench_nth(OUTCALL_BENCH_DONE, nth, &done, sizeof done, &head)) memset(&done, 0, sizeof done);
+    if (!outcall_bench_nth(OUTCALL_BENCH_DONE, nth, &done, sizeof done)) memset(&done, 0, sizeof done);
     return done;
 }
 
@@ -232,12 +237,12 @@ evtest_rc outcall_bench_fold(uint16_t kind, const void *payload, uint32_t length
     evtest_event event = {.kind = kind, .len = length, .payload = payload, .time_us = time_us, .stored = true};
     uint64_t seq = evtest_next_seq(&kit.bench);
     evtest_rc folded;
-    outcall_go go;
+    outcall_go sent;
     if (kind == OUTCALL_BENCH_WANT && length >= sizeof(outcall_want)) note_want(payload);
     folded = evtest_kit_fold(&kit, &event);
-    if (folded != EVTEST_OK || kind != OUTCALL_BENCH_GO || length < sizeof go) return folded;
-    memcpy(&go, payload, sizeof go);
-    if (line_of(go.call, go.service) != NULL) line_of(go.call, go.service)->last_go_seq = seq;
+    if (folded != EVTEST_OK || kind != OUTCALL_BENCH_GO || length < sizeof sent) return folded;
+    memcpy(&sent, payload, sizeof sent);
+    if (line_of(sent.call, sent.service) != NULL) line_of(sent.call, sent.service)->last_go_seq = seq;
     return folded;
 }
 
@@ -251,14 +256,15 @@ uint32_t outcall_bench_count(uint16_t kind) {
     return found;
 }
 
-bool outcall_bench_nth(uint16_t kind, uint32_t nth, void *payload, uint32_t length, ev_head *head) {
+bool outcall_bench_nth(uint16_t kind, uint32_t nth, void *payload, uint32_t length) {
     uint32_t count = evtest_output_count(&kit.bench);
     uint32_t seen = 0;
     for (uint32_t index = 0; index < count; index++) {
         const unsigned char *bytes = NULL;
-        if (!evtest_output(&kit.bench, index, head, &bytes) || head->kind != kind) continue;
+        ev_head head;
+        if (!evtest_output(&kit.bench, index, &head, &bytes) || head.kind != kind) continue;
         if (seen++ != nth) continue;
-        if (head->len < length) return false;
+        if (head.len < length) return false;
         memcpy(payload, bytes, length);
         return true;
     }
