@@ -134,10 +134,11 @@ static size_t lead_length(unsigned char lead) {
 
 static size_t sequence_length(const unsigned char *bytes, size_t left, uint32_t *point) {
     size_t length = lead_length(bytes[0]);
-    uint32_t value = length == 1 ? bytes[0] : bytes[0] & (0x3Fu >> (length - 1));
+    uint32_t value;
     if (length == 0 || length > left) {
         return 0;
     }
+    value = length == 1 ? bytes[0] : bytes[0] & (0x3Fu >> (length - 1));
     for (size_t index = 1; index < length; index++) {
         if ((bytes[index] & 0xC0) != 0x80) {
             return 0;
