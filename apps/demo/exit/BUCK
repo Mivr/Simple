@@ -1,4 +1,4 @@
-load("@gate//rules:c.bzl", "c_library", "c_test")
+load("@gate//rules:c.bzl", "c_binary", "c_library", "c_perf", "c_test")
 
 c_library(
     name = "load",
@@ -6,6 +6,7 @@ c_library(
     headers = ["load/demo_load.h"],
     deps = ["//apps/demo/app:app"],
     exported_deps = [
+        "//lib/rt/evdecl:evdecl",
         "//lib/rt/evhost:evhost",
         "//lib/sim/simrng:simrng",
         "//systems/demo_kiosk/desk/catalog:catalog",
@@ -167,3 +168,39 @@ c_test(name = "torn_group_3_tail", srcs = ["tests/torn_group_3_tail_test.c", "te
 c_test(name = "torn_group_4_head", srcs = ["tests/torn_group_4_head_test.c", "tests/crash_steps.c"], deps = _CRASH_DEPS)
 
 c_test(name = "torn_group_4_tail", srcs = ["tests/torn_group_4_tail_test.c", "tests/crash_steps.c"], deps = _CRASH_DEPS)
+
+c_perf(
+    name = "demo_perf",
+    module = ":load",
+    srcs = ["perf/demo_perf.c"],
+    deps = ["//apps/demo/app:app", "//lib/sim/simclock:simclock", "//lib/sim/simfs:simfs"],
+    sizes = [1000, 4000],
+    seed = 1,
+)
+
+c_library(
+    name = "bench",
+    srcs = [
+        "bench/bench_disk.c",
+        "bench/bench_probe.c",
+    ],
+    headers = ["bench/bench.h"],
+    deps = [
+        ":variant",
+        "//apps/demo/app:app",
+    ],
+    exported_deps = [
+        ":load",
+        "//lib/io/posix_clock:posix_clock",
+        "//lib/io/posix_fs:posix_fs",
+    ],
+)
+
+c_binary(
+    name = "demo_bench",
+    srcs = ["bench/demo_bench.c"],
+    deps = [
+        ":bench",
+        "//apps/demo/app:app",
+    ],
+)

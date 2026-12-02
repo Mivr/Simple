@@ -51,15 +51,93 @@ evhost_rc demo_load_drain(evhost *host, demo_load_tally *tally) {
     return result;
 }
 
-bool demo_load_run(evhost *host, uint64_t seed, uint32_t asks, demo_load_tally *tally) {
+bool demo_load_run(evhost *host, const demo_load_plan *plan, demo_load_tally *tally) {
     simrng_t rng;
-    simrng_seed(&rng, seed);
-    for (uint32_t index = 0; index < asks; index++) {
+    uint32_t requests = plan->requests == 0 || plan->requests > DEMO_LOAD_REQUESTS ? DEMO_LOAD_REQUESTS : plan->requests;
+    simrng_seed(&rng, plan->seed);
+    for (uint32_t index = 0; index < plan->asks; index++) {
         demo_load_ask ask;
-        demo_load_random(&rng, index % DEMO_LOAD_REQUESTS, &ask);
+        demo_load_random(&rng, index % requests, &ask);
+        if (ask.counter == plan->avoid_counter) ask.counter = 1;
         if (demo_load_push(host, &ask) != EVHOST_OK) return false;
         tally->pushed++;
         if (tally->pushed % LOAD_BATCH == 0 && demo_load_drain(host, tally) != EVHOST_IDLE) return false;
     }
     return demo_load_drain(host, tally) == EVHOST_IDLE;
+}
+
+static ports_lock_err_t lock_acquire(void *context, core_str_t key, uint64_t deadline) {
+    demo_load_room *room = context;
+    (void)key;
+    if (deadline != EVHOST_LOCK_DEADLINE) return PORTS_LOCK_E_ERROR;
+    if (room->held) return PORTS_LOCK_E_HELD;
+    room->held = true;
+    return PORTS_LOCK_OK;
+}
+
+static ports_lock_err_t lock_release(void *context) {
+    demo_load_room *room = context;
+    if (!room->held) return PORTS_LOCK_E_NOT_HELD;
+    room->held = false;
+    return PORTS_LOCK_OK;
+}
+
+static bool lock_held(void *context) {
+    const demo_load_room *room = context;
+    return room->held;
+}
+
+static const ports_lock_ops_t lock_ops = {.acquire = lock_acquire, .release = lock_release, .held = lock_held};
+static const char FILE_NAME[] = "events";
+static const char LOCK_KEY[] = "events.lock";
+
+static bool drop_delivery(void *context, const evhost_delivery *delivery) {
+    (void)context;
+    return delivery != NULL;
+}
+
+core_str_t demo_load_file_name(void) {
+    return (core_str_t){.ptr = FILE_NAME, .len = sizeof FILE_NAME - 1u};
+}
+
+static void room_reset(demo_load_room *room) {
+    simrng_seed(&room->random, DEMO_LOAD_FILE_SEED);
+    room->guard.poisoned = false;
+    room->held = false;
+}
+
+static void config_room(evhost_config *config, demo_load_room *room) {
+    config->lock = (ports_lock_t){.ops = &lock_ops, .ctx = room};
+    config->random = simrng_port(&room->random);
+    config->guard = &room->guard;
+    config->tables = (evplan_tables){room->kinds, DEMO_LOAD_KINDS, room->refs, DEMO_LOAD_REFS, room->instances,
+                                     DEMO_LOAD_INSTANCES};
+    config->memory = (evhost_memory){.bytes = room->memory, .size = sizeof room->memory};
+    config->scratch = room->scratch;
+    config->scratch_bytes = sizeof room->scratch;
+}
+
+static void config_limits(evhost_config *config) {
+    config->group_bytes = DEMO_LOAD_GROUP_BYTES;
+    config->window_bytes = DEMO_LOAD_WINDOW_BYTES;
+    config->block_bytes = DEMO_LOAD_BLOCK_BYTES;
+    config->group_steps = DEMO_LOAD_GROUP_STEPS;
+    config->refusal_limit = DEMO_LOAD_REFUSAL_LIMIT;
+    config->reserve_bytes = DEMO_LOAD_RESERVE_BYTES;
+}
+
+evhost_config demo_load_config(demo_load_room *room, const ev_application *application, ports_kfs_t files,
+                               ports_wall_t wall) {
+    evhost_config config;
+    memset(&config, 0, sizeof config);
+    room_reset(room);
+    config.application = application;
+    config.files = files;
+    config.file_name = demo_load_file_name();
+    config.lock_key = (core_str_t){.ptr = LOCK_KEY, .len = sizeof LOCK_KEY - 1u};
+    config.wall = wall;
+    config.outlet = (evhost_outlet){.context = NULL, .deliver = drop_delivery};
+    config_room(&config, room);
+    config_limits(&config);
+    return config;
 }
