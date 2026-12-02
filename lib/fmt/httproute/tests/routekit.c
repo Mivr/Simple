@@ -95,6 +95,22 @@ core_str_t routekit_written(uint16_t status, uint8_t allow_verbs) {
     return core_buf_str(&answer);
 }
 
+core_str_t routekit_json_written(uint16_t status, core_str_t body) {
+    core_buf_t answer;
+    if (!core_buf_init(&answer, answer_bytes, sizeof answer_bytes) || !httproute_write_json(status, body, &answer)) {
+        return (core_str_t){NULL, 0};
+    }
+    return core_buf_str(&answer);
+}
+
+core_str_t routekit_frame_method(const char *raw) {
+    const httpsrv_req_t *request = routekit_parse(raw);
+    if (request == NULL) {
+        return (core_str_t){NULL, 0};
+    }
+    return (core_str_t){parsed_bytes, (size_t)(request->target.ptr - parsed_bytes) - 1u};
+}
+
 bool routekit_is(core_str_t text, const char *want) {
     return text.ptr != NULL && core_str_eq(text, core_str_from_cstr(want));
 }

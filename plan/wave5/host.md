@@ -1,6 +1,6 @@
 # Wave 5, phase 2: the host, the drivers and the HTTP and MCP framework
 
-*2026-12-02 · revision 2, sixth pass · status: design for review · covers phase 2 of [plan/wave5.md](../wave5.md) ·
+*2026-12-02 · revision 2, seventh pass · status: design for review · covers phase 2 of [plan/wave5.md](../wave5.md) ·
 binds: [runtime.md](runtime.md) revision 5, [rulings.md](rulings.md) sections A, C3, E1, G, H, J, K, L, M, N, O, P, Q,
 R, S, [arguments.md](arguments.md), [port.md](port.md) Appendix A.2*
 
@@ -18,8 +18,9 @@ rulings Q, R and S and `review-consistency-2.md` against `runtime.md` version 4.
 and checks every entry of section 3 with the merged catalog tools, against `runtime.md` revision 5 and the merged
 libraries. The fifth pass settles what the implementer of `lib/fmt/cred` (T538) found in 4.11. The sixth pass takes
 what the implementers of `httproute`, the `signin` and `outcall` catalogs, `credfile` and `evplan` reported and marks
-every module and task merged, running or waiting. Section 13 lists where each is handled. Every example value (names,
-emails, hosts, keys, amounts) is invented.
+every module and task merged, running or waiting. The seventh pass designs the rest of the endpoint table's state,
+takes `lib/fmt/cred`'s merged rules and decides short secrets. Section 13 lists where each is handled. Every example
+value (names, emails, hosts, keys, amounts) is invented.
 
 ## 0. Starting point
 
@@ -183,7 +184,7 @@ replaces (`inventory.md` section 9 for libraries). Every module stays under 2,00
 |---|---|---|---|---|---|
 | `lib/fmt/httproute` | Copy of `systems/club/root/route`'s rules over a table instead of constants: origin, `httproute_match` (path and method against endpoint rows), the method codes, the bare answers and their bytes (`Allow` from a row's methods, `Connection: close`), the answer with a JSON body (`httproute_write_json`), the caps of D33 as named constants | 300 | origin, match, write | `lib/fmt/httpsrv` | merged (T535); waiting (T535b) |
 | `lib/fmt/mcpwrap` | The two passes through `mcp_handle` (D8): `mcpwrap_route`, `mcpwrap_answer`, the server view type | 450 | route, answer, request | `lib/fmt/mcp`, `lib/fmt/jdom`, `lib/fmt/jw` | waiting (T539) |
-| `lib/fmt/cred` | Credential templates (literal, secret, captured, group, HMAC-SHA256, base64, base64url, hex-decode, upper hex, truncate, JSON string, percent) with per-output limits and the spans of secret material, capture rules (secret fields: exact name, unescaped, once; plain fields: numbers and texts within bounds) | 1,300 (T538 wrote about 980 code lines; plain fields about 200, spans and limits about 100, the writer's `open` about the same as the read-back it replaces) | template, encode, fill, capture, plain, writer, check | `lib/fmt/hmac`, `lib/fmt/pct`, `lib/fmt/jpull`, `lib/fmt/jutf8` | running (T538); waiting (T538b) |
+| `lib/fmt/cred` | Credential templates (literal, secret, captured, group, HMAC-SHA256, base64, base64url, hex-decode, upper hex, truncate, JSON string, percent) with per-output limits and the spans of secret material, capture rules (secret fields: exact name, unescaped, once; plain fields: numbers and texts within bounds) | 1,300 (T538 wrote about 980 code lines; plain fields about 200, spans and limits about 100, the writer's `open` about the same as the read-back it replaces) | template, encode, fill, capture, plain, writer, check | `lib/fmt/hmac`, `lib/fmt/pct`, `lib/fmt/jpull`, `lib/fmt/jutf8` | merged (T538); merged (T538b); waiting (T538d) |
 | `lib/fmt/credfile` | Copy of `app/src/credentials.c`'s parser with today's limits and texts, prefix `credfile_` | 300 | parse, texts | `lib/base/core` | merged (T536) |
 | `lib/fmt/keyset` | Copy of `systems/club/access/keywire` (key records, the JWKS parse and build, `find`, `issuer_host`, `kid_ok`), prefix `keyset_`; used by the edge (`find`, `kid_ok`) and by `signin.fetch` (the request host and the document) | 550 | keys, parse, build | `lib/fmt/jpull`, `lib/fmt/claims` | merged (T537) |
 
@@ -227,7 +228,7 @@ One form for every library `<L>`, the one T531 used for `http`:
 | `http` | `http.received`, `http.refused`, `http.closed`, `http.send`; the nested `caller_check` | 220 | merged (T531) |
 | `call` | `call.request_1` to `call.request_16`, `call.asked`, `call.reply`; the nested `call_ticket`, `call_address` | 350 | merged (T532) |
 | `declare` | `declare.row` | 80 | merged (T533a) |
-| `endpoints` | `endpoints.verdict`; the table's state types | 120 | waiting (T533b) |
+| `endpoints` | `endpoints.verdict`; the table's state types (`endpoints_rows`, and `endpoints_menu`, `endpoints_texts` of 3.4); `endpoints_route_table` | 120 + 150 | merged (T533b, endpoint part); waiting (T533c) |
 | `caller` | `caller.ask`, `caller.known`, `caller.gone`, `caller.refused`; the directory's state type | 200 | merged (T534a) |
 | `mcpserve` | `mcpserve.pending`, `mcpserve.resumed`; the pending table's state type | 150 | merged (T534b) |
 | `signin` | `signin.issuer`, `signin.keys_wanted`, `signin.fetch_now`, `signin.fetch_status`, `signin.keys_fetched`; the state types `signin_store` (`signin.keys`: the issuer and a `keyset_store_t` of `lib/fmt/keyset`, whose records are `keyset_key_t`) and `signin_pace` | 240 | merged (T534c) |
@@ -245,7 +246,7 @@ under `lib/mod/` (runtime.md 7.4).
 | `lib/mod/mcpserve` | `mcpserve.serve` | On `http.received` whose endpoint row serves MCP: route through `mcpwrap_route`; answer a non-call at once; for a call admit the caller (`lib/view/caller`, the directory), then emit the envelope to the tool's address, or park and ask, or answer the refusal; on `caller.known` resume the first call parked on that email and on each `clock.tick` the next whose email is known; on `caller.refused` answer every call parked on that email. Folds `mcpserve.calls` | 1,150 | waiting (T553) |
 | `lib/mod/mcpserve/reply` | `mcpserve.reply` | On `call.reply`: render the rows, answer through `mcpwrap_answer`, emit `http.send` parts. On `clock.tick`: answer every call past its 100 s due time with the unknown-outcome text | 600 | waiting (T554) |
 | `lib/mod/caller` | `caller.directory` | Fold only: `caller.emails` from `caller.known` (replaces the entry of that person and of that email) and `caller.gone`, emptied by `rt.started` | 300 | waiting (T555) |
-| `lib/mod/endpoints` | `endpoints.table` | On `declare.row`: the structural check (copied `famvalid.c` rules, J1 names, J17 sources, endpoint rows), emit `endpoints.verdict`; folds `endpoints.rows` (tools, families, actions, server, endpoints) with the same decision function | 1,100 | waiting (T556) |
+| `lib/mod/endpoints` | `endpoints.table` | On `declare.row`: `endpoints_decide` (3.4: wire and hash, Front-only kinds, one server, caps, J1 names, names held once, the text and list caps), emit `endpoints.verdict`; the fold of the same row applies the same decision to `endpoints.rows`, `endpoints.menu` and `endpoints.texts` (strings packed, a replaced row's run removed) | 1,100 | waiting (T556) |
 | `lib/mod/declare` | `declare.rows` | Holds the subsystem's table (constant selector `declare.table`) and folds `declare.accepted` from verdicts of its own address (a fold-only slot, so the foreign verdict kind resolves, D36) and `declare.sent` (cleared by `rt.started`); in the `rt.started` step and each `clock.tick` step emits `declare.row` for at most 8 rows not accepted and not yet sent in this start | 450 | waiting (T557) |
 | `lib/mod/call` | `call.unwrap_1` to `call.unwrap_16` | On the system's envelope: drop it unless its address is the instance's own and its `starts` is the instance's; else emit `call.asked` with the ticket and the arguments. Sixteen descriptors over one set of thunks | 450 | waiting (T558) |
 | `lib/mod/signin` | `signin.check` | Access log lines with today's limiter (`io.line`); `signin.keys_wanted` on `NO_KEYS` or `KID_UNKNOWN`; folds `signin.keys` (emptied on start, replaced by a fetch of the configured issuer) | 650 | waiting (T559) |
@@ -656,18 +657,233 @@ Row kinds: `TOOL` 1, `FAMILY` 2, `ACTION` 3, `SERVER` 4, `ENDPOINT` 5. A row is 
 is below the largest table (192 actions), and tables only grow, and a retired row keeps its index with an empty
 name (as `registry.c`). An empty or malformed wire is not refused by a range: `endpoints.table` answers it
 `MALFORMED`. Verdicts: `ACCEPTED` 1, `NOT_FRONT` 2 (a family, action, server or endpoint row from any address but
-Front's table), `SECOND_SERVER` 3, `NAME_TAKEN` 4 (a tool name another address holds, or an endpoint path another
-row holds), `FULL` 5, `MALFORMED` 6 (the wire, a `famvalid.c` rule, or an endpoint rule below). `generation` counts
+Front's table), `SECOND_SERVER` 3, `NAME_TAKEN` 4 (a name or a path another row holds, rule 6 of the table
+below), `FULL` 5, `MALFORMED` 6 (the wire, a `famvalid.c` rule, or an endpoint rule below). `generation` counts
 accepted changes.
 
 An endpoint row's wire form (section 4.7) holds the path and three bytes: `verbs` (a bit per method code of 3.1,
 `1 << (code - 1)`; `/mcp` has only `POST`), `serve` (1 MCP; no other value is defined) and the row order. Rules
 checked by `endpoints.table`: the path is 1 to 64 printable ASCII bytes, starts with `/`, holds no `?`, `#`, `%` or
-space; `verbs` is not 0 and has no bit above code 7; `serve` is 1; at most 8 endpoint rows. `endpoints.rows`
-(`lib/mod/endpoints/catalog/endpoints_catalog.h`) holds them as `endpoints_endpoint {char path[64]; uint8_t
-path_bytes; uint8_t verbs; uint8_t serve; uint8_t accepted; uint32_t reserved;}` (72 bytes) in an array of 8 with a
-`uint8_t endpoint_count`, next to the tool, family, action and server arrays. Every reader checks `endpoint_count`
-and `path_bytes` against their arrays (D31).
+space; `verbs` is not 0 and has no bit above code 7; `serve` is 1; at most 8 endpoint rows.
+
+#### The table's state (T533b merged the endpoint part; T533c adds the rest)
+
+`endpoints.table` keeps one state object of three parts, each a selector:
+
+| Selector | Type | Bytes | Holds | Read by |
+|---|---|---|---|---|
+| `endpoints.rows` | `endpoints_rows` (merged, unchanged) | 584 | the 8 endpoint rows | the edge (through `evhost_state`), `http.route`, `mcpserve.serve`, the root's start check |
+| `endpoints.menu` | `endpoints_menu` | 26,976 | the server row, 160 tool rows, 24 family rows, 192 action rows: fixed fields, hashes and spans into the texts | `mcpserve.serve`, `mcpserve.reply` |
+| `endpoints.texts` | `endpoints_texts` | 524,296 | every string of those rows, packed | `mcpserve.serve`, `mcpserve.reply` |
+
+The module's state struct (T556) is `endpoints_state {endpoints_rows rows; endpoints_menu menu; endpoints_texts
+texts;}`: 551,856 bytes, the parts at 0, 584 and 27,560 (each 8-aligned), declared once by Front's system
+declaration, far below the runtime's 64 MiB per instance and its 8 selectors per module. The merged `endpoints_rows`
+stays byte for byte as T533b pinned it (`endpoint_count` at 0, 7 reserved bytes, 8 rows of 72 bytes at 8); its lock
+and tests only grow, because a state type is not an entry and the lock holds entries only. `generation`, which
+counts every accepted change of any kind, lives in the menu.
+
+The caps, each with room over today's club (`inventory.md` section 7: 15 families, 99 actions, each naming one of 99
+tools; `registry.c`; the tool modules' constants):
+
+| Constant | Value | Today | Why this value |
+|---|---|---|---|
+| `ENDPOINTS_TOOLS_MAX` | 160 | 99 | `MCPWRAP_TOOLS`; `mcpserve.pending.tool` 0..159 |
+| `ENDPOINTS_FAMILIES_MAX` | 24 | 15 | `MCPWRAP_FAMILIES`; `mcpserve.pending.family` 0..23 |
+| `ENDPOINTS_ACTIONS_MAX` | 192 | 99 | `MCPWRAP_ACTIONS`; row indexes 0..191 (`DECLARE_ROW_MAX`) |
+| `ENDPOINTS_ROWS_MAX` | 8 | 1 | D33 |
+| `ENDPOINTS_TEXT_MAX` | 524,288 | about 125,000 | every string of every row: today's tool descriptions and schemas (about 112,000 bytes over 99 tools), titles and names (about 5,000), families, actions and server (8,736 in `registry.c` plus 441 of instructions); four times today |
+| `ENDPOINTS_LIST_MAX` | 98,304 | about 64,000 | the strings `tools/list` is built from (schemas, family and action strings): today's 61,272-byte list comes from about 64,000 such bytes, so the cap keeps the list within the 131,072-byte `body` of `mcpserve_scratch` with room for escapes |
+| `ENDPOINTS_NAME_MAX` | 64 | 26 | tool, family and action names and an action's `tool` (J1 names) |
+| `ENDPOINTS_TITLE_MAX` | 128 | 35 | tool and family titles |
+| `ENDPOINTS_DESCRIPTION_MAX` | 8,192 | 1,700 | a tool's description |
+| `ENDPOINTS_SCHEMA_MAX` | 16,384 | 2,929 | a tool's input schema |
+| `ENDPOINTS_SUMMARY_MAX` | 1,024 | 188 | a family's or an action's summary |
+| `ENDPOINTS_VERSION_MAX`, `ENDPOINTS_INSTRUCTIONS_MAX`, `ENDPOINTS_EMAIL_MAX`, `ENDPOINTS_SERVICE_MAX` | 32, 8,192, 254, 128 | 5, 441, invented, invented | the server row |
+
+With every string at its cap a tool row's wire is 24,784 bytes (16 + 64 + 128 + 8,192 + 16,384), below
+`DECLARE_WIRE_MAX` (32,768); the texts cap, not the row caps, bounds the sum. `lib/view/declare`'s
+`declare_table_check` checks the same caps (it includes this header), so a table that passes it is never refused for
+a length.
+
+The types, added to `endpoints_catalog.h` after the merged ones (checked with `tools/evlock.py lint` on a scratch
+catalog source with one field array per type: 13 arrays, 0 findings; no type has implicit padding):
+
+```c
+enum {
+    ENDPOINTS_TOOLS_MAX = 160, ENDPOINTS_FAMILIES_MAX = 24, ENDPOINTS_ACTIONS_MAX = 192,
+    ENDPOINTS_TEXT_MAX = 524288, ENDPOINTS_LIST_MAX = 98304
+};
+
+enum {
+    ENDPOINTS_NAME_MAX = 64, ENDPOINTS_TITLE_MAX = 128, ENDPOINTS_DESCRIPTION_MAX = 8192,
+    ENDPOINTS_SCHEMA_MAX = 16384, ENDPOINTS_SUMMARY_MAX = 1024, ENDPOINTS_VERSION_MAX = 32,
+    ENDPOINTS_INSTRUCTIONS_MAX = 8192, ENDPOINTS_EMAIL_MAX = 254, ENDPOINTS_SERVICE_MAX = 128
+};
+
+enum {
+    ENDPOINTS_TEXT_BYTES = 8, ENDPOINTS_TOOL_BYTES = 72, ENDPOINTS_FAMILY_BYTES = 64, ENDPOINTS_ACTION_BYTES = 72,
+    ENDPOINTS_SERVER_BYTES = 80, ENDPOINTS_MENU_BYTES = 26976, ENDPOINTS_TEXTS_BYTES = 524296,
+    ENDPOINTS_FAMILY_RESERVED_BYTES = 3, ENDPOINTS_ACTION_RESERVED_BYTES = 5, ENDPOINTS_SERVER_RESERVED_BYTES = 6
+};
+
+typedef struct {
+    uint32_t start;
+    uint32_t bytes;
+} endpoints_text;
+
+typedef struct {
+    endpoints_text name;
+    endpoints_text title;
+    endpoints_text description;
+    endpoints_text schema;
+    uint8_t hash[ENDPOINTS_HASH_BYTES];
+    call_address address;
+    uint16_t row;
+    uint8_t annotations;
+    uint8_t accepted;
+} endpoints_tool;
+
+typedef struct {
+    endpoints_text name;
+    endpoints_text title;
+    endpoints_text summary;
+    uint8_t hash[ENDPOINTS_HASH_BYTES];
+    uint16_t row;
+    uint16_t order;
+    uint8_t accepted;
+    uint8_t reserved[ENDPOINTS_FAMILY_RESERVED_BYTES];
+} endpoints_family;
+
+typedef struct {
+    endpoints_text family;
+    endpoints_text name;
+    endpoints_text summary;
+    endpoints_text tool;
+    uint8_t hash[ENDPOINTS_HASH_BYTES];
+    uint16_t row;
+    uint8_t accepted;
+    uint8_t reserved[ENDPOINTS_ACTION_RESERVED_BYTES];
+} endpoints_action;
+
+typedef struct {
+    endpoints_text name;
+    endpoints_text version;
+    endpoints_text instructions;
+    endpoints_text service_email;
+    endpoints_text service_name;
+    uint8_t hash[ENDPOINTS_HASH_BYTES];
+    uint8_t has_directory;
+    uint8_t accepted;
+    uint8_t reserved[ENDPOINTS_SERVER_RESERVED_BYTES];
+} endpoints_server;
+
+typedef struct {
+    uint32_t generation;
+    uint32_t list_bytes;
+    uint16_t tool_count;
+    uint16_t family_count;
+    uint16_t action_count;
+    uint16_t ignored;
+    endpoints_server server;
+    endpoints_tool tools[ENDPOINTS_TOOLS_MAX];
+    endpoints_family families[ENDPOINTS_FAMILIES_MAX];
+    endpoints_action actions[ENDPOINTS_ACTIONS_MAX];
+} endpoints_menu;
+
+typedef struct {
+    uint32_t used;
+    uint32_t reserved;
+    char bytes[ENDPOINTS_TEXT_MAX];
+} endpoints_texts;
+
+_Static_assert(sizeof(endpoints_text) == ENDPOINTS_TEXT_BYTES, "endpoints_text is 8 bytes");
+_Static_assert(sizeof(endpoints_tool) == ENDPOINTS_TOOL_BYTES, "endpoints_tool is 72 bytes");
+_Static_assert(sizeof(endpoints_family) == ENDPOINTS_FAMILY_BYTES, "endpoints_family is 64 bytes");
+_Static_assert(sizeof(endpoints_action) == ENDPOINTS_ACTION_BYTES, "endpoints_action is 72 bytes");
+_Static_assert(sizeof(endpoints_server) == ENDPOINTS_SERVER_BYTES, "endpoints_server is 80 bytes");
+_Static_assert(sizeof(endpoints_menu) == ENDPOINTS_MENU_BYTES, "endpoints_menu is 26976 bytes");
+_Static_assert(sizeof(endpoints_texts) == ENDPOINTS_TEXTS_BYTES, "endpoints_texts is 524296 bytes");
+_Static_assert(ENDPOINTS_ROWS_MAX == HTTPROUTE_ROWS_MAX, "the endpoint rows are httproute's");
+_Static_assert(ENDPOINTS_PATH_MAX == HTTPROUTE_PATH_MAX, "the endpoint path is httproute's");
+```
+
+Offsets, each asserted in the header as the merged types are: `endpoints_tool` spans at 0, 8, 16, 24, `hash` 32,
+`address` 64, `row` 68, `annotations` 70, `accepted` 71; `endpoints_family` spans at 0, 8, 16, `hash` 24, `row` 56,
+`order` 58, `accepted` 60, `reserved` 61; `endpoints_action` spans at 0, 8, 16, 24, `hash` 32, `row` 64, `accepted`
+66, `reserved` 67; `endpoints_server` spans at 0 to 32, `hash` 40, `has_directory` 72, `accepted` 73, `reserved` 74;
+`endpoints_menu` the counts at 0 to 14, `server` 16, `tools` 96, `families` 11,616, `actions` 13,152;
+`endpoints_texts` `used` 0, `bytes` 8. The last two assertions join the header once T535b has merged
+(`HTTPROUTE_ROWS_MAX`, `HTTPROUTE_PATH_MAX`); until then T533c's test compares the values.
+
+What each field means:
+
+- A span `{start, bytes}` names `bytes` bytes of `endpoints_texts.bytes` from `start`; an absent or empty string is
+  `{0, 0}`. All spans of one row lie end to end in the order of the row's struct, so a row's strings are one run.
+- `accepted` is 1 for a slot that holds an accepted row, 0 for a free slot. A row declared again with an empty name
+  (a retired row, as `registry.c` retires) stays accepted with its strings removed: its index is kept and its name
+  holds nothing.
+- `hash` is the row's `declare_wire_hash`, so a row sent again unchanged is recognised.
+- Tools: a slot per (address, row); `address` is the subsystem that serves the tool and `row` its index in that
+  subsystem's table (`call_ticket.tool`). Slots are taken in arrival order; the slot index is what
+  `mcpserve.pending.tool` holds. Families and actions: slot = the row index in Front's table (`row` repeats it).
+  The server: row 0 only.
+- `tool_count`, `family_count`, `action_count`: accepted slots. `list_bytes`: the bytes of every accepted schema
+  and of every accepted family's and action's strings. `ignored`: values a fold or a reader found out of range and
+  skipped (D31), saturating.
+
+#### Where the long texts live
+
+In the state, in `endpoints.texts`. A blob cannot serve: a step reads a blob only when its hash is in the payload
+of the event being handled (`ev_view_blob`), and a `tools/list` request carries none. The declaration events cannot
+be read again: a step reads only its input and states. So the fold copies every string of an accepted row from the
+`declare.row` tail into `endpoints.texts.bytes` at `used`, and readers take views into it, valid for the step, as
+`mcpwrap`'s server views already are (4.10).
+
+The texts never fragment. When a row is replaced (same address, kind and row, a new hash) or retired, the fold first
+removes the row's old run: it moves the bytes after the run down by the run's length (`memmove`), subtracts that
+length from every span that lay after it, and lowers `used`; then it appends the new strings. A fold therefore moves
+at most 524,288 bytes and fixes at most 377 rows, so `used` is always exactly the sum of the accepted strings and a
+replay builds the same bytes. The state is folded from the whole history (it is not emptied by `rt.started`); an
+unchanged start sends no row (D7), so it changes nothing.
+
+#### Folding a row and the verdicts
+
+`endpoints.table` handles `declare.row` with one decision function: `endpoints_decide(state, row, wire)` gives the
+verdict and the change; the handler emits `endpoints.verdict` with it, and the fold of the same `declare.row` applies
+the change, so the verdict and the state never disagree. Rules, in order; the first that applies decides:
+
+| # | Case | Verdict | State |
+|---|---|---|---|
+| 1 | `row_kind` outside 1 to 5, `wire_bytes` above the tail, or the tail's `declare_wire_hash` not the row's `hash` | `MALFORMED` | unchanged; `ignored` counts a value out of range |
+| 2 | a family, action, server or endpoint row whose `address` is not the table's own (Front's serving subsystem: `ev_view_system`, `ev_view_base / 4096`) | `NOT_FRONT` | unchanged |
+| 3 | a server row whose `row` is not 0 | `SECOND_SERVER` | unchanged |
+| 4 | `declare_wire_read` refuses the wire for its kind; a string above its cap; a name that is not a J1 name (`famvalid.c`'s `named`, `name.c`); an endpoint rule above | `MALFORMED` | unchanged |
+| 5 | the slot holds this row with this `hash` | `ACCEPTED` | unchanged; `generation` unchanged |
+| 6 | the name is held by another slot: a tool name by another tool (any address), a family name by another family, an action name by another action of the same family, an action's `tool` by another action (`every_tool_runs_once`), an endpoint path by another endpoint | `NAME_TAKEN` | unchanged |
+| 7 | a new tool with all 160 slots taken; a family `row` of 24 or more; an endpoint `row` of 8 or more; the new strings would pass `ENDPOINTS_TEXT_MAX`, or `list_bytes` would pass `ENDPOINTS_LIST_MAX` (both counted after the old run is removed) | `FULL` | unchanged |
+| 8 | otherwise | `ACCEPTED` | the slot is set or replaced, its old run removed and the new strings appended; a retired row keeps its slot with empty strings; counts, `list_bytes` and `generation` (plus 1) updated |
+
+An action row may name a family or a tool that is not yet accepted, and a family may have no action yet: rows of
+other systems arrive in any order, so these cross-row rules of `famvalid.c` are not refused at declaration. They
+are applied when the server is read (4.10, "The server"): a family is served only with its accepted actions whose
+tools are accepted, an action only when its family and tool are, and a tool only when exactly one served action
+names it. Once every row is accepted the served server equals today's, row for row. The table cannot check who sent
+a row: the runtime gives a handler no origin system, so the address is the one `declare.rows` writes from its own
+view (`declare_rows_writes_its_own_address`, T557), and only `declare.rows` emits `declare.row`.
+
+`endpoints.verdict` carries the row's address, kind and index, the verdict, `generation` after the decision and the
+row's hash; `declare.rows` folds the verdicts of its own address and stops sending a row whose hash was accepted.
+
+#### `endpoints_route_table`
+
+Adopted as merged: row `index` of the built table is row `index` of `endpoints.rows`; a row that is not accepted
+keeps its index as an empty path, which `httproute_match` never matches ("a row whose path is empty holds no
+path"), so a row index means the same in the state, the table and `http.route`. The function refuses an
+`endpoint_count` above `ENDPOINTS_ROWS_MAX` and a used row with `path_bytes` above `ENDPOINTS_PATH_MAX`. These two
+must equal `HTTPROUTE_ROWS_MAX` (8) and `HTTPROUTE_PATH_MAX` (64), the names `lib/fmt/httproute` gets from T535b;
+T533c adds the two static assertions above once T535b has merged. Every reader checks `endpoint_count` and
+`path_bytes` against their arrays (D31), and every span against `used` and every count against its cap.
 
 ### 3.5 `caller` (`lib/mod/caller/catalog/caller_catalog.h`)
 
@@ -783,7 +999,7 @@ _Static_assert(sizeof(mcpserve_resumed) == MCPSERVE_RESUMED_BYTES, "mcpserve_res
 | `mcpserve.pending` | `family` 0..23, `action` 0..191, `tool` 0..159, `state` 1..2, `reader` 0..1, `id_bytes` 0..256, `version_bytes`, `method_bytes`, `name_bytes` 0..3,328 each, `email_bytes` 0..254, `args_bytes` 0..65,464; none: `conn`, `due_us` |
 | `mcpserve.resumed` | `outcome` 1..2; none: `conn`, `person` |
 
-`family`, `action` and `tool` are indexes into `endpoints.rows` (24 families, 192 actions, 160 tools, D7).
+`family`, `action` and `tool` are slot indexes into `endpoints.menu` (24 families, 192 actions, 160 tools, 3.4).
 `mcpserve.serve` checks every tail before it emits: a call whose id, headers, email and arguments would not fit
 `mcpserve.pending`, or whose arguments would not fit the envelope, gets today's internal-failure answer. This can
 happen only when `json_write` writes the arguments longer than the client did inside a body of at most 61,440
@@ -1428,6 +1644,7 @@ drv https_driver(https *https_driver);
 | `busy` | True while the queue is not empty or an input is held; the socket driver then accepts nothing (J8) |
 | `turn` | Retry a held input first. Then the oldest request. Wall now at or past `start_by_us`, or the wall clock unsynced: `TIMEOUT`, `exchanged` 0, no exchange (J3). Fill the path, authorization and body templates (`cred_fill`) with secrets bound to the request's host, each into its own region of `work` with its own limit: the path `CRED_PATH_MAX` (2,048) in 4,096 bytes, the authorization `CRED_AUTHORIZATION_MAX` (8,192) in 16,384, the body `CRED_BODY_MAX` (16,384) in 32,768 (twice the limit: the output and the fill's work area, 4.11), 53,248 in all. The lookup returns `secrets_for_host` or `secrets_taken` for the request's host and records each value it returned (a pointer and length into the store, no copy) for the echo check. Any fill failure is `NO_SECRET` with no exchange (J13; "Fill failures" below). One exchange with the deadline `min(deadline_us, now + budget)` mapped to the monotonic clock (budget 0 is 10,000 ms, above 15,000 is 15,000). Zero `work` (the filled request) after the echo check |
 | Echo check | After every exchange and before anything of the answer is pushed, stored as a blob or captured, the driver searches the body and the kept header value (`Retry-After`, the only header the transport returns) for every value it filled into this request: each value the lookup returned (secrets and taken values, raw) and each span `cred_fill` reported (the forms the template sent: every encoding, signature and group result built from a secret, as it appears in the output). A value is searched when it is at least `CRED_ECHO_MIN` (8) bytes, at least `CRED_ECHO_HEX_MIN` (10) when every byte is a hex digit, at least `CRED_ECHO_DIGITS_MIN` (12) when every byte is a decimal digit: a shorter value matches by chance (a 4-digit warehouse number inside any list of amounts), and at these lengths a value of its alphabet matches by chance in a 1 MiB answer with a probability of about 10^-6 or less (2^20 / 95^8, 16^10, 10^12). On a hit nothing of the answer is pushed, stored or captured: the driver pushes `outcall.answered {BAD_ANSWER, exchanged 1}` with no tail and prints one operator line naming the service host and the secret's name (never a value, never the answer). The search reads `answer` and the store in place and copies nothing |
+| Short secrets | Decided: a configured secret shorter than the echo minimum is accepted, not refused. Today's club has two, `ICASH_WAREHOUSE` and `ICASH_USER`, short numbers that any answer listing amounts or identifiers can contain by chance, so searching for them would refuse ordinary answers, and refusing to load them would stop the club. The risk, stated: an answer that echoes such a value verbatim is not caught. What stays searched: every span `cred_fill` reports that is at least the minimum long, so the icash signature, a Basic credential or a body run built from the short value is still caught; and a plain field equal to a captured value is still refused (4.11). `secrets_load` names each such key on the operator line at start (4.4). A real key shorter than 8 bytes is a configuration the operator sees on that line. Tests: `lib/drv/secrets` `short_secret_loads_and_is_named` (the line holds the key's name and none of its bytes); `lib/drv/https` `short_secret_is_not_searched_its_forms_are` (an answer echoing a 4-digit warehouse number is pushed; one echoing the signature built from it is `BAD_ANSWER`) |
 | Answer | With capture rules (J2): run `cred_capture` on the body. Every secret rule met: store each value with `secrets_take` under the request's host and set `captured` to their number; any not met: store nothing, `captured` 0, and print the capture result code on the operator line. In both cases push `ANSWERED` with the status, `Retry-After` and the plain fields (`plain_count`, `plain_state`, `plain_number`, the texts as tail parts) and no body: everything else in the body is dropped. A body that is not one JSON object is `ANSWERED` with `captured` 0 and every plain field absent. Without capture rules: a body up to `HTTPS_INLINE_MAX` (65,400, the tail of `outcall.answered`) inline; larger up to `answer_max` (at most 1 MiB), or any size when `to_blob` is set, through `blobs_put` (which pushes `io.blob_stored` first) with `in_blob`; larger is `TOO_LARGE`. Zero `answer` |
 | Fill failures | Every `cred_fill` failure (`CRED_NO_SECRET`, `CRED_MALFORMED` from a hex digit or UTF-8 check of a looked-up value or of the template, `CRED_TOO_LONG` of a value, an intermediate or the output) is the one outcome `NO_SECRET` in the event (`NOT_CONFIGURED` for the codec): a result code written into an event would tell a property of a secret (its length, that it is not hex). The precise code goes only to the operator line with the service host, the output (path, authorization or body) and the secret's name, never a value |
 | Retry-After | Passed as received; `outcall.queue` caps it at 3,600 s |
@@ -1469,7 +1686,7 @@ void secrets_forget(secrets *store);
 | Blob files | One file per blob in `<dir>/blobs`, named by the 64 hex digits of its hash, written with `replace` (mode 0600). Parts go to `part-<system as 4 hex>-<stream as 16 hex>` with `append_sync` (m8); `io.blob_close` hashes, replaces into the final name and removes the part file; at start every part file is removed. A blob that exists is never rewritten. `blobs_window` is the `evhost_blob_fn` the root installs with `evhost_set_blobs` before the open, and passes as `evreplay_config.blobs` to a verification replay |
 | Retention (ruling R) | A blob file is never removed while the event file holds a record that names its hash: replay must see the same window. Phase 2 removes no blob at all; a later removal must first prove no stored record names the hash |
 | Parts delivered `again` | Ignored (M2; their staging file was removed at start); the owner saw no `io.blob_stored` and starts its stream again |
-| `secrets_load` | Today's file format, limits and refusal texts through `lib/fmt/credfile` (T536, merged). Its header (`credfile.h`: `CREDFILE_BYTES` 16,384, `CREDFILE_KEYS` 48, `CREDFILE_KEY_MAX` 64, `CREDFILE_VALUE_MAX` 4,096, `CREDFILE_HOSTS` 4, `CREDFILE_HOST_MAX` 253; `credfile_parse`, `credfile_value`, `credfile_hosts_of`, `credfile_forget`, `credfile_put_unreadable`, `credfile_put_too_large`) and its README's "File format", "Refusal texts" and "Host lines" are the contract: a key ending in `_HOSTS` is always a host line binding the secret named by the rest; 1 to 4 hosts split at `,`, each `keyset_issuer_host`'s rule (lower case, no port, scheme or trailing dot), none twice; the binding is checked after the whole file, so a host line may come before its secret, and one whose secret is missing refuses the file; a secret with no host line has no hosts. `SECRETS_KEYS`, `SECRETS_NAME_MAX`, `SECRETS_VALUE_MAX` and `SECRETS_HOSTS` equal the `CREDFILE_*` values, by `_Static_assert`; the driver reads the file, calls `credfile_parse`, keeps the bytes, and in `secrets_forget` wipes them itself and zeroes the index with `credfile_forget` (the library copies no value and wipes nothing of the caller's). A bound value shorter than the echo check's minimum (4.3: 8 bytes, 10 hex digits, 12 decimal digits) is loaded, and the root prints its name once at start as "not checked for echoes"; such values are identifiers (an icash warehouse or user number), not keys |
+| `secrets_load` | Today's file format, limits and refusal texts through `lib/fmt/credfile` (T536, merged). Its header (`credfile.h`: `CREDFILE_BYTES` 16,384, `CREDFILE_KEYS` 48, `CREDFILE_KEY_MAX` 64, `CREDFILE_VALUE_MAX` 4,096, `CREDFILE_HOSTS` 4, `CREDFILE_HOST_MAX` 253; `credfile_parse`, `credfile_value`, `credfile_hosts_of`, `credfile_forget`, `credfile_put_unreadable`, `credfile_put_too_large`) and its README's "File format", "Refusal texts" and "Host lines" are the contract: a key ending in `_HOSTS` is always a host line binding the secret named by the rest; 1 to 4 hosts split at `,`, each `keyset_issuer_host`'s rule (lower case, no port, scheme or trailing dot), none twice; the binding is checked after the whole file, so a host line may come before its secret, and one whose secret is missing refuses the file; a secret with no host line has no hosts. `SECRETS_KEYS`, `SECRETS_NAME_MAX`, `SECRETS_VALUE_MAX` and `SECRETS_HOSTS` equal the `CREDFILE_*` values, by `_Static_assert`; the driver reads the file, calls `credfile_parse`, keeps the bytes, and in `secrets_forget` wipes them itself and zeroes the index with `credfile_forget` (the library copies no value and wipes nothing of the caller's). A bound value shorter than the echo check's minimum (4.3: 8 bytes, 10 hex digits, 12 decimal digits) is loaded, not refused: the root prints one operator line per such key at start, `<program>: the secret <NAME> is shorter than the echo check's minimum; answers are not searched for it`, with the name and never the value ("Short secrets" in 4.3) |
 | `secrets_local` | Values the host uses itself and never sends (`ACCESS_*`): only names without a `_HOSTS` line |
 | `secrets_for_host` | The value only when `host` equals one of its bound hosts (exact, ASCII case ignored), else empty |
 | Keys of a file | Host lines are keys of the file and count toward the 48, so a file holds at most 24 secrets that each have hosts, fewer with local and configuration keys. The club's file (today's `*_config.c` and `port.md` 4.7): 4 local `ACCESS_*`; 12 secrets sent to a host, each with a host line (viva `VIVA_MERCHANT_ID`, `VIVA_API_KEY`, `VIVA_ACCOUNT_CLIENT_ID`, `VIVA_ACCOUNT_CLIENT_SECRET`; icash `ICASH_KEY`, `ICASH_SECRET`, `ICASH_WAREHOUSE`, `ICASH_USER`; d1 `D1_TOKEN`, `D1_MANAGE_KEY`, and `D1_ACCOUNT`, `D1_DATABASE`, which the path template fills); 16 configuration values that are never sent (`VIVA_TILL_TERMINALS`, `VIVA_SALES_FROM`, six `ICASH_*` registers, pay types, tip items and start date, `D1_BRAND_1` to `D1_BRAND_8`). That is 32 values and 12 host lines, 44 keys of 48: enough, with 4 to spare. A connector that brings more than 4 keys (2 secrets with hosts and 2 values, say) needs `CREDFILE_KEYS` and `SECRETS_KEYS` raised together to 64 (the index grows from 592 to 784 bytes; the 49th-key text changes, a recorded departure from the old parser), or its configuration values out of the file |
@@ -1779,12 +1996,17 @@ void declare_wire_hash(const unsigned char *wire, uint32_t bytes, unsigned char 
 ```
 
 Annotations: `DECLARE_READ_ONLY` 1, `DESTRUCTIVE` 2, `IDEMPOTENT` 4 (the values of `MCP_TOOL_*`). The wire form of a
-row is an 8-byte header (`u16` lengths of up to four strings, then the order or flags) followed by the strings
-without terminators, in the order of the struct: a tool's name, title, description and schema are byte for byte
-today's constants (K4). `declare_wire_hash` is SHA-256 (mbedTLS, as `lib/fmt/hmac` uses it). A tool's index in
-`tools` is its `call_ticket.tool`; tables only grow. An endpoint row is the path string with `verbs`, `serve` and
-`order` in the header; Front's table for the club and the sample is `{.path = "/mcp", .verbs = 1 << (HTTPROUTE_POST -
-1), .serve = 1}`.
+row is a 16-byte header followed by the strings without terminators, in the order of the struct. The header is five
+little-endian `u16` lengths (a kind with fewer strings writes 0 for the rest: a tool has 4, a family 3, an action 4,
+the server 5, an endpoint 1), then `u16 order` (family, endpoint), `u8 annotations` (tool), `u8 has_directory`
+(server), `u8 verbs`, `u8 serve` (endpoint), each 0 where the kind has no such field (the fields of `declare_view`).
+`declare_table_check` refuses (`DECLARE_E_TEXT`) a string above its `ENDPOINTS_*_MAX` cap (3.4) and a table above
+`ENDPOINTS_TOOLS_MAX`, `ENDPOINTS_FAMILIES_MAX`, `ENDPOINTS_ACTIONS_MAX` or `ENDPOINTS_ROWS_MAX` rows
+(`DECLARE_E_COUNT`), so it includes the `endpoints` catalog header. A tool's name, title, description and schema are
+byte for byte today's constants (K4). `declare_wire_hash` is SHA-256 (mbedTLS, as `lib/fmt/hmac` uses it). A tool's
+index in `tools` is its `call_ticket.tool`; tables only grow. An endpoint row is the path string with `verbs`,
+`serve` and `order` in the header; Front's table for the club and the sample is `{.path = "/mcp", .verbs = 1 <<
+(HTTPROUTE_POST - 1), .serve = 1}`.
 
 ### 4.8 `lib/view/caller/caller.h`
 
@@ -2018,7 +2240,7 @@ bool mcpwrap_bad_id(mcpwrap_out *out);
 
 | Rule | Detail |
 |---|---|
-| The server | `mcpserve` fills the arrays from `endpoints.rows` (one toolset per address in table order, tools by index, families and actions from Front's rows) and calls `mcpwrap_bind`, which points every tool's `call` and the `admit` hook at the wrapper's own functions with `work` as context. Strings point into the selector's state, valid for the step |
+| The server | `mcpserve` fills the arrays from `endpoints.menu`, with every string a view into `endpoints.texts` (3.4): the server row; one toolset per address, in (system, slot) order; in each, the served tools in `row` order; families in (`order`, `row`) order, each with its served actions in `row` order. Served means: an action whose family and tool are accepted, a family with at least one served action, a tool named by exactly one served action, so the view always passes `mcpi_server_valid` while rows still arrive, and equals today's server once every row is accepted. A side array maps each toolset and tool position back to its menu slot, which is what `mcpserve.pending.tool` stores. A span outside `used` or a count above its cap makes the view empty and the request gets today's internal-failure answer. Then `mcpserve` calls `mcpwrap_bind`, which points every tool's `call` and the `admit` hook at the wrapper's own functions with `work` as context. Strings point into the selector's state, valid for the step |
 | `mcpwrap_route` | Runs `mcp_handle` with an admit hook that records toolset and tool and admits, and a tool function that `json_write`s the arguments into `out->args` and returns true. When no tool ran, the answer `mcp_handle` wrote is the answer (`MCPWRAP_ANSWERED`: every method but a resolved `tools/call`, every step 1 to 7 error, old names). When a tool ran, the body is parsed again to `json_write` its `id` into `out->id` and the family and action indices are found; `MCPWRAP_CALL`, and the body `mcp_handle` wrote is discarded. `MCPWRAP_FAILED` on an overflow of any buffer |
 | `mcpwrap_answer` | Builds `{"jsonrpc":"2.0","id":<id>,"method":"tools/call","params":{"name":"<family>","arguments":{"action":"<action>"}}}` in `out->args` and runs `mcp_handle` with the stored header values, an admit hook that admits, and a tool function that writes `reply->text` and `is_error`, or returns false when `failed` (today's internal-failure answer). Every byte of the answer is `mcp_handle`'s |
 | `mcpwrap_bad_id` | The 400 `-32600` `Invalid Request` answer with id `null` for a `tools/call` whose id text is above 256 bytes (section 1.1 row 3), written with a copy of `mcp.c`'s error writer (about 20 lines) |
@@ -2143,9 +2365,10 @@ and its `reserved` is 2 bytes; `cred_writer`'s `open` holds `uint32_t` offsets a
 | Limits | Each output has its own limit, which the caller passes as `filled->most`: the path `CRED_PATH_MAX`, the authorization value `CRED_AUTHORIZATION_MAX`, the body `CRED_BODY_MAX` (the table below gives where each number comes from). Within one fill, every literal, every intermediate result and the value are at most `most`; every looked-up value and every captured secret is at most `CRED_VALUE_MAX`. Above any of them is `CRED_TOO_LONG` |
 | Where | The path, the authorization value and the body of `outcall.request` are templates; a template of one `LITERAL` is a plain value. The capture rules are a run of `TAKEN` (secret) and `PLAIN_*` (plain) segments |
 | `cred_fill` | Runs only in the HTTPS driver (4.3). The caller sets `filled->out` (an output buffer of twice `most`) and `most`; `cred_fill` runs `cred_check`, then asks the lookup for names in template order and stops at the first one missing (`CRED_NO_SECRET`). It appends the value to `out` after its current content; the free capacity of `out` is the work area (operands laid end to end, each operation replacing its operands with its result), and a shortage is `CRED_TOO_LONG`. On every return every byte of `out`'s storage after its content is zero, and on failure the content is the earlier content alone. Looked-up values are read where the lookup points; no copy of a secret or an intermediate stays in the module's stack beyond the one to three bytes an encoder is turning into symbols, which it zeroes before it returns |
-| Spans | On success `filled` lists the spans of the value that carry secret material: for each `SECRET` or `TAKEN` leaf and each operation with a `SECRET` or `TAKEN` leaf beneath it, whose parent is the top-level run or a `GROUP` (so its bytes are contiguous in the value), its offset from the start of the value (`span_start`) and its length (`span_bytes`); `spans` counts them (at most 32). The driver's echo check (4.3) searches the answer for each span and for each raw looked-up value. On failure `spans` is 0 |
+| Spans | On success `filled` lists the spans of the value that carry secret material: for each `SECRET` or `TAKEN` leaf and each operation with a `SECRET` or `TAKEN` leaf beneath it, whose every enclosing operation is a `GROUP` or that sits in the top-level run (so its bytes lie unchanged and contiguous in the value; a `GROUP` under an encoder is not a span, its encoder's result is), its offset from the start of the value (`span_start`) and its length (`span_bytes`); `spans` counts them (at most 32). The driver's echo check (4.3) searches the answer for each span and for each raw looked-up value. On failure `spans` is 0 |
 | `cred_capture` | The rules are 0 to 4 `TAKEN` segments (secret fields) and 0 to 4 `PLAIN_NUMBER` or `PLAIN_TEXT` segments (plain fields), at least one rule, every name used once: a field is secret or plain, never both (`CRED_MALFORMED` otherwise). A name is the field's path: a key of the top-level object, or `<key>.<key>`, a key of the object that is the value of a top-level key (icash's `data.session_id`); keys holding `.` cannot be named. The body must be exactly one JSON object (strict UTF-8, nested at most 64 deep, nothing after it), read with `jpull` and no string scratch, so no byte of it is copied; else `CRED_MALFORMED` and nothing is captured. A secret field is met when its path names a key exactly once, written without escapes, whose value is a string of 1 to 4,096 bytes of 0x21 to 0x7E with no backslash; a key that decodes to the name through `\u00XX` escapes fails it. The result is `CRED_OK` only when every secret field is met; then `names[i]` and `values[i]` point into the rules and the body, in rule order, and `count` is their number; else (`CRED_NOT_FOUND`, `CRED_TWICE`, `CRED_MALFORMED`, `CRED_TOO_LONG`) `count` is 0 and every secret pointer is zero (J2) |
-| Plain fields | Read whenever the body is one JSON object, whether or not the secret fields were met, in rule order into `plain_names`, `plain_state`, `plain_number` and `plain_text`; `plain_count` is the number of plain rules. `PLAIN_NUMBER` (`most` the largest value): a JSON number or string whose text is 1 to 20 ASCII digits and fits 64 bits (today's `viva_digits_u64` rule), at most `most`: `GIVEN` with `plain_number`. `PLAIN_TEXT` (`most` 1 to 256): a JSON string, as the bytes between its quotes with escapes as written, or a JSON number, as its literal: `GIVEN`, or `CUT` when longer than `most`, cut to `most` bytes and then back so that no UTF-8 sequence and no `\` escape is split; the codec decodes it with today's reader rules. `ABSENT`: no such key. `REFUSED`: a repeated key, another JSON type, a number outside its rule, or a value that equals a secret captured from this answer or contains one of at least the echo minimum (8 bytes; 10 hex digits; 12 decimal digits). A refused or absent field has no value. Nothing else of the body is returned |
+| Plain fields | Read whenever the body is one JSON object, whether or not the secret fields were met, in rule order into `plain_names`, `plain_state`, `plain_number` and `plain_text`; `plain_count` is the number of plain rules. `PLAIN_NUMBER` (`most` the largest value): a JSON number or string whose text is 1 to 20 ASCII digits and fits 64 bits (today's `viva_digits_u64` rule), at most `most`: `GIVEN` with `plain_number`. `PLAIN_TEXT` (`most` 1 to 256): a JSON string, as the bytes between its quotes with escapes as written, or a JSON number, as its literal: `GIVEN`, or `CUT` when longer than `most`, cut to `most` bytes and then back so that no UTF-8 sequence and no `\` escape is split; the codec decodes it with today's reader rules. `ABSENT`: no such key. `REFUSED`: a repeated key (or parent), a key written with an escape, another JSON type, a number outside its rule, or a value matching a secret. A plain value matches a secret when, after decoding its escapes, the whole value or the returned (cut) text equals the secret, or the returned text contains a secret at least the echo minimum long (8 bytes; 10 hex digits; 12 decimal digits); both the decoded value and the cut text are compared, so neither an escape nor the cut hides a secret. The value is compared with every string or number seen on a secret path of the rules, also when that secret rule failed (twice, or with a space), and every plain field is refused when a secret path appears more than twice. A refused or absent field has no value. Nothing else of the body is returned |
+| What the checks leave | Two cases, stated. A secret shorter than the echo minimum: accepted, not searched (4.3 "Short secrets"). A plain value that holds only a piece of a secret: a returned text at least the echo minimum long that occurs inside a secret seen on a secret path is refused too, by the same comparison run the other way (T538d adds it; until then a piece is returned); a piece shorter than the minimum is returned, as it matches by chance (4.3). Test `cred_plain_test` `piece_of_a_secret_is_refused` (a 10-byte piece of a 40-byte token in `error_message` is `REFUSED`, a 7-byte one is `GIVEN`) |
 | Result codes | Never written into an event: the HTTPS driver maps every fill failure to `NO_SECRET` and every capture failure to `captured` 0, and prints the code on the operator line only (4.3) |
 | Writer | A codec builds a template into its emit tail with a zeroed `cred_writer` whose `out` holds nothing but this template (the template starts at the buffer's first byte). `cred_put_literal`, `cred_put_name` (`SECRET` or `TAKEN`) and `cred_put_plain` (`PLAIN_NUMBER` or `PLAIN_TEXT`, with `most`) append a leaf; `cred_open(kind, bytes)` appends an operation header (`bytes` only for `TRUNCATE`) and records its offset in `open[depth]`; `cred_close` ends the innermost open operation and writes a `GROUP`'s operand count, which is 0 while it is open. `depth` is the number of open operations (0 to 8), `segments` the number written (0 to 32); `reserved` is zero. Every misuse (a bad name or kind, a literal above `CRED_BODY_MAX`, an operand too many, a close of an operation that lacks operands or of an empty group, a ninth open operation, a 33rd segment, a buffer that does not hold a template) sets `out`'s overflow flag and `depth` to 255; every later call does nothing. A template is finished when `out` has not overflowed and `depth` is 0; it then passes `cred_check`. Capture rules are written the same way |
 | Zeroing outside | `hmac_sha256` of `lib/fmt/hmac` leaves its padded key block on its stack, and `url_pct_encode` of `lib/fmt/pct` its last `%XX` triple; T538c makes both wipe (section 10). `cred_capture` zeroes its `jpull` state (which holds up to 4 decoded bytes of a skipped string) before it returns. `lib/io/rs256` only verifies with public keys and holds no secret; `lib/fmt/jutf8` copies nothing; mbedTLS's SHA-256 contexts are wiped by `mbedtls_sha256_free` |
@@ -2535,10 +2758,18 @@ argument is read.
 
 ### 6.3 `tools/list` and `initialize`
 
-Answered in Front's step by `mcpwrap_route` from `endpoints.rows`: the body (61,272 bytes for the club today) is
-built in the scratch's 131,072-byte `body`, written with its head by `httproute_write_json` into the 131,328-byte
-`answer` and emitted as `http.send` parts of at most 65,480 bytes each, so a
-larger list later still goes out. Byte equality with today is the test of section 8.
+Answered in one Front step by `mcpwrap_route` over the server view of 4.10, built from `endpoints.menu` and
+`endpoints.texts`; nothing is read from a blob or an earlier event. `mcp_handle` parses each family's schemas into
+the scratch arena (1 MiB, reset after each family, as `famlist.c` does) and writes the body (61,272 bytes for the
+club today) into the scratch's 131,072-byte `body`; `ENDPOINTS_LIST_MAX` keeps the strings it is built from at 98,304
+bytes, so the body fits with room for escapes, and a body that still does not fit gets today's internal-failure
+answer. `httproute_write_json` writes the head and the body into the 131,328-byte `answer`. `mcpserve.serve` then
+emits the answer as a run of `http.send` records of one `conn`: record `i` has `offset` = `i × 65,480`, `bytes` =
+`min(65,480, total - offset)`, `total` the answer's length and `last` 1 on the final record; each is a full record of
+at most 65,552 bytes, under the 64 KiB event cap. Today's list is one record (61,365 bytes with its 93-byte head);
+the largest answer is three. `mcpserve.serve` declares `most` 3 for its `http.send` emit, and section 7.3 counts
+three. The socket driver appends the parts in `offset` order and sends them as one answer. So a larger list later
+still goes out. Byte equality with today is the test of section 8.
 
 ### 6.4 Refusals and timeouts
 
@@ -2698,7 +2929,7 @@ full tail, `N` the bound envelope slots: 4 for the club, 1 for the demo):
 | Start kind | Cascade | Bound |
 |---|---|---|
 | `clock.tick` | 4 timeout answers, one resumed envelope per bound slot and `mcpserve.resumed`, a fetch start and its `outcall.go` → `outcall.request`, a `LOST` done and its status, 8 `declare.row` with their verdicts (8 × 32,960), one limiter line | `(5 + N) × R + 265,400`: club 855,368, demo 658,712 |
-| `http.received` | the input, a bare answer, `N` envelope rows, `mcpserve.pending`, two `http.send`, `caller.ask`, an access line, `keys_wanted` → status and want | `(5 + N) × R + 1,712`: club 591,680 |
+| `http.received` | the input, a bare answer, `N` envelope rows, `mcpserve.pending`, three `http.send` (the largest `tools/list` answer, 6.3), `caller.ask`, an access line, `keys_wanted` → status and want | `(6 + N) × R + 1,712`: club 657,232, demo 460,576 |
 | `outcall.answered` | result → done → status, go → request, `signin.keys_fetched` | `2 × R + 3,384` = 134,488 |
 | routed `caller.refused` | four answers | `4 × R + 336` = 262,544 |
 | routed `call.reply` | two `http.send` | `3 × R + 16` = 196,672 |
@@ -2787,7 +3018,8 @@ is edited only by T562b and T563d, which never run at once.
 | T531 | `lib/mod/http/catalog` (written but for `http.send`; it appends `http.send` as entry 3 and adds the ranges of 3.1, the three hashes it wrote stay) | Sonnet | T511, T512, T522 | | merged |
 | T532 | `lib/mod/call/catalog` | Sonnet | T511, T512, T522 | | merged |
 | T533a | `lib/mod/declare/catalog` | Sonnet | T511, T512, T522 | T532 (`call_address`) | merged |
-| T533b | `lib/mod/endpoints/catalog` (with `endpoints_route_table`) | Sonnet | T511, T512, T522 | T532, T533a, T535 | waiting |
+| T533b | `lib/mod/endpoints/catalog` (with `endpoints_route_table`) | Sonnet | T511, T512, T522 | T532, T533a, T535 | merged |
+| T533c | `lib/mod/endpoints/catalog`, the follow-up of T533b to 3.4 as the seventh pass completes it: the enums, `endpoints_text`, `endpoints_tool`, `endpoints_family`, `endpoints_action`, `endpoints_server`, `endpoints_menu`, `endpoints_texts` after the merged types, which stay byte for byte; size and offset assertions; `ENDPOINTS_ROWS_MAX == HTTPROUTE_ROWS_MAX` and `ENDPOINTS_PATH_MAX == HTTPROUTE_PATH_MAX`; the README's state section. Tests: `endpoints_state_test` grows (every new size and offset, the menu's parts at 0, 16, 96, 11,616 and 13,152, the module state's parts at 0, 584 and 27,560 each 8-aligned, no implicit padding); `endpoints_route_test` keeps its cases (a row not accepted keeps its index as an empty path); the lock test and lock unchanged (no entry changes) | Sonnet | T511, T512, T522 | T533b, T535b | waiting |
 | T534a | `lib/mod/caller/catalog` | Sonnet | T511, T512, T522 | | merged |
 | T534b | `lib/mod/mcpserve/catalog` | Sonnet | T511, T512, T522 | | merged |
 | T534c | `lib/mod/signin/catalog` (entries of 3.7, key store, `signin_pace`) | Sonnet | T511, T512, T522 | T537 | merged |
@@ -2796,9 +3028,10 @@ is edited only by T562b and T563d, which never run at once.
 | T535b | `lib/fmt/httproute`, the follow-up of T535 to 4.5 as the sixth pass revises it: the enum `HTTPROUTE_ROWS_MAX` 8, `HTTPROUTE_ORIGINS_MAX` 8, `HTTPROUTE_PATH_MAX` 64 and the fail-closed rules above them; `httproute_write_json` with its twin of `route.c`'s body answers (status 200 and 400 bodies, an empty body with `has_body`, a short buffer); the README's interface, limits and departures updated (no "no writer for a body" departure) | Opus | none | T535 | waiting |
 | T536 | `lib/fmt/credfile` | Opus | none | | merged |
 | T537 | `lib/fmt/keyset` | Opus | none | | merged |
-| T538 | `lib/fmt/cred` (written against 4.11 before the fifth pass) | Opus | none | | running |
-| T538b | `lib/fmt/cred`, the follow-up of T538 to 4.11 as the fifth pass revises it: the header changes listed there; depth 8 counted in operations, `open` and `segments` used; per-output limits through `cred_filled.most` and `CRED_VALUE_MAX` in place of `CRED_OUT_MAX`; spans; plain fields and `cred_put_plain`; field paths `<key>.<key>`; the d1 manage token test in its corrected order; `jpull` state and encoder bytes zeroed; the tests of section 8 | Opus | none | T538 | waiting |
+| T538 | `lib/fmt/cred` (written against 4.11 before the fifth pass) | Opus | none | | merged |
+| T538b | `lib/fmt/cred`, the follow-up of T538 to 4.11 as the fifth pass revises it: the header changes listed there; depth 8 counted in operations, `open` and `segments` used; per-output limits through `cred_filled.most` and `CRED_VALUE_MAX` in place of `CRED_OUT_MAX`; spans; plain fields and `cred_put_plain`; field paths `<key>.<key>`; the d1 manage token test in its corrected order; `jpull` state and encoder bytes zeroed; the tests of section 8 | Opus | none | T538 | merged |
 | T538c | `lib/fmt/hmac` and `lib/fmt/pct`: every buffer that held key material is wiped before every return, results unchanged (their tests and the RFC 4231 vectors pass as they are); in `hmac_sha256` `k0`, `pad` and `inner`, in `hmac_sha256_verify` `mac`, in `hmac_hex_decode` `bytes`, with `mbedtls_platform_zeroize` (`mbedtls/platform_util.h` of the gate's mbedTLS, which `lib/fmt/hmac` already links); in `url_pct_encode` the triple `t`, through a `volatile char *` store loop (`lib/fmt/pct` does not link mbedTLS). Neither wipe can be dropped under the sealed flags: `mbedtls_platform_zeroize` is compiled in mbedTLS's own translation unit and calls `memset` through a volatile function pointer, and the sealed flags have no link-time optimisation, so the caller's compiler can neither see nor remove it; every store through a volatile lvalue is an observable side effect (C17 5.1.2.3) that no optimisation level may remove. The stack probe test of section 8 | Sonnet | none | | waiting |
+| T538d | `lib/fmt/cred`: a returned plain text at least the echo minimum long that occurs inside a secret seen on a secret path is `REFUSED` (4.11 "What the checks leave"); test `piece_of_a_secret_is_refused` | Opus | none | T538b | waiting |
 | T539 | `lib/fmt/mcpwrap` | Opus | none | | waiting |
 | T540a | `lib/view/args` | Opus | none | | merged |
 | T540b | `lib/view/argday` | Opus | none | T540a | merged |
@@ -2807,7 +3040,7 @@ is edited only by T562b and T563d, which never run at once.
 | T540e | `lib/view/argcode` | Opus | none | T540a | waiting |
 | T540f | `lib/view/argpick` | Opus | none | T540a | waiting |
 | T541 | `lib/view/rows` | Opus | none | T532 | waiting |
-| T542 | `lib/view/declare` | Opus | none | | waiting |
+| T542 | `lib/view/declare` (the 16-byte wire header and the caps of 4.7) | Opus | none | T533c | waiting |
 | T543 | `lib/view/caller` | Opus | none | T531 | waiting |
 | T544 | `lib/edge/tokencheck` | Opus | none | T534c, T537 | waiting |
 | T545 | `lib/edge/access` | Opus | none | T531, T533b, T535, T535b, T543, T544 | waiting |
@@ -2815,14 +3048,14 @@ is edited only by T562b and T563d, which never run at once.
 | T547 | `lib/drv/secrets` | Opus | none | T536 | waiting |
 | T548 | `lib/drv/blobs` | Opus | T519b | T546 | waiting |
 | T549 | `lib/drv/socket` | Opus | T519b | T545, T546 | waiting |
-| T550 | `lib/drv/https` (with the per-output fill regions of `work`, the echo check, the plain fields of `outcall.answered`, every fill failure as `NO_SECRET`, the operator lines, and the HTTPS tests of section 8) | Opus | T519b | T534d, T538b, T547, T548 | waiting |
+| T550 | `lib/drv/https` (with the per-output fill regions of `work`, the echo check, the plain fields of `outcall.answered`, every fill failure as `NO_SECRET`, the operator lines, and the HTTPS tests of section 8) | Opus | T519b | T534d, T538b, T538d, T547, T548 | waiting |
 | T551 | `lib/drv/root` | Opus | T519b | T546 to T550 | waiting |
 | T552 | `lib/mod/http` | Opus | T521 | T531, T533b, T535, T535b | waiting |
-| T553 | `lib/mod/mcpserve` | Opus | T521 | T533b, T534a, T534b, T535b, T539, T543 | waiting |
-| T554 | `lib/mod/mcpserve/reply` | Sonnet | T521 | T535b, T541, T553 | waiting |
+| T553 | `lib/mod/mcpserve` (the server view of 4.10, the answer as up to three `http.send` of 6.3) | Opus | T521 | T533c, T534a, T534b, T535b, T539, T543 | waiting |
+| T554 | `lib/mod/mcpserve/reply` | Sonnet | T521 | T533c, T535b, T541, T553 | waiting |
 | T555 | `lib/mod/caller` | Sonnet | T521 | T534a | waiting |
-| T556 | `lib/mod/endpoints` | Opus | T521 | T533b, T542 | waiting |
-| T557 | `lib/mod/declare` | Sonnet | T521 | T533a, T533b, T542 | waiting |
+| T556 | `lib/mod/endpoints` (`endpoints_decide` and the rules of 3.4, the packed texts; tests: every verdict row of 3.4, a replaced and a retired row moving the texts, replay giving the same bytes, the club's full table at 125,000 text bytes, `FULL` at each cap) | Opus | T521 | T533c, T542 | waiting |
+| T557 | `lib/mod/declare` (with `declare_rows_writes_its_own_address`) | Sonnet | T521 | T533a, T533b, T542 | waiting |
 | T558 | `lib/mod/call` | Sonnet | T521 | T532 | waiting |
 | T559 | `lib/mod/signin` | Opus | T521 | T534c, T537 | waiting |
 | T560 | `lib/mod/outcall` | Opus | T521 | T534d | waiting |
@@ -2843,29 +3076,34 @@ The endpoint rows of D33 are in T533b (state type and table helper), T535 (`http
 MCP), T556 (the row rules) and T562b (Front's `/mcp` row); each task's tests include the section 5.5 table for its
 part.
 
-Status is `git log wave5` of 2026-12-02 (task ids from the merge messages): merged, running (a task branch with
-commits not yet merged), or waiting. Merged: T530a, T530b, T531, T532, T533a, T534a to T534d, T535, T536, T537,
-T540a to T540d; of the runtime T510 to T516, T522 to T522d and T529f. Running: T538; of the runtime T517 and T518
-(round 7). Every other task waits.
+Status is `git log wave5` at 236e98c (task ids from the merge messages): merged, running (a task branch or worktree
+not yet merged), or waiting. Merged: T530a, T530b, T531, T532, T533a, T533b, T534a to T534d, T535, T536, T537, T538
+(with T538b, merged in its branch), T540a to T540d; of the runtime T510 to T517, T522 to T522d and T529f. Running:
+no host task; of the runtime T518 and T519a (round 7). Every other task waits.
+
+Tasks that can start now, every dependency (host and runtime) merged: T535b, T538c, T538d, T539, T540e, T540f, T541,
+T543, T544, T547 and T562a (its catalogs T530a to T534d are merged). T533c waits only for T535b, T542 for T533c,
+T545 for T535b.
 
 Rounds, at most four tasks at once counting the runtime's, no two running tasks on one path. Rounds 1 to 14 run
 beside the runtime's rounds of the same number and fill their free places (runtime runs 3, 2, 2, 1, 1, 1, 3, 3, 1,
 1, 2, 1, 1, 1 tasks in its rounds 1 to 14, counting T514 in round 3); rounds 15 to 22 follow the runtime's last.
-Rounds 1 to 6 are done; from round 7 the table is rechecked against what merged.
+Rounds 1 to 7 are done or running; from round 8 the table is rechecked against what merged. A task that can start
+now may take any free place earlier than its round.
 
 | Round | Beside runtime round | Host tasks |
 |---|---|---|
 | 1 | 1 (T510 merged, T513, T522) | T537 (merged) |
-| 2 | 2 | T536 (merged), T538 (running) |
+| 2 | 2 | T536, T538 (merged) |
 | 3 | 3 | T540a (merged); T539 moves to 9 |
 | 4 | 4 | T530a, T531, T532 (merged) |
 | 5 | 5 | T533a, T534a, T534c (merged) |
 | 6 | 6 | T535, T534b, T534d (merged) |
-| 7 | 7 (T517, T518 running, T519a) | T530b (merged), T538 (running), T540b to T540d (merged early) |
-| 8 | 8 (T519b, T520, T521) | T533b |
-| 9 | 9 | T535b, T539, T541 |
+| 7 | 7 (T517 merged; T518, T519a running) | T530b, T533b, T538b, T540b to T540d (merged) |
+| 8 | 8 (T519b, T520, T521) | T535b |
+| 9 | 9 | T533c, T539, T541 |
 | 10 | 10 | T540e, T540f, T543 |
-| 11 | 11 | T538b, T544 |
+| 11 | 11 | T538d, T544 |
 | 12 | 12 | T542, T545, T547 |
 | 13 | 13 | T546, T552, T555 |
 | 14 | 14 | T548, T549, T557 |
@@ -2878,13 +3116,12 @@ Rounds 1 to 6 are done; from round 7 the table is rechecked against what merged.
 | 21 | | T564 |
 | 22 | | T565 |
 
-Each waiting task's dependencies merge in an earlier round: T533b's (T532, T533a, T535) are merged; T535b needs only
-T535; T538b needs T538 (running); T541 needs T532, T543 T531, T544 T534c and T537, T547 T536 (all merged); T545 needs
-T533b (8), T535b (9), T543 (10), T544 (11); T552 needs T521 (runtime 8), T533b and T535b; T553 needs T535b, T539 (9)
-and T543; T554 needs T553 (15); T550 needs T538b (11), T547 (12) and T548 (14); T566 needs T560 (16); T562b needs
-T552 to T560 and T566; T563e needs the runtime's T526 (11). Modules start in round 13 because T521 (evtest) merges in
-runtime round 8 and every catalog they use is merged but `endpoints` (T533b, round 8). T538c, T539, T540e, T540f,
-T541 to T544 and T547 need no runtime task and may start at once in any free place.
+Each waiting task's dependencies merge in an earlier round: T535b needs T535; T533c needs T533b and T535b (8); T538d
+needs T538b; T541 needs T532, T543 T531, T544 T534c and T537, T547 T536 (all merged); T542 needs T533c (9); T545
+needs T533b, T535b (8), T543 (10), T544 (11); T552 needs T521 (runtime 8), T533b and T535b; T553 needs T533c, T535b,
+T539 (9) and T543; T554 needs T553 (15); T556 needs T533c and T542 (12); T550 needs T538d (11), T547 (12) and T548
+(14); T566 needs T560 (16); T562b needs T552 to T560 and T566; T563e needs the runtime's T526 (11). Modules start in
+round 13 because T521 (evtest) merges in runtime round 8.
 
 T567 to T569 are free.
 
@@ -3010,6 +3247,23 @@ its four systems, raising a budget and recomputing `D` if its bounds need it; th
 (D9); the key fetch as T566 with `signin.fetch_now` from Outside; the fetch times taken from heads.
 
 ## 13. Changes in this revision
+
+Seventh pass (after `git merge wave5` at 236e98c: what the implementers of T533b and T538 reported):
+
+| Point | Handled in |
+|---|---|
+| `endpoints.rows` had only its endpoint part; the tools, families, actions and server were undesigned | 3.4: `endpoints_text`, `endpoints_tool` (72 bytes), `endpoints_family` (64), `endpoints_action` (72), `endpoints_server` (80), `endpoints_menu` (26,976: 160 tools, 24 families, 192 actions, one server), `endpoints_texts` (524,296); three selectors of one 551,856-byte state; caps with today's counts and their sources; every layout linted on a scratch source (13 field arrays, 0 findings) and free of implicit padding |
+| Where the long texts live | 3.4: in the state, packed in `endpoints.texts`; a replaced or retired row's run is removed so the texts never fragment; not in a blob (no hash in a `tools/list` request) nor in earlier events (a step reads none) |
+| How the tools list is built within one step and the 64 KiB event cap | 6.3: one step, `mcp_handle` over the served view, `ENDPOINTS_LIST_MAX` keeping the body within 131,072 bytes, up to three `http.send` records with `offset`, `total` and `last`; 7.3: the `http.received` bound counts three (`(6 + N) × R + 1,712`, club 657,232) |
+| How `endpoints.table` folds each row and what each verdict means | 3.4: `endpoints_decide`, eight rules in order (wire and hash, Front-only kinds, one server, caps, names held once, the text caps), one decision for handler and fold; the cross-row `famvalid.c` rules applied when the server is read (4.10), so rows may arrive in any order |
+| The merged `endpoints_rows` | 3.4: unchanged; the new types follow it, so the lock and tests only grow; follow-up T533c |
+| `endpoints_route_table` keeps a row not accepted as an empty path | 3.4: adopted; `ENDPOINTS_ROWS_MAX` and `ENDPOINTS_PATH_MAX` equal `HTTPROUTE_ROWS_MAX` and `HTTPROUTE_PATH_MAX`, asserted in the catalog once T535b merges (T533c depends on it) |
+| The declaration wire's 8-byte header could not hold the server's five lengths or an endpoint's three bytes | 4.7: a 16-byte header with five lengths and the order, annotation, directory, verbs and serve bytes; `declare_table_check` applies the caps of 3.4 (T542 depends on T533c) |
+| `lib/fmt/cred` spans: "the parent is a GROUP" was wrong for a GROUP under an encoder | 4.11 "Spans": every enclosing operation is a `GROUP`, or the operation sits in the top-level run, as merged |
+| Plain values: compared after decoding escapes, or as cut? | 4.11 "Plain fields": both, as merged; compared with everything seen on a secret path, also when its rule failed; all refused when a secret path appears more than twice |
+| A secret shorter than the echo minimum | 4.3 "Short secrets", 4.4: accepted, named once on the operator line at start, not searched; its long derived forms still are; tests `short_secret_loads_and_is_named`, `short_secret_is_not_searched_its_forms_are` |
+| A plain value holding a piece of a secret | 4.11 "What the checks leave": refused when the piece is at least the echo minimum long; follow-up T538d, test `piece_of_a_secret_is_refused` |
+| Status and what can start | 2 and 10: T533b, T538 (with T538b) and the runtime's T517 merged; T533c and T538d added; T542, T550, T553, T554, T556, T557 rows updated; the tasks that can start now listed; rounds from 8 rechecked |
 
 Sixth pass (after `git merge wave5` at be5baaa: what the implementers of T535, T534c, T534d, T536 and T516
 reported; where a README and the merged code differ from this file, the code is taken):

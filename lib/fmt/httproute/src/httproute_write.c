@@ -5,6 +5,8 @@
 enum { ALLOW_ROOM = 64 };
 
 static const char allow_name[] = "Allow";
+static const char content_type_name[] = "Content-Type";
+static const char json_type[] = "application/json";
 
 static void put_allow(core_buf_t *allow, uint8_t allow_verbs) {
     for (uint8_t verb = HTTPROUTE_POST; verb <= HTTPROUTE_PATCH; verb++) {
@@ -31,4 +33,9 @@ bool httproute_write_bare(uint16_t status, uint8_t allow_verbs, core_buf_t *answ
     }
     header = (httpsrv_hdr_t){{allow_name, sizeof allow_name - 1u}, core_buf_str(&allow)};
     return httpsrv_write_response(answer, status, &header, header.value.len > 0 ? 1u : 0u, (core_str_t){NULL, 0}, false);
+}
+
+bool httproute_write_json(uint16_t status, core_str_t body, core_buf_t *answer) {
+    httpsrv_hdr_t header = {{content_type_name, sizeof content_type_name - 1u}, {json_type, sizeof json_type - 1u}};
+    return httpsrv_write_response(answer, status, &header, 1u, body, false);
 }

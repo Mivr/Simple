@@ -36,4 +36,10 @@ c_test(name = "httproute_verb_origin_test", srcs = ["tests/httproute_verb_origin
 
 c_test(name = "httproute_write_test", srcs = ["tests/httproute_write_test.c"], deps = [":httproute", ":routekit"])
 
+c_test(name = "httproute_json_test", srcs = ["tests/httproute_json_test.c"], deps = [":httproute", ":routekit"])
+
+c_test(name = "httproute_cap_test", srcs = ["tests/httproute_cap_test.c"], deps = [":httproute", ":routekit"])
+
+c_test(name = "httproute_order_test", srcs = ["tests/httproute_order_test.c"], deps = [":httproute", ":routekit"])
+
 c_fuzz(name = "httproute_fuzz", srcs = ["tests/httproute_fuzz.c"], deps = [":httproute", "//lib/base/core:core"])
