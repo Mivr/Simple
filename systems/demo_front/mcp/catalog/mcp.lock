@@ -1,0 +1,205 @@
+lock 1 demo_front.mcp 1
+0 clock.tick c1274a25de317e69062c653930d39cd4409f4af7c4c38dc01dee60eec076097f
+1 io.line 005fad4e0e131a7c00065350b098cc37bdb0942718a92b8a6eb00c896d4825f1
+range field bytes 0 1024
+range field stream 1 2
+2 io.blob_part f6cd79f863bc5f350e15415098a2bce189c143d1f2d846a49f069002650e4089
+range field bytes 1 65480
+3 io.blob_close e5c3fddeb8b855a2108fdd32d07051cfba64cd9539b8e3c9d2d2ffc2b372f456
+4 io.blob_stored f8add7c46d38454dd0d51e0273acd401b04ff02ea0b0cb2b89b9f85f66efc6fe
+range field system 1 16
+range field source 1 2
+5 http.received e76bf077c867a4f11202bec558fd94633d89ca455dd6225ef8e4672a0ceb8d3f
+range field check.present 0 1
+range field check.checked 0 1
+range field check.verdict 0 15
+range field check.verdict_class 0 4
+range field check.mode 0 2
+range field check.identity 0 3
+range field check.times 0 3
+range field path_bytes 0 256
+range field kid_bytes 0 128
+range field email_bytes 0 254
+range field claim_bytes 0 254
+range field version_bytes 0 3328
+range field method_bytes 0 3328
+range field name_bytes 0 3328
+range field verb 1 8
+range field body_bytes 0 61440
+6 http.refused 2efa527c52fe5dc63a7ed3ffc69839ffddc727a7f53991aee4632fdc63c6e7c7
+range field check.present 0 1
+range field check.checked 0 1
+range field check.verdict 0 15
+range field check.verdict_class 0 4
+range field check.mode 0 2
+range field check.identity 0 3
+range field check.times 0 3
+range field path_bytes 0 256
+range field status 0 599
+range field reason 1 5
+range field kid_bytes 0 128
+range field verb 0 8
+7 http.closed fc1808a66a9ebd4e2d953b2e13bd43d2d1f6fa81f89ca140a7a58ac80775f8ce
+range field reason 1 5
+8 http.send 467155ed58b1e8365a78810bd8d5f21fea33b383e98a072ba57509f0f1bbc93a
+range field bytes 0 65480
+range field last 0 1
+9 call.request_1 25fd9a1b373a01d79f6b385c6f466f3d8e636491c744dbc24d58455d6d4d1b08
+range field ticket.tool 0 159
+range field ticket.caller 1 3
+range field address.system 1 16
+range field address.slot 1 5
+range field args_bytes 0 65472
+10 call.request_2 66d987e8e8793c1b91211c7bc7e17bc88f3ca54cd3563f2dd6ecd96bcafae998
+range field ticket.tool 0 159
+range field ticket.caller 1 3
+range field address.system 1 16
+range field address.slot 1 5
+range field args_bytes 0 65472
+11 call.request_3 101db12011f7194b00f7b3b6a684a78f9519d0c8ad0098f41f050ac426ff3c68
+range field ticket.tool 0 159
+range field ticket.caller 1 3
+range field address.system 1 16
+range field address.slot 1 5
+range field args_bytes 0 65472
+12 call.request_4 9954cab310f4f84cd783ab92c271f5d210ac12f42359c4628da1edd68262321a
+range field ticket.tool 0 159
+range field ticket.caller 1 3
+range field address.system 1 16
+range field address.slot 1 5
+range field args_bytes 0 65472
+13 call.request_5 feffa8ef64a3cb8241c28b803687f767905f5cb3836b21acf3e1119bdf8744be
+range field ticket.tool 0 159
+range field ticket.caller 1 3
+range field address.system 1 16
+range field address.slot 1 5
+range field args_bytes 0 65472
+14 call.request_6 e372cffbf9c8f07c9ea2676e89b566e8b32f803128ebb9ad8133f656a1e1b7b8
+range field ticket.tool 0 159
+range field ticket.caller 1 3
+range field address.system 1 16
+range field address.slot 1 5
+range field args_bytes 0 65472
+15 call.request_7 2fd9256ddb9d8de4fc0b591782da80e69b1eab3cb4e22573b17083e2a3ee409a
+range field ticket.tool 0 159
+range field ticket.caller 1 3
+range field address.system 1 16
+range field address.slot 1 5
+range field args_bytes 0 65472
+16 call.request_8 373d9b97045333591b73cd1d2c015bee1d6b7e674c89168b38ced7c8666d754c
+range field ticket.tool 0 159
+range field ticket.caller 1 3
+range field address.system 1 16
+range field address.slot 1 5
+range field args_bytes 0 65472
+17 call.request_9 1f1c41eb455d111f74164e88ce8e49d17c73dfa14ffdc2424ede5e28adcf35a2
+range field ticket.tool 0 159
+range field ticket.caller 1 3
+range field address.system 1 16
+range field address.slot 1 5
+range field args_bytes 0 65472
+18 call.request_10 cc6fd7daa602a1394f263aba0ca89599623c8bed83607593d5adf8464715470b
+range field ticket.tool 0 159
+range field ticket.caller 1 3
+range field address.system 1 16
+range field address.slot 1 5
+range field args_bytes 0 65472
+19 call.request_11 d3d4f86efebb468748cb7cd4980b43c1c90e5920fcd311a4f79dc5ea52d9f8c1
+range field ticket.tool 0 159
+range field ticket.caller 1 3
+range field address.system 1 16
+range field address.slot 1 5
+range field args_bytes 0 65472
+20 call.request_12 140674e97b53ece8977f8c2c6f1eccb436fd5e0552c7cc3eefdcb546eda50e1c
+range field ticket.tool 0 159
+range field ticket.caller 1 3
+range field address.system 1 16
+range field address.slot 1 5
+range field args_bytes 0 65472
+21 call.request_13 d5d259781cc501411f63ada942150439822ff5c0f6b998f97adad56c3dd4e46d
+range field ticket.tool 0 159
+range field ticket.caller 1 3
+range field address.system 1 16
+range field address.slot 1 5
+range field args_bytes 0 65472
+22 call.request_14 9b3d23307cd93d5d5c6904e7ea7a35ad17d48a7bbe3ed9504b59b6b14609ee9f
+range field ticket.tool 0 159
+range field ticket.caller 1 3
+range field address.system 1 16
+range field address.slot 1 5
+range field args_bytes 0 65472
+23 call.request_15 c701c126b3693b384d30fdd8aff0cd3ddfd6850c55074bbf5c084b6b36194aca
+range field ticket.tool 0 159
+range field ticket.caller 1 3
+range field address.system 1 16
+range field address.slot 1 5
+range field args_bytes 0 65472
+24 call.request_16 e29c65e8666f619bf064f4b4db65166ec94ab184ee9de71e0e6334fa7ce9ad04
+range field ticket.tool 0 159
+range field ticket.caller 1 3
+range field address.system 1 16
+range field address.slot 1 5
+range field args_bytes 0 65472
+25 call.asked 9850136c1a5c4ea36bef23c3c071fef7293e6e1adedd85c57cb163f0c0b31018
+range field ticket.tool 0 159
+range field ticket.caller 1 3
+range field address.system 1 16
+range field address.slot 1 5
+range field args_bytes 0 65472
+26 call.reply 0347b3077ce31be7c80bf2b4209acb4d74ecf5f0d90389bfbc716cf622de170f
+range field is_error 0 1
+range field overflow 0 1
+range field bytes 0 65488
+27 declare.row 69c55a27836dbf97f4493c3b8f5c5803dd426261e398ac399169279a738b832b
+range field address.system 1 16
+range field address.slot 1 5
+range field row_kind 1 5
+range field row 0 191
+range field wire_bytes 0 32768
+28 endpoints.verdict cb64345ca050d8da554b08391e4116d6eaa652935427cbac8556fbdf88a85483
+range field address.system 1 16
+range field address.slot 1 5
+range field row_kind 1 5
+range field verdict 1 6
+range field row 0 191
+29 caller.ask bb41264b79d2b72cd922b8fce910aea5b9b2ca2e3acf3f775a5540632e53597f
+range field email_bytes 0 254
+range field name_bytes 0 64
+range field reader 0 1
+30 caller.known 3ab1f0610c6d7ab2351acddec412d2b2205af684ac11463148621bb580551ff4
+range field email_bytes 0 254
+31 caller.gone 40aaaf63a2d1cbdae45461f6e62713d8aa31b9ee43ae66be74ee2a51a59c9c78
+32 caller.refused c69397a3078459bdc56670eafc352a717ba1d4bba083d9e445672627245caee2
+range field email_bytes 0 254
+range field reason 1 3
+33 mcpserve.pending de5394a464f9849807045336258ad7f495c30ab63e4b0b24fa9e1b371fa4b7c9
+range field family 0 23
+range field action 0 191
+range field tool 0 159
+range field state 1 2
+range field reader 0 1
+range field id_bytes 0 256
+range field version_bytes 0 3328
+range field method_bytes 0 3328
+range field name_bytes 0 3328
+range field email_bytes 0 254
+range field args_bytes 0 65464
+34 mcpserve.resumed 2cb0483237bf1fb693fe51a585769682a2e8c50259973195982807ccc467f47f
+range field outcome 1 2
+35 signin.issuer 32891452430c48bdd472d6674287c462725226ebbe61b02d69cc0d76f14fdcea
+range field host_bytes 0 253
+36 signin.keys_wanted ac9cbe99b9abcd460899972c6e5404cb2d5647e3d2a084c46d5cd4512eb6db28
+range field reason 3 4
+37 signin.fetch_now 45437c0b03d52fa7db80c764b073b361684d958f20ab696628e224da9506c823
+range field reason 5 5
+38 signin.fetch_status 4cfc6f5b824bca840abc19741ada1f05ceffabd6e45f474c4604a90cd169e4c5
+range field phase 1 2
+range field reason 1 5
+range field outcome 0 10
+range field keys 0 4
+range field http_status 0 599
+range field retry_after_s 0 3600
+39 signin.keys_fetched c232f5c09cfcdec1beb0a765482645630be0ec3db5118b6e29b64ccc7e00f842
+range field issuer_bytes 0 253
+range field keys_bytes 0 2624
+head 40 7c20922332cceaaad98aaba1c8584fb21995f78607b171a696684f9e3b16225b
