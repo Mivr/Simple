@@ -1,0 +1,49 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "cred",
+    srcs = glob(["src/*.c"]),
+    headers = ["cred.h"] + glob(["src/*.h"]),
+    deps = [
+        "//lib/fmt/hmac:hmac",
+        "//lib/fmt/jpull:jpull",
+        "//lib/fmt/jutf8:jutf8",
+        "//lib/fmt/pct:pct",
+    ],
+    exported_deps = ["//lib/base/core:core"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "credfx",
+    srcs = [],
+    headers = ["tests/credfx.h"],
+    deps = [],
+    exported_deps = [":cred"],
+)
+
+_FX = ["tests/credfx.c"]
+
+_DEPS = [":cred", ":credfx"]
+
+c_test(name = "cred_check_test", srcs = ["tests/cred_check_test.c"] + _FX, deps = _DEPS)
+
+c_test(name = "cred_encode_test", srcs = ["tests/cred_encode_test.c"] + _FX, deps = _DEPS)
+
+c_test(name = "cred_json_test", srcs = ["tests/cred_json_test.c"] + _FX, deps = _DEPS + ["//lib/fmt/jw:jw"])
+
+c_test(name = "cred_fill_test", srcs = ["tests/cred_fill_test.c"] + _FX, deps = _DEPS)
+
+c_test(name = "cred_zero_test", srcs = ["tests/cred_zero_test.c"] + _FX, deps = _DEPS)
+
+c_test(name = "cred_forms_test", srcs = ["tests/cred_forms_test.c"] + _FX, deps = _DEPS)
+
+c_test(name = "cred_capture_test", srcs = ["tests/cred_capture_test.c"] + _FX, deps = _DEPS)
+
+c_test(name = "cred_writer_test", srcs = ["tests/cred_writer_test.c"] + _FX, deps = _DEPS)
+
+c_fuzz(name = "cred_fill_fuzz", srcs = ["tests/cred_fill_fuzz.c"] + _FX, deps = _DEPS)
+
+c_fuzz(name = "cred_capture_fuzz", srcs = ["tests/cred_capture_fuzz.c"] + _FX, deps = _DEPS)
+
+c_fuzz(name = "cred_writer_fuzz", srcs = ["tests/cred_writer_fuzz.c"] + _FX, deps = _DEPS)
