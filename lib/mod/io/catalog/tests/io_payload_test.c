@@ -51,11 +51,16 @@ static void expect_fixed_only(ctest_t *test, const ev_entry *entry, uint32_t len
     CHECK_EQ_I64(test, evcat_layout(entry, payload, length + 1), EVCAT_LONG);
 }
 
-static void expect_reserved_zero(ctest_t *test, const ev_entry *entry, uint32_t length, size_t first, size_t count) {
-    for (size_t index = 0; index < count; index++) {
-        payload[first + index] = 1;
+typedef struct {
+    size_t first;
+    size_t count;
+} span;
+
+static void expect_reserved_zero(ctest_t *test, const ev_entry *entry, uint32_t length, span reserved) {
+    for (size_t index = 0; index < reserved.count; index++) {
+        payload[reserved.first + index] = 1;
         CHECK_EQ_I64(test, evcat_layout(entry, payload, length), EVCAT_NOT_ZERO);
-        payload[first + index] = 0;
+        payload[reserved.first + index] = 0;
     }
 }
 
@@ -94,7 +99,7 @@ static void t_line_longer_than_the_tail_maximum_is_refused(ctest_t *test) {
 static void t_line_stream_is_one_or_two_and_reserved_is_zero(ctest_t *test) {
     io_line fixed = line_fixed(0);
     uint32_t length = finish(&fixed, sizeof fixed, 0);
-    expect_reserved_zero(test, &io_line_entry, length, offsetof(io_line, reserved), IO_LINE_RESERVED_BYTES);
+    expect_reserved_zero(test, &io_line_entry, length, (span){offsetof(io_line, reserved), IO_LINE_RESERVED_BYTES});
     payload[offsetof(io_line, stream)] = IO_STREAM_ERROR;
     CHECK_EQ_I64(test, evcat_values(&io_line_entry, payload, length), EVCAT_VALID);
     payload[offsetof(io_line, stream)] = 0;
@@ -159,7 +164,7 @@ static void t_blob_close_has_exactly_its_fixed_size(ctest_t *test) {
 static void t_blob_close_reserved_word_must_be_zero(ctest_t *test) {
     io_blob_close fixed = close_fixed();
     uint32_t length = finish(&fixed, sizeof fixed, 0);
-    expect_reserved_zero(test, &io_blob_close_entry, length, offsetof(io_blob_close, reserved), sizeof fixed.reserved);
+    expect_reserved_zero(test, &io_blob_close_entry, length, (span){offsetof(io_blob_close, reserved), sizeof fixed.reserved});
 }
 
 static void t_blob_stored_has_exactly_its_fixed_size(ctest_t *test) {
@@ -170,7 +175,7 @@ static void t_blob_stored_has_exactly_its_fixed_size(ctest_t *test) {
 static void t_blob_stored_reserved_bytes_must_be_zero(ctest_t *test) {
     io_blob_stored fixed = stored_fixed();
     uint32_t length = finish(&fixed, sizeof fixed, 0);
-    expect_reserved_zero(test, &io_blob_stored_entry, length, offsetof(io_blob_stored, reserved), IO_STORED_RESERVED_BYTES);
+    expect_reserved_zero(test, &io_blob_stored_entry, length, (span){offsetof(io_blob_stored, reserved), IO_STORED_RESERVED_BYTES});
 }
 
 static void t_blob_stored_system_is_one_to_sixteen(ctest_t *test) {
