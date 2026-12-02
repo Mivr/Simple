@@ -103,6 +103,11 @@ static bool seen(const fuzz_case *current, uint32_t request) {
     return desk_bench_bit(current->book.seen, request);
 }
 
+static bool reply_is_open(const fuzz_case *current, uint64_t ticket) {
+    return ticket <= DESK_REQUEST_MAX && seen(current, (uint32_t)ticket) &&
+           !desk_bench_bit(current->book.answered, (uint32_t)ticket);
+}
+
 static bool zeroes(const uint8_t *bytes, size_t count) {
     for (size_t index = 0; index < count; index++)
         if (bytes[index] != 0) return false;
@@ -198,7 +203,7 @@ static void deliver_added(const fuzz_case *current, const unsigned char *payload
     expected.total = added.total;
     expected.counter = added.counter;
     expected.request = (uint32_t)added.ticket;
-    if (added.ticket > DESK_REQUEST_MAX) {
+    if (!reply_is_open(current, added.ticket)) {
         require(evtest_output_count(desk_bench_get()) == 0);
         return;
     }
@@ -222,7 +227,7 @@ static void deliver_refused(const fuzz_case *current, const unsigned char *paylo
     expected.outcome = DESK_OUTCOME_OTHER;
     if (refused.reason == COUNTS_REFUSED_FULL) expected.outcome = DESK_OUTCOME_FULL;
     if (refused.reason == COUNTS_REFUSED_UNKNOWN) expected.outcome = DESK_OUTCOME_UNKNOWN;
-    if (refused.ticket > DESK_REQUEST_MAX) {
+    if (!reply_is_open(current, refused.ticket)) {
         require(evtest_output_count(desk_bench_get()) == 0);
         return;
     }

@@ -34,6 +34,7 @@ static void t_added_answer_bytes_are_pinned_exactly(ctest_t *test) {
     static const unsigned char expected[] = {0xD6, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0x03, 0x00, 0x00, 0x00,
                                              0x07, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
     CHECK(test, desk_bench_open());
+    CHECK_EQ_I64(test, desk_bench_fold_ask(7, false), EVTEST_OK);
     CHECK_EQ_I64(test, desk_bench_added(7, -42, 3, false), EVTEST_OK);
     CHECK(test, desk_bench_only_output(DESK_ANSWER, expected, sizeof expected));
 }
@@ -42,6 +43,7 @@ static void t_full_answer_bytes_are_pinned_exactly(ctest_t *test) {
     static const unsigned char expected[] = {0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x05, 0x00, 0x00, 0x00,
                                              0x08, 0x00, 0x00, 0x00, 0x02, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
     CHECK(test, desk_bench_open());
+    CHECK_EQ_I64(test, desk_bench_fold_ask(8, false), EVTEST_OK);
     CHECK_EQ_I64(test, desk_bench_refused(8, 5, COUNTS_REFUSED_FULL, false), EVTEST_OK);
     CHECK(test, desk_bench_only_output(DESK_ANSWER, expected, sizeof expected));
 }
@@ -50,6 +52,7 @@ static void t_unknown_answer_bytes_are_pinned_exactly(ctest_t *test) {
     static const unsigned char expected[] = {0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x46, 0x00, 0x00, 0x00,
                                              0x08, 0x00, 0x00, 0x00, 0x03, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
     CHECK(test, desk_bench_open());
+    CHECK_EQ_I64(test, desk_bench_fold_ask(8, false), EVTEST_OK);
     CHECK_EQ_I64(test, desk_bench_refused(8, 70, COUNTS_REFUSED_UNKNOWN, false), EVTEST_OK);
     CHECK(test, desk_bench_only_output(DESK_ANSWER, expected, sizeof expected));
 }
@@ -95,6 +98,7 @@ static void t_a_valid_ask_changes_no_state(ctest_t *test) {
 static void t_a_new_delivery_drops_the_previous_outputs(ctest_t *test) {
     CHECK(test, desk_bench_open());
     CHECK_EQ_I64(test, desk_bench_ask(7, 3, 25, "abc"), EVTEST_OK);
+    CHECK_EQ_I64(test, desk_bench_fold_ask(7, false), EVTEST_OK);
     CHECK_EQ_I64(test, desk_bench_added(7, 1, 3, false), EVTEST_OK);
     CHECK_EQ_U64(test, evtest_output_count(desk_bench_get()), 1);
 }

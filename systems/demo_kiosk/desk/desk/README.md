@@ -6,10 +6,10 @@ and 5 of `plan/wave5/runtime.md` and ruling T1 are the contract.
 | Part | Content |
 |---|---|
 | module name | `desk.desk`; descriptor `desk_module` |
-| handles | `desk.ask`; `counts.added` and `counts.refused` by slots 1 and 2 |
+| handles | `desk.ask`; `counts.added` and `counts.refused` by slots 1 and 2 (these two only for a seen, unanswered request) |
 | emits | for `desk.ask`: `counts.add` (slot 0) and `desk.waiting`, or one `desk.answer`; for the others one `desk.answer` |
 | selectors | `desk.book` (`desk_book`, 72 bytes), `desk.roster` (`desk_roster`, 128 bytes) |
-| reads | `desk.book` |
+| reads | `desk.book` (declared once per module; used by all three handlers) |
 | slots | `counts.add`, `counts.added`, `counts.refused`, the entries of `tally.counts` by pointer |
 | state | `desk_state` |
 
@@ -30,10 +30,11 @@ answer with nothing waiting leaves it at 0), and not for 4 and 5; it goes up by 
 (saturates). The bench cannot preset state, so the saturation tests call the fold functions directly
 (`tests/desk_fold_test.c`). `presents[...]++` is a 64-bit count that needs 2^64 folds; it is left unchecked.
 
-Replies are not matched with waiting requests: the handlers of `counts.added` and `counts.refused` answer every
-reply for a request up to 255, also one for a request never asked or already answered, and a repeated reply is
-answered again. `desk.book` then marks the request answered again (idempotent) and lowers `waiting` again, which
-can use up the count of another request's wait; the floor at 0 keeps it from going below.
+**A reply is answered once** (ruling T4): the handlers of `counts.added` and `counts.refused` read `desk.book` and
+emit nothing unless the request is marked seen and not marked answered. A reply for a request never asked, a repeated
+reply, and a reply after a stored answer emit nothing; the bound (request up to 255) is checked before the bitmaps
+are indexed, and a missing state view emits nothing. The fold of `desk.answer` does not look at the bitmaps (a stored
+answer is folded as given, with the floor at 0).
 
 The desk module does not use `kiosk.foreign`: it names the three `tally.counts` entries by slot, and the plan
 relocates each slot to the kind of the foreign catalog. The bench kit `tests/desk_bench.c` holds a stand-in

@@ -112,6 +112,7 @@ static void check_other_answer(ctest_t *test, uint16_t reason) {
     expected[12] = 1;
     expected[16] = DESK_OUTCOME_OTHER;
     CHECK(test, desk_bench_open());
+    CHECK_EQ_I64(test, desk_bench_fold_ask(1, false), EVTEST_OK);
     CHECK_EQ_I64(test, desk_bench_refused(1, 9, reason, true), EVTEST_OK);
     CHECK(test, desk_bench_only_output(DESK_ANSWER, expected, sizeof expected));
 }
@@ -133,6 +134,7 @@ static void t_stored_refusal_with_an_unknown_reason_past_255_answers_nothing(cte
 static void t_stored_added_with_extreme_fields_answers_with_them(ctest_t *test) {
     desk_answer expected = {.total = INT64_MIN, .counter = UINT32_MAX, .request = 255, .outcome = DESK_OUTCOME_ADDED};
     CHECK(test, desk_bench_open());
+    CHECK_EQ_I64(test, desk_bench_fold_ask(255, false), EVTEST_OK);
     CHECK_EQ_I64(test, desk_bench_added(255, INT64_MIN, UINT32_MAX, true), EVTEST_OK);
     CHECK(test, desk_bench_only_output(DESK_ANSWER, &expected, sizeof expected));
 }
@@ -140,6 +142,7 @@ static void t_stored_added_with_extreme_fields_answers_with_them(ctest_t *test) 
 static void t_stored_refused_with_an_extreme_counter_answers_with_it(ctest_t *test) {
     desk_answer expected = {.counter = UINT32_MAX, .request = 0, .outcome = DESK_OUTCOME_UNKNOWN};
     CHECK(test, desk_bench_open());
+    CHECK_EQ_I64(test, desk_bench_fold_ask(0, false), EVTEST_OK);
     CHECK_EQ_I64(test, desk_bench_refused(0, UINT32_MAX, COUNTS_REFUSED_UNKNOWN, true), EVTEST_OK);
     CHECK(test, desk_bench_only_output(DESK_ANSWER, &expected, sizeof expected));
 }
