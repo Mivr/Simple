@@ -30,7 +30,8 @@ typedef struct {
     uint16_t method_bytes;
     uint16_t name_bytes;
     uint16_t email_bytes;
-    uint16_t reserved;
+    uint8_t headers;
+    uint8_t reserved;
     uint32_t args_bytes;
 } mcpserve_pending;
 
@@ -54,7 +55,8 @@ _Static_assert(offsetof(mcpserve_pending, version_bytes) == 26, "mcpserve_pendin
 _Static_assert(offsetof(mcpserve_pending, method_bytes) == 28, "mcpserve_pending.method_bytes is at 28");
 _Static_assert(offsetof(mcpserve_pending, name_bytes) == 30, "mcpserve_pending.name_bytes is at 30");
 _Static_assert(offsetof(mcpserve_pending, email_bytes) == 32, "mcpserve_pending.email_bytes is at 32");
-_Static_assert(offsetof(mcpserve_pending, reserved) == 34, "mcpserve_pending.reserved is at 34");
+_Static_assert(offsetof(mcpserve_pending, headers) == 34, "mcpserve_pending.headers is at 34");
+_Static_assert(offsetof(mcpserve_pending, reserved) == 35, "mcpserve_pending.reserved is at 35");
 _Static_assert(offsetof(mcpserve_pending, args_bytes) == 36, "mcpserve_pending.args_bytes is at 36");
 
 _Static_assert(sizeof(mcpserve_resumed) == MCPSERVE_RESUMED_BYTES, "mcpserve_resumed is 16 bytes");

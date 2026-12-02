@@ -30,7 +30,8 @@ static const row_expect pending_rows[] = {
     {"method_bytes", EV_U16, EV_TAIL_PART, offsetof(mcpserve_pending, method_bytes), 1, true, 0, MCPSERVE_HEAD_PARTS_MAX},
     {"name_bytes", EV_U16, EV_TAIL_PART, offsetof(mcpserve_pending, name_bytes), 1, true, 0, MCPSERVE_HEAD_PARTS_MAX},
     {"email_bytes", EV_U16, EV_TAIL_PART, offsetof(mcpserve_pending, email_bytes), 1, true, 0, MCPSERVE_EMAIL_MAX},
-    {"reserved", EV_U16, EV_RESERVED, offsetof(mcpserve_pending, reserved), 1, false, 0, 0},
+    {"headers", EV_U8, EV_PLAIN, offsetof(mcpserve_pending, headers), 1, true, 0, 7},
+    {"reserved", EV_U8, EV_RESERVED, offsetof(mcpserve_pending, reserved), 1, false, 0, 0},
     {"args_bytes", EV_U32, EV_TAIL_PART, offsetof(mcpserve_pending, args_bytes), 1, true, 0, MCPSERVE_PENDING_TAIL_MAX},
 };
 
@@ -111,6 +112,16 @@ static void t_pending_tail_part_rows_are_in_plan_order(ctest_t *test) {
     CHECK_EQ_U64(test, next, sizeof order / sizeof order[0]);
 }
 
+static void t_pending_record_keeps_its_size_and_every_other_offset(ctest_t *test) {
+    CHECK_EQ_U64(test, sizeof(mcpserve_pending), MCPSERVE_PENDING_BYTES);
+    CHECK_EQ_U64(test, offsetof(mcpserve_pending, email_bytes), 32);
+    CHECK_EQ_U64(test, offsetof(mcpserve_pending, headers), 34);
+    CHECK_EQ_U64(test, offsetof(mcpserve_pending, reserved), 35);
+    CHECK_EQ_U64(test, offsetof(mcpserve_pending, args_bytes), 36);
+    CHECK_EQ_U64(test, sizeof(((mcpserve_pending *)0)->headers), 1);
+    CHECK_EQ_U64(test, sizeof(((mcpserve_pending *)0)->reserved), 1);
+}
+
 static void t_state_and_outcome_codes_are_one_and_two(ctest_t *test) {
     CHECK_EQ_U64(test, MCPSERVE_SENT, 1);
     CHECK_EQ_U64(test, MCPSERVE_PARKED, 2);
@@ -125,4 +136,5 @@ CTEST_SUITE("mcpserve_rows",
             {"fixed_sizes_and_tail_maxima_equal_the_plan", t_fixed_sizes_and_tail_maxima_equal_the_plan},
             {"every_entry_passes_the_layout_rules", t_every_entry_passes_the_layout_rules},
             {"pending_tail_part_rows_are_in_plan_order", t_pending_tail_part_rows_are_in_plan_order},
+            {"pending_record_keeps_its_size_and_every_other_offset", t_pending_record_keeps_its_size_and_every_other_offset},
             {"state_and_outcome_codes_are_one_and_two", t_state_and_outcome_codes_are_one_and_two})

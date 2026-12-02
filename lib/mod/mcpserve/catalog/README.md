@@ -31,10 +31,19 @@ describes, so its `seq` minus 1 is the envelope's `seq`; folded into `mcpserve.c
 | 28 | `method_bytes` | u16, 0..3,328 | tail part 3 |
 | 30 | `name_bytes` | u16, 0..3,328 | tail part 4 |
 | 32 | `email_bytes` | u16, 0..254 | tail part 5, parked only |
-| 34 | `reserved` | u16 | zero |
+| 34 | `headers` | u8, 0..7 | bit 1 `MCP-Protocol-Version`, bit 2 `Mcp-Method`, bit 4 `Mcp-Name` present |
+| 35 | `reserved` | u8 | zero |
 | 36 | `args_bytes` | u32, 0..65,464 | tail part 6, parked only |
 
 Tail: the id, version, method, name, email and arguments, in that order; at most 65,464 bytes.
+
+`headers` is copied from the `http.received` this call came in on: one bit per MCP header line present in the request
+(the bits of `http.received`'s `headers`, `HTTP_HEADER_VERSION` 1, `HTTP_HEADER_METHOD` 2, `HTTP_HEADER_NAME` 4; this
+catalog does not depend on the `http` catalog, so the numbers are pinned here by the range and by the plan, 3.1 and
+3.6), so the answer pass sees presence as the serving pass did: a clear bit means the line was absent and its part is
+0 bytes. The value check refuses any bit above 7 (range 0..7). A stored record may carry any value (ruling T1): the
+layout check passes it and readers must cope. The record is still 40 bytes; the old two reserved bytes at 34 are now
+`headers` at 34 and one reserved byte at 35 (ruling Z1, T534f).
 
 ## mcpserve.resumed
 
