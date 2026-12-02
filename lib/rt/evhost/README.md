@@ -1,0 +1,207 @@
+# evhost: the host core
+
+`evhost` runs one application over one raw event file. It opens the file, folds every stored record into the
+systems' states, writes an OPEN group, delivers the last step group's outlets again, writes a start group, and then
+runs groups of steps, one per `evhost_run`, from the driver's inputs (the inboxes) and from routed records (the link
+cursors). It allocates nothing: every byte it uses is the caller's `memory`, tables and scratch, and the host value
+itself, which users declare `static`. `evhost.h` is a byte-for-byte copy of section 3.10 of
+`plan/wave5/runtime.md`.
+
+Source files, by concern:
+
+| File | Concern |
+|---|---|
+| `src/evhost_memory.c` | `evhost_memory_bytes`, the size rules, the free-space marks, the memory layout |
+| `src/evhost_config.c` | the argument, alignment and memory checks of step 1 |
+| `src/evhost_recover.c` | the recovery visit (section 10.1) and the mapping of rawfile and evlink results |
+| `src/evhost_open.c` | `evhost_open`: the open sequence |
+| `src/evhost_start.c` | the OPEN group, redelivery, the start group |
+| `src/evhost_group.c` | one group: wall stamp, budget check, one step, the `check_states` digest |
+| `src/evhost_finish.c` | commit, refold, delivery, refusal count |
+| `src/evhost_run.c` | `evhost_run`: free space, readiness, the order rule |
+| `src/evhost_push.c` | `evhost_push` |
+| `src/evhost_query.c` | close, fail, `evhost_set_blobs`, the accessors |
+
+System numbers: `evhost_input.system`, `evhost_delivery.system` and `report.system` are system indices, 0-based, in
+the order of `application->systems`. The file stores numbers (index + 1).
+
+## Memory
+
+`evhost_memory_bytes(config)` is `group_bytes + 40` (the group area) `+ (systems + 1) × window_bytes` (one link
+window per system and one spare window for refolds and redelivery) `+ Σ round8(inbox_bytes)`. It is 0 when the
+application fails the `EVWIRE_ARG` rules or `evplan_need`, or when a size is out of range: `group_bytes` outside
+`RAWFILE_MIN_GROUP_BYTES .. RAWFILE_MAX_GROUP_BYTES` or below some system's `step_bytes`; `window_bytes` below
+`RAWFILE_MIN_WINDOW_BYTES` or not a multiple of 8; `block_bytes` not a power of two in `512 .. 65536`;
+`group_steps` outside `1 .. EVHOST_MAX_GROUP_STEPS`; `refusal_limit` 0; `reserve_bytes` below the drain bound
+`D = Σ inbox_inputs × step_bytes`. Layout, from `memory.bytes`: the system windows, the spare window, the inboxes,
+the group area last.
+
+## Free-space marks
+
+`slack = 2 × block_bytes`, one block for each of a group's two appends. Sums saturate at `UINT64_MAX`.
+
+| Mark | Value | Use |
+|---|---|---|
+| floor `F` | `(16 + RAWFILE_MAX_BODY_BYTES + 40 + slack) + Σ (step_bytes + 40 + slack)` | room for the OPEN group and a start group; not checked, the open sequence is exempt |
+| step mark `S` | `F + group_bytes + 40 + slack` | `evhost_run` returns `EVHOST_LOW_SPACE` when a source is ready and free space is below it |
+| push mark `P` | `S + reserve_bytes` | `evhost_push` returns `EVHOST_FULL` while the last reading is below it |
+
+Free space is read with `files.free_bytes` at open (step 7 below) and at the start of every `evhost_run`; a push
+compares with the last reading. The demo (group 131,072, block 4,096, reserve 65,536) gives F 59,528, S 198,832,
+P 264,368, which `space_marks_reproduce_the_demo_figures` checks.
+
+## The open sequence
+
+1. Checks: NULL host or config, a host already open or inside `deliver`, NULL `deliver` or guard, a port table with
+   a NULL entry, a bad file name (empty, above `RAWFILE_MAX_NAME_BYTES`, or failing the kfs name rules), a bad size,
+   memory, tables or scratch not 8-aligned, scratch below the largest module scratch: `EVHOST_ARG`. Memory below
+   `evhost_memory_bytes` or a table below `evplan_need`: `EVHOST_MEMORY`. The host is reset; a blob window set
+   before is kept.
+2. The lock: one `acquire(lock_key, EVHOST_LOCK_DEADLINE)`; anything but OK is `EVHOST_LOCKED`, with nothing else
+   touched. From here every failure releases the lock.
+3. `evplan_build` in strict mode (`EVHOST_WIRING`, `EVHOST_MEMORY`, `EVHOST_ARG`); marks; layout; inboxes
+   initialised empty, the inbox first.
+4. `rawfile_open` with `group_max = group_bytes`, the group area as buffer and the recovery visit: for EVENT and
+   RECEIVED records the system must be in the build (`EVHOST_SYSTEMS`), the kind must have an entry and pass
+   `evcat_layout`, and `seq` must be the system's next number (`EVHOST_SEQUENCE`); then `evlink_apply` and
+   `evstep_fold`. OPEN and IMPORT records go to `evlink_apply` (`EVHOST_CATALOG`, `EVHOST_SYSTEMS`,
+   `EVHOST_LINKS`). File results map to `EVHOST_GROUP` (`RAWFILE_ARG`), `EVHOST_POISONED`, `EVHOST_CORRUPT`,
+   `EVHOST_DAMAGED`, `EVHOST_NO_SPACE`, else `EVHOST_IO`. The area is zeroed after the walk.
+5. The group limit: the file's `group_max` above `group_bytes`, or a `step_bytes` above `group_max`:
+   `EVHOST_GROUP`.
+6. `evlink_begin` (`EVHOST_LINKS` for an unfinished import or a bad backfill).
+7. `free_bytes`, kept for the push mark and copied to `report.free_bytes` (`EVHOST_IO` on failure).
+8. The OPEN group: `evlink_body` into the spare window, one OPEN record, `rawfile_commit`. The host is open from
+   here: pushes and accessors work; inside `deliver`, `evhost_run` is `EVHOST_ARG` and `evhost_close` does
+   nothing.
+9. Redelivery: a cursor from the last step group, in file order, while the records belong to that group; each
+   record that is an outlet in this build and passes `evlink_prior_outlet` is delivered with `again` true.
+   `deliver` false is `EVHOST_OUTLET`.
+10. The start group: one `rt.started` step per system in index order, stamped from the wall clock. A group closes
+    when the next step would not fit, after a refusal, or at `group_steps`; each is committed, refolded, delivered
+    (`again` false) and its refusals counted, as in a run.
+11. `EVHOST_OK`; the round robin starts again at system 0, and every system's next source is its inbox.
+
+A failure at step 8 or later closes the host: the file, the inboxes (inputs pushed in step 9 are lost) and the lock.
+
+## The run loop
+
+`evhost_run` checks, in order: NULL host (`EVHOST_ARG`); not open (`EVHOST_NOT_OPEN`); inside `deliver` or the open
+(`EVHOST_ARG`); the free-space reading (`EVHOST_IO`, the host closes); whether any system has an inbox entry or a
+routed record ready (a failing cursor read is `EVHOST_CORRUPT` or `EVHOST_IO` and closes); none ready is
+`EVHOST_IDLE` with nothing written; free space below `S` is `EVHOST_LOW_SPACE` with nothing written and the host
+open. Then one group:
+
+- **Order.** Systems take turns in index order, starting after the system that took the last step (system 0 after
+  open). A system with nothing ready is skipped. A system with both an inbox entry and a routed record ready
+  alternates through `evinbox_first`: the inbox first after open, then whichever was not taken last.
+- **Close rules.** The group closes when the next ready system's `step_bytes` does not fit in what is left of the
+  group, after a step is refused, at `group_steps` steps, or after a whole round in which no system took a step.
+- **Time.** A driver input and `rt.started` carry the wall clock in microseconds, or unknown (`INT64_MIN`) when the
+  wall clock is not synced, the seconds are outside ±9,223,372,036,853, or the milliseconds are above 999. A routed
+  input carries its origin's `time_us`.
+- **Numbering.** A step takes its system's next `seq` when it starts; a push carries no number.
+
+## The write path of one group
+
+1. Each step runs through `evstep_run` on the group area; the step's records end at `area.used`. With
+   `check_states`, a CRC-32C chain over the records (each record's CRC-32C mixed into the digest) is extended after
+   every step.
+2. With `check_states`, the chain is recomputed over `[0, used)` in one pass; a difference is `EVHOST_DAMAGED` and
+   nothing is written.
+3. `rawfile_commit`: it checks every record's CRC (`RAWFILE_DAMAGED`, nothing written), appends the records with
+   one sync, then appends the 40-byte COMMIT with a second sync.
+4. If a step was refused, the refused system's states are cleared and refolded from the file through the spare
+   window.
+5. Outlets are delivered in file order, `again` false.
+6. `[0, used + 40)` of the area is zeroed, whatever happened.
+7. Refusals are counted; reaching `refusal_limit` since open is `EVHOST_REFUSALS`, after delivery.
+
+Any failure in steps 2 to 7 closes the host.
+
+## What is delivered when
+
+| When | Delivered | `again` |
+|---|---|---|
+| after a group's COMMIT is synced, before `evhost_run` or `evhost_open` returns | that group's outlets, in file order | false |
+| open step 9 | the outlets of the last committed step group that were outlets in the OPEN before it and still are | true |
+| after `deliver` returns false | nothing more of that group; the host closes with `EVHOST_OUTLET` | |
+
+A refused step's `rt.step_refused` is an outlet. Inside `deliver` the states are already those of the file (refold
+before delivery), `evhost_push` works, `evhost_run` is `EVHOST_ARG` and `evhost_close` does nothing.
+
+## Result codes
+
+| Code | From | When |
+|---|---|---|
+| `EVHOST_OK` | all | done; for open, the host is open and holds the lock |
+| `EVHOST_ARG` | open, run, push | step 1 of the open; an open host; NULL host; run inside `deliver`; push with an unknown system or a NULL payload with `len > 0` |
+| `EVHOST_MEMORY` | open | memory or a table too small |
+| `EVHOST_LOCKED` | open | the lock was not acquired |
+| `EVHOST_WIRING` | open | `evplan_build` found a wiring or shared-state finding |
+| `EVHOST_POISONED` | open | this guard or the poison mark on disk |
+| `EVHOST_GROUP` | open | the file's group or a step budget does not fit `group_bytes` |
+| `EVHOST_IO` | open, run | a file, sync, cursor or `free_bytes` failure |
+| `EVHOST_NO_SPACE` | open, run | a commit found no room |
+| `EVHOST_CORRUPT` | open, run | a bad record in the file, a bad routed record, or a routed input the step engine cannot take |
+| `EVHOST_DAMAGED` | open, run | `RAWFILE_DAMAGED`; the `check_states` digest differs; an inbox entry is unreadable or its step cannot be written |
+| `EVHOST_CATALOG`, `EVHOST_SYSTEMS` | open | the file's catalogs or systems are not this build's |
+| `EVHOST_LINKS` | open | IMPORT marks out of order, an unfinished import, a backfill into a listed target |
+| `EVHOST_SEQUENCE` | open | a stored record out of sequence, of an unknown kind, or failing its layout |
+| `EVHOST_OUTLET` | open, run | `deliver` returned false |
+| `EVHOST_REFUSALS` | open, run | `refusal_limit` refusals since open |
+| `EVHOST_NOT_OPEN` | run, push | the host is closed |
+| `EVHOST_IDLE` | run | nothing ready; nothing written |
+| `EVHOST_LOW_SPACE` | run | something ready, free space below `S`; host open |
+| `EVHOST_FULL` | push | the inbox count or bytes are full, or free space below `P` (after the kind and layout checks) |
+| `EVHOST_NOT_INPUT`, `EVHOST_INVALID` | push | not an input of the system; layout or value check failed |
+
+Every code from run other than `OK`, `IDLE` and `LOW_SPACE` closes the host. After a close the accessors answer
+closed values: `evhost_state` NULL, `evhost_next_seq`, `evhost_starts` and `evhost_synced_end` 0, `evhost_selector`
+`EVHOST_NONE`.
+
+## Crash points
+
+| The process dies | After reopen |
+|---|---|
+| before a group's first append is synced | the group is gone; its inputs were never acknowledged |
+| after the records' sync, before the COMMIT's | the records are cut as torn bytes; the group is gone |
+| after the COMMIT's sync, before or during delivery | the group is stored; its outlets are delivered at the next open with `again` true |
+| after delivery | the group is stored; if it is still the last step group, its outlets come again with `again` true |
+| during the OPEN group or redelivery | the next open redelivers the same group |
+| after the start group's commit, before the next group's | the start group is now the last step group: nothing is redelivered, and inputs pushed during redelivery are lost |
+
+`evhost_crash_die_test` kills the file system at every step of a two-open scenario and checks that the states equal
+an independent fold of the file, that no outlet was delivered before its group was synced, that every outlet in the
+file was delivered, that no outlet was delivered twice with `again` false, that every routed record was received
+exactly once, and that every unknown-outcome input ran after its open's `rt.started`.
+`evhost_crash_point_test` does the same with a crash point and with a failed sync at every step, the same process
+going on.
+
+## What a driver may assume
+
+- An outlet it receives is stored and synced; its group will never be cut.
+- Every stored outlet reaches `deliver` at least once, in file order within a group; a second delivery has `again`
+  true. Consumers drop duplicates by system and `seq`.
+- A refused step is stored with its input; inside `deliver` the states already reflect the file.
+- `evhost_push` returning OK means the input is in memory, not on disk.
+
+## What a driver may not assume
+
+- That a pushed input survives a crash: it is durable only when the group that holds its step is committed, which
+  the driver learns from an outlet or from the state.
+- That an unknown-outcome result pushed during redelivery runs: if the process dies after the start group is
+  committed and before the input's group is, the next open does not redeliver (test
+  `crash_after_the_start_group_loses_a_pushed_unknown_outcome`).
+- That a delivery with `again` true was not acted on before: it may have been. It must never perform an effect
+  delivered again.
+- That `evhost_run` or `evhost_close` work inside `deliver`.
+
+## Tests
+
+`evhost_open_test`, `evhost_sequence_test`, `evhost_order_test`, `evhost_time_test`, `evhost_push_test`,
+`evhost_space_test`, `evhost_fail_test`, `evhost_refusal_test`, `evhost_damage_test`, `evhost_outlet_test`,
+`evhost_link_test`, `evhost_crash_die_test`, `evhost_crash_point_test`, and the fuzz target `evhost_fuzz`, which
+mixes pushes of valid and random inputs, runs, reopens, wall-clock changes, a dying disk, cheating steps and a
+refusing driver, and checks every result code and, at each reopen, the states against an independent fold. The
+fixture systems (`front`, `back`, `audit`) are in `tests/pair_*.c`; the kit in `tests/kit*.c`.

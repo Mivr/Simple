@@ -1,0 +1,84 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "evhost",
+    srcs = glob(["src/*.c"]),
+    headers = ["evhost.h"] + glob(["src/*.h"]),
+    deps = [
+        "//lib/rt/evcat:evcat",
+        "//lib/rt/evstep:evstep",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/base/ports:ports",
+        "//lib/rt/evcontract:evcontract",
+        "//lib/rt/evdecl:evdecl",
+        "//lib/rt/evinbox:evinbox",
+        "//lib/rt/evlink:evlink",
+        "//lib/rt/evplan:evplan",
+        "//lib/rt/evwire:evwire",
+        "//lib/rt/rawfile:rawfile",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "host_kit",
+    srcs = [
+        "tests/kit.c",
+        "tests/kit_crash.c",
+        "tests/kit_file.c",
+        "tests/pair_catalog.c",
+        "tests/pair_modules.c",
+        "tests/pair_systems.c",
+    ],
+    headers = [
+        "tests/crash.h",
+        "tests/kit.h",
+        "tests/pair.h",
+    ],
+    exported_deps = [
+        ":evhost",
+        "//lib/base/core:core",
+        "//lib/base/ports:ports",
+        "//lib/rt/evcontract:evcontract",
+        "//lib/rt/evdecl:evdecl",
+        "//lib/rt/rawfile:rawfile",
+        "//lib/sim/simclock:simclock",
+        "//lib/sim/simfs:simfs",
+        "//lib/sim/simrng:simrng",
+    ],
+)
+
+_DEPS = [
+    ":evhost",
+    ":host_kit",
+]
+
+c_test(name = "evhost_open_test", srcs = ["tests/evhost_open_test.c"], deps = _DEPS)
+
+c_test(name = "evhost_sequence_test", srcs = ["tests/evhost_sequence_test.c"], deps = _DEPS)
+
+c_test(name = "evhost_order_test", srcs = ["tests/evhost_order_test.c"], deps = _DEPS)
+
+c_test(name = "evhost_time_test", srcs = ["tests/evhost_time_test.c"], deps = _DEPS)
+
+c_test(name = "evhost_push_test", srcs = ["tests/evhost_push_test.c"], deps = _DEPS)
+
+c_test(name = "evhost_space_test", srcs = ["tests/evhost_space_test.c"], deps = _DEPS)
+
+c_test(name = "evhost_fail_test", srcs = ["tests/evhost_fail_test.c"], deps = _DEPS)
+
+c_test(name = "evhost_refusal_test", srcs = ["tests/evhost_refusal_test.c"], deps = _DEPS)
+
+c_test(name = "evhost_damage_test", srcs = ["tests/evhost_damage_test.c"], deps = _DEPS)
+
+c_test(name = "evhost_outlet_test", srcs = ["tests/evhost_outlet_test.c"], deps = _DEPS)
+
+c_test(name = "evhost_link_test", srcs = ["tests/evhost_link_test.c"], deps = _DEPS)
+
+c_test(name = "evhost_crash_die_test", srcs = ["tests/evhost_crash_die_test.c"], deps = _DEPS)
+
+c_test(name = "evhost_crash_point_test", srcs = ["tests/evhost_crash_point_test.c"], deps = _DEPS)
+
+c_fuzz(name = "evhost_fuzz", srcs = ["tests/evhost_fuzz.c"], deps = _DEPS)

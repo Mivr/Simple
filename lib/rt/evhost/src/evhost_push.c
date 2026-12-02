@@ -1,0 +1,38 @@
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+#include "lib/rt/evcat/evcat.h"
+#include "lib/rt/evhost/src/evhost_internal.h"
+
+static const evhost_rc INBOX_RESULTS[] = {
+    [EVINBOX_OK] = EVHOST_OK,          [EVINBOX_ARG] = EVHOST_ARG,     [EVINBOX_NOT_INPUT] = EVHOST_NOT_INPUT,
+    [EVINBOX_INVALID] = EVHOST_INVALID, [EVINBOX_FULL] = EVHOST_FULL,
+};
+
+static evhost_rc input_check(const evhost *host, const evhost_input *input) {
+    const evplan_kind *kind = evplan_kind_of(&host->plan, input->system, input->kind);
+    const unsigned char *payload = input->payload;
+    if (kind == NULL || kind->entry == NULL || (kind->flags & EVPLAN_INPUT) == 0) return EVHOST_NOT_INPUT;
+    if (input->kind == EV_KIND_STARTED) return EVHOST_NOT_INPUT;
+    if (input->len > EV_MAX_PAYLOAD_BYTES) return EVHOST_INVALID;
+    if (evcat_layout(kind->entry, payload, input->len) != EVCAT_VALID) return EVHOST_INVALID;
+    if (evcat_values(kind->entry, payload, input->len) != EVCAT_VALID) return EVHOST_INVALID;
+    return EVHOST_FULL;
+}
+
+evhost_rc evhost_push(evhost *host, const evhost_input *input) {
+    evinbox_entry entry;
+    evinbox_rc result;
+    if (host == NULL || input == NULL) return EVHOST_ARG;
+    if (!host->open) return EVHOST_NOT_OPEN;
+    if (input->system >= evplan_system_count(&host->plan)) return EVHOST_ARG;
+    if (input->payload == NULL && input->len > 0) return EVHOST_ARG;
+    if (host->free_bytes < host->push_mark) return input_check(host, input);
+    entry.kind = input->kind;
+    entry.len = input->len;
+    entry.payload = input->payload;
+    result = evinbox_push(&host->inboxes[input->system], &entry);
+    if ((uint32_t)result >= sizeof INBOX_RESULTS / sizeof INBOX_RESULTS[0]) return EVHOST_ARG;
+    return INBOX_RESULTS[result];
+}
