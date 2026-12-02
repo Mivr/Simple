@@ -66,6 +66,15 @@ bool kit_flip_file_byte(uint64_t offset) {
     return port.ops->replace(port.ctx, kit_name(), g_copy, (size_t)size, RAWFILE_FILE_MODE) == PORTS_KFS_OK;
 }
 
+bool kit_truncate_file(uint64_t size) {
+    ports_kfs_t port = simfs_port(&g_fs);
+    uint64_t full = kit_file_size();
+    size_t got = 0;
+    if (full > sizeof g_copy || size > full) return false;
+    if (port.ops->read_at(port.ctx, kit_name(), 0, g_copy, (size_t)full, &got) != PORTS_KFS_OK) return false;
+    return port.ops->replace(port.ctx, kit_name(), g_copy, (size_t)size, RAWFILE_FILE_MODE) == PORTS_KFS_OK;
+}
+
 const evplan *kit_plan(uint16_t slot, const ev_application *application) {
     evplan_args args;
     evwire_report report;

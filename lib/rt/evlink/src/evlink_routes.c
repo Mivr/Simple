@@ -29,6 +29,14 @@ static bool same_route(const evlink_route *left, const evlink_route *right) {
            left->into_kind == right->into_kind;
 }
 
+bool evlink_build_has(const evlink *links, const evlink_route *stored) {
+    uint16_t index;
+    for (index = 0; index < links->route_count && index < EV_MAX_ROUTES; index++) {
+        if (same_route(&links->routes[index], stored)) return true;
+    }
+    return false;
+}
+
 void evlink_route_match(evlink *links, const evlink_route *stored) {
     uint16_t index;
     for (index = 0; index < links->route_count; index++) {

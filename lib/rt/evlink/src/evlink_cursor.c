@@ -3,7 +3,7 @@
 
 #include "lib/rt/evlink/src/evlink_internal.h"
 
-static evlink_rc rc_of(rawfile_rc result) {
+evlink_rc evlink_file_rc(rawfile_rc result) {
     if (result == RAWFILE_END) return EVLINK_END;
     if (result == RAWFILE_CORRUPT) return EVLINK_CORRUPT;
     if (result == RAWFILE_ARG) return EVLINK_ARG;
@@ -24,7 +24,7 @@ evlink_rc evlink_find(evlink *links, uint16_t target) {
     for (;;) {
         rawfile_rc result = rawfile_next(links->args.file, &slot->cursor, &slot->record);
         if (result == RAWFILE_END) slot->next = slot->cursor.offset;
-        if (result != RAWFILE_OK) return rc_of(result);
+        if (result != RAWFILE_OK) return evlink_file_rc(result);
         if (evlink_routed(links, &slot->record, target, &slot->kind)) {
             slot->next = slot->record.offset;
             slot->ready = true;

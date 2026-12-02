@@ -190,7 +190,7 @@ static void t_model_routes_come_from_the_open_records(ctest_t *test) {
     plan = kit_plan(0, &trio_application);
     CHECK_EQ_U64(test, kit_open(&g_host, plan), EVLINK_OK);
     CHECK_EQ_U64(test, kit_emit(&g_host, ALPHA, ALPHA_NOTE, 2), RAWFILE_OK);
-    CHECK_EQ_U64(test, kit_deliver(&g_host, GAMMA, 1), RAWFILE_OK);
+    CHECK_EQ_U64(test, kit_deliver(&g_host, GAMMA, 2), RAWFILE_OK);
     CHECK_EQ_U64(test, kit_open(&g_host, kit_plan(0, &trio_less_application)), EVLINK_OK);
     CHECK_EQ_U64(test, kit_emit(&g_host, ALPHA, ALPHA_NOTE, 1), RAWFILE_OK);
     CHECK_EQ_U64(test, kit_drain(&g_host), RAWFILE_OK);

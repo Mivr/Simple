@@ -77,6 +77,8 @@ c_test(name = "evhost_outlet_test", srcs = ["tests/evhost_outlet_test.c"], deps 
 
 c_test(name = "evhost_link_test", srcs = ["tests/evhost_link_test.c"], deps = _DEPS)
 
+c_test(name = "evhost_removed_test", srcs = ["tests/evhost_removed_test.c"], deps = _DEPS)
+
 c_test(name = "evhost_crash_die_test", srcs = ["tests/evhost_crash_die_test.c"], deps = _DEPS)
 
 c_test(name = "evhost_crash_point_test", srcs = ["tests/evhost_crash_point_test.c"], deps = _DEPS)

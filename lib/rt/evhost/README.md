@@ -69,7 +69,7 @@ P 264,368, which `space_marks_reproduce_the_demo_figures` checks.
    `EVHOST_DAMAGED`, `EVHOST_NO_SPACE`, else `EVHOST_IO`. The area is zeroed after the walk.
 5. The group limit: the file's `group_max` above `group_bytes`, or a `step_bytes` above `group_max`:
    `EVHOST_GROUP`.
-6. `evlink_begin` (`EVHOST_LINKS` for an unfinished import or a bad backfill).
+6. `evlink_begin` (`EVHOST_LINKS` for an unfinished import, a bad backfill, or a removed route with an undelivered record: `report.links` is `EVLINK_DROPPED`, nothing is written and the host is not open).
 7. `free_bytes`, kept for the push mark and copied to `report.free_bytes` (`EVHOST_IO` on failure).
 8. The OPEN group: `evlink_body` into the spare window, one OPEN record, `rawfile_commit`. The host is open from
    here: pushes and accessors work; inside `deliver`, `evhost_run` is `EVHOST_ARG` and `evhost_close` does
@@ -146,7 +146,7 @@ before delivery), `evhost_push` works, `evhost_run` is `EVHOST_ARG` and `evhost_
 | `EVHOST_CORRUPT` | open, run | a bad record in the file, a bad routed record, or a routed input the step engine cannot take |
 | `EVHOST_DAMAGED` | open, run | `RAWFILE_DAMAGED`; the `check_states` digest differs; an inbox entry is unreadable or its step cannot be written |
 | `EVHOST_CATALOG`, `EVHOST_SYSTEMS` | open | the file's catalogs or systems are not this build's |
-| `EVHOST_LINKS` | open | IMPORT marks out of order, an unfinished import, a backfill into a listed target |
+| `EVHOST_LINKS` | open | IMPORT marks out of order, an unfinished import, a backfill into a listed target, a route the last OPEN listed and this build lacks while a record of it is undelivered (`report.links` `EVLINK_DROPPED`, the file unchanged) |
 | `EVHOST_SEQUENCE` | open | a stored record out of sequence, of an unknown kind, or failing its layout |
 | `EVHOST_OUTLET` | open, run | `deliver` returned false |
 | `EVHOST_REFUSALS` | open, run | `refusal_limit` refusals since open |

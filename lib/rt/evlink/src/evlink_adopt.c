@@ -55,7 +55,7 @@ static evlink_rc adopt_route(evlink_pass *pass, const evlink_route *route) {
 }
 
 evlink_rc evlink_open_apply(evlink *links, const rawfile_record *record) {
-    evlink_pass pass = {links, record, adopt_head, adopt_system, adopt_route, {0, 0, 0}, 0};
+    evlink_pass pass = {links, record, adopt_head, adopt_system, adopt_route, {0, 0, 0}, 0, 0};
     evlink_rc result = evlink_open_check(links, record);
     if (result == EVLINK_OK && links->args.replay) result = evlink_open_skips(links, record);
     if (result != EVLINK_OK) return result;
