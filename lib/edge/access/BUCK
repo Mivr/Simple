@@ -1,0 +1,69 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "access",
+    srcs = [
+        "src/access_decide.c",
+        "src/access_frame.c",
+        "src/access_write.c",
+    ],
+    headers = [
+        "access.h",
+        "src/access_internal.h",
+    ],
+    deps = [
+        "//lib/edge/tokencheck:tokencheck",
+        "//lib/fmt/claims:claims",
+        "//lib/fmt/httproute:httproute",
+        "//lib/fmt/httpsrv:httpsrv",
+        "//lib/mod/http/catalog:catalog",
+        "//lib/view/caller:caller",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/mod/endpoints/catalog:catalog",
+        "//lib/mod/signin/catalog:catalog",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "kit",
+    srcs = [
+        "tests/edgekit.c",
+        "tests/edgekit_build.c",
+        "tests/edgekit_forms.c",
+        "tests/edgekit_parts.c",
+        "tests/edgekit_read.c",
+        "tests/edgekit_table.c",
+        "tests/edgekit_tokens.c",
+    ],
+    headers = ["tests/edgekit.h"],
+    deps = [
+        "//lib/fmt/claims:claims",
+        "//lib/fmt/httproute:httproute",
+        "//lib/fmt/keyset:keyset",
+        "//lib/rt/evcat:evcat",
+    ],
+    exported_deps = [
+        ":access",
+        "//lib/mod/http/catalog:catalog",
+        "//lib/view/caller:caller",
+    ],
+)
+
+c_test(name = "access_table_test", srcs = ["tests/access_table_test.c"], deps = [":access", ":kit"])
+
+c_test(name = "access_order_test", srcs = ["tests/access_order_test.c"], deps = [":access", ":kit"])
+
+c_test(name = "access_caller_test", srcs = ["tests/access_caller_test.c"], deps = [":access", ":kit"])
+
+c_test(name = "access_closed_test", srcs = ["tests/access_closed_test.c"], deps = [":access", ":kit"])
+
+c_test(name = "access_store_test", srcs = ["tests/access_store_test.c"], deps = [":access", ":kit"])
+
+c_test(name = "access_layout_test", srcs = ["tests/access_layout_test.c"], deps = [":access", ":kit"])
+
+c_fuzz(name = "access_request_fuzz", srcs = ["tests/access_request_fuzz.c"], deps = [":access", ":kit"])
+
+c_fuzz(name = "access_store_fuzz", srcs = ["tests/access_store_fuzz.c"], deps = [":access", ":kit"])
