@@ -23,6 +23,7 @@ static const range_expect range_lines[] = {
     {"range field method_bytes 0 3328\n", 1},
     {"range field name_bytes 0 3328\n", 1},
     {"range field email_bytes 0 254\n", 1},
+    {"range field headers 0 7\n", 1},
     {"range field args_bytes 0 65464\n", 1},
     {"range field outcome 1 2\n", 1},
 };
@@ -67,7 +68,7 @@ static void t_mcpserve_lock_holds_every_range_line_as_often_as_it_applies(ctest_
         CHECK_EQ_U64(test, count_lines(range_lines[index].line), range_lines[index].times);
         total += range_lines[index].times;
     }
-    CHECK_EQ_U64(test, total, 12);
+    CHECK_EQ_U64(test, total, 13);
 }
 
 static void t_mcpserve_lock_head_is_the_chain_of_its_hashes(ctest_t *test) {

@@ -173,7 +173,7 @@ range field email_bytes 0 254
 32 caller.refused c69397a3078459bdc56670eafc352a717ba1d4bba083d9e445672627245caee2
 range field email_bytes 0 254
 range field reason 1 3
-33 mcpserve.pending de5394a464f9849807045336258ad7f495c30ab63e4b0b24fa9e1b371fa4b7c9
+33 mcpserve.pending 90ca1b057fbc2bddd0a877b4938ea53758f8bd56b8b3ca12ae9670f350602df3
 range field family 0 23
 range field action 0 191
 range field tool 0 159
@@ -184,6 +184,7 @@ range field version_bytes 0 3328
 range field method_bytes 0 3328
 range field name_bytes 0 3328
 range field email_bytes 0 254
+range field headers 0 7
 range field args_bytes 0 65464
 34 mcpserve.resumed 2cb0483237bf1fb693fe51a585769682a2e8c50259973195982807ccc467f47f
 range field outcome 1 2
@@ -237,4 +238,4 @@ range field plain_bytes_1 0 256
 range field plain_bytes_2 0 256
 range field plain_bytes_3 0 256
 range field plain_bytes_4 0 256
-head 46 93af0cc90c4b326a351c4f90d7785227cf1fa75696d4f928280f89536ee12003
+head 46 c61a12e219f325b9da93ed9042965e29b3f33cf63649f8a06d2d76c1fc3b3b88

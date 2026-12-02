@@ -222,6 +222,25 @@ _Static_assert(offsetof(endpoints_texts, used) == 0, "endpoints_texts.used is at
 _Static_assert(offsetof(endpoints_texts, reserved) == 4, "endpoints_texts.reserved is at 4");
 _Static_assert(offsetof(endpoints_texts, bytes) == 8, "endpoints_texts.bytes is at 8");
 
+enum { ENDPOINTS_STATE_BYTES = 552120 };
+
+typedef struct {
+    call_address own;
+    uint32_t reserved;
+    endpoints_rows rows;
+    uint8_t endpoint_hash[ENDPOINTS_ROWS_MAX][ENDPOINTS_HASH_BYTES];
+    endpoints_menu menu;
+    endpoints_texts texts;
+} endpoints_state;
+
+_Static_assert(sizeof(endpoints_state) == ENDPOINTS_STATE_BYTES, "endpoints_state is 552120 bytes");
+_Static_assert(offsetof(endpoints_state, own) == 0, "endpoints_state.own is at 0");
+_Static_assert(offsetof(endpoints_state, reserved) == 4, "endpoints_state.reserved is at 4");
+_Static_assert(offsetof(endpoints_state, rows) == 8, "endpoints_state.rows is at 8");
+_Static_assert(offsetof(endpoints_state, endpoint_hash) == 592, "endpoints_state.endpoint_hash is at 592");
+_Static_assert(offsetof(endpoints_state, menu) == 848, "endpoints_state.menu is at 848");
+_Static_assert(offsetof(endpoints_state, texts) == 27824, "endpoints_state.texts is at 27824");
+
 _Static_assert(ENDPOINTS_ROWS_MAX == HTTPROUTE_ROWS_MAX, "the endpoint rows are httproute's");
 _Static_assert(ENDPOINTS_PATH_MAX == HTTPROUTE_PATH_MAX, "the endpoint path is httproute's");
 

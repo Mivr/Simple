@@ -23,7 +23,9 @@ static const ev_field mcpserve_pending_fields[] = {
      .bounded = true, .low = 0, .high = MCPSERVE_HEAD_PARTS_MAX},
     {.name = "email_bytes", .scalar = EV_U16, .role = EV_TAIL_PART, .offset = offsetof(mcpserve_pending, email_bytes), .count = 1,
      .bounded = true, .low = 0, .high = MCPSERVE_EMAIL_MAX},
-    {.name = "reserved", .scalar = EV_U16, .role = EV_RESERVED, .offset = offsetof(mcpserve_pending, reserved), .count = 1},
+    {.name = "headers", .scalar = EV_U8, .offset = offsetof(mcpserve_pending, headers), .count = 1,
+     .bounded = true, .low = 0, .high = 7},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(mcpserve_pending, reserved), .count = 1},
     {.name = "args_bytes", .scalar = EV_U32, .role = EV_TAIL_PART, .offset = offsetof(mcpserve_pending, args_bytes), .count = 1,
      .bounded = true, .low = 0, .high = MCPSERVE_PENDING_TAIL_MAX},
 };

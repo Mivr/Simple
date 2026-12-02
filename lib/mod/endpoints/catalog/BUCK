@@ -44,3 +44,9 @@ c_test(
     srcs = ["tests/endpoints_route_test.c"],
     deps = [":catalog", "//lib/fmt/httproute:httproute"],
 )
+
+c_test(
+    name = "endpoints_state_view_test",
+    srcs = ["tests/endpoints_state_view_test.c"],
+    deps = [":catalog", "//lib/fmt/httproute:httproute", "//lib/view/declare:declare"],
+)

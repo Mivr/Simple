@@ -58,7 +58,9 @@ The order fixes the kind numbers. The lead's ruling lists ten libraries in the o
 
 `http.received` carries `headers` at offset 47 (`u8`, range 0..7, `range field headers 0 7` in `mcp.lock`): one bit per MCP
 header line present, `HTTP_HEADER_VERSION` 1, `HTTP_HEADER_METHOD` 2, `HTTP_HEADER_NAME` 4, whatever the value's length.
-A part longer than 0 bytes with its bit clear is refused by the reader. The kind table above is unchanged.
+A part longer than 0 bytes with its bit clear is refused by the reader. `mcpserve.pending` (kind 4129) carries the same
+byte as `headers` at offset 34 (`u8`, range 0..7, a second `range field headers 0 7` in `mcp.lock`, after its
+`email_bytes` line), followed by one reserved byte at 35; the record is still 40 bytes. The kind table above is unchanged.
 
 Totals: 10 libraries, 46 entries (limits: 16 libraries, 4,095 entries, 4,096 kinds per scope).
 
