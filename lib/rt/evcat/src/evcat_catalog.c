@@ -47,10 +47,10 @@ static bool catalog_name_holds(const ev_catalog *catalog, evcat_place *place) {
 }
 
 static evcat_rc catalog_frame(const ev_catalog *catalog, evcat_place *place) {
-    evcat_rc rc = catalog_arg(catalog);
-    if (rc == EVCAT_OK) rc = catalog_scope(catalog, place);
-    if (rc == EVCAT_OK && !catalog_name_holds(catalog, place)) rc = EVCAT_CATALOG_NAME;
-    if (rc != EVCAT_OK) return rc;
+    evcat_rc result = catalog_arg(catalog);
+    if (result == EVCAT_OK) result = catalog_scope(catalog, place);
+    if (result == EVCAT_OK && !catalog_name_holds(catalog, place)) result = EVCAT_CATALOG_NAME;
+    if (result != EVCAT_OK) return result;
     place->catalog = catalog;
     if (catalog->entry_count == 0 || catalog->entry_count > EV_MAX_ENTRIES) return EVCAT_TOO_MANY;
     if (catalog->library_count > EV_MAX_LIBRARIES) return EVCAT_TOO_MANY;
@@ -60,8 +60,8 @@ static evcat_rc catalog_frame(const ev_catalog *catalog, evcat_place *place) {
 static evcat_rc catalog_entries(const ev_catalog *catalog, evcat_place *place, evcat_report *report) {
     for (uint16_t index = 0; index < catalog->entry_count; index++) {
         place->index = index;
-        evcat_rc rc = evcat_entry_rules(catalog->entries[index], place, report);
-        if (rc != EVCAT_OK) return rc;
+        evcat_rc verdict = evcat_entry_rules(catalog->entries[index], place, report);
+        if (verdict != EVCAT_OK) return verdict;
     }
     return EVCAT_OK;
 }
@@ -108,14 +108,14 @@ evcat_rc evcat_library_rule(const ev_entry *entry, const evcat_place *place, evc
 
 evcat_rc evcat_check(const ev_catalog *catalog, evcat_report *report) {
     evcat_place place = {.catalog = NULL, .prefix = NULL, .prefix_bytes = 0, .form = EVCAT_FORM_ALONE, .index = 0};
-    evcat_report local = {.rc = EVCAT_OK, .entry = EVCAT_NO_INDEX, .field = EVCAT_NO_INDEX, .in_tail = false};
-    evcat_rc rc = catalog_frame(catalog, &place);
-    if (rc == EVCAT_OK) rc = listed_libraries(catalog, place.form);
-    if (rc == EVCAT_OK) rc = catalog_entries(catalog, &place, &local);
-    if (rc == EVCAT_OK) local.entry = EVCAT_NO_INDEX;
-    local.rc = rc;
+    evcat_report local = {.result = EVCAT_OK, .entry = EVCAT_NO_INDEX, .field = EVCAT_NO_INDEX, .in_tail = false};
+    evcat_rc result = catalog_frame(catalog, &place);
+    if (result == EVCAT_OK) result = listed_libraries(catalog, place.form);
+    if (result == EVCAT_OK) result = catalog_entries(catalog, &place, &local);
+    if (result == EVCAT_OK) local.entry = EVCAT_NO_INDEX;
+    local.result = result;
     if (report != NULL) *report = local;
-    return rc;
+    return result;
 }
 
 const ev_entry *evcat_entry(const ev_catalog *catalog, uint16_t kind) {

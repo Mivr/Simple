@@ -42,19 +42,19 @@ static bool word_rest(char letter) {
     return word_start(letter) || (letter >= '0' && letter <= '9') || letter == '_';
 }
 
-static bool name_letter_fits(const char *name, size_t at) {
-    if (at == 0 || name[at - 1] == '.') return word_start(name[at]);
-    if (name[at] == '.') return true;
-    return word_rest(name[at]);
+static bool name_letter_fits(const char *name, size_t position) {
+    if (position == 0 || name[position - 1] == '.') return word_start(name[position]);
+    if (name[position] == '.') return true;
+    return word_rest(name[position]);
 }
 
 uint32_t evcat_name_words(const char *name) {
     size_t bytes = evcat_name_bytes(name);
     uint32_t words = 1;
     if (bytes == 0 || bytes > EV_MAX_NAME_BYTES || name[bytes - 1] == '.') return 0;
-    for (size_t at = 0; at < bytes; at++) {
-        if (!name_letter_fits(name, at)) return 0;
-        if (name[at] == '.') words++;
+    for (size_t position = 0; position < bytes; position++) {
+        if (!name_letter_fits(name, position)) return 0;
+        if (name[position] == '.') words++;
     }
     return words;
 }

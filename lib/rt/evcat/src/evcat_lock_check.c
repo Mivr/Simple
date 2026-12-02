@@ -16,12 +16,12 @@ typedef struct {
     bool head_seen;
 } lock_walk;
 
-static evcat_lock_rc lock_fail(lock_walk *walk, evcat_lock_rc rc, uint16_t entry, const evcat_line *expected) {
-    walk->report->rc = rc;
+static evcat_lock_rc lock_fail(lock_walk *walk, evcat_lock_rc result, uint16_t entry, const evcat_line *expected) {
+    walk->report->result = result;
     walk->report->entry = entry;
     walk->report->expected[0] = '\0';
     if (expected != NULL && expected->fits) memcpy(walk->report->expected, expected->text, expected->used + 1);
-    return rc;
+    return result;
 }
 
 static bool scope_token(const evcat_token *token) {
@@ -76,12 +76,12 @@ static evcat_lock_rc entry_identity(lock_walk *walk, const evcat_tokens *split, 
 
 static evcat_lock_rc entry_line(lock_walk *walk, const evcat_tokens *split, const uint8_t *bytes) {
     uint64_t index = 0;
-    evcat_lock_rc rc;
+    evcat_lock_rc ranges_verdict;
     bool grammar = split->count == ENTRY_TOKENS && evcat_token_unsigned(&split->tokens[0], UINT32_MAX, &index);
     grammar = grammar && evcat_token_name(&split->tokens[1]) && evcat_token_hex(&split->tokens[2]);
     if (!grammar || index != walk->next_entry) return lock_fail(walk, EVCAT_LOCK_SYNTAX, EVCAT_NO_INDEX, NULL);
-    rc = ranges_done(walk);
-    if (rc != EVCAT_LOCK_OK) return rc;
+    ranges_verdict = ranges_done(walk);
+    if (ranges_verdict != EVCAT_LOCK_OK) return ranges_verdict;
     if (index >= walk->catalog->entry_count) return lock_fail(walk, EVCAT_LOCK_ENTRY_REMOVED, (uint16_t)index, NULL);
     return entry_identity(walk, split, (uint16_t)index, bytes);
 }
@@ -105,11 +105,11 @@ static evcat_lock_rc range_line(lock_walk *walk, const evcat_tokens *split, cons
 static evcat_lock_rc head_line(lock_walk *walk, const evcat_tokens *split, const uint8_t *bytes, size_t len) {
     uint64_t count = 0;
     evcat_line expected;
-    evcat_lock_rc rc;
+    evcat_lock_rc ranges_verdict;
     bool grammar = split->count == HEAD_TOKENS && evcat_token_unsigned(&split->tokens[1], UINT16_MAX, &count);
     if (!grammar || !evcat_token_hex(&split->tokens[2])) return lock_fail(walk, EVCAT_LOCK_SYNTAX, EVCAT_NO_INDEX, NULL);
-    rc = ranges_done(walk);
-    if (rc != EVCAT_LOCK_OK) return rc;
+    ranges_verdict = ranges_done(walk);
+    if (ranges_verdict != EVCAT_LOCK_OK) return ranges_verdict;
     if (walk->next_entry < walk->catalog->entry_count) {
         uint16_t missing = (uint16_t)walk->next_entry;
         bool built = evcat_entry_line(walk->catalog->entries[missing], missing, &expected);
@@ -133,17 +133,17 @@ static evcat_lock_rc body_line(lock_walk *walk, const uint8_t *bytes, size_t len
 }
 
 static evcat_lock_rc walk_text(lock_walk *walk, const uint8_t *text, size_t text_bytes) {
-    size_t at = 0;
-    while (at < text_bytes) {
+    size_t offset = 0;
+    while (offset < text_bytes) {
         size_t len = 0;
-        evcat_lock_rc rc;
+        evcat_lock_rc verdict;
         walk->report->line++;
-        if (!evcat_line_length(text + at, text_bytes - at, &len)) {
+        if (!evcat_line_length(text + offset, text_bytes - offset, &len)) {
             return lock_fail(walk, EVCAT_LOCK_SYNTAX, EVCAT_NO_INDEX, NULL);
         }
-        rc = walk->report->line == FIRST_LINE ? first_line(walk, text + at, len) : body_line(walk, text + at, len);
-        if (rc != EVCAT_LOCK_OK) return rc;
-        at += len + 1;
+        verdict = walk->report->line == FIRST_LINE ? first_line(walk, text + offset, len) : body_line(walk, text + offset, len);
+        if (verdict != EVCAT_LOCK_OK) return verdict;
+        offset += len + 1;
     }
     if (walk->head_seen) {
         walk->report->line = 0;
@@ -158,7 +158,7 @@ evcat_lock_rc evcat_lock_check(const ev_catalog *catalog, const uint8_t *text, s
     lock_walk walk = {.catalog = catalog, .report = report, .next_entry = 0, .next_range = 0,
                       .current = EVCAT_NO_INDEX, .head_seen = false};
     if (report == NULL) return EVCAT_LOCK_ARG;
-    report->rc = EVCAT_LOCK_OK;
+    report->result = EVCAT_LOCK_OK;
     report->line = 0;
     report->entry = EVCAT_NO_INDEX;
     report->expected[0] = '\0';

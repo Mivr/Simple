@@ -42,17 +42,17 @@ static lock_case pick_case(uint8_t choice) {
 
 static size_t count_lines(const uint8_t *bytes, size_t len) {
     size_t lines = 1;
-    for (size_t at = 0; at < len; at++) lines += bytes[at] == '\n' ? 1 : 0;
+    for (size_t offset = 0; offset < len; offset++) lines += bytes[offset] == '\n' ? 1 : 0;
     return lines;
 }
 
 static void check_text(const lock_case *chosen, const uint8_t *bytes, size_t len) {
     evcat_lock_report report;
-    evcat_lock_rc rc = evcat_lock_check(chosen->catalog, bytes, len, &report);
-    require(rc == report.rc && (uint32_t)rc <= EVCAT_LOCK_STALE && rc != EVCAT_LOCK_ARG);
+    evcat_lock_rc result = evcat_lock_check(chosen->catalog, bytes, len, &report);
+    require(result == report.result && (uint32_t)result <= EVCAT_LOCK_STALE && result != EVCAT_LOCK_ARG);
     require(memchr(report.expected, '\0', sizeof report.expected) != NULL);
     require(report.entry == EVCAT_NO_INDEX || report.entry <= chosen->catalog->entry_count);
-    if (rc == EVCAT_LOCK_OK) {
+    if (result == EVCAT_LOCK_OK) {
         require(len == chosen->len && memcmp(bytes, chosen->lock, len) == 0);
         require(report.line == 0 && report.expected[0] == '\0');
         return;
@@ -61,17 +61,17 @@ static void check_text(const lock_case *chosen, const uint8_t *bytes, size_t len
 }
 
 static size_t splice(const lock_case *chosen, const uint8_t *data, size_t size) {
-    size_t at = ((size_t)data[2] | (size_t)data[3] << 8) % (chosen->len + 1);
+    size_t position = ((size_t)data[2] | (size_t)data[3] << 8) % (chosen->len + 1);
     size_t cut = data[4] % MAX_CUT;
     size_t insert = size - HEADER_BYTES;
     size_t rest = 0;
-    if (cut > chosen->len - at) cut = chosen->len - at;
-    rest = chosen->len - at - cut;
+    if (cut > chosen->len - position) cut = chosen->len - position;
+    rest = chosen->len - position - cut;
     if (insert > TEXT_CAP - chosen->len) insert = TEXT_CAP - chosen->len;
-    memcpy(text, chosen->lock, at);
-    memcpy(text + at, data + HEADER_BYTES, insert);
-    memcpy(text + at + insert, chosen->lock + at + cut, rest);
-    return at + insert + rest;
+    memcpy(text, chosen->lock, position);
+    memcpy(text + position, data + HEADER_BYTES, insert);
+    memcpy(text + position + insert, chosen->lock + position + cut, rest);
+    return position + insert + rest;
 }
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {

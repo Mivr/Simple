@@ -11,9 +11,9 @@ static const uint64_t NEGATIVE_LIMIT = (uint64_t)INT64_MAX + 1;
 
 bool evcat_line_length(const uint8_t *text, size_t remaining, size_t *len) {
     size_t window = remaining < EVCAT_LOCK_LINE_BYTES ? remaining : EVCAT_LOCK_LINE_BYTES;
-    for (size_t at = 0; at < window; at++) {
-        if (text[at] == '\n') {
-            *len = at;
+    for (size_t offset = 0; offset < window; offset++) {
+        if (text[offset] == '\n') {
+            *len = offset;
             return true;
         }
     }
@@ -31,10 +31,10 @@ static bool add_token(evcat_tokens *tokens, const uint8_t *start, size_t len) {
 bool evcat_split_tokens(const uint8_t *bytes, size_t len, evcat_tokens *tokens) {
     size_t start = 0;
     tokens->count = 0;
-    for (size_t at = 0; at < len; at++) {
-        if (bytes[at] != ' ') continue;
-        if (!add_token(tokens, bytes + start, at - start)) return false;
-        start = at + 1;
+    for (size_t offset = 0; offset < len; offset++) {
+        if (bytes[offset] != ' ') continue;
+        if (!add_token(tokens, bytes + start, offset - start)) return false;
+        start = offset + 1;
     }
     return add_token(tokens, bytes + start, len - start);
 }
@@ -44,16 +44,16 @@ bool evcat_token_is(const evcat_token *token, const char *word) {
     return token->len == bytes && memcmp(token->bytes, word, bytes) == 0;
 }
 
-static bool digit_at(const evcat_token *token, size_t at) {
-    return token->bytes[at] >= '0' && token->bytes[at] <= '9';
+static bool digit_at(const evcat_token *token, size_t position) {
+    return token->bytes[position] >= '0' && token->bytes[position] <= '9';
 }
 
 bool evcat_token_unsigned(const evcat_token *token, uint64_t limit, uint64_t *value) {
     uint64_t total = 0;
     if (token->len == 0 || (token->len > 1 && token->bytes[0] == '0')) return false;
-    for (size_t at = 0; at < token->len; at++) {
-        uint64_t digit = (uint64_t)(token->bytes[at] - (uint8_t)'0');
-        if (!digit_at(token, at) || digit > limit || total > (limit - digit) / 10) return false;
+    for (size_t position = 0; position < token->len; position++) {
+        uint64_t digit = (uint64_t)(token->bytes[position] - (uint8_t)'0');
+        if (!digit_at(token, position) || digit > limit || total > (limit - digit) / 10) return false;
         total = total * 10 + digit;
     }
     *value = total;
@@ -69,9 +69,9 @@ bool evcat_token_signed(const evcat_token *token) {
 
 bool evcat_token_hex(const evcat_token *token) {
     if (token->len != HASH_HEX_DIGITS) return false;
-    for (size_t at = 0; at < token->len; at++) {
-        bool letter = token->bytes[at] >= 'a' && token->bytes[at] <= 'f';
-        if (!digit_at(token, at) && !letter) return false;
+    for (size_t position = 0; position < token->len; position++) {
+        bool letter = token->bytes[position] >= 'a' && token->bytes[position] <= 'f';
+        if (!digit_at(token, position) && !letter) return false;
     }
     return true;
 }

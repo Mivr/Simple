@@ -69,7 +69,7 @@ evcat_rc evcat_field_range_rule(const ev_field *fields, uint16_t index, bool in_
 evcat_rc evcat_padding_rule(const ev_entry *entry, const evcat_place *place, evcat_report *report);
 evcat_rc evcat_tail_rule(const ev_entry *entry, const evcat_place *place, evcat_report *report);
 evcat_rc evcat_library_rule(const ev_entry *entry, const evcat_place *place, evcat_report *report);
-void evcat_report_set(evcat_report *report, evcat_rc rc, uint16_t field, bool in_tail);
+void evcat_report_set(evcat_report *report, evcat_rc result, uint16_t field, bool in_tail);
 
 void evcat_line_start(evcat_line *line);
 void evcat_line_bytes(evcat_line *line, const char *text, size_t bytes);
@@ -95,8 +95,8 @@ bool evcat_line_holds(const evcat_line *line, const uint8_t *bytes, size_t len);
 bool evcat_line_length(const uint8_t *text, size_t remaining, size_t *len);
 
 bool evcat_field_span(const ev_field *field, uint64_t base, uint64_t limit, evcat_span *span);
-uint64_t evcat_load_unsigned(const unsigned char *at, uint32_t size);
-int64_t evcat_load_signed(const unsigned char *at, uint32_t size);
+uint64_t evcat_load_unsigned(const unsigned char *element, uint32_t size);
+int64_t evcat_load_signed(const unsigned char *element, uint32_t size);
 bool evcat_lists_present(const ev_entry *entry);
 bool evcat_payload_present(const ev_entry *entry, const unsigned char *payload, uint32_t len);
 uint64_t evcat_record_count(const ev_entry *entry, uint32_t len);

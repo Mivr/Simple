@@ -135,8 +135,8 @@ bool rawfile_cursor_init(rawfile_cursor *cursor, unsigned char *window, uint32_t
 rawfile_rc rawfile_next(const rawfile *file, rawfile_cursor *cursor, rawfile_record *record);
 
 uint32_t rawfile_event_bytes(rawfile_type type, uint32_t len);
-uint32_t rawfile_put_event(unsigned char *at, uint32_t cap, const rawfile_event *event);
-uint32_t rawfile_put_body(unsigned char *at, uint32_t cap, rawfile_type type, ev_bytes body);
+uint32_t rawfile_put_event(unsigned char *place, uint32_t cap, const rawfile_event *event);
+uint32_t rawfile_put_body(unsigned char *place, uint32_t cap, rawfile_type type, ev_bytes body);
 bool rawfile_seal(unsigned char *record, uint32_t cap);
 bool rawfile_parse(const unsigned char *bytes, uint32_t available, uint64_t offset, rawfile_record *record);
 uint32_t rawfile_crc32c(const void *bytes, size_t count);

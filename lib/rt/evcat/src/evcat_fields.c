@@ -3,8 +3,8 @@
 
 #include "lib/rt/evcat/src/evcat_internal.h"
 
-void evcat_report_set(evcat_report *report, evcat_rc rc, uint16_t field, bool in_tail) {
-    report->rc = rc;
+void evcat_report_set(evcat_report *report, evcat_rc result, uint16_t field, bool in_tail) {
+    report->result = result;
     report->field = field;
     report->in_tail = in_tail;
 }
@@ -28,18 +28,18 @@ static field_part tail_part(const ev_entry *entry) {
 
 static evcat_rc each_in_part(field_part part, evcat_field_rule rule, evcat_report *report) {
     for (uint16_t index = 0; index < part.count; index++) {
-        evcat_rc rc = rule(part.fields, index, part.in_tail);
-        if (rc != EVCAT_OK) {
-            evcat_report_set(report, rc, index, part.in_tail);
-            return rc;
+        evcat_rc verdict = rule(part.fields, index, part.in_tail);
+        if (verdict != EVCAT_OK) {
+            evcat_report_set(report, verdict, index, part.in_tail);
+            return verdict;
         }
     }
     return EVCAT_OK;
 }
 
 evcat_rc evcat_each_field(const ev_entry *entry, evcat_field_rule rule, evcat_report *report) {
-    evcat_rc rc = each_in_part(fixed_part(entry), rule, report);
-    if (rc != EVCAT_OK) return rc;
+    evcat_rc fixed_verdict = each_in_part(fixed_part(entry), rule, report);
+    if (fixed_verdict != EVCAT_OK) return fixed_verdict;
     return each_in_part(tail_part(entry), rule, report);
 }
 
@@ -121,8 +121,8 @@ static evcat_rc cover(field_part part, evcat_report *report) {
 }
 
 evcat_rc evcat_padding_rule(const ev_entry *entry, const evcat_place *place, evcat_report *report) {
-    evcat_rc rc = cover(fixed_part(entry), report);
+    evcat_rc fixed_verdict = cover(fixed_part(entry), report);
     (void)place;
-    if (rc != EVCAT_OK || entry->tail != EV_TAIL_RECORDS) return rc;
+    if (fixed_verdict != EVCAT_OK || entry->tail != EV_TAIL_RECORDS) return fixed_verdict;
     return cover(tail_part(entry), report);
 }

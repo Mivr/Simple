@@ -12,7 +12,7 @@
 static void check_rc(ctest_t *test, const ev_catalog *catalog, evcat_rc want, uint16_t entry) {
     evcat_report report;
     CHECK_EQ_I64(test, evcat_check(catalog, &report), want);
-    CHECK_EQ_I64(test, report.rc, want);
+    CHECK_EQ_I64(test, report.result, want);
     CHECK_EQ_U64(test, report.entry, entry);
 }
 
@@ -108,8 +108,8 @@ static ev_entry many_entries[EV_MAX_ENTRIES];
 static void name_entry(uint16_t index) {
     uint16_t rest = index;
     memcpy(many_names[index], "many.e", 6);
-    for (size_t at = 0; at < 4; at++) {
-        many_names[index][9 - at] = (char)('0' + rest % 10);
+    for (size_t digit = 0; digit < 4; digit++) {
+        many_names[index][9 - digit] = (char)('0' + rest % 10);
         rest /= 10;
     }
     many_entries[index] = counts_added_entry;
