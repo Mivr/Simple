@@ -60,3 +60,21 @@ changed here and in the work that followed from it.
 | 2026-12-02 | Step engine in production (state check off): a module that writes outside its reservation, its scratch or into the plan through a cast is not detected, only visible as a difference in a verification replay. No stray byte can enter a record, because a reservation is zeroed when it is made | Accepted and stated in the design; every such write is refused in tests, where the check is on |
 | 2026-12-02 | Machine: an idle Buck2 daemon stays in every task worktree and holds about 600 MB of the 20 GB all agents share; twenty of them stalled both sessions | Workers stop their daemon as their last step; the lead stops it and removes the worktree at merge |
 | 2026-12-02 | Today's sign-in key code reports success together with a bad answer when its work memory is too small, and accepts an issuer address with an empty label (found by the implementer of `lib/fmt/keyset`) | Carried over unchanged, as every known defect of the old code; listed for `port.md` |
+
+## Corrections waiting for the next design pass
+
+Found by implementers on 2026-12-02; none changes merged code. The host designer applies them in its next pass.
+
+- `host.md` 4.7: the fenced block of `declare.h` leaves out the include guard, the includes and
+  `enum { DECLARE_READ_ONLY = 1, DECLARE_DESTRUCTIVE = 2, DECLARE_IDEMPOTENT = 4 }`, which the prose names; the merged
+  header has them (T542). The block should hold the whole header, as every other block does.
+- `host.md` 3.4: today's largest tool title is 46 bytes, not 35 (cap 128); the reason given for `ENDPOINTS_LIST_MAX`
+  still speaks of a 131,072-byte body, which is 262,144 since the eighth pass.
+- `host.md` 11.5 says Front's table declares "old names", but no row type exists for them; old tool names already
+  reach clients through the action's `tool` field (T542). Remove the sentence or add the row.
+- `host.md` 4.7: a `declare.row` tail cannot reach 32,768 bytes within its field caps, so the limit is a compile-time
+  assertion in the merged code, not a result code.
+- `host.md` 4.10: a call to a server without families is `MCPWRAP_FAILED` (the reply names only a family and an
+  action); `mcpserve` always builds families, so the case is unreachable in the application. The answer pass needs
+  its own arena: a client id with escaped control characters makes the rebuilt request longer than the client's.
+  At the 1 MiB arena this cannot fail; the section should state the bound (T539).
