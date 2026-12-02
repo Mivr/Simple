@@ -1,4 +1,5 @@
 #include <stdbool.h>
+#include <stdio.h>
 #include <string.h>
 
 #include "ctest/ctest.h"
@@ -240,6 +241,27 @@ static void t_hex_needs_10_digits_and_decimal_12(ctest_t *test) {
     CHECK(test, state_is(CRED_PLAIN_GIVEN));
 }
 
+static cred_rc read_session(const char *message) {
+    int written = snprintf(g_body, sizeof g_body, "{\"data\":{\"session_id\":\"%s\"},\"error_message\":\"%s\"}",
+                           "FakeTok3n-not-real-0000-abcdefghijklmnop", message);
+    credfx_clear(&g_rules);
+    credfx_text(&g_rules, CRED_TAKEN, "data.session_id");
+    add_plain(CRED_PLAIN_TEXT, TEXT_MOST, "error_message");
+    return cred_capture(credfx_str(&g_rules), (core_str_t){g_body, written > 0 ? (size_t)written : 0}, &g_captured);
+}
+
+static bool message_is(uint8_t state, const char *text) {
+    return g_captured.count == 1 && g_captured.plain_count == 1 && g_captured.plain_state[0] == state &&
+           core_str_eq(g_captured.plain_text[0], view(text));
+}
+
+static void t_piece_of_a_secret_is_refused(ctest_t *test) {
+    CHECK(test, read_session("-not-real-") == CRED_OK);
+    CHECK(test, message_is(CRED_PLAIN_REFUSED, "") && g_captured.plain_text[0].ptr == NULL);
+    CHECK(test, read_session("not-rea") == CRED_OK);
+    CHECK(test, message_is(CRED_PLAIN_GIVEN, "not-rea"));
+}
+
 static void t_a_failed_secret_rule_still_reads_the_plain_fields(ctest_t *test) {
     CHECK(test, read_beside("tok", "{\"error\":\"no\",\"field\":\"denied\"}") == CRED_NOT_FOUND);
     CHECK(test, text_is(CRED_PLAIN_GIVEN, "denied"));
@@ -343,6 +365,7 @@ CTEST_SUITE("cred_plain", {"expires_in_is_read_as_number_and_as_string", t_expir
             {"a_plain_value_holding_the_secret_is_refused_from_8_bytes",
              t_a_plain_value_holding_the_secret_is_refused_from_8_bytes},
             {"hex_needs_10_digits_and_decimal_12", t_hex_needs_10_digits_and_decimal_12},
+            {"piece_of_a_secret_is_refused", t_piece_of_a_secret_is_refused},
             {"a_failed_secret_rule_still_reads_the_plain_fields", t_a_failed_secret_rule_still_reads_the_plain_fields},
             {"a_secret_seen_twice_still_refuses_both_values", t_a_secret_seen_twice_still_refuses_both_values},
             {"a_plain_path_reads_a_nested_key", t_a_plain_path_reads_a_nested_key},
