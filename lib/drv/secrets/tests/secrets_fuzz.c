@@ -1,0 +1,325 @@
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "lib/drv/secrets/secrets.h"
+#include "lib/drv/secrets/tests/secrets_fuzz_model.h"
+#include "lib/sim/simfs/simfs.h"
+
+enum {
+    NAMES_MAX = 64,
+    HOSTS_MAX = 160,
+    VARIANT_ROOM = CREDFILE_HOST_MAX + 8,
+    PAIR_NAMES = 10,
+    PAIR_HOSTS = 16,
+    OPS_MAX = 96,
+    DISK_FILES = 2,
+    DISK_DATA = 4 * (CREDFILE_BYTES + 64),
+    DISK_BYTES = DISK_FILES * 1024 + DISK_DATA,
+    WHY_BYTES = 8192,
+    OP_BYTES = 3,
+    VALUE_ROOM = SECRETS_VALUE_MAX + 200,
+    SEED_ROOM = CREDFILE_BYTES + 2048
+};
+
+typedef struct {
+    core_str_t names[NAMES_MAX];
+    size_t name_count;
+    core_str_t hosts[HOSTS_MAX];
+    size_t host_count;
+    char variants[HOSTS_MAX][VARIANT_ROOM];
+    size_t variant_count;
+} fuzz_pools;
+
+static const char file_name[] = "credentials";
+static const char *const fixed_names[] = {"", "A", "HOSTS", "hosts", "SECRET",
+                                          "N123456789012345678901234567890123456789012345678901234567890123"};
+static const char *const fixed_hosts[] = {"", "example.com", "a", "a\tb", "A.EXAMPLE", "a.example."};
+
+static secrets fuzz_store;
+static simfs_t fuzz_disk;
+static _Alignas(16) unsigned char disk_memory[DISK_BYTES];
+static char why_memory[WHY_BYTES];
+static fuzz_pools pools;
+static char value_room[VALUE_ROOM];
+static char seed_room[SEED_ROOM];
+static bool started;
+
+int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
+
+static bool inside_store(core_str_t view) {
+    uintptr_t start = (uintptr_t)view.ptr;
+    uintptr_t first = (uintptr_t)&fuzz_store;
+    return view.ptr != NULL && start >= first && start + view.len <= first + sizeof fuzz_store;
+}
+
+static bool same(core_str_t got, core_str_t want) {
+    if (want.ptr == NULL) {
+        return got.ptr == NULL && got.len == 0;
+    }
+    return inside_store(got) && got.len == want.len && memcmp(got.ptr, want.ptr, want.len) == 0;
+}
+
+static bool store_zero(void) {
+    const unsigned char *bytes = (const unsigned char *)&fuzz_store;
+    for (size_t index = 0; index < sizeof fuzz_store; index++) {
+        if (bytes[index] != 0) {
+            return false;
+        }
+    }
+    return true;
+}
+
+static bool zero_from(const void *memory, size_t from, size_t bytes) {
+    const unsigned char *cursor = memory;
+    for (size_t index = from; index < bytes; index++) {
+        if (cursor[index] != 0) {
+            return false;
+        }
+    }
+    return true;
+}
+
+static void add_name(core_str_t name) {
+    if (pools.name_count < NAMES_MAX) {
+        pools.names[pools.name_count++] = name;
+    }
+}
+
+static void add_host(core_str_t host) {
+    if (pools.host_count < HOSTS_MAX) {
+        pools.hosts[pools.host_count++] = host;
+    }
+}
+
+static void add_variant(core_str_t lead, core_str_t host, core_str_t tail) {
+    char *room;
+    if (pools.variant_count >= HOSTS_MAX || lead.len + host.len + tail.len > VARIANT_ROOM) {
+        return;
+    }
+    room = pools.variants[pools.variant_count++];
+    memcpy(room, lead.ptr, lead.len);
+    memcpy(room + lead.len, host.ptr, host.len);
+    memcpy(room + lead.len + host.len, tail.ptr, tail.len);
+    add_host((core_str_t){room, lead.len + host.len + tail.len});
+}
+
+static void add_upper(core_str_t host) {
+    char *room;
+    if (pools.variant_count >= HOSTS_MAX || host.len > VARIANT_ROOM) {
+        return;
+    }
+    room = pools.variants[pools.variant_count++];
+    for (size_t index = 0; index < host.len; index++) {
+        char byte = host.ptr[index];
+        room[index] = byte >= 'a' && byte <= 'z' ? (char)(byte - 32) : byte;
+    }
+    add_host((core_str_t){room, host.len});
+}
+
+static void add_host_and_variants(core_str_t host) {
+    core_str_t empty = {"", 0};
+    add_host(host);
+    add_upper(host);
+    add_variant(empty, host, core_str_from_cstr("."));
+    add_variant(empty, host, core_str_from_cstr(":443"));
+    add_variant(core_str_from_cstr("x."), host, empty);
+    add_variant(empty, (core_str_t){host.ptr, host.len - 1u}, empty);
+}
+
+static void add_hosts_of(core_str_t hosts) {
+    size_t start = 0;
+    for (size_t index = 0; index <= hosts.len; index++) {
+        if (index < hosts.len && hosts.ptr[index] != ',') {
+            continue;
+        }
+        if (index > start) {
+            add_host_and_variants((core_str_t){hosts.ptr + start, index - start});
+        }
+        start = index + 1u;
+    }
+}
+
+static void build_pools(void) {
+    memset(&pools, 0, sizeof pools);
+    for (size_t index = 0; index < sizeof fixed_names / sizeof fixed_names[0]; index++) {
+        add_name(core_str_from_cstr(fixed_names[index]));
+    }
+    for (size_t index = 0; index < sizeof fixed_hosts / sizeof fixed_hosts[0]; index++) {
+        add_host(core_str_from_cstr(fixed_hosts[index]));
+    }
+    for (size_t index = 0; index < model_view()->count; index++) {
+        core_str_t key = model_view()->lines[index].key;
+        add_name(key);
+        if (model_is_host_line(key)) {
+            add_name((core_str_t){key.ptr, key.len - MODEL_SUFFIX_BYTES});
+            add_hosts_of(model_view()->lines[index].value);
+        }
+    }
+}
+
+static void check_pair(core_str_t name, core_str_t host) {
+    fuzz_require(same(secrets_for_host(&fuzz_store, name, host), model_for_host(name, host)));
+    fuzz_require(same(secrets_taken(&fuzz_store, name, host), model_taken(name, host)));
+}
+
+static void check_pairs(void) {
+    for (size_t name = 0; name < pools.name_count && name < PAIR_NAMES; name++) {
+        fuzz_require(same(secrets_local(&fuzz_store, pools.names[name]), model_local(pools.names[name])));
+        for (size_t host = 0; host < pools.host_count && host < PAIR_HOSTS; host++) {
+            check_pair(pools.names[name], pools.hosts[host]);
+        }
+    }
+}
+
+static bool why_well_formed(core_str_t why, secrets_rc result) {
+    static const char refused[] = "the credentials file ";
+    static const char unreadable[] = "cannot read the credentials file";
+    static const char named[] = "the secret ";
+    if (result != SECRETS_OK) {
+        return core_str_starts_with(why, core_str_from_cstr(refused)) || core_str_eq(why, core_str_from_cstr(unreadable));
+    }
+    return why.len == 0 || (core_str_starts_with(why, core_str_from_cstr(named)) && why.ptr[why.len - 1u] == '\n');
+}
+
+static void load_and_check(core_str_t file) {
+    core_buf_t why;
+    ports_kfs_t dir = simfs_port(&fuzz_disk);
+    secrets_rc result;
+    fuzz_require(core_buf_init(&why, why_memory, sizeof why_memory));
+    fuzz_require(dir.ops->replace(dir.ctx, core_str_from_cstr(file_name), file.ptr, file.len, 0600) == PORTS_KFS_OK);
+    result = secrets_load(&fuzz_store, dir, core_str_from_cstr(file_name), &why);
+    model_clear();
+    fuzz_require(why_well_formed(core_buf_str(&why), result) && !core_buf_overflow(&why));
+    if (result != SECRETS_OK) {
+        fuzz_require(result == SECRETS_E_FILE && store_zero());
+    } else {
+        model_parse(file);
+        fuzz_require(fuzz_store.index.count == model_view()->count && zero_from(fuzz_store.bytes, file.len, CREDFILE_BYTES));
+        fuzz_require(zero_from(fuzz_store.slots, 0, sizeof fuzz_store.slots));
+    }
+    build_pools();
+}
+
+static core_str_t value_of(const unsigned char *operation) {
+    size_t len = ((size_t)operation[1] * 131u + (size_t)operation[2] * 7u) % (SECRETS_VALUE_MAX + 104u);
+    size_t offset = operation[0] % 64u;
+    return (core_str_t){value_room + offset, len};
+}
+
+static void check_take(core_str_t name, core_str_t host, core_str_t value) {
+    fuzz_require(secrets_take(&fuzz_store, name, host, value) == model_take(name, host, value));
+    check_pair(name, host);
+}
+
+static void check_take_from_store(core_str_t name, core_str_t host) {
+    core_str_t inside = secrets_taken(&fuzz_store, name, host);
+    inside = inside.len > 0 ? inside : secrets_local(&fuzz_store, name);
+    inside = inside.len > 0 ? inside : secrets_for_host(&fuzz_store, name, host);
+    if (inside.len > 0) {
+        fuzz_require(secrets_take(&fuzz_store, name, host, inside) == SECRETS_E_ARG);
+    }
+    check_pair(name, host);
+}
+
+static void forget_and_check(void) {
+    secrets_forget(&fuzz_store);
+    fuzz_require(store_zero());
+    model_clear();
+}
+
+static void run_operation(core_str_t file, const unsigned char *operation) {
+    core_str_t name = pools.names[operation[1] % pools.name_count];
+    core_str_t host = pools.hosts[operation[2] % pools.host_count];
+    switch (operation[0] % 8u) {
+    case 0:
+    case 1:
+        check_pair(name, host);
+        break;
+    case 2:
+        fuzz_require(same(secrets_local(&fuzz_store, name), model_local(name)));
+        break;
+    case 3:
+    case 4:
+        check_take(name, host, value_of(operation));
+        break;
+    case 5:
+        check_take_from_store(name, host);
+        break;
+    case 6:
+        forget_and_check();
+        break;
+    default:
+        load_and_check(file);
+    }
+}
+
+static void run_case(const unsigned char *data, size_t size) {
+    size_t declared = size < 2 ? 0 : (size_t)data[0] | (size_t)data[1] << 8;
+    size_t left = size < 2 ? 0 : size - 2u;
+    size_t file_len = declared < left ? declared : left;
+    core_str_t file = {size < 2 ? NULL : (const char *)data + 2, file_len};
+    const unsigned char *operations = size < 2 ? NULL : data + 2 + file_len;
+    size_t count = (left - file_len) / OP_BYTES;
+    load_and_check(file);
+    check_pairs();
+    for (size_t index = 0; index < count && index < OPS_MAX; index++) {
+        run_operation(file, operations + index * OP_BYTES);
+    }
+    forget_and_check();
+}
+
+static size_t seed_with_script(const char *text, size_t len) {
+    size_t used = 2u + len;
+    seed_room[0] = (char)(len & 0xFFu);
+    seed_room[1] = (char)(len >> 8);
+    memcpy(seed_room + 2, text, len);
+    for (size_t step = 0; step < 300u && used + OP_BYTES <= SEED_ROOM; step++) {
+        seed_room[used++] = (char)(step % 7u + (step % 3u == 0 ? 3u : 0u));
+        seed_room[used++] = (char)(step * 7u);
+        seed_room[used++] = (char)(step * 13u + 1u);
+    }
+    return used;
+}
+
+static void run_seed_text(const char *text) {
+    size_t used = seed_with_script(text, strlen(text));
+    run_case((const unsigned char *)seed_room, used);
+}
+
+static void run_big_seeds(void) {
+    static char big[CREDFILE_BYTES + 1];
+    memset(big, '#', sizeof big);
+    memcpy(big, "BIG=fake-big-value\nBIG_HOSTS=big.example\n", 40);
+    big[40] = '\n';
+    run_case((const unsigned char *)seed_room, seed_with_script(big, CREDFILE_BYTES));
+    run_case((const unsigned char *)seed_room, seed_with_script(big, CREDFILE_BYTES + 1u));
+}
+
+static void start_once(void) {
+    static const char *const seeds[] = {
+        "ALPHA=fake-alpha-1\nALPHA_HOSTS=api.example.com,b.example\nLOCAL=fake-local\nPIN=4711\nPIN_HOSTS=pos.example\n",
+        "B_HOSTS=b.example\nB=fake-b\nC=fake-c\nC_HOSTS=xn--bcher-kva.example,a.b,9.9.9.9,c-d.example\n",
+        "T=fake\nT_HOSTS=a.example,b.example,c.example,d.example,e.example\n",
+        "X_HOSTS=a.example\n", "A=1\r\n", "A=fake\nA=again\n", "T=fake\nT_HOSTS=API.example.com:443\n", "", "#\n\n",
+    };
+    for (size_t index = 0; index < VALUE_ROOM; index++) {
+        value_room[index] = (char)('!' + index % 94u);
+    }
+    fuzz_require(simfs_init(&fuzz_disk, disk_memory, sizeof disk_memory, DISK_FILES, DISK_DATA));
+    for (size_t index = 0; index < sizeof seeds / sizeof seeds[0]; index++) {
+        run_seed_text(seeds[index]);
+    }
+    run_big_seeds();
+    started = true;
+}
+
+int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
+    if (!started) {
+        start_once();
+    }
+    run_case(data, size);
+    return 0;
+}
