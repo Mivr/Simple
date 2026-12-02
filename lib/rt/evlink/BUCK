@@ -1,0 +1,77 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "evlink",
+    srcs = [
+        "src/evlink_adopt.c",
+        "src/evlink_body.c",
+        "src/evlink_bytes.c",
+        "src/evlink_cursor.c",
+        "src/evlink_decl.c",
+        "src/evlink_identity.c",
+        "src/evlink_import.c",
+        "src/evlink_links.c",
+        "src/evlink_model.c",
+        "src/evlink_open.c",
+        "src/evlink_routes.c",
+    ],
+    headers = [
+        "evlink.h",
+        "src/evlink_internal.h",
+    ],
+    deps = ["//lib/rt/evcat:evcat"],
+    exported_deps = [
+        "//lib/rt/evdecl:evdecl",
+        "//lib/rt/evplan:evplan",
+        "//lib/rt/rawfile:rawfile",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "link_kit",
+    srcs = [
+        "tests/link_apps.c",
+        "tests/link_group.c",
+        "tests/link_kit.c",
+        "tests/link_wide.c",
+    ],
+    headers = [
+        "tests/link_apps.h",
+        "tests/link_kit.h",
+    ],
+    deps = [],
+    exported_deps = [
+        ":evlink",
+        "//lib/base/core:core",
+        "//lib/base/ports:ports",
+        "//lib/rt/evcat:evcat",
+        "//lib/rt/evdecl:evdecl",
+        "//lib/rt/evplan:evplan",
+        "//lib/rt/rawfile:rawfile",
+        "//lib/sim/simfs:simfs",
+        "//lib/sim/simrng:simrng",
+    ],
+)
+
+_TEST_DEPS = [":evlink", ":link_kit"]
+
+c_test(name = "evlink_body_test", srcs = ["tests/evlink_body_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "evlink_identity_test", srcs = ["tests/evlink_identity_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "evlink_begin_test", srcs = ["tests/evlink_begin_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "evlink_import_test", srcs = ["tests/evlink_import_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "evlink_outlets_test", srcs = ["tests/evlink_outlets_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "evlink_cursor_test", srcs = ["tests/evlink_cursor_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "evlink_model_test", srcs = ["tests/evlink_model_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "evlink_crash_test", srcs = ["tests/evlink_crash_test.c"], deps = _TEST_DEPS)
+
+c_fuzz(name = "evlink_open_fuzz", srcs = ["tests/evlink_open_fuzz.c"], deps = _TEST_DEPS)
+
+c_fuzz(name = "evlink_model_fuzz", srcs = ["tests/evlink_model_fuzz.c"], deps = _TEST_DEPS)
