@@ -1,0 +1,94 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "evreplay",
+    srcs = [
+        "src/evreplay_fold.c",
+        "src/evreplay_link.c",
+        "src/evreplay_query.c",
+        "src/evreplay_report.c",
+        "src/evreplay_run.c",
+        "src/evreplay_step.c",
+        "src/evreplay_walk.c",
+    ],
+    headers = [
+        "evreplay.h",
+        "src/evreplay_internal.h",
+    ],
+    deps = ["//lib/rt/evcat:evcat"],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/base/ports:ports",
+        "//lib/rt/evdecl:evdecl",
+        "//lib/rt/evlink:evlink",
+        "//lib/rt/evplan:evplan",
+        "//lib/rt/evstep:evstep",
+        "//lib/rt/evwire:evwire",
+        "//lib/rt/rawfile:rawfile",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "replay_kit",
+    srcs = [
+        "tests/replay_app.c",
+        "tests/replay_check.c",
+        "tests/replay_conv.c",
+        "tests/replay_flip.c",
+        "tests/replay_files.c",
+        "tests/replay_host.c",
+        "tests/replay_host_run.c",
+        "tests/replay_modules.c",
+    ],
+    headers = [
+        "tests/replay_app.h",
+        "tests/replay_flip.h",
+        "tests/replay_host.h",
+        "tests/replay_kit.h",
+    ],
+    deps = [],
+    exported_deps = [
+        ":evreplay",
+        "//lib/base/core:core",
+        "//lib/base/ports:ports",
+        "//lib/rt/evcontract:evcontract",
+        "//lib/rt/evdecl:evdecl",
+        "//lib/rt/evlink:evlink",
+        "//lib/rt/evplan:evplan",
+        "//lib/rt/evstep:evstep",
+        "//lib/rt/rawfile:rawfile",
+        "//lib/sim/simfs:simfs",
+        "//lib/sim/simrng:simrng",
+    ],
+)
+
+_TEST_DEPS = [":evreplay", ":replay_kit"]
+
+c_test(name = "evreplay_run_test", srcs = ["tests/evreplay_run_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "evreplay_results_test", srcs = ["tests/evreplay_results_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "evreplay_diff_test", srcs = ["tests/evreplay_diff_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "evreplay_steps_test", srcs = ["tests/evreplay_steps_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "evreplay_link_test", srcs = ["tests/evreplay_link_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "evreplay_import_test", srcs = ["tests/evreplay_import_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "evreplay_file_test", srcs = ["tests/evreplay_file_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "evreplay_flip_raw_0_1_test", srcs = ["tests/evreplay_flip_raw_0_1_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "evreplay_flip_raw_2_3_test", srcs = ["tests/evreplay_flip_raw_2_3_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "evreplay_flip_raw_4_5_test", srcs = ["tests/evreplay_flip_raw_4_5_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "evreplay_flip_raw_6_7_test", srcs = ["tests/evreplay_flip_raw_6_7_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "evreplay_flip_sealed_0_3_test", srcs = ["tests/evreplay_flip_sealed_0_3_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "evreplay_flip_sealed_4_7_test", srcs = ["tests/evreplay_flip_sealed_4_7_test.c"], deps = _TEST_DEPS)
+
+c_fuzz(name = "evreplay_replay_fuzz", srcs = ["tests/evreplay_replay_fuzz.c"], deps = _TEST_DEPS)
