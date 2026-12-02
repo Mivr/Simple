@@ -1,0 +1,58 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "keyset",
+    srcs = glob(["src/*.c"]),
+    headers = ["keyset.h"],
+    deps = [
+        "//lib/fmt/claims:claims",
+        "//lib/fmt/jpull:jpull",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/io/rs256:rs256",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "testkit",
+    srcs = [],
+    headers = ["tests/keyset_fixture.h"],
+    deps = [],
+    exported_deps = [":keyset"],
+)
+
+_FIXTURE = ["tests/keyset_fixture.c", "tests/keyset_moduli.c", "tests/keyset_seeds.c"]
+
+_DEPS = [":keyset", ":testkit"]
+
+c_test(name = "keyset_doc_test", srcs = ["tests/keyset_doc_test.c"] + _FIXTURE, deps = _DEPS)
+
+c_test(name = "keyset_skip_test", srcs = ["tests/keyset_skip_test.c"] + _FIXTURE, deps = _DEPS)
+
+c_test(name = "keyset_host_test", srcs = ["tests/keyset_host_test.c"] + _FIXTURE, deps = _DEPS)
+
+c_test(name = "keyset_build_test", srcs = ["tests/keyset_build_test.c"], deps = _DEPS)
+
+c_test(name = "keyset_parse_test", srcs = ["tests/keyset_parse_test.c"] + _FIXTURE, deps = _DEPS)
+
+c_test(name = "keyset_record_lock_test", srcs = ["tests/keyset_record_lock_test.c"], deps = [":keyset"])
+
+c_test(
+    name = "keyset_differential_test",
+    srcs = ["tests/keyset_differential_test.c"] + _FIXTURE,
+    deps = _DEPS + ["//systems/club/access/keywire:keywire"],
+)
+
+c_fuzz(
+    name = "keyset_fuzz",
+    srcs = ["tests/keyset_fuzz.c", "tests/keyset_fuzz_input.c"] + _FIXTURE,
+    deps = _DEPS,
+)
+
+c_fuzz(
+    name = "keyset_differential_fuzz",
+    srcs = ["tests/keyset_differential_fuzz.c", "tests/keyset_fuzz_input.c"] + _FIXTURE,
+    deps = _DEPS + ["//systems/club/access/keywire:keywire"],
+)
