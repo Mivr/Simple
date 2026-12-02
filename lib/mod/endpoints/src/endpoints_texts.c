@@ -2,19 +2,19 @@
 
 #include "lib/mod/endpoints/src/endpoints_internal.h"
 
-static void shift_run(endpoints_menu *menu, uint8_t row_kind, uint16_t slot, uint32_t end, uint32_t bytes) {
+static void shift_run(endpoints_menu *menu, uint8_t row_kind, uint16_t slot, endpoints_cut cut) {
     endpoints_run run;
     endpoints_run_get(menu, row_kind, slot, &run);
     for (uint8_t index = 0; index < run.count; index++) {
-        if (run.spans[index].bytes > 0 && run.spans[index].start >= end) run.spans[index].start -= bytes;
+        if (run.spans[index].bytes > 0 && run.spans[index].start >= cut.end) run.spans[index].start -= cut.bytes;
     }
     endpoints_run_put(menu, row_kind, slot, &run);
 }
 
-static void shift_spans(endpoints_menu *menu, uint32_t end, uint32_t bytes) {
+static void shift_spans(endpoints_menu *menu, endpoints_cut cut) {
     for (uint8_t row_kind = DECLARE_TOOL; row_kind <= DECLARE_SERVER; row_kind++) {
         uint16_t cap = endpoints_slot_cap(row_kind);
-        for (uint16_t slot = 0; slot < cap; slot++) shift_run(menu, row_kind, slot, end, bytes);
+        for (uint16_t slot = 0; slot < cap; slot++) shift_run(menu, row_kind, slot, cut);
     }
 }
 
@@ -32,7 +32,7 @@ void endpoints_texts_remove(endpoints_state *state, uint8_t row_kind, uint16_t s
     memmove(texts->bytes + start, texts->bytes + start + bytes, texts->used - start - bytes);
     memset(texts->bytes + texts->used - bytes, 0, bytes);
     texts->used -= bytes;
-    shift_spans(&state->menu, start + bytes, bytes);
+    shift_spans(&state->menu, (endpoints_cut){.end = start + bytes, .bytes = bytes});
 }
 
 void endpoints_texts_append(endpoints_state *state, const endpoints_decision *decision) {

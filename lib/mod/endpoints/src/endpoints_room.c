@@ -1,8 +1,8 @@
 #include "lib/mod/endpoints/src/endpoints_internal.h"
 
-static uint32_t view_bytes(const declare_view *view, uint8_t count, uint8_t first) {
+static uint32_t view_bytes(const declare_view *declared, uint8_t count, uint8_t first) {
     uint64_t total = 0;
-    for (uint8_t index = first; index < count && index < ENDPOINTS_SPANS; index++) total += view->texts[index].len;
+    for (uint8_t index = first; index < count && index < ENDPOINTS_SPANS; index++) total += declared->texts[index].len;
     return total > UINT32_MAX ? UINT32_MAX : (uint32_t)total;
 }
 
@@ -58,7 +58,7 @@ static bool path_valid(core_str_t path) {
     return true;
 }
 
-bool endpoints_endpoint_valid(const declare_view *view) {
-    if (view->verbs == 0 || (view->verbs & ~ENDPOINTS_VERB_BITS) != 0) return false;
-    return view->serve == ENDPOINTS_SERVE_MCP && path_valid(view->texts[0]);
+bool endpoints_endpoint_valid(const declare_view *declared) {
+    if (declared->verbs == 0 || (declared->verbs & ~ENDPOINTS_VERB_BITS) != 0) return false;
+    return declared->serve == ENDPOINTS_SERVE_MCP && path_valid(declared->texts[0]);
 }

@@ -12,6 +12,11 @@ enum { ENDPOINTS_SPANS = 5, ENDPOINTS_NO_SLOT = 0xFFFF, ENDPOINTS_VERB_BITS = 0x
 enum { ENDPOINTS_PATH_LOWEST = 0x21, ENDPOINTS_PATH_HIGHEST = 0x7E };
 
 typedef struct {
+    uint32_t end;
+    uint32_t bytes;
+} endpoints_cut;
+
+typedef struct {
     endpoints_text spans[ENDPOINTS_SPANS];
     uint8_t count;
     uint8_t reserved[7];
@@ -32,7 +37,7 @@ uint16_t endpoints_slot_find(const endpoints_state *state, const declare_row *ro
 bool endpoints_name_taken(const endpoints_state *state, const endpoints_decision *decision);
 bool endpoints_room(const endpoints_state *state, endpoints_decision *decision);
 uint32_t endpoints_list_share(uint8_t row_kind, const endpoints_run *run);
-bool endpoints_endpoint_valid(const declare_view *view);
+bool endpoints_endpoint_valid(const declare_view *declared);
 void endpoints_texts_remove(endpoints_state *state, uint8_t row_kind, uint16_t slot);
 void endpoints_texts_append(endpoints_state *state, const endpoints_decision *decision);
 void endpoints_fields_set(endpoints_state *state, const endpoints_decision *decision);

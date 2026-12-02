@@ -56,3 +56,5 @@ c_test(name = "endpoints_readers_test", srcs = ["tests/endpoints_readers_test.c"
 c_test(name = "endpoints_stored_test", srcs = ["tests/endpoints_stored_test.c"], deps = _DEPS)
 
 c_test(name = "endpoints_agree_test", srcs = ["tests/endpoints_agree_test.c"], deps = _DEPS)
+
+c_fuzz(name = "endpoints_fuzz", srcs = ["tests/endpoints_fuzz.c"], deps = _DEPS)

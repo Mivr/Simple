@@ -204,14 +204,18 @@ static uint8_t judge_table(model_case *current) {
     return ENDPOINTS_ACCEPTED;
 }
 
+static bool front_kind_elsewhere(const declare_row *row) {
+    bool own = row->address.system == model_table.own.system && row->address.slot == model_table.own.slot;
+    return row->row_kind != DECLARE_TOOL && !own;
+}
+
 static uint8_t judge(model_case *current, uint32_t tail_bytes) {
     const declare_row *row = &current->record->row;
     unsigned char hash[DECLARE_HASH_BYTES];
     if (row->wire_bytes > tail_bytes) return ENDPOINTS_MALFORMED;
     declare_wire_hash(current->record->wire, row->wire_bytes, hash);
     if (memcmp(hash, row->hash, sizeof hash) != 0) return ENDPOINTS_MALFORMED;
-    if (row->row_kind != DECLARE_TOOL && (row->address.system != model_table.own.system || row->address.slot != model_table.own.slot))
-        return ENDPOINTS_NOT_FRONT;
+    if (front_kind_elsewhere(row)) return ENDPOINTS_NOT_FRONT;
     if (row->row_kind == DECLARE_SERVER && row->row != 0) return ENDPOINTS_SECOND_SERVER;
     if (!declare_wire_read(current->record->wire, row->wire_bytes, row->row_kind, &current->view)) return ENDPOINTS_MALFORMED;
     current->retired = row->row_kind != DECLARE_ENDPOINT && current->view.texts[row->row_kind == DECLARE_ACTION ? 1 : 0].len == 0;
