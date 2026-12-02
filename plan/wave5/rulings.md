@@ -292,3 +292,37 @@ today's answers, and "same answers as the old code" is the proof this wave rests
 | Link-time optimisation stays off for `lib/rt` and for modules | Accepted and recorded in `decisions.md` |
 | Snapshots | Decided after the refold cost is measured in the phase 1 exit check |
 | Not asking for `-fno-strict-aliasing` (R13) and not poisoning the area for the address sanitizer (R14) | Accepted: no code reads byte storage through a typed pointer any more, and the area is zeroed in both modes |
+
+## M. The second runtime review (`review-runtime-2.md`: 3 blockers, 5 major, 5 minor)
+
+All 23 first findings are fixed. The new findings are ruled as follows; where nothing more is said, the
+finding's "Change" text is the ruling.
+
+1. **A COMMIT cannot be forged from a payload (finding 1).** The file header holds a random 64-bit value
+   written at creation, and every COMMIT carries it. The tail scan counts only frames that carry the file's
+   value. The value never appears in an event.
+2. **A redelivered effect request is never performed (finding 2).** Delivery carries a flag that says "again".
+   A driver that receives an effect request again pushes that effect's unknown-outcome result instead of
+   acting. Only replies and other harmless outlets may be acted on again. An exit test with a counting fake
+   driver proves that no effect is seen twice across a crash after delivery.
+3. **Ranges protect new input, not memory (finding 3). This replaces the last sentence of ruling B2.**
+   - A value used as an index, a size or a count in a fold or a handler is bounds-checked in code. The fuzz
+     targets feed out-of-range fixed parts to folds as well as to handlers.
+   - Each field's range is recorded in its lock line, outside the hash. The lock-growth check allows a range
+     only to widen. Tightening a range needs a new entry.
+   - The converter runs the value check on every record it writes.
+4. **A crash in simulation must behave like a dead process (finding 4).** The simulated file system gains a
+   fault after which every call fails until it is revived. It is a task of its own in `lib/sim/simfs` and may
+   break no existing test. The crash tests of the raw event file and of the exit check are rewritten on it:
+   crash, revive, reopen.
+5. **Imports (finding 5).** A conversion in progress is marked in the file, and a file with an unfinished
+   import cannot be opened by a host. Nothing of an imported range is ever redelivered.
+6. **Free space (finding 6).** No step starts, from any source, while free space is below the floor plus one
+   group plus slack; pushes are refused at a higher mark so that queued inputs drain first. The open sequence
+   is exempt.
+7. **Input order (finding 7).** A system alternates between its link and its inbox. The rule is part of the
+   replay contract.
+8. **The exit assertions (finding 8)** count one answer per ask, matched by `cause`.
+9. **Findings 9 to 13** are adopted as proposed. The poison mark of a file whose sync and truncate both failed
+   is written to disk and checked at every open (finding 10). With the state check on, the seal of every record
+   of a step is verified again when the step ends (finding 11).
