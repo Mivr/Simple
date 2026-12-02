@@ -49,6 +49,7 @@ evlink_rc evlink_begin(evlink *links) {
     uint64_t end;
     evlink_rc result;
     if (links == NULL || links->args.replay) return EVLINK_ARG;
+    evlink_dropped_reset(links);
     if (links->import_state == EVLINK_IMPORT_BEGUN) return EVLINK_IMPORT;
     result = evlink_routes_dropped(links);
     if (result != EVLINK_OK) return result;

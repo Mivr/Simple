@@ -239,6 +239,44 @@ static void t_dropped_at_is_false_unless_the_last_begin_dropped(ctest_t *test) {
     expect_nothing_dropped(test);
 }
 
+static void t_dropped_at_survives_peeks_of_every_target(ctest_t *test) {
+    evlink_delivery delivery;
+    uint16_t target;
+    marked_file(test);
+    CHECK_EQ_U64(test, kit_emit(&g_host, ALPHA, ALPHA_MARK, 2), RAWFILE_OK);
+    CHECK_EQ_U64(test, begin_on(1, &pair_application), EVLINK_DROPPED);
+    for (target = 0; target < 2; target++) {
+        (void)evlink_peek(&g_host.links, target, &delivery);
+        evlink_take(&g_host.links, target);
+        (void)evlink_pending(&g_host.links, target);
+        (void)evlink_peek(&g_host.links, target, &delivery);
+        expect_dropped(test, 1, g_host.events[0].offset);
+    }
+}
+
+static void t_dropped_at_is_cleared_by_the_next_begin(ctest_t *test) {
+    marked_file(test);
+    CHECK_EQ_U64(test, kit_emit(&g_host, ALPHA, ALPHA_MARK, 1), RAWFILE_OK);
+    CHECK_EQ_U64(test, begin_on(1, &pair_application), EVLINK_DROPPED);
+    expect_dropped(test, 1, last_event_offset());
+    g_host.links.args.replay = true;
+    CHECK_EQ_U64(test, evlink_begin(&g_host.links), EVLINK_ARG);
+    expect_dropped(test, 1, last_event_offset());
+    g_host.links.args.replay = false;
+    CHECK_EQ_U64(test, kit_walk(&g_host, kit_plan(0, &pair_marked_application), false), EVLINK_OK);
+    CHECK_EQ_U64(test, evlink_begin(&g_host.links), EVLINK_OK);
+    expect_nothing_dropped(test);
+}
+
+static void t_dropped_at_answers_none_when_nothing_was_dropped(ctest_t *test) {
+    marked_file(test);
+    expect_nothing_dropped(test);
+    CHECK_EQ_U64(test, begin_on(1, &pair_application), EVLINK_OK);
+    expect_nothing_dropped(test);
+    CHECK_EQ_U64(test, g_host.links.dropped_offset, 0);
+    CHECK(test, !g_host.links.dropped);
+}
+
 CTEST_SUITE("evlink_dropped", {"removed_route_with_nothing_pending_opens", t_removed_route_with_nothing_pending_opens},
             {"one_pending_record_is_dropped_with_route_and_offset",
              t_one_pending_record_is_dropped_with_route_and_offset},
@@ -267,4 +305,7 @@ CTEST_SUITE("evlink_dropped", {"removed_route_with_nothing_pending_opens", t_rem
              t_the_largest_open_with_every_route_removed_finds_the_last_route},
             {"the_largest_open_all_removed_nothing_pending_opens",
              t_the_largest_open_all_removed_nothing_pending_opens},
-            {"dropped_at_is_false_unless_the_last_begin_dropped", t_dropped_at_is_false_unless_the_last_begin_dropped})
+            {"dropped_at_is_false_unless_the_last_begin_dropped", t_dropped_at_is_false_unless_the_last_begin_dropped},
+            {"dropped_at_survives_peeks_of_every_target", t_dropped_at_survives_peeks_of_every_target},
+            {"dropped_at_is_cleared_by_the_next_begin", t_dropped_at_is_cleared_by_the_next_begin},
+            {"dropped_at_answers_none_when_nothing_was_dropped", t_dropped_at_answers_none_when_nothing_was_dropped})

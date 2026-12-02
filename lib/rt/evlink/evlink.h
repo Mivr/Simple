@@ -69,6 +69,10 @@ typedef struct {
     evlink_target targets[EV_MAX_SYSTEMS];
     evlink_outlets latest[EV_MAX_SYSTEMS];
     evlink_outlets prior[EV_MAX_SYSTEMS];
+    uint64_t dropped_offset;
+    uint16_t dropped_route;
+    bool dropped;
+    uint8_t dropped_reserved[5];
 } evlink;
 
 typedef struct {

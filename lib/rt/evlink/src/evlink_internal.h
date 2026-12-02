@@ -118,6 +118,7 @@ void evlink_routes_forget(evlink *links);
 bool evlink_build_has(const evlink *links, const evlink_route *stored);
 void evlink_route_match(evlink *links, const evlink_route *stored);
 evlink_rc evlink_routes_dropped(evlink *links);
+void evlink_dropped_reset(evlink *links);
 evlink_rc evlink_routes_place(evlink *links, uint64_t end);
 void evlink_targets_place(evlink *links, uint64_t end);
 

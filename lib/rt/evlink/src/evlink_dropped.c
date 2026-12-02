@@ -5,28 +5,24 @@
 
 #include "lib/rt/evlink/src/evlink_internal.h"
 
-static void held_clear(evlink *links) {
+static void cursors_forget(evlink *links) {
     uint16_t target;
     for (target = 0; target < EV_MAX_SYSTEMS; target++) {
         memset(&links->targets[target].cursor, 0, sizeof links->targets[target].cursor);
     }
 }
 
-static void held_set(evlink *links, uint16_t route, uint64_t offset) {
-    rawfile_cursor *held;
-    held_clear(links);
-    held = &links->targets[0].cursor;
-    held->window_bytes = route;
-    held->window_at = offset;
+void evlink_dropped_reset(evlink *links) {
+    links->dropped_offset = 0;
+    links->dropped_route = 0;
+    links->dropped = false;
+    memset(links->dropped_reserved, 0, sizeof links->dropped_reserved);
 }
 
 bool evlink_dropped_at(const evlink *links, uint16_t *route, uint64_t *offset) {
-    const rawfile_cursor *held;
-    if (links == NULL || route == NULL || offset == NULL) return false;
-    held = &links->targets[0].cursor;
-    if (held->window != NULL || held->window_at == 0) return false;
-    *route = (uint16_t)held->window_bytes;
-    *offset = held->window_at;
+    if (links == NULL || route == NULL || offset == NULL || !links->dropped) return false;
+    *route = links->dropped_route;
+    *offset = links->dropped_offset;
     return true;
 }
 
@@ -64,7 +60,11 @@ static evlink_rc check_removed(evlink_pass *pass, const evlink_route *route) {
     start = links->targets[route->into].next;
     if (route->since > start) start = route->since;
     result = look(links, route, start, &found);
-    if (result == EVLINK_DROPPED) held_set(links, pass->route_index, found);
+    if (result == EVLINK_DROPPED) {
+        links->dropped_route = pass->route_index;
+        links->dropped_offset = found;
+        links->dropped = true;
+    }
     return result;
 }
 
@@ -85,8 +85,7 @@ static evlink_rc walk_last_open(evlink *links) {
 
 evlink_rc evlink_routes_dropped(evlink *links) {
     evlink_rc result = EVLINK_OK;
-    held_clear(links);
     if (links->opened && links->opened_at < rawfile_synced_end(links->args.file)) result = walk_last_open(links);
-    if (result != EVLINK_DROPPED) held_clear(links);
+    cursors_forget(links);
     return result;
 }

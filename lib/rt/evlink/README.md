@@ -115,7 +115,7 @@ origin of every later RECEIVED) up to the synced end, and looks for an EVENT of 
 route's source system. If there is one, `evlink_begin` returns `EVLINK_DROPPED` and changes nothing else: `starts`,
 routes and targets stay as recovery left them, so a second call answers the same. `evlink_dropped_at(links, &route,
 &offset)` then gives the route's index in the last OPEN (0-based, in the order of the stored table) and the offset of
-the first such record; it is false after any `evlink_begin` that found nothing, for NULL pointers, and before the
+the first such record; it is false after any `evlink_begin` that found nothing (and stays true after a drop until the next `evlink_begin`), for NULL pointers, and before the
 first `evlink_begin`.
 
 - The rule judges each removed route alone: a new route of the same kinds into another target starts at the end of
@@ -128,9 +128,9 @@ first `evlink_begin`.
   against the build's system count before it indexes anything; a read failure is `EVLINK_IO` or `EVLINK_CORRUPT`.
 - An OPEN that lies at or past the synced end (a caller applied a record that the file does not hold) has no
   records after it to lose, so the search is skipped.
-- The header has no field for the result, so it is kept in the cursor cache of target 0 (window null, `window_bytes`
-  the route, `window_at` the offset); every call of `evlink_begin` clears the cursor caches first and a peek
-  re-creates its cursor, so the result lives until the next `evlink_begin` or `evlink_peek` of target 0.
+- The result lives in the handle's own fields `dropped_offset`, `dropped_route` and `dropped`, cleared at the start of
+  every `evlink_begin`; `evlink_dropped_at` answers from them until the next `evlink_begin`, whatever is peeked,
+  taken or read in between. The search clobbers the windows, so `evlink_begin` also forgets every cursor cache.
 - Replay mode is unchanged: `evlink_begin` is `EVLINK_ARG`, and the model routes of `evlink_apply` still come from
   the stored OPEN records, so `evreplay` agrees with the file as before.
 
