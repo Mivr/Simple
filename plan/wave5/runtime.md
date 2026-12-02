@@ -1157,14 +1157,16 @@ Revision 2 had a module `evbound` for the cascade graph. It needed the plan's ki
 `evplan` had nothing else to give it, so revision 3 folds it into `evplan` as two source files (`graph`, `bound`)
 behind the `evplan` header. The module list, the dependencies and the task list lose one module and one task.
 
-`evplan_build` runs `evwire_check`, then `evreach_check`, and findings 23 to 25 of section 7.1 after it has filled
-the tables, using the `bound` and `pending` fields of the plan's kind rows as its work space; in `EVWIRE_BENCH` mode
-only `EVWIRE_CYCLE` is checked. A finding is `EVPLAN_WIRING`, with the report filled as for `evwire_check`. Between
-the wiring checks and the filling of the tables it checks that no two state objects overlap (`EVPLAN_STATE_SHARED`,
-section 3.7); hosts, replays and benches report it as their wiring result (`EVHOST_WIRING`, `EVREPLAY_WIRING`,
-`EVTEST_WIRING`). `evplan_step_bound(plan, system, kind, routed)` is the static bound of a step of `system` started
-by `kind`, as a driver input or `rt.started` (`routed` false) or as a routed input (`routed` true), on a built plan;
-otherwise 0.
+`evplan_build` calls `evreach_check` only: the merged `evreach_check` runs `evwire_check` in the same mode first and
+returns its finding and report unchanged, so findings 1 to 22 run once (revision 5; calling both would run findings
+1 to 16 twice). It then runs its own rules (section 3.7: `state-shared` before the tables are filled; the three link
+rules after) and findings 23 to 25 of section 7.1 after it has filled the tables, using the `bound` and `pending`
+fields of the plan's kind rows as its work space; in `EVWIRE_BENCH` mode only `EVWIRE_CYCLE` is checked. A finding
+is `EVPLAN_WIRING`, with the report filled as for `evwire_check`; each own rule has its own result code. Hosts,
+replays and benches report every result other than `EVPLAN_OK`, `EVPLAN_ARG` and `EVPLAN_MEMORY` as their wiring
+result (`EVHOST_WIRING`, `EVREPLAY_WIRING`, `EVTEST_WIRING`). `evplan_step_bound(plan, system, kind, routed)` is the
+static bound of a step of `system` started by `kind`, as a driver input or `rt.started` (`routed` false) or as a
+routed input (`routed` true), on a built plan; otherwise 0.
 
 ### 3.7 `lib/rt/evplan/evplan.h`
 
@@ -1182,9 +1184,18 @@ otherwise 0.
 
 enum { EVPLAN_NONE = 0xFFFF };
 
-enum { EVPLAN_INPUT = 1, EVPLAN_ROUTED_IN = 2, EVPLAN_OUTLET = 4 };
+enum { EVPLAN_INPUT = 1, EVPLAN_ROUTED_IN = 2, EVPLAN_OUTLET = 4, EVPLAN_EMITTED = 8 };
 
-typedef enum { EVPLAN_OK = 0, EVPLAN_ARG, EVPLAN_MEMORY, EVPLAN_WIRING, EVPLAN_STATE_SHARED } evplan_rc;
+typedef enum {
+    EVPLAN_OK = 0,
+    EVPLAN_ARG,
+    EVPLAN_MEMORY,
+    EVPLAN_WIRING,
+    EVPLAN_STATE_SHARED,
+    EVPLAN_ROUTED_UNREAD,
+    EVPLAN_ROUTE_UNFED,
+    EVPLAN_FOREIGN_INPUT
+} evplan_rc;
 
 typedef struct {
     const ev_entry *entry;
@@ -1264,6 +1275,7 @@ typedef struct {
 
 bool evplan_need(const ev_application *application, evplan_counts *counts);
 evplan_rc evplan_build(evplan *plan, const evplan_args *args, evwire_report *report);
+const char *evplan_result_name(evplan_rc result);
 uint16_t evplan_system_count(const evplan *plan);
 const evplan_kind *evplan_kind_of(const evplan *plan, uint16_t system, uint16_t kind);
 const evplan_ref *evplan_ref_at(const evplan *plan, uint32_t index);
@@ -1283,9 +1295,11 @@ uint64_t evplan_step_bound(const evplan *plan, uint16_t system, uint16_t kind, b
 |---|---|
 | numbering | `system` is the index in `application->systems`. Instances are numbered across the system: subsystems in declaration order and their instances in order, then the system-scope instances. Selectors likewise: instance order, then selector order. These orders are part of the replay contract (decision 38) |
 | `evplan_need` | the table sizes the application needs: one kind row per entry of every catalog of every system (`rt`, subsystems, foreign), one reference per handler row, fold row and route target after relocation and binds, one instance per instance; false when the application fails the `EVWIRE_ARG` rules |
-| `evplan_build` | `EVPLAN_ARG` for NULL arguments or a table pointer that is NULL with a non-zero capacity; `EVPLAN_MEMORY` when a capacity is below `evplan_need`; `EVPLAN_WIRING` when `evwire_check` or `evreach_check` in `mode` finds anything (the report says what); `EVPLAN_STATE_SHARED` when two instances of the application, in one system or in two, have state objects that overlap (the rule `state-shared` below). Else it fills the tables, relocates every slot (section 6.1), points each instance's view at its reads, slots, system number and scope base, runs findings 23 to 25 (section 3.6; `EVPLAN_WIRING` again), copies every instance's `initial` into its state (zeroes the state when `initial` is NULL) and returns `EVPLAN_OK`. A failed build leaves the plan unusable: every accessor returns NULL, 0 or `EVPLAN_NONE` |
+| `evplan_build` | `EVPLAN_ARG` for NULL arguments or a table pointer that is NULL with a non-zero capacity; `EVPLAN_MEMORY` when a capacity is below `evplan_need`; `EVPLAN_WIRING` when `evreach_check` in `mode` (which runs `evwire_check` first) finds anything (the report says what); `EVPLAN_STATE_SHARED` when two instances of the application, in one system or in two, have state objects that overlap (the rule `state-shared` below). Else it fills the tables, relocates every slot (section 6.1), points each instance's view at its reads, slots, system number and scope base; in strict mode runs the link rules `routed-without-reader`, `route-without-source` and `foreign-input-without-route` in that order (below); runs findings 23 to 25 (section 3.6; `EVPLAN_WIRING` again), copies every instance's `initial` into its state (zeroes the state when `initial` is NULL) and returns `EVPLAN_OK`. A failed build leaves the plan unusable: every accessor returns NULL, 0 or `EVPLAN_NONE` |
 | state objects (`state-shared`, revision 5) | every instance's state object is its own: for any two instances of the application with `state_bytes > 0`, in one system or in two, the ranges `[state, state + state_bytes)` do not overlap. Compared as `uintptr_t` ranges (a start address alone would miss a partial overlap), pairwise in instance order, system by system: at most 16 × 108 instances, about 1.5 million comparisons at worst, once per build. Checked in both modes after both wiring checks pass and before any table or state is written. The report: `finding` `EVWIRE_OK`; `system`, `subsystem`, `instance` the later instance's place; `other` the earlier instance's number across its system; `kind` the earlier instance's system index (no kind applies); `bytes` the overlap in bytes. An instance with `state_bytes` 0 has no object and is skipped. The same `ev_instance` listed by two subsystems is caught too |
-| `evplan_kind_of` | NULL for a kind with no entry in that system. Its handler references (instance, row) are in instance order; its fold references (instance, selector, row) in selector order; its targets (route index) in route order; `flags` has `EVPLAN_INPUT` for a declared input or `rt.started`, `EVPLAN_ROUTED_IN` when some route delivers into it, `EVPLAN_OUTLET` for a declared outlet or `rt.step_refused` |
+| link rules (revision 5) | Strict mode only, like findings 21 and 22 (a bench holds one subsystem without its system's routes and inputs). Each closes a case findings 1 to 22 let through; each reports `finding` `EVWIRE_OK`, fields that do not apply `EVWIRE_NONE` or 0, and returns the first case in the walk order given. **`routed-without-reader`** (`EVPLAN_ROUTED_UNREAD`): a kind of S with `EVPLAN_ROUTED_IN` whose entry is not `EV_RECORDED_ONLY`, with no handler and no fold reference and no `EVPLAN_OUTLET`. A route out of S does not count, because a RECEIVED record is never routed on (6.4); finding 22 counts it, so a record routed into S and only "consumed" by a route out would be stored and never read (R2-13). Walk: systems, then kinds in kind-row order; report `system` S, `kind` the kind, `other` the first route delivering into it. **`route-without-source`** (`EVPLAN_ROUTE_UNFED`): a route whose `from_kind` has neither `EVPLAN_INPUT` nor `EVPLAN_EMITTED` in system `from`: nothing there stores it as an EVENT record (only an input or an emit does; a fold reads, and a RECEIVED record is not forwarded), so the route can never carry anything. Walk: routes in order; report `system` `from`, `kind` `from_kind`, `other` the route index. **`foreign-input-without-route`** (`EVPLAN_FOREIGN_INPUT`): an input of S whose kind is of scope 15 and has no target (no route from S of it). A foreign kind is another system's entry that S stores because it crosses a link (6.3); an input of it that never leaves S is either dead (nothing consumes it, or its entry is `EV_RECORDED_ONLY`, which finding 22 lets through) or S using another system's entry as its own, which belongs in S's own catalog or a library. Walk: systems, then inputs in order; report `system` S, `kind` the input kind, `other` the input index |
+| `evplan_result_name` | the stable name of a result: `ok`, `argument`, `memory`, `wiring`, `state-shared`, `routed-without-reader`, `route-without-source`, `foreign-input-without-route`; `unknown-result` otherwise; never NULL |
+| `evplan_kind_of` | NULL for a kind with no entry in that system. Its handler references (instance, row) are in instance order; its fold references (instance, selector, row) in selector order; its targets (route index) in route order; `flags` has `EVPLAN_INPUT` for a declared input or `rt.started`, `EVPLAN_ROUTED_IN` when some route delivers into it, `EVPLAN_OUTLET` for a declared outlet or `rt.step_refused`, `EVPLAN_EMITTED` when an emit row of an instance of the system has it as primary kind after relocation |
 | `evplan_instance_at` | the instance, with its view; the step engine sets the view's tail fields around each handler call |
 | `evplan_selector_named` | `<selector>` when that name is unique in the system, or `<subsystem>/<selector>` for a selector of a subsystem instance (two instances of one generic module carry the same selector name); `EVPLAN_NONE` when absent or ambiguous |
 | `evplan_state` | the selector's part of its instance's state object and its size |
@@ -2089,11 +2103,17 @@ evwire_finding evreach_check(const evwire_args *args, evwire_report *report);
 #endif
 ```
 
-`evreach_check` assumes an application that passed `evwire_check` in the same mode (it may then rely on resolved
-slots, valid catalogs and known kinds; on another application its result is unspecified but it reads nothing out
-of bounds) and runs findings 17 to 22 in order, returning the first, with `report` written as `evwire_check`
+`evreach_check` runs `evwire_check` in the same mode first and, when that returns a finding, returns the same
+finding with the same report and walks nothing (the merged implementation, T515b; revision 4 left this open). It
+then runs findings 17 to 22 in order, returning the first, with `report` written as `evwire_check`
 writes it. In `EVWIRE_BENCH` mode it skips the strict-only findings 21 and 22. It uses `evwire_kind_entry`,
-`evwire_instance` and `evwire_slot_kind`, and no memory beyond its own frame.
+`evwire_instance` and `evwire_slot_kind`, and no memory beyond its own frame. Its other choices, now the contract:
+a read resolves in the reader's own subsystem first, then among the system-scope selectors, and a system-scope
+reader resolves among the system-scope selectors only (reading a subsystem's selector is finding 18); finding 20
+names the end at fault in `system` (`from`, else `into`; `from` for equal ends and for a repeated route). Finding
+20's clauses on the kinds and the entry cannot fire through this header, because `evwire_check` has already
+passed findings 11, 12, 13 and 15 for every route in range; they are kept so that the check holds on its own if
+its internal functions are ever called without `evwire_check`, and no test is required to reach them.
 
 ## 4. How a module is written
 
@@ -3202,12 +3222,13 @@ not make an older file fail replay (R2-12).
 
 ### 6.5 System-scope selectors
 
-`ev_system.shared` lists instances of fold-only modules (`systems/<S>/shared/<module>`): no handler rows, no
-slots. Their selectors fold external kinds only (of any subsystem of S, of S's foreign catalog, or `rt`), and every
-module of every subsystem of S may read them. A read resolves in the reader's own subsystem first, then among the
-system-scope selectors. A copy of another system's state is such a selector over that system's external events as
-they arrive on a link (ruling F3). System-scope instances are numbered after all subsystem instances, and they do
-not count against the five subsystems or the twenty instances of a subsystem.
+`ev_system.shared` lists instances of fold-only modules (`systems/<S>/shared/<module>`): no handler rows, no slots.
+Their selectors fold external kinds only (of any subsystem of S, of S's foreign catalog, or `rt`), and every module
+of every subsystem of S may read them. A read resolves in the reader's own subsystem first, then among the
+system-scope selectors; a system-scope module reads system-scope selectors only. A copy of another system's state is
+such a selector over that system's external events as they arrive on a link (ruling F3). System-scope instances are
+numbered after all subsystem instances, and they do not count against the five subsystems or the twenty instances of
+a subsystem.
 
 ### 6.6 Constant selectors and initial content
 
@@ -3231,6 +3252,7 @@ object only with `memcpy` and `memset` (decision 12).
 | every instance has its own state object: no two state ranges of the application overlap, in one system or in two | `state-shared`, refused by `evplan_build` with `EVPLAN_STATE_SHARED` (3.7), not a wiring finding |
 | a module name belongs to one module object per system, across its subsystems and its system scope; the same generic module may have an instance in several subsystems (ruling S3) | `module-name-clash` |
 | routes: kinds external, one entry, no duplicate delivery | `route-malformed` |
+| a routed-in kind has a reader in its target; a route's kind is stored as an EVENT in its source; a foreign-kind input is routed out | `routed-without-reader`, `route-without-source`, `foreign-input-without-route` of `evplan_build` (3.7) |
 | reads: own subsystem or system scope | `read-outside-subsystem`, `selector-unknown` |
 
 ## 7. Interim checks
@@ -3240,7 +3262,7 @@ Python checks are the gate's G1, G3 and G4 judges in waiting, reading the same f
 
 | Check | Where it runs | Reads | Fails on |
 |---|---|---|---|
-| Wiring | `evplan_build` (which runs `evwire_check`, `evreach_check` and then the bound) inside `evhost_open`, `evreplay_run`, `evtest_open`; the c_test `apps/<app>/app/tests/<app>_wiring_test` of every application; fixtures in `lib/rt/evwire/tests`, `lib/rt/evreach/tests` and `lib/rt/evplan/tests` | the C declarations | every finding of 7.1 |
+| Wiring | `evplan_build` (which runs `evreach_check`, itself running `evwire_check` first, then its own rules and the bound) inside `evhost_open`, `evreplay_run`, `evtest_open`; the c_test `apps/<app>/app/tests/<app>_wiring_test` of every application; fixtures in `lib/rt/evwire/tests`, `lib/rt/evreach/tests` and `lib/rt/evplan/tests` | the C declarations | every finding of 7.1 and the own rules of `evplan_build` (3.7) |
 | Catalog lock | the c_test `<catalog dir>/tests/<name>_lock_test` of every catalog of every form; `tools/evlock.py lint`, `check`, `grows <base>` | the descriptor rows, the struct text, the lock files with their range lines, the lock files on the base commit | 7.3 |
 | Border | `tools/evborders.py` | `tools/evscopes.toml`, every `BUCK` under `systems/`, `apps/` and `lib/mod`, `lib/drv`, `lib/edge`, `lib/view`, `lib/rt`, the module sources | 7.4 |
 | States and seals unchanged by handlers | the step engine, with `check_states`, in every test and bench | the state objects; the records of the step | `EV_REFUSED_STATE_CHANGED`, `EV_REFUSED_SEAL_BROKEN` |
@@ -3253,8 +3275,9 @@ the Python checks compare with the base commit, so a lock edited to match a chan
 
 ### 7.1 The wiring check
 
-`evwire_check` returns the first of findings 1 to 16 in this order, `evreach_check` the first of 17 to 22 (section
-3.14), and `evplan_build` then checks 23 to 25 on the built plan (section 3.6). The names are those of revision 3;
+`evwire_check` returns the first of findings 1 to 16 in this order; `evreach_check` runs `evwire_check` first and
+then returns the first of 17 to 22 (section 3.14); `evplan_build` calls `evreach_check`, applies its own rules
+(3.7) and then checks 23 to 25 on the built plan (section 3.6). The names are those of revision 3;
 revision 5 adds finding 16, `module-name-clash` (ruling S3), as the last of `evwire_check`, and moves revision 4's
 findings 16 to 24 to 17 to 25.
 "Strict only" findings are skipped in `EVWIRE_BENCH`.
@@ -3278,20 +3301,23 @@ findings 16 to 24 to 17 to 25.
 | 15 | `EVWIRE_INTERNAL_CROSSES` | `internal-event-crosses-subsystem` | an instance of scope s handles, emits or folds an internal kind of scope t ≠ s (1 to 5); a system-scope selector folds an internal kind; a route names an internal kind |
 | 16 | `EVWIRE_MODULE_CLASH` | `module-name-clash` | two different `ev_module` objects with one name among the instances of one system, subsystem and system-scope instances together (ruling S3); `subsystem` and `instance` name the later instance, `other` the earlier one's number across the system (section 3.7). The same module object in several subsystems is not a clash; two instances with one module name in one subsystem or both at system scope are finding 4 |
 | 17 | `EVWIRE_UNKNOWN_SELECTOR` | `selector-unknown` | a read names no selector of its subsystem, of any subsystem, or of the system scope |
-| 18 | `EVWIRE_READ_OUTSIDE` | `read-outside-subsystem` | a read names a selector of another subsystem that is not system-scope |
+| 18 | `EVWIRE_READ_OUTSIDE` | `read-outside-subsystem` | a read names a selector of another subsystem that is not system-scope; a system-scope reader names a subsystem's selector (it may read system-scope selectors only) |
 | 19 | `EVWIRE_READ_SIZE` | `read-size` | a read's `bytes` differs from the selector's |
-| 20 | `EVWIRE_ROUTE` | `route-malformed` | `from` or `into` out of range or equal; `from_kind` not an external kind of `from` (subsystem or foreign); `into_kind` not an external kind of `into`; the kinds' entries and `entry` not one object; two routes with one `from`, `from_kind` and `to` |
+| 20 | `EVWIRE_ROUTE` | `route-malformed` | `from` or `into` out of range or equal; `from_kind` not an external kind of `from` (subsystem or foreign); `into_kind` not an external kind of `into`; the kinds' entries and `entry` not one object; two routes with one `from`, `from_kind` and `into`. `system` names the end at fault (`from`, else `into`; `from` for equal ends and a repeat). The clauses on kinds and entry cannot fire after `evwire_check` passed (findings 11 to 13, 15) and are kept so the check holds alone (3.14) |
 | 21 | `EVWIRE_CROSS_WITHOUT_LINK` | `cross-system-without-link` | strict only: an instance of S emits a foreign kind with no route from S, or a handler or fold row of S consumes a foreign kind that no route delivers into S |
-| 22 | `EVWIRE_NO_SUBSCRIBER` | `event-without-subscriber` | strict only: a kind an instance of S emits, an input of S, or a kind a route delivers into S, with no handler row, fold row, route from S or outlet of S, whose entry is not `EV_RECORDED_ONLY` (a routed record nobody consumes would be stored and never read, R2-13) |
+| 22 | `EVWIRE_NO_SUBSCRIBER` | `event-without-subscriber` | strict only: a kind an instance of S emits, an input of S, or a kind a route delivers into S, with no handler row, fold row, route from S or outlet of S, whose entry is not `EV_RECORDED_ONLY` (a routed record nobody consumes would be stored and never read, R2-13). A route from S counts here even for a routed-in kind; `evplan_build`'s `routed-without-reader` closes that case (3.7) |
 | 23 | `EVWIRE_CYCLE` | `cascade-cycle` | the graph with an edge k → j for every handler reference of k whose row may emit j has a cycle; `kind` is a kind on it |
 | 24 | `EVWIRE_STEP_BUDGET` | `step-budget-exceeded` | strict only: for some start kind of S (below), its bound plus `EV_STEP_REFUSAL_BYTES` exceeds `step_bytes`; `bytes` is the bound, `limit` the budget |
 | 25 | `EVWIRE_INBOX` | `inbox-too-small` | `step_bytes` 0 or above `EV_MAX_STEP_BYTES`; a system with inputs whose `inbox_bytes` is below `evplan_largest_input` or above the cap, or whose `inbox_inputs` is 0 or above `EV_MAX_INBOX_INPUTS`; a system without inputs whose `inbox_bytes` or `inbox_inputs` is not 0 |
 
 Section 3.5 lists the choices T515a made where this table left room (row numbers in `other`, NULL names, finding
 4 against 16, empty selectors, binds, routes out of range, an application with no systems); they are the contract.
-Overlapping state objects are not a wiring finding: `evplan_build` refuses them with `EVPLAN_STATE_SHARED`
-(`state-shared`, section 3.7), because the finding enum of 3.5 is frozen and every application reaches a host,
-a replay or a bench only through `evplan_build`.
+Four rules are not wiring findings but results of `evplan_build` (section 3.7), because the finding enum of 3.5
+is frozen and every application reaches a host, a replay or a bench only through `evplan_build`: overlapping
+state objects (`state-shared`, `EVPLAN_STATE_SHARED`) and, in strict mode, the link rules: a kind routed into S
+that no handler, fold or outlet of S takes (`routed-without-reader`, `EVPLAN_ROUTED_UNREAD`), a route whose source
+system never stores its kind as an EVENT record (`route-without-source`, `EVPLAN_ROUTE_UNFED`), and an input of a
+foreign kind that no route carries out (`foreign-input-without-route`, `EVPLAN_FOREIGN_INPUT`).
 
 The caps of ruling F4 belong to finding 2, `too-many`, of the C wiring check and not to `tools/evborders.py`: at
 most `EV_MAX_SUBSYSTEMS` (5) subsystems per system, `EV_MAX_INSTANCES` (20) instances per subsystem with generic
@@ -4040,7 +4066,7 @@ reports of `evcat`, `evhost` and `evreplay` have `result` instead of `rc`.
 | constant selectors | a selector with no fold rows; the content comes from the instance's `initial` object | copied at build and every refold |
 | system-scope selectors | `ev_system.shared`, modules at `systems/<S>/shared/<module>`, names `<system>.<word>` | fold-only, external kinds only, readable by every subsystem of S; at most 8 per system |
 | states | one object per instance of the module's state struct, declared in the system declaration; no two state objects of an application overlap, in one system or in two | at most 64 MiB per instance; the runtime uses `memcpy`/`memset` only; an overlap is `EVPLAN_STATE_SHARED`, so `EVHOST_WIRING` at open |
-| routes | `ev_route {from, from_kind, into, into_kind, entry, backfill}` | one-to-one, one-to-many, many-to-one; at most 256; §6.4 |
+| routes | `ev_route {from, from_kind, into, into_kind, entry, backfill}` | one-to-one, one-to-many, many-to-one; at most 256; §6.4; a route must be fed (an input or an emit of its kind in `from`) and read (a handler, fold or outlet of its kind in `into`), "plan rules" |
 | driver input | `evhost_push(evhost *, const evhost_input *)` with `evhost_input {uint16_t system; uint16_t kind; uint32_t len; const void *payload;}` | results `OK`, `NOT_OPEN`, `ARG`, `NOT_INPUT`, `INVALID`, `FULL` (the inbox holds `inbox_inputs` inputs or has no room for the bytes, or free space is below the push mark `P`); no sequence number; allowed inside `deliver`, during the redelivery of an open too (§9.5) |
 | count of starts | `uint64_t evhost_starts(const evhost *)` | 1 on a new file's first open; a connection id can be (starts, counter) |
 | outlets | `bool deliver(void *context, const evhost_delivery *delivery)` in `evhost_outlet`, with `evhost_delivery {uint16_t system; bool again; ev_head head; const unsigned char *payload;}` | declared outlets (`ev_system.outlets`) and `rt.step_refused`; after the COMMIT sync; file order; at least once (the last step group again after every open, `again` true, only kinds that were outlets when it was written and still are); duplicates by (system, `head.seq`); false closes the host; `evhost_close` inside `deliver` does nothing |
@@ -4055,6 +4081,7 @@ reports of `evcat`, `evhost` and `evreplay` have `result` instead of `rc`.
 | ticks | a clock tick is an ordinary driver input of the systems that declare it (ruling G10) | stored like every input |
 | limits | 16 systems; 5 subsystems; 20 instances per subsystem, generic ones included; 8 system-scope instances; 64 handler rows, 8 selectors, 16 reads, 64 slots per module; 16 emits per row; 64 folds per selector; step ≤ 16 MiB; inbox ≤ 64 MiB; a package at most 2,000 code lines, tests not counted | the counts are finding 2 `too-many` of the wiring check; the package size is `module-too-large` of `tools/evborders.py` (§7.4) |
 | wiring findings | `evwire_check` findings 1 to 16, `evreach_check` 17 to 22, `evplan_build` 23 to 25 (`cascade-cycle`, `step-budget-exceeded`, `inbox-too-small`); the value of each `evwire_finding` is its number; names as in revision 3 plus `module-name-clash` | §7.1; the bound of §7.2 is unchanged |
+| plan rules | `evplan_build` results besides `EVPLAN_WIRING`: `EVPLAN_STATE_SHARED` (no two state objects overlap), and in strict mode `EVPLAN_ROUTED_UNREAD` (a kind routed into S needs a handler, fold or outlet of S; a route out does not count, RECEIVED records are never routed on), `EVPLAN_ROUTE_UNFED` (a route's `from_kind` must be an input or an emitted kind of `from`), `EVPLAN_FOREIGN_INPUT` (an input of a foreign kind must be routed out); names from `evplan_result_name` | §3.7; each is `EVHOST_WIRING` at open |
 | paths | `systems/<system>/<subsystem>/<module>`, `apps/<application>/`, `lib/mod/`, `lib/drv/`, `lib/edge/`, `lib/view/`; modules may use `lib/view` and library catalogs; drivers, edge libraries and view libraries may use the lists `driver_may_use`, `edge_may_use`, `view_may_use` of `tools/evscopes.toml` (host.md's lists) and their own kind's root; `lib/rt` packages `runtime_may_use` (`lib/base`) and `lib/rt`; a test of any kind also `test_may_use` | §7.4; finding `library-reaches-outside` |
 | module tests | `evtest` bench (§3.12) with `evtest_config.system_name` the real system's name; a test may depend on modules of its own subsystem | no recording `ev_out`: deliver one event and read the outputs |
 
@@ -4064,7 +4091,7 @@ reports of `evcat`, `evhost` and `evreplay` have `result` instead of `rc`.
 |---|---|
 | R1 catalog pieces | the catalog form of §4.1, the lock (§3.3), the layout and value checks, table dispatch and glue (§5); nested structs with dotted names and `char` text fields |
 | R2 system-scope selectors | §6.5; copies of another system's state are such selectors over its external events arriving on a link |
-| R3 delivery | a RECEIVED record in the target stream (§8.2) holding the origin system, `seq` and offset; order as in §9.1; a delivery is always in a later group than its origin, so the converter writes deliveries in a following group |
+| R3 delivery | a RECEIVED record in the target stream (§8.2) holding the origin system, `seq` and offset, never routed on, so a ported system that relays a kind must handle it and emit its own (12.1 "plan rules"); order as in §9.1; a delivery is always in a later group than its origin, so the converter writes deliveries in a following group |
 | R4 read rule | a handler sees state before its event; the cascade is breadth first |
 | R5 start event | `rt.started`, payload `starts`; a sync state that "folds only events since the last start" folds `rt.started` and resets |
 | R6 offline file access | `rawfile_open` with `read_only` and a visit reads committed groups only (the lake writer, dumps; a read-only open is not stopped by a poison mark); `rawfile_open` with a `ports_random_t` (and `import` for a converted file), `rawfile_put_event`, `rawfile_seal`, `rawfile_put_body` and `rawfile_commit` write a new file (the converter). A tool that copies raw file bytes never copies them into an event: the header's file value must stay out of every payload (ruling O). A reader in another process may see the last group before its COMMIT is synced; the lake writer checks at its next run that the last group it copied still ends with the same COMMIT (offset, `group_number`, CRC) and drops it if not (decision 33) |
@@ -4102,7 +4129,7 @@ accepts it). "Opus" marks the stronger model; the reason is given where ruling H
 | T514 | `lib/rt/rawfile/` | T510, T513 | CRC vector; header (file value at 24) and every record layout byte by byte, the 40-byte COMMIT; put, body, seal and parse with their caps, parse checking structure only and giving a COMMIT's bytes 16 to 40; create with a `simrng` port, create with `import` (header and begun group in one `replace`), open, commit with the CRC check before it (`RAWFILE_DAMAGED`), cursor; the poison mark and `rawfile_unpoison`; read-only open of a marked file; the table of 8.9, with the `tear_port` test wrapper; fuzz `rawfile_open_fuzz`, `rawfile_parse_fuzz` | 8.9 complete, on DIE where it says DIE | Opus: file format and parser |
 | T515a | `lib/rt/evwire/` | T512 | one fixture application per finding 1 to 16 that fails with exactly that finding, and a passing twin, including a handled slot bound to another subsystem's kind (`slot-unresolved`, with a fold-only twin that passes); `module-name-clash`: a system-scope `money.sales` and a module `money.sales` of subsystem `money`, its twin with `money.sales_book`, and one generic module in two subsystems, which passes; `too-many` for six subsystems, for 21 instances in one subsystem (generic ones among them) and for nine system-scope instances, with twins at 5, 20 and 8; the order (two faults, the first reported); bench mode skips strict-only findings; slot resolution order (bind, own, foreign); open slots; fan-in binds; library and generic names; finding names of all 25 | every finding 1 to 16 and each cap has a failing fixture and a passing twin | Opus: decides what wiring is allowed, the gate's judge in waiting |
 | T515b | `lib/rt/evreach/` | T515a | one fixture application per finding 17 to 22 that fails with exactly that finding, and a passing twin, including a route into a kind nobody consumes (`event-without-subscriber`); a route whose `from` or `into` is past the systems, which `evwire_check` passes and finding 20 reports; the order; bench mode skips findings 21 and 22 | 3.14 complete; every finding 17 to 22 has a failing fixture and a passing twin | Opus: as T515a |
-| T516 | `lib/rt/evplan/` (with the bound) | T515b | `evplan_need` exact for fixtures; build results, a finding of each of `evwire_check` and `evreach_check` reported through `evplan_build`; `EVPLAN_STATE_SHARED` for two instances on one state object (in one system, and in two systems), for two state objects whose ranges overlap without sharing a start (one inside a larger array at an offset), each with its report, and a passing twin whose objects lie end to end; nothing written to any table or state on that result; kind rows (order, flags, targets); relocation per instance and fan-in references; views (reads, slots, system, base); initial content copied, zero without; `clear_states` touches one system; `selector_named` with ambiguity; a failed build leaves accessors empty; a three-kind cycle; the bound of a fan-out fixture exactly; routed +16; `rt.started`; routed refusal 96; budget finding with bytes and limit; inbox finding; bench mode checks cycles only; `evplan_step_bound`; the demo's 7.2 figures | 3.6, 3.7 and 7.2 tested clause by clause | Sonnet |
+| T516 | `lib/rt/evplan/` (with the bound) | T515b | `evplan_need` exact for fixtures; build results, a finding of each of `evwire_check` and `evreach_check` reported through `evplan_build` (one call of `evreach_check`, no second `evwire_check`); each link rule in strict mode with its report, and skipped in bench mode: `EVPLAN_ROUTED_UNREAD` for a kind routed into S whose only "consumer" is a route out of S, its twin with a fold row of S on that kind; `EVPLAN_ROUTE_UNFED` for a route whose `from_kind` nothing in `from` emits or takes as input (a fold of it there does not help), its twin with an emit row; `EVPLAN_FOREIGN_INPUT` for an input of a foreign kind with no route out (one with a `EV_RECORDED_ONLY` entry and nothing consuming it, one handled in S), its twin with a route out; the demo passes all three; `EVPLAN_EMITTED` set on primary emit kinds after relocation; `evplan_result_name` for every result; `EVPLAN_STATE_SHARED` for two instances on one state object (in one system, and in two systems), for two state objects whose ranges overlap without sharing a start (one inside a larger array at an offset), each with its report, and a passing twin whose objects lie end to end; nothing written to any table or state on that result; kind rows (order, flags, targets); relocation per instance and fan-in references; views (reads, slots, system, base); initial content copied, zero without; `clear_states` touches one system; `selector_named` with ambiguity; a failed build leaves accessors empty; a three-kind cycle; the bound of a fan-out fixture exactly; routed +16; `rt.started`; routed refusal 96; budget finding with bytes and limit; inbox finding; bench mode checks cycles only; `evplan_step_bound`; the demo's 7.2 figures | 3.6, 3.7 and 7.2 tested clause by clause | Sonnet |
 | T517 | `lib/rt/evstep/` | T514, T516 | input record bytes; FIFO of a fan-out cascade; a handler sees state before its event; folds after handlers; `seq` at return in commit order; `cause`; every record of a step carries the input's `time_us`, whatever it is; slot relocation at reserve; one test per `ev_refusal` with fixture modules, including a write after `ev_commit`, a state change, and a raw write into the handled record (`EV_REFUSED_SEAL_BROKEN`, input record rewritten); refusal record bytes; cut-back zeroes; scratch zeroed and sized; the tail set only during the call; the blob function: a hash named in the handled payload reaches the window, another hash and a NULL window give NULL; `evstep_call`; `evstep_fold`; same input, same bytes; fuzz `evstep_input_fuzz` | 3.8 complete | Opus: the engine every module trusts to seal records |
 | T518 | `lib/rt/evlink/` | T514, T516 | OPEN body bytes with outlet sets; identity checks; route start offsets; new targets; backfill rules; IMPORT marks (begun first, at byte 64 with system count 0, ended once, `EVLINK_IMPORT` for begun without ended, `import_end`); last step group never inside the range; prior outlet set across OPENs with and without step groups between; position after RECEIVED; peek and take order across routes; many-to-one; routed refusal; replay mode: model routes from OPEN (a route this build removed still checks), skipped, mismatch of origin, kind, `time_us`, payload, group; pending; fuzz on OPEN and IMPORT body decoding | 3.9 complete | Opus: file format |
 | T519a | `lib/rt/evinbox/` | T516 | init; push results, `EVINBOX_FULL` by count and by bytes, nothing changed on a failure; the skip at the end; FIFO order; peek and take; zeroed bytes after take and clear; `evinbox_first` for each combination of an empty or non-empty inbox, a ready or idle link and `inbox_next`, and the alternation over a sequence of takes; fuzz `evinbox_fuzz` over push and take sequences | 3.13 complete | Sonnet |
@@ -4190,7 +4217,9 @@ Two small edits while the runtime is built. The first leaves sections 3.1 to 3.4
 ordered by the lead, renames identifiers of one or two letters, which changes the header texts of 3.2, 3.3 and 3.4
 but no byte format, no lock line and no hash (none of the names is part of a catalog entry). The third answers
 what the implementer of `evwire` found; it changes no header block of 3.1 to 3.5, only the headers of 3.7 (a
-result code) and 3.12 (a config field), which are not built yet. Finding numbers in the
+result code) and 3.12 (a config field), which are not built yet. The fourth answers what the implementer of
+`evreach` found; it changes no header block of 3.1 to 3.5 or 3.14, only the `evplan` header of 3.7 (three result
+codes, the flag `EVPLAN_EMITTED`, `evplan_result_name`), which T516 has not started. Finding numbers in the
 tables of revisions 2 to 4 below are those of their revision; a finding numbered 16 or above there is one higher
 now.
 
@@ -4239,6 +4268,13 @@ Nothing else in 7.3 or 7.4 changes. `module-name-clash` and the caps are C findi
 | `evwire` review: the bench's system name | 3.12 `evtest_config.system_name` replaces the fixed name `bench`; 4.3 `open_bench`; 6.3 rows; 7.1 finding 3; T521; 12.1 and 12.2 "module tests" |
 | `evwire` review: the catalog's system word | a gap, closed in `tools/evlock.py lint` by `catalog-name-path` (7.3; 6.3 rows; T522b; the script list above); finding 3 keeps the `.<subsystem>` ending |
 | `evwire` review: the implementer's other choices | 3.5 prose after the header (row numbers in `other`, NULL names, finding 4 against 16, empty selectors, binds, routes out of range, zero systems); 7.1 rows 3, 4, 16 and the note after the table; T515b fixture for a route out of range |
+| `evreach` review 1: a routed-in kind whose only "consumer" is a route out | refused: 3.7 link rule `routed-without-reader`, `EVPLAN_ROUTED_UNREAD`; 7.1 finding 22 note and the note after the table; 6.7 row; T516; 12.1 "plan rules" |
+| `evreach` review 2: a route whose kind its source never stores as an EVENT | refused: 3.7 `route-without-source`, `EVPLAN_ROUTE_UNFED`, using the new kind flag `EVPLAN_EMITTED`; T516; 12.1 "routes", "plan rules" |
+| `evreach` review 3: an input of a foreign kind with no route out | refused: 3.7 `foreign-input-without-route`, `EVPLAN_FOREIGN_INPUT`; T516; 12.1 "plan rules" |
+| `evreach` review 4: finding 20's kind and entry clauses unreachable | 3.14 prose and 7.1 row 20: unreachable through the header, kept so the check holds alone, no test required to reach them |
+| `evreach` review 5: `evwire_check` ran twice | `evplan_build` calls `evreach_check` only, which runs `evwire_check` first and returns its finding unchanged: 3.6, 3.7 `evplan_build` row, 3.14 prose, section 7 "Wiring" row, 7.1 intro; T516 |
+| `evreach` choices adopted | 3.14 prose, 6.5, 7.1 rows 18 and 20: a system-scope reader reads system-scope selectors only (finding 18); finding 20 names the end at fault; row 20 says `into` where it still said `to` |
+| Order and names of `evplan_build`'s results | 3.6; 3.7 header (`evplan_rc` with `EVPLAN_ROUTED_UNREAD`, `EVPLAN_ROUTE_UNFED`, `EVPLAN_FOREIGN_INPUT`; `evplan_result_name`) and rows "link rules", `evplan_result_name`, `evplan_kind_of`; order: arguments, memory, `evreach_check`, `state-shared`, the tables, the three link rules (strict only), findings 23 to 25, initial content |
 
 ### Revision 4
 
