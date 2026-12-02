@@ -16,6 +16,12 @@ static bool is_unreserved(char c) {
            c == '.' || c == '_' || c == '~';
 }
 
+static void wipe_triple(volatile char *triple) {
+    for (size_t i = 0; i < 3; i++) {
+        triple[i] = 0;
+    }
+}
+
 static void put_pct(core_buf_t *out, core_str_t in) {
     static const char hex[] = "0123456789ABCDEF";
     for (size_t i = 0; i < in.len; i++) {
@@ -26,6 +32,7 @@ static void put_pct(core_buf_t *out, core_str_t in) {
             unsigned char u = (unsigned char)c;
             char t[3] = {'%', hex[u >> 4U], hex[u & 15U]};
             core_buf_put(out, t, 3);
+            wipe_triple(t);
         }
     }
 }
