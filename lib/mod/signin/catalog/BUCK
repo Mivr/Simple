@@ -1,0 +1,41 @@
+load("@gate//rules:c.bzl", "c_embed", "c_library", "c_test")
+
+c_library(
+    name = "catalog",
+    srcs = ["signin_catalog.c"],
+    headers = ["signin_catalog.h"],
+    exported_deps = ["//lib/fmt/keyset:keyset", "//lib/rt/evdecl:evdecl"],
+    visibility = ["PUBLIC"],
+)
+
+c_embed(name = "signin_lock", src = "signin.lock", symbol = "signin_lock", max_bytes = 65536)
+
+c_test(
+    name = "signin_lock_test",
+    srcs = ["tests/signin_lock_test.c"],
+    deps = [":catalog", ":signin_lock", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "signin_rows_test",
+    srcs = ["tests/signin_rows_test.c"],
+    deps = [":catalog", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "signin_payload_test",
+    srcs = ["tests/signin_payload_test.c"],
+    deps = [":catalog", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "signin_keys_fetched_test",
+    srcs = ["tests/signin_keys_fetched_test.c"],
+    deps = [":catalog", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "signin_state_test",
+    srcs = ["tests/signin_state_test.c"],
+    deps = [":catalog"],
+)
