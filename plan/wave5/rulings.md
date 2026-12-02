@@ -193,4 +193,61 @@ more consistency pass. No implementation task starts before that pass is clean.
 | port 7: owner runs the real conversion | Yes |
 | port 8: old code changes only for production fixes | Yes, and it binds every design (G9) |
 
-Rulings on the host review are added in section J when that review is in.
+## J. The host review (settles H B1 to B6, M1 to M11, m1 to m10)
+
+Where no ruling is given for a finding, its "Change" text is the ruling.
+
+1. **Addresses (B1).** A subsystem is addressed by `{system, slot}`, never by a bare scope number. The
+   address is used in the call envelope, declaration rows, driver bindings, clock wakes and blob stream
+   names. `unwrap` is silent for any address but its own. The endpoint table keys rows by address and refuses
+   a second tool with a name already taken. The envelope is routed to the addressed system only (G3). A
+   two-system test in which both systems use slot 1 proves it.
+2. **Captured secrets fail closed (B2).** A request that carries capture rules gets back only the status and
+   one captured or not-captured flag per rule; its body is never stored, in an event or in a blob. If any
+   rule fails the outcome is a bad answer and nothing is captured. The store holds values of up to 4,096
+   bytes. The test scans every pushed payload and every blob file for the invented secrets.
+3. **One absolute deadline for an outgoing call (B3).** The request event carries a start-by time and a
+   deadline on the wall clock. The driver never starts an exchange after start-by, and reports a timeout
+   with no exchange instead. "Lost" is reported only after the deadline can no longer be met. The simulation
+   counts exchanges per logical request.
+4. **A driver never drops an input (B4).** When a push is refused as full, the driver keeps the input and
+   pushes it again on its next turn, in order. While it holds one, the socket driver accepts no connection
+   and the HTTPS driver starts no exchange. Inboxes are sized for the stated worst case.
+5. **Keys start empty (M1).** After every start the key store is empty until a fetch succeeds, as today.
+   Keys are tied to the issuer, and a fetch replaces the whole store.
+6. **The caller directory (M2)** compares emails as `people` does. An ask for a known email is answered with
+   the holder. A known caller resumes every call parked on that email. The directory is seeded when Front
+   starts next to an existing `people` state.
+7. **The reply timeout (M3)** is 100 seconds. On expiry the client gets a tool result marked as an error
+   with a fixed text saying the outcome is unknown, not a 500. A timer armed in a step with unknown time is
+   armed from the next known time.
+8. **The one thread (M4).** No new connection is accepted while an outgoing request is queued. Read and send
+   deadlines count only the time in which the socket driver could act.
+9. **What is stored of a request (M5).** Every request leaves an event. For a request the edge refuses (it
+   cannot be framed, it is too large, its token is forged in enforce mode) the event is a digest: status,
+   lengths and verdict, without the bytes. A body is not copied where the answer can only be 403, 404 or 405.
+   The designer removes repeated copies of one body where that needs no driver to read other events. The
+   stored bytes per kind of request are measured in phase 3.
+10. **Outgoing effects are classified (M6).** Each operation of each connector is one of: deduplicates by
+    key, can be asked what happened, neither, or read only. Each has a stated handler for an unknown outcome.
+    For an operation that can be asked, the handler asks before any repeat. This is required by section 10
+    of the design and is a change from today, where a call in flight at a crash is simply sent again. "Retry
+    after" is capped at 3,600 seconds.
+11. **Arguments of connectors stay 56 bytes (M7).**
+12. **Credential templates (M8)** gain base64, base64url, hex-decoding of a secret, truncation and JSON
+    string escaping, composable over a run of segments. Every real credential form, the derived
+    per-reservation token included, has a test. No derived credential is ever passed in an event.
+13. **Secrets are bound to hosts (M9).** Each configured secret names the hosts it may be sent to; the driver
+    refuses any other. Captured secrets live in their own namespace and cannot shadow a configured one.
+14. **Argument checks (M10)** are as ruling G2. The measured list of every tool's arguments, formats,
+    cross-field checks, check order and error texts is `plan/wave5/arguments.md`; the field tables are
+    designed against it, and the size estimate of the argument module is redone.
+15. **A client always gets an answer (M11).** A view that overflows emits a fixed error row or today's cut
+    text. A refused step of Front still produces a reply for its connection, through the refusal outlet
+    (ruling E1).
+16. **Calls from before a restart (m9)** are dropped at start by the modules that hold them; `unwrap` refuses
+    an envelope from an earlier start.
+17. **Presentation rows (m5)** are accepted only from the application's Front table, with at most one server
+    row. Declared state follows what Front accepted.
+18. **Client-visible differences (m3)** are all listed in `host.md` section 1.1. The query string is removed
+    from the canonical request. The 503 for unknown time keeps today's order after the framing statuses.
