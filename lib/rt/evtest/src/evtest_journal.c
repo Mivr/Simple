@@ -100,11 +100,21 @@ static void apply(evtest_kit *kit, const evtest_journal_entry *entry) {
     if (place != NULL && bytes == head->len && bytes > 0) memcpy(place, entry->payload, bytes);
 }
 
+static void keep_system_number(evtest *bench) {
+    uint16_t count = evplan_instance_count(&bench->plan, EVTEST_SYSTEM);
+    uint16_t number = bench->config.system_number == 0 ? 1 : bench->config.system_number;
+    for (uint16_t index = 0; index < count; index++) {
+        evplan_instance *found = evplan_instance_at(&bench->plan, EVTEST_SYSTEM, index);
+        if (found != NULL) found->view.system = number;
+    }
+}
+
 bool evtest_journal_refold(evtest_kit *kit) {
     evtest_journal_entry entry;
     uint32_t offset = 0;
     if (!journal_holds(kit)) return false;
     evplan_clear_states(&kit->bench.plan, EVTEST_SYSTEM);
+    keep_system_number(&kit->bench);
     while (evtest_journal_entry_at(kit, offset, &entry)) {
         apply(kit, &entry);
         offset += entry.size;

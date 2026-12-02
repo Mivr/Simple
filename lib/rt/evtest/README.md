@@ -96,7 +96,7 @@ routed input is stepped as a driver input of its kind (see "A routed input").
 | Result | Returned by | Meaning |
 |---|---|---|
 | `EVTEST_OK` | all | done; after `evtest_deliver` the outputs are in place |
-| `EVTEST_ARG` | all | a NULL bench, config or event (but not a NULL report); a bench that is not open; `system_name`, `subsystem` or `module` NULL; no instance of that name in the system; `area` NULL, not 8-aligned or below `EV_STEP_REFUSAL_BYTES`; `scratch` NULL with bytes, not 8-aligned, or smaller than the largest `scratch_bytes` of a module of the system; `shared` NULL with a count; an event with a NULL payload and `len` > 0; a delivery whose payload lies inside the bench area (its outputs are zeroed before the call); a next number within `EV_MAX_STEP_BYTES` of `UINT64_MAX` |
+| `EVTEST_ARG` | all | a NULL bench, config or event (but not a NULL report); a bench that is not open; `system_number` above `EV_MAX_SYSTEMS`; `system_name`, `subsystem` or `module` NULL; no instance of that name in the system; `area` NULL, not 8-aligned or below `EV_STEP_REFUSAL_BYTES`; `scratch` NULL with bytes, not 8-aligned, or smaller than the largest `scratch_bytes` of a module of the system; `shared` NULL with a count; an event with a NULL payload and `len` > 0; a delivery whose payload lies inside the bench area (its outputs are zeroed before the call); a next number within `EV_MAX_STEP_BYTES` of `UINT64_MAX` |
 | `EVTEST_MEMORY` | `evtest_open`, `evtest_deliver` | the subsystem needs more than the bench tables; or the area is smaller than the engine needs |
 | `EVTEST_WIRING` | `evtest_open` | `evplan_build` refused the application: any finding of `evwire` or `evreach` that applies in bench mode, the cascade cycle, overlapping state objects, and every declaration larger than `evdecl.h` allows. `report` is `evplan`'s: `finding`, place, `kind`, `other`, `bytes`; for overlapping states `finding` is `EVWIRE_OK` |
 | `EVTEST_UNKNOWN_KIND` | fold, deliver | no entry of that kind in the system |
@@ -234,8 +234,23 @@ requires the same records (kind, payload, `seq`, `cause`, time, `stored` for REC
 There is no call for it: list the routed kind (the target's foreign kind) in `inputs` and step it with `stored` true
 and the origin's `time_us`. A handler cannot tell that step from the host's step of the RECEIVED record: the head
 (`seq`, `cause` 0, `len`, `time_us`), the payload, the view and the folds are the same; only the record's frame in
-the file differs. One difference stays: `ev_view_system` is the system's index plus 1, and the kit's system is always
-index 0, so a module of a host system with another index sees another number there.
+the file differs. Its system number matches too once the config says which system the module lives in (see "The system
+number").
+
+### The system number
+
+`evtest_config.system_number` is the number `ev_view_system` answers in every handler of the bench or the kit: 0 means
+1 (the default, as before), 1 to `EV_MAX_SYSTEMS` is that number, and a larger value is `EVTEST_ARG` from `evtest_open`
+and `evtest_kit_open`. A host gives a module its system's index plus 1, so a module of the second system of an
+application is tested with 2. The bench writes the number into the view of every instance after the plan is built, and
+a refold keeps it. Nothing else changes: the bench still holds one system at index 0, record frames in the bench carry
+system 1 (no module reads a frame), and the number is independent of `system_name`, which names only the bench's system
+for the wiring rules. A module that puts its system number into an event:
+
+```c
+evtest_config config = {.system_name = "tower", .subsystem = &subsystem, .module = "rest.taker",
+                        .area = area, .area_bytes = sizeof area, .system_number = 2};
+```
 
 ### Folding a delivery whole
 
@@ -348,7 +363,8 @@ its bytes in place. Every later kit call that returns a result (`evtest_kit_fold
 | `tests/evtest_kit_example_test.c` | the example above |
 | `tests/rest*.c`, `rest.h` | the fixture systems `tower` (subsystem `rest`: `rest.greeter` emits at start and three times on a knock, `rest.idle` handles the start and changes nothing, `rest.waiter` waits for an answer, `rest.taker` takes a routed record and reports the head and view it saw) and `far` (`dock.sender`, routed into `tower`); a real `evhost` on `lib/sim/simfs` over them; the comparison of a journal with the host's records |
 | `tests/evtest_kit_start_test.c` | a start after a folded request settles it; `starts` 0; a start that refuses; no journal room; the refold; plan order and numbering; the unknown time; refusal cleared; spoiled; a journal that does not read back; a cascade at start; arguments |
-| `tests/evtest_kit_host_test.c` | against a real host: a start that emits, one that changes nothing, one that settles a wait, two instances, an unknown time, a refused start, a routed input stepped with `stored` and the origin's time, a delivery folded whole: the same records and states |
+| `tests/evtest_kit_host_test.c` | against a real host: a start that emits, one that changes nothing, one that settles a wait, two instances, an unknown time, a refused start, a routed input stepped with `stored` and the origin's time, a delivery folded whole, a module that announces its system number and a routed input in the second system of a two-system application (kit with `system_number` 2): the same records and states |
+| `tests/evtest_system_number_test.c` | the default 1 (0 and 1), a bench of system 3, a kit of system 2 before and after refolds with the state the refold rebuilds, the cap and one past it, the number with a `system_name` that is not that system's name |
 | `tests/evtest_kit_delivery_test.c` | a delivery folded whole equals a step of the same event (journal and state byte for byte, `stored` both ways); order; the wrong input given back; a second fold; after `fold_outputs`; after a refusal; room; the last numbered call; a failed check keeps the delivery; no outputs; spoiled; `evtest_outputs_caused_by` true with three outputs and false for a wrong cause, a wrong time, no output and a cascade |
 | `tests/evtest_kit_wait_example_test.c` | the three tests of a waiting module above |
 | `tests/evtest_kit_fuzz.c` | fuzz: sequences of open, preset, fold, deliver, step, fold of outputs, refold, start (with `chain.wake`, which emits into the cascade or refuses at start) and fold of a whole delivery (the delivered event given back, or arbitrary bytes) over the chain modules, with and without a journal and a window, `stored` on and off, arbitrary payloads and times: every result is one the header declares, a spoiled kit stays spoiled and refuses, and otherwise state equals the twin's fold of the journal after every call |

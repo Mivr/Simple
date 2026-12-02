@@ -35,6 +35,7 @@ typedef struct {
     uint32_t area_bytes;
     void *scratch;
     uint32_t scratch_bytes;
+    uint16_t system_number;
 } evtest_config;
 
 typedef struct {

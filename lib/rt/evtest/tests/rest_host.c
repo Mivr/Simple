@@ -121,9 +121,13 @@ static evhost_config host_config(const ev_application *application) {
     return config;
 }
 
-evhost_rc rest_host_open(uint32_t parts) {
-    evhost_config config = host_config(rest_application(parts));
+evhost_rc rest_host_open_application(const ev_application *application) {
+    evhost_config config = host_config(application);
     return evhost_open(&rest_host, &config, NULL);
+}
+
+evhost_rc rest_host_open(uint32_t parts) {
+    return rest_host_open_application(rest_application(parts));
 }
 
 void rest_host_close(void) {
