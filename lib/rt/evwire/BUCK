@@ -1,0 +1,55 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "evwire",
+    srcs = glob(["src/*.c"]),
+    headers = ["evwire.h"] + glob(["src/*.h"]),
+    exported_deps = [
+        "//lib/rt/evcat:evcat",
+        "//lib/rt/evdecl:evdecl",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "testkit",
+    srcs = [],
+    headers = [
+        "tests/expect.h",
+        "tests/fixtures/bulk.h",
+        "tests/fixtures/fixtures.h",
+        "tests/kit.h",
+    ],
+    exported_deps = [":evwire"],
+)
+
+_KIT = [
+    "tests/fixtures/bulk.c",
+    "tests/fixtures/fixtures.c",
+    "tests/fixtures/fixtures_modules.c",
+    "tests/fixtures/fixtures_systems.c",
+    "tests/kit.c",
+]
+
+_TEST_KIT = _KIT + ["tests/expect.c"]
+
+_DEPS = [
+    ":evwire",
+    ":testkit",
+]
+
+c_test(name = "evwire_demo_test", srcs = ["tests/evwire_demo_test.c"] + _TEST_KIT, deps = _DEPS)
+
+c_test(name = "evwire_arg_test", srcs = ["tests/evwire_arg_test.c"] + _TEST_KIT, deps = _DEPS)
+
+c_test(name = "evwire_caps_test", srcs = ["tests/evwire_caps_test.c"] + _TEST_KIT, deps = _DEPS)
+
+c_test(name = "evwire_names_test", srcs = ["tests/evwire_names_test.c"] + _TEST_KIT, deps = _DEPS)
+
+c_test(name = "evwire_catalogs_test", srcs = ["tests/evwire_catalogs_test.c"] + _TEST_KIT, deps = _DEPS)
+
+c_test(name = "evwire_slots_test", srcs = ["tests/evwire_slots_test.c"] + _TEST_KIT, deps = _DEPS)
+
+c_test(name = "evwire_kinds_test", srcs = ["tests/evwire_kinds_test.c"] + _TEST_KIT, deps = _DEPS)
+
+c_fuzz(name = "evwire_check_fuzz", srcs = ["tests/evwire_check_fuzz.c"] + _KIT, deps = _DEPS)
