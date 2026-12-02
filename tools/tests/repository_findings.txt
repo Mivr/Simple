@@ -1,4 +1,0 @@
-parameter-count lib/rt/rawfile/tests/rawfile_fixture.c: tear_read_all: parameters 5, limit 4
-parameter-count lib/rt/rawfile/tests/rawfile_fixture.c: tear_read_at: parameters 6, limit 4
-parameter-count lib/rt/rawfile/tests/rawfile_fixture.c: tear_replace: parameters 5, limit 4
-parameter-count lib/rt/rawfile/tests/rawfile_fixture.c: tear_list: parameters 6, limit 4

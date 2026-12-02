@@ -35,3 +35,33 @@ checked = ["apps", "systems", "lib/rt", "lib/mod", "lib/drv", "lib/edge", "lib/v
 exempt = ["systems/club", "gate", "lib/base", "lib/ds", "lib/fmt", "lib/io", "lib/sim", "lib/rt/ev", "lib/rt/elog",
           "lib/rt/dlog", "lib/rt/mbox", "lib/rt/rx", "lib/rt/rxindex", "lib/rt/rxwire", "lib/rt/sel",
           "tools/tests/fixtures"]
+
+# Exceptions the lead adds at merge, each for a function whose signature an interface it does not own fixes.
+# The four below implement members of ports_kfs_ops_t (lib/base/ports/ports.h) in a test wrapper.
+[[limits.allow]]
+file = "lib/rt/rawfile/tests/rawfile_fixture.c"
+function = "tear_read_all"
+measure = "parameter-count"
+allowed = 5
+reason = "implements ports_kfs_ops_t.read_all"
+
+[[limits.allow]]
+file = "lib/rt/rawfile/tests/rawfile_fixture.c"
+function = "tear_read_at"
+measure = "parameter-count"
+allowed = 6
+reason = "implements ports_kfs_ops_t.read_at"
+
+[[limits.allow]]
+file = "lib/rt/rawfile/tests/rawfile_fixture.c"
+function = "tear_replace"
+measure = "parameter-count"
+allowed = 5
+reason = "implements ports_kfs_ops_t.replace"
+
+[[limits.allow]]
+file = "lib/rt/rawfile/tests/rawfile_fixture.c"
+function = "tear_list"
+measure = "parameter-count"
+allowed = 6
+reason = "implements ports_kfs_ops_t.list"
