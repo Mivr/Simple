@@ -1,6 +1,6 @@
 # Wave 5, phase 2: the host, the drivers and the HTTP and MCP framework
 
-*2026-12-02 · revision 2, eleventh pass · status: design for review · covers phase 2 of [plan/wave5.md](../wave5.md) ·
+*2026-12-02 · revision 2, twelfth pass · status: design for review · covers phase 2 of [plan/wave5.md](../wave5.md) ·
 binds: [runtime.md](runtime.md) revision 5, [rulings.md](rulings.md) sections A, C3, E1, G, H, J, K, L, M, N, O, P, Q,
 R, S, T, U, V, [arguments.md](arguments.md), [port.md](port.md) Appendix A.2*
 
@@ -28,7 +28,8 @@ merged header the merged file. The tenth pass decides the four faults the implem
 in 4.1 (low space unseen, ticks stalled by load, a turn without end, missed seconds) as task T546b, and takes
 `argpick` as merged. The eleventh pass writes in rulings X and Y (shared runs of secret bytes, Front's ten
 libraries), decides how an empty MCP header is stored, and takes the edge, the secrets holder and the space figures
-as merged. Section 13 lists where each is handled. Every example value (names, emails, hosts, keys,
+as merged. The twelfth pass records MCP header presence in bits (ruling Z1) and states the bound of the driver's
+secret check per host (Z2). Section 13 lists where each is handled. Every example value (names, emails, hosts, keys,
 amounts) is invented.
 
 ## 0. Starting point
@@ -109,7 +110,7 @@ header is merged and frozen (T510); nothing here needs anything it lacks.
 | D7 | Declarations (G4, J17; m5) | Each subsystem's tool rows (name, title, description, schema, annotations, byte for byte) are the constant selector of its `declare.rows` instance. Families, actions, endpoints and the one server row come only from Front's table, declared by the `declare.rows` instance in Front's serving subsystem. `endpoints.table` accepts or refuses each row and emits `endpoints.verdict`, routed to every declaring system; a `declare.rows` instance folds the verdicts of its own address. After `rt.started` it sends each row whose hash is not accepted once, at most 8 rows per step (in the `rt.started` step and then one batch per `clock.tick`), so a table of any length stays under the step bound. Tool rows of a subsystem of Front itself are in Front's table (D36) | Presentation in one place; declared state follows Front's acceptance; an unchanged start writes nothing |
 | D8 | Serving MCP without changing `lib/fmt/mcp` | `lib/fmt/mcpwrap` calls `mcp_handle` twice. To route: with an admit hook that admits and a tool function that records the tool index and `json_write`s the arguments; a recorded call becomes an envelope, anything else is the answer. To answer: with a minimal request built from the stored id (written back by `json_write`), headers, family and action names, and a tool function that returns the rendered text, or false for an overflow | Byte-identical answers by construction; `lib/fmt/mcp` (old code, 1,569 lines) gains nothing (G9, m10) |
 | D9 | Front's serving subsystem | `http.route`, `mcpserve.serve`, `mcpserve.reply`, `caller.directory`, `endpoints.table`, Front's `declare.rows`, `signin.check`, `signin.fetch` and Front's `outcall.queue` are instances in one subsystem, called `mcp` here. A generic module may handle only kinds of its own subsystem (`runtime.md` 6.1: a bind to another subsystem's kind only on a fold-only slot), and `signin.check` handles `http.received`, `signin.fetch` handles `signin.keys_wanted`; so they share `mcp`. Front's `access` subsystem of ruling P holds nothing of this file | They read each other's state; one subsystem keeps each request body stored once (J9). This merges the frame's `http` and `mcp` (ruling P, Q4); Front is `mcp`, `access` and `notify` |
-| D10 | What is stored of a request (J9; M5) | Every request leaves one event. A request the edge refuses (unframeable, too large, forged in enforce mode, an origin not allowed, an unreadable wall clock) is `http.refused`: status, reason, verdict, lengths and the `kid`, no request bytes. A request whose path and method match no endpoint row is `http.refused` with reason `ENDPOINT` and its path (at most 256 bytes, no query string) and method code, no body; `http.route` answers it 404 or 405 from the table (D33). Only a request that matches an endpoint row, from an allowed origin with an unforged token, is `http.received`, with its path, the three MCP header values and the body. No other header is stored. The body is copied once in Front's stream; the answer once, in `http.send` | No stranger's body is kept; nothing is copied between subsystems of Front |
+| D10 | What is stored of a request (J9; M5) | Every request leaves one event. A request the edge refuses (unframeable, too large, forged in enforce mode, an origin not allowed, an unreadable wall clock) is `http.refused`: status, reason, verdict, lengths and the `kid`, no request bytes. A request whose path and method match no endpoint row is `http.refused` with reason `ENDPOINT` and its path (at most 256 bytes, no query string) and method code, no body; `http.route` answers it 404 or 405 from the table (D33). Only a request that matches an endpoint row, from an allowed origin with an unforged token, is `http.received`, with its path, the three MCP header values, which of them were present (`headers`, ruling Z1) and the body. No other header is stored. The body is copied once in Front's stream; the answer once, in `http.send` | No stranger's body is kept; nothing is copied between subsystems of Front |
 | D11 | The caller check (m4; A14) | `caller_check` (24 bytes, nested in both request kinds) holds `present`, `checked`, `verdict`, `verdict_class`, `mode`, `identity`, `times` (which of `exp` and `nbf` the token carried, `edgetoken_result_t.times`) and the token's `exp` and `nbf`; the time of the check is the step's head time (S4), from which the access log's `exp_in` is computed. Zero means "not checked, no mode", which admits nobody. The `kid`, the verified email (only on `OK`) and the unchecked claim (only in log mode, only when not `OK`) are separate tail parts. The check returns an email only on `OK`; the claim of log mode is taken from the token's payload by the edge itself, as today's `caller.c` takes it (ruling U, T545) | A zeroed block never reads as a pass; a checked and an unchecked email never share a field |
 | D12 | The caller directory (G5, J6, N7; M2) | `caller.directory` is a fold of `caller.known` and `caller.gone`, emptied by `rt.started`; it compares emails as `people_by_email` does (ASCII case ignored, no trim). The directory system (`people`) re-sends `caller.known` (conn 0) for every person with an email after every start (ruling N7). An unknown email parks the call and sends `caller.ask` (email and the name `caller.c` computes) once per email; the directory system answers an ask for an email it holds with `caller.known` and the holder; `caller.known` resumes every call parked on that email, one envelope per step: the first in the `caller.known` step, the others in the following `clock.tick` steps (section 7.3) | Same order and texts as `admit`; parallel first calls and existing people work |
 | D13 | Threads (J8; M4) | One host thread. The socket driver accepts no connection while an outgoing request is queued; its read, send and drain deadlines count only time in which it could act (the loop reports the time spent in other drivers' turns) | The RSA check never overlaps a TLS connection; a long exchange does not time out a half-read request |
@@ -255,8 +256,8 @@ under `lib/mod/` (runtime.md 7.4).
 | Path | Module | What it does | Lines | Status |
 |---|---|---|---|---|
 | `lib/mod/http` | `http.route` | Reads `endpoints.rows`; answers in D21's order: framing statuses, then 503 for an unreadable clock, then 403 for a forged token, then 403 for the origin, then 404 for the path, then 405 for the method. On `http.refused`: a framing status as it is; else 503 when the step's time is unknown; else 403 for reasons 3 and 4; for reason `ENDPOINT` 404 or 405 from the rows. On `http.received`: 503 when the step's time is unknown; 404 or 405 when the rows no longer match; else nothing (`mcpserve.serve` takes it). Every answer through `httproute_write_bare` | 350 | waiting (T552) |
-| `lib/mod/mcpserve` | `mcpserve.serve` | On `http.received` whose endpoint row serves MCP: route through `mcpwrap_route`; answer a non-call at once; for a call admit the caller (`lib/view/caller`, the directory), then emit the envelope to the tool's address, or park and ask, or answer the refusal; on `caller.known` resume the first call parked on that email and on each `clock.tick` the next whose email is known; on `caller.refused` answer every call parked on that email. Folds `mcpserve.calls` | 1,150 | waiting (T553) |
-| `lib/mod/mcpserve/reply` | `mcpserve.reply` | On `call.reply`: render the rows, answer through `mcpwrap_answer`, emit `http.send` parts. On `clock.tick`: answer every call past its 100 s due time with the unknown-outcome text | 600 | waiting (T554) |
+| `lib/mod/mcpserve` | `mcpserve.serve` | On `http.received` whose endpoint row serves MCP: build `mcp_in_t` from the header parts and `headers` (3.1, 4.10), then route through `mcpwrap_route`; answer a non-call at once; for a call admit the caller (`lib/view/caller`, the directory), then emit the envelope to the tool's address, or park and ask, or answer the refusal; on `caller.known` resume the first call parked on that email and on each `clock.tick` the next whose email is known; on `caller.refused` answer every call parked on that email. Folds `mcpserve.calls` | 1,150 | waiting (T553) |
+| `lib/mod/mcpserve/reply` | `mcpserve.reply` | On `call.reply`: render the rows, answer through `mcpwrap_answer` with `mcp_in_t` built from `mcpserve.pending`'s parts and `headers`, emit `http.send` parts. On `clock.tick`: answer every call past its 100 s due time with the unknown-outcome text | 600 | waiting (T554) |
 | `lib/mod/caller` | `caller.directory` | Fold only: `caller.emails` from `caller.known` (replaces the entry of that person and of that email) and `caller.gone`, emptied by `rt.started` | 300 | waiting (T555) |
 | `lib/mod/endpoints` | `endpoints.table` | On `declare.row`: `endpoints_decide` (3.4: wire and hash, Front-only kinds, one server, caps, J1 names, names held once, the text and list caps), emit `endpoints.verdict`; the fold of the same row applies the same decision to `endpoints.rows`, `endpoints.menu` and `endpoints.texts` (strings packed, a replaced row's run removed) | 1,100 | waiting (T556) |
 | `lib/mod/declare` | `declare.rows` | Holds the subsystem's table (constant selector `declare.table`) and folds `declare.accepted` from verdicts of its own address (a fold-only slot, so the foreign verdict kind resolves, D36) and `declare.sent` (cleared by `rt.started`); in the `rt.started` step and each `clock.tick` step emits `declare.row` for at most 8 rows not accepted and not yet sent in this start | 450 | waiting (T557) |
@@ -526,7 +527,7 @@ longer than 65,480 bytes is several `http.send` records of one `conn`, each with
 
 | Entry | Ranges |
 |---|---|
-| `http.received` | `check.present` 0..1, `check.checked` 0..1, `check.verdict` 0..15, `check.verdict_class` 0..4, `check.mode` 0..2, `check.identity` 0..3, `check.times` 0..3, `path_bytes` 0..256, `kid_bytes` 0..128, `email_bytes` 0..254, `claim_bytes` 0..254, `version_bytes`, `method_bytes`, `name_bytes` 0..3,328 each, `verb` 1..8, `body_bytes` 0..61,440; none: `conn`, `check.exp_utc`, `check.nbf_utc` |
+| `http.received` | `check.present` 0..1, `check.checked` 0..1, `check.verdict` 0..15, `check.verdict_class` 0..4, `check.mode` 0..2, `check.identity` 0..3, `check.times` 0..3, `path_bytes` 0..256, `kid_bytes` 0..128, `email_bytes` 0..254, `claim_bytes` 0..254, `version_bytes`, `method_bytes`, `name_bytes` 0..3,328 each, `verb` 1..8, `headers` 0..7 (T531b), `body_bytes` 0..61,440; none: `conn`, `check.exp_utc`, `check.nbf_utc` |
 | `http.refused` | the seven `check.*` ranges above, `path_bytes` 0..256, `status` 0..599, `reason` 1..5, `kid_bytes` 0..128, `verb` 0..8; none: `conn`, `check.exp_utc`, `check.nbf_utc`, `head_bytes`, `body_bytes` |
 | `http.closed` | `reason` 1..5; none: `conn`, `sent` |
 | `http.send` | `bytes` 0..65,480, `last` 0..1; none: `conn`, `offset`, `total` |
@@ -546,6 +547,48 @@ first 256 bytes (no row path is longer than 64, so a cut path matches none). `ht
 the last part), 2 `SEND_FAILED`, 3 `PEER_GONE` (reset before the answer), 4 `TIMEOUT` (110 s of socket time with no
 `last`), 5 `UNKNOWN` (an `http.send` for a `conn` of this start with no slot, section 4.2); `sent` is the bytes
 written to the socket.
+
+**Presence of the MCP headers (ruling Z1, task T531b).** A header line that is present with an empty value is not
+an absent header: today's server gives a present header a value view with a pointer even when it is empty
+(`lib/fmt/httpsrv/src/lex.c:122`) and decides presence by that pointer (`lib/fmt/mcp/src/era.c:13`), so an empty
+`MCP-Protocol-Version` is modern and refused as a version not served (`era.c:19`, `:61` to `:65`) where an absent one
+is legacy and served, and an empty `Mcp-Method` or `Mcp-Name` is present (`era.c:26` to `:29`) and then differs from
+the body where an absent one is missing. The lengths alone cannot tell the two apart, so `http_received`'s spare byte
+`reserved` at offset 47 becomes `headers`: one bit per MCP header present in the request. The record stays 56 bytes
+and every other offset stays. T531b adds to `http_catalog.h`, and changes the one field line, as follows (the block
+of this section stays the merged header until T531b merges):
+
+```c
+enum { HTTP_HEADER_VERSION = 1, HTTP_HEADER_METHOD = 2, HTTP_HEADER_NAME = 4 };
+
+typedef struct {
+    uint64_t conn;
+    caller_check check;
+    uint16_t path_bytes;
+    uint16_t kid_bytes;
+    uint16_t email_bytes;
+    uint16_t claim_bytes;
+    uint16_t version_bytes;
+    uint16_t method_bytes;
+    uint16_t name_bytes;
+    uint8_t verb;
+    uint8_t headers;
+    uint32_t body_bytes;
+    uint32_t reserved_body;
+} http_received;
+```
+
+The offset assertion of `reserved` at 47 becomes the same assertion for `headers`. Rule: bit 1
+(`HTTP_HEADER_VERSION`) is set exactly when an `MCP-Protocol-Version` line was present, bit 2 (`HTTP_HEADER_METHOD`)
+an `Mcp-Method` line, bit 4 (`HTTP_HEADER_NAME`) an `Mcp-Name` line, whatever the value's length; a clear bit means
+the line was absent and its part is 0 bytes. Range `headers` 0..7, so the value check refuses any other bit at push.
+A part longer than 0 bytes with its bit clear relates two fields, which a range cannot say, so the reader refuses
+it: `mcpserve.serve` treats such a record (and `headers` above 7 in a stored one) as damaged, answers the bare 500
+`route.c` gives when `mcp_handle` fails, counts it (D31) and emits nothing else. The edge never writes one.
+
+`http.refused` needs no presence: it stores no header value (D10, J9), only `head_bytes`. The one other record
+that carries the header lengths is `mcpserve.pending` (3.6), which `mcpserve.reply` reads to build the answer
+pass's request; it gets the same byte (T534f, 3.6). No other record carries a header.
 
 The sizes add up: with both `email` and `claim` full the tail would be 256 + 128 + 254 + 254 + 3,328 + 61,440 =
 65,660, above the 65,448 the entry allows; the edge never writes both (one is for `OK`, the other for not `OK`), so
@@ -1428,7 +1471,7 @@ extern const ev_catalog mcpserve_library;
 
 | Entry | Ranges |
 |---|---|
-| `mcpserve.pending` | `family` 0..23, `action` 0..191, `tool` 0..159, `state` 1..2, `reader` 0..1, `id_bytes` 0..256, `version_bytes`, `method_bytes`, `name_bytes` 0..3,328 each, `email_bytes` 0..254, `args_bytes` 0..65,464; none: `conn`, `due_us` |
+| `mcpserve.pending` | `family` 0..23, `action` 0..191, `tool` 0..159, `state` 1..2, `reader` 0..1, `id_bytes` 0..256, `version_bytes`, `method_bytes`, `name_bytes` 0..3,328 each, `email_bytes` 0..254, `headers` 0..7 (T534f), `args_bytes` 0..65,464; none: `conn`, `due_us` |
 | `mcpserve.resumed` | `outcome` 1..2; none: `conn`, `person` |
 
 `family`, `action` and `tool` are slot indexes into `endpoints.menu` (24 families, 192 actions, 160 tools, 3.4).
@@ -1436,6 +1479,13 @@ extern const ev_catalog mcpserve_library;
 `mcpserve.pending`, or whose arguments would not fit the envelope, gets today's internal-failure answer. This can
 happen only when `json_write` writes the arguments longer than the client did inside a body of at most 61,440
 bytes; no such client is known.
+
+`mcpserve.pending` carries the header lengths for the answer pass, so it carries presence too (ruling Z1, task
+T534f): its `reserved` (`uint16_t` at 34) becomes `uint8_t headers` at 34 and `uint8_t reserved` at 35, `headers`
+copied from the `http.received` it describes, range 0..7, the bits of 3.1; size 40 and every other offset stay
+(the block above stays the merged header until T534f merges). `mcpserve.reply` builds `mcp_in_t` for
+`mcpwrap_answer` from it as `mcpserve.serve` does for `mcpwrap_route` (4.10), and treats a part longer than 0 with
+its bit clear as `mcpserve.serve` does (3.1).
 
 `due_us` is the step time plus 100 s, or 0 when the step's time is unknown; `mcpserve.reply` sets it from the
 first tick with a known time (D18). A pending call leaves the table when the fold sees the `http.send` with `last`
@@ -2374,7 +2424,7 @@ drv https_driver(https *https_driver);
 | `busy` | True while the queue is not empty or an input is held; the socket driver then accepts nothing (J8) |
 | `turn` | Retry a held input first. Then the oldest request. Wall now at or past `start_by_us`, or the wall clock unsynced: `TIMEOUT`, `exchanged` 0, no exchange (J3). Fill the path, authorization and body templates (`cred_fill`) with secrets bound to the request's host, each into its own region of `work` with its own limit: the path `CRED_PATH_MAX` (2,048) in 4,096 bytes, the authorization `CRED_AUTHORIZATION_MAX` (8,192) in 16,384, the body `CRED_BODY_MAX` (16,384) in 32,768 (twice the limit: the output and the fill's work area, 4.11), 53,248 in all. The lookup returns `secrets_for_host` or `secrets_taken` for the request's host and records each value it returned (a pointer and length into the store, no copy) for the echo check. Any fill failure is `NO_SECRET` with no exchange (J13; "Fill failures" below). One exchange with the deadline `min(deadline_us, now + budget)` mapped to the monotonic clock (budget 0 is 10,000 ms, above 15,000 is 15,000). Zero `work` (the filled request) after the echo check |
 | Echo check | After every exchange and before anything of the answer is pushed, stored as a blob or captured, the driver searches the body and the kept header value (`Retry-After`, the only header the transport returns) for every value it filled into this request: each value the lookup returned (secrets and taken values, raw) and each span `cred_fill` reported (the forms the template sent: every encoding, signature and group result built from a secret, as it appears in the output). A value is searched when it is at least `CRED_ECHO_MIN` (8) bytes, at least `CRED_ECHO_HEX_MIN` (10) when every byte is a hex digit, at least `CRED_ECHO_DIGITS_MIN` (12) when every byte is a decimal digit: a shorter value matches by chance (a 4-digit warehouse number inside any list of amounts), and at these lengths a value of its alphabet matches by chance in a 1 MiB answer with a probability of about 10^-6 or less (2^20 / 95^8, 16^10, 10^12). On a hit nothing of the answer is pushed, stored or captured: the driver pushes `outcall.answered {BAD_ANSWER, exchanged 1}` with no tail and prints one operator line naming the service host and the secret's name (never a value, never the answer). The search reads `answer` and the store in place and copies nothing |
-| Shared runs (ruling X2) | A plain field is also refused when it shares with any secret the driver holds for the request's host, configured or captured from an earlier answer, a run of bytes at least the minimum of the run's class (12 decimal digits, 10 hex digits, 8 otherwise), not only when it holds a whole value. Where: in "Answer", after `cred_capture` returned and before any `secrets_take` and any push. For each plain field whose state is `GIVEN` or `CUT` (a `PLAIN_TEXT` as `plain_text` holds it, a `PLAIN_NUMBER` as its decimal literal written on the stack and wiped) and for every position `p` from 0 until `secrets_for_host_at(store, host, p)` (T547b) is empty, the driver calls `cred_text_shares(text, secret)` (T538g, 4.11). On a hit that field is `REFUSED` (`plain_state` 3): no byte of it is stored or pushed, its tail part is 0 bytes, and the operator line names the service host, the field and the secret's name, never a value. The outcome stays `ANSWERED` and the other fields stand, as `cred_capture` does for a secret of the same answer (X1): a refusal costs a diagnostic text, never a secret (X3). Bodies without capture rules (inline or blob) keep the whole-value search above; the shared-run rule applies to the plain fields, the only part of an answer with capture rules that is returned. Cost at the caps: 256 symbols × 4,096 bytes = 1,048,576 comparisons per field and secret, × 4 fields × at most 32 secrets for one host (24 configured with a host line, 8 captured) = 134,217,728, a fraction of a second in the driver's own turn; the club's hosts hold 2 to 5. Tests in T550: `a_field_sharing_a_run_with_a_configured_secret_is_refused` and `a_field_sharing_a_run_with_a_captured_secret_is_refused` (each class at its minimum and one below), `a_refused_field_leaves_the_others_and_the_outcome`, `a_number_field_equal_to_a_short_secret_is_refused` |
+| Shared runs (ruling X2) | A plain field is also refused when it shares with any secret the driver holds for the request's host, configured or captured from an earlier answer, a run of bytes at least the minimum of the run's class (12 decimal digits, 10 hex digits, 8 otherwise), not only when it holds a whole value. Where: in "Answer", after `cred_capture` returned and before any `secrets_take` and any push. For each plain field whose state is `GIVEN` or `CUT` (a `PLAIN_TEXT` as `plain_text` holds it, a `PLAIN_NUMBER` as its decimal literal written on the stack and wiped) and for every position `p` from 0 until `secrets_for_host_at(store, host, p)` (T547b) is empty, the driver calls `cred_text_shares(text, secret)` (T538g, 4.11). On a hit that field is `REFUSED` (`plain_state` 3): no byte of it is stored or pushed, its tail part is 0 bytes, and the operator line names the service host, the field and the secret's name, never a value. The outcome stays `ANSWERED` and the other fields stand, as `cred_capture` does for a secret of the same answer (X1): a refusal costs a diagnostic text, never a secret (X3). Bodies without capture rules (inline or blob) keep the whole-value search above; the shared-run rule applies to the plain fields, the only part of an answer with capture rules that is returned. Cost at the caps: 256 symbols × 4,096 bytes = 1,048,576 comparisons per field and secret, × 4 fields × at most 32 secrets for one host = 134,217,728 per answer, a fraction of a second in the driver's own turn (ruling Z2). What bounds the secrets of one host: the credentials file holds at most 48 keys (`CREDFILE_KEYS`, `SECRETS_KEYS`) and every secret sent to a host needs its own `<NAME>_HOSTS` line, which is a key too, so at most 24 configured secrets can name a host, fewer with the local `ACCESS_*` keys and the configuration values the file also holds; the captured values have 8 slots (`SECRETS_TAKEN`) for all hosts together. So one host has at most 24 + 8 = 32. The club's hosts hold 2 to 5 each (viva 4 configured and its token, icash 4 and its session, d1 4), a few million comparisons per answer. Tests in T550: `a_field_sharing_a_run_with_a_configured_secret_is_refused` and `a_field_sharing_a_run_with_a_captured_secret_is_refused` (each class at its minimum and one below), `a_refused_field_leaves_the_others_and_the_outcome`, `a_number_field_equal_to_a_short_secret_is_refused` |
 | Short secrets | Decided: a configured secret shorter than the echo minimum is accepted, not refused. Today's club has two, `ICASH_WAREHOUSE` and `ICASH_USER`, short numbers that any answer listing amounts or identifiers can contain by chance, so searching for them would refuse ordinary answers, and refusing to load them would stop the club. The risk, stated: an answer that echoes such a value verbatim is not caught. What stays searched: every span `cred_fill` reports that is at least the minimum long, so the icash signature, a Basic credential or a body run built from the short value is still caught; and a plain field equal to a captured value is still refused (4.11). `secrets_load` names each such key on the operator line at start (4.4). A real key shorter than 8 bytes is a configuration the operator sees on that line. Tests: `lib/drv/secrets` `short_secret_loads_and_is_named` (the line holds the key's name and none of its bytes); `lib/drv/https` `short_secret_is_not_searched_its_forms_are` (an answer echoing a 4-digit warehouse number is pushed; one echoing the signature built from it is `BAD_ANSWER`) |
 | Answer | With capture rules (J2): run `cred_capture` on the body. Every secret rule met: store each value with `secrets_take` under the request's host and set `captured` to their number; any not met: store nothing, `captured` 0, and print the capture result code on the operator line. In both cases push `ANSWERED` with the status, `Retry-After` and the plain fields (`plain_count`, `plain_state`, `plain_number`, the texts as tail parts) and no body: everything else in the body is dropped. A body that is not one JSON object is `ANSWERED` with `captured` 0 and every plain field absent. Without capture rules: a body up to `HTTPS_INLINE_MAX` (65,400, the tail of `outcall.answered`) inline; larger up to `answer_max` (at most 1 MiB), or any size when `to_blob` is set, through `blobs_put` (which pushes `io.blob_stored` first) with `in_blob`; larger is `TOO_LARGE`. Zero `answer` |
 | Fill failures | Every `cred_fill` failure (`CRED_NO_SECRET`, `CRED_MALFORMED` from a hex digit or UTF-8 check of a looked-up value or of the template, `CRED_TOO_LONG` of a value, an intermediate or the output) is the one outcome `NO_SECRET` in the event (`NOT_CONFIGURED` for the codec): a result code written into an event would tell a property of a secret (its length, that it is not hex). The precise code goes only to the operator line with the service host, the output (path, authorization or body) and the secret's name, never a value |
@@ -2560,22 +2610,10 @@ three MCP header values and the decoded body. The endpoints reader returns the s
 `frame->bytes` are zeroed. The keys reader returns the state `evhost_state` gives for Front's `signin.keys`; the
 socket driver calls the edge only in its turn, never inside a step.
 
-**A present and empty MCP header (decided in the eleventh pass).** `http.received` stores the three MCP header
-values as tail parts with their lengths only, so as merged (T545) a header that is present and empty reads as
-absent. Today's server does not treat them alike: `lib/fmt/httpsrv/src/lex.c:122` gives a header's value as a view
-after the colon, so a present header has a pointer even when empty, and `lib/fmt/mcp/src/era.c:13` decides presence
-by the pointer (`header_present`: `h.ptr != NULL`). An empty `MCP-Protocol-Version` is therefore modern
-(`era.c:19`) and refused as a version not served (`era.c:61` to `65`), where an absent one is legacy and served; an
-empty `Mcp-Method` or `Mcp-Name` is present for `routing_headers_present` (`era.c:26` to `29`) and then differs from
-the body, where an absent one is missing. So "empty equals absent" would change answers, and presence is kept in the
-record, without a catalog change: a header present with an empty value is stored as the single byte 0x20 (one
-space). A real value never is one space, because the parser trims leading and trailing white space from every value
-(`hs_trim_ows`, `lex.c:122`); a part of 0 bytes is an absent header. `mcpserve.serve` and `mcpserve.reply` read a
-part of exactly one 0x20 byte as `{pointer, 0}` and a part of 0 bytes as `{NULL, 0}` when they build `mcp_in_t` for
-`mcpwrap_route` and `mcpwrap_answer`. The ranges hold (a part of 1 byte is within 0..3,328) and no entry, lock or
-kind changes. Tasks: T545b (`lib/edge/access`) writes the marker, test `an_empty_header_is_stored_as_one_space`;
-T553 reads it, test `an_empty_version_header_answers_as_today` (an empty `MCP-Protocol-Version` gets today's bytes,
-not the legacy answer an absent one gets).
+**The edge writes `headers` (ruling Z1, T545b).** For each of the three MCP headers the edge sets its bit of
+`http_received.headers` (3.1) exactly when `httpsrv_header` found the line, that is when the value view has a
+pointer, whatever its length, and writes the value as the part, 0 bytes for an empty one. As merged (T545) the
+edge wrote the lengths only, so a present and empty header read as absent; T545b closes that.
 
 Choices T545 made where this section was silent, compared with today's server over 1,744 requests (only differences
 1 and 2 of 1.1 show at the edge), now the contract: a `mode` other than 2 (log) counts as enforce; an internal
@@ -3506,6 +3544,7 @@ bool mcpwrap_bad_id(mcpwrap_out *out);
 |---|---|
 | The server | `mcpserve` fills the arrays from `endpoints.menu`, with every string a view into `endpoints.texts` (3.4): the server row; one toolset per address, in (system, slot) order; in each, the served tools in `row` order; families in (`order`, `row`) order, each with its served actions in `row` order. Served means: an action whose family and tool are accepted, a family with at least one served action, a tool named by exactly one served action, so the view always passes `mcpi_server_valid` while rows still arrive, and equals today's server once every row is accepted. A side array maps each toolset and tool position back to its menu slot, which is what `mcpserve.pending.tool` stores. A span outside `used` or a count above its cap makes the view empty and the request gets today's internal-failure answer. Then `mcpserve` calls `mcpwrap_bind`, which points every tool's `call` and the `admit` hook at the wrapper's own functions with `work` as context. Strings point into the selector's state, valid for the step |
 | `mcpwrap_route` | Runs `mcp_handle` on `request` with an admit hook that records toolset and tool and admits, and a tool function that `json_write`s the arguments into `out->args` and returns true. When no tool ran, the answer `mcp_handle` wrote is the answer (`MCPWRAP_ANSWERED`: every method but a resolved `tools/call`, every step 1 to 7 error, old names). When a tool ran, the family and action are found: `out->family` is the family's index in `server.families` and `out->action` the action's index within that family's `actions` (as `out->tool` is the tool's index in its toolset); the body is parsed again and its `id` written by `json_write` into a 258-byte stack buffer. An id above 256 bytes (`MCPWRAP_ID_MAX`) is answered by route itself with `mcpwrap_bad_id`'s bytes, `MCPWRAP_ANSWERED`; otherwise the id is copied into `out->id_text` and the body `mcp_handle` wrote is discarded: `MCPWRAP_CALL` |
+| Header presence (ruling Z1) | No change to `mcpwrap`: `mcpwrap_route` takes the request's `mcp_in_t` and `mcpwrap_reply` holds one (`headers`), and both pass it to `mcp_handle`, which decides presence by a value's pointer (`era.c:13`); the answer pass tests the version header the same way (`mcpwrap_answer.c`, `version.ptr == NULL`). The caller builds each value from the record: bit set, `{pointer to the part, length}` (for an empty part a pointer to where the part would start, never NULL); bit clear, `{NULL, 0}`. `mcpserve.serve` builds it from `http.received`, `mcpserve.reply` from `mcpserve.pending` |
 | `MCPWRAP_FAILED` | Route returns it, and answer returns false, with `out->status` `{500, false}` and an empty body, when `mcp_handle` returns false, any buffer overflows (the answer, the arguments, the id), an argument or buffer is not fresh, or a resolved call is on a view without families (the reply must name a family and an action; `mcpserve` always builds families, so in the application this case is unreachable). The caller answers it with today's bare 500 (`httproute_write_bare(500, 0, ...)`), as `route.c` does when `mcp_handle` fails |
 | `mcpwrap_answer` | Parses `reply->id_text` (one JSON string or number) and builds in `out->args` `{"jsonrpc":"2.0","id":<id>,"method":"tools/call","params":{"name":"<family>","arguments":{"action":"<action>"}}}`, adding to `params` the member `"_meta":{"io.modelcontextprotocol/protocolVersion":"<the version header>","io.modelcontextprotocol/clientCapabilities":{}}` exactly when the stored `MCP-Protocol-Version` header is present and is not a legacy version (`2025-11-25`, `2025-06-18`, `2025-03-26`, `mcpi_version_legacy`). That is `mcp_handle`'s own era rule (`era.c` `mcpi_era_of`: modern when the header is present and not legacy), so the built request has the era of the client's: a legacy or header-less call gets no `_meta` and the legacy answer; a modern call (route admitted only `2026-07-28`, with `_meta` naming the same version, `docs/mcp-clients.md` "`_meta`, modern") gets the `_meta` modern admission requires (`meta_complete`: a version string equal to the header and a capabilities object; the capabilities are not read further, so `{}` answers as the client's object did). Then runs `mcp_handle` with the three stored header values, an admit hook that admits, and a tool function that writes `reply->text` and `is_error`, or returns false when `failed` (today's internal-failure answer). True only when `mcp_handle` answered and the tool ran; every byte of the answer is `mcp_handle`'s |
 | Memory | Measured by T539 at the sizes of 2.7: the route of a 61,440-byte body holding one long argument needs 309,568 bytes of arena; a modern answer with a 256-byte id needs 4,240. Each pass rewinds the arena. The two passes use the arena one after the other, each rewinding it, so the answer pass has its own arena: its built request can be a little longer than the client's (an id whose control characters the client wrote shorter, `\n` against `\u000a`), and it is at most 195 bytes plus the id, family, action and version at their caps (256, 64, 64 and 3,328: 3,907 bytes, a dozen values), far below the route of a 61,440-byte body, so at the 1 MiB arena it cannot fail. A body of many small values needs about 180 arena bytes per value over the two parses and the rewrite, so a call of more than about 5,700 array elements gets today's 500 `-32603`, as today's server with the same 1 MiB arena does. The body buffer is today's 262,144 bytes (`APP_BODY_CAP`), so the largest answer (a 32,767-byte text of control bytes, each escaped to 6 bytes: about 196,700 bytes) is a 200 as today, not a bare 500 |
@@ -4310,7 +4349,7 @@ Envelopes per step are one per bound slot because `mcpserve.serve` resumes one p
 
 | Area | Tests |
 |---|---|
-| Edge | every framing status and its order; origin, path and method; a forged token in both modes; the token never in any pushed payload; the work memory zero after each request, and a stack probe after a token check by the probe rule below; fuzz `edge_access_frame` |
+| Edge | every framing status and its order; `headers` set exactly for the lines present, an empty value included (T545b); origin, path and method; a forged token in both modes; the token never in any pushed payload; the work memory zero after each request, and a stack probe after a token check by the probe rule below; fuzz `edge_access_frame` |
 | Stack probes (every probe test of this design: the edge's token zeroing, the HTTPS driver's fill and echo, `cred_text_shares`, the hmac and pct wipes) | Under the sanitizer build a probe is blind unless its test binary turns the sanitizer's fake stack off (`__asan_default_options` returning `detect_stack_use_after_return=0`), so frames lie on the real stack; and every probe test has a control: a function that plants the same bytes and returns without wiping, called through a volatile pointer, which the probe must find, so that a probe finding nothing proves a wipe and not a blind probe. The merged models are `lib/fmt/hmac/tests/wipe_test.c` and `lib/fmt/pct/tests/wipe_test.c` (T538c) |
 | Loop (T546b) | `low_space_is_seen_in_one_turn_with_nothing_ready` (every driver holding below `P`: the turn returns `DRVLOOP_LOW_SPACE` and the next turn's drivers see `low_space`), `space_returning_clears_low_space_and_the_held_inputs_go_in_order`; `a_tick_reaches_a_flooded_inbox_by_the_second_turn` (a fake driver pushes into Front as fast as the inbox takes, and its outlet's take pushes again inside every delivery: over 600 simulated seconds every tick is in Front's inbox by the start of the second turn after it is due, with `missed` 0 while turns are under a second apart), `one_held_tick_does_not_hold_another_systems_tick`; `a_turn_stops_after_64_steps_and_the_next_starts_at_once` (the spinning outlet: other drivers get their turns, ticks are pushed, a second system's inputs are taken every turn); `a_stall_of_an_hour_pushes_one_tick_with_missed_3599`, `one_tick_per_binding_per_turn`, `a_held_tick_takes_the_seconds_that_pass_while_it_waits`, `missed_stops_at_the_top_of_its_type`; `away_is_the_time_since_the_turn_ended`; `the_loop_needs_no_wall_clock`; in `lib/drv/root`, `an_unbound_outlet_is_a_start_finding` |
 | Socket | read and send deadlines minus away time; four slots; a held push stops accepting; buffers zero on every close; "again" dropped; 500 on a refused Front step |
@@ -4369,6 +4408,7 @@ is edited only by T562b and T563d, which never run at once.
 | T530a | `lib/mod/clock/catalog` | Sonnet | T511, T512, T522 | | merged |
 | T530b | `lib/mod/io/catalog` | Sonnet | T511, T512, T522 | | merged |
 | T531 | `lib/mod/http/catalog` (written but for `http.send`; it appends `http.send` as entry 3 and adds the ranges of 3.1, the three hashes it wrote stay) | Sonnet | T511, T512, T522 | | merged |
+| T531b | `lib/mod/http/catalog`, ruling Z1: `http_received.reserved` at 47 becomes `uint8_t headers` with `HTTP_HEADER_VERSION` 1, `HTTP_HEADER_METHOD` 2, `HTTP_HEADER_NAME` 4 (3.1), range `headers` 0..7; the lock produced again with `python3 -I -B tools/evlock.py write lib/mod/http/catalog`; then `systems/demo_front/mcp/catalog/mcp.lock` produced again the same way, since it carries the entry's hash. Lock lines that change, in `http.lock`: `0 http.received <hash>`, a new line `range field headers 0 7` between `range field verb 1 8` and `range field body_bytes 0 61440`, and `head 4 <hash>`; in `mcp.lock`: `5 http.received <hash>`, the same new range line after its `range field verb 1 8`, and `head 46 <hash>`; every other line, every index and every kind number (4101 for `http.received`) stays. Merged tests that pin the old byte and change: `lib/mod/http/catalog/tests/http_rows_test.c` (the row `reserved`, `EV_RESERVED`, at 47 becomes `headers`, plain, with its range), `http_payload_test.c` `received_reserved_bytes_must_be_zero` (becomes `received_headers_above_seven_are_out_of_range` and `received_headers_zero_to_seven_pass`), the header's offset assertion, and `systems/demo_front/mcp/catalog/tests/mcp_catalog_test.c`, which pins the `head 46` line. The merge check's lock comparison reports the changed entry; ruling Z1 accepts it | Sonnet | T511, T512, T522 | T531, T562a | waiting |
 | T532 | `lib/mod/call/catalog` | Sonnet | T511, T512, T522 | | merged |
 | T533a | `lib/mod/declare/catalog` | Sonnet | T511, T512, T522 | T532 (`call_address`) | merged |
 | T533b | `lib/mod/endpoints/catalog` (with `endpoints_route_table`) | Sonnet | T511, T512, T522 | T532, T533a, T535 | merged |
@@ -4378,6 +4418,7 @@ is edited only by T562b and T563d, which never run at once.
 | T534c | `lib/mod/signin/catalog` (entries of 3.7, key store, `signin_pace`) | Sonnet | T511, T512, T522 | T537 | merged |
 | T534d | `lib/mod/outcall/catalog` (`outcall.answered` with the plain fields of 3.8, 104 bytes) | Sonnet | T511, T512, T522 | | merged |
 | T534e | `lib/mod/signin/catalog`, the follow-up of T534c: `signin_pace` gains `uint64_t go_seq` after `issuer_pad`, at 320, and `SIGNIN_PACE_BYTES` becomes 328 (4.13, 6.7); the offset and size assertions, the state test and the README's state section follow; no entry changes, so the lock and its test stay | Sonnet | T511, T512, T522 | T534c | merged |
+| T534f | `lib/mod/mcpserve/catalog`, ruling Z1: `mcpserve_pending.reserved` (`uint16_t` at 34) becomes `uint8_t headers` at 34 and `uint8_t reserved` at 35 (3.6), range `headers` 0..7; the lock produced again, then Front's `mcp.lock` again. Lock lines that change, in `mcpserve.lock`: `0 mcpserve.pending <hash>`, a new line `range field headers 0 7` after `range field email_bytes 0 254`, and `head 2 <hash>`; in `mcp.lock`: `33 mcpserve.pending <hash>`, the same new range line, and `head 46 <hash>`; no kind number moves (4129). Merged tests that change: `mcpserve_rows_test.c` (the `reserved` row at 34 becomes two rows), `mcpserve_payload_test.c` `pending_reserved_bytes_must_be_zero` (now the byte at 35; plus `pending_headers_above_seven_are_out_of_range`), the offset assertions, and `mcp_catalog_test.c`'s `head 46` line again | Sonnet | T511, T512, T522 | T534b, T531b (both produce Front's lock: one after the other) | waiting |
 | T535 | `lib/fmt/httproute` | Opus | none | | merged |
 | T535b | `lib/fmt/httproute`, the follow-up of T535 to 4.5 as the sixth pass revises it: the enum `HTTPROUTE_ROWS_MAX` 8, `HTTPROUTE_ORIGINS_MAX` 8, `HTTPROUTE_PATH_MAX` 64 and the fail-closed rules above them; `httproute_write_json` with its twin of `route.c`'s body answers (status 200 and 400 bodies, an empty body with `has_body`, a short buffer); the README's interface, limits and departures updated (no "no writer for a body" departure) | Opus | none | T535 | merged |
 | T536 | `lib/fmt/credfile` | Opus | none | | merged |
@@ -4402,7 +4443,7 @@ is edited only by T562b and T563d, which never run at once.
 | T543 | `lib/view/caller` | Opus | none | T531 | merged |
 | T544 | `lib/edge/tokencheck` (ruling U, 4.5) | Opus | none | T534c, T537 | merged |
 | T545 | `lib/edge/access` (`edgetoken_run` on the store the keys reader returns, 4.5; the unchecked email claim of log mode taken from the token by the edge itself when the verdict is not `OK`, as today's `caller.c` takes it, ruling U; the service identity mapped to 2 or 3 by `ACCESS_READER_CLIENT_ID`) | Opus | none | T531, T533b, T535, T535b, T543, T544 | merged |
-| T545b | `lib/edge/access`: a present and empty MCP header stored as one 0x20 byte (4.5), test `an_empty_header_is_stored_as_one_space`; README | Opus | none | T545 | waiting |
+| T545b | `lib/edge/access`, ruling Z1: `http_received.headers` set exactly for the MCP header lines present, an empty value included (4.5); README. Tests: `headers_match_the_lines_present` (the eight combinations, each with an empty and a non-empty value); the comparison with today's server extended to a present and empty `MCP-Protocol-Version`, `Mcp-Method` and `Mcp-Name`, alone and together, each refused or served exactly as today (`lib/fmt/httpsrv/src/lex.c:122` gives a present header a pointer even when empty; `lib/fmt/mcp/src/era.c:13` decides presence by it; `era.c:19` and `:61` to `:65` refuse an empty version as not served; `era.c:26` to `:29` take an empty method or name as present) | Opus | none | T545, T531b | waiting |
 | T546 | `lib/drv/loop` | Sonnet | T519b | T530a | merged |
 | T546b | `lib/drv/loop`, the follow-up of T546 to 4.1 "T546b": ticks first in every turn, one inlet and buffer per tick binding, one tick per binding per turn with `missed`; the run bounded by `DRVLOOP_RUN_STEPS` (64) with `work_left`; `low_space` from `evhost_space_read` below the push mark; `wall` dropped from `drvloop_config`; `away_ms[]` renamed `turn_ended_ms[]`; README; the merged tests that read `tick_inlet` rewritten; the loop tests of section 8 and the fuzz target extended with a flooding driver and a spinning outlet | Opus | the runtime task that adds `evhost_space_read` (4.1 T546b, for the runtime designer to number) | T546 | running |
 | T547 | `lib/drv/secrets` | Opus | none | T536 | merged |
@@ -4412,8 +4453,8 @@ is edited only by T562b and T563d, which never run at once.
 | T550 | `lib/drv/https` (with the per-output fill regions of `work`, the echo check and the shared-run check of ruling X2 (4.3), the three duties of 4.4, the plain fields of `outcall.answered`, every fill failure as `NO_SECRET`, the operator lines, and the HTTPS tests of section 8) | Opus | T519b | T534d, T538b, T538d, T538g, T547, T547b, T548 | waiting |
 | T551 | `lib/drv/root` (the low-space line from `evhost_space_read`, the unbound-outlet start finding, 7.2) | Opus | T519b | T546 to T550, T546b | waiting |
 | T552 | `lib/mod/http` (bench kit (`runtime.md` 3.12b); T1: the fuzz target presets `endpoints.rows` with counts and lengths past their caps before it delivers; it handles no reply from another system and waits for no driver, so T3, T4 and 6.7 do not apply) | Opus | T521b, T521c | T531, T533b, T535, T535b | waiting |
-| T553 | `lib/mod/mcpserve` (the server view of 4.10, `mcpwrap`'s renamed fields `id_text` and parameter `request`, the 262,144-byte body, the answer as up to five `http.send` of 6.3; an MCP header part of one 0x20 byte read as present and empty, 4.5, test `an_empty_version_header_answers_as_today`; bench kit (`runtime.md` 3.12b); T1: the fuzz target folds stored `mcpserve.pending`, `mcpserve.resumed` and `caller.known` records with extreme values before it delivers; T3: a `caller.refused` reason it does not know answers the "could not be added" text; T4 on `caller.known` and `caller.refused`: `a_repeated_reply_is_not_answered_again`, `a_reply_to_a_request_never_asked_is_not_answered`; the waits of its parked calls (6.7): `a_wait_open_at_a_restart_is_settled` and `an_answer_after_the_wait_ended_changes_nothing` (a `caller.known` after the call was answered at its due time sends no envelope); the deadline test is T554's, whose module answers at the due time) | Opus | T521b, T521c | T533c, T534a, T534b, T535b, T539, T543 | waiting |
-| T554 | `lib/mod/mcpserve/reply` (`http.send` `most` 4, 6.3; bench kit (`runtime.md` 3.12b); T1: the fuzz target folds stored `mcpserve.pending` records and routed refusals with extreme values first; T3: a `call.reply` flag or a refusal reason it does not know gets today's internal-failure answer; T4 on `call.reply`: `a_repeated_reply_is_not_answered_again`, `a_reply_to_a_request_never_asked_is_not_answered`, `a_reply_after_a_stored_answer_is_not_answered`, `a_first_reply_for_a_seen_unanswered_request_is_answered`; the waits of 6.7 for sent and parked calls: `a_wait_open_at_a_restart_is_settled`, `a_wait_with_no_answer_ends_at_its_deadline`, `an_answer_after_the_wait_ended_changes_nothing`, the deadline test also with the peer gone and its `http.closed` left out) | Sonnet | T521b, T521c | T533c, T535b, T541b, T553 | waiting |
+| T553 | `lib/mod/mcpserve` (the server view of 4.10, `mcpwrap`'s renamed fields `id_text` and parameter `request`, the 262,144-byte body, the answer as up to five `http.send` of 6.3; `mcp_in_t` built from the parts and `headers` (3.1, 4.10), a part with its bit clear answered as damaged, tests `an_empty_version_header_answers_as_today`, `an_empty_method_header_answers_as_today`, `a_part_without_its_bit_is_refused`; bench kit (`runtime.md` 3.12b); T1: the fuzz target folds stored `mcpserve.pending`, `mcpserve.resumed` and `caller.known` records with extreme values before it delivers; T3: a `caller.refused` reason it does not know answers the "could not be added" text; T4 on `caller.known` and `caller.refused`: `a_repeated_reply_is_not_answered_again`, `a_reply_to_a_request_never_asked_is_not_answered`; the waits of its parked calls (6.7): `a_wait_open_at_a_restart_is_settled` and `an_answer_after_the_wait_ended_changes_nothing` (a `caller.known` after the call was answered at its due time sends no envelope); the deadline test is T554's, whose module answers at the due time) | Opus | T521b, T521c | T533c, T534a, T534b, T534f, T535b, T539, T543, T545b | waiting |
+| T554 | `lib/mod/mcpserve/reply` (`http.send` `most` 4, 6.3; `mcp_in_t` built from `mcpserve.pending`'s parts and `headers`, test `an_empty_version_header_is_answered_as_today`; bench kit (`runtime.md` 3.12b); T1: the fuzz target folds stored `mcpserve.pending` records and routed refusals with extreme values first; T3: a `call.reply` flag or a refusal reason it does not know gets today's internal-failure answer; T4 on `call.reply`: `a_repeated_reply_is_not_answered_again`, `a_reply_to_a_request_never_asked_is_not_answered`, `a_reply_after_a_stored_answer_is_not_answered`, `a_first_reply_for_a_seen_unanswered_request_is_answered`; the waits of 6.7 for sent and parked calls: `a_wait_open_at_a_restart_is_settled`, `a_wait_with_no_answer_ends_at_its_deadline`, `an_answer_after_the_wait_ended_changes_nothing`, the deadline test also with the peer gone and its `http.closed` left out) | Sonnet | T521b, T521c | T533c, T535b, T541b, T553 | waiting |
 | T555 | `lib/mod/caller` (bench kit (`runtime.md` 3.12b); T1: the fuzz target folds stored `caller.known` and `caller.gone` records with extreme values first; `an_empty_email_is_never_admitted`: a `caller.known` with an empty email adds no entry and an empty email finds none, 4.8; fold only, so T3, T4 and 6.7 do not apply) | Sonnet | T521b, T521c | T534a | waiting |
 | T556 | `lib/mod/endpoints` (`endpoints_decide` and the rules of 3.4, the packed texts; tests: every verdict row of 3.4, a replaced and a retired row moving the texts, replay giving the same bytes, the club's full table at 125,000 text bytes, `FULL` at each cap; bench kit (`runtime.md` 3.12b); T1: the fuzz target folds stored `declare.row` records with extreme lengths and indexes first; it answers requests, not replies, and waits for no driver) | Opus | T521b, T521c | T533c, T542 | waiting |
 | T557 | `lib/mod/declare` (with `declare_rows_writes_its_own_address`; bench kit (`runtime.md` 3.12b); T1: the fuzz target folds stored verdicts with extreme values first; T3: a verdict value it does not know folds as not accepted, so the row is sent again after the next start, `a_verdict_it_does_not_know_leaves_the_row_unaccepted`; verdicts are folded, never handled, so T4 holds by the fold: a verdict for another address or a row never sent changes nothing, `a_reply_to_a_request_never_asked_is_not_answered`; no driver wait, 6.7) | Sonnet | T521b, T521c | T533a, T533b, T542 | waiting |
@@ -4441,14 +4482,15 @@ Status is `git log wave5` at 9c184b5 (task ids from the merge messages): merged,
 not yet merged), or waiting. Merged: T530a, T530b, T531, T532, T533a to T533c, T534a to T534e, T535, T535b, T536,
 T537, T538 (with T538b to T538e), T539, T540a to T540f, T541, T541b, T542 to T545, T546, T547, T562a; of the runtime
 T510 to T519d (with T516b, T517b, T518b), T520, T521 to T521c, T522 to T522d, T523 to T528 (with T524b, T525b) and
-T529f. Running: T548 and T546b. Every other task waits. With T521c merged the module tasks can start.
+T529f. Running: T548 and T546b; of the runtime T529b and T520b. Every other task waits. With T521c merged the module tasks can start.
 
 The drivers: T549 (`lib/drv/socket`) has everything it needs (T545, T546, the runtime's T519b) and can start now.
 T550 (`lib/drv/https`) waits for T548 (building), T538g and T547b (the two additive declarations of ruling X2).
 T551 (`lib/drv/root`) waits for T546b (building), T549 and T550; T561 (`lib/sim/hostsim`) for T551.
 
 Tasks that can start now, every dependency (host and runtime) merged, in the recommended order; at most three
-building agents at a time, T548 and T546b holding two places now:
+building agents at a time, T548 and T546b holding two places now (the runtime's T529b and T520b run beside them);
+the next free place goes to T549:
 
 | Order | Task | Model | Why here |
 |---|---|---|---|
@@ -4456,20 +4498,22 @@ building agents at a time, T548 and T546b holding two places now:
 | 2 | T538g `lib/fmt/cred` | Opus | small; T550 waits for it |
 | 3 | T547b `lib/drv/secrets` | Sonnet | small; T550 waits for it |
 | 4 | T560 `lib/mod/outcall` | Opus | T566 and the port's connectors wait for it |
-| 5 | T553 `lib/mod/mcpserve` | Opus | T554 waits for it |
-| 6 | T545b `lib/edge/access` | Opus | small; before the exit check's parity |
-| 7 | T552 `lib/mod/http` | Opus | |
-| 8 | T556 `lib/mod/endpoints` | Opus | |
-| 9 | T558 `lib/mod/call` | Sonnet | T563a waits for it |
-| 10 | T559 `lib/mod/signin` | Opus | |
-| 11 | T555 `lib/mod/caller` | Sonnet | |
-| 12 | T557 `lib/mod/declare` | Sonnet | |
-| 13 | T563e `systems/demo_tally/foreign` | Sonnet | |
-| 14 | T541c `lib/view/rows` | Opus | needed only before phase 4 |
+| 5 | T531b `lib/mod/http/catalog` | Sonnet | ruling Z1; T534f, T545b and T553 wait for it |
+| 6 | T552 `lib/mod/http` | Opus | |
+| 7 | T556 `lib/mod/endpoints` | Opus | |
+| 8 | T558 `lib/mod/call` | Sonnet | T563a waits for it |
+| 9 | T559 `lib/mod/signin` | Opus | |
+| 10 | T555 `lib/mod/caller` | Sonnet | |
+| 11 | T557 `lib/mod/declare` | Sonnet | |
+| 12 | T563e `systems/demo_tally/foreign` | Sonnet | |
+| 13 | T541c `lib/view/rows` | Opus | needed only before phase 4 |
+
+When T531b merges, T534f (Sonnet) and T545b (Opus) can start, before the rest of the list; T553 (Opus) when both
+merge. T534f follows T531b rather than running beside it because both produce `systems/demo_front/mcp/catalog/mcp.lock`.
 
 No two of them touch one path, except T538g with nothing else running in `lib/fmt/cred`, so any three may run
-together; T545b and T549 touch different paths (the socket driver calls the edge through its header, which T545b
-does not change).
+together. T545b (after T531b) and T549 touch different paths: the socket driver calls the edge through its
+header, which T545b does not change. T553 waits for T534f and T545b.
 
 Rounds, at most three building tasks at once (a running task counted), no two running tasks on one path. Rounds 1
 to 8 are done.
@@ -4478,21 +4522,23 @@ to 8 are done.
 |---|---|
 | 1 to 8 | T530a to T534e, T535, T535b, T536 to T538e, T539, T540a to T540f, T541, T541b, T542 to T547, T562a (merged) |
 | 9 | T548, T546b (running), T549 |
-| 10 | T538g, T547b, T560 |
-| 11 | T550, T553, T545b |
-| 12 | T551, T552, T556 |
-| 13 | T554, T566, T558 |
-| 14 | T559, T555, T557 |
-| 15 | T561, T563a, T563e |
-| 16 | T562b, T563b, T563c |
-| 17 | T563d, T541c |
-| 18 | T564 |
-| 19 | T565 |
+| 10 | T538g, T547b, T531b |
+| 11 | T550, T534f, T545b |
+| 12 | T553, T560, T551 |
+| 13 | T552, T556, T554 |
+| 14 | T566, T558, T559 |
+| 15 | T555, T557, T561 |
+| 16 | T563a, T563e, T562b |
+| 17 | T563b, T563c, T541c |
+| 18 | T563d |
+| 19 | T564 |
+| 20 | T565 |
 
-Each task's dependencies merge in an earlier round: T550 needs T548 (9), T538g and T547b (10); T551 T546b, T549 (9)
-and T550 (11); T554 T553 (11); T566 T560 (10) and T534e (merged); T561 T551 (12); T562b T552 to T560 (14) and T566
-(13); T563a T558 (13); T563b and T563c T563a (15); T563d T557, T558, T562b (16), T563a to T563c and T563e (15); T564
-T562b and T563d (17); T565 T551, T561 and T564 (18).
+Each task's dependencies merge in an earlier round: T550 needs T548 (9), T538g and T547b (10); T534f and T545b
+T531b (10); T553 T534f and T545b (11); T551 T546b, T549 (9) and T550 (11); T554 T553 (12); T566 T560 (12) and T534e
+(merged); T561 T551 (12); T562b T552 to T560 (15) and T566 (14); T563a T558 (14); T563b and T563c T563a (16); T563d
+T557, T558 (15), T562b, T563a and T563e (16), T563b and T563c (17); T564 T562b and T563d (18); T565 T551, T561 and
+T564 (19).
 
 T567 to T569 are free.
 
@@ -4633,6 +4679,15 @@ its four systems, raising a budget and recomputing `D` if its bounds need it; th
 
 ## 13. Changes in this revision
 
+Twelfth pass (after `git merge wave5` at 6c50529; rulings Z1 and Z2):
+
+| Point | Handled in |
+|---|---|
+| Z1: presence of the MCP headers by bits, not by a value | 3.1 (`headers` at 47, the bits, the range, the reader's refusal of a part without its bit), D10, 3.6 (`mcpserve.pending` gets the same byte), 4.5 (the edge writes the bits), 4.10 (no `mcpwrap` change: presence travels in `mcp_in_t`'s pointers), 2.6; the earlier value marker removed everywhere |
+| Z1 tasks | 10: T531b (http catalog and Front's lock), T534f (mcpserve catalog and Front's lock), T545b (the edge), T553 and T554 read the bits; the lock lines that change and the merged tests that pin the old byte |
+| Records that carry header lengths | 3.1: `http.refused` needs no presence (no header values); `mcpserve.pending` does (T534f) |
+| Z2: the bound of the driver's check per host | 4.3 "Shared runs": at most 32 secrets a host (24 configured with host lines within 48 keys, 8 captured slots), 134,217,728 comparisons per answer |
+
 Eleventh pass (after `git merge wave5` at 9c184b5, with T545, T547, T538c to T538e, T534e, T562a and the runtime's
 T519c, T519d and T521c merged; T548 and T546b building, nothing they build changed):
 
@@ -4640,13 +4695,13 @@ T519c, T519d and T521c merged; T548 and T546b building, nothing they build chang
 |---|---|
 | X1, X3: one shared-run rule in `cred_capture`, equality kept, an over-long secret-path value refuses every plain field, accepted false refusals | 4.11 "Plain fields" and "What the checks leave"; T538e's row |
 | X2: the HTTPS driver applies the same rule to configured and earlier captured secrets | 4.3 "Shared runs" (where in the turn, the cost, `REFUSED` field with `ANSWERED` outcome); 4.11, `cred_text_shares` (T538g); `secrets_for_host_at` (T547b, 4.4); T550's row |
-| T545: an empty MCP header read as absent | 4.5: kept as present by a one-space part (evidence: `httpsrv` `lex.c:122`, `mcp` `era.c:13`, `:19`, `:26` to `29`, `:61` to `65`); T545b, T553 |
+| T545: an empty MCP header read as absent | decided again in the twelfth pass (ruling Z1) |
 | T545's other choices | 4.5 |
 | T547: the block, the choices, the three duties | 4.4 (whole merged `secrets.h`; the duties with tests in T550 and T551); 7.2 step 2 |
 | Y1: ten libraries in Front's catalog | 2 (the catalog row), new 3.9 (Front's kinds 4096 to 4141) |
 | `evhost_space_read` as merged (four clarifications for T546b, none changing what it builds) | 4.1 T546b item 1; 7.2 item 8 `<free>` in place of `<F>` |
 | Stack probes are blind under the sanitizer's fake stack | 8: the probe rule and its models (`lib/fmt/hmac/tests/wipe_test.c`, `lib/fmt/pct/tests/wipe_test.c`); the edge's row |
-| Status and the plan | 10: merged, running and waiting; T538e, T538g, T547b, T545b rows; the start order; what T549 and T550 wait for |
+| Status and the plan | 10: merged, running and waiting; T538e, T538g, T547b rows; the start order; what T549 and T550 wait for |
 
 Clarifications only for the two tasks in flight: T546b, the four points of 4.1 item 1 above (a NULL `space` is not
 zeroed; `FULL` for space comes after the input checks; the reading at open during redelivery; `<free>` in 7.2,
