@@ -2,7 +2,7 @@
 
 #include <string.h>
 
-enum { KIT_AREA_BYTES = KIT_GUARD_BYTES + ROWS_TAIL_MAX + KIT_GUARD_BYTES, KIT_REPEAT_BYTES = 70000 };
+enum { KIT_AREA_BYTES = KIT_GUARD_BYTES + ROWS_TAIL_MAX + KIT_GUARD_BYTES, KIT_REPEAT_BYTES = 70000, KIT_FLAT_HEAD_BYTES = 6 };
 
 const uint64_t kit_conn = 0x0000000700000003u;
 
@@ -20,10 +20,18 @@ static bool kit_guards_kept(uint32_t bytes) {
     return true;
 }
 
+static bool kit_is_flat(uint32_t bytes, uint32_t shown) {
+    const unsigned char head[KIT_FLAT_HEAD_BYTES] = {ROWS_TAG_ROW, 0, 0, ROWS_TAG_LITERAL, (unsigned char)(shown & 0xFFu),
+                                                     (unsigned char)(shown >> 8u)};
+    if (bytes != (uint64_t)KIT_FLAT_HEAD_BYTES + shown || shown >= ROWS_TEXT_MAX) return false;
+    return memcmp(kit_area + KIT_GUARD_BYTES, head, sizeof head) == 0;
+}
+
 static bool kit_agrees(rows_fill_fn fill, const void *subject, uint32_t bytes) {
     rows writer = {.bytes = kit_direct, .capacity = ROWS_TAIL_MAX};
     if (fill != NULL) fill(&writer, subject);
-    return !writer.overflow && writer.used == bytes && memcmp(kit_direct, kit_area + KIT_GUARD_BYTES, bytes) == 0;
+    if (writer.overflow) return kit_is_flat(bytes, writer.shown);
+    return writer.used == bytes && memcmp(kit_direct, kit_area + KIT_GUARD_BYTES, bytes) == 0;
 }
 
 rows_render_rc kit_render(const unsigned char *tail, uint32_t bytes) {

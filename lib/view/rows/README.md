@@ -21,6 +21,7 @@ A tail is a sequence of items. Every number is little-endian and unaligned. A no
 | unsigned | `ROWS_TAG_UNSIGNED` 4 | 10 | tag, `key` u8, value u64 | decimal, no sign, no leading zero: `0`, `18446744073709551615` |
 | signed | `ROWS_TAG_SIGNED` 5 | 10 | tag, `key` u8, value i64 (two's complement) | `-` when negative, then the magnitude in decimal: `-9223372036854775808` |
 | cents | `ROWS_TAG_CENTS` 6 | 10 | tag, `key` u8, cents i64 (two's complement) | `-?D+.DD`: `-` when negative, the units, `.`, two digits: `0.05`, `-123.45`, `-92233720368547758.08` |
+| spaced text | `ROWS_TAG_SPACED` 7 | 4 + len | tag, `key` u8, `len` u16, the bytes as given | each byte below 0x20 as a space, every other byte as it is (today's `resvtool_put_value` loop) |
 
 `shape` names the kind of a row and `key` the meaning of a cell, both chosen by the view; the text renderer ignores
 them (D29: a JSON renderer can be added later without changing a stored event). A literal is layout (spaces,
@@ -48,11 +49,70 @@ Example: `Removed.\nperson 2: Old Example; removed\n` in two rows is 71 bytes
 ## The builder
 
 `rows` is the builder. Its fields: `bytes` (where cells are written), `capacity` (the bytes it may use), `used`
-(bytes written or counted so far), `rows` (rows begun), `counting` (count only, write nothing), `overflow` (sticky),
-`reserved` (0). Every cell is all or nothing: a cell that does not fit in `capacity` is not written, `overflow` is
-set, and every later call does nothing. A text or literal above 65,535 bytes, a text with a NULL pointer and a
-length, a builder in filling mode without bytes, and a row past 65,535 rows set `overflow` too. A NULL builder is
-ignored; a NULL literal is an empty literal.
+(bytes written or counted so far), `shown` (rendered bytes so far), `column` (rendered bytes of the current line),
+`rows` (rows begun), `counting` (count only, write nothing), `overflow` (sticky), `flat` (the reply is written flat,
+below), `reserved` (0). Every cell is all or nothing: a cell that does not fit in `capacity` is not written,
+`overflow` is set, and every later cell writes nothing. A text or literal above 65,535 bytes, a text with a NULL
+pointer and a length, a builder in filling mode without bytes, and a row past 65,535 rows set `overflow` too. A NULL
+builder is ignored; a NULL literal is an empty literal.
+
+### What it tracks, in both passes
+
+Both passes run the same `fill`, so a view that decides on `shown` or `column` takes the same decision in both.
+
+| Cell | adds to `shown` | `column` becomes |
+|---|---|---|
+| row | 0 | unchanged |
+| literal, text | its length | the bytes after its last `\n` when it holds one, else `column` + length |
+| spaced text | its length | `column` + length (a `\n` renders as a space) |
+| unsigned, signed | its digits and sign | `column` + the same |
+| cents | its digits, sign and 3 | `column` + the same |
+
+Widths are bytes, as today's padding code counts them. A cell that does not fit (or comes after an overflow) is not
+written but still counts: that is what keeps the measuring pass and the filling pass equal when a view writes a line
+past the measured end and then undoes it. A refused cell (too long, NULL bytes) counts nothing.
+
+| Call | Does |
+|---|---|
+| `rows_shown(builder)`, `rows_column(builder)` | read the two counts (0 for a NULL builder) |
+| `rows_text_spaced(builder, key, text)` | a spaced text cell |
+| `rows_pad_to(builder, column)` | spaces as one literal until `column` is reached; nothing when the line is already there or past it; a pad above 65,535 spaces sets `overflow` |
+| `rows_unsigned_right`, `rows_signed_right`, `rows_cents_right` `(builder, key, value, end)` | pad so that the number ends at column `end`, then the number as its cell; no pad when it is as wide as `end` or wider |
+| `rows_restore(builder, mark)` | with `rows mark = *builder;` taken before a line: restores `used`, `shown`, `column`, `rows` and `overflow`; `bytes`, `capacity`, `counting` and `flat` stay. In a flat builder `used` becomes 6 + the mark's `shown` and `rows` stays 1, so a mark from before the flat switch cannot cut into the flat head |
+
+An aligned line (today's `closetool` profit and loss row: the label padded to column 35, a figure right-aligned in 10
+columns after it), the whole view code of a row:
+
+```c
+static void close_view_pnl_line(rows *builder, const close_view_line *line) {
+    rows_begin(builder, CLOSE_SHAPE_LINE);
+    rows_text(builder, CLOSE_KEY_LABEL, line->label);
+    rows_pad_to(builder, 35);
+    rows_cents_right(builder, CLOSE_KEY_AMOUNT, line->cents, rows_column(builder) + 10);
+    rows_literal(builder, "\n");
+}
+```
+
+With an `end` relative to `rows_column` a figure wider than its field pushes the next one right, as today's
+`closetool_put_column` does; a fixed `end` (`45`) aligns to an absolute column instead.
+
+A budget loop (today's `list_reservations`: stop before 24,000 - 200 rendered bytes, then the "more" line):
+
+```c
+static void resv_view_fill_list(rows *builder, const void *subject) {
+    const resv_view_list *list = subject;
+    uint32_t index = list->offset;
+    for (; index < list->count; index++) {
+        rows mark = *builder;
+        resv_view_line(builder, &list->items[index]);
+        if (rows_shown(builder) > RESV_VIEW_BUDGET - 200) {
+            rows_restore(builder, &mark);
+            break;
+        }
+    }
+    resv_view_more(builder, list, index);
+}
+```
 
 ## Measure, then fill
 
@@ -68,15 +128,29 @@ if (bytes > 0) rows_fill(&reply, tail, bytes);
 ev_commit(out);
 ```
 
-`rows_prepare` runs `fill` on a counting builder whose capacity is `ROWS_TAIL_MAX` and sets the fixed part: `conn`,
-`is_error` (0 or 1), `rows`, `bytes`, `overflow` 0, and returns the byte count. `rows_fill` runs `fill` again on a
-builder over the reserved tail with exactly that capacity. `fill` must be deterministic over its subject (a view is
-pure, so it is). Nothing is allocated; the builder is 32 bytes on the stack.
+`rows_prepare` runs `fill` on a counting builder (capacity 2^32 - 1, so it measures every reply in full) and sets
+the fixed part: `conn`, `is_error` (0 or 1), `rows`, `bytes`, `overflow` 0, and returns the byte count. `rows_fill`
+runs the counting pass again to learn the form, then runs `fill` on a builder over the reserved tail with exactly that
+capacity. `fill` must be deterministic over its subject (a view is pure, so it is). Nothing is allocated; the builder
+is 32 bytes on the stack.
+
+### The flat form
+
+A row costs 3 tail bytes and renders nothing; a literal costs 3 bytes over its text, a text or a spaced text 4, a
+number 10 for at least 1 rendered byte. The worst rows form of a 32,767-byte text is 32,767 one-digit numbers:
+327,670 tail bytes, five times the tail. So the builder applies a rule itself. When the measured rows are above
+`ROWS_TAIL_MAX` but `shown` is at most 32,767 (today's limit: a text buffer of 32,768 holds 32,767 bytes), the reply
+is written **flat**: `rows_prepare` returns 6 + `shown` with `rows` 1; `rows_fill` writes one row of shape 0 and one
+literal of `shown` bytes, sets `flat`, and every cell then writes its rendered bytes into that literal (digits, spaces
+for a pad, spaces for the control bytes of a spaced text). The tail is at most 32,773 bytes and renders the same text.
+Keys and shapes are lost in a flat reply; the text renderer ignores them anyway. `rows_begin` writes nothing in a flat
+builder. Only a reply above 32,767 rendered bytes and above `ROWS_TAIL_MAX` tail bytes is flagged `overflow`.
 
 | Case | `rows_prepare` | `rows_fill` |
 |---|---|---|
 | rows of `n` bytes, `n <= 65,488` | returns `n`; `bytes` `n`, `rows` the rows begun, `overflow` 0 | writes exactly `n` bytes into the tail |
-| rows above 65,488 bytes (J15) | returns 0; `overflow` 1, `bytes` 0, `rows` 0 | not called (no tail) |
+| rows above 65,488 bytes, text of `s <= 32,767` bytes | returns `6 + s`; `bytes` `6 + s`, `rows` 1, `overflow` 0 | writes the flat form |
+| rows above 65,488 bytes and text above 32,767 bytes (J15) | returns 0; `overflow` 1, `bytes` 0, `rows` 0 | not called (no tail) |
 | no `fill` | returns 0; an empty reply, `overflow` 0 | not called |
 | NULL reply | returns 0; `conn` set, `overflow` 1 | zeroes the tail |
 | NULL fixed part | returns 0, runs nothing | |
@@ -107,42 +181,32 @@ the longest text is 32,767 bytes and a longer one is `ROWS_TOO_LONG`, exactly as
 Everything about a reply's look that is not a number is a literal the view writes: labels, separators, `\n`,
 padding. Small values that today are formatted by a helper (a UUID, a day, `HH:MM`) are formatted by the view into a
 stack buffer and written as a text cell, or built from cells (`HH` as a literal `0` when below 10 and an unsigned).
+A view needs no helper of its own for widths: the four layouts of the tests are written with the calls above.
 
-**Measured text.** The builder counts tail bytes, not rendered bytes. A view that needs the rendered width (to pad a
-column or to stop at a budget) adds it up as it writes: literal and text widths are their lengths, an unsigned is
-its digit count, cents are the digits of the units plus 3 plus the sign. `tests/pen.c` is that helper in about 40
-lines (`kit_pen`: the builder and a `shown` count, `pen_literal`, `pen_text`, `pen_unsigned`, `pen_cents`,
-`pen_spaces`, `pen_cents_width`).
+| Layout (test) | Lines of view code | With T541's width helper |
+|---|---|---|
+| section 5.3, the `people` replies (`rows_people_test.c`) | 64 | 64 (needed none) |
+| today's `resvtool` booking reply (`rows_resv_test.c`) | 102 | 111 (its own control-byte splitter) |
+| today's `closetool` profit and loss table (`rows_table_test.c`) | 107 | 127 + 36 of `tests/pen.c` |
+| today's `list_reservations` page cut at its budget (`rows_budget_test.c`) | 108 | 108 + 36 of `tests/pen.c` |
 
-**An aligned table** (`tests/rows_table_test.c`, today's `closetool` profit and loss): pad a label to column 35 with
-`pen_spaces(35 - width)` from a constant string of spaces, then right-align a figure in 10 columns with
-`pen_spaces(10 - pen_cents_width(cents))` and `pen_cents`. A label made of cells (`Purchases: unclassified (2 EIKs)`)
-is padded by the width the pen counted since the label began.
-
-**A budget cut with a "more" line** (`tests/rows_budget_test.c`, today's `list_reservations` by date): today's code
-writes a line, and when the text passed `24,000 - 200` it truncates back and stops. With rows the view does the
-same with a copy of the builder: `kit_pen_mark mark = pen_mark(&pen);` before the line, and `pen_restore(&pen, &mark)`
-when `pen.shown` passed the budget. Restoring the builder's fields undoes the line in both passes (a byte written
-past `used` in the filling pass is overwritten by the next cell or lies past the measured end). The closing line
-(`N more reservations not shown; call list_reservations with offset K ...`) is written after the walk. Both passes
-take the same decisions because the width is computed from the cells, not from the tail.
-
-**A value shown with control bytes as spaces** (`resvtool_put_value`): the renderer writes text as it is, so the
-view cuts the value at each byte below 0x20 into text cells and literal spaces, and writes `-` for an empty value
-(`tests/rows_resv_test.c`).
+Lines are the view's functions, from signature to closing brace; fixtures, oracles and tests are not counted.
 
 ## Tests
 
 | File | Proves |
 |---|---|
 | `rows_wire_test.c` | every item's bytes, the implicit row, a whole reply's tail pinned byte for byte |
+| `rows_align_test.c` | `shown` and `column` for every cell kind; `rows_pad_to` and the right-aligned calls at, before and past their column, at the largest and smallest values; the longest pad; a line undone in both passes; what restore keeps |
+| `rows_flat_test.c` | 32,767 one-digit cells written flat in 32,773 bytes, 32,768 overflow, 65,488 bytes stay cells, every cell kind inside a flat literal, a budget loop in a flat reply, a mark from before the flat switch |
+| `rows_spaced_test.c` | tag 7 against today's `resvtool_put_value` over all 256 byte values, its wire form, its limits, cuts inside it |
 | `rows_build_test.c` | counting writes nothing, exact fit, all-or-nothing and sticky overflow, the 65,535-byte cell, NULL handling, the row counter |
 | `rows_reply_test.c` | the fixed part; exactly 65,488 bytes passes, one more is the overflow flag with no tail; measure equals fill to the byte with guard bytes on both sides; a fill that disagrees zeroes the tail |
 | `rows_render_test.c` | each cell kind's text at its edges, order, shapes and keys ignored, the 32,768 cap against today's buffer and a wider one, appending, NULL and overflowed buffers |
 | `rows_malformed_test.c` | every cut inside an item, unknown tags, lengths past the end (exact-size arrays, so the sanitizers see any read past them), a cell first, a tail above the maximum |
 | `rows_people_test.c` | section 5.3: every reply text of the `people` view |
-| `rows_resv_test.c` | section 5.4: the `book` failure texts with the view's `\n`, and the whole booking reply of today's `resvtool` test |
-| `rows_table_test.c` | the profit and loss table of today's `closetool` test, both columns and one |
-| `rows_budget_test.c` | a crowded night cut at the budget page by page, equal to today's algorithm written with `core_buf_t` |
-| `rows_render_fuzz.c` | `rows_render` over arbitrary tails: a defined result, nothing written unless rendered, the same result twice, a small buffer agrees |
-| `rows_model_fuzz.c` | rows built from generated cells through `rows_prepare` and `rows_fill` with guard bytes, rendered and compared with the plain concatenation formatted by `snprintf` |
+| `rows_resv_test.c` | section 5.4: the `book` failure texts with the view's `\n`, and the whole booking reply of today's `resvtool` test, with control bytes in its values |
+| `rows_table_test.c` | the profit and loss table of today's `closetool` test, both columns and one, a figure wider than its field |
+| `rows_budget_test.c` | two crowded nights cut at the budget page by page, equal to today's algorithm written with `core_buf_t` on 192,452 bytes of text |
+| `rows_render_fuzz.c` | `rows_render` over arbitrary tails, and over arbitrary bytes wrapped as a spaced text and as a flat literal: a defined result, nothing written unless rendered, the same result twice, a small buffer agrees, wrapped bytes render as the model says |
+| `rows_model_fuzz.c` | rows built from generated cells (all kinds, pads, right-aligned numbers, marks and restores, runs of small cells that force the flat form) through `rows_prepare` and `rows_fill` with guard bytes, rendered and compared with a model formatted by `snprintf` |

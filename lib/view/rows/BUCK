@@ -3,9 +3,11 @@ load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
 c_library(
     name = "rows",
     srcs = [
+        "src/rows_align.c",
         "src/rows_build.c",
         "src/rows_render.c",
         "src/rows_reply.c",
+        "src/rows_show.c",
     ],
     headers = [
         "rows.h",
@@ -21,14 +23,8 @@ c_library(
 
 c_library(
     name = "kit",
-    srcs = [
-        "tests/kit.c",
-        "tests/pen.c",
-    ],
-    headers = [
-        "tests/kit.h",
-        "tests/pen.h",
-    ],
+    srcs = ["tests/kit.c"],
+    headers = ["tests/kit.h"],
     deps = [],
     exported_deps = [":rows"],
 )
@@ -50,6 +46,12 @@ c_test(name = "rows_resv_test", srcs = ["tests/rows_resv_test.c"], deps = [":row
 c_test(name = "rows_table_test", srcs = ["tests/rows_table_test.c"], deps = [":rows", ":kit"])
 
 c_test(name = "rows_budget_test", srcs = ["tests/rows_budget_test.c"], deps = [":rows", ":kit"])
+
+c_test(name = "rows_align_test", srcs = ["tests/rows_align_test.c"], deps = [":rows", ":kit"])
+
+c_test(name = "rows_flat_test", srcs = ["tests/rows_flat_test.c"], deps = [":rows", ":kit"])
+
+c_test(name = "rows_spaced_test", srcs = ["tests/rows_spaced_test.c"], deps = [":rows", ":kit"])
 
 c_fuzz(name = "rows_render_fuzz", srcs = ["tests/rows_render_fuzz.c"], deps = [":rows"])
 
