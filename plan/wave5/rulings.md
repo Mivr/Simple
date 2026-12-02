@@ -647,3 +647,29 @@ and tore a group, the next open can still save what it cuts. The designer gives 
 new figures; the tests that pin the old ones change in T514b.
 
 **AA3.** T521d (a system number in the bench's and the kit's configuration) is accepted.
+
+## AB. What of an outside answer may be stored (found by the implementer of T538g)
+
+The HTTPS driver's check as `host.md` 4.3 has it still lets bytes of a secret the driver holds into the stored
+log. The owner's rule is that no secret is ever in an event, so each is ruled now, before the driver is built:
+
+**AB1. The rule covers every byte the driver stores, not only declared plain fields.** Most calls have no capture
+rules; their answer body is stored whole, and today's design searches it only for whole secret values, so a body
+that echoes 30 bytes of a 40-byte token is stored. Ruled: everything of an answer that the driver would put into
+an event or a blob (the body, and any header value it stores) is searched for a run of at least the minimum
+shared with any secret held for that host. The naive search is too slow for a body; the designer specifies a
+search linear in the body (every window of the minimum length of every held secret indexed once per host, each
+window of the body looked up and every hit verified, so nothing is missed), with its memory and its bound.
+
+**AB2. Encoded forms count.** What the driver itself sent derived from a secret (the base64 of a Basic
+authorization, a percent-encoded value, an HMAC it computed is not a secret form) is searched for as well: the
+filled template's secret spans, as sent, are added to what is searched.
+
+**AB3. Escapes and case.** The search runs on the bytes as stored AND on the JSON-unescaped text of string
+values (an escaped space or letter must not hide a run); a run of hex digits is compared without regard to case.
+
+**AB4. On a hit** nothing of the answer is stored: the call's outcome is the refusal the designer names, with
+only the fact and the lengths in the event, and the operator line names the host and never the bytes.
+
+What stays open and is stated: secrets shorter than the minimum, and a secret returned in pieces each shorter
+than the minimum.
