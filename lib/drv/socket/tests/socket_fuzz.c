@@ -8,8 +8,9 @@
 #include "lib/drv/socket/tests/fixture.h"
 
 enum {
-    OPERATIONS_MAX = 40,
-    OPERATION_KINDS = 14,
+    OPERATIONS_MAX = 32,
+    OPERATION_KINDS = 15,
+    PATIENT_KEY = 0xA5,
     SETTLE_TURNS = 800,
     DIRECT_CONNS = 8,
     PLANS = 5,
@@ -28,6 +29,7 @@ typedef struct {
     bool touched[FIXTURE_CONNS];
     bool restarted;
     bool failed;
+    bool patient;
 } fuzz_story;
 
 static fuzz_story story;
@@ -55,15 +57,15 @@ static uint32_t build_request(fuzz_bytes *bytes, uint32_t index) {
     uint8_t shape = next_byte(bytes);
     story.plan[index] = 0;
     switch (shape % 6u) {
-    case 0: return kit_initialize();
-    case 1: return kit_filler(next_pair(bytes) % 70000u);
+    case 0: return kit_mcp_headers((uint32_t)next_byte(bytes) * 16u);
+    case 1: return kit_filler((shape & 0x80u) != 0 ? next_pair(bytes) % 70000u : next_byte(bytes) * 16u);
     case 2: return kit_raw("BREW /mcp HTTP/1.1\r\nHost: app.club.example.test\r\n\r\n");
     case 3: return kit_many_headers(next_byte(bytes));
     case 4: return kit_padded(next_pair(bytes) % 9000u);
     default: break;
     }
     story.plan[index] = plans[(shape >> 3) % PLANS];
-    story.size[index] = 1u + (uint32_t)next_byte(bytes) * 1027u;
+    story.size[index] = 1u + (uint32_t)next_byte(bytes) * ((shape & 0x80u) != 0 ? 263u : 16u);
     return kit_request(story.plan[index], story.size[index], kit_built, KIT_REQUEST_MAX);
 }
 
@@ -181,9 +183,14 @@ static void restart(fuzz_bytes *bytes) {
     story.failed = story.failed || !kit_restart();
 }
 
+static void be_patient(fuzz_bytes *bytes) {
+    story.patient = story.patient || next_byte(bytes) == PATIENT_KEY;
+}
+
 static void (*const operations[OPERATION_KINDS])(fuzz_bytes *) = {
     arrive,   arrive,      peer,        send_directly, refuse_directly, receive_directly, loop_turn,
-    loop_turn, driver_turn, run_host,   toggle_busy,   set_space,       advance,          restart};
+    loop_turn, driver_turn, run_host,   toggle_busy,   set_space,       advance,          restart,
+    be_patient};
 
 static void check_slot(const sock_connection *slot) {
     uint8_t state = slot->phase & SOCK_STATE_BITS;
@@ -261,13 +268,27 @@ static void check_settled(void) {
     }
 }
 
+static void end_silence(uint32_t index) {
+    const sock_connection *slot = &kit_sock.connections[index];
+    uint8_t state = slot->phase & SOCK_STATE_BITS;
+    uint32_t offset = slot->sent + slot->send_len;
+    if (state != SOCK_PHASE_WAITING && state != SOCK_PHASE_SENDING) return;
+    if (slot->send_len != 0 || sock_has(slot, SOCK_LAST_SEEN)) return;
+    story.touched[(slot->conn & 0xFFFFFFFFu) % FIXTURE_CONNS] = true;
+    require(kit_send_part(slot->conn, offset, 0, offset == 0 ? 1u : 0u, 1));
+}
+
+static void settle_turn(void) {
+    loop_turn(NULL);
+    check();
+    if (story.patient || kit_queued() != 0 || drv_inlet_holding(&kit_sock.inlet)) return;
+    for (uint32_t index = 0; index < SOCK_CONNECTIONS; index++) end_silence(index);
+}
+
 static void settle(void) {
     kit_busy = false;
     kit_set_free_bytes(UINT64_MAX);
-    for (uint32_t turn = 0; turn < SETTLE_TURNS && !story.failed && !settled(); turn++) {
-        loop_turn(NULL);
-        check();
-    }
+    for (uint32_t turn = 0; turn < SETTLE_TURNS && !story.failed && !settled(); turn++) settle_turn();
     if (story.failed || !evhost_is_open(&kit_host)) return;
     check_settled();
 }

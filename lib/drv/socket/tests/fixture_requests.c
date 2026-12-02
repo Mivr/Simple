@@ -63,8 +63,10 @@ bool kit_status_is(const net_conn *conn, const char *line) {
 }
 
 static bool all_zero(const unsigned char *bytes, size_t len) {
-    for (size_t index = 0; index < len; index++) {
-        if (bytes[index] != 0) return false;
+    static const unsigned char zeros[4096];
+    for (size_t start = 0; start < len; start += sizeof zeros) {
+        size_t span = len - start < sizeof zeros ? len - start : sizeof zeros;
+        if (memcmp(bytes + start, zeros, span) != 0) return false;
     }
     return true;
 }
