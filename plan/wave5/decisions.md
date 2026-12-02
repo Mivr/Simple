@@ -104,3 +104,16 @@ the runtime designer decides before phase 3:
   module brief carries the rule and the fuzz requirement (fold stored extremes first, then deliver).
 - Nit left in place: the counter's fuzz model computes its expected sum with a 128-bit integer, a compiler
   extension. It is test code and correct; later briefs ask for standard C in models.
+
+## Corrections from T541b (rows), for the next host design pass
+
+- `host.md` 4.6 says tag 7 (`SPACED`) reproduces "the copies" of `resvtool_put_value`. Measured: `postool` and
+  `caltool` also turn 0x7F into a space, and `shifttool` writes `?` where the others write a space. Tag 7
+  reproduces `resvtool` only; the other three need their texts split into cells by hand, or one more cell kind.
+  The designer decides which before those tools are ported (phase 4).
+- The figure 268,816 bytes in the T541b row could not be reproduced; the two budget scenarios compare 192,452
+  bytes of text (256,076 tail bytes), which is what the test pins.
+- The aligned-line example uses a fixed column 45; today's `closetool` bytes need `rows_column(builder) + 10`.
+- Choices the implementer made where 4.6 was silent, to be written into the section: a cell that does not fit
+  still counts in `shown` and `column`; `rows_restore` in a flat builder restores to 6 plus the mark's `shown`;
+  a pad above 65,535 spaces sets `overflow`; the counting pass measures with capacity 2^32-1.
