@@ -17,7 +17,8 @@ void evstep_refuse(evstep_work *work, ev_refusal reason, uint16_t emit_kind) {
 }
 
 void evstep_zero_step(evstep_work *work) {
-    memset(work->area->bytes + work->start, 0, (size_t)(work->end - work->start));
+    uint32_t last = work->engine->check_states ? work->area->cap : work->end;
+    memset(work->area->bytes + work->start, 0, (size_t)(last - work->start));
     work->end = work->start;
 }
 

@@ -14,7 +14,8 @@ enum {
     EVSTEP_EVENT_PAYLOAD_AT = RAWFILE_EVENT_HEAD_AT + EV_HEAD_BYTES,
     EVSTEP_RECEIVED_PAYLOAD_AT = RAWFILE_RECEIVED_HEAD_AT + EV_HEAD_BYTES,
     EVSTEP_REFUSAL_PAYLOAD_BYTES = EV_STEP_REFUSAL_BYTES - EV_RECORD_EVENT_OVERHEAD,
-    EVSTEP_SEQ_HEADROOM = EV_MAX_STEP_BYTES
+    EVSTEP_SEQ_HEADROOM = EV_MAX_STEP_BYTES,
+    EVSTEP_TRAIL_BLOCK = 1024
 };
 
 typedef struct {
@@ -42,6 +43,23 @@ typedef struct {
 } evstep_turn;
 
 typedef struct {
+    uint32_t value;
+    uint32_t covered;
+} evstep_trail;
+
+typedef struct {
+    evplan_counts used;
+    evstep_trail trail;
+    uint32_t base;
+    uint32_t payload_len;
+    const unsigned char *payload;
+    uint32_t steps;
+    uint32_t states;
+    uint32_t plan;
+    bool plan_changed;
+} evstep_guard;
+
+typedef struct {
     ev_refusal reason;
     uint16_t instance;
     uint16_t kind;
@@ -64,6 +82,7 @@ typedef struct {
     uint32_t records;
     evstep_fault fault;
     evstep_turn turn;
+    evstep_guard guard;
     ev_out out;
 } evstep_work;
 
@@ -85,14 +104,22 @@ void evstep_out_open(evstep_work *work);
 uint16_t evstep_relocate(const evplan_instance *instance, uint16_t kind);
 uint16_t evstep_emit_row(const evstep_turn *turn, uint16_t kind);
 
-void evstep_close_turn(evstep_work *work, uint32_t digest);
+void evstep_close_turn(evstep_work *work);
 void evstep_verify_seals(evstep_work *work);
 
 void evstep_refuse(evstep_work *work, ev_refusal reason, uint16_t emit_kind);
 void evstep_refusal_record(evstep_work *work, const evstep_input *input);
 void evstep_zero_step(evstep_work *work);
 
-uint32_t evstep_states_digest(const evplan *plan, uint16_t system);
+uint32_t evstep_mix(uint32_t digest, uint32_t value);
+uint32_t evstep_states_digest(const evplan *plan);
+bool evstep_zero(const unsigned char *bytes, uint64_t count);
+bool evstep_area_clear(const evstep_area *area);
+void evstep_plan_used(const evplan *plan, evplan_counts *counts);
+uint32_t evstep_plan_digest(const evstep_work *work);
+void evstep_guard_open(evstep_work *work, uint32_t base, const unsigned char *payload, uint32_t payload_len);
+void evstep_guard_before(evstep_work *work);
+ev_refusal evstep_guard_after(evstep_work *work);
 
 const unsigned char *evstep_blob(const ev_view *view, const unsigned char *hash, uint32_t *bytes);
 

@@ -37,7 +37,6 @@ static void t_state_change_passes_without_the_flag(ctest_t *test) {
 static void t_write_into_the_handled_record_is_refused(ctest_t *test) {
     lab_kit *kit = run_act(GO_WRITE_HANDLED, true, EVSTEP_REFUSED, test);
     ev_step_refused want = expect_want(EV_REFUSED_SEAL_BROKEN, PROBE_GO, EV_NO_KIND);
-    want.module = EV_NO_INSTANCE;
     expect_refusal(test, kit, &want);
     CHECK_EQ_U64(test, kit->area.bytes[EV_RECORD_EVENT_OVERHEAD + offsetof(probe_go, arg)], 0);
 }
@@ -56,8 +55,8 @@ static void t_seal_check_needs_the_flag(ctest_t *test) {
 
 static void t_write_into_an_earlier_record_is_refused(ctest_t *test) {
     lab_kit *kit = run_act(GO_REMEMBER, true, EVSTEP_REFUSED, test);
-    ev_step_refused want = expect_want(EV_REFUSED_SEAL_BROKEN, PROBE_GO, EV_NO_KIND);
-    want.module = EV_NO_INSTANCE;
+    ev_step_refused want = expect_want(EV_REFUSED_SEAL_BROKEN, PROBE_FIRST, EV_NO_KIND);
+    want.at_seq = KIT_SEQ + 1u;
     expect_refusal(test, kit, &want);
 }
 

@@ -46,6 +46,16 @@ static void t_scratch_is_zeroed_and_sized_for_every_call(ctest_t *test) {
     CHECK_EQ_U64(test, second.index, ACT_SCRATCH_BYTES);
     CHECK_EQ_U64(test, second.seen, 1);
     for (uint32_t index = 0; index < ACT_SCRATCH_BYTES; index++) CHECK_EQ_U64(test, scratch[index], 0);
+    for (uint32_t index = ACT_SCRATCH_BYTES; index < KIT_SCRATCH_BYTES; index++) CHECK_EQ_U64(test, scratch[index], 0);
+    CHECK(test, kit_guards_hold(kit));
+}
+
+static void t_scratch_past_the_module_size_is_untouched_without_the_flag(ctest_t *test) {
+    lab_kit *kit = kit_open(&lab_application, EVWIRE_STRICT);
+    const unsigned char *scratch = kit->scratch + KIT_GUARD_BYTES;
+    kit->engine.check_states = false;
+    CHECK_EQ_I64(test, kit_act(kit, GO_SCRATCH, 0), EVSTEP_DONE);
+    for (uint32_t index = 0; index < ACT_SCRATCH_BYTES; index++) CHECK_EQ_U64(test, scratch[index], 0);
     for (uint32_t index = ACT_SCRATCH_BYTES; index < KIT_SCRATCH_BYTES; index++) {
         CHECK_EQ_U64(test, scratch[index], KIT_SCRATCH_FILL);
     }
@@ -135,6 +145,8 @@ static void t_blob_without_a_window_is_null(ctest_t *test) {
 
 CTEST_SUITE("evstep_view",
             {"scratch_is_zeroed_and_sized_for_every_call", t_scratch_is_zeroed_and_sized_for_every_call},
+            {"scratch_past_the_module_size_is_untouched_without_the_flag",
+             t_scratch_past_the_module_size_is_untouched_without_the_flag},
             {"scratch_is_null_for_a_module_that_declares_none", t_scratch_is_null_for_a_module_that_declares_none},
             {"tail_is_the_record_tail_during_the_call", t_tail_is_the_record_tail_during_the_call},
             {"tail_is_null_without_one", t_tail_is_null_without_one},

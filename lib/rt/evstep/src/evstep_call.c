@@ -22,6 +22,7 @@ static evstep_rc call_checks(const evstep_engine *engine, const evstep_call_args
     if ((uint64_t)area->cap - area->used < evplan_step_bytes(engine->plan, call->system)) return EVSTEP_NO_ROOM;
     row = evplan_kind_of(engine->plan, call->system, call->head.kind);
     if (!evstep_valid(row->entry, call->payload, call->head.len, true)) return EVSTEP_INVALID;
+    if (engine->check_states && !evstep_area_clear(area)) return EVSTEP_ARG;
     return EVSTEP_DONE;
 }
 
@@ -33,6 +34,7 @@ evstep_rc evstep_call(const evstep_engine *engine, const evstep_call_args *call,
     checked = call_checks(engine, call, area);
     if (checked != EVSTEP_DONE) return checked;
     evstep_begin(&work, engine, area, call->system);
+    evstep_guard_open(&work, 0, call->payload, call->head.len);
     work.input_kind = call->head.kind;
     work.input_seq = call->head.seq;
     work.time_us = call->head.time_us;

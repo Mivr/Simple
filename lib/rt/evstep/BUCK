@@ -20,6 +20,7 @@ c_library(
         "tests/kit.c",
         "tests/lab_acts.c",
         "tests/lab_catalog.c",
+        "tests/lab_cheats.c",
         "tests/lab_modules.c",
         "tests/lab_more.c",
         "tests/lab_script.c",
@@ -55,6 +56,12 @@ c_test(name = "evstep_check_test", srcs = ["tests/evstep_check_test.c"] + _TEST_
 
 c_test(name = "evstep_view_test", srcs = ["tests/evstep_view_test.c"] + _TEST_SRCS, deps = _TEST_DEPS)
 
+c_test(name = "evstep_memory_test", srcs = ["tests/evstep_memory_test.c"] + _TEST_SRCS, deps = _TEST_DEPS)
+
+c_test(name = "evstep_guard_test", srcs = ["tests/evstep_guard_test.c"] + _TEST_SRCS, deps = _TEST_DEPS)
+
 c_test(name = "evstep_call_test", srcs = ["tests/evstep_call_test.c"] + _TEST_SRCS, deps = _TEST_DEPS)
+
+c_test(name = "evstep_call_guard_test", srcs = ["tests/evstep_call_guard_test.c"] + _TEST_SRCS, deps = _TEST_DEPS)
 
 c_fuzz(name = "evstep_input_fuzz", srcs = ["tests/evstep_input_fuzz.c"], deps = _TEST_DEPS)

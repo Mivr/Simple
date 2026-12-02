@@ -36,6 +36,7 @@ static evstep_rc run_checks(const evstep_engine *engine, const evstep_input *inp
     if (row == NULL || !is_input(row, input)) return EVSTEP_NOT_INPUT;
     if (!evstep_valid(row->entry, input->payload, input->head.len, input->stored)) return EVSTEP_INVALID;
     if (input_bytes(input) + EV_STEP_REFUSAL_BYTES > step_bytes) return EVSTEP_NO_ROOM;
+    if (engine->check_states && !evstep_area_clear(area)) return EVSTEP_ARG;
     return EVSTEP_DONE;
 }
 
@@ -88,6 +89,7 @@ evstep_rc evstep_run(const evstep_engine *engine, const evstep_input *input, evs
     checked = run_checks(engine, input, area);
     if (checked != EVSTEP_DONE) return checked;
     evstep_begin(&work, engine, area, input->system);
+    evstep_guard_open(&work, area->used, NULL, 0);
     if (!start_input(&work, input)) return EVSTEP_ARG;
     evstep_process(&work);
     if (work.fault.reason != EV_REFUSED_NONE) evstep_refusal_record(&work, input);

@@ -6,6 +6,7 @@
 
 #include "lib/rt/evcontract/evcontract.h"
 #include "lib/rt/evdecl/evdecl.h"
+#include "lib/rt/evplan/evplan.h"
 
 enum {
     LAB_PROBE_BASE = EV_SCOPE_KINDS,
@@ -78,8 +79,25 @@ typedef enum {
     GO_REMEMBER,
     GO_PENDING,
     GO_SCRIPT,
+    GO_HANDLED_CHANGE,
+    GO_INPUT_CHANGE,
+    GO_EARLIER_CHANGE,
+    GO_STRAY,
+    GO_SCRATCH_PAST,
+    GO_OWN_VIEW,
+    GO_OTHER_READS,
+    GO_KIND_ROW,
+    GO_REFERENCE,
+    GO_OTHER_SYSTEM,
+    GO_FILL,
     GO_ACT_COUNT
 } probe_go_act;
+
+typedef enum { CHEAT_NONE = 0, CHEAT_WRITE, CHEAT_RESEAL } lab_cheat;
+
+typedef enum { STRAY_NONE = 0, STRAY_INSIDE_BUDGET, STRAY_PAST_BUDGET } lab_stray;
+
+enum { STRAY_AFTER_RECORD = 20, STRAY_BYTE = 0x5A, FILL_BYTE = 'f' };
 
 typedef enum {
     FIRST_QUIET = 0,
@@ -88,6 +106,9 @@ typedef enum {
     FIRST_WRITE_INPUT,
     FIRST_WRITE_PENDING,
     FIRST_SCRIPT,
+    FIRST_KEEP,
+    FIRST_INPUT_CHANGE,
+    FIRST_EARLIER_CHANGE,
     FIRST_ACT_COUNT
 } probe_first_act;
 
@@ -143,7 +164,11 @@ typedef struct {
     uint32_t handled_len;
     const unsigned char *input_payload;
     unsigned char *pending;
+    unsigned char *earlier;
+    const evplan *plan;
+    uint16_t cheat;
     bool cheats;
+    bool cheated;
 } lab_memory;
 
 extern lab_memory lab_remembered;
@@ -183,6 +208,10 @@ void lab_reset_memory(void);
 void probe_on_go(const ev_view *view, const ev_head *head, const probe_go *event, ev_out *out);
 void lab_go_more(const ev_view *view, const probe_go *event, ev_out *out);
 void probe_on_first(const ev_view *view, const ev_head *head, const probe_first *event, ev_out *out);
+void lab_go_cheat(const ev_view *view, const probe_go *event, ev_out *out);
+void lab_first_cheat(const ev_view *view, const probe_first *event, ev_out *out);
+void lab_change(unsigned char *payload, uint32_t offset);
+void lab_bump_plan(const ev_view *view, uint8_t choice);
 void lab_script(const ev_view *view, ev_out *out, const unsigned char *script, uint32_t bytes);
 unsigned char *probe_emit_first(ev_out *out, const probe_first *event, uint32_t note_bytes);
 bool probe_emit_second(ev_out *out, const probe_second *event);

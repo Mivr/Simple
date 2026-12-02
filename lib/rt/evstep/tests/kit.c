@@ -9,12 +9,35 @@ static lab_kit the_kit;
 
 const int64_t kit_time = 1767225600123456;
 
+void kit_restore_plan(lab_kit *kit) {
+    memcpy(&kit->plan, &kit->pristine_plan, sizeof kit->plan);
+    memcpy(kit->kinds, kit->pristine_kinds, sizeof kit->kinds);
+    memcpy(kit->refs, kit->pristine_refs, sizeof kit->refs);
+    memcpy(kit->instances, kit->pristine_instances, sizeof kit->instances);
+}
+
+bool kit_plan_holds(const lab_kit *kit) {
+    if (memcmp(&kit->plan, &kit->pristine_plan, sizeof kit->plan) != 0) return false;
+    if (memcmp(kit->kinds, kit->pristine_kinds, sizeof kit->kinds) != 0) return false;
+    if (memcmp(kit->refs, kit->pristine_refs, sizeof kit->refs) != 0) return false;
+    return memcmp(kit->instances, kit->pristine_instances, sizeof kit->instances) == 0;
+}
+
+static void keep_pristine(lab_kit *kit) {
+    memcpy(&kit->pristine_plan, &kit->plan, sizeof kit->plan);
+    memcpy(kit->pristine_kinds, kit->kinds, sizeof kit->kinds);
+    memcpy(kit->pristine_refs, kit->refs, sizeof kit->refs);
+    memcpy(kit->pristine_instances, kit->instances, sizeof kit->instances);
+}
+
 void kit_reset(lab_kit *kit) {
+    kit_restore_plan(kit);
     memset(kit->arena, KIT_GUARD, sizeof kit->arena);
     memset(kit->arena + KIT_GUARD_BYTES, 0, KIT_AREA_BYTES);
     memset(kit->scratch, KIT_GUARD, sizeof kit->scratch);
     memset(kit->scratch + KIT_GUARD_BYTES, KIT_SCRATCH_FILL, KIT_SCRATCH_BYTES);
     lab_reset_memory();
+    lab_remembered.plan = &kit->plan;
     evplan_clear_states(&kit->plan, LAB_SYSTEM);
     evplan_clear_states(&kit->plan, POST_SYSTEM);
     kit->engine = (evstep_engine){.plan = &kit->plan, .scratch = kit->scratch + KIT_GUARD_BYTES,
@@ -29,6 +52,7 @@ lab_kit *kit_open(const ev_application *application, evwire_mode mode) {
     args.tables = (evplan_tables){.kinds = the_kit.kinds, .kind_cap = KIT_KINDS, .refs = the_kit.refs,
                                   .ref_cap = KIT_REFS, .instances = the_kit.instances, .instance_cap = KIT_INSTANCES};
     the_kit.built = evplan_build(&the_kit.plan, &args, &the_kit.report);
+    keep_pristine(&the_kit);
     kit_reset(&the_kit);
     lab_remembered.cheats = true;
     return &the_kit;
