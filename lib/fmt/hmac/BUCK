@@ -15,3 +15,7 @@ c_test(name = "edge_test", srcs = ["tests/edge_test.c"], deps = [":hmac"])
 c_test(name = "verify_test", srcs = ["tests/verify_test.c"], deps = [":hmac"])
 
 c_test(name = "hex_test", srcs = ["tests/hex_test.c"], deps = [":hmac"])
+
+c_test(name = "pinned_test", srcs = ["tests/pinned_test.c"], deps = [":hmac"])
+
+c_test(name = "wipe_test", srcs = ["tests/wipe_test.c"], deps = [":hmac", "gate//third_party/mbedtls:mbedtls"])

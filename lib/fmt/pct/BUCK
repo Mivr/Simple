@@ -13,3 +13,7 @@ c_library(
 )
 
 c_test(name = "url_pct_test", srcs = ["tests/url_pct_test.c"], deps = [":pct", "//lib/base/core:core"])
+
+c_test(name = "pinned_test", srcs = ["tests/pinned_test.c"], deps = [":pct", "//lib/base/core:core"])
+
+c_test(name = "wipe_test", srcs = ["tests/wipe_test.c"], deps = [":pct", "//lib/base/core:core"])
