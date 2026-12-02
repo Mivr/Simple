@@ -90,7 +90,7 @@ enum {
 };
 
 typedef struct {
-    uint32_t at;
+    uint32_t start;
     uint32_t bytes;
 } endpoints_text;
 
@@ -160,7 +160,7 @@ typedef struct {
 } endpoints_texts;
 
 _Static_assert(sizeof(endpoints_text) == ENDPOINTS_TEXT_BYTES, "endpoints_text is 8 bytes");
-_Static_assert(offsetof(endpoints_text, at) == 0, "endpoints_text.at is at 0");
+_Static_assert(offsetof(endpoints_text, start) == 0, "endpoints_text.start is at 0");
 _Static_assert(offsetof(endpoints_text, bytes) == 4, "endpoints_text.bytes is at 4");
 
 _Static_assert(sizeof(endpoints_tool) == ENDPOINTS_TOOL_BYTES, "endpoints_tool is 72 bytes");

@@ -41,7 +41,7 @@ static storage and never copies one by value.
 |---|---|---|---|
 | `endpoints_endpoint` | 72 | path 64 (`ENDPOINTS_PATH_MAX`) | `path` 0, `path_bytes` 64, `verbs` 65 (a bit per method code, `1 << (code - 1)`), `serve` 66 (1 is MCP), `accepted` 67, `reserved` u32 68 |
 | `endpoints_rows` | 584 | 8 rows (`ENDPOINTS_ROWS_MAX`) | `endpoint_count` 0, `reserved` u8 x 7 at 1, `endpoints` 8 |
-| `endpoints_text` | 8 | none | `at` u32 0, `bytes` u32 4 |
+| `endpoints_text` | 8 | none | `start` u32 0, `bytes` u32 4 |
 | `endpoints_tool` | 72 | name 64, title 128, description 8,192, schema 16,384 | spans `name` 0, `title` 8, `description` 16, `schema` 24; `hash` 32; `address` 64; `row` 68; `annotations` 70; `accepted` 71 |
 | `endpoints_family` | 64 | name 64, title 128, summary 1,024 | spans 0, 8, 16; `hash` 24; `row` 56; `order` 58; `accepted` 60; `reserved` x 3 at 61 |
 | `endpoints_action` | 72 | name 64, summary 1,024 | spans `family` 0, `name` 8, `summary` 16, `tool` 24; `hash` 32; `row` 64; `accepted` 66; `reserved` x 5 at 67 |
@@ -63,7 +63,7 @@ The endpoint table keeps one state of three parts, each a selector: `endpoints.r
 
 ### A text reference
 
-An `endpoints_text {at, bytes}` names `bytes` bytes of `endpoints_texts.bytes` from `at`; an absent or empty string
+An `endpoints_text {start, bytes}` names `bytes` bytes of `endpoints_texts.bytes` from `start`; an absent or empty string
 is `{0, 0}`. The spans of one row lie end to end in the order of the row's struct, so a row's strings are one run.
 A reader checks every span against `used` and `used` against `ENDPOINTS_TEXT_MAX`.
 

@@ -73,9 +73,9 @@ static void t_constants_equal_the_plan(ctest_t *test) {
 
 static void t_text_reference_is_an_offset_and_a_length(ctest_t *test) {
     CHECK_EQ_U64(test, sizeof(endpoints_text), 8);
-    CHECK_EQ_U64(test, offsetof(endpoints_text, at), 0);
+    CHECK_EQ_U64(test, offsetof(endpoints_text, start), 0);
     CHECK_EQ_U64(test, offsetof(endpoints_text, bytes), 4);
-    CHECK_EQ_U64(test, sizeof(((endpoints_text *)0)->at), 4);
+    CHECK_EQ_U64(test, sizeof(((endpoints_text *)0)->start), 4);
     CHECK_EQ_U64(test, sizeof(((endpoints_text *)0)->bytes), 4);
 }
 
@@ -224,9 +224,9 @@ static void t_zeroed_module_state_is_empty_in_every_part(ctest_t *test) {
 }
 
 static void t_text_reference_at_the_end_of_the_store_fits_its_cap(ctest_t *test) {
-    endpoints_text last = {.at = ENDPOINTS_TEXT_MAX - ENDPOINTS_NAME_MAX, .bytes = ENDPOINTS_NAME_MAX};
-    CHECK_EQ_U64(test, (uint64_t)last.at + last.bytes, ENDPOINTS_TEXT_MAX);
-    CHECK_EQ_U64(test, (uint64_t)last.at + last.bytes, sizeof(texts.bytes));
+    endpoints_text last = {.start = ENDPOINTS_TEXT_MAX - ENDPOINTS_NAME_MAX, .bytes = ENDPOINTS_NAME_MAX};
+    CHECK_EQ_U64(test, (uint64_t)last.start + last.bytes, ENDPOINTS_TEXT_MAX);
+    CHECK_EQ_U64(test, (uint64_t)last.start + last.bytes, sizeof(texts.bytes));
 }
 
 static void t_string_caps_and_menu_constants_equal_the_plan(ctest_t *test) {
