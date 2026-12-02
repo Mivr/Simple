@@ -626,7 +626,7 @@ _Static_assert(EV_STEP_REFUSAL_BYTES == EV_RECORD_EVENT_OVERHEAD + 32, "a refusa
 
 | Index | Entry | Fixed part (offset) | Tail | Border, use |
 |---|---|---|---|---|
-| 0 | `rt.step_refused` | `at_seq u64` (0), `origin_seq u64` (8), `reason u16` (16) 1..9, `module u16` (18), `kind u16` (20), `emit_kind u16` (22), `origin_system u16` (24), `reserved u8[6]` (26) | none | external, recorded only |
+| 0 | `rt.step_refused` | `at_seq u64` (0), `origin_seq u64` (8), `reason u16` (16) 1..9 (1..10 after T517c, 3.8 "Blob windows"), `module u16` (18), `kind u16` (20), `emit_kind u16` (22), `origin_system u16` (24), `reserved u8[6]` (26) | none | external, recorded only |
 | 1 | `rt.started` | `starts u64` (0) | none | external, recorded only |
 
 ```
@@ -1459,6 +1459,88 @@ appear in the payload of the record being handled (fixed part or tail, at any of
 16), and a replay given the same window reads the same bytes. With `blobs` NULL, `ev_view_blob` returns `NULL`, as
 section 3.1 says for phase 1.
 
+**Blob windows, T517c (proposed; ruling AC3).** The blob driver (`lib/drv/blobs`, merged) serves the blob function
+from `BLOBS_WINDOWS` (2) buffers used in turn, and the engine set no limit on how many blobs one handler call reads;
+so a handler that asks for a third blob is handed the first buffer again, and its first pointer then shows the third
+blob's bytes, silently (`host.md` 4.4 "T548b" item 6). The host's `window_bytes` and `spare_window` are the event
+file's link windows, not blob windows, and give none. The rule:
+
+- **At most `EVSTEP_BLOB_WINDOWS` (2) blob windows per handler call.** The engine counts the requests it passes to
+  the blob function in one handler call. A request it does not pass (a hash not named in the handled record, no blob
+  function, a NULL argument) is answered `NULL` and 0 as today and not counted, since it reaches no buffer; a passed
+  request counts whether the blob is found or not, since the driver takes its next buffer before it reads.
+- **A third passed request is never passed.** `ev_view_blob` returns `NULL` with `*bytes` 0, what the contract
+  (3.1) says a read that finds nothing returns, and the call is refused with a reason of its own,
+  `EV_REFUSED_BLOB_WINDOWS` (10), `emit_kind` `EV_NO_KIND`, naming the calling instance and the handled kind,
+  exactly as `reserve` refuses: from then on every `reserve` returns `NULL` and every `commit` does nothing, and when
+  the handler returns the step is cut back and the `rt.step_refused` record written (in `evstep_call`:
+  `EVSTEP_REFUSED` with the reason). A module must never ask for a third window, so it is a refusal and not a quiet
+  "no window": a `NULL` alone reads like a missing blob, and a module that probed would act on a false "missing"
+  without anyone seeing it. The count is always on, production included; it costs one comparison per request.
+- **A window is valid until the handler call that got it returns.** The count starts again at each handler call, so
+  the next call of the same step (the cascade) may reuse both buffers. When a call returns, the engine clears the
+  view's `blob` and `host` (merged), so `ev_view_blob` through a view kept past its call answers `NULL` and 0
+  without reaching the blob function. A pointer cannot be kept anywhere the engine lets a module write between calls:
+  a handler's states are read-only (`EV_REFUSED_STATE_CHANGED` with `check_states`), its scratch is zeroed before
+  every call (and guarded with `check_states`), and a module global is outside the engine's sight as any global is
+  (the list of what stays undetected above), which 4.8 item 10 forbids. `check_states` adds no check of its own
+  here: a stale window cannot be told from a fresh one by the bytes, so the rule is enforced by the count and by
+  clearing the view, not by a digest.
+- **A handler that needs three blobs** reads two, writes what it needs of them into an internal event it emits
+  (with the third blob's hash in its payload, so that blob is named there), and the handler of that event, a later
+  call in the same step's cascade, reads the third with two windows of its own. Scratch cannot carry the bytes,
+  since it is zeroed before each call.
+
+Why two, and why the engine's number. Two is what the merged driver keeps valid at once, and it covers comparing or
+combining two blobs in one call; a larger number would cost every host a further `BLOBS_BYTES_MAX` (1 MiB) of
+window memory for a need no module has. The number is a promise between the engine and the blob function a host,
+replay or test installs, not part of what a module's bytes mean: `evcontract.h` is frozen and does not say how many
+windows exist, and `evdecl.h` carries only the reason, because the reason is stored. So `EVSTEP_BLOB_WINDOWS` is in
+`evstep.h`, and every blob function given to `evhost_set_blobs`, `evreplay_config.blobs` or the kit keeps that many
+windows valid at once (the driver asserts `BLOBS_WINDOWS >= EVSTEP_BLOB_WINDOWS`, `host.md` T548b). Why a reason of
+its own, where 7.5 kept the memory checks to reasons 1 to 9: those checks run only with `check_states`, in tests,
+where the developer has the module and the kind; this one runs in production, where the stored record is all an
+operator has, and "blob windows" names the cause, which no existing reason does.
+
+**The same in replay and in the kit.** The count sits in the engine's handler call (`evstep_handle`), which
+`evstep_run` and `evstep_call` share; the host and replay step with `evstep_run`, the bench delivers with
+`evstep_call`, and the kit does both. So a module that reads a third blob is refused in its kit test, whatever blob
+function the test gives (one that keeps every blob in memory too), and not first in production; and a step the host
+refused for it is refused in replay with the same record, so replay stays `SAME`.
+
+**Header changes** (additive: appended enum values and one new constant; a range widening, which the lock-growth
+check allows and which no hash covers, as when `EV_REFUSED_SEAL_BROKEN` was added):
+
+```diff
+ lib/rt/evdecl/evdecl.h
+     EV_REFUSED_STATE_CHANGED,
+-    EV_REFUSED_SEAL_BROKEN
++    EV_REFUSED_SEAL_BROKEN,
++    EV_REFUSED_BLOB_WINDOWS
+ } ev_refusal;
+```
+
+```diff
+ lib/rt/evdecl/runtime.lock
+ 0 rt.step_refused 3b65ec69931ebb5f72ff3d928d4285f469b06ef02f06d8d762763ce83f290772
+-range field reason 1 9
++range field reason 1 10
+```
+
+```diff
+ lib/rt/evstep/evstep.h
+     EVSTEP_INVALID
+ } evstep_rc;
+ 
++enum { EVSTEP_BLOB_WINDOWS = 2 };
++
+ typedef const unsigned char *(*evstep_blob_fn)(void *context, const unsigned char *hash, uint32_t *bytes);
+```
+
+The same range line changes in `lib/rt/evcat/tests/fixtures/runtime.lock`, and the row of `reason` in
+`lib/rt/evdecl/src/evdecl_runtime.c` gets the high bound 10. The 3.2 and 3.8 blocks stay the merged headers until
+T517c merges; `evcontract.h`, `evreplay.h`, `evtest.h` and `evhost.h` do not change. Section 13 gives the task.
+
 **`evstep_call`** calls one instance's handler on one event, without cascade and without folds, with the same
 `ev_out`, the same checks at return and the same sealing. Outputs are written at `area->used`, numbered from
 `head.seq + 1`, with `cause = head.seq` and `time_us = head.time_us`. `EVSTEP_ARG` when the instance does not
@@ -2191,6 +2273,7 @@ typedef struct {
     uint32_t area_bytes;
     void *scratch;
     uint32_t scratch_bytes;
+    uint16_t system_number;
 } evtest_config;
 
 typedef struct {
@@ -2352,31 +2435,17 @@ and outputs, the state equal to a host step's; the wrong input given back; a sec
 `evtest_outputs_caused_by` true after a delivery with three outputs, false for a wrong cause, a wrong time, no
 output, and after a cascading step; every merged kit and module test unchanged.
 
-**The system number, T521d (accepted, ruling AA3; additive).** T521c found that `ev_view_system` in the bench and
-the kit is always 1, while a host gives a module its system's index plus 1; so the routed-input equivalence holds
-only for the first system, and a module that writes its system number (as `roll` does into `roll.present`) cannot be
-tested as the second. The change appends one member to `evtest_config`, so every merged test, which initialises the
-config by member names, keeps today's behaviour:
-
-```diff
- lib/rt/evtest/evtest.h
-     void *scratch;
-     uint32_t scratch_bytes;
-+    uint16_t system_number;
- } evtest_config;
-```
-
-`system_number` 0 means 1, as today; 1 to `EV_MAX_SYSTEMS` is the number the bench's modules see; above is
-`EVTEST_ARG` from `evtest_open` and `evtest_kit_open`. The bench writes it into the system field of every instance
-view it builds, after `evplan_build` and after every reset or refold, so `ev_view_system` answers it in handlers
-of deliveries, steps and starts. Nothing else changes: the bench's application still holds one system at index
-0, record frames inside the bench still carry system 1 (the bench has no file, and no module reads a frame), and
-`evtest_kit_host_test.c`'s comparison skips the frame's system as it does today. Tests:
-`default_system_number_is_one`, `a_bench_of_system_three_sees_three`, `a_kit_of_system_two_sees_two_after_a_refold`,
-`system_number_past_the_cap_is_arg`, `roll_as_the_second_system_announces_two_as_the_host_does` (a real host of the
-demo, where tally is index 1, against the kit with `system_number` 2: equal `roll.present` payloads), and
-`a_routed_input_steps_as_the_host_steps_it_in_system_two` (the routed `counts.add` into tally, the same records and
-states as the host's). Paths: `lib/rt/evtest/` (header, `src/evtest_open.c` and the reset path, tests, README).
+**The system number, T521d (merged; ruling AA3).** `evtest_config.system_number`, the last member of the block
+above, is the number `ev_view_system` answers in every handler of the bench and the kit: 0 means 1, as before; 1 to
+`EV_MAX_SYSTEMS` is that number; above is `EVTEST_ARG` from `evtest_open` and `evtest_kit_open`. The bench writes it
+into the system field of every instance view it builds, and a reset or refold keeps it. Record frames inside the
+bench still carry system 1 (no module reads a frame), and the bench's application still holds one system at index
+0. So a module that puts its system number into an event can be tested as any system, and the routed-input
+equivalence holds for every system, not only the first: `tests/evtest_system_number_test.c`
+(`default_system_number_is_one`, `a_bench_of_system_three_sees_three`, `a_kit_of_system_two_sees_two_after_a_refold`,
+`system_number_past_the_cap_is_arg`, `system_number_does_not_depend_on_the_system_name`) and, against a real host,
+`roll_as_the_second_system_announces_two_as_the_host_does` and `a_routed_input_steps_as_the_host_steps_it_in_system_two`
+in `tests/evtest_kit_host_test.c`.
 
 ### 3.13 `lib/rt/evinbox/evinbox.h`
 
@@ -3802,6 +3871,11 @@ number, so the two announcements differ in the payload, never in how the module 
    **Required tests:** `a_wait_open_at_a_restart_is_settled`, `a_wait_with_no_answer_ends_at_its_deadline`,
    `an_answer_after_the_wait_ended_changes_nothing`. `outcall` is the model: `UNKNOWN` for a call in flight at
    `rt.started`, `LOST` after `deadline_us` plus 15 s.
+10. **At most two blob windows per handler call, each valid only until the call returns** (3.8 "Blob windows",
+   T517c): a third `ev_view_blob` that reaches the blob function refuses the step (`EV_REFUSED_BLOB_WINDOWS`); a
+   handler that needs a third blob emits an internal event naming it and reads it in that event's handler; a window
+   pointer is never kept in a global or put in a record. **Required test** (on the kit, for a module that reads
+   blobs): `two_windows_in_one_call_hold_their_own_bytes`, and the module's own third-blob path through the cascade.
 
 A system author writes the system declaration (section 4.4): one state object per instance, initial content where
 wanted, binds where a slot needs one, inputs, outlets, budgets. An application author writes the routes and the
@@ -4270,6 +4344,8 @@ so change the merged `evdecl.h`, `runtime.lock` and its lock test, and the refus
 cite, for no difference in what any caller does. Without the flag, production keeps the guarantee 3.8 states:
 every record byte is written by the engine or inside an open reservation, so a stray write never enters a later
 record.
+T517c is different and adds reason 10, `EV_REFUSED_BLOB_WINDOWS` (3.8 "Blob windows", ruling AC3): its check runs
+in production too, where the stored record is all an operator has, so it names its cause.
 
 ## 8. The raw event file
 
@@ -4824,7 +4900,7 @@ A step that breaks a declaration is refused (section 3.8). The record:
 | head | `seq` = input `seq + 1`, `cause` = input `seq`, `time_us` = the step's stamp (for a routed input, its origin's) |
 | `at_seq` | `seq` of the record being handled when the refusal happened (the input's for a check at return of the input's handler; the input's for a broken seal found at step end) |
 | `origin_seq`, `origin_system` | from the RECEIVED input's origin; 0 for a driver input or `rt.started` |
-| `reason` | the `ev_refusal`, 1 to 9 |
+| `reason` | the `ev_refusal`, 1 to 9; after T517c 1 to 10, with 10 `EV_REFUSED_BLOB_WINDOWS` (a third blob window in one handler call, 3.8) |
 | `module` | the system-wide instance number, or `EV_NO_INSTANCE` |
 | `kind`, `emit_kind` | the kind being handled; the kind the instance tried to emit, or `EV_NO_KIND` |
 
@@ -5264,10 +5340,11 @@ accepts it). "Opus" marks the stronger model; the reason is given where ruling H
 | T529 (merged) | `apps/demo/exit/` | T519b, T520, T525b, T528 (not T518b or T519c) | section 11, every test, split into the targets of its time-limit table, with the `tear_port` wrapper; `demo_perf`; `demo_bench` | section 11 passes with every target under 10 s in both modes, the times recorded; the bench runs on a scratch directory | Opus |
 | T529b (merged) | `apps/demo/exit/` | T529, T518b, T519c | the widening of section 11 "As merged": removed routes, two crashes, reopen and redelivery deaths, damage and reseals, inbox damage | section 11 passes with its 67 targets | Opus |
 | T514b | `lib/rt/rawfile/`: `rawfile.h`, `src/rawfile_walk.c` (the cut), tests, `README.md`. `lib/rt/evhost/`: `evhost.h`, `src/evhost_open.c` (the mapping to `EVHOST_UNSAVED`, `saved`, `saved_at`), `src/evhost_memory.c` (`evhost_marks`: the `cut` term of 8.7), `README.md` (the result table, the `F` row and the demo's figures), and the tests whose pinned figures change: `tests/evhost_space_test.c` (`PAIR_FLOOR` 104,704, `PAIR_STEP_MARK` 171,336, `PAIR_PUSH_MARK` 183,624, `DEMO_FLOOR` 198,880, `DEMO_STEP_MARK` 338,184, `DEMO_PUSH_MARK` 403,720), `tests/evhost_push_test.c` and `tests/evhost_limit_test.c` (the same `PAIR_` figures), `tests/evhost_space_read_test.c` (`DEMO_STEP_MARK`, `DEMO_PUSH_MARK`, and the `cut` term in its own `floor_of`). `apps/demo/exit/`: `tests/exit.h` (`EXIT_STEP_MARK` 338,184, `EXIT_PUSH_MARK` 403,720), the one changed expectation of `resealed_header_answers_as_section_8_states`, `README.md`. Checked and unchanged: `apps/demo/exit/tests/free_space_test.c` (its marks come from `exit.h`; its large limit, 1 MiB, is above the new `P`), `full_disk_test.c` (its 512 KiB limit is above the new `P`, and its failure is a failed append cut back by 8.6, not a cut), `lib/drv/loop` (tests leave 100 bytes, below every mark; the README gives no figure), `lib/rt/evtest/README.md` and the exit README's bench tables (no mark) | T519d, T529b (merged); rulings AA1 and AA2 (given); nothing of the runtime is in flight | The design is 8.4b: the side file `<file>.cut` and its record (48-byte head: `rawcut01`, crc, 0, offset, length, file size, header CRC, `group_max`; then the bytes), the order of a cut (1 size probe and limit, 2 read `[C, end)`, 3 append the head, 4 append the bytes, 5 truncate) with the table of what a crash at each point leaves, `RAWFILE_UNSAVED` for a failure of steps 1 to 4, the refusal of a commitless file longer than `RAWFILE_FIRST_GROUP_MAX`, the caller's fields and the root's two lines, and the two header diffs (`rawfile.h`, `evhost.h`); and 8.7, the `cut` term. Tests, rawfile: `torn_tail_is_saved_before_the_cut` (the side record byte for byte against 8.4b's table, both CRCs), `a_second_cut_appends_a_second_record`, `crash_at_every_step_of_a_cut_keeps_every_byte` (`DIE` k at every `simfs` step of steps 3 to 5; after revive every cut byte is in the event file or a whole side record, and the reopen ends clean), `torn_side_record_is_followed_by_a_whole_one` (`TORN_APPEND` on the head and on the bytes), `side_file_that_cannot_be_written_fails_closed` (`E_IO` and `E_NO_SPACE` on each append, the size probe failing: `RAWFILE_UNSAVED`, the event file unchanged, guard not poisoned), `side_file_at_its_limit_fails_closed` (at the limit and one byte under), `read_only_open_writes_no_side_file`, `a_clean_file_writes_no_side_file`, `no_commit_and_more_than_a_first_group_is_corrupt` (32,825 bytes after the header: `RAWFILE_CORRUPT`, read-only too), `a_torn_first_group_is_cut_and_saved` (32,824 bytes), `a_failed_truncate_after_the_save_poisons_as_before`, `side_record_vector` (pinned bytes of one record). evhost: `open_reports_the_saved_cut`, `open_fails_unsaved_and_releases_the_lock`, `replay_never_reads_the_side_file` (the side file absent, present and full of garbage: the same report), `the_floor_leaves_room_for_one_saved_cut` (the simulated disk's limit set so that the host's own writes leave exactly `F` free after the records of a group of `group_bytes`, a crash at that group's COMMIT append, revive, reopen under the same limit: `EVHOST_OK`, `report.saved`, the side record whole, the OPEN and start groups written), `a_disk_filled_by_others_gives_unsaved` (a torn group, then a limit that leaves no room at all: `EVHOST_UNSAVED`, the event file and side file unchanged, the lock released; a later open with room: `EVHOST_OK` and the cut saved), the space tests with the figures above. exit: the resealed header with another file value is `EVHOST_CORRUPT`, replay `EVREPLAY_CORRUPT`, the file unchanged; every other exit test unchanged with the new marks | 8.4b and the `cut` term of 8.7 hold; the headers of 3.4 and 3.10 equal their blocks with the 8.4b diffs applied; every merged test passes, those listed with their new figures and the one exit case changed as stated | Opus: the cut is the runtime's one destructive act |
-| T521d | `lib/rt/evtest/`: `evtest.h` (the diff of 3.12), `src/evtest_open.c` (the check of `system_number` and its write into every instance view after `evplan_build`), `src/evtest_kit.c` and `src/evtest_journal.c` (a reset and a refold keep it), `README.md` (the "system number" difference from a host is gone), tests: a new `tests/evtest_system_number_test.c` and `tests/evtest_kit_host_test.c` with `tests/rest_host.c` (the two comparisons with a real host) | T521c (merged); ruling AA3 (given); nothing of the runtime is in flight | 3.12 "The system number, T521d": `default_system_number_is_one`, `a_bench_of_system_three_sees_three`, `a_kit_of_system_two_sees_two_after_a_refold`, `system_number_past_the_cap_is_arg`, `roll_as_the_second_system_announces_two_as_the_host_does`, `a_routed_input_steps_as_the_host_steps_it_in_system_two` | `ev_view_system` in the bench equals `system_number` (1 when it is 0); the routed-input equivalence holds for system 2 against a real host; every merged test unchanged | Sonnet |
+| T521d (merged) | `lib/rt/evtest/`: `evtest.h` (the diff of 3.12), `src/evtest_open.c` (the check of `system_number` and its write into every instance view after `evplan_build`), `src/evtest_kit.c` and `src/evtest_journal.c` (a reset and a refold keep it), `README.md` (the "system number" difference from a host is gone), tests: a new `tests/evtest_system_number_test.c` and `tests/evtest_kit_host_test.c` with `tests/rest_host.c` (the two comparisons with a real host) | T521c (merged); ruling AA3 (given); nothing of the runtime is in flight | 3.12 "The system number, T521d": `default_system_number_is_one`, `a_bench_of_system_three_sees_three`, `a_kit_of_system_two_sees_two_after_a_refold`, `system_number_past_the_cap_is_arg`, `roll_as_the_second_system_announces_two_as_the_host_does`, `a_routed_input_steps_as_the_host_steps_it_in_system_two` | `ev_view_system` in the bench equals `system_number` (1 when it is 0); the routed-input equivalence holds for system 2 against a real host; every merged test unchanged | Sonnet |
+| T517c | `lib/rt/evdecl/`: `evdecl.h`, `runtime.lock`, `src/evdecl_runtime.c` (the `reason` row's high bound 10), `README.md` (reasons, the row), `tests/evdecl_layout_test.c` (`seal_broken_is_nine_and_is_the_last_reason` becomes `blob_windows_is_ten_and_is_the_last_reason`, `EV_REFUSED_SEAL_BROKEN` still 9) and `tests/evdecl_runtime_rows_test.c` (`reason` bounded 1..10). `lib/rt/evcat/tests/fixtures/runtime.lock` (the same range line). `lib/rt/evstep/`: `evstep.h`, `src/evstep_internal.h` (a count in `evstep_blob_call`), `src/evstep_blob.c`, `src/evstep_handle.c`, `README.md` (Blobs, the reasons), `tests/evstep_input_fuzz.c` (its bound becomes `EV_REFUSED_BLOB_WINDOWS`), a new `tests/evstep_blob_test.c`. `lib/rt/evtest/`: `tests/evtest_kit_window_test.c`, the chain fixture's blob reader, `README.md` ("Blob window"). `lib/rt/evreplay/`: one test, `README.md` (one line). `lib/drv/blobs/`: `tests/blobs_window_test.c` (one test) and `README.md` (the window's lifetime: the engine now holds a handler to two) | T517b, T548 (merged); ruling AC3 (given). It shares no path with T514b (`rawfile`, `evhost`, `apps/demo/exit`) and may run beside it. T548b (`host.md`) waits for it | 3.8 "Blob windows" and its three header diffs. evstep: `a_third_window_in_one_call_is_refused` (an event naming three blobs, a blob function with three separate buffers so no bytes could be wrong: the function is called twice, the third `ev_view_blob` is `NULL` and 0, the step is refused with `EV_REFUSED_BLOB_WINDOWS` naming the reader, `emit_kind` `EV_NO_KIND`, a record emitted before the third read is gone; with and without `check_states`; through `evstep_call`: `EVSTEP_REFUSED` with the reason; a request for an unnamed hash and one for a missing blob: the first not counted, the second counted), `two_windows_in_one_call_hold_their_own_bytes` (a blob function of two buffers used in turn, as the driver's: the handler reads two blobs, then checks both windows' bytes after the second read and emits their CRCs; the step completes and both CRCs are right), `a_window_does_not_outlive_its_call` (a handler reads two blobs and emits an internal event naming two more; its handler, in the same cascade, reads two without refusal; `ev_view_blob` through the first handler's view, kept by the test, answers `NULL` and 0 after that handler returned and the blob function's call count does not move). kit (`evtest_kit_window_test.c`): the same three by the same names, through `evtest_kit_deliver` and `evtest_kit_step`. replay: `replay_refuses_a_third_window_as_the_host_did` (a file whose step the host refused for blob windows replays `SAME` with the same blob function). drv/blobs: `a_third_window_reads_nothing_not_wrong_bytes` (three blobs stored with `blobs_put`, an event naming all three through a real host with `evhost_set_blobs`: the stored `rt.step_refused` has reason 10, no output carries a byte of the third blob, and the driver was asked twice) | the rule of 3.8 holds in the engine, the kit, replay and through the host with the real driver; the headers of 3.2 and 3.8 equal their blocks with the diffs applied, the locks with the range line; every merged test passes, the three named above changed as stated | Sonnet: a count, a reason and tests in a settled engine |
 
-The header changes of T518b, T519c, T519d, T520b and T521c are merged and in their blocks in section 3. T514b's
-are in 8.4b and T521d's in 3.12, each as an additive diff.
+The header changes of T518b, T519c, T519d, T520b, T521c and T521d are merged and in their blocks in section 3.
+T514b's are in 8.4b and T517c's in 3.8, each as an additive diff.
 
 **What remains of phase 1.** Every task of the runtime's first plan has merged, the exit check (T529, T529b)
 included, and it passes. The follow-ups, in order:
@@ -5275,7 +5352,8 @@ included, and it passes. The follow-ups, in order:
 | Task | Waits for |
 |---|---|
 | T514b (8.4b and the `cut` of 8.7: a cut never destroys bytes) | nothing (rulings AA1 and AA2 given). It changes one expectation of the exit check and the pinned marks listed in its row; the exit check is run again after it |
-| T521d (the bench's system number) | nothing (ruling AA3 given); it may run beside T514b, since they share no path |
+| T521d (the bench's system number) | merged |
+| T517c (3.8 "Blob windows": at most two per handler call) | nothing (ruling AC3 given); it may run beside T514b, since they share no path. T548b of `host.md` waits for it |
 
 What moved in revision 5: T515a gains finding 16 and the cap fixtures, T515b's findings become 17 to 22, and T522b
 takes the check-script changes, since T522 has merged. After the reviews of T516 and T517, T516b adds `initial` to
@@ -5348,6 +5426,11 @@ word, and the text holds the closest working design.
 9. **A cut never destroys bytes (8.4b, T514b)**, 10. **the side file on a full disk** and 11. **the bench's system
    number (T521d)**: settled by rulings AA1 to AA3. On a full disk both hold: `EVHOST_UNSAVED` when the side file
    cannot be written, and a floor `F` that holds one saved cut (8.7).
+12. **Blob windows (3.8, T517c; ruling AC3) and `host.md` 4.4 item 6.** The host designer's text answers a third
+   request `NULL` and 0 only; this design also refuses the step, with the new reason 10 `EV_REFUSED_BLOB_WINDOWS`,
+   because a `NULL` alone reads as a missing blob. *For the host designer:* item 6 and its test
+   `a_third_window_reads_nothing_not_wrong_bytes` take the refusal (the step is refused, reason 10); T517c writes that
+   test in `lib/drv/blobs/tests/blobs_window_test.c`, so T548b keeps only its `_Static_assert`.
 
 ## 15. Changes in this revision
 
@@ -5372,7 +5455,8 @@ W: 3.9 and 3.12 become the merged headers, and T520b and T521c propose additive 
 space figures (ruling W6). The tenth follows the merges of T519c, T519d, T520b, T521c, T529 and T529b: it changes
 no merged header block, and proposes two additive tasks, T514b (8.4b, a cut never destroys bytes) and T521d (the
 bench's system number). The eleventh follows rulings AA1 to AA3: 8.4b accepted, the floor `F` raised by one
-saved cut (8.7), T514b and T521d made complete. Finding numbers in the
+saved cut (8.7), T514b and T521d made complete. The twelfth follows the merges of T521d and T548 and ruling AC3:
+3.12 the merged header, and T517c proposed (3.8 "Blob windows"), which adds one refusal reason. Finding numbers in the
 tables of revisions 2 to 4 below are those of their revision; a finding numbered 16 or above there is one higher
 now.
 
@@ -5446,6 +5530,8 @@ Nothing else in 7.3 or 7.4 changes. `module-name-clash` and the caps are C findi
 | Sixth edit: the author's rules | 4.8 item 8: rulings T1, T3, T4 (and T2) as a checklist with the test names |
 | Sixth edit: wiring of each system alone | 4.4 table (tally strict: finding 22 for `COUNTS_REFUSED`; kiosk strict: finding 8 for `KIOSK_FOREIGN_COUNTS_ADD`; both pass in bench mode); 4.5 `demo_wiring_test` results, finding 21 with its place |
 | Sixth edit: the bench | 3.12b proposed, T521b in 13; 3.12 unchanged |
+| Twelfth edit: blob windows (ruling AC3) | 3.8 "Blob windows" (the rule, the third request refused with `EV_REFUSED_BLOB_WINDOWS`, the lifetime, three blobs through the cascade, why two and why the engine's, replay and the kit, the diffs of `evdecl.h`, `runtime.lock` and `evstep.h`); 3.2 and 9.4 the reason range; 7.5; 4.8 item 10; T517c in 13 |
+| Twelfth edit: T521d merged | 3.12 the merged `evtest.h` with `system_number` and the merged tests; 13 |
 | Eleventh edit: the full disk (ruling AA2) | 8.7 "One saved cut in the floor", the formula with `cut`, the demo's figures merged and after T514b, the test pair's, the club's and the host demo's, the sentence for `host.md` 7.3; 8.4b "A full disk"; 3.10 `F` row; 11 the exit check's marks; 12.1 "inbox"; T514b's paths, figures and two tests |
 | Eleventh edit: rulings AA1 and AA3 | 8.4b heading; T514b and T521d rows complete (paths by file, dependencies, every test by name); what remains of phase 1; 14 items 9 to 11 settled |
 | Tenth edit: a cut never destroys bytes | 8.4 table (the long commitless file refused; the torn row saved first), known limits; 8.4b new (the rule, the side file `<file>.cut`, the record format, the order and crash points, `RAWFILE_UNSAVED`, the limit, the refusal, what the caller and root see, the header diffs of `rawfile.h` and `evhost.h`); 12.1 "cuts and the side file"; 12.2 "event files"; T514b in 13; 14 items 9 and 10 |
