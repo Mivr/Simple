@@ -116,32 +116,104 @@ static const ev_handler relay_handlers[] = {
 
 const ev_module chain_relay_module = {.name = "chain.relay", .handlers = relay_handlers, .handler_count = 2};
 
-static void eye_on_look(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
+chain_reads chain_read;
+
+uint32_t chain_sum(const unsigned char *window, uint32_t bytes) {
+    uint32_t sum = 0;
+    for (uint32_t index = 0; window != NULL && index < bytes; index++) sum += (index + 1u) * window[index];
+    return sum;
+}
+
+static void emit_seen(ev_out *out, const chain_seen *seen) {
+    unsigned char *place = ev_reserve(out, CHAIN_SEEN, sizeof *seen);
+    if (place == NULL) return;
+    memcpy(place, seen, sizeof *seen);
+    ev_commit(out);
+}
+
+static void eye_plain(const ev_view *view, const unsigned char *payload, ev_out *out) {
     chain_seen seen = {0};
     uint32_t named_bytes = 0;
     uint32_t other_bytes = 0;
     const unsigned char *named = ev_view_blob(view, payload, &named_bytes);
     const unsigned char *other = ev_view_blob(view, chain_other_hash, &other_bytes);
-    unsigned char *place;
-    (void)head;
     seen.named_bytes = named_bytes;
     seen.other_bytes = other == NULL ? other_bytes : other_bytes + 1u;
     seen.found = named != NULL && named_bytes == CHAIN_BLOB_BYTES ? 1u : 0u;
     seen.last = named != NULL && named_bytes > 0 ? named[named_bytes - 1u] : 0u;
-    place = ev_reserve(out, CHAIN_SEEN, sizeof seen);
+    emit_seen(out, &seen);
+}
+
+static uint32_t tail_hashes(const chain_look *look) {
+    uint32_t count = look->tail_bytes / EV_BLOB_HASH_BYTES;
+    return count > CHAIN_LOOK_HASHES ? CHAIN_LOOK_HASHES : count;
+}
+
+static void read_hashes(const ev_view *view, const chain_look *look, const unsigned char *payload) {
+    const unsigned char *tail = payload + sizeof *look;
+    uint32_t wanted = look->chain != 0 ? 1u : tail_hashes(look);
+    memset(&chain_read, 0, sizeof chain_read);
+    for (uint32_t index = 0; index < CHAIN_LOOK_HASHES; index++) chain_read.bytes[index] = CHAIN_UNSET_BYTES;
+    chain_read.view = view;
+    chain_read.window[0] = ev_view_blob(view, payload, &chain_read.bytes[0]);
+    for (uint32_t index = 1; index <= wanted && index < CHAIN_LOOK_HASHES; index++) {
+        const unsigned char *hash = tail + (index - 1u) * EV_BLOB_HASH_BYTES;
+        chain_read.window[index] = ev_view_blob(view, hash, &chain_read.bytes[index]);
+    }
+}
+
+static void pass_on(ev_out *out, const chain_look *look, const unsigned char *payload) {
+    uint32_t rest = tail_hashes(look) - 2u;
+    chain_look next = {.tail_bytes = rest * EV_BLOB_HASH_BYTES, .chain = 0};
+    const unsigned char *tail = payload + sizeof *look + EV_BLOB_HASH_BYTES;
+    unsigned char *place;
+    memcpy(next.hash, tail, EV_BLOB_HASH_BYTES);
+    place = ev_reserve(out, CHAIN_MORE, (uint32_t)sizeof next + next.tail_bytes);
     if (place == NULL) return;
-    memcpy(place, &seen, sizeof seen);
+    memcpy(place, &next, sizeof next);
+    memcpy(place + sizeof next, tail + EV_BLOB_HASH_BYTES, next.tail_bytes);
     ev_commit(out);
+}
+
+static void eye_scan(const ev_view *view, const chain_look *look, const unsigned char *payload, ev_out *out) {
+    chain_seen seen = {0};
+    read_hashes(view, look, payload);
+    seen.named_bytes = chain_sum(chain_read.window[0], chain_read.bytes[0]);
+    seen.other_bytes = chain_sum(chain_read.window[1], chain_read.bytes[1]);
+    seen.found = (chain_read.window[0] != NULL) + (chain_read.window[1] != NULL) + (chain_read.window[2] != NULL);
+    seen.last = chain_read.window[0] != NULL && chain_read.bytes[0] > 0 ? chain_read.window[0][chain_read.bytes[0] - 1u] : 0u;
+    emit_seen(out, &seen);
+    if (look->chain != 0 && tail_hashes(look) >= 3u) pass_on(out, look, payload);
+}
+
+static void eye_on_look(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
+    chain_look look;
+    memcpy(&look, payload, sizeof look);
+    (void)head;
+    if (look.tail_bytes == 0) eye_plain(view, payload, out);
+    else eye_scan(view, &look, payload, out);
+}
+
+static void eye_on_more(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
+    chain_look look;
+    memcpy(&look, payload, sizeof look);
+    (void)head;
+    eye_scan(view, &look, payload, out);
 }
 
 static const ev_emit seen_emits[] = {{.kind = CHAIN_SEEN, .most = 1, .entry = &chain_seen_entry}};
 
+static const ev_emit look_emits[] = {{.kind = CHAIN_SEEN, .most = 1, .entry = &chain_seen_entry},
+                                     {.kind = CHAIN_MORE, .most = 1, .entry = &chain_more_entry}};
+
 static const ev_handler eye_handlers[] = {
     {.kind = CHAIN_LOOK, .least = sizeof(chain_look), .entry = &chain_look_entry, .handle = eye_on_look,
+     .emits = look_emits, .emit_count = 2},
+    {.kind = CHAIN_MORE, .least = sizeof(chain_look), .entry = &chain_more_entry, .handle = eye_on_more,
      .emits = seen_emits, .emit_count = 1},
 };
 
-const ev_module chain_eye_module = {.name = "chain.eye", .handlers = eye_handlers, .handler_count = 1};
+const ev_module chain_eye_module = {.name = "chain.eye", .handlers = eye_handlers, .handler_count = 2};
 
 static void wake_on_started(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
     ev_started started;

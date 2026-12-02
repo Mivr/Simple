@@ -23,7 +23,7 @@ enum {
     CHAIN_TIME = 5000
 };
 
-enum { CHAIN_GO = EV_SCOPE_KINDS, CHAIN_PING, CHAIN_HOP1, CHAIN_HOP2, CHAIN_HOP3, CHAIN_LOOK, CHAIN_SEEN };
+enum { CHAIN_GO = EV_SCOPE_KINDS, CHAIN_PING, CHAIN_HOP1, CHAIN_HOP2, CHAIN_HOP3, CHAIN_LOOK, CHAIN_MORE, CHAIN_SEEN };
 
 enum {
     CHAIN_ACT_HOP = 0,
@@ -52,8 +52,12 @@ typedef struct {
     uint32_t depth;
 } chain_hop;
 
+enum { CHAIN_UNSET_BYTES = 99, CHAIN_LOOK_HASHES = 3, CHAIN_LOOK_TAIL_MAX = CHAIN_LOOK_HASHES * EV_BLOB_HASH_BYTES };
+
 typedef struct {
     uint8_t hash[EV_BLOB_HASH_BYTES];
+    uint32_t tail_bytes;
+    uint32_t chain;
 } chain_look;
 
 typedef struct {
@@ -94,12 +98,21 @@ typedef struct {
     uint32_t blob_bytes;
 } chain_window;
 
+typedef struct {
+    const unsigned char *window[CHAIN_LOOK_HASHES];
+    uint32_t bytes[CHAIN_LOOK_HASHES];
+    const ev_view *view;
+} chain_reads;
+
+extern chain_reads chain_read;
+
 extern const ev_entry chain_go_entry;
 extern const ev_entry chain_ping_entry;
 extern const ev_entry chain_hop1_entry;
 extern const ev_entry chain_hop2_entry;
 extern const ev_entry chain_hop3_entry;
 extern const ev_entry chain_look_entry;
+extern const ev_entry chain_more_entry;
 extern const ev_entry chain_seen_entry;
 extern const ev_catalog chain_catalog;
 extern const ev_module chain_left_module;
@@ -118,6 +131,7 @@ const ev_subsystem *chain_subsystem(uint32_t parts, uint32_t copy);
 evtest_config chain_config(const char *module, uint32_t parts);
 evtest_kit_config chain_extra(void);
 bool chain_open(evtest_kit *kit, const char *module, uint32_t parts);
+uint32_t chain_sum(const unsigned char *window, uint32_t bytes);
 const unsigned char *chain_blob(void *context, const unsigned char *hash, uint32_t *bytes);
 evtest_event chain_event(uint16_t kind, const void *payload, uint32_t len);
 evtest_rc chain_step_go(evtest_kit *kit, uint16_t act, uint16_t arg);
