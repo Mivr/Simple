@@ -48,6 +48,7 @@ changed here and in the work that followed from it.
 | 2026-12-02 | The extra clock tick the old server pushes right after every writing request is dropped; watchers and connectors react up to one second later | Everything |
 | 2026-12-02 | Three defects in TODAY's argument checks, found while the new readers were compared with today's parsers over 828,581 inputs (T540e). The new readers reproduce the first two exactly, as the rule "today's behaviour is the specification" demands: (1) `fiscal_memory` accepts an empty text although its message says "1 to 16"; (2) the bank tool's IBAN check does not apply the 22-character length rule for BG that the invoices tool applies, so a BG account number of a wrong length with a correct checksum is accepted by `bank`; (3) the books tool reads an account id of up to 20 digits into a 32-bit number that wraps silently, so id `4294967297` is read as account 1. For (3) the new reader (T540f) will refuse a number that does not fit instead of wrapping, a deliberate difference. Fix (1) and (2) in the port as well, or keep today's acceptance? | Everything; (1) and (2) kept as today, (3) refused |
 | 2026-12-02 | Sign-in, two things today's token check accepts and the copy keeps (T544, compared with today's check over every fixture token, 22 key sets and every single-byte change): a token of the right issuer with an expiry in the far future passes, since no maximum lifetime is checked; and keys stamped in the future by a wrong clock stay fresh for ever, since only a positive age expires them. Add a maximum token lifetime and refuse keys stamped more than a few minutes ahead of the clock, or keep today's rule? | Everything; kept as today |
+| 2026-12-02 | For information, three weaknesses of TODAY's credential handling that the new design closes (found while building `lib/drv/secrets`, T547): any adapter can read any key of the credentials file, including another service's; `clubd` never wipes credentials from memory before it exits; a key lookup with a NULL name and a length reaches a comparison on a NULL pointer. The new server binds each secret to its hosts and wipes on every failure and at exit. Nothing to decide unless you want today's server patched before the cut-over. | Everything |
 | 2026-12-02 | Whether house style becomes a gate judge or stays a script per repository (`plan/gate-events.md`, section 7) | Everything; it only affects where the check lives |
 | 2026-12-02 | Sign-in, two edge differences in the new admission library (`lib/view/caller`, T543), both stricter than today and neither reachable with tokens today's checker produces: in log mode a token whose email claim is the empty string gets "no signed-in caller" (today: "the sign-in email cannot be used here"; the stored event cannot tell an empty claim from a missing one), and in log mode a verdict value the checker never produces is refused (today it would be admitted). Accept? | Everything; both fail closed |
 | 2026-12-02 | Sign-in, log mode as it is today and stays: `ACCESS_MODE=log` admits the UNCHECKED email of a forged or expired token, with no reserved-address check. That is what log mode is for (first deployment only); the deployment notes say production runs `enforce`. Should the new server refuse to start in log mode unless a second, explicit setting says so, so that it cannot be left on by accident? | Everything; behaviour kept as today |
@@ -230,3 +231,17 @@ The whole-tree build runs tests, not fuzz targets. T521c found the merged `evtes
 tree: its fixture wrote up to 64 KB past a 4 KB area after a later change. Fixed there. Since then a sweep of
 every fuzz target of the wave runs on `wave5` (first sweep 2026-12-02, task FZ1), and is repeated before every
 phase exit.
+
+## Notes from T547 (the secrets holder), for the host designer
+
+The 4.4 block of `secrets.h` is an excerpt (no include guard, no includes, no definition of the store type); the
+merged header adds them around the unchanged block: make the block the whole header. Choices where 4.4 was
+silent: on success `secrets_load` appends one line per short secret that has a host line to `why`, in file order;
+captured secrets are never evicted (a ninth new name and host is `SECRETS_E_FULL`; the same name and host
+replaces after zeroing); a capture refuses empty hosts, hosts over 253 bytes and hosts with a byte outside 0x21
+to 0x7E; every load first wipes the whole store, captured values included, and wipes again on any failure;
+`secrets_take` refuses a value that lies inside the store, so a stored secret cannot be re-bound to another host
+through the library; wipes are a store loop through a volatile pointer. What the library cannot enforce, for 4.3
+and the root: the HTTPS driver must ask with the host it actually connects to; nobody may copy a secret out of
+its span; views do not survive a take, a load or a forget; the root calls `secrets_forget` at exit. Not tested: a
+read that fails partway, which the simulated file system cannot produce.
