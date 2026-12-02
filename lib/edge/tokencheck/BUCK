@@ -1,0 +1,64 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "tokencheck",
+    srcs = [
+        "src/edgetoken_header.c",
+        "src/edgetoken_identity.c",
+        "src/edgetoken_payload.c",
+        "src/edgetoken_run.c",
+        "src/edgetoken_verdict.c",
+    ],
+    headers = [
+        "tokencheck.h",
+        "src/edgetoken_internal.h",
+    ],
+    deps = [],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/claims:claims",
+        "//lib/fmt/keyset:keyset",
+        "//lib/io/rs256:rs256",
+        "//lib/mod/signin/catalog:catalog",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "kit",
+    srcs = [
+        "tests/edgefx.c",
+        "tests/edgefx_edit.c",
+        "tests/edgefx_moduli.c",
+        "tests/edgefx_table.c",
+        "tests/edgefx_tokens_1.c",
+        "tests/edgefx_tokens_2.c",
+        "tests/edgefx_tokens_3.c",
+    ],
+    headers = [
+        "tests/edgefx.h",
+        "tests/edgefx_tokens.h",
+    ],
+    deps = [],
+    exported_deps = [":tokencheck"],
+)
+
+c_test(name = "edgetoken_numbers_test", srcs = ["tests/edgetoken_numbers_test.c"], deps = [":tokencheck", "//lib/view/caller:caller"])
+
+c_test(name = "edgetoken_table_test", srcs = ["tests/edgetoken_table_test.c"], deps = [":tokencheck", ":kit"])
+
+c_test(name = "edgetoken_order_test", srcs = ["tests/edgetoken_order_test.c"], deps = [":tokencheck", ":kit"])
+
+c_test(name = "edgetoken_keys_test", srcs = ["tests/edgetoken_keys_test.c"], deps = [":tokencheck", ":kit"])
+
+c_test(name = "edgetoken_time_test", srcs = ["tests/edgetoken_time_test.c"], deps = [":tokencheck", ":kit"])
+
+c_test(name = "edgetoken_config_test", srcs = ["tests/edgetoken_config_test.c"], deps = [":tokencheck", ":kit"])
+
+c_test(name = "edgetoken_wipe_test", srcs = ["tests/edgetoken_wipe_test.c"], deps = [":tokencheck", ":kit"])
+
+c_test(name = "edgetoken_closed_test", srcs = ["tests/edgetoken_closed_test.c"], deps = [":tokencheck", ":kit"])
+
+c_fuzz(name = "edgetoken_token_fuzz", srcs = ["tests/edgetoken_token_fuzz.c"], deps = [":tokencheck", ":kit"])
+
+c_fuzz(name = "edgetoken_records_fuzz", srcs = ["tests/edgetoken_records_fuzz.c"], deps = [":tokencheck", ":kit"])
