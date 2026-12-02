@@ -1,0 +1,19 @@
+lock 1 http library
+0 http.received e76bf077c867a4f11202bec558fd94633d89ca455dd6225ef8e4672a0ceb8d3f
+range field check.checked 0 1
+range field check.mode 0 2
+range field check.identity 0 3
+range field path_bytes 0 256
+range field kid_bytes 0 128
+range field email_bytes 0 254
+range field claim_bytes 0 254
+range field body_bytes 0 61440
+1 http.refused 2efa527c52fe5dc63a7ed3ffc69839ffddc727a7f53991aee4632fdc63c6e7c7
+range field check.checked 0 1
+range field check.mode 0 2
+range field check.identity 0 3
+range field path_bytes 0 256
+range field reason 1 5
+range field kid_bytes 0 128
+2 http.closed fc1808a66a9ebd4e2d953b2e13bd43d2d1f6fa81f89ca140a7a58ac80775f8ce
+head 3 496a53822032d25a2536ed4c94745768741573c40a539357b2dc978415b65680

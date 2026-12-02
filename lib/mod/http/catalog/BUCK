@@ -1,0 +1,29 @@
+load("@gate//rules:c.bzl", "c_embed", "c_library", "c_test")
+
+c_library(
+    name = "catalog",
+    srcs = ["http_catalog.c"],
+    headers = ["http_catalog.h"],
+    exported_deps = ["//lib/rt/evdecl:evdecl"],
+    visibility = ["PUBLIC"],
+)
+
+c_embed(name = "http_lock", src = "http.lock", symbol = "http_lock", max_bytes = 65536)
+
+c_test(
+    name = "http_lock_test",
+    srcs = ["tests/http_lock_test.c"],
+    deps = [":catalog", ":http_lock", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "http_rows_test",
+    srcs = ["tests/http_rows_test.c"],
+    deps = [":catalog", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "http_payload_test",
+    srcs = ["tests/http_payload_test.c"],
+    deps = [":catalog", "//lib/rt/evcat:evcat"],
+)
