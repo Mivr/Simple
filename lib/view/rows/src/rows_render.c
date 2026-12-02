@@ -9,6 +9,7 @@ typedef struct {
     uint32_t length;
     const unsigned char *payload;
     uint64_t value;
+    uint8_t rule;
 } rows_item;
 
 static uint64_t rows_load_le(const unsigned char *place, uint32_t width) {
@@ -23,6 +24,12 @@ static bool rows_item_payload(const unsigned char *place, uint32_t left, uint32_
     item->payload = place + head_bytes;
     item->size = head_bytes + item->length;
     return (uint64_t)item->size <= left;
+}
+
+static bool rows_item_masked(const unsigned char *place, uint32_t left, rows_item *item) {
+    if (!rows_item_payload(place, left, ROWS_MASKED_HEAD_BYTES, item)) return false;
+    item->rule = place[2];
+    return rows_mask_known(item->rule);
 }
 
 static bool rows_item_number(const unsigned char *place, uint32_t left, rows_item *item) {
@@ -43,6 +50,7 @@ static bool rows_item_read(const unsigned char *tail, uint32_t bytes, uint32_t o
     case ROWS_TAG_LITERAL: return rows_item_payload(place, left, ROWS_LITERAL_HEAD_BYTES, item);
     case ROWS_TAG_TEXT:
     case ROWS_TAG_SPACED: return rows_item_payload(place, left, ROWS_TEXT_HEAD_BYTES, item);
+    case ROWS_TAG_MASKED: return rows_item_masked(place, left, item);
     case ROWS_TAG_UNSIGNED:
     case ROWS_TAG_SIGNED:
     case ROWS_TAG_CENTS: return rows_item_number(place, left, item);
@@ -56,7 +64,8 @@ static uint64_t rows_item_width(const rows_item *item) {
     case ROWS_TAG_ROW: return 0;
     case ROWS_TAG_LITERAL:
     case ROWS_TAG_TEXT:
-    case ROWS_TAG_SPACED: return item->length;
+    case ROWS_TAG_SPACED:
+    case ROWS_TAG_MASKED: return item->length;
     default: return rows_number_text(item->tag, item->value, digits);
     }
 }
@@ -68,6 +77,13 @@ static void rows_put_spaced(core_buf_t *text, const rows_item *item) {
     }
 }
 
+static void rows_put_masked(core_buf_t *text, const rows_item *item) {
+    for (uint32_t position = 0; position < item->length; position++) {
+        unsigned char shown = rows_mask_byte(item->rule, item->payload[position]);
+        core_buf_put(text, &shown, 1);
+    }
+}
+
 static void rows_item_put(core_buf_t *text, const rows_item *item) {
     char digits[ROWS_NUMBER_TEXT_BYTES];
     switch (item->tag) {
@@ -75,6 +91,7 @@ static void rows_item_put(core_buf_t *text, const rows_item *item) {
     case ROWS_TAG_LITERAL:
     case ROWS_TAG_TEXT: core_buf_put(text, item->payload, item->length); return;
     case ROWS_TAG_SPACED: rows_put_spaced(text, item); return;
+    case ROWS_TAG_MASKED: rows_put_masked(text, item); return;
     default: core_buf_put(text, digits, rows_number_text(item->tag, item->value, digits)); return;
     }
 }

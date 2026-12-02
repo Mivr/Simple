@@ -14,13 +14,14 @@ enum {
     MODEL_AREA_BYTES = MODEL_GUARD_BYTES + ROWS_TAIL_MAX + MODEL_GUARD_BYTES,
     MODEL_TEXT_BYTES = 160000,
     MODEL_LITERAL_BYTES = 65536,
-    MODEL_KINDS = 11,
+    MODEL_KINDS = 12,
     MODEL_NUMBER_TEXT = 32,
     MODEL_REPEAT_TOTAL = 7000,
-    MODEL_FIRST_PRINTABLE = 0x20
+    MODEL_FIRST_PRINTABLE = 0x20,
+    MODEL_DELETE = 0x7F
 };
 
-enum { MODEL_SPACED = 6, MODEL_PAD = 7, MODEL_RIGHT = 8, MODEL_MARK = 9, MODEL_REPEAT = 10 };
+enum { MODEL_SPACED = 6, MODEL_PAD = 7, MODEL_RIGHT = 8, MODEL_MARK = 9, MODEL_REPEAT = 10, MODEL_MASKED = 11 };
 
 typedef struct {
     const uint8_t *data;
@@ -125,10 +126,20 @@ static void model_first_cell(rows *builder, model_reader *reader, uint8_t kind, 
     }
 }
 
+static uint8_t model_rule_of(model_reader *reader) {
+    return (uint8_t)(ROWS_MASK_SPACE + model_take(reader, 1) % 2u);
+}
+
+static void model_masked(rows *builder, model_reader *reader, uint8_t key) {
+    uint8_t rule = model_rule_of(reader);
+    rows_text_masked(builder, key, model_text_of(reader), rule);
+}
+
 static void model_cell(model_writer *writer, model_reader *reader, uint8_t kind) {
     uint8_t key = (uint8_t)model_take(reader, 1);
     switch (kind) {
     case MODEL_SPACED: rows_text_spaced(writer->builder, key, model_text_of(reader)); break;
+    case MODEL_MASKED: model_masked(writer->builder, reader, key); break;
     case MODEL_PAD: rows_pad_to(writer->builder, (uint32_t)model_take(reader, 1)); break;
     case MODEL_RIGHT: model_right(writer->builder, reader, key); break;
     case MODEL_MARK: model_mark(writer, reader); break;
@@ -177,6 +188,16 @@ static void model_put_spaced(model_expectation *expect, core_str_t text) {
     }
 }
 
+static void model_expect_masked(model_expectation *expect, model_reader *reader) {
+    uint8_t rule = model_rule_of(reader);
+    core_str_t text = model_text_of(reader);
+    for (size_t position = 0; position < text.len; position++) {
+        unsigned char byte = (unsigned char)text.ptr[position];
+        bool control = byte < MODEL_FIRST_PRINTABLE || byte == MODEL_DELETE;
+        model_put(expect, control ? (rule == ROWS_MASK_SPACE ? " " : "?") : text.ptr + position, 1);
+    }
+}
+
 static void model_expect_mark(model_expectation *expect, model_reader *reader) {
     uint32_t threshold = (uint32_t)model_take(reader, 1);
     size_t length = core_buf_len(expect->text);
@@ -216,6 +237,7 @@ static void model_expect_cell(model_expectation *expect, model_reader *reader, u
     (void)model_take(reader, 1);
     switch (kind) {
     case MODEL_SPACED: model_put_spaced(expect, model_text_of(reader)); break;
+    case MODEL_MASKED: model_expect_masked(expect, reader); break;
     case MODEL_PAD: model_spaces(expect, (size_t)model_take(reader, 1)); break;
     case MODEL_RIGHT: model_expect_right(expect, reader); break;
     case MODEL_MARK: model_expect_mark(expect, reader); break;

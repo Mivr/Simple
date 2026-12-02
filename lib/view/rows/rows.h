@@ -17,7 +17,10 @@ enum {
     ROWS_TAG_UNSIGNED = 4,
     ROWS_TAG_SIGNED = 5,
     ROWS_TAG_CENTS = 6,
-    ROWS_TAG_SPACED = 7
+    ROWS_TAG_SPACED = 7,
+    ROWS_TAG_MASKED = 8,
+    ROWS_MASK_SPACE = 1,
+    ROWS_MASK_QUESTION = 2
 };
 
 typedef enum { ROWS_RENDERED = 0, ROWS_MALFORMED, ROWS_TOO_LONG } rows_render_rc;
@@ -52,6 +55,7 @@ void rows_signed(rows *builder, uint8_t key, int64_t value);
 void rows_cents(rows *builder, uint8_t key, int64_t cents);
 
 void rows_text_spaced(rows *builder, uint8_t key, core_str_t text);
+void rows_text_masked(rows *builder, uint8_t key, core_str_t text, uint8_t rule);
 void rows_pad_to(rows *builder, uint32_t column);
 void rows_unsigned_right(rows *builder, uint8_t key, uint64_t value, uint32_t end);
 void rows_signed_right(rows *builder, uint8_t key, int64_t value, uint32_t end);

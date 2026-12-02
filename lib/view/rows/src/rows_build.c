@@ -47,17 +47,30 @@ static bool rows_track(rows *builder, const rows_cell *cell) {
     return true;
 }
 
+static unsigned char rows_copied_byte(rows_copy copy, unsigned char byte) {
+    switch (copy) {
+    case ROWS_COPY_SPACED: return rows_spaced_byte(byte);
+    case ROWS_COPY_MASK_SPACE: return rows_mask_byte(ROWS_MASK_SPACE, byte);
+    case ROWS_COPY_MASK_QUESTION: return rows_mask_byte(ROWS_MASK_QUESTION, byte);
+    default: return byte;
+    }
+}
+
+static bool rows_copy_changes(rows_copy copy) {
+    return copy == ROWS_COPY_SPACED || copy == ROWS_COPY_MASK_SPACE || copy == ROWS_COPY_MASK_QUESTION;
+}
+
 static void rows_copy_into(unsigned char *place, core_str_t bytes, rows_copy copy) {
     if (copy == ROWS_COPY_BLANK) {
         memset(place, ' ', bytes.len);
         return;
     }
-    if (copy != ROWS_COPY_SPACED) {
+    if (!rows_copy_changes(copy)) {
         if (bytes.len > 0) memcpy(place, bytes.ptr, bytes.len);
         return;
     }
     for (size_t position = 0; position < bytes.len; position++) {
-        place[position] = rows_spaced_byte((unsigned char)bytes.ptr[position]);
+        place[position] = rows_copied_byte(copy, (unsigned char)bytes.ptr[position]);
     }
 }
 
@@ -146,6 +159,19 @@ void rows_text(rows *builder, uint8_t key, core_str_t text) {
 
 void rows_text_spaced(rows *builder, uint8_t key, core_str_t text) {
     rows_keyed(builder, ROWS_TAG_SPACED, key, text);
+}
+
+void rows_text_masked(rows *builder, uint8_t key, core_str_t text, uint8_t rule) {
+    rows_cell cell = {.head = {ROWS_TAG_MASKED, key, rule}, .head_bytes = ROWS_MASKED_HEAD_BYTES, .shown = text};
+    if (builder == NULL) return;
+    if (!rows_mask_known(rule)) {
+        builder->overflow = true;
+        return;
+    }
+    cell.copy = rule == ROWS_MASK_SPACE ? ROWS_COPY_MASK_SPACE : ROWS_COPY_MASK_QUESTION;
+    rows_open(builder);
+    rows_store_le(cell.head + 3, text.len, ROWS_LENGTH_BYTES);
+    rows_put(builder, &cell);
 }
 
 void rows_unsigned(rows *builder, uint8_t key, uint64_t value) {

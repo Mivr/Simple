@@ -22,6 +22,7 @@ A tail is a sequence of items. Every number is little-endian and unaligned. A no
 | signed | `ROWS_TAG_SIGNED` 5 | 10 | tag, `key` u8, value i64 (two's complement) | `-` when negative, then the magnitude in decimal: `-9223372036854775808` |
 | cents | `ROWS_TAG_CENTS` 6 | 10 | tag, `key` u8, cents i64 (two's complement) | `-?D+.DD`: `-` when negative, the units, `.`, two digits: `0.05`, `-123.45`, `-92233720368547758.08` |
 | spaced text | `ROWS_TAG_SPACED` 7 | 4 + len | tag, `key` u8, `len` u16, the bytes as given | each byte below 0x20 as a space, every other byte as it is (today's `resvtool_put_value` loop) |
+| masked text | `ROWS_TAG_MASKED` 8 | 5 + len | tag, `key` u8, `rule` u8, `len` u16, the bytes as given | the bytes as given, except those the rule masks (below); a rule other than 1 or 2 is `ROWS_MALFORMED` |
 
 `shape` names the kind of a row and `key` the meaning of a cell, both chosen by the view; the text renderer ignores
 them (D29: a JSON renderer can be added later without changing a stored event). A literal is layout (spaces,
@@ -46,6 +47,33 @@ Example: `Removed.\nperson 2: Old Example; removed\n` in two rows is 71 bytes
 02 0a 00 "; removed\n"        literal
 ```
 
+### The masked text cell and its two rules
+
+`rows_text_masked(builder, key, text, rule)` writes tag 8, laid out as a text with one byte more, the rule. Spaced text
+(tag 7) reproduces `resvtool` only; the masked cell is for the three other tools that show a user's text. Bytes are
+masked one by one, so a multi-byte UTF-8 sequence (every byte 0x80 and above) is never touched, and the stored bytes
+are the text as given: the renderer, and the flat form, apply the rule.
+
+| Rule | Constant | Bytes 0x00 to 0x1F and 0x7F | Bytes 0x20 to 0x7E and 0x80 to 0xFF | Reproduces |
+|---|---|---|---|---|
+| 1 | `ROWS_MASK_SPACE` | a space | as they are | `postool_put_text`, `caltool_put_plain` |
+| 2 | `ROWS_MASK_QUESTION` | `?` | as they are | `shifttool_put_shown` |
+
+Any other rule value is refused when the cell is built (`overflow` is set, nothing is written, as for a text of more
+than 65,535 bytes) and is `ROWS_MALFORMED` when a tail holding it is rendered. What stays with the view, as today: the
+cut of `shifttool` to 64 bytes at a character boundary (the view passes the cut text), `caltool`'s refusal of text
+that is not valid UTF-8 and its text for an empty name (the view decides both before it writes a cell).
+
+The twin tests of `rows_masked_test.c` compare every byte value, alone and framed by ordinary bytes, with 256-entry
+tables of what the tools write (`tests/masked_tables.c`). The borders do not let a test under `lib/view` depend on
+`systems/club`, and those functions are not public, so the tables were produced and checked once by a linking
+comparison, kept out of the tree: a test linked against today's `postool_put_text`, `shifttool_put_shown` and
+`caltool_put_plain` rendered each byte 0 to 255 alone and framed as `ab<byte>cd`, in release and under the sanitizers,
+and compared with the masked cell (rule 1 for `postool` and `caltool`, rule 2 for `shifttool`): 512 cases for each of
+`postool` and `shifttool` all equal; `caltool` equal on the 256 cases of bytes 0 to 0x7F and a text of valid UTF-8
+(the 256 cases of bytes 0x80 to 0xFF are refused by `caltool` as invalid UTF-8 and have no output to compare); the
+`postool` and `caltool` outputs equal each other on every case both write. The tables are those tools' outputs.
+
 ## The builder
 
 `rows` is the builder. Its fields: `bytes` (where cells are written), `capacity` (the bytes it may use), `used`
@@ -65,6 +93,7 @@ Both passes run the same `fill`, so a view that decides on `shown` or `column` t
 | row | 0 | unchanged |
 | literal, text | its length | the bytes after its last `\n` when it holds one, else `column` + length |
 | spaced text | its length | `column` + length (a `\n` renders as a space) |
+| masked text | its length | `column` + length (a `\n` renders as a space or `?`) |
 | unsigned, signed | its digits and sign | `column` + the same |
 | cents | its digits, sign and 3 | `column` + the same |
 
@@ -76,6 +105,7 @@ past the measured end and then undoes it. A refused cell (too long, NULL bytes) 
 |---|---|
 | `rows_shown(builder)`, `rows_column(builder)` | read the two counts (0 for a NULL builder) |
 | `rows_text_spaced(builder, key, text)` | a spaced text cell |
+| `rows_text_masked(builder, key, text, rule)` | a masked text cell under rule `ROWS_MASK_SPACE` or `ROWS_MASK_QUESTION`; any other rule sets `overflow` |
 | `rows_pad_to(builder, column)` | spaces as one literal until `column` is reached; nothing when the line is already there or past it; a pad above 65,535 spaces sets `overflow` |
 | `rows_unsigned_right`, `rows_signed_right`, `rows_cents_right` `(builder, key, value, end)` | pad so that the number ends at column `end`, then the number as its cell; no pad when it is as wide as `end` or wider |
 | `rows_restore(builder, mark)` | with `rows mark = *builder;` taken before a line: restores `used`, `shown`, `column`, `rows` and `overflow`; `bytes`, `capacity`, `counting` and `flat` stay. In a flat builder `used` becomes 6 + the mark's `shown` and `rows` stays 1, so a mark from before the flat switch cannot cut into the flat head |
@@ -142,7 +172,7 @@ number 10 for at least 1 rendered byte. The worst rows form of a 32,767-byte tex
 `ROWS_TAIL_MAX` but `shown` is at most 32,767 (today's limit: a text buffer of 32,768 holds 32,767 bytes), the reply
 is written **flat**: `rows_prepare` returns 6 + `shown` with `rows` 1; `rows_fill` writes one row of shape 0 and one
 literal of `shown` bytes, sets `flat`, and every cell then writes its rendered bytes into that literal (digits, spaces
-for a pad, spaces for the control bytes of a spaced text). The tail is at most 32,773 bytes and renders the same text.
+for a pad, spaces for the control bytes of a spaced text, the masked bytes of a masked text). The tail is at most 32,773 bytes and renders the same text.
 Keys and shapes are lost in a flat reply; the text renderer ignores them anyway. `rows_begin` writes nothing in a flat
 builder. Only a reply above 32,767 rendered bytes and above `ROWS_TAIL_MAX` tail bytes is flagged `overflow`.
 
@@ -200,6 +230,7 @@ Lines are the view's functions, from signature to closing brace; fixtures, oracl
 | `rows_align_test.c` | `shown` and `column` for every cell kind; `rows_pad_to` and the right-aligned calls at, before and past their column, at the largest and smallest values; the longest pad; a line undone in both passes; what restore keeps |
 | `rows_flat_test.c` | 32,767 one-digit cells written flat in 32,773 bytes, 32,768 overflow, 65,488 bytes stay cells, every cell kind inside a flat literal, a budget loop in a flat reply, a mark from before the flat switch |
 | `rows_spaced_test.c` | tag 7 against today's `resvtool_put_value` over all 256 byte values, its wire form, its limits, cuts inside it |
+| `rows_masked_test.c` | tag 8 against `postool`, `caltool` and `shifttool` over all 256 byte values (tables, see above), its wire form and cost, `shown` and `column`, alignment after it, a flat reply, the rule refused at build time and rendered `ROWS_MALFORMED` for 0, 3, 4, 127, 128, 255, cuts inside it, restore across it |
 | `rows_build_test.c` | counting writes nothing, exact fit, all-or-nothing and sticky overflow, the 65,535-byte cell, NULL handling, the row counter |
 | `rows_reply_test.c` | the fixed part; exactly 65,488 bytes passes, one more is the overflow flag with no tail; measure equals fill to the byte with guard bytes on both sides; a fill that disagrees zeroes the tail |
 | `rows_render_test.c` | each cell kind's text at its edges, order, shapes and keys ignored, the 32,768 cap against today's buffer and a wider one, appending, NULL and overflowed buffers |
@@ -208,5 +239,5 @@ Lines are the view's functions, from signature to closing brace; fixtures, oracl
 | `rows_resv_test.c` | section 5.4: the `book` failure texts with the view's `\n`, and the whole booking reply of today's `resvtool` test, with control bytes in its values |
 | `rows_table_test.c` | the profit and loss table of today's `closetool` test, both columns and one, a figure wider than its field |
 | `rows_budget_test.c` | two crowded nights cut at the budget page by page, equal to today's algorithm written with `core_buf_t` on 192,452 bytes of text |
-| `rows_render_fuzz.c` | `rows_render` over arbitrary tails, and over arbitrary bytes wrapped as a spaced text and as a flat literal: a defined result, nothing written unless rendered, the same result twice, a small buffer agrees, wrapped bytes render as the model says |
-| `rows_model_fuzz.c` | rows built from generated cells (all kinds, pads, right-aligned numbers, marks and restores, runs of small cells that force the flat form) through `rows_prepare` and `rows_fill` with guard bytes, rendered and compared with a model formatted by `snprintf` |
+| `rows_render_fuzz.c` | `rows_render` over arbitrary tails, and over arbitrary bytes wrapped as a spaced text, as a masked text with every rule byte and as a flat literal: a defined result, nothing written unless rendered, the same result twice, a small buffer agrees, wrapped bytes render as the model says |
+| `rows_model_fuzz.c` | rows built from generated cells (all kinds, pads, right-aligned numbers, marks and restores, masked texts, runs of small cells that force the flat form) through `rows_prepare` and `rows_fill` with guard bytes, rendered and compared with a model formatted by `snprintf` |
