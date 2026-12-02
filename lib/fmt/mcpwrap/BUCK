@@ -1,0 +1,65 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "mcpwrap",
+    srcs = [
+        "src/mcpwrap_answer.c",
+        "src/mcpwrap_bad_id.c",
+        "src/mcpwrap_bind.c",
+        "src/mcpwrap_route.c",
+    ],
+    headers = [
+        "mcpwrap.h",
+        "src/mcpwrap_internal.h",
+    ],
+    deps = [
+        "//lib/fmt/jdom:jdom",
+        "//lib/fmt/jw:jw",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/mcp:mcp",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "wrapkit",
+    srcs = [
+        "tests/wrapgen.c",
+        "tests/wrapkit.c",
+        "tests/wrapkit_server.c",
+    ],
+    headers = [
+        "tests/wrapgen.h",
+        "tests/wrapkit.h",
+    ],
+    deps = ["//lib/fmt/jdom:jdom"],
+    exported_deps = [
+        ":mcpwrap",
+        "//lib/base/core:core",
+        "//lib/fmt/mcp:mcp",
+    ],
+)
+
+_TEST_DEPS = [
+    ":mcpwrap",
+    ":wrapkit",
+    "//lib/base/core:core",
+    "//lib/fmt/jdom:jdom",
+    "//lib/fmt/mcp:mcp",
+]
+
+c_test(name = "mcpwrap_twin_test", srcs = ["tests/mcpwrap_twin_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "mcpwrap_generated_test", srcs = ["tests/mcpwrap_generated_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "mcpwrap_route_test", srcs = ["tests/mcpwrap_route_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "mcpwrap_answer_test", srcs = ["tests/mcpwrap_answer_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "mcpwrap_args_test", srcs = ["tests/mcpwrap_args_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "mcpwrap_sizes_test", srcs = ["tests/mcpwrap_sizes_test.c"], deps = _TEST_DEPS)
+
+c_fuzz(name = "mcpwrap_fuzz", srcs = ["tests/mcpwrap_fuzz.c"], deps = _TEST_DEPS)
