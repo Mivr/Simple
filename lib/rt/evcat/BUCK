@@ -1,0 +1,79 @@
+load("@gate//rules:c.bzl", "c_embed", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "evcat",
+    srcs = glob(["src/*.c"]),
+    headers = ["evcat.h"] + glob(["src/*.h"]),
+    deps = ["gate//third_party/mbedtls:mbedtls"],
+    exported_deps = [
+        "//lib/rt/evcontract:evcontract",
+        "//lib/rt/evdecl:evdecl",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_embed(name = "runtime_lock", src = "tests/fixtures/runtime.lock", symbol = "runtime_lock", max_bytes = 65536)
+
+c_embed(name = "counts_lock", src = "tests/fixtures/counts.lock", symbol = "counts_lock", max_bytes = 65536)
+
+c_embed(name = "kiosk_desk_lock", src = "tests/fixtures/kiosk_desk.lock", symbol = "kiosk_desk_lock", max_bytes = 65536)
+
+c_embed(
+    name = "kiosk_foreign_lock",
+    src = "tests/fixtures/kiosk_foreign.lock",
+    symbol = "kiosk_foreign_lock",
+    max_bytes = 65536,
+)
+
+c_embed(name = "roll_lock", src = "tests/fixtures/roll.lock", symbol = "roll_lock", max_bytes = 65536)
+
+c_library(
+    name = "testkit",
+    srcs = [],
+    headers = [
+        "tests/fixtures/fixtures.h",
+        "tests/kit.h",
+    ],
+    deps = [],
+    exported_deps = [":evcat"],
+)
+
+_KIT = [
+    "tests/fixtures/fixtures.c",
+    "tests/kit.c",
+]
+
+_LOCKS = [
+    ":counts_lock",
+    ":kiosk_desk_lock",
+    ":kiosk_foreign_lock",
+    ":roll_lock",
+    ":runtime_lock",
+]
+
+_DEPS = [
+    ":evcat",
+    ":testkit",
+]
+
+c_test(name = "evcat_runtime_lock_test", srcs = ["tests/evcat_runtime_lock_test.c"], deps = [":evcat", ":runtime_lock"])
+
+c_test(name = "evcat_vectors_test", srcs = ["tests/evcat_vectors_test.c"] + _KIT, deps = _DEPS)
+
+c_test(name = "evcat_locks_test", srcs = ["tests/evcat_locks_test.c"] + _KIT, deps = _DEPS + _LOCKS)
+
+c_test(name = "evcat_catalog_test", srcs = ["tests/evcat_catalog_test.c"] + _KIT, deps = _DEPS)
+
+c_test(name = "evcat_fields_test", srcs = ["tests/evcat_fields_test.c"] + _KIT, deps = _DEPS)
+
+c_test(name = "evcat_tail_test", srcs = ["tests/evcat_tail_test.c"] + _KIT, deps = _DEPS)
+
+c_test(name = "evcat_lock_rc_test", srcs = ["tests/evcat_lock_rc_test.c"] + _KIT, deps = _DEPS + _LOCKS)
+
+c_test(name = "evcat_layout_test", srcs = ["tests/evcat_layout_test.c"] + _KIT, deps = _DEPS)
+
+c_test(name = "evcat_values_test", srcs = ["tests/evcat_values_test.c"] + _KIT, deps = _DEPS)
+
+c_fuzz(name = "evcat_lock_fuzz", srcs = ["tests/evcat_lock_fuzz.c"] + _KIT, deps = _DEPS + _LOCKS)
+
+c_fuzz(name = "evcat_layout_fuzz", srcs = ["tests/evcat_layout_fuzz.c"] + _KIT, deps = _DEPS)
