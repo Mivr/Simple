@@ -404,3 +404,14 @@ now; their merge waits for the final consistency pass. The rest of phase 1 start
    `host.md` and `port.md` state the numbers for theirs.
 7. **`runtime.md` adds** the blob install call and the include lists for drivers, edge libraries and view
    libraries (ruling P, Q1 and Q2b).
+
+## R. Questions from the fourth version of the runtime design
+
+| Question | Ruling |
+|---|---|
+| A target may also use its own kind's root (a driver may use other drivers, a view library other view libraries) | Accepted |
+| "A blob named in the handled event" is checked by searching the payload for the hash, not by a field role | Accepted: a role would change hashes and the lock format |
+| The wiring check is split into `evwire` and `evreach` | Accepted |
+| Exit test times are estimates; the exit task halves any target that runs over 5 seconds | Accepted |
+| The drain bound covers steps from the inbox, not from links, so a backlog of routed events can still reach low space | Accepted: low space from routed events is an alert, the host stays open and takes no pushes until space returns |
+| Replay needs the same blob window; blobs that stored events name are kept | Accepted; `host.md` states the retention rule for the blob driver |
