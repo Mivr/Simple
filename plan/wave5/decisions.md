@@ -93,3 +93,14 @@ the runtime designer decides before phase 3:
   own checks come first. They stay as defensive results, tested through the internal functions.
 - Convenience only: folding a delivery's outputs back in, and delivering one event to every handling instance,
   are loops each test writes itself.
+
+## Defects found by the lead's reading at merge
+
+- **T524, the demo counter (2026-12-02).** The handler added to a total read from state without checking it; a
+  stored `counts.added` may carry any 64-bit total, so the sum could overflow (undefined behaviour). The defect was
+  in the design's own listing (runtime.md 4.2) and the module's fuzz target did not find it, because it preset
+  totals at the declared limits instead of folding stored records. Proven under the sanitizers before the fix
+  (`signed integer overflow: 9223372036854775807 + 1`), fixed in T524b, rule recorded as ruling T1, and every later
+  module brief carries the rule and the fuzz requirement (fold stored extremes first, then deliver).
+- Nit left in place: the counter's fuzz model computes its expected sum with a 128-bit integer, a compiler
+  extension. It is test code and correct; later briefs ask for standard C in models.
