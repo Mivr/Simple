@@ -57,6 +57,12 @@ c_test(
     deps = [":bench", "//lib/rt/evtest:evtest"],
 )
 
+c_test(
+    name = "desk_conversation_test",
+    srcs = ["tests/desk_conversation_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
 c_fuzz(
     name = "desk_fuzz",
     srcs = ["tests/desk_fuzz.c"],

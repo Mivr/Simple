@@ -25,10 +25,22 @@ outcome 4 (the seen test comes first); otherwise `counts.add` (ticket = request,
 and 6 for every other reason value. A request above 255 (the ticket for the foreign kinds) emits nothing and folds
 nothing; a system outside 1..16 is not counted.
 
-Fold rules (ruling T2): `waiting` goes down by one for outcomes 1, 2, 3 and 6 only when it is above zero (a stored
-answer with nothing waiting leaves it at 0), and not for 4 and 5; it goes up by one only below `UINT32_MAX`
-(saturates). The bench cannot preset state, so the saturation tests call the fold functions directly
-(`tests/desk_fold_test.c`). `presents[...]++` is a 64-bit count that needs 2^64 folds; it is left unchecked.
+Fold rules of `desk.book` (rulings T2 and T5):
+
+| Folded kind | `seen` | `answered` | `waiting` |
+|---|---|---|---|
+| `desk.ask` | request marked | unchanged | unchanged |
+| `desk.waiting` | unchanged | unchanged | up by one, only below `UINT32_MAX` (saturates) |
+| `desk.answer`, outcome 1, 2, 3 or 6 | unchanged | request marked | down by one, only when above zero |
+| `desk.answer`, outcome 4 | unchanged | request marked | unchanged |
+| `desk.answer`, outcome 5 | unchanged | unchanged | unchanged |
+
+**A duplicate answers the repeated ask, not the conversation** (ruling T5): the fold of a `desk.answer` with outcome 5
+changes nothing, so a repeated ask taken before tally's reply to the first leaves the first request open, and the reply
+is answered once, outcome 1, 2, 3 or 6, with `waiting` back where it was. A request above 255 changes nothing in any row.
+A stored answer with nothing waiting leaves `waiting` at 0. The bench cannot preset state, so the saturation tests call
+the fold functions directly (`tests/desk_fold_test.c`). `presents[...]++` is a 64-bit count that needs 2^64 folds; it is
+left unchecked.
 
 **A reply is answered once** (ruling T4): the handlers of `counts.added` and `counts.refused` read `desk.book` and
 emit nothing unless the request is marked seen and not marked answered. A reply for a request never asked, a repeated
@@ -52,6 +64,7 @@ relocates each slot to the kind of the foreign catalog. The bench kit `tests/des
 | `tests/desk_edges_test.c` | every counter, amount, request, label and ticket edge and one past |
 | `tests/desk_output_test.c` | output bytes pinned, head fields, no state change, unhandled kinds |
 | `tests/desk_fold_test.c` | both selectors from an empty and from a full state, edges |
+| `tests/desk_conversation_test.c` | every sequence of ask, repeated ask and reply for one request, the book pinned after each step (a host's folds of the input and the outputs) |
 | `tests/desk_stored_test.c` | stored records with extreme fields folded before the delivery, unknown refusal reasons |
 | `tests/desk_bench.c`, `.h` | the bench shared by the tests (a test kit) and the stand-in foreign catalog |
-| `tests/desk_fuzz.c` | folds up to 12 stored records of the four folded kinds with extreme fields, then delivers or folds one payload of all five kinds, stored or not; the model uses plain 64-bit and 32-bit arithmetic |
+| `tests/desk_fuzz.c` | folds up to 12 stored records of the four folded kinds with extreme fields, then delivers or folds one payload of all five kinds, stored or not; the model uses plain 64-bit and 32-bit arithmetic; then, from a fresh bench, up to 48 unstored asks and replies over 8 requests with every output folded, checking after each step that `waiting` equals the number of requests forwarded and not yet answered with outcome 1, 2, 3 or 6 |

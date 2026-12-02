@@ -107,6 +107,17 @@ evtest_rc desk_bench_fold_present(uint16_t system, bool stored) {
     return desk_bench_fold(DESK_ROLL_PRESENT, payload, sizeof payload, stored);
 }
 
+bool desk_bench_fold_outputs(void) {
+    uint32_t count = evtest_output_count(&bench);
+    for (uint32_t index = 0; index < count; index++) {
+        ev_head head = {0};
+        const unsigned char *payload = NULL;
+        if (!evtest_output(&bench, index, &head, &payload)) return false;
+        if (desk_bench_fold(head.kind, payload, head.len, false) != EVTEST_OK) return false;
+    }
+    return true;
+}
+
 bool desk_bench_output_is(uint32_t index, uint16_t kind, const void *expected, uint32_t bytes) {
     ev_head head = {0};
     const unsigned char *payload = NULL;

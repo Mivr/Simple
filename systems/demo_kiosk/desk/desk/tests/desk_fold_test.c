@@ -84,13 +84,13 @@ static void t_answer_fold_marks_answered_and_counts_down_for_outcomes_1_to_3(cte
 }
 
 static void t_answer_fold_for_outcomes_four_and_five_keeps_waiting(ctest_t *test) {
-    static const uint32_t marked[] = {6, 7};
+    static const uint32_t marked[] = {6};
     CHECK(test, desk_bench_open());
     CHECK_EQ_I64(test, desk_bench_fold_waiting(1, false), EVTEST_OK);
     CHECK_EQ_I64(test, desk_bench_fold_answer(6, DESK_OUTCOME_REJECTED, false), EVTEST_OK);
     CHECK_EQ_I64(test, desk_bench_fold_answer(7, DESK_OUTCOME_DUPLICATE, false), EVTEST_OK);
     CHECK_EQ_U64(test, desk_bench_book()->waiting, 1);
-    CHECK(test, only_bits(desk_bench_book()->answered, marked, 2));
+    CHECK(test, only_bits(desk_bench_book()->answered, marked, 1));
 }
 
 static void t_answer_fold_from_a_full_state_changes_nothing(ctest_t *test) {
@@ -198,6 +198,20 @@ static void t_answer_fold_lowers_a_waiting_count_at_the_top_of_its_type(ctest_t 
     CHECK_EQ_U64(test, book.waiting, UINT32_MAX - 1u);
 }
 
+static void t_a_duplicate_answer_leaves_the_request_open(ctest_t *test) {
+    static const uint32_t seen_only[] = {9};
+    desk_book before;
+    CHECK(test, desk_bench_open());
+    CHECK_EQ_I64(test, desk_bench_fold_ask(9, false), EVTEST_OK);
+    CHECK_EQ_I64(test, desk_bench_fold_waiting(9, false), EVTEST_OK);
+    before = *desk_bench_book();
+    CHECK_EQ_I64(test, desk_bench_fold_answer(9, DESK_OUTCOME_DUPLICATE, false), EVTEST_OK);
+    CHECK_EQ_MEM(test, desk_bench_book(), sizeof before, &before, sizeof before);
+    CHECK(test, only_bits(desk_bench_book()->seen, seen_only, 1));
+    CHECK(test, only_bits(desk_bench_book()->answered, NULL, 0));
+    CHECK_EQ_U64(test, desk_bench_book()->waiting, 1);
+}
+
 CTEST_SUITE("desk_fold",
             {"a_fresh_state_is_empty", t_a_fresh_state_is_empty},
             {"ask_fold_marks_the_request_seen_and_nothing_else", t_ask_fold_marks_the_request_seen_and_nothing_else},
@@ -220,4 +234,5 @@ CTEST_SUITE("desk_fold",
              t_answer_fold_with_nothing_waiting_leaves_waiting_zero},
             {"waiting_fold_saturates_at_the_top_of_its_type", t_waiting_fold_saturates_at_the_top_of_its_type},
             {"answer_fold_lowers_a_waiting_count_at_the_top_of_its_type",
-             t_answer_fold_lowers_a_waiting_count_at_the_top_of_its_type})
+             t_answer_fold_lowers_a_waiting_count_at_the_top_of_its_type},
+            {"a_duplicate_answer_leaves_the_request_open", t_a_duplicate_answer_leaves_the_request_open})
