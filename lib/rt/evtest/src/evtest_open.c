@@ -22,7 +22,7 @@ static bool memory_holds(const evtest_config *config) {
 }
 
 static bool config_holds(const evtest_config *config) {
-    if (!names_hold(config) || !memory_holds(config)) return false;
+    if (!names_hold(config) || !memory_holds(config) || config->system_number > EV_MAX_SYSTEMS) return false;
     return config->shared != NULL || config->shared_count == 0;
 }
 
@@ -68,6 +68,15 @@ static evtest_rc build(evtest *bench, evwire_report *report) {
     return built == EVPLAN_MEMORY ? EVTEST_MEMORY : EVTEST_WIRING;
 }
 
+static void seat_system_number(evtest *bench) {
+    uint16_t count = evplan_instance_count(&bench->plan, EVTEST_SYSTEM);
+    uint16_t number = bench->config.system_number == 0 ? 1 : bench->config.system_number;
+    for (uint16_t index = 0; index < count; index++) {
+        evplan_instance *found = evplan_instance_at(&bench->plan, EVTEST_SYSTEM, index);
+        if (found != NULL) found->view.system = number;
+    }
+}
+
 static bool name_is(const ev_module *module, const char *name) {
     return module != NULL && module->name != NULL && strncmp(module->name, name, EV_MAX_NAME_BYTES + 1) == 0;
 }
@@ -103,6 +112,7 @@ evtest_rc evtest_open_shaped(evtest *bench, const evtest_config *config, const e
     describe(bench, config, shape);
     result = build(bench, report);
     if (result != EVTEST_OK) return result;
+    seat_system_number(bench);
     if (!seat_module(bench) || !scratch_holds(bench)) {
         bench->plan.built = false;
         return EVTEST_ARG;

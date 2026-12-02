@@ -129,4 +129,6 @@ c_test(name = "evtest_kit_delivery_test", srcs = ["tests/evtest_kit_delivery_tes
 
 c_test(name = "evtest_kit_host_test", srcs = ["tests/evtest_kit_host_test.c"], deps = _REST_DEPS)
 
+c_test(name = "evtest_system_number_test", srcs = ["tests/evtest_system_number_test.c"], deps = _REST_DEPS)
+
 c_test(name = "evtest_kit_wait_example_test", srcs = ["tests/evtest_kit_wait_example_test.c"], deps = _REST_DEPS)

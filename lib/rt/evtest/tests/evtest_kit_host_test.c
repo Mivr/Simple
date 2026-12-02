@@ -5,6 +5,8 @@
 #include "ctest/ctest.h"
 #include "lib/rt/evtest/tests/rest.h"
 
+evhost_rc rest_host_open_application(const ev_application *application);
+
 static evtest_kit kit;
 static rest_record records[REST_RECORDS];
 static rest_record far_records[REST_RECORDS];
@@ -175,6 +177,160 @@ static void t_a_delivery_folded_whole_is_the_host_step(ctest_t *test) {
     CHECK(test, rest_states_same());
 }
 
+enum { SECOND = 1, SECOND_NUMBER = 2, SECOND_INBOX_BYTES = 64, SECOND_INBOX_INPUTS = 8 };
+
+static _Alignas(8) unsigned char second_area[REST_AREA_BYTES];
+static _Alignas(8) unsigned char second_scratch[REST_SCRATCH_BYTES];
+static _Alignas(8) unsigned char second_journal[REST_JOURNAL_BYTES];
+
+static void announce_started(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
+    ev_started started;
+    rest_took took;
+    unsigned char *place;
+    memcpy(&started, payload, sizeof started);
+    took = (rest_took){.value = started.starts, .seq = head->seq, .cause = head->cause, .time_us = head->time_us,
+                       .len = head->len, .system = ev_view_system(view), .base = ev_view_base(view)};
+    place = ev_reserve(out, REST_TOOK, sizeof took);
+    if (place == NULL) return;
+    memcpy(place, &took, sizeof took);
+    ev_commit(out);
+}
+
+static const ev_emit announce_emits[] = {{.kind = REST_TOOK, .most = 1, .entry = &rest_took_entry}};
+
+static const ev_handler announce_handlers[] = {
+    {.kind = EV_KIND_STARTED, .least = sizeof(ev_started), .entry = &ev_rt_started_entry,
+     .handle = announce_started, .emits = announce_emits, .emit_count = 1},
+};
+
+static void fold_announced(void *state, const ev_head *head, const unsigned char *payload) {
+    rest_taken *taken = state;
+    (void)head;
+    if (taken->count < UINT64_MAX) taken->count++;
+    memcpy(&taken->last, payload, sizeof taken->last);
+}
+
+static const ev_fold announce_folds[] = {
+    {.kind = REST_TOOK, .least = sizeof(rest_took), .entry = &rest_took_entry, .fold = fold_announced},
+};
+
+static const ev_selector announce_selectors[] = {
+    {.name = "rest.taken", .offset = 0, .bytes = sizeof(rest_taken), .folds = announce_folds, .fold_count = 1},
+};
+
+static const ev_module announce_module = {.name = "rest.announcer", .handlers = announce_handlers,
+                                          .handler_count = 1, .selectors = announce_selectors,
+                                          .selector_count = 1, .state_bytes = sizeof(rest_taken)};
+
+static ev_instance announce_instances[2];
+static ev_subsystem announce_subsystems[2];
+
+static const ev_subsystem *announce_of(uint32_t copy) {
+    announce_instances[copy] = (ev_instance){.module = &announce_module, .state = &rest_copies[copy].taken,
+                                             .state_bytes = sizeof(rest_taken)};
+    announce_subsystems[copy] = (ev_subsystem){.name = "rest", .catalog = &tower_rest_catalog,
+                                               .instances = &announce_instances[copy], .instance_count = 1};
+    return &announce_subsystems[copy];
+}
+
+static const ev_instance front_instances[] = {
+    {.module = &dock_sender_module, .state = &rest_copies[1].dock, .state_bytes = sizeof(dock_book)},
+};
+
+static const ev_subsystem front_subsystems[] = {
+    {.name = "dock", .catalog = &far_dock_catalog, .instances = front_instances, .instance_count = 1},
+};
+
+static const ev_kind_ref front_inputs[] = {{.kind = DOCK_PUSH, .entry = &dock_push_entry}};
+
+static const ev_system front_system = {.name = "front", .subsystems = front_subsystems, .subsystem_count = 1,
+                                       .inputs = front_inputs, .input_count = 1, .step_bytes = REST_STEP_BYTES,
+                                       .inbox_bytes = SECOND_INBOX_BYTES, .inbox_inputs = SECOND_INBOX_INPUTS};
+
+static ev_system idle_front;
+static ev_system second_system;
+static const ev_system *second_systems[2];
+static ev_route second_routes[1];
+static ev_application second_application;
+
+static const ev_system *front_of(bool routed) {
+    idle_front = (ev_system){.name = "front", .subsystems = rest_subsystem(REST_IDLE, 0), .subsystem_count = 1,
+                             .step_bytes = REST_STEP_BYTES};
+    return routed ? &front_system : &idle_front;
+}
+
+static const ev_application *second_of(const ev_subsystem *subsystem, bool routed) {
+    second_system = (ev_system){.name = "tower", .subsystems = subsystem, .subsystem_count = 1,
+                                .foreign = routed ? &tower_foreign_catalog : NULL, .step_bytes = REST_STEP_BYTES};
+    second_routes[0] = (ev_route){.from = 0, .from_kind = DOCK_SENT, .into = SECOND, .into_kind = REST_SENT,
+                                  .entry = &dock_sent_entry};
+    second_systems[0] = front_of(routed);
+    second_systems[SECOND] = &second_system;
+    second_application = (ev_application){.name = "second", .systems = second_systems, .system_count = 2,
+                                           .routes = routed ? second_routes : NULL, .route_count = routed ? 1 : 0};
+    return &second_application;
+}
+
+static bool open_second_kit(const ev_subsystem *subsystem, const char *module) {
+    evtest_config config = {.system_name = "tower", .subsystem = subsystem, .foreign = &tower_foreign_catalog,
+                            .module = module, .area = second_area, .area_bytes = sizeof second_area,
+                            .scratch = second_scratch, .scratch_bytes = sizeof second_scratch,
+                            .system_number = SECOND_NUMBER};
+    evtest_kit_config extra = {.journal = second_journal, .journal_bytes = sizeof second_journal,
+                               .step_bytes = REST_STEP_BYTES, .inputs = rest_kit_inputs,
+                               .input_count = rest_kit_input_count};
+    return evtest_kit_open(&kit, &config, &extra, NULL) == EVTEST_OK;
+}
+
+static void check_kit_is_the_second_system_host(ctest_t *test) {
+    record_count = rest_host_walk(SECOND, records, REST_RECORDS);
+    if (record_count > REST_RECORDS) record_count = 0;
+    CHECK(test, record_count > 0);
+    if (record_count == 0) return;
+    CHECK(test, kit_replays_the_host_inputs());
+    CHECK(test, rest_journal_is(&kit, records, record_count));
+    CHECK(test, rest_outputs_are(&kit.bench, &records[last_input + 1u], record_count - last_input - 1u));
+    CHECK_EQ_U64(test, evtest_next_seq(&kit.bench), records[record_count - 1u].head.seq + 1u);
+}
+
+static void check_took_of_system_two(ctest_t *test, const rest_record *record, uint64_t value) {
+    rest_took took;
+    memcpy(&took, record->payload, sizeof took);
+    CHECK_EQ_U64(test, record->head.kind, REST_TOOK);
+    CHECK_EQ_U64(test, took.system, SECOND_NUMBER);
+    CHECK_EQ_U64(test, took.base, EV_SCOPE_KINDS);
+    CHECK_EQ_U64(test, took.value, value);
+}
+
+static void t_roll_as_the_second_system_announces_two_as_the_host_does(ctest_t *test) {
+    begin(true);
+    CHECK_EQ_I64(test, rest_host_open_application(second_of(announce_of(1), false)), EVHOST_OK);
+    rest_host_close();
+    CHECK(test, open_second_kit(announce_of(0), "rest.announcer"));
+    check_kit_is_the_second_system_host(test);
+    CHECK_EQ_U64(test, record_count, 2);
+    check_took_of_system_two(test, &records[1], 1);
+    CHECK_EQ_U64(test, evtest_output_count(&kit.bench), 1);
+    CHECK(test, rest_states_same());
+    CHECK_EQ_U64(test, rest_copies[0].taken.last.system, SECOND_NUMBER);
+}
+
+static void t_a_routed_input_steps_as_the_host_steps_it_in_system_two(ctest_t *test) {
+    rest_note push = {.value = 41};
+    begin(true);
+    CHECK_EQ_I64(test, rest_host_open_application(second_of(rest_subsystem(REST_TAKER, 1), true)), EVHOST_OK);
+    CHECK_EQ_I64(test, rest_host_push(TOWER, DOCK_PUSH, &push, sizeof push), EVHOST_OK);
+    CHECK_EQ_I64(test, rest_host_drain(), EVHOST_IDLE);
+    rest_host_close();
+    CHECK(test, open_second_kit(rest_subsystem(REST_TAKER, 0), "rest.taker"));
+    check_kit_is_the_second_system_host(test);
+    CHECK_EQ_U64(test, record_count, 3);
+    CHECK_EQ_U64(test, records[1].type, RAWFILE_RECEIVED);
+    check_took_of_system_two(test, &records[2], 41);
+    CHECK(test, rest_states_same());
+    CHECK_EQ_U64(test, rest_copies[0].taken.last.system, SECOND_NUMBER);
+}
+
 CTEST_SUITE("kit_host",
             {"a_start_that_emits_is_the_host_start", t_a_start_that_emits_is_the_host_start},
             {"a_start_that_changes_nothing_is_the_host_start", t_a_start_that_changes_nothing_is_the_host_start},
@@ -183,4 +339,8 @@ CTEST_SUITE("kit_host",
             {"a_start_at_an_unknown_time_is_the_host_start", t_a_start_at_an_unknown_time_is_the_host_start},
             {"a_refused_start_is_the_host_refused_start", t_a_refused_start_is_the_host_refused_start},
             {"a_routed_input_is_the_host_received_step", t_a_routed_input_is_the_host_received_step},
-            {"a_delivery_folded_whole_is_the_host_step", t_a_delivery_folded_whole_is_the_host_step})
+            {"a_delivery_folded_whole_is_the_host_step", t_a_delivery_folded_whole_is_the_host_step},
+            {"roll_as_the_second_system_announces_two_as_the_host_does",
+             t_roll_as_the_second_system_announces_two_as_the_host_does},
+            {"a_routed_input_steps_as_the_host_steps_it_in_system_two",
+             t_a_routed_input_steps_as_the_host_steps_it_in_system_two})
