@@ -1,0 +1,53 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "args",
+    srcs = [
+        "src/args_fields.c",
+        "src/args_keys.c",
+        "src/args_open.c",
+        "src/args_shown.c",
+    ],
+    headers = [
+        "args.h",
+        "src/args_internal.h",
+    ],
+    deps = [],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/jdom:jdom",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "kit",
+    srcs = ["tests/kit.c"],
+    headers = ["tests/kit.h"],
+    deps = [],
+    exported_deps = [":args"],
+)
+
+c_test(name = "args_open_test", srcs = ["tests/args_open_test.c"], deps = [":args", ":kit"])
+
+c_test(name = "args_fields_test", srcs = ["tests/args_fields_test.c"], deps = [":args", ":kit"])
+
+c_test(name = "args_presence_test", srcs = ["tests/args_presence_test.c"], deps = [":args", ":kit"])
+
+c_test(name = "args_shown_test", srcs = ["tests/args_shown_test.c"], deps = [":args", ":kit"])
+
+c_test(name = "args_echo_none_test", srcs = ["tests/args_echo_none_test.c"], deps = [":args", ":kit"])
+
+c_test(name = "args_echo_raw_test", srcs = ["tests/args_echo_raw_test.c"], deps = [":args", ":kit"])
+
+c_test(name = "args_echo_mark_cut_test", srcs = ["tests/args_echo_mark_cut_test.c"], deps = [":args", ":kit"])
+
+c_test(name = "args_echo_keep_control_test", srcs = ["tests/args_echo_keep_control_test.c"], deps = [":args", ":kit"])
+
+c_test(name = "args_echo_question_test", srcs = ["tests/args_echo_question_test.c"], deps = [":args", ":kit"])
+
+c_test(name = "args_echo_nested_test", srcs = ["tests/args_echo_nested_test.c"], deps = [":args", ":kit"])
+
+c_test(name = "args_echo_space_dash_test", srcs = ["tests/args_echo_space_dash_test.c"], deps = [":args", ":kit"])
+
+c_fuzz(name = "args_fuzz", srcs = ["tests/args_fuzz.c"], deps = [":args"])

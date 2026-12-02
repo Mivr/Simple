@@ -1,0 +1,3 @@
+struct pt {
+    int width;
+};

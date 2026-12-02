@@ -11,19 +11,19 @@
 static void check_at(ctest_t *test, const kit_entry *copy, evcat_rc want, evcat_report where) {
     evcat_report report;
     CHECK_EQ_I64(test, evcat_entry_check(&copy->entry, &report), want);
-    CHECK_EQ_I64(test, report.rc, want);
+    CHECK_EQ_I64(test, report.result, want);
     CHECK_EQ_U64(test, report.field, where.field);
     CHECK_EQ_U64(test, report.in_tail, where.in_tail);
     CHECK_EQ_U64(test, report.entry, EVCAT_NO_INDEX);
 }
 
 static evcat_report fixed_at(uint16_t field) {
-    evcat_report where = {.rc = EVCAT_OK, .entry = EVCAT_NO_INDEX, .field = field, .in_tail = false};
+    evcat_report where = {.result = EVCAT_OK, .entry = EVCAT_NO_INDEX, .field = field, .in_tail = false};
     return where;
 }
 
 static evcat_report tail_at(uint16_t field) {
-    evcat_report where = {.rc = EVCAT_OK, .entry = EVCAT_NO_INDEX, .field = field, .in_tail = true};
+    evcat_report where = {.result = EVCAT_OK, .entry = EVCAT_NO_INDEX, .field = field, .in_tail = true};
     return where;
 }
 

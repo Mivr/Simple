@@ -27,30 +27,30 @@ bool evcat_field_span(const ev_field *field, uint64_t base, uint64_t limit, evca
     return true;
 }
 
-uint64_t evcat_load_unsigned(const unsigned char *at, uint32_t size) {
+uint64_t evcat_load_unsigned(const unsigned char *element, uint32_t size) {
     uint8_t one = 0;
     uint16_t two = 0;
     uint32_t four = 0;
     uint64_t eight = 0;
     switch (size) {
-    case 1: memcpy(&one, at, sizeof one); return one;
-    case 2: memcpy(&two, at, sizeof two); return two;
-    case 4: memcpy(&four, at, sizeof four); return four;
-    case 8: memcpy(&eight, at, sizeof eight); return eight;
+    case 1: memcpy(&one, element, sizeof one); return one;
+    case 2: memcpy(&two, element, sizeof two); return two;
+    case 4: memcpy(&four, element, sizeof four); return four;
+    case 8: memcpy(&eight, element, sizeof eight); return eight;
     default: return 0;
     }
 }
 
-int64_t evcat_load_signed(const unsigned char *at, uint32_t size) {
+int64_t evcat_load_signed(const unsigned char *element, uint32_t size) {
     int8_t one = 0;
     int16_t two = 0;
     int32_t four = 0;
     int64_t eight = 0;
     switch (size) {
-    case 1: memcpy(&one, at, sizeof one); return one;
-    case 2: memcpy(&two, at, sizeof two); return two;
-    case 4: memcpy(&four, at, sizeof four); return four;
-    case 8: memcpy(&eight, at, sizeof eight); return eight;
+    case 1: memcpy(&one, element, sizeof one); return one;
+    case 2: memcpy(&two, element, sizeof two); return two;
+    case 4: memcpy(&four, element, sizeof four); return four;
+    case 8: memcpy(&eight, element, sizeof eight); return eight;
     default: return 0;
     }
 }

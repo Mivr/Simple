@@ -32,6 +32,9 @@ changed here and in the work that followed from it.
 | 2026-12-02 | The HTTP path stays declared by a row in the endpoint table, although the host designer proposed a constant (`rulings.md` P, Q6 declined) | The owner decided that HTTP endpoints are set up with events, like tools |
 | 2026-12-02 | A large answer of an outside service is parsed one slice per second, so a large page takes effect up to 7 seconds later than today | The runtime refuses a chain of events that loops within one step; parsing in bounded steps was ruled (`rulings.md` G11) and the tick is the only safe continuation |
 | 2026-12-02 | Step budgets: Front 1 MiB, Outside 2 MiB, Venue 4 MiB, Money 8 MiB; about 83 MiB of free disk are needed to keep taking requests | Computed by the port design from the largest call each system can receive |
+| 2026-12-02 | A library copied from the old system may have a differential test and fuzz target that depend on the old module it copies, although `lib` must not depend on `systems`. They are deleted with the old module in phase 6 | They are the strongest proof that the copy behaves like the original, input for input |
+| 2026-12-02 | Where a copy receives data in events that the original only received from its own parser, the copy bounds-checks it and so differs from the original on damaged data only (first case: the sign-in key lookup) | Ruling M3: a value used as a size is checked in code. The differential test states the difference |
+| 2026-12-02 | A limits checker (`tools/evlimits.py`) measures all new code before every merge. Its first run found 57 violations in six merged modules, 52 of them two-letter names; a fix-up task removes them | Contributors had measured their own code and reported it clean |
 | 2026-12-02 | No task touches the deployed server, its log or its credentials. The proof of the data conversion uses generated logs of full size, not production data | The repository is public, and production is not part of this wave |
 
 ## Open for the owner
@@ -44,3 +47,11 @@ changed here and in the work that followed from it.
 | 2026-12-02 | An operator change at cut-over: every secret sent to an outside service needs a line naming the hosts it may go to; a secret without one is never sent | Everything; it matters only when the new binary is deployed |
 | 2026-12-02 | The extra clock tick the old server pushes right after every writing request is dropped; watchers and connectors react up to one second later | Everything |
 | 2026-12-02 | Whether house style becomes a gate judge or stays a script per repository (`plan/gate-events.md`, section 7) | Everything; it only affects where the check lives |
+
+## Known limits found while building
+
+| Date | Limit | What is done about it |
+|---|---|---|
+| 2026-12-02 | Raw event file: if the 40 bytes of the last group's COMMIT record are damaged on disk, that group cannot be told from a torn tail and is cut at the next open, although it was acknowledged. Damage anywhere else is detected and refuses the open (found by the implementer of `lib/rt/rawfile`) | Recorded. A second copy of the COMMIT, or a committed-up-to mark in another place, would close it; the runtime designer is asked for a proposal before the file format is used for real data |
+| 2026-12-02 | Catalogs: a reserved field declared with a range that starts above zero makes every event of that entry fail the value check, and nothing refuses such a declaration (found by the implementer of `lib/rt/evcat`) | Recorded; a lint rule in `tools/evlock.py` is added with the next change of the check scripts |
+| 2026-12-02 | Today's sign-in key code reports success together with a bad answer when its work memory is too small, and accepts an issuer address with an empty label (found by the implementer of `lib/fmt/keyset`) | Carried over unchanged, as every known defect of the old code; listed for `port.md` |

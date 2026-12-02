@@ -1,0 +1,83 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "rawfile",
+    srcs = [
+        "src/rawfile_bytes.c",
+        "src/rawfile_commit.c",
+        "src/rawfile_crc.c",
+        "src/rawfile_create.c",
+        "src/rawfile_cursor.c",
+        "src/rawfile_header.c",
+        "src/rawfile_open.c",
+        "src/rawfile_parse.c",
+        "src/rawfile_poison.c",
+        "src/rawfile_put.c",
+        "src/rawfile_walk.c",
+    ],
+    headers = [
+        "rawfile.h",
+        "src/rawfile_internal.h",
+    ],
+    deps = [],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/base/ports:ports",
+        "//lib/rt/evcontract:evcontract",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "rawfile_fixture",
+    srcs = ["tests/rawfile_fixture.c"],
+    headers = ["tests/rawfile_fixture.h"],
+    deps = [],
+    exported_deps = [
+        ":rawfile",
+        "//lib/sim/simfs:simfs",
+        "//lib/sim/simrng:simrng",
+    ],
+)
+
+_TEST_DEPS = [
+    ":rawfile",
+    ":rawfile_fixture",
+    "//lib/base/core:core",
+    "//lib/base/ports:ports",
+    "//lib/rt/evcontract:evcontract",
+    "//lib/sim/simfs:simfs",
+    "//lib/sim/simrng:simrng",
+]
+
+c_test(name = "rawfile_crc_test", srcs = ["tests/rawfile_crc_test.c"], deps = [":rawfile"])
+
+c_test(name = "rawfile_layout_test", srcs = ["tests/rawfile_layout_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "rawfile_put_test", srcs = ["tests/rawfile_put_test.c"], deps = [":rawfile"])
+
+c_test(name = "rawfile_parse_test", srcs = ["tests/rawfile_parse_test.c"], deps = [":rawfile"])
+
+c_test(name = "rawfile_open_test", srcs = ["tests/rawfile_open_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "rawfile_walk_test", srcs = ["tests/rawfile_walk_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "rawfile_commit_test", srcs = ["tests/rawfile_commit_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "rawfile_fault_test", srcs = ["tests/rawfile_fault_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "rawfile_crash_test", srcs = ["tests/rawfile_crash_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "rawfile_tear_test", srcs = ["tests/rawfile_tear_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "rawfile_tail_test", srcs = ["tests/rawfile_tail_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "rawfile_cursor_test", srcs = ["tests/rawfile_cursor_test.c"], deps = _TEST_DEPS)
+
+c_fuzz(name = "rawfile_parse_fuzz", srcs = ["tests/rawfile_parse_fuzz.c"], deps = [":rawfile"])
+
+c_fuzz(
+    name = "rawfile_open_fuzz",
+    srcs = ["tests/rawfile_open_fuzz.c"],
+    deps = [":rawfile", "//lib/sim/simfs:simfs", "//lib/sim/simrng:simrng"],
+)

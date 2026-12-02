@@ -10,9 +10,9 @@ static uint16_t ranged_tail_count(const ev_entry *entry) {
 }
 
 static const ev_field *nth_bounded(const ev_field *fields, uint16_t count, uint32_t *index) {
-    for (uint16_t at = 0; at < count; at++) {
-        if (!fields[at].bounded) continue;
-        if (*index == 0) return &fields[at];
+    for (uint16_t position = 0; position < count; position++) {
+        if (!fields[position].bounded) continue;
+        if (*index == 0) return &fields[position];
         *index -= 1;
     }
     return NULL;
@@ -27,8 +27,8 @@ static const ev_field *range_field(const ev_entry *entry, uint32_t index, bool *
 
 uint32_t evcat_range_count(const ev_entry *entry) {
     uint32_t count = 0;
-    for (uint16_t at = 0; at < entry->field_count; at++) count += entry->fields[at].bounded ? 1 : 0;
-    for (uint16_t at = 0; at < ranged_tail_count(entry); at++) count += entry->tail_fields[at].bounded ? 1 : 0;
+    for (uint16_t index = 0; index < entry->field_count; index++) count += entry->fields[index].bounded ? 1 : 0;
+    for (uint16_t index = 0; index < ranged_tail_count(entry); index++) count += entry->tail_fields[index].bounded ? 1 : 0;
     return count;
 }
 
