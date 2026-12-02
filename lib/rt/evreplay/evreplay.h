@@ -55,6 +55,7 @@ typedef struct {
     evlink_rc links;
     uint64_t steps;
     uint64_t imported;
+    uint64_t unrouted;
     uint64_t records;
     uint64_t torn_bytes;
     uint64_t pending;

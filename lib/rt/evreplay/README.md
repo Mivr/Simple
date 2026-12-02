@@ -33,6 +33,8 @@ It does not prove:
 - anything about the fields of an OPEN record that only the host uses to place cursors or outlet sets beyond what
   `evlink_apply` checks (positions are checked not to skip a routed record, not to be exact);
 - that the torn tail held nothing of value, or that records not yet delivered (`pending`) will ever be;
+- anything about the steps of removed routes beyond layout, `seq` and links: they are folded, not re-run, and
+  `report.unrouted` counts their records;
 - anything when `fold_only` is set: then no step is re-run (below).
 
 ## The walk
@@ -53,7 +55,11 @@ It does not prove:
    and counted in `imported` when in the range.
 7. Otherwise it must start a step: an EVENT with `cause` 0 or a RECEIVED (`ORPHAN` otherwise). `evstep_run` runs
    it as a stored input at the record's place in its group, with `check_states`. A RECEIVED whose route this build
-   removed is not an input any more (`EVSTEP_NOT_INPUT`): it is folded as a step of one record.
+   removed (the OPEN in force had it) is not an input any more (`EVSTEP_NOT_INPUT`): it is folded together with
+   the EVENT records with a `cause` that follow it directly in the same system and group, the outputs the old
+   build's step wrote; each goes through `evlink_apply` (so outputs routed onward are still delivered and checked),
+   none is re-run, the step counts in `steps` and every record of it in `unrouted`. Any other `EVSTEP_NOT_INPUT`
+   (an EVENT with `cause` 0) is `ORPHAN`.
 8. At the end: a step still open is `DIFFERENT` at the offset where its next record should have been; a begun
    import without an ended mark is `IMPORT` (not with `fold_only`); then routed records not yet delivered are
    counted into `pending`.
@@ -62,7 +68,7 @@ It does not prove:
 
 | Result | Meaning | What the operator should conclude |
 |---|---|---|
-| `SAME` | every check passed | today's code reproduces the file; `evreplay_state` gives the recovered states |
+| `SAME` | every check passed | with `unrouted` 0, today's code reproduces the file; with `unrouted` N, it reproduces it apart from N records of steps of removed routes, folded and not re-run; `evreplay_state` gives the recovered states |
 | `ARG` | a NULL or misaligned pointer, an empty or long name, a group or window size out of range, a system whose step does not fit a group, a file whose `group_max` exceeds `group_bytes` | fix the call; the file was not judged |
 | `MEMORY` | `memory_bytes` below `evreplay_memory_bytes`, or plan tables too small | give more memory or larger tables |
 | `WIRING` | the application does not build in strict mode; `report.wiring` says why | fix the application; the file was not read |
@@ -99,10 +105,10 @@ On `DIFFERENT` (and on every failure of a record) the report names:
 - `offset`: the file offset of the stored record that differs, or where the missing record should be;
 - `byte`: the first differing byte inside that record (0 for a record of another group or a missing one; 0 to 3
   only when nothing but the CRC differs);
-- `steps`, `records`, `imported` so far, and `links` when `evlink` refused the record.
+- `steps`, `records`, `imported`, `unrouted` so far, and `links` when `evlink` refused the record.
 
-On `SAME`, `system`, `step_seq`, `offset` and `byte` are 0, and `torn_bytes` and `pending` hold the tail and the
-undelivered count.
+On `SAME`, `system`, `step_seq`, `offset` and `byte` are 0, and `torn_bytes`, `pending` and `unrouted` hold the
+tail, the undelivered count and the records of removed routes folded without a re-run.
 
 ## Memory
 

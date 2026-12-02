@@ -37,6 +37,7 @@ evreplay_rc evreplay_start(evreplay *replay, const rawfile_record *record);
 evreplay_rc evreplay_compare(evreplay *replay, const rawfile_record *record);
 
 evreplay_rc evreplay_fold_stored(evreplay *replay, const rawfile_record *record);
+evreplay_rc evreplay_fold_unrouted(evreplay *replay, const rawfile_record *record);
 evreplay_rc evreplay_refold(evreplay *replay, uint16_t system, uint64_t end);
 
 evreplay_rc evreplay_fail(evreplay *replay, evreplay_rc result, const rawfile_record *record);

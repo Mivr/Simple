@@ -21,6 +21,7 @@ enum {
     COUNT_ADDED = APP_OWN + 1,
     TALLY_MARK = APP_OWN + 2,
     NOTE_MAX = 32,
+    NOTE_KEY = 1000,
     SUM_SLOTS = 8,
     APP_STEP_BYTES = 2048
 };

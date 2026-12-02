@@ -78,6 +78,19 @@ static void skewed_on_added(const ev_view *view, const ev_head *head, const unsi
     reply_added(head, payload, out, 1);
 }
 
+static void clerk_on_mark(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
+    mark_note note;
+    desk_reply reply = {NOTE_KEY, 0};
+    count_add add = {NOTE_KEY - 1u, 1, ASK_FORWARD, 0};
+    memcpy(&note, payload, sizeof note);
+    (void)view;
+    (void)head;
+    if (note.starts != NOTE_KEY) return;
+    reply.total = (int64_t)note.system;
+    emit_bytes(out, DESK_REPLY, &reply, sizeof reply);
+    emit_bytes(out, FRONT_ADD, &add, sizeof add);
+}
+
 static void book_on_ask(void *state, const ev_head *head, const unsigned char *payload) {
     desk_book *book = state;
     desk_ask ask;
@@ -137,6 +150,8 @@ static const ev_handler clerk_handlers[] = {
      .emits = ask_emits, .emit_count = 2},
     {.kind = FRONT_ADDED, .least = sizeof(count_added), .entry = &count_added_entry, .handle = clerk_on_added,
      .emits = added_emits, .emit_count = 1},
+    {.kind = FRONT_MARK, .least = sizeof(mark_note), .entry = &mark_note_entry, .handle = clerk_on_mark,
+     .emits = ask_emits, .emit_count = 2},
 };
 
 static const ev_handler skewed_handlers[] = {
@@ -144,6 +159,8 @@ static const ev_handler skewed_handlers[] = {
      .emits = ask_emits, .emit_count = 2},
     {.kind = FRONT_ADDED, .least = sizeof(count_added), .entry = &count_added_entry, .handle = skewed_on_added,
      .emits = added_emits, .emit_count = 1},
+    {.kind = FRONT_MARK, .least = sizeof(mark_note), .entry = &mark_note_entry, .handle = clerk_on_mark,
+     .emits = ask_emits, .emit_count = 2},
 };
 
 static const ev_fold book_folds[] = {
@@ -162,13 +179,15 @@ static const ev_selector book_selectors[] = {
 
 static const ev_read book_reads[] = {{.selector = "desk.book", .bytes = sizeof(desk_book)}};
 
-const ev_module desk_clerk_module = {.name = "desk.clerk", .handlers = clerk_handlers, .handler_count = 2,
+const ev_module desk_clerk_module = {.name = "desk.clerk", .handlers = clerk_handlers, .handler_count = 3,
                                      .reads = book_reads, .read_count = 1, .selectors = book_selectors,
                                      .selector_count = 1, .state_bytes = sizeof(desk_book)};
 
-const ev_module desk_skewed_module = {.name = "desk.clerk", .handlers = skewed_handlers, .handler_count = 2,
+const ev_module desk_skewed_module = {.name = "desk.clerk", .handlers = skewed_handlers, .handler_count = 3,
                                       .reads = book_reads, .read_count = 1, .selectors = book_selectors,
                                       .selector_count = 1, .state_bytes = sizeof(desk_book)};
+
+static const mark_note note_of_add = {NOTE_KEY, TALLY + 1u, 0, 0};
 
 static void counter_on_add(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
     const count_totals *totals = totals_of(view);
@@ -184,6 +203,7 @@ static void counter_on_add(const ev_view *view, const ev_head *head, const unsig
     added.total = (int64_t)add.amount + add.serial;
     if (totals != NULL) added.total += totals->sums[add.key % SUM_SLOTS];
     emit_bytes(out, COUNT_ADDED, &added, sizeof added);
+    if (add.key >= NOTE_KEY) emit_bytes(out, TALLY_MARK, &note_of_add, sizeof note_of_add);
 }
 
 static void counter_on_started(const ev_view *view, const ev_head *head, const unsigned char *payload,
@@ -233,13 +253,14 @@ static void totals_on_started(void *state, const ev_head *head, const unsigned c
     totals->starts++;
 }
 
-static const ev_emit add_emits[] = {{.kind = COUNT_ADDED, .most = 1, .entry = &count_added_entry}};
+static const ev_emit add_emits[] = {{.kind = COUNT_ADDED, .most = 1, .entry = &count_added_entry},
+                                    {.kind = TALLY_MARK, .most = 1, .entry = &mark_note_entry}};
 
 static const ev_emit started_emits[] = {{.kind = TALLY_MARK, .most = 1, .entry = &mark_note_entry}};
 
 static const ev_handler counter_handlers[] = {
     {.kind = COUNT_ADD, .least = sizeof(count_add), .entry = &count_add_entry, .handle = counter_on_add,
-     .emits = add_emits, .emit_count = 1},
+     .emits = add_emits, .emit_count = 2},
     {.kind = EV_KIND_STARTED, .least = sizeof(ev_started), .entry = &ev_rt_started_entry,
      .handle = counter_on_started, .emits = started_emits, .emit_count = 1},
 };

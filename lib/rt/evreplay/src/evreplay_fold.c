@@ -15,6 +15,12 @@ evreplay_rc evreplay_fold_stored(evreplay *replay, const rawfile_record *record)
     return EVREPLAY_SAME;
 }
 
+evreplay_rc evreplay_fold_unrouted(evreplay *replay, const rawfile_record *record) {
+    replay->report.unrouted++;
+    fold_record(replay, (uint16_t)(record->system - 1u), record);
+    return EVREPLAY_SAME;
+}
+
 static bool foldable(const evreplay *replay, uint16_t system, const rawfile_record *record) {
     const evplan_kind *row = evplan_kind_of(&replay->plan, system, record->head.kind);
     if (row == NULL || row->entry == NULL) return false;

@@ -13,6 +13,7 @@ static void new_group(evreplay *replay) {
     if (replay->produced > 0 && replay->produced <= replay->area_cap) memset(replay->area, 0, replay->produced);
     replay->produced = 0;
     replay->compared = 0;
+    replay->refused = false;
 }
 
 evreplay_rc evreplay_check_stored(evreplay *replay, const rawfile_record *record) {
@@ -40,11 +41,24 @@ static evreplay_rc continue_step(evreplay *replay, const rawfile_record *record)
     return evreplay_link(replay, record);
 }
 
+static bool continues_unrouted(const evreplay *replay, const rawfile_record *record) {
+    if (!replay->refused || record->type != RAWFILE_EVENT || record->head.cause == 0) return false;
+    return (uint32_t)record->system == (uint32_t)replay->step_system + 1u;
+}
+
+static evreplay_rc fold_unrouted(evreplay *replay, const rawfile_record *record) {
+    evreplay_rc result = evreplay_link(replay, record);
+    if (result != EVREPLAY_SAME) return result;
+    return evreplay_fold_unrouted(replay, record);
+}
+
 static evreplay_rc take_record(evreplay *replay, const rawfile_record *record) {
     bool stream = is_stream(record);
     evreplay_rc result = stream ? evreplay_check_stored(replay, record) : EVREPLAY_SAME;
     if (result != EVREPLAY_SAME) return result;
     if (replay->in_step) return continue_step(replay, record);
+    if (continues_unrouted(replay, record)) return fold_unrouted(replay, record);
+    replay->refused = false;
     result = evreplay_link(replay, record);
     if (result != EVREPLAY_SAME || !stream) return result;
     if (replay->config.fold_only || evreplay_in_range(replay)) return evreplay_fold_stored(replay, record);

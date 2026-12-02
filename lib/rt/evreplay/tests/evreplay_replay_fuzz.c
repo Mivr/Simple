@@ -20,7 +20,10 @@ typedef struct {
     kit_model model;
 } fuzz_base;
 
+static const ev_application *const base_apps[BASES] = {&replay_app, &replay_app_unmarked, &replay_app_unmarked,
+                                                       &replay_app_unmarked, &replay_app_unmarked};
 static fuzz_base bases[BASES];
+static const ev_application *building;
 static bool ready;
 static unsigned char before[KIT_FILE_MAX];
 static unsigned char after[KIT_FILE_MAX];
@@ -37,7 +40,7 @@ static uint8_t take(fuzz_input *input) {
 }
 
 static host_setup base_setup(uint32_t group_steps, int64_t clock_step) {
-    host_setup setup = kit_setup(&replay_app);
+    host_setup setup = kit_setup(building);
     setup.group_steps = group_steps;
     setup.clock_step = clock_step;
     setup.blobs = kit_blob_window;
@@ -59,17 +62,16 @@ static bool session(const host_setup *setup, const kit_ask *asks, uint32_t count
 static bool refusals(void) {
     host_setup setup = base_setup(4, 1000);
     kit_ask asks[2];
-    asks[0] = kit_ask_of(1, 10, ASK_FORWARD);
+    asks[0] = kit_ask_of(1, 10, ASK_REFUSE_THERE);
     asks[1] = kit_ask_of(2, 20, ASK_REFUSE);
     return session(&setup, asks, 2);
 }
 
 static bool single_steps(void) {
     host_setup setup = base_setup(1, 1000);
-    kit_ask asks[2];
-    asks[0] = kit_ask_of(3, 30, ASK_REFUSE_THERE);
-    asks[1] = kit_blob_ask(4);
-    return session(&setup, asks, 2);
+    kit_ask asks[1];
+    asks[0] = kit_blob_ask(4);
+    return session(&setup, asks, 1);
 }
 
 static bool two_sessions(void) {
@@ -105,6 +107,7 @@ static bool imported(void) {
 static bool build_base(fuzz_base *base, uint32_t index) {
     bool built = false;
     require(kit_start());
+    building = base_apps[index];
     if (index == 0) built = refusals();
     if (index == 1) built = single_steps();
     if (index == 2) built = two_sessions();
@@ -139,8 +142,8 @@ static uint32_t mutate(fuzz_input *input) {
     return applied;
 }
 
-static evreplay_rc replay_checked(bool fold_only) {
-    evreplay_config config = kit_config(&replay_app);
+static evreplay_rc replay_checked(const ev_application *application, bool fold_only) {
+    evreplay_config config = kit_config(application);
     evreplay_report report;
     uint64_t steps = simfs_steps(kit_fs());
     uint64_t size_before = 0;
@@ -161,26 +164,28 @@ static evreplay_rc replay_checked(bool fold_only) {
 static void replay_raw(const uint8_t *data, size_t size) {
     if (size > KIT_FILE_MAX) return;
     require(kit_file_replace(data, size));
-    replay_checked(false);
-    replay_checked(true);
+    replay_checked(&replay_app, false);
+    replay_checked(&replay_app, true);
 }
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     fuzz_input input = {data, size, 0};
     const fuzz_base *base;
+    uint32_t index;
     prepare();
     if (size > 0 && (data[0] & RAW_FILE) != 0) {
         replay_raw(data + 1, size - 1u);
         return 0;
     }
-    base = &bases[take(&input) % BASES];
+    index = take(&input) % BASES;
+    base = &bases[index];
     require(kit_file_replace(base->bytes, base->size));
     if (mutate(&input) > 0) {
-        replay_checked(false);
-        replay_checked(true);
+        replay_checked(base_apps[index], false);
+        replay_checked(base_apps[index], true);
         return 0;
     }
-    require(replay_checked(false) == EVREPLAY_SAME && kit_states_match(&base->model));
-    require(replay_checked(true) == EVREPLAY_SAME && kit_states_match(&base->model));
+    require(replay_checked(base_apps[index], false) == EVREPLAY_SAME && kit_states_match(&base->model));
+    require(replay_checked(base_apps[index], true) == EVREPLAY_SAME && kit_states_match(&base->model));
     return 0;
 }
