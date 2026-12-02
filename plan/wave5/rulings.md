@@ -752,3 +752,20 @@ when tally refuses the step of a forwarded request, the refusal comes back to th
 routed `rt.step_refused` and answers outcome 6 ("other"), so the asker is answered (ruling T3). For the port:
 every module that forwards a request to another system handles the routed refusal of that request and completes
 the conversation; the test is `a_refusal_routed_back_is_answered`.
+
+## AF. The fifteenth pass of the host design
+
+**AF1. The age of the sign-in keys is counted by ticks too.** Ruling U3 kept today's rule (keys older than 86,400
+seconds are not trusted) by comparing the wall clock with the store's fetch time. By AE2 that is a comparison of
+wall-clock stamps: a clock set back keeps old keys trusted. Ruled as the host designer proposes: the key store
+carries its age in seconds, set to 0 by the fetch and counted up by ticks; keys of an age of 86,400 or more, or of
+unknown age, are not trusted. Follow-up for the merged `lib/edge/tokencheck` and the key store (the designer
+numbers the task). A token's own `exp` and `nbf` are absolute times by their nature and are still compared with
+the wall clock; an unsynced clock refuses, as today.
+
+**AF2.** Confirmed: `call.unwrap` drops a malformed envelope and Front answers the client at its 100-second
+deadline. A malformed envelope inside the system is a defect of Front, not a client error.
+
+**AF3.** Accepted: T560b (the queue follows its own records and counts its deadlines in seconds left), T534g (the
+sign-in pace and limiter state), and the changed rows of T550, T553, T554, T557, T559 and T566; `declare.rows`
+sends a row again when no verdict comes in 60 seconds and the table answers it as accepted, unchanged.
