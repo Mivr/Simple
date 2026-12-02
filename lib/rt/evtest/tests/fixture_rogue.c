@@ -41,7 +41,7 @@ static void act_open(ev_out *out, uint16_t arg) {
 static void act_stray(ev_out *out, uint16_t arg) {
     unsigned char *place = ev_reserve(out, COUNTS_ADDED, sizeof(counts_added));
     if (place == NULL) return;
-    place[sizeof(counts_added) + arg] = 0x5A;
+    place[sizeof(counts_added) + arg % FIXTURE_STRAY_REACH] = 0x5A;
     ev_commit(out);
 }
 

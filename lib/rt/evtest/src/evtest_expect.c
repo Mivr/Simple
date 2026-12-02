@@ -17,3 +17,19 @@ bool evtest_output_is(const evtest *bench, uint32_t index, const evtest_expect *
 bool evtest_only_output(const evtest *bench, const evtest_expect *expected) {
     return evtest_output_count(bench) == 1 && evtest_output_is(bench, 0, expected);
 }
+
+static bool caused_in_order(const ev_head *head, uint64_t cause, int64_t time_us, uint32_t index) {
+    if (head->cause != cause || head->time_us != time_us) return false;
+    if (cause > UINT64_MAX - 1u - index) return false;
+    return head->seq == cause + 1u + index;
+}
+
+bool evtest_outputs_caused_by(const evtest *bench, uint64_t cause, int64_t time_us) {
+    uint32_t count = evtest_output_count(bench);
+    ev_head head;
+    if (count == 0) return false;
+    for (uint32_t index = 0; index < count; index++) {
+        if (!evtest_output(bench, index, &head, NULL) || !caused_in_order(&head, cause, time_us, index)) return false;
+    }
+    return true;
+}

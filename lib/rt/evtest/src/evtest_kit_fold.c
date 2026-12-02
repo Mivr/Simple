@@ -19,6 +19,7 @@ evtest_rc evtest_kit_fold(evtest_kit *kit, const evtest_event *event) {
         return EVTEST_MEMORY;
     }
     kit->bench.next_seq++;
+    evtest_kit_forget_delivery(kit);
     return EVTEST_OK;
 }
 
@@ -49,7 +50,7 @@ evtest_rc evtest_kit_preset(evtest_kit *kit, const char *selector, const void *b
     return EVTEST_OK;
 }
 
-static uint64_t outputs_need(const evtest *bench) {
+uint64_t evtest_outputs_need(const evtest *bench) {
     rawfile_record record;
     uint32_t offset = 0;
     uint64_t need = 0;
@@ -60,7 +61,7 @@ static uint64_t outputs_need(const evtest *bench) {
     return need;
 }
 
-static evtest_rc take_outputs(evtest_kit *kit) {
+evtest_rc evtest_take_outputs(evtest_kit *kit) {
     rawfile_record record;
     uint32_t offset = 0;
     for (uint32_t index = 0; index < kit->bench.outputs; index++) {
@@ -78,6 +79,6 @@ evtest_rc evtest_kit_fold_outputs(evtest_kit *kit) {
     if (kit->bench.outputs == 0) return EVTEST_OK;
     if (!evtest_record_at(&kit->bench, 0, &first)) return EVTEST_ARG;
     if (evtest_journal_has_seq(kit, first.head.seq)) return EVTEST_OK;
-    if (outputs_need(&kit->bench) > evtest_journal_room(kit)) return EVTEST_MEMORY;
-    return take_outputs(kit);
+    if (evtest_outputs_need(&kit->bench) > evtest_journal_room(kit)) return EVTEST_MEMORY;
+    return evtest_take_outputs(kit);
 }

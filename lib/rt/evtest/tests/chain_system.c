@@ -5,7 +5,7 @@
 
 #include "lib/rt/evtest/tests/chain.h"
 
-enum { CHAIN_PARTS = 5 };
+enum { CHAIN_PARTS = 6 };
 
 static _Alignas(8) unsigned char chain_area[CHAIN_AREA_BYTES];
 static _Alignas(8) unsigned char chain_scratch[CHAIN_SCRATCH_BYTES];
@@ -15,7 +15,8 @@ static ev_subsystem chain_subsystems[CHAIN_COPIES];
 
 static ev_instance part_of(uint32_t part, uint32_t copy) {
     static const ev_module *const modules[CHAIN_PARTS] = {&chain_left_module, &chain_right_module,
-                                                         &chain_relay_module, &chain_book_module, &chain_eye_module};
+                                                         &chain_relay_module, &chain_book_module, &chain_eye_module,
+                                                         &chain_wake_module};
     ev_instance instance = {.module = modules[part]};
     if (modules[part] != &chain_book_module) return instance;
     instance.state = &chain_books[copy];

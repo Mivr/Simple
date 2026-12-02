@@ -13,13 +13,17 @@ static bool is_input(const evtest_kit *kit, uint16_t kind) {
     return false;
 }
 
+evtest_rc evtest_kit_step_ready(const evtest_kit *kit, const evtest_event *event) {
+    if (!evtest_outside_area(&kit->bench, event) || !evtest_seq_has_room(&kit->bench)) return EVTEST_ARG;
+    if (evtest_journal_room(kit) < evplan_step_bytes(&kit->bench.plan, EVTEST_SYSTEM)) return EVTEST_MEMORY;
+    return EVTEST_OK;
+}
+
 static evtest_rc step_checks(const evtest_kit *kit, const evtest_event *event) {
     evtest_rc checked = evtest_check_event(&kit->bench, event);
     if (checked != EVTEST_OK) return checked;
     if (!is_input(kit, event->kind)) return EVTEST_NOT_HANDLED;
-    if (!evtest_outside_area(&kit->bench, event) || !evtest_seq_has_room(&kit->bench)) return EVTEST_ARG;
-    if (evtest_journal_room(kit) < evplan_step_bytes(&kit->bench.plan, EVTEST_SYSTEM)) return EVTEST_MEMORY;
-    return EVTEST_OK;
+    return evtest_kit_step_ready(kit, event);
 }
 
 static evstep_rc run(const evtest_kit *kit, const evtest_event *event, evstep_result *result) {
@@ -92,16 +96,21 @@ static evtest_rc finished(evtest_kit *kit, evstep_rc stepped, const evstep_resul
     return stepped == EVSTEP_DONE ? EVTEST_OK : EVTEST_REFUSED;
 }
 
-evtest_rc evtest_kit_step(evtest_kit *kit, const evtest_event *event) {
+evtest_rc evtest_kit_step_run(evtest_kit *kit, const evtest_event *event) {
     evstep_result result;
     evstep_rc stepped;
+    evtest_drop_outputs(&kit->bench);
+    evtest_kit_forget_delivery(kit);
+    stepped = run(kit, event, &result);
+    if (stepped != EVSTEP_DONE && stepped != EVSTEP_REFUSED) return failed(stepped);
+    return finished(kit, stepped, &result, event->stored);
+}
+
+evtest_rc evtest_kit_step(evtest_kit *kit, const evtest_event *event) {
     evtest_rc checked;
     if (!evtest_kit_usable(kit)) return EVTEST_ARG;
     kit->refusal = evtest_no_refusal();
     checked = step_checks(kit, event);
     if (checked != EVTEST_OK) return checked;
-    evtest_drop_outputs(&kit->bench);
-    stepped = run(kit, event, &result);
-    if (stepped != EVSTEP_DONE && stepped != EVSTEP_REFUSED) return failed(stepped);
-    return finished(kit, stepped, &result, event->stored);
+    return evtest_kit_step_run(kit, event);
 }

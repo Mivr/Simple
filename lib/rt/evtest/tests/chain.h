@@ -35,7 +35,9 @@ enum {
     CHAIN_ACT_HIGH = CHAIN_ACT_WRITE_STATE
 };
 
-enum { CHAIN_LEFT = 1, CHAIN_RIGHT = 2, CHAIN_RELAY = 4, CHAIN_BOOK = 8, CHAIN_EYE = 16, CHAIN_ALL = 31 };
+enum { CHAIN_LEFT = 1, CHAIN_RIGHT = 2, CHAIN_RELAY = 4, CHAIN_BOOK = 8, CHAIN_EYE = 16, CHAIN_ALL = 31, CHAIN_WAKE = 32 };
+
+enum { CHAIN_WAKE_TRAP = 5 };
 
 enum { CHAIN_INSTANCE_LEFT = 0, CHAIN_INSTANCE_RIGHT, CHAIN_INSTANCE_RELAY, CHAIN_INSTANCE_BOOK, CHAIN_INSTANCE_EYE };
 
@@ -105,6 +107,7 @@ extern const ev_module chain_right_module;
 extern const ev_module chain_relay_module;
 extern const ev_module chain_book_module;
 extern const ev_module chain_eye_module;
+extern const ev_module chain_wake_module;
 extern const ev_kind_ref chain_inputs[];
 extern const uint16_t chain_input_count;
 extern const unsigned char chain_named_hash[EV_BLOB_HASH_BYTES];
