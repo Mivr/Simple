@@ -528,3 +528,17 @@ is safe to repeat).
 V1: at `rt.started` and at its deadline the stream is "not stored". Because blobs are named by their content
 hash, storing again is safe, so the owner may ask again; it never assumes a blob is stored without the answer.
 The host designer writes this into `host.md` (the `io` rows and section 11).
+
+**V3. The independent review of the host core (`review-evhost.md`: no blockers, 1 major at design level, 3
+minor).** The major finding is V1's loss with three more cases that need no crash: the start group commits and
+then `deliver` returns false or the refusal limit is hit on a start-group outlet; any `evhost_close` before the
+first run commits; a restart after a `LOW_SPACE` stop, where the push during redelivery is always `FULL`. Ruled:
+V1 stands (the reviewer's two partial fixes close only the open-sequence cases, and a module that follows V1
+already treats every open wait as unknown at `rt.started`, which makes the driver's "unknown outcome" push
+redundant). The runtime designer adds the three cases to 9.3 and rewords 3.10 ("file unchanged" does not hold for
+a torn tail, which `rawfile_open` cuts before `EVHOST_GROUP` or `EVHOST_LINKS` is reported; the cut bytes were
+never acknowledged). The test gaps become part of task T519c: the accessors `state`, `selector` and `next_seq`
+during redelivery; pushed inputs dropped when the open fails AFTER the start group commits (pinned as the stated
+limit); `doubled` as the check where `effects_twice` only counts; the fuzz target checks delivery (an outlet only
+after its group is synced, every outlet delivered, none twice without "again"); the README's crash table
+corrected (the start group's own outlets are redelivered).
