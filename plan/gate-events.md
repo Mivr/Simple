@@ -18,9 +18,9 @@ The design only holds if its rules cannot be weakened by the agent that writes t
 
 | Belongs to | What |
 |---|---|
-| Gate code | Judges, fact scanners, build rules and generators, the module contract header (decision 1 below) |
+| Gate code | Judges, fact scanners, build rules and generators |
 | Gate-owned product files | Scopes, module kinds, allowed libraries, baselines |
-| Product repository | Host core, drivers, generic modules (HTTP, MCP, access, outgoing calls), subsystems, views, catalogs, tests |
+| Product repository | The module contract header (decided, section 7), host core, drivers, generic modules (HTTP, MCP, access, outgoing calls), subsystems, views, catalogs, tests |
 
 ## 2. Where the first product stands
 
@@ -150,6 +150,10 @@ gives, and when it is done. Rule names are suggestions.
     `on_<event>(view, event, out)` for the kinds the module subscribes to;
   - typed emit functions for the kinds the module declared, and only those;
   - typed read accessors for the selectors the module declared, and only those.
+- **The generated code is written against the product's contract header** (section 7, decision 1). The
+  product names that header's target in its gate-owned product files; the generator includes it and uses
+  only the names section 4.1 of the design fixes: the event head, the entry point, `ev_reserve` and
+  `ev_commit`.
 - **Consequence:** emitting or reading something undeclared does not compile. "Declared equals used" then
   needs no scan of handler bodies.
 - **Done when:** a fixture module that calls an undeclared emit function fails to build; the generated
@@ -201,7 +205,7 @@ Listed so the earlier pieces leave room for them. Not needed for the first verdi
    the borders.
 4. G3: it protects the event file of a product that is already in production.
 5. Registration and the first verdict (the rest of step 0), then G4, once the C code is in the public gate
-   repository. G4 also waits for decision 1 below.
+   repository.
 6. G5, which reads what G4 declares.
 7. G6 and G7.
 
@@ -221,12 +225,15 @@ G3 and G4 exist in a first form.
 - **Same output on every run:** sorted findings, no timestamps, no absolute paths.
 - **The gate's own code rules apply** to all of it.
 
-## 7. Decisions the owner still has to make
+## 7. Owner decisions
 
-1. **Who owns the module contract header** (the event head, the entry point, the emit calls). Proposed: the
-   gate, next to its `rt/platform.h`, because G4 generates code against it and G2 judges against it. The
-   product owns the implementation behind it.
-2. **Whether house style becomes a gate judge** (G7) or stays a script in each repository.
+1. **The product owns the module contract header** (the event head, the entry point, the emit calls).
+   Decided 2026-12-02. What follows from it for the gate:
+   - the header is a library target of the product, named in the gate-owned product files;
+   - it is a frozen interface: `decoupling` treats it as a `contract`, so a changed declaration fails;
+   - G2 lists it among what a pure module may import, and G4 generates code against it;
+   - the gate ships no header of its own for this.
+2. **Open: whether house style becomes a gate judge** (G7) or stays a script in each repository.
 
 ## 8. Open questions for the design
 

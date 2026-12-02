@@ -281,6 +281,9 @@ void ev_commit(ev_out *out);
   through the entry point's parameters (`view` and `out`). The module's imports stay within the allowlist of
   §3.4: the `memcpy` family and the libraries it declares as direct dependencies.
 
+- **The product owns the contract header.** It is part of the product's runtime library, not of the gate.
+  It is a frozen interface: the gate fails a change to a declaration in it, as it does for a catalog (§6).
+
 - **Agents write typed handlers.** A generated dispatcher checks the length and calls
   `on_item_added(view, const item_added *, out)`. Nobody writes the `switch` by hand.
 - **Timers are events.** A module asks a timer instance to call it back, and the callback arrives as an
