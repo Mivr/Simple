@@ -1,0 +1,99 @@
+#ifndef LIB_RT_EVSTEP_SRC_EVSTEP_INTERNAL_H
+#define LIB_RT_EVSTEP_SRC_EVSTEP_INTERNAL_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#include "lib/rt/evcontract/evcontract.h"
+#include "lib/rt/evdecl/evdecl.h"
+#include "lib/rt/evplan/evplan.h"
+#include "lib/rt/evstep/evstep.h"
+#include "lib/rt/rawfile/rawfile.h"
+
+enum {
+    EVSTEP_EVENT_PAYLOAD_AT = RAWFILE_EVENT_HEAD_AT + EV_HEAD_BYTES,
+    EVSTEP_RECEIVED_PAYLOAD_AT = RAWFILE_RECEIVED_HEAD_AT + EV_HEAD_BYTES,
+    EVSTEP_REFUSAL_PAYLOAD_BYTES = EV_STEP_REFUSAL_BYTES - EV_RECORD_EVENT_OVERHEAD,
+    EVSTEP_SEQ_HEADROOM = EV_MAX_STEP_BYTES
+};
+
+typedef struct {
+    evstep_blob_fn blobs;
+    void *context;
+    const unsigned char *payload;
+    uint32_t len;
+} evstep_blob_call;
+
+typedef struct {
+    bool active;
+    evplan_instance *instance;
+    const ev_handler *handler;
+    uint16_t number;
+    uint16_t kind;
+    uint64_t seq;
+    uint32_t scratch_bytes;
+    uint32_t first;
+    uint32_t committed;
+    uint32_t open_at;
+    uint16_t open_kind;
+    uint16_t open_row;
+    bool open;
+    uint16_t counts[EV_MAX_EMITS];
+} evstep_turn;
+
+typedef struct {
+    ev_refusal reason;
+    uint16_t instance;
+    uint16_t kind;
+    uint16_t emit_kind;
+    uint64_t at_seq;
+} evstep_fault;
+
+typedef struct {
+    const evstep_engine *engine;
+    const evplan *plan;
+    evstep_area *area;
+    uint16_t system;
+    uint16_t input_kind;
+    uint64_t input_seq;
+    uint32_t start;
+    uint32_t end;
+    uint64_t limit;
+    int64_t time_us;
+    uint64_t next_seq;
+    uint32_t records;
+    evstep_fault fault;
+    evstep_turn turn;
+    ev_out out;
+} evstep_work;
+
+bool evstep_engine_holds(const evstep_engine *engine, uint16_t system);
+bool evstep_area_holds(const evstep_area *area);
+bool evstep_outside(const evstep_area *area, const unsigned char *payload, uint32_t len);
+bool evstep_seq_holds(uint64_t seq);
+bool evstep_valid(const ev_entry *entry, const unsigned char *payload, uint32_t len, bool stored);
+
+void evstep_begin(evstep_work *work, const evstep_engine *engine, evstep_area *area, uint16_t system);
+void evstep_result_of(const evstep_work *work, evstep_result *result);
+
+uint32_t evstep_put_input(evstep_work *work, const evstep_input *input);
+void evstep_process(evstep_work *work);
+void evstep_handle(evstep_work *work, const evplan_ref *ref, const ev_head *head, const unsigned char *payload);
+const evplan_ref *evstep_ref_at(const evplan *plan, uint32_t first, uint32_t index);
+
+void evstep_out_open(evstep_work *work);
+uint16_t evstep_relocate(const evplan_instance *instance, uint16_t kind);
+uint16_t evstep_emit_row(const evstep_turn *turn, uint16_t kind);
+
+void evstep_close_turn(evstep_work *work, uint32_t digest);
+void evstep_verify_seals(evstep_work *work);
+
+void evstep_refuse(evstep_work *work, ev_refusal reason, uint16_t emit_kind);
+void evstep_refusal_record(evstep_work *work, const evstep_input *input);
+void evstep_zero_step(evstep_work *work);
+
+uint32_t evstep_states_digest(const evplan *plan, uint16_t system);
+
+const unsigned char *evstep_blob(const ev_view *view, const unsigned char *hash, uint32_t *bytes);
+
+#endif
