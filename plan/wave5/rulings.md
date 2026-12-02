@@ -363,3 +363,21 @@ finding's "Change" text is the ruling.
 | The converter value-checks every record; where old data is outside a range, the range is widened before converting and the data is never changed | Accepted |
 | When the poison mark cannot be written, the supervisor must reboot or verify the file after any commit that ended in an I/O error | Accepted; it goes into the operator notes of phase 6 |
 | The file's random value stays secret only if raw file bytes never enter events | Accepted and recorded in `decisions.md`: no module, view or driver may copy raw file bytes into an event |
+
+## P. Questions from the revised host design
+
+| Question | Ruling |
+|---|---|
+| Q1: the blob install call | `runtime.md` adds it as `host.md` section 12 declares it |
+| Q2: the delivery struct with the "again" flag | The runtime owns this interface (ruling G1). `runtime.md` version 3 defines it; `host.md` uses that definition. If the two differ, `host.md` changes |
+| Q2b: what drivers, edge libraries and view libraries may include | Accepted as listed; `runtime.md` puts it into the border check's scope file |
+| Q3: sixteen `call.unwrap_n` descriptors over shared thunks | Accepted; no runtime change |
+| Q4: Front's `http` and `mcp` subsystems are one subsystem `mcp` | Accepted. Front is then `mcp`, `access` and `notify` |
+| Q5: no timer module; due times are checked on `clock.tick` | Accepted |
+| Q6: no endpoint rows, a constant path | **Declined.** The owner decided that HTTP endpoints are set up with events, like tools. The application's Front table declares the `/mcp` endpoint as a row, the endpoint table holds it, and the route module answers from that table. One row today; a second path is then a row, not code |
+| Q7: the envelope holds no admission time | Accepted (ruling N1); `port.md` drops the field |
+| Q8: a `<NAME>_HOSTS` line per secret in the credentials file | Accepted; listed for the owner as an operator change at cut-over |
+| Q9: the edge exception to "drivers parse nothing" | Recorded in `decisions.md`: edge libraries and capture rules are the only parsing in a driver's call path; they are pure, fuzzed and judged as libraries |
+| Q10: the five client-visible differences of `host.md` section 1.1 | Listed for the owner in `decisions.md`; work continues |
+| Q11: a `clock` library that holds only `clock.tick` | Accepted |
+| Q12: the 656-byte key record becomes a stored format, pinned by an assertion and a lock test | Accepted |
