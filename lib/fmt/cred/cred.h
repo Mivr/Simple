@@ -89,6 +89,7 @@ typedef struct {
 cred_rc cred_check(core_str_t template_bytes);
 cred_rc cred_fill(core_str_t template_bytes, const cred_source *source, cred_filled *filled);
 cred_rc cred_capture(core_str_t rules, core_str_t body, cred_captured *captured);
+bool cred_text_shares(core_str_t text, core_str_t secret);
 void cred_put_literal(cred_writer *writer, core_str_t literal);
 void cred_put_name(cred_writer *writer, uint8_t kind, core_str_t name);
 void cred_put_plain(cred_writer *writer, uint8_t kind, uint32_t most, core_str_t name);
