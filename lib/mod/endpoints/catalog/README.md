@@ -54,12 +54,33 @@ The sums add up: the menu is 16 + 80 + 160 x 72 + 24 x 64 + 192 x 72 = 26,976, t
 `_Static_assert`. The other caps are `ENDPOINTS_LIST_MAX` 98,304 (the strings `tools/list` is built from) and the
 string caps of the table above, named `ENDPOINTS_*_MAX` in the header.
 
-### The module state
+### The state
 
-The endpoint table keeps one state of three parts, each a selector: `endpoints.rows` (`endpoints_rows`, 584 bytes),
-`endpoints.menu` (`endpoints_menu`, 26,976) and `endpoints.texts` (`endpoints_texts`, 524,296). In one struct
-`{endpoints_rows rows; endpoints_menu menu; endpoints_texts texts;}` they sit at 0, 584 and 27,560, each 8-aligned,
-551,856 bytes in all. The test builds that struct and pins the three offsets; the struct itself belongs to the module.
+The endpoint table keeps one state object, `endpoints_state` (`ENDPOINTS_STATE_BYTES`, 552,120 bytes), which is one
+selector, `endpoints.table`, folded by one fold of `declare.row` (`plan/wave5/host.md` 3.4). The three part types above
+stay as they are; `endpoints_state` composes them:
+
+| Part | Type | Bytes | At | Holds |
+|---|---|---|---|---|
+| `own` | `call_address` | 4 | 0 | the table's own address (system number, slot), from the instance's `initial` object; no fold writes it |
+| `reserved` | u32 | 4 | 4 | zero |
+| `rows` | `endpoints_rows` | 584 | 8 | the 8 endpoint rows |
+| `endpoint_hash` | u8 x 8 x 32 | 256 | 592 | each endpoint row's `declare_wire_hash` |
+| `menu` | `endpoints_menu` | 26,976 | 848 | the server, tool, family and action rows |
+| `texts` | `endpoints_texts` | 524,296 | 27,824 | every string of those rows, packed |
+
+Every part is 8-aligned, there is no implicit padding, and 4 + 4 + 584 + 256 + 26,976 + 524,296 = 552,120. The
+header pins the size and each offset by `_Static_assert`; `tests/endpoints_state_test.c` pins them again and
+`tests/endpoints_state_view_test.c` fills the parts through the `declare` writers and reads them back through
+`endpoints_route_table` and `declare_wire_read` at their addresses inside the object. A state type is not an entry,
+so no line of `endpoints.lock` changes. A reader that needs one part takes it at its offset: `rows` for the edge,
+`http.route` and `mcpserve.serve`, `menu` and `texts` for `mcpserve.serve` and `mcpserve.reply`.
+
+`own` is not set by any fold: the instance's `initial` object holds it (Front's serving subsystem) and `initial` is
+copied over the whole state at build and before every refold. A zeroed state has `own` 0 and 0, which is not a valid
+address (systems are 1..16, slots 1..5), so a table whose `own` was never set matches no row's address: rule 2 of 3.4
+(a family, action, server or endpoint row whose address is not the state's `own` is `NOT_FRONT`) refuses every such
+row. The zeroed state is therefore "not yet set" and accepts nothing of those kinds.
 
 ### A text reference
 
@@ -69,7 +90,7 @@ A reader checks every span against `used` and `used` against `ENDPOINTS_TEXT_MAX
 
 ### A zeroed state
 
-A zeroed `endpoints_rows`, `endpoints_menu` and `endpoints_texts` are the empty table: no endpoint, no tool, family
+A zeroed `endpoints_state`, or a zeroed `endpoints_rows`, `endpoints_menu` and `endpoints_texts`, is the empty table: no endpoint, no tool, family
 or action (`accepted` 0 everywhere), `generation` 0, no server, `used` 0. `accepted` is 1 for a slot that holds an
 accepted row. `generation` counts accepted changes and lives in the menu; `ignored` counts out-of-range values a
 reader skipped.
@@ -85,4 +106,4 @@ that never matches. The table has `endpoint_count` rows (none for an empty state
 
 ## Files
 
-`endpoints.lock` holds the hash; `tests/` has the lock, row, payload, state (every size and offset, caps and zeroed states) and route tests.
+`endpoints.lock` holds the hash; `tests/` has the lock, row, payload, state (every size and offset, caps and zeroed states), state view (the parts read by the merged readers) and route tests.
