@@ -728,7 +728,7 @@ enum {
 };
 
 typedef struct {
-    uint32_t at;
+    uint32_t start;
     uint32_t bytes;
 } endpoints_text;
 
@@ -818,7 +818,7 @@ Offsets, each asserted in the header as the merged types are: `endpoints_tool` s
 
 What each field means:
 
-- A span `{at, bytes}` names `bytes` bytes of `endpoints_texts.bytes` from `at`; an absent or empty string is
+- A span `{start, bytes}` names `bytes` bytes of `endpoints_texts.bytes` from `start`; an absent or empty string is
   `{0, 0}`. All spans of one row lie end to end in the order of the row's struct, so a row's strings are one run.
 - `accepted` is 1 for a slot that holds an accepted row, 0 for a free slot. A row declared again with an empty name
   (a retired row, as `registry.c` retires) stays accepted with its strings removed: its index is kept and its name
