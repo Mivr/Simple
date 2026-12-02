@@ -2,7 +2,6 @@
 
 #include "systems/demo_kiosk/desk/desk/src/desk_glue.h"
 
-```c
 static void desk_forward(const ev_view *view, ev_out *out, const desk_ask *event) {
     counts_add add = {.ticket = event->request, .counter = event->counter, .amount = event->amount,
                       .label_bytes = event->label_bytes};

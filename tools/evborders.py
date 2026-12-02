@@ -20,10 +20,12 @@ import evlock  # noqa: E402
 from evlock import Finding, InputError  # noqa: E402
 
 SCOPE_FILE = "tools/evscopes.toml"
-BUCK_ROOTS = ("systems", "apps", "lib/mod", "lib/drv", "lib/edge", "lib/view")
-LISTS = ("module_may_use", "test_may_use", "driver_may_use", "edge_may_use", "view_may_use")
+BUCK_ROOTS = ("systems", "apps", "lib/mod", "lib/drv", "lib/edge", "lib/view", "lib/rt")
+LISTS = ("module_may_use", "test_may_use", "driver_may_use", "edge_may_use", "view_may_use", "runtime_may_use")
 LIBRARY_KINDS = {"driver": ("lib/drv", "driver_may_use"), "edge": ("lib/edge", "edge_may_use"),
-                 "view": ("lib/view", "view_may_use")}
+                 "view": ("lib/view", "view_may_use"), "runtime": ("lib/rt", "runtime_may_use")}
+LIBRARY_TIERS = {"drv": "driver", "edge": "edge", "view": "view", "rt": "runtime"}
+MODULE_LINES = 2000
 MODULE_KINDS = {"module", "shared", "generic"}
 CATALOG_KINDS = {"catalog", "foreign", "library-catalog"}
 RULES = {"c_library", "c_test", "c_fuzz", "c_embed", "c_binary", "c_perf", "c_mutants"}
@@ -35,12 +37,13 @@ LIST_ENTRY = re.compile(r"lib(?:/(?:[a-z0-9_]+|\*))*")
 WIRING_TEST = re.compile(r"tests/[a-z0-9_]+_wiring_test\.c")
 RAW_CALL = re.compile(r"\bev_reserve\s*\(|\bev_view_state\s*\(|\bout\s*->|\bview\s*->")
 SLOT_CONSTANT = re.compile(r"\b(\w+)\s*=\s*EV_SCOPE_SLOT\s*\*\s*EV_SCOPE_KINDS\s*\+\s*\d+")
+COMMENT_OR_LITERAL = re.compile(r'"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\'|/\*.*?\*/|//[^\n]*', re.S)
 INCLUDE_LINE = re.compile(r'\s*#\s*include\s+(?:<[\w./]+>|"[\w./]+")\s*')
 
-Scopes = collections.namedtuple("Scopes", "applications systems lists legacy")
+Scopes = collections.namedtuple("Scopes", "applications systems lists legacy names")
 Application = collections.namedtuple("Application", "name root systems")
 Place = collections.namedtuple("Place", "kind system subsystem")
-Target = collections.namedtuple("Target", "package name rule deps srcs src line")
+Target = collections.namedtuple("Target", "package name rule deps srcs src line kit")
 
 
 def expect_table(value, allowed, required, where):
@@ -63,13 +66,14 @@ def application_of(value):
     if not isinstance(table["name"], str) or table["root"] != "apps/" + str(table["name"]) or \
             not re.fullmatch(WORD, table["name"]):
         raise InputError(f"{SCOPE_FILE}: an application needs a name and the root apps/<name>")
-    systems = string_list(table["systems"], re.compile(f"systems/{WORD}"), f"application {table['name']} systems")
-    return Application(table["name"], table["root"], systems)
+    if not isinstance(table["systems"], list):
+        raise InputError(f"{SCOPE_FILE}: application {table['name']} systems must be a list")
+    return Application(table["name"], table["root"], [evlock.system_entry(value)[0] for value in table["systems"]])
 
 
 def legacy_roots(data, roots):
     table = expect_table(data.get("legacy", {"roots": []}), ("roots",), ("roots",), "[legacy]")
-    legacy = string_list(table["roots"], re.compile(f"(?:systems|apps)/{WORD}"), "[legacy] roots")
+    legacy = string_list(table["roots"], re.compile(f"(?:systems|apps|lib/rt)/{WORD}"), "[legacy] roots")
     if set(legacy) & set(roots):
         raise InputError(f"{SCOPE_FILE}: a legacy root is also a declared system or application")
     return legacy
@@ -81,7 +85,7 @@ def load_scopes(root):
         data = tomllib.loads(text)
     except tomllib.TOMLDecodeError as error:
         raise InputError(f"{SCOPE_FILE}: {error}") from error
-    expect_table(data, ("application", "libraries", "legacy"), ("application", "libraries"), "the file")
+    expect_table(data, ("application", "libraries", "legacy", "limits"), ("application", "libraries"), "the file")
     if not isinstance(data["application"], list):
         raise InputError(f"{SCOPE_FILE}: 'application' must be an array of tables")
     applications = [application_of(value) for value in data["application"]]
@@ -89,7 +93,13 @@ def load_scopes(root):
     lists = {name: string_list(libraries[name], LIST_ENTRY, name) for name in LISTS}
     systems = {system for application in applications for system in application.systems}
     roots = systems | {application.root for application in applications}
-    return Scopes(applications, systems, lists, legacy_roots(data, roots))
+    names = evlock.system_names(data["application"])
+    return Scopes(applications, systems, lists, legacy_roots(data, roots), names)
+
+
+def system_name(scopes, word):
+    """The name the scope file gives the system root systems/<word>; the word itself for a root it does not list."""
+    return scopes.names.get(f"systems/{word}", word)
 
 
 def under(path, root):
@@ -108,14 +118,14 @@ def system_place(parts):
 
 
 def library_place(parts):
+    """lib/drv/**, lib/edge/**, lib/view/** and lib/rt/<M>/** by their tier; the tier directory itself is no package."""
     if parts[1] == "mod" and len(parts) == 3:
         return Place("generic", None, None)
     if parts[1] == "mod" and len(parts) == 4 and parts[3] == "catalog":
         return Place("library-catalog", None, None)
-    kinds = {"drv": "driver", "edge": "edge", "view": "view"}
-    if parts[1] in kinds and len(parts) > 2:
-        return Place(kinds[parts[1]], None, None)
-    return Place("unknown" if parts[1] == "mod" else "library", None, None)
+    if parts[1] in LIBRARY_TIERS and len(parts) > 2:
+        return Place(LIBRARY_TIERS[parts[1]], None, None)
+    return Place("unknown" if parts[1] == "mod" or len(parts) == 2 else "library", None, None)
 
 
 def place_of(package):
@@ -154,13 +164,17 @@ def label_package(label, package, where):
     raise InputError(f"{where}: dependency label '{label}' not understood")
 
 
-def literal_strings(node, where, key):
-    if node is None:
-        return []
-    if not isinstance(node, ast.List) or not all(isinstance(item, ast.Constant) and isinstance(item.value, str)
-                                                 for item in node.elts):
-        raise InputError(f"{where}: '{key}' must be a literal list of strings")
-    return [item.value for item in node.elts]
+def list_value(node, constants, where, key):
+    """A list of strings: a literal list, a list assigned earlier in the same file, or a sum of those."""
+    if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Add):
+        return list_value(node.left, constants, where, key) + list_value(node.right, constants, where, key)
+    if isinstance(node, ast.Name) and node.id in constants:
+        return constants[node.id]
+    if isinstance(node, ast.List) and all(isinstance(item, ast.Constant) and isinstance(item.value, str)
+                                          for item in node.elts):
+        return [item.value for item in node.elts]
+    raise InputError(f"{where}: '{key}' must be a literal list of strings, a list assigned earlier in the file, "
+                     f"or a sum of those")
 
 
 def literal_string(node, where, key):
@@ -169,29 +183,70 @@ def literal_string(node, where, key):
     return node.value
 
 
-def labels_of(keywords, rule, where):
-    labels = [label for key in LABEL_LISTS for label in literal_strings(keywords.get(key), where, key)]
+def is_test(target):
+    """A test target, or a test kit, which may depend on what a test target may (the lead's test-kit ruling)."""
+    return target.rule in TEST_RULES or target.kit
+
+
+def test_kit(call, keywords, constants, where):
+    """A c_library whose sources and headers, at least one, all lie under its package's tests/ directory. One file
+    outside tests/, or a list this tool cannot read (glob), makes it a product library."""
+    if call.func.id != "c_library":
+        return False
+    try:
+        files = [path for key in ("srcs", "headers") if key in keywords
+                 for path in list_value(keywords[key], constants, where, key)]
+    except InputError:
+        return False
+    return bool(files) and all(path.startswith("tests/") and ".." not in path.split("/") for path in files)
+
+
+def gate_allowed(label, testing, kind):
+    """A test target may use the gate cell; a library of another kind its third-party code (mbedTLS, revision 5)."""
+    return testing or (kind in LIBRARY_KINDS and label.startswith("gate//third_party/"))
+
+
+def labels_of(keywords, constants, where, testing, kind):
+    labels = [label for key in LABEL_LISTS if key in keywords
+              for label in list_value(keywords[key], constants, where, key)]
     if "module" in keywords:
         labels.append(literal_string(keywords["module"], where, "module"))
-    if rule not in TEST_RULES and any(label.startswith(("gate//", "root//")) for label in labels):
-        raise InputError(f"{where}: only a test target may depend on the gate cell")
+    for label in labels:
+        if label.startswith(("gate//", "root//")) and not gate_allowed(label, testing, kind):
+            raise InputError(f"{where}: '{label}': only a test target may depend on the gate cell, and a "
+                             f"library its gate//third_party code")
     return labels
 
 
-def target_of(call, package, path):
+def sources_of(keywords, constants, where):
+    """The listed sources, or None when they are computed (glob); only the wiring test reads them."""
+    try:
+        return list_value(keywords["srcs"], constants, where, "srcs") if "srcs" in keywords else None
+    except InputError:
+        return None
+
+
+def target_of(call, package, path, constants):
     where = f"{path}:{call.lineno}"
     if call.func.id not in RULES or call.args:
         raise InputError(f"{where}: rule '{call.func.id}' or its positional arguments not understood")
     keywords = {keyword.arg: keyword.value for keyword in call.keywords}
     if None in keywords:
         raise InputError(f"{where}: '**' arguments not understood")
-    labels = labels_of(keywords, call.func.id, where)
-    srcs = keywords.get("srcs")
-    srcs = [item.value for item in srcs.elts if isinstance(item, ast.Constant)] if isinstance(srcs, ast.List) else None
+    kit = test_kit(call, keywords, constants, where)
+    labels = labels_of(keywords, constants, where, kit or call.func.id in TEST_RULES, place_of(package).kind)
     src = keywords["src"].value if isinstance(keywords.get("src"), ast.Constant) else None
     deps = [(label, label_package(label, package, where)) for label in labels]
-    return Target(package, literal_string(keywords.get("name"), where, "name"), call.func.id, deps, srcs, src,
-                  call.lineno)
+    return Target(package, literal_string(keywords.get("name"), where, "name"), call.func.id, deps,
+                  sources_of(keywords, constants, where), src, call.lineno, kit)
+
+
+def assign(statement, constants, path):
+    """`NAME = <list of strings>` at the top of a BUCK file; a name is assigned once, before its use."""
+    targets = statement.targets
+    if len(targets) != 1 or not isinstance(targets[0], ast.Name) or targets[0].id in constants:
+        raise InputError(f"{path}:{statement.lineno}: only one assignment of a new name per statement is understood")
+    constants[targets[0].id] = list_value(statement.value, constants, f"{path}:{statement.lineno}", targets[0].id)
 
 
 def parse_buck(root, package):
@@ -201,13 +256,16 @@ def parse_buck(root, package):
         module = ast.parse(text, filename=path)
     except SyntaxError as error:
         raise InputError(f"{path}:{error.lineno}: does not parse as Starlark") from error
-    targets = []
+    targets, constants = [], {}
     for statement in module.body:
+        if isinstance(statement, ast.Assign):
+            assign(statement, constants, path)
+            continue
         call = statement.value if isinstance(statement, ast.Expr) else None
         if not isinstance(call, ast.Call) or not isinstance(call.func, ast.Name):
-            raise InputError(f"{path}:{statement.lineno}: only load() and rule calls are understood")
+            raise InputError(f"{path}:{statement.lineno}: only load(), rule calls and list assignments are understood")
         if call.func.id != "load":
-            targets.append(target_of(call, package, path))
+            targets.append(target_of(call, package, path, constants))
     return targets
 
 
@@ -234,20 +292,27 @@ def allowed_by(path, entries):
                all(want in ("*", got) for want, got in zip(entry.split("/"), parts)) for entry in entries)
 
 
+def kind_rule(target, place, dep, scopes):
+    """A driver, edge, view or runtime target uses its kind's list and its kind's root; a test target of it also
+    test_may_use (revision 5)."""
+    own_root, list_name = LIBRARY_KINDS[place.kind]
+    names = [list_name] + (["test_may_use"] if is_test(target) else [])
+    if under(dep, own_root) or any(allowed_by(dep, scopes.lists[name]) for name in names):
+        return None
+    return "library-reaches-outside", f"'{dep}' is outside {' and '.join(names)} and {own_root}"
+
+
 def library_rule(target, place, dep, scopes):
     """module-reaches-host and library-reaches-outside: the lists bound direct deps (section 7.4)."""
     if place.kind in LIBRARY_KINDS:
-        own_root, list_name = LIBRARY_KINDS[place.kind]
-        if under(dep, own_root) or allowed_by(dep, scopes.lists[list_name]):
-            return None
-        return "library-reaches-outside", f"'{dep}' is outside {list_name} and {own_root}"
+        return kind_rule(target, place, dep, scopes)
     if place.kind not in MODULE_KINDS | CATALOG_KINDS or not dep.startswith("lib/"):
         return None
-    lists = scopes.lists["module_may_use"] + (scopes.lists["test_may_use"] if target.rule in TEST_RULES else [])
+    lists = scopes.lists["module_may_use"] + (scopes.lists["test_may_use"] if is_test(target) else [])
     if allowed_by(dep, lists):
         return None
     return "module-reaches-host", f"'{dep}' is outside module_may_use" + (" and test_may_use" if
-                                                                          target.rule in TEST_RULES else "")
+                                                                          is_test(target) else "")
 
 
 def generic_rule(place, dep):
@@ -256,26 +321,28 @@ def generic_rule(place, dep):
     return None
 
 
-def test_rule(place, other):
+def test_rule(place, other, shown):
     """A module's test may reach modules of its own subsystem only (ruling G7)."""
     if other.kind in ("catalog", "foreign"):
         return None
     if other.kind == "system" or other.system != place.system:
-        return "test-reaches-component", f"a {other.kind} of system '{other.system}'"
+        return "test-reaches-component", f"a {other.kind} of system '{shown}'"
     if other.kind == "module" and other.subsystem != place.subsystem:
         return "test-reaches-component", f"a module of subsystem '{other.subsystem}'"
     return None
 
 
-def system_rule(target, place, dep):
+def system_rule(target, place, dep, scopes):
+    """Systems are compared by root, which the scope file maps one to one onto names; findings print the name."""
     if not dep.startswith("systems/") or place.system is None:
         return None
     other = place_of(dep)
-    if place.kind in ("module", "shared") and target.rule in TEST_RULES:
-        return test_rule(place, other)
+    shown = system_name(scopes, other.system)
+    if place.kind in ("module", "shared") and is_test(target):
+        return test_rule(place, other, shown)
     if place.kind in ("module", "shared", "catalog", "foreign", "system") and other.system != place.system:
         if other.kind not in ("catalog", "foreign"):
-            return "crosses-system", f"'{dep}' is a {other.kind} of system '{other.system}'"
+            return "crosses-system", f"'{dep}' is a {other.kind} of system '{shown}'"
         return None
     if place.kind == "module" and other.kind == "module" and other.subsystem != place.subsystem:
         return "crosses-subsystem", f"'{dep}' is a module of subsystem '{other.subsystem}'"
@@ -288,11 +355,29 @@ def target_findings(target, place, scopes):
         if dep is None or dep == target.package:
             continue
         for found in (library_rule(target, place, dep, scopes), generic_rule(place, dep),
-                      system_rule(target, place, dep)):
+                      system_rule(target, place, dep, scopes)):
             if found:
                 findings.append(Finding(found[0], f"{target.package}/BUCK:{target.line}",
                                         f"{target.name} depends on {label}: {found[1]}"))
     return findings
+
+
+def label_target(label, package):
+    """The (package, name) a dependency label names, or None outside this repository's cell."""
+    target_package = label_package(label, package, label)
+    if target_package is None:
+        return None
+    name = label.rpartition(":")[2] if ":" in label else target_package.rsplit("/", 1)[-1]
+    return target_package, name
+
+
+def kit_findings(targets):
+    """testkit-in-product: only test targets and other test kits may depend on a test kit."""
+    kits = {(target.package, target.name) for items in targets.values() for target in items if target.kit}
+    return [Finding("testkit-in-product", f"{target.package}/BUCK:{target.line}",
+                    f"{target.name} is a {target.rule}, not a test, and depends on the test kit {label}")
+            for items in targets.values() for target in items if not is_test(target)
+            for label, _ in target.deps if label_target(label, target.package) in kits]
 
 
 def catalog_directories(root, scopes):
@@ -312,7 +397,9 @@ def catalog_directories(root, scopes):
 def lock_findings(root, directory, targets):
     locks = sorted(name for name in os.listdir(os.path.join(root, directory)) if name.endswith(".lock"))
     missing = []
-    if not locks:
+    if "tests" in directory.split("/"):
+        missing.append("it lies under a tests directory, where tools/evlock.py reads no catalog and no lock")
+    elif not locks:
         missing.append("no *.lock file")
     elif not {target.src for target in targets if target.rule == "c_embed"} & set(locks):
         missing.append("no c_embed of its lock file")
@@ -342,6 +429,33 @@ def module_sources(root, package):
     return found
 
 
+def blank_comment(match):
+    found = match.group(0)
+    return re.sub(r"[^\n]", " ", found) if found.startswith("/") else found
+
+
+def code_lines(root, package):
+    """module-too-large's count: lines with anything but white space once comments are blanked, over the .c and .h
+    files of the package and its subdirectories, without tests/ and without a subdirectory with its own BUCK."""
+    total = 0
+    for path in module_sources(root, package):
+        try:
+            text = evlock.read_bytes(os.path.join(root, path)).decode("utf-8")
+        except UnicodeDecodeError as error:
+            raise InputError(f"{path}: not UTF-8 text") from error
+        total += sum(1 for line in COMMENT_OR_LITERAL.sub(blank_comment, text).split("\n") if line.strip())
+    return total
+
+
+def size_findings(context, package):
+    lines = code_lines(context.root, package)
+    context.sizes.append((lines, package))
+    if lines <= MODULE_LINES:
+        return []
+    return [Finding("module-too-large", package, f"{lines} code lines, limit {MODULE_LINES} (comments, blank lines, "
+                    f"tests/ and subdirectories with their own BUCK not counted)")]
+
+
 def raw_call_findings(root, package, sources):
     """raw-contract-call is textual: it relies on the parameter names `view` and `out` (section 7.4)."""
     findings = []
@@ -363,8 +477,8 @@ TEMPLATES = (
     ("fold-thunk", "static void <m>_<sel>_thunk_<event>(void *state, const ev_head *head, const unsigned char *payload) "
                    "{ <type> event; memcpy(&event, payload, sizeof event); <m>_<sel>_on_<event>(state, head, &event); }"),
     ("fold-thunk", "static void <m>_<sel>_thunk_<event>(void *state, const ev_head *head, const unsigned char *payload) "
-                   "{ <type> event; memcpy(&event, payload, sizeof event); "
-                   "ev_bytes tail = {payload + sizeof event, head->len - sizeof event}; "
+                   "{ <type> event; memcpy(&event, payload, sizeof event); uint32_t fixed = sizeof event; "
+                   "ev_bytes tail = {.bytes = payload + fixed, .len = head->len - fixed}; "
                    "<m>_<sel>_on_<event>(state, head, &event, tail); }"),
     ("emits", "static const ev_emit <m>_<event>_emits[] = {<rows>}"),
     ("handlers", "static const ev_handler <m>_handlers[] = {<rows>}"),
@@ -381,6 +495,8 @@ TEMPLATES = (
     ("emit", "unsigned char *<m>_emit_<entry>(ev_out *out, const <type> *event, uint32_t tail_bytes) { "
              "unsigned char *payload = ev_reserve(out, <kind>, <bytes> + tail_bytes); if (payload == NULL) return NULL; "
              "memcpy(payload, event, sizeof *event); return payload + sizeof *event; }"),
+    ("emit-slot", "unsigned char *<m>_emit_slot(ev_out *out, const ev_view *view, uint16_t slot, uint32_t bytes) { "
+                  "return ev_reserve(out, ev_view_kind(view, slot), bytes); }"),
 )
 ROW_KEYS = {
     "emits": ({"kind", "most", "entry"}, {"kind", "most", "entry"}),
@@ -391,7 +507,7 @@ ROW_KEYS = {
 }
 DESCRIPTOR_KEYS = {"name", "handlers", "handler_count", "reads", "read_count", "selectors", "selector_count", "slots",
                    "slot_count", "state_bytes", "scratch_bytes"}
-SINGLE_ITEMS = {"handlers", "selectors", "reads", "slots", "slot-enum", "descriptor"}
+SINGLE_ITEMS = {"handlers", "selectors", "reads", "slots", "slot-enum", "descriptor", "emit-slot"}
 
 
 def template_pattern(template, module):
@@ -505,17 +621,25 @@ def check_lists(glue):
 
 
 def reserved_kinds(glue):
+    """The kinds passed to ev_reserve, except the open-slot emit's, whose kind is the slot's bound kind."""
     kinds = []
-    for _, _, tokens in glue.items:
+    for kind, _, tokens in glue.items:
         for match in re.finditer(r"\bev_reserve \( \w+ , (.+?) ,", norm(tokens)):
-            kinds.append((match.group(1), tokens[0].line))
+            kinds += [] if kind == "emit-slot" else [(match.group(1), tokens[0].line)]
     return kinds
 
 
 def emit_findings(glue):
-    declared_kinds = {row.get("kind") for row in rows_of_kind(glue, "emits")}
-    return [Finding("glue-emit-undeclared", f"{glue.path}:{line}", f"'{kind}' is in no ev_emit row of this file")
-            for kind, line in reserved_kinds(glue) if kind not in declared_kinds]
+    """Every reserved kind is in an emit row; the open-slot emit needs an emit row with `.entry = NULL` (5.2)."""
+    rows = rows_of_kind(glue, "emits")
+    declared_kinds = {row.get("kind") for row in rows}
+    findings = [Finding("glue-emit-undeclared", f"{glue.path}:{line}", f"'{kind}' is in no ev_emit row of this file")
+                for kind, line in reserved_kinds(glue) if kind not in declared_kinds]
+    if glue.kinds("emit-slot") and not any(row.get("entry") == "NULL" for row in rows):
+        findings.append(Finding("glue-emit-undeclared", f"{glue.path}:{glue.kinds('emit-slot')[0][1][0].line}",
+                                f"{glue.module}_emit_slot reserves an open slot, and no ev_emit row of this file "
+                                f"has '.entry = NULL'"))
+    return findings
 
 
 def read_findings(glue):
@@ -603,7 +727,7 @@ class Context:
     """The tree being checked; the catalog index is built only when a glue file needs it."""
 
     def __init__(self, root, scopes):
-        self.root, self.scopes, self.index, self.glue_files = root, scopes, None, 0
+        self.root, self.scopes, self.index, self.glue_files, self.sizes = root, scopes, None, 0, []
 
     def structs(self):
         self.glue_files += 1
@@ -646,15 +770,20 @@ def run(root):
     found, legacy = packages(root, scopes)
     targets = {package: parse_buck(root, package) for package in found}
     context, notes = Context(root, scopes), []
-    findings = [finding for package in found for finding in package_findings(context, package, targets[package])]
+    findings = [finding for package in found for finding in package_findings(context, package, targets[package]) +
+                size_findings(context, package)]
     catalogs = catalog_directories(root, scopes)
     for directory in catalogs:
         findings += lock_findings(root, directory, targets.get(directory, []))
-    findings += application_findings(root, scopes, targets, notes)
+    findings += application_findings(root, scopes, targets, notes) + kit_findings(targets)
     count = sum(len(items) for items in targets.values())
-    notes.append(f"evborders: {len(found)} packages with {count} targets, {context.glue_files} glue files, "
-                 f"{len(catalogs)} catalog directories checked; {legacy} legacy packages under "
-                 f"{', '.join(scopes.legacy) or 'no legacy root'} not checked; {len(findings)} findings")
+    kits = sum(target.kit for items in targets.values() for target in items)
+    largest = max(context.sizes, default=(0, "none"))
+    notes.append(f"evborders: {len(found)} packages with {count} targets ({kits} test kits), {context.glue_files} "
+                 f"glue files, "
+                 f"{len(catalogs)} catalog directories checked, the largest package {largest[1]} with {largest[0]} "
+                 f"code lines; {legacy} legacy packages under {', '.join(scopes.legacy) or 'no legacy root'} not "
+                 f"checked; {len(findings)} findings")
     return findings, notes
 
 

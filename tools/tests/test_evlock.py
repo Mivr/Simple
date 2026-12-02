@@ -15,6 +15,11 @@ DESK_LOCK = "systems/demo_kiosk/desk/catalog/desk.lock"
 FOREIGN_LOCK = "systems/demo_kiosk/foreign/foreign.lock"
 PROBE_C = "lib/mod/probe/catalog/probe_catalog.c"
 RT_LOCK = "lib/rt/evdecl/runtime.lock"
+ROLL_LOCK = "lib/mod/roll/catalog/roll.lock"
+FOREIGN_C = "systems/demo_kiosk/foreign/kiosk_foreign.c"
+DESK_LINK = [("copy", DESK_LOCK, "tools/desk.lock.copy"), ("link", DESK_LOCK, "../../../../tools/desk.lock.copy")]
+ROLL_LINK = [("copy", ROLL_LOCK, "tools/roll.lock.copy"), ("link", ROLL_LOCK, "../../../../tools/roll.lock.copy")]
+ASK_RESERVED = "offsetof(desk_ask, reserved), .count = 2}"
 WAITING_RESERVED = ".role = EV_RESERVED, .offset = offsetof(desk_waiting, reserved)"
 WAITING_REQUEST = "offsetof(desk_waiting, request), .count = 1,\n     .bounded = true, .low = 0, .high = DESK_REQUEST_MAX"
 DESK_LIST = "&desk_ask_entry, &desk_waiting_entry, &desk_answer_entry, &roll_present_entry"
@@ -80,6 +85,41 @@ LINT_CASES = [
     ("row-missing", [edit(COUNTS_C, AMOUNT_ROW, "")]),
     ("library-entry-redefined", [edit(DESK_C, "static const ev_entry *const desk_entries", EXTRA_ENTRY +
                                       "static const ev_entry *const desk_entries")]),
+    ("row-reserved-range", [edit(DESK_C, ASK_RESERVED, ASK_RESERVED[:-1] + ", .bounded = true, .low = 1, .high = 9}")]),
+    ("row-reserved-range", [edit(DESK_C, ASK_RESERVED, ASK_RESERVED[:-1] + ", .bounded = true, .low = 0, .high = 0}")]),
+]
+PROBE_MOVED = [("move", "lib/mod/probe/catalog", "lib/mod/other/catalog"),
+               edit("lib/mod/other/catalog/probe_catalog.c", '#include "lib/mod/probe/catalog/probe_catalog.h"',
+                    '#include "lib/mod/other/catalog/probe_catalog.h"')]
+SCOPES = "tools/evscopes.toml"
+KIOSK_MAPPED = '{ name = "kiosk", root = "systems/demo_kiosk" }'
+TALLY_MAPPED = '{ name = "tally", root = "systems/demo_tally" }'
+DESK_MOVED = [("move", "systems/demo_kiosk/desk/catalog", "systems/stray/desk/catalog"),
+              edit("systems/stray/desk/catalog/desk_catalog.c", '#include "systems/demo_kiosk/desk/catalog/desk_catalog.h"',
+                   '#include "systems/stray/desk/catalog/desk_catalog.h"')]
+NAME_CASES = [
+    ("catalog-name-path", [edit(COUNTS_C, '.name = "tally.counts"', '.name = "kiosk.counts"')]),
+    ("catalog-name-path", [edit(COUNTS_C, '.name = "tally.counts"', '.name = "demo_tally.counts"')]),
+    ("catalog-name-path", [edit(FOREIGN_C, '.name = "kiosk.foreign"', '.name = "tally.foreign"')]),
+    ("catalog-name-path", [edit(SCOPES, TALLY_MAPPED, '"systems/demo_tally"')]),
+    ("catalog-name-path", PROBE_MOVED),
+    ("catalog-outside-system", DESK_MOVED),
+]
+SCOPE_ERRORS = [
+    [edit(SCOPES, TALLY_MAPPED, '{ name = "kiosk", root = "systems/demo_tally" }')],
+    [edit(SCOPES, "[libraries]", '[[application]]\nname = "other"\nroot = "apps/other"\n'
+                                 'systems = [{ name = "counting", root = "systems/demo_tally" }]\n\n[libraries]')],
+    [edit(SCOPES, TALLY_MAPPED, '{ name = "tally", root = "systems/demo_tally", extra = 1 }')],
+    [edit(SCOPES, TALLY_MAPPED, '{ name = "Tally", root = "systems/demo_tally" }')],
+    [edit(SCOPES, TALLY_MAPPED, '{ name = "tally", root = "lib/demo_tally" }')],
+]
+LINT_PASSING = [
+    [edit(SCOPES, KIOSK_MAPPED, '"systems/demo_kiosk"'),
+     edit(DESK_C, '.name = "kiosk.desk"', '.name = "demo_kiosk.desk"'),
+     edit(FOREIGN_C, '.name = "kiosk.foreign"', '.name = "demo_kiosk.foreign"')],
+    PROBE_MOVED + [edit("lib/mod/other/catalog/probe_catalog.c", '.name = "probe"', '.name = "other"'),
+                   edit("lib/mod/other/catalog/probe_catalog.c", '.name = "probe.nested"', '.name = "other.nested"')],
+    [edit(DESK_C, ASK_RESERVED, ASK_RESERVED[:-1] + ", .bounded = false, .low = 1, .high = 9}")],
 ]
 CHECK_CASES = [
     ("entry-changed", [edit(DESK_C, WAITING_RESERVED, ".offset = offsetof(desk_waiting, reserved)")]),
@@ -94,6 +134,8 @@ CHECK_CASES = [
     ("library-hash-mismatch", [edit(DESK_LOCK, "3 roll.present 991f", "3 roll.present 001f")]),
     ("library-hash-mismatch", [edit(FOREIGN_LOCK, "0 counts.add 2cca", "0 counts.add 3cca")]),
     ("library-range-mismatch", [edit(DESK_LOCK, DESK_ROLL, DESK_ROLL.replace("1 16", "1 15"))]),
+    ("lock-is-link", DESK_LINK),
+    ("lock-is-link", ROLL_LINK),
 ]
 GROWS_CASES = [
     ("lock-not-extending-base", [edit(DESK_LOCK, "1 desk.waiting c891", "1 desk.waiting d891")]),
@@ -106,6 +148,18 @@ GROWS_CASES = [
     ("range-tightened", [edit(COUNTS_LOCK, "range field amount -1000 1000", "range field amount -999 1000")]),
     ("range-tightened", [edit(DESK_LOCK, "range field request 0 255\nrange field label_bytes",
                               "range field request 0 255\nrange field counter 0 9\nrange field label_bytes")]),
+    ("lock-is-link", DESK_LINK),
+    ("lock-not-extending-base", [("copy", DESK_LOCK, "systems/demo_kiosk/desk/catalog/tests/desk.lock"),
+                                 ("remove", DESK_LOCK)]),
+]
+FIXTURE_LOCK = "lib/mod/probe/catalog/tests/fixtures/runtime.lock"
+GROWS_FROM_BASE = [
+    ("lock-is-link", DESK_LINK, [("copy", "tools/desk.lock.copy", DESK_LOCK)]),
+]
+GROWS_PASSING_FROM_BASE = [
+    ([("link", FIXTURE_LOCK, "../../../../../rt/evdecl/runtime.lock")], []),
+    ([("copy", RT_LOCK, FIXTURE_LOCK)], [edit(FIXTURE_LOCK, "0 rt.step_refused", "0 rt.other")]),
+    ([("copy", RT_LOCK, FIXTURE_LOCK)], [("remove", FIXTURE_LOCK)]),
 ]
 GROWS_PASSING = [
     [edit(DESK_LOCK, "range field request 0 255\n2 desk", "range field request 0 300\n2 desk")],
@@ -209,6 +263,17 @@ class Findings(unittest.TestCase):
     def test_lint_reports_each_row_finding_and_library_entry_redefined(self):
         self.expect(LINT_CASES, evlock.run_lint)
 
+    def test_lint_ties_a_catalog_name_to_its_directory(self):
+        self.expect(NAME_CASES, evlock.run_lint)
+        names = {"systems/demo_tally": "tally", "systems/demo_kiosk": "kiosk"}
+        self.assertEqual(evlock.path_name("systems/demo_tally/counts/catalog", names), "tally.counts")
+        self.assertEqual(evlock.path_name("systems/demo_kiosk/foreign", names), "kiosk.foreign")
+        self.assertEqual(evlock.path_name("lib/mod/roll/catalog", names), "roll")
+        self.assertIsNone(evlock.path_name("lib/rt/evdecl", names))
+        with tree() as built:
+            self.assertEqual(evlock.load_system_names(built.root), names)
+            self.assertEqual(evlock.name_findings(evlock.build_index(built.root), built.root), [])
+
     def test_check_reports_each_lock_finding_and_the_library_mismatches(self):
         self.expect(CHECK_CASES, evlock.run_check)
 
@@ -227,6 +292,43 @@ class Findings(unittest.TestCase):
         for position, edits in enumerate(GROWS_PASSING):
             with self.subTest(case=position), tree(edits, committed=True) as built:
                 self.assertEqual(evlock.run_grows(built.root, "base")[0], [])
+
+    def test_grows_refuses_a_lock_that_was_a_link_on_the_base(self):
+        for position, (finding, base, edits) in enumerate(GROWS_FROM_BASE):
+            with self.subTest(case=position), tree(edits, committed=True, base=base) as built:
+                findings, _ = evlock.run_grows(built.root, "base")
+                self.assertEqual(names(findings), {finding}, findings)
+                self.assertTrue(findings[0].where.endswith(f":{DESK_LOCK}"), findings)
+
+    def test_a_lock_under_tests_is_a_fixture_and_never_compared(self):
+        for position, (base, edits) in enumerate(GROWS_PASSING_FROM_BASE):
+            with self.subTest(case=position), tree(edits, committed=True, base=base) as built:
+                findings, summary = evlock.run_grows(built.root, "base")
+                self.assertEqual(findings, [])
+                self.assertIn("6 catalog lock files of base base", summary)
+        self.assertTrue(evlock.catalog_lock("lib/rt/evdecl/runtime.lock"))
+        self.assertFalse(evlock.catalog_lock("lib/rt/evcat/tests/fixtures/runtime.lock"))
+        self.assertFalse(evlock.catalog_lock("tools/tests/fixtures/demo/lib/rt/evdecl/runtime.lock"))
+        self.assertFalse(evlock.catalog_lock("lib/rt/evdecl/runtime.lock.orig"))
+
+    def test_a_link_is_reported_without_being_followed(self):
+        with tree([("link", DESK_LOCK, "../../../../no-such-file.lock")]) as built:
+            findings, _ = evlock.run_check(built.root)
+            self.assertEqual([(finding.name, finding.where) for finding in findings], [("lock-is-link", DESK_LOCK)])
+
+    def test_a_range_on_a_reserved_field_is_refused_and_says_why(self):
+        details = {}
+        for low, high in ((1, 9), (0, 0)):
+            bounded = ASK_RESERVED[:-1] + f", .bounded = true, .low = {low}, .high = {high}}}"
+            with tree([edit(DESK_C, ASK_RESERVED, bounded)]) as built:
+                details[low] = [finding.detail for finding in evlock.run_lint(built.root)[0]]
+        self.assertEqual(details[1], ["reserved field 'reserved' has the range 1..9; every event of the entry fails "
+                                      "the value check"])
+        self.assertEqual(details[0], ["reserved field 'reserved' has the range 0..0; a reserved field is always "
+                                      "zero, so the range only misleads"])
+        for position, edits in enumerate(LINT_PASSING):
+            with self.subTest(case=position), tree(edits) as built:
+                self.assertEqual(evlock.run_lint(built.root)[0], [])
 
     def test_a_widening_made_in_rows_and_lock_together_passes_check(self):
         widened = [edit(DESK_C, WAITING_REQUEST, WAITING_REQUEST.replace("DESK_REQUEST_MAX", "300")),
@@ -264,6 +366,11 @@ class FailsClosed(unittest.TestCase):
         with tree([("remove", DESK_LOCK)]) as built:
             os.mkdir(built.path(DESK_LOCK))
             self.assertEqual(run_main(evlock.main, ["--root", built.root, "check"])[0], evlock.EXIT_ERROR)
+
+    def test_a_scope_file_with_a_name_twice_or_a_root_twice_stops_lint(self):
+        for position, edits in enumerate(SCOPE_ERRORS):
+            with self.subTest(case=position):
+                self.assert_error(["lint"], edits)
 
     def test_a_first_line_naming_another_catalog_is_an_error(self):
         self.assert_error(["check"], [edit(DESK_LOCK, "lock 1 kiosk.desk 1", "lock 1 kiosk.other 1")])

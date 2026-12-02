@@ -1,8 +1,9 @@
 """Tests of tools/evborders.py: every finding of runtime.md section 7.4 fails one fixture, and twins pass."""
 
+import os
 import unittest
 
-from fixturetree import evborders, evlock, names, run_main, tree
+from fixturetree import FIXTURES, evborders, evlock, names, run_main, tree
 
 COUNTER = "systems/demo_tally/counts/counter"
 COUNTER_BUCK = f"{COUNTER}/BUCK"
@@ -13,6 +14,9 @@ ROLL_GLUE = "lib/mod/roll/src/roll_glue.c"
 LOOP_BUCK = "lib/drv/loop/BUCK"
 ACCESS_BUCK = "lib/edge/access/BUCK"
 CALLER_BUCK = "lib/view/caller/BUCK"
+EVSTEP = "lib/rt/evstep"
+EVSTEP_BUCK = f"{EVSTEP}/BUCK"
+DESK_GLUE = "systems/demo_kiosk/desk/desk/src/desk_glue.c"
 APP_BUCK = "apps/demo/app/BUCK"
 SCOPES = "tools/evscopes.toml"
 COUNTER_DEPS = 'deps = ["//lib/rt/evcontract:evcontract"],'
@@ -22,10 +26,31 @@ COUNTS_DEPS = 'deps = ["//lib/mod/roll/catalog:catalog"],'
 LOOP_DEPS = '"//lib/drv/socket:socket"]'
 ACCESS_DEPS = '"//lib/edge/tokencheck:tokencheck"]'
 CALLER_DEPS = '"//lib/mod/people/catalog:catalog"]'
+EVSTEP_DEPS = '"//lib/base/core:core"]'
+SIM_DEPS = '_SIM_DEPS = ["//lib/sim/simfs:simfs"]'
+KIT_FILES = 'srcs = ["tests/kit.c"],\n    headers = ["tests/kit.h"],'
+KIT_DEPS = 'exported_deps = [":evstep", "//lib/sim/simfs:simfs"]'
+EVSTEP_EXPORTS = 'exported_deps = ["//lib/rt/evdecl:evdecl", "//lib/base/ports:ports"]'
+EVDECL_EXPORTS = 'exported_deps = ["//lib/rt/evcontract:evcontract"]'
+EVCONTRACT_TEST = 'deps = [":evcontract"])'
+LOOP_TEST_DEPS = 'deps = [":loop", "//lib/fmt/jw:jw"]'
+CALLER_TEST_DEPS = 'deps = [":caller", "//lib/fmt/jw:jw"]'
+ACCESS_TEST_DEPS = 'deps = [":access", "//lib/fmt/jw:jw"]'
 STRAY_BUCK = 'load("@gate//rules:c.bzl", "c_library")\n\nc_library(name = "stray", srcs = ["stray.c"], deps = [])\n'
 ROLL_EMIT_ROW = "{.kind = ROLL_SLOT_PRESENT, .most = 1"
 ROLL_RESERVE = "ev_reserve(out, ROLL_SLOT_PRESENT,"
 EXTRA_FUNCTION = "\nint counter_extra(void) {\n    return 1;\n}\n"
+NEW_TAIL = ("desk_ask event;\n    memcpy(&event, payload, sizeof event);\n    uint32_t fixed = sizeof event;\n"
+            "    ev_bytes tail = {.bytes = payload + fixed, .len = head->len - fixed};")
+OLD_TAIL = ("desk_ask event;\n    memcpy(&event, payload, sizeof event);\n"
+            "    ev_bytes tail = {payload + sizeof event, head->len - sizeof event};")
+ROLL_SLOTS = "ROLL_LABEL_MAX = 32 };"
+ROLL_SLOT_LIST = "{&roll_present_entry};"
+ROLL_EMIT_LINE = "{.kind = ROLL_SLOT_PRESENT, .most = 1, .entry = &roll_present_entry},"
+EMIT_SLOT = ("\nunsigned char *roll_emit_slot(ev_out *out, const ev_view *view, uint16_t slot, uint32_t bytes) {\n"
+             "    return ev_reserve(out, ev_view_kind(view, slot), bytes);\n}\n")
+SIZE_BUCK = 'load("@gate//rules:c.bzl", "c_library")\n\nc_library(name = "sub", srcs = ["sub.c"], deps = [])\n'
+COUNTER_LINES = evborders.code_lines(os.path.join(FIXTURES, "demo"), COUNTER)
 
 
 def edit(path, old, new):
@@ -46,6 +71,43 @@ def counter_test_dep(label):
 
 def library_dep(path, anchor, label):
     return edit(path, anchor, anchor[:-1] + f', "{label}"]')
+
+
+def test_dep(path, anchor, label):
+    return edit(path, anchor, anchor.replace('"]', f'", "{label}"]', 1))
+
+
+def code_text(lines, word):
+    """C text with `lines` code lines, between which lie blank lines, line comments and a block comment."""
+    text = ["/* a block comment", "   over two lines */", ""]
+    for index in range(lines):
+        text += [f"extern int {word}_{index};"] + (["", "// a line comment", "    "] if index % 50 == 0 else [])
+    return "\n".join(text) + "\n"
+
+
+def sized(package, lines, word):
+    """`lines` code lines in the package; more under tests/ and in a subdirectory with its own BUCK, not counted."""
+    return [("write", f"{package}/src/{word}_big.c", code_text(lines - 10, word)),
+            ("write", f"{package}/{word}_big.h", code_text(10, word + "_header")),
+            ("write", f"{package}/tests/{word}_big_test.c", code_text(lines, word + "_test")),
+            ("write", f"{package}/sub/BUCK", SIZE_BUCK), ("write", f"{package}/sub/sub.c", code_text(300, "sub"))]
+
+
+def open_slot(row=True, function=EMIT_SLOT):
+    edits = [edit(ROLL_GLUE, ROLL_SLOTS, "ROLL_LABEL_MAX = 32, ROLL_SLOT_OPEN = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 1 };"),
+             edit(ROLL_GLUE, ROLL_SLOT_LIST, "{&roll_present_entry, NULL};"),
+             edit(ROLL_GLUE, "return payload + sizeof *event;\n}\n", "return payload + sizeof *event;\n}\n" + function)]
+    return edits + ([edit(ROLL_GLUE, ROLL_EMIT_LINE, ROLL_EMIT_LINE + "\n    {.kind = ROLL_SLOT_OPEN, .most = 1, "
+                                                                     ".entry = NULL},")] if row else [])
+
+
+def catalog_under_tests():
+    package = "systems/demo_tally/tests/catalog"
+    buck = ('load("@gate//rules:c.bzl", "c_embed", "c_library", "c_test")\n\n'
+            'c_library(name = "catalog", srcs = ["tests_catalog.c"], deps = ["//lib/rt/evdecl:evdecl"])\n\n'
+            'c_embed(name = "tests_lock", src = "tests.lock", symbol = "tests_lock", max_bytes = 65536)\n\n'
+            'c_test(name = "tests_lock_test", srcs = ["tests/tests_lock_test.c"], deps = [":tests_lock"])\n')
+    return [("write", f"{package}/BUCK", buck), ("write", f"{package}/tests.lock", "lock 1 tally.tests 3\n")]
 
 
 CASES = [
@@ -98,6 +160,27 @@ CASES = [
     ("library-reaches-outside", [library_dep(ACCESS_BUCK, ACCESS_DEPS, "//lib/drv/loop:loop")]),
     ("library-reaches-outside", [library_dep(CALLER_BUCK, CALLER_DEPS, "//lib/rt/evhost:evhost")]),
     ("library-reaches-outside", [library_dep(CALLER_BUCK, CALLER_DEPS, "//lib/mod/people/extra/catalog:catalog")]),
+    ("library-reaches-outside", [library_dep(EVSTEP_BUCK, EVSTEP_DEPS, "//lib/io/posix_fs:posix_fs")]),
+    ("library-reaches-outside", [library_dep(EVSTEP_BUCK, EVSTEP_DEPS, "//lib/drv/loop:loop")]),
+    ("library-reaches-outside", [library_dep(EVSTEP_BUCK, EVSTEP_DEPS, "//lib/sim/simfs:simfs")]),
+    ("library-reaches-outside", [test_dep(EVSTEP_BUCK, SIM_DEPS, "//lib/io/posix_fs:posix_fs")]),
+    ("library-reaches-outside", [test_dep(CALLER_BUCK, CALLER_TEST_DEPS, "//lib/io/posix_fs:posix_fs")]),
+    ("library-reaches-outside", [test_dep(CALLER_BUCK, CALLER_TEST_DEPS, "//lib/rt/evhost:evhost")]),
+    ("target-without-scope", [("write", "lib/rt/BUCK", STRAY_BUCK)]),
+    ("target-without-scope", [("write", "lib/drv/BUCK", STRAY_BUCK)]),
+    ("module-too-large", sized(EVSTEP, 2001, "evstep")),
+    ("module-too-large", [("write", f"{COUNTER}/src/counter_big.h", code_text(2001 - COUNTER_LINES, "counter"))]),
+    ("glue-shape", [edit(DESK_GLUE, NEW_TAIL, OLD_TAIL)]),
+    ("glue-shape", open_slot(function=EMIT_SLOT.replace("ev_view_kind(view, slot)", "ev_view_kind(view, 0)"))),
+    ("glue-emit-undeclared", open_slot(row=False)),
+    ("catalog-without-lock", catalog_under_tests()),
+    ("library-reaches-outside", [test_dep(EVSTEP_BUCK, KIT_DEPS, "//lib/io/posix_fs:posix_fs")]),
+    ("testkit-in-product", [test_dep(EVSTEP_BUCK, EVSTEP_EXPORTS, ":kit")]),
+    ("testkit-in-product", [test_dep("lib/rt/evdecl/BUCK", EVDECL_EXPORTS, "//lib/rt/evstep:kit")]),
+    ("library-reaches-outside", [edit(EVSTEP_BUCK, KIT_FILES, KIT_FILES.replace('"tests/kit.c"]',
+                                                                               '"tests/kit.c", "src/kit_more.c"]'))]),
+    ("library-reaches-outside", [edit(EVSTEP_BUCK, KIT_FILES, KIT_FILES.replace('"tests/kit.h"]', '"kit.h"]'))]),
+    ("library-reaches-outside", [edit(EVSTEP_BUCK, KIT_FILES, 'srcs = glob(["tests/*.c"]),')]),
 ]
 PASSING = [
     [counter_dep("//systems/demo_tally/other/catalog:catalog")],
@@ -110,18 +193,45 @@ PASSING = [
     [library_dep(CALLER_BUCK, CALLER_DEPS, "//lib/view/args:args")],
     [library_dep(CALLER_BUCK, CALLER_DEPS, "//lib/mod/clock/catalog:catalog")],
     [("write", "systems/oldclub/base/kit/BUCK", "_X = 1\nnot starlark at all (\n")],
+    [("write", "lib/rt/rx/BUCK", "_X = 1\nnot starlark at all (\n")],
+    [library_dep(EVSTEP_BUCK, EVSTEP_DEPS, "//lib/base/ports:ports")],
+    [library_dep(EVSTEP_BUCK, EVSTEP_DEPS, "//lib/rt/rawfile:rawfile")],
+    [test_dep(EVSTEP_BUCK, SIM_DEPS, "//lib/rt/evtest:evtest")],
+    [test_dep(LOOP_BUCK, LOOP_TEST_DEPS, "//lib/io/posix_fs:posix_fs\", \"//lib/sim/simfs:simfs")],
+    [test_dep(ACCESS_BUCK, ACCESS_TEST_DEPS, "//lib/sim/simfs:simfs")],
+    [test_dep(CALLER_BUCK, CALLER_TEST_DEPS, "//lib/sim/simfs:simfs")],
+    [test_dep(CALLER_BUCK, CALLER_TEST_DEPS, "//lib/view/rows:rows")],
+    sized(EVSTEP, 2000, "evstep"),
+    [("write", f"{COUNTER}/src/counter_big.h", code_text(2000 - COUNTER_LINES, "counter"))],
+    open_slot(),
+    [test_dep(EVSTEP_BUCK, KIT_DEPS, "//lib/rt/evtest:evtest")],
+    [edit("lib/rt/evcontract/BUCK", EVCONTRACT_TEST, 'deps = [":evcontract", "//lib/rt/evstep:kit"])')],
+    [edit(EVSTEP_BUCK, KIT_FILES, 'srcs = [],\n    headers = ["tests/kit.h", "tests/fixtures/kit_rows.h"],')],
+    [edit(EVSTEP_BUCK, "_SIM_DEPS = [", 'c_library(name = "kit_more", headers = ["tests/more.h"], deps = [":kit"])'
+                                         "\n\n_SIM_DEPS = [")],
 ]
 INPUT_ERRORS = [
     [("remove", SCOPES)],
     [edit(SCOPES, "[legacy]", "[legacy")],
     [edit(SCOPES, "[legacy]", "[extra]\nkey = 1\n\n[legacy]")],
-    [edit(SCOPES, 'roots = ["systems/oldclub"]', 'roots = ["systems/demo_tally"]')],
+    [edit(SCOPES, 'roots = ["systems/oldclub", "lib/rt/rx"]', 'roots = ["systems/demo_tally"]')],
     [edit(SCOPES, 'root = "apps/demo"', 'root = "apps/other"')],
     [edit(SCOPES, '"lib/mod/*/catalog"]\ntest', '"lib/mod/*/catalog", "../x"]\ntest')],
     [edit(SCOPES, "view_may_use", "views_may_use")],
     [edit(COUNTER_BUCK, COUNTER_DEPS, "deps = _DEPS,")],
     [edit(COUNTER_BUCK, COUNTER_DEPS, 'deps = ["@foo//lib/x:x"],')],
-    [edit(COUNTER_BUCK, COUNTER_DEPS, 'deps = ["//lib/rt/evcontract:evcontract"] + [],')],
+    [edit(COUNTER_BUCK, COUNTER_DEPS, 'deps = ["//lib/rt/evcontract:evcontract"] + glob(["x"]),')],
+    [edit(COUNTER_BUCK, COUNTER_DEPS, 'deps = ["//lib/rt/evcontract:evcontract"] * 2,')],
+    [edit(EVSTEP_BUCK, SIM_DEPS, SIM_DEPS + "\n\n" + SIM_DEPS)],
+    [edit(EVSTEP_BUCK, SIM_DEPS, '_SIM_DEPS = "//lib/sim/simfs:simfs"')],
+    [edit(EVSTEP_BUCK, SIM_DEPS, '_SIM_DEPS, _MORE = ["//lib/sim/simfs:simfs"], []')],
+    [edit(COUNTER_BUCK, COUNTER_DEPS, 'deps = ["gate//third_party/mbedtls:mbedtls"],')],
+    [edit(EVSTEP_BUCK, '"gate//third_party/mbedtls:mbedtls"', '"gate//ctest:ctest"')],
+    [edit(SCOPES, 'roots = ["systems/oldclub", "lib/rt/rx"]', 'roots = ["systems/oldclub", "lib/fmt/jw"]')],
+    [edit(SCOPES, 'roots = ["systems/oldclub", "lib/rt/rx"]', 'roots = ["systems/oldclub", "lib/rt/rx/src"]')],
+    [edit(SCOPES, 'runtime_may_use = ["lib/base"]\n', "")],
+    [edit(SCOPES, '{ name = "tally", root = "systems/demo_tally" }', '{ name = "kiosk", root = "systems/demo_tally" }')],
+    [edit(SCOPES, '{ name = "tally", root = "systems/demo_tally" }', '{ root = "systems/demo_tally" }')],
     [edit(COUNTER_BUCK, "c_library(", "cxx_library(")],
     [edit(COUNTER_BUCK, "c_library(", "c_library(\n    *ARGS,")],
     [edit(COUNTER_BUCK, "c_library(", "_X = [1]\n\nc_library(")],
@@ -146,8 +256,47 @@ class Findings(unittest.TestCase):
         with tree() as built:
             code, output = run_main(evborders.main, ["--root", built.root])
             self.assertEqual(code, evlock.EXIT_CLEAN, output)
-            self.assertIn("15 packages with 33 targets, 3 glue files, 5 catalog directories checked", output)
-            self.assertIn("1 legacy packages under systems/oldclub not checked; 0 findings", output)
+            self.assertIn("18 packages with 42 targets (1 test kits), 3 glue files, 5 catalog directories checked, the largest "
+                          "package lib/rt/evdecl with 242 code lines", output)
+            self.assertIn("2 legacy packages under systems/oldclub, lib/rt/rx not checked; 0 findings", output)
+
+    def test_a_runtime_package_is_checked_and_a_legacy_one_counted(self):
+        self.assertEqual(evborders.place_of("lib/rt/evstep").kind, "runtime")
+        self.assertEqual(evborders.place_of("lib/rt/evstep/sub").kind, "runtime")
+        self.assertEqual(evborders.place_of("lib/rt").kind, "unknown")
+        with tree([library_dep("lib/rt/rx/BUCK", '"//lib/io/posix_fs:posix_fs"]', "//systems/demo_tally/system:x")]) \
+                as built:
+            findings, notes = evborders.run(built.root)
+            self.assertEqual(findings, [])
+            self.assertIn("2 legacy packages under systems/oldclub, lib/rt/rx not checked", notes[-1])
+
+    def test_a_test_kit_is_a_library_made_only_of_tests_files(self):
+        with tree() as built:
+            kits = [(target.package, target.name) for package in ("lib/rt/evstep", "lib/rt/evdecl")
+                    for target in evborders.parse_buck(built.root, package) if target.kit]
+        self.assertEqual(kits, [("lib/rt/evstep", "kit")])
+        self.assertEqual(evborders.label_target(":kit", "lib/rt/evstep"), ("lib/rt/evstep", "kit"))
+        self.assertEqual(evborders.label_target("//lib/rt/evstep", "lib/x"), ("lib/rt/evstep", "evstep"))
+        self.assertIsNone(evborders.label_target("gate//ctest:ctest", "lib/x"))
+
+    def test_a_finding_names_a_system_by_the_name_the_scope_file_gives_it(self):
+        with tree([counter_test_dep("//systems/demo_kiosk/desk/desk:desk")]) as built:
+            self.assertEqual([finding.detail for finding in evborders.run(built.root)[0]],
+                             ["counter_test depends on //systems/demo_kiosk/desk/desk:desk: a module of system 'kiosk'"])
+
+    def test_module_too_large_names_the_package_and_its_count(self):
+        with tree(sized(EVSTEP, 2001, "evstep")) as built:
+            findings = evborders.run(built.root)[0]
+            self.assertEqual([(finding.where, finding.detail.split(",")[0]) for finding in findings],
+                             [(EVSTEP, "2001 code lines")])
+        with tree(sized(EVSTEP, 2000, "evstep")) as built:
+            self.assertEqual(evborders.code_lines(built.root, EVSTEP), 2000)
+
+    def test_a_code_line_is_one_with_text_once_comments_are_blanked(self):
+        text = ('/* one\n   two */ int kept;\n// gone\n\n   \nchar quote = \'"\'; /* x "y" */\n'
+                'const char *text = "/* not a comment */";\n/* a\n b */\n')
+        with tree([("write", f"{EVSTEP}/src/evstep_lines.c", text)]) as built:
+            self.assertEqual(evborders.code_lines(built.root, EVSTEP), 3)
 
     def test_passing_twins_pass(self):
         for position, edits in enumerate(PASSING):
@@ -169,6 +318,14 @@ class Findings(unittest.TestCase):
 
 
 class FailsClosed(unittest.TestCase):
+
+    def test_a_package_source_that_is_not_utf8_is_an_error(self):
+        with tree() as built:
+            with open(built.path(f"{EVSTEP}/evstep.h"), "wb") as handle:
+                handle.write(b"int evstep_\xe9;\n")
+            code, output = run_main(evborders.main, ["--root", built.root])
+            self.assertEqual(code, evlock.EXIT_ERROR, output)
+            self.assertIn("not UTF-8 text", output)
 
     def test_inputs_it_cannot_read_or_understand_are_errors(self):
         for position, edits in enumerate(INPUT_ERRORS):
