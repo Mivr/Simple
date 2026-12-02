@@ -1892,7 +1892,7 @@ its two appends):
 
 | Mark | Value | Use |
 |---|---|---|
-| floor `F` | `(16 + RAWFILE_MAX_BODY_BYTES + 40 + slack) + Σ over systems (step_bytes + 40 + slack)` | room for one OPEN group and a start group of up to one group per system |
+| floor `F` | `(16 + RAWFILE_MAX_BODY_BYTES + 40 + slack) + Σ over systems (step_bytes + 40 + slack)`; after T514b (ruling AA2) `cut +` that, with `cut = 48 + group_bytes + 40 + slack` | room for one OPEN group and a start group of up to one group per system; after T514b also for one saved cut (8.4b, 8.7) |
 | step mark `S` | `F + group_bytes + 40 + slack` | no step from any source starts while free space is below it |
 | push mark `P` | `S + reserve_bytes` | `evhost_push` is `EVHOST_FULL` while free space is below it |
 
@@ -2352,11 +2352,11 @@ and outputs, the state equal to a host step's; the wrong input given back; a sec
 `evtest_outputs_caused_by` true after a delivery with three outputs, false for a wrong cause, a wrong time, no
 output, and after a cascading step; every merged kit and module test unchanged.
 
-**The system number, T521d (proposed; additive).** T521c found that `ev_view_system` in the bench and the kit is
-always 1, while a host gives a module its system's index plus 1; so the routed-input equivalence holds only for
-the first system, and a module that writes its system number (as `roll` does into `roll.present`) cannot be
-tested as the second. The change appends one member to `evtest_config`, so every merged test, which initialises
-the config by member names, keeps today's behaviour:
+**The system number, T521d (accepted, ruling AA3; additive).** T521c found that `ev_view_system` in the bench and
+the kit is always 1, while a host gives a module its system's index plus 1; so the routed-input equivalence holds
+only for the first system, and a module that writes its system number (as `roll` does into `roll.present`) cannot be
+tested as the second. The change appends one member to `evtest_config`, so every merged test, which initialises the
+config by member names, keeps today's behaviour:
 
 ```diff
  lib/rt/evtest/evtest.h
@@ -4407,7 +4407,7 @@ the file format; it is listed in section 14 and must be settled before the forma
 the cut bytes are kept in the side file (8.4b), so an operator can put the group back; the limit remains that the
 runtime cannot tell, and opens on what remains.
 
-### 8.4b A cut never destroys bytes (T514b, proposed)
+### 8.4b A cut never destroys bytes (T514b; rulings AA1, AA2)
 
 A truncation is the only act of the runtime that destroys bytes, and its trigger is a judgement ("these bytes are a
 tear") that can be wrong: a damaged last COMMIT, or a header resealed with another file value, which leaves no
@@ -4471,10 +4471,12 @@ synced.
 limit of step 1 stops a host that keeps cutting (a disk that tears every group, or a writer that keeps replacing the
 header) after 64 cuts, failing closed with `RAWFILE_UNSAVED` until the operator acts. The runtime never removes,
 truncates or rewrites the side file; the operator reads it with the tool `host.md` gives the root (or any reader of
-the format above), keeps or puts back what it holds, and moves it away. A full disk at open with a torn tail is
-`RAWFILE_UNSAVED` too: the marks of 8.7 are unchanged (the open is exempt from them), so a host that crashed in a
-group on a nearly full disk does not open until the operator frees space. Raising the floor `F` by `group_max + 88
-+ slack` would avoid that, at the cost of every mark and of the figures the exit check pins; it is not proposed.
+the format above), keeps or puts back what it holds, and moves it away. **A full disk** (ruling AA2: both). When the
+side file cannot be written for want of space the open is `RAWFILE_UNSAVED`, as above, since other processes can
+fill the disk whatever the host keeps free. In addition the floor `F` of 8.7 holds one saved cut, `cut = 48 +
+group_bytes + 40 + slack`, so that when the host's own writes filled the disk to its marks and a group tore, the
+next open can still save what it cuts and goes on (8.7 gives the formula and why it holds). A side file that already
+holds earlier cuts takes space like any other file, so the marks measured after it are measured with it.
 
 **No COMMIT and more than a first group: a refusal, not a cut.** The first group of every file a host writes is its
 first OPEN group, at most `RAWFILE_FIRST_GROUP_MAX` = `16 + RAWFILE_MAX_BODY_BYTES + 40` = 32,824 bytes; a converted
@@ -4587,13 +4589,27 @@ host's `EVHOST_IO` report; that case is the limit of what a dying disk allows.
 
 Why `S` holds: the check runs once per group, and one group writes at most `group_bytes + 40` bytes plus the slack
 of its two appends. So after any group at least `F` stays free, and a restart has room for its OPEN group (at most
-`16 + RAWFILE_MAX_BODY_BYTES + 40` plus slack) and for a start group of at most one group per system.
+`16 + RAWFILE_MAX_BODY_BYTES + 40` plus slack) and for a start group of at most one group per system; after T514b
+also for one saved cut, the term `cut` below.
 
-**The formula** every application uses, `host.md` and `port.md` included (ruling Q6):
+**One saved cut in the floor** (T514b, ruling AA2). The open sequence starts, after a crash, with the cut of
+8.4b, which needs room before it frees any: it appends the 48-byte head and then the cut bytes to `<file>.cut` with
+two `append_sync` calls, each of which may take one whole new block beyond its bytes, and only then truncates the
+event file. The cut bytes are at most `group_max + 40`, and `group_max` is at most `group_bytes`, because the open
+refuses a file whose `group_max` is larger (`EVHOST_GROUP`) and the marks are fixed from the configuration before
+the file is read; a commitless first group is at most 32,824 bytes, below `RAWFILE_MIN_GROUP_BYTES + 40`. So one
+saved cut needs at most `cut = 48 + group_bytes + 40 + slack`, and `F` gains that term. The truncation that follows
+gives the event file's blocks back, but the floor does not count on it: the OPEN group and the start group are
+covered without it. With the floor raised, a host that stopped at `S`, or crashed in a group it began at or above
+`S`, leaves at least `F` free, so the next open can save its cut, write its OPEN group and run its start group; only
+space taken by others can make the save fail, and that is `EVHOST_UNSAVED`.
+
+**The formula** every application uses, `host.md` and `port.md` included (ruling Q6; `cut` from T514b, ruling AA2):
 
 ```
 slack = 2 × block_bytes
-F     = (16 + 32,768 + 40 + slack) + Σ over systems (step_bytes + 40 + slack)
+cut   = 48 + group_bytes + 40 + slack
+F     = cut + (16 + 32,768 + 40 + slack) + Σ over systems (step_bytes + 40 + slack)
 S     = F + group_bytes + 40 + slack
 D     = Σ over systems with inputs (inbox_inputs × step_bytes)
 P     = S + reserve_bytes,  reserve_bytes >= D  (the host refuses a smaller one at open)
@@ -4605,14 +4621,37 @@ may have waiting at once; it replaces revision 3's `floor(inbox_bytes / smallest
 full of the smallest input and came to about 13.5 GiB for the first application.
 
 The demo's figures (block 4,096, so slack 8,192; group 131,072; both systems `step_bytes` 1,024; kiosk
-`inbox_inputs` 64; tally has no inputs):
+`inbox_inputs` 64; tally has no inputs). The merged code and tests hold the first column; T514b changes them to the
+second:
 
-| Value | Computation | Bytes |
+| Value | Computation | Bytes, merged | Bytes, after T514b |
+|---|---|---|---|
+| `cut` | `48 + 131,072 + 40 + 8,192` | (none) | 139,352 |
+| `F` | `cut + (16 + 32,768 + 40 + 8,192) + 2 × (1,024 + 40 + 8,192)` | 59,528 | 198,880 |
+| `S` | `F + 131,072 + 40 + 8,192` | 198,832 | 338,184 |
+| `D` | `64 × 1,024` | 65,536 | 65,536 |
+| `P` with `reserve_bytes = D` | `S + 65,536` | 264,368 | 403,720 |
+
+The host's own test pair (`lib/rt/evhost/tests`: group `RAWFILE_MIN_GROUP_BYTES` 65,568, block 512, so slack 1,024;
+two systems of `step_bytes` 1,024; reserve 12,288) goes from `F` 38,024, `S` 104,656, `P` 116,944 to `F` 104,704
+(`cut` 66,680), `S` 171,336, `P` 183,624.
+
+`host.md` 7.3 and `port.md` 4.8 carry the club's marks and `host.md` 7.3 the host demo's (block 4,096, `group_bytes`
+the largest `step_bytes`); `D` does not change, and `F`, `S` and `P` each grow by that application's `cut`:
+
+| Value | Club (`group_bytes` 8,388,608) | Host demo (`group_bytes` 1,048,576) |
 |---|---|---|
-| `F` | `(16 + 32,768 + 40 + 8,192) + 2 × (1,024 + 40 + 8,192)` | 59,528 |
-| `S` | `F + 131,072 + 40 + 8,192` | 198,832 |
-| `D` | `64 × 1,024` | 65,536 |
-| `P` with `reserve_bytes = D` | `S + 65,536` | 264,368 |
+| `cut` | `48 + 8,388,608 + 40 + 8,192` = 8,396,888 | `48 + 1,048,576 + 40 + 8,192` = 1,056,856 |
+| `F` | 15,802,584 → 24,199,472 | 1,639,600 → 2,696,456 |
+| `S` | 24,199,424 → 32,596,312 | 2,696,408 → 3,753,264 |
+| `P` | 87,113,984 (83.1 MiB) → 95,510,872 (91.1 MiB) | 8,004,824 (7.6 MiB) → 9,061,680 (8.6 MiB) |
+
+The sentence for the host designer, for `host.md` 7.3 (the formula row of 0.2, the free-space row of 1.2 and the row
+of its section 13 that cite these figures take them too; `port.md` 4.8 and its Q1 likewise): "After T514b (ruling
+AA2) the floor holds one saved cut, `cut = 48 + group_bytes + 40 + slack` (`runtime.md` 8.7), so `F = cut + (16 +
+32,768 + 40 + 8,192) + Σ (step_bytes + 40 + 8,192)`: for the club `cut` is 8,396,888 and `F` 24,199,472, `S`
+32,596,312, `P` 95,510,872 (91.1 MiB); for the demo `cut` is 1,056,856 and `F` 2,696,456, `S` 3,753,264, `P`
+9,061,680 (8.6 MiB); `D` is unchanged."
 
 Revision 3's figures were the same `F` and `S`, a drain bound of 349,184 and `P` 548,016; revision 2's floor was
 18,576 bytes and applied to pushes only (R2-6).
@@ -4976,20 +5015,20 @@ All in `apps/demo/exit/` (task T529), on `lib/sim/simfs` with `simclock` as the 
 sanitizers, with `check_states` set (except `demo_perf` and `demo_bench`, which measure production). Hosts, replays,
 tables, areas and simfs storage are `static`. The fake lock is a process-local object in the test source.
 
-The scenario: 64 asks. A fixed prefix of 16 reaches every outcome: requests 0 to 5 add 900 to counter 3 (the
-sixth passes 5,000: outcome 2, full); request 6 has counter 0 and request 7 amount 1,500 (outcome 4, rejected);
-requests 8 and 9 name counters 66 and 70 (outcome 3, unknown); requests 0, 1 and 2 are asked again (outcome 5,
-duplicate); requests 10 to 12 are ordinary. 48 more come from a seeded `simrng` (seed 11): requests 13 to 60,
-counters 1 to 70, amounts −900 to 900, labels of 0 to 32 bytes. Group 128 KiB, window 72 KiB, block 4 KiB,
-`group_steps` 8, `refusal_limit` 8, kiosk `inbox_inputs` 64, `reserve_bytes` the drain bound 65,536 (section 8.7:
-`S` 198,832, `P` 264,368), file value from `simrng` seed 5. The harness is the driver: it pushes all 64 asks, in
-request order, before its first `evhost_run`, then runs the host until idle, advances the clock 1 ms per run call,
-and records every delivered outlet with its `again` flag (R3-6). It also stands in
-for an effect driver: it treats each `desk.answer` it receives as an effect request, counts an effect for it when
-`again` is false, and when `again` is true counts nothing and records an unknown outcome instead (ruling J10). Each
-ask is identified by the `seq` of its `desk.ask` record; an answer is matched to its ask by following `cause` back
-through the step to that record (the answer's `cause` is either the `desk.ask` itself or a RECEIVED `counts.added`
-or `counts.refused`, whose origin's `cause` chain leads to the `counts.add` that the ask's step emitted). No test
+The scenario: 64 asks. A fixed prefix of 16 reaches every outcome: requests 0 to 5 add 900 to counter 3 (the sixth
+passes 5,000: outcome 2, full); request 6 has counter 0 and request 7 amount 1,500 (outcome 4, rejected); requests 8
+and 9 name counters 66 and 70 (outcome 3, unknown); requests 0, 1 and 2 are asked again (outcome 5, duplicate);
+requests 10 to 12 are ordinary. 48 more come from a seeded `simrng` (seed 11): requests 13 to 60, counters 1 to 70,
+amounts −900 to 900, labels of 0 to 32 bytes. Group 128 KiB, window 72 KiB, block 4 KiB, `group_steps` 8,
+`refusal_limit` 8, kiosk `inbox_inputs` 64, `reserve_bytes` the drain bound 65,536 (section 8.7: `S` 198,832, `P`
+264,368; after T514b `S` 338,184, `P` 403,720), file value from `simrng` seed 5. The harness is the driver: it
+pushes all 64 asks, in request order, before its first `evhost_run`, then runs the host until idle, advances the
+clock 1 ms per run call, and records every delivered outlet with its `again` flag (R3-6). It also stands in for an
+effect driver: it treats each `desk.answer` it receives as an effect request, counts an effect for it when `again`
+is false, and when `again` is true counts nothing and records an unknown outcome instead (ruling J10). Each ask is
+identified by the `seq` of its `desk.ask` record; an answer is matched to its ask by following `cause` back through
+the step to that record (the answer's `cause` is either the `desk.ask` itself or a RECEIVED `counts.added` or
+`counts.refused`, whose origin's `cause` chain leads to the `counts.add` that the ask's step emitted). No test
 compares the `time_us` of two different records except to require equality inside one step or across a route
 (decision 10).
 
@@ -5139,9 +5178,9 @@ reports of `evcat`, `evhost` and `evreplay` have `result` instead of `rc`.
 | restarts | every open appends an OPEN group and a start group; the host is open (pushes and accessors work) from the OPEN group on, before redelivery | a supervisor backs off after `EVHOST_OUTLET` or `EVHOST_REFUSALS` |
 | host calls | `evhost_memory_bytes`, `evhost_open`, `evhost_push`, `evhost_run`, `evhost_close`, `evhost_is_open`, `evhost_starts`, `evhost_next_seq`, `evhost_synced_end`, `evhost_selector`, `evhost_state` | `evhost_run` builds one group; `EVHOST_IDLE` when nothing ran; `EVHOST_LOW_SPACE` when work is ready but free space is below the step mark `S` (the host stays open; retry later); `EVHOST_DAMAGED` when a record of the group was changed after its seal (nothing written, the host closes); plus `evhost_set_blobs`; after T519d, `evhost_space_read(const evhost *, evhost_space *)` with `evhost_space {uint64_t free_bytes; uint64_t step_mark; uint64_t push_mark;}`: the last reading and the marks `S` and `P`, no port read, false with zeroes on a host that is not open; with nothing ready `evhost_run` is `EVHOST_IDLE` whatever the space, so pushes are refused for space exactly when `free_bytes < push_mark` (§3.10 "The space figures") |
 | configuration | `evhost_config` (§3.10): files, file name (at most 55 bytes), `ports_lock_t` lock and key, wall clock, `ports_random_t` (the file value at creation), outlet, guard, plan tables, memory, scratch, group bytes, window bytes, block bytes, group steps, refusal limit, push reserve, `check_states` | a `ports_lock_t` adapter for `lib/io` is host.md's to write; `reserve_bytes` at least the drain bound `D` (§3.10, §8.7) |
-| inbox | `ev_system.inbox_bytes` and `ev_system.inbox_inputs` (the most inputs queued at once, 1 to 65,536 for a system with inputs) | free-space marks: `F = (16 + 32,768 + 40 + slack) + Σ (step_bytes + 40 + slack)`, `S = F + group_bytes + 40 + slack`, `D = Σ inbox_inputs × step_bytes`, `P = S + reserve_bytes` with `reserve_bytes >= D`, `slack = 2 × block_bytes` (ruling Q6); host.md and port.md state their figures with this formula |
+| inbox | `ev_system.inbox_bytes` and `ev_system.inbox_inputs` (the most inputs queued at once, 1 to 65,536 for a system with inputs) | free-space marks: `F = (16 + 32,768 + 40 + slack) + Σ (step_bytes + 40 + slack)`, after T514b `cut +` that with `cut = 48 + group_bytes + 40 + slack` (ruling AA2, 8.7), `S = F + group_bytes + 40 + slack`, `D = Σ inbox_inputs × step_bytes`, `P = S + reserve_bytes` with `reserve_bytes >= D`, `slack = 2 × block_bytes` (ruling Q6); host.md and port.md state their figures with this formula |
 | poison | `<file>.poisoned` next to the file after a failed sync and a failed truncate; every writable open is `EVHOST_POISONED` until the host binary's operator command calls `rawfile_unpoison` | the command's rule: only after a reboot or an `evreplay_run` that returned `EVREPLAY_SAME`; the file name is at most 55 bytes |
-| cuts and the side file | after T514b: **the runtime never destroys a byte of an event file it did not write in the current open.** A torn tail is cut only after it is saved whole and synced in `<file>.cut` (§8.4b, format there); a file with no verifying COMMIT and more than 32,824 bytes after its header is refused (`EVHOST_CORRUPT`), not cut | a side file that cannot be written (I/O, no space, above 64 cuts' worth) fails the open closed: `EVHOST_UNSAVED`, nothing cut; the operator reads, keeps and removes `<file>.cut`, the runtime never does; the root prints a line for each cut and for `EVHOST_UNSAVED` (§8.4b) |
+| cuts and the side file | after T514b: **the runtime never destroys a byte of an event file it did not write in the current open.** A torn tail is cut only after it is saved whole and synced in `<file>.cut` (§8.4b, format there); a file with no verifying COMMIT and more than 32,824 bytes after its header is refused (`EVHOST_CORRUPT`), not cut | a side file that cannot be written (I/O, no space, above 64 cuts' worth) fails the open closed: `EVHOST_UNSAVED`, nothing cut; the floor `F` holds one saved cut (8.7, ruling AA2), so a disk the host itself filled to its marks never makes a save fail; the operator reads, keeps and removes `<file>.cut`, the runtime never does; the root prints a line for each cut and for `EVHOST_UNSAVED` (§8.4b) |
 | input order | §9.1 table: round robin over systems; a system with both ready alternates link and inbox, starting with the inbox after open (ruling M7) | nothing more may be assumed; a port step "copied before the next tick" is no longer guaranteed when routed records are pending |
 | imports | a host never opens a file with a begun IMPORT mark and no ended mark (`EVHOST_LINKS`); nothing of an imported range is redelivered or routed | §10.3 |
 | ticks | a clock tick is an ordinary driver input of the systems that declare it (ruling G10) | stored like every input |
@@ -5224,8 +5263,8 @@ accepts it). "Opus" marks the stronger model; the reason is given where ruling H
 | T528 (merged) | `apps/demo/app/` | T526, T527 | `demo_wiring_test` as 4.5 says | 4.5 | Sonnet |
 | T529 (merged) | `apps/demo/exit/` | T519b, T520, T525b, T528 (not T518b or T519c) | section 11, every test, split into the targets of its time-limit table, with the `tear_port` wrapper; `demo_perf`; `demo_bench` | section 11 passes with every target under 10 s in both modes, the times recorded; the bench runs on a scratch directory | Opus |
 | T529b (merged) | `apps/demo/exit/` | T529, T518b, T519c | the widening of section 11 "As merged": removed routes, two crashes, reopen and redelivery deaths, damage and reseals, inbox damage | section 11 passes with its 67 targets | Opus |
-| T514b | `lib/rt/rawfile/` (header, the cut in `src/rawfile_walk.c`, tests, README), `lib/rt/evhost/` (header, the open's mapping and report, tests, README), `apps/demo/exit/` (the one changed expectation of `resealed_header_answers_as_section_8_states`) | T519d, T529b (merged); a ruling on 8.4b | rawfile: `torn_tail_is_saved_before_the_cut` (the side record byte for byte against 8.4b's table, both CRCs), `a_second_cut_appends_a_second_record`, `crash_at_every_step_of_a_cut_keeps_every_byte` (`DIE` k at every `simfs` step of steps 3 to 5; after revive every cut byte is in the event file or a whole side record, and the reopen ends clean), `torn_side_record_is_followed_by_a_whole_one` (`TORN_APPEND` on the head and on the bytes), `side_file_that_cannot_be_written_fails_closed` (`E_IO` and `E_NO_SPACE` on each append, the size probe failing: `RAWFILE_UNSAVED`, the event file unchanged, guard not poisoned), `side_file_at_its_limit_fails_closed` (at the limit and one byte under), `read_only_open_writes_no_side_file`, `a_clean_file_writes_no_side_file`, `no_commit_and_more_than_a_first_group_is_corrupt` (32,825 bytes after the header: `RAWFILE_CORRUPT`, read-only too), `a_torn_first_group_is_cut_and_saved` (32,824 bytes), `a_failed_truncate_after_the_save_poisons_as_before`, `side_record_vector` (pinned bytes of one record); evhost: `open_reports_the_saved_cut`, `open_fails_unsaved_and_releases_the_lock`, `replay_never_reads_the_side_file` (the side file absent, present and full of garbage: the same report); exit: the resealed header with another file value is `EVHOST_CORRUPT`, replay `EVREPLAY_CORRUPT`, the file unchanged | 8.4b holds; the headers of 3.4 and 3.10 equal their blocks with the 8.4b diffs applied; every merged test passes, the one exit case changed as stated | Opus: the cut is the runtime's one destructive act |
-| T521d | `lib/rt/evtest/` (header, `src/evtest_open.c` and the reset path, tests, README) | T521c (merged) | the tests under "The system number, T521d" in 3.12 | `ev_view_system` in the bench equals `system_number`; the routed-input equivalence holds for system 2; every merged test unchanged | Sonnet |
+| T514b | `lib/rt/rawfile/`: `rawfile.h`, `src/rawfile_walk.c` (the cut), tests, `README.md`. `lib/rt/evhost/`: `evhost.h`, `src/evhost_open.c` (the mapping to `EVHOST_UNSAVED`, `saved`, `saved_at`), `src/evhost_memory.c` (`evhost_marks`: the `cut` term of 8.7), `README.md` (the result table, the `F` row and the demo's figures), and the tests whose pinned figures change: `tests/evhost_space_test.c` (`PAIR_FLOOR` 104,704, `PAIR_STEP_MARK` 171,336, `PAIR_PUSH_MARK` 183,624, `DEMO_FLOOR` 198,880, `DEMO_STEP_MARK` 338,184, `DEMO_PUSH_MARK` 403,720), `tests/evhost_push_test.c` and `tests/evhost_limit_test.c` (the same `PAIR_` figures), `tests/evhost_space_read_test.c` (`DEMO_STEP_MARK`, `DEMO_PUSH_MARK`, and the `cut` term in its own `floor_of`). `apps/demo/exit/`: `tests/exit.h` (`EXIT_STEP_MARK` 338,184, `EXIT_PUSH_MARK` 403,720), the one changed expectation of `resealed_header_answers_as_section_8_states`, `README.md`. Checked and unchanged: `apps/demo/exit/tests/free_space_test.c` (its marks come from `exit.h`; its large limit, 1 MiB, is above the new `P`), `full_disk_test.c` (its 512 KiB limit is above the new `P`, and its failure is a failed append cut back by 8.6, not a cut), `lib/drv/loop` (tests leave 100 bytes, below every mark; the README gives no figure), `lib/rt/evtest/README.md` and the exit README's bench tables (no mark) | T519d, T529b (merged); rulings AA1 and AA2 (given); nothing of the runtime is in flight | The design is 8.4b: the side file `<file>.cut` and its record (48-byte head: `rawcut01`, crc, 0, offset, length, file size, header CRC, `group_max`; then the bytes), the order of a cut (1 size probe and limit, 2 read `[C, end)`, 3 append the head, 4 append the bytes, 5 truncate) with the table of what a crash at each point leaves, `RAWFILE_UNSAVED` for a failure of steps 1 to 4, the refusal of a commitless file longer than `RAWFILE_FIRST_GROUP_MAX`, the caller's fields and the root's two lines, and the two header diffs (`rawfile.h`, `evhost.h`); and 8.7, the `cut` term. Tests, rawfile: `torn_tail_is_saved_before_the_cut` (the side record byte for byte against 8.4b's table, both CRCs), `a_second_cut_appends_a_second_record`, `crash_at_every_step_of_a_cut_keeps_every_byte` (`DIE` k at every `simfs` step of steps 3 to 5; after revive every cut byte is in the event file or a whole side record, and the reopen ends clean), `torn_side_record_is_followed_by_a_whole_one` (`TORN_APPEND` on the head and on the bytes), `side_file_that_cannot_be_written_fails_closed` (`E_IO` and `E_NO_SPACE` on each append, the size probe failing: `RAWFILE_UNSAVED`, the event file unchanged, guard not poisoned), `side_file_at_its_limit_fails_closed` (at the limit and one byte under), `read_only_open_writes_no_side_file`, `a_clean_file_writes_no_side_file`, `no_commit_and_more_than_a_first_group_is_corrupt` (32,825 bytes after the header: `RAWFILE_CORRUPT`, read-only too), `a_torn_first_group_is_cut_and_saved` (32,824 bytes), `a_failed_truncate_after_the_save_poisons_as_before`, `side_record_vector` (pinned bytes of one record). evhost: `open_reports_the_saved_cut`, `open_fails_unsaved_and_releases_the_lock`, `replay_never_reads_the_side_file` (the side file absent, present and full of garbage: the same report), `the_floor_leaves_room_for_one_saved_cut` (the simulated disk's limit set so that the host's own writes leave exactly `F` free after the records of a group of `group_bytes`, a crash at that group's COMMIT append, revive, reopen under the same limit: `EVHOST_OK`, `report.saved`, the side record whole, the OPEN and start groups written), `a_disk_filled_by_others_gives_unsaved` (a torn group, then a limit that leaves no room at all: `EVHOST_UNSAVED`, the event file and side file unchanged, the lock released; a later open with room: `EVHOST_OK` and the cut saved), the space tests with the figures above. exit: the resealed header with another file value is `EVHOST_CORRUPT`, replay `EVREPLAY_CORRUPT`, the file unchanged; every other exit test unchanged with the new marks | 8.4b and the `cut` term of 8.7 hold; the headers of 3.4 and 3.10 equal their blocks with the 8.4b diffs applied; every merged test passes, those listed with their new figures and the one exit case changed as stated | Opus: the cut is the runtime's one destructive act |
+| T521d | `lib/rt/evtest/`: `evtest.h` (the diff of 3.12), `src/evtest_open.c` (the check of `system_number` and its write into every instance view after `evplan_build`), `src/evtest_kit.c` and `src/evtest_journal.c` (a reset and a refold keep it), `README.md` (the "system number" difference from a host is gone), tests: a new `tests/evtest_system_number_test.c` and `tests/evtest_kit_host_test.c` with `tests/rest_host.c` (the two comparisons with a real host) | T521c (merged); ruling AA3 (given); nothing of the runtime is in flight | 3.12 "The system number, T521d": `default_system_number_is_one`, `a_bench_of_system_three_sees_three`, `a_kit_of_system_two_sees_two_after_a_refold`, `system_number_past_the_cap_is_arg`, `roll_as_the_second_system_announces_two_as_the_host_does`, `a_routed_input_steps_as_the_host_steps_it_in_system_two` | `ev_view_system` in the bench equals `system_number` (1 when it is 0); the routed-input equivalence holds for system 2 against a real host; every merged test unchanged | Sonnet |
 
 The header changes of T518b, T519c, T519d, T520b and T521c are merged and in their blocks in section 3. T514b's
 are in 8.4b and T521d's in 3.12, each as an additive diff.
@@ -5235,8 +5274,8 @@ included, and it passes. The follow-ups, in order:
 
 | Task | Waits for |
 |---|---|
-| T514b (8.4b: a cut never destroys bytes) | a ruling on 8.4b; nothing else. It changes one expectation of the exit check, which is run again after it |
-| T521d (the bench's system number) | nothing; it may run beside T514b, since they share no path |
+| T514b (8.4b and the `cut` of 8.7: a cut never destroys bytes) | nothing (rulings AA1 and AA2 given). It changes one expectation of the exit check and the pinned marks listed in its row; the exit check is run again after it |
+| T521d (the bench's system number) | nothing (ruling AA3 given); it may run beside T514b, since they share no path |
 
 What moved in revision 5: T515a gains finding 16 and the cap fixtures, T515b's findings become 17 to 22, and T522b
 takes the check-script changes, since T522 has merged. After the reviews of T516 and T517, T516b adds `initial` to
@@ -5306,14 +5345,9 @@ word, and the text holds the closest working design.
 8. **The damaged last COMMIT (8.4)** needs a file-format change (a second copy of the COMMIT, or a committed-up-to
    mark elsewhere). *Recommendation:* a separate design item before any real data is written in the format; not
    in phase 1.
-9. **A cut never destroys bytes (8.4b, T514b).** The side file, its order of writes, the refusal of a long file
-   with no verifying COMMIT, and `RAWFILE_UNSAVED`/`EVHOST_UNSAVED`. *Recommendation:* accept, then run T514b.
-10. **The side file on a full disk (8.4b).** As designed, a cut that cannot be saved fails the open with
-   `EVHOST_UNSAVED` and the host does not start until the operator frees space; raising the free-space mark `F` by
-   one group's worth would let a saved cut fit in the space the host already keeps, at the cost of that much disk on
-   every host. *Recommendation:* keep the marks; a cut is rare and the operator's attention is what the rule asks for.
-11. **The bench's system number (3.12, T521d).** An additive member of `evtest_config`, 0 meaning system 1.
-   *Recommendation:* accept.
+9. **A cut never destroys bytes (8.4b, T514b)**, 10. **the side file on a full disk** and 11. **the bench's system
+   number (T521d)**: settled by rulings AA1 to AA3. On a full disk both hold: `EVHOST_UNSAVED` when the side file
+   cannot be written, and a floor `F` that holds one saved cut (8.7).
 
 ## 15. Changes in this revision
 
@@ -5337,7 +5371,8 @@ T6; it changes no merged header block. The eighth follows the merges of T518b, T
 W: 3.9 and 3.12 become the merged headers, and T520b and T521c propose additive changes. The ninth adds the
 space figures (ruling W6). The tenth follows the merges of T519c, T519d, T520b, T521c, T529 and T529b: it changes
 no merged header block, and proposes two additive tasks, T514b (8.4b, a cut never destroys bytes) and T521d (the
-bench's system number). Finding numbers in the
+bench's system number). The eleventh follows rulings AA1 to AA3: 8.4b accepted, the floor `F` raised by one
+saved cut (8.7), T514b and T521d made complete. Finding numbers in the
 tables of revisions 2 to 4 below are those of their revision; a finding numbered 16 or above there is one higher
 now.
 
@@ -5411,6 +5446,8 @@ Nothing else in 7.3 or 7.4 changes. `module-name-clash` and the caps are C findi
 | Sixth edit: the author's rules | 4.8 item 8: rulings T1, T3, T4 (and T2) as a checklist with the test names |
 | Sixth edit: wiring of each system alone | 4.4 table (tally strict: finding 22 for `COUNTS_REFUSED`; kiosk strict: finding 8 for `KIOSK_FOREIGN_COUNTS_ADD`; both pass in bench mode); 4.5 `demo_wiring_test` results, finding 21 with its place |
 | Sixth edit: the bench | 3.12b proposed, T521b in 13; 3.12 unchanged |
+| Eleventh edit: the full disk (ruling AA2) | 8.7 "One saved cut in the floor", the formula with `cut`, the demo's figures merged and after T514b, the test pair's, the club's and the host demo's, the sentence for `host.md` 7.3; 8.4b "A full disk"; 3.10 `F` row; 11 the exit check's marks; 12.1 "inbox"; T514b's paths, figures and two tests |
+| Eleventh edit: rulings AA1 and AA3 | 8.4b heading; T514b and T521d rows complete (paths by file, dependencies, every test by name); what remains of phase 1; 14 items 9 to 11 settled |
 | Tenth edit: a cut never destroys bytes | 8.4 table (the long commitless file refused; the torn row saved first), known limits; 8.4b new (the rule, the side file `<file>.cut`, the record format, the order and crash points, `RAWFILE_UNSAVED`, the limit, the refusal, what the caller and root see, the header diffs of `rawfile.h` and `evhost.h`); 12.1 "cuts and the side file"; 12.2 "event files"; T514b in 13; 14 items 9 and 10 |
 | Tenth edit: the exit check as merged (T529, T529b) | 11 `removed_route_still_replays` (the nearest valid variant; the literal one fails the wiring check, pinned by its own test), "As merged", "What it does not cover"; 10.2 "What only replay catches" (a resealed RECEIVED payload, `cause` or `time_us` is accepted by the host) |
 | Tenth edit: the bench's system number | 3.12 the T521d diff and its tests; T521d in 13; 14 item 11 |
