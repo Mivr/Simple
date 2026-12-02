@@ -1,0 +1,76 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "blobs",
+    srcs = [
+        "src/blobs_answer.c",
+        "src/blobs_names.c",
+        "src/blobs_parts.c",
+        "src/blobs_store.c",
+        "src/blobs_window.c",
+    ],
+    headers = [
+        "blobs.h",
+        "src/blobs_internal.h",
+    ],
+    deps = [
+        "//lib/base/core:core",
+        "gate//third_party/mbedtls:mbedtls",
+    ],
+    exported_deps = [
+        "//lib/base/ports:ports",
+        "//lib/drv/loop:loop",
+        "//lib/mod/io/catalog:catalog",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "blobs_kit",
+    srcs = [
+        "tests/crash_kit.c",
+        "tests/fixture_app.c",
+        "tests/fixture_files.c",
+        "tests/fixture_host.c",
+    ],
+    headers = [
+        "tests/crash_kit.h",
+        "tests/fixture.h",
+    ],
+    deps = [
+        "gate//third_party/mbedtls:mbedtls",
+        "//lib/sim/simrng:simrng",
+    ],
+    exported_deps = [
+        ":blobs",
+        "//lib/mod/io/catalog:catalog",
+        "//lib/rt/evhost:evhost",
+        "//lib/sim/simclock:simclock",
+        "//lib/sim/simfs:simfs",
+    ],
+)
+
+_DEPS = [
+    ":blobs",
+    ":blobs_kit",
+]
+
+c_test(name = "blobs_parts_test", srcs = ["tests/blobs_parts_test.c"], deps = _DEPS)
+
+c_test(name = "blobs_limits_test", srcs = ["tests/blobs_limits_test.c"], deps = _DEPS)
+
+c_test(name = "blobs_put_test", srcs = ["tests/blobs_put_test.c"], deps = _DEPS)
+
+c_test(name = "blobs_init_test", srcs = ["tests/blobs_init_test.c"], deps = _DEPS)
+
+c_test(name = "blobs_window_test", srcs = ["tests/blobs_window_test.c"], deps = _DEPS)
+
+c_test(name = "blobs_disk_test", srcs = ["tests/blobs_disk_test.c"], deps = _DEPS)
+
+c_test(name = "blobs_again_test", srcs = ["tests/blobs_again_test.c"], deps = _DEPS)
+
+c_test(name = "blobs_crash_test", srcs = ["tests/blobs_crash_test.c"], deps = _DEPS)
+
+c_test(name = "blobs_tear_test", srcs = ["tests/blobs_tear_test.c"], deps = _DEPS)
+
+c_fuzz(name = "blobs_fuzz", srcs = ["tests/blobs_fuzz.c"], deps = _DEPS)
