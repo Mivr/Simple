@@ -119,37 +119,40 @@ rules):
   number outside its rule, or a value matching a secret. A refused or absent field has no value.
 
 A plain value matches a secret when, after decoding its escapes, the whole value or the returned (cut) text equals the
-secret, or the returned text contains a secret at least the echo minimum long (8 bytes; 10 for hex digits; 12 for
-decimal digits). The value is compared with every string or number seen on a secret path, also when the secret rule
-failed (for example twice or with a space), and every plain field is refused when a secret path appears more than
-twice.
+secret, or **the returned text shares a run of bytes with the secret** (ruling X1, T538e): any run of consecutive bytes
+that occurs in both and is at least the echo minimum of its own class long. The class is that of the run, not of the
+whole text or secret:
 
-The same comparison also runs the other way (T538d): a returned text that, after decoding its escapes, is at least the
-echo minimum long (8 bytes; 10 when every byte is a hex digit; 12 when every byte is a decimal digit, judged on the
-text itself) and occurs anywhere inside a value seen on a secret path is a **piece of a secret** and is refused. So a
-plain field is refused when a secret occurs inside it, and when it occurs inside a secret. The comparison is byte
-exact (no case folding). The secrets compared are the values seen on this answer's secret paths, as above; this
-module never sees configured secrets or values captured from earlier answers (the HTTPS driver's echo check searches
-each answer for those, whole). A number is judged by its digits as written: a `PLAIN_NUMBER` is at most 4,294,967,295,
-10 digits, so only a string padded with zeros to 12 or more digits can be a piece. The whole body is read before any
-field is judged, so the order of the secret and plain fields in the body does not matter.
+| Run made of | Shortest run refused |
+|---|---|
+| decimal digits only | 12 (`CRED_ECHO_DIGITS_MIN`) |
+| hex digits only (`0-9 a-f A-F`), not all decimal | 10 (`CRED_ECHO_HEX_MIN`) |
+| any other bytes | 8 (`CRED_ECHO_MIN`) |
 
-What the checks leave, by design:
+So a run of 8 bytes that holds one byte outside the hex digits is enough; a run of 11 digits is not. This one rule
+covers a plain text that holds a whole secret, a plain text that is a piece of a secret, and a plain text that holds
+part of a secret beside other bytes (`bad token FakeTok3n-not-real`). The comparison is byte exact (no case folding).
+A secret shorter than its own minimum is not searched (host design 4.3, "Short secrets"): no run inside it can reach the
+minimum of its class, so the rule gives the same answer either way; a plain value equal to it is still refused.
 
-- **A piece shorter than the minimum** is returned: at those lengths it matches by chance.
-- **A secret shorter than the minimum** is not searched for inside a plain value, and its pieces are returned (host
-  design 4.3, "Short secrets"); a plain value equal to it is still refused.
+The value is compared with every string or number seen on a secret path, also when the secret rule failed (for
+example twice or with a space), and every plain field is refused when a secret path appears more than twice or holds a
+value longer than `CRED_VALUE_MAX` (4,096 bytes, the longest secret any store holds; this keeps the search bounded). The
+module never sees configured secrets or values captured from earlier answers: the HTTPS driver's echo check searches
+each answer for those, whole. A number is judged by its digits as written: a `PLAIN_NUMBER` is at most 4,294,967,295,
+10 digits, so only a string padded with zeros to 12 or more digits can share a run of digits. The whole body is read
+before any field is judged, so the order of the secret and plain fields in the body does not matter.
 
-A plain text that holds part of a secret but also other bytes (`bad token FakeTok3n-not-real`) is neither inside the
-secret nor holds all of it, so it is returned.
+What the checks leave, by design: **a secret split over several fields in pieces each shorter than the minimum** (two
+plain fields of 7 bytes each, say) is returned, because no one field shares a run long enough.
 
-Cost of the reverse search: it is a Knuth-Morris-Pratt search that never copies a byte of the plain text. The
-decoded text is reached through a table of up to 256 one-byte offsets into the body, and the search keeps a
-256-byte table of border lengths; both are wiped before return. A plain text of P symbols (at most 256) against a
-value of S bytes takes at most 2(P - 1) + 2S symbol comparisons, plus one pass over the value to find its minimum.
-At the caps (4 plain fields, 4 secret rules seen twice each, secrets of 4,096 bytes) that is at most
-4 x 8 x (510 + 8,192) = 278,464 comparisons for one answer. A failed rule's value is not capped at 4,096 bytes, but
-the values seen are disjoint parts of the body, so the total stays below 4 x (2 x body + 8 x 510).
+Cost: the search walks every alignment of the decoded text against the secret once, one diagonal at a time, keeping
+the length of the current common run and of its trailing runs of hex digits and of decimal digits; a run is refused at
+the first byte where a window ending there reaches the minimum of its class. It copies no byte of the text: the decoded
+text is reached through a table of up to 256 one-byte offsets into the body, wiped before return. A text of P symbols
+against a secret of S bytes takes exactly P x S symbol comparisons. At the caps (4 plain fields of 256 bytes, 4 secret
+rules seen twice each, values of 4,096 bytes) that is at most 4 x 8 x 256 x 4,096 = 33,554,432 comparisons for one
+answer, plus one pass over each value to find its class.
 
 ## Writer
 
@@ -184,7 +187,8 @@ A codec builds a template into its emit tail with a zeroed `cred_writer` whose `
 (each output limit at and one over), `cred_zero_test` (storage zero after every path), `cred_forms_test` (every form
 above), `cred_span_test` (two secret sets differing in every byte: every differing output byte lies in a span, every
 span holds one; exact spans of each form), `cred_capture_test` (secret fields and paths), `cred_plain_test` (plain
-fields), `cred_piece_test` (a piece of a secret in a plain field, and a stack probe after a refusal) and
-`cred_writer_test`; fuzz targets `cred_fill_fuzz`, `cred_capture_fuzz` (no plain text handed out holds a captured
-secret or, at the echo minimum, lies inside one) and `cred_writer_fuzz` (writer then fill, with the same span check on
+fields), `cred_piece_test` (a piece of a secret in a plain field, and a stack probe after a refusal), `cred_run_test` (a run shared with a secret, each class at and below its minimum) and
+`cred_writer_test`; fuzz targets `cred_fill_fuzz`, `cred_capture_fuzz` (no plain text handed out equals a captured
+secret or shares a run with one at its class minimum, checked by a plain quadratic search; a quarter of the inputs splice
+a slice of the secret into the text, and for those the state must be `REFUSED` exactly when the search finds a run) and `cred_writer_fuzz` (writer then fill, with the same span check on
 two secret sets).

@@ -34,9 +34,14 @@ typedef struct {
 typedef struct {
     core_str_t text;
     uint16_t symbols;
-    uint16_t minimum;
     uint8_t offset[CRED_PLAIN_TEXT_MAX];
 } cred_piece;
+
+typedef struct {
+    uint64_t bytes;
+    uint64_t digits;
+    uint64_t hexes;
+} cred_run;
 
 cred_rc cred_rules_read(core_str_t rules, cred_ruleset *set);
 cred_key_match cred_key_compare(core_str_t body, uint64_t offset, core_str_t name);
@@ -49,7 +54,7 @@ void cred_judge_plains(core_str_t body, const cred_ruleset *set, cred_captured *
 unsigned char cred_decoded_symbol(core_str_t text, uint64_t offset, uint64_t *used);
 uint64_t cred_echo_minimum(core_str_t secret);
 bool cred_piece_read(cred_piece *piece, core_str_t returned);
-bool cred_piece_inside(const cred_piece *piece, core_str_t secret);
+bool cred_piece_shares(const cred_piece *piece, core_str_t secret);
 bool cred_holds_secret(core_str_t body, const cred_ruleset *set, core_str_t full, core_str_t returned);
 
 #endif
