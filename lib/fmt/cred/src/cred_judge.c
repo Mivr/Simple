@@ -1,6 +1,5 @@
 #include <string.h>
 
-#include "lib/base/core/parse.h"
 #include "lib/fmt/cred/src/cred_scan.h"
 
 enum {
@@ -68,64 +67,11 @@ cred_rc cred_judge_secrets(core_str_t body, const cred_ruleset *set, cred_captur
     return CRED_OK;
 }
 
-static bool decimal_symbol(char symbol) {
-    return symbol >= '0' && symbol <= '9';
-}
-
-static bool hex_symbol(char symbol) {
-    return decimal_symbol(symbol) || (symbol >= 'a' && symbol <= 'f') || (symbol >= 'A' && symbol <= 'F');
-}
-
-static bool all_of(core_str_t text, bool (*accepts)(char symbol)) {
-    for (uint64_t index = 0; index < text.len; index++) {
-        if (!accepts(text.ptr[index])) {
-            return false;
-        }
-    }
-    return true;
-}
-
-static uint64_t echo_minimum(core_str_t secret) {
-    if (all_of(secret, decimal_symbol)) {
-        return CRED_ECHO_DIGITS_MIN;
-    }
-    return all_of(secret, hex_symbol) ? CRED_ECHO_HEX_MIN : CRED_ECHO_MIN;
-}
-
-static unsigned char escaped_symbol(core_str_t text, uint64_t offset, uint64_t *used) {
-    unsigned value = 0;
-    if (text.len - offset < 2) {
-        *used = 1;
-        return 0;
-    }
-    *used = 2;
-    if (text.ptr[offset + 1] != 'u') {
-        return strchr("\"\\/", text.ptr[offset + 1]) != NULL ? (unsigned char)text.ptr[offset + 1] : 0;
-    }
-    for (uint64_t index = 2; index < ESCAPE_BYTES && offset + index < text.len; index++) {
-        int digit = core_parse_hex_nibble(text.ptr[offset + index]);
-        if (digit < 0) {
-            return 0;
-        }
-        value = value * 16 + (unsigned)digit;
-        *used = index + 1;
-    }
-    return *used == ESCAPE_BYTES && value >= FIRST_VISIBLE && value <= LAST_VISIBLE ? (unsigned char)value : 0;
-}
-
-static unsigned char decoded_symbol(core_str_t text, uint64_t offset, uint64_t *used) {
-    if (text.ptr[offset] == '\\') {
-        return escaped_symbol(text, offset, used);
-    }
-    *used = 1;
-    return (unsigned char)text.ptr[offset];
-}
-
 static bool decoded_match(core_str_t text, uint64_t offset, core_str_t secret, uint64_t *end) {
     uint64_t matched = 0;
     while (matched < secret.len && offset < text.len) {
         uint64_t used = 0;
-        if (decoded_symbol(text, offset, &used) != (unsigned char)secret.ptr[matched]) {
+        if (cred_decoded_symbol(text, offset, &used) != (unsigned char)secret.ptr[matched]) {
             return false;
         }
         offset += used;
@@ -143,7 +89,7 @@ static bool decoded_contains(core_str_t text, core_str_t secret) {
         if (decoded_match(text, offset, secret, &end)) {
             return true;
         }
-        (void)decoded_symbol(text, offset, &used);
+        (void)cred_decoded_symbol(text, offset, &used);
         offset += used;
     }
     return false;
@@ -160,25 +106,30 @@ static bool matches_secret(core_str_t full, core_str_t returned, core_str_t secr
     if (decoded_match(returned, 0, secret, &end) && end == returned.len) {
         return true;
     }
-    return secret.len >= echo_minimum(secret) && decoded_contains(returned, secret);
+    return secret.len >= cred_echo_minimum(secret) && decoded_contains(returned, secret);
 }
 
-bool cred_holds_secret(core_str_t body, const cred_ruleset *set, core_str_t full, core_str_t returned) {
-    for (uint8_t index = 0; index < set->count; index++) {
-        const cred_sighting *sighting = &set->sightings[index];
-        if (set->rules[index].kind != CRED_TAKEN) {
-            continue;
-        }
-        if (sighting->seen > CRED_SIGHTS) {
+static bool sighting_holds(core_str_t body, const cred_sighting *sighting, const cred_piece *piece, core_str_t full) {
+    for (uint8_t which = 0; which < sighting->seen; which++) {
+        core_str_t secret = cred_sight_text(body, sighting, which);
+        if (matches_secret(full, piece->text, secret) || cred_piece_inside(piece, secret)) {
             return true;
-        }
-        for (uint8_t which = 0; which < sighting->seen; which++) {
-            if (matches_secret(full, returned, cred_sight_text(body, sighting, which))) {
-                return true;
-            }
         }
     }
     return false;
+}
+
+bool cred_holds_secret(core_str_t body, const cred_ruleset *set, core_str_t full, core_str_t returned) {
+    cred_piece piece;
+    bool holds = !cred_piece_read(&piece, returned);
+    for (uint8_t index = 0; index < set->count && !holds; index++) {
+        const cred_sighting *sighting = &set->sightings[index];
+        if (set->rules[index].kind == CRED_TAKEN) {
+            holds = sighting->seen > CRED_SIGHTS || sighting_holds(body, sighting, &piece, full);
+        }
+    }
+    cred_wipe(&piece, sizeof piece);
+    return holds;
 }
 
 static bool digits_value(core_str_t text, uint64_t *value) {

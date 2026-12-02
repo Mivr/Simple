@@ -7,7 +7,7 @@
 #include "lib/fmt/cred/cred.h"
 #include "lib/fmt/cred/tests/credfx.h"
 
-enum { SECRET_NAMES = 6, PLAIN_NAMES = 6, FIRST_VISIBLE = 0x21, LAST_VISIBLE = 0x7E, HEADER = 2 };
+enum { SECRET_NAMES = 6, PLAIN_NAMES = 6, FIRST_VISIBLE = 0x21, LAST_VISIBLE = 0x7E, HEADER = 2, ESCAPE_BYTES = 6 };
 
 typedef struct {
     const char *name;
@@ -20,6 +20,7 @@ static const plain_rule g_plains[PLAIN_NAMES] = {
     {"expires_in", CRED_PLAIN_NUMBER, 86400},       {"status", CRED_PLAIN_TEXT, 8},  {"error_message", CRED_PLAIN_TEXT, 256},
     {"data.code", CRED_PLAIN_NUMBER, UINT32_MAX}, {"data.m", CRED_PLAIN_TEXT, 1}, {"b", CRED_PLAIN_TEXT, 12}};
 static credfx_template g_rules;
+static unsigned char g_decoded[CRED_PLAIN_TEXT_MAX];
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
@@ -86,7 +87,7 @@ static bool value_sound(core_str_t value, core_str_t body) {
 
 static bool all_in(core_str_t text, const char *alphabet) {
     for (size_t index = 0; index < text.len; index++) {
-        if (strchr(alphabet, text.ptr[index]) == NULL) {
+        if (text.ptr[index] == '\0' || strchr(alphabet, text.ptr[index]) == NULL) {
             return false;
         }
     }
@@ -112,6 +113,57 @@ static bool holds(core_str_t text, core_str_t secret) {
     return false;
 }
 
+static unsigned nibble(char symbol) {
+    if (symbol >= '0' && symbol <= '9') {
+        return (unsigned)(symbol - '0');
+    }
+    return (unsigned)((symbol | 0x20) - 'a' + 10) & 0x0F;
+}
+
+static unsigned char escape_value(core_str_t text, size_t offset, size_t *used) {
+    unsigned value = 0;
+    *used = text.len - offset < 2 ? 1 : 2;
+    if (*used == 1 || text.ptr[offset + 1] != 'u') {
+        return *used == 2 && text.ptr[offset + 1] != '\0' && strchr("\"\\/", text.ptr[offset + 1]) != NULL
+                   ? (unsigned char)text.ptr[offset + 1]
+                   : 0;
+    }
+    require(text.len - offset >= ESCAPE_BYTES);
+    *used = ESCAPE_BYTES;
+    for (size_t index = 2; index < ESCAPE_BYTES; index++) {
+        value = value * 16 + nibble(text.ptr[offset + index]);
+    }
+    return value >= FIRST_VISIBLE && value <= LAST_VISIBLE ? (unsigned char)value : 0;
+}
+
+static core_str_t decoded_text(core_str_t text, unsigned char *decoded) {
+    size_t count = 0;
+    size_t offset = 0;
+    while (offset < text.len) {
+        size_t used = 1;
+        require(count < CRED_PLAIN_TEXT_MAX);
+        decoded[count] = (unsigned char)text.ptr[offset];
+        if (text.ptr[offset] == '\\') {
+            decoded[count] = escape_value(text, offset, &used);
+        }
+        count++;
+        offset += used;
+    }
+    return (core_str_t){(const char *)decoded, count};
+}
+
+static bool piece_of(core_str_t piece, core_str_t secret) {
+    if (piece.len == 0 || piece.len < echo_minimum(piece)) {
+        return false;
+    }
+    for (size_t offset = 0; offset + piece.len <= secret.len; offset++) {
+        if (memcmp(secret.ptr + offset, piece.ptr, piece.len) == 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
 static void check_plain(const cred_captured *captured, uint8_t index, core_str_t body) {
     uint8_t state = captured->plain_state[index];
     core_str_t text = captured->plain_text[index];
@@ -123,9 +175,10 @@ static void check_plain(const cred_captured *captured, uint8_t index, core_str_t
     }
     require(text.len == 0 || inside(text, body));
     require(text.len <= CRED_PLAIN_TEXT_MAX);
-    bool escaped = text.len > 0 && memchr(text.ptr, '\\', text.len) != NULL;
-    for (uint8_t which = 0; which < captured->count && !escaped; which++) {
-        require(!holds(text, captured->values[which]));
+    core_str_t handed = decoded_text(text, g_decoded);
+    for (uint8_t which = 0; which < captured->count; which++) {
+        require(!holds(handed, captured->values[which]));
+        require(!piece_of(handed, captured->values[which]));
     }
 }
 
