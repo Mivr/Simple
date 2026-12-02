@@ -1,0 +1,206 @@
+load("@gate//rules:c.bzl", "c_binary", "c_library", "c_perf", "c_test")
+
+c_library(
+    name = "load",
+    srcs = ["load/demo_load.c"],
+    headers = ["load/demo_load.h"],
+    deps = ["//apps/demo/app:app"],
+    exported_deps = [
+        "//lib/rt/evdecl:evdecl",
+        "//lib/rt/evhost:evhost",
+        "//lib/sim/simrng:simrng",
+        "//systems/demo_kiosk/desk/catalog:catalog",
+    ],
+)
+
+c_library(
+    name = "variant",
+    srcs = [
+        "variant/variant_counter.c",
+        "variant/variant_systems.c",
+    ],
+    headers = ["variant/variant.h"],
+    deps = [
+        "//apps/demo/app:app",
+        "//lib/mod/roll:roll",
+        "//lib/mod/roll/catalog:catalog",
+        "//systems/demo_kiosk/desk/catalog:catalog",
+        "//systems/demo_kiosk/desk/desk:desk",
+        "//systems/demo_kiosk/foreign:foreign",
+        "//systems/demo_kiosk/system:system",
+        "//systems/demo_tally/counts/catalog:catalog",
+        "//systems/demo_tally/counts/counter:counter",
+        "//systems/demo_tally/system:system",
+    ],
+    exported_deps = ["//lib/rt/evdecl:evdecl"],
+)
+
+c_library(
+    name = "exit_kit",
+    srcs = [
+        "tests/exit_check.c",
+        "tests/exit_convert.c",
+        "tests/exit_crash.c",
+        "tests/exit_driver.c",
+        "tests/exit_links.c",
+        "tests/exit_model.c",
+        "tests/exit_replay.c",
+        "tests/exit_rig.c",
+        "tests/exit_scenario.c",
+        "tests/exit_walk.c",
+    ],
+    headers = [
+        "tests/exit.h",
+        "tests/exit_check.h",
+        "tests/exit_convert.h",
+        "tests/exit_crash.h",
+    ],
+    deps = [
+        "//lib/mod/roll/catalog:catalog",
+        "//systems/demo_tally/counts/catalog:catalog",
+    ],
+    exported_deps = [
+        ":load",
+        "//apps/demo/app:app",
+        "//lib/base/core:core",
+        "//lib/base/ports:ports",
+        "//lib/mod/roll:roll",
+        "//lib/rt/evdecl:evdecl",
+        "//lib/rt/evhost:evhost",
+        "//lib/rt/evreplay:evreplay",
+        "//lib/rt/rawfile:rawfile",
+        "//lib/sim/simclock:simclock",
+        "//lib/sim/simfs:simfs",
+        "//lib/sim/simrng:simrng",
+        "//systems/demo_kiosk/desk/catalog:catalog",
+        "//systems/demo_kiosk/desk/desk:desk",
+        "//systems/demo_tally/counts/counter:counter",
+    ],
+)
+
+c_library(
+    name = "crash_kit",
+    srcs = [],
+    headers = ["tests/crash_steps.h"],
+    exported_deps = [":exit_kit"],
+)
+
+_DEPS = [
+    ":exit_kit",
+    ":variant",
+    "//lib/mod/roll/catalog:catalog",
+    "//systems/demo_kiosk/foreign:foreign",
+]
+
+_CRASH_DEPS = [
+    ":crash_kit",
+    ":exit_kit",
+]
+
+c_test(name = "demo_run_answers_every_ask", srcs = ["tests/demo_run_test.c"], deps = _DEPS)
+
+c_test(name = "routed_steps_carry_the_origin_stamp", srcs = ["tests/routed_stamps_test.c"], deps = _DEPS)
+
+c_test(name = "answers_leave_only_after_their_commit_sync", srcs = ["tests/commit_sync_test.c"], deps = _DEPS)
+
+c_test(name = "cross_system_delivery_is_exactly_once", srcs = ["tests/exactly_once_test.c"], deps = _DEPS)
+
+c_test(name = "recovery_matches_live_state", srcs = ["tests/recovery_test.c"], deps = _DEPS)
+
+c_test(name = "sync_failure_stops_host_and_recovers", srcs = ["tests/sync_failure_test.c"], deps = _DEPS)
+
+c_test(name = "failed_truncate_refuses_reopen", srcs = ["tests/failed_truncate_test.c"], deps = _DEPS)
+
+c_test(name = "full_disk_stops_host_and_recovers", srcs = ["tests/full_disk_test.c"], deps = _DEPS)
+
+c_test(name = "free_space_marks_hold", srcs = ["tests/free_space_test.c"], deps = _DEPS)
+
+c_test(name = "link_and_inbox_alternate", srcs = ["tests/alternate_test.c"], deps = _DEPS)
+
+c_test(name = "unfinished_import_is_refused", srcs = ["tests/import_test.c"], deps = _DEPS)
+
+c_test(name = "stray_write_into_earlier_step_is_not_committed", srcs = ["tests/stray_write_test.c"], deps = _DEPS)
+
+c_test(name = "raw_write_into_handled_record_is_refused", srcs = ["tests/raw_write_test.c"], deps = _DEPS)
+
+c_test(name = "second_writer_is_refused", srcs = ["tests/second_writer_test.c"], deps = _DEPS)
+
+c_test(name = "replay_of_clean_run_is_same", srcs = ["tests/replay_same_test.c"], deps = _DEPS)
+
+c_test(name = "same_inputs_write_the_same_file", srcs = ["tests/same_inputs_test.c"], deps = _DEPS)
+
+c_test(name = "replay_finds_changed_handler", srcs = ["tests/changed_handler_test.c"], deps = _DEPS)
+
+c_test(name = "refused_step_is_stored_routed_back_and_replayed", srcs = ["tests/refused_step_test.c"], deps = _DEPS)
+
+c_test(name = "refusal_limit_stops_host", srcs = ["tests/refusal_limit_test.c"], deps = _DEPS)
+
+c_test(name = "every_start_is_announced_by_both_instances", srcs = ["tests/starts_test.c"], deps = _DEPS)
+
+c_test(name = "outlets_of_last_group_are_delivered_again", srcs = ["tests/last_group_test.c"], deps = _DEPS)
+
+c_test(name = "outlet_set_of_the_file_limits_redelivery", srcs = ["tests/outlet_set_test.c"], deps = _DEPS)
+
+c_test(name = "removed_route_still_replays", srcs = ["tests/removed_route_test.c"], deps = _DEPS)
+
+c_test(name = "converted_prefix_replays", srcs = ["tests/converted_test.c"], deps = _DEPS)
+
+c_test(name = "crash_points_1", srcs = ["tests/crash_points_1_test.c", "tests/crash_steps.c"], deps = _CRASH_DEPS)
+
+c_test(name = "crash_points_2", srcs = ["tests/crash_points_2_test.c", "tests/crash_steps.c"], deps = _CRASH_DEPS)
+
+c_test(name = "redelivery_points_1", srcs = ["tests/redelivery_points_1_test.c", "tests/crash_steps.c"], deps = _CRASH_DEPS)
+
+c_test(name = "redelivery_points_2", srcs = ["tests/redelivery_points_2_test.c", "tests/crash_steps.c"], deps = _CRASH_DEPS)
+
+c_test(name = "torn_group_1_head", srcs = ["tests/torn_group_1_head_test.c", "tests/crash_steps.c"], deps = _CRASH_DEPS)
+
+c_test(name = "torn_group_1_tail", srcs = ["tests/torn_group_1_tail_test.c", "tests/crash_steps.c"], deps = _CRASH_DEPS)
+
+c_test(name = "torn_group_2_head", srcs = ["tests/torn_group_2_head_test.c", "tests/crash_steps.c"], deps = _CRASH_DEPS)
+
+c_test(name = "torn_group_2_tail", srcs = ["tests/torn_group_2_tail_test.c", "tests/crash_steps.c"], deps = _CRASH_DEPS)
+
+c_test(name = "torn_group_3_head", srcs = ["tests/torn_group_3_head_test.c", "tests/crash_steps.c"], deps = _CRASH_DEPS)
+
+c_test(name = "torn_group_3_tail", srcs = ["tests/torn_group_3_tail_test.c", "tests/crash_steps.c"], deps = _CRASH_DEPS)
+
+c_test(name = "torn_group_4_head", srcs = ["tests/torn_group_4_head_test.c", "tests/crash_steps.c"], deps = _CRASH_DEPS)
+
+c_test(name = "torn_group_4_tail", srcs = ["tests/torn_group_4_tail_test.c", "tests/crash_steps.c"], deps = _CRASH_DEPS)
+
+c_perf(
+    name = "demo_perf",
+    module = ":load",
+    srcs = ["perf/demo_perf.c"],
+    deps = ["//apps/demo/app:app", "//lib/sim/simclock:simclock", "//lib/sim/simfs:simfs"],
+    sizes = [1000, 4000],
+    seed = 1,
+)
+
+c_library(
+    name = "bench",
+    srcs = [
+        "bench/bench_disk.c",
+        "bench/bench_probe.c",
+    ],
+    headers = ["bench/bench.h"],
+    deps = [
+        ":variant",
+        "//apps/demo/app:app",
+    ],
+    exported_deps = [
+        ":load",
+        "//lib/io/posix_clock:posix_clock",
+        "//lib/io/posix_fs:posix_fs",
+    ],
+)
+
+c_binary(
+    name = "demo_bench",
+    srcs = ["bench/demo_bench.c"],
+    deps = [
+        ":bench",
+        "//apps/demo/app:app",
+    ],
+)
