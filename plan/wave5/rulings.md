@@ -1,0 +1,196 @@
+# Wave 5: the lead's rulings on the design reviews
+
+*2026-12-02 · binding for `runtime.md`, `host.md` and `port.md`*
+
+Three reviews found that the three designs do not fit together and that the runtime is not yet safe to build
+(`review-consistency.md`, `review-runtime.md`, `review-host.md`). Each ruling below settles one or more
+findings. `C n` is finding n of the consistency review, `R n` of the runtime review, `H n` of the host review.
+A design file is revised until it contradicts no ruling. Where a ruling says "as the review proposes", the
+"Resolution" or "Change" text of that finding is the ruling.
+
+Order of revision: `runtime.md` first, then `host.md` and `port.md` against the revised runtime, then one
+more consistency pass. No implementation task starts before that pass is clean.
+
+## A. The module contract (settles C1, C2, C3, C19, C24, R1, R4, R13)
+
+1. **Strictly defined C. Events are never read or written through a typed pointer into byte storage.**
+   - A catalog entry's fixed part is at most 256 bytes. Anything longer is tail.
+   - The glue copies the fixed part into a local struct with `memcpy` and passes the handler a pointer to
+     that local. The tail is read in place as bytes (`const unsigned char *` and a length); character access
+     is defined. A tail of records is read record by record with `memcpy`.
+   - A handler emits by filling a local struct and calling a typed emit function, which reserves, copies the
+     fixed part with `memcpy`, and returns a byte pointer to the tail for the handler to fill.
+   - The runtime reads a head only after copying it into a local `ev_head`.
+   - This refines "events are read in place" of the design: the large part still is; the small fixed part is
+     copied so that behaviour does not depend on a compiler flag. The 512-byte frame limit holds.
+2. **Selector state is a typed object, declared where the system is composed.** The system declaration
+   defines one object of each state's real type and hands its address to the plan. Folds and reads then use
+   the object's own type. The runtime clears and copies states with `memset` and `memcpy` only.
+3. **Handles are real struct types** in their headers (`evplan`, `evhost`, `evreplay`, `evtest`), not byte
+   arrays cast to a private struct. Tests declare them `static` (R15).
+4. **Every buffer, window and area the runtime is given must be 8-aligned**; the runtime refuses others.
+5. **Scratch memory.** `ev_scratch(out, &bytes)` is in the contract header. A module declares
+   `scratch_bytes`; the host owns one area of the largest declared size, zeroed before every handler call.
+   Scratch is never stored and never survives the call.
+6. **Blob window.** The contract header has `ev_view_blob(view, hash, &bytes)`, returning a read-only byte
+   window or NULL when the blob is not present. Until the blob driver exists (phase 2) it always returns
+   NULL. A module may ask only for a blob named in an event it handles.
+7. **Dispatch is a table, not a `switch`.** The module descriptor has one row per handled kind: the kind,
+   the entry it must be, the least length, and a function of the common type. Each row's function is a small
+   typed thunk in the glue. The same holds for folds. No function grows with the number of kinds (C10).
+8. **Every wiring row names its entry** (a `const ev_entry *`) next to its kind, and the wiring check
+   requires that they agree (R11).
+9. **Instancing.** A generic module is written once against kinds relative to its own scope. The plan
+   relocates them per instance; the instance learns its scope base through the view. One instance per
+   subsystem that lists it. An event on a subsystem's bus reaches only that subsystem's instance.
+10. **Library catalogs.** An entry defined by a library keeps its own name and hash in every catalog that
+    lists it, and is exempt from the catalog-prefix name rule. A route may be many-to-one: one entry
+    arriving from several subsystems or systems is folded or handled as one kind in the receiver.
+11. **`rt.started`.** The runtime catalog gains `rt.started`. After every open, each system gets it as one
+    input step. Modules may handle it; handling any other runtime kind stays forbidden.
+12. **Constant selectors.** A selector may have initial content and no fold. The plan copies the content at
+    build and at every refold.
+13. **A module exports one `const ev_module` descriptor** named `<module>_module`; there is no shared
+    `handle_event` symbol. The typed handler shape is `<module>_on_<event>(view, head, event, out)`.
+14. **A nested fixed struct is allowed** in an entry and is flattened with dotted field names, hashed the
+    same way by every tool. `char` arrays are allowed as a text field type of size 1 (C12).
+15. **Sealing.** `ev_commit` only closes the reservation. When the handler returns, the step engine validates
+    and seals every record that call committed, and checks that padding and reserved bytes are zero. The test
+    bench re-parses every output (R1).
+
+## B. Catalog identity and `validate` (settles R2, R10)
+
+1. Roles are layout. The canonical text of an entry includes each field's role and the order of tail parts.
+2. `validate` is split. The layout check (lengths, tail sums, reserved bytes zero) runs everywhere, stored
+   events included. The value check (ranges) runs only on a driver input at push and on an emitted event when
+   it is sealed, never on a stored or routed record. A range may therefore be tightened without making old
+   data unreadable.
+3. Tail part and tail count fields are at most 32 bits. Each part is checked against the bytes that remain;
+   all size arithmetic is done in 64 bits. Fuzz seeds cover the wrap cases.
+
+## C. The raw event file (settles R3, R5, R6, R7, R16, R18, R19, R20, R22, C18)
+
+1. **The COMMIT record is written with its own sync.** A group's records are appended and synced first; then
+   the COMMIT record is appended and synced. A valid COMMIT therefore proves its group was durable.
+   - No valid COMMIT after the last good group: the tail was never acknowledged and is cut.
+   - A valid COMMIT whose group is damaged: the file is corrupt and the host refuses to start.
+   - The cost is a second sync per group. It is measured in the phase 1 exit check and recorded.
+2. **Clean end** means the position equals the file size and equals the end of the last committed group. A
+   COMMIT whose byte count, record count or group number does not match is an invalid record.
+3. **Outlets are delivered at least once.** At open, after its OPEN group, the host delivers again every
+   outlet of the last committed step group. Consumers drop duplicates by system and sequence number.
+   `deliver` returns `bool`; false stops the host, it never drops.
+4. **A failed write or sync is fail-stop for the process.** The file object remembers the synced end, truncates
+   back to it through the port, and if that fails refuses every reopen in this process.
+5. **One writer.** The host takes a lock file through `ports_lock_t` before opening and holds it; without it
+   the open fails.
+6. A group is never filled past the smaller of the configured group size and the file's own. Any commit
+   result other than success closes the host. A step budget above the file's group size is refused at open.
+7. A reserve of free space is configured; below it, pushes are refused as full, so that a restart always has
+   room for its OPEN group.
+8. The used part of the group area is zeroed when it is reset.
+9. Every reader of the file, the lake writer included, reads committed groups only, through `rawfile`.
+10. The minor points of R19, R20 and R22 are adopted as the review proposes. "Unknown time" is `INT64_MIN`.
+
+## D. Events across systems (settles R8, R9, R17, C15 delivery order)
+
+1. Verification replay, and a check test, walk the file with a model cursor per target system and require
+   exactly-once delivery as R8 proposes.
+2. Each target's link position is stored in the OPEN record. A route that is new to a file starts at the end
+   of the file unless it is declared as a backfill route.
+3. The static step bound covers every input kind and every kind a route delivers into the system.
+4. `runtime.md` states the order in which a host takes inputs: which system next, and inbox against link
+   cursor. The order is deterministic and is part of the replay contract, as are module order and selector
+   order within a system (R21).
+5. A ported design may not rely on a particular order between two systems beyond what `runtime.md` states.
+
+## E. Refusals (settles R12)
+
+1. `rt.step_refused` is an outlet of every system and carries its `cause`. For a routed input the refusal is
+   also routed back to the origin system.
+2. The system is refolded before anything is delivered.
+3. A refusal is a defect in a module, not a normal path. The refold reads the file from the start. The host
+   counts refusals and stops itself at a configured count per run. The cost of one refold is measured in the
+   phase 1 exit check. Snapshots would bound it; they are not in this wave.
+
+## F. State shared inside a system (settles C5, C20; `gate-events.md` section 8 question 2)
+
+1. **A system may have system-scope selectors.** Such a selector folds external events only, is readable by
+   every subsystem of the system, and is not a subsystem. The design already names system state next to
+   subsystem state (architecture, section 5).
+2. A module still reads no selector of another subsystem. What another subsystem publishes, it publishes as
+   external events; a system-scope selector is the only shared reading of them.
+3. A copy of another system's state is a system-scope selector over that system's external events as they
+   arrive on a link. `port.md` drops the `copies` directories as subsystems.
+4. `port.md` counts the generic module instances in each subsystem's total and keeps every subsystem at or
+   under 20 modules and every system at 5 subsystems.
+
+## G. Host and port: one model (settles C4, C6, C7, C9 in part, C11, C13, C14, C15, C16, C21, C22)
+
+1. **Driver to core.** The runtime's interface stands: inputs are named by system and kind; a push returns
+   no sequence number. A connection is identified by a value the socket driver makes itself (the count of
+   starts of the file, and a counter), stored in the received-request event. `runtime.md` exposes the count
+   of starts. `host.md` lists the outlets each system must declare and says what each driver does when a
+   push is refused as full.
+2. **Arguments.** The generic field tables of `host.md` check and convert arguments in one place. They are
+   extended so that each field carries the old error texts and the tables keep the old order of checks. A
+   check a table cannot express is listed by `port.md` per tool, with the text that changes.
+3. **Requests.** Front emits one envelope kind per target system, routed only to that system; each
+   subsystem's `unwrap` re-emits it as the typed request. Every chain ends in one closing `answered` event.
+4. **Families and actions** are declared by the application's Front table; tools by the subsystem that
+   answers them.
+5. **The caller conversation** is the one in `host.md`, in generic code. `port.md` drops its own.
+6. **The view sees the request.** Where a reply needs fields of the request, the subsystem copies them into
+   its `answered` event.
+7. **Module tests** may depend on modules of their own subsystem, never on another's. Views are tested with
+   the runtime's bench.
+8. **Paths.** Systems are `systems/<system>/<subsystem>/<module>`. An application's declaration, composition
+   root and binary are `apps/<application>/`. The first application is `apps/club`; the sample is `apps/demo`
+   with the systems `systems/demo_kiosk`, `systems/demo_tally` and `systems/demo_front`. Generic pure modules
+   are `lib/mod/`, drivers `lib/drv/`, edge libraries `lib/edge/`, view libraries `lib/view/`. The border
+   check knows each of these kinds.
+9. **`systems/club` is not edited** before phase 6. A new library that needs logic from it copies the logic.
+10. **The clock.** The clock driver has a periodic binding: it pushes one `clock.tick` input per second into
+    each system that declares it. Ticks are stored like every event. The conformance check that an idle server
+    appends nothing is changed to "appends nothing but ticks"; the owner reviews this.
+11. **Large outside answers** are parsed as a walk of bounded steps: a parse position in state, advanced by a
+    continuation event. There are no workers in this wave.
+12. **The first application's composition** (its four system declarations, foreign catalogs, routes, Front
+    wiring, root and binary) gets its own tasks in `port.md`.
+13. **Outlets lost in a crash** are covered by ruling C3; `host.md` says how each driver treats a duplicate.
+
+## H. Checks, tasks and numbering (settles C8, C10, C23, C30, R21, runtime questions 2 and 3)
+
+1. The lock-growth check, the row lint and the border check are Python scripts run by
+   `tools/wave5-check.sh`. Running it against the integration branch is a required step of every merge; the
+   lead runs it, not the task. They are temporary and go when the gate takes them over.
+2. In the sanitizer build the step engine checks that no handler changed any selector state.
+3. Task numbers: runtime `T510`–`T529`, host `T530`–`T569`, port phase 3 `T600`–`T609`, Venue `T610`–`T629`,
+   Front `T630`–`T639`, Money `T640`–`T669`, Outside `T670`–`T689`, phases 5 and 6 `T690`–`T699`.
+4. One task, one module. Standing exception: a task may hold one catalog directory together with its lock
+   file and lock test. Every other multi-module task is split.
+5. A parser, an access decision or a file format is a task for the stronger model.
+
+## I. Open questions answered
+
+| Question | Ruling |
+|---|---|
+| runtime 1: descriptor export | Yes (A13) |
+| runtime 2: Python checks | Yes, as H1 |
+| runtime 3: keep the sample | Yes, at the paths of G8 |
+| host 1: scratch | Yes (A5) |
+| host 2: library entries in many catalogs | Yes (A10) |
+| host 3: `call.request` on every link | No: one envelope per target system (G3) |
+| host 4: constant selectors | Yes (A12) |
+| host 5: push returns a sequence number | No (G1). Unsynced time is `INT64_MIN` |
+| host 6: blobs through the view | Yes (A6) |
+| port 1: ticks | Kept, as G10 |
+| port 2: drop `clubd import` | Left out of the new binary; listed for the owner in `decisions.md` |
+| port 3: lake writer | A small C program that prints committed records through `rawfile`, and a conversion to Parquet by an existing engine outside the server. No Parquet writer is written by hand |
+| port 4: keep `text_missing` | Yes |
+| port 5: notification order | Accepted, within D4 and D5 |
+| port 6: reads of other subsystems | As F |
+| port 7: owner runs the real conversion | Yes |
+| port 8: old code changes only for production fixes | Yes, and it binds every design (G9) |
+
+Rulings on the host review are added in section J when that review is in.
