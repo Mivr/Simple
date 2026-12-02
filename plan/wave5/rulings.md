@@ -576,3 +576,19 @@ other than `rt.step_refused` makes the root refuse to start. The changes to `drv
 (the `wall` port dropped, a field renamed, per-binding tick fields) are accepted: only the loop's tests read
 them. The runtime gains the accessor the loop needs, `evhost_space_read`, as task T519d (after T519c, same
 files); T546b runs after it.
+
+## X. Secrets in outside answers
+
+**X1. A returned plain text may share no run of secret bytes (found by T538d's implementer).** The credential
+library refused a plain value that contains a whole secret, and since T538d one that is a piece of a secret. An
+answer such as `{"tok":"<40-byte token>","error_message":"bad token <first 30 bytes of the token>"}` still handed
+30 secret bytes to the caller, because the text is neither inside the secret nor holds all of it. Ruled: a
+returned plain text is `REFUSED` when it shares with a secret of the same answer any common run of bytes at
+least the echo minimum of its class long. This one rule replaces both earlier checks. The caps (four plain
+fields of at most 256 bytes, secrets of at most 4,096) bound the cost. Task T538e, no header change. What stays
+open and is stated: a secret split over several fields in pieces shorter than the minimum.
+
+**X2. The same rule for configured and earlier captured secrets** belongs to the HTTPS driver (T550), which is
+the only place that sees them: its echo check refuses an answer field that shares such a run with any secret it
+holds for that host, not only one that contains a whole value. The host designer writes it into 4.3 and 4.11
+with the function the driver calls.
