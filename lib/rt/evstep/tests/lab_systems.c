@@ -44,6 +44,10 @@ const ev_system tight_system = {.name = "lab", .subsystems = lab_subsystems, .su
                                 .foreign = &lab_foreign_catalog, .inputs = lab_inputs, .input_count = 1,
                                 .step_bytes = TIGHT_STEP_BYTES, .inbox_bytes = 4096, .inbox_inputs = 8};
 
+const ev_system wide_system = {.name = "lab", .subsystems = lab_subsystems, .subsystem_count = 2,
+                               .foreign = &lab_foreign_catalog, .inputs = lab_inputs, .input_count = 1,
+                               .step_bytes = WIDE_STEP_BYTES, .inbox_bytes = 4096, .inbox_inputs = 8};
+
 static const ev_instance post_instances[] = {
     {.module = &desk_keep_module, .state = &keep_state.kept, .state_bytes = sizeof(desk_kept)},
 };
@@ -67,6 +71,11 @@ static const ev_route lab_routes[] = {
 
 const ev_application lab_application = {.name = "lab", .systems = lab_systems, .system_count = 2,
                                         .routes = lab_routes, .route_count = 1};
+
+static const ev_system *const wide_systems[] = {&wide_system, &post_system};
+
+const ev_application wide_application = {.name = "wide", .systems = wide_systems, .system_count = 2,
+                                         .routes = lab_routes, .route_count = 1};
 
 static const ev_system *const tight_systems[] = {&tight_system};
 

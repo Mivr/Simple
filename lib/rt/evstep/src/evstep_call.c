@@ -22,7 +22,16 @@ static evstep_rc call_checks(const evstep_engine *engine, const evstep_call_args
     if ((uint64_t)area->cap - area->used < evplan_step_bytes(engine->plan, call->system)) return EVSTEP_NO_ROOM;
     row = evplan_kind_of(engine->plan, call->system, call->head.kind);
     if (!evstep_valid(row->entry, call->payload, call->head.len, true)) return EVSTEP_INVALID;
+    if (engine->check_states && !evstep_area_clear(area)) return EVSTEP_ARG;
     return EVSTEP_DONE;
+}
+
+static void finish_call(evstep_work *work) {
+    if (work->fault.reason == EV_REFUSED_NONE && work->engine->check_states) evstep_check_rest(work);
+    if (work->fault.reason == EV_REFUSED_NONE) return;
+    evstep_zero_step(work);
+    work->records = 0;
+    work->next_seq = work->input_seq + 1u;
 }
 
 evstep_rc evstep_call(const evstep_engine *engine, const evstep_call_args *call, evstep_area *area,
@@ -33,12 +42,13 @@ evstep_rc evstep_call(const evstep_engine *engine, const evstep_call_args *call,
     checked = call_checks(engine, call, area);
     if (checked != EVSTEP_DONE) return checked;
     evstep_begin(&work, engine, area, call->system);
+    evstep_guard_open(&work, 0, call->payload, call->head.len);
     work.input_kind = call->head.kind;
     work.input_seq = call->head.seq;
     work.time_us = call->head.time_us;
     work.next_seq = call->head.seq + 1u;
     evstep_handle(&work, ref_of(engine->plan, call), &call->head, call->payload);
-    if (work.fault.reason != EV_REFUSED_NONE) evstep_zero_step(&work);
+    finish_call(&work);
     area->used = work.end;
     evstep_result_of(&work, result);
     return work.fault.reason == EV_REFUSED_NONE ? EVSTEP_DONE : EVSTEP_REFUSED;

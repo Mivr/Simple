@@ -5,6 +5,19 @@
 
 #include "lib/rt/evstep/src/evstep_internal.h"
 
+typedef struct {
+    const evplan *plan;
+    uint16_t system;
+    const ev_head *head;
+    const unsigned char *payload;
+} fold_call;
+
+typedef struct {
+    const ev_fold *fold;
+    unsigned char *state;
+    uint32_t bytes;
+} fold_target;
+
 static const ev_selector *selector_of(const evplan_instance *instance, uint16_t selector) {
     const ev_module *module = instance == NULL ? NULL : instance->module;
     uint16_t local;
@@ -19,22 +32,21 @@ static const ev_fold *fold_of(const ev_selector *selector, uint16_t row) {
     return row < selector->fold_count ? &selector->folds[row] : NULL;
 }
 
-typedef struct {
-    const evplan *plan;
-    uint16_t system;
-    const ev_head *head;
-    const unsigned char *payload;
-} fold_call;
-
-static void fold_ref(const fold_call *call, const evplan_ref *ref) {
+static bool target_of(const fold_call *call, const evplan_ref *ref, fold_target *target) {
     const evplan_instance *instance = evplan_instance_at(call->plan, call->system, ref->instance);
     const ev_selector *selector = selector_of(instance, ref->selector);
     const ev_fold *fold = fold_of(selector, ref->row);
+    if (fold == NULL || fold->fold == NULL || call->head->len < fold->least || instance->state == NULL) return false;
+    if ((uint64_t)selector->offset + selector->bytes > instance->module->state_bytes) return false;
+    *target = (fold_target){.fold = fold, .state = (unsigned char *)instance->state + selector->offset,
+                            .bytes = selector->bytes};
+    return true;
+}
+
+static void apply(const fold_call *call, const fold_target *target) {
     ev_head copy;
-    if (fold == NULL || fold->fold == NULL || call->head->len < fold->least || instance->state == NULL) return;
-    if ((uint64_t)selector->offset + selector->bytes > instance->module->state_bytes) return;
     memcpy(&copy, call->head, sizeof copy);
-    fold->fold((unsigned char *)instance->state + selector->offset, &copy, call->payload);
+    target->fold->fold(target->state, &copy, call->payload);
 }
 
 void evstep_fold(const evplan *plan, uint16_t system, const ev_head *head, const unsigned char *payload) {
@@ -45,6 +57,33 @@ void evstep_fold(const evplan *plan, uint16_t system, const ev_head *head, const
     if (row == NULL) return;
     for (uint16_t index = 0; index < row->fold_count; index++) {
         const evplan_ref *ref = evstep_ref_at(plan, row->folds, index);
-        if (ref != NULL) fold_ref(&call, ref);
+        fold_target target;
+        if (ref != NULL && target_of(&call, ref, &target)) apply(&call, &target);
+    }
+}
+
+static void checked_fold(evstep_work *work, const fold_call *call, const evplan_ref *ref, const fold_target *target) {
+    ev_refusal reason;
+    uint16_t instance = ref->instance;
+    evstep_guard_fold_before(work, target->state, target->bytes);
+    apply(call, target);
+    reason = evstep_guard_fold_after(work);
+    if (reason != EV_REFUSED_NONE && work->guard.unnamed) evstep_refuse_unnamed(work, reason);
+    if (reason != EV_REFUSED_NONE) evstep_refuse_named(work, reason, instance, call->head);
+}
+
+void evstep_fold_step(evstep_work *work, const ev_head *head, const unsigned char *payload) {
+    fold_call call = {.plan = work->plan, .system = work->system, .head = head, .payload = payload};
+    const evplan_kind *row = evplan_kind_of(work->plan, work->system, head->kind);
+    uint16_t count = row == NULL ? 0 : row->fold_count;
+    uint32_t first = row == NULL ? 0 : row->folds;
+    if (!work->engine->check_states) {
+        evstep_fold(work->plan, work->system, head, payload);
+        return;
+    }
+    for (uint16_t index = 0; index < count && work->fault.reason == EV_REFUSED_NONE; index++) {
+        const evplan_ref *ref = evstep_ref_at(work->plan, first, index);
+        fold_target target;
+        if (ref != NULL && target_of(&call, ref, &target)) checked_fold(work, &call, ref, &target);
     }
 }

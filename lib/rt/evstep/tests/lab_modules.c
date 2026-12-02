@@ -71,7 +71,7 @@ static void watch_thunk_first(const ev_view *view, const ev_head *head, const un
 
 static void watch_seen_fold(void *state, const ev_head *head, const unsigned char *payload) {
     probe_seen *seen = state;
-    (void)payload;
+    lab_fold_cheat(seen, payload);
     if (seen->count < SEEN_LOG) seen->seqs[seen->count] = head->seq;
     if (seen->count < UINT32_MAX) seen->count++;
 }
