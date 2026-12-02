@@ -341,13 +341,36 @@ static void t_find_agrees_on_good_and_damaged_stores(ctest_t *test) {
     CHECK(test, keyset_find(NULL, view("a")) == NULL && keywire_find(NULL, view("a")) == NULL);
 }
 
-static void t_find_agrees_on_a_record_whose_kid_len_is_past_128(ctest_t *test) {
+static void damage_first_record(uint8_t kid_len, uint16_t modulus_len) {
+    g_new.store.n_keys = g_old.store.n_keys = 1;
+    g_new.store.key[0].kid_len = g_old.store.key[0].kid_len = kid_len;
+    g_new.store.key[0].key.n_len = g_old.store.key[0].key.n_len = modulus_len;
+}
+
+static void t_find_agrees_on_every_in_bounds_kid_len_and_modulus_len(ctest_t *test) {
+    static const uint16_t modulus_lens[] = {0, 1, 255, 256, 511, RS256_MODULUS_MAX_BYTES};
+    size_t disagreements = 0;
+    CHECK(test, docs_agree(copied(ksfx_example())));
+    for (size_t kid_len = 0; kid_len <= KEYSET_KID_BYTES; kid_len++) {
+        for (size_t modulus = 0; modulus < sizeof modulus_lens / sizeof modulus_lens[0]; modulus++) {
+            damage_first_record((uint8_t)kid_len, modulus_lens[modulus]);
+            disagreements += finds_agree((core_str_t){g_new.store.key[0].kid, kid_len}) ? 0 : 1;
+        }
+    }
+    CHECK_EQ_U64(test, disagreements, 0);
+}
+
+static void t_keyset_never_finds_a_record_whose_kid_len_is_past_128(ctest_t *test) {
     core_str_t long_kid = {g_new.store.key[0].kid, DAMAGED_KID_LEN};
     CHECK(test, docs_agree(copied(ksfx_example())));
-    g_new.store.n_keys = g_old.store.n_keys = 1;
-    g_new.store.key[0].kid_len = g_old.store.key[0].kid_len = DAMAGED_KID_LEN;
-    CHECK(test, finds_agree(long_kid));
-    CHECK(test, keyset_find(&g_new.store, long_kid) == &g_new.store.key[0].key);
+    damage_first_record(DAMAGED_KID_LEN, g_new.store.key[0].key.n_len);
+    CHECK(test, keyset_find(&g_new.store, long_kid) == NULL);
+}
+
+static void t_keyset_never_finds_a_record_whose_modulus_len_is_past_512(ctest_t *test) {
+    CHECK(test, docs_agree(copied(ksfx_example())));
+    damage_first_record(g_new.store.key[0].kid_len, RS256_MODULUS_MAX_BYTES + 1);
+    CHECK(test, keyset_find(&g_new.store, view("5c1f0e7a")) == NULL);
 }
 
 CTEST_SUITE("keyset_differential",
@@ -364,4 +387,9 @@ CTEST_SUITE("keyset_differential",
             {"issuer_host_and_kid_ok_agree_on_every_byte", t_issuer_host_and_kid_ok_agree_on_every_byte},
             {"issuer_host_and_kid_ok_agree_on_every_length", t_issuer_host_and_kid_ok_agree_on_every_length},
             {"find_agrees_on_good_and_damaged_stores", t_find_agrees_on_good_and_damaged_stores},
-            {"find_agrees_on_a_record_whose_kid_len_is_past_128", t_find_agrees_on_a_record_whose_kid_len_is_past_128})
+            {"find_agrees_on_every_in_bounds_kid_len_and_modulus_len",
+             t_find_agrees_on_every_in_bounds_kid_len_and_modulus_len},
+            {"keyset_never_finds_a_record_whose_kid_len_is_past_128",
+             t_keyset_never_finds_a_record_whose_kid_len_is_past_128},
+            {"keyset_never_finds_a_record_whose_modulus_len_is_past_512",
+             t_keyset_never_finds_a_record_whose_modulus_len_is_past_512})

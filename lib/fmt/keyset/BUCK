@@ -37,6 +37,8 @@ c_test(name = "keyset_build_test", srcs = ["tests/keyset_build_test.c"], deps = 
 
 c_test(name = "keyset_parse_test", srcs = ["tests/keyset_parse_test.c"] + _FIXTURE, deps = _DEPS)
 
+c_test(name = "keyset_find_bounds_test", srcs = ["tests/keyset_find_bounds_test.c"], deps = [":keyset"])
+
 c_test(name = "keyset_record_lock_test", srcs = ["tests/keyset_record_lock_test.c"], deps = [":keyset"])
 
 c_test(

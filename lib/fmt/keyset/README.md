@@ -7,9 +7,9 @@ and answer rules of one key fetch. Pure: no clock, no I/O, no allocation, no rec
 Contract: `plan/wave5/host.md` section 2.3 (the `lib/fmt/keyset` row), D28, 3.7 and 4.13; ruling P Q12.
 
 **This module is a copy of `systems/club/access/keywire` (D28) and must stay equal to it, input for input, until
-`keywire` is deleted.** The old code is the oracle: `keyset_differential_test` and `keyset_differential_fuzz` feed the
-same inputs to both and compare every output byte for byte. They are the only targets here that depend on
-`systems/club`; delete them together with `keywire`.
+`keywire` is deleted, except for damaged records (see "Where keyset differs from keywire").** The old code is the
+oracle: `keyset_differential_test` and `keyset_differential_fuzz` feed the same inputs to both and compare every
+output byte for byte. They are the only targets here that depend on `systems/club`; delete them with `keywire`.
 
 ## The key record (a stored format)
 
@@ -66,7 +66,8 @@ The scratch is `KEYSET_SCRATCH_BYTES` (2,048):
 
 - `keyset_kid_ok(kid)`: 1 to 128 bytes of 0x21 to 0x7E.
 - `keyset_find(store, kid)`: the key whose `kid` is byte for byte equal among `key[0 .. n_keys)`; NULL for a NULL
-  store, an empty or NULL kid, no match, or `n_keys > 4`.
+  store, an empty or NULL kid, no match, or `n_keys > 4`. A record whose `kid_len` is above 128 or whose
+  `key.n_len` is above 512 is damaged: it never matches, and the search goes on with the other records.
 - `keyset_store(session)`: the store inside a session, NULL for NULL.
 - `keyset_issuer_host(issuer, host)`: accepts `https://` followed by 1 to 253 bytes of `a-z 0-9 . -`, neither first
   nor last `.` or `-`; no port, path, query, user or trailing `/`. The host view points into the issuer.
@@ -95,9 +96,29 @@ host, with empty `content_type`, `authorization` and `body`.
 A bad fetch never wipes good keys; replacing the store whole drops a key the issuer withdrew. The outcome numbers are
 those of the old `club_net_outcome_t`, the argument sizes those of its net arguments (56 and 48 bytes).
 
-## Differences from `keywire`
+## Where keyset differs from keywire: damaged records
 
-Only in the shape of the calls, never in what a call does (wave 5 allows 4 parameters):
+`keywire_find` trusts the length fields of the records it searches: a record with `kid_len` above 128 is compared
+over bytes past its `kid` array (into its key), and a record with `key.n_len` above 512 is returned to a caller who
+will read its modulus past the `n` array. In `keyset` the records arrive inside events (`signin.keys_fetched`), so a
+length field is input, and wave 5 binds every value used as an index, a size or a count to a bounds check in code
+even when a catalog range covers it (`plan/wave5/rulings.md` M3). `keyset_find` therefore treats a record whose
+`kid_len` exceeds `KEYSET_KID_BYTES` or whose `key.n_len` exceeds `RS256_MODULUS_MAX_BYTES` as not usable: it never
+matches (the existing "not found", NULL, when no other record matches) and nothing past its arrays is read; a store
+whose `n_keys` exceeds 4 finds nothing, as in `keywire`. The record carries no exponent length (`e` is a value).
+The lengths `keyset_parse_doc` uses (`kid`, `n`, `e` of the JWK being read, the count of kept keys) are set by
+`keyset` itself from checked input and stay as in `keywire`.
+
+This is the only behaviour that differs, and only for damaged records: `keyset_differential_test` and
+`keyset_differential_fuzz` compare the two libraries byte for byte whenever every length field is in bounds, and
+for a damaged record assert `keyset`'s NULL without comparing. `keyset_find_bounds_test` puts the damaged record last
+in a store that ends its buffer, so a read past the store is reported under the sanitizers. A `kid_len` of at most
+255 can only reach bytes inside the same record, which no sanitizer sees; there the test searches with the record's
+own bytes, so any comparison past the `kid` array would match, and it must not.
+
+## Differences in the shape of the calls
+
+Never in what a call does (wave 5 allows 4 parameters):
 
 - `keyset_parse_doc` takes the scratch and its capacity as one `keyset_scratch_t`.
 - `keyset_build` has no session and no slices (keywire checked them for NULL and never read them).
@@ -114,11 +135,14 @@ Only in the shape of the calls, never in what a call does (wave 5 allows 4 param
 - `tests/keyset_fixture.c` (base64url encoder, JWK builders), `tests/keyset_moduli.c` (the public moduli of
   `lib/io/rs256/tests/vectors.c`, no private key), `tests/keyset_seeds.c` (the ten fuzz seeds with their results).
 - The twins of keywire's tests: `keyset_doc_test`, `keyset_skip_test`, `keyset_host_test`, `keyset_build_test`,
-  `keyset_parse_test`; and `keyset_record_lock_test` (the stored layout), `keyset_differential_test`.
+  `keyset_parse_test`; and `keyset_record_lock_test` (the stored layout), `keyset_find_bounds_test` (damaged
+  records), `keyset_differential_test`.
 - `keyset_fuzz`: byte 0 even, the rest is the document (up to 70,000 bytes); odd, one of ten seeds edited by 4-byte
   groups (overwrite, insert, delete, truncate). Seeds: the example, four key sizes with extras, escapes, a duplicate
   kid, two truncated documents, an oversized and an overlong modulus beside a good key, a duplicate kid after a
   skipped key, nesting at 16 and at 17. Each input goes through `keyset_parse_doc` (a known code, at most 4 keys,
   each kept key `rs256_key_ok` with a good unique kid, canaries after scratch and store) and `keyset_parse` over a
   session holding good keys (unchanged on failure, the parsed keys on success); an unedited seed gives its result.
-- `keyset_differential_fuzz`: the same inputs through `keyset` and `keywire`, every output compared.
+- `keyset_differential_fuzz`: the same inputs through `keyset` and `keywire`, every output compared; then the first
+  record's `kid_len` and `key.n_len` are set from the input: in bounds, both `find`s must agree; out of bounds,
+  `keyset_find` must give NULL.

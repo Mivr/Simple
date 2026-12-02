@@ -8,7 +8,7 @@
 #include "lib/fmt/keyset/tests/keyset_fixture.h"
 #include "systems/club/access/keywire/keywire.h"
 
-enum { ARENA_ROOM = sizeof(keyset_store_t) + KEYSET_SCRATCH_BYTES + 64, STARTED_UTC = 1764964800, FILL = 0x5A };
+enum { ARENA_ROOM = sizeof(keyset_store_t) + KEYSET_SCRATCH_BYTES + 64, STARTED_UTC = 1764964800, FILL = 0x5A, MODULUS_SHIFT = 2 };
 
 typedef struct {
     keyset_store_t store;
@@ -48,6 +48,30 @@ static void require_docs_agree(core_str_t body) {
     old_result = keywire_parse_doc(body, g_old.scratch, sizeof g_old.scratch, &g_old.store, &g_old.stats);
     require((int)new_result == (int)old_result);
     require(sizeof g_new == sizeof g_old && memcmp(&g_new, &g_old, sizeof g_new) == 0);
+}
+
+static ptrdiff_t found_at(const void *store, const void *key) {
+    return key == NULL ? -1 : (const char *)key - (const char *)store;
+}
+
+static void damage_first_record(uint8_t kid_len, uint16_t modulus_len) {
+    g_new.store.n_keys = g_old.store.n_keys = 1;
+    g_new.store.key[0].kid_len = g_old.store.key[0].kid_len = kid_len;
+    g_new.store.key[0].key.n_len = g_old.store.key[0].key.n_len = modulus_len;
+}
+
+static void require_finds_agree_or_refuse(const uint8_t *data, size_t size) {
+    uint8_t kid_len = data[size - 1];
+    uint16_t modulus_len = (uint16_t)(data[0] << MODULUS_SHIFT);
+    core_str_t kid = {g_new.store.key[0].kid, kid_len};
+    const rs256_key_t *found;
+    damage_first_record(kid_len, modulus_len);
+    found = keyset_find(&g_new.store, kid);
+    if (kid_len <= KEYSET_KID_BYTES && modulus_len <= RS256_MODULUS_MAX_BYTES) {
+        require(found_at(&g_new.store, found) == found_at(&g_old.store, keywire_find(&g_old.store, kid)));
+    } else {
+        require(found == NULL);
+    }
 }
 
 static void wanted_pair(uint16_t operation, keyset_wanted_t *wanted, club_net_wanted_t *old) {
@@ -102,6 +126,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     }
     doc = ksfx_fuzz_document(data, size);
     require_docs_agree(doc);
+    require_finds_agree_or_refuse(data, size);
     require_fetches_agree(doc, status_of(data, size), KEYSET_OP_FETCH);
     return 0;
 }

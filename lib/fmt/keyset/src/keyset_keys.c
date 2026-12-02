@@ -58,8 +58,13 @@ bool keyset_kid_ok(core_str_t kid) {
     return true;
 }
 
+static bool kid_len_in_bounds(const keyset_key_t *key) { return key->kid_len <= KEYSET_KID_BYTES; }
+
+static bool modulus_len_in_bounds(const keyset_key_t *key) { return key->key.n_len <= RS256_MODULUS_MAX_BYTES; }
+
 static bool kid_matches(const keyset_key_t *key, core_str_t kid) {
-    return key->kid_len == kid.len && memcmp(key->kid, kid.ptr, kid.len) == 0;
+    return kid_len_in_bounds(key) && key->kid_len == kid.len && memcmp(key->kid, kid.ptr, kid.len) == 0 &&
+           modulus_len_in_bounds(key);
 }
 
 const rs256_key_t *keyset_find(const keyset_store_t *store, core_str_t kid) {
