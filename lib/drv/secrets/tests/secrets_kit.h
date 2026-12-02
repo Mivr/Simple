@@ -3,6 +3,7 @@
 
 #include <stdbool.h>
 #include <stddef.h>
+#include <stdint.h>
 
 #include "lib/base/core/buf.h"
 #include "lib/base/core/str.h"
@@ -36,5 +37,7 @@ core_str_t kit_for_host(const char *name, const char *host);
 core_str_t kit_local(const char *name);
 core_str_t kit_taken(const char *name, const char *host);
 secrets_rc kit_take(const char *name, const char *host, const char *value);
+core_str_t kit_walk(const char *host, uint16_t position);
+bool kit_walk_is(const char *host, const char *const *values);
 
 #endif

@@ -139,7 +139,8 @@ The value is compared with every string or number seen on a secret path, also wh
 example twice or with a space), and every plain field is refused when a secret path appears more than twice or holds a
 value longer than `CRED_VALUE_MAX` (4,096 bytes, the longest secret any store holds; this keeps the search bounded). The
 module never sees configured secrets or values captured from earlier answers: the HTTPS driver's echo check searches
-each answer for those, whole. A number is judged by its digits as written: a `PLAIN_NUMBER` is at most 4,294,967,295,
+each answer for those, whole, and applies this rule to each plain field against each of them through
+`cred_text_shares` (below). A number is judged by its digits as written: a `PLAIN_NUMBER` is at most 4,294,967,295,
 10 digits, so only a string padded with zeros to 12 or more digits can share a run of digits. The whole body is read
 before any field is judged, so the order of the secret and plain fields in the body does not matter.
 
@@ -153,6 +154,28 @@ text is reached through a table of up to 256 one-byte offsets into the body, wip
 against a secret of S bytes takes exactly P x S symbol comparisons. At the caps (4 plain fields of 256 bytes, 4 secret
 rules seen twice each, values of 4,096 bytes) that is at most 4 x 8 x 256 x 4,096 = 33,554,432 comparisons for one
 answer, plus one pass over each value to find its class.
+
+## One text against one held secret: `cred_text_shares`
+
+`cred_text_shares(text, secret)` (T538g, ruling X2) applies the same rule to one text and one secret that `cred_capture`
+never sees: the secrets configured for a host and the values captured from earlier answers. Its one caller is the
+HTTPS driver (`plan/wave5/host.md` 4.3, "Shared runs"): after `cred_capture` returned and before any `secrets_take` or
+push, it calls it for each plain field whose state is `GIVEN` or `CUT` (a `PLAIN_TEXT` as `plain_text` holds it, a
+`PLAIN_NUMBER` as its decimal literal) and each secret `secrets_for_host_at` walks for the request's host, and on
+`true` makes that field `REFUSED`.
+
+`text` is read as `plain_text` holds it (escapes decoded, as above); `secret` is raw bytes. `true` when the decoded
+text equals the secret (also a secret shorter than its minimum) or shares with it a run at least the minimum of the
+run's class (the table above). It is the comparison `cred_capture` runs for each secret of the same answer, on the same
+internal code (`cred_piece_read`, `cred_piece_holds`), so for a secret written without escapes on a secret path the
+answer equals that field's `REFUSED`. Failing closed, it is `true` for a text above 256 bytes, a secret above 4,096
+bytes, or a NULL view with a length; these come before anything else, so an over-long text is `true` even against an
+empty secret; otherwise an empty secret is `false`. An escape decodes to its byte only when that byte is 0x21 to 0x7E
+(`\"`, `\\`, `\/` and `\u00XX`); any other escape (`\n`, `\u0020`, `\u00e9`, a surrogate) matches no byte of a secret
+that holds no NUL, as in `cred_capture`. Pure: it takes two views, reads only inside them, writes
+nothing but its own stack and wipes its table of offsets before it returns. Cost: the run search compares at most 256 x
+4,096 = 1,048,576 symbol pairs, plus at most 2 x 256 in the two equality checks (they stop at the first difference).
+For texts and secrets without a backslash and both of at most 256 bytes the answer is symmetric.
 
 ## Writer
 
@@ -188,7 +211,13 @@ A codec builds a template into its emit tail with a zeroed `cred_writer` whose `
 above), `cred_span_test` (two secret sets differing in every byte: every differing output byte lies in a span, every
 span holds one; exact spans of each form), `cred_capture_test` (secret fields and paths), `cred_plain_test` (plain
 fields), `cred_piece_test` (a piece of a secret in a plain field, and a stack probe after a refusal), `cred_run_test` (a run shared with a secret, each class at and below its minimum) and
-`cred_writer_test`; fuzz targets `cred_fill_fuzz`, `cred_capture_fuzz` (no plain text handed out equals a captured
+`cred_writer_test`; for `cred_text_shares`: `cred_shares_test` (each class at and one below its minimum, a run at the start,
+middle and end of each side, a run whose class changes in the middle, empty text and secret, short and equal secrets,
+escapes, the caps, the largest text against the largest secret), `cred_shares_pair_test` (6,000 generated pairs, a
+slice of one copied into the other: agrees with `cred_capture`, with a plain quadratic search, and is symmetric without
+escapes) and `cred_shares_wipe_test` (read-only inputs whose neighbouring bytes would share if read, and a stack probe
+with its control after a hit and a miss); fuzz targets `cred_fill_fuzz`, `cred_capture_fuzz` (no plain text handed out equals a captured
 secret or shares a run with one at its class minimum, checked by a plain quadratic search; a quarter of the inputs splice
 a slice of the secret into the text, and for those the state must be `REFUSED` exactly when the search finds a run) and `cred_writer_fuzz` (writer then fill, with the same span check on
-two secret sets).
+two secret sets) and `cred_text_shares_fuzz` (generated pairs, a slice of one copied into the other, against the plain
+quadratic search of `tests/credpair.c` and against `cred_capture`; raw byte pairs against the same search and the caps).

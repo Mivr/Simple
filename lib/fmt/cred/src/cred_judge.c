@@ -67,20 +67,6 @@ cred_rc cred_judge_secrets(core_str_t body, const cred_ruleset *set, cred_captur
     return CRED_OK;
 }
 
-static bool decoded_equal(core_str_t text, core_str_t secret) {
-    uint64_t offset = 0;
-    uint64_t matched = 0;
-    while (matched < secret.len && offset < text.len) {
-        uint64_t used = 0;
-        if (cred_decoded_symbol(text, offset, &used) != (unsigned char)secret.ptr[matched]) {
-            return false;
-        }
-        offset += used;
-        matched++;
-    }
-    return matched == secret.len && offset == text.len;
-}
-
 static bool sighting_holds(core_str_t body, const cred_sighting *sighting, const cred_piece *piece, core_str_t full) {
     for (uint8_t which = 0; which < sighting->seen; which++) {
         core_str_t secret = cred_sight_text(body, sighting, which);
@@ -90,7 +76,7 @@ static bool sighting_holds(core_str_t body, const cred_sighting *sighting, const
         if (secret.len == 0) {
             continue;
         }
-        if (decoded_equal(full, secret) || decoded_equal(piece->text, secret) || cred_piece_shares(piece, secret)) {
+        if (cred_piece_holds(piece, full, secret)) {
             return true;
         }
     }

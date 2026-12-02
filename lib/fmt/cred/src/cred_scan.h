@@ -55,6 +55,7 @@ unsigned char cred_decoded_symbol(core_str_t text, uint64_t offset, uint64_t *us
 uint64_t cred_echo_minimum(core_str_t secret);
 bool cred_piece_read(cred_piece *piece, core_str_t returned);
 bool cred_piece_shares(const cred_piece *piece, core_str_t secret);
+bool cred_piece_holds(const cred_piece *piece, core_str_t full, core_str_t secret);
 bool cred_holds_secret(core_str_t body, const cred_ruleset *set, core_str_t full, core_str_t returned);
 
 #endif

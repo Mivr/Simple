@@ -111,3 +111,18 @@ core_str_t secrets_taken(const secrets *store, core_str_t name, core_str_t host)
     }
     return (core_str_t){store->slots[position].value, store->slots[position].value_len};
 }
+
+core_str_t secrets_taken_at(const secrets *store, core_str_t host, uint32_t position) {
+    uint32_t left = position;
+    for (size_t slot = 0; slot < SECRETS_TAKEN; slot++) {
+        const secrets_slot *held = &store->slots[slot];
+        if (!slot_sound(held) || !secrets_same_host(host, (core_str_t){held->host, held->host_len})) {
+            continue;
+        }
+        if (left == 0) {
+            return (core_str_t){held->value, held->value_len};
+        }
+        left--;
+    }
+    return secrets_none();
+}

@@ -119,3 +119,34 @@ bool cred_piece_shares(const cred_piece *piece, core_str_t secret) {
     }
     return false;
 }
+
+static bool decoded_equal(core_str_t text, core_str_t secret) {
+    uint64_t offset = 0;
+    uint64_t matched = 0;
+    while (matched < secret.len && offset < text.len) {
+        uint64_t used = 0;
+        if (cred_decoded_symbol(text, offset, &used) != (unsigned char)secret.ptr[matched]) {
+            return false;
+        }
+        offset += used;
+        matched++;
+    }
+    return matched == secret.len && offset == text.len;
+}
+
+bool cred_piece_holds(const cred_piece *piece, core_str_t full, core_str_t secret) {
+    return decoded_equal(full, secret) || decoded_equal(piece->text, secret) || cred_piece_shares(piece, secret);
+}
+
+bool cred_text_shares(core_str_t text, core_str_t secret) {
+    cred_piece piece;
+    bool shares = true;
+    if (secret.len > CRED_VALUE_MAX || (secret.ptr == NULL && secret.len > 0)) {
+        return true;
+    }
+    if (cred_piece_read(&piece, text)) {
+        shares = secret.len > 0 && cred_piece_holds(&piece, text, secret);
+    }
+    cred_wipe(&piece, sizeof piece);
+    return shares;
+}
