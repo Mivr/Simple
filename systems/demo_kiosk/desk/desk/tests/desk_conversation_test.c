@@ -32,7 +32,7 @@ static void check_answer(ctest_t *test, answer_expect expect) {
     put_le(bytes + 8, expect.counter, 4);
     put_le(bytes + 12, expect.request, 4);
     put_le(bytes + 16, expect.outcome, 2);
-    CHECK(test, desk_bench_only_output(DESK_ANSWER, bytes, sizeof bytes));
+    CHECK(test, evtest_only_output(desk_bench_get(), &(evtest_expect){DESK_ANSWER, sizeof bytes, bytes}));
 }
 
 static void check_forward(ctest_t *test, uint32_t request, uint32_t counter) {
@@ -43,8 +43,8 @@ static void check_forward(ctest_t *test, uint32_t request, uint32_t counter) {
     put_le(add + 12, ASK_AMOUNT, 4);
     put_le(waiting, request, 4);
     CHECK_EQ_U64(test, evtest_output_count(desk_bench_get()), 2);
-    CHECK(test, desk_bench_output_is(0, DESK_BENCH_FOREIGN_ADD, add, sizeof add));
-    CHECK(test, desk_bench_output_is(1, DESK_WAITING, waiting, sizeof waiting));
+    CHECK(test, evtest_output_is(desk_bench_get(), 0, &(evtest_expect){DESK_BENCH_FOREIGN_ADD, sizeof add, add}));
+    CHECK(test, evtest_output_is(desk_bench_get(), 1, &(evtest_expect){DESK_WAITING, sizeof waiting, waiting}));
 }
 
 static void check_silence(ctest_t *test) {
@@ -69,17 +69,17 @@ static void check_book(ctest_t *test, book_expect expect) {
 static void ask_step(ctest_t *test, uint32_t request, uint32_t counter) {
     CHECK_EQ_I64(test, desk_bench_ask(request, counter, ASK_AMOUNT, ""), EVTEST_OK);
     CHECK_EQ_I64(test, desk_bench_fold_ask(request, false), EVTEST_OK);
-    CHECK(test, desk_bench_fold_outputs());
+    CHECK_EQ_I64(test, evtest_kit_fold_outputs(desk_bench_kit()), EVTEST_OK);
 }
 
 static void added_step(ctest_t *test, uint32_t request, int64_t total, uint32_t counter) {
     CHECK_EQ_I64(test, desk_bench_added(request, total, counter, false), EVTEST_OK);
-    CHECK(test, desk_bench_fold_outputs());
+    CHECK_EQ_I64(test, evtest_kit_fold_outputs(desk_bench_kit()), EVTEST_OK);
 }
 
 static void refused_step(ctest_t *test, uint32_t request, uint32_t counter, uint16_t reason) {
     CHECK_EQ_I64(test, desk_bench_refused(request, counter, reason, reason > COUNTS_REFUSED_UNKNOWN), EVTEST_OK);
-    CHECK(test, desk_bench_fold_outputs());
+    CHECK_EQ_I64(test, evtest_kit_fold_outputs(desk_bench_kit()), EVTEST_OK);
 }
 
 static void t_a_duplicate_before_the_reply_does_not_close_the_conversation(ctest_t *test) {

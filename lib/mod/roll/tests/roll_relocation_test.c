@@ -58,21 +58,21 @@ static const ev_subsystem third_subsystem = {
 
 static _Alignas(8) unsigned char first_area[AREA_BYTES];
 static _Alignas(8) unsigned char second_area[AREA_BYTES];
-static evtest first_bench;
-static evtest second_bench;
+static evtest_kit first_bench;
+static evtest_kit second_bench;
 
-static bool open_bench(evtest *bench, const ev_subsystem *subsystem, const char *system_name, unsigned char *area) {
+static bool open_bench(evtest_kit *bench, const ev_subsystem *subsystem, const char *system_name, unsigned char *area) {
     evtest_config config = {.system_name = system_name, .subsystem = subsystem, .module = "roll.call",
                             .area = area, .area_bytes = AREA_BYTES};
-    evwire_report report;
-    return evtest_open(bench, &config, &report) == EVTEST_OK;
+    evtest_kit_config extra = {.journal = NULL, .journal_bytes = 0};
+    return evtest_kit_open(bench, &config, &extra, NULL) == EVTEST_OK;
 }
 
-static bool start_bench(evtest *bench, ev_head *head, const unsigned char **payload) {
+static bool start_bench(evtest_kit *bench, ev_head *head, const unsigned char **payload) {
     ev_started started = {.starts = 1};
     evtest_event event = {.kind = EV_KIND_STARTED, .len = sizeof started, .payload = &started, .time_us = 1};
-    if (evtest_deliver(bench, &event) != EVTEST_OK) return false;
-    return evtest_output_count(bench) == 1 && evtest_output(bench, 0, head, payload);
+    if (evtest_kit_deliver(bench, &event) != EVTEST_OK) return false;
+    return evtest_output_count(&bench->bench) == 1 && evtest_output(&bench->bench, 0, head, payload);
 }
 
 static void t_present_kind_is_the_index_the_catalog_lists_it_at(ctest_t *test) {
@@ -110,13 +110,14 @@ static void t_payloads_of_two_subsystems_are_equal_though_the_kinds_differ(ctest
 
 static void t_present_without_a_subsystem_entry_lands_in_the_foreign_catalog(ctest_t *test) {
     static _Alignas(8) unsigned char area[AREA_BYTES];
-    static evtest bench;
+    static evtest_kit bench;
     ev_head head = {0};
     const unsigned char *payload = NULL;
     evtest_config config = {.system_name = "gamma", .subsystem = &third_subsystem, .foreign = &third_foreign,
                             .module = "roll.call", .area = area, .area_bytes = AREA_BYTES};
+    evtest_kit_config extra = {.journal = NULL, .journal_bytes = 0};
     evwire_report report;
-    evtest_rc opened = evtest_open(&bench, &config, &report);
+    evtest_rc opened = evtest_kit_open(&bench, &config, &extra, &report);
     CHECK_EQ_I64(test, report.finding, 0);
     CHECK_EQ_I64(test, opened, EVTEST_OK);
     CHECK(test, start_bench(&bench, &head, &payload));
@@ -128,8 +129,8 @@ static void t_both_benches_hold_the_same_label_in_their_own_state(ctest_t *test)
     const roll_label *second;
     CHECK(test, open_bench(&first_bench, &first_subsystem, "alpha", first_area));
     CHECK(test, open_bench(&second_bench, &second_subsystem, "beta", second_area));
-    first = evtest_state(&first_bench, "roll.label", NULL);
-    second = evtest_state(&second_bench, "roll.label", NULL);
+    first = evtest_state(&first_bench.bench, "roll.label", NULL);
+    second = evtest_state(&second_bench.bench, "roll.label", NULL);
     CHECK(test, first == &first_state.label && second == &second_state.label);
     CHECK(test, first != second);
 }

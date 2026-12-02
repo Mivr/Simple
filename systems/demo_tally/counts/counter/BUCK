@@ -19,7 +19,7 @@ c_library(
 c_test(
     name = "counter_test",
     srcs = ["tests/counter_test.c"],
-    deps = [":counter", "//lib/rt/evtest:evtest"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
 )
 
 c_test(
