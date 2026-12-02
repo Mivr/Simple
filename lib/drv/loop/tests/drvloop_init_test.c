@@ -84,9 +84,6 @@ static void t_a_bad_port_or_table_is_refused(ctest_t *test) {
     config.mono.ops = NULL;
     CHECK(test, !init_with(config));
     config = fx_loop_config();
-    config.wall.ops = NULL;
-    CHECK(test, !init_with(config));
-    config = fx_loop_config();
     config.drivers = NULL;
     CHECK(test, !init_with(config));
     config = fx_loop_config();

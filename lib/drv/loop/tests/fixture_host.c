@@ -8,7 +8,7 @@
 
 enum {
     FX_FILES = 4,
-    FX_DATA_BYTES = 2 * 1024 * 1024,
+    FX_DATA_BYTES = 16 * 1024 * 1024,
     FX_STORAGE_BYTES = FX_DATA_BYTES + 64 * 1024,
     FX_MEMORY_BYTES = 512 * 1024,
     FX_KINDS = 32,
@@ -90,6 +90,7 @@ static void default_settings(void) {
     fx_settings.driver_count = FIXTURE_DRIVERS;
     fx_settings.group_steps = FIXTURE_GROUP_STEPS;
     fx_settings.refusal_limit = FIXTURE_REFUSAL_LIMIT;
+    fx_settings.check_states = true;
 }
 
 void fx_reset_unsynced(void) {
@@ -143,7 +144,7 @@ static evhost_config host_config(void) {
     config.group_steps = fx_settings.group_steps;
     config.refusal_limit = fx_settings.refusal_limit;
     config.reserve_bytes = drain_bound();
-    config.check_states = true;
+    config.check_states = fx_settings.check_states;
     return config;
 }
 
@@ -154,7 +155,6 @@ drvloop_config fx_loop_config(void) {
     for (uint8_t index = 0; index < FIXTURE_DRIVERS; index++) drivers[index] = fake_port(&fake_drivers[index]);
     config.host = &fx_host;
     config.mono = (ports_clock_t){.ops = &mono_ops, .ctx = NULL};
-    config.wall = simclock_wall_port(&fx_wall);
     config.drivers = drivers;
     config.bindings = fx_settings.bindings;
     config.ticks = fx_settings.ticks;
@@ -200,7 +200,7 @@ uint64_t fx_mono(void) {
 }
 
 evhost_input fx_input(uint16_t system, uint32_t act, uint64_t value, fixture_ask *ask) {
-    evhost_input input = {.system = system, .kind = system == TOCK ? TOCK_ASK : CALM_ASK,
+    evhost_input input = {.system = system, .kind = system == TOCK || system == LONE ? TOCK_ASK : CALM_ASK,
                           .len = (uint32_t)sizeof *ask, .payload = ask};
     *ask = (fixture_ask){.value = value, .act = act, .reserved = 0};
     return input;

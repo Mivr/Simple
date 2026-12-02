@@ -30,6 +30,7 @@ c_library(
         "tests/fixture_app.c",
         "tests/fixture_drivers.c",
         "tests/fixture_host.c",
+        "tests/fixture_watch.c",
     ],
     headers = [
         "tests/fixture.h",
@@ -64,5 +65,17 @@ c_test(name = "drvloop_space_test", srcs = ["tests/drvloop_space_test.c"], deps 
 c_test(name = "drvloop_tick_test", srcs = ["tests/drvloop_tick_test.c"], deps = _DEPS)
 
 c_test(name = "drvloop_tick_limits_test", srcs = ["tests/drvloop_tick_limits_test.c"], deps = _DEPS)
+
+c_test(name = "drvloop_missed_test", srcs = ["tests/drvloop_missed_test.c"], deps = _DEPS)
+
+c_test(name = "drvloop_flood_test", srcs = ["tests/drvloop_flood_test.c"], deps = _DEPS)
+
+c_test(name = "drvloop_flood_small_test", srcs = ["tests/drvloop_flood_small_test.c"], deps = _DEPS)
+
+c_test(name = "drvloop_flood_two_test", srcs = ["tests/drvloop_flood_two_test.c"], deps = _DEPS)
+
+c_test(name = "drvloop_long_test", srcs = ["tests/drvloop_long_test.c"], deps = _DEPS)
+
+c_test(name = "drvloop_bound_test", srcs = ["tests/drvloop_bound_test.c"], deps = _DEPS)
 
 c_fuzz(name = "drvloop_fuzz", srcs = ["tests/drvloop_fuzz.c"], deps = _DEPS)

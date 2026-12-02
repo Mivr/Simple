@@ -33,49 +33,48 @@ static uint64_t seconds_due(drvloop *loop) {
     return due;
 }
 
-static bool holds_binding(const drvloop *loop, uint16_t index) {
-    const drv_inlet *inlet = &loop->tick_inlet;
-    return inlet->holding && inlet->held_system == loop->ticks[index].system &&
-           inlet->held_kind == loop->ticks[index].kind;
-}
-
-static void coalesce(drvloop *loop, uint16_t index, uint64_t owed) {
+static void add_to_held(drvloop *loop, uint16_t index, uint64_t seconds) {
     clock_tick held;
-    if (!holds_binding(loop, index)) {
-        loop->missed[index] = saturated(owed);
-        return;
-    }
-    memcpy(&held, loop->tick_bytes, sizeof held);
-    held.missed = saturated((uint64_t)held.missed + owed);
-    memcpy(loop->tick_bytes, &held, sizeof held);
+    memcpy(&held, loop->tick_space[index], sizeof held);
+    held.missed = saturated((uint64_t)held.missed + seconds);
+    memcpy(loop->tick_space[index], &held, sizeof held);
 }
 
-static drv_push_rc push_one(drvloop *loop, uint16_t index, evhost_rc *result) {
-    clock_tick tick = {.missed = 0, .reserved = 0};
+static drv_push_rc push_one(drvloop *loop, uint16_t index, uint64_t owed, evhost_rc *result) {
+    clock_tick tick = {.missed = saturated(owed - 1u), .reserved = 0};
     evhost_input input = {.system = loop->ticks[index].system, .kind = loop->ticks[index].kind,
                           .len = (uint32_t)sizeof tick, .payload = &tick};
-    return drvport_offer(&loop->tick_inlet, &input, result);
+    return drvport_offer(&loop->tick_inlets[index], &input, result);
 }
 
 static drvloop_rc tick_binding(drvloop *loop, uint16_t index, uint64_t due) {
+    drv_inlet *inlet = &loop->tick_inlets[index];
     uint64_t owed = (uint64_t)loop->missed[index] + due;
     evhost_rc result = EVHOST_OK;
+    drv_push_rc pushed = DRV_PUSHED;
     loop->missed[index] = 0;
-    while (owed > 0 && !loop->tick_inlet.holding) {
-        if (push_one(loop, index, &result) == DRV_STOPPED) return drvloop_stop(loop, result);
-        owed--;
+    if (inlet->holding) {
+        add_to_held(loop, index, owed);
+        pushed = drvport_resend(inlet, &result);
+    } else if (owed > 0) {
+        pushed = push_one(loop, index, owed, &result);
     }
-    if (owed > 0) coalesce(loop, index, owed);
-    return DRVLOOP_OK;
+    return pushed == DRV_STOPPED ? drvloop_stop(loop, result) : DRVLOOP_OK;
 }
 
 drvloop_rc drvloop_push_ticks(drvloop *loop) {
-    evhost_rc result = EVHOST_OK;
     uint64_t due = seconds_due(loop);
-    if (drvport_resend(&loop->tick_inlet, &result) == DRV_STOPPED) return drvloop_stop(loop, result);
     for (uint16_t index = 0; index < loop->config.tick_count; index++) {
         drvloop_rc code = tick_binding(loop, index, due);
         if (code != DRVLOOP_OK) return code;
     }
     return DRVLOOP_OK;
+}
+
+void drvloop_offer_held(drvloop *loop) {
+    for (uint16_t index = 0; index < loop->config.tick_count; index++) {
+        evhost_rc result = EVHOST_OK;
+        if (!loop->tick_inlets[index].holding) continue;
+        if (drvport_resend(&loop->tick_inlets[index], &result) == DRV_STOPPED) return;
+    }
 }

@@ -49,7 +49,7 @@ static void t_every_tick_has_the_catalog_layout_and_passes_its_value_check(ctest
     CHECK_EQ_U64(test, fixture_tock.bad_ticks, 0);
     CHECK_EQ_U64(test, sizeof sample, CLOCK_TICK_BYTES);
     CHECK_EQ_I64(test, evcat_layout(&clock_tick_entry, (const unsigned char *)&sample, sizeof sample), EVCAT_VALID);
-    CHECK(test, sizeof fx_loop.tick_bytes >= CLOCK_TICK_BYTES);
+    CHECK(test, sizeof fx_loop.tick_space[0] >= CLOCK_TICK_BYTES);
 }
 
 static uint32_t held_missed_after(ctest_t *test, uint64_t seconds) {
@@ -61,10 +61,10 @@ static uint32_t held_missed_after(ctest_t *test, uint64_t seconds) {
     CHECK_EQ_I64(test, drvloop_turn(&fx_loop), DRVLOOP_LOW_SPACE);
     fx_advance(seconds * 1000u);
     CHECK_EQ_I64(test, drvloop_turn(&fx_loop), DRVLOOP_LOW_SPACE);
-    CHECK(test, fx_loop.tick_inlet.holding);
+    CHECK(test, fx_loop.tick_inlets[0].holding);
     fx_space_back();
     CHECK_EQ_I64(test, fx_turns(2, 0), DRVLOOP_OK);
-    CHECK(test, !fx_loop.tick_inlet.holding);
+    CHECK(test, !fx_loop.tick_inlets[0].holding);
     CHECK_EQ_U64(test, fixture_tock.ticks, 3);
     return fixture_tock.last_missed;
 }
@@ -86,7 +86,8 @@ static void t_a_monotonic_reading_past_the_signed_range_is_held_at_its_top(ctest
     CHECK_EQ_U64(test, fx_mono(), UINT64_MAX);
     CHECK_EQ_I64(test, drvloop_turn(&fx_loop), DRVLOOP_OK);
     CHECK_EQ_I64(test, fx_loop.next_tick_ms, INT64_MAX);
-    CHECK(test, fx_loop.tick_inlet.holding);
+    CHECK(test, !fx_loop.tick_inlets[0].holding);
+    CHECK_EQ_U64(test, fixture_tock.last_missed, UINT32_MAX);
     CHECK_EQ_I64(test, fx_turns(2, 0), DRVLOOP_OK);
     CHECK(test, !fx_loop.stopped);
     CHECK(test, fixture_tock.seconds > (uint64_t)UINT32_MAX);

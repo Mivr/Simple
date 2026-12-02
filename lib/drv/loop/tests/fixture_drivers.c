@@ -9,6 +9,7 @@ uint8_t turn_log[TURN_LOG];
 uint32_t turn_log_count;
 uint8_t take_log[TURN_LOG];
 uint32_t take_log_count;
+void (*fake_turn_hook)(void);
 
 enum { UNKNOWN_BASE = 1000000 };
 
@@ -18,6 +19,7 @@ void fake_reset(void) {
     turn_log_count = 0;
     memset(take_log, 0, sizeof take_log);
     take_log_count = 0;
+    fake_turn_hook = NULL;
     for (uint8_t index = 0; index < FIXTURE_DRIVERS; index++) {
         fake_driver *driver = &fake_drivers[index];
         driver->number = index;
@@ -41,10 +43,29 @@ static void remember(fake_driver *driver, const evhost_delivery *delivery) {
     driver->seen_count++;
 }
 
+static bool spins_on(const evhost_delivery *delivery) {
+    if (delivery->again) return false;
+    if (delivery->system == TOCK) return delivery->head.kind == TOCK_LEFT;
+    return delivery->system == LONE && delivery->head.kind == LONE_RING;
+}
+
+static void spin_again(fake_driver *driver, const evhost_delivery *delivery) {
+    fixture_ask ask;
+    evhost_input input;
+    if (!driver->spin || driver->spin_left == 0 || !spins_on(delivery)) return;
+    driver->last_push = drv_inlet_retry(&driver->inlet);
+    if (driver->last_push != DRV_PUSHED) return;
+    input = fx_input(delivery->system, ACT_LEFT, delivery->head.seq, &ask);
+    driver->last_push = drv_inlet_push(&driver->inlet, &input);
+    driver->spin_left--;
+    driver->spins++;
+}
+
 static bool fake_take(void *self, const evhost_delivery *delivery) {
     fake_driver *driver = self;
     fixture_ask ask;
     remember(driver, delivery);
+    spin_again(driver, delivery);
     if (take_log_count < TURN_LOG) take_log[take_log_count++] = driver->number;
     if (driver->answer_again && delivery->again) {
         evhost_input input = fx_input(CALM, ACT_QUIET, UNKNOWN_BASE + delivery->head.seq, &ask);
@@ -76,14 +97,32 @@ static void push_script(fake_driver *driver) {
     }
 }
 
+static bool floods_more(const fake_driver *driver) {
+    if (!driver->flood || drv_inlet_holding(&driver->inlet)) return false;
+    return !driver->flood_capped || driver->flood_left > 0;
+}
+
+static void flood(fake_driver *driver) {
+    while (floods_more(driver)) {
+        fixture_ask ask;
+        evhost_input input = fx_input(driver->flood_system, ACT_LEFT, driver->floods, &ask);
+        driver->last_push = drv_inlet_push(&driver->inlet, &input);
+        if (driver->last_push == DRV_STOPPED) return;
+        driver->floods++;
+        if (driver->flood_capped) driver->flood_left--;
+    }
+}
+
 static void fake_turn(void *self, const drv_turn *turn) {
     fake_driver *driver = self;
+    if (driver->number == 0 && fake_turn_hook != NULL) fake_turn_hook();
     driver->turns[driver->turn_count % FAKE_TURNS] = *turn;
     driver->turn_count++;
     if (turn_log_count < TURN_LOG) turn_log[turn_log_count++] = driver->number;
     fx_advance(driver->spend_ms);
     driver->last_push = drv_inlet_retry(&driver->inlet);
     if (driver->last_push == DRV_PUSHED) push_script(driver);
+    if (driver->last_push == DRV_PUSHED && driver->script_next == driver->script_count) flood(driver);
 }
 
 drv fake_port(fake_driver *driver) {

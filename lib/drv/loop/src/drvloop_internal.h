@@ -17,5 +17,6 @@ drvloop_rc drvloop_stop(drvloop *loop, evhost_rc result);
 drvloop_rc drvloop_stopped_code(evhost_rc result);
 uint32_t drvloop_tick_wait(const drvloop *loop, int64_t now);
 drvloop_rc drvloop_push_ticks(drvloop *loop);
+void drvloop_offer_held(drvloop *loop);
 
 #endif
