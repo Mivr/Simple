@@ -1,0 +1,58 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "evplan",
+    srcs = glob(["src/*.c"]),
+    headers = ["evplan.h"] + glob(["src/*.h"]),
+    exported_deps = [
+        "//lib/rt/evcontract:evcontract",
+        "//lib/rt/evdecl:evdecl",
+        "//lib/rt/evreach:evreach",
+        "//lib/rt/evwire:evwire",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "testkit",
+    srcs = [],
+    headers = [
+        "tests/box.h",
+        "tests/expect.h",
+        "tests/fixtures/fixtures.h",
+        "tests/kit.h",
+    ],
+    exported_deps = [":evplan"],
+)
+
+_KIT = [
+    "tests/box.c",
+    "tests/fixtures/fixtures_entries.c",
+    "tests/fixtures/fixtures_modules.c",
+    "tests/fixtures/fixtures_systems.c",
+    "tests/kit.c",
+]
+
+_TEST_KIT = _KIT + ["tests/expect.c"]
+
+_DEPS = [
+    ":evplan",
+    ":testkit",
+    "//lib/rt/evreach:evreach",
+]
+
+c_test(name = "evplan_need_test", srcs = ["tests/evplan_need_test.c"] + _TEST_KIT, deps = _DEPS)
+
+c_test(name = "evplan_build_test", srcs = ["tests/evplan_build_test.c"] + _TEST_KIT, deps = _DEPS)
+
+c_test(name = "evplan_shared_test", srcs = ["tests/evplan_shared_test.c"] + _TEST_KIT, deps = _DEPS)
+
+c_test(name = "evplan_links_test", srcs = ["tests/evplan_links_test.c"] + _TEST_KIT, deps = _DEPS)
+
+c_test(name = "evplan_tables_test", srcs = ["tests/evplan_tables_test.c"] + _TEST_KIT, deps = _DEPS)
+
+c_test(name = "evplan_states_test", srcs = ["tests/evplan_states_test.c"] + _TEST_KIT, deps = _DEPS)
+
+c_test(name = "evplan_bound_test", srcs = ["tests/evplan_bound_test.c"] + _TEST_KIT, deps = _DEPS)
+
+c_fuzz(name = "evplan_build_fuzz", srcs = ["tests/evplan_build_fuzz.c"] + _KIT, deps = _DEPS)
