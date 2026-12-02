@@ -10,7 +10,8 @@ enum {
     HTTP_CALLER_CHECK_BYTES = 24,
     HTTP_RECEIVED_BYTES = 56,
     HTTP_REFUSED_BYTES = 48,
-    HTTP_CLOSED_BYTES = 16
+    HTTP_CLOSED_BYTES = 16,
+    HTTP_SEND_BYTES = 24
 };
 
 enum {
@@ -21,12 +22,21 @@ enum {
     HTTP_HEAD_PARTS_MAX = 3328,
     HTTP_BODY_MAX = 61440,
     HTTP_RECEIVED_TAIL_MAX = 65448,
-    HTTP_REFUSED_TAIL_MAX = 384
+    HTTP_REFUSED_TAIL_MAX = 384,
+    HTTP_SEND_TAIL_MAX = 65480,
+    HTTP_STATUS_MAX = 599
 };
 
-enum { HTTP_CLOSED_RESERVED_BYTES = 3 };
+enum { HTTP_CLOSED_RESERVED_BYTES = 3, HTTP_SEND_RESERVED_BYTES = 3 };
 
-enum { HTTP_CHECKED_MAX = 1, HTTP_MODE_MAX = 2, HTTP_IDENTITY_MAX = 3 };
+enum {
+    HTTP_VERDICT_MAX = 15,
+    HTTP_VERDICT_CLASS_MAX = 4,
+    HTTP_MODE_MAX = 2,
+    HTTP_IDENTITY_MAX = 3,
+    HTTP_TIMES_MAX = 3,
+    HTTP_VERB_MAX = 8
+};
 
 enum {
     HTTP_REFUSED_FRAME = 1,
@@ -34,6 +44,14 @@ enum {
     HTTP_REFUSED_FORGED = 3,
     HTTP_REFUSED_ORIGIN = 4,
     HTTP_REFUSED_ENDPOINT = 5
+};
+
+enum {
+    HTTP_CLOSED_SENT = 1,
+    HTTP_CLOSED_SEND_FAILED = 2,
+    HTTP_CLOSED_PEER_GONE = 3,
+    HTTP_CLOSED_TIMEOUT = 4,
+    HTTP_CLOSED_UNKNOWN = 5
 };
 
 typedef struct {
@@ -82,8 +100,17 @@ typedef struct {
     uint64_t conn;
     uint32_t sent;
     uint8_t reason;
-    uint8_t reserved[3];
+    uint8_t reserved[HTTP_CLOSED_RESERVED_BYTES];
 } http_closed;
+
+typedef struct {
+    uint64_t conn;
+    uint32_t offset;
+    uint32_t total;
+    uint32_t bytes;
+    uint8_t last;
+    uint8_t reserved[HTTP_SEND_RESERVED_BYTES];
+} http_send;
 
 _Static_assert(sizeof(caller_check) == HTTP_CALLER_CHECK_BYTES, "caller_check is 24 bytes");
 _Static_assert(offsetof(caller_check, present) == 0, "caller_check.present is at 0");
@@ -130,10 +157,19 @@ _Static_assert(offsetof(http_closed, sent) == 8, "http_closed.sent is at 8");
 _Static_assert(offsetof(http_closed, reason) == 12, "http_closed.reason is at 12");
 _Static_assert(offsetof(http_closed, reserved) == 13, "http_closed.reserved is at 13");
 _Static_assert(sizeof(((http_closed *)0)->reserved) == HTTP_CLOSED_RESERVED_BYTES, "http_closed.reserved is 3 bytes");
+_Static_assert(sizeof(http_send) == HTTP_SEND_BYTES, "http_send is 24 bytes");
+_Static_assert(offsetof(http_send, conn) == 0, "http_send.conn is at 0");
+_Static_assert(offsetof(http_send, offset) == 8, "http_send.offset is at 8");
+_Static_assert(offsetof(http_send, total) == 12, "http_send.total is at 12");
+_Static_assert(offsetof(http_send, bytes) == 16, "http_send.bytes is at 16");
+_Static_assert(offsetof(http_send, last) == 20, "http_send.last is at 20");
+_Static_assert(offsetof(http_send, reserved) == 21, "http_send.reserved is at 21");
+_Static_assert(sizeof(((http_send *)0)->reserved) == HTTP_SEND_RESERVED_BYTES, "http_send.reserved is 3 bytes");
 
 extern const ev_entry http_received_entry;
 extern const ev_entry http_refused_entry;
 extern const ev_entry http_closed_entry;
+extern const ev_entry http_send_entry;
 extern const ev_catalog http_library;
 
 #endif
