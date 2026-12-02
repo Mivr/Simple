@@ -10,7 +10,7 @@
 #include "lib/sim/simclock/simclock.h"
 #include "lib/sim/simfs/simfs.h"
 
-enum { TOCK = 0, CALM = 1, ECHO = 2, FIXTURE_SYSTEMS = 3, FIXTURE_DRIVERS = 2 };
+enum { TOCK = 0, CALM = 1, ECHO = 2, LONE = 3, FIXTURE_SYSTEMS = 4, FIXTURE_DRIVERS = 2 };
 
 enum {
     TOCK_TICK = EV_SCOPE_KINDS + 0,
@@ -21,7 +21,10 @@ enum {
     CALM_ASK = EV_SCOPE_KINDS + 0,
     CALM_DONE = EV_SCOPE_KINDS + 1,
     CALM_NOTE = EV_SCOPE_KINDS + 2,
-    ECHO_TICK = EV_SCOPE_KINDS + 0
+    ECHO_TICK = EV_SCOPE_KINDS + 0,
+    LONE_TICK = EV_SCOPE_KINDS + 0,
+    LONE_ASK = EV_SCOPE_KINDS + 1,
+    LONE_RING = EV_SCOPE_KINDS + 2
 };
 
 enum { ACT_QUIET = 0, ACT_LEFT = 1, ACT_RIGHT = 2, ACT_LOST = 3, ACT_BOTH = 4, ACT_REFUSE = 5, ACT_HIGH = 7 };
@@ -29,6 +32,8 @@ enum { ACT_QUIET = 0, ACT_LEFT = 1, ACT_RIGHT = 2, ACT_LOST = 3, ACT_BOTH = 4, A
 enum {
     FIXTURE_INBOX_INPUTS = 4,
     ECHO_INBOX_INPUTS = 2,
+    LONE_INBOX_INPUTS = 1,
+    LONE_INBOX_BYTES = 24,
     FIXTURE_INBOX_BYTES = 256,
     FIXTURE_STEP_BYTES = 1024,
     FIXTURE_GROUP_STEPS = 8,
@@ -40,7 +45,8 @@ enum {
     FAKE_TURNS = 64,
     FAKE_SCRIPT = 32,
     FAKE_HOLD_BYTES = 32,
-    TURN_LOG = 256
+    TURN_LOG = 256,
+    STEP_LOG = 4096
 };
 
 typedef struct {
@@ -104,7 +110,20 @@ typedef struct {
     uint32_t refuse_at;
     bool busy;
     bool answer_again;
+    bool spin;
+    bool flood;
+    bool flood_capped;
+    uint16_t flood_system;
+    uint32_t flood_left;
+    uint32_t spin_left;
+    uint32_t spins;
+    uint32_t floods;
 } fake_driver;
+
+typedef struct {
+    uint8_t system;
+    uint8_t waiting[FIXTURE_SYSTEMS];
+} step_record;
 
 typedef struct {
     drv_binding bindings[DRVLOOP_BINDINGS];
@@ -116,10 +135,28 @@ typedef struct {
     uint16_t refusal_limit;
 } fixture_settings;
 
+typedef struct {
+    bool held_after[DRVLOOP_TICKS];
+    bool excused;
+    uint32_t late;
+    uint32_t held;
+    uint32_t checks;
+    uint32_t turns;
+    uint32_t bounded;
+    uint64_t most_steps;
+    uint64_t steps_before;
+} tick_watch;
+
 extern const ev_application fixture_application;
+extern tick_watch fx_watch;
 extern tock_state fixture_tock;
 extern calm_state fixture_calm;
 extern tock_state fixture_echo;
+extern tock_state fixture_lone;
+extern step_record step_log[STEP_LOG];
+extern uint32_t step_log_count;
+extern uint64_t step_total;
+extern void (*fake_turn_hook)(void);
 extern uint8_t take_log[TURN_LOG];
 extern uint32_t take_log_count;
 
@@ -157,5 +194,14 @@ uint64_t fx_file_size(void);
 void fx_space_left(uint64_t free_bytes);
 void fx_space_back(void);
 drvloop_rc fx_turns(uint32_t count, uint64_t step_ms);
+void watch_start(void);
+drvloop_rc watch_turn(uint64_t step_ms);
+drvloop_rc watch_turns(uint32_t count, uint64_t step_ms);
+void watch_releases(void);
+bool ticks_settled(void);
+bool drain_quiet(uint32_t most_turns);
+void fake_flood_and_spin(uint8_t number, uint16_t system);
+void fx_ring_to(uint8_t number);
+uint64_t fx_seconds_so_far(void);
 
 #endif

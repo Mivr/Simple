@@ -7,8 +7,7 @@
 
 static bool ports_valid(const drvloop_config *config) {
     if (config->host == NULL) return false;
-    if (config->mono.ops == NULL || config->mono.ops->now_ms == NULL) return false;
-    return config->wall.ops != NULL && config->wall.ops->now_utc != NULL;
+    return config->mono.ops != NULL && config->mono.ops->now_ms != NULL;
 }
 
 static bool drivers_valid(const drvloop_config *config) {
@@ -80,9 +79,12 @@ bool drvloop_init(drvloop *loop, const drvloop_config *config) {
     memset(loop, 0, sizeof *loop);
     if (!config_valid(config)) return false;
     copy_tables(loop, config);
-    loop->tick_inlet.host = config->host;
-    loop->tick_inlet.bytes = loop->tick_bytes;
-    loop->tick_inlet.capacity = (uint32_t)sizeof loop->tick_bytes;
+    for (uint16_t index = 0; index < DRVLOOP_TICKS; index++) {
+        drv_inlet *inlet = &loop->tick_inlets[index];
+        inlet->host = config->host;
+        inlet->bytes = loop->tick_space[index];
+        inlet->capacity = (uint32_t)sizeof loop->tick_space[index];
+    }
     loop->next_tick_ms = -1;
     loop->host_rc = EVHOST_OK;
     return true;
@@ -107,7 +109,7 @@ drvloop_rc drvloop_stop(drvloop *loop, evhost_rc result) {
 uint32_t drvloop_wait_ms(const drvloop *loop) {
     uint32_t least = DRVLOOP_WAIT_MAX_MS;
     uint32_t tick_wait;
-    if (loop == NULL || loop->config.host == NULL || loop->stopped) return 0;
+    if (loop == NULL || loop->config.host == NULL || loop->stopped || loop->work_left) return 0;
     for (uint8_t index = 0; index < loop->config.driver_count; index++) {
         const drv *driver = &loop->drivers[index];
         uint32_t idle = driver->idle_ms(driver->self);
@@ -134,6 +136,7 @@ bool drvloop_deliver(void *context, const evhost_delivery *delivery) {
     if (loop == NULL || delivery == NULL || loop->config.host == NULL) return false;
     if (delivery->system >= EV_MAX_SYSTEMS) return false;
     if (delivery->head.seq <= loop->last_seq[delivery->system]) return true;
+    drvloop_offer_held(loop);
     if (!take_bound(loop, delivery)) return false;
     loop->last_seq[delivery->system] = delivery->head.seq;
     return true;

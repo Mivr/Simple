@@ -47,10 +47,10 @@ static void t_the_wait_ends_at_the_next_tick(ctest_t *test) {
     CHECK(test, fx_open());
     fake_drivers[0].spend_ms = 300;
     CHECK_EQ_I64(test, drvloop_turn(&fx_loop), DRVLOOP_OK);
-    CHECK_EQ_U64(test, fake_drivers[1].turns[0].wait_ms, 0);
-    CHECK_EQ_U64(test, drvloop_wait_ms(&fx_loop), 1000);
+    CHECK_EQ_U64(test, fake_drivers[1].turns[0].wait_ms, 700);
+    CHECK_EQ_U64(test, drvloop_wait_ms(&fx_loop), 700);
     CHECK_EQ_I64(test, drvloop_turn(&fx_loop), DRVLOOP_OK);
-    CHECK_EQ_U64(test, fake_drivers[1].turns[1].wait_ms, 700);
+    CHECK_EQ_U64(test, fake_drivers[1].turns[1].wait_ms, 400);
     fx_advance(1000);
     CHECK_EQ_U64(test, drvloop_wait_ms(&fx_loop), 0);
 }
@@ -67,6 +67,24 @@ static void t_away_is_the_time_spent_outside_the_drivers_own_turns(ctest_t *test
     CHECK_EQ_U64(test, fake_drivers[0].turns[1].away_ms, 1200);
     CHECK_EQ_U64(test, fake_drivers[1].turns[1].away_ms, 1300);
     fx_rewind(5000);
+    CHECK_EQ_I64(test, drvloop_turn(&fx_loop), DRVLOOP_OK);
+    CHECK_EQ_U64(test, fake_drivers[0].turns[2].away_ms, 0);
+}
+
+static void t_away_is_the_time_since_the_turn_ended(ctest_t *test) {
+    CHECK(test, open_quiet());
+    fake_drivers[0].spend_ms = 250;
+    fake_drivers[1].spend_ms = 40;
+    CHECK_EQ_I64(test, drvloop_turn(&fx_loop), DRVLOOP_OK);
+    CHECK_EQ_U64(test, fx_loop.turn_ended_ms[0], FIXTURE_MONO_START + 250u);
+    CHECK_EQ_U64(test, fx_loop.turn_ended_ms[1], FIXTURE_MONO_START + 290u);
+    fx_advance(3000);
+    CHECK_EQ_I64(test, drvloop_turn(&fx_loop), DRVLOOP_OK);
+    CHECK_EQ_U64(test, fake_drivers[0].turns[1].away_ms, 3040);
+    CHECK_EQ_U64(test, fake_drivers[1].turns[1].away_ms, 3250);
+    CHECK_EQ_U64(test, fx_loop.turn_ended_ms[1], fx_mono());
+    fake_drivers[0].spend_ms = 0;
+    fx_loop.turn_ended_ms[0] = UINT64_MAX;
     CHECK_EQ_I64(test, drvloop_turn(&fx_loop), DRVLOOP_OK);
     CHECK_EQ_U64(test, fake_drivers[0].turns[2].away_ms, 0);
 }
@@ -173,6 +191,7 @@ CTEST_SUITE("drvloop_turn",
             {"the_wait_ends_at_the_next_tick", t_the_wait_ends_at_the_next_tick},
             {"away_is_the_time_spent_outside_the_drivers_own_turns",
              t_away_is_the_time_spent_outside_the_drivers_own_turns},
+            {"away_is_the_time_since_the_turn_ended", t_away_is_the_time_since_the_turn_ended},
             {"accept_is_false_while_any_driver_is_busy", t_accept_is_false_while_any_driver_is_busy},
             {"starts_is_the_hosts_count_of_starts", t_starts_is_the_hosts_count_of_starts},
             {"inputs_pushed_in_a_turn_are_stepped_in_that_turn", t_inputs_pushed_in_a_turn_are_stepped_in_that_turn},

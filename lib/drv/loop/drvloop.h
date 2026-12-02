@@ -9,12 +9,13 @@
 
 enum { DRVLOOP_DRIVERS = 8, DRVLOOP_BINDINGS = 128, DRVLOOP_TICKS = 16, DRVLOOP_WAIT_MAX_MS = 1000 };
 
+enum { DRVLOOP_RUN_STEPS = 64 };
+
 typedef enum { DRVLOOP_OK = 0, DRVLOOP_ARG, DRVLOOP_HOST, DRVLOOP_DRIVER, DRVLOOP_LOW_SPACE } drvloop_rc;
 
 typedef struct {
     evhost *host;
     ports_clock_t mono;
-    ports_wall_t wall;
     const drv *drivers;
     const drv_binding *bindings;
     const drv_tick *ticks;
@@ -30,15 +31,16 @@ typedef struct {
     drv drivers[DRVLOOP_DRIVERS];
     drv_binding bindings[DRVLOOP_BINDINGS];
     drv_tick ticks[DRVLOOP_TICKS];
-    drv_inlet tick_inlet;
-    unsigned char tick_bytes[16];
+    drv_inlet tick_inlets[DRVLOOP_TICKS];
+    unsigned char tick_space[DRVLOOP_TICKS][16];
     uint64_t last_seq[EV_MAX_SYSTEMS];
-    uint64_t away_ms[DRVLOOP_DRIVERS];
+    uint64_t turn_ended_ms[DRVLOOP_DRIVERS];
     int64_t next_tick_ms;
     uint32_t missed[DRVLOOP_TICKS];
     evhost_rc host_rc;
     bool stopped;
     bool low_space;
+    bool work_left;
 } drvloop;
 
 bool drvloop_init(drvloop *loop, const drvloop_config *config);
