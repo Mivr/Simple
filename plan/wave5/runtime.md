@@ -1,8 +1,8 @@
 # Wave 5, phase 1: the event runtime
 
-*2026-12-02 · revision 4 · status: design for review · binds: [plan/wave5.md](../wave5.md) sections 2, 3, 4 and 6,
+*2026-12-02 · revision 5 · status: design for review · binds: [plan/wave5.md](../wave5.md) sections 2, 3, 4 and 6,
 [docs/architecture.md](../../docs/architecture.md), [plan/gate-events.md](../gate-events.md),
-[plan/wave5/rulings.md](rulings.md) (sections A to I and K to Q)*
+[plan/wave5/rulings.md](rulings.md) (sections A to I and K to S)*
 
 This file designs the runtime of phase 1: the contract header, the declaration types, the catalog form and its
 lock, instancing of generic modules, the sequencer with scopes and systems, the raw event file, recovery,
@@ -120,7 +120,7 @@ All under `lib/rt/`. Lines are code lines without tests, estimated from the cont
 comparable existing code (`lib/rt/rxwire` 1,150, `lib/rt/dlog` 900, `lib/rt/rx` 1,300). No module is planned
 above 1,700 lines (ruling Q4) and no source file above 500; the column "Files" is the planned split. Revision 4
 re-estimated every module above 1,000 lines file by file (the "Files" column gives each file's estimate) and split
-the two that passed 1,700: the inbox leaves `evhost` (`evinbox`) and the reach findings 16 to 21 leave `evwire`
+the two that passed 1,700: the inbox leaves `evhost` (`evinbox`) and the reach findings (now 17 to 22) leave `evwire`
 (`evreach`).
 
 | Module | What it does | Lines | Files | Depends on | Replaces |
@@ -129,9 +129,9 @@ the two that passed 1,700: the inbox leaves `evhost` (`evinbox`) and the reach f
 | `evdecl` | Declaration types (entries, fields, catalogs, rows, modules, instances, subsystems, systems, routes, applications), the kind scheme, the limits, the runtime catalog `rt` and `runtime.lock`. | 420 | header 330, `src/evdecl_runtime.c` 90 | evcontract | `rxwire` tables, `ev_type_t` |
 | `evcat` | Catalog and entry layout check, canonical text, entry hash, chain head, lock file check with range lines, layout and value checks. | 1,500 | check, text, lock, valid (4 files) | evdecl, mbedTLS SHA-256 | nothing |
 | `rawfile` | The raw event file: record format, parse, put and seal, CRC-32C, create with the file value (and the begun mark of a converted file), open with the torn-tail rules, two-sync group commit with the CRC check before it, the guard and the poison mark, cursors. All I/O through `ports_kfs_t`. | 1,600 | record and crc 380, open 450, create 120, commit 250, poison 100, cursor 300 (6 files) | ports, core, evcontract | `lib/rt/dlog` |
-| `evwire` | The structural wiring check, findings 1 to 15 of section 7.1, and slot resolution. | 1,150 | names 150, catalogs 200, instances 250, rows and slots 450, report 100 (5 files) | evcat, evdecl | `rxwire_validate` |
-| `evreach` | The reach findings 16 to 21 of section 7.1: reads, routes, links between systems, kinds without a consumer (section 3.14). | 700 | reads 200, routes 300, systems 200 (3 files) | evwire, evcat, evdecl | `rxwire_validate` |
-| `evplan` | Plan tables in caller arrays: kinds, handler, fold and route references, instances with relocated slots, views, states, initial content; the cascade graph per system with its cycle check, static step bound and inbox size (findings 22 to 24), run by `evplan_build` after `evwire_check` and `evreach_check`. | 1,650 | need 150, build 300, relocate 300, views 200, query 200, graph 250, bound 250 (7 files) | evreach, evwire, evcat, evdecl | `rxindex`, `RXW_RANK_CYCLE`, `RXW_QUEUE_BOUND` |
+| `evwire` | The structural wiring check, findings 1 to 16 of section 7.1, and slot resolution. | 1,200 | names 200, catalogs 200, instances 250, rows and slots 450, report 100 (5 files) | evcat, evdecl | `rxwire_validate` |
+| `evreach` | The reach findings 17 to 22 of section 7.1: reads, routes, links between systems, kinds without a consumer (section 3.14). | 700 | reads 200, routes 300, systems 200 (3 files) | evwire, evcat, evdecl | `rxwire_validate` |
+| `evplan` | Plan tables in caller arrays: kinds, handler, fold and route references, instances with relocated slots, views, states, initial content; the cascade graph per system with its cycle check, static step bound and inbox size (findings 23 to 25), run by `evplan_build` after `evwire_check` and `evreach_check`. | 1,650 | need 150, build 300, relocate 300, views 200, query 200, graph 250, bound 250 (7 files) | evreach, evwire, evcat, evdecl | `rxindex`, `RXW_RANK_CYCLE`, `RXW_QUEUE_BOUND` |
 | `evstep` | The step engine: runs one step into an area, implements `ev_out`, seals at handler return, refuses steps, checks states and re-verifies seals at step end, passes blob requests named in the handled event to the installed window, folds one stored event, calls one handler for the bench. No I/O. | 1,300 | run 300, out 300, seal 200, refuse 200, fold 150, blob 150 (6 files) | evplan, rawfile, evcat | `rx_step` |
 | `evlink` | Links: the OPEN body (identity, link positions, route start offsets, outlet sets), the IMPORT body and its marks, the route table of a file, per-target cursors, the prior outlet set, the routed refusal. | 1,150 | body 300, identity 150, routes 250, import 150, cursor 300 (5 files) | evplan, rawfile, evcat | the link part of `hub` |
 | `evinbox` | One system's inbox: the FIFO of driver inputs capped by bytes and by a count of inputs, the push checks, the alternation between link and inbox (section 3.13). No I/O. | 400 | fifo 250, push 150 (2 files) | evplan, evcat, evcontract | the queue part of `rx` |
@@ -1074,6 +1074,7 @@ typedef enum {
     EVWIRE_RUNTIME_KIND,
     EVWIRE_HANDLER_TWICE,
     EVWIRE_INTERNAL_CROSSES,
+    EVWIRE_MODULE_CLASH,
     EVWIRE_UNKNOWN_SELECTOR,
     EVWIRE_READ_OUTSIDE,
     EVWIRE_READ_SIZE,
@@ -1117,10 +1118,12 @@ uint16_t evwire_slot_kind(const ev_application *application, const evwire_place 
 #endif
 ```
 
-`evwire_check` runs findings 1 to 15 of section 7.1 in order and returns the first. Findings 16 to 21 are
-`evreach_check`'s (section 3.14), which a caller runs only after `evwire_check` returned `EVWIRE_OK`; findings 22 to
-24 need a built plan and are run by `evplan_build` (section 3.6). The `evwire_finding` enum and `evwire_report` stay
-in this header and cover all 24. `report` (may be NULL) is fully written on every call: fields that
+`evwire_check` runs findings 1 to 16 of section 7.1 in order and returns the first. Findings 17 to 22 are
+`evreach_check`'s (section 3.14), which a caller runs only after `evwire_check` returned `EVWIRE_OK`; findings 23 to
+25 need a built plan and are run by `evplan_build` (section 3.6). The `evwire_finding` enum and `evwire_report` stay
+in this header and cover all 25; each finding's value is its number. Revision 5 adds finding 16,
+`EVWIRE_MODULE_CLASH` (ruling S3), at the end of `evwire_check`'s findings, so the values of 1 to 15 are those of
+revision 4 and the later ones move up by one. `report` (may be NULL) is fully written on every call: fields that
 do not apply are `EVWIRE_NONE` or 0. A place names a subsystem instance (`subsystem` 0 to 4, `instance` its index)
 or a system-scope instance (`subsystem` `EVWIRE_NONE`, `instance` its index in `shared`). `evwire_kind_entry` is the
 entry of a kind of a system (`rt`, a subsystem catalog or the foreign catalog), or NULL. `evwire_slot_kind` is the
@@ -1133,7 +1136,7 @@ Revision 2 had a module `evbound` for the cascade graph. It needed the plan's ki
 `evplan` had nothing else to give it, so revision 3 folds it into `evplan` as two source files (`graph`, `bound`)
 behind the `evplan` header. The module list, the dependencies and the task list lose one module and one task.
 
-`evplan_build` runs `evwire_check`, then `evreach_check`, and findings 22 to 24 of section 7.1 after it has filled
+`evplan_build` runs `evwire_check`, then `evreach_check`, and findings 23 to 25 of section 7.1 after it has filled
 the tables, using the `bound` and
 `pending` fields of the plan's kind rows as its work space; in `EVWIRE_BENCH` mode only `EVWIRE_CYCLE` is checked.
 A finding is `EVPLAN_WIRING`, with the report filled as for `evwire_check`. `evplan_step_bound(plan, system, kind,
@@ -1257,7 +1260,7 @@ uint64_t evplan_step_bound(const evplan *plan, uint16_t system, uint16_t kind, b
 |---|---|
 | numbering | `system` is the index in `application->systems`. Instances are numbered across the system: subsystems in declaration order and their instances in order, then the system-scope instances. Selectors likewise: instance order, then selector order. These orders are part of the replay contract (decision 38) |
 | `evplan_need` | the table sizes the application needs: one kind row per entry of every catalog of every system (`rt`, subsystems, foreign), one reference per handler row, fold row and route target after relocation and binds, one instance per instance; false when the application fails the `EVWIRE_ARG` rules |
-| `evplan_build` | `EVPLAN_ARG` for NULL arguments or a table pointer that is NULL with a non-zero capacity; `EVPLAN_MEMORY` when a capacity is below `evplan_need`; `EVPLAN_WIRING` when `evwire_check` or `evreach_check` in `mode` finds anything (the report says what). Else it fills the tables, relocates every slot (section 6.1), points each instance's view at its reads, slots, system number and scope base, runs findings 22 to 24 (section 3.6; `EVPLAN_WIRING` again), copies every instance's `initial` into its state (zeroes the state when `initial` is NULL) and returns `EVPLAN_OK`. A failed build leaves the plan unusable: every accessor returns NULL, 0 or `EVPLAN_NONE` |
+| `evplan_build` | `EVPLAN_ARG` for NULL arguments or a table pointer that is NULL with a non-zero capacity; `EVPLAN_MEMORY` when a capacity is below `evplan_need`; `EVPLAN_WIRING` when `evwire_check` or `evreach_check` in `mode` finds anything (the report says what). Else it fills the tables, relocates every slot (section 6.1), points each instance's view at its reads, slots, system number and scope base, runs findings 23 to 25 (section 3.6; `EVPLAN_WIRING` again), copies every instance's `initial` into its state (zeroes the state when `initial` is NULL) and returns `EVPLAN_OK`. A failed build leaves the plan unusable: every accessor returns NULL, 0 or `EVPLAN_NONE` |
 | `evplan_kind_of` | NULL for a kind with no entry in that system. Its handler references (instance, row) are in instance order; its fold references (instance, selector, row) in selector order; its targets (route index) in route order; `flags` has `EVPLAN_INPUT` for a declared input or `rt.started`, `EVPLAN_ROUTED_IN` when some route delivers into it, `EVPLAN_OUTLET` for a declared outlet or `rt.step_refused` |
 | `evplan_instance_at` | the instance, with its view; the step engine sets the view's tail fields around each handler call |
 | `evplan_selector_named` | `<selector>` when that name is unique in the system, or `<subsystem>/<selector>` for a selector of a subsystem instance (two instances of one generic module carry the same selector name); `EVPLAN_NONE` when absent or ambiguous |
@@ -2046,8 +2049,8 @@ push mark before it calls `evinbox_push`, and asks `evinbox_first` at each turn.
 
 ### 3.14 `lib/rt/evreach/evreach.h`
 
-Split out of `evwire` in revision 4 (ruling Q4): findings 16 to 21 of section 7.1, which follow reads, routes and
-consumers across subsystems and systems.
+Split out of `evwire` in revision 4 (ruling Q4): findings 17 to 22 of section 7.1 (16 to 21 before revision 5),
+which follow reads, routes and consumers across subsystems and systems.
 
 ```c
 #ifndef LIB_RT_EVREACH_EVREACH_H
@@ -2062,8 +2065,8 @@ evwire_finding evreach_check(const evwire_args *args, evwire_report *report);
 
 `evreach_check` assumes an application that passed `evwire_check` in the same mode (it may then rely on resolved
 slots, valid catalogs and known kinds; on another application its result is unspecified but it reads nothing out
-of bounds) and runs findings 16 to 21 in order, returning the first, with `report` written as `evwire_check`
-writes it. In `EVWIRE_BENCH` mode it skips the strict-only findings 20 and 21. It uses `evwire_kind_entry`,
+of bounds) and runs findings 17 to 22 in order, returning the first, with `report` written as `evwire_check`
+writes it. In `EVWIRE_BENCH` mode it skips the strict-only findings 21 and 22. It uses `evwire_kind_entry`,
 `evwire_instance` and `evwire_slot_kind`, and no memory beyond its own frame.
 
 ## 4. How a module is written
@@ -2984,7 +2987,7 @@ pointer.
 | Glue item | Shape |
 |---|---|
 | handler thunk | `static void <module>_thunk_<event>(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out)`: `<entry> event; memcpy(&event, payload, sizeof event); <module>_on_<event>(view, head, &event, out);` |
-| fold thunk | `static void <module>_<selector>_thunk_<event>(void *state, const ev_head *head, const unsigned char *payload)`: the same copy, then the typed fold; for a tail entry it also builds `ev_bytes tail = {payload + sizeof event, head->len - sizeof event}` |
+| fold thunk | `static void <module>_<selector>_thunk_<event>(void *state, const ev_head *head, const unsigned char *payload)`: the same copy, then the typed fold; for a tail entry it also takes `uint32_t fixed = sizeof event;` and builds `ev_bytes tail = {.bytes = payload + fixed, .len = head->len - fixed};` (exact text below) |
 | emit table per handler | `static const ev_emit <module>_<event>_emits[]`, rows `{.kind, .most, .entry}` |
 | handler table | `static const ev_handler <module>_handlers[]`, rows `{.kind, .least = sizeof(<entry>), .entry = &<entry>_entry, .handle = <thunk>, .emits, .emit_count}` |
 | fold table per selector | `static const ev_fold <module>_<selector>_folds[]`, rows `{.kind, .least, .entry, .fold}` |
@@ -2995,6 +2998,34 @@ pointer.
 | read accessor | `const <type> *<module>_read_<selector>(const ev_view *view)` returning `ev_view_state(view, <k>, sizeof(<type>))`, `k` the row of that selector in the read table |
 | emit function, no tail | `bool <module>_emit_<entry>(ev_out *out, const <entry> *event)`: reserve `sizeof *event`, `memcpy` in, `ev_commit`, true; false on NULL |
 | emit function, tail | `unsigned char *<module>_emit_<entry>(ev_out *out, const <entry> *event, uint32_t tail_bytes)`: reserve `<ENTRY>_BYTES + tail_bytes`, `memcpy` the fixed part in, return the tail; NULL on NULL |
+| emit function, open slot | `unsigned char *<module>_emit_slot(ev_out *out, const ev_view *view, uint16_t slot, uint32_t bytes)`: returns `ev_reserve(out, ev_view_kind(view, slot), bytes)`; the handler fills the `bytes` and calls `ev_commit(out)`; at most one per glue file, only in a file with an emit row of `.entry = NULL` (exact text below) |
+
+Exact text of the tail fold thunk (changed in revision 5) and the open-slot emit (added in revision 5), as
+`tools/evborders.py` must accept it after token normalisation
+(`<m>` the module, `<sel>` the selector, `<event>` the entry's word, `<type>` its struct); it compiles without a cast
+and without a warning under the sealed flags of `gate/docs/toolchain.md` (clang 19 and gcc), and the fold thunk's
+earlier form, `{payload + sizeof event, head->len - sizeof event}`, is no longer accepted because it fails
+`-Wmissing-field-initializers` (the `reserved` member):
+
+```c
+static void <m>_<sel>_thunk_<event>(void *state, const ev_head *head, const unsigned char *payload) {
+    <type> event;
+    memcpy(&event, payload, sizeof event);
+    uint32_t fixed = sizeof event;
+    ev_bytes tail = {.bytes = payload + fixed, .len = head->len - fixed};
+    <m>_<sel>_on_<event>(state, head, &event, tail);
+}
+
+unsigned char *<m>_emit_slot(ev_out *out, const ev_view *view, uint16_t slot, uint32_t bytes) {
+    return ev_reserve(out, ev_view_kind(view, slot), bytes);
+}
+```
+
+The open-slot emit reserves the primary kind of the slot. A kind that no emit row of the calling handler declares
+after relocation, an inert open slot and a slot past the module's slots (`EV_NO_KIND`) are refused at run time with
+`EV_REFUSED_UNDECLARED_EMIT` (6.1). `glue-emit-undeclared` accepts its
+`ev_reserve(out, ev_view_kind(view, slot), bytes)` when the file has at least one emit row with `.entry = NULL`, and
+reports it otherwise.
 
 The tables are the declared wiring of the module. When G4 exists, the same lists move into the build file and the
 generator writes both glue files from them.
@@ -3060,8 +3091,9 @@ For the instance at place P (system S, subsystem B with scope s), slot `i` resol
   kind; an inert open slot is `EV_REFUSED_UNDECLARED_EMIT`.
 - An open slot may appear only in emit rows, with `.entry = NULL`; its entry is the bound kind's entry. It lets a
   generic module emit kinds the instance's subsystem defines (host.md's `unwrap` emits each subsystem's typed
-  requests this way): the system declaration binds slot `k` to the kind, and the module emits through a glue
-  function that takes the slot and a byte payload.
+  requests this way): the system declaration binds slot `k` to the kind, and the module emits through the glue
+  function `<module>_emit_slot(out, view, slot, bytes)` of 5.2, which reserves the bound kind; the handler fills the
+  bytes and calls `ev_commit`.
 - A bind `{slot, kind}` names a kind of S: of B, of the foreign catalog, or of `rt`. Its entry must be
   `slots[slot]` for a named slot. A bind to a kind of another subsystem of S (an external one) is allowed only for
   a slot that the module uses in fold rows alone; on a slot that a handler row or an emit row uses it is
@@ -3080,7 +3112,8 @@ table names).
 | `ev_view_base` | `scope × 4096` of the instance's subsystem; 0 for a system-scope instance | identify the subsystem in a payload (host.md's `scope` fields); `base + index` is the kind of entry `index` of the subsystem's own catalog |
 | `ev_view_kind` | the primary kind of a slot | compare kinds, fill a kind into a payload |
 
-One instance per subsystem that lists the module (a second one is `name-twice`). Because each subsystem's kinds
+One instance per subsystem that lists the module (a second one is `name-twice`; two different module objects with
+one name in one system are `module-name-clash`). Because each subsystem's kinds
 differ, an event on a subsystem's bus reaches only that subsystem's instance, without any filter at run time.
 
 ### 6.3 Names, library catalogs and what the lock files contain
@@ -3169,6 +3202,7 @@ object only with `memcpy` and `memset` (decision 12).
 | every row's entry is the entry of its kind after relocation; `least` equals the entry's fixed size | `entry-mismatch` |
 | an instance of scope s touches internal kinds of scope s only; a system-scope selector folds external kinds only | `internal-event-crosses-subsystem` |
 | a module appears at most once per subsystem | `name-twice` |
+| a module name belongs to one module object per system, across its subsystems and its system scope; the same generic module may have an instance in several subsystems (ruling S3) | `module-name-clash` |
 | routes: kinds external, one entry, no duplicate delivery | `route-malformed` |
 | reads: own subsystem or system scope | `read-outside-subsystem`, `selector-unknown` |
 
@@ -3181,7 +3215,7 @@ Python checks are the gate's G1, G3 and G4 judges in waiting, reading the same f
 |---|---|---|---|
 | Wiring | `evplan_build` (which runs `evwire_check`, `evreach_check` and then the bound) inside `evhost_open`, `evreplay_run`, `evtest_open`; the c_test `apps/<app>/app/tests/<app>_wiring_test` of every application; fixtures in `lib/rt/evwire/tests`, `lib/rt/evreach/tests` and `lib/rt/evplan/tests` | the C declarations | every finding of 7.1 |
 | Catalog lock | the c_test `<catalog dir>/tests/<name>_lock_test` of every catalog of every form; `tools/evlock.py lint`, `check`, `grows <base>` | the descriptor rows, the struct text, the lock files with their range lines, the lock files on the base commit | 7.3 |
-| Border | `tools/evborders.py` | `tools/evscopes.toml`, every `BUCK` under `systems/`, `apps/` and `lib/mod`, `lib/drv`, `lib/edge`, `lib/view`, the module sources | 7.4 |
+| Border | `tools/evborders.py` | `tools/evscopes.toml`, every `BUCK` under `systems/`, `apps/` and `lib/mod`, `lib/drv`, `lib/edge`, `lib/view`, `lib/rt`, the module sources | 7.4 |
 | States and seals unchanged by handlers | the step engine, with `check_states`, in every test and bench | the state objects; the records of the step | `EV_REFUSED_STATE_CHANGED`, `EV_REFUSED_SEAL_BROKEN` |
 
 `tools/wave5-check.sh <base-rev>` runs `evlock.py lint`, `evlock.py check`, `evlock.py grows <base-rev>` and
@@ -3192,9 +3226,10 @@ the Python checks compare with the base commit, so a lock edited to match a chan
 
 ### 7.1 The wiring check
 
-`evwire_check` returns the first of findings 1 to 15 in this order, `evreach_check` the first of 16 to 21 (section
-3.14), and `evplan_build` then checks 22 to 24 on the built plan (section 3.6). The names and numbers of the
-findings are those of revision 3.
+`evwire_check` returns the first of findings 1 to 16 in this order, `evreach_check` the first of 17 to 22 (section
+3.14), and `evplan_build` then checks 23 to 25 on the built plan (section 3.6). The names are those of revision 3;
+revision 5 adds finding 16, `module-name-clash` (ruling S3), as the last of `evwire_check`, and moves revision 4's
+findings 16 to 24 to 17 to 25.
 "Strict only" findings are skipped in `EVWIRE_BENCH`.
 
 | # | Finding | Name | When |
@@ -3214,21 +3249,27 @@ findings are those of revision 3.
 | 13 | `EVWIRE_RUNTIME_KIND` | `runtime-kind` | a handler row of a scope-0 kind other than `rt.started`; any emit of a scope-0 kind; an input, outlet or route naming a scope-0 kind |
 | 14 | `EVWIRE_HANDLER_TWICE` | `handler-twice` | two handler rows of one instance, or two fold rows of one selector, that resolve to one kind; one kind twice in a row's emits after relocation |
 | 15 | `EVWIRE_INTERNAL_CROSSES` | `internal-event-crosses-subsystem` | an instance of scope s handles, emits or folds an internal kind of scope t ≠ s (1 to 5); a system-scope selector folds an internal kind; a route names an internal kind |
-| 16 | `EVWIRE_UNKNOWN_SELECTOR` | `selector-unknown` | a read names no selector of its subsystem, of any subsystem, or of the system scope |
-| 17 | `EVWIRE_READ_OUTSIDE` | `read-outside-subsystem` | a read names a selector of another subsystem that is not system-scope |
-| 18 | `EVWIRE_READ_SIZE` | `read-size` | a read's `bytes` differs from the selector's |
-| 19 | `EVWIRE_ROUTE` | `route-malformed` | `from` or `to` out of range or equal; `from_kind` not an external kind of `from` (subsystem or foreign); `to_kind` not an external kind of `to`; the kinds' entries and `entry` not one object; two routes with one `from`, `from_kind` and `to` |
-| 20 | `EVWIRE_CROSS_WITHOUT_LINK` | `cross-system-without-link` | strict only: an instance of S emits a foreign kind with no route from S, or a handler or fold row of S consumes a foreign kind that no route delivers into S |
-| 21 | `EVWIRE_NO_SUBSCRIBER` | `event-without-subscriber` | strict only: a kind an instance of S emits, an input of S, or a kind a route delivers into S, with no handler row, fold row, route from S or outlet of S, whose entry is not `EV_RECORDED_ONLY` (a routed record nobody consumes would be stored and never read, R2-13) |
-| 22 | `EVWIRE_CYCLE` | `cascade-cycle` | the graph with an edge k → j for every handler reference of k whose row may emit j has a cycle; `kind` is a kind on it |
-| 23 | `EVWIRE_STEP_BUDGET` | `step-budget-exceeded` | strict only: for some start kind of S (below), its bound plus `EV_STEP_REFUSAL_BYTES` exceeds `step_bytes`; `bytes` is the bound, `limit` the budget |
-| 24 | `EVWIRE_INBOX` | `inbox-too-small` | `step_bytes` 0 or above `EV_MAX_STEP_BYTES`; a system with inputs whose `inbox_bytes` is below `evplan_largest_input` or above the cap, or whose `inbox_inputs` is 0 or above `EV_MAX_INBOX_INPUTS`; a system without inputs whose `inbox_bytes` or `inbox_inputs` is not 0 |
+| 16 | `EVWIRE_MODULE_CLASH` | `module-name-clash` | two different `ev_module` objects with one name among the instances of one system, subsystem and system-scope instances together (ruling S3); `subsystem` and `instance` name the later instance, `other` the earlier one's number across the system (section 3.7). The same module object in several subsystems is not a clash; a module twice in one subsystem is finding 4 |
+| 17 | `EVWIRE_UNKNOWN_SELECTOR` | `selector-unknown` | a read names no selector of its subsystem, of any subsystem, or of the system scope |
+| 18 | `EVWIRE_READ_OUTSIDE` | `read-outside-subsystem` | a read names a selector of another subsystem that is not system-scope |
+| 19 | `EVWIRE_READ_SIZE` | `read-size` | a read's `bytes` differs from the selector's |
+| 20 | `EVWIRE_ROUTE` | `route-malformed` | `from` or `to` out of range or equal; `from_kind` not an external kind of `from` (subsystem or foreign); `to_kind` not an external kind of `to`; the kinds' entries and `entry` not one object; two routes with one `from`, `from_kind` and `to` |
+| 21 | `EVWIRE_CROSS_WITHOUT_LINK` | `cross-system-without-link` | strict only: an instance of S emits a foreign kind with no route from S, or a handler or fold row of S consumes a foreign kind that no route delivers into S |
+| 22 | `EVWIRE_NO_SUBSCRIBER` | `event-without-subscriber` | strict only: a kind an instance of S emits, an input of S, or a kind a route delivers into S, with no handler row, fold row, route from S or outlet of S, whose entry is not `EV_RECORDED_ONLY` (a routed record nobody consumes would be stored and never read, R2-13) |
+| 23 | `EVWIRE_CYCLE` | `cascade-cycle` | the graph with an edge k → j for every handler reference of k whose row may emit j has a cycle; `kind` is a kind on it |
+| 24 | `EVWIRE_STEP_BUDGET` | `step-budget-exceeded` | strict only: for some start kind of S (below), its bound plus `EV_STEP_REFUSAL_BYTES` exceeds `step_bytes`; `bytes` is the bound, `limit` the budget |
+| 25 | `EVWIRE_INBOX` | `inbox-too-small` | `step_bytes` 0 or above `EV_MAX_STEP_BYTES`; a system with inputs whose `inbox_bytes` is below `evplan_largest_input` or above the cap, or whose `inbox_inputs` is 0 or above `EV_MAX_INBOX_INPUTS`; a system without inputs whose `inbox_bytes` or `inbox_inputs` is not 0 |
+
+The caps of ruling F4 belong to finding 2, `too-many`, of the C wiring check and not to `tools/evborders.py`: at
+most `EV_MAX_SUBSYSTEMS` (5) subsystems per system, `EV_MAX_INSTANCES` (20) instances per subsystem with generic
+instances counted, and `EV_MAX_SHARED` (8) system-scope instances. They count instances, and a generic module has
+one directory and many instances, so a count of directories would miss them. T515a has a fixture for each.
 
 ### 7.2 The bound
 
 For a kind `k` of system S, `rec(k)` is `48 + round8(fixed + tail max)`. The cascade bound is `C(k) = rec(k) +
 Σ over handler references h of k, Σ over the emits (j, most) of h's row after relocation: most × C(j)`, computed
-without recursion in reverse topological order (Kahn's algorithm over the graph of finding 22, using the plan's
+without recursion in reverse topological order (Kahn's algorithm over the graph of finding 23, using the plan's
 `bound` and `pending` fields), with saturating 64-bit sums. The start kinds of S and their bounds:
 
 | Start kind | Bound |
@@ -3237,7 +3278,7 @@ without recursion in reverse topological order (Kahn's algorithm over the graph 
 | every kind a route delivers into S | `C(k) + 16` (a RECEIVED record is 16 bytes longer) |
 | a routed `rt.step_refused` | `64 + 32 = 96` (no handler may take it; folds add nothing) |
 
-This is `step-budget-exceeded` of G5 as a byte count and finding 22 its `cascade-cycle`; both replace today's
+This is `step-budget-exceeded` of G5 as a byte count and finding 23 its `cascade-cycle`; both replace today's
 start-up rules (`RXW_RANK_CYCLE`, `RXW_QUEUE_BOUND` in `lib/rt/rxwire/rxwire.h`). The sample's bounds, each plus
 80 for a refusal, against 1,024: kiosk `desk.ask` 328, `rt.started` 152, routed `counts.added` 160,
 `counts.refused` 152, `roll.present` 112, refusal 96; tally routed `counts.add` 256, `rt.started` 152. The kiosk
@@ -3277,6 +3318,11 @@ driver_may_use = ["lib/rt/evhost", "lib/rt/evcontract", "lib/mod/*/catalog", "li
                   "lib/base"]
 edge_may_use = ["lib/fmt", "lib/io/rs256", "lib/view/caller", "lib/mod/*/catalog", "lib/base"]
 view_may_use = ["lib/fmt", "lib/base", "lib/mod/*/catalog", "lib/rt/evcontract"]
+runtime_may_use = ["lib/base"]
+
+[legacy]
+roots = ["systems/club", "lib/rt/ev", "lib/rt/elog", "lib/rt/dlog", "lib/rt/mbox", "lib/rt/rx", "lib/rt/rxindex",
+         "lib/rt/rxwire", "lib/rt/sel"]
 ```
 
 Each list entry is a path prefix: it allows that directory and everything under it, and `*` matches one path part.
@@ -3284,6 +3330,15 @@ The lists bound a target's direct `deps` and `exported_deps`. The last three lis
 `host.md`'s include lists for drivers, edge libraries and view libraries (its section 12, ruling P Q2b and Q7),
 written in this file's prefix form (`lib/fmt/**` there is `lib/fmt` here). A target may also use targets under its
 own kind's root: a driver other drivers, an edge library other edge libraries, a view library other view libraries.
+
+Revision 5 adds three things. `runtime_may_use` bounds the packages under `lib/rt` (kind "runtime", own root
+`lib/rt`): the runtime uses `lib/base` (`core`, `ports`) and other runtime packages; mbedTLS comes from the `gate//`
+cell, which no list bounds. The eight runtime packages that predate wave 5 join `[legacy] roots`, so a legacy root
+is now a system or application root or `lib/rt/<word>`; their targets are counted, not checked. And the test rule:
+a test target (`c_test`, `c_fuzz`, `c_perf`, `c_mutants`) of every kind may use `test_may_use` and its own kind's
+root, besides what a target of its kind may use. For a module that is `module_may_use` and the modules of its own
+subsystem (ruling G7, as before); for a driver, edge library, view library or runtime package it is its kind's list,
+so such a test is checked against that list, `test_may_use` and its kind's root.
 
 Path kinds (ruling G8):
 
@@ -3300,6 +3355,7 @@ Path kinds (ruling G8):
 | `lib/drv/**` | driver | may use `driver_may_use` and other drivers; no module may use it |
 | `lib/edge/**` | edge library | pure; may use `edge_may_use` and other edge libraries; only drivers may use it |
 | `lib/view/**` | view library | stateless; may use `view_may_use` and other view libraries; modules may use it |
+| `lib/rt/<M>` | runtime | may use `runtime_may_use` and other runtime packages; modules reach it only through `module_may_use` (`evcontract`, `evdecl`), drivers through `driver_may_use`; legacy packages counted, not checked (revision 5) |
 
 `tools/evborders.py` reads each `BUCK` with Python's `ast` (Starlark parsed as Python syntax; `deps` and
 `exported_deps` must be literal lists) and reports:
@@ -3319,7 +3375,8 @@ Path kinds (ruling G8):
 | `glue-read-mismatch` | an accessor's `ev_view_state(view, k, sizeof(T))` where row `k` of the read table does not say `sizeof(T)` |
 | `thunk-entry-mismatch` | a thunk's local type differs from the struct of its row's `.entry`, or `.least` is not `sizeof` that struct |
 | `glue-shape` | a glue file that does not match the shape of section 5.2 |
-| `library-reaches-outside` | a target under `lib/drv`, `lib/edge` or `lib/view` depends on something outside its kind's list and its kind's own root (new in revision 4) |
+| `library-reaches-outside` | a target under `lib/drv`, `lib/edge`, `lib/view` or `lib/rt` (outside `[legacy] roots`) depends on something outside its kind's list and its kind's own root, and for a test target also outside `test_may_use` (new in revision 4; `lib/rt` and the test rule in revision 5) |
+| `module-too-large` | a package with more than 2,000 code lines: the `*.c` and `*.h` files of its directory and its subdirectories, without `tests/` and without a subdirectory that has its own `BUCK`; a code line is one with anything but white space once comments are blanked. Every package the check scans, of every kind, legacy roots excepted (new in revision 5) |
 | `generic-absolute-kind` | in a glue file under `lib/mod`, a kind written as a number or as a constant of a catalog other than `rt` instead of a slot; only `EV_KIND_STARTED` and the other runtime kinds may appear absolute (R2-9) |
 
 The source rules are textual and rely on the fixed shape and on the fixed parameter names `view` and `out`.
@@ -3914,6 +3971,14 @@ clean, and the measurements are written down.
 This section is complete on its own: `host.md` and `port.md` can be revised against it without reading the rest.
 Names are exact; "§" points into this file only for detail.
 
+What changed for the two designs since the versions they cite (`host.md` cites version 4, `port.md` version 3):
+the wiring findings are numbered 1 to 16, 17 to 22 and 23 to 25, because `module-name-clash` (ruling S3) is
+finding 16 ("wiring findings" below; `host.md` 0.2 and its section 13 still say 1 to 15, 16 to 21, 22 to 24 and
+"findings 1 to 24"); a module name belongs to one module object per system ("module names"); the tail fold
+thunk has an exact new form and open slots have an emit function ("typed fold", "emitting", "open slots"); a
+package has at most 2,000 code lines and `lib/rt` has a scope ("limits", "paths"); the blob install call, which
+`port.md` still lists as missing (its Q2 and Appendix A), has been declared since version 4 ("blobs").
+
 ### 12.1 For `host.md`
 
 | Item | Exact form | Limits and rules |
@@ -3923,9 +3988,9 @@ Names are exact; "§" points into this file only for detail.
 | time | one stamp per step, on every record of the step. A driver input's step and `rt.started` read the wall clock; a step started by a routed record carries that record's stamp from its origin, so a call keeps its admission time through every system; a routed-back `rt.step_refused` keeps the stamp too; a redelivered outlet carries its stored stamp; an imported record carries its old stamp (ruling N1) | not monotonic within a stream; nothing may assume it is |
 | bounds | a value a handler or fold uses as an index, a size or a count is checked in code; a stored, routed or imported record gets the layout check only (decision 47) | ranges only widen (lock range lines); tightening needs a new entry |
 | handler | `void <module>_on_<event>(const ev_view *view, const ev_head *head, const <entry> *event, ev_out *out)`; `event` is a local copy | four parameters; nothing kept after return |
-| typed fold | `void <module>_<selector>_on_<event>(<state type> *state, const ev_head *head, const <entry> *event)`, plus `ev_bytes tail` for a tail entry | |
+| typed fold | `void <module>_<selector>_on_<event>(<state type> *state, const ev_head *head, const <entry> *event)`, plus `ev_bytes tail` for a tail entry | the thunk builds the tail as `uint32_t fixed = sizeof event; ev_bytes tail = {.bytes = payload + fixed, .len = head->len - fixed};` (§5.2, exact text) |
 | reading | `ev_view_state(view, index, bytes)` (through glue accessors), `ev_view_tail(view, &bytes)` | tails are bytes; tail records are copied out with `memcpy` |
-| emitting | glue emit functions: `bool <module>_emit_<entry>(ev_out *, const <entry> *)`; with a tail `unsigned char *<module>_emit_<entry>(ev_out *, const <entry> *, uint32_t tail_bytes)` then `ev_commit(out)` | fixed part at most 256 bytes; event at most 65,536 bytes; at most `most` (≤ 64) records of a kind per call, as declared |
+| emitting | glue emit functions: `bool <module>_emit_<entry>(ev_out *, const <entry> *)`; with a tail `unsigned char *<module>_emit_<entry>(ev_out *, const <entry> *, uint32_t tail_bytes)` then `ev_commit(out)`; through an open slot `unsigned char *<module>_emit_slot(ev_out *out, const ev_view *view, uint16_t slot, uint32_t bytes)`, fill `bytes`, then `ev_commit(out)` | fixed part at most 256 bytes; event at most 65,536 bytes; at most `most` (≤ 64) records of a kind per call, as declared |
 | scratch | `void *ev_scratch(ev_out *out, uint32_t *bytes)`; module field `scratch_bytes` | zeroed before each call of that module; at most 16 MiB; the application declares the scratch object as a union of every module's scratch type and passes it in `evhost_config.scratch` |
 | blobs | `const unsigned char *ev_view_blob(const ev_view *view, const unsigned char *hash, uint32_t *bytes)`; the install call `typedef const unsigned char *(*evhost_blob_fn)(void *context, const unsigned char *hash, uint32_t *bytes);` and `void evhost_set_blobs(evhost *host, evhost_blob_fn window, void *context);`, called before `evhost_open` (§3.10) | the view's `ev_blob_fn` is the step engine's, which calls the window only for a hash whose 32 bytes appear in the payload of the handled event and returns NULL otherwise; NULL when nothing is installed (every phase 1 application); the header does not change; `evreplay_config.blobs` takes the same window for replay |
 | instance identity | `ev_view_system(view)` (index + 1), `ev_view_base(view)` (`scope × 4096`, 0 at system scope), `ev_view_kind(view, slot)` | for payload fields such as host.md's `scope`; never compute a kind to emit, use a slot |
@@ -3933,7 +3998,8 @@ Names are exact; "§" points into this file only for detail.
 | runtime kinds | 0 `rt.step_refused` (`ev_step_refused`, 32 bytes, §9.4), 1 `rt.started` (`ev_started {uint64_t starts;}`) | modules may handle only `rt.started`, may fold both, may emit neither |
 | start event | one `rt.started` step per system after every open, before any link or pushed input | replaces host.md's `host.started` |
 | generic modules | `lib/mod/<library>/`, module name `<library>.<word>`, kinds by slot (`ev_module.slots`), one instance per subsystem that lists the module (`ev_instance`) | an event of a subsystem reaches only its instance |
-| open slots | `slots[i] = NULL`, emit rows only, `.entry = NULL`; the system declaration binds the kind (`ev_bind {slot, kind}`) | how `unwrap` emits each subsystem's typed requests |
+| module names | one module object per name in a system, across its subsystems and its system scope (ruling S3); one generic module may have an instance in each subsystem | finding 16 `module-name-clash`; a module twice in one subsystem is finding 4 `name-twice` |
+| open slots | `slots[i] = NULL`, emit rows only, `.entry = NULL`; the system declaration binds the kind (`ev_bind {slot, kind}`); the module emits with `<module>_emit_slot` (§5.2) | how `unwrap` emits each subsystem's typed requests and `mcpserve` the envelopes; an inert or undeclared slot refuses the step (`EV_REFUSED_UNDECLARED_EMIT`) |
 | fan-in | extra binds on a handled or folded slot | one instance takes the same entry as several kinds of its system |
 | library catalogs | `ev_catalog` with `scope = EV_SCOPE_LIBRARY`, name `<library>`, entries `<library>.<word>`, own lock `lock 1 <library> library`; subsystem catalogs list the entries by pointer and name the library in `libraries` | same name and hash in every catalog; a library name may not equal a subsystem name of a system that lists it |
 | constant selectors | a selector with no fold rows; the content comes from the instance's `initial` object | copied at build and every refold |
@@ -3952,8 +4018,9 @@ Names are exact; "§" points into this file only for detail.
 | input order | §9.1 table: round robin over systems; a system with both ready alternates link and inbox, starting with the inbox after open (ruling M7) | nothing more may be assumed; a port step "copied before the next tick" is no longer guaranteed when routed records are pending |
 | imports | a host never opens a file with a begun IMPORT mark and no ended mark (`EVHOST_LINKS`); nothing of an imported range is redelivered or routed | §10.3 |
 | ticks | a clock tick is an ordinary driver input of the systems that declare it (ruling G10) | stored like every input |
-| limits | 16 systems; 5 subsystems; 20 instances per subsystem, generic ones included; 64 handler rows, 8 selectors, 16 reads, 64 slots per module; 16 emits per row; 64 folds per selector; step ≤ 16 MiB; inbox ≤ 64 MiB | |
-| paths | `systems/<system>/<subsystem>/<module>`, `apps/<application>/`, `lib/mod/`, `lib/drv/`, `lib/edge/`, `lib/view/`; modules may use `lib/view` and library catalogs; drivers, edge libraries and view libraries may use the lists `driver_may_use`, `edge_may_use`, `view_may_use` of `tools/evscopes.toml` (host.md's lists) and their own kind's root | §7.4; finding `library-reaches-outside` |
+| limits | 16 systems; 5 subsystems; 20 instances per subsystem, generic ones included; 8 system-scope instances; 64 handler rows, 8 selectors, 16 reads, 64 slots per module; 16 emits per row; 64 folds per selector; step ≤ 16 MiB; inbox ≤ 64 MiB; a package at most 2,000 code lines, tests not counted | the counts are finding 2 `too-many` of the wiring check; the package size is `module-too-large` of `tools/evborders.py` (§7.4) |
+| wiring findings | `evwire_check` findings 1 to 16, `evreach_check` 17 to 22, `evplan_build` 23 to 25 (`cascade-cycle`, `step-budget-exceeded`, `inbox-too-small`); the value of each `evwire_finding` is its number; names as in revision 3 plus `module-name-clash` | §7.1; the bound of §7.2 is unchanged |
+| paths | `systems/<system>/<subsystem>/<module>`, `apps/<application>/`, `lib/mod/`, `lib/drv/`, `lib/edge/`, `lib/view/`; modules may use `lib/view` and library catalogs; drivers, edge libraries and view libraries may use the lists `driver_may_use`, `edge_may_use`, `view_may_use` of `tools/evscopes.toml` (host.md's lists) and their own kind's root; `lib/rt` packages `runtime_may_use` (`lib/base`) and `lib/rt`; a test of any kind also `test_may_use` | §7.4; finding `library-reaches-outside` |
 | module tests | `evtest` bench (§3.12); a test may depend on modules of its own subsystem | no recording `ev_out`: deliver one event and read the outputs |
 
 ### 12.2 For `port.md`
@@ -3974,7 +4041,10 @@ Names are exact; "§" points into this file only for detail.
 | `imported_call` | must be an entry of a subsystem catalog, named `<subsystem>.imported_call` |
 | R9 parse budget | no larger budget: a step is at most 16 MiB and a call emits at most 64 of a kind; a large answer is parsed as a walk of bounded steps (ruling G11) |
 | R10 clock | ticks are ordinary inputs pushed by the clock driver (ruling G10) |
-| subsystem counts | at most 5 subsystems per system and 20 instances per subsystem, generic instances counted (ruling F4); system-scope instances are not subsystems |
+| subsystem counts | at most 5 subsystems per system and 20 instances per subsystem, generic instances counted (ruling F4); system-scope instances are not subsystems, at most 8; all three are finding 2 `too-many` |
+| module names | one module object per name in a system (ruling S3, finding 16 `module-name-clash`): Money's shared `money.sales` and `money.ledger` and modules `sales` and `ledger` of its subsystem `money` clash, so one pair is renamed (`review-consistency-2.md` finding 3) |
+| module size | at most 2,000 code lines per package, tests not counted (`module-too-large`, §7.4) |
+| blobs | `ev_view_blob` with the install call `evhost_set_blobs` (12.1 "blobs"; declared since version 4, so `port.md`'s Q2 is answered) |
 | module tests | may depend on modules of the same subsystem (ruling G7) |
 | not given | a read by `cause`; any cross-system order beyond §9.1; snapshots |
 
@@ -3994,8 +4064,8 @@ accepts it). "Opus" marks the stronger model; the reason is given where ruling H
 | T512 | `lib/rt/evcat/` | T511 | one test per `evcat_rc`, a text tail without a part field among the `EVCAT_TAIL` cases; both canonical vectors of 3.3; ranges change no hash; every lock of this file, range lines included, as a fixture (layouts copied into `tests/`); the runtime lock test; one test per `evcat_lock_rc` with its `expected`, `EVCAT_LOCK_RANGE_CHANGED` for a changed, a missing and an extra range line; each `evcat_validity`, both tail forms; wrap seeds (parts summing past 2^32, count × size past 2^32); unsigned bounds compared as unsigned; fuzz `evcat_lock_fuzz`, `evcat_layout_fuzz` | all vectors and locks match; fuzzers clean | Opus: parsers (lock files, payload layouts) |
 | T513 | `lib/sim/simfs/` | — | `SIMFS_FAULT_DIE` k at every step of `replace`, `append_sync`, `truncate` and `remove` leaves the durable state that `CRASH` k leaves; after it every table call, reads and `free_bytes` included, returns `E_IO` with 0 steps and no effect; DIE `arg` 0 is refused by `simfs_fault` (false); DIE armed in one call fires in a later one (counts run across calls); a call that fails before its first step (ARG, NAME, NOT_FOUND, NO_SPACE) leaves DIE armed; while dead, `simfs_fault` arms nothing and returns false, and `simfs_fault(NONE)` does not revive; `bool simfs_revive(simfs_t *fs)` makes calls work again on the durable state, disarms every fault and returns true, and returns false for NULL or an uninitialised simfs; `simfs_init` clears the dead state; `DIE` 2 after a `TORN_APPEND` keeps the torn bytes; every existing simfs test passes unchanged | `lib/sim/simfs/README.md` documents DIE and revive (the header gains only the enum value and the prototype, no comments, `plan/wave5.md` style rule); the old suite is untouched and green (ruling M4, Q2, R3-8) | Sonnet: a small, fully specified addition to a simulation |
 | T514 | `lib/rt/rawfile/` | T510, T513 | CRC vector; header (file value at 24) and every record layout byte by byte, the 40-byte COMMIT; put, body, seal and parse with their caps, parse checking structure only and giving a COMMIT's bytes 16 to 40; create with a `simrng` port, create with `import` (header and begun group in one `replace`), open, commit with the CRC check before it (`RAWFILE_DAMAGED`), cursor; the poison mark and `rawfile_unpoison`; read-only open of a marked file; the table of 8.9, with the `tear_port` test wrapper; fuzz `rawfile_open_fuzz`, `rawfile_parse_fuzz` | 8.9 complete, on DIE where it says DIE | Opus: file format and parser |
-| T515a | `lib/rt/evwire/` | T512 | one fixture application per finding 1 to 15 that fails with exactly that finding, and a passing twin, including a handled slot bound to another subsystem's kind (`slot-unresolved`, with a fold-only twin that passes); the order (two faults, the first reported); bench mode skips strict-only findings; slot resolution order (bind, own, foreign); open slots; fan-in binds; library and generic names; finding names of all 24 | every finding 1 to 15 has a failing fixture and a passing twin | Opus: decides what wiring is allowed, the gate's judge in waiting |
-| T515b | `lib/rt/evreach/` | T515a | one fixture application per finding 16 to 21 that fails with exactly that finding, and a passing twin, including a route into a kind nobody consumes (`event-without-subscriber`); the order; bench mode skips findings 20 and 21 | 3.14 complete; every finding 16 to 21 has a failing fixture and a passing twin | Opus: as T515a |
+| T515a | `lib/rt/evwire/` | T512 | one fixture application per finding 1 to 16 that fails with exactly that finding, and a passing twin, including a handled slot bound to another subsystem's kind (`slot-unresolved`, with a fold-only twin that passes); `module-name-clash`: a system-scope `money.sales` and a module `money.sales` of subsystem `money`, its twin with `money.sales_book`, and one generic module in two subsystems, which passes; `too-many` for six subsystems, for 21 instances in one subsystem (generic ones among them) and for nine system-scope instances, with twins at 5, 20 and 8; the order (two faults, the first reported); bench mode skips strict-only findings; slot resolution order (bind, own, foreign); open slots; fan-in binds; library and generic names; finding names of all 25 | every finding 1 to 16 and each cap has a failing fixture and a passing twin | Opus: decides what wiring is allowed, the gate's judge in waiting |
+| T515b | `lib/rt/evreach/` | T515a | one fixture application per finding 17 to 22 that fails with exactly that finding, and a passing twin, including a route into a kind nobody consumes (`event-without-subscriber`); the order; bench mode skips findings 21 and 22 | 3.14 complete; every finding 17 to 22 has a failing fixture and a passing twin | Opus: as T515a |
 | T516 | `lib/rt/evplan/` (with the bound) | T515b | `evplan_need` exact for fixtures; build results, a finding of each of `evwire_check` and `evreach_check` reported through `evplan_build`; kind rows (order, flags, targets); relocation per instance and fan-in references; views (reads, slots, system, base); initial content copied, zero without; `clear_states` touches one system; `selector_named` with ambiguity; a failed build leaves accessors empty; a three-kind cycle; the bound of a fan-out fixture exactly; routed +16; `rt.started`; routed refusal 96; budget finding with bytes and limit; inbox finding; bench mode checks cycles only; `evplan_step_bound`; the demo's 7.2 figures | 3.6, 3.7 and 7.2 tested clause by clause | Sonnet |
 | T517 | `lib/rt/evstep/` | T514, T516 | input record bytes; FIFO of a fan-out cascade; a handler sees state before its event; folds after handlers; `seq` at return in commit order; `cause`; every record of a step carries the input's `time_us`, whatever it is; slot relocation at reserve; one test per `ev_refusal` with fixture modules, including a write after `ev_commit`, a state change, and a raw write into the handled record (`EV_REFUSED_SEAL_BROKEN`, input record rewritten); refusal record bytes; cut-back zeroes; scratch zeroed and sized; the tail set only during the call; the blob function: a hash named in the handled payload reaches the window, another hash and a NULL window give NULL; `evstep_call`; `evstep_fold`; same input, same bytes; fuzz `evstep_input_fuzz` | 3.8 complete | Opus: the engine every module trusts to seal records |
 | T518 | `lib/rt/evlink/` | T514, T516 | OPEN body bytes with outlet sets; identity checks; route start offsets; new targets; backfill rules; IMPORT marks (begun first, at byte 64 with system count 0, ended once, `EVLINK_IMPORT` for begun without ended, `import_end`); last step group never inside the range; prior outlet set across OPENs with and without step groups between; position after RECEIVED; peek and take order across routes; many-to-one; routed refusal; replay mode: model routes from OPEN (a route this build removed still checks), skipped, mismatch of origin, kind, `time_us`, payload, group; pending; fuzz on OPEN and IMPORT body decoding | 3.9 complete | Opus: file format |
@@ -4004,6 +4074,7 @@ accepts it). "Opus" marks the stronger model; the reason is given where ruling H
 | T520 | `lib/rt/evreplay/` | T517, T518 | same on a clean file; different (offset and byte); orphan; each link mismatch; a route removed since the file was written; stamps going back in time; refused steps replay the same; torn tail reported; the file is never written (`simfs_steps`); a poison mark does not stop it; a step that read a blob replays the same with the same window; imported range folded and not re-run; IMPORT marks out of order; `EVREPLAY_IMPORT`; `fold_only` states, also on an unfinished import; pending | 10.2, 10.3 complete | Opus |
 | T521 | `lib/rt/evtest/` | T516, T517 | open, fold, deliver, not handled, unknown kind, invalid, `stored` skips the value check only, refusal, outputs replaced per deliver, re-parse of outputs, numbering, state by name, a subsystem too large for the bench | 3.12 complete | Sonnet |
 | T522 | `tools/evlock.py`, `tools/evborders.py`, `tools/evscopes.toml`, `tools/wave5-check.sh`, `tools/tests/` | — | Python `unittest` per finding of 7.3 and 7.4 on fixture trees under `tools/tests/fixtures/`, `range-tightened` (narrowed and newly bounded), a widening that passes, `library-range-mismatch`, `generic-absolute-kind` and `library-reaches-outside` (for each of the three new lists, and a driver using another driver) included; every hash vector and lock of this file, range lines included, computed from fixture struct text, the nested probe included | every finding has a fixture; the vectors match | Opus: parses C struct text and BUCK files |
+| T522b | `tools/evborders.py`, `tools/evscopes.toml`, `tools/tests/` | T522 | the changes for the check scripts listed under revision 5 in section 15: `module-too-large` (2,001 code lines fail, 2,000 pass; lines under `tests/`, comment lines, blank lines and a subdirectory with its own `BUCK` not counted); `library-reaches-outside` for `lib/rt` (a runtime package on `lib/io` fails, on `lib/base` passes, a legacy `lib/rt/rx` is counted, not checked); the test rule (a driver test on `lib/io` and on `lib/sim` passes, a view library test on `lib/io` fails); the tail fold thunk of 5.2 accepted and its earlier form refused (`glue-shape`); the open-slot emit accepted with an emit row of `.entry = NULL` and `glue-emit-undeclared` without one | every new case has a fixture; `tools/wave5-check.sh` passes on the integration branch with `lib/rt` scanned | Sonnet |
 | T523 | `lib/mod/roll/catalog/`, `lib/mod/roll/` | T512, T521 | the library lock test; on `rt.started` one `roll.present` with starts, system, base and label; a label above 32 emits nothing; the constant selector holds the initial label; two benches in two subsystems relocate the slot differently | 4.7 | Sonnet |
 | T524 | `systems/demo_tally/counts/catalog/`, `systems/demo_tally/counts/counter/` | T523 | the lock tests; section 4.3, the stored cases included; the fuzz target over handler and fold | 4.1 to 4.3 | Sonnet |
 | T525 | `systems/demo_kiosk/desk/catalog/`, `systems/demo_kiosk/desk/desk/` | T524 | the lock test; each outcome 1 to 5; the label copied; `desk.book` folds; `desk.roster` counts announcements of both kinds; stored requests above 255 and systems outside 1..16 change nothing and emit nothing; fuzz `desk_fuzz` with stored payloads of all five kinds | 4.6 | Sonnet |
@@ -4012,24 +4083,26 @@ accepts it). "Opus" marks the stronger model; the reason is given where ruling H
 | T528 | `apps/demo/app/` | T526, T527 | `demo_wiring_test` as 4.5 says | 4.5 | Sonnet |
 | T529 | `apps/demo/exit/` | T519b, T520, T528 | section 11, every test, split into the targets of its time-limit table, with the `tear_port` wrapper; `demo_perf`; `demo_bench` | section 11 passes with every target under 10 s in both modes, the times recorded; the bench runs on a scratch directory | Opus |
 
-What moved in revision 4: `evwire` splits into T515a (`evwire`, findings 1 to 15) and T515b (`evreach`, findings 16
-to 21), and `evhost` into T519a (`evinbox`) and T519b (`evhost`), with ruling N2's letters, so no other number
-moves. Changed contracts, by task: T511 (`inbox_inputs`), T513 (only DIE, with its four open points settled; no tear
-counter), T514 (create with `import`, `RAWFILE_DAMAGED`, parse without the file value, the `tear_port` wrapper in
-its tests), T516 (runs both wiring checks), T517 (the blob function), T518 (the begun mark's place and body),
-T519b (open from the OPEN group, blobs, long names, `EVHOST_DAMAGED`), T520 (blob window), T522 (three include
-lists and `library-reaches-outside`), T529 (tests and targets of section 11). Revision 3 had made the simulated file
-system fault T513, moved rawfile to T514 and evwire to T515, and folded `evbound` into `evplan` (T516).
+What moved in revision 5: T515a gains finding 16 and the cap fixtures, T515b's findings become 17 to 22, and T522b
+takes the check-script changes, since T522 has merged. What moved in revision 4: `evwire` splits into T515a
+(`evwire`, then findings 1 to 15) and T515b (`evreach`, then findings 16 to 21), and `evhost` into T519a (`evinbox`)
+and T519b (`evhost`), with ruling N2's letters, so no other number moves. Changed contracts, by task: T511
+(`inbox_inputs`), T513 (only DIE, with its four open points settled; no tear counter), T514 (create with `import`,
+`RAWFILE_DAMAGED`, parse without the file value, the `tear_port` wrapper in its tests), T516 (runs both wiring
+checks), T517 (the blob function), T518 (the begun mark's place and body), T519b (open from the OPEN group, blobs,
+long names, `EVHOST_DAMAGED`), T520 (blob window), T522 (three include lists and `library-reaches-outside`), T529
+(tests and targets of section 11). Revision 3 had made the simulated file system fault T513, moved rawfile to T514
+and evwire to T515, and folded `evbound` into `evplan` (T516).
 
-Order, never more than four at once, and no two running tasks share a path. T510 and T522 are already running
-(ruling Q); T522 picks up the changes to 7.4 listed in section 15.
+Order, never more than four at once, and no two running tasks share a path. T510, T511, T513 and T522 have merged
+and T512 and T514 are running; T522b takes the changes to 5.2 and 7.4 listed under revision 5 in section 15.
 
 | Round | Tasks | Paths |
 |---|---|---|
 | 1 | T510, T513, T522 | `lib/rt/evcontract`, `lib/sim/simfs`, `tools` |
 | 2 | T511, T514 | `lib/rt/evdecl`, `lib/rt/rawfile` |
 | 3 | T512 (T514 may still run) | `lib/rt/evcat` |
-| 4 | T515a | `lib/rt/evwire` |
+| 4 | T515a, T522b | `lib/rt/evwire`, `tools` |
 | 5 | T515b | `lib/rt/evreach` |
 | 6 | T516 | `lib/rt/evplan` |
 | 7 | T517, T518, T519a | `lib/rt/evstep`, `lib/rt/evlink`, `lib/rt/evinbox` |
@@ -4042,10 +4115,11 @@ Order, never more than four at once, and no two running tasks share a path. T510
 | 14 | T529 | `apps/demo/exit` |
 
 At most three tasks run at once (rounds 1, 3 with T514 still running, 7 and 8), under the limit of four; the paths
-column shows that no two tasks of a round share a directory, and each task's dependencies merge in an earlier
-round. The `evwire` split adds round 5; the inbox split adds none, because T519a runs beside T517 and T518. T522
-can run from round 1 because it reads only formats fixed in this file. T510 freezes the contract header when it
-merges; T511 is small and the lead can merge it within its round so the chain moves on.
+column shows that no two tasks of a round share a directory, and each task's dependencies merge in an earlier round.
+The `evwire` split adds round 5; the inbox split adds none, because T519a runs beside T517 and T518. T522 can run
+from round 1 because it reads only formats fixed in this file, and T522b beside T515a for the same reason. T510
+freezes the contract header when it merges; T511 is small and the lead can merge it within its round so the chain
+moves on.
 
 Each task's tests prove its "done when": the claim is the section it implements, and the tests list one test per
 clause of that section (each result code, each table row, each figure this file gives). Where a claim rests on
@@ -4054,34 +4128,62 @@ host's in T519b, the whole chain in T529.
 
 ## 14. Open questions for the lead
 
-Ruling O accepted the seven questions of revision 3, and ruling L the six of revision 2. The questions below are
-new; the first two are places where a ruling could not be applied word for word, and the text holds the closest
-working design.
+Ruling R accepted the six questions of revision 4, ruling O the seven of revision 3, and ruling L the six of
+revision 2. The questions below are new; the first is a place where the instruction could not be applied word for
+word, and the text holds the closest working design.
 
-1. **Drivers that use other drivers (ruling P Q2b, Q7).** `host.md`'s include lists name no `lib/drv` entry, yet
-   its drivers depend on `lib/drv/loop`, `secrets` and `blobs`, and its edge and view libraries on each other in
-   places. Implemented: the lists go into `tools/evscopes.toml` exactly, and a target may also use targets under its
-   own kind's root (7.4). *Recommendation:* accept; the alternative is to add `lib/drv`, `lib/edge` and `lib/view` to
-   their own lists, which says the same less plainly.
-2. **"Named in the handled event" for blobs (ruling P Q1).** No field role marks a hash, and adding one would change
-   the canonical text, the hashes and a format T522 reads. Implemented: the step engine passes a request on only
-   when the hash's 32 bytes appear anywhere in the handled payload (3.8). *Recommendation:* accept; a `hash` role can
-   come later with new entries if a stricter rule is wanted.
-3. **`evwire` also passed 1,700 lines (ruling Q4).** It was 1,750, so it is split like `evhost`: `evreach` takes the
-   reach findings 16 to 21 as T515b, which adds one round. *Recommendation:* accept.
-4. **Exit test times are estimates.** The split of section 11 assumes at most 10 ms per iteration under the
-   sanitizers; T529 measures and halves any target above 5 s. *Recommendation:* accept; the lead lowers the
-   scenario only if halving does not suffice.
-5. **The drain bound covers the inbox, not the links.** Between `P` and `S`, link steps also use space, so a large
-   routed backlog can still reach `S` and stop the host with `EVHOST_LOW_SPACE`; acknowledged data is never at risk.
-   *Recommendation:* `host.md` keeps treating `EVHOST_LOW_SPACE` as an alert (ruling O); no larger reserve.
-6. **Replay of a step that read a blob** needs the same blob window. *Recommendation:* `host.md` states that a blob
-   named by a stored event is never deleted while the file holds that event, so `evreplay` can always be given the
-   window.
+1. **What a library's test may use (7.4).** The instruction says a test may use `test_may_use` plus its own kind's
+   root. A driver's test that includes `lib/io` or `lib/base/ports` headers, as the driver itself does, would then
+   fail. Implemented: a test of a driver, edge library, view library or runtime package may also use its kind's
+   list, as a module's test already may use `module_may_use`. *Recommendation:* accept.
+2. **`module-too-large` counts every package**, not only event modules: drivers, edge and view libraries, runtime
+   packages and catalogs too, since the frame's limit (module 2,000 code lines, as `port.md`'s limits row cites it)
+   names no kind. *Recommendation:* accept; the largest planned package is 1,700 lines.
+3. **Citations in the other designs.** `host.md` 0.2 and its section 13 cite the version 4 numbers (findings 1 to
+   15, 16 to 21, 22 to 24; "findings 1 to 24"); `port.md` cites version 3, lists the blob install call as missing,
+   and gives Money two module pairs that now clash (`module-name-clash`). Section 12 states the current forms.
+   *Recommendation:* each design updates its citations in its next pass; `port.md` renames one Money pair.
 
 ## 15. Changes in this revision
 
 One line per ruling and per finding: where it is handled now. "Declined" says why in the same line.
+
+### Revision 5
+
+A small edit while T512 and T514 are built. Sections 3.1 to 3.4 and 8, the lock format and every hash are
+unchanged. Finding numbers in the tables of revisions 2 to 4 below are those of their revision; a finding numbered
+16 or above there is one higher now.
+
+**What the check scripts must change (task T522b):**
+
+- `tools/evscopes.toml`: the new list `runtime_may_use = ["lib/base"]`; `[legacy] roots` gains `lib/rt/ev`,
+  `lib/rt/elog`, `lib/rt/dlog`, `lib/rt/mbox`, `lib/rt/rx`, `lib/rt/rxindex`, `lib/rt/rxwire` and `lib/rt/sel`.
+- `tools/evborders.py`: `lib/rt` joins the scanned roots as kind "runtime" (own root `lib/rt`, list
+  `runtime_may_use`), and a legacy root may be `lib/rt/<word>`.
+- `library-reaches-outside` covers `lib/rt`, and a test target (`c_test`, `c_fuzz`, `c_perf`, `c_mutants`) of a
+  driver, edge library, view library or runtime package may also use `test_may_use`.
+- The new finding `module-too-large`: a package above 2,000 code lines, `tests/` and subdirectories with their own
+  `BUCK` not counted, comments and blank lines not counted.
+- `glue-shape` accepts the tail fold thunk of 5.2 in its new form and no longer the old one, and accepts the
+  open-slot emit `<m>_emit_slot`; the exact text is in 5.2.
+- `glue-emit-undeclared` accepts `ev_reserve(out, ev_view_kind(view, slot), bytes)` when the file has an emit row
+  with `.entry = NULL`, and reports it otherwise.
+
+Nothing else in 7.3 or 7.4 changes. `module-name-clash` and the caps are C findings (T515a), not script findings.
+
+| Item | Where |
+|---|---|
+| Ruling S3 (a module name is unique within a system) | 3.5 `EVWIRE_MODULE_CLASH`, the enum values equal the finding numbers; 7.1 finding 16 `module-name-clash`, later findings 17 to 25; 6.2; 6.7 row; 2.1, 3.6, 3.7 `evplan_build`, 3.14, 7.2 numbers; T515a fixtures, T515b numbers; 12.1 "module names", "wiring findings"; 12.2 "module names" |
+| Check scripts: tests of drivers, edge and view libraries had no list | 7.4 test rule (`test_may_use`, the kind's list and the kind's own root); `library-reaches-outside` row; 12.1 "paths"; open question 1 |
+| Check scripts: the tail fold thunk needed a cast | 5.2 fold thunk row and its exact text: `uint32_t fixed = sizeof event;` and a designated initializer, free of warnings under the sealed flags (clang 19, gcc), no cast; the old form failed `-Wmissing-field-initializers`; 12.1 "typed fold" |
+| Check scripts: the open-slot emit had no shape | 5.2 row "emit function, open slot" and its exact text; 6.1; `glue-emit-undeclared` rule in 5.2; 12.1 "emitting", "open slots" |
+| Caps on subsystems and modules per subsystem | 7.1 after the table: finding 2 `too-many` of the C check owns subsystems (5), instances per subsystem (20) and system-scope instances (8); T515a fixtures at 6, 21, 9 with twins; 12.1 "limits"; 12.2 "subsystem counts" |
+| Module size limit | 7.4 `module-too-large`; T522b; 12.1 "limits"; 12.2 "module size"; open question 2 |
+| A scope for `lib/rt` | 7.4 `runtime_may_use`, `[legacy] roots`, path kind `lib/rt/<M>`, `library-reaches-outside`; section 7 table "Border"; T522b; 12.1 "paths" |
+| Section 12 against `host.md` and `port.md` | 12 introduction (what changed since the versions they cite); 12.1 rows above; 12.2 "blobs" (`port.md`'s Q2 is answered); open question 3 |
+| T522 merged | 13: T522b with the script changes, round 4; T515a and T515b rows; the line on running tasks |
+| Ruling R (the six questions of revision 4 accepted) | 14 rewritten with three new questions |
+| Header | revision 5; rulings A to I and K to S |
 
 ### Revision 4
 
