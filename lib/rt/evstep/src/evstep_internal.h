@@ -19,11 +19,15 @@ enum {
     EVSTEP_GUARD_BYTES = 4096
 };
 
+typedef struct evstep_work evstep_work;
+
 typedef struct {
     evstep_blob_fn blobs;
     void *context;
     const unsigned char *payload;
     uint32_t len;
+    uint32_t windows;
+    evstep_work *work;
 } evstep_blob_call;
 
 typedef struct {
@@ -72,7 +76,7 @@ typedef struct {
     uint64_t at_seq;
 } evstep_fault;
 
-typedef struct {
+struct evstep_work {
     const evstep_engine *engine;
     const evplan *plan;
     evstep_area *area;
@@ -89,7 +93,7 @@ typedef struct {
     evstep_turn turn;
     evstep_guard guard;
     ev_out out;
-} evstep_work;
+};
 
 bool evstep_engine_holds(const evstep_engine *engine, uint16_t system);
 bool evstep_area_holds(const evstep_area *area);
