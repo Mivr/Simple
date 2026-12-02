@@ -30,17 +30,17 @@ typedef struct {
     _Alignas(8) unsigned char scratch[SCRATCH_BYTES];
 } host_room;
 
-sock fx_sock;
-drvloop fx_loop;
-evhost fx_host;
-simclock_t fx_clock;
-simfs_t fx_event_fs;
-plis_t fx_listener;
-bool fx_wall_synced = true;
-bool fx_busy;
-bool fx_check_states = true;
-uint32_t fx_outlets;
-uint32_t fx_outlets_again;
+sock kit_sock;
+drvloop kit_loop;
+evhost kit_host;
+simclock_t kit_clock;
+simfs_t kit_event_fs;
+plis_t kit_listener;
+bool kit_wall_synced = true;
+bool kit_busy;
+bool kit_check_states = true;
+uint32_t kit_outlets;
+uint32_t kit_outlets_again;
 
 static _Alignas(16) unsigned char event_storage[EVENT_STORAGE_BYTES];
 static host_room room;
@@ -76,9 +76,9 @@ static bool lock_held(void *context) {
 static const ports_lock_ops_t lock_ops = {.acquire = lock_acquire, .release = lock_release, .held = lock_held};
 
 static ports_wall_err_t wall_now(void *context, ports_wall_time_t *out) {
-    ports_wall_t wall = simclock_wall_port(&fx_clock);
+    ports_wall_t wall = simclock_wall_port(&kit_clock);
     (void)context;
-    if (!fx_wall_synced) return PORTS_WALL_E_UNSYNCED;
+    if (!kit_wall_synced) return PORTS_WALL_E_UNSYNCED;
     return wall.ops->now_utc(wall.ctx, out);
 }
 
@@ -102,7 +102,7 @@ static void busy_turn(void *self, const drv_turn *turn) {
 
 static bool busy_now(const void *self) {
     (void)self;
-    return fx_busy;
+    return kit_busy;
 }
 
 static const endpoints_rows *rows_reader(void *context) {
@@ -140,12 +140,12 @@ static edge_access_config edge_config(void) {
     return config;
 }
 
-sock_config fx_config(void) {
+sock_config kit_config(void) {
     sock_config config;
     memset(&config, 0, sizeof config);
-    config.host = &fx_host;
-    config.listener = &fx_listener;
-    config.mono = simclock_port(&fx_clock);
+    config.host = &kit_host;
+    config.listener = &kit_listener;
+    config.mono = simclock_port(&kit_clock);
     config.wall = (ports_wall_t){.ops = &wall_ops, .ctx = NULL};
     config.edge = edge_config();
     config.kinds = (sock_kinds){.system = FRONT, .received_kind = KIND_RECEIVED, .refused_kind = KIND_REFUSED,
@@ -153,22 +153,22 @@ sock_config fx_config(void) {
     return config;
 }
 
-drv fx_port(void) {
-    return sock_driver(&fx_sock);
+drv kit_port(void) {
+    return sock_driver(&kit_sock);
 }
 
 static bool outlet_deliver(void *context, const evhost_delivery *delivery) {
     (void)context;
-    fx_outlets++;
-    fx_outlets_again += delivery->again ? 1u : 0u;
-    return drvloop_deliver(&fx_loop, delivery);
+    kit_outlets++;
+    kit_outlets_again += delivery->again ? 1u : 0u;
+    return drvloop_deliver(&kit_loop, delivery);
 }
 
 static evhost_config host_config(void) {
     evhost_config config;
     memset(&config, 0, sizeof config);
-    config.application = &fixture_application;
-    config.files = simfs_port(&fx_event_fs);
+    config.application = &kit_application;
+    config.files = simfs_port(&kit_event_fs);
     config.file_name = (core_str_t){.ptr = FILE_NAME, .len = sizeof FILE_NAME - 1u};
     config.lock = (ports_lock_t){.ops = &lock_ops, .ctx = NULL};
     config.lock_key = (core_str_t){.ptr = LOCK_KEY, .len = sizeof LOCK_KEY - 1u};
@@ -186,7 +186,7 @@ static evhost_config host_config(void) {
     config.group_steps = GROUP_STEPS;
     config.refusal_limit = REFUSAL_LIMIT;
     config.reserve_bytes = (uint64_t)FIXTURE_INBOX_INPUTS * FIXTURE_STEP_BYTES;
-    config.check_states = fx_check_states;
+    config.check_states = kit_check_states;
     return config;
 }
 
@@ -195,127 +195,127 @@ static bool loop_ready(void) {
     static const drv_binding bindings[] = {{.system = FRONT, .kind = KIND_SEND, .driver = 1},
                                            {.system = FRONT, .kind = KIND_RECEIVED, .driver = 1},
                                            {.system = FRONT, .kind = EV_KIND_STEP_REFUSED, .driver = 1}};
-    drvloop_config config = {.host = &fx_host, .mono = simclock_port(&fx_clock), .drivers = drivers,
+    drvloop_config config = {.host = &kit_host, .mono = simclock_port(&kit_clock), .drivers = drivers,
                              .bindings = bindings, .driver_count = 2, .binding_count = 3};
     drivers[0] = (drv){.self = NULL, .take = busy_take, .idle_ms = busy_idle, .turn = busy_turn, .busy = busy_now};
-    drivers[1] = fx_port();
-    return drvloop_init(&fx_loop, &config);
+    drivers[1] = kit_port();
+    return drvloop_init(&kit_loop, &config);
 }
 
-void fx_reset(void) {
+void kit_reset(void) {
     memset(&room, 0, sizeof room);
-    (void)simfs_init(&fx_event_fs, event_storage, sizeof event_storage, EVENT_FILES, EVENT_DATA_BYTES);
-    simclock_init(&fx_clock, FIXTURE_CLOCK_START_MS);
-    simclock_wall_set(&fx_clock, FIXTURE_WALL_SECONDS, 0);
+    (void)simfs_init(&kit_event_fs, event_storage, sizeof event_storage, EVENT_FILES, EVENT_DATA_BYTES);
+    simclock_init(&kit_clock, FIXTURE_CLOCK_START_MS);
+    simclock_wall_set(&kit_clock, FIXTURE_WALL_SECONDS, 0);
     simrng_seed(&rng, RANDOM_SEED);
     fill_rows();
-    fx_wall_synced = true;
-    fx_busy = false;
-    fx_override = NULL;
-    fx_override_len = 0;
+    kit_wall_synced = true;
+    kit_busy = false;
+    kit_override = NULL;
+    kit_override_len = 0;
     net_reset();
-    fx_died();
+    kit_died();
 }
 
-void fx_died(void) {
+void kit_died(void) {
     guard.poisoned = false;
     lock_taken = false;
     delivery_seq = FIRST_DELIVERY;
-    memset(&fx_host, 0, sizeof fx_host);
-    memset(&fx_loop, 0, sizeof fx_loop);
-    memset(&fx_sock, 0, sizeof fx_sock);
-    fx_outlets = 0;
-    fx_outlets_again = 0;
-    fixture_reset_front();
+    memset(&kit_host, 0, sizeof kit_host);
+    memset(&kit_loop, 0, sizeof kit_loop);
+    memset(&kit_sock, 0, sizeof kit_sock);
+    kit_outlets = 0;
+    kit_outlets_again = 0;
+    kit_reset_front();
     net_died();
 }
 
-bool fx_start(void) {
+bool kit_start(void) {
     static sock_config config;
     static evhost_config hosting;
     uint16_t port = 0;
-    config = fx_config();
+    config = kit_config();
     hosting = host_config();
-    if (!plis_init(&fx_listener, net_sys(), NULL) || !sock_init(&fx_sock, &config) || !loop_ready()) return false;
-    if (evhost_open(&fx_host, &hosting, NULL) != EVHOST_OK) return false;
-    return sock_listen(&fx_sock, &port);
+    if (!plis_init(&kit_listener, net_sys(), NULL) || !sock_init(&kit_sock, &config) || !loop_ready()) return false;
+    if (evhost_open(&kit_host, &hosting, NULL) != EVHOST_OK) return false;
+    return sock_listen(&kit_sock, &port);
 }
 
-bool fx_restart(void) {
-    (void)simfs_revive(&fx_event_fs);
-    fx_died();
-    return fx_start();
+bool kit_restart(void) {
+    (void)simfs_revive(&kit_event_fs);
+    kit_died();
+    return kit_start();
 }
 
-drvloop_rc fx_turn(void) {
-    return drvloop_turn(&fx_loop);
+drvloop_rc kit_turn(void) {
+    return drvloop_turn(&kit_loop);
 }
 
-uint32_t fx_turns(uint32_t count) {
+uint32_t kit_turns(uint32_t count) {
     uint32_t good = 0;
     for (uint32_t index = 0; index < count; index++) {
-        drvloop_rc result = drvloop_turn(&fx_loop);
+        drvloop_rc result = drvloop_turn(&kit_loop);
         good += result == DRVLOOP_OK || result == DRVLOOP_LOW_SPACE ? 1u : 0u;
     }
     return good;
 }
 
-uint64_t fx_starts(void) {
-    return evhost_starts(&fx_host);
+uint64_t kit_starts(void) {
+    return evhost_starts(&kit_host);
 }
 
-uint64_t fx_now(void) {
-    ports_clock_t mono = simclock_port(&fx_clock);
+uint64_t kit_now(void) {
+    ports_clock_t mono = simclock_port(&kit_clock);
     return mono.ops->now_ms(mono.ctx);
 }
 
-void fx_advance(uint64_t ms) {
-    simclock_advance(&fx_clock, ms);
+void kit_advance(uint64_t ms) {
+    simclock_advance(&kit_clock, ms);
 }
 
-uint32_t fx_queued(void) {
-    return evinbox_count(&fx_host.inboxes[FRONT]);
+uint32_t kit_queued(void) {
+    return evinbox_count(&kit_host.inboxes[FRONT]);
 }
 
-bool fx_run(void) {
+bool kit_run(void) {
     for (uint32_t round = 0; round < 64; round++) {
-        evhost_rc ran = evhost_run(&fx_host, NULL);
+        evhost_rc ran = evhost_run(&kit_host, NULL);
         if (ran == EVHOST_IDLE || ran == EVHOST_LOW_SPACE) return true;
         if (ran != EVHOST_OK) return false;
     }
     return false;
 }
 
-void fx_driver_turn(uint32_t away_ms, bool accept, bool low_space) {
-    drv port = fx_port();
-    drv_turn turn = {.wait_ms = 0, .away_ms = away_ms, .starts = fx_starts(), .accept = accept, .low_space = low_space};
+void kit_driver_turn(uint32_t away_ms, bool accept, bool low_space) {
+    drv port = kit_port();
+    drv_turn turn = {.wait_ms = 0, .away_ms = away_ms, .starts = kit_starts(), .accept = accept, .low_space = low_space};
     port.turn(port.self, &turn);
 }
 
-void fx_set_free_bytes(uint64_t bytes) {
-    ports_kfs_t files = simfs_port(&fx_event_fs);
+void kit_set_free_bytes(uint64_t bytes) {
+    ports_kfs_t files = simfs_port(&kit_event_fs);
     core_str_t name = {.ptr = FILE_NAME, .len = sizeof FILE_NAME - 1u};
     size_t size = 0;
     if (bytes == UINT64_MAX) {
-        (void)simfs_fault(&fx_event_fs, &(simfs_fault_t){SIMFS_FAULT_NONE, 0});
+        (void)simfs_fault(&kit_event_fs, &(simfs_fault_t){SIMFS_FAULT_NONE, 0});
         return;
     }
     (void)files.ops->read_all(files.ctx, name, NULL, 0, &size);
-    (void)simfs_fault(&fx_event_fs, &(simfs_fault_t){SIMFS_FAULT_NO_SPACE, size + bytes});
+    (void)simfs_fault(&kit_event_fs, &(simfs_fault_t){SIMFS_FAULT_NO_SPACE, size + bytes});
 }
 
 static bool deliver_head(ev_head head, bool again, const void *payload) {
-    drv port = fx_port();
+    drv port = kit_port();
     evhost_delivery delivery = {.system = FRONT, .again = again, .head = head, .payload = payload};
     return port.take(port.self, &delivery);
 }
 
-bool fx_deliver(uint16_t kind, bool again, const void *payload, uint32_t len) {
+bool kit_deliver(uint16_t kind, bool again, const void *payload, uint32_t len) {
     ev_head head = {.len = len, .kind = kind, .seq = ++delivery_seq};
     return deliver_head(head, again, payload);
 }
 
-bool fx_deliver_caused(uint16_t kind, uint64_t cause, const void *payload, uint32_t len) {
+bool kit_deliver_caused(uint16_t kind, uint64_t cause, const void *payload, uint32_t len) {
     ev_head head = {.len = len, .kind = kind, .seq = ++delivery_seq, .cause = cause};
     return deliver_head(head, false, payload);
 }
@@ -325,16 +325,16 @@ static bool send_record(uint64_t conn, const uint32_t span[3], uint8_t last, boo
     http_send part = {.conn = conn, .offset = span[0], .total = span[1], .bytes = span[2], .last = last};
     uint32_t bytes = span[2] > HTTP_SEND_TAIL_MAX ? HTTP_SEND_TAIL_MAX : span[2];
     memcpy(record, &part, sizeof part);
-    fx_answer_bytes(conn, span[1], span[0], bytes, record + sizeof part);
-    return fx_deliver(KIND_SEND, again, record, (uint32_t)sizeof part + bytes);
+    kit_answer_bytes(conn, span[1], span[0], bytes, record + sizeof part);
+    return kit_deliver(KIND_SEND, again, record, (uint32_t)sizeof part + bytes);
 }
 
-bool fx_send_part(uint64_t conn, uint32_t offset, uint32_t total, uint32_t bytes, uint8_t last) {
+bool kit_send_part(uint64_t conn, uint32_t offset, uint32_t total, uint32_t bytes, uint8_t last) {
     const uint32_t span[3] = {offset, total, bytes};
     return send_record(conn, span, last, false);
 }
 
-bool fx_send_again(uint64_t conn, uint32_t offset, uint32_t total, uint32_t bytes, uint8_t last) {
+bool kit_send_again(uint64_t conn, uint32_t offset, uint32_t total, uint32_t bytes, uint8_t last) {
     const uint32_t span[3] = {offset, total, bytes};
     return send_record(conn, span, last, true);
 }
@@ -360,51 +360,51 @@ static sock saved_sock;
 static _Alignas(16) unsigned char saved_events[EVENT_STORAGE_BYTES];
 
 static size_t used_storage(void) {
-    ports_kfs_t port = simfs_port(&fx_event_fs);
+    ports_kfs_t port = simfs_port(&kit_event_fs);
     uint64_t free_bytes = EVENT_DATA_BYTES;
     (void)port.ops->free_bytes(port.ctx, &free_bytes);
     return simfs_storage_bytes(EVENT_FILES, 0) + (size_t)(EVENT_DATA_BYTES - free_bytes);
 }
 
-void fx_save(void) {
+void kit_save(void) {
     static evhost_config hosting;
     hosting = host_config();
-    saved.host = fx_host;
-    saved.loop = fx_loop;
-    saved.listener = fx_listener;
-    saved.files = fx_event_fs;
-    saved.clock = fx_clock;
+    saved.host = kit_host;
+    saved.loop = kit_loop;
+    saved.listener = kit_listener;
+    saved.files = kit_event_fs;
+    saved.clock = kit_clock;
     saved.rng = rng;
     saved.guard = guard;
-    saved.front = fx_front;
+    saved.front = kit_front;
     saved.delivery_seq = delivery_seq;
     saved.lock_taken = lock_taken;
     saved.storage_bytes = used_storage();
     saved.memory_bytes = evhost_memory_bytes(&hosting);
     memcpy(&saved_room, &room, offsetof(host_room, memory) + saved.memory_bytes);
     memcpy(saved_room.scratch, room.scratch, sizeof room.scratch);
-    memcpy(&saved_sock, &fx_sock, sizeof fx_sock);
+    memcpy(&saved_sock, &kit_sock, sizeof kit_sock);
     memcpy(saved_events, event_storage, saved.storage_bytes);
 }
 
-void fx_restore(void) {
-    fx_host = saved.host;
-    fx_loop = saved.loop;
-    fx_listener = saved.listener;
-    fx_event_fs = saved.files;
-    fx_clock = saved.clock;
+void kit_restore(void) {
+    kit_host = saved.host;
+    kit_loop = saved.loop;
+    kit_listener = saved.listener;
+    kit_event_fs = saved.files;
+    kit_clock = saved.clock;
     rng = saved.rng;
     guard = saved.guard;
-    fx_front = saved.front;
+    kit_front = saved.front;
     delivery_seq = saved.delivery_seq;
     lock_taken = saved.lock_taken;
     memcpy(&room, &saved_room, offsetof(host_room, memory) + saved.memory_bytes);
     memcpy(room.scratch, saved_room.scratch, sizeof room.scratch);
-    memcpy(&fx_sock, &saved_sock, sizeof fx_sock);
+    memcpy(&kit_sock, &saved_sock, sizeof kit_sock);
     memcpy(event_storage, saved_events, saved.storage_bytes);
-    fx_outlets = 0;
-    fx_outlets_again = 0;
-    fx_busy = false;
-    fx_wall_synced = true;
+    kit_outlets = 0;
+    kit_outlets_again = 0;
+    kit_busy = false;
+    kit_wall_synced = true;
     net_reset();
 }

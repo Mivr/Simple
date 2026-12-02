@@ -9,9 +9,9 @@
 
 enum { STATUS_UNSYNCED = 503, STATUS_FORBIDDEN = 403, STATUS_NOT_FOUND = 404, STATUS_NO_METHOD = 405, PLAN_DIGITS = 6 };
 
-front_state fx_front;
-const unsigned char *fx_override;
-uint32_t fx_override_len;
+front_state kit_front;
+const unsigned char *kit_override;
+uint32_t kit_override_len;
 
 static const char mcp_path[] = "/mcp";
 
@@ -21,9 +21,9 @@ static const ev_catalog *const front_libraries[] = {&http_library};
 static const ev_catalog front_catalog = {.name = "front.web", .scope = 1, .entries = front_entries, .entry_count = 4,
                                          .libraries = front_libraries, .library_count = 1};
 
-void fx_answer_bytes(uint64_t conn, uint32_t total, uint32_t from, uint32_t len, unsigned char *into) {
+void kit_answer_bytes(uint64_t conn, uint32_t total, uint32_t from, uint32_t len, unsigned char *into) {
     unsigned char head[64];
-    uint32_t head_len = fx_answer_head(total, head);
+    uint32_t head_len = kit_answer_head(total, head);
     for (uint32_t index = 0; index < len; index++) {
         uint64_t at = (uint64_t)from + index;
         if (at < head_len) {
@@ -34,7 +34,7 @@ void fx_answer_bytes(uint64_t conn, uint32_t total, uint32_t from, uint32_t len,
     }
 }
 
-uint32_t fx_answer_head(uint32_t total, unsigned char *into) {
+uint32_t kit_answer_head(uint32_t total, unsigned char *into) {
     static const char text[] = "HTTP/1.1 200 OK\r\nContent-Length: 0000000\r\nConnection: close\r\n\r\n";
     uint32_t head_len = sizeof text - 1u;
     uint32_t body;
@@ -48,7 +48,7 @@ uint32_t fx_answer_head(uint32_t total, unsigned char *into) {
     return head_len;
 }
 
-uint32_t fx_bare(uint16_t status, uint8_t allow, unsigned char *into, uint32_t room) {
+uint32_t kit_bare(uint16_t status, uint8_t allow, unsigned char *into, uint32_t room) {
     core_buf_t answer;
     if (!core_buf_init(&answer, (char *)into, room) || !httproute_write_bare(status, allow, &answer)) return 0;
     return core_buf_overflow(&answer) ? 0 : (uint32_t)core_buf_len(&answer);
@@ -70,8 +70,8 @@ static void emit_answer(ev_out *out, uint64_t conn, uint32_t total, uint8_t clos
         http_send record = {.conn = conn, .offset = offset, .total = total};
         record.bytes = left < FIXTURE_PART_BYTES ? left : FIXTURE_PART_BYTES;
         record.last = offset + record.bytes == total ? closing : 0u;
-        if (fx_override != NULL) memcpy(bytes, fx_override + offset, record.bytes);
-        if (fx_override == NULL) fx_answer_bytes(conn, total, offset, record.bytes, bytes);
+        if (kit_override != NULL) memcpy(bytes, kit_override + offset, record.bytes);
+        if (kit_override == NULL) kit_answer_bytes(conn, total, offset, record.bytes, bytes);
         emit_part(out, &record, bytes);
         offset += record.bytes;
     } while (offset < total);
@@ -86,7 +86,7 @@ static uint32_t plan_size(const unsigned char *body, uint32_t body_bytes) {
 
 static void answer_plan(ev_out *out, uint64_t conn, const unsigned char *body, uint32_t body_bytes) {
     char plan = body_bytes > 0 ? (char)body[0] : 'A';
-    uint32_t size = fx_override != NULL ? fx_override_len : plan_size(body, body_bytes);
+    uint32_t size = kit_override != NULL ? kit_override_len : plan_size(body, body_bytes);
     if (plan == 'S') return;
     if (plan == 'R') {
         (void)ev_reserve(out, KIND_CLOSED, HTTP_CLOSED_BYTES);
@@ -131,7 +131,7 @@ static void on_refused(const ev_view *view, const ev_head *head, const unsigned 
     memcpy(&record, payload, sizeof record);
     status = status_for(&record, payload);
     part.conn = record.conn;
-    part.bytes = fx_bare(status, status == STATUS_NO_METHOD ? 1u : 0u, bytes, sizeof bytes);
+    part.bytes = kit_bare(status, status == STATUS_NO_METHOD ? 1u : 0u, bytes, sizeof bytes);
     part.total = part.bytes;
     emit_part(out, &part, bytes);
 }
@@ -197,7 +197,7 @@ static const ev_module front_module = {.name = "web.answer", .handlers = front_h
                                        .state_bytes = sizeof(front_state)};
 
 static const ev_instance front_instances[] = {
-    {.module = &front_module, .state = &fx_front, .state_bytes = sizeof(front_state)}};
+    {.module = &front_module, .state = &kit_front, .state_bytes = sizeof(front_state)}};
 
 static const ev_subsystem front_subsystems[] = {
     {.name = "web", .catalog = &front_catalog, .instances = front_instances, .instance_count = 1}};
@@ -215,9 +215,9 @@ static const ev_system front_system = {
 
 static const ev_system *const fixture_systems[] = {&front_system};
 
-const ev_application fixture_application = {.name = "socket", .systems = fixture_systems,
+const ev_application kit_application = {.name = "socket", .systems = fixture_systems,
                                             .system_count = FIXTURE_SYSTEMS};
 
-void fixture_reset_front(void) {
-    memset(&fx_front, 0, sizeof fx_front);
+void kit_reset_front(void) {
+    memset(&kit_front, 0, sizeof kit_front);
 }

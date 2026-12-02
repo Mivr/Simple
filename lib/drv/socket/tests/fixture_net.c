@@ -7,30 +7,61 @@
 
 enum { BOUND_PORT = 18080 };
 
-net_conn fx_net[NET_CONNS];
-uint32_t fx_net_count;
+net_conn kit_net[NET_CONNS];
+uint32_t kit_net_count;
 static uint32_t next_arrival;
+static uint64_t (*clock_now)(void);
+static void (*clock_advance)(uint64_t);
 
 static uint64_t now_ms(void) {
-    ports_clock_t mono = simclock_port(&fx_clock);
-    return mono.ops->now_ms(mono.ctx);
+    return clock_now != NULL ? clock_now() : kit_now();
+}
+
+static void advance(uint64_t ms) {
+    if (clock_advance != NULL) {
+        clock_advance(ms);
+        return;
+    }
+    kit_advance(ms);
+}
+
+void net_clock_use(uint64_t (*now)(void), void (*advance_by)(uint64_t)) {
+    clock_now = now;
+    clock_advance = advance_by;
 }
 
 static net_conn *conn_of(int fd) {
     uint32_t index = (uint32_t)(fd - NET_FIRST_FD);
-    return fd >= NET_FIRST_FD && index < fx_net_count ? &fx_net[index] : NULL;
+    return fd >= NET_FIRST_FD && index < kit_net_count ? &kit_net[index] : NULL;
 }
 
 static bool arrived(void) {
-    return next_arrival < fx_net_count && fx_net[next_arrival].arrive_ms <= now_ms();
+    return next_arrival < kit_net_count && kit_net[next_arrival].arrive_ms <= now_ms();
+}
+
+static uint32_t available(const net_conn *conn) {
+    uint64_t now = now_ms();
+    uint32_t end = 0;
+    for (uint32_t index = 0; index < conn->chunk_count && conn->chunks[index].at_ms <= now; index++) {
+        end = conn->chunks[index].end;
+    }
+    return end;
+}
+
+static bool ended(const net_conn *conn) {
+    return conn->end_ms <= now_ms() && conn->in_taken == conn->in_len;
+}
+
+static bool broken(const net_conn *conn) {
+    return conn->reset_ms <= now_ms();
 }
 
 bool net_readable(const net_conn *conn) {
-    return conn->reset || conn->in_taken < conn->in_len || conn->in_end;
+    return broken(conn) || conn->in_taken < available(conn) || ended(conn);
 }
 
 bool net_writable(const net_conn *conn) {
-    return conn->reset || conn->window == 0 || conn->out_len - conn->client_read < conn->window;
+    return broken(conn) || conn->window == 0 || conn->out_len - conn->client_read < conn->window;
 }
 
 static int64_t sys_socket(void *context) {
@@ -69,8 +100,8 @@ static int64_t sys_accept(void *context, int fd) {
     (void)context;
     (void)fd;
     if (!arrived()) return -NET_AGAIN;
-    fx_net[next_arrival].accepted = true;
-    fx_net[next_arrival].accepted_ms = now_ms();
+    kit_net[next_arrival].accepted = true;
+    kit_net[next_arrival].accepted_ms = now_ms();
     return NET_FIRST_FD + (int64_t)next_arrival++;
 }
 
@@ -80,14 +111,21 @@ static int64_t sys_recv(void *context, int fd, void *buffer, size_t cap) {
     (void)context;
     if (conn == NULL || conn->closed) return -NET_BADF;
     conn->recv_calls++;
-    if (conn->reset) return -NET_RESET;
-    if (conn->in_taken == conn->in_len) return conn->in_end ? 0 : -NET_AGAIN;
-    give = conn->in_len - conn->in_taken;
-    if (conn->chunk != 0 && give > conn->chunk) give = conn->chunk;
+    give = available(conn) - conn->in_taken;
+    if (give == 0 && broken(conn)) return -NET_RESET;
+    if (give == 0) return ended(conn) ? 0 : -NET_AGAIN;
     if (give > cap) give = (uint32_t)cap;
     memcpy(buffer, conn->in + conn->in_taken, give);
     conn->in_taken += give;
     return give;
+}
+
+static uint64_t send_room(const net_conn *conn) {
+    uint64_t room = NET_OUT_BYTES - conn->out_len;
+    uint32_t unread = conn->out_len - conn->client_read;
+    if (conn->window == 0) return room;
+    if (unread >= conn->window) return 0;
+    return room < conn->window - unread ? room : conn->window - unread;
 }
 
 static int64_t sys_send(void *context, int fd, const void *buffer, size_t len) {
@@ -95,12 +133,8 @@ static int64_t sys_send(void *context, int fd, const void *buffer, size_t len) {
     uint64_t room;
     (void)context;
     if (conn == NULL || conn->closed) return -NET_BADF;
-    if (conn->reset) return -NET_PIPE;
-    room = NET_OUT_BYTES - conn->out_len;
-    if (conn->window != 0 && conn->out_len - conn->client_read >= conn->window) room = 0;
-    if (conn->window != 0 && room > conn->window - (conn->out_len - conn->client_read)) {
-        room = conn->window - (conn->out_len - conn->client_read);
-    }
+    if (broken(conn)) return -NET_PIPE;
+    room = send_room(conn);
     if (room == 0) return -NET_AGAIN;
     if (len > room) len = (size_t)room;
     memcpy(conn->out + conn->out_len, buffer, len);
@@ -124,14 +158,32 @@ static bool fd_ready(int fd, bool want_write) {
     return want_write ? net_writable(conn) : net_readable(conn);
 }
 
+static uint64_t sooner(uint64_t moment, uint64_t now, uint64_t next) {
+    return moment > now && moment < next ? moment : next;
+}
+
+static uint64_t next_event(uint64_t now) {
+    uint64_t next = UINT64_MAX;
+    if (next_arrival < kit_net_count) next = sooner(kit_net[next_arrival].arrive_ms, now, next);
+    for (uint32_t index = 0; index < kit_net_count; index++) {
+        const net_conn *conn = &kit_net[index];
+        if (!conn->accepted || conn->closed) continue;
+        next = sooner(conn->end_ms, now, next);
+        next = sooner(conn->reset_ms, now, next);
+        for (uint32_t chunk = 0; chunk < conn->chunk_count; chunk++) next = sooner(conn->chunks[chunk].at_ms, now, next);
+    }
+    return next;
+}
+
 static int64_t sleep_until_ready(bool ready, uint32_t timeout_ms) {
     uint64_t now = now_ms();
+    uint64_t next = next_event(now);
     if (ready) return 1;
-    if (next_arrival < fx_net_count && fx_net[next_arrival].arrive_ms <= now + timeout_ms) {
-        simclock_advance(&fx_clock, fx_net[next_arrival].arrive_ms - now);
+    if (next <= now + timeout_ms) {
+        advance(next - now);
         return 0;
     }
-    simclock_advance(&fx_clock, timeout_ms);
+    advance(timeout_ms);
     return 0;
 }
 
@@ -155,40 +207,56 @@ const plis_sys_t *net_sys(void) {
 }
 
 void net_reset(void) {
-    for (uint32_t index = 0; index < fx_net_count; index++) memset(&fx_net[index], 0, sizeof fx_net[index]);
-    fx_net_count = 0;
+    for (uint32_t index = 0; index < kit_net_count; index++) memset(&kit_net[index], 0, sizeof kit_net[index]);
+    kit_net_count = 0;
     next_arrival = 0;
 }
 
 void net_died(void) {
-    for (uint32_t index = 0; index < fx_net_count; index++) {
-        if (fx_net[index].accepted && !fx_net[index].closed) fx_net[index].dead = true;
-        fx_net[index].closed = fx_net[index].closed || fx_net[index].accepted;
+    for (uint32_t index = 0; index < kit_net_count; index++) {
+        if (kit_net[index].accepted && !kit_net[index].closed) kit_net[index].dead = true;
+        kit_net[index].closed = kit_net[index].closed || kit_net[index].accepted;
     }
 }
 
 net_conn *net_arrive(uint64_t at_ms) {
     net_conn *conn;
-    if (fx_net_count >= NET_CONNS) return NULL;
-    conn = &fx_net[fx_net_count++];
+    if (kit_net_count >= NET_CONNS) return NULL;
+    conn = &kit_net[kit_net_count++];
     memset(conn, 0, sizeof *conn);
     conn->arrive_ms = at_ms;
+    conn->end_ms = UINT64_MAX;
+    conn->reset_ms = UINT64_MAX;
     return conn;
 }
 
 uint32_t net_index(const net_conn *conn) {
-    return (uint32_t)(conn - fx_net);
+    return (uint32_t)(conn - kit_net);
+}
+
+void net_give_at(net_conn *conn, uint64_t at_ms, const void *bytes, uint32_t len) {
+    uint32_t room = NET_IN_BYTES - conn->in_len;
+    uint32_t taken = len < room ? len : room;
+    if (conn->chunk_count >= NET_CHUNKS) return;
+    memcpy(conn->in + conn->in_len, bytes, taken);
+    conn->in_len += taken;
+    conn->chunks[conn->chunk_count++] = (net_chunk){.at_ms = at_ms, .end = conn->in_len};
 }
 
 void net_give(net_conn *conn, const void *bytes, uint32_t len) {
-    uint32_t room = NET_IN_BYTES - conn->in_len;
-    uint32_t taken = len < room ? len : room;
-    memcpy(conn->in + conn->in_len, bytes, taken);
-    conn->in_len += taken;
+    net_give_at(conn, 0, bytes, len);
+}
+
+void net_end_at(net_conn *conn, uint64_t at_ms) {
+    conn->end_ms = at_ms;
 }
 
 void net_end(net_conn *conn) {
-    conn->in_end = true;
+    conn->end_ms = 0;
+}
+
+void net_reset_at(net_conn *conn, uint64_t at_ms) {
+    conn->reset_ms = at_ms;
 }
 
 void net_client_reads(net_conn *conn) {

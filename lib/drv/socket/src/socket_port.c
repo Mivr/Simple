@@ -77,6 +77,17 @@ static void charge(sock *driver, uint32_t away_ms) {
     }
 }
 
+static uint64_t activity(const sock *driver) {
+    uint64_t mixed = driver->counter;
+    for (uint32_t index = 0; index < SOCK_CONNECTIONS; index++) {
+        const sock_connection *slot = &driver->connections[index];
+        mixed = mixed * 1099511628211u ^ slot->conn ^ ((uint64_t)slot->phase << 56);
+        mixed = mixed * 1099511628211u ^ slot->read_len ^ ((uint64_t)slot->send_len << 32);
+        mixed = mixed * 1099511628211u ^ slot->sent;
+    }
+    return mixed ^ (sock_holding(driver) ? 1u : 0u);
+}
+
 static void pass(sock *driver, const drv_turn *turn) {
     uint64_t after = 0;
     for (uint32_t index = sock_next(driver, after); index < SOCK_NONE; index = sock_next(driver, after)) {
@@ -88,13 +99,15 @@ static void pass(sock *driver, const drv_turn *turn) {
 
 static void turn_driver(void *self, const drv_turn *turn) {
     sock *driver = self;
+    uint64_t before;
     uint32_t timeout;
     if (driver == NULL || turn == NULL || driver->config.host == NULL) return;
+    before = activity(driver);
     if (turn->starts != driver->starts) sock_restart(driver, turn->starts);
     if (!sock_retry(driver)) return;
     charge(driver, turn->away_ms);
     pass(driver, turn);
-    if (sock_holding(driver) && !turn->low_space) return;
+    if (activity(driver) != before || (sock_holding(driver) && !turn->low_space)) return;
     timeout = idle_for(driver);
     timeout = turn->wait_ms < timeout ? turn->wait_ms : timeout;
     if (timeout == 0) return;
