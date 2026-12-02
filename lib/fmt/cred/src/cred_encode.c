@@ -22,6 +22,7 @@ static void put_quantum(const unsigned char *bytes, uint64_t present, bool url, 
             core_buf_put_char(sink, '=');
         }
     }
+    cred_wipe(&bits, sizeof bits);
 }
 
 void cred_base64(core_str_t input, bool url, core_buf_t *sink) {
@@ -34,10 +35,23 @@ void cred_base64(core_str_t input, bool url, core_buf_t *sink) {
 
 void cred_hex_upper(core_str_t input, core_buf_t *sink) {
     const unsigned char *bytes = (const unsigned char *)input.ptr;
+    unsigned char value = 0;
     for (uint64_t offset = 0; offset < input.len; offset++) {
-        core_buf_put_char(sink, upper_digits[bytes[offset] >> 4]);
-        core_buf_put_char(sink, upper_digits[bytes[offset] & NIBBLE]);
+        value = bytes[offset];
+        core_buf_put_char(sink, upper_digits[value >> 4]);
+        core_buf_put_char(sink, upper_digits[value & NIBBLE]);
     }
+    cred_wipe(&value, sizeof value);
+}
+
+static bool decode_pair(unsigned char *bytes, uint64_t index) {
+    int nibbles[2] = {core_parse_hex_nibble((char)bytes[2 * index]), core_parse_hex_nibble((char)bytes[2 * index + 1])};
+    bool digits = nibbles[0] >= 0 && nibbles[1] >= 0;
+    if (digits) {
+        bytes[index] = (unsigned char)((unsigned)nibbles[0] << 4 | (unsigned)nibbles[1]);
+    }
+    cred_wipe(nibbles, sizeof nibbles);
+    return digits;
 }
 
 bool cred_hex_decode(unsigned char *bytes, uint64_t length, uint64_t *decoded) {
@@ -45,12 +59,9 @@ bool cred_hex_decode(unsigned char *bytes, uint64_t length, uint64_t *decoded) {
         return false;
     }
     for (uint64_t index = 0; index < length / 2; index++) {
-        int high = core_parse_hex_nibble((char)bytes[2 * index]);
-        int low = core_parse_hex_nibble((char)bytes[2 * index + 1]);
-        if (high < 0 || low < 0) {
+        if (!decode_pair(bytes, index)) {
             return false;
         }
-        bytes[index] = (unsigned char)((unsigned)high << 4 | (unsigned)low);
     }
     *decoded = length / 2;
     return true;
@@ -60,18 +71,17 @@ static void put_escaped(unsigned char symbol, core_buf_t *sink) {
     if (symbol == '"' || symbol == '\\') {
         core_buf_put_char(sink, '\\');
         core_buf_put_char(sink, (char)symbol);
-        return;
-    }
-    if (symbol >= FIRST_PLAIN) {
+    } else if (symbol >= FIRST_PLAIN) {
         core_buf_put_char(sink, (char)symbol);
-        return;
+    } else {
+        core_buf_put_char(sink, '\\');
+        core_buf_put_char(sink, 'u');
+        core_buf_put_char(sink, '0');
+        core_buf_put_char(sink, '0');
+        core_buf_put_char(sink, lower_digits[symbol >> 4]);
+        core_buf_put_char(sink, lower_digits[symbol & NIBBLE]);
     }
-    core_buf_put_char(sink, '\\');
-    core_buf_put_char(sink, 'u');
-    core_buf_put_char(sink, '0');
-    core_buf_put_char(sink, '0');
-    core_buf_put_char(sink, lower_digits[symbol >> 4]);
-    core_buf_put_char(sink, lower_digits[symbol & NIBBLE]);
+    cred_wipe(&symbol, sizeof symbol);
 }
 
 bool cred_json_string(core_str_t input, core_buf_t *sink) {

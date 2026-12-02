@@ -61,13 +61,64 @@ core_str_t credfx_str(const credfx_template *built) {
     return text;
 }
 
-cred_rc credfx_fill(credfx_filled *filled, core_str_t template_bytes, const credfx_store *store) {
-    cred_source source = credfx_source(store);
+void credfx_prepare(credfx_filled *filled, size_t cap, uint32_t most) {
     memset(filled->storage, 0x5A, sizeof filled->storage);
-    if (!core_buf_init(&filled->buf, filled->storage, sizeof filled->storage)) {
-        return CRED_MALFORMED;
+    (void)core_buf_init(&filled->buf, filled->storage, cap);
+    memset(&filled->filled, 0, sizeof filled->filled);
+    filled->filled.out = &filled->buf;
+    filled->filled.most = most;
+}
+
+cred_rc credfx_fill_most(credfx_filled *filled, core_str_t template_bytes, const credfx_store *store, uint32_t most) {
+    cred_source source = credfx_source(store);
+    credfx_prepare(filled, sizeof filled->storage, most);
+    return cred_fill(template_bytes, &source, &filled->filled);
+}
+
+cred_rc credfx_fill(credfx_filled *filled, core_str_t template_bytes, const credfx_store *store) {
+    return credfx_fill_most(filled, template_bytes, store, CRED_BODY_MAX);
+}
+
+bool credfx_in_spans(const credfx_filled *filled, size_t offset) {
+    for (uint8_t index = 0; index < filled->filled.spans; index++) {
+        size_t start = filled->filled.span_start[index];
+        if (offset >= start && offset < start + filled->filled.span_bytes[index]) {
+            return true;
+        }
     }
-    return cred_fill(template_bytes, &source, &filled->buf);
+    return false;
+}
+
+bool credfx_same_layout(const credfx_filled *one, const credfx_filled *two) {
+    const cred_filled *first = &one->filled;
+    const cred_filled *second = &two->filled;
+    return core_buf_len(&one->buf) == core_buf_len(&two->buf) && first->spans == second->spans &&
+           memcmp(first->span_start, second->span_start, sizeof first->span_start) == 0 &&
+           memcmp(first->span_bytes, second->span_bytes, sizeof first->span_bytes) == 0;
+}
+
+bool credfx_spans_cover(const credfx_filled *one, const credfx_filled *two) {
+    size_t length = core_buf_len(&one->buf);
+    if (!credfx_same_layout(one, two)) {
+        return false;
+    }
+    for (size_t offset = 0; offset < length; offset++) {
+        if (one->storage[offset] != two->storage[offset] && !credfx_in_spans(one, offset)) {
+            return false;
+        }
+    }
+    return true;
+}
+
+bool credfx_spans_inside(const credfx_filled *filled) {
+    size_t length = core_buf_len(&filled->buf);
+    for (uint8_t index = 0; index < filled->filled.spans; index++) {
+        uint64_t end = (uint64_t)filled->filled.span_start[index] + filled->filled.span_bytes[index];
+        if (filled->filled.span_bytes[index] == 0 || end > length) {
+            return false;
+        }
+    }
+    return filled->filled.spans <= CRED_SEGMENTS;
 }
 
 core_str_t credfx_output(const credfx_filled *filled) {

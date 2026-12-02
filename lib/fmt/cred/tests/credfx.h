@@ -9,7 +9,7 @@
 #include "lib/base/core/str.h"
 #include "lib/fmt/cred/cred.h"
 
-enum { CREDFX_TEMPLATE_MAX = 20000, CREDFX_OUT_ROOM = 16384 };
+enum { CREDFX_TEMPLATE_MAX = 40000, CREDFX_OUT_ROOM = 2 * CRED_BODY_MAX };
 
 typedef struct {
     const char *name;
@@ -32,6 +32,7 @@ typedef struct {
 typedef struct {
     char storage[CREDFX_OUT_ROOM];
     core_buf_t buf;
+    cred_filled filled;
 } credfx_filled;
 
 core_str_t credfx_view(const char *text);
@@ -45,6 +46,12 @@ void credfx_raw(credfx_template *built, uint8_t kind, core_str_t text);
 core_str_t credfx_str(const credfx_template *built);
 
 cred_rc credfx_fill(credfx_filled *filled, core_str_t template_bytes, const credfx_store *store);
+cred_rc credfx_fill_most(credfx_filled *filled, core_str_t template_bytes, const credfx_store *store, uint32_t most);
+void credfx_prepare(credfx_filled *filled, size_t cap, uint32_t most);
+bool credfx_in_spans(const credfx_filled *filled, size_t offset);
+bool credfx_same_layout(const credfx_filled *one, const credfx_filled *two);
+bool credfx_spans_cover(const credfx_filled *one, const credfx_filled *two);
+bool credfx_spans_inside(const credfx_filled *filled);
 core_str_t credfx_output(const credfx_filled *filled);
 bool credfx_output_is(const credfx_filled *filled, const char *expected);
 bool credfx_zero_after(const char *storage, size_t from, size_t cap);

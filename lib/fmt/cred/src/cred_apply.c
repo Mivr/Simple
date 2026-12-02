@@ -8,7 +8,7 @@ static cred_rc apply_hmac(cred_area *area, const cred_frame *frame) {
     unsigned char *base = area->bytes;
     uint64_t key_bytes = frame->middle - frame->start;
     uint64_t message_bytes = area->end - frame->middle;
-    if (area->room - area->end < CRED_MAC_BYTES) {
+    if (area->room - area->end < CRED_MAC_BYTES || area->most < CRED_MAC_BYTES) {
         return CRED_TOO_LONG;
     }
     if (!hmac_sha256(base + frame->start, key_bytes, base + frame->middle, message_bytes, base + area->end)) {
@@ -59,8 +59,8 @@ static cred_rc apply_encoder(cred_area *area, const cred_frame *frame) {
     core_buf_t sink;
     uint64_t limit = area->room - area->end;
     core_str_t input = {(const char *)area->bytes + frame->start, area->end - frame->start};
-    if (limit > CRED_OUT_MAX) {
-        limit = CRED_OUT_MAX;
+    if (limit > area->most) {
+        limit = area->most;
     }
     if (!core_buf_init(&sink, (char *)area->bytes + area->end, limit + 1) || !encode(frame->kind, input, &sink)) {
         return CRED_MALFORMED;
@@ -76,7 +76,7 @@ static cred_rc apply_encoder(cred_area *area, const cred_frame *frame) {
 cred_rc cred_apply(cred_area *area, const cred_frame *frame) {
     switch (frame->kind) {
     case CRED_GROUP:
-        return area->end - frame->start > CRED_OUT_MAX ? CRED_TOO_LONG : CRED_OK;
+        return area->end - frame->start > area->most ? CRED_TOO_LONG : CRED_OK;
     case CRED_HMAC_SHA256:
         return apply_hmac(area, frame);
     case CRED_HEX_DECODE:

@@ -7,20 +7,28 @@
 #include "lib/fmt/cred/cred.h"
 #include "lib/fmt/cred/tests/credfx.h"
 
-enum { COMMANDS = 6, NAMES = 4, TEMPLATE_ROOM = 8192 };
+enum { COMMANDS = 7, NAMES = 5, TEMPLATE_ROOM = 8192 };
 
-static const char *const g_names[NAMES] = {"A", "B", "ses", "MISSING"};
-static const credfx_secret g_secrets[] = {{"A", "SecretValueA", "host.example", false},
-                                          {"B", "0123456789abcdef", "host.example", false},
-                                          {"ses", "TakenValue", "host.example", true}};
-static const credfx_store g_store = {g_secrets, 3, "host.example"};
+static const char *const g_names[NAMES] = {"A", "B", "ses", "MISSING", "data.ses"};
+static const credfx_secret g_first[] = {{"A", "SecretValueA", "host.example", false},
+                                        {"B", "0123456789abcdef", "host.example", false},
+                                        {"ses", "TakenValue", "host.example", true},
+                                        {"data.ses", "PathValue1", "host.example", true}};
+static const credfx_secret g_second[] = {{"A", "TfdsfuWbmvfB", "host.example", false},
+                                         {"B", "123456789abcdef0", "host.example", false},
+                                         {"ses", "UblfoWbmvf", "host.example", true},
+                                         {"data.ses", "QbuiWbmvf2", "host.example", true}};
+static const credfx_store g_one_store = {g_first, 4, "host.example"};
+static const credfx_store g_two_store = {g_second, 4, "host.example"};
 static char g_template_room[TEMPLATE_ROOM];
-static credfx_filled g_filled;
+static credfx_filled g_one;
+static credfx_filled g_two;
 
 typedef struct {
     const uint8_t *data;
     size_t size;
     size_t offset;
+    bool plain;
 } input_reader;
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
@@ -61,29 +69,40 @@ static void command(cred_writer *writer, input_reader *reader) {
     case 4:
         cred_put_name(writer, (uint8_t)(choice >> 4), next_text(reader));
         break;
+    case 5:
+        cred_put_plain(writer, (uint8_t)(choice >> 4), next_byte(reader), next_text(reader));
+        reader->plain = reader->plain || !core_buf_overflow(writer->out);
+        break;
     default:
         cred_open(writer, CRED_GROUP, 0);
         break;
     }
 }
 
+static void check_fill(core_str_t written, bool rules) {
+    cred_rc verdict;
+    require(cred_check(written) == (rules ? CRED_MALFORMED : CRED_OK));
+    verdict = credfx_fill(&g_one, written, &g_one_store);
+    require(verdict != CRED_TWICE && verdict != CRED_NOT_FOUND && (!rules || verdict == CRED_MALFORMED));
+    require(credfx_zero_after(g_one.storage, core_buf_len(&g_one.buf), sizeof g_one.storage));
+    require(credfx_spans_inside(&g_one) && (verdict == CRED_OK || g_one.filled.spans == 0));
+    if (verdict == CRED_OK && credfx_fill(&g_two, written, &g_two_store) == CRED_OK && credfx_same_layout(&g_one, &g_two)) {
+        require(credfx_spans_cover(&g_one, &g_two));
+    }
+}
+
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     core_buf_t out;
     cred_writer writer;
-    input_reader reader = {data, size, 0};
-    cred_rc verdict;
+    input_reader reader = {data, size, 0, false};
     require(core_buf_init(&out, g_template_room, sizeof g_template_room));
     memset(&writer, 0, sizeof writer);
     writer.out = &out;
     while (reader.offset < reader.size) {
         command(&writer, &reader);
     }
-    if (core_buf_overflow(&out) || writer.depth != 0) {
-        return 0;
+    if (!core_buf_overflow(&out) && writer.depth == 0) {
+        check_fill(core_buf_str(&out), reader.plain);
     }
-    require(cred_check(core_buf_str(&out)) == CRED_OK);
-    verdict = credfx_fill(&g_filled, core_buf_str(&out), &g_store);
-    require(verdict != CRED_TWICE && verdict != CRED_NOT_FOUND);
-    require(credfx_zero_after(g_filled.storage, core_buf_len(&g_filled.buf), sizeof g_filled.storage));
     return 0;
 }

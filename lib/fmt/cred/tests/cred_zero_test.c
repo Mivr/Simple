@@ -23,7 +23,7 @@ static const credfx_store g_store = {g_secrets, 4, "pos.example"};
 static credfx_template g_built;
 static credfx_filled g_filled;
 static char g_small[SMALL_ROOM];
-static char g_long_text[CRED_OUT_MAX];
+static char g_long_text[CRED_BODY_MAX];
 
 static bool raw_key_anywhere(const char *storage, size_t cap) {
     for (size_t index = 0; index + KEY_BYTES <= cap; index++) {
@@ -108,7 +108,7 @@ static void t_a_missing_secret_after_a_copied_one_leaves_everything_zero(ctest_t
 
 static void t_a_too_long_result_after_a_copied_secret_leaves_everything_zero(ctest_t *test) {
     memset(g_long_text, 'x', sizeof g_long_text);
-    g_long_text[3100] = '\0';
+    g_long_text[12300] = '\0';
     credfx_clear(&g_built);
     credfx_op(&g_built, CRED_BASE64, 1, 0);
     credfx_op(&g_built, CRED_GROUP, 2, 0);
@@ -130,25 +130,29 @@ static void t_a_bad_hex_key_after_copy_leaves_everything_zero(ctest_t *test) {
 
 static void t_a_small_output_buffer_is_zeroed_after_a_failed_fill(ctest_t *test) {
     core_buf_t buf;
+    cred_filled filled;
     cred_source source = credfx_source(&g_store);
     write_manage_token();
     memset(g_small, PATTERN, sizeof g_small);
     (void)core_buf_init(&buf, g_small, sizeof g_small);
-    CHECK(test, cred_fill(credfx_str(&g_built), &source, &buf) == CRED_TOO_LONG);
+    memset(&filled, 0, sizeof filled);
+    filled.out = &buf;
+    filled.most = CRED_BODY_MAX;
+    CHECK(test, cred_fill(credfx_str(&g_built), &source, &filled) == CRED_TOO_LONG);
     CHECK_EQ_U64(test, core_buf_len(&buf), 0);
     CHECK(test, credfx_zero_after(g_small, 0, sizeof g_small));
+    CHECK_EQ_U64(test, filled.spans, 0);
 }
 
 static void t_earlier_content_survives_and_nothing_follows_the_output(ctest_t *test) {
     cred_source source = credfx_source(&g_store);
-    memset(g_filled.storage, PATTERN, sizeof g_filled.storage);
-    (void)core_buf_init(&g_filled.buf, g_filled.storage, sizeof g_filled.storage);
+    credfx_prepare(&g_filled, sizeof g_filled.storage, CRED_BODY_MAX);
     core_buf_put_str(&g_filled.buf, credfx_view("/path?x=1"));
     write_manage_token();
-    CHECK(test, cred_fill(credfx_str(&g_built), &source, &g_filled.buf) == CRED_OK);
+    CHECK(test, cred_fill(credfx_str(&g_built), &source, &g_filled.filled) == CRED_OK);
     CHECK_EQ_U64(test, core_buf_len(&g_filled.buf), 9 + 26);
     CHECK(test, clean_after_output());
-    CHECK(test, cred_fill(credfx_str(&g_built), NULL, &g_filled.buf) == CRED_MALFORMED);
+    CHECK(test, cred_fill(credfx_str(&g_built), NULL, &g_filled.filled) == CRED_MALFORMED);
     CHECK_EQ_U64(test, core_buf_len(&g_filled.buf), 9 + 26);
     CHECK(test, clean_after_output());
 }

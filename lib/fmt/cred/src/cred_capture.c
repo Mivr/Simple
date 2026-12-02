@@ -1,164 +1,137 @@
 #include <string.h>
 
-#include "lib/base/core/parse.h"
-#include "lib/fmt/cred/src/cred_internal.h"
+#include "lib/fmt/cred/src/cred_scan.h"
 #include "lib/fmt/jpull/jpull.h"
-
-enum { ESCAPE_BYTES = 6, ESCAPE_DIGITS_FROM = 2, FIRST_VISIBLE = 0x21, LAST_VISIBLE = 0x7E, NO_RULE = CRED_RULES };
-
-typedef enum { KEY_DIFFERENT, KEY_PLAIN, KEY_ESCAPED } cred_key_match;
 
 typedef struct {
     jpull_t parser;
     core_str_t body;
-    cred_captured *captured;
+    cred_ruleset *set;
     uint64_t depth;
+    uint64_t nested_depth;
+    uint32_t active;
 } cred_scan;
 
-static bool rule_known(const cred_captured *captured, core_str_t name) {
-    for (uint8_t index = 0; index < captured->count; index++) {
-        if (core_str_eq(captured->names[index], name)) {
-            return true;
+typedef struct {
+    uint32_t direct;
+    uint32_t parents;
+    uint32_t escaped;
+} cred_key_hits;
+
+static bool number_symbol(char symbol) {
+    return (symbol >= '0' && symbol <= '9') || symbol == '-' || symbol == '+' || symbol == '.' || symbol == 'e' ||
+           symbol == 'E';
+}
+
+static uint64_t raw_end(core_str_t body, uint64_t offset, jpull_kind_t kind) {
+    if (kind == JP_NUMBER) {
+        while (offset < body.len && number_symbol(body.ptr[offset])) {
+            offset++;
         }
+        return offset;
     }
-    return false;
-}
-
-static cred_rc read_rule(core_str_t rules, uint64_t offset, cred_captured *captured) {
-    cred_segment segment;
-    core_str_t name;
-    if (!cred_read_segment(rules, offset, &segment) || segment.kind != CRED_TAKEN) {
-        return CRED_MALFORMED;
-    }
-    if (cred_segment_rc(rules, offset, segment) != CRED_OK || captured->count >= CRED_RULES) {
-        return CRED_MALFORMED;
-    }
-    name = cred_payload(rules, offset, segment);
-    if (rule_known(captured, name)) {
-        return CRED_MALFORMED;
-    }
-    captured->names[captured->count] = name;
-    captured->count++;
-    return CRED_OK;
-}
-
-static cred_rc read_rules(core_str_t rules, cred_captured *captured) {
-    uint64_t offset = 0;
-    if (rules.ptr == NULL || rules.len == 0) {
-        return CRED_MALFORMED;
-    }
-    while (offset < rules.len) {
-        cred_rc verdict = read_rule(rules, offset, captured);
-        if (verdict != CRED_OK) {
-            return verdict;
-        }
-        offset += CRED_HEADER_BYTES + captured->names[captured->count - 1].len;
-    }
-    return CRED_OK;
-}
-
-static bool escape_equals(core_str_t body, uint64_t offset, char wanted) {
-    unsigned value = 0;
-    if (body.len - offset < ESCAPE_BYTES || body.ptr[offset + 1] != 'u') {
-        return false;
-    }
-    for (uint64_t index = ESCAPE_DIGITS_FROM; index < ESCAPE_BYTES; index++) {
-        int digit = core_parse_hex_nibble(body.ptr[offset + index]);
-        if (digit < 0) {
-            return false;
-        }
-        value = value * 16 + (unsigned)digit;
-    }
-    return value == (unsigned char)wanted;
-}
-
-static uint64_t unit_bytes(core_str_t body, uint64_t offset, core_str_t name, uint64_t matched) {
-    if (matched >= name.len) {
-        return 0;
-    }
-    if (body.ptr[offset] != '\\') {
-        return body.ptr[offset] == name.ptr[matched] ? 1 : 0;
-    }
-    return escape_equals(body, offset, name.ptr[matched]) ? ESCAPE_BYTES : 0;
-}
-
-static cred_key_match key_match(core_str_t body, uint64_t offset, core_str_t name) {
-    uint64_t matched = 0;
-    bool escaped = false;
     while (offset < body.len && body.ptr[offset] != '"') {
-        uint64_t used = unit_bytes(body, offset, name, matched);
-        if (used == 0) {
-            return KEY_DIFFERENT;
-        }
-        escaped = escaped || used > 1;
-        offset += used;
-        matched++;
+        offset += body.ptr[offset] == '\\' ? 2 : 1;
     }
-    if (offset >= body.len || matched != name.len) {
-        return KEY_DIFFERENT;
-    }
-    return escaped ? KEY_ESCAPED : KEY_PLAIN;
+    return offset < body.len ? offset : body.len;
 }
 
-static uint8_t find_rule(const cred_scan *scan, uint64_t quote, bool *escaped) {
-    for (uint8_t index = 0; index < scan->captured->count; index++) {
-        cred_key_match match = key_match(scan->body, quote + 1, scan->captured->names[index]);
-        if (match != KEY_DIFFERENT) {
-            *escaped = match == KEY_ESCAPED;
-            return index;
-        }
+static void record(cred_scan *scan, uint8_t rule, jpull_kind_t kind, uint64_t offset) {
+    cred_sighting *sighting = &scan->set->sightings[rule];
+    uint8_t which = sighting->seen;
+    if (sighting->seen < CRED_SEEN_MAX) {
+        sighting->seen++;
     }
-    return NO_RULE;
+    if (which >= CRED_SIGHTS || (kind != JP_STRING && kind != JP_NUMBER)) {
+        return;
+    }
+    sighting->type[which] = kind == JP_STRING ? CRED_VALUE_STRING : CRED_VALUE_NUMBER;
+    sighting->start[which] = (uint32_t)(kind == JP_STRING ? offset + 1 : offset);
+    sighting->bytes[which] = (uint32_t)(raw_end(scan->body, sighting->start[which], kind) - sighting->start[which]);
 }
 
-static cred_rc take_value(const cred_scan *scan, uint64_t quote, core_str_t *value) {
-    uint64_t first = quote + 1;
-    uint64_t offset = first;
-    while (offset < scan->body.len && scan->body.ptr[offset] != '"') {
-        unsigned char symbol = (unsigned char)scan->body.ptr[offset];
-        if (symbol == '\\' || symbol < FIRST_VISIBLE || symbol > LAST_VISIBLE) {
-            return CRED_MALFORMED;
-        }
-        offset++;
+static core_str_t part_for(const cred_scan *scan, const cred_rule *rule, uint32_t bit) {
+    core_str_t none = {NULL, 0};
+    if (scan->depth != 1) {
+        return (scan->active & bit) != 0 ? cred_rule_child(rule) : none;
     }
-    if (offset >= scan->body.len || offset == first) {
-        return CRED_MALFORMED;
-    }
-    if (offset - first > CRED_OUT_MAX) {
-        return CRED_TOO_LONG;
-    }
-    value->ptr = scan->body.ptr + first;
-    value->len = offset - first;
-    return CRED_OK;
+    return rule->dot == 0 ? cred_rule_child(rule) : cred_rule_parent(rule);
 }
 
-static cred_rc take_member(cred_scan *scan, uint64_t quote) {
+static cred_key_hits match_key(const cred_scan *scan, uint64_t quote) {
+    cred_key_hits hits = {0, 0, 0};
+    for (uint8_t index = 0; index < scan->set->count; index++) {
+        const cred_rule *rule = &scan->set->rules[index];
+        uint32_t bit = 1U << index;
+        core_str_t part = part_for(scan, rule, bit);
+        cred_key_match match = part.len == 0 ? CRED_KEY_DIFFERENT : cred_key_compare(scan->body, quote + 1, part);
+        if (match == CRED_KEY_DIFFERENT) {
+            continue;
+        }
+        if (scan->depth == 1 && rule->dot > 0) {
+            hits.parents |= bit;
+        } else {
+            hits.direct |= bit;
+        }
+        hits.escaped |= match == CRED_KEY_ESCAPED ? bit : 0;
+    }
+    return hits;
+}
+
+static void apply_hits(cred_scan *scan, const cred_key_hits *hits, jpull_kind_t kind, uint64_t offset) {
+    for (uint8_t index = 0; index < scan->set->count; index++) {
+        cred_sighting *sighting = &scan->set->sightings[index];
+        uint32_t bit = 1U << index;
+        if ((hits->direct & bit) != 0) {
+            record(scan, index, kind, offset);
+        }
+        if ((hits->parents & bit) != 0 && sighting->parents < CRED_SEEN_MAX) {
+            sighting->parents++;
+        }
+        sighting->escaped = sighting->escaped || (hits->escaped & bit) != 0;
+    }
+}
+
+static void enter(cred_scan *scan, jpull_kind_t kind, uint32_t parents) {
+    if (kind != JP_BEGIN_OBJ && kind != JP_BEGIN_ARR) {
+        return;
+    }
+    scan->depth++;
+    if (kind == JP_BEGIN_OBJ && parents != 0) {
+        scan->active = parents;
+        scan->nested_depth = scan->depth;
+    }
+}
+
+static cred_rc take_key(cred_scan *scan, uint64_t quote) {
     jpull_tok_t token;
-    bool escaped = false;
-    uint8_t rule = find_rule(scan, quote, &escaped);
-    if (rule == NO_RULE) {
+    jpull_kind_t kind;
+    cred_key_hits hits = match_key(scan, quote);
+    if ((hits.direct | hits.parents) == 0) {
         return CRED_OK;
     }
-    if (escaped) {
+    kind = jpull_next(&scan->parser, &token);
+    if (kind == JP_ERROR || kind == JP_NEED_MORE || kind == JP_END) {
         return CRED_MALFORMED;
     }
-    if (scan->captured->values[rule].ptr != NULL) {
-        return CRED_TWICE;
-    }
-    if (jpull_next(&scan->parser, &token) != JP_STRING) {
-        return CRED_MALFORMED;
-    }
-    return take_value(scan, token.offset, &scan->captured->values[rule]);
+    apply_hits(scan, &hits, kind, token.offset);
+    enter(scan, kind, hits.parents);
+    return CRED_OK;
 }
 
 static cred_rc take_token(cred_scan *scan, jpull_kind_t kind, const jpull_tok_t *token) {
-    if (kind == JP_BEGIN_OBJ || kind == JP_BEGIN_ARR) {
-        scan->depth++;
-    } else if (kind == JP_END_OBJ || kind == JP_END_ARR) {
-        scan->depth--;
-    } else if (kind == JP_KEY && scan->depth == 1) {
-        return take_member(scan, token->offset);
+    bool keyed = scan->depth == 1 || (scan->active != 0 && scan->depth == scan->nested_depth);
+    if (kind == JP_KEY && keyed) {
+        return take_key(scan, token->offset);
     }
+    if (kind == JP_END_OBJ || kind == JP_END_ARR) {
+        scan->depth--;
+        if (scan->depth < scan->nested_depth) {
+            scan->active = 0;
+            scan->nested_depth = 0;
+        }
+    }
+    enter(scan, kind, 0);
     return CRED_OK;
 }
 
@@ -182,38 +155,17 @@ static cred_rc walk_members(cred_scan *scan) {
     return CRED_OK;
 }
 
-static cred_rc scan_body(core_str_t body, cred_captured *captured) {
+cred_rc cred_scan_body(core_str_t body, cred_ruleset *set) {
     cred_scan scan;
     jpull_limits_t limits = jpull_limits_default();
-    cred_rc verdict;
+    cred_rc verdict = CRED_MALFORMED;
     memset(&scan, 0, sizeof scan);
     scan.body = body;
-    scan.captured = captured;
+    scan.set = set;
     limits.skip_overlong = true;
-    if (body.ptr == NULL || !jpull_init(&scan.parser, NULL, 0, &limits) || !jpull_feed(&scan.parser, body, true)) {
-        return CRED_MALFORMED;
+    if (body.ptr != NULL && body.len <= UINT32_MAX && jpull_init(&scan.parser, NULL, 0, &limits) && jpull_feed(&scan.parser, body, true)) {
+        verdict = walk_members(&scan);
     }
-    verdict = walk_members(&scan);
-    for (uint8_t index = 0; verdict == CRED_OK && index < captured->count; index++) {
-        if (captured->values[index].ptr == NULL) {
-            verdict = CRED_NOT_FOUND;
-        }
-    }
-    return verdict;
-}
-
-cred_rc cred_capture(core_str_t rules, core_str_t body, cred_captured *captured) {
-    cred_rc verdict;
-    if (captured == NULL) {
-        return CRED_MALFORMED;
-    }
-    memset(captured, 0, sizeof *captured);
-    verdict = read_rules(rules, captured);
-    if (verdict == CRED_OK) {
-        verdict = scan_body(body, captured);
-    }
-    if (verdict != CRED_OK) {
-        memset(captured, 0, sizeof *captured);
-    }
+    cred_wipe(&scan.parser, sizeof scan.parser);
     return verdict;
 }

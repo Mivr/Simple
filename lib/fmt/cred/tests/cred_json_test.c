@@ -15,11 +15,15 @@ static const credfx_store g_empty = {NULL, 0, "none.example"};
 static char g_jw_room[JW_ROOM];
 static char g_controls[CONTROL_COUNT];
 
-static cred_rc json_over(core_str_t input) {
+static cred_rc json_over_most(core_str_t input, uint32_t most) {
     credfx_clear(&g_built);
     credfx_op(&g_built, CRED_JSON_STRING, 1, 0);
     credfx_raw(&g_built, CRED_LITERAL, input);
-    return credfx_fill(&g_filled, credfx_str(&g_built), &g_empty);
+    return credfx_fill_most(&g_filled, credfx_str(&g_built), &g_empty, most);
+}
+
+static cred_rc json_over(core_str_t input) {
+    return json_over_most(input, CRED_BODY_MAX);
 }
 
 static core_str_t jw_string(core_str_t input) {
@@ -90,13 +94,13 @@ static void t_valid_utf8_passes_and_invalid_utf8_is_malformed(ctest_t *test) {
     }
 }
 
-static void t_an_escaped_string_above_4096_bytes_is_too_long(ctest_t *test) {
+static void t_an_escaped_string_above_its_most_is_too_long(ctest_t *test) {
     core_str_t input = {g_controls, 680};
     memset(g_controls, 0x01, sizeof g_controls);
-    CHECK(test, json_over(input) == CRED_OK);
+    CHECK(test, json_over_most(input, 4096) == CRED_OK);
     CHECK_EQ_U64(test, credfx_output(&g_filled).len, 680 * 6 + 2);
     input.len = sizeof g_controls;
-    CHECK(test, json_over(input) == CRED_TOO_LONG);
+    CHECK(test, json_over_most(input, 4096) == CRED_TOO_LONG);
     CHECK_EQ_U64(test, core_buf_len(&g_filled.buf), 0);
 }
 
@@ -105,4 +109,4 @@ CTEST_SUITE("cred_json", {"every_ascii_byte_is_escaped_as_json_requires", t_ever
             {"all_ascii_bytes_in_one_string_equal_the_json_writer",
              t_all_ascii_bytes_in_one_string_equal_the_json_writer},
             {"valid_utf8_passes_and_invalid_utf8_is_malformed", t_valid_utf8_passes_and_invalid_utf8_is_malformed},
-            {"an_escaped_string_above_4096_bytes_is_too_long", t_an_escaped_string_above_4096_bytes_is_too_long})
+            {"an_escaped_string_above_its_most_is_too_long", t_an_escaped_string_above_its_most_is_too_long})
