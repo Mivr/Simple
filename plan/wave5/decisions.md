@@ -172,3 +172,18 @@ books payee range as 1..1000000000 where the 9-digit cap makes it 1..999999999. 
 parsers (about 104,000 generated cases over the 20 readers, both modes, not committed) differs in 22 cases, all
 of them the ruled books-account wrap. Defects of today's code that are kept: the books payee maximum can never be
 reached; month-end sends `"0"` and `"0007"` to the label lookup; a month-end device with an empty label matches `""`.
+
+## Defects in the DESIGN of the driver loop, found by its implementer (T546)
+
+The loop is merged as section 4.1 of `host.md` gives it; each of these is the design's behaviour, shown by a test
+or a code path, and goes to the host designer as follow-up T546b:
+
+1. The low-space alert can never fire: once every driver holds its input, the host answers idle before it checks
+   free space, so nobody is told the disk is full.
+2. Ticks stall for as long as load lasts: drivers push before the clock does, and one held tick blocks every
+   system's ticks, so no deadline fires while requests arrive faster than they are answered. Ruling V1 depends
+   on deadlines, so this must be closed before any module relies on them.
+3. The loop can spin: a delivery that pushes an input whose step emits the same outlet again never lets the host
+   go idle, so no other driver gets a turn and no tick is pushed.
+4. Missed seconds are not specified (D18): as built, one tick per elapsed second until the inbox is full, then a
+   count in the held tick; today's server pushes a single tick after a stall.
