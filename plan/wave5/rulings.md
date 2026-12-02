@@ -280,3 +280,15 @@ today's answers, and "same answers as the old code" is the proof this wave rests
    (arguments to request) and views (answer to reply rows), both pure. What goes away is the dispatch, the
    submit plumbing, the registry and the duplicated helpers. How much smaller the result is, is measured in
    phase 3, not assumed.
+
+## L. Questions from the revised runtime design
+
+| Question | Ruling |
+|---|---|
+| The check that no handler changed any state is switched by a flag every test sets, not by the build mode (H2) | Accepted. The style forbids the preprocessor conditional the other way needs |
+| A module task may also hold the one catalog directory it needs (H4) | Accepted, as the catalog exception already allows |
+| A backfill route is allowed only into a system the file does not know yet (D2) | Accepted |
+| Typed scratch: the application declares one union object of every module's scratch type | Accepted. `host.md` lists each generic module's scratch type |
+| Link-time optimisation stays off for `lib/rt` and for modules | Accepted and recorded in `decisions.md` |
+| Snapshots | Decided after the refold cost is measured in the phase 1 exit check |
+| Not asking for `-fno-strict-aliasing` (R13) and not poisoning the area for the address sanitizer (R14) | Accepted: no code reads byte storage through a typed pointer any more, and the area is zeroed in both modes |
