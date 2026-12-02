@@ -255,3 +255,16 @@ whose ruled change of `http.received` (Z1) passed the check silently. Since then
 ruling names. Checked back over the wave's history (every fourth merge as base, the current locks compared with
 each): the only entries that changed after they were merged are `http.received` in `lib/mod/http/catalog` and its
 line in Front's catalog, both by ruling Z1.
+
+## Notes from T538h (the secret index), for the host designer
+
+Merged as built; the index equals the merged shared-run rule (an independent quadratic search as the oracle in
+its fuzz target; nine mutations of the windows, the streams and the case folding each fail directed tests and the
+fuzz). Measured at the caps: 2.9 million key comparisons to build, 33.7 per stored byte to search a 1 MiB text
+with escapes (0.12 s), under 1 ms to wipe. **`lib/fmt/cred` is at 1,968 of 2,000 code lines**: nothing more can be
+added to it; the next addition splits the package (the index and its window code are the natural part to move).
+Choices where 4.11 was silent: a lone surrogate escape is kept as written; a malformed escape keeps its backslash
+as an ordinary byte; an unsealed, failed or NULL index answers "found" (fail closed), even for an empty text;
+`cred_fill_forms` with NULL forms is `CRED_MALFORMED`. Stated and pinned by tests as what the search does not
+find: a secret returned in pieces each below the minimum, and a secret echoed in an encoding other than JSON
+escapes and hex case (HTML entities, for example).
