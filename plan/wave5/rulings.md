@@ -559,3 +559,9 @@ still runs.
 and the query but no place to keep the route index and offset; the implementer kept them in a cursor cache that
 the next peek destroys. Ruled: the handle gains its own fields at its end, cleared by every `evlink_begin`; the
 query answers from them until the next begin. The runtime designer copies the merged lines into 3.9.
+
+**W5. The bench kit gains a start step (T521c), and replay's handle a field of its own (T520b).** Both are
+accepted as the runtime designer proposes them, additive: `evtest_kit_start` (the `rt.started` step as a host
+runs it, which ruling V1 makes every waiting module handle), `evtest_kit_fold_delivery`, `evtest_outputs_caused_by`
+and the check fields; a routed input is stepped by listing its kind in `inputs` with `stored` set. T521c runs
+before any phase 2 module task; T520b is small and runs when a slot is free.
