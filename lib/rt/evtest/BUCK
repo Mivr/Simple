@@ -6,13 +6,13 @@ c_library(
     headers = ["evtest.h"] + glob(["src/*.h"]),
     deps = [
         "//lib/rt/evcat:evcat",
-        "//lib/rt/evstep:evstep",
         "//lib/rt/rawfile:rawfile",
     ],
     exported_deps = [
         "//lib/rt/evcontract:evcontract",
         "//lib/rt/evdecl:evdecl",
         "//lib/rt/evplan:evplan",
+        "//lib/rt/evstep:evstep",
         "//lib/rt/evwire:evwire",
     ],
     visibility = ["PUBLIC"],
@@ -35,7 +35,28 @@ c_library(
     ],
 )
 
+c_library(
+    name = "chain",
+    srcs = [
+        "tests/chain_book.c",
+        "tests/chain_catalog.c",
+        "tests/chain_modules.c",
+        "tests/chain_system.c",
+        "tests/chain_twin.c",
+    ],
+    headers = ["tests/chain.h"],
+    exported_deps = [
+        ":evtest",
+        "//lib/rt/evcontract:evcontract",
+        "//lib/rt/evdecl:evdecl",
+        "//lib/rt/evplan:evplan",
+        "//lib/rt/evstep:evstep",
+    ],
+)
+
 _DEPS = [":evtest", ":fixture"]
+
+_KIT_DEPS = [":chain", ":evtest", ":fixture"]
 
 _INTERNAL_DEPS = _DEPS + ["//lib/rt/evstep:evstep", "//lib/rt/rawfile:rawfile"]
 
@@ -54,3 +75,23 @@ c_test(name = "evtest_state_test", srcs = ["tests/evtest_state_test.c"], deps = 
 c_test(name = "evtest_capacity_test", srcs = ["tests/evtest_capacity_test.c"], deps = _DEPS)
 
 c_fuzz(name = "evtest_fuzz", srcs = ["tests/evtest_fuzz.c"], deps = _DEPS)
+
+c_test(name = "evtest_kit_open_test", srcs = ["tests/evtest_kit_open_test.c"], deps = _KIT_DEPS)
+
+c_test(name = "evtest_kit_journal_test", srcs = ["tests/evtest_kit_journal_test.c"], deps = _KIT_DEPS)
+
+c_test(name = "evtest_kit_preset_test", srcs = ["tests/evtest_kit_preset_test.c"], deps = _KIT_DEPS)
+
+c_test(name = "evtest_kit_refusal_test", srcs = ["tests/evtest_kit_refusal_test.c"], deps = _KIT_DEPS)
+
+c_test(name = "evtest_kit_step_test", srcs = ["tests/evtest_kit_step_test.c"], deps = _KIT_DEPS)
+
+c_test(name = "evtest_kit_outputs_test", srcs = ["tests/evtest_kit_outputs_test.c"], deps = _KIT_DEPS)
+
+c_test(name = "evtest_kit_window_test", srcs = ["tests/evtest_kit_window_test.c"], deps = _KIT_DEPS)
+
+c_test(name = "evtest_expect_test", srcs = ["tests/evtest_expect_test.c"], deps = _KIT_DEPS)
+
+c_fuzz(name = "evtest_kit_fuzz", srcs = ["tests/evtest_kit_fuzz.c"], deps = _KIT_DEPS)
+
+c_test(name = "evtest_kit_example_test", srcs = ["tests/evtest_kit_example_test.c"], deps = _KIT_DEPS)

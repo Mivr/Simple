@@ -26,7 +26,7 @@ static bool config_holds(const evtest_config *config) {
     return config->shared != NULL || config->shared_count == 0;
 }
 
-static void clean_report(evwire_report *report) {
+void evtest_clean_report(evwire_report *report) {
     if (report == NULL) return;
     memset(report, 0, sizeof *report);
     report->system = EVWIRE_NONE;
@@ -37,15 +37,20 @@ static void clean_report(evwire_report *report) {
     report->catalog = (evcat_report){EVCAT_OK, EVCAT_NO_INDEX, EVCAT_NO_INDEX, false};
 }
 
-static void describe(evtest *bench, const evtest_config *given) {
+static uint32_t step_budget(const evtest_config *config, const evtest_shape *shape) {
+    if (shape->step_bytes > 0) return shape->step_bytes;
+    return config->area_bytes < EV_MAX_STEP_BYTES ? config->area_bytes : EV_MAX_STEP_BYTES;
+}
+
+static void describe(evtest *bench, const evtest_config *given, const evtest_shape *shape) {
     evtest_config copy = *given;
     const evtest_config *config = &copy;
-    uint32_t step_bytes = config->area_bytes < EV_MAX_STEP_BYTES ? config->area_bytes : EV_MAX_STEP_BYTES;
     memset(bench, 0, sizeof *bench);
     bench->config = copy;
     bench->system = (ev_system){.name = config->system_name, .subsystems = config->subsystem, .subsystem_count = 1,
                                 .foreign = config->foreign, .shared = config->shared,
-                                .shared_count = config->shared_count, .step_bytes = step_bytes};
+                                .shared_count = config->shared_count, .inputs = shape->inputs,
+                                .input_count = shape->input_count, .step_bytes = step_budget(config, shape)};
     bench->systems[0] = &bench->system;
     bench->application = (ev_application){.name = "bench", .systems = bench->systems, .system_count = 1};
     bench->instance = EVPLAN_NONE;
@@ -88,13 +93,14 @@ static bool scratch_holds(const evtest *bench) {
     return true;
 }
 
-evtest_rc evtest_open(evtest *bench, const evtest_config *config, evwire_report *report) {
+evtest_rc evtest_open_shaped(evtest *bench, const evtest_config *config, const evtest_shape *shape,
+                             evwire_report *report) {
     evtest_rc result;
-    clean_report(report);
+    evtest_clean_report(report);
     if (bench == NULL) return EVTEST_ARG;
     bench->plan.built = false;
     if (config == NULL || !config_holds(config)) return EVTEST_ARG;
-    describe(bench, config);
+    describe(bench, config, shape);
     result = build(bench, report);
     if (result != EVTEST_OK) return result;
     if (!seat_module(bench) || !scratch_holds(bench)) {
@@ -103,4 +109,9 @@ evtest_rc evtest_open(evtest *bench, const evtest_config *config, evwire_report 
     }
     memset(bench->config.area, 0, bench->config.area_bytes);
     return EVTEST_OK;
+}
+
+evtest_rc evtest_open(evtest *bench, const evtest_config *config, evwire_report *report) {
+    static const evtest_shape plain = {.inputs = NULL, .input_count = 0, .step_bytes = 0};
+    return evtest_open_shaped(bench, config, &plain, report);
 }

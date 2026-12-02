@@ -7,6 +7,7 @@
 #include "lib/rt/evcontract/evcontract.h"
 #include "lib/rt/evdecl/evdecl.h"
 #include "lib/rt/evplan/evplan.h"
+#include "lib/rt/evstep/evstep.h"
 #include "lib/rt/evwire/evwire.h"
 
 enum { EVTEST_MAX_KINDS = 512, EVTEST_MAX_REFS = 1024, EVTEST_MAX_INSTANCES = EV_MAX_INSTANCES + EV_MAX_SHARED };
@@ -68,5 +69,51 @@ bool evtest_output(const evtest *bench, uint32_t index, ev_head *head, const uns
 ev_refusal evtest_refusal(const evtest *bench);
 const void *evtest_state(const evtest *bench, const char *selector, uint32_t *bytes);
 uint64_t evtest_next_seq(const evtest *bench);
+
+typedef struct {
+    unsigned char *journal;
+    uint32_t journal_bytes;
+    uint32_t step_bytes;
+    const ev_kind_ref *inputs;
+    uint16_t input_count;
+    evstep_blob_fn blobs;
+    void *blob_context;
+} evtest_kit_config;
+
+typedef struct {
+    ev_refusal reason;
+    uint16_t instance;
+    uint16_t kind;
+    uint16_t emit_kind;
+    uint64_t at_seq;
+    const char *module;
+} evtest_refusal_info;
+
+typedef struct {
+    uint16_t kind;
+    uint32_t len;
+    const void *payload;
+} evtest_expect;
+
+typedef struct {
+    evtest bench;
+    evtest_kit_config extra;
+    uint32_t journal_used;
+    evtest_refusal_info refusal;
+    bool spoiled;
+} evtest_kit;
+
+evtest_rc evtest_kit_open(evtest_kit *kit, const evtest_config *config, const evtest_kit_config *extra,
+                          evwire_report *report);
+evtest_rc evtest_kit_fold(evtest_kit *kit, const evtest_event *event);
+evtest_rc evtest_kit_preset(evtest_kit *kit, const char *selector, const void *bytes, uint32_t len);
+evtest_rc evtest_kit_deliver(evtest_kit *kit, const evtest_event *event);
+evtest_rc evtest_kit_step(evtest_kit *kit, const evtest_event *event);
+evtest_rc evtest_kit_fold_outputs(evtest_kit *kit);
+evtest_rc evtest_kit_refold(evtest_kit *kit);
+evtest_refusal_info evtest_kit_refusal(const evtest_kit *kit);
+bool evtest_kit_spoiled(const evtest_kit *kit);
+bool evtest_output_is(const evtest *bench, uint32_t index, const evtest_expect *expected);
+bool evtest_only_output(const evtest *bench, const evtest_expect *expected);
 
 #endif
