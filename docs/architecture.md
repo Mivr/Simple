@@ -846,7 +846,7 @@ paper's terms to the code; every name, size and constant is taken from the publi
 | Simulation of clock, filesystem, network | Exists | `simclock`, `simfs` (crash points and scripted faults) and `simnet` (nine fault kinds), with `simrng` and `simhost` for seeded, repeatable scheduling |
 | Workers | Missing | The wiring has no worker mark and no instruction budget. Threads exist through the `ports_osal_t` seam and `mbox_t` |
 | Blobs | Missing | No blob handle type and no blob store. `ports_kfs_t` (keyed files in one directory) is the nearest piece |
-| Variable-size events | Missing | Every queue, the emit buffer and the log hold fixed 96-byte records. In the first system, 9 modules send a long text as several events through `lib/ds/textparts` |
+| Variable-size events | Missing | Every queue, the emit buffer and the log hold fixed 96-byte records. In the first system, 8 event modules send a long text as several events through `lib/ds/textparts` |
 
 Three points where the code differs from this paper, not only falls short of it:
 
@@ -855,7 +855,7 @@ Three points where the code differs from this paper, not only falls short of it:
   header with a length and a cause, and a payload of any declared size up to 64 KB. Modules copy `corr` and
   `mono_ms` from the input to each output by hand today; `cause` and the host's time stamp replace that.
 - **Three classes, and one is not stored.** An `EV_EPHEMERAL` event is never logged, and in the first system
-  half of the event types are of that class: every request and every signal to the outside. This paper
+  121 of the 240 event types are of that class: every request and every signal to the outside. This paper
   stores every event and has no classes (§4.3, §9).
 - **Borders.** The first system is one flat scope: every module can read every other module's state, and
   there is no subsystem or system border in the wiring. This paper makes the borders mandatory (§3).
@@ -901,14 +901,18 @@ flowchart TB
     FRO <--> L
 ```
 
-- **How well the grouping fits today's code.** Of about 100 dependencies between modules, 70 stay inside
-  one of the four systems and 30 cross a border.
-- **Of the 30 that cross:** 14 are connectors feeding Venue and Money, which is their purpose; 7 come from
-  tool modules, which the HTTP and MCP modules replace (§12.2); about 9 need real work.
+- **How well the grouping fits today's code.** Counted on function calls between modules
+  (`plan/wave5/inventory.md`, section 6): 80 pairs of modules call each other inside one of the four
+  systems and 28 pairs across a border; that is 941 call sites inside and 69 across.
+- **The 69 call sites that cross:** 33 are connectors in Outside calling into Venue, Money and Front, which
+  is their purpose; 19 are Money reading Venue and Front; 11 are Venue reading Money and Front; 6 are Front
+  reading Venue. Each becomes an external event or local state in the reading system.
+- **Counted on build dependencies** the picture is coarser: 237 edges, 96 inside one system, 75 across and
+  66 to the shared base, which goes away with the old runtime.
 - **A read across a border becomes local state.** Where a module in one system reads another system's state
   today (the month-end checks read shifts and the calendar; labour contracts read sales), the reading
   system keeps its own small state, folded from the other system's external events.
-- **Tool modules are 43% of the first system's source lines.** They are hand-written argument parsing,
+- **Tool modules are 43.5% of the first system's code lines** (15 modules serving 99 actions in 15 families). They are hand-written argument parsing,
   submitting and text building, one module per group of tools.
 - **The composition root is one structure of about 90 fields.** It holds the HTTP server, the access check,
   credentials, the queue of outgoing calls, the import and the tick. §12 splits it into the core, the
