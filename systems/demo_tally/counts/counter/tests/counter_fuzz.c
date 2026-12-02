@@ -9,12 +9,12 @@
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
-enum { HEADER_BYTES = 4, PAYLOAD_CAP = 80 };
+enum { HEADER_BYTES = 2, PRESET_BYTES = 10, PRESET_MAX = 8, PAYLOAD_CAP = 80 };
 
 typedef struct {
     counter_totals before;
-    uint32_t preset_counter;
-    int64_t preset_total;
+    counter_totals model;
+    uint32_t last_counter;
     bool stored;
 } fuzz_case;
 
@@ -22,22 +22,50 @@ static void require(bool holds) {
     if (!holds) abort();
 }
 
-static int64_t preset_total_of(const uint8_t *data) {
-    int64_t total = (int16_t)(data[2] | (data[3] << 8));
-    if ((data[0] & 4u) != 0) total = (int64_t)(COUNTS_TOTAL_LIMIT - (data[2] & 3u)) * ((data[0] & 8u) != 0 ? -1 : 1);
+static uint32_t preset_counter(uint8_t selector) {
+    if (selector <= 70u) return selector;
+    if (selector == 71u) return COUNTS_COUNTER_MAX;
+    if (selector == 72u) return UINT32_MAX;
+    return 1u + selector % COUNTS_COUNTERS;
+}
+
+static int64_t preset_total(uint8_t mode, const uint8_t *raw_bytes) {
+    uint64_t raw;
+    int64_t total;
+    memcpy(&raw, raw_bytes, sizeof raw);
+    memcpy(&total, raw_bytes, sizeof total);
+    if ((mode & 3u) == 1u) return INT64_MAX - (int64_t)(raw % 4u);
+    if ((mode & 3u) == 2u) return INT64_MIN + (int64_t)(raw % 4u);
+    if ((mode & 3u) == 3u) return (int64_t)(raw % 12001u) - 6000;
     return total;
 }
 
-static void start_case(fuzz_case *current, const uint8_t *data) {
+static void apply_added(counter_totals *expected, const counts_added *added) {
+    if (added->counter < 1 || added->counter > COUNTS_COUNTERS) return;
+    expected->total[added->counter - 1u] = added->total;
+    expected->changes++;
+}
+
+static void fold_preset(fuzz_case *current, const uint8_t *record) {
+    counts_added added = {.ticket = 3, .counter = preset_counter(record[0]), .total = preset_total(record[1], record + 2)};
+    require(counter_bench_added(added.counter, added.total, true) == EVTEST_OK);
+    apply_added(&current->model, &added);
+    current->last_counter = added.counter;
+}
+
+static size_t start_case(fuzz_case *current, const uint8_t *data, size_t size) {
     const counter_totals *totals;
+    size_t count = data[1] % (PRESET_MAX + 1u);
+    if (count > (size - HEADER_BYTES) / PRESET_BYTES) count = (size - HEADER_BYTES) / PRESET_BYTES;
     current->stored = (data[0] & 1u) != 0;
-    current->preset_counter = 1u + data[1] % COUNTS_COUNTERS;
-    current->preset_total = preset_total_of(data);
+    memset(&current->model, 0, sizeof current->model);
+    current->last_counter = 1;
     require(counter_bench_open());
-    require(counter_bench_added(current->preset_counter, current->preset_total, true) == EVTEST_OK);
+    for (size_t index = 0; index < count; index++) fold_preset(current, data + HEADER_BYTES + index * PRESET_BYTES);
     totals = counter_bench_totals();
-    require(totals != NULL);
+    require(totals != NULL && memcmp(totals, &current->model, sizeof *totals) == 0);
     current->before = *totals;
+    return HEADER_BYTES + count * PRESET_BYTES;
 }
 
 static bool reserved_is_zero(const uint8_t *reserved, size_t bytes) {
@@ -62,10 +90,15 @@ static bool add_fits_ranges(const unsigned char *payload) {
 }
 
 static uint16_t refusal_reason(const fuzz_case *current, const counts_add *add, int64_t *total) {
+    __int128 wide;
+    int64_t held;
     *total = 0;
     if (add->counter == 0u || add->counter > COUNTS_COUNTERS) return COUNTS_REFUSED_UNKNOWN;
-    *total = current->before.total[add->counter - 1u] + add->amount;
-    if (*total > COUNTS_TOTAL_LIMIT || *total < -COUNTS_TOTAL_LIMIT) return COUNTS_REFUSED_FULL;
+    held = current->before.total[add->counter - 1u];
+    wide = (__int128)held + add->amount;
+    if (held > COUNTS_TOTAL_LIMIT || held < -COUNTS_TOTAL_LIMIT) return COUNTS_REFUSED_FULL;
+    if (wide > COUNTS_TOTAL_LIMIT || wide < -COUNTS_TOTAL_LIMIT) return COUNTS_REFUSED_FULL;
+    *total = (int64_t)wide;
     return 0;
 }
 
@@ -117,12 +150,10 @@ static bool added_is_valid(const fuzz_case *current, const unsigned char *payloa
            added.total <= COUNTS_TOTAL_LIMIT;
 }
 
-static void apply_added(counter_totals *expected, const unsigned char *payload) {
+static void apply_event(counter_totals *expected, const unsigned char *payload) {
     counts_added added;
     memcpy(&added, payload, sizeof added);
-    if (added.counter < 1 || added.counter > COUNTS_COUNTERS) return;
-    expected->total[added.counter - 1u] = added.total;
-    expected->changes++;
+    apply_added(expected, &added);
 }
 
 static void check_fold(const fuzz_case *current, evtest_rc result, const unsigned char *payload, uint32_t length) {
@@ -131,27 +162,36 @@ static void check_fold(const fuzz_case *current, evtest_rc result, const unsigne
     expected = current->before;
     require(totals != NULL);
     require(result == (added_is_valid(current, payload, length) ? EVTEST_OK : EVTEST_INVALID));
-    if (result == EVTEST_OK) apply_added(&expected, payload);
+    if (result == EVTEST_OK) apply_event(&expected, payload);
     require(memcmp(totals, &expected, sizeof expected) == 0);
 }
 
-static void run_case(const uint8_t *data, const unsigned char *payload, uint32_t length) {
+static uint32_t shape_add(const fuzz_case *current, unsigned char *payload, uint32_t length, uint8_t flags) {
+    if ((flags & 64u) != 0) {
+        length = COUNTS_ADD_BYTES;
+        memset(payload + 16, 0, COUNTS_ADD_BYTES - 16);
+    }
+    if ((flags & 32u) != 0 && length >= COUNTS_ADD_BYTES) memcpy(payload + 8, &current->last_counter, sizeof current->last_counter);
+    return length;
+}
+
+static void run_case(const uint8_t *data, size_t size) {
     static fuzz_case current;
-    start_case(&current, data);
+    unsigned char payload[PAYLOAD_CAP] = {0};
+    size_t offset = start_case(&current, data, size);
+    uint32_t length = (uint32_t)(size - offset < PAYLOAD_CAP ? size - offset : PAYLOAD_CAP);
+    memcpy(payload, data + offset, length);
+    if ((data[0] & 16u) != 0 && length > COUNTS_ADD_BYTES) length = COUNTS_ADD_BYTES;
     if ((data[0] & 2u) != 0) {
         check_fold(&current, counter_bench_fold(COUNTS_ADDED, payload, length, current.stored), payload, length);
         return;
     }
+    length = shape_add(&current, payload, length, data[0]);
     check_delivery(&current, counter_bench_deliver(COUNTS_ADD, payload, length, current.stored), payload, length);
 }
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
-    unsigned char payload[PAYLOAD_CAP] = {0};
-    uint32_t length;
     if (size < HEADER_BYTES) return 0;
-    length = (uint32_t)(size - HEADER_BYTES < PAYLOAD_CAP ? size - HEADER_BYTES : PAYLOAD_CAP);
-    memcpy(payload, data + HEADER_BYTES, length);
-    if ((data[0] & 16u) != 0 && length > COUNTS_ADD_BYTES) length = COUNTS_ADD_BYTES;
-    run_case(data, payload, length);
+    run_case(data, size);
     return 0;
 }

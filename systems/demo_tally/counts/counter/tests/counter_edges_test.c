@@ -1,4 +1,5 @@
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 #include <string.h>
 
@@ -133,6 +134,42 @@ static void t_ticket_is_echoed_in_full(ctest_t *test) {
     CHECK(test, counter_bench_only_output(COUNTS_ADDED, &expected, sizeof expected));
 }
 
+typedef struct {
+    int64_t held;
+    int32_t amount;
+} stored_case;
+
+static void check_full_refusal_bytes(ctest_t *test) {
+    static const unsigned char expected[] = {0x07, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+                                             0x09, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00};
+    CHECK(test, counter_bench_only_output(COUNTS_REFUSED, expected, sizeof expected));
+}
+
+static void check_stored_case(ctest_t *test, const stored_case *current) {
+    static counter_totals before;
+    const counter_totals *totals;
+    CHECK(test, counter_bench_open());
+    CHECK_EQ_I64(test, counter_bench_added(9, current->held, true), EVTEST_OK);
+    totals = counter_bench_totals();
+    CHECK(test, totals != NULL);
+    if (totals == NULL) return;
+    before = *totals;
+    CHECK_EQ_I64(test, counter_bench_add(9, current->amount, false), EVTEST_OK);
+    check_full_refusal_bytes(test);
+    totals = counter_bench_totals();
+    CHECK(test, totals != NULL && memcmp(totals, &before, sizeof before) == 0);
+}
+
+static void t_add_to_a_stored_total_past_the_limit_is_refused_full(ctest_t *test) {
+    static const stored_case cases[] = {
+        {INT64_MAX, 1}, {INT64_MAX, 1000}, {INT64_MIN, -1}, {INT64_MIN, -1000},
+        {INT64_MAX, -1000}, {INT64_MIN, 1000},
+        {COUNTS_TOTAL_LIMIT + 1, -1}, {COUNTS_TOTAL_LIMIT + 1, -1000}, {-COUNTS_TOTAL_LIMIT - 1, 1},
+        {-COUNTS_TOTAL_LIMIT - 1, 1000}, {COUNTS_TOTAL_LIMIT + 1, 1}, {-COUNTS_TOTAL_LIMIT - 1, -1},
+    };
+    for (size_t index = 0; index < sizeof cases / sizeof cases[0]; index++) check_stored_case(test, &cases[index]);
+}
+
 CTEST_SUITE("counter_edges",
             {"add_to_counter_one_confirms", t_add_to_counter_one_confirms},
             {"add_to_counter_sixty_four_confirms", t_add_to_counter_sixty_four_confirms},
@@ -152,4 +189,6 @@ CTEST_SUITE("counter_edges",
             {"add_reads_only_its_own_counter", t_add_reads_only_its_own_counter},
             {"stored_folded_total_past_the_limit_refuses_a_lowering_add",
              t_stored_folded_total_past_the_limit_refuses_any_add_that_keeps_it_there},
-            {"ticket_is_echoed_in_full", t_ticket_is_echoed_in_full})
+            {"ticket_is_echoed_in_full", t_ticket_is_echoed_in_full},
+            {"add_to_a_stored_total_past_the_limit_is_refused_full",
+             t_add_to_a_stored_total_past_the_limit_is_refused_full})

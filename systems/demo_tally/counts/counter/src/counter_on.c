@@ -19,17 +19,17 @@ static bool total_fits(int64_t total) {
 
 void counter_on_add(const ev_view *view, const ev_head *head, const counts_add *event, ev_out *out) {
     const counter_totals *totals = counter_read_totals(view);
-    int64_t total;
+    int64_t held;
     (void)head;
     if (totals == NULL) return;
     if (event->counter == 0u || event->counter > COUNTS_COUNTERS) {
         refuse(out, event, COUNTS_REFUSED_UNKNOWN);
         return;
     }
-    total = totals->total[event->counter - 1u] + event->amount;
-    if (!total_fits(total)) {
+    held = totals->total[event->counter - 1u];
+    if (!total_fits(held) || !total_fits(held + event->amount)) {
         refuse(out, event, COUNTS_REFUSED_FULL);
         return;
     }
-    confirm(out, event, total);
+    confirm(out, event, held + event->amount);
 }

@@ -17,6 +17,13 @@ Behaviour: a counter outside 1..64 is refused `COUNTS_REFUSED_UNKNOWN`; a new to
 and counts a change; a stored `counts.added` for any other counter changes nothing. Ranges protect new input only:
 the handler and the fold check the index themselves.
 
+Arithmetic on stored values (ruling T1): a state value may be anything a stored record put there, because a stored
+record is checked for layout only. A handler or fold that computes with a value read from state or from an event
+checks the operands first, so that no signed operation can overflow and no unsigned one can wrap unnoticed. The
+handler checks the held total with `total_fits` before it adds and refuses as full when the held total is outside
+the limit, even if the sum would come back inside; a held total within the limit plus any `int32_t` amount cannot
+overflow. Copy that order, and fold stored records with extreme values before delivering in every fuzz target.
+
 The module is pure: no writable data, no I/O, no calls to other modules, no scratch.
 
 ## Files
@@ -28,8 +35,8 @@ The module is pure: no writable data, no I/O, no calls to other modules, no scra
 | `src/counter_fold.c` | `counter_totals_on_added` |
 | `src/counter_glue.h`, `src/counter_glue.c` | the glue of section 5.2 |
 | `tests/counter_test.c` | the cases of section 4.3 |
-| `tests/counter_edges_test.c` | every counter, amount and total edge, refusals, `stored` |
+| `tests/counter_edges_test.c` | every counter, amount and total edge, refusals, `stored`, adds to a stored total past the limit |
 | `tests/counter_output_test.c` | output bytes pinned, head fields, tails, unhandled kinds, no state change |
 | `tests/counter_fold_test.c` | the fold from an empty and from a full state, limits, `stored` |
 | `tests/counter_bench.c`, `.h` | the bench shared by the extra tests (a test kit) |
-| `tests/counter_fuzz.c` | arbitrary `counts.add` and `counts.added` payloads, `stored` on and off, preset totals at the limits |
+| `tests/counter_fuzz.c` | first folds up to 8 stored `counts.added` with arbitrary counters and 64-bit totals, then arbitrary `counts.add` and `counts.added` payloads, `stored` on and off; the model uses 128-bit sums |
