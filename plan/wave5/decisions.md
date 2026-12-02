@@ -47,6 +47,7 @@ changed here and in the work that followed from it.
 | 2026-12-02 | An operator change at cut-over: every secret sent to an outside service needs a line naming the hosts it may go to; a secret without one is never sent | Everything; it matters only when the new binary is deployed |
 | 2026-12-02 | The extra clock tick the old server pushes right after every writing request is dropped; watchers and connectors react up to one second later | Everything |
 | 2026-12-02 | Three defects in TODAY's argument checks, found while the new readers were compared with today's parsers over 828,581 inputs (T540e). The new readers reproduce the first two exactly, as the rule "today's behaviour is the specification" demands: (1) `fiscal_memory` accepts an empty text although its message says "1 to 16"; (2) the bank tool's IBAN check does not apply the 22-character length rule for BG that the invoices tool applies, so a BG account number of a wrong length with a correct checksum is accepted by `bank`; (3) the books tool reads an account id of up to 20 digits into a 32-bit number that wraps silently, so id `4294967297` is read as account 1. For (3) the new reader (T540f) will refuse a number that does not fit instead of wrapping, a deliberate difference. Fix (1) and (2) in the port as well, or keep today's acceptance? | Everything; (1) and (2) kept as today, (3) refused |
+| 2026-12-02 | Sign-in, two things today's token check accepts and the copy keeps (T544, compared with today's check over every fixture token, 22 key sets and every single-byte change): a token of the right issuer with an expiry in the far future passes, since no maximum lifetime is checked; and keys stamped in the future by a wrong clock stay fresh for ever, since only a positive age expires them. Add a maximum token lifetime and refuse keys stamped more than a few minutes ahead of the clock, or keep today's rule? | Everything; kept as today |
 | 2026-12-02 | Whether house style becomes a gate judge or stays a script per repository (`plan/gate-events.md`, section 7) | Everything; it only affects where the check lives |
 | 2026-12-02 | Sign-in, two edge differences in the new admission library (`lib/view/caller`, T543), both stricter than today and neither reachable with tokens today's checker produces: in log mode a token whose email claim is the empty string gets "no signed-in caller" (today: "the sign-in email cannot be used here"; the stored event cannot tell an empty claim from a missing one), and in log mode a verdict value the checker never produces is refused (today it would be admitted). Accept? | Everything; both fail closed |
 | 2026-12-02 | Sign-in, log mode as it is today and stays: `ACCESS_MODE=log` admits the UNCHECKED email of a forged or expired token, with no reserved-address check. That is what log mode is for (first deployment only); the deployment notes say production runs `enforce`. Should the new server refuse to start in log mode unless a second, explicit setting says so, so that it cannot be left on by accident? | Everything; behaviour kept as today |
@@ -132,3 +133,20 @@ unreadable service email is "cannot check"; `caller_name` appends to its buffer;
 in `people_email_equal`, so `lib/mod/caller` must refuse an empty email itself, as today's people lookup does
 (T-task for `lib/mod/caller`: a test under the name `an_empty_email_is_never_admitted`); the reserved-address check
 ignores ASCII case on both sides (today lowercases only the request's side).
+
+## Notes from T544 (edge token check), for the host designer
+
+Rulings U1 to U4 are to be written into `host.md` 4.5, 4.13, D25 and the T559 row. The stored issuer is compared
+byte for byte with the host `keyset_issuer_host` takes from the configured issuer (lower case only, no folding, as
+today's `keysync`). Keys fetched in the future are trusted, as today. Today's README says the scratch is zeroed
+from the clock check on; today's code leaves it untouched when the clock is unknown; the copy behaves like the
+code. The unchecked email claim of log mode is extracted by the edge (T545), not by the check.
+
+## Known limit of the host core as specified (T519b)
+
+An input pushed during redelivery at open (a driver's "unknown outcome" for an effect request delivered again) is
+lost if the process dies after the start group commits and before the input's group commits: the start group is
+then the last step group and nothing is redelivered. Pinned by the test
+`crash_after_the_start_group_loses_a_pushed_unknown_outcome`. The runtime designer decides between closing it in
+the open sequence and stating it as a limit that every module waiting for a driver covers with a deadline. An
+independent review of `lib/rt/evhost` (Opus, read-only) runs before the phase 1 exit check.
