@@ -1,0 +1,18 @@
+load("@gate//rules:c.bzl", "c_embed", "c_library", "c_test")
+
+c_library(
+    name = "catalog",
+    srcs = ["probe_catalog.c"],
+    headers = ["probe_catalog.h"],
+    deps = [],
+    exported_deps = ["//lib/rt/evdecl:evdecl"],
+    visibility = ["PUBLIC"],
+)
+
+c_embed(name = "probe_lock", src = "probe.lock", symbol = "probe_lock", max_bytes = 65536)
+
+c_test(
+    name = "probe_lock_test",
+    srcs = ["tests/probe_lock_test.c"],
+    deps = [":catalog", ":probe_lock", "//lib/rt/evcat:evcat"],
+)

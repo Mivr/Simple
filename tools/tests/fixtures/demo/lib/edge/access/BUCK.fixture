@@ -1,0 +1,10 @@
+load("@gate//rules:c.bzl", "c_library")
+
+c_library(
+    name = "access",
+    srcs = glob(["src/*.c"]),
+    headers = ["access.h"],
+    deps = ["//lib/fmt/httpsrv:httpsrv", "//lib/io/rs256:rs256", "//lib/view/caller:caller", "//lib/edge/tokencheck:tokencheck"],
+    exported_deps = ["//lib/mod/http/catalog:catalog", "//lib/base/core:core"],
+    visibility = ["PUBLIC"],
+)

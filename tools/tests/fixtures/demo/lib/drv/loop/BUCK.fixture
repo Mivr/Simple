@@ -1,0 +1,12 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "loop",
+    srcs = glob(["src/*.c"]),
+    headers = ["loop.h"],
+    deps = ["//lib/rt/evhost:evhost", "//lib/mod/clock/catalog:catalog", "//lib/drv/socket:socket"],
+    exported_deps = ["//lib/rt/evcontract:evcontract", "//lib/base/ports:ports"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(name = "loop_test", srcs = ["tests/loop_test.c"], deps = [":loop", "//lib/fmt/jw:jw"])

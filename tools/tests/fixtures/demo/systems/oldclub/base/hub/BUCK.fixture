@@ -1,0 +1,5 @@
+load("@gate//rules:c.bzl", "c_library")
+
+_DEPS = ["//lib/rt/rx:rx", "//lib/io/posix_fs:posix_fs"]
+
+c_library(name = "hub", srcs = glob(["src/*.c"]), headers = ["hub.h"], deps = _DEPS, visibility = ["PUBLIC"])

@@ -1,0 +1,677 @@
+#!/usr/bin/env python3
+"""Border check of plan/wave5/runtime.md section 7.4, driven by tools/evscopes.toml.
+
+Exit 0: everything named in the summary line was checked and nothing was found.
+Exit 1: findings, one line each: `<finding> <file>:<line>: <detail>`.
+Exit 2: a scope file, BUCK file or source the check cannot read or understand. It never passes.
+"""
+
+import argparse
+import ast
+import collections
+import os
+import re
+import sys
+import tomllib
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import evlock  # noqa: E402
+from evlock import Finding, InputError  # noqa: E402
+
+SCOPE_FILE = "tools/evscopes.toml"
+BUCK_ROOTS = ("systems", "apps", "lib/mod", "lib/drv", "lib/edge", "lib/view")
+LISTS = ("module_may_use", "test_may_use", "driver_may_use", "edge_may_use", "view_may_use")
+LIBRARY_KINDS = {"driver": ("lib/drv", "driver_may_use"), "edge": ("lib/edge", "edge_may_use"),
+                 "view": ("lib/view", "view_may_use")}
+MODULE_KINDS = {"module", "shared", "generic"}
+CATALOG_KINDS = {"catalog", "foreign", "library-catalog"}
+RULES = {"c_library", "c_test", "c_fuzz", "c_embed", "c_binary", "c_perf", "c_mutants"}
+TEST_RULES = {"c_test", "c_fuzz", "c_perf", "c_mutants"}
+LABEL_LISTS = ("deps", "exported_deps", "tests", "perf")
+RUNTIME_KINDS = {"EV_KIND_STARTED", "EV_KIND_STEP_REFUSED"}
+WORD = r"[a-z][a-z0-9_]*"
+LIST_ENTRY = re.compile(r"lib(?:/(?:[a-z0-9_]+|\*))*")
+WIRING_TEST = re.compile(r"tests/[a-z0-9_]+_wiring_test\.c")
+RAW_CALL = re.compile(r"\bev_reserve\s*\(|\bev_view_state\s*\(|\bout\s*->|\bview\s*->")
+SLOT_CONSTANT = re.compile(r"\b(\w+)\s*=\s*EV_SCOPE_SLOT\s*\*\s*EV_SCOPE_KINDS\s*\+\s*\d+")
+INCLUDE_LINE = re.compile(r'\s*#\s*include\s+(?:<[\w./]+>|"[\w./]+")\s*')
+
+Scopes = collections.namedtuple("Scopes", "applications systems lists legacy")
+Application = collections.namedtuple("Application", "name root systems")
+Place = collections.namedtuple("Place", "kind system subsystem")
+Target = collections.namedtuple("Target", "package name rule deps srcs src line")
+
+
+def expect_table(value, allowed, required, where):
+    if not isinstance(value, dict):
+        raise InputError(f"{SCOPE_FILE}: {where} must be a table")
+    unknown, missing = set(value) - set(allowed), set(required) - set(value)
+    if unknown or missing:
+        raise InputError(f"{SCOPE_FILE}: {where}: unknown keys {sorted(unknown)}, missing keys {sorted(missing)}")
+    return value
+
+
+def string_list(value, pattern, where):
+    if not isinstance(value, list) or not all(isinstance(item, str) and pattern.fullmatch(item) for item in value):
+        raise InputError(f"{SCOPE_FILE}: {where} must be a list of paths of the form {pattern.pattern}")
+    return value
+
+
+def application_of(value):
+    table = expect_table(value, ("name", "root", "systems"), ("name", "root", "systems"), "[[application]]")
+    if not isinstance(table["name"], str) or table["root"] != "apps/" + str(table["name"]) or \
+            not re.fullmatch(WORD, table["name"]):
+        raise InputError(f"{SCOPE_FILE}: an application needs a name and the root apps/<name>")
+    systems = string_list(table["systems"], re.compile(f"systems/{WORD}"), f"application {table['name']} systems")
+    return Application(table["name"], table["root"], systems)
+
+
+def legacy_roots(data, roots):
+    table = expect_table(data.get("legacy", {"roots": []}), ("roots",), ("roots",), "[legacy]")
+    legacy = string_list(table["roots"], re.compile(f"(?:systems|apps)/{WORD}"), "[legacy] roots")
+    if set(legacy) & set(roots):
+        raise InputError(f"{SCOPE_FILE}: a legacy root is also a declared system or application")
+    return legacy
+
+
+def load_scopes(root):
+    text = evlock.ascii_text(evlock.read_bytes(os.path.join(root, SCOPE_FILE)), SCOPE_FILE)
+    try:
+        data = tomllib.loads(text)
+    except tomllib.TOMLDecodeError as error:
+        raise InputError(f"{SCOPE_FILE}: {error}") from error
+    expect_table(data, ("application", "libraries", "legacy"), ("application", "libraries"), "the file")
+    if not isinstance(data["application"], list):
+        raise InputError(f"{SCOPE_FILE}: 'application' must be an array of tables")
+    applications = [application_of(value) for value in data["application"]]
+    libraries = expect_table(data["libraries"], LISTS, LISTS, "[libraries]")
+    lists = {name: string_list(libraries[name], LIST_ENTRY, name) for name in LISTS}
+    systems = {system for application in applications for system in application.systems}
+    roots = systems | {application.root for application in applications}
+    return Scopes(applications, systems, lists, legacy_roots(data, roots))
+
+
+def under(path, root):
+    return path == root or path.startswith(root + "/")
+
+
+def system_place(parts):
+    system = parts[1] if len(parts) > 1 else None
+    if len(parts) == 3 and parts[2] in ("foreign", "system"):
+        return Place(parts[2], system, None)
+    if len(parts) == 4 and parts[2] == "shared":
+        return Place("shared", system, "shared")
+    if len(parts) == 4 and parts[2] not in ("foreign", "system"):
+        return Place("catalog" if parts[3] == "catalog" else "module", system, parts[2])
+    return Place("unknown", system, None)
+
+
+def library_place(parts):
+    if parts[1] == "mod" and len(parts) == 3:
+        return Place("generic", None, None)
+    if parts[1] == "mod" and len(parts) == 4 and parts[3] == "catalog":
+        return Place("library-catalog", None, None)
+    kinds = {"drv": "driver", "edge": "edge", "view": "view"}
+    if parts[1] in kinds and len(parts) > 2:
+        return Place(kinds[parts[1]], None, None)
+    return Place("unknown" if parts[1] == "mod" else "library", None, None)
+
+
+def place_of(package):
+    """The path kind of a package by its shape alone (section 7.4, ruling G8)."""
+    parts = package.split("/")
+    if parts[0] == "systems":
+        return system_place(parts)
+    if parts[0] == "apps" and len(parts) > 1:
+        return Place("composition", None, None)
+    if parts[0] == "lib" and len(parts) > 1:
+        return library_place(parts)
+    return Place("unknown", None, None)
+
+
+def declared(package, scopes):
+    """A package's place when it lies in a declared root and has a known shape; None when it has no scope."""
+    place = place_of(package)
+    if place.kind == "unknown":
+        return None
+    if package.startswith("systems/") and "/".join(package.split("/")[:2]) not in scopes.systems:
+        return None
+    if package.startswith("apps/") and "/".join(package.split("/")[:2]) not in \
+            {application.root for application in scopes.applications}:
+        return None
+    return place
+
+
+def label_package(label, package, where):
+    if label.startswith(":"):
+        return package
+    if label.startswith(("gate//", "root//")):
+        return None
+    for cell in ("//", "simple//"):
+        if label.startswith(cell) and re.fullmatch(r"[a-z0-9_]+(?:/[a-z0-9_]+)*(?::[\w.+-]+)?", label[len(cell):]):
+            return label[len(cell):].split(":")[0]
+    raise InputError(f"{where}: dependency label '{label}' not understood")
+
+
+def literal_strings(node, where, key):
+    if node is None:
+        return []
+    if not isinstance(node, ast.List) or not all(isinstance(item, ast.Constant) and isinstance(item.value, str)
+                                                 for item in node.elts):
+        raise InputError(f"{where}: '{key}' must be a literal list of strings")
+    return [item.value for item in node.elts]
+
+
+def literal_string(node, where, key):
+    if not isinstance(node, ast.Constant) or not isinstance(node.value, str):
+        raise InputError(f"{where}: '{key}' must be a literal string")
+    return node.value
+
+
+def labels_of(keywords, rule, where):
+    labels = [label for key in LABEL_LISTS for label in literal_strings(keywords.get(key), where, key)]
+    if "module" in keywords:
+        labels.append(literal_string(keywords["module"], where, "module"))
+    if rule not in TEST_RULES and any(label.startswith(("gate//", "root//")) for label in labels):
+        raise InputError(f"{where}: only a test target may depend on the gate cell")
+    return labels
+
+
+def target_of(call, package, path):
+    where = f"{path}:{call.lineno}"
+    if call.func.id not in RULES or call.args:
+        raise InputError(f"{where}: rule '{call.func.id}' or its positional arguments not understood")
+    keywords = {keyword.arg: keyword.value for keyword in call.keywords}
+    if None in keywords:
+        raise InputError(f"{where}: '**' arguments not understood")
+    labels = labels_of(keywords, call.func.id, where)
+    srcs = keywords.get("srcs")
+    srcs = [item.value for item in srcs.elts if isinstance(item, ast.Constant)] if isinstance(srcs, ast.List) else None
+    src = keywords["src"].value if isinstance(keywords.get("src"), ast.Constant) else None
+    deps = [(label, label_package(label, package, where)) for label in labels]
+    return Target(package, literal_string(keywords.get("name"), where, "name"), call.func.id, deps, srcs, src,
+                  call.lineno)
+
+
+def parse_buck(root, package):
+    path = f"{package}/BUCK"
+    text = evlock.ascii_text(evlock.read_bytes(os.path.join(root, path)), path)
+    try:
+        module = ast.parse(text, filename=path)
+    except SyntaxError as error:
+        raise InputError(f"{path}:{error.lineno}: does not parse as Starlark") from error
+    targets = []
+    for statement in module.body:
+        call = statement.value if isinstance(statement, ast.Expr) else None
+        if not isinstance(call, ast.Call) or not isinstance(call.func, ast.Name):
+            raise InputError(f"{path}:{statement.lineno}: only load() and rule calls are understood")
+        if call.func.id != "load":
+            targets.append(target_of(call, package, path))
+    return targets
+
+
+def packages(root, scopes):
+    """Packages under the roots of section 7.4, and the number of legacy packages left unchecked."""
+    found, legacy = [], 0
+    for top in BUCK_ROOTS:
+        if not os.path.isdir(os.path.join(root, top)):
+            continue
+        for directory, subdirectories, files in os.walk(os.path.join(root, top), onerror=evlock.walk_error):
+            subdirectories.sort()
+            package = os.path.relpath(directory, root)
+            if any(under(package, legacy_root) for legacy_root in scopes.legacy):
+                legacy += "BUCK" in files
+            elif "BUCK" in files:
+                found.append(package)
+    return found, legacy
+
+
+def allowed_by(path, entries):
+    """A list entry allows its directory and everything under it; '*' matches exactly one path part."""
+    parts = path.split("/")
+    return any(len(parts) >= len(entry.split("/")) and
+               all(want in ("*", got) for want, got in zip(entry.split("/"), parts)) for entry in entries)
+
+
+def library_rule(target, place, dep, scopes):
+    """module-reaches-host and library-reaches-outside: the lists bound direct deps (section 7.4)."""
+    if place.kind in LIBRARY_KINDS:
+        own_root, list_name = LIBRARY_KINDS[place.kind]
+        if under(dep, own_root) or allowed_by(dep, scopes.lists[list_name]):
+            return None
+        return "library-reaches-outside", f"'{dep}' is outside {list_name} and {own_root}"
+    if place.kind not in MODULE_KINDS | CATALOG_KINDS or not dep.startswith("lib/"):
+        return None
+    lists = scopes.lists["module_may_use"] + (scopes.lists["test_may_use"] if target.rule in TEST_RULES else [])
+    if allowed_by(dep, lists):
+        return None
+    return "module-reaches-host", f"'{dep}' is outside module_may_use" + (" and test_may_use" if
+                                                                          target.rule in TEST_RULES else "")
+
+
+def generic_rule(place, dep):
+    if place.kind in ("generic", "library-catalog") and (dep.startswith("systems/") or dep.startswith("apps/")):
+        return "generic-reaches-system", f"'{dep}' is under systems/ or apps/"
+    return None
+
+
+def test_rule(place, other):
+    """A module's test may reach modules of its own subsystem only (ruling G7)."""
+    if other.kind in ("catalog", "foreign"):
+        return None
+    if other.kind == "system" or other.system != place.system:
+        return "test-reaches-component", f"a {other.kind} of system '{other.system}'"
+    if other.kind == "module" and other.subsystem != place.subsystem:
+        return "test-reaches-component", f"a module of subsystem '{other.subsystem}'"
+    return None
+
+
+def system_rule(target, place, dep):
+    if not dep.startswith("systems/") or place.system is None:
+        return None
+    other = place_of(dep)
+    if place.kind in ("module", "shared") and target.rule in TEST_RULES:
+        return test_rule(place, other)
+    if place.kind in ("module", "shared", "catalog", "foreign", "system") and other.system != place.system:
+        if other.kind not in ("catalog", "foreign"):
+            return "crosses-system", f"'{dep}' is a {other.kind} of system '{other.system}'"
+        return None
+    if place.kind == "module" and other.kind == "module" and other.subsystem != place.subsystem:
+        return "crosses-subsystem", f"'{dep}' is a module of subsystem '{other.subsystem}'"
+    return None
+
+
+def target_findings(target, place, scopes):
+    findings = []
+    for label, dep in target.deps:
+        if dep is None or dep == target.package:
+            continue
+        for found in (library_rule(target, place, dep, scopes), generic_rule(place, dep),
+                      system_rule(target, place, dep)):
+            if found:
+                findings.append(Finding(found[0], f"{target.package}/BUCK:{target.line}",
+                                        f"{target.name} depends on {label}: {found[1]}"))
+    return findings
+
+
+def catalog_directories(root, scopes):
+    """Every catalog directory of every form: systems/<S>/<B>/catalog, systems/<S>/foreign, lib/mod/<L>/catalog."""
+    found = []
+    for base in sorted(scopes.systems) + ["lib/mod"]:
+        if not os.path.isdir(os.path.join(root, base)):
+            continue
+        for name in sorted(os.listdir(os.path.join(root, base))):
+            if base.startswith("systems/") and name == "foreign":
+                found.append(f"{base}/foreign")
+            elif name not in ("foreign", "system", "shared") and os.path.isdir(os.path.join(root, base, name, "catalog")):
+                found.append(f"{base}/{name}/catalog")
+    return [directory for directory in found if os.path.isdir(os.path.join(root, directory))]
+
+
+def lock_findings(root, directory, targets):
+    locks = sorted(name for name in os.listdir(os.path.join(root, directory)) if name.endswith(".lock"))
+    missing = []
+    if not locks:
+        missing.append("no *.lock file")
+    elif not {target.src for target in targets if target.rule == "c_embed"} & set(locks):
+        missing.append("no c_embed of its lock file")
+    if not any(target.rule == "c_test" and target.name.endswith("_lock_test") for target in targets):
+        missing.append("no *_lock_test c_test")
+    return [Finding("catalog-without-lock", directory, ", ".join(missing))] if missing else []
+
+
+def wiring_findings(root, application, targets):
+    package = f"{application.root}/app"
+    for target in targets.get(package, []):
+        sources = [source for source in target.srcs or [] if WIRING_TEST.fullmatch(source)]
+        if target.rule == "c_test" and any(os.path.isfile(os.path.join(root, package, source)) for source in sources):
+            return []
+    return [Finding("application-without-wiring-test", application.root,
+                    f"no c_test in {package}/BUCK lists an existing tests/*_wiring_test.c")]
+
+
+def module_sources(root, package):
+    """The .c and .h files of a module, outside tests/ and outside nested packages such as catalog/."""
+    found = []
+    for directory, subdirectories, files in os.walk(os.path.join(root, package), onerror=evlock.walk_error):
+        subdirectories[:] = sorted(name for name in subdirectories if name != "tests" and
+                                   not os.path.isfile(os.path.join(directory, name, "BUCK")))
+        found += [os.path.relpath(os.path.join(directory, name), root) for name in sorted(files)
+                  if name.endswith((".c", ".h"))]
+    return found
+
+
+def raw_call_findings(root, package, sources):
+    """raw-contract-call is textual: it relies on the parameter names `view` and `out` (section 7.4)."""
+    findings = []
+    for path in sources:
+        if re.fullmatch(r"src/\w+_glue\.c", os.path.relpath(path, package)):
+            continue
+        text = evlock.ascii_text(evlock.read_bytes(os.path.join(root, path)), path)
+        for number, line in enumerate(text.split("\n"), 1):
+            if RAW_CALL.search(line):
+                findings.append(Finding("raw-contract-call", f"{path}:{number}", line.strip()))
+    return findings
+
+
+# The glue items of section 5.2, in C with <placeholders>; <m> is the module's name.
+TEMPLATES = (
+    ("handler-thunk", "static void <m>_thunk_<event>(const ev_view *view, const ev_head *head, "
+                      "const unsigned char *payload, ev_out *out) { <type> event; memcpy(&event, payload, sizeof event); "
+                      "<m>_on_<event>(view, head, &event, out); }"),
+    ("fold-thunk", "static void <m>_<sel>_thunk_<event>(void *state, const ev_head *head, const unsigned char *payload) "
+                   "{ <type> event; memcpy(&event, payload, sizeof event); <m>_<sel>_on_<event>(state, head, &event); }"),
+    ("fold-thunk", "static void <m>_<sel>_thunk_<event>(void *state, const ev_head *head, const unsigned char *payload) "
+                   "{ <type> event; memcpy(&event, payload, sizeof event); "
+                   "ev_bytes tail = {payload + sizeof event, head->len - sizeof event}; "
+                   "<m>_<sel>_on_<event>(state, head, &event, tail); }"),
+    ("emits", "static const ev_emit <m>_<event>_emits[] = {<rows>}"),
+    ("handlers", "static const ev_handler <m>_handlers[] = {<rows>}"),
+    ("folds", "static const ev_fold <m>_<sel>_folds[] = {<rows>}"),
+    ("selectors", "static const ev_selector <m>_selectors[] = {<rows>}"),
+    ("reads", "static const ev_read <m>_reads[] = {<rows>}"),
+    ("slots", "static const ev_entry *const <m>_slots[] = {<rows>}"),
+    ("slot-enum", "enum {<rows>}"),
+    ("descriptor", "const ev_module <m>_module = {<rows>}"),
+    ("accessor", "const <type> *<m>_read_<sel>(const ev_view *view) { return ev_view_state(view, <k>, sizeof(<type>)); }"),
+    ("emit", "bool <m>_emit_<entry>(ev_out *out, const <type> *event) { unsigned char *payload = ev_reserve(out, <kind>, "
+             "sizeof *event); if (payload == NULL) return false; memcpy(payload, event, sizeof *event); ev_commit(out); "
+             "return true; }"),
+    ("emit", "unsigned char *<m>_emit_<entry>(ev_out *out, const <type> *event, uint32_t tail_bytes) { "
+             "unsigned char *payload = ev_reserve(out, <kind>, <bytes> + tail_bytes); if (payload == NULL) return NULL; "
+             "memcpy(payload, event, sizeof *event); return payload + sizeof *event; }"),
+)
+ROW_KEYS = {
+    "emits": ({"kind", "most", "entry"}, {"kind", "most", "entry"}),
+    "handlers": ({"kind", "least", "entry", "handle", "emits", "emit_count"}, {"kind", "least", "entry", "handle"}),
+    "folds": ({"kind", "least", "entry", "fold"}, {"kind", "least", "entry", "fold"}),
+    "selectors": ({"name", "offset", "bytes", "folds", "fold_count"}, {"name", "offset", "bytes"}),
+    "reads": ({"selector", "bytes"}, {"selector", "bytes"}),
+}
+DESCRIPTOR_KEYS = {"name", "handlers", "handler_count", "reads", "read_count", "selectors", "selector_count", "slots",
+                   "slot_count", "state_bytes", "scratch_bytes"}
+SINGLE_ITEMS = {"handlers", "selectors", "reads", "slots", "slot-enum", "descriptor"}
+
+
+def template_pattern(template, module):
+    seen, pieces = set(), []
+    for token in evlock.tokenize(re.sub(r"<([a-z]+)>", r"PH\1HP", template)):
+        pieces.append(re.escape(token.text))
+
+    def group(match):
+        name = match.group(1)
+        if name == "m":
+            return re.escape(module)
+        if name in seen:
+            return f"(?P={name})"
+        seen.add(name)
+        return f"(?P<{name}>.*)" if name == "rows" else f"(?P<{name}>\\w+)"
+    return re.compile(re.sub(r"PH([a-z]+)HP", group, " ".join(pieces)))
+
+
+def norm(tokens):
+    return " ".join(evlock.words(tokens))
+
+
+class Glue:
+    """One glue file split into its items (section 5.2)."""
+
+    def __init__(self, path, module):
+        self.path, self.module, self.items, self.problems = path, module, [], []
+        self.patterns = [(kind, template_pattern(text, module)) for kind, text in TEMPLATES]
+
+    def problem(self, line, detail):
+        finding = Finding("glue-shape", f"{self.path}:{line}", detail)
+        if finding not in self.problems:
+            self.problems.append(finding)
+
+    def kinds(self, wanted):
+        return [(match, tokens) for kind, match, tokens in self.items if kind == wanted]
+
+
+def glue_statements(glue, text):
+    text = evlock.blank_comments(text)
+    for number, line in enumerate(text.split("\n"), 1):
+        if line.lstrip().startswith("#") and not INCLUDE_LINE.fullmatch(line):
+            glue.problem(number, "a preprocessor line other than #include")
+    text, _ = evlock.split_directives(text, glue.path)
+    return evlock.split_statements(evlock.tokenize(text), glue.path)
+
+
+def item_of(glue, statement):
+    text = norm(statement)
+    for kind, pattern in glue.patterns:
+        match = pattern.fullmatch(text)
+        if match:
+            return kind, match, statement
+    glue.problem(statement[0].line, f"not a glue item of section 5.2: '{text[:80]}'")
+    return None
+
+
+def read_glue(root, path, module):
+    glue = Glue(path, module)
+    for statement in glue_statements(glue, evlock.ascii_text(evlock.read_bytes(os.path.join(root, path)), path)):
+        item = item_of(glue, statement)
+        glue.items += [item] if item else []
+    for kind in SINGLE_ITEMS:
+        if len(glue.kinds(kind)) > 1:
+            glue.problem(glue.kinds(kind)[1][1][0].line, f"a second {kind} item")
+    return glue
+
+
+def table_rows(glue, tokens, kind):
+    rows = []
+    for element in evlock.split_top(evlock.braced(tokens, glue.path), ","):
+        if evlock.words(element)[:1] != ["{"]:
+            raise InputError(f"{glue.path}:{element[0].line}: a row must be a braced initializer")
+        values = evlock.designators(evlock.braced(element, glue.path), glue.path)
+        allowed, required = ROW_KEYS[kind]
+        if set(values) - allowed or required - set(values):
+            glue.problem(element[0].line, f"a {kind} row needs {sorted(required)} and allows {sorted(allowed)}")
+        rows.append({key: norm(value) for key, value in values.items()})
+    return rows
+
+
+def rows_of_kind(glue, kind):
+    rows = []
+    for _, tokens in glue.kinds(kind):
+        try:
+            rows += table_rows(glue, tokens, kind)
+        except InputError as error:
+            glue.problem(tokens[0].line, str(error))
+    return rows
+
+
+def check_enum(glue):
+    upper = glue.module.upper()
+    member = re.compile(rf"{upper}_SLOT_\w+ = EV_SCOPE_SLOT \* EV_SCOPE_KINDS \+ \d+|{upper}_\w+ = \d+")
+    for _, tokens in glue.kinds("slot-enum"):
+        for part in evlock.split_top(evlock.braced(tokens, glue.path), ","):
+            if not member.fullmatch(norm(part)):
+                glue.problem(part[0].line, f"enum member '{norm(part)}' is neither a slot of {upper} nor a constant")
+
+
+def check_lists(glue):
+    for _, tokens in glue.kinds("slots"):
+        for part in evlock.split_top(evlock.braced(tokens, glue.path), ","):
+            if not re.fullmatch(r"& \w+|NULL", norm(part)):
+                glue.problem(part[0].line, "a slot is '&<entry>' or NULL")
+    for _, tokens in glue.kinds("descriptor"):
+        values = evlock.designators(evlock.braced(tokens, glue.path), glue.path)
+        state = values.get("state_bytes")
+        if set(values) - DESCRIPTOR_KEYS or (state and norm(state) not in (f"sizeof ( {glue.module}_state )", "0")):
+            glue.problem(tokens[0].line, f"descriptor members or '.state_bytes = sizeof({glue.module}_state)'")
+
+
+def reserved_kinds(glue):
+    kinds = []
+    for _, _, tokens in glue.items:
+        for match in re.finditer(r"\bev_reserve \( \w+ , (.+?) ,", norm(tokens)):
+            kinds.append((match.group(1), tokens[0].line))
+    return kinds
+
+
+def emit_findings(glue):
+    declared_kinds = {row.get("kind") for row in rows_of_kind(glue, "emits")}
+    return [Finding("glue-emit-undeclared", f"{glue.path}:{line}", f"'{kind}' is in no ev_emit row of this file")
+            for kind, line in reserved_kinds(glue) if kind not in declared_kinds]
+
+
+def read_findings(glue):
+    sizes = [row.get("bytes") for row in rows_of_kind(glue, "reads")]
+    findings = []
+    for match, tokens in glue.kinds("accessor"):
+        index = int(match.group("k")) if match.group("k").isdigit() else len(sizes)
+        wanted = f"sizeof ( {match.group('type')} )"
+        if index >= len(sizes) or sizes[index] != wanted:
+            findings.append(Finding("glue-read-mismatch", f"{glue.path}:{tokens[0].line}",
+                                    f"read row {match.group('k')} does not say {wanted.replace(' ', '')}"))
+    return findings
+
+
+def thunk_types(glue):
+    return {evlock.words(tokens)[2]: match.group("type") for kind in ("handler-thunk", "fold-thunk")
+            for match, tokens in glue.kinds(kind)}
+
+
+def thunk_finding(glue, row, thunk, structs):
+    entry = row.get("entry", "")
+    if not re.fullmatch(r"& \w+", entry) or entry[2:] not in structs:
+        raise InputError(f"{glue.path}: '.entry = {entry}' names no entry of a catalog source")
+    struct, types = structs[entry[2:]], thunk_types(glue)
+    if row.get(thunk) not in types:
+        glue.problem(1, f"'.{thunk} = {row.get(thunk)}' names no thunk of this file")
+        return None
+    if types[row[thunk]] != struct or row.get("least") not in (f"sizeof ( {struct} )", f"sizeof {struct}"):
+        return f"{row[thunk]} uses {types[row[thunk]]} and .least = {row.get('least')}; the entry's struct is {struct}"
+    return None
+
+
+def thunk_findings(glue, structs):
+    findings = []
+    for kind, thunk in (("handlers", "handle"), ("folds", "fold")):
+        for row in rows_of_kind(glue, kind):
+            detail = thunk_finding(glue, row, thunk, structs)
+            if detail:
+                findings.append(Finding("thunk-entry-mismatch", glue.path, detail))
+    return findings
+
+
+def absolute_findings(glue, slots):
+    """A generic module names every non-runtime kind by slot (R2-9)."""
+    kinds = [(row.get("kind"), kind) for kind in ("emits", "handlers", "folds") for row in rows_of_kind(glue, kind)]
+    kinds += [(kind, "ev_reserve") for kind, _ in reserved_kinds(glue)]
+    return [Finding("generic-absolute-kind", glue.path, f"kind '{kind}' in {where} is neither a slot nor a runtime kind")
+            for kind, where in kinds if kind not in slots and kind not in RUNTIME_KINDS]
+
+
+def slot_constants(root, sources):
+    found = set()
+    for path in sources:
+        found |= set(SLOT_CONSTANT.findall(evlock.ascii_text(evlock.read_bytes(os.path.join(root, path)), path)))
+    return found
+
+
+def glue_paths(root, package):
+    """The one glue file src/<module>_glue.c of a module; any other *_glue.c is a shape problem."""
+    module = os.path.basename(package)
+    source = os.path.join(root, package, "src")
+    names = sorted(name for name in os.listdir(source) if name.endswith("_glue.c")) if os.path.isdir(source) else []
+    findings = [Finding("glue-shape", f"{package}/src/{name}", f"the glue file of this module is src/{module}_glue.c")
+                for name in names if name != f"{module}_glue.c"]
+    if f"{module}_glue.c" not in names:
+        findings.append(Finding("glue-shape", package, f"module has no src/{module}_glue.c"))
+        return None, findings
+    return f"{package}/src/{module}_glue.c", findings
+
+
+def glue_findings(root, package, place, context):
+    path, findings = glue_paths(root, package)
+    if path is None:
+        return findings
+    glue = read_glue(root, path, os.path.basename(package))
+    check_enum(glue)
+    check_lists(glue)
+    findings += emit_findings(glue) + read_findings(glue) + thunk_findings(glue, context.structs())
+    if place.kind == "generic":
+        findings += absolute_findings(glue, slot_constants(root, module_sources(root, package)))
+    return findings + glue.problems
+
+
+class Context:
+    """The tree being checked; the catalog index is built only when a glue file needs it."""
+
+    def __init__(self, root, scopes):
+        self.root, self.scopes, self.index, self.glue_files = root, scopes, None, 0
+
+    def structs(self):
+        self.glue_files += 1
+        if self.index is None:
+            self.index = evlock.build_index(self.root)
+        return {symbol: entry_struct(entry) for symbol, entry in self.index.entries.items()}
+
+
+def entry_struct(entry):
+    rows = evlock.rows_of(entry, "fields", "field_count")
+    return evlock.single_struct(rows, entry.unit) if rows else None
+
+
+def package_findings(context, package, targets):
+    place = declared(package, context.scopes)
+    if place is None:
+        return [Finding("target-without-scope", f"{package}/BUCK:{target.line}",
+                        f"{target.name} is in no declared system or application root, or in no path kind")
+                for target in targets]
+    findings = [finding for target in targets for finding in target_findings(target, place, context.scopes)]
+    if place.kind in MODULE_KINDS:
+        sources = module_sources(context.root, package)
+        findings += raw_call_findings(context.root, package, sources)
+        findings += glue_findings(context.root, package, place, context)
+    return findings
+
+
+def application_findings(root, scopes, targets, notes):
+    findings = []
+    for application in scopes.applications:
+        if os.path.isdir(os.path.join(root, application.root)):
+            findings += wiring_findings(root, application, targets)
+        else:
+            notes.append(f"application '{application.name}': {application.root} not present, not checked")
+    return findings
+
+
+def run(root):
+    scopes = load_scopes(root)
+    found, legacy = packages(root, scopes)
+    targets = {package: parse_buck(root, package) for package in found}
+    context, notes = Context(root, scopes), []
+    findings = [finding for package in found for finding in package_findings(context, package, targets[package])]
+    catalogs = catalog_directories(root, scopes)
+    for directory in catalogs:
+        findings += lock_findings(root, directory, targets.get(directory, []))
+    findings += application_findings(root, scopes, targets, notes)
+    count = sum(len(items) for items in targets.values())
+    notes.append(f"evborders: {len(found)} packages with {count} targets, {context.glue_files} glue files, "
+                 f"{len(catalogs)} catalog directories checked; {legacy} legacy packages under "
+                 f"{', '.join(scopes.legacy) or 'no legacy root'} not checked; {len(findings)} findings")
+    return findings, notes
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(prog="evborders.py", description="Border check (runtime.md 7.4).")
+    parser.add_argument("--root", default=".", help="the repository tree to check (default: .)")
+    options = parser.parse_args(argv)
+    try:
+        findings, notes = run(options.root)
+    except InputError as error:
+        print(f"evborders: error: {error}", file=sys.stderr)
+        return evlock.EXIT_ERROR
+    for finding in findings:
+        print(f"{finding.name} {finding.where}: {finding.detail}")
+    print("\n".join(notes))
+    return evlock.EXIT_FINDINGS if findings else evlock.EXIT_CLEAN
+
+
+if __name__ == "__main__":
+    sys.exit(main())

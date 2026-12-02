@@ -1,0 +1,10 @@
+load("@gate//rules:c.bzl", "c_library")
+
+c_library(
+    name = "caller",
+    srcs = glob(["src/*.c"]),
+    headers = ["caller.h"],
+    deps = ["//lib/fmt/jstr:jstr", "//lib/view/rows:rows", "//lib/mod/people/catalog:catalog"],
+    exported_deps = ["//lib/rt/evcontract:evcontract", "//lib/base/core:core"],
+    visibility = ["PUBLIC"],
+)

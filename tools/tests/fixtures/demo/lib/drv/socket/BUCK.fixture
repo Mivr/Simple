@@ -1,0 +1,9 @@
+load("@gate//rules:c.bzl", "c_library")
+
+c_library(
+    name = "socket",
+    srcs = glob(["src/*.c"]),
+    headers = ["socket.h"],
+    deps = ["//lib/io/posix_listen:posix_listen", "//lib/edge/access:access", "//lib/mod/http/catalog:catalog"],
+    visibility = ["PUBLIC"],
+)
