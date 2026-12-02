@@ -11,6 +11,9 @@ enum { BODY_ROOM = 1024, PAYLOAD_ROOM = 80, TEXT_MOST = 256, PROBE_BYTES = 400 }
 static const char g_token[] = "FakeTok3n-not-real-0000-abcdefghijklmnop";
 static const char g_probed_body[] = "{\"field\":\"-not-real-\",\"tok\":\"FakeTok3n-not-real-0000-abcdefghijklmnop\"}";
 
+static const char g_shared_body[] =
+    "{\"field\":\"bad token FakeTok3n-not-real-0000-abcdef\",\"tok\":\"FakeTok3n-not-real-0000-abcdefghijklmnop\"}";
+
 static credfx_template g_rules;
 static char g_body[BODY_ROOM];
 static cred_captured g_captured;
@@ -92,9 +95,10 @@ static void t_a_text_equal_to_the_whole_secret_is_still_refused(ctest_t *test) {
     CHECK(test, text_refused("Sh0rt7x", "Sh0rt7x"));
 }
 
-static void t_a_text_running_past_the_secret_end_is_given(ctest_t *test) {
-    CHECK(test, text_given(g_token, "ghijklmnop-more"));
-    CHECK(test, text_given(g_token, "bad FakeTok3n-not-real"));
+static void t_a_text_running_past_the_secret_end_is_refused(ctest_t *test) {
+    CHECK(test, text_refused(g_token, "ghijklmnop-more"));
+    CHECK(test, text_refused(g_token, "bad FakeTok3n-not-real"));
+    CHECK(test, text_given(g_token, "jklmnop-more"));
 }
 
 static bool refused_with(cred_rc verdict, uint8_t captured) {
@@ -181,7 +185,8 @@ static void t_an_escaped_piece_is_refused(ctest_t *test) {
     CHECK(test, text_refused(g_token, "\\u002dnot-real-"));
     CHECK(test, text_refused(g_token, "-not\\u002drea"));
     CHECK(test, text_given(g_token, "-not\\u002dre"));
-    CHECK(test, text_given(g_token, "-not-rea\\n"));
+    CHECK(test, text_refused(g_token, "-not-rea\\n"));
+    CHECK(test, text_given(g_token, "-not-re\\n"));
 }
 
 static void t_a_text_cut_to_a_piece_is_refused(ctest_t *test) {
@@ -193,7 +198,10 @@ static void t_a_text_cut_to_a_piece_is_refused(ctest_t *test) {
     CHECK(test, refused());
     CHECK(test, capture_body(written(snprintf(g_body, sizeof g_body, "{\"tok\":\"%s\",\"field\":\"%s\"}", g_token,
                                               "x-not-real-and-then-other-words"))) == CRED_OK);
-    CHECK(test, g_captured.plain_state[0] == CRED_PLAIN_CUT && core_str_eq(g_captured.plain_text[0], view("x-not-real")));
+    CHECK(test, refused());
+    CHECK(test, capture_body(written(snprintf(g_body, sizeof g_body, "{\"tok\":\"%s\",\"field\":\"%s\"}", g_token,
+                                              "x-not-re-and-then-other-words"))) == CRED_OK);
+    CHECK(test, g_captured.plain_state[0] == CRED_PLAIN_CUT && core_str_eq(g_captured.plain_text[0], view("x-not-re-a")));
 }
 
 static void t_a_piece_of_a_failed_secret_rule_is_refused(ctest_t *test) {
@@ -273,13 +281,25 @@ static void t_a_refusal_leaves_no_byte_of_the_piece_behind(ctest_t *test) {
     CHECK(test, !credfx_holds((const char *)&g_captured, sizeof g_captured, "-not-rea"));
 }
 
+static void t_a_shared_run_refusal_leaves_no_copy_on_the_stack(ctest_t *test) {
+    bool on_stack;
+    credfx_clear(&g_rules);
+    credfx_text(&g_rules, CRED_TAKEN, "tok");
+    add_plain(CRED_PLAIN_TEXT, TEXT_MOST, "field");
+    CHECK(test, capture_body(view(g_shared_body)) == CRED_OK);
+    on_stack = g_probe("FakeTok3n-not");
+    CHECK(test, refused() && g_captured.count == 1);
+    CHECK(test, !on_stack);
+    CHECK(test, !credfx_holds((const char *)&g_captured, sizeof g_captured, "FakeTok3"));
+}
+
 CTEST_SUITE("cred_piece",
             {"a_piece_at_the_start_middle_or_end_of_the_secret_is_refused",
              t_a_piece_at_the_start_middle_or_end_of_the_secret_is_refused},
             {"a_piece_of_the_echo_minimum_is_refused_one_shorter_given",
              t_a_piece_of_the_echo_minimum_is_refused_one_shorter_given},
             {"a_text_equal_to_the_whole_secret_is_still_refused", t_a_text_equal_to_the_whole_secret_is_still_refused},
-            {"a_text_running_past_the_secret_end_is_given", t_a_text_running_past_the_secret_end_is_given},
+            {"a_text_running_past_the_secret_end_is_refused", t_a_text_running_past_the_secret_end_is_refused},
             {"the_order_of_the_secret_and_plain_fields_does_not_matter",
              t_the_order_of_the_secret_and_plain_fields_does_not_matter},
             {"a_piece_of_the_second_secret_is_refused", t_a_piece_of_the_second_secret_is_refused},
@@ -291,4 +311,5 @@ CTEST_SUITE("cred_piece",
             {"an_escaped_piece_is_refused", t_an_escaped_piece_is_refused},
             {"a_text_cut_to_a_piece_is_refused", t_a_text_cut_to_a_piece_is_refused},
             {"a_piece_of_a_failed_secret_rule_is_refused", t_a_piece_of_a_failed_secret_rule_is_refused},
-            {"a_refusal_leaves_no_byte_of_the_piece_behind", t_a_refusal_leaves_no_byte_of_the_piece_behind})
+            {"a_refusal_leaves_no_byte_of_the_piece_behind", t_a_refusal_leaves_no_byte_of_the_piece_behind},
+            {"a_shared_run_refusal_leaves_no_copy_on_the_stack", t_a_shared_run_refusal_leaves_no_copy_on_the_stack})

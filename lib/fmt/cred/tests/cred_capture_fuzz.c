@@ -1,6 +1,7 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -19,8 +20,22 @@ static const char *const g_secrets[SECRET_NAMES] = {"ses", "access_token", "data
 static const plain_rule g_plains[PLAIN_NAMES] = {
     {"expires_in", CRED_PLAIN_NUMBER, 86400},       {"status", CRED_PLAIN_TEXT, 8},  {"error_message", CRED_PLAIN_TEXT, 256},
     {"data.code", CRED_PLAIN_NUMBER, UINT32_MAX}, {"data.m", CRED_PLAIN_TEXT, 1}, {"b", CRED_PLAIN_TEXT, 12}};
+enum { BUILT_HEADER = 3, ALPHABETS = 3, BUILT_SECRET_MAX = 512, BUILT_TEXT_MAX = 200, BUILT_COPY_MAX = 16, BUILT_ROOM = 1024 };
+
+typedef struct {
+    char secret[BUILT_SECRET_MAX];
+    size_t secret_len;
+    char text[BUILT_TEXT_MAX + BUILT_COPY_MAX];
+    size_t text_len;
+} built_fields;
+
+static const char *const g_alphabets[ALPHABETS] = {
+    "0123456789", "0123456789abcdef",
+    "!#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[]^_`abcdefghijklmnopqrstuvwxyz{|}~"};
 static credfx_template g_rules;
 static unsigned char g_decoded[CRED_PLAIN_TEXT_MAX];
+static built_fields g_fields;
+static char g_built_body[BUILT_ROOM];
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
@@ -85,32 +100,43 @@ static bool value_sound(core_str_t value, core_str_t body) {
     return true;
 }
 
-static bool all_in(core_str_t text, const char *alphabet) {
-    for (size_t index = 0; index < text.len; index++) {
-        if (text.ptr[index] == '\0' || strchr(alphabet, text.ptr[index]) == NULL) {
-            return false;
-        }
-    }
-    return true;
-}
-
-static size_t echo_minimum(core_str_t secret) {
-    if (all_in(secret, "0123456789")) {
+static size_t class_minimum(bool decimal, bool hex) {
+    if (decimal) {
         return CRED_ECHO_DIGITS_MIN;
     }
-    return all_in(secret, "0123456789abcdefABCDEF") ? CRED_ECHO_HEX_MIN : CRED_ECHO_MIN;
+    return hex ? CRED_ECHO_HEX_MIN : CRED_ECHO_MIN;
 }
 
-static bool holds(core_str_t text, core_str_t secret) {
-    if (core_str_eq(text, secret)) {
-        return true;
-    }
-    for (size_t offset = 0; secret.len >= echo_minimum(secret) && offset + secret.len <= text.len; offset++) {
-        if (memcmp(text.ptr + offset, secret.ptr, secret.len) == 0) {
+static bool run_from(core_str_t text, size_t position, core_str_t secret, size_t from) {
+    bool decimal = true;
+    bool hex = true;
+    for (size_t length = 0; position + length < text.len && from + length < secret.len; length++) {
+        char symbol = text.ptr[position + length];
+        if (symbol != secret.ptr[from + length]) {
+            return false;
+        }
+        decimal = decimal && symbol != '\0' && strchr("0123456789", symbol) != NULL;
+        hex = hex && symbol != '\0' && strchr("0123456789abcdefABCDEF", symbol) != NULL;
+        if (length + 1 >= class_minimum(decimal, hex)) {
             return true;
         }
     }
     return false;
+}
+
+static bool shares_run(core_str_t text, core_str_t secret) {
+    for (size_t position = 0; position < text.len; position++) {
+        for (size_t from = 0; from < secret.len; from++) {
+            if (run_from(text, position, secret, from)) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+static bool violates(core_str_t text, core_str_t secret) {
+    return core_str_eq(text, secret) || shares_run(text, secret);
 }
 
 static unsigned nibble(char symbol) {
@@ -152,18 +178,6 @@ static core_str_t decoded_text(core_str_t text, unsigned char *decoded) {
     return (core_str_t){(const char *)decoded, count};
 }
 
-static bool piece_of(core_str_t piece, core_str_t secret) {
-    if (piece.len == 0 || piece.len < echo_minimum(piece)) {
-        return false;
-    }
-    for (size_t offset = 0; offset + piece.len <= secret.len; offset++) {
-        if (memcmp(secret.ptr + offset, piece.ptr, piece.len) == 0) {
-            return true;
-        }
-    }
-    return false;
-}
-
 static void check_plain(const cred_captured *captured, uint8_t index, core_str_t body) {
     uint8_t state = captured->plain_state[index];
     core_str_t text = captured->plain_text[index];
@@ -177,8 +191,7 @@ static void check_plain(const cred_captured *captured, uint8_t index, core_str_t
     require(text.len <= CRED_PLAIN_TEXT_MAX);
     core_str_t handed = decoded_text(text, g_decoded);
     for (uint8_t which = 0; which < captured->count; which++) {
-        require(!holds(handed, captured->values[which]));
-        require(!piece_of(handed, captured->values[which]));
+        require(!violates(handed, captured->values[which]));
     }
 }
 
@@ -198,11 +211,74 @@ static void check_captured(cred_rc verdict, const cred_captured *captured, core_
     }
 }
 
+static void map_bytes(const uint8_t *data, size_t count, const char *alphabet, char *out) {
+    size_t letters = strlen(alphabet);
+    for (size_t index = 0; index < count; index++) {
+        out[index] = alphabet[data[index] % letters];
+    }
+}
+
+static void splice_secret(size_t from, size_t copy, size_t position) {
+    memmove(g_fields.text + position + copy, g_fields.text + position, g_fields.text_len - position);
+    memcpy(g_fields.text + position, g_fields.secret + from, copy);
+    g_fields.text_len += copy;
+}
+
+static void build_fields(const uint8_t *data, size_t size) {
+    const char *alphabet = g_alphabets[data[1] % ALPHABETS];
+    size_t left = size - BUILT_HEADER;
+    size_t secret_len = left / 2 < BUILT_SECRET_MAX ? left / 2 : BUILT_SECRET_MAX;
+    size_t text_len = left - secret_len < BUILT_TEXT_MAX ? left - secret_len : BUILT_TEXT_MAX;
+    map_bytes(data + BUILT_HEADER, secret_len, alphabet, g_fields.secret);
+    map_bytes(data + BUILT_HEADER + secret_len, text_len, alphabet, g_fields.text);
+    g_fields.secret_len = secret_len;
+    g_fields.text_len = text_len;
+    if (secret_len > 0) {
+        size_t from = data[2] % secret_len;
+        size_t copy = (size_t)(data[1] / ALPHABETS) % BUILT_COPY_MAX;
+        copy = copy < secret_len - from ? copy : secret_len - from;
+        splice_secret(from, copy, (size_t)(data[0] & 0x3F) % (text_len + 1));
+    }
+}
+
+static core_str_t built_body(void) {
+    int written = snprintf(g_built_body, sizeof g_built_body, "{\"tok\":\"%.*s\",\"error_message\":\"%.*s\"}",
+                           (int)g_fields.secret_len, g_fields.secret, (int)g_fields.text_len, g_fields.text);
+    require(written > 0 && (size_t)written < sizeof g_built_body);
+    credfx_clear(&g_rules);
+    credfx_text(&g_rules, CRED_TAKEN, "tok");
+    add_plain(&g_plains[2]);
+    return (core_str_t){g_built_body, (size_t)written};
+}
+
+static void run_built(const uint8_t *data, size_t size) {
+    cred_captured captured;
+    core_str_t secret;
+    core_str_t body;
+    cred_rc verdict;
+    build_fields(data, size);
+    body = built_body();
+    verdict = cred_capture(credfx_str(&g_rules), body, &captured);
+    check_captured(verdict, &captured, body);
+    if (verdict != CRED_OK) {
+        require(g_fields.secret_len == 0);
+        return;
+    }
+    secret = (core_str_t){g_fields.secret, g_fields.secret_len};
+    require(captured.count == 1 && core_str_eq(captured.values[0], secret));
+    bool expected = violates((core_str_t){g_fields.text, g_fields.text_len}, secret);
+    require((captured.plain_state[0] == CRED_PLAIN_REFUSED) == expected);
+}
+
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     cred_captured captured;
     core_str_t body;
     core_str_t rules;
     cred_rc verdict;
+    if (size >= BUILT_HEADER && (data[0] & 0xC0) == 0x40) {
+        run_built(data, size);
+        return 0;
+    }
     if (size < HEADER) {
         return 0;
     }

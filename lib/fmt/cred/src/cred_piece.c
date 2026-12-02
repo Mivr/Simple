@@ -42,13 +42,6 @@ static bool hex_symbol(unsigned char symbol) {
     return decimal_symbol(symbol) || (symbol >= 'a' && symbol <= 'f') || (symbol >= 'A' && symbol <= 'F');
 }
 
-static uint16_t minimum_for(bool decimal, bool hex) {
-    if (decimal) {
-        return CRED_ECHO_DIGITS_MIN;
-    }
-    return hex ? CRED_ECHO_HEX_MIN : CRED_ECHO_MIN;
-}
-
 uint64_t cred_echo_minimum(core_str_t secret) {
     bool decimal = true;
     bool hex = true;
@@ -56,23 +49,10 @@ uint64_t cred_echo_minimum(core_str_t secret) {
         decimal = decimal && decimal_symbol((unsigned char)secret.ptr[index]);
         hex = hex && hex_symbol((unsigned char)secret.ptr[index]);
     }
-    return minimum_for(decimal, hex);
-}
-
-static unsigned char piece_symbol(const cred_piece *piece, uint64_t index) {
-    uint64_t used = 0;
-    return cred_decoded_symbol(piece->text, piece->offset[index], &used);
-}
-
-static uint16_t piece_minimum(const cred_piece *piece) {
-    bool decimal = true;
-    bool hex = true;
-    for (uint64_t index = 0; index < piece->symbols; index++) {
-        unsigned char symbol = piece_symbol(piece, index);
-        decimal = decimal && decimal_symbol(symbol);
-        hex = hex && hex_symbol(symbol);
+    if (decimal) {
+        return CRED_ECHO_DIGITS_MIN;
     }
-    return minimum_for(decimal, hex);
+    return hex ? CRED_ECHO_HEX_MIN : CRED_ECHO_MIN;
 }
 
 bool cred_piece_read(cred_piece *piece, core_str_t returned) {
@@ -89,49 +69,53 @@ bool cred_piece_read(cred_piece *piece, core_str_t returned) {
         piece->symbols++;
         offset += used;
     }
-    piece->minimum = piece_minimum(piece);
     return true;
 }
 
-static void piece_borders(const cred_piece *piece, uint8_t *border) {
-    uint64_t length = 0;
-    border[0] = 0;
-    for (uint64_t index = 1; index < piece->symbols; index++) {
-        unsigned char symbol = piece_symbol(piece, index);
-        while (length > 0 && symbol != piece_symbol(piece, length)) {
-            length = border[length - 1];
-        }
-        length += symbol == piece_symbol(piece, length) ? 1 : 0;
-        border[index] = (uint8_t)length;
-    }
+static unsigned char piece_symbol(const cred_piece *piece, uint64_t index) {
+    uint64_t used = 0;
+    return cred_decoded_symbol(piece->text, piece->offset[index], &used);
 }
 
-static bool piece_found(const cred_piece *piece, const uint8_t *border, core_str_t secret) {
-    uint64_t matched = 0;
-    for (uint64_t index = 0; index < secret.len; index++) {
-        unsigned char symbol = (unsigned char)secret.ptr[index];
-        while (matched > 0 && symbol != piece_symbol(piece, matched)) {
-            matched = border[matched - 1];
-        }
-        matched += symbol == piece_symbol(piece, matched) ? 1 : 0;
-        if (matched == piece->symbols) {
+static bool run_reaches_minimum(cred_run *run, unsigned char symbol) {
+    run->bytes++;
+    run->digits = decimal_symbol(symbol) ? run->digits + 1 : 0;
+    run->hexes = hex_symbol(symbol) ? run->hexes + 1 : 0;
+    if (run->bytes >= CRED_ECHO_MIN && run->hexes < CRED_ECHO_MIN) {
+        return true;
+    }
+    if (run->bytes >= CRED_ECHO_HEX_MIN && run->digits < CRED_ECHO_HEX_MIN) {
+        return true;
+    }
+    return run->bytes >= CRED_ECHO_DIGITS_MIN;
+}
+
+static bool diagonal_shares(const cred_piece *piece, core_str_t secret, uint64_t text_at, uint64_t secret_at) {
+    cred_run run = {0, 0, 0};
+    for (; text_at < piece->symbols && secret_at < secret.len; text_at++, secret_at++) {
+        unsigned char symbol = (unsigned char)secret.ptr[secret_at];
+        if (piece_symbol(piece, text_at) != symbol) {
+            run = (cred_run){0, 0, 0};
+        } else if (run_reaches_minimum(&run, symbol)) {
             return true;
         }
     }
     return false;
 }
 
-bool cred_piece_inside(const cred_piece *piece, core_str_t secret) {
-    uint8_t border[CRED_PLAIN_TEXT_MAX];
-    bool found = false;
-    if (piece->symbols == 0 || piece->symbols < piece->minimum || secret.len < piece->symbols) {
-        return false;
-    }
+bool cred_piece_shares(const cred_piece *piece, core_str_t secret) {
     if (secret.len < cred_echo_minimum(secret)) {
         return false;
     }
-    piece_borders(piece, border);
-    found = piece_found(piece, border, secret);
-    cred_wipe(border, sizeof border);
-    return found;
+    for (uint64_t start = 0; start < secret.len; start++) {
+        if (diagonal_shares(piece, secret, 0, start)) {
+            return true;
+        }
+    }
+    for (uint64_t start = 1; start < piece->symbols; start++) {
+        if (diagonal_shares(piece, secret, start, 0)) {
+            return true;
+        }
+    }
+    return false;
 }

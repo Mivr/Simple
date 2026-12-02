@@ -67,7 +67,8 @@ cred_rc cred_judge_secrets(core_str_t body, const cred_ruleset *set, cred_captur
     return CRED_OK;
 }
 
-static bool decoded_match(core_str_t text, uint64_t offset, core_str_t secret, uint64_t *end) {
+static bool decoded_equal(core_str_t text, core_str_t secret) {
+    uint64_t offset = 0;
     uint64_t matched = 0;
     while (matched < secret.len && offset < text.len) {
         uint64_t used = 0;
@@ -77,42 +78,19 @@ static bool decoded_match(core_str_t text, uint64_t offset, core_str_t secret, u
         offset += used;
         matched++;
     }
-    *end = offset;
-    return matched == secret.len;
-}
-
-static bool decoded_contains(core_str_t text, core_str_t secret) {
-    uint64_t offset = 0;
-    while (offset < text.len) {
-        uint64_t used = 0;
-        uint64_t end = 0;
-        if (decoded_match(text, offset, secret, &end)) {
-            return true;
-        }
-        (void)cred_decoded_symbol(text, offset, &used);
-        offset += used;
-    }
-    return false;
-}
-
-static bool matches_secret(core_str_t full, core_str_t returned, core_str_t secret) {
-    uint64_t end = 0;
-    if (secret.len == 0) {
-        return false;
-    }
-    if (decoded_match(full, 0, secret, &end) && end == full.len) {
-        return true;
-    }
-    if (decoded_match(returned, 0, secret, &end) && end == returned.len) {
-        return true;
-    }
-    return secret.len >= cred_echo_minimum(secret) && decoded_contains(returned, secret);
+    return matched == secret.len && offset == text.len;
 }
 
 static bool sighting_holds(core_str_t body, const cred_sighting *sighting, const cred_piece *piece, core_str_t full) {
     for (uint8_t which = 0; which < sighting->seen; which++) {
         core_str_t secret = cred_sight_text(body, sighting, which);
-        if (matches_secret(full, piece->text, secret) || cred_piece_inside(piece, secret)) {
+        if (secret.len > CRED_VALUE_MAX) {
+            return true;
+        }
+        if (secret.len == 0) {
+            continue;
+        }
+        if (decoded_equal(full, secret) || decoded_equal(piece->text, secret) || cred_piece_shares(piece, secret)) {
             return true;
         }
     }
