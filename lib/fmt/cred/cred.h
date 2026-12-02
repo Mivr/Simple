@@ -90,6 +90,25 @@ cred_rc cred_check(core_str_t template_bytes);
 cred_rc cred_fill(core_str_t template_bytes, const cred_source *source, cred_filled *filled);
 cred_rc cred_capture(core_str_t rules, core_str_t body, cred_captured *captured);
 bool cred_text_shares(core_str_t text, core_str_t secret);
+
+enum { CRED_INDEX_WINDOWS = 163840 };
+
+typedef enum { CRED_INDEX_OPEN = 0, CRED_INDEX_SEALED, CRED_INDEX_FAILED } cred_index_state;
+
+typedef struct {
+    uint64_t windows[CRED_INDEX_WINDOWS];
+    uint32_t mixed;
+    uint32_t digits;
+    uint8_t state;
+    uint8_t reserved[7];
+} cred_index;
+
+cred_rc cred_fill_forms(core_str_t template_bytes, const cred_source *source, cred_filled *filled, uint32_t *forms);
+void cred_index_add(cred_index *table, core_str_t value);
+void cred_index_seal(cred_index *table);
+bool cred_index_finds(const cred_index *table, core_str_t text);
+void cred_index_wipe(cred_index *table);
+
 void cred_put_literal(cred_writer *writer, core_str_t literal);
 void cred_put_name(cred_writer *writer, uint8_t kind, core_str_t name);
 void cred_put_plain(cred_writer *writer, uint8_t kind, uint32_t most, core_str_t name);

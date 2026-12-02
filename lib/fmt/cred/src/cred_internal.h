@@ -39,6 +39,7 @@ typedef struct {
     uint8_t remaining;
     uint16_t bytes;
     bool secret;
+    bool bare;
     uint64_t start;
     uint64_t middle;
 } cred_frame;

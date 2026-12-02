@@ -83,8 +83,8 @@ with its result, so a template needs room for its output plus its largest interm
 On success `filled` lists up to 32 **spans** (`span_start` from the start of the value, `span_bytes`, `spans`): one for
 each `SECRET` or `TAKEN` leaf and each operation with such a leaf beneath it whose every enclosing operation is a
 `GROUP` (or that sits in the top-level run), so its bytes lie unchanged and contiguous in the value. A template has at
-most 32 segments, so no span is ever dropped. The driver's echo check searches the answer for each span. A span is
-never empty. On failure `spans` and both lists are zero.
+most 32 segments, so no span is ever dropped. `cred_fill_forms` also marks which spans are secret forms; the driver's
+echo check indexes those (below). A span is never empty. On failure `spans` and both lists are zero.
 
 On every return, every byte of `out`'s storage from the end of the content to its capacity is zero. On success the
 content is the earlier content plus the value; on failure it is the earlier content alone. Looked-up values are read
@@ -139,8 +139,7 @@ The value is compared with every string or number seen on a secret path, also wh
 example twice or with a space), and every plain field is refused when a secret path appears more than twice or holds a
 value longer than `CRED_VALUE_MAX` (4,096 bytes, the longest secret any store holds; this keeps the search bounded). The
 module never sees configured secrets or values captured from earlier answers: the HTTPS driver's echo check searches
-each answer for those, whole, and applies this rule to each plain field against each of them through
-`cred_text_shares` (below). A number is judged by its digits as written: a `PLAIN_NUMBER` is at most 4,294,967,295,
+everything it would store for those with `cred_index` (below), by the same rule with hex case folded. A number is judged by its digits as written: a `PLAIN_NUMBER` is at most 4,294,967,295,
 10 digits, so only a string padded with zeros to 12 or more digits can share a run of digits. The whole body is read
 before any field is judged, so the order of the secret and plain fields in the body does not matter.
 
@@ -158,11 +157,9 @@ answer, plus one pass over each value to find its class.
 ## One text against one held secret: `cred_text_shares`
 
 `cred_text_shares(text, secret)` (T538g, ruling X2) applies the same rule to one text and one secret that `cred_capture`
-never sees: the secrets configured for a host and the values captured from earlier answers. Its one caller is the
-HTTPS driver (`plan/wave5/host.md` 4.3, "Shared runs"): after `cred_capture` returned and before any `secrets_take` or
-push, it calls it for each plain field whose state is `GIVEN` or `CUT` (a `PLAIN_TEXT` as `plain_text` holds it, a
-`PLAIN_NUMBER` as its decimal literal) and each secret `secrets_for_host_at` walks for the request's host, and on
-`true` makes that field `REFUSED`.
+never sees: the secrets configured for a host and the values captured from earlier answers. Since rulings AB the HTTPS
+driver no longer calls it: it searches with `cred_index` (below), and `cred_text_shares` stays as the one-text form of
+the rule and as an oracle of the index's tests.
 
 `text` is read as `plain_text` holds it (escapes decoded, as above); `secret` is raw bytes. `true` when the decoded
 text equals the secret (also a secret shorter than its minimum) or shares with it a run at least the minimum of the
@@ -176,6 +173,97 @@ that holds no NUL, as in `cred_capture`. Pure: it takes two views, reads only in
 nothing but its own stack and wipes its table of offsets before it returns. Cost: the run search compares at most 256 x
 4,096 = 1,048,576 symbol pairs, plus at most 2 x 256 in the two equality checks (they stop at the first difference).
 For texts and secrets without a backslash and both of at most 256 bytes the answer is symmetric.
+
+## Secret forms: `cred_fill_forms`
+
+`cred_fill_forms(template, source, filled, forms)` is `cred_fill` that also sets `*forms`: bit `i` is set when span `i`
+is a **secret form** (ruling AB2), the bytes the driver sent that derive from a secret and must not come back:
+
+| Span | Form |
+|---|---|
+| a `SECRET` or `TAKEN` leaf | yes |
+| the result of `BASE64`, `BASE64URL`, `HEX_DECODE`, `HEX_UPPER`, `JSON_STRING`, `PERCENT` or `TRUNCATE` with a secret leaf beneath it that no `HMAC_SHA256` encloses | yes |
+| a `GROUP` | no: each operand that carries a secret is a span of its own, and its literals are public text (`Basic `, `Bearer `) |
+| `HMAC_SHA256`, or any operation whose every secret leaf lies inside an `HMAC_SHA256` | no: a MAC is not a secret form |
+
+The mask is set during the fill, so it numbers the spans exactly as `filled` does. For the club's templates: viva
+Basic marks its `BASE64` span, a bearer its leaf, the icash body each `PERCENT` (not the signature), the icash signature
+and the d1 manage token nothing. `cred_fill` is this call with a mask of its own that it drops; its behaviour is
+unchanged. On failure `*forms` and `spans` are 0; a NULL `forms` is `CRED_MALFORMED` (the lookup is not called, the
+output's free storage is zeroed as on every failure).
+
+## The echo index: `cred_index`
+
+The HTTPS driver must not store any byte an outside service echoes of a secret it holds for that host, nor of a form
+it sent (rulings AB1 to AB4, `plan/wave5/host.md` 4.3 "Echo check"). The pairwise search above is too slow for a body of
+1 MiB, so each turn the driver builds an index of the held values and marked forms and looks up every position of
+everything it would store. The index is the rule of this module on another structure: it finds exactly what the
+shared-run rule finds, with `A` to `F` folded to `a` to `f` on both sides.
+
+**The rule.** A text and a value share a run when some run of consecutive bytes occurs in both and is at least the
+minimum of its own class: 12 when all decimal digits, 10 when all hex digits and not all decimal, 8 otherwise.
+
+**The windows.** A run reaches its minimum exactly when it holds one of three windows, and each window is its own key:
+
+| Window | Key | Region |
+|---|---|---|
+| 8 bytes, at least one not a hex digit | the 8 folded bytes as a little-endian `uint64_t` | `windows[0 .. mixed)`, written from the front |
+| 10 hex digits, at least one of `a` to `f` | bit 63, and the 10 digits as 40 bits (first digit highest) | `windows[CRED_INDEX_WINDOWS - digits ..)`, written from the back |
+| 12 decimal digits | bit 62, and the value of the 12 digits (below 10^12 < 2^40) | the same back region |
+
+Why exactly: a qualifying run with a byte that is not a hex digit holds the 8-window around that byte; else (all hex)
+with a letter it holds the 10-window around the letter; else it is all decimal and at least 12 long. Conversely each
+window is itself a qualifying run. So a value shorter than its own minimum adds no window, as the rule skips it.
+
+Why no two windows share a key: the two regions are searched separately. In the front region the key is the 8 bytes
+themselves. In the back region a hex key has bit 63 set and bit 62 clear (40 bits of digits), a decimal key bit 62 set
+and bit 63 clear; 10 hex digits map one to one onto 40 bits, and 12 decimal digits (leading zeros included) one to one
+onto 0 to 10^12 - 1. A found key needs no second comparison.
+
+At each byte of a value or text at most one window ends: an 8-window with a byte that is not a hex digit; else a
+10-window of hex digits with a letter (its last 8 bytes are hex, so no 8-window applies); else a 12-window of decimal
+digits (its last 10 bytes are decimal, so no 10-window applies). The search keeps, per stream, the last 8 folded
+bytes, the last 10 hex digits and the last 12 decimal digits as rolling keys and the counts of trailing hex and
+decimal digits, and looks up the one window that ends at each byte.
+
+**Two streams.** `cred_index_finds` reads the text once and feeds two streams: the bytes as stored, and their
+unescaped text, decoded on the fly: `\"`, `\\`, `\/`, `\b`, `\f`, `\n`, `\r`, `\t`, `\uXXXX` (either case) as UTF-8,
+and a high surrogate escape directly followed by a low one as one 4-byte sequence. Every other backslash is kept as it
+is with the bytes after it: a malformed escape (`\x`, `\u12G4`, a short `\u00` at the end, a lone `\` at the end) and a
+lone surrogate (`\ud83d` not followed by a low surrogate escape, or a lone `\udc00`). It is lexical: no JSON parse, so a
+body that is not JSON is searched whole in both forms. Until the first backslash the two streams are equal, so the
+unescaped stream is looked up only from the first backslash on; a text without one costs one stream. The stream state
+(the rolling keys and the at most 4 decoded bytes of one escape) is wiped before return; the look-ahead of an escape
+reads the caller's view and copies nothing.
+
+**Capacity.** `CRED_INDEX_WINDOWS` (163,840) keys, 1,310,736 bytes, in the caller's memory (the driver's object). A
+byte adds at most one window, so the driver's worst case, 32 values of 4,096 bytes and forms inside outputs of 2,048 +
+8,192 + 16,384 bytes, is at most 157,696. A window past `mixed + digits == CRED_INDEX_WINDOWS` makes the index
+`CRED_INDEX_FAILED`, and so does an add to a sealed or failed index, a NULL view with a length, or counts that do not
+fit the array. A failed or unsealed index **fails closed**: `cred_index_finds` is `true` for every text, the empty one
+included, so a driver that could not index everything refuses the answer. `cred_index_finds` is also `true` for a NULL
+index or a NULL view with a length; it is `false` for an empty text and, without reading the text, for a sealed index
+with no key.
+
+**Build.** A zeroed index is empty and open. `cred_index_add` adds the windows of one value (any length; one shorter
+than 8 adds nothing). `cred_index_seal` heapsorts each region in place (bottom-up sift: about n log2 n comparisons),
+drops repeated keys, zeroes the slots they leave and sets `CRED_INDEX_SEALED`; sealing again changes nothing.
+
+**Bounds, measured** (`cred_index_cost_test`, counted by the module's own code): the build of 32 values of 4,096 bytes
+and forms of 26,624 bytes (157,451 distinct keys) takes 2,935,288 key comparisons, a full index of 163,840 keys
+3,064,127, both below 6 million. A lookup is a binary search of at most 18 comparisons (2^17 < 163,840 < 2^18), one
+per byte and stream: a 1 MiB text with escapes took 35,351,019 comparisons (33.7 a byte, bound 36), one without
+17.3 a byte (bound 18).
+
+**Wipe.** `cred_index_wipe` zeroes every byte of the index through `cred_wipe`; the index is then empty and open. The
+driver calls it at the end of every turn that built one. Neither the build nor the search leaves a window on the
+stack (`cred_index_wipe_test`, a probe with its control).
+
+**What it does not cover** (stated in rulings X1, X3, AB): a held value shorter than its class minimum (it adds no
+window; for a secret of the same answer `cred_capture` still refuses a plain field equal to it); a secret returned in
+pieces each below the minimum, in one text (`FakeTok`, `3n-not-` in two fields) or over several texts or answers; and a
+secret the service transformed in a way the driver did not send (its own base64, percent or HTML-entity form): only
+JSON escapes and the case of hex letters are undone.
 
 ## Writer
 
@@ -221,3 +309,18 @@ secret or shares a run with one at its class minimum, checked by a plain quadrat
 a slice of the secret into the text, and for those the state must be `REFUSED` exactly when the search finds a run) and `cred_writer_fuzz` (writer then fill, with the same span check on
 two secret sets) and `cred_text_shares_fuzz` (generated pairs, a slice of one copied into the other, against the plain
 quadratic search of `tests/credpair.c` and against `cred_capture`; raw byte pairs against the same search and the caps).
+
+For the index and the forms (T538h): `cred_index_test` (each class at its minimum and one byte below, at every position
+of the secret and at the start, middle and end of the text; a run judged by its own class; runs where the classes meet;
+hex case folded; at most one window per byte; agreement with `cred_text_shares` on 4,000 generated pairs; pieces below
+the minimum are missed), `cred_index_escape_test` (every escape form, surrogate pairs, an escaped letter or digit that
+completes a run, lone surrogates, malformed escapes, JSON and text that is not JSON), `cred_index_state_test` (fails
+closed when unsealed, failed, full or corrupt, an add after the seal, the capacity at its limit and one past in each
+region, the seal drops repeats and leaves zero, the wipe leaves zero), `cred_index_cost_test` (white box: comparisons
+of the build and of a 1 MiB search against the bounds, with wall times on stderr), `cred_index_wipe_test` (stack probes
+with their control after the build, a hit, an escaped hit and a miss), `cred_fill_forms_test` (every club template and
+every encoder kind: which spans are forms; an answer echoing each form, whole and in part, is found; agreement with
+`cred_fill` on 3,000 generated templates; a NULL mask); fuzz targets `cred_index_fuzz` (generated values and texts, most
+built from slices of a value copied raw, escaped byte by byte or by code point, case-changed and split into pieces,
+with malformed escapes between them, against an independent quadratic search over both streams written in the target)
+and `cred_fill_forms_fuzz` (the input format of `cred_fill_fuzz`: output, spans and result equal to `cred_fill`).

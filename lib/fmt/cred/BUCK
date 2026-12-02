@@ -23,6 +23,14 @@ c_library(
 )
 
 c_library(
+    name = "credidx",
+    srcs = ["tests/credidx.c"],
+    headers = ["tests/credidx.h"],
+    deps = [],
+    exported_deps = [":cred"],
+)
+
+c_library(
     name = "credpair",
     srcs = ["tests/credpair.c"],
     headers = ["tests/credpair.h"],
@@ -66,6 +74,20 @@ c_test(name = "cred_shares_pair_test", srcs = ["tests/cred_shares_pair_test.c"],
 
 c_test(name = "cred_shares_wipe_test", srcs = ["tests/cred_shares_wipe_test.c"] + _FX, deps = _DEPS)
 
+_IDX = [":cred", ":credidx"]
+
+c_test(name = "cred_index_test", srcs = ["tests/cred_index_test.c"], deps = _IDX)
+
+c_test(name = "cred_index_escape_test", srcs = ["tests/cred_index_escape_test.c"], deps = _IDX)
+
+c_test(name = "cred_index_state_test", srcs = ["tests/cred_index_state_test.c"], deps = _IDX)
+
+c_test(name = "cred_index_cost_test", srcs = ["tests/cred_index_cost_test.c"], deps = _IDX)
+
+c_test(name = "cred_index_wipe_test", srcs = ["tests/cred_index_wipe_test.c"], deps = _IDX)
+
+c_test(name = "cred_fill_forms_test", srcs = ["tests/cred_fill_forms_test.c"] + _FX, deps = _DEPS + [":credidx"])
+
 c_fuzz(name = "cred_fill_fuzz", srcs = ["tests/cred_fill_fuzz.c"] + _FX, deps = _DEPS)
 
 c_fuzz(name = "cred_capture_fuzz", srcs = ["tests/cred_capture_fuzz.c"] + _FX, deps = _DEPS)
@@ -73,3 +95,7 @@ c_fuzz(name = "cred_capture_fuzz", srcs = ["tests/cred_capture_fuzz.c"] + _FX, d
 c_fuzz(name = "cred_writer_fuzz", srcs = ["tests/cred_writer_fuzz.c"] + _FX, deps = _DEPS)
 
 c_fuzz(name = "cred_text_shares_fuzz", srcs = ["tests/cred_text_shares_fuzz.c"], deps = [":cred", ":credpair"])
+
+c_fuzz(name = "cred_index_fuzz", srcs = ["tests/cred_index_fuzz.c"], deps = [":cred"])
+
+c_fuzz(name = "cred_fill_forms_fuzz", srcs = ["tests/cred_fill_forms_fuzz.c"] + _FX, deps = _DEPS)

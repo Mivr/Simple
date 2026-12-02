@@ -8,8 +8,16 @@ typedef struct {
     cred_filled *filled;
     cred_area area;
     cred_frame frames[CRED_DEPTH];
+    uint32_t forms;
     uint8_t open;
 } cred_filling;
+
+typedef struct {
+    uint64_t start;
+    uint8_t kind;
+    bool secret;
+    bool bare;
+} cred_done;
 
 void cred_wipe(void *bytes, uint64_t length) {
     volatile unsigned char *target = bytes;
@@ -59,19 +67,28 @@ static bool in_groups_only(const cred_filling *filling) {
     return true;
 }
 
-static void note_span(cred_filling *filling, uint64_t start, bool secret) {
+static bool secret_form(const cred_done *done) {
+    bool leaf = done->kind == CRED_SECRET || done->kind == CRED_TAKEN;
+    return done->bare && (leaf || (done->kind >= CRED_BASE64 && done->kind <= CRED_PERCENT));
+}
+
+static void note_span(cred_filling *filling, const cred_done *done) {
     cred_filled *filled = filling->filled;
-    if (!secret || !in_groups_only(filling) || filled->spans >= CRED_SEGMENTS || filling->area.end == start) {
+    if (!done->secret || !in_groups_only(filling) || filled->spans >= CRED_SEGMENTS || filling->area.end == done->start) {
         return;
     }
-    filled->span_start[filled->spans] = (uint32_t)start;
-    filled->span_bytes[filled->spans] = (uint32_t)(filling->area.end - start);
+    if (secret_form(done)) {
+        filling->forms |= (uint32_t)1 << filled->spans;
+    }
+    filled->span_start[filled->spans] = (uint32_t)done->start;
+    filled->span_bytes[filled->spans] = (uint32_t)(filling->area.end - done->start);
     filled->spans++;
 }
 
-static cred_rc take_operand(const cred_area *area, cred_frame *frame, bool secret) {
+static cred_rc take_operand(const cred_area *area, cred_frame *frame, const cred_done *done) {
     frame->remaining--;
-    frame->secret = frame->secret || secret;
+    frame->secret = frame->secret || done->secret;
+    frame->bare = frame->bare || done->bare;
     if (frame->remaining == 1) {
         frame->middle = area->end;
     }
@@ -81,8 +98,8 @@ static cred_rc take_operand(const cred_area *area, cred_frame *frame, bool secre
     return CRED_OK;
 }
 
-static cred_rc step_up(cred_filling *filling, cred_frame *frame, bool secret, bool *closed) {
-    cred_rc verdict = take_operand(&filling->area, frame, secret);
+static cred_rc step_up(cred_filling *filling, cred_frame *frame, const cred_done *done, bool *closed) {
+    cred_rc verdict = take_operand(&filling->area, frame, done);
     *closed = false;
     if (verdict != CRED_OK || frame->remaining > 0) {
         return verdict;
@@ -95,22 +112,21 @@ static cred_rc step_up(cred_filling *filling, cred_frame *frame, bool secret, bo
     return verdict;
 }
 
-static cred_rc complete(cred_filling *filling, uint64_t start, bool secret) {
+static cred_rc complete(cred_filling *filling, cred_done done) {
     for (;;) {
         cred_frame *frame;
         cred_rc verdict;
         bool closed = false;
-        note_span(filling, start, secret);
+        note_span(filling, &done);
         if (filling->open == 0) {
             return filling->area.end > filling->area.most ? CRED_TOO_LONG : CRED_OK;
         }
         frame = &filling->frames[filling->open - 1];
-        verdict = step_up(filling, frame, secret, &closed);
+        verdict = step_up(filling, frame, &done, &closed);
         if (verdict != CRED_OK || !closed) {
             return verdict;
         }
-        start = frame->start;
-        secret = frame->secret;
+        done = (cred_done){frame->start, frame->kind, frame->secret, frame->bare && frame->kind != CRED_HMAC_SHA256};
     }
 }
 
@@ -118,6 +134,7 @@ static cred_rc leaf(cred_filling *filling, uint64_t offset, cred_segment segment
     core_str_t text = cred_payload(filling->bytes, offset, segment);
     uint64_t start = filling->area.end;
     cred_rc verdict;
+    bool secret;
     if (segment.kind != CRED_LITERAL) {
         text = filling->source->lookup(filling->source->context, text, segment.kind == CRED_TAKEN);
         if (text.ptr == NULL || text.len == 0) {
@@ -128,7 +145,8 @@ static cred_rc leaf(cred_filling *filling, uint64_t offset, cred_segment segment
         }
     }
     verdict = append(&filling->area, text);
-    return verdict == CRED_OK ? complete(filling, start, segment.kind != CRED_LITERAL) : verdict;
+    secret = segment.kind != CRED_LITERAL;
+    return verdict == CRED_OK ? complete(filling, (cred_done){start, segment.kind, secret, secret}) : verdict;
 }
 
 static cred_rc open_frame(cred_filling *filling, cred_segment segment) {
@@ -196,19 +214,34 @@ static cred_rc begin(cred_filling *filling, core_str_t template_bytes, const cre
     return verdict;
 }
 
-cred_rc cred_fill(core_str_t template_bytes, const cred_source *source, cred_filled *filled) {
+static cred_rc finish(cred_filled *filled, const cred_filling *filling, cred_rc verdict, uint32_t *forms) {
+    area_close(filled->out, &filling->area, verdict);
+    if (verdict != CRED_OK) {
+        forget_spans(filled);
+        return verdict;
+    }
+    *forms = filling->forms;
+    return verdict;
+}
+
+cred_rc cred_fill_forms(core_str_t template_bytes, const cred_source *source, cred_filled *filled, uint32_t *forms) {
     cred_filling filling;
     cred_rc verdict;
+    if (forms != NULL) {
+        *forms = 0;
+    }
     if (filled == NULL || filled->out == NULL) {
         return CRED_MALFORMED;
     }
     verdict = begin(&filling, template_bytes, source, filled);
+    verdict = forms == NULL ? CRED_MALFORMED : verdict;
     if (verdict == CRED_OK) {
         verdict = run(&filling);
     }
-    area_close(filled->out, &filling.area, verdict);
-    if (verdict != CRED_OK) {
-        forget_spans(filled);
-    }
-    return verdict;
+    return finish(filled, &filling, verdict, forms);
+}
+
+cred_rc cred_fill(core_str_t template_bytes, const cred_source *source, cred_filled *filled) {
+    uint32_t forms = 0;
+    return cred_fill_forms(template_bytes, source, filled, &forms);
 }
