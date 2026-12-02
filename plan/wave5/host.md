@@ -1,8 +1,8 @@
 # Wave 5, phase 2: the host, the drivers and the HTTP and MCP framework
 
-*2026-12-02 · revision 2, twelfth pass · status: design for review · covers phase 2 of [plan/wave5.md](../wave5.md) ·
+*2026-12-03 · revision 2, thirteenth pass · status: design for review · covers phase 2 of [plan/wave5.md](../wave5.md) ·
 binds: [runtime.md](runtime.md) revision 5, [rulings.md](rulings.md) sections A, C3, E1, G, H, J, K, L, M, N, O, P, Q,
-R, S, T, U, V, [arguments.md](arguments.md), [port.md](port.md) Appendix A.2*
+R, S, T, U, V, X to AB, [arguments.md](arguments.md), [port.md](port.md) Appendix A.2*
 
 This file designs the drivers, the edge libraries, the generic pure modules (HTTP, MCP serving, the caller
 directory, the endpoint table, declarations, the call envelope, access, outgoing calls), the argument and view
@@ -29,7 +29,11 @@ in 4.1 (low space unseen, ticks stalled by load, a turn without end, missed seco
 `argpick` as merged. The eleventh pass writes in rulings X and Y (shared runs of secret bytes, Front's ten
 libraries), decides how an empty MCP header is stored, and takes the edge, the secrets holder and the space figures
 as merged. The twelfth pass records MCP header presence in bits (ruling Z1) and states the bound of the driver's
-secret check per host (Z2). Section 13 lists where each is handled. Every example value (names, emails, hosts, keys,
+secret check per host (Z2). The thirteenth pass redesigns that check on rulings AB: every byte the driver would
+store is searched through an index of windows of the held secrets and of the forms the driver sent, with escapes
+undone and hex case ignored, and nothing of an answer is stored on a hit; it also takes the runtime's saved cut
+(8.4b) into the free-space figures, writes in the driver loop as merged (T546b) and decides the blob driver's
+contract defects its implementer reported (T548). Section 13 lists where each is handled. Every example value (names, emails, hosts, keys,
 amounts) is invented.
 
 ## 0. Starting point
@@ -82,7 +86,7 @@ header is merged and frozen (T510); nothing here needs anything it lacks.
 | Outlets | `typedef bool (*evhost_deliver_fn)(void *context, const evhost_delivery *delivery)` in `evhost_outlet {void *context; evhost_deliver_fn deliver;}`, `evhost_delivery {uint16_t system; bool again; ev_head head; const unsigned char *payload;}` (the head is a copy, the payload valid during the call); declared outlets plus `rt.step_refused`; after the COMMIT sync, file order, at least once: after every open the last step group again with `again` true, carrying its stored stamps; duplicates by (system, `head.seq`); false closes the host. Redelivery runs once the host is open from the OPEN group, so a driver's unknown-outcome push inside `deliver` succeeds and its step follows `rt.started` | decision 27; 3.10; 9.3; 9.5; 12.1 "outlets", "redelivered effects", "restarts"; ruling Q1 |
 | Host calls | `evhost_memory_bytes`, `evhost_open` (with `evhost_report`), `evhost_run` (with `evhost_ran`; `EVHOST_IDLE`, `EVHOST_LOW_SPACE`), `evhost_close`, `evhost_is_open`, `evhost_starts`, `evhost_next_seq`, `evhost_synced_end`, `evhost_selector`, `evhost_state`, `evhost_set_blobs`; `EVHOST_DAMAGED` when a record changed after its seal (the host closes) | 3.10; decision 48; 12.1 "host calls" |
 | Configuration | `evhost_config`: `application`, `files`, `file_name`, `lock`, `lock_key`, `wall`, `random`, `outlet`, `guard`, `tables`, `memory`, `scratch`, `scratch_bytes`, `group_bytes`, `window_bytes`, `block_bytes`, `group_steps`, `refusal_limit`, `reserve_bytes`, `check_states` | 3.10; 12.1 "configuration" |
-| Free space | marks `F = (16 + 32,768 + 40 + slack) + Σ (step_bytes + 40 + slack)`, `S = F + group_bytes + 40 + slack` (the 40-byte COMMIT), `D = Σ inbox_inputs × step_bytes`, `P = S + reserve_bytes` with `reserve_bytes >= D` (refused at open otherwise), `slack = 2 × block_bytes`; below `S` `evhost_run` is `EVHOST_LOW_SPACE` and the host stays open; below `P` pushes are `FULL`; the open is exempt; low space caused by routed records is an alert too | decisions 25, 31; 3.10 "Memory", "Free-space marks"; 8.7; 12.1 "inbox"; rulings Q6, R |
+| Free space | marks `F = cut + (16 + 32,768 + 40 + slack) + Σ (step_bytes + 40 + slack)` with `cut = 48 + group_bytes + 40 + slack` (one saved cut: the open first saves the bytes it cuts to `<file>.cut`, and is `EVHOST_UNSAVED`, cutting nothing, when it cannot; 8.4b, T514b, rulings AA1, AA2), `S = F + group_bytes + 40 + slack` (the 40-byte COMMIT), `D = Σ inbox_inputs × step_bytes`, `P = S + reserve_bytes` with `reserve_bytes >= D` (refused at open otherwise), `slack = 2 × block_bytes`; below `S` `evhost_run` is `EVHOST_LOW_SPACE` and the host stays open; below `P` pushes are `FULL`; the open is exempt; low space caused by routed records is an alert too | decisions 25, 31; 3.10 "Memory", "Free-space marks"; 8.4b; 8.7; 12.1 "inbox"; rulings Q6, R |
 | Inbox | `evinbox` inside the host: a FIFO capped by `inbox_inputs` entries and `inbox_bytes` bytes | 3.13 |
 | Wiring and bound checks | `evwire_check` findings 1 to 16 (16 `module-name-clash`, revision 5), `evreach_check` 17 to 22 (22 `event-without-subscriber`), `evplan_build` (T516, merged; `lib/rt/evplan/evplan.h` and its README "The build, its checks and their results, in order") returns `evplan_rc` in this order: `EVPLAN_ARG`, `EVPLAN_MEMORY`, `EVPLAN_WIRING` with `evreach_check`'s report (which ran `evwire_check`), `EVPLAN_STATE_SHARED` (`state-shared`, both modes: two instances whose state ranges overlap), then in strict mode only the three dead-wiring cases `EVPLAN_ROUTED_UNREAD` (`routed-without-reader`), `EVPLAN_ROUTE_UNFED` (`route-without-source`), `EVPLAN_FOREIGN_INPUT` (`foreign-input-without-route`), then findings 23 `cascade-cycle` (both modes), 24 `step-budget-exceeded` and 25 `inbox-too-small` (strict) as `EVPLAN_WIRING`; `evplan_result_name` gives a result's name (`"state-shared"` and so on) for a test's message or an operator line; the bound `C(k) = rec(k) + Σ most × C(j)` with `rec(k) = 48 + round8(fixed + tail max)`, +16 for a routed kind, refusal 80 | 3.5, 3.6, 3.14; 7.1; 7.2 |
 | Poison | `<file>.poisoned`; `EVHOST_POISONED` until the binary's operator command calls `rawfile_unpoison` | decision 28; 12.1 "poison" |
@@ -90,7 +94,7 @@ header is merged and frozen (T510); nothing here needs anything it lacks.
 | Time | one stamp per step; a driver input's step and `rt.started` read the wall clock; a routed step carries its origin's stamp; a redelivered outlet its stored stamp; `INT64_MIN` when unknown; not monotonic within a stream | decision 10; 9.1; 12.1 "time" |
 | Bounds and ranges | a value used as an index, size or count is checked in code; stored, routed and imported records get the layout check only; ranges only widen | decisions 23, 47; 12.1 "bounds" |
 | Module tests | the bench kit of revision 3.12b (`evtest_kit`: `evtest_kit_open`, `evtest_kit_fold`, `evtest_kit_preset`, `evtest_kit_deliver`, `evtest_kit_step`, `evtest_kit_fold_outputs`, `evtest_kit_refold`, `evtest_kit_refusal`, `evtest_kit_spoiled`, `evtest_output_is`, `evtest_only_output`, a blob window) over the unchanged `evtest` bench (`evtest_open`, `evtest_fold`, `evtest_deliver`, `evtest_output`); a test may use modules of its own subsystem; no recording `ev_out` | 3.12; 3.12b (ruling T6, built as T521b); 4.3; 12.1 "module tests" |
-| Rules for module authors | T1: values from events and state checked before use as an index, size or count and before arithmetic; the fuzz target folds stored records with extreme values before it delivers; models in standard C. T2: folds floor at 0 and saturate. T3: a branch for a value it does not know on every reply from another system, which still answers. T4: a reply is answered once. Each with the tests 4.8 names | 4.8 item 8; rulings T1 to T5 |
+| Rules for module authors | T1: values from events and state checked before use as an index, size or count and before arithmetic; the fuzz target folds stored records with extreme values before it delivers; models in standard C. T2: folds floor at 0 and saturate. T3: a branch for a value it does not know on every reply from another system, which still answers. T4: a reply is answered once. Each with the tests 4.8 names. Two more from the thirteenth pass: a step that handles a driver's answer to an outlet never emits that outlet to repeat the same work (a repeat waits for a due time and leaves in a `clock.tick` step; 4.1 "Limits"), and a handler holds at most two blob windows (4.4 "Windows") | 4.8 item 8; rulings T1 to T5; 4.1; 4.4 |
 | Waits for a driver's answer | an answer a driver pushes is lost if the process dies before its step commits while a later group is durable; every module that waits for one ends each open wait at `rt.started` as "outcome unknown" and each wait at a due time compared on `clock.tick`; a late or repeated answer changes nothing; tests `a_wait_open_at_a_restart_is_settled`, `a_wait_with_no_answer_ends_at_its_deadline`, `an_answer_after_the_wait_ended_changes_nothing` | 9.3 "answers to effects"; 4.8 item 9; 12.1 "redelivered effects"; rulings V1, V2 |
 | Simulated crash | `SIMFS_FAULT_DIE` and `bool simfs_revive(simfs_t *)` in `lib/sim/simfs` (T513) | 2.1; 8.9; 11; 13 (T513) |
 | Paths and borders | `apps/<application>/`, `systems/<S>/<B>/<M>`, `lib/mod/<L>`, `lib/mod/<L>/catalog`, `lib/drv/**`, `lib/edge/**`, `lib/view/**`; `module_may_use` includes `lib/view` and library catalogs; drivers, edge libraries and view libraries use the lists `driver_may_use`, `edge_may_use`, `view_may_use` of `tools/evscopes.toml` (this file's lists, section 12) and their own kind's root | 7.4; 12.1 "paths"; ruling R |
@@ -164,7 +168,7 @@ step gets today's bare 500.
 | `import` | Not in the new binary (decisions.md, open for the owner) |
 | Credentials | Every secret sent to an outside host needs a `<NAME>_HOSTS=<host>[,<host>]` line; a secret without one is never sent (`HTTPS_NO_SECRET`, outcome `NOT_CONFIGURED`). Today's lines keep their meaning |
 | Ticks | Each system that declares `clock.tick` stores one record per second |
-| Free space | The club server takes new requests only while about 83 MiB (87,113,984 bytes: the push mark `P`, section 7.3, `port.md` D37) are free beyond the event file; below that it prints a low-disk-space line once a minute, holds new requests in the kernel backlog, and serves again when space returns |
+| Free space | The club server takes new requests only while about 91 MiB (95,510,872 bytes: the push mark `P` once T514b merges, section 7.3, `port.md` D37) are free beyond the event file; below that it prints a low-disk-space line once a minute, holds new requests in the kernel backlog, and serves again when space returns |
 | Poisoned file | After a failed write whose truncate also failed, the binary refuses to open the file until the operator command `unpoison` runs after a reboot or a verifying replay (`runtime.md` 12.1 "poison") |
 
 ## 2. Modules
@@ -177,11 +181,11 @@ replaces (`inventory.md` section 9 for libraries). Every module stays under 2,00
 
 | Path | What it does | Lines | Files | Depends on | Status |
 |---|---|---|---|---|---|
-| `lib/drv/loop` | Driver port types; bindings from (system, kind) to a driver; `drvloop_deliver`, the `evhost_deliver_fn` the root gives the host; the turn: each driver's `turn` with its wait and the time it spent away; `evhost_run` until idle; the periodic clock binding that pushes `clock.tick` | 550 | port, loop, run, ticks | evhost, ports, `lib/mod/clock/catalog` | merged (T546); running (T546b) |
+| `lib/drv/loop` | Driver port types; bindings from (system, kind) to a driver; `drvloop_deliver`, the `evhost_deliver_fn` the root gives the host; the turn: each driver's `turn` with its wait and the time it spent away; `evhost_run` until idle; the periodic clock binding that pushes `clock.tick` | 550 | port, loop, run, ticks | evhost, ports, `lib/mod/clock/catalog` | merged (T546); merged (T546b) |
 | `lib/drv/socket` | Drop every delivery marked "again"; accept on 127.0.0.1 (none while the HTTPS driver is busy or an input is held), read into 77,824-byte buffers, call the edge, push `http.received` or `http.refused` (hold on `FULL`), send `http.send` parts, close, push `http.closed`; learn each request's `seq` from the `http.received` outlet and answer 500 to an `rt.step_refused` whose head's `cause` is that `seq` | 750 | accept, read, push, send, close | loop, `lib/io/posix_listen`, `lib/edge/access`, `lib/mod/http/catalog` | waiting (T549) |
-| `lib/drv/https` | Queue `outcall.request` (8 slots); a request delivered "again" gets an unknown-outcome answer and is never sent; per turn the oldest: refuse after `start_by_us`, fill the path, authorization and body templates with host-bound secrets each within its own limit, one exchange to `min(deadline_us, now + budget)`, search the answer for every filled value (echo check), zero the work memory, capture secrets fail-closed with the plain fields returned, or keep the body inline or as a blob (always as a blob when the request asks), push `outcall.answered` (hold on `FULL`); fill and capture codes only on the operator line | 950 | queue, fill, exchange, echo, answer | loop, secrets, blobs, `lib/fmt/cred`, `lib/mod/outcall/catalog`; production transport `lib/io/httpsx` | waiting (T550) |
-| `lib/drv/blobs` | Remove staging files at start and ignore parts delivered "again"; store blobs from drivers and from `io.blob_part` runs under their SHA-256, staging names qualified by system; push `io.blob_stored`; give the host a read window | 500 | store, parts, window | loop, ports kfs, `lib/mod/io/catalog` | running (T548) |
-| `lib/drv/secrets` | Load the credentials file through `lib/fmt/credfile`, bind each secret to its hosts, keep captured secrets in a second namespace; no events | 450 | load, hosts, taken | `lib/fmt/credfile` | merged (T547); waiting (T547b) |
+| `lib/drv/https` | Queue `outcall.request` (8 slots); a request delivered "again" gets an unknown-outcome answer and is never sent; per turn the oldest: refuse after `start_by_us`, fill the path, authorization and body templates with host-bound secrets each within its own limit, one exchange to `min(deadline_us, now + budget)`, zero the work memory, search every byte it would store for a run shared with a secret held for the host or a form it sent (echo check; on a hit nothing of the answer is stored), capture secrets fail-closed with the plain fields returned, or keep the body inline or as a blob (always as a blob when the request asks), push `outcall.answered` (hold on `FULL`); fill and capture codes only on the operator line | 950 | queue, fill, exchange, echo, answer | loop, secrets, blobs, `lib/fmt/cred`, `lib/mod/outcall/catalog`; production transport `lib/io/httpsx` | waiting (T550) |
+| `lib/drv/blobs` | Remove staging files at start and ignore parts delivered "again"; store blobs from drivers and from `io.blob_part` runs under their SHA-256, staging names qualified by system; push `io.blob_stored`; give the host a read window | 500 | store, parts, window | loop, ports kfs, `lib/mod/io/catalog` | merged (T548); waiting (T548b) |
+| `lib/drv/secrets` | Load the credentials file through `lib/fmt/credfile`, bind each secret to its hosts, keep captured secrets in a second namespace; no events | 450 | load, hosts, taken | `lib/fmt/credfile` | merged (T547); merged (T547b) |
 | `lib/drv/root` | What every application's binary shares: the command line (copied from `clubd_parse_args`), start checks, the open, the start run, the endpoint check, the serving line, exit codes; the `ports_lock_t` adapter over a lock file (`flock`); the console driver for `io.line` (a line delivered "again" is dropped: it was printed or lost with the process) | 900 | args, start, lock, console, main loop | loop, socket, https, blobs, secrets, evhost, `lib/io/posix_*` | waiting (T551) |
 
 ### 2.2 Edge libraries (`lib/edge/`: pure, called only by drivers)
@@ -197,7 +201,7 @@ replaces (`inventory.md` section 9 for libraries). Every module stays under 2,00
 |---|---|---|---|---|---|
 | `lib/fmt/httproute` | Copy of `systems/club/root/route`'s rules over a table instead of constants: origin, `httproute_match` (path and method against endpoint rows), the method codes, the bare answers and their bytes (`Allow` from a row's methods, `Connection: close`), the answer with a JSON body (`httproute_write_json`), the caps of D33 as named constants | 300 | origin, match, write | `lib/fmt/httpsrv` | merged (T535); merged (T535b) |
 | `lib/fmt/mcpwrap` | The two passes through `mcp_handle` (D8): `mcpwrap_route`, `mcpwrap_answer`, the server view type | 450 | route, answer, request | `lib/fmt/mcp`, `lib/fmt/jdom`, `lib/fmt/jw` | merged (T539) |
-| `lib/fmt/cred` | Credential templates (literal, secret, captured, group, HMAC-SHA256, base64, base64url, hex-decode, upper hex, truncate, JSON string, percent) with per-output limits and the spans of secret material, capture rules (secret fields: exact name, unescaped, once; plain fields: numbers and texts within bounds) | 1,300 (T538 wrote about 980 code lines; plain fields about 200, spans and limits about 100, the writer's `open` about the same as the read-back it replaces) | template, encode, fill, capture, plain, writer, check | `lib/fmt/hmac`, `lib/fmt/pct`, `lib/fmt/jpull`, `lib/fmt/jutf8` | merged (T538); merged (T538b); merged (T538d); merged (T538e); waiting (T538g) |
+| `lib/fmt/cred` | Credential templates (literal, secret, captured, group, HMAC-SHA256, base64, base64url, hex-decode, upper hex, truncate, JSON string, percent) with per-output limits and the spans of secret material, capture rules (secret fields: exact name, unescaped, once; plain fields: numbers and texts within bounds) | 1,300 (T538 wrote about 980 code lines; plain fields about 200, spans and limits about 100, the writer's `open` about the same as the read-back it replaces) | template, encode, fill, capture, plain, writer, check | `lib/fmt/hmac`, `lib/fmt/pct`, `lib/fmt/jpull`, `lib/fmt/jutf8` | merged (T538); merged (T538b); merged (T538d); merged (T538e); merged (T538g); waiting (T538h) |
 | `lib/fmt/credfile` | Copy of `app/src/credentials.c`'s parser with today's limits and texts, prefix `credfile_` | 300 | parse, texts | `lib/base/core` | merged (T536) |
 | `lib/fmt/keyset` | Copy of `systems/club/access/keywire` (key records, the JWKS parse and build, `find`, `issuer_host`, `kid_ok`), prefix `keyset_`; used by the edge (`find`, `kid_ok`) and by `signin.fetch` (the request host and the document) | 550 | keys, parse, build | `lib/fmt/jpull`, `lib/fmt/claims` | merged (T537) |
 
@@ -237,13 +241,13 @@ One form for every library `<L>`, the one T531 used for `http`:
 | Library | Entries, in index order | Lines | Status |
 |---|---|---|---|
 | `clock` | `clock.tick` (ruling G10's name, as `port.md` uses it) | 60 | merged (T530a) |
-| `io` | `io.line`, `io.blob_part`, `io.blob_close`, `io.blob_stored` | 160 | merged (T530b) |
-| `http` | `http.received`, `http.refused`, `http.closed`, `http.send`; the nested `caller_check` | 220 | merged (T531) |
+| `io` | `io.line`, `io.blob_part`, `io.blob_close`, `io.blob_stored` | 160 | merged (T530b); waiting (T530c) |
+| `http` | `http.received`, `http.refused`, `http.closed`, `http.send`; the nested `caller_check` | 220 | merged (T531); merged (T531b) |
 | `call` | `call.request_1` to `call.request_16`, `call.asked`, `call.reply`; the nested `call_ticket`, `call_address` | 350 | merged (T532) |
 | `declare` | `declare.row` | 80 | merged (T533a) |
 | `endpoints` | `endpoints.verdict`; the table's state types (`endpoints_rows`, and `endpoints_menu`, `endpoints_texts` of 3.4); `endpoints_route_table` | 120 + 150 | merged (T533b, endpoint part); merged (T533c) |
 | `caller` | `caller.ask`, `caller.known`, `caller.gone`, `caller.refused`; the directory's state type | 200 | merged (T534a) |
-| `mcpserve` | `mcpserve.pending`, `mcpserve.resumed`; the pending table's state type | 150 | merged (T534b) |
+| `mcpserve` | `mcpserve.pending`, `mcpserve.resumed`; the pending table's state type | 150 | merged (T534b); waiting (T534f) |
 | `signin` | `signin.issuer`, `signin.keys_wanted`, `signin.fetch_now`, `signin.fetch_status`, `signin.keys_fetched`; the state types `signin_store` (`signin.keys`: the issuer and a `keyset_store_t` of `lib/fmt/keyset`, whose records are `keyset_key_t`) and `signin_pace` | 240 | merged (T534c); merged (T534e) |
 | `outcall` | `outcall.want`, `outcall.go`, `outcall.result`, `outcall.done`, `outcall.request`, `outcall.answered` | 250 | merged (T534d) |
 
@@ -296,7 +300,7 @@ tools, 24 families, 192 actions), 25,600 bytes. The sample's union is therefore 
 | `systems/demo_tally/counts/ask` | The `counts` tool group's `ask` module and its tool rows; grows `systems/demo_tally/counts/catalog` (catalogs only grow) by listing the libraries `clock`, `call` (`call.asked`, `call.reply`), `declare` and `caller`, the only edit of that catalog in phase 2 | 250 | waiting (T563a) |
 | `systems/demo_tally/counts/view` | The `counts` view | 200 | waiting (T563b) |
 | `systems/demo_tally/counts/members` | A minimal caller directory: every well-formed email gets the next person number; answers `caller.ask`, and re-sends `caller.known` for every member after every start (N7) | 250 | waiting (T563c) |
-| `systems/demo_tally/foreign` | Tally's foreign catalog (new): lists `call.request_2` and `endpoints.verdict` (D36) | 60 | waiting (T563e) |
+| `systems/demo_tally/foreign` | Tally's foreign catalog (new): lists `call.request_2` and `endpoints.verdict` (D36) | 60 | merged (T563e) |
 | `systems/demo_tally/system` | Grows: the instances `declare.rows`, `call.unwrap_2`, `counts.ask`, `counts.view`, `counts.members`; input `clock.tick`; `inbox_bytes` 4,096, `inbox_inputs` 2, `step_bytes` 524,288 (section 7.3) | 80 | waiting (T563d) |
 | `apps/demo/app` | Grows: system `demo_front` (system 3), the routes of section 7.1, plan sizes, group 1 MiB, the wiring test in strict mode (`evplan_build` is `EVPLAN_OK`, so no state is shared and no route, routed kind or foreign input is dead) | 120 | waiting (T564) |
 | `apps/demo/root` | The sample binary on `lib/drv/root` and the phase 2 exit tests (section 9) | 900 in 1 binary and 4 test files | waiting (T565) |
@@ -375,6 +379,8 @@ enum {
     HTTP_VERB_MAX = 8
 };
 
+enum { HTTP_HEADER_VERSION = 1, HTTP_HEADER_METHOD = 2, HTTP_HEADER_NAME = 4 };
+
 enum {
     HTTP_REFUSED_FRAME = 1,
     HTTP_REFUSED_UNSYNCED = 2,
@@ -415,7 +421,7 @@ typedef struct {
     uint16_t method_bytes;
     uint16_t name_bytes;
     uint8_t verb;
-    uint8_t reserved;
+    uint8_t headers;
     uint32_t body_bytes;
     uint32_t reserved_body;
 } http_received;
@@ -472,7 +478,7 @@ _Static_assert(offsetof(http_received, version_bytes) == 40, "http_received.vers
 _Static_assert(offsetof(http_received, method_bytes) == 42, "http_received.method_bytes is at 42");
 _Static_assert(offsetof(http_received, name_bytes) == 44, "http_received.name_bytes is at 44");
 _Static_assert(offsetof(http_received, verb) == 46, "http_received.verb is at 46");
-_Static_assert(offsetof(http_received, reserved) == 47, "http_received.reserved is at 47");
+_Static_assert(offsetof(http_received, headers) == 47, "http_received.headers is at 47");
 _Static_assert(offsetof(http_received, body_bytes) == 48, "http_received.body_bytes is at 48");
 _Static_assert(offsetof(http_received, reserved_body) == 52, "http_received.reserved_body is at 52");
 
@@ -527,7 +533,7 @@ longer than 65,480 bytes is several `http.send` records of one `conn`, each with
 
 | Entry | Ranges |
 |---|---|
-| `http.received` | `check.present` 0..1, `check.checked` 0..1, `check.verdict` 0..15, `check.verdict_class` 0..4, `check.mode` 0..2, `check.identity` 0..3, `check.times` 0..3, `path_bytes` 0..256, `kid_bytes` 0..128, `email_bytes` 0..254, `claim_bytes` 0..254, `version_bytes`, `method_bytes`, `name_bytes` 0..3,328 each, `verb` 1..8, `headers` 0..7 (T531b), `body_bytes` 0..61,440; none: `conn`, `check.exp_utc`, `check.nbf_utc` |
+| `http.received` | `check.present` 0..1, `check.checked` 0..1, `check.verdict` 0..15, `check.verdict_class` 0..4, `check.mode` 0..2, `check.identity` 0..3, `check.times` 0..3, `path_bytes` 0..256, `kid_bytes` 0..128, `email_bytes` 0..254, `claim_bytes` 0..254, `version_bytes`, `method_bytes`, `name_bytes` 0..3,328 each, `verb` 1..8, `headers` 0..7, `body_bytes` 0..61,440; none: `conn`, `check.exp_utc`, `check.nbf_utc` |
 | `http.refused` | the seven `check.*` ranges above, `path_bytes` 0..256, `status` 0..599, `reason` 1..5, `kid_bytes` 0..128, `verb` 0..8; none: `conn`, `check.exp_utc`, `check.nbf_utc`, `head_bytes`, `body_bytes` |
 | `http.closed` | `reason` 1..5; none: `conn`, `sent` |
 | `http.send` | `bytes` 0..65,480, `last` 0..1; none: `conn`, `offset`, `total` |
@@ -555,30 +561,8 @@ an absent header: today's server gives a present header a value view with a poin
 is legacy and served, and an empty `Mcp-Method` or `Mcp-Name` is present (`era.c:26` to `:29`) and then differs from
 the body where an absent one is missing. The lengths alone cannot tell the two apart, so `http_received`'s spare byte
 `reserved` at offset 47 becomes `headers`: one bit per MCP header present in the request. The record stays 56 bytes
-and every other offset stays. T531b adds to `http_catalog.h`, and changes the one field line, as follows (the block
-of this section stays the merged header until T531b merges):
-
-```c
-enum { HTTP_HEADER_VERSION = 1, HTTP_HEADER_METHOD = 2, HTTP_HEADER_NAME = 4 };
-
-typedef struct {
-    uint64_t conn;
-    caller_check check;
-    uint16_t path_bytes;
-    uint16_t kid_bytes;
-    uint16_t email_bytes;
-    uint16_t claim_bytes;
-    uint16_t version_bytes;
-    uint16_t method_bytes;
-    uint16_t name_bytes;
-    uint8_t verb;
-    uint8_t headers;
-    uint32_t body_bytes;
-    uint32_t reserved_body;
-} http_received;
-```
-
-The offset assertion of `reserved` at 47 becomes the same assertion for `headers`. Rule: bit 1
+and every other offset stays. As merged (T531b), `http_catalog.h` names the bits `HTTP_HEADER_VERSION`, `HTTP_HEADER_METHOD` and
+`HTTP_HEADER_NAME`, and the byte at 47 is `headers` (the block of this section). Rule: bit 1
 (`HTTP_HEADER_VERSION`) is set exactly when an `MCP-Protocol-Version` line was present, bit 2 (`HTTP_HEADER_METHOD`)
 an `Mcp-Method` line, bit 4 (`HTTP_HEADER_NAME`) an `Mcp-Name` line, whatever the value's length; a clear bit means
 the line was absent and its part is 0 bytes. Range `headers` 0..7, so the value check refuses any other bit at push.
@@ -719,7 +703,7 @@ extern const ev_catalog io_library;
 | `io.line` | `bytes` 0..1,024, `stream` 1..2 (1 out, 2 error); none: `starts` |
 | `io.blob_part` | `bytes` 1..65,480; none: `starts`, `stream`, `index` |
 | `io.blob_close` | none: `starts`, `stream`, `parts`, `bytes` |
-| `io.blob_stored` | `system` 1..16, `source` 1..2 (1 driver, 2 parts); none: `stream`, `bytes`, `hash` |
+| `io.blob_stored` | `system` 1..16, `source` 1..2 (1 driver, 2 parts), `outcome` 0..4 (T530c); none: `stream`, `bytes`, `hash` |
 
 `missed` is the number of seconds the tick stands for beyond its own: a turn that finds `k` seconds due pushes one
 tick with `missed` `k - 1`, and a held tick gathers the seconds that pass while it waits (D18, D22, 4.1 T546b item
@@ -737,6 +721,33 @@ blobs still folds it). A blob is named by its content hash and an existing blob 
 again is safe: the owner may write the stream again under a new `stream` number, and it never treats a blob as
 stored without the answer. Its task carries the three tests of 6.7. No module of this file writes a stream; the
 port's modules do (11.9).
+
+**A failed store is answered (T530c, decided in the thirteenth pass, 4.4 "T548b" item 4).** `io_blob_stored`'s
+`reserved` (5 bytes at 19) becomes `uint8_t outcome` at 19 and `uint8_t reserved[4]` at 20; size 56 and every other
+offset stay (the block above stays the merged header until T530c merges):
+
+```c
+enum { IO_LINE_RESERVED_BYTES = 5, IO_STORED_RESERVED_BYTES = 4 };
+
+enum { IO_STORED_OK = 0, IO_STORED_DISK, IO_STORED_LIMIT, IO_STORED_REFUSED, IO_STORED_EXPIRED };
+
+typedef struct {
+    uint64_t stream;
+    uint64_t bytes;
+    uint16_t system;
+    uint8_t source;
+    uint8_t outcome;
+    uint8_t reserved[IO_STORED_RESERVED_BYTES];
+    uint8_t hash[IO_HASH_BYTES];
+} io_blob_stored;
+```
+
+`outcome` 0 (`IO_STORED_OK`) is today's answer: the blob is durable under `hash`. Any other value answers a store
+the driver knows failed, at once: 1 `DISK` (a write, sync, rename or free-space refusal), 2 `LIMIT` (the size, the
+parts or the open streams past their limit), 3 `REFUSED` (a part or close that fails a field check), 4 `EXPIRED`
+(no part or close for 120 s); then `bytes` is the bytes received, `hash` is 32 zero bytes and the record is no
+blob's name. The owner ends its wait as "not stored" at once, as at its deadline; the deadline and the
+`rt.started` rule stay, since an answer can still be lost (V1) and a part delivered "again" gets none.
 
 ### 3.3 `call` (`lib/mod/call/catalog/call_catalog.h`)
 
@@ -1949,8 +1960,8 @@ is `UNKNOWN`, one with no result by `lost_at` is `LOST`, and a want not yet gone
 goes after the start, because nothing of it left the host. Both reach the sync module like any outcome, where
 `port.md` 4.7's handlers apply. The driver's own outcomes (`outcall.answered.outcome`, `https_outcome` 0 to 9) map as
 `ANSWERED` to the codec's reading, `UNREACHABLE` and `TLS` to `UNREACHABLE`, `TIMEOUT` to `TIMEOUT`, `TOO_LARGE` and
-`NO_ROOM` to `TOO_LARGE`, `BAD_ANSWER` (a body the driver could not read, or an answer that echoed a credential, 4.3)
-to `BAD_ANSWER`, `NO_SECRET` (every `cred_fill` failure, whatever its cause, so no event tells a missing secret from
+`NO_ROOM` to `TOO_LARGE`, `BAD_ANSWER` (an answer the echo check refused, 4.3: it shared a run with a secret held for the host or a form the
+driver sent; the driver has no other cause) to `BAD_ANSWER`, `NO_SECRET` (every `cred_fill` failure, whatever its cause, so no event tells a missing secret from
 a malformed or too long one) to `NOT_CONFIGURED`, `BUSY` to `LIMITED` (m8), `AGAIN` to `UNKNOWN`. A request whose
 secret rules were not all met is `ANSWERED` with `captured` 0: the codec reads the status and the plain fields as
 today's codec reads an error answer. `to_blob` asks that the body be stored as a blob whatever its size (port H9).
@@ -2059,12 +2070,13 @@ bool drv_inlet_holding(const drv_inlet *inlet);
 
 enum { DRVLOOP_DRIVERS = 8, DRVLOOP_BINDINGS = 128, DRVLOOP_TICKS = 16, DRVLOOP_WAIT_MAX_MS = 1000 };
 
+enum { DRVLOOP_RUN_STEPS = 64 };
+
 typedef enum { DRVLOOP_OK = 0, DRVLOOP_ARG, DRVLOOP_HOST, DRVLOOP_DRIVER, DRVLOOP_LOW_SPACE } drvloop_rc;
 
 typedef struct {
     evhost *host;
     ports_clock_t mono;
-    ports_wall_t wall;
     const drv *drivers;
     const drv_binding *bindings;
     const drv_tick *ticks;
@@ -2080,15 +2092,16 @@ typedef struct {
     drv drivers[DRVLOOP_DRIVERS];
     drv_binding bindings[DRVLOOP_BINDINGS];
     drv_tick ticks[DRVLOOP_TICKS];
-    drv_inlet tick_inlet;
-    unsigned char tick_bytes[16];
+    drv_inlet tick_inlets[DRVLOOP_TICKS];
+    unsigned char tick_space[DRVLOOP_TICKS][16];
     uint64_t last_seq[EV_MAX_SYSTEMS];
-    uint64_t away_ms[DRVLOOP_DRIVERS];
+    uint64_t turn_ended_ms[DRVLOOP_DRIVERS];
     int64_t next_tick_ms;
     uint32_t missed[DRVLOOP_TICKS];
     evhost_rc host_rc;
     bool stopped;
     bool low_space;
+    bool work_left;
 } drvloop;
 
 bool drvloop_init(drvloop *loop, const drvloop_config *config);
@@ -2103,14 +2116,14 @@ uint32_t drvloop_wait_ms(const drvloop *loop);
 |---|---|
 | `drv_inlet_push` | Maps `evhost_push`: `OK` is `DRV_PUSHED`; `FULL` copies the input into `bytes` (the driver gives a buffer of its largest input) and is `DRV_HELD`; anything else is `DRV_STOPPED` (a driver built a bad input: a defect; the loop stops). A driver calls `drv_inlet_retry` first in every turn and does nothing new while `drv_inlet_holding` is true (D22) |
 | `drvloop_deliver` | The `evhost_deliver_fn` of the root's `evhost_outlet`, exactly as `runtime.md` 3.10 declares it. Within one run it drops a (system, `head.seq`) not above the last it delivered for that system; then it calls `take` of every driver bound to (system, `delivery->head.kind`) with the same `evhost_delivery`, `again` included; `rt.step_refused` is bound with kind 0. A `take` that returns false makes it return false (the host closes) |
-| `drvloop_turn` | As merged (T546): turns every driver once in array order, the socket driver last with `wait_ms` = the least `idle_ms` of all (at most 1,000); `away_ms` is the monotonic time since that driver's last turn ended; `accept` is false while any driver reports `busy` (J8); `starts` is `evhost_starts`; `low_space` is true while the last `evhost_run` said `EVHOST_LOW_SPACE`. Then pushes due ticks, then calls `evhost_run` until `EVHOST_IDLE` (`DRVLOOP_OK`) or `EVHOST_LOW_SPACE` (`DRVLOOP_LOW_SPACE`: no step ran, the host is open, the next turn tries again); any other result stops the loop (`DRVLOOP_HOST`). T546b changes the order, the end of the run and `low_space` (below) |
-| Low space | What each driver does while `low_space` is set (D34; after T546b it is set also when the last reading is below the push mark with nothing ready, item 1 below): socket: accepts nothing, keeps reading requests in progress, and holds their pushes, which are `FULL` below `P`; HTTPS: starts no exchange; clock: coalesces ticks into `missed`; blobs: `blobs_put` refuses (`HTTPS_NO_ROOM`, outcome `TOO_LARGE`) and parts wait; console: prints what was delivered. Nothing is dropped. The root prints the alert (section 7.2) |
-| Ticks | As merged: one `clock.tick {missed}` per second of the monotonic clock into each (system, kind) of `ticks` until the inbox refuses one, which is held for all bindings; a held tick is not followed by another and `missed` counts the seconds coalesced. With the wall clock unsynced the tick is still pushed; its step's `time_us` is unknown and modules ignore it (G10). T546b replaces this with one tick per binding per turn, each binding holding its own (below) |
+| `drvloop_turn` | As merged (T546b; its README "The turn"): (1) ticks first, each binding through its own inlet, a held tick taking the new seconds before it is offered again; (2) every driver turns once in array order, the socket driver last with `wait_ms` = `drvloop_wait_ms` read right before its turn (0 while work is left, else the least `idle_ms`, the time to the next tick, at most 1,000); `away_ms` is the monotonic time since that driver's last turn ended (`turn_ended_ms`); `accept` is false while any driver reports `busy` (J8); `starts` is `evhost_starts`; `low_space` is the loop's as the previous turn left it; (3) `evhost_run` again while it answers `EVHOST_OK` and the turn's steps are below `DRVLOOP_RUN_STEPS` (64), `work_left` set when it stopped at the bound and cleared at `IDLE` or `LOW_SPACE`; any other result stops the loop (`DRVLOOP_HOST`); (4) `evhost_space_read`: `low_space` and `DRVLOOP_LOW_SPACE` when the run said `EVHOST_LOW_SPACE` or the reading is below the push mark |
+| Low space | What each driver does while `low_space` is set (D34; set in the turn whose run said `EVHOST_LOW_SPACE` or whose reading is below the push mark, also with nothing ready): socket: accepts nothing, keeps reading requests in progress, and holds their pushes, which are `FULL` below `P`; HTTPS: starts no exchange; clock: a held tick gathers the seconds in `missed`; blobs: `blobs_put` refuses (`HTTPS_NO_ROOM`, outcome `TOO_LARGE`) and parts wait; console: prints what was delivered. Nothing is dropped. The root prints the alert (section 7.2) |
+| Ticks | As merged (T546b): each tick binding has its own inlet and 16-byte buffer; a turn that finds `k` seconds due pushes one `clock.tick {missed = k - 1}` for a binding that holds nothing, and adds `k` to the `missed` of a held tick before offering it again; `missed` stops at `UINT32_MAX`. With the wall clock unsynced the tick is still pushed; its step's `time_us` is unknown and modules ignore it (G10) |
 
-#### T546b: the loop's four faults, decided
+#### T546b: the loop's four faults, decided and merged
 
-The implementer of T546 built 4.1 as written and found four ways the design misbehaves. Each is decided here; T546b
-(section 10) builds them. The 4.1 blocks above stay the merged headers until T546b merges.
+The implementer of T546 built 4.1 as written and found four ways the design misbehaves. Each was decided here and
+T546b built them; the blocks above are the merged headers, and the loop's README is the full contract.
 
 **1. Low space must be seen within one turn.** `evhost_run` answers `EVHOST_IDLE` before it compares free space
 with the step mark whenever nothing is ready, and `evhost_push` answers `EVHOST_FULL` below the push mark exactly as
@@ -2159,52 +2172,37 @@ numbers a system's records from 1, one by one, so no guard is added. The `wall` 
 the moment each driver's last turn ended, which its name misstated; it becomes `turn_ended_ms[]`, and
 `drv_turn.away_ms` stays "the time since that driver's last turn ended".
 
-The changes to `drvloop.h` (`drvport.h` does not change). Added, after the merged enum:
+As merged, `drvloop.h` (the second block above) has the enum `DRVLOOP_RUN_STEPS` (64) after the first, no `wall`
+port in `drvloop_config`, one inlet and one 16-byte buffer per tick binding (`tick_inlets`, `tick_space`),
+`turn_ended_ms` in place of `away_ms`, and `work_left`; `drvport.h` did not change.
 
-```c
-enum { DRVLOOP_RUN_STEPS = 64 };
-```
+**The one deviation, accepted: held ticks go first inside a delivery.** Item 2's argument missed one path: a driver
+whose `take` pushes again during the run refills, inside the same run, the inbox room the run just freed, so a held
+tick still finds the inbox full at the next turn (the flood test: 598 of 600 ticks late with two flooded systems).
+So `drvloop_deliver` offers every held tick again before it calls any driver's `take`, and the room a step makes
+goes to the clock first. With that, item 2's guarantee holds as stated (merged tests
+`a_tick_reaches_a_flooded_inbox_by_the_second_turn` and its variants for an inbox of one input and for two systems).
 
-and `drvloop_config` and `drvloop` as T546b leaves them (`wall` removed; `tick_inlet` and `tick_bytes` become one
-inlet and one 16-byte buffer per tick binding; `away_ms` renamed `turn_ended_ms`; `work_left` added):
+**The implementer's other choices, checked against the merged code and README, accepted.**
 
-```c
-typedef struct {
-    evhost *host;
-    ports_clock_t mono;
-    const drv *drivers;
-    const drv_binding *bindings;
-    const drv_tick *ticks;
-    uint8_t driver_count;
-    uint8_t reserved;
-    uint16_t binding_count;
-    uint16_t tick_count;
-    uint16_t reserved_count;
-} drvloop_config;
+| Choice | As merged |
+|---|---|
+| The bound | The run stops after the `evhost_run` call that brings the turn's steps to 64 or more, so a turn runs at most 63 + `group_steps` steps |
+| `work_left` | Set when the run stopped at the bound, cleared at `IDLE` or `LOW_SPACE`; it stays set through the next turn's driver turns, so the last driver gets `wait_ms` 0 there |
+| `low_space` as a driver sees it | The previous turn's: it is computed after the run, and a push is checked against that same reading, so a driver's view agrees with whether its pushes are refused for space |
+| Seconds into a held tick | Added to the held tick before it is offered again, so the tick that goes in carries them |
+| Seconds while the process was down | Not ticked: the new loop starts a new schedule at its first turn, whose tick has `missed` 0; a module sees the gap in the step time and settles its waits at `rt.started` (D18, D37) |
+| Held driver inputs after low space | The turn whose reading is at or above `P` clears `low_space`; the drivers' pushes held until then go in, in order, at their retries in the next turn |
 
-typedef struct {
-    drvloop_config config;
-    drv drivers[DRVLOOP_DRIVERS];
-    drv_binding bindings[DRVLOOP_BINDINGS];
-    drv_tick ticks[DRVLOOP_TICKS];
-    drv_inlet tick_inlets[DRVLOOP_TICKS];
-    unsigned char tick_space[DRVLOOP_TICKS][16];
-    uint64_t last_seq[EV_MAX_SYSTEMS];
-    uint64_t turn_ended_ms[DRVLOOP_DRIVERS];
-    int64_t next_tick_ms;
-    uint32_t missed[DRVLOOP_TICKS];
-    evhost_rc host_rc;
-    bool stopped;
-    bool low_space;
-    bool work_left;
-} drvloop;
-```
+**Limits, stated, each with its consequence.**
 
-These are the loop's own members; no code outside `lib/drv/loop` reads them, and the merged tests that read
-`tick_inlet` are rewritten by T546b. `drvloop_turn` after T546b: (1) push due ticks, each binding through its own
-inlet, a held one first; (2) turn every driver, as merged; (3) run until `IDLE`, `LOW_SPACE`, a failure or 64 steps;
-(4) read the host's space figures and set `low_space`. `missed[i]` keeps the seconds a binding owes while its inlet
-holds nothing to add them to.
+| Limit | Consequence |
+|---|---|
+| An inbox of one input that takes `clock.tick` | The tick takes it at every turn with a tick due, so a held driver input of that system goes in only at a turn with no tick due; under load whose turns last a second or more it waits. No system of this design has an inbox of one (7.3: the smallest is tally's 2); a driver holding there reports `idle_ms` 0, or the system declares two inputs |
+| Many busy systems and several tick bindings in one | Within one turn's 64 steps the host takes systems round robin and a system with a routed backlog alternates routed records and inputs (`runtime.md` 9.1), so with `n` busy systems one gets at least `64 / n` steps and half of them inputs: with 16 busy systems 2 inputs a turn. A system with more than two tick bindings and a routed backlog can then have a tick late beyond the guarantee, by one turn per two bindings; its waits end that much later, never wrongly, since every deadline compares the tick step's time. The club has 4 systems, so a busy one gets at least 8 inputs a turn. Tick bindings are one per subsystem whose catalog lists `clock` (D9); 7.3 gives Outside one per sync subsystem (three) and `port.md` D23 says one per system: the port design settles the count (section 12), which must stay within `DRVLOOP_TICKS` (16) |
+| A monotonic clock at `INT64_MAX` ms | A reading above counts as `INT64_MAX`; no second passes after it, so ticks stop (about 292 million years of uptime) |
+| `missed` past `UINT32_MAX` | Saturates; the seconds beyond are not counted (a stall of 136 years) |
+| An outlet that spins | A delivery whose `take` pushes an input whose step emits the same outlet again costs at most one bounded run a turn (`two_spinning_systems_both_make_progress`), but it keeps `work_left` set and grows the file until low space stops it. What bounds it in an application is the module rule of section 1 ("Rules for module authors"): a step that handles a driver's answer to an outlet never emits that outlet to repeat the same work; a repeat waits for a due time and leaves in a `clock.tick` step. In this design `outcall.queue` repeats a failure only at most `attempts_max` (8) times and only in a later step started by a driver input (6.6 step 2); `signin.fetch` retries on its back-off (4.13); no other module emits an outlet from its answer's step. Each module task carries `an_answer_does_not_repeat_its_outlet` |
 
 `evhost_space_read` and `evhost_space` are merged (T519d) in `lib/rt/evhost/evhost.h` as `runtime.md` 3.10 "The
 space figures" gives them, and that text is the contract where this section's earlier wording differed (four
@@ -2318,6 +2316,7 @@ drv sock_driver(sock *socket_driver);
 #include "lib/drv/blobs/blobs.h"
 #include "lib/drv/loop/drvport.h"
 #include "lib/drv/secrets/secrets.h"
+#include "lib/fmt/cred/cred.h"
 
 enum {
     HTTPS_QUEUE = 8,
@@ -2406,6 +2405,7 @@ typedef struct {
     https_slot queue[HTTPS_QUEUE];
     unsigned char work[HTTPS_WORK_BYTES];
     unsigned char answer[HTTPS_BODY_MAX];
+    cred_index index;
     uint64_t starts;
     uint16_t first;
     uint16_t count;
@@ -2422,11 +2422,14 @@ drv https_driver(https *https_driver);
 |---|---|
 | `take` | `outcall.request` delivered `again`: never sent; the driver pushes `outcall.answered {AGAIN, exchanged 1}`, which the codec reports as `UNKNOWN` (M2). Queue full: push `outcall.answered {BUSY, exchanged 0}` at once (a push inside `deliver` is allowed; if held, the request is answered on the next turn). Else copy into the queue |
 | `busy` | True while the queue is not empty or an input is held; the socket driver then accepts nothing (J8) |
-| `turn` | Retry a held input first. Then the oldest request. Wall now at or past `start_by_us`, or the wall clock unsynced: `TIMEOUT`, `exchanged` 0, no exchange (J3). Fill the path, authorization and body templates (`cred_fill`) with secrets bound to the request's host, each into its own region of `work` with its own limit: the path `CRED_PATH_MAX` (2,048) in 4,096 bytes, the authorization `CRED_AUTHORIZATION_MAX` (8,192) in 16,384, the body `CRED_BODY_MAX` (16,384) in 32,768 (twice the limit: the output and the fill's work area, 4.11), 53,248 in all. The lookup returns `secrets_for_host` or `secrets_taken` for the request's host and records each value it returned (a pointer and length into the store, no copy) for the echo check. Any fill failure is `NO_SECRET` with no exchange (J13; "Fill failures" below). One exchange with the deadline `min(deadline_us, now + budget)` mapped to the monotonic clock (budget 0 is 10,000 ms, above 15,000 is 15,000). Zero `work` (the filled request) after the echo check |
-| Echo check | After every exchange and before anything of the answer is pushed, stored as a blob or captured, the driver searches the body and the kept header value (`Retry-After`, the only header the transport returns) for every value it filled into this request: each value the lookup returned (secrets and taken values, raw) and each span `cred_fill` reported (the forms the template sent: every encoding, signature and group result built from a secret, as it appears in the output). A value is searched when it is at least `CRED_ECHO_MIN` (8) bytes, at least `CRED_ECHO_HEX_MIN` (10) when every byte is a hex digit, at least `CRED_ECHO_DIGITS_MIN` (12) when every byte is a decimal digit: a shorter value matches by chance (a 4-digit warehouse number inside any list of amounts), and at these lengths a value of its alphabet matches by chance in a 1 MiB answer with a probability of about 10^-6 or less (2^20 / 95^8, 16^10, 10^12). On a hit nothing of the answer is pushed, stored or captured: the driver pushes `outcall.answered {BAD_ANSWER, exchanged 1}` with no tail and prints one operator line naming the service host and the secret's name (never a value, never the answer). The search reads `answer` and the store in place and copies nothing |
-| Shared runs (ruling X2) | A plain field is also refused when it shares with any secret the driver holds for the request's host, configured or captured from an earlier answer, a run of bytes at least the minimum of the run's class (12 decimal digits, 10 hex digits, 8 otherwise), not only when it holds a whole value. Where: in "Answer", after `cred_capture` returned and before any `secrets_take` and any push. For each plain field whose state is `GIVEN` or `CUT` (a `PLAIN_TEXT` as `plain_text` holds it, a `PLAIN_NUMBER` as its decimal literal written on the stack and wiped) and for every position `p` from 0 until `secrets_for_host_at(store, host, p)` (T547b) is empty, the driver calls `cred_text_shares(text, secret)` (T538g, 4.11). On a hit that field is `REFUSED` (`plain_state` 3): no byte of it is stored or pushed, its tail part is 0 bytes, and the operator line names the service host, the field and the secret's name, never a value. The outcome stays `ANSWERED` and the other fields stand, as `cred_capture` does for a secret of the same answer (X1): a refusal costs a diagnostic text, never a secret (X3). Bodies without capture rules (inline or blob) keep the whole-value search above; the shared-run rule applies to the plain fields, the only part of an answer with capture rules that is returned. Cost at the caps: 256 symbols × 4,096 bytes = 1,048,576 comparisons per field and secret, × 4 fields × at most 32 secrets for one host = 134,217,728 per answer, a fraction of a second in the driver's own turn (ruling Z2). What bounds the secrets of one host: the credentials file holds at most 48 keys (`CREDFILE_KEYS`, `SECRETS_KEYS`) and every secret sent to a host needs its own `<NAME>_HOSTS` line, which is a key too, so at most 24 configured secrets can name a host, fewer with the local `ACCESS_*` keys and the configuration values the file also holds; the captured values have 8 slots (`SECRETS_TAKEN`) for all hosts together. So one host has at most 24 + 8 = 32. The club's hosts hold 2 to 5 each (viva 4 configured and its token, icash 4 and its session, d1 4), a few million comparisons per answer. Tests in T550: `a_field_sharing_a_run_with_a_configured_secret_is_refused` and `a_field_sharing_a_run_with_a_captured_secret_is_refused` (each class at its minimum and one below), `a_refused_field_leaves_the_others_and_the_outcome`, `a_number_field_equal_to_a_short_secret_is_refused` |
-| Short secrets | Decided: a configured secret shorter than the echo minimum is accepted, not refused. Today's club has two, `ICASH_WAREHOUSE` and `ICASH_USER`, short numbers that any answer listing amounts or identifiers can contain by chance, so searching for them would refuse ordinary answers, and refusing to load them would stop the club. The risk, stated: an answer that echoes such a value verbatim is not caught. What stays searched: every span `cred_fill` reports that is at least the minimum long, so the icash signature, a Basic credential or a body run built from the short value is still caught; and a plain field equal to a captured value is still refused (4.11). `secrets_load` names each such key on the operator line at start (4.4). A real key shorter than 8 bytes is a configuration the operator sees on that line. Tests: `lib/drv/secrets` `short_secret_loads_and_is_named` (the line holds the key's name and none of its bytes); `lib/drv/https` `short_secret_is_not_searched_its_forms_are` (an answer echoing a 4-digit warehouse number is pushed; one echoing the signature built from it is `BAD_ANSWER`) |
-| Answer | With capture rules (J2): run `cred_capture` on the body. Every secret rule met: store each value with `secrets_take` under the request's host and set `captured` to their number; any not met: store nothing, `captured` 0, and print the capture result code on the operator line. In both cases push `ANSWERED` with the status, `Retry-After` and the plain fields (`plain_count`, `plain_state`, `plain_number`, the texts as tail parts) and no body: everything else in the body is dropped. A body that is not one JSON object is `ANSWERED` with `captured` 0 and every plain field absent. Without capture rules: a body up to `HTTPS_INLINE_MAX` (65,400, the tail of `outcall.answered`) inline; larger up to `answer_max` (at most 1 MiB), or any size when `to_blob` is set, through `blobs_put` (which pushes `io.blob_stored` first) with `in_blob`; larger is `TOO_LARGE`. Zero `answer` |
+| `turn` | Retry a held input first. Then the oldest request. Wall now at or past `start_by_us`, or the wall clock unsynced: `TIMEOUT`, `exchanged` 0, no exchange (J3). Fill the path, authorization and body templates with `cred_fill_forms` (4.11) with secrets bound to the request's host, each into its own region of `work` with its own limit: the path `CRED_PATH_MAX` (2,048) in 4,096 bytes, the authorization `CRED_AUTHORIZATION_MAX` (8,192) in 16,384, the body `CRED_BODY_MAX` (16,384) in 32,768 (twice the limit: the output and the fill's work area, 4.11), 53,248 in all. The lookup returns `secrets_for_host` or `secrets_taken` for the request's host, a view into the store. Any fill failure is `NO_SECRET` with no exchange (J13; "Fill failures" below). Then build the echo check's index from the values held for the host and the forms the fills marked ("Echo check"). One exchange with the deadline `min(deadline_us, now + budget)` mapped to the monotonic clock (budget 0 is 10,000 ms, above 15,000 is 15,000). Zero `work` (the filled request) after the exchange; then the echo check and "Answer". `cred_index_wipe` ends every turn that built the index, whatever its path |
+| Echo check (rulings AB1 to AB4) | No byte of a secret the driver holds for the request's host, nor of a form it sent built from one, may reach an event or a blob. It replaces the whole-value search and the per-field shared-run check (X2) of earlier passes. **What is searched**: everything of the answer the driver would store. Without capture rules, the whole body, inline or bound for a blob, before `blobs_put`. With capture rules (the body itself is dropped), after `cred_capture` and before any `secrets_take`: every plain text it would return (`GIVEN` or `CUT`, as `plain_text` holds it, escapes as written) and the decimal literal of every `GIVEN` number (written on the stack and wiped). Nothing else of an answer is stored: `status` and `Retry-After` are numbers of at most 10 decimal digits, below the 12-digit minimum; captured values go to the store; the driver writes no text of its own into the event. **Searched for**: every value `secrets_for_host_at(store, host, p)` gives for `p` from 0 until it is empty (T547b: the configured secrets whose host line names the host, then the values captured from it), raw; and every span of the three filled outputs that `cred_fill_forms` marked as a secret form (4.11, AB2). **The rule**: the stored bytes share with one of them a run at least the minimum of the run's own class (12 decimal digits, 10 hex digits, 8 otherwise; X3), with `A` to `F` folded to `a` to `f` on both sides, in the bytes as stored and in their unescaped text (AB3). At these lengths a run of its alphabet matches by chance in a 1 MiB answer with a probability of about 10^-6 or less (2^20 / 95^8, 16^10, 10^12); a shorter one would (a 4-digit warehouse number inside any list of amounts). **How**: `cred_index` (4.11, T538h), built once per exchange after the fills (`cred_index_add` for each value and form, then `cred_index_seal`), searched with `cred_index_finds` for each stored text, wiped with `cred_index_wipe` before the turn ends |
+| Index and bound | The index is the set of the windows of the held values and forms that a qualifying run must hold: an 8-byte window with a byte that is not a hex digit, a 10-byte window of hex digits with one of `a` to `f`, a 12-byte window of decimal digits. A shared run reaches the minimum of its own class exactly when it holds one of them: with a byte that is not a hex digit, the 8-window around that byte (the run has at least 8 bytes); else with a letter, the 10-window around the letter (a run of hex digits counts from 10); else it is all decimal and at least 12 long. So a lookup of every window of the stored text misses nothing and catches nothing shorter, and a value below its own minimum adds no window, as `cred_text_shares` skips it. Each window is its own key (the 8 folded bytes as a `uint64_t`, or the 40 bits of 10 hex digits or the value of 12 decimal digits with a tag bit), so a key found needs no second comparison. **Size**: a byte starts at most one window, so 32 values of 4,096 bytes give at most 131,072 windows, and the marked forms at most 26,624 (they are disjoint inside the three outputs of at most 2,048 + 8,192 + 16,384 bytes): 157,696, under `CRED_INDEX_WINDOWS` (163,840). The index is 1,310,736 bytes in the driver's object (`https.index`), static like `answer`; an index that would overflow fails closed (every search finds). **Work**: the build reads at most 157,696 bytes and heapsorts each region in place, below 6 million key comparisons and no allocation; the search does at each byte of a stored text at most one lookup in each of its two streams, a binary search of at most 18 key comparisons, so at most 36 per byte: for the largest body or blob (`HTTPS_BODY_MAX`, 1,048,576 bytes) at most 37,748,736, for the plain fields of one answer (at most 4 × 256 + 4 × 20 bytes) at most 39,744. The club's hosts hold 2 to 5 values of at most a few thousand bytes, so a few thousand windows and 12 comparisons a lookup. **Why per exchange and not kept per host**: every `secrets_take` and `secrets_forget` changes the store under it, and a stale index would miss a value captured since; a build costs less than the search of one large body; and windows of a secret then live only inside one turn. **What bounds the values of one host** (ruling Z2): the credentials file holds at most 48 keys (`CREDFILE_KEYS`, `SECRETS_KEYS`) and every secret sent to a host needs its own `<NAME>_HOSTS` line, which is a key too, so at most 24 configured secrets name a host; the captured values have 8 slots (`SECRETS_TAKEN`) for all hosts together: at most 32 |
+| Unescaped text (AB3) | `cred_index_finds` reads a text in two streams in one call, without a copy: the bytes as stored, and their unescaped text, produced on the fly by a decoder that replaces every JSON escape wherever it stands (`\"`, `\\`, `\/`, `\b`, `\f`, `\n`, `\r`, `\t`, `\uXXXX` as UTF-8, a high and a low surrogate as one 4-byte sequence) and keeps every other byte, a malformed escape included, as it is. Its state is the last 12 bytes of the stream and at most 12 bytes of look-ahead, wiped before it returns. It is lexical, not a parse: it needs no valid JSON, so a body that is not JSON, or JSON broken half-way, is searched whole in both forms. `jpull` is not used: a walk stops at the first syntax error, after which the stored bytes could still hide an escaped echo, and it needs string scratch. A text without a backslash is read once. Cost: the unescaped stream is never longer than the text, so at most twice the work of the stored bytes. Hex case: both streams and every key fold `A` to `F` to `a` to `f` before a window is formed; in a run with a byte that is not a hex digit this also compares those six letters without regard to case, stricter than AB3 asks: a near copy of a secret that differs from it only in their case is refused, which costs the call, never a secret |
+| On a hit (AB4) | Nothing of the answer is stored: no `blobs_put` (so no blob file and no `io.blob_stored`), no `secrets_take` (also of values `cred_capture` met in the same answer), and `answer` is zeroed. The driver pushes `outcall.answered` with `outcome` `HTTPS_BAD_ANSWER`, `exchanged` 1, the HTTP `status`, `retry_after_s` 0, `body_bytes` 0, `in_blob` 0, `captured` 0, `plain_count` 0 and no tail: the fact, and lengths of 0. The answer's length is not in the event, since `outcall.answered` has no field for a length that is not a part (section 13 asks whether it should be); it is on the operator line, `https: <host>: answer refused (<n> bytes): it shares a run with a secret held for the host`, which names the service host and never a byte, a secret's name or which value matched (the index does not know). `outcall.queue` maps `BAD_ANSWER` to `OUTCALL_OUTCOME_BAD_ANSWER` (3.8), and the sync module's handler answers the asker as for today's unreadable answer (`port.md` 4.7), with no byte of the outside answer. The driver has no other cause for `HTTPS_BAD_ANSWER` |
+| What stays open | Stated (AB, X1, X3). A secret shorter than its class minimum ("Short secrets"). A secret returned in pieces each shorter than the minimum, in one text, over several fields or over several answers. A secret the service itself transformed in a way the driver did not send (its base64, its percent or hex form, any other encoding): only JSON escapes and the case of hex letters are undone. A held secret that shares a public part with other values (a format's fixed header, a common prefix) refuses an answer that carries that part of another value: it costs the call, never a secret. Section 11.8 tells the port design |
+| Short secrets | Decided: a configured secret shorter than its echo minimum is accepted, not refused. Today's club has two, `ICASH_WAREHOUSE` and `ICASH_USER`, short numbers that any answer listing amounts or identifiers can contain by chance, so searching for them would refuse ordinary answers, and refusing to load them would stop the club. The risk, stated: an answer that echoes such a value verbatim is stored. What stays searched: a form `cred_fill_forms` marks that holds the short value and reaches the minimum (the base64 of a group holding it); the icash signature built from it is a MAC, not a secret form (AB2), and is not searched; a plain field equal to a secret of the same answer is still refused by `cred_capture` (4.11). `secrets_load` names each such key on the operator line at start (4.4). A real key shorter than 8 bytes is a configuration the operator sees on that line. Tests: `lib/drv/secrets` `short_secret_loads_and_is_named` (merged: the line holds the key's name and none of its bytes); `lib/drv/https` `short_secret_is_not_searched_its_encoded_form_is` (an answer echoing a 4-digit warehouse number is pushed; one echoing 8 symbols of the base64 form of a group holding it stores nothing) |
+| Answer | With capture rules (J2): run `cred_capture` on the body, then the echo check on the plain fields it returns; a hit ends the answer as "On a hit" says. Every secret rule met: store each value with `secrets_take` under the request's host and set `captured` to their number; any not met: store nothing, `captured` 0, and print the capture result code on the operator line. In both cases push `ANSWERED` with the status, `Retry-After` and the plain fields (`plain_count`, `plain_state`, `plain_number`, the texts as tail parts) and no body: everything else in the body is dropped. A body that is not one JSON object is `ANSWERED` with `captured` 0 and every plain field absent. Without capture rules: the echo check on the whole body first; then a body up to `HTTPS_INLINE_MAX` (65,400, the tail of `outcall.answered`) inline; larger up to `answer_max` (at most 1 MiB), or any size when `to_blob` is set, through `blobs_put` (which pushes `io.blob_stored` first) with `in_blob`; larger is `TOO_LARGE`. Zero `answer` |
 | Fill failures | Every `cred_fill` failure (`CRED_NO_SECRET`, `CRED_MALFORMED` from a hex digit or UTF-8 check of a looked-up value or of the template, `CRED_TOO_LONG` of a value, an intermediate or the output) is the one outcome `NO_SECRET` in the event (`NOT_CONFIGURED` for the codec): a result code written into an event would tell a property of a secret (its length, that it is not hex). The precise code goes only to the operator line with the service host, the output (path, authorization or body) and the secret's name, never a value |
 | Retry-After | Passed as received; `outcall.queue` caps it at 3,600 s |
 | Transport | Production wraps `httpsx_exchange` as `clubd/src/main.c` does; it follows no redirect and returns no header but `Retry-After` |
@@ -2434,6 +2437,84 @@ drv https_driver(https *https_driver);
 ### 4.4 `lib/drv/blobs/blobs.h` and `lib/drv/secrets/secrets.h`
 
 ```c
+#ifndef LIB_DRV_BLOBS_BLOBS_H
+#define LIB_DRV_BLOBS_BLOBS_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#include "lib/base/ports/ports.h"
+#include "lib/drv/loop/drvport.h"
+#include "lib/mod/io/catalog/io_catalog.h"
+
+enum {
+    BLOBS_BYTES_MAX = 1048576,
+    BLOBS_STREAMS = 8,
+    BLOBS_PARTS_MAX = 1024,
+    BLOBS_KINDS = 16,
+    BLOBS_WINDOWS = 2,
+    BLOBS_ANSWERS = 16,
+    BLOBS_LISTING = 16,
+    BLOBS_CHUNK_BYTES = 4096,
+    BLOBS_FILE_MODE = 0600
+};
+
+typedef struct {
+    uint16_t system;
+    uint16_t part_kind;
+    uint16_t close_kind;
+    uint16_t stored_kind;
+} blobs_kinds;
+
+typedef struct {
+    uint32_t next;
+    uint32_t reserved;
+    _Alignas(16) unsigned char content[BLOBS_WINDOWS][BLOBS_BYTES_MAX];
+} blobs_windows;
+
+typedef struct {
+    evhost *host;
+    ports_kfs_t files;
+    const blobs_kinds *kinds;
+    blobs_windows *windows;
+    uint64_t keep_free_bytes;
+    uint16_t kind_count;
+    uint16_t reserved[3];
+} blobs_config;
+
+typedef struct {
+    uint64_t stream;
+    uint64_t received;
+    uint32_t parts;
+    uint16_t system;
+    uint8_t row;
+    uint8_t state;
+} blobs_stream;
+
+typedef struct {
+    io_blob_stored record;
+    uint16_t system;
+    uint16_t kind;
+    uint32_t reserved;
+} blobs_pending;
+
+typedef struct {
+    blobs_config config;
+    blobs_kinds kinds[BLOBS_KINDS];
+    blobs_stream streams[BLOBS_STREAMS];
+    blobs_pending pending[BLOBS_ANSWERS];
+    drv_inlet inlet;
+    _Alignas(8) unsigned char held[IO_BLOB_STORED_BYTES];
+    uint32_t pending_first;
+    uint32_t pending_count;
+    bool ready;
+    bool low_space;
+    uint8_t reserved[6];
+    ports_kfs_dirent_t listing[BLOBS_LISTING];
+    unsigned char chunk[BLOBS_CHUNK_BYTES];
+    _Alignas(16) unsigned char work[BLOBS_BYTES_MAX];
+} blobs;
+
 typedef struct {
     uint16_t system;
     uint8_t source;
@@ -2447,6 +2528,8 @@ bool blobs_init(blobs *store, const blobs_config *config);
 drv blobs_driver(blobs *store);
 bool blobs_put(blobs *store, const blobs_put_request *put, unsigned char *hash);
 const unsigned char *blobs_window(const blobs *store, const unsigned char *hash, uint32_t *bytes);
+
+#endif
 ```
 
 ```c
@@ -2471,6 +2554,7 @@ core_str_t secrets_local(const secrets *store, core_str_t name);
 core_str_t secrets_for_host(const secrets *store, core_str_t name, core_str_t host);
 secrets_rc secrets_take(secrets *store, core_str_t name, core_str_t host, core_str_t value);
 core_str_t secrets_taken(const secrets *store, core_str_t name, core_str_t host);
+core_str_t secrets_for_host_at(const secrets *store, core_str_t host, uint16_t position);
 void secrets_forget(secrets *store);
 
 typedef struct {
@@ -2500,9 +2584,57 @@ _Static_assert(SECRETS_VALUE_MAX <= UINT16_MAX && CREDFILE_HOST_MAX <= UINT16_MA
 
 | Rule | Detail |
 |---|---|
-| Blob files | One file per blob in `<dir>/blobs`, named by the 64 hex digits of its hash, written with `replace` (mode 0600). Parts go to `part-<system as 4 hex>-<stream as 16 hex>` with `append_sync` (m8); `io.blob_close` hashes, replaces into the final name and removes the part file; at start every part file is removed. A blob that exists is never rewritten. `blobs_window` is the `evhost_blob_fn` the root installs with `evhost_set_blobs` before the open, and passes as `evreplay_config.blobs` to a verification replay |
+| Blob files | One file per blob in `<dir>/blobs`, named by the 64 hex digits of its hash, written with `replace` (mode 0600). Parts go to `part-<system as 4 hex>-<stream as 16 hex>` with `append_sync` (m8); `io.blob_close` hashes, replaces into the final name and removes the part file; at start every part file is removed. A blob that exists is never rewritten. `blobs_window` is the `evhost_blob_fn` the root installs with `evhost_set_blobs` before the open, and passes as `evreplay_config.blobs` to a verification replay (T548b, item 1 below). The driver's README is the full contract: the store path, the read rule, limits, start, "again", low space, a failing disk |
 | Retention (ruling R) | A blob file is never removed while the event file holds a record that names its hash: replay must see the same window. Phase 2 removes no blob at all; a later removal must first prove no stored record names the hash |
 | Parts delivered `again` | Ignored (M2; their staging file was removed at start), and nothing is pushed: no `io.blob_stored`. The owner ended its wait when it handled `rt.started` ("not stored", V2, 3.2) and may write the stream again |
+| Windows | A window stays valid until two further `blobs_window` calls (`BLOBS_WINDOWS` 2, used in turn), so a handler may hold two at once and no more (item 6 below) |
+
+#### T548b: the blob driver's contract, decided
+
+The implementer of T548 built 4.4 and reported six defects in its contract. Each is decided here; T548b (section 10)
+builds the driver's part, T530c the catalog's (3.2), and the runtime designer the engine's (item 6). The `blobs.h` block
+that opens 4.4 is the merged header until T548b merges. The changes, in place in `blobs.h`:
+
+```c
+enum { BLOBS_STREAM_IDLE_MS = 120000 };
+
+typedef struct {
+    uint64_t stream;
+    uint64_t received;
+    uint32_t parts;
+    uint32_t idle_ms;
+    uint16_t system;
+    uint8_t row;
+    uint8_t state;
+    uint32_t reserved;
+} blobs_stream;
+
+typedef struct {
+    uint16_t system;
+    uint16_t kind;
+    uint8_t source;
+    uint8_t reserved[3];
+    uint64_t stream;
+    const unsigned char *bytes;
+    uint64_t len;
+} blobs_put_request;
+
+const unsigned char *blobs_window(void *context, const unsigned char *hash, uint32_t *bytes);
+```
+
+| Item | Decision | Tests (T548b unless named) |
+|---|---|---|
+| 1. `blobs_window` and `evhost_blob_fn` | Made to match: `blobs_window` takes `void *context`, a `blobs *`, so it is the `evhost_blob_fn` itself; the root passes `blobs_window` and the store to `evhost_set_blobs` and as `evreplay_config.blobs` (4.12), with no adapter in the root or in a verification replay. The function only reads; the windows stay in `blobs_config.windows` | `the_window_is_installed_without_an_adapter` (the fixture's `window_thunk` goes) |
+| 2. Who asked for a put | The asker is the subsystem whose `io.blob_stored` kind the put names: `kind` is that kind in `system`, and it must be the `stored_kind` of one of the driver's rows for that system, else the put is false. The HTTPS driver passes the `stored_kind` of the `https_kinds` row of the `outcall.request` it answers (4.3), so the answer goes into the subsystem that asked, not into the system's first row | `a_put_answers_the_subsystem_that_asked`, `a_put_with_a_kind_of_no_row_is_refused` |
+| 3. No hash in `io.blob_close` | Confirmed: the owner learns the hash only from `io.blob_stored`. A store is content-addressed, so wrong bytes can never sit under a name another stream expects. An owner that knows the hash it expects (it computed it, or it stores again after `rt.started` a blob an earlier answer named, V2) compares it with the answer's `hash`: equal is stored; different means its own bytes differ, and it treats the stream as not stored and counts it | the owner's task: `a_stored_hash_unlike_the_expected_is_not_stored` |
+| 4. A failed store | Answered at once: `io.blob_stored` with `outcome` above 0 (T530c, 3.2) for every failure the driver knows (disk, limit, a refused part or close, an expired stream), pushed like any answer; silence stays only for what the driver cannot tie to an open stream (a part or close of a key not open, "again"). It costs no guarantee: the answer stays best effort, and the owner's deadline and `rt.started` rule stay for a lost one; the owner just stops waiting 60 s sooner. A put that fails stays `false` to its caller, which answers its own record (`HTTPS_NO_ROOM`, `TOO_LARGE`) | `each_known_failure_is_answered_at_once` (disk, size, parts, streams, a bad field, expiry), `a_part_of_a_key_not_open_is_answered_by_nothing` |
+| 5. A stream never closed | A deadline in the driver: each open stream counts the `away_ms` of the driver's turns since its last part (`idle_ms`); at `BLOBS_STREAM_IDLE_MS` (120,000, twice the owner's 60 s wait, so no stream its owner still waits on is ended) the driver ends it: the staging file is removed, the slot freed, `EXPIRED` answered. A per-owner limit is not taken: it would still let one owner hold its share forever. A stream in writing across a low-space stall of two minutes is ended too; its owner writes it again | `a_stream_left_open_ends_after_120_s_and_its_slot_serves_another`, `a_stream_with_a_part_every_100_s_stays_open` |
+| 6. Windows | `runtime.md` 3.8 "Blobs" and 3.10 (`evhost_set_blobs`) set no limit and no lifetime for a window: `window_bytes` and `spare_window` are the event file's link windows, not blob windows. So a handler that asks for a third blob reads, through the first window, the third blob's bytes: a defect, on the runtime's side, since only the step engine knows where a handler call begins and ends. Text for the runtime designer (task T517c, `lib/rt/evstep`, if the number is free): "A handler call gets at most `EVSTEP_BLOB_WINDOWS` (2) blob windows. The engine counts the requests it passes to the blob function in one handler call and answers every request past the second `NULL` and 0, as for a hash not named in the event; a window is valid until the handler returns. A blob function installed with `evhost_set_blobs` keeps two windows valid at once. Replay counts the same way, so it reads the same bytes. Test: `a_third_blob_window_in_one_handler_call_is_refused`." Until T517c merges, the module rule of section 1 says it: a handler holds at most two windows. T548b adds `_Static_assert(BLOBS_WINDOWS >= EVSTEP_BLOB_WINDOWS, ...)` | `a_handler_reads_two_windows_and_both_stay_right`; through the host after T517c: `a_third_window_reads_nothing_not_wrong_bytes` |
+
+The secrets holder:
+
+| Rule | Detail |
+|---|---|
 | `secrets_load` | Today's file format, limits and refusal texts through `lib/fmt/credfile` (T536, merged). Its header (`credfile.h`: `CREDFILE_BYTES` 16,384, `CREDFILE_KEYS` 48, `CREDFILE_KEY_MAX` 64, `CREDFILE_VALUE_MAX` 4,096, `CREDFILE_HOSTS` 4, `CREDFILE_HOST_MAX` 253; `credfile_parse`, `credfile_value`, `credfile_hosts_of`, `credfile_forget`, `credfile_put_unreadable`, `credfile_put_too_large`) and its README's "File format", "Refusal texts" and "Host lines" are the contract: a key ending in `_HOSTS` is always a host line binding the secret named by the rest; 1 to 4 hosts split at `,`, each `keyset_issuer_host`'s rule (lower case, no port, scheme or trailing dot), none twice; the binding is checked after the whole file, so a host line may come before its secret, and one whose secret is missing refuses the file; a secret with no host line has no hosts. `SECRETS_KEYS`, `SECRETS_NAME_MAX`, `SECRETS_VALUE_MAX` and `SECRETS_HOSTS` equal the `CREDFILE_*` values, by `_Static_assert`; the driver reads the file, calls `credfile_parse`, keeps the bytes, and in `secrets_forget` wipes them itself and zeroes the index with `credfile_forget` (the library copies no value and wipes nothing of the caller's). A bound value shorter than the echo check's minimum (4.3: 8 bytes, 10 hex digits, 12 decimal digits) is loaded, not refused: the root prints one operator line per such key at start, `<program>: the secret <NAME> is shorter than the echo check's minimum; answers are not searched for it`, with the name and never the value ("Short secrets" in 4.3) |
 | `secrets_local` | Values the host uses itself and never sends (`ACCESS_*`): only names without a `_HOSTS` line |
 | `secrets_for_host` | The value only when `host` equals one of its bound hosts (exact, ASCII case ignored), else empty |
@@ -2525,20 +2657,15 @@ What the library cannot enforce is a rule of its two callers, each with the test
 | Rule | Who | Test |
 |---|---|---|
 | The HTTPS driver asks with the host it connects to: the lookup's host is the request's `host` part, the same bytes the transport connects to, sends as the TLS server name and writes as `Host`; no template writes a header, and the transport follows no redirect | `lib/drv/https` (T550) | `another_host_cannot_obtain_a_secret`: an answer `302` to another host makes no second exchange and the lookup log names only the request's host; a template naming a secret bound to another host is `NO_SECRET` with no exchange; the `Host` header and the server name are the request's host whatever the templates hold |
-| No copy of a secret outside its span: the lookup returns views into the store; the fill writes only into the regions of `work`, zeroed after the echo check; no view is kept across a `secrets_take`, `secrets_load` or `secrets_forget` (the lookup's record of views is dropped before "Answer" takes anything) | `lib/drv/https` (T550) | `no_secret_byte_outside_the_store_after_a_turn`: after a fill failure, an exchange, an echo hit and a capture, a scan of the driver's object, queue, `work` and `answer`, and a stack probe by the rule of section 8, finds no run of 8 bytes of any configured or captured value; `a_view_is_not_used_after_a_take` |
+| No copy of a secret outside its span: the lookup returns views into the store; the fill writes only into the regions of `work`, zeroed after the exchange; the echo check's index holds windows of the held values and forms from its build to the end of the turn and is wiped on every path (`cred_index_wipe`); no view is kept across a `secrets_take`, `secrets_load` or `secrets_forget` (the index is built from views before the exchange, and "Answer" takes nothing before the check) | `lib/drv/https` (T550) | `no_secret_byte_outside_the_store_after_a_turn`: after a fill failure, an exchange, an echo hit and a capture, a scan of the driver's object (its `index` included), queue, `work` and `answer`, and a stack probe by the rule of section 8, finds no run of 8 bytes of any configured or captured value; `a_view_is_not_used_after_a_take` |
 | `secrets_forget` at every exit once the store is loaded | `lib/drv/root` (T551, 7.2 step 2) | `the_store_is_zero_at_every_exit`: after a signal, a host failure (exit 3), each start failure after the load (exit 1) and a low-space wait ended by a signal, every byte of the store is zero at the exit hook |
 
-T547b adds one declaration to `secrets.h`, after `secrets_taken` (additive), for the echo rule of ruling X2:
-
-```c
-core_str_t secrets_for_host_at(const secrets *store, core_str_t host, uint16_t position);
-```
-
-It answers the value of the `position`-th secret given to `host`, counting first the configured secrets whose host
-line names it (exact, ASCII case ignored, as `secrets_for_host`), in file order, then the values taken for it, in slot
-order; `{NULL, 0}` past the last, for a NULL store or an empty host. A view, with the same lifetime as the others.
-Tests: `every_secret_for_a_host_is_listed_once_and_no_other` (secrets bound to two hosts, a local `ACCESS_*` key never
-listed, taken values after configured ones), `positions_past_the_end_are_empty`, `a_take_or_a_load_changes_the_list`.
+`secrets_for_host_at` (T547b, merged; in the block above) gives the `position`-th secret held for `host`: first the
+configured secrets whose host line names it, in the file order of their own lines, then the values taken from it, in
+slot order; `{NULL, 0}` at the count and past it, for a NULL store and for an empty or NULL host. A view, with the
+same lifetime as the others. The echo check walks it to build its index (4.3). Tests (merged):
+`every_secret_for_a_host_is_listed_once_and_no_other`, `positions_past_the_end_are_empty`,
+`a_take_or_a_load_changes_the_list`.
 
 ### 4.5 `lib/edge/access/access.h`
 
@@ -3646,6 +3773,7 @@ typedef struct {
 cred_rc cred_check(core_str_t template_bytes);
 cred_rc cred_fill(core_str_t template_bytes, const cred_source *source, cred_filled *filled);
 cred_rc cred_capture(core_str_t rules, core_str_t body, cred_captured *captured);
+bool cred_text_shares(core_str_t text, core_str_t secret);
 void cred_put_literal(cred_writer *writer, core_str_t literal);
 void cred_put_name(cred_writer *writer, uint8_t kind, core_str_t name);
 void cred_put_plain(cred_writer *writer, uint8_t kind, uint32_t most, core_str_t name);
@@ -3670,33 +3798,90 @@ and its `reserved` is 2 bytes; `cred_writer`'s `open` holds `uint32_t` offsets a
 | Limits | Each output has its own limit, which the caller passes as `filled->most`: the path `CRED_PATH_MAX`, the authorization value `CRED_AUTHORIZATION_MAX`, the body `CRED_BODY_MAX` (the table below gives where each number comes from). Within one fill, every literal, every intermediate result and the value are at most `most`; every looked-up value and every captured secret is at most `CRED_VALUE_MAX`. Above any of them is `CRED_TOO_LONG` |
 | Where | The path, the authorization value and the body of `outcall.request` are templates; a template of one `LITERAL` is a plain value. The capture rules are a run of `TAKEN` (secret) and `PLAIN_*` (plain) segments |
 | `cred_fill` | Runs only in the HTTPS driver (4.3). The caller sets `filled->out` (an output buffer of twice `most`) and `most`; `cred_fill` runs `cred_check`, then asks the lookup for names in template order and stops at the first one missing (`CRED_NO_SECRET`). It appends the value to `out` after its current content; the free capacity of `out` is the work area (operands laid end to end, each operation replacing its operands with its result), and a shortage is `CRED_TOO_LONG`. On every return every byte of `out`'s storage after its content is zero, and on failure the content is the earlier content alone. Looked-up values are read where the lookup points; no copy of a secret or an intermediate stays in the module's stack beyond the one to three bytes an encoder is turning into symbols, which it zeroes before it returns |
-| Spans | On success `filled` lists the spans of the value that carry secret material: for each `SECRET` or `TAKEN` leaf and each operation with a `SECRET` or `TAKEN` leaf beneath it, whose every enclosing operation is a `GROUP` or that sits in the top-level run (so its bytes lie unchanged and contiguous in the value; a `GROUP` under an encoder is not a span, its encoder's result is), its offset from the start of the value (`span_start`) and its length (`span_bytes`); `spans` counts them (at most 32). The driver's echo check (4.3) searches the answer for each span and for each raw looked-up value. On failure `spans` is 0 |
+| Spans | On success `filled` lists the spans of the value that carry secret material: for each `SECRET` or `TAKEN` leaf and each operation with a `SECRET` or `TAKEN` leaf beneath it, whose every enclosing operation is a `GROUP` or that sits in the top-level run (so its bytes lie unchanged and contiguous in the value; a `GROUP` under an encoder is not a span, its encoder's result is), its offset from the start of the value (`span_start`) and its length (`span_bytes`); `spans` counts them (at most 32). The driver's echo check (4.3) indexes the spans `cred_fill_forms` marks as secret forms (below). On failure `spans` is 0 |
 | `cred_capture` | The rules are 0 to 4 `TAKEN` segments (secret fields) and 0 to 4 `PLAIN_NUMBER` or `PLAIN_TEXT` segments (plain fields), at least one rule, every name used once: a field is secret or plain, never both (`CRED_MALFORMED` otherwise). A name is the field's path: a key of the top-level object, or `<key>.<key>`, a key of the object that is the value of a top-level key (icash's `data.session_id`); keys holding `.` cannot be named. The body must be exactly one JSON object (strict UTF-8, nested at most 64 deep, nothing after it), read with `jpull` and no string scratch, so no byte of it is copied; else `CRED_MALFORMED` and nothing is captured. A secret field is met when its path names a key exactly once, written without escapes, whose value is a string of 1 to 4,096 bytes of 0x21 to 0x7E with no backslash; a key that decodes to the name through `\u00XX` escapes fails it. The result is `CRED_OK` only when every secret field is met; then `names[i]` and `values[i]` point into the rules and the body, in rule order, and `count` is their number; else (`CRED_NOT_FOUND`, `CRED_TWICE`, `CRED_MALFORMED`, `CRED_TOO_LONG`) `count` is 0 and every secret pointer is zero (J2) |
 | Plain fields | Read whenever the body is one JSON object, whether or not the secret fields were met, in rule order into `plain_names`, `plain_state`, `plain_number` and `plain_text`; `plain_count` is the number of plain rules. `PLAIN_NUMBER` (`most` the largest value): a JSON number or string whose text is 1 to 20 ASCII digits and fits 64 bits (today's `viva_digits_u64` rule), at most `most`: `GIVEN` with `plain_number`. `PLAIN_TEXT` (`most` 1 to 256): a JSON string, as the bytes between its quotes with escapes as written, or a JSON number, as its literal: `GIVEN`, or `CUT` when longer than `most`, cut to `most` bytes and then back so that no UTF-8 sequence and no `\` escape is split; the codec decodes it with today's reader rules. `ABSENT`: no such key. `REFUSED`: a repeated key (or parent), a key written with an escape, another JSON type, a number outside its rule, or a value matching a secret. A plain value matches a secret of the same answer (ruling X1, T538e, one rule in place of the two earlier checks) when, after decoding its escapes, the whole value or the returned (cut) text equals the secret, or the returned text shares with the secret any run of consecutive bytes at least the echo minimum of the run's own class: 12 for a run of decimal digits, 10 for a run of hex digits not all decimal, 8 for any other run (X3). Equality stays a check of its own, since it also covers a secret shorter than its minimum. The value is compared with every string or number seen on a secret path of the rules, also when that secret rule failed (twice, or with a space); every plain field is refused when a secret path appears more than twice, or when a value on a secret path is longer than `CRED_VALUE_MAX` (4,096), so the search stays bounded and nothing is compared against a truncated secret (X3). Cost at the caps: at most 4 × 8 × 256 × 4,096 = 33,554,432 symbol comparisons for one answer. A refused or absent field has no value. Nothing else of the body is returned |
 | What the checks leave | Stated and accepted (X1, X3). A secret shorter than the echo minimum: accepted, not searched (4.3 "Short secrets"); a plain value equal to it is still refused. A secret split over several fields in pieces each shorter than the minimum: returned, because no one field shares a run long enough. A text refused for a run that is not secret in itself (a date or a prefix the secret also holds): a lost diagnostic text, never a secret. Tests (merged): `cred_piece_test`, `cred_run_test` (each class at and below its minimum), the fuzz target's quadratic search |
-| Secrets held by the driver (X2, T538g) | `cred_capture` sees only the secrets of its answer. For configured secrets and values captured from earlier answers the HTTPS driver calls `cred_text_shares` (below) for each plain field and each secret it holds for the host (4.3 "Shared runs") |
+| Secrets held by the driver (X2, AB1; T538g, T538h) | `cred_capture` sees only the secrets of its answer. For configured secrets and values captured from earlier answers the HTTPS driver builds a `cred_index` (below, T538h) and searches every byte it would store (4.3 "Echo check"). `cred_text_shares` (T538g, merged) stays as the one-text form of the same rule and an oracle of T538h's tests; the driver no longer calls it |
 | Result codes | Never written into an event: the HTTPS driver maps every fill failure to `NO_SECRET` and every capture failure to `captured` 0, and prints the code on the operator line only (4.3) |
 
-T538g adds one declaration to `cred.h`, after `cred_capture` (additive; the 4.11 block stays the merged header until
-it merges):
+| Writer | A codec builds a template into its emit tail with a zeroed `cred_writer` whose `out` holds nothing but this template (the template starts at the buffer's first byte). `cred_put_literal`, `cred_put_name` (`SECRET` or `TAKEN`) and `cred_put_plain` (`PLAIN_NUMBER` or `PLAIN_TEXT`, with `most`) append a leaf; `cred_open(kind, bytes)` appends an operation header (`bytes` only for `TRUNCATE`) and records its offset in `open[depth]`; `cred_close` ends the innermost open operation and writes a `GROUP`'s operand count, which is 0 while it is open. `depth` is the number of open operations (0 to 8), `segments` the number written (0 to 32); `reserved` is zero. Every misuse (a bad name or kind, a literal above `CRED_BODY_MAX`, an operand too many, a close of an operation that lacks operands or of an empty group, a ninth open operation, a 33rd segment, a buffer that does not hold a template) sets `out`'s overflow flag and `depth` to 255; every later call does nothing. A template is finished when `out` has not overflowed and `depth` is 0; it then passes `cred_check`. Capture rules are written the same way |
+| Zeroing outside | `hmac_sha256` of `lib/fmt/hmac` leaves its padded key block on its stack, and `url_pct_encode` of `lib/fmt/pct` its last `%XX` triple; T538c makes both wipe (section 10). `cred_capture` zeroes its `jpull` state (which holds up to 4 decoded bytes of a skipped string) before it returns. `lib/io/rs256` only verifies with public keys and holds no secret; `lib/fmt/jutf8` copies nothing; mbedTLS's SHA-256 contexts are wiped by `mbedtls_sha256_free` |
 
-```c
-bool cred_text_shares(core_str_t text, core_str_t secret);
-```
-
-`text` is a plain value as `cred_captured.plain_text` holds it (the bytes between the quotes, escapes as written) or
+`cred_text_shares` (T538g, merged; in the block above): `text` is a plain value as `cred_captured.plain_text` holds it (the bytes between the quotes, escapes as written) or
 a decimal literal, at most `CRED_PLAIN_TEXT_MAX` (256) bytes; `secret` is a secret's raw bytes. True when the decoded
 text equals the secret, or shares with it a run at least the minimum of the run's class: the comparison
 `cred_capture` runs for a secret of the same answer (X1, X3), on the same internal search. True also, failing
 closed, for a text above 256 bytes, a secret above `CRED_VALUE_MAX`, or a NULL view with a length; false for an
 empty secret. It copies no byte and wipes its table of offsets before it returns; at most 1,048,576 symbol
-comparisons a call. Tests: `text_shares_a_run_at_each_class_minimum` and one byte below; `text_equal_to_a_short_secret_is_refused`;
-`an_escaped_text_is_decoded_before_comparing`; `fails_closed_past_its_caps`; `agrees_with_cred_capture` (for each
-fuzz input, the result equals `REFUSED` from `cred_capture` with the secret on a secret path of the same answer);
-the fuzz target `cred_text_shares_fuzz` against a plain quadratic search; a stack probe after a hit, by the rule of
-section 8.
-| Writer | A codec builds a template into its emit tail with a zeroed `cred_writer` whose `out` holds nothing but this template (the template starts at the buffer's first byte). `cred_put_literal`, `cred_put_name` (`SECRET` or `TAKEN`) and `cred_put_plain` (`PLAIN_NUMBER` or `PLAIN_TEXT`, with `most`) append a leaf; `cred_open(kind, bytes)` appends an operation header (`bytes` only for `TRUNCATE`) and records its offset in `open[depth]`; `cred_close` ends the innermost open operation and writes a `GROUP`'s operand count, which is 0 while it is open. `depth` is the number of open operations (0 to 8), `segments` the number written (0 to 32); `reserved` is zero. Every misuse (a bad name or kind, a literal above `CRED_BODY_MAX`, an operand too many, a close of an operation that lacks operands or of an empty group, a ninth open operation, a 33rd segment, a buffer that does not hold a template) sets `out`'s overflow flag and `depth` to 255; every later call does nothing. A template is finished when `out` has not overflowed and `depth` is 0; it then passes `cred_check`. Capture rules are written the same way |
-| Zeroing outside | `hmac_sha256` of `lib/fmt/hmac` leaves its padded key block on its stack, and `url_pct_encode` of `lib/fmt/pct` its last `%XX` triple; T538c makes both wipe (section 10). `cred_capture` zeroes its `jpull` state (which holds up to 4 decoded bytes of a skipped string) before it returns. `lib/io/rs256` only verifies with public keys and holds no secret; `lib/fmt/jutf8` copies nothing; mbedTLS's SHA-256 contexts are wiped by `mbedtls_sha256_free` |
+comparisons a call. Tests (merged): `text_shares_a_run_at_each_class_minimum`, `text_one_byte_below_each_class_minimum_shares_nothing`,
+`text_equal_to_a_short_secret_is_refused`, `an_escaped_text_is_decoded_before_comparing`, `fails_closed_past_its_caps`,
+`agrees_with_cred_capture`, `agrees_with_a_plain_quadratic_search`, the fuzz target `cred_text_shares_fuzz`, and the
+stack probes `a_hit_leaves_no_copy_on_the_stack` and `a_miss_leaves_no_copy_on_the_stack` with their control. Since
+rulings AB the HTTPS driver does not call it (4.3 "Echo check").
+
+**The index of rulings AB1 to AB3 (task T538h).** T538h adds to `cred.h`, after `cred_text_shares` (additive; the
+block above stays the merged header until it merges):
+
+```c
+enum { CRED_INDEX_WINDOWS = 163840 };
+
+typedef enum { CRED_INDEX_OPEN = 0, CRED_INDEX_SEALED, CRED_INDEX_FAILED } cred_index_state;
+
+typedef struct {
+    uint64_t windows[CRED_INDEX_WINDOWS];
+    uint32_t mixed;
+    uint32_t digits;
+    uint8_t state;
+    uint8_t reserved[7];
+} cred_index;
+
+cred_rc cred_fill_forms(core_str_t template_bytes, const cred_source *source, cred_filled *filled, uint32_t *forms);
+void cred_index_add(cred_index *table, core_str_t value);
+void cred_index_seal(cred_index *table);
+bool cred_index_finds(const cred_index *table, core_str_t text);
+void cred_index_wipe(cred_index *table);
+```
+
+It belongs in `lib/fmt/cred`, not in the driver's own code: it is the shared-run rule of X1 and X3 (the classes,
+their minimums, the skip of a value below its own minimum) on another structure, and that rule keeps one home,
+tested against the same oracle as `cred_text_shares`; it is pure (no I/O, clock or allocation), so it is fuzzed
+alone; and `cred_fill_forms` must see the template's operations, which only this library reads. The driver holds
+the memory and decides what to search.
+
+| Rule | Detail |
+|---|---|
+| `cred_fill_forms` | `cred_fill`, which also sets `*forms`: bit `i` is set when span `i` is a secret form, that is a `SECRET` or `TAKEN` leaf, or the result of an encoder (`BASE64`, `BASE64URL`, `HEX_DECODE`, `HEX_UPPER`, `JSON_STRING`, `PERCENT`) or of `TRUNCATE` with a `SECRET` or `TAKEN` leaf beneath it that no `HMAC_SHA256` encloses. Not a form: a `GROUP` span (each of its operands that carries a secret is a span of its own, and its literals would add windows of public text such as `Bearer ` and a token's first byte), and a span whose every secret leaf lies inside an `HMAC_SHA256` (ruling AB2: a MAC is not a secret form). The mask is set during the fill, so it numbers the spans exactly as `filled` does (an empty span is never recorded). `cred_fill` becomes this call with a mask of its own that it drops; its behaviour does not change. On failure `*forms` is 0 and `spans` is 0; a NULL `forms` is `CRED_MALFORMED` |
+| `cred_index_add`, `cred_index_seal` | A zeroed `cred_index` is empty and open (`CRED_INDEX_OPEN`). `cred_index_add` adds the windows of one value, with `A` to `F` folded to `a` to `f`: every 8-byte window holding a byte that is not a hex digit, as the 8 folded bytes read as a little-endian `uint64_t`, written from the front (`windows[mixed]`, then `mixed` grows); every 10-byte window of hex digits holding one of `a` to `f`, as bit 63 and the 40 bits of its digits, and every 12-byte window of decimal digits, as bit 62 and its value (below 10^12, so below 2^40), both written from the back (`windows[CRED_INDEX_WINDOWS - 1 - digits]`, then `digits` grows). A value shorter than 8 adds nothing. `cred_index_seal` sorts each region in place (heapsort: no allocation, at most about 2 n log2 n comparisons), drops repeated keys and sets `CRED_INDEX_SEALED`. An add to a sealed or failed index, a NULL view with a length, or a window past `mixed + digits == CRED_INDEX_WINDOWS` sets `CRED_INDEX_FAILED` |
+| `cred_index_finds` | True when `text` holds a window of the index in either stream: the bytes as stored, and their unescaped text (4.3 "Unescaped text"), both folded as the keys are. At each byte of a stream it looks up at most one window ending there (an 8-window with a byte that is not a hex digit; else a 10-window of hex digits with one of `a` to `f`; else a 12-window of decimal digits): a binary search of at most 18 comparisons in one region. True also, failing closed, when the index is not sealed or has failed, or `text` is a NULL view with a length; false for an empty text, and without reading it for a sealed index with no key. A text without a backslash is read once. Its stream state (the last 12 bytes and the look-ahead of an escape) is wiped before it returns; it copies nothing else |
+| `cred_index_wipe` | Zeroes every byte of the index through `cred_wipe`, so that it is empty and open again. The driver calls it at the end of every turn that built one |
+| Equal to the rule | A shared run reaches the minimum of its own class exactly when it holds a window of the three kinds (4.3 "Index and bound"), so `cred_index_finds` is true exactly when the folded, unescaped text shares with an added value a run that `cred_text_shares` would judge by its run rule; a value below its own class minimum adds no window, as that rule skips it. Equality with a whole short value is not judged: for the driver that is the "Short secrets" decision of 4.3, and `cred_capture` still judges it for a secret of the same answer |
+
+Tests (T538h): `index_finds_a_run_at_each_class_minimum` and `index_misses_one_byte_below` (8 bytes, 10 hex digits,
+12 decimal digits; then 7, 9 and 11); `index_judges_a_run_by_its_own_class` (a 9-hex-digit run of a mixed value and
+an 11-digit run are not found); `index_folds_hex_case` (an upper-case echo of a lower-case hex value, and the
+reverse); `index_finds_an_escaped_echo` (`A`, `\/`, `\"` and a surrogate pair inside a run, in JSON and in a body
+that is not JSON); `index_holds_at_most_one_window_per_byte`; `index_fails_closed` (unsealed, failed, full, an add
+after the seal); `index_wipe_leaves_zero`; `index_agrees_with_cred_text_shares` (texts of at most 256 bytes without
+a backslash or `A` to `F`, values at least their minimum); `fill_forms_marks_encoders_not_macs` (every template of the
+table below: the viva Basic value marks its `BASE64` span, the icash signature and the d1 manage token mark none,
+each icash `PERCENT` and each bearer's leaf is marked, no `GROUP` is); `fill_forms_agrees_with_fill` (output and
+spans equal to `cred_fill` on every input of the fill fuzz target); the fuzz target `cred_index_fuzz` against an
+independent quadratic search (its own plain unescape and fold, every pair of positions, the class rule on each common
+run); a stack probe after a search with a hit, by the rule of section 8. README: the index, its size and bounds.
+
+The forms the club's templates send (ruling AB2), from the table of templates below:
+
+| Template | Its spans | Added to the index as forms (beside every held value, raw) |
+|---|---|---|
+| viva Basic (token call and other calls) | the `GROUP` (`Basic ` and the base64), the `BASE64` | the base64 of `<id>:<secret>`, at most 344 symbols for two values of at most 128 bytes: the one club form unlike any raw value |
+| viva bearer | the `GROUP`, the `TAKEN access_token` leaf | the token, raw (also a held value) |
+| icash signature | the `HEX_UPPER` | none: a MAC |
+| icash body | each `PERCENT` (key, warehouse, user, session) and the signature | each `PERCENT` result, equal to the raw value when that holds only unreserved bytes; the warehouse and user numbers are below the minimum and add no window |
+| d1 bearer | the `GROUP`, the `SECRET D1_TOKEN` leaf | the token, raw (also a held value) |
+| d1 manage token | the `JSON_STRING` | none: a MAC |
+| the key fetch and every call without a secret in a template | none | none |
+
 
 Accepted from T538's README where this section was silent: capture rules written as `TAKEN` segments; "printable" is
 0x21 to 0x7E; `JSON_STRING` includes the quotes and escapes exactly as `json_w_string` of `lib/fmt/jw` (`"` and `\`
@@ -4245,7 +4430,7 @@ runtime demo's kiosk–tally routes. `demo_front` has no tool subsystem, so no o
    union, sizes) completed by the root: `drvloop_deliver` as the outlet's `deliver`, the wall clock, the
    `ports_random_t` for a new file's value, a fresh `rawfile_guard`, `refusal_limit` 8 (E3) and
    `reserve_bytes` = the drain bound `D` of section 7.3 (rulings O, Q6), and the blob window through `evhost_set_blobs`
-   before the open. The open delivers the last group "again" and
+   before the open (`blobs_window` and the store, with no adapter, after T548b). The open delivers the last group "again" and
    then `rt.started`. `EVHOST_POISONED` exits 1 with `<program>: the event file is poisoned; reboot or verify it,
    then run <program> unpoison`; the other open failures exit 1 with the result's name. Then every outlet kind of
    every system of the application, `rt.step_refused` excepted, must have a binding; one that has none exits 1
@@ -4295,18 +4480,26 @@ that count holds the input (D22). The numbers `port.md` cites for the club, and 
 | demo tally (system 2) | `clock.tick` | 2 | 4,096 | 524,288 | ticks; a routed envelope's cascade is 4 records of at most 65,552 |
 | demo Front (system 3) | as club Front | 4 | 131,072 | 1,048,576 | as club Front |
 
+After T514b (ruling AA2) the floor holds one saved cut, `cut = 48 + group_bytes + 40 + slack` (`runtime.md` 8.7),
+so `F = cut + (16 + 32,768 + 40 + 8,192) + Σ (step_bytes + 40 + 8,192)`: for the club `cut` is 8,396,888 and `F`
+24,199,472, `S` 32,596,312, `P` 95,510,872 (91.1 MiB); for the demo `cut` is 1,056,856 and `F` 2,696,456, `S`
+3,753,264, `P` 9,061,680 (8.6 MiB); `D` is unchanged. The merged code holds the figures without `cut` until T514b
+merges.
+
 The marks, by `runtime.md` 3.10 and 8.7 with block 4,096 (slack 8,192) and `group_bytes` the largest
 `step_bytes`:
 
 | Value | club | demo |
 |---|---|---|
-| `F = (16 + 32,768 + 40 + 8,192) + Σ (step_bytes + 40 + 8,192)` | 41,016 + 1,056,808 + 4,202,536 + 8,396,840 + 2,105,384 = 15,802,584 | 41,016 + 9,256 + 532,520 + 1,056,808 = 1,639,600 |
-| `S = F + group_bytes + 40 + 8,192` | 15,802,584 + 8,396,840 = 24,199,424 | 1,639,600 + 1,056,808 = 2,696,408 |
+| `cut = 48 + group_bytes + 40 + 8,192` | 48 + 8,388,608 + 40 + 8,192 = 8,396,888 | 48 + 1,048,576 + 40 + 8,192 = 1,056,856 |
+| `F = cut + (16 + 32,768 + 40 + 8,192) + Σ (step_bytes + 40 + 8,192)` | 8,396,888 + 41,016 + 1,056,808 + 4,202,536 + 8,396,840 + 2,105,384 = 24,199,472 | 1,056,856 + 41,016 + 9,256 + 532,520 + 1,056,808 = 2,696,456 |
+| `S = F + group_bytes + 40 + 8,192` | 24,199,472 + 8,396,840 = 32,596,312 | 2,696,456 + 1,056,808 = 3,753,264 |
 | `D = Σ inbox_inputs × step_bytes` | 4 × (1,048,576 + 4,194,304 + 8,388,608 + 2,097,152) = 62,914,560 | 64 × 1,024 + 2 × 524,288 + 4 × 1,048,576 = 5,308,416 |
-| `P = S + reserve_bytes`, `reserve_bytes = D` | 87,113,984 (83.1 MiB) | 8,004,824 (7.6 MiB) |
+| `P = S + reserve_bytes`, `reserve_bytes = D` | 95,510,872 (91.1 MiB) | 9,061,680 (8.6 MiB) |
 
 The root sets `reserve_bytes = D`, computed from the declaration. The club server takes new requests while about
-83 MiB are free beyond its file; that is the figure of section 1.2 and of `plan/wave5/decisions.md` (2026-12-02). A demo file written by phase 1 (group 131,072)
+91 MiB are free beyond its file; that is the figure of section 1.2 (`plan/wave5/decisions.md` of 2026-12-02 says
+83 MiB, the figure before the saved cut). A demo file written by phase 1 (group 131,072)
 is refused by the phase 2 demo (`EVHOST_GROUP`, a step above the file's group); tests start from new files.
 
 Front's step bound (`runtime.md` 7.2: `rec = 48 + round8(fixed + tail max)`, `R` = 65,552 for every entry with a
@@ -4350,10 +4543,10 @@ Envelopes per step are one per bound slot because `mcpserve.serve` resumes one p
 | Area | Tests |
 |---|---|
 | Edge | every framing status and its order; `headers` set exactly for the lines present, an empty value included (T545b); origin, path and method; a forged token in both modes; the token never in any pushed payload; the work memory zero after each request, and a stack probe after a token check by the probe rule below; fuzz `edge_access_frame` |
-| Stack probes (every probe test of this design: the edge's token zeroing, the HTTPS driver's fill and echo, `cred_text_shares`, the hmac and pct wipes) | Under the sanitizer build a probe is blind unless its test binary turns the sanitizer's fake stack off (`__asan_default_options` returning `detect_stack_use_after_return=0`), so frames lie on the real stack; and every probe test has a control: a function that plants the same bytes and returns without wiping, called through a volatile pointer, which the probe must find, so that a probe finding nothing proves a wipe and not a blind probe. The merged models are `lib/fmt/hmac/tests/wipe_test.c` and `lib/fmt/pct/tests/wipe_test.c` (T538c) |
+| Stack probes (every probe test of this design: the edge's token zeroing, the HTTPS driver's fill and echo, `cred_text_shares`, `cred_index_finds`, the hmac and pct wipes) | Under the sanitizer build a probe is blind unless its test binary turns the sanitizer's fake stack off (`__asan_default_options` returning `detect_stack_use_after_return=0`), so frames lie on the real stack; and every probe test has a control: a function that plants the same bytes and returns without wiping, called through a volatile pointer, which the probe must find, so that a probe finding nothing proves a wipe and not a blind probe. The merged models are `lib/fmt/hmac/tests/wipe_test.c` and `lib/fmt/pct/tests/wipe_test.c` (T538c) |
 | Loop (T546b) | `low_space_is_seen_in_one_turn_with_nothing_ready` (every driver holding below `P`: the turn returns `DRVLOOP_LOW_SPACE` and the next turn's drivers see `low_space`), `space_returning_clears_low_space_and_the_held_inputs_go_in_order`; `a_tick_reaches_a_flooded_inbox_by_the_second_turn` (a fake driver pushes into Front as fast as the inbox takes, and its outlet's take pushes again inside every delivery: over 600 simulated seconds every tick is in Front's inbox by the start of the second turn after it is due, with `missed` 0 while turns are under a second apart), `one_held_tick_does_not_hold_another_systems_tick`; `a_turn_stops_after_64_steps_and_the_next_starts_at_once` (the spinning outlet: other drivers get their turns, ticks are pushed, a second system's inputs are taken every turn); `a_stall_of_an_hour_pushes_one_tick_with_missed_3599`, `one_tick_per_binding_per_turn`, `a_held_tick_takes_the_seconds_that_pass_while_it_waits`, `missed_stops_at_the_top_of_its_type`; `away_is_the_time_since_the_turn_ended`; `the_loop_needs_no_wall_clock`; in `lib/drv/root`, `an_unbound_outlet_is_a_start_finding` |
 | Socket | read and send deadlines minus away time; four slots; a held push stops accepting; buffers zero on every close; "again" dropped; 500 on a refused Front step |
-| HTTPS | start-by passed gives `TIMEOUT` with no exchange; host-bound secrets; each output at its limit and one byte over (path 2,048, authorization 8,192 with a 4,096-byte token, body 16,384); capture: too long, twice, escaped, error body, each fails closed, with the plain fields still returned; "again" never sent; exchanges per logical request counted by the scripted transport. Echo: an answer holding a filled secret raw, its base64 form inside a Basic value, its percent form, a taken session value, the icash signature, or a secret in the `Retry-After` value, each in an inline body and in a body bound for a blob: `BAD_ANSWER`, no tail, no blob file, no `io.blob_stored`, no captured value, one operator line without the value; a 7-byte value, a 9-hex-digit value and an 11-digit value are not searched, and the same values one byte longer are. Fill failures: a missing secret, a `D1_MANAGE_KEY` that is not hex and a value over its limit give byte-identical `outcall.answered` records; the operator line names the code and the secret, never the value |
+| HTTPS | start-by passed gives `TIMEOUT` with no exchange; host-bound secrets; each output at its limit and one byte over (path 2,048, authorization 8,192 with a 4,096-byte token, body 16,384); capture: too long, twice, escaped, error body, each fails closed, with the plain fields still returned; "again" never sent; exchanges per logical request counted by the scripted transport. Echo (rulings AB1 to AB4): an answer sharing a run at its class minimum (8 bytes, 10 hex digits, 12 decimal digits) with a configured secret, a captured one, the base64 form of a Basic value or a percent form, in an inline body, in a body bound for a blob and in a plain field, written as is, with JSON escapes (`\u0041`, `\/`, `\"`) and with hex in the other case: `BAD_ANSWER`, no tail, no blob file, no `io.blob_stored`, no captured value, one operator line naming the host and the length only; the same runs one byte shorter are stored; an echo of the icash signature or of the d1 manage token (MACs, not forms) is stored; a 7-byte value, a 9-hex-digit value and an 11-digit value add no window, and the same values one byte longer do; an answer from a host with no secret is not read (`an_answer_from_a_host_without_secrets_is_not_searched`); `the_index_is_zero_after_every_turn`. Fill failures: a missing secret, a `D1_MANAGE_KEY` that is not hex and a value over its limit give byte-identical `outcall.answered` records; the operator line names the code and the secret, never the value |
 | Secrets | a scan of every pushed payload and every blob file for the invented secret values (J2) |
 | `lib/fmt/cred` | every form of section 4.11 against the old builders, the d1 manage token in its corrected order (24 symbols); depth 8 passes and 9 is malformed, the d1 form at depth 5 inside a `GROUP` and two encoders; each output limit at and one over; spans of every form (the Basic value, its base64 part, the signature, a percent-encoded session); plain fields: viva's `expires_in` as number and as string, above its most, icash's `status` as `1` and `"1"`, a 300-byte `error_message` cut at 256 without splitting a UTF-8 sequence or an escape, a plain field equal to or holding the captured secret refused, a name used as secret and plain malformed, a failed secret rule with the plain fields still read; `jpull` state and encoder bytes zero after every call; fuzz `cred_fill`, `cred_capture` and writer-then-fill |
 | `lib/fmt/hmac`, `lib/fmt/pct` | the existing tests and the RFC 4231 vectors unchanged; a stack probe (a function called right after `hmac_sha256` at the same depth, with a 480-byte volatile local array, below the 512-byte frame limit) finds no 16-byte run of the key block, the inner pad or the outer pad, in the release mode (`-O2`) and the san mode; the same for the last `%XX` of `url_pct_encode` |
@@ -4393,6 +4586,13 @@ that the phase 3 parity runs sign callers in through the real key fetch.
 8. `tokens_are_refused_when_the_keys_are_a_day_old` (ruling U3): after one successful fetch the scripted HTTPS
    transport fails every later fetch; a call signed with a fixture token is served while the keys are at most
    86,400 s old by the simulated clock and refused with the "cannot check" text from the next second on, as today.
+9. No secret is ever in an event (rulings AB1 to AB4): with a credentials file of invented values and the scripted
+   HTTPS transport, `an_answer_echoing_part_of_a_configured_secret_stores_nothing`,
+   `an_answer_echoing_part_of_a_captured_secret_stores_nothing`, `an_answer_echoing_part_of_the_basic_form_stores_nothing`,
+   `an_escaped_echo_stores_nothing` and `an_upper_case_hex_echo_stores_nothing`: each answer, inline and bound for
+   a blob, ends the call as `BAD_ANSWER` with no tail, no blob file and no `io.blob_stored`; a scan of the event file
+   and the blob directory finds no run of 8 bytes of any secret or form, raw or folded; the operator line names the
+   host only.
 
 ## 10. Tasks
 
@@ -4407,8 +4607,9 @@ is edited only by T562b and T563d, which never run at once.
 |---|---|---|---|---|---|
 | T530a | `lib/mod/clock/catalog` | Sonnet | T511, T512, T522 | | merged |
 | T530b | `lib/mod/io/catalog` | Sonnet | T511, T512, T522 | | merged |
+| T530c | `lib/mod/io/catalog`: `io_blob_stored.reserved` (5 bytes at 19) becomes `uint8_t outcome` and `uint8_t reserved[4]`, `IO_STORED_RESERVED_BYTES` 4, `IO_STORED_OK` 0 to `IO_STORED_EXPIRED` 4 (3.2), range `outcome` 0..4; `io.lock` produced again (lines `3 io.blob_stored <hash>`, a new `range field outcome 0 4` after `range field source 1 2`, `head 4 <hash>`), then Front's `mcp.lock` (`4 io.blob_stored <hash>`, the same new range line, `head 46 <hash>`); no kind number moves. Merged tests that pin the old bytes change: `io_rows_test.c` (the `reserved` row), `io_payload_test.c` (the stored record's reserved bytes), `io_lock_test.c`, and `mcp_catalog_test.c`'s `head 46` line | Sonnet | T511, T512, T522 | T530b, T534f (both produce Front's lock: one after the other) | waiting |
 | T531 | `lib/mod/http/catalog` (written but for `http.send`; it appends `http.send` as entry 3 and adds the ranges of 3.1, the three hashes it wrote stay) | Sonnet | T511, T512, T522 | | merged |
-| T531b | `lib/mod/http/catalog`, ruling Z1: `http_received.reserved` at 47 becomes `uint8_t headers` with `HTTP_HEADER_VERSION` 1, `HTTP_HEADER_METHOD` 2, `HTTP_HEADER_NAME` 4 (3.1), range `headers` 0..7; the lock produced again with `python3 -I -B tools/evlock.py write lib/mod/http/catalog`; then `systems/demo_front/mcp/catalog/mcp.lock` produced again the same way, since it carries the entry's hash. Lock lines that change, in `http.lock`: `0 http.received <hash>`, a new line `range field headers 0 7` between `range field verb 1 8` and `range field body_bytes 0 61440`, and `head 4 <hash>`; in `mcp.lock`: `5 http.received <hash>`, the same new range line after its `range field verb 1 8`, and `head 46 <hash>`; every other line, every index and every kind number (4101 for `http.received`) stays. Merged tests that pin the old byte and change: `lib/mod/http/catalog/tests/http_rows_test.c` (the row `reserved`, `EV_RESERVED`, at 47 becomes `headers`, plain, with its range), `http_payload_test.c` `received_reserved_bytes_must_be_zero` (becomes `received_headers_above_seven_are_out_of_range` and `received_headers_zero_to_seven_pass`), the header's offset assertion, and `systems/demo_front/mcp/catalog/tests/mcp_catalog_test.c`, which pins the `head 46` line. The merge check's lock comparison reports the changed entry; ruling Z1 accepts it | Sonnet | T511, T512, T522 | T531, T562a | waiting |
+| T531b | `lib/mod/http/catalog`, ruling Z1: `http_received.reserved` at 47 becomes `uint8_t headers` with `HTTP_HEADER_VERSION` 1, `HTTP_HEADER_METHOD` 2, `HTTP_HEADER_NAME` 4 (3.1), range `headers` 0..7; the lock produced again with `python3 -I -B tools/evlock.py write lib/mod/http/catalog`; then `systems/demo_front/mcp/catalog/mcp.lock` produced again the same way, since it carries the entry's hash. Lock lines that change, in `http.lock`: `0 http.received <hash>`, a new line `range field headers 0 7` between `range field verb 1 8` and `range field body_bytes 0 61440`, and `head 4 <hash>`; in `mcp.lock`: `5 http.received <hash>`, the same new range line after its `range field verb 1 8`, and `head 46 <hash>`; every other line, every index and every kind number (4101 for `http.received`) stays. Merged tests that pin the old byte and change: `lib/mod/http/catalog/tests/http_rows_test.c` (the row `reserved`, `EV_RESERVED`, at 47 becomes `headers`, plain, with its range), `http_payload_test.c` `received_reserved_bytes_must_be_zero` (becomes `received_headers_above_seven_are_out_of_range` and `received_headers_zero_to_seven_pass`), the header's offset assertion, and `systems/demo_front/mcp/catalog/tests/mcp_catalog_test.c`, which pins the `head 46` line. The merge check's lock comparison reports the changed entry; ruling Z1 accepts it | Sonnet | T511, T512, T522 | T531, T562a | merged |
 | T532 | `lib/mod/call/catalog` | Sonnet | T511, T512, T522 | | merged |
 | T533a | `lib/mod/declare/catalog` | Sonnet | T511, T512, T522 | T532 (`call_address`) | merged |
 | T533b | `lib/mod/endpoints/catalog` (with `endpoints_route_table`) | Sonnet | T511, T512, T522 | T532, T533a, T535 | merged |
@@ -4428,7 +4629,8 @@ is edited only by T562b and T563d, which never run at once.
 | T538c | `lib/fmt/hmac` and `lib/fmt/pct`: every buffer that held key material is wiped before every return, results unchanged (their tests and the RFC 4231 vectors pass as they are); in `hmac_sha256` `k0`, `pad` and `inner`, in `hmac_sha256_verify` `mac`, in `hmac_hex_decode` `bytes`, with `mbedtls_platform_zeroize` (`mbedtls/platform_util.h` of the gate's mbedTLS, which `lib/fmt/hmac` already links); in `url_pct_encode` the triple `t`, through a `volatile char *` store loop (`lib/fmt/pct` does not link mbedTLS). Neither wipe can be dropped under the sealed flags: `mbedtls_platform_zeroize` is compiled in mbedTLS's own translation unit and calls `memset` through a volatile function pointer, and the sealed flags have no link-time optimisation, so the caller's compiler can neither see nor remove it; every store through a volatile lvalue is an observable side effect (C17 5.1.2.3) that no optimisation level may remove. The stack probe test of section 8 | Sonnet | none | | merged |
 | T538d | `lib/fmt/cred`: a returned plain text at least the echo minimum long that occurs inside a secret seen on a secret path is `REFUSED` (4.11 "What the checks leave"); test `piece_of_a_secret_is_refused` | Opus | none | T538b | merged |
 | T538e | `lib/fmt/cred`: ruling X1, one shared-run rule in place of the whole and piece checks (4.11) | Opus | none | T538d | merged |
-| T538g | `lib/fmt/cred`: `cred_text_shares` (4.11, ruling X2), additive, with the tests listed there | Opus | none | T538e | waiting |
+| T538g | `lib/fmt/cred`: `cred_text_shares` (4.11, ruling X2), additive, with the tests listed there | Opus | none | T538e | merged |
+| T538h | `lib/fmt/cred`: `cred_index`, `cred_index_add`, `cred_index_seal`, `cred_index_finds`, `cred_index_wipe` and `cred_fill_forms` (4.11, rulings AB1 to AB3), additive, with the tests and the fuzz target listed there; README | Opus | none | T538g | waiting |
 | T539 | `lib/fmt/mcpwrap` (its branch renames `mcpwrap_out.id` and `mcpwrap_reply.id` to `id_text` and the parameter `in` of `mcpwrap_route` to `request`, as 4.10 now fixes, and states the contract rows of 4.10) | Opus | none | | merged |
 | T540a | `lib/view/args` | Opus | none | | merged |
 | T540b | `lib/view/argday` | Opus | none | T540a | merged |
@@ -4445,12 +4647,13 @@ is edited only by T562b and T563d, which never run at once.
 | T545 | `lib/edge/access` (`edgetoken_run` on the store the keys reader returns, 4.5; the unchecked email claim of log mode taken from the token by the edge itself when the verdict is not `OK`, as today's `caller.c` takes it, ruling U; the service identity mapped to 2 or 3 by `ACCESS_READER_CLIENT_ID`) | Opus | none | T531, T533b, T535, T535b, T543, T544 | merged |
 | T545b | `lib/edge/access`, ruling Z1: `http_received.headers` set exactly for the MCP header lines present, an empty value included (4.5); README. Tests: `headers_match_the_lines_present` (the eight combinations, each with an empty and a non-empty value); the comparison with today's server extended to a present and empty `MCP-Protocol-Version`, `Mcp-Method` and `Mcp-Name`, alone and together, each refused or served exactly as today (`lib/fmt/httpsrv/src/lex.c:122` gives a present header a pointer even when empty; `lib/fmt/mcp/src/era.c:13` decides presence by it; `era.c:19` and `:61` to `:65` refuse an empty version as not served; `era.c:26` to `:29` take an empty method or name as present) | Opus | none | T545, T531b | waiting |
 | T546 | `lib/drv/loop` | Sonnet | T519b | T530a | merged |
-| T546b | `lib/drv/loop`, the follow-up of T546 to 4.1 "T546b": ticks first in every turn, one inlet and buffer per tick binding, one tick per binding per turn with `missed`; the run bounded by `DRVLOOP_RUN_STEPS` (64) with `work_left`; `low_space` from `evhost_space_read` below the push mark; `wall` dropped from `drvloop_config`; `away_ms[]` renamed `turn_ended_ms[]`; README; the merged tests that read `tick_inlet` rewritten; the loop tests of section 8 and the fuzz target extended with a flooding driver and a spinning outlet | Opus | the runtime task that adds `evhost_space_read` (4.1 T546b, for the runtime designer to number) | T546 | running |
+| T546b | `lib/drv/loop`, the follow-up of T546 to 4.1 "T546b": ticks first in every turn, one inlet and buffer per tick binding, one tick per binding per turn with `missed`; the run bounded by `DRVLOOP_RUN_STEPS` (64) with `work_left`; `low_space` from `evhost_space_read` below the push mark; `wall` dropped from `drvloop_config`; `away_ms[]` renamed `turn_ended_ms[]`; README; the merged tests that read `tick_inlet` rewritten; the loop tests of section 8 and the fuzz target extended with a flooding driver and a spinning outlet | Opus | the runtime task that adds `evhost_space_read` (4.1 T546b, for the runtime designer to number) | T546 | merged |
 | T547 | `lib/drv/secrets` | Opus | none | T536 | merged |
-| T547b | `lib/drv/secrets`: `secrets_for_host_at` (4.4), additive, with the tests listed there | Sonnet | none | T547 | waiting |
-| T548 | `lib/drv/blobs` | Opus | T519b | T546 | running |
+| T547b | `lib/drv/secrets`: `secrets_for_host_at` (4.4), additive, with the tests listed there | Sonnet | none | T547 | merged |
+| T548 | `lib/drv/blobs` | Opus | T519b | T546 | merged |
+| T548b | `lib/drv/blobs`, 4.4 "T548b": `blobs_window` of `evhost_blob_fn`'s type; `blobs_put_request.kind` and the answer to the subsystem that asked; every known failure answered at once with `io.blob_stored.outcome`; a stream idle `BLOBS_STREAM_IDLE_MS` (120,000) ended and answered `EXPIRED`; `BLOBS_WINDOWS` asserted against the engine's window count; README; the tests named in 4.4 | Opus | T519b, T517c (the engine's window count, 4.4 item 6) | T548, T530c | waiting |
 | T549 | `lib/drv/socket` | Opus | T519b | T545, T546 | waiting |
-| T550 | `lib/drv/https` (with the per-output fill regions of `work`, the echo check and the shared-run check of ruling X2 (4.3), the three duties of 4.4, the plain fields of `outcall.answered`, every fill failure as `NO_SECRET`, the operator lines, and the HTTPS tests of section 8) | Opus | T519b | T534d, T538b, T538d, T538g, T547, T547b, T548 | waiting |
+| T550 | `lib/drv/https` (with the per-output fill regions of `work`, `cred_fill_forms` for every fill, the echo check of rulings AB1 to AB4 with its `cred_index` in the driver's object (4.3), the three duties of 4.4, the plain fields of `outcall.answered`, every fill failure as `NO_SECRET`, `blobs_put` with the asker's kind (4.4 T548b item 2), the operator lines, and the HTTPS tests of section 8); `lib/drv/secrets/README.md`'s paragraph on its one caller (the driver indexes every value it holds for a host) | Opus | T519b | T534d, T538b, T538d, T538h, T547, T547b, T548, T548b | waiting |
 | T551 | `lib/drv/root` (the low-space line from `evhost_space_read`, the unbound-outlet start finding, 7.2) | Opus | T519b | T546 to T550, T546b | waiting |
 | T552 | `lib/mod/http` (bench kit (`runtime.md` 3.12b); T1: the fuzz target presets `endpoints.rows` with counts and lengths past their caps before it delivers; it handles no reply from another system and waits for no driver, so T3, T4 and 6.7 do not apply) | Opus | T521b, T521c | T531, T533b, T535, T535b | waiting |
 | T553 | `lib/mod/mcpserve` (the server view of 4.10, `mcpwrap`'s renamed fields `id_text` and parameter `request`, the 262,144-byte body, the answer as up to five `http.send` of 6.3; `mcp_in_t` built from the parts and `headers` (3.1, 4.10), a part with its bit clear answered as damaged, tests `an_empty_version_header_answers_as_today`, `an_empty_method_header_answers_as_today`, `a_part_without_its_bit_is_refused`; bench kit (`runtime.md` 3.12b); T1: the fuzz target folds stored `mcpserve.pending`, `mcpserve.resumed` and `caller.known` records with extreme values before it delivers; T3: a `caller.refused` reason it does not know answers the "could not be added" text; T4 on `caller.known` and `caller.refused`: `a_repeated_reply_is_not_answered_again`, `a_reply_to_a_request_never_asked_is_not_answered`; the waits of its parked calls (6.7): `a_wait_open_at_a_restart_is_settled` and `an_answer_after_the_wait_ended_changes_nothing` (a `caller.known` after the call was answered at its due time sends no envelope); the deadline test is T554's, whose module answers at the due time) | Opus | T521b, T521c | T533c, T534a, T534b, T534f, T535b, T539, T543, T545b | waiting |
@@ -4467,7 +4670,7 @@ is edited only by T562b and T563d, which never run at once.
 | T563a | `systems/demo_tally/counts/ask` and the `counts` catalog (the only phase 2 edit of it; bench kit (`runtime.md` 3.12b); T1: the fuzz target folds stored records with extreme values first) | Sonnet | T521b, T521c, T524 | T530a, T532, T533a, T534a, T540a, T558 | waiting |
 | T563b | `systems/demo_tally/counts/view` (bench kit (`runtime.md` 3.12b); T1 as T563a) | Sonnet | T521b, T521c | T541b, T563a | waiting |
 | T563c | `systems/demo_tally/counts/members` (bench kit (`runtime.md` 3.12b); T1 as T563a) | Sonnet | T521b, T521c | T534a, T563a | waiting |
-| T563e | `systems/demo_tally/foreign` | Sonnet | T512, T526 | T532, T533b | waiting |
+| T563e | `systems/demo_tally/foreign` | Sonnet | T512, T526 | T532, T533b | merged |
 | T563d | `systems/demo_tally/system` (and its `tools/evscopes.toml` lines) | Sonnet | T516, T526 | T557, T558, T562b, T563a to T563c, T563e | waiting |
 | T564 | `apps/demo/app` (with the template `evhost_config` and the root bindings) | Sonnet | T516, T528 | T562b, T563d | waiting |
 | T565 | `apps/demo/root` (binary and exit tests) | Opus | T529 | T551, T561, T564 | waiting |
@@ -4478,67 +4681,65 @@ The endpoint rows of D33 are in T533b (state type and table helper), T535 (`http
 MCP), T556 (the row rules) and T562b (Front's `/mcp` row); each task's tests include the section 5.5 table for its
 part.
 
-Status is `git log wave5` at 9c184b5 (task ids from the merge messages): merged, running (a task branch or worktree
-not yet merged), or waiting. Merged: T530a, T530b, T531, T532, T533a to T533c, T534a to T534e, T535, T535b, T536,
-T537, T538 (with T538b to T538e), T539, T540a to T540f, T541, T541b, T542 to T545, T546, T547, T562a; of the runtime
-T510 to T519d (with T516b, T517b, T518b), T520, T521 to T521c, T522 to T522d, T523 to T528 (with T524b, T525b) and
-T529f. Running: T548 and T546b; of the runtime T529b and T520b. Every other task waits. With T521c merged the module tasks can start.
+Status is `git log wave5` at d32aa0b (task ids from the merge messages): merged, running (a task branch or worktree
+not yet merged), or waiting. Merged: T530a, T530b, T531, T531b, T532, T533a to T533c, T534a to T534e, T535, T535b,
+T536, T537, T538 (with T538b to T538g), T539, T540a to T540f, T541, T541b, T542 to T545, T546, T546b, T547, T547b,
+T548, T562a, T563e; of the runtime T510 to T519d (with T516b, T517b, T518b; T514b excepted), T520, T520b, T521 to
+T521c, T522 to T522d, T523 to T528 (with T524b, T525b), T529b and T529f. Running: of the runtime T514b. Every other
+task waits.
 
-The drivers: T549 (`lib/drv/socket`) has everything it needs (T545, T546, the runtime's T519b) and can start now.
-T550 (`lib/drv/https`) waits for T548 (building), T538g and T547b (the two additive declarations of ruling X2).
-T551 (`lib/drv/root`) waits for T546b (building), T549 and T550; T561 (`lib/sim/hostsim`) for T551.
+The drivers: T549 (`lib/drv/socket`) has everything it needs (T545, T546b, the runtime's T519b) and starts now.
+T550 (`lib/drv/https`) waits for T538h (the index of rulings AB) and T548b (the blob driver's follow-up, which waits
+for T530c and the runtime's T517c). T551 (`lib/drv/root`) waits for T549 and T550; T561 (`lib/sim/hostsim`) for T551.
 
 Tasks that can start now, every dependency (host and runtime) merged, in the recommended order; at most three
-building agents at a time, T548 and T546b holding two places now (the runtime's T529b and T520b run beside them);
-the next free place goes to T549:
+building agents at a time (the runtime's T514b runs beside them):
 
 | Order | Task | Model | Why here |
 |---|---|---|---|
 | 1 | T549 `lib/drv/socket` | Opus | the longest path to the exit check: T551, T561, T565 |
-| 2 | T538g `lib/fmt/cred` | Opus | small; T550 waits for it |
-| 3 | T547b `lib/drv/secrets` | Sonnet | small; T550 waits for it |
-| 4 | T560 `lib/mod/outcall` | Opus | T566 and the port's connectors wait for it |
-| 5 | T531b `lib/mod/http/catalog` | Sonnet | ruling Z1; T534f, T545b and T553 wait for it |
+| 2 | T538h `lib/fmt/cred` | Opus | rulings AB; T550 waits for it |
+| 3 | T534f `lib/mod/mcpserve/catalog` | Sonnet | ruling Z1; T553 and T530c wait for it |
+| 4 | T545b `lib/edge/access` | Opus | ruling Z1; T553 waits for it |
+| 5 | T560 `lib/mod/outcall` | Opus | T566 and the port's connectors wait for it |
 | 6 | T552 `lib/mod/http` | Opus | |
 | 7 | T556 `lib/mod/endpoints` | Opus | |
 | 8 | T558 `lib/mod/call` | Sonnet | T563a waits for it |
 | 9 | T559 `lib/mod/signin` | Opus | |
 | 10 | T555 `lib/mod/caller` | Sonnet | |
 | 11 | T557 `lib/mod/declare` | Sonnet | |
-| 12 | T563e `systems/demo_tally/foreign` | Sonnet | |
-| 13 | T541c `lib/view/rows` | Opus | needed only before phase 4 |
+| 12 | T541c `lib/view/rows` | Opus | needed only before phase 4 |
 
-When T531b merges, T534f (Sonnet) and T545b (Opus) can start, before the rest of the list; T553 (Opus) when both
-merge. T534f follows T531b rather than running beside it because both produce `systems/demo_front/mcp/catalog/mcp.lock`.
+Then, before the rest of the list as each can start: T530c (Sonnet) when T534f merges, since both produce
+`systems/demo_front/mcp/catalog/mcp.lock`; T548b (Opus) when T530c and the runtime's T517c merge; T553 (Opus) when
+T534f and T545b merge; T550 (Opus) when T538h and T548b merge.
 
-No two of them touch one path, except T538g with nothing else running in `lib/fmt/cred`, so any three may run
-together. T545b (after T531b) and T549 touch different paths: the socket driver calls the edge through its
-header, which T545b does not change. T553 waits for T534f and T545b.
+No two of them touch one path, so any three may run together. T545b and T549 touch different paths: the socket
+driver calls the edge through its header, which T545b does not change.
 
 Rounds, at most three building tasks at once (a running task counted), no two running tasks on one path. Rounds 1
-to 8 are done.
+to 10 are done.
 
 | Round | Host tasks |
 |---|---|
-| 1 to 8 | T530a to T534e, T535, T535b, T536 to T538e, T539, T540a to T540f, T541, T541b, T542 to T547, T562a (merged) |
-| 9 | T548, T546b (running), T549 |
-| 10 | T538g, T547b, T531b |
-| 11 | T550, T534f, T545b |
-| 12 | T553, T560, T551 |
-| 13 | T552, T556, T554 |
-| 14 | T566, T558, T559 |
-| 15 | T555, T557, T561 |
-| 16 | T563a, T563e, T562b |
-| 17 | T563b, T563c, T541c |
-| 18 | T563d |
-| 19 | T564 |
-| 20 | T565 |
+| 1 to 10 | T530a to T534e, T535, T535b, T536 to T538g, T539, T540a to T540f, T541, T541b, T542 to T548, T531b, T562a, T563e (merged) |
+| 11 | T549, T538h, T534f |
+| 12 | T545b, T530c, T560 |
+| 13 | T548b, T553, T552 |
+| 14 | T550, T556, T554 |
+| 15 | T551, T566, T558 |
+| 16 | T559, T555, T557 |
+| 17 | T561, T563a, T562b |
+| 18 | T563b, T563c, T541c |
+| 19 | T563d |
+| 20 | T564 |
+| 21 | T565 |
 
-Each task's dependencies merge in an earlier round: T550 needs T548 (9), T538g and T547b (10); T534f and T545b
-T531b (10); T553 T534f and T545b (11); T551 T546b, T549 (9) and T550 (11); T554 T553 (12); T566 T560 (12) and T534e
-(merged); T561 T551 (12); T562b T552 to T560 (15) and T566 (14); T563a T558 (14); T563b and T563c T563a (16); T563d
-T557, T558 (15), T562b, T563a and T563e (16), T563b and T563c (17); T564 T562b and T563d (18); T565 T551, T561 and
-T564 (19).
+Each task's dependencies merge in an earlier round: T530c needs T534f (11); T548b T530c (12) and the runtime's T517c;
+T553 T534f (11) and T545b (12); T550 T538h (11) and T548b (13); T554 T553 (13); T551 T549 (11) and T550 (14); T566
+T560 (12) and T534e (merged); T561 T551 (15); T562b T552 to T560 (16) and T566 (15); T563a T558 (15); T563b and
+T563c T563a (17); T563d T557 (16), T558 (15), T562b and T563a (17), T563b and T563c (18), T563e (merged); T564 T562b
+(17) and T563d (19); T565 T551 (15), T561 (17) and T564 (20).
 
 T567 to T569 are free.
 
@@ -4614,7 +4815,13 @@ connector); `to_blob` stores the body as a blob. Every `outcall.want` gets exact
 for a call in flight at a restart or a request delivered again, `LOST` 15 s past its deadline (at most 35 ticks
 after its go), and a want not yet gone at a restart goes after it; a result after the `done` changes nothing
 (6.7). A sync module needs no deadline of its own for its calls, applies its class handler to `UNKNOWN` and
-`LOST`, and carries the three wait tests with those `done`s as the answers.
+`LOST`, and carries the three wait tests with those `done`s as the answers. Every byte the HTTPS driver would
+store of an answer, body, blob or plain field, is first searched for a run shared with a secret held for that host
+or a form the driver sent (8 bytes, 10 hex digits or 12 decimal digits, escapes undone, hex case ignored); on a hit
+the outcome is `BAD_ANSWER` and nothing of the answer is stored (4.3, rulings AB). What stays open: a secret
+shorter than its minimum (icash's warehouse and user numbers), a secret returned in pieces each shorter than the
+minimum, and a secret the service itself re-encodes; and a value that shares a public part with a held secret is
+refused, which a connector sees as `BAD_ANSWER`.
 
 ### 11.9 Blobs
 
@@ -4623,7 +4830,10 @@ that event reads it with `ev_view_blob(view, hash, &bytes)` installed by the roo
 (`runtime.md` 3.10). Modules write blobs with `io.blob_part` and `io.blob_close` runs and learn the hash from
 `io.blob_stored`. The writer owns the wait for it (ruling V2, 3.2): "not stored" at `rt.started` and 60 s after
 its `io.blob_close`; it may write the stream again, which is safe because a blob is named by its content hash, and
-it never assumes a blob is stored without the answer.
+it never assumes a blob is stored without the answer. After T530c and T548b a store the driver knows failed is
+answered at once (`io.blob_stored.outcome` above 0, 3.2), and a stream left open 120 s is ended and answered
+`EXPIRED`; the writer then stops waiting as at its deadline. A handler holds at most two blob windows at once
+(4.4 "T548b" item 6).
 
 ### 11.10 Port Appendix A.2, one by one
 
@@ -4646,7 +4856,13 @@ it never assumes a blob is stored without the answer.
 
 ## 12. Open questions for the lead
 
-None remain. Rulings P to S settled the questions of revision 2 and the review's findings.
+Rulings P to S settled the questions of revision 2 and the review's findings. Open from the thirteenth pass:
+
+| Question | Where |
+|---|---|
+| Should `outcall.answered` carry the length of an answer the echo check refused? It has no field for a length that is not a part; today the length is on the operator line only | 4.3 "On a hit" |
+| The engine's limit of two blob windows per handler call is the runtime designer's (T517c, the text in 4.4) | 4.4 "T548b" item 6 |
+| How many tick bindings Outside has: one per sync subsystem (7.3, three) or one per system (`port.md` D23) | 4.1 "Limits" |
 
 `runtime.md` version 4 provides (the same sections in revision 5), as this file declared them (ruling P, Q1 and Q2b):
 
@@ -4679,6 +4895,23 @@ its four systems, raising a budget and recomputing `D` if its bounds need it; th
 
 ## 13. Changes in this revision
 
+Thirteenth pass (after `git merge wave5` at d32aa0b, with T531b, T538f, T538g, T547b, T546b, T548, T563e and the
+runtime's T520b and T529b merged; rulings AB1 to AB4, AA1, AA2):
+
+| Point | Handled in |
+|---|---|
+| AB1: every byte the driver stores is searched | 4.3 "Echo check", "Index and bound" (157,696 windows at the caps in 1,310,736 bytes, at most 36 key comparisons per stored byte, 37,748,736 for a 1 MiB body, a build below 6 million), "Answer"; 4.11 `cred_index` (T538h) |
+| AB2: forms the driver sent | 4.11 `cred_fill_forms` and the table of the club's forms (the viva base64 is the one unlike a raw value; MACs are not forms) |
+| AB3: escapes and hex case | 4.3 "Unescaped text" (a lexical decoder, no parse, every body); the fold of `A` to `F` |
+| AB4: nothing stored on a hit | 4.3 "On a hit" (`HTTPS_BAD_ANSWER`, zero lengths, the operator line), 3.8 (the driver's one cause) |
+| What stays open | 4.3 "What stays open", "Short secrets"; 11.8 |
+| Exit check | 9 item 9, five tests by name; 8 (the HTTPS row) |
+| Tasks | 10: T538h, T550 (no longer calls `cred_text_shares`, which stays as an oracle), T530c, T548b; status, start order, rounds |
+| AA2: the saved cut | 0.2, 1.2, 7.3 (`cut`, `F`, `S`, `P` for the club and the demo), the row below |
+| T546b as merged | 4.1: the merged block, the rows, the accepted deviation (held ticks offered inside a delivery), the implementer's choices, the limits; section 1 "Rules for module authors" (an answer does not repeat its outlet) |
+| T548's contract defects | 4.4 "T548b" items 1 to 6; 3.2 (`io.blob_stored.outcome`, T530c); 7.2 step 4; 11.9; 12 (the engine's window count for the runtime designer) |
+| Merged blocks | 3.1 (`http_catalog.h`), 4.1 (`drvloop.h`), 4.4 (`blobs.h`, `secrets.h`), 4.11 (`cred.h`); the 4.11 rules table mended (two rows had fallen outside it) |
+
 Twelfth pass (after `git merge wave5` at 6c50529; rulings Z1 and Z2):
 
 | Point | Handled in |
@@ -4686,7 +4919,7 @@ Twelfth pass (after `git merge wave5` at 6c50529; rulings Z1 and Z2):
 | Z1: presence of the MCP headers by bits, not by a value | 3.1 (`headers` at 47, the bits, the range, the reader's refusal of a part without its bit), D10, 3.6 (`mcpserve.pending` gets the same byte), 4.5 (the edge writes the bits), 4.10 (no `mcpwrap` change: presence travels in `mcp_in_t`'s pointers), 2.6; the earlier value marker removed everywhere |
 | Z1 tasks | 10: T531b (http catalog and Front's lock), T534f (mcpserve catalog and Front's lock), T545b (the edge), T553 and T554 read the bits; the lock lines that change and the merged tests that pin the old byte |
 | Records that carry header lengths | 3.1: `http.refused` needs no presence (no header values); `mcpserve.pending` does (T534f) |
-| Z2: the bound of the driver's check per host | 4.3 "Shared runs": at most 32 secrets a host (24 configured with host lines within 48 keys, 8 captured slots), 134,217,728 comparisons per answer |
+| Z2: the bound of the driver's check per host | 4.3 "Shared runs", now "Index and bound": at most 32 secrets a host (24 configured with host lines within 48 keys, 8 captured slots), 134,217,728 comparisons per answer |
 
 Eleventh pass (after `git merge wave5` at 9c184b5, with T545, T547, T538c to T538e, T534e, T562a and the runtime's
 T519c, T519d and T521c merged; T548 and T546b building, nothing they build changed):
@@ -4694,7 +4927,7 @@ T519c, T519d and T521c merged; T548 and T546b building, nothing they build chang
 | Point | Handled in |
 |---|---|
 | X1, X3: one shared-run rule in `cred_capture`, equality kept, an over-long secret-path value refuses every plain field, accepted false refusals | 4.11 "Plain fields" and "What the checks leave"; T538e's row |
-| X2: the HTTPS driver applies the same rule to configured and earlier captured secrets | 4.3 "Shared runs" (where in the turn, the cost, `REFUSED` field with `ANSWERED` outcome); 4.11, `cred_text_shares` (T538g); `secrets_for_host_at` (T547b, 4.4); T550's row |
+| X2: the HTTPS driver applies the same rule to configured and earlier captured secrets | 4.3 "Shared runs", replaced in the thirteenth pass by "Echo check" (rulings AB) (where in the turn, the cost, `REFUSED` field with `ANSWERED` outcome); 4.11, `cred_text_shares` (T538g); `secrets_for_host_at` (T547b, 4.4); T550's row |
 | T545: an empty MCP header read as absent | decided again in the twelfth pass (ruling Z1) |
 | T545's other choices | 4.5 |
 | T547: the block, the choices, the three duties | 4.4 (whole merged `secrets.h`; the duties with tests in T550 and T551); 7.2 step 2 |
@@ -4831,7 +5064,7 @@ hashes come out unchanged.
 | `http.closed.reason` had no value list | 3.1: `SENT` 1, `SEND_FAILED` 2, `PEER_GONE` 3, `TIMEOUT` 4, `UNKNOWN` 5 |
 | A range for every field that has one, "none" for the others | 3.1 to 3.8, a "Ranges" table per catalog |
 | Kind constants, member counts, lock name | 2.5 (one form: `<L>_catalog.h`, `<L>_catalog.c`, `<L>_library`, `<L>_<word>_entry`, every count an enum constant, `<L>.lock` embedded as `<L>_lock`, three tests; no kind constants, slots instead); 3 (the constants by name) |
-| Step budgets Venue 4 MiB, Money 8 MiB; free space about 83 MiB | 1.2, D34, 7.3 (`F` 15,802,584, `S` 24,199,424, `D` 62,914,560, `P` 87,113,984) |
+| Step budgets Venue 4 MiB, Money 8 MiB; free space about 91 MiB | 1.2, D34, 7.3 (`cut` 8,396,888, `F` 24,199,472, `S` 32,596,312, `D` 62,914,560, `P` 95,510,872 after T514b) |
 | `keyset`'s scratch is 2,048 bytes | 2.7 (`signin.fetch`: a session of 2,640 and an arena of 4,688), 4.13 |
 | Findings by their old numbers | header and 0.2 (`runtime.md` revision 5: findings 1 to 16, 17 to 22, 23 to 25); 10 (T522b) |
 | `lib/view/args`, `argday`, `argtext` against 4.9 and 5 | the header and every reader signature match; 4.9 rows now say what the code does on a false `args_open`, the echo cut, `null` members, NULL fields, the range always checked and `args_value` |
