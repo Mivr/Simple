@@ -542,3 +542,15 @@ during redelivery; pushed inputs dropped when the open fails AFTER the start gro
 limit); `doubled` as the check where `effects_twice` only counts; the fuzz target checks delivery (an outlet only
 after its group is synced, every outlet delivered, none twice without "again"); the README's crash table
 corrected (the start group's own outlets are redelivered).
+
+## W. The ninth pass of the host design
+
+**W1.** The new tasks are accepted: T534e (`signin.fetch` acts only on its own go: the field `go_seq` in the
+sign-in catalog, so a late answer of an earlier fetch can never install keys) and T541c (cell tag 8 in
+`lib/view/rows` for the texts of `postool`, `caltool` and `shifttool`).
+
+**W2.** Queued `outcall` wants are kept across a restart; only calls in flight become `UNKNOWN` at `rt.started`.
+Nothing was handed to a driver for a queued want, so nothing can have happened outside. Its asker's own deadline
+still runs.
+
+**W3.** Module tasks of phase 2 wait for T521b (the bench kit), as the host design now says.
