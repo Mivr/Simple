@@ -19,7 +19,7 @@ typedef struct {
 static const expected_field REFUSED_FIELDS[] = {
     {"at_seq", EV_U64, EV_PLAIN, 0, 1, false, 0, 0},
     {"origin_seq", EV_U64, EV_PLAIN, 8, 1, false, 0, 0},
-    {"reason", EV_U16, EV_PLAIN, 16, 1, true, 1, 9},
+    {"reason", EV_U16, EV_PLAIN, 16, 1, true, 1, 10},
     {"module", EV_U16, EV_PLAIN, 18, 1, false, 0, 0},
     {"kind", EV_U16, EV_PLAIN, 20, 1, false, 0, 0},
     {"emit_kind", EV_U16, EV_PLAIN, 22, 1, false, 0, 0},
@@ -113,7 +113,7 @@ static void t_runtime_catalog_has_no_libraries(ctest_t *test) {
     CHECK_EQ_U64(test, ev_rt_catalog.library_count, 0);
 }
 
-static void t_reason_is_bounded_one_to_nine_and_nothing_else_is_bounded(ctest_t *test) {
+static void t_reason_is_bounded_one_to_ten_and_nothing_else_is_bounded(ctest_t *test) {
     unsigned bounded = 0;
     const ev_field *reason = &ev_rt_step_refused_entry.fields[2];
     for (uint16_t index = 0; index < ev_rt_step_refused_entry.field_count; index++) {
@@ -122,7 +122,7 @@ static void t_reason_is_bounded_one_to_nine_and_nothing_else_is_bounded(ctest_t 
     CHECK_EQ_STR(test, reason->name, "reason");
     CHECK(test, reason->bounded);
     CHECK_EQ_I64(test, reason->low, 1);
-    CHECK_EQ_I64(test, reason->high, 9);
+    CHECK_EQ_I64(test, reason->high, 10);
     CHECK_EQ_U64(test, bounded, 1);
     CHECK_EQ_U64(test, ev_rt_started_entry.fields[0].bounded, 0);
 }
@@ -133,4 +133,4 @@ CTEST_SUITE("evdecl_runtime_rows",
     {"both_runtime_entries_are_external_and_recorded_only", t_both_runtime_entries_are_external_and_recorded_only},
     {"runtime_catalog_lists_both_entries_at_their_kind_indices", t_runtime_catalog_lists_both_entries_at_their_kind_indices},
     {"runtime_catalog_has_no_libraries", t_runtime_catalog_has_no_libraries},
-    {"reason_is_bounded_one_to_nine_and_nothing_else_is_bounded", t_reason_is_bounded_one_to_nine_and_nothing_else_is_bounded})
+    {"reason_is_bounded_one_to_ten_and_nothing_else_is_bounded", t_reason_is_bounded_one_to_ten_and_nothing_else_is_bounded})

@@ -80,7 +80,11 @@ the directory by someone with write access is followed; the hash check still ret
 the name asked for, so a followed link yields either exactly the blob or absent.
 
 A window stays valid until `BLOBS_WINDOWS` further calls of `blobs_window` (the buffers are used in turn), so a
-handler may hold two windows at once. Replay calls the same function and reads the same bytes (`runtime.md`
+handler may hold two windows at once. The engine now holds a handler to that: at most `EVSTEP_BLOB_WINDOWS` (2, in
+`evstep.h`, kept equal to `BLOBS_WINDOWS`) windows per handler call, each valid only until the call returns, and a
+third request that would reach `blobs_window` is not passed on: it answers `NULL` and 0 and the step is refused with
+`EV_REFUSED_BLOB_WINDOWS` (`runtime.md` 3.8 "Blob windows", ruling AC3), so no handler reads another blob's bytes
+through a reused buffer. Replay calls the same function and reads the same bytes (`runtime.md`
 10.2) while the file is kept (ruling R: phase 2 removes no blob).
 
 `blobs_window` has the type the 4.4 block gives it, `(const blobs *, ...)`, not `evhost_blob_fn`'s
@@ -162,7 +166,7 @@ HTTPS driver in the loop's array (left to `lib/drv/root`). No function has more 
 | `tests/blobs_limits_test.c` | the largest blob and one byte more, the most parts, streams and waiting answers and one more, a stream never closed, answers in order |
 | `tests/blobs_put_test.c` | puts, the same content again, the largest put and one more, the empty blob, every field out of range, low space, kept free space, a damaged file written again |
 | `tests/blobs_init_test.c` | every configuration refusal, the most kind rows and one more, staging files removed at start and nothing else, across listing pages, a start that cannot clear them |
-| `tests/blobs_window_test.c` | the read rule case by case, the window's lifetime, a handler reading through the host |
+| `tests/blobs_window_test.c` | the read rule case by case, the window's lifetime, a handler reading through the host, and a handler that asks for three blobs through a real host: the driver is asked twice, the step is refused with reason 10 and no output carries a byte of the third blob |
 | `tests/blobs_disk_test.c` | each failing write, sync, rename and directory sync of a part, a close and a put; reads go on |
 | `tests/blobs_again_test.c` | "again" ignored; after a crash the owner sees "not stored" at `rt.started` and storing again answers without a write |
 | `tests/blobs_crash_test.c` | `SIMFS_FAULT_DIE` at every step of a stream and of a put; the answer follows the directory sync |

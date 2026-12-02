@@ -113,10 +113,11 @@ is input `seq + 2`, and the states have folded part of the step: the caller must
 | `EV_REFUSED_OVER_BUDGET` | reserving past `start + step_bytes - 80` | the calling instance | the handled record's | that kind |
 | `EV_REFUSED_STATE_CHANGED` | with `check_states`, during a handler call: any state object of any system changed, a byte of the engine scratch past the module's size, or the plan (its object, kind rows, references or instances, views included) | the calling instance | the handled record's | `EV_NO_KIND` |
 | `EV_REFUSED_SEAL_BROKEN` | with `check_states`, the step's bytes before the call changed during it (the input, the handled record or any earlier record of the step, resealed or not) | the calling instance | the handled record's | `EV_NO_KIND` |
+| `EV_REFUSED_BLOB_WINDOWS` | a handler call asked for a third blob window: a third request that reaches the blob function (a named hash; found or missing) in one call | the calling instance | the handled record's | `EV_NO_KIND` |
 | `EV_REFUSED_SEAL_BROKEN` | a record of the step that no longer parses: when it is reached in the loop (any mode), or at step end with `check_states` | `EV_NO_INSTANCE` | the input's kind and `seq` | `EV_NO_KIND` |
 
 `origin_seq` and `origin_system` are the RECEIVED input's origin, 0 for a driver input or `rt.started`. The refusal
-payload passes `evcat_layout` and `evcat_values` of `rt.step_refused` (`reason` 1 to 9).
+payload passes `evcat_layout` and `evcat_values` of `rt.step_refused` (`reason` 1 to 10).
 
 ## What the engine guarantees to a handler
 
@@ -128,11 +129,39 @@ payload passes `evcat_layout` and `evcat_values` of `rt.step_refused` (`reason` 
   `cause` = the handled record's `seq`. `ev_view_kind` and `ev_reserve` relocate slots for its own instance.
 - `ev_view_blob` returns a window only for a hash whose 32 bytes appear in the handled record's payload, and only
   when the engine has a blob function; otherwise `NULL` and 0.
+- At most `EVSTEP_BLOB_WINDOWS` (2) windows per handler call, each valid only until that call returns (below,
+  "Blobs").
+
+## Blobs
+
+The engine counts, in each handler call, the requests it passes to the blob function (`evstep_blob_call.windows`; the
+count starts at 0 for every handler call, so each call of a cascade has two windows of its own; folds take no view and
+read no blob). A request it does not pass, a hash not named in the handled record, no blob function or a NULL argument,
+answers `NULL` and 0 and is not counted; a passed request is counted whether the blob is found or not, since the blob
+driver takes its next buffer before it reads. The blob driver keeps `BLOBS_WINDOWS` (2) buffers valid at once and
+reuses them in turn, so a third request would hand the first window's buffer out again and the handler's first pointer
+would show the third blob's bytes, with no error.
+
+So a third passed request is never passed: `ev_view_blob` returns `NULL` and 0 and the engine refuses the step with
+`EV_REFUSED_BLOB_WINDOWS` (`module` the calling instance, `kind` and `at_seq` the handled record's, `emit_kind`
+`EV_NO_KIND`), exactly as `reserve` refuses: from then on every `reserve` returns NULL and every `commit` does nothing,
+and when the handler returns the step is cut back (a record committed before the third read goes with the rest) and
+the `rt.step_refused` record written (`evstep_call`: `EVSTEP_REFUSED` with the reason). The count is always on, with
+and without `check_states`. When a handler call returns the engine clears the view's `blob` and `host`, so
+`ev_view_blob` through a view kept past its call answers `NULL` and 0 without reaching the blob function. A handler
+that needs a third blob reads two, emits an internal event naming the others and reads them in that event's handler,
+a later call of the same cascade (scratch is zeroed before every call, so the bytes cannot be carried).
+
+The number is a promise between the engine and the blob function a host, replay or test installs: every blob function
+given to `evhost_set_blobs`, `evreplay_config.blobs` or the kit keeps `EVSTEP_BLOB_WINDOWS` windows valid at once
+(`BLOBS_WINDOWS` is 2). The host's own window and spare window belong to the event file and are not blob windows.
 
 ## What the engine requires of a handler
 
 - It writes only into the payload of its open reservation, before `ev_commit`; it changes no state, no earlier
   record, no head and no padding; it keeps no pointer past the call; after a NULL from `ev_reserve` it returns.
+- It asks for at most two blob windows per call and never keeps a window pointer in a global, in scratch or in a
+  record; a third request refuses the step.
 - It reserves only kinds its row emits, at most `most` per kind per call, within the entry's lengths and the step's
   budget, and it closes every reservation with one `ev_commit`.
 
@@ -294,5 +323,6 @@ restore, and checks that a refused area holds exactly the input and the refusal.
 | `tests/evstep_guard_test.c` | one byte past the declared scratch; a write into the own view's `tail_bytes`, another instance's `reads`, the last kind row and the last reference in use; a write into a state of another system; each with its twin and without the flag; handlers that fill their whole reservation never refused (smallest and largest record, the area nearly full, a `cap` that is not a multiple of 8); a non-zero byte past `used` on entry (`EVSTEP_ARG` with the flag, accepted without, a byte before `used` accepted) |
 | `tests/evstep_call_guard_test.c` | the same checks for `evstep_call`: its payload, the area before `used` (also resealed), a byte past the reservation in the window (named) and beyond it (not named, caught when the call ends), scratch, plan and another system's state, a non-zero byte past `used` on entry, and the cheats without the flag |
 | `tests/evstep_view_test.c` | scratch zeroed and sized before every call and only its declared bytes; no scratch for a module without one; the tail during the call only; the blob window for a named hash, NULL for another hash and without a window |
+| `tests/evstep_blob_test.c` | on a fixture system of its own with a blob function of two buffers used in turn, as the driver's: a third read overwrites nothing and is refused; a third window in one call refused naming the reader, with and without the flag, with a blob function of three buffers so no bytes could be wrong, and through `evstep_call`; an unnamed hash not counted and a missing blob counted; two windows holding their own bytes (checksums emitted after the second read); a window not outliving its call (a kept view answers NULL, the cascade's next handler has two of its own) |
 | `tests/evstep_call_test.c` | `evstep_call` (no cascade, no folds, numbering, refusal discards outputs, checks, argument results) and `evstep_fold` |
 | `tests/evstep_input_fuzz.c` | generated inputs and scripted handler behaviours, the cheats of the memory checks included (a change of the handled record with and without a reseal, a byte past the reservation, past the budget or beyond the guard window, a byte past the declared scratch, a write into the plan, a state of another system, and a fold armed to write another state, a record, the plan or the window): the area is a valid run of sealed records or exactly the input plus a refusal; with the flag on no step in which a cheat wrote completes; the plan and its tables are unchanged after every step without a cheat; guards around the area, the scratch and the states hold; two runs from the same state give the same bytes; folds of fuzzed payloads stay in bounds |

@@ -53,9 +53,10 @@ static void t_refusal_reasons_are_numbered_from_none_to_seal_broken(ctest_t *tes
     CHECK_EQ_U64(test, EV_REFUSED_STATE_CHANGED, 8);
 }
 
-static void t_seal_broken_is_nine_and_is_the_last_reason(ctest_t *test) {
+static void t_blob_windows_is_ten_and_is_the_last_reason(ctest_t *test) {
     CHECK_EQ_U64(test, EV_REFUSED_SEAL_BROKEN, 9);
-    CHECK_EQ_U64(test, ev_rt_step_refused_entry.fields[2].high, EV_REFUSED_SEAL_BROKEN);
+    CHECK_EQ_U64(test, EV_REFUSED_BLOB_WINDOWS, 10);
+    CHECK_EQ_U64(test, ev_rt_step_refused_entry.fields[2].high, EV_REFUSED_BLOB_WINDOWS);
     CHECK_EQ_U64(test, ev_rt_step_refused_entry.fields[2].low, EV_REFUSED_UNDECLARED_EMIT);
 }
 
@@ -81,6 +82,6 @@ CTEST_SUITE("evdecl_layout",
     {"started_offsets_and_size_are_those_of_the_runtime_catalog", t_started_offsets_and_size_are_those_of_the_runtime_catalog},
     {"step_refused_has_no_padding_so_its_bytes_are_all_declared", t_step_refused_has_no_padding_so_its_bytes_are_all_declared},
     {"refusal_reasons_are_numbered_from_none_to_seal_broken", t_refusal_reasons_are_numbered_from_none_to_seal_broken},
-    {"seal_broken_is_nine_and_is_the_last_reason", t_seal_broken_is_nine_and_is_the_last_reason},
+    {"blob_windows_is_ten_and_is_the_last_reason", t_blob_windows_is_ten_and_is_the_last_reason},
     {"scalar_role_border_use_and_tail_enums_have_their_declared_values",
      t_scalar_role_border_use_and_tail_enums_have_their_declared_values})

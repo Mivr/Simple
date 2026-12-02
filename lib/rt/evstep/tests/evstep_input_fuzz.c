@@ -96,7 +96,7 @@ static void check_step(const lab_kit *kit, evstep_rc result, uint32_t used_befor
     }
     require(kit->result.start == used_before);
     if (result == EVSTEP_REFUSED) {
-        require(kit->result.reason > EV_REFUSED_NONE && kit->result.reason <= EV_REFUSED_SEAL_BROKEN);
+        require(kit->result.reason > EV_REFUSED_NONE && kit->result.reason <= EV_REFUSED_BLOB_WINDOWS);
         require(kit_refused_cleanly(kit));
         return;
     }

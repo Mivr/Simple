@@ -6,7 +6,7 @@
 static const ev_field step_refused_fields[] = {
     {"at_seq", EV_U64, EV_PLAIN, offsetof(ev_step_refused, at_seq), 1, false, 0, 0},
     {"origin_seq", EV_U64, EV_PLAIN, offsetof(ev_step_refused, origin_seq), 1, false, 0, 0},
-    {"reason", EV_U16, EV_PLAIN, offsetof(ev_step_refused, reason), 1, true, 1, 9},
+    {"reason", EV_U16, EV_PLAIN, offsetof(ev_step_refused, reason), 1, true, 1, 10},
     {"module", EV_U16, EV_PLAIN, offsetof(ev_step_refused, module), 1, false, 0, 0},
     {"kind", EV_U16, EV_PLAIN, offsetof(ev_step_refused, kind), 1, false, 0, 0},
     {"emit_kind", EV_U16, EV_PLAIN, offsetof(ev_step_refused, emit_kind), 1, false, 0, 0},

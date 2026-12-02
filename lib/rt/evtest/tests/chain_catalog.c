@@ -20,6 +20,9 @@ static const ev_field hop_fields[] = {
 
 static const ev_field look_fields[] = {
     {.name = "hash", .scalar = EV_U8, .offset = offsetof(chain_look, hash), .count = EV_BLOB_HASH_BYTES},
+    {.name = "tail_bytes", .scalar = EV_U32, .role = EV_TAIL_PART, .offset = offsetof(chain_look, tail_bytes),
+     .count = 1},
+    {.name = "chain", .scalar = EV_U32, .offset = offsetof(chain_look, chain), .count = 1},
 };
 
 static const ev_field seen_fields[] = {
@@ -45,16 +48,21 @@ const ev_entry chain_hop3_entry = {.name = "chain.hop3", .border = EV_INTERNAL, 
                                    .fixed_bytes = sizeof(chain_hop), .fields = hop_fields, .field_count = 2};
 
 const ev_entry chain_look_entry = {.name = "chain.look", .border = EV_INTERNAL, .use = EV_CONSUMED,
-                                   .fixed_bytes = sizeof(chain_look), .fields = look_fields, .field_count = 1};
+                                   .fixed_bytes = sizeof(chain_look), .fields = look_fields, .field_count = 3,
+                                   .tail = EV_TAIL_TEXT, .tail_max_bytes = CHAIN_LOOK_TAIL_MAX};
+
+const ev_entry chain_more_entry = {.name = "chain.more", .border = EV_INTERNAL, .use = EV_CONSUMED,
+                                   .fixed_bytes = sizeof(chain_look), .fields = look_fields, .field_count = 3,
+                                   .tail = EV_TAIL_TEXT, .tail_max_bytes = CHAIN_LOOK_TAIL_MAX};
 
 const ev_entry chain_seen_entry = {.name = "chain.seen", .border = EV_INTERNAL, .use = EV_CONSUMED,
                                    .fixed_bytes = sizeof(chain_seen), .fields = seen_fields, .field_count = 4};
 
 static const ev_entry *const chain_entries[] = {&chain_go_entry,   &chain_ping_entry, &chain_hop1_entry,
                                                 &chain_hop2_entry, &chain_hop3_entry, &chain_look_entry,
-                                                &chain_seen_entry};
+                                                &chain_more_entry, &chain_seen_entry};
 
-const ev_catalog chain_catalog = {.name = "fixture.chain", .scope = 1, .entries = chain_entries, .entry_count = 7};
+const ev_catalog chain_catalog = {.name = "fixture.chain", .scope = 1, .entries = chain_entries, .entry_count = 8};
 
 const ev_kind_ref chain_inputs[] = {
     {.kind = CHAIN_GO, .entry = &chain_go_entry},

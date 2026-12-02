@@ -3,7 +3,7 @@
 The declaration types of the event runtime: entries and fields, handlers, reads, selectors, modules, instances,
 subsystems, systems, routes and applications, the kind scheme, the limits, the refusal reasons, and the runtime's
 own catalog `rt` with its lock file. `evdecl.h` is a byte-for-byte copy of section 3.2 of `plan/wave5/runtime.md`,
-and `runtime.lock` is the lock block of that section. Other modules are written against both; neither changes
+and `runtime.lock` is the lock block of that section (its `reason` range line is `1 10` since T517c; no entry hash covers a range). Other modules are written against both; neither changes
 without a change of the plan.
 
 The header is declarations. The only data is the runtime catalog, `src/evdecl_runtime.c`: constant rows, no
@@ -53,7 +53,8 @@ largest kind of any scope is one below `EV_SCOPE_KINDS` entries and `EV_NO_KIND`
 ## Refusal reasons
 
 `EV_REFUSED_NONE` 0, `UNDECLARED_EMIT` 1, `TOO_MANY_EMITS` 2, `BAD_LENGTH` 3, `INVALID_EMIT` 4,
-`OPEN_RESERVATION` 5, `COMMIT_WITHOUT_RESERVE` 6, `OVER_BUDGET` 7, `STATE_CHANGED` 8, `SEAL_BROKEN` 9.
+`OPEN_RESERVATION` 5, `COMMIT_WITHOUT_RESERVE` 6, `OVER_BUDGET` 7, `STATE_CHANGED` 8, `SEAL_BROKEN` 9,
+`BLOB_WINDOWS` 10 (a handler call asked for a third blob window, `plan/wave5/runtime.md` 3.8 "Blob windows"; ruling AC3, T517c).
 
 ## The runtime catalog
 
@@ -61,7 +62,7 @@ largest kind of any scope is one below `EV_SCOPE_KINDS` entries and `EV_NO_KIND`
 
 | Index | Entry | Fixed part (offset) | Tail |
 |---|---|---|---|
-| 0 | `rt.step_refused` | `at_seq u64` (0), `origin_seq u64` (8), `reason u16` (16) bounded 1..9, `module u16` (18), `kind u16` (20), `emit_kind u16` (22), `origin_system u16` (24), `reserved u8[6]` (26) | none |
+| 0 | `rt.step_refused` | `at_seq u64` (0), `origin_seq u64` (8), `reason u16` (16) bounded 1..10, `module u16` (18), `kind u16` (20), `emit_kind u16` (22), `origin_system u16` (24), `reserved u8[6]` (26) | none |
 | 1 | `rt.started` | `starts u64` (0) | none |
 
 `runtime.lock` is a plain data file next to the header; no build rule carries it. The code that checks it against
@@ -71,6 +72,6 @@ largest kind of any scope is one below `EV_SCOPE_KINDS` entries and `EV_NO_KIND`
 
 | File | Proves |
 |---|---|
-| `tests/evdecl_runtime_rows_test.c` | both rows field by field against the structs, `reason` bounded 1..9 and nothing else bounded, border and use, the catalog |
-| `tests/evdecl_layout_test.c` | sizes and offsets of `ev_step_refused` and `ev_started`, no padding, reasons numbered, `EV_REFUSED_SEAL_BROKEN` is 9, enum values |
+| `tests/evdecl_runtime_rows_test.c` | both rows field by field against the structs, `reason` bounded 1..10 and nothing else bounded, border and use, the catalog |
+| `tests/evdecl_layout_test.c` | sizes and offsets of `ev_step_refused` and `ev_started`, no padding, reasons numbered, `EV_REFUSED_SEAL_BROKEN` still 9 and `EV_REFUSED_BLOB_WINDOWS` 10, the last reason, enum values |
 | `tests/evdecl_limits_test.c` | `inbox_inputs` and `EV_MAX_INBOX_INPUTS`, every formable kind below `EV_NO_KIND`, the scopes, record overheads against section 8.2, the limits |

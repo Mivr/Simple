@@ -18,6 +18,8 @@ typedef enum {
     EVSTEP_INVALID
 } evstep_rc;
 
+enum { EVSTEP_BLOB_WINDOWS = 2 };
+
 typedef const unsigned char *(*evstep_blob_fn)(void *context, const unsigned char *hash, uint32_t *bytes);
 
 typedef struct {
