@@ -142,3 +142,22 @@ static const ev_handler eye_handlers[] = {
 };
 
 const ev_module chain_eye_module = {.name = "chain.eye", .handlers = eye_handlers, .handler_count = 1};
+
+static void wake_on_started(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
+    ev_started started;
+    memcpy(&started, payload, sizeof started);
+    (void)view;
+    (void)head;
+    if (started.starts % CHAIN_WAKE_TRAP == 0) {
+        ev_reserve(out, CHAIN_HOP2, sizeof(chain_hop));
+        return;
+    }
+    emit_hop(out, CHAIN_HOP1, (uint32_t)(started.starts % CHAIN_HIGH_FROM) + 1u, 1);
+}
+
+static const ev_handler wake_handlers[] = {
+    {.kind = EV_KIND_STARTED, .least = sizeof(ev_started), .entry = &ev_rt_started_entry, .handle = wake_on_started,
+     .emits = hop1_emits, .emit_count = 1},
+};
+
+const ev_module chain_wake_module = {.name = "chain.wake", .handlers = wake_handlers, .handler_count = 1};

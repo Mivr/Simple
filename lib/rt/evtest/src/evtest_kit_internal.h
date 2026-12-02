@@ -42,5 +42,11 @@ unsigned char *evtest_selector_place(const evtest *bench, uint16_t selector, uin
 evtest_journal_head evtest_record_entry(const ev_head *head, bool stored);
 bool evtest_kit_take(evtest_kit *kit, const ev_head *head, const unsigned char *payload, bool stored);
 bool evtest_next_record(const unsigned char *bytes, uint32_t end, uint32_t *offset, rawfile_record *record);
+evtest_rc evtest_kit_step_ready(const evtest_kit *kit, const evtest_event *event);
+evtest_rc evtest_kit_step_run(evtest_kit *kit, const evtest_event *event);
+void evtest_kit_forget_delivery(evtest_kit *kit);
+void evtest_kit_note_delivery(evtest_kit *kit, const evtest_event *event);
+uint64_t evtest_outputs_need(const evtest *bench);
+evtest_rc evtest_take_outputs(evtest_kit *kit);
 
 #endif

@@ -6,14 +6,15 @@ catalog the test lists), plans it with `evplan_build` in `EVWIRE_BENCH` mode, an
 into state, deliver one event to one module and read what the module emitted, with the checks the host applies
 around a handler. The kit, `evtest_kit`, wraps an unchanged `evtest` and adds what a host does around it: a journal
 of every fold so state can be refolded, presets, the blob window, the detail of a refusal, a whole step with the
-cascade, folding a delivery's outputs, and the "spoiled" guard. `evtest.h` is a byte-for-byte copy of the fenced
-block of section 3.12b of `plan/wave5/runtime.md` (3.12 plus the added lines). The library is a runtime package
-(`lib/rt/evtest`); only test targets may use it (`test_may_use` of `tools/evscopes.toml`). It is not a test kit in
-the border check's sense, because the public header lives next to the README and not under `tests/`. The kits it is
-tested with, `:fixture` and `:chain`, are.
+cascade, the `rt.started` step of a restart, folding a delivery's outputs or the whole delivery, and the "spoiled"
+guard. `evtest.h` is a byte-for-byte copy of the fenced block of section 3.12 of `plan/wave5/runtime.md` with the
+T521c declarations and `evtest_kit` fields that section's "Three gaps, and T521c" adds. The library is a runtime
+package (`lib/rt/evtest`); only test targets may use it (`test_may_use` of `tools/evscopes.toml`). It is not a test
+kit in the border check's sense, because the public header lives next to the README and not under `tests/`. The
+kits it is tested with, `:fixture`, `:chain` and `:rest`, are.
 
 It does no I/O, allocates nothing, has no writable data, never recurses, and every index, count and length is
-checked before use, the journal's included. The `evtest` object is 48,320 bytes and `evtest_kit` about 100 bytes
+checked before use, the journal's included. The `evtest` object is 48,320 bytes and `evtest_kit` about 120 bytes
 more (a test keeps both under 64 KiB): declare them `static` (the sealed frame limit applies to tests).
 
 ## How a module test is written
@@ -86,8 +87,9 @@ delivered, no driver, no inbox, no cascade (an output is not delivered to anyone
 `evtest_fold` yourself), no folds of outputs (`evtest_deliver` folds nothing), no clock (`time_us` is the test's),
 no blob window, and no `rt.started` step. Budgets are not checked at open: the step budget is the area.
 
-The kit adds the cascade (`evtest_kit_step`), folds of outputs, the blob window and refolds. Neither has a raw
-file, links, routes, outlets, an inbox, a clock, a routed (RECEIVED) input or an `rt.started` step.
+The kit adds the cascade (`evtest_kit_step`), the `rt.started` step (`evtest_kit_start`), folds of outputs and of a
+whole delivery, the blob window and refolds. Neither has a raw file, links, routes, outlets, an inbox or a clock; a
+routed input is stepped as a driver input of its kind (see "A routed input").
 
 ## Results
 
@@ -172,6 +174,9 @@ a subsystem instance. An unknown or ambiguous name, a NULL name or a bench that 
 | `evtest_kit_spoiled` | true or false | see below |
 | `evtest_output_is` | true when output `index` exists with `expected->kind`, `len` and payload bytes; false otherwise, for a NULL expectation and for NULL bytes with `len` above 0 | works on any bench |
 | `evtest_only_output` | true when there is exactly one output and it is as expected | works on any bench |
+| `evtest_kit_start` | as `evtest_kit_step`: `OK`, `REFUSED`, `MEMORY` when the journal has less room than the step budget (nothing runs, nothing refolded), `ARG` for `starts` 0, a spoiled or closed kit, numbers near the end, or a journal that does not read back (nothing changed) | what a restart does to the kit's system: refold from the journal, then one `rt.started` step, payload `{starts}`, at `time_us` |
+| `evtest_kit_fold_delivery` | `OK`; `ARG` when the last numbered kit call was not a successful delivery, after a refused one, for an input that is not the delivered one (kind, length, CRC-32C of the payload), when the input or the first output is already journaled; `MEMORY` without room for the input and every output (nothing folded) | folds and journals the delivered input with the `seq` the delivery gave it, then every output, as a host folds the step |
+| `evtest_outputs_caused_by` | true when there is at least one output and every output has that `cause` and `time_us`, numbered `cause + 1` onward | works on any bench; false after a cascade |
 
 Every kit call clears the last refusal first, unless the kit is spoiled. The checks of an event change nothing, as
 on the bench: no number is taken, nothing is journaled.
@@ -210,6 +215,97 @@ A step needs journal room for its whole budget before it runs (`step_bytes`; eve
 smaller than the record): with less it is `MEMORY` and nothing runs, as a host refuses to start a step below its
 step mark. Only kinds in `inputs` can be stepped (so not `rt.started`, which no system declares as an input).
 
+### A start
+
+`evtest_kit_start(kit, starts, time_us)` is what a restart does to the kit's system, as `evhost_open` does it (runtime
+design 9.5 steps 4 and 10): every state is refolded from the journal, as recovery folds the file, and then one
+`rt.started` step runs with payload `{starts}`, stamped `time_us` (pass `INT64_MIN` for a start whose wall clock was
+unknown), exactly as `evtest_kit_step` runs a step: every handler of the subsystem in plan order, the cascade, every
+record folded and journaled, the outputs at the start of the area, a refusal refolded and its input and refusal
+record folded. The input has the next number and cause 0; `stored` is false. Folds made on `&kit->bench` directly
+are lost at a start, as anything not in the file is lost at a host restart. The checks come first and change nothing:
+`ARG` for `starts` 0, `MEMORY` without room for a whole step, `ARG` for a journal that does not read back. The kit has
+one system, so it is the step of that system alone; the host steps every system, in index order.
+`tests/evtest_kit_host_test.c` runs a real `evhost` on `lib/sim/simfs` and the kit over the same subsystem and
+requires the same records (kind, payload, `seq`, `cause`, time, `stored` for RECEIVED) and the same states.
+
+### A routed input
+
+There is no call for it: list the routed kind (the target's foreign kind) in `inputs` and step it with `stored` true
+and the origin's `time_us`. A handler cannot tell that step from the host's step of the RECEIVED record: the head
+(`seq`, `cause` 0, `len`, `time_us`), the payload, the view and the folds are the same; only the record's frame in
+the file differs. One difference stays: `ev_view_system` is the system's index plus 1, and the kit's system is always
+index 0, so a module of a host system with another index sees another number there.
+
+### Folding a delivery whole
+
+`evtest_kit_fold_delivery(kit, &event)` takes the event given to the last `evtest_kit_deliver` again and folds what a
+host step folds after that one handler ran: the input, with the `seq` the delivery gave it and the event's time and
+`stored`, then every output, in order, journaled. It equals `evtest_kit_step` of the same event, byte for byte of
+journal and state, wherever both apply (one handler and no cascade). The kit keeps the delivered kind, length and
+CRC-32C in `delivered_kind`, `delivered_len`, `delivered_crc`; a kit fold, a step, a start or a delivery that reaches
+the handler replace or clear them, a delivery that fails its checks keeps them. `evtest_kit_fold_outputs` keeps its
+meaning: it never folds the input.
+
+### A waiting module (ruling V1)
+
+A module that waits for a driver's answer ends every open wait at `rt.started` as "outcome unknown", ends a wait at
+its due time on a tick, and ignores an answer after the wait ended. The three tests of runtime design 4.8 item 9 are
+`tests/evtest_kit_wait_example_test.c`, on the fixture waiter `rest.waiter` of `tests/rest.h` (`rest.ask` emits
+`rest.request` and opens a wait due `WAIT_SPAN_US` later; `rest.answer`, `rest.tick` and `rt.started` end it with
+`rest.settled`):
+
+```c
+static const int64_t ASKED_AT = 1000000;
+
+static evtest_kit kit;
+static wait_book before;
+
+static void ask(ctest_t *test, uint64_t ticket) {
+    rest_reset();
+    CHECK(test, rest_open(&kit, "rest.waiter", REST_WAITER));
+    CHECK_EQ_I64(test, evtest_kit_start(&kit, 1, ASKED_AT), EVTEST_OK);
+    CHECK_EQ_I64(test, rest_step_note(&kit, WAIT_ASK, ticket, ASKED_AT), EVTEST_OK);
+}
+
+static bool settled_as(uint64_t ticket, uint16_t outcome) {
+    wait_settled settled = {.ticket = ticket, .value = 0, .outcome = outcome, .reserved = 0, .spare = 0};
+    evtest_expect expected = {.kind = WAIT_SETTLED, .len = sizeof settled, .payload = &settled};
+    return evtest_only_output(&kit.bench, &expected);
+}
+
+static void t_a_wait_open_at_a_restart_is_settled(ctest_t *test) {
+    ask(test, 7);
+    CHECK_EQ_I64(test, evtest_kit_start(&kit, 2, ASKED_AT + 5), EVTEST_OK);
+    CHECK(test, settled_as(7, WAIT_UNKNOWN));
+    CHECK_EQ_U64(test, rest_copies[0].wait.open, 0);
+}
+
+static void t_a_wait_with_no_answer_ends_at_its_deadline(ctest_t *test) {
+    ask(test, 7);
+    CHECK_EQ_I64(test, rest_step_note(&kit, WAIT_TICK, 1, ASKED_AT + WAIT_SPAN_US - 1), EVTEST_OK);
+    CHECK_EQ_U64(test, evtest_output_count(&kit.bench), 0);
+    CHECK_EQ_I64(test, rest_step_note(&kit, WAIT_TICK, 2, ASKED_AT + WAIT_SPAN_US), EVTEST_OK);
+    CHECK(test, settled_as(7, WAIT_NO_ANSWER));
+    CHECK_EQ_U64(test, rest_copies[0].wait.open, 0);
+}
+
+static void t_an_answer_after_the_wait_ended_changes_nothing(ctest_t *test) {
+    ask(test, 7);
+    CHECK_EQ_I64(test, evtest_kit_start(&kit, 2, ASKED_AT + 5), EVTEST_OK);
+    memcpy(&before, &rest_copies[0].wait, sizeof before);
+    CHECK_EQ_I64(test, rest_step_answer(&kit, 7, 99, ASKED_AT + 6), EVTEST_OK);
+    CHECK_EQ_U64(test, evtest_output_count(&kit.bench), 0);
+    CHECK_EQ_MEM(test, &rest_copies[0].wait, sizeof before, &before, sizeof before);
+}
+```
+
+A module author writes the same three with the module's own open helper, its own request, answer and tick (the
+system's `clock.tick`) events, its own settled record and its own due time; the kit supplies the restart, the step of
+each input as the host runs it and the folds. Every input is stepped, never delivered, so the folds run as in a
+host. A wait opened by a stored request (`evtest_kit_fold` of the request record, `stored` true and extreme values
+included) is settled the same way: `tests/evtest_kit_start_test.c`, `a_start_after_a_folded_request_settles_it`.
+
 ### Blob window
 
 `blobs` and `blob_context` go to the engine on every kit delivery and step: `ev_view_blob` in a handler returns
@@ -221,7 +317,7 @@ and 0 for any other hash, or when `blobs` is NULL. The plain `evtest_deliver` ha
 A kit is spoiled when a refusal leaves state the kit cannot restore: a refused delivery with no journal, or a
 refusal whose refold finds a journal that does not read back. A handler that wrote state illegally has then left
 its bytes in place. Every later kit call that returns a result (`evtest_kit_fold`, `_preset`, `_deliver`, `_step`,
-`_fold_outputs`, `_refold`) is `EVTEST_ARG` until `evtest_kit_open`; `evtest_kit_spoiled` stays true and
+`_fold_outputs`, `_refold`, `_start`, `_fold_delivery`) is `EVTEST_ARG` until `evtest_kit_open`; `evtest_kit_spoiled` stays true and
 `evtest_kit_refusal` keeps the refusal that spoiled it. The bench reads still work.
 
 ### Capacities
@@ -230,7 +326,8 @@ its bytes in place. Every later kit call that returns a result (`evtest_kit_fold
 |---|---|---|
 | journal, a fold or a preset | an entry of exactly the room left is taken | `MEMORY`, nothing folded, no number taken |
 | journal, outputs | room for every output's entry: all folded | `MEMORY`, none folded |
-| journal, a step | room left equal to `step_bytes`: the step runs | 8 bytes less: `MEMORY`, nothing runs |
+| journal, a step or a start | room left equal to `step_bytes`: the step runs | 8 bytes less: `MEMORY`, nothing runs |
+| journal, a whole delivery | room for the input and every output: all folded | 8 bytes less: `MEMORY`, none folded |
 | no journal (NULL, 0) | deliveries work; a refusal spoils | every fold, preset, step and fold of outputs is `MEMORY`; a refold `ARG` |
 | inputs | 256 (`EV_MAX_INPUTS`) | `WIRING` with `EVWIRE_TOO_MANY` |
 | step budget | equal to the area | above the area: `MEMORY` from a delivery and a step |
@@ -249,4 +346,9 @@ its bytes in place. Every later kit call that returns a result (`evtest_kit_fold
 | `tests/evtest_kit_window_test.c` | a named blob, a window one byte short, a hash not named, no window, a window without the blob, the window in a step |
 | `tests/evtest_expect_test.c` | `evtest_output_is` and `evtest_only_output` on a match, on kind, length, one byte, count and index past the count |
 | `tests/evtest_kit_example_test.c` | the example above |
-| `tests/evtest_kit_fuzz.c` | fuzz: sequences of open, preset, fold, deliver, step, fold of outputs and refold over the chain modules, with and without a journal and a window, `stored` on and off, arbitrary payloads and times: every result is one the header declares, a spoiled kit stays spoiled and refuses, and otherwise state equals the twin's fold of the journal after every call |
+| `tests/rest*.c`, `rest.h` | the fixture systems `tower` (subsystem `rest`: `rest.greeter` emits at start and three times on a knock, `rest.idle` handles the start and changes nothing, `rest.waiter` waits for an answer, `rest.taker` takes a routed record and reports the head and view it saw) and `far` (`dock.sender`, routed into `tower`); a real `evhost` on `lib/sim/simfs` over them; the comparison of a journal with the host's records |
+| `tests/evtest_kit_start_test.c` | a start after a folded request settles it; `starts` 0; a start that refuses; no journal room; the refold; plan order and numbering; the unknown time; refusal cleared; spoiled; a journal that does not read back; a cascade at start; arguments |
+| `tests/evtest_kit_host_test.c` | against a real host: a start that emits, one that changes nothing, one that settles a wait, two instances, an unknown time, a refused start, a routed input stepped with `stored` and the origin's time, a delivery folded whole: the same records and states |
+| `tests/evtest_kit_delivery_test.c` | a delivery folded whole equals a step of the same event (journal and state byte for byte, `stored` both ways); order; the wrong input given back; a second fold; after `fold_outputs`; after a refusal; room; the last numbered call; a failed check keeps the delivery; no outputs; spoiled; `evtest_outputs_caused_by` true with three outputs and false for a wrong cause, a wrong time, no output and a cascade |
+| `tests/evtest_kit_wait_example_test.c` | the three tests of a waiting module above |
+| `tests/evtest_kit_fuzz.c` | fuzz: sequences of open, preset, fold, deliver, step, fold of outputs, refold, start (with `chain.wake`, which emits into the cascade or refuses at start) and fold of a whole delivery (the delivered event given back, or arbitrary bytes) over the chain modules, with and without a journal and a window, `stored` on and off, arbitrary payloads and times: every result is one the header declares, a spoiled kit stays spoiled and refuses, and otherwise state equals the twin's fold of the journal after every call |

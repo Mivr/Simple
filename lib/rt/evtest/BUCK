@@ -54,6 +54,31 @@ c_library(
     ],
 )
 
+c_library(
+    name = "rest",
+    srcs = [
+        "tests/rest_catalog.c",
+        "tests/rest_compare.c",
+        "tests/rest_host.c",
+        "tests/rest_modules.c",
+        "tests/rest_system.c",
+        "tests/rest_waiter.c",
+    ],
+    headers = ["tests/rest.h"],
+    exported_deps = [
+        ":evtest",
+        "//lib/base/core:core",
+        "//lib/base/ports:ports",
+        "//lib/rt/evcontract:evcontract",
+        "//lib/rt/evdecl:evdecl",
+        "//lib/rt/evhost:evhost",
+        "//lib/rt/rawfile:rawfile",
+        "//lib/sim/simclock:simclock",
+        "//lib/sim/simfs:simfs",
+        "//lib/sim/simrng:simrng",
+    ],
+)
+
 _DEPS = [":evtest", ":fixture"]
 
 _KIT_DEPS = [":chain", ":evtest", ":fixture"]
@@ -95,3 +120,13 @@ c_test(name = "evtest_expect_test", srcs = ["tests/evtest_expect_test.c"], deps 
 c_fuzz(name = "evtest_kit_fuzz", srcs = ["tests/evtest_kit_fuzz.c"], deps = _KIT_DEPS)
 
 c_test(name = "evtest_kit_example_test", srcs = ["tests/evtest_kit_example_test.c"], deps = _KIT_DEPS)
+
+_REST_DEPS = [":chain", ":evtest", ":rest"]
+
+c_test(name = "evtest_kit_start_test", srcs = ["tests/evtest_kit_start_test.c"], deps = _REST_DEPS)
+
+c_test(name = "evtest_kit_delivery_test", srcs = ["tests/evtest_kit_delivery_test.c"], deps = _REST_DEPS)
+
+c_test(name = "evtest_kit_host_test", srcs = ["tests/evtest_kit_host_test.c"], deps = _REST_DEPS)
+
+c_test(name = "evtest_kit_wait_example_test", srcs = ["tests/evtest_kit_wait_example_test.c"], deps = _REST_DEPS)

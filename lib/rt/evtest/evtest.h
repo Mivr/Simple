@@ -101,6 +101,10 @@ typedef struct {
     uint32_t journal_used;
     evtest_refusal_info refusal;
     bool spoiled;
+    uint32_t delivered_crc;
+    uint32_t delivered_len;
+    uint16_t delivered_kind;
+    uint8_t delivered_reserved[6];
 } evtest_kit;
 
 evtest_rc evtest_kit_open(evtest_kit *kit, const evtest_config *config, const evtest_kit_config *extra,
@@ -115,5 +119,8 @@ evtest_refusal_info evtest_kit_refusal(const evtest_kit *kit);
 bool evtest_kit_spoiled(const evtest_kit *kit);
 bool evtest_output_is(const evtest *bench, uint32_t index, const evtest_expect *expected);
 bool evtest_only_output(const evtest *bench, const evtest_expect *expected);
+evtest_rc evtest_kit_start(evtest_kit *kit, uint64_t starts, int64_t time_us);
+evtest_rc evtest_kit_fold_delivery(evtest_kit *kit, const evtest_event *event);
+bool evtest_outputs_caused_by(const evtest *bench, uint64_t cause, int64_t time_us);
 
 #endif

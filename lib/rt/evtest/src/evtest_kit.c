@@ -26,6 +26,7 @@ evtest_rc evtest_kit_open(evtest_kit *kit, const evtest_config *config, const ev
     kit->journal_used = 0;
     kit->refusal = evtest_no_refusal();
     kit->spoiled = false;
+    evtest_kit_forget_delivery(kit);
     if (!extra_holds(extra)) return EVTEST_ARG;
     kit->extra = *extra;
     shape = (evtest_shape){.inputs = extra->inputs, .input_count = extra->input_count,
