@@ -1,0 +1,15 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "evdecl",
+    srcs = ["src/evdecl_runtime.c"],
+    headers = ["evdecl.h"],
+    exported_deps = ["//lib/rt/evcontract:evcontract"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(name = "evdecl_runtime_rows_test", srcs = ["tests/evdecl_runtime_rows_test.c"], deps = [":evdecl"])
+
+c_test(name = "evdecl_layout_test", srcs = ["tests/evdecl_layout_test.c"], deps = [":evdecl"])
+
+c_test(name = "evdecl_limits_test", srcs = ["tests/evdecl_limits_test.c"], deps = [":evdecl"])
