@@ -1,0 +1,11 @@
+lock 1 kiosk.foreign 15
+0 counts.add 2cca27c1b8aa38ee28f27620054b4b0fbb27c54a9b70ae602ff518bf1bbe0e63
+range field counter 1 1000
+range field amount -1000 1000
+range field label_bytes 0 32
+1 counts.added 4f24554a1848cdacdcfcf3ed3da2e693c142ae5d0ffad3a0a5a30ce851e256f2
+range field total -5000 5000
+range field counter 1 64
+2 counts.refused 4a8d03e211073fe79c8654829e5d1e141906da60edbd21375c797a50058659a3
+range field reason 1 2
+head 3 d310f87e184606706fb9e48654806fecfea0ccf81fff91ad1dd1865ffb89e634

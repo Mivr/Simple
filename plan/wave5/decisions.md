@@ -44,3 +44,10 @@ changed here and in the work that followed from it.
 | 2026-12-02 | An operator change at cut-over: every secret sent to an outside service needs a line naming the hosts it may go to; a secret without one is never sent | Everything; it matters only when the new binary is deployed |
 | 2026-12-02 | The extra clock tick the old server pushes right after every writing request is dropped; watchers and connectors react up to one second later | Everything |
 | 2026-12-02 | Whether house style becomes a gate judge or stays a script per repository (`plan/gate-events.md`, section 7) | Everything; it only affects where the check lives |
+
+## Known limits found while building
+
+| Date | Limit | What is done about it |
+|---|---|---|
+| 2026-12-02 | Raw event file: if the 40 bytes of the last group's COMMIT record are damaged on disk, that group cannot be told from a torn tail and is cut at the next open, although it was acknowledged. Damage anywhere else is detected and refuses the open (found by the implementer of `lib/rt/rawfile`) | Recorded. A second copy of the COMMIT, or a committed-up-to mark in another place, would close it; the runtime designer is asked for a proposal before the file format is used for real data |
+| 2026-12-02 | Catalogs: a reserved field declared with a range that starts above zero makes every event of that entry fail the value check, and nothing refuses such a declaration (found by the implementer of `lib/rt/evcat`) | Recorded; a lint rule in `tools/evlock.py` is added with the next change of the check scripts |
