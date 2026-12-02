@@ -1,0 +1,53 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "app",
+    srcs = ["demo_app.c"],
+    headers = ["demo_app.h"],
+    deps = [
+        "//lib/mod/roll/catalog:catalog",
+        "//systems/demo_kiosk/desk/catalog:catalog",
+        "//systems/demo_kiosk/foreign:foreign",
+        "//systems/demo_kiosk/system:system",
+        "//systems/demo_tally/counts/catalog:catalog",
+        "//systems/demo_tally/system:system",
+    ],
+    exported_deps = ["//lib/rt/evdecl:evdecl"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "bench",
+    srcs = ["tests/demo_bench.c"],
+    headers = ["tests/demo_bench.h"],
+    exported_deps = [
+        ":app",
+        "//lib/rt/evplan:evplan",
+        "//lib/rt/evreach:evreach",
+        "//lib/rt/evwire:evwire",
+    ],
+)
+
+_DEPS = [
+    ":app",
+    ":bench",
+    "//lib/mod/roll:roll",
+    "//lib/mod/roll/catalog:catalog",
+    "//lib/rt/evplan:evplan",
+    "//lib/rt/evwire:evwire",
+    "//systems/demo_kiosk/desk/catalog:catalog",
+    "//systems/demo_kiosk/desk/desk:desk",
+    "//systems/demo_kiosk/foreign:foreign",
+    "//systems/demo_kiosk/system:system",
+    "//systems/demo_tally/counts/catalog:catalog",
+    "//systems/demo_tally/counts/counter:counter",
+    "//systems/demo_tally/system:system",
+]
+
+c_test(name = "demo_wiring_test", srcs = ["tests/demo_wiring_test.c"], deps = _DEPS)
+
+c_test(name = "demo_plan_test", srcs = ["tests/demo_plan_test.c"], deps = _DEPS)
+
+c_test(name = "demo_routes_test", srcs = ["tests/demo_routes_test.c"], deps = _DEPS)
+
+c_test(name = "demo_state_test", srcs = ["tests/demo_state_test.c"], deps = _DEPS)
