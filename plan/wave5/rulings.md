@@ -351,3 +351,15 @@ finding's "Change" text is the ruling.
 8. **Size.** The port design estimates about 80,000 code lines for the ported application against 70,386
    today, with the host libraries not counted. The estimate is recorded in `decisions.md`; the measurement
    of phase 3 decides what is done about it before phase 4.
+
+## O. Questions from the third version of the runtime design
+
+| Question | Ruling |
+|---|---|
+| `rt.started` is stamped from the wall clock, with the host as the origin of that chain | Accepted |
+| Each bounded field has its own `range` line in the lock file | Accepted |
+| The step mark of the free-space rule uses the 40-byte COMMIT | Accepted |
+| `host.md` uses the inbox drain bound for the push reserve and treats a low-space result as an alert | Accepted; `host.md` states it |
+| The converter value-checks every record; where old data is outside a range, the range is widened before converting and the data is never changed | Accepted |
+| When the poison mark cannot be written, the supervisor must reboot or verify the file after any commit that ended in an I/O error | Accepted; it goes into the operator notes of phase 6 |
+| The file's random value stays secret only if raw file bytes never enter events | Accepted and recorded in `decisions.md`: no module, view or driver may copy raw file bytes into an event |

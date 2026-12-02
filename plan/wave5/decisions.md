@@ -27,6 +27,7 @@ changed here and in the work that followed from it.
 | 2026-12-02 | Link-time optimisation stays off for the runtime and for modules | Whole-program optimisation is where code that leans on undefined behaviour gets miscompiled; the runtime is written to need none, and this keeps it so |
 | 2026-12-02 | An event that crosses systems keeps the time stamp of its origin; only inputs from drivers are stamped from the clock (`rulings.md` N1) | The owner's rule: the host stamps the first event and the rest follow. A call then carries one time through every system, and payloads need no "when" field |
 | 2026-12-02 | **The ported application is estimated at about 80,000 code lines against 70,386 today, about 14% more, host libraries not counted** (`port.md` section 4.6). The plan continues to the phase 3 checkpoint, where it is measured on two subsystems | Catalogs (about 9,800 lines) and per-module glue (about 8,500) outweigh the plumbing that goes away. Both are what the gate's generator is meant to write later. The owner asked for the architecture first; whether the size is acceptable is his call at the checkpoint |
+| 2026-12-02 | Raw bytes of the event file never enter an event | The file's random value, which makes a commit marker unforgeable, must stay unknown to clients |
 | 2026-12-02 | No task touches the deployed server, its log or its credentials. The proof of the data conversion uses generated logs of full size, not production data | The repository is public, and production is not part of this wave |
 
 ## Open for the owner
