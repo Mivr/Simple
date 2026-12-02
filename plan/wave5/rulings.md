@@ -449,3 +449,17 @@ fuzz target of every module folds stored records with extreme values BEFORE it d
 "at the limits". Section 4.2's handler and text are corrected; task T524b fixes the merged module, adds the tests
 `add_to_a_stored_total_past_the_limit_is_refused_full` (both signs, under the sanitizers) and extends the fuzz. The
 port design's checklist for module authors gains this line.
+
+**T2. The demo desk (found by T525's implementer applying T1).** Section 4.6's fold of `desk.answer` lowered
+`waiting` unconditionally; a stored answer folded with nothing waiting wrapped it to `UINT32_MAX`. Ruled: the fold
+lowers `waiting` only when it is above zero, and the fold of `desk.waiting` saturates at `UINT32_MAX`. The 64-bit
+presence counts are left as they are (2^64 folds).
+
+**T3. A module that waits for another system's reply always completes the conversation.** The desk answered
+nothing for a `counts.refused` whose reason it did not know, so the asker would wait for ever, and an older kiosk
+would silently drop answers the day tally gains a third reason. Ruled: `desk.answer.outcome` gains value 6, "refused
+for a reason this desk does not know" (`DESK_OUTCOME_OTHER`); the handler answers 6 for every reason other than
+the two it knows; outcome 6 lowers `waiting` like 1 to 3. The range line of `outcome` in the lock becomes `1 6`; no
+entry hash changes. For the port: every handler of a reply from another system has a branch for "a value I do not
+know" that still answers the original asker, and a test named for it. The runtime designer brings section 4.6,
+its lock text and section 11 in line with the merged code.
