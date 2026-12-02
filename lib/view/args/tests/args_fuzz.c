@@ -133,12 +133,12 @@ static void check_tail(core_str_t tail, uint8_t choice) {
 static core_str_t seeded(const uint8_t *data, size_t size) {
     const char *seed = seeds[data[1] % SEED_COUNT];
     size_t seed_len = strlen(seed);
-    size_t at = data[2] % (seed_len + 1);
+    size_t insert_at = data[2] % (seed_len + 1);
     size_t insert = size - HEADER_BYTES;
     if (insert > TAIL_BYTES - seed_len) insert = TAIL_BYTES - seed_len;
-    memcpy(tail_storage, seed, at);
-    memcpy(tail_storage + at, data + HEADER_BYTES, insert);
-    memcpy(tail_storage + at + insert, seed + at, seed_len - at);
+    memcpy(tail_storage, seed, insert_at);
+    memcpy(tail_storage + insert_at, data + HEADER_BYTES, insert);
+    memcpy(tail_storage + insert_at + insert, seed + insert_at, seed_len - insert_at);
     return (core_str_t){tail_storage, seed_len + insert};
 }
 
