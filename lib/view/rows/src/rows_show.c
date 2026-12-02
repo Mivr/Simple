@@ -33,3 +33,13 @@ uint32_t rows_number_text(uint8_t tag, uint64_t raw, char shown[ROWS_NUMBER_TEXT
 unsigned char rows_spaced_byte(unsigned char byte) {
     return byte < ROWS_FIRST_PRINTABLE ? (unsigned char)' ' : byte;
 }
+
+bool rows_mask_known(uint8_t rule) {
+    return rule == ROWS_MASK_SPACE || rule == ROWS_MASK_QUESTION;
+}
+
+unsigned char rows_mask_byte(uint8_t rule, unsigned char byte) {
+    bool control = byte < ROWS_FIRST_PRINTABLE || byte == ROWS_DELETE_BYTE;
+    if (!control) return byte;
+    return rule == ROWS_MASK_QUESTION ? (unsigned char)'?' : (unsigned char)' ';
+}

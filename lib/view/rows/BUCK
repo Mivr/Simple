@@ -22,6 +22,13 @@ c_library(
 )
 
 c_library(
+    name = "masked_tables",
+    srcs = ["tests/masked_tables.c"],
+    headers = ["tests/masked_tables.h"],
+    deps = [],
+)
+
+c_library(
     name = "kit",
     srcs = ["tests/kit.c"],
     headers = ["tests/kit.h"],
@@ -52,6 +59,8 @@ c_test(name = "rows_align_test", srcs = ["tests/rows_align_test.c"], deps = [":r
 c_test(name = "rows_flat_test", srcs = ["tests/rows_flat_test.c"], deps = [":rows", ":kit"])
 
 c_test(name = "rows_spaced_test", srcs = ["tests/rows_spaced_test.c"], deps = [":rows", ":kit"])
+
+c_test(name = "rows_masked_test", srcs = ["tests/rows_masked_test.c"], deps = [":rows", ":kit", ":masked_tables"])
 
 c_fuzz(name = "rows_render_fuzz", srcs = ["tests/rows_render_fuzz.c"], deps = [":rows"])
 
