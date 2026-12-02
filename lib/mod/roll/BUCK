@@ -1,0 +1,18 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "roll",
+    srcs = glob(["src/*.c"]),
+    headers = ["roll.h"] + glob(["src/*.h"]),
+    deps = ["//lib/rt/evcontract:evcontract"],
+    exported_deps = ["//lib/rt/evdecl:evdecl", "//lib/mod/roll/catalog:catalog"],
+    visibility = ["PUBLIC"],
+)
+
+_DEPS = [":roll", "//lib/mod/roll/catalog:catalog", "//lib/rt/evtest:evtest"]
+
+c_test(name = "roll_test", srcs = ["tests/roll_test.c"], deps = _DEPS)
+
+c_test(name = "roll_relocation_test", srcs = ["tests/roll_relocation_test.c"], deps = _DEPS)
+
+c_fuzz(name = "roll_fuzz", srcs = ["tests/roll_fuzz.c"], deps = _DEPS)
