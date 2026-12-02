@@ -463,3 +463,11 @@ the two it knows; outcome 6 lowers `waiting` like 1 to 3. The range line of `out
 entry hash changes. For the port: every handler of a reply from another system has a branch for "a value I do not
 know" that still answers the original asker, and a test named for it. The runtime designer brings section 4.6,
 its lock text and section 11 in line with the merged code.
+
+**T4. A reply is answered once.** As section 4.6 gave them, the desk's handlers of `counts.added` and
+`counts.refused` never read `desk.book`: a repeated reply was answered again and a reply for a request never asked
+was answered too, each lowering `waiting` once more. In the application replies from outside arrive at least once,
+so the example must show the pattern: the handler of a reply reads the book and emits nothing unless the request is
+seen and not yet answered. The fold stays as T2 rules it. For the port: every handler of a reply checks that the
+conversation is open before it acts, and has the tests `a_repeated_reply_is_not_answered_again` and
+`a_reply_to_a_request_never_asked_is_not_answered` under those names.
