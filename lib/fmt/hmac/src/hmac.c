@@ -3,6 +3,7 @@
 
 #include <string.h>
 
+#include "mbedtls/platform_util.h"
 #include "mbedtls/sha256.h"
 
 /* SHA-256 of a[0..an) || b[0..bn) into out[0..32). True on success. A zero length is never read. */
@@ -58,19 +59,21 @@ bool hmac_sha256(const uint8_t *key, size_t kl, const uint8_t *msg, size_t ml, u
         xor_pad(k0, 0x5c, pad);
         ok = sha256_cat(pad, sizeof pad, inner, sizeof inner, out);
     }
+    mbedtls_platform_zeroize(k0, sizeof k0);
+    mbedtls_platform_zeroize(pad, sizeof pad);
+    mbedtls_platform_zeroize(inner, sizeof inner);
     return ok;
 }
 
 bool hmac_sha256_verify(const uint8_t *key, size_t kl, const uint8_t *msg, size_t ml, const uint8_t *tag, size_t tl) {
     uint8_t mac[32];
-    if (tag == NULL || tl != 32 || !hmac_sha256(key, kl, msg, ml, mac)) {
-        return false;
-    }
+    bool ok = tag != NULL && tl == 32 && hmac_sha256(key, kl, msg, ml, mac);
     uint8_t diff = 0;
-    for (size_t i = 0; i < 32; i++) {
+    for (size_t i = 0; ok && i < 32; i++) {
         diff |= (uint8_t)(mac[i] ^ tag[i]);
     }
-    return diff == 0;
+    mbedtls_platform_zeroize(mac, sizeof mac);
+    return ok && diff == 0;
 }
 
 /* The value of one hex digit, or -1 when c is not one. */
@@ -96,10 +99,12 @@ bool hmac_hex_decode(const char *hex, size_t n, uint8_t out[32]) {
         int hi = nibble(hex[2 * i]);
         int lo = nibble(hex[2 * i + 1]);
         if (hi < 0 || lo < 0) {
+            mbedtls_platform_zeroize(bytes, sizeof bytes);
             return false;
         }
         bytes[i] = (uint8_t)(hi * 16 + lo);
     }
     memcpy(out, bytes, sizeof bytes);
+    mbedtls_platform_zeroize(bytes, sizeof bytes);
     return true;
 }
