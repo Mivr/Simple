@@ -26,6 +26,7 @@ void desk_book_on_waiting(desk_book *state, const ev_head *head, const desk_wait
 void desk_book_on_answer(desk_book *state, const ev_head *head, const desk_answer *event) {
     (void)head;
     if (event->request > DESK_REQUEST_MAX) return;
+    if (event->outcome == DESK_OUTCOME_DUPLICATE) return;
     mark(state->answered, event->request);
     if (counts_against_waiting(event->outcome) && state->waiting > 0u) state->waiting--;
 }

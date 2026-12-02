@@ -9,7 +9,8 @@
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
-enum { HEADER_BYTES = 2, PRESET_BYTES = 12, PRESET_MAX = 12, PAYLOAD_CAP = 80, KIND_COUNT = 5 };
+enum { HEADER_BYTES = 2, PRESET_BYTES = 12, PRESET_MAX = 12, PAYLOAD_CAP = 80, KIND_COUNT = 5, SEQUENCE_MAX = 48,
+       SEQUENCE_REQUESTS = 8 };
 
 typedef struct {
     desk_book book;
@@ -45,6 +46,7 @@ static void model_waiting_down(desk_book *model) {
 
 static void model_answer(desk_book *model, uint32_t request, uint16_t outcome) {
     if (request > DESK_REQUEST_MAX) return;
+    if (outcome == DESK_OUTCOME_DUPLICATE) return;
     mark(model->answered, request);
     if ((outcome >= DESK_OUTCOME_ADDED && outcome <= DESK_OUTCOME_UNKNOWN) || outcome == DESK_OUTCOME_OTHER)
         model_waiting_down(model);
@@ -317,8 +319,79 @@ static void run_case(const uint8_t *data, size_t size) {
     else fold_payload(&current, (uint16_t)(DESK_ASK + (choice - 3u) % 4u), payload, length);
 }
 
+typedef struct {
+    bool seen[SEQUENCE_REQUESTS];
+    bool answered[SEQUENCE_REQUESTS];
+    uint32_t open;
+} sequence_model;
+
+static void expect_answer(uint32_t request, uint32_t counter, uint16_t outcome, int64_t total) {
+    desk_answer expected = {.total = total, .counter = counter, .request = request, .outcome = outcome};
+    ev_head head;
+    const unsigned char *out = NULL;
+    require(evtest_output_count(desk_bench_get()) == 1 && evtest_output(desk_bench_get(), 0, &head, &out));
+    check_answer(&head, out, &expected);
+}
+
+static void check_sequence_book(const sequence_model *model) {
+    const desk_book *book = desk_bench_book();
+    for (uint32_t request = 0; request <= DESK_REQUEST_MAX; request++) {
+        bool modeled = request < SEQUENCE_REQUESTS;
+        require(desk_bench_bit(book->seen, request) == (modeled && model->seen[request]));
+        require(desk_bench_bit(book->answered, request) == (modeled && model->answered[request]));
+    }
+    require(book->waiting == model->open);
+}
+
+static void sequence_ask(sequence_model *model, uint32_t request, uint32_t counter) {
+    bool valid = counter == 3u;
+    require(desk_bench_ask(request, counter, 5, "") == EVTEST_OK);
+    if (model->seen[request]) expect_answer(request, counter, DESK_OUTCOME_DUPLICATE, 0);
+    else if (!valid) expect_answer(request, counter, DESK_OUTCOME_REJECTED, 0);
+    else require(evtest_output_count(desk_bench_get()) == 2);
+    require(desk_bench_fold_ask(request, false) == EVTEST_OK && desk_bench_fold_outputs());
+    if (model->seen[request]) return;
+    model->seen[request] = true;
+    model->answered[request] = !valid;
+    if (valid) model->open++;
+}
+
+static uint16_t outcome_of(uint16_t reason) {
+    if (reason == COUNTS_REFUSED_FULL) return DESK_OUTCOME_FULL;
+    if (reason == COUNTS_REFUSED_UNKNOWN) return DESK_OUTCOME_UNKNOWN;
+    return DESK_OUTCOME_OTHER;
+}
+
+static void sequence_reply(sequence_model *model, uint32_t request, uint8_t step) {
+    uint16_t reason = (uint16_t)(step >> 5);
+    bool stored = reason != COUNTS_REFUSED_FULL && reason != COUNTS_REFUSED_UNKNOWN;
+    bool added = (step & 3u) == 2u;
+    bool open = model->seen[request] && !model->answered[request];
+    require((added ? desk_bench_added(request, step, 1, false) : desk_bench_refused(request, 1, reason, stored)) == EVTEST_OK);
+    if (!open) require(evtest_output_count(desk_bench_get()) == 0);
+    else expect_answer(request, 1, added ? DESK_OUTCOME_ADDED : outcome_of(reason), added ? step : 0);
+    require(desk_bench_fold_outputs());
+    if (!open) return;
+    model->answered[request] = true;
+    model->open--;
+}
+
+static void run_sequence(const uint8_t *steps, size_t count) {
+    sequence_model model;
+    memset(&model, 0, sizeof model);
+    require(desk_bench_open());
+    if (count > SEQUENCE_MAX) count = SEQUENCE_MAX;
+    for (size_t index = 0; index < count; index++) {
+        uint32_t request = (steps[index] >> 2) & 7u;
+        if ((steps[index] & 2u) == 0u) sequence_ask(&model, request, (steps[index] & 1u) != 0u ? 0u : 3u);
+        else sequence_reply(&model, request, steps[index]);
+        check_sequence_book(&model);
+    }
+}
+
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     if (size < HEADER_BYTES) return 0;
     run_case(data, size);
+    run_sequence(data + HEADER_BYTES, size - HEADER_BYTES);
     return 0;
 }
