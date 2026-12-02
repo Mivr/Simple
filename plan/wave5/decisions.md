@@ -187,3 +187,9 @@ or a code path, and goes to the host designer as follow-up T546b:
    go idle, so no other driver gets a turn and no tick is pushed.
 4. Missed seconds are not specified (D18): as built, one tick per elapsed second until the inbox is full, then a
    count in the held tick; today's server pushes a single tick after a stall.
+
+## For the next host design pass: `evhost_space_read` (runtime.md 3.10, T519d)
+
+The runtime's text wins where `host.md` 4.1 differs: a NULL `space` is not zeroed (it cannot be); a push is `FULL`
+for space only after the kind and payload checks; during redelivery the accessor returns the reading taken at
+open; 7.2's `<F>` collides with the floor `F` of runtime.md 8.7 and needs another letter.
