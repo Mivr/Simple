@@ -1,0 +1,36 @@
+load("@gate//rules:c.bzl", "c_embed", "c_library", "c_test")
+
+c_library(
+    name = "catalog",
+    srcs = ["desk_catalog.c"],
+    headers = ["desk_catalog.h"],
+    deps = ["//lib/mod/roll/catalog:catalog"],
+    exported_deps = ["//lib/rt/evdecl:evdecl"],
+    visibility = ["PUBLIC"],
+)
+
+c_embed(name = "desk_lock", src = "desk.lock", symbol = "desk_lock", max_bytes = 65536)
+
+c_test(
+    name = "desk_lock_test",
+    srcs = ["tests/desk_lock_test.c"],
+    deps = [":catalog", ":desk_lock", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "desk_rows_test",
+    srcs = ["tests/desk_rows_test.c"],
+    deps = [":catalog", "//lib/mod/roll/catalog:catalog", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "desk_payload_test",
+    srcs = ["tests/desk_payload_test.c"],
+    deps = [":catalog", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "desk_catalog_test",
+    srcs = ["tests/desk_catalog_test.c"],
+    deps = [":catalog", ":desk_lock", "//lib/mod/roll/catalog:catalog", "//lib/rt/evcat:evcat"],
+)

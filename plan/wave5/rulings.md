@@ -435,3 +435,78 @@ on 2026-12-02 and is frozen. Where nothing more is said, a finding's resolution 
 5. **Finding 5.** Every task of `host.md` and `port.md` names the exact runtime tasks it depends on.
 6. **Finding 6.** Two tasks that edit one catalog directory never run at once; `host.md` orders them.
 7. The partly open first-round findings 15 and 29 are closed by rulings 2 and 1 above.
+
+## T. Found by the lead while merging T524 (the demo counter)
+
+**T1. Arithmetic on a value read from state is checked like an index.** Decision 47 says a value used as an index,
+a size or a count is bounds-checked in code, because a stored, routed or imported record is checked for layout
+only. The worked example of `runtime.md` 4.2 applied that to `counter` and not to the sum: its fold stores the total
+of a stored `counts.added` as given (a test pins `INT64_MAX`), and the handler then computed `total + amount`
+unchecked, a signed overflow, which is undefined behaviour in a pure module that every later author copies. Rule:
+a handler or a fold that computes with a value read from state or from an event checks the operands first, so that
+no signed operation can overflow and no unsigned one can wrap unnoticed, whatever a stored record put there. The
+fuzz target of every module folds stored records with extreme values BEFORE it delivers, not only presets state
+"at the limits". Section 4.2's handler and text are corrected; task T524b fixes the merged module, adds the tests
+`add_to_a_stored_total_past_the_limit_is_refused_full` (both signs, under the sanitizers) and extends the fuzz. The
+port design's checklist for module authors gains this line.
+
+**T2. The demo desk (found by T525's implementer applying T1).** Section 4.6's fold of `desk.answer` lowered
+`waiting` unconditionally; a stored answer folded with nothing waiting wrapped it to `UINT32_MAX`. Ruled: the fold
+lowers `waiting` only when it is above zero, and the fold of `desk.waiting` saturates at `UINT32_MAX`. The 64-bit
+presence counts are left as they are (2^64 folds).
+
+**T3. A module that waits for another system's reply always completes the conversation.** The desk answered
+nothing for a `counts.refused` whose reason it did not know, so the asker would wait for ever, and an older kiosk
+would silently drop answers the day tally gains a third reason. Ruled: `desk.answer.outcome` gains value 6, "refused
+for a reason this desk does not know" (`DESK_OUTCOME_OTHER`); the handler answers 6 for every reason other than
+the two it knows; outcome 6 lowers `waiting` like 1 to 3. The range line of `outcome` in the lock becomes `1 6`; no
+entry hash changes. For the port: every handler of a reply from another system has a branch for "a value I do not
+know" that still answers the original asker, and a test named for it. The runtime designer brings section 4.6,
+its lock text and section 11 in line with the merged code.
+
+**T4. A reply is answered once.** As section 4.6 gave them, the desk's handlers of `counts.added` and
+`counts.refused` never read `desk.book`: a repeated reply was answered again and a reply for a request never asked
+was answered too, each lowering `waiting` once more. In the application replies from outside arrive at least once,
+so the example must show the pattern: the handler of a reply reads the book and emits nothing unless the request is
+seen and not yet answered. The fold stays as T2 rules it. For the port: every handler of a reply checks that the
+conversation is open before it acts, and has the tests `a_repeated_reply_is_not_answered_again` and
+`a_reply_to_a_request_never_asked_is_not_answered` under those names.
+
+## U. The edge token check (T544 stopped on gaps in `host.md`)
+
+**U1. `edgetoken_run` is declared.** `host.md` named the function and never declared it; today's takes seven
+parameters. Fixed interface: `edgetoken_verdict_t edgetoken_run(const edgetoken_input_t *input, void *scratch,
+size_t scratch_cap, edgetoken_result_t *out)` with `edgetoken_input_t {core_str_t token; const signin_store *keys;
+const edgetoken_config_t *config; int64_t now_utc;}`. A NULL `input`, `keys`, `config` or `out` is `E_ARG`. All
+other types, enumerator values, limits and the order of checks are today's `tokencheck` with the prefix changed.
+
+**U2. The issuer match belongs to the check, not to the edge.** A store whose issuer is not the configured
+issuer's, or whose `issuer_bytes` is out of range, is treated as an empty store (`E_NO_KEYS`).
+
+**U3. Keys still expire after 86,400 seconds.** Ruling S4 removed every "when" field from payloads and `host.md`
+4.13 left the store's `fetched_utc` at 0; today's check refuses keys with `fetched_utc <= 0` or older than a day,
+so an exact copy would refuse every token and dropping the rule would trust a key set for ever when fetches fail.
+Ruled: the age rule stays as today. The fold of `signin.keys` sets `store.fetched_utc` to the head time of the
+`signin.keys_fetched` record in whole seconds, and to 0 when that time is unknown or not positive; keys of unknown
+age are never trusted. This keeps S4 (the time is the record's head time, not a payload field). T559 implements
+the fold with the tests `keys_take_the_fetch_records_time` and `keys_of_unknown_time_are_never_trusted`; the phase
+2 exit check gains `tokens_are_refused_when_the_keys_are_a_day_old`.
+
+**U4. One accepted difference.** A stored key record with a modulus length above 512 is skipped by the key
+lookup, so its token is "uncheckable" where today's code would say "forged" for a record today's store cannot
+hold. Both refuse.
+
+The unchecked email claim of log mode is extracted by the edge (`lib/edge/access`, T545), as `caller.c` does today;
+the check returns an email only on `OK`.
+
+**T5. The desk's duplicate does not close the first conversation (found by the runtime designer after T4).** The
+merged fold of `desk.answer` marks the request answered for every outcome, the duplicate (5) included. With T4, a
+repeated ask that arrives before tally's reply then closes the first ask's conversation: the reply is not answered
+and `waiting` stays one too high. Ruled as the designer proposes (runtime.md 4.6, task T525b): the fold marks the
+request answered for every outcome except 5; a duplicate answers the repeated ask only. T529 depends on T525b.
+
+**T6. The bench revision 3.12b is accepted as additive (T521b).** A wrapper type and new functions beside the
+unchanged declarations of 3.12 count as additive: the merged tests compile and pass unchanged. Phase 3 is written
+on the kit. The follow-ups T518b (a removed route with undelivered records stops the open with a finding) and
+T519c (damaged inbox storage stops the host) are accepted and run after T519b merges, since they touch what it
+builds on.

@@ -1,0 +1,50 @@
+# demo.app
+
+The declaration of the demo application: two systems and four routes between them, the first application in which one
+system's events reach another. Section 4.5 of `plan/wave5/runtime.md` is the contract. `demo_app.c` is that listing
+byte for byte; `demo_app.h` declares `DEMO_KIOSK`, `DEMO_TALLY`, the three plan sizes and `demo_application`.
+
+## The application
+
+| System | Number | Subsystem | Instances (module) |
+|---|---|---|---|
+| `kiosk` | `DEMO_KIOSK` = 0 | `desk` | `desk.desk`, `roll.call` |
+| `tally` | `DEMO_TALLY` = 1 | `counts` | `counts.counter`, `roll.call` |
+
+Four instances in all. `kiosk` has the foreign catalog `kiosk.foreign` and takes `desk.ask` as its input; `tally` has no
+input and no inbox.
+
+## The routes
+
+| Route | From | Kind | Into | Kind | Entry | Why it exists |
+|---|---|---|---|---|---|---|
+| 0 | `kiosk` | `kiosk.foreign` `counts.add` | `tally` | `counts.add` | `counts.add` | the desk asks the counter to add an amount |
+| 1 | `tally` | `counts.added` | `kiosk` | `kiosk.foreign` `counts.added` | `counts.added` | the desk learns the new total |
+| 2 | `tally` | `counts.refused` | `kiosk` | `kiosk.foreign` `counts.refused` | `counts.refused` | the desk learns why an add was refused |
+| 3 | `tally` | `roll.present` | `kiosk` | `roll.present` | `roll.present` | the desk's roster learns that `tally` is present |
+
+Routes 0 to 2 cross through the foreign catalog (the desk handles them by slot); route 3 delivers into an own kind of a
+subsystem of `kiosk`. Without route 0, 1 or 2 a strict plan fails with `cross-system-without-link`; without route 3 it fails
+with `event-without-subscriber` (`roll.present` is consumed, and `tally` emits it).
+
+## The plan
+
+`evplan_need` reports 15 kinds, 15 references and 4 instances: `DEMO_PLAN_KINDS` (kiosk 9: two runtime, four desk, three
+foreign; tally 6: two runtime, four counts), `DEMO_PLAN_REFS` (the handler and fold rows of both systems and the four route
+targets) and `DEMO_PLAN_INSTANCES`.
+
+A host opening the application declares the three tables, 8-byte aligned, with those sizes
+(`static evplan_kind kinds[DEMO_PLAN_KINDS];`, `evplan_ref refs[DEMO_PLAN_REFS];`,
+`evplan_instance instances[DEMO_PLAN_INSTANCES];`), builds the plan in strict mode, drives `kiosk` through `desk.ask` and
+reads `desk.answer` from its outlet. The systems' state objects are the declarations', so no other state is needed.
+
+## Tests
+
+`tests/demo_bench.c` copies the application so a test can remove or change a route or swap the systems, and builds the plan.
+
+| Test | Checks |
+|---|---|
+| `demo_wiring_test` | the three sizes, the strict check and strict build, the first route removed (`cross-system-without-link`) |
+| `demo_routes_test` | the four routes against the listing, each route removed, a wrong entry, a wrong kind, the systems swapped |
+| `demo_plan_test` | kinds, handler rows, fold rows and selectors against the descriptors, the routes and slots in the plan |
+| `demo_state_test` | both `roll.label` selectors and every other state after build and reset; step and inbox budgets |

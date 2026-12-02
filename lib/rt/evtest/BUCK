@@ -1,0 +1,56 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "evtest",
+    srcs = glob(["src/*.c"]),
+    headers = ["evtest.h"] + glob(["src/*.h"]),
+    deps = [
+        "//lib/rt/evcat:evcat",
+        "//lib/rt/evstep:evstep",
+        "//lib/rt/rawfile:rawfile",
+    ],
+    exported_deps = [
+        "//lib/rt/evcontract:evcontract",
+        "//lib/rt/evdecl:evdecl",
+        "//lib/rt/evplan:evplan",
+        "//lib/rt/evwire:evwire",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "fixture",
+    srcs = [
+        "tests/fixture_big.c",
+        "tests/fixture_catalog.c",
+        "tests/fixture_modules.c",
+        "tests/fixture_rogue.c",
+        "tests/fixture_system.c",
+    ],
+    headers = ["tests/fixture.h"],
+    exported_deps = [
+        ":evtest",
+        "//lib/rt/evcontract:evcontract",
+        "//lib/rt/evdecl:evdecl",
+    ],
+)
+
+_DEPS = [":evtest", ":fixture"]
+
+_INTERNAL_DEPS = _DEPS + ["//lib/rt/evstep:evstep", "//lib/rt/rawfile:rawfile"]
+
+c_test(name = "evtest_example_test", srcs = ["tests/evtest_example_test.c"], deps = _DEPS)
+
+c_test(name = "evtest_open_test", srcs = ["tests/evtest_open_test.c"], deps = _DEPS)
+
+c_test(name = "evtest_fold_test", srcs = ["tests/evtest_fold_test.c"], deps = _DEPS)
+
+c_test(name = "evtest_deliver_test", srcs = ["tests/evtest_deliver_test.c"], deps = _DEPS)
+
+c_test(name = "evtest_outputs_test", srcs = ["tests/evtest_outputs_test.c"], deps = _INTERNAL_DEPS)
+
+c_test(name = "evtest_state_test", srcs = ["tests/evtest_state_test.c"], deps = _DEPS)
+
+c_test(name = "evtest_capacity_test", srcs = ["tests/evtest_capacity_test.c"], deps = _DEPS)
+
+c_fuzz(name = "evtest_fuzz", srcs = ["tests/evtest_fuzz.c"], deps = _DEPS)

@@ -1,0 +1,64 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "desk",
+    srcs = glob(["src/*.c"]),
+    headers = ["desk.h"] + glob(["src/*.h"]),
+    deps = ["//lib/rt/evcontract:evcontract"],
+    exported_deps = [
+        "//lib/mod/roll/catalog:catalog",
+        "//lib/rt/evdecl:evdecl",
+        "//systems/demo_kiosk/desk/catalog:catalog",
+        "//systems/demo_tally/counts/catalog:catalog",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "bench",
+    srcs = ["tests/desk_bench.c"],
+    headers = ["tests/desk_bench.h"],
+    exported_deps = [
+        ":desk",
+        "//lib/mod/roll/catalog:catalog",
+        "//lib/rt/evtest:evtest",
+        "//systems/demo_kiosk/desk/catalog:catalog",
+        "//systems/demo_tally/counts/catalog:catalog",
+    ],
+)
+
+c_test(
+    name = "desk_test",
+    srcs = ["tests/desk_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "desk_edges_test",
+    srcs = ["tests/desk_edges_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "desk_output_test",
+    srcs = ["tests/desk_output_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "desk_fold_test",
+    srcs = ["tests/desk_fold_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "desk_stored_test",
+    srcs = ["tests/desk_stored_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_fuzz(
+    name = "desk_fuzz",
+    srcs = ["tests/desk_fuzz.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)

@@ -1,0 +1,14 @@
+lock 1 tally.counts 1
+0 counts.add 2cca27c1b8aa38ee28f27620054b4b0fbb27c54a9b70ae602ff518bf1bbe0e63
+range field counter 1 1000
+range field amount -1000 1000
+range field label_bytes 0 32
+1 counts.added 4f24554a1848cdacdcfcf3ed3da2e693c142ae5d0ffad3a0a5a30ce851e256f2
+range field total -5000 5000
+range field counter 1 64
+2 counts.refused 4a8d03e211073fe79c8654829e5d1e141906da60edbd21375c797a50058659a3
+range field reason 1 2
+3 roll.present 991fd5d5d7e8c2538a64043aa4260277f9ed2c8c0e18076e7238834edbfcda83
+range field system 1 16
+range field label_bytes 0 32
+head 4 ac585859fe1f175e5a3577948c386853d94f043dab16d9568d58e4a72db23156

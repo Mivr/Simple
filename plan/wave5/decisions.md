@@ -47,6 +47,8 @@ changed here and in the work that followed from it.
 | 2026-12-02 | An operator change at cut-over: every secret sent to an outside service needs a line naming the hosts it may go to; a secret without one is never sent | Everything; it matters only when the new binary is deployed |
 | 2026-12-02 | The extra clock tick the old server pushes right after every writing request is dropped; watchers and connectors react up to one second later | Everything |
 | 2026-12-02 | Whether house style becomes a gate judge or stays a script per repository (`plan/gate-events.md`, section 7) | Everything; it only affects where the check lives |
+| 2026-12-02 | Sign-in, two edge differences in the new admission library (`lib/view/caller`, T543), both stricter than today and neither reachable with tokens today's checker produces: in log mode a token whose email claim is the empty string gets "no signed-in caller" (today: "the sign-in email cannot be used here"; the stored event cannot tell an empty claim from a missing one), and in log mode a verdict value the checker never produces is refused (today it would be admitted). Accept? | Everything; both fail closed |
+| 2026-12-02 | Sign-in, log mode as it is today and stays: `ACCESS_MODE=log` admits the UNCHECKED email of a forged or expired token, with no reserved-address check. That is what log mode is for (first deployment only); the deployment notes say production runs `enforce`. Should the new server refuse to start in log mode unless a second, explicit setting says so, so that it cannot be left on by accident? | Everything; behaviour kept as today |
 
 ## Known limits found while building
 
@@ -60,3 +62,72 @@ changed here and in the work that followed from it.
 | 2026-12-02 | Step engine in production (state check off): a module that writes outside its reservation, its scratch or into the plan through a cast is not detected, only visible as a difference in a verification replay. No stray byte can enter a record, because a reservation is zeroed when it is made | Accepted and stated in the design; every such write is refused in tests, where the check is on |
 | 2026-12-02 | Machine: an idle Buck2 daemon stays in every task worktree and holds about 600 MB of the 20 GB all agents share; twenty of them stalled both sessions | Workers stop their daemon as their last step; the lead stops it and removes the worktree at merge |
 | 2026-12-02 | Today's sign-in key code reports success together with a bad answer when its work memory is too small, and accepts an issuer address with an empty label (found by the implementer of `lib/fmt/keyset`) | Carried over unchanged, as every known defect of the old code; listed for `port.md` |
+
+## Corrections waiting for the next design pass
+
+Found by implementers on 2026-12-02; none changes merged code. The host designer applies them in its next pass.
+
+- `host.md` 4.7: the fenced block of `declare.h` leaves out the include guard, the includes and
+  `enum { DECLARE_READ_ONLY = 1, DECLARE_DESTRUCTIVE = 2, DECLARE_IDEMPOTENT = 4 }`, which the prose names; the merged
+  header has them (T542). The block should hold the whole header, as every other block does.
+- `host.md` 3.4: today's largest tool title is 46 bytes, not 35 (cap 128); the reason given for `ENDPOINTS_LIST_MAX`
+  still speaks of a 131,072-byte body, which is 262,144 since the eighth pass.
+- `host.md` 11.5 says Front's table declares "old names", but no row type exists for them; old tool names already
+  reach clients through the action's `tool` field (T542). Remove the sentence or add the row.
+- `host.md` 4.7: a `declare.row` tail cannot reach 32,768 bytes within its field caps, so the limit is a compile-time
+  assertion in the merged code, not a result code.
+- `host.md` 4.10: a call to a server without families is `MCPWRAP_FAILED` (the reply names only a family and an
+  action); `mcpserve` always builds families, so the case is unreachable in the application. The answer pass needs
+  its own arena: a client id with escaped control characters makes the rebuilt request longer than the client's.
+  At the 1 MiB arena this cannot fail; the section should state the bound (T539).
+
+## Gaps in the test bench (T521), for the runtime designer
+
+The bench `lib/rt/evtest` is merged as section 3.12 gives it. Its implementer and the lead's reading found what a
+module author cannot do with it yet. None blocks the demo application; each needs a change to a fixed header, so
+the runtime designer decides before phase 3:
+
+- No blob window: a handler that reads a blob (`ev_view_blob`) cannot be tested on the bench.
+- After `EVTEST_REFUSED` the refusal's emit kind and instance are not reported, only the reason.
+- A handler that wrote state illegally is refused, but the bench has no file to refold from, so the written bytes
+  stay; a test must not go on using that bench (the README says so; the header does not enforce it).
+- `EVTEST_OUTPUT` and `EVTEST_MEMORY` cannot be returned by `evtest_deliver` through the public header: the engine's
+  own checks come first. They stay as defensive results, tested through the internal functions.
+- Convenience only: folding a delivery's outputs back in, and delivering one event to every handling instance,
+  are loops each test writes itself.
+
+## Defects found by the lead's reading at merge
+
+- **T524, the demo counter (2026-12-02).** The handler added to a total read from state without checking it; a
+  stored `counts.added` may carry any 64-bit total, so the sum could overflow (undefined behaviour). The defect was
+  in the design's own listing (runtime.md 4.2) and the module's fuzz target did not find it, because it preset
+  totals at the declared limits instead of folding stored records. Proven under the sanitizers before the fix
+  (`signed integer overflow: 9223372036854775807 + 1`), fixed in T524b, rule recorded as ruling T1, and every later
+  module brief carries the rule and the fuzz requirement (fold stored extremes first, then deliver).
+- Nit left in place: the counter's fuzz model computes its expected sum with a 128-bit integer, a compiler
+  extension. It is test code and correct; later briefs ask for standard C in models.
+
+## Corrections from T541b (rows), for the next host design pass
+
+- `host.md` 4.6 says tag 7 (`SPACED`) reproduces "the copies" of `resvtool_put_value`. Measured: `postool` and
+  `caltool` also turn 0x7F into a space, and `shifttool` writes `?` where the others write a space. Tag 7
+  reproduces `resvtool` only; the other three need their texts split into cells by hand, or one more cell kind.
+  The designer decides which before those tools are ported (phase 4).
+- The figure 268,816 bytes in the T541b row could not be reproduced; the two budget scenarios compare 192,452
+  bytes of text (256,076 tail bytes), which is what the test pins.
+- The aligned-line example uses a fixed column 45; today's `closetool` bytes need `rows_column(builder) + 10`.
+- Choices the implementer made where 4.6 was silent, to be written into the section: a cell that does not fit
+  still counts in `shown` and `column`; `rows_restore` in a flat builder restores to 6 plus the mark's `shown`;
+  a pad above 65,535 spaces sets `overflow`; the counting pass measures with capacity 2^32-1.
+
+## Choices made in `lib/view/caller` (T543), for the host designer to write into 4.8
+
+Each was checked against today's code over 88,674 combinations (comparison test not committed: the border check
+forbids a `lib/view` test from depending on `systems/club`). Reason 0 gives the "no people list" text and reasons 4
+to 255 the "could not be added" text; `FORGED` carries no text (today answers a bare 403); the check block must
+have `present` 1; a stored class that differs from the verdict's class is "cannot check" in enforce mode and "no
+caller" in log mode; a reader token without a usable service email is "service token is not allowed"; an
+unreadable service email is "cannot check"; `caller_name` appends to its buffer; two empty emails compare equal as
+in `people_email_equal`, so `lib/mod/caller` must refuse an empty email itself, as today's people lookup does
+(T-task for `lib/mod/caller`: a test under the name `an_empty_email_is_never_admitted`); the reserved-address check
+ignores ASCII case on both sides (today lowercases only the request's side).

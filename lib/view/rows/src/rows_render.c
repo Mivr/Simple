@@ -17,20 +17,6 @@ static uint64_t rows_load_le(const unsigned char *place, uint32_t width) {
     return value;
 }
 
-static bool rows_negative(uint64_t raw) {
-    return (raw >> 63u) != 0;
-}
-
-static uint64_t rows_magnitude(uint64_t raw) {
-    return rows_negative(raw) ? 0u - raw : raw;
-}
-
-static uint64_t rows_digits(uint64_t value) {
-    uint64_t count = 1;
-    for (uint64_t rest = value; rest >= 10u; rest /= 10u) count++;
-    return count;
-}
-
 static bool rows_item_payload(const unsigned char *place, uint32_t left, uint32_t head_bytes, rows_item *item) {
     if (left < head_bytes) return false;
     item->length = (uint32_t)rows_load_le(place + head_bytes - ROWS_LENGTH_BYTES, ROWS_LENGTH_BYTES);
@@ -55,7 +41,8 @@ static bool rows_item_read(const unsigned char *tail, uint32_t bytes, uint32_t o
         item->size = ROWS_ROW_BYTES;
         return left >= ROWS_ROW_BYTES;
     case ROWS_TAG_LITERAL: return rows_item_payload(place, left, ROWS_LITERAL_HEAD_BYTES, item);
-    case ROWS_TAG_TEXT: return rows_item_payload(place, left, ROWS_TEXT_HEAD_BYTES, item);
+    case ROWS_TAG_TEXT:
+    case ROWS_TAG_SPACED: return rows_item_payload(place, left, ROWS_TEXT_HEAD_BYTES, item);
     case ROWS_TAG_UNSIGNED:
     case ROWS_TAG_SIGNED:
     case ROWS_TAG_CENTS: return rows_item_number(place, left, item);
@@ -64,41 +51,32 @@ static bool rows_item_read(const unsigned char *tail, uint32_t bytes, uint32_t o
 }
 
 static uint64_t rows_item_width(const rows_item *item) {
-    uint64_t sign = rows_negative(item->value) ? 1u : 0u;
+    char digits[ROWS_NUMBER_TEXT_BYTES];
     switch (item->tag) {
+    case ROWS_TAG_ROW: return 0;
     case ROWS_TAG_LITERAL:
-    case ROWS_TAG_TEXT: return item->length;
-    case ROWS_TAG_UNSIGNED: return rows_digits(item->value);
-    case ROWS_TAG_SIGNED: return sign + rows_digits(rows_magnitude(item->value));
-    case ROWS_TAG_CENTS: return sign + rows_digits(rows_magnitude(item->value) / ROWS_CENTS_PER_UNIT) + 3u;
-    default: return 0;
+    case ROWS_TAG_TEXT:
+    case ROWS_TAG_SPACED: return item->length;
+    default: return rows_number_text(item->tag, item->value, digits);
     }
 }
 
-static void rows_put_cents(core_buf_t *text, uint64_t magnitude) {
-    uint64_t fraction = magnitude % ROWS_CENTS_PER_UNIT;
-    core_buf_put_u64(text, magnitude / ROWS_CENTS_PER_UNIT);
-    core_buf_put_char(text, '.');
-    core_buf_put_char(text, (char)('0' + fraction / 10u));
-    core_buf_put_char(text, (char)('0' + fraction % 10u));
+static void rows_put_spaced(core_buf_t *text, const rows_item *item) {
+    for (uint32_t position = 0; position < item->length; position++) {
+        unsigned char shown = rows_spaced_byte(item->payload[position]);
+        core_buf_put(text, &shown, 1);
+    }
 }
 
 static void rows_item_put(core_buf_t *text, const rows_item *item) {
-    if (item->tag == ROWS_TAG_LITERAL || item->tag == ROWS_TAG_TEXT) {
-        core_buf_put(text, item->payload, item->length);
-        return;
+    char digits[ROWS_NUMBER_TEXT_BYTES];
+    switch (item->tag) {
+    case ROWS_TAG_ROW: return;
+    case ROWS_TAG_LITERAL:
+    case ROWS_TAG_TEXT: core_buf_put(text, item->payload, item->length); return;
+    case ROWS_TAG_SPACED: rows_put_spaced(text, item); return;
+    default: core_buf_put(text, digits, rows_number_text(item->tag, item->value, digits)); return;
     }
-    if (item->tag == ROWS_TAG_UNSIGNED) {
-        core_buf_put_u64(text, item->value);
-        return;
-    }
-    if (item->tag == ROWS_TAG_ROW) return;
-    if (rows_negative(item->value)) core_buf_put_char(text, '-');
-    if (item->tag == ROWS_TAG_SIGNED) {
-        core_buf_put_u64(text, rows_magnitude(item->value));
-        return;
-    }
-    rows_put_cents(text, rows_magnitude(item->value));
 }
 
 static bool rows_measure(const unsigned char *tail, uint32_t bytes, uint64_t *width) {

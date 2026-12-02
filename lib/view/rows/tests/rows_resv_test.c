@@ -22,7 +22,7 @@ enum {
     RESV_KEY_WORD
 };
 
-enum { RESV_FIELD_WORDS = 7, RESV_GUEST_LINES = 3, RESV_MINUTES_PER_HOUR = 60, RESV_FIRST_PRINTABLE = 0x20 };
+enum { RESV_FIELD_WORDS = 7, RESV_GUEST_LINES = 3, RESV_MINUTES_PER_HOUR = 60 };
 
 typedef struct {
     const char *when;
@@ -62,17 +62,8 @@ static void resv_view_fail(rows *builder, const void *subject) {
 }
 
 static void resv_view_value(rows *builder, uint8_t key, core_str_t value) {
-    size_t start = 0;
-    if (value.len == 0) {
-        rows_literal(builder, "-");
-        return;
-    }
-    for (size_t position = 0; position <= value.len; position++) {
-        if (position < value.len && (unsigned char)value.ptr[position] >= RESV_FIRST_PRINTABLE) continue;
-        rows_text(builder, key, (core_str_t){value.ptr + start, position - start});
-        if (position < value.len) rows_literal(builder, " ");
-        start = position + 1;
-    }
+    if (value.len == 0) rows_literal(builder, "-");
+    if (value.len > 0) rows_text_spaced(builder, key, value);
 }
 
 static void resv_view_two_digits(rows *builder, uint8_t key, uint32_t value) {
@@ -264,10 +255,19 @@ static void t_an_early_arrival_keeps_its_leading_zeros(ctest_t *test) {
                               core_str_from_cstr("\narrival: 00:07 local\n")) != CORE_NPOS);
 }
 
+static void t_the_booking_reply_takes_102_lines_of_view_code_and_no_helper(ctest_t *test) {
+    resv_booked booked = resv_cleo();
+    booked.event_name = "Winter\tOpening";
+    booked.guest[0] = "Cleo\nInvented";
+    CHECK_EQ_STR(test, kit_text_of(resv_view_booked, &booked), resv_booked_text);
+}
+
 CTEST_SUITE("rows_resv",
             {"every_book_failure_is_the_ask_text_and_a_line_end", t_every_book_failure_is_the_ask_text_and_a_line_end},
             {"the_late_refusals_render_as_today", t_the_late_refusals_render_as_today},
             {"a_booking_renders_the_whole_reservation", t_a_booking_renders_the_whole_reservation},
             {"a_value_shows_control_bytes_as_spaces_and_empty_as_a_dash",
              t_a_value_shows_control_bytes_as_spaces_and_empty_as_a_dash},
-            {"an_early_arrival_keeps_its_leading_zeros", t_an_early_arrival_keeps_its_leading_zeros})
+            {"an_early_arrival_keeps_its_leading_zeros", t_an_early_arrival_keeps_its_leading_zeros},
+            {"the_booking_reply_takes_102_lines_of_view_code_and_no_helper",
+             t_the_booking_reply_takes_102_lines_of_view_code_and_no_helper})

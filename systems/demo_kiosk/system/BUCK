@@ -1,0 +1,44 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "system",
+    srcs = ["kiosk_system.c"],
+    headers = ["kiosk_system.h"],
+    deps = [
+        "//lib/mod/roll:roll",
+        "//systems/demo_kiosk/desk/catalog:catalog",
+        "//systems/demo_kiosk/desk/desk:desk",
+        "//systems/demo_kiosk/foreign:foreign",
+    ],
+    exported_deps = ["//lib/rt/evdecl:evdecl"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "bench",
+    srcs = ["tests/kiosk_bench.c"],
+    headers = ["tests/kiosk_bench.h"],
+    exported_deps = [
+        ":system",
+        "//lib/rt/evplan:evplan",
+        "//lib/rt/evwire:evwire",
+    ],
+)
+
+_DEPS = [
+    ":bench",
+    ":system",
+    "//lib/mod/roll:roll",
+    "//lib/mod/roll/catalog:catalog",
+    "//lib/rt/evplan:evplan",
+    "//lib/rt/evwire:evwire",
+    "//systems/demo_kiosk/desk/catalog:catalog",
+    "//systems/demo_kiosk/desk/desk:desk",
+    "//systems/demo_kiosk/foreign:foreign",
+]
+
+c_test(name = "kiosk_instances_test", srcs = ["tests/kiosk_instances_test.c"], deps = _DEPS)
+
+c_test(name = "kiosk_wiring_test", srcs = ["tests/kiosk_wiring_test.c"], deps = _DEPS)
+
+c_test(name = "kiosk_plan_test", srcs = ["tests/kiosk_plan_test.c"], deps = _DEPS)

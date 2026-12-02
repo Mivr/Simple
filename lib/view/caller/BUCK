@@ -1,0 +1,44 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "caller",
+    srcs = [
+        "src/caller_admit.c",
+        "src/caller_email.c",
+        "src/caller_words.c",
+    ],
+    headers = [
+        "caller.h",
+        "src/caller_internal.h",
+    ],
+    deps = ["//lib/mod/caller/catalog:catalog"],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/mod/http/catalog:catalog",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "kit",
+    srcs = ["tests/kit.c"],
+    headers = ["tests/kit.h"],
+    deps = [],
+    exported_deps = [":caller"],
+)
+
+c_test(name = "caller_admit_test", srcs = ["tests/caller_admit_test.c"], deps = [":caller", ":kit"])
+
+c_test(name = "caller_closed_test", srcs = ["tests/caller_closed_test.c"], deps = [":caller", ":kit"])
+
+c_test(name = "caller_email_test", srcs = ["tests/caller_email_test.c"], deps = [":caller", ":kit"])
+
+c_test(name = "caller_name_test", srcs = ["tests/caller_name_test.c"], deps = [":caller", ":kit"])
+
+c_test(
+    name = "caller_words_test",
+    srcs = ["tests/caller_words_test.c"],
+    deps = [":caller", ":kit", "//lib/mod/caller/catalog:catalog"],
+)
+
+c_fuzz(name = "caller_admit_fuzz", srcs = ["tests/caller_admit_fuzz.c"], deps = [":caller"])

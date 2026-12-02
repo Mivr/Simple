@@ -51,7 +51,7 @@ static void t_every_cut_inside_an_item_is_malformed(ctest_t *test) {
 }
 
 static void t_an_unknown_tag_is_malformed(ctest_t *test) {
-    static const uint8_t tags[] = {0, 7, 8, 0x41, 0xFF};
+    static const uint8_t tags[] = {0, 8, 9, 0x41, 0xFF};
     uint32_t bytes = sample_tail();
     for (size_t index = 0; index < sizeof tags; index++) {
         sample_storage[22] = tags[index];
