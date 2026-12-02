@@ -325,7 +325,12 @@ included) is settled the same way: `tests/evtest_kit_start_test.c`, `a_start_aft
 
 `blobs` and `blob_context` go to the engine on every kit delivery and step: `ev_view_blob` in a handler returns
 what `blobs(blob_context, hash, &bytes)` returns, for a hash that appears in the handled record's payload, and NULL
-and 0 for any other hash, or when `blobs` is NULL. The plain `evtest_deliver` has no window.
+and 0 for any other hash, or when `blobs` is NULL. The plain `evtest_deliver` has no window. The engine gives a handler
+call at most two windows and each lasts until that call returns (`EVSTEP_BLOB_WINDOWS`, `lib/rt/evstep/README.md`
+"Blobs"): the kit applies the same count in `evtest_kit_deliver` and `evtest_kit_step`, so a module that asks for a
+third blob is refused (`EV_REFUSED_BLOB_WINDOWS`, `evtest_kit_refusal`) in its kit test, whatever blob function the test
+gives, and not first in production. A module that needs three blobs reads two, emits an internal event naming the
+rest and reads them in that event's handler.
 
 ### Spoiled
 
@@ -351,14 +356,14 @@ its bytes in place. Every later kit call that returns a result (`evtest_kit_fold
 
 | File | Proves |
 |---|---|
-| `tests/chain*.c`, `chain.h` | the fixture system `chain`: two handlers of `chain.go`, a cascade three deep, a module that misbehaves on request, a blob reader, a book that records `seq` and `cause` of every fold, and a twin plan over a second set of states that folds a journal independently and runs host steps |
+| `tests/chain*.c`, `chain.h` | the fixture system `chain`: two handlers of `chain.go`, a cascade three deep, a module that misbehaves on request, a blob reader (a `chain.look` with a tail of up to three more hashes is read hash by hash, and with `chain` set passes the rest on in a `chain.more`), a book that records `seq` and `cause` of every fold, and a twin plan over a second set of states that folds a journal independently and runs host steps |
 | `tests/evtest_kit_open_test.c` | open, each `ARG` case, inputs without an entry, of another entry, of a runtime kind, missing, at and past the cap, results passed through, a failed open, a spoiled kit opened again |
 | `tests/evtest_kit_journal_test.c` | a fold journaled byte for byte, journals at and one past the limit, no journal, refold with numbers and causes, initial content, damaged journals, folds on the bench directly, state equal to an independent fold of the journal |
 | `tests/evtest_kit_preset_test.c` | preset, its entry, wrong size, unknown selector, room, counts at their limits, presets and folds in order on refold, a preset after a refusal |
 | `tests/evtest_kit_refusal_test.c` | each refusal kind with instance, module, kinds and `at_seq`; an illegal write undone; spoiled without a journal and with a damaged one; refused then more deliveries; deliver results; an area below the budget |
 | `tests/evtest_kit_step_test.c` | two handlers and a cascade in breadth-first order, folds, journal, the same records as a host step, the outputs' place, not an input, event checks, a refused step refolded with its input and refusal, journal room for a step |
 | `tests/evtest_kit_outputs_test.c` | folds of outputs equal to the host's fold of the same step and to folding by hand where state holds no numbers; numbers kept; once only; after a refusal; room |
-| `tests/evtest_kit_window_test.c` | a named blob, a window one byte short, a hash not named, no window, a window without the blob, the window in a step |
+| `tests/evtest_kit_window_test.c` | a named blob, a window one byte short, a hash not named, no window, a window without the blob, the window in a step; a third window refused, two windows holding their own bytes and a window not outliving its call, each through `evtest_kit_deliver` and `evtest_kit_step` |
 | `tests/evtest_expect_test.c` | `evtest_output_is` and `evtest_only_output` on a match, on kind, length, one byte, count and index past the count |
 | `tests/evtest_kit_example_test.c` | the example above |
 | `tests/rest*.c`, `rest.h` | the fixture systems `tower` (subsystem `rest`: `rest.greeter` emits at start and three times on a knock, `rest.idle` handles the start and changes nothing, `rest.waiter` waits for an answer, `rest.taker` takes a routed record and reports the head and view it saw) and `far` (`dock.sender`, routed into `tower`); a real `evhost` on `lib/sim/simfs` over them; the comparison of a journal with the host's records |

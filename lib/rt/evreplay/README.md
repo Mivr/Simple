@@ -25,6 +25,10 @@ A replay that ends `EVREPLAY_SAME` proves that:
   produces exactly the stored records, CRCs included, and no step crosses a group or is left unfinished;
 - therefore the states replay ends with equal the fold of the file, which is what a host recovers.
 
+A step that read blobs is re-run with the blob function of `evreplay_config`, under the host's rule of two blob
+windows per handler call (`lib/rt/evstep/README.md` "Blobs"): a step the host refused with `EV_REFUSED_BLOB_WINDOWS`
+is refused the same way and replays `SAME` (`evreplay_steps_test.c`, `replay_refuses_a_third_window_as_the_host_did`).
+
 It does not prove:
 
 - anything about the imported range beyond layout and `seq`: its records are folded, not re-run, and the links
