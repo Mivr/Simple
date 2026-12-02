@@ -123,17 +123,42 @@ static void t_received_check_values_outside_their_ranges_fail_the_value_check(ct
     CHECK_EQ_I64(test, evcat_values(&http_received_entry, payload, length), EVCAT_VALID);
 }
 
-static void t_received_reserved_bytes_must_be_zero(ctest_t *test) {
+static void t_received_check_and_body_reserved_bytes_must_be_zero(ctest_t *test) {
     received_parts none = {0};
     uint32_t length = received_build(&none);
     payload[offsetof(http_received, check.reserved)] = 1;
     CHECK_EQ_I64(test, evcat_layout(&http_received_entry, payload, length), EVCAT_NOT_ZERO);
     payload[offsetof(http_received, check.reserved)] = 0;
-    payload[offsetof(http_received, reserved)] = 1;
-    CHECK_EQ_I64(test, evcat_layout(&http_received_entry, payload, length), EVCAT_NOT_ZERO);
-    payload[offsetof(http_received, reserved)] = 0;
     payload[offsetof(http_received, reserved_body)] = 1;
     CHECK_EQ_I64(test, evcat_layout(&http_received_entry, payload, length), EVCAT_NOT_ZERO);
+}
+
+static void t_received_headers_above_seven_are_out_of_range(ctest_t *test) {
+    received_parts none = {0};
+    uint32_t length = received_build(&none);
+    payload[offsetof(http_received, headers)] = 8;
+    CHECK_EQ_I64(test, evcat_values(&http_received_entry, payload, length), EVCAT_OUT_OF_RANGE);
+    CHECK_EQ_I64(test, evcat_layout(&http_received_entry, payload, length), EVCAT_VALID);
+    payload[offsetof(http_received, headers)] = 255;
+    CHECK_EQ_I64(test, evcat_values(&http_received_entry, payload, length), EVCAT_OUT_OF_RANGE);
+    CHECK_EQ_I64(test, evcat_layout(&http_received_entry, payload, length), EVCAT_VALID);
+}
+
+static void t_received_headers_zero_to_seven_pass(ctest_t *test) {
+    received_parts none = {0};
+    uint32_t length = received_build(&none);
+    for (uint8_t bits = 0; bits <= 7; bits++) {
+        payload[offsetof(http_received, headers)] = bits;
+        CHECK_EQ_I64(test, evcat_layout(&http_received_entry, payload, length), EVCAT_VALID);
+        CHECK_EQ_I64(test, evcat_values(&http_received_entry, payload, length), EVCAT_VALID);
+    }
+}
+
+static void t_received_header_bits_are_pinned_by_number(ctest_t *test) {
+    CHECK_EQ_U64(test, HTTP_HEADER_VERSION, 1);
+    CHECK_EQ_U64(test, HTTP_HEADER_METHOD, 2);
+    CHECK_EQ_U64(test, HTTP_HEADER_NAME, 4);
+    CHECK_EQ_U64(test, HTTP_HEADER_VERSION | HTTP_HEADER_METHOD | HTTP_HEADER_NAME, 7);
 }
 
 static void t_refused_at_its_minimum_and_maximum_is_valid(ctest_t *test) {
@@ -305,7 +330,10 @@ CTEST_SUITE("http_payload",
             {"received_with_a_part_above_its_bound_fails_the_value_check", t_received_with_a_part_above_its_bound_fails_the_value_check},
             {"received_check_values_outside_their_ranges_fail_the_value_check",
              t_received_check_values_outside_their_ranges_fail_the_value_check},
-            {"received_reserved_bytes_must_be_zero", t_received_reserved_bytes_must_be_zero},
+            {"received_reserved_bytes_must_be_zero", t_received_check_and_body_reserved_bytes_must_be_zero},
+            {"received_headers_above_seven_are_out_of_range", t_received_headers_above_seven_are_out_of_range},
+            {"received_headers_zero_to_seven_pass", t_received_headers_zero_to_seven_pass},
+            {"received_header_bits_are_pinned_by_number", t_received_header_bits_are_pinned_by_number},
             {"refused_at_its_minimum_and_maximum_is_valid", t_refused_at_its_minimum_and_maximum_is_valid},
             {"refused_one_byte_short_or_over_is_refused", t_refused_one_byte_short_or_over_is_refused},
             {"refused_reason_is_bounded_to_one_to_five", t_refused_reason_is_bounded_to_one_to_five},

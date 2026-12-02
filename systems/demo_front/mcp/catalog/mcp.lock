@@ -9,7 +9,7 @@ range field bytes 1 65480
 4 io.blob_stored f8add7c46d38454dd0d51e0273acd401b04ff02ea0b0cb2b89b9f85f66efc6fe
 range field system 1 16
 range field source 1 2
-5 http.received e76bf077c867a4f11202bec558fd94633d89ca455dd6225ef8e4672a0ceb8d3f
+5 http.received e116b0e67ed8998d793bf3380b4ae79813597f8bc354d939545fc7c00f9abce5
 range field check.present 0 1
 range field check.checked 0 1
 range field check.verdict 0 15
@@ -25,6 +25,7 @@ range field version_bytes 0 3328
 range field method_bytes 0 3328
 range field name_bytes 0 3328
 range field verb 1 8
+range field headers 0 7
 range field body_bytes 0 61440
 6 http.refused 2efa527c52fe5dc63a7ed3ffc69839ffddc727a7f53991aee4632fdc63c6e7c7
 range field check.present 0 1
@@ -236,4 +237,4 @@ range field plain_bytes_1 0 256
 range field plain_bytes_2 0 256
 range field plain_bytes_3 0 256
 range field plain_bytes_4 0 256
-head 46 65a2f607bf1c0baeb527569efd339e323f23be8c5cc1a611dd77258673d863d6
+head 46 93af0cc90c4b326a351c4f90d7785227cf1fa75696d4f928280f89536ee12003
