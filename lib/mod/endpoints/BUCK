@@ -1,0 +1,52 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "endpoints",
+    srcs = glob(["src/*.c"]),
+    headers = ["endpoints.h"] + glob(["src/*.h"]),
+    deps = ["//lib/rt/evcontract:evcontract"],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/mod/declare/catalog:catalog",
+        "//lib/mod/endpoints/catalog:catalog",
+        "//lib/rt/evdecl:evdecl",
+        "//lib/view/declare:declare",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "bench",
+    srcs = [
+        "tests/endpoints_bench.c",
+        "tests/endpoints_model.c",
+        "tests/endpoints_model_pack.c",
+        "tests/endpoints_rows.c",
+        "tests/endpoints_twin.c",
+    ],
+    headers = [
+        "tests/endpoints_bench.h",
+        "tests/endpoints_model.h",
+        "tests/endpoints_rows.h",
+        "tests/endpoints_twin.h",
+    ],
+    exported_deps = [
+        ":endpoints",
+        "//lib/base/core:core",
+        "//lib/fmt/httproute:httproute",
+        "//lib/mod/declare/catalog:catalog",
+        "//lib/mod/endpoints/catalog:catalog",
+        "//lib/rt/evtest:evtest",
+        "//lib/view/declare:declare",
+    ],
+)
+
+_DEPS = [":bench", "//lib/rt/evtest:evtest"]
+
+c_test(name = "endpoints_verdict_test", srcs = ["tests/endpoints_verdict_test.c"], deps = _DEPS)
+
+c_test(name = "endpoints_order_test", srcs = ["tests/endpoints_order_test.c"], deps = _DEPS)
+
+c_test(name = "endpoints_caps_test", srcs = ["tests/endpoints_caps_test.c"], deps = _DEPS)
+
+c_test(name = "endpoints_texts_test", srcs = ["tests/endpoints_texts_test.c"], deps = _DEPS)
