@@ -14,7 +14,7 @@ static uint32_t outputs_of_ask(uint32_t request, uint32_t counter, int32_t amoun
 
 static bool is_rejected(uint32_t counter, int32_t amount) {
     desk_answer expected = {.counter = counter, .request = 5, .outcome = DESK_OUTCOME_REJECTED};
-    return outputs_of_ask(5, counter, amount) == 1 && desk_bench_only_output(DESK_ANSWER, &expected, sizeof expected);
+    return outputs_of_ask(5, counter, amount) == 1 && evtest_only_output(desk_bench_get(), &(evtest_expect){DESK_ANSWER, sizeof expected, &expected});
 }
 
 static bool is_forwarded(uint32_t counter, int32_t amount) {

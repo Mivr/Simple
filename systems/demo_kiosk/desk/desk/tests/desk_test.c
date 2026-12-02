@@ -12,16 +12,18 @@ static desk_answer answer_of(uint32_t request, uint16_t outcome, int64_t total, 
 }
 
 static void check_answer(ctest_t *test, desk_answer expected) {
-    CHECK(test, desk_bench_only_output(DESK_ANSWER, &expected, sizeof expected));
+    CHECK(test, evtest_only_output(desk_bench_get(), &(evtest_expect){DESK_ANSWER, sizeof expected, &expected}));
 }
 
 static void t_valid_ask_emits_counts_add_then_waiting(ctest_t *test) {
     CHECK(test, desk_bench_open());
     CHECK_EQ_I64(test, desk_bench_ask(7, 3, 25, ""), EVTEST_OK);
     CHECK_EQ_U64(test, evtest_output_count(desk_bench_get()), 2);
-    CHECK(test, desk_bench_output_is(0, DESK_BENCH_FOREIGN_ADD, &(counts_add){.ticket = 7, .counter = 3, .amount = 25},
-                                     COUNTS_ADD_BYTES));
-    CHECK(test, desk_bench_output_is(1, DESK_WAITING, &(desk_waiting){.request = 7}, DESK_WAITING_BYTES));
+    CHECK(test, evtest_output_is(desk_bench_get(), 0,
+                                 &(evtest_expect){DESK_BENCH_FOREIGN_ADD, COUNTS_ADD_BYTES,
+                                                  &(counts_add){.ticket = 7, .counter = 3, .amount = 25}}));
+    CHECK(test, evtest_output_is(desk_bench_get(), 1,
+                                 &(evtest_expect){DESK_WAITING, DESK_WAITING_BYTES, &(desk_waiting){.request = 7}}));
 }
 
 static void t_label_is_copied_into_counts_add(ctest_t *test) {

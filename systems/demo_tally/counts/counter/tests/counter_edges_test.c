@@ -13,12 +13,12 @@ static bool start_with(uint32_t counter, int64_t total) {
 
 static void check_confirmed(ctest_t *test, uint32_t counter, int64_t total) {
     counts_added expected = {.ticket = 7, .total = total, .counter = counter};
-    CHECK(test, counter_bench_only_output(COUNTS_ADDED, &expected, sizeof expected));
+    CHECK(test, evtest_only_output(counter_bench_get(), &(evtest_expect){COUNTS_ADDED, sizeof expected, &expected}));
 }
 
 static void check_refusal(ctest_t *test, uint32_t counter, uint16_t reason) {
     counts_refused expected = {.ticket = 7, .counter = counter, .reason = reason};
-    CHECK(test, counter_bench_only_output(COUNTS_REFUSED, &expected, sizeof expected));
+    CHECK(test, evtest_only_output(counter_bench_get(), &(evtest_expect){COUNTS_REFUSED, sizeof expected, &expected}));
 }
 
 static void t_add_to_counter_one_confirms(ctest_t *test) {
@@ -131,7 +131,7 @@ static void t_ticket_is_echoed_in_full(ctest_t *test) {
     counts_added expected = {.ticket = UINT64_MAX, .total = 1, .counter = 5};
     CHECK(test, counter_bench_open());
     CHECK_EQ_I64(test, counter_bench_deliver(COUNTS_ADD, &add, sizeof add, false), EVTEST_OK);
-    CHECK(test, counter_bench_only_output(COUNTS_ADDED, &expected, sizeof expected));
+    CHECK(test, evtest_only_output(counter_bench_get(), &(evtest_expect){COUNTS_ADDED, sizeof expected, &expected}));
 }
 
 typedef struct {
@@ -142,7 +142,7 @@ typedef struct {
 static void check_full_refusal_bytes(ctest_t *test) {
     static const unsigned char expected[] = {0x07, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
                                              0x09, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00};
-    CHECK(test, counter_bench_only_output(COUNTS_REFUSED, expected, sizeof expected));
+    CHECK(test, evtest_only_output(counter_bench_get(), &(evtest_expect){COUNTS_REFUSED, sizeof expected, expected}));
 }
 
 static void check_stored_case(ctest_t *test, const stored_case *current) {

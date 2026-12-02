@@ -11,7 +11,7 @@ static void t_added_bytes_are_pinned_exactly(ctest_t *test) {
                                              0x00, 0x00, 0x00, 0x00, 0x03, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
     CHECK(test, counter_bench_open());
     CHECK_EQ_I64(test, counter_bench_add(3, 25, false), EVTEST_OK);
-    CHECK(test, counter_bench_only_output(COUNTS_ADDED, expected, sizeof expected));
+    CHECK(test, evtest_only_output(counter_bench_get(), &(evtest_expect){COUNTS_ADDED, sizeof expected, expected}));
 }
 
 static void t_negative_total_bytes_are_pinned_exactly(ctest_t *test) {
@@ -19,7 +19,7 @@ static void t_negative_total_bytes_are_pinned_exactly(ctest_t *test) {
                                              0xFF, 0xFF, 0xFF, 0xFF, 0x02, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
     CHECK(test, counter_bench_open());
     CHECK_EQ_I64(test, counter_bench_add(2, -8, false), EVTEST_OK);
-    CHECK(test, counter_bench_only_output(COUNTS_ADDED, expected, sizeof expected));
+    CHECK(test, evtest_only_output(counter_bench_get(), &(evtest_expect){COUNTS_ADDED, sizeof expected, expected}));
 }
 
 static void t_refused_bytes_are_pinned_exactly(ctest_t *test) {
@@ -27,7 +27,7 @@ static void t_refused_bytes_are_pinned_exactly(ctest_t *test) {
                                              0x41, 0x00, 0x00, 0x00, 0x02, 0x00, 0x00, 0x00};
     CHECK(test, counter_bench_open());
     CHECK_EQ_I64(test, counter_bench_add(65, 1, false), EVTEST_OK);
-    CHECK(test, counter_bench_only_output(COUNTS_REFUSED, expected, sizeof expected));
+    CHECK(test, evtest_only_output(counter_bench_get(), &(evtest_expect){COUNTS_REFUSED, sizeof expected, expected}));
 }
 
 static void t_full_refusal_bytes_are_pinned_exactly(ctest_t *test) {
@@ -36,7 +36,7 @@ static void t_full_refusal_bytes_are_pinned_exactly(ctest_t *test) {
     CHECK(test, counter_bench_open());
     CHECK_EQ_I64(test, counter_bench_added(1, 5000, false), EVTEST_OK);
     CHECK_EQ_I64(test, counter_bench_add(1, 1, false), EVTEST_OK);
-    CHECK(test, counter_bench_only_output(COUNTS_REFUSED, expected, sizeof expected));
+    CHECK(test, evtest_only_output(counter_bench_get(), &(evtest_expect){COUNTS_REFUSED, sizeof expected, expected}));
 }
 
 static void t_output_carries_the_cause_and_the_time_of_the_add(ctest_t *test) {
@@ -93,7 +93,7 @@ static void t_a_second_delivery_replaces_the_outputs_of_the_first(ctest_t *test)
     CHECK(test, counter_bench_open());
     CHECK_EQ_I64(test, counter_bench_add(3, 1, false), EVTEST_OK);
     CHECK_EQ_I64(test, counter_bench_add(3, 2, false), EVTEST_OK);
-    CHECK(test, counter_bench_only_output(COUNTS_ADDED, &expected, sizeof expected));
+    CHECK(test, evtest_only_output(counter_bench_get(), &(evtest_expect){COUNTS_ADDED, sizeof expected, &expected}));
 }
 
 static void t_the_label_tail_of_an_add_is_accepted_and_ignored(ctest_t *test) {
@@ -104,7 +104,7 @@ static void t_the_label_tail_of_an_add_is_accepted_and_ignored(ctest_t *test) {
     memset(bytes + sizeof add, 'x', COUNTS_LABEL_MAX);
     CHECK(test, counter_bench_open());
     CHECK_EQ_I64(test, counter_bench_deliver(COUNTS_ADD, bytes, sizeof bytes, false), EVTEST_OK);
-    CHECK(test, counter_bench_only_output(COUNTS_ADDED, &expected, sizeof expected));
+    CHECK(test, evtest_only_output(counter_bench_get(), &(evtest_expect){COUNTS_ADDED, sizeof expected, &expected}));
 }
 
 static void t_a_label_of_thirty_three_is_invalid(ctest_t *test) {

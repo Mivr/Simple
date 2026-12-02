@@ -15,7 +15,8 @@ enum { FUZZ_HEADER_BYTES = 3, FUZZ_AREA_BYTES = 4096, FUZZ_PAYLOAD_CAP = 80, FUZ
 static _Alignas(8) unsigned char fuzz_area[FUZZ_AREA_BYTES];
 static roll_state fuzz_state;
 static roll_state fuzz_initial;
-static evtest fuzz_bench;
+static _Alignas(8) unsigned char fuzz_journal[256];
+static evtest_kit fuzz_kit;
 
 static const ev_instance fuzz_instances[] = {
     {.module = &roll_module, .state = &fuzz_state, .initial = &fuzz_initial, .state_bytes = sizeof fuzz_state}};
@@ -33,19 +34,19 @@ static void require(bool holds) {
 static void open_with_label(uint16_t length, const uint8_t *text, size_t text_bytes) {
     evtest_config config = {.system_name = "demo", .subsystem = &fuzz_subsystem, .module = "roll.call",
                             .area = fuzz_area, .area_bytes = sizeof fuzz_area};
-    evwire_report report;
+    evtest_kit_config extra = {.journal = fuzz_journal, .journal_bytes = sizeof fuzz_journal};
     size_t copied = text_bytes < sizeof fuzz_initial.label.text ? text_bytes : sizeof fuzz_initial.label.text;
     memset(&fuzz_initial, 0, sizeof fuzz_initial);
     memcpy(fuzz_initial.label.text, text, copied);
     fuzz_initial.label.len = length;
-    require(evtest_open(&fuzz_bench, &config, &report) == EVTEST_OK);
+    require(evtest_kit_open(&fuzz_kit, &config, &extra, NULL) == EVTEST_OK);
 }
 
 static void check_present(const roll_label *label, uint64_t starts) {
     ev_head head;
     const unsigned char *payload = NULL;
     roll_present present;
-    require(evtest_output_count(&fuzz_bench) == 1 && evtest_output(&fuzz_bench, 0, &head, &payload));
+    require(evtest_output_count(&fuzz_kit.bench) == 1 && evtest_output(&fuzz_kit.bench, 0, &head, &payload));
     require(head.len == ROLL_PRESENT_BYTES + label->len);
     memcpy(&present, payload, sizeof present);
     require(present.system == 1 && present.base == 4096 && present.label_bytes == label->len && present.reserved == 0);
@@ -59,7 +60,7 @@ static void check_delivery(evtest_rc result, const evtest_event *event) {
     require((result == EVTEST_OK) == (event->len == sizeof(ev_started)));
     if (result != EVTEST_OK) return;
     memcpy(&starts, event->payload, sizeof starts);
-    if (fuzz_initial.label.len > FUZZ_LABEL_MAX) require(evtest_output_count(&fuzz_bench) == 0);
+    if (fuzz_initial.label.len > FUZZ_LABEL_MAX) require(evtest_output_count(&fuzz_kit.bench) == 0);
     else check_present(&fuzz_initial.label, starts);
 }
 
@@ -86,6 +87,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     if (size < FUZZ_HEADER_BYTES) return 0;
     event = started_event(data, size, buffer);
     open_with_label(label_length(data), data + FUZZ_HEADER_BYTES, size - FUZZ_HEADER_BYTES);
-    check_delivery(evtest_deliver(&fuzz_bench, &event), &event);
+    check_delivery(evtest_kit_deliver(&fuzz_kit, &event), &event);
+    require(!evtest_kit_spoiled(&fuzz_kit) && fuzz_kit.journal_used == 0);
     return 0;
 }

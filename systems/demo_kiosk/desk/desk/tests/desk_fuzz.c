@@ -349,7 +349,7 @@ static void sequence_ask(sequence_model *model, uint32_t request, uint32_t count
     if (model->seen[request]) expect_answer(request, counter, DESK_OUTCOME_DUPLICATE, 0);
     else if (!valid) expect_answer(request, counter, DESK_OUTCOME_REJECTED, 0);
     else require(evtest_output_count(desk_bench_get()) == 2);
-    require(desk_bench_fold_ask(request, false) == EVTEST_OK && desk_bench_fold_outputs());
+    require(desk_bench_fold_ask(request, false) == EVTEST_OK && evtest_kit_fold_outputs(desk_bench_kit()) == EVTEST_OK);
     if (model->seen[request]) return;
     model->seen[request] = true;
     model->answered[request] = !valid;
@@ -370,7 +370,7 @@ static void sequence_reply(sequence_model *model, uint32_t request, uint8_t step
     require((added ? desk_bench_added(request, step, 1, false) : desk_bench_refused(request, 1, reason, stored)) == EVTEST_OK);
     if (!open) require(evtest_output_count(desk_bench_get()) == 0);
     else expect_answer(request, 1, added ? DESK_OUTCOME_ADDED : outcome_of(reason), added ? step : 0);
-    require(desk_bench_fold_outputs());
+    require(evtest_kit_fold_outputs(desk_bench_kit()) == EVTEST_OK);
     if (!open) return;
     model->answered[request] = true;
     model->open--;

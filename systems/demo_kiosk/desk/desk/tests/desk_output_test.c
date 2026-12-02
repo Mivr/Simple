@@ -12,7 +12,7 @@ static void t_counts_add_bytes_are_pinned_exactly(ctest_t *test) {
                                              'a', 'b', 'c'};
     CHECK(test, desk_bench_open());
     CHECK_EQ_I64(test, desk_bench_ask(7, 3, 25, "abc"), EVTEST_OK);
-    CHECK(test, desk_bench_output_is(0, DESK_BENCH_FOREIGN_ADD, expected, sizeof expected));
+    CHECK(test, evtest_output_is(desk_bench_get(), 0, &(evtest_expect){DESK_BENCH_FOREIGN_ADD, sizeof expected, expected}));
 }
 
 static void t_counts_add_with_a_negative_amount_bytes_are_pinned(ctest_t *test) {
@@ -20,14 +20,14 @@ static void t_counts_add_with_a_negative_amount_bytes_are_pinned(ctest_t *test) 
                                              0x18, 0xFC, 0xFF, 0xFF, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
     CHECK(test, desk_bench_open());
     CHECK_EQ_I64(test, desk_bench_ask(42, 1000, -1000, ""), EVTEST_OK);
-    CHECK(test, desk_bench_output_is(0, DESK_BENCH_FOREIGN_ADD, expected, sizeof expected));
+    CHECK(test, evtest_output_is(desk_bench_get(), 0, &(evtest_expect){DESK_BENCH_FOREIGN_ADD, sizeof expected, expected}));
 }
 
 static void t_waiting_bytes_are_pinned_exactly(ctest_t *test) {
     static const unsigned char expected[] = {0x07, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
     CHECK(test, desk_bench_open());
     CHECK_EQ_I64(test, desk_bench_ask(7, 3, 25, "abc"), EVTEST_OK);
-    CHECK(test, desk_bench_output_is(1, DESK_WAITING, expected, sizeof expected));
+    CHECK(test, evtest_output_is(desk_bench_get(), 1, &(evtest_expect){DESK_WAITING, sizeof expected, expected}));
 }
 
 static void t_added_answer_bytes_are_pinned_exactly(ctest_t *test) {
@@ -36,7 +36,7 @@ static void t_added_answer_bytes_are_pinned_exactly(ctest_t *test) {
     CHECK(test, desk_bench_open());
     CHECK_EQ_I64(test, desk_bench_fold_ask(7, false), EVTEST_OK);
     CHECK_EQ_I64(test, desk_bench_added(7, -42, 3, false), EVTEST_OK);
-    CHECK(test, desk_bench_only_output(DESK_ANSWER, expected, sizeof expected));
+    CHECK(test, evtest_only_output(desk_bench_get(), &(evtest_expect){DESK_ANSWER, sizeof expected, expected}));
 }
 
 static void t_full_answer_bytes_are_pinned_exactly(ctest_t *test) {
@@ -45,7 +45,7 @@ static void t_full_answer_bytes_are_pinned_exactly(ctest_t *test) {
     CHECK(test, desk_bench_open());
     CHECK_EQ_I64(test, desk_bench_fold_ask(8, false), EVTEST_OK);
     CHECK_EQ_I64(test, desk_bench_refused(8, 5, COUNTS_REFUSED_FULL, false), EVTEST_OK);
-    CHECK(test, desk_bench_only_output(DESK_ANSWER, expected, sizeof expected));
+    CHECK(test, evtest_only_output(desk_bench_get(), &(evtest_expect){DESK_ANSWER, sizeof expected, expected}));
 }
 
 static void t_unknown_answer_bytes_are_pinned_exactly(ctest_t *test) {
@@ -54,7 +54,7 @@ static void t_unknown_answer_bytes_are_pinned_exactly(ctest_t *test) {
     CHECK(test, desk_bench_open());
     CHECK_EQ_I64(test, desk_bench_fold_ask(8, false), EVTEST_OK);
     CHECK_EQ_I64(test, desk_bench_refused(8, 70, COUNTS_REFUSED_UNKNOWN, false), EVTEST_OK);
-    CHECK(test, desk_bench_only_output(DESK_ANSWER, expected, sizeof expected));
+    CHECK(test, evtest_only_output(desk_bench_get(), &(evtest_expect){DESK_ANSWER, sizeof expected, expected}));
 }
 
 static void t_rejected_answer_bytes_are_pinned_exactly(ctest_t *test) {
@@ -62,7 +62,7 @@ static void t_rejected_answer_bytes_are_pinned_exactly(ctest_t *test) {
                                              0x04, 0x00, 0x00, 0x00, 0x04, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
     CHECK(test, desk_bench_open());
     CHECK_EQ_I64(test, desk_bench_ask(4, 0, 5, "ignored"), EVTEST_OK);
-    CHECK(test, desk_bench_only_output(DESK_ANSWER, expected, sizeof expected));
+    CHECK(test, evtest_only_output(desk_bench_get(), &(evtest_expect){DESK_ANSWER, sizeof expected, expected}));
 }
 
 static void t_duplicate_answer_bytes_are_pinned_exactly(ctest_t *test) {
@@ -71,7 +71,7 @@ static void t_duplicate_answer_bytes_are_pinned_exactly(ctest_t *test) {
     CHECK(test, desk_bench_open());
     CHECK_EQ_I64(test, desk_bench_fold_ask(255, false), EVTEST_OK);
     CHECK_EQ_I64(test, desk_bench_ask(255, 2, 5, ""), EVTEST_OK);
-    CHECK(test, desk_bench_only_output(DESK_ANSWER, expected, sizeof expected));
+    CHECK(test, evtest_only_output(desk_bench_get(), &(evtest_expect){DESK_ANSWER, sizeof expected, expected}));
 }
 
 static void t_outputs_carry_the_cause_and_the_time_of_the_ask(ctest_t *test) {
