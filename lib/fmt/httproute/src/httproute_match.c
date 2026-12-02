@@ -4,7 +4,7 @@
 enum { ROUTE_NO_ROW = UINT16_MAX };
 
 bool httproute_origin(const core_str_t *origins, uint8_t count, core_str_t origin) {
-    if (origins == NULL && count > 0) {
+    if (count > HTTPROUTE_ORIGINS_MAX || (origins == NULL && count > 0)) {
         return false;
     }
     if (origin.ptr == NULL) {
@@ -19,11 +19,11 @@ bool httproute_origin(const core_str_t *origins, uint8_t count, core_str_t origi
 }
 
 static bool row_holds(const httproute_row *row, core_str_t path) {
-    return row->path.len > 0 && httproute_same_bytes(row->path, path);
+    return row->path.len > 0 && row->path.len <= HTTPROUTE_PATH_MAX && httproute_same_bytes(row->path, path);
 }
 
 static uint16_t row_of(const httproute_table *table, core_str_t path) {
-    if (table == NULL || table->rows == NULL) {
+    if (table == NULL || table->rows == NULL || table->count > HTTPROUTE_ROWS_MAX) {
         return ROUTE_NO_ROW;
     }
     for (uint16_t index = 0; index < table->count; index++) {
