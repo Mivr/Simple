@@ -47,6 +47,8 @@ changed here and in the work that followed from it.
 | 2026-12-02 | An operator change at cut-over: every secret sent to an outside service needs a line naming the hosts it may go to; a secret without one is never sent | Everything; it matters only when the new binary is deployed |
 | 2026-12-02 | The extra clock tick the old server pushes right after every writing request is dropped; watchers and connectors react up to one second later | Everything |
 | 2026-12-02 | Whether house style becomes a gate judge or stays a script per repository (`plan/gate-events.md`, section 7) | Everything; it only affects where the check lives |
+| 2026-12-02 | Sign-in, two edge differences in the new admission library (`lib/view/caller`, T543), both stricter than today and neither reachable with tokens today's checker produces: in log mode a token whose email claim is the empty string gets "no signed-in caller" (today: "the sign-in email cannot be used here"; the stored event cannot tell an empty claim from a missing one), and in log mode a verdict value the checker never produces is refused (today it would be admitted). Accept? | Everything; both fail closed |
+| 2026-12-02 | Sign-in, log mode as it is today and stays: `ACCESS_MODE=log` admits the UNCHECKED email of a forged or expired token, with no reserved-address check. That is what log mode is for (first deployment only); the deployment notes say production runs `enforce`. Should the new server refuse to start in log mode unless a second, explicit setting says so, so that it cannot be left on by accident? | Everything; behaviour kept as today |
 
 ## Known limits found while building
 
@@ -117,3 +119,15 @@ the runtime designer decides before phase 3:
 - Choices the implementer made where 4.6 was silent, to be written into the section: a cell that does not fit
   still counts in `shown` and `column`; `rows_restore` in a flat builder restores to 6 plus the mark's `shown`;
   a pad above 65,535 spaces sets `overflow`; the counting pass measures with capacity 2^32-1.
+
+## Choices made in `lib/view/caller` (T543), for the host designer to write into 4.8
+
+Each was checked against today's code over 88,674 combinations (comparison test not committed: the border check
+forbids a `lib/view` test from depending on `systems/club`). Reason 0 gives the "no people list" text and reasons 4
+to 255 the "could not be added" text; `FORGED` carries no text (today answers a bare 403); the check block must
+have `present` 1; a stored class that differs from the verdict's class is "cannot check" in enforce mode and "no
+caller" in log mode; a reader token without a usable service email is "service token is not allowed"; an
+unreadable service email is "cannot check"; `caller_name` appends to its buffer; two empty emails compare equal as
+in `people_email_equal`, so `lib/mod/caller` must refuse an empty email itself, as today's people lookup does
+(T-task for `lib/mod/caller`: a test under the name `an_empty_email_is_never_admitted`); the reserved-address check
+ignores ASCII case on both sides (today lowercases only the request's side).
