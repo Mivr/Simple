@@ -1,0 +1,45 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "argcode",
+    srcs = [
+        "src/argcode_codes.c",
+        "src/argcode_common.c",
+        "src/argcode_compact.c",
+        "src/argcode_eik.c",
+        "src/argcode_iban.c",
+        "src/argcode_labels.c",
+    ],
+    headers = [
+        "argcode.h",
+        "src/argcode_internal.h",
+    ],
+    deps = [],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/view/args:args",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "kit",
+    srcs = ["tests/kit.c"],
+    headers = ["tests/kit.h"],
+    deps = [],
+    exported_deps = [":argcode"],
+)
+
+c_test(name = "argcode_iban_test", srcs = ["tests/argcode_iban_test.c"], deps = [":argcode", ":kit"])
+
+c_test(name = "argcode_eik_test", srcs = ["tests/argcode_eik_test.c"], deps = [":argcode", ":kit"])
+
+c_test(name = "argcode_codes_test", srcs = ["tests/argcode_codes_test.c"], deps = [":argcode", ":kit"])
+
+c_test(name = "argcode_labels_test", srcs = ["tests/argcode_labels_test.c"], deps = [":argcode", ":kit"])
+
+c_test(name = "argcode_order_test", srcs = ["tests/argcode_order_test.c"], deps = [":argcode", ":kit"])
+
+c_test(name = "argcode_limits_test", srcs = ["tests/argcode_limits_test.c"], deps = [":argcode", ":kit"])
+
+c_fuzz(name = "argcode_fuzz", srcs = ["tests/argcode_fuzz.c"], deps = [":argcode"])
