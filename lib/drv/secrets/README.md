@@ -1,0 +1,167 @@
+# secrets: the secrets holder of the server
+
+`lib/drv/secrets` holds every secret the server has: the values of the credentials file, each bound to the hosts it
+may be sent to, and the values captured from outside answers (session tokens) in a second namespace. It emits and
+reads no event and prints nothing: the stored log holds nothing secret, and this library is where a secret is kept
+out of it. It is state that the root (`lib/drv/root`) and the HTTPS driver (`lib/drv/https`) use; it has no turn.
+
+Contract: `plan/wave5/host.md` section 4.4 (`secrets.h` and its rules), 4.3 (the HTTPS driver: lookups, capture, the
+echo check, "Short secrets"), 4.11 (`lib/fmt/cred`), 7.2 (the start), D24; rulings J2, J12, J13, Q8. It depends on
+`lib/fmt/credfile` (the file format, its limits and every refusal text) and `lib/base` only.
+
+## The header
+
+`secrets.h` holds the section's block byte for byte (lines 13 to 22), plus what the block leaves out: the include
+guard and includes, the forward declaration `typedef struct secrets_store secrets;` before the block, and after it
+the layout of the store (`secrets_slot`, `struct secrets_store`) and the `_Static_assert`s that tie `SECRETS_KEYS`,
+`SECRETS_NAME_MAX`, `SECRETS_VALUE_MAX` and `SECRETS_HOSTS` to the `CREDFILE_*` values.
+
+## What it holds and for how long
+
+| Part | Size | Holds | From | Until |
+|---|---|---|---|---|
+| `bytes` | 16,384 | the file's bytes as read (`CREDFILE_BYTES`) | `secrets_load` | the next `secrets_load` or `secrets_forget` |
+| `index` | 592 | `credfile`'s index: offsets into `bytes` | `secrets_load` | as `bytes` |
+| `slots` | 8 x 4,422 | captured values: name (64), host (253), value (4,096) and their lengths | `secrets_take` | replaced by a take of the same name and host, the next `secrets_load` or `secrets_forget` |
+
+`sizeof(secrets)` is 52,352 bytes, the same for every file: the root declares one store `static`. Nothing is kept on
+the stack or anywhere else; the library allocates nothing, has no writable static data and copies no value except
+the captured value `secrets_take` is given.
+
+The club's file (section 4.4, "Keys of a file"): 4 local `ACCESS_*` keys, 12 secrets sent to a host each with a
+host line, and 16 configuration values (`VIVA_TILL_TERMINALS`, `VIVA_SALES_FROM`, the six keys `ICASH_BAR_REGISTERS`,
+`ICASH_DOOR_REGISTERS`, `ICASH_CARD_PAY_TYPES`, `ICASH_CASH_PAY_TYPES`, `ICASH_TIP_ITEMS`, `ICASH_RECEIPTS_FROM`, and
+`D1_BRAND_1` to `D1_BRAND_8`): 4 + 12 + 16 = 32 values and 12 host lines, 44 keys of 48. The arithmetic holds; the
+section's words "six `ICASH_*` registers, pay types, tip items and start date" mean six keys in all, not nine. The
+club needs the fixed 52,352 bytes and a file of at most 16,384 bytes (test `the_club_file_holds_44_keys_with_4_to_spare`).
+
+## The interface
+
+| Call | Result |
+|---|---|
+| `secrets_load(store, dir, file, why)` | Forgets the whole store first (file and captured values), then reads `file` from the port `dir` with one `read_all` into `bytes` and parses it with `credfile_parse`. `SECRETS_OK`: loaded; `why` gets one line per short secret (below). `SECRETS_E_FILE`: unreadable, too large or refused; `why` gets the text and the store is forgotten again. `SECRETS_E_ARG`: NULL `store` (nothing touched), or NULL `why`, a port without `read_all`, a NULL name with a length (the store is forgotten) |
+| `secrets_local(store, name)` | The value of `name` when it is a secret of the file with **no** host line: the values the host uses itself (`ACCESS_*`) and configuration. Else `{NULL, 0}` |
+| `secrets_for_host(store, name, host)` | The value of `name` only when its host line names `host` (the rule below). Else `{NULL, 0}` |
+| `secrets_take(store, name, host, value)` | Stores a captured `value` under `name` for `host`. `SECRETS_OK`; `SECRETS_E_FULL` (8 other name and host pairs held: nothing changes); `SECRETS_E_TOO_LONG` (name over 64, host over 253, value over 4,096 bytes); `SECRETS_E_ARG` (NULL store, an empty or NULL view, a host byte outside 0x21 to 0x7E, or a name, host or value that lies inside the store). A failed take changes nothing, also the value it would have replaced |
+| `secrets_taken(store, name, host)` | The value captured under `name` from `host`, else `{NULL, 0}` |
+| `secrets_forget(store)` | Zeroes the whole store (`credfile_forget` for the index, then every byte). NULL does nothing |
+
+Every returned value is a view into the store, valid until the next `secrets_load`, `secrets_take` or
+`secrets_forget`. A name is matched byte for byte. Lookups on a store never loaded, after a failed load or after a
+forget give `{NULL, 0}`.
+
+## The host rule
+
+A secret is given only to a host its host line names. Host lines (`<NAME>_HOSTS=<host>[,<host>]`, 1 to 4 hosts, each
+lower case `a-z 0-9 . -` of 1 to 253 bytes with no `.` or `-` at either end) are `credfile`'s; a host line whose secret
+is missing, a second host line for one secret, a fifth host, an empty, upper-case or malformed host, and a host given
+twice in one line refuse the file. **A secret without a host line is never given to any host**: `secrets_for_host`
+asks `credfile_hosts_of`, which gives no host for it, so no host can match; it is reachable only through
+`secrets_local`, which the HTTPS driver never calls.
+
+The asked host must equal a bound host exactly, with ASCII case ignored (only `A-Z` fold; bytes of 0x80 and above
+never fold). For `DELTA_ID_HOSTS=delta.example`:
+
+| Asked host | Given |
+|---|---|
+| `delta.example`, `DELTA.Example` | yes |
+| `delta.example.` (trailing dot), `.delta.example` | no |
+| `delta.example:443`, `https://delta.example`, `delta.example/`, `user@delta.example` | no |
+| `x.delta.example` (subdomain), `example` (parent), `delta.exampl` | no |
+| empty, or a NULL view | no |
+| a host of 254 bytes or more (no bound host is longer than 253) | no |
+| a host with a NUL, a control byte, a space or 0x7F | no |
+| `bücher.example` in UTF-8 when `xn--bcher-kva.example` is bound | no; the A-label is given, in either case |
+
+An internationalised name can only be bound as its A-label: a host line with a UTF-8 host refuses the file.
+
+## The two namespaces
+
+Loaded secrets answer `secrets_local` and `secrets_for_host`; captured values answer `secrets_taken` only. Neither ever
+answers for the other, so a captured name never shadows a loaded one, even when it is spelled the same (the HTTPS
+driver's lookup passes `cred`'s `taken` flag and calls one or the other). A captured value is bound to the host it was
+taken from, compared as above (ASCII case ignored), and to nothing else. The name is the capture rule's field path
+(`access_token`, `data.session_id`).
+
+Capacity is 8 name and host pairs (`SECRETS_TAKEN`). A take of a pair already held replaces its value (the slot is
+zeroed first, then written; the host is stored as given). A take of a new pair uses the first free slot, and with
+none free is `SECRETS_E_FULL`: nothing is evicted. Slots are freed only by `secrets_load` and `secrets_forget`.
+Captured values live in memory only: after a restart a codec finds its session missing and logs in again.
+
+## Short secrets
+
+A secret that has a host line and is shorter than the echo check's minimum (4.3: 8 bytes; 10 when every byte is a hex
+digit; 12 when every byte is a decimal digit) is loaded, not refused. `secrets_load` appends one line per such key
+to `why` on success, in file order:
+
+`the secret <NAME> is shorter than the echo check's minimum; answers are not searched for it` and a line feed.
+
+The root prints each line after `<program>: `. The line holds the name and never a byte of the value. Values without
+a host line are never sent, so they are not named however short. A line that does not fit in `why` is left out whole
+and `why`'s overflow flag is set; the file stays loaded. 24 lines of 64-byte names need 3,600 bytes.
+
+## Every result and text
+
+| Case | Result | `why` |
+|---|---|---|
+| loaded | `SECRETS_OK` | empty, or the short-secret lines |
+| the file is missing or unreadable, or its name is not a valid kfs name | `SECRETS_E_FILE` | `cannot read the credentials file` |
+| larger than 16,384 bytes (`read_all` says `TOO_BIG`, or claims more than it was given room for) | `SECRETS_E_FILE` | `the credentials file is larger than 16384 bytes` |
+| a refused line or binding | `SECRETS_E_FILE` | `credfile`'s text: `the credentials file is invalid at line N: ...` (its README, "Refusal texts") |
+| bad arguments | `SECRETS_E_ARG` | nothing |
+
+Every text names at most a line number and a key, never a value. The library itself logs and prints nothing.
+
+## What is zeroed, and when
+
+- `secrets_load`: the whole store before it reads, and the whole store again on any refusal or read failure, so a
+  partial read (`E_IO` leaves a prefix in `bytes`) and a refused file leave nothing; after a successful load every byte
+  past the file and every slot is zero.
+- `secrets_take`: the slot it writes, before it writes.
+- `secrets_forget`: the whole store.
+
+Wipes go through `secrets_wipe`, a store loop through a `volatile unsigned char *` (as `lib/fmt/pct` does in T538c):
+every store through a volatile lvalue is an observable side effect the compiler may not remove (C17 5.1.2.3).
+`mbedtls_platform_zeroize` is not used because this package's contract lists `lib/fmt/credfile` as its only
+dependency and links no mbedTLS. The file's bytes are read straight into the store, so there is no other buffer to
+wipe; the port's own buffers are the port's (the production `posix_fs` reads straight into the given buffer).
+
+## What the callers must do
+
+The root:
+- calls `secrets_load` before any file is opened or call made (7.2), prints `<program>: ` and `why` for a refusal and
+  exits 1 (the server fails closed without its file), and prints each short-secret line after `<program>: `;
+- gives `why` room for the longest refusal text and the short-secret lines (4 KiB is enough) and checks its overflow;
+- calls `secrets_forget` before it exits, on every path.
+
+The HTTPS driver:
+- looks up a value with `secrets_for_host` or `secrets_taken` for the request's own host, and with nothing else;
+- captures with `secrets_take` under the host the answer came from, only after the echo check passed;
+- never calls `secrets_local`, which gives values that must never leave the host.
+
+Neither ever copies a secret out of the view it is handed (the fill writes into its work area and zeroes it), ever puts
+a secret, a part of one or a property of one (its length, its alphabet) into an event or an operator line, or holds a
+view across a `secrets_take`, `secrets_load` or `secrets_forget`.
+
+## Tests
+
+- `secrets_load_test`: loading, every class of refusal with `credfile`'s text, arguments, the short-secret lines
+  (`short_secret_loads_and_is_named`, the three minimums one below and at each, against `CRED_ECHO_*`), the club's
+  file shape, the store size.
+- `secrets_hosts_test`: every secret of a fixture against every host of a list (the lookup gives the value exactly
+  when a host line binds it), and one named test per host case of the table above; two secrets with one name, a host
+  line without its secret, a repeated host line, four hosts and a fifth.
+- `secrets_taken_test`: the namespaces, host binding, 8 slots and a ninth, replacement, every limit at and one past,
+  refused arguments, values from inside the store.
+- `secrets_wipe_test`: the whole store scanned for every fixture value after a failed load, a refused file, a too
+  large file, a reload, a replacement and a forget; every returned text scanned for the values.
+- `secrets_fuzz`: file bytes and a script of lookups, takes, forgets and reloads. After every load it checks the store
+  against a model built by its own parser of the documented format (`tests/secrets_fuzz_model.c`): every lookup on
+  names and hosts drawn from the file and variants of them (upper case, trailing dot, port, subdomain, one byte short)
+  agrees with the model, and every take and captured lookup agrees with a model of the slots. A refused load must leave
+  the whole store zero, which holds no run of a value's bytes (a value of NUL bytes aside, as zero is what a wipe
+  writes).
+
+The load runs over `lib/sim/simfs`. The library writes no file, so there is no crash point to test. `simfs` cannot
+fail a read with partial output, and a faulting kfs fake needs a five-parameter `read_all`, over the limit of four;
+the partial-read path is the same code as every other read failure (forget the whole store), which the tests cover.
