@@ -82,6 +82,10 @@ static void t_kind_entry_per_scope(ctest_t *test) {
     CHECK(test, evwire_kind_entry(demo, DEMO_KIOSK, DESK_ANSWER) == &desk_answer_entry);
     CHECK(test, evwire_kind_entry(demo, DEMO_TALLY, COUNTS_ADD) == &counts_add_entry);
     CHECK(test, evwire_kind_entry(demo, DEMO_KIOSK, FOREIGN_COUNTS_REFUSED) == &counts_refused_entry);
+}
+
+static void t_kind_entry_null_for_kinds_without_entry(ctest_t *test) {
+    const ev_application *demo = &demo_application;
     CHECK(test, evwire_kind_entry(demo, DEMO_TALLY, FOREIGN_COUNTS_ADD) == NULL);
     CHECK(test, evwire_kind_entry(demo, DEMO_KIOSK, SLOT_FIRST) == NULL);
     CHECK(test, evwire_kind_entry(demo, DEMO_KIOSK, DESK_ROLL_PRESENT + 1) == NULL);
@@ -165,6 +169,7 @@ CTEST_SUITE("evwire_demo",
             {"finding_names_of_all_25", t_finding_names_of_all_25},
             {"finding_values_equal_their_numbers", t_finding_values_equal_their_numbers},
             {"kind_entry_per_scope", t_kind_entry_per_scope},
+            {"kind_entry_null_for_kinds_without_entry", t_kind_entry_null_for_kinds_without_entry},
             {"instance_by_place", t_instance_by_place},
             {"slot_kind_of_each_demo_instance", t_slot_kind_of_each_demo_instance},
             {"slot_resolution_order_bind_own_foreign", t_slot_resolution_order_bind_own_foreign},

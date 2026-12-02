@@ -25,5 +25,5 @@ void expect_passes(ctest_t *test, const ev_application *application) {
 }
 
 evcat_rc expect_catalog_code(const evwire_report *report) {
-    return report->catalog.rc;
+    return report->catalog.result;
 }

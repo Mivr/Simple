@@ -20,18 +20,18 @@ static bool word_rest(char letter) {
     return word_start(letter) || (letter >= '0' && letter <= '9') || letter == '_';
 }
 
-static bool letter_fits(const char *name, size_t at) {
-    if (at == 0 || name[at - 1] == '.') return word_start(name[at]);
-    return name[at] == '.' || word_rest(name[at]);
+static bool letter_fits(const char *name, size_t offset) {
+    if (offset == 0 || name[offset - 1] == '.') return word_start(name[offset]);
+    return name[offset] == '.' || word_rest(name[offset]);
 }
 
 uint32_t evwire_name_words(const char *name) {
     size_t bytes = evwire_name_bytes(name);
     uint32_t words = 1;
     if (bytes == 0 || bytes > EV_MAX_NAME_BYTES || name[bytes - 1] == '.') return 0;
-    for (size_t at = 0; at < bytes; at++) {
-        if (!letter_fits(name, at)) return 0;
-        if (name[at] == '.') words++;
+    for (size_t offset = 0; offset < bytes; offset++) {
+        if (!letter_fits(name, offset)) return 0;
+        if (name[offset] == '.') words++;
     }
     return words;
 }
