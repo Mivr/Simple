@@ -739,3 +739,16 @@ wall clock does. The host designer rewrites the deadlines of 6.7 and of every mo
 
 **AE3.** Ruling AC2 is narrowed: a refused answer's status is stored where the record has a field for it; its
 length goes to the operator line only. No catalog change for it.
+
+**AE4. The runtime keeps folding the input of a refused step.** The runtime designer's answer is accepted: "state
+is the fold of every stored record" stays without exception; an input may carry a fact of its own (a sale, a
+bank line), and under AE1 its fold changes no conversation. A routed input's refusal is routed back to the system
+it came from.
+
+**AE5. The demo desk follows AE1 and answers a refusal that is routed back (task T525c).** The desk decided a
+duplicate from a bit that the fold of its INPUT set, so a retry after a refused step was answered as a duplicate
+and no first answer ever came: the bit becomes `forwarded`, set by the fold of the desk's own `desk.waiting`. And
+when tally refuses the step of a forwarded request, the refusal comes back to the kiosk: the desk handles the
+routed `rt.step_refused` and answers outcome 6 ("other"), so the asker is answered (ruling T3). For the port:
+every module that forwards a request to another system handles the routed refusal of that request and completes
+the conversation; the test is `a_refusal_routed_back_is_answered`.
