@@ -26,6 +26,7 @@ it.
 | enforce; class pass; identity 1 (email); email 1 to 254 bytes; not the service email in any ASCII case | `EMAIL` | none | the email |
 | enforce; class pass; identity 1; the service email in any ASCII case | `REFUSED` | reserved email | none |
 | enforce; class pass; identity 1; email empty, over 254 bytes or unreadable | `REFUSED` | no email | none |
+| enforce; class pass; identity 1; usable email; service email unreadable (NULL with a length) | `REFUSED` | cannot check | none |
 | enforce; class pass; identity 2 (service reader); service email 1 to 254 bytes | `SERVICE`, `reader` 1 | none | the service email |
 | enforce; class pass; identity 2 and no usable service email, or identity 3 (other service) | `REFUSED` | other service | none |
 | enforce; class pass; identity 0 or 4 to 255 (m4: none never passes) | `REFUSED` | no email | none |
