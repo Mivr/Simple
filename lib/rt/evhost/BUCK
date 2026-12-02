@@ -67,6 +67,8 @@ c_test(name = "evhost_push_test", srcs = ["tests/evhost_push_test.c"], deps = _D
 
 c_test(name = "evhost_space_test", srcs = ["tests/evhost_space_test.c"], deps = _DEPS)
 
+c_test(name = "evhost_space_read_test", srcs = ["tests/evhost_space_read_test.c"], deps = _DEPS)
+
 c_test(name = "evhost_fail_test", srcs = ["tests/evhost_fail_test.c"], deps = _DEPS)
 
 c_test(name = "evhost_refusal_test", srcs = ["tests/evhost_refusal_test.c"], deps = _DEPS)

@@ -153,4 +153,12 @@ uint64_t evhost_synced_end(const evhost *host);
 uint16_t evhost_selector(const evhost *host, uint16_t system, const char *name);
 const void *evhost_state(const evhost *host, uint16_t system, uint16_t selector, uint32_t *bytes);
 
+typedef struct {
+    uint64_t free_bytes;
+    uint64_t step_mark;
+    uint64_t push_mark;
+} evhost_space;
+
+bool evhost_space_read(const evhost *host, evhost_space *space);
+
 #endif
