@@ -554,3 +554,8 @@ Nothing was handed to a driver for a queued want, so nothing can have happened o
 still runs.
 
 **W3.** Module tasks of phase 2 wait for T521b (the bench kit), as the host design now says.
+
+**W4. `evlink`'s dropped-record result has fields of its own (T518b).** The task's header diff added the result
+and the query but no place to keep the route index and offset; the implementer kept them in a cursor cache that
+the next peek destroys. Ruled: the handle gains its own fields at its end, cleared by every `evlink_begin`; the
+query answers from them until the next begin. The runtime designer copies the merged lines into 3.9.
