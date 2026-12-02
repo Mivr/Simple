@@ -712,3 +712,30 @@ part and record, and the table's own address is a field of the state filled from
 object and checked against the plan by the system's wiring test. The sweep of every module (3.10) fixed the same
 fault in `declare.rows` and `signin.check`; `outcall.queue` and the others are clean. Task T533d changes the
 endpoints catalog header first; T556 resumes after it.
+
+## AE. State follows what a module emitted (found by the implementer of T560)
+
+**AE1. A conversation is opened and closed by folds of the module's own records, never by folds of its inputs.**
+When a step is refused (some handler of the cascade broke its contract), its outputs are dropped but its input
+is stored and folded. The outgoing call queue as `host.md` 3.8 has it closes a call in the fold of the INPUT
+(`outcall.result`) and emits `outcall.done` in the handler: if a later handler of the same step is refused, the
+done is lost and the call is closed, so the asker never gets an answer. A refused step is a defect, but after a
+defect the system must still complete its conversations. Ruled: a module changes the state of a conversation
+only in the fold of a record it emitted itself (the queue folds `outcall.done` to close the call, as the demo
+desk folds `desk.answer`); the fold of an input may record only that the input was seen. After a refused step
+the conversation is then exactly as before, and the module's deadline ends it. Together with AD1 this is the
+whole rule for folds. The runtime designer states the refused-step semantics and the rule in 9.4 and 4.8, with
+the test every waiting module must have (`a_refused_step_leaves_the_conversation_open`, on the kit); the host
+designer fixes 3.8 (task T560b) and sweeps every module for the same fault, the endpoint table included (a
+`declare.row` whose step is refused enters the table while its verdict is lost: decide what the declaring module
+does then).
+
+**AE2. Deadlines count seconds from ticks, not differences of wall-clock stamps.** As built, a wall clock set
+back delays `LOST` and every hold by the size of the jump, a clock that stays behind a due time never fires it,
+and a stamp near the end of the range blocks a service for good. A tick carries the seconds since the last one
+(`1 + missed`); a deadline is a number of seconds left, counted down by ticks, so it is monotonic whatever the
+wall clock does. The host designer rewrites the deadlines of 6.7 and of every module that has one this way
+(times remain in records for people to read), and D18 loses "deadlines are times".
+
+**AE3.** Ruling AC2 is narrowed: a refused answer's status is stored where the record has a field for it; its
+length goes to the operator line only. No catalog change for it.
