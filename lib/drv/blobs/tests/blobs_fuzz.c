@@ -1,0 +1,177 @@
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "lib/drv/blobs/tests/fixture.h"
+
+enum { OPERATIONS_MAX = 48, STREAMS_USED = 4, PART_MOST = 64, PUT_MOST = 256, OPERATION_KINDS = 10, KEPT = 8 };
+
+typedef struct {
+    const uint8_t *data;
+    size_t size;
+    size_t position;
+} fuzz_bytes;
+
+static fx_record record;
+static unsigned char body[PUT_MOST];
+static unsigned char kept_hashes[KEPT][IO_HASH_BYTES];
+static uint32_t kept_count;
+
+int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
+
+static void require(bool holds) {
+    if (!holds) abort();
+}
+
+static uint8_t next_byte(fuzz_bytes *bytes) {
+    if (bytes->position >= bytes->size) return 0;
+    return bytes->data[bytes->position++];
+}
+
+static uint64_t next_wide(fuzz_bytes *bytes) {
+    uint64_t value = 0;
+    for (uint32_t index = 0; index < 8; index++) value = value << 8 | next_byte(bytes);
+    return value;
+}
+
+static bool blob_dir_alive(void) {
+    ports_kfs_t files = simfs_port(&fx_blob_fs);
+    uint64_t free_bytes = 0;
+    return files.ops->free_bytes(files.ctx, &free_bytes) == PORTS_KFS_OK;
+}
+
+static void check_window(const unsigned char *hash) {
+    unsigned char digest[IO_HASH_BYTES];
+    uint32_t bytes = 0;
+    const unsigned char *window = blobs_window(&fx_store, hash, &bytes);
+    if (window == NULL) {
+        require(bytes == 0);
+        return;
+    }
+    require(bytes <= BLOBS_BYTES_MAX);
+    fx_hash(window, bytes, digest);
+    require(memcmp(digest, hash, IO_HASH_BYTES) == 0);
+}
+
+static void check_directory(void) {
+    fx_census census;
+    require(fx_bad_names == 0);
+    if (!blob_dir_alive()) return;
+    census = fx_count_files();
+    require(census.unsound == 0);
+    for (uint32_t index = 0; index < fx_stored_count && index < FIXTURE_STORED_KEPT; index++) {
+        uint32_t bytes = 0;
+        require(blobs_window(&fx_store, fx_stored_hashes[index], &bytes) != NULL);
+    }
+}
+
+static void deliver_part(fuzz_bytes *bytes) {
+    uint8_t shape = next_byte(bytes);
+    uint32_t len = 1u + next_byte(bytes) % PART_MOST;
+    record.system = shape & 1u;
+    fx_part_record(&record, (shape >> 1) % STREAMS_USED, (shape >> 3) % 6u, len);
+    record.again = (shape & 0x80u) != 0;
+    require(fx_deliver(&record));
+}
+
+static void deliver_close(fuzz_bytes *bytes) {
+    uint8_t shape = next_byte(bytes);
+    uint32_t parts = next_byte(bytes) % 7u;
+    uint64_t total = (shape & 0x40u) != 0 ? next_wide(bytes) : (uint64_t)parts * (1u + next_byte(bytes) % PART_MOST);
+    record.system = shape & 1u;
+    fx_close_record(&record, (shape >> 1) % STREAMS_USED, parts, total);
+    record.again = (shape & 0x80u) != 0;
+    require(fx_deliver(&record));
+}
+
+static void deliver_raw(fuzz_bytes *bytes) {
+    uint8_t shape = next_byte(bytes);
+    uint32_t fixed = (shape & 1u) != 0 ? IO_BLOB_PART_BYTES : IO_BLOB_CLOSE_BYTES;
+    memset(record.bytes, 0, IO_BLOB_CLOSE_BYTES + PART_MOST);
+    for (uint32_t index = 0; index < fixed; index++) record.bytes[index] = next_byte(bytes);
+    record.system = (shape >> 1) % 3u;
+    record.kind = (uint16_t)((shape & 1u) != 0 ? KIND_PART : KIND_CLOSE);
+    record.kind = (uint16_t)((shape & 0x20u) != 0 ? OTHER_PART + (shape & 1u) : record.kind);
+    record.len = (uint32_t)next_byte(bytes) % (IO_BLOB_CLOSE_BYTES + PART_MOST);
+    record.again = (shape & 0x80u) != 0;
+    require(fx_deliver(&record));
+}
+
+static void put_blob(fuzz_bytes *bytes) {
+    unsigned char hash[IO_HASH_BYTES];
+    uint8_t shape = next_byte(bytes);
+    blobs_put_request put = {.system = (uint16_t)(shape % 3u), .source = (uint8_t)((shape >> 2) % 4u), .bytes = body,
+                             .stream = next_byte(bytes), .len = next_byte(bytes) % PUT_MOST};
+    put.reserved[0] = (uint8_t)((shape & 0x80u) != 0 ? 1u : 0u);
+    fx_content(shape, 0, (uint32_t)put.len, body);
+    if (!blobs_put(&fx_store, &put, hash)) return;
+    require(put.system == INK || put.system == PAD);
+    memcpy(kept_hashes[kept_count % KEPT], hash, IO_HASH_BYTES);
+    kept_count++;
+    if (blob_dir_alive()) require(fx_file_is(hash, body, (uint32_t)put.len));
+}
+
+static void arm_fault(fuzz_bytes *bytes) {
+    static const simfs_fault_kind_t kinds[] = {SIMFS_FAULT_FSYNC_IO, SIMFS_FAULT_RENAME_IO, SIMFS_FAULT_TORN_APPEND,
+                                               SIMFS_FAULT_CRASH, SIMFS_FAULT_NO_SPACE, SIMFS_FAULT_DIE};
+    uint8_t shape = next_byte(bytes);
+    uint64_t arg = 1u + next_byte(bytes) % 12u;
+    if (kinds[shape % 6u] == SIMFS_FAULT_NO_SPACE) arg = (uint64_t)next_byte(bytes) * 4096u;
+    fx_fault(kinds[shape % 6u], arg);
+}
+
+static void restart(void) {
+    require(fx_run());
+    require(simfs_revive(&fx_blob_fs));
+    check_directory();
+    require(fx_restart());
+    check_directory();
+}
+
+static void write_through_the_host(fuzz_bytes *bytes) {
+    uint8_t shape = next_byte(bytes);
+    if (!fx_push_write(shape & 1u, (shape >> 1) % STREAMS_USED, shape, (shape >> 4) % (FIXTURE_WRITE_PARTS + 1u))) return;
+    require(fx_run());
+}
+
+static void read_a_kept_blob(fuzz_bytes *bytes) {
+    check_window(kept_hashes[next_byte(bytes) % KEPT]);
+}
+
+static void turn_the_driver(fuzz_bytes *bytes) {
+    fx_turn((next_byte(bytes) & 1u) != 0);
+}
+
+static void run_the_host(fuzz_bytes *bytes) {
+    (void)bytes;
+    require(fx_run());
+}
+
+static void restart_after(fuzz_bytes *bytes) {
+    (void)bytes;
+    restart();
+}
+
+static void (*const operations[OPERATION_KINDS])(fuzz_bytes *) = {
+    deliver_part, deliver_close, deliver_raw, put_blob, read_a_kept_blob, turn_the_driver, run_the_host, arm_fault,
+    restart_after, write_through_the_host};
+
+static void apply(fuzz_bytes *bytes) {
+    operations[next_byte(bytes) % OPERATION_KINDS](bytes);
+}
+
+int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
+    fuzz_bytes bytes = {.data = data, .size = size, .position = 0};
+    memset(kept_hashes, 0, sizeof kept_hashes);
+    kept_count = 0;
+    fx_reset();
+    require(fx_start());
+    for (uint32_t count = 0; count < OPERATIONS_MAX && bytes.position < bytes.size; count++) {
+        apply(&bytes);
+        check_directory();
+    }
+    restart();
+    return 0;
+}
