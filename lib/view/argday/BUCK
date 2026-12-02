@@ -1,0 +1,40 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "argday",
+    srcs = [
+        "src/argday_clock.c",
+        "src/argday_day.c",
+        "src/argday_month.c",
+        "src/argday_text.c",
+    ],
+    headers = [
+        "argday.h",
+        "src/argday_internal.h",
+    ],
+    deps = [
+        "//lib/fmt/eutime:eutime",
+    ],
+    exported_deps = [
+        "//lib/view/args:args",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "kit",
+    srcs = ["tests/kit.c"],
+    headers = ["tests/kit.h"],
+    deps = [],
+    exported_deps = [":argday"],
+)
+
+c_test(name = "argday_day_test", srcs = ["tests/argday_day_test.c"], deps = [":argday", ":kit", "//lib/fmt/eutime:eutime"])
+
+c_test(name = "argday_month_test", srcs = ["tests/argday_month_test.c"], deps = [":argday", ":kit", "//lib/fmt/eutime:eutime"])
+
+c_test(name = "argday_clock_test", srcs = ["tests/argday_clock_test.c"], deps = [":argday", ":kit"])
+
+c_test(name = "argday_order_test", srcs = ["tests/argday_order_test.c"], deps = [":argday", ":kit"])
+
+c_fuzz(name = "argday_fuzz", srcs = ["tests/argday_fuzz.c"], deps = [":argday", "//lib/fmt/eutime:eutime"])
