@@ -569,8 +569,8 @@ typedef struct {
 typedef struct {
     uint16_t from;
     uint16_t from_kind;
-    uint16_t to;
-    uint16_t to_kind;
+    uint16_t into;
+    uint16_t into_kind;
     const ev_entry *entry;
     bool backfill;
 } ev_route;
@@ -616,7 +616,7 @@ _Static_assert(EV_STEP_REFUSAL_BYTES == EV_RECORD_EVENT_OVERHEAD + 32, "a refusa
 | `ev_system.shared` | system-scope instances: fold-only modules over external kinds, readable by every subsystem (section 6.5) |
 | `ev_system.inputs` | kinds a driver may push. `outlets`: kinds handed to the host after their group's COMMIT is synced; `rt.step_refused` is an outlet of every system without being listed. `rt.started` is an input of every system without being listed |
 | `ev_system.step_bytes` | the byte budget of one step, records included; `inbox_bytes` the inbox for pending driver inputs, 0 when there are none; `inbox_inputs` the most inputs the inbox holds at once (1 to `EV_MAX_INBOX_INPUTS` when the system has inputs, else 0). The drain bound of the free-space rule is `inbox_inputs × step_bytes` (ruling Q6) |
-| `ev_route` | records of `from_kind` that system `from` stores as EVENT records are copied into system `to` as `to_kind`; both are kinds of `entry`. `from` and `to` are indices into `systems`. `backfill` asks a route new to a file to start at the first record after the imported range, `max(64, import_end)` (section 9.2) |
+| `ev_route` | records of `from_kind` that system `from` stores as EVENT records are copied into system `into` as `into_kind`; both are kinds of `entry`. `from` and `into` are indices into `systems`. `backfill` asks a route new to a file to start at the first record after the imported range, `max(64, import_end)` (section 9.2) |
 | overheads | an EVENT record is `48 + round8(len)` bytes, a RECEIVED record `64 + round8(len)`, a refusal record 80, an inbox entry `8 + round8(len)` |
 | `ev_step_refused` | payload of `rt.step_refused` (section 9.4) |
 | `ev_started` | payload of `rt.started`: the count of starts of the file, this one included |
@@ -684,7 +684,7 @@ typedef enum {
 } evcat_rc;
 
 typedef struct {
-    evcat_rc rc;
+    evcat_rc result;
     uint16_t entry;
     uint16_t field;
     bool in_tail;
@@ -712,7 +712,7 @@ typedef enum {
 } evcat_lock_rc;
 
 typedef struct {
-    evcat_lock_rc rc;
+    evcat_lock_rc result;
     uint32_t line;
     uint16_t entry;
     char expected[EVCAT_LOCK_LINE_BYTES];
@@ -1010,8 +1010,8 @@ bool rawfile_cursor_init(rawfile_cursor *cursor, unsigned char *window, uint32_t
 rawfile_rc rawfile_next(const rawfile *file, rawfile_cursor *cursor, rawfile_record *record);
 
 uint32_t rawfile_event_bytes(rawfile_type type, uint32_t len);
-uint32_t rawfile_put_event(unsigned char *at, uint32_t cap, const rawfile_event *event);
-uint32_t rawfile_put_body(unsigned char *at, uint32_t cap, rawfile_type type, ev_bytes body);
+uint32_t rawfile_put_event(unsigned char *place, uint32_t cap, const rawfile_event *event);
+uint32_t rawfile_put_body(unsigned char *place, uint32_t cap, rawfile_type type, ev_bytes body);
 bool rawfile_seal(unsigned char *record, uint32_t cap);
 bool rawfile_parse(const unsigned char *bytes, uint32_t available, uint64_t offset, rawfile_record *record);
 uint32_t rawfile_crc32c(const void *bytes, size_t count);
@@ -1453,8 +1453,8 @@ typedef enum {
 typedef struct {
     uint16_t from;
     uint16_t from_kind;
-    uint16_t to;
-    uint16_t to_kind;
+    uint16_t into;
+    uint16_t into_kind;
     uint64_t since;
     bool known;
 } evlink_route;
@@ -1626,7 +1626,7 @@ typedef struct {
 } evhost_config;
 
 typedef struct {
-    evhost_rc rc;
+    evhost_rc result;
     evwire_report wiring;
     rawfile_rc file;
     evlink_rc links;
@@ -1840,7 +1840,7 @@ typedef struct {
 } evreplay_config;
 
 typedef struct {
-    evreplay_rc rc;
+    evreplay_rc result;
     evwire_report wiring;
     evlink_rc links;
     uint64_t steps;
@@ -2286,16 +2286,16 @@ c_test(
 #include "systems/demo_tally/counts/catalog/counts_catalog.h"
 #include "systems/demo_tally/counts/catalog/counts_lock.h"
 
-static void t_counts_catalog_layout_holds(ctest_t *t) {
+static void t_counts_catalog_layout_holds(ctest_t *test) {
     evcat_report report;
-    CHECK_EQ_I64(t, evcat_check(&counts_catalog, &report), EVCAT_OK);
+    CHECK_EQ_I64(test, evcat_check(&counts_catalog, &report), EVCAT_OK);
 }
 
-static void t_counts_lock_matches_catalog(ctest_t *t) {
+static void t_counts_lock_matches_catalog(ctest_t *test) {
     evcat_lock_report report;
-    evcat_lock_rc rc = evcat_lock_check(&counts_catalog, counts_lock, counts_lock_len, &report);
-    CHECK_EQ_STR(t, report.expected, "");
-    CHECK_EQ_I64(t, rc, EVCAT_LOCK_OK);
+    evcat_lock_rc result = evcat_lock_check(&counts_catalog, counts_lock, counts_lock_len, &report);
+    CHECK_EQ_STR(test, report.expected, "");
+    CHECK_EQ_I64(test, result, EVCAT_LOCK_OK);
 }
 
 CTEST_SUITE("counts_lock",
@@ -2585,79 +2585,79 @@ static evtest_rc fold_added(uint32_t counter, int64_t total) {
     return fold_added_as(counter, total, false);
 }
 
-static void check_only_output(ctest_t *t, uint16_t kind, const void *expected, uint32_t bytes) {
+static void check_only_output(ctest_t *test, uint16_t kind, const void *expected, uint32_t bytes) {
     ev_head head = {0};
     const unsigned char *payload = NULL;
-    CHECK_EQ_U64(t, evtest_output_count(&bench), 1);
-    CHECK(t, evtest_output(&bench, 0, &head, &payload));
+    CHECK_EQ_U64(test, evtest_output_count(&bench), 1);
+    CHECK(test, evtest_output(&bench, 0, &head, &payload));
     if (payload == NULL) return;
-    CHECK_EQ_U64(t, head.kind, kind);
-    CHECK_EQ_MEM(t, payload, head.len, expected, bytes);
+    CHECK_EQ_U64(test, head.kind, kind);
+    CHECK_EQ_MEM(test, payload, head.len, expected, bytes);
 }
 
-static void t_add_to_empty_counter_confirms_amount(ctest_t *t) {
+static void t_add_to_empty_counter_confirms_amount(ctest_t *test) {
     counts_added expected = {.ticket = 7, .total = 25, .counter = 3};
-    CHECK(t, open_bench());
-    CHECK_EQ_I64(t, deliver_add(3, 25), EVTEST_OK);
-    check_only_output(t, COUNTS_ADDED, &expected, sizeof expected);
+    CHECK(test, open_bench());
+    CHECK_EQ_I64(test, deliver_add(3, 25), EVTEST_OK);
+    check_only_output(test, COUNTS_ADDED, &expected, sizeof expected);
 }
 
-static void t_add_builds_on_folded_total(ctest_t *t) {
+static void t_add_builds_on_folded_total(ctest_t *test) {
     counts_added expected = {.ticket = 7, .total = 15, .counter = 3};
-    CHECK(t, open_bench());
-    CHECK_EQ_I64(t, fold_added(3, 40), EVTEST_OK);
-    CHECK_EQ_I64(t, deliver_add(3, -25), EVTEST_OK);
-    check_only_output(t, COUNTS_ADDED, &expected, sizeof expected);
+    CHECK(test, open_bench());
+    CHECK_EQ_I64(test, fold_added(3, 40), EVTEST_OK);
+    CHECK_EQ_I64(test, deliver_add(3, -25), EVTEST_OK);
+    check_only_output(test, COUNTS_ADDED, &expected, sizeof expected);
 }
 
-static void t_add_to_counter_past_64_is_refused_unknown(ctest_t *t) {
+static void t_add_to_counter_past_64_is_refused_unknown(ctest_t *test) {
     counts_refused expected = {.ticket = 7, .counter = 65, .reason = COUNTS_REFUSED_UNKNOWN};
-    CHECK(t, open_bench());
-    CHECK_EQ_I64(t, deliver_add(65, 1), EVTEST_OK);
-    check_only_output(t, COUNTS_REFUSED, &expected, sizeof expected);
+    CHECK(test, open_bench());
+    CHECK_EQ_I64(test, deliver_add(65, 1), EVTEST_OK);
+    check_only_output(test, COUNTS_REFUSED, &expected, sizeof expected);
 }
 
-static void t_add_past_total_limit_is_refused_full(ctest_t *t) {
+static void t_add_past_total_limit_is_refused_full(ctest_t *test) {
     counts_refused expected = {.ticket = 7, .counter = 2, .reason = COUNTS_REFUSED_FULL};
-    CHECK(t, open_bench());
-    CHECK_EQ_I64(t, fold_added(2, COUNTS_TOTAL_LIMIT), EVTEST_OK);
-    CHECK_EQ_I64(t, deliver_add(2, 1), EVTEST_OK);
-    check_only_output(t, COUNTS_REFUSED, &expected, sizeof expected);
+    CHECK(test, open_bench());
+    CHECK_EQ_I64(test, fold_added(2, COUNTS_TOTAL_LIMIT), EVTEST_OK);
+    CHECK_EQ_I64(test, deliver_add(2, 1), EVTEST_OK);
+    check_only_output(test, COUNTS_REFUSED, &expected, sizeof expected);
 }
 
-static void t_folded_added_sets_total(ctest_t *t) {
+static void t_folded_added_sets_total(ctest_t *test) {
     uint32_t bytes = 0;
     const counter_totals *totals;
-    CHECK(t, open_bench());
-    CHECK_EQ_I64(t, fold_added(5, -12), EVTEST_OK);
+    CHECK(test, open_bench());
+    CHECK_EQ_I64(test, fold_added(5, -12), EVTEST_OK);
     totals = evtest_state(&bench, "counts.totals", &bytes);
-    CHECK(t, totals != NULL && bytes == sizeof(counter_totals));
+    CHECK(test, totals != NULL && bytes == sizeof(counter_totals));
     if (totals == NULL) return;
-    CHECK_EQ_I64(t, totals->total[4], -12);
-    CHECK_EQ_U64(t, totals->changes, 1);
+    CHECK_EQ_I64(test, totals->total[4], -12);
+    CHECK_EQ_U64(test, totals->changes, 1);
 }
 
-static void t_add_with_counter_zero_is_invalid(ctest_t *t) {
-    CHECK(t, open_bench());
-    CHECK_EQ_I64(t, deliver_add(0, 1), EVTEST_INVALID);
+static void t_add_with_counter_zero_is_invalid(ctest_t *test) {
+    CHECK(test, open_bench());
+    CHECK_EQ_I64(test, deliver_add(0, 1), EVTEST_INVALID);
 }
 
-static void t_stored_add_with_counter_zero_is_refused_unknown(ctest_t *t) {
+static void t_stored_add_with_counter_zero_is_refused_unknown(ctest_t *test) {
     counts_refused expected = {.ticket = 7, .counter = 0, .reason = COUNTS_REFUSED_UNKNOWN};
-    CHECK(t, open_bench());
-    CHECK_EQ_I64(t, deliver_add_as(0, 1, true), EVTEST_OK);
-    check_only_output(t, COUNTS_REFUSED, &expected, sizeof expected);
+    CHECK(test, open_bench());
+    CHECK_EQ_I64(test, deliver_add_as(0, 1, true), EVTEST_OK);
+    check_only_output(test, COUNTS_REFUSED, &expected, sizeof expected);
 }
 
-static void t_stored_added_past_64_changes_nothing(ctest_t *t) {
+static void t_stored_added_past_64_changes_nothing(ctest_t *test) {
     uint32_t bytes = 0;
     const counter_totals *totals;
-    CHECK(t, open_bench());
-    CHECK_EQ_I64(t, fold_added_as(500, 7, true), EVTEST_OK);
+    CHECK(test, open_bench());
+    CHECK_EQ_I64(test, fold_added_as(500, 7, true), EVTEST_OK);
     totals = evtest_state(&bench, "counts.totals", &bytes);
-    CHECK(t, totals != NULL);
+    CHECK(test, totals != NULL);
     if (totals == NULL) return;
-    CHECK_EQ_U64(t, totals->changes, 0);
+    CHECK_EQ_U64(test, totals->changes, 0);
 }
 
 CTEST_SUITE("counter",
@@ -2737,13 +2737,13 @@ what fills first). The foreign catalog `kiosk.foreign` lives next to it in `syst
 static const ev_system *const demo_systems[] = {&kiosk_system, &tally_system};
 
 static const ev_route demo_routes[] = {
-    {.from = DEMO_KIOSK, .from_kind = KIOSK_FOREIGN_COUNTS_ADD, .to = DEMO_TALLY, .to_kind = COUNTS_ADD,
+    {.from = DEMO_KIOSK, .from_kind = KIOSK_FOREIGN_COUNTS_ADD, .into = DEMO_TALLY, .into_kind = COUNTS_ADD,
      .entry = &counts_add_entry},
-    {.from = DEMO_TALLY, .from_kind = COUNTS_ADDED, .to = DEMO_KIOSK, .to_kind = KIOSK_FOREIGN_COUNTS_ADDED,
+    {.from = DEMO_TALLY, .from_kind = COUNTS_ADDED, .into = DEMO_KIOSK, .into_kind = KIOSK_FOREIGN_COUNTS_ADDED,
      .entry = &counts_added_entry},
-    {.from = DEMO_TALLY, .from_kind = COUNTS_REFUSED, .to = DEMO_KIOSK, .to_kind = KIOSK_FOREIGN_COUNTS_REFUSED,
+    {.from = DEMO_TALLY, .from_kind = COUNTS_REFUSED, .into = DEMO_KIOSK, .into_kind = KIOSK_FOREIGN_COUNTS_REFUSED,
      .entry = &counts_refused_entry},
-    {.from = DEMO_TALLY, .from_kind = COUNTS_ROLL_PRESENT, .to = DEMO_KIOSK, .to_kind = DESK_ROLL_PRESENT,
+    {.from = DEMO_TALLY, .from_kind = COUNTS_ROLL_PRESENT, .into = DEMO_KIOSK, .into_kind = DESK_ROLL_PRESENT,
      .entry = &roll_present_entry},
 };
 
@@ -3150,17 +3150,17 @@ the new entry by appending it to its own catalog and lock.
 
 ### 6.4 Routes
 
-A route copies EVENT records of `from_kind` of system `from` into system `to` as `to_kind`. The three kinds
-(`from_kind`, `to_kind`, the route's `entry`) name one entry. Allowed shapes:
+A route copies EVENT records of `from_kind` of system `from` into system `into` as `into_kind`. The three kinds
+(`from_kind`, `into_kind`, the route's `entry`) name one entry. Allowed shapes:
 
 | Shape | Example | Rule |
 |---|---|---|
 | one to one | `counts.add` kiosk (foreign) → tally (own) | the usual case |
 | one to many | one kind routed to two systems | one route per target |
-| many to one | `reply.rows` from five subsystems of two systems into Front's one `reply.rows` kind | several routes with one (`to`, `to_kind`) |
-| into an own kind | tally's `roll.present` into kiosk's own `roll.present` | `to_kind` may be an external kind of a subsystem of `to`, not only a foreign one |
+| many to one | `reply.rows` from five subsystems of two systems into Front's one `reply.rows` kind | several routes with one (`into`, `into_kind`) |
+| into an own kind | tally's `roll.present` into kiosk's own `roll.present` | `into_kind` may be an external kind of a subsystem of `into`, not only a foreign one |
 
-Two routes with one (`from`, `from_kind`, `to`) are refused: one record would arrive twice. A RECEIVED record is
+Two routes with one (`from`, `from_kind`, `into`) are refused: one record would arrive twice. A RECEIVED record is
 never routed on; only EVENT records are.
 
 A route is **new to a file** when the last OPEN record does not list it. A new route starts at the end of the file
@@ -3253,7 +3253,7 @@ findings 16 to 24 to 17 to 25.
 | 17 | `EVWIRE_UNKNOWN_SELECTOR` | `selector-unknown` | a read names no selector of its subsystem, of any subsystem, or of the system scope |
 | 18 | `EVWIRE_READ_OUTSIDE` | `read-outside-subsystem` | a read names a selector of another subsystem that is not system-scope |
 | 19 | `EVWIRE_READ_SIZE` | `read-size` | a read's `bytes` differs from the selector's |
-| 20 | `EVWIRE_ROUTE` | `route-malformed` | `from` or `to` out of range or equal; `from_kind` not an external kind of `from` (subsystem or foreign); `to_kind` not an external kind of `to`; the kinds' entries and `entry` not one object; two routes with one `from`, `from_kind` and `to` |
+| 20 | `EVWIRE_ROUTE` | `route-malformed` | `from` or `into` out of range or equal; `from_kind` not an external kind of `from` (subsystem or foreign); `into_kind` not an external kind of `into`; the kinds' entries and `entry` not one object; two routes with one `from`, `from_kind` and `to` |
 | 21 | `EVWIRE_CROSS_WITHOUT_LINK` | `cross-system-without-link` | strict only: an instance of S emits a foreign kind with no route from S, or a handler or fold row of S consumes a foreign kind that no route delivers into S |
 | 22 | `EVWIRE_NO_SUBSCRIBER` | `event-without-subscriber` | strict only: a kind an instance of S emits, an input of S, or a kind a route delivers into S, with no handler row, fold row, route from S or outlet of S, whose entry is not `EV_RECORDED_ONLY` (a routed record nobody consumes would be stored and never read, R2-13) |
 | 23 | `EVWIRE_CYCLE` | `cascade-cycle` | the graph with an edge k → j for every handler reference of k whose row may emit j has a cycle; `kind` is a kind on it |
@@ -3731,12 +3731,12 @@ of emitted events and the meaning of `rt.step_refused.module`, so a file written
 | Aspect | Rule |
 |---|---|
 | cursor | one per target system, over committed groups only (`rawfile_next` stops at the synced end) |
-| what is routed into T | an EVENT record of another system S whose kind is the `from_kind` of a route S → T with `since <= offset`, as that route's `to_kind`; and an EVENT `rt.step_refused` whose payload names T as `origin_system`, as `rt.step_refused` |
+| what is routed into T | an EVENT record of another system S whose kind is the `from_kind` of a route S → T with `since <= offset`, as that route's `into_kind`; and an EVENT `rt.step_refused` whose payload names T as `origin_system`, as `rt.step_refused` |
 | stored as | a RECEIVED record in T: origin system, origin `seq`, origin offset; head `len`, `time_us` and payload copied from the origin; `kind` the target kind; `seq` T's next; `cause` 0. Every record of the step carries that same `time_us` |
 | check | the routed payload passes `evcat_layout` when read; a failure closes the host with `EVHOST_CORRUPT`. No value check: handlers and folds bounds-check in code (decision 47) |
 | position at open | the last OPEN's stored position for T, moved past the origin of every later RECEIVED in T; for a target new to the file, the end of the file (or the smallest `since` of its backfill routes) |
 | routes at open | each route keeps the `since` of the last OPEN; a new route gets the end of the file; a backfill route into a new target the first record after the imported range |
-| stored at every open | each target's position and each route's (`from`, `from_kind`, `to`, `to_kind`, `since`) in the OPEN record |
+| stored at every open | each target's position and each route's (`from`, `from_kind`, `into`, `into_kind`, `since`) in the OPEN record |
 
 Every start therefore scans no history for a new system, and a route added later delivers only what is written
 after it, unless it is declared a backfill route into a new system (R9, ruling D2).
@@ -3977,7 +3977,9 @@ finding 16 ("wiring findings" below; `host.md` 0.2 and its section 13 still say 
 "findings 1 to 24"); a module name belongs to one module object per system ("module names"); the tail fold
 thunk has an exact new form and open slots have an emit function ("typed fold", "emitting", "open slots"); a
 package has at most 2,000 code lines and `lib/rt` has a scope ("limits", "paths"); the blob install call, which
-`port.md` still lists as missing (its Q2 and Appendix A), has been declared since version 4 ("blobs").
+`port.md` still lists as missing (its Q2 and Appendix A), has been declared since version 4 ("blobs"). Names of
+one or two letters are gone: `ev_route` has `into` and `into_kind` instead of `to` and `to_kind` ("routes"), and the
+reports of `evcat`, `evhost` and `evreplay` have `result` instead of `rc`.
 
 ### 12.1 For `host.md`
 
@@ -4005,7 +4007,7 @@ package has at most 2,000 code lines and `lib/rt` has a scope ("limits", "paths"
 | constant selectors | a selector with no fold rows; the content comes from the instance's `initial` object | copied at build and every refold |
 | system-scope selectors | `ev_system.shared`, modules at `systems/<S>/shared/<module>`, names `<system>.<word>` | fold-only, external kinds only, readable by every subsystem of S; at most 8 per system |
 | states | one object per instance of the module's state struct, declared in the system declaration | at most 64 MiB per instance; the runtime uses `memcpy`/`memset` only |
-| routes | `ev_route {from, from_kind, to, to_kind, entry, backfill}` | one-to-one, one-to-many, many-to-one; at most 256; §6.4 |
+| routes | `ev_route {from, from_kind, into, into_kind, entry, backfill}` | one-to-one, one-to-many, many-to-one; at most 256; §6.4 |
 | driver input | `evhost_push(evhost *, const evhost_input *)` with `evhost_input {uint16_t system; uint16_t kind; uint32_t len; const void *payload;}` | results `OK`, `NOT_OPEN`, `ARG`, `NOT_INPUT`, `INVALID`, `FULL` (the inbox holds `inbox_inputs` inputs or has no room for the bytes, or free space is below the push mark `P`); no sequence number; allowed inside `deliver`, during the redelivery of an open too (§9.5) |
 | count of starts | `uint64_t evhost_starts(const evhost *)` | 1 on a new file's first open; a connection id can be (starts, counter) |
 | outlets | `bool deliver(void *context, const evhost_delivery *delivery)` in `evhost_outlet`, with `evhost_delivery {uint16_t system; bool again; ev_head head; const unsigned char *payload;}` | declared outlets (`ev_system.outlets`) and `rt.step_refused`; after the COMMIT sync; file order; at least once (the last step group again after every open, `again` true, only kinds that were outlets when it was written and still are); duplicates by (system, `head.seq`); false closes the host; `evhost_close` inside `deliver` does nothing |
@@ -4150,9 +4152,11 @@ One line per ruling and per finding: where it is handled now. "Declined" says wh
 
 ### Revision 5
 
-A small edit while T512 and T514 are built. Sections 3.1 to 3.4 and 8, the lock format and every hash are
-unchanged. Finding numbers in the tables of revisions 2 to 4 below are those of their revision; a finding numbered
-16 or above there is one higher now.
+Two small edits while the runtime is built. The first leaves sections 3.1 to 3.4 and 8 unchanged; the second,
+ordered by the lead, renames identifiers of one or two letters, which changes the header texts of 3.2, 3.3 and 3.4
+but no byte format, no lock line and no hash (none of the names is part of a catalog entry). Finding numbers in the
+tables of revisions 2 to 4 below are those of their revision; a finding numbered 16 or above there is one higher
+now.
 
 **What the check scripts must change (task T522b):**
 
@@ -4184,6 +4188,15 @@ Nothing else in 7.3 or 7.4 changes. `module-name-clash` and the caps are C findi
 | T522 merged | 13: T522b with the script changes, round 4; T515a and T515b rows; the line on running tasks |
 | Ruling R (the six questions of revision 4 accepted) | 14 rewritten with three new questions |
 | Header | revision 5; rulings A to I and K to S |
+| Lead: no identifier of one or two letters (`tools/evlimits.py`), 3.2 | `ev_route.to` → `into`, `ev_route.to_kind` → `into_kind`; 4.5 route initialisers; 6.4 text and table; 7.1 finding 20; 9.2 table; 12.1 "routes" |
+| Same, 3.3 | `evcat_report.rc` → `result`, `evcat_lock_report.rc` → `result` |
+| Same, 3.4 | parameter `at` of `rawfile_put_event` and `rawfile_put_body` → `place` |
+| Same, 3.9 | `evlink_route.to` → `into`, `evlink_route.to_kind` → `into_kind` |
+| Same, 3.10 | `evhost_report.rc` → `result` |
+| Same, 3.11 | `evreplay_report.rc` → `result` |
+| Same, 4.1 | the lock test: parameter `t` → `test` of both test functions, local `rc` → `result` |
+| Same, 4.3 | the counter test: parameter `t` → `test` of `check_only_output` and of the eight test functions |
+| Same, checked and kept | 3.5 to 3.8, 3.12 to 3.14, the rest of section 4, the glue shapes of 5.2 and section 6 have no such name; `simfs_revive(simfs_t *fs)` (2.3, T513) keeps `fs`, the name every function of the merged `lib/sim/simfs/simfs.h` uses; every function the text declares or shows has at most four parameters, so none is regrouped |
 
 ### Revision 4
 
