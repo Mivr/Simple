@@ -95,3 +95,7 @@ c_fuzz(name = "cred_capture_fuzz", srcs = ["tests/cred_capture_fuzz.c"] + _FX, d
 c_fuzz(name = "cred_writer_fuzz", srcs = ["tests/cred_writer_fuzz.c"] + _FX, deps = _DEPS)
 
 c_fuzz(name = "cred_text_shares_fuzz", srcs = ["tests/cred_text_shares_fuzz.c"], deps = [":cred", ":credpair"])
+
+c_fuzz(name = "cred_index_fuzz", srcs = ["tests/cred_index_fuzz.c"], deps = [":cred"])
+
+c_fuzz(name = "cred_fill_forms_fuzz", srcs = ["tests/cred_fill_forms_fuzz.c"] + _FX, deps = _DEPS)
