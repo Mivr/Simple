@@ -40,8 +40,8 @@ static void check_probe(ctest_t *test, uint16_t system, uint16_t scope) {
     }
 }
 
-static void t_every_number_system_and_base_unwraps_only_its_own_address(ctest_t *test) {
-    for (uint16_t number = 1; number <= CALL_UNWRAP_COUNT; number++) {
+static void check_numbers(ctest_t *test, uint16_t first, uint16_t last) {
+    for (uint16_t number = first; number <= last; number++) {
         for (uint16_t system = 1; system <= CALL_SYSTEM_MAX; system++) {
             for (uint16_t scope = 1; scope <= CALL_SLOT_MAX; scope++) {
                 CHECK(test, open_place(number, system, scope));
@@ -50,6 +50,23 @@ static void t_every_number_system_and_base_unwraps_only_its_own_address(ctest_t 
             }
         }
     }
+}
+
+static void t_numbers_1_to_4_unwrap_only_their_own_address(ctest_t *test) {
+    check_numbers(test, 1, 4);
+}
+
+static void t_numbers_5_to_8_unwrap_only_their_own_address(ctest_t *test) {
+    check_numbers(test, 5, 8);
+}
+
+static void t_numbers_9_to_12_unwrap_only_their_own_address(ctest_t *test) {
+    check_numbers(test, 9, 12);
+}
+
+static void t_numbers_13_to_16_unwrap_only_their_own_address(ctest_t *test) {
+    CHECK_EQ_I64(test, CALL_UNWRAP_COUNT, 16);
+    check_numbers(test, 13, CALL_UNWRAP_COUNT);
 }
 
 static void t_the_own_address_is_unwrapped_fresh_and_stored(ctest_t *test) {
@@ -146,8 +163,10 @@ static void t_two_systems_that_both_use_slot_one_each_take_only_their_own(ctest_
 }
 
 CTEST_SUITE("call_address",
-            {"every_number_system_and_base_unwraps_only_its_own_address",
-             t_every_number_system_and_base_unwraps_only_its_own_address},
+            {"numbers_1_to_4_unwrap_only_their_own_address", t_numbers_1_to_4_unwrap_only_their_own_address},
+            {"numbers_5_to_8_unwrap_only_their_own_address", t_numbers_5_to_8_unwrap_only_their_own_address},
+            {"numbers_9_to_12_unwrap_only_their_own_address", t_numbers_9_to_12_unwrap_only_their_own_address},
+            {"numbers_13_to_16_unwrap_only_their_own_address", t_numbers_13_to_16_unwrap_only_their_own_address},
             {"the_own_address_is_unwrapped_fresh_and_stored", t_the_own_address_is_unwrapped_fresh_and_stored},
             {"every_system_and_slot_value_against_one_place", t_every_system_and_slot_value_against_one_place},
             {"an_envelope_for_another_system_produces_nothing", t_an_envelope_for_another_system_produces_nothing},
