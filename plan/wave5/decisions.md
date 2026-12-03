@@ -407,3 +407,11 @@ with outcome 6 exactly once. Mutations (the answered check, matching `seq - 1`, 
 fail directed tests and the fuzz; fuzz 200,000 runs in 438 s locally. For 4.6 and the row: three merged tests were
 renamed because their names stated the opposite of what AE1 makes true (`a_request_answered_but_never_forwarded_is_a_duplicate`,
 `selector_sizes_are_2120_and_128`, and the two the row named); `kiosk_plan_test.c` needed a change.
+
+## Notes from T545b (header presence at the edge)
+
+Merged as built (a7daec6). The bit of each MCP header line in `http_received.headers` is set exactly when the line
+is present, an empty value included. 720 new comparison cases with today's server (480 with an empty line), all
+equal; built from lengths only, as before the task, 276 of them differ, so the cases catch the old defect. The
+comparison stands `mcpwrap_route` in for `mcpserve`, which T553 builds; its harness stays in the task's scratch
+directory. Repeated lines: the first counts, names in any case, blanks trimmed to empty, as `httpsrv_header` does.
