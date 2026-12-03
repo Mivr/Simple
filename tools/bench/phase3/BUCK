@@ -1,0 +1,87 @@
+load("@gate//rules:c.bzl", "c_binary", "c_embed", "c_library", "c_test")
+
+c_library(
+    name = "files",
+    srcs = ["src/phase3_files.c"],
+    headers = ["src/phase3_files.h"],
+)
+
+c_library(
+    name = "new",
+    srcs = [
+        "src/phase3_marks.c",
+        "src/phase3_plan.c",
+        "src/phase3_replay.c",
+    ],
+    headers = ["phase3_new.h"],
+    exported_deps = [
+        "//apps/club/app:app",
+        "//lib/base/core:core",
+        "//lib/rt/evhost:evhost",
+        "//lib/rt/evplan:evplan",
+        "//lib/rt/evreplay:evreplay",
+        "//lib/rt/rawfile:rawfile",
+        "//lib/sim/simclock:simclock",
+        "//lib/sim/simfs:simfs",
+        "//lib/sim/simrng:simrng",
+    ],
+)
+
+c_library(
+    name = "new_program",
+    srcs = ["src/phase3_new_program.c"],
+    headers = ["phase3_new_program.h"],
+    deps = [
+        ":files",
+        ":new",
+    ],
+    exported_deps = ["//lib/base/core:core"],
+)
+
+c_binary(
+    name = "phase3_new",
+    srcs = ["src/phase3_new_main.c"],
+    deps = [":new_program"],
+)
+
+c_library(
+    name = "old",
+    srcs = ["src/phase3_old_replay.c"],
+    headers = ["phase3_old.h"],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/sim/simfs:simfs",
+        "//tools/dump/old:dump_old",
+    ],
+)
+
+c_library(
+    name = "old_program",
+    srcs = ["src/phase3_old_program.c"],
+    headers = ["phase3_old_program.h"],
+    deps = [
+        ":files",
+        ":old",
+    ],
+    exported_deps = ["//lib/base/core:core"],
+)
+
+c_binary(
+    name = "phase3_old",
+    srcs = ["src/phase3_old_main.c"],
+    deps = [":old_program"],
+)
+
+c_embed(name = "small_raw", src = "tests/data/small.raw", symbol = "phase3_small_raw", max_bytes = 65536)
+
+c_embed(name = "small_dlog", src = "tests/data/small.dlog", symbol = "phase3_small_dlog", max_bytes = 4096)
+
+c_test(name = "phase3_plan_test", srcs = ["tests/phase3_plan_test.c"], deps = [":new"])
+
+c_test(name = "phase3_replay_test", srcs = ["tests/phase3_replay_test.c"], deps = [":new", ":small_raw"])
+
+c_test(name = "phase3_new_program_test", srcs = ["tests/phase3_new_program_test.c"], deps = [":new_program", ":small_raw"])
+
+c_test(name = "phase3_old_test", srcs = ["tests/phase3_old_test.c"], deps = [":old", ":small_dlog"])
+
+c_test(name = "phase3_old_program_test", srcs = ["tests/phase3_old_program_test.c"], deps = [":old_program", ":small_dlog"])
