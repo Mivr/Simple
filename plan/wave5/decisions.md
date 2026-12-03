@@ -560,3 +560,11 @@ tool systems is checked by the application's wiring test (T564), not the root.
   difference is three lines (case, `old`, `new`) and accepts one line. A dump line's selector is its FIRST WORD:
   T607b and the new dumps (T601c and after) must print it so. Open: a call argument cannot start with a space or hold
   a line feed; a call cannot choose the protocol version; files over 8 MB untested.
+
+## Notes from T551b
+
+- T551b (c14d25c): `ROOT_DRIVER_DROP` refuses Front's three socket input kinds, the driven entries (`outcall.request`,
+  `io.blob_part`, `io.blob_close`, `io.line`, `http.send`, `http.received`, `rt.step_refused`) and unknown kinds; every
+  delivery is counted in `root_memory.dropped`, `again` included. The drop slot sits before the socket slot because
+  the loop gives the last driver the wait. The test fixture gained an optional note outlet (`signin.keys_wanted`, off
+  by default). The sample's and club's bindings are first exercised by T564 and T565.
