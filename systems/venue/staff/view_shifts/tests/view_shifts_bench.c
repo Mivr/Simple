@@ -404,6 +404,13 @@ bool vb_contains(const staff_answered_shifts *answered, const char *part) {
     return strstr(shown.ptr, part) != NULL;
 }
 
+bool vb_stored_contains(const staff_answered_shifts *answered, const char *part) {
+    core_str_t shown;
+    bool is_error = false;
+    if (vb_deliver(answered, "", scene_now(), true) != EVTEST_OK || !vb_rendered(&shown, &is_error)) return false;
+    return strstr(shown.ptr, part) != NULL;
+}
+
 static unsigned char *direct_reserve(ev_out *out, uint16_t kind, uint32_t len) {
     vb_direct_run *run = out->host;
     run->reserves++;
@@ -451,5 +458,35 @@ bool vb_direct_text(const vb_direct_run *run, core_str_t *text, bool *is_error) 
     *text = core_buf_str(&buffer);
     rendered[text->len] = 0;
     *is_error = fixed.is_error != 0u;
+    return true;
+}
+
+bool vb_fill_entries(unsigned count) {
+    for (unsigned number = 1; number <= count; number++) {
+        staff_shift_row fact = {.position = VB_DOOR, .slot = 1, .flags = STAFF_ROW_ADDED, .pay_cents = SHIFTS_NO_PAY};
+        identity_of(fact.event, number);
+        fold_roster(STAFF_SHIFTS_ROW_SET, &fact, sizeof fact, 0);
+    }
+    return true;
+}
+
+bool vb_add_doors(const char *event, unsigned count) {
+    for (unsigned slot = 1; slot <= count; slot++) {
+        vb_row_spec row = {event, VB_DOOR, (uint8_t)slot, STAFF_ROW_ADDED, 0};
+        if (!vb_row(&row)) return false;
+    }
+    return true;
+}
+
+bool vb_series_with_defaults(unsigned count) {
+    static const shifts_line lines[12] = {{1, 1, 0, 0}, {2, 1, 0, 0}, {3, 1, 0, 0}, {4, 1, 0, 0}, {5, 1, 0, 0}, {1, 1, 0, 0},
+                                          {2, 1, 0, 0}, {3, 1, 0, 0}, {4, 1, 0, 0}, {5, 1, 0, 0}, {1, 1, 0, 0}, {2, 1, 0, 0}};
+    char series[40];
+    char name[32];
+    for (unsigned number = 0; number < count; number++) {
+        (void)snprintf(series, sizeof series, "e5000000-0000-4000-8000-0000000000%02u", number);
+        (void)snprintf(name, sizeof name, "Invented Series %02u", number);
+        if (!vb_series(series, name) || !vb_defaults(series, lines, 12, vb_local("2026-12-01", 12, 0))) return false;
+    }
     return true;
 }

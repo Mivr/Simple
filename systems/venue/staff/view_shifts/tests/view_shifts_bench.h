@@ -71,6 +71,9 @@ bool vb_drop_row(const char *event, uint8_t position, uint8_t slot);
 bool vb_note(const char *event, uint8_t position, uint8_t slot, const char *text);
 bool vb_frozen(const char *event, const char *series, int64_t start_utc, int64_t end_utc);
 bool vb_many_events(unsigned count, int64_t first_start);
+bool vb_fill_entries(unsigned count);
+bool vb_add_doors(const char *event, unsigned count);
+bool vb_series_with_defaults(unsigned count);
 shifts_roster *vb_roster(void);
 
 staff_answered_shifts vb_answered(uint16_t tool, uint8_t outcome);
@@ -85,6 +88,7 @@ bool vb_says_error(const staff_answered_shifts *answered, const char *tail, cons
 bool vb_says_at(const staff_answered_shifts *answered, int64_t now_utc, const char *expected);
 bool vb_says_stored(const staff_answered_shifts *answered, const char *expected);
 bool vb_starts_with(const staff_answered_shifts *answered, const char *expected);
+bool vb_stored_contains(const staff_answered_shifts *answered, const char *part);
 bool vb_contains(const staff_answered_shifts *answered, const char *part);
 void vb_direct(const staff_answered_shifts *answered, const char *tail, uint32_t tail_bytes, vb_direct_run *run);
 bool vb_direct_text(const vb_direct_run *run, core_str_t *text, bool *is_error);

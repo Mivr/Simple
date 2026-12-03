@@ -66,3 +66,33 @@ c_test(
     srcs = ["tests/view_shifts_position_test.c"],
     deps = [":bench", "//lib/rt/evtest:evtest"],
 )
+
+c_test(
+    name = "view_shifts_budget_test",
+    srcs = ["tests/view_shifts_budget_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "view_shifts_capacity_test",
+    srcs = ["tests/view_shifts_capacity_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "view_shifts_defaults_test",
+    srcs = ["tests/view_shifts_defaults_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "view_shifts_freeze_test",
+    srcs = ["tests/view_shifts_freeze_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "view_shifts_refusal_test",
+    srcs = ["tests/view_shifts_refusal_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
