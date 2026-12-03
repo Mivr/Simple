@@ -819,3 +819,9 @@ tool systems is checked by the application's wiring test (T564), not the root.
   loop sees only a closed host, the root reports the first failed push among the socket, HTTPS, blobs and issuer
   inlets (a driver keeping its inlet elsewhere would still show `NOT_OPEN`). The root prints `<program>: dropped <n>`
   on a new informational exit line when the count is not 0 (AX7).
+
+## Notes from T553b
+
+- T553b: a routed refusal of a `caller.ask` marks only calls still `MCPSERVE_PARKED` (AX4); the fuzz's own route check
+  changed to match. If the asker was already resumed, its other parked calls are not marked either (the review's
+  milder case; they are resumed by the same `caller.known` or end at their 100 seconds); not tested. Fuzz 262 s.
