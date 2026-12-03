@@ -5,6 +5,37 @@
 
 _Alignas(8) unsigned char fuzz_payload[FUZZ_PAYLOAD_CAP];
 
+static const direct_sink *current_sink;
+
+void fuzz_outputs_of_kit(void) {
+    current_sink = NULL;
+}
+
+void fuzz_outputs_of_sink(const direct_sink *sink) {
+    current_sink = sink;
+}
+
+bool fuzz_folded(void) {
+    return current_sink == NULL;
+}
+
+uint32_t fuzz_out_count(void) {
+    if (current_sink == NULL) return bench_count();
+    return current_sink->commits < DIRECT_RECORDS ? current_sink->commits : DIRECT_RECORDS;
+}
+
+uint16_t fuzz_out_kind(uint32_t index) {
+    return current_sink == NULL ? bench_kind(index) : current_sink->kinds[index];
+}
+
+const unsigned char *fuzz_out_payload(uint32_t index) {
+    ev_head head;
+    const unsigned char *payload = NULL;
+    if (current_sink != NULL) return current_sink->bytes[index];
+    fuzz_require(evtest_output(&bench_kit()->bench, index, &head, &payload));
+    return payload;
+}
+
 void fuzz_require(bool holds) {
     if (!holds) abort();
 }

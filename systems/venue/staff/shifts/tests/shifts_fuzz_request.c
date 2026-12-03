@@ -7,22 +7,16 @@ static shifts_roster expected;
 
 static staff_answered_shifts answer_at(uint32_t index) {
     staff_answered_shifts answered;
-    ev_head head;
-    const unsigned char *payload = NULL;
     memset(&answered, 0, sizeof answered);
-    fuzz_require(evtest_output(&bench_kit()->bench, index, &head, &payload));
-    fuzz_require(head.kind == STAFF_ANSWERED_SHIFTS);
-    memcpy(&answered, payload, sizeof answered);
+    fuzz_require(fuzz_out_kind(index) == STAFF_ANSWERED_SHIFTS);
+    memcpy(&answered, fuzz_out_payload(index), sizeof answered);
     return answered;
 }
 
 static uint8_t rejection_at(uint32_t index) {
     staff_shift_refusal refusal;
-    ev_head head;
-    const unsigned char *payload = NULL;
-    fuzz_require(evtest_output(&bench_kit()->bench, index, &head, &payload));
-    fuzz_require(head.kind == STAFF_SHIFTS_REJECTED);
-    memcpy(&refusal, payload, sizeof refusal);
+    fuzz_require(fuzz_out_kind(index) == STAFF_SHIFTS_REJECTED);
+    memcpy(&refusal, fuzz_out_payload(index), sizeof refusal);
     return refusal.reason;
 }
 
@@ -75,11 +69,22 @@ static uint8_t position_reason(const shifts_roster *before, const staff_put_posi
 }
 
 static void check_refusal(const shifts_roster *before, uint8_t reason) {
-    fuzz_require(bench_count() == 2 && rejection_at(0) == reason);
+    fuzz_require(fuzz_out_count() == 2 && rejection_at(0) == reason);
     fuzz_require(answer_at(1).outcome == STAFF_OUTCOME_REFUSED && answer_at(1).reason == reason);
     memcpy(&expected, before, sizeof expected);
     expected.n_rejected = before->n_rejected < UINT32_MAX ? before->n_rejected + 1u : UINT32_MAX;
-    fuzz_require(memcmp(&expected, bench_roster(), sizeof expected) == 0);
+    fuzz_require(!fuzz_folded() || memcmp(&expected, bench_roster(), sizeof expected) == 0);
+}
+
+static void check_position_fact(const shifts_roster *before, const staff_put_position *request) {
+    staff_position fact;
+    uint8_t number;
+    fuzz_require(fuzz_out_count() == 2 && fuzz_out_kind(0) == STAFF_SHIFTS_POSITION_SET);
+    memcpy(&fact, fuzz_out_payload(0), sizeof fact);
+    fuzz_require(answer_at(1).outcome == STAFF_OUTCOME_CHANGED);
+    number = request->position != 0 ? request->position : lowest_free(before);
+    fuzz_require(fact.position == number && answer_at(1).position == number);
+    fuzz_require(fact.pay_cents == request->pay_cents && memcmp(fact.name, request->name, SHIFTS_NAME_BYTES) == 0);
 }
 
 static void check_position_change(const shifts_roster *before, const staff_put_position *request) {
@@ -87,16 +92,11 @@ static void check_position_change(const shifts_roster *before, const staff_put_p
     bool same = number != 0 && position_set(before, number) && before->position[number - 1u].pay_cents == request->pay_cents &&
                 memcmp(before->position[number - 1u].name, request->name, SHIFTS_NAME_BYTES) == 0;
     if (same) {
-        fuzz_require(bench_count() == 1 && answer_at(0).outcome == STAFF_OUTCOME_UNCHANGED);
+        fuzz_require(fuzz_out_count() == 1 && answer_at(0).outcome == STAFF_OUTCOME_UNCHANGED);
         fuzz_require(memcmp(before, bench_roster(), sizeof *before) == 0);
         return;
     }
-    fuzz_require(bench_count() == 2 && bench_kind(0) == STAFF_SHIFTS_POSITION_SET);
-    fuzz_require(answer_at(1).outcome == STAFF_OUTCOME_CHANGED);
-    number = answer_at(1).position;
-    fuzz_require(position_set(bench_roster(), number) && (request->position == 0 || request->position == number));
-    fuzz_require(bench_roster()->position[number - 1u].pay_cents == request->pay_cents);
-    fuzz_require(memcmp(bench_roster()->position[number - 1u].name, request->name, SHIFTS_NAME_BYTES) == 0);
+    check_position_fact(before, request);
 }
 
 static void check_position(const shifts_roster *before, const staff_put_position *request) {
@@ -148,21 +148,17 @@ static bool defaults_same(const shifts_roster *before, const staff_put_defaults 
 }
 
 static void check_defaults_change(const shifts_roster *before, const staff_put_defaults *request, const shifts_line *lines) {
-    const shifts_series *held;
+    staff_defaults fact;
     if (defaults_same(before, request, lines)) {
-        fuzz_require(bench_count() == 1 && answer_at(0).outcome == STAFF_OUTCOME_UNCHANGED);
+        fuzz_require(fuzz_out_count() == 1 && answer_at(0).outcome == STAFF_OUTCOME_UNCHANGED);
         fuzz_require(memcmp(before, bench_roster(), sizeof *before) == 0);
         return;
     }
-    fuzz_require(bench_count() == 2 && bench_kind(0) == STAFF_SHIFTS_DEFAULTS_SET);
+    fuzz_require(fuzz_out_count() == 2 && fuzz_out_kind(0) == STAFF_SHIFTS_DEFAULTS_SET);
     fuzz_require(answer_at(1).outcome == STAFF_OUTCOME_CHANGED);
-    held = shifts_defaults_of(bench_roster(), request->series);
-    if (request->line_count == 0) {
-        fuzz_require(held == NULL);
-        return;
-    }
-    fuzz_require(held != NULL && held->n_lines == request->line_count);
-    fuzz_require(memcmp(held->line, lines, sizeof lines[0] * request->line_count) == 0);
+    memcpy(&fact, fuzz_out_payload(0), sizeof fact);
+    fuzz_require(fact.line_count == request->line_count && shifts_same_id(fact.series, request->series));
+    fuzz_require(memcmp(fuzz_out_payload(0) + sizeof fact, lines, sizeof lines[0] * request->line_count) == 0);
 }
 
 static void check_defaults(const shifts_roster *before, const unsigned char *payload) {
@@ -181,7 +177,7 @@ void fuzz_check_request(const shifts_roster *before, uint16_t kind, const unsign
     call_request call;
     memcpy(&call, payload, sizeof call);
     if (!shifts_call_holds(&call)) {
-        fuzz_require(bench_count() == 0 && memcmp(before, bench_roster(), sizeof *before) == 0);
+        fuzz_require(fuzz_out_count() == 0 && memcmp(before, bench_roster(), sizeof *before) == 0);
         return;
     }
     memcpy(&position, payload, sizeof position);

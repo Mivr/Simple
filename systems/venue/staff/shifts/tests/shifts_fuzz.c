@@ -20,17 +20,35 @@ static void fold_stored(const uint8_t *seed) {
     fuzz_require(result == EVTEST_OK || result == EVTEST_INVALID);
 }
 
+static void step_through_the_kit(const fuzz_record *record, evtest_event *event) {
+    evtest_rc result;
+    memcpy(&before, bench_roster(), sizeof before);
+    result = evtest_kit_step(bench_kit(), event);
+    fuzz_require(result == EVTEST_OK || result == EVTEST_INVALID);
+    if (result != EVTEST_OK) return;
+    fuzz_outputs_of_kit();
+    if (record->kind == STAFF_CLOCK_TICK) fuzz_check_tick(&before, event->time_us);
+    else fuzz_check_request(&before, record->kind, fuzz_payload);
+}
+
+static void step_directly(const fuzz_record *record, int64_t time_us) {
+    static direct_sink sink;
+    direct_call call = {.kind = record->kind, .payload = fuzz_payload, .payload_bytes = record->len,
+                        .tail = fuzz_payload + sizeof(staff_put_defaults), .tail_bytes = 0,
+                        .roster = bench_roster(), .calendar = bench_calendar(), .time_us = time_us};
+    if (record->kind == STAFF_SHIFTS_PUT_DEFAULTS) call.tail_bytes = record->len - (uint32_t)sizeof(staff_put_defaults);
+    direct_run(&call, &sink);
+    fuzz_outputs_of_sink(&sink);
+    if (record->kind == STAFF_CLOCK_TICK) fuzz_check_tick(bench_roster(), time_us);
+    else fuzz_check_request(bench_roster(), record->kind, fuzz_payload);
+}
+
 static void step(const uint8_t *seed) {
     fuzz_record record = fuzz_step_record(seed);
     evtest_event event = {.kind = record.kind, .len = record.len, .payload = fuzz_payload,
                           .time_us = fuzz_time(seed[9], fuzz_u64(seed + 8)), .stored = seed[0] >= 128};
-    evtest_rc result;
-    memcpy(&before, bench_roster(), sizeof before);
-    result = evtest_kit_step(bench_kit(), &event);
-    fuzz_require(result == EVTEST_OK || result == EVTEST_INVALID);
-    if (result != EVTEST_OK) return;
-    if (record.kind == STAFF_CLOCK_TICK) fuzz_check_tick(&before, event.time_us);
-    else fuzz_check_request(&before, record.kind, fuzz_payload);
+    if (seed[0] % 4u == 3u) step_through_the_kit(&record, &event);
+    else step_directly(&record, event.time_us);
 }
 
 static void run(const uint8_t *data, size_t count, size_t stored) {
