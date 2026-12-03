@@ -1,0 +1,88 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "https",
+    srcs = [
+        "src/https_answer.c",
+        "src/https_capture.c",
+        "src/https_exchange.c",
+        "src/https_fill.c",
+        "src/https_line.c",
+        "src/https_queue.c",
+        "src/https_request.c",
+        "src/https_serve.c",
+    ],
+    headers = [
+        "https.h",
+        "src/https_internal.h",
+    ],
+    deps = [
+        "//lib/mod/outcall/catalog:catalog",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/base/ports:ports",
+        "//lib/drv/blobs:blobs",
+        "//lib/drv/loop:loop",
+        "//lib/drv/secrets:secrets",
+        "//lib/fmt/cred:cred",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "https_kit",
+    srcs = [
+        "tests/fixture_app.c",
+        "tests/fixture_host.c",
+        "tests/fixture_net.c",
+        "tests/fixture_tools.c",
+    ],
+    headers = ["tests/fixture.h"],
+    deps = ["//lib/sim/simrng:simrng"],
+    exported_deps = [
+        ":https",
+        "//lib/mod/io/catalog:catalog",
+        "//lib/mod/outcall/catalog:catalog",
+        "//lib/rt/evhost:evhost",
+        "//lib/sim/simclock:simclock",
+        "//lib/sim/simfs:simfs",
+    ],
+)
+
+c_library(
+    name = "https_fuzz_kit",
+    srcs = [
+        "tests/fuzz_model.c",
+        "tests/fuzz_net.c",
+    ],
+    headers = ["tests/fuzz.h"],
+    exported_deps = [":https_kit"],
+)
+
+_DEPS = [
+    ":https",
+    ":https_kit",
+]
+
+c_test(name = "https_turn_test", srcs = ["tests/https_turn_test.c"], deps = _DEPS)
+
+c_test(name = "https_exchanged_test", srcs = ["tests/https_exchanged_test.c"], deps = _DEPS)
+
+c_test(name = "https_fill_test", srcs = ["tests/https_fill_test.c"], deps = _DEPS)
+
+c_test(name = "https_echo_test", srcs = ["tests/https_echo_test.c"], deps = _DEPS)
+
+c_test(name = "https_hit_test", srcs = ["tests/https_hit_test.c"], deps = _DEPS)
+
+c_test(name = "https_short_test", srcs = ["tests/https_short_test.c"], deps = _DEPS)
+
+c_test(name = "https_capture_test", srcs = ["tests/https_capture_test.c"], deps = _DEPS)
+
+c_test(name = "https_blob_test", srcs = ["tests/https_blob_test.c"], deps = _DEPS)
+
+c_test(name = "https_init_test", srcs = ["tests/https_init_test.c"], deps = _DEPS)
+
+c_test(name = "https_wipe_test", srcs = ["tests/https_wipe_test.c"], deps = _DEPS)
+
+c_fuzz(name = "https_fuzz", srcs = ["tests/https_fuzz.c"], deps = _DEPS + [":https_fuzz_kit"])
