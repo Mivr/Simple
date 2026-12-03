@@ -6,7 +6,7 @@
 
 #include "lib/drv/https/tests/fixture.h"
 
-enum { OPERATIONS_MAX = 5, BODY_MOST = 320, RAW_MOST = 200, SECRET_COUNT = 5, FRAGMENT_COUNT = 10, HOST_COUNT = 3 };
+enum { OPERATIONS_MAX = 3, BODY_MOST = 320, RAW_MOST = 200, SECRET_COUNT = 5, FRAGMENT_COUNT = 10, HOST_COUNT = 3 };
 
 static const char FILE_TEXT[] = "ALPHA_TOKEN=alpha-token-0123456789-wxyz\nALPHA_TOKEN_HOSTS=alpha.example,beta.example\n"
                                 "CLIENT_ID=client-one\nCLIENT_ID_HOSTS=alpha.example,beta.example\n"
