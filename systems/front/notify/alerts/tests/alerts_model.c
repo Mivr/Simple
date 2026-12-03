@@ -195,6 +195,7 @@ static void model_fold_opened(model_list *list, const model_record *record, int6
     }
     if (list->count >= list->touched) list->touched = list->count + 1u;
     entry = &list->entry[list->count++];
+    memset(entry, 0, sizeof *entry);
     entry->kind = opened.kind;
     memcpy(entry->subject, opened.subject, sizeof entry->subject);
     memcpy(entry->title, title, tail_bytes);

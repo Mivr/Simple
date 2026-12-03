@@ -8,7 +8,7 @@
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
-enum { STORED_MAX = 12, OPS_MAX = 3, TITLE_VARIANTS = 9, NOTE_VARIANTS = 6 };
+enum { STORED_MAX = 12, OPS_MAX = 3, TITLE_VARIANTS = 9, NOTE_VARIANTS = 7 };
 
 typedef struct {
     const uint8_t *data;
@@ -59,7 +59,7 @@ static const char *title_of(uint8_t pick) {
 }
 
 static const char *note_of(uint8_t pick) {
-    static const char *const notes[NOTE_VARIANTS] = {NULL, "n", "paid by transfer", "", "Ж", NULL};
+    static const char *const notes[NOTE_VARIANTS] = {NULL, "n", "paid by transfer", "", "Ж", NULL, "sixbyt"};
     if (pick % NOTE_VARIANTS == 5u) {
         memset(long_note, 'n', MODEL_NOTE);
         long_note[MODEL_NOTE] = '\0';
@@ -246,12 +246,12 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     require(alerts_bench_open());
     model_clear(&model);
     if ((header & 60u) == 60u && next_byte(&input) % 8u == 0u) fill_both(fills[next_byte(&input) % 4u]);
-    for (uint32_t place = 0; place < stored; place++) stored_record(&input);
-    require(model_same(&model, alerts_bench_list()));
     if ((header & 2u) != 0u) {
         preset_both(next_byte(&input));
         refoldable = false;
     }
+    for (uint32_t place = 0; place < stored; place++) stored_record(&input);
+    require(model_same(&model, alerts_bench_list()));
     for (uint32_t place = 0; place <= (header >> 6) % OPS_MAX; place++) run_operation(&input);
     if ((header & 9u) == 9u && refoldable) refold_case();
     return 0;
