@@ -1,0 +1,74 @@
+load("@gate//rules:c.bzl", "c_embed", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "catalog",
+    srcs = ["feedback_catalog.c", "feedback_table.c"],
+    headers = ["feedback_catalog.h"],
+    deps = [
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/declare/catalog:catalog",
+    ],
+    exported_deps = [
+        "//lib/mod/call/catalog:catalog",
+        "//lib/rt/evdecl:evdecl",
+        "//lib/view/declare:declare",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_embed(name = "feedback_lock", src = "feedback.lock", symbol = "feedback_lock", max_bytes = 65536)
+
+c_test(
+    name = "feedback_lock_test",
+    srcs = ["tests/feedback_lock_test.c"],
+    deps = [":catalog", ":feedback_lock", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "feedback_catalog_test",
+    srcs = ["tests/feedback_catalog_test.c"],
+    deps = [
+        ":catalog",
+        ":feedback_lock",
+        "//lib/mod/call/catalog:catalog",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/declare/catalog:catalog",
+        "//lib/rt/evcat:evcat",
+    ],
+)
+
+c_test(
+    name = "feedback_rows_test",
+    srcs = ["tests/feedback_rows_test.c"],
+    deps = [":catalog", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "feedback_call_rows_test",
+    srcs = ["tests/feedback_call_rows_test.c"],
+    deps = [":catalog", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "feedback_payload_test",
+    srcs = ["tests/feedback_payload_test.c"],
+    deps = [":catalog", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "feedback_call_payload_test",
+    srcs = ["tests/feedback_call_payload_test.c"],
+    deps = [":catalog", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "feedback_table_test",
+    srcs = ["tests/feedback_table_test.c"],
+    deps = [":catalog", "//tools/parity/golden:rows_feedback"],
+)
+
+c_fuzz(
+    name = "feedback_values_fuzz",
+    srcs = ["tests/feedback_values_fuzz.c"],
+    deps = [":catalog", "//lib/rt/evcat:evcat"],
+)
