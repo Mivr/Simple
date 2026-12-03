@@ -1,0 +1,160 @@
+#include "systems/venue/reservations/catalog/reservations_catalog.h"
+
+static const ev_field reservations_book_fields[] = {
+    {.name = "call.ticket.conn", .scalar = EV_U64, .offset = offsetof(reservations_book, call.ticket.conn), .count = 1},
+    {.name = "call.ticket.person", .scalar = EV_U32, .offset = offsetof(reservations_book, call.ticket.person), .count = 1},
+    {.name = "call.ticket.tool", .scalar = EV_U16, .offset = offsetof(reservations_book, call.ticket.tool), .count = 1,
+     .bounded = true, .low = 0, .high = CALL_TOOL_MAX},
+    {.name = "call.ticket.caller", .scalar = EV_U8, .offset = offsetof(reservations_book, call.ticket.caller), .count = 1,
+     .bounded = true, .low = CALL_CALLER_PERSON, .high = CALL_CALLER_LOGGED},
+    {.name = "call.ticket.reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(reservations_book, call.ticket.reserved), .count = 1},
+    {.name = "call.starts", .scalar = EV_U64, .offset = offsetof(reservations_book, call.starts), .count = 1},
+    {.name = "call.address.system", .scalar = EV_U16, .offset = offsetof(reservations_book, call.address.system), .count = 1,
+     .bounded = true, .low = 1, .high = CALL_SYSTEM_MAX},
+    {.name = "call.address.slot", .scalar = EV_U16, .offset = offsetof(reservations_book, call.address.slot), .count = 1,
+     .bounded = true, .low = 1, .high = CALL_SLOT_MAX},
+    {.name = "call.args_bytes", .scalar = EV_U32, .offset = offsetof(reservations_book, call.args_bytes), .count = 1,
+     .bounded = true, .low = 0, .high = CALL_ARGS_MAX},
+    {.name = "event", .scalar = EV_U8, .offset = offsetof(reservations_book, event), .count = RESERVATIONS_ID_BYTES},
+    {.name = "table", .scalar = EV_CHAR, .offset = offsetof(reservations_book, table), .count = RESERVATIONS_TABLE_BYTES},
+    {.name = "arrival_min", .scalar = EV_U16, .offset = offsetof(reservations_book, arrival_min), .count = 1,
+     .bounded = true, .low = 0, .high = RESERVATIONS_ARRIVAL_ASK_MAX},
+    {.name = "party", .scalar = EV_U8, .offset = offsetof(reservations_book, party), .count = 1},
+    {.name = "reserved_party", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(reservations_book, reserved_party), .count = 1},
+    {.name = "lang", .scalar = EV_CHAR, .offset = offsetof(reservations_book, lang), .count = RESERVATIONS_LANG_BYTES},
+    {.name = "name_bytes", .scalar = EV_U16, .role = EV_TAIL_PART, .offset = offsetof(reservations_book, name_bytes), .count = 1,
+     .bounded = true, .low = 0, .high = RESERVATIONS_NAME_MAX},
+    {.name = "phone_bytes", .scalar = EV_U16, .role = EV_TAIL_PART, .offset = offsetof(reservations_book, phone_bytes), .count = 1,
+     .bounded = true, .low = 0, .high = RESERVATIONS_PHONE_MAX},
+    {.name = "email_bytes", .scalar = EV_U16, .role = EV_TAIL_PART, .offset = offsetof(reservations_book, email_bytes), .count = 1,
+     .bounded = true, .low = 0, .high = RESERVATIONS_EMAIL_MAX},
+    {.name = "notes_bytes", .scalar = EV_U16, .role = EV_TAIL_PART, .offset = offsetof(reservations_book, notes_bytes), .count = 1,
+     .bounded = true, .low = 0, .high = RESERVATIONS_NOTES_MAX},
+    {.name = "reserved", .scalar = EV_U16, .role = EV_RESERVED, .offset = offsetof(reservations_book, reserved), .count = 1},
+};
+
+static const ev_field reservations_update_fields[] = {
+    {.name = "call.ticket.conn", .scalar = EV_U64, .offset = offsetof(reservations_update, call.ticket.conn), .count = 1},
+    {.name = "call.ticket.person", .scalar = EV_U32, .offset = offsetof(reservations_update, call.ticket.person), .count = 1},
+    {.name = "call.ticket.tool", .scalar = EV_U16, .offset = offsetof(reservations_update, call.ticket.tool), .count = 1,
+     .bounded = true, .low = 0, .high = CALL_TOOL_MAX},
+    {.name = "call.ticket.caller", .scalar = EV_U8, .offset = offsetof(reservations_update, call.ticket.caller), .count = 1,
+     .bounded = true, .low = CALL_CALLER_PERSON, .high = CALL_CALLER_LOGGED},
+    {.name = "call.ticket.reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(reservations_update, call.ticket.reserved), .count = 1},
+    {.name = "call.starts", .scalar = EV_U64, .offset = offsetof(reservations_update, call.starts), .count = 1},
+    {.name = "call.address.system", .scalar = EV_U16, .offset = offsetof(reservations_update, call.address.system), .count = 1,
+     .bounded = true, .low = 1, .high = CALL_SYSTEM_MAX},
+    {.name = "call.address.slot", .scalar = EV_U16, .offset = offsetof(reservations_update, call.address.slot), .count = 1,
+     .bounded = true, .low = 1, .high = CALL_SLOT_MAX},
+    {.name = "call.args_bytes", .scalar = EV_U32, .offset = offsetof(reservations_update, call.args_bytes), .count = 1,
+     .bounded = true, .low = 0, .high = CALL_ARGS_MAX},
+    {.name = "reservation", .scalar = EV_U8, .offset = offsetof(reservations_update, reservation), .count = RESERVATIONS_ID_BYTES},
+    {.name = "table", .scalar = EV_CHAR, .offset = offsetof(reservations_update, table), .count = RESERVATIONS_TABLE_BYTES},
+    {.name = "arrival_min", .scalar = EV_U16, .offset = offsetof(reservations_update, arrival_min), .count = 1,
+     .bounded = true, .low = 0, .high = RESERVATIONS_ARRIVAL_ASK_MAX},
+    {.name = "party", .scalar = EV_U8, .offset = offsetof(reservations_update, party), .count = 1},
+    {.name = "fields", .scalar = EV_U8, .offset = offsetof(reservations_update, fields), .count = 1,
+     .bounded = true, .low = 0, .high = RESERVATIONS_UPDATE_FIELDS_ALL},
+    {.name = "notes_bytes", .scalar = EV_U16, .role = EV_TAIL_PART, .offset = offsetof(reservations_update, notes_bytes), .count = 1,
+     .bounded = true, .low = 0, .high = RESERVATIONS_NOTES_MAX},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(reservations_update, reserved), .count = 2},
+};
+
+static const ev_field reservations_cancel_fields[] = {
+    {.name = "call.ticket.conn", .scalar = EV_U64, .offset = offsetof(reservations_cancel, call.ticket.conn), .count = 1},
+    {.name = "call.ticket.person", .scalar = EV_U32, .offset = offsetof(reservations_cancel, call.ticket.person), .count = 1},
+    {.name = "call.ticket.tool", .scalar = EV_U16, .offset = offsetof(reservations_cancel, call.ticket.tool), .count = 1,
+     .bounded = true, .low = 0, .high = CALL_TOOL_MAX},
+    {.name = "call.ticket.caller", .scalar = EV_U8, .offset = offsetof(reservations_cancel, call.ticket.caller), .count = 1,
+     .bounded = true, .low = CALL_CALLER_PERSON, .high = CALL_CALLER_LOGGED},
+    {.name = "call.ticket.reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(reservations_cancel, call.ticket.reserved), .count = 1},
+    {.name = "call.starts", .scalar = EV_U64, .offset = offsetof(reservations_cancel, call.starts), .count = 1},
+    {.name = "call.address.system", .scalar = EV_U16, .offset = offsetof(reservations_cancel, call.address.system), .count = 1,
+     .bounded = true, .low = 1, .high = CALL_SYSTEM_MAX},
+    {.name = "call.address.slot", .scalar = EV_U16, .offset = offsetof(reservations_cancel, call.address.slot), .count = 1,
+     .bounded = true, .low = 1, .high = CALL_SLOT_MAX},
+    {.name = "call.args_bytes", .scalar = EV_U32, .offset = offsetof(reservations_cancel, call.args_bytes), .count = 1,
+     .bounded = true, .low = 0, .high = CALL_ARGS_MAX},
+    {.name = "reservation", .scalar = EV_U8, .offset = offsetof(reservations_cancel, reservation), .count = RESERVATIONS_ID_BYTES},
+    {.name = "reason_bytes", .scalar = EV_U16, .role = EV_TAIL_PART, .offset = offsetof(reservations_cancel, reason_bytes), .count = 1,
+     .bounded = true, .low = 0, .high = RESERVATIONS_REASON_MAX},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(reservations_cancel, reserved), .count = 6},
+};
+
+static const ev_field reservations_reinstate_fields[] = {
+    {.name = "call.ticket.conn", .scalar = EV_U64, .offset = offsetof(reservations_reinstate, call.ticket.conn), .count = 1},
+    {.name = "call.ticket.person", .scalar = EV_U32, .offset = offsetof(reservations_reinstate, call.ticket.person), .count = 1},
+    {.name = "call.ticket.tool", .scalar = EV_U16, .offset = offsetof(reservations_reinstate, call.ticket.tool), .count = 1,
+     .bounded = true, .low = 0, .high = CALL_TOOL_MAX},
+    {.name = "call.ticket.caller", .scalar = EV_U8, .offset = offsetof(reservations_reinstate, call.ticket.caller), .count = 1,
+     .bounded = true, .low = CALL_CALLER_PERSON, .high = CALL_CALLER_LOGGED},
+    {.name = "call.ticket.reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(reservations_reinstate, call.ticket.reserved), .count = 1},
+    {.name = "call.starts", .scalar = EV_U64, .offset = offsetof(reservations_reinstate, call.starts), .count = 1},
+    {.name = "call.address.system", .scalar = EV_U16, .offset = offsetof(reservations_reinstate, call.address.system), .count = 1,
+     .bounded = true, .low = 1, .high = CALL_SYSTEM_MAX},
+    {.name = "call.address.slot", .scalar = EV_U16, .offset = offsetof(reservations_reinstate, call.address.slot), .count = 1,
+     .bounded = true, .low = 1, .high = CALL_SLOT_MAX},
+    {.name = "call.args_bytes", .scalar = EV_U32, .offset = offsetof(reservations_reinstate, call.args_bytes), .count = 1,
+     .bounded = true, .low = 0, .high = CALL_ARGS_MAX},
+    {.name = "reservation", .scalar = EV_U8, .offset = offsetof(reservations_reinstate, reservation), .count = RESERVATIONS_ID_BYTES},
+};
+
+static const ev_field reservations_answered_fields[] = {
+    {.name = "call.ticket.conn", .scalar = EV_U64, .offset = offsetof(reservations_answered, call.ticket.conn), .count = 1},
+    {.name = "call.ticket.person", .scalar = EV_U32, .offset = offsetof(reservations_answered, call.ticket.person), .count = 1},
+    {.name = "call.ticket.tool", .scalar = EV_U16, .offset = offsetof(reservations_answered, call.ticket.tool), .count = 1,
+     .bounded = true, .low = 0, .high = CALL_TOOL_MAX},
+    {.name = "call.ticket.caller", .scalar = EV_U8, .offset = offsetof(reservations_answered, call.ticket.caller), .count = 1,
+     .bounded = true, .low = CALL_CALLER_PERSON, .high = CALL_CALLER_LOGGED},
+    {.name = "call.ticket.reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(reservations_answered, call.ticket.reserved), .count = 1},
+    {.name = "call.starts", .scalar = EV_U64, .offset = offsetof(reservations_answered, call.starts), .count = 1},
+    {.name = "call.address.system", .scalar = EV_U16, .offset = offsetof(reservations_answered, call.address.system), .count = 1,
+     .bounded = true, .low = 1, .high = CALL_SYSTEM_MAX},
+    {.name = "call.address.slot", .scalar = EV_U16, .offset = offsetof(reservations_answered, call.address.slot), .count = 1,
+     .bounded = true, .low = 1, .high = CALL_SLOT_MAX},
+    {.name = "call.args_bytes", .scalar = EV_U32, .offset = offsetof(reservations_answered, call.args_bytes), .count = 1,
+     .bounded = true, .low = 0, .high = CALL_ARGS_MAX},
+    {.name = "reservation", .scalar = EV_U8, .offset = offsetof(reservations_answered, reservation), .count = RESERVATIONS_ID_BYTES},
+    {.name = "event", .scalar = EV_U8, .offset = offsetof(reservations_answered, event), .count = RESERVATIONS_ID_BYTES},
+    {.name = "table", .scalar = EV_CHAR, .offset = offsetof(reservations_answered, table), .count = RESERVATIONS_TABLE_BYTES},
+    {.name = "night", .scalar = EV_I32, .offset = offsetof(reservations_answered, night), .count = 1},
+    {.name = "offset", .scalar = EV_U32, .offset = offsetof(reservations_answered, offset), .count = 1},
+    {.name = "change", .scalar = EV_U32, .offset = offsetof(reservations_answered, change), .count = 1},
+    {.name = "text_bytes", .scalar = EV_U16, .role = EV_TAIL_PART, .offset = offsetof(reservations_answered, text_bytes), .count = 1,
+     .bounded = true, .low = 0, .high = RESERVATIONS_ANSWERED_TEXT_MAX},
+    {.name = "outcome", .scalar = EV_U8, .offset = offsetof(reservations_answered, outcome), .count = 1,
+     .bounded = true, .low = RESERVATIONS_OUTCOME_READ, .high = RESERVATIONS_OUTCOME_BAD_ARGUMENTS},
+    {.name = "reason", .scalar = EV_U8, .offset = offsetof(reservations_answered, reason), .count = 1,
+     .bounded = true, .low = 0, .high = RESERVATIONS_REJECT_NOT_READY},
+    {.name = "target", .scalar = EV_U8, .offset = offsetof(reservations_answered, target), .count = 1,
+     .bounded = true, .low = 0, .high = RESERVATIONS_TARGET_NIGHT},
+    {.name = "include_cancelled", .scalar = EV_U8, .offset = offsetof(reservations_answered, include_cancelled), .count = 1,
+     .bounded = true, .low = 0, .high = 1},
+    {.name = "field", .scalar = EV_U8, .offset = offsetof(reservations_answered, field), .count = 1,
+     .bounded = true, .low = 0, .high = RESERVATIONS_FIELD_REASON},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(reservations_answered, reserved), .count = 5},
+};
+
+const ev_entry reservations_book_entry = {
+    .name = "reservations.book", .border = EV_INTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(reservations_book),
+    .fields = reservations_book_fields, .field_count = sizeof reservations_book_fields / sizeof reservations_book_fields[0],
+    .tail = EV_TAIL_TEXT, .tail_max_bytes = RESERVATIONS_BOOK_TAIL_MAX};
+
+const ev_entry reservations_update_entry = {
+    .name = "reservations.update", .border = EV_INTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(reservations_update),
+    .fields = reservations_update_fields, .field_count = sizeof reservations_update_fields / sizeof reservations_update_fields[0],
+    .tail = EV_TAIL_TEXT, .tail_max_bytes = RESERVATIONS_NOTES_MAX};
+
+const ev_entry reservations_cancel_entry = {
+    .name = "reservations.cancel", .border = EV_INTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(reservations_cancel),
+    .fields = reservations_cancel_fields, .field_count = sizeof reservations_cancel_fields / sizeof reservations_cancel_fields[0],
+    .tail = EV_TAIL_TEXT, .tail_max_bytes = RESERVATIONS_REASON_MAX};
+
+const ev_entry reservations_reinstate_entry = {
+    .name = "reservations.reinstate", .border = EV_INTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(reservations_reinstate),
+    .fields = reservations_reinstate_fields, .field_count = sizeof reservations_reinstate_fields / sizeof reservations_reinstate_fields[0]};
+
+const ev_entry reservations_answered_entry = {
+    .name = "reservations.answered", .border = EV_INTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(reservations_answered),
+    .fields = reservations_answered_fields, .field_count = sizeof reservations_answered_fields / sizeof reservations_answered_fields[0],
+    .tail = EV_TAIL_TEXT, .tail_max_bytes = RESERVATIONS_ANSWERED_TEXT_MAX};

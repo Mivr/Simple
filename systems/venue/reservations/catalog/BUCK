@@ -1,0 +1,79 @@
+load("@gate//rules:c.bzl", "c_embed", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "catalog",
+    srcs = [
+        "reservations_ask_entries.c",
+        "reservations_catalog.c",
+        "reservations_change_entries.c",
+        "reservations_core_entries.c",
+        "reservations_tools.c",
+    ],
+    headers = ["reservations_catalog.h", "reservations_tools.h"],
+    deps = [
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/declare/catalog:catalog",
+    ],
+    exported_deps = [
+        "//lib/mod/call/catalog:catalog",
+        "//lib/rt/evdecl:evdecl",
+        "//lib/view/declare:declare",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_embed(name = "reservations_lock", src = "reservations.lock", symbol = "reservations_lock", max_bytes = 65536)
+
+c_library(
+    name = "kit",
+    srcs = ["tests/reservations_kit.c"],
+    headers = ["tests/reservations_kit.h"],
+    exported_deps = [":catalog", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "reservations_lock_test",
+    srcs = ["tests/reservations_lock_test.c"],
+    deps = [":catalog", ":reservations_lock", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "reservations_catalog_test",
+    srcs = ["tests/reservations_catalog_test.c"],
+    deps = [
+        ":catalog",
+        ":reservations_lock",
+        "//lib/mod/call/catalog:catalog",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/declare/catalog:catalog",
+        "//lib/rt/evcat:evcat",
+    ],
+)
+
+c_test(
+    name = "reservations_rows_test",
+    srcs = ["tests/reservations_rows_test.c"],
+    deps = [":catalog", ":kit", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "reservations_values_test",
+    srcs = ["tests/reservations_values_test.c"],
+    deps = [":catalog", ":kit", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "reservations_table_test",
+    srcs = ["tests/reservations_table_test.c"],
+    deps = [
+        ":catalog",
+        "//lib/view/declare:declare",
+        "//tools/parity/golden:rows_reservations",
+    ],
+)
+
+c_fuzz(
+    name = "reservations_values_fuzz",
+    srcs = ["tests/reservations_values_fuzz.c"],
+    deps = [":catalog", ":kit", "//lib/rt/evcat:evcat"],
+)
