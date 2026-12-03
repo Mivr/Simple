@@ -41,6 +41,21 @@ static void t_a_raise_on_a_stored_count_past_the_limit_is_rejected_full(ctest_t 
     CHECK_EQ_U64(test, alerts_free(alerts_bench_list()), 0);
 }
 
+static void t_a_stored_count_past_the_limit_selects_no_record_past_the_array(ctest_t *test) {
+    bench_mark huge = {.notification = UINT32_MAX, .person = BENCH_PERSON};
+    bench_mark past = {.notification = NOTIFY_CAP + 1u, .person = BENCH_PERSON, .note = "late"};
+    CHECK(test, alerts_bench_open() && alerts_bench_fill(3));
+    CHECK(test, preset_with(UINT32_MAX, 0));
+    CHECK(test, alerts_get(alerts_bench_list(), NOTIFY_CAP) != NULL);
+    CHECK(test, alerts_get(alerts_bench_list(), NOTIFY_CAP + 1u) == NULL);
+    CHECK(test, alerts_get(alerts_bench_list(), UINT32_MAX) == NULL);
+    before = *alerts_bench_list();
+    CHECK_EQ_I64(test, alerts_bench_fold_done(&huge, alerts_bench_now_us()), EVTEST_OK);
+    CHECK_EQ_I64(test, alerts_bench_fold_done(&past, alerts_bench_now_us()), EVTEST_OK);
+    before.n_ignored += 2u;
+    CHECK_EQ_MEM(test, alerts_bench_list(), sizeof before, &before, sizeof before);
+}
+
 static void t_an_opened_on_a_stored_count_past_the_limit_is_ignored(ctest_t *test) {
     bench_raise spec = alerts_bench_spec(NOTIFY_KIND_CARD_GAP, BENCH_NIGHT);
     CHECK(test, alerts_bench_open() && alerts_bench_fill(3));
@@ -141,6 +156,8 @@ CTEST_SUITE("alerts_stored",
              t_stored_fold_outside_the_array_changes_nothing_in_a_full_state},
             {"a_raise_on_a_stored_count_past_the_limit_is_rejected_full",
              t_a_raise_on_a_stored_count_past_the_limit_is_rejected_full},
+            {"a_stored_count_past_the_limit_selects_no_record_past_the_array",
+             t_a_stored_count_past_the_limit_selects_no_record_past_the_array},
             {"an_opened_on_a_stored_count_past_the_limit_is_ignored",
              t_an_opened_on_a_stored_count_past_the_limit_is_ignored},
             {"a_stored_note_use_past_the_pool_leaves_no_room", t_a_stored_note_use_past_the_pool_leaves_no_room},

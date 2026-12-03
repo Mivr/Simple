@@ -8,7 +8,7 @@
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
-enum { STORED_MAX = 12, OPS_MAX = 3, TITLE_VARIANTS = 8, NOTE_VARIANTS = 6 };
+enum { STORED_MAX = 12, OPS_MAX = 3, TITLE_VARIANTS = 9, NOTE_VARIANTS = 6 };
 
 typedef struct {
     const uint8_t *data;
@@ -54,7 +54,7 @@ static int64_t time_of(uint8_t pick) {
 static const char *title_of(uint8_t pick) {
     static const char *const titles[TITLE_VARIANTS] = {"Invoice 0000123 not paid", "", "abcdefghijklmnopqrstuvwxyz012345",
                                                        "Bad \xD0 byte", "Tab\there", "Фактура 31", "Over\xC0\x80long",
-                                                       "Surrogate \xED\xA0\x80"};
+                                                       "Surrogate \xED\xA0\x80", "Unit\x1Fsep"};
     return titles[pick % TITLE_VARIANTS];
 }
 

@@ -74,6 +74,8 @@ static void t_a_title_with_a_control_or_a_malformed_byte_is_rejected(ctest_t *te
     CHECK(test, alerts_bench_open());
     CHECK(test, untitled("Bad \xD0 byte"));
     CHECK(test, untitled("Tab\there"));
+    CHECK(test, untitled("Unit\x1Fsep"));
+    CHECK(test, titled("Space\x20ok"));
     CHECK(test, untitled("Line\nbreak"));
     CHECK(test, untitled("Del\x7Fhere"));
     CHECK(test, untitled("Over\xC0\x80long"));
