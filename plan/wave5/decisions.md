@@ -1008,3 +1008,26 @@ Phase 2 is done at `52b6d7a` (verified: 1,500 result files and 12,854 tests per 
 - Not translated: the lowercase header-name check and the 2026-07-28 protocol-era checks (the runners send one
   spelling and one version); `raw:garbage` on `tools/list` gets `http 403` on both sides, since the runners always
   enforce sign-in, where the script expects 200 from a non-enforcing server.
+
+## Notes from T670a
+
+- T670a (b0b4b57): `outside.icash` catalog, 13 entries (own `icash.started`, `ended`, `parse_next`, `pull_again`,
+  `unsure`; libraries `clock`, `io.blob_stored`, `outcall`). Fuzz of the values clean. No tool rows (sync tools are
+  Front's and `sync`'s).
+- Layouts are supersets of 4.7's field lists, accepted: `started` carries the whole 56-byte `icash_arg` (64 bytes);
+  `ended` is the old record without its time (`call`, `operation`, `note`, `outcome`, `http_status`,
+  `retry_after_s`, `commands`, `done`); `parse_next` (160 bytes) adds `call`, `operation`, `arg` and `done` to 4.7's
+  `{go_seq, hash, offset, rows, phase}`, because by AE1 the walk resumes at the next tick from a fold of its own
+  record alone. Each pull stores a little over 100 bytes more per slice than 4.7's sizes assumed, small against the
+  page and its puts (M3b). `started` and `ended` are external (the status module folds them); the others internal.
+- **For T672a–d:** these layouts are the contract; a changed layout means a new lock. Old `ICASH_OP_*`, `NOTE_*`,
+  `ANSWER_*` and flag numbers are kept; `op` is `operation` and `id` is `item_id` (no two-letter names).
+
+## Notes from T610b
+
+- T610b (45e0be6): `venue.feedback` catalog, scope 5, 14 entries (kinds 20480–20493), libraries clock, call and
+  declare; everything internal. Four requests (`open`, `edit`, `set_status`, `comment`; withdraw is `set_status` 8 as
+  in the old tool); title and body are two tail parts (at most 4,256 bytes; `a_4096_byte_body_fits`, 4,097 refused);
+  the status note a tail of at most 48; a `missing` mark (0..3) stands for `text_missing` (D12); `answered` carries
+  `word`, `kind`, `mine`, `position`, `duplicate_of` and `request` for the view; old reject codes 1–16 kept; `by` is
+  `editor` and `changer`. Fuzz of the values clean. **For T615a–c:** these layouts are the contract.
