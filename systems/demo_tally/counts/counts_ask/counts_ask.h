@@ -7,6 +7,8 @@
 
 enum { COUNTS_TOOL_ADD = 0, COUNTS_TOOL_SHOW = 1, COUNTS_TOOL_COUNT = 2 };
 
+enum { COUNTS_ASK_TOOLS = 2 };
+
 enum { COUNTS_ASK_ARENA_BYTES = 262144, COUNTS_ASK_TEXT_BYTES = 4096 };
 
 typedef struct {
@@ -18,6 +20,7 @@ _Static_assert(sizeof(counts_ask_scratch) == 266240, "the ask scratch is 266,240
 _Static_assert(COUNTS_ASK_TEXT_BYTES <= COUNTS_ANSWERED_TEXT_MAX, "the reader's text fits the answer's tail");
 
 extern const ev_module counts_ask_module;
+extern const declare_tool counts_ask_rows[];
 extern const declare_table counts_ask_table;
 
 #endif
