@@ -127,7 +127,7 @@ static void t_an_applied_change_is_freed_and_its_item_keeps_the_pos_id(ctest_t *
 }
 
 static void t_an_applied_fact_for_another_key_or_change_changes_nothing(ctest_t *test) {
-    CHECK(test, outside_money_bench_open() && change(1, 5, POS_CHANGE_ADD, BENCH_HOT));
+    CHECK(test, outside_money_bench_open() && change(1, 5, POS_CHANGE_ADD, BENCH_HOT) && change(2, 6, POS_CHANGE_ADD, BENCH_HOT));
     image = *state();
     CHECK(test, outside_money_bench_applied(1, 6, 900, POS_APPLIED_DONE));
     CHECK(test, outside_money_bench_applied(2, 5, 900, POS_APPLIED_DONE));
