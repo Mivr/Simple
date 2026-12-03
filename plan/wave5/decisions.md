@@ -460,3 +460,14 @@ the lead checked that the committed key files hold only `n` and `e`. The case cl
 1,900,000,000 (valid tokens 1,600,000,000 to 2,000,000,000): T600b and T600c keep their simulated clocks inside it.
 The tokens' outcomes in the README are stated from reading the check's rules; T600b proves them by signing callers
 in on the old server.
+
+## Notes from T606a (the converter frame), for the port designer
+
+Merged as built (f8c31c3). Choices to write into 7.1 and 7.2: the output is written as `<name>.part<k>` and moved
+into place by a `convert_mover` the binary supplies (kfs has no rename); an existing output is refused, never
+replaced; a failed run leaves its temporary file for the operator (deliberately: nothing is deleted
+automatically); one old group becomes one new group, a run with no group may be split where a group would
+overflow, a call group too large stops with FULL, deliveries go into the next group; `imported_call` is written
+per system before that system's first event of a call; every old kind needs exactly one mapping, checked before
+anything is written; a strict replay must answer SAME before the move. Not provable until mappings exist: the
+value check of a delivery on its own (it shares its origin's entry).
