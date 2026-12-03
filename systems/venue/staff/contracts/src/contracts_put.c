@@ -39,7 +39,7 @@ static void put_decide(ev_out *out, const contracts_scene *scene, const contract
         return;
     } else {
         if (held == NULL) contract->contract = (uint16_t)(contracts_used(scene->book) + 1u);
-        if (!contracts_emit_contract_set(out, contract)) return;
+        if (!contracts_emit_fact(out, STAFF_CONTRACTS_CONTRACT_SET, contract, sizeof *contract)) return;
         result.outcome = STAFF_OUTCOME_CHANGED;
         result.contract = contract->contract;
         result.shifts = held == NULL ? 1u : 0u;
@@ -79,7 +79,7 @@ static void role_decide(ev_out *out, const contracts_scene *scene, const contrac
     contracts_result result = {.position = event->position, .role = event->role, .subject = event->position};
     if (contracts_role_of(scene->book, event->position) == event->role) {
         result.outcome = STAFF_OUTCOME_UNCHANGED;
-    } else if (contracts_emit_role_set(out, &fact)) {
+    } else if (contracts_emit_fact(out, STAFF_CONTRACTS_ROLE_SET, &fact, sizeof fact)) {
         result.outcome = STAFF_OUTCOME_CHANGED;
     } else {
         return;

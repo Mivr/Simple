@@ -97,7 +97,7 @@ static void approve_decided(ev_out *out, const contracts_request *request, const
     contracts_result result = {.outcome = STAFF_OUTCOME_CHANGED, .person = run->caller,
                                .month_day = asked->month_day, .shifts = asked->row_count,
                                .minutes = asked->minutes, .late = asked->late};
-    if (!emit_batches(out, run) || !contracts_emit_approved(out, &approval)) return;
+    if (!emit_batches(out, run) || !contracts_emit_fact(out, STAFF_CONTRACTS_APPROVED, &approval, sizeof approval)) return;
     (void)contracts_answer(out, request, &result);
 }
 

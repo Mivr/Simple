@@ -86,11 +86,7 @@ const shifts_roster *contracts_read_roster(const ev_view *view);
 const venue_people_people *contracts_read_people(const ev_view *view);
 bool contracts_open_scene(contracts_scene *scene, const ev_view *view);
 
-bool contracts_emit_contract_set(ev_out *out, const staff_contract *event);
-bool contracts_emit_role_set(ev_out *out, const staff_role *event);
-bool contracts_emit_approved(ev_out *out, const staff_approval *event);
-bool contracts_emit_rejected(ev_out *out, const staff_contract_refusal *event);
-bool contracts_emit_answered(ev_out *out, const staff_answered_records *event);
+bool contracts_emit_fact(ev_out *out, uint16_t kind, const void *event, uint32_t bytes);
 unsigned char *contracts_emit_planned(ev_out *out, const staff_planned *event, uint32_t tail_bytes);
 
 void contracts_on_put(const ev_view *view, const ev_head *head, const staff_put_contract *event, ev_out *out);
@@ -131,7 +127,6 @@ int64_t contracts_seconds_of(int64_t time_us);
 bool contracts_row_before(const staff_schedule_row *left, const staff_schedule_row *right);
 uint64_t contracts_hash_start(void);
 uint64_t contracts_hash_row(uint64_t hash, const staff_schedule_row *row);
-uint64_t contracts_hash_rows(const staff_schedule_row *rows, uint32_t count);
 
 int32_t contracts_civil_day(int32_t year, int32_t month, int32_t day_of_month);
 void contracts_civil_of(int32_t day, int32_t *year, int32_t *month, int32_t *day_of_month);

@@ -32,9 +32,3 @@ uint64_t contracts_hash_row(uint64_t hash, const staff_schedule_row *row) {
     hash = mix_byte(hash, row->position);
     return mix_byte(hash, row->slot);
 }
-
-uint64_t contracts_hash_rows(const staff_schedule_row *rows, uint32_t count) {
-    uint64_t hash = contracts_hash_start();
-    for (uint32_t index = 0; index < count; index++) hash = contracts_hash_row(hash, &rows[index]);
-    return hash;
-}

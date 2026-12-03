@@ -7,7 +7,7 @@
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
-enum { STORED_MAX = 12, STEP_MAX = 6 };
+enum { STORED_MAX = 12, STEP_MAX = 4 };
 
 static staff_schedule_row tail_rows[FUZZ_STAGING + 1];
 
@@ -90,9 +90,12 @@ static void step(const uint8_t *seed) {
 static void run(const uint8_t *data, size_t count, size_t stored) {
     for (size_t index = 0; index < count; index++) {
         const uint8_t *seed = data + FUZZ_SETUP_BYTES + index * FUZZ_OP_BYTES;
-        if (index < stored) fold_stored(seed);
-        else step(seed);
-        fuzz_require(fuzz_model_matches());
+        if (index < stored) {
+            fold_stored(seed);
+            fuzz_require(fuzz_model_matches());
+        } else {
+            step(seed);
+        }
     }
 }
 

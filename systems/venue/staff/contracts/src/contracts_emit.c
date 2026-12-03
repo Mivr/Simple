@@ -3,32 +3,12 @@
 
 #include "systems/venue/staff/contracts/src/contracts_glue.h"
 
-static bool emit_fixed(ev_out *out, uint16_t kind, const void *event, uint32_t bytes) {
+bool contracts_emit_fact(ev_out *out, uint16_t kind, const void *event, uint32_t bytes) {
     unsigned char *payload = ev_reserve(out, kind, bytes);
     if (payload == NULL) return false;
     memcpy(payload, event, bytes);
     ev_commit(out);
     return true;
-}
-
-bool contracts_emit_contract_set(ev_out *out, const staff_contract *event) {
-    return emit_fixed(out, STAFF_CONTRACTS_CONTRACT_SET, event, sizeof *event);
-}
-
-bool contracts_emit_role_set(ev_out *out, const staff_role *event) {
-    return emit_fixed(out, STAFF_CONTRACTS_ROLE_SET, event, sizeof *event);
-}
-
-bool contracts_emit_approved(ev_out *out, const staff_approval *event) {
-    return emit_fixed(out, STAFF_CONTRACTS_APPROVED, event, sizeof *event);
-}
-
-bool contracts_emit_rejected(ev_out *out, const staff_contract_refusal *event) {
-    return emit_fixed(out, STAFF_CONTRACTS_REJECTED, event, sizeof *event);
-}
-
-bool contracts_emit_answered(ev_out *out, const staff_answered_records *event) {
-    return emit_fixed(out, STAFF_ANSWERED_RECORDS, event, sizeof *event);
 }
 
 unsigned char *contracts_emit_planned(ev_out *out, const staff_planned *event, uint32_t tail_bytes) {
@@ -44,14 +24,14 @@ bool contracts_answer(ev_out *out, const contracts_request *request, const contr
                                        .minutes = result->minutes, .contract = result->contract,
                                        .position = result->position, .role = result->role, .late = result->late,
                                        .outcome = result->outcome, .reason = result->reason};
-    return contracts_emit_answered(out, &answered);
+    return contracts_emit_fact(out, STAFF_ANSWERED_RECORDS, &answered, sizeof answered);
 }
 
 bool contracts_refuse(ev_out *out, const contracts_request *request, const contracts_result *result) {
     staff_contract_refusal refusal = {.subject = result->subject, .command = request->command,
                                       .reason = result->reason, .person = result->person};
     contracts_result refused = *result;
-    if (!contracts_emit_rejected(out, &refusal)) return false;
+    if (!contracts_emit_fact(out, STAFF_CONTRACTS_REJECTED, &refusal, sizeof refusal)) return false;
     refused.outcome = STAFF_OUTCOME_REFUSED;
     return contracts_answer(out, request, &refused);
 }
