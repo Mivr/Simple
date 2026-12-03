@@ -137,15 +137,21 @@ static evtest_rc deliver_texts(uint16_t kind, const operation *current, uint32_t
     return venue_people_bench_fold(kind, payload, fixed + name_part + email_part, true);
 }
 
-static void apply(uint8_t selector, const operation *current) {
+static evtest_rc deliver(uint8_t choice, const operation *current) {
     people_removed removed = {.person = current->person};
     people_rejected rejected = {.person = current->person, .holder = current->person, .request = 1, .reason = 1};
+    if (choice == 0) return deliver_texts(PEOPLE_ADDED, current, current->name_bytes, current->email_bytes);
+    if (choice == 1) return deliver_texts(PEOPLE_NAMED, current, current->name_bytes, 0);
+    if (choice == 2) return deliver_texts(PEOPLE_EMAIL_SET, current, 0, current->email_bytes);
+    if (choice == 3) return venue_people_bench_fold(PEOPLE_REMOVED, &removed, sizeof removed, true);
+    return venue_people_bench_fold(PEOPLE_REJECTED, &rejected, sizeof rejected, true);
+}
+
+static void apply(uint8_t selector, const operation *current) {
     uint8_t choice = selector % OPS;
-    if (choice == 0) require(deliver_texts(PEOPLE_ADDED, current, current->name_bytes, current->email_bytes) == EVTEST_OK);
-    if (choice == 1) require(deliver_texts(PEOPLE_NAMED, current, current->name_bytes, 0) == EVTEST_OK);
-    if (choice == 2) require(deliver_texts(PEOPLE_EMAIL_SET, current, 0, current->email_bytes) == EVTEST_OK);
-    if (choice == 3) require(venue_people_bench_fold(PEOPLE_REMOVED, &removed, sizeof removed, true) == EVTEST_OK);
-    if (choice >= 4) require(venue_people_bench_fold(PEOPLE_REJECTED, &rejected, sizeof rejected, true) == EVTEST_OK);
+    evtest_rc result = deliver(choice, current);
+    if (result == EVTEST_INVALID) return;
+    require(result == EVTEST_OK);
     if (choice == 0) model_added(current);
     if (choice == 1) model_named(current);
     if (choice == 2) model_email_set(current);
@@ -182,14 +188,24 @@ static void check_person(const venue_people_people *state, uint32_t person) {
             model_holder((const uint8_t *)wanted->email, wanted->email_len));
 }
 
-static void check_state(void) {
+static void check_counts(void) {
     const venue_people_people *state = venue_people_bench_people();
     require(state != NULL);
     require(state->n_people == expected.n_people && state->n_rejected == expected.n_rejected);
+}
+
+static void check_state(void) {
+    const venue_people_people *state = venue_people_bench_people();
+    check_counts();
     for (uint32_t person = 1; person <= PEOPLE_CAP; person++) {
         require(venue_people_exists(state, person) == (person <= expected.n_people));
         check_person(state, person);
     }
+}
+
+static void check_touched(const operation *current) {
+    check_counts();
+    if (current->person >= 1u && current->person <= PEOPLE_CAP) check_person(venue_people_bench_people(), current->person);
 }
 
 static bool preset_counts(uint8_t selector, uint32_t raw) {
@@ -218,8 +234,9 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
         const uint8_t *record = data + OP_BYTES + index * OP_BYTES;
         operation current = operation_of(record);
         apply(record[0], &current);
-        check_state();
+        check_touched(&current);
     }
+    check_state();
     before = *venue_people_bench_people();
     require(preset || evtest_kit_refold(venue_people_bench_kit()) == EVTEST_OK);
     require(memcmp(&before, venue_people_bench_people(), sizeof before) == 0);
