@@ -41,15 +41,19 @@ static bool fold_class(const world_class *entry) {
     return bench_fold(BOOKS_MONTHEND_CLASS_SET, &fact, sizeof fact, entry->seconds);
 }
 
+static bool fold_three(const world_mark *mark, const world_class *entry, const world_close *closing) {
+    return fold_mark(mark) && fold_class(entry) && fold_close(closing);
+}
+
 static void t_each_fact_folded_twice_gives_the_same_bytes(ctest_t *test) {
     world_mark mark = world_waiver(october(), BOOKS_ITEM_CASH, 0, "Counted twice");
     world_close closing = world_closing(october());
     world_reopen reopen = world_reopening(october(), "Late invoice");
     world_class entry = world_class_of(world_eik_short, BOOKS_CLASS_RENT);
     CHECK(test, bench_open());
-    CHECK(test, fold_mark(&mark) && fold_class(&entry) && fold_close(&closing));
+    CHECK(test, fold_three(&mark, &entry, &closing));
     remember();
-    CHECK(test, fold_mark(&mark) && fold_class(&entry) && fold_close(&closing));
+    CHECK(test, fold_three(&mark, &entry, &closing));
     CHECK(test, memcmp(&before, bench_months(), sizeof before) == 0);
     CHECK(test, fold_reopen(&reopen));
     remember();

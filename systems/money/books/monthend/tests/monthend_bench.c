@@ -150,16 +150,19 @@ static bool fold_sink(const direct_sink *sink, int64_t seconds) {
     return true;
 }
 
+static uint8_t decode_pair(const direct_sink *sink, const books_answered *answered) {
+    if (is_fact(sink->kinds[0]) && answered->outcome == BOOKS_OUTCOME_DONE) return BENCH_ACCEPTED;
+    if (sink->kinds[0] != BOOKS_MONTHEND_REJECTED || answered->outcome != BOOKS_OUTCOME_REFUSED) return BENCH_ODD;
+    return answered->reason == sink->bytes[0][offsetof(books_monthend_rejected, reason)] ? answered->reason : BENCH_ODD;
+}
+
 static uint8_t decode(const direct_sink *sink) {
     books_answered answered;
     uint32_t last = sink->commits;
     if (last == 0u || last > SINK_RECORDS || sink->lengths[last - 1u] < sizeof answered) return BENCH_ODD;
     memcpy(&answered, sink->bytes[last - 1u], sizeof answered);
     if (last == 1u) return answered.outcome == BOOKS_OUTCOME_UNCHANGED ? BENCH_NOTHING : BENCH_ODD;
-    if (last != 2u) return BENCH_ODD;
-    if (is_fact(sink->kinds[0]) && answered.outcome == BOOKS_OUTCOME_DONE) return BENCH_ACCEPTED;
-    if (sink->kinds[0] != BOOKS_MONTHEND_REJECTED || answered.outcome != BOOKS_OUTCOME_REFUSED) return BENCH_ODD;
-    return answered.reason == sink->bytes[0][offsetof(books_monthend_rejected, reason)] ? answered.reason : BENCH_ODD;
+    return last == 2u ? decode_pair(sink, &answered) : BENCH_ODD;
 }
 
 uint8_t bench_outcome(const bench_request *request) {

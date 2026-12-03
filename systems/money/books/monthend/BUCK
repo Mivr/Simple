@@ -97,3 +97,33 @@ c_test(
     srcs = ["tests/monthend_direct_test.c"],
     deps = [":bench", "//lib/fmt/eutime:eutime"],
 )
+
+c_library(
+    name = "model",
+    srcs = [
+        "tests/monthend_fuzz_preset.c",
+        "tests/monthend_fuzz_world.c",
+        "tests/monthend_model.c",
+        "tests/monthend_model_fold.c",
+        "tests/monthend_model_rules.c",
+    ],
+    headers = [
+        "tests/monthend_fuzz.h",
+        "tests/monthend_model.h",
+    ],
+    deps = [
+        "//lib/fmt/eutime:eutime",
+        "//lib/fmt/jutf8:jutf8",
+    ],
+    exported_deps = [":bench"],
+)
+
+c_fuzz(
+    name = "monthend_fuzz",
+    srcs = ["tests/monthend_fuzz.c"],
+    deps = [
+        ":model",
+        "//lib/fmt/eutime:eutime",
+        "//lib/rt/evcontract:evcontract",
+    ],
+)

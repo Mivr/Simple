@@ -10,9 +10,14 @@ static void count(uint8_t outcome) {
     if (outcome == BENCH_ACCEPTED || (outcome >= 1u && outcome <= BOOKS_MONTHEND_REJECT_MAX)) logged++;
 }
 
-static void waive(int32_t month, uint8_t item, uint8_t subject, uint8_t report, const char *note) {
-    world_mark made = world_waiver(month, item, subject, note);
-    made.request.report = report;
+static void waive_account(int32_t month, const char *note) {
+    world_mark made = world_waiver(month, BOOKS_ITEM_STATEMENTS, 4, note);
+    count(world_mark_outcome(&made));
+}
+
+static void waive_device(int32_t month, const char *note) {
+    world_mark made = world_waiver(month, BOOKS_ITEM_FISCAL, 2, note);
+    made.request.report = BOOKS_REPORT_PAYMENTS;
     count(world_mark_outcome(&made));
 }
 
@@ -45,9 +50,9 @@ static void put_class(const char *eik, uint8_t class_kind) {
 }
 
 static void marks_of(int32_t month) {
-    waive(month, BOOKS_ITEM_STATEMENTS, 4, 0, "Account closed on the 12th");
-    waive(month, BOOKS_ITEM_FISCAL, 2, BOOKS_REPORT_PAYMENTS, "Device prints VAT groups only");
-    waive(month, BOOKS_ITEM_FISCAL, 2, BOOKS_REPORT_PAYMENTS, "Device prints VAT groups only");
+    waive_account(month, "Account closed on the 12th");
+    waive_device(month, "Device prints VAT groups only");
+    waive_device(month, "Device prints VAT groups only");
     withdraw(month, BOOKS_ITEM_FISCAL, 2, BOOKS_REPORT_PAYMENTS);
     withdraw(month, BOOKS_ITEM_FISCAL, 2, BOOKS_REPORT_PAYMENTS);
     confirm(month, BOOKS_ITEM_PAPER_INVOICES_SCANNED, NULL);
