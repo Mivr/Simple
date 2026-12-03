@@ -786,8 +786,10 @@ tool systems is checked by the application's wiring test (T564), not the root.
   remain). Twelve mutants: the new fuzz catches every one the old did and two more (a skipped refold after a refusal,
   a skipped trail digest compare; the old always reopened before comparing, which hid live-state faults). Six survive
   both (the sequence, inbox-on-failure, payload-length and `STARTED`-input checks, the refusal limit and group-steps
-  boundaries): guards of damaged files and boundaries the fuzz does not drive. Whether a directed test of
-  `lib/rt/evhost` fails on each of the six is not yet checked: the phase 2 exit re-sweep runs the six against them.
+  boundaries): guards of damaged files and boundaries the fuzz does not drive. TF2 checked them against the directed
+  tests: 5, 10 and 11 already fail directed tests; 7 and 8 (the push checks below the mark) now do, by two added
+  tests (`evhost_push_low_test.c`); 6 (taking the inbox entry on failure) is equivalent, since a failed step clears
+  the whole inbox.
 
 ## Notes from T557b
 
