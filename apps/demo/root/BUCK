@@ -1,0 +1,43 @@
+load("@gate//rules:c.bzl", "c_binary", "c_library", "c_test")
+
+c_library(
+    name = "root",
+    srcs = ["demo_root.c"],
+    headers = ["demo_root.h"],
+    deps = [
+        "//apps/demo/app:app",
+        "//systems/demo_front/mcp/catalog:catalog",
+    ],
+    exported_deps = ["//lib/drv/root:root"],
+    visibility = ["PUBLIC"],
+)
+
+c_binary(
+    name = "demo",
+    srcs = ["main.c"],
+    deps = [":root"],
+)
+
+c_library(
+    name = "kit",
+    srcs = [
+        "tests/kit.c",
+        "tests/kit_file.c",
+        "tests/kit_oracle.c",
+    ],
+    headers = ["tests/kit.h"],
+    deps = [
+        "//lib/fmt/mcp:mcp",
+        "//systems/demo_tally/counts/counter:counter",
+    ],
+    exported_deps = [
+        ":root",
+        "//apps/demo/app:app",
+        "//lib/base/core:core",
+        "//lib/mod/signin/catalog:catalog",
+        "//lib/sim/hostsim:hostsim",
+        "//systems/demo_tally/counts/counts_members:counts_members",
+    ],
+)
+
+c_test(name = "smoke_test", srcs = ["tests/smoke_test.c"], deps = [":kit"])
