@@ -1286,3 +1286,117 @@ The lead's reading:
   unverified merge to `origin/wave5`; the lead regenerated the fixture with `parity_new sim` from `small.case`
   (42,168 → 42,248 bytes, record counts unchanged) and verified the whole tree (6b283ea, 1,739 result files and
   14,342 tests, all pass). From now on the lead pushes notes only after the merge's verification printed `VERIFIED`.
+
+## Notes from T615a
+
+- T615a (feaae31): Venue's feedback `requests`, 1,060 code lines (estimate 810), 116 tests. Fuzz over a model in
+  standard C (counts and pools preset at their limits, up to 12 stored records with extreme fields, up to 3
+  requests; outputs byte for byte and the final state against the model). Eleven guard mutations each fail a
+  directed test and the fuzz (the bad-duplicate guard only after the generators favoured duplicate chains).
+- BF1: 1,024 requests, 4,096 comments, 4,096 changes and the old text limits, texts in two 256 KiB pools (state
+  1.1 MB, the old 9 MB); a text that does not fit is refused `FULL`, `COMMENTS_FULL` or `CHANGES_FULL`.
+- `venue_people` is not read (the caller's person is the ticket's person). A time of 0 or less is `MALFORMED` (the
+  old `at <= 0`). Withdraw is `set_status` 8. The old `put_text` checks run on the request. `requests_body_complete`
+  is false for a request that does not exist (the old true). The list selectors take a `requests_page` (4
+  parameters).
+
+## Notes from T614a
+
+- T614a (087dad5): `venue.money` folds `money.sales_night_figures` and `books.fiscal_device_set`; at most 1,024
+  nights, sorted, a fact for a held night replaces it (`night_figures_replace_the_night`), a new night in a full state
+  counts in `n_rejected`; devices by the old rule (`device <= n_devices + 1`, at most 8, lengths up to 16); a night
+  outside 10,957..47,481 is rejected. `sales_night_final` is true only for a night Money published (the old one also
+  for a night with no record once taken up past it; the old `night_fails` asked for the record first, so its answers
+  are the same). `a_refused_step_still_copies_the_fact` on a test-only refuser. Nine guard mutations each fail a
+  directed test, eight the fuzz (`hours != 48` is masked by the tail-length guard). Fuzz clean.
+
+## Notes from T643b
+
+- T643b (601fdb4): Money's `forecast` (selector `money.forecast`), about 440 code lines, 81 tests; fuzz 403 s
+  locally (up to 12 stored records with extreme fields, up to 3 requests, byte for byte against a model); 16 guard
+  mutations each fail a directed test and the fuzz (two gaps closed: `a_set_of_unknown_time_is_stored_with_made_zero`
+  and boundary nights).
+- `made_utc` is not in the catalog's entries: the module stores the head time in whole seconds in its own record (the
+  `OLDER` check and "it replaces the forecast made …" work as before); an unknown head time counts as `made_utc <= 0`,
+  refused `BAD_FIELD`. A put is always a hand edit (source 2; the import put has no sender). Every request is answered
+  through `money.answered_money` with the replaced forecast. Nothing emits `money.forecast_cleared` any more; only the
+  converter writes it. **For the catalog owner:** reasons `BAD_NIGHT` 2 and `BAD_AMOUNT` 3 are named in `forecast.h`,
+  not in `money_catalog.h` (the lock's 1..5 holds them).
+
+## Notes from T611c
+
+- T611c (d2ae003): `calendar_view`, 640 code lines, 107 tests; fuzz 493 s locally (the farm run queued). 21 guard
+  mutants: 17 killed by a directed test or the fuzz, 2 equivalent, 1 dead check removed, 1 surviving (the overflow
+  guard moved by one byte at exactly 32,767 bytes of prefix). Prints outcome 6 (BD1) as "on the nights X to X".
+- `BROKEN` and every answer a tool cannot give (wrong tool, `limit` outside 1..50, `FOUND` with unequal nights, a
+  range outside 1..62 nights, `text_bytes` unlike the tail, missing selector or scratch) print `the calendar is not
+  available`. An unknown admission time counts as the epoch (as `resv_seconds_of`). `find` filters by the old
+  `matches` rule, not `venue_calendar_events_between`'s span test, which misses nights at the end of 2199. Invalid
+  UTF-8 makes the whole reply the error text, except past the 32,767-byte prefix cap (an overflow, as the old tool).
+
+## Notes from T645b
+
+- T645b (b995336): Money's `wallet` (selector `bank.wallet`, the old 316,320-byte slice unchanged; no per-text slots, so
+  BF1 changes nothing), 866 code lines, 99 tests; fuzz 435 s locally; four guard mutations each caught by a directed
+  test and the fuzz or the sanitizer. `wallet_id_from_text` and `wallet_id_to_text` stay in the module (D15 moved only
+  the two shape checks); the IBAN check is `argcode_iban_valid`; `wallet_txns_between` takes a `wallet_range`;
+  `wallet_txn_count` returns the clamped count. **For T645d:** `bank_ask` resolves a beneficiary id to a payee and
+  parses ids through this module, so it also depends on T645b (the lead's scheduler adds it).
+
+## Notes from T644a
+
+- T644a (351272a): Money's pos `items`, 1,798 code lines, 108 tests; fuzz 331 s locally; five guard mutations each
+  caught by a directed test and the fuzz. `items` owns the whole `pos.menu` selector and all 17 folds, change and
+  category facts included, because facts cross items and changes and a fold reads only its own part (D49). The lead
+  checked this against AE1: `items` folds only records `changes` emitted (stored only when its step succeeded), never
+  an input, so a change conversation still closes only on the change module's own record. **For T644b:** `changes`
+  is stateless and reads `pos.menu` through the selectors `items` exports; its shape E tests run on that.
+- The old push and next-waiting selectors served only the adapter and are not ported (five old category-view push
+  cases). A stored `item_set` out of range counts as unapplied; a stored group count above 4 reads as 4.
+  `change_applied` sets `pos_id` before it checks the outcome, as the old code did (parity, T652c, will show whether
+  the old was a defect).
+
+## Notes from T632a
+
+- T632a (b268aee): `front.people`, a copy of `venue_people` folding `front.foreign`'s four people entries (no
+  `people.rejected`; `holder` and `by_email` dropped, Front never looks up by email; `front_people_name`, `_email`,
+  `_exists`, `_active`, `_count` for `notify_view`); `people.added` on an existing person replaces name and email.
+  The owner's 136-byte records and 17,416-byte layout are kept, `n_rejected` counting malformed or unknown facts.
+  `a_refused_step_still_copies_the_fact` over all four entries on a test-only refuser. Ten guard mutants each fail a
+  directed test, nine the fuzz (the tail-length guard is the layout check's, as in T602b). Fuzz about 1.5 minutes.
+
+## Notes from T615c
+
+- T615c (3c08e89): `feedback_view`, 950 code lines (estimate 770), 98 tests; fuzz about 50 s (`feedback.answered`
+  with extreme fields over a seeded book, byte for byte against a model); guard mutants killed by tests and fuzz but
+  `used > 0 &&` in the comment budget (a comment of at most 1,024 bytes always fits; kept as the old code had it).
+- Choices, **for T615b to match:** not signed in is a refused answer with reason `NOBODY`, printed as the old
+  `Refused: you are not signed in as a person; nothing was changed.` with no request line; an argument error text gets
+  a trailing newline unless it ends with one; `answered.missing` not 0 turns the added, commented and edited replies
+  into the not-stored replies (text 2 of 6.3 is the comment one). Edited fields come from the newest change of the
+  request. A broken answer is the old not-stored text for writing tools and `the requests are not available` for list
+  and get. NEW and MOVED use the head time; a step of unknown time marks nothing.
+
+## Notes from T631a
+
+- T631a (e92bec8): Front's `alerts`, 657 code lines, 93 tests. BC1: a repeated pair is answered `notify.opened`
+  again (from the stored record), an invalid raise `notify.rejected` reason 1, a raise on a full list reason 9 (cap
+  2,048); a raise with a kind outside 0x0601..0x1005 gets no answer (`rejected.kind` cannot hold it; the layout check
+  refuses it first); marking a done notification again answers UNCHANGED. The note is the tail of `mark_done` and
+  `done` (every old `put_note` case gone). A mark-done of unknown time marks with `done_utc` 0. The list filter uses
+  `ALERTS_UTC_OFFSET_S` 7,200, the old `CLUB_UTC_OFFSET_S`.
+- Fuzz 513 s locally: 15 inputs in 16 call the handlers and folds directly, 1 in 16 through the kit (its seal of the
+  336 KB state costs 3.3 ms; 1 in 4 and 1 in 8 stayed over 10 minutes), the path chosen by a hash of the input. 17
+  guard mutations each fail a directed test; seven also the fuzz (dedupe and cap within 100 s on the standard seed,
+  the other five on hand-built reproducers).
+
+## Notes from T642a
+
+- T642a (77a2c01): `money.sales_shared` folds the five sales facts (not `money.sales_night_figures`, an output of
+  `sales`, T643a); the state is the old 819,232-byte slice unchanged (no texts, so BF1 does not apply). **For the
+  checkpoint figures:** every step of a Money module that reads it digests 0.8 MB (AW4). Stored 64-bit sums saturate
+  (T1); `nights_full` at 1,024 or more; `nights_between` takes a range; the fold does not check
+  `frozen_up_to_night` (the handler decides "too old"). Old reactor tests (react, sources, machine, property, rx,
+  window, layout) are T643a's and the catalog's; capacity cases are ported as folds (a refusal is an `n_rejected`
+  count). Fuzz 163 s (15 in 16 direct, the model deriving each night from scratch); 21 guard mutants each fail a
+  directed test, 16 the fuzz (the five others are selectors or a 25-hour night).

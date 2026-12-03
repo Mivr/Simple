@@ -1,0 +1,114 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "wallet",
+    srcs = glob(["src/*.c"]),
+    headers = ["wallet.h"] + glob(["src/*.h"]),
+    deps = [
+        "//lib/base/core:core",
+        "//lib/rt/evcontract:evcontract",
+        "//lib/view/argcode:argcode",
+    ],
+    exported_deps = [
+        "//lib/rt/evdecl:evdecl",
+        "//systems/money/bank/catalog:catalog",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "bench",
+    srcs = ["tests/wallet_bench.c", "tests/wallet_direct.c"],
+    headers = ["tests/wallet_bench.h", "tests/wallet_direct.h"],
+    exported_deps = [
+        ":wallet",
+        "//lib/rt/evtest:evtest",
+        "//systems/money/bank/catalog:catalog",
+    ],
+)
+
+c_test(
+    name = "wallet_balance_test",
+    srcs = ["tests/wallet_balance_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "wallet_payee_test",
+    srcs = ["tests/wallet_payee_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "wallet_name_test",
+    srcs = ["tests/wallet_name_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "wallet_txn_test",
+    srcs = ["tests/wallet_txn_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "wallet_select_test",
+    srcs = ["tests/wallet_select_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "wallet_capacity_test",
+    srcs = ["tests/wallet_capacity_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "wallet_fold_test",
+    srcs = ["tests/wallet_fold_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "wallet_scenario_test",
+    srcs = ["tests/wallet_scenario_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "wallet_id_test",
+    srcs = ["tests/wallet_id_test.c"],
+    deps = [":wallet", "//lib/view/argcode:argcode"],
+)
+
+c_test(
+    name = "wallet_open_test",
+    srcs = ["tests/wallet_open_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "wallet_stored_test",
+    srcs = ["tests/wallet_stored_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_library(
+    name = "model",
+    srcs = [
+        "tests/wallet_model.c",
+        "tests/wallet_model_check.c",
+        "tests/wallet_model_fold.c",
+        "tests/wallet_model_payee.c",
+        "tests/wallet_fuzz_prelude.c",
+        "tests/wallet_fuzz_records.c",
+    ],
+    headers = ["tests/wallet_model.h", "tests/wallet_fuzz.h"],
+    exported_deps = [":bench"],
+)
+
+c_fuzz(
+    name = "wallet_fuzz",
+    srcs = ["tests/wallet_fuzz.c"],
+    deps = [":model"],
+)

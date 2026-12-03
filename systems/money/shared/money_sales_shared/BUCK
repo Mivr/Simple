@@ -1,0 +1,101 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "money_sales_shared",
+    srcs = glob(["src/*.c"]),
+    headers = ["money_sales_shared.h"] + glob(["src/*.h"]),
+    deps = [
+        "//lib/fmt/eutime:eutime",
+        "//lib/rt/evcontract:evcontract",
+    ],
+    exported_deps = [
+        "//lib/rt/evdecl:evdecl",
+        "//systems/money/money/catalog:catalog",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "bench",
+    srcs = ["tests/money_sales_shared_bench.c"],
+    headers = ["tests/money_sales_shared_bench.h"],
+    deps = ["//lib/fmt/eutime:eutime"],
+    exported_deps = [
+        ":money_sales_shared",
+        "//lib/rt/evtest:evtest",
+    ],
+)
+
+c_test(
+    name = "money_sales_shared_module_test",
+    srcs = ["tests/money_sales_shared_module_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "money_sales_shared_fold_test",
+    srcs = ["tests/money_sales_shared_fold_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "money_sales_shared_refused_test",
+    srcs = ["tests/money_sales_shared_refused_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "money_sales_shared_select_test",
+    srcs = ["tests/money_sales_shared_select_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "money_sales_shared_capacity_test",
+    srcs = ["tests/money_sales_shared_capacity_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "money_sales_shared_receipts_test",
+    srcs = ["tests/money_sales_shared_receipts_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "money_sales_shared_split_test",
+    srcs = ["tests/money_sales_shared_split_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "money_sales_shared_replay_test",
+    srcs = ["tests/money_sales_shared_replay_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "money_sales_shared_range_test",
+    srcs = ["tests/money_sales_shared_range_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "money_sales_shared_stored_test",
+    srcs = ["tests/money_sales_shared_stored_test.c"],
+    deps = [":bench"],
+)
+
+c_library(
+    name = "model",
+    srcs = ["tests/money_sales_shared_model.c"],
+    headers = ["tests/money_sales_shared_model.h"],
+    deps = ["//lib/fmt/eutime:eutime"],
+    exported_deps = [":bench"],
+)
+
+c_fuzz(
+    name = "money_sales_shared_fuzz",
+    srcs = ["tests/money_sales_shared_fuzz.c"],
+    deps = [":model"],
+)
