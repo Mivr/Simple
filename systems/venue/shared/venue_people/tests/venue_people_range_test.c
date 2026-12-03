@@ -67,13 +67,17 @@ static void t_a_tail_that_does_not_fit_its_lengths_is_counted(ctest_t *test) {
     ev_head head = {.len = 8};
     unsigned char bytes[16] = {0};
     ev_bytes tail = {.bytes = bytes, .len = 7};
+    ev_bytes longer = {.bytes = bytes, .len = 9};
     start_with_two();
     expected = before;
     venue_people_people_on_added(&expected, &head, &added, tail);
     venue_people_people_on_named(&expected, &head, &named, tail);
     venue_people_people_on_email_set(&expected, &head, &email, tail);
-    CHECK_EQ_U64(test, expected.n_rejected, 3);
-    before.n_rejected = 3;
+    venue_people_people_on_added(&expected, &head, &added, longer);
+    venue_people_people_on_named(&expected, &head, &named, longer);
+    venue_people_people_on_email_set(&expected, &head, &email, longer);
+    CHECK_EQ_U64(test, expected.n_rejected, 6);
+    before.n_rejected = 6;
     CHECK_EQ_MEM(test, &expected, sizeof expected, &before, sizeof before);
 }
 
