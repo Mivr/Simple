@@ -15,3 +15,29 @@ c_library(
     ],
     visibility = ["PUBLIC"],
 )
+
+c_library(
+    name = "bench",
+    srcs = ["tests/changes_bench.c", "tests/changes_bench_facts.c", "tests/changes_bench_make.c", "tests/changes_direct.c"],
+    headers = ["tests/changes_bench.h", "tests/changes_direct.h"],
+    exported_deps = [
+        ":changes",
+        "//lib/base/core:core",
+        "//lib/mod/call/catalog:catalog",
+        "//lib/rt/evtest:evtest",
+        "//systems/money/pos/catalog:catalog",
+        "//systems/money/pos/items:items",
+    ],
+)
+
+c_test(
+    name = "changes_add_test",
+    srcs = ["tests/changes_add_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "changes_change_test",
+    srcs = ["tests/changes_change_test.c"],
+    deps = [":bench"],
+)

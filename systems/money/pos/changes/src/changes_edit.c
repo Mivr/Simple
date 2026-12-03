@@ -8,14 +8,19 @@ typedef struct {
     const items_change *change;
 } changes_edit;
 
-static bool edit_bad(const pos_request_change *request) {
+static bool stray_fields(const pos_request_change *request) {
     unsigned mask = request->mask;
-    if (mask == 0 || (mask & ~(unsigned)POS_FIELDS_ALL) != 0 || request->forbid > 1) return true;
-    if (!changes_all_zero(request->reserved, sizeof request->reserved)) return true;
     if ((mask & POS_FIELD_NAME) == 0 && !changes_all_zero(request->name, sizeof request->name)) return true;
     if ((mask & POS_FIELD_PRICE) == 0 && request->price_cents != 0) return true;
     if ((mask & POS_FIELD_GROUP) == 0 && request->group != 0) return true;
     return (mask & POS_FIELD_SALES) == 0 && request->forbid != 0;
+}
+
+static bool edit_bad(const pos_request_change *request) {
+    unsigned mask = request->mask;
+    if (mask == 0 || (mask & ~(unsigned)POS_FIELDS_ALL) != 0 || request->forbid > 1) return true;
+    if (!changes_all_zero(request->reserved, sizeof request->reserved)) return true;
+    return stray_fields(request);
 }
 
 static bool not_on_pos(const items_item *item) {
@@ -98,16 +103,20 @@ static uint8_t value_problem(const items_menu *menu, const pos_request_change *r
     return changes_category_gone(menu, request->group) ? POS_REJECT_CATEGORY_GONE : CHANGES_ACCEPTED;
 }
 
+static uint8_t clash_problem(const items_menu *menu, const changes_edit *edit, uint32_t *other) {
+    if (checks_names(&edit->request)) *other = edit_clash(menu, edit);
+    if (*other != 0) return POS_REJECT_DUPLICATE_NAME;
+    if (edit->change == NULL && !changes_change_room(menu)) return POS_REJECT_CHANGES_FULL;
+    return CHANGES_ACCEPTED;
+}
+
 static uint8_t edit_problem(const items_menu *menu, const changes_edit *edit, uint32_t *other) {
     bool checked = edit->change == NULL || edit->change->state == POS_STATE_WAITING;
     uint8_t problem = value_problem(menu, &edit->request);
     if (problem != CHANGES_ACCEPTED) return problem;
     if (checked && same_as_view(menu, edit)) return POS_REJECT_NO_CHANGE;
     if (edit->change != NULL && edit->change->rev == UINT32_MAX) return POS_REJECT_CHANGES_FULL;
-    if (checks_names(&edit->request)) *other = edit_clash(menu, edit);
-    if (*other != 0) return POS_REJECT_DUPLICATE_NAME;
-    if (edit->change == NULL && !changes_change_room(menu)) return POS_REJECT_CHANGES_FULL;
-    return CHANGES_ACCEPTED;
+    return clash_problem(menu, edit, other);
 }
 
 static uint8_t edit_gate(const items_menu *menu, const changes_edit *edit) {
@@ -133,16 +142,15 @@ static void emit_merge(const changes_reply *reply, const changes_edit *edit, cha
     changes_put_change_named(reply, &named);
 }
 
-static void refuse_edit(const changes_reply *reply, const changes_edit *edit, uint8_t problem, uint32_t other, changes_answer *answer) {
-    pos_rejected rejected = changes_refusal(reply, problem);
+static void refuse_edit(const changes_reply *reply, const changes_edit *edit, changes_answer *answer) {
+    pos_rejected rejected = changes_refusal(reply, answer->reason);
     rejected.key = edit->request.key;
-    rejected.other = other;
+    rejected.other = answer->other;
     rejected.change = edit->change == NULL ? 0 : edit->change->change;
     changes_refused(reply, &rejected, answer);
 }
 
 static void edit_run(const changes_reply *reply, changes_edit *edit, changes_answer *answer) {
-    uint32_t other = 0;
     uint32_t slot = changes_change_at_key(reply->menu, edit->request.key);
     uint8_t problem;
     edit->item = edit->request.key == 0 ? CHANGES_MISSING : changes_item_at(reply->menu, edit->request.key);
@@ -153,12 +161,13 @@ static void edit_run(const changes_reply *reply, changes_edit *edit, changes_ans
         answer->outcome = POS_OUTCOME_DROPPED;
         return;
     }
-    if (problem == CHANGES_ACCEPTED) problem = edit_problem(reply->menu, edit, &other);
+    if (problem == CHANGES_ACCEPTED) problem = edit_problem(reply->menu, edit, &answer->other);
     if (problem == CHANGES_ACCEPTED) {
         emit_merge(reply, edit, answer);
         return;
     }
-    refuse_edit(reply, edit, problem, other, answer);
+    answer->reason = problem;
+    refuse_edit(reply, edit, answer);
 }
 
 void changes_request_change(const changes_reply *reply, const pos_request_change *request) {
