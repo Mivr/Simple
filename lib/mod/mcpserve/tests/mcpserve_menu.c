@@ -22,6 +22,9 @@ static const menu_tool_row tool_rows[MENU_TOOLS] = {
     {"far_away", "Far", "A tool of a system no slot is bound to.", bare_schema, {5, 1}, 3, MCP_TOOL_DESTRUCTIVE, 0},
 };
 
+static const menu_action_row action_rows[MENU_ACTIONS] = {
+    {"tally", "add", "tally_add"}, {"tally", "show", "tally_show"}, {"kiosk", "ping", "kiosk_ping"}, {"far", "go", "far_away"}};
+
 static _Alignas(16) unsigned char oracle_arena[ORACLE_ARENA];
 static char oracle_text[ORACLE_TEXT];
 static char oracle_body[ORACLE_BODY];
@@ -90,12 +93,12 @@ void menu_family(endpoints_state *table, uint16_t slot, uint16_t order, const ch
     table->menu.family_count++;
 }
 
-void menu_action(endpoints_state *table, uint16_t slot, const char *family, const char *name, const char *tool) {
+void menu_action(endpoints_state *table, uint16_t slot, const menu_action_row *row) {
     endpoints_action *action = &table->menu.actions[slot];
-    action->family = put_text(table, family);
-    action->name = put_text(table, name);
+    action->family = put_text(table, row->family);
+    action->name = put_text(table, row->name);
     action->summary = put_text(table, "Invented action summary.");
-    action->tool = put_text(table, tool);
+    action->tool = put_text(table, row->tool);
     action->row = slot;
     action->accepted = 1;
     table->menu.action_count++;
@@ -119,10 +122,7 @@ void menu_default(endpoints_state *table) {
     menu_family(table, 0, 1, "tally");
     menu_family(table, 1, 0, "kiosk");
     menu_family(table, 2, 2, "far");
-    menu_action(table, 0, "tally", "add", "tally_add");
-    menu_action(table, 1, "tally", "show", "tally_show");
-    menu_action(table, 2, "kiosk", "ping", "kiosk_ping");
-    menu_action(table, 3, "far", "go", "far_away");
+    for (uint16_t slot = 0; slot < MENU_ACTIONS; slot++) menu_action(table, slot, &action_rows[slot]);
     menu_endpoint(table, 0, "/mcp", POST_BIT);
 }
 
@@ -187,11 +187,12 @@ const mcp_server_t *menu_oracle(void) {
     return &oracle_server;
 }
 
-static uint32_t oracle_write(uint16_t status, bool has_body, core_str_t body, char *answer, uint32_t room) {
+static uint32_t oracle_write(mcp_out_t status, core_str_t body, char *answer, uint32_t room) {
+    bool has_body = status.has_body;
     httpsrv_hdr_t header = {text_of("Content-Type"), text_of("application/json")};
     core_buf_t out;
     if (!core_buf_init(&out, answer, room)) return 0;
-    if (!httpsrv_write_response(&out, status, &header, has_body ? 1u : 0u, has_body ? body : (core_str_t){NULL, 0},
+    if (!httpsrv_write_response(&out, status.status, &header, has_body ? 1u : 0u, has_body ? body : (core_str_t){NULL, 0},
                                 false)) {
         return 0;
     }
@@ -211,9 +212,9 @@ uint32_t menu_oracle_answer(const mcp_in_t *request, const menu_oracle_mode *mod
         return 0;
     }
     if (!mcp_handle(menu_oracle(), request, &arena, &text, &body, &out)) {
-        return oracle_write(500, false, (core_str_t){NULL, 0}, answer, room);
+        return oracle_write((mcp_out_t){500, false}, (core_str_t){NULL, 0}, answer, room);
     }
-    return oracle_write(out.status, out.has_body, core_buf_str(&body), answer, room);
+    return oracle_write(out, core_buf_str(&body), answer, room);
 }
 
 core_str_t menu_oracle_args(void) {

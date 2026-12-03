@@ -27,6 +27,12 @@ typedef struct {
 } menu_tool_row;
 
 typedef struct {
+    const char *family;
+    const char *name;
+    const char *tool;
+} menu_action_row;
+
+typedef struct {
     uint8_t admit;
     uint8_t reserved[7];
     const char *refusal;
@@ -37,7 +43,7 @@ endpoints_text menu_put(endpoints_state *table, const char *text, uint32_t bytes
 void menu_server(endpoints_state *table, const char *service_email, uint8_t has_directory);
 void menu_tool(endpoints_state *table, uint16_t slot, const menu_tool_row *row);
 void menu_family(endpoints_state *table, uint16_t slot, uint16_t order, const char *name);
-void menu_action(endpoints_state *table, uint16_t slot, const char *family, const char *name, const char *tool);
+void menu_action(endpoints_state *table, uint16_t slot, const menu_action_row *row);
 void menu_endpoint(endpoints_state *table, uint16_t row, const char *path, uint8_t verbs);
 void menu_default(endpoints_state *table);
 const menu_tool_row *menu_tool_of(uint16_t slot);

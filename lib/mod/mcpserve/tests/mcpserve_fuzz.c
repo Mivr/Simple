@@ -292,7 +292,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
         prelude(data + offset);
         offset += PRELUDE_BYTES;
     }
-    for (uint32_t op = 0; op < OPS_MAX && offset + 2u * OP_BYTES <= size && data[offset] < 160u; op++) {
+    for (uint32_t round = 0; round < OPS_MAX && offset + 2u * OP_BYTES <= size && data[offset] < 160u; round++) {
         fold_op(data + offset);
         check_calls();
         offset += OP_BYTES;
