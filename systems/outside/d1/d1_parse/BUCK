@@ -65,3 +65,15 @@ c_test(
     srcs = ["tests/d1_parse_missing_test.c"],
     deps = [":bench"],
 )
+
+c_test(
+    name = "d1_parse_resv_test",
+    srcs = ["tests/d1_parse_resv_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "d1_parse_resv_rules_test",
+    srcs = ["tests/d1_parse_resv_rules_test.c"],
+    deps = [":bench"],
+)
