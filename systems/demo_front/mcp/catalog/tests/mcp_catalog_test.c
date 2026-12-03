@@ -141,7 +141,7 @@ static void t_lock_names_the_catalog_and_every_entry_once(ctest_t *test) {
 static void t_lock_ends_with_the_head_of_forty_six_hashes(ctest_t *test) {
     uint8_t head[EVCAT_HASH_BYTES];
     CHECK_EQ_U64(test, count_lines("head "), 1);
-    CHECK_EQ_U64(test, count_lines("head 46 c61a12e219f325b9da93ed9042965e29b3f33cf63649f8a06d2d76c1fc3b3b88\n"), 1);
+    CHECK_EQ_U64(test, count_lines("head 46 e22083cd781d8ebf46f45b67b72a9e3d775ce8eac249ca8837c2e226ed64036c\n"), 1);
     CHECK(test, evcat_head(&mcp_catalog, 46, head));
     CHECK(test, !evcat_head(&mcp_catalog, 47, head));
 }

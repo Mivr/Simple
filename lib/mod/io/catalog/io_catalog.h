@@ -10,7 +10,9 @@ enum { IO_LINE_BYTES = 16, IO_BLOB_PART_BYTES = 24, IO_BLOB_CLOSE_BYTES = 32, IO
 
 enum { IO_LINE_MAX = 1024, IO_BLOB_PART_MAX = 65480, IO_HASH_BYTES = 32, IO_SYSTEM_MAX = 16 };
 
-enum { IO_LINE_RESERVED_BYTES = 5, IO_STORED_RESERVED_BYTES = 5 };
+enum { IO_LINE_RESERVED_BYTES = 5, IO_STORED_RESERVED_BYTES = 4 };
+
+enum { IO_STORED_OK = 0, IO_STORED_DISK, IO_STORED_LIMIT, IO_STORED_REFUSED, IO_STORED_EXPIRED };
 
 enum { IO_STREAM_OUT = 1, IO_STREAM_ERROR = 2, IO_SOURCE_DRIVER = 1, IO_SOURCE_PARTS = 2 };
 
@@ -41,6 +43,7 @@ typedef struct {
     uint64_t bytes;
     uint16_t system;
     uint8_t source;
+    uint8_t outcome;
     uint8_t reserved[IO_STORED_RESERVED_BYTES];
     uint8_t hash[IO_HASH_BYTES];
 } io_blob_stored;
@@ -69,7 +72,8 @@ _Static_assert(offsetof(io_blob_stored, stream) == 0, "io_blob_stored.stream is 
 _Static_assert(offsetof(io_blob_stored, bytes) == 8, "io_blob_stored.bytes is at 8");
 _Static_assert(offsetof(io_blob_stored, system) == 16, "io_blob_stored.system is at 16");
 _Static_assert(offsetof(io_blob_stored, source) == 18, "io_blob_stored.source is at 18");
-_Static_assert(offsetof(io_blob_stored, reserved) == 19, "io_blob_stored.reserved is at 19");
+_Static_assert(offsetof(io_blob_stored, outcome) == 19, "io_blob_stored.outcome is at 19");
+_Static_assert(offsetof(io_blob_stored, reserved) == 20, "io_blob_stored.reserved is at 20");
 _Static_assert(offsetof(io_blob_stored, hash) == 24, "io_blob_stored.hash is at 24");
 
 extern const ev_entry io_line_entry;

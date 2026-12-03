@@ -18,6 +18,7 @@ static const range_expect range_lines[] = {
     {"range field bytes 1 65480\n", 1},
     {"range field system 1 16\n", 1},
     {"range field source 1 2\n", 1},
+    {"range field outcome 0 4\n", 1},
 };
 
 static size_t count_lines(const char *line) {
@@ -62,7 +63,7 @@ static void t_io_lock_holds_every_range_line_as_often_as_it_applies(ctest_t *tes
         CHECK_EQ_U64(test, count_lines(range_lines[index].line), range_lines[index].times);
         total += range_lines[index].times;
     }
-    CHECK_EQ_U64(test, total, 5);
+    CHECK_EQ_U64(test, total, 6);
 }
 
 static void t_io_lock_head_is_the_chain_of_its_hashes(ctest_t *test) {

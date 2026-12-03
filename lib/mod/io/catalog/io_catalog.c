@@ -32,6 +32,8 @@ static const ev_field io_blob_stored_fields[] = {
      .bounded = true, .low = 1, .high = IO_SYSTEM_MAX},
     {.name = "source", .scalar = EV_U8, .offset = offsetof(io_blob_stored, source), .count = 1,
      .bounded = true, .low = IO_SOURCE_DRIVER, .high = IO_SOURCE_PARTS},
+    {.name = "outcome", .scalar = EV_U8, .offset = offsetof(io_blob_stored, outcome), .count = 1,
+     .bounded = true, .low = IO_STORED_OK, .high = IO_STORED_EXPIRED},
     {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(io_blob_stored, reserved),
      .count = IO_STORED_RESERVED_BYTES},
     {.name = "hash", .scalar = EV_U8, .offset = offsetof(io_blob_stored, hash), .count = IO_HASH_BYTES},
