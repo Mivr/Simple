@@ -80,7 +80,7 @@ static void t_a_person_name_with_every_byte_is_written_as_given(ctest_t *test) {
     CHECK(test, contains(text, bytes_of + 1, 63));
 }
 
-static void t_a_person_unknown_to_people_is_shown_by_number(ctest_t *test) {
+static void t_a_caller_unknown_to_people_is_shown_by_number(ctest_t *test) {
     money_answered_cash_books answered = books_range(MONEY_TOOL_LIST_CASH_LEDGER, "2026-12-06", "2026-12-06");
     books_entry entry = books_entry_of("2026-12-06", LEDGER_SHARED_IN, 100);
     entry.person = BOOKS_UNKNOWN;
@@ -143,7 +143,7 @@ CTEST_SUITE("view_cash_books_text",
             {"user_texts_are_written_as_ledgertool_wrote_them", t_user_texts_are_written_as_ledgertool_wrote_them},
             {"a_void_reason_with_every_byte_is_written_as_given", t_a_void_reason_with_every_byte_is_written_as_given},
             {"a_person_name_with_every_byte_is_written_as_given", t_a_person_name_with_every_byte_is_written_as_given},
-            {"a_person_unknown_to_people_is_shown_by_number", t_a_person_unknown_to_people_is_shown_by_number},
+            {"a_caller_unknown_to_people_is_shown_by_number", t_a_caller_unknown_to_people_is_shown_by_number},
             {"a_person_without_a_name_is_shown_by_number", t_a_person_without_a_name_is_shown_by_number},
             {"an_incomplete_note_says_so", t_an_incomplete_note_says_so},
             {"an_entry_without_a_note_shows_none", t_an_entry_without_a_note_shows_none},

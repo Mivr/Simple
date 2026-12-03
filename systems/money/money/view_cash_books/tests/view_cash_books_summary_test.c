@@ -131,7 +131,7 @@ static void t_a_running_night_is_marked_not_final(ctest_t *test) {
                        "\n2026-12-05 Sat | POS cash 40.00, not final | booked 40.00 | difference +0.00\n") != NULL);
 }
 
-static void t_the_summary_after_a_void_leaves_it_out_of_sums(ctest_t *test) {
+static void t_the_lists_after_a_void_mark_it_and_leave_it_out_of_sums(ctest_t *test) {
     money_answered_cash_books answered = summary("2026-12-04", "2026-12-04");
     const char *text;
     books_entry door = books_entry_of("2026-12-04", LEDGER_SHARED_IN, 10000);
@@ -141,6 +141,11 @@ static void t_the_summary_after_a_void_leaves_it_out_of_sums(ctest_t *test) {
     CHECK(test, books_void(2, "duplicate", BOOKS_ANA, books_local("2026-12-06", 18, 0)));
     text = books_text(&answered, &(bool){false});
     CHECK_EQ_STR(test, books_line(text, 2), "In 100.00 in 1 entry; out 0.00 in 0 entries; 1 voided entry not counted.");
+    answered = books_range(MONEY_TOOL_LIST_CASH_LEDGER, "2026-12-04", "2026-12-04");
+    CHECK(test, strstr(books_text(&answered, &(bool){false}), "2026-12-04 entry 2: VOIDED, was out 15.00 |") != NULL);
+    CHECK_EQ_STR(test, books_line(books_text(&answered, &(bool){false}), 3), "Book balance after 2026-12-04: 100.00.");
+    answered = summary("2026-12-04", "2026-12-04");
+    text = books_text(&answered, &(bool){false});
     CHECK(test, strstr(text, "expense/supplies") == NULL);
 }
 
@@ -169,6 +174,6 @@ CTEST_SUITE("view_cash_books_summary",
             {"the_summary_shows_unbooked_and_imported_nights", t_the_summary_shows_unbooked_and_imported_nights},
             {"only_imported_nights_close_with_what_was_left_out", t_only_imported_nights_close_with_what_was_left_out},
             {"a_running_night_is_marked_not_final", t_a_running_night_is_marked_not_final},
-            {"the_summary_after_a_void_leaves_it_out_of_sums", t_the_summary_after_a_void_leaves_it_out_of_sums},
+            {"the_lists_after_a_void_mark_it_and_leave_it_out_of_sums", t_the_lists_after_a_void_mark_it_and_leave_it_out_of_sums},
             {"an_empty_ledger_summary_says_counts_none", t_an_empty_ledger_summary_says_counts_none},
             {"a_night_booked_by_hand_without_receipts_is_listed", t_a_night_booked_by_hand_without_receipts_is_listed})

@@ -73,16 +73,16 @@ before it is printed; a stored kind or category outside the name table prints an
 | `src/view_cash_books_text.c` | the argument error, the internal failure, the broken text |
 | `src/view_cash_books_glue.h`, `.c` | the glue of `runtime.md` 5.2 |
 | `tests/view_cash_books_bench.c`, `_seed.c`, `_story.c`, `_story_more.c`, `.h` | the bench (Money's catalog with this module, the real `money.ledger_shared`, `money.sales_shared` and `money.venue` as shared instances), seeds built through the owners' folds, the 400-entry story of the old `ltstory` (the days of the old examples), the month and the imported book |
-| `tests/view_cash_books_list_test.c` | the cases of the old list, month, import and void tests |
+| `tests/view_cash_books_list_test.c` | the cases of the old examples, month, import and void tests |
 | `tests/view_cash_books_balance_test.c` | the balance cases of the old examples and import tests, the warning |
 | `tests/view_cash_books_summary_test.c` | the summary cases of the old examples, month, till and void tests |
 | `tests/view_cash_books_counts_test.c` | the counts list, the verdict bands, the amounts |
-| `tests/view_cash_books_paging_test.c` | the five cases of the old paging test, one more for the counts |
+| `tests/view_cash_books_paging_test.c` | the six cases of the old paging test, one more for the counts |
 | `tests/view_cash_books_text_test.c` | `user_texts_are_written_as_ledgertool_wrote_them`, people shown by number, incomplete notes |
 | `tests/view_cash_books_broken_test.c` | the texts of the ask, stored answers no tool gives, a missing selector or scratch |
 | `tests/view_cash_books_stored_test.c` | stored extremes: sums at the largest amounts, counts past the tables, times and nights |
 | `tests/view_cash_books_reply_test.c` | one reply per answer, the descriptor |
-| `tests/view_cash_books_model*.c`, `.h`, `tests/view_cash_books_fuzz.c` | a model in plain C of the four tools over a state, written from the old behaviour (exact text for the empty case, the headers, the closing lines, the summary whole, the line skeletons of the lists), and the fuzz target: stored facts with extreme fields folded first, scalar pokes, answers with extreme fields; 15 in 16 go straight to the handler, the rest through the kit |
+| `tests/view_cash_books_model*.c`, `.h`, `tests/view_cash_books_fuzz.c` | a model in plain C of the four tools over a state, written from the old behaviour (the whole text of the summary, of the empty list, of the counts' head and every balance answer; the heads, closing lines, cut lines and the skeleton of every line of the two lists: date, id, direction, amount, running balance, book, difference, the cash since the count before), and the fuzz target: up to 11 stored facts with extreme ids, nights, amounts, kinds, flags and text lengths folded first, then ordinary facts, sales facts and scalar pokes of stored entries and counts, then answers with extreme fields and tails; 15 in 16 go straight to the handler, the rest through the kit |
 
 ## Old cases not ported here
 
@@ -91,3 +91,10 @@ before it is printed; a stored kind or category outside the name table prints an
   `_examples_test` writing steps, `ledgertool_fake_test`, `ledgertool_meta_test`) are `view_cash_write`'s (T643h) and the ledger's.
 - The old default-range cases (`the_default_range_is_the_last_seven_nights`) are ported as the header the answer's nights give
   (`the_default_range_header_is_what_the_answer_names`): the dates are the ask's.
+
+## Fuzz and mutation check
+
+`view_cash_books_fuzz` (`-seed=1 -runs=200000`) ran clean: 200,000 runs, about 207 seconds (the farm was not used; the binary was run
+locally). The module has no state, so there is no mutation table of guards of a state; the guards of the plan and of the budget
+are covered by directed tests (`a_range_the_ask_never_gives_is_broken`, `a_filter_the_ask_never_gives_is_broken`, the five paging
+tests) and by the model.

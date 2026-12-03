@@ -174,12 +174,16 @@ static void t_the_default_range_header_is_what_the_answer_names(ctest_t *test) {
                  "2026-10-27: 0.00.");
 }
 
-static void t_imported_lines_say_where_they_came_from(ctest_t *test) {
-    money_answered_cash_books answered = books_range(MONEY_TOOL_LIST_CASH_LEDGER, "2026-09-01", "2026-09-03");
+static void t_the_import_lands_with_a_correction(ctest_t *test) {
     CHECK(test, books_story_imported());
     CHECK_EQ_U64(test, books_ledger()->n_entries, 4);
     CHECK_EQ_U64(test, books_ledger()->n_counts, 1);
     CHECK_EQ_I64(test, money_ledger_shared_balance(books_ledger()), 80700);
+}
+
+static void t_imported_lines_say_where_they_came_from(ctest_t *test) {
+    money_answered_cash_books answered = books_range(MONEY_TOOL_LIST_CASH_LEDGER, "2026-09-01", "2026-09-03");
+    CHECK(test, books_story_imported());
     CHECK(test, books_says(&answered,
         "5 lines in the cash ledger from 2026-09-01 to 2026-09-03. Amounts in EUR. Book balance before 2026-09-01: 0.00.\n"
         "2026-09-01 entry 1: in 800.00 | opening/operations | Owner | balance 800.00 | imported (opening balance)\n"
@@ -240,6 +244,7 @@ CTEST_SUITE("view_cash_books_list",
             {"filters_combine_and_are_named_in_the_first_line", t_filters_combine_and_are_named_in_the_first_line},
             {"an_empty_range_says_no_lines_with_the_balance", t_an_empty_range_says_no_lines_with_the_balance},
             {"the_default_range_header_is_what_the_answer_names", t_the_default_range_header_is_what_the_answer_names},
+            {"the_import_lands_with_a_correction", t_the_import_lands_with_a_correction},
             {"imported_lines_say_where_they_came_from", t_imported_lines_say_where_they_came_from},
             {"an_empty_ledger_lists_no_lines", t_an_empty_ledger_lists_no_lines},
             {"a_voided_entry_stays_listed_and_counts_for_nothing", t_a_voided_entry_stays_listed_and_counts_for_nothing})
