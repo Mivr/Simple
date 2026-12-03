@@ -146,7 +146,8 @@ static void check_pool(const resv_book *book) {
 }
 
 static void check_pool_tail(const resv_book *book) {
-    for (uint32_t index = book->used; index < RESV_POOL_BYTES; index++) require(book->pool[index] == 0);
+    static const uint8_t zeros[RESV_POOL_BYTES];
+    require(memcmp(book->pool + book->used, zeros, RESV_POOL_BYTES - book->used) == 0);
 }
 
 static void read_all(const resv_book *book, const uint8_t *op) {
