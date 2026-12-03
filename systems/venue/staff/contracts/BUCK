@@ -66,3 +66,33 @@ c_test(
     srcs = ["tests/contracts_replay_test.c"],
     deps = [":bench"],
 )
+
+c_test(
+    name = "contracts_time_test",
+    srcs = ["tests/contracts_time_test.c"],
+    deps = [":bench", "//lib/fmt/eutime:eutime"],
+)
+
+c_test(
+    name = "contracts_week_test",
+    srcs = ["tests/contracts_week_test.c"],
+    deps = [":bench", "//lib/fmt/eutime:eutime"],
+)
+
+c_test(
+    name = "contracts_findings_test",
+    srcs = ["tests/contracts_findings_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "contracts_month_test",
+    srcs = ["tests/contracts_month_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "contracts_coverage_test",
+    srcs = ["tests/contracts_coverage_test.c"],
+    deps = [":bench"],
+)

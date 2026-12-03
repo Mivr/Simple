@@ -209,13 +209,27 @@ static bool known_event(unsigned number) {
     return entry != NULL && entry->used != 0;
 }
 
+static uint8_t next_slot(unsigned event, uint8_t position) {
+    uint8_t identity[STAFF_ID_BYTES];
+    uint8_t taken = 0;
+    bench_event_id(identity, event);
+    for (uint32_t index = 0; index < SHIFTS_EVENTS_CAP; index++) {
+        const shifts_entry *entry = &shifts_instance_state.roster.event[index];
+        if (entry->state == SHIFTS_ENTRY_FREE || memcmp(entry->identity, identity, sizeof identity) != 0) continue;
+        for (uint32_t row = 0; row < entry->n_rows && row < SHIFTS_PER_EVENT; row++) {
+            if (entry->row[row].position == position) taken++;
+        }
+    }
+    return (uint8_t)(taken + 1u);
+}
+
 bool bench_shift_at(unsigned event, int64_t start_utc, int64_t end_utc, const bench_shift_spec *who) {
     staff_shift_row row = {.position = who->position, .slot = 1, .person = who->person,
                            .flags = STAFF_ROW_ADDED | (who->fixed ? STAFF_ROW_TIMES_FIXED : 0),
                            .pay_cents = STAFF_PAY_NONE};
     if (!known_event(event) && !place_event(event, start_utc, end_utc)) return false;
     bench_event_id(row.event, event);
-    row.slot = (uint8_t)(1 + shifts_instance_state.roster.n_events % 200);
+    row.slot = next_slot(event, who->position);
     return bench_commit_calendar() && bench_fold(STAFF_SHIFTS_ROW_SET, &row, sizeof row);
 }
 
