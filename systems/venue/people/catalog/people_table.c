@@ -2,7 +2,7 @@
 
 #include "systems/venue/people/catalog/people_catalog.h"
 
-static const declare_tool people_rows[] = {
+const declare_tool people_rows[] = {
     {.name = "list_people",
      .title = "List people",
      .description = "Lists the people of the venue (staff and owners) in id order, one line each: id, name, email (or no email) "
@@ -46,5 +46,5 @@ static const declare_tool people_rows[] = {
 
 const declare_table people_table = {
     .tools = people_rows,
-    .tool_count = sizeof people_rows / sizeof people_rows[0],
+    .tool_count = PEOPLE_TOOLS,
 };

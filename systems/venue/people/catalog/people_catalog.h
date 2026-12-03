@@ -31,7 +31,7 @@ enum {
     PEOPLE_CALLER_REFUSED = PEOPLE_SCOPE * EV_SCOPE_KINDS + 18
 };
 
-enum { PEOPLE_ENTRY_COUNT = 19, PEOPLE_LIBRARY_COUNT = 4 };
+enum { PEOPLE_ENTRY_COUNT = 19, PEOPLE_LIBRARY_COUNT = 4, PEOPLE_TOOLS = 4 };
 
 enum { PEOPLE_TOOL_LIST = 0, PEOPLE_TOOL_ADD = 1, PEOPLE_TOOL_UPDATE = 2, PEOPLE_TOOL_REMOVE = 3, PEOPLE_TOOL_COUNT = 4 };
 
@@ -219,6 +219,7 @@ extern const ev_entry people_answered_entry;
 extern const ev_entry people_seed_next_entry;
 extern const ev_entry people_imported_call_entry;
 extern const ev_catalog people_catalog;
+extern const declare_tool people_rows[];
 extern const declare_table people_table;
 
 #endif

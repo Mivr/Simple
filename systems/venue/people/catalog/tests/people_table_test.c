@@ -81,6 +81,12 @@ static void t_the_tool_indexes_name_the_four_tools(ctest_t *test) {
     CHECK_EQ_U64(test, PEOPLE_TOOL_COUNT, people_table.tool_count);
 }
 
+static void t_people_tools_equals_the_table_count(ctest_t *test) {
+    CHECK_EQ_U64(test, PEOPLE_TOOLS, people_table.tool_count);
+    CHECK(test, people_table.tools == people_rows);
+    CHECK_EQ_U64(test, PEOPLE_TOOLS, PEOPLE_TOOL_COUNT);
+}
+
 static void t_the_tool_rows_pass_declare_table_check(ctest_t *test) {
     CHECK_EQ_I64(test, declare_table_check(&people_table), DECLARE_FINE);
 }
@@ -106,6 +112,7 @@ CTEST_SUITE("people_table",
             {"tool_rows_equal_golden", t_tool_rows_equal_golden},
             {"a_changed_row_is_not_found_in_the_golden", t_a_changed_row_is_not_found_in_the_golden},
             {"the_tool_indexes_name_the_four_tools", t_the_tool_indexes_name_the_four_tools},
+            {"people_tools_equals_the_table_count", t_people_tools_equals_the_table_count},
             {"the_tool_rows_pass_declare_table_check", t_the_tool_rows_pass_declare_table_check},
             {"the_table_holds_tools_and_nothing_else", t_the_table_holds_tools_and_nothing_else},
             {"the_annotations_are_the_old_flags", t_the_annotations_are_the_old_flags})
