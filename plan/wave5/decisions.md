@@ -1179,3 +1179,16 @@ Phase 2 is done at `52b6d7a` (verified: 1,500 result files and 12,854 tests per 
   `answer`, `flags` where `viva_done` has them). Its range, 300..86,400, cannot be stated in the lock (`done` bytes are
   opaque to it), so `viva_done_token_valid` checks it and the answer, error, flags and reserved bytes; `viva_sync`
   calls it before it sets `token_left_s`.
+
+## Notes from T611a
+
+- T611a (6d46245): `calendar.cal`, stateless (`state_bytes` 0), handles the 10 mirror inputs and reads
+  `venue.calendar`; each input is answered in its step with a fact, a `calendar.rejected`, or nothing when it changes
+  nothing. Every old `cal_react`, `cal_series_react`, `cal_gap`, `cal_capacity`, `cal_series_capacity` and
+  `cal_mirror` case ported by name, with `gap_drops_remove_between_ids` and `full_refuses`. Fuzz 94 s locally, clean.
+  22 guard mutations each fail a directed test, 21 also the fuzz; the `text.len > cap` guard in `cal_padded_equal` is
+  caught only by the sanitizer build.
+- Where the old reactor answered `BAD_TEXT` for reserved bytes, a text over 56 bytes or a tail unlike its declared
+  length, the layout check refuses first (T601a), so those are tested on the handler directly. A brand outside 1..8
+  stays `BAD_BRAND`; in `put_name`, `put_slug`, `put_series` the text check comes before `FULL`. Old wrong-version and
+  null-argument cases have no counterpart (README).
