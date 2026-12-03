@@ -56,20 +56,25 @@ static money_sales_receipt sale_at(uint32_t receipt, int32_t night, uint8_t reg,
     return sale;
 }
 
+static bool receipts_follow(money_sales_receipt *sale, money_sales_receipt *bar, const money_sales_receipt *open) {
+    if (!step_put(sale) || !step_put(bar) || !step_put(open)) return false;
+    sale->kind = MONEY_RECEIPT_REFUND;
+    if (!step_put(sale)) return false;
+    bar->night = BENCH_NEXT_NIGHT;
+    bar->complete_utc = bench_start(BENCH_NEXT_NIGHT) + 20 * HOUR_S;
+    return step_put(bar);
+}
+
 static void t_night_figures_follow_each_changed_night(ctest_t *test) {
     money_sales_receipt sale = sale_at(1, BENCH_NIGHT, MONEY_REG_DOOR, 3);
     money_sales_receipt bar = sale_at(2, BENCH_NIGHT, MONEY_REG_BAR, 5);
     money_sales_receipt open = bench_in_state(3, MONEY_RECEIPT_OPEN);
+    copied_night *next = &copy[BENCH_NEXT_NIGHT - FIRST];
     CHECK(test, bench_open());
     memset(copy, 0, sizeof copy);
     CHECK_EQ_I64(test, bench_store_totals(BENCH_NEXT_NIGHT, 70000, 28000), EVTEST_OK);
-    copy[BENCH_NEXT_NIGHT - FIRST].held = sales_night_figures_of(bench_part(), BENCH_NEXT_NIGHT, &copy[3].figures);
-    CHECK(test, step_put(&sale) && step_put(&bar) && step_put(&open));
-    sale.kind = MONEY_RECEIPT_REFUND;
-    CHECK(test, step_put(&sale));
-    bar.night = BENCH_NEXT_NIGHT;
-    bar.complete_utc = bench_start(BENCH_NEXT_NIGHT) + 20 * HOUR_S;
-    CHECK(test, step_put(&bar));
+    next->held = sales_night_figures_of(bench_part(), BENCH_NEXT_NIGHT, &next->figures);
+    CHECK(test, receipts_follow(&sale, &bar, &open));
     CHECK(test, step_mark(bench_start(BENCH_NIGHT + 1) + 10));
     open.status = MONEY_RECEIPT_VOID;
     CHECK(test, step_put(&open));
@@ -77,7 +82,7 @@ static void t_night_figures_follow_each_changed_night(ctest_t *test) {
     sale.complete_utc = 0;
     CHECK(test, step_put(&sale));
     CHECK(test, step_mark(bench_start(BENCH_NIGHT + 3)));
-    CHECK(test, copy[BENCH_NEXT_NIGHT - FIRST].figures.fixed.final == 1);
+    CHECK(test, next->figures.fixed.final == 1);
     CHECK_EQ_U64(test, copy[BENCH_NIGHT - FIRST].figures.hours[3].receipts, 0);
 }
 

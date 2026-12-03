@@ -39,10 +39,14 @@ static void push(direct_sink *sink, uint16_t kind, const void *bytes, uint32_t l
     sink->reserves++;
 }
 
-static void push_and_fold(direct_sink *sink, money_sales_shared_sales *after, uint16_t kind, const void *bytes,
-                          uint32_t length) {
-    push(sink, kind, bytes, length);
-    direct_fold(after, kind, bytes, length);
+typedef struct {
+    direct_sink *sink;
+    money_sales_shared_sales *after;
+} prediction;
+
+static void push_and_fold(const prediction *made, uint16_t kind, const void *bytes, uint32_t length) {
+    push(made->sink, kind, bytes, length);
+    direct_fold(made->after, kind, bytes, length);
 }
 
 static void figures_of_record(const money_sales_shared_sales *part, const money_sales_shared_night *record, int32_t night,
@@ -129,8 +133,7 @@ static int64_t within_totals(int64_t cents) {
     return cents < 0 ? 0 : (cents > MONEY_NIGHT_MAX_CENTS ? MONEY_NIGHT_MAX_CENTS : cents);
 }
 
-static void drop_totals(const money_sales_shared_sales *part, int32_t night, direct_sink *sink,
-                        money_sales_shared_sales *after) {
+static void drop_totals(const money_sales_shared_sales *part, int32_t night, const prediction *made) {
     const money_sales_shared_night *record = find_night(part, night);
     money_sales_night_totals dropped;
     if (record == NULL || record->source != 2) return;
@@ -138,11 +141,11 @@ static void drop_totals(const money_sales_shared_sales *part, int32_t night, dir
     dropped.night = night;
     dropped.bar_cents = within_totals(record->bar_cents);
     dropped.door_cents = within_totals(record->door_cents);
-    push_and_fold(sink, after, MONEY_SALES_NIGHT_TOTALS_DROPPED, &dropped, sizeof dropped);
+    push_and_fold(made, MONEY_SALES_NIGHT_TOTALS_DROPPED, &dropped, sizeof dropped);
 }
 
-static void refuse(direct_sink *sink, money_sales_shared_sales *after, const money_sales_rejected *rejected) {
-    push_and_fold(sink, after, MONEY_SALES_REJECTED, rejected, sizeof *rejected);
+static void refuse(const prediction *made, const money_sales_rejected *rejected) {
+    push_and_fold(made, MONEY_SALES_REJECTED, rejected, sizeof *rejected);
 }
 
 void fmodel_put(const money_sales_shared_sales *part, const money_sales_receipt *receipt, direct_sink *predicted,
@@ -150,17 +153,18 @@ void fmodel_put(const money_sales_shared_sales *part, const money_sales_receipt 
     money_sales_receipt fact = *receipt;
     const money_sales_shared_kept *kept = find_kept(part, receipt->receipt);
     money_sales_rejected rejected = {.receipt = receipt->receipt, .night = receipt->night, .command = 1};
+    prediction made = {.sink = predicted, .after = after};
     memset(predicted, 0, sizeof *predicted);
     memcpy(after, part, sizeof *after);
     if (fact.status == 3) fact.cash_cents = fact.card_cents = fact.other_cents = fact.tip_cents = 0;
     rejected.reason = refusal_of(part, &fact);
     if (rejected.reason != 0) {
-        refuse(predicted, after, &rejected);
+        refuse(&made, &rejected);
         return;
     }
     if (kept != NULL && same_as_kept(kept, &fact)) return;
-    drop_totals(part, fact.night, predicted, after);
-    push_and_fold(predicted, after, MONEY_SALES_RECEIPT_SET, &fact, sizeof fact);
+    drop_totals(part, fact.night, &made);
+    push_and_fold(&made, MONEY_SALES_RECEIPT_SET, &fact, sizeof fact);
     if (kept != NULL && kept->night != fact.night) publish(part, after, kept->night, predicted);
     publish(part, after, fact.night, predicted);
 }
@@ -187,15 +191,16 @@ void fmodel_mark(const money_sales_shared_sales *part, int64_t up_to_utc, direct
                  money_sales_shared_sales *after) {
     money_sales_mark mark = {.up_to_utc = up_to_utc};
     money_sales_rejected rejected = {.command = 3, .reason = 4};
+    prediction made = {.sink = predicted, .after = after};
     uint32_t count;
     memset(predicted, 0, sizeof *predicted);
     memcpy(after, part, sizeof *after);
     if (up_to_utc <= 0 || up_to_utc >= eutime_night_start_utc(MONEY_NIGHT_MAX + 1, OFFSET_S)) {
-        refuse(predicted, after, &rejected);
+        refuse(&made, &rejected);
         return;
     }
     if (mark_is_nothing(part->taken_up_to_utc, up_to_utc)) return;
-    push_and_fold(predicted, after, MONEY_SALES_TAKEN_UP_TO, &mark, sizeof mark);
+    push_and_fold(&made, MONEY_SALES_TAKEN_UP_TO, &mark, sizeof mark);
     count = collect_turned(part, after);
     for (uint32_t index = count > MOST ? count - MOST : 0; index < count; index++) {
         figures_from_scratch(after, turned[index], &figures_after);

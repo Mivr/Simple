@@ -120,6 +120,24 @@ static void t_a_withdrawal_of_a_stored_kept_record_at_the_limits_is_checked(ctes
     CHECK_EQ_U64(test, figures.hours[LAST_SECOND_HOUR].receipts, 1);
 }
 
+static void t_a_stored_complete_record_without_a_time_withdraws_nothing(ctest_t *test) {
+    money_sales_receipt sale = door_sale_at(9, 3);
+    money_sales_shared_night *night;
+    start_image();
+    night = add_night(BENCH_NIGHT, MONEY_SOURCE_RECEIPTS);
+    night->hours[MONEY_SALES_SHARED_LANE_DOOR][0] = (money_sales_hour){.receipts = 1, .cents = 5000};
+    image.kept[0] = (money_sales_shared_kept){.receipt = 9, .night = BENCH_NIGHT, .cash_cents = 5000, .reg = MONEY_REG_DOOR,
+                                              .status = MONEY_RECEIPT_COMPLETE, .kind = MONEY_RECEIPT_SALE};
+    image.n_kept = 1;
+    CHECK(test, bench_open() && bench_preset(&image));
+    CHECK_EQ_I64(test, bench_put(&sale), EVTEST_OK);
+    CHECK(test, bench_figures_follow(1, BENCH_NIGHT));
+    CHECK(test, bench_figures_at(1, &figures));
+    CHECK_EQ_U64(test, figures.hours[0].receipts, 1);
+    CHECK_EQ_I64(test, figures.hours[0].cents, 5000);
+    CHECK_EQ_U64(test, figures.hours[3].receipts, 1);
+}
+
 static void t_stored_totals_past_the_range_are_dropped_within_it(ctest_t *test) {
     money_sales_receipt sale = bench_sale(1, BENCH_NIGHT);
     money_sales_shared_night *night;
@@ -223,6 +241,8 @@ CTEST_SUITE("sales_stored",
              t_a_sale_on_a_stored_hour_past_the_limit_wraps_as_the_fold},
             {"a_withdrawal_of_a_stored_kept_record_at_the_limits_is_checked",
              t_a_withdrawal_of_a_stored_kept_record_at_the_limits_is_checked},
+            {"a_stored_complete_record_without_a_time_withdraws_nothing",
+             t_a_stored_complete_record_without_a_time_withdraws_nothing},
             {"stored_totals_past_the_range_are_dropped_within_it", t_stored_totals_past_the_range_are_dropped_within_it},
             {"a_stored_source_outside_the_range_is_published_as_none",
              t_a_stored_source_outside_the_range_is_published_as_none},

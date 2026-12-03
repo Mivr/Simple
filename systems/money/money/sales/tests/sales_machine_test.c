@@ -47,9 +47,9 @@ static bool counts_only_voided(void) {
            night->bar_cents == 0 && night->cash_cents == 0 && night->card_cents == 0 && night->tip_cents == 0;
 }
 
-static bool moved_into(uint8_t from, uint8_t to) {
+static bool moved_into(uint8_t from, uint8_t into) {
     money_sales_receipt first = bench_in_state(11, from);
-    money_sales_receipt second = bench_in_state(11, to);
+    money_sales_receipt second = bench_in_state(11, into);
     return bench_open() && put(&first) && put(&second);
 }
 

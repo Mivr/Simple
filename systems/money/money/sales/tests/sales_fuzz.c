@@ -156,6 +156,10 @@ static void preset_nights(reader *input) {
     reader *source = count > FEW_NIGHTS ? &stream : input;
     for (uint32_t index = 0; index < count; index++) preset_night(source, &image.nights[index], first + (int32_t)index);
     image.n_nights = choice == 7u ? UINT32_MAX : count;
+    if (count > 1u && next_byte(input) % 4u == 0u) {
+        uint32_t twin = next_u32(input) % (count - 1u);
+        image.nights[twin + 1u].night = image.nights[twin].night;
+    }
 }
 
 static void preset_kept(reader *input) {

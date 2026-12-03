@@ -35,19 +35,23 @@ static bool drop_totals_of(const money_sales_shared_sales *part, int32_t night, 
     return sales_emit_night_totals_dropped(out, &dropped);
 }
 
-static void publish_night(const money_sales_shared_sales *part, int32_t night, const money_sales_shared_kept *kept,
-                          const money_sales_receipt *receipt, ev_out *out) {
+typedef struct {
+    const money_sales_shared_sales *part;
+    const money_sales_shared_kept *kept;
+    const money_sales_receipt *receipt;
+} sales_step;
+
+static void publish_night(const sales_step *step, int32_t night, ev_out *out) {
     sales_change change;
-    if (!sales_change_open(&change, part, night, money_sales_shared_taken_up_to(part))) return;
-    sales_change_withdraw(&change, kept);
-    sales_change_add(&change, receipt);
+    if (!sales_change_open(&change, step->part, night, money_sales_shared_taken_up_to(step->part))) return;
+    sales_change_withdraw(&change, step->kept);
+    sales_change_add(&change, step->receipt);
     if (sales_change_differs(&change)) sales_change_publish(&change, out);
 }
 
-static void publish_nights(const money_sales_shared_sales *part, const money_sales_shared_kept *kept,
-                           const money_sales_receipt *receipt, ev_out *out) {
-    if (kept != NULL && kept->night != receipt->night) publish_night(part, kept->night, kept, receipt, out);
-    publish_night(part, receipt->night, kept, receipt, out);
+static void publish_nights(const sales_step *step, ev_out *out) {
+    if (step->kept != NULL && step->kept->night != step->receipt->night) publish_night(step, step->kept->night, out);
+    publish_night(step, step->receipt->night, out);
 }
 
 void sales_on_put_receipt(const ev_view *view, const ev_head *head, const money_sales_receipt *event, ev_out *out) {
@@ -66,5 +70,5 @@ void sales_on_put_receipt(const ev_view *view, const ev_head *head, const money_
     }
     if (kept != NULL && sales_kept_matches(kept, &receipt)) return;
     if (!drop_totals_of(part, receipt.night, out) || !sales_emit_receipt_set(out, &receipt)) return;
-    publish_nights(part, kept, &receipt, out);
+    publish_nights(&(sales_step){.part = part, .kept = kept, .receipt = &receipt}, out);
 }
