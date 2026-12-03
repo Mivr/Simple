@@ -1531,3 +1531,105 @@ The lead's reading:
   no newline; `missing` is 0. Sent back once to use the view's internal-failure wording `the requests are not
   available` (accepted differences 1 and 2 of port.md 6.4), so a client sees one text. `mine` with person 0 stays an
   argument error; `get_request`'s position defaults to the comment count.
+
+## Notes from T642d
+
+- T642d (2e78711): `money.invoices`, 1,072 module lines, 12 result files, 99 tests; fuzz 148 s locally; 28 guard
+  mutations each fail a directed test and the fuzz (one dead length guard removed).
+- BF1 gives no figure for invoices: the text pool is 524,288 bytes (old 1,572,864), the state 2,134,048 bytes (old
+  3,182,624). A text is written in place if it fits its slot's room, else takes new pool bytes, else the slot is
+  emptied and `n_refused` counts it; a per-record `text_missing` mask keeps the old "incomplete" for `problems`.
+  A `file_added` for a known invoice changes nothing; a `text_set` with no slot or 0 bytes, and a code with a bad
+  shape, are counted (the rest of the fact applies).
+- **For T646:** `pay_state`, `link_live` and `should_notify` take a caller-built `money_invoices_link` (built from
+  `money.ledger_shared` and `money.bank`); the list filters and `cash_candidates` are T646's; the README lists the
+  old cases not ported. `text_set` has a 1-byte minimum, so a lone text is not cleared (only a reading, correction,
+  mark or payment clears); the reading's `outcome` is stored as given, so the handler keeps it in 2..5.
+- **For T651b:** the converter's mapping of the old codes is not checked here.
+
+## Notes from T612d
+
+- T612d (91cda3b): Venue's `view_shifts`, about 1,340 `src` lines, 13 result files, 91 tests; fuzz 7 m 25 s locally
+  against a standard-C model that reads the derived data of `shifts`, `venue.calendar` and `venue.people` but never
+  calls the view; six guard mutations each fail a directed test and the fuzz; the brand check in the followers count
+  is equivalent (`shifts_event_of` already refuses a draft event).
+- The catalog names the fields of `staff.answered_shifts` but not their meaning per tool; the README fixes them
+  (for T612c): `person` is the person the text names; `my_shifts` lists `call.ticket.person`; the ask's error text
+  carries no line end, the view adds it and masks control bytes (tag 8 rule 2); four listing tools say `the staff
+  data is not available` when broken, the rest `the change could not be recorded`; text 338 (`note_outcome` past
+  4) is unreachable and has a module test.
+- `set_position` with `CHANGED`: `holder` not 0 means the position is new (`Added position` against `Changed
+  position`). `shifts` (T612a) did not set it, so every change read `Changed position`; fixed by the lead task
+  T612e (below).
+
+## Notes from T612c
+
+- T612c (57178a8): Venue's `ask_shifts`, 1,242 module lines, 7 result files, 56 tests; fuzz 212 s locally; six guard
+  mutations each fail a directed test and the fuzz (the overflow one only under san).
+- Tools 10 to 16 get no answer here: they are `ask_labour`'s (T613c). Tool 17 or higher and non-object arguments get
+  `{REFUSED, reason 0}` with `the staff data is not available` (the view's broken text). `list_shifts` with no date
+  answers target NONE and the view takes "now" from the step; `list_default_shifts` passes `offset` through.
+  `set_position` with a known name and nothing to change answers `{UNCHANGED, position}` and sends nothing (as the
+  old tool); a new name goes to `shifts` with position 0, which T612e answers with `holder` 1. `N events on <day>`
+  lists only whole entries that fit; an event's stored offsets are copied unchecked and validated by the handler.
+  Of the 6.3 texts only #570 is an argument text (tested at noon before the autumn clock change).
+
+## Notes from T643c
+
+- T643c (f7f0a20): Money's `ledger`, 530 module lines, 14 result files, 80 tests; fuzz 142 s locally (the farm left
+  it waiting; the kit is chosen by a hash of the whole input); twelve guard mutations each fail a directed test and
+  the fuzz.
+- `answered_cash_write`: `subject` is the new entry, the voided entry or the count (0 on a refused add or count, the
+  entry on a refused void); `night` 0 for a void; `text_bytes` 0. A note that is not valid UTF-8 is stored as
+  missing and the line stands (it still counts toward `TEXTS_FULL`). Voiding an entry missing from the order counts
+  as before any count (the old line index wrapped to 0). **For T643e:** the till pre-checks on
+  `money.sales_shared` are the ask's; the ledger does not read it.
+- The balance bound was dropped: the caps keep the balance below about 1.4×10^13, so no state reaches it and the
+  difference cannot overflow. Old cases n/a (imports, text parts, the hub, the emit buffer) are listed in the README.
+
+## Notes from T643a
+
+- T643a (e9bf897): Money's `sales`, 575 module lines, 10 result files, 93 tests; fuzz 5 m 11 s on the farm, 147 s
+  locally (kit 1 input in 128; large night tables from seeded noise so the fuzz reaches `FULL`); 24 guard mutations,
+  22 fail a directed test and the fuzz, 2 equivalent.
+- Every accepted step that changes a night also emits `money.sales_night_figures`, only for nights whose figures
+  change (at most 2 per receipt). Ported expectations changed accordingly (README); three totals-command cases of
+  `sources` dropped (the command is gone), two became stored-fold checks. Stored totals are clamped when dropped; a
+  stored source outside 0..2 is published as none.
+- **Limit:** the runtime allows 64 emits of one kind per handler, so a mark that turns more than 64 nights final
+  publishes only the latest 64; Venue never gets figures for the older ones. Live marks stay far below; **for
+  T651a/T651b and the converters:** a converted log must carry figures for every final night itself, not rely on
+  one mark. Nights stored out of order are found by the shared binary search (a directed test covers it).
+
+## Notes from T612e (lead fix)
+
+- T612e (1d67ed3): `shifts` answers a `set_position` that creates a position (request position 0, `CHANGED`) with
+  `holder` 1, every other answer 0, so `view_shifts` says `Added position` as the old tool did. Three directed tests;
+  the fuzz model checks `holder` on every answer; dropping the line fails two directed tests and the fuzz. Changed
+  expectation: `put_position_adds_at_the_lowest_free_id` now expects `holder` 1. The fuzz took 16 m 38 s on a
+  loaded farm (8 m 49 s locally at T612a).
+
+## Notes from T644c
+
+- T644c (dbc9a00): Money's `pos_ask`, 7 result files, 55 tests; fuzz about 12 s; eight guard mutations each fail a
+  directed test and the fuzz.
+- A tool number from `POS_TOOLS` to `CALL_TOOL_MAX` and non-object arguments answer broken on `answered_products`
+  ("the catalog is not available"). `get_product_change` keeps `offset` when `product_id` is given.
+  `remove_category` decides in the ask: only a local category whose add failed becomes a discard request; every
+  other answers "not removable" with the old reasons (gone, waiting for its add, empty, holding), so an empty listed
+  category is never sent as a change (as the old tool). The old schema, description, bind and buffer cases belong
+  to the catalog golden rows and the view (T644d).
+
+## Notes from T671a
+
+- T671a (b84960c): `outside.venue`, 1,096 code lines (port.md estimated 600), selector 520,752 bytes, folding the 13
+  Venue facts of `outside.foreign` (7 calendar, 6 reservations); 8 result files, 77 tests; fuzz 256 s locally;
+  twelve guard mutations: ten fail a directed test and the fuzz, the blob-search pool guard fails the fuzz only as
+  an ASan crash, the pool `used > room` check is equivalent (the owner has the same redundant check).
+- Only the texts of outbound changes are kept, in the owner's 229,376-byte pool layout; mirror texts (the tail of
+  `reservations.set`) are not copied, as no Outside reader uses them, so the copy never refuses a text the owner
+  accepted. Event names and slugs are copied but not read yet (as `money.venue`).
+- **For the d1 tasks (`d1_parse`):** port.md 2.1 lists `resv_valid` as a read of the copy, but the old code checks
+  the columns of a parsed reply with it and reads no reservation state; it belongs to `d1_parse`.
+- The copy's equality with Venue's module is shown against the owner's rules and the old cases (a test may not
+  link another system's module); a wired check belongs to T676b/c.

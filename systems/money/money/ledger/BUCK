@@ -1,0 +1,131 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "ledger",
+    srcs = glob(["src/*.c"]),
+    headers = ["ledger.h"] + glob(["src/*.h"]),
+    deps = [
+        "//lib/fmt/eutime:eutime",
+        "//lib/fmt/jutf8:jutf8",
+        "//lib/rt/evcontract:evcontract",
+    ],
+    exported_deps = [
+        "//lib/rt/evdecl:evdecl",
+        "//systems/money/money/catalog:catalog",
+        "//systems/money/shared/money_ledger_shared:money_ledger_shared",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "bench",
+    srcs = ["tests/ledger_bench.c", "tests/ledger_build.c", "tests/ledger_direct.c", "tests/ledger_facts.c"],
+    headers = ["tests/ledger_bench.h", "tests/ledger_direct.h"],
+    exported_deps = [
+        ":ledger",
+        "//lib/rt/evtest:evtest",
+        "//systems/money/money/catalog:catalog",
+        "//systems/money/shared/money_ledger_shared:money_ledger_shared",
+    ],
+)
+
+c_library(
+    name = "model",
+    srcs = ["tests/ledger_model.c", "tests/ledger_model_rules.c"],
+    headers = ["tests/ledger_model.h"],
+    deps = [
+        "//lib/fmt/eutime:eutime",
+        "//lib/fmt/jutf8:jutf8",
+    ],
+    exported_deps = [":bench"],
+)
+
+c_test(
+    name = "ledger_entry_test",
+    srcs = ["tests/ledger_entry_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "ledger_count_test",
+    srcs = ["tests/ledger_count_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "ledger_amount_test",
+    srcs = ["tests/ledger_amount_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "ledger_capacity_test",
+    srcs = ["tests/ledger_capacity_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "ledger_position_test",
+    srcs = ["tests/ledger_position_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "ledger_voided_line_test",
+    srcs = ["tests/ledger_voided_line_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "ledger_reasons_test",
+    srcs = ["tests/ledger_reasons_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "ledger_live_replay_test",
+    srcs = ["tests/ledger_live_replay_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "ledger_till_test",
+    srcs = ["tests/ledger_till_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "ledger_text_test",
+    srcs = ["tests/ledger_text_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "ledger_answer_test",
+    srcs = ["tests/ledger_answer_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "ledger_module_test",
+    srcs = ["tests/ledger_module_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "ledger_stored_test",
+    srcs = ["tests/ledger_stored_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "ledger_property_test",
+    srcs = ["tests/ledger_property_test.c"],
+    deps = [":model"],
+)
+
+c_fuzz(
+    name = "ledger_fuzz",
+    srcs = ["tests/ledger_fuzz.c"],
+    deps = [":model"],
+)

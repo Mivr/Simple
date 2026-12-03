@@ -16,7 +16,7 @@ bool shifts_refuse(ev_out *out, const shifts_request *request, const shifts_prob
 }
 
 bool shifts_answer(ev_out *out, const shifts_request *request, uint8_t outcome, const shifts_problem *problem) {
-    staff_answered_shifts answered = {.call = *request->call, .person = problem->person, .outcome = outcome,
+    staff_answered_shifts answered = {.call = *request->call, .person = problem->person, .holder = problem->holder, .outcome = outcome,
                                       .reason = problem->reason, .slot = problem->slot,
                                       .position = problem->position != 0 ? problem->position : request->hint};
     unsigned char *tail;
