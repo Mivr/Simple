@@ -2,12 +2,19 @@ load("@gate//rules:c.bzl", "c_library", "c_test")
 
 c_library(
     name = "system",
-    srcs = ["tally_system.c"],
+    srcs = ["tally_system.c", "tally_served.c"],
     headers = ["tally_system.h"],
     deps = [
+        "//lib/mod/call:call",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/declare:declare",
         "//lib/mod/roll:roll",
         "//systems/demo_tally/counts/catalog:catalog",
         "//systems/demo_tally/counts/counter:counter",
+        "//systems/demo_tally/counts/counts_ask:counts_ask",
+        "//systems/demo_tally/counts/counts_members:counts_members",
+        "//systems/demo_tally/counts/counts_view:counts_view",
+        "//systems/demo_tally/foreign:foreign",
     ],
     exported_deps = ["//lib/rt/evdecl:evdecl"],
     visibility = ["PUBLIC"],
@@ -40,3 +47,31 @@ c_test(name = "tally_instances_test", srcs = ["tests/tally_instances_test.c"], d
 c_test(name = "tally_wiring_test", srcs = ["tests/tally_wiring_test.c"], deps = _DEPS)
 
 c_test(name = "tally_plan_test", srcs = ["tests/tally_plan_test.c"], deps = _DEPS)
+
+c_library(
+    name = "served_bench",
+    srcs = ["tests/served_bench.c"],
+    headers = ["tests/served_bench.h"],
+    exported_deps = [
+        ":system",
+        "//lib/rt/evplan:evplan",
+        "//lib/rt/evwire:evwire",
+        "//systems/demo_front/mcp/catalog:catalog",
+        "//systems/demo_tally/foreign:foreign",
+    ],
+)
+
+_SERVED_DEPS = [
+    ":served_bench",
+    ":system",
+    "//lib/mod/call:call",
+    "//lib/mod/declare:declare",
+    "//lib/rt/evplan:evplan",
+    "//systems/demo_tally/counts/catalog:catalog",
+    "//systems/demo_tally/counts/counts_ask:counts_ask",
+    "//systems/demo_tally/foreign:foreign",
+]
+
+c_test(name = "tally_served_test", srcs = ["tests/tally_served_test.c"], deps = _SERVED_DEPS)
+
+c_test(name = "tally_served_plan_test", srcs = ["tests/tally_served_plan_test.c"], deps = _SERVED_DEPS)
