@@ -77,15 +77,13 @@ static void brand_at(d1_parse_brand *brand, const char *outside, const char *nam
     memcpy(brand->url, url, brand->url_bytes);
 }
 
-d1_parse_brands bench_default_brands(void) {
-    d1_parse_brands brands;
-    memset(&brands, 0, sizeof brands);
-    brand_at(&brands.brand[0], fx_brand_one, "Lantern Hall", "https://lantern.example/nights");
-    brand_at(&brands.brand[1], fx_brand_two, "Кафе Пример", "https://cafe.example/program");
-    brands.brand[0].brand = 1;
-    brands.brand[1].brand = 2;
-    brands.count = 2;
-    return brands;
+void bench_default_brands(d1_parse_brands *brands) {
+    memset(brands, 0, sizeof *brands);
+    brand_at(&brands->brand[0], fx_brand_one, "Lantern Hall", "https://lantern.example/nights");
+    brand_at(&brands->brand[1], fx_brand_two, "Кафе Пример", "https://cafe.example/program");
+    brands->brand[0].brand = 1;
+    brands->brand[1].brand = 2;
+    brands->count = 2;
 }
 
 void bench_set_brands(const d1_parse_brands *brands) {
@@ -96,7 +94,7 @@ void bench_set_brands(const d1_parse_brands *brands) {
 bool bench_open(void) {
     static bool opened;
     memset(&bench_initial, 0, sizeof bench_initial);
-    bench_initial.brands = bench_default_brands();
+    bench_default_brands(&bench_initial.brands);
     if (!opened || evtest_kit_spoiled(&kit)) opened = open_kit();
     if (!opened) return false;
     kit.journal_used = 0;

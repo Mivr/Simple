@@ -54,8 +54,8 @@ static d1_parse_next next_at(uint32_t nth) {
 static void t_a_page_over_one_slice_walks_one_slice_per_tick(ctest_t *test) {
     d1_arg_page arg = page_arg(0);
     core_str_t body;
-    d1_parse_next next;
-    outcall_answered answered;
+    static d1_parse_next next;
+    static outcall_answered answered;
     CHECK(test, direct_open());
     body = series_body(D1_PARSE_SERIES_PAGE);
     CHECK(test, direct_go(D1_OP_SERIES, &arg) != 0);

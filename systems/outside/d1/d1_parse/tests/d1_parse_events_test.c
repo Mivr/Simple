@@ -140,7 +140,7 @@ static void t_gaps_continue_across_two_pages_from_the_last_issued_id(ctest_t *te
 }
 
 static void t_a_skipped_row_is_swept_by_the_next_gap(ctest_t *test) {
-    fx_row rows[3];
+    static fx_row rows[3];
     d1_arg_page arg = page_arg(0, D1_PAGE_GAPS_OK);
     d1_done_page done;
     CHECK(test, bench_open());
@@ -156,7 +156,7 @@ static void t_a_skipped_row_is_swept_by_the_next_gap(ctest_t *test) {
 }
 
 static void t_a_row_out_of_order_stops_every_later_gap(ctest_t *test) {
-    fx_row rows[3];
+    static fx_row rows[3];
     d1_arg_page arg = page_arg(0, D1_PAGE_GAPS_OK);
     d1_done_page done;
     CHECK(test, bench_open());
@@ -197,7 +197,7 @@ static void t_a_full_page_whose_last_row_has_a_bad_id_is_a_bad_answer(ctest_t *t
 }
 
 static void t_truncated_json_after_two_rows_keeps_their_puts_and_no_final_gap(ctest_t *test) {
-    fx_row rows[2];
+    static fx_row rows[2];
     d1_arg_page arg = page_arg(0, D1_PAGE_GAPS_OK);
     d1_done_page done;
     CHECK(test, bench_open());

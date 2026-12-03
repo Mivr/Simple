@@ -70,7 +70,7 @@ static void t_no_done_byte_holds_guest_text_from_a_row(ctest_t *test) {
 static void t_no_done_byte_holds_guest_text_from_a_pull(ctest_t *test) {
     const uint16_t operations[2] = {D1_OP_RESV_ALL, D1_OP_RESV_CHANGED};
     uint8_t arg[D1_ARG_BYTES];
-    fx_row rows[2];
+    static fx_row rows[2];
     CHECK(test, bench_open());
     memset(arg, 0, sizeof arg);
     rows[0] = fx_changed_row(fx_quoted(fx_resv_one), "\"2027-01-14T09:07:00.250\"");

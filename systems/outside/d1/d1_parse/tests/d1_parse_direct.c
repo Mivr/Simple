@@ -33,7 +33,7 @@ static unsigned char blob_hash[OUTCALL_HASH_BYTES];
 
 bool direct_open(void) {
     memset(&state, 0, sizeof state);
-    state.brands = bench_default_brands();
+    bench_default_brands(&state.brands);
     next_seq = 1;
     go_seq = 0;
     refuse_at = 0;

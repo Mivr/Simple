@@ -66,7 +66,7 @@ extern const char fx_resv_two[];
 bool bench_open(void);
 evtest_kit *bench_kit(void);
 void bench_set_brands(const d1_parse_brands *brands);
-d1_parse_brands bench_default_brands(void);
+void bench_default_brands(d1_parse_brands *brands);
 const d1_parse_walk *bench_walk(void);
 uint64_t bench_go(uint16_t operation, const void *arg);
 uint64_t bench_last_go(void);
