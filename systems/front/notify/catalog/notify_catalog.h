@@ -12,13 +12,14 @@ enum {
     NOTIFY_RAISE = NOTIFY_SCOPE * EV_SCOPE_KINDS + 0,
     NOTIFY_OPENED = NOTIFY_SCOPE * EV_SCOPE_KINDS + 1,
     NOTIFY_REJECTED = NOTIFY_SCOPE * EV_SCOPE_KINDS + 2,
-    NOTIFY_DONE = NOTIFY_SCOPE * EV_SCOPE_KINDS + 3,
-    NOTIFY_MARK_DONE = NOTIFY_SCOPE * EV_SCOPE_KINDS + 4,
-    NOTIFY_ANSWERED = NOTIFY_SCOPE * EV_SCOPE_KINDS + 5,
-    NOTIFY_IMPORTED_CALL = NOTIFY_SCOPE * EV_SCOPE_KINDS + 6
+    NOTIFY_REFUSED = NOTIFY_SCOPE * EV_SCOPE_KINDS + 3,
+    NOTIFY_DONE = NOTIFY_SCOPE * EV_SCOPE_KINDS + 4,
+    NOTIFY_MARK_DONE = NOTIFY_SCOPE * EV_SCOPE_KINDS + 5,
+    NOTIFY_ANSWERED = NOTIFY_SCOPE * EV_SCOPE_KINDS + 6,
+    NOTIFY_IMPORTED_CALL = NOTIFY_SCOPE * EV_SCOPE_KINDS + 7
 };
 
-enum { NOTIFY_ENTRY_COUNT = 7, NOTIFY_LIBRARY_COUNT = 0, NOTIFY_DONE_RESERVED_BYTES = 6 };
+enum { NOTIFY_ENTRY_COUNT = 8, NOTIFY_LIBRARY_COUNT = 0, NOTIFY_DONE_RESERVED_BYTES = 6 };
 
 enum {
     NOTIFY_CAP = 2048,
@@ -29,6 +30,7 @@ enum {
     NOTIFY_RAISE_BYTES = 32,
     NOTIFY_OPENED_BYTES = 32,
     NOTIFY_REJECTED_BYTES = 24,
+    NOTIFY_REFUSED_BYTES = 8,
     NOTIFY_DONE_BYTES = 16,
     NOTIFY_MARK_DONE_BYTES = 40,
     NOTIFY_ANSWERED_BYTES = 56,
@@ -54,8 +56,7 @@ enum {
 
 enum {
     NOTIFY_REQUEST_MARK_DONE = 1,
-    NOTIFY_REQUEST_PUT_NOTE = 2,
-    NOTIFY_REQUEST_RAISE = 3
+    NOTIFY_REQUEST_PUT_NOTE = 2
 };
 
 enum {
@@ -99,10 +100,17 @@ typedef struct {
 typedef struct {
     uint32_t notification;
     uint16_t kind;
-    uint8_t request;
     uint8_t reason;
+    uint8_t reserved;
     uint8_t subject[NOTIFY_SUBJECT_BYTES];
 } notify_rejected;
+
+typedef struct {
+    uint32_t notification;
+    uint8_t request;
+    uint8_t reason;
+    uint16_t reserved;
+} notify_refused;
 
 typedef struct {
     uint32_t notification;
@@ -150,9 +158,13 @@ _Static_assert(offsetof(notify_opened, amount_cents) == 8, "notify_opened.amount
 _Static_assert(offsetof(notify_opened, subject) == 16, "notify_opened.subject is at 16");
 _Static_assert(sizeof(notify_rejected) == NOTIFY_REJECTED_BYTES, "notify.rejected is 24 bytes");
 _Static_assert(offsetof(notify_rejected, kind) == 4, "notify_rejected.kind is at 4");
-_Static_assert(offsetof(notify_rejected, request) == 6, "notify_rejected.request is at 6");
-_Static_assert(offsetof(notify_rejected, reason) == 7, "notify_rejected.reason is at 7");
+_Static_assert(offsetof(notify_rejected, reason) == 6, "notify_rejected.reason is at 6");
+_Static_assert(offsetof(notify_rejected, reserved) == 7, "notify_rejected.reserved is at 7");
 _Static_assert(offsetof(notify_rejected, subject) == 8, "notify_rejected.subject is at 8");
+_Static_assert(sizeof(notify_refused) == NOTIFY_REFUSED_BYTES, "notify.refused is 8 bytes");
+_Static_assert(offsetof(notify_refused, request) == 4, "notify_refused.request is at 4");
+_Static_assert(offsetof(notify_refused, reason) == 5, "notify_refused.reason is at 5");
+_Static_assert(offsetof(notify_refused, reserved) == 6, "notify_refused.reserved is at 6");
 _Static_assert(sizeof(notify_done) == NOTIFY_DONE_BYTES, "notify.done is 16 bytes");
 _Static_assert(offsetof(notify_done, person) == 4, "notify_done.person is at 4");
 _Static_assert(offsetof(notify_done, note_bytes) == 8, "notify_done.note_bytes is at 8");
@@ -179,6 +191,7 @@ _Static_assert(offsetof(notify_imported_call, tool) == 6, "notify_imported_call.
 extern const ev_entry notify_raise_entry;
 extern const ev_entry notify_opened_entry;
 extern const ev_entry notify_rejected_entry;
+extern const ev_entry notify_refused_entry;
 extern const ev_entry notify_done_entry;
 extern const ev_entry notify_mark_done_entry;
 extern const ev_entry notify_answered_entry;

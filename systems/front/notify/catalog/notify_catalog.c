@@ -25,12 +25,20 @@ static const ev_field notify_opened_fields[] = {
 static const ev_field notify_rejected_fields[] = {
     {.name = "notification", .scalar = EV_U32, .offset = offsetof(notify_rejected, notification), .count = 1},
     {.name = "kind", .scalar = EV_U16, .offset = offsetof(notify_rejected, kind), .count = 1,
-     .bounded = true, .low = 0, .high = NOTIFY_KIND_LAST},
-    {.name = "request", .scalar = EV_U8, .offset = offsetof(notify_rejected, request), .count = 1,
-     .bounded = true, .low = NOTIFY_REQUEST_MARK_DONE, .high = NOTIFY_REQUEST_RAISE},
+     .bounded = true, .low = NOTIFY_KIND_FIRST, .high = NOTIFY_KIND_LAST},
     {.name = "reason", .scalar = EV_U8, .offset = offsetof(notify_rejected, reason), .count = 1,
      .bounded = true, .low = NOTIFY_REJECT_BAD_FIELD, .high = NOTIFY_REJECT_LIST_FULL},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(notify_rejected, reserved), .count = 1},
     {.name = "subject", .scalar = EV_U8, .offset = offsetof(notify_rejected, subject), .count = NOTIFY_SUBJECT_BYTES},
+};
+
+static const ev_field notify_refused_fields[] = {
+    {.name = "notification", .scalar = EV_U32, .offset = offsetof(notify_refused, notification), .count = 1},
+    {.name = "request", .scalar = EV_U8, .offset = offsetof(notify_refused, request), .count = 1,
+     .bounded = true, .low = NOTIFY_REQUEST_MARK_DONE, .high = NOTIFY_REQUEST_PUT_NOTE},
+    {.name = "reason", .scalar = EV_U8, .offset = offsetof(notify_refused, reason), .count = 1,
+     .bounded = true, .low = NOTIFY_REJECT_BAD_FIELD, .high = NOTIFY_REJECT_NOTE_DONE},
+    {.name = "reserved", .scalar = EV_U16, .role = EV_RESERVED, .offset = offsetof(notify_refused, reserved), .count = 1},
 };
 
 static const ev_field notify_done_fields[] = {
@@ -140,9 +148,13 @@ const ev_entry notify_imported_call_entry = {
     .name = "notify.imported_call", .border = EV_INTERNAL, .use = EV_RECORDED_ONLY, .fixed_bytes = sizeof(notify_imported_call),
     .fields = notify_imported_call_fields, .field_count = sizeof notify_imported_call_fields / sizeof notify_imported_call_fields[0]};
 
+const ev_entry notify_refused_entry = {
+    .name = "notify.refused", .border = EV_INTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(notify_refused),
+    .fields = notify_refused_fields, .field_count = sizeof notify_refused_fields / sizeof notify_refused_fields[0]};
+
 static const ev_entry *const notify_entries[] = {
-    &notify_raise_entry, &notify_opened_entry, &notify_rejected_entry, &notify_done_entry,
-    &notify_mark_done_entry, &notify_answered_entry, &notify_imported_call_entry};
+    &notify_raise_entry, &notify_opened_entry, &notify_rejected_entry, &notify_refused_entry,
+    &notify_done_entry, &notify_mark_done_entry, &notify_answered_entry, &notify_imported_call_entry};
 
 const ev_catalog notify_catalog = {
     .name = "front.notify",

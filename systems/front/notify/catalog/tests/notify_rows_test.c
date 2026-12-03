@@ -59,14 +59,26 @@ static void t_opened_rows_equal_the_struct(ctest_t *test) {
 static void t_rejected_rows_equal_the_struct(ctest_t *test) {
     const ev_field want[] = {
         {.name = "notification", .scalar = EV_U32, .offset = 0, .count = 1},
-        {.name = "kind", .scalar = EV_U16, .offset = 4, .count = 1, .bounded = true, .low = 0, .high = 0x1005},
-        {.name = "request", .scalar = EV_U8, .offset = 6, .count = 1, .bounded = true, .low = 1, .high = 3},
-        {.name = "reason", .scalar = EV_U8, .offset = 7, .count = 1, .bounded = true, .low = 1, .high = 9},
+        {.name = "kind", .scalar = EV_U16, .offset = 4, .count = 1, .bounded = true, .low = 0x0601, .high = 0x1005},
+        {.name = "reason", .scalar = EV_U8, .offset = 6, .count = 1, .bounded = true, .low = 1, .high = 9},
+        {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = 7, .count = 1},
         {.name = "subject", .scalar = EV_U8, .offset = 8, .count = 16}};
     check_entry(test, &notify_rejected_entry, "notify.rejected", 24);
     CHECK_EQ_I64(test, notify_rejected_entry.border, EV_EXTERNAL);
     check_rows(test, &notify_rejected_entry, want, 5);
     CHECK_EQ_I64(test, notify_rejected_entry.tail, EV_TAIL_NONE);
+}
+
+static void t_refused_rows_equal_the_struct(ctest_t *test) {
+    const ev_field want[] = {
+        {.name = "notification", .scalar = EV_U32, .offset = 0, .count = 1},
+        {.name = "request", .scalar = EV_U8, .offset = 4, .count = 1, .bounded = true, .low = 1, .high = 2},
+        {.name = "reason", .scalar = EV_U8, .offset = 5, .count = 1, .bounded = true, .low = 1, .high = 8},
+        {.name = "reserved", .scalar = EV_U16, .role = EV_RESERVED, .offset = 6, .count = 1}};
+    check_entry(test, &notify_refused_entry, "notify.refused", 8);
+    CHECK_EQ_I64(test, notify_refused_entry.border, EV_INTERNAL);
+    check_rows(test, &notify_refused_entry, want, 4);
+    CHECK_EQ_I64(test, notify_refused_entry.tail, EV_TAIL_NONE);
 }
 
 static void t_done_rows_equal_the_struct(ctest_t *test) {
@@ -105,6 +117,7 @@ CTEST_SUITE("notify_rows",
             {"raise_rows_equal_the_struct", t_raise_rows_equal_the_struct},
             {"opened_rows_equal_the_struct", t_opened_rows_equal_the_struct},
             {"rejected_rows_equal_the_struct", t_rejected_rows_equal_the_struct},
+            {"refused_rows_equal_the_struct", t_refused_rows_equal_the_struct},
             {"done_rows_equal_the_struct", t_done_rows_equal_the_struct},
             {"imported_call_is_internal_and_recorded_only", t_imported_call_is_internal_and_recorded_only},
             {"raise_and_opened_have_one_layout", t_raise_and_opened_have_one_layout})

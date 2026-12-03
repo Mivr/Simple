@@ -18,9 +18,9 @@ typedef struct {
 
 static const expected_kind expected[] = {
     {NOTIFY_RAISE, 8192, &notify_raise_entry}, {NOTIFY_OPENED, 8193, &notify_opened_entry},
-    {NOTIFY_REJECTED, 8194, &notify_rejected_entry}, {NOTIFY_DONE, 8195, &notify_done_entry},
-    {NOTIFY_MARK_DONE, 8196, &notify_mark_done_entry}, {NOTIFY_ANSWERED, 8197, &notify_answered_entry},
-    {NOTIFY_IMPORTED_CALL, 8198, &notify_imported_call_entry}};
+    {NOTIFY_REJECTED, 8194, &notify_rejected_entry}, {NOTIFY_REFUSED, 8195, &notify_refused_entry},
+    {NOTIFY_DONE, 8196, &notify_done_entry}, {NOTIFY_MARK_DONE, 8197, &notify_mark_done_entry},
+    {NOTIFY_ANSWERED, 8198, &notify_answered_entry}, {NOTIFY_IMPORTED_CALL, 8199, &notify_imported_call_entry}};
 
 enum { EXPECTED_COUNT = sizeof expected / sizeof expected[0] };
 
@@ -76,10 +76,18 @@ static void t_no_two_kinds_collide_and_none_lies_past_the_last(ctest_t *test) {
     CHECK(test, evcat_entry(&notify_catalog, 3 * EV_SCOPE_KINDS) == NULL);
 }
 
+static void t_refused_is_internal_and_rejected_is_external(ctest_t *test) {
+    CHECK_EQ_I64(test, notify_refused_entry.border, EV_INTERNAL);
+    CHECK_EQ_I64(test, notify_rejected_entry.border, EV_EXTERNAL);
+    CHECK_EQ_I64(test, notify_refused_entry.use, EV_CONSUMED);
+    CHECK_EQ_STR(test, notify_refused_entry.name, "notify.refused");
+}
+
 static void t_the_raiser_facing_entries_are_the_external_ones(ctest_t *test) {
     CHECK_EQ_I64(test, notify_raise_entry.border, EV_EXTERNAL);
     CHECK_EQ_I64(test, notify_opened_entry.border, EV_EXTERNAL);
     CHECK_EQ_I64(test, notify_rejected_entry.border, EV_EXTERNAL);
+    CHECK_EQ_I64(test, notify_refused_entry.border, EV_INTERNAL);
     CHECK_EQ_I64(test, notify_done_entry.border, EV_INTERNAL);
     CHECK_EQ_I64(test, notify_mark_done_entry.border, EV_INTERNAL);
     CHECK_EQ_I64(test, notify_answered_entry.border, EV_INTERNAL);
@@ -95,12 +103,12 @@ static void t_lock_names_the_catalog_and_every_entry_once(ctest_t *test) {
     }
 }
 
-static void t_lock_ends_with_the_head_of_seven_hashes(ctest_t *test) {
+static void t_lock_ends_with_the_head_of_eight_hashes(ctest_t *test) {
     uint8_t head[EVCAT_HASH_BYTES];
     CHECK_EQ_U64(test, count_lines("head "), 1);
-    CHECK_EQ_U64(test, count_lines("head 7 6fbc741a91a89f1f507c4406cdf2bd4bf4775c646cb2054f6837ba6654ebb671\n"), 1);
-    CHECK(test, evcat_head(&notify_catalog, 7, head));
-    CHECK(test, !evcat_head(&notify_catalog, 8, head));
+    CHECK_EQ_U64(test, count_lines("head 8 95135acf72392f492577196a38b06f99a6129689bf32afa8bcf2cc886b56db82\n"), 1);
+    CHECK(test, evcat_head(&notify_catalog, 8, head));
+    CHECK(test, !evcat_head(&notify_catalog, 9, head));
 }
 
 CTEST_SUITE("notify_catalog",
@@ -109,6 +117,7 @@ CTEST_SUITE("notify_catalog",
             {"no_library_or_foreign_kind_is_listed", t_no_library_or_foreign_kind_is_listed},
             {"every_kind_has_the_number_the_design_gives", t_every_kind_has_the_number_the_design_gives},
             {"no_two_kinds_collide_and_none_lies_past_the_last", t_no_two_kinds_collide_and_none_lies_past_the_last},
+            {"refused_is_internal_and_rejected_is_external", t_refused_is_internal_and_rejected_is_external},
             {"the_raiser_facing_entries_are_the_external_ones", t_the_raiser_facing_entries_are_the_external_ones},
             {"lock_names_the_catalog_and_every_entry_once", t_lock_names_the_catalog_and_every_entry_once},
-            {"lock_ends_with_the_head_of_seven_hashes", t_lock_ends_with_the_head_of_seven_hashes})
+            {"lock_ends_with_the_head_of_eight_hashes", t_lock_ends_with_the_head_of_eight_hashes})

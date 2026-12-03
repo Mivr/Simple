@@ -17,14 +17,17 @@ is the time. A fixed part with a tail is a multiple of 8 bytes, so `notify.done`
 | 0 | `NOTIFY_RAISE` 8192 | `notify.raise` | external | 32 (`notify_raise`) | title: 32 |
 | 1 | `NOTIFY_OPENED` 8193 | `notify.opened` | external | 32 (`notify_opened`) | title: 32 |
 | 2 | `NOTIFY_REJECTED` 8194 | `notify.rejected` | external | 24 (`notify_rejected`) | none |
-| 3 | `NOTIFY_DONE` 8195 | `notify.done` | internal | 16 (`notify_done`) | note: 160 |
-| 4 | `NOTIFY_MARK_DONE` 8196 | `notify.mark_done` | internal | 40 (`notify_mark_done`) | note: 160 |
-| 5 | `NOTIFY_ANSWERED` 8197 | `notify.answered` | internal | 56 (`notify_answered`) | text: 4,096 |
-| 6 | `NOTIFY_IMPORTED_CALL` 8198 | `notify.imported_call` | internal, recorded only | 8 (`notify_imported_call`) | none |
+| 3 | `NOTIFY_REFUSED` 8195 | `notify.refused` | internal | 8 (`notify_refused`) | none |
+| 4 | `NOTIFY_DONE` 8196 | `notify.done` | internal | 16 (`notify_done`) | note: 160 |
+| 5 | `NOTIFY_MARK_DONE` 8197 | `notify.mark_done` | internal | 40 (`notify_mark_done`) | note: 160 |
+| 6 | `NOTIFY_ANSWERED` 8198 | `notify.answered` | internal | 56 (`notify_answered`) | text: 4,096 |
+| 7 | `NOTIFY_IMPORTED_CALL` 8199 | `notify.imported_call` | internal, recorded only | 8 (`notify_imported_call`) | none |
 
 `notify.raise`, `notify.opened` and `notify.rejected` are the entries the raising systems (Venue, Money and Outside)
 list in their foreign catalogs: the raise goes to Front, the two answers come back (D13, D40). Every raise is answered
-in its step by `opened` or by `rejected`, which carries the pair (kind, subject) the raiser's pending mark names.
+in its step by `opened` or by `rejected`, which carries the pair (kind, subject) the raiser's pending mark names. Ruling
+BC1: `notify.rejected` answers a refused raise only and has no request field; a refused mark-done or put-note is Front's
+own internal `notify.refused`, which no raiser receives, and the caller gets its reply through `notify.answered`.
 
 ## Ranges
 
@@ -34,10 +37,11 @@ in its step by `opened` or by `rejected`, which carries the pair (kind, subject)
 | raise, opened | `title_bytes` | 1..32 |
 | raise, opened | `night` | 0..2,147,483,647 (the old check: not negative) |
 | raise, opened | `amount_cents`, `subject` | any value (a subject all zero is refused by the module, as `notify_raise_ok` did) |
-| rejected | `kind` | 0 (a refused mark-done) or 0x0601..0x1005 |
-| rejected | `request` | 1 mark-done, 2 put-note (old stored rejections only), 3 raise |
-| rejected | `reason` | 1..9: the old codes 1 to 8 (bad field, unknown, notes full, not done, no note, note order, note length, note done) and 9, list full |
-| rejected | `notification`, `subject` | any value (`notification` is 0 for a raise; `kind` and `subject` are 0 for a mark-done) |
+| rejected | `kind` | 0x0601..0x1005 |
+| refused | `request` | 1 mark-done, 2 put-note (old stored refusals only) |
+| rejected | `reason` | 1..9: 1 bad field, 9 list full (the raise answers; the old codes 1 to 8 are shared with `refused`) |
+| rejected | `notification`, `subject` | any value (a raise has no notification: the module sets 0) |
+| refused | `reason` | 1..8: the old codes (bad field, unknown, notes full, not done, no note, note order, note length, note done); `notification` any value |
 | done | `notification` 1..2,048, `person` 1..4,294,967,295, `note_bytes` 0..160 | |
 | mark_done | `notification` 1..2,048, `note_bytes` 0..160 | and the 32-byte `call_request` of host 11.1 |
 | answered | `notification` 0..2,048, `from_day` and `to_day` 0..2,147,483,647 (the old defaults 0 and `INT32_MAX`), `offset` 0..2,048 | |

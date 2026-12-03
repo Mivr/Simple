@@ -26,9 +26,14 @@ static evcat_validity judge_opened(uint16_t kind, uint16_t title, int32_t night)
     return judge(&notify_opened_entry, &opened, sizeof opened, sizeof opened + title);
 }
 
-static evcat_validity judge_rejected(uint16_t kind, uint8_t request, uint8_t reason) {
-    notify_rejected rejected = {.kind = kind, .request = request, .reason = reason};
+static evcat_validity judge_rejected(uint16_t kind, uint8_t reason) {
+    notify_rejected rejected = {.kind = kind, .reason = reason};
     return judge(&notify_rejected_entry, &rejected, sizeof rejected, sizeof rejected);
+}
+
+static evcat_validity judge_refused(uint8_t request, uint8_t reason) {
+    notify_refused refused = {.request = request, .reason = reason};
+    return judge(&notify_refused_entry, &refused, sizeof refused, sizeof refused);
 }
 
 static evcat_validity judge_done(uint32_t notification, uint32_t person, uint16_t note) {
@@ -83,23 +88,44 @@ static void t_opened_checks_what_raise_checks(ctest_t *test) {
     CHECK_EQ_I64(test, judge_opened(0x1005, 3, -1), EVCAT_OUT_OF_RANGE);
 }
 
-static void t_rejected_request_and_reason_ranges(ctest_t *test) {
-    CHECK_EQ_I64(test, judge_rejected(0, 0, 1), EVCAT_OUT_OF_RANGE);
-    CHECK_EQ_I64(test, judge_rejected(0, 1, 1), EVCAT_VALID);
-    CHECK_EQ_I64(test, judge_rejected(0x0C01, 3, 9), EVCAT_VALID);
-    CHECK_EQ_I64(test, judge_rejected(0, 4, 1), EVCAT_OUT_OF_RANGE);
-    CHECK_EQ_I64(test, judge_rejected(0, 1, 0), EVCAT_OUT_OF_RANGE);
-    CHECK_EQ_I64(test, judge_rejected(0, 1, 10), EVCAT_OUT_OF_RANGE);
+static void t_rejected_reason_ranges(ctest_t *test) {
+    CHECK_EQ_I64(test, judge_rejected(0x0C01, 1), EVCAT_VALID);
+    CHECK_EQ_I64(test, judge_rejected(0x0C01, 9), EVCAT_VALID);
+    CHECK_EQ_I64(test, judge_rejected(0x0C01, 0), EVCAT_OUT_OF_RANGE);
+    CHECK_EQ_I64(test, judge_rejected(0x0C01, 10), EVCAT_OUT_OF_RANGE);
 }
 
-static void t_rejected_kind_is_zero_or_a_known_kind_at_most(ctest_t *test) {
-    CHECK_EQ_I64(test, judge_rejected(0x1005, 3, 1), EVCAT_VALID);
-    CHECK_EQ_I64(test, judge_rejected(0x1006, 3, 1), EVCAT_OUT_OF_RANGE);
-    CHECK_EQ_I64(test, judge_rejected(UINT16_MAX, 3, 1), EVCAT_OUT_OF_RANGE);
+static void t_rejected_kind_is_one_of_the_known_range(ctest_t *test) {
+    CHECK_EQ_I64(test, judge_rejected(0x0601, 1), EVCAT_VALID);
+    CHECK_EQ_I64(test, judge_rejected(0x1005, 1), EVCAT_VALID);
+    CHECK_EQ_I64(test, judge_rejected(0, 1), EVCAT_OUT_OF_RANGE);
+    CHECK_EQ_I64(test, judge_rejected(0x1006, 1), EVCAT_OUT_OF_RANGE);
+    CHECK_EQ_I64(test, judge_rejected(UINT16_MAX, 1), EVCAT_OUT_OF_RANGE);
+}
+
+static void t_rejected_reserved_byte_must_be_zero(ctest_t *test) {
+    notify_rejected rejected = {.kind = 0x0C01, .reason = 1, .reserved = 1};
+    CHECK_EQ_I64(test, judge(&notify_rejected_entry, &rejected, sizeof rejected, sizeof rejected), EVCAT_NOT_ZERO);
+}
+
+static void t_refused_request_and_reason_ranges(ctest_t *test) {
+    CHECK_EQ_I64(test, judge_refused(0, 1), EVCAT_OUT_OF_RANGE);
+    CHECK_EQ_I64(test, judge_refused(1, 1), EVCAT_VALID);
+    CHECK_EQ_I64(test, judge_refused(2, 8), EVCAT_VALID);
+    CHECK_EQ_I64(test, judge_refused(3, 1), EVCAT_OUT_OF_RANGE);
+    CHECK_EQ_I64(test, judge_refused(1, 0), EVCAT_OUT_OF_RANGE);
+    CHECK_EQ_I64(test, judge_refused(1, 9), EVCAT_OUT_OF_RANGE);
+}
+
+static void t_refused_notification_takes_any_value(ctest_t *test) {
+    notify_refused refused = {.notification = UINT32_MAX, .request = 1, .reason = 1};
+    CHECK_EQ_I64(test, judge(&notify_refused_entry, &refused, sizeof refused, sizeof refused), EVCAT_VALID);
+    refused.notification = 0;
+    CHECK_EQ_I64(test, judge(&notify_refused_entry, &refused, sizeof refused, sizeof refused), EVCAT_VALID);
 }
 
 static void t_rejected_id_and_subject_take_any_value(ctest_t *test) {
-    notify_rejected rejected = {.notification = UINT32_MAX, .request = 1, .reason = 1};
+    notify_rejected rejected = {.notification = UINT32_MAX, .kind = 0x0C01, .reason = 1};
     memset(rejected.subject, 0xAB, sizeof rejected.subject);
     CHECK_EQ_I64(test, judge(&notify_rejected_entry, &rejected, sizeof rejected, sizeof rejected), EVCAT_VALID);
     rejected.notification = 0;
@@ -131,7 +157,7 @@ static void t_imported_call_takes_any_value(ctest_t *test) {
 }
 
 static void t_a_short_or_long_fixed_part_is_refused(ctest_t *test) {
-    notify_rejected rejected = {.request = 1, .reason = 1};
+    notify_rejected rejected = {.kind = 0x0C01, .reason = 1};
     CHECK_EQ_I64(test, judge(&notify_rejected_entry, &rejected, sizeof rejected, sizeof rejected - 1), EVCAT_SHORT);
     CHECK_EQ_I64(test, judge(&notify_rejected_entry, &rejected, sizeof rejected, sizeof rejected + 1), EVCAT_LONG);
     CHECK_EQ_I64(test, judge(&notify_imported_call_entry, &rejected, sizeof rejected, 0), EVCAT_SHORT);
@@ -144,8 +170,11 @@ CTEST_SUITE("notify_payload",
             {"raise_amount_and_subject_take_any_value", t_raise_amount_and_subject_take_any_value},
             {"raise_tail_must_match_the_title_length", t_raise_tail_must_match_the_title_length},
             {"opened_checks_what_raise_checks", t_opened_checks_what_raise_checks},
-            {"rejected_request_and_reason_ranges", t_rejected_request_and_reason_ranges},
-            {"rejected_kind_is_zero_or_a_known_kind_at_most", t_rejected_kind_is_zero_or_a_known_kind_at_most},
+            {"rejected_reason_ranges", t_rejected_reason_ranges},
+            {"rejected_kind_is_one_of_the_known_range", t_rejected_kind_is_one_of_the_known_range},
+            {"rejected_reserved_byte_must_be_zero", t_rejected_reserved_byte_must_be_zero},
+            {"refused_request_and_reason_ranges", t_refused_request_and_reason_ranges},
+            {"refused_notification_takes_any_value", t_refused_notification_takes_any_value},
             {"rejected_id_and_subject_take_any_value", t_rejected_id_and_subject_take_any_value},
             {"done_id_person_and_note_ranges_at_their_edges", t_done_id_person_and_note_ranges_at_their_edges},
             {"done_reserved_bytes_must_be_zero", t_done_reserved_bytes_must_be_zero},

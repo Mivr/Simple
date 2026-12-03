@@ -9,10 +9,10 @@
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
-enum { BUFFER_BYTES = 4400, OWN_ENTRIES = 7 };
+enum { BUFFER_BYTES = 4400, OWN_ENTRIES = 8 };
 
 static const ev_entry *const entries[OWN_ENTRIES] = {
-    &notify_raise_entry, &notify_opened_entry, &notify_rejected_entry, &notify_done_entry,
+    &notify_raise_entry, &notify_opened_entry, &notify_rejected_entry, &notify_refused_entry, &notify_done_entry,
     &notify_mark_done_entry, &notify_answered_entry, &notify_imported_call_entry};
 
 static unsigned char buffer[BUFFER_BYTES];
@@ -51,8 +51,16 @@ static bool model_rejected(uint32_t length) {
     notify_rejected rejected;
     if (length != sizeof rejected) return false;
     memcpy(&rejected, buffer, sizeof rejected);
-    return rejected.kind <= 0x1005 && rejected.request >= 1 && rejected.request <= 3 && rejected.reason >= 1 &&
-           rejected.reason <= 9;
+    return rejected.kind >= 0x0601 && rejected.kind <= 0x1005 && rejected.reason >= 1 && rejected.reason <= 9 &&
+           rejected.reserved == 0;
+}
+
+static bool model_refused(uint32_t length) {
+    notify_refused refused;
+    if (length != sizeof refused) return false;
+    memcpy(&refused, buffer, sizeof refused);
+    return refused.request >= 1 && refused.request <= 2 && refused.reason >= 1 && refused.reason <= 8 &&
+           refused.reserved == 0;
 }
 
 static bool model_done(uint32_t length) {
@@ -91,7 +99,7 @@ static bool model_imported_call(uint32_t length) {
 
 static bool model(size_t which, uint32_t length) {
     static bool (*const models[OWN_ENTRIES])(uint32_t) = {
-        model_raise, model_opened, model_rejected, model_done, model_mark_done, model_answered, model_imported_call};
+        model_raise, model_opened, model_rejected, model_refused, model_done, model_mark_done, model_answered, model_imported_call};
     return models[which](length);
 }
 
