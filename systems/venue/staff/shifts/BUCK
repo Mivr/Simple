@@ -1,0 +1,116 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "shifts",
+    srcs = glob(["src/*.c"]),
+    headers = ["shifts.h"] + glob(["src/*.h"]),
+    deps = [
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/rt/evcontract:evcontract",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/rt/evdecl:evdecl",
+        "//systems/venue/shared/venue_calendar:venue_calendar",
+        "//systems/venue/staff/catalog:catalog",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "bench",
+    srcs = ["tests/shifts_bench.c", "tests/shifts_direct.c"],
+    headers = ["tests/shifts_bench.h", "tests/shifts_direct.h"],
+    exported_deps = [
+        ":shifts",
+        "//lib/mod/call/catalog:catalog",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/rt/evtest:evtest",
+        "//systems/venue/shared/venue_calendar:venue_calendar",
+        "//systems/venue/staff/catalog:catalog",
+    ],
+)
+
+c_test(
+    name = "shifts_fold_test",
+    srcs = ["tests/shifts_fold_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "shifts_frozen_test",
+    srcs = ["tests/shifts_frozen_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "shifts_select_test",
+    srcs = ["tests/shifts_select_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "shifts_position_test",
+    srcs = ["tests/shifts_position_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "shifts_defaults_test",
+    srcs = ["tests/shifts_defaults_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "shifts_freeze_test",
+    srcs = ["tests/shifts_freeze_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "shifts_cases_test",
+    srcs = ["tests/shifts_cases_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "shifts_capacity_test",
+    srcs = ["tests/shifts_capacity_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "shifts_scope_test",
+    srcs = ["tests/shifts_scope_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "shifts_stored_test",
+    srcs = ["tests/shifts_stored_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "shifts_module_test",
+    srcs = ["tests/shifts_module_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_library(
+    name = "model",
+    srcs = [
+        "tests/shifts_fuzz_check.c",
+        "tests/shifts_fuzz_records.c",
+        "tests/shifts_fuzz_request.c",
+        "tests/shifts_fuzz_tick.c",
+    ],
+    headers = ["tests/shifts_fuzz.h"],
+    exported_deps = [":bench"],
+)
+
+c_fuzz(
+    name = "shifts_fuzz",
+    srcs = ["tests/shifts_fuzz.c"],
+    deps = [":model", "//lib/rt/evtest:evtest"],
+)
