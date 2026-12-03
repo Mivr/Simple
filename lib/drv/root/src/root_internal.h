@@ -38,7 +38,7 @@ enum {
     ROOT_MODE_LOG = 2
 };
 
-enum { ROOT_SLOT_CONSOLE = 0, ROOT_SLOT_BLOBS, ROOT_SLOT_HTTPS, ROOT_SLOT_SOCKET, ROOT_SLOTS };
+enum { ROOT_SLOT_CONSOLE = 0, ROOT_SLOT_BLOBS, ROOT_SLOT_HTTPS, ROOT_SLOT_SOCKET, ROOT_SLOT_DROP, ROOT_SLOTS };
 
 enum { ROOT_PLACE_DATA = 1, ROOT_PLACE_BLOBS, ROOT_PLACE_CREDENTIALS };
 
@@ -131,6 +131,7 @@ typedef struct {
     ports_kfs_t blob_files;
     uint64_t push_mark;
     uint64_t low_said_ms;
+    uint64_t dropped;
     bool low_space;
     bool locked;
     bool listening;
@@ -166,6 +167,7 @@ uint64_t root_push_mark(const evhost_config *hosting);
 
 void root_console_init(root_console *console, const root_world *world);
 drv root_console_driver(root_console *console);
+drv root_drop_driver(uint64_t *dropped);
 https_transport root_counter_transport(root_counter *counter, https_transport inner);
 ports_lock_t root_hold_port(root_hold *hold, ports_lock_t inner);
 int root_drivers_init(root_job *job);

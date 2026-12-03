@@ -9,7 +9,9 @@
 #include "lib/mod/io/catalog/io_catalog.h"
 #include "lib/mod/outcall/catalog/outcall_catalog.h"
 
-enum { LINE_MOST = 64, METHOD_BYTES = 3 };
+enum { LINE_MOST = 64, METHOD_BYTES = 3, FRONT_OUTLETS = 4 };
+
+static bool note_enabled;
 
 fx_state fx_front;
 fx_state fx_initial;
@@ -18,7 +20,8 @@ uint32_t fx_requests;
 static const ev_entry *const desk_entries[] = {
     &clock_tick_entry,  &io_line_entry,       &io_blob_part_entry, &io_blob_close_entry,
     &io_blob_stored_entry, &http_received_entry, &http_refused_entry, &http_closed_entry,
-    &http_send_entry,   &signin_issuer_entry, &outcall_request_entry, &outcall_answered_entry};
+    &http_send_entry,   &signin_issuer_entry, &outcall_request_entry, &outcall_answered_entry,
+    &signin_keys_wanted_entry};
 static const ev_catalog *const desk_libraries[] = {&clock_library, &io_library, &http_library, &signin_library,
                                                    &outcall_library};
 static const ev_catalog desk_catalog = {.name = "front.desk", .scope = 1, .entries = desk_entries,
@@ -55,11 +58,21 @@ static void on_issuer(const ev_view *view, const ev_head *head, const unsigned c
     emit_line(out, "issuer pushed");
 }
 
+static void emit_note(ev_out *out) {
+    signin_keys_wanted fixed;
+    unsigned char *bytes = ev_reserve(out, FX_NOTE, (uint32_t)sizeof fixed);
+    memset(&fixed, 0, sizeof fixed);
+    if (bytes == NULL) return;
+    memcpy(bytes, &fixed, sizeof fixed);
+    ev_commit(out);
+}
+
 static void on_answered(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
     (void)view;
     (void)head;
     (void)payload;
     emit_line(out, "answered");
+    if (note_enabled) emit_note(out);
 }
 
 static void on_received(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
@@ -86,10 +99,11 @@ static void book_fold(void *state, const ev_head *head, const unsigned char *pay
 
 static const ev_emit issuer_emits[] = {{.kind = FX_REQUEST, .most = HTTPS_QUEUE, .entry = &outcall_request_entry},
                                        {.kind = FX_LINE, .most = 1, .entry = &io_line_entry}};
-static const ev_emit answered_emits[] = {{.kind = FX_LINE, .most = 1, .entry = &io_line_entry}};
+static const ev_emit answered_emits[] = {{.kind = FX_LINE, .most = 1, .entry = &io_line_entry},
+                                         {.kind = FX_NOTE, .most = 1, .entry = &signin_keys_wanted_entry}};
 static const ev_emit received_emits[] = {{.kind = FX_SEND, .most = 1, .entry = &http_send_entry}};
 
-static const ev_handler desk_handlers[] = {
+static ev_handler desk_handlers[] = {
     {.kind = FX_ISSUER, .least = sizeof(signin_issuer), .entry = &signin_issuer_entry, .handle = on_issuer,
      .emits = issuer_emits, .emit_count = 2},
     {.kind = FX_ANSWERED, .least = sizeof(outcall_answered), .entry = &outcall_answered_entry, .handle = on_answered,
@@ -135,12 +149,13 @@ static const ev_kind_ref front_inputs[] = {
 
 static const ev_kind_ref front_outlets[] = {
     {.kind = FX_SEND, .entry = &http_send_entry}, {.kind = FX_RECEIVED, .entry = &http_received_entry},
-    {.kind = FX_LINE, .entry = &io_line_entry}, {.kind = FX_REQUEST, .entry = &outcall_request_entry}};
+    {.kind = FX_LINE, .entry = &io_line_entry}, {.kind = FX_REQUEST, .entry = &outcall_request_entry},
+    {.kind = FX_NOTE, .entry = &signin_keys_wanted_entry}};
 
-static const ev_system front_system = {
+static ev_system front_system = {
     .name = "front", .subsystems = front_subsystems, .subsystem_count = 1, .inputs = front_inputs,
     .input_count = sizeof front_inputs / sizeof front_inputs[0], .outlets = front_outlets,
-    .outlet_count = sizeof front_outlets / sizeof front_outlets[0], .step_bytes = FX_STEP_BYTES,
+    .outlet_count = FRONT_OUTLETS, .step_bytes = FX_STEP_BYTES,
     .inbox_bytes = FX_INBOX_BYTES, .inbox_inputs = FX_INBOX_INPUTS};
 
 static const ev_system *const fx_systems[] = {&front_system};
@@ -157,4 +172,10 @@ void fx_set_endpoint(const char *path, bool accepted) {
     endpoint->verbs = 1;
     endpoint->serve = ENDPOINTS_SERVE_MCP;
     endpoint->accepted = accepted ? 1u : 0u;
+}
+
+void fx_note_outlet(bool enabled) {
+    note_enabled = enabled;
+    front_system.outlet_count = enabled ? FRONT_OUTLETS + 1u : FRONT_OUTLETS;
+    desk_handlers[1].emit_count = enabled ? 2 : 1;
 }

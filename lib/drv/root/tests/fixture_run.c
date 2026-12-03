@@ -162,6 +162,7 @@ void fx_reset(void) {
     memset(&fx_front, 0, sizeof fx_front);
     memset(&fx_initial, 0, sizeof fx_initial);
     fx_set_endpoint("/mcp", true);
+    fx_note_outlet(false);
     reset_counters();
     fx_lines_reset();
     default_config();

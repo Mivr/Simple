@@ -84,6 +84,7 @@ c_test(name = "root_check_test", srcs = ["tests/root_check_test.c"], deps = _DEP
 c_test(name = "root_start_test", srcs = ["tests/root_start_test.c"], deps = _DEPS)
 c_test(name = "root_open_test", srcs = ["tests/root_open_test.c"], deps = _DEPS)
 c_test(name = "root_bindings_test", srcs = ["tests/root_bindings_test.c"], deps = _DEPS)
+c_test(name = "root_drop_test", srcs = ["tests/root_drop_test.c"], deps = _DEPS)
 c_test(name = "root_space_test", srcs = ["tests/root_space_test.c"], deps = _DEPS)
 c_test(name = "root_exit_test", srcs = ["tests/root_exit_test.c"], deps = _DEPS)
 c_test(name = "root_args_test", srcs = ["tests/root_args_test.c"], deps = _DEPS)
