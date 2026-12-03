@@ -12,6 +12,7 @@
 #include "lib/mod/signin/fetch/signin_fetch.h"
 #include "lib/mod/signin/signin.h"
 #include "systems/front/mcp/catalog/mcp_catalog.h"
+#include "systems/front/notify/catalog/notify_catalog.h"
 #include "systems/front/system/front_table.h"
 
 enum { FRONT_STEP_BYTES = 2097152, FRONT_INBOX_BYTES = 131072, FRONT_INBOX_INPUTS = 4 };
@@ -54,6 +55,7 @@ static const ev_instance front_instances[FRONT_INSTANCES] = {
 
 static const ev_subsystem front_subsystems[] = {
     {.name = "mcp", .catalog = &mcp_catalog, .instances = front_instances, .instance_count = FRONT_INSTANCES},
+    {.name = "notify", .catalog = &notify_catalog},
 };
 
 static const ev_kind_ref front_inputs[] = {

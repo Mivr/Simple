@@ -18,6 +18,7 @@ c_library(
         "//lib/mod/signin:signin",
         "//lib/mod/signin/fetch:fetch",
         "//systems/front/mcp/catalog:catalog",
+        "//systems/front/notify/catalog:catalog",
     ],
     exported_deps = ["//lib/rt/evdecl:evdecl"],
     visibility = ["PUBLIC"],
@@ -108,7 +109,7 @@ _DEPS = [
     "//systems/front/mcp/catalog:catalog",
 ]
 
-c_test(name = "front_instances_test", srcs = ["tests/front_instances_test.c"], deps = _DEPS + ["//lib/mod/io/catalog:catalog", "//lib/mod/outcall:outcall"])
+c_test(name = "front_instances_test", srcs = ["tests/front_instances_test.c"], deps = _DEPS + ["//lib/mod/io/catalog:catalog", "//lib/mod/outcall:outcall", "//systems/front/notify/catalog:catalog"])
 
 c_test(name = "front_initial_test", srcs = ["tests/front_initial_test.c"], deps = _DEPS + ["//lib/mod/declare:declare"])
 

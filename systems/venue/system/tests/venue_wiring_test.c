@@ -17,7 +17,7 @@ static void t_a_one_system_build_passes_in_bench_mode(ctest_t *test) {
 static void t_the_pair_with_front_builds_in_bench_mode(ctest_t *test) {
     venue_bench_describe(&bench);
     CHECK_EQ_U64(test, venue_bench_build(&bench, &bench.pair, EVWIRE_BENCH), EVPLAN_OK);
-    CHECK_EQ_U64(test, evplan_system_count(&bench.plan), 2);
+    CHECK_EQ_U64(test, evplan_system_count(&bench.plan), 3);
     CHECK_EQ_U64(test, evplan_instance_count(&bench.plan, VENUE_BENCH_VENUE), 13);
 }
 

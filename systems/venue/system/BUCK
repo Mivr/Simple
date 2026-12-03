@@ -32,6 +32,9 @@ c_library(
     headers = ["tests/venue_bench.h"],
     deps = [
         "//systems/front/mcp/catalog:catalog",
+        "//systems/front/notify/catalog:catalog",
+        "//systems/money/books/catalog:catalog",
+        "//systems/money/money/catalog:catalog",
         "//systems/venue/foreign:foreign",
     ],
     exported_deps = [
