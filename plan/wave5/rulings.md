@@ -895,3 +895,11 @@ The runtime designer writes it into 7.4.
 `outcall.queue` of the same subsystem; the border check refused the bench's dependency on `//lib/mod/outcall` and
 `//lib/mod/signin`. `test_may_use` gains `lib/mod`: a test composing real modules proves more than a stand-in of
 them, and product code is unchanged (a module still may not depend on another module). Edited by the lead.
+
+## AN. Found by the implementer of T567 (the listener wait)
+
+**AN1. An empty wait sleeps its timeout on the real seam.** The libc table's `s_wait` refused `n` 0 with
+`EINVAL`, so `plis_wait_some` with nothing to watch failed (`PLIS_NET`) where 4.2 says it sleeps. `poll` with no
+descriptors is a sleep; the check now refuses only a NULL list with a count above 0 or a count past the table. One
+line of `lib/io/posix_listen/src/sys.c`, inside AG2's exception; test
+`wait_some_with_nothing_to_watch_sleeps_the_timeout` on the real seam. Every merged test unchanged.
