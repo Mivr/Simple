@@ -1,0 +1,64 @@
+load("@gate//rules:c.bzl", "c_embed", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "catalog",
+    srcs = ["sync_catalog.c", "sync_table.c"],
+    headers = ["sync_catalog.h"],
+    deps = [
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/declare/catalog:catalog",
+    ],
+    exported_deps = [
+        "//lib/mod/call/catalog:catalog",
+        "//lib/mod/signin/catalog:catalog",
+        "//lib/rt/evdecl:evdecl",
+        "//lib/view/declare:declare",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_embed(name = "sync_lock", src = "sync.lock", symbol = "sync_lock", max_bytes = 65536)
+
+c_test(
+    name = "sync_lock_test",
+    srcs = ["tests/sync_lock_test.c"],
+    deps = [":catalog", ":sync_lock", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "sync_catalog_test",
+    srcs = ["tests/sync_catalog_test.c"],
+    deps = [
+        ":catalog",
+        ":sync_lock",
+        "//lib/mod/call/catalog:catalog",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/declare/catalog:catalog",
+        "//lib/mod/signin/catalog:catalog",
+        "//lib/rt/evcat:evcat",
+    ],
+)
+
+c_test(
+    name = "sync_rows_test",
+    srcs = ["tests/sync_rows_test.c"],
+    deps = [":catalog", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "sync_payload_test",
+    srcs = ["tests/sync_payload_test.c"],
+    deps = [":catalog", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "sync_table_test",
+    srcs = ["tests/sync_table_test.c"],
+    deps = [":catalog", "//tools/parity/golden:rows_sync"],
+)
+
+c_fuzz(
+    name = "sync_values_fuzz",
+    srcs = ["tests/sync_values_fuzz.c"],
+    deps = [":catalog", "//lib/rt/evcat:evcat"],
+)
