@@ -1,5 +1,6 @@
 #include <stdbool.h>
 #include <stdint.h>
+#include <stdio.h>
 #include <string.h>
 
 #include "systems/outside/icash/icash_parse_menu/tests/icash_parse_menu_bench.h"
@@ -90,8 +91,8 @@ bench_parsed bench_items_finish(const icash_arg *arg) {
     return bench_parse(ICASH_OP_ITEMS, arg, doc);
 }
 
-bench_group bench_group_row(const char *id, const char *name, const char *order) {
-    bench_group row = {id, name, "null", "null", "''", "null", order, {"''", "''", "''", "''"}, NULL, NULL};
+bench_group bench_group_row(const char *group_id, const char *name, const char *order) {
+    bench_group row = {group_id, name, "null", "null", "''", "null", order, {"''", "''", "''", "''"}, NULL, NULL};
     return row;
 }
 
@@ -103,7 +104,7 @@ void bench_groups_add(const bench_group *row) {
     separate();
     bench_doc_put("{");
     first = true;
-    field("SaleItemGroupID", row->id);
+    field("SaleItemGroupID", row->group_id);
     field("SaleItemGroupName", row->name);
     field("SaleItemGroupStandID", row->stand);
     field("StandName", row->stand_name);
@@ -127,4 +128,32 @@ void bench_groups_element(const char *element) {
 bench_parsed bench_groups_finish(const icash_arg *arg) {
     bench_doc_put("]}}");
     return bench_parse(ICASH_OP_GROUPS, arg, doc);
+}
+
+static void page_row(uint32_t pos_id, uint32_t groups) {
+    char number[16], ids[96] = "'", names[160] = "'";
+    bench_item row = bench_item_row(number);
+    snprintf(number, sizeof number, "%u", (unsigned)pos_id);
+    for (uint32_t index = 0; index < groups; index++) {
+        char part[24];
+        uint32_t group = (pos_id - 1u) * groups + index + 1u;
+        snprintf(part, sizeof part, "%s%u", index == 0 ? "" : ",", (unsigned)group);
+        strncat(ids, part, sizeof ids - strlen(ids) - 1u);
+        snprintf(part, sizeof part, "%sG%u", index == 0 ? "" : ",", (unsigned)group);
+        strncat(names, part, sizeof names - strlen(names) - 1u);
+    }
+    strncat(ids, "'", sizeof ids - strlen(ids) - 1u);
+    strncat(names, "'", sizeof names - strlen(names) - 1u);
+    row.groups = groups == 0 ? "null" : ids;
+    row.names = groups == 0 ? "null" : names;
+    bench_items_add(&row);
+}
+
+const char *bench_page(uint32_t rows, uint32_t groups) {
+    char total[16];
+    snprintf(total, sizeof total, "%u", (unsigned)rows);
+    bench_items_begin(total);
+    for (uint32_t index = 0; index < rows; index++) page_row(index + 1u, groups);
+    bench_doc_put("]}}");
+    return doc;
 }

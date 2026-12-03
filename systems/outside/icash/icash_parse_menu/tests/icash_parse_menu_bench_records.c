@@ -112,6 +112,17 @@ bool bench_step_outputs(const uint16_t *kinds, uint32_t count) {
     return true;
 }
 
+bool bench_refusal_is(uint32_t call, const char *reason) {
+    icash_refusal_text text, expected;
+    uint32_t position = bench_find(ICASH_REFUSAL_TEXT, 0);
+    memset(&expected, 0, sizeof expected);
+    expected.call = call;
+    strncpy(expected.reason, reason, sizeof expected.reason);
+    if (position == BENCH_NO_INDEX || bench_find(ICASH_REFUSAL_TEXT, 1) != BENCH_NO_INDEX) return false;
+    if (position + 1u != bench_find(ICASH_OUTCALL_RESULT, 0) || !bench_output(ICASH_REFUSAL_TEXT, &text, sizeof text)) return false;
+    return memcmp(&text, &expected, sizeof text) == 0;
+}
+
 pos_put_item bench_put_item(uint32_t pos_id, uint32_t prev_pos_id, int32_t price_cents, const char *inv) {
     pos_put_item put;
     memset(&put, 0, sizeof put);

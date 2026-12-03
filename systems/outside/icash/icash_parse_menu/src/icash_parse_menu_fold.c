@@ -71,11 +71,11 @@ void icash_parse_menu_menu_on_parse_next(icash_parse_menu_menu *state, const ev_
                                          const icash_parse_next *event) {
     icash_parse_menu_walk *walk = &state->walk;
     bool same = walk->open != 0 && walk->go_seq == event->go_seq;
-    uint32_t slices = same && walk->slices < UINT32_MAX ? walk->slices + 1u : 1u;
+    uint32_t slices = same ? walk->slices : 0u;
     (void)head;
     if (!icash_parse_menu_is_list(event->operation)) return;
     open_walk(walk, event);
-    walk->slices = slices;
+    walk->slices = slices < UINT32_MAX ? slices + 1u : UINT32_MAX;
     take(state, event->go_seq);
     name_range(&state->current, event->operation, event->arg);
 }

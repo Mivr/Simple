@@ -11,7 +11,7 @@ enum {
     BENCH_BLOB_BYTES = OUTCALL_ANSWER_MAX,
     BENCH_ANSWER_BYTES = OUTCALL_ANSWERED_BYTES + OUTCALL_ANSWERED_TAIL_MAX,
     MICROS = 1000000,
-    BENCH_BUDGET_MS = 10000
+    BENCH_BUDGET_MS = OUTCALL_BUDGET_MAX_MS
 };
 
 static _Alignas(8) unsigned char bench_area[BENCH_AREA_BYTES];
@@ -172,19 +172,19 @@ icash_arg bench_arg(void) {
 }
 
 uint64_t bench_go(uint16_t operation, const icash_arg *arg) {
-    outcall_go go;
+    outcall_go sent;
     uint64_t seq = evtest_next_seq(&kit.bench);
-    evtest_event event = event_of(ICASH_OUTCALL_GO, &go, sizeof go);
-    memset(&go, 0, sizeof go);
-    go.starts = 1;
-    go.start_by_us = bench_now_s * MICROS;
-    go.deadline_us = go.start_by_us + (int64_t)BENCH_BUDGET_MS * 1000;
-    go.call = BENCH_CALL;
-    go.service = BENCH_SERVICE;
-    go.operation = operation;
-    go.budget_ms = BENCH_BUDGET_MS;
-    go.attempt = 1;
-    memcpy(go.arg, arg, sizeof go.arg);
+    evtest_event event = event_of(ICASH_OUTCALL_GO, &sent, sizeof sent);
+    memset(&sent, 0, sizeof sent);
+    sent.starts = 1;
+    sent.start_by_us = bench_now_s * MICROS;
+    sent.deadline_us = sent.start_by_us + (int64_t)BENCH_BUDGET_MS * 1000;
+    sent.call = BENCH_CALL;
+    sent.service = BENCH_SERVICE;
+    sent.operation = operation;
+    sent.budget_ms = BENCH_BUDGET_MS;
+    sent.attempt = 1;
+    memcpy(sent.arg, arg, sizeof sent.arg);
     return evtest_kit_fold(&kit, &event) == EVTEST_OK ? seq : 0;
 }
 
@@ -303,8 +303,8 @@ bench_parsed bench_parse_body(uint16_t operation, const icash_arg *arg, uint16_t
     uint64_t go_seq;
     outcall_answered answered;
     evtest_rc answer;
-    bench_clear();
     memset(&failed, 0, sizeof failed);
+    if (!bench_reset()) return failed;
     go_seq = bench_go(operation, arg);
     answered = bench_answered(go_seq);
     answered.status = status;

@@ -22,7 +22,8 @@ uint8_t icash_parse_menu_slice(menu_run *run, core_str_t body) {
     run->done.last_id = run->arg.prev_id;
     run->done.total = run->survey.total_ok ? run->survey.total : 0;
     if (run->operation == ICASH_OP_ITEMS) return icash_parse_menu_items(run);
-    return icash_parse_menu_groups(run);
+    if (run->operation == ICASH_OP_GROUPS) return icash_parse_menu_groups(run);
+    return MENU_SLICE_MALFORMED;
 }
 
 bool icash_parse_menu_emit_verdict(ev_out *out, const outcall_result *base, const menu_verdict *verdict, uint32_t call) {

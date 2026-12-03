@@ -18,8 +18,8 @@ enum {
     BENCH_CALL = 3,
     BENCH_SERVICE = 1,
     BENCH_NOW = 1830002400,
-    BENCH_DOC_BYTES = 262144,
-    BENCH_RECORDS_CAP = 1400,
+    BENCH_DOC_BYTES = 1048576,
+    BENCH_RECORDS_CAP = 2000,
     BENCH_RECORD_BYTES = 160,
     BENCH_WALK_TICKS = 20,
     BENCH_NO_INDEX = 0x7FFFFFFF
@@ -58,7 +58,7 @@ typedef struct {
 } bench_item;
 
 typedef struct {
-    const char *id;
+    const char *group_id;
     const char *name;
     const char *stand;
     const char *stand_name;
@@ -106,6 +106,7 @@ uint16_t bench_command_kind(uint32_t index);
 bool bench_command(uint32_t index, uint16_t kind, void *into, uint32_t length);
 bool bench_command_is(uint32_t index, uint16_t kind, const void *payload, uint32_t length);
 bool bench_step_outputs(const uint16_t *kinds, uint32_t count);
+bool bench_refusal_is(uint32_t call, const char *reason);
 
 void bench_doc_begin(void);
 void bench_doc_put(const char *text);
@@ -114,7 +115,8 @@ bench_item bench_item_row(const char *pos_id);
 void bench_items_begin(const char *total);
 void bench_items_add(const bench_item *row);
 bench_parsed bench_items_finish(const icash_arg *arg);
-bench_group bench_group_row(const char *id, const char *name, const char *order);
+const char *bench_page(uint32_t rows, uint32_t groups);
+bench_group bench_group_row(const char *group_id, const char *name, const char *order);
 void bench_groups_begin(const char *total);
 void bench_groups_add(const bench_group *row);
 void bench_groups_element(const char *element);
