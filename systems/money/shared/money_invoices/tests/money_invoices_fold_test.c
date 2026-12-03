@@ -163,7 +163,7 @@ static void t_text_set_replaces_one_text_of_an_invoice(ctest_t *test) {
 
 static void t_kinds_the_module_does_not_fold_change_nothing(ctest_t *test) {
     invoices_rejected other = bench_rejection(1);
-    bench_tail none = {.bytes = {0}, .length = 0};
+    bench_tail none = {.bytes = NULL, .length = 0};
     CHECK(test, bench_open());
     bench_direct_tail(INVOICES_SUBMIT_FILE, &other, sizeof other, &none);
     bench_direct_tail(INVOICES_CALL_ASKED, &other, sizeof other, &none);

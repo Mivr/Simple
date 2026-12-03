@@ -170,7 +170,7 @@ typedef struct {
 } money_invoices_space;
 
 typedef struct {
-    uint32_t *out;
+    uint32_t *ids;
     size_t capacity;
     size_t skip;
     size_t matched;
@@ -222,8 +222,8 @@ uint8_t money_invoices_pay_state(const money_invoices_slice *slice, uint32_t inv
 bool money_invoices_should_notify(const money_invoices_slice *slice, uint32_t invoice, int32_t today,
                                   const money_invoices_link *link);
 size_t money_invoices_waiting(const money_invoices_slice *slice, bool include_unreadable, money_invoices_page *page);
-size_t money_invoices_of_request(const money_invoices_slice *slice, uint32_t request, uint32_t *out, size_t capacity);
-size_t money_invoices_of_ledger_entry(const money_invoices_slice *slice, uint32_t entry, uint32_t *out, size_t capacity);
-bool money_invoices_space_of(const money_invoices_slice *slice, money_invoices_space *out);
+size_t money_invoices_of_request(const money_invoices_slice *slice, uint32_t request, uint32_t *ids, size_t capacity);
+size_t money_invoices_of_ledger_entry(const money_invoices_slice *slice, uint32_t entry, uint32_t *ids, size_t capacity);
+bool money_invoices_space_of(const money_invoices_slice *slice, money_invoices_space *space);
 
 #endif

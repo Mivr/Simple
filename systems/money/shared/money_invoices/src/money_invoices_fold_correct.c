@@ -16,20 +16,40 @@ static bool given(const invoices_corrected *event, uint8_t field) {
     return (event->fields & money_invoices_bit(field)) != 0;
 }
 
-static void correct_number(money_invoices_record *record, const invoices_corrected *event, uint8_t field) {
+static void correct_day(money_invoices_record *record, const invoices_corrected *event, uint8_t field) {
     switch (field) {
     case MONEY_INVOICES_FIELD_ISSUED: record->issued_day = event->issued_day; break;
     case MONEY_INVOICES_FIELD_TAX_EVENT: record->tax_day = event->tax_day; break;
-    case MONEY_INVOICES_FIELD_DUE: record->due_day = event->due_day; break;
+    default: record->due_day = event->due_day; break;
+    }
+}
+
+static void correct_amount(money_invoices_record *record, const invoices_corrected *event, uint8_t field) {
+    switch (field) {
     case MONEY_INVOICES_FIELD_NET: record->net_cents = event->net_cents; break;
     case MONEY_INVOICES_FIELD_VAT: record->vat_cents = event->vat_cents; break;
-    case MONEY_INVOICES_FIELD_GROSS: record->gross_cents = event->gross_cents; break;
+    default: record->gross_cents = event->gross_cents; break;
+    }
+}
+
+static void correct_trait(money_invoices_record *record, const invoices_corrected *event, uint8_t field) {
+    switch (field) {
     case MONEY_INVOICES_FIELD_CURRENCY: record->currency = event->currency; break;
     case MONEY_INVOICES_FIELD_METHOD: record->method = event->method; break;
     case MONEY_INVOICES_FIELD_KIND: record->kind = event->kind; break;
     default:
         record->flags = (uint8_t)((record->flags & ~INVOICES_FLAG_PRINTED_PAID) | (event->flags & INVOICES_FLAG_PRINTED_PAID));
         break;
+    }
+}
+
+static void correct_number(money_invoices_record *record, const invoices_corrected *event, uint8_t field) {
+    if (field <= MONEY_INVOICES_FIELD_DUE) {
+        correct_day(record, event, field);
+    } else if (field <= MONEY_INVOICES_FIELD_GROSS) {
+        correct_amount(record, event, field);
+    } else {
+        correct_trait(record, event, field);
     }
 }
 

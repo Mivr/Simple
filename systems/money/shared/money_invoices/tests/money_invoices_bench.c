@@ -5,10 +5,11 @@
 #include "lib/fmt/eutime/eutime.h"
 #include "systems/money/shared/money_invoices/tests/money_invoices_bench.h"
 
-enum { BENCH_AREA_BYTES = 65536, BENCH_JOURNAL_BYTES = 8388608, BENCH_TAIL_BYTES = 1024, BENCH_FILL_FOUND = 1000 };
+enum { BENCH_AREA_BYTES = 65536, BENCH_JOURNAL_BYTES = 8388608, BENCH_TAIL_BYTES = 1024, BENCH_RING = 32, BENCH_RING_BYTES = 640 };
 
 const char bench_supplier[] = "Example Drinks Ltd";
-const char bench_supplier_cyrillic[] = "Търговска къща Примерен Доставчик за напитки и консумативи-1 ЕООД";
+const char bench_supplier_cyrillic[] =
+    "Търговска къща Примерен Доставчик за напитки и консумативи-1 ЕООД";
 const char bench_number[] = "0000004711";
 const char bench_eik[] = "204123454";
 const char bench_eik_other[] = "175032867";
@@ -22,6 +23,8 @@ const char bench_drive_id[] = "1XmplDriveFileId_abcdefghij-0123456";
 static _Alignas(8) unsigned char bench_area[BENCH_AREA_BYTES];
 static _Alignas(8) unsigned char bench_journal[BENCH_JOURNAL_BYTES];
 static unsigned char bench_buffer[BENCH_TAIL_BYTES];
+static unsigned char bench_ring[BENCH_RING][BENCH_RING_BYTES];
+static uint32_t bench_ring_next;
 enum { BENCH_LOG_FACTS = 128 };
 
 typedef struct {
@@ -182,13 +185,12 @@ evtest_rc bench_step_tail(uint16_t kind, const void *fixed, uint32_t fixed_bytes
     return evtest_kit_step(&kit, &event);
 }
 
-void bench_direct_tail_into(money_invoices_slice *state, uint16_t kind, const void *fixed, uint32_t fixed_bytes,
-                            const bench_tail *tail) {
+void bench_direct_tail_into(money_invoices_slice *state, const bench_fact *fact) {
     const ev_selector *selector = &money_invoices_module.selectors[0];
-    uint32_t length = compose(fixed, fixed_bytes, tail);
-    ev_head head = {.len = length, .kind = kind, .time_us = current_time_us()};
+    uint32_t length = compose(fact->fixed, fact->fixed_bytes, fact->tail);
+    ev_head head = {.len = length, .kind = fact->kind, .time_us = current_time_us()};
     for (uint32_t index = 0; index < selector->fold_count; index++) {
-        if (selector->folds[index].kind == kind && length >= selector->folds[index].least) {
+        if (selector->folds[index].kind == fact->kind && length >= selector->folds[index].least) {
             selector->folds[index].fold(state, &head, bench_buffer);
         }
     }
@@ -196,10 +198,11 @@ void bench_direct_tail_into(money_invoices_slice *state, uint16_t kind, const vo
 
 bench_tail bench_tail_of(const char *first, const char *second, const char *third, const char *fourth) {
     const char *parts[4] = {first, second, third, fourth};
-    bench_tail tail = {.bytes = {0}, .length = 0};
+    unsigned char *where = bench_ring[bench_ring_next++ % BENCH_RING];
+    bench_tail tail = {.bytes = where, .length = 0};
     for (uint32_t index = 0; index < 4; index++) {
         size_t length = parts[index] == NULL ? 0 : strlen(parts[index]);
-        if (length > 0) memcpy(tail.bytes + tail.length, parts[index], length);
+        if (length > 0) memcpy(where + tail.length, parts[index], length);
         tail.length += (uint32_t)length;
     }
     return tail;
@@ -382,7 +385,7 @@ evtest_rc bench_text(uint32_t invoice, uint8_t field, const char *text) {
 
 evtest_rc bench_reject(uint32_t invoice) {
     invoices_rejected rejected = bench_rejection(invoice);
-    bench_tail tail = {.bytes = {0}, .length = 0};
+    bench_tail tail = {.bytes = NULL, .length = 0};
     return bench_fold_tail(INVOICES_REJECTED, &rejected, sizeof rejected, &tail);
 }
 
@@ -401,7 +404,8 @@ uint32_t bench_invoice(uint32_t seed, int32_t issued_day, int32_t due_day) {
 }
 
 void bench_direct_tail(uint16_t kind, const void *fixed, uint32_t fixed_bytes, const bench_tail *tail) {
-    bench_direct_tail_into(&bench_state.invoices, kind, fixed, fixed_bytes, tail);
+    bench_fact fact = {.kind = kind, .fixed = fixed, .fixed_bytes = fixed_bytes, .tail = tail};
+    bench_direct_tail_into(&bench_state.invoices, &fact);
 }
 
 void bench_direct_files(uint32_t count) {
@@ -440,4 +444,19 @@ bool bench_only_counted(uint16_t kind, const void *fixed, uint32_t fixed_bytes, 
     before.n_rejected++;
     bench_direct_tail(kind, fixed, fixed_bytes, tail);
     return memcmp(&before, bench_slice(), sizeof before) == 0;
+}
+
+evtest_rc bench_fold_raw(uint16_t kind, const unsigned char *bytes, uint32_t length, int64_t time_us) {
+    evtest_event event = {.kind = kind, .len = length, .payload = bytes, .time_us = time_us, .stored = true};
+    return evtest_kit_fold(&kit, &event);
+}
+
+void bench_direct_raw_into(money_invoices_slice *state, const bench_raw *raw) {
+    const ev_selector *selector = &money_invoices_module.selectors[0];
+    ev_head head = {.len = raw->length, .kind = raw->kind, .time_us = raw->time_us};
+    for (uint32_t index = 0; index < selector->fold_count; index++) {
+        if (selector->folds[index].kind == raw->kind && raw->length >= selector->folds[index].least) {
+            selector->folds[index].fold(state, &head, raw->bytes);
+        }
+    }
 }

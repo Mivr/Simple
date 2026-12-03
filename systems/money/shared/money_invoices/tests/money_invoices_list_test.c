@@ -10,7 +10,7 @@ enum { LIST_CAP = 16 };
 static uint32_t listed[LIST_CAP];
 
 static void t_waiting_files_page_in_order(ctest_t *test) {
-    money_invoices_page page = {.out = listed, .capacity = LIST_CAP, .skip = 0, .matched = 99};
+    money_invoices_page page = {.ids = listed, .capacity = LIST_CAP, .skip = 0, .matched = 99};
     CHECK(test, bench_open());
     for (uint32_t seed = 1; seed <= 6; seed++) CHECK_EQ_I64(test, bench_add_file(seed, seed), EVTEST_OK);
     CHECK_EQ_I64(test, bench_outcome(2, INVOICES_UNREADABLE, "bad"), EVTEST_OK);
@@ -19,7 +19,7 @@ static void t_waiting_files_page_in_order(ctest_t *test) {
     CHECK_EQ_U64(test, money_invoices_waiting(bench_slice(), false, &page), 3);
     CHECK_EQ_U64(test, page.matched, 3);
     CHECK_EQ_U64(test, listed[0] * 100 + listed[1] * 10 + listed[2], 156);
-    page = (money_invoices_page){.out = listed, .capacity = 2, .skip = 1, .matched = 0};
+    page = (money_invoices_page){.ids = listed, .capacity = 2, .skip = 1, .matched = 0};
     CHECK_EQ_U64(test, money_invoices_waiting(bench_slice(), true, &page), 2);
     CHECK_EQ_U64(test, page.matched, 4);
     CHECK_EQ_U64(test, listed[0] * 10 + listed[1], 25);
@@ -29,15 +29,15 @@ static void t_waiting_files_page_in_order(ctest_t *test) {
 }
 
 static void t_waiting_files_refuse_a_missing_part_or_buffer(ctest_t *test) {
-    money_invoices_page page = {.out = listed, .capacity = 2, .skip = 0, .matched = 5};
+    money_invoices_page page = {.ids = listed, .capacity = 2, .skip = 0, .matched = 5};
     CHECK(test, bench_open());
     CHECK_EQ_I64(test, bench_add_file(1, 1), EVTEST_OK);
     CHECK_EQ_U64(test, money_invoices_waiting(NULL, true, &page), 0);
     CHECK_EQ_U64(test, page.matched, 0);
-    page = (money_invoices_page){.out = NULL, .capacity = 2, .skip = 0, .matched = 5};
+    page = (money_invoices_page){.ids = NULL, .capacity = 2, .skip = 0, .matched = 5};
     CHECK_EQ_U64(test, money_invoices_waiting(bench_slice(), true, &page), 0);
     CHECK_EQ_U64(test, page.matched, 0);
-    page = (money_invoices_page){.out = listed, .capacity = 0, .skip = 0, .matched = 5};
+    page = (money_invoices_page){.ids = listed, .capacity = 0, .skip = 0, .matched = 5};
     CHECK_EQ_U64(test, money_invoices_waiting(bench_slice(), true, &page), 0);
     CHECK_EQ_U64(test, page.matched, 1);
     CHECK_EQ_U64(test, money_invoices_waiting(bench_slice(), true, NULL), 0);

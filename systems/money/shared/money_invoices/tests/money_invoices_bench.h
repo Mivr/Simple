@@ -29,12 +29,24 @@ typedef struct {
     const char *iban;
 } bench_words;
 
-enum { BENCH_TAIL_CAPACITY = 640 };
-
 typedef struct {
-    unsigned char bytes[BENCH_TAIL_CAPACITY];
+    const unsigned char *bytes;
     uint32_t length;
 } bench_tail;
+
+typedef struct {
+    uint16_t kind;
+    const void *fixed;
+    uint32_t fixed_bytes;
+    const bench_tail *tail;
+} bench_fact;
+
+typedef struct {
+    uint16_t kind;
+    uint32_t length;
+    int64_t time_us;
+    const unsigned char *bytes;
+} bench_raw;
 
 extern const char bench_supplier[];
 extern const char bench_supplier_cyrillic[];
@@ -62,13 +74,14 @@ int32_t bench_today(void);
 int32_t bench_found_day(void);
 uint32_t bench_logged(void);
 void bench_replay_into(money_invoices_slice *state);
+evtest_rc bench_fold_raw(uint16_t kind, const unsigned char *bytes, uint32_t length, int64_t time_us);
+void bench_direct_raw_into(money_invoices_slice *state, const bench_raw *raw);
 bool bench_is(core_str_t text, const char *expected);
 uint16_t bench_bit(uint8_t field);
 
 evtest_rc bench_fold_tail(uint16_t kind, const void *fixed, uint32_t fixed_bytes, const bench_tail *tail);
 evtest_rc bench_step_tail(uint16_t kind, const void *fixed, uint32_t fixed_bytes, const bench_tail *tail);
-void bench_direct_tail_into(money_invoices_slice *state, uint16_t kind, const void *fixed, uint32_t fixed_bytes,
-                            const bench_tail *tail);
+void bench_direct_tail_into(money_invoices_slice *state, const bench_fact *fact);
 bool bench_twice_same(uint16_t kind, const void *fixed, uint32_t fixed_bytes, const bench_tail *tail);
 bench_tail bench_tail_of(const char *first, const char *second, const char *third, const char *fourth);
 

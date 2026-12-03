@@ -100,3 +100,16 @@ c_test(
     srcs = ["tests/money_invoices_stored_test.c"],
     deps = [":bench"],
 )
+
+c_library(
+    name = "model",
+    srcs = ["tests/money_invoices_model.c"],
+    headers = ["tests/money_invoices_model.h"],
+    exported_deps = [":bench"],
+)
+
+c_fuzz(
+    name = "money_invoices_fuzz",
+    srcs = ["tests/money_invoices_fuzz.c"],
+    deps = [":model"],
+)

@@ -39,17 +39,20 @@ static bool refusals(void) {
            bench_mark(9, "ghost") == EVTEST_OK;
 }
 
-static bool mixed_history(void) {
+static bool files_and_readings(void) {
     bench_words words = bench_words_all();
     bench_words other = bench_words_all();
     other.eik = bench_eik_other;
     other.number = "INV-2026-0042";
-    if (!bench_open()) return false;
-    memset(&replayed, 0, sizeof replayed);
     return add_file_at(1, 20) && add_file_at(2, 21) && add_file_at(3, 22) && add_file_at(4, 23) &&
            read_invoice(1, &words) && read_invoice(2, &other) && read_invoice(3, &words) &&
-           bench_outcome(4, INVOICES_SKIPPED, "a payroll list") == EVTEST_OK && correct_and_mark() && payments() &&
-           refusals();
+           bench_outcome(4, INVOICES_SKIPPED, "a payroll list") == EVTEST_OK;
+}
+
+static bool mixed_history(void) {
+    if (!bench_open()) return false;
+    memset(&replayed, 0, sizeof replayed);
+    return files_and_readings() && correct_and_mark() && payments() && refusals();
 }
 
 static void t_replaying_every_fact_rebuilds_the_slice(ctest_t *test) {

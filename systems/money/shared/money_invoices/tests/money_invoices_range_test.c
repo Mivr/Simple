@@ -137,7 +137,7 @@ static void t_a_text_set_with_no_slot_or_a_bad_length_or_owner_is_only_counted(c
     made.text_bytes = 2;
     CHECK(test, bench_only_counted(INVOICES_TEXT_SET, &made, sizeof made, &one));
     made.text_bytes = 0;
-    CHECK(test, bench_only_counted(INVOICES_TEXT_SET, &made, sizeof made, &(bench_tail){.bytes = {0}, .length = 0}));
+    CHECK(test, bench_only_counted(INVOICES_TEXT_SET, &made, sizeof made, &(bench_tail){.bytes = NULL, .length = 0}));
     made = bench_text_set(2, INVOICES_FIELD_NUMBER, "x");
     CHECK(test, bench_only_counted(INVOICES_TEXT_SET, &made, sizeof made, &one));
     made = bench_text_set(0, INVOICES_FIELD_NUMBER, "x");
