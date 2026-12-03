@@ -54,15 +54,18 @@ forget give `{NULL, 0}`.
 
 ## Walking every secret held for a host
 
-`secrets_for_host_at` lets the HTTPS driver, its one caller, apply the shared-run rule of ruling X2 (`plan/wave5/host.md`
-4.3, "Shared runs"): for each plain field of an answer with capture rules it calls `secrets_for_host_at(store, host, p)`
-for `p` from 0 until the view is empty, with the request's host, and `cred_text_shares(text, secret)` of
-`lib/fmt/cred` for each value. It visits exactly the values `secrets_for_host` and `secrets_taken` would give for that
-host, each once, as the same views into the store: a configured value is found through `secrets_for_host` itself, a
-taken one by the slot test of `secrets_taken`. The bound: a file holds 48 keys and a secret sent to a host needs its own
-host line, so at most 24 configured secrets name one host; with the 8 slots that is at most 32 positions for a host
-(test `a_host_holds_at_most_32_secrets`). Each call scans the index from the start (at most 48 entries, each one
-lookup), so a whole walk costs at most 33 such scans; the driver's run search dominates by far.
+`secrets_for_host_at` lets the HTTPS driver, its one caller, apply the shared-run rule of rulings X2 and AB1 to AB3
+(`plan/wave5/host.md` 4.3, "Echo check"): before each exchange it calls `secrets_for_host_at(store, host, p)` for `p`
+from 0 until the view is empty, with the request's host, and indexes every value it holds for that host with
+`cred_index_add` of `lib/fmt/cred`, beside the secret forms its fills marked; it seals the index, searches every byte
+it would store with `cred_index_finds`, and wipes the index before its turn ends. It visits exactly the values
+`secrets_for_host` and `secrets_taken` would give for that host, each once, as the same views into the store: a
+configured value is found through `secrets_for_host` itself, a taken one by the slot test of `secrets_taken`. The
+driver builds the index before the exchange and takes nothing before the search, so no view outlives a
+`secrets_take`. The bound: a file holds 48 keys and a secret sent to a host needs its own host line, so at most 24
+configured secrets name one host; with the 8 slots that is at most 32 positions for a host (test
+`a_host_holds_at_most_32_secrets`). Each call scans the index from the start (at most 48 entries, each one lookup), so
+a whole walk costs at most 33 such scans; building and searching the driver's index dominates by far.
 
 ## The host rule
 

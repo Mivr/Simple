@@ -241,8 +241,8 @@ uint32_t fx_blob_files(void) {
 }
 
 static bool naive_holds(const unsigned char *area, size_t len, core_str_t secret) {
-    for (size_t at = 0; secret.len > 0 && at + secret.len <= len; at++) {
-        if (memcmp(area + at, secret.ptr, secret.len) == 0) return true;
+    for (size_t offset = 0; secret.len > 0 && offset + secret.len <= len; offset++) {
+        if (memcmp(area + offset, secret.ptr, secret.len) == 0) return true;
     }
     return false;
 }
@@ -280,12 +280,104 @@ static bool runs_find(uint64_t word) {
 bool fx_holds_run(const unsigned char *area, size_t len, core_str_t secret) {
     if (secret.len < CRED_ECHO_MIN) return naive_holds(area, len, secret);
     runs_build(secret);
-    for (size_t at = 0; at + CRED_ECHO_MIN <= len; at++) {
-        if (runs_find(word_at(area + at))) return true;
+    for (size_t offset = 0; offset + CRED_ECHO_MIN <= len; offset++) {
+        if (runs_find(word_at(area + offset))) return true;
     }
     return false;
 }
 
 bool fx_logged(core_str_t secret) {
     return fx_holds_run(event_storage, sizeof event_storage, secret) || fx_holds_run(blob_storage, sizeof blob_storage, secret);
+}
+
+typedef struct {
+    evhost host;
+    simfs_t event_files;
+    simfs_t blob_files;
+    simclock_t clock;
+    simrng_t rng;
+    rawfile_guard guard;
+    bool lock_taken;
+    uint64_t delivery_seq;
+    size_t event_bytes;
+    size_t blob_bytes;
+    size_t memory_bytes;
+    uint32_t window_next;
+} host_saved;
+
+static host_saved saved;
+static host_room saved_room;
+static fx_book saved_books[FX_SUBSYSTEMS];
+static secrets saved_secrets;
+static unsigned char saved_store[offsetof(blobs, listing)];
+static _Alignas(16) unsigned char saved_events[EVENT_STORAGE_BYTES];
+static _Alignas(16) unsigned char saved_blobs[BLOB_STORAGE_BYTES];
+
+static size_t used_storage(simfs_t *files, uint32_t count, uint64_t cap) {
+    ports_kfs_t port = simfs_port(files);
+    uint64_t free_bytes = cap;
+    (void)port.ops->free_bytes(port.ctx, &free_bytes);
+    return simfs_storage_bytes(count, 0) + (size_t)(cap - free_bytes);
+}
+
+void fx_save(void) {
+    evhost_config hosting = host_config();
+    saved.host = fx_host;
+    saved.event_files = fx_event_fs;
+    saved.blob_files = fx_blob_fs;
+    saved.clock = fx_clock;
+    saved.rng = rng;
+    saved.guard = guard;
+    saved.lock_taken = lock_taken;
+    saved.delivery_seq = delivery_seq;
+    saved.window_next = windows.next;
+    saved.event_bytes = used_storage(&fx_event_fs, EVENT_FILES, EVENT_DATA_BYTES);
+    saved.blob_bytes = used_storage(&fx_blob_fs, BLOB_FILES, BLOB_DATA_BYTES);
+    saved.memory_bytes = evhost_memory_bytes(&hosting);
+    memcpy(&saved_room, &room, offsetof(host_room, memory));
+    memcpy(saved_room.memory, room.memory, saved.memory_bytes);
+    memcpy(saved_room.scratch, room.scratch, sizeof room.scratch);
+    memcpy(saved_books, fx_books, sizeof fx_books);
+    memcpy(&saved_secrets, &fx_secrets, sizeof fx_secrets);
+    memcpy(saved_store, &fx_store, sizeof saved_store);
+    memcpy(saved_events, event_storage, saved.event_bytes);
+    memcpy(saved_blobs, blob_storage, saved.blob_bytes);
+}
+
+static void restore_driver(void) {
+    for (uint16_t index = 0; index < fx_driver.count && index < HTTPS_QUEUE; index++) {
+        memset(&fx_driver.queue[(fx_driver.first + index) % HTTPS_QUEUE], 0, sizeof fx_driver.queue[0]);
+    }
+    memset(fx_driver.held, 0, fx_driver.inlet.held_len <= sizeof fx_driver.held ? fx_driver.inlet.held_len : 0u);
+    fx_driver.inlet.holding = false;
+    fx_driver.inlet.held_len = 0;
+    fx_driver.first = 0;
+    fx_driver.count = 0;
+}
+
+void fx_restore(void) {
+    fx_host = saved.host;
+    fx_event_fs = saved.event_files;
+    fx_blob_fs = saved.blob_files;
+    fx_clock = saved.clock;
+    rng = saved.rng;
+    guard = saved.guard;
+    lock_taken = saved.lock_taken;
+    delivery_seq = saved.delivery_seq;
+    windows.next = saved.window_next;
+    memcpy(&room, &saved_room, offsetof(host_room, memory));
+    memcpy(room.memory, saved_room.memory, saved.memory_bytes);
+    memcpy(room.scratch, saved_room.scratch, sizeof room.scratch);
+    memcpy(fx_books, saved_books, sizeof fx_books);
+    memcpy(&fx_secrets, &saved_secrets, sizeof fx_secrets);
+    memcpy(&fx_store, saved_store, sizeof saved_store);
+    memcpy(event_storage, saved_events, saved.event_bytes);
+    memcpy(blob_storage, saved_blobs, saved.blob_bytes);
+    restore_driver();
+}
+
+bool fx_stored_holds(core_str_t secret) {
+    size_t events = used_storage(&fx_event_fs, EVENT_FILES, EVENT_DATA_BYTES);
+    size_t blob_bytes = used_storage(&fx_blob_fs, BLOB_FILES, BLOB_DATA_BYTES);
+    return fx_holds_run(event_storage, events, secret) || fx_holds_run(blob_storage, blob_bytes, secret);
 }

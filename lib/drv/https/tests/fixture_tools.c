@@ -75,8 +75,10 @@ bool fx_driver_holds(core_str_t secret) {
 }
 
 static bool zero_bytes(const unsigned char *bytes, size_t len) {
-    for (size_t index = 0; index < len; index++) {
-        if (bytes[index] != 0) return false;
+    static const unsigned char zeros[4096];
+    for (size_t done = 0; done < len; done += sizeof zeros) {
+        size_t chunk = len - done < sizeof zeros ? len - done : sizeof zeros;
+        if (memcmp(bytes + done, zeros, chunk) != 0) return false;
     }
     return true;
 }

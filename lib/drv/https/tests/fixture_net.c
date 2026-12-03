@@ -77,15 +77,15 @@ fx_script fx_ok(uint16_t status, const char *body) {
     return fx_bytes(status, (const unsigned char *)body, strlen(body));
 }
 
-static uint32_t put_part(unsigned char *into, uint32_t at, core_str_t part) {
-    if (part.len > 0) memcpy(into + at, part.ptr, part.len);
-    return at + (uint32_t)part.len;
+static uint32_t put_part(unsigned char *into, uint32_t offset, core_str_t part) {
+    if (part.len > 0) memcpy(into + offset, part.ptr, part.len);
+    return offset + (uint32_t)part.len;
 }
 
 uint32_t fx_request(const fx_call *call, unsigned char *into) {
     outcall_request fixed = {.go_seq = call->go_seq, .budget_ms = call->budget_ms, .answer_max = call->answer_max,
                              .to_blob = call->to_blob, .starts = fx_starts()};
-    uint32_t at = OUTCALL_REQUEST_BYTES;
+    uint32_t offset = OUTCALL_REQUEST_BYTES;
     fixed.method_bytes = (uint16_t)call->method.len;
     fixed.host_bytes = (uint16_t)call->host.len;
     fixed.path_bytes = (uint16_t)call->path.len;
@@ -94,13 +94,13 @@ uint32_t fx_request(const fx_call *call, unsigned char *into) {
     fixed.capture_bytes = (uint16_t)call->capture.len;
     fixed.body_bytes = (uint32_t)call->body.len;
     memcpy(into, &fixed, sizeof fixed);
-    at = put_part(into, at, call->method);
-    at = put_part(into, at, call->host);
-    at = put_part(into, at, call->path);
-    at = put_part(into, at, call->type);
-    at = put_part(into, at, call->auth);
-    at = put_part(into, at, call->capture);
-    return put_part(into, at, call->body);
+    offset = put_part(into, offset, call->method);
+    offset = put_part(into, offset, call->host);
+    offset = put_part(into, offset, call->path);
+    offset = put_part(into, offset, call->type);
+    offset = put_part(into, offset, call->auth);
+    offset = put_part(into, offset, call->capture);
+    return put_part(into, offset, call->body);
 }
 
 bool fx_take(uint16_t kind, const fx_call *call, bool again) {

@@ -131,6 +131,10 @@ static void t_a_take_that_finds_the_store_full_counts_nothing(ctest_t *test) {
     CHECK_EQ_STR(test, lines, "https: alpha.example: a captured value could not be kept (full); captured is 0\n");
 }
 
+static bool nowhere_but_the_store(const char *value) {
+    return !fx_logged(fx_text(value)) && !fx_driver_holds(fx_text(value));
+}
+
 static void t_a_view_is_not_used_after_a_take(ctest_t *test) {
     fx_call call;
     fx_script script = fx_ok(200, "{\"access_token\":\"fresh-token-456789\",\"expires_in\":3600,\"status\":\"1\"}");
@@ -148,8 +152,8 @@ static void t_a_view_is_not_used_after_a_take(ctest_t *test) {
     call.capture = (core_str_t){NULL, 0};
     CHECK(test, fx_serve(&call, &script));
     CHECK(test, core_str_eq(fx_wire.authorization, fx_text("fresh-token-456789")));
-    CHECK(test, !fx_logged(fx_text("stale-token-123456")) && !fx_logged(fx_text("fresh-token-456789")));
-    CHECK(test, !fx_driver_holds(fx_text("stale-token-123456")) && !fx_driver_holds(fx_text("fresh-token-456789")));
+    CHECK(test, nowhere_but_the_store("stale-token-123456"));
+    CHECK(test, nowhere_but_the_store("fresh-token-456789"));
 }
 
 CTEST_SUITE("https_capture",

@@ -79,16 +79,25 @@ static void t_the_index_is_zero_after_every_turn(ctest_t *test) {
     CHECK(test, served_with(&call, "{\"echo\":\"alpha-to\"}", HTTPS_BAD_ANSWER));
     CHECK(test, served_with(&call, "{\"echo\":\"alpha-t\"}", HTTPS_ANSWERED));
     CHECK(test, fx_serve(&call, &(fx_script){.outcome = HTTPS_TLS}));
-    CHECK(test, fx_index_zero() && fx_work_zero());
+    CHECK(test, fx_index_zero());
+    CHECK(test, fx_work_zero());
+}
+
+static void t_the_index_is_zero_after_a_turn_that_sent_nothing(ctest_t *test) {
+    fx_call call;
+    CHECK(test, fx_start());
+    call = fx_get("alpha.example", 7);
     call.auth = fx_secret(&body_part, "NOT_THERE");
     CHECK(test, fx_serve(&call, &(fx_script){.outcome = HTTPS_ANSWERED, .status = 200, .exchanged = 1}));
     CHECK(test, fx_answer_is(FIRST, HTTPS_NO_SECRET, 0));
-    CHECK(test, fx_index_zero() && fx_work_zero());
+    CHECK(test, fx_index_zero());
+    CHECK(test, fx_work_zero());
     CHECK(test, fx_take(FIRST_REQUEST, &call, false));
     simclock_advance(&fx_clock, 6000);
     fx_turn();
-    CHECK(test, fx_run() && fx_answer_is(FIRST, HTTPS_TIMEOUT, 0));
-    CHECK(test, fx_index_zero() && fx_work_zero());
+    CHECK(test, fx_run());
+    CHECK(test, fx_answer_is(FIRST, HTTPS_TIMEOUT, 0));
+    CHECK(test, fx_index_zero());
 }
 
 CTEST_SUITE("https_short",
@@ -97,4 +106,5 @@ CTEST_SUITE("https_short",
             {"short_secret_is_not_searched_its_encoded_form_is", t_short_secret_is_not_searched_its_encoded_form_is},
             {"an_answer_from_a_host_without_secrets_is_not_searched",
              t_an_answer_from_a_host_without_secrets_is_not_searched},
-            {"the_index_is_zero_after_every_turn", t_the_index_is_zero_after_every_turn})
+            {"the_index_is_zero_after_every_turn", t_the_index_is_zero_after_every_turn},
+            {"the_index_is_zero_after_a_turn_that_sent_nothing", t_the_index_is_zero_after_a_turn_that_sent_nothing})

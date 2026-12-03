@@ -152,5 +152,8 @@ bool fx_driver_holds(core_str_t secret);
 bool fx_index_zero(void);
 bool fx_work_zero(void);
 uint32_t fx_blob_files(void);
+void fx_save(void);
+void fx_restore(void);
+bool fx_stored_holds(core_str_t secret);
 
 #endif

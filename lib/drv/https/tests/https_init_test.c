@@ -14,34 +14,30 @@ static bool refused(const https_config *config) {
     return spare.inlet.host == NULL && spare.count == 0;
 }
 
+static https_config config_without(uint32_t part) {
+    https_config config = fx_config();
+    if (part == 0) config.host = NULL;
+    if (part == 1) config.secrets = NULL;
+    if (part == 2) config.blobs = NULL;
+    if (part == 3) config.transport.exchange = NULL;
+    if (part == 4) config.mono.ops = NULL;
+    if (part == 5) config.wall.ops = NULL;
+    if (part == 6) config.kinds = NULL;
+    return config;
+}
+
 static void t_a_config_missing_a_part_is_refused(ctest_t *test) {
     https_config config;
     CHECK(test, fx_start());
     CHECK(test, !https_init(NULL, &(https_config){0}));
     CHECK(test, refused(NULL));
-    config = fx_config();
-    config.host = NULL;
-    CHECK(test, refused(&config));
-    config = fx_config();
-    config.secrets = NULL;
-    CHECK(test, refused(&config));
-    config = fx_config();
-    config.blobs = NULL;
-    CHECK(test, refused(&config));
-    config = fx_config();
-    config.transport.exchange = NULL;
-    CHECK(test, refused(&config));
-    config = fx_config();
-    config.mono.ops = NULL;
-    CHECK(test, refused(&config));
-    config = fx_config();
-    config.wall.ops = NULL;
-    CHECK(test, refused(&config));
-    config = fx_config();
-    config.kinds = NULL;
-    CHECK(test, refused(&config));
+    for (uint32_t part = 0; part < 7; part++) {
+        config = config_without(part);
+        CHECK(test, refused(&config));
+    }
     config = fx_config();
     CHECK(test, https_init(&spare, &config));
+    CHECK_EQ_U64(test, sizeof(https), 3002360);
 }
 
 static void t_kinds_rows_are_checked(ctest_t *test) {

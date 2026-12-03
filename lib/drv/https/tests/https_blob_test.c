@@ -21,14 +21,19 @@ static bool served_from(uint16_t kind, const fx_call *call, const fx_script *scr
     return fx_run();
 }
 
-static bool blob_holds(uint8_t subsystem, size_t len) {
+static bool stored_matches(uint8_t subsystem, size_t len) {
     const outcall_answered *fixed = fx_answer(subsystem);
     const io_blob_stored *stored = &fx_books[subsystem].last_stored;
+    if (stored->outcome != IO_STORED_OK || stored->source != IO_SOURCE_DRIVER || stored->bytes != len) return false;
+    return stored->stream == fixed->go_seq && memcmp(stored->hash, fixed->blob_hash, IO_HASH_BYTES) == 0;
+}
+
+static bool blob_holds(uint8_t subsystem, size_t len) {
+    const outcall_answered *fixed = fx_answer(subsystem);
     uint32_t bytes = 0;
     const unsigned char *window;
     if (fixed->in_blob != 1 || fixed->body_bytes != 0 || fx_books[subsystem].last.len != OUTCALL_ANSWERED_BYTES) return false;
-    if (stored->outcome != IO_STORED_OK || stored->source != IO_SOURCE_DRIVER || stored->bytes != len) return false;
-    if (stored->stream != fixed->go_seq || memcmp(stored->hash, fixed->blob_hash, IO_HASH_BYTES) != 0) return false;
+    if (!stored_matches(subsystem, len)) return false;
     window = blobs_window(&fx_store, fixed->blob_hash, &bytes);
     return window != NULL && bytes == len && memcmp(window, large, len) == 0;
 }
