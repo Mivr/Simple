@@ -1439,3 +1439,15 @@ The lead's reading:
   accepts {its view's system, `MCP_SCOPE`} and drops everything else. **For T634b:** list is tool 0 and mark is tool
   1 (the golden order) in Front's table; the full `mcp` → `notify_ask` → `alerts` chain is tested by T634b's system
   tests (the single-subsystem kit cannot host this module; its tests build a two-subsystem plan with `evplan_build`).
+
+## Notes from T612a
+
+- T612a (659e533): Venue's `shifts` module, 11 result files and 93 tests per mode. Sent back once: the fuzz took
+  16 m 55 s and its model reused `shifts_view`, so mutation M7 (the since boundary `<` to `<=`) survived.
+- Rework: three requests or ticks in four go straight to the handler (`direct_run`); the kit is opened once per
+  process and reset between runs (`bench_reset`); the roster is checked only after a change. `-seed=1 -runs=200000`
+  now takes 8 m 49 s (an earlier run of the same design took 11 m, so the margin depends on machine load).
+- The model's view is plain C of its own, from the old behaviour. The setup puts a series set exactly at an event's
+  start and stamps many commits and ticks at the base time, so M7 now fails the fuzz. M1 to M5 and M7 fail the fuzz
+  and a directed test; M8 and M9 (line-count guard, row cap) fail a directed test only; M6 (freeze cap) is
+  equivalent. Direct-path checks read the emitted records, not the folded state.
