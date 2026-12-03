@@ -129,4 +129,12 @@ entry counts, POS cash, receipt counts, sources, the taken-in mark) before it de
 
 | Guard | Mutant | Killed by |
 |---|---|---|
-| (filled in by the task's report) | | |
+| `ask_cash_rules.c` kind against the 7 kinds | `>=` to `>` | `ask_cash_stored_test`; fuzz (UBSan, run 34,872) |
+| `ask_cash_entry.c` copied counterparty cut to 32 bytes | `> 32` to `> 800` | `ask_cash_stored_test`; fuzz (run 49,740) |
+| `ask_cash_till.c` POS cash at most 20000.00 | `<=` to `<` | `ask_cash_till_test`; fuzz (run 32,463) |
+| `ask_cash_on.c` tool below the table size | `<` to `<=` | `ask_cash_call_test`; fuzz (run 27,613) |
+| `ask_cash_on.c` tail exactly `args_bytes` | `!=` to `>` | `ask_cash_call_test`; fuzz (run 5,089) |
+| `ask_cash_args.c` write night not after the current one | bound dropped | `ask_cash_args_test`, `_call_test`, `_stored_test`; fuzz (run 5,580) |
+
+Each mutant was built and run with `toolchains//:linux_san` and the fuzz `-seed=1 -runs=200000`; the clean fuzz ends
+200,000 runs in 38 seconds.
