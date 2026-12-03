@@ -40,6 +40,12 @@ c_test(
 )
 
 c_test(
+    name = "people_caller_test",
+    srcs = ["tests/people_caller_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
     name = "people_remove_test",
     srcs = ["tests/people_remove_test.c"],
     deps = [":bench", "//lib/rt/evtest:evtest"],
@@ -48,5 +54,11 @@ c_test(
 c_test(
     name = "people_update_test",
     srcs = ["tests/people_update_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "people_values_test",
+    srcs = ["tests/people_values_test.c"],
     deps = [":bench", "//lib/rt/evtest:evtest"],
 )
