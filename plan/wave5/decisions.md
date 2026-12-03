@@ -1746,3 +1746,18 @@ The lead's reading:
   refusal text is `ask_money`'s).
 - **For T650b:** the view reads `money.sales_shared` (819,232 bytes), `money.venue` and `money.forecast` on every
   answer, `BAD_ARGUMENTS` included; count it in the step budget (AW4).
+
+## Notes from T671c
+
+- T671c (05d5a24): `outside.status`, about 330 code lines, 6 result files, 61 tests (one per entry, eight entries,
+  and `starts_empty_after_rt_started`); fuzz a few seconds (it found a `d1.ended` with an unknown operation and an
+  APPLIED/FAILED verdict not flagged as a bad answer, fixed); eight guard mutations each fail a directed test and the
+  fuzz. No header was given: the header, state and the selectors `outside_status_adapter_of` and
+  `outside_status_line_of` are the agent's; the success/failure rules for `ended` records are in the README.
+  `rt.started` empties the status but keeps an open call (D14).
+- **Differences from the old status (for T675b and the Outside parity cases T678, to accept or close):** d1's
+  `skipped` accumulates across pages (the old status showed the last completed pull per stream; exact equality needs
+  the pull total in the catalog); a viva `SALES` `TOO_LARGE` that the old code absorbed by halving the window is a
+  failure here; an iCash re-login turned UNAUTHORIZED past its limit is not visible; a receipt skipped after three
+  failed fetches is not counted. Each needs a sync module's own state, which a fold-only module cannot read; the
+  sync tasks (T672a, T673a, T674a) may carry them in their `<sub>.ended` if the status must match.
