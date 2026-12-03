@@ -29,8 +29,8 @@ static bool admitted_as(uint32_t person, const char *email) {
 
 static void t_an_email_not_well_formed_is_refused(ctest_t *test) {
     static const char *const bad[] = {"", "plain.example.test", "a@b@example.test", "@example.test", "someone@", "@",
-                                      "some one@example.test", "some\x7F" "one@example.test", "tab\tone@example.test",
-                                      "caf\xC3\xA9@example.test", "\x20@example.test", "a@\x7F"};
+                                      "some one@example.test", "some\177one@example.test", "tab\tone@example.test",
+                                      "caf\303\251@example.test", "\040@example.test", "a@\177"};
     CHECK(test, members_bench_open());
     for (uint32_t index = 0; index < sizeof bad / sizeof bad[0]; index++) CHECK(test, refused_as_bad(bad[index]));
     CHECK(test, refused_as_bad(make_email(LONGEST + 1, 10)));
