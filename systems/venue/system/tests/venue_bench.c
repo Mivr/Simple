@@ -1,0 +1,46 @@
+#include <string.h>
+
+#include "systems/front/mcp/catalog/mcp_catalog.h"
+#include "systems/venue/foreign/venue_foreign.h"
+#include "systems/venue/system/tests/venue_bench.h"
+#include "systems/venue/system/venue_system.h"
+
+static void describe_routes(venue_bench *bench) {
+    bench->routes[0] = (ev_route){.from = VENUE_BENCH_FRONT, .from_kind = MCP_CALL_REQUEST_1,
+                                  .into = VENUE_BENCH_VENUE, .into_kind = VENUE_FOREIGN_CALL_REQUEST_1,
+                                  .entry = &call_request_1_entry};
+    bench->routes[1] = (ev_route){.from = VENUE_BENCH_FRONT, .from_kind = MCP_ENDPOINTS_VERDICT,
+                                  .into = VENUE_BENCH_VENUE, .into_kind = VENUE_FOREIGN_ENDPOINTS_VERDICT,
+                                  .entry = &endpoints_verdict_entry};
+}
+
+void venue_bench_describe(venue_bench *bench) {
+    memset(bench, 0, sizeof *bench);
+    bench->front_subsystem = (ev_subsystem){.name = "mcp", .catalog = &mcp_catalog};
+    bench->front = (ev_system){.name = "front", .subsystems = &bench->front_subsystem, .subsystem_count = 1,
+                               .step_bytes = 1024};
+    describe_routes(bench);
+    bench->systems[0] = &venue_system;
+    bench->systems[1] = &bench->front;
+    bench->alone = (ev_application){.name = "alone", .systems = bench->systems, .system_count = 1};
+    bench->pair = (ev_application){.name = "pair", .systems = bench->systems, .system_count = 2,
+                                   .routes = bench->routes, .route_count = VENUE_BENCH_ROUTES};
+}
+
+evplan_rc venue_bench_build(venue_bench *bench, const ev_application *application, evwire_mode mode) {
+    evplan_args args = {.application = application, .mode = mode,
+                        .tables = {.kinds = bench->kinds, .kind_cap = VENUE_BENCH_KINDS, .refs = bench->refs,
+                                   .ref_cap = VENUE_BENCH_REFS, .instances = bench->instances,
+                                   .instance_cap = VENUE_BENCH_INSTANCES}};
+    return evplan_build(&bench->plan, &args, &bench->report);
+}
+
+const evplan_instance *venue_bench_find(const venue_bench *bench, uint16_t subsystem, const char *module) {
+    uint16_t count = evplan_instance_count(&bench->plan, VENUE_BENCH_VENUE);
+    for (uint16_t number = 0; number < count; number++) {
+        const evplan_instance *instance = evplan_instance_at(&bench->plan, VENUE_BENCH_VENUE, number);
+        if (instance == NULL || instance->subsystem != subsystem) continue;
+        if (strcmp(instance->module->name, module) == 0) return instance;
+    }
+    return NULL;
+}
