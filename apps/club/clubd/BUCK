@@ -1,0 +1,47 @@
+load("@gate//rules:c.bzl", "c_binary", "c_library", "c_test")
+
+c_library(
+    name = "root",
+    srcs = ["clubd_root.c"],
+    headers = ["clubd_root.h"],
+    deps = [
+        "//apps/club/app:app",
+        "//systems/front/mcp/catalog:catalog",
+    ],
+    exported_deps = ["//lib/drv/root:root"],
+    visibility = ["PUBLIC"],
+)
+
+c_binary(
+    name = "clubd",
+    srcs = ["main.c"],
+    deps = [":root"],
+)
+
+c_library(
+    name = "kit",
+    srcs = ["tests/kit.c"],
+    headers = ["tests/kit.h"],
+    deps = ["//lib/base/core:core"],
+    exported_deps = [
+        ":root",
+        "//lib/rt/evreplay:evreplay",
+        "//lib/sim/hostsim:hostsim",
+    ],
+)
+
+c_test(name = "usage_test", srcs = ["tests/usage_test.c"], deps = [":kit"])
+
+c_test(name = "accepted_test", srcs = ["tests/accepted_test.c"], deps = [":kit"])
+
+c_test(name = "credentials_test", srcs = ["tests/credentials_test.c"], deps = [":kit"])
+
+c_test(name = "access_test", srcs = ["tests/access_test.c"], deps = [":kit"])
+
+c_test(name = "start_test", srcs = ["tests/start_test.c"], deps = [":kit"])
+
+c_test(name = "exit_test", srcs = ["tests/exit_test.c"], deps = [":kit"])
+
+c_test(name = "people_test", srcs = ["tests/people_test.c"], deps = [":kit"])
+
+c_test(name = "main_test", srcs = ["tests/main_test.c"], deps = [":root"])

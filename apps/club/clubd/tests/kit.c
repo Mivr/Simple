@@ -1,0 +1,116 @@
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+#include <string.h>
+
+#include "apps/club/clubd/tests/kit.h"
+#include "lib/base/core/buf.h"
+
+enum { BODY_BYTES = 1024 };
+
+hostsim kit_sim;
+
+const char kit_usage[] = "usage: clubd serve --dir D --port P [--origin O]... [--credentials PATH]";
+
+static char tool_body[BODY_BYTES];
+
+bool kit_ready(const char *credentials) {
+    hostsim_config given = {.root = &clubd_root_config, .credentials = credentials};
+    return hostsim_init(&kit_sim, &given);
+}
+
+bool kit_quiet(void) {
+    return hostsim_quiesce(&kit_sim) == HOSTSIM_RUNNING;
+}
+
+bool kit_serving(void) {
+    return kit_ready(NULL) && hostsim_serve_keys(&kit_sim) == 1 && hostsim_start(&kit_sim) == HOSTSIM_RUNNING && kit_quiet();
+}
+
+bool kit_stopped(void) {
+    return hostsim_stop(&kit_sim) == ROOT_EXIT_OK;
+}
+
+static bool after_listening(void *context) {
+    const hostsim *sim = context;
+    return sim->memory.listening;
+}
+
+int kit_run(char *const *words, uint32_t count) {
+    static char *given[KIT_WORDS_MAX];
+    root_words list = {.count = (int)count, .words = given};
+    if (count > KIT_WORDS_MAX) return -1;
+    memcpy(given, words, count * sizeof given[0]);
+    memset(&kit_sim.memory, 0, sizeof kit_sim.memory);
+    kit_sim.world.stopping = after_listening;
+    return root_run(&kit_sim.world, &kit_sim.memory, &clubd_root_config, &list);
+}
+
+int kit_run_serve(char *const *options, uint32_t count) {
+    static char *given[KIT_WORDS_MAX];
+    static char program[] = "clubd";
+    static char serve[] = "serve";
+    if (count + 2u > KIT_WORDS_MAX) return -1;
+    given[0] = program;
+    given[1] = serve;
+    memcpy(given + 2, options, count * sizeof given[0]);
+    return kit_run(given, count + 2u);
+}
+
+uint32_t kit_said(const char *text) {
+    return hostsim_said(&kit_sim, text);
+}
+
+bool kit_said_error(const char *text) {
+    for (uint32_t index = 0; index < hostsim_line_count(&kit_sim); index++) {
+        const hostsim_line *line = hostsim_line_at(&kit_sim, index);
+        if (line->error && strstr(line->text, text) != NULL) return true;
+    }
+    return false;
+}
+
+bool kit_data_put(const char *name, const char *text) {
+    ports_kfs_t files = hostsim_files(&kit_sim, HOSTSIM_PLACE_DATA);
+    core_str_t file = core_str_from_cstr(name);
+    return files.ops->replace(files.ctx, file, text, strlen(text), 0600) == PORTS_KFS_OK;
+}
+
+bool kit_data_has(const char *name) {
+    ports_kfs_t files = hostsim_files(&kit_sim, HOSTSIM_PLACE_DATA);
+    size_t size = 0;
+    char byte[1];
+    ports_kfs_err_t result = files.ops->read_all(files.ctx, core_str_from_cstr(name), byte, sizeof byte, &size);
+    return result == PORTS_KFS_OK || result == PORTS_KFS_E_TOO_BIG;
+}
+
+uint32_t kit_tool(uint64_t at_ms, const char *tool, const char *arguments) {
+    hostsim_request request = {.token = hostsim_token("caller01")};
+    core_buf_t text;
+    memset(tool_body, 0, sizeof tool_body);
+    if (!core_buf_init(&text, tool_body, sizeof tool_body - 1u)) return 0;
+    core_buf_put_str(&text, core_str_from_cstr("{\"jsonrpc\":\"2.0\",\"id\":7,\"method\":\"tools/call\",\"params\":"));
+    core_buf_put_str(&text, core_str_from_cstr("{\"name\":\""));
+    core_buf_put_str(&text, core_str_from_cstr(tool));
+    core_buf_put_str(&text, core_str_from_cstr("\",\"arguments\":{"));
+    core_buf_put_str(&text, core_str_from_cstr(arguments));
+    core_buf_put_str(&text, core_str_from_cstr("}}}"));
+    if (core_buf_overflow(&text)) return 0;
+    request.body = core_buf_str(&text);
+    return hostsim_post(&kit_sim, at_ms, &request);
+}
+
+bool kit_answer_has(uint32_t client, const char *text) {
+    core_str_t answer = hostsim_body_of(&kit_sim, client);
+    return answer.len > 0 && core_str_find(answer, core_str_from_cstr(text)) != CORE_NPOS;
+}
+
+uint16_t kit_status_of(uint32_t client) {
+    core_str_t answer = hostsim_answer_of(&kit_sim, client);
+    uint16_t status = 0;
+    if (answer.len < 12 || !core_str_starts_with(answer, core_str_from_cstr("HTTP/1.1 "))) return 0;
+    for (size_t index = 9; index < 12; index++) {
+        if (answer.ptr[index] < '0' || answer.ptr[index] > '9') return 0;
+        status = (uint16_t)(status * 10u + (uint16_t)(answer.ptr[index] - '0'));
+    }
+    return status;
+}
