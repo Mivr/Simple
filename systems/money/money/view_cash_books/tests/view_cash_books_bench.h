@@ -50,6 +50,8 @@ typedef struct {
     int64_t at_utc;
     const char *counterparty;
     const char *note;
+    uint16_t counterparty_bytes;
+    uint16_t note_bytes;
 } books_entry;
 
 typedef struct {

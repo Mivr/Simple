@@ -20,12 +20,24 @@ static uint32_t text_length(const char *text) {
     return text == NULL ? 0 : (uint32_t)strlen(text);
 }
 
+static uint16_t entry_text_bytes(const char *text, uint16_t given) {
+    return given != 0 ? given : (uint16_t)text_length(text);
+}
+
 static uint32_t put_texts(uint32_t used, const char *first, const char *second) {
     uint32_t first_bytes = text_length(first);
     uint32_t second_bytes = text_length(second);
     if (first_bytes > 0) memcpy(fact + used, first, first_bytes);
     if (second_bytes > 0) memcpy(fact + used + first_bytes, second, second_bytes);
     return used + first_bytes + second_bytes;
+}
+
+static uint32_t put_entry_texts(uint32_t used, const books_entry *given) {
+    uint32_t first = entry_text_bytes(given->counterparty, given->counterparty_bytes);
+    uint32_t second = entry_text_bytes(given->note, given->note_bytes);
+    if (first > 0) memcpy(fact + used, given->counterparty, first);
+    if (second > 0) memcpy(fact + used + first, given->note, second);
+    return used + first + second;
 }
 
 books_entry books_entry_typed(const char *date, uint8_t direction, uint8_t kind, uint8_t category) {
@@ -56,12 +68,12 @@ uint32_t books_add(const books_entry *given) {
         .entry = before + 1u, .night = entry_night(given), .amount_cents = given->amount_cents,
         .recorded_by = given->person != 0 ? given->person : BOOKS_ANA, .import_key = given->import_key,
         .replaces = given->replaces, .direction = given->direction, .kind = given->kind, .category = given->category,
-        .till = given->till, .counterparty_bytes = (uint16_t)text_length(given->counterparty),
-        .note_bytes = (uint16_t)text_length(given->note), .flags = given->flags, .text_missing = given->text_missing};
+        .till = given->till, .counterparty_bytes = entry_text_bytes(given->counterparty, given->counterparty_bytes),
+        .note_bytes = entry_text_bytes(given->note, given->note_bytes), .flags = given->flags, .text_missing = given->text_missing};
     memset(fact, 0, sizeof fact);
     memcpy(fact, &fixed, sizeof fixed);
     fact_utc = entry_utc(given);
-    deliver(&money_ledger_shared_module, ledger, MONEY_LEDGER_ENTRY_ADDED, put_texts(sizeof fixed, given->counterparty, given->note));
+    deliver(&money_ledger_shared_module, ledger, MONEY_LEDGER_ENTRY_ADDED, put_entry_texts(sizeof fixed, given));
     return ledger->n_entries > before ? ledger->n_entries : 0;
 }
 
