@@ -6,6 +6,7 @@ c_library(
     headers = ["signin_fetch.h"] + glob(["src/*.h"]),
     deps = [
         "//lib/base/core:core",
+        "//lib/fmt/cred:cred",
         "//lib/rt/evcontract:evcontract",
     ],
     exported_deps = [
@@ -36,7 +37,7 @@ c_library(
     ],
 )
 
-c_test(name = "signin_fetch_flow_test", srcs = ["tests/signin_fetch_flow_test.c"], deps = [":bench"])
+c_test(name = "signin_fetch_flow_test", srcs = ["tests/signin_fetch_flow_test.c"], deps = [":bench", "//lib/fmt/cred:cred"])
 
 c_test(name = "signin_fetch_pace_test", srcs = ["tests/signin_fetch_pace_test.c"], deps = [":bench"])
 

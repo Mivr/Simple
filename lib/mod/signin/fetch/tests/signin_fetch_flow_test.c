@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "ctest/ctest.h"
+#include "lib/fmt/cred/cred.h"
 #include "lib/mod/signin/fetch/tests/signin_fetch_bench.h"
 #include "lib/mod/signin/fetch/tests/signin_fetch_doc.h"
 
@@ -63,7 +64,7 @@ static void t_a_good_document_fills_the_key_store(ctest_t *test) {
 }
 
 static void t_the_request_is_a_get_of_the_certs_path(ctest_t *test) {
-    static const char tail[] = "GETkeys.team.example/cdn-cgi/access/certs";
+    static const char tail[] = "GETkeys.team.example\x01\x00\x15\x00/cdn-cgi/access/certs";
     const outcall_request *request = &book()->last_request;
     CHECK(test, signin_fetch_bench_begin());
     CHECK_EQ_U64(test, book()->requests, 1);
@@ -73,12 +74,51 @@ static void t_the_request_is_a_get_of_the_certs_path(ctest_t *test) {
     CHECK_EQ_U64(test, request->answer_max, 65536);
     CHECK_EQ_U64(test, request->method_bytes, 3);
     CHECK_EQ_U64(test, request->host_bytes, strlen(signin_fetch_bench_host));
-    CHECK_EQ_U64(test, request->path_bytes, 21);
+    CHECK_EQ_U64(test, request->path_bytes, 25);
     CHECK_EQ_U64(test, request->type_bytes + request->auth_bytes + request->capture_bytes + request->body_bytes, 0);
     CHECK_EQ_U64(test, request->to_blob, 0);
     CHECK_EQ_I64(test, request->start_by_us, signin_fetch_bench_now() + 5 * (int64_t)SIGNIN_FETCH_BENCH_SECOND);
     CHECK_EQ_I64(test, request->deadline_us, request->start_by_us + 10 * (int64_t)SIGNIN_FETCH_BENCH_SECOND);
     CHECK_EQ_MEM(test, book()->request_tail, book()->request_tail_bytes, tail, sizeof tail - 1u);
+}
+
+static core_str_t path_after_host(void) {
+    uint32_t skip = 3u + (uint32_t)strlen(signin_fetch_bench_host);
+    return (core_str_t){book()->request_tail + skip, book()->request_tail_bytes - skip};
+}
+
+static core_str_t no_secret(const void *context, core_str_t name, bool taken) {
+    (void)context;
+    (void)name;
+    (void)taken;
+    return (core_str_t){"", 0};
+}
+
+static void t_the_path_is_one_literal_template(ctest_t *test) {
+    core_str_t path;
+    cred_segment header;
+    CHECK(test, signin_fetch_bench_begin());
+    path = path_after_host();
+    CHECK_EQ_U64(test, path.len, sizeof header + 21u);
+    memcpy(&header, path.ptr, sizeof header);
+    CHECK_EQ_U64(test, header.kind, CRED_LITERAL);
+    CHECK_EQ_U64(test, header.operands, 0);
+    CHECK_EQ_U64(test, header.bytes, 21);
+    CHECK_EQ_MEM(test, path.ptr + sizeof header, 21, "/cdn-cgi/access/certs", 21);
+    CHECK_EQ_I64(test, cred_check(path), CRED_OK);
+}
+
+static void t_the_filled_path_is_the_keys_path(ctest_t *test) {
+    char room[64];
+    core_buf_t out;
+    cred_source source = {.lookup = no_secret, .context = NULL};
+    cred_filled filled;
+    CHECK(test, signin_fetch_bench_begin());
+    CHECK(test, core_buf_init(&out, room, sizeof room));
+    memset(&filled, 0, sizeof filled);
+    filled.out = &out;
+    CHECK_EQ_I64(test, cred_fill(path_after_host(), &source, &filled), CRED_OK);
+    CHECK_EQ_MEM(test, core_buf_str(&out).ptr, core_buf_len(&out), "/cdn-cgi/access/certs", 21);
 }
 
 static void t_the_want_names_the_key_service(ctest_t *test) {
@@ -118,5 +158,7 @@ static void t_no_time_in_any_payload(ctest_t *test) {
 CTEST_SUITE("signin_fetch_flow", {"starts_a_fetch_after_every_start", t_starts_a_fetch_after_every_start},
             {"a_good_document_fills_the_key_store", t_a_good_document_fills_the_key_store},
             {"the_request_is_a_get_of_the_certs_path", t_the_request_is_a_get_of_the_certs_path},
+            {"the_path_is_one_literal_template", t_the_path_is_one_literal_template},
+            {"the_filled_path_is_the_keys_path", t_the_filled_path_is_the_keys_path},
             {"the_want_names_the_key_service", t_the_want_names_the_key_service},
             {"no_time_in_any_payload", t_no_time_in_any_payload})
