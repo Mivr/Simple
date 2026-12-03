@@ -22,11 +22,11 @@ static ports_kfs_err_t move_file(void *context, core_str_t source, core_str_t ta
     return result == PORTS_KFS_OK ? files.ops->remove(files.ctx, source) : result;
 }
 
-static void config_of(parity_new_runner *runner, ports_kfs_t old_files, core_str_t old_name, convert_config *config) {
+static void config_of(parity_new_runner *runner, convert_config *config) {
     memset(config, 0, sizeof *config);
     config->application = club_host.application;
-    config->old_files = old_files;
-    config->old_name = old_name;
+    config->old_files = runner->files;
+    config->old_name = new_seed_name();
     config->files = runner->files;
     config->name = parity_new_file_name();
     config->mover = (convert_mover){move_file, runner};
@@ -39,15 +39,12 @@ static void config_of(parity_new_runner *runner, ports_kfs_t old_files, core_str
     config->memory_bytes = convert_memory_bytes(config);
 }
 
-parity_new_rc parity_new_seed(parity_new_runner *runner, ports_kfs_t old_files, core_str_t old_name) {
+static parity_new_rc convert_filtered(parity_new_runner *runner) {
     convert_config config;
     convert_mapping mapping;
-    if (runner == NULL || runner->files.ops == NULL || old_files.ops == NULL) {
-        return PARITY_NEW_E_ARG;
-    }
     venue_convert_reset(&runner->seeder.venue);
     mapping = venue_convert_mapping(&runner->seeder.venue);
-    config_of(runner, old_files, old_name, &config);
+    config_of(runner, &config);
     simrng_seed(&runner->seeder.random, SEED_RANDOM);
     config.random = simrng_port(&runner->seeder.random);
     config.mappings = &mapping;
@@ -55,7 +52,22 @@ parity_new_rc parity_new_seed(parity_new_runner *runner, ports_kfs_t old_files, 
     if (config.memory_bytes == 0 || config.memory_bytes > sizeof runner->seeder.memory) {
         return PARITY_NEW_E_SEED;
     }
-    memset(&runner->seeder.report, 0, sizeof runner->seeder.report);
     return convert_run(&runner->seeder.frame, &config, &runner->seeder.report) == CONVERT_OK ? PARITY_NEW_OK
                                                                                             : PARITY_NEW_E_SEED;
+}
+
+parity_new_rc parity_new_seed(parity_new_runner *runner, ports_kfs_t old_files, core_str_t old_name) {
+    ports_kfs_t files;
+    parity_new_rc result;
+    if (runner == NULL || runner->files.ops == NULL || old_files.ops == NULL) {
+        return PARITY_NEW_E_ARG;
+    }
+    files = runner->files;
+    memset(&runner->seeder.report, 0, sizeof runner->seeder.report);
+    if (!new_filter_seed(runner, old_files, old_name)) {
+        (void)files.ops->remove(files.ctx, new_seed_name());
+        return PARITY_NEW_E_SEED;
+    }
+    result = convert_filtered(runner);
+    return files.ops->remove(files.ctx, new_seed_name()) == PORTS_KFS_OK ? result : PARITY_NEW_E_SEED;
 }

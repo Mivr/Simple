@@ -46,7 +46,57 @@ static void t_a_damaged_seed_is_refused(ctest_t *test) {
     CHECK_EQ_I64(test, parity_new_seed(newkit_runner(), (ports_kfs_t){NULL, NULL}, newkit_old_name()), PARITY_NEW_E_ARG);
 }
 
+static void write_seed_with_notices(void) {
+    uint32_t corr;
+    seedlog_start();
+    seedlog_notify();
+    seedlog_text(OLD_PEOPLE_ADDED, 1, "Seed One");
+    seedlog_text(OLD_PEOPLE_EMAIL_SET, 1, "caller01@example.org");
+    seedlog_notify();
+    corr = seedlog_called(1, 1755000000);
+    seedlog_text_in(OLD_PEOPLE_ADDED, corr, 2, "Seed Two");
+    seedlog_text_in(OLD_PEOPLE_EMAIL_SET, corr, 2, "two@example.org");
+}
+
+static void t_drops_the_old_notify_record_before_converting(ctest_t *test) {
+    write_seed_with_notices();
+    CHECK(test, newkit_fresh_files());
+    newkit_prepare();
+    CHECK_EQ_I64(test, parity_new_seed(newkit_runner(), newkit_old_files(), newkit_old_name()), PARITY_NEW_OK);
+    CHECK_EQ_U64(test, newkit_runner()->seeder.dropped, 2);
+    CHECK_EQ_U64(test, newkit_runner()->seeder.report.old_records, 5);
+    CHECK_EQ_I64(test, newkit_run_again(seeded_case), PARITY_NEW_OK);
+    CHECK_EQ_STR(test, newkit_line(1), "1 0 Active people: 2.\\nperson 1: Seed One; email caller01@example.org; active\\n"
+                                       "person 2: Seed Two; email two@example.org; active\\n");
+}
+
+static void t_another_unmapped_kind_still_stops(ctest_t *test) {
+    write_seed_with_notices();
+    seedlog_record(SEEDLOG_NOTIFY_NEXT, 0, "x", 1);
+    CHECK(test, newkit_fresh_files());
+    newkit_prepare();
+    CHECK_EQ_I64(test, parity_new_seed(newkit_runner(), newkit_old_files(), newkit_old_name()), PARITY_NEW_E_SEED);
+    CHECK_EQ_I64(test, newkit_runner()->seeder.report.result, CONVERT_UNMAPPED);
+    CHECK_EQ_U64(test, newkit_runner()->seeder.report.old_type, SEEDLOG_NOTIFY_NEXT);
+    CHECK_EQ_U64(test, newkit_runner()->seeder.dropped, 2);
+    CHECK_EQ_U64(test, newkit_file_bytes(), 0);
+}
+
+static void t_a_damaged_record_after_a_notice_still_stops(ctest_t *test) {
+    write_seed_with_notices();
+    seedlog_damage(2);
+    CHECK(test, newkit_fresh_files());
+    newkit_prepare();
+    CHECK_EQ_I64(test, parity_new_seed(newkit_runner(), newkit_old_files(), newkit_old_name()), PARITY_NEW_E_SEED);
+    CHECK_EQ_I64(test, newkit_runner()->seeder.report.result, CONVERT_OLD_CORRUPT);
+    CHECK_EQ_U64(test, newkit_runner()->seeder.dropped, 1);
+    CHECK_EQ_U64(test, newkit_file_bytes(), 0);
+}
+
 CTEST_SUITE("new_seed",
             {"starts_from_a_converted_seed", t_starts_from_a_converted_seed},
             {"a_seed_is_converted_once", t_a_seed_is_converted_once},
-            {"a_damaged_seed_is_refused", t_a_damaged_seed_is_refused})
+            {"a_damaged_seed_is_refused", t_a_damaged_seed_is_refused},
+            {"drops_the_old_notify_record_before_converting", t_drops_the_old_notify_record_before_converting},
+            {"another_unmapped_kind_still_stops", t_another_unmapped_kind_still_stops},
+            {"a_damaged_record_after_a_notice_still_stops", t_a_damaged_record_after_a_notice_still_stops})

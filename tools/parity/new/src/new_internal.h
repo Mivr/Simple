@@ -34,6 +34,9 @@ parity_new_rc new_queue_answer(parity_new_runner *runner, const case_step *step)
 parity_new_rc new_serve_keys(parity_new_runner *runner);
 void new_count_answers(parity_new_runner *runner);
 
+core_str_t new_seed_name(void);
+bool new_filter_seed(parity_new_runner *runner, ports_kfs_t from, core_str_t name);
+
 parity_new_rc new_ask_server(parity_new_runner *runner, const new_ask *ask, bool *is_error);
 bool new_resolve_tool(core_str_t tool, core_str_t *family, core_str_t *action);
 bool new_with_action(core_str_t action, core_str_t arguments, core_buf_t *out);

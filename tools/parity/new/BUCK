@@ -4,6 +4,7 @@ c_library(
     name = "new",
     srcs = [
         "src/new_answers.c",
+        "src/new_filter.c",
         "src/new_fixture.c",
         "src/new_open.c",
         "src/new_reply.c",
@@ -20,6 +21,7 @@ c_library(
         "//apps/club/clubd:root",
         "//lib/drv/https:https",
         "//lib/fmt/jdom:jdom",
+        "//lib/rt/rawfile:rawfile",
         "//tools/parity/keys:config",
         "//tools/parity/keys:emails",
         "//tools/parity/keys:tokens",

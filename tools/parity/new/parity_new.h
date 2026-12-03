@@ -66,6 +66,7 @@ typedef struct {
     convert_report report;
     venue_convert venue;
     simrng_t random;
+    uint32_t dropped;
     _Alignas(16) unsigned char memory[PARITY_NEW_CONVERT_BYTES];
     unsigned char chunk[PARITY_NEW_MOVE_BYTES];
 } parity_new_seeder;
