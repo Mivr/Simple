@@ -37,6 +37,11 @@ static bool digit(char symbol) {
     return symbol >= '0' && symbol <= '9';
 }
 
+static uint32_t remainder_with(uint32_t remainder, char symbol) {
+    if (digit(symbol)) return (remainder * 10u + (uint32_t)(symbol - '0')) % MODULUS;
+    return (remainder * 100u + (uint32_t)(symbol - 'A') + LETTER_BASE) % MODULUS;
+}
+
 bool model_iban_valid(const char *iban, uint8_t length) {
     uint32_t remainder = 0;
     if (length < BANK_IBAN_MIN || length > BANK_IBAN_MAX) return false;
@@ -44,8 +49,7 @@ bool model_iban_valid(const char *iban, uint8_t length) {
     for (uint32_t index = 0; index < length; index++) {
         char symbol = iban[(index + IBAN_MOVED) % length];
         if (!capital(symbol) && !digit(symbol)) return false;
-        if (digit(symbol)) remainder = (remainder * 10u + (uint32_t)(symbol - '0')) % MODULUS;
-        if (capital(symbol)) remainder = (remainder * 100u + (uint32_t)(symbol - 'A') + LETTER_BASE) % MODULUS;
+        remainder = remainder_with(remainder, symbol);
     }
     return remainder == 1u;
 }
@@ -71,6 +75,12 @@ static bool entry_live(const money_ledger_shared_ledger *ledger, uint32_t entry)
     return (ledger->entries[entry - 1u].flags & LEDGER_SHARED_FLAG_VOIDED) == 0;
 }
 
+static bool linked_elsewhere(const model_world *world, const money_invoices_record *record) {
+    if (record->paid_by == INVOICES_PAID_BY_REQUEST) return request_live(world->bank, record->paid_ref);
+    if (record->paid_by == INVOICES_PAID_BY_LEDGER) return entry_live(world->ledger, record->paid_ref);
+    return record->paid_by == INVOICES_PAID_ELSEWHERE;
+}
+
 uint8_t model_link(const model_world *world, uint32_t invoice, uint32_t request) {
     uint32_t used = world->invoices->n_records < INVOICES_ID_MAX ? world->invoices->n_records : INVOICES_ID_MAX;
     const money_invoices_record *record;
@@ -80,13 +90,7 @@ uint8_t model_link(const model_world *world, uint32_t invoice, uint32_t request)
     if (invoice_state(record) != INVOICES_READ || record->kind == INVOICES_KIND_CREDIT_NOTE) {
         return INVOICES_REJECT_NOT_PAYABLE;
     }
-    if (record->paid_by == INVOICES_PAID_BY_REQUEST && request_live(world->bank, record->paid_ref)) {
-        return INVOICES_REJECT_ALREADY_LINKED;
-    }
-    if (record->paid_by == INVOICES_PAID_BY_LEDGER && entry_live(world->ledger, record->paid_ref)) {
-        return INVOICES_REJECT_ALREADY_LINKED;
-    }
-    return record->paid_by == INVOICES_PAID_ELSEWHERE ? INVOICES_REJECT_ALREADY_LINKED : 0u;
+    return linked_elsewhere(world, record) ? INVOICES_REJECT_ALREADY_LINKED : 0u;
 }
 
 static bool fields_bad(const model_ask *ask) {

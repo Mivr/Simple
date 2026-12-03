@@ -140,10 +140,10 @@ static void t_a_stored_pending_of_a_bad_pair_answers_no_refusal(ctest_t *test) {
 static void t_a_stored_reason_slot_past_the_pool_shows_no_text(ctest_t *test) {
     CHECK(test, bench_open());
     memset(&world_reasons, 0, sizeof world_reasons);
-    world_reasons.slot[0] = (payreq_reason_slot){.at = PAYREQ_REASON_POOL_BYTES - 2u, .len = 9, .held = 1};
-    world_reasons.slot[1] = (payreq_reason_slot){.at = UINT32_MAX, .len = 9, .held = 1};
-    world_reasons.slot[2] = (payreq_reason_slot){.at = 0, .len = UINT16_MAX, .held = 1};
-    world_reasons.slot[3] = (payreq_reason_slot){.at = 0, .len = 4, .held = 0xFF};
+    world_reasons.slot[0] = (payreq_reason_slot){.offset = PAYREQ_REASON_POOL_BYTES - 2u, .len = 9, .held = 1};
+    world_reasons.slot[1] = (payreq_reason_slot){.offset = UINT32_MAX, .len = 9, .held = 1};
+    world_reasons.slot[2] = (payreq_reason_slot){.offset = 0, .len = UINT16_MAX, .held = 1};
+    world_reasons.slot[3] = (payreq_reason_slot){.offset = 0, .len = 4, .held = 0xFF};
     CHECK_EQ_I64(test, evtest_kit_preset(bench_kit(), "bank.payreq_reasons", &world_reasons, sizeof world_reasons),
                  EVTEST_OK);
     for (uint32_t request = 1; request <= 3; request++) {

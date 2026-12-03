@@ -22,7 +22,7 @@ enum {
 
 typedef struct {
     ev_head head;
-    uint32_t at;
+    uint32_t offset;
     bool committed;
 } direct_event;
 
@@ -102,11 +102,11 @@ static unsigned char *sink_reserve(ev_out *out, uint16_t kind, uint32_t len) {
         return NULL;
     }
     emit_counts[index]++;
-    events[event_count] = (direct_event){.head = {.len = len, .kind = kind, .seq = event_count + 1u}, .at = sink_used};
+    events[event_count] = (direct_event){.head = {.len = len, .kind = kind, .seq = event_count + 1u}, .offset = sink_used};
     memset(sink_bytes + sink_used, FILL_BYTE, aligned);
     sink_used += aligned;
     event_count++;
-    return sink_bytes + events[event_count - 1u].at;
+    return sink_bytes + events[event_count - 1u].offset;
 }
 
 static void sink_commit(ev_out *out) {
@@ -119,8 +119,8 @@ static void sink_commit(ev_out *out) {
     }
     event->committed = true;
     entry = sink_row->emits[emit_index(event->head.kind)].entry;
-    if (evcat_layout(entry, sink_bytes + event->at, event->head.len) != EVCAT_VALID) sink_sound = false;
-    if (evcat_values(entry, sink_bytes + event->at, event->head.len) != EVCAT_VALID) sink_sound = false;
+    if (evcat_layout(entry, sink_bytes + event->offset, event->head.len) != EVCAT_VALID) sink_sound = false;
+    if (evcat_values(entry, sink_bytes + event->offset, event->head.len) != EVCAT_VALID) sink_sound = false;
 }
 
 static void *sink_scratch(ev_out *out, uint32_t *bytes) {
@@ -236,7 +236,7 @@ bool direct_output(uint16_t kind, uint32_t nth, ev_head *head, const unsigned ch
         if (!events[index].committed || events[index].head.kind != kind) continue;
         if (found++ != nth) continue;
         *head = events[index].head;
-        *payload = sink_bytes + events[index].at;
+        *payload = sink_bytes + events[index].offset;
         return true;
     }
     return false;

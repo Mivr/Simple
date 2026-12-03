@@ -10,9 +10,9 @@ static const payreq_reason_slot *slot_of(const payreq_reasons *reasons, uint32_t
 
 static core_str_t slot_text(const payreq_reasons *reasons, const payreq_reason_slot *slot) {
     core_str_t empty = {NULL, 0};
-    if (slot->at > PAYREQ_REASON_POOL_BYTES || slot->len > PAYREQ_REASON_MAX) return empty;
-    if (slot->len == 0 || slot->len > PAYREQ_REASON_POOL_BYTES - slot->at) return empty;
-    return (core_str_t){reasons->pool + slot->at, slot->len};
+    if (slot->offset > PAYREQ_REASON_POOL_BYTES || slot->len > PAYREQ_REASON_MAX) return empty;
+    if (slot->len == 0 || slot->len > PAYREQ_REASON_POOL_BYTES - slot->offset) return empty;
+    return (core_str_t){reasons->pool + slot->offset, slot->len};
 }
 
 core_str_t payreq_reason_of(const payreq_reasons *reasons, const money_bank_bank *bank, uint32_t request) {
@@ -61,11 +61,11 @@ void payreq_reasons_on_reason_set(payreq_reasons *state, const ev_head *head, co
     slot = &state->slot[event->request - 1u];
     if (held_already(state, slot, tail)) return;
     if (pool_room(state) < tail.len) {
-        *slot = (payreq_reason_slot){.at = 0, .len = 0, .held = PAYREQ_REASON_MISSING, .reserved = 0};
+        *slot = (payreq_reason_slot){.offset = 0, .len = 0, .held = PAYREQ_REASON_MISSING, .reserved = 0};
         count_refused(state);
         return;
     }
     memcpy(state->pool + state->used, tail.bytes, tail.len);
-    *slot = (payreq_reason_slot){.at = state->used, .len = (uint16_t)tail.len, .held = PAYREQ_REASON_HELD, .reserved = 0};
+    *slot = (payreq_reason_slot){.offset = state->used, .len = (uint16_t)tail.len, .held = PAYREQ_REASON_HELD, .reserved = 0};
     state->used += tail.len;
 }

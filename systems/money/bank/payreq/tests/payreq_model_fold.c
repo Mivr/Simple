@@ -81,9 +81,9 @@ static void refused(payreq_reasons *reasons) {
 static bool same_text(const payreq_reasons *reasons, const payreq_reason_slot *slot, const char *text,
                       uint32_t bytes) {
     if (slot->held != PAYREQ_REASON_HELD || slot->len != bytes || slot->len == 0) return false;
-    if (slot->at > PAYREQ_REASON_POOL_BYTES || slot->len > PAYREQ_REASON_MAX) return false;
-    if (slot->len > PAYREQ_REASON_POOL_BYTES - slot->at) return false;
-    return memcmp(reasons->pool + slot->at, text, bytes) == 0;
+    if (slot->offset > PAYREQ_REASON_POOL_BYTES || slot->len > PAYREQ_REASON_MAX) return false;
+    if (slot->len > PAYREQ_REASON_POOL_BYTES - slot->offset) return false;
+    return memcmp(reasons->pool + slot->offset, text, bytes) == 0;
 }
 
 void model_fold_reason(payreq_reasons *reasons, const bank_payreq_reason_set *reason, const char *text,
@@ -103,6 +103,6 @@ void model_fold_reason(payreq_reasons *reasons, const bank_payreq_reason_set *re
         return;
     }
     memcpy(reasons->pool + reasons->used, text, tail_bytes);
-    *slot = (payreq_reason_slot){.at = reasons->used, .len = (uint16_t)tail_bytes, .held = PAYREQ_REASON_HELD};
+    *slot = (payreq_reason_slot){.offset = reasons->used, .len = (uint16_t)tail_bytes, .held = PAYREQ_REASON_HELD};
     reasons->used += tail_bytes;
 }

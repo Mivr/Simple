@@ -45,7 +45,7 @@ typedef struct {
 } payreq_raises;
 
 typedef struct {
-    uint32_t at;
+    uint32_t offset;
     uint16_t len;
     uint8_t held;
     uint8_t reserved;
