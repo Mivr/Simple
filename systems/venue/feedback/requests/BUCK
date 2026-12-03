@@ -92,3 +92,31 @@ c_test(
     srcs = ["tests/requests_module_test.c"],
     deps = [":requests"],
 )
+
+c_library(
+    name = "model",
+    srcs = [
+        "tests/requests_model.c",
+        "tests/requests_model_rules.c",
+        "tests/requests_model_run.c",
+        "tests/requests_model_check.c",
+        "tests/requests_fuzz_records.c",
+        "tests/requests_fuzz_stored.c",
+    ],
+    headers = [
+        "tests/requests_model.h",
+        "tests/requests_model_internal.h",
+        "tests/requests_fuzz.h",
+    ],
+    exported_deps = [
+        ":bench",
+        "//lib/mod/call/catalog:catalog",
+        "//lib/rt/evcat:evcat",
+    ],
+)
+
+c_fuzz(
+    name = "requests_fuzz",
+    srcs = ["tests/requests_fuzz.c"],
+    deps = [":model", "//lib/rt/evcat:evcat"],
+)
