@@ -378,3 +378,9 @@ was never stored, so nothing is owed); two answers only by folding forged stored
 fires only without ticks. For 3.8: a repeat with `retry_after_s` holds the CALL (`hold_s`), not the service; the
 effect is the same since that call is always its service's oldest. 3.8 should say how a done finds its call: by
 call, service, operation and attempts; a `LIMITED` done with attempts 0 closes nothing.
+
+## T530c merged (9195adf)
+
+`io.blob_stored` gains `outcome` (3.2). The growth check against the previous tip reports exactly the two lines the
+row names (`3 io.blob_stored` in `io.lock`, `4 io.blob_stored` in Front's `mcp.lock`), as ruled; no other entry
+moved. 1,256 result files and 11,237 tests per mode.
