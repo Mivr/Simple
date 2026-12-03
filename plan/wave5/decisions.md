@@ -1546,3 +1546,18 @@ The lead's reading:
   old cases not ported. `text_set` has a 1-byte minimum, so a lone text is not cleared (only a reading, correction,
   mark or payment clears); the reading's `outcome` is stored as given, so the handler keeps it in 2..5.
 - **For T651b:** the converter's mapping of the old codes is not checked here.
+
+## Notes from T612d
+
+- T612d (91cda3b): Venue's `view_shifts`, about 1,340 `src` lines, 13 result files, 91 tests; fuzz 7 m 25 s locally
+  against a standard-C model that reads the derived data of `shifts`, `venue.calendar` and `venue.people` but never
+  calls the view; six guard mutations each fail a directed test and the fuzz; the brand check in the followers count
+  is equivalent (`shifts_event_of` already refuses a draft event).
+- The catalog names the fields of `staff.answered_shifts` but not their meaning per tool; the README fixes them
+  (for T612c): `person` is the person the text names; `my_shifts` lists `call.ticket.person`; the ask's error text
+  carries no line end, the view adds it and masks control bytes (tag 8 rule 2); four listing tools say `the staff
+  data is not available` when broken, the rest `the change could not be recorded`; text 338 (`note_outcome` past
+  4) is unreachable and has a module test.
+- `set_position` with `CHANGED`: `holder` not 0 means the position is new (`Added position` against `Changed
+  position`). `shifts` (T612a) did not set it, so every change read `Changed position`; fixed by the lead task
+  T612e (below).
