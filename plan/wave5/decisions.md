@@ -748,3 +748,18 @@ tool systems is checked by the application's wiring test (T564), not the root.
   demo Front declares `io.blob_stored` (seven inputs); `DEMO_SERVED_PLAN_REFS` 114 to 115. The signin fetch bench lists
   `io_blob_stored_entry` (lead's fix, counted growth). Fuzz 460 s; dropping the system or the source filter fails two
   directed tests and the fuzz. hostsim's `j1_front.c` still lacks the input (no blob in J1).
+
+## Notes from T603b
+
+- T603b (731958d): `people_ask`. The internal-failure text is `the list of people is not available` (the old tool's
+  failure text before any argument check, for all four tools). Arguments that are not an object go to the broken
+  path (host 4.9, 5.1) where the old tool answered `arguments must be an object`; Front never sends one, and the
+  sweep's non-object cases check it at parity (T608a). Old cases with no arguments now send `{}`. Broken answers are
+  not counted (that needs state). A `call.asked` with an out-of-range fixed part is dropped (AQ1). Not ported here:
+  `a_command_that_cannot_be_logged_is_a_tool_error` (the handler and host, accepted difference 1).
+
+## Notes from T564b
+
+- T564b: the demo template's memory is the larger of the host's need (about 2.3 MB) and a replay's (two groups and
+  windows, about 4.4 MB); `the_template_memory_fits_a_replay`; T565's kit now replays through `hostsim_replay`
+  (`EVREPLAY_SAME` in every kit replay test).

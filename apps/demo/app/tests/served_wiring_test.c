@@ -9,6 +9,7 @@
 #include "lib/mod/endpoints/endpoints.h"
 #include "lib/mod/mcpserve/mcpserve.h"
 #include "lib/mod/mcpserve/reply/reply.h"
+#include "lib/rt/evreplay/evreplay.h"
 #include "systems/demo_front/mcp/catalog/mcp_catalog.h"
 #include "systems/demo_kiosk/desk/catalog/desk_catalog.h"
 #include "systems/demo_tally/counts/catalog/counts_catalog.h"
@@ -98,6 +99,17 @@ static void t_the_template_host_holds_the_application(ctest_t *test) {
     CHECK_EQ_U64(test, config.tables.kind_cap, DEMO_SERVED_PLAN_KINDS);
 }
 
+static void t_the_template_memory_fits_a_replay(ctest_t *test) {
+    evreplay_config config;
+    memset(&config, 0, sizeof config);
+    config.application = demo_served_host.application;
+    config.tables = demo_served_host.tables;
+    config.group_bytes = demo_served_host.group_bytes;
+    config.window_bytes = demo_served_host.window_bytes;
+    CHECK(test, evreplay_memory_bytes(&config) > 0);
+    CHECK(test, evreplay_memory_bytes(&config) <= demo_served_host.memory.size);
+}
+
 CTEST_SUITE("served_wiring",
             {"every_outlet_has_a_binding", t_every_outlet_has_a_binding},
             {"every_binding_fits_the_root", t_every_binding_fits_the_root},
@@ -106,4 +118,5 @@ CTEST_SUITE("served_wiring",
             {"the_https_binding_names_fronts_answer", t_the_https_binding_names_fronts_answer},
             {"both_tick_inputs_have_a_clock_binding", t_both_tick_inputs_have_a_clock_binding},
             {"no_tool_system_is_numbered_above_13", t_no_tool_system_is_numbered_above_13},
-            {"the_template_host_holds_the_application", t_the_template_host_holds_the_application})
+            {"the_template_host_holds_the_application", t_the_template_host_holds_the_application},
+            {"the_template_memory_fits_a_replay", t_the_template_memory_fits_a_replay})
