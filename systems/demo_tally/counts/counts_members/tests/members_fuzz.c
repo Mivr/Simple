@@ -183,16 +183,6 @@ static void start_case(fuzz_case *current) {
     check_book(current);
 }
 
-static void garbage_case(fuzz_case *current, const uint8_t *rest, size_t rest_size) {
-    static counts_members_book garbage;
-    memset(&garbage, 0, sizeof garbage);
-    memcpy(&garbage, rest, rest_size < sizeof garbage ? rest_size : sizeof garbage);
-    require(evtest_kit_preset(members_bench_kit(), "counts.members", &garbage, sizeof garbage) == EVTEST_OK);
-    current->model = garbage;
-    check_book(current);
-    start_case(current);
-}
-
 static void pick_email(fuzz_case *current, const uint8_t *rest, size_t rest_size, uint8_t flags) {
     uint32_t count = current->model.count < COUNTS_MEMBERS_MAX ? current->model.count : COUNTS_MEMBERS_MAX;
     if ((flags & 8u) != 0 && count > 0u) {
@@ -206,6 +196,37 @@ static void pick_email(fuzz_case *current, const uint8_t *rest, size_t rest_size
     memcpy(current->email, rest, current->length);
 }
 
+static void garbage_case(fuzz_case *current, const uint8_t *rest, size_t rest_size, uint8_t flags) {
+    static counts_members_book garbage;
+    static const uint32_t counts[] = {COUNTS_MEMBERS_MAX, COUNTS_MEMBERS_MAX - 1u, UINT32_MAX};
+    memset(&garbage, 0, sizeof garbage);
+    memcpy(&garbage, rest, rest_size < sizeof garbage ? rest_size : sizeof garbage);
+    if ((flags >> 2) % 4u != 0u) garbage.count = counts[((flags >> 2) % 4u) - 1u];
+    require(evtest_kit_preset(members_bench_kit(), "counts.members", &garbage, sizeof garbage) == EVTEST_OK);
+    current->model = garbage;
+    check_book(current);
+    start_case(current);
+    pick_email(current, rest, rest_size, flags);
+    ask_case(current, current->email, current->length);
+}
+
+static void unlike_case(const uint8_t *rest, size_t rest_size) {
+    static members_bench_book out;
+    static counts_members_state state;
+    static const char tail[] = "a@b.orgabcdefghijklmnop";
+    unsigned char payload[CALLER_KNOWN_BYTES + 8] = {0};
+    caller_known known = {.conn = 1, .person = 1, .email_bytes = 5};
+    ev_head head = {.len = CALLER_KNOWN_BYTES + (uint32_t)(rest_size % 8u), .kind = COUNTS_CALLER_KNOWN, .seq = 1, .time_us = 1};
+    uint32_t tail_bytes = (uint32_t)(rest_size % 16u);
+    memset(&state, 0, sizeof state);
+    memcpy(payload, &known, sizeof known);
+    memcpy(payload + sizeof known, tail, 8);
+    counts_members_module.selectors[0].folds[0].fold(&state, &head, payload);
+    require(head.len - CALLER_KNOWN_BYTES == 5u ? state.book.count == 1u : state.book.count == 0u && state.book.ignored == 1u);
+    members_bench_direct(&state.book, tail, tail_bytes, &out);
+    require(tail_bytes == 10u ? out.reserves == 1u : out.reserves == 0u);
+}
+
 static void run_case(const uint8_t *data, size_t size) {
     static fuzz_case current;
     size_t count = data[1] % (RECORD_MAX + 1u);
@@ -216,8 +237,12 @@ static void run_case(const uint8_t *data, size_t size) {
     require(members_bench_open());
     for (size_t index = 0; index < count; index++) fold_record(&current, data + HEADER_BYTES + index * RECORD_BYTES);
     check_book(&current);
+    if ((data[0] & 0x40u) != 0 && (data[0] & 3u) == 2u) {
+        unlike_case(data + used, size - used);
+        return;
+    }
     if ((data[0] & 3u) == 3u) {
-        garbage_case(&current, data + used, size - used);
+        garbage_case(&current, data + used, size - used, data[0]);
         return;
     }
     pick_email(&current, data + used, size - used, data[0]);
