@@ -1586,3 +1586,17 @@ The lead's reading:
   `money.sales_shared` are the ask's; the ledger does not read it.
 - The balance bound was dropped: the caps keep the balance below about 1.4×10^13, so no state reaches it and the
   difference cannot overflow. Old cases n/a (imports, text parts, the hub, the emit buffer) are listed in the README.
+
+## Notes from T643a
+
+- T643a (e9bf897): Money's `sales`, 575 module lines, 10 result files, 93 tests; fuzz 5 m 11 s on the farm, 147 s
+  locally (kit 1 input in 128; large night tables from seeded noise so the fuzz reaches `FULL`); 24 guard mutations,
+  22 fail a directed test and the fuzz, 2 equivalent.
+- Every accepted step that changes a night also emits `money.sales_night_figures`, only for nights whose figures
+  change (at most 2 per receipt). Ported expectations changed accordingly (README); three totals-command cases of
+  `sources` dropped (the command is gone), two became stored-fold checks. Stored totals are clamped when dropped; a
+  stored source outside 0..2 is published as none.
+- **Limit:** the runtime allows 64 emits of one kind per handler, so a mark that turns more than 64 nights final
+  publishes only the latest 64; Venue never gets figures for the older ones. Live marks stay far below; **for
+  T651a/T651b and the converters:** a converted log must carry figures for every final night itself, not rely on
+  one mark. Nights stored out of order are found by the shared binary search (a directed test covers it).
