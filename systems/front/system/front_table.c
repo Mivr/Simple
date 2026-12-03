@@ -9,10 +9,10 @@ static const char front_instructions[] =
     "changes are immediate or wait for an outside system. Times are the venue's local time unless a tool says "
     "otherwise.";
 
-static const declare_server front_server = {
-    .name = "simple-club", .version = "0.2.0", .instructions = front_instructions, .has_directory = 1};
+const declare_server front_server = {.name = "simple-club", .version = "0.2.0", .instructions = front_instructions,
+                                     .service_email = "invoice-reader@service.invalid", .has_directory = 1};
 
-static const declare_family front_families[] = {
+const declare_family front_families[FRONT_FAMILIES] = {
     {.name = "people", .title = "People",
      .summary = "The venue's people (staff and owners) and their sign-in emails. Changes are immediate.", .order = 1},
     {.name = "reservations", .title = "Table reservations",
@@ -20,7 +20,7 @@ static const declare_family front_families[] = {
      .order = 6},
 };
 
-static const declare_action front_actions[] = {
+const declare_action front_actions[FRONT_ACTIONS] = {
     {.family = "people", .name = "list", .summary = "People in id order; removed ones only with include_removed.",
      .tool = "list_people"},
     {.family = "people", .name = "add", .summary = "Add a person; returns the new id.", .tool = "add_person"},
@@ -41,10 +41,10 @@ static const declare_action front_actions[] = {
     {.family = "reservations", .name = "book", .summary = "Book a table for a guest.", .tool = "book_reservation"},
 };
 
-static const declare_endpoint front_endpoints[] = {
+const declare_endpoint front_endpoints[FRONT_ENDPOINTS] = {
     {.path = "/mcp", .verbs = 1 << (HTTPROUTE_POST - 1), .serve = 1, .order = 0},
 };
 
 const declare_table front_table = {.families = front_families, .actions = front_actions, .server = &front_server,
-                                   .endpoints = front_endpoints, .family_count = 2, .action_count = 10,
-                                   .endpoint_count = 1};
+                                   .endpoints = front_endpoints, .family_count = FRONT_FAMILIES,
+                                   .action_count = FRONT_ACTIONS, .endpoint_count = FRONT_ENDPOINTS};

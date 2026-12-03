@@ -203,17 +203,27 @@ static void fold_tick(model_run *run, const unsigned char *payload) {
     }
 }
 
+static void fold_stored(model_run *run, const unsigned char *payload) {
+    outcall_blobs *blobs = &run->model->book.blobs;
+    io_blob_stored stored;
+    memcpy(&stored, payload, sizeof stored);
+    if (blobs->system == 0u || stored.system != blobs->system || stored.source != 1u || stored.outcome > 4u) return;
+    bump(&blobs->by_outcome[stored.outcome]);
+}
+
 static void fold_any(model_run *run, const ev_head *head, const unsigned char *payload) {
     if (head->kind == OUTCALL_BENCH_WANT) fold_want(run, payload);
     else if (head->kind == OUTCALL_BENCH_GO) fold_go(run, head, payload);
     else if (head->kind == OUTCALL_BENCH_RESULT) fold_result(run, payload);
     else if (head->kind == OUTCALL_BENCH_DONE) fold_done(run, payload);
     else if (head->kind == OUTCALL_BENCH_TICK) fold_tick(run, payload);
+    else if (head->kind == OUTCALL_BENCH_STORED) fold_stored(run, payload);
     else if (head->kind == EV_KIND_STARTED) memcpy(&run->model->book.calls.starts, payload, sizeof(uint64_t));
 }
 
 void outcall_model_reset(outcall_model *model) {
     memset(model, 0, sizeof *model);
+    model->book.blobs.system = OUTCALL_BENCH_SYSTEM;
 }
 
 void outcall_model_fold(outcall_model *model, const ev_head *head, const unsigned char *payload) {

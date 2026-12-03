@@ -83,12 +83,12 @@ bool https_index_finds(const https *driver, core_str_t text);
 bool https_plain_finds(const https *driver, const cred_captured *captured);
 
 void https_wipe(void *bytes, size_t len);
-void https_line_refused(core_str_t host, size_t bytes);
-void https_line_fill(core_str_t host, const https_filled *filled, cred_rc code);
-void https_line_capture(core_str_t host, cred_rc code);
-void https_line_take(core_str_t host, secrets_rc code);
-void https_line_dropped(uint16_t system, uint16_t kind, const char *why);
-void https_line_malformed(uint16_t system);
+void https_line_refused(const https *driver, core_str_t host, size_t bytes);
+void https_line_fill(const https *driver, core_str_t host, const https_filled *filled, cred_rc code);
+void https_line_capture(const https *driver, core_str_t host, cred_rc code);
+void https_line_take(const https *driver, core_str_t host, secrets_rc code);
+void https_line_dropped(const https *driver, uint16_t system, uint16_t kind, const char *why);
+void https_line_malformed(const https *driver, uint16_t system);
 
 void https_serve(https *driver, https_slot *slot);
 void https_exchange_once(https_call *call, const https_filled *filled);

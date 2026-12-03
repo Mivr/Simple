@@ -17,8 +17,9 @@ static outcall_bench_ledger ledger;
 
 static const ev_entry *const bench_entries[] = {&clock_tick_entry, &outcall_want_entry, &outcall_go_entry,
                                                 &outcall_result_entry, &outcall_done_entry, &outcall_request_entry,
-                                                &outcall_answered_entry};
-static const ev_catalog *const bench_libraries[] = {&clock_library, &outcall_library};
+                                                &outcall_answered_entry, &io_blob_stored_entry};
+static const ev_catalog *const bench_libraries[] = {&clock_library, &io_library, &outcall_library};
+static const outcall_state bench_initial = {.blobs = {.system = OUTCALL_BENCH_SYSTEM}};
 
 static const ev_catalog bench_catalog = {
     .name = "bench.calls", .scope = 1, .entries = bench_entries,
@@ -26,7 +27,7 @@ static const ev_catalog bench_catalog = {
     .library_count = sizeof bench_libraries / sizeof bench_libraries[0]};
 
 static const ev_instance bench_instances[] = {
-    {.module = &outcall_module, .state = &bench_queue, .state_bytes = sizeof bench_queue},
+    {.module = &outcall_module, .state = &bench_queue, .initial = &bench_initial, .state_bytes = sizeof bench_queue},
     {.module = &outcall_codec_module},
     {.module = &outcall_refuser_module},
 };
@@ -40,6 +41,7 @@ static const ev_kind_ref bench_inputs[] = {
     {.kind = OUTCALL_BENCH_WANT, .entry = &outcall_want_entry},
     {.kind = OUTCALL_BENCH_RESULT, .entry = &outcall_result_entry},
     {.kind = OUTCALL_BENCH_ANSWERED, .entry = &outcall_answered_entry},
+    {.kind = OUTCALL_BENCH_STORED, .entry = &io_blob_stored_entry},
 };
 
 bool outcall_bench_open(void) {
@@ -67,6 +69,10 @@ evtest_kit *outcall_bench_kit(void) {
 
 const outcall_calls *outcall_bench_calls(void) {
     return evtest_state(&kit.bench, "outcall.calls", NULL);
+}
+
+const outcall_blobs *outcall_bench_blobs(void) {
+    return evtest_state(&kit.bench, "outcall.blobs", NULL);
 }
 
 const outcall_bench_ledger *outcall_bench_book(void) {
@@ -231,6 +237,21 @@ evtest_rc outcall_bench_result(const outcall_result *result, int64_t time_us) {
 
 evtest_rc outcall_bench_answered(const outcall_answered *answered, int64_t time_us) {
     return step(OUTCALL_BENCH_ANSWERED, answered, sizeof *answered, time_us);
+}
+
+evtest_rc outcall_bench_stored(const io_blob_stored *stored, int64_t time_us) {
+    return step(OUTCALL_BENCH_STORED, stored, sizeof *stored, time_us);
+}
+
+io_blob_stored outcall_bench_stored_of(uint16_t system, uint8_t source, uint8_t outcome) {
+    io_blob_stored stored;
+    memset(&stored, 0, sizeof stored);
+    stored.stream = 1;
+    stored.bytes = 70000;
+    stored.system = system;
+    stored.source = source;
+    stored.outcome = outcome;
+    return stored;
 }
 
 evtest_rc outcall_bench_start(uint64_t starts, int64_t time_us) {

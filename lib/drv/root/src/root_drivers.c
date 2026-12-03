@@ -130,11 +130,20 @@ static bool init_stores(root_job *job) {
     return memory->wiring.store_count == 0 || blobs_init(&memory->stores, &config);
 }
 
+static void https_say(void *context, bool error, core_str_t text) {
+    root_job *job = context;
+    core_buf_t line;
+    root_line_open(job, &line);
+    core_buf_put_str(&line, text);
+    root_line_say(job, &line, error);
+}
+
 static bool init_calls(root_job *job) {
     root_memory *memory = job->memory;
     https_config config = {.host = &memory->host, .secrets = &memory->store, .blobs = &memory->stores,
                            .mono = job->world->mono, .wall = job->world->wall, .kinds = memory->wiring.calls,
-                           .kind_count = memory->wiring.call_count};
+                           .kind_count = memory->wiring.call_count,
+                           .sink = {.context = job, .say = https_say}};
     config.transport = root_counter_transport(&memory->counter, job->world->transport);
     return memory->wiring.call_count == 0 || https_init(&memory->calls, &config);
 }

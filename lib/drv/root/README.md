@@ -11,6 +11,9 @@ issuer kind, the two selector names and the optional start check.
 Everything that touches the operating system is behind `root_world` (`src/root_internal.h`): opening the three
 places (data directory, blob directory, credentials directory), saying a line, asking whether a signal came, the
 monotonic and wall clocks, randomness, the lock, the listener and the HTTPS transport. `root_main` builds the
+HTTPS driver's operator lines go through the world's `say` (ruling AW1): `init_calls` hands the driver a sink whose
+context is the job, and the sink says each line with the program prefix (`<program>: `, as for every root line)
+and the error flag, so a line reads `<program>: https: <host>: ...`. `root_main` builds the
 production world (`src/root_main.c`); the tests build a simulated one (`tests/fixture_*.c`) and call `root_run`.
 
 ## Files

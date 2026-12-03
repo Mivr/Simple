@@ -132,6 +132,7 @@ https_config fx_config(void) {
     memset(&config, 0, sizeof config);
     config.host = &fx_host;
     config.transport = fx_transport();
+    config.sink.say = fx_say;
     config.secrets = &fx_secrets;
     config.blobs = &fx_store;
     config.mono = simclock_port(&fx_clock);

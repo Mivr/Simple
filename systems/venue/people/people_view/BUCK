@@ -1,0 +1,80 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "people_view",
+    srcs = glob(["src/*.c"]),
+    headers = ["people_view.h"] + glob(["src/*.h"]),
+    deps = [
+        "//lib/base/core:core",
+        "//lib/rt/evcontract:evcontract",
+        "//lib/view/rows:rows",
+    ],
+    exported_deps = [
+        "//lib/rt/evdecl:evdecl",
+        "//systems/venue/people/catalog:catalog",
+        "//systems/venue/shared/venue_people:venue_people",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "bench",
+    srcs = ["tests/people_view_bench.c"],
+    headers = ["tests/people_view_bench.h"],
+    exported_deps = [
+        ":people_view",
+        "//lib/base/core:core",
+        "//lib/rt/evtest:evtest",
+        "//lib/view/rows:rows",
+        "//systems/venue/people/catalog:catalog",
+        "//systems/venue/shared/venue_people:venue_people",
+    ],
+)
+
+c_test(
+    name = "people_view_table_test",
+    srcs = ["tests/people_view_table_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "people_view_list_test",
+    srcs = ["tests/people_view_list_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "people_view_change_test",
+    srcs = ["tests/people_view_change_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "people_view_refusal_test",
+    srcs = ["tests/people_view_refusal_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "people_view_broken_test",
+    srcs = ["tests/people_view_broken_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "people_view_text_test",
+    srcs = ["tests/people_view_text_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "people_view_reply_test",
+    srcs = ["tests/people_view_reply_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_fuzz(
+    name = "people_view_fuzz",
+    srcs = ["tests/people_view_fuzz.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)

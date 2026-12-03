@@ -61,14 +61,14 @@ system number 2 and Front system number 3. Its 11 routes are the four kiosk-tall
 
 | Name | What |
 |---|---|
-| `DEMO_SERVED_PLAN_KINDS`, `_REFS`, `_INSTANCES` | 75 (9 kiosk, 18 tally, 48 Front), 114, 18 |
+| `DEMO_SERVED_PLAN_KINDS`, `_REFS`, `_INSTANCES` | 75 (9 kiosk, 18 tally, 48 Front), 115, 18 |
 | `demo_served_tables[]` | `counts_ask_table`, `demo_front_table`: the `initial` table of each `declare.rows` instance, in system order |
 | `demo_served_check` | `root_config.check`: `declare_tables_check` over the list (a `demo_served_list` as context replaces it in tests); writes `tool <name> is declared twice` or `tool <name> does not run from exactly one action` |
 | `demo_served_bindings[]` | socket (Front `http.send`, `http.received`, `rt.step_refused`), console (`io.line`), HTTPS (`outcall.request` with `outcall.answered`), clock (Front and tally ticks), drop (the kiosk's `desk.answer`) |
 | `demo_served_host` | the template `evhost_config`: plan tables, memory, the scratch union, group 2,097,152, window 73,728, block 4,096, 8 steps a group |
 
 The group is 2 MiB, not 7.3's 1 MiB: `evhost` needs every `step_bytes` within the group, and Front's is 2,097,152 (ruling AU2).
-Front declares no `io.blob_stored` input (ruling AU1), so no binding sends it to Front.
+Front declares `io.blob_stored` as an input (ruling AV1): the blob driver pushes it to Front, and `outcall.queue` folds it, so no binding is needed.
 
 | Test | Checks |
 |---|---|

@@ -68,7 +68,7 @@ _DEPS = [
     "//systems/demo_front/mcp/catalog:catalog",
 ]
 
-c_test(name = "front_instances_test", srcs = ["tests/front_instances_test.c"], deps = _DEPS)
+c_test(name = "front_instances_test", srcs = ["tests/front_instances_test.c"], deps = _DEPS + ["//lib/mod/io/catalog:catalog", "//lib/mod/outcall:outcall"])
 
 c_test(name = "front_table_test", srcs = ["tests/front_table_test.c"], deps = _DEPS + ["//lib/fmt/httproute:httproute", "//lib/mod/declare:declare"])
 

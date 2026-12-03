@@ -27,7 +27,7 @@ drv_push_rc https_push_fixed(https_call *call, uint8_t outcome) {
 }
 
 void https_refuse(https_call *call, size_t body_len) {
-    https_line_refused(call->request.host, body_len);
+    https_line_refused(call->driver, call->request.host, body_len);
     call->retry_after_s = 0;
     (void)https_push_fixed(call, HTTPS_BAD_ANSWER);
 }

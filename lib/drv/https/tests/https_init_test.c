@@ -37,7 +37,7 @@ static void t_a_config_missing_a_part_is_refused(ctest_t *test) {
     }
     config = fx_config();
     CHECK(test, https_init(&spare, &config));
-    CHECK_EQ_U64(test, sizeof(https), 3002360);
+    CHECK_EQ_U64(test, sizeof(https), 3002376);
 }
 
 static void t_kinds_rows_are_checked(ctest_t *test) {

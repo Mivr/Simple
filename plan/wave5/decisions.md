@@ -53,6 +53,7 @@ changed here and in the work that followed from it.
 | 2026-12-02 | Sign-in, two edge differences in the new admission library (`lib/view/caller`, T543), both stricter than today and neither reachable with tokens today's checker produces: in log mode a token whose email claim is the empty string gets "no signed-in caller" (today: "the sign-in email cannot be used here"; the stored event cannot tell an empty claim from a missing one), and in log mode a verdict value the checker never produces is refused (today it would be admitted). Accept? | Everything; both fail closed |
 | 2026-12-02 | Sign-in, log mode as it is today and stays: `ACCESS_MODE=log` admits the UNCHECKED email of a forged or expired token, with no reserved-address check. That is what log mode is for (first deployment only); the deployment notes say production runs `enforce`. Should the new server refuse to start in log mode unless a second, explicit setting says so, so that it cannot be left on by accident? | Everything; behaviour kept as today |
 | 2026-12-03 | Idle growth (AH3, port.md 4.9 M3b, Q1): ticks about 78 MB a day; connector polls add about 57 MB a day (predicted, `port.md` 4.9 M3b; measured by T677a–c); together about 135 MB, above the checkpoint's 100 MB flag. Options, none in this plan: ticks only while a conversation is open (AH3); longer idle periods for the catalog and calendar pulls; a parse module that keeps a digest per record and emits a put only for a changed one | Everything; the line is replaced by T677a–c's measured figures |
+| 2026-12-03 | A slow-reading client can stall the whole host for up to 10 seconds per answer (phase 2 exit review m7, ruling AX8). Today's server serves one connection at a time and stalls the same way. Remove it now (a per-slot overflow, or end such an answer as failed), or keep today's behaviour? | Everything; kept as today |
 
 ## Known limits found while building
 
@@ -703,3 +704,86 @@ tool systems is checked by the application's wiring test (T564), not the root.
   old `ADDED` and its `EMAIL_SET` so the result is the same. A malformed stored fact counts in `n_rejected` and changes
   nothing else. Exports `venue_people_holder(state, email, except)` for T603a's update rule. Six guard mutations; the
   tail-length guard is reached only by directed tests (the layout check guarantees it for stored input).
+
+## Notes from T561b
+
+- T561b (d9b32f4): hostsim's key-fetch tests (a fetch after every start, `NO_KEYS` until one succeeds, the storm,
+  back-off, a 65,450-byte JWKS answered from a blob, a fixture token signing a caller in) and the J1 test. It found
+  that a blob-stored answer stops a Front without an `io.blob_stored` input: AU1 withdrawn by AV1, fixed by T560c.
+  The storm burst is 16 calls (the simulator's client limit), not 100; the hourly fetch is due 3,600 s after the
+  successful fetch ends; start times are counted in Front's tick seconds. Not run: J1 with a people list.
+
+## Notes from T602a
+
+- T602a (c584299): `venue_calendar`, one selector `venue.calendar` (95,312 bytes, the old slice's size), nine fold
+  rows. The old `wrong_version` and NULL-argument cases of `cal_fold` have no counterpart (the new head has no
+  version). A stored text or tail over its range counts in `n_rejected`; `event_at` and `series_at` past the array
+  return NULL. `CLUB_UTC_OFFSET_S` becomes `VENUE_CALENDAR_UTC_OFFSET_S` (7,200; new code may not depend on
+  `systems/club`). Five-argument selectors take a `venue_calendar_span` or `venue_calendar_filter`. Nine guard
+  mutations each fail a directed test and the fuzz (147 s).
+
+## Notes from T603c
+
+- T603c (ca353f3): `people_view`. A stored answer that makes no sense (a text length unlike the tail, a tool above 3,
+  an outcome the tool cannot give, an add with `UNCHANGED` or person 0, reason 0 with an empty tail) gets the old
+  tool's "not available" (list) or "not recorded" text with `is_error`; a refusal with reason 0 prints its tail as the
+  internal-failure text; a stored count above 128 is clamped; no "more" line (the longest list is about 20 KB, as in
+  the old tool). The read of `venue.people` is in the glue file (the border check refuses `ev_view_state` in module
+  code). Parity against the old runner is T608a's.
+
+## Notes from T565 (the phase 2 exit tests)
+
+- T565 (d5f2e7d): `apps/demo/root`: `main` is one `root_main` call; all ten exit items of section 9 have tests and
+  pass on hostsim (19 targets, slowest 3.2 s under the sanitizers). Clients are 16 per run, so the 5.6 table test
+  runs in two passes; the 100 s deadline, day-old keys and key retry use clock stalls (the next tick carries the
+  missed seconds). Found and ruled: AW1 (HTTPS line through the root, T550c), AW2 (template memory for replay, T564b),
+  AW3 (the `clubd:` prefix), AW4 (replay speed, measured at the checkpoint), AW5 (item 9's capture and Basic cases in
+  phase 4). A blob-bound answer that passes the echo check needs T560c (AV1).
+
+## Notes from T560c
+
+- T560c (11bac8b): `outcall.queue` folds `io.blob_stored` (a fold-only slot) into a new selector `outcall.blobs`
+  (32 bytes; `outcall_state` 1,656; `outcall.calls` unchanged). A fold cannot see its own system number, so
+  `outcall_blobs.system` is set through `initial`: **every system that runs `outcall.queue` gives its initial its own
+  system number** (a Front without it counts nothing and does not crash): the club's Front (T605e) and Outside. The
+  demo Front declares `io.blob_stored` (seven inputs); `DEMO_SERVED_PLAN_REFS` 114 to 115. The signin fetch bench lists
+  `io_blob_stored_entry` (lead's fix, counted growth). Fuzz 460 s; dropping the system or the source filter fails two
+  directed tests and the fuzz. hostsim's `j1_front.c` still lacks the input (no blob in J1).
+
+## Notes from T603b
+
+- T603b (731958d): `people_ask`. The internal-failure text is `the list of people is not available` (the old tool's
+  failure text before any argument check, for all four tools). Arguments that are not an object go to the broken
+  path (host 4.9, 5.1) where the old tool answered `arguments must be an object`; Front never sends one, and the
+  sweep's non-object cases check it at parity (T608a). Old cases with no arguments now send `{}`. Broken answers are
+  not counted (that needs state). A `call.asked` with an out-of-range fixed part is dropped (AQ1). Not ported here:
+  `a_command_that_cannot_be_logged_is_a_tool_error` (the handler and host, accepted difference 1).
+
+## Notes from T564b
+
+- T564b: the demo template's memory is the larger of the host's need (about 2.3 MB) and a replay's (two groups and
+  windows, about 4.4 MB); `the_template_memory_fits_a_replay`; T565's kit now replays through `hostsim_replay`
+  (`EVREPLAY_SAME` in every kit replay test).
+
+## Notes from T605e
+
+- T605e: the club's Front, `front_system`, system 4 (port.md 4.8), slot 0 `MCPSERVE_ENVELOPE_SLOT_FIRST` bound to
+  `call.request_1`, no other slot bound (D45). AT1, AS1 and AV1 applied (`outcall.queue`'s initial holds 4). AU2:
+  Front's largest step is `clock.tick` at 1,185,992 bytes, as the demo's, so `step_bytes` is 2,097,152, pinned. The
+  table moved to its own BUCK target `table`. The lead fixed `front.mcp`'s include guard (T605c had kept the demo's).
+
+## Notes from T550c
+
+- T550c (c10d2ea): `https_config` takes a sink (`https_sink`, the root's `say` shape); every HTTPS operator line goes
+  through it with `error` true and reads `<program>: https: <host>: ...`; a NULL sink writes nothing. The line no
+  longer ends in a newline (the sink ends it). `sizeof(https)` grows by two pointers (3,002,360 to 3,002,376, the one
+  changed expectation). `https_fuzz` 339 s.
+
+## Notes from TF1
+
+- TF1: `evhost_fuzz` 1,039 s to 216 s (one host open per input, one explicit reopen per input, `check_states` on one
+  input in four, delivery checks every fourth run; the end-of-input and at-reopen checks against an independent fold
+  remain). Twelve mutants: the new fuzz catches every one the old did and two more (a skipped refold after a refusal,
+  a skipped trail digest compare; the old always reopened before comparing, which hid live-state faults). Six survive
+  both (the sequence, inbox-on-failure, payload-length and `STARTED`-input checks, the refusal limit and group-steps
+  boundaries): guards of damaged files and boundaries the fuzz does not drive, each pinned by directed tests.

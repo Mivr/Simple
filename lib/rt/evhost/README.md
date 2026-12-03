@@ -301,7 +301,7 @@ stated limit V1), `evhost_crash_die_test`, `evhost_crash_point_test`, `evhost_cu
 reader), and the fuzz target `evhost_fuzz`, which
 mixes pushes of valid and random inputs, runs, reopens, wall-clock changes, a dying disk, cheating steps and a
 refusing driver, and checks every result code and, at each reopen, the states against an independent fold. It also
-checks delivery after every run and every reopen, against a walk of the file: every delivery is an outlet of a
+checks delivery after every fourth run, whenever the host is stopped, whenever 64 deliveries are unchecked, at every reopen and at the end of an input, against a walk of the file: every delivery is an outlet of a
 stored record whose group's COMMIT ends at or before the file size the simulated file system reported at the moment
 of delivery; no outlet is delivered twice with `again` false; a first delivery carries `again` only in the
 redelivery of an open that follows a stop (the stopped group was committed but not, or not wholly, delivered); and
@@ -309,5 +309,13 @@ every outlet in the file has been delivered, except, while the host is stopped, 
 stops that leave one: `EVHOST_OUTLET`, and `EVHOST_IO` or `EVHOST_CORRUPT` after the commit, from the dying disk at
 the commit's last step or in a refold); the next open delivers them. At every reopen it also checks that every byte
 the event file held before the open is afterwards in the event file or in a whole, CRC-valid record of `<file>.cut`.
+The
+cost is bounded so that 200,000 runs take about 4 minutes instead of 17 (the open of a host costs about 16 million
+instructions, and the per-step state checks of a host with `check_states` most of the rest): an input is at most 24
+operations, with one explicit reopen (a second reopen operation is a run), no reopen at the end unless the host is
+stopped (the end still folds the file and compares the live states), and `check_states` on one input in four (the
+first byte of the input chooses; a cheating step is armed only where it is on). The whole-state checks stay on every
+input: the states against the fold at every reopen and at the end, every byte kept at every reopen that changes the
+file.
 The
 fixture systems (`front`, `back`, `audit`) are in `tests/pair_*.c`; the kit in `tests/kit*.c`.

@@ -5,6 +5,7 @@
 #include <stdint.h>
 
 #include "lib/mod/clock/catalog/clock_catalog.h"
+#include "lib/mod/io/catalog/io_catalog.h"
 #include "lib/mod/outcall/catalog/outcall_catalog.h"
 #include "lib/mod/outcall/outcall.h"
 #include "lib/mod/outcall/tests/outcall_codec.h"
@@ -17,8 +18,11 @@ enum {
     OUTCALL_BENCH_RESULT = 4099,
     OUTCALL_BENCH_DONE = 4100,
     OUTCALL_BENCH_REQUEST = 4101,
-    OUTCALL_BENCH_ANSWERED = 4102
+    OUTCALL_BENCH_ANSWERED = 4102,
+    OUTCALL_BENCH_STORED = 4103
 };
+
+enum { OUTCALL_BENCH_SYSTEM = 3 };
 
 enum { OUTCALL_BENCH_LEDGER = 64 };
 
@@ -50,6 +54,7 @@ bool outcall_bench_open(void);
 bool outcall_bench_reset(void);
 evtest_kit *outcall_bench_kit(void);
 const outcall_calls *outcall_bench_calls(void);
+const outcall_blobs *outcall_bench_blobs(void);
 const outcall_bench_ledger *outcall_bench_book(void);
 outcall_want outcall_bench_want_of(uint32_t call, uint16_t service, uint32_t budget_ms, uint8_t attempts_max);
 evtest_rc outcall_bench_step_want(const outcall_want *want, int64_t time_us);
@@ -57,6 +62,8 @@ evtest_rc outcall_bench_want(uint32_t call, uint16_t service);
 evtest_rc outcall_bench_tick(int64_t time_us, uint32_t missed);
 evtest_rc outcall_bench_result(const outcall_result *result, int64_t time_us);
 evtest_rc outcall_bench_answered(const outcall_answered *answered, int64_t time_us);
+evtest_rc outcall_bench_stored(const io_blob_stored *stored, int64_t time_us);
+io_blob_stored outcall_bench_stored_of(uint16_t system, uint8_t source, uint8_t outcome);
 evtest_rc outcall_bench_start(uint64_t starts, int64_t time_us);
 evtest_rc outcall_bench_step(const evtest_event *event);
 evtest_rc outcall_bench_step_stored(uint16_t kind, const void *payload, uint32_t length, int64_t time_us);
