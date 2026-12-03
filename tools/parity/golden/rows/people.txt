@@ -1,0 +1,50 @@
+family.order 1
+family.name people
+family.title People
+family.summary The venue's people (staff and owners) and their sign-in emails. Changes are immediate.
+action.order 0
+action.family people
+action.name list
+action.summary People in id order; removed ones only with include_removed.
+action.tool list_people
+action.order 1
+action.family people
+action.name add
+action.summary Add a person; returns the new id.
+action.tool add_person
+action.order 2
+action.family people
+action.name update
+action.summary Rename a person or set or clear the sign-in email.
+action.tool update_person
+action.order 3
+action.family people
+action.name remove
+action.summary Remove a person from the active list; cannot be undone.
+action.tool remove_person
+toolset.order 1
+toolset.name people
+tool.order 0
+tool.name list_people
+tool.title List people
+tool.description Lists the people of the venue (staff and owners) in id order, one line each: id, name, email (or no email) and whether the person is active or removed. Removed people are left out unless include_removed is true. Use the ids with update_person and remove_person. Read-only.
+tool.schema {"type":"object","properties":{"include_removed":{"type":"boolean","default":false,"description":"Also list removed people."}},"additionalProperties":false}
+tool.flags 1
+tool.order 1
+tool.name add_person
+tool.title Add a person
+tool.description Adds a person (a staff member or an owner) to the venue's list of people and returns the new id. name is required: at most 64 bytes, about 32 Cyrillic letters. email is optional: the address the person signs in with, at most 64 ASCII bytes; leave it out for people who never sign in. An email can belong to only one active person, whatever the case of its letters. People who sign in for the first time are added automatically, so use this for people who do not sign in, or to add someone before their first sign-in. The change is immediate and stays inside this server.
+tool.schema {"type":"object","properties":{"name":{"type":"string","description":"Display name, for example Ana Example."},"email":{"type":"string","description":"Sign-in email address; leave out when the person does not sign in."}},"required":["name"],"additionalProperties":false}
+tool.flags 0
+tool.order 2
+tool.name update_person
+tool.title Update a person
+tool.description Changes the name or the sign-in email of an active person, given by id (see list_people). Give name to rename; give email to set the address, or an empty string to clear it; give both to change both. An email can belong to only one active person. Removed people cannot be changed. The change is immediate and stays inside this server.
+tool.schema {"type":"object","properties":{"person":{"type":"integer","minimum":1,"description":"The person's id."},"name":{"type":"string","description":"New display name."},"email":{"type":"string","description":"New sign-in email; an empty string clears it."}},"required":["person"],"additionalProperties":false}
+tool.flags 4
+tool.order 3
+tool.name remove_person
+tool.title Remove a person
+tool.description Removes a person, given by id, from the list of active people. The person is not erased: the id and the name stay, so older records still show who it was, and list_people shows the person as removed when include_removed is true. A removed person cannot be changed or brought back, and their email no longer finds them: if they sign in again they are added as a new person. The change is immediate and stays inside this server.
+tool.schema {"type":"object","properties":{"person":{"type":"integer","minimum":1,"description":"The person's id."}},"required":["person"],"additionalProperties":false}
+tool.flags 6

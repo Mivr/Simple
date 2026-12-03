@@ -1,0 +1,127 @@
+family.order 13
+family.name monthend
+family.title Month end
+family.summary Month end: checklist, fiscal reports, profit and loss, package and close. Changes are immediate.
+action.order 0
+action.family monthend
+action.name status
+action.summary A month's checklist and whether it can close.
+action.tool get_month_status
+action.order 1
+action.family monthend
+action.name confirm
+action.summary Confirm, waive or withdraw a step.
+action.tool confirm_month_item
+action.order 2
+action.family monthend
+action.name devices
+action.summary Fiscal devices and their monthly reports.
+action.tool list_fiscal_devices
+action.order 3
+action.family monthend
+action.name set_device
+action.summary Add or change a fiscal device.
+action.tool set_fiscal_device
+action.order 4
+action.family monthend
+action.name submit_fiscal_report
+action.summary Record a device's monthly report.
+action.tool submit_fiscal_report
+action.order 5
+action.family monthend
+action.name fiscal
+action.summary Fiscal reports against receipts or Z sums.
+action.tool get_fiscal_month
+action.order 6
+action.family monthend
+action.name set_supplier_class
+action.summary Set a supplier's expense class.
+action.tool set_supplier_class
+action.order 7
+action.family monthend
+action.name pnl
+action.summary Profit and loss, accounting or real.
+action.tool get_month_pnl
+action.order 8
+action.family monthend
+action.name export
+action.summary A part of a closed month's package, as CSV.
+action.tool export_month
+action.order 9
+action.family monthend
+action.name close
+action.summary Close a ready month, storing its figures.
+action.tool close_month
+action.order 10
+action.family monthend
+action.name reopen
+action.summary Reopen a closed month, with a reason.
+action.tool reopen_month
+toolset.order 13
+toolset.name monthend
+tool.order 0
+tool.name get_month_status
+tool.title Show the month-end checklist
+tool.description Shows the month-end checklist of one month (default: the previous month): each step (statements, fiscal reports, invoices read, bank lines matched, cash, shifts, paper invoices scanned, undocumented expenses reviewed, package sent) with done, waived, open or not yet due, the first gaps with the ids to act on and the tool to use, the target day of each step, and whether the month can be closed now. A closed month also shows who closed it and whether its figures changed since. Reads only.
+tool.schema {"type":"object","properties":{"month":{"type":"string","minLength":7,"maxLength":7,"description":"YYYY-MM. Default: previous month (devices: last three)."}},"additionalProperties":false}
+tool.flags 1
+tool.order 1
+tool.name confirm_month_item
+tool.title Confirm or waive a month-end step
+tool.description Records a person's word on one step of a month: confirm paper_invoices_scanned, undocumented_reviewed or package_sent (the last only after closing); waive a computed step (statements, fiscal, invoices, bank_matched, cash, shifts) with a note of at most 48 bytes, for the whole step or, for statements and fiscal, one account or device (and for a device, one report kind); or withdraw an earlier confirmation or waiver (mark withdraw). Refused for a closed month except package_sent. The change is immediate and lives only in this system.
+tool.schema {"type":"object","properties":{"month":{"type":"string","minLength":7,"maxLength":7,"description":"YYYY-MM. Default: previous month (devices: last three)."},"item":{"type":"string","enum":["statements","fiscal","invoices","bank_matched","cash","shifts","paper_invoices_scanned","undocumented_reviewed","package_sent"]},"mark":{"type":"string","enum":["confirm","waive","withdraw"],"description":"Default confirm (manual steps); waive a computed step."},"account":{"type":"string","minLength":1,"maxLength":20,"description":"With item statements: one account from books accounts."},"device":{"type":"string","minLength":1,"maxLength":16,"description":"Label or id from devices."},"kind":{"type":"string","enum":["payments","vat"],"description":"payments by payment type, vat by VAT group."},"note":{"type":"string","maxLength":48,"description":"Required to waive."}},"required":["item"],"additionalProperties":false}
+tool.flags 4
+tool.order 2
+tool.name list_fiscal_devices
+tool.title List fiscal devices
+tool.description Lists the fiscal devices (cash registers) with their vendor, the register each serves (door, bar, other), whether this system mirrors their receipts (pos, with the POS register number) or not (none), serial and fiscal memory number, the days each was in use, and for the last three months which of its two monthly reports are held and from where (printed, or summed from its Z reports). Reads only.
+tool.schema {"type":"object","properties":{"month":{"type":"string","minLength":7,"maxLength":7,"description":"YYYY-MM. Default: previous month (devices: last three)."}},"additionalProperties":false}
+tool.flags 1
+tool.order 3
+tool.name set_fiscal_device
+tool.title Add or change a fiscal device
+tool.description Adds a fiscal device or changes one: give label, vendor (datecs, daisy or other), register (door, bar or other), mirror (pos when its receipts reach this system through the POS, with pos_register; none otherwise), serial, fiscal_memory and from_date to add; give device and any of label, pos_register, from_date and to_date to change. Serial, fiscal memory number, vendor, mirror and register cannot change: a replaced or moved device is added as a new record from the first of a month, with to_date set on the old one. The change is immediate and lives only in this system.
+tool.schema {"type":"object","properties":{"device":{"type":"string","minLength":1,"maxLength":16,"description":"Label or id from devices."},"label":{"type":"string","minLength":1,"maxLength":16,"description":"a-z, 0-9 or '-', starting with a letter; used in package file names."},"vendor":{"type":"string","enum":["datecs","daisy","other"],"description":"Only when adding."},"register":{"type":"string","enum":["door","bar","other"],"description":"Only when adding."},"mirror":{"type":"string","enum":["pos","none"],"description":"pos if its receipts come through the POS; only when adding."},"pos_register":{"type":"integer","minimum":1,"maximum":65535,"description":"Required with mirror pos."},"serial":{"type":"string","minLength":1,"maxLength":16,"description":"Letters and digits; only when adding."},"fiscal_memory":{"type":"string","maxLength":16,"description":"Letters and digits; only when adding."},"from_date":{"type":"string","minLength":10,"maxLength":10,"description":"YYYY-MM-DD: first day in use; required when adding."},"to_date":{"type":"string","maxLength":10,"description":"YYYY-MM-DD: last day in use; \\"\\" while in use."}},"additionalProperties":false}
+tool.flags 0
+tool.order 4
+tool.name submit_fiscal_report
+tool.title Submit a fiscal device's monthly report
+tool.description Records the figures of one monthly report of one fiscal device: kind payments (figures cash, card, other, total, storno) or vat (figures group_a, group_b, group_v, group_g, each group's rate as printed, and the total vat); source printed (a report the device printed: give file_id, the invoices file record of the scan, unless it was read from the device journal) or zsum (the sum of the month's daily Z reports of a device this system does not mirror, from the journal month summary); the first and last Z numbers and how many Z reports. The papers reader submits what it read with review naming the figures to check; a person submits with checked true after comparing with the paper, and the reader can then no longer overwrite them. The answer compares the figures with the receipts this system mirrors, or with the device's own Z sum. Refused for a closed month. The change is immediate.
+tool.schema {"type":"object","properties":{"device":{"type":"string","minLength":1,"maxLength":16,"description":"Label or id from devices."},"month":{"type":"string","minLength":7,"maxLength":7,"description":"YYYY-MM. Default: previous month (devices: last three)."},"kind":{"type":"string","enum":["payments","vat"],"description":"payments by payment type, vat by VAT group."},"source":{"type":"string","enum":["printed","zsum"],"description":"Default printed; zsum: the month's Z reports summed."},"currency":{"type":"string","enum":["EUR","BGN"],"description":"Default EUR."},"figures":{"type":"object","description":"In the currency printed; missing ones are 0. payments: cash, card, other, total, storno. vat: group_*, rate_* (percent as printed) and vat (all groups).","properties":{"cash":{"type":"number","minimum":-100000000,"maximum":100000000},"card":{"type":"number","minimum":-100000000,"maximum":100000000},"other":{"type":"number","minimum":-100000000,"maximum":100000000},"total":{"type":"number","minimum":-100000000,"maximum":100000000},"storno":{"type":"number","minimum":-100000000,"maximum":100000000},"group_a":{"type":"number","minimum":-100000000,"maximum":100000000},"group_b":{"type":"number","minimum":-100000000,"maximum":100000000},"group_v":{"type":"number","minimum":-100000000,"maximum":100000000},"group_g":{"type":"number","minimum":-100000000,"maximum":100000000},"rate_a":{"type":"string","maxLength":5},"rate_b":{"type":"string","maxLength":5},"rate_v":{"type":"string","maxLength":5},"rate_g":{"type":"string","maxLength":5},"vat":{"type":"number","minimum":-100000000,"maximum":100000000}},"additionalProperties":false},"other_groups":{"type":"boolean","description":"vat: turnover in groups Д to З."},"first_z":{"type":"integer","minimum":0,"maximum":4294967295,"description":"0 when not printed."},"last_z":{"type":"integer","minimum":0,"maximum":4294967295,"description":"0 when not printed."},"z_count":{"type":"integer","minimum":0,"maximum":255},"file_id":{"type":"integer","minimum":1,"maximum":8192,"description":"printed: the scan in invoices files."},"review":{"type":"array","maxItems":5,"items":{"type":"string","enum":["cash","card","other","total","storno","group_a","group_b","group_v","group_g","vat"]},"description":"Figures for a person to check."},"checked":{"type":"boolean","description":"A person compared them with the paper."}},"required":["device","kind"],"additionalProperties":false}
+tool.flags 4
+tool.order 5
+tool.name get_fiscal_month
+tool.title Compare fiscal reports with receipts
+tool.description For one month, per register (door, bar, other): the figures of each device's two reports as entered and where they came from; for devices whose receipts this system mirrors, the same figures computed from those receipts for the calendar month (fiscal days end at midnight, not at the end of the bar night) and the difference of each; for devices it does not mirror, the sum of their Z reports, a printed report against it, and any gap in the Z numbers; and the figures waiting for a person's check. The VAT split from receipts assumes the tip line is the only group A item. Reads only.
+tool.schema {"type":"object","properties":{"month":{"type":"string","minLength":7,"maxLength":7,"description":"YYYY-MM. Default: previous month (devices: last three)."}},"additionalProperties":false}
+tool.flags 1
+tool.order 6
+tool.name set_supplier_class
+tool.title Set a supplier's expense class
+tool.description Sets the expense class of a supplier, by EIK, for the profit and loss: stock, rent, utilities, security, services, marketing, equipment, fees or other; none removes it. Applies to all its invoices, past and future, closed months included: their profit and loss and a package built again show the new class (the answer lists the closed months affected). The change is immediate and lives only in this system.
+tool.schema {"type":"object","properties":{"eik":{"type":"string","minLength":9,"maxLength":13,"description":"9 or 13 digits."},"class":{"type":"string","enum":["stock","rent","utilities","security","services","marketing","equipment","fees","other","none"],"description":"none removes it."}},"required":["eik","class"],"additionalProperties":false}
+tool.flags 4
+tool.order 7
+tool.name get_month_pnl
+tool.title Show the month's profit and loss
+tool.description Computes the profit and loss of one month. view accounting (default) shows what the documents support: sales net of VAT from the fiscal reports (or from the receipts where a report is missing, labelled so), tips apart, purchases from invoices by supplier class (by tax event date; fee invoices apart), fees, salaries, contributions and other taxes from explained bank and cash money, and the result; VAT paid or refunded is shown below the result, not in it. view real also subtracts the undocumented expenses (money explained as undocumented: shift pay, purchases without invoice, other) and shows shift pay owed by the shifts against shift pay paid. view both shows the two side by side. The month need not be closed; an open month's figures can change. Reads only; the real view is never exported.
+tool.schema {"type":"object","properties":{"month":{"type":"string","minLength":7,"maxLength":7,"description":"YYYY-MM. Default: previous month (devices: last three)."},"view":{"type":"string","enum":["accounting","real","both"],"description":"Default accounting."}},"additionalProperties":false}
+tool.flags 1
+tool.order 8
+tool.name export_month
+tool.title Export the accountant's package
+tool.description For the pack program: returns one part of the accountant's package of a closed month as CSV (UTF-8, ';' separated, decimal point, dates YYYY-MM-DD, one header row): manifest (text), files (which source files to copy and the name each gets), bank_lines, fiscal, purchases or cash. Long parts come in pages; call again with offset. Only documented records are exported: undocumented expenses and the real profit and loss never are; the cash part ends with one line for the month's cash without documents as a net amount. Staff schedules and hours come from labour.export. Reads only.
+tool.schema {"type":"object","properties":{"month":{"type":"string","minLength":7,"maxLength":7,"description":"YYYY-MM. Default: previous month (devices: last three)."},"part":{"type":"string","enum":["manifest","files","bank_lines","fiscal","purchases","cash"]},"offset":{"type":"integer","minimum":0,"maximum":65535,"description":"From a cut answer's last line."}},"required":["month","part"],"additionalProperties":false}
+tool.flags 1
+tool.order 9
+tool.name close_month
+tool.title Close a month
+tool.description Closes a month once every step is done or waived and it is the 8th of the next month or later: stores the month's figures, after which bank statements, lines, matches and fiscal reports of that month are refused until it is reopened. Refused with the open steps listed when the month is not ready. Then build the package with the pack program. The change is immediate.
+tool.schema {"type":"object","properties":{"month":{"type":"string","minLength":7,"maxLength":7,"description":"YYYY-MM. Default: previous month (devices: last three)."}},"required":["month"],"additionalProperties":false}
+tool.flags 0
+tool.order 10
+tool.name reopen_month
+tool.title Reopen a closed month
+tool.description Reopens a closed month so that its books can be changed; give the reason (at most 56 bytes). The package already sent becomes out of date: close the month again and send the new package. The change is immediate.
+tool.schema {"type":"object","properties":{"month":{"type":"string","minLength":7,"maxLength":7,"description":"YYYY-MM. Default: previous month (devices: last three)."},"reason":{"type":"string","minLength":1,"maxLength":56,"description":"No line breaks."}},"required":["month","reason"],"additionalProperties":false}
+tool.flags 2

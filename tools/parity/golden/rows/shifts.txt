@@ -1,0 +1,116 @@
+family.order 7
+family.name shifts
+family.title Staff shifts
+family.summary Staff shifts of club events, series default shifts and staff positions. Changes are immediate.
+action.order 0
+action.family shifts
+action.name list
+action.summary Shifts by event, night, range of nights or person.
+action.tool list_shifts
+action.order 1
+action.family shifts
+action.name mine
+action.summary Your own upcoming shifts.
+action.tool my_shifts
+action.order 2
+action.family shifts
+action.name assign
+action.summary Put a person on a shift.
+action.tool assign_shift
+action.order 3
+action.family shifts
+action.name unassign
+action.summary Take a person off a shift; the shift stays open.
+action.tool unassign_shift
+action.order 4
+action.family shifts
+action.name add
+action.summary Add one shift to one event.
+action.tool add_shift
+action.order 5
+action.family shifts
+action.name remove
+action.summary Remove one open shift from one event.
+action.tool remove_shift
+action.order 6
+action.family shifts
+action.name list_defaults
+action.summary Default shifts of event series.
+action.tool list_default_shifts
+action.order 7
+action.family shifts
+action.name set_defaults
+action.summary Replace the default shifts of a series.
+action.tool set_default_shifts
+action.order 8
+action.family shifts
+action.name list_positions
+action.summary Staff positions with default pay.
+action.tool list_positions
+action.order 9
+action.family shifts
+action.name set_position
+action.summary Add a position or change its name or pay.
+action.tool set_position
+toolset.order 7
+toolset.name shifttool
+tool.order 0
+tool.name list_shifts
+tool.title List shifts
+tool.description Lists the staff shifts of club events, one block per event: night date, local start and end, event name, series name and id and event id, then one line per shift with position and slot number, local times, the person or OPEN, pay and note. Give event_id, or date (one night), or from_date and to_date (at most 31 nights), or person (an id or email: alone it lists that person's upcoming shifts, with date or from_date and to_date their shifts in those nights). With no arguments it lists tonight and the next 6 nights. Times are the club's local time. A long answer stops after a whole block and its last line gives the offset that continues it. Changes nothing.
+tool.schema {"type":"object","properties":{"event_id":{"type":"string","description":"Event id (UUID) from list_shifts."},"date":{"type":"string","description":"Night as YYYY-MM-DD, the local date the night starts."},"from_date":{"type":"string","description":"First night YYYY-MM-DD."},"to_date":{"type":"string","description":"Last night YYYY-MM-DD, at most 30 nights after from_date."},"person":{"type":["integer","string"],"description":"Person id (the number after #) or email."},"offset":{"type":"integer","minimum":0,"description":"Events (or shifts) to skip; the last line of a cut answer gives it."}},"additionalProperties":false}
+tool.flags 1
+tool.order 1
+tool.name my_shifts
+tool.title List my shifts
+tool.description Lists the upcoming shifts of the person calling, soonest first: night date, local times, position and slot, event name and id, pay and note. A shift that overlaps another of yours is marked "overlaps". Takes only offset, which the last line of a cut answer gives. Changes nothing.
+tool.schema {"type":"object","properties":{"offset":{"type":"integer","minimum":0,"description":"Shifts to skip; the last line of a cut answer gives it."}},"additionalProperties":false}
+tool.flags 1
+tool.order 2
+tool.name assign_shift
+tool.title Assign a shift
+tool.description Puts a person on one shift of one event. Give event_id (or date when that night has one event), position, person (id or email) and optionally slot (the number after the position in list_shifts; default: the first OPEN one). Optional start_time and end_time (local HH:MM), pay_cents and note change this shift only. Refused when another person is on the shift or the person already has a shift on this event. A person on another event at overlapping times is allowed; the answer lists the overlap. Immediate; no outside system is involved.
+tool.schema {"type":"object","properties":{"event_id":{"type":"string","description":"Event id (UUID) from list_shifts."},"date":{"type":"string","description":"Night as YYYY-MM-DD, the local date the night starts."},"position":{"type":"string","description":"Position name from list_positions; case does not matter."},"slot":{"type":"integer","minimum":1,"maximum":255,"description":"Number after the position in list_shifts."},"person":{"type":["integer","string"],"description":"Person id (the number after #) or email."},"start_time":{"type":"string","description":"Local time HH:MM; before 12:00 means the next morning."},"end_time":{"type":"string","description":"Local time HH:MM; before 12:00 means the next morning."},"pay_cents":{"type":["integer","null"],"minimum":0,"maximum":1000000,"description":"Pay for this shift in euro cents; null for none."},"note":{"type":"string","description":"Short note, at most 52 bytes; empty clears it."}},"required":["position","person"],"additionalProperties":false}
+tool.flags 4
+tool.order 3
+tool.name unassign_shift
+tool.title Unassign a shift
+tool.description Takes a person off one shift of one event; the shift stays, OPEN. Give event_id (or date) and either person, or position and slot. Immediate; no outside system is involved.
+tool.schema {"type":"object","properties":{"event_id":{"type":"string","description":"Event id (UUID) from list_shifts."},"date":{"type":"string","description":"Night as YYYY-MM-DD, the local date the night starts."},"person":{"type":["integer","string"],"description":"Person id (the number after #) or email."},"position":{"type":"string","description":"Position name from list_positions; case does not matter."},"slot":{"type":"integer","minimum":1,"maximum":255,"description":"Number after the position in list_shifts."}},"additionalProperties":false}
+tool.flags 6
+tool.order 4
+tool.name add_shift
+tool.title Add a shift
+tool.description Adds one shift to one event only, beyond its series defaults. Give event_id (or date) and position; optionally person, start_time and end_time (local HH:MM; default: the times of that position in the series defaults, else the event's own times), pay_cents and note. The shift gets the next slot number of its position. To change every event of a series use set_default_shifts. Immediate; no outside system is involved.
+tool.schema {"type":"object","properties":{"event_id":{"type":"string","description":"Event id (UUID) from list_shifts."},"date":{"type":"string","description":"Night as YYYY-MM-DD, the local date the night starts."},"position":{"type":"string","description":"Position name from list_positions; case does not matter."},"person":{"type":["integer","string"],"description":"Person id (the number after #) or email."},"start_time":{"type":"string","description":"Local time HH:MM; before 12:00 means the next morning."},"end_time":{"type":"string","description":"Local time HH:MM; before 12:00 means the next morning."},"pay_cents":{"type":["integer","null"],"minimum":0,"maximum":1000000,"description":"Pay for this shift in euro cents; null for none."},"note":{"type":"string","description":"Short note, at most 52 bytes; empty clears it."}},"required":["position"],"additionalProperties":false}
+tool.flags 0
+tool.order 5
+tool.name remove_shift
+tool.title Remove a shift
+tool.description Removes one shift from one event only; the series defaults stay as they are. Give event_id (or date), position and optionally slot (default: the highest-numbered OPEN one). Refused while a person is on it: unassign first. Immediate; no outside system is involved.
+tool.schema {"type":"object","properties":{"event_id":{"type":"string","description":"Event id (UUID) from list_shifts."},"date":{"type":"string","description":"Night as YYYY-MM-DD, the local date the night starts."},"position":{"type":"string","description":"Position name from list_positions; case does not matter."},"slot":{"type":"integer","minimum":1,"maximum":255,"description":"Number after the position in list_shifts."}},"required":["position"],"additionalProperties":false}
+tool.flags 2
+tool.order 6
+tool.name list_default_shifts
+tool.title List default shifts
+tool.description Lists the default shifts of event series: per series its name and id, then lines of position, head count, start (minutes from the event start; negative is before) and end (minutes from the event end; positive is after), with the position's default pay. Give series_id, or event_id or date to see that event's series; with no arguments it lists every series that has defaults. A long answer stops after a whole series and its last line gives the offset that continues it. Changes nothing.
+tool.schema {"type":"object","properties":{"series_id":{"type":"string","description":"Series id (UUID) as list_shifts or the calendar shows it."},"event_id":{"type":"string","description":"Event id (UUID) from list_shifts."},"date":{"type":"string","description":"Night as YYYY-MM-DD, the local date the night starts."},"offset":{"type":"integer","minimum":0,"description":"Series to skip; the last line of a cut answer gives it."}},"additionalProperties":false}
+tool.flags 1
+tool.order 7
+tool.name set_default_shifts
+tool.title Set default shifts
+tool.description Replaces the whole default set of one series. Give series_id (or event_id or date to use that event's series) and shifts: a list of {position, count, start_offset_min, end_offset_min}, start_offset_min in minutes from the event start and end_offset_min in minutes from the event end (negative is before). An empty list clears the set. At most 12 lines and 12 shifts. Events that have not started follow the new set at once and keep every person already on a shift; events that have started keep the shifts they had. Immediate; no outside system is involved.
+tool.schema {"type":"object","properties":{"series_id":{"type":"string","description":"Series id (UUID) as list_shifts or the calendar shows it."},"event_id":{"type":"string","description":"Event id (UUID) from list_shifts."},"date":{"type":"string","description":"Night as YYYY-MM-DD, the local date the night starts."},"shifts":{"type":"array","maxItems":12,"items":{"type":"object","properties":{"position":{"type":"string"},"count":{"type":"integer","minimum":1,"maximum":12,"default":1},"start_offset_min":{"type":"integer","minimum":-1440,"maximum":1440,"default":0},"end_offset_min":{"type":"integer","minimum":-1440,"maximum":1440,"default":0}},"required":["position"],"additionalProperties":false},"description":"The whole new set, in order."}},"required":["shifts"],"additionalProperties":false}
+tool.flags 6
+tool.order 8
+tool.name list_positions
+tool.title List positions
+tool.description Lists the staff positions: id, name and default pay per shift in euro. Changes nothing.
+tool.schema {"type":"object","properties":{},"additionalProperties":false}
+tool.flags 1
+tool.order 9
+tool.name set_position
+tool.title Add or change a position
+tool.description Adds a staff position, or changes one. Give name and optionally pay_cents (default pay per shift in euro cents; null for none): a new name adds a position, a known name changes its pay. Give id to rename that position or change its pay. At most 32 positions; a name is 1 to 24 bytes. A new default pay reaches the shifts of events that have not started and have no pay of their own. Immediate; no outside system is involved.
+tool.schema {"type":"object","properties":{"id":{"type":"integer","minimum":1,"maximum":32,"description":"Position id from list_positions."},"name":{"type":"string","description":"Position name, 1 to 24 bytes, for example barman."},"pay_cents":{"type":["integer","null"],"minimum":0,"maximum":1000000,"description":"Default pay per shift in euro cents; null for none."}},"additionalProperties":false}
+tool.flags 4

@@ -1,0 +1,28 @@
+family.order 2
+family.name sync
+family.title Sync
+family.summary The outside systems this server mirrors (point of sale, website and others): their sync state, and a sync on request that runs in the background without waiting.
+action.order 0
+action.family sync
+action.name status
+action.summary When each outside system last synced or failed, and what still waits to be sent.
+action.tool get_sync_status
+action.order 1
+action.family sync
+action.name run
+action.summary Sync one or all outside systems in the background now; then check status.
+action.tool sync_now
+toolset.order 2
+toolset.name synctool
+tool.order 0
+tool.name get_sync_status
+tool.title Show sync status of outside systems
+tool.description Shows, for each outside system this server mirrors (for example the point of sale), when data was last pulled from it successfully, when a call to it last failed and why, how many changes made here are still waiting to be sent or have failed, how many outside records were skipped as invalid (only when there are any), and whether a call is running now. Times are local time as YYYY-MM-DD HH:MM, for example 2026-12-05 22:00. Read-only: it changes nothing and calls no outside system.
+tool.schema {"type":"object","properties":{},"additionalProperties":false}
+tool.flags 1
+tool.order 1
+tool.name sync_now
+tool.title Sync outside systems now
+tool.description Asks the server to pull from and push to its outside systems now instead of waiting for the next scheduled sync. Give system (a name that get_sync_status lists) to sync one system, or leave it out to sync all. The sync runs in the background a few seconds later: this tool does not wait for it and does not report its result, so call get_sync_status afterwards. Asking again while a sync runs does no harm.
+tool.schema {"type":"object","properties":{"system":{"type":"string","description":"Name of one outside system as get_sync_status lists it. Leave out to sync all."}},"additionalProperties":false}
+tool.flags 4
