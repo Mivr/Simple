@@ -1364,3 +1364,15 @@ The lead's reading:
   The owner's 136-byte records and 17,416-byte layout are kept, `n_rejected` counting malformed or unknown facts.
   `a_refused_step_still_copies_the_fact` over all four entries on a test-only refuser. Ten guard mutants each fail a
   directed test, nine the fuzz (the tail-length guard is the layout check's, as in T602b). Fuzz about 1.5 minutes.
+
+## Notes from T615c
+
+- T615c (3c08e89): `feedback_view`, 950 code lines (estimate 770), 98 tests; fuzz about 50 s (`feedback.answered`
+  with extreme fields over a seeded book, byte for byte against a model); guard mutants killed by tests and fuzz but
+  `used > 0 &&` in the comment budget (a comment of at most 1,024 bytes always fits; kept as the old code had it).
+- Choices, **for T615b to match:** not signed in is a refused answer with reason `NOBODY`, printed as the old
+  `Refused: you are not signed in as a person; nothing was changed.` with no request line; an argument error text gets
+  a trailing newline unless it ends with one; `answered.missing` not 0 turns the added, commented and edited replies
+  into the not-stored replies (text 2 of 6.3 is the comment one). Edited fields come from the newest change of the
+  request. A broken answer is the old not-stored text for writing tools and `the requests are not available` for list
+  and get. NEW and MOVED use the head time; a step of unknown time marks nothing.
