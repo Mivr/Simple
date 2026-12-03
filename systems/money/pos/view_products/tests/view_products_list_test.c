@@ -111,6 +111,13 @@ static void t_a_negative_price_on_the_pos_is_shown_with_a_sign(ctest_t *test) {
     CHECK(test, vp_lists("lowest", 0, "1 product.\n61 | Lowest | -21474836.48 EUR | Soft drinks | on sale | on the POS"));
 }
 
+static void t_a_price_is_shown_with_two_decimals(ctest_t *test) {
+    CHECK(test, vp_menu() && vp_item(60, 50, VP_SOFT, "Cheap") && vp_item(61, 1205, VP_SOFT, "Dear") && vp_item(62, 0, VP_SOFT, "Free"));
+    CHECK(test, vp_lists("cheap", 0, "1 product.\n60 | Cheap | 0.50 EUR | Soft drinks | on sale | on the POS"));
+    CHECK(test, vp_lists("dear", 0, "1 product.\n61 | Dear | 12.05 EUR | Soft drinks | on sale | on the POS"));
+    CHECK(test, vp_lists("free", 0, "1 product.\n62 | Free | 0.00 EUR | Soft drinks | on sale | on the POS"));
+}
+
 CTEST_SUITE("view_products_list",
             {"the_menu_lists_on_sale_products_by_category_then_name",
              t_the_menu_lists_on_sale_products_by_category_then_name},
@@ -125,4 +132,5 @@ CTEST_SUITE("view_products_list",
             {"a_missing_name_and_a_long_name_are_written_plainly", t_a_missing_name_and_a_long_name_are_written_plainly},
             {"products_without_a_category_come_last", t_products_without_a_category_come_last},
             {"an_offset_skips_products_of_the_list", t_an_offset_skips_products_of_the_list},
+            {"a_price_is_shown_with_two_decimals", t_a_price_is_shown_with_two_decimals},
             {"a_negative_price_on_the_pos_is_shown_with_a_sign", t_a_negative_price_on_the_pos_is_shown_with_a_sign})
