@@ -78,3 +78,16 @@ c_test(
     srcs = ["tests/forecast_stored_test.c"],
     deps = [":bench", "//lib/rt/evtest:evtest"],
 )
+
+c_library(
+    name = "model",
+    srcs = ["tests/forecast_model.c"],
+    headers = ["tests/forecast_model.h"],
+    exported_deps = [":bench"],
+)
+
+c_fuzz(
+    name = "forecast_fuzz",
+    srcs = ["tests/forecast_fuzz.c"],
+    deps = [":model", "//lib/rt/evtest:evtest"],
+)

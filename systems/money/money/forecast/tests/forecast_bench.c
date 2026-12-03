@@ -110,27 +110,30 @@ evtest_rc bench_put_at(const forecast_record *record, bool step) {
     return bench_put(&put, record->made_utc * MICROS, step);
 }
 
-static bool fold(uint16_t kind, const void *payload, uint32_t length, int64_t made_utc) {
-    evtest_event event = {.kind = kind, .len = length, .payload = payload, .time_us = made_utc * MICROS,
-                          .stored = true};
+static bool fold(uint16_t kind, const void *payload, uint32_t length, int64_t time_us) {
+    evtest_event event = {.kind = kind, .len = length, .payload = payload, .time_us = time_us, .stored = true};
     return evtest_kit_fold(&kit, &event) == EVTEST_OK;
 }
 
-bool bench_store(const forecast_record *record) {
+bool bench_store_at(const forecast_record *record, int64_t time_us) {
     money_forecast_set set;
     memcpy(&set, record, sizeof set);
-    return fold(MONEY_FORECAST_SET, &set, sizeof set, record->made_utc);
+    return fold(MONEY_FORECAST_SET, &set, sizeof set, time_us);
+}
+
+bool bench_store(const forecast_record *record) {
+    return bench_store_at(record, record->made_utc * MICROS);
 }
 
 bool bench_clear(int32_t night) {
     money_forecast_cleared cleared = {.night = night};
-    return fold(MONEY_FORECAST_CLEARED, &cleared, sizeof cleared, BENCH_MADE);
+    return fold(MONEY_FORECAST_CLEARED, &cleared, sizeof cleared, (int64_t)BENCH_MADE * MICROS);
 }
 
 bool bench_reject(void) {
     money_forecast_rejected rejected = {.night = BENCH_NIGHT, .command = MONEY_FORECAST_COMMAND_PUT,
                                         .reason = FORECAST_REJECT_BAD_AMOUNT};
-    return fold(MONEY_FORECAST_REJECTED, &rejected, sizeof rejected, BENCH_MADE);
+    return fold(MONEY_FORECAST_REJECTED, &rejected, sizeof rejected, (int64_t)BENCH_MADE * MICROS);
 }
 
 bool bench_preset(const forecast_nights *nights) {

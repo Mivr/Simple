@@ -35,6 +35,7 @@ money_forecast_put bench_put_of(const forecast_record *record);
 evtest_rc bench_put(const money_forecast_put *put, int64_t time_us, bool step);
 evtest_rc bench_put_at(const forecast_record *record, bool step);
 bool bench_store(const forecast_record *record);
+bool bench_store_at(const forecast_record *record, int64_t time_us);
 bool bench_clear(int32_t night);
 bool bench_reject(void);
 bool bench_fill(uint32_t count, int32_t first_night);
