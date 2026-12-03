@@ -92,3 +92,23 @@ c_test(
     srcs = ["tests/wallet_stored_test.c"],
     deps = [":bench", "//lib/rt/evtest:evtest"],
 )
+
+c_library(
+    name = "model",
+    srcs = [
+        "tests/wallet_model.c",
+        "tests/wallet_model_check.c",
+        "tests/wallet_model_fold.c",
+        "tests/wallet_model_payee.c",
+        "tests/wallet_fuzz_prelude.c",
+        "tests/wallet_fuzz_records.c",
+    ],
+    headers = ["tests/wallet_model.h", "tests/wallet_fuzz.h"],
+    exported_deps = [":bench"],
+)
+
+c_fuzz(
+    name = "wallet_fuzz",
+    srcs = ["tests/wallet_fuzz.c"],
+    deps = [":model"],
+)

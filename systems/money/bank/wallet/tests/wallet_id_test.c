@@ -108,6 +108,12 @@ static void t_twenty_digits_a_leading_zero_and_other_shapes_are_refused(ctest_t 
     CHECK(test, !wallet_id_from_text(text("12a45"), account));
     CHECK(test, !wallet_id_from_text(text("-12"), account));
     CHECK(test, !wallet_id_from_text(text(""), account));
+    CHECK_EQ_U64(test, account[0], 0x5a);
+}
+
+static void t_uuid_and_hex_texts_of_a_wrong_shape_are_refused(ctest_t *test) {
+    uint8_t account[BANK_ID_BYTES];
+    memset(account, 0x5a, sizeof account);
     CHECK(test, !wallet_id_from_text(text("3b1f0c2e-8a47-4d55-b0c1-2e3f4a5b6c7"), account));
     CHECK(test, !wallet_id_from_text(text("3b1f0c2e8a47-4d55-b0c1-2e3f4a5b6c7d0"), account));
     CHECK(test, !wallet_id_from_text(text("3b1f0c2e-8a47-4d55-b0c1-2e3f4a5b6c7g"), account));
@@ -152,6 +158,7 @@ CTEST_SUITE("wallet_id",
      t_a_decimal_id_is_eight_little_endian_bytes_and_round_trips},
     {"twenty_digits_a_leading_zero_and_other_shapes_are_refused",
      t_twenty_digits_a_leading_zero_and_other_shapes_are_refused},
+    {"uuid_and_hex_texts_of_a_wrong_shape_are_refused", t_uuid_and_hex_texts_of_a_wrong_shape_are_refused},
     {"writing_needs_room_for_the_text_and_adds_a_nul_when_it_fits",
      t_writing_needs_room_for_the_text_and_adds_a_nul_when_it_fits},
     {"null_arguments_give_false_and_zero", t_null_arguments_give_false_and_zero})
