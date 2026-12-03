@@ -262,3 +262,7 @@ bool bench_row_matches(uint32_t nth, uint8_t row_kind, uint16_t row) {
     if (sent.address.system != bench_progress()->own.system || sent.address.slot != bench_progress()->own.slot) return false;
     return memcmp(sent.hash, expected.hash, DECLARE_HASH_BYTES) == 0 && memcmp(wire, expected.bytes_of, bytes) == 0;
 }
+
+bench_set bench_current(void) {
+    return current_set;
+}

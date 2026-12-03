@@ -37,3 +37,17 @@ c_test(name = "declare_send_test", srcs = ["tests/declare_send_test.c"], deps = 
 c_test(name = "declare_verdict_test", srcs = ["tests/declare_verdict_test.c"], deps = _DEPS)
 
 c_test(name = "declare_stray_test", srcs = ["tests/declare_stray_test.c"], deps = _DEPS)
+
+c_test(name = "declare_refused_test", srcs = ["tests/declare_refused_test.c"], deps = _DEPS)
+
+c_test(name = "declare_clock_test", srcs = ["tests/declare_clock_test.c"], deps = _DEPS)
+
+c_test(name = "declare_never_test", srcs = ["tests/declare_never_test.c"], deps = _DEPS)
+
+c_test(name = "declare_stored_test", srcs = ["tests/declare_stored_test.c"], deps = _DEPS)
+
+c_test(name = "declare_layout_test", srcs = ["tests/declare_layout_test.c"], deps = [":declare"])
+
+c_test(name = "declare_table_test", srcs = ["tests/declare_table_test.c"], deps = _DEPS + ["//lib/mod/endpoints:endpoints"])
+
+c_fuzz(name = "declare_fuzz", srcs = ["tests/declare_fuzz.c"], deps = _DEPS)
