@@ -85,7 +85,7 @@ const char *view_bench_resv_text(unsigned number);
 const char *view_bench_event_text(unsigned number);
 const char *view_bench_repeat(const char *unit, size_t times);
 
-view_bench_row view_bench_row_of(unsigned resv, unsigned event, const char *table, uint8_t party, uint16_t arrival);
+view_bench_row view_bench_row_of(unsigned resv, unsigned event, const char *table, uint16_t arrival);
 view_bench_row view_bench_ana(void);
 view_bench_row view_bench_ben(void);
 bool view_bench_put(const view_bench_row *row);
@@ -112,6 +112,7 @@ bool view_bench_direct_text(const view_bench_direct_run *run, core_str_t *text, 
 void view_bench_stored_people_count(uint32_t count);
 bool view_bench_direct_reply(const view_bench_direct_run *run, const view_bench_reply *reply);
 bool view_bench_has(const char *part);
+bool view_bench_has_each(const char *const *parts);
 bool view_bench_starts(const char *part);
 const char *view_bench_text(void);
 size_t view_bench_lines_with(const char *part);

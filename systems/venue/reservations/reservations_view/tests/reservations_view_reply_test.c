@@ -42,9 +42,12 @@ static void t_reads_and_requests_are_not_errors_and_refusals_are(ctest_t *test) 
     reservations_answered get = view_bench_answered(RESERVATIONS_TOOL_GET, RESERVATIONS_OUTCOME_READ, 1);
     bool is_error = true;
     CHECK(test, view_bench_seed_pair());
-    CHECK(test, view_bench_shows(&requested, &is_error) && !is_error);
-    CHECK(test, view_bench_shows(&get, &is_error) && !is_error);
-    CHECK(test, view_bench_shows(&refused, &is_error) && is_error);
+    CHECK(test, view_bench_shows(&requested, &is_error));
+    CHECK(test, !is_error);
+    CHECK(test, view_bench_shows(&get, &is_error));
+    CHECK(test, !is_error);
+    CHECK(test, view_bench_shows(&refused, &is_error));
+    CHECK(test, is_error);
 }
 
 static void t_the_module_reads_three_selectors_and_emits_one_kind(ctest_t *test) {

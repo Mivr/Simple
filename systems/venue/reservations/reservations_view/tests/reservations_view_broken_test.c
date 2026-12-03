@@ -72,11 +72,13 @@ static void t_a_missing_selector_or_scratch_is_not_available(ctest_t *test) {
     run.with_scratch = true;
     for (uint32_t reads = 0; reads < 3; reads++) {
         run.reads = reads;
-        CHECK(test, view_bench_direct_is(&list, "", 0, &run) && view_bench_direct_reply(&run, &not_available));
+        CHECK(test, view_bench_direct_is(&list, "", 0, &run));
+        CHECK(test, view_bench_direct_reply(&run, &not_available));
     }
     run.reads = 3;
     run.with_scratch = false;
-    CHECK(test, view_bench_direct_is(&list, "", 0, &run) && view_bench_direct_reply(&run, &not_available));
+    CHECK(test, view_bench_direct_is(&list, "", 0, &run));
+    CHECK(test, view_bench_direct_reply(&run, &not_available));
 }
 
 static void t_a_list_target_of_none_is_not_available(ctest_t *test) {
@@ -95,7 +97,8 @@ static void t_stored_nights_and_offsets_at_the_limits_give_an_answer(ctest_t *te
     CHECK(test, view_bench_deliver(&high, "", true) == EVTEST_OK);
     CHECK(test, view_bench_deliver(&low, "", true) == EVTEST_OK);
     CHECK(test, view_bench_deliver(&far, "", true) == EVTEST_OK);
-    CHECK(test, view_bench_rendered(&(core_str_t){0}, &is_error) && is_error);
+    CHECK(test, view_bench_rendered(&(core_str_t){0}, &is_error));
+    CHECK(test, is_error);
     CHECK(test, view_bench_starts("offset: expected an integer from 0 to 0\n"));
 }
 

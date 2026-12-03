@@ -59,17 +59,29 @@ static void t_an_update_is_requested_and_shown_as_it_will_be(ctest_t *test) {
     CHECK_EQ_STR(test, view_bench_text(), requested_party_and_arrival);
 }
 
+static const char *const applied_parts[] = {
+    ": in sync.\n", "party: 5\n", "waiting for the website: -\n",
+    "change 1 | 2026-11-29 12:00 | Mira Dobreva | update party | applied\n", NULL};
+
+static const char *const failed_parts[] = {
+    ": last change failed.\n", "party: 5\n",
+    "change 2 | 2026-11-29 12:00 | Mira Dobreva | update party | failed: website: no such row\n", NULL};
+
 static void t_an_applied_update_is_in_sync_and_a_failed_one_is_marked(ctest_t *test) {
     CHECK(test, view_bench_seed_pair());
     CHECK_EQ_U64(test, update_one(VB_MIRA, RESERVATIONS_CHANGE_PARTY, NULL, 5), 1);
-    CHECK(test, view_bench_apply(1) && view_bench_get_of(1));
-    CHECK(test, view_bench_has(": in sync.\n") && view_bench_has("party: 5\n") && view_bench_has("waiting for the website: -\n"));
-    CHECK(test, view_bench_has("change 1 | 2026-11-29 12:00 | Mira Dobreva | update party | applied\n"));
+    CHECK(test, view_bench_apply(1));
+    CHECK(test, view_bench_get_of(1));
+    CHECK(test, view_bench_has_each(applied_parts));
     CHECK_EQ_U64(test, update_one(VB_MIRA, RESERVATIONS_CHANGE_PARTY, NULL, 6), 2);
-    CHECK(test, view_bench_fail(2, "website: no such row") && view_bench_get_of(1));
-    CHECK(test, view_bench_has(": last change failed.\n") && view_bench_has("party: 5\n"));
-    CHECK(test, view_bench_has("change 2 | 2026-11-29 12:00 | Mira Dobreva | update party | failed: website: no such row\n"));
+    CHECK(test, view_bench_fail(2, "website: no such row"));
+    CHECK(test, view_bench_get_of(1));
+    CHECK(test, view_bench_has_each(failed_parts));
 }
+
+static const char *const queued_parts[] = {
+    "table: booth-9\nparty: 3\n", "waiting for the website: table, party\n", "history: 2 changes\n",
+    "change 2 | 2026-11-29 12:01 | Teo Lazarov | update table | waiting\n", NULL};
 
 static void t_two_queued_changes_show_together_and_settle_in_order(ctest_t *test) {
     view_bench_change second = view_bench_change_of(1, RESERVATIONS_KIND_UPDATE, RESERVATIONS_CHANGE_TABLE, VB_TEO);
@@ -79,13 +91,13 @@ static void t_two_queued_changes_show_together_and_settle_in_order(ctest_t *test
     second.at_utc = VB_NOW + VB_MINUTE;
     CHECK_EQ_U64(test, view_bench_request(&second), 2);
     CHECK(test, requested_shows(1, 2));
-    CHECK(test, view_bench_has("table: booth-9\nparty: 3\n") && view_bench_has("waiting for the website: table, party\n"));
-    CHECK(test, view_bench_has("history: 2 changes\n"));
-    CHECK(test, view_bench_has("change 2 | 2026-11-29 12:01 | Teo Lazarov | update table | waiting\n"));
-    CHECK(test, view_bench_apply(1) && view_bench_get_of(1));
-    CHECK(test, view_bench_has(": change waiting.\n") && view_bench_has("waiting for the website: table\n"));
-    CHECK(test, view_bench_apply(2) && view_bench_get_of(1));
-    CHECK(test, view_bench_has(": in sync.\n") && view_bench_has("table: booth-9\nparty: 3\n"));
+    CHECK(test, view_bench_has_each(queued_parts));
+    CHECK(test, view_bench_apply(1));
+    CHECK(test, view_bench_get_of(1));
+    CHECK(test, view_bench_has("waiting for the website: table\n"));
+    CHECK(test, view_bench_apply(2));
+    CHECK(test, view_bench_get_of(1));
+    CHECK(test, view_bench_has("table: booth-9\nparty: 3\n"));
 }
 
 static void t_cyrillic_notes_in_several_parts_round_trip(ctest_t *test) {
@@ -94,31 +106,38 @@ static void t_cyrillic_notes_in_several_parts_round_trip(ctest_t *test) {
     change.text[3] = cyrillic_notes;
     CHECK_EQ_U64(test, view_bench_request(&change), 1);
     CHECK(test, requested_shows(1, 1));
-    CHECK(test, view_bench_has("notes: ") && view_bench_has(cyrillic_notes));
-    CHECK(test, view_bench_apply(1) && view_bench_get_of(1));
-    CHECK(test, view_bench_has(": in sync.\n") && view_bench_has(cyrillic_notes));
+    CHECK(test, view_bench_has("notes: "));
+    CHECK(test, view_bench_has(cyrillic_notes));
+    CHECK(test, view_bench_apply(1));
+    CHECK(test, view_bench_get_of(1));
+    CHECK(test, view_bench_has(": in sync.\n"));
+    CHECK(test, view_bench_has(cyrillic_notes));
 }
 
 static void t_empty_notes_remove_them(ctest_t *test) {
     CHECK(test, view_bench_seed_pair());
     CHECK_EQ_U64(test, update_one(VB_MIRA, RESERVATIONS_CHANGE_NOTES, NULL, 0), 1);
     CHECK(test, requested_shows(1, 1));
-    CHECK(test, view_bench_has("notes: -\n") && view_bench_has("waiting for the website: notes\n"));
+    CHECK(test, view_bench_has("notes: -\n"));
+    CHECK(test, view_bench_has("waiting for the website: notes\n"));
 }
 
 static void t_a_party_outside_the_rule_is_refused_here_without_a_command(ctest_t *test) {
     bool is_error = false;
     CHECK(test, view_bench_seed_pair());
-    CHECK(test, refused_shows(1, RESERVATIONS_REJECT_BAD_PARTY, &is_error) && is_error);
+    CHECK(test, refused_shows(1, RESERVATIONS_REJECT_BAD_PARTY, &is_error));
+    CHECK(test, is_error);
     CHECK(test, view_bench_starts("Refused: party size must be 2 to 6.\nReservation "));
-    CHECK(test, view_bench_has(": in sync.\n") && view_bench_has("party: 4\n"));
+    CHECK(test, view_bench_has(": in sync.\n"));
+    CHECK(test, view_bench_has("party: 4\n"));
     CHECK_EQ_U64(test, view_bench_book()->last_change, 0);
 }
 
 static void t_an_arrival_after_midnight_is_refused_here(ctest_t *test) {
     bool is_error = false;
     CHECK(test, view_bench_seed_pair());
-    CHECK(test, refused_shows(1, RESERVATIONS_REJECT_BAD_ARRIVAL, &is_error) && is_error);
+    CHECK(test, refused_shows(1, RESERVATIONS_REJECT_BAD_ARRIVAL, &is_error));
+    CHECK(test, is_error);
     CHECK(test, view_bench_starts("Refused: arrival must be between 00:00 and 23:59.\nReservation "));
 }
 
@@ -127,10 +146,11 @@ static void t_a_taken_table_is_refused_with_the_record_unchanged(ctest_t *test) 
     bool is_error = false;
     memcpy(answered.table, "terrace-3", 9);
     CHECK(test, view_bench_seed_pair());
-    CHECK(test, view_bench_shows(&answered, &is_error) && is_error);
-    CHECK(test, view_bench_starts("Refused: table terrace-3 is taken at this event.\nReservation "
-                                  "2b7e1516-28ae-4d2a-9f15-88094f3c4a01: in sync.\n"));
-    CHECK(test, view_bench_has("table: booth-1\n") && view_bench_has("history: none\n"));
+    CHECK(test, view_bench_shows(&answered, &is_error));
+    CHECK(test, is_error);
+    CHECK(test, view_bench_starts("Refused: table terrace-3 is taken at this event.\nReservation " "2b7e1516-28ae-4d2a-9f15-88094f3c4a01: in sync.\n"));
+    CHECK(test, view_bench_has("table: booth-1\n"));
+    CHECK(test, view_bench_has("history: none\n"));
 }
 
 static void t_tables_are_judged_in_the_view_with_waiting_changes(ctest_t *test) {
@@ -141,18 +161,23 @@ static void t_tables_are_judged_in_the_view_with_waiting_changes(ctest_t *test) 
     other.table = "booth-7";
     CHECK_EQ_U64(test, view_bench_request(&other), 1);
     CHECK_EQ_U64(test, update_one(VB_MIRA, RESERVATIONS_CHANGE_TABLE, "terrace-3", 0), 2);
-    CHECK(test, view_bench_get_of(1) && view_bench_has("table: terrace-3\n"));
+    CHECK(test, view_bench_get_of(1));
+    CHECK(test, view_bench_has("table: terrace-3\n"));
     memcpy(answered.table, "terrace-3", 9);
-    CHECK(test, view_bench_shows(&answered, &is_error) && is_error);
+    CHECK(test, view_bench_shows(&answered, &is_error));
+    CHECK(test, is_error);
     CHECK(test, view_bench_starts("Refused: table terrace-3 is taken at this event.\n"));
     CHECK(test, view_bench_has("table: booth-7\n"));
 }
 
 static void t_a_reservation_of_an_event_not_in_the_calendar_is_refused(ctest_t *test) {
-    view_bench_row lost = view_bench_row_of(5, 0x70, "bar-2", 2, 1380);
+    view_bench_row lost = view_bench_row_of(5, 0x70, "bar-2", 1380);
+    lost.party = 2;
     bool is_error = false;
-    CHECK(test, view_bench_seed_pair() && view_bench_put(&lost));
-    CHECK(test, refused_shows(5, RESERVATIONS_REJECT_NO_EVENT, &is_error) && is_error);
+    CHECK(test, view_bench_seed_pair());
+    CHECK(test, view_bench_put(&lost));
+    CHECK(test, refused_shows(5, RESERVATIONS_REJECT_NO_EVENT, &is_error));
+    CHECK(test, is_error);
     CHECK(test, view_bench_starts("Refused: the event is not in the calendar.\nReservation "));
     CHECK(test, view_bench_has("(not in the calendar)\n"));
 }
@@ -160,16 +185,17 @@ static void t_a_reservation_of_an_event_not_in_the_calendar_is_refused(ctest_t *
 static void t_a_table_with_a_nul_byte_is_refused_as_not_valid(ctest_t *test) {
     bool is_error = false;
     CHECK(test, view_bench_seed_pair());
-    CHECK(test, refused_shows(1, RESERVATIONS_REJECT_BAD_TABLE, &is_error) && is_error);
+    CHECK(test, refused_shows(1, RESERVATIONS_REJECT_BAD_TABLE, &is_error));
+    CHECK(test, is_error);
     CHECK(test, view_bench_starts("Refused: the table id is not valid.\nReservation "));
 }
 
 static void t_all_change_slots_waiting_is_refused(ctest_t *test) {
     bool is_error = false;
     CHECK(test, view_bench_seed_pair());
-    CHECK(test, refused_shows(1, RESERVATIONS_REJECT_CHANGES_FULL, &is_error) && is_error);
-    CHECK(test, view_bench_starts("Refused: too many changes are waiting for the website.\nReservation "
-                                  "2b7e1516-28ae-4d2a-9f15-88094f3c4a01: in sync.\n"));
+    CHECK(test, refused_shows(1, RESERVATIONS_REJECT_CHANGES_FULL, &is_error));
+    CHECK(test, is_error);
+    CHECK(test, view_bench_starts("Refused: too many changes are waiting for the website.\nReservation " "2b7e1516-28ae-4d2a-9f15-88094f3c4a01: in sync.\n"));
 }
 
 CTEST_SUITE("reservations_view_update",

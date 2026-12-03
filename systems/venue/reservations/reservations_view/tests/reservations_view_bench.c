@@ -292,13 +292,20 @@ bool view_bench_starts(const char *part) {
 }
 
 size_t view_bench_lines_with(const char *part) {
-    const char *at = rendered;
+    const char *cursor = rendered;
     size_t count = 0;
-    while ((at = strstr(at, part)) != NULL) {
+    while ((cursor = strstr(cursor, part)) != NULL) {
         count++;
-        at += strlen(part);
+        cursor += strlen(part);
     }
     return count;
+}
+
+bool view_bench_has_each(const char *const *parts) {
+    for (size_t index = 0; parts[index] != NULL; index++) {
+        if (!view_bench_has(parts[index])) return false;
+    }
+    return true;
 }
 
 bool view_bench_shows(const reservations_answered *answered, bool *is_error) {

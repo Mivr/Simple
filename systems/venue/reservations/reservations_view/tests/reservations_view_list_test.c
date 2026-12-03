@@ -33,34 +33,44 @@ static bool listed(const reservations_answered *answered, bool *is_error) {
 static void t_one_event_lists_each_reservation_with_its_sync_mark(ctest_t *test) {
     reservations_answered answered = view_bench_list_event(VB_WINTER, false, 0);
     bool is_error = true;
-    CHECK(test, seeded() && party_five());
-    CHECK(test, listed(&answered, &is_error) && !is_error);
+    CHECK(test, seeded());
+    CHECK(test, party_five());
+    CHECK(test, listed(&answered, &is_error));
+    CHECK(test, !is_error);
     CHECK_EQ_STR(test, view_bench_text(), two_lines);
 }
 
 static void t_cancelled_reservations_are_hidden_unless_asked_for(ctest_t *test) {
-    view_bench_row gone = view_bench_row_of(3, VB_WINTER, "booth-2", 3, 1200);
+    view_bench_row gone = view_bench_row_of(3, VB_WINTER, "booth-2", 1200);
+    gone.party = 3;
     reservations_answered hidden = view_bench_list_event(VB_WINTER, false, 0);
     reservations_answered shown = view_bench_list_event(VB_WINTER, true, 0);
     bool is_error = false;
     gone.status = RESERVATIONS_STATUS_CANCELLED;
     gone.text[0] = "Dan Placeholder";
-    CHECK(test, seeded() && view_bench_put(&gone) && party_five());
+    CHECK(test, seeded());
+    CHECK(test, view_bench_put(&gone));
+    CHECK(test, party_five());
     CHECK(test, listed(&hidden, &is_error));
-    CHECK(test, view_bench_has("2 reservations for event ") && !view_bench_has("Dan Placeholder"));
+    CHECK(test, view_bench_has("2 reservations for event "));
+    CHECK(test, !view_bench_has("Dan Placeholder"));
     CHECK(test, listed(&shown, &is_error));
     CHECK(test, view_bench_has("3 reservations for event "));
     CHECK(test, view_bench_has(".\n2b7e1516-28ae-4d2a-9f15-88094f3c4a03 | 20:00 | table booth-2 | party 3 | Dan Placeholder | "
-                               "cancelled | in sync\n2b7e1516-28ae-4d2a-9f15-88094f3c4a01 | 21:30 "));
+          "cancelled | in sync\n2b7e1516-28ae-4d2a-9f15-88094f3c4a01 | 21:30 "));
 }
 
 static void t_a_night_lists_its_events_in_order(ctest_t *test) {
-    view_bench_row late = view_bench_row_of(4, VB_AFTER, "bar-1", 2, 200);
+    view_bench_row late = view_bench_row_of(4, VB_AFTER, "bar-1", 200);
+    late.party = 2;
     reservations_answered answered = view_bench_list_night(20792, 0);
     bool is_error = true;
     late.text[0] = "Eve Fictional";
-    CHECK(test, seeded() && view_bench_put(&late) && party_five());
-    CHECK(test, listed(&answered, &is_error) && !is_error);
+    CHECK(test, seeded());
+    CHECK(test, view_bench_put(&late));
+    CHECK(test, party_five());
+    CHECK(test, listed(&answered, &is_error));
+    CHECK(test, !is_error);
     memset(expected, 0, sizeof expected);
     strcat(expected, "3 reservations on 2026-12-05 in 2 events.\n");
     strcat(expected, two_lines);
@@ -74,7 +84,8 @@ static void t_a_night_without_events_says_so(ctest_t *test) {
     reservations_answered answered = view_bench_list_night(20808, 0);
     bool is_error = true;
     CHECK(test, seeded());
-    CHECK(test, listed(&answered, &is_error) && !is_error);
+    CHECK(test, listed(&answered, &is_error));
+    CHECK(test, !is_error);
     CHECK_EQ_STR(test, view_bench_text(), "No events on 2026-12-21.\n");
 }
 
@@ -85,10 +96,12 @@ static bool lists_as(unsigned event, const char *expected_text) {
 }
 
 static void t_an_event_not_in_the_calendar_still_lists_its_reservations(ctest_t *test) {
-    view_bench_row lost = view_bench_row_of(5, 0x70, "bar-2", 2, 1380);
-    CHECK(test, seeded() && view_bench_put(&lost));
+    view_bench_row lost = view_bench_row_of(5, 0x70, "bar-2", 1380);
+    lost.party = 2;
+    CHECK(test, seeded());
+    CHECK(test, view_bench_put(&lost));
     CHECK(test, lists_as(0x70, "1 reservation for event 6f1c2d3e-4a5b-4c6d-8e7f-0a1b2c3d4e70 (not in the calendar).\n"
-                               "2b7e1516-28ae-4d2a-9f15-88094f3c4a05 | 23:00 | table bar-2 | party 2 | - | active | in sync\n"));
+          "2b7e1516-28ae-4d2a-9f15-88094f3c4a05 | 23:00 | table bar-2 | party 2 | - | active | in sync\n"));
     CHECK(test, lists_as(0x71, "0 reservations for event 6f1c2d3e-4a5b-4c6d-8e7f-0a1b2c3d4e71 (not in the calendar).\n"));
 }
 
@@ -113,9 +126,11 @@ static void t_a_stored_offset_past_the_list_is_an_argument_error(ctest_t *test) 
     reservations_answered night = view_bench_list_night(20808, 1);
     bool is_error = false;
     CHECK(test, seeded());
-    CHECK(test, listed(&answered, &is_error) && is_error);
+    CHECK(test, listed(&answered, &is_error));
+    CHECK(test, is_error);
     CHECK_EQ_STR(test, view_bench_text(), "offset: expected an integer from 0 to 1\n");
-    CHECK(test, listed(&night, &is_error) && is_error);
+    CHECK(test, listed(&night, &is_error));
+    CHECK(test, is_error);
     CHECK_EQ_STR(test, view_bench_text(), "offset: expected an integer from 0 to 0\n");
 }
 

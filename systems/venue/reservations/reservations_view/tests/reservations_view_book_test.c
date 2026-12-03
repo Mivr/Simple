@@ -59,7 +59,8 @@ static bool book_cleo(unsigned resv) {
 }
 
 static void t_a_booking_gets_its_id_at_once_and_waits(ctest_t *test) {
-    CHECK(test, seeded() && book_cleo(COLD));
+    CHECK(test, seeded());
+    CHECK(test, book_cleo(COLD));
     CHECK(test, booked_shows(COLD, 1));
     (void)strcpy(booked_text, "Requested; not yet on the website.\nReservation ");
     (void)strcat(booked_text, view_bench_resv_text(COLD));
@@ -67,18 +68,24 @@ static void t_a_booking_gets_its_id_at_once_and_waits(ctest_t *test) {
     CHECK_EQ_STR(test, view_bench_text(), booked_text);
 }
 
+static const char *const applied_parts[] = {
+    ": in sync.\n", "status: active\n", "name: Cleo Invented\n", "| book | applied\n", "waiting for the website: -\n", NULL};
+
+static const char *const refused_parts[] = {": last change failed.\n", "status: not booked\n", "name: Cleo Invented\n", NULL};
+
 static void t_an_applied_booking_is_in_sync_and_a_refused_one_is_not_booked(ctest_t *test) {
     view_bench_change second = booking(COLD + 1, VB_WINTER, "booth-6", "Cleo Invented");
-    CHECK(test, seeded() && book_cleo(COLD) && view_bench_apply(1));
+    CHECK(test, seeded());
+    CHECK(test, book_cleo(COLD));
+    CHECK(test, view_bench_apply(1));
     CHECK(test, view_bench_get_of(COLD));
-    CHECK(test, view_bench_has(": in sync.\n") && view_bench_has("status: active\n") && view_bench_has("name: Cleo Invented\n"));
-    CHECK(test, view_bench_has("| book | applied\n") && view_bench_has("waiting for the website: -\n"));
+    CHECK(test, view_bench_has_each(applied_parts));
     second.person = VB_TEO;
     second.at_utc = VB_NOW + VB_HOUR;
     CHECK_EQ_U64(test, view_bench_request(&second), 2);
-    CHECK(test, view_bench_fail(2, "website: guest already booked") && view_bench_get_of(COLD + 1));
-    CHECK(test, view_bench_has(": last change failed.\n") && view_bench_has("status: not booked\n"));
-    CHECK(test, view_bench_has("name: Cleo Invented\n"));
+    CHECK(test, view_bench_fail(2, "website: guest already booked"));
+    CHECK(test, view_bench_get_of(COLD + 1));
+    CHECK(test, view_bench_has_each(refused_parts));
 }
 
 static void t_a_night_with_one_event_can_be_booked_by_date(ctest_t *test) {
@@ -121,7 +128,8 @@ static void t_a_taken_table_refuses_the_booking_with_the_line_only(ctest_t *test
 }
 
 static void t_a_waiting_booking_holds_its_table(ctest_t *test) {
-    CHECK(test, seeded() && book_cleo(COLD));
+    CHECK(test, seeded());
+    CHECK(test, book_cleo(COLD));
     CHECK(test, refused_line(RESERVATIONS_REJECT_TABLE_TAKEN, "booth-4", "Refused: table booth-4 is taken at this event.\n"));
 }
 
@@ -146,10 +154,12 @@ static void t_cyrillic_names_and_long_notes_round_trip(ctest_t *test) {
     change.party = 4;
     change.arrival = 30;
     change.text[3] = notes;
-    CHECK(test, strlen(notes) > 6 * 52 && strlen(notes) <= RESERVATIONS_NOTES_MAX);
+    CHECK(test, strlen(notes) > 6 * 52);
+    CHECK(test, strlen(notes) <= RESERVATIONS_NOTES_MAX);
     CHECK_EQ_U64(test, view_bench_request(&change), 1);
     CHECK(test, booked_shows(COLD, 1));
-    CHECK(test, view_bench_has("table: \xD1\x81\xD0\xB5\xD0\xBF\xD0\xB0\xD1\x80\xD0\xB5-2\n") && view_bench_has("arrival: 00:30 local\n"));
+    CHECK(test, view_bench_has("table: \xD1\x81\xD0\xB5\xD0\xBF\xD0\xB0\xD1\x80\xD0\xB5-2\n"));
+    CHECK(test, view_bench_has("arrival: 00:30 local\n"));
     CHECK(test, view_bench_has("name: \xD0\x9A\xD0\xBB\xD0\xB5\xD0\xBE \xD0\x98\xD0\xB7\xD0\xBC\xD0\xB8\xD1\x81\xD0\xBB\xD0\xB5\xD0\xBD\xD0\xB0\n"));
     CHECK(test, view_bench_has(notes));
 }

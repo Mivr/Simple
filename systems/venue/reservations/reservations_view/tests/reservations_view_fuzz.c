@@ -28,7 +28,8 @@ static void require(bool holds) {
 }
 
 static void put_extreme(unsigned resv, uint8_t status, int64_t cancelled, int64_t updated) {
-    view_bench_row row = view_bench_row_of(resv, events[resv % 4], "TTTTTTTTTTTTTTTT", 255, 65535);
+    view_bench_row row = view_bench_row_of(resv, events[resv % 4], "TTTTTTTTTTTTTTTT", 65535);
+    row.party = 255;
     row.status = status;
     row.cancelled_utc = cancelled;
     row.updated_utc = updated;
@@ -134,15 +135,20 @@ static bool writing_agrees(const reservations_answered *answered, core_str_t tex
     return !is_error && starts(text, "Requested; not yet on the website.\nReservation ");
 }
 
+static bool plain_agrees(const fuzz_case *current, core_str_t text, bool is_error) {
+    const reservations_answered *answered = &current->answered;
+    if (answered->outcome == RESERVATIONS_OUTCOME_BAD_ARGUMENTS) return is_error && arguments_agree(current, text);
+    if (answered->call.ticket.tool <= RESERVATIONS_TOOL_GET) return reading_agrees(answered, text, is_error);
+    if (answered->outcome == RESERVATIONS_OUTCOME_READ) return is_error && broken_text(text, false);
+    return writing_agrees(answered, text, is_error);
+}
+
 static bool reply_agrees(const fuzz_case *current, core_str_t text, bool is_error) {
     const reservations_answered *answered = &current->answered;
     bool plain = answered->text_bytes == current->tail_bytes && answered->call.ticket.tool < RESERVATIONS_TOOL_COUNT;
     if (text.len == 0 || text.len >= ROWS_TEXT_MAX) return false;
     if (!plain) return is_error && broken_text(text, answered->call.ticket.tool <= RESERVATIONS_TOOL_GET);
-    if (answered->outcome == RESERVATIONS_OUTCOME_BAD_ARGUMENTS) return is_error && arguments_agree(current, text);
-    if (answered->call.ticket.tool <= RESERVATIONS_TOOL_GET) return reading_agrees(answered, text, is_error);
-    if (answered->outcome == RESERVATIONS_OUTCOME_READ) return is_error && broken_text(text, false);
-    return writing_agrees(answered, text, is_error);
+    return plain_agrees(current, text, is_error);
 }
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {

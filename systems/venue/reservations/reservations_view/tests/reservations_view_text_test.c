@@ -23,33 +23,42 @@ static bool odd_record(void) {
 }
 
 static void t_user_texts_are_written_as_resvtool_wrote_them(ctest_t *test) {
-    CHECK(test, odd_record() && view_bench_get_of(1));
+    CHECK(test, odd_record());
+    CHECK(test, view_bench_get_of(1));
     CHECK(test, view_bench_has("table: a b\n"));
     CHECK(test, view_bench_has("name: x y z \x7f\xc3\xa9\xff\n"));
     CHECK(test, view_bench_has("notes: line one  two\n"));
     CHECK(test, view_bench_has("phone:                                \n"));
-    CHECK(test, !view_bench_has("\x01") && !view_bench_has("\x1f") && !view_bench_has("\t"));
+    CHECK(test, !view_bench_has("\x01"));
+    CHECK(test, !view_bench_has("\x1f"));
+    CHECK(test, !view_bench_has("\t"));
 }
 
 static void t_a_listed_name_is_written_the_same_way(ctest_t *test) {
     reservations_answered answered = view_bench_list_event(VB_WINTER, false, 0);
     bool is_error = true;
     CHECK(test, odd_record());
-    CHECK(test, view_bench_shows(&answered, &is_error) && !is_error);
+    CHECK(test, view_bench_shows(&answered, &is_error));
+    CHECK(test, !is_error);
     CHECK(test, view_bench_has(" | table a b | party 4 | x y z \x7f\xc3\xa9\xff | active | in sync\n"));
 }
 
 static void t_an_empty_text_is_a_dash(ctest_t *test) {
-    view_bench_row bare = view_bench_row_of(7, VB_WINTER, "b-1", 2, 1200);
-    CHECK(test, view_bench_standard() && view_bench_put(&bare) && view_bench_get_of(7));
+    view_bench_row bare = view_bench_row_of(7, VB_WINTER, "b-1", 1200);
+    bare.party = 2;
+    CHECK(test, view_bench_standard());
+    CHECK(test, view_bench_put(&bare));
+    CHECK(test, view_bench_get_of(7));
     CHECK(test, view_bench_has("name: -\nphone: -\nemail: -\nlanguage: en\nnotes: -\n"));
 }
 
 static void t_names_of_events_and_people_are_written_the_same_way(ctest_t *test) {
     view_bench_row row = view_bench_ana();
     view_bench_change change = view_bench_change_of(1, RESERVATIONS_KIND_UPDATE, RESERVATIONS_CHANGE_PARTY, 4);
-    CHECK(test, view_bench_open() && view_bench_event(VB_WINTER, VB_OPENING, VB_OPENING + VB_HOUR, "Win\x02ter\tOpen"));
-    CHECK(test, view_bench_person(4, "Pe\x03ter\tEx") && view_bench_put(&row));
+    CHECK(test, view_bench_open());
+    CHECK(test, view_bench_event(VB_WINTER, VB_OPENING, VB_OPENING + VB_HOUR, "Win\x02ter\tOpen"));
+    CHECK(test, view_bench_person(4, "Pe\x03ter\tEx"));
+    CHECK(test, view_bench_put(&row));
     change.party = 3;
     CHECK_EQ_U64(test, view_bench_request(&change), 1);
     CHECK(test, view_bench_get_of(1));
@@ -60,10 +69,12 @@ static void t_names_of_events_and_people_are_written_the_same_way(ctest_t *test)
 static void t_a_failure_reason_is_written_the_same_way(ctest_t *test) {
     view_bench_change change = view_bench_change_of(1, RESERVATIONS_KIND_UPDATE, RESERVATIONS_CHANGE_PARTY, VB_MIRA);
     view_bench_row row = view_bench_ana();
-    CHECK(test, view_bench_standard() && view_bench_put(&row));
+    CHECK(test, view_bench_standard());
+    CHECK(test, view_bench_put(&row));
     change.party = 3;
     CHECK_EQ_U64(test, view_bench_request(&change), 1);
-    CHECK(test, view_bench_fail(1, "site\tsaid\nno") && view_bench_get_of(1));
+    CHECK(test, view_bench_fail(1, "site\tsaid\nno"));
+    CHECK(test, view_bench_get_of(1));
     CHECK(test, view_bench_has("| update party | failed: site said no\n"));
 }
 

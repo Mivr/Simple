@@ -6,13 +6,13 @@ enum { PAYLOAD_BYTES = 2048 };
 
 static _Alignas(8) unsigned char payload[PAYLOAD_BYTES];
 
-view_bench_row view_bench_row_of(unsigned resv, unsigned event, const char *table, uint8_t party, uint16_t arrival) {
+view_bench_row view_bench_row_of(unsigned resv, unsigned event, const char *table, uint16_t arrival) {
     view_bench_row row;
     memset(&row, 0, sizeof row);
     row.resv = resv;
     row.event = event;
     row.table = table;
-    row.party = party;
+    row.party = 2;
     row.arrival = arrival;
     row.status = RESERVATIONS_STATUS_ACTIVE;
     row.updated_utc = VB_CREATED;
@@ -21,7 +21,8 @@ view_bench_row view_bench_row_of(unsigned resv, unsigned event, const char *tabl
 }
 
 view_bench_row view_bench_ana(void) {
-    view_bench_row row = view_bench_row_of(1, VB_WINTER, "booth-1", 4, 1290);
+    view_bench_row row = view_bench_row_of(1, VB_WINTER, "booth-1", 1290);
+    row.party = 4;
     row.text[0] = "Ana Example";
     row.text[1] = "+000 000 0101";
     row.text[2] = "ana@example.com";
@@ -30,7 +31,8 @@ view_bench_row view_bench_ana(void) {
 }
 
 view_bench_row view_bench_ben(void) {
-    view_bench_row row = view_bench_row_of(2, VB_WINTER, "terrace-3", 2, 1320);
+    view_bench_row row = view_bench_row_of(2, VB_WINTER, "terrace-3", 1320);
+    row.party = 2;
     row.text[0] = "Ben Sample";
     row.text[2] = "ben@example.com";
     return row;

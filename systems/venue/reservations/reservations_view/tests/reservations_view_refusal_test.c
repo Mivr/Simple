@@ -87,7 +87,8 @@ static void t_a_refusal_for_a_reservation_not_held_has_no_block(ctest_t *test) {
     reservations_answered answered = view_bench_refused(RESERVATIONS_TOOL_CANCEL, 90, RESERVATIONS_REJECT_NOT_ACTIVE);
     bool is_error = false;
     CHECK(test, view_bench_seed_pair());
-    CHECK(test, view_bench_shows(&answered, &is_error) && is_error);
+    CHECK(test, view_bench_shows(&answered, &is_error));
+    CHECK(test, is_error);
     CHECK_EQ_STR(test, view_bench_text(), "Refused: the reservation is cancelled.\n");
 }
 

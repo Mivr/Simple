@@ -44,13 +44,13 @@ unsigned char *reservations_view_emit_call_reply(ev_out *out, const call_reply *
 }
 
 const resv_book *reservations_view_read_book(const ev_view *view) {
-    return ev_view_state(view, RESERVATIONS_VIEW_READ_BOOK, sizeof(resv_book));
+    return ev_view_state(view, 0, sizeof(resv_book));
 }
 
 const venue_calendar_calendar *reservations_view_read_calendar(const ev_view *view) {
-    return ev_view_state(view, RESERVATIONS_VIEW_READ_CALENDAR, sizeof(venue_calendar_calendar));
+    return ev_view_state(view, 1, sizeof(venue_calendar_calendar));
 }
 
 const venue_people_people *reservations_view_read_people(const ev_view *view) {
-    return ev_view_state(view, RESERVATIONS_VIEW_READ_PEOPLE, sizeof(venue_people_people));
+    return ev_view_state(view, 2, sizeof(venue_people_people));
 }

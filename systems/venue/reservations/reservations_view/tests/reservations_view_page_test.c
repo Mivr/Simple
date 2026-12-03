@@ -18,7 +18,8 @@ static bool put_many(unsigned event, unsigned first, unsigned count, const char 
         tables[number][2] = (char)('0' + number / 100 % 10);
         tables[number][3] = (char)('0' + number / 10 % 10);
         tables[number][4] = (char)('0' + number % 10);
-        row = view_bench_row_of(number + 1, event, tables[number], 2, (uint16_t)(1200 + index));
+        row = view_bench_row_of(number + 1, event, tables[number], (uint16_t)(1200 + index));
+        row.party = 2;
         row.text[0] = name;
         if (!view_bench_put(&row)) return false;
     }
@@ -35,21 +36,32 @@ static bool page_at(uint32_t offset, bool *is_error) {
     return listed(&answered, is_error);
 }
 
-static void t_more_than_a_page_of_one_event_ends_with_the_offset_to_use(ctest_t *test) {
+static bool first_page_is_cut(void) {
     bool is_error = true;
-    CHECK(test, view_bench_standard() && put_many(VB_WINTER, 0, MANY, "Guest Example"));
-    CHECK(test, page_at(0, &is_error) && !is_error);
-    CHECK(test, view_bench_has("70 reservations for event "));
-    CHECK_EQ_U64(test, view_bench_lines_with(" | table t-"), RESERVATIONS_VIEW_LIST_CAP);
-    CHECK(test, view_bench_has("| table t-063 |") && !view_bench_has("| table t-064 |"));
-    CHECK(test, view_bench_has("\n6 more reservations not shown; call list_reservations with offset 64 and the same other "
-                               "arguments to see them.\n"));
-    CHECK(test, page_at(64, &is_error) && !is_error);
-    CHECK_EQ_U64(test, view_bench_lines_with(" | table t-"), 6);
-    CHECK(test, view_bench_has("70 reservations for event ") && view_bench_has("| table t-064 |"));
-    CHECK(test, !view_bench_has("not shown"));
-    CHECK(test, page_at(70, &is_error) && is_error);
-    CHECK_EQ_STR(test, view_bench_text(), "offset: expected an integer from 0 to 69\n");
+    return page_at(0, &is_error) && !is_error && view_bench_has("70 reservations for event ") &&
+           view_bench_lines_with(" | table t-") == RESERVATIONS_VIEW_LIST_CAP && view_bench_has("| table t-063 |") &&
+           !view_bench_has("| table t-064 |") &&
+           view_bench_has("\n6 more reservations not shown; call list_reservations with offset 64 and the same other "
+                          "arguments to see them.\n");
+}
+
+static bool second_page_is_the_rest(void) {
+    bool is_error = true;
+    return page_at(64, &is_error) && !is_error && view_bench_lines_with(" | table t-") == 6 &&
+           view_bench_has("70 reservations for event ") && view_bench_has("| table t-064 |") && !view_bench_has("not shown");
+}
+
+static bool an_offset_past_the_end_is_an_error(void) {
+    bool is_error = false;
+    return page_at(70, &is_error) && is_error && strcmp(view_bench_text(), "offset: expected an integer from 0 to 69\n") == 0;
+}
+
+static void t_more_than_a_page_of_one_event_ends_with_the_offset_to_use(ctest_t *test) {
+    CHECK(test, view_bench_standard());
+    CHECK(test, put_many(VB_WINTER, 0, MANY, "Guest Example"));
+    CHECK(test, first_page_is_cut());
+    CHECK(test, second_page_is_the_rest());
+    CHECK(test, an_offset_past_the_end_is_an_error());
 }
 
 static bool crowded_night(void) {
@@ -65,11 +77,21 @@ static bool crowded_night(void) {
 
 static uint64_t next_offset(void) {
     const char *marker = "call list_reservations with offset ";
-    const char *at = strstr(view_bench_text(), marker);
+    const char *cursor = strstr(view_bench_text(), marker);
     uint64_t offset = 0;
-    if (at == NULL) return 0;
-    for (at += strlen(marker); *at >= '0' && *at <= '9'; at++) offset = offset * 10 + (uint64_t)(*at - '0');
+    if (cursor == NULL) return 0;
+    for (cursor += strlen(marker); *cursor >= '0' && *cursor <= '9'; cursor++) offset = offset * 10 + (uint64_t)(*cursor - '0');
     return offset;
+}
+
+static bool night_page(uint64_t offset, uint64_t *seen) {
+    reservations_answered answered = view_bench_list_night(CROWD_NIGHT, (uint32_t)offset);
+    bool is_error = true;
+    if (!listed(&answered, &is_error) || is_error) return false;
+    if (strlen(view_bench_text()) > RESERVATIONS_VIEW_TEXT_BUDGET) return false;
+    if (!view_bench_has("480 reservations on 2026-12-19 in 8 events.\n")) return false;
+    *seen += view_bench_lines_with(" | table ");
+    return true;
 }
 
 static void t_a_busy_night_is_cut_under_the_budget_and_continues_by_offset(ctest_t *test) {
@@ -78,12 +100,7 @@ static void t_a_busy_night_is_cut_under_the_budget_and_continues_by_offset(ctest
     uint64_t pages = 0;
     CHECK(test, crowded_night());
     do {
-        reservations_answered answered = view_bench_list_night(CROWD_NIGHT, (uint32_t)offset);
-        bool is_error = true;
-        CHECK(test, listed(&answered, &is_error) && !is_error);
-        CHECK(test, strlen(view_bench_text()) <= RESERVATIONS_VIEW_TEXT_BUDGET);
-        CHECK(test, view_bench_has("480 reservations on 2026-12-19 in 8 events.\n"));
-        seen += view_bench_lines_with(" | table ");
+        CHECK(test, night_page(offset, &seen));
         offset = next_offset();
         CHECK(test, offset == 0 || offset == seen);
         pages++;
