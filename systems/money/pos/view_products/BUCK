@@ -88,3 +88,25 @@ c_test(
     srcs = ["tests/view_products_reply_test.c"],
     deps = [":bench"],
 )
+
+c_library(
+    name = "model",
+    srcs = [
+        "tests/view_products_model.c",
+        "tests/view_products_model_lists.c",
+        "tests/view_products_model_plan.c",
+        "tests/view_products_model_render.c",
+    ],
+    headers = ["tests/view_products_model.h"],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//systems/money/pos/catalog:catalog",
+        "//systems/money/pos/items:items",
+    ],
+)
+
+c_fuzz(
+    name = "view_products_fuzz",
+    srcs = ["tests/view_products_fuzz.c"],
+    deps = [":bench", ":model", "//lib/rt/evcat:evcat", "//lib/rt/evtest:evtest"],
+)
