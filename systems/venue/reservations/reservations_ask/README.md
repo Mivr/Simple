@@ -65,7 +65,7 @@ Each field the view reads (`reservations_view/README.md`) is pinned by `tests/re
 | `tests/reservations_ask_list_test.c`, `_book_test.c`, `_change_test.c` | the argument and request cases of the old list, get, book, update, cancel and reinstate tests |
 | `tests/reservations_ask_call_test.c` | broken calls, dropped envelopes, the call prefix, one record per call |
 | `tests/reservations_ask_view_test.c` | the fields `reservations.view` reads |
-| `tests/reservations_ask_model*.c`, `.h`, `tests/reservations_ask_fuzz.c` | arbitrary fixed parts and tails, and structured arguments over an extreme book and calendar against a model |
+| `tests/reservations_ask_model*.c`, `.h`, `tests/reservations_ask_fuzz.c` | arbitrary fixed parts and tails, and structured arguments over an extreme book and calendar against a model; a quarter of the inputs go through the kit, the rest straight to the handler over the same states (the kit hashes 554 KB of state per turn) |
 
 ## Old cases not ported here
 
