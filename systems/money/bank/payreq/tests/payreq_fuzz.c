@@ -145,8 +145,8 @@ static void deliver_refusal(fuzz_reader *input) {
     bank_raise_refused refused;
     uint32_t len = 0;
     uint32_t subject = 0;
-    refusal.origin_system = fuzz_byte(input) % 4u == 0u ? 5u : world.system;
-    if (fuzz_byte(input) % 4u == 0u) refusal.origin_seq = (uint64_t)fuzz_i64(input);
+    refusal.origin_system = fuzz_byte(input) % 4u == 3u ? 5u : world.system;
+    if (fuzz_byte(input) % 4u == 3u) refusal.origin_seq = (uint64_t)fuzz_i64(input);
     expected = model_refusal(&world, &refusal);
     require(direct_handle(EV_KIND_STEP_REFUSED, &refusal, sizeof refusal, bench_us(BENCH_NOW_S)) && direct_sound());
     require(direct_total() == (expected.raised ? 1u : 0u));
@@ -240,11 +240,19 @@ static void kit_fold_one(fuzz_reader *input, bool stored) {
     require(result == EVTEST_OK || result == EVTEST_INVALID);
 }
 
+static void preset_pool(fuzz_reader *input) {
+    static const uint32_t pools[] = {0, PAYREQ_REASON_POOL_BYTES - 30u, PAYREQ_REASON_POOL_BYTES, UINT32_MAX};
+    model_reasons.used = pools[fuzz_byte(input) % 4u];
+    if (model_reasons.used == 0) return;
+    require(evtest_kit_preset(bench_kit(), "bank.payreq_reasons", &model_reasons, sizeof model_reasons) == EVTEST_OK);
+}
+
 static void kit_path(fuzz_reader *input) {
     uint32_t stored = fuzz_byte(input) % (FUZZ_STORED_MAX + 1u);
     require(bench_open());
     memset(&model_raises, 0, sizeof model_raises);
     memset(&model_reasons, 0, sizeof model_reasons);
+    preset_pool(input);
     for (uint32_t record = 0; record < stored; record++) kit_fold_one(input, true);
     kit_fold_one(input, fuzz_byte(input) % 2u == 0u);
     require(memcmp(&model_raises, bench_raises(), sizeof model_raises) == 0);

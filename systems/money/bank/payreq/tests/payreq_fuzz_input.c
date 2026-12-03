@@ -26,10 +26,10 @@ int64_t fuzz_i64(fuzz_reader *input) {
 
 int64_t fuzz_time_us(fuzz_reader *input) {
     static const int64_t picks[] = {INT64_MIN, 0, 999999, 1000000, ((int64_t)UINT32_MAX + 1) * MILLION, INT64_MAX};
-    uint8_t choice = fuzz_byte(input) % 10u;
+    uint8_t choice = fuzz_byte(input) % 16u;
     uint8_t step = fuzz_byte(input);
-    if (choice < 6u) return picks[choice];
-    if (choice == 6u) return fuzz_i64(input);
+    if (choice >= 9u && choice < 15u) return picks[choice - 9u];
+    if (choice == 15u) return fuzz_i64(input);
     return ((int64_t)BENCH_NOW_S + (int64_t)step * BENCH_DAY_S / 8) * MILLION;
 }
 
@@ -41,11 +41,11 @@ static int32_t today_of(int64_t time_us) {
 
 int32_t fuzz_day(fuzz_reader *input, int64_t time_us) {
     static const int32_t picks[] = {BANK_DAY_MIN - 1, BANK_DAY_MIN, BANK_DAY_MAX, BANK_DAY_MAX + 1, INT32_MIN, INT32_MAX};
-    uint8_t choice = fuzz_byte(input) % 10u;
+    uint8_t choice = fuzz_byte(input) % 16u;
     int32_t today = today_of(time_us);
-    if (choice < 6u) return picks[choice];
-    if (choice == 6u) return (int32_t)fuzz_u32(input);
-    return today + (int32_t)(choice % 3u) - 1;
+    if (choice >= 9u && choice < 15u) return picks[choice - 9u];
+    if (choice == 15u) return (int32_t)fuzz_u32(input);
+    return today + (int32_t)(choice % 3u) - (choice < 3u ? 0 : 1);
 }
 
 int64_t fuzz_cents(fuzz_reader *input) {
@@ -58,20 +58,20 @@ int64_t fuzz_cents(fuzz_reader *input) {
 
 uint32_t fuzz_request_id(fuzz_reader *input) {
     static const uint32_t picks[] = {0, BANK_REQUESTS_MAX - 1u, BANK_REQUESTS_MAX, BANK_REQUESTS_MAX + 1u, UINT32_MAX};
-    uint8_t choice = fuzz_byte(input) % 8u;
-    if (choice < 5u) return picks[choice];
-    return choice == 5u ? fuzz_u32(input) : fuzz_byte(input) % SMALL_IDS + 1u;
+    uint8_t choice = fuzz_byte(input) % 12u;
+    if (choice >= 6u && choice < 11u) return picks[choice - 6u];
+    return choice == 11u ? fuzz_u32(input) : fuzz_byte(input) % SMALL_IDS + 1u;
 }
 
 uint32_t fuzz_invoice_id(fuzz_reader *input) {
     static const uint32_t picks[] = {0, INVOICES_ID_MAX, INVOICES_ID_MAX + 1u, UINT32_MAX};
-    uint8_t choice = fuzz_byte(input) % 8u;
-    if (choice < 4u) return picks[choice];
-    return choice == 4u ? fuzz_u32(input) : fuzz_byte(input) % SMALL_IDS + 1u;
+    uint8_t choice = fuzz_byte(input) % 10u;
+    if (choice >= 5u && choice < 9u) return picks[choice - 5u];
+    return choice == 9u ? fuzz_u32(input) : fuzz_byte(input) % SMALL_IDS + 1u;
 }
 
 void fuzz_subject(fuzz_reader *input, uint16_t kind, uint8_t subject[BANK_SUBJECT_BYTES]) {
-    uint8_t choice = fuzz_byte(input) % 6u;
+    uint8_t choice = fuzz_byte(input) % 10u;
     uint32_t number = kind == BANK_NOTIFY_CARD_GAP ? (uint32_t)today_of(fuzz_time_us(input)) - fuzz_byte(input) % 16u
                                                    : fuzz_request_id(input);
     memset(subject, 0, BANK_SUBJECT_BYTES);
@@ -85,12 +85,13 @@ void fuzz_subject(fuzz_reader *input, uint16_t kind, uint8_t subject[BANK_SUBJEC
 uint16_t fuzz_notify_kind(fuzz_reader *input) {
     static const uint16_t picks[] = {BANK_NOTIFY_PAYMENT_OVERDUE, BANK_NOTIFY_CARD_GAP, NOTIFY_KIND_FIRST,
                                      NOTIFY_KIND_LAST, 0x0C03, 0x0D01};
-    return picks[fuzz_byte(input) % 6u];
+    uint8_t choice = fuzz_byte(input) % 10u;
+    return picks[choice < 6u ? choice % 2u : choice - 4u];
 }
 
 uint32_t fuzz_text(fuzz_reader *input, char *text) {
-    uint8_t choice = fuzz_byte(input) % 6u;
-    uint32_t bytes = choice == 0u ? 0u : choice == 1u ? BANK_REASON_MAX : choice == 2u ? BANK_REASON_MAX + 1u
+    uint8_t choice = fuzz_byte(input) % 10u;
+    uint32_t bytes = choice == 7u ? 0u : choice == 8u ? BANK_REASON_MAX : choice == 9u ? BANK_REASON_MAX + 1u
                                                                                      : fuzz_byte(input) % 40u + 1u;
     for (uint32_t index = 0; index < bytes && index < FUZZ_TEXT_MAX; index++) text[index] = (char)fuzz_byte(input);
     return bytes;
