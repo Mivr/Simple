@@ -935,3 +935,11 @@ check as merged (two modules with one last directory name) is what D50 requires.
 **AP4.** T521e fixes the bench's large presets (a fix, not a limit). Kiosk's routed refusal start bound is 168 after
 T525c, computed by 7.2's rule and pinned by no test: T521e's brief adds the test that pins it in `apps/demo/app`'s
 plan tests if that stays within its paths, otherwise the next demo task does.
+
+## AQ. Found by the implementer of T563a (the demo's ask module)
+
+**AQ1. `counter_show` declares `DECLARE_READ_ONLY` alone (1), not 5.** The merged wire check of `lib/view/declare`
+accepts 0, 1, 2, 4 and 6: idempotence is stated only for a tool that writes, a read-only tool being idempotent by
+nature. Section 5.6's 5 was a defect of the design; the implementer's choice stands, pinned by a test that 5 fails
+the check. Also accepted: the three own kinds are internal; a `call.asked` whose own fixed part is out of range is
+dropped without an answer, as `call.unwrap` drops one (Front answers at its deadline, AF2).
