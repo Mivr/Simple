@@ -32,7 +32,12 @@ caller's person), and turns the call into one typed request of `feedback.request
    offset`, `id and comments_from`, `id and text`, `id, title and body`, `id and note`, `id, status, duplicate_of and
    note`.
 4. The arguments in `reqtool`'s order; the first failure is `feedback.answered {BAD_ARGUMENTS}` with the text as its
-   tail and no newline (the view adds it, as every old failure ended with `\n`).
+   tail and no newline (the view adds one unless the text ends with it, as every old failure ended with `\n`).
+5. For the five writing tools, when every argument holds and the ticket's `person` is 0:
+   `feedback.answered {REFUSED, reason NOBODY (5), request, duplicate_of}` with no tail, `request` the given id (0 for
+   `request_feature` and `report_bug`) and `duplicate_of` the given original (0 unless `set_request_status` with
+   `duplicate`), as `feedback.requests` answers a person 0. The view shows the old text `Refused: you are not signed
+   in as a person; nothing was changed.` (`feedback_view` README, "Where the design was silent").
 
 | Tool | Order and texts |
 |---|---|
@@ -53,9 +58,11 @@ caller's person), and turns the call into one typed request of `feedback.request
   `min(n_requests, 1,024)` unknown).
 - Status and kind words fold ASCII upper case and read space and `-` as `_`, no trim; either word of a pair is taken
   whatever the request's kind.
-- Signed in: a ticket `person` of 0 answers `Refused: you are not signed in as a person; nothing was changed.` as a
-  `BAD_ARGUMENTS` text, last, as `reqtool_signed_in` did after the arguments (the old tool's text, an argument
-  failure there too, `is_error` true).
+- Signed in: the check comes after the arguments, as `reqtool_signed_in` did, so an argument error wins over person
+  0; `list_requests` and `get_request` need no person (only `mine` true does: `mine needs a signed-in person` is an
+  argument text, as it was).
+- `answered.missing` is 0 in every answer this module gives (it never stores a text); `CHANGED` answers, and so
+  `missing`, are `feedback.requests`'s.
 
 ## Outputs (the contract `feedback_view` and `feedback.requests` read)
 
@@ -88,8 +95,8 @@ a size or in other arithmetic.
 |---|---|
 | `feedback_ask.h` | `feedback_ask_scratch` and the descriptor |
 | `src/feedback_ask_glue.h`, `src/feedback_ask_glue.c` | the glue of `runtime.md` 5.2 |
-| `src/feedback_ask_on.c` | the handler: envelope, selector, scratch, tool and tail checks, the reader, the answers |
-| `src/feedback_ask_shared.c` | the id with its lookup, the built range text, the signed-in check, status and kind words |
+| `src/feedback_ask_on.c` | the handler: envelope, selector, scratch, tool and tail checks, the reader, the answers, the signed-in check |
+| `src/feedback_ask_shared.c` | the id with its lookup, the built range text, status and kind words |
 | `src/feedback_ask_texts.c` | `request_feature`, `report_bug`, `comment_on_request`, `edit_request` |
 | `src/feedback_ask_reads.c` | `list_requests`, `get_request` |
 | `src/feedback_ask_status.c` | `withdraw_request`, `set_request_status` |
@@ -97,6 +104,7 @@ a size or in other arithmetic.
 | `tests/feedback_ask_args_test.c`, `_ids_test.c` | every case of the old `reqtool_args_test.c`; `a_comment_text_that_is_not_a_string_is_named` (text 591 of `port.md` 6.3, the conformance script's only), every id lookup, stored counts past the arrays |
 | `tests/feedback_ask_create_test.c`, `_list_test.c`, `_get_test.c`, `_write_test.c`, `_status_test.c` | the argument parts of the old create, list, get, write and status cases, by name |
 | `tests/feedback_ask_call_test.c` | broken and dropped calls, the call prefix, one record per call |
+| `tests/feedback_ask_view_test.c` | end to end through `feedback.view` (with `feedback.requests` and a stand-in `venue.people`): the NOBODY refusal, an argument error without its newline and a new request (its answer's `missing` 0) read as the old replies |
 | `tests/feedback_ask_model*.c`, `.h`, `tests/feedback_ask_fuzz.c` | the fuzz target: up to 12 stored `feedback` facts with extreme fields (ids, authors, kinds, statuses, times) folded first, a book preset with stored counts past the arrays in one input of eight, then one call: structured arguments compared byte for byte with a model in standard C, or an arbitrary fixed part and tail; one input in eight through the kit (its book compared with the directly folded one), the rest straight to the handler |
 
 ## Old cases (D24, BB1)

@@ -38,6 +38,18 @@ void feedback_ask_refuse(const feedback_ask_run *run) {
     feedback_ask_answer(&answered, core_buf_str(run->reader->text), run->out);
 }
 
+bool feedback_ask_settled(const feedback_ask_run *run, uint32_t request, uint32_t duplicate_of) {
+    feedback_answered answered = {.call = *run->call, .request = request, .duplicate_of = duplicate_of,
+                                  .outcome = FEEDBACK_OUTCOME_REFUSED, .reason = FEEDBACK_REJECT_NOBODY};
+    if (args_failing(run->reader)) {
+        feedback_ask_refuse(run);
+        return true;
+    }
+    if (run->call->ticket.person != 0u) return false;
+    feedback_ask_answer(&answered, (core_str_t){NULL, 0}, run->out);
+    return true;
+}
+
 void feedback_ask_answer_read(const feedback_ask_run *run, feedback_answered *answered) {
     answered->call = *run->call;
     answered->outcome = FEEDBACK_OUTCOME_READ;

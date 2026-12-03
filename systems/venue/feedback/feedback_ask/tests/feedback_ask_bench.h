@@ -61,6 +61,7 @@ evtest_rc ask_bench_send(const call_request *call, const void *tail, uint32_t ta
 evtest_rc ask_bench_ask(uint16_t tool, const char *arguments);
 bool ask_bench_answered_is(uint16_t tool, const char *arguments, const feedback_answered *answered, const char *text);
 bool ask_bench_refused(uint16_t tool, const char *arguments, const char *text);
+bool ask_bench_nobody(uint16_t tool, const char *arguments, uint32_t request, uint32_t duplicate_of);
 bool ask_bench_broken(uint16_t tool, const char *arguments);
 bool ask_bench_read_is(uint16_t tool, const char *arguments, const feedback_answered *answered);
 bool ask_bench_request_is(uint16_t tool, const char *arguments, const ask_bench_request *request);

@@ -77,14 +77,16 @@ static void check_keys(model_verdict *verdict, const model_call *call) {
     model_fail(verdict, text);
 }
 
-static void check_signed_in(model_verdict *verdict, const model_call *call) {
-    if (call->person == 0u) model_fail(verdict, "Refused: you are not signed in as a person; nothing was changed.");
-}
-
-static bool settled(const model_scene *scene, model_verdict *verdict) {
-    check_signed_in(verdict, scene->call);
-    if (verdict->failed) expect_refused(scene, verdict);
-    return verdict->failed;
+static bool settled(const model_scene *scene, const model_verdict *verdict, uint32_t request, uint32_t duplicate_of) {
+    feedback_answered nobody = {.request = request, .duplicate_of = duplicate_of, .outcome = FEEDBACK_OUTCOME_REFUSED,
+                                .reason = FEEDBACK_REJECT_NOBODY};
+    if (verdict->failed) {
+        expect_refused(scene, verdict);
+        return true;
+    }
+    if (scene->call->person != 0u) return false;
+    expect_answer(scene, &nobody, "");
+    return true;
 }
 
 static void model_create(const model_scene *scene, uint8_t kind) {
@@ -93,7 +95,7 @@ static void model_create(const model_scene *scene, uint8_t kind) {
     check_keys(verdict, scene->call);
     model_text(verdict, scene->call->title, &title_required, &values[0]);
     model_text(verdict, scene->call->body, &body_rule, &values[1]);
-    if (settled(scene, verdict)) return;
+    if (settled(scene, verdict, 0u, 0u)) return;
     request.title_bytes = (uint16_t)values[0].length;
     request.body_bytes = (uint16_t)values[1].length;
     scene->want->kind = FEEDBACK_OPEN;
@@ -106,7 +108,7 @@ static void model_comment(const model_scene *scene) {
     check_keys(verdict, scene->call);
     request.request = model_id(verdict, scene->call->request, "id", scene->book);
     model_text(verdict, scene->call->text, &text_rule, &values[0]);
-    if (settled(scene, verdict)) return;
+    if (settled(scene, verdict, request.request, 0u)) return;
     request.text_bytes = (uint16_t)values[0].length;
     scene->want->kind = FEEDBACK_COMMENT;
     put_payload(scene->want, &request, sizeof request, values);
@@ -120,7 +122,7 @@ static void model_edit(const model_scene *scene) {
     model_text(verdict, scene->call->title, &title_optional, &values[0]);
     model_text(verdict, scene->call->body, &body_rule, &values[1]);
     if (!verdict->failed && !values[0].given && !values[1].given) model_fail(verdict, "give title, body or both");
-    if (settled(scene, verdict)) return;
+    if (settled(scene, verdict, request.request, 0u)) return;
     request.title_bytes = (uint16_t)values[0].length;
     request.body_bytes = (uint16_t)values[1].length;
     request.edits = (uint8_t)((values[0].given ? 1u : 0u) | (values[1].given ? 2u : 0u));
@@ -134,7 +136,7 @@ static void model_withdraw(const model_scene *scene) {
     check_keys(verdict, scene->call);
     request.request = model_id(verdict, scene->call->request, "id", scene->book);
     model_text(verdict, scene->call->note, &note_rule, &values[0]);
-    if (settled(scene, verdict)) return;
+    if (settled(scene, verdict, request.request, 0u)) return;
     request.note_bytes = (uint16_t)values[0].length;
     scene->want->kind = FEEDBACK_SET_STATUS;
     put_payload(scene->want, &request, sizeof request, values);
@@ -176,7 +178,7 @@ static void model_status(const model_scene *scene) {
     request.status = model_status_word(verdict, scene->call->word);
     request.duplicate_of = model_duplicate(verdict, scene, request.status, request.request);
     model_text(verdict, scene->call->note, &note_rule, &values[0]);
-    if (settled(scene, verdict)) return;
+    if (settled(scene, verdict, request.request, request.duplicate_of)) return;
     request.note_bytes = (uint16_t)values[0].length;
     scene->want->kind = FEEDBACK_SET_STATUS;
     put_payload(scene->want, &request, sizeof request, values);

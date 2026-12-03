@@ -46,11 +46,7 @@ void feedback_ask_withdraw(const feedback_ask_run *run) {
     (void)args_known(run->reader, &feedback_ask_withdraw_keys);
     (void)feedback_ask_request(run, &feedback_ask_id_field, &request.request);
     (void)argtext_feedback_line(run->reader, &feedback_ask_note_field, &note);
-    feedback_ask_signed_in(run);
-    if (args_failing(run->reader)) {
-        feedback_ask_refuse(run);
-        return;
-    }
+    if (feedback_ask_settled(run, request.request, 0u)) return;
     feedback_ask_send_status(run, &request, note);
 }
 
@@ -101,10 +97,6 @@ void feedback_ask_status(const feedback_ask_run *run) {
     feedback_ask_status_word(run, &request.status);
     feedback_ask_duplicate(run, &request);
     (void)argtext_feedback_line(run->reader, &feedback_ask_note_field, &note);
-    feedback_ask_signed_in(run);
-    if (args_failing(run->reader)) {
-        feedback_ask_refuse(run);
-        return;
-    }
+    if (feedback_ask_settled(run, request.request, request.duplicate_of)) return;
     feedback_ask_send_status(run, &request, note);
 }

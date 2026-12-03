@@ -10,8 +10,6 @@ const args_field feedback_ask_id_field = {.name = "id", .missing = "id is requir
                                           .wrong = "id must be a request id such as R-12", .bad = NULL, .low = 1,
                                           .high = UINT32_MAX};
 
-static const char feedback_ask_unsigned[] = "Refused: you are not signed in as a person; nothing was changed.";
-
 static const feedback_ask_word feedback_ask_words[] = {
     {"open", FEEDBACK_ASK_ANY_STATUS, FEEDBACK_WORD_OPEN},
     {"idea", FEEDBACK_STATUS_NEW, FEEDBACK_WORD_IDEA},
@@ -69,10 +67,6 @@ void feedback_ask_range(const feedback_ask_run *run, const args_field *bounds, i
     field.wrong = core_buf_cstr(&text);
     field.bad = NULL;
     (void)args_i64(run->reader, &field, value);
-}
-
-void feedback_ask_signed_in(const feedback_ask_run *run) {
-    if (run->call->ticket.person == 0u) args_fail(run->reader, feedback_ask_unsigned);
 }
 
 static char feedback_ask_folded(char byte) {

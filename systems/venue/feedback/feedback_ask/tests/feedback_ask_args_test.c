@@ -85,18 +85,17 @@ static void t_text_arguments_are_checked_in_order(ctest_t *test) {
 }
 
 static void t_argument_errors_come_before_the_signed_in_check(ctest_t *test) {
-    static const char unsigned_text[] = "Refused: you are not signed in as a person; nothing was changed.\n";
     feedback_answered shown = {.request = 1};
-    CHECK(test, ask_bench_one_request());
+    CHECK(test, ask_bench_one_request() && ask_bench_seed(ASK_BENCH_MIRA, FEEDBACK_KIND_BUG, "Door freezes") == 2u);
     ask_bench_as(0);
     CHECK(test, ask_bench_refused(FEEDBACK_TOOL_REQUEST_FEATURE, "{}", "title is required\n"));
     CHECK(test, ask_bench_refused(FEEDBACK_TOOL_COMMENT_ON_REQUEST, "{\"id\":\"R-9\",\"text\":\"x\"}",
                                   "id: there is no request R-9\n"));
-    CHECK(test, ask_bench_refused(FEEDBACK_TOOL_COMMENT_ON_REQUEST, "{\"id\":\"R-1\",\"text\":\"x\"}", unsigned_text));
-    CHECK(test, ask_bench_refused(FEEDBACK_TOOL_EDIT_REQUEST, "{\"id\":\"R-1\",\"title\":\"x\"}", unsigned_text));
-    CHECK(test, ask_bench_refused(FEEDBACK_TOOL_WITHDRAW_REQUEST, "{\"id\":\"R-1\"}", unsigned_text));
-    CHECK(test, ask_bench_refused(FEEDBACK_TOOL_SET_REQUEST_STATUS, "{\"id\":\"R-1\",\"status\":\"planned\"}",
-                                  unsigned_text));
+    CHECK(test, ask_bench_nobody(FEEDBACK_TOOL_COMMENT_ON_REQUEST, "{\"id\":\"R-1\",\"text\":\"x\"}", 1, 0));
+    CHECK(test, ask_bench_nobody(FEEDBACK_TOOL_EDIT_REQUEST, "{\"id\":\"R-2\",\"title\":\"x\"}", 2, 0));
+    CHECK(test, ask_bench_nobody(FEEDBACK_TOOL_WITHDRAW_REQUEST, "{\"id\":\"R-1\"}", 1, 0));
+    CHECK(test, ask_bench_nobody(FEEDBACK_TOOL_SET_REQUEST_STATUS,
+                                 "{\"id\":\"R-2\",\"status\":\"duplicate\",\"duplicate_of\":\"R-1\"}", 2, 1));
     CHECK(test, ask_bench_read_is(FEEDBACK_TOOL_GET_REQUEST, "{\"id\":\"R-1\"}", &shown));
 }
 

@@ -124,6 +124,12 @@ bool ask_bench_refused(uint16_t tool, const char *arguments, const char *text) {
     return ask_bench_answered_is(tool, arguments, &answered, text);
 }
 
+bool ask_bench_nobody(uint16_t tool, const char *arguments, uint32_t request, uint32_t duplicate_of) {
+    feedback_answered answered = {.request = request, .duplicate_of = duplicate_of, .outcome = FEEDBACK_OUTCOME_REFUSED,
+                                  .reason = FEEDBACK_REJECT_NOBODY};
+    return ask_bench_answered_is(tool, arguments, &answered, "");
+}
+
 bool ask_bench_broken(uint16_t tool, const char *arguments) {
     feedback_answered answered = {.outcome = FEEDBACK_OUTCOME_REFUSED};
     return ask_bench_answered_is(tool, arguments, &answered, internal_failure);

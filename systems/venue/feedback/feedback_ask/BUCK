@@ -79,6 +79,19 @@ c_test(
     deps = [":bench", "//lib/rt/evtest:evtest"],
 )
 
+c_test(
+    name = "feedback_ask_view_test",
+    srcs = ["tests/feedback_ask_view_test.c"],
+    deps = [
+        ":bench",
+        "//lib/base/core:core",
+        "//lib/rt/evtest:evtest",
+        "//lib/view/rows:rows",
+        "//systems/venue/feedback/feedback_view:feedback_view",
+        "//systems/venue/shared/venue_people:venue_people",
+    ],
+)
+
 c_library(
     name = "model",
     srcs = ["tests/feedback_ask_model.c", "tests/feedback_ask_model_picks.c", "tests/feedback_ask_model_rules.c"],

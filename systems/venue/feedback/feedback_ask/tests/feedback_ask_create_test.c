@@ -56,8 +56,8 @@ static void t_a_bug_is_reported_in_the_words_of_a_bug(ctest_t *test) {
 static void t_a_caller_without_a_person_is_refused_and_nothing_is_submitted(ctest_t *test) {
     CHECK(test, ask_bench_reset());
     ask_bench_as(0);
-    CHECK(test, ask_bench_refused(FEEDBACK_TOOL_REQUEST_FEATURE, create_arguments("Show tonight's guest count", NULL),
-                                  "Refused: you are not signed in as a person; nothing was changed.\n"));
+    CHECK(test, ask_bench_nobody(FEEDBACK_TOOL_REQUEST_FEATURE, create_arguments("Show tonight's guest count", NULL), 0,
+                                 0));
     CHECK_EQ_U64(test, ask_bench_outputs(), 1);
 }
 
