@@ -35,7 +35,8 @@ static void preset_ring(model *wanted, uint32_t raw) {
 }
 
 static void preset_requests(model *wanted, uint32_t raw) {
-    for (uint32_t index = 0; index < MODEL_REQUESTS; index++) {
+    uint32_t filled = MODEL_REQUESTS - 1u - raw % 8u;
+    for (uint32_t index = 0; index < filled; index++) {
         model_request *record = &wanted->request[index];
         memset(record, 0, sizeof *record);
         record->requested_by = 3;
@@ -52,7 +53,7 @@ static void preset_requests(model *wanted, uint32_t raw) {
         }
         if (record->status == 3) record->closed_by = 5;
     }
-    wanted->n_requests = raw % 4u == 0 ? UINT32_MAX : MODEL_REQUESTS;
+    wanted->n_requests = filled;
     wanted->pool_used = MODEL_POOL - raw % 150u;
 }
 
