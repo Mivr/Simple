@@ -33,10 +33,10 @@ static const char *first_line(const char *text) {
 
 static size_t count_of(const char *text, const char *needle) {
     size_t found = 0;
-    const char *at = strstr(text, needle);
-    while (at != NULL) {
+    const char *cursor = strstr(text, needle);
+    while (cursor != NULL) {
         found++;
-        at = strstr(at + 1, needle);
+        cursor = strstr(cursor + 1, needle);
     }
     return found;
 }
@@ -72,6 +72,26 @@ static void t_a_month_of_nights_is_cut_at_a_whole_event_with_its_offset(ctest_t 
     CHECK_EQ_U64(test, count_of(last, "| event "), more);
     CHECK(test, strstr(last, "More not shown") == NULL);
     CHECK(test, strstr(last, "2027-01-31 Sun 22:00-05:00 | Velvet Night") != NULL);
+}
+
+static void t_the_budget_line_appears_at_the_old_place(ctest_t *test) {
+    staff_answered_shifts answered = month_list(0);
+    bool is_error = true;
+    const char *text;
+    const char *line;
+    size_t head;
+    size_t shown_blocks;
+    size_t block;
+    CHECK(test, full_month());
+    CHECK(test, vb_deliver(&answered, "", vb_local("2026-12-01", 12, 0), false) == EVTEST_OK);
+    text = vb_text(&is_error);
+    line = strstr(text, "More not shown: ");
+    CHECK(test, line != NULL);
+    head = strlen(first_line(text)) + 1u;
+    shown_blocks = count_of(text, "| event ");
+    block = ((size_t)(line - text) - head) / shown_blocks;
+    CHECK(test, head + shown_blocks * block <= 24000u - 256u);
+    CHECK(test, head + (shown_blocks + 1u) * block > 24000u - 256u);
 }
 
 static void t_an_offset_past_the_end_shows_only_the_count(ctest_t *test) {
@@ -122,6 +142,7 @@ static void t_every_overlap_of_a_person_is_listed(ctest_t *test) {
 CTEST_SUITE("view_shifts_budget",
             {"a_month_of_nights_is_cut_at_a_whole_event_with_its_offset",
              t_a_month_of_nights_is_cut_at_a_whole_event_with_its_offset},
+            {"the_budget_line_appears_at_the_old_place", t_the_budget_line_appears_at_the_old_place},
             {"an_offset_past_the_end_shows_only_the_count", t_an_offset_past_the_end_shows_only_the_count},
             {"a_list_of_series_is_cut_and_continued", t_a_list_of_series_is_cut_and_continued},
             {"every_overlap_of_a_person_is_listed", t_every_overlap_of_a_person_is_listed})

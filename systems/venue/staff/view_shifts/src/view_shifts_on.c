@@ -31,11 +31,11 @@ static view_shifts_plan view_shifts_broken(void) {
 }
 
 static bool view_shifts_nights_hold(const staff_answered_shifts *event) {
-    int64_t from = event->from_night;
-    int64_t to = event->to_night;
-    if (from < 0 || to < 0 || from > VIEW_SHIFTS_NIGHT_MAX || to > VIEW_SHIFTS_NIGHT_MAX) return false;
-    if (event->target == STAFF_TARGET_NIGHT) return from == to;
-    return to >= from && to - from < VIEW_SHIFTS_RANGE_NIGHTS;
+    int64_t first = event->from_night;
+    int64_t last = event->to_night;
+    if (first < 0 || last < 0 || first > VIEW_SHIFTS_NIGHT_MAX || last > VIEW_SHIFTS_NIGHT_MAX) return false;
+    if (event->target == STAFF_TARGET_NIGHT) return first == last;
+    return last >= first && last - first < VIEW_SHIFTS_RANGE_NIGHTS;
 }
 
 static bool view_shifts_list_holds(const view_shifts_subject *subject) {
@@ -77,6 +77,11 @@ view_shifts_plan view_shifts_plan_for(const view_shifts_subject *subject, uint32
     fill = view_shifts_fills[event->call.ticket.tool][event->outcome];
     if (fill == NULL || !view_shifts_arguments_hold(subject)) return view_shifts_broken();
     return (view_shifts_plan){.fill = fill, .is_error = event->outcome == STAFF_OUTCOME_REFUSED ? 1u : 0u};
+}
+
+shifts_reader view_shifts_reader(const view_shifts_subject *subject) {
+    shifts_reader reader = {.roster = subject->roster, .calendar = subject->calendar};
+    return reader;
 }
 
 int64_t view_shifts_seconds_of(int64_t time_us) {

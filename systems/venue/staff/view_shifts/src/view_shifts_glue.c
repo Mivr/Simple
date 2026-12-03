@@ -53,8 +53,3 @@ const venue_calendar_calendar *view_shifts_read_calendar(const ev_view *view) {
 const venue_people_people *view_shifts_read_people(const ev_view *view) {
     return ev_view_state(view, 2, sizeof(venue_people_people));
 }
-
-shifts_reader view_shifts_reader(const view_shifts_subject *subject) {
-    shifts_reader reader = {.roster = subject->roster, .calendar = subject->calendar};
-    return reader;
-}

@@ -49,7 +49,9 @@ static void t_names_of_people_events_and_positions_are_written_as_they_are(ctest
     CHECK(test, vb_scene());
     vb_person(VB_JO, "Jo \x02 \xD0\x96", "jo@example.com", true);
     CHECK(test, vb_event(&event) && vb_position(VB_DOOR, "do\x03r\xFF", 6000) && vb_publish());
-    CHECK(test, vb_starts_with(&answered, "Assigned Jo \x02 \xD0\x96 (#4) to do\x03r\xFF 1.\n2026-12-06 Sun 18:00-22:00 | Sun \x01\x7F \xC3\xA9 | series none"));
+    CHECK(test, vb_starts_with(&answered,
+                               "Assigned Jo \x02 \xD0\x96 (#4) to do\x03r\xFF 1.\n"
+                               "2026-12-06 Sun 18:00-22:00 | Sun \x01\x7F \xC3\xA9 | series none"));
 }
 
 static void t_a_note_is_written_as_it_is(ctest_t *test) {

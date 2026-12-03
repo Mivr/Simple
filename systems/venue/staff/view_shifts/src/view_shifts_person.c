@@ -8,42 +8,42 @@
 enum { DAY_SECONDS = 86400 };
 
 static size_t view_shifts_append_orphan(const view_shifts_subject *subject, uint32_t person, const shifts_event *event,
-                                        size_t at) {
+                                        size_t start) {
     size_t count = view_shifts_view_of(subject, event);
     size_t kept = 0;
     for (size_t index = 0; index < count; index++) {
         if (subject->scratch->view[index].person != person) continue;
-        if (at + kept < VIEW_SHIFTS_MINE_CAP) {
-            subject->scratch->mine[at + kept].event = *event;
-            subject->scratch->mine[at + kept].shift = subject->scratch->view[index];
+        if (start + kept < VIEW_SHIFTS_MINE_CAP) {
+            subject->scratch->mine[start + kept].event = *event;
+            subject->scratch->mine[start + kept].shift = subject->scratch->view[index];
         }
         kept++;
     }
     return kept;
 }
 
-static size_t view_shifts_collect_orphans(const view_shifts_subject *subject, uint32_t person, size_t at) {
+static size_t view_shifts_collect_orphans(const view_shifts_subject *subject, uint32_t person, size_t start) {
     shifts_reader reader = view_shifts_reader(subject);
     size_t kept = 0;
     for (uint32_t index = 0; index < SHIFTS_EVENTS_CAP; index++) {
         const shifts_entry *entry = &subject->roster->event[index];
         shifts_event event;
         if (entry->state != SHIFTS_ENTRY_OPEN || !shifts_event_of(&reader, entry->identity, &event)) continue;
-        if (event.state == SHIFTS_STATE_ORPHAN) kept += view_shifts_append_orphan(subject, person, &event, at + kept);
+        if (event.state == SHIFTS_STATE_ORPHAN) kept += view_shifts_append_orphan(subject, person, &event, start + kept);
     }
     return kept;
 }
 
 static size_t view_shifts_collect_nights(const view_shifts_subject *subject, uint32_t person, const view_shifts_span *span) {
     shifts_reader reader = view_shifts_reader(subject);
-    int64_t from = eutime_night_start_utc(span->from, VENUE_CALENDAR_UTC_OFFSET_S);
-    int64_t to = eutime_night_start_utc(span->to + 1, VENUE_CALENDAR_UTC_OFFSET_S);
-    shifts_query query = {.person = person, .from_utc = from - DAY_SECONDS, .to_utc = to + DAY_SECONDS};
+    int64_t first = eutime_night_start_utc(span->from_night, VENUE_CALENDAR_UTC_OFFSET_S);
+    int64_t last = eutime_night_start_utc(span->to_night + 1, VENUE_CALENDAR_UTC_OFFSET_S);
+    shifts_query query = {.person = person, .from_utc = first - DAY_SECONDS, .to_utc = last + DAY_SECONDS};
     size_t found = shifts_of_person(&reader, &query, subject->scratch->mine, VIEW_SHIFTS_MINE_CAP);
     size_t kept = 0;
     for (size_t index = 0; index < found && index < VIEW_SHIFTS_MINE_CAP; index++) {
         int64_t start = subject->scratch->mine[index].event.start_utc;
-        if (start >= from && start < to) subject->scratch->mine[kept++] = subject->scratch->mine[index];
+        if (start >= first && start < last) subject->scratch->mine[kept++] = subject->scratch->mine[index];
     }
     return kept;
 }
@@ -70,43 +70,42 @@ static bool view_shifts_person_item(const view_shifts_subject *subject, rows *bu
     return true;
 }
 
-static void view_shifts_put_person_title(rows *builder, const view_shifts_subject *subject, size_t count, uint32_t person,
+static void view_shifts_put_person_title(rows *builder, const view_shifts_subject *subject, size_t count,
                                          const view_shifts_span *span) {
     rows_begin(builder, VIEW_SHIFTS_SHAPE_HEAD);
     rows_unsigned(builder, VIEW_SHIFTS_KEY_COUNT, count);
     rows_literal(builder, span->upcoming != 0u ? " upcoming" : "");
     rows_literal(builder, count == 1u ? " shift " : " shifts ");
     rows_literal(builder, span->mine != 0u ? "for " : "of ");
-    view_shifts_put_who(builder, subject, person);
+    view_shifts_put_who(builder, subject, span->person);
     if (span->upcoming == 0u) {
         rows_literal(builder, span->one_night != 0u ? " on " : " from ");
-        view_shifts_put_day(builder, span->from);
+        view_shifts_put_day(builder, span->from_night);
     }
     if (span->upcoming == 0u && span->one_night == 0u) {
         rows_literal(builder, " to ");
-        view_shifts_put_day(builder, span->to);
+        view_shifts_put_day(builder, span->to_night);
     }
     rows_literal(builder, ".\n");
 }
 
-void view_shifts_put_person_list(rows *builder, const view_shifts_subject *subject, uint32_t person,
-                                 const view_shifts_span *span) {
+void view_shifts_put_person_list(rows *builder, const view_shifts_subject *subject, const view_shifts_span *span) {
+    view_shifts_range range = {.offset = span->offset};
     size_t count;
-    size_t total;
     size_t shown;
     subject->scratch->second = 0;
     subject->scratch->second_started = 0;
     if (span->upcoming != 0u) {
-        count = view_shifts_collect_upcoming(subject, person);
+        count = view_shifts_collect_upcoming(subject, span->person);
     } else {
-        count = view_shifts_collect_nights(subject, person, span);
+        count = view_shifts_collect_nights(subject, span->person, span);
         subject->scratch->first = (uint32_t)count;
     }
-    view_shifts_put_person_title(builder, subject, count, person, span);
-    total = (size_t)subject->scratch->first + subject->scratch->second;
-    if (total > VIEW_SHIFTS_MINE_CAP) total = VIEW_SHIFTS_MINE_CAP;
-    shown = view_shifts_items(subject, builder, span->offset, total, view_shifts_person_item);
-    if (span->offset < total) view_shifts_put_more(builder, total - span->offset - shown, "shifts", span->offset + shown);
+    view_shifts_put_person_title(builder, subject, count, span);
+    range.total = (size_t)subject->scratch->first + subject->scratch->second;
+    if (range.total > VIEW_SHIFTS_MINE_CAP) range.total = VIEW_SHIFTS_MINE_CAP;
+    shown = view_shifts_items(subject, builder, &range, view_shifts_person_item);
+    if (range.offset < range.total) view_shifts_put_more(builder, range.total - range.offset - shown, "shifts", range.offset + shown);
     view_shifts_put_warning(builder, subject);
 }
 
@@ -162,7 +161,7 @@ void view_shifts_put_overlaps(rows *builder, const view_shifts_subject *subject,
     query = (shifts_query){.person = shift.person, .from_utc = shift.start_utc, .to_utc = shift.end_utc};
     count = shifts_of_person(&reader, &query, subject->scratch->mine, VIEW_SHIFTS_MINE_CAP);
     count = view_shifts_others_only(subject, event, count);
-    shown = view_shifts_items(subject, builder, 0, count, view_shifts_overlap_line);
+    shown = view_shifts_items(subject, builder, &(view_shifts_range){.offset = 0, .total = count}, view_shifts_overlap_line);
     if (shown >= count) return;
     rows_begin(builder, VIEW_SHIFTS_SHAPE_HEAD);
     rows_literal(builder, "More not shown: ");

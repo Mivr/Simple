@@ -50,12 +50,20 @@ static void t_an_event_without_series_is_built_by_hand(ctest_t *test) {
                                "  door 1 | 18:00-22:00 | OPEN | EUR 60.00 | added\n")));
 }
 
+static void t_a_default_shift_removed_by_hand_leaves_the_block(ctest_t *test) {
+    staff_answered_shifts host = removed(VB_HOST, 1);
+    vb_row_spec dropped = {VB_FRI, VB_HOST, 1, STAFF_ROW_REMOVED, 0};
+    CHECK(test, vb_scene() && vb_row(&dropped) && vb_publish());
+    CHECK(test, vb_says(&host, "", joined("Removed host 1.\n", k_fri_header,
+                                           "  barman 1 | 21:00-06:00 | OPEN | EUR 70.00\n"
+                                           "  barman 2 | 21:00-06:00 | OPEN | EUR 70.00\n"
+                                           "  security 1 | 21:45-05:00 | OPEN | no pay\n")));
+}
+
 static void t_an_added_and_a_removed_shift_on_one_event(ctest_t *test) {
     staff_answered_shifts third = added(VB_FRI, VB_BARMAN, 3, 0);
     staff_answered_shifts gone = removed(VB_BARMAN, 3);
-    staff_answered_shifts host = removed(VB_HOST, 1);
     vb_row_spec row = {VB_FRI, VB_BARMAN, 3, STAFF_ROW_ADDED, 0};
-    vb_row_spec dropped = {VB_FRI, VB_HOST, 1, STAFF_ROW_REMOVED, 0};
     CHECK(test, vb_scene() && vb_row_timed(&row, -60, 60, SHIFTS_NO_PAY) && vb_publish());
     CHECK(test, vb_says(&third, "", joined("Added barman 3.\n", k_fri_header,
                                             "  barman 1 | 21:00-06:00 | OPEN | EUR 70.00\n"
@@ -68,11 +76,6 @@ static void t_an_added_and_a_removed_shift_on_one_event(ctest_t *test) {
                                            "  barman 1 | 21:00-06:00 | OPEN | EUR 70.00\n"
                                            "  barman 2 | 21:00-06:00 | OPEN | EUR 70.00\n"
                                            "  host 1 | 21:30-05:00 | OPEN | EUR 65.00\n"
-                                           "  security 1 | 21:45-05:00 | OPEN | no pay\n")));
-    CHECK(test, vb_row(&dropped) && vb_publish());
-    CHECK(test, vb_says(&host, "", joined("Removed host 1.\n", k_fri_header,
-                                           "  barman 1 | 21:00-06:00 | OPEN | EUR 70.00\n"
-                                           "  barman 2 | 21:00-06:00 | OPEN | EUR 70.00\n"
                                            "  security 1 | 21:45-05:00 | OPEN | no pay\n")));
 }
 
@@ -98,12 +101,12 @@ static void t_an_event_holds_sixteen_shifts(ctest_t *test) {
 
 static void t_add_takes_the_times_of_the_position_in_the_defaults(ctest_t *test) {
     staff_answered_shifts host = added(VB_FRI, VB_HOST, 2, 0);
-    staff_answered_shifts dj = added(VB_FRI, VB_DJ, 1, 0);
+    staff_answered_shifts dj_answer = added(VB_FRI, VB_DJ, 1, 0);
     vb_row_spec host_row = {VB_FRI, VB_HOST, 2, STAFF_ROW_ADDED | STAFF_ROW_TIMES_FIXED, 0};
     vb_row_spec dj_row = {VB_FRI, VB_DJ, 1, STAFF_ROW_ADDED, 0};
     CHECK(test, vb_scene() && vb_row_timed(&host_row, -30, 60, SHIFTS_NO_PAY) && vb_row(&dj_row) && vb_publish());
     CHECK(test, vb_contains(&host, "  host 2 | 21:30-06:00 | OPEN | EUR 65.00 | added\n"));
-    CHECK(test, vb_contains(&dj, "  dj 1 | 22:00-05:00 | OPEN | EUR 90.00 | added\n"));
+    CHECK(test, vb_contains(&dj_answer, "  dj 1 | 22:00-05:00 | OPEN | EUR 90.00 | added\n"));
 }
 
 static void t_an_added_shift_with_a_person_reports_the_overlaps(ctest_t *test) {
@@ -117,6 +120,7 @@ static void t_an_added_shift_with_a_person_reports_the_overlaps(ctest_t *test) {
 CTEST_SUITE("view_shifts_add",
             {"an_event_without_series_is_built_by_hand", t_an_event_without_series_is_built_by_hand},
             {"an_added_and_a_removed_shift_on_one_event", t_an_added_and_a_removed_shift_on_one_event},
+            {"a_default_shift_removed_by_hand_leaves_the_block", t_a_default_shift_removed_by_hand_leaves_the_block},
             {"a_shift_with_a_person_is_not_removed", t_a_shift_with_a_person_is_not_removed},
             {"an_event_holds_sixteen_shifts", t_an_event_holds_sixteen_shifts},
             {"add_takes_the_times_of_the_position_in_the_defaults", t_add_takes_the_times_of_the_position_in_the_defaults},

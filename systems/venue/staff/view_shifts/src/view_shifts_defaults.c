@@ -15,13 +15,13 @@ static bool view_shifts_series_block(const view_shifts_subject *subject, rows *b
 static void view_shifts_list_all(rows *builder, const view_shifts_subject *subject) {
     size_t total = shifts_default_series(subject->roster, subject->scratch->series, SHIFTS_SERIES_CAP);
     size_t count = total < SHIFTS_SERIES_CAP ? total : SHIFTS_SERIES_CAP;
-    size_t offset = subject->answered->offset;
+    view_shifts_range range = {.offset = subject->answered->offset, .total = count};
     size_t shown;
     rows_begin(builder, VIEW_SHIFTS_SHAPE_HEAD);
     rows_unsigned(builder, VIEW_SHIFTS_KEY_COUNT, total);
     rows_literal(builder, " series with default shifts.\n");
-    shown = view_shifts_items(subject, builder, offset, count, view_shifts_series_block);
-    if (offset < count) view_shifts_put_more(builder, count - offset - shown, "series", offset + shown);
+    shown = view_shifts_items(subject, builder, &range, view_shifts_series_block);
+    if (range.offset < count) view_shifts_put_more(builder, count - range.offset - shown, "series", range.offset + shown);
 }
 
 static void view_shifts_list_one(rows *builder, const view_shifts_subject *subject) {

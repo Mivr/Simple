@@ -167,18 +167,18 @@ bool view_shifts_fits(const rows *builder) {
     return rows_shown(builder) <= (uint32_t)(VIEW_SHIFTS_TEXT_BUDGET - VIEW_SHIFTS_TRAILER_RESERVE);
 }
 
-size_t view_shifts_items(const view_shifts_subject *subject, rows *builder, size_t offset, size_t total,
+size_t view_shifts_items(const view_shifts_subject *subject, rows *builder, const view_shifts_range *range,
                          view_shifts_item_fn item) {
-    size_t at = offset;
-    for (; at < total; at++) {
+    size_t cursor = range->offset;
+    for (; cursor < range->total; cursor++) {
         rows mark = *builder;
-        if (!item(subject, builder, at)) break;
+        if (!item(subject, builder, cursor)) break;
         if (!view_shifts_fits(builder)) {
             rows_restore(builder, &mark);
             break;
         }
     }
-    return at > offset ? at - offset : 0u;
+    return cursor > range->offset ? cursor - range->offset : 0u;
 }
 
 void view_shifts_put_more(rows *builder, size_t left, const char *what, size_t next_offset) {

@@ -38,11 +38,11 @@ static const char *joined(const char *first, const char *second, const char *thi
     return expected;
 }
 
-static staff_answered_shifts list_of(uint8_t target, const char *from, const char *to) {
+static staff_answered_shifts list_of(uint8_t target, const char *from, const char *last) {
     staff_answered_shifts answered = vb_answered(STAFF_TOOL_LIST_SHIFTS, STAFF_OUTCOME_READ);
     answered.target = target;
     if (from != NULL) answered.from_night = vb_day(from);
-    if (to != NULL) answered.to_night = vb_day(to);
+    if (last != NULL) answered.to_night = vb_day(last);
     return answered;
 }
 

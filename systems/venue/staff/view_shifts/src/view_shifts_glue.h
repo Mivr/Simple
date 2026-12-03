@@ -37,13 +37,19 @@ typedef struct {
 
 typedef struct {
     uint32_t offset;
-    int32_t from;
-    int32_t to;
+    uint32_t person;
+    int32_t from_night;
+    int32_t to_night;
     uint8_t upcoming;
     uint8_t one_night;
     uint8_t mine;
     uint8_t reserved;
 } view_shifts_span;
+
+typedef struct {
+    size_t offset;
+    size_t total;
+} view_shifts_range;
 
 typedef bool (*view_shifts_item_fn)(const view_shifts_subject *subject, rows *builder, size_t index);
 
@@ -97,14 +103,13 @@ void view_shifts_put_defaults(rows *builder, const view_shifts_subject *subject,
 void view_shifts_put_position(rows *builder, const shifts_position *position);
 void view_shifts_put_warning(rows *builder, const view_shifts_subject *subject);
 size_t view_shifts_view_of(const view_shifts_subject *subject, const shifts_event *event);
-size_t view_shifts_items(const view_shifts_subject *subject, rows *builder, size_t offset, size_t total,
+size_t view_shifts_items(const view_shifts_subject *subject, rows *builder, const view_shifts_range *range,
                          view_shifts_item_fn item);
 void view_shifts_put_more(rows *builder, size_t left, const char *what, size_t next_offset);
 bool view_shifts_fits(const rows *builder);
 shifts_event view_shifts_event_named(const view_shifts_subject *subject, const uint8_t identity[STAFF_ID_BYTES]);
 
-void view_shifts_put_person_list(rows *builder, const view_shifts_subject *subject, uint32_t person,
-                                 const view_shifts_span *span);
+void view_shifts_put_person_list(rows *builder, const view_shifts_subject *subject, const view_shifts_span *span);
 void view_shifts_put_overlaps(rows *builder, const view_shifts_subject *subject, const shifts_event *event,
                               shifts_place place);
 void view_shifts_put_followers(rows *builder, const view_shifts_subject *subject);

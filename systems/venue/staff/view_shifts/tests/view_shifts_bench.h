@@ -70,7 +70,6 @@ bool vb_row_timed(const vb_row_spec *row, int16_t start_offset, int16_t end_offs
 bool vb_drop_row(const char *event, uint8_t position, uint8_t slot);
 bool vb_note(const char *event, uint8_t position, uint8_t slot, const char *text);
 bool vb_frozen(const char *event, const char *series, int64_t start_utc, int64_t end_utc);
-bool vb_many_events(unsigned count, int64_t first_start);
 bool vb_fill_entries(unsigned count);
 bool vb_add_doors(const char *event, unsigned count);
 bool vb_series_with_defaults(unsigned count);

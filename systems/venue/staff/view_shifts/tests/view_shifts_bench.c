@@ -96,11 +96,11 @@ static int nibble(char digit) {
 }
 
 void vb_id(uint8_t identity[16], const char *text) {
-    size_t at = 0;
+    size_t cursor = 0;
     for (size_t index = 0; index < 16; index++) {
-        while (text[at] == '-') at++;
-        identity[index] = (uint8_t)(nibble(text[at]) * 16 + nibble(text[at + 1u]));
-        at += 2;
+        while (text[cursor] == '-') cursor++;
+        identity[index] = (uint8_t)(nibble(text[cursor]) * 16 + nibble(text[cursor + 1u]));
+        cursor += 2;
     }
 }
 
@@ -244,25 +244,6 @@ static void identity_of(uint8_t identity[16], unsigned number) {
     identity[14] = (uint8_t)(number >> 8);
     identity[15] = (uint8_t)number;
 }
-
-bool vb_many_events(unsigned count, int64_t first_start) {
-    for (unsigned number = 1; number <= count; number++) {
-        venue_calendar_entry *entry = calendar_slot((uint8_t[16]){0});
-        if (entry == NULL) return false;
-        memset(entry, 0, sizeof *entry);
-        identity_of(entry->core.event_id, number);
-        entry->used = 1;
-        entry->core.start_utc = first_start + (int64_t)number * 900;
-        entry->core.end_utc = entry->core.start_utc + 3600;
-        entry->core.brand = 1;
-        entry->core.status = 1;
-        entry->core.kind = 1;
-        snprintf(entry->name, sizeof entry->name, "Night %03u", number);
-        staged_calendar.n_events++;
-    }
-    return true;
-}
-
 
 static bool scene_people(void) {
     vb_person(VB_ALEX, "Alex Example", "alex@example.com", true);
