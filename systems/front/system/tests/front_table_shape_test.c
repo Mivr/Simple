@@ -51,7 +51,7 @@ static void t_only_families_of_present_subsystems_are_declared(ctest_t *test) {
     CHECK(test, family_declared("people"));
     CHECK(test, family_declared("reservations"));
     for (size_t index = 0; index < OTHER_FAMILIES; index++) {
-        CHECK(test, golden_value(other_file(index), "family.name", 0, name, sizeof name));
+        CHECK(test, golden_value(other_file(index), (golden_key){"family.name", 0}, name, sizeof name));
         CHECK(test, !family_declared(name));
     }
 }
@@ -80,7 +80,7 @@ static declare_tool tool_rows[TOOL_ROWS];
 static uint16_t fill_tools(golden_file file, uint16_t used) {
     size_t count = golden_count(file, "tool.name");
     for (size_t index = 0; index < count; index++) {
-        (void)golden_value(file, "tool.name", index, tool_names[used + index], NAME_BYTES);
+        (void)golden_value(file, (golden_key){"tool.name", index}, tool_names[used + index], NAME_BYTES);
         tool_rows[used + index] = (declare_tool){.name = tool_names[used + index]};
     }
     return (uint16_t)(used + count);

@@ -37,10 +37,10 @@ size_t golden_count(golden_file file, const char *key) {
     return count;
 }
 
-bool golden_value(golden_file file, const char *key, size_t nth, char *out, size_t capacity) {
+bool golden_value(golden_file file, golden_key key, char *out, size_t capacity) {
     size_t length = 0;
-    const unsigned char *line = find_line(file, key, nth, &length);
-    size_t skip = strlen(key) + 1;
+    const unsigned char *line = find_line(file, key.name, key.nth, &length);
+    size_t skip = strlen(key.name) + 1;
     if (line == NULL || length - skip >= capacity) return false;
     memcpy(out, line + skip, length - skip);
     out[length - skip] = '\0';
@@ -58,7 +58,7 @@ bool golden_number(golden_file file, const char *key, size_t nth, uint32_t *numb
     char value[GOLDEN_VALUE_BYTES];
     char *end = NULL;
     unsigned long parsed;
-    if (!golden_value(file, key, nth, value, sizeof value) || value[0] == '\0') return false;
+    if (!golden_value(file, (golden_key){key, nth}, value, sizeof value) || value[0] == '\0') return false;
     parsed = strtoul(value, &end, 10);
     *number = (uint32_t)parsed;
     return *end == '\0' && parsed <= UINT32_MAX;
