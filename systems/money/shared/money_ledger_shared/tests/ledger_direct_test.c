@@ -119,6 +119,20 @@ static void t_a_count_is_appended_and_applied_twice_equals_once(ctest_t *test) {
     CHECK_EQ_U64(test, book.n_rejected, 4);
 }
 
+static void t_the_night_range_is_closed_at_both_ends(ctest_t *test) {
+    ledger_scene_count counted = ledger_scene_count_given(LEDGER_SHARED_NIGHT_MIN, 10);
+    ledger_scene_reset(&book);
+    CHECK_EQ_U64(test, ledger_scene_cash(&book, LEDGER_SHARED_IN, 10, LEDGER_SHARED_NIGHT_MIN), 1);
+    CHECK_EQ_U64(test, ledger_scene_cash(&book, LEDGER_SHARED_IN, 10, LEDGER_SHARED_NIGHT_MAX), 2);
+    CHECK_EQ_U64(test, ledger_scene_record(&book, &counted), 1);
+    counted.night = LEDGER_SHARED_NIGHT_MAX;
+    CHECK_EQ_U64(test, ledger_scene_record(&book, &counted), 2);
+    CHECK_EQ_U64(test, ledger_scene_cash(&book, LEDGER_SHARED_IN, 10, LEDGER_SHARED_NIGHT_MAX + 1), 0);
+    counted.night = LEDGER_SHARED_NIGHT_MAX + 1;
+    CHECK_EQ_U64(test, ledger_scene_record(&book, &counted), 0);
+    CHECK_EQ_U64(test, book.n_rejected, 2);
+}
+
 static void t_a_rejection_is_counted_and_the_counter_saturates(ctest_t *test) {
     ledger_scene_reset(&book);
     deliver(ledger_scene_rejected_fact());
@@ -150,5 +164,6 @@ CTEST_SUITE("ledger_direct",
     {"a_void_with_a_gap_or_for_a_bad_entry_is_counted", t_a_void_with_a_gap_or_for_a_bad_entry_is_counted},
     {"a_replacement_sets_replaced_by_once", t_a_replacement_sets_replaced_by_once},
     {"a_count_is_appended_and_applied_twice_equals_once", t_a_count_is_appended_and_applied_twice_equals_once},
+    {"the_night_range_is_closed_at_both_ends", t_the_night_range_is_closed_at_both_ends},
     {"a_rejection_is_counted_and_the_counter_saturates", t_a_rejection_is_counted_and_the_counter_saturates},
     {"the_voided_flag_of_an_entry_fact_is_never_stored", t_the_voided_flag_of_an_entry_fact_is_never_stored})

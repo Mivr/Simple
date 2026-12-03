@@ -118,6 +118,20 @@ static void t_a_void_changes_the_derived_difference_of_a_later_count(ctest_t *te
     CHECK_EQ_U64(test, money_ledger_shared_void_of(&book, 2)->flags, LEDGER_SHARED_FLAG_BEFORE_COUNT);
 }
 
+static void t_a_correction_goes_right_after_its_count_before_a_later_entry(ctest_t *test) {
+    ledger_scene_count counted = ledger_scene_count_given(NIGHT, 900);
+    ledger_scene_entry fix = ledger_scene_typed(LEDGER_SHARED_OUT, LEDGER_SHARED_KIND_CORRECTION,
+                                                LEDGER_SHARED_CATEGORY_COUNT_RECONCILIATION, 100);
+    ledger_scene_reset(&book);
+    CHECK_EQ_U64(test, ledger_scene_cash(&book, LEDGER_SHARED_IN, 1000, NIGHT), 1);
+    counted.correction_entry = 3;
+    CHECK_EQ_U64(test, ledger_scene_record(&book, &counted), 1);
+    CHECK_EQ_U64(test, ledger_scene_cash(&book, LEDGER_SHARED_IN, 50, NIGHT), 2);
+    fix.flags = LEDGER_SHARED_FLAG_FROM_COUNT;
+    CHECK_EQ_U64(test, ledger_scene_add(&book, &fix), 3);
+    CHECK_EQ_STR(test, ledger_scene_order(&book), "e1 c1 e3 e2");
+}
+
 static void t_a_backdated_entry_moves_the_difference_not_the_stored_book(ctest_t *test) {
     ledger_scene_reset(&book);
     CHECK_EQ_U64(test, ledger_scene_cash(&book, LEDGER_SHARED_IN, 20000, NIGHT), 1);
@@ -142,5 +156,7 @@ CTEST_SUITE("ledger_position",
     {"two_counts_on_one_night_each_with_its_correction_right_after",
      t_two_counts_on_one_night_each_with_its_correction_right_after},
     {"a_void_changes_the_derived_difference_of_a_later_count", t_a_void_changes_the_derived_difference_of_a_later_count},
+    {"a_correction_goes_right_after_its_count_before_a_later_entry",
+     t_a_correction_goes_right_after_its_count_before_a_later_entry},
     {"a_backdated_entry_moves_the_difference_not_the_stored_book",
      t_a_backdated_entry_moves_the_difference_not_the_stored_book})
