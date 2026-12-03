@@ -415,3 +415,15 @@ is present, an empty value included. 720 new comparison cases with today's serve
 equal; built from lengths only, as before the task, 276 of them differ, so the cases catch the old defect. The
 comparison stands `mcpwrap_route` in for `mcpserve`, which T553 builds; its harness stays in the task's scratch
 directory. Repeated lines: the first counts, names in any case, blanks trimmed to empty, as `httpsrv_header` does.
+
+## Notes from T559 (sign-in) and the scope edit
+
+T559 merged as built (78e60b1): 1,272 result files and 11,378 tests per mode. Eight guard mutations each fail a
+directed test; the fuzz catches seven (the 60-second clamp of the limiter window is reachable only by a preset).
+Choices: a `signin.issuer` naming another issuer empties the key store; `rt.started` resets the limiter, as a
+restart did; the log line keeps today's text with `starts` 0. Ruling U3's test name
+`keys_of_unknown_time_are_never_trusted` is superseded by AF1: keys fetched at an unknown wall time still get a
+known age; keys of unknown AGE (after a start) are not trusted, tested in T544b as `keys_of_unknown_age_are_never_trusted`.
+
+The scope file gained the club application and the port's limits paths (9f7ddb4, ruling AI2, `port.md` 4.8):
+0 findings before any club package exists.
