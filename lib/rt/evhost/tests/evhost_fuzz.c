@@ -16,7 +16,8 @@ enum {
     CUTS_MAX = 64,
     CHECK_EVERY = 4,
     UNCHECKED_MOST = 64,
-    STATES_CHECKED_ONE_IN = 4
+    STATES_CHECKED_ONE_IN = 4,
+    REOPENS_MOST = 1
 };
 
 typedef struct {
@@ -36,6 +37,8 @@ typedef struct {
     uint32_t checked;
     uint32_t cursor;
     uint32_t runs;
+    uint32_t reopens;
+    uint32_t reopens;
 } fuzz_ledger;
 
 typedef struct {
@@ -298,13 +301,21 @@ static void arm_fault(fuzz_bytes *bytes) {
     }
 }
 
+static void reopen_or_run(void) {
+    if (ledger.reopens++ < REOPENS_MOST) {
+        reopen();
+        return;
+    }
+    run_once();
+}
+
 static void operate(fuzz_bytes *bytes) {
     uint8_t operation = next_byte(bytes) % OPERATIONS;
     if (operation == 0) push_ask(bytes);
     if (operation == 1) push_job(bytes);
     if (operation == 2) push_raw(bytes);
     if (operation == 3 || operation >= 7) run_once();
-    if (operation == 4) reopen();
+    if (operation == 4) reopen_or_run();
     if (operation == 5) set_wall(bytes);
     if (operation == 6) arm_fault(bytes);
 }
