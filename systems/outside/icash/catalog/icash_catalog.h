@@ -21,10 +21,13 @@ enum {
     ICASH_OUTCALL_RESULT = ICASH_SCOPE * EV_SCOPE_KINDS + 9,
     ICASH_OUTCALL_DONE = ICASH_SCOPE * EV_SCOPE_KINDS + 10,
     ICASH_OUTCALL_REQUEST = ICASH_SCOPE * EV_SCOPE_KINDS + 11,
-    ICASH_OUTCALL_ANSWERED = ICASH_SCOPE * EV_SCOPE_KINDS + 12
+    ICASH_OUTCALL_ANSWERED = ICASH_SCOPE * EV_SCOPE_KINDS + 12,
+    ICASH_LISTED = ICASH_SCOPE * EV_SCOPE_KINDS + 13,
+    ICASH_QUEUED = ICASH_SCOPE * EV_SCOPE_KINDS + 14,
+    ICASH_REFUSAL_TEXT = ICASH_SCOPE * EV_SCOPE_KINDS + 15
 };
 
-enum { ICASH_ENTRY_COUNT = 13, ICASH_OWN_COUNT = 5, ICASH_LIBRARY_COUNT = 3 };
+enum { ICASH_ENTRY_COUNT = 16, ICASH_OWN_COUNT = 5, ICASH_LIBRARY_COUNT = 3, ICASH_APPENDED_COUNT = 3 };
 
 enum {
     ICASH_ARG_BYTES = OUTCALL_ARG_BYTES,
@@ -34,8 +37,17 @@ enum {
     ICASH_ENDED_BYTES = 64,
     ICASH_PARSE_NEXT_BYTES = 160,
     ICASH_PULL_AGAIN_BYTES = 64,
-    ICASH_UNSURE_BYTES = 8
+    ICASH_UNSURE_BYTES = 8,
+    ICASH_LISTED_BYTES = 72,
+    ICASH_QUEUED_BYTES = 72,
+    ICASH_REFUSAL_TEXT_BYTES = 68
 };
+
+enum { ICASH_LISTED_IDS = 16, ICASH_REASON_BYTES = 64 };
+
+enum { ICASH_LISTING_COMPLETED = 1, ICASH_LISTING_OPEN = 2 };
+
+enum { ICASH_LISTED_END = 1, ICASH_LISTED_UNSORTED = 2, ICASH_LISTED_FLAGS_MAX = 3 };
 
 enum {
     ICASH_OP_ITEMS = 1,
@@ -152,6 +164,29 @@ typedef struct {
     uint16_t reserved;
 } icash_unsure;
 
+typedef struct {
+    uint8_t listing;
+    uint8_t count;
+    uint8_t flags;
+    uint8_t reserved;
+    uint32_t prev_id;
+    uint32_t ids[ICASH_LISTED_IDS];
+} icash_listed;
+
+typedef struct {
+    uint8_t listing;
+    uint8_t count;
+    uint8_t overflow;
+    uint8_t reserved;
+    uint32_t reserved_tail;
+    uint32_t ids[ICASH_LISTED_IDS];
+} icash_queued;
+
+typedef struct {
+    uint32_t call;
+    char reason[ICASH_REASON_BYTES];
+} icash_refusal_text;
+
 _Static_assert(sizeof(icash_arg) == ICASH_ARG_BYTES, "icash_arg is 56 bytes");
 _Static_assert(offsetof(icash_arg, from_utc) == 8, "icash_arg.from_utc is at 8");
 _Static_assert(offsetof(icash_arg, mark_utc) == 16, "icash_arg.mark_utc is at 16");
@@ -202,12 +237,29 @@ _Static_assert(offsetof(icash_pull_again, arg) == 8, "icash_pull_again.arg is at
 _Static_assert(sizeof(icash_unsure) == ICASH_UNSURE_BYTES, "icash.unsure is 8 bytes");
 _Static_assert(offsetof(icash_unsure, operation) == 4, "icash_unsure.operation is at 4");
 _Static_assert(offsetof(icash_unsure, reserved) == 6, "icash_unsure.reserved is at 6");
+_Static_assert(sizeof(icash_listed) == ICASH_LISTED_BYTES, "icash.listed is 72 bytes");
+_Static_assert(offsetof(icash_listed, count) == 1, "icash_listed.count is at 1");
+_Static_assert(offsetof(icash_listed, flags) == 2, "icash_listed.flags is at 2");
+_Static_assert(offsetof(icash_listed, reserved) == 3, "icash_listed.reserved is at 3");
+_Static_assert(offsetof(icash_listed, prev_id) == 4, "icash_listed.prev_id is at 4");
+_Static_assert(offsetof(icash_listed, ids) == 8, "icash_listed.ids is at 8");
+_Static_assert(sizeof(icash_queued) == ICASH_QUEUED_BYTES, "icash.queued is 72 bytes");
+_Static_assert(offsetof(icash_queued, count) == 1, "icash_queued.count is at 1");
+_Static_assert(offsetof(icash_queued, overflow) == 2, "icash_queued.overflow is at 2");
+_Static_assert(offsetof(icash_queued, reserved) == 3, "icash_queued.reserved is at 3");
+_Static_assert(offsetof(icash_queued, reserved_tail) == 4, "icash_queued.reserved_tail is at 4");
+_Static_assert(offsetof(icash_queued, ids) == 8, "icash_queued.ids is at 8");
+_Static_assert(sizeof(icash_refusal_text) == ICASH_REFUSAL_TEXT_BYTES, "icash.refusal_text is 68 bytes");
+_Static_assert(offsetof(icash_refusal_text, reason) == 4, "icash_refusal_text.reason is at 4");
 
 extern const ev_entry icash_started_entry;
 extern const ev_entry icash_ended_entry;
 extern const ev_entry icash_parse_next_entry;
 extern const ev_entry icash_pull_again_entry;
 extern const ev_entry icash_unsure_entry;
+extern const ev_entry icash_listed_entry;
+extern const ev_entry icash_queued_entry;
+extern const ev_entry icash_refusal_text_entry;
 extern const ev_catalog icash_catalog;
 
 #endif

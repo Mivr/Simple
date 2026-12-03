@@ -116,6 +116,54 @@ static void t_unsure_op_is_a_change_operation(ctest_t *test) {
     CHECK_EQ_I64(test, judge_unsure(11), EVCAT_OUT_OF_RANGE);
 }
 
+static evcat_validity judge_listed(uint8_t listing, uint8_t count, uint8_t flags) {
+    icash_listed listed = {.listing = listing, .count = count, .flags = flags, .prev_id = UINT32_MAX};
+    memset(listed.ids, 0xff, sizeof listed.ids);
+    return judge(&icash_listed_entry, &listed, sizeof listed, sizeof listed);
+}
+
+static evcat_validity judge_queued(uint8_t listing, uint8_t count, uint8_t overflow) {
+    icash_queued queued = {.listing = listing, .count = count, .overflow = overflow};
+    memset(queued.ids, 0xff, sizeof queued.ids);
+    return judge(&icash_queued_entry, &queued, sizeof queued, sizeof queued);
+}
+
+static void t_listed_listing_count_and_flags_at_their_edges(ctest_t *test) {
+    CHECK_EQ_I64(test, judge_listed(1, 0, 0), EVCAT_VALID);
+    CHECK_EQ_I64(test, judge_listed(2, 16, 3), EVCAT_VALID);
+    CHECK_EQ_I64(test, judge_listed(0, 0, 0), EVCAT_OUT_OF_RANGE);
+    CHECK_EQ_I64(test, judge_listed(3, 0, 0), EVCAT_OUT_OF_RANGE);
+    CHECK_EQ_I64(test, judge_listed(1, 17, 0), EVCAT_OUT_OF_RANGE);
+    CHECK_EQ_I64(test, judge_listed(1, 0, 4), EVCAT_OUT_OF_RANGE);
+}
+
+static void t_queued_listing_count_and_overflow_at_their_edges(ctest_t *test) {
+    CHECK_EQ_I64(test, judge_queued(1, 0, 0), EVCAT_VALID);
+    CHECK_EQ_I64(test, judge_queued(2, 16, 1), EVCAT_VALID);
+    CHECK_EQ_I64(test, judge_queued(0, 0, 0), EVCAT_OUT_OF_RANGE);
+    CHECK_EQ_I64(test, judge_queued(3, 0, 0), EVCAT_OUT_OF_RANGE);
+    CHECK_EQ_I64(test, judge_queued(1, 17, 0), EVCAT_OUT_OF_RANGE);
+    CHECK_EQ_I64(test, judge_queued(1, 0, 2), EVCAT_OUT_OF_RANGE);
+}
+
+static void t_listed_and_queued_reserved_bytes_are_zero(ctest_t *test) {
+    icash_listed listed = {.listing = 1, .reserved = 1};
+    icash_queued queued = {.listing = 1, .reserved_tail = 1};
+    CHECK_EQ_I64(test, judge(&icash_listed_entry, &listed, sizeof listed, sizeof listed), EVCAT_NOT_ZERO);
+    CHECK_EQ_I64(test, judge(&icash_queued_entry, &queued, sizeof queued, sizeof queued), EVCAT_NOT_ZERO);
+    queued.reserved_tail = 0;
+    queued.reserved = 1;
+    CHECK_EQ_I64(test, judge(&icash_queued_entry, &queued, sizeof queued, sizeof queued), EVCAT_NOT_ZERO);
+}
+
+static void t_refusal_text_takes_any_call_and_bytes(ctest_t *test) {
+    icash_refusal_text text = {.call = UINT32_MAX};
+    memset(text.reason, 0xff, sizeof text.reason);
+    CHECK_EQ_I64(test, judge(&icash_refusal_text_entry, &text, sizeof text, sizeof text), EVCAT_VALID);
+    CHECK_EQ_I64(test, judge(&icash_refusal_text_entry, &text, sizeof text, sizeof text - 1), EVCAT_SHORT);
+    CHECK_EQ_I64(test, judge(&icash_refusal_text_entry, &text, sizeof text, sizeof text + 1), EVCAT_LONG);
+}
+
 static void t_a_short_or_long_fixed_part_is_refused(ctest_t *test) {
     icash_unsure unsure = {.change = 1, .operation = ICASH_OP_ADD};
     CHECK_EQ_I64(test, judge(&icash_unsure_entry, &unsure, sizeof unsure, sizeof unsure - 1), EVCAT_SHORT);
@@ -134,4 +182,8 @@ CTEST_SUITE("icash_payload",
             {"parse_next_op_and_reserved_byte", t_parse_next_op_and_reserved_byte},
             {"pull_again_op_and_reserved_bytes", t_pull_again_op_and_reserved_bytes},
             {"unsure_op_is_a_change_operation", t_unsure_op_is_a_change_operation},
+            {"listed_listing_count_and_flags_at_their_edges", t_listed_listing_count_and_flags_at_their_edges},
+            {"queued_listing_count_and_overflow_at_their_edges", t_queued_listing_count_and_overflow_at_their_edges},
+            {"listed_and_queued_reserved_bytes_are_zero", t_listed_and_queued_reserved_bytes_are_zero},
+            {"refusal_text_takes_any_call_and_bytes", t_refusal_text_takes_any_call_and_bytes},
             {"a_short_or_long_fixed_part_is_refused", t_a_short_or_long_fixed_part_is_refused})

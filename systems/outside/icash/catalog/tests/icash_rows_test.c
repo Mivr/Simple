@@ -94,16 +94,53 @@ static void t_unsure_rows_equal_the_struct(ctest_t *test) {
     check_rows(test, &icash_unsure_entry, want, 3);
 }
 
+static void t_listed_rows_equal_the_struct(ctest_t *test) {
+    const ev_field want[] = {
+        {.name = "listing", .scalar = EV_U8, .offset = 0, .count = 1, .bounded = true, .low = 1, .high = 2},
+        {.name = "count", .scalar = EV_U8, .offset = 1, .count = 1, .bounded = true, .low = 0, .high = 16},
+        {.name = "flags", .scalar = EV_U8, .offset = 2, .count = 1, .bounded = true, .low = 0, .high = 3},
+        {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = 3, .count = 1},
+        {.name = "prev_id", .scalar = EV_U32, .offset = 4, .count = 1},
+        {.name = "ids", .scalar = EV_U32, .offset = 8, .count = 16}};
+    check_entry(test, &icash_listed_entry, "icash.listed", 72);
+    CHECK_EQ_I64(test, icash_listed_entry.border, EV_INTERNAL);
+    check_rows(test, &icash_listed_entry, want, 6);
+}
+
+static void t_queued_rows_equal_the_struct(ctest_t *test) {
+    const ev_field want[] = {
+        {.name = "listing", .scalar = EV_U8, .offset = 0, .count = 1, .bounded = true, .low = 1, .high = 2},
+        {.name = "count", .scalar = EV_U8, .offset = 1, .count = 1, .bounded = true, .low = 0, .high = 16},
+        {.name = "overflow", .scalar = EV_U8, .offset = 2, .count = 1, .bounded = true, .low = 0, .high = 1},
+        {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = 3, .count = 1},
+        {.name = "reserved_tail", .scalar = EV_U32, .role = EV_RESERVED, .offset = 4, .count = 1},
+        {.name = "ids", .scalar = EV_U32, .offset = 8, .count = 16}};
+    check_entry(test, &icash_queued_entry, "icash.queued", 72);
+    CHECK_EQ_I64(test, icash_queued_entry.border, EV_INTERNAL);
+    check_rows(test, &icash_queued_entry, want, 6);
+}
+
+static void t_refusal_text_rows_equal_the_struct(ctest_t *test) {
+    const ev_field want[] = {
+        {.name = "call", .scalar = EV_U32, .offset = 0, .count = 1},
+        {.name = "reason", .scalar = EV_CHAR, .offset = 4, .count = 64}};
+    check_entry(test, &icash_refusal_text_entry, "icash.refusal_text", 68);
+    CHECK_EQ_I64(test, icash_refusal_text_entry.border, EV_INTERNAL);
+    check_rows(test, &icash_refusal_text_entry, want, 2);
+}
+
 static void t_status_records_cross_the_border_and_the_rest_do_not(ctest_t *test) {
     const ev_entry *const status[] = {&icash_started_entry, &icash_ended_entry};
-    const ev_entry *const inside[] = {&icash_parse_next_entry, &icash_pull_again_entry, &icash_unsure_entry};
+    const ev_entry *const inside[] = {&icash_parse_next_entry, &icash_pull_again_entry, &icash_unsure_entry,
+                                      &icash_listed_entry, &icash_queued_entry, &icash_refusal_text_entry};
     for (size_t index = 0; index < 2; index++) CHECK_EQ_I64(test, status[index]->border, EV_EXTERNAL);
-    for (size_t index = 0; index < 3; index++) CHECK_EQ_I64(test, inside[index]->border, EV_INTERNAL);
+    for (size_t index = 0; index < 6; index++) CHECK_EQ_I64(test, inside[index]->border, EV_INTERNAL);
 }
 
 static void t_no_own_record_holds_a_time_or_a_secret(ctest_t *test) {
-    for (size_t index = 0; index < ICASH_OWN_COUNT; index++) {
+    for (size_t index = 0; index < ICASH_ENTRY_COUNT; index++) {
         const ev_entry *entry = icash_catalog.entries[index];
+        if (index >= ICASH_OWN_COUNT && index < ICASH_ENTRY_COUNT - ICASH_APPENDED_COUNT) continue;
         for (uint16_t row = 0; row < entry->field_count; row++) {
             CHECK(test, entry->fields[row].scalar != EV_I64);
             CHECK(test, strstr(entry->fields[row].name, "_utc") == NULL);
@@ -119,5 +156,8 @@ CTEST_SUITE("icash_rows",
             {"parse_next_rows_equal_the_struct", t_parse_next_rows_equal_the_struct},
             {"pull_again_rows_equal_the_struct", t_pull_again_rows_equal_the_struct},
             {"unsure_rows_equal_the_struct", t_unsure_rows_equal_the_struct},
+            {"listed_rows_equal_the_struct", t_listed_rows_equal_the_struct},
+            {"queued_rows_equal_the_struct", t_queued_rows_equal_the_struct},
+            {"refusal_text_rows_equal_the_struct", t_refusal_text_rows_equal_the_struct},
             {"status_records_cross_the_border_and_the_rest_do_not", t_status_records_cross_the_border_and_the_rest_do_not},
             {"no_own_record_holds_a_time_or_a_secret", t_no_own_record_holds_a_time_or_a_secret})
