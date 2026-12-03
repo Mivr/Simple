@@ -864,3 +864,20 @@ reasons in the catalog's range, so the case is reachable only by a forged stored
 an internal error tells a stranger nothing. Also accepted as built: an endpoint refusal whose row now matches
 answers 404; a framing status the writer refuses answers 500; an unreadable table answers 404; the order of D21
 equals today's.
+
+## AL. Found by the implementer of T553 (MCP serving)
+
+**AL1. At most 13 systems have tools.** A handler declares at most 16 emits, and the request handler of
+`mcpserve.serve` needs three of its own (`pending`, `ask`, `send`), so it can address 13 systems; a tool of a
+system numbered 14 to 16 gets today's internal-failure answer. The application has four systems; the limit is
+stated in 3.5 and asserted by the application's wiring test (T564), not lifted.
+
+**AL2. A refusal routed back is only ever delivered to the system it came from** (`evlink_routed` sends it to
+the system its `origin_system` names), so a fold that cannot read its own system number need not check it.
+
+**AL3. A resumed call goes out as caller 1 or 2, never 3**, because `mcpserve.pending` does not record log mode.
+Log mode is for a first deployment only and production runs enforce; recorded as a difference for the host
+designer, who either adds the presence of log mode to the record (an additive catalog change) or states the limit.
+
+**AL4.** `evtest_kit_refold` fails after a preset of a state larger than 64 KiB (the journal readback caps an
+entry): a follow-up of the bench for the runtime designer; tests build large state by folding records.

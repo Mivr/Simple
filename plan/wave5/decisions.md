@@ -479,3 +479,13 @@ and replays with `dlog_open` and `hub_replay`, never `app_open` (it needs creden
 (truncate, append and remove are overridden; a torn tail is cut in memory). The line format is in its README:
 keys in fixed order, hex ids, `\xNN` escapes, lines sorted by key; the new dump (T607b) copies it exactly. A
 reservation with a waiting change prints the texts `resv_view_text` returns. Not yet run on a full-size log.
+
+## Notes from T553 (MCP serving)
+
+Merged as built (7f20a98), rulings AL1 to AL4. Compared with today's `route_request` over 20,664 cases: 20,124
+answers byte-identical, 432 envelopes with today's arguments, 108 differences all from one tool the bench leaves
+unbound on purpose (internal-failure answer). Four guard mutations each fail directed tests and the fuzz. The fuzz
+folds records to build state and runs a handler on one input in eight (a fully checked step digests about 830 KB
+of state). The call table holds four calls; `http.closed` removes a call; the largest body is 262,143 bytes as
+today. `lib/mod/mcpserve/reply` (T554) copies the documented layout of `mcpserve.calls`, since the borders forbid
+including `mcpserve.h`.
