@@ -1152,3 +1152,18 @@ Phase 2 is done at `52b6d7a` (verified: 1,500 result files and 12,854 tests per 
 - Non-object arguments answer `the calendar is not available` (as `people_ask`, `reservations_ask`); a `series_id`
   shaped like a UUID is taken as given when no series has it, as the old tool did. Old cases on caller text buffers,
   binding and the tool table have no counterpart (README).
+
+## Notes from T640d
+
+- T640d (71970aa): `money.invoices` catalog, 17 own entries: the 7 old facts (external; texts in tails, EIK, BIC and
+  IBAN inline with their lengths), 6 requests, `answered_files` (the reader's three tools, `view_files`) and
+  `answered_list` (the other six, `view_list`), `invoices.raise_refused`; 9 tool rows equal golden. Fuzz clean.
+- **Payment link (for T645c, T646a, T648b):** `invoices.set_payment` (external request: invoice, payment request
+  number, person, `paid_by`, optional note) is emitted by `payreq` once per linked invoice and handled by `invoices`;
+  the books match uses the same entry.
+- Departures, checked by the lead against the old checks and folds: `marked` has no verdict (always "not an
+  invoice"); a reading has no `fields` or `person` (forced 0) and a correction no `outcome`, `review`, `confidence` or
+  `note_len` (forced 0). The old `codes` mask (a code value to follow as text, kept in `pending`) is replaced by the
+  inline codes: a code is present when its length is above 0, and a correction with a code bit in `fields` and length
+  0 clears it, as the old fold did; T651b converts by that rule. Days carry no range (0 or 10,957..47,481): the
+  handler checks them.
