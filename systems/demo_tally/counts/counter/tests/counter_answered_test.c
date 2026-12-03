@@ -91,6 +91,13 @@ static void t_an_ask_with_an_envelope_out_of_range_is_dropped(ctest_t *test) {
     CHECK_EQ_U64(test, evtest_output_count(counter_bench_get()), 0);
 }
 
+static void t_an_answer_is_folded_and_never_handled(ctest_t *test) {
+    counts_answered answered = answered_of(COUNTS_OUTCOME_ADDED, 3, 5);
+    CHECK(test, counter_bench_open());
+    CHECK_EQ_I64(test, counter_bench_deliver(COUNTS_ANSWERED, &answered, sizeof answered, false), EVTEST_NOT_HANDLED);
+    CHECK_EQ_U64(test, evtest_output_count(counter_bench_get()), 0);
+}
+
 CTEST_SUITE("counter_answered",
             {"only_an_added_answer_changes_a_total", t_only_an_added_answer_changes_a_total},
             {"an_added_answer_outside_the_totals_changes_nothing", t_an_added_answer_outside_the_totals_changes_nothing},
@@ -98,4 +105,5 @@ CTEST_SUITE("counter_answered",
              t_an_added_answer_with_a_total_past_the_limit_changes_nothing},
             {"an_added_answer_sets_both_limits_and_counts_each", t_an_added_answer_sets_both_limits_and_counts_each},
             {"the_kiosks_add_is_unchanged", t_the_kiosks_add_is_unchanged},
-            {"an_ask_with_an_envelope_out_of_range_is_dropped", t_an_ask_with_an_envelope_out_of_range_is_dropped})
+            {"an_ask_with_an_envelope_out_of_range_is_dropped", t_an_ask_with_an_envelope_out_of_range_is_dropped},
+            {"an_answer_is_folded_and_never_handled", t_an_answer_is_folded_and_never_handled})
