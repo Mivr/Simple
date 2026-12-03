@@ -5,6 +5,7 @@
 #include <string.h>
 
 #include "lib/fmt/eutime/eutime.h"
+#include "systems/venue/shared/venue_calendar/src/venue_calendar_glue.h"
 #include "systems/venue/shared/venue_calendar/tests/venue_calendar_bench.h"
 #include "systems/venue/shared/venue_calendar/tests/venue_calendar_model.h"
 
@@ -15,6 +16,9 @@ enum { HEADER_BYTES = 4, RECORD_BYTES = 8, PRESET_MAX = 12, PAYLOAD_BYTES = 192,
 static const uint16_t kinds[KINDS] = {CALENDAR_EVENT_SET, CALENDAR_EVENT_NAMED, CALENDAR_EVENT_SLUGGED,
                                       CALENDAR_BRAND_SET, CALENDAR_EVENT_REMOVED, CALENDAR_REJECTED,
                                       CALENDAR_EVENT_SERIES_SET, CALENDAR_SERIES_SET, CALENDAR_SERIES_REMOVED};
+
+static const uint16_t direct_kinds[4] = {CALENDAR_EVENT_NAMED, CALENDAR_EVENT_SLUGGED, CALENDAR_BRAND_SET,
+                                         CALENDAR_SERIES_SET};
 
 static const int64_t extremes[16] = {INT64_MIN, INT64_MIN + 1, -1, 0, 1, 1796378400, 1796414400, 1796443200,
                                      1796464800, 1774774800, 1792922400, INT64_MAX - 1, INT64_MAX, 7200, 86399,
@@ -107,6 +111,53 @@ static void apply_record(const uint8_t *record, bool stored) {
     require_state_equals_model();
 }
 
+static uint32_t direct_text(uint16_t kind, const uint8_t *record, unsigned char *payload) {
+    calendar_put_name head = {.text_bytes = record[2]};
+    ev_head none = {0};
+    uint32_t present = record[3] % 120u;
+    event_identity(head.event_id, record[1]);
+    memcpy(payload, &head, sizeof head);
+    memset(payload + sizeof head, 'd', present);
+    ev_bytes tail = {.bytes = payload + sizeof head, .len = present};
+    if (kind == CALENDAR_EVENT_NAMED) venue_calendar_calendar_on_event_named(bench_calendar_to_change(), &none, &head, tail);
+    else venue_calendar_calendar_on_event_slugged(bench_calendar_to_change(), &none, &head, tail);
+    return (uint32_t)sizeof head + present;
+}
+
+static uint32_t direct_brand(const uint8_t *record, unsigned char *payload) {
+    calendar_brand_set head = {.brand = record[2], .name_bytes = record[3], .url_bytes = record[4]};
+    ev_head none = {0};
+    uint32_t present = record[5] % 120u;
+    memcpy(payload, &head, sizeof head);
+    memset(payload + sizeof head, 'd', present);
+    ev_bytes tail = {.bytes = payload + sizeof head, .len = present};
+    venue_calendar_calendar_on_brand_set(bench_calendar_to_change(), &none, &head, tail);
+    return (uint32_t)sizeof head + present;
+}
+
+static uint32_t direct_series(const uint8_t *record, unsigned char *payload) {
+    calendar_put_series head = {.name_bytes = record[2]};
+    ev_head none = {0};
+    uint32_t present = record[3] % 120u;
+    bench_series_id(head.series_id, record[1] % 70u);
+    memcpy(payload, &head, sizeof head);
+    memset(payload + sizeof head, 'd', present);
+    ev_bytes tail = {.bytes = payload + sizeof head, .len = present};
+    venue_calendar_calendar_on_series_set(bench_calendar_to_change(), &none, &head, tail);
+    return (uint32_t)sizeof head + present;
+}
+
+static void apply_direct(const uint8_t *record) {
+    unsigned char payload[PAYLOAD_BYTES] = {0};
+    uint16_t kind = direct_kinds[record[0] % 4u];
+    uint32_t length;
+    if (kind == CALENDAR_BRAND_SET) length = direct_brand(record, payload);
+    else if (kind == CALENDAR_SERIES_SET) length = direct_series(record, payload);
+    else length = direct_text(kind, record, payload);
+    model_apply(&model, kind, payload, length);
+    require_state_equals_model();
+}
+
 static void check_events(const uint8_t *bytes) {
     venue_calendar_span span = {.from_utc = extremes[bytes[0] % 16u], .to_utc = extremes[bytes[1] % 16u]};
     size_t cap = (bytes[2] & 128u) != 0 ? VENUE_CALENDAR_EVENTS_CAP : 1u + bytes[2] % 8u;
@@ -185,12 +236,13 @@ static void run_case(const uint8_t *data, size_t size) {
     size_t offset = start_case(data, size);
     size_t rest = size - offset < sizeof tail ? size - offset : sizeof tail;
     memcpy(tail, data + offset, rest);
-    apply_record(tail, (data[0] & 1u) != 0);
+    if ((data[0] & 8u) != 0) apply_direct(tail);
+    else apply_record(tail, (data[0] & 1u) != 0);
     check_events(tail + RECORD_BYTES);
     check_upcoming(tail + RECORD_BYTES + 3);
     check_series(tail + RECORD_BYTES + 5);
     check_event_at(tail[RECORD_BYTES + 7] * 4u % 520u);
-    if ((data[0] & 6u) == 0) {
+    if ((data[0] & 14u) == 0) {
         require(bench_refold());
         require_state_equals_model();
     }
