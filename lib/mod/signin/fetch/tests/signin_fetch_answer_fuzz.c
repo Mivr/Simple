@@ -100,7 +100,8 @@ static void fold_status(const signin_fetch_status *status) {
     closes = status->phase == SIGNIN_ENDED && held.in_flight != 0u && status->call == held.in_flight;
     require(signin_fetch_bench_fold(SIGNIN_FETCH_BENCH_STATUS, status, sizeof *status, true) == EVTEST_OK);
     if (!opens && !closes) require(memcmp(&held, signin_fetch_bench_pace(), sizeof held) == 0);
-    if (closes) require(signin_fetch_bench_pace()->in_flight == 0u && signin_fetch_bench_pace()->go_seq == 0u);
+    if (opens || closes) require(signin_fetch_bench_pace()->go_seq == 0u);
+    if (closes) require(signin_fetch_bench_pace()->in_flight == 0u);
 }
 
 static void stored_op(const uint8_t *operation, uint8_t which) {

@@ -175,6 +175,20 @@ static void t_stored_phases_and_gos_out_of_range_change_nothing(ctest_t *test) {
     CHECK_EQ_MEM(test, signin_fetch_bench_pace(), sizeof before, &before, sizeof before);
 }
 
+static void t_a_stored_start_over_an_open_fetch_drops_the_old_go(ctest_t *test) {
+    signin_fetch_status started;
+    CHECK(test, signin_fetch_bench_begin());
+    CHECK(test, signin_fetch_bench_pace()->go_seq != 0u);
+    started = status_of(signin_fetch_bench_pace()->in_flight + 1u, SIGNIN_STARTED, 0);
+    CHECK_EQ_I64(test, fold_status(&started), EVTEST_OK);
+    CHECK_EQ_U64(test, signin_fetch_bench_pace()->in_flight, started.call);
+    CHECK_EQ_U64(test, signin_fetch_bench_pace()->go_seq, 0);
+    CHECK_EQ_I64(test, signin_fetch_bench_answer(200, "{\"keys\":[]}", 11), EVTEST_OK);
+    CHECK_EQ_U64(test, signin_fetch_bench_count(SIGNIN_FETCH_BENCH_RESULT), 0);
+    CHECK_EQ_U64(test, book()->results, 0);
+    CHECK_EQ_U64(test, signin_fetch_bench_pace()->in_flight, started.call);
+}
+
 CTEST_SUITE("signin_fetch_stored",
             {"stored_extreme_statuses_are_folded_with_care", t_stored_extreme_statuses_are_folded_with_care},
             {"stored_counts_saturate", t_stored_counts_saturate},
@@ -183,4 +197,5 @@ CTEST_SUITE("signin_fetch_stored",
             {"stored_gos_of_others_are_not_served", t_stored_gos_of_others_are_not_served},
             {"stored_answers_out_of_bounds_are_read_safely", t_stored_answers_out_of_bounds_are_read_safely},
             {"stored_phases_and_gos_out_of_range_change_nothing",
-             t_stored_phases_and_gos_out_of_range_change_nothing})
+             t_stored_phases_and_gos_out_of_range_change_nothing},
+            {"a_stored_start_over_an_open_fetch_drops_the_old_go", t_a_stored_start_over_an_open_fetch_drops_the_old_go})
