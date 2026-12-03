@@ -25,28 +25,28 @@ _Static_assert(SHIFTS_NAME_BYTES == 24 && SHIFTS_POSITIONS_CAP == 32, "the set_p
 _Static_assert(SHIFTS_NAME_BYTES == STAFF_NAME_BYTES, "the request carries the whole name field");
 
 typedef struct {
-    uint8_t id;
+    uint8_t number;
     bool pay_given;
     int32_t pay_cents;
     core_str_t name;
 } ask_shifts_position_args;
 
-static void ask_shifts_read_id(const ask_shifts_run *run, uint8_t *id) {
+static void ask_shifts_read_id(const ask_shifts_run *run, uint8_t *number) {
     uint64_t read = 0;
     if (args_u64(run->reader, &ask_shifts_id_field, &read) != ARGS_GIVEN) return;
-    *id = (uint8_t)read;
-    if (shifts_position_of(run->state.roster, *id) == NULL) args_fail(run->reader, "id: no position with that id");
+    *number = (uint8_t)read;
+    if (shifts_position_of(run->state.roster, *number) == NULL) args_fail(run->reader, "id: no position with that id");
 }
 
 static void ask_shifts_position_read(const ask_shifts_run *run, ask_shifts_position_args *args) {
     args->pay_cents = SHIFTS_NO_PAY;
-    ask_shifts_read_id(run, &args->id);
+    ask_shifts_read_id(run, &args->number);
     (void)argtext_position_name(run->reader, &ask_shifts_name_field, &args->name);
     ask_shifts_pay(run, &args->pay_given, &args->pay_cents);
     if (args_failing(run->reader)) return;
-    if (args->id == 0u && args->name.len == 0u) {
+    if (args->number == 0u && args->name.len == 0u) {
         args_fail(run->reader, "give name, or id");
-    } else if (args->id != 0u && args->name.len == 0u && !args->pay_given) {
+    } else if (args->number != 0u && args->name.len == 0u && !args->pay_given) {
         args_fail(run->reader, "give name or pay_cents to change");
     }
 }
@@ -86,7 +86,7 @@ void ask_shifts_set_position(const ask_shifts_run *run) {
     ask_shifts_position_read(run, &args);
     if (ask_shifts_refused(run)) return;
     put.call = *run->call;
-    put.position = args.id != 0u ? args.id : shifts_position_by_name(run->state.roster, args.name);
+    put.position = args.number != 0u ? args.number : shifts_position_by_name(run->state.roster, args.name);
     if (put.position != 0u && !args.pay_given && !ask_shifts_given(run, "id")) {
         ask_shifts_unchanged(run, put.position);
         return;

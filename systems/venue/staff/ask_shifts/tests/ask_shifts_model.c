@@ -44,13 +44,13 @@ static int hex_of(char letter) {
 }
 
 bool model_uuid(const char *text, uint8_t identity[STAFF_ID_BYTES]) {
-    size_t at = 0;
+    size_t place = 0;
     if (text == NULL || strlen(text) != UUID_TEXT) return false;
     for (size_t index = 0; index < STAFF_ID_BYTES; index++) {
-        if (text[at] == '-') at++;
-        if (hex_of(text[at]) < 0 || hex_of(text[at + 1u]) < 0) return false;
-        identity[index] = (uint8_t)(hex_of(text[at]) * HEX + hex_of(text[at + 1u]));
-        at += 2u;
+        if (text[place] == '-') place++;
+        if (hex_of(text[place]) < 0 || hex_of(text[place + 1u]) < 0) return false;
+        identity[index] = (uint8_t)(hex_of(text[place]) * HEX + hex_of(text[place + 1u]));
+        place += 2u;
     }
     return true;
 }
@@ -79,18 +79,23 @@ static bool event_of(model_run *run, const char *ident, shifts_event *event, con
     return false;
 }
 
-bool model_event(model_run *run, shifts_event *event) {
-    const model_pick *by_id = model_pick_of(run, MEMBER_EVENT);
+static bool event_by_date(model_run *run, shifts_event *event) {
     const model_pick *by_date = model_pick_of(run, MEMBER_DATE);
-    if (run->failed) return false;
-    if (by_id != NULL && by_date != NULL) model_fail(run, "give event_id or date, not both");
-    if (by_id == NULL && by_date == NULL) model_fail(run, "give event_id or date");
-    if (by_id != NULL && model_format(run, MEMBER_EVENT)) {
-        return event_of(run, by_id->ident, event, "event_id: no such event in the calendar or in the shifts");
-    }
     if (by_date == NULL || !model_format(run, MEMBER_DATE)) return false;
     if (by_date->lookup != NULL) model_fail(run, by_date->lookup);
     return !run->failed && event_of(run, by_date->ident, event, "the date names no event");
+}
+
+bool model_event(model_run *run, shifts_event *event) {
+    const model_pick *by_id = model_pick_of(run, MEMBER_EVENT);
+    bool by_date = model_given(run, MEMBER_DATE);
+    if (run->failed) return false;
+    if (by_id != NULL && by_date) model_fail(run, "give event_id or date, not both");
+    if (by_id == NULL && !by_date) model_fail(run, "give event_id or date");
+    if (by_id != NULL && model_format(run, MEMBER_EVENT)) {
+        return event_of(run, by_id->ident, event, "event_id: no such event in the calendar or in the shifts");
+    }
+    return event_by_date(run, event);
 }
 
 bool model_position(model_run *run, bool required, uint8_t *position) {
@@ -148,40 +153,55 @@ void model_position_name(model_run *run, char *out, size_t capacity, uint8_t pos
     (void)snprintf(out, capacity, "%.*s", (int)(end == NULL ? sizeof held->name : (size_t)(end - held->name)), held->name);
 }
 
+static bool list_forbidden(const model_run *run, const staff_answered_shifts *answered) {
+    bool by_date = model_given(run, MEMBER_DATE);
+    bool by_range = model_given(run, MEMBER_FROM);
+    if (by_date && by_range) return true;
+    return model_given(run, MEMBER_EVENT) && (by_date || by_range || answered->person != 0u);
+}
+
+static uint8_t list_target(const model_run *run) {
+    if (model_given(run, MEMBER_DATE)) return STAFF_TARGET_NIGHT;
+    return model_given(run, MEMBER_FROM) ? STAFF_TARGET_RANGE : STAFF_TARGET_NONE;
+}
+
 static void list_combination(model_run *run, staff_answered_shifts *answered) {
     const model_pick *date = model_pick_of(run, MEMBER_DATE);
-    bool by_event = model_given(run, MEMBER_EVENT);
-    bool by_range = model_given(run, MEMBER_FROM);
-    if (by_range != model_given(run, MEMBER_TO)) model_fail(run, "from_date and to_date must be given together");
-    if ((by_event && (date != NULL || by_range || answered->person != 0u)) || (date != NULL && by_range)) {
-        model_fail(run, forbidden);
+    if (model_given(run, MEMBER_FROM) != model_given(run, MEMBER_TO)) {
+        model_fail(run, "from_date and to_date must be given together");
     }
+    if (list_forbidden(run, answered)) model_fail(run, forbidden);
     if (date != NULL) answered->from_night = answered->to_night = (int32_t)date->number;
     if (answered->to_night < answered->from_night) model_fail(run, "to_date must not be before from_date");
     if (answered->to_night - answered->from_night >= RANGE_LAST) model_fail(run, "a range holds at most 31 nights");
-    answered->target = date != NULL ? STAFF_TARGET_NIGHT : by_range ? STAFF_TARGET_RANGE : STAFF_TARGET_NONE;
+    answered->target = list_target(run);
+}
+
+static void list_event(model_run *run, staff_answered_shifts *answered) {
+    shifts_event event;
+    const model_pick *pick = model_pick_of(run, MEMBER_EVENT);
+    if (run->failed || pick == NULL || !model_format(run, MEMBER_EVENT)) return;
+    if (!event_of(run, pick->ident, &event, "event_id: no such event in the calendar or in the shifts")) return;
+    answered->target = STAFF_TARGET_EVENT;
+    memcpy(answered->event, event.identity, STAFF_ID_BYTES);
+}
+
+static int32_t night_of(model_run *run, model_member member) {
+    const model_pick *pick = model_pick_of(run, member);
+    if (!model_format(run, member) || pick == NULL) return 0;
+    return (int32_t)pick->number;
 }
 
 static void list_shifts(model_run *run) {
     staff_answered_shifts answered;
-    shifts_event event;
     memset(&answered, 0, sizeof answered);
     model_format(run, MEMBER_DATE);
-    if (model_format(run, MEMBER_FROM) && model_given(run, MEMBER_FROM)) {
-        answered.from_night = (int32_t)model_pick_of(run, MEMBER_FROM)->number;
-    }
-    if (model_format(run, MEMBER_TO) && model_given(run, MEMBER_TO)) {
-        answered.to_night = (int32_t)model_pick_of(run, MEMBER_TO)->number;
-    }
+    answered.from_night = night_of(run, MEMBER_FROM);
+    answered.to_night = night_of(run, MEMBER_TO);
     model_person(run, false, &answered.person);
     model_offset(run, &answered.offset);
     if (!run->failed) list_combination(run, &answered);
-    if (!run->failed && model_given(run, MEMBER_EVENT) && model_format(run, MEMBER_EVENT) &&
-        event_of(run, model_pick_of(run, MEMBER_EVENT)->ident, &event,
-                 "event_id: no such event in the calendar or in the shifts")) {
-        answered.target = STAFF_TARGET_EVENT;
-        memcpy(answered.event, event.identity, STAFF_ID_BYTES);
-    }
+    list_event(run, &answered);
     if (run->failed) {
         model_refuse(run);
         return;

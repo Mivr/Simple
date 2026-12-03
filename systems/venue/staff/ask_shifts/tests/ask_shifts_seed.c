@@ -26,17 +26,17 @@ static int hex_value(char letter) {
 }
 
 bool bench_uuid(const char *text, uint8_t identity[STAFF_ID_BYTES]) {
-    size_t at = 0;
+    size_t place = 0;
     if (strlen(text) != UUID_TEXT_BYTES) return false;
     for (size_t index = 0; index < STAFF_ID_BYTES; index++) {
         int high = 0;
         int low = 0;
-        if (text[at] == '-') at++;
-        high = hex_value(text[at]);
-        low = hex_value(text[at + 1u]);
+        if (text[place] == '-') place++;
+        high = hex_value(text[place]);
+        low = hex_value(text[place + 1u]);
         if (high < 0 || low < 0) return false;
         identity[index] = (uint8_t)(high * HEX_BASE + low);
-        at += 2u;
+        place += 2u;
     }
     return true;
 }

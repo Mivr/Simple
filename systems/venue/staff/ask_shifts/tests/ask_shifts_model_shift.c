@@ -176,9 +176,17 @@ static bool slot_of(model_run *run, uint8_t *slot) {
     return true;
 }
 
+static void current_of(model_shift *shift, size_t count) {
+    const shifts_shift *current = NULL;
+    for (size_t index = 0; index < count && current == NULL; index++) {
+        if (seen[index].position == shift->position && seen[index].slot == shift->slot) current = &seen[index];
+    }
+    shift->current_start = current == NULL ? 0 : current->start_offset;
+    shift->current_end = current == NULL ? 0 : current->end_offset;
+}
+
 static void assign(model_run *run, model_shift *shift) {
     size_t count = 0;
-    const shifts_shift *current = NULL;
     model_event(run, &shift->event);
     model_position(run, true, &shift->position);
     if (!run->failed) slot_of(run, &shift->slot);
@@ -187,33 +195,37 @@ static void assign(model_run *run, model_shift *shift) {
     if (run->failed) return;
     count = look(run, shift);
     if (shift->slot == 0u) default_slot(run, shift, count);
-    for (size_t index = 0; index < count && current == NULL; index++) {
-        if (seen[index].position == shift->position && seen[index].slot == shift->slot) current = &seen[index];
-    }
-    shift->current_start = current == NULL ? 0 : current->start_offset;
-    shift->current_end = current == NULL ? 0 : current->end_offset;
+    current_of(shift, count);
     if (!run->failed) send(run, STAFF_SHIFTS_ASSIGN, shift);
 }
 
-static void unassign(model_run *run, model_shift *shift) {
-    bool by_key = model_given(run, MEMBER_POSITION) || model_given(run, MEMBER_SLOT);
+static void person_key(model_run *run, model_shift *shift) {
     char who[NAME_TEXT];
-    model_event(run, &shift->event);
-    model_person(run, false, &shift->person);
-    model_position(run, false, &shift->position);
-    if (!run->failed) slot_of(run, &shift->slot);
-    if (run->failed) return;
+    const shifts_shift *held = holding(look(run, shift), shift->person);
+    model_who(run, who, sizeof who, shift->person);
+    if (held == NULL) model_fail_join(run, who, " has no shift on this event", "");
+    shift->position = held == NULL ? 0u : held->position;
+    shift->slot = held == NULL ? 0u : held->slot;
+}
+
+static void unassign_key(model_run *run, model_shift *shift, bool by_key) {
     if (shift->person != 0u && !by_key) {
-        const shifts_shift *held = holding(look(run, shift), shift->person);
-        model_who(run, who, sizeof who, shift->person);
-        if (held == NULL) model_fail_join(run, who, " has no shift on this event", "");
-        shift->position = held == NULL ? 0u : held->position;
-        shift->slot = held == NULL ? 0u : held->slot;
+        person_key(run, shift);
     } else if (shift->person != 0u || shift->position == 0u) {
         model_fail(run, "give person, or position and slot");
     } else if (shift->slot == 0u) {
         model_fail(run, "give slot with position");
     }
+}
+
+static void unassign(model_run *run, model_shift *shift) {
+    bool by_key = model_given(run, MEMBER_POSITION) || model_given(run, MEMBER_SLOT);
+    model_event(run, &shift->event);
+    model_person(run, false, &shift->person);
+    model_position(run, false, &shift->position);
+    if (!run->failed) slot_of(run, &shift->slot);
+    if (run->failed) return;
+    unassign_key(run, shift, by_key);
     if (!run->failed) send_key(run, STAFF_SHIFTS_UNASSIGN, shift);
 }
 

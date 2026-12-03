@@ -39,16 +39,23 @@ static bool offset_holds(int16_t offset) {
     return offset >= -SHIFTS_OFFSET_MAX_MIN && offset <= SHIFTS_OFFSET_MAX_MIN;
 }
 
+static void check_fixed(const staff_put_shift *put) {
+    bool times = (put->fix & STAFF_FIX_TIMES) != 0u;
+    bool pay = (put->fix & STAFF_FIX_PAY) != 0u;
+    fuzz_require(put->fix <= STAFF_FIX_ALL);
+    fuzz_require(times || (put->start_offset == 0 && put->end_offset == 0));
+    fuzz_require(pay || put->pay_cents == 0);
+    fuzz_require(!pay || (put->pay_cents >= SHIFTS_NO_PAY && put->pay_cents <= SHIFTS_PAY_MAX_CENTS));
+}
+
 static void check_put(uint16_t kind, const unsigned char *payload, uint32_t bytes) {
     staff_put_shift put;
     fuzz_require(bytes >= sizeof put);
     memcpy(&put, payload, sizeof put);
     fuzz_require(bytes == sizeof put + put.note_bytes && put.note_bytes <= SHIFTS_NOTE_BYTES);
     fuzz_require(put.note_given <= 1u && (put.note_given == 1u || put.note_bytes == 0u));
-    fuzz_require(put.position >= 1u && put.position <= SHIFTS_POSITIONS_CAP && put.fix <= STAFF_FIX_ALL);
-    if ((put.fix & STAFF_FIX_TIMES) == 0u) fuzz_require(put.start_offset == 0 && put.end_offset == 0);
-    if ((put.fix & STAFF_FIX_PAY) == 0u) fuzz_require(put.pay_cents == 0);
-    if ((put.fix & STAFF_FIX_PAY) != 0u) fuzz_require(put.pay_cents >= SHIFTS_NO_PAY && put.pay_cents <= SHIFTS_PAY_MAX_CENTS);
+    fuzz_require(put.position >= 1u && put.position <= SHIFTS_POSITIONS_CAP);
+    check_fixed(&put);
     if (kind == STAFF_SHIFTS_ASSIGN) fuzz_require(put.slot >= 1u && put.person >= 1u);
     if (kind == STAFF_SHIFTS_ADD) fuzz_require(put.slot == 0u);
 }
@@ -70,27 +77,31 @@ static void check_defaults(const unsigned char *payload, uint32_t bytes) {
     fuzz_require(heads <= LINE_HEADS_MAX);
 }
 
-static void check_output(const call_request *call, const fuzz_delivered *seen) {
+static void check_key(const fuzz_delivered *seen) {
     staff_shift_key key;
+    fuzz_require(seen->bytes == sizeof key);
+    memcpy(&key, seen->payload, sizeof key);
+    fuzz_require(key.position >= 1u && key.slot >= 1u);
+}
+
+static void check_position(const fuzz_delivered *seen) {
     staff_put_position position;
+    fuzz_require(seen->bytes == sizeof position);
+    memcpy(&position, seen->payload, sizeof position);
+    fuzz_require(position.position <= SHIFTS_POSITIONS_CAP && position.name[0] != 0);
+}
+
+static void check_output(const call_request *call, const fuzz_delivered *seen) {
     fuzz_require(seen->count == 1u && seen->bytes >= sizeof *call);
     fuzz_require(memcmp(seen->payload, call, sizeof *call) == 0);
+    fuzz_require(seen->kind >= STAFF_SHIFTS_PUT_POSITION && seen->kind <= STAFF_ANSWERED_SHIFTS);
     if (seen->kind == STAFF_ANSWERED_SHIFTS) check_answered(call, seen->payload, seen->bytes);
     if (seen->kind == STAFF_SHIFTS_ASSIGN || seen->kind == STAFF_SHIFTS_ADD) {
         check_put(seen->kind, seen->payload, seen->bytes);
     }
-    if (seen->kind == STAFF_SHIFTS_UNASSIGN || seen->kind == STAFF_SHIFTS_REMOVE) {
-        fuzz_require(seen->bytes == sizeof key);
-        memcpy(&key, seen->payload, sizeof key);
-        fuzz_require(key.position >= 1u && key.slot >= 1u);
-    }
+    if (seen->kind == STAFF_SHIFTS_UNASSIGN || seen->kind == STAFF_SHIFTS_REMOVE) check_key(seen);
     if (seen->kind == STAFF_SHIFTS_PUT_DEFAULTS) check_defaults(seen->payload, seen->bytes);
-    if (seen->kind == STAFF_SHIFTS_PUT_POSITION) {
-        fuzz_require(seen->bytes == sizeof position);
-        memcpy(&position, seen->payload, sizeof position);
-        fuzz_require(position.position <= SHIFTS_POSITIONS_CAP && position.name[0] != 0);
-    }
-    fuzz_require(seen->kind >= STAFF_SHIFTS_PUT_POSITION && seen->kind <= STAFF_ANSWERED_SHIFTS);
+    if (seen->kind == STAFF_SHIFTS_PUT_POSITION) check_position(seen);
 }
 
 static bool envelope_holds(const call_request *call) {

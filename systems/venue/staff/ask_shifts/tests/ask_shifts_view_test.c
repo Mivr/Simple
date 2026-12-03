@@ -12,12 +12,12 @@ static int32_t day_of(const char *date) {
     return day;
 }
 
-static staff_answered_shifts nights(uint8_t target, const char *from, const char *to, uint32_t person) {
+static staff_answered_shifts nights(uint8_t target, const char *from, const char *until, uint32_t person) {
     staff_answered_shifts answered;
     memset(&answered, 0, sizeof answered);
     answered.target = target;
     answered.from_night = day_of(from);
-    answered.to_night = day_of(to);
+    answered.to_night = day_of(until);
     answered.person = person;
     return answered;
 }

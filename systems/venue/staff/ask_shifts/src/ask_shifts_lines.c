@@ -47,15 +47,15 @@ static void ask_shifts_line_fail(const ask_shifts_run *run, size_t index, const 
 }
 
 static bool ask_shifts_known_key(core_str_t key) {
-    for (size_t at = 0; at < sizeof ask_shifts_line_keys / sizeof ask_shifts_line_keys[0]; at++) {
-        if (core_str_eq(key, core_str_from_cstr(ask_shifts_line_keys[at]))) return true;
+    for (size_t place = 0; place < sizeof ask_shifts_line_keys / sizeof ask_shifts_line_keys[0]; place++) {
+        if (core_str_eq(key, core_str_from_cstr(ask_shifts_line_keys[place]))) return true;
     }
     return false;
 }
 
 static bool ask_shifts_known_keys(const json_value_t *item) {
-    for (size_t at = 0; at < json_len(item); at++) {
-        if (!ask_shifts_known_key(json_key_at(item, at))) return false;
+    for (size_t place = 0; place < json_len(item); place++) {
+        if (!ask_shifts_known_key(json_key_at(item, place))) return false;
     }
     return true;
 }
@@ -77,18 +77,24 @@ static bool ask_shifts_line_position(const ask_shifts_run *run, size_t index, co
     return false;
 }
 
-static bool ask_shifts_line_number(const ask_shifts_run *run, size_t index, const json_value_t *item,
-                                   const ask_shifts_number *number, int64_t *out) {
-    const json_value_t *value = json_obj_get(item, core_str_from_cstr(number->key));
+typedef struct {
+    const ask_shifts_run *run;
+    size_t index;
+    const json_value_t *item;
+} ask_shifts_line_read;
+
+static bool ask_shifts_line_number(const ask_shifts_line_read *read, const ask_shifts_number *number, int64_t *out) {
+    const json_value_t *value = json_obj_get(read->item, core_str_from_cstr(number->key));
     *out = number->fallback;
     if (value == NULL) return true;
     if (json_get_i64(value, out) && *out >= number->low && *out <= number->high) return true;
-    ask_shifts_line_fail(run, index, number->text);
+    ask_shifts_line_fail(read->run, read->index, number->text);
     return false;
 }
 
 static bool ask_shifts_line(const ask_shifts_run *run, size_t index, const json_value_t *item,
                             staff_request_line *line) {
+    ask_shifts_line_read read = {run, index, item};
     int64_t count = 0;
     int64_t start = 0;
     int64_t end = 0;
@@ -97,9 +103,9 @@ static bool ask_shifts_line(const ask_shifts_run *run, size_t index, const json_
         return false;
     }
     if (!ask_shifts_line_position(run, index, item, &line->position)) return false;
-    if (!ask_shifts_line_number(run, index, item, &ask_shifts_count_number, &count)) return false;
-    if (!ask_shifts_line_number(run, index, item, &ask_shifts_start_number, &start)) return false;
-    if (!ask_shifts_line_number(run, index, item, &ask_shifts_end_number, &end)) return false;
+    if (!ask_shifts_line_number(&read, &ask_shifts_count_number, &count)) return false;
+    if (!ask_shifts_line_number(&read, &ask_shifts_start_number, &start)) return false;
+    if (!ask_shifts_line_number(&read, &ask_shifts_end_number, &end)) return false;
     line->count = (uint8_t)count;
     line->start_offset = (int16_t)start;
     line->end_offset = (int16_t)end;

@@ -60,6 +60,13 @@ static void ask_shifts_list_span(const ask_shifts_run *run, staff_answered_shift
     answered->target = by_date ? STAFF_TARGET_NIGHT : STAFF_TARGET_RANGE;
 }
 
+static bool ask_shifts_list_forbidden(const ask_shifts_run *run, const staff_answered_shifts *answered) {
+    bool by_range = ask_shifts_given(run, "from_date");
+    bool by_date = ask_shifts_given(run, "date");
+    if (by_date && by_range) return true;
+    return ask_shifts_given(run, "event_id") && (by_date || by_range || answered->person != 0u);
+}
+
 static void ask_shifts_list_target(const ask_shifts_run *run, staff_answered_shifts *answered, int32_t date) {
     bool by_range = ask_shifts_given(run, "from_date");
     bool by_event = ask_shifts_given(run, "event_id");
@@ -67,7 +74,7 @@ static void ask_shifts_list_target(const ask_shifts_run *run, staff_answered_shi
     shifts_event event;
     if (by_range != ask_shifts_given(run, "to_date")) {
         args_fail(run->reader, "from_date and to_date must be given together");
-    } else if ((by_event && (by_date || by_range || answered->person != 0u)) || (by_date && by_range)) {
+    } else if (ask_shifts_list_forbidden(run, answered)) {
         args_fail(run->reader, ask_shifts_forbidden);
     } else if (by_date || by_range) {
         ask_shifts_list_span(run, answered, date);

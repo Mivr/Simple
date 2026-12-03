@@ -323,8 +323,8 @@ uint32_t model_json(const model_call *call, char *json, size_t capacity) {
     put_text(&writer, "{");
     if (call->unknown) put_text(&writer, "\"zz\":1");
     for (size_t index = 0; index < chosen->count; index++) {
-        size_t at = call->reversed ? chosen->count - 1u - index : index;
-        put_member(call, chosen->members[at], &writer);
+        size_t place = call->reversed ? chosen->count - 1u - index : index;
+        put_member(call, chosen->members[place], &writer);
     }
     put_text(&writer, "}");
     return writer.used >= capacity ? 0u : (uint32_t)writer.used;
