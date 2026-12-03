@@ -1031,3 +1031,14 @@ Phase 2 is done at `52b6d7a` (verified: 1,500 result files and 12,854 tests per 
   the status note a tail of at most 48; a `missing` mark (0..3) stands for `text_missing` (D12); `answered` carries
   `word`, `kind`, `mine`, `position`, `duplicate_of` and `request` for the view; old reject codes 1–16 kept; `by` is
   `editor` and `changer`. Fuzz of the values clean. **For T615a–c:** these layouts are the contract.
+
+## Notes from T630a
+
+- T630a (bb55345): `front.notify` catalog, 8 entries: `notify.raise`, `opened`, `rejected` external; `refused`,
+  `done`, `mark_done`, `answered`, `imported_call` internal. By BC1 `rejected` (24 bytes: notification, kind, reason
+  1..9 with 9 the list full, subject) answers a refused raise only, and `refused` (8 bytes: notification, request 1
+  mark-done or 2 put-note, reason 1..8) a refused mark-done or put-note. `kind` is bounded to 0x0601..0x1005, which
+  holds all twelve raised kinds (Venue 3, Money 8, Outside 1; `a_raise_from_each_system_validates`). No libraries:
+  Front's `notify` has no tick. The `notify.done` fixed part is 16 bytes (a fixed part with a tail is a multiple of
+  8). The title and note are text tails; `put_note`, `note_set`, `subsystem` and every `*_utc` field are gone.
+- **For T631a:** an already raised pair is answered `notify.opened` again (BC1).
