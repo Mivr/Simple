@@ -205,6 +205,17 @@ static void t_an_event_before_the_first_set_gets_no_defaults_and_no_freeze(ctest
     CHECK(test, bench_entry(6) == NULL);
 }
 
+static void t_a_set_applies_from_the_second_it_was_set(ctest_t *test) {
+    CHECK(test, bench_scene());
+    CHECK(test, bench_event(5, BENCH_NOW, BENCH_NOW + BENCH_HOUR));
+    CHECK(test, bench_event(6, BENCH_NOW - 1, BENCH_NOW + BENCH_HOUR));
+    CHECK(test, bench_link(5, 3));
+    CHECK(test, bench_link(6, 3));
+    CHECK(test, bench_commit_calendar());
+    CHECK_EQ_U64(test, bench_view(5, shown, SHIFTS_PER_EVENT), 3);
+    CHECK_EQ_U64(test, bench_view(6, shown, SHIFTS_PER_EVENT), 0);
+}
+
 CTEST_SUITE("shifts_cases",
     {"a_started_event_keeps_its_shifts_when_the_defaults_change",
      t_a_started_event_keeps_its_shifts_when_the_defaults_change},
@@ -220,5 +231,6 @@ CTEST_SUITE("shifts_cases",
     {"a_started_event_stays_listed_when_the_calendar_drops_it",
      t_a_started_event_stays_listed_when_the_calendar_drops_it},
     {"a_series_change_follows_the_new_set_and_keeps_people", t_a_series_change_follows_the_new_set_and_keeps_people},
+    {"a_set_applies_from_the_second_it_was_set", t_a_set_applies_from_the_second_it_was_set},
     {"an_event_before_the_first_set_gets_no_defaults_and_no_freeze",
      t_an_event_before_the_first_set_gets_no_defaults_and_no_freeze})
