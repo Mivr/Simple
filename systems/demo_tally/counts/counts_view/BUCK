@@ -1,0 +1,54 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "counts_view",
+    srcs = glob(["src/*.c"]),
+    headers = ["counts_view.h"] + glob(["src/*.h"]),
+    deps = [
+        "//lib/base/core:core",
+        "//lib/rt/evcontract:evcontract",
+        "//lib/view/rows:rows",
+    ],
+    exported_deps = [
+        "//lib/rt/evdecl:evdecl",
+        "//systems/demo_tally/counts/catalog:catalog",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "bench",
+    srcs = ["tests/counts_view_bench.c"],
+    headers = ["tests/counts_view_bench.h"],
+    exported_deps = [
+        ":counts_view",
+        "//lib/base/core:core",
+        "//lib/rt/evtest:evtest",
+        "//lib/view/rows:rows",
+        "//systems/demo_tally/counts/catalog:catalog",
+    ],
+)
+
+c_test(
+    name = "counts_view_table_test",
+    srcs = ["tests/counts_view_table_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "counts_view_broken_test",
+    srcs = ["tests/counts_view_broken_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "counts_view_reply_test",
+    srcs = ["tests/counts_view_reply_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_fuzz(
+    name = "counts_view_fuzz",
+    srcs = ["tests/counts_view_fuzz.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
