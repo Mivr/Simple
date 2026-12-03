@@ -778,3 +778,37 @@ tool systems is checked by the application's wiring test (T564), not the root.
   through it with `error` true and reads `<program>: https: <host>: ...`; a NULL sink writes nothing. The line no
   longer ends in a newline (the sink ends it). `sizeof(https)` grows by two pointers (3,002,360 to 3,002,376, the one
   changed expectation). `https_fuzz` 339 s.
+
+## Notes from TF1
+
+- TF1: `evhost_fuzz` 1,039 s to 216 s (one host open per input, one explicit reopen per input, `check_states` on one
+  input in four, delivery checks every fourth run; the end-of-input and at-reopen checks against an independent fold
+  remain). Twelve mutants: the new fuzz catches every one the old did and two more (a skipped refold after a refusal,
+  a skipped trail digest compare; the old always reopened before comparing, which hid live-state faults). Six survive
+  both (the sequence, inbox-on-failure, payload-length and `STARTED`-input checks, the refusal limit and group-steps
+  boundaries): guards of damaged files and boundaries the fuzz does not drive. Whether a directed test of
+  `lib/rt/evhost` fails on each of the six is not yet checked: the phase 2 exit re-sweep runs the six against them.
+
+## Notes from T557b
+
+- T557b: `declare.rows` sends endpoint rows, the server row, then tools, families and actions (AX1); two merged tests
+  of the send order change their expected order (names kept). The root's test fixture gains declare and endpoints
+  for one test (`fx_use_rows`) and a 64 KB host scratch for every root test.
+
+## Notes from T560d
+
+- T560d (5cf0731): `rt.started` clears every service's hold in `outcall.queue` (AX5; host 3.8 corrected by the lead);
+  `a_back_off_is_kept_across_a_restart` gives way to `a_start_clears_every_service_hold`. hostsim's crash test sweeps
+  `SIMFS_FAULT_DIE` over the data file's write points until a start survives (20 points); every point ends with keys
+  fetched and nothing in flight, at least one with the in-flight fetch ended unknown and fetched again.
+
+## Notes from T603a
+
+- T603a (690cda6): Venue's `people`. A handler runs before its own record is folded, so announcements are decided
+  before the fold: `people.added` and `people.email_set` announce when no other active person with a lower number
+  holds the email; a known person who loses it gets `caller.gone`; the re-send (64 list positions a batch, `done` at
+  the end) checks the folded state. A `caller.ask` that adds a person emits two `caller.known` (one with the ticket's
+  `conn`, one announcement with `conn` 0). `people.answered` copies the request's `call` and the update's given flags;
+  only `EMAIL_TAKEN` carries a text (the email). Nine guard mutations each fail a directed test and the fuzz (435 s).
+  **Not yet checked together:** the answered fields against `people_view` (T603c) and `people_ask` (T603b), and the
+  two `caller.known` against `caller.directory`: first in Venue's system (T605b) and the parity cases (T608a).

@@ -83,6 +83,6 @@ it did, so a failure before any connect (no socket, a refused request, a passed 
 `a_null_check_is_none`), `root_args_test`, `root_access_test`, `root_bindings_test` (`an_unbound_outlet_is_a_start_finding`,
 misfits), `root_drop_test` (the drop binding, `the_exit_line_counts_dropped_deliveries`),
 `root_open_test` (poison, lock, cut line), `root_start_test` (issuer push, at most four exchanges before
-the listen, endpoint table, port in use), `root_space_test`, `root_exit_test` (`the_store_is_zero_at_every_exit`
+the listen, endpoint table, a declared table of sixty rows on a new file via `fx_use_rows`, port in use), `root_space_test`, `root_exit_test` (`the_store_is_zero_at_every_exit`
 over twelve exits, `a_refused_push_reports_its_cause`), `root_console_test`, `root_lock_test` (real `flock` in `$TMPDIR`), `root_transport_test`
 (scripted `pnet` seam), `root_main_test` (production `root_main` without a listen), and `root_args_fuzz`.

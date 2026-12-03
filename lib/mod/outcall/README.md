@@ -94,7 +94,7 @@ So every want still gets exactly one `outcall.done` and no go follows a done.
   emitted for it again, whatever arrives later. A late result for it changes nothing.
 - `Retry-After`: a done with `retry_after_s` above 0 holds its service for `min(retry_after_s, 3600)` seconds; a
   result to repeat holds its own call (the oldest of its service, so the service) for `hold_s`. A later hold never
-  shortens an earlier one, and a hold survives a restart.
+  shortens an earlier one, and a start clears every hold (ruling AX5: a restart fetches at once).
 
 ## Deadlines in seconds (ruling AE2, D18)
 
@@ -116,7 +116,7 @@ fresh at the first tick after it. The stamps `start_by_us` and `deadline_us` sta
 ## A restart
 
 `rt.started` ends every call in flight with `outcall.done {UNKNOWN}` (the done's fold closes it), keeps every queued
-want and every call marked to repeat (they go at a tick with the new `starts`), keeps every hold, and its fold
+want and every call marked to repeat (they go at a tick with the new `starts`), and its fold clears every service hold (`hold_left_s` 0, ruling AX5) and
 stores the new `starts`, which every later go carries.
 
 ## Capacities
