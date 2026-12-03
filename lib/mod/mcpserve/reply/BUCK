@@ -57,3 +57,17 @@ c_test(
     srcs = ["tests/reply_call_test.c"],
     deps = _DEPS + ["//lib/fmt/httproute:httproute"],
 )
+
+c_test(name = "reply_flag_test", srcs = ["tests/reply_flag_test.c"], deps = _DEPS)
+
+c_test(name = "reply_refused_test", srcs = ["tests/reply_refused_test.c"], deps = _DEPS)
+
+c_test(name = "reply_clock_test", srcs = ["tests/reply_clock_test.c"], deps = _DEPS)
+
+c_test(
+    name = "reply_stored_test",
+    srcs = ["tests/reply_stored_test.c"],
+    deps = _DEPS + ["//lib/fmt/httproute:httproute"],
+)
+
+c_test(name = "reply_layout_test", srcs = ["tests/reply_layout_test.c"], deps = [":reply"])

@@ -61,6 +61,7 @@ evtest_kit *bench_kit(void);
 endpoints_state *bench_table(void);
 const reply_calls *bench_calls(void);
 void bench_refuse(uint32_t kinds);
+void bench_store(bool stored);
 int64_t bench_time(void);
 
 bench_pending bench_sent(uint64_t conn);

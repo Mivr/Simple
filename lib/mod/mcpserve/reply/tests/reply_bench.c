@@ -19,6 +19,7 @@ static endpoints_state table_initial;
 static reply_calls calls_state;
 static evtest_kit kit;
 static int64_t bench_now;
+static bool storing;
 
 static const ev_entry *const bench_entries[] = {
     &clock_tick_entry,      &http_received_entry,   &http_refused_entry,    &http_closed_entry,
@@ -64,6 +65,7 @@ bool bench_open(void) {
                                .inputs = bench_inputs, .input_count = sizeof bench_inputs / sizeof bench_inputs[0]};
     menu_default(&table_initial);
     fixture_refuse(0);
+    storing = false;
     bench_now = bench_t0;
     if (evtest_kit_open(&kit, &config, &extra, NULL) != EVTEST_OK) return false;
     return evtest_kit_start(&kit, 1, bench_t0) == EVTEST_OK;
@@ -73,6 +75,7 @@ bool bench_reset(void) {
     ev_started started = {1};
     if (evtest_kit_spoiled(&kit)) return bench_open();
     fixture_refuse(0);
+    storing = false;
     bench_now = bench_t0;
     kit.journal_used = 0;
     if (evtest_kit_refold(&kit) != EVTEST_OK) return false;
@@ -95,12 +98,16 @@ void bench_refuse(uint32_t kinds) {
     fixture_refuse(kinds);
 }
 
+void bench_store(bool stored) {
+    storing = stored;
+}
+
 int64_t bench_time(void) {
     return bench_now;
 }
 
 evtest_rc bench_step_at(uint16_t kind, const void *payload, uint32_t length, int64_t time_us) {
-    evtest_event event = {.kind = kind, .len = length, .payload = payload, .time_us = time_us, .stored = false};
+    evtest_event event = {.kind = kind, .len = length, .payload = payload, .time_us = time_us, .stored = storing};
     bench_now = time_us;
     return evtest_kit_step(&kit, &event);
 }
@@ -135,11 +142,13 @@ evtest_rc bench_send_last(uint64_t conn) {
 
 evtest_rc bench_refused(uint64_t origin_seq, uint8_t reason) {
     ev_step_refused refused;
+    evtest_event event = {.kind = EV_KIND_STEP_REFUSED, .len = sizeof refused, .payload = &refused, .time_us = bench_now,
+                          .stored = true};
     memset(&refused, 0, sizeof refused);
     refused.origin_seq = origin_seq;
     refused.reason = reason;
     refused.origin_system = BENCH_FRONT;
-    return bench_fold(EV_KIND_STEP_REFUSED, &refused, sizeof refused);
+    return evtest_kit_fold(&kit, &event);
 }
 
 evtest_rc bench_envelope(uint64_t conn, uint16_t kind) {
