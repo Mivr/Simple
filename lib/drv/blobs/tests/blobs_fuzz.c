@@ -78,13 +78,58 @@ static void check_directory(void) {
     }
 }
 
+static uint32_t answers_waiting(void) {
+    uint32_t held = drv_inlet_holding(&fx_store.inlet) ? 1u : 0u;
+    return fx_queued(INK) + fx_queued(PAD) + held + fx_store.pending_count;
+}
+
+static uint32_t streams_open(void) {
+    uint32_t open = 0;
+    for (uint32_t index = 0; index < BLOBS_STREAMS; index++) open += fx_store.streams[index].state != 0 ? 1u : 0u;
+    return open;
+}
+
+static bool key_open(uint16_t system, uint64_t stream) {
+    for (uint32_t index = 0; index < BLOBS_STREAMS; index++) {
+        const blobs_stream *slot = &fx_store.streams[index];
+        if (slot->state != 0 && slot->system == system && slot->stream == stream) return true;
+    }
+    return false;
+}
+
+static bool opens_a_stream(void) {
+    io_blob_part part;
+    bool part_kind = record.kind == KIND_PART || (record.system == INK && record.kind == OTHER_PART);
+    if (!part_kind || record.again || record.system > PAD || record.len < IO_BLOB_PART_BYTES) return false;
+    memcpy(&part, record.bytes, sizeof part);
+    return part.index == 0;
+}
+
+static void deliver_counted(void) {
+    uint64_t stream;
+    uint32_t before = answers_waiting();
+    bool full = fx_store.pending_count == BLOBS_ANSWERS;
+    bool open_before;
+    bool open_after;
+    memcpy(&stream, record.bytes + offsetof(io_blob_part, stream), sizeof stream);
+    open_before = key_open(record.system, stream);
+    require(fx_deliver(&record));
+    open_after = key_open(record.system, stream);
+    if (full) return;
+    if (open_before || opens_a_stream()) {
+        require(answers_waiting() - before == (open_after ? 0u : 1u));
+        return;
+    }
+    require(answers_waiting() == before && !open_after);
+}
+
 static void deliver_part(fuzz_bytes *bytes) {
     uint8_t shape = next_byte(bytes);
     uint32_t len = 1u + next_byte(bytes) % PART_MOST;
     record.system = shape & 1u;
     fx_part_record(&record, (shape >> 1) % STREAMS_USED, (shape >> 3) % 6u, len);
     record.again = (shape & 0x80u) != 0;
-    require(fx_deliver(&record));
+    deliver_counted();
 }
 
 static void deliver_close(fuzz_bytes *bytes) {
@@ -94,7 +139,7 @@ static void deliver_close(fuzz_bytes *bytes) {
     record.system = shape & 1u;
     fx_close_record(&record, (shape >> 1) % STREAMS_USED, parts, total);
     record.again = (shape & 0x80u) != 0;
-    require(fx_deliver(&record));
+    deliver_counted();
 }
 
 static void deliver_raw(fuzz_bytes *bytes) {
@@ -107,7 +152,7 @@ static void deliver_raw(fuzz_bytes *bytes) {
     record.kind = (uint16_t)((shape & 0x20u) != 0 ? OTHER_PART + (shape & 1u) : record.kind);
     record.len = (uint32_t)next_byte(bytes) % (IO_BLOB_CLOSE_BYTES + PART_MOST);
     record.again = (shape & 0x80u) != 0;
-    require(fx_deliver(&record));
+    deliver_counted();
 }
 
 static void put_blob(fuzz_bytes *bytes) {
@@ -118,8 +163,13 @@ static void put_blob(fuzz_bytes *bytes) {
                              .stream = next_byte(bytes), .len = next_byte(bytes) % PUT_MOST};
     put.kind = kinds[(shape >> 4) % 4u];
     put.reserved[0] = (uint8_t)((shape & 0x80u) != 0 ? 1u : 0u);
+    uint32_t before = answers_waiting();
+    bool full = fx_store.pending_count == BLOBS_ANSWERS;
+    bool kept;
     fx_content(shape, 0, (uint32_t)put.len, body);
-    if (!blobs_put(&fx_store, &put, hash)) return;
+    kept = blobs_put(&fx_store, &put, hash);
+    require(full || answers_waiting() - before == (kept ? 1u : 0u));
+    if (!kept) return;
     require(put.system == INK || put.system == PAD);
     require(put.kind == KIND_STORED || (put.system == INK && put.kind == OTHER_STORED));
     memcpy(kept_hashes[kept_count % KEPT], hash, IO_HASH_BYTES);
@@ -158,7 +208,11 @@ static void turn_the_driver(fuzz_bytes *bytes) {
     static const uint32_t aways[] = {0, 1, 1000, 60000, BLOBS_STREAM_IDLE_MS - 1u, BLOBS_STREAM_IDLE_MS, UINT32_MAX};
     uint8_t shape = next_byte(bytes);
     uint32_t away = (shape & 0x80u) != 0 ? (uint32_t)next_wide(bytes) : aways[(shape >> 1) % 7u];
+    uint32_t before = answers_waiting();
+    uint32_t open = streams_open();
+    bool full = fx_store.pending_count + open > BLOBS_ANSWERS;
     fx_turn_after(away, (shape & 1u) != 0);
+    require(full || answers_waiting() + streams_open() == before + open);
 }
 
 static void check_streams_end(void) {
