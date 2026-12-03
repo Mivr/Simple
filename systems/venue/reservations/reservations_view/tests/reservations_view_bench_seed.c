@@ -78,11 +78,11 @@ bool view_bench_put(const view_bench_row *row) {
     uint32_t used = place_texts(payload + sizeof core, lengths, row->text);
     reservations_cancelled cancelled;
     memcpy(payload, &core, sizeof core);
-    if (view_bench_fold(RESERVATIONS_SET, payload, (uint32_t)sizeof core + used, row->updated_utc) != EVTEST_OK) return false;
+    if (view_bench_fold(RESERVATIONS_SET, payload, (uint32_t)sizeof core + used, VB_NOW) != EVTEST_OK) return false;
     if (row->cancelled_utc <= 0) return true;
     memcpy(cancelled.reservation, core.reservation, 16);
     cancelled.cancelled_utc = row->cancelled_utc;
-    return view_bench_fold(RESERVATIONS_CANCELLED_AT, &cancelled, sizeof cancelled, row->cancelled_utc) == EVTEST_OK;
+    return view_bench_fold(RESERVATIONS_CANCELLED_AT, &cancelled, sizeof cancelled, VB_NOW) == EVTEST_OK;
 }
 
 bool view_bench_outside(unsigned resv, int64_t updated_utc, uint8_t fields) {
@@ -91,7 +91,7 @@ bool view_bench_outside(unsigned resv, int64_t updated_utc, uint8_t fields) {
     view_bench_resv_id(outside.reservation, resv);
     outside.updated_utc = updated_utc;
     outside.fields = fields;
-    return view_bench_fold(RESERVATIONS_CHANGED_OUTSIDE, &outside, sizeof outside, updated_utc) == EVTEST_OK;
+    return view_bench_fold(RESERVATIONS_CHANGED_OUTSIDE, &outside, sizeof outside, VB_NOW) == EVTEST_OK;
 }
 
 view_bench_change view_bench_change_of(unsigned resv, uint8_t kind, uint8_t fields, uint32_t person) {

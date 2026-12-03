@@ -233,22 +233,26 @@ evtest_rc view_bench_deliver(const reservations_answered *answered, const char *
     return evtest_kit_deliver(&kit, &event);
 }
 
-bool view_bench_rendered(core_str_t *text, bool *is_error) {
-    ev_head head;
-    const unsigned char *payload = NULL;
+static bool render_payload(const unsigned char *payload, uint32_t bytes, core_str_t *text, bool *is_error) {
     call_reply fixed;
     core_buf_t buffer;
-    if (evtest_output_count(&kit.bench) != 1u) return false;
-    if (!evtest_output(&kit.bench, 0, &head, &payload) || head.kind != RESERVATIONS_CALL_REPLY) return false;
-    if (head.len < CALL_REPLY_BYTES) return false;
+    if (bytes < CALL_REPLY_BYTES) return false;
     memcpy(&fixed, payload, sizeof fixed);
-    if (fixed.conn != 0x1122334455667788u || fixed.overflow != 0u || fixed.bytes != head.len - CALL_REPLY_BYTES) return false;
+    if (fixed.conn != 0x1122334455667788u || fixed.overflow != 0u || fixed.bytes != bytes - CALL_REPLY_BYTES) return false;
     if (!core_buf_init(&buffer, rendered, ROWS_TEXT_MAX)) return false;
     if (rows_render(payload + CALL_REPLY_BYTES, fixed.bytes, &buffer) != ROWS_RENDERED) return false;
     *text = core_buf_str(&buffer);
     rendered[text->len] = 0;
     *is_error = fixed.is_error != 0u;
     return true;
+}
+
+bool view_bench_rendered(core_str_t *text, bool *is_error) {
+    ev_head head;
+    const unsigned char *payload = NULL;
+    if (evtest_output_count(&kit.bench) != 1u) return false;
+    if (!evtest_output(&kit.bench, 0, &head, &payload) || head.kind != RESERVATIONS_CALL_REPLY) return false;
+    return render_payload(payload, head.len, text, is_error);
 }
 
 static bool reply_matches(const view_bench_reply *reply) {
@@ -299,4 +303,50 @@ bool view_bench_get_of(unsigned resv) {
     reservations_answered answered = view_bench_answered(RESERVATIONS_TOOL_GET, RESERVATIONS_OUTCOME_READ, resv);
     bool is_error = true;
     return view_bench_shows(&answered, &is_error) && !is_error;
+}
+
+static unsigned char *direct_reserve(ev_out *out, uint16_t kind, uint32_t len) {
+    view_bench_direct_run *run = out->host;
+    run->reserves++;
+    if (len > sizeof run->bytes) return NULL;
+    run->reserved_kind = kind;
+    run->reserved_bytes = len;
+    return run->bytes;
+}
+
+static void direct_commit(ev_out *out) {
+    view_bench_direct_run *run = out->host;
+    run->commits++;
+}
+
+static void *direct_scratch(ev_out *out, uint32_t *bytes) {
+    view_bench_direct_run *run = out->host;
+    *bytes = run->with_scratch ? (uint32_t)sizeof scratch : 0;
+    if (run->with_scratch) memset(scratch, 0, sizeof scratch);
+    return run->with_scratch ? scratch : NULL;
+}
+
+bool view_bench_direct_is(const reservations_answered *answered, const char *tail, uint32_t tail_bytes,
+                          view_bench_direct_run *run) {
+    const ev_view_read reads[3] = {{.state = &book_state.book, .bytes = sizeof(resv_book)},
+                                   {.state = &calendar_staged, .bytes = sizeof calendar_staged},
+                                   {.state = &people_staged, .bytes = sizeof people_staged}};
+    ev_view view = {.tail = (const unsigned char *)tail, .tail_bytes = tail_bytes, .reads = reads, .read_count = run->reads};
+    ev_out out = {.reserve = direct_reserve, .commit = direct_commit, .host = run, .scratch = direct_scratch};
+    unsigned char payload[RESERVATIONS_ANSWERED_BYTES];
+    ev_head head = {.len = RESERVATIONS_ANSWERED_BYTES + tail_bytes, .kind = RESERVATIONS_ANSWERED, .seq = 1, .time_us = 1};
+    memcpy(payload, answered, sizeof payload);
+    run->reserves = 0;
+    run->commits = 0;
+    reservations_view_module.handlers[0].handle(&view, &head, payload, &out);
+    return run->reserves == 1u && run->commits == 1u;
+}
+
+bool view_bench_direct_reply(const view_bench_direct_run *run, const view_bench_reply *reply) {
+    core_str_t shown;
+    bool is_error = false;
+    core_str_t wanted = core_str_from_cstr(reply->text);
+    if (!render_payload(run->bytes, run->reserved_bytes, &shown, &is_error)) return false;
+    if (is_error != reply->is_error || shown.len != wanted.len) return false;
+    return wanted.len == 0u || memcmp(shown.ptr, wanted.ptr, wanted.len) == 0;
 }

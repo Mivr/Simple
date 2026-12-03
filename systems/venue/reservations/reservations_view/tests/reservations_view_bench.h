@@ -61,6 +61,18 @@ typedef struct {
     const char *text;
 } view_bench_reply;
 
+enum { VB_DIRECT_BYTES = 70000 };
+
+typedef struct {
+    unsigned char bytes[VB_DIRECT_BYTES];
+    uint32_t reserved_bytes;
+    uint16_t reserved_kind;
+    uint32_t reserves;
+    uint32_t commits;
+    uint32_t reads;
+    bool with_scratch;
+} view_bench_direct_run;
+
 bool view_bench_open(void);
 bool view_bench_standard(void);
 bool view_bench_staff(void);
@@ -93,6 +105,9 @@ bool view_bench_stored_reply_is(const reservations_answered *answered, const cha
 bool view_bench_shows(const reservations_answered *answered, bool *is_error);
 bool view_bench_seed_pair(void);
 bool view_bench_get_of(unsigned resv);
+bool view_bench_direct_is(const reservations_answered *answered, const char *tail, uint32_t tail_bytes,
+                          view_bench_direct_run *run);
+bool view_bench_direct_reply(const view_bench_direct_run *run, const view_bench_reply *reply);
 bool view_bench_has(const char *part);
 bool view_bench_starts(const char *part);
 const char *view_bench_text(void);
