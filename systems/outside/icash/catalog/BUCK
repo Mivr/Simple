@@ -1,0 +1,61 @@
+load("@gate//rules:c.bzl", "c_embed", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "catalog",
+    srcs = ["icash_catalog.c"],
+    headers = ["icash_catalog.h"],
+    deps = [
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/io/catalog:catalog",
+    ],
+    exported_deps = [
+        "//lib/mod/outcall/catalog:catalog",
+        "//lib/rt/evdecl:evdecl",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_embed(name = "icash_lock", src = "icash.lock", symbol = "icash_lock", max_bytes = 65536)
+
+c_test(
+    name = "icash_lock_test",
+    srcs = ["tests/icash_lock_test.c"],
+    deps = [":catalog", ":icash_lock", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "icash_catalog_test",
+    srcs = ["tests/icash_catalog_test.c"],
+    deps = [
+        ":catalog",
+        ":icash_lock",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/io/catalog:catalog",
+        "//lib/mod/outcall/catalog:catalog",
+        "//lib/rt/evcat:evcat",
+    ],
+)
+
+c_test(
+    name = "icash_rows_test",
+    srcs = ["tests/icash_rows_test.c"],
+    deps = [":catalog", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "icash_payload_test",
+    srcs = ["tests/icash_payload_test.c"],
+    deps = [":catalog", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "icash_types_test",
+    srcs = ["tests/icash_types_test.c"],
+    deps = [":catalog"],
+)
+
+c_fuzz(
+    name = "icash_values_fuzz",
+    srcs = ["tests/icash_values_fuzz.c"],
+    deps = [":catalog", "//lib/rt/evcat:evcat"],
+)
