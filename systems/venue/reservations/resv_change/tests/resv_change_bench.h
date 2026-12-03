@@ -44,6 +44,7 @@ typedef struct {
 } bench_update;
 
 bool bench_open(void);
+bool bench_open_night(void);
 evtest_kit *bench_kit(void);
 const resv_book *bench_book(void);
 const venue_calendar_calendar *bench_calendar(void);
@@ -65,6 +66,7 @@ bool bench_seed_many(unsigned first, unsigned last);
 evtest_rc bench_book_request(const bench_booking *booking);
 evtest_rc bench_update_request(const bench_update *update);
 evtest_rc bench_cancel_request(unsigned reservation, const char *reason);
+evtest_rc bench_cancel_identity(const uint8_t identity[16], const char *reason);
 evtest_rc bench_reinstate_request(unsigned reservation);
 evtest_rc bench_send_payload(uint16_t kind, const void *fixed, uint32_t fixed_bytes, const char *tail);
 call_request bench_call(uint16_t tool);
@@ -72,6 +74,7 @@ call_request bench_call(uint16_t tool);
 evtest_rc bench_apply(uint32_t change);
 evtest_rc bench_fail(uint32_t change, const char *reason);
 const resv_record *bench_mirror(unsigned reservation);
+const resv_record *bench_mirror_identity(const uint8_t identity[16]);
 
 uint32_t bench_outputs(void);
 uint16_t bench_kind(uint32_t index);

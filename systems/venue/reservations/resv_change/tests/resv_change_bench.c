@@ -171,6 +171,10 @@ bool bench_seed_cancelled(unsigned reservation, unsigned event, const char *tabl
     return bench_fold_stored(RESERVATIONS_SET, &core, sizeof core);
 }
 
+bool bench_open_night(void) {
+    return bench_open() && bench_add_event(1, BENCH_EVENT_START, BENCH_EVENT_END) && bench_seed_row(1, 1, "booth-1");
+}
+
 bool bench_seed_many(unsigned first, unsigned last) {
     for (unsigned reservation = first; reservation <= last; reservation++) {
         char table[16];
@@ -196,6 +200,11 @@ evtest_rc bench_send_payload(uint16_t kind, const void *fixed, uint32_t fixed_by
     memcpy(sent, fixed, fixed_bytes);
     if (tail_bytes > 0) memcpy(sent + fixed_bytes, tail, tail_bytes);
     return evtest_kit_step(&kit, &event);
+}
+
+static void target_id(uint8_t identity[16], unsigned number) {
+    if (number == 0) memset(identity, 0, 16);
+    else bench_id(identity, number);
 }
 
 static uint16_t length_of(const char *text) {
@@ -226,20 +235,26 @@ evtest_rc bench_update_request(const bench_update *update) {
     reservations_update request = {.call = bench_call(RESERVATIONS_TOOL_UPDATE), .party = update->party,
                                    .arrival_min = update->arrival, .fields = update->fields,
                                    .notes_bytes = length_of(update->notes)};
-    bench_id(request.reservation, update->reservation);
+    target_id(request.reservation, update->reservation);
     bench_table(request.table, update->table);
     return bench_send_payload(RESERVATIONS_UPDATE, &request, sizeof request, update->notes);
 }
 
+evtest_rc bench_cancel_identity(const uint8_t identity[16], const char *reason) {
+    reservations_cancel request = {.call = bench_call(RESERVATIONS_TOOL_CANCEL), .reason_bytes = length_of(reason)};
+    memcpy(request.reservation, identity, sizeof request.reservation);
+    return bench_send_payload(RESERVATIONS_CANCEL, &request, sizeof request, reason);
+}
+
 evtest_rc bench_cancel_request(unsigned reservation, const char *reason) {
     reservations_cancel request = {.call = bench_call(RESERVATIONS_TOOL_CANCEL), .reason_bytes = length_of(reason)};
-    bench_id(request.reservation, reservation);
+    target_id(request.reservation, reservation);
     return bench_send_payload(RESERVATIONS_CANCEL, &request, sizeof request, reason);
 }
 
 evtest_rc bench_reinstate_request(unsigned reservation) {
     reservations_reinstate request = {.call = bench_call(RESERVATIONS_TOOL_REINSTATE)};
-    bench_id(request.reservation, reservation);
+    target_id(request.reservation, reservation);
     return bench_send_payload(RESERVATIONS_REINSTATE, &request, sizeof request, NULL);
 }
 
@@ -259,14 +274,18 @@ evtest_rc bench_fail(uint32_t change, const char *reason) {
     return send_outcome(RESERVATIONS_FAIL, change, reason);
 }
 
-const resv_record *bench_mirror(unsigned reservation) {
-    uint8_t identity[16];
-    bench_id(identity, reservation);
+const resv_record *bench_mirror_identity(const uint8_t identity[16]) {
     for (size_t index = 0; index < RESV_RECORDS_CAP; index++) {
         const resv_record *record = &bench_book()->records[index];
         if (record->flags != 0 && memcmp(record->core.reservation, identity, 16) == 0) return record;
     }
     return NULL;
+}
+
+const resv_record *bench_mirror(unsigned reservation) {
+    uint8_t identity[16];
+    bench_id(identity, reservation);
+    return bench_mirror_identity(identity);
 }
 
 uint32_t bench_outputs(void) {
