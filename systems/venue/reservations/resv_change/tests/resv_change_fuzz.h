@@ -6,7 +6,7 @@
 
 #include "systems/venue/reservations/resv_change/tests/resv_change_bench.h"
 
-enum { FUZZ_OP_BYTES = 16, FUZZ_IDS = 8, FUZZ_CHANGES = 8, FUZZ_PAYLOAD_CAP = 2048, FUZZ_FOLD_KINDS = 7, FUZZ_EVENTS = 5 };
+enum { FUZZ_OP_BYTES = 16, FUZZ_IDS = 8, FUZZ_CHANGES = 8, FUZZ_PAYLOAD_CAP = 2048, FUZZ_FOLD_KINDS = 7, FUZZ_EVENTS = 6 };
 
 typedef struct {
     uint16_t kind;

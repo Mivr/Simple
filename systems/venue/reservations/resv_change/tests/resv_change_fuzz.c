@@ -28,7 +28,8 @@ static bool prepare(void) {
     if (!bench_open()) return false;
     return bench_add_event(1, BENCH_EVENT_START, BENCH_EVENT_END) &&
            bench_add_event(2, BENCH_NOW - 90000, BENCH_NOW - 3600) && bench_add_draft_event(3) &&
-           bench_add_event(4, BENCH_NOW - 10, BENCH_NOW + 10);
+           bench_add_event(4, BENCH_NOW - 10, BENCH_NOW + 10) &&
+           bench_add_event(5, BENCH_NOW - 100, BENCH_NOW);
 }
 
 static bool reset(void) {

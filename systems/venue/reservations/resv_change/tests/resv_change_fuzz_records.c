@@ -27,6 +27,10 @@ int64_t fuzz_time(uint8_t selector, uint64_t raw) {
     return (int64_t)raw;
 }
 
+static unsigned event_pick(uint8_t selector) {
+    return selector % 8u < 5u ? 1u : 1u + selector % FUZZ_EVENTS;
+}
+
 static void table_of(char table[16], uint8_t selector) {
     static const char *const names[5] = {"booth-1", "booth-2", "terrace-2", "", "b2\0z"};
     memset(table, 0, 16);
@@ -63,13 +67,13 @@ static uint32_t core_record(const uint8_t *seed) {
     uint16_t *lengths[5] = {&core.name_bytes, &core.phone_bytes, &core.email_bytes, &core.notes_bytes, &core.reason_bytes};
     memset(&core, 0, sizeof core);
     fuzz_id(seed[1], core.reservation);
-    bench_event_id(core.event, 1u + seed[2] % FUZZ_EVENTS);
+    bench_event_id(core.event, event_pick(seed[2]));
     table_of(core.table, seed[3]);
     core.created_utc = fuzz_time(seed[4], fuzz_u64(seed + 8));
     core.updated_utc = fuzz_time(seed[5], fuzz_u64(seed + 8) + 1u);
     core.arrival_min = seed[6] % 2u == 0u ? UINT16_MAX : (uint16_t)(seed[6] * 7u);
     core.party = seed[7];
-    core.status = (uint8_t)(seed[3] % 4u);
+    core.status = seed[3] % 5u == 0u ? RESERVATIONS_STATUS_CANCELLED : (seed[3] % 11u == 0u ? seed[3] : RESERVATIONS_STATUS_ACTIVE);
     core.lang[0] = seed[6] % 3u == 0u ? (char)0xFF : 'e';
     core.lang[1] = 'n';
     core.texts = seed[2];
@@ -82,7 +86,7 @@ static uint32_t requested_record(const uint8_t *seed) {
     uint16_t *lengths[5] = {&made.name_bytes, &made.phone_bytes, &made.email_bytes, &made.notes_bytes, &made.reason_bytes};
     memset(&made, 0, sizeof made);
     fuzz_id(seed[1], made.resv);
-    bench_event_id(made.event, 1u + seed[2] % FUZZ_EVENTS);
+    bench_event_id(made.event, event_pick(seed[2]));
     table_of(made.table, seed[3]);
     made.change = fuzz_changes[seed[4] % FUZZ_CHANGES];
     made.kind = seed[5] % 2u == 0u ? (uint8_t)(1u + seed[5] / 2u % 4u) : seed[5];
@@ -130,7 +134,7 @@ fuzz_record fuzz_fold_record(const uint8_t *seed) {
 
 static call_request call_of(const uint8_t *seed, uint16_t tool, bool *holds) {
     call_request call = bench_call(tool);
-    uint8_t flaw = seed[9] % 16u;
+    uint8_t flaw = seed[9] % 32u;
     switch (flaw) {
     case 1: call.ticket.tool = CALL_TOOL_MAX + 1; break;
     case 2: call.ticket.caller = 0; break;
@@ -147,11 +151,11 @@ static void ask_common(fuzz_ask *ask, const uint8_t *seed) {
     static const uint16_t arrivals[8] = {0, 1, 1290, 1439, 1440, 5999, 6000, UINT16_MAX};
     memset(ask, 0, sizeof *ask);
     fuzz_id(seed[1], ask->resv);
-    bench_event_id(ask->event, 1u + seed[2] % FUZZ_EVENTS);
+    bench_event_id(ask->event, event_pick(seed[2]));
     table_of(ask->table, seed[4]);
-    ask->party = seed[5] % 4u == 0u ? seed[5] : (uint8_t)(seed[5] % 9u);
+    ask->party = seed[5] % 4u == 0u ? seed[5] : (uint8_t)(2u + seed[5] % 5u);
     ask->arrival = arrivals[seed[6] % 8u];
-    ask->time_us = fuzz_time(seed[10], fuzz_u64(seed + 8));
+    ask->time_us = seed[10] % 4u == 0u ? fuzz_time(seed[10] / 4u, fuzz_u64(seed + 8)) : (int64_t)BENCH_NOW * 1000000 + seed[10] % 4u - 1;
     ask->tail = fuzz_payload;
 }
 
@@ -177,13 +181,25 @@ static uint32_t book_record(const uint8_t *seed, fuzz_ask *ask) {
     return fill_tail(sizeof book, (uint32_t)book.name_bytes + book.phone_bytes + book.email_bytes + book.notes_bytes, seed[11]);
 }
 
+static void clear_unused(reservations_update *update) {
+    if ((update->fields & RESERVATIONS_CHANGE_TABLE) == 0) memset(update->table, 0, sizeof update->table);
+    if ((update->fields & RESERVATIONS_CHANGE_PARTY) == 0) update->party = 0;
+    if ((update->fields & RESERVATIONS_CHANGE_ARRIVAL) == 0) update->arrival_min = 0;
+    if ((update->fields & RESERVATIONS_CHANGE_NOTES) == 0) update->notes_bytes = 0;
+}
+
 static uint32_t update_record(const uint8_t *seed, fuzz_ask *ask) {
-    reservations_update update = {.party = ask->party, .arrival_min = ask->arrival, .fields = seed[3]};
+    reservations_update update = {.party = ask->party, .arrival_min = ask->arrival,
+                                  .fields = seed[3] % 4u == 0u ? seed[3] : (uint8_t)(1u + seed[3] % 15u)};
     update.call = call_of(seed, RESERVATIONS_TOOL_UPDATE, &ask->call_holds);
     memcpy(update.reservation, ask->resv, 16);
     memcpy(update.table, ask->table, 16);
     update.notes_bytes = seed[15] % 3u == 0u ? 0u : (uint16_t)(seed[15] % 7u * 5u);
+    if (seed[7] % 4u != 0u) clear_unused(&update);
     ask->fields = update.fields;
+    ask->party = update.party;
+    ask->arrival = update.arrival_min;
+    memcpy(ask->table, update.table, 16);
     ask->lengths[NOTES_AT] = update.notes_bytes;
     memcpy(fuzz_payload, &update, sizeof update);
     ask->tail = fuzz_payload + sizeof update;
