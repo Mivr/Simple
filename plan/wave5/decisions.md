@@ -1204,3 +1204,19 @@ Phase 2 is done at `52b6d7a` (verified: 1,500 result files and 12,854 tests per 
   `CLUB_SYNC_NOW` per adapter; the key fetch is `signin.fetch_now`. No `sync.imported_call` (7.2). The old "status
   not available", "no outside systems are connected" and "could not be recorded" cannot occur: no outcome for them.
   Fuzz clean.
+
+## Notes from T616a
+
+- T616a (7ec8b31): `venue.foreign` lists, after its two phase 3 entries, `money.sales_night_figures`,
+  `books.fiscal_device_set`, `notify.raise`, `notify.opened`, `notify.rejected` (indexes 2–6, D34 names; their lock
+  lines equal the owners'). `notify.raise` is a sent entry, listed in the same pointer form.
+- BE1 applied, accepted by `evwire` with no finding: the `money` placeholder's subsystems are now `money`
+  (`money.money`) and `books` (`money.books`), catalog-only (its idle subsystem is gone: its scope 1 clashed with
+  `money.money`); Front has a catalog-only `notify` (`front.notify`) after `mcp`, still system 4; Venue's bench gains
+  a Money system. `CLUB_PLAN_KINDS` 125 → 208 (references 152, instances 22, routes 10 unchanged); marks, template
+  memory and step bounds unchanged.
+- Changed merged expectations: `plan_need_equals_the_three_declared_sizes` and `plan_sizes_are_pinned` (208);
+  `the_placeholders_hold_no_state_and_take_no_input` (Money 2 subsystems, Outside 1, none with instances);
+  `the_system_is_front_with_one_mcp_subsystem` renamed `the_system_is_front_with_mcp_and_notify`;
+  `the_pair_with_front_builds_in_bench_mode` (3 systems); the foreign catalog's count, head and resolution tests.
+  New: `money_declares_its_catalogs_and_front_keeps_four`.
