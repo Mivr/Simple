@@ -25,8 +25,8 @@ c_library(
 
 c_library(
     name = "bench",
-    srcs = ["tests/d1_parse_bench.c", "tests/d1_parse_fx.c"],
-    headers = ["tests/d1_parse_bench.h"],
+    srcs = ["tests/d1_parse_bench.c", "tests/d1_parse_direct.c", "tests/d1_parse_fx.c"],
+    headers = ["tests/d1_parse_bench.h", "tests/d1_parse_direct.h"],
     exported_deps = [
         ":d1_parse",
         "//lib/base/core:core",
@@ -45,5 +45,23 @@ c_test(
 c_test(
     name = "d1_parse_events_test",
     srcs = ["tests/d1_parse_events_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "d1_parse_event_rows_test",
+    srcs = ["tests/d1_parse_event_rows_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "d1_parse_series_test",
+    srcs = ["tests/d1_parse_series_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "d1_parse_missing_test",
+    srcs = ["tests/d1_parse_missing_test.c"],
     deps = [":bench"],
 )

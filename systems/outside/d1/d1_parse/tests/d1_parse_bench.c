@@ -105,7 +105,6 @@ bool bench_open(void) {
     blob_bytes = NULL;
     blob_length = 0;
     bench_clock = (int64_t)1830000000 * BENCH_SECOND;
-    fx_reset();
     return evtest_kit_refold(&kit) == EVTEST_OK;
 }
 
