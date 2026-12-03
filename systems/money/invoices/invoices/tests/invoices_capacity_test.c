@@ -65,6 +65,9 @@ static void t_a_text_that_fits_its_slot_needs_no_new_bytes(ctest_t *test) {
     correction.supplier = "Velvet Supplies Ltd.";
     CHECK_EQ_U64(test, bench_send_correction(&correction), EVTEST_OK);
     CHECK_EQ_U64(test, bench_refusal(), INVOICES_REJECT_TEXTS_FULL);
+    correction.supplier = "Velvet Supplies Co.";
+    CHECK_EQ_U64(test, bench_send_correction(&correction), EVTEST_OK);
+    CHECK_EQ_U64(test, bench_count_of(INVOICES_CORRECTED), 1);
     correction.supplier = "Velvet Supplies";
     CHECK_EQ_U64(test, bench_send_correction(&correction), EVTEST_OK);
     CHECK_EQ_U64(test, bench_count_of(INVOICES_CORRECTED), 1);

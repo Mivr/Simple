@@ -2,6 +2,7 @@
 
 #include "ctest/ctest.h"
 #include "systems/money/invoices/invoices/tests/invoices_bench.h"
+#include "systems/money/invoices/invoices/tests/invoices_direct.h"
 
 static bench_record found;
 
@@ -237,6 +238,15 @@ static void t_a_person_decided_record_refuses_readings(ctest_t *test) {
     expect_reading_refused(test, &reading, INVOICES_REJECT_PERSON_DECIDED);
 }
 
+static void t_a_corrected_record_without_a_verdict_refuses_readings(ctest_t *test) {
+    bench_reading reading = bench_read_of(1);
+    CHECK(test, bench_open_direct());
+    CHECK_EQ_U64(test, bench_add_file(1), 1);
+    direct_invoices()->records[0].corrected = 1u << (MONEY_INVOICES_FIELD_GROSS - 1);
+    CHECK_EQ_U64(test, direct_invoices()->records[0].verdict, MONEY_INVOICES_VERDICT_NONE);
+    expect_reading_refused(test, &reading, INVOICES_REJECT_PERSON_DECIDED);
+}
+
 CTEST_SUITE("invoices_reading",
     {"a_read_invoice_stores_its_values_and_texts", t_a_read_invoice_stores_its_values_and_texts},
     {"every_other_outcome_needs_only_a_reason", t_every_other_outcome_needs_only_a_reason},
@@ -249,4 +259,5 @@ CTEST_SUITE("invoices_reading",
     {"a_retry_produces_nothing_and_a_change_is_already_read", t_a_retry_produces_nothing_and_a_change_is_already_read},
     {"reader_not_an_invoice_stays_unreadable_and_skipped_read_again",
      t_reader_not_an_invoice_stays_unreadable_and_skipped_read_again},
-    {"a_person_decided_record_refuses_readings", t_a_person_decided_record_refuses_readings})
+    {"a_person_decided_record_refuses_readings", t_a_person_decided_record_refuses_readings},
+    {"a_corrected_record_without_a_verdict_refuses_readings", t_a_corrected_record_without_a_verdict_refuses_readings})

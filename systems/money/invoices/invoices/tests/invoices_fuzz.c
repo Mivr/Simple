@@ -27,6 +27,7 @@ static bench_record record;
 static bench_record seen;
 static money_invoices_slice kept;
 static bool kit_mode;
+static uint32_t file_need;
 
 static void require(bool holds) {
     if (!holds) abort();
@@ -161,6 +162,7 @@ static void pick_file(reader *input) {
     file.file.reserved[next_byte(input) % 7u] = next_byte(input) % 8u == 0u ? 1u : 0u;
     file.file.path_len = length_of(input, parts[0]);
     file.file.drive_id_len = length_of(input, parts[1]);
+    file_need = (uint32_t)file.file.path_len + file.file.drive_id_len;
     mutate_call(input, &file.file.call);
     pack(INVOICES_SUBMIT_FILE, &file.file, sizeof file.file, parts);
 }
@@ -263,6 +265,7 @@ static void spoil_record(reader *input) {
 
 static void pick_request(reader *input) {
     uint8_t kind = next_byte(input) % 8u;
+    file_need = 0;
     if (kind == 0u) pick_file(input);
     if (kind == 1u || kind == 2u) pick_reading(input);
     if (kind == 3u) pick_correct(input);
@@ -281,11 +284,19 @@ static void compare_outputs(void) {
     }
 }
 
+static void fit_pool(reader *input) {
+    const money_invoices_slice *slice = bench_invoices();
+    uint32_t room = file_need - 1u + next_byte(input) % 3u;
+    uint32_t used = room < MONEY_INVOICES_POOL_BYTES ? MONEY_INVOICES_POOL_BYTES - room : 0u;
+    if (used >= slice->text_used) direct_counters(slice->n_records, slice->n_ibans, used);
+}
+
 static void run_request(reader *input) {
     int64_t time_us = pick_time(input);
     model_world world = {.invoices = bench_invoices(), .ledger = bench_ledger(), .bank = bench_bank()};
     evtest_rc sent;
     pick_request(input);
+    if (!kit_mode && file_need != 0u && next_byte(input) % 4u == 0u) fit_pool(input);
     model_handle(&world, &record, time_us, &predicted);
     bench_at(time_us);
     sent = bench_send(&record);
@@ -395,6 +406,26 @@ static void preset_counters(reader *input) {
     direct_counters(records, ibans, used);
 }
 
+static void preset_record(reader *input) {
+    uint32_t used = money_invoices_count(bench_invoices());
+    money_invoices_record *chosen;
+    if (used == 0u) return;
+    chosen = &direct_invoices()->records[next_byte(input) % used];
+    chosen->reader_state = (uint8_t)(INVOICES_NEW + next_byte(input) % 5u);
+    chosen->verdict = (uint8_t)(next_byte(input) % 3u);
+    chosen->corrected = (uint16_t)(next_byte(input) % 2u);
+    chosen->kind = (uint8_t)(next_byte(input) % 2u == 0u ? INVOICES_KIND_INVOICE : chosen->kind);
+    chosen->paid_by = (uint8_t)(next_byte(input) % 4u);
+    chosen->paid_ref = 1u + next_byte(input) % SHARED_MAX;
+}
+
+static void presets(reader *input, uint8_t header) {
+    if ((header & 0x10u) != 0u) preset_shared(input);
+    if (kit_mode) return;
+    if ((header & 0x20u) != 0u) preset_counters(input);
+    if ((header & 0x08u) != 0u) preset_record(input);
+}
+
 static void refold_case(void) {
     memcpy(&kept, bench_invoices(), sizeof kept);
     require(evtest_kit_refold(bench_kit()) == EVTEST_OK);
@@ -414,8 +445,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     kit_mode = input_hash(data, size) % KIT_ONE_IN == 0u;
     require(kit_mode ? bench_open() : bench_open_direct());
     for (uint32_t index = 0; index < stored; index++) stored_fact(&input);
-    if ((header & 0x10u) != 0u) preset_shared(&input);
-    if ((header & 0x20u) != 0u && !kit_mode) preset_counters(&input);
+    presets(&input, header);
     for (uint32_t index = 0; index <= (uint32_t)(header >> 6) % REQUESTS_MAX; index++) run_request(&input);
     if (kit_mode) refold_case();
     return 0;
