@@ -16,3 +16,34 @@ c_library(
     ],
     visibility = ["PUBLIC"],
 )
+
+c_library(
+    name = "bench",
+    srcs = ["tests/resv_bench.c", "tests/resv_bench_change.c"],
+    headers = ["tests/resv_bench.h"],
+    exported_deps = [
+        ":resv",
+        "//lib/base/core:core",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/rt/evtest:evtest",
+        "//systems/venue/reservations/catalog:catalog",
+    ],
+)
+
+c_test(
+    name = "resv_mirror_test",
+    srcs = ["tests/resv_mirror_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "resv_fold_test",
+    srcs = ["tests/resv_fold_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "resv_fold_change_test",
+    srcs = ["tests/resv_fold_change_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
