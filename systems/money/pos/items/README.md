@@ -91,6 +91,6 @@ It checks:
 
 - every output against the catalog's layout and values, and against the handler's emits and their `most`;
 - the counts against the tables;
-- items and groups against a plain-C model;
+- items, groups and the gone runs of `put_item` and `pull_complete` against a plain-C model;
 - every selector on the result;
 - a refold against the stepped state.
