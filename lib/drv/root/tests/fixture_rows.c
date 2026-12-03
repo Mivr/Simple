@@ -1,7 +1,7 @@
 #include <stdint.h>
 #include <stdio.h>
 
-#include "lib/drv/root/tests/fixture.h"
+#include "lib/drv/root/tests/fixture_rows.h"
 #include "lib/fmt/httproute/httproute.h"
 #include "lib/mod/declare/declare.h"
 

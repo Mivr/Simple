@@ -59,7 +59,7 @@ c_library(
         "tests/fixture_run.c",
         "tests/fixture_world.c",
     ],
-    headers = ["tests/fixture.h"],
+    headers = ["tests/fixture.h", "tests/fixture_rows.h"],
     deps = [
         "//lib/fmt/credfile:credfile",
         "//lib/fmt/httproute:httproute",
@@ -74,7 +74,6 @@ c_library(
     exported_deps = [
         ":root",
         "//lib/mod/endpoints/catalog:catalog",
-        "//lib/view/declare:declare",
         "//lib/sim/simclock:simclock",
         "//lib/sim/simfs:simfs",
     ],

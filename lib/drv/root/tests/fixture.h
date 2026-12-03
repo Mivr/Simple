@@ -7,7 +7,6 @@
 
 #include "lib/drv/root/src/root_internal.h"
 #include "lib/mod/endpoints/catalog/endpoints_catalog.h"
-#include "lib/view/declare/declare.h"
 #include "lib/sim/simclock/simclock.h"
 #include "lib/sim/simfs/simfs.h"
 
@@ -118,7 +117,6 @@ void fx_set_endpoint(const char *path, bool accepted);
 bool fx_drop_binding(uint16_t kind);
 void fx_note_outlet(bool enabled);
 void fx_use_rows(bool enabled);
-const declare_table *fx_rows_table(void);
 uint64_t fx_push_mark(void);
 evhost_config fx_template(void);
 

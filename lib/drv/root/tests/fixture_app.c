@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "lib/drv/root/tests/fixture.h"
+#include "lib/drv/root/tests/fixture_rows.h"
 #include "lib/mod/clock/catalog/clock_catalog.h"
 #include "lib/mod/declare/declare.h"
 #include "lib/mod/endpoints/endpoints.h"
