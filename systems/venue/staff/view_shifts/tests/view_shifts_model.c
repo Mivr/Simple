@@ -264,6 +264,21 @@ void vm_minutes(vm_model *model, int32_t minutes) {
     vm_signed(model, minutes);
 }
 
+static void default_line(vm_model *model, const shifts_line *line) {
+    const shifts_position *held = shifts_position_of(model->input.roster, line->position);
+    vm_text(model, "  ");
+    vm_pos(model, line->position);
+    vm_text(model, " x");
+    vm_number(model, line->count);
+    vm_text(model, " | start ");
+    vm_minutes(model, line->start_offset);
+    vm_text(model, " | end ");
+    vm_minutes(model, line->end_offset);
+    vm_text(model, " | ");
+    vm_money(model, held == NULL ? -1 : held->pay_cents);
+    vm_text(model, "\n");
+}
+
 void vm_defaults(vm_model *model, const shifts_series *defaults) {
     core_str_t name = venue_calendar_series_name(model->input.calendar, defaults->series);
     if (name.len == 0) {
@@ -280,21 +295,7 @@ void vm_defaults(vm_model *model, const shifts_series *defaults) {
     vm_text(model, " | since ");
     vm_day(model, eutime_local_day(defaults->since_utc, VENUE_CALENDAR_UTC_OFFSET_S));
     vm_text(model, "\n");
-    for (size_t index = 0; index < defaults->n_lines && index < 12u; index++) {
-        const shifts_line *line = &defaults->line[index];
-        const shifts_position *held = shifts_position_of(model->input.roster, line->position);
-        vm_text(model, "  ");
-        vm_pos(model, line->position);
-        vm_text(model, " x");
-        vm_number(model, line->count);
-        vm_text(model, " | start ");
-        vm_minutes(model, line->start_offset);
-        vm_text(model, " | end ");
-        vm_minutes(model, line->end_offset);
-        vm_text(model, " | ");
-        vm_money(model, held == NULL ? -1 : held->pay_cents);
-        vm_text(model, "\n");
-    }
+    for (size_t index = 0; index < defaults->n_lines && index < 12u; index++) default_line(model, &defaults->line[index]);
 }
 
 void vm_position_line(vm_model *model, const shifts_position *position) {

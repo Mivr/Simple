@@ -114,3 +114,27 @@ c_test(
     srcs = ["tests/view_shifts_reply_test.c"],
     deps = [":bench", "//lib/rt/evtest:evtest"],
 )
+
+c_library(
+    name = "model",
+    srcs = [
+        "tests/view_shifts_model.c",
+        "tests/view_shifts_model_lists.c",
+        "tests/view_shifts_model_render.c",
+        "tests/view_shifts_model_writes.c",
+    ],
+    headers = ["tests/view_shifts_model.h"],
+    deps = ["//lib/fmt/eutime:eutime"],
+    exported_deps = [
+        ":view_shifts",
+        "//systems/venue/shared/venue_calendar:venue_calendar",
+        "//systems/venue/shared/venue_people:venue_people",
+        "//systems/venue/staff/shifts:shifts",
+    ],
+)
+
+c_fuzz(
+    name = "view_shifts_fuzz",
+    srcs = ["tests/view_shifts_fuzz.c"],
+    deps = [":bench", ":model", "//lib/rt/evtest:evtest"],
+)

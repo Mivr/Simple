@@ -19,36 +19,48 @@ static const char *const plain[19] = {
     [18] = "a default set holds at most 12 shifts in 12 lines.",
 };
 
-void vm_reason(vm_model *model, uint8_t reason, uint8_t position, uint8_t slot, uint32_t person) {
-    bool remove = model->input.answered->call.ticket.tool == STAFF_TOOL_REMOVE_SHIFT;
-    if (reason == 9u) {
+static void taken_text(vm_model *model, const vm_refusal *refusal) {
+    if (model->input.answered->call.ticket.tool != STAFF_TOOL_REMOVE_SHIFT) {
+        vm_key(model, refusal->position, refusal->slot);
+        vm_text(model, " is taken by ");
+        vm_who(model, refusal->person);
+    } else {
+        vm_who(model, refusal->person);
+        vm_text(model, " is on ");
+        vm_key(model, refusal->position, refusal->slot);
+    }
+    vm_text(model, "; unassign it first.");
+}
+
+static bool named_reason(vm_model *model, const vm_refusal *refusal) {
+    if (refusal->reason == 9u) {
         vm_text(model, "position ");
-        vm_number(model, position);
+        vm_number(model, refusal->position);
         vm_text(model, " does not exist.");
-    } else if (reason == 10u) {
+    } else if (refusal->reason == 10u) {
         vm_text(model, "this event has no ");
-        vm_key(model, position, slot);
+        vm_key(model, refusal->position, refusal->slot);
         vm_text(model, ".");
-    } else if (reason == 11u) {
+    } else if (refusal->reason == 11u) {
         vm_text(model, "person #");
-        vm_number(model, person);
+        vm_number(model, refusal->person);
         vm_text(model, " is unknown or not active.");
-    } else if (reason == 12u) {
-        vm_who(model, person);
+    } else {
+        return false;
+    }
+    return true;
+}
+
+void vm_reason(vm_model *model, const vm_refusal *refusal) {
+    uint8_t reason = refusal->reason;
+    if (named_reason(model, refusal)) return;
+    if (reason == 12u) {
+        vm_who(model, refusal->person);
         vm_text(model, " is already on ");
-        vm_key(model, position, slot);
+        vm_key(model, refusal->position, refusal->slot);
         vm_text(model, " of this event.");
     } else if (reason == 13u) {
-        if (!remove) {
-            vm_key(model, position, slot);
-            vm_text(model, " is taken by ");
-            vm_who(model, person);
-        } else {
-            vm_who(model, person);
-            vm_text(model, " is on ");
-            vm_key(model, position, slot);
-        }
-        vm_text(model, "; unassign it first.");
+        taken_text(model, refusal);
     } else {
         vm_text(model, reason < 19u && plain[reason] != NULL ? plain[reason] : "the command was malformed.");
     }
@@ -56,20 +68,23 @@ void vm_reason(vm_model *model, uint8_t reason, uint8_t position, uint8_t slot, 
 
 static void refused(vm_model *model) {
     const staff_answered_shifts *answered = model->input.answered;
+    vm_refusal refusal = {.person = answered->person, .reason = answered->reason, .position = answered->position,
+                          .slot = answered->slot};
     vm_text(model, "Refused: ");
-    vm_reason(model, answered->reason, answered->position, answered->slot, answered->person);
+    vm_reason(model, &refusal);
     vm_text(model, "\n");
 }
 
 static void note_line(vm_model *model) {
     const staff_answered_shifts *answered = model->input.answered;
     uint8_t outcome = answered->note_outcome;
+    vm_refusal refusal = {.reason = answered->note_reason, .position = answered->position, .slot = answered->slot};
     if (outcome == 1u) vm_text(model, "Note set.\n");
     if (outcome == 2u) vm_text(model, "Note cleared.\n");
     if (outcome > 4u) vm_text(model, "Note not set: the change could not be recorded.\n");
     if (outcome != 4u) return;
     vm_text(model, "Note refused: ");
-    vm_reason(model, answered->note_reason, answered->position, answered->slot, 0);
+    vm_reason(model, &refusal);
     vm_text(model, "\n");
 }
 
@@ -91,24 +106,35 @@ static void overlap_line(vm_model *model, const shifts_person_shift *item) {
     vm_text(model, ").\n");
 }
 
-static void overlaps(vm_model *model, const shifts_event *event, uint8_t position, uint8_t slot) {
-    shifts_reader reader = {.roster = model->input.roster, .calendar = model->input.calendar};
+static bool held_shift(vm_model *model, const shifts_event *event, const vm_refusal *place, shifts_shift *found) {
     size_t count = vm_view(model, event);
-    shifts_shift found = {0};
-    size_t kept = 0;
-    size_t shown = 0;
-    bool seen = false;
     for (size_t index = 0; index < count; index++) {
-        if (model->view[index].position == position && model->view[index].slot == slot) {
-            found = model->view[index];
-            seen = true;
-        }
+        if (model->view[index].position != place->position || model->view[index].slot != place->slot) continue;
+        *found = model->view[index];
+        return true;
     }
-    if (!seen || found.person == 0u || event->state == SHIFTS_STATE_ORPHAN) return;
-    count = shifts_of_person(&reader, &(shifts_query){found.person, found.start_utc, found.end_utc}, model->mine, SHIFTS_EVENTS_CAP);
+    return false;
+}
+
+static size_t others_of(vm_model *model, const shifts_event *event, const shifts_shift *found) {
+    shifts_reader reader = {.roster = model->input.roster, .calendar = model->input.calendar};
+    shifts_query query = {.person = found->person, .from_utc = found->start_utc, .to_utc = found->end_utc};
+    size_t count = shifts_of_person(&reader, &query, model->mine, SHIFTS_EVENTS_CAP);
+    size_t kept = 0;
     for (size_t index = 0; index < count && index < SHIFTS_EVENTS_CAP; index++) {
         if (memcmp(model->mine[index].event.identity, event->identity, 16) != 0) model->mine[kept++] = model->mine[index];
     }
+    return kept;
+}
+
+static void overlaps(vm_model *model, const shifts_event *event, uint8_t position, uint8_t slot) {
+    shifts_shift found = {0};
+    vm_refusal place = {.position = position, .slot = slot};
+    size_t kept;
+    size_t shown = 0;
+    if (!held_shift(model, event, &place, &found) || found.person == 0u) return;
+    if (event->state == SHIFTS_STATE_ORPHAN) return;
+    kept = others_of(model, event, &found);
     for (; shown < kept; shown++) {
         size_t mark = model->used;
         overlap_line(model, &model->mine[shown]);
@@ -195,46 +221,73 @@ static bool follows(const vm_model *model, const venue_calendar_entry *entry, sh
     return shifts_event_of(&reader, entry->core.event_id, event) && event->state == SHIFTS_STATE_PLANNED;
 }
 
-static void followers(vm_model *model) {
+typedef struct {
     const venue_calendar_entry *found[VIEW_SHIFTS_FOUND_CAP];
+    size_t count;
+} follow_set;
+
+static follow_set following;
+
+static void follow_load(vm_model *model) {
     venue_calendar_span span = {.from_utc = model->input.now, .to_utc = model->input.now + (int64_t)366 * 86400};
-    size_t total = venue_calendar_events_between(model->input.calendar, &span, found, VIEW_SHIFTS_FOUND_CAP);
-    size_t count = total < VIEW_SHIFTS_FOUND_CAP ? total : VIEW_SHIFTS_FOUND_CAP;
+    size_t total = venue_calendar_events_between(model->input.calendar, &span, following.found, VIEW_SHIFTS_FOUND_CAP);
+    following.count = total < VIEW_SHIFTS_FOUND_CAP ? total : VIEW_SHIFTS_FOUND_CAP;
+}
+
+static size_t kept_count(vm_model *model, const shifts_event *event) {
+    size_t kept = 0;
+    for (size_t line = vm_view(model, event); line > 0; line--) kept += model->view[line - 1u].source == SHIFTS_KEPT ? 1u : 0u;
+    return kept;
+}
+
+static void kept_line(vm_model *model, const shifts_event *event, const shifts_shift *shift) {
+    vm_text(model, "  ");
+    vm_day(model, eutime_night(event->start_utc, VENUE_CALENDAR_UTC_OFFSET_S));
+    vm_text(model, " | ");
+    vm_ename(model, event);
+    vm_text(model, " | event ");
+    vm_uuid(model, event->identity);
+    vm_text(model, " | ");
+    vm_key(model, shift->position, shift->slot);
+    vm_text(model, " | ");
+    vm_who(model, shift->person);
+    vm_text(model, "\n");
+}
+
+static size_t kept_lines(vm_model *model, const shifts_event *event, bool *cut) {
+    size_t shown = 0;
+    size_t lines = vm_view(model, event);
+    shifts_shift copy[SHIFTS_PER_EVENT];
+    memcpy(copy, model->view, sizeof copy);
+    for (size_t line = 0; line < lines && !*cut; line++) {
+        size_t mark = model->used;
+        if (copy[line].source != SHIFTS_KEPT) continue;
+        kept_line(model, event, &copy[line]);
+        *cut = !vm_fits(model);
+        if (*cut) model->used = mark;
+        shown += *cut ? 0u : 1u;
+    }
+    return shown;
+}
+
+static void followers(vm_model *model) {
     size_t planned = 0;
     size_t kept = 0;
     size_t shown = 0;
     bool cut = false;
     shifts_event event;
-    for (size_t index = 0; index < count; index++) {
-        if (!follows(model, found[index], &event)) continue;
+    follow_load(model);
+    for (size_t index = 0; index < following.count; index++) {
+        if (!follows(model, following.found[index], &event)) continue;
         planned++;
-        for (size_t line = vm_view(model, &event); line > 0; line--) kept += model->view[line - 1u].source == SHIFTS_KEPT ? 1u : 0u;
+        kept += kept_count(model, &event);
     }
     vm_number(model, planned);
     vm_text(model, planned == 1u ? " planned event of this series follows it.\n" : " planned events of this series follow it.\n");
     if (kept == 0u) return;
     vm_text(model, "Kept outside the set:\n");
-    for (size_t index = 0; index < count && !cut; index++) {
-        if (!follows(model, found[index], &event)) continue;
-        for (size_t line = 0, lines = vm_view(model, &event); line < lines && !cut; line++) {
-            shifts_shift shift = model->view[line];
-            size_t mark = model->used;
-            if (shift.source != SHIFTS_KEPT) continue;
-            vm_text(model, "  ");
-            vm_day(model, eutime_night(event.start_utc, VENUE_CALENDAR_UTC_OFFSET_S));
-            vm_text(model, " | ");
-            vm_ename(model, &event);
-            vm_text(model, " | event ");
-            vm_uuid(model, event.identity);
-            vm_text(model, " | ");
-            vm_key(model, shift.position, shift.slot);
-            vm_text(model, " | ");
-            vm_who(model, shift.person);
-            vm_text(model, "\n");
-            cut = !vm_fits(model);
-            if (cut) model->used = mark;
-            shown += cut ? 0u : 1u;
-        }
+    for (size_t index = 0; index < following.count && !cut; index++) {
+        if (follows(model, following.found[index], &event)) shown += kept_lines(model, &event, &cut);
     }
     if (shown == kept) return;
     vm_text(model, "More not shown: ");

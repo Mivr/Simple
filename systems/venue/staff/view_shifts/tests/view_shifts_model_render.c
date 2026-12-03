@@ -32,21 +32,25 @@ static bool nights_hold(const staff_answered_shifts *answered) {
     return last >= first && last - first <= 30;
 }
 
-static bool arguments_hold(const vm_model *model) {
+static bool list_holds(const vm_model *model) {
     const staff_answered_shifts *answered = model->input.answered;
     shifts_reader reader = {.roster = model->input.roster, .calendar = model->input.calendar};
     shifts_event event;
-    if (answered->outcome == STAFF_OUTCOME_REFUSED) return true;
-    if (answered->call.ticket.tool == STAFF_TOOL_MY_SHIFTS) return answered->call.ticket.person != 0u;
-    if (answered->call.ticket.tool == STAFF_TOOL_LIST_DEFAULT_SHIFTS) return answered->target <= STAFF_TARGET_LAST;
-    if (answered->call.ticket.tool == STAFF_TOOL_SET_POSITION) {
-        return answered->position >= 1u && answered->position <= 32u &&
-               model->input.roster->position[answered->position - 1u].number == answered->position;
-    }
-    if (answered->call.ticket.tool != STAFF_TOOL_LIST_SHIFTS) return true;
     if (answered->target > STAFF_TARGET_LAST) return false;
     if (answered->target == STAFF_TARGET_EVENT) return answered->person == 0u && shifts_event_of(&reader, answered->event, &event);
     return answered->target == STAFF_TARGET_NONE || nights_hold(answered);
+}
+
+static bool arguments_hold(const vm_model *model) {
+    const staff_answered_shifts *answered = model->input.answered;
+    uint16_t tool = answered->call.ticket.tool;
+    if (answered->outcome == STAFF_OUTCOME_REFUSED) return true;
+    if (tool == STAFF_TOOL_MY_SHIFTS) return answered->call.ticket.person != 0u;
+    if (tool == STAFF_TOOL_LIST_DEFAULT_SHIFTS) return answered->target <= STAFF_TARGET_LAST;
+    if (tool == STAFF_TOOL_LIST_SHIFTS) return list_holds(model);
+    if (tool != STAFF_TOOL_SET_POSITION) return true;
+    return answered->position >= 1u && answered->position <= 32u &&
+           model->input.roster->position[answered->position - 1u].number == answered->position;
 }
 
 static void masked_tail(vm_model *model) {
@@ -68,35 +72,35 @@ static void positions(vm_model *model) {
     }
 }
 
-static void defaults_list(vm_model *model) {
+static void chosen_series(vm_model *model) {
+    const staff_answered_shifts *answered = model->input.answered;
+    const shifts_series *held = shifts_defaults_of(model->input.roster, answered->series);
+    static const uint8_t zero[16] = {0};
+    core_str_t name = venue_calendar_series_name(model->input.calendar, answered->series);
+    if (held != NULL) {
+        vm_text(model, "1 series with default shifts.\n");
+        vm_defaults(model, held);
+        return;
+    }
+    vm_text(model, "0 series with default shifts: ");
+    if (memcmp(answered->series, zero, 16) == 0) {
+        vm_text(model, "none");
+    } else {
+        if (name.len == 0) vm_text(model, "(no name)");
+        if (name.len != 0) vm_put(model, name.ptr, name.len);
+        vm_text(model, " (series ");
+        vm_uuid(model, answered->series);
+        vm_text(model, ")");
+    }
+    vm_text(model, " has none.\n");
+}
+
+static void all_series(vm_model *model) {
     const staff_answered_shifts *answered = model->input.answered;
     const shifts_series *list[SHIFTS_SERIES_CAP];
-    const shifts_series *held = shifts_defaults_of(model->input.roster, answered->series);
     size_t total = shifts_default_series(model->input.roster, list, SHIFTS_SERIES_CAP);
     size_t count = total < SHIFTS_SERIES_CAP ? total : SHIFTS_SERIES_CAP;
     size_t index = answered->offset;
-    size_t shown = 0;
-    static const uint8_t zero[16] = {0};
-    if (answered->target != STAFF_TARGET_NONE) {
-        if (held == NULL) {
-            vm_text(model, "0 series with default shifts: ");
-            if (memcmp(answered->series, zero, 16) == 0) {
-                vm_text(model, "none");
-            } else {
-                core_str_t name = venue_calendar_series_name(model->input.calendar, answered->series);
-                if (name.len == 0) vm_text(model, "(no name)");
-                if (name.len != 0) vm_put(model, name.ptr, name.len);
-                vm_text(model, " (series ");
-                vm_uuid(model, answered->series);
-                vm_text(model, ")");
-            }
-            vm_text(model, " has none.\n");
-        } else {
-            vm_text(model, "1 series with default shifts.\n");
-            vm_defaults(model, held);
-        }
-        return;
-    }
     vm_number(model, total);
     vm_text(model, " series with default shifts.\n");
     for (; index < count; index++) {
@@ -107,8 +111,15 @@ static void defaults_list(vm_model *model) {
             break;
         }
     }
-    shown = index > answered->offset ? index - answered->offset : 0u;
-    if (answered->offset < count) vm_more(model, count - answered->offset - shown, "series", answered->offset + shown);
+    if (answered->offset < count) vm_more(model, count - answered->offset - (index - answered->offset), "series", index);
+}
+
+static void defaults_list(vm_model *model) {
+    if (model->input.answered->target != STAFF_TARGET_NONE) {
+        chosen_series(model);
+    } else {
+        all_series(model);
+    }
 }
 
 static void read_tool(vm_model *model) {

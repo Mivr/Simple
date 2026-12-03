@@ -55,9 +55,15 @@ void vm_defaults(vm_model *model, const shifts_series *defaults);
 void vm_position_line(vm_model *model, const shifts_position *position);
 void vm_warning(vm_model *model);
 void vm_more(vm_model *model, size_t left, const char *what, size_t next);
-void vm_reason(vm_model *model, uint8_t reason, uint8_t position, uint8_t slot, uint32_t person);
+typedef struct {
+    uint32_t person;
+    uint8_t reason;
+    uint8_t position;
+    uint8_t slot;
+} vm_refusal;
+
+void vm_reason(vm_model *model, const vm_refusal *refusal);
 void vm_lists(vm_model *model);
-void vm_person_list(vm_model *model, uint32_t person, bool mine, int32_t first_night, int32_t last_night, bool upcoming, bool one_night);
 void vm_writes(vm_model *model);
 
 #endif
