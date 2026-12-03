@@ -8,7 +8,7 @@
 
 enum {
     OLD_FILES = 8,
-    OLD_DATA_BYTES = 262144,
+    OLD_DATA_BYTES = 524288,
     NEW_FILES = 32,
     NEW_DATA_BYTES = 8388608,
     STORAGE_SLACK = 65536,
@@ -140,12 +140,12 @@ bool kit_log_store(void) {
     return files.ops->replace(files.ctx, kit_old_name(), log_image, (size_t)log_size, 0600) == PORTS_KFS_OK;
 }
 
-ports_kfs_err_t kit_move(void *context, core_str_t from, core_str_t to) {
+ports_kfs_err_t kit_move(void *context, core_str_t source, core_str_t target) {
     ports_kfs_t files = simfs_port(context);
     size_t bytes = 0;
-    ports_kfs_err_t err = files.ops->read_all(files.ctx, from, moved, sizeof moved, &bytes);
-    if (err == PORTS_KFS_OK) err = files.ops->replace(files.ctx, to, moved, bytes, RAWFILE_FILE_MODE);
-    if (err == PORTS_KFS_OK) err = files.ops->remove(files.ctx, from);
+    ports_kfs_err_t err = files.ops->read_all(files.ctx, source, moved, sizeof moved, &bytes);
+    if (err == PORTS_KFS_OK) err = files.ops->replace(files.ctx, target, moved, bytes, RAWFILE_FILE_MODE);
+    if (err == PORTS_KFS_OK) err = files.ops->remove(files.ctx, source);
     return err;
 }
 

@@ -8,8 +8,8 @@
 
 enum { NOTES = 3, HALF_RECORD = 52, TORN_SECOND = 2 };
 
-static unsigned char before[KIT_LOG_MAX];
-static unsigned char after[KIT_LOG_MAX];
+static unsigned char before[KIT_FILE_MAX];
+static unsigned char after[KIT_FILE_MAX];
 
 static void three_notes(void) {
     for (int index = 0; index < NOTES; index++) kit_log_note(OLD_NOTE, 0, 10 + index, 0);
@@ -35,7 +35,7 @@ static void t_cuts_a_torn_tail_of_the_old_log_in_memory(ctest_t *test) {
     CHECK_EQ_U64(test, report.old_records, NOTES);
     CHECK_EQ_U64(test, report.old_torn_bytes, CONVERT_OLD_RECORD_BYTES - HALF_RECORD);
     CHECK_EQ_I64(test, converted_notes(), NOTES);
-    CHECK(test, kit_file(&kit_old_fs, kit_old_name(), after, sizeof after, &size));
+    CHECK(test, kit_file(&kit_old_fs, kit_old_name(), after, &size));
     CHECK_EQ_U64(test, size, kit_log_size());
 }
 
@@ -64,7 +64,7 @@ static void old_log_unchanged(ctest_t *test, convert_rc expected) {
     config = kit_config();
     CHECK_EQ_I64(test, kit_convert_with(&config, &report), expected);
     CHECK_EQ_U64(test, simfs_steps(&kit_old_fs), steps);
-    CHECK(test, kit_file(&kit_old_fs, kit_old_name(), after, sizeof after, &size));
+    CHECK(test, kit_file(&kit_old_fs, kit_old_name(), after, &size));
     CHECK_EQ_MEM(test, after, size, before, kit_log_size());
     CHECK(test, !kit_exists(&kit_old_fs, kit_name("old.log.cut")));
 }
@@ -159,6 +159,13 @@ static void t_an_empty_log_gives_only_the_marks(ctest_t *test) {
     CHECK_EQ_U64(test, report.groups, 2);
 }
 
+static void t_a_corrupt_record_past_the_first_window_stops(ctest_t *test) {
+    CHECK(test, kit_reset());
+    for (int index = 0; index < 3 * CONVERT_OLD_WINDOW_RECORDS; index++) kit_log_note(OLD_NOTE, 0, 1, 0);
+    kit_log_image()[record_at(2 * CONVERT_OLD_WINDOW_RECORDS + 1) + 40u] ^= 2u;
+    expect_corrupt(test, CONVERT_OLD_CORRUPT, record_at(2 * CONVERT_OLD_WINDOW_RECORDS + 1));
+}
+
 CTEST_SUITE("convert_old",
             {"cuts_a_torn_tail_of_the_old_log_in_memory", t_cuts_a_torn_tail_of_the_old_log_in_memory},
             {"a_whole_last_record_with_a_bad_trailer_is_a_torn_tail",
@@ -167,4 +174,5 @@ CTEST_SUITE("convert_old",
             {"a_corrupt_record_stops", t_a_corrupt_record_stops},
             {"a_sealed_record_out_of_sequence_stops", t_a_sealed_record_out_of_sequence_stops},
             {"a_bad_header_or_a_missing_log_stops", t_a_bad_header_or_a_missing_log_stops},
-            {"an_empty_log_gives_only_the_marks", t_an_empty_log_gives_only_the_marks})
+            {"an_empty_log_gives_only_the_marks", t_an_empty_log_gives_only_the_marks},
+            {"a_corrupt_record_past_the_first_window_stops", t_a_corrupt_record_past_the_first_window_stops})

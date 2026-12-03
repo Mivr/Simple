@@ -20,7 +20,7 @@ enum {
     KIT_WINDOW_BYTES = RAWFILE_MIN_WINDOW_BYTES,
     KIT_RECORDS = 256,
     KIT_COPY_BYTES = 160,
-    KIT_LOG_MAX = 65536,
+    KIT_LOG_MAX = 262144,
     KIT_FILE_MAX = 1048576
 };
 
@@ -69,10 +69,10 @@ convert_rc kit_convert_with(const convert_config *config, convert_report *report
 
 int kit_read(core_str_t name);
 int kit_find(rawfile_type type, uint16_t system, uint16_t kind, int from);
-bool kit_file(simfs_t *fs, core_str_t name, unsigned char *into, uint64_t cap, uint64_t *size);
-bool kit_exists(simfs_t *fs, core_str_t name);
+bool kit_file(simfs_t *store, core_str_t name, unsigned char *into, uint64_t *size);
+bool kit_exists(simfs_t *store, core_str_t name);
 evhost_rc kit_host_open(core_str_t name);
 evreplay_rc kit_replay(core_str_t name, bool fold_only, evreplay_report *report);
-ports_kfs_err_t kit_move(void *context, core_str_t from, core_str_t to);
+ports_kfs_err_t kit_move(void *context, core_str_t source, core_str_t target);
 
 #endif

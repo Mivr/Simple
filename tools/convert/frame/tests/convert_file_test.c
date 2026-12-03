@@ -32,7 +32,7 @@ static void t_the_file_is_created_with_the_begun_mark(ctest_t *test) {
     kit_log_note(OLD_STRANGE, 0, 1, 0);
     CHECK_EQ_I64(test, kit_convert(&report), CONVERT_UNMAPPED);
     CHECK_EQ_STR(test, report.temporary, "events.part1");
-    CHECK(test, kit_file(&kit_new_fs, kit_name("events.part1"), image, sizeof image, &size));
+    CHECK(test, kit_file(&kit_new_fs, kit_name("events.part1"), image, &size));
     CHECK(test, size > BEGUN_GROUP_END);
     CHECK(test, kit_read(kit_name("events.part1")) > 1);
     CHECK_EQ_I64(test, kit_records[0].type, RAWFILE_IMPORT);
@@ -60,7 +60,7 @@ static void t_ended_mark_last(ctest_t *test) {
     CHECK_EQ_U64(test, kit_records[count - 1].bytes, 8 + 8 * FIXTURE_SYSTEMS);
     CHECK(test, kit_records[count - 2].group < kit_records[count - 1].group);
     CHECK_EQ_U64(test, kit_records[count - 1].group, kit_records[count - 1].offset);
-    CHECK(test, kit_file(&kit_new_fs, kit_out_name(), image, sizeof image, &size));
+    CHECK(test, kit_file(&kit_new_fs, kit_out_name(), image, &size));
     CHECK_EQ_U64(test, size, kit_records[count - 1].offset + 16 + 8 + 8 * FIXTURE_SYSTEMS + RAWFILE_COMMIT_BYTES);
     CHECK(test, !kit_exists(&kit_new_fs, kit_name("events.part1")));
     CHECK_EQ_U64(test, report.groups, 8);
@@ -108,8 +108,8 @@ static void t_the_result_replays_same(ctest_t *test) {
 }
 
 static bool holds(const unsigned char *bytes, uint32_t count, const unsigned char *value) {
-    for (uint32_t at = 0; at + VALUE_BYTES <= count; at++) {
-        if (memcmp(bytes + at, value, VALUE_BYTES) == 0) return true;
+    for (uint32_t position = 0; position + VALUE_BYTES <= count; position++) {
+        if (memcmp(bytes + position, value, VALUE_BYTES) == 0) return true;
     }
     return false;
 }
@@ -122,7 +122,7 @@ static void t_no_raw_file_bytes_in_any_event(ctest_t *test) {
     kit_map.figures = true;
     some_groups();
     CHECK_EQ_I64(test, kit_convert(&report), CONVERT_OK);
-    CHECK(test, kit_file(&kit_new_fs, kit_out_name(), image, sizeof image, &size));
+    CHECK(test, kit_file(&kit_new_fs, kit_out_name(), image, &size));
     count = kit_read(kit_out_name());
     CHECK(test, count > 2);
     for (int index = 0; index < count; index++) {

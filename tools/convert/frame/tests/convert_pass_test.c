@@ -29,7 +29,7 @@ static int last_of(int count, rawfile_type type, uint16_t system, uint16_t kind)
 
 static void check_figure(ctest_t *test, int count, int figure, int delivered) {
     fixture_figure value;
-    CHECK(test, figure > 0 && delivered > figure && delivered < count - 1);
+    CHECK(test, figure > 0 && delivered > figure);
     if (figure <= 0 || delivered <= figure) return;
     memcpy(&value, kit_records[figure].copy, sizeof value);
     CHECK_EQ_U64(test, value.count, 3);

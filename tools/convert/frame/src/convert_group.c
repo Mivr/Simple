@@ -131,23 +131,27 @@ static ev_head head_of(const convert *frame, const convert_item *item) {
     return head;
 }
 
-convert_rc convert_put(convert *frame, const convert_item *item, ev_head *written) {
-    uint32_t event_bytes = rawfile_event_bytes(RAWFILE_EVENT, item->len);
+static convert_rc write_event(convert *frame, const convert_item *item, ev_head *written) {
     rawfile_event event = {(uint16_t)(item->system + 1u), NULL, head_of(frame, item)};
-    rawfile_origin origin = {event.system, event.head.seq, 0};
-    convert_rc result = convert_check(frame, item);
-    if (result == CONVERT_OK) result = check_routes(frame, item);
-    if (result == CONVERT_OK) result = make_room(frame, event_bytes, staged_need(frame, item));
-    if (result != CONVERT_OK) return result;
-    origin.offset = rawfile_synced_end(&frame->file) + frame->group_used;
-    if (place(frame->group + frame->group_used, frame->area_bytes - frame->group_used, &event, item->payload) == 0) {
-        return convert_fail(frame, CONVERT_FULL);
-    }
-    frame->group_used += event_bytes;
+    rawfile_origin origin = {event.system, event.head.seq, rawfile_synced_end(&frame->file) + frame->group_used};
+    uint32_t size = place(frame->group + frame->group_used, frame->area_bytes - frame->group_used, &event,
+                          item->payload);
+    if (size == 0) return convert_fail(frame, CONVERT_FULL);
+    frame->group_used += size;
     stage_routes(frame, item, &origin);
     frame->next_seq[item->system]++;
     frame->last_time[item->system] = item->time;
     frame->report.events++;
     if (written != NULL) *written = event.head;
     return CONVERT_OK;
+}
+
+convert_rc convert_put(convert *frame, const convert_item *item, ev_head *written) {
+    convert_rc result = convert_check(frame, item);
+    if (result == CONVERT_OK) result = check_routes(frame, item);
+    if (result == CONVERT_OK) {
+        result = make_room(frame, rawfile_event_bytes(RAWFILE_EVENT, item->len), staged_need(frame, item));
+    }
+    if (result != CONVERT_OK) return result;
+    return write_event(frame, item, written);
 }

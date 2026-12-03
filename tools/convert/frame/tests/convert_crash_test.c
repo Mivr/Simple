@@ -35,7 +35,7 @@ static uint64_t clean_run(ctest_t *test) {
     CHECK(test, fresh_log());
     config = kit_config();
     CHECK_EQ_I64(test, kit_convert_with(&config, &report), CONVERT_OK);
-    CHECK(test, kit_file(&kit_new_fs, kit_out_name(), expected, sizeof expected, &expected_size));
+    CHECK(test, kit_file(&kit_new_fs, kit_out_name(), expected, &expected_size));
     return simfs_steps(&kit_new_fs);
 }
 
@@ -68,7 +68,7 @@ static void t_a_crash_at_every_write_point_leaves_no_output(ctest_t *test) {
         CHECK(test, crashed_run(step) != CONVERT_OK);
         CHECK(test, temporary_refused_or_whole());
         if (!kit_exists(&kit_new_fs, kit_out_name())) continue;
-        CHECK(test, kit_file(&kit_new_fs, kit_out_name(), found, sizeof found, &size));
+        CHECK(test, kit_file(&kit_new_fs, kit_out_name(), found, &size));
         CHECK_EQ_MEM(test, found, size, expected, expected_size);
         whole++;
     }
@@ -91,16 +91,16 @@ static void t_a_rerun_never_opens_an_earlier_temporary_file(ctest_t *test) {
     static convert_report report;
     static convert_config config;
     CHECK(test, torn_crash(clean_run(test)) > 0);
-    CHECK(test, kit_file(&kit_new_fs, kit_name("events.part1"), kept, sizeof kept, &kept_size));
+    CHECK(test, kit_file(&kit_new_fs, kit_name("events.part1"), kept, &kept_size));
     config = kit_config();
     CHECK_EQ_I64(test, kit_convert_with(&config, &report), CONVERT_OK);
     CHECK_EQ_STR(test, report.temporary, "events.part2");
-    CHECK(test, kit_file(&kit_new_fs, kit_name("events.part1"), found, sizeof found, &size));
+    CHECK(test, kit_file(&kit_new_fs, kit_name("events.part1"), found, &size));
     CHECK_EQ_MEM(test, found, size, kept, kept_size);
     CHECK(test, !kit_exists(&kit_new_fs, kit_name("events.part1.cut")));
     CHECK(test, !kit_exists(&kit_new_fs, kit_name("events.part2")));
     CHECK(test, kit_read(kit_out_name()) > 2);
-    CHECK(test, kit_file(&kit_new_fs, kit_out_name(), found, sizeof found, &size));
+    CHECK(test, kit_file(&kit_new_fs, kit_out_name(), found, &size));
     CHECK_EQ_U64(test, size, expected_size);
 }
 

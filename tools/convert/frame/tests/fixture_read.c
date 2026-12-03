@@ -95,16 +95,16 @@ int kit_find(rawfile_type type, uint16_t system, uint16_t kind, int from) {
     return -1;
 }
 
-bool kit_file(simfs_t *fs, core_str_t name, unsigned char *into, uint64_t cap, uint64_t *size) {
-    ports_kfs_t files = simfs_port(fs);
+bool kit_file(simfs_t *store, core_str_t name, unsigned char *into, uint64_t *size) {
+    ports_kfs_t files = simfs_port(store);
     size_t bytes = 0;
-    if (files.ops->read_all(files.ctx, name, into, (size_t)cap, &bytes) != PORTS_KFS_OK) return false;
+    if (files.ops->read_all(files.ctx, name, into, KIT_FILE_MAX, &bytes) != PORTS_KFS_OK) return false;
     *size = bytes;
     return true;
 }
 
-bool kit_exists(simfs_t *fs, core_str_t name) {
-    ports_kfs_t files = simfs_port(fs);
+bool kit_exists(simfs_t *store, core_str_t name) {
+    ports_kfs_t files = simfs_port(store);
     size_t bytes = 0;
     return files.ops->read_at(files.ctx, name, 0, NULL, 0, &bytes) != PORTS_KFS_E_NOT_FOUND;
 }

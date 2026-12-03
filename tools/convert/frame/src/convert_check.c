@@ -48,8 +48,8 @@ static bool field_out(convert *frame, const field_part *part, const ev_field *fi
     if (!field->bounded || size == 0 || field->offset > part->part_bytes || bytes > part->part_bytes - field->offset) {
         return false;
     }
-    for (uint64_t at = 0; at < bytes; at += size) {
-        uint64_t bits = convert_load(part->part + field->offset + at, size);
+    for (uint64_t position = 0; position < bytes; position += size) {
+        uint64_t bits = convert_load(part->part + field->offset + position, size);
         if (element_in_range(field, bits, size)) continue;
         frame->report.field = field->name;
         frame->report.in_tail = part->in_tail;

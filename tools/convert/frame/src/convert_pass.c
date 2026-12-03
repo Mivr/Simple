@@ -5,9 +5,8 @@
 
 #include "tools/convert/frame/src/convert_internal.h"
 
-static evreplay_rc replay_file(convert *frame, bool fold_only) {
+static evreplay_config replay_config(convert *frame, bool fold_only) {
     evreplay_config replay;
-    evreplay_report report;
     memset(&replay, 0, sizeof replay);
     replay.application = frame->config.application;
     replay.files = frame->config.files;
@@ -21,6 +20,12 @@ static evreplay_rc replay_file(convert *frame, bool fold_only) {
     replay.group_bytes = frame->config.group_bytes;
     replay.window_bytes = frame->config.window_bytes;
     replay.fold_only = fold_only;
+    return replay;
+}
+
+static evreplay_rc replay_file(convert *frame, bool fold_only) {
+    evreplay_config replay = replay_config(frame, fold_only);
+    evreplay_report report;
     frame->replay_guard.poisoned = false;
     frame->report.replay = evreplay_run(&frame->replay, &replay, &report);
     if (frame->report.replay == EVREPLAY_SAME && !fold_only && report.imported != frame->report.events +

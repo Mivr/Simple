@@ -118,6 +118,7 @@ convert_rc convert_old_scan(convert *frame) {
     result = scan_records(frame, whole, body % CONVERT_OLD_RECORD_BYTES != 0);
     frame->report.old_records = frame->reader.count;
     frame->reader.next_seq = first_seq;
+    frame->reader.window_first = 0;
     frame->reader.window_records = 0;
     return result;
 }

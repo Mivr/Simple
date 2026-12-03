@@ -101,7 +101,7 @@ typedef struct {
     void *context;
 } convert_mapping;
 
-typedef ports_kfs_err_t (*convert_move_fn)(void *context, core_str_t from, core_str_t to);
+typedef ports_kfs_err_t (*convert_move_fn)(void *context, core_str_t source, core_str_t target);
 
 typedef struct {
     convert_move_fn move;
