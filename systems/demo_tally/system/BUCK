@@ -66,8 +66,10 @@ _SERVED_DEPS = [
     ":system",
     "//lib/mod/call:call",
     "//lib/mod/declare:declare",
+    "//lib/mod/roll:roll",
     "//lib/rt/evplan:evplan",
     "//systems/demo_tally/counts/catalog:catalog",
+    "//systems/demo_tally/counts/counter:counter",
     "//systems/demo_tally/counts/counts_ask:counts_ask",
     "//systems/demo_tally/foreign:foreign",
 ]
