@@ -938,3 +938,22 @@ Phase 2 is done at `52b6d7a` (verified: 1,500 result files and 12,854 tests per 
 - The test kit swaps the world's `stopping` for one that is true once the process listens, because `hostsim` ends a
   process only after it has listened. Serving and signals are tested in simulation only; the real binary was not run
   against a port.
+
+## Notes from T606b
+
+- T606b (f0e76bf): `tools/convert/venue`, the mapping of calendar, people and reservations for the frame (T606a).
+  Fuzz `-seed=1 -runs=200000` clean in 524 s (run locally, farm queued); it checks people against a model of the old
+  fold and that a `reservations.set` carries texts only in its declared fields. Four guard mutations; the swap of the
+  request kinds `people.add` and `caller` is caught by `sign_in_rejects_map_to_caller` and
+  `rejected_maps_its_command_to_the_request` only (the fuzz cannot tell two valid kinds apart).
+- Choices where 7.2 is silent, accepted pending T607b's dump comparison of a converted seed:
+  - 7.2 does not cover the old priming of reservation texts; the mapping keeps its own copy of the people and
+    reservations state and reads the old pool by its documented layout to reproduce it.
+  - A `changed_outside` of the held reservation and any `resv` rejected are written after the joined texts (at most
+    8); a held `added`, `set` or `requested` is written at the next unrelated record or the group's end; text stages
+    stay open across groups; a cut sequence changes nothing; texts are cut at the last non-zero byte.
+  - An `added` with no following `email_set` carries the person's current email (T602b's note).
+  - Stops: version other than 1 is `CONVERT_UNMAPPED`; bytes past the old struct, reserved bytes, unknown commands and
+    text parts the old fold refused are `CONVERT_MAPPING`.
+- Not verified: equivalence on real old logs (T607b, T691a) and a reservations pool near capacity (T691a converts the
+  full-size log).
