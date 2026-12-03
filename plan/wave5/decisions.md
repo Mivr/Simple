@@ -703,3 +703,38 @@ tool systems is checked by the application's wiring test (T564), not the root.
   old `ADDED` and its `EMAIL_SET` so the result is the same. A malformed stored fact counts in `n_rejected` and changes
   nothing else. Exports `venue_people_holder(state, email, except)` for T603a's update rule. Six guard mutations; the
   tail-length guard is reached only by directed tests (the layout check guarantees it for stored input).
+
+## Notes from T561b
+
+- T561b (d9b32f4): hostsim's key-fetch tests (a fetch after every start, `NO_KEYS` until one succeeds, the storm,
+  back-off, a 65,450-byte JWKS answered from a blob, a fixture token signing a caller in) and the J1 test. It found
+  that a blob-stored answer stops a Front without an `io.blob_stored` input: AU1 withdrawn by AV1, fixed by T560c.
+  The storm burst is 16 calls (the simulator's client limit), not 100; the hourly fetch is due 3,600 s after the
+  successful fetch ends; start times are counted in Front's tick seconds. Not run: J1 with a people list.
+
+## Notes from T602a
+
+- T602a (c584299): `venue_calendar`, one selector `venue.calendar` (95,312 bytes, the old slice's size), nine fold
+  rows. The old `wrong_version` and NULL-argument cases of `cal_fold` have no counterpart (the new head has no
+  version). A stored text or tail over its range counts in `n_rejected`; `event_at` and `series_at` past the array
+  return NULL. `CLUB_UTC_OFFSET_S` becomes `VENUE_CALENDAR_UTC_OFFSET_S` (7,200; new code may not depend on
+  `systems/club`). Five-argument selectors take a `venue_calendar_span` or `venue_calendar_filter`. Nine guard
+  mutations each fail a directed test and the fuzz (147 s).
+
+## Notes from T603c
+
+- T603c (ca353f3): `people_view`. A stored answer that makes no sense (a text length unlike the tail, a tool above 3,
+  an outcome the tool cannot give, an add with `UNCHANGED` or person 0, reason 0 with an empty tail) gets the old
+  tool's "not available" (list) or "not recorded" text with `is_error`; a refusal with reason 0 prints its tail as the
+  internal-failure text; a stored count above 128 is clamped; no "more" line (the longest list is about 20 KB, as in
+  the old tool). The read of `venue.people` is in the glue file (the border check refuses `ev_view_state` in module
+  code). Parity against the old runner is T608a's.
+
+## Notes from T565 (the phase 2 exit tests)
+
+- T565 (d5f2e7d): `apps/demo/root`: `main` is one `root_main` call; all ten exit items of section 9 have tests and
+  pass on hostsim (19 targets, slowest 3.2 s under the sanitizers). Clients are 16 per run, so the 5.6 table test
+  runs in two passes; the 100 s deadline, day-old keys and key retry use clock stalls (the next tick carries the
+  missed seconds). Found and ruled: AW1 (HTTPS line through the root, T550c), AW2 (template memory for replay, T564b),
+  AW3 (the `clubd:` prefix), AW4 (replay speed, measured at the checkpoint), AW5 (item 9's capture and Basic cases in
+  phase 4). A blob-bound answer that passes the echo check needs T560c (AV1).

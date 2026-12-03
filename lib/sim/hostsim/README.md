@@ -100,12 +100,37 @@ On a fixture application of their own (`tests/fixture_app.c`): Front with `outca
 the comparison with `root_run`), `hostsim_crash_test` (a `DIE` at every write point of a call: one answer or none,
 replay `SAME`), `hostsim_space_test` (low space holds requests; they are served in order when room returns).
 
+The key fetch of section 8 (ruling AR2), on the same fixture and the fixture's keys:
+
+| File | What it proves |
+|---|---|
+| `hostsim_fetch_test` | `a_fetch_follows_every_start` (a stop, a crash and a restart each fetch again, reason `START`), `the_keys_are_empty_after_a_start_until_its_fetch` (J5), `tokens_are_no_keys_until_a_fetch_succeeds` (verdict 5 after a failed fetch, signed in after the next one), `a_fixture_token_signs_a_caller_in`, `a_fetch_answered_from_a_blob_fills_the_keys` (a document of 65,450 bytes, above the driver's inline limit) |
+| `hostsim_storm_test` | `keysync_storm_test.c`'s token cases: a burst of 16 unknown-key calls starts one fetch, unknown keys every 30 seconds fetch once a minute, an unknown key at 59 seconds waits and one at 60 fetches, a start is never paced |
+| `hostsim_backoff_test` | its back-off cases: 60, 120, 240, 480, 900, 900; the hourly fetch after a success that follows failures; `Retry-After` 1800, 7200 (capped at 3600), 0 and 30 (60) |
+
+`tests/storm.c` steps the host turn by turn and notes each fetch's start and end in seconds counted by Front's ticks
+(the book's seconds less the pace's age), so the gaps are exact whole seconds as in `keysync_storm_test.c`. A call
+meant to be handled at a given age arrives half a second after the tick that brings the age before it: a turn pushes
+its tick before the socket driver reads, so a call that arrives exactly at a tick's time is handled after that tick.
+Two differences from today's test, both of the host and not of the pacing: a burst is 16 calls (`HOSTSIM_CLIENTS`),
+not 100; the hourly fetch counts its hour from the end of the successful fetch (`ok_age_s` is set by the ended
+status), which here is two ticks after its start, so the test measures the hour from the end. `keysync`'s
+`wanted_without_a_clock_or_with_a_bad_reason_does_nothing` needs a hand-made `signin.keys_wanted`, which no client
+can cause; `signin.fetch`'s own tests cover it.
+
+The J1 test (`hostsim_j1_test`, `tests/j1_*.c`) runs its own application: two tool systems, `alpha` (system 1) and
+`beta` (system 2), each with one subsystem in slot 1 holding `call.unwrap_<n>`, `declare.rows` with one tool, and an
+echo module that answers every `call.asked` with its system, slot and tool; and a Front (system 3) of the real
+generic modules, as the demo's Front composes them (`http`, `mcpserve.serve`, `mcpserve.reply`, `caller.directory`,
+`endpoints.table`, `declare.rows`, `signin.check`, `signin.fetch`, `outcall.queue`), declaring the families `alpha`
+and `beta` with one action each and no people list. A reader signs in with the fixture's `service_reader` token. It
+proves that both tools are accepted at addresses `{1, 1}` and `{2, 1}`, that each call is answered by its own system
+only, that no envelope or `call.asked` reaches the other system, and that the file replays `SAME`.
+
 ## Known limits
 
-- The merged `signin.fetch` (T566) writes the keys path raw, but the HTTPS driver takes the path as a `lib/fmt/cred`
-  template (4.11: "a template of one `LITERAL` is a plain value"), so every key fetch ends `NO_SECRET` before any
-  exchange (`https: <host>: the path could not be filled (malformed)`). The section 8 key-fetch tests that need a
-  fetch to succeed (a fetch after every start that succeeds, `NO_KEYS` until it succeeds, the storm cases, the fetch
-  answered from a blob, a fixture token signing a caller in) wait for that fix; `a_token_before_any_key_is_no_keys`
-  shows the verdict before any key.
-- The J1 test (two systems with a tool subsystem in slot 1) is not here yet.
+- A key fetch whose answer goes to a blob needs Front to take `io.blob_stored` as an input. The fixture declares it
+  (and its book counts it). A Front that does not, as ruling AU1 has it, stops the host: the blob driver pushes
+  `io.blob_stored` to Front from inside the HTTPS driver's `blobs_put`, `evhost_push` refuses it (`EVHOST_NOT_INPUT`),
+  the inlet closes the host, `outcall.answered` is never pushed, and the process exits 3 with the line
+  `the host stopped: EVHOST_NOT_OPEN`. Reported to the lead; not worked around here.
