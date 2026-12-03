@@ -88,6 +88,8 @@ static void t_the_64th_group_fits_and_the_65th_is_groups_full(ctest_t *test) {
     CHECK_EQ_I64(test, bench_put_group(501, "Излишна"), EVTEST_OK);
     check_refused(test, POS_REJECT_GROUPS_FULL, 501);
     CHECK_EQ_U64(test, bench_menu()->n_groups, POS_GROUPS_CAP);
+    CHECK_EQ_I64(test, bench_put_group(FIRST_GROUP + 3u, "Преименувана"), EVTEST_OK);
+    CHECK_EQ_U64(test, bench_kind(0), POS_GROUP_SET);
 }
 
 static void t_a_full_group_table_evicts_the_lowest_unreferenced_group(ctest_t *test) {

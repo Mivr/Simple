@@ -28,6 +28,12 @@ c_library(
 )
 
 c_test(
+    name = "items_module_test",
+    srcs = ["tests/items_module_test.c"],
+    deps = [":items"],
+)
+
+c_test(
     name = "items_pull_test",
     srcs = ["tests/items_pull_test.c"],
     deps = [":bench", "//lib/rt/evtest:evtest"],
@@ -72,5 +78,29 @@ c_test(
 c_test(
     name = "items_view_test",
     srcs = ["tests/items_view_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "items_category_view_test",
+    srcs = ["tests/items_category_view_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "items_capacity_test",
+    srcs = ["tests/items_capacity_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "items_stored_test",
+    srcs = ["tests/items_stored_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "items_direct_test",
+    srcs = ["tests/items_direct_test.c"],
     deps = [":bench", "//lib/rt/evtest:evtest"],
 )
