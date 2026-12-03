@@ -27,6 +27,10 @@ static void t_a_text_length_unlike_the_tail_is_broken_whatever_the_outcome(ctest
     answered.call.ticket.tool = FEEDBACK_TOOL_GET_REQUEST;
     reply.text = not_available;
     CHECK(test, view_bench_direct_is(&answered, "ab", 2, &run) && view_bench_direct_reply(&run, &reply));
+    answered.text_bytes = 2;
+    CHECK(test, view_bench_direct_is(&answered, "abcd", 4, &run) && view_bench_direct_reply(&run, &reply));
+    answered.text_bytes = 0;
+    CHECK(test, view_bench_direct_is(&answered, "abcd", 4, &run) && view_bench_direct_reply(&run, &reply));
 }
 
 static void t_a_tool_above_the_last_is_broken(ctest_t *test) {

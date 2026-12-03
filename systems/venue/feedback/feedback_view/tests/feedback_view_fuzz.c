@@ -13,7 +13,7 @@ enum { HEADER_BYTES = 16, TAIL_CAP = 255, TABLE = 12, POSITIONS = 14, STORY = 22
 
 static const uint32_t requests[TABLE] = {0, 1, 2, 3, 4, 5, 6, 7, 1024, 1025, UINT32_MAX, 9};
 static const uint32_t positions[POSITIONS] = {0, 1, 2, 3, 5, 19, 20, 21, 25, 29, 30, 31, 45, UINT32_MAX};
-static const int64_t known_times[2] = {VB_NOW, VB_NOW - 30 * VB_DAY};
+static const int64_t known_times[4] = {VB_NOW, VB_NOW - 30 * VB_DAY, VB_NOW + 5 * VB_DAY, VB_NOW + 5 * VB_DAY + 1};
 
 typedef struct {
     feedback_answered answered;
@@ -111,8 +111,8 @@ static void start_case(fuzz_case *current, const uint8_t *data, size_t size) {
     answered->missing = data[10] % 4u;
     answered->duplicate_of = requests[data[11] % TABLE];
     answered->call.ticket.person = data[12] % 6u;
-    current->known = data[13] % 4u != 2u;
-    current->seconds = data[13] % 4u == 3u ? INT64_MAX / 1000000 : known_times[data[13] % 2u];
+    current->known = data[13] % 6u != 4u;
+    current->seconds = data[13] % 6u == 5u ? INT64_MAX / 1000000 : known_times[data[13] % 4u];
     current->tail_bytes = (uint32_t)(rest < TAIL_CAP ? rest : TAIL_CAP);
     memcpy(current->tail, data + HEADER_BYTES, current->tail_bytes);
     answered->text_bytes = (data[14] & 1u) == 0u ? (uint16_t)current->tail_bytes : (uint16_t)data[15];
