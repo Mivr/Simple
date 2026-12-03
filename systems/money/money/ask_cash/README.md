@@ -105,7 +105,7 @@ entry counts, POS cash, receipt counts, sources, the taken-in mark) before it de
 | `tests/ask_cash_books_test.c` | the fields of the read answers: defaults, filters, clamps, the start of a night |
 | `tests/ask_cash_call_test.c` | broken and dropped calls, tools of `ask_money`, the call prefix, one record per call, unknown time |
 | `tests/ask_cash_stored_test.c` | stored extremes (T1) and text #252 |
-| `tests/ask_cash_model*.c`, `.h`, `tests/ask_cash_fuzz.c` | structured arguments over states of stored extremes against a model in plain C written from the old tool, and arbitrary fixed parts and tails; an eighth of the inputs through the kit, the rest straight to the handler |
+| `tests/ask_cash_model*.c`, `.h`, `tests/ask_cash_fuzz.c` | structured arguments over states of stored extremes against a model in plain C written from the old tool, and arbitrary fixed parts and tails; the inputs that ask for the kit go through it on every fourth call (the fuzzer favours them), the rest straight to the handler |
 
 ## Old cases not ported here
 

@@ -10,7 +10,7 @@
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
-enum { HEADER_BYTES = 48, RAW_CAP = 900, STORED_MAX = 6, SEEDS_MAX = 12, FACT_BYTES = 1024, TIMES = 6 };
+enum { HEADER_BYTES = 48, RAW_CAP = 900, STORED_MAX = 6, SEEDS_MAX = 12, FACT_BYTES = 1024, TIMES = 6, KIT_EVERY = 4 };
 
 static const int64_t wide[] = {INT64_MIN, INT64_MIN + 1, -1, 0, 1, 2000000, 2000001, INT64_MAX - 1, INT64_MAX};
 static const int32_t narrow[] = {INT32_MIN, -1, 0, 1, 10956, 10957, 20790, 20793, 20794, 47481, 47482, INT32_MAX};
@@ -211,9 +211,16 @@ static void directly(const cash_bench_scene *scene, const call_request *call, de
     seen->bytes = direct_book.reserved_bytes;
 }
 
+static bool kit_turn(bool asked) {
+    static uint32_t calls;
+    bool turn = asked && calls % KIT_EVERY == 0u;
+    calls++;
+    return turn;
+}
+
 static bool deliver(const call_request *call, const cash_bench_scene *scene, bool kit, delivered *seen) {
     memset(seen, 0, sizeof *seen);
-    if (kit && scene->time_us != INT64_MIN) return through_kit(call, scene->tail, scene->tail_bytes, seen);
+    if (kit_turn(kit) && scene->time_us != INT64_MIN) return through_kit(call, scene->tail, scene->tail_bytes, seen);
     directly(scene, call, seen);
     return true;
 }
