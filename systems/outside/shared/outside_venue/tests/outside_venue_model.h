@@ -25,6 +25,7 @@ typedef struct {
     uint32_t n_refused;
     uint32_t used;
     uint32_t n_blobs;
+    uint32_t walk_broken;
     model_blob blobs[MODEL_BLOBS];
 } model_book;
 

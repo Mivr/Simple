@@ -52,6 +52,14 @@ static void fill_calendar(outside_venue_calendar *calendar, unsigned count) {
     calendar->n_events = count;
 }
 
+static void fill_series(outside_venue_calendar *calendar, unsigned count, bool counted) {
+    for (unsigned number = 1; number <= count; number++) {
+        outside_venue_bench_series_id(calendar->series[number * 7u].series_id, number);
+        calendar->series[number * 7u].name[0] = (char)('a' + number % 3u);
+    }
+    calendar->n_series = counted ? count : 0u;
+}
+
 static void fill_records(model_book *book, unsigned count) {
     for (unsigned slot = 0; slot < count; slot++) {
         book->records[slot].flags = OUTSIDE_VENUE_RECORD_USED;
@@ -70,6 +78,7 @@ static void fill_entries(model_book *book, unsigned count, uint8_t state) {
         entry->request.change = slot < 6 ? (uint32_t)slot + 1u : 1000u + slot;
         entry->request.kind = (uint8_t)(1u + (state + slot) % 4u);
         entry->request.fields = (uint8_t)(state + slot);
+        entry->request.texts = (uint8_t)((state + slot) % 32u);
         outside_venue_bench_resv_id(entry->request.resv, (slot + state) % 5u);
     }
 }
@@ -81,6 +90,7 @@ static void seat_counters(model_book *book, const uint8_t *data) {
     book->last_change = UINT32_MAX - data[1] % 3u;
     model.calendar.n_rejected = UINT32_MAX - data[2] % 3u;
     if ((data[1] & 128u) != 0) model.calendar.n_events = UINT32_MAX - data[2] % 3u;
+    if ((data[1] & 4u) != 0) model.calendar.n_events = OUTSIDE_VENUE_EVENTS_CAP - data[3] % 2u;
     if ((data[1] & 64u) != 0) model.calendar.n_series = UINT32_MAX;
     if ((data[1] & 16u) != 0) book->n_records = (data[1] & 8u) != 0 ? 0u : UINT32_MAX;
 }
@@ -89,7 +99,9 @@ static void seat_pool(model_book *book, const uint8_t *data) {
     uint32_t units = OUTSIDE_VENUE_POOL_BYTES / JUNK_UNIT;
     if (data[3] % 4u == 0u) book->used = OUTSIDE_VENUE_POOL_BYTES + 1u + data[2];
     else if (data[3] % 4u == 1u) book->used = (units - data[2] % 3u) * JUNK_UNIT;
-    else book->used = (uint32_t)(data[2] % 8u) * JUNK_UNIT;
+    else if (data[3] % 4u == 3u) book->walk_broken = 1;
+    if (data[3] % 4u == 2u) book->used = (uint32_t)(data[2] % 8u) * JUNK_UNIT;
+    if (book->walk_broken != 0) book->used = JUNK_UNIT + data[2] % 16u;
 }
 
 static void copy_model_to_image(void) {
@@ -103,11 +115,16 @@ static void copy_model_to_image(void) {
     image.reservations.n_refused = model.book.n_refused;
     image.reservations.used = model.book.used;
     image.reservations.n_blobs = model.book.n_blobs;
+    if (model.book.walk_broken == 0) return;
+    image.reservations.pool[0] = 1;
+    image.reservations.pool[16] = 2;
+    image.reservations.pool[25] = 0xFF;
 }
 
 static void seat_state(const uint8_t *data) {
     memset(&model, 0, sizeof model);
     if ((data[0] & 2u) != 0) fill_calendar(&model.calendar, data[2] * 2u % (OUTSIDE_VENUE_EVENTS_CAP + 1u));
+    if ((data[0] & 2u) != 0) fill_series(&model.calendar, data[3] % 6u, (data[1] & 2u) == 0);
     if ((data[0] & 4u) != 0) fill_records(&model.book, data[3] % 2u == 0u ? OUTSIDE_VENUE_RECORDS_CAP : data[3] % 7u);
     if ((data[0] & 64u) != 0) fill_entries(&model.book, data[2] % 2u == 0u ? OUTSIDE_VENUE_ENTRIES_CAP : data[2] % 9u, data[3]);
     if ((data[0] & 16u) != 0) seat_counters(&model.book, data);

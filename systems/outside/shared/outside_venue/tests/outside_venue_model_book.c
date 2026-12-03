@@ -52,7 +52,7 @@ static outside_venue_entry *find_entry(model_book *model, uint32_t change) {
 }
 
 static unsigned blob_slot(const model_book *model, uint32_t change) {
-    if (model->used > POOL) return MODEL_BLOBS;
+    if (model->used > POOL || model->walk_broken != 0) return MODEL_BLOBS;
     for (unsigned slot = 0; slot < MODEL_BLOBS; slot++) {
         if (model->blobs[slot].held && model->blobs[slot].change == change) return slot;
     }

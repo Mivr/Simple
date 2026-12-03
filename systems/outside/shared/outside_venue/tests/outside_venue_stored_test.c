@@ -50,6 +50,21 @@ static void t_stored_fold_outside_the_array_changes_nothing_in_a_full_state(ctes
     CHECK(test, outside_venue_bench_mirror(1) != NULL);
 }
 
+static void t_a_stored_event_count_at_the_cap_refuses_a_new_event(ctest_t *test) {
+    CHECK(test, outside_venue_bench_open());
+    memset(&image, 0, sizeof image);
+    image.calendar.n_events = OUTSIDE_VENUE_EVENTS_CAP;
+    CHECK(test, preset());
+    CHECK(test, outside_venue_bench_event(1, 100, 200));
+    CHECK_EQ_U64(test, outside_venue_bench_state()->calendar.n_rejected, 1);
+    CHECK(test, outside_venue_bench_entry(1) == NULL);
+    image.calendar.n_events = OUTSIDE_VENUE_EVENTS_CAP - 1u;
+    CHECK(test, preset());
+    CHECK(test, outside_venue_bench_event(1, 100, 200));
+    CHECK(test, outside_venue_bench_entry(1) != NULL);
+    CHECK_EQ_U64(test, outside_venue_bench_state()->calendar.n_events, OUTSIDE_VENUE_EVENTS_CAP);
+}
+
 static void t_counts_stored_at_zero_never_wrap(ctest_t *test) {
     CHECK(test, outside_venue_bench_open());
     memset(&image, 0, sizeof image);
@@ -159,6 +174,7 @@ static void t_refold_gives_the_same_state(ctest_t *test) {
 CTEST_SUITE("outside_venue_stored",
     {"stored_fold_outside_the_array_changes_nothing_in_a_full_state",
      t_stored_fold_outside_the_array_changes_nothing_in_a_full_state},
+    {"a_stored_event_count_at_the_cap_refuses_a_new_event", t_a_stored_event_count_at_the_cap_refuses_a_new_event},
     {"counts_stored_at_zero_never_wrap", t_counts_stored_at_zero_never_wrap},
     {"pool_use_stored_past_the_pool_refuses_every_text", t_pool_use_stored_past_the_pool_refuses_every_text},
     {"a_stored_blob_longer_than_the_pool_use_hides_the_texts", t_a_stored_blob_longer_than_the_pool_use_hides_the_texts},
