@@ -1,0 +1,107 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "people",
+    srcs = glob(["src/*.c"]),
+    headers = ["people.h"] + glob(["src/*.h"]),
+    deps = [
+        "//lib/base/core:core",
+        "//lib/mod/caller/catalog:catalog",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/rt/evcontract:evcontract",
+    ],
+    exported_deps = [
+        "//lib/rt/evdecl:evdecl",
+        "//systems/venue/people/catalog:catalog",
+        "//systems/venue/shared/venue_people:venue_people",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "bench",
+    srcs = ["tests/people_bench.c", "tests/people_direct.c"],
+    headers = ["tests/people_bench.h", "tests/people_direct.h"],
+    exported_deps = [
+        ":people",
+        "//lib/mod/call/catalog:catalog",
+        "//lib/mod/caller/catalog:catalog",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/rt/evtest:evtest",
+        "//systems/venue/people/catalog:catalog",
+        "//systems/venue/shared/venue_people:venue_people",
+    ],
+)
+
+c_test(
+    name = "people_add_test",
+    srcs = ["tests/people_add_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "people_announce_test",
+    srcs = ["tests/people_announce_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "people_caller_test",
+    srcs = ["tests/people_caller_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "people_direct_test",
+    srcs = ["tests/people_direct_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "people_module_test",
+    srcs = ["tests/people_module_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "people_remove_test",
+    srcs = ["tests/people_remove_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "people_seed_test",
+    srcs = ["tests/people_seed_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "people_stored_test",
+    srcs = ["tests/people_stored_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "people_update_test",
+    srcs = ["tests/people_update_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "people_values_test",
+    srcs = ["tests/people_values_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_library(
+    name = "model",
+    srcs = ["tests/people_model.c", "tests/people_expect.c", "tests/people_expect_caller.c"],
+    headers = ["tests/people_model.h"],
+    exported_deps = [":bench"],
+)
+
+c_fuzz(
+    name = "people_fuzz",
+    srcs = ["tests/people_fuzz.c"],
+    deps = [":model", "//lib/rt/evtest:evtest"],
+)
