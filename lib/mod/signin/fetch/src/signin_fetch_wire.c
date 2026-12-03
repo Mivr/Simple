@@ -4,6 +4,7 @@
 
 #include "lib/base/core/arena.h"
 #include "lib/base/core/buf.h"
+#include "lib/fmt/cred/cred.h"
 #include "lib/mod/signin/fetch/src/signin_fetch_rules.h"
 
 static const char issuer_key[] = "ACCESS_ISSUER";
@@ -77,6 +78,19 @@ static bool wire_fits(const keyset_request_t *request) {
     return request->content_type.len + request->authorization.len + request->body.len == 0u;
 }
 
+static bool path_templated(unsigned char *scratch, signin_fetch_wire *wire) {
+    size_t room_at = (size_t)(wire->wire.host.ptr + wire->wire.host.len - (const char *)scratch);
+    core_buf_t room;
+    cred_writer writer;
+    memset(&writer, 0, sizeof writer);
+    writer.out = &room;
+    if (!core_buf_init(&room, (char *)scratch + room_at, SIGNIN_FETCH_SCRATCH_BYTES - room_at)) return false;
+    cred_put_literal(&writer, wire->wire.path);
+    if (core_buf_overflow(&room)) return false;
+    wire->wire.path = core_buf_str(&room);
+    return true;
+}
+
 bool signin_fetch_wire_of(const signin_pace *pace, const outcall_go *sent, unsigned char *scratch,
                           signin_fetch_wire *wire) {
     core_str_t issuer = issuer_written(pace, scratch);
@@ -88,6 +102,7 @@ bool signin_fetch_wire_of(const signin_pace *pace, const outcall_go *sent, unsig
     memcpy(wanted.arg, sent->arg, sizeof wanted.arg);
     if (!core_buf_init(&build, (char *)scratch + SIGNIN_FETCH_BUILD_AT, SIGNIN_FETCH_BUILD_BYTES)) return false;
     if (!keyset_build(&config, &wanted, &build, &wire->wire) || !wire_fits(&wire->wire)) return false;
+    if (!path_templated(scratch, wire)) return false;
     fixed_of(sent, wire);
     return true;
 }

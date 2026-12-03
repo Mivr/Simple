@@ -1,0 +1,60 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "venue_people",
+    srcs = glob(["src/*.c"]),
+    headers = ["venue_people.h"] + glob(["src/*.h"]),
+    deps = ["//lib/rt/evcontract:evcontract"],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/rt/evdecl:evdecl",
+        "//systems/venue/people/catalog:catalog",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "bench",
+    srcs = ["tests/venue_people_bench.c"],
+    headers = ["tests/venue_people_bench.h"],
+    exported_deps = [
+        ":venue_people",
+        "//lib/rt/evtest:evtest",
+    ],
+)
+
+c_test(
+    name = "venue_people_module_test",
+    srcs = ["tests/venue_people_module_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "venue_people_fold_test",
+    srcs = ["tests/venue_people_fold_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "venue_people_range_test",
+    srcs = ["tests/venue_people_range_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "venue_people_select_test",
+    srcs = ["tests/venue_people_select_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "venue_people_capacity_test",
+    srcs = ["tests/venue_people_capacity_test.c"],
+    deps = [":bench"],
+)
+
+c_fuzz(
+    name = "venue_people_fuzz",
+    srcs = ["tests/venue_people_fuzz.c"],
+    deps = [":bench"],
+)

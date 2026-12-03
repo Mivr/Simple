@@ -65,7 +65,8 @@ counts like any other, and the first tick after a long stall carries the missed 
 ## The request and the answer
 
 The request is `keyset_build`'s, the configuration getter answering `ACCESS_ISSUER` with `https://` and the held
-host: `GET`, the host, `/cdn-cgi/access/certs`, no type, authorization, capture or body; `answer_max` 65,536, the
+host: `GET`, the host, the path `/cdn-cgi/access/certs` as a template of one `LITERAL` segment (the 4-byte
+`cred_segment` header and the 21 text bytes, `path_bytes` 25, the form the HTTPS driver's fill needs), no type, authorization, capture or body; `answer_max` 65,536, the
 go's `starts`, `start_by_us` and `deadline_us`, the go's budget (at most 15,000 ms), `go_seq` the go's `seq`. A go
 whose operation `keyset_build` refuses gets no request; the queue ends that call `LOST`.
 

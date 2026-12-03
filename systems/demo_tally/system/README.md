@@ -46,3 +46,27 @@ the slot the catalog lists as `COUNTS_ROLL_PRESENT`.
 | `tally_instances_test` | names, tables, budgets, each instance's `state_bytes` against its module, the initial label |
 | `tally_wiring_test` | bench mode: no finding (`evwire_check`, and `evplan_build` which runs `evreach_check` after it); strict mode: the first finding is `event-without-subscriber` for `counts.refused`, since the routes that carry it away belong to the application |
 | `tally_plan_test` | the kinds, handler rows, fold rows and selectors counted from the descriptors, the slot of `roll.present` at `COUNTS_ROLL_PRESENT`, `roll.label` reading `tally` and the totals reading zero after the build and after a reset |
+
+## The served system (`tally_served.c`, T563d)
+
+`tally_served_system` is the declaration of host design 5.6 "Tally's system": name `tally`, beside `tally_system`, which
+does not change. It has its own state objects, subsystem `counts` and the foreign catalog `tally_foreign`.
+
+| Order | Instance (module) | Initial content |
+|---|---|---|
+| 0 | `counts.counter` | zero |
+| 1 | `roll.call` | label `tally` |
+| 2 | `call.unwrap_2` (`call_2_module`, `call_state`) | zero |
+| 3 | `declare.rows` (`declare_state`) | the table `{counts_ask_rows, COUNTS_ASK_TOOLS}` (ruling AT1) and `own` {2, 1} |
+| 4 | `counts.ask` | no state |
+| 5 | `counts.view` | no state |
+| 6 | `counts.members` | zero |
+
+Input `clock.tick` (`COUNTS_CLOCK_TICK`), no outlet, `step_bytes` 524,288, `inbox_bytes` 4,096, `inbox_inputs` 2.
+The `initial` table is built from the address constants `counts_ask_rows` and `COUNTS_ASK_TOOLS` that `counts_ask`
+exports, since a static initializer cannot copy `counts_ask_table`.
+
+| Test | Checks |
+|---|---|
+| `tally_served_test` | bench-mode build, the order and sizes of the instances, the declared budgets and input, the initial table against `counts_ask_table`, the merged `tally_system` unchanged |
+| `tally_served_plan_test` | on a fixture of Front (system 1) and tally (system 2) with the two routes: `declare.rows`'s own address is {2, 1}, `call.unwrap_2`'s slots are the foreign request and `call.asked`, and the step bounds of the routed envelope and of `clock.tick` are below `step_bytes` |

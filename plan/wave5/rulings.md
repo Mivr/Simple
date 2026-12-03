@@ -986,3 +986,35 @@ builds its table from the arrays and counts (address constants), and the system'
 `the_initial_table_equals_<table>` comparing it field by field with the package's object, so they cannot drift. No
 behaviour changes. A task whose system names such a table may make exactly that edit in the table's package (header
 and table source, nothing else); T563d's paths grow by `systems/demo_tally/counts/counts_ask`.
+
+## AU. Found by the implementer of T562b (the demo's Front system)
+
+**AU1. Front does not declare `io.blob_stored` as an input** while none of its modules handles or folds it: strict
+wiring refuses an input without a subscriber (finding 22). 7.1's input list is corrected so; an application binds
+`io.blob_stored` to a system only where a module of that system subscribes. The same holds for the club's Front
+(T605e).
+
+**AU2. The demo Front's `step_bytes` is 2,097,152**, not 7.3's 1,048,576: the wiring check measures Front's
+`clock.tick` cascade at 1,185,992 bytes against 7.3's prediction of 658,712. 7.3's figure for a Front with more target
+systems is used. 7.3's step bounds and the demo's `D` and `P` are recomputed by the host designer at the next pass;
+the checkpoint (port.md 4.9 M4) reports the measured bounds of Venue's and Front's steps, not the predicted ones.
+T605e takes the club's Front bound from the wiring check the same way, the budget the next power of two above it.
+
+**AU3.** 5.6's `counter_show` annotations `DECLARE_READ_ONLY | DECLARE_IDEMPOTENT` (5) are corrected by AQ1 to 1; the
+demo's Front stand-in uses 1.
+
+## AV. Found by the implementer of T561b (the host simulator's key-fetch tests)
+
+**AV1. AU1 is withdrawn: every system that binds `outcall.request` to the HTTPS driver declares `io.blob_stored` as
+an input, and `outcall.queue` subscribes to it.** When an answer is stored as a blob (over 65,400 bytes, or when the
+request asks), the blob driver pushes `io.blob_stored` (source 1, driver) to the requesting system; a system without
+that input refuses the push (`EVHOST_NOT_INPUT`) and the host stops (`EVHOST_NOT_OPEN`) during its start, before
+`outcall.answered` arrives (T561b's probe, a 65,450-byte JWKS). The answer itself is complete without it
+(`outcall.answered` carries `in_blob` and `blob_hash`), so the subscriber only tracks blobs, as host 3.x allows ("any
+fold that tracks blobs"): task **T560c** adds to `lib/mod/outcall` a fold of `io.blob_stored` into a new selector
+`outcall.blobs` (counts by outcome of the blobs of source 1 stored for its own system; stored values checked as T1,
+counts saturating), with tests and the fuzz folding stored extremes; the demo's Front declares `io.blob_stored`
+(`systems/demo_front/system`) and hostsim gains `a_keys_answer_stored_as_a_blob_reaches_the_demo_front`, removing
+the known-limit line of its README. Plan sizes that grow by the fold and selector (`apps/demo/app`'s refs, step
+bounds) change only by the counted growth, each listed (as AO3). The club's Front (T605e) and Outside declare it
+the same way.

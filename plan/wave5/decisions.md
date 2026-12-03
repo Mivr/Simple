@@ -644,3 +644,70 @@ tool systems is checked by the application's wiring test (T564), not the root.
   refused step; a nonzero reserved byte is now refused by the layout check where the old reactor answered
   `BAD_TEXT` (internal input, no client sees it). One struct serves several entries of one layout (`evlock` takes no
   type aliases). The entry shapes are first used by T602a, T611a–c and Outside's foreign catalog.
+
+## Notes from T601c
+
+- T601c (1211334): `venue.reservations`, scope 3, 24 entries: 20 own (external: the five website inputs and the six
+  outbound facts; internal: `cancelled_at`, `text_set`, `changed_outside`, `rejected`, the four requests and
+  `answered`), then `clock.tick`, `call.asked`, `call.reply`, `declare.row`. The five texts of a booking share one
+  tail of 1,440 bytes (a `book` request four in 1,312). Mirror inputs keep the old ranges; the request asks accept
+  party 0..255 and arrival 0..5999 so the late refusals stay in the handler; `rejected.command` is a new enumeration
+  0..8. **For T604a:** `reservations.apply` and `fail` still carry kind (0..4), fields and texts, which the old
+  commands required to be zero; the catalog has no "must be zero" rule, so T604a keeps the old `BAD_FIELD` check.
+
+## Notes from T563d
+
+- T563d (85d77e9): `tally_served_system` beside the unchanged `tally_system`; instances in 5.6's order (counter, roll,
+  `call.unwrap_2`, `declare.rows`, ask, view, members); `declare.rows` builds its initial table from `counts_ask_rows`
+  per AT1 (`the_initial_table_equals_counts_ask_table`). 5.6's `roll` is `roll_module` (instance `roll.call`). Tests
+  run in a second bench (`served_bench`), as `tally_bench` is fixed to `tally_system`. Strict mode is first tested
+  by T564.
+
+## Notes from T600d
+
+- T600d (7061303): `parity_sweep <list> <dir>` writes one case per action (99) from `tools_list.json`: call shapes,
+  the valid call, an unknown key, each required argument missing, every wrong JSON type, empty, blank and bad-escape
+  strings, bounds ±1; each signs in as `caller01`; all 99 run to the end on the old runner. An action's arguments
+  come from its line of the family description (the schema has no per-action required list). No bound is generated
+  for members inside object arguments or for properties of `shifts` and `lines` items. With the phase 3 seed,
+  `people.add`'s valid call meets the 128-person cap. Not yet run on the new runner (T600c).
+
+## Notes from T566b
+
+- T566b (0dd4b87): `signin.fetch` writes its keys path as one `LITERAL` template (`cred_put_literal`; `path_bytes` 21
+  to 25); `the_request_is_a_get_of_the_certs_path` changes by exactly the 4 header bytes. Dropping the header fails
+  both new tests and the changed one. The module's fuzz took 525 s locally, near the 600 s standard: watch it.
+
+## Notes from T562b
+
+- T562b: `front_system` (`demo_front`) with the nine instances of D9; its table exports its rows per AT1. Two
+  deviations accepted as AU1 (no `io.blob_stored` input without a subscriber) and AU2 (`step_bytes` 2,097,152: the
+  measured `clock.tick` cascade is 1,185,992 bytes, 7.3 predicted 658,712). Serve and reply answer a call, and a
+  refusal routed back is answered once, on `evhost` over `simfs` with Front as system 3 and a stand-in system 2.
+
+## Notes from T564
+
+- T564 (7a29371): `demo_served_application`: 11 routes, 8 bindings (kiosk's `desk.answer` on the drop), the table list
+  and `demo_served_check`, the template `evhost_config`. Plan sizes: kinds 75 (9 + 18 + 48), instances 18, refs 114.
+  `kiosk_routed_refusal_start_bound_is_168` pins AP4's figure. `group_bytes` is 2,097,152, not 5.6's 1 MiB, since
+  every `step_bytes` must fit a group and Front's is 2 MiB (AU2); 8 steps a group, window 73,728, block 4,096. The
+  check's texts: `tool <name> is declared twice`, `tool <name> does not run from exactly one action`. The root's
+  wiring rules are internal to `lib/drv/root`, so the binding test replays them (it can drift; T565 is the real
+  check). Open: whether a large HTTPS answer stored as a blob reaches Front (AU1); T561b and T565 test it.
+
+## Notes from T602b
+
+- T602b (5949a89): `venue_people` (selector `venue.people`, type `venue_people_people`, state `venue_people_state`;
+  the person number field is `number`). A `people.added` on an existing number replaces name and email (the old fold
+  kept the email); unreachable from today's app, which adds at `n_people + 1` only, so accepted; **T606b** converts an
+  old `ADDED` and its `EMAIL_SET` so the result is the same. A malformed stored fact counts in `n_rejected` and changes
+  nothing else. Exports `venue_people_holder(state, email, except)` for T603a's update rule. Six guard mutations; the
+  tail-length guard is reached only by directed tests (the layout check guarantees it for stored input).
+
+## Notes from T561b
+
+- T561b (d9b32f4): hostsim's key-fetch tests (a fetch after every start, `NO_KEYS` until one succeeds, the storm,
+  back-off, a 65,450-byte JWKS answered from a blob, a fixture token signing a caller in) and the J1 test. It found
+  that a blob-stored answer stops a Front without an `io.blob_stored` input: AU1 withdrawn by AV1, fixed by T560c.
+  The storm burst is 16 calls (the simulator's client limit), not 100; the hourly fetch is due 3,600 s after the
+  successful fetch ends; start times are counted in Front's tick seconds. Not run: J1 with a people list.
