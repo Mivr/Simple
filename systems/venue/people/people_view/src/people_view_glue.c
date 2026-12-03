@@ -40,3 +40,7 @@ unsigned char *people_view_emit_call_reply(ev_out *out, const call_reply *event,
     memcpy(payload, event, sizeof *event);
     return payload + sizeof *event;
 }
+
+const venue_people_people *people_view_read_people(const ev_view *view) {
+    return ev_view_state(view, 0, sizeof(venue_people_people));
+}

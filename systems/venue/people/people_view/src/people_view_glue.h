@@ -25,6 +25,7 @@ typedef struct {
     const char *head;
 } people_view_plan;
 
+const venue_people_people *people_view_read_people(const ev_view *view);
 unsigned char *people_view_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes);
 
 void people_view_on_people_answered(const ev_view *view, const ev_head *head, const people_answered *event, ev_out *out);

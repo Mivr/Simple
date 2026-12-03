@@ -14,12 +14,20 @@ static bool refused(uint16_t tool, uint8_t reason, uint32_t person, const char *
     return view_bench_reply_is(&answered, "", &reply);
 }
 
-static bool taken(uint16_t tool, uint32_t person, uint32_t holder, const char *email, const char *text) {
-    people_answered answered = view_bench_answered(tool, PEOPLE_OUTCOME_REFUSED, person);
-    view_bench_reply reply = {.is_error = true, .text = text};
+typedef struct {
+    uint16_t tool;
+    uint32_t person;
+    uint32_t holder;
+    const char *email;
+    const char *text;
+} taken_case;
+
+static bool taken(const taken_case *current) {
+    people_answered answered = view_bench_answered(current->tool, PEOPLE_OUTCOME_REFUSED, current->person);
+    view_bench_reply reply = {.is_error = true, .text = current->text};
     answered.reason = PEOPLE_REJECT_EMAIL_TAKEN;
-    answered.holder = holder;
-    return view_bench_reply_is(&answered, email, &reply);
+    answered.holder = current->holder;
+    return view_bench_reply_is(&answered, current->email, &reply);
 }
 
 static void t_a_bad_name_refusal_is_said_in_plain_words(ctest_t *test) {
@@ -56,7 +64,9 @@ static void t_a_full_refusal_states_the_capacity(ctest_t *test) {
 static void t_a_refusal_for_an_unknown_person_has_no_person_line(ctest_t *test) {
     CHECK(test, view_bench_seed_pair());
     CHECK(test, refused(PEOPLE_TOOL_REMOVE, PEOPLE_REJECT_REMOVED, 5, "Refused: person 5 is removed and cannot be changed.\n"));
-    CHECK(test, taken(PEOPLE_TOOL_UPDATE, 5, 0, "mira@example.com", "Refused: the email mira@example.com already belongs to person 0.\n"));
+    taken_case unknown = {PEOPLE_TOOL_UPDATE, 5, 0, "mira@example.com",
+                          "Refused: the email mira@example.com already belongs to person 0.\n"};
+    CHECK(test, taken(&unknown));
 }
 
 static void t_the_largest_person_id_is_refused_as_unknown(ctest_t *test) {
@@ -72,12 +82,14 @@ static void t_a_removed_person_is_refused_with_its_line(ctest_t *test) {
 
 static void t_a_taken_email_is_refused_and_names_the_holder(ctest_t *test) {
     CHECK(test, view_bench_seed_pair());
-    CHECK(test, taken(PEOPLE_TOOL_ADD, 0, 1, "ANA@example.com",
-                      "Refused: the email ANA@example.com already belongs to person 1.\n"
-                      "person 1: Ana Example; email ana@example.com; active\n"));
-    CHECK(test, taken(PEOPLE_TOOL_UPDATE, 2, 1, "ana@EXAMPLE.com",
-                      "Refused: the email ana@EXAMPLE.com already belongs to person 1.\n"
-                      "person 1: Ana Example; email ana@example.com; active\n"));
+    taken_case added = {PEOPLE_TOOL_ADD, 0, 1, "ANA@example.com",
+                        "Refused: the email ANA@example.com already belongs to person 1.\n"
+                        "person 1: Ana Example; email ana@example.com; active\n"};
+    taken_case updated = {PEOPLE_TOOL_UPDATE, 2, 1, "ana@EXAMPLE.com",
+                          "Refused: the email ana@EXAMPLE.com already belongs to person 1.\n"
+                          "person 1: Ana Example; email ana@example.com; active\n"};
+    CHECK(test, taken(&added));
+    CHECK(test, taken(&updated));
 }
 
 static void t_a_taken_email_of_the_longest_kind_is_named_whole(ctest_t *test) {
@@ -90,7 +102,8 @@ static void t_a_taken_email_of_the_longest_kind_is_named_whole(ctest_t *test) {
     CHECK_EQ_I64(test, view_bench_publish(), EVTEST_OK);
     (void)snprintf(expected, sizeof expected, "Refused: the email %s already belongs to person 1.\nperson 1: Ana Example; email %s; active\n",
                    email, email);
-    CHECK(test, taken(PEOPLE_TOOL_ADD, 0, 1, email, expected));
+    taken_case longest = {PEOPLE_TOOL_ADD, 0, 1, email, expected};
+    CHECK(test, taken(&longest));
 }
 
 CTEST_SUITE("people_view_refusal",

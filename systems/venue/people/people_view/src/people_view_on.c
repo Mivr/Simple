@@ -56,10 +56,6 @@ people_view_plan people_view_plan_for(const people_answered *event, uint32_t tai
     return (people_view_plan){.fill = people_view_fill_list};
 }
 
-static const venue_people_people *people_view_read_people(const ev_view *view) {
-    return ev_view_state(view, 0, sizeof(venue_people_people));
-}
-
 void people_view_on_people_answered(const ev_view *view, const ev_head *head, const people_answered *event, ev_out *out) {
     uint32_t tail_bytes = 0;
     const unsigned char *tail = ev_view_tail(view, &tail_bytes);
