@@ -318,3 +318,22 @@ at most one `http.closed` (then a late part is dropped and counted) and correct 
 the code: UNKNOWN only for a `last` part; close notices held while an input is held; a request that fails before
 a whole frame is closed silently, as today. The build farm did not start its fuzz run in 15 minutes; the run was
 done locally (200,000 inputs, 431 s, clean).
+
+## Notes from T556 (the endpoint table), for the host designer
+
+Merged as built on the one-selector design; the fold never reads the view. To decide and write into 3.4:
+- **A tool name can be taken by the wrong subsystem.** Whoever declares a tool name first owns it; the rightful
+  owner then gets `NAME_TAKEN` every time, and an action that names that tool sends calls to the wrong
+  subsystem. All subsystems are our own code and their tables are constants, so this is a mis-declaration, not an
+  attack; it must be impossible to ship: a start-up check of the root (or a wiring test of the application) that
+  the declared tables of all systems name every tool once, with a finding of its own.
+- A row whose address, kind or row number is out of range gets no verdict at all (the verdict's fields cannot hold
+  those values), so its declarer waits for its 60 seconds and declares again, for ever: say that this is the
+  wanted behaviour for a defect, or give such rows a verdict the fields can hold.
+- An endpoint can be replaced but never removed (an empty path is `MALFORMED`): say whether that is intended.
+- Choices: a row is retired by an empty key name and its strings are dropped; freed text bytes are zeroed;
+  `generation` and `ignored` saturate; `tool_count` includes retired slots; rule 5 compares the endpoint hash
+  including the order byte, so a row that changes only the order raises `generation` with no visible change;
+  when `own` and the plan's system number disagree the module uses `own` only.
+- A fully checked step costs about 2.5 ms because the state check digests the whole 552,120-byte state: that is
+  the cost of `check_states` on a large state, in tests only; say so where the budgets are.
