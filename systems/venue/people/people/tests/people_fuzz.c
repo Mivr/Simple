@@ -102,32 +102,54 @@ static uint32_t make_person(reader *input) {
     return choice == 5 ? count : raw;
 }
 
+static void clip(model_span *span, uint32_t limit) {
+    if (span->bytes > limit) span->bytes = limit;
+}
+
+static void clip_pair(model_span *first, model_span *second) {
+    clip(first, PEOPLE_TEXT_MAX);
+    clip(second, PEOPLE_TEXT_MAX - first->bytes);
+}
+
 static uint32_t join(const model_span *first, const model_span *second) {
     memcpy(sent, first->text, first->bytes);
     memcpy(sent + first->bytes, second->text, second->bytes);
     return first->bytes + second->bytes;
 }
 
-static void stored_added(uint32_t person, const model_span *name, const model_span *email) {
-    people_added added = {.person = person, .name_bytes = (uint16_t)name->bytes, .email_bytes = (uint16_t)email->bytes};
-    bench_payload payload = {PEOPLE_ADDED, &added, sizeof added, sent, join(name, email)};
+static model_span stored_name;
+static model_span stored_email;
+static model_span none;
+
+static void stored_added(uint32_t person) {
+    people_added added;
+    bench_payload payload;
+    clip_pair(&stored_name, &stored_email);
+    added = (people_added){.person = person, .name_bytes = (uint16_t)stored_name.bytes,
+                           .email_bytes = (uint16_t)stored_email.bytes};
+    payload = (bench_payload){PEOPLE_ADDED, &added, sizeof added, sent, join(&stored_name, &stored_email)};
     require(people_bench_fold_payload(&payload) == EVTEST_OK);
 }
 
-static void stored_text(uint8_t kind, uint32_t person, const model_span *name, const model_span *email) {
-    people_named named = {.person = person, .name_bytes = (uint16_t)name->bytes};
-    people_email_set set = {.person = person, .email_bytes = (uint16_t)email->bytes};
-    model_span none = {0};
-    bench_payload payload = {PEOPLE_NAMED, &named, sizeof named, sent, join(name, &none)};
-    if (kind == 2) payload = (bench_payload){PEOPLE_EMAIL_SET, &set, sizeof set, sent, join(&none, email)};
+static void stored_text(uint8_t kind, uint32_t person) {
+    people_named named;
+    people_email_set set;
+    bench_payload payload;
+    clip(&stored_name, PEOPLE_NAME_MAX);
+    clip(&stored_email, PEOPLE_EMAIL_MAX);
+    named = (people_named){.person = person, .name_bytes = (uint16_t)stored_name.bytes};
+    set = (people_email_set){.person = person, .email_bytes = (uint16_t)stored_email.bytes};
+    payload = (bench_payload){PEOPLE_NAMED, &named, sizeof named, sent, join(&stored_name, &none)};
+    if (kind == 2) payload = (bench_payload){PEOPLE_EMAIL_SET, &set, sizeof set, sent, join(&none, &stored_email)};
     require(people_bench_fold_payload(&payload) == EVTEST_OK);
 }
 
-static void stored_flag(uint8_t kind, uint32_t person, const model_span *name, const model_span *email) {
+static void stored_flag(uint8_t kind, uint32_t person) {
     people_removed removed = {.person = person};
-    people_rejected rejected = {.person = person, .holder = name->bytes, .request = (uint8_t)(1u + name->bytes % 4u),
-                                .reason = (uint8_t)(1u + email->bytes % 7u)};
-    people_seed_next seed = {.next = person, .done = (uint8_t)(name->bytes % 3u)};
+    people_rejected rejected = {.person = person, .holder = stored_name.bytes,
+                                .request = (uint8_t)(1u + stored_name.bytes % 4u),
+                                .reason = (uint8_t)(1u + stored_email.bytes % 7u)};
+    people_seed_next seed = {.next = person, .done = (uint8_t)(stored_name.bytes % 3u)};
     bench_payload payload = {PEOPLE_REMOVED, &removed, sizeof removed, NULL, 0};
     if (kind == 4) payload = (bench_payload){PEOPLE_REJECTED, &rejected, sizeof rejected, NULL, 0};
     if (kind == 5) payload = (bench_payload){PEOPLE_SEED_NEXT, &seed, sizeof seed, NULL, 0};
@@ -137,13 +159,11 @@ static void stored_flag(uint8_t kind, uint32_t person, const model_span *name, c
 static void stored_record(reader *input) {
     uint8_t kind = next_byte(input) % 6u;
     uint32_t person = make_person(input);
-    model_span name;
-    model_span email;
-    make_name(&name, input);
-    make_email(&email, input);
-    if (kind == 0) stored_added(person, &name, &email);
-    else if (kind <= 2) stored_text(kind, person, &name, &email);
-    else stored_flag(kind, person, &name, &email);
+    make_name(&stored_name, input);
+    make_email(&stored_email, input);
+    if (kind == 0) stored_added(person);
+    else if (kind <= 2) stored_text(kind, person);
+    else stored_flag(kind, person);
 }
 
 static void compare(void) {
@@ -179,7 +199,11 @@ static void run_request(uint8_t op, reader *input) {
     people_remove remove = {.call = current.call, .person = current.person};
     current.name_given = update.name_given != 0;
     current.email_given = update.email_given != 0;
-    if (op == 0) model_add(&current, &expected);
+    if (op == 0) {
+        current.name_given = 0;
+        current.email_given = 0;
+        model_add(&current, &expected);
+    }
     if (op == 0) deliver(PEOPLE_ADD, &add, sizeof add, join(&current.first, &current.second));
     if (op == 1) {
         model_update(&current, &expected);
@@ -211,7 +235,7 @@ static void run_fact(uint8_t op) {
         deliver(PEOPLE_ADDED, &added, sizeof added, join(&current.first, &current.second));
     } else if (op == 5) {
         model_email_set(&current, &expected);
-        deliver(PEOPLE_EMAIL_SET, &set, sizeof set, join(&(model_span){0}, &current.second));
+        deliver(PEOPLE_EMAIL_SET, &set, sizeof set, join(&none, &current.second));
     } else {
         if (removed.person != 0u) (void)model_push(&expected, PEOPLE_CALLER_GONE, &gone, sizeof gone);
         deliver(PEOPLE_REMOVED, &removed, sizeof removed, 0);
@@ -244,10 +268,12 @@ static void run_op(reader *input) {
         make_name(&current.first, input);
         make_email(&current.second, input);
     }
+    if (op == 5) clip(&current.second, PEOPLE_EMAIL_MAX);
+    if (op != 3) clip_pair(&current.first, &current.second);
     if (op == 3) {
-        model_span swap = current.first;
+        stored_name = current.first;
         current.first = current.second;
-        current.second = swap;
+        current.second = stored_name;
     }
     if (op <= 2) run_request(op, input);
     else if (op == 3) run_ask();
