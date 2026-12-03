@@ -7,6 +7,7 @@
 #include "lib/mod/clock/catalog/clock_catalog.h"
 #include "lib/mod/outcall/catalog/outcall_catalog.h"
 #include "lib/mod/outcall/outcall.h"
+#include "lib/mod/outcall/tests/outcall_codec.h"
 #include "lib/rt/evtest/evtest.h"
 
 enum {

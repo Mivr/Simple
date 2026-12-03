@@ -98,3 +98,45 @@ const ev_module outcall_codec_module = {
     .slots = codec_slots,
     .slot_count = sizeof codec_slots / sizeof codec_slots[0],
 };
+
+enum { REFUSER_SLOT_GO = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 0, REFUSER_SLOT_DONE, REFUSER_SLOT_REQUEST };
+
+static uint32_t refusing;
+
+void outcall_codec_refuse(uint32_t kinds) {
+    refusing = kinds;
+}
+
+static void refuse_if(uint32_t kind, ev_out *out) {
+    if ((refusing & kind) != 0u) (void)ev_reserve(out, REFUSER_SLOT_REQUEST, sizeof(outcall_request));
+}
+
+static void refuser_on_go(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
+    (void)view;
+    (void)head;
+    (void)payload;
+    refuse_if(OUTCALL_REFUSE_GO, out);
+}
+
+static void refuser_on_done(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
+    (void)view;
+    (void)head;
+    (void)payload;
+    refuse_if(OUTCALL_REFUSE_DONE, out);
+}
+
+static const ev_entry *const refuser_slots[] = {&outcall_go_entry, &outcall_done_entry, &outcall_request_entry};
+
+static const ev_handler refuser_handlers[] = {
+    {.kind = REFUSER_SLOT_GO, .least = sizeof(outcall_go), .entry = &outcall_go_entry, .handle = refuser_on_go},
+    {.kind = REFUSER_SLOT_DONE, .least = sizeof(outcall_done), .entry = &outcall_done_entry,
+     .handle = refuser_on_done},
+};
+
+const ev_module outcall_refuser_module = {
+    .name = "outcall.refuser",
+    .handlers = refuser_handlers,
+    .handler_count = sizeof refuser_handlers / sizeof refuser_handlers[0],
+    .slots = refuser_slots,
+    .slot_count = sizeof refuser_slots / sizeof refuser_slots[0],
+};
