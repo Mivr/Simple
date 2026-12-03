@@ -80,3 +80,15 @@ c_test(
     srcs = ["tests/wallet_id_test.c"],
     deps = [":wallet", "//lib/view/argcode:argcode"],
 )
+
+c_test(
+    name = "wallet_open_test",
+    srcs = ["tests/wallet_open_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "wallet_stored_test",
+    srcs = ["tests/wallet_stored_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
