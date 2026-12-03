@@ -1,0 +1,62 @@
+load("@gate//rules:c.bzl", "c_embed", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "catalog",
+    srcs = ["notify_catalog.c"],
+    headers = ["notify_catalog.h"],
+    exported_deps = [
+        "//lib/mod/call/catalog:catalog",
+        "//lib/rt/evdecl:evdecl",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_embed(name = "notify_lock", src = "notify.lock", symbol = "notify_lock", max_bytes = 65536)
+
+c_test(
+    name = "notify_lock_test",
+    srcs = ["tests/notify_lock_test.c"],
+    deps = [":catalog", ":notify_lock", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "notify_catalog_test",
+    srcs = ["tests/notify_catalog_test.c"],
+    deps = [":catalog", ":notify_lock", "//lib/mod/call/catalog:catalog", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "notify_rows_test",
+    srcs = ["tests/notify_rows_test.c"],
+    deps = [":catalog", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "notify_call_rows_test",
+    srcs = ["tests/notify_call_rows_test.c"],
+    deps = [":catalog", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "notify_payload_test",
+    srcs = ["tests/notify_payload_test.c"],
+    deps = [":catalog", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "notify_call_payload_test",
+    srcs = ["tests/notify_call_payload_test.c"],
+    deps = [":catalog", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "notify_raise_test",
+    srcs = ["tests/notify_raise_test.c"],
+    deps = [":catalog", "//lib/rt/evcat:evcat"],
+)
+
+c_fuzz(
+    name = "notify_values_fuzz",
+    srcs = ["tests/notify_values_fuzz.c"],
+    deps = [":catalog", "//lib/rt/evcat:evcat"],
+)

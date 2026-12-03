@@ -1,0 +1,42 @@
+lock 1 front.notify 2
+0 notify.raise 9d45380a9051b7869f950d7071da261de74b271a58cf1d47c3594e29979c635b
+range field kind 1537 4101
+range field title_bytes 1 32
+range field night 0 2147483647
+1 notify.opened 3ce54c0669c28e628dd17d288cc89130ca098e2f9bd50bf54df76c6d3359a3f6
+range field kind 1537 4101
+range field title_bytes 1 32
+range field night 0 2147483647
+2 notify.rejected 6ef53065c0e4ab6974848266da50b5b42fdb8a23def20cd4a2171114b5bbfb5b
+range field kind 0 4101
+range field request 1 3
+range field reason 1 9
+3 notify.done b66bbd39717a97d3140f2f77d1eca7516ad7ce2aa7241b310a3eb88bf26719e9
+range field id 1 2048
+range field person 1 4294967295
+range field note_bytes 0 160
+4 notify.mark_done 43fc9adb708eb095ab8563f808f92322b761f9df9b1e75e287392ddfb5f8afba
+range field call.ticket.tool 0 159
+range field call.ticket.caller 1 3
+range field call.address.system 1 16
+range field call.address.slot 1 5
+range field call.args_bytes 0 65472
+range field id 1 2048
+range field note_bytes 0 160
+5 notify.answered 2eb3ac74c3a7920e99459e0ccfa96f720641750520245c1e24afa042af7b58a0
+range field call.ticket.tool 0 159
+range field call.ticket.caller 1 3
+range field call.address.system 1 16
+range field call.address.slot 1 5
+range field call.args_bytes 0 65472
+range field id 0 2048
+range field from_day 0 2147483647
+range field to_day 0 2147483647
+range field offset 0 2048
+range field text_bytes 0 4096
+range field outcome 1 5
+range field reason 0 9
+range field show 0 3
+range field note_given 0 1
+6 notify.imported_call 543873b5352ff9f918dc32944721d46a1216b62b9da3dd31a3c6f0e612febaf3
+head 7 2feb54282dc37106e3bc63b76974ccb4a7bd21bd683165aaa43500aeae17e086
