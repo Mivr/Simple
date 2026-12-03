@@ -110,6 +110,12 @@ static void t_bad_list_inputs_give_nothing(ctest_t *test) {
     CHECK(test, refused(alerts_bench_list(), &bad, ids, IDS));
     bad = filter(NOTIFY_SHOW_ALL, WINTER_DAY, WINTER_DAY - 1);
     CHECK(test, refused(alerts_bench_list(), &bad, ids, IDS));
+}
+
+static void t_each_reserved_byte_of_a_filter_must_be_zero(ctest_t *test) {
+    alerts_filter good = filter(NOTIFY_SHOW_ALL, 0, INT32_MAX);
+    alerts_filter bad;
+    CHECK(test, open_five());
     for (uint32_t place = 0; place < sizeof good.reserved; place++) {
         bad = good;
         bad.reserved[place] = 1;
@@ -163,6 +169,7 @@ CTEST_SUITE("alerts_list",
             {"date_bounds_follow_local_midnight_in_winter_and_summer",
              t_date_bounds_follow_local_midnight_in_winter_and_summer},
             {"bad_list_inputs_give_nothing", t_bad_list_inputs_give_nothing},
+            {"each_reserved_byte_of_a_filter_must_be_zero", t_each_reserved_byte_of_a_filter_must_be_zero},
             {"record_selectors_refuse_bad_input", t_record_selectors_refuse_bad_input},
             {"a_title_of_32_bytes_has_no_zero", t_a_title_of_32_bytes_has_no_zero},
             {"note_selectors_refuse_bad_input", t_note_selectors_refuse_bad_input})

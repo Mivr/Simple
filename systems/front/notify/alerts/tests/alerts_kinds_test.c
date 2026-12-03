@@ -86,19 +86,20 @@ static void t_each_kind_value_is_its_subsystem_base_plus_a_number(ctest_t *test)
     CHECK(test, !alerts_kind_known(0x1000));
 }
 
+static bool raised_as_cased(uint32_t place) {
+    const alerts_record *record = alerts_get(alerts_bench_list(), place + 1u);
+    uint8_t subject[NOTIFY_SUBJECT_BYTES];
+    alerts_bench_subject(subject, place + 1u);
+    if (record == NULL || record->kind != kind_cases[place].kind || record->state != ALERTS_STATE_OPEN) return false;
+    if (record->raised_utc != BENCH_NOW_S || !is_text(alerts_title(record), kind_cases[place].title)) return false;
+    return alerts_raised(alerts_bench_list(), kind_cases[place].kind, subject);
+}
+
 static void t_each_kind_is_raised_with_its_fields_and_the_next_id(ctest_t *test) {
     CHECK(test, raise_all());
     CHECK_EQ_U64(test, alerts_count(alerts_bench_list()), KIND_CASES);
     CHECK_EQ_U64(test, alerts_open_count(alerts_bench_list()), KIND_CASES);
-    for (uint32_t place = 0; place < KIND_CASES; place++) {
-        const alerts_record *record = alerts_get(alerts_bench_list(), place + 1u);
-        uint8_t subject[NOTIFY_SUBJECT_BYTES];
-        alerts_bench_subject(subject, place + 1u);
-        CHECK(test, record != NULL && record->kind == kind_cases[place].kind);
-        CHECK(test, record != NULL && record->state == ALERTS_STATE_OPEN && record->raised_utc == BENCH_NOW_S);
-        CHECK(test, record != NULL && is_text(alerts_title(record), kind_cases[place].title));
-        CHECK(test, alerts_raised(alerts_bench_list(), kind_cases[place].kind, subject));
-    }
+    for (uint32_t place = 0; place < KIND_CASES; place++) CHECK(test, raised_as_cased(place));
 }
 
 static void t_a_repeated_kind_and_subject_is_answered_again_open_or_done(ctest_t *test) {

@@ -23,20 +23,29 @@ static bool model_known(uint16_t kind) {
     return false;
 }
 
+static uint32_t model_lead_length(uint8_t lead) {
+    if (lead < 0x80) return 1;
+    if (lead >= 0xC2 && lead <= 0xDF) return 2;
+    if (lead >= 0xE0 && lead <= 0xEF) return 3;
+    return (lead >= 0xF0 && lead <= 0xF4) ? 4u : 0u;
+}
+
+static bool model_point_ok(uint32_t length, uint32_t point) {
+    if (length == 3) return point >= 0x800u && (point < MODEL_SURROGATE_LOW || point > MODEL_SURROGATE_HIGH);
+    if (length == 4) return point >= 0x10000u && point <= 0x10FFFFu;
+    return true;
+}
+
 static uint32_t model_sequence(const unsigned char *bytes, uint32_t available) {
-    uint32_t length = bytes[0] < 0x80 ? 1u : (bytes[0] >= 0xC2 && bytes[0] <= 0xDF ? 2u : 0u);
+    uint32_t length = model_lead_length(bytes[0]);
     uint32_t point;
-    if (bytes[0] >= 0xE0 && bytes[0] <= 0xEF) length = 3;
-    if (bytes[0] >= 0xF0 && bytes[0] <= 0xF4) length = 4;
     if (length == 0 || length > available) return 0;
     point = length == 1 ? bytes[0] : (bytes[0] & (0xFFu >> (length + 1u)));
     for (uint32_t place = 1; place < length; place++) {
         if ((bytes[place] & 0xC0u) != 0x80u) return 0;
         point = (point << 6) | (bytes[place] & 0x3Fu);
     }
-    if (length == 3 && (point < 0x800u || (point >= MODEL_SURROGATE_LOW && point <= MODEL_SURROGATE_HIGH))) return 0;
-    if (length == 4 && (point < 0x10000u || point > 0x10FFFFu)) return 0;
-    return length;
+    return model_point_ok(length, point) ? length : 0u;
 }
 
 static bool model_title_ok(const unsigned char *title, uint32_t length) {
@@ -240,14 +249,19 @@ static bool model_same_text(core_str_t actual, const char *expected, uint32_t le
     return actual.len == length && (length == 0u || memcmp(actual.ptr, expected, length) == 0);
 }
 
+static bool model_same_fields(const model_entry *entry, const alerts_record *record) {
+    if (record->kind != entry->kind || record->state != entry->state) return false;
+    if (memcmp(record->subject, entry->subject, sizeof entry->subject) != 0) return false;
+    return record->night == entry->night && record->amount_cents == entry->amount;
+}
+
+static bool model_same_marks(const model_entry *entry, const alerts_record *record) {
+    return record->done_by == entry->done_by && record->raised_utc == entry->raised && record->done_utc == entry->done_at;
+}
+
 static bool model_same_entry(const model_entry *entry, const alerts_list *actual, uint32_t notification) {
     const alerts_record *record = alerts_get(actual, notification);
-    if (record == NULL || record->kind != entry->kind || record->state != entry->state) return false;
-    if (memcmp(record->subject, entry->subject, sizeof entry->subject) != 0) return false;
-    if (record->night != entry->night || record->amount_cents != entry->amount) return false;
-    if (record->done_by != entry->done_by || record->raised_utc != entry->raised || record->done_utc != entry->done_at) {
-        return false;
-    }
+    if (record == NULL || !model_same_fields(entry, record) || !model_same_marks(entry, record)) return false;
     if (!model_same_text(alerts_title(record), entry->title, entry->title_bytes)) return false;
     return model_same_text(alerts_note(actual, notification), entry->note, entry->note_bytes);
 }

@@ -167,9 +167,9 @@ static void run_raise(reader *input) {
     bool step = (next_byte(input) & 1u) != 0u;
     notify_raise raise = {.kind = spec.kind, .title_bytes = (uint16_t)strlen(spec.title), .night = spec.night,
                           .amount_cents = spec.amount};
-    model_raise_in in = {.raise = &raise, .title = spec.title, .title_bytes = raise.title_bytes};
+    model_raise_in given = {.raise = &raise, .title = spec.title, .title_bytes = raise.title_bytes};
     alerts_bench_subject(raise.subject, spec.number);
-    model_raise(&model, &in, &expected);
+    model_raise(&model, &given, &expected);
     require(alerts_bench_raise(&spec, step) == EVTEST_OK);
     compare();
     finish_step(step, alerts_bench_now_us());
@@ -182,8 +182,8 @@ static void run_mark(reader *input) {
     uint32_t note_bytes = spec.note == NULL ? 0u : (uint32_t)strlen(spec.note);
     notify_mark_done mark = {.call = alerts_bench_call(spec.person), .notification = spec.notification,
                              .note_bytes = (uint16_t)note_bytes};
-    model_mark_in in = {.mark = &mark, .note = spec.note, .note_bytes = note_bytes};
-    model_mark(&model, &in, &expected);
+    model_mark_in given = {.mark = &mark, .note = spec.note, .note_bytes = note_bytes};
+    model_mark(&model, &given, &expected);
     require(alerts_bench_mark(&spec, step) == EVTEST_OK);
     compare();
     finish_step(step, alerts_bench_later_us());

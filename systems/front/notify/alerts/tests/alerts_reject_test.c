@@ -67,12 +67,17 @@ static void t_the_title_rules_of_a_raise(ctest_t *test) {
     CHECK(test, untitled(""));
     CHECK(test, titled("abcdefghijklmnopqrstuvwxyz012345"));
     CHECK(test, too_long("abcdefghijklmnopqrstuvwxyz0123456"));
+    CHECK(test, titled("Фактура 31"));
+}
+
+static void t_a_title_with_a_control_or_a_malformed_byte_is_rejected(ctest_t *test) {
+    CHECK(test, alerts_bench_open());
     CHECK(test, untitled("Bad \xD0 byte"));
     CHECK(test, untitled("Tab\there"));
     CHECK(test, untitled("Line\nbreak"));
     CHECK(test, untitled("Del\x7Fhere"));
     CHECK(test, untitled("Over\xC0\x80long"));
-    CHECK(test, titled("Фактура 31"));
+    CHECK(test, untitled("Surrogate \xED\xA0\x80"));
 }
 
 static void t_an_unknown_kind_inside_the_range_is_rejected_with_its_kind(ctest_t *test) {
@@ -150,6 +155,8 @@ CTEST_SUITE("alerts_reject",
             {"a_raise_is_rejected_for_each_field_rule", t_a_raise_is_rejected_for_each_field_rule},
             {"a_raise_outside_the_catalog_range_is_not_answered", t_a_raise_outside_the_catalog_range_is_not_answered},
             {"the_title_rules_of_a_raise", t_the_title_rules_of_a_raise},
+            {"a_title_with_a_control_or_a_malformed_byte_is_rejected",
+             t_a_title_with_a_control_or_a_malformed_byte_is_rejected},
             {"an_unknown_kind_inside_the_range_is_rejected_with_its_kind",
              t_an_unknown_kind_inside_the_range_is_rejected_with_its_kind},
             {"a_rejected_raise_changes_nothing_when_folded", t_a_rejected_raise_changes_nothing_when_folded},

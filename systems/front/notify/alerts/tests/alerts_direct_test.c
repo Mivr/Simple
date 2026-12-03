@@ -103,20 +103,32 @@ static void t_a_note_over_160_bytes_is_refused_bad_field_by_the_handler(ctest_t 
     CHECK(test, refused_bad_field());
 }
 
+typedef struct {
+    size_t offset;
+    size_t bytes;
+    uint64_t value;
+} broken_field;
+
+static const broken_field broken_fields[] = {
+    {offsetof(call_request, ticket.tool), 2, CALL_TOOL_MAX + 1u},
+    {offsetof(call_request, ticket.caller), 1, 0},
+    {offsetof(call_request, ticket.caller), 1, CALL_CALLER_LOGGED + 1u},
+    {offsetof(call_request, ticket.reserved), 1, 1},
+    {offsetof(call_request, address.slot), 2, 0},
+    {offsetof(call_request, address.slot), 2, CALL_SLOT_MAX + 1u},
+    {offsetof(call_request, address.system), 2, 0},
+    {offsetof(call_request, address.system), 2, CALL_SYSTEM_MAX + 1u},
+    {offsetof(call_request, args_bytes), 4, CALL_ARGS_MAX + 1u},
+};
+
 static void t_a_mark_done_with_a_call_outside_its_ranges_is_dropped(ctest_t *test) {
-    notify_mark_done mark = mark_with(0);
+    notify_mark_done mark;
     alerts_direct_call call;
     CHECK(test, alerts_bench_open() && alerts_bench_fill(1));
-    for (uint32_t variant = 0; variant < 8; variant++) {
+    for (uint32_t variant = 0; variant < sizeof broken_fields / sizeof broken_fields[0]; variant++) {
         mark = mark_with(0);
-        if (variant == 0) mark.call.ticket.tool = CALL_TOOL_MAX + 1;
-        if (variant == 1) mark.call.ticket.caller = 0;
-        if (variant == 2) mark.call.ticket.caller = CALL_CALLER_LOGGED + 1;
-        if (variant == 3) mark.call.ticket.reserved = 1;
-        if (variant == 4) mark.call.address.slot = 0;
-        if (variant == 5) mark.call.address.system = CALL_SYSTEM_MAX + 1;
-        if (variant == 6) mark.call.args_bytes = CALL_ARGS_MAX + 1u;
-        if (variant == 7) mark.call.address.slot = CALL_SLOT_MAX + 1;
+        memcpy((unsigned char *)&mark + broken_fields[variant].offset, &broken_fields[variant].value,
+               broken_fields[variant].bytes);
         call = mark_call(&mark, 0);
         alerts_direct_run(&call, &sink);
         CHECK_EQ_U64(test, sink.reserves, 0);

@@ -188,43 +188,50 @@ uint32_t alerts_bench_count(void) {
     return evtest_output_count(&kit.bench);
 }
 
-static bool matches(uint32_t index, uint16_t kind, const void *fixed, uint32_t fixed_bytes, const char *tail) {
-    uint32_t tail_bytes = tail == NULL ? 0u : (uint32_t)strlen(tail);
-    evtest_expect want = {.kind = kind, .len = fixed_bytes + tail_bytes, .payload = expected};
-    if (fixed_bytes + tail_bytes > sizeof expected) return false;
+typedef struct {
+    uint16_t kind;
+    const void *fixed;
+    uint32_t fixed_bytes;
+    const char *tail;
+} expectation;
+
+static bool matches(uint32_t index, const expectation *wanted) {
+    uint32_t tail_bytes = wanted->tail == NULL ? 0u : (uint32_t)strlen(wanted->tail);
+    evtest_expect want = {.kind = wanted->kind, .len = wanted->fixed_bytes + tail_bytes, .payload = expected};
+    if (wanted->fixed_bytes + tail_bytes > sizeof expected) return false;
     memset(expected, 0, sizeof expected);
-    memcpy(expected, fixed, fixed_bytes);
-    if (tail_bytes > 0u) memcpy(expected + fixed_bytes, tail, tail_bytes);
+    memcpy(expected, wanted->fixed, wanted->fixed_bytes);
+    if (tail_bytes > 0u) memcpy(expected + wanted->fixed_bytes, wanted->tail, tail_bytes);
     return evtest_output_is(&kit.bench, index, &want);
 }
 
 bool alerts_bench_opened(uint32_t index, const bench_raise *spec) {
     notify_opened opened = opened_of(spec);
-    return matches(index, NOTIFY_OPENED, &opened, sizeof opened, spec->title);
+    return matches(index, &(expectation){NOTIFY_OPENED, &opened, sizeof opened, spec->title});
 }
 
 bool alerts_bench_rejected(uint32_t index, const bench_raise *spec, uint8_t reason) {
     notify_rejected rejected = {.kind = spec->kind, .reason = reason};
     alerts_bench_subject(rejected.subject, spec->number);
-    return matches(index, NOTIFY_REJECTED, &rejected, sizeof rejected, NULL);
+    return matches(index, &(expectation){NOTIFY_REJECTED, &rejected, sizeof rejected, NULL});
 }
 
 bool alerts_bench_refused(uint32_t index, uint32_t notification, uint8_t reason) {
     notify_refused refused = {.notification = notification, .request = NOTIFY_REQUEST_MARK_DONE, .reason = reason};
-    return matches(index, NOTIFY_REFUSED, &refused, sizeof refused, NULL);
+    return matches(index, &(expectation){NOTIFY_REFUSED, &refused, sizeof refused, NULL});
 }
 
 bool alerts_bench_done(uint32_t index, const bench_mark *mark) {
     notify_done done = {.notification = mark->notification, .person = mark->person,
                         .note_bytes = mark->note == NULL ? 0u : (uint16_t)strlen(mark->note)};
-    return matches(index, NOTIFY_DONE, &done, sizeof done, mark->note);
+    return matches(index, &(expectation){NOTIFY_DONE, &done, sizeof done, mark->note});
 }
 
 bool alerts_bench_answered(uint32_t index, const bench_answer *answer) {
     notify_answered answered = {.call = alerts_bench_call(answer->person), .notification = answer->notification,
                                 .outcome = answer->outcome, .reason = answer->reason,
                                 .note_given = answer->note_given};
-    return matches(index, NOTIFY_ANSWERED, &answered, sizeof answered, NULL);
+    return matches(index, &(expectation){NOTIFY_ANSWERED, &answered, sizeof answered, NULL});
 }
 
 bench_answer alerts_bench_answer(uint32_t notification, uint8_t outcome, uint8_t reason) {
