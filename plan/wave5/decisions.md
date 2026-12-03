@@ -694,3 +694,38 @@ tool systems is checked by the application's wiring test (T564), not the root.
   check's texts: `tool <name> is declared twice`, `tool <name> does not run from exactly one action`. The root's
   wiring rules are internal to `lib/drv/root`, so the binding test replays them (it can drift; T565 is the real
   check). Open: whether a large HTTPS answer stored as a blob reaches Front (AU1); T561b and T565 test it.
+
+## Notes from T602b
+
+- T602b (5949a89): `venue_people` (selector `venue.people`, type `venue_people_people`, state `venue_people_state`;
+  the person number field is `number`). A `people.added` on an existing number replaces name and email (the old fold
+  kept the email); unreachable from today's app, which adds at `n_people + 1` only, so accepted; **T606b** converts an
+  old `ADDED` and its `EMAIL_SET` so the result is the same. A malformed stored fact counts in `n_rejected` and changes
+  nothing else. Exports `venue_people_holder(state, email, except)` for T603a's update rule. Six guard mutations; the
+  tail-length guard is reached only by directed tests (the layout check guarantees it for stored input).
+
+## Notes from T561b
+
+- T561b (d9b32f4): hostsim's key-fetch tests (a fetch after every start, `NO_KEYS` until one succeeds, the storm,
+  back-off, a 65,450-byte JWKS answered from a blob, a fixture token signing a caller in) and the J1 test. It found
+  that a blob-stored answer stops a Front without an `io.blob_stored` input: AU1 withdrawn by AV1, fixed by T560c.
+  The storm burst is 16 calls (the simulator's client limit), not 100; the hourly fetch is due 3,600 s after the
+  successful fetch ends; start times are counted in Front's tick seconds. Not run: J1 with a people list.
+
+## Notes from T602a
+
+- T602a (c584299): `venue_calendar`, one selector `venue.calendar` (95,312 bytes, the old slice's size), nine fold
+  rows. The old `wrong_version` and NULL-argument cases of `cal_fold` have no counterpart (the new head has no
+  version). A stored text or tail over its range counts in `n_rejected`; `event_at` and `series_at` past the array
+  return NULL. `CLUB_UTC_OFFSET_S` becomes `VENUE_CALENDAR_UTC_OFFSET_S` (7,200; new code may not depend on
+  `systems/club`). Five-argument selectors take a `venue_calendar_span` or `venue_calendar_filter`. Nine guard
+  mutations each fail a directed test and the fuzz (147 s).
+
+## Notes from T603c
+
+- T603c (ca353f3): `people_view`. A stored answer that makes no sense (a text length unlike the tail, a tool above 3,
+  an outcome the tool cannot give, an add with `UNCHANGED` or person 0, reason 0 with an empty tail) gets the old
+  tool's "not available" (list) or "not recorded" text with `is_error`; a refusal with reason 0 prints its tail as the
+  internal-failure text; a stored count above 128 is clamped; no "more" line (the longest list is about 20 KB, as in
+  the old tool). The read of `venue.people` is in the glue file (the border check refuses `ev_view_state` in module
+  code). Parity against the old runner is T608a's.
