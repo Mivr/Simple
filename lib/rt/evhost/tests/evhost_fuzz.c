@@ -38,7 +38,6 @@ typedef struct {
     uint32_t cursor;
     uint32_t runs;
     uint32_t reopens;
-    uint32_t reopens;
 } fuzz_ledger;
 
 typedef struct {
