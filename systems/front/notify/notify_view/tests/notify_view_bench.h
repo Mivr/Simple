@@ -42,6 +42,7 @@ typedef struct {
     uint32_t reserves;
     uint32_t commits;
     uint32_t reads;
+    bool refuse;
 } view_bench_run;
 
 bool view_bench_open(void);

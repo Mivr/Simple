@@ -183,7 +183,7 @@ notify_answered view_bench_refusal(uint8_t reason, uint32_t notification) {
 static unsigned char *run_reserve(ev_out *out, uint16_t kind, uint32_t len) {
     view_bench_run *run = out->host;
     run->reserves++;
-    if (len > sizeof run->bytes) return NULL;
+    if (run->refuse || len > sizeof run->bytes) return NULL;
     run->reserved_kind = kind;
     run->reserved_bytes = len;
     return run->bytes;
