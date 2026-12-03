@@ -37,6 +37,7 @@ static bool answer_tool(void *context, const json_value_t *args, core_buf_t *tex
     const oracle_said *given = context;
     (void)args;
     *is_error = given->is_error;
+    if (given->text == NULL) return false;
     core_buf_put_str(text, core_str_from_cstr(given->text));
     return !core_buf_overflow(text);
 }

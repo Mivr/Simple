@@ -113,3 +113,16 @@ int64_t kit_total(uint32_t counter) {
     if (totals == NULL || counter == 0 || counter > COUNTS_COUNTERS) return INT64_MIN;
     return totals->total[counter - 1u];
 }
+
+bool kit_answered(uint32_t client, const char *body, const char *text, bool is_error) {
+    core_str_t want = kit_oracle(body, text, is_error);
+    core_str_t got = hostsim_body_of(&kit_sim, client);
+    if (want.len == 0 || kit_status_of(client) != kit_oracle_status()) return false;
+    return core_str_eq(want, got) && kit_answers_in(client) == 1;
+}
+
+bool kit_tool_answered(uint32_t client, const char *action, const char *arguments, const char *text) {
+    const char *body = kit_tool_body(action, arguments);
+    bool is_error = core_str_find(core_str_from_cstr(text), core_str_from_cstr("Counter ")) != 0;
+    return kit_answered(client, body, text, is_error);
+}

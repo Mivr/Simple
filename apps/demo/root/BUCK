@@ -40,4 +40,42 @@ c_library(
     ],
 )
 
-c_test(name = "smoke_test", srcs = ["tests/smoke_test.c"], deps = [":kit"])
+c_library(
+    name = "variant",
+    srcs = [
+        "tests/variant_front.c",
+        "tests/variant_tally.c",
+    ],
+    headers = ["tests/variant.h"],
+    deps = [
+        ":root",
+        "//apps/demo/app:app",
+        "//lib/base/core:core",
+        "//lib/fmt/httproute:httproute",
+        "//lib/mod/call/catalog:catalog",
+        "//lib/mod/declare:declare",
+        "//systems/demo_front/system:system",
+        "//systems/demo_kiosk/system:system",
+        "//systems/demo_tally/counts/catalog:catalog",
+        "//systems/demo_tally/counts/counts_ask:counts_ask",
+        "//systems/demo_tally/system:system",
+    ],
+    exported_deps = ["//lib/drv/root:root"],
+)
+
+_DEPS = [
+    ":kit",
+    "//systems/demo_front/mcp/catalog:catalog",
+    "//systems/demo_tally/counts/catalog:catalog",
+    "//systems/demo_tally/foreign:foreign",
+]
+
+c_test(name = "smoke_test", srcs = ["tests/smoke_test.c"], deps = _DEPS + [":variant"])
+
+c_test(name = "served_test", srcs = ["tests/served_test.c"], deps = _DEPS)
+
+c_test(name = "call_test", srcs = ["tests/call_test.c"], deps = _DEPS)
+
+c_test(name = "table_test", srcs = ["tests/table_test.c"], deps = _DEPS)
+
+c_test(name = "variant_test", srcs = ["tests/variant_test.c"], deps = _DEPS + [":variant"])

@@ -42,6 +42,8 @@ uint32_t kit_post(uint64_t at_ms, const char *path, const char *token_name, cons
 uint32_t kit_call(uint64_t at_ms, const char *body);
 uint32_t kit_tool(uint64_t at_ms, const char *action, const char *arguments);
 const char *kit_tool_body(const char *action, const char *arguments);
+bool kit_answered(uint32_t client, const char *body, const char *text, bool is_error);
+bool kit_tool_answered(uint32_t client, const char *action, const char *arguments, const char *text);
 bool kit_answer_has(uint32_t client, const char *text);
 uint32_t kit_answers_in(uint32_t client);
 uint16_t kit_status_of(uint32_t client);
