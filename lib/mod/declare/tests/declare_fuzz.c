@@ -57,7 +57,9 @@ static uint32_t model(bool starting, uint32_t missed) {
     const call_address own = lite_progress()->own;
     uint32_t found = 0;
     if (own.system < 1u || own.system > 16u || own.slot < 1u || own.slot > 5u) return 0;
-    for (uint8_t kind = DECLARE_TOOL; kind <= DECLARE_ENDPOINT; kind++) {
+    const uint8_t order[] = {DECLARE_ENDPOINT, DECLARE_SERVER, DECLARE_TOOL, DECLARE_FAMILY, DECLARE_ACTION};
+    for (uint32_t nth = 0; nth < sizeof order; nth++) {
+        uint8_t kind = order[nth];
         uint32_t count = table_rows(bench_table(lite_set()), kind);
         for (uint32_t row = 0; row < count && found < DECLARE_SEND_MAX; row++) {
             if (!model_sends(kind, (uint16_t)row, starting, missed)) continue;
