@@ -1608,3 +1608,14 @@ The lead's reading:
   the fuzz model checks `holder` on every answer; dropping the line fails two directed tests and the fuzz. Changed
   expectation: `put_position_adds_at_the_lowest_free_id` now expects `holder` 1. The fuzz took 16 m 38 s on a
   loaded farm (8 m 49 s locally at T612a).
+
+## Notes from T644c
+
+- T644c (dbc9a00): Money's `pos_ask`, 7 result files, 55 tests; fuzz about 12 s; eight guard mutations each fail a
+  directed test and the fuzz.
+- A tool number from `POS_TOOLS` to `CALL_TOOL_MAX` and non-object arguments answer broken on `answered_products`
+  ("the catalog is not available"). `get_product_change` keeps `offset` when `product_id` is given.
+  `remove_category` decides in the ask: only a local category whose add failed becomes a discard request; every
+  other answers "not removable" with the old reasons (gone, waiting for its add, empty, holding), so an empty listed
+  category is never sent as a change (as the old tool). The old schema, description, bind and buffer cases belong
+  to the catalog golden rows and the view (T644d).
