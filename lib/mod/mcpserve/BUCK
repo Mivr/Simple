@@ -24,3 +24,53 @@ c_library(
     ],
     visibility = ["PUBLIC"],
 )
+
+c_library(
+    name = "bench",
+    srcs = ["tests/mcpserve_bench.c", "tests/mcpserve_menu.c"],
+    headers = ["tests/mcpserve_bench.h", "tests/mcpserve_menu.h"],
+    deps = [
+        "//lib/fmt/httpsrv:httpsrv",
+        "//lib/fmt/jdom:jdom",
+        "//lib/view/caller:caller",
+    ],
+    exported_deps = [
+        ":mcpserve",
+        "//lib/base/core:core",
+        "//lib/fmt/mcp:mcp",
+        "//lib/mod/call/catalog:catalog",
+        "//lib/mod/caller/catalog:catalog",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/declare/catalog:catalog",
+        "//lib/mod/endpoints/catalog:catalog",
+        "//lib/mod/http/catalog:catalog",
+        "//lib/mod/mcpserve/catalog:catalog",
+        "//lib/rt/evtest:evtest",
+    ],
+)
+
+c_test(name = "mcpserve_answer_test", srcs = ["tests/mcpserve_answer_test.c"], deps = [":bench", "//lib/rt/evtest:evtest"])
+
+c_test(name = "mcpserve_call_test", srcs = ["tests/mcpserve_call_test.c"], deps = [":bench", "//lib/rt/evtest:evtest"])
+
+c_test(
+    name = "mcpserve_park_test",
+    srcs = ["tests/mcpserve_park_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest", "//lib/view/caller:caller"],
+)
+
+c_test(name = "mcpserve_clock_test", srcs = ["tests/mcpserve_clock_test.c"], deps = [":bench", "//lib/rt/evtest:evtest"])
+
+c_test(name = "mcpserve_refused_test", srcs = ["tests/mcpserve_refused_test.c"], deps = [":bench", "//lib/rt/evtest:evtest"])
+
+c_test(
+    name = "mcpserve_table_test",
+    srcs = ["tests/mcpserve_table_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest", "//lib/view/caller:caller"],
+)
+
+c_test(name = "mcpserve_parts_test", srcs = ["tests/mcpserve_parts_test.c"], deps = [":bench", "//lib/rt/evtest:evtest"])
+
+c_test(name = "mcpserve_stored_test", srcs = ["tests/mcpserve_stored_test.c"], deps = [":bench", "//lib/rt/evtest:evtest"])
+
+c_fuzz(name = "mcpserve_fuzz", srcs = ["tests/mcpserve_fuzz.c"], deps = [":bench", "//lib/rt/evtest:evtest"])
