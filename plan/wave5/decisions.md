@@ -443,3 +443,11 @@ Merged as built (ruling AK1). Compared with today's bytes over 8,904 cases per m
 stated caps (413 past 61,440 body bytes, 431 past 3,328 header bytes), the only things a stranger learns that
 today's server does not tell. Fuzz 200,000 runs in 66 s locally after the slow kit path was taken by one input in
 sixteen (chosen by a hash of the input); the build farm never finished a fuzz run.
+
+## Notes from T544b (the token check reads the key age)
+
+Merged as built (b3c05cd). Keys are trusted only when the store holds 1 to 4 keys, `age_known` is 1 and `age_s` is
+below 86,400; `fetched_utc` is no longer read. Compared with today's check over 118 cases in both modes: the only
+differences are U4's and AG4's (age exactly 86,400 is refused). Changed on purpose: a fetch time of 0 or below
+with a known age is now trusted (AF1). In the closed test, any change of `age_known` must refuse, and a change of
+`age_s` passes exactly when the new age stays below 86,400.
