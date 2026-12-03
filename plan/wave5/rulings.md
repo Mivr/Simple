@@ -838,3 +838,21 @@ edits it, at merge, with the lines a design gives.
 
 **AI4. Parity compares state, not only answers:** a case passes when the replies are byte-identical AND the state
 each side folded is equal on every selector the port maps, after every case.
+
+## AJ. The second review of the port design (`review-port-6.md`)
+
+**AJ1. Phase 3 rounds 1 to 6 may start** on revision 6. The minors go into the briefs: T600b's paths include
+`tools/parity/golden/`; T600e's key fixture also signs the odd tokens the identity cases need (an email that is
+not an address, a token from a second key, the edge cases of `caller.c`), since its private key is discarded when
+the task ends; `host.md` 5.3's path `people/view` reads `people_view`.
+
+**AJ2. Phase 4 merges Front's table, the system declaration and its table rows as one batch** (T616b with T619a,
+T650b with T650d, T676b with T676d): the lead merges the three branches together and verifies once, so the wiring
+test never sees one without the others. No route is bound before it exists.
+
+**AJ3. T606b's differential test `vendored_layouts_equal_old_headers` is deleted with the old modules it compares**
+(T698b), as `lib/fmt/keyset`'s differential test is.
+
+**AJ4.** D50's naming rule also covers names that meet across a module and a catalog entry word (`resv` and
+`resv_change`, `d1.parse_next` beside `d1_parse`): the port designer adds them at the next pass; T600f's check
+finds them.
