@@ -150,12 +150,18 @@ static void preset_extremes(scene_state *scene) {
     }
 }
 
-static void prepare(const uint8_t *data, scene_state *scene) {
+static bool kit_chosen(const uint8_t *data, size_t size) {
+    uint32_t hash = 2166136261u;
+    for (size_t index = 0; index < size; index++) hash = (hash ^ data[index]) * 16777619u;
+    return (hash >> 28) == 0xFu;
+}
+
+static void prepare(const uint8_t *data, size_t size, scene_state *scene) {
     typedef void (*folder)(scene_state *scene);
     static const folder folders[] = {fold_opened, fold_opened, fold_commented, fold_status, fold_edited, fold_rejected};
     uint8_t stored = (uint8_t)(data[16] % (STORED_MAX + 1u));
     memcpy(&scene->random, data + 24, sizeof scene->random);
-    scene->through_kit = (data[0] & 0x70u) == 0u;
+    scene->through_kit = kit_chosen(data, size);
     memset(&local, 0, sizeof local);
     if (scene->through_kit) require(ask_bench_reset());
     if ((data[17] & 7u) == 0u) preset_extremes(scene);
@@ -240,7 +246,7 @@ static void run_raw(const uint8_t *data, size_t size, const scene_state *scene) 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     scene_state scene;
     if (size < HEADER_BYTES) return 0;
-    prepare(data, &scene);
+    prepare(data, size, &scene);
     if ((data[0] & 1u) != 0u) run_structured(data, &scene);
     else run_raw(data, size, &scene);
     return 0;

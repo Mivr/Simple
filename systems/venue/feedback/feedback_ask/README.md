@@ -105,7 +105,7 @@ a size or in other arithmetic.
 | `tests/feedback_ask_create_test.c`, `_list_test.c`, `_get_test.c`, `_write_test.c`, `_status_test.c` | the argument parts of the old create, list, get, write and status cases, by name |
 | `tests/feedback_ask_call_test.c` | broken and dropped calls, the call prefix, one record per call |
 | `tests/feedback_ask_view_test.c` | end to end through `feedback.view` (with `feedback.requests` and a stand-in `venue.people`): the NOBODY refusal, an argument error without its newline and a new request (its answer's `missing` 0) read as the old replies |
-| `tests/feedback_ask_model*.c`, `.h`, `tests/feedback_ask_fuzz.c` | the fuzz target: up to 12 stored `feedback` facts with extreme fields (ids, authors, kinds, statuses, times) folded first, a book preset with stored counts past the arrays in one input of eight, then one call: structured arguments compared byte for byte with a model in standard C, or an arbitrary fixed part and tail; one input in eight through the kit (its book compared with the directly folded one), the rest straight to the handler |
+| `tests/feedback_ask_model*.c`, `.h`, `tests/feedback_ask_fuzz.c` | the fuzz target: up to 12 stored `feedback` facts with extreme fields (ids, authors, kinds, statuses, times) folded first, a book preset with stored counts past the arrays in one input of eight, then one call: structured arguments compared byte for byte with a model in standard C, or an arbitrary fixed part and tail; one input in sixteen (by a hash of the whole input, so a mutant of a kit input is not a kit input more often than any other) through the kit (its book compared with the directly folded one), the rest straight to the handler |
 
 ## Old cases (D24, BB1)
 
