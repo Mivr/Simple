@@ -963,3 +963,12 @@ signing a caller in) and the J1 test (two systems with a tool subsystem in slot 
 the keys fixture is `tools/parity/keys`; hostsim steps the root through its own start, turn and serve functions (a
 stepped run writes a byte-identical event file to `root_run`, pinned); the scripted transport matches host and path;
 quiet is 2,000 ms of simulated time with no driver work, held input or open client.
+
+## AS. Found by the implementer of T605d (Front's declare table)
+
+**AS1. The club's server row carries `service_email` `invoice-reader@service.invalid`**, today's reserved reader
+address (`systems/club/root/app/src/access.c` `k_reader_email`; not a real address). Today's app refuses a person's
+sign-in with that email in every phase ("Refused: this sign-in email is reserved for a service."), so the port does
+too from phase 3 on; T605d left it NULL as the demo does. T605e sets it in `front_table`'s server row and adds
+`the_server_row_reserves_the_reader_email`; T608a's people cases include one sign-in with that address. `service_name`
+stays NULL until the port design names one.
