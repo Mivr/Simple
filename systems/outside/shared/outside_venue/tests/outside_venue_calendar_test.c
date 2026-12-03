@@ -16,8 +16,8 @@ static unsigned number_of(const outside_venue_event *entry) {
     return ((unsigned)entry->core.event_id[14] << 8) | entry->core.event_id[15];
 }
 
-static size_t between(int64_t from, int64_t to, size_t cap) {
-    outside_venue_span span = {.from_utc = from, .to_utc = to};
+static size_t between(int64_t from_utc, int64_t to_utc, size_t cap) {
+    outside_venue_span span = {.from_utc = from_utc, .to_utc = to_utc};
     return outside_venue_events_between(outside_venue_bench_state(), &span, found, cap);
 }
 

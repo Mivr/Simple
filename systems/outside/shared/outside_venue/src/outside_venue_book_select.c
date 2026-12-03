@@ -72,16 +72,16 @@ static uint32_t failed_marks(const outside_venue_reservations *book) {
     return count;
 }
 
-void outside_venue_counts(const outside_venue_venue *state, outside_venue_tally *out) {
-    if (out == NULL) return;
-    memset(out, 0, sizeof *out);
+void outside_venue_counts(const outside_venue_venue *state, outside_venue_tally *result) {
+    if (result == NULL) return;
+    memset(result, 0, sizeof *result);
     if (state == NULL) return;
-    out->records = state->reservations.n_records;
+    result->records = state->reservations.n_records;
     for (uint32_t index = 0; index < OUTSIDE_VENUE_ENTRIES_CAP; index++) {
-        if (state->reservations.entries[index].state == OUTSIDE_VENUE_ENTRY_WAITING) out->waiting++;
+        if (state->reservations.entries[index].state == OUTSIDE_VENUE_ENTRY_WAITING) result->waiting++;
     }
-    out->failed = failed_marks(&state->reservations);
-    out->bookings_waiting = outside_venue_bookings_waiting(&state->reservations);
+    result->failed = failed_marks(&state->reservations);
+    result->bookings_waiting = outside_venue_bookings_waiting(&state->reservations);
 }
 
 static const uint8_t *next_id_after(const outside_venue_reservations *book, const uint8_t *after) {

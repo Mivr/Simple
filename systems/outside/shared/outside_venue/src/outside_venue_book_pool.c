@@ -68,9 +68,9 @@ static void plan_texts(outside_venue_reservations *book, uint8_t declared, const
                        pool_plan *plan) {
     for (uint8_t field = RESERVATIONS_FIELD_NAME; field <= RESERVATIONS_FIELD_REASON; field++) {
         uint32_t length = (uint32_t)outside_venue_texts_field(texts, field).len;
-        bool on = (declared & outside_venue_text_bit(field)) != 0;
+        bool declared_here = (declared & outside_venue_text_bit(field)) != 0;
         if (length == 0) continue;
-        if (!on || !plan_fits(plan, field, length)) {
+        if (!declared_here || !plan_fits(plan, field, length)) {
             outside_venue_count_up(&book->n_refused);
             continue;
         }

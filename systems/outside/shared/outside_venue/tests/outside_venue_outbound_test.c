@@ -46,37 +46,37 @@ static void t_outbound_change_as_resv_outbound(ctest_t *test) {
 static void t_the_queue_yields_the_oldest_ready_change_first(ctest_t *test) {
     outside_venue_bench_texts reason = {{NULL, NULL, NULL, NULL, "Guest called"}};
     CHECK(test, outside_venue_bench_open());
-    CHECK(test, ask(1, 1, RESERVATIONS_KIND_UPDATE, NULL));
-    CHECK(test, ask(1, 2, RESERVATIONS_KIND_UPDATE, NULL));
-    CHECK(test, ask(2, 3, RESERVATIONS_KIND_CANCEL, &reason));
+    CHECK_EQ_U64(test, ask(1, 1, RESERVATIONS_KIND_UPDATE, NULL), 1);
+    CHECK_EQ_U64(test, ask(1, 2, RESERVATIONS_KIND_UPDATE, NULL), 1);
+    CHECK_EQ_U64(test, ask(2, 3, RESERVATIONS_KIND_CANCEL, &reason), 1);
     CHECK(test, outside_venue_next_outbound(state(), &out));
     CHECK_EQ_U64(test, out.request.change, 1);
     CHECK(test, !outside_venue_outbound_of(state(), 2, &out));
-    CHECK(test, outside_venue_bench_outcome(OUTSIDE_FOREIGN_RESERVATIONS_FAILED, 1, 0, "website: table taken"));
+    CHECK_EQ_U64(test, outside_venue_bench_outcome(OUTSIDE_FOREIGN_RESERVATIONS_FAILED, 1, 0, "website: table taken"), 1);
     CHECK(test, outside_venue_next_outbound(state(), &out));
     CHECK_EQ_U64(test, out.request.change, 2);
     CHECK(test, outside_venue_outbound_of(state(), 3, &out));
     CHECK_EQ_U64(test, out.request.kind, RESERVATIONS_KIND_CANCEL);
     CHECK(test, outside_venue_bench_is(out.text[RESERVATIONS_FIELD_REASON - 1], "Guest called"));
     CHECK_EQ_U64(test, out.text[RESERVATIONS_FIELD_NAME - 1].len, 0);
-    CHECK(test, !outside_venue_next_outbound(NULL, &out));
-    CHECK(test, !outside_venue_next_outbound(state(), NULL));
-    CHECK(test, !outside_venue_outbound_of(NULL, 3, &out));
-    CHECK(test, !outside_venue_outbound_of(state(), 3, NULL));
+    CHECK_EQ_U64(test, outside_venue_next_outbound(NULL, &out), 0);
+    CHECK_EQ_U64(test, outside_venue_next_outbound(state(), NULL), 0);
+    CHECK_EQ_U64(test, outside_venue_outbound_of(NULL, 3, &out), 0);
+    CHECK_EQ_U64(test, outside_venue_outbound_of(state(), 3, NULL), 0);
 }
 
 static void t_two_changes_of_one_reservation_go_out_in_order(ctest_t *test) {
     CHECK(test, outside_venue_bench_open());
     CHECK(test, outside_venue_bench_seed(1, "booth-1"));
-    CHECK(test, ask(1, 1, RESERVATIONS_KIND_UPDATE, NULL));
-    CHECK(test, ask(1, 2, RESERVATIONS_KIND_UPDATE, NULL));
+    CHECK_EQ_U64(test, ask(1, 1, RESERVATIONS_KIND_UPDATE, NULL), 1);
+    CHECK_EQ_U64(test, ask(1, 2, RESERVATIONS_KIND_UPDATE, NULL), 1);
     CHECK(test, outside_venue_next_outbound(state(), &out));
     CHECK_EQ_U64(test, out.request.change, 1);
     CHECK(test, !outside_venue_outbound_of(state(), 2, &out));
-    CHECK(test, outside_venue_bench_outcome(OUTSIDE_FOREIGN_RESERVATIONS_APPLIED, 1, 1, ""));
+    CHECK_EQ_U64(test, outside_venue_bench_outcome(OUTSIDE_FOREIGN_RESERVATIONS_APPLIED, 1, 1, ""), 1);
     CHECK(test, outside_venue_next_outbound(state(), &out));
     CHECK_EQ_U64(test, out.request.change, 2);
-    CHECK(test, outside_venue_bench_outcome(OUTSIDE_FOREIGN_RESERVATIONS_APPLIED, 2, 1, ""));
+    CHECK_EQ_U64(test, outside_venue_bench_outcome(OUTSIDE_FOREIGN_RESERVATIONS_APPLIED, 2, 1, ""), 1);
     CHECK(test, !outside_venue_next_outbound(state(), &out));
 }
 
@@ -107,10 +107,10 @@ static void t_a_booking_hands_out_its_guest_texts(ctest_t *test) {
 static void t_an_applied_or_forgotten_change_is_not_handed_out(ctest_t *test) {
     outside_venue_bench_texts reason = {{NULL, NULL, NULL, NULL, "Guest called"}};
     CHECK(test, outside_venue_bench_open());
-    CHECK(test, ask(1, 1, RESERVATIONS_KIND_CANCEL, &reason));
-    CHECK(test, outside_venue_bench_outcome(OUTSIDE_FOREIGN_RESERVATIONS_APPLIED, 1, 0, ""));
+    CHECK_EQ_U64(test, ask(1, 1, RESERVATIONS_KIND_CANCEL, &reason), 1);
+    CHECK_EQ_U64(test, outside_venue_bench_outcome(OUTSIDE_FOREIGN_RESERVATIONS_APPLIED, 1, 0, ""), 1);
     CHECK(test, !outside_venue_outbound_of(state(), 1, &out));
-    CHECK(test, outside_venue_bench_forgotten(1));
+    CHECK_EQ_U64(test, outside_venue_bench_forgotten(1), 1);
     CHECK(test, !outside_venue_outbound_of(state(), 1, &out));
     CHECK(test, !outside_venue_next_outbound(state(), &out));
 }

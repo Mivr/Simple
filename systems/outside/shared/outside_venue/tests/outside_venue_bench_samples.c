@@ -36,24 +36,30 @@ static void series_sample(outside_venue_bench_sample *sample, unsigned number, c
     tail(sample, name);
 }
 
-static void calendar_sample(outside_venue_bench_sample *sample, unsigned index) {
-    calendar_put_event_series link;
+static void calendar_more(outside_venue_bench_sample *sample, unsigned index) {
     calendar_drop_event gone;
     calendar_drop_series dropped;
-    outside_venue_bench_id(link.event_id, 1);
-    outside_venue_bench_series_id(link.series_id, 3);
     outside_venue_bench_id(gone.event_id, 2);
     outside_venue_bench_series_id(dropped.series_id, 4);
+    switch (index) {
+    case 5: event_sample(sample, 2); break;
+    case 6: pack(sample, OUTSIDE_FOREIGN_CALENDAR_EVENT_REMOVED, &gone, sizeof gone); break;
+    case 7: series_sample(sample, 4, "Quiet Mondays"); break;
+    default: pack(sample, OUTSIDE_FOREIGN_CALENDAR_SERIES_REMOVED, &dropped, sizeof dropped);
+    }
+}
+
+static void calendar_sample(outside_venue_bench_sample *sample, unsigned index) {
+    calendar_put_event_series link;
+    outside_venue_bench_id(link.event_id, 1);
+    outside_venue_bench_series_id(link.series_id, 3);
     switch (index) {
     case 0: event_sample(sample, 1); break;
     case 1: text_sample(sample, OUTSIDE_FOREIGN_CALENDAR_EVENT_NAMED, "Velvet Night"); break;
     case 2: text_sample(sample, OUTSIDE_FOREIGN_CALENDAR_EVENT_SLUGGED, "velvet-night"); break;
     case 3: pack(sample, OUTSIDE_FOREIGN_CALENDAR_EVENT_SERIES_SET, &link, sizeof link); break;
     case 4: series_sample(sample, 3, "Velvet Fridays"); break;
-    case 5: event_sample(sample, 2); break;
-    case 6: pack(sample, OUTSIDE_FOREIGN_CALENDAR_EVENT_REMOVED, &gone, sizeof gone); break;
-    case 7: series_sample(sample, 4, "Quiet Mondays"); break;
-    default: pack(sample, OUTSIDE_FOREIGN_CALENDAR_SERIES_REMOVED, &dropped, sizeof dropped);
+    default: calendar_more(sample, index);
     }
 }
 
