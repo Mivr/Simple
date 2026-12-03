@@ -4,6 +4,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "systems/venue/reservations/resv_change/tests/resv_change_direct.h"
 #include "systems/venue/reservations/resv_change/tests/resv_change_fuzz.h"
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
@@ -120,6 +121,38 @@ static void check_outputs(const fuzz_ask *ask, const fuzz_decision *decision, co
     else check_requested(ask, decision);
 }
 
+static void check_direct(const fuzz_ask *ask, const fuzz_decision *decision, const direct_sink *sink) {
+    uint32_t first = decision->forget == 0 ? 0u : 1u;
+    uint32_t last;
+    if (!ask->call_holds) {
+        require(sink->commits == 0);
+        return;
+    }
+    last = sink->commits - 1u;
+    require(sink->commits >= 2u && sink->kinds[last] == RESERVATIONS_ANSWERED);
+    if (decision->reason != 0) {
+        require(sink->commits == 2u && sink->kinds[0] == RESERVATIONS_REJECTED);
+        require(sink->bytes[0][offsetof(reservations_rejected, reason)] == decision->reason);
+        require(sink->bytes[1][offsetof(reservations_answered, reason)] == decision->reason);
+        require(sink->bytes[1][offsetof(reservations_answered, field)] == decision->field);
+        return;
+    }
+    require(sink->commits == first + 2u && sink->kinds[first] == RESERVATIONS_REQUESTED);
+    require(sink->kinds[0] == (first == 1u ? RESERVATIONS_CHANGE_FORGOTTEN : RESERVATIONS_REQUESTED));
+}
+
+static void deliver_direct(const fuzz_ask *ask, const fuzz_record *record, const fuzz_decision *decision) {
+    static direct_sink sink;
+    direct_call call = {.kind = record->kind, .payload = fuzz_payload, .payload_bytes = record->len,
+                        .tail = ask->tail, .tail_bytes = 0, .time_us = ask->time_us};
+    uint32_t tail_bytes = 0;
+    for (size_t field = 0; field < RESV_TEXT_FIELDS; field++) tail_bytes += ask->lengths[field];
+    call.tail_bytes = tail_bytes;
+    call.payload_bytes = record->len - tail_bytes;
+    direct_run(&call, &sink);
+    check_direct(ask, decision, &sink);
+}
+
 static void deliver(const uint8_t *seed) {
     fuzz_ask ask;
     fuzz_record record = fuzz_step_record(seed, &ask);
@@ -129,6 +162,10 @@ static void deliver(const uint8_t *seed) {
     before_step before = {.last_change = bench_book()->last_change, .rejected = bench_book()->n_rejected,
                          .used = bench_book()->used, .records = bench_book()->n_records};
     evtest_rc result;
+    if (seed[0] % 4u != 0u) {
+        deliver_direct(&ask, &record, &decision);
+        return;
+    }
     result = evtest_kit_step(bench_kit(), &event);
     require(result == EVTEST_OK || result == EVTEST_INVALID);
     if (result == EVTEST_OK) check_outputs(&ask, &decision, &before);
