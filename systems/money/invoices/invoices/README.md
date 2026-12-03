@@ -151,4 +151,7 @@ count, stored links with huge references or a `paid_by` out of range, extreme st
 
 ## Fuzz and mutation
 
-See the task report for the numbers of the last run.
+The fuzz also presets raw records (reader state, verdict, correction bits, kind, link), fits the pool to a file's
+texts, sends clean readings and prefers single payment fields, so that deep guards are reached in 200,000 runs.
+Sixteen guard mutants (the `if` conditions of the file, reading, correction, payment, mark and call checks, the
+slot room and the tail split) each fail at least one directed test and the fuzz (`-seed=1 -runs=200000`).
