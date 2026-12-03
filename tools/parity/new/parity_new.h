@@ -62,11 +62,21 @@ typedef struct {
 } parity_new_answer;
 
 typedef struct {
+    uint64_t old_seq;
+    uint64_t new_seq;
+    uint32_t run_old;
+    uint32_t run_new;
+    uint32_t dropped;
+    bool intact;
+    size_t read_bytes;
+} parity_new_filter;
+
+typedef struct {
     convert frame;
     convert_report report;
     venue_convert venue;
     simrng_t random;
-    uint32_t dropped;
+    parity_new_filter filter;
     _Alignas(16) unsigned char memory[PARITY_NEW_CONVERT_BYTES];
     unsigned char chunk[PARITY_NEW_MOVE_BYTES];
 } parity_new_seeder;
@@ -98,5 +108,7 @@ parity_new_rc parity_new_seed(parity_new_runner *runner, ports_kfs_t old_files, 
 bool parity_new_reply(core_str_t response, bool tool_call, core_arena_t *arena, core_buf_t *text);
 const char *parity_new_rc_text(parity_new_rc result);
 core_str_t parity_new_file_name(void);
+bool parity_new_drop_listed(parity_new_runner *runner, ports_kfs_t old_files, core_str_t old_name);
+core_str_t parity_new_seed_name(void);
 
 #endif

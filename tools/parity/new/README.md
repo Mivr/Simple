@@ -17,7 +17,8 @@ application makes in phase 3 is the key fetch of `signin.fetch`, answered by `ho
 |---|---|
 | `parity_new_prepare(runner, files, bodies)` | Binds a runner (caller storage, over 80 MB) to the data directory of the host (`files`, any `ports_kfs_t`: `simfs` or a real directory) and to the reader of scripted answer bodies; resets the counts |
 | `parity_new_run(runner, file, transcript)` | Runs a case read by `case_read` and appends its transcript; `PARITY_NEW_OK` or the first failure (below), the transcript then holding the lines written so far |
-| `parity_new_seed(runner, old_files, old_name)` | Converts the old log `old_name` of `old_files` into `events.raw` of `runner->files`, which must hold none; the frame's report stays in `runner->seeder.report` |
+| `parity_new_drop_listed(runner, old_files, old_name)` | Writes `seed.dlog` (`parity_new_seed_name()`) into `runner->files`: the old log without the records of the list of ruling BA1, renumbered (below); false when a file could not be read or written |
+| `parity_new_seed(runner, old_files, old_name)` | Converts the old log `old_name` of `old_files` into `events.raw` of `runner->files`, which must hold none, after dropping the old records of the list of ruling BA1 (below); the frame's report stays in `runner->seeder.report`, the count of dropped records in `runner->seeder.filter.dropped` |
 | `parity_new_reply(response, tool_call, arena, text)` | The transcript text of one HTTP answer (below); true when it is an error |
 | `parity_new_rc_text(result)` | The words of a result |
 | `parity_new_file_name()` | `events.raw`, the name the host gives its file |
@@ -79,6 +80,14 @@ or no client slot was free), `E_FULL` (a request, a reply, the transcript or the
 - The seconds a step spends coming to rest are not in the case's clock. They make the new side count about two more
   seconds per step than the old side's wall clock shows; only timing can differ by it (accepted differences 4 and 7 of
   6.4), never a text, as long as a case does not place a step within two seconds of a deadline counted in seconds.
+- The seed log is filtered first (ruling BA1): the phase 3 seed begins with an old notify record (kind `0x0B40`) of a
+  system not yet ported, which the Venue mapping rightly refuses. The runner copies the old log to `seed.dlog` in the
+  data directory without the records whose kind is in a fixed list (today `0x0B40` alone), renumbers the records after
+  each dropped one (`seq`, the trailer, and the `corr` of a call run, which is its `club.called`'s `seq`) and converts
+  the copy; `seed.dlog` is removed afterwards, whatever the result. Every other unmapped kind still stops the conversion
+  (`CONVERT_UNMAPPED`). From the first record whose trailer or `seq` is not as the old log's layout says, the rest is
+  copied unchanged, so the converter judges a damaged or torn log exactly as it would the original. `tools/convert` is
+  not changed; phase 4 removes the list when Front's mapping (T635a) merges.
 - The seed log is converted with the frame's own checks and a verification replay before the move; the mover copies the
   temporary file in 64 KiB pieces with `append_sync` and removes it (`ports_kfs_t` has no rename). The converter's
   random source is `simrng` with a fixed seed, so a seed converts to the same bytes every time.
@@ -116,7 +125,14 @@ waiting, 128 KiB each; a transcript 8 MiB in the program.
   key's JWKS served to the key fetch lets its token in and locks the first key out), `an_unread_body_stops_the_case`,
   `an_answer_for_another_service_is_kept`.
 - `new_seed_test`: `starts_from_a_converted_seed` (an old log of two people, converted, then listed and extended),
-  `a_seed_is_converted_once`, `a_damaged_seed_is_refused`.
+  `a_seed_is_converted_once`, `a_damaged_seed_is_refused`, `drops_the_old_notify_record_before_converting` (one at
+  the head, one before a call run), `another_unmapped_kind_still_stops` (`0x0B41`),
+  `a_damaged_record_after_a_notice_still_stops` (`CONVERT_OLD_CORRUPT`).
+- `new_seed_fuzz`: `parity_new_drop_listed` on old logs shaped from fuzz bytes (notify records, people records, calls,
+  damaged records, other unmapped kinds) or on the raw bytes: the old log is never changed; the copy has the same
+  header; a model walk of the sealed records finds every listed record dropped and counted, every other one kept in
+  order with its bytes, sealed under its new `seq` and, at the head of a call run, its new `corr`; from the first record
+  that is not sealed the copy equals the old log byte for byte.
 - `new_golden_test`: `tools_list_of_the_present_tools_equals_golden` (the entries of `people` and `reservations`,
   in the golden order, each equal to its golden entry as `jdom` writes it; with and without a caller),
   `initialize_equals_golden` (byte for byte).
@@ -130,5 +146,5 @@ waiting, 128 KiB each; a transcript 8 MiB in the program.
 `parity_new.h`, `parity_new_program.h`: the interfaces. `src/new_open.c`: start, crash, stop, clock, ticks, rest.
 `src/new_fixture.c`: the key fixture's files. `src/new_answers.c`: scripted answers as `hostsim` rules.
 `src/new_request.c`: requests, clients and forms. `src/new_reply.c`: transcript texts. `src/new_run.c`: the steps.
-`src/new_seed.c`: the seed conversion. `src/new_program.c`, `src/new_files.c`, `src/parity_new_main.c`: the program.
+`src/new_seed.c`: the seed conversion. `src/new_filter.c`: the list of ruling BA1. `src/new_program.c`, `src/new_files.c`, `src/parity_new_main.c`: the program.
 `tests/newkit.*`: the test kit (a runner on `simfs`); `tests/seedlog.*`: old logs written by hand for the seed tests.

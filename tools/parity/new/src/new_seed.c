@@ -26,7 +26,7 @@ static void config_of(parity_new_runner *runner, convert_config *config) {
     memset(config, 0, sizeof *config);
     config->application = club_host.application;
     config->old_files = runner->files;
-    config->old_name = new_seed_name();
+    config->old_name = parity_new_seed_name();
     config->files = runner->files;
     config->name = parity_new_file_name();
     config->mover = (convert_mover){move_file, runner};
@@ -64,10 +64,10 @@ parity_new_rc parity_new_seed(parity_new_runner *runner, ports_kfs_t old_files, 
     }
     files = runner->files;
     memset(&runner->seeder.report, 0, sizeof runner->seeder.report);
-    if (!new_filter_seed(runner, old_files, old_name)) {
-        (void)files.ops->remove(files.ctx, new_seed_name());
+    if (!parity_new_drop_listed(runner, old_files, old_name)) {
+        (void)files.ops->remove(files.ctx, parity_new_seed_name());
         return PARITY_NEW_E_SEED;
     }
     result = convert_filtered(runner);
-    return files.ops->remove(files.ctx, new_seed_name()) == PORTS_KFS_OK ? result : PARITY_NEW_E_SEED;
+    return files.ops->remove(files.ctx, parity_new_seed_name()) == PORTS_KFS_OK ? result : PARITY_NEW_E_SEED;
 }

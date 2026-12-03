@@ -134,3 +134,15 @@ c_test(name = "new_program_test", srcs = ["tests/new_program_test.c"], deps = ["
 c_test(name = "new_reply_test", srcs = ["tests/new_reply_test.c"], deps = [":new"])
 
 c_fuzz(name = "new_reply_fuzz", srcs = ["tests/new_reply_fuzz.c"], deps = [":new"])
+
+c_fuzz(
+    name = "new_seed_fuzz",
+    srcs = ["tests/new_seed_fuzz.c"],
+    deps = [
+        ":new",
+        ":seedlog",
+        "//lib/rt/rawfile:rawfile",
+        "//lib/sim/simfs:simfs",
+        "//tools/convert/venue:old",
+    ],
+)

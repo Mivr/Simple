@@ -63,7 +63,7 @@ static void t_drops_the_old_notify_record_before_converting(ctest_t *test) {
     CHECK(test, newkit_fresh_files());
     newkit_prepare();
     CHECK_EQ_I64(test, parity_new_seed(newkit_runner(), newkit_old_files(), newkit_old_name()), PARITY_NEW_OK);
-    CHECK_EQ_U64(test, newkit_runner()->seeder.dropped, 2);
+    CHECK_EQ_U64(test, newkit_runner()->seeder.filter.dropped, 2);
     CHECK_EQ_U64(test, newkit_runner()->seeder.report.old_records, 5);
     CHECK_EQ_I64(test, newkit_run_again(seeded_case), PARITY_NEW_OK);
     CHECK_EQ_STR(test, newkit_line(1), "1 0 Active people: 2.\\nperson 1: Seed One; email caller01@example.org; active\\n"
@@ -78,7 +78,7 @@ static void t_another_unmapped_kind_still_stops(ctest_t *test) {
     CHECK_EQ_I64(test, parity_new_seed(newkit_runner(), newkit_old_files(), newkit_old_name()), PARITY_NEW_E_SEED);
     CHECK_EQ_I64(test, newkit_runner()->seeder.report.result, CONVERT_UNMAPPED);
     CHECK_EQ_U64(test, newkit_runner()->seeder.report.old_type, SEEDLOG_NOTIFY_NEXT);
-    CHECK_EQ_U64(test, newkit_runner()->seeder.dropped, 2);
+    CHECK_EQ_U64(test, newkit_runner()->seeder.filter.dropped, 2);
     CHECK_EQ_U64(test, newkit_file_bytes(), 0);
 }
 
@@ -89,7 +89,7 @@ static void t_a_damaged_record_after_a_notice_still_stops(ctest_t *test) {
     newkit_prepare();
     CHECK_EQ_I64(test, parity_new_seed(newkit_runner(), newkit_old_files(), newkit_old_name()), PARITY_NEW_E_SEED);
     CHECK_EQ_I64(test, newkit_runner()->seeder.report.result, CONVERT_OLD_CORRUPT);
-    CHECK_EQ_U64(test, newkit_runner()->seeder.dropped, 1);
+    CHECK_EQ_U64(test, newkit_runner()->seeder.filter.dropped, 1);
     CHECK_EQ_U64(test, newkit_file_bytes(), 0);
 }
 

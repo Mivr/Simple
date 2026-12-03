@@ -18,15 +18,6 @@ enum {
 static const uint16_t dropped_kinds[] = {0x0B40};
 static const char seed_name[] = "seed.dlog";
 
-typedef struct {
-    uint64_t old_seq;
-    uint64_t new_seq;
-    uint32_t run_old;
-    uint32_t run_new;
-    uint32_t dropped;
-    bool intact;
-} new_filter;
-
 static uint64_t load(const unsigned char *bytes, uint32_t count) {
     uint64_t value = 0;
     for (uint32_t index = count; index > 0; index--) {
@@ -55,7 +46,7 @@ static bool sealed(const unsigned char *record, uint64_t seq) {
            load(record + OLD_LOW_AT, 4) == (uint32_t)seq;
 }
 
-static void renumber(unsigned char *record, new_filter *filter) {
+static void renumber(unsigned char *record, parity_new_filter *filter) {
     uint32_t corr = (uint32_t)load(record + OLD_CORR_AT, 4);
     if (corr != 0 && corr == (uint32_t)filter->old_seq) {
         filter->run_old = corr;
@@ -69,7 +60,7 @@ static void renumber(unsigned char *record, new_filter *filter) {
     store(record + OLD_LOW_AT, (uint32_t)filter->new_seq, 4);
 }
 
-static bool keep(unsigned char *record, new_filter *filter) {
+static bool keep(unsigned char *record, parity_new_filter *filter) {
     if (filter->intact && !sealed(record, filter->old_seq)) {
         filter->intact = false;
     }
@@ -87,7 +78,7 @@ static bool keep(unsigned char *record, new_filter *filter) {
     return true;
 }
 
-static size_t sift(unsigned char *chunk, size_t length, new_filter *filter) {
+static size_t sift(unsigned char *chunk, size_t length, parity_new_filter *filter) {
     size_t kept = 0;
     size_t whole = length - length % OLD_RECORD;
     for (size_t offset = 0; offset < whole; offset += OLD_RECORD) {
@@ -100,52 +91,49 @@ static size_t sift(unsigned char *chunk, size_t length, new_filter *filter) {
     return kept + length - whole;
 }
 
-static ports_kfs_err_t copy_header(parity_new_runner *runner, ports_kfs_t from, core_str_t name, new_filter *filter) {
+static ports_kfs_err_t copy_header(parity_new_runner *runner, ports_kfs_t from, core_str_t name, parity_new_filter *filter) {
     ports_kfs_t into = runner->files;
     unsigned char *chunk = runner->seeder.chunk;
-    size_t length = 0;
-    ports_kfs_err_t result = from.ops->read_at(from.ctx, name, 0, chunk, OLD_HEADER, &length);
+    ports_kfs_err_t result = from.ops->read_at(from.ctx, name, 0, chunk, OLD_HEADER, &filter->read_bytes);
     if (result != PORTS_KFS_OK) {
         return result;
     }
     filter->old_seq = load(chunk + OLD_FIRST_AT, 8);
     filter->new_seq = filter->old_seq;
-    filter->intact = length == OLD_HEADER;
-    return into.ops->append_sync(into.ctx, new_seed_name(), chunk, length);
+    filter->intact = filter->read_bytes == OLD_HEADER;
+    return into.ops->append_sync(into.ctx, parity_new_seed_name(), chunk, filter->read_bytes);
 }
 
-static ports_kfs_err_t copy_records(parity_new_runner *runner, ports_kfs_t from, core_str_t name, new_filter *filter) {
+static ports_kfs_err_t copy_records(parity_new_runner *runner, ports_kfs_t from, core_str_t name, parity_new_filter *filter) {
     ports_kfs_t into = runner->files;
     unsigned char *chunk = runner->seeder.chunk;
     uint64_t offset = OLD_HEADER;
-    size_t length = 0;
     ports_kfs_err_t result;
     do {
-        result = from.ops->read_at(from.ctx, name, offset, chunk, CHUNK_BYTES, &length);
-        offset += length;
+        result = from.ops->read_at(from.ctx, name, offset, chunk, CHUNK_BYTES, &filter->read_bytes);
+        offset += filter->read_bytes;
         if (result == PORTS_KFS_OK) {
-            result = into.ops->append_sync(into.ctx, new_seed_name(), chunk, sift(chunk, length, filter));
+            result = into.ops->append_sync(into.ctx, parity_new_seed_name(), chunk, sift(chunk, filter->read_bytes, filter));
         }
-    } while (result == PORTS_KFS_OK && length == CHUNK_BYTES);
+    } while (result == PORTS_KFS_OK && filter->read_bytes == CHUNK_BYTES);
     return result;
 }
 
-core_str_t new_seed_name(void) {
+core_str_t parity_new_seed_name(void) {
     return (core_str_t){seed_name, sizeof seed_name - 1u};
 }
 
-bool new_filter_seed(parity_new_runner *runner, ports_kfs_t from, core_str_t name) {
+bool parity_new_drop_listed(parity_new_runner *runner, ports_kfs_t old_files, core_str_t old_name) {
     ports_kfs_t into = runner->files;
-    new_filter filter;
-    ports_kfs_err_t result = into.ops->remove(into.ctx, new_seed_name());
-    memset(&filter, 0, sizeof filter);
+    parity_new_filter *filter = &runner->seeder.filter;
+    ports_kfs_err_t result = into.ops->remove(into.ctx, parity_new_seed_name());
+    memset(filter, 0, sizeof *filter);
     if (result != PORTS_KFS_OK && result != PORTS_KFS_E_NOT_FOUND) {
         return false;
     }
-    result = copy_header(runner, from, name, &filter);
-    if (result == PORTS_KFS_OK && filter.intact) {
-        result = copy_records(runner, from, name, &filter);
+    result = copy_header(runner, old_files, old_name, filter);
+    if (result == PORTS_KFS_OK && filter->intact) {
+        result = copy_records(runner, old_files, old_name, filter);
     }
-    runner->seeder.dropped = filter.dropped;
     return result == PORTS_KFS_OK;
 }
