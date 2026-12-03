@@ -88,7 +88,26 @@ static void t_the_same_table_at_another_event_is_free(ctest_t *test) {
     CHECK_EQ_U64(test, booking_reason(2, "booth-1"), 0);
 }
 
+static void t_the_answers_pin_the_fields_the_view_reads(ctest_t *test) {
+    reservations_answered answered;
+    uint8_t identity[16];
+    CHECK(test, open_two_rows());
+    bench_id(identity, 2);
+    CHECK_EQ_U64(test, move_reason(2, "booth-1"), RESERVATIONS_REJECT_TABLE_TAKEN);
+    answered = bench_answered(1);
+    CHECK_EQ_MEM(test, answered.reservation, 16, identity, 16);
+    CHECK_EQ_U64(test, answered.field, 0);
+    CHECK_EQ_U64(test, bench_cancel_request(2, NULL), EVTEST_OK);
+    answered = bench_answered(1);
+    CHECK_EQ_U64(test, answered.reason, RESERVATIONS_REJECT_BAD_FIELD);
+    CHECK_EQ_U64(test, answered.field, 0);
+    CHECK(test, table_is(&answered, ""));
+    CHECK_EQ_MEM(test, answered.reservation, 16, identity, 16);
+    CHECK_EQ_U64(test, answered.change, 0);
+}
+
 CTEST_SUITE("resv_change_taken",
+            {"the_answers_pin_the_fields_the_view_reads", t_the_answers_pin_the_fields_the_view_reads},
             {"taken_table_is_refused_with_the_table", t_taken_table_is_refused_with_the_table},
             {"the_answer_to_a_taken_booking_carries_the_booked_table", t_the_answer_to_a_taken_booking_carries_the_booked_table},
             {"the_table_taken_rule_reads_the_effective_view", t_the_table_taken_rule_reads_the_effective_view},

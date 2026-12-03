@@ -158,6 +158,7 @@ static void ask_common(fuzz_ask *ask, const uint8_t *seed) {
 static uint32_t book_record(const uint8_t *seed, fuzz_ask *ask) {
     reservations_book book = {.party = ask->party, .arrival_min = ask->arrival};
     book.call = call_of(seed, RESERVATIONS_TOOL_BOOK, &ask->call_holds);
+    memset(ask->resv, 0, 16);
     memcpy(book.event, ask->event, 16);
     memcpy(book.table, ask->table, 16);
     memcpy(book.lang, seed[3] % 4u == 0u ? "E\xFF" : "en", 2);
