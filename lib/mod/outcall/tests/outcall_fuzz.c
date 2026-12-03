@@ -83,6 +83,7 @@ static void check_outputs(uint16_t input_kind, uint64_t input_seq) {
 
 static void check_state(void) {
     require(memcmp(outcall_bench_calls(), &model.book.calls, sizeof model.book.calls) == 0);
+    require(memcmp(outcall_bench_blobs(), &model.book.blobs, sizeof model.book.blobs) == 0);
     require(model.book.broken == 0u);
 }
 
@@ -159,16 +160,34 @@ static void prelude_want(const uint8_t *record, int64_t time_us) {
     fold(OUTCALL_BENCH_WANT, &want, sizeof want, time_us);
 }
 
+static io_blob_stored stored_of(const uint8_t *code) {
+    static const uint16_t systems[] = {OUTCALL_BENCH_SYSTEM, OUTCALL_BENCH_SYSTEM, OUTCALL_BENCH_SYSTEM + 1, 0, 1, 16,
+                                       UINT16_MAX};
+    static const uint8_t sources[] = {1, 1, 1, 2, 0, UINT8_MAX};
+    io_blob_stored stored = outcall_bench_stored_of(systems[code[1] % 7u], sources[code[2] % 6u], code[3] % 8u);
+    stored.stream = read_u64(code);
+    stored.bytes = code[4] % 2u != 0u ? UINT64_MAX : read_u64(code);
+    memset(stored.reserved, code[5], sizeof stored.reserved);
+    memset(stored.hash, code[6], sizeof stored.hash);
+    return stored;
+}
+
+static void prelude_stored(const uint8_t *record, int64_t time_us) {
+    io_blob_stored stored = stored_of(record + 1);
+    fold(OUTCALL_BENCH_STORED, &stored, sizeof stored, time_us);
+}
+
 static void prelude_record(const uint8_t *record) {
     int64_t time_us = pick_time(record[1], run.clock);
     clock_tick tick = {.missed = pick_u32(record[2], record[3]), .reserved = 0};
     ev_started started = {.starts = read_u64(record + 8)};
-    switch (record[0] % 6u) {
+    switch (record[0] % 7u) {
     case 0: prelude_want(record, time_us); break;
     case 1: prelude_go(record, time_us); break;
     case 2: prelude_result(record, time_us); break;
     case 3: fold(OUTCALL_BENCH_TICK, &tick, sizeof tick, time_us); break;
     case 4: prelude_done(record, time_us); break;
+    case 5: prelude_stored(record, time_us); break;
     default: fold(EV_KIND_STARTED, &started, sizeof started, time_us); break;
     }
 }
@@ -264,6 +283,17 @@ static void op_stored_go(const uint8_t *code) {
     fold(OUTCALL_BENCH_GO, &sent, sizeof sent, pick_time(code[7], run.clock));
 }
 
+static void op_stored_blob(const uint8_t *code) {
+    io_blob_stored stored = stored_of(code);
+    run.when = run.clock;
+    step(OUTCALL_BENCH_STORED, &stored, sizeof stored, true);
+}
+
+static void op_stored(const uint8_t *code) {
+    if (code[6] % 3u == 0u) op_stored_blob(code);
+    else op_stored_go(code);
+}
+
 static void op_again(void) {
     uint32_t length = run.last_kind == OUTCALL_BENCH_RESULT ? OUTCALL_RESULT_BYTES : OUTCALL_ANSWERED_BYTES;
     if (run.last_kind == 0u) return;
@@ -286,7 +316,7 @@ static void operate(const uint8_t *code) {
     case 3: op_answered(code); break;
     case 4: op_result(code); break;
     case 5: op_start(code); break;
-    case 6: op_stored_go(code); break;
+    case 6: op_stored(code); break;
     case 7: op_again(); break;
     default: op_want(code); break;
     }
@@ -300,6 +330,15 @@ static void drain(void) {
         run.when = run.clock;
         step(OUTCALL_BENCH_TICK, &tick, sizeof tick, false);
     }
+}
+
+static void preset_blobs(const uint8_t *data) {
+    outcall_blobs image;
+    memset(&image, 0, sizeof image);
+    image.system = data[1] % 2u == 0u ? (uint16_t)OUTCALL_BENCH_SYSTEM : (uint16_t)(data[1] % 17u);
+    for (uint32_t outcome = 0; outcome < OUTCALL_BLOB_OUTCOMES; outcome++) image.by_outcome[outcome] = UINT32_MAX - data[2u + outcome] % 3u;
+    require(evtest_kit_preset(outcall_bench_kit(), "outcall.blobs", &image, sizeof image) == EVTEST_OK);
+    model.book.blobs = image;
 }
 
 static void begin(void) {
@@ -319,6 +358,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     size_t ops = 0;
     if (size < 1u) return 0;
     begin();
+    if (data[0] >= 128u && size >= 8u) preset_blobs(data);
     prelude = data[0] % (PRELUDE_MAX + 1u);
     if (prelude > (size - 1u) / PRELUDE_BYTES) prelude = (size - 1u) / PRELUDE_BYTES;
     for (size_t index = 0; index < prelude; index++) prelude_record(data + 1u + index * PRELUDE_BYTES);

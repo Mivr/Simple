@@ -7,6 +7,7 @@ c_library(
     deps = ["//lib/rt/evcontract:evcontract"],
     exported_deps = [
         "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/io/catalog:catalog",
         "//lib/mod/outcall/catalog:catalog",
         "//lib/rt/evdecl:evdecl",
     ],
@@ -20,6 +21,7 @@ c_library(
     exported_deps = [
         ":outcall",
         "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/io/catalog:catalog",
         "//lib/mod/outcall/catalog:catalog",
         "//lib/rt/evtest:evtest",
     ],
@@ -42,6 +44,8 @@ c_test(name = "outcall_range_test", srcs = ["tests/outcall_range_test.c"], deps 
 c_test(name = "outcall_refused_test", srcs = ["tests/outcall_refused_test.c"], deps = [":bench", "//lib/rt/evtest:evtest"])
 
 c_test(name = "outcall_count_test", srcs = ["tests/outcall_count_test.c"], deps = [":bench", "//lib/rt/evtest:evtest"])
+
+c_test(name = "outcall_blobs_test", srcs = ["tests/outcall_blobs_test.c"], deps = [":bench", "//lib/rt/evtest:evtest"])
 
 c_fuzz(
     name = "outcall_fuzz",
