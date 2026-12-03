@@ -185,6 +185,7 @@ static void check_counts(void) {
 static void check_state(void) {
     const front_people_people *state = front_people_bench_people();
     check_counts();
+    require(!front_people_exists(state, PEOPLE_CAP + 1u) && !front_people_exists(state, 0));
     for (uint32_t person = 1; person <= PEOPLE_CAP; person++) {
         require(front_people_exists(state, person) == (person <= expected.n_people));
         check_person(state, person);
