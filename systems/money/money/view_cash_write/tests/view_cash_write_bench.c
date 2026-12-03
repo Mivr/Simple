@@ -37,7 +37,7 @@ static money_ledger_shared_state ledger_live;
 static money_sales_shared_state sales_live;
 static money_venue_state venue_live;
 static money_ledger_shared_ledger staged_ledger;
-static money_sales_shared_sales empty_sales;
+static money_sales_shared_sales staged_sales;
 static money_venue_venue staged_venue;
 static evtest_kit kit;
 static int64_t now_us;
@@ -82,7 +82,7 @@ static void stage_people(void) {
 
 bool cwb_publish(void) {
     if (evtest_kit_preset(&kit, "money.ledger_shared", &staged_ledger, sizeof staged_ledger) != EVTEST_OK) return false;
-    if (evtest_kit_preset(&kit, "money.sales_shared", &empty_sales, sizeof empty_sales) != EVTEST_OK) return false;
+    if (evtest_kit_preset(&kit, "money.sales_shared", &staged_sales, sizeof staged_sales) != EVTEST_OK) return false;
     return evtest_kit_preset(&kit, "money.venue", &staged_venue, sizeof staged_venue) == EVTEST_OK;
 }
 
@@ -98,6 +98,7 @@ bool cwb_open(void) {
     kit.bench.next_seq = 1;
     caller = CWB_ANA;
     memset(&staged_ledger, 0, sizeof staged_ledger);
+    memset(&staged_sales, 0, sizeof staged_sales);
     memset(&staged_venue, 0, sizeof staged_venue);
     stage_people();
     cwb_now(cwb_local("2026-12-06", 18, 0));
@@ -110,6 +111,14 @@ evtest_kit *cwb_kit(void) {
 
 money_ledger_shared_ledger *cwb_staged(void) {
     return &staged_ledger;
+}
+
+money_sales_shared_sales *cwb_staged_sales(void) {
+    return &staged_sales;
+}
+
+money_venue_venue *cwb_staged_venue(void) {
+    return &staged_venue;
 }
 
 const money_ledger_shared_ledger *cwb_ledger(void) {
@@ -232,12 +241,16 @@ uint8_t cwb_last_reason(void) {
     return 0;
 }
 
-static void fold_into(const ev_module *module, void *state, uint16_t kind, uint32_t length, int64_t utc) {
+static void fold_into(const ev_module *module, void *state, const ev_head *head) {
     const ev_selector *selector = &module->selectors[0];
-    ev_head head = {.len = length, .kind = kind, .seq = 1, .time_us = utc * MICROSECONDS};
     for (uint16_t index = 0; index < selector->fold_count; index++) {
-        if (selector->folds[index].kind == kind) selector->folds[index].fold(state, &head, fact);
+        if (selector->folds[index].kind == head->kind) selector->folds[index].fold(state, head, fact);
     }
+}
+
+static void fold_ledger(uint16_t kind, uint32_t length, int64_t utc) {
+    ev_head head = {.len = length, .kind = kind, .seq = 1, .time_us = utc * MICROSECONDS};
+    fold_into(&money_ledger_shared_module, &staged_ledger, &head);
 }
 
 static uint32_t put_texts(uint32_t used, const char *first, const char *second) {
@@ -267,8 +280,7 @@ uint32_t cwb_stage_entry(const cwb_entry *entry) {
         .text_missing = entry->text_missing};
     memset(fact, 0, sizeof fact);
     memcpy(fact, &fixed, sizeof fixed);
-    fold_into(&money_ledger_shared_module, &staged_ledger, MONEY_LEDGER_ENTRY_ADDED,
-              put_texts(sizeof fixed, entry->counterparty, entry->note), utc);
+    fold_ledger(MONEY_LEDGER_ENTRY_ADDED, put_texts(sizeof fixed, entry->counterparty, entry->note), utc);
     return staged_ledger.n_entries > before ? staged_ledger.n_entries : 0u;
 }
 
@@ -278,8 +290,7 @@ bool cwb_stage_void(uint32_t entry, uint32_t person, int64_t utc, const char *re
                                        .reason_bytes = (uint8_t)(reason == NULL ? 0u : strlen(reason))};
     memset(fact, 0, sizeof fact);
     memcpy(fact, &fixed, sizeof fixed);
-    fold_into(&money_ledger_shared_module, &staged_ledger, MONEY_LEDGER_ENTRY_VOIDED, put_texts(sizeof fixed, reason, NULL),
-              utc);
+    fold_ledger(MONEY_LEDGER_ENTRY_VOIDED, put_texts(sizeof fixed, reason, NULL), utc);
     return staged_ledger.n_voids > before;
 }
 
@@ -303,8 +314,7 @@ uint32_t cwb_stage_count(const char *date, int32_t counted_cents, bool settle) {
                                          .flags = settle ? LEDGER_SHARED_COUNT_SETTLE : 0u};
     memset(fact, 0, sizeof fact);
     memcpy(fact, &fixed, sizeof fixed);
-    fold_into(&money_ledger_shared_module, &staged_ledger, MONEY_LEDGER_COUNT_RECORDED, sizeof fixed,
-              cwb_local(date, SEED_UTC_HOUR, 0));
+    fold_ledger(MONEY_LEDGER_COUNT_RECORDED, sizeof fixed, cwb_local(date, SEED_UTC_HOUR, 0));
     if (staged_ledger.n_counts == before) return 0;
     if (books) stage_correction(date, difference);
     return staged_ledger.n_counts;
@@ -399,11 +409,12 @@ static void *direct_scratch(ev_out *out, uint32_t *bytes) {
 
 const cwb_direct_run *cwb_direct(const cwb_direct_spec *spec) {
     cwb_direct_run *run = &direct_state;
-    const ev_view_read held[] = {{.state = cwb_ledger(), .bytes = sizeof(money_ledger_shared_ledger)},
-                                 {.state = evtest_state(&kit.bench, "money.sales_shared", NULL),
-                                  .bytes = sizeof(money_sales_shared_sales)},
-                                 {.state = evtest_state(&kit.bench, "money.venue", NULL),
-                                  .bytes = sizeof(money_venue_venue)}};
+    const ev_view_read held[] = {
+        {.state = spec->ledger != NULL ? spec->ledger : cwb_ledger(), .bytes = sizeof(money_ledger_shared_ledger)},
+        {.state = spec->sales != NULL ? spec->sales : evtest_state(&kit.bench, "money.sales_shared", NULL),
+         .bytes = sizeof(money_sales_shared_sales)},
+        {.state = spec->venue != NULL ? spec->venue : evtest_state(&kit.bench, "money.venue", NULL),
+         .bytes = sizeof(money_venue_venue)}};
     ev_view view = {.tail = spec->tail, .tail_bytes = spec->tail_bytes, .reads = held,
                     .read_count = (uint16_t)spec->reads};
     ev_out out = {.reserve = direct_reserve, .commit = direct_commit, .host = run, .scratch = direct_scratch};

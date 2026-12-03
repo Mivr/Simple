@@ -3,7 +3,7 @@
 
 #include "systems/money/money/view_cash_write/src/view_cash_write_glue.h"
 
-static void view_cash_write_thunk_answered(const ev_view *view, const ev_head *head, const unsigned char *payload,
+static void view_cash_write_thunk_answered_cash_write(const ev_view *view, const ev_head *head, const unsigned char *payload,
                                            ev_out *out) {
     money_answered_cash_write event;
     memcpy(&event, payload, sizeof event);
@@ -16,7 +16,7 @@ static const ev_emit view_cash_write_answered_emits[] = {
 
 static const ev_handler view_cash_write_handlers[] = {
     {.kind = MONEY_ANSWERED_CASH_WRITE, .least = sizeof(money_answered_cash_write),
-     .entry = &money_answered_cash_write_entry, .handle = view_cash_write_thunk_answered,
+     .entry = &money_answered_cash_write_entry, .handle = view_cash_write_thunk_answered_cash_write,
      .emits = view_cash_write_answered_emits,
      .emit_count = sizeof view_cash_write_answered_emits / sizeof view_cash_write_answered_emits[0]},
 };

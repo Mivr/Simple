@@ -60,8 +60,8 @@ void view_cash_write_fill_refused_count(rows *builder, const void *subject) {
 }
 
 static void view_cash_write_put_settlement(rows *builder, const view_cash_write_subject *subject,
-                                           const money_ledger_shared_count_view *view) {
-    const money_ledger_shared_count *count = money_ledger_shared_count_of(subject->ledger, view->count);
+                                           const money_ledger_shared_count_view *figures) {
+    const money_ledger_shared_count *count = money_ledger_shared_count_of(subject->ledger, figures->count);
     const money_ledger_shared_record *correction = NULL;
     if (count != NULL) correction = money_ledger_shared_entry(subject->ledger, count->correction_entry);
     if (correction != NULL) {
@@ -72,11 +72,11 @@ static void view_cash_write_put_settlement(rows *builder, const view_cash_write_
         rows_literal(builder, " ");
         view_cash_write_put_cents(builder, correction->amount_cents);
         rows_literal(builder, "; the book now follows the count.\n");
-    } else if (view->difference_cents == 0) {
+    } else if (figures->difference_cents == 0) {
         rows_literal(builder, "The count matches the book; nothing to book.\n");
     } else {
         rows_literal(builder, "The difference was not booked; the book stays at ");
-        view_cash_write_put_cents(builder, view->book_cents);
+        view_cash_write_put_cents(builder, figures->book_cents);
         rows_literal(builder, ".\n");
     }
 }

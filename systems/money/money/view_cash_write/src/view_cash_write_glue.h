@@ -64,7 +64,7 @@ int64_t view_cash_write_saturating_add(int64_t first, int64_t second);
 
 void view_cash_write_put_entry_line(rows *builder, const view_cash_write_subject *subject, uint32_t entry);
 void view_cash_write_put_count_line(rows *builder, const view_cash_write_subject *subject,
-                                    const money_ledger_shared_count_view *view);
+                                    const money_ledger_shared_count_view *figures);
 
 void view_cash_write_put_changed_counts(rows *builder, const view_cash_write_subject *subject, uint32_t entry,
                                         bool voiding);

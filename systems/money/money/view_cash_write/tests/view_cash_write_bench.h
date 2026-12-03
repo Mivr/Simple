@@ -41,6 +41,9 @@ typedef struct {
     uint32_t tail_bytes;
     uint32_t reads;
     bool with_scratch;
+    const money_ledger_shared_ledger *ledger;
+    const money_sales_shared_sales *sales;
+    const money_venue_venue *venue;
 } cwb_direct_spec;
 
 typedef struct {
@@ -77,6 +80,8 @@ uint32_t cwb_stage_count(const char *date, int32_t counted_cents, bool settle);
 void cwb_stage_clear(void);
 bool cwb_publish(void);
 money_ledger_shared_ledger *cwb_staged(void);
+money_sales_shared_sales *cwb_staged_sales(void);
+money_venue_venue *cwb_staged_venue(void);
 const money_ledger_shared_ledger *cwb_ledger(void);
 
 money_answered_cash_write cwb_answered(uint16_t tool, uint8_t outcome);

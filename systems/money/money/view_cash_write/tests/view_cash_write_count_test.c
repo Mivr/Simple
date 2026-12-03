@@ -4,10 +4,10 @@
 #include "ctest/ctest.h"
 #include "systems/money/money/view_cash_write/tests/view_cash_write_bench.h"
 
-enum { COUNT = MONEY_TOOL_RECORD_CASH_COUNT, IN = LEDGER_SHARED_IN, OUT = LEDGER_SHARED_OUT };
+enum { COUNT = MONEY_TOOL_RECORD_CASH_COUNT, INCOME_IN = LEDGER_SHARED_IN, OUTGOING = LEDGER_SHARED_OUT };
 
 static bool open_with_hundred(void) {
-    cwb_entry door = cwb_plain("2026-12-04", IN, 10000);
+    cwb_entry door = cwb_plain("2026-12-04", INCOME_IN, 10000);
     door.counterparty = "Door till";
     door.note = "door cash";
     return cwb_open() && (cwb_now(cwb_local("2026-12-05", 23, 30)), cwb_stage_entry(&door) == 1u) && cwb_publish();
@@ -78,7 +78,7 @@ static void t_each_verdict_band_has_its_words(ctest_t *test) {
 }
 
 static void t_a_count_goes_only_at_the_end(ctest_t *test) {
-    cwb_entry cleaner = cwb_plain("2026-12-05", OUT, 500);
+    cwb_entry cleaner = cwb_plain("2026-12-05", OUTGOING, 500);
     bool is_error = false;
     cleaner.counterparty = "Cleaner";
     cleaner.note = "cleaning";
@@ -90,7 +90,7 @@ static void t_a_count_goes_only_at_the_end(ctest_t *test) {
 }
 
 static bool void_entry_on(const char *date) {
-    cwb_entry entry = cwb_plain(date, IN, 1);
+    cwb_entry entry = cwb_plain(date, INCOME_IN, 1);
     uint32_t number = 0;
     entry.counterparty = "Check";
     entry.note = "check entry, please ignore";
@@ -187,7 +187,7 @@ static void t_a_full_ledger_cannot_book_a_difference(ctest_t *test) {
     bool is_error = false;
     CHECK(test, open_with_hundred());
     for (size_t index = 1; index < LEDGER_SHARED_ENTRIES_CAP; index++) {
-        cwb_entry entry = cwb_plain("2026-12-05", IN, 1);
+        cwb_entry entry = cwb_plain("2026-12-05", INCOME_IN, 1);
         CHECK(test, cwb_stage_entry(&entry) != 0u);
     }
     CHECK(test, cwb_publish());
@@ -202,7 +202,7 @@ static void t_a_full_ledger_cannot_book_a_difference(ctest_t *test) {
 }
 
 static void t_amounts_are_shown_with_two_decimals_and_signed_differences(ctest_t *test) {
-    cwb_entry door = cwb_plain("2026-12-05", IN, 105);
+    cwb_entry door = cwb_plain("2026-12-05", INCOME_IN, 105);
     door.counterparty = "Door";
     door.note = "door";
     CHECK(test, cwb_open() && cwb_stage_entry(&door) == 1u && cwb_publish());

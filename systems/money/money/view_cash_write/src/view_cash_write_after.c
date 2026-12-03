@@ -24,21 +24,21 @@ static void view_cash_write_put_still_stands(rows *builder, const view_cash_writ
 }
 
 static void view_cash_write_put_moved(rows *builder, const view_cash_write_subject *subject,
-                                      const money_ledger_shared_count_view *view, int64_t before) {
-    const money_ledger_shared_count *count = money_ledger_shared_count_of(subject->ledger, view->count);
-    if (count == NULL || before == view->difference_cents) return;
+                                      const money_ledger_shared_count_view *figures, int64_t before) {
+    const money_ledger_shared_count *count = money_ledger_shared_count_of(subject->ledger, figures->count);
+    if (count == NULL || before == figures->difference_cents) return;
     rows_literal(builder, "Count ");
-    view_cash_write_put_number(builder, view->count);
+    view_cash_write_put_number(builder, figures->count);
     rows_literal(builder, " of ");
     view_cash_write_put_date(builder, count->night);
     rows_literal(builder, ": difference now ");
-    view_cash_write_put_signed(builder, view->difference_cents);
+    view_cash_write_put_signed(builder, figures->difference_cents);
     rows_literal(builder, " (");
-    view_cash_write_put_verdict(builder, view->difference_cents);
+    view_cash_write_put_verdict(builder, figures->difference_cents);
     rows_literal(builder, "); it was ");
     view_cash_write_put_signed(builder, before);
     rows_literal(builder, ".");
-    view_cash_write_put_still_stands(builder, subject, view->count);
+    view_cash_write_put_still_stands(builder, subject, figures->count);
     rows_literal(builder, "\n");
 }
 
@@ -52,10 +52,10 @@ void view_cash_write_put_changed_counts(rows *builder, const view_cash_write_sub
     effect = view_cash_write_effect(record);
     held = view_cash_write_follow_counts(subject, entry, &more);
     for (uint32_t index = 0; index < held; index++) {
-        const money_ledger_shared_count_view *view = &subject->scratch->counts[index];
+        const money_ledger_shared_count_view *figures = &subject->scratch->counts[index];
         if (subject->scratch->follows[index] == 0u) continue;
-        view_cash_write_put_moved(builder, subject, view,
-                                  view_cash_write_saturating_add(view->difference_cents, voiding ? -effect : effect));
+        view_cash_write_put_moved(builder, subject, figures,
+                                  view_cash_write_saturating_add(figures->difference_cents, voiding ? -effect : effect));
     }
     if (more) rows_literal(builder, "Other counts after it may have changed too; see list_cash_counts.\n");
 }

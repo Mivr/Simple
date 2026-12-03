@@ -4,11 +4,11 @@
 #include "ctest/ctest.h"
 #include "systems/money/money/view_cash_write/tests/view_cash_write_bench.h"
 
-enum { VOID = MONEY_TOOL_VOID_CASH_ENTRY, IN = LEDGER_SHARED_IN, OUT = LEDGER_SHARED_OUT };
+enum { VOID = MONEY_TOOL_VOID_CASH_ENTRY, INCOME_IN = LEDGER_SHARED_IN, OUTGOING = LEDGER_SHARED_OUT };
 
 static bool open_two_entries(void) {
-    cwb_entry door = cwb_plain("2026-12-04", IN, 10000);
-    cwb_entry ice = cwb_plain("2026-12-04", OUT, 1500);
+    cwb_entry door = cwb_plain("2026-12-04", INCOME_IN, 10000);
+    cwb_entry ice = cwb_plain("2026-12-04", OUTGOING, 1500);
     door.counterparty = "Door till";
     door.note = "door cash";
     ice.category = LEDGER_SHARED_CATEGORY_SUPPLIES;
@@ -89,7 +89,7 @@ static void t_a_full_list_of_voids_refuses_the_next(ctest_t *test) {
     bool is_error = false;
     CHECK(test, cwb_open());
     for (size_t index = 0; index <= LEDGER_SHARED_VOIDS_CAP; index++) {
-        cwb_entry entry = cwb_plain("2026-12-05", IN, 100);
+        cwb_entry entry = cwb_plain("2026-12-05", INCOME_IN, 100);
         CHECK(test, cwb_stage_entry(&entry) == index + 1u);
         if (index < LEDGER_SHARED_VOIDS_CAP) CHECK(test, cwb_stage_void((uint32_t)index + 1u, CWB_ANA, cwb_local("2026-12-05", 21, 0), "x"));
     }

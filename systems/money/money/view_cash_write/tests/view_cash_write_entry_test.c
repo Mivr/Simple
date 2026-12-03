@@ -4,10 +4,10 @@
 #include "ctest/ctest.h"
 #include "systems/money/money/view_cash_write/tests/view_cash_write_bench.h"
 
-enum { ADD = MONEY_TOOL_ADD_CASH_ENTRY, IN = LEDGER_SHARED_IN, OUT = LEDGER_SHARED_OUT };
+enum { ADD = MONEY_TOOL_ADD_CASH_ENTRY, INCOME_IN = LEDGER_SHARED_IN, OUTGOING = LEDGER_SHARED_OUT };
 
 static bool open_with_door(void) {
-    cwb_entry door = cwb_plain("2026-12-04", IN, 10000);
+    cwb_entry door = cwb_plain("2026-12-04", INCOME_IN, 10000);
     door.counterparty = "Door till";
     door.note = "door cash";
     return cwb_open() && cwb_stage_entry(&door) == 1u;
@@ -18,7 +18,7 @@ static bool open_with_count(int32_t counted_cents) {
 }
 
 static bool open_voided_bar_cash(void) {
-    cwb_entry bar = cwb_plain("2026-12-03", IN, 33000);
+    cwb_entry bar = cwb_plain("2026-12-03", INCOME_IN, 33000);
     bar.till = LEDGER_SHARED_TILL_BAR;
     bar.counterparty = "Bar till";
     bar.note = "bar cash of Thursday";
@@ -151,7 +151,7 @@ static void t_given_fields_override_the_copied_ones(ctest_t *test) {
 }
 
 static void t_only_a_voided_entry_can_be_replaced_and_only_once(ctest_t *test) {
-    cwb_entry shop = cwb_plain("2026-12-03", OUT, 700);
+    cwb_entry shop = cwb_plain("2026-12-03", OUTGOING, 700);
     bool is_error = false;
     shop.category = LEDGER_SHARED_CATEGORY_SUPPLIES;
     shop.counterparty = "Shop";
@@ -167,7 +167,7 @@ static void t_only_a_voided_entry_can_be_replaced_and_only_once(ctest_t *test) {
 }
 
 static void t_an_entry_with_an_incomplete_note_is_copied_without_it(ctest_t *test) {
-    cwb_entry shop = cwb_plain("2026-12-03", OUT, 700);
+    cwb_entry shop = cwb_plain("2026-12-03", OUTGOING, 700);
     shop.category = LEDGER_SHARED_CATEGORY_SUPPLIES;
     shop.counterparty = "Shop";
     shop.text_missing = 1;
@@ -179,7 +179,7 @@ static void t_an_entry_with_an_incomplete_note_is_copied_without_it(ctest_t *tes
 }
 
 static void t_an_entry_stored_with_a_missing_note_shows_note_incomplete(ctest_t *test) {
-    cwb_entry shop = cwb_plain("2026-12-03", OUT, 700);
+    cwb_entry shop = cwb_plain("2026-12-03", OUTGOING, 700);
     money_answered_cash_write answered = cwb_answered(ADD, MONEY_WRITE_CHANGED);
     shop.counterparty = "Shop";
     shop.text_missing = 1;
@@ -199,7 +199,7 @@ static void t_a_full_ledger_refuses_the_next_entry(ctest_t *test) {
     bool is_error = false;
     CHECK(test, cwb_open());
     for (size_t index = 0; index < LEDGER_SHARED_ENTRIES_CAP; index++) {
-        cwb_entry entry = cwb_plain("2026-12-05", IN, 1);
+        cwb_entry entry = cwb_plain("2026-12-05", INCOME_IN, 1);
         CHECK(test, cwb_stage_entry(&entry) == index + 1u);
     }
     CHECK(test, cwb_publish());

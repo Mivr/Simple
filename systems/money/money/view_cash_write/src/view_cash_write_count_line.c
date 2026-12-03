@@ -24,7 +24,7 @@ static void view_cash_write_put_pieces(rows *builder, const money_ledger_shared_
 }
 
 static void view_cash_write_put_counted(rows *builder, const money_ledger_shared_count *count,
-                                        const money_ledger_shared_count_view *view) {
+                                        const money_ledger_shared_count_view *figures) {
     rows_literal(builder, "counted ");
     view_cash_write_put_cents(builder, count->counted_cents);
     if ((count->flags & LEDGER_SHARED_COUNT_HAS_PIECES) != 0u) {
@@ -32,11 +32,11 @@ static void view_cash_write_put_counted(rows *builder, const money_ledger_shared
         view_cash_write_put_pieces(builder, count);
     }
     rows_literal(builder, " | book ");
-    view_cash_write_put_cents(builder, view->book_cents);
+    view_cash_write_put_cents(builder, figures->book_cents);
     rows_literal(builder, " | difference ");
-    view_cash_write_put_signed(builder, view->difference_cents);
+    view_cash_write_put_signed(builder, figures->difference_cents);
     rows_literal(builder, " (");
-    view_cash_write_put_verdict(builder, view->difference_cents);
+    view_cash_write_put_verdict(builder, figures->difference_cents);
     rows_literal(builder, ")");
 }
 
@@ -59,10 +59,10 @@ static void view_cash_write_put_recorded(rows *builder, const view_cash_write_su
 
 static void view_cash_write_put_extras(rows *builder, const view_cash_write_subject *subject,
                                        const money_ledger_shared_count *count,
-                                       const money_ledger_shared_count_view *view) {
+                                       const money_ledger_shared_count_view *figures) {
     const money_ledger_shared_record *correction = money_ledger_shared_entry(subject->ledger, count->correction_entry);
     if ((count->flags & LEDGER_SHARED_COUNT_PROVISIONAL) != 0u) rows_literal(builder, " | provisional");
-    if (count->book_cents != view->book_cents) {
+    if (count->book_cents != figures->book_cents) {
         rows_literal(builder, " | the book said ");
         view_cash_write_put_cents(builder, count->book_cents);
         rows_literal(builder, " when counted");
@@ -83,15 +83,15 @@ static void view_cash_write_put_count_note(rows *builder, const view_cash_write_
 }
 
 void view_cash_write_put_count_line(rows *builder, const view_cash_write_subject *subject,
-                                    const money_ledger_shared_count_view *view) {
-    const money_ledger_shared_count *count = money_ledger_shared_count_of(subject->ledger, view->count);
+                                    const money_ledger_shared_count_view *figures) {
+    const money_ledger_shared_count *count = money_ledger_shared_count_of(subject->ledger, figures->count);
     if (count == NULL) return;
     view_cash_write_put_date(builder, count->night);
     rows_literal(builder, " count ");
-    view_cash_write_put_number(builder, view->count);
+    view_cash_write_put_number(builder, figures->count);
     rows_literal(builder, ": ");
-    view_cash_write_put_counted(builder, count, view);
+    view_cash_write_put_counted(builder, count, figures);
     view_cash_write_put_recorded(builder, subject, count);
-    view_cash_write_put_extras(builder, subject, count, view);
-    view_cash_write_put_count_note(builder, subject, view->count);
+    view_cash_write_put_extras(builder, subject, count, figures);
+    view_cash_write_put_count_note(builder, subject, figures->count);
 }
