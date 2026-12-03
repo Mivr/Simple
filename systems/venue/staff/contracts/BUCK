@@ -96,3 +96,15 @@ c_test(
     srcs = ["tests/contracts_coverage_test.c"],
     deps = [":bench"],
 )
+
+c_test(
+    name = "contracts_module_test",
+    srcs = ["tests/contracts_module_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "contracts_stored_test",
+    srcs = ["tests/contracts_stored_test.c"],
+    deps = [":bench", "//lib/fmt/eutime:eutime"],
+)
