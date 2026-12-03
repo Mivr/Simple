@@ -543,3 +543,10 @@ tool systems is checked by the application's wiring test (T564), not the root.
   a late part is dropped and counted in `sock.dropped` (kept across restarts; parts with a bad layout, of another
   start or marked `again` are not counted). Two merged tests renamed because their names became false. Compared with
   today's server over the 31 cases split at every byte (about 210,000 runs a side): only the two stated differences.
+
+## Notes from T521e
+
+- T521e (6f9b5a6): a test kit journal entry is capped by its kind (a preset at `EV_MAX_STATE_BYTES`, an event at
+  `EV_MAX_PAYLOAD_BYTES`); large presets refold, start and survive a refused delivery. Reverting the fix fails five
+  of seven new tests; the two cap tests pin the refusal, not which check refuses. One test name shortened to fit
+  64 characters. AP4's test pinning kiosk's routed refusal bound at 168 was outside its paths: it moves to T564.
