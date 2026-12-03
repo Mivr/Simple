@@ -31,7 +31,32 @@ static void t_a_case_without_arguments_runs(ctest_t *test) {
     CHECK_EQ_U64(test, sweepold_steps(), 6);
 }
 
-CTEST_SUITE("sweep_old", {"a_sweep_case_runs_on_the_old_app", t_a_sweep_case_runs_on_the_old_app},
+static void t_one_action_of_every_family_runs(ctest_t *test) {
+    static const char *const first_actions[] = {
+        "calendar.upcoming",
+    "people.list",
+    "sync.status",
+    "feedback.request",
+    "money.get",
+    "pos.list_products",
+    "reservations.list",
+    "shifts.list",
+    "cash.list",
+    "notifications.list",
+    "bank.card_income",
+    "invoices.submit_file",
+    "books.accounts",
+    "monthend.status",
+    "labour.contracts",
+    };
+    size_t index;
+    for (index = 0; index < sizeof first_actions / sizeof first_actions[0]; index++) {
+        CHECK(test, runs_whole(first_actions[index]));
+        CHECK(test, sweepold_steps() > 5u);
+    }
+}
+
+CTEST_SUITE("sweep_old", {"one_action_of_every_family_runs", t_one_action_of_every_family_runs}, {"a_sweep_case_runs_on_the_old_app", t_a_sweep_case_runs_on_the_old_app},
             {"every_wrong_value_is_an_answer_not_a_stop", t_every_wrong_value_is_an_answer_not_a_stop},
             {"a_case_with_an_array_and_a_long_line_runs", t_a_case_with_an_array_and_a_long_line_runs},
             {"a_case_without_arguments_runs", t_a_case_without_arguments_runs})

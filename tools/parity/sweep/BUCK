@@ -80,3 +80,5 @@ c_library(
 )
 
 c_test(name = "sweep_old_test", srcs = ["tests/sweep_old_test.c"], deps = [":sweepkit", ":sweepold"])
+
+c_test(name = "sweep_old_all_test", srcs = ["tests/sweep_old_all_test.c"], deps = [":sweepkit", ":sweepold"])
