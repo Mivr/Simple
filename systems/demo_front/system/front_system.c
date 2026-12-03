@@ -32,6 +32,8 @@ static const declare_state front_declare_initial = {
               .action_count = DEMO_FRONT_ACTIONS, .endpoint_count = DEMO_FRONT_ENDPOINTS},
     .progress = {.own = {.system = FRONT_SYSTEM_NUMBER, .slot = FRONT_SUBSYSTEM_SLOT}}};
 
+static const outcall_state front_outcall_initial = {.blobs = {.system = FRONT_SYSTEM_NUMBER}};
+
 static const ev_bind front_serve_binds[] = {{MCPSERVE_ENVELOPE_SLOT_FIRST + 1, MCP_CALL_REQUEST_2}};
 
 static const ev_instance front_instances[FRONT_INSTANCES] = {
@@ -46,7 +48,8 @@ static const ev_instance front_instances[FRONT_INSTANCES] = {
      .state_bytes = sizeof front_declare_state},
     {.module = &signin_module, .state = &front_signin_state, .state_bytes = sizeof front_signin_state},
     {.module = &fetch_module, .state = &front_fetch_state, .state_bytes = sizeof front_fetch_state},
-    {.module = &outcall_module, .state = &front_outcall_state, .state_bytes = sizeof front_outcall_state},
+    {.module = &outcall_module, .state = &front_outcall_state, .initial = &front_outcall_initial,
+     .state_bytes = sizeof front_outcall_state},
 };
 
 static const ev_subsystem front_subsystems[] = {
@@ -57,6 +60,7 @@ static const ev_kind_ref front_inputs[] = {
     {MCP_HTTP_RECEIVED, &http_received_entry}, {MCP_HTTP_REFUSED, &http_refused_entry},
     {MCP_HTTP_CLOSED, &http_closed_entry},     {MCP_CLOCK_TICK, &clock_tick_entry},
     {MCP_OUTCALL_ANSWERED, &outcall_answered_entry},   {MCP_SIGNIN_ISSUER, &signin_issuer_entry},
+    {MCP_IO_BLOB_STORED, &io_blob_stored_entry},
 };
 
 static const ev_kind_ref front_outlets[] = {

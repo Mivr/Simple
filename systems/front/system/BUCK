@@ -2,6 +2,29 @@ load("@gate//rules:c.bzl", "c_library", "c_test")
 
 c_library(
     name = "system",
+    srcs = ["front_system.c"],
+    headers = ["front_system.h"],
+    deps = [
+        ":table",
+        "//lib/mod/caller:caller",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/declare:declare",
+        "//lib/mod/endpoints:endpoints",
+        "//lib/mod/http:http",
+        "//lib/mod/io/catalog:catalog",
+        "//lib/mod/mcpserve:mcpserve",
+        "//lib/mod/mcpserve/reply:reply",
+        "//lib/mod/outcall:outcall",
+        "//lib/mod/signin:signin",
+        "//lib/mod/signin/fetch:fetch",
+        "//systems/front/mcp/catalog:catalog",
+    ],
+    exported_deps = ["//lib/rt/evdecl:evdecl"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "table",
     srcs = ["front_table.c"],
     headers = ["front_table.h"],
     deps = ["//lib/fmt/httproute:httproute"],
@@ -23,7 +46,7 @@ c_library(
 c_test(
     name = "front_table_golden_test",
     srcs = ["tests/front_table_golden_test.c"],
-    deps = [":golden", ":system"],
+    deps = [":golden", ":table"],
 )
 
 c_test(
@@ -31,7 +54,7 @@ c_test(
     srcs = ["tests/front_table_shape_test.c"],
     deps = [
         ":golden",
-        ":system",
+        ":table",
         "//lib/fmt/httproute:httproute",
         "//tools/parity/golden:rows_bank",
         "//tools/parity/golden:rows_books",
@@ -48,3 +71,49 @@ c_test(
         "//tools/parity/golden:rows_sync",
     ],
 )
+
+c_library(
+    name = "rig",
+    srcs = ["tests/front_rig.c", "tests/front_standin.c"],
+    headers = ["tests/front_rig.h", "tests/front_standin.h"],
+    deps = [
+        "//lib/mod/call:call",
+        "//lib/mod/call/catalog:catalog",
+        "//lib/mod/caller/catalog:catalog",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/declare:declare",
+        "//lib/mod/declare/catalog:catalog",
+        "//lib/mod/endpoints/catalog:catalog",
+        "//lib/mod/http/catalog:catalog",
+        "//lib/mod/mcpserve:mcpserve",
+        "//lib/sim/simclock:simclock",
+        "//lib/sim/simfs:simfs",
+        "//lib/sim/simrng:simrng",
+        "//lib/view/rows:rows",
+        "//systems/front/mcp/catalog:catalog",
+    ],
+    exported_deps = [
+        ":system",
+        "//lib/rt/evhost:evhost",
+        "//lib/view/declare:declare",
+    ],
+)
+
+_DEPS = [
+    ":rig",
+    ":system",
+    ":table",
+    "//lib/mod/mcpserve:mcpserve",
+    "//lib/rt/evplan:evplan",
+    "//systems/front/mcp/catalog:catalog",
+]
+
+c_test(name = "front_instances_test", srcs = ["tests/front_instances_test.c"], deps = _DEPS + ["//lib/mod/io/catalog:catalog", "//lib/mod/outcall:outcall"])
+
+c_test(name = "front_initial_test", srcs = ["tests/front_initial_test.c"], deps = _DEPS + ["//lib/mod/declare:declare"])
+
+c_test(name = "front_own_test", srcs = ["tests/front_own_test.c"], deps = _DEPS + ["//lib/mod/declare:declare", "//lib/mod/endpoints:endpoints"])
+
+c_test(name = "front_plan_test", srcs = ["tests/front_plan_test.c"], deps = _DEPS)
+
+c_test(name = "front_serve_test", srcs = ["tests/front_serve_test.c"], deps = _DEPS)

@@ -105,6 +105,7 @@ _SERVED_DEPS = [
     "//lib/mod/roll:roll",
     "//lib/mod/roll/catalog:catalog",
     "//lib/rt/evplan:evplan",
+    "//lib/rt/evreplay:evreplay",
     "//lib/view/declare:declare",
     "//systems/demo_front/mcp/catalog:catalog",
     "//systems/demo_front/system:table",

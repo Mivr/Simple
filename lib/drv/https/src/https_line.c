@@ -1,9 +1,7 @@
-#include <errno.h>
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
 #include <string.h>
-#include <unistd.h>
 
 #include "lib/drv/https/src/https_internal.h"
 
@@ -56,30 +54,23 @@ static void line_begin(core_buf_t *line, char *storage, core_str_t host) {
     put_text(line, ": ");
 }
 
-static void line_end(core_buf_t *line) {
-    core_str_t text;
-    size_t written = 0;
-    put_text(line, "\n");
-    text = core_buf_str(line);
-    while (written < text.len) {
-        ssize_t wrote = write(STDERR_FILENO, text.ptr + written, text.len - written);
-        if (wrote < 0 && errno == EINTR) continue;
-        if (wrote <= 0) return;
-        written += (size_t)wrote;
-    }
+static void line_end(const https *driver, core_buf_t *line) {
+    const https_sink *sink = &driver->config.sink;
+    if (sink->say == NULL) return;
+    sink->say(sink->context, true, core_buf_str(line));
 }
 
-void https_line_refused(core_str_t host, size_t bytes) {
+void https_line_refused(const https *driver, core_str_t host, size_t bytes) {
     char storage[HTTPS_LINE_BYTES];
     core_buf_t line;
     line_begin(&line, storage, host);
     put_text(&line, "answer refused (");
     core_buf_put_u64(&line, bytes);
     put_text(&line, " bytes): it shares a run with a secret held for the host");
-    line_end(&line);
+    line_end(driver, &line);
 }
 
-void https_line_fill(core_str_t host, const https_filled *filled, cred_rc code) {
+void https_line_fill(const https *driver, core_str_t host, const https_filled *filled, cred_rc code) {
     char storage[HTTPS_LINE_BYTES];
     core_buf_t line;
     line_begin(&line, storage, host);
@@ -89,30 +80,30 @@ void https_line_fill(core_str_t host, const https_filled *filled, cred_rc code) 
     put_text(&line, cred_code_name(code));
     put_text(&line, filled->name_len > 0 ? "); last secret asked: " : "); no secret was asked");
     put_printable(&line, (core_str_t){.ptr = filled->name, .len = filled->name_len});
-    line_end(&line);
+    line_end(driver, &line);
 }
 
-void https_line_capture(core_str_t host, cred_rc code) {
+void https_line_capture(const https *driver, core_str_t host, cred_rc code) {
     char storage[HTTPS_LINE_BYTES];
     core_buf_t line;
     line_begin(&line, storage, host);
     put_text(&line, "the capture rules were not met (");
     put_text(&line, cred_code_name(code));
     put_text(&line, "); nothing captured");
-    line_end(&line);
+    line_end(driver, &line);
 }
 
-void https_line_take(core_str_t host, secrets_rc code) {
+void https_line_take(const https *driver, core_str_t host, secrets_rc code) {
     char storage[HTTPS_LINE_BYTES];
     core_buf_t line;
     line_begin(&line, storage, host);
     put_text(&line, "a captured value could not be kept (");
     put_text(&line, secrets_code_name(code));
     put_text(&line, "); captured is 0");
-    line_end(&line);
+    line_end(driver, &line);
 }
 
-void https_line_dropped(uint16_t system, uint16_t kind, const char *why) {
+void https_line_dropped(const https *driver, uint16_t system, uint16_t kind, const char *why) {
     char storage[HTTPS_LINE_BYTES];
     core_buf_t line;
     (void)core_buf_init(&line, storage, sizeof storage);
@@ -122,15 +113,15 @@ void https_line_dropped(uint16_t system, uint16_t kind, const char *why) {
     core_buf_put_u64(&line, kind);
     put_text(&line, " was dropped: ");
     put_text(&line, why);
-    line_end(&line);
+    line_end(driver, &line);
 }
 
-void https_line_malformed(uint16_t system) {
+void https_line_malformed(const https *driver, uint16_t system) {
     char storage[HTTPS_LINE_BYTES];
     core_buf_t line;
     (void)core_buf_init(&line, storage, sizeof storage);
     put_text(&line, "https: a request of system ");
     core_buf_put_u64(&line, system);
     put_text(&line, " is malformed; answered as no secret");
-    line_end(&line);
+    line_end(driver, &line);
 }

@@ -149,6 +149,7 @@ core_str_t fx_taken(fx_template *built, const char *name);
 
 void fx_lines_begin(void);
 const char *fx_lines_end(void);
+void fx_say(void *context, bool error, core_str_t line);
 
 bool fx_holds_run(const unsigned char *area, size_t len, core_str_t secret);
 bool fx_logged(core_str_t secret);

@@ -6,6 +6,7 @@
 #include <stdint.h>
 
 #include "lib/mod/endpoints/catalog/endpoints_catalog.h"
+#include "lib/mod/outcall/outcall.h"
 #include "lib/mod/signin/catalog/signin_catalog.h"
 #include "lib/sim/hostsim/hostsim.h"
 
@@ -73,6 +74,7 @@ int fix_start(void);
 const fix_book *fix_book_of(void);
 const signin_store *fix_keys(void);
 const signin_pace *fix_pace(void);
+const outcall_blobs *fix_blobs(void);
 uint32_t fix_call(uint64_t at_ms, const char *token_name);
 bool fix_answer_has(uint32_t client, const char *text);
 uint32_t fix_kinds_in_file(uint16_t kind);

@@ -28,9 +28,11 @@ directory flag and no service email or name, family `counter`, actions `counter 
 
 ## Deviations from the T562b row
 
+The input `io.blob_stored` is declared (ruling AV1, T560c): `outcall.queue` folds it into `outcall.blobs`, so the wiring check
+finds a subscriber, and its instance starts with `initial` holding Front's system number as the system whose blobs it counts.
+
 | Row | As built | Why |
 |---|---|---|
-| input `io.blob_stored` | not declared | no instance of Front handles or folds it, so the wiring check refuses the system (finding 22, event-without-subscriber) |
 | `step_bytes` 1,048,576 | 2,097,152 | the wiring check measures 1,185,992 bytes for Front's `clock.tick` cascade (finding 24); 7.3 gives 2,097,152 for such a Front |
 
 ## Tests
@@ -42,7 +44,7 @@ host refuses) and Front as system 3, run on `evhost` over `simfs`.
 
 | Test file | Proves |
 |---|---|
-| `front_instances_test` | name, order of instances, state sizes, the one bind, inputs, outlets, budgets |
+| `front_instances_test` | name, order of instances, state sizes, the one bind, the seven inputs, `front_declares_io_blob_stored`, outlets, budgets |
 | `front_table_test` | `declare_table_check`, the bytes of 5.6, rows write and read back, the initial table equals the object, both tables together |
 | `front_own_test` | `own` of `endpoints.table` and `declare.rows` equal the plan's system number and subsystem scope |
 | `front_serve_test` | a `tools/call` is answered with the stand-in's text and the call table is empty; a refusal routed back is answered once |

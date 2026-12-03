@@ -167,6 +167,7 @@ static const ev_module desk_module = {.name = "desk.answer", .handlers = desk_ha
                                       .state_bytes = sizeof(fix_desk)};
 
 static outcall_state fix_queue;
+static const outcall_state fix_queue_initial = {.blobs = {.system = FIX_FRONT + 1u}};
 static signin_state fix_check;
 static fetch_state fix_fetch;
 static fix_desk fix_desk_state;
@@ -176,7 +177,7 @@ static const fix_desk fix_desk_initial = {
                                       .accepted = 1}}}}};
 
 static const ev_instance desk_instances[] = {
-    {.module = &outcall_module, .state = &fix_queue, .state_bytes = sizeof fix_queue},
+    {.module = &outcall_module, .state = &fix_queue, .initial = &fix_queue_initial, .state_bytes = sizeof fix_queue},
     {.module = &signin_module, .state = &fix_check, .state_bytes = sizeof fix_check},
     {.module = &fetch_module, .state = &fix_fetch, .state_bytes = sizeof fix_fetch},
     {.module = &desk_module, .state = &fix_desk_state, .initial = &fix_desk_initial, .state_bytes = sizeof fix_desk_state},

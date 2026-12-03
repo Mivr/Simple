@@ -90,6 +90,10 @@ const signin_pace *fix_pace(void) {
     return state_named("signin.pace", sizeof(signin_pace));
 }
 
+const outcall_blobs *fix_blobs(void) {
+    return state_named("outcall.blobs", sizeof(outcall_blobs));
+}
+
 uint32_t fix_call(uint64_t at_ms, const char *token_name) {
     hostsim_request request = {.body = {TOOLS_LIST, sizeof TOOLS_LIST - 1u}};
     if (token_name != NULL) request.token = hostsim_token(token_name);

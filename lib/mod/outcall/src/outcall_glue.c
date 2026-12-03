@@ -64,8 +64,14 @@ static void outcall_calls_thunk_started(void *state, const ev_head *head, const 
     outcall_calls_on_started(state, head, &event);
 }
 
+static void outcall_blobs_thunk_stored(void *state, const ev_head *head, const unsigned char *payload) {
+    io_blob_stored event;
+    memcpy(&event, payload, sizeof event);
+    outcall_blobs_on_stored(state, head, &event);
+}
+
 static const ev_entry *const outcall_slots[] = {&outcall_want_entry, &outcall_go_entry, &outcall_result_entry,
-                                                &outcall_done_entry, &clock_tick_entry};
+                                                &outcall_done_entry, &clock_tick_entry, &io_blob_stored_entry};
 
 static const ev_emit outcall_want_emits[] = {
     {.kind = OUTCALL_SLOT_DONE, .most = 1, .entry = &outcall_done_entry},
@@ -113,9 +119,16 @@ static const ev_fold outcall_calls_folds[] = {
      .fold = outcall_calls_thunk_started},
 };
 
+static const ev_fold outcall_blobs_folds[] = {
+    {.kind = OUTCALL_SLOT_STORED, .least = sizeof(io_blob_stored), .entry = &io_blob_stored_entry,
+     .fold = outcall_blobs_thunk_stored},
+};
+
 static const ev_selector outcall_selectors[] = {
     {.name = "outcall.calls", .offset = offsetof(outcall_state, calls), .bytes = sizeof(outcall_calls),
      .folds = outcall_calls_folds, .fold_count = sizeof outcall_calls_folds / sizeof outcall_calls_folds[0]},
+    {.name = "outcall.blobs", .offset = offsetof(outcall_state, blobs), .bytes = sizeof(outcall_blobs),
+     .folds = outcall_blobs_folds, .fold_count = sizeof outcall_blobs_folds / sizeof outcall_blobs_folds[0]},
 };
 
 static const ev_read outcall_reads[] = {
