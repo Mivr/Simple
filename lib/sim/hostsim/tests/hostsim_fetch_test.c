@@ -159,9 +159,9 @@ static void t_a_keys_answer_stored_as_a_blob_reaches_the_demo_front(ctest_t *tes
     CHECK_EQ_U64(test, blobs->by_outcome[0], 1);
     for (uint32_t outcome = 1; outcome < OUTCALL_BLOB_OUTCOMES; outcome++) CHECK_EQ_U64(test, blobs->by_outcome[outcome], 0);
     CHECK_EQ_U64(test, fix_book_of()->stored, 1);
-    CHECK_EQ_U64(test, fix_kinds_in_file(FIX_STORED), 1);
     CHECK_EQ_U64(test, keys_held(), 1);
     CHECK_EQ_I64(test, hostsim_stop(&fix_sim), ROOT_EXIT_OK);
+    CHECK_EQ_U64(test, fix_kinds_in_file(FIX_STORED), 1);
     CHECK(test, fix_replays_same());
 }
 

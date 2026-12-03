@@ -5,6 +5,8 @@
 #include "ctest/ctest.h"
 #include "lib/mod/outcall/tests/outcall_bench.h"
 
+static outcall_calls before;
+
 static bool preset_blobs(const outcall_blobs *image) {
     return evtest_kit_preset(outcall_bench_kit(), "outcall.blobs", image, sizeof *image) == EVTEST_OK;
 }
@@ -70,6 +72,7 @@ static void t_stored_blob_counts_saturate(ctest_t *test) {
 static void t_a_stored_blob_with_extreme_fields_is_counted_or_ignored(ctest_t *test) {
     io_blob_stored stored = outcall_bench_stored_of(OUTCALL_BENCH_SYSTEM, 1, 0);
     CHECK(test, outcall_bench_open());
+    CHECK_EQ_I64(test, outcall_bench_start(1, outcall_bench_t0), EVTEST_OK);
     stored.stream = UINT64_MAX;
     stored.bytes = UINT64_MAX;
     memset(stored.reserved, UINT8_MAX, sizeof stored.reserved);
@@ -89,7 +92,6 @@ static void t_a_stored_blob_with_extreme_fields_is_counted_or_ignored(ctest_t *t
 }
 
 static void t_a_blob_answer_emits_nothing_and_leaves_the_calls_alone(ctest_t *test) {
-    outcall_calls before;
     CHECK(test, outcall_bench_open());
     CHECK_EQ_I64(test, outcall_bench_want(1, 1), EVTEST_OK);
     before = *outcall_bench_calls();
