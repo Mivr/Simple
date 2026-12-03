@@ -108,6 +108,16 @@ static void model_check(const venue_people_people *people) {
     }
 }
 
+static void declared_texts_only(void) {
+    for (int index = kit_find(RESERVATIONS_SET, 0); index >= 0; index = kit_find(RESERVATIONS_SET, index + 1)) {
+        reservations_core core;
+        memcpy(&core, kit_records[index].copy, sizeof core);
+        const uint16_t lengths[VENUE_CONVERT_TEXT_FIELDS] = {core.name_bytes, core.phone_bytes, core.email_bytes, core.notes_bytes,
+                                     core.reason_bytes};
+        for (uint8_t field = 0; field < VENUE_CONVERT_TEXT_FIELDS; field++) require((core.texts & (1u << field)) != 0 || lengths[field] == 0);
+    }
+}
+
 static uint32_t corr_of(const chunk *part) {
     return (part->flags & 1u) != 0 ? current_corr : 0;
 }
@@ -200,5 +210,6 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     if (result != CONVERT_OK) return 0;
     require(kit_read() > 0 && report.deliveries == 0);
     model_check(&kit_venue.people.people);
+    declared_texts_only();
     return 0;
 }
