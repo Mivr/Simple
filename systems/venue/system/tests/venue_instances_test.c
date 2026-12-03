@@ -92,9 +92,9 @@ static void t_the_inputs_are_the_ticks_of_people_and_reservations_only(ctest_t *
     CHECK_EQ_U64(test, venue_system.outlet_count, 0);
 }
 
-static void t_the_budgets_are_those_of_4_8(ctest_t *test) {
+static void t_the_budgets_are_4_8s_with_the_measured_step(ctest_t *test) {
     CHECK(test, venue_system.foreign == &venue_foreign);
-    CHECK_EQ_U64(test, venue_system.step_bytes, 4194304);
+    CHECK_EQ_U64(test, venue_system.step_bytes, 1048576);
     CHECK_EQ_U64(test, venue_system.inbox_bytes, 4096);
     CHECK_EQ_U64(test, venue_system.inbox_inputs, 4);
 }
@@ -125,5 +125,5 @@ CTEST_SUITE("venue_instances",
             {"the_shared_instances_are_calendar_then_people", t_the_shared_instances_are_calendar_then_people},
             {"the_inputs_are_the_ticks_of_people_and_reservations_only",
              t_the_inputs_are_the_ticks_of_people_and_reservations_only},
-            {"the_budgets_are_those_of_4_8", t_the_budgets_are_those_of_4_8},
+            {"the_budgets_are_4_8s_with_the_measured_step", t_the_budgets_are_4_8s_with_the_measured_step},
             {"the_scratch_is_the_largest_need_of_any_module", t_the_scratch_is_the_largest_need_of_any_module})

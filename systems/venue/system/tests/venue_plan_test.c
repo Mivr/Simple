@@ -110,7 +110,7 @@ static void t_the_power_of_two_above_the_bound_is_one_mebibyte(ctest_t *test) {
     need = largest_bound() + EV_STEP_REFUSAL_BYTES;
     while (power < need) power *= 2u;
     CHECK_EQ_U64(test, power, BOUND_STEP_BYTES);
-    CHECK(test, venue_system.step_bytes >= power);
+    CHECK_EQ_U64(test, venue_system.step_bytes, power);
 }
 
 CTEST_SUITE("venue_plan",

@@ -17,7 +17,7 @@ and the budgets. The BUCK target is `system`.
 | `declare.rows` initial | `table.tools` = `people_rows` / `reservations_tool_rows` with `PEOPLE_TOOLS` / `RESERVATIONS_TOOLS` (AT1), `progress.own` {1, 2} and {1, 3} |
 | inputs | `clock.tick` of `people` and of `reservations` (D42); calendar's tick waits for its module |
 | outlets | none (`rt.step_refused` is not listed) |
-| budgets | `inbox_inputs` 4, `inbox_bytes` 4,096, `step_bytes` 4,194,304 (4.8) |
+| budgets | `inbox_inputs` 4, `inbox_bytes` 4,096, `step_bytes` 1,048,576 (AU2, ruling AY1) |
 | scratch | `VENUE_SCRATCH_BYTES` 266,240, the largest `scratch_bytes` of any module (`people.ask`, `reservations.ask`); `reservations.view` needs 223,296 |
 
 The order of instances follows the tables of 4.3 and 4.4: domain modules, ask, view, then the generic `declare.rows` and
@@ -34,9 +34,9 @@ The order of instances follows the tables of 4.3 and 4.4: domain modules, ask, v
 | routed `endpoints.verdict` | 112 |
 | routed `rt.step_refused` | 96 |
 
-The largest bound plus 80 (a refusal) is 836,376, below `step_bytes`. AU2's rule (the next power of two above the bound)
-would give 1,048,576; the 4,194,304 of 4.8 is kept because the marks of 4.8 are computed from it and the other
-subsystems of Venue (staff, feedback, calendar) add to the envelope's cascade. `venue_plan_test` pins every figure.
+The largest bound plus 80 (a refusal) is 836,376; `step_bytes` is the next power of two above it, 1,048,576 (AU2,
+ruling AY1), not 4.8's 4,194,304. Phase 4 measures again when Venue's other subsystems and Outside's inputs are
+declared (T616b). `venue_plan_test` pins every figure.
 
 ## Tests
 
