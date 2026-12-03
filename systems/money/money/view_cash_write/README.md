@@ -113,9 +113,11 @@ The history of `ledgertool_examples_test` (400 entries and 40 counts, the number
 at and past each range, any direction, kind, category, till, flag and text length, counts with any pieces, voids of any entry, receipts
 and marks at the ends of 64 bits; then ordinary entries, voids and counts, sometimes a full table of entries, counts or voids and a
 nameless person), then an answer with any tool, outcome, reason, subject, replacement, night, counted cash and flags, a tail of
-arbitrary bytes and a text length that sometimes disagrees, a missing scratch or a missing selector. Seven inputs in eight call the
-handler directly; one in eight goes through the kit. The reply is compared with `tests/view_cash_write_model*.c`, a model in plain C
+arbitrary bytes and a text length that sometimes disagrees, a missing scratch or a missing selector. Fifteen inputs in sixteen call the
+handler directly; one in sixteen goes through the kit. The standard run (`-seed=1 -runs=200000`) ends clean in 225 seconds. The reply is compared with `tests/view_cash_write_model*.c`, a model in plain C
 written from the old behaviour with its own text builder, calendar and summer-time rule: byte for byte for every outcome but `CHANGED`;
-for `CHANGED` the head lines, the line that follows them, `isError` and the `Book balance now:` line with a balance summed by the model.
+for `CHANGED` the head lines, the line that follows them, the `Count ... difference now` lines of a `before_count` call, `isError` and the `Book balance now:` line with a balance summed by the model.
+
+The module has no state, so there is no state mutation check; three guard mutants (the sign of the moved difference, the count-before-the-entry flag, the text length against the tail) each fail a directed test and the fuzz.
 The model does not call the module under test; it reads the shared modules' selectors for names and texts, which they prove with
 their own tests and fuzz.
