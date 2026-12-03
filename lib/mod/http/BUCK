@@ -1,0 +1,46 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "http",
+    srcs = glob(["src/*.c"]),
+    headers = ["http.h"] + glob(["src/*.h"]),
+    deps = [
+        "//lib/fmt/httproute:httproute",
+        "//lib/rt/evcontract:evcontract",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/mod/endpoints/catalog:catalog",
+        "//lib/mod/http/catalog:catalog",
+        "//lib/rt/evdecl:evdecl",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "bench",
+    srcs = ["tests/http_bench.c", "tests/http_direct.c", "tests/http_model.c"],
+    headers = ["tests/http_answers.h", "tests/http_bench.h", "tests/http_direct.h", "tests/http_model.h"],
+    exported_deps = [
+        ":http",
+        "//lib/mod/endpoints/catalog:catalog",
+        "//lib/mod/http/catalog:catalog",
+        "//lib/rt/evcontract:evcontract",
+        "//lib/rt/evtest:evtest",
+    ],
+)
+
+_DEPS = [":bench", "//lib/rt/evtest:evtest"]
+
+c_test(name = "http_refused_test", srcs = ["tests/http_refused_test.c"], deps = _DEPS)
+c_test(name = "http_received_test", srcs = ["tests/http_received_test.c"], deps = _DEPS)
+
+c_test(name = "http_order_test", srcs = ["tests/http_order_test.c"], deps = _DEPS)
+
+c_test(name = "http_time_test", srcs = ["tests/http_time_test.c"], deps = _DEPS)
+c_test(name = "http_table_test", srcs = ["tests/http_table_test.c"], deps = _DEPS)
+
+c_test(name = "http_direct_test", srcs = ["tests/http_direct_test.c"], deps = _DEPS)
+c_test(name = "http_record_test", srcs = ["tests/http_record_test.c"], deps = _DEPS)
+
+c_fuzz(name = "http_fuzz", srcs = ["tests/http_fuzz.c"], deps = _DEPS + ["//lib/rt/evcat:evcat"])
