@@ -115,6 +115,20 @@ any tool, outcome, reason, key, group, offset, flags and a tail whose length may
 `tests/view_products_model*.c`, a plain C model written from the old `postool` (it reads the menu through the selectors of `items`
 only), and every output is checked with `evcat_layout`.
 
-FUZZ_RESULT
+`view_products_fuzz` (`-seed=1 -runs=200000`) ran clean: 200,000 runs in 404 seconds (the built binary was run locally, not on the farm).
 
-MUTATION_TABLE
+Nine guards were broken once each, built under the sanitizers (`toolchains//:linux_san` tests) and run against the fuzz for 60,000 runs
+(`-seed=1`); `git status` is clean for `src/` after each:
+
+| Guard | Mutant | Killed by |
+|---|---|---|
+| `view_products_list.c` 128 bytes kept for the closing line | the reserve dropped | `a_long_product_list_stops_within_the_budget`; the fuzz |
+| `view_products_list.c` a line past the limit is cut | `>` to `>=` | `a_line_ending_exactly_at_the_reserve_is_kept`, `a_last_line_ending_exactly_at_the_budget_is_kept`; not the fuzz (no input lands a line on the exact limit) |
+| `view_products_list.c` the offset starts the list | offset ignored | `an_offset_skips_products_of_the_list` and two more; the fuzz |
+| `view_products_line.c` user texts are masked | `rows_text` for `rows_text_masked` | `user_texts_are_written_as_postool_wrote_them` and two more; the fuzz |
+| `view_products_on.c` a tail only where one belongs | a tail allowed for the writing tools | `a_tail_where_none_belongs_is_broken`; the fuzz |
+| `view_products_on.c` a change for a lost product is broken | accepted | `a_product_the_menu_lost_is_told_as_broken`; the fuzz |
+| `view_products_change.c` the head names category changes | a failed one not counted | `only_a_failed_category_change_is_told_on_its_own`; not the fuzz (it needs a failed category change and no product change) |
+| `view_products_refuse.c` the text of `CHANGES_FULL` | reason never matched | `a_full_change_table_refuses_one_more_change`; the fuzz (after the draw of empty tails was made more likely) |
+| `view_products_list.c` the unread menu text | condition inverted | five tests; the fuzz |
+
