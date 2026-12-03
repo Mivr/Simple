@@ -52,7 +52,7 @@ static void calendar_sample(money_venue_bench_sample *sample, unsigned index) {
 static void people_sample(money_venue_bench_sample *sample, unsigned index) {
     people_added added = {.person = 1, .name_bytes = 11, .email_bytes = 15};
     people_named named = {.person = 1, .name_bytes = 3};
-    people_email_set email = {.person = 1, .email_bytes = 13};
+    people_email_set email = {.person = 1, .email_bytes = 15};
     people_removed removed = {.person = 1};
     switch (index) {
     case 6: pack(sample, MONEY_FOREIGN_PEOPLE_ADDED, &added, sizeof added); tail(sample, "Ana Example"); tail(sample, "ana@example.com"); break;

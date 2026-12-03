@@ -55,11 +55,6 @@ c_test(
     deps = [":bench"],
 )
 
-c_test(
-    name = "money_venue_people_refused_test",
-    srcs = ["tests/money_venue_people_refused_test.c"],
-    deps = [":bench"],
-)
 
 c_test(
     name = "money_venue_people_range_test",
@@ -76,5 +71,23 @@ c_test(
 c_test(
     name = "money_venue_people_capacity_test",
     srcs = ["tests/money_venue_people_capacity_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "money_venue_refused_test",
+    srcs = ["tests/money_venue_refused_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "money_venue_shifts_fold_test",
+    srcs = ["tests/money_venue_shifts_fold_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "money_venue_shifts_select_test",
+    srcs = ["tests/money_venue_shifts_select_test.c"],
     deps = [":bench"],
 )

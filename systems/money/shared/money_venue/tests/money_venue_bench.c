@@ -116,6 +116,10 @@ evtest_rc money_venue_bench_preset_people(const money_venue_people *people) {
     return evtest_kit_preset(&kit, "money.venue", &image, sizeof image);
 }
 
+evtest_rc money_venue_bench_preset_state(const money_venue_venue *image) {
+    return evtest_kit_preset(&kit, "money.venue", image, sizeof *image);
+}
+
 money_venue_venue *money_venue_bench_state_to_change(void) {
     return &bench_state.venue;
 }
@@ -307,7 +311,7 @@ bool money_venue_bench_positions(void) {
            money_venue_bench_position(BENCH_HOST, "host", 6500) && money_venue_bench_position(BENCH_DOOR, "door", 6000);
 }
 
-bool money_venue_bench_defaults(unsigned series, const money_venue_line *lines, unsigned count) {
+bool money_venue_bench_defaults_at(unsigned series, const money_venue_line *lines, unsigned count, int64_t since_s) {
     staff_defaults fact = {.line_count = (uint16_t)count};
     uint32_t tail_bytes = (uint32_t)(count * sizeof lines[0]);
     memset(bench_payload, 0, sizeof bench_payload);
@@ -315,7 +319,11 @@ bool money_venue_bench_defaults(unsigned series, const money_venue_line *lines, 
     memcpy(bench_payload, &fact, sizeof fact);
     if (tail_bytes > 0) memcpy(bench_payload + sizeof fact, lines, tail_bytes);
     return money_venue_bench_fold_at(MONEY_FOREIGN_STAFF_SHIFTS_DEFAULTS_SET, bench_payload,
-                                     (uint32_t)sizeof fact + tail_bytes, BENCH_NOW * 1000000) == EVTEST_OK;
+                                     (uint32_t)sizeof fact + tail_bytes, since_s * 1000000) == EVTEST_OK;
+}
+
+bool money_venue_bench_defaults(unsigned series, const money_venue_line *lines, unsigned count) {
+    return money_venue_bench_defaults_at(series, lines, count, BENCH_NOW);
 }
 
 staff_shift_row money_venue_bench_row_fact(unsigned event, money_venue_bench_place place, uint8_t flags, uint32_t person) {
