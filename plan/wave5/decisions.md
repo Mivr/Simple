@@ -600,3 +600,15 @@ tool systems is checked by the application's wiring test (T564), not the root.
   key-fetch tests of section 8 and the J1 test move to T561b (AR2). `lib/sim` is outside the limits check; the
   implementer ran `evlimits` on it in a scratch clone: no finding. The test fixture turns `check_states` off (the
   crash-point test took 4.9 s under the sanitizers with it on).
+
+## Notes from T600b
+
+- T600b (277e174): the old runner, the golden files (99 tools, 99 actions; `tools_list.json`, `initialize.json`,
+  16 row files) and the phase 3 seed. Like `clubd`, the runner ticks once after start and once after every writing
+  call; `at` alone moves the clock without a tick. Requests use the legacy protocol `2025-11-25`, with `action` added to
+  family arguments as the conformance script adds it. A call's transcript text is the tool text; `tools/list` and
+  `initialize` give the whole body; any other answer `http <status>` and the body. `answer signin keys ...` replaces
+  the key fixture for the next fetch; answers for other services stay queued (the old app gets no connector
+  credentials: T677a–d need a way to give them). The 128 seeded people fill `PEOPLE_CAP`, so a case signs in only as
+  `caller01` to `caller16`. The host check of `is_key_fetch` is untested (the old app makes no other outside call).
+  The lead allowed `scripted_exchange` 6 parameters (it implements `app_https_t.exchange`).
