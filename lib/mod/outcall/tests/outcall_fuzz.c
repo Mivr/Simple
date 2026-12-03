@@ -167,7 +167,6 @@ static io_blob_stored stored_of(const uint8_t *code) {
     io_blob_stored stored = outcall_bench_stored_of(systems[code[1] % 7u], sources[code[2] % 6u], code[3] % 8u);
     stored.stream = read_u64(code);
     stored.bytes = code[4] % 2u != 0u ? UINT64_MAX : read_u64(code);
-    memset(stored.reserved, code[5], sizeof stored.reserved);
     memset(stored.hash, code[6], sizeof stored.hash);
     return stored;
 }

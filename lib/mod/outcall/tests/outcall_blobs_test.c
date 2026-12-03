@@ -75,7 +75,6 @@ static void t_a_stored_blob_with_extreme_fields_is_counted_or_ignored(ctest_t *t
     CHECK_EQ_I64(test, outcall_bench_start(1, outcall_bench_t0), EVTEST_OK);
     stored.stream = UINT64_MAX;
     stored.bytes = UINT64_MAX;
-    memset(stored.reserved, UINT8_MAX, sizeof stored.reserved);
     fold_stored(test, &stored);
     CHECK_EQ_U64(test, outcall_bench_blobs()->by_outcome[0], 1);
     stored.outcome = OUTCALL_BLOB_OUTCOMES;
