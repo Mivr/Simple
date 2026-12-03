@@ -13,9 +13,9 @@ typedef struct {
     const unsigned char *payloads[MODEL_RECORDS];
 } fuzz_outputs;
 
-static items_menu base;
+static items_menu bases[FUZZ_VARIANTS];
 static items_menu work;
-static bool seeded;
+static bool seeded[FUZZ_VARIANTS];
 static direct_sink sink;
 static model_outputs want;
 static fuzz_outputs seen;
@@ -38,14 +38,13 @@ static void fold_stored(const uint8_t *record) {
     if (evcat_layout(entry, payload, input.bytes) == EVCAT_VALID) fold(input.kind, payload, input.bytes);
 }
 
-static void prepare(void) {
-    if (!seeded) {
+static void prepare(unsigned variant) {
+    if (!seeded[variant]) {
         fuzz_require(bench_open());
-        fuzz_seed(bench_image());
-        memcpy(&base, bench_image(), sizeof base);
-        seeded = true;
+        fuzz_seed(&bases[variant], variant);
+        seeded[variant] = true;
     }
-    memcpy(&work, &base, sizeof work);
+    memcpy(&work, &bases[variant], sizeof work);
 }
 
 static void through_direct(const fuzz_input *input) {
@@ -129,11 +128,11 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     if (records > (size - FUZZ_HEADER_BYTES) / FUZZ_RECORD_BYTES) records = (size - FUZZ_HEADER_BYTES) / FUZZ_RECORD_BYTES;
     steps = (size - FUZZ_HEADER_BYTES) / FUZZ_RECORD_BYTES - records;
     if (steps > FUZZ_INPUTS_MAX) steps = FUZZ_INPUTS_MAX;
-    prepare();
+    prepare(data[1] % FUZZ_VARIANTS);
     record = data + FUZZ_HEADER_BYTES;
     for (size_t index = 0; index < records; index++, record += FUZZ_RECORD_BYTES) fold_stored(record);
     for (size_t index = 0; index < steps; index++, record += FUZZ_RECORD_BYTES) {
-        deliver(record, (data[1] + index * 7u + record[0]) % 16u == 0);
+        deliver(record, (data[2] + index * 7u + record[0]) % 16u == 0);
     }
     return 0;
 }
