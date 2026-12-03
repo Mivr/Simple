@@ -1,0 +1,17 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "changes",
+    srcs = glob(["src/*.c"]),
+    headers = ["changes.h"] + glob(["src/*.h"]),
+    deps = [
+        "//lib/base/core:core",
+        "//lib/rt/evcontract:evcontract",
+    ],
+    exported_deps = [
+        "//lib/rt/evdecl:evdecl",
+        "//systems/money/pos/catalog:catalog",
+        "//systems/money/pos/items:items",
+    ],
+    visibility = ["PUBLIC"],
+)
