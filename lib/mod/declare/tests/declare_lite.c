@@ -161,14 +161,17 @@ bool lite_expected(uint8_t row_kind, uint16_t row, bench_wire *wire) {
     return true;
 }
 
+static bool fields_match(uint32_t nth, const declare_row *sent, const bench_wire *expected) {
+    if (sent->wire_bytes != expected->bytes || records[nth].bytes != DECLARE_ROW_BYTES + expected->bytes) return false;
+    if (sent->reserved != 0u || sent->reserved_wire != 0u) return false;
+    if (sent->address.system != state.progress.own.system || sent->address.slot != state.progress.own.slot) return false;
+    return memcmp(sent->hash, expected->hash, DECLARE_HASH_BYTES) == 0;
+}
+
 bool lite_row_matches(uint32_t nth, uint8_t row_kind, uint16_t row) {
     declare_row sent;
     static bench_wire expected;
-    const unsigned char *wire = NULL;
     if (!lite_sent_row(nth, &sent) || !lite_expected(row_kind, row, &expected)) return false;
-    wire = buffer + records[nth].offset + sizeof sent;
-    if (sent.row_kind != row_kind || sent.row != row || sent.wire_bytes != expected.bytes) return false;
-    if (records[nth].bytes != DECLARE_ROW_BYTES + expected.bytes || sent.reserved != 0u || sent.reserved_wire != 0u) return false;
-    if (sent.address.system != state.progress.own.system || sent.address.slot != state.progress.own.slot) return false;
-    return memcmp(sent.hash, expected.hash, DECLARE_HASH_BYTES) == 0 && memcmp(wire, expected.bytes_of, expected.bytes) == 0;
+    if (sent.row_kind != row_kind || sent.row != row || !fields_match(nth, &sent, &expected)) return false;
+    return memcmp(buffer + records[nth].offset + sizeof sent, expected.bytes_of, expected.bytes) == 0;
 }
