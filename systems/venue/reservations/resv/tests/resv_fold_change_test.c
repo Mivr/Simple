@@ -178,7 +178,21 @@ static void t_a_fold_of_an_input_kind_changes_nothing(ctest_t *test) {
     CHECK_EQ_MEM(test, bench_book(), sizeof before, &before, sizeof before);
 }
 
+static void t_an_applied_after_a_failed_changes_nothing(ctest_t *test) {
+    resv_request request = bench_update(1, RESERVATIONS_CHANGE_PARTY, NULL, 6);
+    CHECK(test, bench_open());
+    fold_set(1, 0, NULL);
+    fold_requested(&request, 1, NULL);
+    fold_outcome(RESERVATIONS_FAILED, 1, 0);
+    memcpy(&before, bench_book(), sizeof before);
+    fold_outcome(RESERVATIONS_APPLIED, 1, 1);
+    fold_outcome(RESERVATIONS_FAILED, 1, 0);
+    CHECK_EQ_MEM(test, bench_book(), sizeof before, &before, sizeof before);
+    CHECK_EQ_U64(test, bench_mirror(1)->core.party, 4);
+}
+
 CTEST_SUITE("resv_fold_change",
+            {"an_applied_after_a_failed_changes_nothing", t_an_applied_after_a_failed_changes_nothing},
             {"applied_writes_an_update_into_the_mirror_once", t_applied_writes_an_update_into_the_mirror_once},
             {"applied_without_applies_only_settles_and_drops_the_texts",
              t_applied_without_applies_only_settles_and_drops_the_texts},

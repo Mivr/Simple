@@ -248,7 +248,26 @@ static void t_a_text_covered_by_a_waiting_change_is_not_a_change_outside(ctest_t
     CHECK_EQ_U64(test, bench_text(1, RESERVATIONS_FIELD_NOTES).len, 0);
 }
 
-CTEST_SUITE("resv_mirror", {"put_refuses_each_malformed_field", t_put_refuses_each_malformed_field},
+static void t_lengths_that_disagree_with_the_tail_are_refused(ctest_t *test) {
+    static _Alignas(8) unsigned char sent[sizeof(reservations_core) + 64];
+    reservations_core core = bench_core(1, 1, "booth-1", 4);
+    uint32_t length = (uint32_t)sizeof core + 12u;
+    CHECK(test, bench_open());
+    core.texts = RESERVATIONS_TEXT_BIT_NAME;
+    core.name_bytes = 13;
+    memcpy(sent, &core, sizeof core);
+    memcpy(sent + sizeof core, "Mira Example", 12);
+    CHECK_EQ_U64(test, refusal(RESERVATIONS_PUT, sent, length), RESERVATIONS_REJECT_BAD_FIELD);
+    core.name_bytes = 11;
+    memcpy(sent, &core, sizeof core);
+    CHECK_EQ_U64(test, refusal(RESERVATIONS_PUT, sent, length), RESERVATIONS_REJECT_BAD_FIELD);
+    CHECK_EQ_I64(test, bench_fold_stored(RESERVATIONS_SET, sent, length), EVTEST_OK);
+    CHECK_EQ_U64(test, bench_book()->n_refused, 1);
+    CHECK_EQ_U64(test, bench_book()->used, 0);
+}
+
+CTEST_SUITE("resv_mirror", {"lengths_that_disagree_with_the_tail_are_refused", t_lengths_that_disagree_with_the_tail_are_refused},
+            {"put_refuses_each_malformed_field", t_put_refuses_each_malformed_field},
             {"put_accepts_the_edges_of_the_mirror_ranges", t_put_accepts_the_edges_of_the_mirror_ranges},
             {"put_refuses_bad_tables_after_bad_fields", t_put_refuses_bad_tables_after_bad_fields},
             {"put_cancelled_checks_in_order_and_stores_once", t_put_cancelled_checks_in_order_and_stores_once},
