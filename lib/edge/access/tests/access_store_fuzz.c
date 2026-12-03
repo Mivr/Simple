@@ -10,6 +10,8 @@ enum {
     HEAD_BYTES = 9,
     COUNT_CHOICES = 6,
     FETCHED_CHOICES = 6,
+    AGE_CHOICES = 6,
+    KNOWN_CHOICES = 4,
     ISSUER_CHOICES = 5,
     ROWS_CHOICES = 5,
     PATH_CHOICES = 5,
@@ -31,6 +33,9 @@ static const fuzz_request requests[REQUEST_CHOICES] = {
 static const uint32_t key_counts[COUNT_CHOICES] = {2, 0, 1, KEYSET_KEYS_CAP, KEYSET_KEYS_CAP + 1, UINT32_MAX};
 static const int64_t fetched_times[FETCHED_CHOICES] = {EDGEKIT_FETCHED, 0, INT64_MIN, INT64_MAX,
                                                        EDGEKIT_NOW - EDGEKIT_DAY, EDGEKIT_NOW - EDGEKIT_DAY - 1};
+static const uint32_t ages[AGE_CHOICES] = {EDGEKIT_NOW - EDGEKIT_FETCHED, 0, EDGEKIT_DAY - 1, EDGEKIT_DAY,
+                                         EDGEKIT_DAY + 1, UINT32_MAX};
+static const uint8_t age_marks[KNOWN_CHOICES] = {1, 0, 2, UINT8_MAX};
 static const uint16_t issuer_lengths[ISSUER_CHOICES] = {21, 0, SIGNIN_HOST_MAX, SIGNIN_HOST_MAX + 1, UINT16_MAX};
 static const uint8_t row_counts[ROWS_CHOICES] = {1, 0, ENDPOINTS_ROWS_MAX, ENDPOINTS_ROWS_MAX + 1, UINT8_MAX};
 static const uint8_t path_lengths[PATH_CHOICES] = {4, 0, ENDPOINTS_PATH_MAX, ENDPOINTS_PATH_MAX + 1, UINT8_MAX};
@@ -50,7 +55,9 @@ static void fold_extremes(const uint8_t *head) {
     signin_store *keys = edgekit_keys();
     endpoints_rows *rows = edgekit_rows();
     keys->store.n_keys = key_counts[head[0] % COUNT_CHOICES];
-    keys->store.fetched_utc = fetched_times[head[1] % FETCHED_CHOICES];
+    keys->age_s = ages[head[1] % AGE_CHOICES];
+    keys->age_known = age_marks[head[1] / AGE_CHOICES % KNOWN_CHOICES];
+    keys->store.fetched_utc = fetched_times[head[1] / (AGE_CHOICES * KNOWN_CHOICES) % FETCHED_CHOICES];
     keys->issuer_bytes = issuer_lengths[head[2] % ISSUER_CHOICES];
     rows->endpoint_count = row_counts[head[3] % ROWS_CHOICES];
     rows->endpoints[0].path_bytes = path_lengths[head[4] % PATH_CHOICES];
@@ -91,8 +98,8 @@ static bool issuer_intact(const signin_store *keys) {
            memcmp(keys->issuer, g_pristine.issuer, g_pristine.issuer_bytes) == 0;
 }
 
-static bool keys_fresh(int64_t fetched) {
-    return fetched > 0 && (fetched >= EDGEKIT_NOW || EDGEKIT_NOW - fetched <= EDGEKIT_DAY);
+static bool keys_fresh(const signin_store *keys) {
+    return keys->age_known == 1 && keys->age_s < (uint32_t)EDGEKIT_DAY;
 }
 
 static bool kid_record_intact(const keyset_store_t *store) {
@@ -107,7 +114,7 @@ static bool kid_record_intact(const keyset_store_t *store) {
 
 static bool keys_earn_a_pass(void) {
     const signin_store *keys = edgekit_keys();
-    return issuer_intact(keys) && keys_fresh(keys->store.fetched_utc) && keys->store.n_keys <= KEYSET_KEYS_CAP &&
+    return issuer_intact(keys) && keys_fresh(keys) && keys->store.n_keys <= KEYSET_KEYS_CAP &&
            kid_record_intact(&keys->store);
 }
 

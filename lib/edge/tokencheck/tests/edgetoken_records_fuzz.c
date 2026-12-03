@@ -6,7 +6,17 @@
 
 #include "lib/edge/tokencheck/tests/edgefx.h"
 
-enum { EXPONENT_BYTES = 3, HEAD_BYTES = 5, BYTE_SHIFT = 8, COUNT_CHOICES = 7, FETCHED_CHOICES = 8, ISSUER_CHOICES = 6, TOKEN_CHOICES = 4 };
+enum {
+    EXPONENT_BYTES = 3,
+    HEAD_BYTES = 5,
+    BYTE_SHIFT = 8,
+    COUNT_CHOICES = 7,
+    AGE_CHOICES = 7,
+    KNOWN_CHOICES = 4,
+    FETCHED_CHOICES = 8,
+    ISSUER_CHOICES = 6,
+    TOKEN_CHOICES = 4
+};
 
 static const uint32_t key_counts[COUNT_CHOICES] = {0, 1, 2, EDGEFX_KEY_COUNT, KEYSET_KEYS_CAP, KEYSET_KEYS_CAP + 1,
                                                     UINT32_MAX};
@@ -14,6 +24,11 @@ static const uint32_t key_counts[COUNT_CHOICES] = {0, 1, 2, EDGEFX_KEY_COUNT, KE
 static const int64_t fetched_times[FETCHED_CHOICES] = {
     EDGEFX_FETCHED, 0, -1, INT64_MIN, INT64_MAX, EDGEFX_NOW - EDGETOKEN_KEYS_MAX_AGE_S,
     EDGEFX_NOW - EDGETOKEN_KEYS_MAX_AGE_S - 1, 1};
+
+static const uint32_t ages[AGE_CHOICES] = {EDGEFX_AGE, 0, 1, EDGETOKEN_KEYS_MAX_AGE_S - 1, EDGETOKEN_KEYS_MAX_AGE_S,
+                                         EDGETOKEN_KEYS_MAX_AGE_S + 1, UINT32_MAX};
+
+static const uint8_t age_marks[KNOWN_CHOICES] = {1, 0, 2, UINT8_MAX};
 
 static const uint16_t issuer_lengths[ISSUER_CHOICES] = {21, 0, 20, SIGNIN_HOST_MAX, SIGNIN_HOST_MAX + 1, UINT16_MAX};
 
@@ -35,7 +50,9 @@ static void require(bool holds) {
 
 static void fold_extremes(signin_store *keys, const uint8_t *head) {
     keys->store.n_keys = key_counts[head[0] % COUNT_CHOICES];
-    keys->store.fetched_utc = fetched_times[head[1] % FETCHED_CHOICES];
+    keys->age_s = ages[head[1] % AGE_CHOICES];
+    keys->age_known = age_marks[head[1] / AGE_CHOICES % KNOWN_CHOICES];
+    keys->store.fetched_utc = fetched_times[head[1] / (AGE_CHOICES * KNOWN_CHOICES) % FETCHED_CHOICES];
     keys->issuer_bytes = issuer_lengths[head[2] % ISSUER_CHOICES];
 }
 
@@ -80,8 +97,7 @@ static bool pass_earned(const signin_store *keys, edgefx_token_t token) {
 }
 
 static bool keys_fresh(const signin_store *keys) {
-    int64_t fetched_utc = keys->store.fetched_utc;
-    return fetched_utc > 0 && EDGEFX_NOW - fetched_utc <= EDGETOKEN_KEYS_MAX_AGE_S;
+    return keys->age_known == 1 && keys->age_s < (uint32_t)EDGETOKEN_KEYS_MAX_AGE_S;
 }
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {

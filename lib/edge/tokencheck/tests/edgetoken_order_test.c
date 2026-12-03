@@ -75,7 +75,7 @@ static void t_2_alg_comes_before_the_keys(ctest_t *test) {
 }
 
 static void t_3_no_keys_comes_before_the_kid(ctest_t *test) {
-    edgefx_keys()->store.fetched_utc = 0;
+    edgefx_keys()->age_known = 0;
     CHECK_EQ_I64(test, edgefx_check_id(EDGEFX_KID_SPACE), EDGETOKEN_E_NO_KEYS);
     CHECK_EQ_I64(test, edgefx_check_id(EDGEFX_KID_MISSING), EDGETOKEN_E_NO_KEYS);
     CHECK_EQ_I64(test, edgefx_check_id(EDGEFX_KID_UNKNOWN_BAD_ISS), EDGETOKEN_E_NO_KEYS);
