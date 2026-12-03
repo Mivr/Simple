@@ -1,0 +1,92 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "pos_ask",
+    srcs = glob(["src/*.c"]),
+    headers = ["pos_ask.h"] + glob(["src/*.h"]),
+    deps = [
+        "//lib/base/core:core",
+        "//lib/rt/evcontract:evcontract",
+        "//lib/view/args:args",
+        "//lib/view/argnum:argnum",
+        "//lib/view/argpick:argpick",
+        "//lib/view/argtext:argtext",
+    ],
+    exported_deps = [
+        "//lib/rt/evdecl:evdecl",
+        "//systems/money/pos/catalog:catalog",
+        "//systems/money/pos/items:items",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "bench",
+    srcs = ["tests/pos_ask_bench.c", "tests/pos_ask_seed.c"],
+    headers = ["tests/pos_ask_bench.h"],
+    exported_deps = [
+        ":pos_ask",
+        "//lib/base/core:core",
+        "//lib/rt/evtest:evtest",
+        "//systems/money/pos/catalog:catalog",
+        "//systems/money/pos/items:items",
+    ],
+)
+
+c_test(
+    name = "pos_ask_args_test",
+    srcs = ["tests/pos_ask_args_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "pos_ask_lookup_test",
+    srcs = ["tests/pos_ask_lookup_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "pos_ask_price_test",
+    srcs = ["tests/pos_ask_price_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "pos_ask_category_args_test",
+    srcs = ["tests/pos_ask_category_args_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "pos_ask_request_test",
+    srcs = ["tests/pos_ask_request_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "pos_ask_remove_test",
+    srcs = ["tests/pos_ask_remove_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "pos_ask_call_test",
+    srcs = ["tests/pos_ask_call_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_library(
+    name = "model",
+    srcs = ["tests/pos_ask_model.c", "tests/pos_ask_model_json.c", "tests/pos_ask_model_rules.c"],
+    headers = ["tests/pos_ask_model.h"],
+    exported_deps = [
+        "//systems/money/pos/catalog:catalog",
+        "//systems/money/pos/items:items",
+    ],
+)
+
+c_fuzz(
+    name = "pos_ask_fuzz",
+    srcs = ["tests/pos_ask_fuzz.c"],
+    deps = [":bench", ":model", "//lib/rt/evcat:evcat", "//lib/rt/evtest:evtest"],
+)
