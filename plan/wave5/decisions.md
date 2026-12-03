@@ -1619,3 +1619,17 @@ The lead's reading:
   other answers "not removable" with the old reasons (gone, waiting for its add, empty, holding), so an empty listed
   category is never sent as a change (as the old tool). The old schema, description, bind and buffer cases belong
   to the catalog golden rows and the view (T644d).
+
+## Notes from T671a
+
+- T671a (b84960c): `outside.venue`, 1,096 code lines (port.md estimated 600), selector 520,752 bytes, folding the 13
+  Venue facts of `outside.foreign` (7 calendar, 6 reservations); 8 result files, 77 tests; fuzz 256 s locally;
+  twelve guard mutations: ten fail a directed test and the fuzz, the blob-search pool guard fails the fuzz only as
+  an ASan crash, the pool `used > room` check is equivalent (the owner has the same redundant check).
+- Only the texts of outbound changes are kept, in the owner's 229,376-byte pool layout; mirror texts (the tail of
+  `reservations.set`) are not copied, as no Outside reader uses them, so the copy never refuses a text the owner
+  accepted. Event names and slugs are copied but not read yet (as `money.venue`).
+- **For the d1 tasks (`d1_parse`):** port.md 2.1 lists `resv_valid` as a read of the copy, but the old code checks
+  the columns of a parsed reply with it and reads no reservation state; it belongs to `d1_parse`.
+- The copy's equality with Venue's module is shown against the owner's rules and the old cases (a test may not
+  link another system's module); a wired check belongs to T676b/c.
