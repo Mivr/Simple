@@ -70,3 +70,21 @@ c_test(
     srcs = ["tests/view_products_wait_test.c"],
     deps = [":bench"],
 )
+
+c_test(
+    name = "view_products_text_test",
+    srcs = ["tests/view_products_text_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "view_products_broken_test",
+    srcs = ["tests/view_products_broken_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "view_products_reply_test",
+    srcs = ["tests/view_products_reply_test.c"],
+    deps = [":bench"],
+)
