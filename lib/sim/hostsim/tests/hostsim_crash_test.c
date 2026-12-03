@@ -5,7 +5,7 @@
 #include "ctest/ctest.h"
 #include "lib/sim/hostsim/tests/fixture.h"
 
-enum { POINTS_MOST = 64, FETCH_TURNS_MOST = 2000 };
+enum { POINTS_MOST = 64 };
 
 static bool serving(void) {
     return fix_init() && fix_start() == HOSTSIM_RUNNING && hostsim_quiesce(&fix_sim) == HOSTSIM_RUNNING;
@@ -80,28 +80,41 @@ static void t_a_death_at_the_first_write_point_crashes_the_process(ctest_t *test
     CHECK_EQ_U64(test, fix_book_of()->starts, 2);
 }
 
-static bool turn_into_the_key_fetch(void) {
-    for (uint32_t turns = 0; turns < FETCH_TURNS_MOST; turns++) {
-        if (hostsim_turn(&fix_sim) != HOSTSIM_RUNNING) return false;
-        if (fix_kinds_in_file(FIX_REQUEST) > 0) return true;
-    }
-    return false;
+static int fetch_crashed_at(uint64_t point, bool *crashed) {
+    simfs_fault_t fault = {.kind = SIMFS_FAULT_DIE, .arg = point};
+    int code;
+    if (!fix_init() || hostsim_serve_keys(&fix_sim) != 1) return ROOT_EXIT_FAILED;
+    if (!hostsim_fault(&fix_sim, HOSTSIM_PLACE_DATA, &fault)) return ROOT_EXIT_FAILED;
+    code = fix_start();
+    *crashed = code == HOSTSIM_CRASHED;
+    if (!*crashed) return code;
+    code = fix_start();
+    if (code == HOSTSIM_RUNNING) code = hostsim_quiesce(&fix_sim);
+    return code;
+}
+
+static void check_fetched_again(ctest_t *test) {
+    CHECK_EQ_U64(test, fix_keys()->store.n_keys, 1);
+    CHECK_EQ_U64(test, fix_pace()->in_flight, 0);
+    CHECK(test, fix_pace()->fetches >= 1);
+    CHECK(test, fix_pace()->failed_fetches <= 1);
+    CHECK(test, hostsim_rule_used(&fix_sim, 1) >= 1);
 }
 
 static void t_a_crash_inside_the_key_fetch_ends_it_unknown_and_fetches_again(ctest_t *test) {
-    CHECK(test, fix_init());
-    CHECK_EQ_U64(test, hostsim_serve_keys(&fix_sim), 1);
-    CHECK_EQ_I64(test, fix_start(), HOSTSIM_RUNNING);
-    CHECK(test, turn_into_the_key_fetch());
-    CHECK_EQ_U64(test, fix_kinds_in_file(FIX_ANSWERED), 0);
-    hostsim_crash(&fix_sim);
-    CHECK_EQ_I64(test, fix_start(), HOSTSIM_RUNNING);
-    CHECK_EQ_I64(test, hostsim_quiesce(&fix_sim), HOSTSIM_RUNNING);
-    CHECK_EQ_U64(test, fix_book_of()->starts, 2);
-    CHECK_EQ_U64(test, fix_pace()->in_flight, 0);
-    CHECK_EQ_U64(test, fix_pace()->last_outcome, 0);
-    CHECK_EQ_U64(test, fix_pace()->fetches, 99);
-    CHECK_EQ_U64(test, fix_keys()->store.n_keys, 1);
+    uint32_t unknown = 0;
+    uint32_t lost_answers = 0;
+    bool crashed = true;
+    for (uint64_t point = 1; crashed && point <= POINTS_MOST; point++) {
+        CHECK_EQ_I64(test, fetch_crashed_at(point, &crashed), HOSTSIM_RUNNING);
+        if (!crashed) break;
+        check_fetched_again(test);
+        unknown += fix_pace()->failed_fetches;
+        lost_answers += fix_pace()->failed_fetches == 1 && hostsim_rule_used(&fix_sim, 1) == 2 ? 1u : 0u;
+    }
+    CHECK(test, !crashed);
+    CHECK(test, unknown > 0);
+    CHECK(test, lost_answers > 0);
 }
 
 CTEST_SUITE("hostsim_crash",
