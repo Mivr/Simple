@@ -47,18 +47,21 @@ static void t_an_argument_error_does_not_need_the_selectors(ctest_t *test) {
     CHECK(test, is_error && shown.len == 4u && memcmp(shown.ptr, "bad\n", 4) == 0);
 }
 
-static void t_a_text_length_unlike_the_tail_is_broken(ctest_t *test) {
+static bool broken_with_tail(uint16_t declared, const char *tail, uint32_t tail_bytes) {
     static view_bench_run run;
     notify_answered bad = view_bench_marked(NOTIFY_OUTCOME_BAD_ARGUMENTS, 0, 0);
     core_str_t shown;
     bool is_error = false;
-    CHECK(test, seeded());
+    bad.text_bytes = declared;
     run.reads = 2;
-    CHECK(test, view_bench_run_is(&bad, "abc", 3, &run) && view_bench_run_text(&run, &shown, &is_error));
-    CHECK(test, is_error && shown.len == strlen(not_marked) && memcmp(shown.ptr, not_marked, shown.len) == 0);
-    bad.text_bytes = 3;
-    CHECK(test, view_bench_run_is(&bad, "", 0, &run) && view_bench_run_text(&run, &shown, &is_error));
-    CHECK(test, is_error && shown.len == strlen(not_marked));
+    if (!view_bench_run_is(&bad, tail, tail_bytes, &run) || !view_bench_run_text(&run, &shown, &is_error)) return false;
+    return is_error && shown.len == strlen(not_marked) && memcmp(shown.ptr, not_marked, shown.len) == 0;
+}
+
+static void t_a_text_length_unlike_the_tail_is_broken(ctest_t *test) {
+    CHECK(test, seeded());
+    CHECK(test, broken_with_tail(0, "abc", 3));
+    CHECK(test, broken_with_tail(3, "", 0));
 }
 
 static void t_a_tool_past_the_table_is_broken(ctest_t *test) {

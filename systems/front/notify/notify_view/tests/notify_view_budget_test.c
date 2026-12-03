@@ -43,6 +43,35 @@ static void t_the_warnings_are_kept_out_of_the_lines_budget(ctest_t *test) {
     CHECK_EQ_STR(test, view_bench_line(text, view_bench_lines(text) - 1u), "Warning: room for 10 more bytes of notes.");
 }
 
+static size_t first_lines_bytes(const char *text, size_t count) {
+    size_t bytes = 0;
+    for (size_t place = 0; place <= count; place++) bytes += strlen(view_bench_line(text, place)) + 1u;
+    return bytes;
+}
+
+static void shorten_titles(size_t bytes) {
+    for (uint32_t place = MANY; place >= 1u && bytes > 0u; place--) {
+        alerts_record *record = &view_bench_list_mut()->records[place - 1u];
+        size_t cut = bytes < record->title_bytes ? bytes : record->title_bytes;
+        record->title_bytes = (uint8_t)(record->title_bytes - cut);
+        bytes -= cut;
+    }
+}
+
+static void t_a_line_ending_exactly_at_the_limit_is_still_shown(ctest_t *test) {
+    notify_answered list = view_bench_open_list(0);
+    const char *text;
+    size_t shown;
+    size_t overshoot;
+    CHECK(test, open_many(MANY));
+    text = view_bench_ok(&list);
+    shown = lines_before_the_more_line(text);
+    overshoot = first_lines_bytes(text, shown) + strlen(view_bench_line(text, shown)) + 1u - (BUDGET - RESERVE);
+    shorten_titles(overshoot);
+    text = view_bench_ok(&list);
+    CHECK_EQ_U64(test, lines_before_the_more_line(text), shown + 1u);
+}
+
 static void t_the_largest_page_stays_within_the_text_budget(ctest_t *test) {
     notify_answered list = view_bench_listing(NOTIFY_SHOW_ALL, 0, NOTIFY_VIEW_NO_UPPER_DAY, 0);
     static view_bench_run run;
@@ -66,4 +95,5 @@ static void t_the_largest_page_stays_within_the_text_budget(ctest_t *test) {
 CTEST_SUITE("notify_view_budget",
             {"the_budget_line_appears_at_the_old_place", t_the_budget_line_appears_at_the_old_place},
             {"the_warnings_are_kept_out_of_the_lines_budget", t_the_warnings_are_kept_out_of_the_lines_budget},
-            {"the_largest_page_stays_within_the_text_budget", t_the_largest_page_stays_within_the_text_budget})
+            {"the_largest_page_stays_within_the_text_budget", t_the_largest_page_stays_within_the_text_budget},
+            {"a_line_ending_exactly_at_the_limit_is_still_shown", t_a_line_ending_exactly_at_the_limit_is_still_shown})

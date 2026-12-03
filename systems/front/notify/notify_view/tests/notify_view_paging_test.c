@@ -18,9 +18,9 @@ static const char *list_from(size_t offset) {
     return view_bench_ok(&list);
 }
 
-static const char *list_with(uint8_t show, const char *from, const char *to) {
-    notify_answered list = view_bench_listing(show, from == NULL ? 0 : view_bench_day(from),
-                                              to == NULL ? NOTIFY_VIEW_NO_UPPER_DAY : view_bench_day(to), 0);
+static const char *list_with(uint8_t show, const char *since, const char *until) {
+    notify_answered list = view_bench_listing(show, since == NULL ? 0 : view_bench_day(since),
+                                              until == NULL ? NOTIFY_VIEW_NO_UPPER_DAY : view_bench_day(until), 0);
     return view_bench_ok(&list);
 }
 

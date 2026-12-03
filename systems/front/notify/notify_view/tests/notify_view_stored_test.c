@@ -123,6 +123,23 @@ static void t_a_stored_reason_above_nine_is_shown_by_number(ctest_t *test) {
     CHECK_EQ_STR(test, view_bench_error(&refusal), "Refused: the change is not valid (reason 255); nothing changed.\n");
 }
 
+static void t_a_night_one_past_the_last_shown_day_is_clamped(ctest_t *test) {
+    CHECK(test, seeded());
+    view_bench_list_mut()->records[0].night = 84006;
+    CHECK(test, strstr(first_line(), " | night 2199-12-31 | ") != NULL);
+    view_bench_list_mut()->records[0].night = 84005;
+    CHECK(test, strstr(first_line(), " | night 2199-12-31 | ") != NULL);
+}
+
+static void t_a_since_night_past_the_signed_range_is_not_shown(ctest_t *test) {
+    CHECK(test, seeded());
+    view_bench_list_mut()->records[0].kind = NOTIFY_KIND_ADAPTER_FAILING;
+    memset(view_bench_list_mut()->records[0].subject + 4, 0xFF, 4);
+    CHECK(test, strstr(first_line(), " | for adapter 1 | ") != NULL);
+    view_bench_list_mut()->records[0].subject[7] = 0x7F;
+    CHECK(test, strstr(first_line(), " | for adapter 1, since night 2199-12-31 | ") != NULL);
+}
+
 CTEST_SUITE("notify_view_stored",
             {"stored_times_nights_and_amounts_print_as_dates_and_money",
              t_stored_times_nights_and_amounts_print_as_dates_and_money},
@@ -139,4 +156,6 @@ CTEST_SUITE("notify_view_stored",
             {"a_stored_note_use_past_the_pool_leaves_no_room", t_a_stored_note_use_past_the_pool_leaves_no_room},
             {"a_stored_person_past_the_table_is_shown_by_number", t_a_stored_person_past_the_table_is_shown_by_number},
             {"stored_filter_values_at_the_extremes_are_clamped", t_stored_filter_values_at_the_extremes_are_clamped},
-            {"a_stored_reason_above_nine_is_shown_by_number", t_a_stored_reason_above_nine_is_shown_by_number})
+            {"a_stored_reason_above_nine_is_shown_by_number", t_a_stored_reason_above_nine_is_shown_by_number},
+            {"a_night_one_past_the_last_shown_day_is_clamped", t_a_night_one_past_the_last_shown_day_is_clamped},
+            {"a_since_night_past_the_signed_range_is_not_shown", t_a_since_night_past_the_signed_range_is_not_shown})
