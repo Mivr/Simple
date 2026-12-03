@@ -34,7 +34,7 @@ static void template_init(void) {
     hosting.window_bytes = RAWFILE_MIN_WINDOW_BYTES;
     hosting.block_bytes = FIX_BLOCK_BYTES;
     hosting.group_steps = FIX_GROUP_STEPS;
-    hosting.check_states = true;
+    hosting.check_states = false;
 }
 
 static void bindings_init(void) {

@@ -58,7 +58,7 @@ static void say(void *context, bool error, core_str_t line) {
 static bool stopping(void *context) {
     hostsim *sim = context;
     sim->turns++;
-    if (sim->stop_once || sim->stop_asked) {
+    if (sim->stop_once || sim->stop_asked || sim->turns == sim->stop_after) {
         sim->stop_once = false;
         return true;
     }

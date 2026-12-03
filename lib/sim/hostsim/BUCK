@@ -62,3 +62,15 @@ _DEPS = [
 ]
 
 c_test(name = "hostsim_serve_test", srcs = ["tests/hostsim_serve_test.c"], deps = _DEPS)
+
+c_test(name = "hostsim_listener_test", srcs = ["tests/hostsim_listener_test.c"], deps = _DEPS)
+
+c_test(name = "hostsim_https_test", srcs = ["tests/hostsim_https_test.c"], deps = _DEPS)
+
+c_test(name = "hostsim_keys_test", srcs = ["tests/hostsim_keys_test.c"], deps = _DEPS)
+
+c_test(name = "hostsim_life_test", srcs = ["tests/hostsim_life_test.c"], deps = _DEPS)
+
+c_test(name = "hostsim_crash_test", srcs = ["tests/hostsim_crash_test.c"], deps = _DEPS)
+
+c_test(name = "hostsim_space_test", srcs = ["tests/hostsim_space_test.c"], deps = _DEPS)

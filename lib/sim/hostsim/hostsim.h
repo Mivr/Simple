@@ -139,7 +139,6 @@ typedef struct {
     plis_t listener;
     rawfile_guard guard;
     evreplay replay;
-    hostsim_client clients[HOSTSIM_CLIENTS];
     hostsim_rule rules[HOSTSIM_RULES];
     hostsim_exchange exchange_log[HOSTSIM_EXCHANGE_LOG];
     hostsim_line lines[HOSTSIM_LINES];
@@ -157,6 +156,7 @@ typedef struct {
     uint32_t idle_waits;
     uint32_t turns;
     uint32_t starts;
+    uint32_t stop_after;
     int code;
     bool running;
     bool stop_asked;
@@ -165,6 +165,7 @@ typedef struct {
     bool lock_busy;
     bool port_in_use;
     uint8_t reserved[2];
+    hostsim_client clients[HOSTSIM_CLIENTS];
     _Alignas(16) unsigned char data_storage[HOSTSIM_DATA_BYTES + HOSTSIM_STORAGE_SLACK];
     _Alignas(16) unsigned char blob_storage[HOSTSIM_BLOB_BYTES + HOSTSIM_STORAGE_SLACK];
     _Alignas(16) unsigned char secret_storage[HOSTSIM_SECRET_BYTES + HOSTSIM_STORAGE_SLACK];

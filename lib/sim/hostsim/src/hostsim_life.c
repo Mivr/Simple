@@ -30,8 +30,6 @@ static void files_init(hostsim *sim) {
 bool hostsim_init(hostsim *sim, const hostsim_config *config) {
     if (sim == NULL || !config_usable(config)) return false;
     memset(sim, 0, offsetof(hostsim, clients));
-    memset(sim->rules, 0, sizeof sim->rules);
-    memset(sim->lines, 0, sizeof sim->lines);
     sim->config = *config;
     simclock_init(&sim->clock, HOSTSIM_CLOCK_START_MS);
     simclock_wall_set(&sim->clock, config->wall_start != 0 ? config->wall_start : HOSTSIM_WALL_START, 0);
