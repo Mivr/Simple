@@ -1,0 +1,72 @@
+family.order 10
+family.name bank
+family.title Bank
+family.summary Card income from Viva against the fiscal receipts, the Viva wallet, and payment requests a person pays in the Viva app. Changes are immediate and stay in this system; it never moves money.
+action.order 0
+action.family bank
+action.name card_income
+action.summary Viva card income against the receipts, per night or one night in detail.
+action.tool get_card_income
+action.order 1
+action.family bank
+action.name wallet
+action.summary Wallet balances and saved beneficiaries as last read from Viva.
+action.tool get_wallet
+action.order 2
+action.family bank
+action.name request_payment
+action.summary Record a payment request to pay in the Viva app.
+action.tool request_payment
+action.order 3
+action.family bank
+action.name list_requests
+action.summary Payment requests, or one in detail.
+action.tool list_payment_requests
+action.order 4
+action.family bank
+action.name mark_paid
+action.summary Record that a request was paid in the Viva app.
+action.tool mark_payment_paid
+action.order 5
+action.family bank
+action.name cancel_request
+action.summary Cancel an open payment request.
+action.tool cancel_payment_request
+toolset.order 10
+toolset.name bank
+tool.order 0
+tool.name get_card_income
+tool.title Compare card income with receipts
+tool.description Compares, per bar night, the card money Viva received (finished card payments on the venue's own terminals, tips included) with the card payments on the fiscal receipts (the tip line included). Give date (YYYY-MM-DD, the night that starts that day; a night runs from noon to noon) for one night in detail: both totals, the difference, the payments matched one to one by amount and time, the Viva payments that have no receipt and, for them, the lines a person can ring up on the bar till. Give from_date and to_date (at most 62 nights) for one line per night; with no date the last 7 nights are listed. Tips are taken from the receipts' tip line; Viva's own tip figure is shown only when it is not zero. A night is final when both sides have been read past its end. Reads only: it never issues a receipt and never changes anything in Viva or on the till.
+tool.schema {"type":"object","properties":{"date":{"type":"string","description":"One night in detail, YYYY-MM-DD (the day the night starts)."},"from_date":{"type":"string","description":"First night of a list, YYYY-MM-DD."},"to_date":{"type":"string","description":"Last night of a list, YYYY-MM-DD; default from_date + 6 or today's night."},"offset":{"type":"integer","minimum":0,"maximum":1024,"description":"With date: skip this many Viva payments without receipt (for long lists)."}},"additionalProperties":false}
+tool.flags 1
+tool.order 1
+tool.name get_wallet
+tool.title Show the Viva wallet
+tool.description Shows the Viva wallet as last read from Viva: each wallet's balance and available amount, and the saved beneficiaries (the bank accounts saved in the Viva app) with the beneficiary_id that request_payment takes, the friendly name, the beneficiary name and the IBAN. Archived beneficiaries are left out unless include_archived is true. The wallet's own transactions (fees, payouts, transfers) are shown when they can be read; today Viva has not issued the credentials for that, and the answer says so. Reads only; it never moves money.
+tool.schema {"type":"object","properties":{"include_archived":{"type":"boolean","description":"Also list archived beneficiaries."},"from_date":{"type":"string","description":"First local day of wallet transactions, YYYY-MM-DD."},"to_date":{"type":"string","description":"Last local day of wallet transactions, YYYY-MM-DD; without dates the newest 50 are shown."}},"additionalProperties":false}
+tool.flags 1
+tool.order 2
+tool.name request_payment
+tool.title Request a payment
+tool.description Records a payment request for a person to pay in the Viva app; this system never sends money. Give the beneficiary as beneficiary_id (from get_wallet) or as iban, the amount (euro, at most two decimals, at most 100000), the reason (the text to type as the transfer's reason in the app, at most 140 bytes: about 70 Cyrillic or 140 Latin letters), due_date (YYYY-MM-DD, today or later, at most a year ahead) and, optionally, invoice_ids (at most 16) of the invoices this payment settles; each must be an unpaid invoice whose IBAN is the IBAN paid. Nothing is recorded when one is not. The answer shows exactly what to enter in the Viva app. A notification is raised when the request is still open after its due date. Once it is paid in the app, call mark_payment_paid. The change is immediate and lives only in this system.
+tool.schema {"type":"object","properties":{"beneficiary_id":{"type":"string","description":"A saved beneficiary's id from get_wallet."},"iban":{"type":"string","description":"The IBAN to pay, when not choosing a saved beneficiary; spaces are ignored."},"amount":{"type":"number","minimum":0.01,"maximum":100000,"description":"Euro, at most two decimals."},"reason":{"type":"string","description":"The transfer's reason as it will be typed in the app; 1 to 140 bytes."},"due_date":{"type":"string","description":"YYYY-MM-DD, today or later."},"invoice_ids":{"type":"array","items":{"type":"integer","minimum":1},"maxItems":16,"description":"Invoices this payment settles."}},"required":["amount","reason","due_date"],"additionalProperties":false}
+tool.flags 0
+tool.order 3
+tool.name list_payment_requests
+tool.title List payment requests
+tool.description Lists payment requests, newest first: id, state (open, OVERDUE when open after its due date, paid with the date, or cancelled), amount, beneficiary as saved in the Viva app, IBAN, due date, reason, and who asked for it and when. status chooses open (default), paid, cancelled or all. Give request_id to see one request with exactly what to enter in the Viva app. At most 50 per call; offset fetches the next ones. Reads only.
+tool.schema {"type":"object","properties":{"status":{"type":"string","enum":["open","paid","cancelled","all"],"description":"open (default), paid, cancelled or all."},"request_id":{"type":"integer","minimum":1,"maximum":2048,"description":"One request in detail."},"offset":{"type":"integer","minimum":0,"maximum":2048,"description":"Requests to skip; the last line of a cut answer gives it."}},"additionalProperties":false}
+tool.flags 1
+tool.order 4
+tool.name mark_payment_paid
+tool.title Mark a payment request paid
+tool.description Records that payment request request_id was paid in the Viva app, on paid_date (YYYY-MM-DD; default today; not in the future and at most a year back). Only an open request can be marked paid. The invoices it settles then count as paid. The change is immediate and lives only in this system; it does not check Viva.
+tool.schema {"type":"object","properties":{"request_id":{"type":"integer","minimum":1,"maximum":2048,"description":"The request that was paid."},"paid_date":{"type":"string","description":"YYYY-MM-DD, the day it was paid; default today."}},"required":["request_id"],"additionalProperties":false}
+tool.flags 0
+tool.order 5
+tool.name cancel_payment_request
+tool.title Cancel a payment request
+tool.description Cancels an open payment request that will not be paid. It stays listed as cancelled, and the invoices it was to settle count as unpaid again. A paid request cannot be cancelled. Nothing changes in Viva: if the transfer was already made in the app, mark the request paid instead. The change is immediate and cannot be undone; to pay later, request the payment again.
+tool.schema {"type":"object","properties":{"request_id":{"type":"integer","minimum":1,"maximum":2048,"description":"The request to cancel."}},"required":["request_id"],"additionalProperties":false}
+tool.flags 2

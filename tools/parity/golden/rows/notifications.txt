@@ -1,0 +1,28 @@
+family.order 9
+family.name notifications
+family.title Notifications
+family.summary Notifications the system raised for the team: unpaid invoices, overdue payment requests, card income gaps, failing outside systems. Changes are immediate.
+action.order 0
+action.family notifications
+action.name list
+action.summary Notifications, newest first; open ones by default.
+action.tool list_notifications
+action.order 1
+action.family notifications
+action.name mark_done
+action.summary Mark a notification done, with an optional note; final.
+action.tool mark_notification_done
+toolset.order 9
+toolset.name notifications
+tool.order 0
+tool.name list_notifications
+tool.title List notifications
+tool.description Lists the notifications the system raised for the team, newest first: an invoice unpaid after its due date, a payment request past its due date, a card income gap (a night whose card payments exceed the card payments on its fiscal receipts) and an adapter that keeps failing to reach an outside system. By default only open ones; give status done or all to see the others, and from_date / to_date (YYYY-MM-DD, the local date on which it was raised) to narrow the range. Each line gives the notification id to pass to mark_notification_done, whether it is open or done, what it is about and for which record, its night and amount when they matter, its title and when it was raised, and for a done one who marked it done, when and the note. At most 24000 bytes per answer; the rest is fetched with offset. Reads only; changes nothing.
+tool.schema {"type":"object","properties":{"status":{"type":"string","enum":["open","done","all"],"description":"open (default), done or all"},"from_date":{"type":"string","description":"YYYY-MM-DD, first local date raised"},"to_date":{"type":"string","description":"YYYY-MM-DD, last local date raised"},"offset":{"type":"integer","minimum":0,"maximum":2048,"description":"notifications to skip, from a previous answer"}},"additionalProperties":false}
+tool.flags 1
+tool.order 1
+tool.name mark_notification_done
+tool.title Mark a notification done
+tool.description Marks one notification done: a person has dealt with it. Give notification_id (from list_notifications) and, optionally, a note of at most 160 bytes saying what was done. Done is final: it cannot be reopened, and the same record (that invoice, payment request, night or adapter) never raises a notification of the same kind again. Marking a done notification again changes nothing and answers Unchanged. The change is immediate and lives only in this system; it does not pay, fix or send anything.
+tool.schema {"type":"object","properties":{"notification_id":{"type":"integer","minimum":1,"maximum":2048,"description":"id from list_notifications"},"note":{"type":"string","description":"what was done, at most 160 bytes"}},"required":["notification_id"],"additionalProperties":false}
+tool.flags 6

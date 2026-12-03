@@ -1,0 +1,39 @@
+family.order 4
+family.name money
+family.title Money
+family.summary Income per night from the point of sale, and income forecasts. Amounts in euro, VAT included. A forecast set here is immediate.
+action.order 0
+action.family money
+action.name get
+action.summary Income of one night, split bar, door and other, with its forecast.
+action.tool get_night_income
+action.order 1
+action.family money
+action.name list
+action.summary Income night by night over at most 62 nights, with totals.
+action.tool list_income
+action.order 2
+action.family money
+action.name set_forecast
+action.summary Set the forecast of one night by hand.
+action.tool set_night_forecast
+toolset.order 4
+toolset.name money
+tool.order 0
+tool.name get_night_income
+tool.title Get one night's income
+tool.description Shows the income of one night at the club. Give either date (YYYY-MM-DD, the local date the night starts; a night runs from noon to noon local time) or event_id (the UUID of a calendar event; its night is the one its start falls in). The answer says whether the night is final (all its receipts taken in) or still running, and gives the calendar event(s) of the night, income split bar / door / other, payments split cash / card / other, tips, receipt counts, and the forecast with the difference to expected in euro and percent. All amounts are euro, gross (VAT included), from the receipts of the point-of-sale system (POS) or, for nights before it, from imported night totals (bar and door only). Income does not include tips. Tips are tips recorded at the bar's POS; tips given on the card terminal's own prompt are not included. Times are local time. Reads only; changes nothing.
+tool.schema {"type":"object","properties":{"date":{"type":"string","description":"The night as YYYY-MM-DD, the local date it starts."},"event_id":{"type":"string","description":"UUID of a calendar event; its night is used."}},"additionalProperties":false}
+tool.flags 1
+tool.order 1
+tool.name list_income
+tool.title List income by night
+tool.description Lists income night by night for a range of nights, with a totals line. Give from_date and to_date (YYYY-MM-DD, the local dates the nights start, both included, at most 62 nights). Lists only nights that have income, a forecast or a calendar event. Each line gives the night's state (final, not final, not started, or imported for nights before the point-of-sale system), income split bar / door / other, payments cash / card / other, tips, receipts and voids, the forecast with the difference to expected, and the event names. All amounts are euro, gross (VAT included). Income does not include tips. Tips are tips recorded at the bar's POS; tips given on the card terminal's own prompt are not included. A long answer stops after a whole night and its last line gives the offset that continues it. Reads only; changes nothing.
+tool.schema {"type":"object","properties":{"from_date":{"type":"string","description":"First night, YYYY-MM-DD."},"to_date":{"type":"string","description":"Last night, YYYY-MM-DD, at most 61 days after from_date."},"offset":{"type":"integer","minimum":0,"maximum":62,"description":"Listed nights to skip; the last line of a cut answer gives it."}},"required":["from_date","to_date"],"additionalProperties":false}
+tool.flags 1
+tool.order 2
+tool.name set_night_forecast
+tool.title Set a night's forecast
+tool.description Sets the forecast for one night by hand: expected income, optionally low and high, optionally the expected bar and door parts. Give date (YYYY-MM-DD, the local date the night starts) and amounts in euro, gross (VAT included), with at most two decimals; low must not be above expected, high not below it, and bar plus door not above it. The forecast replaces any earlier forecast of that night, imported or by hand; the earlier one is not kept for display. It is refused when the stored forecast was made later than this call. The change is immediate and lives only in this system; nothing is sent to an outside system. It does not change income.
+tool.schema {"type":"object","properties":{"date":{"type":"string","description":"The night as YYYY-MM-DD, the local date it starts."},"expected":{"type":"number","minimum":0,"maximum":1000000,"description":"Expected income in euro, gross."},"low":{"type":"number","minimum":0,"maximum":1000000,"description":"Low end of the forecast in euro."},"high":{"type":"number","minimum":0,"maximum":1000000,"description":"High end of the forecast in euro."},"bar":{"type":"number","minimum":0,"maximum":1000000,"description":"Expected bar income in euro."},"door":{"type":"number","minimum":0,"maximum":1000000,"description":"Expected door income in euro."}},"required":["date","expected"],"additionalProperties":false}
+tool.flags 4
