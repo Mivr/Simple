@@ -509,3 +509,13 @@ Choices: a reply for a call marked refused is ignored and the next tick answers 
 a stored empty version header gives a bare 500 (no such call can reach a tool today). The bench folds
 `mcpserve.calls` by a mirror of `mcpserve.serve`'s fold (it cannot depend on that package): a real serve-plus-reply
 run across both modules is proven only in the application tests (T562b, T565), which must include it.
+
+## Notes from T566 (the key fetch), for the host designer
+
+Merged as built (1feb64e) after rulings AM1 and AM2. Glue and state named after the package (`fetch_module`,
+`fetch_state`; the scratch keeps `signin_fetch_scratch`). Five guard mutations each fail a directed test and the
+fuzz (the start fold clearing `go_seq` first survived both: a test and a fuzz check were added). Fuzz 200,000 runs
+in 511 s locally after the bench area went from 256 to 128 KiB. Choices for 4.13: "never fetched" is `fetches == 0`;
+a token-triggered fetch may start when `last_call == 0`; the start fold also clears `go_seq`; `fetch_now` always sets
+`asked`; an out-of-range ended reason reads as SCHEDULE and a key count above 4 as 0; an unreadable blob is an empty
+body (BAD_ANSWER); an issuer is known only if `keyset_issuer_host` accepts it.
