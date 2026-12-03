@@ -923,3 +923,18 @@ Phase 2 is done at `52b6d7a` (verified: 1,500 result files and 12,854 tests per 
   application's catalogs would not depend on spelling.
 - **For the runtime designer:** strict wiring does not report a missing route 2 (`caller.ask`), 5 or 6
   (`declare.row`); pinned by `each_removed_route_gives_its_finding`. The club's own test covers its routes.
+
+## Notes from T605g
+
+- T605g (9855a05): `apps/club/clubd`, the club's new binary, calls `root_main` with the club application. Each
+  start-up refusal and exit code is a directed test; `serves_people_over_mcp_in_simulation` signs a caller in with
+  the key fixture, lists, adds, lists again, and the file replays `SAME`.
+- Differences from today's `clubd`, accepted (start-up lines from the host's root, not MCP replies): no `import`
+  (exit 2, and the usage line has no `import` half); no `the access adapter is not registered` (no adapters);
+  `cannot start` reads `root: cannot start: ...`; `cannot open the event log: ...` reads `cannot open the event file:
+  <code>`; one new refusal, `ACCESS_READER_CLIENT_ID must be 1 to 128 printable ASCII characters`. **For the owner at
+  cut-over:** any watcher that matches the two changed lines needs the new texts.
+- The club binds no `ROOT_DRIVER_DROP`, so its exit line never shows `dropped <n>` (AX7); the tests assert it absent.
+- The test kit swaps the world's `stopping` for one that is true once the process listens, because `hostsim` ends a
+  process only after it has listened. Serving and signals are tested in simulation only; the real binary was not run
+  against a port.
