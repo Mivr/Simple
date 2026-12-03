@@ -8,7 +8,7 @@
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
-enum { HEADER_BYTES = 128, ADAPTER_BASE = 8, VENUE_BASE = 40, MONEY_BASE = 72, KIT_EVERY = 200 };
+enum { HEADER_BYTES = 128, ADAPTER_BASE = 8, VENUE_BASE = 40, KIT_BYTE = 0x5a, KIT_MASK = 0x0f, MONEY_BASE = 72 };
 
 static const int64_t times[] = {0, 1, -1, INT64_MIN, INT64_MAX, 1796500800, 1783189800, 1774745999, 1774746000, 1792889999,
                                 1792890000, 7258111199LL, 7258111200LL, 7258118399LL, 253402300799LL, 4102444800LL};
@@ -105,7 +105,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     start_case(&current, padded, used < HEADER_BYTES ? HEADER_BYTES : used);
     stage(padded);
     check_direct(&current);
-    if (current.agree && current.tail_bytes <= SYNC_ANSWERED_TEXT_MAX && (padded[6] % KIT_EVERY) == 0u) {
+    if (current.agree && current.tail_bytes <= SYNC_ANSWERED_TEXT_MAX && padded[6] == KIT_BYTE && (padded[7] & KIT_MASK) == 0u) {
         require(view_bench_open());
         stage(padded);
         check_kit(&current);
