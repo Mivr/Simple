@@ -992,3 +992,19 @@ Phase 2 is done at `52b6d7a` (verified: 1,500 result files and 12,854 tests per 
 - A request over 81,920 bytes is cut there and the client's stream ended (not exercised).
 - Not verified here: the real `parity_old seed` (T607b converted it with the same list) and runs against old
   transcripts (T608a, T608b).
+
+## Notes from T608a
+
+- T608a (a31a0c1): `tools/parity/cases/people`, 29 people and identity cases (7 identity, 1 conformance, 9
+  `peopletool`, 12 sweeps generated from the golden `tools/list`), old against new, both dumps compared after every
+  case, **no accepted difference**. The old side is committed as golden bundles that `people_old_<group>_test`
+  regenerates; `people_new_<group>_test` compares through `casecmp_run` (the form BB2 makes the rule). A changed golden
+  byte fails both sides.
+- Coverage (BB1, second form): every one of the 79 old `peopletool` test names has a case block whose golden reply
+  holds its expected strings (ids written `#`), or an `unreachable` note: 498, 504, 518 and the other scripted-reactor
+  texts, the direct calls of the tool function, the full-log case. 515 is reached. T608b adds their `parity.md` lines.
+- Non-object arguments (`[]`, `null`) give the same JSON-RPC error on both sides. AS1's reader email (54 and 55
+  bytes) signs in as `identity_reader`.
+- Not translated: the lowercase header-name check and the 2026-07-28 protocol-era checks (the runners send one
+  spelling and one version); `raw:garbage` on `tools/list` gets `http 403` on both sides, since the runners always
+  enforce sign-in, where the script expects 200 from a non-enforcing server.
