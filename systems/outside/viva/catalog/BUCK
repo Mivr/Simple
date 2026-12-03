@@ -1,0 +1,61 @@
+load("@gate//rules:c.bzl", "c_embed", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "catalog",
+    srcs = ["viva_catalog.c"],
+    headers = ["viva_catalog.h"],
+    deps = [
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/io/catalog:catalog",
+    ],
+    exported_deps = [
+        "//lib/mod/outcall/catalog:catalog",
+        "//lib/rt/evdecl:evdecl",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_embed(name = "viva_lock", src = "viva.lock", symbol = "viva_lock", max_bytes = 65536)
+
+c_test(
+    name = "viva_lock_test",
+    srcs = ["tests/viva_lock_test.c"],
+    deps = [":catalog", ":viva_lock", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "viva_catalog_test",
+    srcs = ["tests/viva_catalog_test.c"],
+    deps = [
+        ":catalog",
+        ":viva_lock",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/io/catalog:catalog",
+        "//lib/mod/outcall/catalog:catalog",
+        "//lib/rt/evcat:evcat",
+    ],
+)
+
+c_test(
+    name = "viva_rows_test",
+    srcs = ["tests/viva_rows_test.c"],
+    deps = [":catalog", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "viva_payload_test",
+    srcs = ["tests/viva_payload_test.c"],
+    deps = [":catalog", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "viva_types_test",
+    srcs = ["tests/viva_types_test.c"],
+    deps = [":catalog"],
+)
+
+c_fuzz(
+    name = "viva_values_fuzz",
+    srcs = ["tests/viva_values_fuzz.c"],
+    deps = [":catalog", "//lib/rt/evcat:evcat"],
+)
