@@ -79,3 +79,36 @@ c_test(
     srcs = ["tests/outside_money_stored_test.c"],
     deps = [":bench"],
 )
+
+c_library(
+    name = "model",
+    srcs = [
+        "tests/outside_money_model_category.c",
+        "tests/outside_money_model_money.c",
+        "tests/outside_money_model_pos.c",
+    ],
+    headers = ["tests/outside_money_model.h"],
+    deps = ["//lib/fmt/eutime:eutime"],
+    exported_deps = [
+        ":outside_money",
+        "//systems/outside/foreign:foreign",
+    ],
+)
+
+c_library(
+    name = "fuzzkit",
+    srcs = [
+        "tests/outside_money_fuzz_build.c",
+        "tests/outside_money_fuzz_check.c",
+        "tests/outside_money_fuzz_money.c",
+    ],
+    headers = ["tests/outside_money_fuzz.h"],
+    deps = ["//lib/fmt/eutime:eutime"],
+    exported_deps = [":bench", ":model"],
+)
+
+c_fuzz(
+    name = "outside_money_fuzz",
+    srcs = ["tests/outside_money_fuzz.c"],
+    deps = [":fuzzkit"],
+)
