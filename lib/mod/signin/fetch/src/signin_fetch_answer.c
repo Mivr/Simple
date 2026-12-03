@@ -2,7 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
-#include "lib/mod/signin/fetch/src/signin_fetch_glue.h"
+#include "lib/mod/signin/fetch/src/fetch_glue.h"
 #include "lib/mod/signin/fetch/src/signin_fetch_rules.h"
 
 static core_str_t body_of(const ev_view *view, const outcall_answered *event) {
@@ -42,15 +42,15 @@ static void give_keys(const signin_pace *pace, const unsigned char *scratch, ev_
     memset(&fixed, 0, sizeof fixed);
     fixed.issuer_bytes = (uint16_t)issuer_bytes;
     fixed.keys_bytes = count * KEYSET_KEY_RECORD_BYTES;
-    place = signin_fetch_emit_keys_fetched(out, &fixed, issuer_bytes + fixed.keys_bytes);
+    place = fetch_emit_keys_fetched(out, &fixed, issuer_bytes + fixed.keys_bytes);
     if (place == NULL) return;
     if (issuer_bytes > 0u) memcpy(place, pace->issuer, issuer_bytes);
     if (fixed.keys_bytes > 0u) memcpy(place + issuer_bytes, store->key, fixed.keys_bytes);
     ev_commit(out);
 }
 
-void signin_fetch_on_answered(const ev_view *view, const ev_head *head, const outcall_answered *event, ev_out *out) {
-    const signin_pace *pace = signin_fetch_read_pace(view);
+void fetch_on_answered(const ev_view *view, const ev_head *head, const outcall_answered *event, ev_out *out) {
+    const signin_pace *pace = fetch_read_pace(view);
     uint32_t bytes = 0;
     unsigned char *scratch = ev_scratch(out, &bytes);
     outcall_result result;
@@ -61,15 +61,15 @@ void signin_fetch_on_answered(const ev_view *view, const ev_head *head, const ou
     if (event->outcome == SIGNIN_FETCH_DRIVER_ANSWERED) {
         result.outcome = signin_fetch_read_answer(scratch, body_of(view, event), event->status, result.done_arg);
     }
-    if (!signin_fetch_emit_result(out, &result)) return;
+    if (!fetch_emit_result(out, &result)) return;
     if (result.outcome == OUTCALL_OUTCOME_OK) give_keys(pace, scratch, out);
 }
 
-void signin_fetch_on_done(const ev_view *view, const ev_head *head, const outcall_done *event, ev_out *out) {
-    const signin_pace *pace = signin_fetch_read_pace(view);
+void fetch_on_done(const ev_view *view, const ev_head *head, const outcall_done *event, ev_out *out) {
+    const signin_pace *pace = fetch_read_pace(view);
     signin_fetch_status ended;
     (void)head;
     if (pace == NULL || event->service != SIGNIN_FETCH_SERVICE || !signin_pace_awaits(pace, event->call)) return;
     ended = signin_fetch_ended_of(pace, event);
-    (void)signin_fetch_emit_fetch_status(out, &ended);
+    (void)fetch_emit_fetch_status(out, &ended);
 }

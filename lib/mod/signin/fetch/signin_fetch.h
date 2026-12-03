@@ -42,10 +42,10 @@ typedef struct {
 
 typedef struct {
     signin_pace pace;
-} signin_fetch_state;
+} fetch_state;
 
 _Static_assert(sizeof(signin_fetch_scratch) == SIGNIN_FETCH_SCRATCH_BYTES, "the scratch is 8,192 bytes");
-_Static_assert(sizeof(signin_fetch_state) == SIGNIN_PACE_BYTES, "the state is the pace");
+_Static_assert(sizeof(fetch_state) == SIGNIN_PACE_BYTES, "the state is the pace");
 _Static_assert(SIGNIN_FETCH_ARENA_AT == SIGNIN_FETCH_SESSION_AT + sizeof(keyset_session_t), "the arena follows");
 _Static_assert(SIGNIN_FETCH_ARENA_AT % 16 == 0, "the arena starts 16-aligned");
 _Static_assert(SIGNIN_FETCH_ARENA_BYTES >= sizeof(keyset_store_t) + KEYSET_SCRATCH_BYTES + 16, "parse room");
@@ -58,6 +58,6 @@ _Static_assert(SIGNIN_FETCH_ANSWER_MAX == KEYSET_DOC_MAX, "the answer is at most
 _Static_assert(OUTCALL_ARG_BYTES == KEYSET_ARG_BYTES, "the go's argument is the fetch argument");
 _Static_assert(OUTCALL_DONE_ARG_BYTES == KEYSET_DONE_ARG_BYTES, "the done argument is the fetch result");
 
-extern const ev_module signin_fetch_module;
+extern const ev_module fetch_module;
 
 #endif

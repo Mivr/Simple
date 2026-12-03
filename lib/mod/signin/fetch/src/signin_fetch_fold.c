@@ -2,10 +2,10 @@
 #include <stdint.h>
 #include <string.h>
 
-#include "lib/mod/signin/fetch/src/signin_fetch_glue.h"
+#include "lib/mod/signin/fetch/src/fetch_glue.h"
 #include "lib/mod/signin/fetch/src/signin_fetch_rules.h"
 
-void signin_fetch_pace_on_issuer(signin_pace *state, const ev_head *head, const signin_issuer *event, ev_bytes tail) {
+void fetch_pace_on_issuer(signin_pace *state, const ev_head *head, const signin_issuer *event, ev_bytes tail) {
     (void)head;
     if (!signin_pace_readable(event->host_bytes, tail)) return;
     memset(state->issuer, 0, sizeof state->issuer);
@@ -13,7 +13,7 @@ void signin_fetch_pace_on_issuer(signin_pace *state, const ev_head *head, const 
     state->issuer_bytes = event->host_bytes;
 }
 
-void signin_fetch_pace_on_fetch_now(signin_pace *state, const ev_head *head, const signin_fetch_now *event) {
+void fetch_pace_on_fetch_now(signin_pace *state, const ev_head *head, const signin_fetch_now *event) {
     (void)head;
     (void)event;
     state->asked = 1;
@@ -56,23 +56,23 @@ static void closed(signin_pace *state, const signin_fetch_status *event) {
     else failed(state, event);
 }
 
-void signin_fetch_pace_on_fetch_status(signin_pace *state, const ev_head *head, const signin_fetch_status *event) {
+void fetch_pace_on_fetch_status(signin_pace *state, const ev_head *head, const signin_fetch_status *event) {
     (void)head;
     if (event->phase == SIGNIN_STARTED) opened(state, event);
     else if (event->phase == SIGNIN_ENDED && signin_pace_awaits(state, event->call)) closed(state, event);
 }
 
-void signin_fetch_pace_on_go(signin_pace *state, const ev_head *head, const outcall_go *event) {
+void fetch_pace_on_go(signin_pace *state, const ev_head *head, const outcall_go *event) {
     if (event->service != SIGNIN_FETCH_SERVICE || !signin_pace_awaits(state, event->call)) return;
     state->go_seq = head->seq;
 }
 
-void signin_fetch_pace_on_tick(signin_pace *state, const ev_head *head, const clock_tick *event) {
+void fetch_pace_on_tick(signin_pace *state, const ev_head *head, const clock_tick *event) {
     (void)head;
     signin_pace_count(state, event->missed);
 }
 
-void signin_fetch_pace_on_started(signin_pace *state, const ev_head *head, const ev_started *event) {
+void fetch_pace_on_started(signin_pace *state, const ev_head *head, const ev_started *event) {
     (void)head;
     (void)event;
     state->go_seq = 0;

@@ -11,12 +11,12 @@ AF1. Its logic is a copy of today's `systems/club/access/keysync` (pacing) and t
 
 | Part | Content |
 |---|---|
-| module name | `signin.fetch`; descriptor `signin_fetch_module` (`signin_fetch.h`) |
+| module name | `signin.fetch`; descriptor `fetch_module` (`signin_fetch.h`) |
 | handlers | `clock.tick`, `signin.issuer`, `signin.keys_wanted`: emit `signin.fetch_status` and `outcall.want` (1 each); `outcall.go`: `outcall.request` (1); `outcall.answered`: `outcall.result` and `signin.keys_fetched` (1 each); `outcall.done`: `signin.fetch_status` (1) |
 | folds | `signin.pace` (`signin_pace`, 328 bytes) from `signin.issuer`, `signin.fetch_now`, `signin.fetch_status`, `outcall.go`, `clock.tick`, `rt.started` |
 | reads | `signin.pace` |
 | slots | 0 `clock.tick`, 1 `signin.issuer`, 2 `signin.keys_wanted`, 3 `signin.fetch_now`, 4 `signin.fetch_status`, 5 `signin.keys_fetched`, 6 `outcall.want`, 7 `outcall.go`, 8 `outcall.request`, 9 `outcall.answered`, 10 `outcall.result`, 11 `outcall.done` |
-| state | `signin_fetch_state {signin_pace pace;}` |
+| state | `fetch_state {signin_pace pace;}` |
 | scratch | `signin_fetch_scratch {_Alignas(16) unsigned char parse[8192];}`: the `keyset_session_t` at 0 (2,640), the parse arena at 2,640 (4,720), `https://` and the issuer at 7,360 (264), the request's host at 7,624 (568) |
 
 The module is pure: no writable data, no I/O, no call into another module, no allocation, no recursion. Besides the
@@ -111,7 +111,7 @@ emitted record is inside its catalog ranges whatever the state holds.
 | `src/signin_fetch_fold.c` | the folds of `signin.pace` |
 | `src/signin_fetch_pace.c` | the pacing (`signin_pace_*`), ages, issuer checks |
 | `src/signin_fetch_wire.c` | the request, the answer's reading, the driver outcomes, the ended record |
-| `src/signin_fetch_rules.h`, `src/signin_fetch_glue.*` | shared declarations; the glue of `runtime.md` 5.2 |
+| `src/signin_fetch_rules.h`, `src/fetch_glue.*` | shared declarations; the glue of `runtime.md` 5.2 |
 
 ## Tests
 

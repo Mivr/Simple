@@ -25,7 +25,7 @@ static _Alignas(8) unsigned char bench_record[BENCH_RECORD_BYTES];
 static signin_fetch_scratch bench_scratch;
 static outcall_state bench_queue;
 static signin_state bench_check;
-static signin_fetch_state bench_fetch;
+static fetch_state bench_fetch;
 static evtest_kit kit;
 static signin_fetch_bench_ledger ledger;
 static int64_t bench_clock;
@@ -69,7 +69,7 @@ static const ev_catalog bench_catalog = {
 static const ev_instance bench_instances[] = {
     {.module = &outcall_module, .state = &bench_queue, .state_bytes = sizeof bench_queue},
     {.module = &signin_module, .state = &bench_check, .state_bytes = sizeof bench_check},
-    {.module = &signin_fetch_module, .state = &bench_fetch, .state_bytes = sizeof bench_fetch},
+    {.module = &fetch_module, .state = &bench_fetch, .state_bytes = sizeof bench_fetch},
     {.module = &refuser_module},
 };
 
