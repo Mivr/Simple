@@ -612,3 +612,10 @@ tool systems is checked by the application's wiring test (T564), not the root.
   credentials: T677a–d need a way to give them). The 128 seeded people fill `PEOPLE_CAP`, so a case signs in only as
   `caller01` to `caller16`. The host check of `is_key_fetch` is untested (the old app makes no other outside call).
   The lead allowed `scripted_exchange` 6 parameters (it implements `app_https_t.exchange`).
+
+## Notes from T605d
+
+- T605d (32fe630): `front_table` in `systems/front/system`: families `people` (order 1) and `reservations` (order 6),
+  their ten actions, the server row and the `/mcp` endpoint row, compared with `tools/parity/golden/rows/`. The
+  `declare_tables_check` test uses tool-name-only rows from the golden `tool.name` lines (`lib/view/declare:kit` is
+  not visible outside its package). `service_email` was left NULL: AS1 corrects it in T605e.
