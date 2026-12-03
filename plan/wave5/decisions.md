@@ -671,3 +671,9 @@ tool systems is checked by the application's wiring test (T564), not the root.
   come from its line of the family description (the schema has no per-action required list). No bound is generated
   for members inside object arguments or for properties of `shifts` and `lines` items. With the phase 3 seed,
   `people.add`'s valid call meets the 128-person cap. Not yet run on the new runner (T600c).
+
+## Notes from T566b
+
+- T566b (0dd4b87): `signin.fetch` writes its keys path as one `LITERAL` template (`cred_put_literal`; `path_bytes` 21
+  to 25); `the_request_is_a_get_of_the_certs_path` changes by exactly the 4 header bytes. Dropping the header fails
+  both new tests and the changed one. The module's fuzz took 525 s locally, near the 600 s standard: watch it.
