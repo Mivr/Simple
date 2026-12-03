@@ -26,7 +26,8 @@ The old payloads of `systems/club/books/*/*.h`, field for field, less the "when 
 (`bankbook.void`, `recon.member`, `recon.dissolve`, `monthend.mark`, `monthend.close`, `monthend.reopen` `decided_utc`);
 the fold reads `head->time_us` instead. `command` of a rejected fact is `request` (`BOOKS_REQUEST_*`, the request kind
 the old command maps to: put_account 1, put_statement 2, put_line and put_text 3, recon add_member and its note 5,
-dissolve and its text 6, void 7, mark 8, put_device 9, put_report 10, put_class 11, close 12, reopen 13). Inline `char`
+dissolve and its text 6, void 7, mark 8, put_device 9, put_report 10, put_class 11, close 12, reopen 13). The `id` of a
+rejected fact is `subject`, the `id` of a voided fact `target` (the house rule bans two-letter names). Inline `char`
 arrays stay arrays (iban, label, serial, memory, notes of `monthend`, eik).
 
 Texts that the old code sent as `textparts` follow their record as its tail (D10, 7.2):
@@ -46,10 +47,11 @@ label is its id, a device label its id, the plan of a match its members): `accou
 `monthend_set_device` mean add, and `given` says what a change sets. `submit_lines` carries its lines as records of 376
 bytes (`books_line_put`, the texts inline), so one request holds 50 lines with every text at its longest: 18,840 bytes
 (D9; `fifty_lines_fit_one_request`). `match` carries its plan as records (`books_match_member`, at most 32) and the note
-inline. Every answer has `call_request`, `outcome` (`BOOKS_OUTCOME_*`) and a text tail of at most 4,096 bytes for the
-argument error text, the internal-failure text or the user text the reply echoes; the other fields are those the view
-prints. `answered_batch` closes a `submit_lines` that reached its handler, with one 24-byte result per line (outcome,
-reason, the text that stopped and why, the line id, day and amount the reply prints), at most 50.
+inline. The six text answers share one 120-byte layout (`books_answered`): `call_request`, `outcome`
+(`BOOKS_OUTCOME_*`), the fields any of their views prints (a view leaves the others 0) and a text tail of at most 4,096
+bytes for the argument error text, the internal-failure text or the user text the reply echoes. `answered_batch` closes
+a `submit_lines` that reached its handler, with one 24-byte result per line (outcome, reason, the text that stopped and
+why, the line id, day and amount the reply prints), at most 50.
 
 ## Ranges (D33)
 

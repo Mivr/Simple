@@ -75,7 +75,7 @@ typedef struct {
 } books_bankbook_text_set;
 
 typedef struct {
-    uint32_t id;
+    uint32_t subject;
     int32_t day;
     uint16_t request;
     uint8_t reason;
@@ -84,7 +84,7 @@ typedef struct {
 } books_bankbook_rejected;
 
 typedef struct {
-    uint32_t id;
+    uint32_t target;
     uint8_t what;
     uint8_t reason;
     uint16_t reserved;

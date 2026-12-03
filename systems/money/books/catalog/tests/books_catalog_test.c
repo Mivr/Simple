@@ -122,11 +122,11 @@ static void t_lock_names_the_catalog_and_every_entry_once(ctest_t *test) {
         snprintf(line, sizeof line, "%u %s ", index, entry_names[index]);
         CHECK_EQ_U64(test, count_lines(line), 1);
     }
-    CHECK_EQ_U64(test, count_lines("head 44 00d3cb07ddd36ab0e9ba793672c98d4d4b97832ce2b55b09d8c7cb9c0d258f3d\n"), 1);
+    CHECK_EQ_U64(test, count_lines("head 44 da1fee7e90864f12354686e28789b43c7bb4a02b43a6a25635603fbe9df24b4e\n"), 1);
 }
 
 static void t_lock_holds_the_range_lines_of_every_bounded_field(ctest_t *test) {
-    CHECK_EQ_U64(test, count_lines("range "), 324);
+    CHECK_EQ_U64(test, count_lines("range "), 420);
     CHECK_EQ_U64(test, count_lines("range record "), 16);
     CHECK_EQ_U64(test, count_lines("range field request 1 13\n"), 4);
     CHECK_EQ_U64(test, count_lines("range field outcome 1 6\n"), 7);

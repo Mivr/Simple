@@ -116,7 +116,7 @@ typedef struct {
 
 typedef struct {
     call_request call;
-    uint32_t id;
+    uint32_t target;
     uint8_t what;
     uint8_t reason;
     uint16_t reserved;
@@ -196,20 +196,42 @@ typedef struct {
 
 typedef struct {
     call_request call;
+    int64_t money_cents;
+    int64_t explained_cents;
+    int64_t amount_cents;
+    int32_t month_day;
     int32_t from_day;
     int32_t to_day;
+    int32_t ready_day;
     uint32_t offset;
     uint32_t subject;
+    uint32_t match;
+    uint32_t item;
+    uint32_t count;
+    uint32_t reopens;
     uint16_t text_bytes;
+    uint16_t not_ready;
     uint8_t outcome;
     uint8_t reason;
+    uint8_t refusal;
     uint8_t account;
     uint8_t source;
     uint8_t status;
     uint8_t month_given;
     uint8_t added;
-    uint8_t reserved[7];
-} books_answered_lines;
+    uint8_t item_kind;
+    uint8_t what;
+    uint8_t checklist_item;
+    uint8_t mark;
+    uint8_t mark_subject;
+    uint8_t report;
+    uint8_t supplier_class;
+    uint8_t view;
+    uint8_t part;
+    uint8_t device;
+    uint8_t report_source;
+    uint8_t reserved;
+} books_answered;
 
 typedef struct {
     int64_t amount_cents;
@@ -230,84 +252,6 @@ typedef struct {
     uint8_t outcome;
     uint8_t reserved[3];
 } books_answered_batch;
-
-typedef struct {
-    call_request call;
-    int64_t money_cents;
-    int64_t explained_cents;
-    int64_t amount_cents;
-    int32_t from_day;
-    int32_t to_day;
-    uint32_t offset;
-    uint32_t match;
-    uint32_t item;
-    uint32_t count;
-    uint16_t text_bytes;
-    uint8_t outcome;
-    uint8_t reason;
-    uint8_t refusal;
-    uint8_t item_kind;
-    uint8_t account;
-    uint8_t source;
-    uint8_t month_given;
-    uint8_t what;
-    uint8_t reserved[6];
-} books_answered_match;
-
-typedef struct {
-    call_request call;
-    int32_t month_day;
-    int32_t ready_day;
-    uint32_t reopens;
-    uint16_t not_ready;
-    uint16_t text_bytes;
-    uint8_t outcome;
-    uint8_t reason;
-    uint8_t item;
-    uint8_t action;
-    uint8_t subject;
-    uint8_t report;
-    uint8_t supplier_class;
-    uint8_t refusal;
-    uint8_t reserved[8];
-} books_answered_status;
-
-typedef struct {
-    call_request call;
-    int32_t month_day;
-    uint16_t text_bytes;
-    uint8_t outcome;
-    uint8_t reason;
-    uint8_t view;
-    uint8_t month_given;
-    uint8_t reserved[6];
-} books_answered_pnl;
-
-typedef struct {
-    call_request call;
-    int32_t month_day;
-    uint16_t text_bytes;
-    uint8_t outcome;
-    uint8_t reason;
-    uint8_t device;
-    uint8_t kind;
-    uint8_t source;
-    uint8_t refusal;
-    uint8_t month_given;
-    uint8_t added;
-    uint8_t reserved[2];
-} books_answered_devices;
-
-typedef struct {
-    call_request call;
-    int32_t month_day;
-    uint32_t offset;
-    uint16_t text_bytes;
-    uint8_t outcome;
-    uint8_t reason;
-    uint8_t part;
-    uint8_t reserved[3];
-} books_answered_export;
 
 typedef struct {
     uint8_t subject[BOOKS_SUBJECT_BYTES];
@@ -331,14 +275,9 @@ _Static_assert(sizeof(books_monthend_submit_fiscal_report) == 112, "books_monthe
 _Static_assert(sizeof(books_monthend_set_supplier_class) == 48, "books_monthend_set_supplier_class is 48 bytes");
 _Static_assert(sizeof(books_monthend_close) == 40, "books_monthend_close is 40 bytes");
 _Static_assert(sizeof(books_monthend_reopen) == 96, "books_monthend_reopen is 96 bytes");
-_Static_assert(sizeof(books_answered_lines) == 64, "books_answered_lines is 64 bytes");
+_Static_assert(sizeof(books_answered) == 120, "books_answered is 120 bytes");
 _Static_assert(sizeof(books_line_result) == 24, "books_line_result is 24 bytes");
 _Static_assert(sizeof(books_answered_batch) == 40, "books_answered_batch is 40 bytes");
-_Static_assert(sizeof(books_answered_match) == 96, "books_answered_match is 96 bytes");
-_Static_assert(sizeof(books_answered_status) == 64, "books_answered_status is 64 bytes");
-_Static_assert(sizeof(books_answered_pnl) == 48, "books_answered_pnl is 48 bytes");
-_Static_assert(sizeof(books_answered_devices) == 48, "books_answered_devices is 48 bytes");
-_Static_assert(sizeof(books_answered_export) == 48, "books_answered_export is 48 bytes");
 _Static_assert(sizeof(books_raise_refused) == 24, "books_raise_refused is 24 bytes");
 
 #endif
