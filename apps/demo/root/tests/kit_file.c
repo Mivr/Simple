@@ -5,8 +5,6 @@
 
 #include "apps/demo/root/tests/kit.h"
 
-static const char FILE_NAME[] = "events.raw";
-
 typedef struct {
     kit_visit_fn visit;
     void *context;
