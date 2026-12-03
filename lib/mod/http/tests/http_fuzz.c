@@ -11,7 +11,7 @@
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
-enum { FUZZ_TAIL_ROOM = 2048, FUZZ_PATHS = 6, FUZZ_JOURNAL_LIMIT = 4194304, FUZZ_KIT_ONE_IN = 64 };
+enum { FUZZ_TAIL_ROOM = 2048, FUZZ_PATHS = 6, FUZZ_JOURNAL_LIMIT = 4194304, FUZZ_KIT_ONE_IN = 16 };
 
 typedef struct {
     const uint8_t *data;
@@ -249,17 +249,23 @@ static void run_direct(reader *input, const record *built) {
     require(http_direct_sent(&fuzz_book, conn_of(built), fuzz_expected));
 }
 
+static bool kit_chosen(const uint8_t *data, size_t size) {
+    uint32_t digest = 2166136261u;
+    for (size_t index = 0; index < size; index++) digest = (digest ^ data[index]) * 16777619u;
+    return digest % FUZZ_KIT_ONE_IN == 0u;
+}
+
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     reader input = {.data = data, .size = size, .position = 0};
     uint8_t shape;
     bool through_kit;
     if (size < 4) return 0;
     shape = take_byte(&input);
-    through_kit = shape % FUZZ_KIT_ONE_IN == 0u;
+    through_kit = kit_chosen(data, size);
     ensure_open();
     build_table(&input);
     if (through_kit) require(http_bench_preset());
-    for (unsigned index = 0; index < 1u + shape / FUZZ_KIT_ONE_IN % 4u; index++) {
+    for (unsigned index = 0; index < 1u + shape % 4u; index++) {
         record built = build_record(&input);
         if (through_kit) deliver(&built);
         run_direct(&input, &built);
