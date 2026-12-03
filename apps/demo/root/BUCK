@@ -65,6 +65,19 @@ c_library(
 
 _DEPS = [
     ":kit",
+    "//lib/drv/https:https",
+    "//lib/fmt/httproute:httproute",
+    "//lib/mod/caller:caller",
+    "//lib/mod/declare:declare",
+    "//lib/mod/endpoints:endpoints",
+    "//lib/mod/http:http",
+    "//lib/mod/mcpserve:mcpserve",
+    "//lib/mod/mcpserve/reply:reply",
+    "//lib/mod/outcall:outcall",
+    "//lib/mod/signin:signin",
+    "//lib/mod/signin/fetch:fetch",
+    "//systems/demo_front/system:system",
+    "//systems/demo_front/system:table",
     "//systems/demo_front/mcp/catalog:catalog",
     "//systems/demo_tally/counts/catalog:catalog",
     "//systems/demo_tally/foreign:foreign",
@@ -79,3 +92,11 @@ c_test(name = "call_test", srcs = ["tests/call_test.c"], deps = _DEPS)
 c_test(name = "table_test", srcs = ["tests/table_test.c"], deps = _DEPS)
 
 c_test(name = "variant_test", srcs = ["tests/variant_test.c"], deps = _DEPS + [":variant"])
+
+c_test(name = "endpoint_test", srcs = ["tests/endpoint_test.c"], deps = _DEPS + [":variant"])
+
+c_test(name = "space_test", srcs = ["tests/space_test.c"], deps = _DEPS)
+
+c_test(name = "keys_test", srcs = ["tests/keys_test.c"], deps = _DEPS)
+
+c_test(name = "idle_test", srcs = ["tests/idle_test.c"], deps = _DEPS)

@@ -10,6 +10,7 @@
 hostsim kit_sim;
 
 static char tool_body[KIT_BODY_BYTES];
+static char raw_request[KIT_BODY_BYTES * 2];
 
 bool kit_bare(const root_config *config) {
     hostsim_config given = {.root = config};
@@ -125,4 +126,16 @@ bool kit_tool_answered(uint32_t client, const char *action, const char *argument
     const char *body = kit_tool_body(action, arguments);
     bool is_error = core_str_find(core_str_from_cstr(text), core_str_from_cstr("Counter ")) != 0;
     return kit_answered(client, body, text, is_error);
+}
+
+uint32_t kit_get(uint64_t at_ms, const char *path) {
+    core_buf_t text;
+    if (!core_buf_init(&text, raw_request, sizeof raw_request)) return 0;
+    core_buf_put_str(&text, core_str_from_cstr("GET "));
+    core_buf_put_str(&text, core_str_from_cstr(path));
+    core_buf_put_str(&text, core_str_from_cstr(" HTTP/1.1\r\nHost: 127.0.0.1\r\nCf-Access-Jwt-Assertion: "));
+    core_buf_put_str(&text, hostsim_token("caller01"));
+    core_buf_put_str(&text, core_str_from_cstr("\r\n\r\n"));
+    if (core_buf_overflow(&text)) return 0;
+    return hostsim_client_at(&kit_sim, at_ms, raw_request, (uint32_t)core_buf_len(&text));
 }

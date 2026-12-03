@@ -40,6 +40,7 @@ bool kit_quiet(void);
 bool kit_stopped(void);
 uint32_t kit_post(uint64_t at_ms, const char *path, const char *token_name, const char *body);
 uint32_t kit_call(uint64_t at_ms, const char *body);
+uint32_t kit_get(uint64_t at_ms, const char *path);
 uint32_t kit_tool(uint64_t at_ms, const char *action, const char *arguments);
 const char *kit_tool_body(const char *action, const char *arguments);
 bool kit_answered(uint32_t client, const char *body, const char *text, bool is_error);
