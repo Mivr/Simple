@@ -94,13 +94,17 @@ static bool model_rejected(uint32_t length) {
            rejected.reserved == 0;
 }
 
+static bool answered_ranges_ok(const people_answered *answered) {
+    return answered->text_bytes <= 4096 && answered->outcome >= 1 && answered->outcome <= 5 && answered->reason <= 7;
+}
+
 static bool model_answered(uint32_t length) {
     people_answered answered;
     if (length < sizeof answered) return false;
     memcpy(&answered, buffer, sizeof answered);
-    return call_ok(&answered.call) && answered.text_bytes <= 4096 && answered.outcome >= 1 && answered.outcome <= 5 &&
-           answered.reason <= 7 && answered.include_removed <= 1 && answered.name_given <= 1 &&
-           answered.email_given <= 1 && answered.reserved == 0 && length == sizeof answered + answered.text_bytes;
+    return call_ok(&answered.call) && answered_ranges_ok(&answered) && answered.include_removed <= 1 &&
+           answered.name_given <= 1 && answered.email_given <= 1 && answered.reserved == 0 &&
+           length == sizeof answered + answered.text_bytes;
 }
 
 static bool model_seed_next(uint32_t length) {
@@ -110,20 +114,15 @@ static bool model_seed_next(uint32_t length) {
     return seed.next <= 128 && seed.done <= 1 && zeroes(seed.reserved, sizeof seed.reserved);
 }
 
+static bool model_imported_call(uint32_t length) {
+    return length == sizeof(people_imported_call);
+}
+
 static bool model(size_t which, uint32_t length) {
-    switch (which) {
-        case 0: return model_add(length);
-        case 1: return model_update(length);
-        case 2: return model_remove(length);
-        case 3: return model_added(length);
-        case 4: return model_named(length);
-        case 5: return model_email_set(length);
-        case 6: return model_removed(length);
-        case 7: return model_rejected(length);
-        case 8: return model_answered(length);
-        case 9: return model_seed_next(length);
-        default: return length == sizeof(people_imported_call);
-    }
+    static bool (*const models[OWN_ENTRIES])(uint32_t) = {
+        model_add, model_update, model_remove, model_added, model_named, model_email_set,
+        model_removed, model_rejected, model_answered, model_seed_next, model_imported_call};
+    return models[which](length);
 }
 
 static int64_t pick(uint8_t selector, int64_t low, int64_t high, int64_t raw) {

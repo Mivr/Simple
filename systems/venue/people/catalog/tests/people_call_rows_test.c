@@ -41,12 +41,11 @@ static void check_row(ctest_t *test, const ev_entry *entry, uint16_t index, cons
     CHECK_EQ_I64(test, row->high, want->high);
 }
 
-static void check_entry(ctest_t *test, const ev_entry *entry, const char *name, uint32_t fixed, uint16_t rows) {
+static void check_entry(ctest_t *test, const ev_entry *entry, const char *name, uint32_t fixed) {
     CHECK_EQ_STR(test, entry->name, name);
     CHECK_EQ_I64(test, entry->border, EV_INTERNAL);
     CHECK_EQ_I64(test, entry->use, EV_CONSUMED);
     CHECK_EQ_U64(test, entry->fixed_bytes, fixed);
-    CHECK_EQ_U64(test, entry->field_count, rows);
     if (entry->field_count >= 9) check_call_rows(test, entry);
 }
 
@@ -56,7 +55,8 @@ static void t_add_rows_equal_the_struct(ctest_t *test) {
     const ev_field emails = {.name = "email_bytes", .scalar = EV_U16, .role = EV_TAIL_PART, .offset = 34, .count = 1,
                              .bounded = true, .low = 0, .high = 64};
     const ev_field reserved = {.name = "reserved", .scalar = EV_U32, .role = EV_RESERVED, .offset = 36, .count = 1};
-    check_entry(test, &people_add_entry, "people.add", 40, 12);
+    check_entry(test, &people_add_entry, "people.add", 40);
+    CHECK_EQ_U64(test, people_add_entry.field_count, 12);
     check_row(test, &people_add_entry, 9, &names);
     check_row(test, &people_add_entry, 10, &emails);
     check_row(test, &people_add_entry, 11, &reserved);
@@ -72,7 +72,8 @@ static void t_update_rows_equal_the_struct(ctest_t *test) {
     const ev_field name_given = {.name = "name_given", .scalar = EV_U8, .offset = 40, .count = 1, .bounded = true, .low = 0, .high = 1};
     const ev_field email_given = {.name = "email_given", .scalar = EV_U8, .offset = 41, .count = 1, .bounded = true, .low = 0, .high = 1};
     const ev_field reserved = {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = 42, .count = 6};
-    check_entry(test, &people_update_entry, "people.update", 48, 15);
+    check_entry(test, &people_update_entry, "people.update", 48);
+    CHECK_EQ_U64(test, people_update_entry.field_count, 15);
     check_row(test, &people_update_entry, 9, &person);
     check_row(test, &people_update_entry, 10, &names);
     check_row(test, &people_update_entry, 11, &emails);
@@ -84,7 +85,8 @@ static void t_update_rows_equal_the_struct(ctest_t *test) {
 static void t_remove_rows_equal_the_struct(ctest_t *test) {
     const ev_field person = {.name = "person", .scalar = EV_U32, .offset = 32, .count = 1, .bounded = true, .low = 1, .high = UINT32_MAX};
     const ev_field reserved = {.name = "reserved", .scalar = EV_U32, .role = EV_RESERVED, .offset = 36, .count = 1};
-    check_entry(test, &people_remove_entry, "people.remove", 40, 11);
+    check_entry(test, &people_remove_entry, "people.remove", 40);
+    CHECK_EQ_U64(test, people_remove_entry.field_count, 11);
     check_row(test, &people_remove_entry, 9, &person);
     check_row(test, &people_remove_entry, 10, &reserved);
     CHECK_EQ_I64(test, people_remove_entry.tail, EV_TAIL_NONE);
@@ -92,7 +94,8 @@ static void t_remove_rows_equal_the_struct(ctest_t *test) {
 
 static void t_answered_carries_include_removed(ctest_t *test) {
     const ev_field flag = {.name = "include_removed", .scalar = EV_U8, .offset = 44, .count = 1, .bounded = true, .low = 0, .high = 1};
-    check_entry(test, &people_answered_entry, "people.answered", 48, 18);
+    check_entry(test, &people_answered_entry, "people.answered", 48);
+    CHECK_EQ_U64(test, people_answered_entry.field_count, 18);
     check_row(test, &people_answered_entry, 14, &flag);
     CHECK_EQ_U64(test, offsetof(people_answered, include_removed), 44);
 }
