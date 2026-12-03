@@ -42,3 +42,27 @@ c_test(
     srcs = ["tests/contracts_put_test.c"],
     deps = [":bench"],
 )
+
+c_test(
+    name = "contracts_approve_test",
+    srcs = ["tests/contracts_approve_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "contracts_stage_test",
+    srcs = ["tests/contracts_stage_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "contracts_capacity_test",
+    srcs = ["tests/contracts_capacity_test.c"],
+    deps = [":bench", "//lib/fmt/eutime:eutime"],
+)
+
+c_test(
+    name = "contracts_replay_test",
+    srcs = ["tests/contracts_replay_test.c"],
+    deps = [":bench"],
+)

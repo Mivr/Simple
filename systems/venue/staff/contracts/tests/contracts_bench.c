@@ -4,7 +4,7 @@
 #include "lib/fmt/eutime/eutime.h"
 #include "systems/venue/staff/contracts/tests/contracts_bench.h"
 
-enum { SEEN_MAX = 64, SEEN_BYTES = 320, AREA_BYTES = 65536, JOURNAL_BYTES = 8388608, SENT_BYTES = 9216, EVENT_MARK = 0xE7, BRAND = 1 };
+enum { LOG_MAX = 512, SEEN_MAX = 64, SEEN_BYTES = 320, AREA_BYTES = 65536, JOURNAL_BYTES = 8388608, SENT_BYTES = 9216, EVENT_MARK = 0xE7, BRAND = 1 };
 
 static _Alignas(8) unsigned char area[AREA_BYTES];
 static _Alignas(8) unsigned char journal[JOURNAL_BYTES];
@@ -18,6 +18,8 @@ static venue_people_state people_image;
 static venue_money_state money_state;
 static evtest_kit kit;
 static bench_output seen[SEEN_MAX];
+static bench_output logged[LOG_MAX];
+static uint32_t logged_count;
 static uint32_t seen_count;
 
 static const ev_instance instances[] = {
@@ -62,6 +64,7 @@ bool bench_open(void) {
     memset(&calendar_image, 0, sizeof calendar_image);
     memset(&people_image, 0, sizeof people_image);
     memset(&money_state, 0, sizeof money_state);
+    logged_count = 0;
     return evtest_kit_open(&kit, &config, &extra, NULL) == EVTEST_OK;
 }
 
@@ -75,6 +78,7 @@ bool bench_reset(void) {
     memset(&calendar_image, 0, sizeof calendar_image);
     memset(&people_image, 0, sizeof people_image);
     memset(&money_state, 0, sizeof money_state);
+    logged_count = 0;
     return evtest_kit_refold(&kit) == EVTEST_OK;
 }
 
@@ -128,8 +132,17 @@ int64_t bench_at(const char *day, int hour, int minute) {
     return eutime_local_to_utc(bench_day(day), hour * BENCH_HOUR + minute * 60, CONTRACTS_UTC_OFFSET_S);
 }
 
+static void log_fact(uint16_t kind, const void *payload, uint32_t bytes) {
+    if (logged_count >= LOG_MAX || kind == STAFF_ANSWERED_RECORDS) return;
+    logged[logged_count].kind = kind;
+    logged[logged_count].len = bytes < SEEN_BYTES ? bytes : SEEN_BYTES;
+    memcpy(logged[logged_count].bytes, payload, logged[logged_count].len);
+    logged_count++;
+}
+
 bool bench_fold_at(uint16_t kind, const void *payload, uint32_t bytes, int64_t time_us) {
     evtest_event event = {.kind = kind, .len = bytes, .payload = payload, .time_us = time_us, .stored = true};
+    log_fact(kind, payload, bytes);
     return evtest_kit_fold(&kit, &event) == EVTEST_OK;
 }
 
@@ -262,6 +275,7 @@ static void keep_kit_outputs(void) {
         seen[seen_count].kind = head.kind;
         seen[seen_count].len = head.len < SEEN_BYTES ? head.len : SEEN_BYTES;
         memcpy(seen[seen_count].bytes, payload, seen[seen_count].len);
+        log_fact(seen[seen_count].kind, seen[seen_count].bytes, seen[seen_count].len);
         seen_count++;
     }
 }
@@ -339,7 +353,7 @@ evtest_rc bench_send_approve(const bench_approval *approval) {
     memcpy(sent, &approval->request, sizeof approval->request);
     if (tail_bytes > 0) memcpy(sent + sizeof approval->request, approval->rows, tail_bytes);
     return deliver(STAFF_CONTRACTS_APPROVE, (uint32_t)sizeof approval->request + tail_bytes,
-                   bench_seconds(approval->decided_s));
+                   approval->time_unknown ? INT64_MIN : bench_seconds(approval->decided_s));
 }
 
 uint32_t bench_count(void) {
@@ -543,5 +557,31 @@ bool bench_unmirrored_device(uint8_t reg, int32_t from_day) {
     device->mirror = BOOKS_MIRROR_NONE;
     device->from_day = from_day;
     money->n_devices++;
+    return true;
+}
+
+bool bench_fold_into(contracts_book *state, uint16_t kind, const void *payload, uint32_t bytes) {
+    const ev_selector *selector = &contracts_module.selectors[0];
+    ev_head head = {.len = bytes, .kind = kind, .seq = 1, .time_us = bench_seconds(BENCH_NOW)};
+    for (uint16_t index = 0; index < selector->fold_count; index++) {
+        if (selector->folds[index].kind != kind || bytes < selector->folds[index].least) continue;
+        selector->folds[index].fold(state, &head, payload);
+        return true;
+    }
+    return false;
+}
+
+uint32_t bench_logged(void) {
+    return logged_count;
+}
+
+bool bench_replay_into(contracts_book *state, bool twice) {
+    memset(state, 0, sizeof *state);
+    for (uint32_t index = 0; index < logged_count; index++) {
+        if (!bench_fold_into(state, logged[index].kind, logged[index].bytes, logged[index].len)) continue;
+        if (twice && logged[index].kind != STAFF_CONTRACTS_REJECTED) {
+            (void)bench_fold_into(state, logged[index].kind, logged[index].bytes, logged[index].len);
+        }
+    }
     return true;
 }

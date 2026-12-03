@@ -20,7 +20,7 @@ static uint8_t request_problem(const contracts_approval_run *run) {
 
 static uint8_t rows_problem(const contracts_approval_run *run) {
     const staff_approve *request = run->request;
-    if (request->row_count > CONTRACTS_STAGING_CAP) return STAFF_CONTRACT_REASON_BAD_FIELD;
+    if (request->row_count > CONTRACTS_STAGING_CAP) return STAFF_CONTRACT_REASON_FULL;
     if (run->tail_bytes != (uint32_t)request->row_count * sizeof(staff_schedule_row)) {
         return STAFF_CONTRACT_REASON_BAD_FIELD;
     }
