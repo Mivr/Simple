@@ -16,7 +16,8 @@ enum {
     PAYLOAD_AT = 4,
     MAX_RECORDS = 48,
     RAW_OPS = 21,
-    OPS = 26,
+    SHAPED_OPS = 5,
+    RAW_FLAGS = 0xC0,
     SEEDS = 4,
     LETTERS = 26,
     FUZZ_WINDOW_BYTES = RAWFILE_MIN_WINDOW_BYTES,
@@ -176,9 +177,9 @@ static void check_pools(void) {
 static void preset(const uint8_t *data, size_t size) {
     preset_body = 0;
     preset_comment = 0;
-    if (size < 3 || (data[0] & 1u) == 0) return;
-    preset_body = REQUESTS_BODY_POOL_BYTES - data[1] % 200u;
-    preset_comment = REQUESTS_COMMENT_POOL_BYTES - data[2] % 200u;
+    if (size < 3 || (data[size - 1u] & 1u) == 0) return;
+    preset_body = REQUESTS_BODY_POOL_BYTES - data[size - 2u] % 200u;
+    preset_comment = REQUESTS_COMMENT_POOL_BYTES - data[size - 3u] % 200u;
     kit_venue.feedback.book.body_used = preset_body;
     kit_venue.feedback.book.comment_used = preset_comment;
 }
@@ -209,7 +210,7 @@ static void request_texts(const chunk *part, uint32_t owner, expectation *want) 
     letters(text, want->body, owner);
     if (want->body_cut) fb_text_cut(OLD_REQUESTS_BODY_PART, corr, owner, text);
     else fb_text(OLD_REQUESTS_BODY_PART, corr, owner, text);
-    if ((part->flags & 16u) == 0) return;
+    if ((part->flags & 48u) != 48u) return;
     letters(text, 5, owner % SEEDS + 1u);
     fb_text(OLD_REQUESTS_TITLE_PART, corr, owner % SEEDS + 1u, text);
 }
@@ -292,7 +293,8 @@ static void build(const uint8_t *data, size_t size) {
     for (size_t index = 0; index < count; index++) {
         const uint8_t *bytes = data + index * CHUNK;
         uint8_t payload[CONVERT_OLD_PAYLOAD_BYTES];
-        chunk part = {(uint8_t)(bytes[0] % OPS), bytes[1], bytes[2], bytes[3], payload};
+        uint8_t operation = (bytes[1] & RAW_FLAGS) == RAW_FLAGS ? bytes[0] % RAW_OPS : RAW_OPS + bytes[0] % SHAPED_OPS;
+        chunk part = {operation, bytes[1], bytes[2], bytes[3], payload};
         for (size_t offset = 0; offset < sizeof payload; offset++) payload[offset] = bytes[PAYLOAD_AT + offset % CHUNK_PAYLOAD];
         if (part.operation < RAW_OPS) {
             raw(&part);

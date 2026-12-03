@@ -5,8 +5,13 @@
 
 #include "tools/convert/venue/src/venue_convert_internal.h"
 
-enum { INDEX_TITLE = 0, INDEX_BODY = 1, INDEX_COMMENT = 2, BODY_AT = FEEDBACK_TITLE_MAX,
-    COMMENT_AT = FEEDBACK_TITLE_MAX + FEEDBACK_BODY_MAX };
+enum {
+    INDEX_TITLE = 0,
+    INDEX_BODY = 1,
+    INDEX_COMMENT = 2,
+    BODY_AT = FEEDBACK_TITLE_MAX,
+    COMMENT_AT = FEEDBACK_TITLE_MAX + FEEDBACK_BODY_MAX
+};
 
 static const char BODY_POOL[] = "body_pool_bytes";
 static const char COMMENT_POOL[] = "comment_pool_bytes";
