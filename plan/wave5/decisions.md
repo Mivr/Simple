@@ -1451,3 +1451,12 @@ The lead's reading:
   start and stamps many commits and ticks at the base time, so M7 now fails the fuzz. M1 to M5 and M7 fail the fuzz
   and a directed test; M8 and M9 (line-count guard, row cap) fail a directed test only; M6 (freeze cap) is
   equivalent. Direct-path checks read the emitted records, not the folded state.
+
+## Notes from T650a
+
+- T650a (fc4e337): `money.foreign`, 19 entries, each line equal to its owner's lock line; 2 result files, 12 tests.
+  The row says only "Venue's facts"; the agent chose them from what the old Money code reads: five calendar facts
+  (`event_set`, `event_named`, `event_slugged`, `event_removed`, `event_series_set`), the four people facts, and the
+  five staff facts Venue's staff catalog marks external (`port.md` 2.2 row 6 names three; the shifts view also needs
+  positions and defaults). Calendar `brand_set`, `series_set`, `series_removed` and `rejected` are not listed; if
+  T642e (`money_venue`) needs one, the lock grows. No Outside mirror-input kinds: Money owns them (D22).
