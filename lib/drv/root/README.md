@@ -2,7 +2,7 @@
 
 `root_main(config, count, words)` is the whole life of a server process: it reads its words, loads the secrets,
 checks the access values, runs the application's start check, wires the drivers (socket, HTTPS, blobs, console,
-clock) to the host core, opens the raw event file, refuses to start on any finding, pushes the issuer, runs the
+clock, drop) to the host core, opens the raw event file, refuses to start on any finding, pushes the issuer, runs the
 driver loop until the start settles, listens, and then runs turns until a signal or a host failure. `root.h` is the
 block of section 4.12 of `plan/wave5/host.md`, byte for byte. The application supplies the `root_config`: the
 `evhost_config` template (application, tables, memory, group and window sizes), the bindings, the front system, the
@@ -67,12 +67,17 @@ it did, so a failure before any connect (no socket, a refused request, a passed 
   systems) is not a root check in 4.12; it belongs to the application's wiring test.
 - An application with no outcall rows or no blob rows gets an idle stand-in in that driver slot.
 - The lock is tried once; its deadline is not used.
+- `ROOT_DRIVER_DROP` (6) takes an outlet that has no driver in the binary: the loop counts each delivery in
+  `root_memory.dropped` and drops it; nothing is pushed. `wire_one` refuses it for Front's http input kinds and for
+  the entries `outcall.request`, `io.blob_part`, `io.blob_close`, `io.line`, `http.send`, `http.received` and
+  `rt.step_refused`. An outlet with no binding at all still stops the start.
 
 ## Tests
 
 `root_check_test` (the start check, including `a_failed_start_check_exits_1_before_the_open` and
 `a_null_check_is_none`), `root_args_test`, `root_access_test`, `root_bindings_test` (`an_unbound_outlet_is_a_start_finding`,
-misfits), `root_open_test` (poison, lock, cut line), `root_start_test` (issuer push, at most four exchanges before
+misfits), `root_drop_test` (the drop binding),
+`root_open_test` (poison, lock, cut line), `root_start_test` (issuer push, at most four exchanges before
 the listen, endpoint table, port in use), `root_space_test`, `root_exit_test` (`the_store_is_zero_at_every_exit`
 over twelve exits), `root_console_test`, `root_lock_test` (real `flock` in `$TMPDIR`), `root_transport_test`
 (scripted `pnet` seam), `root_main_test` (production `root_main` without a listen), and `root_args_fuzz`.

@@ -98,9 +98,28 @@ static bool wire_clock(root_wiring *wiring, const ev_system *system, const root_
     return true;
 }
 
+static bool driven_entry(const ev_entry *entry) {
+    return entry == &outcall_request_entry || entry == &io_blob_part_entry || entry == &io_blob_close_entry ||
+           entry == &io_line_entry || entry == &http_send_entry || entry == &http_received_entry ||
+           entry == &ev_rt_step_refused_entry;
+}
+
+static bool front_kind(const root_wiring *wiring, const root_binding *binding) {
+    const sock_kinds *kinds = &wiring->sockets;
+    if (binding->system != kinds->system) return false;
+    return binding->kind == kinds->received_kind || binding->kind == kinds->refused_kind || binding->kind == kinds->closed_kind;
+}
+
+static bool wire_drop(root_wiring *wiring, const ev_system *system, const root_binding *binding) {
+    const ev_entry *entry = root_entry_of(system, binding->kind);
+    if (entry == NULL || driven_entry(entry) || front_kind(wiring, binding)) return false;
+    return add_binding(wiring, binding, ROOT_SLOT_DROP);
+}
+
 static const root_wire_fn WIRE_BY_DRIVER[] = {
     [ROOT_DRIVER_SOCKET] = wire_socket, [ROOT_DRIVER_HTTPS] = wire_call, [ROOT_DRIVER_BLOBS] = wire_store,
-    [ROOT_DRIVER_CONSOLE] = wire_console, [ROOT_DRIVER_CLOCK] = wire_clock};
+    [ROOT_DRIVER_CONSOLE] = wire_console, [ROOT_DRIVER_CLOCK] = wire_clock,
+    [ROOT_DRIVER_DROP] = wire_drop};
 
 static bool wire_one(root_wiring *wiring, const ev_application *application, const root_binding *binding) {
     size_t drivers = sizeof WIRE_BY_DRIVER / sizeof WIRE_BY_DRIVER[0];

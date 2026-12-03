@@ -55,6 +55,17 @@ static drv idle_driver(root_console *console) {
                  .busy = console_busy};
 }
 
+static bool drop_take(void *self, const evhost_delivery *delivery) {
+    uint64_t *dropped = self;
+    (void)delivery;
+    if (*dropped < UINT64_MAX) (*dropped)++;
+    return true;
+}
+
+drv root_drop_driver(uint64_t *dropped) {
+    return (drv){.self = dropped, .take = drop_take, .idle_ms = console_idle, .turn = console_turn, .busy = console_busy};
+}
+
 static https_outcome counted(void *context, const https_exchange *exchange, https_reply *reply) {
     root_counter *counter = context;
     if (counter->exchanges < UINT32_MAX) counter->exchanges++;
@@ -150,6 +161,7 @@ static bool init_loop(root_job *job) {
     wiring->drivers[ROOT_SLOT_BLOBS] = wiring->store_count == 0 ? idle_driver(&memory->console) : blobs_driver(&memory->stores);
     wiring->drivers[ROOT_SLOT_HTTPS] = wiring->call_count == 0 ? idle_driver(&memory->console) : https_driver(&memory->calls);
     wiring->drivers[ROOT_SLOT_SOCKET] = sock_driver(&memory->sockets);
+    wiring->drivers[ROOT_SLOT_DROP] = root_drop_driver(&memory->dropped);
     return drvloop_init(&memory->loop, &config);
 }
 
