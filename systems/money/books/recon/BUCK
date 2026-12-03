@@ -117,3 +117,25 @@ c_test(
     srcs = ["tests/recon_stored_test.c"],
     deps = [":world"],
 )
+
+c_library(
+    name = "model",
+    srcs = [
+        "tests/recon_fuzz_check.c",
+        "tests/recon_fuzz_world.c",
+        "tests/recon_model.c",
+        "tests/recon_model_check.c",
+    ],
+    headers = [
+        "tests/recon_fuzz.h",
+        "tests/recon_fuzz_check.h",
+        "tests/recon_model.h",
+    ],
+    exported_deps = [":bench"],
+)
+
+c_fuzz(
+    name = "recon_fuzz",
+    srcs = ["tests/recon_fuzz.c"],
+    deps = [":model"],
+)
