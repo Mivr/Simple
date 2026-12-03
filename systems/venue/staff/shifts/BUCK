@@ -96,3 +96,21 @@ c_test(
     srcs = ["tests/shifts_module_test.c"],
     deps = [":bench", "//lib/rt/evtest:evtest"],
 )
+
+c_library(
+    name = "model",
+    srcs = [
+        "tests/shifts_fuzz_check.c",
+        "tests/shifts_fuzz_records.c",
+        "tests/shifts_fuzz_request.c",
+        "tests/shifts_fuzz_tick.c",
+    ],
+    headers = ["tests/shifts_fuzz.h"],
+    exported_deps = [":bench"],
+)
+
+c_fuzz(
+    name = "shifts_fuzz",
+    srcs = ["tests/shifts_fuzz.c"],
+    deps = [":model", "//lib/rt/evtest:evtest"],
+)
