@@ -12,7 +12,8 @@
 #include "systems/venue/reservations/catalog/reservations_catalog.h"
 #include "systems/venue/system/venue_system.h"
 
-static const ev_system *const club_systems[] = {&venue_system, &front_system};
+static const ev_system *const club_systems[] = {&venue_system, &club_money_placeholder, &club_outside_placeholder,
+                                              &front_system};
 
 static const ev_route club_routes[CLUB_ROUTES] = {
     {.from = CLUB_FRONT, .from_kind = MCP_CALL_REQUEST_1, .into = CLUB_VENUE, .into_kind = VENUE_FOREIGN_CALL_REQUEST_1,

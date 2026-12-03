@@ -10,7 +10,7 @@
 #include "lib/rt/evreach/evreach.h"
 #include "lib/rt/evwire/evwire.h"
 
-enum { CLUB_BENCH_SYSTEMS = 2 };
+enum { CLUB_BENCH_SYSTEMS = CLUB_SYSTEMS };
 
 typedef struct {
     const ev_system *systems[CLUB_BENCH_SYSTEMS];

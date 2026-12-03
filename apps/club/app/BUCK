@@ -2,7 +2,7 @@ load("@gate//rules:c.bzl", "c_library", "c_test")
 
 c_library(
     name = "app",
-    srcs = ["club_app.c", "club_check.c", "club_host.c"],
+    srcs = ["club_app.c", "club_check.c", "club_host.c", "club_placeholders.c"],
     headers = ["club_app.h"],
     deps = [
         "//lib/base/core:core",
@@ -80,7 +80,12 @@ c_library(
 
 c_test(name = "club_wiring_test", srcs = ["tests/club_wiring_test.c"], deps = _DEPS)
 
-c_test(name = "club_tables_test", srcs = ["tests/club_tables_test.c"], deps = _DEPS + [":kit", "//lib/mod/declare:declare"])
+c_test(name = "club_tables_test", srcs = ["tests/club_tables_test.c"], deps = _DEPS + [
+    ":kit",
+    "//lib/mod/declare:declare",
+    "//lib/mod/endpoints:endpoints",
+    "//lib/mod/outcall:outcall",
+])
 
 c_test(name = "club_host_test", srcs = ["tests/club_host_test.c"], deps = _DEPS + [
     ":kit",

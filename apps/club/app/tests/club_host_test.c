@@ -12,7 +12,7 @@
 #include "systems/front/mcp/catalog/mcp_catalog.h"
 #include "systems/venue/system/venue_system.h"
 
-enum { MARK_F = 5308640, MARK_S = 7414024, MARK_D = 12582912, MARK_P = 19996936 };
+enum { MARK_F = 5333296, MARK_S = 7438680, MARK_D = 12582912, MARK_P = 20021592 };
 
 static uint64_t slack(void) {
     return 2u * (uint64_t)club_host.block_bytes;
@@ -62,7 +62,7 @@ static void t_a_binding_to_the_wrong_driver_does_not_fit(ctest_t *test) {
     binding.driver = ROOT_DRIVER_CONSOLE;
     CHECK(test, !club_binding_fits(&binding));
     binding = club_bindings[7];
-    binding.system = CLUB_FRONT;
+    binding.system = CLUB_MONEY;
     CHECK(test, !club_binding_fits(&binding));
 }
 
@@ -112,7 +112,7 @@ static void t_the_marks_differ_from_the_predictions_as_the_readme_lists(ctest_t 
     CHECK(test, MARK_S < 13705480u);
     CHECK(test, MARK_D < 20971520u);
     CHECK(test, MARK_P < 34677000u);
-    CHECK_EQ_U64(test, 9502944u - MARK_F, 4194304);
+    CHECK_EQ_U64(test, 9502944u - MARK_F, 4169648);
     CHECK_EQ_U64(test, 20971520u - MARK_D, 8388608);
 }
 
@@ -155,7 +155,7 @@ static void t_the_template_memory_fits_a_replay(ctest_t *test) {
     config.window_bytes = club_host.window_bytes;
     CHECK(test, evreplay_memory_bytes(&config) > 0);
     CHECK(test, evreplay_memory_bytes(&config) <= club_host.memory.size);
-    CHECK_EQ_U64(test, club_host.memory.size, 4415568);
+    CHECK_EQ_U64(test, club_host.memory.size, 4563024);
 }
 
 CTEST_SUITE("club_host",

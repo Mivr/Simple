@@ -5,6 +5,8 @@
 #include "apps/club/app/club_app.h"
 #include "apps/club/app/tests/club_kit.h"
 #include "ctest/ctest.h"
+#include "lib/mod/endpoints/endpoints.h"
+#include "lib/mod/outcall/outcall.h"
 #include "lib/view/declare/declare.h"
 #include "systems/front/system/front_system.h"
 #include "systems/front/system/front_table.h"
@@ -60,10 +62,27 @@ static void t_the_declare_rows_name_their_systems_by_number(ctest_t *test) {
     CHECK_EQ_U64(test, rows[2].state->progress.own.system, FRONT_SYSTEM_NUMBER);
 }
 
-static void t_front_is_system_4_while_only_two_systems_exist(ctest_t *test) {
-    CHECK_EQ_U64(test, FRONT_SYSTEM_NUMBER, 4);
-    CHECK_EQ_U64(test, CLUB_FRONT + 1u, 2);
-    CHECK_EQ_U64(test, club_application.system_count, 2);
+static const ev_instance *instance_of(const ev_system *system, const ev_module *module) {
+    for (uint16_t part = 0; part < system->subsystem_count; part++) {
+        for (uint16_t slot = 0; slot < system->subsystems[part].instance_count; slot++) {
+            if (system->subsystems[part].instances[slot].module == module) return &system->subsystems[part].instances[slot];
+        }
+    }
+    return NULL;
+}
+
+static void t_fronts_three_addresses_name_system_4(ctest_t *test) {
+    const ev_system *front = club_application.systems[CLUB_FRONT];
+    const ev_instance *endpoints = instance_of(front, &endpoints_module);
+    const ev_instance *outcall = instance_of(front, &outcall_module);
+    club_rows rows[CLUB_TABLES + 2];
+    CHECK_EQ_U64(test, club_rows_find(rows, CLUB_TABLES + 2), CLUB_TABLES);
+    CHECK_EQ_U64(test, CLUB_FRONT + 1u, 4);
+    CHECK(test, endpoints != NULL && outcall != NULL);
+    if (endpoints == NULL || outcall == NULL) return;
+    CHECK_EQ_U64(test, ((const endpoints_state *)endpoints->initial)->own.system, 4);
+    CHECK_EQ_U64(test, rows[2].state->progress.own.system, 4);
+    CHECK_EQ_U64(test, ((const outcall_state *)outcall->initial)->blobs.system, 4);
 }
 
 static void t_the_check_passes_the_club_tables(ctest_t *test) {
@@ -117,7 +136,7 @@ CTEST_SUITE("club_tables",
             {"the_table_list_is_every_declare_rows_table", t_the_table_list_is_every_declare_rows_table},
             {"the_list_names_people_reservations_and_then_front", t_the_list_names_people_reservations_and_then_front},
             {"the_declare_rows_name_their_systems_by_number", t_the_declare_rows_name_their_systems_by_number},
-            {"front_is_system_4_while_only_two_systems_exist", t_front_is_system_4_while_only_two_systems_exist},
+            {"fronts_three_addresses_name_system_4", t_fronts_three_addresses_name_system_4},
             {"the_check_passes_the_club_tables", t_the_check_passes_the_club_tables},
             {"a_tool_in_two_tables_stops_the_check", t_a_tool_in_two_tables_stops_the_check},
             {"a_tool_no_action_runs_stops_the_check", t_a_tool_no_action_runs_stops_the_check},
