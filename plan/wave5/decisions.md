@@ -1106,3 +1106,15 @@ Phase 2 is done at `52b6d7a` (verified: 1,500 result files and 12,854 tests per 
   bounds), so each handler and fold checks them; the old match commit's effects on invoices and payments, and the
   rules passed to the planner, have no entries yet: a module task that needs one adds it (a lock may grow) and says so.
   `id` became `subject` (rejected) and `target` (voided, and the `books.void` request).
+
+## Notes from T640c
+
+- T640c (ef060fe): `money.bank` catalog, scope 3, 25 own entries (6 mirror inputs; the 13 old stored facts, cardpay
+  3, wallet 5, payreq 5; 3 requests; `answered_card`, `answered_requests`; `bank.raise_refused`) and the clock, call
+  and declare libraries; 6 tool rows from the golden rows. D34 names. External: the mirror inputs, the cardpay and
+  payreq facts, wallet `balance_set` and `txn_set`; internal: the beneficiary facts, `wallet_rejected`,
+  `payreq_reason_set`. The import-only `payreq.put_reason` has no request. Fuzz of the values clean.
+- **For T640d, T645c and T646a:** today `request_payment` also set invoices' payment link (`invoices.set_payment`).
+  `payreq_request` carries up to 16 invoice ids and `answered_requests` one `link_reasons` code per invoice; how the
+  link reaches `invoices` inside Money (a bank fact the invoices module handles, or a request of its own) is for those
+  tasks, which say which in their reports. `answered_card` serves both `get_card_income` and `get_wallet`.
