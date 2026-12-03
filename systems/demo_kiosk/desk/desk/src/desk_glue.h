@@ -24,8 +24,9 @@ bool desk_emit_answer(ev_out *out, const desk_answer *event);
 void desk_on_ask(const ev_view *view, const ev_head *head, const desk_ask *event, ev_out *out);
 void desk_on_added(const ev_view *view, const ev_head *head, const counts_added *event, ev_out *out);
 void desk_on_refused(const ev_view *view, const ev_head *head, const counts_refused *event, ev_out *out);
-void desk_book_on_ask(desk_book *state, const ev_head *head, const desk_ask *event, ev_bytes tail);
+void desk_on_step_refused(const ev_view *view, const ev_head *head, const ev_step_refused *event, ev_out *out);
 void desk_book_on_waiting(desk_book *state, const ev_head *head, const desk_waiting *event);
+void desk_book_on_counts_add(desk_book *state, const ev_head *head, const counts_add *event, ev_bytes tail);
 void desk_book_on_answer(desk_book *state, const ev_head *head, const desk_answer *event);
 void desk_roster_on_present(desk_roster *state, const ev_head *head, const roll_present *event, ev_bytes tail);
 

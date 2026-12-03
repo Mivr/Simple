@@ -9,10 +9,11 @@
 enum { DESK_BITMAP_WORDS = 4, DESK_ROSTER_SYSTEMS = 16 };
 
 typedef struct {
-    uint64_t seen[DESK_BITMAP_WORDS];
+    uint64_t forwarded[DESK_BITMAP_WORDS];
     uint64_t answered[DESK_BITMAP_WORDS];
     uint32_t waiting;
     uint32_t reserved;
+    uint64_t sent[256];
 } desk_book;
 
 typedef struct {
@@ -24,7 +25,7 @@ typedef struct {
     desk_roster roster;
 } desk_state;
 
-_Static_assert(sizeof(desk_book) == 72, "the book state is 72 bytes");
+_Static_assert(sizeof(desk_book) == 2120, "the book state is 2,120 bytes");
 _Static_assert(sizeof(desk_roster) == 128, "the roster state is 128 bytes");
 
 extern const ev_module desk_module;

@@ -68,3 +68,9 @@ c_fuzz(
     srcs = ["tests/desk_fuzz.c"],
     deps = [":bench", "//lib/rt/evtest:evtest"],
 )
+
+c_test(
+    name = "desk_refused_test",
+    srcs = ["tests/desk_refused_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)

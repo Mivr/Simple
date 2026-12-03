@@ -65,6 +65,7 @@ c_library(
     ],
     deps = [
         "//lib/mod/roll/catalog:catalog",
+        "//systems/demo_kiosk/foreign:foreign",
         "//systems/demo_tally/counts/catalog:catalog",
     ],
     exported_deps = [

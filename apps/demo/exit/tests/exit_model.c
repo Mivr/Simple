@@ -4,6 +4,7 @@
 
 #include "apps/demo/exit/tests/exit.h"
 #include "lib/mod/roll/catalog/roll_catalog.h"
+#include "systems/demo_kiosk/foreign/kiosk_foreign.h"
 #include "systems/demo_tally/counts/catalog/counts_catalog.h"
 
 enum { MODEL_REQUESTS = 256, MODEL_SYSTEMS = 2, MODEL_ROSTER = 16 };
@@ -65,16 +66,25 @@ static void fold_answer(desk_book *book, const exit_record *record) {
     if (lowers && book->waiting > 0u) book->waiting--;
 }
 
-static void fold_kiosk(exit_states *states, const exit_record *record) {
+static void fold_waiting(desk_book *book, const exit_record *record) {
     desk_waiting waiting;
-    roll_present present;
-    if (record->kind == DESK_ASK && exit_ask_payload(record).request < MODEL_REQUESTS) {
-        mark(states->book.seen, exit_ask_payload(record).request);
-    }
     memcpy(&waiting, record->payload, sizeof waiting);
-    if (record->kind == DESK_WAITING && waiting.request < MODEL_REQUESTS && states->book.waiting < UINT32_MAX) {
-        states->book.waiting++;
-    }
+    if (waiting.request >= MODEL_REQUESTS) return;
+    mark(book->forwarded, waiting.request);
+    if (book->waiting < UINT32_MAX) book->waiting++;
+}
+
+static void fold_counts_add(desk_book *book, const exit_record *record) {
+    counts_add add;
+    memcpy(&add, record->payload, sizeof add);
+    if (add.ticket >= MODEL_REQUESTS) return;
+    book->sent[add.ticket] = record->seq;
+}
+
+static void fold_kiosk(exit_states *states, const exit_record *record) {
+    roll_present present;
+    if (record->kind == DESK_WAITING) fold_waiting(&states->book, record);
+    if (record->kind == KIOSK_FOREIGN_COUNTS_ADD) fold_counts_add(&states->book, record);
     if (record->kind == DESK_ANSWER) fold_answer(&states->book, record);
     memcpy(&present, record->payload, sizeof present);
     if (record->kind == DESK_ROLL_PRESENT && present.system >= 1u && present.system <= MODEL_ROSTER) {
