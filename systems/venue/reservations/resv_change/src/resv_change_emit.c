@@ -31,6 +31,14 @@ void resv_change_booking_identity(resv_request *request) {
     request->resv[8] = (uint8_t)((request->resv[8] & 0x3Fu) | 0x80u);
 }
 
+static void put_lengths(reservations_requested *event, const uint16_t *lengths) {
+    event->name_bytes = lengths[0];
+    event->phone_bytes = lengths[1];
+    event->email_bytes = lengths[2];
+    event->notes_bytes = lengths[3];
+    event->reason_bytes = lengths[4];
+}
+
 static reservations_requested requested_of(const resv_request *made, const uint16_t *lengths) {
     reservations_requested event;
     memset(&event, 0, sizeof event);
@@ -45,11 +53,7 @@ static reservations_requested requested_of(const resv_request *made, const uint1
     event.fields = made->fields;
     event.party = made->party;
     event.texts = made->texts;
-    event.name_bytes = lengths[0];
-    event.phone_bytes = lengths[1];
-    event.email_bytes = lengths[2];
-    event.notes_bytes = lengths[3];
-    event.reason_bytes = lengths[4];
+    put_lengths(&event, lengths);
     return event;
 }
 
