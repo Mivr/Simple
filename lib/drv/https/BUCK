@@ -60,3 +60,9 @@ c_test(name = "https_turn_test", srcs = ["tests/https_turn_test.c"], deps = _DEP
 c_test(name = "https_exchanged_test", srcs = ["tests/https_exchanged_test.c"], deps = _DEPS)
 
 c_test(name = "https_fill_test", srcs = ["tests/https_fill_test.c"], deps = _DEPS)
+
+c_test(name = "https_echo_test", srcs = ["tests/https_echo_test.c"], deps = _DEPS)
+
+c_test(name = "https_hit_test", srcs = ["tests/https_hit_test.c"], deps = _DEPS)
+
+c_test(name = "https_short_test", srcs = ["tests/https_short_test.c"], deps = _DEPS)
