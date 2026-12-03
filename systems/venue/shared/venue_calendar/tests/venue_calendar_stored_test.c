@@ -13,7 +13,7 @@ static void keep_before(void) {
 static bool unchanged_but_rejected(unsigned rejected) {
     static venue_calendar_calendar expected;
     memcpy(&expected, &before, sizeof expected);
-    expected.rejected_count = before.rejected_count + rejected;
+    expected.n_rejected = before.n_rejected + rejected;
     return memcmp(bench_calendar(), &expected, sizeof expected) == 0;
 }
 
@@ -75,7 +75,7 @@ static void t_stored_event_index_past_the_array_changes_nothing(ctest_t *test) {
 static void t_stored_count_past_the_array_changes_nothing(ctest_t *test) {
     CHECK(test, bench_open());
     CHECK(test, bench_add_event(1, 100, 200));
-    bench_calendar_to_change()->event_count = UINT32_MAX;
+    bench_calendar_to_change()->n_events = UINT32_MAX;
     keep_before();
     CHECK(test, bench_remove_event(77));
     CHECK(test, bench_add_event(2, 100, 200));
@@ -127,24 +127,24 @@ static void t_refold_gives_the_same_state(ctest_t *test) {
     keep_before();
     CHECK(test, bench_refold());
     CHECK_EQ_MEM(test, bench_calendar(), sizeof before, &before, sizeof before);
-    CHECK_EQ_U64(test, bench_calendar()->event_count, 1);
+    CHECK_EQ_U64(test, bench_calendar()->n_events, 1);
 }
 
 static void t_rejected_count_saturates(ctest_t *test) {
     CHECK(test, bench_open());
-    bench_calendar_to_change()->rejected_count = UINT32_MAX - 1u;
+    bench_calendar_to_change()->n_rejected = UINT32_MAX - 1u;
     CHECK(test, bench_rejected(1, CALENDAR_REJECTED_FULL));
-    CHECK_EQ_U64(test, bench_calendar()->rejected_count, UINT32_MAX);
+    CHECK_EQ_U64(test, bench_calendar()->n_rejected, UINT32_MAX);
     CHECK(test, bench_rejected(1, CALENDAR_REJECTED_FULL));
     CHECK(test, bench_series(0, "Nobody"));
-    CHECK_EQ_U64(test, bench_calendar()->rejected_count, UINT32_MAX);
+    CHECK_EQ_U64(test, bench_calendar()->n_rejected, UINT32_MAX);
 }
 
 static void t_series_count_saturates_at_the_top(ctest_t *test) {
     CHECK(test, bench_open());
-    bench_calendar_to_change()->series_count = UINT32_MAX;
+    bench_calendar_to_change()->n_series = UINT32_MAX;
     CHECK(test, bench_series(1, "First"));
-    CHECK_EQ_U64(test, bench_calendar()->series_count, UINT32_MAX);
+    CHECK_EQ_U64(test, bench_calendar()->n_series, UINT32_MAX);
     CHECK_EQ_STR(test, bench_calendar()->series[0].name, "First");
 }
 
@@ -152,12 +152,12 @@ static void t_counts_floor_at_zero(ctest_t *test) {
     CHECK(test, bench_open());
     CHECK(test, bench_add_event(1, 100, 200));
     CHECK(test, bench_series(1, "First"));
-    bench_calendar_to_change()->event_count = 0;
-    bench_calendar_to_change()->series_count = 0;
+    bench_calendar_to_change()->n_events = 0;
+    bench_calendar_to_change()->n_series = 0;
     CHECK(test, bench_remove_event(1));
     CHECK(test, bench_remove_series(1));
-    CHECK_EQ_U64(test, bench_calendar()->event_count, 0);
-    CHECK_EQ_U64(test, bench_calendar()->series_count, 0);
+    CHECK_EQ_U64(test, bench_calendar()->n_events, 0);
+    CHECK_EQ_U64(test, bench_calendar()->n_series, 0);
     CHECK(test, bench_entry(1) == NULL);
 }
 

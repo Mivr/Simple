@@ -15,7 +15,7 @@ selector functions (`systems/club/calendar/cal`).
 | reads | `venue_calendar_calendar` through any reader's accessor over the selector `venue.calendar` |
 
 The part holds 512 event entries (the old cap), 8 brand records, 64 series records and three counts
-(`event_count`, `series_count`, `rejected_count`). The mirror inputs `calendar.put_*` and the drops are the handler's
+(`n_events`, `n_series`, `n_rejected`). The mirror inputs `calendar.put_*` and the drops are the handler's
 (T611a) and are not folded here.
 
 ## Fold rules
@@ -23,21 +23,21 @@ The part holds 512 event entries (the old cap), 8 brand records, 64 series recor
 The folds are the old `cal_fold`, with the new catalog's layouts: an event id is `event_id`, a text is a tail whose
 length is a `part` field. A value from a record is checked in code before it is used (D41, T1).
 
-| Fact | Effect | Counted as unapplied (`rejected_count` up by one, saturating) |
+| Fact | Effect | Counted as unapplied (`n_rejected` up by one, saturating) |
 |---|---|---|
 | `event_set` | the entry of that id (a new one in the first free slot) takes the core | no free slot or 512 events |
 | `event_named`, `event_slugged` | the 56-byte text of the entry, zero padded | text above 56 bytes or above the tail; no entry and none free |
 | `brand_set` | slot `brand - 1` is rewritten: name (28 bytes) and url base (40 bytes), zero padded | brand 0 or above 8; a text above its range or above the tail |
-| `event_removed` | the entry is cleared, `event_count` down by one, never below 0 | never |
+| `event_removed` | the entry is cleared, `n_events` down by one, never below 0 | never |
 | `rejected` | nothing but the count | always |
 | `event_series_set` | the entry of that id (a draft entry when new) takes the series id | no free slot or 512 events |
 | `series_set` | the record of that id (the first free one when new) takes id and name | the zero id; no free record; a text above 56 bytes or above the tail |
-| `series_removed` | the record is cleared, `series_count` down by one, never below 0 | never |
+| `series_removed` | the record is cleared, `n_series` down by one, never below 0 | never |
 
 A stored record is checked for layout only (T1). `status`, `kind`, `flags`, `extra_brands` and the event `brand` are
 kept as stored, as the old fold kept what the old reactor had accepted; no selector uses them as an index (a brand
-above 8 never reaches a shift). `event_count` and `series_count` saturate or floor, so a stored count at the top or at
-zero never wraps; `event_count` at or above 512 refuses a new entry, whatever the array holds.
+above 8 never reaches a shift). `n_events` and `n_series` saturate or floor, so a stored count at the top or at
+zero never wraps; `n_events` at or above 512 refuses a new entry, whatever the array holds.
 
 ## Selectors
 

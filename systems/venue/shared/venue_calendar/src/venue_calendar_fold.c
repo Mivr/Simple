@@ -10,7 +10,7 @@ static venue_calendar_entry *claim_free_slot(venue_calendar_calendar *calendar, 
         memset(entry, 0, sizeof *entry);
         memcpy(entry->core.event_id, identity, VENUE_CALENDAR_ID_BYTES);
         entry->used = 1;
-        if (calendar->event_count < UINT32_MAX) calendar->event_count++;
+        if (calendar->n_events < UINT32_MAX) calendar->n_events++;
         return entry;
     }
     return NULL;
@@ -19,7 +19,7 @@ static venue_calendar_entry *claim_free_slot(venue_calendar_calendar *calendar, 
 venue_calendar_entry *venue_calendar_entry_or_new(venue_calendar_calendar *calendar, const uint8_t *identity) {
     uint32_t index = venue_calendar_find_event(calendar, identity);
     if (index != VENUE_CALENDAR_NOT_FOUND) return &calendar->events[index];
-    if (calendar->event_count >= VENUE_CALENDAR_EVENTS_CAP) return NULL;
+    if (calendar->n_events >= VENUE_CALENDAR_EVENTS_CAP) return NULL;
     return claim_free_slot(calendar, identity);
 }
 
@@ -66,7 +66,7 @@ void venue_calendar_calendar_on_event_removed(venue_calendar_calendar *state, co
     (void)head;
     if (index == VENUE_CALENDAR_NOT_FOUND) return;
     memset(&state->events[index], 0, sizeof state->events[index]);
-    if (state->event_count > 0) state->event_count--;
+    if (state->n_events > 0) state->n_events--;
 }
 
 void venue_calendar_calendar_on_rejected(venue_calendar_calendar *state, const ev_head *head,

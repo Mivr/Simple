@@ -14,7 +14,7 @@ static void t_event_set_stores_the_core(ctest_t *test) {
     calendar_event_set core = bench_core(7, 1000, 4600, 1);
     CHECK(test, bench_open());
     CHECK(test, bench_set_event(&core));
-    CHECK_EQ_U64(test, bench_calendar()->event_count, 1);
+    CHECK_EQ_U64(test, bench_calendar()->n_events, 1);
     CHECK(test, bench_entry(7) != NULL);
     if (bench_entry(7) == NULL) return;
     CHECK_EQ_MEM(test, &bench_entry(7)->core, sizeof core, &core, sizeof core);
@@ -24,7 +24,7 @@ static void t_named_and_slugged_store_the_text(ctest_t *test) {
     CHECK(test, bench_open());
     CHECK(test, bench_text(CALENDAR_EVENT_NAMED, 3, "Invented Night"));
     CHECK(test, bench_text(CALENDAR_EVENT_SLUGGED, 3, "invented-night"));
-    CHECK_EQ_U64(test, bench_calendar()->event_count, 1);
+    CHECK_EQ_U64(test, bench_calendar()->n_events, 1);
     CHECK(test, bench_entry(3) != NULL);
     if (bench_entry(3) == NULL) return;
     CHECK_EQ_STR(test, bench_entry(3)->name, "Invented Night");
@@ -45,7 +45,7 @@ static void t_brand_set_out_of_range_is_counted_not_stored(ctest_t *test) {
     CHECK(test, bench_open());
     CHECK_EQ_I64(test, bench_fold(CALENDAR_BRAND_SET, &(calendar_brand_set){.brand = 9}, sizeof(calendar_brand_set), true),
                  EVTEST_OK);
-    CHECK_EQ_U64(test, bench_calendar()->rejected_count, 1);
+    CHECK_EQ_U64(test, bench_calendar()->n_rejected, 1);
     CHECK_EQ_MEM(test, bench_calendar()->brands, sizeof bench_calendar()->brands, empty.brands, sizeof empty.brands);
 }
 
@@ -53,9 +53,9 @@ static void t_event_removed_clears_the_entry(ctest_t *test) {
     CHECK(test, bench_open());
     CHECK(test, bench_add_event(5, 100, 3700));
     CHECK(test, bench_remove_event(6));
-    CHECK_EQ_U64(test, bench_calendar()->event_count, 1);
+    CHECK_EQ_U64(test, bench_calendar()->n_events, 1);
     CHECK(test, bench_remove_event(5));
-    CHECK_EQ_U64(test, bench_calendar()->event_count, 0);
+    CHECK_EQ_U64(test, bench_calendar()->n_events, 0);
     CHECK(test, bench_entry(5) == NULL);
     CHECK_EQ_MEM(test, bench_calendar(), sizeof empty, &empty, sizeof empty);
 }
@@ -64,8 +64,8 @@ static void t_rejected_is_counted(ctest_t *test) {
     CHECK(test, bench_open());
     CHECK(test, bench_rejected(1, CALENDAR_REJECTED_BAD_TIME));
     CHECK(test, bench_rejected(1, CALENDAR_REJECTED_BAD_TIME));
-    CHECK_EQ_U64(test, bench_calendar()->rejected_count, 2);
-    CHECK_EQ_U64(test, bench_calendar()->event_count, 0);
+    CHECK_EQ_U64(test, bench_calendar()->n_rejected, 2);
+    CHECK_EQ_U64(test, bench_calendar()->n_events, 0);
 }
 
 static bool fold_round(void) {
@@ -101,17 +101,17 @@ static void t_core_name_slug_order_does_not_matter(ctest_t *test) {
         CHECK(test, fold_in_order(orders[index]));
         CHECK_EQ_MEM(test, bench_calendar(), sizeof snapshot, &snapshot, sizeof snapshot);
     }
-    CHECK_EQ_U64(test, snapshot.event_count, 1);
+    CHECK_EQ_U64(test, snapshot.n_events, 1);
 }
 
 static void t_full_calendar_drops_and_counts_a_new_id(ctest_t *test) {
     CHECK(test, bench_open());
     CHECK(test, bench_fill_events(VENUE_CALENDAR_EVENTS_CAP));
-    CHECK_EQ_U64(test, bench_calendar()->event_count, VENUE_CALENDAR_EVENTS_CAP);
+    CHECK_EQ_U64(test, bench_calendar()->n_events, VENUE_CALENDAR_EVENTS_CAP);
     CHECK(test, bench_add_event(VENUE_CALENDAR_EVENTS_CAP, 1, 3601));
     CHECK(test, bench_text(CALENDAR_EVENT_NAMED, VENUE_CALENDAR_EVENTS_CAP, "x"));
-    CHECK_EQ_U64(test, bench_calendar()->event_count, VENUE_CALENDAR_EVENTS_CAP);
-    CHECK_EQ_U64(test, bench_calendar()->rejected_count, 2);
+    CHECK_EQ_U64(test, bench_calendar()->n_events, VENUE_CALENDAR_EVENTS_CAP);
+    CHECK_EQ_U64(test, bench_calendar()->n_rejected, 2);
     CHECK(test, bench_entry(VENUE_CALENDAR_EVENTS_CAP) == NULL);
     CHECK(test, bench_text(CALENDAR_EVENT_NAMED, 0, "known"));
     CHECK_EQ_STR(test, bench_entry(0)->name, "known");

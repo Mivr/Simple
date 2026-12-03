@@ -30,7 +30,7 @@ bool venue_calendar_has_core(const venue_calendar_entry *entry) {
 }
 
 void venue_calendar_count_unapplied(venue_calendar_calendar *calendar) {
-    if (calendar->rejected_count < UINT32_MAX) calendar->rejected_count++;
+    if (calendar->n_rejected < UINT32_MAX) calendar->n_rejected++;
 }
 
 bool venue_calendar_text_fits(uint32_t bytes, uint32_t limit, ev_bytes tail) {

@@ -214,9 +214,9 @@ static void seat_state(const uint8_t *data) {
         model_fill(&model, data[2] * 2u % (VENUE_CALENDAR_EVENTS_CAP + 1u), data[3] % (VENUE_CALENDAR_SERIES_CAP + 1u));
     }
     if ((data[0] & 4u) != 0) {
-        model.rejected_count = UINT32_MAX - data[2] % 3u;
-        model.series_count = (data[3] & 64u) != 0 ? 0u : UINT32_MAX - data[3] % 3u;
-        if ((data[1] & 16u) != 0) model.event_count = (data[1] & 32u) != 0 ? 0u : UINT32_MAX - data[1] % 3u;
+        model.n_rejected = UINT32_MAX - data[2] % 3u;
+        model.n_series = (data[3] & 64u) != 0 ? 0u : UINT32_MAX - data[3] % 3u;
+        if ((data[1] & 16u) != 0) model.n_events = (data[1] & 32u) != 0 ? 0u : UINT32_MAX - data[1] % 3u;
     }
     memcpy(bench_calendar_to_change(), &model, sizeof model);
 }

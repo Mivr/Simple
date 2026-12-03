@@ -6,7 +6,7 @@
 enum { OFFSET = VENUE_CALENDAR_UTC_OFFSET_S, ID_BYTES = VENUE_CALENDAR_ID_BYTES };
 
 static void reject(venue_calendar_calendar *model) {
-    if (model->rejected_count != UINT32_MAX) model->rejected_count += 1;
+    if (model->n_rejected != UINT32_MAX) model->n_rejected += 1;
 }
 
 static bool zero_id(const uint8_t *identity) {
@@ -24,13 +24,13 @@ static venue_calendar_entry *find_event(venue_calendar_calendar *model, const ui
 static venue_calendar_entry *find_or_claim(venue_calendar_calendar *model, const uint8_t *identity) {
     venue_calendar_entry *found = find_event(model, identity);
     if (found != NULL) return found;
-    if (model->event_count >= VENUE_CALENDAR_EVENTS_CAP) return NULL;
+    if (model->n_events >= VENUE_CALENDAR_EVENTS_CAP) return NULL;
     for (unsigned slot = 0; slot < VENUE_CALENDAR_EVENTS_CAP; slot++) {
         if (model->events[slot].used) continue;
         memset(&model->events[slot], 0, sizeof model->events[slot]);
         memcpy(model->events[slot].core.event_id, identity, ID_BYTES);
         model->events[slot].used = 1;
-        model->event_count += 1;
+        model->n_events += 1;
         return &model->events[slot];
     }
     return NULL;
@@ -109,7 +109,7 @@ static void apply_series(venue_calendar_calendar *model, const unsigned char *pa
         reject(model);
         return;
     }
-    if (zero_id(model->series[slot].series_id) && model->series_count != UINT32_MAX) model->series_count += 1;
+    if (zero_id(model->series[slot].series_id) && model->n_series != UINT32_MAX) model->n_series += 1;
     memset(&model->series[slot], 0, sizeof model->series[slot]);
     memcpy(model->series[slot].series_id, head.series_id, ID_BYTES);
     memcpy(model->series[slot].name, payload + sizeof head, head.name_bytes);
@@ -120,11 +120,11 @@ static void apply_removals(venue_calendar_calendar *model, uint16_t kind, const 
     int slot = kind == CALENDAR_SERIES_REMOVED ? find_series(model, payload) : -1;
     if (entry != NULL) {
         memset(entry, 0, sizeof *entry);
-        if (model->event_count > 0) model->event_count -= 1;
+        if (model->n_events > 0) model->n_events -= 1;
     }
     if (slot >= 0) {
         memset(&model->series[slot], 0, sizeof model->series[slot]);
-        if (model->series_count > 0) model->series_count -= 1;
+        if (model->n_series > 0) model->n_series -= 1;
     }
 }
 
@@ -175,12 +175,12 @@ void model_fill(venue_calendar_calendar *calendar, unsigned events, unsigned ser
         entry->core.brand = (uint8_t)(1 + number % 8);
         entry->core.status = (uint8_t)(number % 5);
     }
-    calendar->event_count = events;
+    calendar->n_events = events;
     for (unsigned number = 1; number <= series; number++) {
         calendar->series[number - 1].series_id[0] = 0x5E;
         calendar->series[number - 1].series_id[15] = (uint8_t)number;
     }
-    calendar->series_count = series;
+    calendar->n_series = series;
 }
 
 size_t model_between(const venue_calendar_calendar *calendar, int64_t from_utc, int64_t to_utc) {

@@ -30,7 +30,7 @@ static venue_calendar_series_entry *series_or_free(venue_calendar_calendar *stat
     if (index != VENUE_CALENDAR_SERIES_NOT_FOUND) return &state->series[index];
     for (index = 0; index < VENUE_CALENDAR_SERIES_CAP; index++) {
         if (!venue_calendar_id_is_zero(state->series[index].series_id)) continue;
-        if (state->series_count < UINT32_MAX) state->series_count++;
+        if (state->n_series < UINT32_MAX) state->n_series++;
         return &state->series[index];
     }
     return NULL;
@@ -59,5 +59,5 @@ void venue_calendar_calendar_on_series_removed(venue_calendar_calendar *state, c
     (void)head;
     if (index == VENUE_CALENDAR_SERIES_NOT_FOUND) return;
     memset(&state->series[index], 0, sizeof state->series[index]);
-    if (state->series_count > 0) state->series_count--;
+    if (state->n_series > 0) state->n_series--;
 }

@@ -46,9 +46,9 @@ typedef struct {
     venue_calendar_entry events[VENUE_CALENDAR_EVENTS_CAP];
     venue_calendar_brand brands[VENUE_CALENDAR_BRANDS_CAP];
     venue_calendar_series_entry series[VENUE_CALENDAR_SERIES_CAP];
-    uint32_t event_count;
-    uint32_t series_count;
-    uint32_t rejected_count;
+    uint32_t n_events;
+    uint32_t n_series;
+    uint32_t n_rejected;
     uint32_t reserved;
 } venue_calendar_calendar;
 

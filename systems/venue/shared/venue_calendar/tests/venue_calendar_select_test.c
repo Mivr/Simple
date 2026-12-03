@@ -138,7 +138,7 @@ static void t_the_october_night_is_25_hours(ctest_t *test) {
 static void t_entries_without_a_core_are_skipped(ctest_t *test) {
     CHECK(test, open_with(1, 50000, 60000));
     CHECK(test, bench_text(CALENDAR_EVENT_NAMED, 2, "Draft Name"));
-    CHECK_EQ_U64(test, bench_calendar()->event_count, 2);
+    CHECK_EQ_U64(test, bench_calendar()->n_events, 2);
     CHECK_EQ_U64(test, between(-1000000, 1000000), 1);
     CHECK_EQ_U64(test, bench_number_of(listed[0]), 1);
     CHECK_EQ_I64(test, venue_calendar_event_night(&bench_calendar()->events[1]), INT32_MIN);

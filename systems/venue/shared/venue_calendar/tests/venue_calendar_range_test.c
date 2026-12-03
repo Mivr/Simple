@@ -14,7 +14,7 @@ static void keep_before(void) {
 static bool unchanged_but_rejected(unsigned rejected) {
     static venue_calendar_calendar expected;
     memcpy(&expected, &before, sizeof expected);
-    expected.rejected_count = before.rejected_count + rejected;
+    expected.n_rejected = before.n_rejected + rejected;
     return memcmp(bench_calendar(), &expected, sizeof expected) == 0;
 }
 
@@ -146,7 +146,7 @@ static void t_a_freed_slot_is_claimed_first(ctest_t *test) {
     CHECK(test, bench_remove_event(2));
     CHECK(test, bench_add_event(9, 100, 200));
     CHECK(test, venue_calendar_event_at(bench_calendar(), 2) == bench_entry(9));
-    CHECK_EQ_U64(test, bench_calendar()->event_count, 4);
+    CHECK_EQ_U64(test, bench_calendar()->n_events, 4);
 }
 
 static void t_end_minus_one_on_a_stored_end_at_int64_min_is_not_taken(ctest_t *test) {
