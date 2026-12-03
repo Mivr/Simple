@@ -52,7 +52,7 @@ own); the `reserved` bytes of the old payloads are `reserved` fields, which the 
   1..16, `call.address.slot` 1..5, `call.args_bytes` 0..65,472); `offset` 0..`INT64_MAX` (the old `offset` was any non-negative `i64`);
   `first_night`, `last_night` 0..84,005 (nights of 1970-01-01 to 2199-12-31, the dates `calendar.find` accepts; 0 when the read has none);
   `series_id` (the series the ask resolved, all zero when none) with `series_given` 0..1; `brand` 0..8 (0 every brand, else the slot the ask found by name);
-  `limit` 0..50 (the upcoming list's limit, 0 for the other reads); `outcome` 1..5 (`UPCOMING`, `FOUND`, `SERIES`, `BAD_ARGUMENTS`, `BROKEN`);
+  `limit` 0..50 (the upcoming list's limit, 0 for the other reads); `outcome` 1..6 (`UPCOMING`, `FOUND`, `SERIES`, `BAD_ARGUMENTS`, `BROKEN`, `FOUND_RANGE`; ruling BD1: `find_events` answers `FOUND` for `date` and `FOUND_RANGE` for `from_date` and `to_date`, also for a range of one night, since the old tool printed "on the night of X" for the one and "on the nights X to X" for the other; 6 widened the range from 1..5, no field was added);
   the tail is the argument error text (`BAD_ARGUMENTS`) or the internal-failure text (`BROKEN`). "Now" is `head->time_us`, not a field.
 
 ## Tool rows

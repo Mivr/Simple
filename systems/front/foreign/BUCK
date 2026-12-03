@@ -1,0 +1,31 @@
+load("@gate//rules:c.bzl", "c_embed", "c_library", "c_test")
+
+c_library(
+    name = "foreign",
+    srcs = ["front_foreign.c"],
+    headers = ["front_foreign.h"],
+    exported_deps = [
+        "//lib/rt/evdecl:evdecl",
+        "//systems/venue/people/catalog:catalog",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_embed(name = "front_foreign_lock", src = "front_foreign.lock", symbol = "front_foreign_lock", max_bytes = 65536)
+
+c_test(
+    name = "front_foreign_lock_test",
+    srcs = ["tests/front_foreign_lock_test.c"],
+    deps = [":foreign", ":front_foreign_lock", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "front_foreign_entries_test",
+    srcs = ["tests/front_foreign_entries_test.c"],
+    deps = [
+        ":foreign",
+        ":front_foreign_lock",
+        "//lib/rt/evcat:evcat",
+        "//systems/venue/people/catalog:catalog",
+    ],
+)

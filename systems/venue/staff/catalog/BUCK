@@ -1,0 +1,88 @@
+load("@gate//rules:c.bzl", "c_embed", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "catalog",
+    srcs = [
+        "staff_answered_entries.c",
+        "staff_catalog.c",
+        "staff_contract_facts.c",
+        "staff_contract_requests.c",
+        "staff_shift_facts.c",
+        "staff_shift_requests.c",
+        "staff_table.c",
+    ],
+    headers = ["staff_catalog.h", "staff_kinds.h", "staff_tools.h"],
+    deps = [
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/declare/catalog:catalog",
+    ],
+    exported_deps = [
+        "//lib/mod/call/catalog:catalog",
+        "//lib/rt/evdecl:evdecl",
+        "//lib/view/declare:declare",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_embed(name = "staff_lock", src = "staff.lock", symbol = "staff_lock", max_bytes = 65536)
+
+c_library(
+    name = "kit",
+    srcs = ["tests/staff_kit.c", "tests/staff_kit_check.c"],
+    headers = ["tests/staff_kit.h"],
+    exported_deps = [":catalog", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "staff_lock_test",
+    srcs = ["tests/staff_lock_test.c"],
+    deps = [":catalog", ":staff_lock", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "staff_catalog_test",
+    srcs = ["tests/staff_catalog_test.c"],
+    deps = [
+        ":catalog",
+        ":staff_lock",
+        "//lib/mod/call/catalog:catalog",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/declare/catalog:catalog",
+        "//lib/rt/evcat:evcat",
+    ],
+)
+
+c_test(
+    name = "staff_rows_test",
+    srcs = ["tests/staff_rows_test.c"],
+    deps = [":catalog", ":kit", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "staff_edges_test",
+    srcs = ["tests/staff_edges_test.c"],
+    deps = [":catalog", ":kit", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "staff_values_test",
+    srcs = ["tests/staff_values_test.c"],
+    deps = [":catalog", ":kit", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "staff_table_test",
+    srcs = ["tests/staff_table_test.c"],
+    deps = [
+        ":catalog",
+        "//lib/view/declare:declare",
+        "//tools/parity/golden:rows_labour",
+        "//tools/parity/golden:rows_shifts",
+    ],
+)
+
+c_fuzz(
+    name = "staff_values_fuzz",
+    srcs = ["tests/staff_values_fuzz.c"],
+    deps = [":catalog", ":kit", "//lib/rt/evcat:evcat"],
+)

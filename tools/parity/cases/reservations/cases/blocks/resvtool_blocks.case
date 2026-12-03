@@ -1,0 +1,83 @@
+case resvtool-blocks
+at 1760000000
+# Blocks of old resvtool tests (ruling BB1). In an expectation # is a run of digits and ~ a run of characters that are not a backslash:
+# the seed's events, people and times are not the old tests' invented ones, and the signing-in caller shifts every id.
+call token:caller01 people.update {"person":1,"name":"Mira Dobreva"}
+call token:caller01 people.update {"person":2,"name":"Teo Lazarov"}
+call token:caller01 people.update {"person":3,"name":"Дара Петкова"}
+# resvtool_book/a_booking_gets_its_id_at_once_and_waits
+call token:caller01 book_reservation {"event_id":"00000100-0000-0000-0000-000000000000","table":"booth-4","party_size":3,"arrival":"23:15","guest_name":"Cleo Invented","phone":"+000 000 0303","email":"cleo@example.com","language":"bg"}
+# expect Requested; not yet on the website.\nReservation ~
+# expect : change waiting.\n
+# expect event: ~ "~", starts ~\n
+# expect table: booth-4\n
+# expect party: 3\n
+# expect arrival: 23:15 local\n
+# expect status: active\n
+# expect name: Cleo Invented\n
+# expect phone: +000 000 0303\n
+# expect email: cleo@example.com\n
+# expect language: bg\n
+# expect notes: -\n
+# expect created: ~\n
+# expect updated: ~\n
+# expect cancelled: -\n
+# expect waiting for the website: event, table, party, arrival, notes, status, guest\n
+# expect changed on the website: -\n
+# expect history: 1 change\n
+# expect change # | ~ | Mira Dobreva | book | waiting\n
+# resvtool_args/a_long_unknown_argument_is_cut_on_a_character
+call token:caller01 get_reservation {"жжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжж":1}
+# expect unknown argument жжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжж...\n
+# resvtool_list/a_night_lists_its_events_in_order
+call token:caller01 update_reservation {"reservation_id":"08000200-0000-0000-0000-000000000000","party_size":5}
+call token:caller02 list_reservations {"date":"2027-01-15"}
+# expect # reservations on 2027-01-15 in 2 events.\n
+# expect # reservations for event ~ "Night 01", starts 2027-01-15 10:00.\n
+# expect ~ | ~ | table ~ | party 5 | ~ | active | change waiting\n
+# expect ~ | ~ | table ~ | party # | ~ | active | in sync\n
+# resvtool_list/a_night_without_events_says_so
+call token:caller02 list_reservations {"date":"2026-12-20"}
+# expect No events on 2026-12-20.\n
+# resvtool_update/cyrillic_notes_in_several_parts_round_trip partly unreachable: the website's outcome that makes the record in sync needs Outside
+call token:caller01 update_reservation {"reservation_id":"10000200-0000-0000-0000-000000000000","notes":"Маса до прозореца, моля. Гостът празнува рожден ден; да има свещи."}
+# expect Requested; not yet on the website.\n
+# expect notes: Маса до прозореца, моля. Гостът празнува рожден ден; да има свещи.\n
+call token:caller02 get_reservation {"reservation_id":"10000200-0000-0000-0000-000000000000"}
+# expect notes: Маса до прозореца, моля. Гостът празнува рожден ден; да има свещи.\n
+# resvtool_get/history_names_who_asked_when_and_each_outcome partly unreachable: the failed and the applied changes of the old test need the website
+call token:caller02 update_reservation {"reservation_id":"18000200-0000-0000-0000-000000000000","table":"booth-2"}
+call token:caller01 update_reservation {"reservation_id":"18000200-0000-0000-0000-000000000000","notes":""}
+call token:caller03 update_reservation {"reservation_id":"18000200-0000-0000-0000-000000000000","party_size":5,"arrival":"22:00"}
+call token:caller01 get_reservation {"reservation_id":"18000200-0000-0000-0000-000000000000"}
+# expect party: 5\narrival: 22:00 local\n
+# expect notes: -\n
+# expect waiting for the website: ~\nchanged on the website: -\nhistory: 3 changes\n
+# expect change # | ~ | Teo Lazarov | update table | waiting\n
+# expect change # | ~ | Mira Dobreva | update notes | waiting\n
+# expect change # | ~ | Дара Петкова | update party, arrival | waiting\n
+# resvtool_list/more_than_a_page_of_one_event_ends_with_the_offset_to_use
+call token:caller01 list_reservations {"event_id":"00000100-0000-0000-0000-000000000000"}
+# expect # reservations for event ~ "Night 01", starts ~.\n
+# expect ~ | ~ | table ~ | party # | ~ | active | ~\n
+# expect \n# more reservations not shown; call list_reservations with offset 64 and the same other arguments to see them.\n
+call token:caller01 list_reservations {"event_id":"00000100-0000-0000-0000-000000000000","offset":64}
+# expect # reservations for event ~ "Night 01", starts ~.\n
+# expect ~ | ~ | table ~ | party # | ~ | active | ~\n
+call token:caller01 list_reservations {"event_id":"00000100-0000-0000-0000-000000000000","offset":500}
+# expect offset: expected an integer from 0 to #\n
+# resvtool_update/two_queued_changes_show_together_and_settle_in_order partly unreachable: settling the changes (in sync) needs the website
+call token:caller01 update_reservation {"reservation_id":"20000200-0000-0000-0000-000000000000","party_size":3}
+call token:caller02 update_reservation {"reservation_id":"20000200-0000-0000-0000-000000000000","table":"booth-9"}
+# expect table: booth-9\nparty: 3\n
+# expect waiting for the website: table, party\n
+# expect history: 2 changes\n
+# expect change # | ~ | Teo Lazarov | update table | waiting\n
+# expect : change waiting.\n
+# resvtool_list/a_busy_night_is_cut_under_the_budget_and_continues_by_offset unreachable: it needs a night of eight events with sixty reservations each; the seed has at most two events a night and no tool makes events; paging by offset is case paging_and_seed_records
+# resvtool_book/an_applied_booking_is_in_sync_and_a_refused_one_is_not_booked unreachable: the website's answer (applied or refused) comes from Outside, which phase 3 has not
+# resvtool_cancel/an_applied_cancellation_can_be_reinstated unreachable: the website's answer comes from Outside, which phase 3 has not
+# resvtool_update/an_applied_update_is_in_sync_and_a_failed_one_is_marked unreachable: the website's answer comes from Outside, which phase 3 has not
+# resvtool_submit/a_refused_text_part_names_the_field_and_the_code unreachable: after D10 the new side refuses before any change, so the reply differs from the old one in the record block (accepted entries of texts-do-not-fit-pool); the first line is equal
+# resvtool_submit/a_request_that_cannot_be_submitted_is_not_recorded unreachable: a failing log write is accepted difference 1 of 6.4, which no scripted case can make
+# resvtool_args/missing_slices_and_bind_problems_are_reported unreachable: the test calls the toolset's bind and an app with a missing slice, which the new runtime cannot have

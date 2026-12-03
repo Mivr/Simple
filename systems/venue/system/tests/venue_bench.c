@@ -1,6 +1,9 @@
 #include <string.h>
 
 #include "systems/front/mcp/catalog/mcp_catalog.h"
+#include "systems/front/notify/catalog/notify_catalog.h"
+#include "systems/money/books/catalog/books_catalog.h"
+#include "systems/money/money/catalog/money_catalog.h"
 #include "systems/venue/foreign/venue_foreign.h"
 #include "systems/venue/system/tests/venue_bench.h"
 #include "systems/venue/system/venue_system.h"
@@ -16,14 +19,20 @@ static void describe_routes(venue_bench *bench) {
 
 void venue_bench_describe(venue_bench *bench) {
     memset(bench, 0, sizeof *bench);
-    bench->front_subsystem = (ev_subsystem){.name = "mcp", .catalog = &mcp_catalog};
-    bench->front = (ev_system){.name = "front", .subsystems = &bench->front_subsystem, .subsystem_count = 1,
+    bench->front_subsystems[0] = (ev_subsystem){.name = "mcp", .catalog = &mcp_catalog};
+    bench->front_subsystems[1] = (ev_subsystem){.name = "notify", .catalog = &notify_catalog};
+    bench->front = (ev_system){.name = "front", .subsystems = bench->front_subsystems, .subsystem_count = 2,
+                               .step_bytes = 1024};
+    bench->money_subsystems[0] = (ev_subsystem){.name = "money", .catalog = &money_catalog};
+    bench->money_subsystems[1] = (ev_subsystem){.name = "books", .catalog = &books_catalog};
+    bench->money = (ev_system){.name = "money", .subsystems = bench->money_subsystems, .subsystem_count = 2,
                                .step_bytes = 1024};
     describe_routes(bench);
     bench->systems[0] = &venue_system;
     bench->systems[1] = &bench->front;
+    bench->systems[2] = &bench->money;
     bench->alone = (ev_application){.name = "alone", .systems = bench->systems, .system_count = 1};
-    bench->pair = (ev_application){.name = "pair", .systems = bench->systems, .system_count = 2,
+    bench->pair = (ev_application){.name = "pair", .systems = bench->systems, .system_count = 3,
                                    .routes = bench->routes, .route_count = VENUE_BENCH_ROUTES};
 }
 

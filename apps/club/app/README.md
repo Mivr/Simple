@@ -10,13 +10,13 @@ Front, and the ten routes between them, in the form of the served demo applicati
 | System | Index (`CLUB_*`) | Number | Subsystems |
 |---|---|---|---|
 | `venue` | `CLUB_VENUE` 0 | 1 | `calendar` (no instance), `people`, `reservations` |
-| `money` | `CLUB_MONEY` 1 | 2 | placeholder: one idle subsystem over `clock.tick`, `step_bytes` 4,096 |
-| `outside` | `CLUB_OUTSIDE` 2 | 3 | the same placeholder |
+| `money` | `CLUB_MONEY` 1 | 2 | placeholder: catalog-only subsystems `money` (`money.money`) and `books` (`money.books`), `step_bytes` 4,096; they own the entries Venue's foreign catalog lists (ruling BE1) |
+| `outside` | `CLUB_OUTSIDE` 2 | 3 | placeholder: one idle subsystem over `clock.tick`, `step_bytes` 4,096 |
 | `front` | `CLUB_FRONT` 3 | 4 | `mcp` |
 
 The plan numbers systems by position, so the placeholders (`club_placeholders.c`, the filler pattern of `front_rig.c`) make Front
 system 4 as its declaration says (`endpoints.own`, `declare.progress.own`, `outcall.blobs.system`; pinned by
-`fronts_three_addresses_name_system_4`). A placeholder has no instance, input, outlet or state. Phase 4 replaces each with the real
+`fronts_three_addresses_name_system_4`). Front also declares a catalog-only `notify` subsystem (`front.notify`) until T634b. A placeholder has no instance, input, outlet or state. Phase 4 replaces each with the real
 system at the same number.
 
 ## Routes (10)
@@ -36,7 +36,7 @@ It is silent when route 2, 5 or 6 is missing (the check does not look for a prod
 
 ## The plan
 
-`evplan_need`: 125 kinds, 152 references, 22 instances (`CLUB_PLAN_KINDS`, `_REFS`, `_INSTANCES`). The measured step bounds of
+`evplan_need`: 208 kinds (125 before ruling BE1 added the catalogs `money.money`, `money.books` and `front.notify`), 152 references, 22 instances (`CLUB_PLAN_KINDS`, `_REFS`, `_INSTANCES`). The measured step bounds of
 the strict plan are Venue 836,296 (a routed `call.request_1`) and Front 1,185,992 (`clock.tick`; unchanged by the placeholders), both below their budgets
 with a refusal (Venue 1,048,576, Front 2,097,152; rulings AU2, AY1).
 

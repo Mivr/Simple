@@ -1,0 +1,30 @@
+#ifndef SYSTEMS_VENUE_CALENDAR_CAL_TESTS_CAL_DIRECT_H
+#define SYSTEMS_VENUE_CALENDAR_CAL_TESTS_CAL_DIRECT_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#include "systems/venue/calendar/cal/tests/cal_bench.h"
+
+enum { DIRECT_RECORDS = 16, DIRECT_RECORD_BYTES = 256 };
+
+typedef struct {
+    uint16_t kinds[DIRECT_RECORDS];
+    uint32_t lengths[DIRECT_RECORDS];
+    unsigned char bytes[DIRECT_RECORDS][DIRECT_RECORD_BYTES];
+    uint32_t reserves;
+    uint32_t commits;
+} direct_sink;
+
+typedef struct {
+    uint16_t kind;
+    const void *payload;
+    uint32_t payload_bytes;
+    const unsigned char *tail;
+    uint32_t tail_bytes;
+    const venue_calendar_calendar *calendar;
+} direct_call;
+
+const direct_sink *direct_run(const direct_call *call);
+
+#endif

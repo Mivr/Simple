@@ -6,6 +6,7 @@
 #include "lib/mod/outcall/outcall.h"
 #include "lib/mod/mcpserve/mcpserve.h"
 #include "systems/front/mcp/catalog/mcp_catalog.h"
+#include "systems/front/notify/catalog/notify_catalog.h"
 #include "systems/front/system/front_system.h"
 
 static const char *const instance_names[FRONT_INSTANCES] = {
@@ -16,11 +17,14 @@ static const ev_subsystem *front_mcp(void) {
     return &front_system.subsystems[0];
 }
 
-static void t_the_system_is_front_with_one_mcp_subsystem(ctest_t *test) {
+static void t_the_system_is_front_with_mcp_and_notify(ctest_t *test) {
     CHECK_EQ_STR(test, front_system.name, "front");
-    CHECK_EQ_U64(test, front_system.subsystem_count, 1);
+    CHECK_EQ_U64(test, front_system.subsystem_count, 2);
     CHECK_EQ_STR(test, front_mcp()->name, "mcp");
     CHECK(test, front_mcp()->catalog == &mcp_catalog);
+    CHECK_EQ_STR(test, front_system.subsystems[1].name, "notify");
+    CHECK(test, front_system.subsystems[1].catalog == &notify_catalog);
+    CHECK_EQ_U64(test, front_system.subsystems[1].instance_count, 0);
     CHECK_EQ_U64(test, front_system.shared_count, 0);
     CHECK(test, front_system.foreign == NULL);
 }
@@ -84,7 +88,7 @@ static void t_budgets_are_those_of_7_3(ctest_t *test) {
 }
 
 CTEST_SUITE("front_instances",
-            {"the_system_is_front_with_one_mcp_subsystem", t_the_system_is_front_with_one_mcp_subsystem},
+            {"the_system_is_front_with_mcp_and_notify", t_the_system_is_front_with_mcp_and_notify},
             {"the_nine_instances_are_in_the_order_of_d9", t_the_nine_instances_are_in_the_order_of_d9},
             {"each_state_object_is_as_big_as_its_module_says", t_each_state_object_is_as_big_as_its_module_says},
             {"only_the_serve_slot_of_system_1_is_bound", t_only_the_serve_slot_of_system_1_is_bound},

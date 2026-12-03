@@ -1,0 +1,100 @@
+load("@gate//rules:c.bzl", "c_embed", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "catalog",
+    srcs = [
+        "books_answered_entries.c",
+        "books_bankbook_entries.c",
+        "books_catalog.c",
+        "books_month_entries.c",
+        "books_monthend_entries.c",
+        "books_request_entries.c",
+        "books_table.c",
+    ],
+    headers = ["books_calls.h", "books_catalog.h", "books_facts.h", "books_limits.h"],
+    deps = [
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/declare/catalog:catalog",
+    ],
+    exported_deps = [
+        "//lib/mod/call/catalog:catalog",
+        "//lib/rt/evdecl:evdecl",
+        "//lib/view/declare:declare",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_embed(name = "books_lock", src = "books.lock", symbol = "books_lock", max_bytes = 65536)
+
+c_library(
+    name = "kit",
+    srcs = ["tests/books_kit.c"],
+    headers = ["tests/books_kit.h"],
+    exported_deps = [":catalog", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "books_lock_test",
+    srcs = ["tests/books_lock_test.c"],
+    deps = [":catalog", ":books_lock", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "books_catalog_test",
+    srcs = ["tests/books_catalog_test.c"],
+    deps = [
+        ":catalog",
+        ":books_lock",
+        "//lib/mod/call/catalog:catalog",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/declare/catalog:catalog",
+        "//lib/rt/evcat:evcat",
+    ],
+)
+
+c_test(
+    name = "books_shapes_test",
+    srcs = ["tests/books_shapes_test.c"],
+    deps = [":catalog", ":kit", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "books_values_test",
+    srcs = ["tests/books_values_test.c"],
+    deps = [":catalog", ":kit", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "books_facts_test",
+    srcs = ["tests/books_facts_test.c"],
+    deps = [":catalog", ":kit", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "books_calls_test",
+    srcs = ["tests/books_calls_test.c"],
+    deps = [":catalog", ":kit", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "books_raise_test",
+    srcs = ["tests/books_raise_test.c"],
+    deps = [":catalog", ":kit", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "books_table_test",
+    srcs = ["tests/books_table_test.c"],
+    deps = [
+        ":catalog",
+        "//lib/view/declare:declare",
+        "//tools/parity/golden:rows_books",
+        "//tools/parity/golden:rows_monthend",
+    ],
+)
+
+c_fuzz(
+    name = "books_values_fuzz",
+    srcs = ["tests/books_values_fuzz.c"],
+    deps = [":catalog", ":kit", "//lib/rt/evcat:evcat"],
+)

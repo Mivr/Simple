@@ -1,0 +1,99 @@
+load("@gate//rules:c.bzl", "c_embed", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "catalog",
+    srcs = [
+        "money_answered_entries.c",
+        "money_catalog.c",
+        "money_forecast_entries.c",
+        "money_ledger_facts.c",
+        "money_ledger_requests.c",
+        "money_sales_entries.c",
+        "money_table.c",
+    ],
+    headers = ["money_catalog.h"],
+    deps = [
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/declare/catalog:catalog",
+    ],
+    exported_deps = [
+        "//lib/mod/call/catalog:catalog",
+        "//lib/rt/evdecl:evdecl",
+        "//lib/view/declare:declare",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_embed(name = "money_lock", src = "money.lock", symbol = "money_lock", max_bytes = 65536)
+
+c_test(
+    name = "money_lock_test",
+    srcs = ["tests/money_lock_test.c"],
+    deps = [":catalog", ":money_lock", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "money_catalog_test",
+    srcs = ["tests/money_catalog_test.c"],
+    deps = [
+        ":catalog",
+        ":money_lock",
+        "//lib/mod/call/catalog:catalog",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/declare/catalog:catalog",
+        "//lib/rt/evcat:evcat",
+    ],
+)
+
+c_test(
+    name = "money_sales_test",
+    srcs = ["tests/money_sales_test.c"],
+    deps = [":catalog", "//lib/fmt/eutime:eutime", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "money_figures_test",
+    srcs = ["tests/money_figures_test.c"],
+    deps = [":catalog", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "money_forecast_test",
+    srcs = ["tests/money_forecast_test.c"],
+    deps = [":catalog", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "money_ledger_test",
+    srcs = ["tests/money_ledger_test.c"],
+    deps = [":catalog", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "money_ledger_facts_test",
+    srcs = ["tests/money_ledger_facts_test.c"],
+    deps = [":catalog", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "money_answered_test",
+    srcs = ["tests/money_answered_test.c"],
+    deps = [":catalog", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "money_table_test",
+    srcs = ["tests/money_table_test.c"],
+    deps = [
+        ":catalog",
+        "//lib/view/declare:declare",
+        "//tools/parity/golden:rows_cash",
+        "//tools/parity/golden:rows_money",
+    ],
+)
+
+c_fuzz(
+    name = "money_values_fuzz",
+    srcs = ["tests/money_values_fuzz.c"],
+    deps = [":catalog", "//lib/rt/evcat:evcat"],
+)
