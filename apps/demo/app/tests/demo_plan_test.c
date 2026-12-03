@@ -209,6 +209,11 @@ static void t_roll_present_slots_resolve_to_each_systems_own_kind(ctest_t *test)
     CHECK_EQ_U64(test, demo_application.routes[3].from_kind, COUNTS_ROLL_PRESENT);
 }
 
+static void t_kiosk_routed_refusal_start_bound_is_168(ctest_t *test) {
+    CHECK(test, build_strict());
+    CHECK_EQ_U64(test, evplan_step_bound(&bench.plan, DEMO_KIOSK, EV_KIND_STEP_REFUSED, true), 168);
+}
+
 CTEST_SUITE("demo_plan",
             {"plan_has_a_kind_row_per_entry_of_every_catalog_of_each_system",
              t_plan_has_a_kind_row_per_entry_of_every_catalog_of_each_system},
@@ -228,4 +233,5 @@ CTEST_SUITE("demo_plan",
             {"desk_slots_resolve_to_the_foreign_kinds_the_routes_name",
              t_desk_slots_resolve_to_the_foreign_kinds_the_routes_name},
             {"roll_present_slots_resolve_to_each_systems_own_kind",
-             t_roll_present_slots_resolve_to_each_systems_own_kind})
+             t_roll_present_slots_resolve_to_each_systems_own_kind},
+            {"kiosk_routed_refusal_start_bound_is_168", t_kiosk_routed_refusal_start_bound_is_168})

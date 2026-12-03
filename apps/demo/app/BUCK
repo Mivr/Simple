@@ -2,17 +2,39 @@ load("@gate//rules:c.bzl", "c_library", "c_test")
 
 c_library(
     name = "app",
-    srcs = ["demo_app.c"],
+    srcs = ["demo_app.c", "demo_served.c", "demo_served_check.c", "demo_served_host.c"],
     headers = ["demo_app.h"],
     deps = [
+        "//lib/base/core:core",
+        "//lib/mod/call/catalog:catalog",
+        "//lib/mod/caller/catalog:catalog",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/declare:declare",
+        "//lib/mod/declare/catalog:catalog",
+        "//lib/mod/endpoints/catalog:catalog",
+        "//lib/mod/http:http",
+        "//lib/mod/mcpserve:mcpserve",
+        "//lib/mod/mcpserve/reply:reply",
         "//lib/mod/roll/catalog:catalog",
+        "//lib/mod/signin:signin",
+        "//lib/mod/signin/fetch:fetch",
+        "//systems/demo_front/mcp/catalog:catalog",
+        "//systems/demo_front/system:system",
+        "//systems/demo_front/system:table",
         "//systems/demo_kiosk/desk/catalog:catalog",
         "//systems/demo_kiosk/foreign:foreign",
         "//systems/demo_kiosk/system:system",
         "//systems/demo_tally/counts/catalog:catalog",
+        "//systems/demo_tally/counts/counts_ask:counts_ask",
+        "//systems/demo_tally/foreign:foreign",
         "//systems/demo_tally/system:system",
     ],
-    exported_deps = ["//lib/rt/evdecl:evdecl"],
+    exported_deps = [
+        "//lib/drv/root:root",
+        "//lib/rt/evdecl:evdecl",
+        "//lib/rt/evhost:evhost",
+        "//lib/view/declare:declare",
+    ],
     visibility = ["PUBLIC"],
 )
 
@@ -24,6 +46,24 @@ c_library(
         ":app",
         "//lib/rt/evplan:evplan",
         "//lib/rt/evreach:evreach",
+        "//lib/rt/evwire:evwire",
+    ],
+)
+
+c_library(
+    name = "served_kit",
+    srcs = ["tests/served_kit.c"],
+    headers = ["tests/served_kit.h"],
+    deps = [
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/http/catalog:catalog",
+        "//lib/mod/io/catalog:catalog",
+        "//lib/mod/outcall/catalog:catalog",
+    ],
+    exported_deps = [
+        ":app",
+        "//lib/mod/declare:declare",
+        "//lib/rt/evplan:evplan",
         "//lib/rt/evwire:evwire",
     ],
 )
@@ -51,3 +91,34 @@ c_test(name = "demo_plan_test", srcs = ["tests/demo_plan_test.c"], deps = _DEPS)
 c_test(name = "demo_routes_test", srcs = ["tests/demo_routes_test.c"], deps = _DEPS)
 
 c_test(name = "demo_state_test", srcs = ["tests/demo_state_test.c"], deps = _DEPS)
+
+_SERVED_DEPS = [
+    ":app",
+    ":served_kit",
+    "//lib/mod/call/catalog:catalog",
+    "//lib/mod/caller/catalog:catalog",
+    "//lib/mod/declare/catalog:catalog",
+    "//lib/mod/endpoints/catalog:catalog",
+    "//lib/mod/endpoints:endpoints",
+    "//lib/mod/mcpserve:mcpserve",
+    "//lib/mod/mcpserve/reply:reply",
+    "//lib/mod/roll:roll",
+    "//lib/mod/roll/catalog:catalog",
+    "//lib/rt/evplan:evplan",
+    "//lib/view/declare:declare",
+    "//systems/demo_front/mcp/catalog:catalog",
+    "//systems/demo_front/system:table",
+    "//systems/demo_kiosk/desk/catalog:catalog",
+    "//systems/demo_kiosk/foreign:foreign",
+    "//systems/demo_kiosk/system:system",
+    "//systems/demo_tally/counts/catalog:catalog",
+    "//systems/demo_tally/counts/counts_ask:counts_ask",
+    "//systems/demo_tally/foreign:foreign",
+    "//systems/demo_tally/system:system",
+]
+
+c_test(name = "served_plan_test", srcs = ["tests/served_plan_test.c"], deps = _SERVED_DEPS)
+
+c_test(name = "served_wiring_test", srcs = ["tests/served_wiring_test.c"], deps = _SERVED_DEPS)
+
+c_test(name = "served_tables_test", srcs = ["tests/served_tables_test.c"], deps = _SERVED_DEPS)

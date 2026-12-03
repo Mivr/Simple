@@ -2,7 +2,7 @@
 
 #include "systems/demo_tally/counts/counts_ask/counts_ask.h"
 
-static const declare_tool counts_ask_rows[] = {
+const declare_tool counts_ask_rows[] = {
     {.name = "counter_add",
      .title = "Add to a counter",
      .description = "Adds an amount to one of the sample's 64 counters and answers the new total. "
@@ -24,5 +24,5 @@ static const declare_tool counts_ask_rows[] = {
 
 const declare_table counts_ask_table = {
     .tools = counts_ask_rows,
-    .tool_count = sizeof counts_ask_rows / sizeof counts_ask_rows[0],
+    .tool_count = COUNTS_ASK_TOOLS,
 };
