@@ -211,6 +211,32 @@ static void t_a_tick_of_unknown_time_starts_no_back_off(ctest_t *test) {
     CHECK_EQ_U64(test, outcall_bench_go_at(0).call, 15);
 }
 
+static void t_a_reply_to_a_go_marked_for_repeat_is_a_stray(ctest_t *test) {
+    uint64_t first_go;
+    outcall_result again;
+    open_with(test, 16, 2);
+    first_go = outcall_bench_go_seq(16);
+    CHECK_EQ_I64(test, reply(16, OUTCALL_OUTCOME_UNREACHABLE, 0, 0), EVTEST_OK);
+    CHECK_EQ_U64(test, outcall_bench_calls()->slots[0].repeat, 1);
+    CHECK_EQ_I64(test, outcall_bench_want(17, 1), EVTEST_OK);
+    again = outcall_bench_result_of(first_go, OUTCALL_OUTCOME_OK, 1, 200);
+    CHECK_EQ_I64(test, outcall_bench_result(&again, outcall_bench_t0 + 2 * second), EVTEST_OK);
+    CHECK_EQ_U64(test, evtest_output_count(&outcall_bench_kit()->bench), 0);
+    again.go_seq = 0;
+    CHECK_EQ_I64(test, outcall_bench_result(&again, outcall_bench_t0 + 2 * second), EVTEST_OK);
+    CHECK_EQ_U64(test, evtest_output_count(&outcall_bench_kit()->bench), 0);
+    CHECK_EQ_U64(test, outcall_bench_calls()->strays, 2);
+    CHECK_EQ_U64(test, outcall_bench_calls()->count, 2);
+    CHECK_EQ_U64(test, outcall_bench_calls()->slots[0].repeat, 1);
+    CHECK_EQ_I64(test, outcall_bench_tick(outcall_bench_t0 + 3 * second, 0), EVTEST_OK);
+    CHECK_EQ_U64(test, outcall_bench_count(OUTCALL_BENCH_GO), 1);
+    CHECK_EQ_U64(test, outcall_bench_go_at(0).call, 16);
+    CHECK_EQ_U64(test, outcall_bench_go_at(0).attempt, 2);
+    CHECK_EQ_U64(test, outcall_bench_dones(16), 0);
+    CHECK_EQ_U64(test, outcall_bench_dones(17), 0);
+    CHECK_EQ_U64(test, outcall_bench_faults(), 0);
+}
+
 CTEST_SUITE("outcall_repeat",
             {"a_failure_with_nothing_sent_is_repeated_while_attempts_remain",
              t_a_failure_with_nothing_sent_is_repeated_while_attempts_remain},
@@ -231,4 +257,5 @@ CTEST_SUITE("outcall_repeat",
             {"a_repeat_waits_for_its_retry_after", t_a_repeat_waits_for_its_retry_after},
             {"a_back_off_never_moves_to_an_earlier_time", t_a_back_off_never_moves_to_an_earlier_time},
             {"a_back_off_is_kept_across_a_restart", t_a_back_off_is_kept_across_a_restart},
-            {"a_tick_of_unknown_time_starts_no_back_off", t_a_tick_of_unknown_time_starts_no_back_off})
+            {"a_tick_of_unknown_time_starts_no_back_off", t_a_tick_of_unknown_time_starts_no_back_off},
+            {"a_reply_to_a_go_marked_for_repeat_is_a_stray", t_a_reply_to_a_go_marked_for_repeat_is_a_stray})
