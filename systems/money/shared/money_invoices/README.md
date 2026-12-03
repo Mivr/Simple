@@ -119,7 +119,7 @@ until it is next folded.
 | `tests/money_invoices_range_test.c` | every layout a fact can break |
 | `tests/money_invoices_stored_test.c` | counts, references, sums and times of a stored part past their limits |
 | `tests/money_invoices_model.c`, `.h` | the model of the fuzz: plain C, written from the old behaviour and the pool policy, on its own copy of the part |
-| `tests/money_invoices_fuzz.c` | up to 64 stored facts with extreme values against the model, on one of eight preset parts; 15 of 16 inputs call the folds directly, one in 16 goes through the kit and then refolds |
+| `tests/money_invoices_fuzz.c` | up to 64 stored facts with extreme values (a tail one byte too long or too short in 1 of 20 direct calls) against the model, on one of ten preset parts (empty, standard, pool nearly full, counters at their limits, a stored count past the array, a full table, a full IBAN table, garbled references); the part is compared byte for byte and the selectors `state_of`, `due_day`, `gross_cents`, `pay_state`, `should_notify` and the totals bit of `problems` for invoices 0 to 5; 15 of 16 inputs call the folds directly, one in 16 goes through the kit and then refolds |
 
 ## Changed against the old cases
 
@@ -152,4 +152,19 @@ built by `invoices_ask`, `view_list` and the books from these selectors), and `t
 
 ## Checks run
 
-See the final report of the task (the numbers are those of the day the task was merged).
+- Tests: 99 in 12 test targets, release and sanitizers (module 6, fold 14, refused 10, select 9, review 7, notify 8, list 5,
+  capacity 8, replay 3, codes 7, range 9, stored 13). The whole tree: 1,860 result files and 15,387 tests in each mode, all
+  pass (baseline 1,848 and 15,288 plus this package).
+- Fuzz `money_invoices_fuzz`, `-seed=1 -runs=200000`: the standard target ran clean on the farm; the built binary alone ran
+  clean in 148 s.
+- Mutation check, 28 mutants of the guards (the record bound, a known invoice, 8,192 records, the tail sum of a file, the room of
+  a text, the free pool bytes, a reference past the pool, the saturation of `n_refused`, the full IBAN table, the EIK shape, the
+  held IBAN count, the IBAN missing bit, the default kind, the review bits of a correction, the bit that gives a code, the verdict of
+  a mark, the note of a payment, the due-day cut, the window of the notification, a live request link, the totals tolerance,
+  an unknown time, the used count, the sign of a credit note, the verdict of a correction, a text of 0 bytes, the free pool
+  with a stored count, the count of a rejection): each fails at least one directed test and the fuzz. Eight of them survived
+  the first fuzz (8,192 records, the tail sum, the full IBAN table, the notification window, the totals tolerance, the due-day
+  cut, the live link and the credit-note sign: states the first presets did not reach or selectors the first fuzz did not
+  read); the skewed tails, the two full presets, the edge days and the selector probes were added and each is now caught. A
+  ninth, the length guard inside the pool writer, survived every test because every fold checks its lengths first; it was
+  removed as dead code.
