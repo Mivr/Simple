@@ -1400,3 +1400,19 @@ The lead's reading:
   window, layout) are T643a's and the catalog's; capacity cases are ported as folds (a refusal is an `n_rejected`
   count). Fuzz 163 s (15 in 16 direct, the model deriving each night from scratch); 21 guard mutants each fail a
   directed test, 16 the fuzz (the five others are selectors or a 25-hour night).
+
+## Notes from T617a
+
+- T617a (1c43285): `tools/convert/venue` maps the old feedback and staff kinds (7.2 rows feedback, staff/shifts,
+  staff/contracts), vendored `old/old_feedback.h` and `old/old_staff.h` (old fields `at`, `id`, `by`, `n` renamed;
+  layout tests compare offsets). 118 tests in the package, 63 new. Fuzz: the old `venue_fuzz` 570 s; the new
+  `venue_requests_fuzz` (its own five-catalog application, with calendar and reservations placeholders because the
+  frame takes `imported_call`'s kind from a catalog's position) 103 s, 7 inputs in 8 through a test-side frame reset per
+  input, 1 in 8 through `convert_run`. Four guard mutations each fail a directed test and the fuzz.
+- BF1: a log whose feedback texts do not fit stops with `CONVERT_MAPPING`, `kind`, `field` (`body_pool_bytes` or
+  `comment_pool_bytes`) and `value` (the bytes needed). A feedback part with no held record or another record's stops
+  (no standalone `text_set`); a `defaults_set` matching no staged lines or with more than 12 heads stops; reserved bytes
+  with no place stop. The old shifts commands 0x601 and 0x602 both become command 2. The removed `at`, `since_utc` and
+  `decided_utc` are carried as the head time (rule `WHEN`). Changed merged expectation: the unclaimed kind in
+  `venue_checks_test.c` 0x0340 → 0x0348 (0x0340 is now `requests.opened`).
+- Not verified: equivalence on real old logs (T617c's dumps, T691a).
