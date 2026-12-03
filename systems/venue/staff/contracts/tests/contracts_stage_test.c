@@ -6,6 +6,7 @@
 enum { ROWS = 5, SHIFT_MINUTES = 480 };
 
 static staff_schedule_row rows[ROWS];
+static staff_schedule_row many[CONTRACTS_BATCH_ROWS + 1];
 
 static int32_t november(void) {
     return bench_month("2026-11");
@@ -17,8 +18,9 @@ static int32_t december(void) {
 
 static void make_rows(const char *first_night, uint16_t count) {
     for (uint16_t index = 0; index < count && index < ROWS; index++) {
-        rows[index] = bench_row(bench_at(first_night, 22, 0) + (int64_t)index * BENCH_DAY, SHIFT_MINUTES,
-                                index % 2 == 0 ? BENCH_BEN : BENCH_CAI, BENCH_BAR, 1);
+        int64_t start = bench_at(first_night, 22, 0) + (int64_t)index * BENCH_DAY;
+        uint32_t person = index % 2 == 0 ? BENCH_BEN : BENCH_CAI;
+        rows[index] = bench_row(start, SHIFT_MINUTES, person, (bench_place){BENCH_BAR, 1});
     }
 }
 
@@ -86,7 +88,8 @@ static void t_a_planned_fact_outside_its_limits_is_counted(ctest_t *test) {
     planned.row_count = 0;
     CHECK(test, fold_planned_raw(&planned, rows, 0));
     planned.row_count = CONTRACTS_BATCH_ROWS + 1;
-    CHECK(test, fold_planned_raw(&planned, rows, sizeof rows[0] * (CONTRACTS_BATCH_ROWS + 1)));
+    for (unsigned index = 0; index <= CONTRACTS_BATCH_ROWS; index++) many[index] = rows[0];
+    CHECK(test, fold_planned_raw(&planned, many, sizeof many));
     planned.row_count = 2;
     planned.month_day = november() + 1;
     CHECK(test, fold_planned_raw(&planned, rows, 2 * sizeof rows[0]));

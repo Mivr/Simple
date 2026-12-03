@@ -21,6 +21,8 @@ static bench_output seen[SEEN_MAX];
 static bench_output logged[LOG_MAX];
 static uint32_t logged_count;
 static uint32_t seen_count;
+static bool direct_only;
+static bool fast_fold;
 
 static const ev_instance instances[] = {
     {.module = &shifts_module, .state = &shifts_instance_state, .state_bytes = sizeof shifts_instance_state},
@@ -326,7 +328,11 @@ static evtest_rc direct_step(const evtest_event *event, uint32_t fixed_bytes) {
     if (handler == NULL) return EVTEST_NOT_HANDLED;
     handler->handle(&view, &head, sent, &out);
     for (uint32_t index = 0; index < seen_count; index++) {
-        if (!bench_fold_at(seen[index].kind, seen[index].bytes, seen[index].len, event->time_us)) return EVTEST_INVALID;
+        if (fast_fold) {
+            (void)bench_fold_into(&contracts_instance_state.book, seen[index].kind, seen[index].bytes, seen[index].len);
+        } else if (!bench_fold_at(seen[index].kind, seen[index].bytes, seen[index].len, event->time_us)) {
+            return EVTEST_INVALID;
+        }
     }
     return EVTEST_OK;
 }
@@ -338,240 +344,29 @@ static uint32_t fixed_bytes_of(uint16_t kind) {
 
 static evtest_rc deliver(uint16_t kind, uint32_t len, int64_t time_us) {
     evtest_event event = {.kind = kind, .len = len, .payload = sent, .time_us = time_us, .stored = true};
-    evtest_rc result = evtest_kit_step(&kit, &event);
+    evtest_rc result = direct_only ? EVTEST_INVALID : evtest_kit_step(&kit, &event);
     if (result == EVTEST_INVALID) return direct_step(&event, fixed_bytes_of(kind));
     keep_kit_outputs();
     return result;
 }
 
-evtest_rc bench_send_raw(uint16_t kind, const void *fixed, uint32_t fixed_bytes, const void *tail, uint32_t tail_bytes) {
-    memset(sent, 0, sizeof sent);
-    memcpy(sent, fixed, fixed_bytes);
-    if (tail_bytes > 0) memcpy(sent + fixed_bytes, tail, tail_bytes);
-    return deliver(kind, fixed_bytes + tail_bytes, bench_seconds(BENCH_NOW));
-}
-
 evtest_rc bench_send_put(const staff_contract *contract) {
     staff_put_contract request = bench_request_of(contract);
-    return bench_send_raw(STAFF_CONTRACTS_PUT, &request, sizeof request, NULL, 0);
+    bench_payload payload = {&request, sizeof request, NULL, 0};
+    return bench_send_full(STAFF_CONTRACTS_PUT, &payload, bench_seconds(BENCH_NOW));
 }
 
 evtest_rc bench_send_role(uint8_t position, uint8_t role) {
     staff_put_role request = {.call = bench_call(STAFF_TOOL_SET_ROLE), .position = position, .role = role};
-    return bench_send_raw(STAFF_CONTRACTS_PUT_ROLE, &request, sizeof request, NULL, 0);
+    bench_payload payload = {&request, sizeof request, NULL, 0};
+    return bench_send_full(STAFF_CONTRACTS_PUT_ROLE, &payload, bench_seconds(BENCH_NOW));
 }
 
 evtest_rc bench_send_approve(const bench_approval *approval) {
-    uint32_t tail_bytes = (uint32_t)approval->request.row_count * (uint32_t)sizeof(staff_schedule_row);
-    memset(sent, 0, sizeof sent);
-    memcpy(sent, &approval->request, sizeof approval->request);
-    if (tail_bytes > 0) memcpy(sent + sizeof approval->request, approval->rows, tail_bytes);
-    return deliver(STAFF_CONTRACTS_APPROVE, (uint32_t)sizeof approval->request + tail_bytes,
-                   approval->time_unknown ? INT64_MIN : bench_seconds(approval->decided_s));
-}
-
-uint32_t bench_count(void) {
-    return seen_count;
-}
-
-static const unsigned char *payload_at(uint32_t index, uint16_t kind) {
-    if (index >= seen_count || seen[index].kind != kind) return NULL;
-    return seen[index].bytes;
-}
-
-uint16_t bench_kind(uint32_t index) {
-    return index < seen_count ? seen[index].kind : EV_NO_KIND;
-}
-
-staff_answered_records bench_answered(uint32_t index) {
-    staff_answered_records answered;
-    const unsigned char *payload = payload_at(index, STAFF_ANSWERED_RECORDS);
-    memset(&answered, 0, sizeof answered);
-    if (payload != NULL) memcpy(&answered, payload, sizeof answered);
-    return answered;
-}
-
-staff_contract_refusal bench_refusal(uint32_t index) {
-    staff_contract_refusal refusal;
-    const unsigned char *payload = payload_at(index, STAFF_CONTRACTS_REJECTED);
-    memset(&refusal, 0, sizeof refusal);
-    if (payload != NULL) memcpy(&refusal, payload, sizeof refusal);
-    return refusal;
-}
-
-staff_contract bench_contract_at(uint32_t index) {
-    staff_contract contract;
-    const unsigned char *payload = payload_at(index, STAFF_CONTRACTS_CONTRACT_SET);
-    memset(&contract, 0, sizeof contract);
-    if (payload != NULL) memcpy(&contract, payload, sizeof contract);
-    return contract;
-}
-
-staff_approval bench_approved_at(uint32_t index) {
-    staff_approval approval;
-    const unsigned char *payload = payload_at(index, STAFF_CONTRACTS_APPROVED);
-    memset(&approval, 0, sizeof approval);
-    if (payload != NULL) memcpy(&approval, payload, sizeof approval);
-    return approval;
-}
-
-staff_planned bench_planned_at(uint32_t index) {
-    staff_planned planned;
-    const unsigned char *payload = payload_at(index, STAFF_CONTRACTS_PLANNED_SET);
-    memset(&planned, 0, sizeof planned);
-    if (payload != NULL) memcpy(&planned, payload, sizeof planned);
-    return planned;
-}
-
-uint8_t bench_outcome(void) {
-    uint32_t count = bench_count();
-    if (count == 0) return 0;
-    return bench_answered(count - 1u).outcome;
-}
-
-uint8_t bench_reason(void) {
-    uint32_t count = bench_count();
-    if (count == 0) return 0;
-    return bench_kind(count - 1u) == STAFF_ANSWERED_RECORDS ? bench_answered(count - 1u).reason : 0xFF;
-}
-
-static uint8_t verdict(evtest_rc sent_ok) {
-    if (sent_ok != EVTEST_OK) return 0xFE;
-    if (bench_outcome() == STAFF_OUTCOME_REFUSED) return bench_reason();
-    return bench_outcome() == STAFF_OUTCOME_UNCHANGED ? BENCH_NOTHING : BENCH_ACCEPTED;
-}
-
-uint8_t bench_put_verdict(const staff_contract *contract) {
-    return verdict(bench_send_put(contract));
-}
-
-uint8_t bench_role_verdict(uint8_t position, uint8_t role) {
-    return verdict(bench_send_role(position, role));
-}
-
-bool bench_put(const staff_contract *contract) {
-    return bench_put_verdict(contract) == BENCH_ACCEPTED;
-}
-
-bool bench_role(uint8_t position, uint8_t role) {
-    return bench_role_verdict(position, role) == BENCH_ACCEPTED;
-}
-
-staff_contract bench_contract(uint32_t person, uint8_t kind, const char *start_day, uint16_t daily_minutes) {
-    staff_contract contract = {.kind = kind, .person = person, .start_day = bench_day(start_day),
-                               .daily_minutes = daily_minutes};
-    if (kind == STAFF_KIND_PART_TIME || kind == STAFF_KIND_FULL_TIME) {
-        contract.register_day = contract.start_day;
-        contract.medical_day = contract.start_day;
-        contract.break_minutes = BENCH_BREAK;
-    }
-    return contract;
-}
-
-staff_contract bench_summarised(uint32_t person, const char *start_day, const char *period_month) {
-    staff_contract contract = bench_contract(person, STAFF_KIND_PART_TIME, start_day, BENCH_PART_DAILY);
-    contract.reference_months = 1;
-    contract.period_start_day = bench_month(period_month);
-    contract.flags = CONTRACTS_NIGHT_WORKER;
-    return contract;
-}
-
-size_t bench_findings(const char *from_day, const char *to_day, contracts_finding *out) {
-    contracts_world world = bench_world();
-    contracts_range range = {bench_day(from_day), bench_day(to_day)};
-    contracts_found found = {.items = out, .cap = BENCH_FINDINGS_CAP};
-    size_t written = contracts_findings(&world, &range, &found);
-    return written == found.matched ? written : 0;
-}
-
-size_t bench_count_rule(const contracts_finding *found, size_t count, uint8_t rule) {
-    size_t total = 0;
-    for (size_t index = 0; index < count; index++) {
-        if (found[index].rule == rule) total++;
-    }
-    return total;
-}
-
-const contracts_finding *bench_rule(const contracts_finding *found, size_t count, uint8_t rule) {
-    for (size_t index = 0; index < count; index++) {
-        if (found[index].rule == rule) return &found[index];
-    }
-    return NULL;
-}
-
-staff_schedule_row bench_row(int64_t start_utc, int32_t minutes, uint32_t person, uint8_t position, uint8_t slot) {
-    staff_schedule_row row = {.start_utc = start_utc, .end_utc = start_utc + (int64_t)minutes * 60,
-                              .person = person, .position = position, .slot = slot};
-    return row;
-}
-
-uint8_t bench_late_of(int32_t month_day, int64_t decided_s) {
-    return eutime_local_day(decided_s, CONTRACTS_UTC_OFFSET_S) >= month_day ? 1u : 0u;
-}
-
-static uint64_t mix(uint64_t hash, uint64_t value, int bytes) {
-    for (int index = 0; index < bytes; index++) hash = (hash ^ (uint8_t)(value >> (8 * index))) * 1099511628211u;
-    return hash;
-}
-
-uint64_t bench_hash(const staff_schedule_row *rows, uint16_t count) {
-    uint64_t hash = 14695981039346656037u;
-    for (uint16_t index = 0; index < count; index++) {
-        hash = mix(hash, (uint64_t)rows[index].start_utc, 8);
-        hash = mix(hash, (uint64_t)rows[index].end_utc, 8);
-        hash = mix(hash, rows[index].person, 4);
-        hash = mix(hash, rows[index].position, 1);
-        hash = mix(hash, rows[index].slot, 1);
-    }
-    return hash;
-}
-
-bench_approval bench_approval_of(int32_t month_day, const staff_schedule_row *rows, uint16_t count) {
-    bench_approval approval = {.rows = rows, .decided_s = BENCH_NOW};
-    approval.request = (staff_approve){.call = bench_call(STAFF_TOOL_APPROVE_SCHEDULE),
-                                       .hash = bench_hash(rows, count), .month_day = month_day,
-                                       .shifts = count, .row_count = count};
-    approval.request.late = bench_late_of(month_day, approval.decided_s);
-    return approval;
-}
-
-uint8_t bench_stage_and_approve(int32_t month_day, const staff_schedule_row *rows, uint16_t count, int64_t decided_s) {
-    bench_approval approval = bench_approval_of(month_day, rows, count);
-    approval.decided_s = decided_s;
-    approval.request.late = bench_late_of(month_day, decided_s);
-    return verdict(bench_send_approve(&approval));
-}
-
-static venue_money_night *night_slot(int32_t night) {
-    venue_money_money *money = &money_state.money;
-    uint32_t place = 0;
-    while (place < money->n_nights && money->night[place].night < night) place++;
-    if (place < money->n_nights && money->night[place].night == night) return &money->night[place];
-    memmove(&money->night[place + 1], &money->night[place], (money->n_nights - place) * sizeof money->night[0]);
-    memset(&money->night[place], 0, sizeof money->night[0]);
-    money->night[place].night = night;
-    money->n_nights++;
-    return &money->night[place];
-}
-
-bool bench_receipts(int32_t night, uint8_t reg, int hour, unsigned count, int32_t cents_each) {
-    venue_money_night *slot = night_slot(night);
-    venue_money_hour *bucket = &slot->hours[reg][hour];
-    bucket->receipts = (uint16_t)(bucket->receipts + count);
-    bucket->cents += (int32_t)count * cents_each;
-    return true;
-}
-
-bool bench_unmirrored_device(uint8_t reg, int32_t from_day) {
-    venue_money_money *money = &money_state.money;
-    venue_money_device *device = &money->device[money->n_devices];
-    memset(device, 0, sizeof *device);
-    device->device = (uint8_t)(money->n_devices + 1u);
-    device->register_kind = reg;
-    device->mirror = BOOKS_MIRROR_NONE;
-    device->from_day = from_day;
-    money->n_devices++;
-    return true;
+    bench_payload payload = {&approval->request, sizeof approval->request, approval->rows,
+                             (uint32_t)approval->request.row_count * (uint32_t)sizeof(staff_schedule_row)};
+    return bench_send_full(STAFF_CONTRACTS_APPROVE, &payload,
+                           approval->time_unknown ? INT64_MIN : bench_seconds(approval->decided_s));
 }
 
 bool bench_fold_into(contracts_book *state, uint16_t kind, const void *payload, uint32_t bytes) {
@@ -599,3 +394,36 @@ bool bench_replay_into(contracts_book *state, bool twice) {
     }
     return true;
 }
+
+void bench_set_direct(bool direct) {
+    direct_only = direct;
+    fast_fold = false;
+}
+
+void bench_set_fast(bool fast) {
+    direct_only = fast;
+    fast_fold = fast;
+}
+
+void bench_clear_book(void) {
+    memset(&contracts_instance_state, 0, sizeof contracts_instance_state);
+    logged_count = 0;
+    kit.journal_used = 0;
+    seen_count = 0;
+}
+
+evtest_rc bench_send_full(uint16_t kind, const bench_payload *payload, int64_t time_us) {
+    memset(sent, 0, sizeof sent);
+    memcpy(sent, payload->fixed, payload->fixed_bytes);
+    if (payload->tail_bytes > 0) memcpy(sent + payload->fixed_bytes, payload->tail, payload->tail_bytes);
+    return deliver(kind, payload->fixed_bytes + payload->tail_bytes, time_us);
+}
+
+uint32_t bench_output_count(void) {
+    return seen_count;
+}
+
+const bench_output *bench_output_at(uint32_t index) {
+    return index < seen_count ? &seen[index] : NULL;
+}
+

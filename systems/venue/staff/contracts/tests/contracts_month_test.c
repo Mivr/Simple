@@ -22,9 +22,9 @@ static bool scene(void) {
     ready = ready && night_shift(1, "2026-11-06", BENCH_CAI) && night_shift(1, "2026-11-06", BENCH_BEN);
     ready = ready && night_shift(2, "2026-11-07", BENCH_BEN) && night_shift(3, "2026-11-07", BENCH_DIA);
     ready = ready && night_shift(4, "2026-12-01", BENCH_BEN);
-    g_rows[0] = bench_row(bench_at("2026-11-06", 22, 0), NIGHT_MINUTES, BENCH_BEN, BENCH_BAR, FIRST_SLOT + 1);
-    g_rows[1] = bench_row(bench_at("2026-11-06", 22, 0), NIGHT_MINUTES, BENCH_CAI, BENCH_BAR, FIRST_SLOT);
-    g_rows[2] = bench_row(bench_at("2026-11-07", 22, 0), NIGHT_MINUTES, BENCH_BEN, BENCH_BAR, FIRST_SLOT);
+    g_rows[0] = bench_row(bench_at("2026-11-06", 22, 0), NIGHT_MINUTES, BENCH_BEN, (bench_place){BENCH_BAR, FIRST_SLOT + 1});
+    g_rows[1] = bench_row(bench_at("2026-11-06", 22, 0), NIGHT_MINUTES, BENCH_CAI, (bench_place){BENCH_BAR, FIRST_SLOT});
+    g_rows[2] = bench_row(bench_at("2026-11-07", 22, 0), NIGHT_MINUTES, BENCH_BEN, (bench_place){BENCH_BAR, FIRST_SLOT});
     return ready;
 }
 
@@ -98,7 +98,7 @@ static void t_a_new_approval_of_the_changed_month_clears_rule_15(ctest_t *test) 
     CHECK(test, scene());
     CHECK_EQ_U64(test, bench_stage_and_approve(november(), g_rows, 3, bench_at("2026-10-28", 12, 0)), BENCH_ACCEPTED);
     CHECK(test, night_shift(5, "2026-11-20", BENCH_CAI));
-    g_rows[3] = bench_row(bench_at("2026-11-20", 22, 0), NIGHT_MINUTES, BENCH_CAI, BENCH_BAR, FIRST_SLOT);
+    g_rows[3] = bench_row(bench_at("2026-11-20", 22, 0), NIGHT_MINUTES, BENCH_CAI, (bench_place){BENCH_BAR, FIRST_SLOT});
     CHECK_EQ_U64(test, bench_stage_and_approve(november(), g_rows, ROWS, bench_at("2026-10-29", 12, 0)),
                  BENCH_ACCEPTED);
     count = month_findings();

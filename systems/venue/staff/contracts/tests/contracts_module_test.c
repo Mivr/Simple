@@ -30,13 +30,9 @@ static void t_the_scene_opens_with_the_module_and_its_readers(ctest_t *test) {
     CHECK_EQ_U64(test, bench_reader().calendar->n_events, 0);
 }
 
-static void t_bad_arguments_are_refused_by_every_selector(ctest_t *test) {
-    contracts_minutes minutes;
-    contracts_print fingerprint;
+static void t_bad_arguments_are_refused_by_every_state_selector(ctest_t *test) {
     const staff_schedule_row *rows[1];
     contracts_rows_page page = {.rows = rows, .skip = 0, .cap = 1};
-    contracts_range range = {0, 0};
-    contracts_world world = bench_world();
     CHECK(test, bench_scene());
     CHECK(test, contracts_get(NULL, 1) == NULL);
     CHECK(test, contracts_get(bench_book(), 0) == NULL);
@@ -48,6 +44,14 @@ static void t_bad_arguments_are_refused_by_every_selector(ctest_t *test) {
     CHECK(test, contracts_approval_of(bench_book(), bench_day("2026-11-02")) == NULL);
     CHECK_EQ_U64(test, contracts_approved_rows(bench_book(), bench_month("2026-11"), &page), 0);
     CHECK_EQ_U64(test, contracts_approved_rows(bench_book(), bench_month("2026-11"), NULL), 0);
+}
+
+static void t_bad_arguments_are_refused_by_every_computation(ctest_t *test) {
+    contracts_minutes minutes;
+    contracts_print fingerprint;
+    contracts_range range = {0, 0};
+    contracts_world world = bench_world();
+    CHECK(test, bench_scene());
     CHECK(test, !contracts_shift_minutes(0, 60, 0, NULL));
     CHECK(test, !contracts_shift_minutes(100, 100, 0, &minutes));
     CHECK_EQ_I64(test, contracts_norm_minutes(NULL, bench_day("2026-11-01"), bench_day("2026-11-30")), 0);
@@ -80,5 +84,6 @@ CTEST_SUITE("contracts_module",
     {"the_module_declares_its_handlers_folds_selector_and_reads",
      t_the_module_declares_its_handlers_folds_selector_and_reads},
     {"the_scene_opens_with_the_module_and_its_readers", t_the_scene_opens_with_the_module_and_its_readers},
-    {"bad_arguments_are_refused_by_every_selector", t_bad_arguments_are_refused_by_every_selector},
+    {"bad_arguments_are_refused_by_every_state_selector", t_bad_arguments_are_refused_by_every_state_selector},
+    {"bad_arguments_are_refused_by_every_computation", t_bad_arguments_are_refused_by_every_computation},
     {"findings_refuse_a_reversed_range_and_a_missing_world", t_findings_refuse_a_reversed_range_and_a_missing_world})

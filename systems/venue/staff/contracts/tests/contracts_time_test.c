@@ -13,38 +13,42 @@ static const char *const k_holidays_2027[] = {
     "2027-12-25", "2027-12-26", "2027-12-27", "2027-12-28",
 };
 
-static bool listed(const char *const *days, size_t count, int32_t day) {
+typedef struct {
+    const char *const *days;
+    size_t count;
+} holiday_list;
+
+static bool listed(const holiday_list *list, int32_t day) {
     size_t index;
-    for (index = 0; index < count; index++) {
-        if (bench_day(days[index]) == day) return true;
+    for (index = 0; index < list->count; index++) {
+        if (bench_day(list->days[index]) == day) return true;
     }
     return false;
 }
 
-static size_t holidays_in(const char *first, const char *last, const char *const *days, size_t count,
-                          size_t *disagree) {
+static size_t holidays_in(const char *first, const char *last, const holiday_list *list, size_t *disagree) {
     int32_t day;
     size_t found = 0;
     *disagree = 0;
     for (day = bench_day(first); day <= bench_day(last); day++) {
         bool holiday = contracts_public_holiday(day);
         if (holiday) found++;
-        if (holiday != listed(days, count, day)) (*disagree)++;
+        if (holiday != listed(list, day)) (*disagree)++;
     }
     return found;
 }
 
 static void t_the_2026_holidays_are_the_published_ones(ctest_t *test) {
     size_t disagree = 1;
-    size_t count = sizeof k_holidays_2026 / sizeof k_holidays_2026[0];
-    CHECK_EQ_U64(test, holidays_in("2026-01-01", "2026-12-31", k_holidays_2026, count, &disagree), count);
+    holiday_list list = {k_holidays_2026, sizeof k_holidays_2026 / sizeof k_holidays_2026[0]};
+    CHECK_EQ_U64(test, holidays_in("2026-01-01", "2026-12-31", &list, &disagree), list.count);
     CHECK_EQ_U64(test, disagree, 0);
 }
 
 static void t_the_2027_holidays_are_the_published_ones(ctest_t *test) {
     size_t disagree = 1;
-    size_t count = sizeof k_holidays_2027 / sizeof k_holidays_2027[0];
-    CHECK_EQ_U64(test, holidays_in("2027-01-01", "2027-12-31", k_holidays_2027, count, &disagree), count);
+    holiday_list list = {k_holidays_2027, sizeof k_holidays_2027 / sizeof k_holidays_2027[0]};
+    CHECK_EQ_U64(test, holidays_in("2027-01-01", "2027-12-31", &list, &disagree), list.count);
     CHECK_EQ_U64(test, disagree, 0);
 }
 

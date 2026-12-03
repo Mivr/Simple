@@ -11,8 +11,14 @@ static bool summarised_from(uint32_t person, const char *period_month) {
     return bench_put(&contract);
 }
 
-static bool shift(unsigned event, const char *night, int hour, int minute, int minutes, uint32_t person) {
-    bench_shift_spec record = {event, night, hour, minute, minutes, BENCH_BAR, person, true};
+typedef struct {
+    int hour;
+    int minute;
+    int minutes;
+} shift_window;
+
+static bool shift(unsigned event, const char *night, shift_window window, uint32_t person) {
+    bench_shift_spec record = {event, night, window.hour, window.minute, window.minutes, BENCH_BAR, person, true};
     return bench_shift(&record);
 }
 
@@ -71,7 +77,7 @@ static void t_a_shift_of_the_week_before_shortens_the_weekly_rest(ctest_t *test)
     size_t count;
     CHECK(test, bench_scene() && summarised_from(BENCH_BEN, "2026-11") && summarised_from(BENCH_CAI, "2026-11"));
     CHECK(test, evenings(1, "2026-11-10", 6, BENCH_BEN) && evenings(11, "2026-11-10", 6, BENCH_CAI));
-    CHECK(test, shift(20, "2026-11-08", 23, 0, EVENING_MINUTES, BENCH_BEN));
+    CHECK(test, shift(20, "2026-11-08", (shift_window){23, 0, EVENING_MINUTES}, BENCH_BEN));
     count = bench_findings("2026-11-09", "2026-11-15", g_found);
     rest = of_person(count, CONTRACTS_RULE_WEEKLY_REST_SHORT, BENCH_BEN);
     CHECK(test, rest != NULL);
@@ -81,8 +87,8 @@ static void t_a_shift_of_the_week_before_shortens_the_weekly_rest(ctest_t *test)
 }
 
 static bool weekend_gap(unsigned first_event, const char *monday, const char *saturday, const char *sunday) {
-    return evenings(first_event, monday, 5, BENCH_BEN) && shift(first_event + 5, saturday, 4, 0, 480, BENCH_BEN) &&
-           shift(first_event + 6, sunday, 23, 30, 120, BENCH_BEN);
+    return evenings(first_event, monday, 5, BENCH_BEN) && shift(first_event + 5, saturday, (shift_window){4, 0, 480}, BENCH_BEN) &&
+           shift(first_event + 6, sunday, (shift_window){23, 30, 120}, BENCH_BEN);
 }
 
 static void t_the_autumn_clock_change_adds_an_hour_to_the_weekly_rest(ctest_t *test) {

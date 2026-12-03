@@ -17,8 +17,9 @@ static int32_t december(void) {
 
 static void make_rows(const char *first_night, uint16_t count) {
     for (uint16_t index = 0; index < count && index < ROWS; index++) {
-        rows[index] = bench_row(bench_at(first_night, 22, 0) + (int64_t)index * BENCH_DAY, SHIFT_MINUTES,
-                                index % 2 == 0 ? BENCH_BEN : BENCH_CAI, BENCH_BAR, 1);
+        int64_t start = bench_at(first_night, 22, 0) + (int64_t)index * BENCH_DAY;
+        uint32_t person = index % 2 == 0 ? BENCH_BEN : BENCH_CAI;
+        rows[index] = bench_row(start, SHIFT_MINUTES, person, (bench_place){BENCH_BAR, 1});
     }
 }
 

@@ -184,9 +184,10 @@ static void t_a_role_is_set_once_and_checked(ctest_t *test) {
 
 static void t_a_role_with_reserved_bytes_is_bad_field(ctest_t *test) {
     staff_put_role request = {.call = bench_call(STAFF_TOOL_SET_ROLE), .position = BENCH_BAR, .role = STAFF_ROLE_BAR};
+    bench_payload payload = {&request, sizeof request, NULL, 0};
     CHECK(test, bench_scene());
     request.reserved[5] = 1;
-    CHECK_EQ_I64(test, bench_send_raw(STAFF_CONTRACTS_PUT_ROLE, &request, sizeof request, NULL, 0), EVTEST_OK);
+    CHECK_EQ_I64(test, bench_send_full(STAFF_CONTRACTS_PUT_ROLE, &payload, bench_seconds(BENCH_NOW)), EVTEST_OK);
     CHECK_EQ_U64(test, bench_reason(), STAFF_CONTRACT_REASON_BAD_FIELD);
 }
 

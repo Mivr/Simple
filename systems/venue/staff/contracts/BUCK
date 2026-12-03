@@ -22,7 +22,7 @@ c_library(
 
 c_library(
     name = "bench",
-    srcs = ["tests/contracts_bench.c"],
+    srcs = ["tests/contracts_bench.c", "tests/contracts_bench_make.c", "tests/contracts_bench_out.c"],
     headers = ["tests/contracts_bench.h"],
     exported_deps = [
         ":contracts",
@@ -58,7 +58,19 @@ c_test(
 c_test(
     name = "contracts_capacity_test",
     srcs = ["tests/contracts_capacity_test.c"],
-    deps = [":bench", "//lib/fmt/eutime:eutime"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "contracts_approvals_test",
+    srcs = ["tests/contracts_approvals_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "contracts_rows_test",
+    srcs = ["tests/contracts_rows_test.c"],
+    deps = [":bench"],
 )
 
 c_test(
@@ -107,4 +119,22 @@ c_test(
     name = "contracts_stored_test",
     srcs = ["tests/contracts_stored_test.c"],
     deps = [":bench", "//lib/fmt/eutime:eutime"],
+)
+
+c_library(
+    name = "model",
+    srcs = [
+        "tests/contracts_fuzz_approve.c",
+        "tests/contracts_fuzz_decide.c",
+        "tests/contracts_fuzz_gen.c",
+        "tests/contracts_fuzz_model.c",
+    ],
+    headers = ["tests/contracts_fuzz.h"],
+    exported_deps = [":bench", "//lib/fmt/eutime:eutime"],
+)
+
+c_fuzz(
+    name = "contracts_fuzz",
+    srcs = ["tests/contracts_fuzz.c"],
+    deps = [":model", "//lib/rt/evtest:evtest"],
 )

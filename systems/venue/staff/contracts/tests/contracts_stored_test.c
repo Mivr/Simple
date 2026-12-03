@@ -35,7 +35,7 @@ static bool fill_contracts(void) {
 static bool fill_approvals(void) {
     int32_t month = bench_month("2026-01");
     for (int index = 0; index < CONTRACTS_APPROVALS_CAP; index++) {
-        staff_schedule_row row = bench_row(bench_at("2026-01-01", 22, 0) + index, ROW_MINUTES, BENCH_BEN, BENCH_BAR, 1);
+        staff_schedule_row row = bench_row(bench_at("2026-01-01", 22, 0) + index, ROW_MINUTES, BENCH_BEN, (bench_place){BENCH_BAR, 1});
         staff_approval approval = {.month_day = month, .person = BENCH_ANA, .shifts = 1};
         if (!fold_planned_into(&full, month, &row)) return false;
         if (!bench_fold_into(&full, STAFF_CONTRACTS_APPROVED, &approval, sizeof approval)) return false;
@@ -85,7 +85,7 @@ static unsigned fold_extremes_of_approvals(void) {
 
 static void t_stored_fold_outside_the_array_changes_nothing_in_a_full_state(ctest_t *test) {
     unsigned counted;
-    rows[0] = bench_row(bench_at("2026-01-01", 22, 0), ROW_MINUTES, BENCH_BEN, BENCH_BAR, 1);
+    rows[0] = bench_row(bench_at("2026-01-01", 22, 0), ROW_MINUTES, BENCH_BEN, (bench_place){BENCH_BAR, 1});
     CHECK(test, fill_all());
     CHECK_EQ_U64(test, full.n_contracts, CONTRACTS_CAP);
     CHECK_EQ_U64(test, full.n_approvals, CONTRACTS_APPROVALS_CAP);
@@ -97,7 +97,7 @@ static void t_stored_fold_outside_the_array_changes_nothing_in_a_full_state(ctes
 }
 
 static bool one_row_approval(void) {
-    rows[0] = bench_row(bench_at("2026-11-06", 22, 0), ROW_MINUTES, BENCH_BEN, BENCH_BAR, 1);
+    rows[0] = bench_row(bench_at("2026-11-06", 22, 0), ROW_MINUTES, BENCH_BEN, (bench_place){BENCH_BAR, 1});
     return bench_scene();
 }
 

@@ -5,9 +5,15 @@ enum { H_2200 = 10, H_2300 = 11, H_0000 = 12, H_0100 = 13, H_0500 = 17, H_0600 =
 
 static contracts_night_cover g_coverage;
 
-static bool shift(unsigned event, const char *night, int hour, int minute, int minutes, uint8_t position,
-                  uint32_t person) {
-    bench_shift_spec record = {event, night, hour, minute, minutes, position, person, true};
+typedef struct {
+    int hour;
+    int minute;
+    int minutes;
+    uint8_t position;
+} shift_window;
+
+static bool shift(unsigned event, const char *night, shift_window window, uint32_t person) {
+    bench_shift_spec record = {event, night, window.hour, window.minute, window.minutes, window.position, person, true};
     return bench_shift(&record);
 }
 
@@ -38,14 +44,17 @@ static const contracts_cover *door(void) {
 
 static bool busy_bar_night(void) {
     int32_t night = bench_day("2026-11-07");
-    return bench_receipts(night, VENUE_MONEY_LANE_BAR, H_2300, 39, 796) && bench_receipts(night, VENUE_MONEY_LANE_BAR, H_0000, 44, 914) &&
-           bench_receipts(night, VENUE_MONEY_LANE_BAR, H_0100, 52, 876);
+    bench_hour_slot first = {VENUE_MONEY_LANE_BAR, H_2300};
+    bench_hour_slot second = {VENUE_MONEY_LANE_BAR, H_0000};
+    bench_hour_slot third = {VENUE_MONEY_LANE_BAR, H_0100};
+    return bench_receipts(night, first, 39, 796) && bench_receipts(night, second, 44, 914) &&
+           bench_receipts(night, third, 52, 876);
 }
 
 static void t_load_needs_one_declared_person_per_45_receipts(ctest_t *test) {
     CHECK(test, staff() && busy_bar_night());
-    CHECK(test, shift(1, "2026-11-07", 22, 0, 480, BENCH_BAR, BENCH_BEN));
-    CHECK(test, shift(2, "2026-11-08", 0, 30, 90, BENCH_BAR, BENCH_DIA));
+    CHECK(test, shift(1, "2026-11-07", (shift_window){22, 0, 480, BENCH_BAR}, BENCH_BEN));
+    CHECK(test, shift(2, "2026-11-08", (shift_window){0, 30, 90, BENCH_BAR}, BENCH_DIA));
     CHECK(test, cover("2026-11-07", bench_money_to_change()));
     CHECK_EQ_I64(test, g_coverage.night, bench_day("2026-11-07"));
     CHECK_EQ_U64(test, bar()->hours[H_0100].receipts, 52);
@@ -65,7 +74,7 @@ static void t_load_needs_one_declared_person_per_45_receipts(ctest_t *test) {
 
 static void t_a_register_without_receipts_is_ok(ctest_t *test) {
     CHECK(test, staff() && busy_bar_night());
-    CHECK(test, shift(1, "2026-11-07", 22, 0, 480, BENCH_BAR, BENCH_BEN));
+    CHECK(test, shift(1, "2026-11-07", (shift_window){22, 0, 480, BENCH_BAR}, BENCH_BEN));
     CHECK(test, cover("2026-11-07", bench_money_to_change()));
     CHECK_EQ_U64(test, door()->fails, 0);
     CHECK_EQ_U64(test, door()->incomplete, 0);
@@ -75,9 +84,9 @@ static void t_a_register_without_receipts_is_ok(ctest_t *test) {
 
 static void t_a_shift_counts_for_an_hour_it_covers_at_least_half_of(ctest_t *test) {
     int32_t night = bench_day("2026-11-07");
-    CHECK(test, staff() && bench_receipts(night, VENUE_MONEY_LANE_BAR, H_2200, 5, 1000) &&
-                    bench_receipts(night, VENUE_MONEY_LANE_BAR, H_2300, 5, 1000));
-    CHECK(test, shift(1, "2026-11-07", 22, 30, 59, BENCH_BAR, BENCH_BEN));
+    CHECK(test, staff() && bench_receipts(night, (bench_hour_slot){VENUE_MONEY_LANE_BAR, H_2200}, 5, 1000) &&
+                    bench_receipts(night, (bench_hour_slot){VENUE_MONEY_LANE_BAR, H_2300}, 5, 1000));
+    CHECK(test, shift(1, "2026-11-07", (shift_window){22, 30, 59, BENCH_BAR}, BENCH_BEN));
     CHECK(test, cover("2026-11-07", bench_money_to_change()));
     CHECK_EQ_U64(test, bar()->hours[H_2200].declared, 1);
     CHECK_EQ_U64(test, bar()->hours[H_2300].declared, 0);
@@ -85,9 +94,9 @@ static void t_a_shift_counts_for_an_hour_it_covers_at_least_half_of(ctest_t *tes
 }
 
 static void t_staff_without_a_contract_never_satisfy_the_rule(ctest_t *test) {
-    CHECK(test, staff() && bench_receipts(bench_day("2026-11-07"), VENUE_MONEY_LANE_DOOR, H_2300, 20, 800));
-    CHECK(test, shift(1, "2026-11-07", 22, 0, 240, BENCH_DOOR, BENCH_DIA));
-    CHECK(test, shift(2, "2026-11-07", 22, 0, 240, BENCH_DJ, BENCH_BEN));
+    CHECK(test, staff() && bench_receipts(bench_day("2026-11-07"), (bench_hour_slot){VENUE_MONEY_LANE_DOOR, H_2300}, 20, 800));
+    CHECK(test, shift(1, "2026-11-07", (shift_window){22, 0, 240, BENCH_DOOR}, BENCH_DIA));
+    CHECK(test, shift(2, "2026-11-07", (shift_window){22, 0, 240, BENCH_DJ}, BENCH_BEN));
     CHECK(test, cover("2026-11-07", bench_money_to_change()));
     CHECK_EQ_U64(test, door()->hours[H_2300].not_declared, 1);
     CHECK_EQ_U64(test, door()->hours[H_2300].declared, 0);
@@ -97,16 +106,16 @@ static void t_staff_without_a_contract_never_satisfy_the_rule(ctest_t *test) {
 }
 
 static void t_the_owner_counts_as_declared_staff(ctest_t *test) {
-    CHECK(test, staff() && bench_receipts(bench_day("2026-11-07"), VENUE_MONEY_LANE_DOOR, H_2300, 20, 800));
-    CHECK(test, shift(1, "2026-11-07", 22, 0, 240, BENCH_DOOR, BENCH_ANA));
+    CHECK(test, staff() && bench_receipts(bench_day("2026-11-07"), (bench_hour_slot){VENUE_MONEY_LANE_DOOR, H_2300}, 20, 800));
+    CHECK(test, shift(1, "2026-11-07", (shift_window){22, 0, 240, BENCH_DOOR}, BENCH_ANA));
     CHECK(test, cover("2026-11-07", bench_money_to_change()));
     CHECK_EQ_U64(test, door()->hours[H_2300].declared, 1);
     CHECK_EQ_U64(test, door()->passes, 1);
 }
 
 static void t_more_than_300_eur_per_declared_staff_hour_fails_the_turnover(ctest_t *test) {
-    CHECK(test, staff() && bench_receipts(bench_day("2026-11-07"), VENUE_MONEY_LANE_BAR, H_2200, 40, 1000));
-    CHECK(test, shift(1, "2026-11-07", 22, 0, 60, BENCH_BAR, BENCH_BEN));
+    CHECK(test, staff() && bench_receipts(bench_day("2026-11-07"), (bench_hour_slot){VENUE_MONEY_LANE_BAR, H_2200}, 40, 1000));
+    CHECK(test, shift(1, "2026-11-07", (shift_window){22, 0, 60, BENCH_BAR}, BENCH_BEN));
     CHECK(test, cover("2026-11-07", bench_money_to_change()));
     CHECK_EQ_I64(test, bar()->turnover_per_staff_hour_cents, 40000);
     CHECK_EQ_U64(test, bar()->fail_hour[CONTRACTS_COVER_TURNOVER], H_2200);
@@ -115,8 +124,8 @@ static void t_more_than_300_eur_per_declared_staff_hour_fails_the_turnover(ctest
 }
 
 static void t_an_unmirrored_device_in_use_makes_its_register_incomplete(ctest_t *test) {
-    CHECK(test, staff() && bench_receipts(bench_day("2026-11-07"), VENUE_MONEY_LANE_BAR, H_2200, 10, 1000));
-    CHECK(test, shift(1, "2026-11-07", 22, 0, 120, BENCH_BAR, BENCH_BEN));
+    CHECK(test, staff() && bench_receipts(bench_day("2026-11-07"), (bench_hour_slot){VENUE_MONEY_LANE_BAR, H_2200}, 10, 1000));
+    CHECK(test, shift(1, "2026-11-07", (shift_window){22, 0, 120, BENCH_BAR}, BENCH_BEN));
     CHECK(test, bench_unmirrored_device(BOOKS_REGISTER_BAR, bench_day("2026-11-08")));
     CHECK(test, cover("2026-11-07", bench_money_to_change()));
     CHECK_EQ_U64(test, bar()->passes, 1);
@@ -129,7 +138,7 @@ static void t_an_unmirrored_device_in_use_makes_its_register_incomplete(ctest_t 
 }
 
 static void t_without_the_fiscal_slice_every_register_is_incomplete(ctest_t *test) {
-    CHECK(test, staff() && bench_receipts(bench_day("2026-11-07"), VENUE_MONEY_LANE_BAR, H_2200, 10, 1000));
+    CHECK(test, staff() && bench_receipts(bench_day("2026-11-07"), (bench_hour_slot){VENUE_MONEY_LANE_BAR, H_2200}, 10, 1000));
     CHECK(test, !cover("2026-11-07", NULL));
 }
 

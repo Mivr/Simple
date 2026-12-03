@@ -23,8 +23,8 @@ static bool history(void) {
     bool ready = bench_scene() && bench_put(&ben) && bench_role(BENCH_BAR, STAFF_ROLE_BAR);
     ready = ready && bench_put_verdict(&refused) == STAFF_CONTRACT_REASON_UNKNOWN;
     ready = ready && night_shift(1, "2026-11-06", BENCH_BEN) && night_shift(2, "2026-11-07", BENCH_BEN);
-    rows[0] = bench_row(bench_at("2026-11-06", 22, 0), NIGHT_MINUTES, BENCH_BEN, BENCH_BAR, 1);
-    rows[1] = bench_row(bench_at("2026-11-07", 22, 0), NIGHT_MINUTES, BENCH_BEN, BENCH_BAR, 1);
+    rows[0] = bench_row(bench_at("2026-11-06", 22, 0), NIGHT_MINUTES, BENCH_BEN, (bench_place){BENCH_BAR, 1});
+    rows[1] = bench_row(bench_at("2026-11-07", 22, 0), NIGHT_MINUTES, BENCH_BEN, (bench_place){BENCH_BAR, 1});
     ready = ready && bench_stage_and_approve(bench_month("2026-11"), rows, ROWS, bench_at("2026-10-28", 12, 0)) ==
                          BENCH_ACCEPTED;
     return ready && bench_stage_and_approve(bench_month("2026-11"), rows, 1, bench_at("2026-10-29", 12, 0)) ==
