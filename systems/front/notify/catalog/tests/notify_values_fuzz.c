@@ -59,7 +59,7 @@ static bool model_done(uint32_t length) {
     notify_done done;
     if (length < sizeof done) return false;
     memcpy(&done, buffer, sizeof done);
-    return done.id >= 1 && done.id <= 2048 && done.person >= 1 && done.note_bytes <= 160 && zeroes(done.reserved, sizeof done.reserved) &&
+    return done.notification >= 1 && done.notification <= 2048 && done.person >= 1 && done.note_bytes <= 160 && zeroes(done.reserved, sizeof done.reserved) &&
            length == sizeof done + done.note_bytes;
 }
 
@@ -67,12 +67,12 @@ static bool model_mark_done(uint32_t length) {
     notify_mark_done mark;
     if (length < sizeof mark) return false;
     memcpy(&mark, buffer, sizeof mark);
-    return call_ok(&mark.call) && mark.id >= 1 && mark.id <= 2048 && mark.note_bytes <= 160 && mark.reserved == 0 &&
+    return call_ok(&mark.call) && mark.notification >= 1 && mark.notification <= 2048 && mark.note_bytes <= 160 && mark.reserved == 0 &&
            length == sizeof mark + mark.note_bytes;
 }
 
 static bool answered_ranges_ok(const notify_answered *answered) {
-    return answered->id <= 2048 && answered->from_day >= 0 && answered->to_day >= 0 && answered->offset <= 2048 &&
+    return answered->notification <= 2048 && answered->from_day >= 0 && answered->to_day >= 0 && answered->offset <= 2048 &&
            answered->text_bytes <= 4096 && answered->outcome >= 1 && answered->outcome <= 5 && answered->reason <= 9 &&
            answered->show <= 3 && answered->note_given <= 1;
 }

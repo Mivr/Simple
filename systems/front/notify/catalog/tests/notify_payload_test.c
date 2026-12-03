@@ -31,8 +31,8 @@ static evcat_validity judge_rejected(uint16_t kind, uint8_t request, uint8_t rea
     return judge(&notify_rejected_entry, &rejected, sizeof rejected, sizeof rejected);
 }
 
-static evcat_validity judge_done(uint32_t id, uint32_t person, uint16_t note) {
-    notify_done done = {.id = id, .person = person, .note_bytes = note};
+static evcat_validity judge_done(uint32_t notification, uint32_t person, uint16_t note) {
+    notify_done done = {.notification = notification, .person = person, .note_bytes = note};
     return judge(&notify_done_entry, &done, sizeof done, sizeof done + note);
 }
 
@@ -99,10 +99,10 @@ static void t_rejected_kind_is_zero_or_a_known_kind_at_most(ctest_t *test) {
 }
 
 static void t_rejected_id_and_subject_take_any_value(ctest_t *test) {
-    notify_rejected rejected = {.id = UINT32_MAX, .request = 1, .reason = 1};
+    notify_rejected rejected = {.notification = UINT32_MAX, .request = 1, .reason = 1};
     memset(rejected.subject, 0xAB, sizeof rejected.subject);
     CHECK_EQ_I64(test, judge(&notify_rejected_entry, &rejected, sizeof rejected, sizeof rejected), EVCAT_VALID);
-    rejected.id = 0;
+    rejected.notification = 0;
     CHECK_EQ_I64(test, judge(&notify_rejected_entry, &rejected, sizeof rejected, sizeof rejected), EVCAT_VALID);
 }
 
@@ -117,7 +117,7 @@ static void t_done_id_person_and_note_ranges_at_their_edges(ctest_t *test) {
 }
 
 static void t_done_reserved_bytes_must_be_zero(ctest_t *test) {
-    notify_done done = {.id = 1, .person = 1};
+    notify_done done = {.notification = 1, .person = 1};
     CHECK_EQ_I64(test, judge(&notify_done_entry, &done, sizeof done, sizeof done), EVCAT_VALID);
     done.reserved[5] = 1;
     CHECK_EQ_I64(test, judge(&notify_done_entry, &done, sizeof done, sizeof done), EVCAT_NOT_ZERO);

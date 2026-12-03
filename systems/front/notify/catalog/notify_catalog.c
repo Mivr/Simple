@@ -23,7 +23,7 @@ static const ev_field notify_opened_fields[] = {
 };
 
 static const ev_field notify_rejected_fields[] = {
-    {.name = "id", .scalar = EV_U32, .offset = offsetof(notify_rejected, id), .count = 1},
+    {.name = "notification", .scalar = EV_U32, .offset = offsetof(notify_rejected, notification), .count = 1},
     {.name = "kind", .scalar = EV_U16, .offset = offsetof(notify_rejected, kind), .count = 1,
      .bounded = true, .low = 0, .high = NOTIFY_KIND_LAST},
     {.name = "request", .scalar = EV_U8, .offset = offsetof(notify_rejected, request), .count = 1,
@@ -34,7 +34,7 @@ static const ev_field notify_rejected_fields[] = {
 };
 
 static const ev_field notify_done_fields[] = {
-    {.name = "id", .scalar = EV_U32, .offset = offsetof(notify_done, id), .count = 1,
+    {.name = "notification", .scalar = EV_U32, .offset = offsetof(notify_done, notification), .count = 1,
      .bounded = true, .low = 1, .high = NOTIFY_CAP},
     {.name = "person", .scalar = EV_U32, .offset = offsetof(notify_done, person), .count = 1,
      .bounded = true, .low = 1, .high = UINT32_MAX},
@@ -58,7 +58,7 @@ static const ev_field notify_mark_done_fields[] = {
      .bounded = true, .low = 1, .high = CALL_SLOT_MAX},
     {.name = "call.args_bytes", .scalar = EV_U32, .offset = offsetof(notify_mark_done, call.args_bytes), .count = 1,
      .bounded = true, .low = 0, .high = CALL_ARGS_MAX},
-    {.name = "id", .scalar = EV_U32, .offset = offsetof(notify_mark_done, id), .count = 1,
+    {.name = "notification", .scalar = EV_U32, .offset = offsetof(notify_mark_done, notification), .count = 1,
      .bounded = true, .low = 1, .high = NOTIFY_CAP},
     {.name = "note_bytes", .scalar = EV_U16, .role = EV_TAIL_PART, .offset = offsetof(notify_mark_done, note_bytes), .count = 1,
      .bounded = true, .low = 0, .high = NOTIFY_NOTE_MAX},
@@ -80,7 +80,7 @@ static const ev_field notify_answered_fields[] = {
      .bounded = true, .low = 1, .high = CALL_SLOT_MAX},
     {.name = "call.args_bytes", .scalar = EV_U32, .offset = offsetof(notify_answered, call.args_bytes), .count = 1,
      .bounded = true, .low = 0, .high = CALL_ARGS_MAX},
-    {.name = "id", .scalar = EV_U32, .offset = offsetof(notify_answered, id), .count = 1,
+    {.name = "notification", .scalar = EV_U32, .offset = offsetof(notify_answered, notification), .count = 1,
      .bounded = true, .low = 0, .high = NOTIFY_CAP},
     {.name = "from_day", .scalar = EV_I32, .offset = offsetof(notify_answered, from_day), .count = 1,
      .bounded = true, .low = 0, .high = INT32_MAX},

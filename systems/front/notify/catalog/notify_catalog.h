@@ -97,7 +97,7 @@ typedef struct {
 } notify_opened;
 
 typedef struct {
-    uint32_t id;
+    uint32_t notification;
     uint16_t kind;
     uint8_t request;
     uint8_t reason;
@@ -105,7 +105,7 @@ typedef struct {
 } notify_rejected;
 
 typedef struct {
-    uint32_t id;
+    uint32_t notification;
     uint32_t person;
     uint16_t note_bytes;
     uint8_t reserved[NOTIFY_DONE_RESERVED_BYTES];
@@ -113,14 +113,14 @@ typedef struct {
 
 typedef struct {
     call_request call;
-    uint32_t id;
+    uint32_t notification;
     uint16_t note_bytes;
     uint16_t reserved;
 } notify_mark_done;
 
 typedef struct {
     call_request call;
-    uint32_t id;
+    uint32_t notification;
     int32_t from_day;
     int32_t to_day;
     uint16_t offset;
@@ -158,11 +158,11 @@ _Static_assert(offsetof(notify_done, person) == 4, "notify_done.person is at 4")
 _Static_assert(offsetof(notify_done, note_bytes) == 8, "notify_done.note_bytes is at 8");
 _Static_assert(offsetof(notify_done, reserved) == 10, "notify_done.reserved is at 10");
 _Static_assert(sizeof(notify_mark_done) == NOTIFY_MARK_DONE_BYTES, "notify.mark_done is 40 bytes");
-_Static_assert(offsetof(notify_mark_done, id) == 32, "notify_mark_done.id is at 32");
+_Static_assert(offsetof(notify_mark_done, notification) == 32, "notify_mark_done.notification is at 32");
 _Static_assert(offsetof(notify_mark_done, note_bytes) == 36, "notify_mark_done.note_bytes is at 36");
 _Static_assert(offsetof(notify_mark_done, reserved) == 38, "notify_mark_done.reserved is at 38");
 _Static_assert(sizeof(notify_answered) == NOTIFY_ANSWERED_BYTES, "notify.answered is 56 bytes");
-_Static_assert(offsetof(notify_answered, id) == 32, "notify_answered.id is at 32");
+_Static_assert(offsetof(notify_answered, notification) == 32, "notify_answered.notification is at 32");
 _Static_assert(offsetof(notify_answered, from_day) == 36, "notify_answered.from_day is at 36");
 _Static_assert(offsetof(notify_answered, to_day) == 40, "notify_answered.to_day is at 40");
 _Static_assert(offsetof(notify_answered, offset) == 44, "notify_answered.offset is at 44");

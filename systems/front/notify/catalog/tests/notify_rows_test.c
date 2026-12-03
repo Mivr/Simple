@@ -58,7 +58,7 @@ static void t_opened_rows_equal_the_struct(ctest_t *test) {
 
 static void t_rejected_rows_equal_the_struct(ctest_t *test) {
     const ev_field want[] = {
-        {.name = "id", .scalar = EV_U32, .offset = 0, .count = 1},
+        {.name = "notification", .scalar = EV_U32, .offset = 0, .count = 1},
         {.name = "kind", .scalar = EV_U16, .offset = 4, .count = 1, .bounded = true, .low = 0, .high = 0x1005},
         {.name = "request", .scalar = EV_U8, .offset = 6, .count = 1, .bounded = true, .low = 1, .high = 3},
         {.name = "reason", .scalar = EV_U8, .offset = 7, .count = 1, .bounded = true, .low = 1, .high = 9},
@@ -71,7 +71,7 @@ static void t_rejected_rows_equal_the_struct(ctest_t *test) {
 
 static void t_done_rows_equal_the_struct(ctest_t *test) {
     const ev_field want[] = {
-        {.name = "id", .scalar = EV_U32, .offset = 0, .count = 1, .bounded = true, .low = 1, .high = 2048},
+        {.name = "notification", .scalar = EV_U32, .offset = 0, .count = 1, .bounded = true, .low = 1, .high = 2048},
         {.name = "person", .scalar = EV_U32, .offset = 4, .count = 1, .bounded = true, .low = 1, .high = UINT32_MAX},
         {.name = "note_bytes", .scalar = EV_U16, .role = EV_TAIL_PART, .offset = 8, .count = 1, .bounded = true, .low = 0, .high = 160},
         {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = 10, .count = 6}};

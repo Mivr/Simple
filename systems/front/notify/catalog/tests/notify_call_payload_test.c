@@ -24,8 +24,8 @@ static evcat_validity judge(const ev_entry *entry, const void *fixed, uint32_t f
     return evcat_values(entry, payload, length);
 }
 
-static evcat_validity judge_mark(uint32_t id, uint16_t note) {
-    notify_mark_done mark = {.call = good_call(), .id = id, .note_bytes = note};
+static evcat_validity judge_mark(uint32_t notification, uint16_t note) {
+    notify_mark_done mark = {.call = good_call(), .notification = notification, .note_bytes = note};
     return judge(&notify_mark_done_entry, &mark, sizeof mark, sizeof mark + note);
 }
 
@@ -49,14 +49,14 @@ static void t_mark_done_note_is_at_most_160_bytes(ctest_t *test) {
 }
 
 static void t_mark_done_tail_must_match_the_note_length(ctest_t *test) {
-    notify_mark_done mark = {.call = good_call(), .id = 1, .note_bytes = 4};
+    notify_mark_done mark = {.call = good_call(), .notification = 1, .note_bytes = 4};
     CHECK_EQ_I64(test, judge(&notify_mark_done_entry, &mark, sizeof mark, sizeof mark + 3), EVCAT_TAIL_MISMATCH);
     CHECK_EQ_I64(test, judge(&notify_mark_done_entry, &mark, sizeof mark, sizeof mark + 5), EVCAT_TAIL_MISMATCH);
     CHECK_EQ_I64(test, judge(&notify_mark_done_entry, &mark, sizeof mark, sizeof mark - 1), EVCAT_SHORT);
 }
 
 static void t_the_call_prefix_is_range_checked_in_every_request(ctest_t *test) {
-    notify_mark_done mark = {.call = good_call(), .id = 1};
+    notify_mark_done mark = {.call = good_call(), .notification = 1};
     mark.call.ticket.tool = 160;
     CHECK_EQ_I64(test, judge(&notify_mark_done_entry, &mark, sizeof mark, sizeof mark), EVCAT_OUT_OF_RANGE);
     mark.call = good_call();
@@ -92,7 +92,7 @@ static void t_answered_text_is_at_most_4096_bytes(ctest_t *test) {
 }
 
 static void t_answered_filter_and_page_ranges(ctest_t *test) {
-    notify_answered answered = {.call = good_call(), .outcome = 1, .id = 2048, .from_day = INT32_MAX, .to_day = INT32_MAX, .offset = 2048};
+    notify_answered answered = {.call = good_call(), .outcome = 1, .notification = 2048, .from_day = INT32_MAX, .to_day = INT32_MAX, .offset = 2048};
     CHECK_EQ_I64(test, judge(&notify_answered_entry, &answered, sizeof answered, sizeof answered), EVCAT_VALID);
     answered.offset = 2049;
     CHECK_EQ_I64(test, judge(&notify_answered_entry, &answered, sizeof answered, sizeof answered), EVCAT_OUT_OF_RANGE);
@@ -103,7 +103,7 @@ static void t_answered_filter_and_page_ranges(ctest_t *test) {
     answered.to_day = -1;
     CHECK_EQ_I64(test, judge(&notify_answered_entry, &answered, sizeof answered, sizeof answered), EVCAT_OUT_OF_RANGE);
     answered.to_day = 0;
-    answered.id = 2049;
+    answered.notification = 2049;
     CHECK_EQ_I64(test, judge(&notify_answered_entry, &answered, sizeof answered, sizeof answered), EVCAT_OUT_OF_RANGE);
 }
 

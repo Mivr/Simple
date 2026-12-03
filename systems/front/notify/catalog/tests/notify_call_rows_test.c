@@ -51,28 +51,28 @@ static void check_entry(ctest_t *test, const ev_entry *entry, const char *name, 
 }
 
 static void t_mark_done_rows_equal_the_struct(ctest_t *test) {
-    const ev_field id = {.name = "id", .scalar = EV_U32, .offset = 32, .count = 1, .bounded = true, .low = 1, .high = 2048};
+    const ev_field notification = {.name = "notification", .scalar = EV_U32, .offset = 32, .count = 1, .bounded = true, .low = 1, .high = 2048};
     const ev_field note = {.name = "note_bytes", .scalar = EV_U16, .role = EV_TAIL_PART, .offset = 36, .count = 1,
                            .bounded = true, .low = 0, .high = 160};
     const ev_field reserved = {.name = "reserved", .scalar = EV_U16, .role = EV_RESERVED, .offset = 38, .count = 1};
     check_entry(test, &notify_mark_done_entry, "notify.mark_done", 40);
     CHECK_EQ_U64(test, notify_mark_done_entry.field_count, 12);
-    check_row(test, &notify_mark_done_entry, 9, &id);
+    check_row(test, &notify_mark_done_entry, 9, &notification);
     check_row(test, &notify_mark_done_entry, 10, &note);
     check_row(test, &notify_mark_done_entry, 11, &reserved);
     CHECK_EQ_U64(test, notify_mark_done_entry.tail_max_bytes, 160);
 }
 
 static void t_answered_filter_rows_equal_the_struct(ctest_t *test) {
-    const ev_field id = {.name = "id", .scalar = EV_U32, .offset = 32, .count = 1, .bounded = true, .low = 0, .high = 2048};
-    const ev_field from = {.name = "from_day", .scalar = EV_I32, .offset = 36, .count = 1, .bounded = true, .low = 0, .high = INT32_MAX};
-    const ev_field to = {.name = "to_day", .scalar = EV_I32, .offset = 40, .count = 1, .bounded = true, .low = 0, .high = INT32_MAX};
+    const ev_field notification = {.name = "notification", .scalar = EV_U32, .offset = 32, .count = 1, .bounded = true, .low = 0, .high = 2048};
+    const ev_field from_day = {.name = "from_day", .scalar = EV_I32, .offset = 36, .count = 1, .bounded = true, .low = 0, .high = INT32_MAX};
+    const ev_field to_day = {.name = "to_day", .scalar = EV_I32, .offset = 40, .count = 1, .bounded = true, .low = 0, .high = INT32_MAX};
     const ev_field offset = {.name = "offset", .scalar = EV_U16, .offset = 44, .count = 1, .bounded = true, .low = 0, .high = 2048};
     check_entry(test, &notify_answered_entry, "notify.answered", 56);
     CHECK_EQ_U64(test, notify_answered_entry.field_count, 19);
-    check_row(test, &notify_answered_entry, 9, &id);
-    check_row(test, &notify_answered_entry, 10, &from);
-    check_row(test, &notify_answered_entry, 11, &to);
+    check_row(test, &notify_answered_entry, 9, &notification);
+    check_row(test, &notify_answered_entry, 10, &from_day);
+    check_row(test, &notify_answered_entry, 11, &to_day);
     check_row(test, &notify_answered_entry, 12, &offset);
 }
 

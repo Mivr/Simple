@@ -37,10 +37,10 @@ in its step by `opened` or by `rejected`, which carries the pair (kind, subject)
 | rejected | `kind` | 0 (a refused mark-done) or 0x0601..0x1005 |
 | rejected | `request` | 1 mark-done, 2 put-note (old stored rejections only), 3 raise |
 | rejected | `reason` | 1..9: the old codes 1 to 8 (bad field, unknown, notes full, not done, no note, note order, note length, note done) and 9, list full |
-| rejected | `id`, `subject` | any value (`id` is 0 for a raise; `kind` and `subject` are 0 for a mark-done) |
-| done | `id` 1..2,048, `person` 1..4,294,967,295, `note_bytes` 0..160 | |
-| mark_done | `id` 1..2,048, `note_bytes` 0..160 | and the 32-byte `call_request` of host 11.1 |
-| answered | `id` 0..2,048, `from_day` and `to_day` 0..2,147,483,647 (the old defaults 0 and `INT32_MAX`), `offset` 0..2,048 | |
+| rejected | `notification`, `subject` | any value (`notification` is 0 for a raise; `kind` and `subject` are 0 for a mark-done) |
+| done | `notification` 1..2,048, `person` 1..4,294,967,295, `note_bytes` 0..160 | |
+| mark_done | `notification` 1..2,048, `note_bytes` 0..160 | and the 32-byte `call_request` of host 11.1 |
+| answered | `notification` 0..2,048, `from_day` and `to_day` 0..2,147,483,647 (the old defaults 0 and `INT32_MAX`), `offset` 0..2,048 | |
 | answered | `outcome` 1..5 (read, changed, unchanged, refused, bad arguments), `reason` 0..9 (0: the internal-failure text of a refused outcome), `show` 0..3 (none, open, done, all), `note_given` 0..1, `text_bytes` 0..4,096 | |
 | imported_call | any value (the converter's record, nothing consumes it) | |
 
