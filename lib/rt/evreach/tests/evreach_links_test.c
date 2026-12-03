@@ -52,6 +52,68 @@ static void t_fold_of_a_foreign_kind_without_route_into_the_system(ctest_t *test
                       (expect_report){EVWIRE_CROSS_WITHOUT_LINK, DEMO_KIOSK, NONE, 0, FOREIGN_COUNTS_REFUSED, 0});
 }
 
+static kit_module *desk_folding_its_forward(kit_app *kit) {
+    kit_module *desk = kit_module_named(kit, "desk.desk");
+    desk->folds[0][3] = (ev_fold){.kind = SLOT_FIRST, .least = sizeof(counts_add), .entry = &counts_add_entry,
+                                  .fold = fix_fold};
+    desk->selectors[0].fold_count = 4;
+    return desk;
+}
+
+static void t_a_fold_of_an_own_routed_out_foreign_kind_passes(ctest_t *test) {
+    kit_app *kit = kit_demo();
+    desk_folding_its_forward(kit);
+    passes(test, kit);
+}
+
+static void t_a_handler_of_an_own_routed_out_foreign_kind_is_still_finding_21(ctest_t *test) {
+    kit_app *kit = kit_demo();
+    kit_module *desk = desk_folding_its_forward(kit);
+    desk->handlers[3] = (ev_handler){.kind = SLOT_FIRST, .least = sizeof(counts_add), .entry = &counts_add_entry,
+                                     .handle = fix_handle, .emits = desk->emits[3], .emit_count = 0};
+    desk->module.handler_count = 4;
+    found_strict_only(test, kit, (expect_report){EVWIRE_CROSS_WITHOUT_LINK, DEMO_KIOSK, 0, 0, FOREIGN_COUNTS_ADD, 3});
+    desk->module.handler_count = 3;
+    passes(test, kit);
+}
+
+static void t_a_fold_of_a_foreign_kind_routed_neither_way_is_finding_21(ctest_t *test) {
+    kit_app *kit = kit_demo();
+    kit_module *desk = desk_folding_its_forward(kit);
+    desk->handlers[0].emit_count = 2;
+    drop_route(kit, 0);
+    found_strict_only(test, kit, (expect_report){EVWIRE_CROSS_WITHOUT_LINK, DEMO_KIOSK, 0, 0, FOREIGN_COUNTS_ADD, 6});
+}
+
+static void t_a_fold_routed_only_out_of_another_system_is_finding_21(ctest_t *test) {
+    kit_app *kit = kit_fleet();
+    kit_module *desk = desk_folding_its_forward(kit);
+    desk->handlers[0].emit_count = 2;
+    kit_system(kit, FLEET_DEPOT)->foreign = &kiosk_foreign_catalog;
+    kit->routes[0] = (ev_route){FLEET_DEPOT, FOREIGN_COUNTS_ADD, DEMO_TALLY, COUNTS_ADD, &counts_add_entry, false};
+    found_strict_only(test, kit, (expect_report){EVWIRE_CROSS_WITHOUT_LINK, DEMO_KIOSK, 0, 0, FOREIGN_COUNTS_ADD, 6});
+}
+
+static void t_a_fold_of_an_unlisted_foreign_kind_is_still_kind_unknown(ctest_t *test) {
+    kit_app *kit = kit_demo();
+    kit_module *counter = kit_module_named(kit, "counts.counter");
+    evwire_args args = {.application = &kit->application, .mode = EVWIRE_STRICT};
+    evwire_report report;
+    counter->folds[0][1] = (ev_fold){.kind = FOREIGN_COUNTS_ADD, .least = sizeof(counts_add),
+                                     .entry = &counts_add_entry, .fold = fix_fold};
+    counter->selectors[0].fold_count = 2;
+    CHECK_EQ_I64(test, evreach_check(&args, &report), EVWIRE_UNKNOWN_KIND);
+    CHECK_EQ_U64(test, report.system, DEMO_TALLY);
+    CHECK_EQ_U64(test, report.kind, FOREIGN_COUNTS_ADD);
+    CHECK_EQ_U64(test, report.other, 2);
+    desk_folding_its_forward(kit)->folds[0][3].kind = FOREIGN_COUNTS_REFUSED + 1;
+    counter->selectors[0].fold_count = 1;
+    CHECK_EQ_I64(test, evreach_check(&args, &report), EVWIRE_UNKNOWN_KIND);
+    CHECK_EQ_U64(test, report.system, DEMO_KIOSK);
+    CHECK_EQ_U64(test, report.kind, FOREIGN_COUNTS_REFUSED + 1);
+    CHECK_EQ_U64(test, report.other, 6);
+}
+
 static void t_emitted_kind_without_subscriber(ctest_t *test) {
     kit_app *kit = kit_demo();
     kit_module *desk = kit_module_named(kit, "desk.desk");
@@ -165,6 +227,15 @@ CTEST_SUITE("evreach_links",
              t_handler_of_a_foreign_kind_without_route_into_the_system},
             {"fold_of_a_foreign_kind_without_route_into_the_system",
              t_fold_of_a_foreign_kind_without_route_into_the_system},
+            {"a_fold_of_an_own_routed_out_foreign_kind_passes", t_a_fold_of_an_own_routed_out_foreign_kind_passes},
+            {"a_handler_of_an_own_routed_out_foreign_kind_is_still_finding_21",
+             t_a_handler_of_an_own_routed_out_foreign_kind_is_still_finding_21},
+            {"a_fold_of_a_foreign_kind_routed_neither_way_is_finding_21",
+             t_a_fold_of_a_foreign_kind_routed_neither_way_is_finding_21},
+            {"a_fold_routed_only_out_of_another_system_is_finding_21",
+             t_a_fold_routed_only_out_of_another_system_is_finding_21},
+            {"a_fold_of_an_unlisted_foreign_kind_is_still_kind_unknown",
+             t_a_fold_of_an_unlisted_foreign_kind_is_still_kind_unknown},
             {"emitted_kind_without_subscriber", t_emitted_kind_without_subscriber},
             {"outlet_is_a_subscriber", t_outlet_is_a_subscriber},
             {"route_from_the_system_is_a_subscriber", t_route_from_the_system_is_a_subscriber},

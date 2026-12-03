@@ -9,8 +9,11 @@ static bool is_foreign(uint16_t kind) {
 }
 
 static bool unlinked(const evreach_walk *walk, const evreach_row *row, uint16_t kind) {
+    bool routed_out;
     if (!is_foreign(kind)) return false;
-    if (row->form == EVREACH_EMIT) return !evreach_routed_from(walk->application, walk->place.system, kind);
+    routed_out = evreach_routed_from(walk->application, walk->place.system, kind);
+    if (row->form == EVREACH_EMIT) return !routed_out;
+    if (row->form == EVREACH_FOLD && routed_out) return false;
     return !evreach_routed_into(walk->application, walk->place.system, kind);
 }
 

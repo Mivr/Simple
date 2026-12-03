@@ -304,3 +304,67 @@ not implemented (a fold cannot see the handler's decision, AD1): say where such 
 envelope with a ticket out of range, a caller outside 1 to 3 or non-zero reserved bytes is dropped, since
 forwarding it would get the step refused, and Front then answers at its deadline: say whether that is wanted or
 Front should be told at once.
+
+## Notes from T549 (the socket driver), for the host designer
+
+Merged as built; `socket.h` identical to 4.2; compared with today's server over 31 cases at every split point
+(not committed): the only differences are the stated ones (413 for 400, 431 for 200). Two defects to decide:
+a client that half-closes while it waits for its answer, or a socket with unread bytes while an input is held,
+makes the listener's wait return at once, so the loop turns without sleeping for up to 110 seconds (correct
+answers, a busy processor): the fix needs a wait in `lib/io/posix_listen` that ignores a readable socket the
+driver will not read now (follow-up task, with its test on the simulated listener). And a part sent after `last`
+brings a second `http.closed` (UNKNOWN) for the same request, as 4.2's rule reads; decide whether a request gets
+at most one `http.closed` (then a late part is dropped and counted) and correct the rule. Choices written into
+the code: UNKNOWN only for a `last` part; close notices held while an input is held; a request that fails before
+a whole frame is closed silently, as today. The build farm did not start its fuzz run in 15 minutes; the run was
+done locally (200,000 inputs, 431 s, clean).
+
+## Notes from T556 (the endpoint table), for the host designer
+
+Merged as built on the one-selector design; the fold never reads the view. To decide and write into 3.4:
+- **A tool name can be taken by the wrong subsystem.** Whoever declares a tool name first owns it; the rightful
+  owner then gets `NAME_TAKEN` every time, and an action that names that tool sends calls to the wrong
+  subsystem. All subsystems are our own code and their tables are constants, so this is a mis-declaration, not an
+  attack; it must be impossible to ship: a start-up check of the root (or a wiring test of the application) that
+  the declared tables of all systems name every tool once, with a finding of its own.
+- A row whose address, kind or row number is out of range gets no verdict at all (the verdict's fields cannot hold
+  those values), so its declarer waits for its 60 seconds and declares again, for ever: say that this is the
+  wanted behaviour for a defect, or give such rows a verdict the fields can hold.
+- An endpoint can be replaced but never removed (an empty path is `MALFORMED`): say whether that is intended.
+- Choices: a row is retired by an empty key name and its strings are dropped; freed text bytes are zeroed;
+  `generation` and `ignored` saturate; `tool_count` includes retired slots; rule 5 compares the endpoint hash
+  including the order byte, so a row that changes only the order raises `generation` with no visible change;
+  when `own` and the plan's system number disagree the module uses `own` only.
+- A fully checked step costs about 2.5 ms because the state check digests the whole 552,120-byte state: that is
+  the cost of `check_states` on a large state, in tests only; say so where the budgets are.
+
+## Resumed after a stop (2026-12-03)
+
+The lead session and its four agents stopped at 02:25 on 2026-12-03 on the account's usage limit. Nothing merged
+was lost; the running tasks were recovered from their worktrees and restarted (T560b, T555, T552), T516c was
+reviewed and merged by the lead, and T525c started after it.
+
+## Notes from T516c (wiring checks for refusal handlers and own forwarded records)
+
+Merged as the row gives it: findings 13, 21 and 24 loosened exactly as stated; 15 tests added, none removed; the
+demo's plan sizes and bounds unchanged (both refusal bounds still 96). The question the brief asked, whether a
+refusal of a refusal's step can cascade without bound: not within a step, since kind 0 is never emitted (finding
+13), so it has no edge into it in the plan and cannot be on a cascade cycle; across steps, a module that answers a
+refusal by forwarding again could ping-pong between systems, exactly as any two modules forwarding to each other
+could; rule T3 (a conversation always completes) and T4 (a reply is answered once) are what forbid it, and the
+desk answers outcome 6 and forwards nothing.
+
+## A test near its time budget fails the whole-tree run under load
+
+`lib/mod/call`'s `every_number_system_and_base_unwraps_only_its_own_address` took 4.6 s under the sanitizers on a
+lightly loaded machine and timed out at 10 s in the whole-tree run after T516c (the failing result is cached, so
+a re-run does not help). Split into four tests of four unwrap numbers each, every one of the 84,480 checks kept
+(03e641f). Briefs keep asking for every test target under 5 s in the sanitizer build; a test case near that
+budget is a defect of the test, not a flake.
+
+## For the owner: stored clock ticks on an idle server (ruling AH3)
+
+The port design counts 15 tick bindings across the four systems, one stored `clock.tick` per binding per second:
+about 78 MB a day, some 28 GB a year, on a server that does nothing. It follows from "every event is stored" (G10)
+and is measured in phase 3. Option, not taken unless you choose it: a system asks for ticks only while it has a
+conversation or deadline open, which would make an idle server store nearly nothing.

@@ -1,0 +1,77 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "socket",
+    srcs = [
+        "src/socket_accept.c",
+        "src/socket_close.c",
+        "src/socket_port.c",
+        "src/socket_read.c",
+        "src/socket_send.c",
+        "src/socket_serve.c",
+        "src/socket_slots.c",
+    ],
+    headers = [
+        "socket.h",
+        "src/socket_internal.h",
+    ],
+    deps = [
+        "//lib/fmt/httproute:httproute",
+        "//lib/mod/http/catalog:catalog",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/base/ports:ports",
+        "//lib/drv/loop:loop",
+        "//lib/edge/access:access",
+        "//lib/io/posix_listen:posix_listen",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "socket_kit",
+    srcs = [
+        "tests/fixture_app.c",
+        "tests/fixture_host.c",
+        "tests/fixture_net.c",
+        "tests/fixture_requests.c",
+    ],
+    headers = ["tests/fixture.h"],
+    deps = [
+        "//lib/fmt/httproute:httproute",
+        "//lib/sim/simrng:simrng",
+    ],
+    exported_deps = [
+        ":socket",
+        "//lib/mod/http/catalog:catalog",
+        "//lib/rt/evhost:evhost",
+        "//lib/sim/simclock:simclock",
+        "//lib/sim/simfs:simfs",
+    ],
+)
+
+_DEPS = [
+    ":socket",
+    ":socket_kit",
+]
+
+c_test(name = "socket_serve_test", srcs = ["tests/socket_serve_test.c"], deps = _DEPS)
+
+c_test(name = "socket_cases_test", srcs = ["tests/socket_cases_test.c"], deps = _DEPS)
+
+c_test(name = "socket_read_test", srcs = ["tests/socket_read_test.c"], deps = _DEPS)
+
+c_test(name = "socket_push_test", srcs = ["tests/socket_push_test.c"], deps = _DEPS)
+
+c_test(name = "socket_send_test", srcs = ["tests/socket_send_test.c"], deps = _DEPS)
+
+c_test(name = "socket_again_test", srcs = ["tests/socket_again_test.c"], deps = _DEPS)
+
+c_test(name = "socket_tls_test", srcs = ["tests/socket_tls_test.c"], deps = _DEPS)
+
+c_test(name = "socket_memory_test", srcs = ["tests/socket_memory_test.c"], deps = _DEPS)
+
+c_test(name = "socket_init_test", srcs = ["tests/socket_init_test.c"], deps = _DEPS)
+
+c_fuzz(name = "socket_fuzz", srcs = ["tests/socket_fuzz.c"], deps = _DEPS)

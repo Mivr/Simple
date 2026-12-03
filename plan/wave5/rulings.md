@@ -752,3 +752,71 @@ when tally refuses the step of a forwarded request, the refusal comes back to th
 routed `rt.step_refused` and answers outcome 6 ("other"), so the asker is answered (ruling T3). For the port:
 every module that forwards a request to another system handles the routed refusal of that request and completes
 the conversation; the test is `a_refusal_routed_back_is_answered`.
+
+## AF. The fifteenth pass of the host design
+
+**AF1. The age of the sign-in keys is counted by ticks too.** Ruling U3 kept today's rule (keys older than 86,400
+seconds are not trusted) by comparing the wall clock with the store's fetch time. By AE2 that is a comparison of
+wall-clock stamps: a clock set back keeps old keys trusted. Ruled as the host designer proposes: the key store
+carries its age in seconds, set to 0 by the fetch and counted up by ticks; keys of an age of 86,400 or more, or of
+unknown age, are not trusted. Follow-up for the merged `lib/edge/tokencheck` and the key store (the designer
+numbers the task). A token's own `exp` and `nbf` are absolute times by their nature and are still compared with
+the wall clock; an unsynced clock refuses, as today.
+
+**AF2.** Confirmed: `call.unwrap` drops a malformed envelope and Front answers the client at its 100-second
+deadline. A malformed envelope inside the system is a defect of Front, not a client error.
+
+**AF3.** Accepted: T560b (the queue follows its own records and counts its deadlines in seconds left), T534g (the
+sign-in pace and limiter state), and the changed rows of T550, T553, T554, T557, T559 and T566; `declare.rows`
+sends a row again when no verdict comes in 60 seconds and the table answers it as accepted, unchanged.
+
+**AE6. A forwarding module remembers its request by folding the request record itself.** To match a refusal that
+is routed back with the request it belongs to, the desk folds its OWN emitted `counts.add`: that record's `seq` is
+the `origin_seq` the refusal will carry, and its payload names the request. No arithmetic on a neighbouring
+record's position. The runtime's strict wiring check refused a fold of a foreign kind that is not routed into the
+system (finding 21) and a module handler of `rt.step_refused` (finding 13); task T516c changes both conditions,
+and T525c follows it. For the port (runtime.md 4.8 item 12): every module that forwards a request to another
+system uses this pattern.
+
+## AG. Found by the implementer of T525c (the desk fix)
+
+**AG1. T525c's paths grow by the seven merged test files the ruled change breaks.** Ruling AE1 moves the desk's
+"taken" mark from the fold of its input `desk.ask` to the folds of its own records (`desk.waiting` marks
+`forwarded`, `desk.answer` marks `answered`; open is forwarded and not answered). Seven merged test files read the
+old field or opened a request through the ask's fold: `systems/demo_kiosk/desk/desk/tests/desk_conversation_test.c`,
+`desk_output_test.c`, `desk_stored_test.c`, `desk_test.c`, `desk_edges_test.c`,
+`systems/demo_kiosk/system/tests/kiosk_plan_test.c`, `apps/demo/exit/tests/demo_run_test.c` and
+`apps/demo/exit/tests/exit_crash.c` (part of `exit_kit`). They join T525c's paths. A changed expectation is accepted
+only where it follows from AE1 or from the larger book (`sent[256]`), and each is listed with old value, new value and
+the reason; a test that opened a request by folding an ask opens it the way a host does now (the ask's step, or
+the fold of the desk's own `desk.waiting`), so that it still proves what its name says. No test is deleted. A
+2,120-byte book is not a local in a test (stack limit 512 bytes): tests keep it in static storage. `exit_kit` may
+depend on `//systems/demo_kiosk/foreign` for the slot's kind. The row's sentences "its plan tests need no change"
+and "two renamed tests" were wrong; the designer corrects 4.6 and the row at the next pass.
+
+**AG2. `lib/io/posix_listen` may be edited by T567**, additively (`plis_wait_some`), as `lib/fmt/hmac` and
+`lib/fmt/pct` were by T538c: the existing functions and their tests stay unchanged. D28's exception list gains it.
+
+**AG3. Endpoint removal is deferred.** In this wave an endpoint row can be replaced, not removed; nothing today
+removes one.
+
+**AG4. A key store exactly 86,400 seconds old is not trusted.** Today trusts it for that one second; the new
+rule fails closed by one second, which no client can notice. Recorded as a difference in `decisions.md`.
+
+## AH. Revision 5 of the port design
+
+**AH1. Data times stay times.** A comparison of a tick's time with data (an event's time, the local day, a pull
+window) stays a wall-clock comparison, as AF1 keeps a token's `exp` and `nbf`. Only deadlines, holds, retries,
+periods, give-ups and ages are counts of seconds (AE2). A clock set wrong then shows wrong data, as today, and never
+stalls or ends a conversation.
+
+**AH2. A parse walk remembers its records as a range of its own `seq` numbers**, accepted: the range comes from the
+walk's own records (AE1, AE6), and a false match costs one repeated read of a read-only operation. A walk that
+writes may not use it.
+
+**AH3. Idle growth goes to the owner with the phase 3 numbers.** 15 tick bindings store about 78 MB a day on an
+idle server (G10, every event is stored). The port design keeps them; the lead lists the figure in `decisions.md`
+for the owner, measured in phase 3, with the option of fewer tick bindings (a system that needs ticks only while a
+conversation is open could ask for them then).
+
+**AH4.** The requests of `port.md` section 12 to the other designs go to the next runtime and host passes.
