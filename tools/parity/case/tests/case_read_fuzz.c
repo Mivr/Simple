@@ -7,12 +7,12 @@
 #include "tools/parity/case/case.h"
 #include "tools/parity/case/casecmp.h"
 
-enum { WHY_BYTES = 1024, LINE_BYTES = 5242880, SCRATCH_BYTES = 1048576, SEED_COUNT = 9, SIDES = 4 };
+enum { WHY_BYTES = 1024, LINE_BYTES = 5242880, SCRATCH_BYTES = 1048576, JOIN_BYTES = 1048576, SEED_COUNT = 9, SIDES = 4 };
 
 static const char *const seeds[SEED_COUNT] = {
     "# invented\ncase people-basic\nat 1767225600\ninitialize\ntools/list token:reader@example.com\n"
     "call token:a@example.com people.list {}\ncapture P_ID \"person \" \":\"\ncall - list_people {\"person\":$P_ID}\n"
-    "ticks 3\nanswer icash items.pull 200 bodies/items.json\nat +10\ncrash\ncall raw:garbage people.add {\"n\":\"$$ $5\"}",
+    "ticks 3\nanswer icash items.pull 200 bodies/items.json\nat +10\ncrash\ncall raw:garbage people.add {\"n\":\"$$ $5\"}\n",
     "case c\nat 1\ncall raw:\"a b\\\\\\\"\\n\\r\\t\\x00\\xFf\" x {}\ncall raw:\"\" x {}\n",
     "case c\nat 1\ninitialize\ncapture A \"\" x\ncapture B \"\\n\" \" \"\ncall - x {\"a\":$A,\"b\":$B}\n",
     "case c\nat 253402300799\nticks 1\n",
@@ -32,6 +32,7 @@ static char why_memory[WHY_BYTES];
 static char line_memory[LINE_BYTES];
 static char report_memory[LINE_BYTES];
 static char scratch_memory[SCRATCH_BYTES];
+static char join_memory[JOIN_BYTES];
 static bool seeded;
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
@@ -156,6 +157,21 @@ static void run_compare(core_str_t bytes) {
     require(counts.accepted <= accepted.count && !core_buf_overflow(&report));
 }
 
+static void run_after_a_seed(core_str_t bytes) {
+    core_str_t seed;
+    if (bytes.len < 1u) {
+        return;
+    }
+    seed = core_str_from_cstr(seeds[(unsigned char)bytes.ptr[0] % SEED_COUNT]);
+    if (seed.len + bytes.len - 1u > JOIN_BYTES) {
+        return;
+    }
+    memcpy(join_memory, seed.ptr, seed.len);
+    memcpy(join_memory + seed.len, bytes.ptr + 1, bytes.len - 1u);
+    run_case((core_str_t){join_memory, seed.len + bytes.len - 1u});
+    run_compare((core_str_t){join_memory, seed.len + bytes.len - 1u});
+}
+
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     core_str_t bytes = {(const char *)data, size};
     if (!seeded) {
@@ -168,5 +184,6 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     }
     run_case(bytes);
     run_compare(bytes);
+    run_after_a_seed(bytes);
     return 0;
 }
