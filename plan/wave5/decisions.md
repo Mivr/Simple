@@ -1322,3 +1322,14 @@ The lead's reading:
   through `money.answered_money` with the replaced forecast. Nothing emits `money.forecast_cleared` any more; only the
   converter writes it. **For the catalog owner:** reasons `BAD_NIGHT` 2 and `BAD_AMOUNT` 3 are named in `forecast.h`,
   not in `money_catalog.h` (the lock's 1..5 holds them).
+
+## Notes from T611c
+
+- T611c (d2ae003): `calendar_view`, 640 code lines, 107 tests; fuzz 493 s locally (the farm run queued). 21 guard
+  mutants: 17 killed by a directed test or the fuzz, 2 equivalent, 1 dead check removed, 1 surviving (the overflow
+  guard moved by one byte at exactly 32,767 bytes of prefix). Prints outcome 6 (BD1) as "on the nights X to X".
+- `BROKEN` and every answer a tool cannot give (wrong tool, `limit` outside 1..50, `FOUND` with unequal nights, a
+  range outside 1..62 nights, `text_bytes` unlike the tail, missing selector or scratch) print `the calendar is not
+  available`. An unknown admission time counts as the epoch (as `resv_seconds_of`). `find` filters by the old
+  `matches` rule, not `venue_calendar_events_between`'s span test, which misses nights at the end of 2199. Invalid
+  UTF-8 makes the whole reply the error text, except past the 32,767-byte prefix cap (an overflow, as the old tool).
