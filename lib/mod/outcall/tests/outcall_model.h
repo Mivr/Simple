@@ -28,15 +28,22 @@ typedef struct {
     uint32_t ids[OUTCALL_QUEUE_SLOTS];
     outcall_model_want wants[OUTCALL_MODEL_WANTS];
     uint32_t want_count;
-    uint32_t record_count;
-    outcall_model_record records[OUTCALL_MODEL_RECORDS];
     uint32_t broken;
-    uint32_t reserved;
+} outcall_model_book;
+
+typedef struct {
+    outcall_model_book book;
+    uint32_t record_count;
+    uint32_t refusing;
+    bool refused;
+    uint8_t reserved[7];
+    outcall_model_record records[OUTCALL_MODEL_RECORDS];
 } outcall_model;
 
 void outcall_model_reset(outcall_model *model);
 void outcall_model_fold(outcall_model *model, const ev_head *head, const unsigned char *payload);
 void outcall_model_step(outcall_model *model, const ev_head *input, const unsigned char *payload);
 bool outcall_model_settled(const outcall_model *model);
+bool outcall_model_answered(const outcall_model *model);
 
 #endif

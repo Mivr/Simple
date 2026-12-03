@@ -9,16 +9,17 @@
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
-enum { PRELUDE_MAX = 12, PRELUDE_BYTES = 16, OP_BYTES = 8, OPS_MAX = 64, SECOND = 1000000 };
+enum { PRELUDE_MAX = 12, PRELUDE_BYTES = 16, OP_BYTES = 8, OPS_MAX = 64, DRAIN_TICKS = 400, SECOND = 1000000 };
 
 typedef struct {
     int64_t clock;
     int64_t when;
     uint64_t starts;
     uint64_t last_go;
+    uint32_t refusing;
     uint16_t last_kind;
     bool last_stored;
-    uint8_t reserved[5];
+    uint8_t reserved[1];
     unsigned char last[OUTCALL_ANSWERED_BYTES];
 } fuzz_run;
 
@@ -41,7 +42,8 @@ static const int64_t time_picks[] = {INT64_MIN, INT64_MIN + 1, -1, 0, 1, INT64_M
 
 static int64_t pick_time(uint8_t selector, int64_t clock) {
     static const int64_t steps[] = {0, (int64_t)SECOND, 5 * (int64_t)SECOND, 15 * (int64_t)SECOND,
-                                    31 * (int64_t)SECOND, 3600 * (int64_t)SECOND, -10 * (int64_t)SECOND};
+                                    31 * (int64_t)SECOND, 3600 * (int64_t)SECOND, -10 * (int64_t)SECOND,
+                                    -3600 * (int64_t)SECOND, 86400 * (int64_t)SECOND, -86400 * (int64_t)SECOND};
     if (selector < 200u) return clock + steps[selector % (sizeof steps / sizeof steps[0])];
     return time_picks[selector % (sizeof time_picks / sizeof time_picks[0])];
 }
@@ -52,8 +54,20 @@ static uint32_t pick_u32(uint8_t selector, uint32_t raw) {
     return raw;
 }
 
+static void check_refused(void) {
+    const evtest *bench = &outcall_bench_kit()->bench;
+    ev_head head;
+    require(evtest_output_count(bench) == 1u);
+    require(evtest_output(bench, 0, &head, NULL));
+    require(head.kind == EV_KIND_STEP_REFUSED);
+}
+
 static void check_outputs(uint16_t input_kind, uint64_t input_seq) {
     const evtest *bench = &outcall_bench_kit()->bench;
+    if (model.refused) {
+        check_refused();
+        return;
+    }
     require(evtest_output_count(bench) + 1u == model.record_count);
     for (uint32_t index = 0; index < evtest_output_count(bench); index++) {
         const outcall_model_record *expected = &model.records[index + 1u];
@@ -68,16 +82,21 @@ static void check_outputs(uint16_t input_kind, uint64_t input_seq) {
 }
 
 static void check_state(void) {
-    require(memcmp(outcall_bench_calls(), &model.calls, sizeof model.calls) == 0);
-    require(model.broken == 0u);
+    require(memcmp(outcall_bench_calls(), &model.book.calls, sizeof model.book.calls) == 0);
+    require(model.book.broken == 0u);
 }
 
 static void step(uint16_t kind, const void *payload, uint32_t length, bool stored) {
     evtest_event event = {.kind = kind, .len = length, .payload = payload, .time_us = run.when, .stored = stored};
     ev_head head = {.len = length, .kind = kind, .seq = evtest_next_seq(&outcall_bench_kit()->bench),
                     .time_us = run.when};
-    require(outcall_bench_step(&event) == EVTEST_OK);
+    evtest_rc stepped;
+    model.refusing = run.refusing;
+    outcall_codec_refuse(run.refusing);
+    stepped = outcall_bench_step(&event);
+    outcall_codec_refuse(0);
     outcall_model_step(&model, &head, payload);
+    require(stepped == (model.refused ? EVTEST_REFUSED : EVTEST_OK));
     check_outputs(kind, head.seq);
     check_state();
 }
@@ -120,6 +139,19 @@ static void prelude_result(const uint8_t *record, int64_t time_us) {
     fold(OUTCALL_BENCH_RESULT, &result, sizeof result, time_us);
 }
 
+static void prelude_done(const uint8_t *record, int64_t time_us) {
+    const outcall_slot *slot = slot_pick(record[2], OUTCALL_PHASE_FLYING);
+    outcall_done done;
+    memset(&done, 0, sizeof done);
+    done.call = slot != NULL && record[4] % 4u != 0u ? slot->want.call : record[5];
+    done.service = slot != NULL && record[4] % 4u != 0u ? slot->want.service : record[6];
+    done.operation = slot != NULL && record[4] % 4u != 0u ? slot->want.operation : record[7];
+    done.attempts = slot != NULL && record[4] % 8u != 1u ? (slot->attempts > 8u ? 8u : slot->attempts) : record[3];
+    done.retry_after_s = pick_u32(record[3], record[5]);
+    done.outcome = record[6];
+    fold(OUTCALL_BENCH_DONE, &done, sizeof done, time_us);
+}
+
 static void prelude_want(const uint8_t *record, int64_t time_us) {
     outcall_want want = outcall_bench_want_of(record[2] % 6u, (uint16_t)(record[3] % 10u), pick_u32(record[4], record[5]),
                                               (uint8_t)pick_u32(record[6], record[7]));
@@ -131,18 +163,20 @@ static void prelude_record(const uint8_t *record) {
     int64_t time_us = pick_time(record[1], run.clock);
     clock_tick tick = {.missed = pick_u32(record[2], record[3]), .reserved = 0};
     ev_started started = {.starts = read_u64(record + 8)};
-    switch (record[0] % 5u) {
+    switch (record[0] % 6u) {
     case 0: prelude_want(record, time_us); break;
     case 1: prelude_go(record, time_us); break;
     case 2: prelude_result(record, time_us); break;
     case 3: fold(OUTCALL_BENCH_TICK, &tick, sizeof tick, time_us); break;
+    case 4: prelude_done(record, time_us); break;
     default: fold(EV_KIND_STARTED, &started, sizeof started, time_us); break;
     }
 }
 
 static const outcall_slot *slot_pick(uint8_t selector, uint8_t phase) {
-    for (uint32_t turn = 0; turn < model.calls.count; turn++) {
-        const outcall_slot *slot = &model.calls.slots[(selector + turn) % model.calls.count];
+    const outcall_calls *calls = &model.book.calls;
+    for (uint32_t turn = 0; turn < calls->count; turn++) {
+        const outcall_slot *slot = &calls->slots[(selector + turn) % calls->count];
         if (slot->phase == phase) return slot;
     }
     return NULL;
@@ -207,8 +241,13 @@ static void op_start(const uint8_t *code) {
     ev_head head = {.len = sizeof(ev_started), .kind = EV_KIND_STARTED,
                     .seq = evtest_next_seq(&outcall_bench_kit()->bench), .time_us = pick_time(code[1], run.clock)};
     ev_started started = {.starts = code[2] == 255u ? UINT64_MAX : ++run.starts};
-    require(outcall_bench_start(started.starts, head.time_us) == EVTEST_OK);
+    evtest_rc stepped;
+    model.refusing = run.refusing;
+    outcall_codec_refuse(run.refusing);
+    stepped = outcall_bench_start(started.starts, head.time_us);
+    outcall_codec_refuse(0);
     outcall_model_step(&model, &head, (const unsigned char *)&started);
+    require(stepped == (model.refused ? EVTEST_REFUSED : EVTEST_OK));
     check_outputs(EV_KIND_STARTED, head.seq);
     check_state();
 }
@@ -233,6 +272,10 @@ static void op_again(void) {
 }
 
 static void operate(const uint8_t *code) {
+    static const uint32_t refusals[] = {OUTCALL_REFUSE_GO, OUTCALL_REFUSE_DONE, OUTCALL_REFUSE_GO | OUTCALL_REFUSE_DONE};
+    uint32_t choice = (uint32_t)(code[0] / 9u) % 12u;
+    run.refusing = choice < 3u ? refusals[choice] : 0u;
+    if (code[0] % 9u == 0u || code[0] % 9u == 8u) run.refusing = 0;
     switch (code[0] % 9u) {
     case 0: op_want(code); break;
     case 1: case 2: op_tick(code); break;
@@ -242,6 +285,16 @@ static void operate(const uint8_t *code) {
     case 6: op_stored_go(code); break;
     case 7: op_again(); break;
     default: op_want(code); break;
+    }
+}
+
+static void drain(void) {
+    clock_tick tick = {.missed = OUTCALL_QUEUE_HOLD_MAX_S, .reserved = 0};
+    run.refusing = 0;
+    for (uint32_t turn = 0; turn < DRAIN_TICKS && model.book.calls.count > 0u; turn++) {
+        run.clock = run.clock < INT64_MAX - 3601 * (int64_t)SECOND ? run.clock + 3601 * (int64_t)SECOND : 0;
+        run.when = run.clock;
+        step(OUTCALL_BENCH_TICK, &tick, sizeof tick, false);
     }
 }
 
@@ -270,6 +323,8 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
         ops++;
     }
     require(outcall_model_settled(&model));
+    drain();
+    require(outcall_model_answered(&model));
     require(outcall_bench_book()->go_not_from_tick == 0u);
     return 0;
 }

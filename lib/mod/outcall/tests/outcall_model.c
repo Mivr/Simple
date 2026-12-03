@@ -16,6 +16,8 @@ typedef struct {
     ev_head input;
 } model_run;
 
+static outcall_model_book saved;
+
 static int64_t plus(int64_t base, int64_t span) {
     if (base > INT64_MAX - span) return INT64_MAX;
     return base + span;
@@ -29,37 +31,47 @@ static void bump(uint32_t *counter) {
     if (*counter != UINT32_MAX) *counter = *counter + 1u;
 }
 
-static uint32_t take_id(outcall_model *model) {
-    if (model->want_count >= OUTCALL_MODEL_WANTS) {
-        model->broken++;
+static uint32_t after(uint32_t left, uint8_t fresh, uint32_t missed) {
+    uint64_t passed = (uint64_t)missed + 1u;
+    if (fresh != 0u) return left;
+    return (uint64_t)left <= passed ? 0u : left - (uint32_t)passed;
+}
+
+static bool in_air(const outcall_slot *slot) {
+    return slot->phase == OUTCALL_PHASE_FLYING && slot->repeat == 0u;
+}
+
+static bool may_leave(const outcall_slot *slot) {
+    return slot->phase == OUTCALL_PHASE_QUEUED || (slot->phase == OUTCALL_PHASE_FLYING && slot->repeat != 0u);
+}
+
+static uint32_t take_id(outcall_model_book *book) {
+    if (book->want_count >= OUTCALL_MODEL_WANTS) {
+        book->broken++;
         return OUTCALL_MODEL_WANTS - 1u;
     }
-    memset(&model->wants[model->want_count], 0, sizeof model->wants[0]);
-    return model->want_count++;
+    memset(&book->wants[book->want_count], 0, sizeof book->wants[0]);
+    return book->want_count++;
 }
 
 static bool want_taken(const outcall_calls *calls, const outcall_want *want) {
     return want->service >= 1u && want->service <= OUTCALL_QUEUE_SERVICES && calls->count < OUTCALL_QUEUE_SLOTS;
 }
 
-static void drop(model_run *run, uint32_t index) {
-    outcall_model *model = run->model;
-    uint32_t count = slots_used(&model->calls);
-    outcall_model_want *want = &model->wants[model->ids[index]];
-    if (want->dones == 0u && run->live) model->broken++;
-    if (want->dones == 0u) want->dones = 1;
+static void remove_at(outcall_model_book *book, uint32_t index) {
+    uint32_t count = slots_used(&book->calls);
     for (uint32_t place = index; place + 1u < count; place++) {
-        model->calls.slots[place] = model->calls.slots[place + 1u];
-        model->ids[place] = model->ids[place + 1u];
+        book->calls.slots[place] = book->calls.slots[place + 1u];
+        book->ids[place] = book->ids[place + 1u];
     }
-    memset(&model->calls.slots[count - 1u], 0, sizeof model->calls.slots[0]);
-    model->ids[count - 1u] = 0;
-    model->calls.count = count - 1u;
+    memset(&book->calls.slots[count - 1u], 0, sizeof book->calls.slots[0]);
+    book->ids[count - 1u] = 0;
+    book->calls.count = count - 1u;
 }
 
 static bool flying_at(const outcall_calls *calls, uint64_t go_seq, uint32_t *index) {
     for (uint32_t place = 0; place < slots_used(calls); place++) {
-        if (calls->slots[place].phase == OUTCALL_PHASE_FLYING && calls->slots[place].go_seq == go_seq) {
+        if (in_air(&calls->slots[place]) && calls->slots[place].go_seq == go_seq) {
             *index = place;
             return true;
         }
@@ -75,113 +87,119 @@ static bool again(const outcall_slot *slot, const outcall_result *result) {
     return slot->attempts < allowed;
 }
 
-static void fold_want(model_run *run, const unsigned char *payload) {
-    outcall_model *model = run->model;
-    outcall_want want;
-    memcpy(&want, payload, sizeof want);
-    if (!want_taken(&model->calls, &want)) {
-        bump(&model->calls.refused);
-        return;
-    }
-    memset(&model->calls.slots[model->calls.count], 0, sizeof model->calls.slots[0]);
-    model->calls.slots[model->calls.count].want = want;
-    model->calls.slots[model->calls.count].phase = OUTCALL_PHASE_QUEUED;
-    model->ids[model->calls.count] = take_id(model);
-    model->calls.count++;
+static uint32_t capped(uint32_t seconds) {
+    return seconds > 3600u ? 3600u : seconds;
 }
 
-static int64_t lost_time(const outcall_go *sent, const ev_head *head) {
-    int64_t by_deadline = plus(sent->deadline_us, 15 * MODEL_SECOND);
-    int64_t by_go;
-    if (head->time_us == INT64_MIN) return by_deadline;
-    by_go = plus(head->time_us, 35 * MODEL_SECOND);
-    return by_go < by_deadline ? by_go : by_deadline;
+static uint32_t effective_ms(uint32_t asked) {
+    if (asked == 0u) return 10000u;
+    return asked > 15000u ? 15000u : asked;
+}
+
+static uint32_t lost_for(uint32_t budget_ms) {
+    uint32_t used = effective_ms(budget_ms);
+    uint32_t total = 5u + used / 1000u + (used % 1000u != 0u ? 1u : 0u) + 15u;
+    return total > 35u ? 35u : total;
+}
+
+static void fold_want(model_run *run, const unsigned char *payload) {
+    outcall_model_book *book = &run->model->book;
+    outcall_want want;
+    memcpy(&want, payload, sizeof want);
+    if (!want_taken(&book->calls, &want)) {
+        bump(&book->calls.refused);
+        return;
+    }
+    memset(&book->calls.slots[book->calls.count], 0, sizeof book->calls.slots[0]);
+    book->calls.slots[book->calls.count].want = want;
+    book->calls.slots[book->calls.count].phase = OUTCALL_PHASE_QUEUED;
+    book->ids[book->calls.count] = take_id(book);
+    book->calls.count++;
 }
 
 static void fold_go(model_run *run, const ev_head *head, const unsigned char *payload) {
-    outcall_calls *calls = &run->model->calls;
+    outcall_calls *calls = &run->model->book.calls;
     outcall_go sent;
     memcpy(&sent, payload, sizeof sent);
     for (uint32_t place = 0; place < slots_used(calls); place++) {
         outcall_slot *slot = &calls->slots[place];
-        if (slot->phase != OUTCALL_PHASE_QUEUED || slot->want.service != sent.service) continue;
-        if (slot->want.call != sent.call) continue;
+        if (!may_leave(slot) || slot->want.service != sent.service || slot->want.call != sent.call) continue;
         slot->phase = OUTCALL_PHASE_FLYING;
         slot->go_seq = head->seq;
         if (slot->attempts != UINT8_MAX) slot->attempts++;
-        slot->lost_at_us = lost_time(&sent, head);
-        slot->anchored = head->time_us == INT64_MIN ? 0u : 1u;
+        slot->lost_left_s = lost_for(sent.budget_ms);
+        slot->hold_s = 0;
+        slot->repeat = 0;
+        slot->fresh = 1;
         return;
     }
     bump(&calls->strays);
 }
 
 static void fold_result(model_run *run, const unsigned char *payload) {
-    outcall_calls *calls = &run->model->calls;
+    outcall_calls *calls = &run->model->book.calls;
     outcall_result result;
     uint32_t index = 0;
-    uint32_t held;
     memcpy(&result, payload, sizeof result);
     if (!flying_at(calls, result.go_seq, &index)) {
         bump(&calls->strays);
         return;
     }
-    held = result.retry_after_s > 3600u ? 3600u : result.retry_after_s;
-    if (held > 0u && calls->slots[index].want.service - 1u < OUTCALL_QUEUE_SERVICES) {
-        outcall_service *pace = &calls->services[calls->slots[index].want.service - 1u];
-        if (held > pace->backoff_pending_s) pace->backoff_pending_s = held;
-    }
-    if (!again(&calls->slots[index], &result)) {
-        drop(run, index);
-        return;
-    }
-    calls->slots[index].phase = OUTCALL_PHASE_QUEUED;
-    calls->slots[index].go_seq = 0;
-    calls->slots[index].lost_at_us = 0;
-    calls->slots[index].anchored = 0;
+    if (!again(&calls->slots[index], &result)) return;
+    calls->slots[index].repeat = 1;
+    calls->slots[index].hold_s = capped(result.retry_after_s);
+    calls->slots[index].fresh = 1;
 }
 
-static void pace(outcall_service *service, int64_t now) {
-    if (service->backoff_pending_s != 0u) {
-        uint32_t held = service->backoff_pending_s > 3600u ? 3600u : service->backoff_pending_s;
-        int64_t until = plus(now, (int64_t)held * MODEL_SECOND);
-        if (service->backing == 0u || until > service->backoff_until_us) service->backoff_until_us = until;
-        service->backing = 1;
-        service->backoff_pending_s = 0;
-        return;
-    }
-    if (service->backing != 0u && now >= service->backoff_until_us) {
-        service->backing = 0;
-        service->backoff_until_us = 0;
-    }
+static bool closes(const outcall_slot *slot, const outcall_done *done) {
+    uint8_t shown = slot->attempts > 8u ? 8u : slot->attempts;
+    if (slot->phase != OUTCALL_PHASE_FLYING || done->attempts == 0u || shown != done->attempts) return false;
+    return slot->want.call == done->call && slot->want.service == done->service &&
+           slot->want.operation == done->operation;
 }
 
-static void fold_tick(model_run *run, const ev_head *head) {
-    outcall_calls *calls = &run->model->calls;
-    int64_t now = head->time_us;
+static void hold_service(outcall_calls *calls, const outcall_done *done) {
+    outcall_service *hold;
+    if (done->service < 1u || done->service > OUTCALL_QUEUE_SERVICES) return;
+    hold = &calls->services[done->service - 1u];
+    if (capped(done->retry_after_s) <= hold->hold_left_s) return;
+    hold->hold_left_s = capped(done->retry_after_s);
+    hold->fresh = 1;
+}
+
+static void fold_done(model_run *run, const unsigned char *payload) {
+    outcall_model_book *book = &run->model->book;
+    outcall_done done;
     uint32_t place = 0;
-    if (now == INT64_MIN) return;
-    while (place < slots_used(calls)) {
-        outcall_slot *slot = &calls->slots[place];
-        if (slot->phase == OUTCALL_PHASE_FLYING && now >= slot->lost_at_us) drop(run, place);
-        else place++;
+    memcpy(&done, payload, sizeof done);
+    while (place < slots_used(&book->calls) && !closes(&book->calls.slots[place], &done)) place++;
+    if (place < slots_used(&book->calls)) {
+        outcall_model_want *want = &book->wants[book->ids[place]];
+        if (want->dones != 0u) book->broken++;
+        want->dones++;
+        if (done.outcome == OUTCALL_OUTCOME_UNKNOWN || done.outcome == OUTCALL_OUTCOME_LOST) want->unsure = 1;
+        remove_at(book, place);
+    } else if (run->live && done.attempts != 0u) {
+        book->broken++;
     }
-    for (place = 0; place < slots_used(calls); place++) {
-        outcall_slot *slot = &calls->slots[place];
-        if (slot->phase != OUTCALL_PHASE_FLYING || slot->anchored != 0u) continue;
-        if (plus(now, 35 * MODEL_SECOND) < slot->lost_at_us) slot->lost_at_us = plus(now, 35 * MODEL_SECOND);
-        slot->anchored = 1;
-    }
-    for (place = 0; place < OUTCALL_QUEUE_SERVICES; place++) pace(&calls->services[place], now);
+    hold_service(&book->calls, &done);
 }
 
-static void fold_started(model_run *run, const unsigned char *payload) {
-    outcall_calls *calls = &run->model->calls;
-    uint32_t place = 0;
-    memcpy(&calls->starts, payload, sizeof calls->starts);
-    while (place < slots_used(calls)) {
-        if (calls->slots[place].phase == OUTCALL_PHASE_FLYING) drop(run, place);
-        else place++;
+static void fold_tick(model_run *run, const unsigned char *payload) {
+    outcall_calls *calls = &run->model->book.calls;
+    clock_tick tick;
+    memcpy(&tick, payload, sizeof tick);
+    for (uint32_t place = 0; place < slots_used(calls); place++) {
+        outcall_slot *slot = &calls->slots[place];
+        if (slot->phase != OUTCALL_PHASE_FLYING) continue;
+        if (slot->repeat != 0u) slot->hold_s = after(slot->hold_s, slot->fresh, tick.missed);
+        else slot->lost_left_s = after(slot->lost_left_s, slot->fresh, tick.missed);
+        slot->fresh = 0;
+    }
+    for (uint32_t place = 0; place < OUTCALL_QUEUE_SERVICES; place++) {
+        outcall_service *hold = &calls->services[place];
+        hold->hold_left_s = after(hold->hold_left_s, hold->fresh, tick.missed);
+        hold->fresh = 0;
     }
 }
 
@@ -189,8 +207,9 @@ static void fold_any(model_run *run, const ev_head *head, const unsigned char *p
     if (head->kind == OUTCALL_BENCH_WANT) fold_want(run, payload);
     else if (head->kind == OUTCALL_BENCH_GO) fold_go(run, head, payload);
     else if (head->kind == OUTCALL_BENCH_RESULT) fold_result(run, payload);
-    else if (head->kind == OUTCALL_BENCH_TICK) fold_tick(run, head);
-    else if (head->kind == EV_KIND_STARTED) fold_started(run, payload);
+    else if (head->kind == OUTCALL_BENCH_DONE) fold_done(run, payload);
+    else if (head->kind == OUTCALL_BENCH_TICK) fold_tick(run, payload);
+    else if (head->kind == EV_KIND_STARTED) memcpy(&run->model->book.calls.starts, payload, sizeof(uint64_t));
 }
 
 void outcall_model_reset(outcall_model *model) {
@@ -206,7 +225,7 @@ static void *emit(model_run *run, uint16_t kind, uint32_t len, uint64_t cause) {
     outcall_model *model = run->model;
     outcall_model_record *record;
     if (model->record_count >= OUTCALL_MODEL_RECORDS || len > OUTCALL_MODEL_RECORD_BYTES) {
-        model->broken++;
+        model->book.broken++;
         return NULL;
     }
     record = &model->records[model->record_count];
@@ -220,13 +239,9 @@ static void *emit(model_run *run, uint16_t kind, uint32_t len, uint64_t cause) {
     return record->payload;
 }
 
-static void emit_done(model_run *run, uint32_t index, const outcall_done *done, uint64_t cause) {
-    outcall_model_want *want = &run->model->wants[run->model->ids[index]];
+static void emit_done(model_run *run, const outcall_done *done, uint64_t cause) {
     void *place = emit(run, OUTCALL_BENCH_DONE, sizeof *done, cause);
     if (place != NULL) memcpy(place, done, sizeof *done);
-    if (want->dones != 0u) run->model->broken++;
-    want->dones++;
-    if (done->outcome == OUTCALL_OUTCOME_UNKNOWN || done->outcome == OUTCALL_OUTCOME_LOST) want->unsure = 1;
 }
 
 static outcall_done done_for(const outcall_slot *slot, uint8_t outcome) {
@@ -243,94 +258,97 @@ static outcall_done done_for(const outcall_slot *slot, uint8_t outcome) {
 static void on_want(model_run *run, const unsigned char *payload, uint64_t cause) {
     outcall_want want;
     outcall_done done;
-    void *place;
     uint32_t number;
     memcpy(&want, payload, sizeof want);
-    if (want_taken(&run->model->calls, &want)) return;
+    if (want_taken(&run->model->book.calls, &want)) return;
     memset(&done, 0, sizeof done);
     done.call = want.call;
     done.service = want.service;
     done.operation = want.operation;
     done.outcome = OUTCALL_OUTCOME_LIMITED;
-    place = emit(run, OUTCALL_BENCH_DONE, sizeof done, cause);
-    if (place != NULL) memcpy(place, &done, sizeof done);
-    number = take_id(run->model);
-    run->model->wants[number].dones = 1;
+    emit_done(run, &done, cause);
+    number = take_id(&run->model->book);
+    run->model->book.wants[number].dones = 1;
 }
 
 static void on_result(model_run *run, const unsigned char *payload, uint64_t cause) {
-    const outcall_calls *calls = &run->model->calls;
+    const outcall_calls *calls = &run->model->book.calls;
     outcall_result result;
     outcall_done done;
     uint32_t index = 0;
     memcpy(&result, payload, sizeof result);
     if (!flying_at(calls, result.go_seq, &index) || again(&calls->slots[index], &result)) return;
     done = done_for(&calls->slots[index], result.outcome > 10u ? (uint8_t)OUTCALL_OUTCOME_UNKNOWN : result.outcome);
-    done.retry_after_s = result.retry_after_s > 3600u ? 3600u : result.retry_after_s;
+    done.retry_after_s = capped(result.retry_after_s);
     done.commands = result.commands;
     done.http_status = result.http_status > 599u ? 0u : result.http_status;
     memcpy(done.done_arg, result.done_arg, sizeof done.done_arg);
-    emit_done(run, index, &done, cause);
+    emit_done(run, &done, cause);
 }
 
-static bool may_send(const outcall_calls *calls, uint16_t service, int64_t now, uint32_t *index) {
-    const outcall_service *pacing = &calls->services[service - 1u];
+static bool slot_waits(const outcall_slot *slot, uint32_t missed) {
+    return slot->repeat != 0u && after(slot->hold_s, slot->fresh, missed) != 0u;
+}
+
+static bool pick(const outcall_calls *calls, uint16_t service, uint32_t missed, uint32_t *index) {
+    const outcall_service *hold = &calls->services[service - 1u];
     bool found = false;
-    if (pacing->backoff_pending_s != 0u || (pacing->backing != 0u && now < pacing->backoff_until_us)) return false;
+    if (after(hold->hold_left_s, hold->fresh, missed) != 0u) return false;
     for (uint32_t place = slots_used(calls); place > 0u; place--) {
         const outcall_slot *slot = &calls->slots[place - 1u];
         if (slot->want.service != service) continue;
-        if (slot->phase == OUTCALL_PHASE_FLYING) return false;
-        if (slot->phase == OUTCALL_PHASE_QUEUED) {
+        if (in_air(slot)) return false;
+        if (may_leave(slot)) {
             *index = place - 1u;
             found = true;
         }
     }
-    return found;
+    return found && !slot_waits(&calls->slots[*index], missed);
 }
 
 static void send(model_run *run, uint32_t index, int64_t now, uint64_t cause) {
-    const outcall_slot *slot = &run->model->calls.slots[index];
+    outcall_model_book *book = &run->model->book;
+    const outcall_slot *slot = &book->calls.slots[index];
     outcall_go sent;
     void *place = emit(run, OUTCALL_BENCH_GO, sizeof sent, cause);
     memset(&sent, 0, sizeof sent);
-    sent.starts = run->model->calls.starts;
+    sent.starts = book->calls.starts;
     sent.call = slot->want.call;
     sent.service = slot->want.service;
     sent.operation = slot->want.operation;
-    sent.budget_ms = slot->want.budget_ms == 0u ? 10000u : slot->want.budget_ms > 15000u ? 15000u : slot->want.budget_ms;
+    sent.budget_ms = effective_ms(slot->want.budget_ms);
     sent.attempt = slot->attempts >= 8u ? 8u : (uint8_t)(slot->attempts + 1u);
-    sent.start_by_us = now + 5 * MODEL_SECOND;
-    sent.deadline_us = sent.start_by_us + (int64_t)sent.budget_ms * 1000;
+    sent.start_by_us = plus(now, 5 * MODEL_SECOND);
+    sent.deadline_us = plus(sent.start_by_us, (int64_t)sent.budget_ms * 1000);
     memcpy(sent.arg, slot->want.arg, sizeof sent.arg);
     if (place != NULL) memcpy(place, &sent, sizeof sent);
-    if (run->model->wants[run->model->ids[index]].unsure != 0u) run->model->broken++;
-    run->model->wants[run->model->ids[index]].gos++;
+    if (book->wants[book->ids[index]].unsure != 0u) book->broken++;
+    book->wants[book->ids[index]].gos++;
 }
 
-static void on_tick(model_run *run, const ev_head *head) {
-    const outcall_calls *calls = &run->model->calls;
-    int64_t now = head->time_us;
-    if (now == INT64_MIN) return;
+static void on_tick(model_run *run, const ev_head *head, const unsigned char *payload) {
+    const outcall_calls *calls = &run->model->book.calls;
+    clock_tick tick;
+    memcpy(&tick, payload, sizeof tick);
     for (uint32_t place = 0; place < slots_used(calls); place++) {
         const outcall_slot *slot = &calls->slots[place];
-        if (slot->phase != OUTCALL_PHASE_FLYING || now < slot->lost_at_us) continue;
+        if (!in_air(slot) || after(slot->lost_left_s, slot->fresh, tick.missed) != 0u) continue;
         outcall_done done = done_for(slot, OUTCALL_OUTCOME_LOST);
-        emit_done(run, place, &done, head->seq);
+        emit_done(run, &done, head->seq);
     }
-    if (now > INT64_MAX - 20 * MODEL_SECOND) return;
+    if (head->time_us == INT64_MIN) return;
     for (uint16_t service = 1; service <= OUTCALL_QUEUE_SERVICES; service++) {
         uint32_t index = 0;
-        if (may_send(calls, service, now, &index)) send(run, index, now, head->seq);
+        if (pick(calls, service, tick.missed, &index)) send(run, index, head->time_us, head->seq);
     }
 }
 
 static void on_started(model_run *run, uint64_t cause) {
-    const outcall_calls *calls = &run->model->calls;
+    const outcall_calls *calls = &run->model->book.calls;
     for (uint32_t place = 0; place < slots_used(calls); place++) {
-        if (calls->slots[place].phase != OUTCALL_PHASE_FLYING) continue;
+        if (!in_air(&calls->slots[place])) continue;
         outcall_done done = done_for(&calls->slots[place], OUTCALL_OUTCOME_UNKNOWN);
-        emit_done(run, place, &done, cause);
+        emit_done(run, &done, cause);
     }
 }
 
@@ -370,32 +388,56 @@ static void codec_answered(model_run *run, const ev_head *head, const unsigned c
 static void handle(model_run *run, const ev_head *head, const unsigned char *payload) {
     if (head->kind == OUTCALL_BENCH_WANT) on_want(run, payload, head->seq);
     else if (head->kind == OUTCALL_BENCH_RESULT) on_result(run, payload, head->seq);
-    else if (head->kind == OUTCALL_BENCH_TICK) on_tick(run, head);
+    else if (head->kind == OUTCALL_BENCH_TICK) on_tick(run, head, payload);
     else if (head->kind == EV_KIND_STARTED) on_started(run, head->seq);
     else if (head->kind == OUTCALL_BENCH_GO) codec_go(run, head, payload);
     else if (head->kind == OUTCALL_BENCH_ANSWERED) codec_answered(run, head, payload);
 }
 
+static bool refused_kind(const outcall_model *model, uint16_t kind) {
+    if (kind == OUTCALL_BENCH_GO) return (model->refusing & OUTCALL_REFUSE_GO) != 0u;
+    return kind == OUTCALL_BENCH_DONE && (model->refusing & OUTCALL_REFUSE_DONE) != 0u;
+}
+
+static void refuse(outcall_model *model, const ev_head *input) {
+    model_run run = {.model = model, .live = false, .input = *input};
+    model->book = saved;
+    model->refused = true;
+    model->record_count = 1;
+    fold_any(&run, input, model->records[0].payload);
+}
+
 void outcall_model_step(outcall_model *model, const ev_head *input, const unsigned char *payload) {
     model_run run = {.model = model, .live = true, .input = *input};
+    saved = model->book;
+    model->refused = false;
     model->record_count = 1;
     memset(&model->records[0], 0, sizeof model->records[0]);
     model->records[0].head = *input;
-    memcpy(model->records[0].payload, payload, input->len < OUTCALL_MODEL_RECORD_BYTES ? input->len : 0u);
+    memcpy(model->records[0].payload, payload, input->len <= OUTCALL_MODEL_RECORD_BYTES ? input->len : 0u);
     for (uint32_t index = 0; index < model->record_count; index++) {
         outcall_model_record record = model->records[index];
+        if (refused_kind(model, record.head.kind)) {
+            refuse(model, input);
+            return;
+        }
         handle(&run, &record.head, record.payload);
         fold_any(&run, &record.head, record.payload);
     }
 }
 
 bool outcall_model_settled(const outcall_model *model) {
-    uint32_t count = slots_used(&model->calls);
-    if (model->broken != 0u) return false;
-    for (uint32_t number = 0; number < model->want_count; number++) {
+    const outcall_model_book *book = &model->book;
+    uint32_t count = slots_used(&book->calls);
+    if (book->broken != 0u) return false;
+    for (uint32_t number = 0; number < book->want_count; number++) {
         bool present = false;
-        for (uint32_t place = 0; place < count; place++) present = present || model->ids[place] == number;
-        if (present ? model->wants[number].dones != 0u : model->wants[number].dones != 1u) return false;
+        for (uint32_t place = 0; place < count; place++) present = present || book->ids[place] == number;
+        if (present ? book->wants[number].dones != 0u : book->wants[number].dones != 1u) return false;
     }
     return true;
+}
+
+bool outcall_model_answered(const outcall_model *model) {
+    return model->book.calls.count == 0u && outcall_model_settled(model);
 }

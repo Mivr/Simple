@@ -30,6 +30,7 @@ void outcall_on_started(const ev_view *view, const ev_head *head, const ev_start
 void outcall_calls_on_want(outcall_calls *state, const ev_head *head, const outcall_want *event);
 void outcall_calls_on_go(outcall_calls *state, const ev_head *head, const outcall_go *event);
 void outcall_calls_on_result(outcall_calls *state, const ev_head *head, const outcall_result *event);
+void outcall_calls_on_done(outcall_calls *state, const ev_head *head, const outcall_done *event);
 void outcall_calls_on_tick(outcall_calls *state, const ev_head *head, const clock_tick *event);
 void outcall_calls_on_started(outcall_calls *state, const ev_head *head, const ev_started *event);
 

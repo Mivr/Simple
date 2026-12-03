@@ -143,11 +143,19 @@ static void t_a_stored_done_alone_closes_nothing(ctest_t *test) {
     uint64_t go_seq = open_and_send(test, 9);
     outcall_done stored = done_of(9, OUTCALL_OUTCOME_OK, 200);
     outcall_result result = outcall_bench_result_of(go_seq, OUTCALL_OUTCOME_OK, 1, 200);
+    stored.attempts = 0;
     keep_state();
     CHECK_EQ_I64(test, outcall_bench_fold(OUTCALL_BENCH_DONE, &stored, sizeof stored, outcall_bench_t0), EVTEST_OK);
     CHECK(test, state_kept());
+    stored.attempts = 2;
+    CHECK_EQ_I64(test, outcall_bench_fold(OUTCALL_BENCH_DONE, &stored, sizeof stored, outcall_bench_t0), EVTEST_OK);
+    CHECK(test, state_kept());
+    stored.attempts = 1;
+    CHECK_EQ_I64(test, outcall_bench_fold(OUTCALL_BENCH_DONE, &stored, sizeof stored, outcall_bench_t0), EVTEST_OK);
+    CHECK_EQ_U64(test, outcall_bench_calls()->count, 0);
     CHECK_EQ_I64(test, outcall_bench_result(&result, outcall_bench_t0 + second), EVTEST_OK);
-    CHECK_EQ_U64(test, outcall_bench_count(OUTCALL_BENCH_DONE), 1);
+    CHECK_EQ_U64(test, outcall_bench_count(OUTCALL_BENCH_DONE), 0);
+    CHECK_EQ_U64(test, outcall_bench_calls()->strays, 1);
 }
 
 static void t_a_bad_answer_reaches_the_asker_with_status_and_length_only(ctest_t *test) {

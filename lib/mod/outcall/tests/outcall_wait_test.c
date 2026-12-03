@@ -24,6 +24,12 @@ static void check_only_done(ctest_t *test, uint32_t call, uint8_t outcome) {
     CHECK_EQ_U64(test, outcall_bench_done_at(0).attempts, 1);
 }
 
+static void tick_many(ctest_t *test, int64_t from_s, int64_t to_s) {
+    for (int64_t elapsed = from_s; elapsed <= to_s; elapsed++) {
+        CHECK_EQ_I64(test, outcall_bench_tick(outcall_bench_t0 + elapsed * second, 0), EVTEST_OK);
+    }
+}
+
 static void t_a_wait_open_at_a_restart_is_settled(ctest_t *test) {
     open_started(test);
     CHECK(test, outcall_bench_send(1, 1, outcall_bench_t0) != 0u);
@@ -83,14 +89,13 @@ static void t_a_restart_with_nothing_in_flight_emits_nothing(ctest_t *test) {
 static void t_a_wait_with_no_answer_ends_at_its_deadline(ctest_t *test) {
     open_started(test);
     CHECK(test, outcall_bench_send(4, 1, outcall_bench_t0) != 0u);
-    CHECK_EQ_I64(test, outcall_bench_calls()->slots[0].lost_at_us, outcall_bench_t0 + 30 * second);
-    for (int64_t elapsed = 1; elapsed < 30; elapsed++) {
+    CHECK_EQ_U64(test, outcall_bench_calls()->slots[0].lost_left_s, 30);
+    for (int64_t elapsed = 1; elapsed <= 30; elapsed++) {
         CHECK_EQ_I64(test, outcall_bench_tick(outcall_bench_t0 + elapsed * second, 0), EVTEST_OK);
         CHECK(test, nothing_out());
     }
-    CHECK_EQ_I64(test, outcall_bench_tick(outcall_bench_t0 + 30 * second - 1, 0), EVTEST_OK);
-    CHECK(test, nothing_out());
-    CHECK_EQ_I64(test, outcall_bench_tick(outcall_bench_t0 + 30 * second, 0), EVTEST_OK);
+    CHECK_EQ_U64(test, outcall_bench_calls()->slots[0].lost_left_s, 1);
+    CHECK_EQ_I64(test, outcall_bench_tick(outcall_bench_t0 + 31 * second, 0), EVTEST_OK);
     check_only_done(test, 4, OUTCALL_OUTCOME_LOST);
     CHECK_EQ_U64(test, outcall_bench_calls()->count, 0);
     CHECK_EQ_U64(test, outcall_bench_faults(), 0);
@@ -101,18 +106,20 @@ static void t_a_wait_on_the_longest_budget_ends_35_ticks_after_the_go(ctest_t *t
     open_started(test);
     CHECK_EQ_I64(test, outcall_bench_step_want(&want, outcall_bench_t0), EVTEST_OK);
     CHECK_EQ_I64(test, outcall_bench_tick(outcall_bench_t0, 0), EVTEST_OK);
-    for (int64_t elapsed = 1; elapsed < 35; elapsed++) {
+    for (int64_t elapsed = 1; elapsed <= 35; elapsed++) {
         CHECK_EQ_I64(test, outcall_bench_tick(outcall_bench_t0 + elapsed * second, 0), EVTEST_OK);
         CHECK(test, nothing_out());
     }
-    CHECK_EQ_I64(test, outcall_bench_tick(outcall_bench_t0 + 35 * second, 0), EVTEST_OK);
+    CHECK_EQ_I64(test, outcall_bench_tick(outcall_bench_t0 + 36 * second, 0), EVTEST_OK);
     check_only_done(test, 5, OUTCALL_OUTCOME_LOST);
 }
 
 static void t_a_stall_of_an_hour_ends_the_wait_at_the_first_tick_after_it(ctest_t *test) {
     open_started(test);
     CHECK(test, outcall_bench_send(6, 1, outcall_bench_t0) != 0u);
-    CHECK_EQ_I64(test, outcall_bench_tick(outcall_bench_t0 + 3600 * second, 3599), EVTEST_OK);
+    CHECK_EQ_I64(test, outcall_bench_tick(outcall_bench_t0 + second, 0), EVTEST_OK);
+    CHECK(test, nothing_out());
+    CHECK_EQ_I64(test, outcall_bench_tick(outcall_bench_t0 + 3601 * second, 3599), EVTEST_OK);
     check_only_done(test, 6, OUTCALL_OUTCOME_LOST);
     CHECK_EQ_U64(test, outcall_bench_faults(), 0);
 }
@@ -133,7 +140,11 @@ static void t_a_tick_whose_time_went_back_does_not_end_the_wait(ctest_t *test) {
     CHECK(test, nothing_out());
     CHECK_EQ_I64(test, outcall_bench_tick(INT64_MIN, 0), EVTEST_OK);
     CHECK(test, nothing_out());
-    CHECK_EQ_I64(test, outcall_bench_tick(outcall_bench_t0 + 30 * second, 0), EVTEST_OK);
+    for (int64_t tick = 3; tick <= 30; tick++) {
+        CHECK_EQ_I64(test, outcall_bench_tick(outcall_bench_t0 + 30 * second - tick * second, 0), EVTEST_OK);
+        CHECK(test, nothing_out());
+    }
+    CHECK_EQ_I64(test, outcall_bench_tick(outcall_bench_t0 - 7200 * second, 0), EVTEST_OK);
     check_only_done(test, 8, OUTCALL_OUTCOME_LOST);
 }
 
@@ -154,7 +165,9 @@ static void t_an_answer_after_the_wait_ended_changes_nothing(ctest_t *test) {
     uint64_t go_seq;
     open_started(test);
     go_seq = outcall_bench_send(9, 1, outcall_bench_t0);
-    CHECK_EQ_I64(test, outcall_bench_tick(outcall_bench_t0 + 30 * second, 0), EVTEST_OK);
+    tick_many(test, 1, 30);
+    CHECK_EQ_U64(test, outcall_bench_dones(9), 0);
+    CHECK_EQ_I64(test, outcall_bench_tick(outcall_bench_t0 + 31 * second, 0), EVTEST_OK);
     check_only_done(test, 9, OUTCALL_OUTCOME_LOST);
     answer_late(test, go_seq, 0, 1);
     answer_late(test, go_seq, 1, 0);
@@ -173,12 +186,6 @@ static void t_an_answer_after_a_restart_changes_nothing(ctest_t *test) {
     answer_late(test, go_seq, 3, 0);
     CHECK_EQ_U64(test, outcall_bench_dones(10), 1);
     CHECK_EQ_U64(test, outcall_bench_faults(), 0);
-}
-
-static void tick_many(ctest_t *test, int64_t from_s, int64_t to_s) {
-    for (int64_t elapsed = from_s; elapsed <= to_s; elapsed++) {
-        CHECK_EQ_I64(test, outcall_bench_tick(outcall_bench_t0 + elapsed * second, 0), EVTEST_OK);
-    }
 }
 
 static void t_a_call_ended_unknown_is_never_sent_again(ctest_t *test) {
@@ -207,6 +214,8 @@ static void t_a_call_ended_lost_is_never_sent_again(ctest_t *test) {
     CHECK_EQ_I64(test, outcall_bench_tick(outcall_bench_t0, 0), EVTEST_OK);
     go_seq = outcall_bench_go_seq(12);
     tick_many(test, 1, 30);
+    CHECK_EQ_U64(test, outcall_bench_dones(12), 0);
+    tick_many(test, 31, 31);
     CHECK_EQ_U64(test, outcall_bench_dones(12), 1);
     answer_late(test, go_seq, 7, 0);
     tick_many(test, 42, 80);
