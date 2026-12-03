@@ -62,6 +62,7 @@ static void emit_note(ev_out *out) {
     signin_keys_wanted fixed;
     unsigned char *bytes = ev_reserve(out, FX_NOTE, (uint32_t)sizeof fixed);
     memset(&fixed, 0, sizeof fixed);
+    fixed.reason = SIGNIN_UNKNOWN_KEY;
     if (bytes == NULL) return;
     memcpy(bytes, &fixed, sizeof fixed);
     ev_commit(out);

@@ -20,7 +20,7 @@ static void t_a_drop_binding_counts_and_drops(ctest_t *test) {
     CHECK_EQ_U64(test, fx_memory.wiring.bindings[4].driver, ROOT_SLOT_DROP);
     CHECK_EQ_U64(test, fx_front.book.answers, 3);
     CHECK_EQ_U64(test, fx_memory.dropped, 3);
-    CHECK_EQ_U64(test, fx_front.book.others, fx_front.book.starts + fx_front.book.answers);
+    CHECK_EQ_U64(test, fx_said_count("answered"), 3);
 }
 
 static void t_a_drop_binding_is_idle_without_deliveries(ctest_t *test) {
