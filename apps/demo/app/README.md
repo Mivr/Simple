@@ -68,7 +68,7 @@ system number 2 and Front system number 3. Its 11 routes are the four kiosk-tall
 | `demo_served_host` | the template `evhost_config`: plan tables, memory, the scratch union, group 2,097,152, window 73,728, block 4,096, 8 steps a group |
 
 The group is 2 MiB, not 7.3's 1 MiB: `evhost` needs every `step_bytes` within the group, and Front's is 2,097,152 (ruling AU2).
-Front declares no `io.blob_stored` input (ruling AU1), so no binding sends it to Front.
+Front declares `io.blob_stored` as an input (ruling AV1): the blob driver pushes it to Front, and `outcall.queue` folds it, so no binding is needed.
 
 | Test | Checks |
 |---|---|
