@@ -1,0 +1,122 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "money_bank",
+    srcs = glob(["src/*.c"]),
+    headers = ["money_bank.h"] + glob(["src/*.h"]),
+    deps = [
+        "//lib/fmt/eutime:eutime",
+        "//lib/rt/evcontract:evcontract",
+        "//lib/view/argcode:argcode",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/rt/evdecl:evdecl",
+        "//systems/money/bank/catalog:catalog",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "model",
+    srcs = [
+        "tests/money_bank_fuzz_event.c",
+        "tests/money_bank_model_check.c",
+        "tests/money_bank_model_preset.c",
+        "tests/money_bank_model_request.c",
+        "tests/money_bank_model_sale.c",
+    ],
+    headers = ["tests/money_bank_fuzz_event.h", "tests/money_bank_model.h"],
+    deps = ["//lib/fmt/eutime:eutime"],
+    exported_deps = [":bench"],
+)
+
+c_library(
+    name = "bench",
+    srcs = ["tests/money_bank_bench.c", "tests/money_bank_invent.c"],
+    headers = ["tests/money_bank_bench.h", "tests/money_bank_invent.h"],
+    deps = ["//lib/fmt/eutime:eutime"],
+    exported_deps = [
+        ":money_bank",
+        "//lib/rt/evtest:evtest",
+        "//systems/money/bank/catalog:catalog",
+    ],
+)
+
+c_test(
+    name = "money_bank_module_test",
+    srcs = ["tests/money_bank_module_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "money_bank_entry_test",
+    srcs = ["tests/money_bank_entry_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "money_bank_refused_test",
+    srcs = ["tests/money_bank_refused_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "money_bank_sale_fold_test",
+    srcs = ["tests/money_bank_sale_fold_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "money_bank_sale_select_test",
+    srcs = ["tests/money_bank_sale_select_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "money_bank_capacity_test",
+    srcs = ["tests/money_bank_capacity_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "money_bank_property_test",
+    srcs = ["tests/money_bank_property_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "money_bank_window_test",
+    srcs = ["tests/money_bank_window_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "money_bank_request_fold_test",
+    srcs = ["tests/money_bank_request_fold_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "money_bank_request_select_test",
+    srcs = ["tests/money_bank_request_select_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "money_bank_request_capacity_test",
+    srcs = ["tests/money_bank_request_capacity_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "money_bank_range_test",
+    srcs = ["tests/money_bank_range_test.c"],
+    deps = [":bench"],
+)
+
+c_fuzz(
+    name = "money_bank_fuzz",
+    srcs = ["tests/money_bank_fuzz.c"],
+    deps = [":model"],
+)
