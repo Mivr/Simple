@@ -12,9 +12,9 @@ of the merged catalog `lib/mod/outcall/catalog`.
 | module name | `outcall.queue`; descriptor `outcall_module` |
 | handles | `outcall.want`, `outcall.result`, `clock.tick` (all through slots), `rt.started` |
 | emits | `outcall.done` (at most 1 per want or result, 16 per tick or start), `outcall.go` (at most 8 per tick) |
-| folds | `outcall.want`, `outcall.go`, `outcall.result`, `outcall.done`, `clock.tick`, `rt.started` into `outcall.calls` |
-| slots | 0 `outcall.want`, 1 `outcall.go`, 2 `outcall.result`, 3 `outcall.done`, 4 `clock.tick` |
-| state | `outcall_state`: one `outcall_calls` of 1,624 bytes (`outcall.h`, the block of `host.md` 3.8) |
+| folds | `outcall.want`, `outcall.go`, `outcall.result`, `outcall.done`, `clock.tick`, `rt.started` into `outcall.calls`; `io.blob_stored` into `outcall.blobs` |
+| slots | 0 `outcall.want`, 1 `outcall.go`, 2 `outcall.result`, 3 `outcall.done`, 4 `clock.tick`, 5 `io.blob_stored` (fold only) |
+| state | `outcall_state` of 1,656 bytes: `outcall_calls` of 1,624 bytes (`outcall.h`, the block of `host.md` 3.8) and `outcall_blobs` of 32 bytes |
 | scratch | none |
 
 The module is pure: no writable data, no I/O, no call into another module, no allocation, no recursion.
@@ -45,6 +45,17 @@ down, the fold of `rt.started` takes `starts`. Handlers run on the state before 
 "In flight" without more is in flight with `repeat` 0. The fold of `outcall.done` closes the oldest call in flight
 with the done's `call`, `service`, `operation` and `attempts` (a `LIMITED` done has `attempts` 0 and closes nothing).
 `outcall.go` is emitted only in `clock.tick` steps: a want is sent at the first tick of known time after it.
+
+## The blobs the system stored (ruling AV1)
+
+When the HTTPS driver stores an answer as a blob (over 65,400 bytes, or when the request asks), the blob driver pushes
+`io.blob_stored` (source 1) to the system that asked, and a system without that input stops its host. So every system
+that binds `outcall.request` to the HTTPS driver declares `io.blob_stored` as an input, and this module subscribes to it:
+the fold into the selector `outcall.blobs` (`outcall_blobs`) counts by outcome (0 stored to 4 expired, index
+`by_outcome`) the records with source 1 and `system` equal to the `system` the instance was started with (its own
+system number, set in the instance's `initial` state; 0 counts nothing). Another system, another source and an outcome
+above 4 change nothing; each count stops at `UINT32_MAX`. The fold emits nothing and touches nothing of `outcall.calls`:
+the answer itself is complete in `outcall.answered`. The state of `outcall.calls` and its layout are as before.
 
 ## What a refused step leaves
 
@@ -151,5 +162,6 @@ its ranges (status above 599 becomes 0, an outcome above 10 becomes `UNKNOWN`, b
 | `tests/outcall_stored_test.c` | ruling T1: extreme stored records before the delivery |
 | `tests/outcall_range_test.c` | every range of every record at its edge and one past |
 | `tests/outcall_refused_test.c` | refused result, tick and start steps (ruling AE1, `runtime.md` 4.8 item 11) |
+| `tests/outcall_blobs_test.c` | the blob counts: by outcome, other system or source, saturation, extreme stored values (ruling AV1) |
 | `tests/outcall_count_test.c` | deadlines in seconds: wall clock set back and forward, a long stall, `fresh` (ruling AE2) |
-| `tests/outcall_fuzz.c` | stored records of every kind with extreme values, then wants, ticks with stamps that jump both ways, answers, results, restarts and repeated replies, some steps refused, against the model; then ticks until every want has its one done |
+| `tests/outcall_fuzz.c` | stored records of every kind (blob answers included) with extreme values, blob counts preset at the limit, then wants, ticks with stamps that jump both ways, answers, results, restarts and repeated replies, some steps refused, against the model; then ticks until every want has its one done |

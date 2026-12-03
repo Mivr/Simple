@@ -10,6 +10,8 @@ enum { OUTCALL_QUEUE_SLOTS = 16, OUTCALL_QUEUE_SERVICES = 8 };
 
 enum { OUTCALL_PHASE_QUEUED = 1, OUTCALL_PHASE_FLYING = 2 };
 
+enum { OUTCALL_BLOB_OUTCOMES = 5, OUTCALL_BLOB_SOURCE_DRIVER = 1 };
+
 enum {
     OUTCALL_QUEUE_START_BY_S = 5,
     OUTCALL_QUEUE_LOST_AFTER_S = 15,
@@ -49,12 +51,22 @@ typedef struct {
 } outcall_calls;
 
 typedef struct {
+    uint16_t system;
+    uint8_t reserved[6];
+    uint32_t by_outcome[OUTCALL_BLOB_OUTCOMES];
+    uint32_t reserved_tail;
+} outcall_blobs;
+
+typedef struct {
     outcall_calls calls;
+    outcall_blobs blobs;
 } outcall_state;
 
 _Static_assert(sizeof(outcall_slot) == 96, "a queue slot is 96 bytes");
 _Static_assert(sizeof(outcall_service) == 8, "a service's hold is 8 bytes");
 _Static_assert(sizeof(outcall_calls) == 1624, "the queue state is 1,624 bytes");
+_Static_assert(sizeof(outcall_blobs) == 32, "the blob counts are 32 bytes");
+_Static_assert(sizeof(outcall_state) == 1656, "the queue's state is 1,656 bytes");
 
 extern const ev_module outcall_module;
 

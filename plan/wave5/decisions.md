@@ -738,3 +738,22 @@ tool systems is checked by the application's wiring test (T564), not the root.
   missed seconds). Found and ruled: AW1 (HTTPS line through the root, T550c), AW2 (template memory for replay, T564b),
   AW3 (the `clubd:` prefix), AW4 (replay speed, measured at the checkpoint), AW5 (item 9's capture and Basic cases in
   phase 4). A blob-bound answer that passes the echo check needs T560c (AV1).
+
+## Notes from T560c
+
+- T560c (11bac8b): `outcall.queue` folds `io.blob_stored` (a fold-only slot) into a new selector `outcall.blobs`
+  (32 bytes; `outcall_state` 1,656; `outcall.calls` unchanged). A fold cannot see its own system number, so
+  `outcall_blobs.system` is set through `initial`: **every system that runs `outcall.queue` gives its initial its own
+  system number** (a Front without it counts nothing and does not crash): the club's Front (T605e) and Outside. The
+  demo Front declares `io.blob_stored` (seven inputs); `DEMO_SERVED_PLAN_REFS` 114 to 115. The signin fetch bench lists
+  `io_blob_stored_entry` (lead's fix, counted growth). Fuzz 460 s; dropping the system or the source filter fails two
+  directed tests and the fuzz. hostsim's `j1_front.c` still lacks the input (no blob in J1).
+
+## Notes from T603b
+
+- T603b (731958d): `people_ask`. The internal-failure text is `the list of people is not available` (the old tool's
+  failure text before any argument check, for all four tools). Arguments that are not an object go to the broken
+  path (host 4.9, 5.1) where the old tool answered `arguments must be an object`; Front never sends one, and the
+  sweep's non-object cases check it at parity (T608a). Old cases with no arguments now send `{}`. Broken answers are
+  not counted (that needs state). A `call.asked` with an out-of-range fixed part is dropped (AQ1). Not ported here:
+  `a_command_that_cannot_be_logged_is_a_tool_error` (the handler and host, accepted difference 1).

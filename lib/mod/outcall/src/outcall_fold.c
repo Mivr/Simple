@@ -105,3 +105,10 @@ void outcall_calls_on_started(outcall_calls *state, const ev_head *head, const e
     (void)head;
     state->starts = event->starts;
 }
+
+void outcall_blobs_on_stored(outcall_blobs *state, const ev_head *head, const io_blob_stored *event) {
+    (void)head;
+    if (state->system == 0u || event->system != state->system) return;
+    if (event->source != OUTCALL_BLOB_SOURCE_DRIVER || event->outcome >= OUTCALL_BLOB_OUTCOMES) return;
+    count_up(&state->by_outcome[event->outcome]);
+}

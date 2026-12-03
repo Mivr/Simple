@@ -48,7 +48,6 @@ c_library(
         "//lib/mod/clock/catalog:catalog",
         "//lib/mod/http/catalog:catalog",
         "//lib/mod/io/catalog:catalog",
-        "//lib/mod/outcall:outcall",
         "//lib/mod/outcall/catalog:catalog",
         "//lib/mod/signin:signin",
         "//lib/mod/signin/fetch:fetch",
@@ -56,6 +55,7 @@ c_library(
     exported_deps = [
         ":hostsim",
         "//lib/mod/endpoints/catalog:catalog",
+        "//lib/mod/outcall:outcall",
         "//lib/mod/signin/catalog:catalog",
     ],
 )
