@@ -291,3 +291,12 @@ uint8_t bench_walk_call(uint16_t operation, const void *arg, core_str_t body, vo
     if (done != NULL) memcpy(done, result.done_arg, sizeof result.done_arg);
     return result.outcome;
 }
+
+bool bench_is(uint32_t index, uint16_t kind, const void *fixed, uint32_t fixed_bytes, core_str_t tail) {
+    const taken *item = index < taken_count ? &taken_list[index] : NULL;
+    const unsigned char *bytes;
+    if (item == NULL || item->kind != kind || item->length != fixed_bytes + tail.len) return false;
+    bytes = bench_log + item->offset;
+    if (memcmp(bytes, fixed, fixed_bytes) != 0) return false;
+    return tail.len == 0 || memcmp(bytes + fixed_bytes, tail.ptr, tail.len) == 0;
+}

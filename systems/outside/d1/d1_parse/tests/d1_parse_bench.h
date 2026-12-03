@@ -85,6 +85,7 @@ uint32_t bench_total(void);
 uint32_t bench_step_outputs(void);
 const unsigned char *bench_record(uint16_t kind, uint32_t nth, uint32_t *length, uint64_t *seq);
 bool bench_result(outcall_result *result);
+bool bench_is(uint32_t index, uint16_t kind, const void *fixed, uint32_t fixed_bytes, core_str_t tail);
 uint8_t bench_call(uint16_t operation, const void *arg, uint16_t status, core_str_t body);
 uint8_t bench_call_done(uint16_t operation, const void *arg, core_str_t body, void *done);
 uint8_t bench_walk_call(uint16_t operation, const void *arg, core_str_t body, void *done);

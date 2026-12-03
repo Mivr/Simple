@@ -147,7 +147,7 @@ fx_row fx_event_row(const char *id_json) {
     row.value[FX_COL_ENDS] = "\"2027-01-17T01:30:00+00:00\"";
     row.value[FX_COL_BRAND] = fx_quoted(fx_brand_one);
     row.value[FX_COL_STATUS] = "\"published\"";
-    row.value[FX_COL_NAME] = "\"Северна вечер\"";
+    row.value[FX_COL_NAME] = "\"Северна вечер / North Evening\"";
     row.value[FX_COL_SERIES] = "null";
     row.value[FX_COL_EXTRA] = "null";
     row.value[FX_COL_SOLD_OUT] = "0";

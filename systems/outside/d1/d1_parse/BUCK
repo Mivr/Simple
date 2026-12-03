@@ -41,3 +41,9 @@ c_test(
     srcs = ["tests/d1_parse_outcome_test.c"],
     deps = [":bench"],
 )
+
+c_test(
+    name = "d1_parse_events_test",
+    srcs = ["tests/d1_parse_events_test.c"],
+    deps = [":bench"],
+)
