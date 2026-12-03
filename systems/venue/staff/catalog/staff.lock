@@ -1,0 +1,164 @@
+lock 1 venue.staff 4
+0 staff.shifts_put_position 4ae9a9f824a5e415c6fdce48b7793baa1f93a572eedab92a6fe0af740d7e50c9
+range field call.ticket.tool 0 159
+range field call.ticket.caller 1 3
+range field call.address.system 1 16
+range field call.address.slot 1 5
+range field call.args_bytes 0 65472
+1 staff.shifts_put_defaults 1298d33ad9edbe0108d280dda9e1157b770f5d76cac8617188bb48e6a53d0331
+range field call.ticket.tool 0 159
+range field call.ticket.caller 1 3
+range field call.address.system 1 16
+range field call.address.slot 1 5
+range field call.args_bytes 0 65472
+range field line_count 0 12
+2 staff.shifts_assign b6b894f3555cfdf2c6505c0b4d75207dc8166e31233006b8f5882fe6934a487e
+range field call.ticket.tool 0 159
+range field call.ticket.caller 1 3
+range field call.address.system 1 16
+range field call.address.slot 1 5
+range field call.args_bytes 0 65472
+range field fix 0 3
+range field note_given 0 1
+range field note_bytes 0 52
+3 staff.shifts_unassign c42f7d974eb03459c018f91229678ced191679d354f11305d6e409ffcf216f8a
+range field call.ticket.tool 0 159
+range field call.ticket.caller 1 3
+range field call.address.system 1 16
+range field call.address.slot 1 5
+range field call.args_bytes 0 65472
+4 staff.shifts_add 8fdbadcafd103814accf2fc56643c0ade192e30cf1390254db08d18c18a8e4be
+range field call.ticket.tool 0 159
+range field call.ticket.caller 1 3
+range field call.address.system 1 16
+range field call.address.slot 1 5
+range field call.args_bytes 0 65472
+range field fix 0 3
+range field note_given 0 1
+range field note_bytes 0 52
+5 staff.shifts_remove 13bdd7c1906f132a6bc7d1aee7ab871dd5015a605aa51b5dc955d8e1ee58d506
+range field call.ticket.tool 0 159
+range field call.ticket.caller 1 3
+range field call.address.system 1 16
+range field call.address.slot 1 5
+range field call.args_bytes 0 65472
+6 staff.contracts_put 335eb3fb0c82317259a87b7f046afe7579b6070a7ccb6f8a18d7d5afa4aa10fb
+range field call.ticket.tool 0 159
+range field call.ticket.caller 1 3
+range field call.address.system 1 16
+range field call.address.slot 1 5
+range field call.args_bytes 0 65472
+7 staff.contracts_put_role 8df327be90d77af7773c22ea4f846088d71f24a2f8c1ae705be07187a254f637
+range field call.ticket.tool 0 159
+range field call.ticket.caller 1 3
+range field call.address.system 1 16
+range field call.address.slot 1 5
+range field call.args_bytes 0 65472
+8 staff.contracts_approve 2b4a56fd19ded9f9d0537eba8c25e857a77d2ea35919a231cf698d67f7945f51
+range field call.ticket.tool 0 159
+range field call.ticket.caller 1 3
+range field call.address.system 1 16
+range field call.address.slot 1 5
+range field call.args_bytes 0 65472
+range field row_count 0 256
+range field late 0 1
+9 staff.shifts_position_set 5a6b1459186d632a480eee2962207d89cd68dce0fa78b5a8b7140af507532214
+range field position 1 32
+range field pay_cents -1 1000000
+10 staff.shifts_defaults_set b50d1b9abe48d5185eeecaf0d84d0e1f11b06e9ade4cb69f4e0c76e5def0348f
+range field line_count 0 12
+range record position 1 32
+range record count 1 12
+range record start_offset -1440 1440
+range record end_offset -1440 1440
+11 staff.shifts_row_set 7902d10ef941e3273c11b9b4db336af4a9f941f6c31f326826d89f17b85ffe53
+range field position 1 32
+range field slot 1 255
+range field flags 0 15
+range field start_offset -1440 1440
+range field end_offset -1440 1440
+range field pay_cents -1 1000000
+12 staff.shifts_row_dropped 4b33727923ae2dffde65070368bd04670dccfdd20ad1ca10325965364ed69718
+range field position 1 32
+range field slot 1 255
+13 staff.shifts_note_set 0550083e7a5ed777455cb7a25a0906cce42e34bbb397430c6343a4af2edf4949
+range field position 1 32
+range field slot 1 255
+range field note_bytes 0 52
+14 staff.shifts_event_frozen 787e1a0d092c7d09b7b14d1dbfe188f3fef4b218cf941aaee9eb6a518fdb506d
+15 staff.shifts_rejected fe1a1b418778f6f1679156e0b0789f092c9583d2fbe0f8b5c6d4cc5f68cee92b
+range field command 1 7
+range field reason 1 18
+16 staff.contracts_contract_set 82e6cd15c8786cbffe22b4f926b7a032ec546f9540b104522482d0749010168c
+range field contract 1 64
+range field kind 1 4
+range field reference_months 0 4
+range field daily_minutes 0 480
+range field break_minutes 0 60
+range field flags 0 1
+range field position 0 32
+17 staff.contracts_role_set 1859542bd705a4072172efca72ae5eaaddc6666d38bf78d39304b6d5b7e5eddf
+range field position 1 32
+range field role 0 2
+18 staff.contracts_approved 75475b6afeca1c98a47a226ca76f9c011eace38a544b0510f89e196a0d52ad7b
+range field month_day 10957 47481
+range field shifts 0 256
+range field late 0 1
+19 staff.contracts_planned_set e1f843c2b130442ce376dee7fadf22447c2f69efc435eb17d6a6b9369007f809
+range field month_day 10957 47481
+range field index 0 255
+range field row_count 1 8
+20 staff.contracts_rejected 5b5f258fc9acacf47a2976f4c3a9ab8f989d09415332877bc7607227268ef210
+range field command 1 4
+range field reason 1 7
+21 staff.raise_refused e1448e7c9a3befd0ffa338f4acc12bbb39939da590573b179c9965d0cde98fcc
+22 staff.answered_shifts 6e1523a29b0dfaf7e536c94092a999e5d963c348af430ade117cd625054815b9
+range field call.ticket.tool 0 159
+range field call.ticket.caller 1 3
+range field call.address.system 1 16
+range field call.address.slot 1 5
+range field call.args_bytes 0 65472
+range field text_bytes 0 4096
+range field outcome 1 5
+range field reason 0 18
+range field target 0 3
+range field note_outcome 0 4
+range field note_reason 0 18
+23 staff.answered_report e617b8f79c38ca59de9336171316fb5d43e2a19625057c10b5672bc9446e9245
+range field call.ticket.tool 0 159
+range field call.ticket.caller 1 3
+range field call.address.system 1 16
+range field call.address.slot 1 5
+range field call.args_bytes 0 65472
+range field text_bytes 0 4096
+range field outcome 1 5
+24 staff.answered_records e2b43c8fd0acbb9fff0552e3c185a932833639996ae87ae3ea128e88d40b0d28
+range field call.ticket.tool 0 159
+range field call.ticket.caller 1 3
+range field call.address.system 1 16
+range field call.address.slot 1 5
+range field call.args_bytes 0 65472
+range field text_bytes 0 4096
+range field role 0 2
+range field part 0 2
+range field late 0 1
+range field outcome 1 5
+range field reason 0 7
+25 clock.tick c1274a25de317e69062c653930d39cd4409f4af7c4c38dc01dee60eec076097f
+26 call.asked 9850136c1a5c4ea36bef23c3c071fef7293e6e1adedd85c57cb163f0c0b31018
+range field ticket.tool 0 159
+range field ticket.caller 1 3
+range field address.system 1 16
+range field address.slot 1 5
+range field args_bytes 0 65472
+27 call.reply 0347b3077ce31be7c80bf2b4209acb4d74ecf5f0d90389bfbc716cf622de170f
+range field is_error 0 1
+range field overflow 0 1
+range field bytes 0 65488
+28 declare.row 69c55a27836dbf97f4493c3b8f5c5803dd426261e398ac399169279a738b832b
+range field address.system 1 16
+range field address.slot 1 5
+range field row_kind 1 5
+range field row 0 191
+range field wire_bytes 0 32768
+head 29 f0244c5b6af975225bbba1d9f37bbe8b7e08cad72314a8d77043f3d0f3eec8e3
