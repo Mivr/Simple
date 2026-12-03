@@ -26,7 +26,9 @@ enum {
     BLOCK_BYTES = 512,
     RANDOM_SEED = 17,
     WHY_BYTES = 4096,
-    PART_KIND_OFFSET = 10
+    PART_KIND_OFFSET = 10,
+    RUN_TABLE_BITS = 14,
+    RUN_TABLE = 1 << RUN_TABLE_BITS
 };
 
 typedef struct {
@@ -59,6 +61,8 @@ static rawfile_guard guard;
 static bool lock_taken;
 static uint64_t delivery_seq;
 static char why_storage[WHY_BYTES];
+static uint64_t run_keys[RUN_TABLE];
+static bool run_used[RUN_TABLE];
 static const char FILE_NAME[] = "events";
 static const char LOCK_KEY[] = "events.lock";
 static const char CREDENTIALS[] = "credentials";
@@ -236,12 +240,48 @@ uint32_t fx_blob_files(void) {
     return count;
 }
 
+static bool naive_holds(const unsigned char *area, size_t len, core_str_t secret) {
+    for (size_t at = 0; secret.len > 0 && at + secret.len <= len; at++) {
+        if (memcmp(area + at, secret.ptr, secret.len) == 0) return true;
+    }
+    return false;
+}
+
+static uint64_t word_at(const unsigned char *bytes) {
+    uint64_t word;
+    memcpy(&word, bytes, sizeof word);
+    return word;
+}
+
+static uint32_t slot_of(uint64_t word) {
+    return (uint32_t)((word * 0x9E3779B97F4A7C15u) >> (64 - RUN_TABLE_BITS));
+}
+
+static void runs_build(core_str_t secret) {
+    memset(run_used, 0, sizeof run_used);
+    for (size_t start = 0; start + CRED_ECHO_MIN <= secret.len; start++) {
+        uint64_t word = word_at((const unsigned char *)secret.ptr + start);
+        uint32_t slot = slot_of(word);
+        while (run_used[slot] && run_keys[slot] != word) slot = (slot + 1u) & (RUN_TABLE - 1u);
+        run_keys[slot] = word;
+        run_used[slot] = true;
+    }
+}
+
+static bool runs_find(uint64_t word) {
+    uint32_t slot = slot_of(word);
+    while (run_used[slot]) {
+        if (run_keys[slot] == word) return true;
+        slot = (slot + 1u) & (RUN_TABLE - 1u);
+    }
+    return false;
+}
+
 bool fx_holds_run(const unsigned char *area, size_t len, core_str_t secret) {
-    size_t run = secret.len < CRED_ECHO_MIN ? secret.len : CRED_ECHO_MIN;
-    for (size_t start = 0; run > 0 && start + run <= secret.len; start++) {
-        for (size_t at = 0; at + run <= len; at++) {
-            if (area[at] == (unsigned char)secret.ptr[start] && memcmp(area + at, secret.ptr + start, run) == 0) return true;
-        }
+    if (secret.len < CRED_ECHO_MIN) return naive_holds(area, len, secret);
+    runs_build(secret);
+    for (size_t at = 0; at + CRED_ECHO_MIN <= len; at++) {
+        if (runs_find(word_at(area + at))) return true;
     }
     return false;
 }

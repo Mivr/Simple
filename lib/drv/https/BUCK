@@ -56,3 +56,7 @@ _DEPS = [
 ]
 
 c_test(name = "https_turn_test", srcs = ["tests/https_turn_test.c"], deps = _DEPS)
+
+c_test(name = "https_exchanged_test", srcs = ["tests/https_exchanged_test.c"], deps = _DEPS)
+
+c_test(name = "https_fill_test", srcs = ["tests/https_fill_test.c"], deps = _DEPS)
