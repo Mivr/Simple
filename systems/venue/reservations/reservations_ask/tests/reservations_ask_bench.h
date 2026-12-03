@@ -39,6 +39,8 @@ typedef struct {
     const unsigned char *tail;
     uint32_t tail_bytes;
     uint32_t scratch_bytes;
+    const resv_book *book;
+    const venue_calendar_calendar *calendar;
 } ask_bench_scene;
 
 typedef struct {

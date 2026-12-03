@@ -21,7 +21,24 @@ static const uint32_t changes[] = {0, 1, 2, 255, 256, UINT32_MAX};
 static const unsigned events[EVENT_CHOICES] = {0x5f, 0x60, 0x63, 0x71, 0xa0};
 static const char internal_failure[] = "the reservations are not available";
 
+typedef struct {
+    uint32_t count;
+    uint16_t kind;
+    uint16_t reserved;
+    const unsigned char *payload;
+    uint32_t bytes;
+    uint32_t spare;
+} delivered;
+
+typedef struct {
+    const unsigned char *tail;
+    uint32_t tail_bytes;
+    uint8_t flags;
+    uint8_t reserved[3];
+} sending;
+
 static char json[MODEL_JSON_CAP];
+static ask_bench_book direct_book;
 static resv_state built;
 static uint64_t sequence;
 static model_expect want;
@@ -231,30 +248,57 @@ static void check_request(const call_request *call, uint16_t kind, const unsigne
     if (kind == RESERVATIONS_REINSTATE) require(bytes == RESERVATIONS_REINSTATE_BYTES && exists(payload + sizeof *call));
 }
 
-static void check_output(const call_request *call) {
-    const unsigned char *payload = NULL;
-    uint32_t bytes = 0;
-    uint16_t kind = ask_bench_output_kind(0);
-    require(ask_bench_outputs() == 1u && ask_bench_output_payload(0, &payload, &bytes));
-    require(bytes >= sizeof *call && memcmp(payload, call, sizeof *call) == 0);
-    require(kind == RESERVATIONS_ANSWERED || (kind >= RESERVATIONS_BOOK && kind <= RESERVATIONS_REINSTATE));
-    check_request(call, kind, payload, bytes);
+static bool through_kit(const call_request *call, const sending *send, delivered *seen) {
+    evtest_rc sent = ask_bench_send(call, send->tail, send->tail_bytes, (send->flags & 2u) != 0u);
+    if (sent != EVTEST_OK) return false;
+    seen->count = ask_bench_outputs();
+    seen->kind = ask_bench_output_kind(0);
+    if (seen->count > 0u) require(ask_bench_output_payload(0, &seen->payload, &seen->bytes));
+    return true;
+}
+
+static void directly(const call_request *call, const sending *send, delivered *seen) {
+    ask_bench_scene scene = {.tail = send->tail, .tail_bytes = send->tail_bytes,
+                             .scratch_bytes = sizeof(reservations_ask_scratch),
+                             .book = state_of("reservations.book", sizeof(resv_book)),
+                             .calendar = state_of("venue.calendar", sizeof(venue_calendar_calendar))};
+    direct_book.without_state = false;
+    ask_bench_direct(&scene, call, &direct_book);
+    require(direct_book.commits == direct_book.reserves);
+    seen->count = direct_book.commits;
+    seen->kind = direct_book.reserved_kind;
+    seen->payload = direct_book.bytes;
+    seen->bytes = direct_book.reserved_bytes;
+}
+
+static bool deliver(const call_request *call, const sending *send, delivered *seen) {
+    memset(seen, 0, sizeof *seen);
+    if ((send->flags & 0x30u) == 0u) return through_kit(call, send, seen);
+    directly(call, send, seen);
+    return true;
+}
+
+static void check_output(const call_request *call, const delivered *seen) {
+    require(seen->count == 1u);
+    require(seen->bytes >= sizeof *call && memcmp(seen->payload, call, sizeof *call) == 0);
+    require(seen->kind == RESERVATIONS_ANSWERED || (seen->kind >= RESERVATIONS_BOOK && seen->kind <= RESERVATIONS_REINSTATE));
+    check_request(call, seen->kind, seen->payload, seen->bytes);
 }
 
 static void run_structured(const uint8_t *data) {
     model_call call;
     call_request prefix;
-    uint32_t length = 0;
-    evtest_expect expected;
+    delivered seen;
+    sending send = {.tail = (const unsigned char *)json, .flags = data[0]};
     model_choose(&call, data[1], data + 2, data[12]);
-    length = model_json(&call, json, sizeof json);
-    prefix = ask_bench_call(call.tool, length);
-    require(ask_bench_send(&prefix, json, length, (data[0] & 2u) != 0u) == EVTEST_OK);
-    check_output(&prefix);
+    send.tail_bytes = model_json(&call, json, sizeof json);
+    prefix = ask_bench_call(call.tool, send.tail_bytes);
+    require(deliver(&prefix, &send, &seen));
+    check_output(&prefix, &seen);
     memset(&want, 0, sizeof want);
     model_expect_of(&call, &prefix, count_event, &want);
-    expected = (evtest_expect){.kind = want.kind, .len = want.bytes, .payload = want.payload};
-    require(evtest_only_output(&ask_bench_kit()->bench, &expected));
+    require(seen.kind == want.kind && seen.bytes == want.bytes);
+    require(memcmp(seen.payload, want.payload, want.bytes) == 0);
 }
 
 static bool envelope_holds(const call_request *call, uint32_t tail_bytes) {
@@ -265,16 +309,19 @@ static bool envelope_holds(const call_request *call, uint32_t tail_bytes) {
 }
 
 static void run_raw(const uint8_t *data, size_t size) {
-    uint32_t tail_bytes = (uint32_t)(size - HEADER_BYTES < RAW_CAP ? size - HEADER_BYTES : RAW_CAP);
-    call_request call = ask_bench_call((uint16_t)(data[1] % 8u), tail_bytes);
+    delivered seen;
+    sending send = {.tail = data + HEADER_BYTES, .flags = data[0]};
+    call_request call;
+    send.tail_bytes = (uint32_t)(size - HEADER_BYTES < RAW_CAP ? size - HEADER_BYTES : RAW_CAP);
+    call = ask_bench_call((uint16_t)(data[1] % 8u), send.tail_bytes);
     if ((data[0] & 4u) != 0u) memcpy(&call, data + 16, 16);
     if ((data[0] & 8u) != 0u) call.ticket.tool = (uint16_t)(data[2] | (data[3] << 8));
-    if (ask_bench_send(&call, data + HEADER_BYTES, tail_bytes, (data[0] & 2u) != 0u) != EVTEST_OK) return;
-    if (!envelope_holds(&call, tail_bytes)) {
-        require(ask_bench_outputs() == 0u);
+    if (!deliver(&call, &send, &seen)) return;
+    if (!envelope_holds(&call, send.tail_bytes)) {
+        require(seen.count == 0u);
         return;
     }
-    check_output(&call);
+    check_output(&call, &seen);
 }
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {

@@ -181,8 +181,9 @@ static void *direct_scratch(ev_out *out, uint32_t *bytes) {
 }
 
 void ask_bench_direct(const ask_bench_scene *scene, const call_request *call, ask_bench_book *book) {
-    const ev_view_read reads[2] = {{.state = &empty_book, .bytes = sizeof empty_book},
-                                   {.state = &empty_calendar, .bytes = sizeof empty_calendar}};
+    const ev_view_read reads[2] = {
+        {.state = scene->book == NULL ? &empty_book : scene->book, .bytes = sizeof empty_book},
+        {.state = scene->calendar == NULL ? &empty_calendar : scene->calendar, .bytes = sizeof empty_calendar}};
     ev_view view = {.reads = reads, .read_count = book->without_state ? 0u : 2u, .tail = scene->tail,
                     .tail_bytes = scene->tail_bytes};
     ev_out out = {.reserve = direct_reserve, .commit = direct_commit, .host = book, .scratch = direct_scratch};
