@@ -23,6 +23,8 @@ static reply_calls prior;
 static reply_calls before;
 static int64_t clock_us;
 static bool opened;
+static bool flagged;
+static char answer[BENCH_ANSWER_ROOM];
 
 static void require(bool holds) {
     if (!holds) abort();
@@ -159,6 +161,7 @@ static uint32_t pack_reply(const uint8_t *bytes, const uint8_t *rest, size_t res
         fixed.bytes = bench_reply_tail(&(bench_text){"Added.", fixed.conn, fixed.is_error, {0}}, &fixed, tail);
         fixed.overflow = bytes[4] % 6u == 5u ? bytes[5] : 0u;
     }
+    flagged = fixed.is_error > 1u || fixed.overflow != 0u;
     memcpy(packed, &fixed, sizeof fixed);
     memcpy(packed + sizeof fixed, tail, fixed.bytes);
     return (uint32_t)sizeof fixed + fixed.bytes;
@@ -174,6 +177,11 @@ static void check_reply_outputs(uint64_t conn) {
     }
     require(lasts == sent);
     if (sent == 1u) require(answered[0] == conn);
+    if (sent == 1u && flagged) {
+        uint32_t used = bench_answer(conn, answer, sizeof answer - 1u);
+        answer[used] = '\0';
+        require(strstr(answer, "-32603") != NULL);
+    }
     require(bench_count(BENCH_SEND) <= REPLY_PARTS_MAX);
 }
 
