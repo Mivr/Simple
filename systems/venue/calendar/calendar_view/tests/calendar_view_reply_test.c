@@ -76,7 +76,7 @@ static void t_the_module_reads_one_selector_and_emits_one_kind(ctest_t *test) {
     CHECK_EQ_U64(test, calendar_view_module.scratch_bytes, sizeof(calendar_view_scratch));
 }
 
-static bool stage_fifty_long_names(void) {
+static bool stage_long_names(unsigned count) {
     char name[VENUE_CALENDAR_TEXT + 1];
     char base[VENUE_CALENDAR_BRAND_URL + 1];
     memset(name, 1, VENUE_CALENDAR_TEXT);
@@ -84,7 +84,7 @@ static bool stage_fifty_long_names(void) {
     memset(base, 1, VENUE_CALENDAR_BRAND_URL);
     base[VENUE_CALENDAR_BRAND_URL] = '\0';
     if (!vb_open() || !vb_brand(1, name, base)) return false;
-    for (unsigned number = 1; number <= 50; number++) {
+    for (unsigned number = 1; number <= count; number++) {
         venue_calendar_entry *entry = vb_event(number, 100 + (int64_t)number, 900, name);
         if (entry == NULL) return false;
         memset(entry->slug, 1, sizeof entry->slug);
@@ -104,13 +104,13 @@ static bool overflow_reply(void) {
 
 static void t_a_reply_over_the_text_cap_is_flagged_as_overflow(ctest_t *test) {
     calendar_answered answered = vb_upcoming(50, 0);
-    CHECK(test, stage_fifty_long_names() && vb_publish() == EVTEST_OK);
+    CHECK(test, stage_long_names(50) && vb_publish() == EVTEST_OK);
     CHECK(test, vb_deliver(&answered, "", false) == EVTEST_OK && overflow_reply());
 }
 
 static void t_an_invalid_text_after_an_overflowing_prefix_is_still_an_overflow(ctest_t *test) {
     calendar_answered answered = vb_upcoming(50, 0);
-    CHECK(test, stage_fifty_long_names());
+    CHECK(test, stage_long_names(50));
     memcpy(vb_staged()->events[49].name, "\xFF", 2);
     CHECK(test, vb_publish() == EVTEST_OK && vb_deliver(&answered, "", false) == EVTEST_OK && overflow_reply());
 }
@@ -118,9 +118,30 @@ static void t_an_invalid_text_after_an_overflowing_prefix_is_still_an_overflow(c
 static void t_an_invalid_text_before_the_cap_is_the_error_text(ctest_t *test) {
     calendar_answered answered = vb_upcoming(50, 0);
     vb_reply reply = {.is_error = true, .text = "the calendar holds text that is not valid UTF-8"};
-    CHECK(test, stage_fifty_long_names());
+    CHECK(test, stage_long_names(50));
     memcpy(vb_staged()->events[3].name, "\xFF", 2);
     CHECK(test, vb_publish() == EVTEST_OK && vb_reply_is(&answered, "", &reply));
+}
+
+static bool renders_too_long(void) {
+    ev_head head;
+    const unsigned char *payload = NULL;
+    call_reply fixed;
+    static char text[ROWS_TEXT_MAX + 1];
+    core_buf_t buffer;
+    if (evtest_output_count(vb_get()) != 1u) return false;
+    if (!evtest_output(vb_get(), 0, &head, &payload) || head.kind != CALENDAR_CALL_REPLY) return false;
+    memcpy(&fixed, payload, sizeof fixed);
+    if (fixed.overflow != 0u || !core_buf_init(&buffer, text, ROWS_TEXT_MAX)) return false;
+    return rows_render(payload + CALL_REPLY_BYTES, fixed.bytes, &buffer) == ROWS_TOO_LONG;
+}
+
+static void t_an_invalid_text_after_a_prefix_past_the_cap_is_a_text_too_long(ctest_t *test) {
+    calendar_answered answered = vb_upcoming(50, 0);
+    CHECK(test, stage_long_names(30) && vb_publish() == EVTEST_OK);
+    CHECK(test, vb_deliver(&answered, "", false) == EVTEST_OK && renders_too_long());
+    memcpy(vb_staged()->events[29].name, "\xFF", 2);
+    CHECK(test, vb_publish() == EVTEST_OK && vb_deliver(&answered, "", false) == EVTEST_OK && renders_too_long());
 }
 
 CTEST_SUITE("calendar_view_reply",
@@ -132,4 +153,6 @@ CTEST_SUITE("calendar_view_reply",
             {"a_reply_over_the_text_cap_is_flagged_as_overflow", t_a_reply_over_the_text_cap_is_flagged_as_overflow},
             {"an_invalid_text_after_an_overflowing_prefix_is_still_an_overflow",
              t_an_invalid_text_after_an_overflowing_prefix_is_still_an_overflow},
-            {"an_invalid_text_before_the_cap_is_the_error_text", t_an_invalid_text_before_the_cap_is_the_error_text})
+            {"an_invalid_text_before_the_cap_is_the_error_text", t_an_invalid_text_before_the_cap_is_the_error_text},
+            {"an_invalid_text_after_a_prefix_past_the_cap_is_a_text_too_long",
+             t_an_invalid_text_after_a_prefix_past_the_cap_is_a_text_too_long})

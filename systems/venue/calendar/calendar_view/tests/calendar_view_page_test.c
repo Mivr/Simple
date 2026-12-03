@@ -110,6 +110,64 @@ static void t_the_budget_line_appears_at_the_old_place(ctest_t *test) {
     CHECK(test, next_line > 0 && shown <= limit && shown + next_line > limit);
 }
 
+static bool plain_events(unsigned count, const unsigned *lengths) {
+    char name[LONG_NAME + 1];
+    bool staged = vb_standard() && vb_series(1, long_series);
+    for (unsigned index = 0; staged && index < count; index++) {
+        memset(name, 'x', LONG_NAME);
+        name[lengths == NULL ? LONG_NAME : lengths[index]] = '\0';
+        staged = vb_event(index + 1, DEC_04_2000 + (int64_t)index * 60, DEC_05_0600, name) != NULL && vb_link(index + 1, 1);
+    }
+    return staged && vb_publish() == EVTEST_OK;
+}
+
+static bool measured(size_t *head, size_t *line) {
+    const char *first_end;
+    const char *second_end;
+    if (!plain_events(CALENDAR_VIEW_SHOWN_MAX, NULL) || !call_find(0)) return false;
+    first_end = strchr(vb_text(), '\n');
+    second_end = first_end == NULL ? NULL : strchr(first_end + 1, '\n');
+    if (second_end == NULL) return false;
+    *head = (size_t)(first_end - vb_text()) + 1;
+    *line = (size_t)(second_end - first_end);
+    return true;
+}
+
+static bool shown_lines_for(size_t target, size_t *wanted) {
+    static unsigned lengths[CALENDAR_VIEW_SHOWN_MAX];
+    size_t head = 0;
+    size_t line = 0;
+    size_t fits;
+    size_t diff;
+    if (!measured(&head, &line)) return false;
+    fits = (target - head + line - 1) / line;
+    diff = head + fits * line - target;
+    for (unsigned index = 0; index < CALENDAR_VIEW_SHOWN_MAX; index++) lengths[index] = LONG_NAME;
+    for (size_t index = fits; index > 0 && diff > 0; index--) {
+        size_t cut = diff < LONG_NAME - 1 ? diff : LONG_NAME - 1;
+        lengths[index - 1] = (unsigned)(LONG_NAME - cut);
+        diff -= cut;
+    }
+    *wanted = fits;
+    return diff == 0 && plain_events(CALENDAR_VIEW_SHOWN_MAX, lengths) && call_find(0);
+}
+
+static void t_a_line_that_ends_exactly_at_the_limit_is_shown(ctest_t *test) {
+    const size_t limit = CALENDAR_VIEW_TEXT_BUDGET - CALENDAR_VIEW_CLOSING_RESERVE;
+    size_t fits = 0;
+    CHECK(test, shown_lines_for(limit, &fits));
+    CHECK_EQ_U64(test, vb_lines(), 1 + fits + 1);
+    CHECK(test, vb_text_bytes() - strlen(vb_last_line()) == limit);
+}
+
+static void t_a_line_that_ends_one_byte_past_the_limit_is_not_shown(ctest_t *test) {
+    const size_t limit = CALENDAR_VIEW_TEXT_BUDGET - CALENDAR_VIEW_CLOSING_RESERVE;
+    size_t fits = 0;
+    CHECK(test, shown_lines_for(limit + 1, &fits));
+    CHECK_EQ_U64(test, vb_lines(), 1 + (fits - 1) + 1);
+    CHECK(test, vb_text_bytes() - strlen(vb_last_line()) <= limit);
+}
+
 CTEST_SUITE("calendar_view_page",
             {"more_than_a_hundred_events_show_a_hundred_and_a_closing_line",
              t_more_than_a_hundred_events_show_a_hundred_and_a_closing_line},
@@ -119,4 +177,6 @@ CTEST_SUITE("calendar_view_page",
             {"long_lines_stop_at_the_text_budget_with_a_closing_line",
              t_long_lines_stop_at_the_text_budget_with_a_closing_line},
             {"the_budget_closing_offset_continues_without_a_gap", t_the_budget_closing_offset_continues_without_a_gap},
-            {"the_budget_line_appears_at_the_old_place", t_the_budget_line_appears_at_the_old_place})
+            {"the_budget_line_appears_at_the_old_place", t_the_budget_line_appears_at_the_old_place},
+            {"a_line_that_ends_exactly_at_the_limit_is_shown", t_a_line_that_ends_exactly_at_the_limit_is_shown},
+            {"a_line_that_ends_one_byte_past_the_limit_is_not_shown", t_a_line_that_ends_one_byte_past_the_limit_is_not_shown})

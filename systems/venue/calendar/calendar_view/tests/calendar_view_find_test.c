@@ -248,6 +248,22 @@ static void t_lines_follow_the_selector_order(ctest_t *test) {
     CHECK(test, comes_before("Tie Example", "Second Example"));
 }
 
+static void t_an_event_that_ends_where_it_starts_belongs_to_its_own_night(ctest_t *test) {
+    calendar_answered before = vb_date("2026-12-03");
+    calendar_answered own = vb_date("2026-12-04");
+    CHECK(test, vb_standard() && vb_published(1, VB_NOON_DEC_4, VB_NOON_DEC_4, "Point") && vb_publish() == EVTEST_OK);
+    CHECK(test, vb_shows(&before) && vb_text_is("0 events on the night of 2026-12-03 (local time).\n"));
+    CHECK(test, vb_shows(&own) && vb_has("1 event on the night of 2026-12-04") && vb_has("2026-12-04 12:00-12:00 Point"));
+}
+
+static void t_an_event_that_ends_before_it_starts_belongs_to_its_own_night(ctest_t *test) {
+    calendar_answered before = vb_date("2026-12-03");
+    calendar_answered own = vb_date("2026-12-04");
+    CHECK(test, vb_standard() && vb_published(1, VB_NOON_DEC_4, VB_NOON_DEC_4 - VB_DAY, "Back") && vb_publish() == EVTEST_OK);
+    CHECK(test, vb_shows(&before) && vb_has("0 events on the night of 2026-12-03"));
+    CHECK(test, vb_shows(&own) && vb_has("1 event on the night of 2026-12-04"));
+}
+
 CTEST_SUITE("calendar_view_find",
             {"one_night_gives_its_event_in_local_time", t_one_night_gives_its_event_in_local_time},
             {"a_range_gives_every_event_in_order", t_a_range_gives_every_event_in_order},
@@ -264,4 +280,8 @@ CTEST_SUITE("calendar_view_find",
             {"every_status_has_its_word", t_every_status_has_its_word},
             {"control_bytes_in_a_name_are_shown_as_spaces", t_control_bytes_in_a_name_are_shown_as_spaces},
             {"invalid_utf8_in_a_shown_name_or_series_is_an_error", t_invalid_utf8_in_a_shown_name_or_series_is_an_error},
-            {"lines_follow_the_selector_order", t_lines_follow_the_selector_order})
+            {"lines_follow_the_selector_order", t_lines_follow_the_selector_order},
+            {"an_event_that_ends_where_it_starts_belongs_to_its_own_night",
+             t_an_event_that_ends_where_it_starts_belongs_to_its_own_night},
+            {"an_event_that_ends_before_it_starts_belongs_to_its_own_night",
+             t_an_event_that_ends_before_it_starts_belongs_to_its_own_night})

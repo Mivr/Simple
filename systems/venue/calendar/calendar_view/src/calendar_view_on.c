@@ -53,7 +53,7 @@ calendar_view_plan calendar_view_plan_for(const calendar_view_subject *subject, 
 
 static uint32_t calendar_view_measure(rows_reply *reply, uint64_t conn, call_reply *fixed, bool *invalid) {
     uint32_t bytes = rows_prepare(reply, conn, fixed);
-    if (!*invalid || fixed->overflow != 0u) return bytes;
+    if (!*invalid) return bytes;
     reply->fill = calendar_view_fill_invalid;
     reply->is_error = 1;
     *invalid = false;
