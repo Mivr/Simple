@@ -50,24 +50,30 @@ static sweep_exit write_all(const sweep_list_t *list, const char *directory, cor
     return SWEEP_EXIT_OK;
 }
 
+static sweep_exit load_list(sweep_list_t *list, core_arena_t *arena, const char *path, core_buf_t *report) {
+    size_t length = 0;
+    sweep_rc result;
+    if (!sweep_files_read(path, list_room, sizeof list_room, &length)) {
+        return say(report, "cannot read ", path, SWEEP_EXIT_USAGE);
+    }
+    if (!core_arena_init(arena, arena_room, sizeof arena_room)) {
+        return SWEEP_EXIT_USAGE;
+    }
+    result = sweep_load(list, arena, (core_str_t){list_room, length});
+    if (result != SWEEP_OK) {
+        return say(report, "the tool list is refused: ", sweep_rc_text(result), SWEEP_EXIT_FAIL);
+    }
+    return SWEEP_EXIT_OK;
+}
+
 sweep_exit sweep_program(int count, char **arguments, core_buf_t *report) {
     sweep_list_t list;
     core_arena_t arena;
-    size_t length = 0;
-    sweep_rc result;
+    sweep_exit result;
     if (count != 3 || arguments == NULL || report == NULL) {
         core_buf_put_str(report, core_str_from_cstr(usage_text));
         return SWEEP_EXIT_USAGE;
     }
-    if (!sweep_files_read(arguments[1], list_room, sizeof list_room, &length)) {
-        return say(report, "cannot read ", arguments[1], SWEEP_EXIT_USAGE);
-    }
-    if (!core_arena_init(&arena, arena_room, sizeof arena_room)) {
-        return SWEEP_EXIT_USAGE;
-    }
-    result = sweep_load(&list, &arena, (core_str_t){list_room, length});
-    if (result != SWEEP_OK) {
-        return say(report, "the tool list is refused: ", sweep_rc_text(result), SWEEP_EXIT_FAIL);
-    }
-    return write_all(&list, arguments[2], report);
+    result = load_list(&list, &arena, arguments[1], report);
+    return result == SWEEP_EXIT_OK ? write_all(&list, arguments[2], report) : result;
 }

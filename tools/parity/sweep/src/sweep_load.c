@@ -1,5 +1,7 @@
 #include "tools/parity/sweep/src/sweep_internal.h"
 
+static char prefix_room[128];
+
 static core_str_t key(const char *text) {
     return core_str_from_cstr(text);
 }
@@ -43,24 +45,25 @@ size_t sweep_action_count(const sweep_list_t *list) {
     return total;
 }
 
+static bool action_prefix(core_buf_t *prefix, core_str_t action) {
+    if (!core_buf_init(prefix, prefix_room, sizeof prefix_room)) {
+        return false;
+    }
+    core_buf_put_str(prefix, key("- "));
+    core_buf_put_str(prefix, action);
+    core_buf_put_str(prefix, key(" ("));
+    return !core_buf_overflow(prefix);
+}
+
 static bool action_line(core_str_t description, core_str_t action, core_str_t *line) {
-    char room[128];
     core_buf_t prefix;
     core_str_t rest = description;
     core_str_t tail;
-    if (!core_buf_init(&prefix, room, sizeof room)) {
-        return false;
-    }
-    core_buf_put_str(&prefix, key("- "));
-    core_buf_put_str(&prefix, action);
-    core_buf_put_str(&prefix, key(" ("));
-    while (!core_buf_overflow(&prefix)) {
-        bool more = core_str_split_once(rest, key("\n"), line, &tail);
+    bool more = action_prefix(&prefix, action);
+    while (more) {
+        more = core_str_split_once(rest, key("\n"), line, &tail);
         if (core_str_starts_with(*line, core_buf_str(&prefix))) {
             return true;
-        }
-        if (!more) {
-            return false;
         }
         rest = tail;
     }
