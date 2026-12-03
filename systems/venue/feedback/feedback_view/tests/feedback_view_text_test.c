@@ -14,9 +14,9 @@ static bool contains(core_str_t text, const char *needle, size_t length) {
 }
 
 static bool seeded(void) {
-    view_bench_new request = {.author = VB_MIRA, .kind = FEEDBACK_KIND_FEATURE, .at = VB_NOW - VB_HOUR, .title = "aXz",
+    view_bench_new request = {.author = VB_MIRA, .kind = FEEDBACK_KIND_FEATURE, .when = VB_NOW - VB_HOUR, .title = "aXz",
                               .body = "aXz"};
-    view_bench_move move = {.person = VB_TEO, .request = 1, .status = FEEDBACK_STATUS_DECLINED, .at = VB_NOW - VB_HOUR,
+    view_bench_move move = {.person = VB_TEO, .request = 1, .status = FEEDBACK_STATUS_DECLINED, .when = VB_NOW - VB_HOUR,
                             .note = "aXz"};
     return view_bench_standard() && view_bench_person(VB_MIRA, "aXz") && view_bench_request(&request) == 1 &&
            view_bench_move_to(&move) && view_bench_comment(VB_TEO, 1, VB_NOW - VB_HOUR, "aXz");
@@ -82,7 +82,7 @@ static void t_user_texts_are_written_as_reqtool_wrote_them(ctest_t *test) {
 
 static void t_a_body_and_a_comment_break_lines_with_two_spaces(ctest_t *test) {
     feedback_answered get = view_bench_get(1, 0);
-    view_bench_new request = {.author = VB_MIRA, .kind = FEEDBACK_KIND_BUG, .at = VB_NOW, .title = "t", .body = "one\n\ntwo\n"};
+    view_bench_new request = {.author = VB_MIRA, .kind = FEEDBACK_KIND_BUG, .when = VB_NOW, .title = "t", .body = "one\n\ntwo\n"};
     CHECK(test, view_bench_standard());
     CHECK_EQ_U64(test, view_bench_request(&request), 1);
     CHECK(test, view_bench_comment(VB_DARA, 1, VB_NOW, "\n\tx\n"));

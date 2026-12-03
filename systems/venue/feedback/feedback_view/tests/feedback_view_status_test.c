@@ -19,7 +19,7 @@ static feedback_answered status_answer(uint16_t tool, uint32_t request) {
 }
 
 static bool move(uint32_t person, uint32_t request, uint8_t status, const char *note) {
-    view_bench_move change = {.person = person, .request = request, .status = status, .at = VB_NOW, .note = note,
+    view_bench_move change = {.person = person, .request = request, .status = status, .when = VB_NOW, .note = note,
                               .duplicate_of = status == STATUSES ? 2u : 0u};
     return view_bench_move_to(&change);
 }
@@ -50,7 +50,7 @@ static void t_only_the_author_can_withdraw(ctest_t *test) {
 }
 
 static void t_a_finished_request_cannot_be_withdrawn(ctest_t *test) {
-    view_bench_move fixed = {.person = VB_MIRA, .request = 2, .status = FEEDBACK_STATUS_DONE, .at = START + VB_HOUR};
+    view_bench_move fixed = {.person = VB_MIRA, .request = 2, .status = FEEDBACK_STATUS_DONE, .when = START + VB_HOUR};
     feedback_answered answered = refusal(FEEDBACK_TOOL_WITHDRAW_REQUEST, FEEDBACK_REJECT_CLOSED, 2);
     CHECK(test, opened() && view_bench_move_to(&fixed));
     CHECK(test, view_bench_fails(&answered,
@@ -91,7 +91,7 @@ static void t_the_same_status_again_is_refused(ctest_t *test) {
 }
 
 static void t_a_duplicate_names_another_original_or_is_refused_as_the_same(ctest_t *test) {
-    view_bench_move copy = {.person = VB_TEO, .request = 3, .status = STATUSES, .duplicate_of = 1, .at = VB_NOW};
+    view_bench_move copy = {.person = VB_TEO, .request = 3, .status = STATUSES, .duplicate_of = 1, .when = VB_NOW};
     feedback_answered moved = status_answer(FEEDBACK_TOOL_SET_REQUEST_STATUS, 3);
     feedback_answered same = refusal(FEEDBACK_TOOL_SET_REQUEST_STATUS, FEEDBACK_REJECT_SAME_STATUS, 3);
     CHECK(test, opened());
@@ -99,7 +99,8 @@ static void t_a_duplicate_names_another_original_or_is_refused_as_the_same(ctest
     CHECK(test, view_bench_move_to(&copy));
     CHECK(test, view_bench_says(&moved,
                                 "Status of R-3: idea -> duplicate of R-1.\nR-3 feature duplicate of R-1 since 2026-11-29 (was idea) "
-                                "NEW MOVED: Sales per weekday | by \xD0\x94\xD0\xB0\xD1\x80\xD0\xB0 \xD0\x9F\xD0\xB5\xD1\x82\xD0\xBA\xD0\xBE\xD0\xB2\xD0\xB0 on 2026-11-27 | no comments\n"));
+                                "NEW MOVED: Sales per weekday | by \xD0\x94\xD0\xB0\xD1\x80\xD0\xB0 \xD0\x9F\xD0\xB5\xD1\x82\xD0\xBA\xD0\xBE\xD0\xB2\xD0\xB0 "
+                                "on 2026-11-27 | no comments\n"));
     CHECK(test, view_bench_show(&same));
     CHECK(test, view_bench_starts("Refused: R-3 is already duplicate of R-1.\n"));
     copy.duplicate_of = 2;
@@ -108,7 +109,7 @@ static void t_a_duplicate_names_another_original_or_is_refused_as_the_same(ctest
 }
 
 static void t_a_duplicate_of_a_duplicate_names_the_original(ctest_t *test) {
-    view_bench_move copy = {.person = VB_TEO, .request = 3, .status = STATUSES, .duplicate_of = 1, .at = VB_NOW};
+    view_bench_move copy = {.person = VB_TEO, .request = 3, .status = STATUSES, .duplicate_of = 1, .when = VB_NOW};
     feedback_answered answered = refusal(FEEDBACK_TOOL_SET_REQUEST_STATUS, FEEDBACK_REJECT_BAD_DUPLICATE, 2);
     CHECK(test, opened());
     CHECK_EQ_U64(test, view_bench_feature(VB_DARA, START, "Sales per weekday"), 3);
@@ -124,27 +125,27 @@ static const char *word_of(uint8_t kind, uint8_t status) {
 }
 
 static uint32_t request_in(uint8_t kind, uint8_t status) {
-    view_bench_new request = {.author = VB_MIRA, .kind = kind, .at = START, .title = "Moving request"};
+    view_bench_new request = {.author = VB_MIRA, .kind = kind, .when = START, .title = "Moving request"};
     uint32_t number = view_bench_request(&request);
     if (status == FEEDBACK_STATUS_NEW) return number;
     return move(VB_TEO, number, status, NULL) ? number : 0;
 }
 
-static bool moved_as_told(uint8_t kind, uint8_t from, uint8_t to) {
+static bool moved_as_told(uint8_t kind, uint8_t from, uint8_t target) {
     uint32_t number = request_in(kind, from);
     feedback_answered answered = status_answer(FEEDBACK_TOOL_SET_REQUEST_STATUS, number);
     const char *expected = view_bench_join(view_bench_join("Status of ", view_bench_id(number)), ": ");
-    expected = view_bench_join(view_bench_join(expected, word_of(kind, from)), view_bench_join(" -> ", word_of(kind, to)));
-    if (number == 0 || !move(VB_DARA, number, to, NULL)) return false;
-    if (to == STATUSES) expected = view_bench_join(expected, " of R-2");
+    expected = view_bench_join(view_bench_join(expected, word_of(kind, from)), view_bench_join(" -> ", word_of(kind, target)));
+    if (number == 0 || !move(VB_DARA, number, target, NULL)) return false;
+    if (target == STATUSES) expected = view_bench_join(expected, " of R-2");
     return view_bench_show(&answered) && view_bench_starts(view_bench_join(expected, ".\n"));
 }
 
 static void t_every_status_may_follow_every_other_by_anyone(ctest_t *test) {
     CHECK(test, opened());
     for (uint8_t from = FEEDBACK_STATUS_NEW; from <= STATUSES; from++) {
-        for (uint8_t to = FEEDBACK_STATUS_NEW; to <= STATUSES; to++) {
-            if (from != to) CHECK(test, moved_as_told(FEEDBACK_KIND_FEATURE, from, to));
+        for (uint8_t target = FEEDBACK_STATUS_NEW; target <= STATUSES; target++) {
+            if (from != target) CHECK(test, moved_as_told(FEEDBACK_KIND_FEATURE, from, target));
         }
     }
 }
@@ -152,8 +153,8 @@ static void t_every_status_may_follow_every_other_by_anyone(ctest_t *test) {
 static void t_every_status_may_follow_every_other_in_the_words_of_a_bug(ctest_t *test) {
     CHECK(test, opened());
     for (uint8_t from = FEEDBACK_STATUS_NEW; from <= STATUSES; from++) {
-        for (uint8_t to = FEEDBACK_STATUS_NEW; to <= STATUSES; to++) {
-            if (from != to) CHECK(test, moved_as_told(FEEDBACK_KIND_BUG, from, to));
+        for (uint8_t target = FEEDBACK_STATUS_NEW; target <= STATUSES; target++) {
+            if (from != target) CHECK(test, moved_as_told(FEEDBACK_KIND_BUG, from, target));
         }
     }
 }

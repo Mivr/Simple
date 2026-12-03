@@ -33,7 +33,7 @@ static void t_a_caller_without_a_person_is_refused_and_nothing_is_submitted(ctes
 
 static void t_a_failed_part_answers_not_fully_stored_with_an_incomplete_line(ctest_t *test) {
     feedback_answered answered = view_bench_answered(FEEDBACK_TOOL_REQUEST_FEATURE, FEEDBACK_OUTCOME_CHANGED, 1);
-    view_bench_new request = {.author = VB_MIRA, .kind = FEEDBACK_KIND_FEATURE, .missing = FEEDBACK_MISSING_TITLE, .at = VB_NOW};
+    view_bench_new request = {.author = VB_MIRA, .kind = FEEDBACK_KIND_FEATURE, .missing = FEEDBACK_MISSING_TITLE, .when = VB_NOW};
     CHECK(test, view_bench_standard());
     CHECK_EQ_U64(test, view_bench_request(&request), 1);
     answered.missing = FEEDBACK_MISSING_TITLE;

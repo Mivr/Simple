@@ -8,7 +8,7 @@
 enum { START = VB_NOW - 3 * VB_DAY };
 
 static bool seeded(void) {
-    view_bench_move planned = {.person = VB_TEO, .request = 1, .status = FEEDBACK_STATUS_PLANNED, .at = START + VB_HOUR};
+    view_bench_move planned = {.person = VB_TEO, .request = 1, .status = FEEDBACK_STATUS_PLANNED, .when = START + VB_HOUR};
     return view_bench_standard() && view_bench_feature(VB_MIRA, START, "Export sales by weekday") == 1 &&
            view_bench_move_to(&planned);
 }

@@ -37,17 +37,20 @@ static void t_a_tool_above_the_last_is_broken(ctest_t *test) {
     CHECK(test, direct(&answered, not_stored));
 }
 
+static bool outcomes_broken(uint16_t tool) {
+    bool reading = tool == FEEDBACK_TOOL_LIST_REQUESTS || tool == FEEDBACK_TOOL_GET_REQUEST;
+    const char *text = reading ? not_available : not_stored;
+    feedback_answered answered = view_bench_answered(tool, reading ? FEEDBACK_OUTCOME_CHANGED : FEEDBACK_OUTCOME_READ, 1);
+    bool holds = direct(&answered, text);
+    answered.outcome = 0;
+    holds = holds && direct(&answered, text);
+    answered.outcome = FEEDBACK_OUTCOME_BAD_ARGUMENTS + 1u;
+    return holds && direct(&answered, text);
+}
+
 static void t_an_outcome_the_tool_cannot_give_is_broken(ctest_t *test) {
     CHECK(test, seeded());
-    for (uint16_t tool = 0; tool < FEEDBACK_TOOL_COUNT; tool++) {
-        bool reading = tool == FEEDBACK_TOOL_LIST_REQUESTS || tool == FEEDBACK_TOOL_GET_REQUEST;
-        feedback_answered answered = view_bench_answered(tool, reading ? FEEDBACK_OUTCOME_CHANGED : FEEDBACK_OUTCOME_READ, 1);
-        CHECK(test, direct(&answered, reading ? not_available : not_stored));
-        answered.outcome = 0;
-        CHECK(test, direct(&answered, reading ? not_available : not_stored));
-        answered.outcome = FEEDBACK_OUTCOME_BAD_ARGUMENTS + 1u;
-        CHECK(test, direct(&answered, reading ? not_available : not_stored));
-    }
+    for (uint16_t tool = 0; tool < FEEDBACK_TOOL_COUNT; tool++) CHECK(test, outcomes_broken(tool));
 }
 
 static void t_a_refusal_with_no_reason_and_no_text_is_broken(ctest_t *test) {

@@ -34,7 +34,7 @@ typedef struct {
     uint32_t author;
     uint8_t kind;
     uint8_t missing;
-    int64_t at;
+    int64_t when;
     const char *title;
     const char *body;
 } view_bench_new;
@@ -44,7 +44,7 @@ typedef struct {
     uint32_t request;
     uint32_t duplicate_of;
     uint8_t status;
-    int64_t at;
+    int64_t when;
     const char *note;
 } view_bench_move;
 
@@ -53,7 +53,7 @@ typedef struct {
     uint32_t request;
     uint8_t edits;
     uint8_t missing;
-    int64_t at;
+    int64_t when;
     const char *title;
     const char *body;
 } view_bench_edit;
@@ -77,12 +77,13 @@ void view_bench_stored_people_count(uint32_t count);
 void view_bench_name_byte(uint32_t number, unsigned value);
 requests_book *view_bench_book_mut(void);
 const requests_book *view_bench_book(void);
+const venue_people_people *view_bench_people(void);
 
 uint32_t view_bench_request(const view_bench_new *request);
-uint32_t view_bench_feature(uint32_t author, int64_t at, const char *title);
-uint32_t view_bench_bug(uint32_t author, int64_t at, const char *title);
-bool view_bench_comment(uint32_t author, uint32_t request, int64_t at, const char *text);
-bool view_bench_partial_comment(uint32_t author, uint32_t request, int64_t at, const char *text);
+uint32_t view_bench_feature(uint32_t author, int64_t when, const char *title);
+uint32_t view_bench_bug(uint32_t author, int64_t when, const char *title);
+bool view_bench_comment(uint32_t author, uint32_t request, int64_t when, const char *text);
+bool view_bench_partial_comment(uint32_t author, uint32_t request, int64_t when, const char *text);
 bool view_bench_move_to(const view_bench_move *change);
 bool view_bench_edit_to(const view_bench_edit *change);
 bool view_bench_standard_pair(void);

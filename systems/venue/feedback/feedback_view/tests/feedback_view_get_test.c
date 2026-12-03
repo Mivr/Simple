@@ -12,18 +12,18 @@ static const char *shown(uint32_t request) {
     return view_bench_show(&answered) ? view_bench_text() : "(no reply)";
 }
 
-static bool move(uint32_t person, int64_t at, uint8_t status, const char *note) {
-    view_bench_move change = {.person = person, .request = 1, .status = status, .at = at, .note = note};
+static bool move(uint32_t person, int64_t when, uint8_t status, const char *note) {
+    view_bench_move change = {.person = person, .request = 1, .status = status, .when = when, .note = note};
     return view_bench_move_to(&change);
 }
 
-static bool edit_body(int64_t at, const char *body) {
-    view_bench_edit change = {.person = VB_MIRA, .request = 1, .edits = FEEDBACK_EDITS_BODY, .at = at, .body = body};
+static bool edit_body(int64_t when, const char *body) {
+    view_bench_edit change = {.person = VB_MIRA, .request = 1, .edits = FEEDBACK_EDITS_BODY, .when = when, .body = body};
     return view_bench_edit_to(&change);
 }
 
 static bool feature_story(void) {
-    view_bench_new request = {.author = VB_MIRA, .kind = FEEDBACK_KIND_FEATURE, .at = START + 6 * HOUR + 2 * MINUTE,
+    view_bench_new request = {.author = VB_MIRA, .kind = FEEDBACK_KIND_FEATURE, .when = START + 6 * HOUR + 2 * MINUTE,
                               .title = "Export sales by weekday",
                               .body = "I would like to see the sales of each weekday for the last three months,\nto plan the bar staff."};
     return view_bench_standard() && view_bench_request(&request) == 1 &&
@@ -60,7 +60,7 @@ static void t_a_feature_from_idea_to_implemented_shows_its_whole_history(ctest_t
 }
 
 static bool bug_story(void) {
-    view_bench_new request = {.author = VB_TEO, .kind = FEEDBACK_KIND_BUG, .at = START, .title = "Card reader beeps twice",
+    view_bench_new request = {.author = VB_TEO, .kind = FEEDBACK_KIND_BUG, .when = START, .title = "Card reader beeps twice",
                               .body = "Pay by card at the bar.\nThe reader beeps twice and shows nothing."};
     return view_bench_standard() && view_bench_request(&request) == 1 &&
            move(VB_MIRA, START + HOUR, FEEDBACK_STATUS_ACCEPTED, NULL) &&
@@ -94,9 +94,9 @@ static void t_a_bug_from_reported_to_fixed_speaks_the_words_of_a_bug(ctest_t *te
 }
 
 static void t_a_duplicate_shows_the_status_of_its_original(ctest_t *test) {
-    view_bench_move planned = {.person = VB_TEO, .request = 1, .status = FEEDBACK_STATUS_PLANNED, .at = START + DAY};
+    view_bench_move planned = {.person = VB_TEO, .request = 1, .status = FEEDBACK_STATUS_PLANNED, .when = START + DAY};
     view_bench_move copy = {.person = VB_TEO, .request = 2, .status = FEEDBACK_STATUS_DUPLICATE, .duplicate_of = 1,
-                            .at = START + 2 * DAY};
+                            .when = START + 2 * DAY};
     CHECK(test, view_bench_standard());
     CHECK_EQ_U64(test, view_bench_feature(VB_MIRA, START, "Export sales by weekday"), 1);
     CHECK_EQ_U64(test, view_bench_feature(VB_DARA, START + HOUR, "Sales per weekday"), 2);
@@ -174,7 +174,7 @@ static void t_comments_from_on_a_request_without_comments_accepts_only_one(ctest
 }
 
 static void t_a_request_whose_text_never_arrived_is_marked_incomplete(ctest_t *test) {
-    view_bench_new request = {.author = VB_MIRA, .kind = FEEDBACK_KIND_FEATURE, .missing = FEEDBACK_MISSING_ALL, .at = VB_NOW - HOUR};
+    view_bench_new request = {.author = VB_MIRA, .kind = FEEDBACK_KIND_FEATURE, .missing = FEEDBACK_MISSING_ALL, .when = VB_NOW - HOUR};
     CHECK(test, view_bench_standard());
     CHECK_EQ_U64(test, view_bench_request(&request), 1);
     CHECK_EQ_STR(test, shown(1),
@@ -190,7 +190,7 @@ static void t_a_request_whose_text_never_arrived_is_marked_incomplete(ctest_t *t
 }
 
 static void t_a_missing_title_alone_is_named_alone(ctest_t *test) {
-    view_bench_new request = {.author = VB_TEO, .kind = FEEDBACK_KIND_BUG, .missing = FEEDBACK_MISSING_TITLE, .at = VB_NOW - HOUR};
+    view_bench_new request = {.author = VB_TEO, .kind = FEEDBACK_KIND_BUG, .missing = FEEDBACK_MISSING_TITLE, .when = VB_NOW - HOUR};
     CHECK(test, view_bench_standard());
     CHECK_EQ_U64(test, view_bench_request(&request), 1);
     CHECK(test, strstr(shown(1), "INCOMPLETE: the title was not fully received; the author can send it again with "
@@ -198,7 +198,7 @@ static void t_a_missing_title_alone_is_named_alone(ctest_t *test) {
 }
 
 static void t_a_missing_body_alone_is_named_alone_and_never_shown_as_empty(ctest_t *test) {
-    view_bench_new request = {.author = VB_TEO, .kind = FEEDBACK_KIND_BUG, .missing = FEEDBACK_MISSING_BODY, .at = VB_NOW,
+    view_bench_new request = {.author = VB_TEO, .kind = FEEDBACK_KIND_BUG, .missing = FEEDBACK_MISSING_BODY, .when = VB_NOW,
                               .title = "Lights stay on"};
     CHECK(test, view_bench_standard());
     CHECK_EQ_U64(test, view_bench_request(&request), 1);
@@ -222,8 +222,8 @@ static void t_an_incomplete_comment_is_shown_as_not_received(ctest_t *test) {
 }
 
 static void t_sending_the_text_again_completes_the_request(ctest_t *test) {
-    view_bench_new request = {.author = VB_TEO, .kind = FEEDBACK_KIND_BUG, .missing = FEEDBACK_MISSING_ALL, .at = START};
-    view_bench_edit again = {.person = VB_TEO, .request = 1, .edits = FEEDBACK_EDITS_ALL, .at = START + HOUR,
+    view_bench_new request = {.author = VB_TEO, .kind = FEEDBACK_KIND_BUG, .missing = FEEDBACK_MISSING_ALL, .when = START};
+    view_bench_edit again = {.person = VB_TEO, .request = 1, .edits = FEEDBACK_EDITS_ALL, .when = START + HOUR,
                              .title = "Lights stay on", .body = "All night long."};
     CHECK(test, view_bench_standard());
     CHECK_EQ_U64(test, view_bench_request(&request), 1);

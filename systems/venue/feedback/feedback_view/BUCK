@@ -100,3 +100,21 @@ c_test(
     srcs = ["tests/feedback_view_budget_test.c"],
     deps = [":bench", "//lib/rt/evtest:evtest"],
 )
+
+c_library(
+    name = "model",
+    srcs = glob(["tests/feedback_view_model_*.c"]),
+    headers = ["tests/feedback_view_model.h"],
+    deps = ["//lib/fmt/eutime:eutime"],
+    exported_deps = [
+        "//systems/venue/feedback/catalog:catalog",
+        "//systems/venue/feedback/requests:requests",
+        "//systems/venue/shared/venue_people:venue_people",
+    ],
+)
+
+c_fuzz(
+    name = "feedback_view_fuzz",
+    srcs = ["tests/feedback_view_fuzz.c"],
+    deps = [":bench", ":model", "//lib/rt/evtest:evtest"],
+)

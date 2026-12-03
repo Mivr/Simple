@@ -82,6 +82,10 @@ const requests_book *view_bench_book(void) {
     return &book_state.book;
 }
 
+const venue_people_people *view_bench_people(void) {
+    return &people_staged;
+}
+
 requests_book *view_bench_book_mut(void) {
     return &book_state.book;
 }
@@ -120,14 +124,14 @@ static uint32_t span_bytes(const char *text) {
 typedef struct {
     const char *first;
     const char *second;
-    int64_t at;
+    int64_t when;
 } fold_text;
 
 static bool fold_record(uint16_t kind, const void *fixed, uint32_t fixed_bytes, const fold_text *text) {
     uint32_t first = span_bytes(text->first);
     uint32_t second = span_bytes(text->second);
     evtest_event event = {.kind = kind, .len = fixed_bytes + first + second, .payload = folded,
-                          .time_us = text->at * MICROSECONDS, .stored = true};
+                          .time_us = text->when * MICROSECONDS, .stored = true};
     memset(folded, 0, sizeof folded);
     memcpy(folded, fixed, fixed_bytes);
     if (first > 0) memcpy(folded + fixed_bytes, text->first, first);
@@ -140,33 +144,34 @@ uint32_t view_bench_request(const view_bench_new *request) {
     feedback_opened opened = {.request = number, .author = request->author, .kind = request->kind,
                               .missing = request->missing, .title_bytes = (uint16_t)span_bytes(request->title),
                               .body_bytes = (uint16_t)span_bytes(request->body)};
-    fold_text text = {request->title, request->body, request->at};
+    fold_text text = {request->title, request->body, request->when};
     return fold_record(FEEDBACK_OPENED, &opened, sizeof opened, &text) ? number : 0u;
 }
 
-uint32_t view_bench_feature(uint32_t author, int64_t at, const char *title) {
-    view_bench_new request = {.author = author, .kind = FEEDBACK_KIND_FEATURE, .at = at, .title = title};
+uint32_t view_bench_feature(uint32_t author, int64_t when, const char *title) {
+    view_bench_new request = {.author = author, .kind = FEEDBACK_KIND_FEATURE, .when = when, .title = title};
     return view_bench_request(&request);
 }
 
-uint32_t view_bench_bug(uint32_t author, int64_t at, const char *title) {
-    view_bench_new request = {.author = author, .kind = FEEDBACK_KIND_BUG, .at = at, .title = title};
+uint32_t view_bench_bug(uint32_t author, int64_t when, const char *title) {
+    view_bench_new request = {.author = author, .kind = FEEDBACK_KIND_BUG, .when = when, .title = title};
     return view_bench_request(&request);
 }
 
-static bool comment_record(uint32_t author, uint32_t request, uint8_t missing, const char *text, int64_t at) {
+static bool comment_record(uint32_t author, uint32_t request, uint8_t missing, const fold_text *text) {
     feedback_commented commented = {.comment = book_state.book.n_comments + 1u, .request = request, .author = author,
-                                    .text_bytes = (uint16_t)span_bytes(text), .missing = missing};
-    fold_text folded_text = {text, NULL, at};
-    return fold_record(FEEDBACK_COMMENTED, &commented, sizeof commented, &folded_text);
+                                    .text_bytes = (uint16_t)span_bytes(text->first), .missing = missing};
+    return fold_record(FEEDBACK_COMMENTED, &commented, sizeof commented, text);
 }
 
-bool view_bench_comment(uint32_t author, uint32_t request, int64_t at, const char *text) {
-    return comment_record(author, request, 0, text, at);
+bool view_bench_comment(uint32_t author, uint32_t request, int64_t when, const char *text) {
+    fold_text folded_text = {text, NULL, when};
+    return comment_record(author, request, 0, &folded_text);
 }
 
-bool view_bench_partial_comment(uint32_t author, uint32_t request, int64_t at, const char *text) {
-    return comment_record(author, request, 1, text, at);
+bool view_bench_partial_comment(uint32_t author, uint32_t request, int64_t when, const char *text) {
+    fold_text folded_text = {text, NULL, when};
+    return comment_record(author, request, 1, &folded_text);
 }
 
 bool view_bench_move_to(const view_bench_move *change) {
@@ -174,7 +179,7 @@ bool view_bench_move_to(const view_bench_move *change) {
     feedback_status_set record = {.request = change->request, .changer = change->person,
                                   .duplicate_of = change->duplicate_of, .note_bytes = (uint16_t)span_bytes(change->note),
                                   .status = change->status, .from_status = entry == NULL ? 1u : entry->status};
-    fold_text text = {change->note, NULL, change->at};
+    fold_text text = {change->note, NULL, change->when};
     return fold_record(FEEDBACK_STATUS_SET, &record, sizeof record, &text);
 }
 
@@ -182,7 +187,7 @@ bool view_bench_edit_to(const view_bench_edit *change) {
     feedback_edited record = {.request = change->request, .editor = change->person, .edits = change->edits, .missing = change->missing,
                               .title_bytes = (uint16_t)span_bytes(change->title),
                               .body_bytes = (uint16_t)span_bytes(change->body)};
-    fold_text text = {change->title, change->body, change->at};
+    fold_text text = {change->title, change->body, change->when};
     return fold_record(FEEDBACK_EDITED, &record, sizeof record, &text);
 }
 

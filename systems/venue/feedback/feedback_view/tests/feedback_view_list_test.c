@@ -21,8 +21,8 @@ static bool shown(uint8_t word, uint8_t kind, uint32_t position) {
     return view_bench_show(&answered);
 }
 
-static bool move(uint32_t person, uint32_t request, int64_t at, uint8_t status) {
-    view_bench_move change = {.person = person, .request = request, .status = status, .at = at};
+static bool move(uint32_t person, uint32_t request, int64_t when, uint8_t status) {
+    view_bench_move change = {.person = person, .request = request, .status = status, .when = when};
     return view_bench_move_to(&change);
 }
 
@@ -129,7 +129,7 @@ static void t_status_words_ignore_case_and_read_space_and_dash_as_underscore(cte
 }
 
 static void t_open_leaves_out_finished_requests(ctest_t *test) {
-    view_bench_move declined = {.person = VB_TEO, .request = 2, .status = FEEDBACK_STATUS_DECLINED, .at = NOW - HOUR,
+    view_bench_move declined = {.person = VB_TEO, .request = 2, .status = FEEDBACK_STATUS_DECLINED, .when = NOW - HOUR,
                                 .note = "not this season"};
     CHECK(test, opened());
     three_requests();
@@ -214,7 +214,7 @@ static void t_an_offset_past_the_matches_names_the_range(ctest_t *test) {
 }
 
 static void t_a_request_with_incomplete_text_is_marked_and_its_title_not_shown(ctest_t *test) {
-    view_bench_new request = {.author = VB_MIRA, .kind = FEEDBACK_KIND_FEATURE, .missing = FEEDBACK_MISSING_TITLE, .at = NOW - HOUR};
+    view_bench_new request = {.author = VB_MIRA, .kind = FEEDBACK_KIND_FEATURE, .missing = FEEDBACK_MISSING_TITLE, .when = NOW - HOUR};
     CHECK(test, opened());
     CHECK_EQ_U64(test, view_bench_request(&request), 1);
     CHECK(test, listed(FEEDBACK_WORD_ANY, 0, 0,
@@ -233,7 +233,7 @@ static void t_an_unnamed_person_is_shown_by_number(ctest_t *test) {
 
 static void t_a_duplicate_names_its_original(ctest_t *test) {
     view_bench_move copy = {.person = VB_TEO, .request = 3, .status = FEEDBACK_STATUS_DUPLICATE, .duplicate_of = 1,
-                            .at = NOW - HOUR};
+                            .when = NOW - HOUR};
     CHECK(test, opened());
     three_requests();
     CHECK(test, view_bench_move_to(&copy));

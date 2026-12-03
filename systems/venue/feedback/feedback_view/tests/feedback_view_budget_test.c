@@ -12,13 +12,13 @@ static const char *longest_comment(void) {
 }
 
 static bool worst_case(void) {
-    view_bench_new request = {.author = WIDE, .kind = FEEDBACK_KIND_FEATURE, .at = START,
+    view_bench_new request = {.author = WIDE, .kind = FEEDBACK_KIND_FEATURE, .when = START,
                               .title = view_bench_repeat("\xD0\xB6", FEEDBACK_TITLE_MAX / 2)};
     request.body = view_bench_join(view_bench_repeat("a\n", FEEDBACK_BODY_MAX / 2 - 1), "zz");
     if (!view_bench_standard() || !view_bench_person(WIDE, view_bench_repeat("\xD0\x96", PEOPLE_NAME_MAX / 2))) return false;
     if (view_bench_request(&request) != 1) return false;
     for (uint32_t number = 0; number < MOVES; number++) {
-        view_bench_move change = {.person = WIDE, .request = 1, .at = START + number,
+        view_bench_move change = {.person = WIDE, .request = 1, .when = START + number,
                                   .status = number % 2 == 0 ? FEEDBACK_STATUS_IN_PROGRESS : FEEDBACK_STATUS_DONE,
                                   .note = view_bench_repeat("n", FEEDBACK_NOTE_MAX)};
         if (!view_bench_move_to(&change)) return false;
