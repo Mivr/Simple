@@ -69,26 +69,26 @@ bool d1_parse_brand_slot(const d1_parse_brands *brands, const uint8_t ident[D1_I
     return false;
 }
 
+static bool put_brand(d1_parse_walker *walker, const d1_parse_brand *brand) {
+    calendar_put_brand put;
+    char tail[D1_PARSE_BRAND_NAME_MAX + D1_PARSE_BRAND_URL_MAX];
+    memset(&put, 0, sizeof put);
+    put.brand = brand->brand;
+    put.name_bytes = brand->name_bytes;
+    put.url_bytes = brand->url_bytes;
+    memcpy(tail, brand->name, brand->name_bytes);
+    memcpy(tail + brand->name_bytes, brand->url, brand->url_bytes);
+    return d1_parse_issue(walker, D1_PARSE_PUT_BRAND, &put, (core_str_t){tail, (size_t)put.name_bytes + put.url_bytes});
+}
+
 bool d1_parse_put_brands(d1_parse_walker *walker) {
     const d1_parse_brands *brands = walker->slice.brands;
-    calendar_put_brand put;
-    unsigned char tail[D1_PARSE_BRAND_NAME_MAX + D1_PARSE_BRAND_URL_MAX];
     size_t count = brands->count < D1_PARSE_BRANDS_MAX ? brands->count : D1_PARSE_BRANDS_MAX;
     d1_arg_page page;
     memcpy(&page, walker->arg, sizeof page);
     if (walker->operation != D1_OP_EVENTS || page.page != 0) return true;
     for (size_t index = 0; index < count; index++) {
-        const d1_parse_brand *brand = &brands->brand[index];
-        if (!brand_usable(brand)) continue;
-        memset(&put, 0, sizeof put);
-        put.brand = brand->brand;
-        put.name_bytes = brand->name_bytes;
-        put.url_bytes = brand->url_bytes;
-        memcpy(tail, brand->name, brand->name_bytes);
-        memcpy(tail + brand->name_bytes, brand->url, brand->url_bytes);
-        if (!d1_parse_issue(walker, D1_PARSE_PUT_BRAND, &put, tail, (uint32_t)(put.name_bytes + put.url_bytes))) {
-            return false;
-        }
+        if (brand_usable(&brands->brand[index]) && !put_brand(walker, &brands->brand[index])) return false;
     }
     return true;
 }

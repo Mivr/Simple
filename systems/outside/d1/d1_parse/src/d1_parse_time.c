@@ -4,21 +4,9 @@
 #include "systems/outside/d1/d1_parse/src/d1_parse_rules.h"
 
 enum {
-    DAY_BYTES = 10,
-    CLOCK_AT = 11,
-    SECONDS_END = 19,
-    KEY_BYTES = 23,
-    FRACTION_MAX = 6,
-    MS_DIGITS = 3,
-    HOUR_MAX = 23,
-    MINUTE_MAX = 59,
-    ARRIVAL_BYTES = 5,
-    S_PER_HOUR = 3600,
-    S_PER_MIN = 60,
-    MIN_PER_HOUR = 60,
-    MS_PER_S = 1000,
-    DECIMAL = 10,
-    HUNDRED = 100
+    DAY_BYTES = 10, CLOCK_AT = 11, SECONDS_END = 19, KEY_BYTES = 23, FRACTION_MAX = 6, MS_DIGITS = 3, HOUR_MAX = 23,
+    MINUTE_MAX = 59, ARRIVAL_BYTES = 5, S_PER_HOUR = 3600, S_PER_MIN = 60, MIN_PER_HOUR = 60, MS_PER_S = 1000,
+    DECIMAL = 10, HUNDRED = 100
 };
 
 static const int64_t ms_per_day = 86400000;

@@ -50,11 +50,11 @@ static bool issue_resv(d1_parse_walker *walker) {
     uint32_t used;
     core_of(row, &core);
     used = pack_texts(walker, &core);
-    if (!d1_parse_issue(walker, D1_PARSE_PUT_RESV, &core, walker->packed, used)) return false;
+    if (!d1_parse_issue(walker, D1_PARSE_PUT_RESV, &core, (core_str_t){(const char *)walker->packed, used})) return false;
     if (row->status != RESERVATIONS_STATUS_CANCELLED || !row->cancelled_set) return true;
     memcpy(cancelled.reservation, row->ident, D1_ID_BYTES);
     cancelled.cancelled_utc = row->cancelled_ms / MS_PER_S;
-    return d1_parse_issue(walker, D1_PARSE_PUT_CANCELLED, &cancelled, NULL, 0);
+    return d1_parse_issue(walker, D1_PARSE_PUT_CANCELLED, &cancelled, (core_str_t){NULL, 0});
 }
 
 static bool paging_key(d1_parse_walker *walker) {

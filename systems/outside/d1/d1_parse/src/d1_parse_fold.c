@@ -16,9 +16,9 @@ static void close_call(d1_parse_walk *state) {
     end_range(state);
 }
 
-static void note_put(d1_parse_walk *state, const ev_head *head) {
+static void note_put(d1_parse_walk *state, const ev_head *head, bool seen) {
     d1_parse_range *range = &state->current;
-    if (state->book.go_seq == 0) return;
+    if (state->book.go_seq == 0 || !seen) return;
     if (range->held == 0) {
         range->held = 1;
         range->first_seq = head->seq;
@@ -29,10 +29,7 @@ static void note_put(d1_parse_walk *state, const ev_head *head) {
 }
 
 void d1_parse_walk_on_go(d1_parse_walk *state, const ev_head *head, const outcall_go *event) {
-    memset(&state->book, 0, sizeof state->book);
-    state->book.go_seq = head->seq;
-    state->book.call = event->call;
-    state->book.operation = event->operation;
+    state->book = (d1_parse_book){.go_seq = head->seq, .call = event->call, .operation = event->operation};
     memcpy(state->book.arg, event->arg, sizeof state->book.arg);
     state->walking = 0;
     memset(&state->next, 0, sizeof state->next);
@@ -82,70 +79,45 @@ void d1_parse_walk_on_started(d1_parse_walk *state, const ev_head *head, const e
 }
 
 void d1_parse_walk_on_calendar_put_event(d1_parse_walk *state, const ev_head *head, const calendar_put_event *event) {
-    (void)event;
-    note_put(state, head);
+    note_put(state, head, event != NULL);
 }
 
-void d1_parse_walk_on_calendar_put_name(d1_parse_walk *state, const ev_head *head, const calendar_put_name *event,
-                                        ev_bytes tail) {
-    (void)event;
-    (void)tail;
-    note_put(state, head);
+void d1_parse_walk_on_calendar_put_name(d1_parse_walk *state, const ev_head *head, const calendar_put_name *event, ev_bytes tail) {
+    note_put(state, head, event != NULL && tail.bytes != NULL);
 }
 
-void d1_parse_walk_on_calendar_put_slug(d1_parse_walk *state, const ev_head *head, const calendar_put_name *event,
-                                        ev_bytes tail) {
-    (void)event;
-    (void)tail;
-    note_put(state, head);
+void d1_parse_walk_on_calendar_put_slug(d1_parse_walk *state, const ev_head *head, const calendar_put_name *event, ev_bytes tail) {
+    note_put(state, head, event != NULL && tail.bytes != NULL);
 }
 
-void d1_parse_walk_on_calendar_put_brand(d1_parse_walk *state, const ev_head *head, const calendar_put_brand *event,
-                                         ev_bytes tail) {
-    (void)event;
-    (void)tail;
-    note_put(state, head);
+void d1_parse_walk_on_calendar_put_brand(d1_parse_walk *state, const ev_head *head, const calendar_put_brand *event, ev_bytes tail) {
+    note_put(state, head, event != NULL && tail.bytes != NULL);
 }
 
-void d1_parse_walk_on_calendar_put_event_series(d1_parse_walk *state, const ev_head *head,
-                                                const calendar_put_event_series *event) {
-    (void)event;
-    note_put(state, head);
+void d1_parse_walk_on_calendar_put_event_series(d1_parse_walk *state, const ev_head *head, const calendar_put_event_series *event) {
+    note_put(state, head, event != NULL);
 }
 
-void d1_parse_walk_on_calendar_put_series(d1_parse_walk *state, const ev_head *head, const calendar_put_series *event,
-                                          ev_bytes tail) {
-    (void)event;
-    (void)tail;
-    note_put(state, head);
+void d1_parse_walk_on_calendar_put_series(d1_parse_walk *state, const ev_head *head, const calendar_put_series *event, ev_bytes tail) {
+    note_put(state, head, event != NULL && tail.bytes != NULL);
 }
 
-void d1_parse_walk_on_calendar_drop_event_gap(d1_parse_walk *state, const ev_head *head,
-                                              const calendar_drop_event_gap *event) {
-    (void)event;
-    note_put(state, head);
+void d1_parse_walk_on_calendar_drop_event_gap(d1_parse_walk *state, const ev_head *head, const calendar_drop_event_gap *event) {
+    note_put(state, head, event != NULL);
 }
 
-void d1_parse_walk_on_calendar_drop_series_gap(d1_parse_walk *state, const ev_head *head,
-                                               const calendar_drop_event_gap *event) {
-    (void)event;
-    note_put(state, head);
+void d1_parse_walk_on_calendar_drop_series_gap(d1_parse_walk *state, const ev_head *head, const calendar_drop_event_gap *event) {
+    note_put(state, head, event != NULL);
 }
 
-void d1_parse_walk_on_reservations_put(d1_parse_walk *state, const ev_head *head, const reservations_core *event,
-                                       ev_bytes tail) {
-    (void)event;
-    (void)tail;
-    note_put(state, head);
+void d1_parse_walk_on_reservations_put(d1_parse_walk *state, const ev_head *head, const reservations_core *event, ev_bytes tail) {
+    note_put(state, head, event != NULL && tail.bytes != NULL);
 }
 
-void d1_parse_walk_on_reservations_put_cancelled(d1_parse_walk *state, const ev_head *head,
-                                                 const reservations_cancelled *event) {
-    (void)event;
-    note_put(state, head);
+void d1_parse_walk_on_reservations_put_cancelled(d1_parse_walk *state, const ev_head *head, const reservations_cancelled *event) {
+    note_put(state, head, event != NULL);
 }
 
 void d1_parse_walk_on_reservations_drop(d1_parse_walk *state, const ev_head *head, const reservations_removal *event) {
-    (void)event;
-    note_put(state, head);
+    note_put(state, head, event != NULL);
 }

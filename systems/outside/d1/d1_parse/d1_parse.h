@@ -8,42 +8,21 @@
 #include "systems/outside/d1/catalog/d1_catalog.h"
 
 enum {
-    D1_PARSE_EVENTS_PAGE = 50,
-    D1_PARSE_SERIES_PAGE = 200,
-    D1_PARSE_RESV_PAGE = 25,
-    D1_PARSE_MISSING_PAGE = 128,
-    D1_PARSE_MISSING_DROP_MAX = 32,
-    D1_PARSE_PUSH_ROUNDS_MAX = 5,
-    D1_PARSE_SLICE_ROWS = 63,
-    D1_PARSE_SLICES_MAX = 13,
-    D1_PARSE_KIND_MOST = 64,
-    D1_PARSE_BRANDS_MAX = 8,
-    D1_PARSE_BRAND_NAME_MAX = 28,
-    D1_PARSE_BRAND_URL_MAX = 40,
-    D1_PARSE_REASON_BYTES = 40,
-    D1_PARSE_UTC_OFFSET_S = 7200,
-    D1_PARSE_HTTP_OK = 200,
-    D1_PARSE_SCRATCH_BYTES = 20480
+    D1_PARSE_EVENTS_PAGE = 50, D1_PARSE_SERIES_PAGE = 200, D1_PARSE_RESV_PAGE = 25, D1_PARSE_MISSING_PAGE = 128,
+    D1_PARSE_MISSING_DROP_MAX = 32, D1_PARSE_PUSH_ROUNDS_MAX = 5, D1_PARSE_SLICE_ROWS = 63, D1_PARSE_SLICES_MAX = 13,
+    D1_PARSE_KIND_MOST = 64, D1_PARSE_BRANDS_MAX = 8, D1_PARSE_BRAND_NAME_MAX = 28, D1_PARSE_BRAND_URL_MAX = 40,
+    D1_PARSE_REASON_BYTES = 40, D1_PARSE_UTC_OFFSET_S = 7200, D1_PARSE_HTTP_OK = 200, D1_PARSE_SCRATCH_BYTES = 20480
 };
 
 enum {
-    D1_PARSE_DRIVER_ANSWERED = 0,
-    D1_PARSE_DRIVER_UNREACHABLE = 1,
-    D1_PARSE_DRIVER_TLS = 2,
-    D1_PARSE_DRIVER_TIMEOUT = 3,
-    D1_PARSE_DRIVER_TOO_LARGE = 4,
-    D1_PARSE_DRIVER_BAD_ANSWER = 5,
-    D1_PARSE_DRIVER_NO_SECRET = 6,
-    D1_PARSE_DRIVER_BUSY = 7,
-    D1_PARSE_DRIVER_NO_ROOM = 8,
-    D1_PARSE_DRIVER_AGAIN = 9
+    D1_PARSE_DRIVER_ANSWERED, D1_PARSE_DRIVER_UNREACHABLE, D1_PARSE_DRIVER_TLS, D1_PARSE_DRIVER_TIMEOUT,
+    D1_PARSE_DRIVER_TOO_LARGE, D1_PARSE_DRIVER_BAD_ANSWER, D1_PARSE_DRIVER_NO_SECRET, D1_PARSE_DRIVER_BUSY,
+    D1_PARSE_DRIVER_NO_ROOM, D1_PARSE_DRIVER_AGAIN
 };
 
 typedef struct {
     uint8_t outside[D1_ID_BYTES];
-    uint8_t brand;
-    uint8_t name_bytes;
-    uint8_t url_bytes;
+    uint8_t brand, name_bytes, url_bytes;
     uint8_t reserved[5];
     char name[D1_PARSE_BRAND_NAME_MAX];
     char url[D1_PARSE_BRAND_URL_MAX];
@@ -58,8 +37,7 @@ typedef struct {
 
 typedef struct {
     uint64_t go_seq;
-    uint32_t call;
-    uint32_t retry_after_s;
+    uint32_t call, retry_after_s;
     uint16_t operation;
     uint8_t answered;
     uint8_t reserved[5];
@@ -67,11 +45,9 @@ typedef struct {
 } d1_parse_book;
 
 typedef struct {
-    uint64_t first_seq;
-    uint64_t last_seq;
+    uint64_t first_seq, last_seq;
     uint16_t operation;
-    uint8_t held;
-    uint8_t answered;
+    uint8_t held, answered;
     uint8_t reserved[4];
     uint8_t arg[D1_ARG_BYTES];
 } d1_parse_range;

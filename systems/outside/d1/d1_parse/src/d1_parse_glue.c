@@ -185,8 +185,7 @@ static const ev_handler d1_parse_handlers[] = {
 };
 
 static const ev_fold d1_parse_walk_folds[] = {
-    {.kind = D1_OUTCALL_GO, .least = sizeof(outcall_go), .entry = &outcall_go_entry,
-     .fold = d1_parse_walk_thunk_go},
+    {.kind = D1_OUTCALL_GO, .least = sizeof(outcall_go), .entry = &outcall_go_entry, .fold = d1_parse_walk_thunk_go},
     {.kind = D1_OUTCALL_ANSWERED, .least = sizeof(outcall_answered), .entry = &outcall_answered_entry,
      .fold = d1_parse_walk_thunk_answered},
     {.kind = D1_OUTCALL_DONE, .least = sizeof(outcall_done), .entry = &outcall_done_entry,

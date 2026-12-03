@@ -4,14 +4,8 @@
 #include "systems/outside/d1/d1_parse/src/d1_parse_rules.h"
 
 enum {
-    UUID_TEXT_BYTES = 36,
-    NOT_HEX = 16,
-    DAY_TEXT_BYTES = 10,
-    MONTH_DAY_AT = 5,
-    MONTH_DAY_BYTES = 5,
-    CONTINUATION_MASK = 0xC0,
-    CONTINUATION_BITS = 0x80,
-    LOWER_CASE_STEP = 'a' - 'A'
+    UUID_TEXT_BYTES = 36, NOT_HEX = 16, DAY_TEXT_BYTES = 10, MONTH_DAY_AT = 5, MONTH_DAY_BYTES = 5,
+    CONTINUATION_MASK = 0xC0, CONTINUATION_BITS = 0x80, LOWER_CASE_STEP = 'a' - 'A'
 };
 
 static const uint8_t text_at[D1_ID_BYTES] = {0, 2, 4, 6, 9, 11, 14, 16, 19, 21, 24, 26, 28, 30, 32, 34};

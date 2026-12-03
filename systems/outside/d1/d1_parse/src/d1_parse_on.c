@@ -42,34 +42,17 @@ static core_str_t answer_body(const ev_view *view, const outcall_answered *event
 }
 
 static d1_parse_job answer_job(const d1_parse_book *book, const outcall_answered *event) {
-    d1_parse_job job;
-    memset(&job, 0, sizeof job);
-    job.go_seq = event->go_seq;
-    job.call = book->call;
-    job.retry_after_s = event->retry_after_s;
-    job.operation = book->operation;
-    job.http_status = event->status;
-    job.exchanged = event->exchanged;
-    job.inline_body = event->in_blob == 0;
-    job.arg = book->arg;
-    job.hash = event->blob_hash;
-    return job;
+    return (d1_parse_job){.go_seq = event->go_seq, .call = book->call, .retry_after_s = event->retry_after_s,
+                          .operation = book->operation, .http_status = event->status, .exchanged = event->exchanged,
+                          .inline_body = event->in_blob == 0, .arg = book->arg, .hash = event->blob_hash};
 }
 
 static d1_parse_job resume_job(const d1_parse_walk *walk) {
-    d1_parse_job job;
-    memset(&job, 0, sizeof job);
-    job.go_seq = walk->next.go_seq;
-    job.call = walk->next.call;
-    job.retry_after_s = walk->book.retry_after_s;
-    job.first_row = walk->next.rows;
-    job.resume_offset = walk->next.offset;
-    job.operation = walk->next.operation;
-    job.http_status = D1_PARSE_HTTP_OK;
-    job.exchanged = 1;
-    job.arg = walk->next.arg;
-    job.hash = walk->next.hash;
-    return job;
+    return (d1_parse_job){.go_seq = walk->next.go_seq, .call = walk->next.call,
+                          .retry_after_s = walk->book.retry_after_s, .first_row = walk->next.rows,
+                          .resume_offset = walk->next.offset, .operation = walk->next.operation,
+                          .http_status = D1_PARSE_HTTP_OK, .exchanged = 1, .arg = walk->next.arg,
+                          .hash = walk->next.hash};
 }
 
 void d1_parse_on_answered(const ev_view *view, const ev_head *head, const outcall_answered *event, ev_out *out) {

@@ -4,16 +4,21 @@
 #include "systems/outside/d1/d1_parse/src/d1_parse_rules.h"
 
 enum {
-    MEMBER_NONE,
-    MEMBER_SUCCESS,
-    MEMBER_ERRORS,
-    MEMBER_RESULT,
-    MEMBER_CODE,
-    MEMBER_MESSAGE,
-    MEMBER_RESULTS,
-    MEMBER_META,
-    MEMBER_CHANGES
+    MEMBER_NONE, MEMBER_SUCCESS, MEMBER_ERRORS, MEMBER_RESULT, MEMBER_CODE, MEMBER_MESSAGE, MEMBER_RESULTS, MEMBER_META,
+    MEMBER_CHANGES, MEMBER_NAMES = 8
 };
+
+typedef struct {
+    uint8_t place;
+    uint8_t member;
+    const char *name;
+} member_name;
+
+static const member_name member_names[MEMBER_NAMES] = {
+    {D1_PARSE_AT_TOP, MEMBER_SUCCESS, "success"},     {D1_PARSE_AT_TOP, MEMBER_ERRORS, "errors"},
+    {D1_PARSE_AT_TOP, MEMBER_RESULT, "result"},       {D1_PARSE_AT_ERROR, MEMBER_CODE, "code"},
+    {D1_PARSE_AT_ERROR, MEMBER_MESSAGE, "message"},   {D1_PARSE_AT_RESULT, MEMBER_RESULTS, "results"},
+    {D1_PARSE_AT_RESULT, MEMBER_SUCCESS, "success"},  {D1_PARSE_AT_RESULT, MEMBER_META, "meta"}};
 
 static bool opens(jpull_kind_t kind) { return kind == JP_BEGIN_OBJ || kind == JP_BEGIN_ARR; }
 
@@ -25,71 +30,46 @@ static void skip_if_open(d1_parse_envelope *envelope, jpull_kind_t kind) {
     if (opens(kind)) envelope->skip_depth = 1;
 }
 
-static uint8_t top_member(core_str_t name) {
-    if (named(name, "success")) return MEMBER_SUCCESS;
-    if (named(name, "errors")) return MEMBER_ERRORS;
-    if (named(name, "result")) return MEMBER_RESULT;
-    return MEMBER_NONE;
-}
-
-static uint8_t inner_member(uint8_t place, core_str_t name) {
-    if (place == D1_PARSE_AT_ERROR && named(name, "code")) return MEMBER_CODE;
-    if (place == D1_PARSE_AT_ERROR && named(name, "message")) return MEMBER_MESSAGE;
-    if (place == D1_PARSE_AT_RESULT && named(name, "results")) return MEMBER_RESULTS;
-    if (place == D1_PARSE_AT_RESULT && named(name, "success")) return MEMBER_SUCCESS;
-    if (place == D1_PARSE_AT_RESULT && named(name, "meta")) return MEMBER_META;
-    if (place == D1_PARSE_AT_META && named(name, "changes")) return MEMBER_CHANGES;
+static uint8_t member_of(uint8_t place, core_str_t name) {
+    if (place == D1_PARSE_AT_META) return named(name, "changes") ? MEMBER_CHANGES : MEMBER_NONE;
+    for (size_t index = 0; index < MEMBER_NAMES; index++) {
+        if (member_names[index].place == place && named(name, member_names[index].name)) return member_names[index].member;
+    }
     return MEMBER_NONE;
 }
 
 static void enter_if(d1_parse_envelope *envelope, const jpull_tok_t *tok, jpull_kind_t kind, uint8_t place) {
-    if (tok->kind == kind) {
-        envelope->place = place;
-    } else {
-        skip_if_open(envelope, tok->kind);
-    }
+    if (tok->kind == kind) envelope->place = place;
+    else skip_if_open(envelope, tok->kind);
 }
 
 static void on_top_value(d1_parse_envelope *envelope, const jpull_tok_t *tok) {
     if (envelope->member == MEMBER_SUCCESS) envelope->success = tok->kind == JP_TRUE;
-    if (envelope->member == MEMBER_ERRORS) {
-        enter_if(envelope, tok, JP_BEGIN_ARR, D1_PARSE_AT_ERRORS);
-    } else if (envelope->member == MEMBER_RESULT) {
-        enter_if(envelope, tok, JP_BEGIN_ARR, D1_PARSE_AT_RESULTS);
-    } else {
-        skip_if_open(envelope, tok->kind);
-    }
+    if (envelope->member == MEMBER_ERRORS) enter_if(envelope, tok, JP_BEGIN_ARR, D1_PARSE_AT_ERRORS);
+    else if (envelope->member == MEMBER_RESULT) enter_if(envelope, tok, JP_BEGIN_ARR, D1_PARSE_AT_RESULTS);
+    else skip_if_open(envelope, tok->kind);
 }
 
 static void on_error_value(d1_parse_walker *walker, const jpull_tok_t *tok) {
     d1_parse_envelope *envelope = &walker->envelope;
-    if (envelope->member == MEMBER_CODE && tok->kind == JP_NUMBER && !tok->overlong) {
-        envelope->code_ok = jnum_to_i64(tok->text, &envelope->error_code);
-    }
-    if (envelope->member == MEMBER_MESSAGE && tok->kind == JP_STRING && !tok->overlong) {
-        envelope->error_row = (uint8_t)d1_parse_error_row(tok->text, walker->kind);
-    }
+    bool readable = !tok->overlong;
+    if (readable && envelope->member == MEMBER_CODE && tok->kind == JP_NUMBER) envelope->code_ok = jnum_to_i64(tok->text, &envelope->error_code);
+    if (readable && envelope->member == MEMBER_MESSAGE && tok->kind == JP_STRING) envelope->error_row = (uint8_t)d1_parse_error_row(tok->text, walker->kind);
     skip_if_open(envelope, tok->kind);
 }
 
 static void on_result_value(d1_parse_walker *walker, const jpull_tok_t *tok) {
     d1_parse_envelope *envelope = &walker->envelope;
     if (envelope->member == MEMBER_SUCCESS) envelope->result_failed = tok->kind == JP_FALSE;
-    if (envelope->member == MEMBER_RESULTS && walker->family != D1_PARSE_NONE) {
-        enter_if(envelope, tok, JP_BEGIN_ARR, D1_PARSE_AT_ROWS);
-    } else if (envelope->member == MEMBER_META) {
-        enter_if(envelope, tok, JP_BEGIN_OBJ, D1_PARSE_AT_META);
-    } else {
-        skip_if_open(envelope, tok->kind);
-    }
+    if (envelope->member == MEMBER_RESULTS && walker->family != D1_PARSE_NONE) enter_if(envelope, tok, JP_BEGIN_ARR, D1_PARSE_AT_ROWS);
+    else if (envelope->member == MEMBER_META) enter_if(envelope, tok, JP_BEGIN_OBJ, D1_PARSE_AT_META);
+    else skip_if_open(envelope, tok->kind);
 }
 
 static void on_meta_value(d1_parse_envelope *envelope, const jpull_tok_t *tok) {
     int64_t changes;
-    if (envelope->member == MEMBER_CHANGES && tok->kind == JP_NUMBER && !tok->overlong &&
-        jnum_to_i64(tok->text, &changes)) {
-        envelope->changes = changes;
-    }
+    bool number = envelope->member == MEMBER_CHANGES && tok->kind == JP_NUMBER && !tok->overlong;
+    if (number && jnum_to_i64(tok->text, &changes)) envelope->changes = changes;
     skip_if_open(envelope, tok->kind);
 }
 
@@ -112,8 +92,7 @@ static void on_object_value(d1_parse_walker *walker, const jpull_tok_t *tok) {
 static void on_object(d1_parse_walker *walker, const jpull_tok_t *tok) {
     d1_parse_envelope *envelope = &walker->envelope;
     if (tok->kind == JP_KEY) {
-        envelope->member =
-            envelope->place == D1_PARSE_AT_TOP ? top_member(tok->text) : inner_member(envelope->place, tok->text);
+        envelope->member = member_of(envelope->place, tok->text);
     } else if (tok->kind == JP_END_OBJ) {
         envelope->place = parent_of(envelope->place);
     } else {

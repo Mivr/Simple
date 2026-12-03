@@ -3,13 +3,8 @@
 #include "systems/outside/d1/d1_parse/src/d1_parse_rules.h"
 
 enum {
-    CLIENT_FIRST = 400,
-    CLIENT_LAST = 499,
-    SERVER_FIRST = 500,
-    SERVER_LAST = 599,
-    HTTP_UNAUTHORIZED = 401,
-    HTTP_FORBIDDEN = 403,
-    HTTP_LIMITED = 429
+    CLIENT_FIRST = 400, CLIENT_LAST = 499, SERVER_FIRST = 500, SERVER_LAST = 599, HTTP_UNAUTHORIZED = 401,
+    HTTP_FORBIDDEN = 403, HTTP_LIMITED = 429
 };
 
 enum { READ_NOTHING, READ_ANSWER, READ_ERROR };
@@ -68,14 +63,10 @@ static void setup_operation(d1_parse_walker *walker) {
         walker->columns = resv_columns | 1u << D1_PARSE_COL_KEY;
         walker->page.limit = D1_PARSE_RESV_PAGE;
     }
-    if (walker->operation == D1_OP_RESV_MISSING) {
-        walker->family = D1_PARSE_MISSING;
-        walker->columns = 1u << D1_PARSE_COL_ID;
-    }
-    if (walker->operation == D1_OP_CHECK) {
-        walker->family = D1_PARSE_RESV;
-        walker->columns = resv_columns;
-    }
+    if (walker->operation == D1_OP_RESV_MISSING) walker->family = D1_PARSE_MISSING;
+    if (walker->operation == D1_OP_RESV_MISSING) walker->columns = 1u << D1_PARSE_COL_ID;
+    if (walker->operation == D1_OP_CHECK) walker->family = D1_PARSE_RESV;
+    if (walker->operation == D1_OP_CHECK) walker->columns = resv_columns;
 }
 
 void d1_parse_walker_start(d1_parse_walker *walker, uint16_t operation, const uint8_t *arg) {
@@ -86,20 +77,34 @@ void d1_parse_walker_start(d1_parse_walker *walker, uint16_t operation, const ui
     setup_operation(walker);
 }
 
+static bool in_range(uint16_t status, uint16_t first, uint16_t last) { return status >= first && status <= last; }
+
+static uint8_t unread_outcome(uint16_t http_status) {
+    if (http_status == HTTP_UNAUTHORIZED || http_status == HTTP_FORBIDDEN) return OUTCALL_OUTCOME_UNAUTHORIZED;
+    if (http_status == HTTP_LIMITED) return OUTCALL_OUTCOME_LIMITED;
+    return in_range(http_status, SERVER_FIRST, SERVER_LAST) ? OUTCALL_OUTCOME_UNREACHABLE : OUTCALL_OUTCOME_REFUSED;
+}
+
 static int read_mode(uint16_t operation, uint16_t http_status, uint8_t *outcome) {
-    bool client = http_status >= CLIENT_FIRST && http_status <= CLIENT_LAST;
-    bool server = http_status >= SERVER_FIRST && http_status <= SERVER_LAST;
-    *outcome = OUTCALL_OUTCOME_REFUSED;
+    bool erred = in_range(http_status, CLIENT_FIRST, SERVER_LAST);
+    *outcome = unread_outcome(http_status);
     if (http_status == D1_PARSE_HTTP_OK) return READ_ANSWER;
-    if (http_status == HTTP_UNAUTHORIZED || http_status == HTTP_FORBIDDEN) *outcome = OUTCALL_OUTCOME_UNAUTHORIZED;
-    else if (http_status == HTTP_LIMITED) *outcome = OUTCALL_OUTCOME_LIMITED;
-    else if (operation == D1_OP_PUSH && (client || server)) return READ_ERROR;
-    else if (server) *outcome = OUTCALL_OUTCOME_UNREACHABLE;
-    return READ_NOTHING;
+    if (*outcome == OUTCALL_OUTCOME_UNAUTHORIZED || *outcome == OUTCALL_OUTCOME_LIMITED) return READ_NOTHING;
+    return operation == D1_OP_PUSH && erred ? READ_ERROR : READ_NOTHING;
 }
 
 static bool envelope_whole(const d1_parse_envelope *envelope) {
     return !envelope->shape_bad && envelope->success && envelope->result_seen && !envelope->result_failed;
+}
+
+static bool read_whole(const d1_parse_walker *walker, int mode, int walked) {
+    if (walked != D1_PARSE_COMPLETE) return false;
+    return mode == READ_ERROR ? !walker->envelope.shape_bad : envelope_whole(&walker->envelope);
+}
+
+static uint8_t unreadable(int mode, uint16_t http_status) {
+    if (mode == READ_ERROR && http_status >= SERVER_FIRST) return OUTCALL_OUTCOME_UNREACHABLE;
+    return OUTCALL_OUTCOME_BAD_ANSWER;
 }
 
 uint8_t d1_parse_answer(d1_parse_walker *walker, uint16_t http_status, core_str_t body, uint8_t done[D1_DONE_BYTES]) {
@@ -111,11 +116,6 @@ uint8_t d1_parse_answer(d1_parse_walker *walker, uint16_t http_status, core_str_
     if (mode == READ_ANSWER && !d1_parse_put_brands(walker)) return OUTCALL_OUTCOME_BAD_ANSWER;
     walked = d1_parse_walk_run(walker, body);
     if (walked == D1_PARSE_PAUSED) return D1_PARSE_OUTCOME_PAUSED;
-    if (mode == READ_ERROR && (walked != D1_PARSE_COMPLETE || walker->envelope.shape_bad)) {
-        return http_status >= SERVER_FIRST ? OUTCALL_OUTCOME_UNREACHABLE : OUTCALL_OUTCOME_BAD_ANSWER;
-    }
-    if (mode == READ_ANSWER && (walked != D1_PARSE_COMPLETE || !envelope_whole(&walker->envelope))) {
-        return OUTCALL_OUTCOME_BAD_ANSWER;
-    }
+    if (!read_whole(walker, mode, walked)) return unreadable(mode, http_status);
     return d1_parse_finish(walker, http_status, done);
 }
