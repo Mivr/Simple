@@ -126,6 +126,18 @@ static void t_families_to_twenty_three_and_actions_to_one_ninety_one_fit(ctest_t
     CHECK_EQ_U64(test, endpoints_bench_state()->menu.action_count, ENDPOINTS_ACTIONS_MAX);
 }
 
+static void t_family_and_action_rows_past_their_caps(ctest_t *test) {
+    static const uint16_t family[5] = {NAME_BYTES, NAME_BYTES, 0, 0, 0};
+    static const uint16_t lengths[5] = {NAME_BYTES, NAME_BYTES, 0, NAME_BYTES, 0};
+    CHECK(test, twin_open_front());
+    CHECK_EQ_U64(test, send_filled(DECLARE_FAMILY, ENDPOINTS_FAMILIES_MAX, family), ENDPOINTS_FULL);
+    CHECK_EQ_U64(test, endpoints_bench_state()->menu.family_count, 0);
+    CHECK_EQ_U64(test, send_filled(DECLARE_ACTION, ENDPOINTS_ACTIONS_MAX, lengths), TWIN_SILENT);
+    CHECK_EQ_U64(test, endpoints_bench_state()->menu.action_count, 0);
+    CHECK_EQ_U64(test, endpoints_bench_state()->menu.ignored, 1);
+    CHECK_EQ_U64(test, endpoints_bench_state()->menu.generation, 0);
+}
+
 static void t_texts_fill_to_their_cap_and_one_byte_more_is_full(ctest_t *test) {
     static const uint16_t big[5] = {NAME_BYTES, TEXT_TOOL_TITLE, ENDPOINTS_DESCRIPTION_MAX, 0, 0};
     uint32_t rest = ENDPOINTS_TEXT_MAX - TEXT_TOOLS * (NAME_BYTES + TEXT_TOOL_TITLE + ENDPOINTS_DESCRIPTION_MAX);
@@ -168,6 +180,8 @@ CTEST_SUITE("endpoints_caps",
             {"endpoint_paths_and_rows_fit_to_their_caps", t_endpoint_paths_and_rows_fit_to_their_caps},
             {"one_hundred_sixty_tools_fit_and_the_next_is_full", t_one_hundred_sixty_tools_fit_and_the_next_is_full},
             {"families_to_23_and_actions_to_191_fit", t_families_to_twenty_three_and_actions_to_one_ninety_one_fit},
+            {"a_family_past_23_is_full_an_action_past_191_unanswered",
+             t_family_and_action_rows_past_their_caps},
             {"texts_fill_to_their_cap_and_one_byte_more_is_full", t_texts_fill_to_their_cap_and_one_byte_more_is_full},
             {"list_strings_fill_to_their_cap_one_byte_more_is_full",
              t_list_strings_fill_to_their_cap_and_one_byte_more_is_full})
