@@ -1,0 +1,104 @@
+# outside.icash catalog
+
+The subsystem catalog of the `icash` subsystem of the `outside` system of the club application (Outside, system 3,
+scope 1, kinds from 4096; `plan/wave5/port.md` sections 4.5 and 4.7 are the contract). It holds the five own records of
+the iCash connector and lists the libraries `clock`, `io` and `outcall`, so the entries it uses have kinds in this
+subsystem. It has no tool rows: the `sync` family's tools are Front's and the `sync` subsystem's. Its `pos.*` and
+`call.request_3` kinds, and the mirror inputs the walk puts, are in `systems/outside/foreign` (T676a).
+
+| Index | Kind | Entry | Border | Fixed part | Tail |
+|---|---|---|---|---|---|
+| 0 | `ICASH_STARTED` 4096 | `icash.started` | external | 64 (`icash_started`) | none |
+| 1 | `ICASH_ENDED` 4097 | `icash.ended` | external | 64 (`icash_ended`) | none |
+| 2 | `ICASH_PARSE_NEXT` 4098 | `icash.parse_next` | internal | 160 (`icash_parse_next`) | none |
+| 3 | `ICASH_PULL_AGAIN` 4099 | `icash.pull_again` | internal | 64 (`icash_pull_again`) | none |
+| 4 | `ICASH_UNSURE` 4100 | `icash.unsure` | internal | 8 (`icash_unsure`) | none |
+| 5 | `ICASH_CLOCK_TICK` 4101 | `clock.tick` | library | | |
+| 6 | `ICASH_IO_BLOB_STORED` 4102 | `io.blob_stored` | library | | |
+| 7 | `ICASH_OUTCALL_WANT` 4103 | `outcall.want` | library | | |
+| 8 | `ICASH_OUTCALL_GO` 4104 | `outcall.go` | library | | |
+| 9 | `ICASH_OUTCALL_RESULT` 4105 | `outcall.result` | library | | |
+| 10 | `ICASH_OUTCALL_DONE` 4106 | `outcall.done` | library | | |
+| 11 | `ICASH_OUTCALL_REQUEST` 4107 | `outcall.request` | library | | |
+| 12 | `ICASH_OUTCALL_ANSWERED` 4108 | `outcall.answered` | library | | |
+
+Of `io` only `io.blob_stored` is listed (Outside has no `io.blob_part` or `io.blob_close`, D46). No record holds a
+time: the time of a call is the head time of its `icash.started` and `icash.ended` (port 4.7). No record holds a
+secret or a session: the codec's argument and result bytes are the 56 and 48 bytes of the types below.
+
+## Own records
+
+`icash.started` (external, so the shared `outside.status` folds it): the sync module's call, emitted with its
+`outcall.want`; its fold opens the call.
+
+| Offset | Field | Type | Role |
+|---|---|---|---|
+| 0 | `call` | u32 | call number |
+| 4 | `operation` | u16, 1..10 | operation (`ICASH_OP_*`) |
+| 6 | `reserved` | u16 | zero |
+| 8 | `arg` | u8[56] | the `icash_arg` of the want |
+
+`icash.ended` (external): emitted on the call's `outcall.done`; its fold closes the call and sets the counts.
+
+| Offset | Field | Type | Role |
+|---|---|---|---|
+| 0 | `call` | u32 | call number |
+| 4 | `operation` | u16, 1..10 | operation |
+| 6 | `note` | u8, 0..3 | `ICASH_NOTE_*`: none, stale, not configured, given up |
+| 7 | `outcome` | u8, 0..10 | the `outcall` outcome |
+| 8 | `http_status` | u16, 0..599 | the record's `status` of port 4.7 (AE3: kept where the record has a field) |
+| 10 | `retry_after_s` | u16, 0..3,600 | as capped by the queue |
+| 12 | `commands` | u32 | commands the codec read |
+| 16 | `done` | u8[48] | the `icash_done` the parse module returned |
+
+`icash.parse_next` (internal): the continuation of a bounded walk; its fold opens or advances the walk, and no module
+handles it (finding 23).
+
+| Offset | Field | Type | Role |
+|---|---|---|---|
+| 0 | `go_seq` | u64 | `seq` of the `outcall.go` the walk answers |
+| 8 | `call` | u32 | call number |
+| 12 | `operation` | u16, 1..10 | operation |
+| 14 | `phase` | u8, 0..7 | the parse module's own step within the walk |
+| 15 | `reserved` | u8 | zero |
+| 16 | `offset` | u32, 0..1,048,576 | start of the next array element in the blob |
+| 20 | `rows` | u32, 0..1,048,576 | records read so far |
+| 24 | `hash` | u8[32] | hash of the blob |
+| 56 | `arg` | u8[56] | the call's `icash_arg` (the window) |
+| 112 | `done` | u8[48] | the running `icash_done` |
+
+`icash.pull_again` (internal): emitted by a parse module on a routed refusal of a put in its walk's `seq` range; folded
+by the sync module to pull the window again (port 4.7). Fields: `operation` u16 1..10, `reserved` u8[6] zero, `arg` u8[56].
+
+`icash.unsure` (internal): emitted by the sync module on a routed refusal of its own change or category result;
+folded to run the operation's unknown-outcome row. Fields: `change` u32 (the change or group the result was for, any
+value), `operation` u16 6..10 (`ADD` to `GROUP_UPDATE`), `reserved` u16 zero.
+
+## Types
+
+`icash_arg` (56 bytes, the codec argument carried by `outcall.want`, `outcall.go`, `icash.started`, `icash.pull_again`,
+`icash.parse_next`) and `icash_done` (48 bytes, the result carried by `outcall.result`, `outcall.done`, `icash.ended`,
+`icash.parse_next`) keep the layouts of the old `icash_arg_t` and `icash_done_t`, and the numbers `ICASH_OP_*`,
+`ICASH_NOTE_*`, `ICASH_ANSWER_*` and the flag bits. `now_utc`, `from_utc` and `mark_utc` of the argument are data
+times that set a window (4.7); `newest_utc` of the result is the data time of the newest receipt.
+
+## Choices where the design is silent
+
+The design (4.7) names the fields of `started` and `ended` and `parse_next` and `pull_again` only in part; this
+catalog fixes: `started` carries the whole argument (the old record's 64 bytes), `ended` carries `note`, `commands` and
+the result (the old record without its `now_utc`), `parse_next` carries the call, operation, argument and running result
+so that the next slice can be built from the fold of the record alone (AD1), `unsure` carries the change and the
+operation. `phase` is bounded only to 0..7; the parse module gives the values their meaning.
+
+## Files
+
+| File | Content |
+|---|---|
+| `icash_catalog.h`, `icash_catalog.c` | kinds, constants, types, field rows, entries and the catalog |
+| `icash.lock` | produced by `python3 -I -B tools/evlock.py write systems/outside/icash/catalog` |
+| `tests/icash_lock_test.c` | layout and the lock against the catalog through `lib/rt/evcat` |
+| `tests/icash_catalog_test.c` | name, scope, kind numbers, libraries, no collision, lock lines and head |
+| `tests/icash_rows_test.c` | every own entry's rows against its struct, borders, no time or secret field |
+| `tests/icash_payload_test.c` | every range at its edge and one past, reserved bytes, short and long parts |
+| `tests/icash_types_test.c` | the 56 and 48 byte types, round trips through each record, the old numbers |
+| `tests/icash_values_fuzz.c` | layout and value check of every own entry against a model in standard C |
