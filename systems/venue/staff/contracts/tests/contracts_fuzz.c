@@ -118,9 +118,9 @@ static void step_approve(const uint8_t *seed) {
 
 static void step(const uint8_t *seed) {
     unsigned selector = seed[0] % 8u;
-    unsigned mode = seed[15] % 8u;
-    if (mode < 6) bench_set_fast(true);
-    else bench_set_direct(mode == 6);
+    unsigned mode = seed[15] % 32u;
+    if (mode < 30) bench_set_fast(true);
+    else bench_set_direct(mode == 30);
     if (selector < 3) step_put(seed);
     else if (selector == 3) step_role(seed);
     else step_approve(seed);
