@@ -15,11 +15,13 @@ typedef struct {
     char text[SAID_BYTES];
 } said;
 
+static said kept;
+
 static void remember(void *context, bool error, core_str_t line) {
-    said *kept = context;
-    kept->calls++;
-    kept->error = error;
-    if (line.len < sizeof kept->text) memcpy(kept->text, line.ptr, line.len);
+    said *target = context;
+    target->calls++;
+    target->error = error;
+    if (line.len < sizeof target->text) memcpy(target->text, line.ptr, line.len);
 }
 
 static bool start_with_sink(https_sink sink) {
@@ -31,7 +33,6 @@ static bool start_with_sink(https_sink sink) {
 }
 
 static void t_the_operator_line_goes_through_the_sink(ctest_t *test) {
-    said kept;
     fx_call call = fx_get("alpha.example", 1);
     memset(&kept, 0, sizeof kept);
     CHECK(test, start_with_sink((https_sink){.context = &kept, .say = remember}));
