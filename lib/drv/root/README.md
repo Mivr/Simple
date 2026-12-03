@@ -1,0 +1,78 @@
+# root: the composition root of a host
+
+`root_main(config, count, words)` is the whole life of a server process: it reads its words, loads the secrets,
+checks the access values, runs the application's start check, wires the drivers (socket, HTTPS, blobs, console,
+clock) to the host core, opens the raw event file, refuses to start on any finding, pushes the issuer, runs the
+driver loop until the start settles, listens, and then runs turns until a signal or a host failure. `root.h` is the
+block of section 4.12 of `plan/wave5/host.md`, byte for byte. The application supplies the `root_config`: the
+`evhost_config` template (application, tables, memory, group and window sizes), the bindings, the front system, the
+issuer kind, the two selector names and the optional start check.
+
+Everything that touches the operating system is behind `root_world` (`src/root_internal.h`): opening the three
+places (data directory, blob directory, credentials directory), saying a line, asking whether a signal came, the
+monotonic and wall clocks, randomness, the lock, the listener and the HTTPS transport. `root_main` builds the
+production world (`src/root_main.c`); the tests build a simulated one (`tests/fixture_*.c`) and call `root_run`.
+
+## Files
+
+| File | What it holds |
+|---|---|
+| `src/root_args.c` | `serve --dir D --port P [--origin O]... [--credentials PATH]`; anything else is the usage line and exit 2 |
+| `src/root_access.c` | the secrets load, the `ACCESS_*` checks, the start check (`root_config.check`) |
+| `src/root_wiring.c` | bindings to driver rows, the unbound-outlet finding, the drain bound `D` and the push mark |
+| `src/root_drivers.c` | the console driver, the exchange counter, the lock hold, the driver and loop set-up |
+| `src/root_start.c`, `src/root_open.c` | data directory, lock, blob directory, the hosting config, `evhost_open`, the cut line |
+| `src/root_settle.c` | the issuer push, the run until idle, the endpoint table check |
+| `src/root_run.c` | the serving loop, the low-space line, the exit path |
+| `src/root_say.c` | `<program>: ` lines |
+| `src/root_flock.c`, `src/root_transport.c`, `src/root_main.c` | production: `flock` lock, `httpsx` transport, signals, `write` |
+
+## The start, in order
+
+1. Words (exit 2 on any odd word). 2. `secrets_load` of `--credentials` (directory and name split at the last
+`/`; the production opener never creates the credentials directory), the `ACCESS_*` checks with today's texts, then
+`root_config.check` when it is not NULL: false prints `<program>: the tool table is invalid: <problem>` and exits 1
+before any data directory, lock or file is touched. 3. Wiring: each binding must fit its driver (a misfit is
+`the binding <system> <kind> does not fit the application`); the front system's `http.received`, `http.refused` and
+`http.closed` inputs give the socket rows. 4. The data directory, the lock `<dir>/events.raw.lock` (busy:
+`another server is already running on <key>`), the blob directory `<dir>/blobs`. 5. Drivers, then `evhost_open`
+over `events.raw` with `reserve_bytes` = `D` (the sum of `inbox_inputs x step_bytes` over systems with inputs) and
+`refusal_limit` 8. A saved torn end prints `cut <n> bytes from the end of events.raw at offset <C>; saved in
+events.raw.cut at <at>`, `C` read from the side file's head. 6. Every outlet of every system must have a binding
+(`the outlet <system> <kind> has no driver`, exit 1). 7. The issuer host goes into the front system as
+`signin.issuer`; the loop runs until it would wait or four exchanges ran. 8. The endpoint table must hold an accepted
+row; its path goes into `serving http://127.0.0.1:<port><path>, events replayed <n>, torn bytes cut <n>`.
+
+The root takes the real lock itself before the blob sweep and hands `evhost` a hold port that answers "held".
+
+## Serving and exits
+
+Each turn first asks the world whether a signal came (exit 0), retries a held issuer, and runs `drvloop_turn`. A
+host failure exits 3 (`appending to the event log failed; ...` for `EVHOST_IO` and `EVHOST_NO_SPACE`). Low space
+(`DRVLOOP_LOW_SPACE`) prints `low disk space: <free> bytes free, <P> needed to take new requests; waiting` from
+`evhost_space_read`, at most once a minute while it lasts, and `disk space recovered` once when it ends. Every exit
+after the configuration check runs one path: `secrets_forget`, a wipe of the access values and the why buffer,
+`evhost_close`, `plis_close`, the lock released.
+
+## Production transport
+
+`httpsx` over a copy of `pnet_sys_libc` whose `connect` marks that a connect began; `exchanged` is 1 exactly when
+it did, so a failure before any connect (no socket, a refused request, a passed deadline) reports 0.
+
+## Choices where the contract is silent
+
+- `<program> unpoison` is named by the poisoned line but not implemented here: `lib/rt/rawfile` is outside the
+  borders of a driver package.
+- The tool-name check of T542b is not merged; the hook is tested with stub checks. Ruling AL1 (at most 13 tool
+  systems) is not a root check in 4.12; it belongs to the application's wiring test.
+- An application with no outcall rows or no blob rows gets an idle stand-in in that driver slot.
+- The lock is tried once; its deadline is not used.
+
+## Tests
+
+`root_check_test` (the start check, including `a_failed_start_check_exits_1_before_the_open` and
+`a_null_check_is_none`), `root_args_test`, `root_access_test`, `root_bindings_test` (`an_unbound_outlet_is_a_start_finding`,
+misfits), `root_open_test` (poison, lock, cut line), `root_start_test` (issuer push, at most four exchanges before
+the listen, endpoint table, port in use), `root_space_test`, `root_exit_test` (`the_store_is_zero_at_every_exit`
+over twelve exits), `root_console_test`, `root_lock_test` (real `flock` in `$TMPDIR`), `root_transport_test`
+(scripted `pnet` seam), `root_main_test` (production `root_main` without a listen), and `root_args_fuzz`.

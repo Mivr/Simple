@@ -3,11 +3,13 @@
 The edge's check of the sign-in proxy's identity token: an RS256 signature against the keys of the `signin.keys`
 records, then issuer, audience, the time claims and the caller's identity (a person's email or, for a token without
 `email`, a service token's client id in `common_name`). It is a copy of `systems/club/access/tokencheck` under the
-prefix `edgetoken_`; the only change in behaviour is where the keys come from (see "Differences from today's module").
+prefix `edgetoken_`; the changes in behaviour are where the keys come from and how their age is known (see "Differences
+from today's module").
 Pure: the clock is an argument, no I/O, no allocation, no recursion, no writable static data.
 
 Contract: `plan/wave5/host.md` section 2.2 (the `lib/edge/tokencheck` row), D11, D25, D28, 3.7, 4.5 and 8; rulings
-U1 to U4 of `plan/wave5/rulings.md` (the declaration, the issuer match, the key age, the one accepted difference).
+U1 to U4 of `plan/wave5/rulings.md` (the declaration, the issuer match, the key age, the one accepted difference),
+AF1 and AG4 (the key age counted by ticks, refused at 86,400 s; task T544b).
 Its one caller is `lib/edge/access` (T545).
 
 Dependencies: `lib/fmt/claims` (split, base64url, one member of header or payload), `lib/io/rs256` (the signature),
@@ -26,7 +28,7 @@ failing row is the verdict:
 | 0b | `EDGETOKEN_E_CLOCK` | 2 | uncheckable | `now_utc <= 0` |
 | 1 | `EDGETOKEN_E_SHAPE` | 3 | forged | `claims_split` refuses the token (over 8,192 bytes, not two dots, a byte outside `A-Z a-z 0-9 - _`, empty header or payload); empty signature; the header is not one JSON object; `alg` twice; a member `crit` of any value |
 | 2 | `EDGETOKEN_E_ALG` | 4 | forged | `alg` missing, not a string, or not exactly `RS256` after unescaping |
-| 3 | `EDGETOKEN_E_NO_KEYS` | 5 | uncheckable | the records' `issuer_bytes` above 253, or `issuer[0 .. issuer_bytes)` not byte-equal to the host `keyset_issuer_host` takes from `config->issuer`; `store.n_keys` 0 or above 4; `store.fetched_utc <= 0`; `now_utc - store.fetched_utc > 86,400` |
+| 3 | `EDGETOKEN_E_NO_KEYS` | 5 | uncheckable | the records' `issuer_bytes` above 253, or `issuer[0 .. issuer_bytes)` not byte-equal to the host `keyset_issuer_host` takes from `config->issuer`; `store.n_keys` 0 or above 4; `age_known` not 1; `age_s` 86,400 or more |
 | 4a | `EDGETOKEN_E_KID_BAD` | 6 | forged | `kid` missing, twice, not a string, over 128 bytes, or not `keyset_kid_ok` |
 | 4b | `EDGETOKEN_E_KID_UNKNOWN` | 7 | uncheckable | `keyset_find` finds no record with that `kid` (it skips a record whose `kid_len` is above 128 or whose `key.n_len` is above 512) |
 | 5 | `EDGETOKEN_E_SIGNATURE` | 8 | forged | the signature segment does not decode or is over 512 bytes; `rs256_verify` over `header.payload` is `RS256_E_LENGTH`, `_BAD` or `_KEY` (a damaged modulus or exponent of a found record is `_KEY`) |
@@ -51,8 +53,7 @@ by number and checks the words and classes against `lib/view/caller`.
 Values are compared after JSON unescaping, as `claims` reads them. Header members not named here (`typ`, `jku`,
 `x5u`, an embedded `jwk`) are ignored: only the records decide which key verifies. `iat` is not read. The time
 comparisons cannot overflow: `exp` near `INT64_MAX` and `nbf` near `INT64_MIN` are tested before the 60-second
-allowance is added, and the key age subtracts two values that are both above zero. Keys fetched after `now_utc` (a
-negative age) are used, as today.
+allowance is added. The key age is a count the store carries, compared as it is, with no arithmetic and no clock.
 
 What leaves the function: the verdict; `out->kid`/`kid_len` from row 4a on when the kid is well formed (also with
 `KID_UNKNOWN`); `exp_utc`, `nbf_utc` and the bits of `times` from row 8 on, each as it was read; on `OK` the identity
@@ -64,11 +65,13 @@ with the email or the client id (never both). On every other verdict `identity` 
 
 ## The key records (`signin.keys`)
 
-The records are `signin_store` (2,904 bytes): the issuer's host (`issuer_bytes`, `issuer[253]`) and a
-`keyset_store_t` (`n_keys`, `fetched_utc`, four 656-byte `keyset_key_t`). They are stored state (ruling T1), so every
-length and count is bounds-checked before use: `issuer_bytes` above 253 is `NO_KEYS` and the issuer field is never
-read past 253 bytes; `n_keys` above 4 is `NO_KEYS`; `keyset_find` reads only records below `n_keys` and skips a record
-whose `kid_len` or `key.n_len` is out of bounds; `rs256_verify` refuses any other damaged key (`RS256_E_KEY`).
+The records are `signin_store` (2,904 bytes): the issuer's host (`issuer_bytes`, `issuer[253]`), the key age
+(`age_known` at 2, `age_s` at 4) and a `keyset_store_t` (`n_keys`, `fetched_utc`, four 656-byte `keyset_key_t`).
+They are stored state (ruling T1), so every length and count is bounds-checked before use: `issuer_bytes` above 253
+is `NO_KEYS` and the issuer field is never read past 253 bytes; `n_keys` above 4 is `NO_KEYS`; `keyset_find` reads
+only records below `n_keys` and skips a record whose `kid_len` or `key.n_len` is out of bounds; `rs256_verify`
+refuses any other damaged key (`RS256_E_KEY`); any `age_known` other than 1 and any `age_s` of 86,400 or more is
+`NO_KEYS`.
 
 The issuer match (U2): the stored host is compared byte for byte, no case folding, with the host
 `keyset_issuer_host` takes from `config->issuer` (the part after `https://`). That is the form `signin.issuer` and
@@ -76,9 +79,12 @@ The issuer match (U2): the stored host is compared byte for byte, no case foldin
 `keysync` folds no case. `edgetoken_config_ok` refuses any issuer `keyset_issuer_host` refuses, so a running check
 always has a host to compare.
 
-The key age (U3): `store.fetched_utc` is the head time of the `signin.keys_fetched` record in whole seconds, set by
-the fold of `signin.keys` (T559), 0 when that time is unknown. 0 or below, or older than `EDGETOKEN_KEYS_MAX_AGE_S`
-(86,400 s), is `NO_KEYS`.
+The key age (U3 as ruling AF1 revises it): the fold of `signin.keys` (T559) sets `age_s` to 0 and `age_known` to 1
+when it takes a fetch, adds `1 + missed` to `age_s` at every `clock.tick` (saturating), and empties the store at
+`rt.started`, so a zero store has `age_known` 0. The check trusts the keys only when `age_known` is exactly 1 and
+`age_s` is below `EDGETOKEN_KEYS_MAX_AGE_S` (86,400 s); anything else is `NO_KEYS`. No wall-clock stamp is compared:
+a clock set back keeps no old key trusted and a clock set forward ends no trust early. `store.fetched_utc` is the
+head time of the fetch record, kept for people; the check never reads it.
 
 ## Limits and memory
 
@@ -123,8 +129,7 @@ bytes; the function's own frame holds only pointers and lengths.
 ## Differences from today's module
 
 1. The key source: today's `keywire_store_t *keys` argument is the `signin_store` records in `input->keys`; row 3
-   also refuses records of another issuer (U2), with today's verdict for an empty store; the key age reads
-   `keys->store.fetched_utc` exactly as today reads its store's.
+   also refuses records of another issuer (U2), with today's verdict for an empty store.
 2. The prefix and the declaration (U1): `tokencheck_` is `edgetoken_`, `TOKENCHECK_` is `EDGETOKEN_`, and the seven
    arguments of `tokencheck_run` are four: the token, keys, configuration and clock travel in `edgetoken_input_t`; a
    NULL `input` is `E_ARG` like the other NULL arguments.
@@ -132,6 +137,10 @@ bytes; the function's own frame holds only pointers and lengths.
    verdict is `KID_UNKNOWN` (uncheckable) where today's `keywire_find` returns it and `rs256_verify` says `_KEY`, so
    `SIGNATURE` (forged). Both refuse; today's store cannot hold such a record. Test:
    `a_record_with_a_modulus_length_above_512_is_kid_unknown`.
+4. The key age (AF1, AG4, T544b): today compares `now_utc - fetched_utc` with 86,400 and refuses a `fetched_utc` of 0
+   or below; this check reads `age_known` and `age_s` instead and never `fetched_utc`. Keys exactly 86,400 s old are
+   refused where today trusts them for that one second, and a fetch time of 0 or below no longer refuses keys whose
+   age is known (the fold marks unknown keys by `age_known` 0).
 
 Nothing else: every verdict, class, word, bit, limit, field and offset of the result and the order of the checks are
 today's, proven by the comparison test below.
@@ -140,7 +149,7 @@ Restructured without a change of behaviour, to meet the wave 5 limits: `tokenche
 `arguments_ok` (5) take `edgetoken_input_t`; `tokencheck_read_string` (5) takes the segment, name and room of a
 member as one constant `edgetoken_member_t`; `tokencheck_class` (a switch of complexity 10) is a table; the names `rc`,
 `nbf_rc`, `at`, `c`, `sig`, `id`, `n` and `dst` became words (`outcome`, `nbf_outcome`, `index`, `byte`, `signature`,
-`token`, `count`); `keys_fresh` takes the `keyset_store_t` of the records and `issuer_named` is new.
+`token`, `count`); `keys_fresh` takes the records (their age, since T544b) and `issuer_named` is new.
 
 ## Tests
 
@@ -148,31 +157,42 @@ The fixture (`tests/edgefx*`) is today's: the moduli and the 107 pre-signed toke
 `systems/club/access/tokencheck/tests` (`tk_moduli.c`, `tk_tokens_*.c`, made by the script in that module's README,
 invented values only), copied with the prefix `edgefx_`, and a `signin_store` of the 2048-bit key (kid `5c1f0e7a`),
 the 4096-bit key (`9d22a6b1`) and the 2048-bit key again under a kid of 128 bytes, issuer host
-`club-team.example.net`, fetched 1,800 s before `nbf`.
+`club-team.example.net`, fetched 1,800 s before `nbf`, of known age 2,000 s (`EDGEFX_AGE`, the fetch to `EDGEFX_NOW`).
 
 - `edgetoken_numbers_test`: every enumerator by number, every limit, class and word of every value, and the caller
   view (`caller_admit` in log mode) accepting each verdict with its class and refusing it with any other.
 - `edgetoken_table_test`: the table of today's results (verdict, `times`, identity) for every fixture token.
-- `edgetoken_order_test`, `edgetoken_time_test`, `edgetoken_config_test`, `edgetoken_wipe_test`: today's tests of
-  the order of the rows, the time and key-age edges (86,400 s used, 86,401 s not; 0, negative, future, the 64-bit
-  extremes), the configuration, the scratch and `out`.
+- `edgetoken_order_test`, `edgetoken_config_test`, `edgetoken_wipe_test`: today's tests of the order of the rows, the
+  configuration, the scratch and `out`.
+- `edgetoken_time_test`: the `nbf` and `exp` edges and the 64-bit extremes; the key age (AF1):
+  `a_wall_clock_set_back_does_not_keep_old_keys_trusted` (age 86,400 with `fetched_utc` equal to `now_utc`),
+  `a_wall_clock_set_forward_does_not_end_trust_early` (age 10, fetched two days before `now_utc`),
+  `keys_of_age_86399_are_trusted`, `keys_of_age_86400_are_not_trusted`, `keys_of_unknown_age_are_never_trusted`
+  (`age_known` 0, 2, 128, 255 with age 0 and a fresh `fetched_utc`), `a_fetch_time_of_zero_or_below_is_not_read`,
+  `exp_and_nbf_still_follow_the_wall_clock`.
 - `edgetoken_keys_test`: the issuer match, `issuer_bytes` above 253, zero, four and more than four keys, a key rotated
   out, damaged records (modulus, exponent, reserved bytes, kid length).
 - `edgetoken_closed_test`: no changed byte (three values) of three passing tokens passes, no flipped bit, no cut at
-  any length; no changed bit of the signing record or the issuer passes; every byte of the records changed gives a
-  defined verdict with the scratch zero; records of all-0xFF and all-zero bytes.
+  any length; no changed bit of the signing record, the issuer or `age_known` passes; of the 256 values of
+  `age_known` only 1 passes; a changed byte of `age_s` passes exactly when the age is still below 86,400; every byte
+  of the records changed gives a defined verdict with the scratch zero; records of all-0xFF and all-zero bytes.
 - `edgetoken_token_fuzz`: token bytes (raw, or seeds edited by overwrite, insert, delete, truncate) against stores
   of 0, 1 and 3 keys: a defined verdict (never `ARG`, `CLOCK`, `INTERNAL`), `OK` only for a fixture token, sound
   identity fields, the scratch zero and its canaries intact.
-- `edgetoken_records_fuzz`: records with extreme `n_keys`, `fetched_utc` and `issuer_bytes` folded first, then any
-  bytes patched at any offset, against four fixed tokens: a defined verdict, the scratch zero, and `OK` only when the
-  issuer is intact, the keys are fresh and a record holds the token's kid with its signing key byte for byte.
+- `edgetoken_records_fuzz`: records with extreme `n_keys`, `age_s`, `age_known`, `fetched_utc` and `issuer_bytes`
+  folded first, then any bytes patched at any offset, against four fixed tokens: a defined verdict, the scratch zero,
+  and `OK` only when the issuer is intact, `age_known` is 1 and `age_s` below 86,400, and a record holds the token's
+  kid with its signing key byte for byte.
 
 The comparison with today's check (`edgetoken_compare_test`) links both modules and so cannot be committed under
 `lib/edge` (the border check forbids a dependency on `systems/club`); it was run in both modes and kept outside the
 tree. It compares verdict, class, word, the whole result and the scratch for every fixture token against 22 key sets,
 at 18 times, under another issuer and audience, with a foreign issuer's records against today's empty store, every
-token with every byte changed to five values and cut at every length, and the configuration check.
+token with every byte changed to five values and cut at every length, and the configuration check. Since T544b it
+feeds this check the age today's check computes: `age_s = now_utc - fetched_utc` (saturated at `UINT32_MAX`) where
+that is not negative, `age_known` 0 where `fetched_utc` is 0 or below (today's "time unknown"), and the fixture's age
+where the age would be negative (today uses such keys); the one difference it accepts besides U4 is an age of exactly
+86,400 s (`NO_KEYS` here, AG4), and it requires that case to occur.
 
 ## Layout
 

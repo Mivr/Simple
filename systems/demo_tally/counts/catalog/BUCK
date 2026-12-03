@@ -4,8 +4,16 @@ c_library(
     name = "catalog",
     srcs = ["counts_catalog.c"],
     headers = ["counts_catalog.h"],
-    deps = ["//lib/mod/roll/catalog:catalog"],
-    exported_deps = ["//lib/rt/evdecl:evdecl"],
+    deps = [
+        "//lib/mod/caller/catalog:catalog",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/declare/catalog:catalog",
+        "//lib/mod/roll/catalog:catalog",
+    ],
+    exported_deps = [
+        "//lib/mod/call/catalog:catalog",
+        "//lib/rt/evdecl:evdecl",
+    ],
     visibility = ["PUBLIC"],
 )
 
@@ -32,5 +40,26 @@ c_test(
 c_test(
     name = "counts_catalog_test",
     srcs = ["tests/counts_catalog_test.c"],
-    deps = [":catalog", ":counts_lock", "//lib/mod/roll/catalog:catalog", "//lib/rt/evcat:evcat"],
+    deps = [
+        ":catalog",
+        ":counts_lock",
+        "//lib/mod/call/catalog:catalog",
+        "//lib/mod/caller/catalog:catalog",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/declare/catalog:catalog",
+        "//lib/mod/roll/catalog:catalog",
+        "//lib/rt/evcat:evcat",
+    ],
+)
+
+c_test(
+    name = "counts_ask_rows_test",
+    srcs = ["tests/counts_ask_rows_test.c"],
+    deps = [":catalog", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "counts_ask_payload_test",
+    srcs = ["tests/counts_ask_payload_test.c"],
+    deps = [":catalog", "//lib/rt/evcat:evcat"],
 )

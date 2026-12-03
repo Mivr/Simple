@@ -65,7 +65,7 @@ typedef struct {
     sock_connection connections[SOCK_CONNECTIONS];
     uint64_t starts;
     uint32_t counter;
-    uint32_t reserved;
+    uint32_t dropped;
 } sock;
 
 bool sock_init(sock *socket_driver, const sock_config *config);

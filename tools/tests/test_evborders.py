@@ -114,7 +114,7 @@ CASES = [
     ("target-without-scope", [("write", "systems/stray/part/BUCK", STRAY_BUCK)]),
     ("target-without-scope", [("write", "systems/demo_tally/counts/BUCK", STRAY_BUCK)]),
     ("target-without-scope", [("write", "apps/other/app/BUCK", STRAY_BUCK)]),
-    ("target-without-scope", [("write", "lib/mod/roll/extra/BUCK", STRAY_BUCK)]),
+    ("target-without-scope", [("write", "lib/mod/roll/extra/deeper/BUCK", STRAY_BUCK)]),
     ("module-reaches-host", [counter_dep("//lib/rt/evhost:evhost")]),
     ("module-reaches-host", [counter_dep("//lib/sim/simfs:simfs")]),
     ("module-reaches-host", [counter_test_dep("//lib/io/posix_fs:posix_fs")]),
@@ -303,6 +303,12 @@ class Findings(unittest.TestCase):
             with self.subTest(case=position), tree(edits) as built:
                 self.assertEqual(evborders.run(built.root)[0], [])
 
+    def test_a_module_inside_a_library_is_generic_and_deeper_is_not(self):
+        self.assertEqual(evborders.place_of("lib/mod/mcpserve/reply").kind, "generic")
+        self.assertEqual(evborders.place_of("lib/mod/signin/fetch").kind, "generic")
+        self.assertEqual(evborders.place_of("lib/mod/signin/catalog").kind, "library-catalog")
+        self.assertEqual(evborders.place_of("lib/mod/signin/fetch/more").kind, "unknown")
+
     def test_a_star_matches_exactly_one_path_part(self):
         self.assertTrue(evborders.allowed_by("lib/mod/people/catalog", ["lib/mod/*/catalog"]))
         self.assertTrue(evborders.allowed_by("lib/mod/people/catalog/sub", ["lib/mod/*/catalog"]))
@@ -315,6 +321,48 @@ class Findings(unittest.TestCase):
             code, output = run_main(evborders.main, ["--root", built.root])
             self.assertEqual(code, evlock.EXIT_CLEAN, output)
             self.assertIn("application 'demo': apps/demo not present, not checked", output)
+
+
+def basename_findings(edits):
+    with tree(edits) as built:
+        return [finding for finding in evborders.run(built.root)[0] if finding.name == "module-basename-twice"]
+
+
+class BasenameTwice(unittest.TestCase):
+
+    def test_two_modules_with_one_name_are_refused(self):
+        for package in ("systems/demo_kiosk/desk/counter", "systems/demo_tally/shared/counter",
+                        "systems/demo_tally/other/counter", "lib/mod/roll/counter"):
+            with self.subTest(package=package):
+                findings = basename_findings([("write", f"{package}/BUCK", STRAY_BUCK)])
+                self.assertEqual(len(findings), 1, findings)
+                self.assertIn(package, findings[0].detail)
+                self.assertIn(COUNTER, findings[0].detail)
+
+    def test_a_module_named_like_a_library_is_refused(self):
+        for package in ("systems/demo_tally/counts/roll", "systems/demo_kiosk/shared/roll", "lib/mod/probe/roll"):
+            with self.subTest(package=package):
+                findings = basename_findings([("write", f"{package}/BUCK", STRAY_BUCK)])
+                self.assertEqual(len(findings), 1, findings)
+                self.assertIn("lib/mod/roll", findings[0].detail)
+                self.assertIn(package, findings[0].detail)
+
+    def test_a_catalog_or_system_directory_is_not_a_module(self):
+        extra = [("write", f"{package}/BUCK", STRAY_BUCK) for package in
+                 ("systems/demo_kiosk/other/catalog", "systems/demo_tally/other/catalog",
+                  "systems/demo_tally/foreign", "lib/mod/probe/catalog", "lib/mod/other/catalog")]
+        self.assertEqual(basename_findings(extra), [])
+
+    def test_a_legacy_or_foreign_application_package_is_not_counted(self):
+        extra = [("write", "systems/oldclub/base/counter/BUCK", STRAY_BUCK),
+                 ("write", "systems/stray/part/counter/BUCK", STRAY_BUCK)]
+        self.assertEqual(basename_findings(extra), [])
+
+    def test_the_demo_passes(self):
+        with tree() as built:
+            findings = evborders.run(built.root)[0]
+            self.assertNotIn("module-basename-twice", names(findings))
+            self.assertEqual(findings, [])
 
 
 class FailsClosed(unittest.TestCase):

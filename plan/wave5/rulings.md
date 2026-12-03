@@ -856,3 +856,90 @@ test never sees one without the others. No route is bound before it exists.
 **AJ4.** D50's naming rule also covers names that meet across a module and a catalog entry word (`resv` and
 `resv_change`, `d1.parse_next` beside `d1_parse`): the port designer adds them at the next pass; T600f's check
 finds them.
+
+## AK. Found by the implementer of T552 (HTTP routing)
+
+**AK1. A refusal reason the module does not know, with a known time, answers a bare 500.** The edge writes only
+reasons in the catalog's range, so the case is reachable only by a forged stored record (T1); failing closed with
+an internal error tells a stranger nothing. Also accepted as built: an endpoint refusal whose row now matches
+answers 404; a framing status the writer refuses answers 500; an unreadable table answers 404; the order of D21
+equals today's.
+
+## AL. Found by the implementer of T553 (MCP serving)
+
+**AL1. At most 13 systems have tools.** A handler declares at most 16 emits, and the request handler of
+`mcpserve.serve` needs three of its own (`pending`, `ask`, `send`), so it can address 13 systems; a tool of a
+system numbered 14 to 16 gets today's internal-failure answer. The application has four systems; the limit is
+stated in 3.5 and asserted by the application's wiring test (T564), not lifted.
+
+**AL2. A refusal routed back is only ever delivered to the system it came from** (`evlink_routed` sends it to
+the system its `origin_system` names), so a fold that cannot read its own system number need not check it.
+
+**AL3. A resumed call goes out as caller 1 or 2, never 3**, because `mcpserve.pending` does not record log mode.
+Log mode is for a first deployment only and production runs enforce; recorded as a difference for the host
+designer, who either adds the presence of log mode to the record (an additive catalog change) or states the limit.
+
+**AL4.** `evtest_kit_refold` fails after a preset of a state larger than 64 KiB (the journal readback caps an
+entry): a follow-up of the bench for the runtime designer; tests build large state by folding records.
+
+## AM. Found by the implementer of T554 (MCP replies)
+
+**AM1. A module package inside a generic library is a generic module.** `host.md` places `mcpserve.reply` at
+`lib/mod/mcpserve/reply` and `signin.fetch` at `lib/mod/signin/fetch`, while the border check (runtime.md 7.4)
+gave `lib/mod/<L>/<sub>` no scope. The check now classes `lib/mod/<L>/<M>` (other than `catalog`) as a generic
+module, held to every rule of `lib/mod/<L>`, its glue named after its last directory (`src/<M>_glue.c`); a package
+one level deeper still has no scope. The last directory names stay unique across the application (D50, T600f).
+The runtime designer writes it into 7.4.
+
+**AM2. A module's tests may use the generic modules of `lib/mod`.** `host.md` 4.13 tests `signin.fetch` with
+`outcall.queue` of the same subsystem; the border check refused the bench's dependency on `//lib/mod/outcall` and
+`//lib/mod/signin`. `test_may_use` gains `lib/mod`: a test composing real modules proves more than a stand-in of
+them, and product code is unchanged (a module still may not depend on another module). Edited by the lead.
+
+## AN. Found by the implementer of T567 (the listener wait)
+
+**AN1. An empty wait sleeps its timeout on the real seam.** The libc table's `s_wait` refused `n` 0 with
+`EINVAL`, so `plis_wait_some` with nothing to watch failed (`PLIS_NET`) where 4.2 says it sleeps. `poll` with no
+descriptors is a sleep; the check now refuses only a NULL list with a count above 0 or a count past the table. One
+line of `lib/io/posix_listen/src/sys.c`, inside AG2's exception; test
+`wait_some_with_nothing_to_watch_sleeps_the_timeout` on the real seam. Every merged test unchanged.
+
+## AO. The seventeenth pass of the host design (the demo tool group, 5.6)
+
+**AO1. The served sample is a second application** (`demo_served_application`, with its own tally declaration),
+beside the merged `demo_application`, so phase 1's exit check runs unchanged on the first. Accepted as the
+designer decided in section 12.
+
+**AO2. An outlet nothing drives in a binary may be bound to an explicit drop** (`ROOT_DRIVER_DROP`, task T551b):
+the kiosk's `desk.answer` in the served binary. The root still refuses an outlet bound to nothing; a drop binding is
+named in the application's root bindings, every dropped record stays stored (every event is stored), and the drop is
+counted on the operator line. No product application may bind a drop without a ruling naming the outlet.
+
+**AO3.** T563a's paths grow, as AG1 allows, by the merged tests that pin the counts catalog's size
+(`lib/rt/evcat` `evcat_catalog_test.c`, `apps/demo/app/demo_app.h` `DEMO_PLAN_KINDS` 15 to 25, and whatever else the
+growth breaks): expectations change only by the counted growth, each listed.
+
+## AP. The runtime design pass after the resume
+
+**AP1. T522e (numbered glue files `src/<m>_glue_<n>.c`, finding `declaration-outside-glue`) and T558b (the fifteen
+`call.unwrap` descriptors into checked glue) merge as one batch**, as AJ2: either alone leaves the tree failing the
+check or the descriptors unchecked. Option (a) of the T558 note, as the designer chose: a tool change and a file move,
+no merged contract reopened.
+
+**AP2.** The symbols become `call_2_module` to `call_16_module`; `port.md` D48 and rows T650b, T676b are updated by
+the port designer at the next pass.
+
+**AP3.** AJ4's clash of a module name with a catalog entry word is left to the linker and the catalog tasks; T600f's
+check as merged (two modules with one last directory name) is what D50 requires. No T522f.
+
+**AP4.** T521e fixes the bench's large presets (a fix, not a limit). Kiosk's routed refusal start bound is 168 after
+T525c, computed by 7.2's rule and pinned by no test: T521e's brief adds the test that pins it in `apps/demo/app`'s
+plan tests if that stays within its paths, otherwise the next demo task does.
+
+## AQ. Found by the implementer of T563a (the demo's ask module)
+
+**AQ1. `counter_show` declares `DECLARE_READ_ONLY` alone (1), not 5.** The merged wire check of `lib/view/declare`
+accepts 0, 1, 2, 4 and 6: idempotence is stated only for a tool that writes, a read-only tool being idempotent by
+nature. Section 5.6's 5 was a defect of the design; the implementer's choice stands, pinned by a test that 5 fails
+the check. Also accepted: the three own kinds are internal; a `call.asked` whose own fixed part is out of range is
+dropped without an answer, as `call.unwrap` drops one (Front answers at its deadline, AF2).

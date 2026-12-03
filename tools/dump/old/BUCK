@@ -1,0 +1,64 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "dump_old",
+    srcs = [
+        "src/dump_old_calendar.c",
+        "src/dump_old_line.c",
+        "src/dump_old_people.c",
+        "src/dump_old_printers.c",
+        "src/dump_old_reservations.c",
+        "src/dump_old_run.c",
+        "src/dump_old_sync.c",
+    ],
+    headers = ["dump_old.h"],
+    deps = [
+        "//systems/club/calendar/cal:cal",
+        "//systems/club/people/people:people",
+        "//systems/club/reservations/resv:resv",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/base/ports:ports",
+        "//lib/rt/dlog:dlog",
+        "//systems/club/base/hub:hub",
+        "//systems/club/root/app:app",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "dump_kit",
+    srcs = ["tests/dumpfx.c"],
+    headers = ["tests/dumpfx.h"],
+    deps = [
+        "//lib/ds/textparts:textparts",
+        "//lib/rt/dlog:dlog",
+        "//systems/club/calendar/cal:cal",
+        "//systems/club/people/people:people",
+        "//systems/club/reservations/resv:resv",
+    ],
+    exported_deps = [
+        ":dump_old",
+        "//lib/base/ports:ports",
+    ],
+)
+
+_TEST_DEPS = [
+    ":dump_kit",
+    ":dump_old",
+    "//lib/sim/simfs:simfs",
+    "//systems/club/calendar/cal:cal",
+    "//systems/club/people/people:people",
+    "//systems/club/reservations/resv:resv",
+]
+
+c_test(name = "dump_old_line_test", srcs = ["tests/dump_old_line_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "dump_old_calendar_test", srcs = ["tests/dump_old_calendar_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "dump_old_people_test", srcs = ["tests/dump_old_people_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "dump_old_reservations_test", srcs = ["tests/dump_old_reservations_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "dump_old_frame_test", srcs = ["tests/dump_old_frame_test.c"], deps = _TEST_DEPS)

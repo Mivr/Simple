@@ -51,24 +51,27 @@ static bool wants(const sock *driver, const drv_turn *turn, const sock_connectio
     return state == SOCK_PHASE_DRAINING;
 }
 
-static uint32_t slot_where(const sock *driver, const drv_turn *turn, bool writing) {
+static uint32_t slot_writing(const sock *driver, const drv_turn *turn) {
     uint32_t index = sock_next(driver, 0);
-    while (index < SOCK_NONE && !wants(driver, turn, &driver->connections[index], writing)) {
+    while (index < SOCK_NONE && !wants(driver, turn, &driver->connections[index], true)) {
         index = sock_next(driver, driver->connections[index].conn);
     }
     return index;
 }
 
+static uint32_t watch_of(const sock *driver, const drv_turn *turn) {
+    uint32_t watch = sock_can_accept(driver, turn) ? (uint32_t)PLIS_WATCH_LISTENER : 0u;
+    for (uint32_t index = 0; index < SOCK_CONNECTIONS; index++) {
+        if (wants(driver, turn, &driver->connections[index], false)) watch |= 1u << index;
+    }
+    return watch;
+}
+
 void sock_wait(sock *driver, const drv_turn *turn, uint32_t timeout) {
-    uint32_t index = slot_where(driver, turn, true);
+    uint32_t index = slot_writing(driver, turn);
     if (index < SOCK_NONE) {
         (void)plis_wait_conn(driver->config.listener, index, PLIS_WRITABLE, timeout);
         return;
     }
-    if (!sock_can_accept(driver, turn)) index = slot_where(driver, turn, false);
-    if (index < SOCK_NONE) {
-        (void)plis_wait_conn(driver->config.listener, index, PLIS_READABLE, timeout);
-        return;
-    }
-    (void)plis_wait(driver->config.listener, timeout);
+    (void)plis_wait_some(driver->config.listener, watch_of(driver, turn), timeout);
 }

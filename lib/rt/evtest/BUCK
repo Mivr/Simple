@@ -79,6 +79,17 @@ c_library(
     ],
 )
 
+c_library(
+    name = "large",
+    srcs = ["tests/large_fixture.c"],
+    headers = ["tests/large_fixture.h"],
+    exported_deps = [
+        ":evtest",
+        "//lib/rt/evcontract:evcontract",
+        "//lib/rt/evdecl:evdecl",
+    ],
+)
+
 _DEPS = [":evtest", ":fixture"]
 
 _KIT_DEPS = [":chain", ":evtest", ":fixture"]
@@ -132,3 +143,5 @@ c_test(name = "evtest_kit_host_test", srcs = ["tests/evtest_kit_host_test.c"], d
 c_test(name = "evtest_system_number_test", srcs = ["tests/evtest_system_number_test.c"], deps = _REST_DEPS)
 
 c_test(name = "evtest_kit_wait_example_test", srcs = ["tests/evtest_kit_wait_example_test.c"], deps = _REST_DEPS)
+
+c_test(name = "evtest_kit_large_preset_test", srcs = ["tests/evtest_kit_large_preset_test.c"], deps = [":evtest", ":large"])

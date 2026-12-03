@@ -1,0 +1,59 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "fetch",
+    srcs = glob(["src/*.c"]),
+    headers = ["signin_fetch.h"] + glob(["src/*.h"]),
+    deps = [
+        "//lib/base/core:core",
+        "//lib/rt/evcontract:evcontract",
+    ],
+    exported_deps = [
+        "//lib/fmt/keyset:keyset",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/outcall/catalog:catalog",
+        "//lib/mod/signin/catalog:catalog",
+        "//lib/rt/evdecl:evdecl",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "bench",
+    srcs = ["tests/signin_fetch_bench.c", "tests/signin_fetch_doc.c"],
+    headers = ["tests/signin_fetch_bench.h", "tests/signin_fetch_doc.h"],
+    exported_deps = [
+        ":fetch",
+        "//lib/fmt/keyset:keyset",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/http/catalog:catalog",
+        "//lib/mod/io/catalog:catalog",
+        "//lib/mod/outcall:outcall",
+        "//lib/mod/outcall/catalog:catalog",
+        "//lib/mod/signin:signin",
+        "//lib/mod/signin/catalog:catalog",
+        "//lib/rt/evtest:evtest",
+    ],
+)
+
+c_test(name = "signin_fetch_flow_test", srcs = ["tests/signin_fetch_flow_test.c"], deps = [":bench"])
+
+c_test(name = "signin_fetch_pace_test", srcs = ["tests/signin_fetch_pace_test.c"], deps = [":bench"])
+
+c_test(name = "signin_fetch_react_test", srcs = ["tests/signin_fetch_react_test.c"], deps = [":bench"])
+
+c_test(name = "signin_fetch_answer_test", srcs = ["tests/signin_fetch_answer_test.c"], deps = [":bench"])
+
+c_test(name = "signin_fetch_keys_test", srcs = ["tests/signin_fetch_keys_test.c"], deps = [":bench"])
+
+c_test(name = "signin_fetch_wait_test", srcs = ["tests/signin_fetch_wait_test.c"], deps = [":bench"])
+
+c_test(name = "signin_fetch_clock_test", srcs = ["tests/signin_fetch_clock_test.c"], deps = [":bench"])
+
+c_test(name = "signin_fetch_stored_test", srcs = ["tests/signin_fetch_stored_test.c"], deps = [":bench"])
+
+c_fuzz(
+    name = "signin_fetch_answer_fuzz",
+    srcs = ["tests/signin_fetch_answer_fuzz.c"],
+    deps = [":bench"],
+)

@@ -6,12 +6,16 @@
 #include "lib/drv/socket/tests/fixture.h"
 
 uint32_t net_ready_cost_ms;
+uint32_t net_idle_waits;
 
 enum { BOUND_PORT = 18080 };
 
 net_conn kit_net[NET_CONNS];
 uint32_t kit_net_count;
 static uint32_t next_arrival;
+static uint64_t moves;
+static uint64_t moves_seen;
+static uint64_t last_wait_ms;
 static uint64_t (*clock_now)(void);
 static void (*clock_advance)(uint64_t);
 
@@ -104,6 +108,7 @@ static int64_t sys_accept(void *context, int handle) {
     if (!arrived()) return -NET_AGAIN;
     kit_net[next_arrival].accepted = true;
     kit_net[next_arrival].accepted_ms = now_ms();
+    moves++;
     return NET_FIRST_FD + (int64_t)next_arrival++;
 }
 
@@ -114,8 +119,9 @@ static int64_t sys_recv(void *context, int handle, void *buffer, size_t cap) {
     if (conn == NULL || conn->closed) return -NET_BADF;
     conn->recv_calls++;
     give = available(conn) - conn->in_taken;
-    if (give == 0 && broken(conn)) return -NET_RESET;
-    if (give == 0) return ended(conn) ? 0 : -NET_AGAIN;
+    if (give == 0 && !broken(conn) && !ended(conn)) return -NET_AGAIN;
+    moves++;
+    if (give == 0) return broken(conn) ? -NET_RESET : 0;
     if (give > cap) give = (uint32_t)cap;
     memcpy(buffer, conn->inbound + conn->in_taken, give);
     conn->in_taken += give;
@@ -138,6 +144,7 @@ static int64_t sys_send(void *context, int handle, const void *buffer, size_t le
     if (broken(conn)) return -NET_PIPE;
     room = send_room(conn);
     if (room == 0) return -NET_AGAIN;
+    moves++;
     if (len > room) len = (size_t)room;
     memcpy(conn->out + conn->out_len, buffer, len);
     conn->out_len += (uint32_t)len;
@@ -150,6 +157,7 @@ static int64_t sys_close(void *context, int handle) {
     if (conn == NULL) return -NET_BADF;
     conn->closed = true;
     conn->closes++;
+    moves++;
     conn->closed_ms = now_ms();
     return 0;
 }
@@ -165,44 +173,78 @@ static uint64_t sooner(uint64_t moment, uint64_t now, uint64_t next) {
     return moment > now && moment < next ? moment : next;
 }
 
-static uint64_t next_event(uint64_t now) {
-    uint64_t next = UINT64_MAX;
-    if (next_arrival < kit_net_count) next = sooner(kit_net[next_arrival].arrive_ms, now, next);
-    for (uint32_t index = 0; index < kit_net_count; index++) {
-        const net_conn *conn = &kit_net[index];
-        if (!conn->accepted || conn->closed) continue;
-        next = sooner(conn->end_ms, now, next);
-        next = sooner(conn->reset_ms, now, next);
-        for (uint32_t chunk = 0; chunk < conn->chunk_count; chunk++) next = sooner(conn->chunks[chunk].at_ms, now, next);
-    }
+static uint64_t conn_next(const net_conn *conn, bool writing, uint64_t now, uint64_t next) {
+    if (!conn->accepted || conn->closed) return next;
+    next = sooner(conn->reset_ms, now, next);
+    if (writing) return next;
+    next = sooner(conn->end_ms, now, next);
+    for (uint32_t chunk = 0; chunk < conn->chunk_count; chunk++) next = sooner(conn->chunks[chunk].at_ms, now, next);
     return next;
 }
 
-static int64_t sleep_until_ready(bool ready, uint32_t timeout_ms) {
+static uint64_t fd_next(int handle, bool writing, uint64_t now, uint64_t next) {
+    const net_conn *conn = conn_of(handle);
+    if (handle == NET_LISTENER_FD && next_arrival < kit_net_count) return sooner(kit_net[next_arrival].arrive_ms, now, next);
+    return conn == NULL ? next : conn_next(conn, writing, now, next);
+}
+
+static bool due_within(uint64_t moment, uint64_t after, uint64_t until) {
+    return moment > after && moment <= until;
+}
+
+static bool conn_changed(const net_conn *conn, uint64_t after, uint64_t until) {
+    bool changed = due_within(conn->arrive_ms, after, until) || due_within(conn->end_ms, after, until);
+    changed = changed || due_within(conn->reset_ms, after, until);
+    for (uint32_t chunk = 0; chunk < conn->chunk_count && !changed; chunk++) {
+        changed = due_within(conn->chunks[chunk].at_ms, after, until);
+    }
+    return changed;
+}
+
+static bool network_changed(uint64_t after, uint64_t until) {
+    for (uint32_t index = 0; index < kit_net_count; index++) {
+        if (conn_changed(&kit_net[index], after, until)) return true;
+    }
+    return false;
+}
+
+static int64_t waited(int64_t result, uint64_t began, uint32_t timeout_ms) {
     uint64_t now = now_ms();
-    uint64_t next = next_event(now);
+    if (now - began < timeout_ms && moves == moves_seen && !network_changed(last_wait_ms, now)) net_idle_waits++;
+    last_wait_ms = now;
+    moves_seen = moves;
+    return result;
+}
+
+static int64_t sleep_until_ready(bool ready, uint64_t next, uint32_t timeout_ms) {
+    uint64_t now = now_ms();
     if (ready) {
         advance(net_ready_cost_ms < timeout_ms ? net_ready_cost_ms : timeout_ms);
-        return 1;
+        return waited(1, now, timeout_ms);
     }
     if (next <= now + timeout_ms) {
         advance(next - now);
-        return 0;
+        return waited(0, now, timeout_ms);
     }
     advance(timeout_ms);
-    return 0;
+    return waited(0, now, timeout_ms);
 }
 
 static int64_t sys_wait_readable(void *context, const int *fds, size_t count, uint32_t timeout_ms) {
     bool ready = false;
+    uint64_t next = UINT64_MAX;
+    uint64_t now = now_ms();
     (void)context;
-    for (size_t index = 0; index < count; index++) ready = ready || fd_ready(fds[index], false);
-    return sleep_until_ready(ready, timeout_ms);
+    for (size_t index = 0; index < count; index++) {
+        ready = ready || fd_ready(fds[index], false);
+        next = fd_next(fds[index], false, now, next);
+    }
+    return sleep_until_ready(ready, next, timeout_ms);
 }
 
 static int64_t sys_wait_fd(void *context, int handle, bool want_write, uint32_t timeout_ms) {
     (void)context;
-    return sleep_until_ready(fd_ready(handle, want_write), timeout_ms);
+    return sleep_until_ready(fd_ready(handle, want_write), fd_next(handle, want_write, now_ms(), UINT64_MAX), timeout_ms);
 }
 
 static const plis_sys_t net_table = {sys_socket, sys_reuse, sys_bind,  sys_listen,        sys_name,   sys_accept,
@@ -214,6 +256,10 @@ const plis_sys_t *net_sys(void) {
 
 void net_reset(void) {
     net_ready_cost_ms = 0;
+    net_idle_waits = 0;
+    moves = 0;
+    moves_seen = 0;
+    last_wait_ms = 0;
     for (uint32_t index = 0; index < kit_net_count; index++) {
         memset(&kit_net[index].chunk_count, 0, sizeof kit_net[index] - offsetof(net_conn, chunk_count));
     }
@@ -270,4 +316,5 @@ void net_reset_at(net_conn *conn, uint64_t at_ms) {
 
 void net_client_reads(net_conn *conn) {
     conn->client_read = conn->out_len;
+    moves++;
 }

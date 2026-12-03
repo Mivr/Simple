@@ -49,6 +49,8 @@ void edgefx_fill_store(signin_store *keys) {
              put_record(&store->key[EDGEFX_KEY_LONG], edgefx_kid_long, edgefx_n_k2048, sizeof edgefx_n_k2048);
     store->n_keys = filled ? EDGEFX_KEY_COUNT : 0;
     store->fetched_utc = EDGEFX_FETCHED;
+    keys->age_known = 1;
+    keys->age_s = EDGEFX_AGE;
 }
 
 signin_store *edgefx_keys(void) {

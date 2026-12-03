@@ -42,6 +42,8 @@ static bool fill_keys(signin_store *keys, const char *host) {
     keys->issuer_bytes = (uint16_t)strlen(host);
     memcpy(keys->issuer, host, keys->issuer_bytes);
     keys->store.fetched_utc = EDGEKIT_FETCHED;
+    keys->age_known = 1;
+    keys->age_s = EDGEKIT_NOW - EDGEKIT_FETCHED;
     return true;
 }
 
@@ -78,6 +80,7 @@ static void apply_time(edgekit_variant variant) {
         g_frame.now_utc = EDGEKIT_NBF - 61;
     } else if (variant == EDGEKIT_DAY_OLD) {
         g_keys.store.fetched_utc = EDGEKIT_NOW - EDGEKIT_DAY - 1;
+        g_keys.age_s = EDGEKIT_DAY + 1;
     } else if (variant == EDGEKIT_EMPTY_STORE) {
         g_keys.store.n_keys = 0;
     }

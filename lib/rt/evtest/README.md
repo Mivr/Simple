@@ -189,6 +189,13 @@ zeroes to 8}`, 40 bytes plus the payload rounded up to 8. A fold, an output, a s
 entries with their own `seq` and `cause` and selector 0. A preset is an entry with kind `0xFFFF` (`EV_NO_KIND`),
 the selector's number in the system, `len` its size, and zero time, flag, `seq` and `cause`.
 
+The reader caps an entry by its kind: an event entry's `len` at `EV_MAX_PAYLOAD_BYTES` (65,488), a preset's at
+`EV_MAX_STATE_BYTES`, with the selector's size still required to equal `len`. So a preset of a selector larger than an
+event (a table of 131,072 bytes) refolds, starts and survives a refused delivery, and later journal walks (the
+"already journaled" checks of `evtest_kit_fold_outputs` and `evtest_kit_fold_delivery`) do not stop at it. A test
+that presets a large selector gives the kit a journal that holds it, 40 bytes plus the selector rounded up to 8, in
+static storage.
+
 A refold clears every state of the system (initial content or zeroes, `evplan_clear_states`) and applies the
 entries in order: `evstep_fold` for a record, a copy for a preset. Before it changes anything it reads the whole
 journal back: `journal_used` within `journal_bytes`, every entry inside it, reserved bytes zero, `stored` 0 or 1,
@@ -360,6 +367,7 @@ its bytes in place. Every later kit call that returns a result (`evtest_kit_fold
 | `tests/evtest_kit_open_test.c` | open, each `ARG` case, inputs without an entry, of another entry, of a runtime kind, missing, at and past the cap, results passed through, a failed open, a spoiled kit opened again |
 | `tests/evtest_kit_journal_test.c` | a fold journaled byte for byte, journals at and one past the limit, no journal, refold with numbers and causes, initial content, damaged journals, folds on the bench directly, state equal to an independent fold of the journal |
 | `tests/evtest_kit_preset_test.c` | preset, its entry, wrong size, unknown selector, room, counts at their limits, presets and folds in order on refold, a preset after a refusal |
+| `tests/evtest_kit_large_preset_test.c`, `tests/large_fixture.c`, `large_fixture.h` | the fixture system `large` (one selector of 131,072 bytes, a fold of `large.bump` into it, a handler of `large.go` that emits it or writes the state): a preset larger than an event refolds, a refused delivery after it refolds and does not spoil, a step and a delivery after it are folded once, a start after it steps, and an entry past the state cap or the payload cap does not read back |
 | `tests/evtest_kit_refusal_test.c` | each refusal kind with instance, module, kinds and `at_seq`; an illegal write undone; spoiled without a journal and with a damaged one; refused then more deliveries; deliver results; an area below the budget |
 | `tests/evtest_kit_step_test.c` | two handlers and a cascade in breadth-first order, folds, journal, the same records as a host step, the outputs' place, not an input, event checks, a refused step refolded with its input and refusal, journal room for a step |
 | `tests/evtest_kit_outputs_test.c` | folds of outputs equal to the host's fold of the same step and to folding by hand where state holds no numbers; numbers kept; once only; after a refusal; room |

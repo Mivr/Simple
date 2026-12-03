@@ -1,0 +1,12 @@
+{
+  "keys": [
+    {
+      "kty": "RSA",
+      "use": "sig",
+      "alg": "RS256",
+      "kid": "b8d1f2a6",
+      "n": "wcPh9fgusvJbzharFGHv5vR3haCu9gKLUOXo8ydN6G4xw96PrcHz8PUjClOTl8x2zpxXCrYixWUwFsc6O8st2lRTp4_E8EvmD5bKPyefUYiJ7QyC5g_4Bm1Hbn-Fd_LncQG89hK0ueakBAF4nn2YR7gxPYmnzm8P3Hei-MNlo1C7DbkxjX1CSCiLQb5AWV8vxL44ERuuj9MMv-GYEJ1wdMutLm7M5AabOmzWC6W2uNojF2PjA8AlghSTHvuLSsBYsQsmOPMJK0hrY4RFiYnczCmcwSxPQs97O0grxcJR95LIBIKjx4VhnVLLdjNgTFy_WrnFfkLQM5A8uBXgz_i67w",
+      "e": "AQAB"
+    }
+  ]
+}

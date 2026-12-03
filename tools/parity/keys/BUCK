@@ -1,0 +1,59 @@
+load("@gate//rules:c.bzl", "c_embed", "c_library", "c_test")
+
+c_embed(name = "jwks", src = "jwks.json", symbol = "parity_jwks", max_bytes = 4096, visibility = ["PUBLIC"])
+
+c_embed(name = "other_jwks", src = "other_jwks.json", symbol = "parity_other_jwks", max_bytes = 4096, visibility = ["PUBLIC"])
+
+c_embed(name = "tokens", src = "tokens.txt", symbol = "parity_tokens", max_bytes = 65536, visibility = ["PUBLIC"])
+
+c_embed(name = "emails", src = "emails.txt", symbol = "parity_emails", max_bytes = 4096, visibility = ["PUBLIC"])
+
+c_embed(name = "clock", src = "clock.txt", symbol = "parity_clock", max_bytes = 256, visibility = ["PUBLIC"])
+
+c_embed(name = "config", src = "config.txt", symbol = "parity_config", max_bytes = 1024, visibility = ["PUBLIC"])
+
+c_embed(name = "readme", src = "README.md", symbol = "parity_readme", max_bytes = 65536)
+
+c_library(
+    name = "testkit",
+    srcs = ["tests/keyfx.c"],
+    headers = ["tests/keyfx.h"],
+    deps = [":tokens", "//lib/fmt/claims:claims"],
+    exported_deps = ["//lib/base/core:core", "//lib/fmt/keyset:keyset", "//lib/io/rs256:rs256"],
+)
+
+c_test(
+    name = "jwks_test",
+    srcs = ["tests/jwks_test.c"],
+    deps = [":testkit", ":jwks", ":other_jwks", ":config"],
+)
+
+c_test(
+    name = "tokens_test",
+    srcs = ["tests/tokens_test.c"],
+    deps = [":testkit", ":jwks", ":other_jwks"],
+)
+
+c_test(
+    name = "emails_test",
+    srcs = ["tests/emails_test.c"],
+    deps = [":testkit", ":emails"],
+)
+
+c_test(
+    name = "claims_test",
+    srcs = ["tests/claims_test.c"],
+    deps = [":testkit", ":config"],
+)
+
+c_test(
+    name = "clock_test",
+    srcs = ["tests/clock_test.c"],
+    deps = [":testkit", ":clock"],
+)
+
+c_test(
+    name = "private_test",
+    srcs = ["tests/private_test.c"],
+    deps = [":testkit", ":clock", ":config", ":emails", ":jwks", ":other_jwks", ":readme", ":tokens"],
+)

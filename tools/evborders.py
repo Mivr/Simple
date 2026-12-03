@@ -118,11 +118,14 @@ def system_place(parts):
 
 
 def library_place(parts):
-    """lib/drv/**, lib/edge/**, lib/view/** and lib/rt/<M>/** by their tier; the tier directory itself is no package."""
+    """lib/drv/**, lib/edge/**, lib/view/** and lib/rt/<M>/** by their tier; lib/mod/<L> and lib/mod/<L>/<M> are generic
+    modules (ruling AM1), lib/mod/<L>/catalog a library catalog; the tier directory itself is no package."""
     if parts[1] == "mod" and len(parts) == 3:
         return Place("generic", None, None)
     if parts[1] == "mod" and len(parts) == 4 and parts[3] == "catalog":
         return Place("library-catalog", None, None)
+    if parts[1] == "mod" and len(parts) == 4:
+        return Place("generic", None, None)
     if parts[1] in LIBRARY_TIERS and len(parts) > 2:
         return Place(LIBRARY_TIERS[parts[1]], None, None)
     return Place("unknown" if parts[1] == "mod" or len(parts) == 2 else "library", None, None)
@@ -755,9 +758,32 @@ def package_findings(context, package, targets):
     return findings
 
 
+def application_modules(application, found):
+    """The module, shared and generic packages one application links: its systems' and those of lib/mod."""
+    modules = []
+    for package in found:
+        place = place_of(package)
+        owned = any(under(package, system) for system in application.systems) or package.startswith("lib/mod/")
+        if place.kind in MODULE_KINDS and owned:
+            modules.append(package)
+    return modules
+
+
+def basename_findings(application, found):
+    """D50: two packages of one application with one last directory name would define the same C symbols."""
+    groups = collections.defaultdict(list)
+    for package in application_modules(application, found):
+        groups[package.rsplit("/", 1)[-1]].append(package)
+    return [Finding("module-basename-twice", f"{sorted(group)[0]}/BUCK",
+                    f"{' and '.join(sorted(group))} have the last directory name '{name}' in application "
+                    f"'{application.name}': one C prefix for several modules")
+            for name, group in sorted(groups.items()) if len(group) > 1]
+
+
 def application_findings(root, scopes, targets, notes):
     findings = []
     for application in scopes.applications:
+        findings += basename_findings(application, sorted(targets))
         if os.path.isdir(os.path.join(root, application.root)):
             findings += wiring_findings(root, application, targets)
         else:
