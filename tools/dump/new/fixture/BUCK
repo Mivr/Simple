@@ -1,0 +1,13 @@
+load("@gate//rules:c.bzl", "c_library")
+
+c_library(
+    name = "fixture",
+    srcs = ["dumpfixture.c"],
+    headers = ["dumpfixture.h"],
+    deps = [
+        "//lib/ds/textparts:textparts",
+        "//lib/rt/rawfile:rawfile",
+        "//tools/convert/venue:old",
+    ],
+    visibility = ["PUBLIC"],
+)

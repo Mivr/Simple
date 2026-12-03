@@ -1,0 +1,27 @@
+calendar.brand brand=1 name="Main Hall" url_base="https://events.example.org/main"
+calendar.brand brand=3 name="Side Room" url_base="https://events.example.org/side"
+calendar.event id=a5000000000000000000000000000001 start=1796086400 end=1796108000 brand=1 extra_brands=0 status=1 kind=1 flags=1 name="Night" slug="night-slug"
+calendar.event id=a5000000000000000000000000000002 start=1796172800 end=1796194400 brand=1 extra_brands=4 status=1 kind=2 flags=0 name="Night" slug="night-slug" series=a5000000000000000000000000000001
+calendar.event id=a5000000000000000000000000000003 start=1796259200 end=1796280800 brand=1 extra_brands=0 status=1 kind=0 flags=1 name="Caf\xc3\xa9 \x22night\x22 \x5c one" slug="night-slug" series=a5000000000000000000000000000002
+calendar.event id=a5000000000000000000000000000005 start=1796432000 end=1796453600 brand=1 extra_brands=0 status=1 kind=2 flags=1 name="Night" slug=""
+calendar.series id=a5000000000000000000000000000001 name="Weekly"
+calendar.series id=a5000000000000000000000000000002 name="Monthly"
+calendar.counts events=4 series=2 rejected=1
+people.person id=1 active=1 name="First Person" email="First.Person@example.org"
+people.person id=2 active=1 name="Second Renamed" email="second@example.org"
+people.person id=3 active=0 name="Third \xc3\xa9" email="third@example.org"
+people.person id=4 active=1 name="Fourth" email=""
+people.counts people=4 rejected=1
+reservations.record id=a5000000000000000000000000000001 event=a5000000000000000000000000000001 table="T-1" created=1796000001 updated=1796000061 arrival=1290 party=2 status=1 lang="bg" texts=31 cancelled=0 outside=0 outside_fields=0 flags=7 name="Guest One" phone="+000 111" email="guest.one@example.org" notes="changed notes for the table" cancel_reason="none"
+reservations.record id=a5000000000000000000000000000002 event=a5000000000000000000000000000001 table="T-1" created=1796000002 updated=1796000062 arrival=1290 party=3 status=1 lang="bg" texts=1 cancelled=0 outside=1796000900 outside_fields=1 flags=7 name="Guest \xc3\xa9 Two" phone="" email="" notes="" cancel_reason=""
+reservations.record id=a5000000000000000000000000000003 event=a5000000000000000000000000000002 table="T-1" created=1796000003 updated=1796000063 arrival=1290 party=4 status=2 lang="bg" texts=16 cancelled=1796000503 outside=0 outside_fields=0 flags=7 name="" phone="" email="" notes="" cancel_reason=""
+reservations.record id=a5000000000000000000000000000004 event=a5000000000000000000000000000002 table="T-1" created=1796000004 updated=1796000064 arrival=1290 party=5 status=1 lang="bg" texts=17 cancelled=1796005000 outside=0 outside_fields=0 flags=7 name="Guest Four" phone="" email="" notes="" cancel_reason="changed plans"
+reservations.change change=1 state=1 resv=a5000000000000000000000000000001 event=a5000000000000000000000000000001 table="T-9" at=1796000501 person=3 arrival=1200 kind=1 fields=9 party=4 texts=8 lang="en" outcome="" ready=1 name="" phone="" email="" notes="changed notes for the table" cancel_reason=""
+reservations.change change=2 state=3 resv=a5000000000000000000000000000002 event=a5000000000000000000000000000001 table="T-9" at=1796000502 person=3 arrival=1200 kind=1 fields=1 party=4 texts=0 lang="en" outcome="outside refused it" ready=0
+reservations.change change=3 state=2 resv=a5000000000000000000000000000003 event=a5000000000000000000000000000001 table="T-9" at=1796000503 person=3 arrival=1200 kind=2 fields=16 party=4 texts=0 lang="en" outcome="" ready=0
+reservations.change change=4 state=1 resv=a5000000000000000000000000000008 event=a5000000000000000000000000000001 table="T-9" at=1796000504 person=3 arrival=1200 kind=4 fields=127 party=4 texts=8 lang="en" outcome="" ready=0
+reservations.counts records=4 last_change=4 dropped=0 rejected=1 waiting=2 failed=1 bookings_waiting=1 texts_refused=0
+sync.icash initial=1
+sync.d1 initial=1
+sync.access initial=1
+sync.viva initial=1

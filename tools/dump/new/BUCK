@@ -1,0 +1,82 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "dump_new",
+    srcs = [
+        "src/dump_new_calendar.c",
+        "src/dump_new_classes.c",
+        "src/dump_new_initial.c",
+        "src/dump_new_line.c",
+        "src/dump_new_people.c",
+        "src/dump_new_reservations.c",
+        "src/dump_new_run.c",
+        "src/dump_new_state.c",
+        "src/dump_new_sync.c",
+        "src/dump_new_walk.c",
+    ],
+    headers = ["dump_new.h"],
+    deps = [
+        "//systems/venue/reservations/resv:resv",
+        "//systems/venue/shared/venue_calendar:venue_calendar",
+        "//systems/venue/shared/venue_people:venue_people",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/base/ports:ports",
+        "//lib/rt/evdecl:evdecl",
+        "//lib/rt/evplan:evplan",
+        "//lib/rt/evreplay:evreplay",
+        "//lib/rt/rawfile:rawfile",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "dump_kit",
+    srcs = ["tests/dumpkit.c"],
+    headers = ["tests/dumpkit.h"],
+    deps = [
+        "//apps/club/app:app",
+        "//lib/rt/rawfile:rawfile",
+        "//lib/sim/simfs:simfs",
+        "//lib/sim/simrng:simrng",
+        "//tools/convert/venue:venue",
+        "//tools/dump/new/fixture:fixture",
+    ],
+    exported_deps = [
+        ":dump_new",
+        "//lib/base/ports:ports",
+        "//tools/convert/frame:frame",
+    ],
+)
+
+_TEST_DEPS = [
+    ":dump_kit",
+    ":dump_new",
+    "//apps/club/app:app",
+]
+
+c_test(name = "dump_new_line_test", srcs = ["tests/dump_new_line_test.c"], deps = [":dump_new"])
+
+c_test(name = "dump_new_frame_test", srcs = ["tests/dump_new_frame_test.c"], deps = _TEST_DEPS)
+
+c_test(
+    name = "dump_new_classes_test",
+    srcs = ["tests/dump_new_classes_test.c"],
+    deps = _TEST_DEPS + ["//apps/demo/app:app"],
+)
+
+c_test(
+    name = "dump_new_rich_test",
+    srcs = ["tests/dump_new_rich_test.c"],
+    deps = _TEST_DEPS + ["//tools/dump/new/golden:rich_dump"],
+)
+
+c_test(
+    name = "dump_new_seed_test",
+    srcs = ["tests/dump_new_seed_test.c"],
+    deps = _TEST_DEPS + [
+        "//tools/dump/new/golden:seed_dump",
+        "//tools/dump/new/golden:seed_log",
+    ],
+)

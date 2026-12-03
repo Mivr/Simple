@@ -1,0 +1,97 @@
+#include <string.h>
+
+#include "apps/club/app/club_app.h"
+#include "apps/demo/app/demo_app.h"
+#include "ctest/ctest.h"
+#include "tools/dump/new/tests/dumpkit.h"
+
+enum { COMPARED_IN_CLUB = 3, STARTING_IN_CLUB = 17, SELECTORS_IN_CLUB = 20 };
+
+typedef struct {
+    size_t by_class[DUMP_NEW_STARTING_EMPTY + 1];
+    size_t seen[32];
+    size_t total;
+    size_t unknown;
+} tally;
+
+static tally counts;
+static evplan_kind demo_kinds[DEMO_PLAN_KINDS];
+static evplan_ref demo_refs[DEMO_PLAN_REFS];
+static evplan_instance demo_instances[DEMO_PLAN_INSTANCES];
+static evreplay demo_replay;
+
+static bool count_selector(void *context, const dump_new_selector *selector) {
+    tally *found = context;
+    const dump_new_row *row = dump_new_row_of(selector->declared->name);
+    found->total++;
+    if (row == NULL) {
+        found->unknown++;
+        return true;
+    }
+    found->by_class[row->kind]++;
+    found->seen[row - dump_new_rows]++;
+    return true;
+}
+
+static void walk_club(void) {
+    dump_new_report report;
+    memset(&counts, 0, sizeof counts);
+    dumpkit_dump_new(&report);
+    dump_new_walk(dumpkit_replay(), &club_application, count_selector, &counts);
+}
+
+static void t_every_selector_is_classified(ctest_t *test) {
+    CHECK(test, dumpkit_prepare_empty());
+    walk_club();
+    CHECK_EQ_U64(test, counts.total, SELECTORS_IN_CLUB);
+    CHECK_EQ_U64(test, counts.unknown, 0);
+    CHECK_EQ_U64(test, counts.by_class[DUMP_NEW_COMPARED], COMPARED_IN_CLUB);
+    CHECK_EQ_U64(test, counts.by_class[DUMP_NEW_DERIVED], 0);
+    CHECK_EQ_U64(test, counts.by_class[DUMP_NEW_STARTING_EMPTY], STARTING_IN_CLUB);
+}
+
+static void t_every_class_row_names_a_selector_of_the_application(ctest_t *test) {
+    CHECK(test, dumpkit_prepare_empty());
+    walk_club();
+    for (size_t row = 0; row < dump_new_row_count; row++) CHECK(test, counts.seen[row] > 0);
+}
+
+static void t_a_row_is_named_once(ctest_t *test) {
+    for (size_t first = 0; first < dump_new_row_count; first++) {
+        for (size_t second = first + 1u; second < dump_new_row_count; second++) {
+            CHECK(test, strcmp(dump_new_rows[first].name, dump_new_rows[second].name) != 0);
+        }
+    }
+    CHECK(test, dump_new_row_of("no.such.selector") == NULL);
+    CHECK(test, dump_new_row_of(NULL) == NULL);
+}
+
+static void t_an_unclassified_selector_stops_the_dump(ctest_t *test) {
+    evwire_report wiring;
+    dump_new_report report;
+    evplan_args args = {.application = &demo_application, .mode = EVWIRE_BENCH,
+                        .tables = {.kinds = demo_kinds, .kind_cap = DEMO_PLAN_KINDS, .refs = demo_refs,
+                                   .ref_cap = DEMO_PLAN_REFS, .instances = demo_instances,
+                                   .instance_cap = DEMO_PLAN_INSTANCES}};
+    memset(&demo_replay, 0, sizeof demo_replay);
+    CHECK_EQ_I64(test, evplan_build(&demo_replay.plan, &args, &wiring), EVPLAN_OK);
+    memset(&report, 0, sizeof report);
+    CHECK_EQ_I64(test, dump_new_classify(&demo_replay, &demo_application, &report), DUMP_NEW_UNCLASSIFIED);
+    CHECK(test, report.selector != NULL);
+    CHECK(test, dump_new_row_of(report.selector) == NULL);
+}
+
+static void t_an_unbuilt_plan_walks_nothing(ctest_t *test) {
+    dump_new_report report;
+    memset(&demo_replay, 0, sizeof demo_replay);
+    memset(&report, 0, sizeof report);
+    CHECK_EQ_I64(test, dump_new_classify(&demo_replay, &demo_application, &report), DUMP_NEW_SELECTOR);
+    CHECK(test, !dump_new_walk(NULL, &demo_application, count_selector, &counts));
+}
+
+CTEST_SUITE("dump_new_classes", {"every_selector_is_classified", t_every_selector_is_classified},
+            {"every_class_row_names_a_selector_of_the_application",
+             t_every_class_row_names_a_selector_of_the_application},
+            {"a_row_is_named_once", t_a_row_is_named_once},
+            {"an_unclassified_selector_stops_the_dump", t_an_unclassified_selector_stops_the_dump},
+            {"an_unbuilt_plan_walks_nothing", t_an_unbuilt_plan_walks_nothing})
