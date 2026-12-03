@@ -1,0 +1,14 @@
+lock 1 front.foreign 15
+0 people.added d119a25ebf43b8808f530a129f56062546463bb910800a65577a1a85aeb49d8d
+range field person 1 4294967295
+range field name_bytes 0 64
+range field email_bytes 0 64
+1 people.named 15b3fe506ca3d7927e45bd54efe94444deda75bfa7c5f8dd7e00d7b43f275be0
+range field person 1 4294967295
+range field name_bytes 1 64
+2 people.email_set 7848a653a38d998781af3d1d916baa55951d239a7391360c629b04448578e445
+range field person 1 4294967295
+range field email_bytes 0 64
+3 people.removed cd8d947372c5cbd301ddc0aa270bed815e6ef27d67108f75911766ddb875c7de
+range field person 1 4294967295
+head 4 49cc585e393e3c9b4fae97a63a277a44c287cfc301ba0f1452e4c6ea00f71f2d
