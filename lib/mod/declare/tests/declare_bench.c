@@ -28,6 +28,7 @@ static const ev_catalog bench_catalog = {
 
 static const ev_instance bench_instances[] = {
     {.module = &declare_module, .state = &state, .initial = &initial, .state_bytes = sizeof state},
+    {.module = &fixture_table_module},
     {.module = &fixture_refuser_module},
 };
 
@@ -60,6 +61,7 @@ bool bench_open(bench_set set, call_address own) {
     fill_initial(set, own);
     current_set = set;
     fixture_refuse(false);
+    fixture_answer(FIXTURE_SILENT);
     now_us = bench_t0;
     if (!opened || evtest_kit_spoiled(&kit)) {
         opened = open_new();
@@ -78,14 +80,10 @@ const declare_progress *bench_progress(void) {
 }
 
 static uint32_t place_of(uint8_t row_kind, uint16_t row) {
-    switch (row_kind) {
-    case DECLARE_TOOL: return row < ENDPOINTS_TOOLS_MAX ? row : DECLARE_PLACES;
-    case DECLARE_FAMILY: return row < ENDPOINTS_FAMILIES_MAX ? 160u + row : DECLARE_PLACES;
-    case DECLARE_ACTION: return row < ENDPOINTS_ACTIONS_MAX ? 184u + row : DECLARE_PLACES;
-    case DECLARE_SERVER: return row == 0u ? 376u : DECLARE_PLACES;
-    case DECLARE_ENDPOINT: return row < ENDPOINTS_ROWS_MAX ? 377u + row : DECLARE_PLACES;
-    default: return DECLARE_PLACES;
-    }
+    const uint32_t bases[] = {0, 0, 160, 184, 376, 377};
+    const uint32_t caps[] = {0, ENDPOINTS_TOOLS_MAX, ENDPOINTS_FAMILIES_MAX, ENDPOINTS_ACTIONS_MAX, 1, ENDPOINTS_ROWS_MAX};
+    if (row_kind < DECLARE_TOOL || row_kind > DECLARE_ENDPOINT || row >= caps[row_kind]) return DECLARE_PLACES;
+    return bases[row_kind] + row;
 }
 
 const declare_wait *bench_wait(uint8_t row_kind, uint16_t row) {
@@ -251,6 +249,13 @@ bool bench_expected(uint8_t row_kind, uint16_t row, bench_wire *wire) {
     return true;
 }
 
+static bool fields_match(const declare_row *sent, const bench_wire *expected) {
+    const call_address own = bench_progress()->own;
+    if (sent->wire_bytes != expected->bytes || sent->reserved != 0u || sent->reserved_wire != 0u) return false;
+    if (sent->address.system != own.system || sent->address.slot != own.slot) return false;
+    return memcmp(sent->hash, expected->hash, DECLARE_HASH_BYTES) == 0;
+}
+
 bool bench_row_matches(uint32_t nth, uint8_t row_kind, uint16_t row) {
     declare_row sent;
     static bench_wire expected;
@@ -258,9 +263,7 @@ bool bench_row_matches(uint32_t nth, uint8_t row_kind, uint16_t row) {
     uint32_t bytes = 0;
     if (!bench_sent_row(nth, &sent, NULL) || !bench_sent_wire(nth, &wire, &bytes)) return false;
     if (!bench_expected(row_kind, row, &expected) || sent.row_kind != row_kind || sent.row != row) return false;
-    if (sent.wire_bytes != expected.bytes || sent.reserved != 0u || sent.reserved_wire != 0u || bytes != expected.bytes) return false;
-    if (sent.address.system != bench_progress()->own.system || sent.address.slot != bench_progress()->own.slot) return false;
-    return memcmp(sent.hash, expected.hash, DECLARE_HASH_BYTES) == 0 && memcmp(wire, expected.bytes_of, bytes) == 0;
+    return fields_match(&sent, &expected) && bytes == expected.bytes && memcmp(wire, expected.bytes_of, bytes) == 0;
 }
 
 bench_set bench_current(void) {

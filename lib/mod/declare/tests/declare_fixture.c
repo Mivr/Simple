@@ -6,6 +6,7 @@
 #include "lib/mod/clock/catalog/clock_catalog.h"
 #include "lib/mod/declare/catalog/declare_catalog.h"
 #include "lib/mod/declare/tests/declare_bench.h"
+#include "lib/mod/endpoints/catalog/endpoints_catalog.h"
 
 enum { KIND_BASE = EV_SCOPE_SLOT * EV_SCOPE_KINDS, SLOT_ROW = 0, SLOT_TICK = 1 };
 
@@ -30,6 +31,44 @@ static const ev_handler refuser_handlers[] = {
 
 const ev_module fixture_refuser_module = {.name = "declare.refuser", .handlers = refuser_handlers, .handler_count = 1,
                                           .slots = refuser_slots, .slot_count = 2};
+
+static uint8_t answering;
+
+void fixture_answer(uint8_t mode) {
+    answering = mode;
+}
+
+static void table_row(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
+    declare_row row;
+    endpoints_verdict verdict;
+    unsigned char *place = NULL;
+    (void)view;
+    (void)head;
+    memcpy(&row, payload, sizeof row);
+    memset(&verdict, 0, sizeof verdict);
+    verdict.address = row.address;
+    verdict.row_kind = row.row_kind;
+    verdict.row = row.row;
+    verdict.verdict = answering == FIXTURE_TOOLS_ONLY && row.row_kind != DECLARE_TOOL ? ENDPOINTS_NOT_FRONT : ENDPOINTS_ACCEPTED;
+    memcpy(verdict.hash, row.hash, DECLARE_HASH_BYTES);
+    if (answering == FIXTURE_SILENT) return;
+    place = ev_reserve(out, KIND_BASE + 1, sizeof verdict);
+    if (place == NULL) return;
+    memcpy(place, &verdict, sizeof verdict);
+    ev_commit(out);
+}
+
+static const ev_emit table_emits[] = {{.kind = KIND_BASE + 1, .most = 1, .entry = &endpoints_verdict_entry}};
+
+static const ev_entry *const table_slots[] = {&declare_row_entry, &endpoints_verdict_entry};
+
+static const ev_handler table_handlers[] = {
+    {.kind = KIND_BASE, .least = sizeof(declare_row), .entry = &declare_row_entry, .handle = table_row,
+     .emits = table_emits, .emit_count = 1},
+};
+
+const ev_module fixture_table_module = {.name = "declare.table_stand_in", .handlers = table_handlers, .handler_count = 1,
+                                        .slots = table_slots, .slot_count = 2};
 
 static const char list_schema[] = "{\"type\":\"object\",\"additionalProperties\":false}";
 

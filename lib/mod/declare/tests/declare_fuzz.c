@@ -76,16 +76,16 @@ static void check_outputs(uint32_t want) {
     }
 }
 
+static void check_wait(const declare_wait *wait) {
+    require(wait->sent <= 1u && wait->current <= 1u && wait->fresh <= 1u && wait->refused <= 1u);
+    require(wait->seen <= 1u && wait->accepted <= 1u && wait->left_s <= DECLARE_WAIT_S);
+    require(wait->current == 0u || wait->sent == 1u);
+    require(wait->accepted == 0u || (wait->sent == 1u && wait->seen == 1u));
+    require(wait->sent == 1u || (wait->seq == 0u && wait->current == 0u));
+}
+
 static void check_state(void) {
-    const declare_progress *state = bench_progress();
-    for (uint32_t place = 0; place < DECLARE_PLACES; place++) {
-        const declare_wait *wait = &state->rows[place];
-        require(wait->sent <= 1u && wait->current <= 1u && wait->fresh <= 1u && wait->refused <= 1u);
-        require(wait->seen <= 1u && wait->accepted <= 1u && wait->left_s <= DECLARE_WAIT_S);
-        require(wait->current == 0u || wait->sent == 1u);
-        require(wait->accepted == 0u || (wait->sent == 1u && wait->seen == 1u));
-        require(wait->sent == 1u || (wait->seq == 0u && wait->current == 0u));
-    }
+    for (uint32_t place = 0; place < DECLARE_PLACES; place++) check_wait(&bench_progress()->rows[place]);
 }
 
 static void check_refold(void) {
