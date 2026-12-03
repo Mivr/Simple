@@ -4,7 +4,7 @@
 #include "ctest/ctest.h"
 #include "systems/money/pos/view_products/tests/view_products_bench.h"
 
-enum { MANY_PRODUCTS = 400, TEXT_BUDGET = 24000, FIRST_POS_ID = 1000 };
+enum { MANY_PRODUCTS = 400, TEXT_BUDGET = 24000, FIRST_POS_ID = 1000, NAME_WIDTH = 45 };
 
 static const char products_tail[] = " shows the next ones, or narrow the list with category or search.";
 
@@ -100,8 +100,41 @@ static void t_a_long_change_list_stops_within_the_budget(ctest_t *test) {
     CHECK_EQ_STR(test, last_line(text), closing_line(POS_CHANGES_CAP - shown, shown, " shows the next ones."));
 }
 
+static bool exact_products(uint32_t count) {
+    char name[NAME_WIDTH + 1];
+    bool seeded = vp_reset() && vp_group(VP_COCKTAILS, "Cocktails");
+    for (uint32_t number = 0; number < count && seeded; number++) {
+        memset(name, '.', NAME_WIDTH);
+        name[NAME_WIDTH] = '\0';
+        (void)snprintf(name, sizeof name, "Cocktail-%03u", (unsigned)number);
+        name[strlen(name)] = '.';
+        seeded = vp_item(FIRST_POS_ID + number, 650, VP_COCKTAILS, name);
+    }
+    return seeded;
+}
+
+static void t_a_line_ending_exactly_at_the_reserve_is_kept(ctest_t *test) {
+    core_str_t text = {"", 0};
+    CHECK(test, exact_products(MANY_PRODUCTS) && shown_list(0, &text));
+    CHECK_EQ_U64(test, count_lines(text) - 2, 241);
+    CHECK_EQ_STR(test, last_line(text), closing_line(MANY_PRODUCTS - 241, 241, products_tail));
+}
+
+static void t_a_last_line_ending_exactly_at_the_budget_is_kept(ctest_t *test) {
+    core_str_t text = {"", 0};
+    char reason[62];
+    memset(reason, 'r', sizeof reason);
+    reason[sizeof reason - 1u] = '\0';
+    CHECK(test, exact_products(241) && vp_item(2000, 100, 0, "Z") && vp_update(1, 2000, POS_FIELD_PRICE, 150));
+    CHECK(test, vp_failed(1, 1, reason) && shown_list(0, &text));
+    CHECK_EQ_U64(test, text.len, TEXT_BUDGET);
+    CHECK(test, strstr(text.ptr, "more not shown") == NULL && strncmp(text.ptr, "242 products.\n", 14) == 0);
+}
+
 CTEST_SUITE("view_products_budget",
             {"a_long_product_list_stops_within_the_budget", t_a_long_product_list_stops_within_the_budget},
             {"the_offset_in_the_closing_line_fetches_the_rest", t_the_offset_in_the_closing_line_fetches_the_rest},
             {"a_narrowed_list_fits_whole", t_a_narrowed_list_fits_whole},
-            {"a_long_change_list_stops_within_the_budget", t_a_long_change_list_stops_within_the_budget})
+            {"a_long_change_list_stops_within_the_budget", t_a_long_change_list_stops_within_the_budget},
+            {"a_line_ending_exactly_at_the_reserve_is_kept", t_a_line_ending_exactly_at_the_reserve_is_kept},
+            {"a_last_line_ending_exactly_at_the_budget_is_kept", t_a_last_line_ending_exactly_at_the_budget_is_kept})
