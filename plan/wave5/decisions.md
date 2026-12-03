@@ -1573,3 +1573,16 @@ The lead's reading:
   old tool); a new name goes to `shifts` with position 0, which T612e answers with `holder` 1. `N events on <day>`
   lists only whole entries that fit; an event's stored offsets are copied unchecked and validated by the handler.
   Of the 6.3 texts only #570 is an argument text (tested at noon before the autumn clock change).
+
+## Notes from T643c
+
+- T643c (f7f0a20): Money's `ledger`, 530 module lines, 14 result files, 80 tests; fuzz 142 s locally (the farm left
+  it waiting; the kit is chosen by a hash of the whole input); twelve guard mutations each fail a directed test and
+  the fuzz.
+- `answered_cash_write`: `subject` is the new entry, the voided entry or the count (0 on a refused add or count, the
+  entry on a refused void); `night` 0 for a void; `text_bytes` 0. A note that is not valid UTF-8 is stored as
+  missing and the line stands (it still counts toward `TEXTS_FULL`). Voiding an entry missing from the order counts
+  as before any count (the old line index wrapped to 0). **For T643e:** the till pre-checks on
+  `money.sales_shared` are the ask's; the ledger does not read it.
+- The balance bound was dropped: the caps keep the balance below about 1.4×10^13, so no state reaches it and the
+  difference cannot overflow. Old cases n/a (imports, text parts, the hub, the emit buffer) are listed in the README.
