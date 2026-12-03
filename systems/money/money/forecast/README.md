@@ -76,7 +76,7 @@ named; "n/a" says why a case cannot exist any more.
 
 | Old case | New |
 |---|---|
-| forecast_put: all 23 | `forecast_put_test.c`, same names, except: `source_other_than_import_or_hand_is_a_bad_field` n/a (the put has no source), replaced by `a_put_is_always_a_hand_edit`; `reserved_byte_not_zero_is_a_bad_field` is in `forecast_direct_test.c` (the kit refuses a non-zero reserved byte before the module sees it) |
+| forecast_put: 23 | `forecast_put_test.c`, same names, except: `source_other_than_import_or_hand_is_a_bad_field` n/a (the put has no source), replaced by `a_put_is_always_a_hand_edit`; `reserved_byte_not_zero_is_a_bad_field` is in `forecast_direct_test.c` (the kit refuses a non-zero reserved byte before the module sees it) |
 | forecast_fold: 11 | `forecast_fold_test.c`: `commands_and_wrong_versions_change_nothing` is `commands_and_other_kinds_change_nothing`; `null_arguments_change_nothing` n/a (no NULL state, `ev_view_state` checks the size: `a_view_of_the_wrong_size_decides_nothing`); `clearing_every_night_gives_the_empty_slice` is `..._empty_table`; `set_inserts_into_an_empty_slice` is `..._table` |
 | forecast_capacity: 7 | `forecast_capacity_test.c`; `drop_when_full_frees_a_slot` is `a_cleared_night_when_full_frees_a_slot` (a cleared fact folded); `filling_through_the_reactor_in_reverse_keeps_order` is `..._the_handler_...` |
 | forecast_select: 5 | `forecast_select_test.c`; `null_slice_has_no_night_and_is_not_full` n/a (no NULL table); `empty_slice_has_no_night` is `empty_table_has_no_night` |
@@ -108,3 +108,28 @@ named; "n/a" says why a case cannot exist any more.
 | `src/forecast_check.c` | the call ranges, the checks, the candidate record |
 | `src/forecast_put.c` | the handler |
 | `src/forecast_answer.c` | the emit helpers |
+
+## Mutation check
+
+Each key guard of `src/` was broken once, alone; the san build of the module's tests and the fuzz target (`-seed=1 -runs=100000`, local run)
+were run each time, and `src/` was restored with `git checkout` (`git status` clean for `src/` after the last one). A "directed" failure
+is at least one failing test of this package.
+
+| Mutation | Directed | Fuzz |
+|---|---|---|
+| `OLDER` strict (`>` to `>=`) | 6 fail | found |
+| call guard on `tool` removed | 1 fails | found |
+| `FULL` check never true | 2 fail | found |
+| `made > 0` to `made >= 0` | 3 fail | found |
+| amount range lower bound only | 2 fail | found |
+| bar + door sum check removed | 1 fails | found |
+| stored count not clamped to 1,024 | 2 fail (sanitizer) | found |
+| fold: full table inserts instead of counting | 2 fail | found |
+| candidate source import instead of hand | many fail | found |
+| replaced `made` not carried | 7 fail | found |
+| fold stores `made` plus one | many fail | found |
+| unknown head time read as a number, not 0 | 1 fails (`a_set_of_unknown_time_is_stored_with_made_zero`, added after the first run found no directed failure) | found |
+| `cleared` removes nothing | 4 fail | found |
+| night upper bound `>` to `>=` | 1 fails | found (after boundary nights were added to the fuzz; the first run missed it in 100,000 runs) |
+| night lower bound `<` to `<=` | 1 fails | found |
+| part declared test inverted | many fail | found |
