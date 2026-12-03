@@ -51,7 +51,7 @@ const outside_venue_venue *bench_venue(void);
 bool bench_preset(const icash_sync_sync *image);
 void bench_at(int64_t now_s);
 int64_t bench_now(void);
-void bench_refusing(bool on);
+void bench_refusing(bool enabled);
 
 evtest_rc bench_fold(uint16_t kind, const void *bytes, uint32_t length, bool stored);
 evtest_rc bench_deliver(uint16_t kind, const void *bytes, uint32_t length, bool stored);

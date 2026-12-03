@@ -124,6 +124,12 @@ c_test(
 )
 
 c_test(
+    name = "icash_sync_queue_test",
+    srcs = ["tests/icash_sync_queue_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
     name = "icash_sync_layout_test",
     srcs = ["tests/icash_sync_layout_test.c"],
     deps = [":bench"],
@@ -135,6 +141,7 @@ c_library(
         "tests/icash_sync_fuzz_host.c",
         "tests/icash_sync_fuzz_model.c",
         "tests/icash_sync_fuzz_out.c",
+        "tests/icash_sync_fuzz_tie.c",
     ],
     headers = ["tests/icash_sync_fuzz.h"],
     exported_deps = [":bench", "//lib/rt/evcat:evcat"],

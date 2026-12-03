@@ -48,17 +48,23 @@ static void t_a_fetch_that_sales_refused_is_not_repeated(ctest_t *test) {
     CHECK(test, needs(22, MONEY_RECEIPT_COMPLETE));
 }
 
+static bool remember_each_status(void) {
+    if (!bench_reset() || !remember(30, MONEY_RECEIPT_OPEN) || !remember(31, MONEY_RECEIPT_COMPLETE)) return false;
+    return remember(32, MONEY_RECEIPT_VOID) && remember(33, ICASH_SYNC_FETCHED_SKIPPED);
+}
+
+static bool none_needed(uint32_t first, uint32_t last) {
+    for (uint32_t receipt = first; receipt <= last; receipt++) {
+        if (needs(receipt, MONEY_RECEIPT_OPEN)) return false;
+    }
+    return true;
+}
+
 static void t_a_receipt_that_left_the_open_list_is_fetched_until_closed(ctest_t *test) {
-    CHECK(test, bench_reset());
-    CHECK(test, remember(30, MONEY_RECEIPT_OPEN));
-    CHECK(test, remember(31, MONEY_RECEIPT_COMPLETE));
-    CHECK(test, remember(32, MONEY_RECEIPT_VOID));
-    CHECK(test, remember(33, ICASH_SYNC_FETCHED_SKIPPED));
+    CHECK(test, remember_each_status());
     CHECK(test, needs(29, MONEY_RECEIPT_OPEN));
     CHECK(test, needs(30, MONEY_RECEIPT_OPEN));
-    CHECK(test, !needs(31, MONEY_RECEIPT_OPEN));
-    CHECK(test, !needs(32, MONEY_RECEIPT_OPEN));
-    CHECK(test, !needs(33, MONEY_RECEIPT_OPEN));
+    CHECK(test, none_needed(31, 33));
 }
 
 static void t_needs_fetch_refuses_bad_arguments(ctest_t *test) {

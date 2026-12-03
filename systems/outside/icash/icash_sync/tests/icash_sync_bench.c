@@ -118,8 +118,8 @@ int64_t bench_now(void) {
     return bench_now_s;
 }
 
-void bench_refusing(bool on) {
-    refusing = on;
+void bench_refusing(bool enabled) {
+    refusing = enabled;
 }
 
 static evtest_event event_of(uint16_t kind, const void *bytes, uint32_t length, bool stored) {

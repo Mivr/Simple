@@ -20,6 +20,7 @@ uint32_t fuzz_left_after(const icash_sync_sync *sync, uint32_t count, uint32_t s
 bool fuzz_fold_holds(const icash_sync_sync *before, const icash_sync_sync *after, const ev_entry *entry,
                      const fuzz_record *record);
 bool fuzz_outputs_hold(const icash_sync_sync *sync, uint16_t kind, const fuzz_record *record);
+void fuzz_tie(const icash_sync_sync *sync, const ev_entry *entry, unsigned char *payload, uint8_t tie);
 void fuzz_host_world(uint8_t choice);
 bool fuzz_host_deliver(const icash_sync_sync *sync, uint16_t kind, const fuzz_record *record, bool stored);
 uint32_t fuzz_outputs(void);

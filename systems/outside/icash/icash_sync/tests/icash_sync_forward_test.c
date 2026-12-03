@@ -198,6 +198,20 @@ static void t_a_refused_change_without_a_text_has_an_empty_reason(ctest_t *test)
     CHECK_EQ_MEM(test, reason, sizeof reason, empty, sizeof empty);
 }
 
+static void t_a_result_for_another_change_or_class_is_not_booked(ctest_t *test) {
+    pos_change_done other = {.change = BENCH_CHANGE + 1u, .rev = BENCH_REV, .pos_id = NEW_GROUP};
+    pos_category_done group = {.change = BENCH_CHANGE, .rev = BENCH_REV, .group = NEW_GROUP};
+    pos_change_done own = {.change = BENCH_CHANGE, .rev = BENCH_REV, .pos_id = NEW_GROUP};
+    CHECK(test, bench_reset() && start(ICASH_OP_ADD));
+    CHECK_EQ_I64(test, bench_fold(OUTSIDE_FOREIGN_POS_CHANGE_DONE, &other, sizeof other, false), EVTEST_OK);
+    CHECK_EQ_I64(test, bench_fold(OUTSIDE_FOREIGN_POS_CATEGORY_DONE, &group, sizeof group, false), EVTEST_OK);
+    CHECK_EQ_U64(test, state()->book_next, 0);
+    CHECK_EQ_U64(test, state()->book[0].open, 0);
+    CHECK_EQ_I64(test, bench_fold(OUTSIDE_FOREIGN_POS_CHANGE_DONE, &own, sizeof own, false), EVTEST_OK);
+    CHECK_EQ_U64(test, state()->book[0].open, 1);
+    CHECK_EQ_U64(test, state()->book[0].change, BENCH_CHANGE);
+}
+
 CTEST_SUITE("icash_sync_forward",
             {"the_book_remembers_the_seq_of_its_own_pos_change_done",
              t_the_book_remembers_the_seq_of_its_own_pos_change_done},
@@ -215,4 +229,5 @@ CTEST_SUITE("icash_sync_forward",
             {"the_book_keeps_the_last_eight_forwards", t_the_book_keeps_the_last_eight_forwards},
             {"a_refusal_text_reaches_the_refused_change", t_a_refusal_text_reaches_the_refused_change},
             {"a_refused_change_without_a_text_has_an_empty_reason",
-             t_a_refused_change_without_a_text_has_an_empty_reason})
+             t_a_refused_change_without_a_text_has_an_empty_reason},
+            {"a_result_for_another_change_or_class_is_not_booked", t_a_result_for_another_change_or_class_is_not_booked})

@@ -277,24 +277,6 @@ static void t_side_passes_stop_after_ten_pages(ctest_t *test) {
     CHECK_EQ_U64(test, state()->open_active, 0);
 }
 
-static void t_a_fetched_receipt_leaves_the_queue_and_is_remembered(ctest_t *test) {
-    const uint32_t ids[] = {610, 611};
-    icash_arg arg = bench_arg(BENCH_EVENING, 0);
-    icash_done done = bench_done(ICASH_ANSWER_DATA, 0, 0);
-    arg.item_id = 610;
-    CHECK(test, bench_reset() && bench_queued(ICASH_LISTING_COMPLETED, ids, 2, 0));
-    CHECK(test, bench_in_flight(ICASH_OP_RECEIPT, &arg));
-    load();
-    image.head_attempts = 2;
-    done.status = MONEY_RECEIPT_COMPLETE;
-    CHECK(test, save() && bench_finish(&done, OUTCALL_OUTCOME_OK));
-    CHECK_EQ_U64(test, icash_sync_queue_len(state()), 1);
-    CHECK_EQ_U64(test, icash_sync_queue_head(state()), 611);
-    CHECK_EQ_U64(test, state()->fetched[0].receipt, 610);
-    CHECK_EQ_U64(test, state()->fetched[0].status, MONEY_RECEIPT_COMPLETE);
-    CHECK_EQ_U64(test, state()->head_attempts, 0);
-}
-
 static void t_a_done_push_asks_for_a_pull(ctest_t *test) {
     CHECK(test, bench_reset() && start(ICASH_OP_ADD, 0) && finish(ICASH_ANSWER_CHANGE_DONE, 0, 0));
     CHECK_EQ_U64(test, state()->pull_wanted, 1);
@@ -302,41 +284,6 @@ static void t_a_done_push_asks_for_a_pull(ctest_t *test) {
     image.pull_wanted = 0;
     CHECK(test, save() && start(ICASH_OP_UPDATE, 0) && finish(ICASH_ANSWER_CHANGE_DONE, 0, 0));
     CHECK_EQ_U64(test, state()->pull_wanted, 1);
-}
-
-static void t_queued_appends_new_ids_only(ctest_t *test) {
-    const uint32_t first[] = {501, 502};
-    const uint32_t again[] = {502, 503};
-    CHECK(test, bench_reset() && bench_queued(ICASH_LISTING_OPEN, first, 2, 0));
-    CHECK(test, bench_queued(ICASH_LISTING_OPEN, again, 2, 0));
-    CHECK_EQ_U64(test, icash_sync_queue_len(state()), 3);
-    CHECK_EQ_U64(test, icash_sync_queue_head(state()), 501);
-    CHECK_EQ_U64(test, state()->pass_overflow, 0);
-}
-
-static void t_an_overflow_of_a_completed_pass_marks_the_pass(ctest_t *test) {
-    const uint32_t ids[] = {901};
-    CHECK(test, bench_reset() && bench_queued(ICASH_LISTING_OPEN, ids, 1, 1));
-    CHECK_EQ_U64(test, state()->pass_overflow, 0);
-    CHECK(test, bench_queued(ICASH_LISTING_COMPLETED, ids, 1, 1));
-    CHECK_EQ_U64(test, state()->pass_overflow, 1);
-}
-
-static void t_a_full_queue_drops_ids_and_marks_the_pass(ctest_t *test) {
-    const uint32_t ids[] = {70001, 70002};
-    bool all = true;
-    CHECK(test, bench_reset());
-    for (uint32_t index = 0; index < ICASH_SYNC_QUEUE_CAP - 1u; index++) {
-        uint32_t receipt = index + 1u;
-        all = bench_queued(ICASH_LISTING_OPEN, &receipt, 1, 0) && all;
-    }
-    CHECK(test, all);
-    CHECK_EQ_U64(test, icash_sync_queue_len(state()), ICASH_SYNC_QUEUE_CAP - 1u);
-    CHECK(test, bench_queued(ICASH_LISTING_COMPLETED, ids, 2, 0));
-    CHECK_EQ_U64(test, icash_sync_queue_len(state()), ICASH_SYNC_QUEUE_CAP);
-    CHECK(test, !icash_sync_needs_fetch(state(), bench_money(), 70001, MONEY_RECEIPT_COMPLETE));
-    CHECK(test, icash_sync_needs_fetch(state(), bench_money(), 70002, MONEY_RECEIPT_COMPLETE));
-    CHECK_EQ_U64(test, state()->pass_overflow, 1);
 }
 
 static void t_a_sync_request_wants_everything_and_clears_the_back_off(ctest_t *test) {
@@ -433,12 +380,7 @@ CTEST_SUITE("icash_sync_fold",
             {"a_pass_stops_after_twenty_pages_without_a_mark", t_a_pass_stops_after_twenty_pages_without_a_mark},
             {"deleted_and_open_passes_page_and_end", t_deleted_and_open_passes_page_and_end},
             {"side_passes_stop_after_ten_pages", t_side_passes_stop_after_ten_pages},
-            {"a_fetched_receipt_leaves_the_queue_and_is_remembered",
-             t_a_fetched_receipt_leaves_the_queue_and_is_remembered},
             {"a_done_push_asks_for_a_pull", t_a_done_push_asks_for_a_pull},
-            {"queued_appends_new_ids_only", t_queued_appends_new_ids_only},
-            {"an_overflow_of_a_completed_pass_marks_the_pass", t_an_overflow_of_a_completed_pass_marks_the_pass},
-            {"a_full_queue_drops_ids_and_marks_the_pass", t_a_full_queue_drops_ids_and_marks_the_pass},
             {"a_sync_request_wants_everything_and_clears_the_back_off",
              t_a_sync_request_wants_everything_and_clears_the_back_off},
             {"a_sync_request_keeps_a_rate_limit", t_a_sync_request_keeps_a_rate_limit},

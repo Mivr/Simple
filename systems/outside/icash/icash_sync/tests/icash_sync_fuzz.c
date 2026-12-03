@@ -8,17 +8,18 @@
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
-enum { STORED_MAX = 12, WIDE_WORDS = 4, FINAL_KINDS = 4, TIME_MODES = 5, MICROS = 1000000 };
+enum { BOOK_SEEDED = 2, OPERATION_RAW = 0x8000, OPERATION_NEAR = 12, STORED_MAX = 12, WIDE_WORDS = 4, FINAL_KINDS = 4, TIME_MODES = 5, MICROS = 1000000 };
 
 typedef struct {
     const uint8_t *data;
     size_t size;
-    size_t at;
+    size_t offset;
 } fuzz_reader;
 
 static icash_sync_sync sync_state;
 static icash_sync_sync before;
 static _Alignas(8) unsigned char payload[FUZZ_PAYLOAD_BYTES];
+static _Alignas(8) unsigned char final_payload[FUZZ_PAYLOAD_BYTES];
 static uint64_t next_seq;
 
 static void require(bool holds) {
@@ -26,11 +27,11 @@ static void require(bool holds) {
 }
 
 static void take(fuzz_reader *reader, void *into, size_t length) {
-    size_t left = reader->size - reader->at;
+    size_t left = reader->size - reader->offset;
     size_t taken = left < length ? left : length;
     memset(into, 0, length);
-    memcpy(into, reader->data + reader->at, taken);
-    reader->at += taken;
+    memcpy(into, reader->data + reader->offset, taken);
+    reader->offset += taken;
 }
 
 static uint8_t take_byte(fuzz_reader *reader) {
@@ -39,31 +40,40 @@ static uint8_t take_byte(fuzz_reader *reader) {
     return value;
 }
 
-static void seed_state(fuzz_reader *reader) {
+static void seed_call(fuzz_reader *reader) {
     memset(&sync_state, 0, sizeof sync_state);
+    take(reader, &sync_state.operation, sizeof sync_state.operation);
+    if ((sync_state.operation & OPERATION_RAW) == 0) sync_state.operation = (uint16_t)(sync_state.operation % OPERATION_NEAR);
+    take(reader, &sync_state.call, sizeof sync_state.call);
+    for (uint32_t index = 0; index < BOOK_SEEDED; index++) {
+        icash_sync_sent *sent = &sync_state.book[index];
+        take(reader, sent, sizeof *sent);
+        sent->operation = (uint16_t)(sent->operation % OPERATION_NEAR);
+        sent->open = (uint8_t)(sent->open & 1u);
+    }
+}
+
+static void seed_rest(fuzz_reader *reader) {
     take(reader, &sync_state.queue_head, sizeof sync_state.queue_head);
     take(reader, &sync_state.queue_len, sizeof sync_state.queue_len);
     take(reader, &sync_state.fetched_next, sizeof sync_state.fetched_next);
     take(reader, &sync_state.book_next, sizeof sync_state.book_next);
     take(reader, sync_state.left_s, sizeof sync_state.left_s);
     take(reader, &sync_state.fresh, sizeof sync_state.fresh);
-    take(reader, &sync_state.operation, sizeof sync_state.operation);
-    take(reader, &sync_state.call, sizeof sync_state.call);
     take(reader, &sync_state.arg.item_id, sizeof sync_state.arg.item_id);
     take(reader, &sync_state.not_configured, sizeof sync_state.not_configured);
     take(reader, &sync_state.pull_phase, sizeof sync_state.pull_phase);
-    take(reader, sync_state.book, 2 * sizeof sync_state.book[0]);
 }
 
-static void widen(fuzz_reader *reader, uint32_t length) {
+static void widen(fuzz_reader *reader, unsigned char *bytes, uint32_t length) {
     static const int64_t wide[] = {INT64_MIN, INT64_MAX, 0, -1};
     uint8_t mask = take_byte(reader), values = take_byte(reader);
     uint32_t most = UINT32_MAX;
-    if ((mask & 0x80u) != 0 && length >= sizeof most) memcpy(payload, &most, sizeof most);
+    if ((mask & 0x80u) != 0 && length >= sizeof most) memcpy(bytes, &most, sizeof most);
     for (uint32_t word = 0; word < WIDE_WORDS; word++) {
         int64_t value = wide[(values >> (2u * word)) & 3u];
-        uint32_t at = 8u * (word + 1u);
-        if (((mask >> word) & 1u) != 0 && at + sizeof value <= length) memcpy(payload + at, &value, sizeof value);
+        uint32_t place = 8u * (word + 1u);
+        if (((mask >> word) & 1u) != 0 && place + sizeof value <= length) memcpy(bytes + place, &value, sizeof value);
     }
 }
 
@@ -87,7 +97,8 @@ static void fold_stored(fuzz_reader *reader) {
     const ev_fold *row = &selector->folds[take_byte(reader) % selector->fold_count];
     fuzz_record record = {.payload = payload, .length = row->least};
     take(reader, payload, row->least);
-    widen(reader, row->least);
+    widen(reader, payload, row->least);
+    fuzz_tie(&sync_state, row->entry, payload, take_byte(reader));
     record.time_us = time_of(reader);
     record.seq = ++next_seq;
     fold_row(row, &record);
@@ -115,33 +126,42 @@ static void fold_outputs(void) {
     }
 }
 
-static void deliver_final(fuzz_reader *reader) {
-    static const uint16_t kinds[] = {ICASH_CLOCK_TICK, ICASH_OUTCALL_DONE, ICASH_LISTED, EV_KIND_STEP_REFUSED};
+static void read_final(fuzz_reader *reader, uint8_t choice, fuzz_record *record) {
     static const uint32_t lengths[] = {sizeof(clock_tick), sizeof(outcall_done), sizeof(icash_listed),
                                        sizeof(ev_step_refused)};
-    uint8_t choice = take_byte(reader);
+    record->payload = final_payload;
+    record->length = lengths[choice % FINAL_KINDS];
+    take(reader, final_payload, record->length);
+    widen(reader, final_payload, record->length);
+    record->time_us = time_of(reader);
+}
+
+static void deliver_final(uint8_t choice, uint8_t tie, fuzz_record *record) {
+    static const uint16_t kinds[] = {ICASH_CLOCK_TICK, ICASH_OUTCALL_DONE, ICASH_LISTED, EV_KIND_STEP_REFUSED};
+    static const ev_entry *const entries[] = {&clock_tick_entry, &outcall_done_entry, &icash_listed_entry,
+                                              &ev_rt_step_refused_entry};
     uint32_t pick = choice % FINAL_KINDS;
-    fuzz_record record = {.payload = payload, .length = lengths[pick]};
-    take(reader, payload, record.length);
-    widen(reader, record.length);
-    record.time_us = time_of(reader);
-    record.seq = ++next_seq;
+    fuzz_tie(&sync_state, entries[pick], final_payload, tie);
+    record->seq = ++next_seq;
     fuzz_host_world((uint8_t)(choice >> 2));
     before = sync_state;
-    if (!fuzz_host_deliver(&sync_state, kinds[pick], &record, (choice & 0x80u) != 0)) return;
+    if (!fuzz_host_deliver(&sync_state, kinds[pick], record, (choice & 0x80u) != 0)) return;
     require(memcmp(&before, &sync_state, sizeof sync_state) == 0);
-    require(fuzz_outputs_hold(&sync_state, kinds[pick], &record));
-    if (row_of(kinds[pick]) != NULL) fold_row(row_of(kinds[pick]), &record);
+    require(fuzz_outputs_hold(&sync_state, kinds[pick], record));
+    if (row_of(kinds[pick]) != NULL) fold_row(row_of(kinds[pick]), record);
     fold_outputs();
 }
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
-    fuzz_reader reader = {.data = data, .size = size, .at = 0};
-    uint32_t stored;
+    fuzz_reader reader = {.data = data, .size = size, .offset = 0};
+    fuzz_record record;
+    uint8_t choice = take_byte(&reader), tie = take_byte(&reader);
+    uint32_t stored = take_byte(&reader) % (STORED_MAX + 1u);
     next_seq = 0;
-    seed_state(&reader);
-    stored = take_byte(&reader) % (STORED_MAX + 1u);
+    seed_call(&reader);
+    read_final(&reader, choice, &record);
+    seed_rest(&reader);
     for (uint32_t index = 0; index < stored; index++) fold_stored(&reader);
-    deliver_final(&reader);
+    deliver_final(choice, tie, &record);
     return 0;
 }

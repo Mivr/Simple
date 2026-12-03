@@ -83,6 +83,14 @@ static void t_the_wiring_opens_in_the_bench_with_its_neighbours(ctest_t *test) {
     CHECK(test, bench_venue() != NULL);
 }
 
+static void shape(int state) {
+    if (state == STATE_FLYING_A_MINUTE) image.left_s[ICASH_SYNC_COUNT_CALL] = 1;
+    if (state == STATE_FLYING_A_MINUTE) image.fresh = 0;
+    if (state == STATE_BACKING_OFF) image.left_s[ICASH_SYNC_COUNT_RETRY] = 100;
+    if (state == STATE_NOT_CONFIGURED) image.not_configured = 1;
+    if (state == STATE_NOT_CONFIGURED) image.left_s[ICASH_SYNC_COUNT_CONFIG] = 100;
+}
+
 static bool enter(int state) {
     icash_arg arg = bench_arg(BENCH_EVENING, 0);
     if (!bench_reset() || (state == STATE_QUIET && !bench_quiet())) return false;
@@ -90,11 +98,7 @@ static bool enter(int state) {
         return false;
     }
     image = *bench_sync();
-    if (state == STATE_FLYING_A_MINUTE) image.left_s[ICASH_SYNC_COUNT_CALL] = 1;
-    if (state == STATE_FLYING_A_MINUTE) image.fresh = 0;
-    if (state == STATE_BACKING_OFF) image.left_s[ICASH_SYNC_COUNT_RETRY] = 100;
-    if (state == STATE_NOT_CONFIGURED) image.not_configured = 1;
-    if (state == STATE_NOT_CONFIGURED) image.left_s[ICASH_SYNC_COUNT_CONFIG] = 100;
+    shape(state);
     return bench_preset(&image);
 }
 

@@ -136,16 +136,19 @@ static bool fail_groups(uint8_t outcome, uint8_t answer) {
     return start(ICASH_OP_GROUPS, 100) && bench_finish(&done, outcome);
 }
 
+static bool turned_to_the_items(uint8_t outcome) {
+    bool turned;
+    if (!fail_groups(outcome, ICASH_ANSWER_MALFORMED)) return false;
+    turned = state()->pull_phase == ICASH_SYNC_PHASE_ITEMS && state()->pull_offset == 0;
+    turned = turned && state()->pull_active == 1 && state()->pull_wanted == 0 && state()->groups_listed == 0;
+    turned = turned && state()->left_s[ICASH_SYNC_COUNT_RETRY] == ICASH_SYNC_RETRY_BASE_S;
+    return turned && state()->last_outcome == outcome && state()->last_failure_utc == BENCH_EVENING + 10;
+}
+
 static void t_an_unusable_group_list_backs_off_and_turns_to_the_items(ctest_t *test) {
     const uint8_t unusable[] = {OUTCALL_OUTCOME_REFUSED, OUTCALL_OUTCOME_BAD_ANSWER, OUTCALL_OUTCOME_TOO_LARGE};
     bool all = true;
-    for (uint32_t index = 0; index < sizeof unusable; index++) {
-        all = fail_groups(unusable[index], ICASH_ANSWER_MALFORMED) && all;
-        all = all && state()->pull_phase == ICASH_SYNC_PHASE_ITEMS && state()->pull_offset == 0;
-        all = all && state()->pull_active == 1 && state()->pull_wanted == 0 && state()->groups_listed == 0;
-        all = all && state()->left_s[ICASH_SYNC_COUNT_RETRY] == ICASH_SYNC_RETRY_BASE_S;
-        all = all && state()->last_outcome == unusable[index] && state()->last_failure_utc == BENCH_EVENING + 10;
-    }
+    for (uint32_t index = 0; index < sizeof unusable; index++) all = turned_to_the_items(unusable[index]) && all;
     CHECK(test, all);
 }
 
@@ -191,15 +194,18 @@ static bool end_category_write(uint16_t operation, uint8_t note, uint8_t outcome
     return bench_ended(&ended);
 }
 
+static bool waits_for_a_list(uint8_t outcome) {
+    bool waits;
+    if (!end_category_write(ICASH_OP_GROUP_ADD, ICASH_NOTE_NONE, outcome)) return false;
+    waits = state()->groups_before_push == 1 && state()->pull_wanted == 1 && state()->pull_before_push == 0;
+    return waits && state()->left_s[ICASH_SYNC_COUNT_RETRY] == ICASH_SYNC_RETRY_BASE_S;
+}
+
 static void t_a_category_add_of_unknown_outcome_waits_for_a_list(ctest_t *test) {
     const uint8_t unknown[] = {OUTCALL_OUTCOME_TIMEOUT, OUTCALL_OUTCOME_UNREACHABLE, OUTCALL_OUTCOME_BAD_ANSWER,
                                OUTCALL_OUTCOME_TOO_LARGE, OUTCALL_OUTCOME_UNKNOWN, OUTCALL_OUTCOME_LOST};
     bool all = true;
-    for (uint32_t index = 0; index < sizeof unknown; index++) {
-        all = end_category_write(ICASH_OP_GROUP_ADD, ICASH_NOTE_NONE, unknown[index]) && all;
-        all = all && state()->groups_before_push == 1 && state()->pull_wanted == 1 && state()->pull_before_push == 0;
-        all = all && state()->left_s[ICASH_SYNC_COUNT_RETRY] == ICASH_SYNC_RETRY_BASE_S;
-    }
+    for (uint32_t index = 0; index < sizeof unknown; index++) all = waits_for_a_list(unknown[index]) && all;
     CHECK(test, all);
     CHECK(test, end_category_write(ICASH_OP_GROUP_ADD, ICASH_NOTE_GIVEN_UP, OUTCALL_OUTCOME_TIMEOUT));
     CHECK_EQ_U64(test, state()->groups_before_push, 1);

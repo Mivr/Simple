@@ -115,5 +115,10 @@ guard of the call (`ICASH_CLOCK_BACK_S`) is gone.
 | `src/icash_sync_succeed.c`, `_fail.c` | the ended fold by outcome |
 | `src/icash_sync_count.c`, `_queue.c`, `_part.h` | counts, queue and fetched ring, book |
 | `tests/icash_sync_bench*.c`, `.h` | the kit bench, records, Money and venue fixtures, the scene host |
-| `tests/icash_sync_*_test.c` | 14 test files |
-| `tests/icash_sync_fuzz*.c`, `.h` | `icash_sync_fuzz`: stored records with extreme fields through every fold, then one delivery, against models |
+| `tests/icash_sync_*_test.c` | 15 test files, 186 tests |
+| `tests/icash_sync_fuzz*.c`, `.h` | `icash_sync_fuzz`: a raw state, up to 12 stored records with extreme fields (some tied to the state's call, operation, book or change) through every fold row, then one tick, done, listing or routed refusal to its handler, each fold and the outputs checked against independent models |
+
+The fuzz calls the handlers through a small host of its own (the view's three reads over an empty or a seeded world, an
+`ev_out` that holds the handler to its emit table and checks each output's layout and values), because a kit step sums
+the 770 KB of `outside.money` and `outside.venue` twice and would take the run past ten minutes; the kit path is the
+directed tests'.

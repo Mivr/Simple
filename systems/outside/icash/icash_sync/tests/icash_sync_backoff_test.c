@@ -120,14 +120,16 @@ static void t_a_rate_limited_detail_without_retry_after_waits_for_window(ctest_t
     CHECK_EQ_U64(test, state()->left_s[ICASH_SYNC_COUNT_PAUSE], ICASH_SYNC_DETAIL_PAUSE_S);
 }
 
+static bool wants_a_pull_after(uint8_t outcome) {
+    if (!bench_reset() || !start(ICASH_OP_ADD, BENCH_CHANGE) || !fail_at(outcome, BENCH_EVENING)) return false;
+    return state()->pull_before_push == 1 && state()->pull_wanted == 1;
+}
+
 static void t_an_add_of_unknown_outcome_wants_a_pull_before_the_next_push(ctest_t *test) {
     const uint8_t unknown[] = {OUTCALL_OUTCOME_TIMEOUT, OUTCALL_OUTCOME_UNREACHABLE, OUTCALL_OUTCOME_BAD_ANSWER,
                                OUTCALL_OUTCOME_TOO_LARGE, OUTCALL_OUTCOME_UNKNOWN, OUTCALL_OUTCOME_LOST};
     bool all = true;
-    for (uint32_t index = 0; index < sizeof unknown; index++) {
-        all = bench_reset() && start(ICASH_OP_ADD, BENCH_CHANGE) && fail_at(unknown[index], BENCH_EVENING) && all;
-        all = all && state()->pull_before_push == 1 && state()->pull_wanted == 1;
-    }
+    for (uint32_t index = 0; index < sizeof unknown; index++) all = wants_a_pull_after(unknown[index]) && all;
     CHECK(test, all);
     CHECK(test, bench_reset() && start(ICASH_OP_ADD, BENCH_CHANGE));
     CHECK(test, end_with_note(ICASH_NOTE_GIVEN_UP, OUTCALL_OUTCOME_TIMEOUT));

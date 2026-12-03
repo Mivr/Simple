@@ -32,18 +32,21 @@ static bool want_holds(const icash_started *started, const outcall_want *want) {
            want->budget_ms == budget && memcmp(want->arg, started->arg, sizeof want->arg) == 0;
 }
 
-static bool tick_outputs_hold(const icash_sync_sync *sync, const fuzz_record *record) {
-    const uint16_t order[] = {ICASH_STARTED, ICASH_OUTCALL_WANT};
-    clock_tick tick;
+static bool started_holds(const icash_sync_sync *sync) {
     icash_started started;
     outcall_want want;
-    memcpy(&tick, record->payload, sizeof tick);
-    if (fuzz_known(sync->operation)) return given_up_holds(sync, step_of(&tick));
-    if (sync->operation != 0 || fuzz_outputs() == 0) return fuzz_outputs() == 0;
-    if (!may_start(sync, step_of(&tick), record->time_us) || !fuzz_kinds(order, 2)) return false;
     if (!fuzz_output(ICASH_STARTED, &started, sizeof started)) return false;
     if (!fuzz_output(ICASH_OUTCALL_WANT, &want, sizeof want) || !fuzz_known(started.operation)) return false;
     return started.call == (sync->call == UINT32_MAX ? 1u : sync->call + 1u) && want_holds(&started, &want);
+}
+
+static bool tick_outputs_hold(const icash_sync_sync *sync, const fuzz_record *record) {
+    const uint16_t order[] = {ICASH_STARTED, ICASH_OUTCALL_WANT};
+    clock_tick tick;
+    memcpy(&tick, record->payload, sizeof tick);
+    if (fuzz_known(sync->operation)) return given_up_holds(sync, step_of(&tick));
+    if (sync->operation != 0 || fuzz_outputs() == 0) return fuzz_outputs() == 0;
+    return may_start(sync, step_of(&tick), record->time_us) && fuzz_kinds(order, 2) && started_holds(sync);
 }
 
 static bool ended_matches(const icash_sync_sync *sync, const outcall_done *done, const icash_ended *ended) {
@@ -60,15 +63,17 @@ static bool result_kind(uint16_t kind) {
            kind == OUTSIDE_FOREIGN_POS_CATEGORY_DONE || kind == OUTSIDE_FOREIGN_POS_CATEGORY_REFUSED;
 }
 
+static bool answers(const icash_sync_sync *sync, const outcall_done *done) {
+    if (!fuzz_known(sync->operation) || done->service != ICASH_SYNC_SERVICE) return false;
+    return done->call == sync->call && done->operation == sync->operation;
+}
+
 static bool done_outputs_hold(const icash_sync_sync *sync, const fuzz_record *record) {
     outcall_done done;
     icash_ended ended;
     uint32_t outputs = fuzz_outputs();
     memcpy(&done, record->payload, sizeof done);
-    if (!fuzz_known(sync->operation) || done.service != ICASH_SYNC_SERVICE || done.call != sync->call ||
-        done.operation != sync->operation) {
-        return outputs == 0;
-    }
+    if (!answers(sync, &done)) return outputs == 0;
     if (outputs < 1 || outputs > 2 || fuzz_output_kind(outputs - 1u) != ICASH_ENDED) return false;
     if (outputs == 2 && (!result_kind(fuzz_output_kind(0)) || done.outcome > OUTCALL_OUTCOME_REFUSED)) return false;
     return fuzz_output(ICASH_ENDED, &ended, sizeof ended) && ended_matches(sync, &done, &ended);
@@ -110,19 +115,25 @@ static bool listed_outputs_hold(const icash_sync_sync *sync, const fuzz_record *
     return queued.listing == listed.listing && queued_ids_hold(sync, &queued);
 }
 
+static const icash_sync_sent *booked(const icash_sync_sync *sync, uint64_t seq) {
+    for (uint32_t index = 0; index < ICASH_SYNC_BOOK_CAP; index++) {
+        if (sync->book[index].open != 0 && sync->book[index].seq == seq) return &sync->book[index];
+    }
+    return NULL;
+}
+
+static bool write_of(uint16_t operation) {
+    return operation >= ICASH_OP_ADD && operation != ICASH_OP_GROUPS && fuzz_known(operation);
+}
+
 static bool refused_outputs_hold(const icash_sync_sync *sync, const fuzz_record *record) {
     ev_step_refused refusal;
     icash_unsure unsure;
-    const icash_sync_sent *found = NULL;
+    const icash_sync_sent *found;
     memcpy(&refusal, record->payload, sizeof refusal);
-    for (uint32_t index = 0; index < ICASH_SYNC_BOOK_CAP && found == NULL; index++) {
-        const icash_sync_sent *sent = &sync->book[index];
-        if (sent->open != 0 && sent->seq == refusal.origin_seq) found = sent;
-    }
+    found = booked(sync, refusal.origin_seq);
     if (refusal.origin_seq == 0 || refusal.origin_system != BENCH_SYSTEM || found == NULL) return fuzz_outputs() == 0;
-    if (found->operation < ICASH_OP_ADD || found->operation == ICASH_OP_GROUPS || !fuzz_known(found->operation)) {
-        return fuzz_outputs() == 0;
-    }
+    if (!write_of(found->operation)) return fuzz_outputs() == 0;
     if (fuzz_outputs() != 1 || !fuzz_output(ICASH_UNSURE, &unsure, sizeof unsure)) return false;
     return unsure.change == found->change && unsure.operation == found->operation;
 }
