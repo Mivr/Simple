@@ -1778,3 +1778,18 @@ The lead's reading:
   malformed listing is dropped; a result is emitted before `icash.ended`. **For T676b:** `sync.run_wanted` is
   fold-only here and must be bound. **For T672c/T672d:** emit `icash.refusal_text` before `outcall.result` and
   `icash.listed` per chunk (BG1–BG3).
+
+## Notes from T647b
+
+- T647b (f9fcfa2): Money's `recon`, 1,425 module lines, 12 result files, 99 tests; fuzz about a minute on the farm
+  against a plain-C model (1 run in 64 through the kit); six guard mutations each fail a directed test and the fuzz
+  (the sum-overflow guards are unreachable by the fuzz, since the fold caps amounts at 10^10; directed tests cover
+  them).
+- The catalog has no recon request kind, so the old reactor's decisions are pure functions `recon_member_check` and
+  `recon_dissolve_check` taking a draft of up to 1,024 facts. **For T648a/T648b:** call them. **For the wiring:**
+  the caller passes each bank line's facts (T647a) and the closed months (T647d).
+- Notes and dissolve reasons arrive whole (D10), so the old text-part codes 12 and 13 are never returned; a missing
+  text comes only from the converter; a text to a slot that already holds one is ignored. New refusals: money dated
+  outside 2000–2099, and a text with a control byte. Signatures changed (`recon_matches_of` takes a `recon_ref`;
+  `recon_transit` lost two NULL-only arguments; open money is `recon_open_cash` then `recon_open_line`). The replay
+  test expects 15 events and 4 rejections (old 17 and 5: no text parts).
