@@ -381,7 +381,8 @@ bool bench_is_rejected(uint32_t index, uint8_t command, uint8_t reason) {
 
 bool bench_is_answered(uint32_t index, const bench_answer *answer) {
     staff_answered_shifts fact = {.call = bench_call(answer->tool), .outcome = answer->outcome,
-                                  .reason = answer->reason, .position = answer->position};
+                                  .reason = answer->reason, .position = answer->position,
+                                  .holder = answer->holder};
     bench_series_id(fact.series, answer->series);
     return matches(index, STAFF_ANSWERED_SHIFTS, &fact, sizeof fact);
 }

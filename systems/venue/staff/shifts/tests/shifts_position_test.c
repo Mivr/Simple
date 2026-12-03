@@ -10,6 +10,11 @@ static bool answered(uint32_t index, uint8_t outcome, uint8_t reason, uint8_t po
     return bench_is_answered(index, &answer);
 }
 
+static bool answered_holding(uint32_t index, uint8_t outcome, uint8_t position, uint32_t holder) {
+    bench_answer answer = {.tool = STAFF_TOOL_SET_POSITION, .outcome = outcome, .position = position, .holder = holder};
+    return bench_is_answered(index, &answer);
+}
+
 static uint8_t refused_with(uint8_t number, const char *name, int32_t pay_cents) {
     uint32_t count;
     if (bench_put_position(number, name, pay_cents, true) != EVTEST_OK) return 0xFF;
@@ -26,7 +31,7 @@ static void t_put_position_adds_at_the_lowest_free_id(ctest_t *test) {
     CHECK_EQ_I64(test, bench_put_position(0, "barman", 7000, true), EVTEST_OK);
     CHECK_EQ_U64(test, bench_count(), 2);
     CHECK(test, bench_is_position_set(0, 1, "barman", 7000));
-    CHECK(test, answered(1, STAFF_OUTCOME_CHANGED, 0, 1));
+    CHECK(test, answered_holding(1, STAFF_OUTCOME_CHANGED, 1, 1));
     CHECK_EQ_I64(test, bench_put_position(0, "host", SHIFTS_NO_PAY, true), EVTEST_OK);
     CHECK(test, bench_is_position_set(0, 2, "host", SHIFTS_NO_PAY));
     CHECK_EQ_U64(test, shifts_position_by_name(bench_roster(), core_str_from_cstr("HOST")), 2);
@@ -45,6 +50,29 @@ static void t_put_position_changes_a_set_id_and_is_silent_when_identical(ctest_t
     CHECK_EQ_I64(test, bench_put_position(1, "bar staff", 7500, true), EVTEST_OK);
     CHECK_EQ_U64(test, shifts_position_by_name(bench_roster(), core_str_from_cstr("bar staff")), 1);
     CHECK_EQ_U64(test, shifts_position_by_name(bench_roster(), core_str_from_cstr("barman")), 0);
+}
+
+static void t_a_new_position_answers_holder_1(ctest_t *test) {
+    CHECK(test, bench_open());
+    CHECK_EQ_I64(test, bench_put_position(0, "barman", 7000, true), EVTEST_OK);
+    CHECK(test, answered_holding(1, STAFF_OUTCOME_CHANGED, 1, 1));
+    CHECK(test, !answered_holding(1, STAFF_OUTCOME_CHANGED, 1, 0));
+}
+
+static void t_changing_a_set_position_answers_holder_0(ctest_t *test) {
+    CHECK(test, bench_open());
+    CHECK(test, bench_positions());
+    CHECK_EQ_I64(test, bench_put_position(1, "bar staff", 7500, true), EVTEST_OK);
+    CHECK(test, answered_holding(1, STAFF_OUTCOME_CHANGED, 1, 0));
+    CHECK(test, !answered_holding(1, STAFF_OUTCOME_CHANGED, 1, 1));
+}
+
+static void t_an_unchanged_position_answers_holder_0(ctest_t *test) {
+    CHECK(test, bench_open());
+    CHECK(test, bench_positions());
+    CHECK_EQ_I64(test, bench_put_position(1, "barman", 7500, true), EVTEST_OK);
+    CHECK_EQ_I64(test, bench_put_position(1, "barman", 7500, true), EVTEST_OK);
+    CHECK(test, answered_holding(0, STAFF_OUTCOME_UNCHANGED, 1, 0));
 }
 
 static void t_put_position_rejects_in_check_order(ctest_t *test) {
@@ -112,6 +140,9 @@ CTEST_SUITE("shifts_position",
     {"put_position_adds_at_the_lowest_free_id", t_put_position_adds_at_the_lowest_free_id},
     {"put_position_changes_a_set_id_and_is_silent_when_identical",
      t_put_position_changes_a_set_id_and_is_silent_when_identical},
+    {"a_new_position_answers_holder_1", t_a_new_position_answers_holder_1},
+    {"changing_a_set_position_answers_holder_0", t_changing_a_set_position_answers_holder_0},
+    {"an_unchanged_position_answers_holder_0", t_an_unchanged_position_answers_holder_0},
     {"put_position_rejects_in_check_order", t_put_position_rejects_in_check_order},
     {"a_rejection_names_the_position_asked_for", t_a_rejection_names_the_position_asked_for},
     {"a_position_name_follows_the_text_rules", t_a_position_name_follows_the_text_rules},
