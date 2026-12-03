@@ -72,3 +72,9 @@ c_test(name = "payreq_capacity_test", srcs = ["tests/payreq_capacity_test.c"], d
 c_test(name = "payreq_reason_test", srcs = ["tests/payreq_reason_test.c"], deps = [":bench"])
 
 c_test(name = "payreq_watch_test", srcs = ["tests/payreq_watch_test.c"], deps = [":bench"])
+
+c_test(name = "payreq_raise_test", srcs = ["tests/payreq_raise_test.c"], deps = [":bench"])
+
+c_test(name = "payreq_stored_test", srcs = ["tests/payreq_stored_test.c"], deps = [":bench"])
+
+c_test(name = "payreq_hub_test", srcs = ["tests/payreq_hub_test.c"], deps = [":bench"])

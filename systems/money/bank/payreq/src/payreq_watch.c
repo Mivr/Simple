@@ -37,14 +37,17 @@ static bool watch_overdue(const payreq_scene *scene, ev_out *out) {
 static bool night_gap(const payreq_scene *scene, int32_t night, int64_t *gap_cents) {
     const money_bank_night *viva;
     const money_sales_shared_night *fiscal;
+    int64_t viva_cents;
+    int64_t card_cents;
     *gap_cents = 0;
     if (scene->sales == NULL || !money_bank_night_final(scene->bank, night)) return false;
     if (!money_sales_shared_night_final(scene->sales, night)) return false;
     viva = money_bank_night_of(scene->bank, night);
     fiscal = money_sales_shared_night_of(scene->sales, night);
     if (viva == NULL && fiscal == NULL) return false;
-    *gap_cents = payreq_difference(viva != NULL ? viva->amount_cents : 0, fiscal != NULL ? fiscal->card_cents : 0);
-    return *gap_cents > PAYREQ_GAP_MIN_CENTS;
+    viva_cents = viva != NULL ? viva->amount_cents : 0;
+    card_cents = fiscal != NULL ? fiscal->card_cents : 0;
+    return payreq_difference(viva_cents, card_cents, gap_cents) && *gap_cents > PAYREQ_GAP_MIN_CENTS;
 }
 
 static void watch_gaps(const payreq_scene *scene, ev_out *out) {
