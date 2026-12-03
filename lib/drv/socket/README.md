@@ -111,6 +111,25 @@ the held input goes in, a slot when it is freed. The longest stack frame is unde
 Socket time is the time the driver spends in its own turns: the loop's `away_ms` is added to every running
 deadline, so a slow host step never times out a client.
 
+## Known limit: waits that return at once
+
+`plis_wait` waits on the listener and every open socket. A socket the driver is not reading from at that moment
+but which is readable (a client that half-closed while it waits for its answer, unread bytes while an input is
+held or while the HTTPS driver is busy) makes that wait return at once, so the loop turns without sleeping until
+the state changes (at most the 110 s hold). Ending it needs a wait on the listener plus chosen sockets in
+`lib/io/posix_listen`. The fuzz target's simulated network charges 100 ms to such a wait so that its runs end.
+
+## Tests
+
+`socket_serve`, `socket_read`, `socket_push`, `socket_send`, `socket_again`, `socket_tls`, `socket_memory`,
+`socket_init` and `socket_cases` (today's outcomes pinned as data) run on `socket_kit`: a simulated `plis` network
+with scheduled chunks, ends, resets and send windows, a real `evhost` on `simfs` with one Front application, a fake
+busy driver and the loop. `socket_fuzz` builds that fixture once per process and restores it per input; its
+inputs mix arrivals, peer events, direct deliveries (parts, refusals, outlets, `again`), turns, busy, low space,
+clock jumps and one restart; after every step it checks slot and network invariants and exactly-once pushes, and
+at the end it settles the run and checks that every connection closed, every pushed request got its notice,
+`sent` equals the bytes on the wire and a `SENT` answer is byte for byte the one the application emitted.
+
 ## Differences from today's server
 
 | Today (`systems/club/server`, `app/src/serve.c`) | This driver |
