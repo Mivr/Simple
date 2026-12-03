@@ -1,0 +1,21 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "contracts",
+    srcs = glob(["src/*.c"]),
+    headers = ["contracts.h"] + glob(["src/*.h"]),
+    deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/eutime:eutime",
+        "//lib/rt/evcontract:evcontract",
+    ],
+    exported_deps = [
+        "//lib/rt/evdecl:evdecl",
+        "//systems/venue/shared/venue_calendar:venue_calendar",
+        "//systems/venue/shared/venue_money:venue_money",
+        "//systems/venue/shared/venue_people:venue_people",
+        "//systems/venue/staff/catalog:catalog",
+        "//systems/venue/staff/shifts:shifts",
+    ],
+    visibility = ["PUBLIC"],
+)
