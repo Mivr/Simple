@@ -100,3 +100,55 @@ c_test(
     srcs = ["tests/notify_view_budget_test.c"],
     deps = [":bench"],
 )
+
+c_library(
+    name = "folded",
+    srcs = ["tests/notify_view_folded.c"],
+    headers = ["tests/notify_view_folded.h"],
+    exported_deps = [
+        "//lib/rt/evtest:evtest",
+        "//systems/front/foreign:foreign",
+        "//systems/front/notify/alerts:alerts",
+        "//systems/front/notify/catalog:catalog",
+        "//systems/front/shared/front_people:front_people",
+    ],
+)
+
+c_test(
+    name = "notify_view_folded_test",
+    srcs = ["tests/notify_view_folded_test.c"],
+    deps = [":bench", ":folded"],
+)
+
+c_test(
+    name = "notify_view_wiring_test",
+    srcs = ["tests/notify_view_wiring_test.c"],
+    deps = [
+        ":notify_view",
+        "//lib/rt/evcat:evcat",
+        "//lib/rt/evplan:evplan",
+        "//systems/front/foreign:foreign",
+        "//systems/front/mcp/catalog:catalog",
+        "//systems/front/notify/alerts:alerts",
+        "//systems/front/shared/front_people:front_people",
+    ],
+)
+
+c_library(
+    name = "model",
+    srcs = glob(["tests/notify_view_model_*.c"]),
+    headers = ["tests/notify_view_model.h"],
+    deps = ["//lib/fmt/eutime:eutime"],
+    exported_deps = [
+        ":notify_view",
+        "//systems/front/notify/alerts:alerts",
+        "//systems/front/notify/catalog:catalog",
+        "//systems/front/shared/front_people:front_people",
+    ],
+)
+
+c_fuzz(
+    name = "notify_view_fuzz",
+    srcs = ["tests/notify_view_fuzz.c"],
+    deps = [":bench", ":model"],
+)

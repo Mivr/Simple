@@ -46,6 +46,7 @@ typedef struct {
 } view_bench_run;
 
 bool view_bench_open(void);
+void view_bench_adopt(const alerts_list *list, const front_people_people *people);
 alerts_list *view_bench_list_mut(void);
 const alerts_list *view_bench_list(void);
 front_people_people *view_bench_people_mut(void);

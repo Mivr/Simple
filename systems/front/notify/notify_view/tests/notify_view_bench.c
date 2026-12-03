@@ -15,8 +15,16 @@ static char line_text[LINE_CAP];
 static char scraps[SCRAPS][SCRAP_BYTES];
 static size_t next_scrap;
 static uint32_t bulk_subjects;
+static const alerts_list *read_list = &list_state;
+static const front_people_people *read_people = &people_state;
+
+void view_bench_adopt(const alerts_list *list, const front_people_people *people) {
+    read_list = list == NULL ? &list_state : list;
+    read_people = people == NULL ? &people_state : people;
+}
 
 bool view_bench_open(void) {
+    view_bench_adopt(NULL, NULL);
     memset(&list_state, 0, sizeof list_state);
     memset(&people_state, 0, sizeof people_state);
     bulk_subjects = VB_BULK_FIRST;
@@ -201,8 +209,8 @@ static void *run_scratch(ev_out *out, uint32_t *bytes) {
 }
 
 bool view_bench_run_is(const notify_answered *answered, const char *tail, uint32_t tail_bytes, view_bench_run *run) {
-    const ev_view_read reads[2] = {{.state = &list_state, .bytes = sizeof list_state},
-                                   {.state = &people_state, .bytes = sizeof people_state}};
+    const ev_view_read reads[2] = {{.state = read_list, .bytes = sizeof list_state},
+                                   {.state = read_people, .bytes = sizeof people_state}};
     ev_view view = {.tail = (const unsigned char *)tail, .tail_bytes = tail_bytes, .reads = reads, .read_count = run->reads};
     ev_out out = {.reserve = run_reserve, .commit = run_commit, .host = run, .scratch = run_scratch};
     unsigned char payload[NOTIFY_ANSWERED_BYTES];
