@@ -43,8 +43,10 @@ static void t_rows_the_table_refuses_are_sent_again_after_a_start(ctest_t *test)
     CHECK_EQ_U64(test, bench_sent(), 0);
     CHECK_EQ_I64(test, bench_start(2), EVTEST_OK);
     CHECK_EQ_U64(test, bench_sent(), FRONT_ROWS - 2u);
-    CHECK(test, bench_row_is(0, DECLARE_FAMILY, 0));
-    CHECK(test, bench_row_is(3, DECLARE_ENDPOINT, 0));
+    CHECK(test, bench_row_is(0, DECLARE_ENDPOINT, 0));
+    CHECK(test, bench_row_is(1, DECLARE_SERVER, 0));
+    CHECK(test, bench_row_is(2, DECLARE_FAMILY, 0));
+    CHECK(test, bench_row_is(3, DECLARE_ACTION, 0));
 }
 
 static void t_the_answer_of_a_refused_start_never_comes_and_the_tick_asks_again(ctest_t *test) {

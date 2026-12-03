@@ -19,7 +19,7 @@ another module, no allocation, no recursion; it uses the pure `lib/view/declare`
 
 ## What it does
 
-A row is the triple (kind, index) of the table: tools, families, actions, the server row (index 0) and endpoints, in
+A row is the triple (kind, index) of the table: endpoints, the server row (index 0), tools, families and actions, in
 that order, each in index order. The table's counts are capped by the endpoint table's caps (160 tools, 24 families,
 192 actions, 1 server, 8 endpoints), so no row index is above 191 and every row has one place in `declare.progress`
 (385 places).
@@ -75,7 +75,7 @@ about 4 KB is hashed in well under a millisecond.
 
 | File | Proves |
 |---|---|
-| `tests/declare_send_test.c` | the rows, their wire and hash, the address, 8 per step, the order of kinds, no early resend, the resend after 60 seconds |
+| `tests/declare_send_test.c` | the rows, their wire and hash, the address, 8 per step, the order of kinds (endpoints and the server row first), no early resend, the resend after 60 seconds |
 | `tests/declare_verdict_test.c` | accepted, refused and unknown verdicts, sending after every start, a changed hash |
 | `tests/declare_stray_test.c` | rows of other systems, verdicts for other addresses, rows never sent and places outside the table change nothing |
 | `tests/declare_refused_test.c` | a refused step leaves the conversation open, a refusal routed back, the `seq` book |
