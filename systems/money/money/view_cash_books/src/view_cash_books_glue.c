@@ -1,0 +1,43 @@
+#include <stddef.h>
+#include <string.h>
+
+#include "systems/money/money/view_cash_books/src/view_cash_books_glue.h"
+
+static void view_cash_books_thunk_answered(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
+    money_answered_cash_books event;
+    memcpy(&event, payload, sizeof event);
+    view_cash_books_on_answered(view, head, &event, out);
+}
+
+static const ev_emit view_cash_books_answered_emits[] = {
+    {.kind = MONEY_CALL_REPLY, .most = 1, .entry = &call_reply_entry},
+};
+
+static const ev_handler view_cash_books_handlers[] = {
+    {.kind = MONEY_ANSWERED_CASH_BOOKS, .least = sizeof(money_answered_cash_books), .entry = &money_answered_cash_books_entry,
+     .handle = view_cash_books_thunk_answered, .emits = view_cash_books_answered_emits,
+     .emit_count = sizeof view_cash_books_answered_emits / sizeof view_cash_books_answered_emits[0]},
+};
+
+static const ev_read view_cash_books_reads[] = {
+    {.selector = "money.ledger_shared", .bytes = sizeof(money_ledger_shared_ledger)},
+    {.selector = "money.sales_shared", .bytes = sizeof(money_sales_shared_sales)},
+    {.selector = "money.venue", .bytes = sizeof(money_venue_venue)},
+};
+
+const ev_module view_cash_books_module = {
+    .name = "money.view_cash_books",
+    .handlers = view_cash_books_handlers,
+    .handler_count = sizeof view_cash_books_handlers / sizeof view_cash_books_handlers[0],
+    .reads = view_cash_books_reads,
+    .read_count = sizeof view_cash_books_reads / sizeof view_cash_books_reads[0],
+    .state_bytes = 0,
+    .scratch_bytes = sizeof(view_cash_books_scratch),
+};
+
+unsigned char *view_cash_books_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes) {
+    unsigned char *payload = ev_reserve(out, MONEY_CALL_REPLY, CALL_REPLY_BYTES + tail_bytes);
+    if (payload == NULL) return NULL;
+    memcpy(payload, event, sizeof *event);
+    return payload + sizeof *event;
+}
