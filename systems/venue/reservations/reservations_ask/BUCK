@@ -66,3 +66,20 @@ c_test(
     deps = [":bench", "//lib/rt/evtest:evtest"],
 )
 
+
+c_library(
+    name = "model",
+    srcs = [
+        "tests/reservations_ask_model.c",
+        "tests/reservations_ask_model_picks.c",
+        "tests/reservations_ask_model_request.c",
+    ],
+    headers = ["tests/reservations_ask_model.h"],
+    exported_deps = ["//systems/venue/reservations/catalog:catalog"],
+)
+
+c_fuzz(
+    name = "reservations_ask_fuzz",
+    srcs = ["tests/reservations_ask_fuzz.c"],
+    deps = [":bench", ":model", "//lib/rt/evtest:evtest"],
+)

@@ -19,6 +19,10 @@ void ask_bench_event_id(uint8_t identity[16], unsigned number) {
     identity[15] = (uint8_t)number;
 }
 
+venue_calendar_calendar *ask_bench_staged_calendar(void) {
+    return &staged;
+}
+
 static venue_calendar_entry *staged_slot(void) {
     for (size_t index = 0; index < VENUE_CALENDAR_EVENTS_CAP; index++) {
         if (staged.events[index].used == 0u) return &staged.events[index];

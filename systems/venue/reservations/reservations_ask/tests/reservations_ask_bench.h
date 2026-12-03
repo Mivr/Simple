@@ -54,6 +54,7 @@ void ask_bench_resv_id(uint8_t identity[16], unsigned number);
 void ask_bench_event_id(uint8_t identity[16], unsigned number);
 void ask_bench_event(unsigned number, int64_t start_utc, int64_t end_utc);
 void ask_bench_draft(unsigned number);
+venue_calendar_calendar *ask_bench_staged_calendar(void);
 evtest_rc ask_bench_publish_calendar(void);
 evtest_rc ask_bench_reservation(unsigned resv, unsigned event, const char *table, uint8_t status);
 evtest_rc ask_bench_booking(unsigned resv, unsigned event, uint32_t change);
