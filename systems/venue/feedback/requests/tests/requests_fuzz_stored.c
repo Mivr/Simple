@@ -50,7 +50,7 @@ static void stored_status(reader *input, const model_state *model, unsigned char
     uint32_t note;
     event.changer = fuzz_pick_person(input);
     event.duplicate_of = fuzz_byte(input) % 3u == 0 ? fuzz_pick_request(input, model->n_requests) : 0u;
-    event.status = (uint8_t)(fuzz_byte(input) % 10u);
+    event.status = fuzz_status(input);
     event.from_status = (uint8_t)(fuzz_byte(input) % 10u);
     note = fuzz_text(input, buffer + sizeof event, FEEDBACK_NOTE_MAX);
     event.note_bytes = (uint16_t)fuzz_declared(input, note);

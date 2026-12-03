@@ -30,6 +30,7 @@ uint32_t fuzz_u32(reader *input);
 int64_t fuzz_time(reader *input);
 uint32_t fuzz_text(reader *input, unsigned char *out, uint32_t limit);
 uint32_t fuzz_pick_request(reader *input, uint32_t count);
+uint8_t fuzz_status(reader *input);
 uint32_t fuzz_pick_person(reader *input);
 uint32_t fuzz_declared(reader *input, uint32_t actual);
 void fuzz_prelude(reader *input, uint32_t counts[3], uint64_t pools[2]);

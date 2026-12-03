@@ -80,9 +80,10 @@ void fuzz_prelude(reader *input, uint32_t counts[3], uint64_t pools[2]) {
 uint32_t fuzz_pick_request(reader *input, uint32_t count) {
     uint8_t pick = fuzz_byte(input) % 10u;
     uint32_t raw = fuzz_u32(input);
-    if (pick <= 3) return count < UINT32_MAX ? count + 1u : count;
-    if (pick == 4) return count;
-    if (pick == 5) return 1;
+    if (pick == 0) return count < UINT32_MAX ? count + 1u : count;
+    if (pick <= 3) return count;
+    if (pick == 4) return 1;
+    if (pick == 5) return 2;
     if (pick == 6) return 0;
     if (pick == 7) return FEEDBACK_CAP + raw % 3u;
     return pick == 8 ? UINT32_MAX : raw % 6u;
@@ -109,6 +110,11 @@ static call_request pick_call(reader *input) {
     if (spoil == 5) call.address.slot = 6;
     if (spoil == 6) call.args_bytes = CALL_ARGS_MAX + 1u;
     return call;
+}
+
+uint8_t fuzz_status(reader *input) {
+    static const uint8_t statuses[] = {7, 7, 7, 1, 2, 3, 4, 5, 6, 8, 0, 9};
+    return statuses[fuzz_byte(input) % sizeof statuses];
 }
 
 uint32_t fuzz_declared(reader *input, uint32_t actual) {
@@ -157,7 +163,7 @@ static void request_status(reader *input, const model_state *model, unsigned cha
     feedback_set_status event = {.call = pick_call(input)};
     uint32_t note;
     event.request = fuzz_pick_request(input, model->n_requests);
-    event.status = (uint8_t)(fuzz_byte(input) % 10u);
+    event.status = fuzz_status(input);
     note = fuzz_text(input, buffer, FEEDBACK_NOTE_MAX);
     event.duplicate_of = fuzz_byte(input) % 3u == 0 ? fuzz_pick_request(input, model->n_requests) : 0u;
     event.note_bytes = (uint16_t)fuzz_declared(input, note);
