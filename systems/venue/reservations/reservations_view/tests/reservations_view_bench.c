@@ -30,9 +30,23 @@ static venue_people_people people_staged;
 static bool dirty;
 static evtest_kit kit;
 
+static const ev_selector calendar_selectors[] = {
+    {.name = "venue.calendar", .offset = 0, .bytes = sizeof(venue_calendar_calendar)},
+};
+
+static const ev_selector people_selectors[] = {
+    {.name = "venue.people", .offset = 0, .bytes = sizeof(venue_people_people)},
+};
+
+static const ev_module calendar_stand_in = {.name = "venue.calendar", .selectors = calendar_selectors, .selector_count = 1,
+                                          .state_bytes = sizeof(venue_calendar_state)};
+
+static const ev_module people_stand_in = {.name = "venue.people", .selectors = people_selectors, .selector_count = 1,
+                                        .state_bytes = sizeof(venue_people_state)};
+
 static const ev_instance shared[] = {
-    {.module = &venue_calendar_module, .state = &calendar_shared, .state_bytes = sizeof calendar_shared},
-    {.module = &venue_people_module, .state = &people_shared, .state_bytes = sizeof people_shared},
+    {.module = &calendar_stand_in, .state = &calendar_shared, .state_bytes = sizeof calendar_shared},
+    {.module = &people_stand_in, .state = &people_shared, .state_bytes = sizeof people_shared},
 };
 
 static const ev_instance instances[] = {

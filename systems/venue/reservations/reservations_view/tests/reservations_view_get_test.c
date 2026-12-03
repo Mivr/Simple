@@ -26,14 +26,15 @@ static bool seeded(void) {
     return view_bench_standard() && view_bench_put(&ana);
 }
 
-static bool get(unsigned resv) {
+static bool seen(unsigned resv, bool *is_error) {
     reservations_answered answered = view_bench_answered(RESERVATIONS_TOOL_GET, RESERVATIONS_OUTCOME_READ, resv);
-    return view_bench_deliver(&answered, "", false) == EVTEST_OK;
+    core_str_t text;
+    return view_bench_deliver(&answered, "", false) == EVTEST_OK && view_bench_rendered(&text, is_error);
 }
 
-static bool seen(unsigned resv, bool *is_error) {
-    core_str_t text;
-    return get(resv) && view_bench_rendered(&text, is_error);
+static bool get(unsigned resv) {
+    bool is_error = false;
+    return seen(resv, &is_error);
 }
 
 static uint32_t update(uint32_t person, int64_t at_utc, uint8_t fields, uint8_t party) {
