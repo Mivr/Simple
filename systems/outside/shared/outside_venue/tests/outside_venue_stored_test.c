@@ -81,17 +81,39 @@ static void t_counts_stored_at_zero_never_wrap(ctest_t *test) {
     CHECK(test, outside_venue_bench_mirror(5) == NULL);
 }
 
+static void seat_one_blob_of_change_one(void) {
+    memset(&image, 0, sizeof image);
+    image.reservations.entries[0].state = OUTSIDE_VENUE_ENTRY_WAITING;
+    image.reservations.entries[0].request.change = 1;
+    image.reservations.entries[0].request.texts = RESERVATIONS_TEXT_BIT_NOTES;
+    image.reservations.pool[0] = 1;
+    image.reservations.pool[16] = 2;
+    image.reservations.pool[24] = 5;
+    memcpy(image.reservations.pool + OUTSIDE_VENUE_BLOB_HEADER, "notes", 5);
+}
+
+static void t_a_blob_within_the_pool_use_is_read(ctest_t *test) {
+    outside_venue_outbound out;
+    CHECK(test, outside_venue_bench_open());
+    seat_one_blob_of_change_one();
+    image.reservations.used = OUTSIDE_VENUE_BLOB_HEADER + 5u;
+    CHECK(test, preset());
+    CHECK(test, outside_venue_next_outbound(outside_venue_bench_state(), &out));
+    CHECK(test, outside_venue_bench_is(out.text[RESERVATIONS_FIELD_NOTES - 1], "notes"));
+}
+
 static void t_pool_use_stored_past_the_pool_refuses_every_text(ctest_t *test) {
     outside_venue_outbound out;
     CHECK(test, outside_venue_bench_open());
-    memset(&image, 0, sizeof image);
+    seat_one_blob_of_change_one();
     image.reservations.used = OUTSIDE_VENUE_POOL_BYTES + 1u;
     CHECK(test, preset());
-    fold_direct(OUTSIDE_FOREIGN_RESERVATIONS_REQUESTED, payload, notes_request(1, 11));
+    CHECK(test, !outside_venue_next_outbound(outside_venue_bench_state(), &out));
+    fold_direct(OUTSIDE_FOREIGN_RESERVATIONS_REQUESTED, payload, notes_request(2, 11));
     CHECK_EQ_U64(test, book()->n_refused, 1);
     CHECK_EQ_U64(test, book()->used, OUTSIDE_VENUE_POOL_BYTES + 1u);
     CHECK(test, !outside_venue_next_outbound(outside_venue_bench_state(), &out));
-    fold_direct(OUTSIDE_FOREIGN_RESERVATIONS_CHANGE_FORGOTTEN, &(reservations_forgotten){.change = 1}, 8);
+    fold_direct(OUTSIDE_FOREIGN_RESERVATIONS_CHANGE_FORGOTTEN, &(reservations_forgotten){.change = 2}, 8);
     CHECK_EQ_U64(test, book()->used, OUTSIDE_VENUE_POOL_BYTES + 1u);
 }
 
@@ -176,6 +198,7 @@ CTEST_SUITE("outside_venue_stored",
      t_stored_fold_outside_the_array_changes_nothing_in_a_full_state},
     {"a_stored_event_count_at_the_cap_refuses_a_new_event", t_a_stored_event_count_at_the_cap_refuses_a_new_event},
     {"counts_stored_at_zero_never_wrap", t_counts_stored_at_zero_never_wrap},
+    {"a_blob_within_the_pool_use_is_read", t_a_blob_within_the_pool_use_is_read},
     {"pool_use_stored_past_the_pool_refuses_every_text", t_pool_use_stored_past_the_pool_refuses_every_text},
     {"a_stored_blob_longer_than_the_pool_use_hides_the_texts", t_a_stored_blob_longer_than_the_pool_use_hides_the_texts},
     {"a_text_that_does_not_fit_the_pool_is_refused", t_a_text_that_does_not_fit_the_pool_is_refused},
