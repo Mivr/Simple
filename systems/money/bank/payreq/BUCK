@@ -78,3 +78,23 @@ c_test(name = "payreq_raise_test", srcs = ["tests/payreq_raise_test.c"], deps = 
 c_test(name = "payreq_stored_test", srcs = ["tests/payreq_stored_test.c"], deps = [":bench"])
 
 c_test(name = "payreq_hub_test", srcs = ["tests/payreq_hub_test.c"], deps = [":bench"])
+
+c_library(
+    name = "model",
+    srcs = [
+        "tests/payreq_fuzz_input.c",
+        "tests/payreq_fuzz_world.c",
+        "tests/payreq_model.c",
+        "tests/payreq_model_fold.c",
+        "tests/payreq_model_watch.c",
+    ],
+    headers = ["tests/payreq_fuzz_input.h", "tests/payreq_model.h"],
+    deps = ["//lib/fmt/eutime:eutime"],
+    exported_deps = [":bench"],
+)
+
+c_fuzz(
+    name = "payreq_fuzz",
+    srcs = ["tests/payreq_fuzz.c"],
+    deps = [":model"],
+)

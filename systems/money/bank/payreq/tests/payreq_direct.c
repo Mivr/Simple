@@ -145,15 +145,21 @@ static const evplan_instance *find_payreq(void) {
     return NULL;
 }
 
-evplan_rc direct_open(evwire_report *report) {
-    evplan_args args = {.application = &application, .mode = EVWIRE_BENCH,
-                        .tables = {kinds, KINDS, refs, REFS, instances, INSTANCES}};
-    evplan_rc result;
+void direct_reset(void) {
     memset(&payreq_instance_state, 0, sizeof payreq_instance_state);
     memset(&bank_state, 0, sizeof bank_state);
     memset(&invoices_state, 0, sizeof invoices_state);
     memset(&ledger_state, 0, sizeof ledger_state);
     memset(&sales_state, 0, sizeof sales_state);
+    reads_dropped = false;
+    sink_reset(NULL);
+}
+
+evplan_rc direct_open(evwire_report *report) {
+    evplan_args args = {.application = &application, .mode = EVWIRE_BENCH,
+                        .tables = {kinds, KINDS, refs, REFS, instances, INSTANCES}};
+    evplan_rc result;
+    direct_reset();
     result = evplan_build(&plan, &args, report);
     payreq_row = result == EVPLAN_OK ? find_payreq() : NULL;
     reads_dropped = false;
@@ -264,4 +270,12 @@ bool direct_refused_with(uint8_t reason) {
     memcpy(&rejected, payload, sizeof rejected);
     if (rejected.reason != reason || !direct_answered(&answered)) return false;
     return answered.outcome == BANK_OUTCOME_REFUSED && answered.module_reason == reason && answered.refusal == 0;
+}
+
+uint32_t direct_total(void) {
+    uint32_t found = 0;
+    for (uint32_t index = 0; index < event_count; index++) {
+        if (events[index].committed) found++;
+    }
+    return found;
 }
