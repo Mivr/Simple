@@ -33,6 +33,7 @@ typedef struct {
 } money_venue_bench_place;
 
 bool money_venue_bench_open(void);
+bool money_venue_bench_reset(void);
 evtest_kit *money_venue_bench_kit(void);
 const money_venue_venue *money_venue_bench_state(void);
 const money_venue_people *money_venue_bench_people(void);

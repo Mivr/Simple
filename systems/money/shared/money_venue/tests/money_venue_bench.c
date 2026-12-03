@@ -7,7 +7,7 @@
 
 enum {
     BENCH_AREA_BYTES = 65536,
-    BENCH_JOURNAL_BYTES = 4194304,
+    BENCH_JOURNAL_BYTES = 1048576,
     BENCH_PAYLOAD_BYTES = 512,
     EVENT_MARK = 0xE7,
     SERIES_MARK = 0x5E
@@ -95,6 +95,17 @@ bool money_venue_bench_open(void) {
                                .inputs = bench_inputs, .input_count = sizeof bench_inputs / sizeof bench_inputs[0]};
     refusing = false;
     return evtest_kit_open(&kit, &config, &extra, NULL) == EVTEST_OK;
+}
+
+bool money_venue_bench_reset(void) {
+    static bool opened;
+    if (!opened) {
+        opened = money_venue_bench_open();
+        return opened;
+    }
+    refusing = false;
+    kit.journal_used = 0;
+    return evtest_kit_refold(&kit) == EVTEST_OK;
 }
 
 evtest_kit *money_venue_bench_kit(void) {

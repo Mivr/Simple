@@ -4,7 +4,7 @@
 #include "systems/money/foreign/money_foreign.h"
 #include "systems/money/shared/money_venue/tests/money_venue_model.h"
 
-enum { OFFSET = 7200, ID = 16, TEXT = 56 };
+enum { OFFSET = 7200, ID_BYTES = 16, TEXT = 56 };
 
 static void reject(money_venue_calendar *model) {
     if (model->n_rejected != UINT32_MAX) model->n_rejected += 1;
@@ -12,7 +12,7 @@ static void reject(money_venue_calendar *model) {
 
 static money_venue_event *find_event(money_venue_calendar *model, const uint8_t *identity) {
     for (unsigned slot = 0; slot < 512; slot++) {
-        if (model->events[slot].used && memcmp(model->events[slot].core.event_id, identity, ID) == 0) {
+        if (model->events[slot].used && memcmp(model->events[slot].core.event_id, identity, ID_BYTES) == 0) {
             return &model->events[slot];
         }
     }
@@ -26,7 +26,7 @@ static money_venue_event *find_or_claim(money_venue_calendar *model, const uint8
     for (unsigned slot = 0; slot < 512; slot++) {
         if (model->events[slot].used) continue;
         memset(&model->events[slot], 0, sizeof model->events[slot]);
-        memcpy(model->events[slot].core.event_id, identity, ID);
+        memcpy(model->events[slot].core.event_id, identity, ID_BYTES);
         model->events[slot].used = 1;
         model->n_events += 1;
         return &model->events[slot];
@@ -58,7 +58,7 @@ static void apply_event_fact(money_venue_calendar *model, uint16_t kind, const u
         return;
     }
     if (kind == MONEY_FOREIGN_CALENDAR_EVENT_SET) memcpy(&entry->core, payload, sizeof entry->core);
-    else memcpy(entry->series, payload + ID, ID);
+    else memcpy(entry->series, payload + ID_BYTES, ID_BYTES);
 }
 
 static void apply_removal(money_venue_calendar *model, const unsigned char *payload) {

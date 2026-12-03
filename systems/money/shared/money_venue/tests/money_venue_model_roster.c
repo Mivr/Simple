@@ -3,7 +3,7 @@
 #include "systems/money/foreign/money_foreign.h"
 #include "systems/money/shared/money_venue/tests/money_venue_model.h"
 
-enum { ID = 16, ROWS = 16, LINES = 12, SERIES = 64, ENTRIES = 704, FREE = 0, OPEN = 1, FROZEN = 2 };
+enum { ID_BYTES = 16, ROWS = 16, LINES = 12, SERIES = 64, ENTRIES = 704, FREE = 0, OPEN = 1, FROZEN = 2 };
 
 static int64_t current_time_us;
 
@@ -17,7 +17,7 @@ static void unapplied(money_venue_roster *model) {
 
 static int find_entry(const money_venue_roster *model, const uint8_t *identity) {
     for (int slot = 0; slot < ENTRIES; slot++) {
-        if (model->event[slot].state != FREE && memcmp(model->event[slot].identity, identity, ID) == 0) return slot;
+        if (model->event[slot].state != FREE && memcmp(model->event[slot].identity, identity, ID_BYTES) == 0) return slot;
     }
     return -1;
 }
@@ -26,7 +26,7 @@ static int claim_entry(money_venue_roster *model, const uint8_t *identity) {
     for (int slot = 0; slot < ENTRIES; slot++) {
         if (model->event[slot].state != FREE) continue;
         memset(&model->event[slot], 0, sizeof model->event[slot]);
-        memcpy(model->event[slot].identity, identity, ID);
+        memcpy(model->event[slot].identity, identity, ID_BYTES);
         model->event[slot].state = OPEN;
         if (model->n_events != UINT32_MAX) model->n_events += 1;
         return slot;
@@ -56,7 +56,7 @@ static void apply_position(money_venue_roster *model, const unsigned char *paylo
 
 static int find_series(const money_venue_roster *model, const uint8_t *identity) {
     for (int slot = 0; slot < SERIES; slot++) {
-        if (model->series[slot].n_lines != 0 && memcmp(model->series[slot].series, identity, ID) == 0) return slot;
+        if (model->series[slot].n_lines != 0 && memcmp(model->series[slot].series, identity, ID_BYTES) == 0) return slot;
     }
     return -1;
 }
@@ -77,7 +77,7 @@ static int series_slot(money_venue_roster *model, const uint8_t *identity) {
 static void write_series(money_venue_defaults *target, const staff_defaults *head, const unsigned char *tail, unsigned heads) {
     int64_t since = target->since_utc;
     memset(target, 0, sizeof *target);
-    memcpy(target->series, head->series, ID);
+    memcpy(target->series, head->series, ID_BYTES);
     target->since_utc = since;
     target->n_lines = (uint8_t)head->line_count;
     target->n_heads = (uint8_t)heads;
@@ -221,28 +221,48 @@ static void sort_rows(money_venue_held *entry) {
     }
 }
 
-static void freeze(money_venue_roster *model, money_venue_held *entry, const staff_frozen *fact) {
-    int slot = find_series(model, fact->series);
-    const money_venue_defaults *defaults = slot >= 0 && fact->start_utc >= model->series[slot].since_utc ? &model->series[slot] : NULL;
-    money_venue_row kept[ROWS];
-    unsigned count = 0;
+static unsigned open_heads(const money_venue_held *entry, const money_venue_defaults *defaults) {
     unsigned open = 0;
     money_venue_row head;
-    for (unsigned index = 0; defaults != NULL && index < defaults->n_heads && index < ROWS && head_at(defaults, index, &head); index++) {
+    for (unsigned index = 0; defaults != NULL && index < defaults->n_heads && index < ROWS; index++) {
+        if (!head_at(defaults, index, &head)) break;
         if (find_row(entry, head.position, head.slot) < 0) open |= 1u << index;
     }
+    return open;
+}
+
+static unsigned keep_rows(const money_venue_roster *model, const money_venue_defaults *defaults, money_venue_held *entry) {
+    money_venue_row kept[ROWS];
+    unsigned count = 0;
     for (int index = 0; index < entry->n_rows && index < ROWS; index++) {
         if (shown_row(model, defaults, &entry->row[index], &kept[count])) count++;
     }
     memset(entry->row, 0, sizeof entry->row);
     memcpy(entry->row, kept, count * sizeof kept[0]);
+    return count;
+}
+
+static unsigned add_heads(const money_venue_roster *model, const money_venue_defaults *defaults, money_venue_held *entry,
+                          unsigned open) {
+    unsigned count = entry->n_rows;
+    money_venue_row head;
     for (unsigned index = 0; defaults != NULL && index < defaults->n_heads && count < ROWS; index++) {
         if (index >= ROWS || (open & (1u << index)) == 0 || !head_at(defaults, index, &head)) continue;
         head.flags = MODEL_ROW_TIMES_FIXED | MODEL_ROW_PAY_FIXED;
         head.pay_cents = position_pay(model, head.position);
         entry->row[count++] = head;
     }
-    entry->n_rows = (uint8_t)count;
+    return count;
+}
+
+static void freeze(money_venue_roster *model, money_venue_held *entry, const staff_frozen *fact) {
+    int slot = find_series(model, fact->series);
+    const money_venue_defaults *defaults = NULL;
+    unsigned open;
+    if (slot >= 0 && fact->start_utc >= model->series[slot].since_utc) defaults = &model->series[slot];
+    open = open_heads(entry, defaults);
+    entry->n_rows = (uint8_t)keep_rows(model, defaults, entry);
+    entry->n_rows = (uint8_t)add_heads(model, defaults, entry, open);
     sort_rows(entry);
     entry->start_utc = fact->start_utc;
     entry->end_utc = fact->end_utc;

@@ -82,9 +82,11 @@ static void seat_state(const uint8_t *data) {
         model.calendar.n_rejected = UINT32_MAX - data[2] % 3u;
         model.people.n_rejected = UINT32_MAX - data[3] % 3u;
         model.roster.n_unapplied = UINT32_MAX - data[1] % 3u;
+        if ((data[1] & 128u) != 0) model.calendar.n_events = UINT32_MAX - data[2] % 3u;
         if ((data[1] & 16u) != 0) model.roster.n_events = (data[1] & 32u) != 0 ? 0u : UINT32_MAX - data[1] % 3u;
     }
     if ((data[0] & 32u) != 0) model.people.n_people = (data[1] & 64u) != 0 ? UINT32_MAX : data[1] % 130u;
+    if ((data[0] & 54u) == 0) return;
     image = model;
     fuzz_require(money_venue_bench_preset_state(&image) == EVTEST_OK);
 }
@@ -92,7 +94,7 @@ static void seat_state(const uint8_t *data) {
 static size_t start_case(const uint8_t *data, size_t size) {
     size_t count = data[1] % (STORED_MAX + 1u);
     if (count > (size - HEADER_BYTES) / RECORD_BYTES) count = (size - HEADER_BYTES) / RECORD_BYTES;
-    fuzz_require(money_venue_bench_open());
+    fuzz_require(money_venue_bench_reset());
     seat_state(data);
     for (size_t index = 0; index < count; index++) apply_record(data + HEADER_BYTES + index * RECORD_BYTES, false);
     return HEADER_BYTES + count * RECORD_BYTES;
