@@ -778,3 +778,13 @@ tool systems is checked by the application's wiring test (T564), not the root.
   through it with `error` true and reads `<program>: https: <host>: ...`; a NULL sink writes nothing. The line no
   longer ends in a newline (the sink ends it). `sizeof(https)` grows by two pointers (3,002,360 to 3,002,376, the one
   changed expectation). `https_fuzz` 339 s.
+
+## Notes from TF1
+
+- TF1: `evhost_fuzz` 1,039 s to 216 s (one host open per input, one explicit reopen per input, `check_states` on one
+  input in four, delivery checks every fourth run; the end-of-input and at-reopen checks against an independent fold
+  remain). Twelve mutants: the new fuzz catches every one the old did and two more (a skipped refold after a refusal,
+  a skipped trail digest compare; the old always reopened before comparing, which hid live-state faults). Six survive
+  both (the sequence, inbox-on-failure, payload-length and `STARTED`-input checks, the refusal limit and group-steps
+  boundaries): guards of damaged files and boundaries the fuzz does not drive. Whether a directed test of
+  `lib/rt/evhost` fails on each of the six is not yet checked: the phase 2 exit re-sweep runs the six against them.
