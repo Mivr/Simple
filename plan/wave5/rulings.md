@@ -1160,3 +1160,11 @@ again every tick.
 **BC2. Connector catalog records may carry more than 4.7's field lists where a fold of the module's own record alone
 must rebuild the conversation (AE1)**, as T670a's `parse_next` carries the call, operation, argument and done. Each
 added field is named in the catalog's README with the module that reads it. T670b–d follow T670a's form.
+
+## BD. Found by the implementer of T611b (calendar_ask)
+
+**BD1. `calendar.answered` gets the outcome `CALENDAR_OUTCOME_FOUND_RANGE` (6)**: `find_events` with `from_date` and
+`to_date` answers 6, with `date` answers `FOUND` (2), even when the range is one night, because the old tool printed
+"on the nights X to X" for the one and "on the night of X" for the other. The lock's `outcome` range widens from
+1..5 to 1..6 (a widening, decision 23); no field is added. T611b makes the change in the calendar catalog (T601a's
+package, allowed for this task) with a test that each form gives its outcome; `calendar_view` (T611c) prints by it.
