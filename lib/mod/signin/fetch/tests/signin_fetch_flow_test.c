@@ -117,6 +117,7 @@ static void t_the_filled_path_is_the_keys_path(ctest_t *test) {
     CHECK(test, core_buf_init(&out, room, sizeof room));
     memset(&filled, 0, sizeof filled);
     filled.out = &out;
+    filled.most = CRED_PATH_MAX;
     CHECK_EQ_I64(test, cred_fill(path_after_host(), &source, &filled), CRED_OK);
     CHECK_EQ_MEM(test, core_buf_str(&out).ptr, core_buf_len(&out), "/cdn-cgi/access/certs", 21);
 }
