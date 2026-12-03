@@ -38,7 +38,7 @@ The form of `systems/demo_front/system` (T562b, with T560c's change): one subsys
 | `declare.rows` | `initial.table` built from the exported arrays of `front_table`, `progress.own` {4, 1} |
 | `outcall.queue` | `initial.blobs.system` 4 (ruling AV1) |
 | inputs | `http.received`, `http.refused`, `http.closed`, `clock.tick`, `outcall.answered`, `signin.issuer`, `io.blob_stored` |
-| outlets | `http.send`, `http.received`, `io.line`, `outcall.request` |
+| outlets | `http.send`, `http.received`, `io.line`, `outcall.request`, `http.refused` |
 | budgets | `inbox_inputs` 4, `inbox_bytes` 131,072, `step_bytes` 2,097,152 |
 
 `step_bytes` follows ruling AU2: the wiring check measures Front's largest step (`clock.tick`) at 1,185,992 bytes, the

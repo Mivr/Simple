@@ -6,7 +6,7 @@
 #include "ctest/ctest.h"
 #include "lib/drv/root/tests/fixture.h"
 
-static const uint16_t OUTLETS[] = {FX_SEND, FX_RECEIVED, FX_LINE, FX_REQUEST};
+static const uint16_t OUTLETS[] = {FX_SEND, FX_RECEIVED, FX_LINE, FX_REQUEST, FX_REFUSED};
 
 static void t_an_unbound_outlet_is_a_start_finding(ctest_t *test) {
     fx_reset();
@@ -82,7 +82,21 @@ static void t_a_call_binding_brings_its_blob_row(ctest_t *test) {
     CHECK_EQ_U64(test, wiring->sockets.refused_kind, FX_REFUSED);
     CHECK_EQ_U64(test, wiring->sockets.closed_kind, FX_CLOSED);
     CHECK_EQ_U64(test, wiring->tick_count, 1);
-    CHECK_EQ_U64(test, wiring->binding_count, 4);
+    CHECK_EQ_U64(test, wiring->binding_count, 5);
+}
+
+static void t_a_refused_request_outlet_binds_to_the_socket(ctest_t *test) {
+    const root_wiring *wiring = &fx_memory.wiring;
+    uint16_t found = 0;
+    fx_reset();
+    CHECK_EQ_I64(test, fx_serve(2), ROOT_EXIT_OK);
+    for (uint16_t index = 0; index < wiring->binding_count; index++) {
+        if (wiring->bindings[index].kind != FX_REFUSED) continue;
+        CHECK_EQ_U64(test, wiring->bindings[index].driver, ROOT_SLOT_SOCKET);
+        found++;
+    }
+    CHECK_EQ_U64(test, found, 1);
+    CHECK_EQ_U64(test, wiring->sockets.refused_kind, FX_REFUSED);
 }
 
 static void t_store_bindings_share_the_blob_row(ctest_t *test) {
@@ -94,7 +108,7 @@ static void t_store_bindings_share_the_blob_row(ctest_t *test) {
         (root_binding){.system = FX_FRONT, .kind = FX_CLOSE, .reply = FX_STORED, .driver = ROOT_DRIVER_BLOBS};
     CHECK_EQ_I64(test, fx_serve(2), ROOT_EXIT_OK);
     CHECK_EQ_U64(test, wiring->store_count, 1);
-    CHECK_EQ_U64(test, wiring->binding_count, 6);
+    CHECK_EQ_U64(test, wiring->binding_count, 7);
 }
 
 CTEST_SUITE("root_bindings",
@@ -103,4 +117,5 @@ CTEST_SUITE("root_bindings",
             {"a_binding_that_does_not_fit_is_refused_first", t_a_binding_that_does_not_fit_is_refused_first},
             {"a_call_binding_needs_its_answer_kind", t_a_call_binding_needs_its_answer_kind},
             {"a_call_binding_brings_its_blob_row", t_a_call_binding_brings_its_blob_row},
+            {"a_refused_request_outlet_binds_to_the_socket", t_a_refused_request_outlet_binds_to_the_socket},
             {"store_bindings_share_the_blob_row", t_store_bindings_share_the_blob_row})

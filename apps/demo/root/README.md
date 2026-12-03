@@ -53,7 +53,9 @@ Built at run time from the merged declarations, so they cannot drift: `variant_t
 `counts.ask` instance with a module whose handler, for an argument `"counter":62`, emits `counts.add` (a kind its
 descriptor does not declare, so the step is refused), for `"counter":63` emits nothing, and otherwise calls
 `counts.ask`'s own handler. `variant_front_root` replaces the `initial` table of Front's `declare.rows` with one whose
-endpoint is `/other`.
+endpoint is `/other`. `variant_refusing_front_root` (`variant_http.c`) replaces the `http.refused` handler of Front's `http.route`
+with one that emits `io.line`, a kind its descriptor does not declare, so a refused request's step is refused and the client gets
+the bare 500 (`a_refused_front_step_on_http_refused_gets_a_bare_500`).
 
 ## Choices where the contract is silent
 
