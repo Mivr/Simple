@@ -1,0 +1,50 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "system",
+    srcs = ["front_table.c"],
+    headers = ["front_table.h"],
+    deps = ["//lib/fmt/httproute:httproute"],
+    exported_deps = ["//lib/view/declare:declare"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "golden",
+    srcs = ["tests/golden_rows.c"],
+    headers = ["tests/golden_rows.h"],
+    exported_deps = [
+        "//tools/parity/golden:rows_people",
+        "//tools/parity/golden:rows_reservations",
+        "//tools/parity/golden:rows_server",
+    ],
+)
+
+c_test(
+    name = "front_table_golden_test",
+    srcs = ["tests/front_table_golden_test.c"],
+    deps = [":golden", ":system"],
+)
+
+c_test(
+    name = "front_table_shape_test",
+    srcs = ["tests/front_table_shape_test.c"],
+    deps = [
+        ":golden",
+        ":system",
+        "//lib/fmt/httproute:httproute",
+        "//tools/parity/golden:rows_bank",
+        "//tools/parity/golden:rows_books",
+        "//tools/parity/golden:rows_calendar",
+        "//tools/parity/golden:rows_cash",
+        "//tools/parity/golden:rows_feedback",
+        "//tools/parity/golden:rows_invoices",
+        "//tools/parity/golden:rows_labour",
+        "//tools/parity/golden:rows_money",
+        "//tools/parity/golden:rows_monthend",
+        "//tools/parity/golden:rows_notifications",
+        "//tools/parity/golden:rows_pos",
+        "//tools/parity/golden:rows_shifts",
+        "//tools/parity/golden:rows_sync",
+    ],
+)

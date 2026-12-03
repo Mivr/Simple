@@ -1,0 +1,53 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "declare",
+    srcs = glob(["src/*.c"]),
+    headers = ["declare.h"] + glob(["src/*.h"]),
+    deps = ["//lib/rt/evcontract:evcontract"],
+    exported_deps = [
+        "//lib/mod/call/catalog:catalog",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/declare/catalog:catalog",
+        "//lib/mod/endpoints/catalog:catalog",
+        "//lib/rt/evdecl:evdecl",
+        "//lib/view/declare:declare",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "bench",
+    srcs = ["tests/declare_bench.c", "tests/declare_fixture.c", "tests/declare_lite.c"],
+    headers = ["tests/declare_bench.h", "tests/declare_fixture.h", "tests/declare_lite.h"],
+    exported_deps = [
+        ":declare",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/declare/catalog:catalog",
+        "//lib/mod/endpoints/catalog:catalog",
+        "//lib/rt/evtest:evtest",
+        "//lib/view/declare:declare",
+    ],
+)
+
+_DEPS = [":bench", "//lib/rt/evtest:evtest"]
+
+c_test(name = "declare_send_test", srcs = ["tests/declare_send_test.c"], deps = _DEPS)
+
+c_test(name = "declare_verdict_test", srcs = ["tests/declare_verdict_test.c"], deps = _DEPS)
+
+c_test(name = "declare_stray_test", srcs = ["tests/declare_stray_test.c"], deps = _DEPS)
+
+c_test(name = "declare_refused_test", srcs = ["tests/declare_refused_test.c"], deps = _DEPS)
+
+c_test(name = "declare_clock_test", srcs = ["tests/declare_clock_test.c"], deps = _DEPS)
+
+c_test(name = "declare_never_test", srcs = ["tests/declare_never_test.c"], deps = _DEPS)
+
+c_test(name = "declare_stored_test", srcs = ["tests/declare_stored_test.c"], deps = _DEPS)
+
+c_test(name = "declare_layout_test", srcs = ["tests/declare_layout_test.c"], deps = [":declare"])
+
+c_test(name = "declare_answer_test", srcs = ["tests/declare_answer_test.c"], deps = _DEPS)
+
+c_fuzz(name = "declare_fuzz", srcs = ["tests/declare_fuzz.c"], deps = _DEPS)

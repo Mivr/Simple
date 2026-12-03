@@ -1,0 +1,105 @@
+#include <stdbool.h>
+#include <stdint.h>
+#include <string.h>
+
+#include "lib/mod/declare/src/declare_glue.h"
+
+typedef struct {
+    const declare_table *table;
+    const declare_progress *progress;
+    ev_out *out;
+    declare_scratch *scratch;
+    uint32_t missed;
+    uint32_t sent;
+    bool starting;
+    bool failed;
+} declare_work;
+
+static bool work_open(declare_work *work, const ev_view *view, ev_out *out) {
+    uint32_t bytes = 0;
+    memset(work, 0, sizeof *work);
+    work->out = out;
+    work->table = declare_read_table(view);
+    work->progress = declare_read_progress(view);
+    work->scratch = ev_scratch(out, &bytes);
+    if (work->table == NULL || work->progress == NULL || work->scratch == NULL) return false;
+    return bytes >= sizeof(declare_scratch) && declare_own_valid(work->progress->own);
+}
+
+static uint32_t rows_of(const declare_table *table, uint8_t row_kind) {
+    const uint32_t counts[] = {0,
+                               table->tools != NULL ? table->tool_count : 0u,
+                               table->families != NULL ? table->family_count : 0u,
+                               table->actions != NULL ? table->action_count : 0u,
+                               table->server != NULL ? 1u : 0u,
+                               table->endpoints != NULL ? table->endpoint_count : 0u};
+    uint32_t cap = declare_cap_of(row_kind);
+    if (row_kind < DECLARE_TOOL || row_kind > DECLARE_ENDPOINT) return 0;
+    return counts[row_kind] < cap ? counts[row_kind] : cap;
+}
+
+static bool owed(const declare_work *work, const declare_wait *wait) {
+    if (work->starting || wait->current == 0u) return true;
+    if (wait->seen != 0u) return false;
+    if (wait->refused != 0u) return true;
+    return wait->fresh == 0u && (uint64_t)wait->left_s <= 1u + (uint64_t)work->missed;
+}
+
+static bool emit_row(declare_work *work, declare_ref ref, uint32_t bytes, const unsigned char *hash) {
+    declare_row event;
+    unsigned char *tail = NULL;
+    memset(&event, 0, sizeof event);
+    event.address = work->progress->own;
+    event.row_kind = ref.row_kind;
+    event.row = ref.row;
+    event.wire_bytes = bytes;
+    memcpy(event.hash, hash, DECLARE_HASH_BYTES);
+    tail = declare_emit_row(work->out, &event, bytes);
+    if (tail == NULL) return false;
+    memcpy(tail, work->scratch->wire, bytes);
+    ev_commit(work->out);
+    work->sent++;
+    return true;
+}
+
+static void consider(declare_work *work, declare_ref ref) {
+    const declare_wait *wait = &work->progress->rows[declare_place_of(ref.row_kind, ref.row)];
+    unsigned char hash[DECLARE_HASH_BYTES];
+    uint32_t bytes = 0;
+    if (wait->accepted == 0u && !owed(work, wait)) return;
+    bytes = declare_wire_write(work->table, ref, work->scratch->wire, DECLARE_WIRE_MAX);
+    if (bytes == 0u) return;
+    declare_wire_hash(work->scratch->wire, bytes, hash);
+    if (wait->accepted == 1u && memcmp(hash, wait->hash, DECLARE_HASH_BYTES) == 0) return;
+    work->failed = !emit_row(work, ref, bytes, hash);
+}
+
+static bool going(const declare_work *work) {
+    return !work->failed && work->sent < DECLARE_SEND_MAX;
+}
+
+static void scan(declare_work *work) {
+    for (uint8_t kind = DECLARE_TOOL; kind <= DECLARE_ENDPOINT; kind++) {
+        uint32_t count = rows_of(work->table, kind);
+        for (uint32_t row = 0; row < count && going(work); row++) {
+            consider(work, (declare_ref){.row_kind = kind, .reserved = 0, .row = (uint16_t)row});
+        }
+    }
+}
+
+void declare_on_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out) {
+    declare_work work;
+    (void)head;
+    if (!work_open(&work, view, out)) return;
+    work.missed = event->missed;
+    scan(&work);
+}
+
+void declare_on_started(const ev_view *view, const ev_head *head, const ev_started *event, ev_out *out) {
+    declare_work work;
+    (void)head;
+    (void)event;
+    if (!work_open(&work, view, out)) return;
+    work.starting = true;
+    scan(&work);
+}
