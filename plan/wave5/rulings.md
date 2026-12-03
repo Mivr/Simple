@@ -769,3 +769,11 @@ deadline. A malformed envelope inside the system is a defect of Front, not a cli
 **AF3.** Accepted: T560b (the queue follows its own records and counts its deadlines in seconds left), T534g (the
 sign-in pace and limiter state), and the changed rows of T550, T553, T554, T557, T559 and T566; `declare.rows`
 sends a row again when no verdict comes in 60 seconds and the table answers it as accepted, unchanged.
+
+**AE6. A forwarding module remembers its request by folding the request record itself.** To match a refusal that
+is routed back with the request it belongs to, the desk folds its OWN emitted `counts.add`: that record's `seq` is
+the `origin_seq` the refusal will carry, and its payload names the request. No arithmetic on a neighbouring
+record's position. The runtime's strict wiring check refused a fold of a foreign kind that is not routed into the
+system (finding 21) and a module handler of `rt.step_refused` (finding 13); task T516c changes both conditions,
+and T525c follows it. For the port (runtime.md 4.8 item 12): every module that forwards a request to another
+system uses this pattern.
