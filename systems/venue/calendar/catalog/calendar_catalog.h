@@ -50,7 +50,8 @@ enum {
     CALENDAR_BRAND_TEXT_MAX = 68,
     CALENDAR_LIMIT_MAX = 50,
     CALENDAR_NIGHT_MAX = 84005,
-    CALENDAR_ANSWERED_TEXT_MAX = 4096
+    CALENDAR_ANSWERED_TEXT_MAX = 4096,
+    CALENDAR_TOOLS = 3
 };
 
 enum {
@@ -230,6 +231,7 @@ extern const ev_entry calendar_series_set_entry;
 extern const ev_entry calendar_series_removed_entry;
 extern const ev_entry calendar_answered_entry;
 extern const ev_catalog calendar_catalog;
+extern const declare_tool calendar_rows[];
 extern const declare_table calendar_table;
 
 #endif

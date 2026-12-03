@@ -131,6 +131,11 @@ static void t_the_tool_rows_are_the_three_calendar_tools_in_golden_order(ctest_t
         CHECK_EQ_U64(test, calendar_table.tools[index].annotations, DECLARE_READ_ONLY);
 }
 
+static void t_the_tool_count_enum_equals_the_table_count(ctest_t *test) {
+    CHECK_EQ_U64(test, CALENDAR_TOOLS, calendar_table.tool_count);
+    CHECK(test, calendar_table.tools == calendar_rows);
+}
+
 static void t_the_table_holds_tool_rows_only(ctest_t *test) {
     CHECK(test, calendar_table.families == NULL);
     CHECK(test, calendar_table.actions == NULL);
@@ -161,6 +166,7 @@ CTEST_SUITE("calendar_table",
             {"tool_rows_equal_golden", t_tool_rows_equal_golden},
             {"the_tool_rows_are_the_three_calendar_tools_in_golden_order",
              t_the_tool_rows_are_the_three_calendar_tools_in_golden_order},
+            {"the_tool_count_enum_equals_the_table_count", t_the_tool_count_enum_equals_the_table_count},
             {"the_table_holds_tool_rows_only", t_the_table_holds_tool_rows_only},
             {"the_tool_rows_pass_declare_table_check", t_the_tool_rows_pass_declare_table_check},
             {"a_changed_byte_would_be_found_by_the_comparison", t_a_changed_byte_would_be_found_by_the_comparison})

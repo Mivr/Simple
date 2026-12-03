@@ -69,7 +69,7 @@ own); the `reserved` bytes of the old payloads are `reserved` fields, which the 
 | `calendar_entries.c` | field rows and entries 0 to 18 (the shared layouts share their rows) |
 | `calendar_answered.c` | the rows and the entry of `calendar.answered` |
 | `calendar_catalog.c` | the entry list, the three listed libraries and the catalog |
-| `calendar_table.c` | the three tool rows |
+| `calendar_table.c` | the three tool rows (`calendar_rows`, exported, count `CALENDAR_TOOLS`, ruling AT1) and `calendar_table` |
 | `calendar.lock` | produced by `python3 -I -B tools/evlock.py write systems/venue/calendar/catalog` |
 | `tests/calendar_lock_test.c` | `calendar_lock_matches` and the layout check |
 | `tests/calendar_catalog_test.c` | name, scope, kinds, `lists_clock_call_and_declare`, borders, the lock's lines, ranges and head |

@@ -1,6 +1,6 @@
 #include "systems/venue/calendar/catalog/calendar_catalog.h"
 
-static const declare_tool calendar_rows[] = {
+const declare_tool calendar_rows[CALENDAR_TOOLS] = {
     {.name = "list_upcoming_events",
      .title = "List upcoming events",
      .description = "Lists the club's upcoming published events, soonest first: events that have not ended yet. Each even"
@@ -42,5 +42,5 @@ static const declare_tool calendar_rows[] = {
 
 const declare_table calendar_table = {
     .tools = calendar_rows,
-    .tool_count = sizeof calendar_rows / sizeof calendar_rows[0],
+    .tool_count = CALENDAR_TOOLS,
 };
