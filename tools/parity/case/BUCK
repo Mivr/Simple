@@ -1,0 +1,63 @@
+load("@gate//rules:c.bzl", "c_binary", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "case",
+    srcs = [
+        "src/case_call.c",
+        "src/case_capture.c",
+        "src/case_names.c",
+        "src/case_read.c",
+        "src/case_steps.c",
+        "src/case_transcript.c",
+        "src/case_words.c",
+        "src/casecmp_compare.c",
+        "src/casecmp_read.c",
+    ],
+    headers = [
+        "case.h",
+        "casecmp.h",
+        "src/case_internal.h",
+    ],
+    deps = [],
+    exported_deps = [
+        "//lib/base/core:core",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "casecmp_program",
+    srcs = ["src/casecmp_program.c"],
+    headers = ["casecmp_program.h"],
+    deps = [":case"],
+    exported_deps = ["//lib/base/core:core"],
+    visibility = ["PUBLIC"],
+)
+
+c_binary(
+    name = "parity_compare",
+    srcs = ["src/parity_compare.c"],
+    deps = [":casecmp_program"],
+)
+
+c_library(
+    name = "casekit",
+    srcs = ["tests/casekit.c"],
+    headers = ["tests/casekit.h"],
+    deps = [],
+    exported_deps = [":case"],
+)
+
+c_test(name = "case_read_test", srcs = ["tests/case_read_test.c"], deps = [":case", ":casekit"])
+
+c_test(name = "case_refusal_test", srcs = ["tests/case_refusal_test.c"], deps = [":case", ":casekit"])
+
+c_test(name = "case_capture_test", srcs = ["tests/case_capture_test.c"], deps = [":case", ":casekit"])
+
+c_test(name = "case_transcript_test", srcs = ["tests/case_transcript_test.c"], deps = [":case", ":casekit"])
+
+c_test(name = "casecmp_test", srcs = ["tests/casecmp_test.c"], deps = [":case", ":casekit"])
+
+c_test(name = "casecmp_program_test", srcs = ["tests/casecmp_program_test.c"], deps = [":casecmp_program"])
+
+c_fuzz(name = "case_read_fuzz", srcs = ["tests/case_read_fuzz.c"], deps = [":case"])
