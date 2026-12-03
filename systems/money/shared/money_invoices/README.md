@@ -13,7 +13,7 @@ bank (`payreq`, `bank_ask`), the books and the money views read it.
 | Part | Content |
 |---|---|
 | module name | `money.invoices`; descriptor `money_invoices_module`; C prefix `money_invoices` (D50) |
-| selector | `money.invoices` (`money_invoices_slice`, 2,134,048 bytes: 8,192 records of 192 bytes, 1,024 IBAN entries of 36 bytes, six counters, a text pool of 524,288 bytes), the one member of `money_invoices_state` |
+| selector | `money.invoices` (`money_invoices_slice`, 2,134,048 bytes: 8,192 records of 192 bytes, 1,024 IBAN entries of 36 bytes, five counters, a text pool of 524,288 bytes), the one member of `money_invoices_state` |
 | folds | `invoices.file_added`, `invoices.reading_set`, `invoices.corrected`, `invoices.text_set`, `invoices.marked`, `invoices.payment_set`, `invoices.rejected` (catalog `systems/money/invoices/catalog`, all external) |
 | reads | none |
 

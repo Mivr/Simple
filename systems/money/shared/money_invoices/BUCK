@@ -105,6 +105,10 @@ c_library(
     name = "model",
     srcs = ["tests/money_invoices_model.c"],
     headers = ["tests/money_invoices_model.h"],
+    deps = [
+        "//lib/fmt/euro:euro",
+        "//lib/fmt/eutime:eutime",
+    ],
     exported_deps = [":bench"],
 )
 

@@ -16,5 +16,10 @@ typedef struct {
 void model_start(const money_invoices_slice *preset);
 void model_apply(const model_fact *fact);
 const money_invoices_slice *model_image(void);
+uint8_t model_state(uint32_t invoice);
+int32_t model_due_day(uint32_t invoice);
+int64_t model_gross(uint32_t invoice);
+uint8_t model_pay_state(uint32_t invoice, const money_invoices_link *link);
+bool model_should_notify(uint32_t invoice, int32_t today, const money_invoices_link *link);
 
 #endif

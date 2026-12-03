@@ -9,7 +9,7 @@
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
-enum { HEADER_BYTES = 8, OP_BYTES = 8, OP_MAX = 64, KIT_ONE_IN = 16, PRESETS = 8, PAYLOAD_BYTES = 1024 };
+enum { HEADER_BYTES = 8, OP_BYTES = 8, OP_MAX = 64, KIT_ONE_IN = 16, PRESETS = 10, PAYLOAD_BYTES = 1024 };
 
 typedef struct {
     uint64_t state;
@@ -221,11 +221,29 @@ static int64_t pick_time(source *random) {
     return draw(random, 5) == 0 ? times[draw(random, 6)] : 1781000000000000 + (int64_t)draw(random, 100) * 1000000;
 }
 
+static uint32_t fixed_bytes_of(uint16_t kind) {
+    switch (kind) {
+    case INVOICES_FILE_ADDED: return (uint32_t)sizeof(invoices_file_added);
+    case INVOICES_READING_SET: return (uint32_t)sizeof(invoices_reading_set);
+    case INVOICES_CORRECTED: return (uint32_t)sizeof(invoices_corrected);
+    case INVOICES_TEXT_SET: return (uint32_t)sizeof(invoices_text_set);
+    case INVOICES_MARKED: return (uint32_t)sizeof(invoices_marked);
+    case INVOICES_PAYMENT_SET: return (uint32_t)sizeof(invoices_payment_set);
+    default: return (uint32_t)sizeof(invoices_rejected);
+    }
+}
+
+static uint32_t skew_length(source *random, uint16_t kind, uint32_t length) {
+    if (draw(random, 2) == 0 && length > fixed_bytes_of(kind)) return length - 1u;
+    return length < PAYLOAD_BYTES ? length + 1u : length;
+}
+
 static void run_op(source *random, money_invoices_slice *actual) {
     uint16_t kind = draw(random, 8) == 0 ? INVOICES_REJECTED : kinds[draw(random, 7)];
     bench_raw raw = {.kind = kind, .length = 0, .time_us = pick_time(random), .bytes = payload};
     model_fact fact;
     raw.length = build_fact(random, kind);
+    if (!random->kit && draw(random, 20) == 0) raw.length = skew_length(random, kind, raw.length);
     fact = (model_fact){.kind = raw.kind, .length = raw.length, .time_us = raw.time_us, .bytes = payload};
     if (random->kit) {
         require(bench_fold_raw(raw.kind, payload, raw.length, raw.time_us) == EVTEST_OK);
@@ -257,6 +275,18 @@ static void garble(source *random, money_invoices_slice *image) {
     image->ibans[0].length = UINT8_MAX;
 }
 
+static void fill_table(money_invoices_slice *image) {
+    for (uint32_t entry = 0; entry < MONEY_INVOICES_IBANS_CAP; entry++) {
+        memcpy(image->ibans[entry].iban, "BG31XMPL96611012345678", 22);
+        image->ibans[entry].iban[21] = (char)('0' + entry % 10u);
+        image->ibans[entry].iban[20] = (char)('0' + entry / 10u % 10u);
+        image->ibans[entry].iban[19] = (char)('0' + entry / 100u % 10u);
+        image->ibans[entry].iban[18] = (char)('0' + entry / 1000u);
+        image->ibans[entry].length = 22;
+    }
+    image->n_ibans = MONEY_INVOICES_IBANS_CAP;
+}
+
 static void build_preset(uint32_t choice, money_invoices_slice *image) {
     source random = {.state = 0x9E3779B97F4A7C15ull + choice, .next = 1, .kit = false};
     memset(image, 0, sizeof *image);
@@ -265,6 +295,8 @@ static void build_preset(uint32_t choice, money_invoices_slice *image) {
     memcpy(image, model_image(), sizeof *image);
     if (choice == 5 || choice == 7) garble(&random, image);
     if (choice == 6) image->n_records = UINT32_MAX;
+    if (choice == 8) image->n_records = MONEY_INVOICES_CAP;
+    if (choice == 9) fill_table(image);
     if (choice == 4) image->text_used = MONEY_INVOICES_POOL_BYTES - 40u;
 }
 
@@ -276,8 +308,22 @@ static const money_invoices_slice *preset_of(uint32_t choice) {
     return &presets[choice];
 }
 
+static void probe(const money_invoices_slice *actual, uint64_t state) {
+    source random = {.state = state | 1u, .next = 1, .kit = false};
+    money_invoices_link link = {.request_status = (uint8_t)draw(&random, 4), .entry_live = (uint8_t)draw(&random, 2)};
+    int32_t today = pick_day(&random);
+    for (uint32_t invoice = 0; invoice <= 5; invoice++) {
+        require(money_invoices_state_of(actual, invoice) == model_state(invoice));
+        require(money_invoices_due_day(actual, invoice) == model_due_day(invoice));
+        require(money_invoices_gross_cents(actual, invoice) == model_gross(invoice));
+        require(money_invoices_pay_state(actual, invoice, &link) == model_pay_state(invoice, &link));
+        require(money_invoices_should_notify(actual, invoice, today, &link) == model_should_notify(invoice, today, &link));
+    }
+}
+
 static void compare(const money_invoices_slice *actual) {
     require(memcmp(actual, model_image(), sizeof *actual) == 0);
+    probe(actual, model_image()->n_rejected + (uint64_t)model_image()->text_used * 7919u);
 }
 
 static uint64_t seed_of(const uint8_t *data) {

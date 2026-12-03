@@ -2,6 +2,8 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/fmt/euro/euro.h"
+#include "lib/fmt/eutime/eutime.h"
 #include "systems/money/shared/money_invoices/tests/money_invoices_model.h"
 
 enum {
@@ -67,7 +69,6 @@ static uint16_t store_text(money_invoices_record *record, uint32_t slot, const u
         ref->length = 0;
         return 0;
     }
-    if (length > slot_max[slot]) return refuse_text(ref, slot);
     if (!room_in_place(ref, length)) {
         if (free_bytes() < length) return refuse_text(ref, slot);
         ref->offset = image.text_used;
@@ -414,4 +415,53 @@ void model_apply(const model_fact *fact) {
     case INVOICES_PAYMENT_SET: payment_set(fact); break;
     default: reject(); break;
     }
+}
+
+uint8_t model_state(uint32_t invoice) {
+    const money_invoices_record *record = find(invoice);
+    if (record == NULL) return 0;
+    if (record->verdict == 2) return 4;
+    if (record->verdict == 1 || record->corrected != 0) return 2;
+    return record->reader_state;
+}
+
+int32_t model_due_day(uint32_t invoice) {
+    const money_invoices_record *record = find(invoice);
+    int64_t due;
+    if (record == NULL) return 0;
+    if (record->due_day != 0) return record->due_day;
+    if (record->issued_day == 0) return 0;
+    due = (int64_t)record->issued_day + 14;
+    return due > INT32_MAX ? INT32_MAX : (int32_t)due;
+}
+
+int64_t model_gross(uint32_t invoice) {
+    const money_invoices_record *record = find(invoice);
+    int64_t euro = 0;
+    if (model_state(invoice) != 2 || !euro_from_cents(record->gross_cents, record->currency, &euro)) return 0;
+    return record->kind == 2 && euro > 0 ? -euro : euro;
+}
+
+static bool link_is_live(const money_invoices_record *record, const money_invoices_link *link) {
+    if (record->paid_by == 1) return link->request_status == 1 || link->request_status == 2;
+    if (record->paid_by == 2) return link->entry_live != 0;
+    return record->paid_by == 3;
+}
+
+uint8_t model_pay_state(uint32_t invoice, const money_invoices_link *link) {
+    const money_invoices_record *record = find(invoice);
+    if (model_state(invoice) != 2 || record->kind == 2) return 0;
+    if (link_is_live(record, link)) {
+        return record->paid_by == 1 && link->request_status == 1 ? 2 : 3;
+    }
+    return (record->flags & 1) != 0 ? 3 : 1;
+}
+
+bool model_should_notify(uint32_t invoice, int32_t today, const money_invoices_link *link) {
+    const money_invoices_record *record = find(invoice);
+    int32_t due = model_due_day(invoice);
+    if (model_state(invoice) != 2 || (record->kind != 1 && record->kind != 3)) return false;
+    if (due == 0 || today <= due) return false;
+    if (due < eutime_local_day(record->seen_utc, 7200) || (int64_t)today > (int64_t)due + 60) return false;
+    return model_pay_state(invoice, link) == 1;
 }

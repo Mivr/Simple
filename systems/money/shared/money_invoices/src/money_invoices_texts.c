@@ -30,7 +30,6 @@ uint16_t money_invoices_put_text(money_invoices_slice *slice, money_invoices_rec
         ref->length = 0;
         return 0;
     }
-    if (text.len > money_invoices_slot_limit(slot)) return refuse(slice, ref, slot);
     if (!reusable(ref, text.len) && !append(slice, ref, text.len)) return refuse(slice, ref, slot);
     memcpy(slice->pool + ref->offset, text.bytes, text.len);
     ref->length = (uint16_t)text.len;
