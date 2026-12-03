@@ -20,6 +20,8 @@ c_library(
         "//systems/front/mcp/catalog:catalog",
         "//systems/front/system:system",
         "//systems/front/system:table",
+        "//systems/money/books/catalog:catalog",
+        "//systems/money/money/catalog:catalog",
         "//systems/venue/foreign:foreign",
         "//systems/venue/people/catalog:catalog",
         "//systems/venue/reservations/catalog:catalog",

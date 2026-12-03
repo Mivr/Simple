@@ -54,7 +54,7 @@ static void t_plan_need_equals_the_three_declared_sizes(ctest_t *test) {
 }
 
 static void t_plan_sizes_are_pinned(ctest_t *test) {
-    CHECK_EQ_U64(test, CLUB_PLAN_KINDS, 125);
+    CHECK_EQ_U64(test, CLUB_PLAN_KINDS, 208);
     CHECK_EQ_U64(test, CLUB_PLAN_REFS, 152);
     CHECK_EQ_U64(test, CLUB_PLAN_INSTANCES, 22);
     CHECK_EQ_U64(test, CLUB_ROUTES, 10);
@@ -179,15 +179,27 @@ static void t_every_route_the_club_needs_is_present(ctest_t *test) {
 }
 
 static void t_the_placeholders_hold_no_state_and_take_no_input(ctest_t *test) {
+    const uint16_t subsystems[2] = {2, 1};
     for (uint16_t system = CLUB_MONEY; system <= CLUB_OUTSIDE; system++) {
         const ev_system *placeholder = club_application.systems[system];
         CHECK_EQ_U64(test, placeholder->step_bytes, 4096);
-        CHECK_EQ_U64(test, placeholder->subsystem_count, 1);
-        CHECK_EQ_U64(test, placeholder->subsystems[0].instance_count, 0);
+        CHECK_EQ_U64(test, placeholder->subsystem_count, subsystems[system - CLUB_MONEY]);
+        for (uint16_t index = 0; index < placeholder->subsystem_count; index++) {
+            CHECK_EQ_U64(test, placeholder->subsystems[index].instance_count, 0);
+        }
         CHECK_EQ_U64(test, placeholder->input_count, 0);
         CHECK_EQ_U64(test, placeholder->outlet_count, 0);
         CHECK_EQ_U64(test, placeholder->shared_count, 0);
     }
+}
+
+static void t_money_declares_its_catalogs_and_front_keeps_four(ctest_t *test) {
+    const ev_system *money = club_application.systems[CLUB_MONEY];
+    CHECK_EQ_STR(test, money->subsystems[0].catalog->name, "money.money");
+    CHECK_EQ_STR(test, money->subsystems[1].catalog->name, "money.books");
+    CHECK_EQ_STR(test, front_system.subsystems[1].catalog->name, "front.notify");
+    CHECK_EQ_U64(test, FRONT_SYSTEM_NUMBER, 4);
+    CHECK_EQ_U64(test, front_system.subsystems[1].instance_count, 0);
 }
 
 static void t_the_step_bounds_are_pinned_and_below_the_budgets(ctest_t *test) {
@@ -221,5 +233,6 @@ CTEST_SUITE("club_wiring",
             {"the_routes_are_section_2_3s_for_phase_3", t_the_routes_are_section_2_3s_for_phase_3},
             {"every_route_the_club_needs_is_present", t_every_route_the_club_needs_is_present},
             {"the_placeholders_hold_no_state_and_take_no_input", t_the_placeholders_hold_no_state_and_take_no_input},
+            {"money_declares_its_catalogs_and_front_keeps_four", t_money_declares_its_catalogs_and_front_keeps_four},
             {"the_step_bounds_are_pinned_and_below_the_budgets", t_the_step_bounds_are_pinned_and_below_the_budgets},
             {"the_budgets_are_the_phase_3_ones", t_the_budgets_are_the_phase_3_ones})

@@ -8,6 +8,9 @@ c_library(
         "//lib/mod/call/catalog:catalog",
         "//lib/mod/endpoints/catalog:catalog",
         "//lib/rt/evdecl:evdecl",
+        "//systems/front/notify/catalog:catalog",
+        "//systems/money/books/catalog:catalog",
+        "//systems/money/money/catalog:catalog",
     ],
     visibility = ["PUBLIC"],
 )
@@ -29,5 +32,8 @@ c_test(
         "//lib/mod/call/catalog:catalog",
         "//lib/mod/endpoints/catalog:catalog",
         "//lib/rt/evcat:evcat",
+        "//systems/front/notify/catalog:catalog",
+        "//systems/money/books/catalog:catalog",
+        "//systems/money/money/catalog:catalog",
     ],
 )
