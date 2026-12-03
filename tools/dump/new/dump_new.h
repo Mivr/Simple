@@ -1,0 +1,118 @@
+#ifndef TOOLS_DUMP_NEW_DUMP_NEW_H
+#define TOOLS_DUMP_NEW_DUMP_NEW_H
+
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+#include "lib/base/core/str.h"
+#include "lib/base/ports/ports.h"
+#include "lib/rt/evdecl/evdecl.h"
+#include "lib/rt/evplan/evplan.h"
+#include "lib/rt/evreplay/evreplay.h"
+#include "lib/rt/rawfile/rawfile.h"
+
+enum { DUMP_NEW_LINE_BYTES = 8192, DUMP_NEW_SYNC_ROWS = 4, DUMP_NEW_QUALIFIED_BYTES = 112 };
+
+typedef enum {
+    DUMP_NEW_OK = 0,
+    DUMP_NEW_ARG,
+    DUMP_NEW_REPLAY,
+    DUMP_NEW_SINK,
+    DUMP_NEW_LINE_TOO_LONG,
+    DUMP_NEW_SELECTOR,
+    DUMP_NEW_UNCLASSIFIED
+} dump_new_rc;
+
+typedef enum { DUMP_NEW_COMPARED = 1, DUMP_NEW_DERIVED, DUMP_NEW_STARTING_EMPTY } dump_new_class;
+
+typedef struct {
+    void *context;
+    bool (*line)(void *context, core_str_t text);
+} dump_new_sink;
+
+typedef struct {
+    const evreplay *replay;
+    dump_new_sink sink;
+    size_t length;
+    uint64_t lines;
+    dump_new_rc failure;
+    bool open;
+    char text[DUMP_NEW_LINE_BYTES];
+} dump_new_writer;
+
+typedef struct {
+    evreplay replay;
+    rawfile_guard guard;
+    dump_new_writer writer;
+} dump_new_work;
+
+typedef struct {
+    const ev_application *application;
+    ports_kfs_t files;
+    core_str_t file_name;
+    evplan_tables tables;
+    unsigned char *memory;
+    size_t memory_bytes;
+    void *scratch;
+    uint32_t scratch_bytes;
+    uint32_t group_bytes;
+    uint32_t window_bytes;
+    dump_new_sink sink;
+    dump_new_work *work;
+} dump_new_config;
+
+typedef struct {
+    dump_new_rc result;
+    evreplay_report replay;
+    uint64_t lines;
+    uint16_t system;
+    const char *selector;
+} dump_new_report;
+
+typedef struct {
+    uint16_t system;
+    uint16_t number;
+    uint16_t position;
+    uint16_t reserved;
+    const evplan_instance *instance;
+    const ev_selector *declared;
+    char qualified[DUMP_NEW_QUALIFIED_BYTES];
+} dump_new_selector;
+
+typedef struct {
+    const char *name;
+    dump_new_class kind;
+} dump_new_row;
+
+typedef bool (*dump_new_visit_fn)(void *context, const dump_new_selector *selector);
+
+extern const dump_new_row dump_new_rows[];
+extern const size_t dump_new_row_count;
+
+void dump_new_writer_init(dump_new_writer *writer, const evreplay *replay, dump_new_sink sink);
+void dump_new_begin(dump_new_writer *writer, const char *name);
+void dump_new_unsigned(dump_new_writer *writer, const char *key, uint64_t value);
+void dump_new_signed(dump_new_writer *writer, const char *key, int64_t value);
+void dump_new_hex(dump_new_writer *writer, const char *key, const uint8_t *bytes, size_t count);
+void dump_new_text(dump_new_writer *writer, const char *key, const char *bytes, size_t capacity);
+void dump_new_string(dump_new_writer *writer, const char *key, core_str_t text);
+void dump_new_end(dump_new_writer *writer);
+void dump_new_fail(dump_new_writer *writer, dump_new_rc failure);
+dump_new_rc dump_new_status(const dump_new_writer *writer);
+
+const dump_new_row *dump_new_row_of(const char *selector);
+bool dump_new_walk(const evreplay *replay, const ev_application *application, dump_new_visit_fn visit, void *context);
+const void *dump_new_state_of(dump_new_writer *writer, const char *selector, uint32_t bytes);
+
+void dump_new_calendar(dump_new_writer *writer);
+void dump_new_people(dump_new_writer *writer);
+void dump_new_reservations(dump_new_writer *writer);
+void dump_new_sync(dump_new_writer *writer);
+void dump_new_starting_empty(dump_new_writer *writer, const ev_application *application);
+
+dump_new_rc dump_new_classify(const evreplay *replay, const ev_application *application, dump_new_report *report);
+dump_new_rc dump_new_print(dump_new_writer *writer, const ev_application *application, dump_new_report *report);
+dump_new_rc dump_new_run(const dump_new_config *config, dump_new_report *report);
+
+#endif
