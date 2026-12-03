@@ -41,11 +41,11 @@ static size_t sequence_length(const unsigned char *bytes, size_t left) {
 }
 
 static bool utf8(const unsigned char *bytes, size_t count) {
-    size_t at = 0;
-    while (at < count) {
-        size_t step = sequence_length(bytes + at, count - at);
+    size_t second = 0;
+    while (second < count) {
+        size_t step = sequence_length(bytes + second, count - second);
         if (step == 0) return false;
-        at += step;
+        second += step;
     }
     return true;
 }
@@ -72,8 +72,8 @@ static bool book_shape_holds(const fuzz_ask *ask) {
     return ask->lengths[0] > 0 && lang;
 }
 
-static bool shape_holds(const fuzz_ask *ask, int64_t at) {
-    if (at <= 0) return false;
+static bool shape_holds(const fuzz_ask *ask, int64_t second) {
+    if (second <= 0) return false;
     if (ask->kind == RESERVATIONS_UPDATE) return update_fields_hold(ask) && update_values_hold(ask);
     if (ask->kind == RESERVATIONS_CANCEL) return !zero(ask->resv, 16) && ask->lengths[4] > 0;
     if (ask->kind == RESERVATIONS_REINSTATE) return !zero(ask->resv, 16);
@@ -99,10 +99,10 @@ static const venue_calendar_entry *calendar_event(const venue_calendar_calendar 
     return NULL;
 }
 
-static uint8_t event_problem(const fuzz_ask *ask, const uint8_t *event, int64_t at, const venue_calendar_calendar *calendar) {
+static uint8_t event_problem(const fuzz_ask *ask, const uint8_t *event, int64_t second, const venue_calendar_calendar *calendar) {
     const venue_calendar_entry *entry = calendar_event(calendar, event);
     if (entry == NULL || entry->core.brand == 0) return RESERVATIONS_REJECT_NO_EVENT;
-    if (ask->kind == RESERVATIONS_BOOK && entry->core.end_utc <= at) return RESERVATIONS_REJECT_EVENT_ENDED;
+    if (ask->kind == RESERVATIONS_BOOK && entry->core.end_utc <= second) return RESERVATIONS_REJECT_EVENT_ENDED;
     return 0;
 }
 
@@ -173,13 +173,13 @@ static uint8_t taken_problem(const fuzz_ask *ask, const resv_book *book, const r
 fuzz_decision fuzz_decide(const fuzz_ask *ask, const resv_book *book, const venue_calendar_calendar *calendar) {
     fuzz_decision decision;
     resv_view_row row;
-    int64_t at = ask->time_us == INT64_MIN ? 0 : ask->time_us / MICROSECONDS;
+    int64_t second = ask->time_us == INT64_MIN ? 0 : ask->time_us / MICROSECONDS;
     memset(&decision, 0, sizeof decision);
     memset(&row, 0, sizeof row);
-    if (!shape_holds(ask, at)) decision.reason = RESERVATIONS_REJECT_BAD_FIELD;
+    if (!shape_holds(ask, second)) decision.reason = RESERVATIONS_REJECT_BAD_FIELD;
     if (decision.reason == 0) decision.reason = state_problem(ask, book, &row);
     if (decision.reason == 0) decision.reason = values_problem(ask);
-    if (decision.reason == 0) decision.reason = event_problem(ask, ask->kind == RESERVATIONS_BOOK ? ask->event : row.core.event, at, calendar);
+    if (decision.reason == 0) decision.reason = event_problem(ask, ask->kind == RESERVATIONS_BOOK ? ask->event : row.core.event, second, calendar);
     if (decision.reason == 0) decision.reason = taken_problem(ask, book, &row, &decision);
     if (decision.reason == 0) decision.reason = room_problem(ask, book, &decision);
     if (decision.reason == 0) decision.reason = text_problem(ask, book, &decision);
