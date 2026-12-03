@@ -592,3 +592,11 @@ tool systems is checked by the application's wiring test (T564), not the root.
   port.md D48, H2, risk 17, T650b and T676b updated by the lead. A member holding an accessor or emit function is
   both `glue-shape` and `raw-contract-call` (rule 1); a gap is reported once on `src`. No mutation check: behaviour is
   unchanged and the thunks are copies of unwrap 1's; the fuzz ran clean locally (200,000 runs, 346 s).
+
+## Notes from T561
+
+- T561 (a50327d): `lib/sim/hostsim`, 38 tests; six guard mutations each fail a directed test. It found that merged
+  `signin.fetch` writes its keys path plain where the HTTPS driver fills a template (AR1, fixed by T566b); the
+  key-fetch tests of section 8 and the J1 test move to T561b (AR2). `lib/sim` is outside the limits check; the
+  implementer ran `evlimits` on it in a scratch clone: no finding. The test fixture turns `check_states` off (the
+  crash-point test took 4.9 s under the sanitizers with it on).
