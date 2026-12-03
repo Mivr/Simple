@@ -21,7 +21,7 @@ HTTPS driver), 4.11 (`lib/fmt/cred`: fills, capture, the index), 3.8 (`outcall.r
 | `src/https_fill.c` | the lookup bound to the request's host, the three fills into `work`, the index of held values and forms |
 | `src/https_exchange.c` | the exchange, what its outcome and `exchanged` become, zeroing `work` and `answer` |
 | `src/https_answer.c`, `src/https_capture.c` | the echo check of what would be stored, inline bodies, blobs, capture |
-| `src/https_line.c` | operator lines on standard error and the volatile wipe |
+| `src/https_line.c` | operator lines on standard error and the wipe (`memset` called through a volatile pointer) |
 
 ## Memory
 
@@ -71,7 +71,13 @@ ends `LOST` at the queue's deadline.
    1. Transport faults: an outcome outside `ANSWERED` to `BAD_ANSWER` (the driver's own outcomes `NO_SECRET` to
    `AGAIN`, or no outcome at all) and an answer with a status above 599 become `BAD_ANSWER`; a body longer than the
    room becomes `TOO_LARGE`; both with `exchanged` 1. A failed exchange carries status 0 and no body.
-6. **Answer**, below. Then `answer` is zeroed over the room and the index is wiped (`cred_index_wipe`).
+
+   **The rule for a transport** (the production one is T551's): it reports `exchanged` 0 only when it knows that no
+   byte of the request left the host, which is a connect or a handshake that failed before any write. A transport
+   that cannot tell a failed connect from a failed write (a socket API that reports both alike) must report 1 for
+   every failure after the connect call began. The driver trusts a 0 only with `UNREACHABLE`, `TLS` or `TIMEOUT`, so
+   a transport that breaks the rule makes a sent request look unsent, and `outcall.queue` may repeat it.
+6. **Answer**, below. Then `answer` is zeroed over the room and the index is wiped whole, as `cred_index_wipe` does, with the driver's own wipe.
 
 ## Echo check and answers
 
@@ -122,3 +128,18 @@ captured values, Basic and percent forms, MACs stored, blob-bound bodies, plain 
 `https_init_test`, `https_wipe_test` (`no_secret_byte_outside_the_store_after_a_turn` with a stack probe and its
 control), and the fuzz target `https_fuzz`. The tests run a real host over `lib/sim/simfs` with the blob driver and the
 secrets holder, and a scripted transport; nothing opens a socket.
+
+`https_fuzz` (with `tests/fuzz_model.c` and `tests/fuzz_net.c`, target `https_fuzz_kit`) holds its own model and
+checks the driver against it after every operation. Each input binds the five fixture secrets to random sets of three
+hosts (a secret with no host is local) and then runs up to 16 operations: a generated request, raw bytes, a burst of
+up to 12 plain requests, a turn with a scripted or a plain exchange, a clock step, a step to one millisecond before, at
+or after the oldest request's start-by, and a host run. The simulated transport counts the request bytes that leave:
+a failed connect or handshake sends none, a write fails at offset 0, 1, the middle, the last byte or any other, a read
+fails after all of them, and an answer may come with a wrong `exchanged` or an outcome the driver must not trust. The
+model says, per request: `AGAIN`, or `BUSY` from the ninth queued; served in order; `NO_SECRET` without an exchange
+for a malformed request or a template naming a secret not bound to the host; `TIMEOUT` without an exchange when the
+monotonic clock has passed the start-by, to the millisecond; otherwise one exchange, its outcome, and `exchanged`
+equal to "a request byte left". Every answer must arrive once (answers dropped while the inlet holds are predicted
+from the inlet), and no answer may share a run (the rule of `lib/fmt/cred`, computed by the model) with a secret bound
+to its host: in the inline body, in each plain text, in each plain number, and in a body put in a blob. At the end the
+index, `work` and `answer` are zero and no secret that no answer carried is anywhere in the stored files.

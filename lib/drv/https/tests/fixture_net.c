@@ -18,6 +18,7 @@ typedef struct {
 } wire_copy;
 
 static wire_copy copied;
+static https_transport chosen;
 
 static core_str_t keep(char *into, size_t room, core_str_t text) {
     size_t len = text.len < room ? text.len : room;
@@ -54,7 +55,12 @@ static https_outcome scripted(void *context, const https_exchange *exchange, htt
     return script->outcome;
 }
 
+void fx_transport_set(https_transport transport) {
+    chosen = transport;
+}
+
 https_transport fx_transport(void) {
+    if (chosen.exchange != NULL) return chosen;
     return (https_transport){.context = &fx_next, .exchange = scripted};
 }
 

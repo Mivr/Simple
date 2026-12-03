@@ -107,7 +107,10 @@ extern simfs_t fx_blob_fs;
 extern fx_book fx_books[FX_SUBSYSTEMS];
 extern fx_script fx_next;
 extern fx_seen fx_wire;
+typedef void (*fx_answer_seen)(uint8_t subsystem, const unsigned char *payload, uint32_t len);
+
 extern https_kinds fx_kinds[HTTPS_SYSTEMS];
+extern fx_answer_seen fx_on_answer;
 extern uint16_t fx_kind_count;
 
 extern const ev_application fx_application;
@@ -117,6 +120,7 @@ bool fx_start(void);
 bool fx_start_with(const char *credentials);
 https_config fx_config(void);
 https_transport fx_transport(void);
+void fx_transport_set(https_transport transport);
 drv fx_port(void);
 bool fx_load(const char *credentials);
 bool fx_run(void);

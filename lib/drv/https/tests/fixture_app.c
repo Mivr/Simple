@@ -6,6 +6,7 @@
 #include "lib/drv/https/tests/fixture.h"
 
 fx_book fx_books[FX_SUBSYSTEMS];
+fx_answer_seen fx_on_answer;
 
 static const ev_entry *const book_entries[] = {&outcall_request_entry, &outcall_answered_entry, &io_blob_stored_entry};
 static const ev_catalog *const book_libraries[] = {&outcall_library, &io_library};
@@ -19,6 +20,7 @@ static void fold_answered(void *state, const ev_head *head, const unsigned char 
     book->answered++;
     book->last.len = head->len <= FX_PAYLOAD_BYTES ? head->len : FX_PAYLOAD_BYTES;
     memcpy(book->last.bytes, payload, book->last.len);
+    if (fx_on_answer != NULL) fx_on_answer((uint8_t)(book - fx_books), payload, head->len);
 }
 
 static void fold_stored(void *state, const ev_head *head, const unsigned char *payload) {

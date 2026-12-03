@@ -50,6 +50,16 @@ c_library(
     ],
 )
 
+c_library(
+    name = "https_fuzz_kit",
+    srcs = [
+        "tests/fuzz_model.c",
+        "tests/fuzz_net.c",
+    ],
+    headers = ["tests/fuzz.h"],
+    exported_deps = [":https_kit"],
+)
+
 _DEPS = [
     ":https",
     ":https_kit",
@@ -75,4 +85,4 @@ c_test(name = "https_init_test", srcs = ["tests/https_init_test.c"], deps = _DEP
 
 c_test(name = "https_wipe_test", srcs = ["tests/https_wipe_test.c"], deps = _DEPS)
 
-c_fuzz(name = "https_fuzz", srcs = ["tests/https_fuzz.c"], deps = _DEPS)
+c_fuzz(name = "https_fuzz", srcs = ["tests/https_fuzz.c"], deps = _DEPS + [":https_fuzz_kit"])

@@ -2,15 +2,17 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
+#include <string.h>
 #include <unistd.h>
 
 #include "lib/drv/https/src/https_internal.h"
 
 static const char *const OUTPUT_NAMES[HTTPS_OUTPUTS] = {"path", "authorization", "body"};
 
+static void *(*const volatile wipe_with)(void *, int, size_t) = memset;
+
 void https_wipe(void *bytes, size_t len) {
-    volatile unsigned char *cursor = bytes;
-    for (size_t index = 0; index < len; index++) cursor[index] = 0;
+    if (bytes != NULL && len > 0) (void)wipe_with(bytes, 0, len);
 }
 
 static const char *cred_code_name(cred_rc code) {
