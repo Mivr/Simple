@@ -38,6 +38,7 @@ typedef struct {
 } vb_reply;
 
 bool vb_open(void);
+bool vb_reset(void);
 const evtest *vb_get(void);
 bool vb_standard(void);
 bool vb_brand(uint8_t brand, const char *name, const char *url_base);

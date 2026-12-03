@@ -28,19 +28,30 @@ static void t_every_answer_gets_one_reply_for_its_conn(ctest_t *test) {
     }
 }
 
-static void t_a_new_call_time_changes_upcoming_events_and_list_series(ctest_t *test) {
+static bool two_events_staged(void) {
+    return vb_standard() && vb_series(1, "Monthly Example") && vb_published(1, DEC_04_2200, DEC_05_0600, "Example Night") &&
+           vb_link(1, 1) && vb_published(2, DEC_04_2200 + 3600, DEC_05_0600 + 3600, "Second Example") &&
+           vb_publish() == EVTEST_OK;
+}
+
+static bool series_line_is(const char *upcoming) {
     calendar_answered series = vb_list_series();
+    char want[128] = "1 series.\nMonthly Example | upcoming: ";
+    strcat(want, upcoming);
+    strcat(want, " | id: 5e000000-0000-0000-0000-000000000001\n");
+    return vb_shows(&series) && vb_text_is(want);
+}
+
+static void t_a_new_call_time_changes_upcoming_events_and_list_series(ctest_t *test) {
     calendar_answered upcoming = vb_upcoming(20, 0);
-    CHECK(test, vb_standard() && vb_series(1, "Monthly Example") && vb_published(1, DEC_04_2200, DEC_05_0600, "Example Night"));
-    CHECK(test, vb_link(1, 1) && vb_published(2, DEC_04_2200 + 3600, DEC_05_0600 + 3600, "Second Example"));
-    CHECK(test, vb_publish() == EVTEST_OK);
+    CHECK(test, two_events_staged());
     vb_set_now(NOON_DEC_4);
-    CHECK(test, vb_shows(&series) && vb_text_is("1 series.\nMonthly Example | upcoming: 1 | id: 5e000000-0000-0000-0000-000000000001\n"));
+    CHECK(test, series_line_is("1"));
     CHECK(test, vb_shows(&upcoming) && vb_has("\"count\":2,"));
     vb_set_now(DEC_05_0600 + 1);
-    CHECK(test, vb_shows(&series) && vb_text_is("1 series.\nMonthly Example | upcoming: 0 | id: 5e000000-0000-0000-0000-000000000001\n"));
-    CHECK(test, vb_shows(&upcoming) && vb_has("\"count\":1,") && vb_has("\"now_utc\":\"2026-12-05T04:00:01Z\""));
-    CHECK(test, !vb_is_error());
+    CHECK(test, series_line_is("0"));
+    CHECK(test, vb_shows(&upcoming) && vb_has("\"count\":1,"));
+    CHECK(test, vb_has("\"now_utc\":\"2026-12-05T04:00:01Z\"") && !vb_is_error());
 }
 
 static void t_a_read_is_not_an_error_and_an_argument_text_is(ctest_t *test) {

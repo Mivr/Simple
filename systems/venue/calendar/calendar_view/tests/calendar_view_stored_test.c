@@ -18,23 +18,33 @@ static void t_an_event_of_extreme_times_is_listed_without_overflow(ctest_t *test
                            "e1000000-0000-0000-0000-000000000001\n"));
 }
 
-static void t_every_pair_of_extreme_times_is_shown_by_every_read(ctest_t *test) {
+static bool extreme_pairs_staged(void) {
     static const int64_t extremes[] = {INT64_MIN, INT64_MIN + 1, -1, 0, 1, INT64_MAX - 1, INT64_MAX};
+    const size_t count = sizeof extremes / sizeof extremes[0];
+    unsigned number = 0;
+    if (!vb_standard() || !vb_series(1, "S")) return false;
+    for (size_t first = 0; first < count; first++) {
+        for (size_t second = 0; second < count; second++) {
+            number++;
+            if (!vb_published(number, extremes[first], extremes[second], "E") || !vb_link(number, 1)) return false;
+        }
+    }
+    return vb_publish() == EVTEST_OK;
+}
+
+static bool every_read_shows(void) {
     calendar_answered upcoming = vb_upcoming(50, 0);
     calendar_answered range = vb_find("1970-01-01", "1970-03-03");
     calendar_answered series = vb_list_series();
-    unsigned number = 0;
-    CHECK(test, vb_standard() && vb_series(1, "S"));
-    for (size_t first = 0; first < sizeof extremes / sizeof extremes[0]; first++) {
-        for (size_t second = 0; second < sizeof extremes / sizeof extremes[0]; second++) {
-            CHECK(test, vb_published(++number, extremes[first], extremes[second], "E") && vb_link(number, 1));
-        }
-    }
-    CHECK(test, vb_publish() == EVTEST_OK);
+    return find_shows(&upcoming) && find_shows(&range) && find_shows(&series);
+}
+
+static void t_every_pair_of_extreme_times_is_shown_by_every_read(ctest_t *test) {
+    CHECK(test, extreme_pairs_staged());
     vb_set_time_us(INT64_MAX);
-    CHECK(test, find_shows(&upcoming) && find_shows(&range) && find_shows(&series));
+    CHECK(test, every_read_shows());
     vb_set_time_us(INT64_MIN);
-    CHECK(test, find_shows(&upcoming) && find_shows(&range) && find_shows(&series));
+    CHECK(test, every_read_shows());
 }
 
 static void t_an_offset_of_the_highest_value_shows_only_the_count(ctest_t *test) {
@@ -89,12 +99,18 @@ static void t_statuses_and_kinds_past_their_range_have_their_default_words(ctest
     CHECK(test, vb_publish() == EVTEST_OK && find_shows(&find) && vb_has("| status: unknown |"));
 }
 
+static bool two_events_one_in_a_series(void) {
+    return vb_standard() && vb_series(1, "S") && vb_published(1, 1796414400, 1796443200, "In") &&
+           vb_published(2, 1796414400, 1796443200, "Out") && vb_link(1, 1) && vb_publish() == EVTEST_OK;
+}
+
 static void t_a_zero_series_id_given_matches_the_events_without_a_series(ctest_t *test) {
     calendar_answered answered = vb_date("2026-12-04");
-    CHECK(test, vb_standard() && vb_series(1, "S") && vb_published(1, 1796414400, 1796443200, "In"));
-    CHECK(test, vb_published(2, 1796414400, 1796443200, "Out") && vb_link(1, 1) && vb_publish() == EVTEST_OK);
+    CHECK(test, two_events_one_in_a_series());
     answered.series_given = 1;
-    CHECK(test, find_shows(&answered) && vb_has("1 event on the night") && vb_has("Out |") && !vb_has("In |"));
+    CHECK(test, find_shows(&answered));
+    CHECK(test, vb_has("1 event on the night"));
+    CHECK(test, vb_has("Out |") && !vb_has("In |"));
 }
 
 static void t_an_event_without_a_core_is_never_found(ctest_t *test) {

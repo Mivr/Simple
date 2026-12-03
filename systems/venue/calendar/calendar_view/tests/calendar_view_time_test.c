@@ -72,14 +72,22 @@ static void t_times_after_year_9999_show_as_the_last_second(ctest_t *test) {
     CHECK(test, shows_times(INT64_MIN, 0, "1970-01-01T00:00:00Z", "1970-01-01T00:00:00Z"));
 }
 
+static bool two_upcoming_staged(void) {
+    return vb_open() && vb_brand(1, "Party Hall", "") && vb_published(1, 100, 900, "Early") &&
+           vb_published(2, 1000, 2000, "Late") && vb_publish() == EVTEST_OK;
+}
+
 static void t_the_call_is_admitted_at_the_time_of_its_step(ctest_t *test) {
     calendar_answered answered = vb_upcoming(20, 0);
-    CHECK(test, vb_open() && vb_brand(1, "Party Hall", "") && vb_published(1, 100, 900, "Early"));
-    CHECK(test, vb_published(2, 1000, 2000, "Late") && vb_publish() == EVTEST_OK);
+    CHECK(test, two_upcoming_staged());
     vb_set_now(900);
-    CHECK(test, vb_shows(&answered) && vb_has("\"count\":2,") && vb_has("\"now_utc\":\"1970-01-01T00:15:00Z\""));
+    CHECK(test, vb_shows(&answered));
+    CHECK(test, vb_has("\"count\":2,"));
+    CHECK(test, vb_has("\"now_utc\":\"1970-01-01T00:15:00Z\""));
     vb_set_now(901);
-    CHECK(test, vb_shows(&answered) && vb_has("\"count\":1,") && !vb_has("Early"));
+    CHECK(test, vb_shows(&answered));
+    CHECK(test, vb_has("\"count\":1,"));
+    CHECK(test, !vb_has("Early"));
 }
 
 static void t_an_unknown_admission_time_counts_from_the_epoch(ctest_t *test) {

@@ -30,7 +30,7 @@ typedef struct {
 unsigned char *calendar_view_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes);
 const venue_calendar_calendar *calendar_view_read_calendar(const ev_view *view);
 
-void calendar_view_on_answered(const ev_view *view, const ev_head *head, const calendar_answered *event, ev_out *out);
+void calendar_view_on_calendar_answered(const ev_view *view, const ev_head *head, const calendar_answered *event, ev_out *out);
 calendar_view_plan calendar_view_plan_for(const calendar_view_subject *subject, uint32_t tail_bytes);
 
 void calendar_view_fill_bad_arguments(rows *builder, const void *subject);

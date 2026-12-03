@@ -44,6 +44,19 @@ bool vb_open(void) {
     return evtest_kit_open(&kit, &config, &extra, NULL) == EVTEST_OK;
 }
 
+bool vb_reset(void) {
+    static bool opened;
+    if (!opened || evtest_kit_spoiled(&kit)) {
+        opened = vb_open();
+        return opened;
+    }
+    memset(&staged, 0, sizeof staged);
+    now_us = 0;
+    kit.journal_used = 0;
+    kit.bench.next_seq = 1;
+    return true;
+}
+
 const evtest *vb_get(void) {
     return &kit.bench;
 }

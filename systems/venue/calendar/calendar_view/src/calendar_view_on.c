@@ -73,7 +73,7 @@ static calendar_view_subject calendar_view_subject_of(const ev_view *view, const
     return subject;
 }
 
-void calendar_view_on_answered(const ev_view *view, const ev_head *head, const calendar_answered *event, ev_out *out) {
+void calendar_view_on_calendar_answered(const ev_view *view, const ev_head *head, const calendar_answered *event, ev_out *out) {
     bool invalid = false;
     calendar_view_subject subject = calendar_view_subject_of(view, head, event, out);
     calendar_view_plan plan = calendar_view_plan_for(&subject, (uint32_t)subject.text.len);

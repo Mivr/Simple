@@ -7,7 +7,7 @@ static void calendar_view_thunk_calendar_answered(const ev_view *view, const ev_
                                                   ev_out *out) {
     calendar_answered event;
     memcpy(&event, payload, sizeof event);
-    calendar_view_on_answered(view, head, &event, out);
+    calendar_view_on_calendar_answered(view, head, &event, out);
 }
 
 static const ev_emit calendar_view_calendar_answered_emits[] = {

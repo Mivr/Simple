@@ -12,11 +12,11 @@ core_str_t calendar_view_padded(const char *bytes, size_t capacity) {
 
 bool calendar_view_valid_utf8(core_str_t text) {
     const unsigned char *bytes = (const unsigned char *)text.ptr;
-    size_t at = 0;
-    while (at < text.len) {
-        size_t length = json_utf8_seq_len(bytes + at, text.len - at);
+    size_t position = 0;
+    while (position < text.len) {
+        size_t length = json_utf8_seq_len(bytes + position, text.len - position);
         if (length == 0) return false;
-        at += length;
+        position += length;
     }
     return true;
 }

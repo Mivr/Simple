@@ -7,17 +7,23 @@
 
 enum { DEC_04_2200 = 1796414400, DEC_05_0600 = 1796443200, DAY = 86400 };
 
-static bool three_series(void) {
+static bool series_staged(void) {
+    return vb_standard() && vb_series(3, "Workshop Example") && vb_series(1, "Monthly Example") &&
+           vb_series(2, "Monthly Example");
+}
+
+static bool events_staged(void) {
     venue_calendar_entry *draft;
-    if (!vb_standard() || !vb_series(3, "Workshop Example") || !vb_series(1, "Monthly Example")) return false;
-    if (!vb_series(2, "Monthly Example")) return false;
     if (!vb_published(1, DEC_04_2200, DEC_05_0600, "First") || !vb_link(1, 1)) return false;
     if (!vb_published(2, DEC_04_2200 + DAY, DEC_05_0600 + DAY, "Second") || !vb_link(2, 1)) return false;
     draft = vb_event(4, DEC_04_2200 + 2 * DAY, DEC_05_0600 + 2 * DAY, "Draft");
     if (draft == NULL) return false;
     draft->core.status = 0;
-    if (!vb_link(4, 1) || !vb_published(5, DEC_04_2200, DEC_05_0600, "Third") || !vb_link(5, 3)) return false;
-    return vb_publish() == EVTEST_OK;
+    return vb_link(4, 1) && vb_published(5, DEC_04_2200, DEC_05_0600, "Third") && vb_link(5, 3);
+}
+
+static bool three_series(void) {
+    return series_staged() && events_staged() && vb_publish() == EVTEST_OK;
 }
 
 static bool shows_text(const char *text) {

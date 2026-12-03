@@ -99,3 +99,21 @@ c_test(
     srcs = ["tests/calendar_view_reply_test.c"],
     deps = [":bench", "//lib/rt/evtest:evtest"],
 )
+
+c_library(
+    name = "model",
+    srcs = ["tests/calendar_view_model.c", "tests/calendar_view_model_find.c", "tests/calendar_view_model_json.c"],
+    headers = ["tests/calendar_view_model.h"],
+    deps = ["//lib/fmt/eutime:eutime"],
+    exported_deps = [
+        ":calendar_view",
+        "//systems/venue/calendar/catalog:catalog",
+        "//systems/venue/shared/venue_calendar:venue_calendar",
+    ],
+)
+
+c_fuzz(
+    name = "calendar_view_fuzz",
+    srcs = ["tests/calendar_view_fuzz.c"],
+    deps = [":bench", ":model", "//lib/rt/evtest:evtest"],
+)

@@ -22,25 +22,25 @@ static void calendar_view_put_escape(rows *builder, unsigned char byte) {
     }
 }
 
-static void calendar_view_put_run(rows *builder, core_str_t text, size_t from, size_t to) {
-    if (to > from) rows_text(builder, CALENDAR_VIEW_KEY_JSON, (core_str_t){text.ptr + from, to - from});
+static void calendar_view_put_run(rows *builder, core_str_t text, size_t first, size_t end) {
+    if (end > first) rows_text(builder, CALENDAR_VIEW_KEY_JSON, (core_str_t){text.ptr + first, end - first});
 }
 
 static void calendar_view_put_escaped(rows *builder, core_str_t text) {
     size_t run = 0;
-    for (size_t at = 0; at < text.len; at++) {
-        unsigned char byte = (unsigned char)text.ptr[at];
+    for (size_t index = 0; index < text.len; index++) {
+        unsigned char byte = (unsigned char)text.ptr[index];
         if (byte >= 0x20u && byte != '"' && byte != '\\') continue;
-        calendar_view_put_run(builder, text, run, at);
+        calendar_view_put_run(builder, text, run, index);
         calendar_view_put_escape(builder, byte);
-        run = at + 1u;
+        run = index + 1u;
     }
     calendar_view_put_run(builder, text, run, text.len);
 }
 
 void calendar_view_put_json_string(rows *builder, const calendar_view_subject *subject, core_str_t text) {
     if (*subject->invalid) return;
-    if (!calendar_view_valid_utf8(text)) {
+    if (!calendar_view_valid_utf8(text) && rows_shown(builder) < ROWS_TEXT_MAX) {
         *subject->invalid = true;
         return;
     }

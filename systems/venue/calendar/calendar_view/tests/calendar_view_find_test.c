@@ -174,22 +174,29 @@ static void t_a_series_without_a_name_or_not_in_the_table_shows_its_id(ctest_t *
                           "| id: e1000000-0000-0000-0000-000000000004\n"));
 }
 
+static bool statuses_staged(void) {
+    if (!vb_standard()) return false;
+    for (unsigned index = 0; index < 6; index++) {
+        venue_calendar_entry *entry = vb_event(index + 1, DEC_04_2200 + (int64_t)(index + 1) * 60, DEC_05_0600, "S");
+        if (entry == NULL) return false;
+        entry->core.status = (uint8_t)(index == 5 ? 9 : index);
+    }
+    return vb_publish() == EVTEST_OK;
+}
+
+static bool status_word_shown(const char *word) {
+    char want[64] = "| status: ";
+    strcat(want, word);
+    strcat(want, " |");
+    return vb_has(want);
+}
+
 static void t_every_status_has_its_word(ctest_t *test) {
     static const char *const words[] = {"draft", "published", "completed", "cancelled", "hidden", "unknown"};
     calendar_answered answered = vb_date("2026-12-04");
-    CHECK(test, vb_standard());
-    for (unsigned index = 0; index < 6; index++) {
-        venue_calendar_entry *entry = vb_event(index + 1, DEC_04_2200 + (int64_t)(index + 1) * 60, DEC_05_0600, "S");
-        CHECK(test, entry != NULL);
-        entry->core.status = (uint8_t)(index == 5 ? 9 : index);
-    }
-    CHECK(test, vb_publish() == EVTEST_OK && vb_shows(&answered) && !vb_is_error());
-    for (unsigned index = 0; index < 6; index++) {
-        char want[64] = "| status: ";
-        strcat(want, words[index]);
-        strcat(want, " |");
-        CHECK(test, vb_has(want));
-    }
+    CHECK(test, statuses_staged());
+    CHECK(test, vb_shows(&answered) && !vb_is_error());
+    for (unsigned index = 0; index < 6; index++) CHECK(test, status_word_shown(words[index]));
     CHECK(test, strncmp(vb_text(), "6 events on the night of 2026-12-04", 35) == 0);
 }
 
@@ -220,16 +227,25 @@ static void t_invalid_utf8_in_a_shown_name_or_series_is_an_error(ctest_t *test) 
     CHECK(test, shows_invalid(&fourth));
 }
 
+static bool comes_before(const char *first, const char *second) {
+    const char *first_at = strstr(vb_text(), first);
+    const char *second_at = strstr(vb_text(), second);
+    return first_at != NULL && second_at != NULL && first_at < second_at;
+}
+
+static bool ordered_events_staged(void) {
+    if (!two_events() || !vb_published(5, DEC_04_2200, DEC_05_0600, "Tie Example")) return false;
+    return vb_published(3, DEC_04_2200 - HOUR, DEC_04_2200, "Early Example") && vb_publish() == EVTEST_OK;
+}
+
 static void t_lines_follow_the_selector_order(ctest_t *test) {
     calendar_answered answered = vb_find("2026-12-04", "2026-12-05");
-    CHECK(test, two_events());
-    CHECK(test, vb_published(5, DEC_04_2200, DEC_05_0600, "Tie Example"));
-    CHECK(test, vb_published(3, DEC_04_2200 - HOUR, DEC_04_2200, "Early Example") && vb_publish() == EVTEST_OK);
+    CHECK(test, ordered_events_staged());
     CHECK(test, vb_shows(&answered) && !vb_is_error());
-    CHECK(test, strstr(vb_text(), "4 events on the nights") == vb_text());
-    CHECK(test, strstr(vb_text(), "21:00-22:00 Early Example") < strstr(vb_text(), "22:00-06:00 Example Night"));
-    CHECK(test, strstr(vb_text(), "Example Night") < strstr(vb_text(), "Tie Example"));
-    CHECK(test, strstr(vb_text(), "Tie Example") < strstr(vb_text(), "Second Example"));
+    CHECK(test, strncmp(vb_text(), "4 events on the nights", 22) == 0);
+    CHECK(test, comes_before("21:00-22:00 Early Example", "22:00-06:00 Example Night"));
+    CHECK(test, comes_before("Example Night", "Tie Example"));
+    CHECK(test, comes_before("Tie Example", "Second Example"));
 }
 
 CTEST_SUITE("calendar_view_find",
