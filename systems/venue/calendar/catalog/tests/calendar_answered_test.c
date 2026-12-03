@@ -24,7 +24,7 @@ static calendar_answered highest(void) {
     calendar_answered record = {.call = call_low(), .offset = INT64_MAX, .first_night = CALENDAR_NIGHT_MAX,
                                 .last_night = CALENDAR_NIGHT_MAX, .limit = CALENDAR_LIMIT_MAX,
                                 .brand = CALENDAR_BRANDS_MAX, .series_given = 1,
-                                .outcome = CALENDAR_OUTCOME_BROKEN};
+                                .outcome = CALENDAR_OUTCOME_FOUND_RANGE};
     record.call.ticket.tool = CALL_TOOL_MAX;
     record.call.ticket.caller = CALL_CALLER_LOGGED;
     record.call.address.system = CALL_SYSTEM_MAX;
@@ -95,7 +95,7 @@ static void t_answered_one_past_each_range_is_out_of_range(ctest_t *test) {
     calendar_answered record = lowest();
     record.outcome = 0;
     CHECK_EQ_I64(test, judge(&record, sizeof record), EVCAT_OUT_OF_RANGE);
-    record.outcome = CALENDAR_OUTCOME_BROKEN + 1;
+    record.outcome = CALENDAR_OUTCOME_FOUND_RANGE + 1;
     CHECK_EQ_I64(test, judge(&record, sizeof record), EVCAT_OUT_OF_RANGE);
     record = lowest();
     record.limit = CALENDAR_LIMIT_MAX + 1;
@@ -165,6 +165,7 @@ static void t_answered_outcomes_hold_their_values(ctest_t *test) {
     CHECK_EQ_U64(test, CALENDAR_OUTCOME_SERIES, 3);
     CHECK_EQ_U64(test, CALENDAR_OUTCOME_BAD_ARGUMENTS, 4);
     CHECK_EQ_U64(test, CALENDAR_OUTCOME_BROKEN, 5);
+    CHECK_EQ_U64(test, CALENDAR_OUTCOME_FOUND_RANGE, 6);
     CHECK_EQ_U64(test, CALENDAR_NIGHT_MAX, 84005);
 }
 

@@ -47,7 +47,7 @@ static const range_row ranges[RANGE_ROWS] = {
     {19, 12, 2, false, 0, 159}, {19, 14, 1, false, 1, 3}, {19, 24, 2, false, 1, 16}, {19, 26, 2, false, 1, 5},
     {19, 28, 4, false, 0, 65472}, {19, 32, 8, true, 0, INT64_MAX}, {19, 40, 4, true, 0, 84005},
     {19, 44, 4, true, 0, 84005}, {19, 64, 2, false, 0, 4096}, {19, 66, 1, false, 0, 50}, {19, 67, 1, false, 0, 8},
-    {19, 68, 1, false, 0, 1},  {19, 69, 1, false, 1, 5}};
+    {19, 68, 1, false, 0, 1},  {19, 69, 1, false, 1, 6}};
 
 static unsigned char buffer[PAYLOAD_CAP];
 
