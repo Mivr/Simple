@@ -41,3 +41,21 @@ c_test(
     srcs = ["tests/changes_change_test.c"],
     deps = [":bench"],
 )
+
+c_test(
+    name = "changes_name_test",
+    srcs = ["tests/changes_name_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "changes_listing_test",
+    srcs = ["tests/changes_listing_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "changes_category_test",
+    srcs = ["tests/changes_category_test.c"],
+    deps = [":bench"],
+)

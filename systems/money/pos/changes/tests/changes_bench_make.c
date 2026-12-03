@@ -1,6 +1,9 @@
 #include <string.h>
 
 #include "systems/money/pos/changes/tests/changes_bench.h"
+#include "systems/money/pos/changes/tests/changes_direct.h"
+
+static direct_sink raw_sink;
 
 static unsigned send_facts(uint16_t kind, const void *payload, uint32_t bytes) {
     if (bench_step(kind, payload, bytes) != EVTEST_OK) return UINT32_MAX;
@@ -106,12 +109,19 @@ unsigned bench_complete(uint32_t last_group, uint32_t count) {
     return send_facts(POS_CATEGORIES_COMPLETE, &done, sizeof done);
 }
 
+unsigned bench_list_count(void) {
+    unsigned count = bench_list_row(BENCH_COCKTAILS, 0, BENCH_ORDER_COCKTAILS, "Коктейли");
+    count += bench_list_row(BENCH_HOT, BENCH_COCKTAILS, BENCH_ORDER_HOT, "Hot drinks");
+    count += bench_list_row(BENCH_SOFT, BENCH_HOT, BENCH_ORDER_SOFT, "Безалкохолни");
+    return count + bench_complete(BENCH_SOFT, 3);
+}
+
+bool bench_list_menu(void) {
+    return bench_list_count() < UINT32_MAX / 2u;
+}
+
 bool bench_open_listed(void) {
-    bool opened = bench_open_menu();
-    opened = opened && bench_list_row(BENCH_COCKTAILS, 0, BENCH_ORDER_COCKTAILS, "Коктейли") != UINT32_MAX;
-    opened = opened && bench_list_row(BENCH_HOT, BENCH_COCKTAILS, BENCH_ORDER_HOT, "Hot drinks") != UINT32_MAX;
-    opened = opened && bench_list_row(BENCH_SOFT, BENCH_HOT, BENCH_ORDER_SOFT, "Безалкохолни") != UINT32_MAX;
-    return opened && bench_complete(BENCH_SOFT, 3) != UINT32_MAX;
+    return bench_open_menu() && bench_list_menu();
 }
 
 unsigned bench_category_add(const char *name) {
@@ -142,4 +152,18 @@ unsigned bench_category_refused(uint32_t change, uint32_t rev, const char *reaso
     pos_failure refused = {.change = change, .rev = rev};
     bench_copy(refused.reason, sizeof refused.reason, reason);
     return send_facts(POS_CATEGORY_REFUSED, &refused, sizeof refused);
+}
+
+unsigned bench_raw(uint16_t kind, const void *payload, uint32_t bytes) {
+    direct_call call = {.kind = kind, .payload = payload, .payload_bytes = bytes, .menu = bench_menu()};
+    direct_run(&call, &raw_sink);
+    return raw_sink.commits;
+}
+
+pos_rejected bench_raw_rejected(uint32_t index) {
+    return direct_rejected(&raw_sink, index);
+}
+
+uint16_t bench_raw_kind(uint32_t index) {
+    return direct_kind(&raw_sink, index);
 }
