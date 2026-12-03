@@ -1,0 +1,48 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "ask_shifts",
+    srcs = glob(["src/*.c"]),
+    headers = ["ask_shifts.h"] + glob(["src/*.h"]),
+    deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/eutime:eutime",
+        "//lib/rt/evcontract:evcontract",
+        "//lib/view/args:args",
+        "//lib/view/argday:argday",
+        "//lib/view/argtext:argtext",
+    ],
+    exported_deps = [
+        "//lib/mod/call/catalog:catalog",
+        "//lib/rt/evdecl:evdecl",
+        "//lib/view/declare:declare",
+        "//systems/venue/shared/venue_calendar:venue_calendar",
+        "//systems/venue/shared/venue_people:venue_people",
+        "//systems/venue/staff/catalog:catalog",
+        "//systems/venue/staff/shifts:shifts",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "bench",
+    srcs = ["tests/ask_shifts_bench.c", "tests/ask_shifts_seed.c"],
+    headers = ["tests/ask_shifts_bench.h"],
+    exported_deps = [
+        ":ask_shifts",
+        "//lib/base/core:core",
+        "//lib/fmt/eutime:eutime",
+        "//lib/mod/call/catalog:catalog",
+        "//lib/rt/evtest:evtest",
+        "//systems/venue/shared/venue_calendar:venue_calendar",
+        "//systems/venue/shared/venue_people:venue_people",
+        "//systems/venue/staff/catalog:catalog",
+        "//systems/venue/staff/shifts:shifts",
+    ],
+)
+
+c_test(
+    name = "ask_shifts_args_test",
+    srcs = ["tests/ask_shifts_args_test.c"],
+    deps = [":bench"],
+)
