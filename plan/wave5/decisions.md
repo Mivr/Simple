@@ -337,3 +337,27 @@ Merged as built on the one-selector design; the fold never reads the view. To de
   when `own` and the plan's system number disagree the module uses `own` only.
 - A fully checked step costs about 2.5 ms because the state check digests the whole 552,120-byte state: that is
   the cost of `check_states` on a large state, in tests only; say so where the budgets are.
+
+## Resumed after a stop (2026-12-03)
+
+The lead session and its four agents stopped at 02:25 on 2026-12-03 on the account's usage limit. Nothing merged
+was lost; the running tasks were recovered from their worktrees and restarted (T560b, T555, T552), T516c was
+reviewed and merged by the lead, and T525c started after it.
+
+## Notes from T516c (wiring checks for refusal handlers and own forwarded records)
+
+Merged as the row gives it: findings 13, 21 and 24 loosened exactly as stated; 15 tests added, none removed; the
+demo's plan sizes and bounds unchanged (both refusal bounds still 96). The question the brief asked, whether a
+refusal of a refusal's step can cascade without bound: not within a step, since kind 0 is never emitted (finding
+13), so it has no edge into it in the plan and cannot be on a cascade cycle; across steps, a module that answers a
+refusal by forwarding again could ping-pong between systems, exactly as any two modules forwarding to each other
+could; rule T3 (a conversation always completes) and T4 (a reply is answered once) are what forbid it, and the
+desk answers outcome 6 and forwards nothing.
+
+## A test near its time budget fails the whole-tree run under load
+
+`lib/mod/call`'s `every_number_system_and_base_unwraps_only_its_own_address` took 4.6 s under the sanitizers on a
+lightly loaded machine and timed out at 10 s in the whole-tree run after T516c (the failing result is cached, so
+a re-run does not help). Split into four tests of four unwrap numbers each, every one of the 84,480 checks kept
+(03e641f). Briefs keep asking for every test target under 5 s in the sanitizer build; a test case near that
+budget is a defect of the test, not a flake.
