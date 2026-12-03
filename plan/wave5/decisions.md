@@ -436,3 +436,10 @@ OK. Seven guard mutations each fail directed tests and the fuzz. The assertion `
 lives in a test, since a driver may not depend on `lib/rt/evstep` (accepted). A part past index 0 for a stream
 that is not open stays silent; a failed put pushes nothing and its caller answers its own record; `idle_ms` gives
 the time until the oldest open stream is due.
+
+## Notes from T552 (HTTP routing)
+
+Merged as built (ruling AK1). Compared with today's bytes over 8,904 cases per mode: 48 differ, exactly the two
+stated caps (413 past 61,440 body bytes, 431 past 3,328 header bytes), the only things a stranger learns that
+today's server does not tell. Fuzz 200,000 runs in 66 s locally after the slow kit path was taken by one input in
+sixteen (chosen by a hash of the input); the build farm never finished a fuzz run.

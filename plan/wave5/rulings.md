@@ -856,3 +856,11 @@ test never sees one without the others. No route is bound before it exists.
 **AJ4.** D50's naming rule also covers names that meet across a module and a catalog entry word (`resv` and
 `resv_change`, `d1.parse_next` beside `d1_parse`): the port designer adds them at the next pass; T600f's check
 finds them.
+
+## AK. Found by the implementer of T552 (HTTP routing)
+
+**AK1. A refusal reason the module does not know, with a known time, answers a bare 500.** The edge writes only
+reasons in the catalog's range, so the case is reachable only by a forged stored record (T1); failing closed with
+an internal error tells a stranger nothing. Also accepted as built: an endpoint refusal whose row now matches
+answers 404; a framing status the writer refuses answers 500; an unreadable table answers 404; the order of D21
+equals today's.
