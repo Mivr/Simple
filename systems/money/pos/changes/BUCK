@@ -84,3 +84,15 @@ c_test(
     srcs = ["tests/changes_capacity_test.c"],
     deps = [":bench"],
 )
+
+c_test(
+    name = "changes_answer_test",
+    srcs = ["tests/changes_answer_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "changes_open_test",
+    srcs = ["tests/changes_open_test.c"],
+    deps = [":bench"],
+)
