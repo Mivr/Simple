@@ -64,7 +64,8 @@ static void t_a_torn_end_is_cut_saved_and_said(ctest_t *test) {
     CHECK_EQ_U64(test, fx_memory.report.saved_at, 0);
     CHECK(test, fx_data_has("events.raw.cut"));
     CHECK(test, fx_said_error("demo: cut 11 bytes from the end of events.raw at offset "));
-    CHECK(test, snprintf(expected, sizeof expected, "demo: cut 11 bytes from the end of events.raw at offset %llu; saved in events.raw.cut at 0", (unsigned long long)whole) > 0);
+    CHECK(test, snprintf(expected, sizeof expected, "demo: cut 11 bytes from the end of events.raw at offset %llu; %s",
+                         (unsigned long long)whole, "saved in events.raw.cut at 0") > 0);
     CHECK_EQ_STR(test, fx_line_at(0)->text, expected);
     CHECK(test, fx_said("torn bytes cut 11"));
 }

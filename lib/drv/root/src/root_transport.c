@@ -50,10 +50,10 @@ static void configure(root_httpsx *transport, httpsx_config_t *config) {
     config->user_agent = (core_str_t){USER_AGENT, sizeof USER_AGENT - 1u};
     config->heap = transport->heap;
     config->heap_size = sizeof transport->heap;
-    config->out = transport->out;
-    config->out_cap = sizeof transport->out;
-    config->in = transport->in;
-    config->in_cap = sizeof transport->in;
+    config->out = transport->outgoing;
+    config->out_cap = sizeof transport->outgoing;
+    config->in = transport->incoming;
+    config->in_cap = sizeof transport->incoming;
 }
 
 bool root_httpsx_init(root_httpsx *transport, const pnet_sys_t *net, ports_clock_t clock, ports_wall_t wall) {

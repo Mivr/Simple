@@ -7,11 +7,14 @@
 
 static const char APPEND_FAILED[] = "appending to the event log failed; stopping so that a restart replays the log";
 
+static bool application_sound(const ev_application *application, uint16_t front) {
+    return application != NULL && application->systems != NULL && front < application->system_count &&
+           application->systems[front] != NULL;
+}
+
 static bool config_sound(const root_config *config) {
-    const ev_application *application;
     if (config == NULL || config->program == NULL || config->program[0] == '\0' || config->host == NULL) return false;
-    application = config->host->application;
-    if (application == NULL || application->systems == NULL || config->front >= application->system_count) return false;
+    if (!application_sound(config->host->application, config->front)) return false;
     if (config->binding_count > 0 && config->bindings == NULL) return false;
     return config->keys_selector != NULL && config->endpoints_selector != NULL;
 }

@@ -21,8 +21,8 @@ typedef struct {
     bool connect_began;
     uint8_t reserved[7];
     _Alignas(16) unsigned char heap[HTTPSX_HEAP_BYTES];
-    char out[HTTPSX_OUT_BYTES];
-    char in[HTTPSX_IN_BYTES];
+    char outgoing[HTTPSX_OUT_BYTES];
+    char incoming[HTTPSX_IN_BYTES];
 } root_httpsx;
 
 ports_lock_t root_flock_port(root_flock *lock);

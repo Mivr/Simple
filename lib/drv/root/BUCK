@@ -92,3 +92,12 @@ c_test(name = "root_console_test", srcs = ["tests/root_console_test.c"], deps = 
 c_test(name = "root_lock_test", srcs = ["tests/root_lock_test.c"], deps = _DEPS)
 c_test(name = "root_transport_test", srcs = ["tests/root_transport_test.c"], deps = _DEPS)
 c_test(name = "root_main_test", srcs = ["tests/root_main_test.c"], deps = [":root"])
+c_fuzz(
+    name = "root_args_fuzz",
+    srcs = ["tests/root_args_fuzz.c"],
+    deps = [
+        ":root",
+        "//lib/fmt/credfile:credfile",
+        "//lib/sim/simfs:simfs",
+    ],
+)

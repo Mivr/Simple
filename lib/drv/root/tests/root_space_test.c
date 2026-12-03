@@ -65,25 +65,36 @@ static void t_low_space_is_said_once_a_minute(ctest_t *test) {
     CHECK(test, (last_ms - first_ms) / ROOT_LOW_SPACE_EVERY_MS <= count);
 }
 
-static void t_the_low_space_line_names_free_and_needed_bytes(ctest_t *test) {
-    static const char head[] = "demo: low disk space: ";
-    char expected[160];
+static const fx_line *last_low_line(void) {
     const fx_line *line = NULL;
-    unsigned long long free_bytes = 0;
-    begin();
-    CHECK_EQ_I64(test, fx_serve(LOW_AT + 8), ROOT_EXIT_OK);
-    CHECK(test, low_free < fx_push_mark());
     for (uint32_t index = 0; index < fx_line_count(); index++) {
         if (strstr(fx_line_at(index)->text, "low disk space") != NULL) line = fx_line_at(index);
     }
-    CHECK(test, line != NULL && line->error);
-    if (line == NULL) return;
+    return line;
+}
+
+static void check_low_line(ctest_t *test, const fx_line *line) {
+    static const char head[] = "demo: low disk space: ";
+    char expected[160];
+    unsigned long long free_bytes = 0;
+    CHECK(test, line->error);
     CHECK(test, strncmp(line->text, head, sizeof head - 1u) == 0);
     CHECK(test, sscanf(line->text + sizeof head - 1u, "%llu", &free_bytes) == 1);
-    CHECK(test, free_bytes <= low_free && free_bytes + FX_STEP_BYTES > low_free);
-    CHECK(test, snprintf(expected, sizeof expected, "demo: low disk space: %llu bytes free, %llu needed to take new requests; waiting",
+    CHECK(test, free_bytes <= low_free);
+    CHECK(test, free_bytes + FX_STEP_BYTES > low_free);
+    CHECK(test, snprintf(expected, sizeof expected, "%s%llu bytes free, %llu needed to take new requests; waiting", head,
                          free_bytes, (unsigned long long)fx_push_mark()) > 0);
     CHECK_EQ_STR(test, line->text, expected);
+}
+
+static void t_the_low_space_line_names_free_and_needed_bytes(ctest_t *test) {
+    const fx_line *line;
+    begin();
+    CHECK_EQ_I64(test, fx_serve(LOW_AT + 8), ROOT_EXIT_OK);
+    CHECK(test, low_free < fx_push_mark());
+    line = last_low_line();
+    CHECK(test, line != NULL);
+    if (line != NULL) check_low_line(test, line);
     CHECK_EQ_U64(test, fx_said_count("low disk space"), 1);
     CHECK(test, !fx_said("disk space recovered"));
 }
