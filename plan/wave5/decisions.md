@@ -1470,3 +1470,18 @@ The lead's reading:
   out: `calendar.brand_set`, `calendar.rejected`, the pos item facts, the wallet beneficiary facts, the sales
   night-totals facts. `signin.fetch_now`/`fetch_status` are in the `sync` catalog. If `outside_venue` or
   `outside_money` needs one of them (for example `pos.item_set`), the lock grows.
+
+## Notes from T642c
+
+- T642c (d91862b): `money.bank`, the shared fold of the cardpay and payreq facts, about 770 code lines, 12 result
+  files, 91 tests; fuzz 124 s locally with a model of its own (15 inputs in 16 by direct fold); ten guard mutations
+  each fail a directed test and the fuzz.
+- `bank.payreq_reason_set` is internal and evwire finding 15 forbids a system-scope selector folding an internal
+  kind, so the fold reads only the seven external facts. **For T645c:** a reason changed alone lives in its own state.
+- Old counts kept (2,048 requests, 8,192 kept sales, 2,048 nights); reasons in a 131,072-byte pool (BF1), a reason
+  that does not fit is `text_missing` and counted in `n_reason_refused`; `money_bank_reason_room` lets the handler
+  refuse first. The `added` fact has no time of its own, so the fold checks only the day range; the handler orders
+  the due day against the request day.
+- **For T645a:** `cardpay_match_night` and `cardpay_gap` need `money.sales_shared`; the fold exposes
+  `money_bank_till_sales` for them. The old reactor cases (react, match, watch, hub, layout) are not ported here; the
+  README lists them for the module tasks. The old 600-sale property test uses 150 sales (8,192-slot scan per fold).
