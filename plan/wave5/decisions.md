@@ -1561,3 +1561,15 @@ The lead's reading:
 - `set_position` with `CHANGED`: `holder` not 0 means the position is new (`Added position` against `Changed
   position`). `shifts` (T612a) did not set it, so every change read `Changed position`; fixed by the lead task
   T612e (below).
+
+## Notes from T612c
+
+- T612c (57178a8): Venue's `ask_shifts`, 1,242 module lines, 7 result files, 56 tests; fuzz 212 s locally; six guard
+  mutations each fail a directed test and the fuzz (the overflow one only under san).
+- Tools 10 to 16 get no answer here: they are `ask_labour`'s (T613c). Tool 17 or higher and non-object arguments get
+  `{REFUSED, reason 0}` with `the staff data is not available` (the view's broken text). `list_shifts` with no date
+  answers target NONE and the view takes "now" from the step; `list_default_shifts` passes `offset` through.
+  `set_position` with a known name and nothing to change answers `{UNCHANGED, position}` and sends nothing (as the
+  old tool); a new name goes to `shifts` with position 0, which T612e answers with `holder` 1. `N events on <day>`
+  lists only whole entries that fit; an event's stored offsets are copied unchecked and validated by the handler.
+  Of the 6.3 texts only #570 is an argument text (tested at noon before the autumn clock change).
