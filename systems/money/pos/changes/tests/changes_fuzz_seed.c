@@ -29,31 +29,55 @@ static void fill_items(uint32_t count) {
 
 static void fill_changes(void) {
     fill_items(POS_CHANGES_CAP + 1u);
-    for (uint32_t key = 1; key < POS_CHANGES_CAP; key++) {
-        items_change *change = &bench_image()->changes[key - 1u];
-        change->change = key;
-        change->rev = 1;
-        change->key = key;
-        change->price_cents = 999;
-        change->kind = POS_CHANGE_UPDATE;
-        change->state = POS_STATE_WAITING;
-        change->mask = POS_FIELD_PRICE;
+    for (uint32_t change = 1; change <= POS_CHANGES_CAP; change++) {
+        items_change *waiting = &bench_image()->changes[change - 1u];
+        waiting->change = change;
+        waiting->rev = 1;
+        waiting->key = change + 1u;
+        waiting->price_cents = 999;
+        waiting->kind = POS_CHANGE_UPDATE;
+        waiting->state = POS_STATE_WAITING;
+        waiting->mask = POS_FIELD_PRICE;
     }
-    bench_image()->n_changes = POS_CHANGES_CAP - 1u;
-    bench_image()->next_change = POS_CHANGES_CAP;
+    bench_image()->n_changes = POS_CHANGES_CAP;
+    bench_image()->next_change = POS_CHANGES_CAP + 1u;
+}
+
+static void fill_groups(void) {
+    items_category_entry *entry;
+    bench_image_fill_groups(POS_GROUPS_CAP, 20, 30);
+    bench_image_category_gone(30);
+    entry = &bench_image()->categories.entries[19];
+    entry->change = 1;
+    entry->rev = 1;
+    entry->kind = POS_CHANGE_UPDATE;
+    entry->state = POS_STATE_WAITING;
+    entry->mask = POS_CATEGORY_FIELD_NAME;
+    bench_copy(entry->want_name, sizeof entry->want_name, "Сирена");
+    bench_image()->categories.n_changes = 1;
+    bench_image()->categories.next_change = 2;
+}
+
+static void worn_revs(items_menu *menu) {
+    for (uint32_t slot = 0; slot < POS_CHANGES_CAP; slot++) {
+        if (menu->changes[slot].change != 0) menu->changes[slot].rev = UINT32_MAX;
+    }
+    for (uint32_t slot = 0; slot < POS_GROUPS_CAP; slot++) {
+        if (menu->categories.entries[slot].change != 0) menu->categories.entries[slot].rev = UINT32_MAX;
+    }
 }
 
 void fuzz_seed(items_menu *menu, unsigned variant) {
-    if (variant % 4u == 0) {
+    if (variant % FUZZ_VARIANTS == 0 || variant % FUZZ_VARIANTS == 4u) {
         fuzz_require(bench_open_listed());
         apply();
         memcpy(menu, bench_menu(), sizeof *menu);
+        if (variant % FUZZ_VARIANTS == 4u) worn_revs(menu);
         return;
     }
-    if (variant % 4u == 1u) {
-        bench_image_fill_groups(POS_GROUPS_CAP, 20, 30);
-        bench_image_category_gone(30);
-    } else if (variant % 4u == 2u) {
+    if (variant % FUZZ_VARIANTS == 1u) {
+        fill_groups();
+    } else if (variant % FUZZ_VARIANTS == 2u) {
         fill_items(POS_ITEMS_CAP);
         bench_image_gone(POS_ITEMS_CAP - 1u);
     } else {

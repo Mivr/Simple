@@ -8,7 +8,7 @@
 #include "systems/money/pos/changes/tests/changes_bench.h"
 #include "systems/money/pos/changes/tests/changes_model.h"
 
-enum { FUZZ_HEADER_BYTES = 8, FUZZ_RECORD_BYTES = 24, FUZZ_RECORDS_MAX = 12, FUZZ_INPUTS_MAX = 3, FUZZ_PAYLOAD_BYTES = 256, FUZZ_VARIANTS = 4 };
+enum { FUZZ_HEADER_BYTES = 8, FUZZ_RECORD_BYTES = 24, FUZZ_RECORDS_MAX = 12, FUZZ_INPUTS_MAX = 3, FUZZ_PAYLOAD_BYTES = 256, FUZZ_VARIANTS = 5 };
 
 typedef struct {
     uint16_t kind;
