@@ -136,5 +136,5 @@ c_library(
 c_fuzz(
     name = "contracts_fuzz",
     srcs = ["tests/contracts_fuzz.c"],
-    deps = [":model", "//lib/rt/evtest:evtest"],
+    deps = [":model", "//lib/fmt/eutime:eutime", "//lib/rt/evtest:evtest"],
 )

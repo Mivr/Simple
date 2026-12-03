@@ -149,6 +149,17 @@ static void t_two_employment_records_of_one_person_cannot_share_a_day(ctest_t *t
     CHECK_EQ_U64(test, put_outcome(&second), BENCH_ACCEPTED);
 }
 
+static void t_a_contract_ending_the_day_another_starts_overlaps(ctest_t *test) {
+    staff_contract later = bench_contract(BENCH_BEN, STAFF_KIND_FULL_TIME, "2026-12-01", 480);
+    staff_contract earlier = bench_contract(BENCH_BEN, STAFF_KIND_PART_TIME, "2026-10-15", BENCH_PART_DAILY);
+    CHECK(test, bench_scene());
+    CHECK(test, bench_put(&later));
+    earlier.end_day = bench_day("2026-12-01");
+    CHECK_EQ_U64(test, put_outcome(&earlier), STAFF_CONTRACT_REASON_OVERLAP);
+    earlier.end_day = bench_day("2026-11-30");
+    CHECK_EQ_U64(test, put_outcome(&earlier), BENCH_ACCEPTED);
+}
+
 static void t_the_sixty_fifth_contract_is_full(ctest_t *test) {
     staff_contract civil = bench_contract(BENCH_EVA, STAFF_KIND_CIVIL, "2026-01-01", 0);
     int index;
@@ -222,6 +233,7 @@ CTEST_SUITE("contracts_put",
      t_an_equal_contract_changes_nothing_and_a_change_keeps_the_id},
     {"two_employment_records_of_one_person_cannot_share_a_day",
      t_two_employment_records_of_one_person_cannot_share_a_day},
+    {"a_contract_ending_the_day_another_starts_overlaps", t_a_contract_ending_the_day_another_starts_overlaps},
     {"the_sixty_fifth_contract_is_full", t_the_sixty_fifth_contract_is_full},
     {"a_role_is_set_once_and_checked", t_a_role_is_set_once_and_checked},
     {"a_role_with_reserved_bytes_is_bad_field", t_a_role_with_reserved_bytes_is_bad_field},

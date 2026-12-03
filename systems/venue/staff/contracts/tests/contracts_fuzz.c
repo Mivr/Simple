@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/fmt/eutime/eutime.h"
 #include "systems/venue/staff/contracts/tests/contracts_fuzz.h"
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
@@ -10,6 +11,44 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 enum { STORED_MAX = 8, STEP_MAX = 3 };
 
 static staff_schedule_row tail_rows[FUZZ_STAGING + 1];
+
+static void preset_approval(uint32_t index, int32_t month, uint32_t shifts) {
+    bench_book_to_change()->approval[index] = (staff_approval){.month_day = month, .person = 1, .shifts = shifts};
+    fuzz_state.approval[index] = (fuzz_approval){.month = month, .person = 1, .shifts = shifts};
+}
+
+static void fill_contracts(uint8_t selector) {
+    contracts_book *book = bench_book_to_change();
+    uint32_t count = FUZZ_CONTRACTS - selector % 2u;
+    for (uint32_t index = 0; index < count; index++) {
+        int32_t start = 20000 + (int32_t)index;
+        book->contract[index] = (staff_contract){.contract = (uint16_t)(index + 1u), .kind = STAFF_KIND_CIVIL,
+                                                 .person = 5, .start_day = start};
+        fuzz_state.contract[index] = (fuzz_contract){.number = (uint16_t)(index + 1u), .kind = STAFF_KIND_CIVIL,
+                                                     .person = 5, .start = start};
+    }
+    book->n_contracts = count;
+    fuzz_state.n_contracts = count;
+}
+
+static void fill_near_full(uint8_t selector) {
+    contracts_book *book = bench_book_to_change();
+    int32_t month = 10957;
+    bool many_rows = selector % 2u == 0;
+    uint32_t last = 254u + selector / 2u % 3u;
+    uint32_t count = many_rows ? 32u : (uint32_t)FUZZ_APPROVALS - selector / 2u % 2u;
+    uint32_t rows = 0;
+    for (uint32_t index = 0; index < count; index++) {
+        uint32_t held = many_rows ? (index < 31 ? 256u : last) : 1u;
+        preset_approval(index, index + 1u == count && many_rows ? 20758 : month, held);
+        month = eutime_month_next(month);
+        rows += held;
+    }
+    book->n_approvals = count;
+    fuzz_state.n_approvals = count;
+    book->n_rows = rows;
+    fuzz_state.n_rows = rows;
+}
 
 static void fold_stored(const uint8_t *seed) {
     unsigned char bytes[FUZZ_FACT_BYTES];
@@ -110,6 +149,8 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     fuzz_require(ready);
     bench_clear_book();
     fuzz_model_reset();
+    if (size > 2 && data[1] % 4u == 0) fill_near_full(data[2]);
+    if (size > 2 && data[1] % 4u == 1) fill_contracts(data[2]);
     if (count > stored + STEP_MAX) count = stored + STEP_MAX;
     run(data, count, stored);
     return 0;
