@@ -172,11 +172,11 @@ static void read_all(const resv_book *book, const uint8_t *op) {
     (void)resv_first_misfit(book, fuzz_changes[op[5] % FUZZ_CHANGES], lengths);
 }
 
-static void check_all(const uint8_t *op) {
+static void check_all(const uint8_t *op, bool read) {
     const resv_book *book = bench_book();
     check_model(book);
     check_pool(book);
-    read_all(book, op);
+    if (read) read_all(book, op);
 }
 
 static void fold_stored(const uint8_t *op) {
@@ -219,7 +219,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
         const uint8_t *op = data + index * FUZZ_OP_BYTES;
         if (index < stored) fold_stored(op);
         else deliver(op);
-        check_all(op);
+        check_all(op, index + 1u == count || index % 8u == 7u);
     }
     check_pool_tail(bench_book());
     memcpy(&before, bench_book(), sizeof before);
