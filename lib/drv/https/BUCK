@@ -1,0 +1,31 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "https",
+    srcs = [
+        "src/https_answer.c",
+        "src/https_capture.c",
+        "src/https_exchange.c",
+        "src/https_fill.c",
+        "src/https_line.c",
+        "src/https_queue.c",
+        "src/https_request.c",
+        "src/https_serve.c",
+    ],
+    headers = [
+        "https.h",
+        "src/https_internal.h",
+    ],
+    deps = [
+        "//lib/mod/outcall/catalog:catalog",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/base/ports:ports",
+        "//lib/drv/blobs:blobs",
+        "//lib/drv/loop:loop",
+        "//lib/drv/secrets:secrets",
+        "//lib/fmt/cred:cred",
+    ],
+    visibility = ["PUBLIC"],
+)
