@@ -9,7 +9,6 @@ static bool euro_of(int64_t cents, uint16_t currency, int64_t expected) {
 }
 
 static void t_euro_amounts_convert_bgn_at_the_fixed_rate(ctest_t *test) {
-    int64_t euro = 99;
     CHECK(test, euro_of(43738, EURO_CURRENCY_EUR, 43738));
     CHECK(test, euro_of(-500, EURO_CURRENCY_EUR, -500));
     CHECK(test, euro_of(85543, EURO_CURRENCY_BGN, 43737));
@@ -19,6 +18,10 @@ static void t_euro_amounts_convert_bgn_at_the_fixed_rate(ctest_t *test) {
     CHECK(test, euro_of(196, EURO_CURRENCY_BGN, 100));
     CHECK(test, euro_of(195583, EURO_CURRENCY_BGN, 100000));
     CHECK(test, euro_of(0, EURO_CURRENCY_BGN, 0));
+}
+
+static void t_other_currencies_and_a_missing_slot_are_refused(ctest_t *test) {
+    int64_t euro = 99;
     CHECK(test, !euro_from_cents(10000, 840, &euro));
     CHECK_EQ_I64(test, euro, 0);
     CHECK(test, !euro_from_cents(10000, 0, &euro));
@@ -49,6 +52,7 @@ static void t_euro_amounts_pass_through_at_the_extremes(ctest_t *test) {
 
 CTEST_SUITE("euro_convert",
     {"euro_amounts_convert_bgn_at_the_fixed_rate", t_euro_amounts_convert_bgn_at_the_fixed_rate},
+    {"other_currencies_and_a_missing_slot_are_refused", t_other_currencies_and_a_missing_slot_are_refused},
     {"the_fixed_rate_constants_are_the_official_ones", t_the_fixed_rate_constants_are_the_official_ones},
     {"halves_round_away_from_zero_in_both_signs", t_halves_round_away_from_zero_in_both_signs},
     {"euro_amounts_pass_through_at_the_extremes", t_euro_amounts_pass_through_at_the_extremes})

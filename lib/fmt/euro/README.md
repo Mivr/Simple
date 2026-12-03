@@ -21,7 +21,7 @@ the only targets here that depend on `systems/club`; delete them with the old fu
 
 | Target | Proves |
 |---|---|
-| `euro_convert_test` | the old case `euro_amounts_convert_bgn_at_the_fixed_rate` by name, the constants, rounding, the extremes |
+| `euro_convert_test` | the old case `euro_amounts_convert_bgn_at_the_fixed_rate` by name (its refusal checks split into `other_currencies_and_a_missing_slot_are_refused`, the check limit is 10), the constants, rounding, the extremes |
 | `euro_limits_test` | the range limit, the answer left at zero on refusal, every other currency code refused |
 | `euro_differential_test` | equal answers to `invoices_to_euro` over a sweep, a stride, the edges and every currency code |
 | `euro_differential_fuzz` | equal answers to `invoices_to_euro` on arbitrary amounts and currency codes |
