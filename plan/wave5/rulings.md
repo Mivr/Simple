@@ -1002,3 +1002,19 @@ T605e takes the club's Front bound from the wiring check the same way, the budge
 
 **AU3.** 5.6's `counter_show` annotations `DECLARE_READ_ONLY | DECLARE_IDEMPOTENT` (5) are corrected by AQ1 to 1; the
 demo's Front stand-in uses 1.
+
+## AV. Found by the implementer of T561b (the host simulator's key-fetch tests)
+
+**AV1. AU1 is withdrawn: every system that binds `outcall.request` to the HTTPS driver declares `io.blob_stored` as
+an input, and `outcall.queue` subscribes to it.** When an answer is stored as a blob (over 65,400 bytes, or when the
+request asks), the blob driver pushes `io.blob_stored` (source 1, driver) to the requesting system; a system without
+that input refuses the push (`EVHOST_NOT_INPUT`) and the host stops (`EVHOST_NOT_OPEN`) during its start, before
+`outcall.answered` arrives (T561b's probe, a 65,450-byte JWKS). The answer itself is complete without it
+(`outcall.answered` carries `in_blob` and `blob_hash`), so the subscriber only tracks blobs, as host 3.x allows ("any
+fold that tracks blobs"): task **T560c** adds to `lib/mod/outcall` a fold of `io.blob_stored` into a new selector
+`outcall.blobs` (counts by outcome of the blobs of source 1 stored for its own system; stored values checked as T1,
+counts saturating), with tests and the fuzz folding stored extremes; the demo's Front declares `io.blob_stored`
+(`systems/demo_front/system`) and hostsim gains `a_keys_answer_stored_as_a_blob_reaches_the_demo_front`, removing
+the known-limit line of its README. Plan sizes that grow by the fold and selector (`apps/demo/app`'s refs, step
+bounds) change only by the counted growth, each listed (as AO3). The club's Front (T605e) and Outside declare it
+the same way.

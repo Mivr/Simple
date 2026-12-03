@@ -703,3 +703,11 @@ tool systems is checked by the application's wiring test (T564), not the root.
   old `ADDED` and its `EMAIL_SET` so the result is the same. A malformed stored fact counts in `n_rejected` and changes
   nothing else. Exports `venue_people_holder(state, email, except)` for T603a's update rule. Six guard mutations; the
   tail-length guard is reached only by directed tests (the layout check guarantees it for stored input).
+
+## Notes from T561b
+
+- T561b (d9b32f4): hostsim's key-fetch tests (a fetch after every start, `NO_KEYS` until one succeeds, the storm,
+  back-off, a 65,450-byte JWKS answered from a blob, a fixture token signing a caller in) and the J1 test. It found
+  that a blob-stored answer stops a Front without an `io.blob_stored` input: AU1 withdrawn by AV1, fixed by T560c.
+  The storm burst is 16 calls (the simulator's client limit), not 100; the hourly fetch is due 3,600 s after the
+  successful fetch ends; start times are counted in Front's tick seconds. Not run: J1 with a people list.
