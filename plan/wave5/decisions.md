@@ -1761,3 +1761,20 @@ The lead's reading:
   failure here; an iCash re-login turned UNAUTHORIZED past its limit is not visible; a receipt skipped after three
   failed fetches is not counted. Each needs a sync module's own state, which a fold-only module cannot read; the
   sync tasks (T672a, T673a, T674a) may carry them in their `<sub>.ended` if the status must match.
+
+## Notes from T672a
+
+- T672a (6e57fa9): Outside's `icash_sync`, 1,471 lines, 15 result files and 186 tests, plus 8 catalog tests. The
+  agent stopped once on two gaps; the lead ruled BG. `outside.icash` grows by `icash.listed`, `icash.queued` and
+  `icash.refusal_text` (13–15, nothing moved).
+- Changed catalog expectations (BG): the past-the-last-kind check is `ICASH_REFUSAL_TEXT+1`;
+  `lock_ends_with_the_head_of_thirteen_hashes` is `…_sixteen_hashes`; the border test's internal list grew from 3 to
+  6; the no-time/no-secret loop covers the three new entries.
+- Fuzz: through the kit it ran 144 runs/s (each kit step checksums 770 KB of copies twice), so it calls the
+  handlers through a small host of its own that checks the emit table and each output's layout and values; the
+  kit path is covered by the directed tests (accepted). It runs in about 7 s. Eight guard mutations each fail a
+  directed test and the fuzz.
+- Scene timings are one second later than the old ones (a count set outside a tick starts at the next tick); a
+  malformed listing is dropped; a result is emitted before `icash.ended`. **For T676b:** `sync.run_wanted` is
+  fold-only here and must be bound. **For T672c/T672d:** emit `icash.refusal_text` before `outcall.result` and
+  `icash.listed` per chunk (BG1–BG3).
