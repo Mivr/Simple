@@ -23,6 +23,8 @@ static uint32_t call_kinds[EV_MAX_EMITS];
 static uint32_t windows;
 static uint32_t most_windows;
 static uint32_t ticks;
+static uint32_t refuse_at;
+static uint32_t reserves;
 static bool refused;
 static bool pending;
 static uint64_t go_seq;
@@ -34,6 +36,7 @@ bool direct_open(void) {
     state.brands = bench_default_brands();
     next_seq = 1;
     go_seq = 0;
+    refuse_at = 0;
     blob_body = (core_str_t){NULL, 0};
     direct_forget();
     return true;
@@ -75,6 +78,8 @@ static int emit_slot(uint16_t kind) {
 static unsigned char *fake_reserve(ev_out *out, uint16_t kind, uint32_t len) {
     int slot = emit_slot(kind);
     (void)out;
+    reserves++;
+    if (refuse_at != 0 && reserves >= refuse_at) refused = true;
     if (refused || pending || slot < 0 || call_kinds[slot] >= calling->emits[slot].most ||
         record_count >= RECORDS_MAX || len > AREA_BYTES - area_used) {
         refused = true;
@@ -139,6 +144,7 @@ bool direct_step(uint16_t kind, const void *payload, uint32_t length) {
     view.tail_bytes = length - calling->least;
     memset(call_kinds, 0, sizeof call_kinds);
     windows = 0;
+    reserves = 0;
     refused = pending = false;
     calling->handle(&view, &head, payload, &out);
     if (refused || pending) {
@@ -194,7 +200,9 @@ uint64_t direct_go(uint16_t operation, const void *arg) {
     return go_seq;
 }
 
-bool direct_answer_blob(core_str_t body) {
+void direct_refuse_at(uint32_t nth) { refuse_at = nth; }
+
+outcall_answered direct_answered_of(void) {
     outcall_answered answered;
     memset(&answered, 0, sizeof answered);
     answered.go_seq = go_seq;
@@ -202,8 +210,17 @@ bool direct_answer_blob(core_str_t body) {
     answered.exchanged = 1;
     answered.in_blob = 1;
     memset(answered.blob_hash, HASH_MARK, sizeof answered.blob_hash);
-    direct_blob(body, answered.blob_hash);
-    return direct_step(D1_OUTCALL_ANSWERED, &answered, sizeof answered);
+    return answered;
+}
+
+bool direct_answered(const outcall_answered *answered, core_str_t body) {
+    direct_blob(body, answered->blob_hash);
+    return direct_step(D1_OUTCALL_ANSWERED, answered, sizeof *answered);
+}
+
+bool direct_answer_blob(core_str_t body) {
+    outcall_answered answered = direct_answered_of();
+    return direct_answered(&answered, body);
 }
 
 bool direct_tick(void) {
