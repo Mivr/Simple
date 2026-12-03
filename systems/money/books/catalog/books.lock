@@ -1,0 +1,370 @@
+lock 1 money.books 5
+0 books.bankbook_account_set dada623d669f0ecef329e3d670f5228c95b30fafb9b2fa16f714169f73ea13b2
+range field account 1 16
+range field kind 1 4
+range field currency 1 999
+range field iban_len 0 34
+range field label_len 1 20
+1 books.bankbook_statement_set 448c853f196f834a4ad5afac2d7727871bd452360a32de0c168de47355242c45
+range field statement 1 1024
+range field account 1 16
+range field source 1 3
+range field void_reason 0 3
+2 books.bankbook_line_set 264ea7ba1a28a4d8379dd42c0cb3c17f00313ae2bf28b86ac558fda6ee8c3393
+range field line 1 16384
+range field kind 0 14
+range field rows 1 65535
+range field flags 0 7
+range field name_len 0 140
+range field reference_len 0 140
+range field party_account_len 0 34
+range field seq 1 65535
+range field void_reason 0 3
+range field text_missing 0 7
+3 books.bankbook_text_set 2fb4d930bcd68683e949053087ed2595ca4c36ec764a8569d237c437e639d9eb
+range field line 1 16384
+range field field 1 3
+range field text_bytes 0 140
+4 books.bankbook_rejected 3018016d385ec5fa2cc76ed28901b95070a66912563aa50461f63003c2609cb1
+range field request 1 13
+range field reason 1 14
+5 books.bankbook_voided cadc8c6119556d31affa477e2db947574b7cea112d095d4780f87f785435cb46
+range field id 1 16384
+range field what 1 2
+range field reason 1 3
+range field person 1 4294967295
+6 books.recon_member_added c9cdb4d93da1ef6081e33ed7a8a7bd4876092e998fde06f7598ad61c608bb96f
+range field match 1 16384
+range field kind 1 5
+range field reason 0 12
+range field undocumented 0 3
+range field note_len 0 160
+range field text_missing 0 1
+7 books.recon_dissolved e3648931e8f467edcfcc7bfafad8b36f2e02dc26895f6a12965587dca094ae2b
+range field match 1 16384
+range field reason_len 0 160
+range field text_missing 0 1
+8 books.recon_text_set 0c6383967f81e98e360993794f66bd51af42774c42201214f7cbca58c9dd32d5
+range field match 1 16384
+range field field 1 2
+range field text_bytes 0 160
+9 books.recon_rejected 3611d8dd957a2318630bd4de7d7b8ca2170379fb09aa623a40ee6f4e4b3fa324
+range field request 1 13
+range field reason 1 15
+10 books.fiscal_device_set 2b110b4a0e8078eacbba26aa78d4d9fbcc03a2dca71209f815f23bfb41aa89b9
+range field device 1 8
+range field register_kind 1 3
+range field serial_len 1 16
+range field memory_len 0 16
+range field label_len 1 16
+range field vendor 1 3
+range field mirror 1 2
+11 books.fiscal_report_set 02fb6a0bc866fe85ebc7e0878246930bb7fd41aaf1b28c0b8b53951d8237445f
+range field device 1 8
+range field kind 1 2
+range field currency 1 999
+range field flags 0 3
+range field review 0 31
+range field source 1 2
+range field rates 0 2500
+12 books.fiscal_rejected 81d700634cd334e54f075572672aaa43321c86a79f4afb0225be8ac5b095d19c
+range field request 1 13
+range field reason 1 9
+13 books.monthend_marked afefad73493d4b3952731ddb2dc8fd3bece285a346571c789d45832dd5fb34c1
+range field item 1 9
+range field action 1 3
+range field subject 0 16
+range field report 0 2
+14 books.monthend_closed 9e966e3a6dfc00e04ab2033622e5b96d95cbd133f6b9cbdb588ddace63418b50
+15 books.monthend_reopened aeca45e2e8951e5b8d464f94d3fbd43e82202e590b314470a66c7ef677a3eca4
+16 books.monthend_class_set 3669cddecbfcf409784dd614adc25eb6d7d9b9881e70f7d2eb3f285363794701
+range field supplier_class 0 9
+17 books.monthend_rejected 4931d9990c0b7e0f27f6c780c3e9435cc2af5a64880628f2ec299731c9368f2a
+range field request 1 13
+range field reason 1 9
+18 books.set_account b7ff4978c9ba126ba9646609013d02092883689aafa787d36c1107202c5c331b
+range field call.ticket.tool 0 159
+range field call.ticket.caller 1 3
+range field call.address.system 1 16
+range field call.address.slot 1 5
+range field call.args_bytes 0 65472
+range field account 0 16
+range field kind 0 4
+range field currency 0 999
+range field opened_day 0 47481
+range field closed_day 0 47481
+range field given 0 7
+range field iban_len 0 34
+range field label_len 0 20
+19 books.submit_statement e1d02d9539609e2cd95184f8b38bba5369fe4d4e2f5c4532f79ff08f3ab5b93e
+range field call.ticket.tool 0 159
+range field call.ticket.caller 1 3
+range field call.address.system 1 16
+range field call.address.slot 1 5
+range field call.args_bytes 0 65472
+range field statement 0 1024
+range field account 1 16
+range field source 0 3
+range field from_day 0 47481
+range field to_day 0 47481
+range field file 0 8192
+range field n_lines 0 8192
+range field source_file 0 8192
+20 books.submit_lines 8f7af42a3f7b2c5edcf07b5795c689288e64313488acfe4d548f639cd26ecb30
+range field call.ticket.tool 0 159
+range field call.ticket.caller 1 3
+range field call.address.system 1 16
+range field call.address.slot 1 5
+range field call.args_bytes 0 65472
+range field statement 1 1024
+range field account 0 16
+range field line_count 1 50
+range record booked_day 10957 47481
+range record value_day 0 47481
+range record amount_cents -100000000 100000000
+range record rows 1 65535
+range record seq 1 65535
+range record kind 0 14
+range record flags 0 7
+range record name_len 0 140
+range record reference_len 0 140
+range record party_account_len 0 34
+21 books.suggest 700573764449414434bd38303c8796633b9371be57b21b0a431b1dbc954c1b2a
+range field call.ticket.tool 0 159
+range field call.ticket.caller 1 3
+range field call.address.system 1 16
+range field call.address.slot 1 5
+range field call.args_bytes 0 65472
+range field from_day 10957 47481
+range field to_day 10957 47481
+range field offset 0 16384
+range field account 0 16
+range field source 0 2
+range field month_given 0 1
+22 books.apply_suggestions 9eba65cc39bc79ecacbf9574c40d0a67c5b9a7dbaaa6179df2c1c8a36ad040c8
+range field call.ticket.tool 0 159
+range field call.ticket.caller 1 3
+range field call.address.system 1 16
+range field call.address.slot 1 5
+range field call.args_bytes 0 65472
+range field month_day 10957 47481
+range field account 0 16
+23 books.match 50cc91168cdd203a30419bc5a413890d1755469930439c4085058182a5ff6ec5
+range field call.ticket.tool 0 159
+range field call.ticket.caller 1 3
+range field call.address.system 1 16
+range field call.address.slot 1 5
+range field call.args_bytes 0 65472
+range field reason_cents 0 100000000
+range field night 0 47481
+range field payee 0 1000000000
+range field reason 0 12
+range field undocumented 0 3
+range field each 0 1
+range field member_count 0 32
+range field note_len 0 160
+range field reason_cents_given 0 1
+range record amount_cents 0 100000000
+range record ref 1 16384
+range record kind 1 4
+range record amount_given 0 1
+24 books.unmatch be200a68b0244e8a3f3f3f054053e37d297a1c5cfbbe6589e5695c81527a7c10
+range field call.ticket.tool 0 159
+range field call.ticket.caller 1 3
+range field call.address.system 1 16
+range field call.address.slot 1 5
+range field call.args_bytes 0 65472
+range field match 1 16384
+range field why_len 1 160
+25 books.void ea7fe693ff37e3bb094fd514a2b5059e4ba12004aaff8e4b5a118c4085631303
+range field call.ticket.tool 0 159
+range field call.ticket.caller 1 3
+range field call.address.system 1 16
+range field call.address.slot 1 5
+range field call.args_bytes 0 65472
+range field id 1 16384
+range field what 1 2
+range field reason 1 3
+26 books.monthend_confirm 2017b2cbe71d54fae3b857b9739e759d0aabd1d5a3a40015d30506be036ca7d4
+range field call.ticket.tool 0 159
+range field call.ticket.caller 1 3
+range field call.address.system 1 16
+range field call.address.slot 1 5
+range field call.args_bytes 0 65472
+range field month_day 10957 47481
+range field item 1 9
+range field action 1 3
+range field subject 0 16
+range field report 0 2
+range field note_len 0 48
+27 books.monthend_set_device 18eef05a1ae2b91b352005318d60c09a1f54c3d76d8277c71a70ebc851149658
+range field call.ticket.tool 0 159
+range field call.ticket.caller 1 3
+range field call.address.system 1 16
+range field call.address.slot 1 5
+range field call.args_bytes 0 65472
+range field device 0 8
+range field register_kind 0 3
+range field from_day 0 47481
+range field to_day 0 47481
+range field serial_len 0 16
+range field memory_len 0 16
+range field label_len 0 16
+range field vendor 0 3
+range field mirror 0 2
+range field given 0 15
+28 books.monthend_submit_fiscal_report c773257371c22de96b7e937432200c65d5e67035789371ce3afd341d7f7bad07
+range field call.ticket.tool 0 159
+range field call.ticket.caller 1 3
+range field call.address.system 1 16
+range field call.address.slot 1 5
+range field call.args_bytes 0 65472
+range field device 1 8
+range field kind 1 2
+range field currency 1 999
+range field month_day 10957 47481
+range field file 0 8192
+range field flags 0 3
+range field review 0 31
+range field source 1 2
+range field rates 0 2500
+range field figures_given 0 511
+29 books.monthend_set_supplier_class 0981ecd38b9d9f3397eaa080f35b8e41e4f3f891374ceb986f620e82b97c92ba
+range field call.ticket.tool 0 159
+range field call.ticket.caller 1 3
+range field call.address.system 1 16
+range field call.address.slot 1 5
+range field call.args_bytes 0 65472
+range field supplier_class 0 9
+range field eik_len 9 13
+30 books.monthend_close 2da05ef15f783a08959ae52b285f0bd1c12a824eb2af89cc4d432f05e464545c
+range field call.ticket.tool 0 159
+range field call.ticket.caller 1 3
+range field call.address.system 1 16
+range field call.address.slot 1 5
+range field call.args_bytes 0 65472
+range field month_day 10957 47481
+31 books.monthend_reopen 622bbb2f53056d30bc7d6a099be041b4100de01d797ee365c772a7b233bc8ba4
+range field call.ticket.tool 0 159
+range field call.ticket.caller 1 3
+range field call.address.system 1 16
+range field call.address.slot 1 5
+range field call.args_bytes 0 65472
+range field month_day 10957 47481
+range field reason_len 1 56
+32 books.answered_lines be13c9b75fde64f75e880c50198c04382f5ca75632d7e4708e66e48c86d3e593
+range field call.ticket.tool 0 159
+range field call.ticket.caller 1 3
+range field call.address.system 1 16
+range field call.address.slot 1 5
+range field call.args_bytes 0 65472
+range field from_day 0 47481
+range field to_day 0 47481
+range field offset 0 16384
+range field text_bytes 0 4096
+range field outcome 1 6
+range field account 0 16
+range field source 0 2
+range field status 0 3
+range field month_given 0 1
+range field added 0 1
+33 books.answered_batch 4d864e47c341088c629d6b17e98d3ae4944aa2141b3cca8ad554465d8dc2ab2d
+range field call.ticket.tool 0 159
+range field call.ticket.caller 1 3
+range field call.address.system 1 16
+range field call.address.slot 1 5
+range field call.args_bytes 0 65472
+range field statement 1 1024
+range field account 0 16
+range field line_count 1 50
+range field outcome 1 6
+range record outcome 1 3
+range record stopped_field 0 3
+34 books.answered_match bf54dd43336a9e7de603188e7f610113eedef0824bc378d48d2b083c08990fdb
+range field call.ticket.tool 0 159
+range field call.ticket.caller 1 3
+range field call.address.system 1 16
+range field call.address.slot 1 5
+range field call.args_bytes 0 65472
+range field from_day 0 47481
+range field to_day 0 47481
+range field offset 0 16384
+range field text_bytes 0 4096
+range field outcome 1 6
+range field item_kind 0 5
+range field account 0 16
+range field source 0 2
+range field month_given 0 1
+range field what 0 2
+35 books.answered_status 165469e6419b38f092fefac6beb2c6b9e457a70243e00166ab466d898caf5d8d
+range field call.ticket.tool 0 159
+range field call.ticket.caller 1 3
+range field call.address.system 1 16
+range field call.address.slot 1 5
+range field call.args_bytes 0 65472
+range field month_day 0 47481
+range field ready_day 0 47481
+range field not_ready 0 511
+range field text_bytes 0 4096
+range field outcome 1 6
+range field item 0 9
+range field action 0 3
+range field subject 0 16
+range field report 0 2
+range field supplier_class 0 9
+36 books.answered_pnl 02c070addf6f73baa9178d7af14cd3e0db5ba4fc0b0df99bb90293ef8a4af51e
+range field call.ticket.tool 0 159
+range field call.ticket.caller 1 3
+range field call.address.system 1 16
+range field call.address.slot 1 5
+range field call.args_bytes 0 65472
+range field month_day 0 47481
+range field text_bytes 0 4096
+range field outcome 1 6
+range field view 0 3
+range field month_given 0 1
+37 books.answered_devices 1d028f250a58c60f070c6b845afe2cbb7e48adc5662e168c3661523126bfb10c
+range field call.ticket.tool 0 159
+range field call.ticket.caller 1 3
+range field call.address.system 1 16
+range field call.address.slot 1 5
+range field call.args_bytes 0 65472
+range field month_day 0 47481
+range field text_bytes 0 4096
+range field outcome 1 6
+range field device 0 8
+range field kind 0 2
+range field source 0 2
+range field month_given 0 1
+range field added 0 1
+38 books.answered_export bbf74e02c7e1d6f986ddd654c47bfcfea6fafcd419ebeef1dc0f7a1049d1011b
+range field call.ticket.tool 0 159
+range field call.ticket.caller 1 3
+range field call.address.system 1 16
+range field call.address.slot 1 5
+range field call.args_bytes 0 65472
+range field month_day 0 47481
+range field offset 0 65535
+range field text_bytes 0 4096
+range field outcome 1 6
+range field part 0 6
+39 books.raise_refused 97522ea56faf383e718f035fb086525d6519c5e0cf918016985a3b0236ce9a8a
+range field kind 4097 4101
+40 clock.tick c1274a25de317e69062c653930d39cd4409f4af7c4c38dc01dee60eec076097f
+41 call.asked 9850136c1a5c4ea36bef23c3c071fef7293e6e1adedd85c57cb163f0c0b31018
+range field ticket.tool 0 159
+range field ticket.caller 1 3
+range field address.system 1 16
+range field address.slot 1 5
+range field args_bytes 0 65472
+42 call.reply 0347b3077ce31be7c80bf2b4209acb4d74ecf5f0d90389bfbc716cf622de170f
+range field is_error 0 1
+range field overflow 0 1
+range field bytes 0 65488
+43 declare.row 69c55a27836dbf97f4493c3b8f5c5803dd426261e398ac399169279a738b832b
+range field address.system 1 16
+range field address.slot 1 5
+range field row_kind 1 5
+range field row 0 191
+range field wire_bytes 0 32768
+head 44 00d3cb07ddd36ab0e9ba793672c98d4d4b97832ce2b55b09d8c7cb9c0d258f3d
