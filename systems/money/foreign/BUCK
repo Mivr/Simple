@@ -1,0 +1,41 @@
+load("@gate//rules:c.bzl", "c_embed", "c_library", "c_test")
+
+c_library(
+    name = "foreign",
+    srcs = ["money_foreign.c"],
+    headers = ["money_foreign.h"],
+    exported_deps = [
+        "//lib/mod/call/catalog:catalog",
+        "//lib/mod/endpoints/catalog:catalog",
+        "//lib/rt/evdecl:evdecl",
+        "//systems/front/notify/catalog:catalog",
+        "//systems/venue/calendar/catalog:catalog",
+        "//systems/venue/people/catalog:catalog",
+        "//systems/venue/staff/catalog:catalog",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_embed(name = "money_foreign_lock", src = "money_foreign.lock", symbol = "money_foreign_lock", max_bytes = 65536)
+
+c_test(
+    name = "money_foreign_lock_test",
+    srcs = ["tests/money_foreign_lock_test.c"],
+    deps = [":foreign", ":money_foreign_lock", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "money_foreign_entries_test",
+    srcs = ["tests/money_foreign_entries_test.c"],
+    deps = [
+        ":foreign",
+        ":money_foreign_lock",
+        "//lib/mod/call/catalog:catalog",
+        "//lib/mod/endpoints/catalog:catalog",
+        "//lib/rt/evcat:evcat",
+        "//systems/front/notify/catalog:catalog",
+        "//systems/venue/calendar/catalog:catalog",
+        "//systems/venue/people/catalog:catalog",
+        "//systems/venue/staff/catalog:catalog",
+    ],
+)
