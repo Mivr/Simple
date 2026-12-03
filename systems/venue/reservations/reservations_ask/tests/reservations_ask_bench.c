@@ -4,7 +4,7 @@
 
 #include "lib/mod/clock/catalog/clock_catalog.h"
 
-enum { AREA_BYTES = 262144, JOURNAL_BYTES = 262144, SENT_BYTES = CALL_REQUEST_BYTES + ASK_BENCH_TAIL_MAX + 16 };
+enum { AREA_BYTES = 65536, JOURNAL_BYTES = 1310720, SENT_BYTES = CALL_REQUEST_BYTES + ASK_BENCH_TAIL_MAX + 16 };
 
 enum { EXPECTED_BYTES = RESERVATIONS_ANSWERED_BYTES + RESERVATIONS_ANSWERED_TEXT_MAX + 16 };
 
@@ -54,6 +54,17 @@ bool ask_bench_open(void) {
     evtest_kit_config extra = {.journal = journal, .journal_bytes = sizeof journal, .inputs = inputs,
                                .input_count = sizeof inputs / sizeof inputs[0]};
     return evtest_kit_open(&kit, &config, &extra, NULL) == EVTEST_OK;
+}
+
+bool ask_bench_reset(void) {
+    static bool opened;
+    if (!opened || evtest_kit_spoiled(&kit)) {
+        opened = ask_bench_open();
+        return opened;
+    }
+    kit.journal_used = 0;
+    kit.bench.next_seq = 1;
+    return true;
 }
 
 evtest_kit *ask_bench_kit(void) {

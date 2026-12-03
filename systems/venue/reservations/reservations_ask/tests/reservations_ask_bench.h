@@ -49,6 +49,7 @@ typedef struct {
 } ask_bench_request;
 
 bool ask_bench_open(void);
+bool ask_bench_reset(void);
 evtest_kit *ask_bench_kit(void);
 void ask_bench_resv_id(uint8_t identity[16], unsigned number);
 void ask_bench_event_id(uint8_t identity[16], unsigned number);

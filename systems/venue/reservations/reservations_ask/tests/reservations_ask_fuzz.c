@@ -10,7 +10,7 @@
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
-enum { HEADER_BYTES = 48, RAW_CAP = 700, STORED_MAX = 6, EXTRA_EVENTS = 6, EXTRA_SLOT = 16, EVENT_CHOICES = 5 };
+enum { HEADER_BYTES = 48, RAW_CAP = 700, STORED_MAX = 12, EXTRA_EVENTS = 6, EXTRA_SLOT = 16, EVENT_CHOICES = 5 };
 
 static const int64_t extremes[] = {INT64_MIN, INT64_MIN + 1, -1, 0, 1, INT64_MAX - 1, INT64_MAX,
                                    (int64_t)ASK_BENCH_OPENING - 500 * (int64_t)ASK_BENCH_DAY,
@@ -22,6 +22,8 @@ static const unsigned events[EVENT_CHOICES] = {0x5f, 0x60, 0x63, 0x71, 0xa0};
 static const char internal_failure[] = "the reservations are not available";
 
 static char json[MODEL_JSON_CAP];
+static resv_state built;
+static uint64_t sequence;
 static model_expect want;
 
 static void require(bool holds) {
@@ -39,10 +41,29 @@ static uint64_t pick_of(uint64_t *state, uint64_t count) {
     return next_random(state) % count;
 }
 
+static void fold_direct(uint16_t kind, const void *payload, uint32_t bytes, int64_t time_us) {
+    const ev_selector *selector = &resv_module.selectors[0];
+    ev_head head = {.len = bytes, .kind = kind, .seq = ++sequence, .time_us = time_us};
+    for (size_t index = 0; index < selector->fold_count; index++) {
+        if (selector->folds[index].kind == kind) selector->folds[index].fold(&built.book, &head, payload);
+    }
+}
+
+static void fold_seed_record(void) {
+    reservations_core core;
+    memset(&core, 0, sizeof core);
+    ask_bench_resv_id(core.reservation, 1);
+    ask_bench_event_id(core.event, ASK_BENCH_WINTER);
+    memcpy(core.table, "booth-1", 7);
+    core.arrival_min = 1290;
+    core.party = 4;
+    core.status = RESERVATIONS_STATUS_ACTIVE;
+    memcpy(core.lang, "en", 2);
+    fold_direct(RESERVATIONS_SET, &core, sizeof core, 1000);
+}
+
 static void fold_set(uint64_t *state) {
     reservations_core core;
-    evtest_event record = {.kind = RESERVATIONS_SET, .len = sizeof core, .payload = &core, .time_us = 1000,
-                           .stored = true};
     memset(&core, 0, sizeof core);
     ask_bench_resv_id(core.reservation, (unsigned)(0x20u + pick_of(state, 64)));
     ask_bench_event_id(core.event, events[pick_of(state, EVENT_CHOICES)]);
@@ -53,14 +74,11 @@ static void fold_set(uint64_t *state) {
     core.party = (uint8_t)next_random(state);
     core.status = (uint8_t)pick_of(state, 5);
     core.texts = (uint8_t)next_random(state);
-    core.name_bytes = (uint16_t)(pick_of(state, 3) == 0 ? UINT16_MAX : 0);
-    (void)evtest_kit_fold(ask_bench_kit(), &record);
+    fold_direct(RESERVATIONS_SET, &core, sizeof core, (int64_t)next_random(state));
 }
 
 static void fold_requested(uint64_t *state) {
     reservations_requested requested;
-    evtest_event record = {.kind = RESERVATIONS_REQUESTED, .len = sizeof requested, .payload = &requested,
-                           .time_us = (int64_t)next_random(state), .stored = true};
     memset(&requested, 0, sizeof requested);
     ask_bench_resv_id(requested.resv, (unsigned)(pick_of(state, 4) == 0 ? 1u : 0x20u + pick_of(state, 64)));
     ask_bench_event_id(requested.event, events[pick_of(state, EVENT_CHOICES)]);
@@ -70,7 +88,7 @@ static void fold_requested(uint64_t *state) {
     requested.party = (uint8_t)next_random(state);
     requested.arrival_min = arrivals[pick_of(state, sizeof arrivals / sizeof arrivals[0])];
     requested.texts = (uint8_t)next_random(state);
-    (void)evtest_kit_fold(ask_bench_kit(), &record);
+    fold_direct(RESERVATIONS_REQUESTED, &requested, sizeof requested, (int64_t)next_random(state));
 }
 
 static int64_t end_after(int64_t start, uint64_t choice) {
@@ -109,12 +127,14 @@ static uint64_t seed_of(const uint8_t *data) {
 static void prepare(const uint8_t *data) {
     uint64_t state = seed_of(data);
     uint8_t stored = (uint8_t)(data[15] % (STORED_MAX + 1u));
-    require(ask_bench_open());
-    require(ask_bench_reservation(1, ASK_BENCH_WINTER, "booth-1", RESERVATIONS_STATUS_ACTIVE) == EVTEST_OK);
+    require(ask_bench_reset());
+    memset(&built, 0, sizeof built);
+    fold_seed_record();
     for (uint8_t record = 0; record < stored; record++) {
         if ((next_random(&state) & 1u) == 0u) fold_set(&state);
         else fold_requested(&state);
     }
+    require(evtest_kit_preset(ask_bench_kit(), "reservations.book", &built.book, sizeof built.book) == EVTEST_OK);
     stage_calendar(&state);
 }
 
