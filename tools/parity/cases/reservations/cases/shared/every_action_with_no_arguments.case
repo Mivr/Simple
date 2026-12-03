@@ -1,0 +1,16 @@
+case every-action-with-no-arguments
+at 1760000000
+call token:caller01 reservations.list {}
+call token:caller01 reservations.get {}
+call token:caller01 reservations.update {}
+call token:caller01 reservations.cancel {}
+call token:caller01 reservations.reinstate {}
+call token:caller01 reservations.book {}
+call token:caller02 list_reservations {}
+call token:caller02 get_reservation {}
+call token:caller02 update_reservation {}
+call token:caller02 cancel_reservation {}
+call token:caller02 reinstate_reservation {}
+call token:caller02 book_reservation {}
+call - reservations.list {}
+call raw:garbage list_reservations {"date":"2027-01-15"}

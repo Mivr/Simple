@@ -1008,3 +1008,101 @@ Phase 2 is done at `52b6d7a` (verified: 1,500 result files and 12,854 tests per 
 - Not translated: the lowercase header-name check and the 2026-07-28 protocol-era checks (the runners send one
   spelling and one version); `raw:garbage` on `tools/list` gets `http 403` on both sides, since the runners always
   enforce sign-in, where the script expects 200 from a non-enforcing server.
+
+## Notes from T670a
+
+- T670a (b0b4b57): `outside.icash` catalog, 13 entries (own `icash.started`, `ended`, `parse_next`, `pull_again`,
+  `unsure`; libraries `clock`, `io.blob_stored`, `outcall`). Fuzz of the values clean. No tool rows (sync tools are
+  Front's and `sync`'s).
+- Layouts are supersets of 4.7's field lists, accepted: `started` carries the whole 56-byte `icash_arg` (64 bytes);
+  `ended` is the old record without its time (`call`, `operation`, `note`, `outcome`, `http_status`,
+  `retry_after_s`, `commands`, `done`); `parse_next` (160 bytes) adds `call`, `operation`, `arg` and `done` to 4.7's
+  `{go_seq, hash, offset, rows, phase}`, because by AE1 the walk resumes at the next tick from a fold of its own
+  record alone. Each pull stores a little over 100 bytes more per slice than 4.7's sizes assumed, small against the
+  page and its puts (M3b). `started` and `ended` are external (the status module folds them); the others internal.
+- **For T672a–d:** these layouts are the contract; a changed layout means a new lock. Old `ICASH_OP_*`, `NOTE_*`,
+  `ANSWER_*` and flag numbers are kept; `op` is `operation` and `id` is `item_id` (no two-letter names).
+
+## Notes from T610b
+
+- T610b (45e0be6): `venue.feedback` catalog, scope 5, 14 entries (kinds 20480–20493), libraries clock, call and
+  declare; everything internal. Four requests (`open`, `edit`, `set_status`, `comment`; withdraw is `set_status` 8 as
+  in the old tool); title and body are two tail parts (at most 4,256 bytes; `a_4096_byte_body_fits`, 4,097 refused);
+  the status note a tail of at most 48; a `missing` mark (0..3) stands for `text_missing` (D12); `answered` carries
+  `word`, `kind`, `mine`, `position`, `duplicate_of` and `request` for the view; old reject codes 1–16 kept; `by` is
+  `editor` and `changer`. Fuzz of the values clean. **For T615a–c:** these layouts are the contract.
+
+## Notes from T630a
+
+- T630a (bb55345): `front.notify` catalog, 8 entries: `notify.raise`, `opened`, `rejected` external; `refused`,
+  `done`, `mark_done`, `answered`, `imported_call` internal. By BC1 `rejected` (24 bytes: notification, kind, reason
+  1..9 with 9 the list full, subject) answers a refused raise only, and `refused` (8 bytes: notification, request 1
+  mark-done or 2 put-note, reason 1..8) a refused mark-done or put-note. `kind` is bounded to 0x0601..0x1005, which
+  holds all twelve raised kinds (Venue 3, Money 8, Outside 1; `a_raise_from_each_system_validates`). No libraries:
+  Front's `notify` has no tick. The `notify.done` fixed part is 16 bytes (a fixed part with a tail is a multiple of
+  8). The title and note are text tails; `put_note`, `note_set`, `subsystem` and every `*_utc` field are gone.
+- **For T631a:** an already raised pair is answered `notify.opened` again (BC1).
+
+## Notes from T610a
+
+- T610a (669fd8a): `venue.staff` catalog, scope 4, 25 own entries (9 requests, 12 facts, `raise_refused`,
+  `answered_shifts`, `answered_report`, `answered_records`); 17 tool rows equal golden (`shifts.txt`, `labour.txt`).
+  Staged defaults are one request and one fact with a tail of up to 12 six-byte lines
+  (`staged_defaults_fit_one_tail`); `since_utc` and `decided_utc` leave the payloads (D11). Fuzz of the values clean.
+- Accepted beyond 2.2: five facts are external, `shifts_position_set` and `shifts_defaults_set` besides row 6's
+  `row_set`, `row_dropped` and `event_frozen`, because Money's copy rebuilds `shifts_view` (pay by position, default
+  shifts) for `monthcheck`; a border cannot widen later.
+- **For T613a and T613c:** the approval request carries the month's planned rows as a record tail of up to 256 rows,
+  supplied by `ask_labour` from the shifts selector; the `contracts` handler emits them as `planned_set` batches of at
+  most 8, then `approved` (`approve_emits_planned_rows_then_approved`). An old two-row `planned_set` converts to a
+  batch of two (T617a). The `answered_*` field sets (`target` 0..3, `note_outcome` 0..4) are the catalog's reading of
+  the three views' needs: a view that needs more is a finding, reported before the lock changes.
+
+## Notes from T608b
+
+- T608b (e83da6e): `tools/parity/cases/reservations`, reworked to BB1 and BB2. 20 groups, each an old test that
+  regenerates the committed goldens (`data/golden/*.old`, dumps stored as deltas against their seed's base dump) and a
+  new test comparing through `casecmp_run` with `tools/parity/accepted/reservations.txt` (emptying it fails
+  `reservations_new_pool_test`). Seeds `pool` and `top` are committed and rebuilt by `reservations_old_seeds_test`.
+  `tools/parity/accepted/BUCK` exports both families' files; T608a's new tests read `people.txt` through it. Data
+  3.6 MB, invented names and `example.org`/`example.com` only. Slowest san target 3.2 s.
+- **Accepted differences (D10), each with its `parity.md` line:** `texts-do-not-fit-pool` (4 transcript steps, 2 dump
+  lines) and `last-change-at-the-top-top` (3 steps, 1 dump line). The comparing program matches a dump line only
+  against the same selector, so the D10 cases keep both dumps the same length (the old side's extra failed change is
+  forgotten when the full list takes the next update; both end with 256 entries).
+- Coverage (BB1): of 60 old `resvtool` names, 45 are settled by the same-named module test, 8 by case blocks
+  (`cases/blocks/resvtool_blocks.case`, 45 expectations), 7 unreachable (Outside's applied, failed and in-sync paths;
+  `parity.md`). The lead ran `coverage.py .`: 0 problems; it matches only within the same-named new test, joining the
+  test's literals and the constants it names. Case-block expectations use `#` for digits and `~` for a run without
+  a backslash where the seed's fixture values differ from the old tests'; each keeps its labels, separators and
+  status words. Three blocks (`two_queued`, `history_names`, `cyrillic_notes`) hold only what phase 3 reaches.
+- No runner, converter or timing finding: the seeds converted after BA1's list and no count of seconds ran ahead.
+- The clock jump case was dropped: the old side refuses sign-ins after about 16 months back (key age, not
+  reservations).
+
+## Notes from T640a
+
+- T640a (5494353): `money.money` catalog, 23 own entries (sales, forecast, ledger, three `answered`, `imported_call`)
+  and the clock, call and declare libraries; tool rows of the money and cash tools equal both golden files. Names
+  follow D34: the figures are `money.sales_night_figures` (T616a's row writes `sales.night_figures`; D34's name is the
+  one locked). Import-only commands (sent only by `clubd import`) are dropped; their stored facts keep entries and
+  `rejected.command` keeps the old command numbers. Fuzz of the values clean.
+- `money.sales_night_figures` holds the night, `source`, `final` and 48 hour records (24 door, then 24 bar; a records
+  tail, since a fixed part is at most 256 bytes). The lead checked the old `contracts` code: Venue reads only
+  `hours[door|bar][hour].receipts` and `.cents` and `sales_night_final`; 2.2 row 1's "registers, split" is that
+  door/bar split, so nothing is missing.
+- `book_till_cash` sends `money.ledger_add`, its till pre-checks are ask outcomes; `answered_cash_write` has no
+  "difference before" field (one tail per record), so the view derives it.
+
+## Notes from T640e
+
+- T640e (0f1eef7): `money.books` catalog, 1,958 code lines (under 2,000). The 18 old facts are external without
+  `decided_utc`, texts in tails with `text_missing` (D12); `books.raise_refused` internal, 24 bytes, `kind` 0x1001..
+  0x1005 (D13). `fifty_lines_fit_one_request` (50 lines of 376 bytes, 18,800 bytes of records). Fuzz clean.
+- Accepted departures: `view_lines` has a second answer kind, `answered_batch` (one 24-byte result per line, at most
+  50), beside D35's one kind per view; the six text answers share one 120-byte `books_answered` layout with a text
+  tail of up to 4,096 bytes, a view leaving unused fields 0, to keep the module under its line limit.
+- **For T647a–e, T648a–e, T649a–f:** days and amounts in facts carry no range (`evlock` cannot state the 10^10
+  bounds), so each handler and fold checks them; the old match commit's effects on invoices and payments, and the
+  rules passed to the planner, have no entries yet: a module task that needs one adds it (a lock may grow) and says so.
+  `id` became `subject` (rejected) and `target` (voided, and the `books.void` request).

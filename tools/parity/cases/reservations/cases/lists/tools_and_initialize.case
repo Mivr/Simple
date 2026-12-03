@@ -1,0 +1,9 @@
+case tools-and-initialize
+at 1760000000
+tools/list token:caller01
+tools/list -
+initialize token:caller01
+initialize -
+tools/list raw:garbage
+call token:caller01 reservations.list {"date":"2090-01-01"}
+tools/list token:caller02
