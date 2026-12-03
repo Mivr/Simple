@@ -451,3 +451,12 @@ below 86,400; `fetched_utc` is no longer read. Compared with today's check over 
 differences are U4's and AG4's (age exactly 86,400 is refused). Changed on purpose: a fetch time of 0 or below
 with a known age is now trusted (AF1). In the closed test, any change of `age_known` must refuse, and a change of
 `age_s` passes exactly when the new age stays below 86,400.
+
+## Notes from T600e (the parity key fixture)
+
+Merged (c23c5de): two public JWKS (the second key's is never served), 41 pre-signed tokens over 23 invented emails,
+including every odd token of ruling AJ1; both private keys were generated outside the worktree and deleted, and
+the lead checked that the committed key files hold only `n` and `e`. The case clock is 1,700,000,000 to
+1,900,000,000 (valid tokens 1,600,000,000 to 2,000,000,000): T600b and T600c keep their simulated clocks inside it.
+The tokens' outcomes in the README are stated from reading the check's rules; T600b proves them by signing callers
+in on the old server.
