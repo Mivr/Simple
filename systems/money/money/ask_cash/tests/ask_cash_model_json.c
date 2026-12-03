@@ -217,6 +217,12 @@ static void fill_long_texts(void) {
     repeat_into(wide_reason, wide_reason_json, "\xD0\x96", 26);
 }
 
+static void thin_replacement(model_call *call, const uint8_t selectors[MODEL_SELECTORS]) {
+    for (uint8_t key = 0; key < MODEL_KEYS; key++) {
+        if (key != KEY_REPLACES && selectors[key] % 4u != 1u) call->values[key] = &absent;
+    }
+}
+
 void model_choose(model_call *call, uint16_t tool, const uint8_t selectors[MODEL_SELECTORS]) {
     const uint8_t *keys = NULL;
     fill_long_texts();
@@ -231,6 +237,7 @@ void model_choose(model_call *call, uint16_t tool, const uint8_t selectors[MODEL
         if (selector % (call->tool == MONEY_TOOL_ADD_CASH_ENTRY && key != KEY_REPLACES ? 2u : 5u) == 0u) continue;
         call->values[key] = &tables[key].picks[(selector / 5u) % tables[key].count];
     }
+    if (call->tool == MONEY_TOOL_ADD_CASH_ENTRY && call->values[KEY_REPLACES] != &absent) thin_replacement(call, selectors);
 }
 
 typedef struct {

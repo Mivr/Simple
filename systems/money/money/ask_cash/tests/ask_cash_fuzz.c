@@ -142,10 +142,10 @@ static void stage_record(uint64_t *state, money_ledger_shared_record *record) {
 
 static void stage_text(uint64_t *state, money_ledger_shared_text *text) {
     static const uint32_t offsets[] = {0, 100, LEDGER_SHARED_TEXT_POOL - 40u, UINT32_MAX};
-    static const uint8_t counterparties[] = {0, 32, 33, UINT8_MAX};
+    static const uint8_t counterparties[] = {0, 32, 33, 33, UINT8_MAX, UINT8_MAX};
     static const uint16_t notes[] = {0, 768, 769, UINT16_MAX};
     if (pick_of(state, 4) == 0u) text->offset = offsets[pick_of(state, 4)];
-    if (pick_of(state, 2) == 0u) text->counterparty_len = counterparties[pick_of(state, 4)];
+    if (pick_of(state, 2) == 0u) text->counterparty_len = counterparties[pick_of(state, sizeof counterparties)];
     if (pick_of(state, 3) == 0u) text->note_len = notes[pick_of(state, 4)];
     if (pick_of(state, 4) == 0u) text->state = (uint8_t)pick_of(state, 5);
 }
