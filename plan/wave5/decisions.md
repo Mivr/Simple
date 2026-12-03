@@ -1229,3 +1229,10 @@ Phase 2 is done at `52b6d7a` (verified: 1,500 result files and 12,854 tests per 
   is ported by name, its four refusals moved to `other_currencies_and_a_missing_slot_are_refused` (the check limit).
   **For T698a:** `euro_differential_test` and `euro_differential_fuzz` are the only targets that depend on
   `//systems/club/invoices/invoices`; they are deleted alone. Fuzz clean.
+
+## Notes from T634a
+
+- T634a (7f66866): `front.foreign`, scope 15, lists `people.added`, `named`, `email_set`, `removed` by pointer to
+  Venue's people catalog; each lock line equals the owner's (checked by hash and literally). Front sends nothing across
+  the border by its foreign catalog and receives no `call.request_<n>` (it emits them). **For T634b:** Front's system
+  does not declare it yet; T634b sets `.foreign`.
