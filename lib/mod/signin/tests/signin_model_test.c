@@ -38,17 +38,20 @@ static bool issuer(const char *host, int64_t time_us) {
     return signin_model_step(&model, SIGNIN_BENCH_ISSUER, &record, time_us);
 }
 
+static bool second_of_the_hour(int64_t step) {
+    int64_t time_us = signin_bench_t0 + step * second;
+    if (!tick(time_us, step % 5 == 0 ? 3u : 0u)) return false;
+    if (step % 7 == 0 && !request((uint8_t)(step % 16), step % 3 == 0, time_us)) return false;
+    return step % 600 != 0 || fetch(signin_bench_host, (uint32_t)(step / 600 % 5), signin_bench_t0);
+}
+
 static void t_the_model_agrees_on_a_scripted_hour(ctest_t *test) {
     CHECK(test, signin_bench_open());
     signin_model_reset(&model);
     CHECK(test, issuer(signin_bench_host, signin_bench_t0));
     CHECK(test, request(5, false, signin_bench_t0));
     CHECK(test, fetch(signin_bench_host, 3, signin_bench_t0 + second));
-    for (int64_t step = 2; step < 3600; step++) {
-        CHECK(test, tick(signin_bench_t0 + step * second, (uint32_t)(step % 5 == 0 ? 3 : 0)));
-        if (step % 7 == 0) CHECK(test, request((uint8_t)(step % 16), step % 3 == 0, signin_bench_t0 + step * second));
-        if (step % 600 == 0) CHECK(test, fetch(signin_bench_host, (uint32_t)(step / 600 % 5), signin_bench_t0));
-    }
+    for (int64_t step = 2; step < 3600; step++) CHECK(test, second_of_the_hour(step));
     CHECK(test, signin_model_started(&model, 2, signin_bench_t0 + 3600 * second));
     CHECK(test, request(7, false, signin_bench_t0 + 3600 * second));
 }

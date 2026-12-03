@@ -104,19 +104,13 @@ static void t_a_long_stall_ends_every_deadline_at_the_first_tick(ctest_t *test) 
     CHECK_EQ_U64(test, signin_bench_limiter()->window_left_s, 0);
 }
 
-static void preset(ctest_t *test, uint32_t window_left_s, uint32_t lines, uint32_t suppressed, uint8_t fresh) {
-    signin_limiter limiter;
-    memset(&limiter, 0, sizeof limiter);
-    limiter.window_left_s = window_left_s;
-    limiter.lines = lines;
-    limiter.suppressed = suppressed;
-    limiter.fresh = fresh;
+static void preset(ctest_t *test, signin_limiter limiter) {
     CHECK_EQ_I64(test, evtest_kit_preset(signin_bench_kit(), "signin.limiter", &limiter, sizeof limiter), EVTEST_OK);
 }
 
 static void t_a_stored_window_past_its_length_ends_within_a_minute(ctest_t *test) {
     CHECK(test, signin_bench_open());
-    preset(test, UINT32_MAX, UINT32_MAX, 3, 7);
+    preset(test, (signin_limiter){.window_left_s = UINT32_MAX, .lines = UINT32_MAX, .suppressed = 3, .fresh = 7});
     CHECK(test, suppressed_once(signin_bench_t0));
     ticks(test, 1, signin_bench_t0 + second, second);
     CHECK_EQ_U64(test, signin_bench_limiter()->window_left_s, SIGNIN_LIMITER_WINDOW_S);
@@ -130,7 +124,7 @@ static void t_a_stored_window_past_its_length_ends_within_a_minute(ctest_t *test
 
 static void t_suppressed_saturates_at_the_top(ctest_t *test) {
     CHECK(test, signin_bench_open());
-    preset(test, 30, SIGNIN_LIMITER_LINES, UINT32_MAX - 1u, 0);
+    preset(test, (signin_limiter){.window_left_s = 30, .lines = SIGNIN_LIMITER_LINES, .suppressed = UINT32_MAX - 1u});
     CHECK(test, suppressed_once(signin_bench_t0));
     CHECK(test, suppressed_once(signin_bench_t0));
     CHECK_EQ_U64(test, signin_bench_limiter()->suppressed, UINT32_MAX);
