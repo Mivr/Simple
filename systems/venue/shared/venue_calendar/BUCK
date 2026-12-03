@@ -1,0 +1,34 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "venue_calendar",
+    srcs = glob(["src/*.c"]),
+    headers = ["venue_calendar.h"] + glob(["src/*.h"]),
+    deps = [
+        "//lib/fmt/eutime:eutime",
+        "//lib/rt/evcontract:evcontract",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/rt/evdecl:evdecl",
+        "//systems/venue/calendar/catalog:catalog",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "bench",
+    srcs = ["tests/venue_calendar_bench.c"],
+    headers = ["tests/venue_calendar_bench.h"],
+    exported_deps = [
+        ":venue_calendar",
+        "//lib/rt/evtest:evtest",
+        "//systems/venue/calendar/catalog:catalog",
+    ],
+)
+
+c_test(
+    name = "venue_calendar_smoke_test",
+    srcs = ["tests/venue_calendar_smoke_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
