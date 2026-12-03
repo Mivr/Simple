@@ -21,14 +21,13 @@ static uint64_t clean_steps(ctest_t *test, bool by_parts) {
 }
 
 static void crash_stream_at(ctest_t *test, uint64_t point, uint64_t answered_after) {
-    bool pushed;
+    bool stored = point > answered_after;
     CHECK(test, crash_prepare());
     fx_fault(SIMFS_FAULT_DIE, point);
     crash_parts(0);
     crash_close();
-    pushed = fx_queued(INK) > 0;
-    CHECK(test, pushed == (point > answered_after));
-    CHECK(test, crash_recovered(pushed, false));
+    CHECK(test, fx_one_answer(INK, stored ? IO_STORED_OK : IO_STORED_DISK));
+    CHECK(test, crash_recovered(stored, false));
 }
 
 static void crash_put_at(ctest_t *test, uint64_t point, uint64_t answered_after) {

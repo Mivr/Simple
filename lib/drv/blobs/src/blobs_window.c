@@ -10,7 +10,8 @@ static unsigned char *next_window(blobs_windows *windows) {
     return windows->content[index];
 }
 
-const unsigned char *blobs_window(const blobs *store, const unsigned char *hash, uint32_t *bytes) {
+const unsigned char *blobs_window(void *context, const unsigned char *hash, uint32_t *bytes) {
+    const blobs *store = context;
     unsigned char digest[IO_HASH_BYTES];
     unsigned char *window;
     blobs_name name;

@@ -58,7 +58,7 @@ bool blobs_put(blobs *store, const blobs_put_request *put, unsigned char *hash) 
     uint8_t row;
     if (store == NULL || put == NULL || hash == NULL || !store->ready || store->low_space) return false;
     if (!put_valid(put)) return false;
-    row = blobs_row_of_system(store, put->system);
+    row = blobs_row_storing(store, put->system, put->kind);
     if (row == BLOBS_NO_ROW || !blobs_hash(put->bytes, (uint32_t)put->len, digest)) return false;
     if (!blobs_keep(store, put->bytes, (uint32_t)put->len, digest)) return false;
     record = blobs_stored_record(put->stream, put->len, put->system, put->source);
@@ -70,14 +70,18 @@ bool blobs_put(blobs *store, const blobs_put_request *put, unsigned char *hash) 
 
 static uint32_t blobs_idle(const void *self) {
     const blobs *store = self;
-    if (store == NULL || store->low_space) return UINT32_MAX;
-    return drv_inlet_holding(&store->inlet) || store->pending_count > 0 ? 0u : UINT32_MAX;
+    uint32_t due;
+    if (store == NULL || !store->ready) return UINT32_MAX;
+    due = blobs_due_ms(store);
+    if (store->low_space) return due;
+    return drv_inlet_holding(&store->inlet) || store->pending_count > 0 ? 0u : due;
 }
 
 static void blobs_turn(void *self, const drv_turn *turn) {
     blobs *store = self;
     if (store == NULL || turn == NULL || !store->ready) return;
     store->low_space = turn->low_space;
+    blobs_expire(store, turn->away_ms);
     blobs_answers_flush(store);
 }
 

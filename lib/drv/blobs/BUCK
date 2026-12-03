@@ -32,10 +32,12 @@ c_library(
         "tests/fixture_app.c",
         "tests/fixture_files.c",
         "tests/fixture_host.c",
+        "tests/reader_app.c",
     ],
     headers = [
         "tests/crash_kit.h",
         "tests/fixture.h",
+        "tests/reader.h",
     ],
     deps = [
         "gate//third_party/mbedtls:mbedtls",
@@ -63,7 +65,15 @@ c_test(name = "blobs_put_test", srcs = ["tests/blobs_put_test.c"], deps = _DEPS)
 
 c_test(name = "blobs_init_test", srcs = ["tests/blobs_init_test.c"], deps = _DEPS)
 
-c_test(name = "blobs_window_test", srcs = ["tests/blobs_window_test.c"], deps = _DEPS)
+c_test(
+    name = "blobs_window_test",
+    srcs = ["tests/blobs_window_test.c"],
+    deps = [
+        ":blobs",
+        ":blobs_kit",
+        "//lib/rt/evtest:evtest",
+    ],
+)
 
 c_test(name = "blobs_disk_test", srcs = ["tests/blobs_disk_test.c"], deps = _DEPS)
 
@@ -72,5 +82,7 @@ c_test(name = "blobs_again_test", srcs = ["tests/blobs_again_test.c"], deps = _D
 c_test(name = "blobs_crash_test", srcs = ["tests/blobs_crash_test.c"], deps = _DEPS)
 
 c_test(name = "blobs_tear_test", srcs = ["tests/blobs_tear_test.c"], deps = _DEPS)
+
+c_test(name = "blobs_answers_test", srcs = ["tests/blobs_answers_test.c"], deps = _DEPS)
 
 c_fuzz(name = "blobs_fuzz", srcs = ["tests/blobs_fuzz.c"], deps = _DEPS)

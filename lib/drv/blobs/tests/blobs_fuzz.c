@@ -68,6 +68,7 @@ static void check_window(const unsigned char *hash) {
 static void check_directory(void) {
     fx_census census;
     require(fx_bad_names == 0);
+    require(fx_bad_answers == 0);
     if (!blob_dir_alive()) return;
     census = fx_count_files();
     require(census.unsound == 0);
@@ -110,14 +111,17 @@ static void deliver_raw(fuzz_bytes *bytes) {
 }
 
 static void put_blob(fuzz_bytes *bytes) {
+    static const uint16_t kinds[] = {KIND_STORED, OTHER_STORED, KIND_PART, OTHER_CLOSE};
     unsigned char hash[IO_HASH_BYTES];
     uint8_t shape = next_byte(bytes);
     blobs_put_request put = {.system = (uint16_t)(shape % 3u), .source = (uint8_t)((shape >> 2) % 4u), .bytes = body,
                              .stream = next_byte(bytes), .len = next_byte(bytes) % PUT_MOST};
+    put.kind = kinds[(shape >> 4) % 4u];
     put.reserved[0] = (uint8_t)((shape & 0x80u) != 0 ? 1u : 0u);
     fx_content(shape, 0, (uint32_t)put.len, body);
     if (!blobs_put(&fx_store, &put, hash)) return;
     require(put.system == INK || put.system == PAD);
+    require(put.kind == KIND_STORED || (put.system == INK && put.kind == OTHER_STORED));
     memcpy(kept_hashes[kept_count % KEPT], hash, IO_HASH_BYTES);
     kept_count++;
     if (blob_dir_alive()) require(fx_file_is(hash, body, (uint32_t)put.len));
@@ -151,7 +155,17 @@ static void read_a_kept_blob(fuzz_bytes *bytes) {
 }
 
 static void turn_the_driver(fuzz_bytes *bytes) {
-    fx_turn((next_byte(bytes) & 1u) != 0);
+    static const uint32_t aways[] = {0, 1, 1000, 60000, BLOBS_STREAM_IDLE_MS - 1u, BLOBS_STREAM_IDLE_MS, UINT32_MAX};
+    uint8_t shape = next_byte(bytes);
+    uint32_t away = (shape & 0x80u) != 0 ? (uint32_t)next_wide(bytes) : aways[(shape >> 1) % 7u];
+    fx_turn_after(away, (shape & 1u) != 0);
+}
+
+static void check_streams_end(void) {
+    fx_turn_after(BLOBS_STREAM_IDLE_MS, false);
+    for (uint32_t index = 0; index < BLOBS_STREAMS; index++) require(fx_store.streams[index].state == 0);
+    require(fx_run());
+    check_directory();
 }
 
 static void run_the_host(fuzz_bytes *bytes) {
@@ -196,5 +210,6 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
         apply(&bytes);
         check_directory();
     }
+    check_streams_end();
     return 0;
 }

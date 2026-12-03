@@ -20,6 +20,8 @@ enum {
     BLOBS_FILE_MODE = 0600
 };
 
+enum { BLOBS_STREAM_IDLE_MS = 120000 };
+
 typedef struct {
     uint16_t system;
     uint16_t part_kind;
@@ -47,9 +49,11 @@ typedef struct {
     uint64_t stream;
     uint64_t received;
     uint32_t parts;
+    uint32_t idle_ms;
     uint16_t system;
     uint8_t row;
     uint8_t state;
+    uint32_t reserved;
 } blobs_stream;
 
 typedef struct {
@@ -78,8 +82,9 @@ typedef struct {
 
 typedef struct {
     uint16_t system;
+    uint16_t kind;
     uint8_t source;
-    uint8_t reserved[5];
+    uint8_t reserved[3];
     uint64_t stream;
     const unsigned char *bytes;
     uint64_t len;
@@ -88,6 +93,6 @@ typedef struct {
 bool blobs_init(blobs *store, const blobs_config *config);
 drv blobs_driver(blobs *store);
 bool blobs_put(blobs *store, const blobs_put_request *put, unsigned char *hash);
-const unsigned char *blobs_window(const blobs *store, const unsigned char *hash, uint32_t *bytes);
+const unsigned char *blobs_window(void *context, const unsigned char *hash, uint32_t *bytes);
 
 #endif

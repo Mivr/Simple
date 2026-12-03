@@ -34,8 +34,8 @@ void crash_close(void) {
 
 bool crash_put(void) {
     unsigned char hash[IO_HASH_BYTES];
-    blobs_put_request put = {.system = INK, .source = IO_SOURCE_DRIVER, .stream = CRASH_STREAM, .bytes = body,
-                             .len = sizeof body};
+    blobs_put_request put = {.system = INK, .kind = KIND_STORED, .source = IO_SOURCE_DRIVER, .stream = CRASH_STREAM,
+                             .bytes = body, .len = sizeof body};
     return blobs_put(&fx_store, &put, hash);
 }
 

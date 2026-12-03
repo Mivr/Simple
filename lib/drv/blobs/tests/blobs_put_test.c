@@ -18,6 +18,7 @@ static blobs_put_request request(uint16_t system, uint64_t len) {
     blobs_put_request put;
     memset(&put, 0, sizeof put);
     put.system = system;
+    put.kind = KIND_STORED;
     put.source = IO_SOURCE_DRIVER;
     put.stream = 77;
     put.bytes = body;
@@ -212,6 +213,47 @@ static void t_a_damaged_file_under_the_final_name_is_written_again(ctest_t *test
     CHECK_EQ_U64(test, fx_queued(INK), 2);
 }
 
+static void t_a_put_answers_the_subsystem_that_asked(ctest_t *test) {
+    unsigned char hash[IO_HASH_BYTES];
+    blobs_put_request put;
+    CHECK(test, start());
+    put = request(INK, BODY);
+    put.kind = OTHER_STORED;
+    CHECK(test, blobs_put(&fx_store, &put, hash));
+    CHECK_EQ_U64(test, fx_queued(INK), 1);
+    CHECK(test, fx_run());
+    CHECK_EQ_U64(test, fx_ledger.answers, 1);
+    CHECK_EQ_U64(test, fx_ledger.last_stored.stream, 77);
+    CHECK_EQ_U64(test, fx_ledger.last_stored.outcome, IO_STORED_OK);
+    CHECK_EQ_MEM(test, fx_ledger.last_stored.hash, IO_HASH_BYTES, hash, IO_HASH_BYTES);
+    CHECK_EQ_U64(test, fx_scribe[INK].stored + fx_scribe[INK].failed, 0);
+    put.kind = KIND_STORED;
+    CHECK(test, blobs_put(&fx_store, &put, hash));
+    CHECK(test, fx_run());
+    CHECK_EQ_U64(test, fx_scribe[INK].stored, 1);
+    CHECK_EQ_U64(test, fx_ledger.answers, 1);
+    CHECK_EQ_U64(test, fx_bad_answers, 0);
+}
+
+static void t_a_put_with_a_kind_of_no_row_is_refused(ctest_t *test) {
+    static const uint16_t kinds[] = {KIND_PART, KIND_CLOSE, OTHER_PART, OTHER_CLOSE, KIND_WRITE, 0, UINT16_MAX};
+    blobs_put_request put;
+    CHECK(test, start());
+    for (uint32_t index = 0; index < sizeof kinds / sizeof kinds[0]; index++) {
+        put = request(INK, BODY);
+        put.kind = kinds[index];
+        refused(test, &put);
+    }
+    put = request(PAD, BODY);
+    put.kind = OTHER_STORED;
+    refused(test, &put);
+    CHECK_EQ_U64(test, fx_count_files().finals, 0);
+    CHECK_EQ_U64(test, fx_queued(INK) + fx_queued(PAD), 0);
+    put.kind = KIND_STORED;
+    CHECK(test, blobs_put(&fx_store, &put, (unsigned char[IO_HASH_BYTES]){0}));
+    CHECK_EQ_U64(test, fx_queued(PAD), 1);
+}
+
 CTEST_SUITE("blobs_put",
             {"a_put_stores_the_bytes_under_their_hash_and_answers", t_a_put_stores_the_bytes_under_their_hash_and_answers},
             {"the_same_content_stored_again_writes_nothing_and_answers",
@@ -223,4 +265,6 @@ CTEST_SUITE("blobs_put",
             {"a_put_while_low_space_is_refused", t_a_put_while_low_space_is_refused},
             {"a_put_below_the_kept_free_space_is_refused", t_a_put_below_the_kept_free_space_is_refused},
             {"a_damaged_file_under_the_final_name_is_written_again",
-             t_a_damaged_file_under_the_final_name_is_written_again})
+             t_a_damaged_file_under_the_final_name_is_written_again},
+            {"a_put_answers_the_subsystem_that_asked", t_a_put_answers_the_subsystem_that_asked},
+            {"a_put_with_a_kind_of_no_row_is_refused", t_a_put_with_a_kind_of_no_row_is_refused})
