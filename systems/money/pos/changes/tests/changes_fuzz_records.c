@@ -52,7 +52,7 @@ static void stored_item(const uint8_t *record, unsigned char *payload, fuzz_inpu
 }
 
 static void stored_change(const uint8_t *record, unsigned char *payload, fuzz_input *input) {
-    pos_change_set set = {.change = small(record[2]), .rev = small(record[3]), .key = small(record[4]),
+    pos_change_set set = {.change = small(record[2]), .rev = record[15] % 4u == 0 ? UINT32_MAX : small(record[3]), .key = small(record[4]),
                           .price_cents = (int32_t)fuzz_word(record + 5), .group = fuzz_id(record[9]), .tax_group = record[10] % 4u,
                           .unit = record[11] % 3u, .kind = (uint8_t)(1u + record[12] % 2u), .mask = (uint8_t)(record[13] & 15u),
                           .forbid = record[14] % 2u};
@@ -62,7 +62,8 @@ static void stored_change(const uint8_t *record, unsigned char *payload, fuzz_in
 }
 
 static void stored_category(const uint8_t *record, unsigned char *payload, fuzz_input *input) {
-    pos_category_change_set set = {.change = small(record[2]), .rev = small(record[3]), .group = POS_GROUP_LOCAL + small(record[4]),
+    pos_category_change_set set = {.change = small(record[2]), .rev = record[15] % 4u == 0 ? UINT32_MAX : small(record[3]),
+                                   .group = POS_GROUP_LOCAL + small(record[4]),
                                    .order = record[5], .kind = (uint8_t)(1u + record[6] % 2u), .mask = (uint8_t)(1u + record[7] % 3u)};
     if (record[8] % 4u == 0) set.group = fuzz_id(record[9]);
     fuzz_name(set.name, sizeof set.name, record[10], true);
