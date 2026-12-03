@@ -1,0 +1,9 @@
+case people-tool-list-full
+at 1760000000
+# from the full seed: 128 people of short entries
+# peopletool_list/a_full_list_of_short_entries_is_whole
+call token:caller01 list_people {}
+# expect person 128: Person 128; email person128@example.org; active\n
+# peopletool_add/a_full_list_refuses_the_next_person
+call token:caller01 add_person {"name":"Late Example"}
+# expect Refused: the list of people is full (128 people, removed ones included).\n

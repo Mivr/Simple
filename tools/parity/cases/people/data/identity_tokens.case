@@ -1,0 +1,19 @@
+case identity-tokens
+at 1760000000
+# every fixture token tools/parity/keys signs, by name, and what the sign-in does with it
+call token:expired list_people {}
+call token:not_yet_valid list_people {}
+call token:second_key_own_kid list_people {}
+call token:second_key_main_kid list_people {}
+call token:wrong_issuer list_people {}
+call token:wrong_audience list_people {}
+call token:service_reader list_people {}
+call token:service_other list_people {}
+call token:service_no_name list_people {}
+call token:service_empty_name list_people {}
+call token:service_name_128 list_people {}
+call token:service_name_129 list_people {}
+call token:reader_54 list_people {}
+call token:reader_55 list_people {}
+call token:reader_reserved list_people {}
+call token:caller01 list_people {"include_removed":true}

@@ -1,0 +1,22 @@
+case people-conformance
+at 1760000000
+# conformance lines 1708-1741, section 8, with callers A (caller01) and B (caller02)
+call token:caller01 list_people {}
+capture PEOPLE_BEFORE "Active people: " "."
+call token:caller01 add_person {"name":"Conformance Person","email":"conf-p@example.com"}
+capture P_ID "person " ":"
+call token:caller02 list_people {}
+call token:caller01 add_person {"name":"Иван 17","email":"cyr-17@example.com"}
+call token:caller01 add_person {"name":"Someone Else","email":"conf-p@example.com"}
+call token:caller01 add_person {"name":"No Mail","email":"no-at-sign"}
+call token:caller01 add_person {"email":"x17@example.com"}
+call token:caller01 update_person {"person":$P_ID,"name":"Conformance Person Renamed"}
+call token:caller01 update_person {"person":$P_ID,"name":"Conformance Person Renamed"}
+call token:caller01 update_person {"person":$P_ID}
+call token:caller01 update_person {"person":4000000000,"name":"Ghost"}
+call token:caller01 remove_person {"person":$P_ID}
+call token:caller01 remove_person {"person":$P_ID}
+call token:caller01 update_person {"person":$P_ID,"name":"Back"}
+call token:caller01 list_people {}
+call token:caller01 list_people {"include_removed":true}
+call token:caller01 list_people {"include_removed":"yes"}

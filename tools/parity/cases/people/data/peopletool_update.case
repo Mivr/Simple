@@ -1,0 +1,60 @@
+case people-tool-update
+at 1760000000
+# peopletool_update_test.c: Ana, a removed Old and Ivan are added after the caller
+call token:caller01 list_people {}
+call token:caller01 add_person {"name":"Ana Example","email":"ana@example.com"}
+capture ANA "person " ":"
+call token:caller01 add_person {"name":"Old Example","email":"old@example.com"}
+capture OLD "person " ":"
+call token:caller01 remove_person {"person":$OLD}
+call token:caller01 add_person {"name":"Иван Пример"}
+capture IVAN "person " ":"
+# peopletool_update/sets_an_email
+call token:caller01 update_person {"person":$IVAN,"email":"ivan@example.com"}
+# expect Updated.\nperson #: Иван Пример; email ivan@example.com; active\n
+# peopletool_update/renames
+call token:caller01 update_person {"person":$ANA,"name":" Ana Renamed "}
+# expect Updated.\nperson #: Ana Renamed; email ana@example.com; active\n
+# peopletool_update/an_empty_email_clears_it
+call token:caller01 update_person {"person":$ANA,"email":""}
+# expect Updated.\nperson #: Ana Renamed; no email; active\n
+call token:caller01 update_person {"person":$ANA,"name":"Ana Example","email":"ana@example.com"}
+# peopletool_update/changes_both_email_first
+call token:caller01 update_person {"person":$ANA,"name":"Ana Other","email":"other@example.com"}
+# expect Updated.\nperson #: Ana Other; email other@example.com; active\n
+call token:caller01 update_person {"person":$ANA,"name":"Ana Example","email":"ana@example.com"}
+# peopletool_update/the_same_values_are_no_change
+call token:caller01 update_person {"person":$ANA,"name":"Ana Example","email":"ana@example.com"}
+# expect No change.\nperson #: Ana Example; email ana@example.com; active\n
+# peopletool_update/a_new_email_with_the_same_name_is_an_update
+call token:caller01 update_person {"person":$ANA,"name":"Ana Example","email":"ana2@example.com"}
+# expect Updated.\nperson #: Ana Example; email ana2@example.com; active\n
+call token:caller01 update_person {"person":$ANA,"email":"ana@example.com"}
+# peopletool_update/the_same_email_with_a_new_name_is_an_update
+call token:caller01 update_person {"person":$ANA,"name":"Ana New","email":"ana@example.com"}
+# expect Updated.\nperson #: Ana New; email ana@example.com; active\n
+call token:caller01 update_person {"person":$ANA,"name":"Ana Example"}
+# peopletool_update/a_change_of_letter_case_is_an_update
+call token:caller01 update_person {"person":$ANA,"email":"Ana@Example.com"}
+# expect Updated.\nperson #: Ana Example; email Ana@Example.com; active\n
+call token:caller01 update_person {"person":$ANA,"email":"ana@example.com"}
+# peopletool_update/an_unknown_person_is_refused
+call token:caller01 update_person {"person":900,"name":"Nobody Example"}
+# expect Refused: there is no person 900.\n
+# peopletool_update/the_largest_person_id_is_refused_as_unknown
+call token:caller01 update_person {"person":4294967295,"email":""}
+# expect Refused: there is no person 4294967295.\n
+# peopletool_update/a_removed_person_is_refused_with_its_line
+call token:caller01 update_person {"person":$OLD,"name":"New Name"}
+# expect Refused: person # is removed and cannot be changed.\nperson #: Old Example; email old@example.com; removed\n
+# peopletool_update/a_taken_email_is_refused_and_names_the_holder
+call token:caller01 update_person {"person":$IVAN,"email":"ana@EXAMPLE.com"}
+# expect Refused: the email ana@EXAMPLE.com already belongs to person #.\nperson #: Ana Example; email ana@example.com; active\n
+# peopletool_update/a_refused_email_stops_before_the_rename
+call token:caller01 update_person {"person":$IVAN,"name":"Ivan Renamed","email":"ana@example.com"}
+# expect Refused: the email ana@example.com already belongs to person #.\nperson #: Ana Example; email ana@example.com; active\n
+call token:caller01 list_people {"include_removed":true}
+# expect person #: Иван Пример; email ivan@example.com; active\n
+# peopletool_update/the_email_of_a_removed_person_can_be_taken
+call token:caller01 update_person {"person":$IVAN,"email":"old@example.com"}
+# expect Updated.\nperson #: Иван Пример; email old@example.com; active\n

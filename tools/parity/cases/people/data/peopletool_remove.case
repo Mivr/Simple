@@ -1,0 +1,22 @@
+case people-tool-remove
+at 1760000000
+# peopletool_remove_test.c
+call token:caller01 list_people {}
+call token:caller01 add_person {"name":"Ana Example","email":"ana@example.com"}
+capture ANA "person " ":"
+call token:caller01 add_person {"name":"Old Example","email":"old@example.com"}
+capture OLD "person " ":"
+# peopletool_remove/removes_an_active_person
+call token:caller01 remove_person {"person":$OLD}
+# expect Removed.\nperson #: Old Example; email old@example.com; removed\n
+# peopletool_remove/removing_twice_says_already_removed
+call token:caller01 remove_person {"person":$OLD}
+# expect Already removed.\nperson #: Old Example; email old@example.com; removed\n
+# peopletool_remove/an_unknown_person_is_refused
+call token:caller01 remove_person {"person":900}
+# expect Refused: there is no person 900.\n
+# peopletool_remove/a_removed_person_no_longer_owns_the_email
+call token:caller01 remove_person {"person":$ANA}
+# expect Removed.\nperson #: Ana Example; email ana@example.com; removed\n
+call token:caller01 add_person {"name":"Ana Again","email":"ana@example.com"}
+# expect Added.\nperson #: Ana Again; email ana@example.com; active\n

@@ -1,0 +1,91 @@
+== people-tool-remove transcript
+case people-tool-remove
+1 0 Active people: 1.\nperson 1: caller01; email caller01@example.org; active\n
+2 0 Added.\nperson 2: Ana Example; email ana@example.com; active\n
+3 0 2
+4 0 Added.\nperson 3: Old Example; email old@example.com; active\n
+5 0 3
+6 0 Removed.\nperson 3: Old Example; email old@example.com; removed\n
+7 0 Already removed.\nperson 3: Old Example; email old@example.com; removed\n
+8 1 Refused: there is no person 900.\n
+9 0 Removed.\nperson 2: Ana Example; email ana@example.com; removed\n
+10 0 Added.\nperson 4: Ana Again; email ana@example.com; active\n
+== people-tool-remove dump
+calendar.counts events=0 series=0 rejected=0
+people.person id=1 active=1 name="caller01" email="caller01@example.org"
+people.person id=2 active=0 name="Ana Example" email="ana@example.com"
+people.person id=3 active=0 name="Old Example" email="old@example.com"
+people.person id=4 active=1 name="Ana Again" email="ana@example.com"
+people.counts people=4 rejected=1
+reservations.counts records=0 last_change=0 dropped=0 rejected=0 waiting=0 failed=0 bookings_waiting=0 texts_refused=0
+sync.icash initial=1
+sync.d1 initial=1
+sync.access initial=1
+sync.viva initial=1
+== people-tool-update transcript
+case people-tool-update
+1 0 Active people: 1.\nperson 1: caller01; email caller01@example.org; active\n
+2 0 Added.\nperson 2: Ana Example; email ana@example.com; active\n
+3 0 2
+4 0 Added.\nperson 3: Old Example; email old@example.com; active\n
+5 0 3
+6 0 Removed.\nperson 3: Old Example; email old@example.com; removed\n
+7 0 Added.\nperson 4: Иван Пример; no email; active\n
+8 0 4
+9 0 Updated.\nperson 4: Иван Пример; email ivan@example.com; active\n
+10 0 Updated.\nperson 2: Ana Renamed; email ana@example.com; active\n
+11 0 Updated.\nperson 2: Ana Renamed; no email; active\n
+12 0 Updated.\nperson 2: Ana Example; email ana@example.com; active\n
+13 0 Updated.\nperson 2: Ana Other; email other@example.com; active\n
+14 0 Updated.\nperson 2: Ana Example; email ana@example.com; active\n
+15 0 No change.\nperson 2: Ana Example; email ana@example.com; active\n
+16 0 Updated.\nperson 2: Ana Example; email ana2@example.com; active\n
+17 0 Updated.\nperson 2: Ana Example; email ana@example.com; active\n
+18 0 Updated.\nperson 2: Ana New; email ana@example.com; active\n
+19 0 Updated.\nperson 2: Ana Example; email ana@example.com; active\n
+20 0 Updated.\nperson 2: Ana Example; email Ana@Example.com; active\n
+21 0 Updated.\nperson 2: Ana Example; email ana@example.com; active\n
+22 1 Refused: there is no person 900.\n
+23 1 Refused: there is no person 4294967295.\n
+24 1 Refused: person 3 is removed and cannot be changed.\nperson 3: Old Example; email old@example.com; removed\n
+25 1 Refused: the email ana@EXAMPLE.com already belongs to person 2.\nperson 2: Ana Example; email ana@example.com; active\n
+26 1 Refused: the email ana@example.com already belongs to person 2.\nperson 2: Ana Example; email ana@example.com; active\n
+27 0 People: 4 (3 active, 1 removed).\nperson 1: caller01; email caller01@example.org; active\nperson 2: Ana Example; email ana@example.com; active\nperson 3: Old Example; email old@example.com; removed\nperson 4: Иван Пример; email ivan@example.com; active\n
+28 0 Updated.\nperson 4: Иван Пример; email old@example.com; active\n
+== people-tool-update dump
+calendar.counts events=0 series=0 rejected=0
+people.person id=1 active=1 name="caller01" email="caller01@example.org"
+people.person id=2 active=1 name="Ana Example" email="ana@example.com"
+people.person id=3 active=0 name="Old Example" email="old@example.com"
+people.person id=4 active=1 name="\xd0\x98\xd0\xb2\xd0\xb0\xd0\xbd \xd0\x9f\xd1\x80\xd0\xb8\xd0\xbc\xd0\xb5\xd1\x80" email="old@example.com"
+people.counts people=4 rejected=5
+reservations.counts records=0 last_change=0 dropped=0 rejected=0 waiting=0 failed=0 bookings_waiting=0 texts_refused=0
+sync.icash initial=1
+sync.d1 initial=1
+sync.access initial=1
+sync.viva initial=1
+== people-tool-table transcript
+case people-tool-table
+1 0 Active people: 1.\nperson 1: caller01; email caller01@example.org; active\n
+2 1 Refused: there is no person 4000.\n
+== people-tool-table dump
+calendar.counts events=0 series=0 rejected=0
+people.person id=1 active=1 name="caller01" email="caller01@example.org"
+people.counts people=1 rejected=1
+reservations.counts records=0 last_change=0 dropped=0 rejected=0 waiting=0 failed=0 bookings_waiting=0 texts_refused=0
+sync.icash initial=1
+sync.d1 initial=1
+sync.access initial=1
+sync.viva initial=1
+== people-tool-refusal transcript
+case people-tool-refusal
+1 0 Active people: 1.\nperson 1: caller01; email caller01@example.org; active\n
+== people-tool-refusal dump
+calendar.counts events=0 series=0 rejected=0
+people.person id=1 active=1 name="caller01" email="caller01@example.org"
+people.counts people=1 rejected=0
+reservations.counts records=0 last_change=0 dropped=0 rejected=0 waiting=0 failed=0 bookings_waiting=0 texts_refused=0
+sync.icash initial=1
+sync.d1 initial=1
+sync.access initial=1
+sync.viva initial=1

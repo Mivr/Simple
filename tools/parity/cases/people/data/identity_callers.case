@@ -1,0 +1,16 @@
+case identity-callers
+at 1760000000
+# conformance lines 1595-1636: a caller is added on first sight, two callers are two people
+call token:caller01 list_people {}
+call - list_people {}
+call raw:garbage list_people {}
+call token:caller01 list_people {}
+call token:caller02 list_people {}
+call token:email_upper list_people {}
+call token:caller01 list_people {"include_removed":true}
+call token:caller16 people.list {}
+call token:email_utf8 people.list {}
+call token:email_254 people.list {}
+call token:email_255 people.list {}
+call token:email_and_client people.list {}
+call token:caller02 list_people {}
