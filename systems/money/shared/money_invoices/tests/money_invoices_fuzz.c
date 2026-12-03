@@ -42,8 +42,8 @@ static uint32_t pick_invoice(source *random) {
 }
 
 static int32_t pick_day(source *random) {
-    static const int32_t days[] = {0, 10957, 47481, 10956, 47482, INT32_MIN, INT32_MAX, 20500, -1};
-    return draw(random, 4) == 0 ? (int32_t)draw(random, 70000) : days[draw(random, 9)];
+    static const int32_t days[] = {0, 10957, 47481, 10956, 47482, INT32_MIN, INT32_MAX, 20500, -1, INT32_MAX - 1, INT32_MAX - 30};
+    return draw(random, 4) == 0 ? (int32_t)draw(random, 70000) : days[draw(random, 11)];
 }
 
 static int32_t pick_cents(source *random) {
@@ -318,6 +318,7 @@ static void probe(const money_invoices_slice *actual, uint64_t state) {
         require(money_invoices_gross_cents(actual, invoice) == model_gross(invoice));
         require(money_invoices_pay_state(actual, invoice, &link) == model_pay_state(invoice, &link));
         require(money_invoices_should_notify(actual, invoice, today, &link) == model_should_notify(invoice, today, &link));
+        require(((money_invoices_problems(actual, invoice) & MONEY_INVOICES_PROBLEM_TOTALS) != 0) == model_totals_differ(invoice));
     }
 }
 

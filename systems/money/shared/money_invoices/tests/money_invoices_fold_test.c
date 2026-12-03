@@ -185,6 +185,18 @@ static void t_a_correction_makes_a_record_without_a_kind_an_invoice(ctest_t *tes
     CHECK_EQ_U64(test, money_invoices_record_of(bench_slice(), 2)->kind, 0);
 }
 
+static void t_a_correction_keeps_the_kind_a_reading_gave(ctest_t *test) {
+    invoices_reading_set reading = bench_reading(1, bench_today(), 0);
+    invoices_corrected net = bench_correction(1, bench_bit(MONEY_INVOICES_FIELD_NET));
+    bench_words bare = bench_words_none();
+    CHECK(test, bench_open());
+    CHECK_EQ_I64(test, bench_add_file(1, 1), EVTEST_OK);
+    reading.kind = INVOICES_KIND_PROFORMA;
+    CHECK_EQ_I64(test, bench_read(&reading, &bare), EVTEST_OK);
+    CHECK_EQ_I64(test, bench_correct(&net, &bare), EVTEST_OK);
+    CHECK_EQ_U64(test, money_invoices_record_of(bench_slice(), 1)->kind, INVOICES_KIND_PROFORMA);
+}
+
 static void t_each_missing_bit_of_a_reading_lands_on_its_own_text(ctest_t *test) {
     static const uint8_t given[5] = {INVOICES_MISSING_SUPPLIER, INVOICES_MISSING_NUMBER, INVOICES_MISSING_VAT_NO,
                                      INVOICES_MISSING_NOTE, INVOICES_MISSING_IBAN};
@@ -227,6 +239,7 @@ CTEST_SUITE("money_invoices_fold",
     {"rejections_count_and_saturate", t_rejections_count_and_saturate},
     {"text_set_replaces_one_text_of_an_invoice", t_text_set_replaces_one_text_of_an_invoice},
     {"a_correction_makes_a_record_without_a_kind_an_invoice", t_a_correction_makes_a_record_without_a_kind_an_invoice},
+    {"a_correction_keeps_the_kind_a_reading_gave", t_a_correction_keeps_the_kind_a_reading_gave},
     {"each_missing_bit_of_a_reading_lands_on_its_own_text", t_each_missing_bit_of_a_reading_lands_on_its_own_text},
     {"kinds_the_module_does_not_fold_change_nothing", t_kinds_the_module_does_not_fold_change_nothing},
     {"refold_gives_the_same_state", t_refold_gives_the_same_state})

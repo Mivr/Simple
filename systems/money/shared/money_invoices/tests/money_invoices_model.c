@@ -465,3 +465,12 @@ bool model_should_notify(uint32_t invoice, int32_t today, const money_invoices_l
     if (due < eutime_local_day(record->seen_utc, 7200) || (int64_t)today > (int64_t)due + 60) return false;
     return model_pay_state(invoice, link) == 1;
 }
+
+bool model_totals_differ(uint32_t invoice) {
+    const money_invoices_record *record = find(invoice);
+    int64_t difference;
+    if (model_state(invoice) != 2) return false;
+    if (record->net_cents == 0 || record->vat_cents == 0 || record->gross_cents == 0) return false;
+    difference = (int64_t)record->net_cents + record->vat_cents - record->gross_cents;
+    return difference > 2 || difference < -2;
+}

@@ -19,6 +19,7 @@ const money_invoices_slice *model_image(void);
 uint8_t model_state(uint32_t invoice);
 int32_t model_due_day(uint32_t invoice);
 int64_t model_gross(uint32_t invoice);
+bool model_totals_differ(uint32_t invoice);
 uint8_t model_pay_state(uint32_t invoice, const money_invoices_link *link);
 bool model_should_notify(uint32_t invoice, int32_t today, const money_invoices_link *link);
 
