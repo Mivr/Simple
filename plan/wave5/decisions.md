@@ -427,3 +427,12 @@ known age; keys of unknown AGE (after a start) are not trusted, tested in T544b 
 
 The scope file gained the club application and the port's limits paths (9f7ddb4, ruling AI2, `port.md` 4.8):
 0 findings before any club package exists.
+
+## Notes from T548b (the blob driver), for the host designer
+
+Merged as built (2437706). Every failure that was silent is now answered once with its outcome (REFUSED, LIMIT,
+DISK), the stream then ends, so nothing is answered twice; a crash before the directory sync answers DISK, after it
+OK. Seven guard mutations each fail directed tests and the fuzz. The assertion `BLOBS_WINDOWS >= EVSTEP_BLOB_WINDOWS`
+lives in a test, since a driver may not depend on `lib/rt/evstep` (accepted). A part past index 0 for a stream
+that is not open stays silent; a failed put pushes nothing and its caller answers its own record; `idle_ms` gives
+the time until the oldest open stream is due.
