@@ -4,6 +4,8 @@
 
 #include "systems/venue/reservations/catalog/reservations_catalog.h"
 
+static unsigned char storage[RESERVATIONS_KIT_CAP];
+
 static uint32_t scalar_bytes(ev_scalar scalar) {
     switch (scalar) {
     case EV_U64:
@@ -66,6 +68,7 @@ void reservations_kit_set(reservations_kit_payload *payload, const ev_entry *ent
 }
 
 void reservations_kit_baseline(const ev_entry *entry, reservations_kit_payload *payload) {
+    payload->bytes = storage;
     for (uint32_t byte = 0; byte < RESERVATIONS_KIT_CAP; byte++) payload->bytes[byte] = 0;
     payload->length = entry->fixed_bytes;
     for (uint16_t index = 0; index < entry->field_count; index++) {

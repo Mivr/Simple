@@ -1,6 +1,6 @@
 #include "systems/venue/reservations/catalog/reservations_tools.h"
 
-static const declare_tool reservations_tool_rows[] = {
+const declare_tool reservations_tool_rows[RESERVATIONS_TOOLS] = {
     {.name = "list_reservations",
      .title = "List table reservations",
      .description = "Lists the table reservations of one event (event_id) or of every event of one night (date, YYYY-MM-DD"
@@ -86,5 +86,5 @@ static const declare_tool reservations_tool_rows[] = {
 
 const declare_table reservations_tool_table = {
     .tools = reservations_tool_rows,
-    .tool_count = sizeof reservations_tool_rows / sizeof reservations_tool_rows[0],
+    .tool_count = RESERVATIONS_TOOLS,
 };

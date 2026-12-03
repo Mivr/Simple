@@ -57,6 +57,12 @@ c_test(
 )
 
 c_test(
+    name = "reservations_edges_test",
+    srcs = ["tests/reservations_edges_test.c"],
+    deps = [":catalog", ":kit", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
     name = "reservations_values_test",
     srcs = ["tests/reservations_values_test.c"],
     deps = [":catalog", ":kit", "//lib/rt/evcat:evcat"],

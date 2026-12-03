@@ -10,7 +10,7 @@
 enum { RESERVATIONS_KIT_CAP = 8192 };
 
 typedef struct {
-    unsigned char bytes[RESERVATIONS_KIT_CAP];
+    unsigned char *bytes;
     uint32_t length;
 } reservations_kit_payload;
 

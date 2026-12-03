@@ -3,6 +3,9 @@
 
 #include "lib/view/declare/declare.h"
 
+enum { RESERVATIONS_TOOLS = 6 };
+
+extern const declare_tool reservations_tool_rows[];
 extern const declare_table reservations_tool_table;
 
 #endif

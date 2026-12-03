@@ -19,18 +19,18 @@ static int hex_value(char digit) {
 
 static size_t unescape(const char *text, size_t length) {
     size_t used = 0;
-    for (size_t at = 0; at < length && used + 1 < sizeof decoded; used++) {
-        if (text[at] != '\\') {
-            decoded[used] = text[at++];
+    for (size_t position = 0; position < length && used + 1 < sizeof decoded; used++) {
+        if (text[position] != '\\') {
+            decoded[used] = text[position++];
             continue;
         }
-        if (text[at + 1] == 'x') {
-            decoded[used] = (char)(hex_value(text[at + 2]) * 16 + hex_value(text[at + 3]));
-            at += 4;
+        if (text[position + 1] == 'x') {
+            decoded[used] = (char)(hex_value(text[position + 2]) * 16 + hex_value(text[position + 3]));
+            position += 4;
             continue;
         }
-        decoded[used] = text[at + 1] == 'n' ? '\n' : text[at + 1] == 'r' ? '\r' : text[at + 1] == 't' ? '\t' : text[at + 1];
-        at += 2;
+        decoded[used] = text[position + 1] == 'n' ? '\n' : text[position + 1] == 'r' ? '\r' : text[position + 1] == 't' ? '\t' : text[position + 1];
+        position += 2;
     }
     decoded[used] = 0;
     return used;
@@ -40,16 +40,16 @@ static const char *golden_value(const char *key, size_t order, size_t *length) {
     size_t found = 0;
     size_t keylen = strlen(key);
     const char *text = (const char *)golden_rows_reservations;
-    for (size_t at = 0; at < golden_rows_reservations_len;) {
-        const char *end = memchr(text + at, '\n', golden_rows_reservations_len - at);
-        size_t line = (size_t)(end - (text + at));
-        if (line > keylen && memcmp(text + at, key, keylen) == 0 && text[at + keylen] == ' ') {
+    for (size_t position = 0; position < golden_rows_reservations_len;) {
+        const char *end = memchr(text + position, '\n', golden_rows_reservations_len - position);
+        size_t line = (size_t)(end - (text + position));
+        if (line > keylen && memcmp(text + position, key, keylen) == 0 && text[position + keylen] == ' ') {
             if (found++ == order) {
                 *length = line - keylen - 1;
-                return text + at + keylen + 1;
+                return text + position + keylen + 1;
             }
         }
-        at += line + 1;
+        position += line + 1;
     }
     return NULL;
 }
@@ -90,6 +90,12 @@ static void t_the_golden_has_no_seventh_tool(ctest_t *test) {
     CHECK(test, golden_value("tool.name", reservations_tool_table.tool_count, &length) == NULL);
 }
 
+static void t_the_row_count_enum_equals_the_table_count(ctest_t *test) {
+    CHECK_EQ_U64(test, RESERVATIONS_TOOLS, reservations_tool_table.tool_count);
+    CHECK_EQ_U64(test, RESERVATIONS_TOOLS, RESERVATIONS_TOOL_COUNT);
+    CHECK(test, reservations_tool_table.tools == reservations_tool_rows);
+}
+
 static void t_the_table_passes_the_declare_check(ctest_t *test) {
     CHECK_EQ_I64(test, declare_table_check(&reservations_tool_table), DECLARE_FINE);
 }
@@ -114,6 +120,7 @@ CTEST_SUITE("reservations_table",
             {"the_table_holds_six_tools_in_the_old_order", t_the_table_holds_six_tools_in_the_old_order},
             {"tool_rows_equal_golden", t_tool_rows_equal_golden},
             {"the_golden_has_no_seventh_tool", t_the_golden_has_no_seventh_tool},
+            {"the_row_count_enum_equals_the_table_count", t_the_row_count_enum_equals_the_table_count},
             {"the_table_passes_the_declare_check", t_the_table_passes_the_declare_check},
             {"annotations_keep_the_read_only_and_destructive_marks", t_annotations_keep_the_read_only_and_destructive_marks},
             {"the_table_holds_no_family_action_or_server_row", t_the_table_holds_no_family_action_or_server_row})
