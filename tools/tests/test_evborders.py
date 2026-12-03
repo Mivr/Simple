@@ -114,7 +114,7 @@ CASES = [
     ("target-without-scope", [("write", "systems/stray/part/BUCK", STRAY_BUCK)]),
     ("target-without-scope", [("write", "systems/demo_tally/counts/BUCK", STRAY_BUCK)]),
     ("target-without-scope", [("write", "apps/other/app/BUCK", STRAY_BUCK)]),
-    ("target-without-scope", [("write", "lib/mod/roll/extra/BUCK", STRAY_BUCK)]),
+    ("target-without-scope", [("write", "lib/mod/roll/extra/deeper/BUCK", STRAY_BUCK)]),
     ("module-reaches-host", [counter_dep("//lib/rt/evhost:evhost")]),
     ("module-reaches-host", [counter_dep("//lib/sim/simfs:simfs")]),
     ("module-reaches-host", [counter_test_dep("//lib/io/posix_fs:posix_fs")]),
@@ -302,6 +302,12 @@ class Findings(unittest.TestCase):
         for position, edits in enumerate(PASSING):
             with self.subTest(case=position), tree(edits) as built:
                 self.assertEqual(evborders.run(built.root)[0], [])
+
+    def test_a_module_inside_a_library_is_generic_and_deeper_is_not(self):
+        self.assertEqual(evborders.place_of("lib/mod/mcpserve/reply").kind, "generic")
+        self.assertEqual(evborders.place_of("lib/mod/signin/fetch").kind, "generic")
+        self.assertEqual(evborders.place_of("lib/mod/signin/catalog").kind, "library-catalog")
+        self.assertEqual(evborders.place_of("lib/mod/signin/fetch/more").kind, "unknown")
 
     def test_a_star_matches_exactly_one_path_part(self):
         self.assertTrue(evborders.allowed_by("lib/mod/people/catalog", ["lib/mod/*/catalog"]))
