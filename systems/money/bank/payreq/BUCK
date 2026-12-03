@@ -1,0 +1,62 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "payreq",
+    srcs = glob(["src/*.c"]),
+    headers = ["payreq.h"] + glob(["src/*.h"]),
+    deps = [
+        "//lib/fmt/eutime:eutime",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/rt/evcontract:evcontract",
+        "//lib/view/argcode:argcode",
+        "//systems/front/notify/catalog:catalog",
+        "//systems/money/invoices/catalog:catalog",
+        "//systems/money/shared/money_invoices:money_invoices",
+        "//systems/money/shared/money_ledger_shared:money_ledger_shared",
+        "//systems/money/shared/money_sales_shared:money_sales_shared",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/rt/evdecl:evdecl",
+        "//systems/money/bank/catalog:catalog",
+        "//systems/money/shared/money_bank:money_bank",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "bench",
+    srcs = [
+        "tests/payreq_bench.c",
+        "tests/payreq_bench_books.c",
+        "tests/payreq_bench_out.c",
+        "tests/payreq_bench_world.c",
+        "tests/payreq_direct.c",
+    ],
+    headers = ["tests/payreq_bench.h", "tests/payreq_direct.h"],
+    deps = [
+        "//lib/fmt/eutime:eutime",
+        "//lib/rt/evcat:evcat",
+        "//systems/money/books/catalog:catalog",
+        "//systems/money/money/catalog:catalog",
+        "//systems/money/pos/catalog:catalog",
+    ],
+    exported_deps = [
+        ":payreq",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/rt/evcontract:evcontract",
+        "//lib/rt/evplan:evplan",
+        "//lib/rt/evtest:evtest",
+        "//systems/front/notify/catalog:catalog",
+        "//systems/money/bank/catalog:catalog",
+        "//systems/money/foreign:foreign",
+        "//systems/money/invoices/catalog:catalog",
+        "//systems/money/shared/money_bank:money_bank",
+        "//systems/money/shared/money_invoices:money_invoices",
+        "//systems/money/shared/money_ledger_shared:money_ledger_shared",
+        "//systems/money/shared/money_sales_shared:money_sales_shared",
+    ],
+)
+
+c_test(name = "payreq_module_test", srcs = ["tests/payreq_module_test.c"], deps = [":bench"])
+
