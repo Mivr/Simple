@@ -6,7 +6,7 @@ and the stores come in through the configuration and the frame, no I/O, no alloc
 writable static data. It never writes an answer: the step `http.route` answers from the event.
 
 Contract: `plan/wave5/host.md` section 4.5 (whole), the `lib/edge/access` row of section 2, D11, D25, D28, D37, 3.1,
-3.4, 3.7, 1.1 and 8; rulings U1 to U4 and T1 of `plan/wave5/rulings.md`. `access.h` is the section's block byte for
+3.4, 3.7, 1.1 and 8; rulings U1 to U4, T1 and Z1 of `plan/wave5/rulings.md`. `access.h` is the section's block byte for
 byte.
 
 Dependencies: `lib/fmt/httpsrv` (framing), `lib/fmt/httproute` (origin, endpoint match, verb), `lib/edge/tokencheck`
@@ -50,10 +50,20 @@ Parts: `kid` when the check read a well-formed kid (128 bytes at most); `email` 
 most); `claim` only in log mode on a verdict other than 0: the unchecked `email` member of the payload, as today's log
 mode takes it (255 at most, empty when absent). An email and a claim never share an event.
 
+## Which MCP headers were present (ruling Z1)
+
+`http.received.headers` (byte 47) has bit 1 (`HTTP_HEADER_VERSION`) set exactly when an `MCP-Protocol-Version` line
+was present, bit 2 (`HTTP_HEADER_METHOD`) an `Mcp-Method` line, bit 4 (`HTTP_HEADER_NAME`) an `Mcp-Name` line, whatever
+the value's length: present is what `httpsrv_header` decides (the name in any case, the first of repeated lines, a
+value of blanks trimmed to empty), the same view today's `route.c` hands to `mcp_handle`. The value is the part, 0
+bytes for an empty one. A clear bit always has a part of 0 bytes; the edge never writes a part without its bit. Other
+headers (`Mcp-Session-Id`, `X-Mcp-Name`) set no bit. So an empty `MCP-Protocol-Version` stays a modern request whose
+version is not served, and an empty `Mcp-Method` or `Mcp-Name` stays present and differs from the body, as today.
+
 ## Layout written
 
 `http.received` (56 bytes) then, in this order, `path`, `kid`, `email`, `claim`, `version`, `method`, `name`, `body`,
-each `*_bytes` long, no padding. `http.refused` (48 bytes) then `path` (reason 5 only) and `kid`. `head_bytes` counts
+each `*_bytes` long, no padding; `headers` as above. `http.refused` (48 bytes) then `path` (reason 5 only) and `kid`. `head_bytes` counts
 the bytes up to and including the first empty line (all bytes read when there is none), `body_bytes` the rest of the
 request (of all bytes read for a framing refusal). The fixed part is written last, after the tail and the wipe of the
 work memory, so a reader never sees a half-written block.
@@ -90,6 +100,15 @@ and an empty `email` claim in log mode, which today keeps as an empty email the 
 stores as no claim). `tests/edgekit_table.c` pins its result as data; `access_table_test` checks every refusal
 status and answer byte for byte.
 
+T545b extended it (ruling Z1) by 720 requests: `MCP-Protocol-Version` absent, empty, served modern or served legacy;
+`Mcp-Method` and `Mcp-Name` absent, empty or matching the body; five bodies (`ping` with and without `_meta`,
+`tools/list`, `tools/call` with and without `_meta`); no token and a passing one; both modes. Today's answer
+(`route_request` over `httpsrv_parse`) is compared byte for byte with the answer of `mcpwrap_route` given an MCP input
+rebuilt from the edge's `http.received` alone (a header present exactly when its bit is set) and written in today's
+response form. 720 equal, 480 of them with an empty line, in release and san. The same input rebuilt from the lengths
+alone, as the edge wrote before T545b, differs on 276, every one with an empty line. The harness reads
+`systems/club`, which `lib` may not depend on, so it is kept outside the tree.
+
 ## What the calling driver guarantees
 
 - It never calls the edge between a TLS connect and its close: `rs256_verify` installs mbedTLS's global allocator
@@ -101,9 +120,13 @@ status and answer byte for byte.
 
 ## Tests
 
-`access_table_test` (pinned outcomes of 1,724 requests, answers byte for byte), `access_order_test`,
-`access_caller_test`, `access_closed_test` (memory bounds, bad arguments, no unearned pass), `access_store_test`
-(damaged rows, keys, origins, modes, configuration), `access_layout_test` (offsets of every field and part). Fuzz:
-`access_request_fuzz` (request bytes against fixed stores) and `access_store_fuzz` (arbitrary bytes and extreme
-counts in the key records and endpoint rows against fixed requests). Both check the event against the catalog
-(`evcat`), the frame wipe, no secret in the event, and that no pass is unearned.
+`access_table_test` (pinned outcomes of 1,724 requests, answers byte for byte, and for every received one the
+`headers` bits against the lines the request has), `access_order_test`, `access_caller_test`, `access_closed_test`
+(memory bounds, bad arguments, no unearned pass), `access_store_test` (damaged rows, keys, origins, modes,
+configuration), `access_layout_test` (offsets of every field and part), `access_headers_test` (the eight combinations
+of the three MCP lines, each with an empty and a non-empty value; blanks, name case, repeated lines, look-alike
+names). Fuzz: `access_request_fuzz` (request bytes against fixed stores, with empty MCP lines put before the fuzzed
+bytes on request) and `access_store_fuzz` (arbitrary bytes and extreme counts in the key records and endpoint rows
+against fixed requests). Both check the event against the catalog (`evcat`), the frame wipe, no secret in the event,
+and that no pass is unearned; the request fuzz also checks that no part is written without its bit and that every
+empty line it put is recorded as present and empty.
