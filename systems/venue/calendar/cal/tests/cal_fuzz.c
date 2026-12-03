@@ -45,7 +45,7 @@ static bool reset(void) {
 
 static void fill_events(venue_calendar_calendar *place, uint32_t count) {
     for (unsigned number = 0; number < VENUE_CALENDAR_EVENTS_CAP; number++) {
-        calendar_put_event core = bench_core(number + 1u, 1, 2, 1);
+        calendar_put_event core = bench_core(number + 100u, 1, 2, 1);
         memcpy(&place->events[number].core, &core, sizeof core);
         place->events[number].used = 1;
     }
@@ -54,7 +54,7 @@ static void fill_events(venue_calendar_calendar *place, uint32_t count) {
 
 static void fill_series(venue_calendar_calendar *place) {
     for (unsigned number = 1; number <= VENUE_CALENDAR_SERIES_CAP; number++) {
-        bench_series_id(place->series[number - 1u].series_id, number);
+        bench_series_id(place->series[number - 1u].series_id, number + 100u);
     }
     place->n_series = VENUE_CALENDAR_SERIES_CAP;
 }
