@@ -102,8 +102,10 @@ void vm_iso(char out[20], int64_t seconds) {
         days -= length;
         month++;
     }
-    (void)snprintf(out, 21, "%04d-%02d-%02dT%02d:%02d:%02dZ", (int)year, month + 1, (int)days + 1, (int)(clamped % 86400 / 3600),
-                   (int)(clamped % 3600 / 60), (int)(clamped % 60));
+    char text[32];
+    (void)snprintf(text, sizeof text, "%04d-%02d-%02dT%02d:%02d:%02dZ", (int)year, month + 1, (int)days + 1,
+                   (int)(clamped % 86400 / 3600), (int)(clamped % 3600 / 60), (int)(clamped % 60));
+    memcpy(out, text, 20);
 }
 
 void vm_fail(vm_result *out, const char *text) {
@@ -124,7 +126,7 @@ static bool holds(const calendar_answered *answered) {
 void vm_compute(vm_result *out, const vm_input *input) {
     const calendar_answered *answered = input->answered;
     memset(out, 0, sizeof *out);
-    if (!input->complete || answered->call.ticket.tool >= 3) {
+    if (!input->complete || answered->call.ticket.tool >= 3 || answered->text_bytes != input->tail_bytes) {
         vm_fail(out, unavailable);
     } else if (answered->outcome == CALENDAR_OUTCOME_BAD_ARGUMENTS) {
         out->is_error = true;

@@ -1,6 +1,7 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -154,19 +155,30 @@ static void tail_from(fuzz_case *current, reader *source) {
     if (current->answered.text_bytes == current->tail_bytes) current->agree = true;
 }
 
+static void report(const vm_result *expected, const call_reply *fixed, const core_buf_t *buffer, rows_render_rc result) {
+    (void)fprintf(stderr, "expected too_long %d error %d used %zu\n%.*s\n", expected->too_long, expected->is_error, expected->used,
+                  (int)(expected->used < 3000 ? expected->used : 3000), expected->text);
+    (void)fprintf(stderr, "got overflow %d error %d bytes %u render %d len %zu\n%.*s\n", fixed->overflow, fixed->is_error,
+                  fixed->bytes, (int)result, core_buf_len(buffer), (int)(core_buf_len(buffer) < 3000 ? core_buf_len(buffer) : 3000),
+                  core_buf_cstr(buffer));
+}
+
 static bool reply_agrees(const vm_result *expected, const unsigned char *payload, uint32_t bytes) {
     static char rendered[ROWS_TEXT_MAX + 1];
     core_buf_t buffer;
     call_reply fixed;
     rows_render_rc result;
+    bool agrees;
     if (bytes < CALL_REPLY_BYTES) return false;
     memcpy(&fixed, payload, sizeof fixed);
     if (fixed.conn != 0x1122334455667788u || fixed.bytes != bytes - CALL_REPLY_BYTES) return false;
     require(core_buf_init(&buffer, rendered, ROWS_TEXT_MAX));
     result = fixed.overflow != 0u ? ROWS_TOO_LONG : rows_render(payload + CALL_REPLY_BYTES, fixed.bytes, &buffer);
     if (expected->too_long) return fixed.overflow != 0u || result != ROWS_RENDERED;
-    if (fixed.overflow != 0u || result != ROWS_RENDERED || (fixed.is_error != 0u) != expected->is_error) return false;
-    return core_buf_len(&buffer) == expected->used && memcmp(rendered, expected->text, expected->used) == 0;
+    agrees = fixed.overflow == 0u && result == ROWS_RENDERED && (fixed.is_error != 0u) == expected->is_error;
+    agrees = agrees && core_buf_len(&buffer) == expected->used && memcmp(rendered, expected->text, expected->used) == 0;
+    if (!agrees) report(expected, &fixed, &buffer, result);
+    return agrees;
 }
 
 static void check_direct(const fuzz_case *current) {
