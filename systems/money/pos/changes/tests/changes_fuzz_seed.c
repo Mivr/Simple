@@ -2,12 +2,15 @@
 
 #include "systems/money/pos/changes/tests/changes_fuzz.h"
 
-static void apply(void) {
-    pos_request_add add = bench_add("Боза", 300, BENCH_SOFT);
-    pos_request_add inside = bench_add("Бадеми", 450, BENCH_FIRST_LOCAL);
-    pos_request_change reprice = bench_reprice(2, 220);
-    pos_request_change rename = bench_rename(3, "Лимонада домашна");
-    pos_request_category_change heading = bench_category_rename(BENCH_HOT, "Топли");
+static void product_requests(void) {
+    static pos_request_add add;
+    static pos_request_add inside;
+    static pos_request_change reprice;
+    static pos_request_change rename;
+    add = bench_add("Боза", 300, BENCH_SOFT);
+    inside = bench_add("Бадеми", 450, BENCH_FIRST_LOCAL);
+    reprice = bench_reprice(2, 220);
+    rename = bench_rename(3, "Лимонада домашна");
     inside.tax_group = BENCH_TAX;
     inside.unit = BENCH_UNIT;
     fuzz_require(bench_request_add(&add) != UINT32_MAX);
@@ -16,6 +19,12 @@ static void apply(void) {
     fuzz_require(bench_refused(3, 1, "Name is too long") != UINT32_MAX);
     fuzz_require(bench_category_add("Ядки") != UINT32_MAX);
     fuzz_require(bench_request_add(&inside) != UINT32_MAX);
+}
+
+static void apply(void) {
+    static pos_request_category_change heading;
+    heading = bench_category_rename(BENCH_HOT, "Топли");
+    product_requests();
     fuzz_require(bench_category_refused(1, 1, "Server error") != UINT32_MAX);
     fuzz_require(bench_category_change(&heading) != UINT32_MAX);
 }
