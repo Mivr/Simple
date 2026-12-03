@@ -1,0 +1,99 @@
+load("@gate//rules:c.bzl", "c_embed", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "catalog",
+    srcs = [
+        "bank_answered_entries.c",
+        "bank_cardpay_entries.c",
+        "bank_catalog.c",
+        "bank_payreq_entries.c",
+        "bank_request_entries.c",
+        "bank_table.c",
+        "bank_wallet_entries.c",
+    ],
+    headers = ["bank_calls.h", "bank_catalog.h", "bank_facts.h", "bank_limits.h"],
+    deps = [
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/declare/catalog:catalog",
+    ],
+    exported_deps = [
+        "//lib/mod/call/catalog:catalog",
+        "//lib/rt/evdecl:evdecl",
+        "//lib/view/declare:declare",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_embed(name = "bank_lock", src = "bank.lock", symbol = "bank_lock", max_bytes = 65536)
+
+c_library(
+    name = "kit",
+    srcs = ["tests/bank_kit.c"],
+    headers = ["tests/bank_kit.h"],
+    exported_deps = [":catalog", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "bank_lock_test",
+    srcs = ["tests/bank_lock_test.c"],
+    deps = [":catalog", ":bank_lock", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "bank_catalog_test",
+    srcs = ["tests/bank_catalog_test.c"],
+    deps = [
+        ":catalog",
+        ":bank_lock",
+        "//lib/mod/call/catalog:catalog",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/declare/catalog:catalog",
+        "//lib/rt/evcat:evcat",
+    ],
+)
+
+c_test(
+    name = "bank_shapes_test",
+    srcs = ["tests/bank_shapes_test.c"],
+    deps = [":catalog", ":kit", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "bank_values_test",
+    srcs = ["tests/bank_values_test.c"],
+    deps = [":catalog", ":kit", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "bank_facts_test",
+    srcs = ["tests/bank_facts_test.c"],
+    deps = [":catalog", ":kit", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "bank_calls_test",
+    srcs = ["tests/bank_calls_test.c"],
+    deps = [":catalog", ":kit", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "bank_raise_test",
+    srcs = ["tests/bank_raise_test.c"],
+    deps = [":catalog", ":kit", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "bank_table_test",
+    srcs = ["tests/bank_table_test.c"],
+    deps = [
+        ":catalog",
+        "//lib/view/declare:declare",
+        "//tools/parity/golden:rows_bank",
+    ],
+)
+
+c_fuzz(
+    name = "bank_values_fuzz",
+    srcs = ["tests/bank_values_fuzz.c"],
+    deps = [":catalog", ":kit", "//lib/rt/evcat:evcat"],
+)
