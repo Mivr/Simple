@@ -16,4 +16,12 @@ evtest_rc counter_bench_fold(uint16_t kind, const void *bytes, uint32_t length, 
 evtest_rc counter_bench_add(uint32_t counter, int32_t amount, bool stored);
 evtest_rc counter_bench_added(uint32_t counter, int64_t total, bool stored);
 
+call_request counter_bench_call(void);
+evtest_rc counter_bench_ask_add(uint32_t counter, int32_t amount, bool stored);
+evtest_rc counter_bench_ask_show(uint32_t counter, bool stored);
+evtest_rc counter_bench_answered(const counts_answered *answered, bool stored);
+evtest_rc counter_bench_fold_outputs(void);
+bool counter_bench_only_answered(const counts_answered *expected);
+bool counter_bench_only_answered_of(const counts_answered *expected);
+
 #endif
