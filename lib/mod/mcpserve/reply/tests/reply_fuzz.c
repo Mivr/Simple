@@ -158,7 +158,9 @@ static uint32_t pack_reply(const uint8_t *bytes, const uint8_t *rest, size_t res
         memcpy(tail, rest, length);
         fixed.bytes = length;
     } else {
-        fixed.bytes = bench_reply_tail(&(bench_text){"Added.", fixed.conn, fixed.is_error, {0}}, &fixed, tail);
+        uint8_t flag = fixed.is_error;
+        fixed.bytes = bench_reply_tail(&(bench_text){"Added.", fixed.conn, flag, {0}}, &fixed, tail);
+        fixed.is_error = flag;
         fixed.overflow = bytes[4] % 6u == 5u ? bytes[5] : 0u;
     }
     flagged = fixed.is_error > 1u || fixed.overflow != 0u;
