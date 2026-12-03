@@ -1633,3 +1633,14 @@ The lead's reading:
   the columns of a parsed reply with it and reads no reservation state; it belongs to `d1_parse`.
 - The copy's equality with Venue's module is shown against the owner's rules and the old cases (a test may not
   link another system's module); a wired check belongs to T676b/c.
+
+## Notes from T643e
+
+- T643e (515eecb): Money's `ask_cash`, about 1,023 module lines, 8 result files, 96 tests; fuzz 38 s locally (every
+  fourth asking call through the kit); six guard mutations each fail a directed test and the fuzz.
+- Tools outside 3..10 are dropped without a record. Non-object arguments answer BROKEN with `the cash ledger is not
+  available.` (old: `arguments: give a JSON object.`; old test name kept), as the other asks. The till pre-checks
+  (moved here from the ledger, T643c) answer NOT_BOOKED with a reason and the view decides isError from it. An
+  unknown admission time counts as 0, so every write night is refused and listing defaults clamp to 2000-01-01.
+  The balance answer's night is 0 and `night_given` 0 when no `date`. Ledger refusals (not voided, opening not
+  first, before a count, full table) are the ledger's; a count note with an empty `pieces` object counts as given.
