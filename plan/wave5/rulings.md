@@ -1185,3 +1185,22 @@ the placeholders hold no state and take no input. If the wiring check refuses a 
 `EVWIRE_NO_SUBSCRIBER` on its inputs), the implementer stops and reports the finding. T616b/T616c, T634b/T634c and
 T650b/T650c replace the catalog-only subsystems with the real ones; Money's and Outside's foreign catalogs (T650a,
 T676a) are not in the application until their systems are, so they need nothing.
+
+## BF. Found by the implementer of T615a (feedback requests)
+
+**BF1. A module whose old state held a fixed slot per text keeps the old counts but holds its texts in a bounded
+pool**, because the runtime digests every state object around every call (AW4) and a state of megabytes can be
+neither fuzzed nor replayed at a usable speed. `requests` keeps 1,024 requests, 4,096 comments and 4,096 changes and
+the old text limits, with two 256 KiB pools (bodies and comments; state 1.1 MB, the old 9 MB). A text that does not
+fit is refused `FULL`, `COMMENTS_FULL` or, for an edit, `CHANGES_FULL`, where the old module refused only at its
+counts. This is an accepted difference of kind "capacity" (T618d lists any case that meets it as an exact entry),
+the converter (T617a) stops with the kind and the sizes if a log's texts do not fit, and the owner row gives the
+figures. Other modules with per-text slots (shifts notes, ledger texts, invoices texts, books texts) follow this
+rule and state their pools and the old capacity in their READMEs.
+
+**BF2. A raw event file replays only on the application that wrote it.** T609a's committed fixture
+(`tools/bench/phase3/tests/data/small.raw`) stopped replaying when T616a (BE1) changed the money placeholder's
+subsystems; the lead regenerated it (6b283ea). A task that commits a raw file written by `apps/club/app` names the
+command that writes it in its README, and a task that changes `apps/club/app` or a system's subsystems regenerates
+every committed raw file and its pinned sizes in the same change (`git grep -l` for `.raw` under `tools/` and
+`apps/`). This is not a production matter: today's log is converted once by the final application (7.1).

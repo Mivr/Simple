@@ -1278,3 +1278,11 @@ The lead's reading:
   the rest before the owner reads it as the server's speed (an open item below).
 - Phase 4 goes ahead on the owner's standing instruction of 2026-12-03 (finish the planned work and merge it to
   `main`); each flagged figure is listed for the owner in "Open for the owner".
+
+## Lead fix after T609a
+
+- The T609a merge (d794a46) failed four `tools/bench/phase3` replay tests on the whole tree: its committed
+  `small.raw` was written before T616a changed the club application (BF2). The lead's notes commit had pushed the
+  unverified merge to `origin/wave5`; the lead regenerated the fixture with `parity_new sim` from `small.case`
+  (42,168 → 42,248 bytes, record counts unchanged) and verified the whole tree (6b283ea, 1,739 result files and
+  14,342 tests, all pass). From now on the lead pushes notes only after the merge's verification printed `VERIFIED`.
