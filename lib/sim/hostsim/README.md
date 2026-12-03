@@ -104,7 +104,7 @@ The key fetch of section 8 (ruling AR2), on the same fixture and the fixture's k
 
 | File | What it proves |
 |---|---|
-| `hostsim_fetch_test` | `a_fetch_follows_every_start` (a stop, a crash and a restart each fetch again, reason `START`), `the_keys_are_empty_after_a_start_until_its_fetch` (J5), `tokens_are_no_keys_until_a_fetch_succeeds` (verdict 5 after a failed fetch, signed in after the next one), `a_fixture_token_signs_a_caller_in`, `a_fetch_answered_from_a_blob_fills_the_keys` (a document of 65,450 bytes, above the driver's inline limit) |
+| `hostsim_fetch_test` | `a_fetch_follows_every_start` (a stop, a crash and a restart each fetch again, reason `START`), `the_keys_are_empty_after_a_start_until_its_fetch` (J5), `tokens_are_no_keys_until_a_fetch_succeeds` (verdict 5 after a failed fetch, signed in after the next one), `a_fixture_token_signs_a_caller_in`, `a_fetch_answered_from_a_blob_fills_the_keys` (a document of 65,450 bytes, above the driver's inline limit), `a_keys_answer_stored_as_a_blob_reaches_the_demo_front` (the same answer counted in `outcall.blobs`) |
 | `hostsim_storm_test` | `keysync_storm_test.c`'s token cases: a burst of 16 unknown-key calls starts one fetch, unknown keys every 30 seconds fetch once a minute, an unknown key at 59 seconds waits and one at 60 fetches, a start is never paced |
 | `hostsim_backoff_test` | its back-off cases: 60, 120, 240, 480, 900, 900; the hourly fetch after a success that follows failures; `Retry-After` 1800, 7200 (capped at 3600), 0 and 30 (60) |
 
@@ -127,10 +127,10 @@ and `beta` with one action each and no people list. A reader signs in with the f
 proves that both tools are accepted at addresses `{1, 1}` and `{2, 1}`, that each call is answered by its own system
 only, that no envelope or `call.asked` reaches the other system, and that the file replays `SAME`.
 
-## Known limits
+## Key fetches answered from a blob
 
-- A key fetch whose answer goes to a blob needs Front to take `io.blob_stored` as an input. The fixture declares it
-  (and its book counts it). A Front that does not, as ruling AU1 has it, stops the host: the blob driver pushes
-  `io.blob_stored` to Front from inside the HTTPS driver's `blobs_put`, `evhost_push` refuses it (`EVHOST_NOT_INPUT`),
-  the inlet closes the host, `outcall.answered` is never pushed, and the process exits 3 with the line
-  `the host stopped: EVHOST_NOT_OPEN`. Reported to the lead; not worked around here.
+A key fetch whose answer goes to a blob needs Front to take `io.blob_stored` as an input; ruling AV1 has every system
+that binds `outcall.request` to the HTTPS driver declare it, and `outcall.queue` folds it into `outcall.blobs`. The
+fixture declares it, gives its `outcall.queue` the system number as `initial`, and
+`a_keys_answer_stored_as_a_blob_reaches_the_demo_front` (`hostsim_fetch_test`) proves a 65,450-byte keys answer is
+counted as one stored blob of the fixture's Front, fills the keys, and replays `SAME`.
