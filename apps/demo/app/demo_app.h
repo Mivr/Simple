@@ -5,7 +5,7 @@
 
 enum { DEMO_KIOSK = 0, DEMO_TALLY = 1 };
 
-enum { DEMO_PLAN_KINDS = 25, DEMO_PLAN_REFS = 16, DEMO_PLAN_INSTANCES = 4 };
+enum { DEMO_PLAN_KINDS = 25, DEMO_PLAN_REFS = 19, DEMO_PLAN_INSTANCES = 4 };
 
 extern const ev_application demo_application;
 
