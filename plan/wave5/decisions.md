@@ -654,3 +654,11 @@ tool systems is checked by the application's wiring test (T564), not the root.
   party 0..255 and arrival 0..5999 so the late refusals stay in the handler; `rejected.command` is a new enumeration
   0..8. **For T604a:** `reservations.apply` and `fail` still carry kind (0..4), fields and texts, which the old
   commands required to be zero; the catalog has no "must be zero" rule, so T604a keeps the old `BAD_FIELD` check.
+
+## Notes from T563d
+
+- T563d (85d77e9): `tally_served_system` beside the unchanged `tally_system`; instances in 5.6's order (counter, roll,
+  `call.unwrap_2`, `declare.rows`, ask, view, members); `declare.rows` builds its initial table from `counts_ask_rows`
+  per AT1 (`the_initial_table_equals_counts_ask_table`). 5.6's `roll` is `roll_module` (instance `roll.call`). Tests
+  run in a second bench (`served_bench`), as `tally_bench` is fixed to `tally_system`. Strict mode is first tested
+  by T564.
