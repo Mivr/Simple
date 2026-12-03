@@ -489,3 +489,14 @@ folds records to build state and runs a handler on one input in eight (a fully c
 of state). The call table holds four calls; `http.closed` removes a call; the largest body is 262,143 bytes as
 today. `lib/mod/mcpserve/reply` (T554) copies the documented layout of `mcpserve.calls`, since the borders forbid
 including `mcpserve.h`.
+
+## Notes from T550 (the HTTPS driver), for the host designer
+
+Merged as built after a second round: the first fuzz caught 3 of 8 mutations and ran 11 minutes; the lead sent it
+back. Now an independent model catches all 8 (the slowest, the plain-field echo check, in 59 s) and 200,000 runs
+take 5 min 50 s. Wipes are `memset` through a volatile function pointer; the index is wiped whole with it (what
+`cred_index_wipe` does, byte by byte, at a cost of most of the fuzz time). For 4.3: a too-long capture value makes
+`cred` refuse the plain fields too; the header has no slot fields for the take time and the kind row (`used` and
+`reserved[0]` carry them); the production transport cannot tell a connect failure from a write failure, so any
+failure after the connect call began reports `exchanged` 1; a plain number (at most 10 digits) can never match the
+12-digit run rule, the check stays.
