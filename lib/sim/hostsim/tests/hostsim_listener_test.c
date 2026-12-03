@@ -97,6 +97,19 @@ static void t_closing_the_listener_refuses_the_waiting_clients(ctest_t *test) {
     CHECK(test, !hostsim_settled(&fix_sim, 2));
 }
 
+static void t_a_refused_client_is_never_accepted_again(ctest_t *test) {
+    uint16_t port = HOSTSIM_PORT;
+    uint32_t conn = 9;
+    CHECK(test, listen_alone());
+    CHECK(test, hostsim_client_at(&fix_sim, hostsim_now(&fix_sim), PIECE_TWO, sizeof PIECE_TWO - 1u) == 1);
+    CHECK_EQ_I64(test, plis_close(&listener), PLIS_OK);
+    CHECK_EQ_I64(test, plis_listen(&listener, &port), PLIS_OK);
+    CHECK_EQ_I64(test, plis_wait_some(&listener, PLIS_WATCH_LISTENER, 300), PLIS_AGAIN);
+    CHECK_EQ_I64(test, plis_accept(&listener, &conn), PLIS_AGAIN);
+    CHECK(test, !hostsim_client_of(&fix_sim, 1)->accepted);
+    CHECK(test, hostsim_client_of(&fix_sim, 1)->refused);
+}
+
 static void t_a_slow_client_is_served_without_a_spin(ctest_t *test) {
     uint64_t began;
     CHECK(test, fix_init());
@@ -118,4 +131,5 @@ CTEST_SUITE("hostsim_listener",
             {"a_chunk_comes_due_at_its_time", t_a_chunk_comes_due_at_its_time},
             {"an_end_and_a_reset_reach_the_reader", t_an_end_and_a_reset_reach_the_reader},
             {"closing_the_listener_refuses_the_waiting_clients", t_closing_the_listener_refuses_the_waiting_clients},
+            {"a_refused_client_is_never_accepted_again", t_a_refused_client_is_never_accepted_again},
             {"a_slow_client_is_served_without_a_spin", t_a_slow_client_is_served_without_a_spin})
