@@ -70,7 +70,7 @@ _DEPS = [
 
 c_test(name = "front_instances_test", srcs = ["tests/front_instances_test.c"], deps = _DEPS)
 
-c_test(name = "front_table_test", srcs = ["tests/front_table_test.c"], deps = _DEPS + ["//lib/fmt/httproute:httproute"])
+c_test(name = "front_table_test", srcs = ["tests/front_table_test.c"], deps = _DEPS + ["//lib/fmt/httproute:httproute", "//lib/mod/declare:declare"])
 
 c_test(name = "front_own_test", srcs = ["tests/front_own_test.c"], deps = _DEPS + ["//lib/mod/declare:declare", "//lib/mod/endpoints:endpoints"])
 

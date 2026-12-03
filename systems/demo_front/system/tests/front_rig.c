@@ -33,11 +33,12 @@ const char rig_refuse_body[] = "{\"jsonrpc\":\"2.0\",\"id\":8,\"method\":\"tools
                                "\"arguments\":{\"action\":\"show\",\"counter\":3,\"note\":\"refuse\"}}}";
 
 static const ev_catalog *const filler_libraries[] = {&clock_library};
-static const ev_catalog filler_catalog = {.name = "filler.idle", .scope = 1, .libraries = filler_libraries,
-                                          .library_count = 1};
+static const ev_entry *const filler_entries[] = {&clock_tick_entry};
+static const ev_catalog filler_catalog = {.name = "filler.idle", .scope = 1, .entries = filler_entries,
+                                          .entry_count = 1, .libraries = filler_libraries, .library_count = 1};
 static const ev_subsystem filler_subsystems[] = {{.name = "idle", .catalog = &filler_catalog}};
 static const ev_system filler_system = {.name = "filler", .subsystems = filler_subsystems, .subsystem_count = 1,
-                                        .step_bytes = 4096, .inbox_bytes = 4096, .inbox_inputs = 1};
+                                        .step_bytes = 4096};
 
 static const ev_system *const rig_systems[RIG_SYSTEMS] = {&filler_system, &rig_standin_system, &front_system};
 

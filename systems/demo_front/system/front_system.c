@@ -14,7 +14,7 @@
 #include "systems/demo_front/mcp/catalog/mcp_catalog.h"
 #include "systems/demo_front/system/demo_front_table.h"
 
-enum { FRONT_STEP_BYTES = 1048576, FRONT_INBOX_BYTES = 131072, FRONT_INBOX_INPUTS = 4 };
+enum { FRONT_STEP_BYTES = 2097152, FRONT_INBOX_BYTES = 131072, FRONT_INBOX_INPUTS = 4 };
 
 static mcpserve_state front_serve_state;
 static caller_state front_caller_state;
@@ -56,8 +56,7 @@ static const ev_subsystem front_subsystems[] = {
 static const ev_kind_ref front_inputs[] = {
     {MCP_HTTP_RECEIVED, &http_received_entry}, {MCP_HTTP_REFUSED, &http_refused_entry},
     {MCP_HTTP_CLOSED, &http_closed_entry},     {MCP_CLOCK_TICK, &clock_tick_entry},
-    {MCP_OUTCALL_ANSWERED, &outcall_answered_entry}, {MCP_IO_BLOB_STORED, &io_blob_stored_entry},
-    {MCP_SIGNIN_ISSUER, &signin_issuer_entry},
+    {MCP_OUTCALL_ANSWERED, &outcall_answered_entry},   {MCP_SIGNIN_ISSUER, &signin_issuer_entry},
 };
 
 static const ev_kind_ref front_outlets[] = {

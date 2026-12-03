@@ -29,7 +29,7 @@ static const declare_tool standin_tools[RIG_TOOLS] = {
      .schema = "{\"type\":\"object\",\"properties\":{\"counter\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":64,"
                "\"description\":\"Which counter, 1 to 64.\"}},\"required\":[\"counter\"],"
                "\"additionalProperties\":false}",
-     .annotations = DECLARE_READ_ONLY | DECLARE_IDEMPOTENT},
+     .annotations = DECLARE_READ_ONLY},
 };
 
 const declare_table rig_standin_table = {.tools = standin_tools, .tool_count = RIG_TOOLS};
@@ -95,7 +95,7 @@ static const ev_handler answer_handlers[] = {
      .emits = started_emits, .emit_count = 1},
 };
 
-static const ev_module answer_module = {.name = "standin.answer", .handlers = answer_handlers, .handler_count = 2,
+static const ev_module answer_module = {.name = "tools.answer", .handlers = answer_handlers, .handler_count = 2,
                                         .slots = answer_slots, .slot_count = 3};
 
 static call_state standin_unwrap_state;
@@ -110,7 +110,12 @@ static const ev_instance standin_instances[] = {
 
 static const ev_catalog *const standin_libraries[] = {&clock_library, &call_library, &declare_library, &caller_library};
 
-static const ev_catalog standin_catalog = {.name = "standin.tools", .scope = 1, .libraries = standin_libraries,
+static const ev_entry *const standin_entries[] = {&clock_tick_entry, &call_asked_entry, &call_reply_entry,
+                                                  &declare_row_entry, &caller_known_entry};
+
+static const ev_catalog standin_catalog = {.name = "standin.tools", .scope = 1, .entries = standin_entries,
+                                           .entry_count = sizeof standin_entries / sizeof standin_entries[0],
+                                           .libraries = standin_libraries,
                                            .library_count = sizeof standin_libraries / sizeof standin_libraries[0]};
 
 static const ev_subsystem standin_subsystems[] = {
@@ -123,5 +128,4 @@ static const ev_catalog standin_foreign = {.name = "standin.foreign", .scope = E
                                            .entries = foreign_entries, .entry_count = 2};
 
 const ev_system rig_standin_system = {.name = "standin", .subsystems = standin_subsystems, .subsystem_count = 1,
-                                      .foreign = &standin_foreign, .step_bytes = 524288, .inbox_bytes = 4096,
-                                      .inbox_inputs = 2};
+                                      .foreign = &standin_foreign, .step_bytes = 524288};

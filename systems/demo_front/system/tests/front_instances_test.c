@@ -46,11 +46,11 @@ static void t_only_the_serve_slot_of_system_2_is_bound(ctest_t *test) {
     CHECK_EQ_U64(test, front_mcp()->instances[1].binds[0].kind, MCP_CALL_REQUEST_2);
 }
 
-static void t_inputs_are_the_seven_of_7_1(ctest_t *test) {
+static void t_inputs_are_the_six_that_have_a_subscriber(ctest_t *test) {
     static const uint16_t kinds[] = {MCP_HTTP_RECEIVED, MCP_HTTP_REFUSED, MCP_HTTP_CLOSED, MCP_CLOCK_TICK,
-                                     MCP_OUTCALL_ANSWERED, MCP_IO_BLOB_STORED, MCP_SIGNIN_ISSUER};
-    CHECK_EQ_U64(test, front_system.input_count, 7);
-    for (uint16_t index = 0; index < 7; index++) CHECK_EQ_U64(test, front_system.inputs[index].kind, kinds[index]);
+                                     MCP_OUTCALL_ANSWERED, MCP_SIGNIN_ISSUER};
+    CHECK_EQ_U64(test, front_system.input_count, 6);
+    for (uint16_t index = 0; index < 6; index++) CHECK_EQ_U64(test, front_system.inputs[index].kind, kinds[index]);
 }
 
 static void t_outlets_are_the_four_of_7_1(ctest_t *test) {
@@ -62,7 +62,7 @@ static void t_outlets_are_the_four_of_7_1(ctest_t *test) {
 static void t_budgets_are_those_of_7_3(ctest_t *test) {
     CHECK_EQ_U64(test, front_system.inbox_inputs, 4);
     CHECK_EQ_U64(test, front_system.inbox_bytes, 131072);
-    CHECK_EQ_U64(test, front_system.step_bytes, 1048576);
+    CHECK_EQ_U64(test, front_system.step_bytes, 2097152);
 }
 
 CTEST_SUITE("front_instances",
@@ -70,6 +70,6 @@ CTEST_SUITE("front_instances",
             {"the_nine_instances_are_in_the_order_of_d9", t_the_nine_instances_are_in_the_order_of_d9},
             {"each_state_object_is_as_big_as_its_module_says", t_each_state_object_is_as_big_as_its_module_says},
             {"only_the_serve_slot_of_system_2_is_bound", t_only_the_serve_slot_of_system_2_is_bound},
-            {"inputs_are_the_seven_of_7_1", t_inputs_are_the_seven_of_7_1},
+            {"inputs_are_the_six_that_have_a_subscriber", t_inputs_are_the_six_that_have_a_subscriber},
             {"outlets_are_the_four_of_7_1", t_outlets_are_the_four_of_7_1},
             {"budgets_are_those_of_7_3", t_budgets_are_those_of_7_3})

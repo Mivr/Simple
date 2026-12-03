@@ -2,6 +2,7 @@
 
 #include "ctest/ctest.h"
 #include "lib/fmt/httproute/httproute.h"
+#include "lib/mod/declare/declare.h"
 #include "systems/demo_front/system/demo_front_table.h"
 #include "systems/demo_front/system/front_system.h"
 #include "systems/demo_front/system/tests/front_rig.h"
