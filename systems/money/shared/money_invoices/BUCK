@@ -40,3 +40,63 @@ c_test(
     srcs = ["tests/money_invoices_fold_test.c"],
     deps = [":bench"],
 )
+
+c_test(
+    name = "money_invoices_refused_test",
+    srcs = ["tests/money_invoices_refused_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "money_invoices_select_test",
+    srcs = ["tests/money_invoices_select_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "money_invoices_review_test",
+    srcs = ["tests/money_invoices_review_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "money_invoices_notify_test",
+    srcs = ["tests/money_invoices_notify_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "money_invoices_list_test",
+    srcs = ["tests/money_invoices_list_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "money_invoices_capacity_test",
+    srcs = ["tests/money_invoices_capacity_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "money_invoices_replay_test",
+    srcs = ["tests/money_invoices_replay_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "money_invoices_codes_test",
+    srcs = ["tests/money_invoices_codes_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "money_invoices_range_test",
+    srcs = ["tests/money_invoices_range_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "money_invoices_stored_test",
+    srcs = ["tests/money_invoices_stored_test.c"],
+    deps = [":bench"],
+)
