@@ -120,10 +120,26 @@ static void t_a_refusal_of_a_step_of_its_own_marks_nothing(ctest_t *test) {
     CHECK_EQ_MEM(test, bench_calls(), sizeof before, &before, sizeof before);
 }
 
+static void t_a_late_refusal_of_an_ask_leaves_a_resumed_call_alone(ctest_t *test) {
+    bench_http http = bench_call(89, stranger_email, ping_body);
+    uint64_t ask_seq = 0;
+    open_bench(test);
+    CHECK_EQ_I64(test, bench_step_http(&http), EVTEST_OK);
+    ask_seq = bench_call_of(89)->ask_seq;
+    CHECK_EQ_I64(test, bench_known(89, 9, stranger_email), EVTEST_OK);
+    CHECK_EQ_I64(test, bench_tick(0, bench_t0 + BENCH_SECOND), EVTEST_OK);
+    CHECK_EQ_U64(test, bench_call_of(89)->pending.state, MCPSERVE_SENT);
+    memcpy(&before, bench_calls(), sizeof before);
+    CHECK_EQ_I64(test, route_back(ask_seq, BENCH_FRONT), EVTEST_OK);
+    CHECK_EQ_U64(test, bench_call_of(89)->refused, 0);
+    CHECK_EQ_MEM(test, bench_calls(), sizeof before, &before, sizeof before);
+}
+
 CTEST_SUITE("mcpserve_refused",
             {"a_refused_step_leaves_the_conversation_open", t_a_refused_step_leaves_the_conversation_open},
             {"a_refused_ask_leaves_the_call_unparked", t_a_refused_ask_leaves_the_call_unparked},
             {"a_refused_resume_is_done_again_at_the_next_tick", t_a_refused_resume_is_done_again_at_the_next_tick},
             {"a_call_ending_at_this_tick_is_not_resumed", t_a_call_ending_at_this_tick_is_not_resumed},
             {"a_refusal_routed_back_is_answered", t_a_refusal_routed_back_is_answered},
-            {"a_refusal_of_a_step_of_its_own_marks_nothing", t_a_refusal_of_a_step_of_its_own_marks_nothing})
+            {"a_refusal_of_a_step_of_its_own_marks_nothing", t_a_refusal_of_a_step_of_its_own_marks_nothing},
+            {"a_late_refusal_of_an_ask_leaves_a_resumed_call_alone", t_a_late_refusal_of_an_ask_leaves_a_resumed_call_alone})

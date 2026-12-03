@@ -147,8 +147,28 @@ static void t_a_fetch_answered_from_a_blob_fills_the_keys(ctest_t *test) {
     CHECK(test, fix_replays_same());
 }
 
+static void t_a_keys_answer_stored_as_a_blob_reaches_the_demo_front(ctest_t *test) {
+    const outcall_blobs *blobs;
+    CHECK(test, fix_init());
+    CHECK_EQ_U64(test, serve_keys_padded(), 1);
+    CHECK(test, serving());
+    blobs = fix_blobs();
+    CHECK(test, blobs != NULL);
+    if (blobs == NULL) return;
+    CHECK_EQ_U64(test, blobs->system, FIX_FRONT + 1u);
+    CHECK_EQ_U64(test, blobs->by_outcome[0], 1);
+    for (uint32_t outcome = 1; outcome < OUTCALL_BLOB_OUTCOMES; outcome++) CHECK_EQ_U64(test, blobs->by_outcome[outcome], 0);
+    CHECK_EQ_U64(test, fix_book_of()->stored, 1);
+    CHECK_EQ_U64(test, keys_held(), 1);
+    CHECK_EQ_I64(test, hostsim_stop(&fix_sim), ROOT_EXIT_OK);
+    CHECK_EQ_U64(test, fix_kinds_in_file(FIX_STORED), 1);
+    CHECK(test, fix_replays_same());
+}
+
 CTEST_SUITE("hostsim_fetch", {"a_fetch_follows_every_start", t_a_fetch_follows_every_start},
             {"the_keys_are_empty_after_a_start_until_its_fetch", t_the_keys_are_empty_after_a_start_until_its_fetch},
             {"tokens_are_no_keys_until_a_fetch_succeeds", t_tokens_are_no_keys_until_a_fetch_succeeds},
             {"a_fixture_token_signs_a_caller_in", t_a_fixture_token_signs_a_caller_in},
-            {"a_fetch_answered_from_a_blob_fills_the_keys", t_a_fetch_answered_from_a_blob_fills_the_keys})
+            {"a_fetch_answered_from_a_blob_fills_the_keys", t_a_fetch_answered_from_a_blob_fills_the_keys},
+            {"a_keys_answer_stored_as_a_blob_reaches_the_demo_front",
+             t_a_keys_answer_stored_as_a_blob_reaches_the_demo_front})

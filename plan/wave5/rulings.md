@@ -1018,3 +1018,77 @@ counts saturating), with tests and the fuzz folding stored extremes; the demo's 
 the known-limit line of its README. Plan sizes that grow by the fold and selector (`apps/demo/app`'s refs, step
 bounds) change only by the counted growth, each listed (as AO3). The club's Front (T605e) and Outside declare it
 the same way.
+
+## AW. Found by the implementer of T565 (the phase 2 exit)
+
+**AW1. The HTTPS driver writes its operator line through the root's `say`**, as every other operator line does, not
+`write(STDERR_FILENO)` (`lib/drv/https/src/https_line.c`): the driver's config takes a line sink (context and
+function, the root's `say` shape), the root passes its own, and a NULL sink writes nothing. Task **T550c**
+(`lib/drv/https`, `lib/drv/root` where it builds the driver, `lib/sim/hostsim` one test): the line's text is unchanged;
+tests `the_operator_line_goes_through_the_sink`, `a_null_sink_writes_nothing`, and in hostsim
+`an_answer_refused_by_the_echo_check_is_said_once`.
+
+**AW2. An application's template sizes its memory for the host and for a verification replay**, the larger of
+`evhost`'s need and `evreplay_memory_bytes` (a replay holds two groups, the host one). As merged, `hostsim_replay`
+returns `EVREPLAY_MEMORY` on `demo_served_host`. Task **T564b** (`apps/demo/app` `demo_served_host.c` and its tests;
+`apps/demo/root/tests` may then use `hostsim_replay` instead of the kit's own buffer, and must if it is simpler):
+test `the_template_memory_fits_a_replay`. The club's template (T605f) is sized the same way.
+
+**AW3. The signin access line keeps its prefix `clubd:`**: the club's new binary is `clubd` (T605g) and today's
+watchers read that prefix; in the demo binary it is cosmetic and accepted.
+
+**AW4. Replay checks every state after every step**, so an hour of idle ticks replays in over 10 s (T565). This is
+the checkpoint's replay figure (port.md 4.9, flag below 10,000 records a second): T609a measures it on the phase 3
+file and the lead writes it with the other figures; no change before the measurement.
+
+**AW5.** The served demo makes no request with capture rules or Basic authorization, so exit item 9's captured-
+secret and Basic-form cases are covered by `lib/drv/https`'s own tests and first run end to end by Outside's
+connectors in phase 4 (T677a–c), which the phase 4 exit lists.
+
+## AX. The phase 2 exit review (`review-phase2.md`)
+
+**AX1 (M1). `declare.rows` sends the endpoint rows, then the server row, first**, then tools, families and actions,
+so `/mcp` goes out in the `rt.started` batch of every start and the root's endpoint check (7.2 step 6) never fails a
+valid table for its pacing. Task **T557b** (`lib/mod/declare`; `lib/drv/root/tests` one test): tests
+`endpoint_and_server_rows_go_in_the_first_batch` and, in the root, `a_table_of_sixty_rows_starts_on_a_new_file`.
+
+**AX2 (M2). The socket's deadlines count only time in which it could act (D13), also while an input is held.** A
+`READING` slot's request deadline is carried forward by the turn's elapsed time while `sock_reads_now` is false; the
+110-second hold on a `WAITING` slot counts only time in which steps can run (not while free space is below `S`, when
+no tick runs and `mcpserve`'s 100 seconds do not count either). Task **T549c** (`lib/drv/socket`; `apps/demo/root/tests`
+`space_test.c`): `a_slot_mid_read_survives_a_held_input_longer_than_the_request_deadline`,
+`a_waiting_slot_survives_low_space_longer_than_its_hold`, and the exit test with a client mid-read at the onset of
+low space lasting 15 s, answered.
+
+**AX3 (m1). The socket learns `request_seq` from `http.refused` too:** Front declares `http.refused` as an outlet
+bound to the socket, as `http.received` is, so a refused Front step on it gets today's bare 500 (D26). In T549c's
+paths: `lib/drv/socket`, both Fronts' outlet lists (`systems/demo_front/system`, `systems/front/system`) and the
+demo's bindings (`apps/demo/app`), with the plan sizes that grow, each listed (AO3).
+
+**AX4 (m2). A routed refusal of a `caller.ask` marks only calls still `MCPSERVE_PARKED`** on that ask; a resumed call
+is not touched. Task **T553b** (`lib/mod/mcpserve`): `a_late_refusal_of_an_ask_leaves_a_resumed_call_alone`.
+
+**AX5 (m3). A start clears `outcall.queue`'s service holds** (`hold_left_s` 0 at `rt.started`), as today, where the
+back-off lives in memory and a restart fetches at once; D25's "a fetch after every start" holds. 3.8 is corrected.
+Task **T560d** (`lib/mod/outcall`; `lib/sim/hostsim` tests): `a_start_clears_every_service_hold`, and in hostsim
+`a_restart_during_a_retry_after_hold_fetches_at_once` and `a_crash_inside_the_key_fetch_ends_it_unknown_and_fetches_again`
+(m8, the V1 case end to end).
+
+**AX6 (m4).** D22 reads: a driver never drops an input, except an answer whose owner's deadline covers it (V1): the
+blob driver's seventeenth pending `io.blob_stored` and the HTTPS driver's `AGAIN`/`BUSY` answer while another is held.
+
+**AX7 (m5, m6).** The root prints the drop count on its exit line (`dropped <n>`, when not 0), and a failed push
+reports its own `evhost_rc`, kept in the inlet (`drv_inlet.last_rc`), not `NOT_OPEN`. Task **T551c** (`lib/drv/root`,
+`lib/drv/loop`): `the_exit_line_counts_dropped_deliveries`, `a_refused_push_reports_its_cause`.
+
+**AX8 (m7). A slow-reading client can stall the host up to the 10-second send deadline per answer**, because the
+socket waits for room inside the delivery. Today's server serves one connection at a time and stalls the same way,
+so it is accepted for the port and listed for the owner and the host designer (a per-slot overflow or ending the
+answer `SEND_FAILED` would remove it).
+
+**AX9 (T549c's findings on AX2 and AX3).** AX2's reason is corrected: `mcpserve`'s 100 seconds DO count through low
+space, since the held tick carries the missed seconds when space returns; pausing the socket's hold is what lets
+that late answer reach the client. The hold pauses on the loop's low-space flag (set below the push mark `P`, where
+every push fails as full and ticks are held too), not only below `S`, and covers `SENDING` slots as well as
+`WAITING` ones (they share the hold). AX3's socket side is merged (T549c); the root's `wire_socket` accepting
+`http.refused`, both Fronts' outlet and the demo's binding are task **T551d**.

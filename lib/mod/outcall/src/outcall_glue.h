@@ -5,6 +5,7 @@
 #include <stdint.h>
 
 #include "lib/mod/clock/catalog/clock_catalog.h"
+#include "lib/mod/io/catalog/io_catalog.h"
 #include "lib/mod/outcall/catalog/outcall_catalog.h"
 #include "lib/mod/outcall/outcall.h"
 #include "lib/rt/evcontract/evcontract.h"
@@ -15,7 +16,8 @@ enum {
     OUTCALL_SLOT_GO = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 1,
     OUTCALL_SLOT_RESULT = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 2,
     OUTCALL_SLOT_DONE = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 3,
-    OUTCALL_SLOT_TICK = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 4
+    OUTCALL_SLOT_TICK = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 4,
+    OUTCALL_SLOT_STORED = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 5
 };
 
 const outcall_calls *outcall_read_calls(const ev_view *view);
@@ -33,5 +35,6 @@ void outcall_calls_on_result(outcall_calls *state, const ev_head *head, const ou
 void outcall_calls_on_done(outcall_calls *state, const ev_head *head, const outcall_done *event);
 void outcall_calls_on_tick(outcall_calls *state, const ev_head *head, const clock_tick *event);
 void outcall_calls_on_started(outcall_calls *state, const ev_head *head, const ev_started *event);
+void outcall_blobs_on_stored(outcall_blobs *state, const ev_head *head, const io_blob_stored *event);
 
 #endif

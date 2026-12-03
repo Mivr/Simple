@@ -46,12 +46,22 @@ static void t_a_start_sends_at_most_eight_rows(ctest_t *test) {
 static void t_a_table_with_every_kind_sends_the_kinds_in_order(ctest_t *test) {
     CHECK(test, bench_begin(BENCH_FRONT));
     CHECK_EQ_U64(test, bench_sent(), 6);
-    CHECK(test, bench_row_matches(0, DECLARE_TOOL, 0));
-    CHECK(test, bench_row_matches(1, DECLARE_TOOL, 1));
-    CHECK(test, bench_row_matches(2, DECLARE_FAMILY, 0));
-    CHECK(test, bench_row_matches(3, DECLARE_ACTION, 0));
-    CHECK(test, bench_row_matches(4, DECLARE_SERVER, 0));
-    CHECK(test, bench_row_matches(5, DECLARE_ENDPOINT, 0));
+    CHECK(test, bench_row_matches(0, DECLARE_ENDPOINT, 0));
+    CHECK(test, bench_row_matches(1, DECLARE_SERVER, 0));
+    CHECK(test, bench_row_matches(2, DECLARE_TOOL, 0));
+    CHECK(test, bench_row_matches(3, DECLARE_TOOL, 1));
+    CHECK(test, bench_row_matches(4, DECLARE_FAMILY, 0));
+    CHECK(test, bench_row_matches(5, DECLARE_ACTION, 0));
+}
+
+static void t_endpoint_and_server_rows_go_in_the_first_batch(ctest_t *test) {
+    CHECK(test, bench_begin(BENCH_WIDE));
+    CHECK_EQ_U64(test, bench_sent(), DECLARE_SEND_MAX);
+    CHECK(test, bench_row_matches(0, DECLARE_ENDPOINT, 0));
+    CHECK(test, bench_row_matches(1, DECLARE_SERVER, 0));
+    CHECK(test, bench_row_matches(2, DECLARE_TOOL, 0));
+    CHECK_EQ_I64(test, bench_tick(0, bench_time() + BENCH_SECOND), EVTEST_OK);
+    CHECK(test, bench_row_is(0, DECLARE_TOOL, 6));
 }
 
 static void t_a_row_sent_is_not_sent_again_within_its_wait(ctest_t *test) {
@@ -112,6 +122,7 @@ CTEST_SUITE("declare_send",
             {"declare_rows_writes_its_own_address", t_declare_rows_writes_its_own_address},
             {"a_start_sends_at_most_eight_rows", t_a_start_sends_at_most_eight_rows},
             {"a_table_with_every_kind_sends_the_kinds_in_order", t_a_table_with_every_kind_sends_the_kinds_in_order},
+            {"endpoint_and_server_rows_go_in_the_first_batch", t_endpoint_and_server_rows_go_in_the_first_batch},
             {"a_row_sent_is_not_sent_again_within_its_wait", t_a_row_sent_is_not_sent_again_within_its_wait},
             {"a_row_whose_verdict_was_lost_is_sent_again", t_a_row_whose_verdict_was_lost_is_sent_again},
             {"a_row_sent_again_waits_its_sixty_seconds_again", t_a_row_sent_again_waits_its_sixty_seconds_again},

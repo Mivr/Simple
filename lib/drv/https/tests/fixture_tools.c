@@ -1,16 +1,13 @@
-#include <fcntl.h>
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
-#include <stdlib.h>
 #include <string.h>
-#include <unistd.h>
 
 #include "lib/drv/https/tests/fixture.h"
 
 static char lines[FX_LINES_BYTES];
-static int saved_error = -1;
-static int lines_file = -1;
+static size_t lines_used;
+static bool lines_open;
 
 void fx_template_begin(fx_template *built) {
     memset(built, 0, sizeof *built);
@@ -42,32 +39,23 @@ core_str_t fx_taken(fx_template *built, const char *name) {
 }
 
 void fx_lines_begin(void) {
-    const char *directory = getenv("TMPDIR");
-    static char name[512];
-    size_t used = 0;
     memset(lines, 0, sizeof lines);
-    if (directory == NULL || strlen(directory) > sizeof name - 32) directory = "/tmp";
-    used = strlen(directory);
-    memcpy(name, directory, used);
-    memcpy(name + used, "/https-lines", sizeof "/https-lines");
-    lines_file = open(name, O_RDWR | O_CREAT | O_TRUNC, 0600);
-    if (lines_file < 0) return;
-    (void)unlink(name);
-    saved_error = dup(STDERR_FILENO);
-    (void)dup2(lines_file, STDERR_FILENO);
+    lines_used = 0;
+    lines_open = true;
 }
 
 const char *fx_lines_end(void) {
-    ssize_t got = 0;
-    if (lines_file < 0 || saved_error < 0) return lines;
-    (void)dup2(saved_error, STDERR_FILENO);
-    (void)close(saved_error);
-    if (lseek(lines_file, 0, SEEK_SET) == 0) got = read(lines_file, lines, sizeof lines - 1u);
-    if (got > 0) lines[got] = '\0';
-    (void)close(lines_file);
-    lines_file = -1;
-    saved_error = -1;
+    lines_open = false;
     return lines;
+}
+
+void fx_say(void *context, bool error, core_str_t line) {
+    (void)context;
+    (void)error;
+    if (!lines_open || line.len + 1u > sizeof lines - 1u - lines_used) return;
+    memcpy(lines + lines_used, line.ptr, line.len);
+    lines_used += line.len;
+    lines[lines_used++] = '\n';
 }
 
 bool fx_driver_holds(core_str_t secret) {

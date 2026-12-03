@@ -128,11 +128,19 @@ static void check_tick(uint32_t missed) {
     }
 }
 
+static bool route_marks(const mcpserve_call *old, uint64_t origin) {
+    if (old->used != 1u || origin == 0u) return false;
+    if (old->envelope_seq == origin) return true;
+    return old->ask_seq == origin && old->pending.state == MCPSERVE_PARKED;
+}
+
 static void check_route(uint64_t origin) {
     for (uint32_t index = 0; index < MCPSERVE_CALLS_MAX; index++) {
         const mcpserve_call *old = &prior.calls[index];
-        if (old->used == 1u && origin != 0u && (old->envelope_seq == origin || old->ask_seq == origin)) {
-            require(bench_calls()->calls[index].refused == 1u);
+        const mcpserve_call *now = &bench_calls()->calls[index];
+        if (route_marks(old, origin)) require(now->refused == 1u);
+        if (old->used == 1u && old->refused == 0u && old->pending.state == MCPSERVE_SENT && old->envelope_seq != origin) {
+            require(now->refused == 0u);
         }
     }
     if (origin == 0u) require(memcmp(&prior, bench_calls(), sizeof prior) == 0);

@@ -34,7 +34,8 @@ typedef struct {
     uint16_t held_system;
     uint16_t held_kind;
     bool holding;
-    uint8_t reserved[3];
+    uint8_t last_rc;
+    uint8_t reserved[2];
 } drv_inlet;
 
 typedef struct {

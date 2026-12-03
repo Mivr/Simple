@@ -25,6 +25,7 @@ typedef struct {
 
 typedef struct {
     outcall_calls calls;
+    outcall_blobs blobs;
     uint32_t ids[OUTCALL_QUEUE_SLOTS];
     outcall_model_want wants[OUTCALL_MODEL_WANTS];
     uint32_t want_count;

@@ -118,6 +118,23 @@ static void t_a_host_failure_exits_3_and_a_restart_replays(ctest_t *test) {
     CHECK(test, fx_said("serving http://127.0.0.1:8080/mcp"));
 }
 
+static void refuse_a_push(uint32_t turn) {
+    evhost_input input = {.system = FX_FRONT, .kind = FX_SEND, .len = 0, .payload = NULL};
+    if (!fx_memory.listening || turn < FAULT_TURN || faults_armed > 0) return;
+    faults_armed++;
+    (void)drv_inlet_push(&fx_memory.sockets.inlet, &input);
+}
+
+static void t_a_refused_push_reports_its_cause(ctest_t *test) {
+    fx_reset();
+    faults_armed = 0;
+    fx_on_turn = refuse_a_push;
+    CHECK_EQ_I64(test, fx_serve(SERVE_TURNS), ROOT_EXIT_HOST);
+    CHECK(test, fx_said_error("demo: the host stopped: EVHOST_NOT_INPUT"));
+    CHECK(test, !fx_said("NOT_OPEN"));
+    CHECK_EQ_I64(test, fx_memory.sockets.inlet.last_rc, EVHOST_NOT_INPUT);
+}
+
 static void t_a_stop_before_the_listen_exits_0(ctest_t *test) {
     fx_reset();
     CHECK_EQ_I64(test, fx_serve(0), ROOT_EXIT_OK);
@@ -137,5 +154,6 @@ static void t_the_store_holds_the_access_values_while_serving(ctest_t *test) {
 CTEST_SUITE("root_exit",
             {"the_store_is_zero_at_every_exit", t_the_store_is_zero_at_every_exit},
             {"a_host_failure_exits_3_and_a_restart_replays", t_a_host_failure_exits_3_and_a_restart_replays},
+            {"a_refused_push_reports_its_cause", t_a_refused_push_reports_its_cause},
             {"a_stop_before_the_listen_exits_0", t_a_stop_before_the_listen_exits_0},
             {"the_store_holds_the_access_values_while_serving", t_the_store_holds_the_access_values_while_serving})

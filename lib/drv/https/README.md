@@ -21,7 +21,7 @@ HTTPS driver), 4.11 (`lib/fmt/cred`: fills, capture, the index), 3.8 (`outcall.r
 | `src/https_fill.c` | the lookup bound to the request's host, the three fills into `work`, the index of held values and forms |
 | `src/https_exchange.c` | the exchange, what its outcome and `exchanged` become, zeroing `work` and `answer` |
 | `src/https_answer.c`, `src/https_capture.c` | the echo check of what would be stored, inline bodies, blobs, capture |
-| `src/https_line.c` | operator lines on standard error and the wipe (`memset` called through a volatile pointer) |
+| `src/https_line.c` | operator lines through the config sink and the wipe (`memset` called through a volatile pointer) |
 
 ## Memory
 
@@ -111,8 +111,10 @@ system and scope.
   millisecond of the `take` (the wait is their unsigned difference, exact below 49 days), and `reserved[0]` holds the
   index of the request's kinds row. Both are the driver's own memory, never stored.
 - `starts` keeps the host's start count of the last turn.
-- Operator lines are written to standard error (the driver has no other port); bytes of a host outside 0x21 to
-  0x7E print as `?`.
+- Operator lines go through `https_config.sink` (ruling AW1): `context` and `say(context, error, line)`, the shape of
+  the root's `say`. Every line is said with `error` true, its text as before but without the closing line feed (the
+  sink ends the line). A NULL `say` writes nothing; the driver never writes to standard error itself. Bytes of a host
+  outside 0x21 to 0x7E print as `?`.
 
 ## Tests
 
@@ -125,7 +127,7 @@ values, identical records for every fill failure, the fill line, `another_host_c
 captured values, Basic and percent forms, MACs stored, blob-bound bodies, plain fields, the hit line,
 `short_secret_is_not_searched_its_encoded_form_is`, `an_answer_from_a_host_without_secrets_is_not_searched`,
 `the_index_is_zero_after_every_turn`), `https_capture_test` (`a_view_is_not_used_after_a_take`), `https_blob_test`,
-`https_init_test`, `https_wipe_test` (`no_secret_byte_outside_the_store_after_a_turn` with a stack probe and its
+`https_init_test`, `https_sink_test` (`the_operator_line_goes_through_the_sink`, `a_null_sink_writes_nothing`), `https_wipe_test` (`no_secret_byte_outside_the_store_after_a_turn` with a stack probe and its
 control), and the fuzz target `https_fuzz`. The tests run a real host over `lib/sim/simfs` with the blob driver and the
 secrets holder, and a scripted transport; nothing opens a socket.
 

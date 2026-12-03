@@ -92,6 +92,15 @@ static void t_the_first_accepted_endpoint_names_the_path(ctest_t *test) {
     CHECK(test, fx_said("serving http://127.0.0.1:8080/api, events replayed 0"));
 }
 
+static void t_a_table_of_sixty_rows_starts_on_a_new_file(ctest_t *test) {
+    fx_reset();
+    fx_use_rows(true);
+    fx_config.endpoints_selector = "endpoints.table";
+    CHECK_EQ_I64(test, fx_serve(4), ROOT_EXIT_OK);
+    CHECK(test, fx_said("serving http://127.0.0.1:8080/mcp, events replayed 0"));
+    CHECK(test, !fx_said_error("the tool table is invalid"));
+}
+
 static void t_a_port_in_use_is_a_start_failure(ctest_t *test) {
     fx_reset();
     fx_port_in_use = true;
@@ -119,5 +128,6 @@ CTEST_SUITE("root_start",
             {"no_accepted_endpoint_is_a_start_failure", t_no_accepted_endpoint_is_a_start_failure},
             {"an_unreadable_endpoint_table_is_a_start_failure", t_an_unreadable_endpoint_table_is_a_start_failure},
             {"the_first_accepted_endpoint_names_the_path", t_the_first_accepted_endpoint_names_the_path},
+            {"a_table_of_sixty_rows_starts_on_a_new_file", t_a_table_of_sixty_rows_starts_on_a_new_file},
             {"a_port_in_use_is_a_start_failure", t_a_port_in_use_is_a_start_failure},
             {"the_port_given_is_the_port_bound", t_the_port_given_is_the_port_bound})

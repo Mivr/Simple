@@ -53,6 +53,7 @@ changed here and in the work that followed from it.
 | 2026-12-02 | Sign-in, two edge differences in the new admission library (`lib/view/caller`, T543), both stricter than today and neither reachable with tokens today's checker produces: in log mode a token whose email claim is the empty string gets "no signed-in caller" (today: "the sign-in email cannot be used here"; the stored event cannot tell an empty claim from a missing one), and in log mode a verdict value the checker never produces is refused (today it would be admitted). Accept? | Everything; both fail closed |
 | 2026-12-02 | Sign-in, log mode as it is today and stays: `ACCESS_MODE=log` admits the UNCHECKED email of a forged or expired token, with no reserved-address check. That is what log mode is for (first deployment only); the deployment notes say production runs `enforce`. Should the new server refuse to start in log mode unless a second, explicit setting says so, so that it cannot be left on by accident? | Everything; behaviour kept as today |
 | 2026-12-03 | Idle growth (AH3, port.md 4.9 M3b, Q1): ticks about 78 MB a day; connector polls add about 57 MB a day (predicted, `port.md` 4.9 M3b; measured by T677a–c); together about 135 MB, above the checkpoint's 100 MB flag. Options, none in this plan: ticks only while a conversation is open (AH3); longer idle periods for the catalog and calendar pulls; a parse module that keeps a digest per record and emits a put only for a changed one | Everything; the line is replaced by T677a–c's measured figures |
+| 2026-12-03 | A slow-reading client can stall the whole host for up to 10 seconds per answer (phase 2 exit review m7, ruling AX8). Today's server serves one connection at a time and stalls the same way. Remove it now (a per-slot overflow, or end such an answer as failed), or keep today's behaviour? | Everything; kept as today |
 
 ## Known limits found while building
 
@@ -720,3 +721,114 @@ tool systems is checked by the application's wiring test (T564), not the root.
   return NULL. `CLUB_UTC_OFFSET_S` becomes `VENUE_CALENDAR_UTC_OFFSET_S` (7,200; new code may not depend on
   `systems/club`). Five-argument selectors take a `venue_calendar_span` or `venue_calendar_filter`. Nine guard
   mutations each fail a directed test and the fuzz (147 s).
+
+## Notes from T603c
+
+- T603c (ca353f3): `people_view`. A stored answer that makes no sense (a text length unlike the tail, a tool above 3,
+  an outcome the tool cannot give, an add with `UNCHANGED` or person 0, reason 0 with an empty tail) gets the old
+  tool's "not available" (list) or "not recorded" text with `is_error`; a refusal with reason 0 prints its tail as the
+  internal-failure text; a stored count above 128 is clamped; no "more" line (the longest list is about 20 KB, as in
+  the old tool). The read of `venue.people` is in the glue file (the border check refuses `ev_view_state` in module
+  code). Parity against the old runner is T608a's.
+
+## Notes from T565 (the phase 2 exit tests)
+
+- T565 (d5f2e7d): `apps/demo/root`: `main` is one `root_main` call; all ten exit items of section 9 have tests and
+  pass on hostsim (19 targets, slowest 3.2 s under the sanitizers). Clients are 16 per run, so the 5.6 table test
+  runs in two passes; the 100 s deadline, day-old keys and key retry use clock stalls (the next tick carries the
+  missed seconds). Found and ruled: AW1 (HTTPS line through the root, T550c), AW2 (template memory for replay, T564b),
+  AW3 (the `clubd:` prefix), AW4 (replay speed, measured at the checkpoint), AW5 (item 9's capture and Basic cases in
+  phase 4). A blob-bound answer that passes the echo check needs T560c (AV1).
+
+## Notes from T560c
+
+- T560c (11bac8b): `outcall.queue` folds `io.blob_stored` (a fold-only slot) into a new selector `outcall.blobs`
+  (32 bytes; `outcall_state` 1,656; `outcall.calls` unchanged). A fold cannot see its own system number, so
+  `outcall_blobs.system` is set through `initial`: **every system that runs `outcall.queue` gives its initial its own
+  system number** (a Front without it counts nothing and does not crash): the club's Front (T605e) and Outside. The
+  demo Front declares `io.blob_stored` (seven inputs); `DEMO_SERVED_PLAN_REFS` 114 to 115. The signin fetch bench lists
+  `io_blob_stored_entry` (lead's fix, counted growth). Fuzz 460 s; dropping the system or the source filter fails two
+  directed tests and the fuzz. hostsim's `j1_front.c` still lacks the input (no blob in J1).
+
+## Notes from T603b
+
+- T603b (731958d): `people_ask`. The internal-failure text is `the list of people is not available` (the old tool's
+  failure text before any argument check, for all four tools). Arguments that are not an object go to the broken
+  path (host 4.9, 5.1) where the old tool answered `arguments must be an object`; Front never sends one, and the
+  sweep's non-object cases check it at parity (T608a). Old cases with no arguments now send `{}`. Broken answers are
+  not counted (that needs state). A `call.asked` with an out-of-range fixed part is dropped (AQ1). Not ported here:
+  `a_command_that_cannot_be_logged_is_a_tool_error` (the handler and host, accepted difference 1).
+
+## Notes from T564b
+
+- T564b: the demo template's memory is the larger of the host's need (about 2.3 MB) and a replay's (two groups and
+  windows, about 4.4 MB); `the_template_memory_fits_a_replay`; T565's kit now replays through `hostsim_replay`
+  (`EVREPLAY_SAME` in every kit replay test).
+
+## Notes from T605e
+
+- T605e: the club's Front, `front_system`, system 4 (port.md 4.8), slot 0 `MCPSERVE_ENVELOPE_SLOT_FIRST` bound to
+  `call.request_1`, no other slot bound (D45). AT1, AS1 and AV1 applied (`outcall.queue`'s initial holds 4). AU2:
+  Front's largest step is `clock.tick` at 1,185,992 bytes, as the demo's, so `step_bytes` is 2,097,152, pinned. The
+  table moved to its own BUCK target `table`. The lead fixed `front.mcp`'s include guard (T605c had kept the demo's).
+
+## Notes from T550c
+
+- T550c (c10d2ea): `https_config` takes a sink (`https_sink`, the root's `say` shape); every HTTPS operator line goes
+  through it with `error` true and reads `<program>: https: <host>: ...`; a NULL sink writes nothing. The line no
+  longer ends in a newline (the sink ends it). `sizeof(https)` grows by two pointers (3,002,360 to 3,002,376, the one
+  changed expectation). `https_fuzz` 339 s.
+
+## Notes from TF1
+
+- TF1: `evhost_fuzz` 1,039 s to 216 s (one host open per input, one explicit reopen per input, `check_states` on one
+  input in four, delivery checks every fourth run; the end-of-input and at-reopen checks against an independent fold
+  remain). Twelve mutants: the new fuzz catches every one the old did and two more (a skipped refold after a refusal,
+  a skipped trail digest compare; the old always reopened before comparing, which hid live-state faults). Six survive
+  both (the sequence, inbox-on-failure, payload-length and `STARTED`-input checks, the refusal limit and group-steps
+  boundaries): guards of damaged files and boundaries the fuzz does not drive. Whether a directed test of
+  `lib/rt/evhost` fails on each of the six is not yet checked: the phase 2 exit re-sweep runs the six against them.
+
+## Notes from T557b
+
+- T557b: `declare.rows` sends endpoint rows, the server row, then tools, families and actions (AX1); two merged tests
+  of the send order change their expected order (names kept). The root's test fixture gains declare and endpoints
+  for one test (`fx_use_rows`) and a 64 KB host scratch for every root test.
+
+## Notes from T560d
+
+- T560d (5cf0731): `rt.started` clears every service's hold in `outcall.queue` (AX5; host 3.8 corrected by the lead);
+  `a_back_off_is_kept_across_a_restart` gives way to `a_start_clears_every_service_hold`. hostsim's crash test sweeps
+  `SIMFS_FAULT_DIE` over the data file's write points until a start survives (20 points); every point ends with keys
+  fetched and nothing in flight, at least one with the in-flight fetch ended unknown and fetched again.
+
+## Notes from T603a
+
+- T603a (690cda6): Venue's `people`. A handler runs before its own record is folded, so announcements are decided
+  before the fold: `people.added` and `people.email_set` announce when no other active person with a lower number
+  holds the email; a known person who loses it gets `caller.gone`; the re-send (64 list positions a batch, `done` at
+  the end) checks the folded state. A `caller.ask` that adds a person emits two `caller.known` (one with the ticket's
+  `conn`, one announcement with `conn` 0). `people.answered` copies the request's `call` and the update's given flags;
+  only `EMAIL_TAKEN` carries a text (the email). Nine guard mutations each fail a directed test and the fuzz (435 s).
+  **Not yet checked together:** the answered fields against `people_view` (T603c) and `people_ask` (T603b), and the
+  two `caller.known` against `caller.directory`: first in Venue's system (T605b) and the parity cases (T608a).
+
+## Notes from T551c
+
+- T551c: `drv_inlet.last_rc` (one byte from `reserved`; `sizeof(drv_inlet)` stays 32) keeps every push result; when the
+  loop sees only a closed host, the root reports the first failed push among the socket, HTTPS, blobs and issuer
+  inlets (a driver keeping its inlet elsewhere would still show `NOT_OPEN`). The root prints `<program>: dropped <n>`
+  on a new informational exit line when the count is not 0 (AX7).
+
+## Notes from T553b
+
+- T553b: a routed refusal of a `caller.ask` marks only calls still `MCPSERVE_PARKED` (AX4); the fuzz's own route check
+  changed to match. If the asker was already resumed, its other parked calls are not marked either (the review's
+  milder case; they are resumed by the same `caller.known` or end at their 100 seconds); not tested. Fuzz 262 s.
+
+## Notes from T549c
+
+- T549c (b8d4f4f): while the socket rests, a `READING` slot's request deadline is carried forward while it may not
+  read; on low space the hold of `WAITING` and `SENDING` slots is carried too (AX2, AX9). The socket learns
+  `request_seq` from an `http.refused` delivery; the rest of AX3 is T551d. The ruling's test name was over 64
+  characters: `a_mid_read_slot_survives_a_held_input_past_the_request_deadline`. Socket fuzz 478 s locally.

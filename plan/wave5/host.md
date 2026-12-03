@@ -2192,7 +2192,8 @@ Two faults of the merged queue, ruled (AE1, AE2), which T560b fixes:
   plus 1, `repeat` 0); the fold of `outcall.done` closes the call (and applies its `retry_after_s` as the service's
   hold). The fold of an input records only that it was seen: `outcall.result` for the go in flight sets `repeat` when
   it is a failure to repeat (outcome 1 to 8, `exchanged` 0, attempts left) and keeps its `retry_after_s` in `hold_s`;
-  `outcall.answered` is the codec's, not the queue's; `clock.tick` counts seconds down; `rt.started` takes `starts`.
+  `outcall.answered` is the codec's, not the queue's; `clock.tick` counts seconds down; `rt.started` takes `starts`
+  and clears every service's hold (`hold_left_s` and `fresh` 0, AX5: as today, a restart fetches at once).
   Every change of a call follows from a record the queue emitted, so after a refused step the call is exactly as
   before and its deadline ends it.
 - Its deadlines are times (`lost_at_us`, `backoff_until_us`) compared with tick times, so a wall clock set back
@@ -2209,7 +2210,7 @@ The queue's life after T560b:
 | in flight | `outcall.result` with its `go_seq` | anything else | `outcall.done` with the result's outcome, status and `retry_after_s` | done: none; the service holds `max(hold, min(retry_after_s, 3600))` seconds, `fresh` |
 | in flight, `repeat` 0 | `clock.tick` | this tick brings `lost_left_s` to 0 (`1 + missed` at least the count, and not `fresh`) | `outcall.done {LOST}` | done: none |
 | in flight | `rt.started` | | `outcall.done {UNKNOWN}` | done: none |
-| queued | `rt.started` | | nothing | queued (ruling W2) |
+| queued | `rt.started` | | nothing | queued (ruling W2); every service's hold cleared (AX5) |
 | none | `outcall.result` | no call in flight has that `go_seq` | nothing | (`strays` counts it) |
 
 A repeat goes at a tick with the service's hold applied: a result to repeat with `retry_after_s` holds the service from

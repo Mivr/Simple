@@ -1,6 +1,8 @@
 #include <string.h>
 
 #include "ctest/ctest.h"
+#include "lib/mod/io/catalog/io_catalog.h"
+#include "lib/mod/outcall/outcall.h"
 #include "lib/mod/mcpserve/mcpserve.h"
 #include "systems/demo_front/mcp/catalog/mcp_catalog.h"
 #include "systems/demo_front/system/front_system.h"
@@ -46,11 +48,21 @@ static void t_only_the_serve_slot_of_system_2_is_bound(ctest_t *test) {
     CHECK_EQ_U64(test, front_mcp()->instances[1].binds[0].kind, MCP_CALL_REQUEST_2);
 }
 
-static void t_inputs_are_the_six_that_have_a_subscriber(ctest_t *test) {
+static void t_inputs_are_the_seven_that_have_a_subscriber(ctest_t *test) {
     static const uint16_t kinds[] = {MCP_HTTP_RECEIVED, MCP_HTTP_REFUSED, MCP_HTTP_CLOSED, MCP_CLOCK_TICK,
-                                     MCP_OUTCALL_ANSWERED, MCP_SIGNIN_ISSUER};
-    CHECK_EQ_U64(test, front_system.input_count, 6);
-    for (uint16_t index = 0; index < 6; index++) CHECK_EQ_U64(test, front_system.inputs[index].kind, kinds[index]);
+                                     MCP_OUTCALL_ANSWERED, MCP_SIGNIN_ISSUER, MCP_IO_BLOB_STORED};
+    CHECK_EQ_U64(test, front_system.input_count, 7);
+    for (uint16_t index = 0; index < 7; index++) CHECK_EQ_U64(test, front_system.inputs[index].kind, kinds[index]);
+}
+
+static void t_front_declares_io_blob_stored(ctest_t *test) {
+    const ev_instance *queue = &front_mcp()->instances[FRONT_INSTANCES - 1u];
+    const outcall_state *initial = queue->initial;
+    CHECK(test, front_system.inputs[6].entry == &io_blob_stored_entry);
+    CHECK_EQ_U64(test, front_system.inputs[6].kind, MCP_IO_BLOB_STORED);
+    CHECK_EQ_STR(test, queue->module->name, "outcall.queue");
+    CHECK(test, initial != NULL);
+    CHECK_EQ_U64(test, initial->blobs.system, FRONT_SYSTEM_NUMBER);
 }
 
 static void t_outlets_are_the_four_of_7_1(ctest_t *test) {
@@ -70,6 +82,7 @@ CTEST_SUITE("front_instances",
             {"the_nine_instances_are_in_the_order_of_d9", t_the_nine_instances_are_in_the_order_of_d9},
             {"each_state_object_is_as_big_as_its_module_says", t_each_state_object_is_as_big_as_its_module_says},
             {"only_the_serve_slot_of_system_2_is_bound", t_only_the_serve_slot_of_system_2_is_bound},
-            {"inputs_are_the_six_that_have_a_subscriber", t_inputs_are_the_six_that_have_a_subscriber},
+            {"inputs_are_the_seven_that_have_a_subscriber", t_inputs_are_the_seven_that_have_a_subscriber},
+            {"front_declares_io_blob_stored", t_front_declares_io_blob_stored},
             {"outlets_are_the_four_of_7_1", t_outlets_are_the_four_of_7_1},
             {"budgets_are_those_of_7_3", t_budgets_are_those_of_7_3})

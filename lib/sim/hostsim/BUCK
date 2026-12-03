@@ -48,7 +48,6 @@ c_library(
         "//lib/mod/clock/catalog:catalog",
         "//lib/mod/http/catalog:catalog",
         "//lib/mod/io/catalog:catalog",
-        "//lib/mod/outcall:outcall",
         "//lib/mod/outcall/catalog:catalog",
         "//lib/mod/signin:signin",
         "//lib/mod/signin/fetch:fetch",
@@ -56,6 +55,7 @@ c_library(
     exported_deps = [
         ":hostsim",
         "//lib/mod/endpoints/catalog:catalog",
+        "//lib/mod/outcall:outcall",
         "//lib/mod/signin/catalog:catalog",
     ],
 )
@@ -82,6 +82,8 @@ c_test(name = "hostsim_space_test", srcs = ["tests/hostsim_space_test.c"], deps 
 c_test(name = "hostsim_fetch_test", srcs = ["tests/hostsim_fetch_test.c"], deps = _DEPS)
 
 c_test(name = "hostsim_storm_test", srcs = ["tests/hostsim_storm_test.c"], deps = _DEPS)
+
+c_test(name = "hostsim_echo_test", srcs = ["tests/hostsim_echo_test.c"], deps = _DEPS)
 
 c_test(name = "hostsim_backoff_test", srcs = ["tests/hostsim_backoff_test.c"], deps = _DEPS)
 

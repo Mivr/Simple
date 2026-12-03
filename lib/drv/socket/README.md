@@ -2,7 +2,7 @@
 
 `lib/drv/socket` is the loop driver for the plain HTTP listener behind the tunnel (`plan/wave5/host.md` 4.2, the
 section 2 row, D13, D18, D22, D23, D26, D31, D37, 6.7, 4.1, 4.5, 1.1, 7, 9, 10 task T549; `runtime.md` 3.10, 9.3;
-rulings V1, W6; 4.2 "T549b", rulings AG2 and AN1, task T549b). It accepts connections on a `plis_t`, reads each request, hands the bytes to the edge
+rulings V1, W6; 4.2 "T549b", rulings AG2 and AN1, task T549b; rulings AX2 and AX3, task T549c). It accepts connections on a `plis_t`, reads each request, hands the bytes to the edge
 (`edge_access_frame`), pushes the edge's `http.received` or `http.refused` into the configured system, writes the
 `http.send` parts that system emits, and pushes `http.closed` when a connection it pushed for ends. It does I/O only
 through the `plis_t` and the clock ports it is given, allocates nothing and recurses nowhere.
@@ -88,8 +88,8 @@ this start, and its connection pushed its one notice when it closed): it is drop
 `sock.dropped` (saturating at `UINT32_MAX`; read by tests, never an event; kept across starts). A part with a bad
 layout, of another start, or marked `again` is not counted.
 
-`rt.step_refused` whose head's `cause` is a WAITING slot's `request_seq` (learned once from the `http.received`
-outlet of this start) gets today's bare 500 (`httproute_write_bare(500)`), drained and closed as in step 7. A
+`rt.step_refused` whose head's `cause` is a WAITING slot's `request_seq` (learned once from the `http.received` or
+`http.refused` outlet of this start, ruling AX3) gets today's bare 500 (`httproute_write_bare(500)`), drained and closed as in step 7. A
 refusal with `cause` 0 (routed back), of another step, or after the reply began changes nothing.
 
 ## Deliveries marked "again"
@@ -115,6 +115,17 @@ the held input goes in, a slot when it is freed. The longest stack frame is unde
 Socket time is the time the driver spends in its own turns: the loop's `away_ms` is added to every running
 deadline, so a slow host step never times out a client.
 
+Deadlines count only time in which the driver could act (D13, ruling AX2), also inside its own turns. When a turn
+rests, the time from the turn's start to the end of its wait is carried forward, before the deadlines are served
+again:
+
+- the request deadline of every `READING` slot, when the turn may not read (`sock_reads_now` false: an input is
+  held or another driver is busy);
+- the hold of every `WAITING` and `SENDING` slot, when the turn is low on space (`turn->low_space`: free space below
+  the push mark, which covers below `S`). Below the push mark every push is `FULL`, the loop's ticks are held too, so
+  no step can count `mcpserve`'s 100 seconds and no answer can be decided; the hold waits for them. When space
+  returns the hold counts again from where it stopped.
+
 ## Waits
 
 When a turn's pass changed nothing, the driver waits up to the turn's `wait_ms` (and never past its nearest deadline).
@@ -129,9 +140,10 @@ make it return at once. With nothing to watch the call sleeps the timeout (`wait
 ## Tests
 
 `socket_serve`, `socket_read`, `socket_push`, `socket_send`, `socket_again`, `socket_tls`, `socket_memory`,
-`socket_init`, `socket_spin` and `socket_cases` (today's outcomes pinned as data) run on `socket_kit`: a simulated
+`socket_init`, `socket_spin`, `socket_hold` and `socket_cases` (today's outcomes pinned as data) run on `socket_kit`: a simulated
 `plis` network with scheduled chunks, ends, resets and send windows, a real `evhost` on `simfs` with one Front
-application, a fake busy driver and the loop. The network's waits watch only the descriptors they are given (a wait
+application (its outlets `http.send`, `http.received` and `http.refused` bound to the driver; a refused request to
+`/broken` makes its step break its contract), a fake busy driver and the loop. The network's waits watch only the descriptors they are given (a wait
 with none sleeps its timeout) and count in `net_idle_waits` each wait that returns before its timeout although,
 since the previous wait, the driver moved nothing on the network (no accept, read, write or close) and no arrival,
 chunk, end or reset came due: a wait that returns at once with nothing to do. `socket_fuzz` builds that fixture once per process and restores it per input; its

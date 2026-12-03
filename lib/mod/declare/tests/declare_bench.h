@@ -18,7 +18,7 @@ enum { BENCH_ROUTED_TAIL = 16 };
 
 enum { BENCH_HUGE_TOOLS = 200, BENCH_HUGE_FAMILIES = 30, BENCH_HUGE_ACTIONS = 200, BENCH_HUGE_ENDPOINTS = 12 };
 
-typedef enum { BENCH_SMALL = 1, BENCH_MANY, BENCH_FRONT, BENCH_BAD, BENCH_HUGE } bench_set;
+typedef enum { BENCH_SMALL = 1, BENCH_MANY, BENCH_FRONT, BENCH_BAD, BENCH_HUGE, BENCH_WIDE } bench_set;
 
 typedef struct {
     unsigned char bytes_of[DECLARE_WIRE_MAX];

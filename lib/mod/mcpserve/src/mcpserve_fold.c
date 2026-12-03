@@ -130,7 +130,7 @@ void mcpserve_calls_on_step_refused(mcpserve_calls *state, const ev_head *head, 
         mcpserve_call *call = &state->calls[index];
         if (call->used != 1u) continue;
         if (call->envelope_seq == event->origin_seq) call->refused = 1;
-        if (call->ask_seq == event->origin_seq) {
+        if (call->ask_seq == event->origin_seq && call->pending.state == MCPSERVE_PARKED) {
             call->refused = 1;
             refuse_parked_like(state, call);
         }

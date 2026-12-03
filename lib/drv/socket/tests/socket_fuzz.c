@@ -142,10 +142,12 @@ static void refuse_directly(fuzz_bytes *bytes) {
 
 static void receive_directly(fuzz_bytes *bytes) {
     uint8_t shape = next_byte(bytes);
+    uint16_t kind = (shape & 0x20u) != 0 ? KIND_REFUSED : KIND_RECEIVED;
+    uint32_t len = kind == KIND_REFUSED ? (uint32_t)sizeof(http_refused) : (uint32_t)sizeof record;
     memset(&record, 0, sizeof record);
     record.conn = kit_conn_of(1u + shape % DIRECT_CONNS);
     story.touched[1u + shape % DIRECT_CONNS] = true;
-    require(kit_deliver(KIND_RECEIVED, (shape & 0x80u) != 0, &record, (shape & 0x40u) != 0 ? 8u : sizeof record));
+    require(kit_deliver(kind, (shape & 0x80u) != 0, &record, (shape & 0x40u) != 0 ? 8u : len));
 }
 
 static void loop_turn(fuzz_bytes *bytes) {
