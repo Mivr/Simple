@@ -1833,3 +1833,17 @@ The lead's reading:
 - **Closed months, three readers:** bankbook keeps its own list of up to 240 months, fiscal (T647c) a bit per month
   2000–2099, both from `monthend_closed`/`monthend_reopened`. **For T647d:** the owner of those facts must agree with
   both readings (same months, first-of-month days); report any case where they would differ.
+
+## Notes from T646a
+
+- T646a (acd07b4): Money's `invoices.invoices`, 1,136 module lines, 9 result files, 78 tests; fuzz 352 s locally
+  (the farm took about 13 minutes); sixteen guard mutations each fail a directed test and the fuzz (the fuzz presets
+  raw records, squeezes the pool, sends well-formed readings).
+- Text that is not valid UTF-8 is refused BAD_FIELD; TEXTS_FULL counts text that fits a record's existing slot; the
+  top-up of missing texts applies to files only; an unlink involving a cancelled request answers with no request
+  number; `INVOICES_FIXED_*` sizes live in `src/invoices_glue.h` (the catalog has no `_BYTES` constants).
+- `payreq`'s `link_reasons` (T645c) matches in rule and order (UNKNOWN, unchanged if paid by this request,
+  NOT_PAYABLE, ALREADY_LINKED); invoices also checks UNUSABLE (a cancelled request) before ALREADY_LINKED, which a
+  just-created request cannot be. **For T650b/T650c:** invoices answers UNKNOWN when the referenced request is not
+  yet in `money.bank`, so `payreq` must emit `bank.payreq_added` before `invoices.set_payment` in the same step
+  (runtime rule 1 then folds it first); check it in the wired application.
