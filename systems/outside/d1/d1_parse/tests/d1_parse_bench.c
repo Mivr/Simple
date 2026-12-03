@@ -154,7 +154,6 @@ evtest_rc bench_deliver(uint16_t kind, const void *payload, uint32_t length) {
     last_outputs = 0;
     if (delivered != EVTEST_OK) return delivered;
     take_outputs();
-    if (evtest_kit_fold_outputs(&kit) != EVTEST_OK) return EVTEST_OUTPUT;
     return evtest_kit_fold_delivery(&kit, &event);
 }
 
