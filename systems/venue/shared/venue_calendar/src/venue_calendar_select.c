@@ -3,10 +3,10 @@
 #include "lib/fmt/eutime/eutime.h"
 #include "systems/venue/shared/venue_calendar/src/venue_calendar_part.h"
 
-const venue_calendar_entry *venue_calendar_event(const venue_calendar_calendar *calendar, const uint8_t id[16]) {
+const venue_calendar_entry *venue_calendar_event(const venue_calendar_calendar *calendar, const uint8_t identity[16]) {
     uint32_t index;
-    if (calendar == NULL || id == NULL) return NULL;
-    index = venue_calendar_find_event(calendar, id);
+    if (calendar == NULL || identity == NULL) return NULL;
+    index = venue_calendar_find_event(calendar, identity);
     return index == VENUE_CALENDAR_NOT_FOUND ? NULL : &calendar->events[index];
 }
 
@@ -60,8 +60,8 @@ int32_t venue_calendar_event_night(const venue_calendar_entry *entry) {
     return eutime_night(entry->core.start_utc, VENUE_CALENDAR_UTC_OFFSET_S);
 }
 
-bool venue_calendar_event_series(const venue_calendar_calendar *calendar, const uint8_t id[16], uint8_t series[16]) {
-    const venue_calendar_entry *entry = venue_calendar_event(calendar, id);
+bool venue_calendar_event_series(const venue_calendar_calendar *calendar, const uint8_t identity[16], uint8_t series[16]) {
+    const venue_calendar_entry *entry = venue_calendar_event(calendar, identity);
     if (series == NULL) return false;
     if (entry == NULL || venue_calendar_id_is_zero(entry->series)) {
         memset(series, 0, VENUE_CALENDAR_ID_BYTES);

@@ -25,11 +25,11 @@ void venue_calendar_calendar_on_brand_set(venue_calendar_calendar *state, const 
     venue_calendar_copy_text(brand->url_base, sizeof brand->url_base, tail.bytes + event->name_bytes, event->url_bytes);
 }
 
-static venue_calendar_series_entry *series_or_free(venue_calendar_calendar *state, const uint8_t *id) {
-    uint32_t index = venue_calendar_find_series(state, id);
+static venue_calendar_series_entry *series_or_free(venue_calendar_calendar *state, const uint8_t *identity) {
+    uint32_t index = venue_calendar_find_series(state, identity);
     if (index != VENUE_CALENDAR_SERIES_NOT_FOUND) return &state->series[index];
     for (index = 0; index < VENUE_CALENDAR_SERIES_CAP; index++) {
-        if (!venue_calendar_id_is_zero(state->series[index].id)) continue;
+        if (!venue_calendar_id_is_zero(state->series[index].series_id)) continue;
         if (state->series_count < UINT32_MAX) state->series_count++;
         return &state->series[index];
     }
@@ -49,7 +49,7 @@ void venue_calendar_calendar_on_series_set(venue_calendar_calendar *state, const
         return;
     }
     memset(entry, 0, sizeof *entry);
-    memcpy(entry->id, event->series_id, sizeof entry->id);
+    memcpy(entry->series_id, event->series_id, sizeof entry->series_id);
     venue_calendar_copy_text(entry->name, sizeof entry->name, tail.bytes, event->name_bytes);
 }
 

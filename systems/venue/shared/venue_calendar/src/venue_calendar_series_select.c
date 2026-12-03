@@ -12,7 +12,7 @@ const venue_calendar_series_entry *venue_calendar_series(const venue_calendar_ca
 
 const venue_calendar_series_entry *venue_calendar_series_at(const venue_calendar_calendar *calendar, size_t index) {
     if (calendar == NULL || index >= VENUE_CALENDAR_SERIES_CAP) return NULL;
-    return venue_calendar_id_is_zero(calendar->series[index].id) ? NULL : &calendar->series[index];
+    return venue_calendar_id_is_zero(calendar->series[index].series_id) ? NULL : &calendar->series[index];
 }
 
 core_str_t venue_calendar_series_name(const venue_calendar_calendar *calendar, const uint8_t series[16]) {
@@ -29,7 +29,7 @@ core_str_t venue_calendar_series_name(const venue_calendar_calendar *calendar, c
 static bool comes_before(const venue_calendar_series_entry *left, const venue_calendar_series_entry *right) {
     int by_name = memcmp(left->name, right->name, sizeof left->name);
     if (by_name != 0) return by_name < 0;
-    return memcmp(left->id, right->id, sizeof left->id) < 0;
+    return memcmp(left->series_id, right->series_id, sizeof left->series_id) < 0;
 }
 
 static size_t insert_by_name(const venue_calendar_series_entry *entry, const venue_calendar_series_entry **out,
@@ -50,7 +50,7 @@ size_t venue_calendar_series_list(const venue_calendar_calendar *calendar, const
     size_t count = 0;
     if (calendar == NULL || out == NULL || cap == 0) return 0;
     for (size_t index = 0; index < VENUE_CALENDAR_SERIES_CAP; index++) {
-        if (!venue_calendar_id_is_zero(calendar->series[index].id)) {
+        if (!venue_calendar_id_is_zero(calendar->series[index].series_id)) {
             count = insert_by_name(&calendar->series[index], out, count, cap);
         }
     }

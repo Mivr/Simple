@@ -13,8 +13,8 @@ const venue_calendar_calendar *bench_calendar(void);
 venue_calendar_calendar *bench_calendar_to_change(void);
 evtest_rc bench_fold(uint16_t kind, const void *bytes, uint32_t length, bool stored);
 
-void bench_id(uint8_t id[16], unsigned number);
-void bench_series_id(uint8_t id[16], unsigned number);
+void bench_id(uint8_t identity[16], unsigned number);
+void bench_series_id(uint8_t identity[16], unsigned number);
 calendar_event_set bench_core(unsigned number, int64_t start, int64_t end, uint8_t brand);
 bool bench_set_event(const calendar_event_set *core);
 bool bench_add_event(unsigned number, int64_t start, int64_t end);

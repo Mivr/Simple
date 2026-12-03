@@ -28,7 +28,43 @@ c_library(
 )
 
 c_test(
-    name = "venue_calendar_smoke_test",
-    srcs = ["tests/venue_calendar_smoke_test.c"],
+    name = "venue_calendar_fold_test",
+    srcs = ["tests/venue_calendar_fold_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "venue_calendar_series_fold_test",
+    srcs = ["tests/venue_calendar_series_fold_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "venue_calendar_select_test",
+    srcs = ["tests/venue_calendar_select_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "venue_calendar_series_select_test",
+    srcs = ["tests/venue_calendar_series_select_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "venue_calendar_upcoming_test",
+    srcs = ["tests/venue_calendar_upcoming_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "venue_calendar_stored_test",
+    srcs = ["tests/venue_calendar_stored_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "venue_calendar_range_test",
+    srcs = ["tests/venue_calendar_range_test.c"],
     deps = [":bench", "//lib/rt/evtest:evtest"],
 )

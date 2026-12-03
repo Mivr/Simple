@@ -42,19 +42,19 @@ static bool fold(uint16_t kind, const void *bytes, uint32_t length) {
     return bench_fold(kind, bytes, length, false) == EVTEST_OK;
 }
 
-void bench_id(uint8_t id[16], unsigned number) {
-    memset(id, 0, VENUE_CALENDAR_ID_BYTES);
-    id[0] = EVENT_MARK;
-    id[14] = (uint8_t)(number >> 8);
-    id[15] = (uint8_t)number;
+void bench_id(uint8_t identity[16], unsigned number) {
+    memset(identity, 0, VENUE_CALENDAR_ID_BYTES);
+    identity[0] = EVENT_MARK;
+    identity[14] = (uint8_t)(number >> 8);
+    identity[15] = (uint8_t)number;
 }
 
-void bench_series_id(uint8_t id[16], unsigned number) {
-    memset(id, 0, VENUE_CALENDAR_ID_BYTES);
+void bench_series_id(uint8_t identity[16], unsigned number) {
+    memset(identity, 0, VENUE_CALENDAR_ID_BYTES);
     if (number == 0) return;
-    id[0] = SERIES_MARK;
-    id[14] = (uint8_t)(number >> 8);
-    id[15] = (uint8_t)number;
+    identity[0] = SERIES_MARK;
+    identity[14] = (uint8_t)(number >> 8);
+    identity[15] = (uint8_t)number;
 }
 
 calendar_event_set bench_core(unsigned number, int64_t start, int64_t end, uint8_t brand) {
@@ -142,9 +142,9 @@ bool bench_fill_events(unsigned count) {
 }
 
 const venue_calendar_entry *bench_entry(unsigned number) {
-    uint8_t id[VENUE_CALENDAR_ID_BYTES];
-    bench_id(id, number);
-    return venue_calendar_event(&state.calendar, id);
+    uint8_t identity[VENUE_CALENDAR_ID_BYTES];
+    bench_id(identity, number);
+    return venue_calendar_event(&state.calendar, identity);
 }
 
 unsigned bench_number_of(const venue_calendar_entry *entry) {

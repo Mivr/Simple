@@ -3,12 +3,12 @@
 #include "systems/venue/shared/venue_calendar/src/venue_calendar_glue.h"
 #include "systems/venue/shared/venue_calendar/src/venue_calendar_part.h"
 
-static venue_calendar_entry *claim_free_slot(venue_calendar_calendar *calendar, const uint8_t *id) {
+static venue_calendar_entry *claim_free_slot(venue_calendar_calendar *calendar, const uint8_t *identity) {
     for (uint32_t index = 0; index < VENUE_CALENDAR_EVENTS_CAP; index++) {
         venue_calendar_entry *entry = &calendar->events[index];
         if (entry->used != 0) continue;
         memset(entry, 0, sizeof *entry);
-        memcpy(entry->core.event_id, id, VENUE_CALENDAR_ID_BYTES);
+        memcpy(entry->core.event_id, identity, VENUE_CALENDAR_ID_BYTES);
         entry->used = 1;
         if (calendar->event_count < UINT32_MAX) calendar->event_count++;
         return entry;
@@ -16,11 +16,11 @@ static venue_calendar_entry *claim_free_slot(venue_calendar_calendar *calendar, 
     return NULL;
 }
 
-venue_calendar_entry *venue_calendar_entry_or_new(venue_calendar_calendar *calendar, const uint8_t *id) {
-    uint32_t index = venue_calendar_find_event(calendar, id);
+venue_calendar_entry *venue_calendar_entry_or_new(venue_calendar_calendar *calendar, const uint8_t *identity) {
+    uint32_t index = venue_calendar_find_event(calendar, identity);
     if (index != VENUE_CALENDAR_NOT_FOUND) return &calendar->events[index];
     if (calendar->event_count >= VENUE_CALENDAR_EVENTS_CAP) return NULL;
-    return claim_free_slot(calendar, id);
+    return claim_free_slot(calendar, identity);
 }
 
 void venue_calendar_calendar_on_event_set(venue_calendar_calendar *state, const ev_head *head,

@@ -38,7 +38,7 @@ typedef struct {
 } venue_calendar_brand;
 
 typedef struct {
-    uint8_t id[VENUE_CALENDAR_ID_BYTES];
+    uint8_t series_id[VENUE_CALENDAR_ID_BYTES];
     char name[VENUE_CALENDAR_TEXT];
 } venue_calendar_series_entry;
 
@@ -77,7 +77,7 @@ _Static_assert(VENUE_CALENDAR_BRANDS_CAP <= 8, "extra_brands has one bit per bra
 
 extern const ev_module venue_calendar_module;
 
-const venue_calendar_entry *venue_calendar_event(const venue_calendar_calendar *calendar, const uint8_t id[16]);
+const venue_calendar_entry *venue_calendar_event(const venue_calendar_calendar *calendar, const uint8_t identity[16]);
 const venue_calendar_entry *venue_calendar_event_at(const venue_calendar_calendar *calendar, size_t index);
 size_t venue_calendar_events_between(const venue_calendar_calendar *calendar, const venue_calendar_span *span,
                                      const venue_calendar_entry **out, size_t cap);
@@ -86,7 +86,7 @@ size_t venue_calendar_events_on_night(const venue_calendar_calendar *calendar, i
 int32_t venue_calendar_event_night(const venue_calendar_entry *entry);
 size_t venue_calendar_upcoming(const venue_calendar_calendar *calendar, const venue_calendar_filter *filter,
                                const venue_calendar_entry **out, size_t cap);
-bool venue_calendar_event_series(const venue_calendar_calendar *calendar, const uint8_t id[16], uint8_t series[16]);
+bool venue_calendar_event_series(const venue_calendar_calendar *calendar, const uint8_t identity[16], uint8_t series[16]);
 const venue_calendar_series_entry *venue_calendar_series(const venue_calendar_calendar *calendar,
                                                          const uint8_t series[16]);
 const venue_calendar_series_entry *venue_calendar_series_at(const venue_calendar_calendar *calendar, size_t index);
