@@ -16,7 +16,7 @@ enum {
     KNOWN_ROW = 0,
     GONE_ROW = 1,
     HEAD_BYTES = CALLER_KNOWN_BYTES,
-    REOPEN_AT = CALLER_BENCH_JOURNAL_BYTES / 2,
+    REOPEN_AT = CALLER_BENCH_JOURNAL_BYTES / 32,
     REFOLD_LIMIT = 262144
 };
 
@@ -139,13 +139,15 @@ static void do_gone(reader *input) {
 
 static void do_start(void) {
     starts++;
-    require(caller_bench_start(starts) == EVTEST_OK);
+    evtest_rc result = starts % 4u == 0u ? caller_bench_start(starts) : caller_bench_fold_started(starts);
+    require(result == EVTEST_OK);
     caller_model_start(&model);
 }
 
 static void do_burst(reader *input) {
     unsigned char email[EMAIL_BUFFER];
-    uint32_t count = 1u + take_byte(input);
+    uint8_t size_pick = take_byte(input);
+    uint32_t count = 1u + (size_pick % 8u == 0u ? take_byte(input) : size_pick % 16u);
     uint32_t first = take_value(input, 2) % 64u + 1u;
     for (uint32_t index = 0; index < count; index++) {
         uint32_t bytes = unique_email(email);
@@ -159,7 +161,7 @@ static void one_operation(reader *input) {
     if (pick < 90u) do_known(input);
     else if (pick < 140u) do_direct(input);
     else if (pick < 200u) do_gone(input);
-    else if (pick < 230u) do_burst(input);
+    else if (pick < 212u) do_burst(input);
     else if (pick < 254u) do_known(input);
     else do_start();
 }
@@ -206,6 +208,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     uint8_t flags;
     if (size < 4) return 0;
     ensure_open();
+    do_start();
     flags = take_byte(&input);
     count = 1u + take_byte(&input) % 12u;
     for (unsigned index = 0; index < count; index++) {

@@ -36,6 +36,7 @@ evtest_rc caller_bench_known(uint32_t person, const char *email);
 evtest_rc caller_bench_known_bytes(uint32_t person, const void *email, uint32_t email_bytes);
 evtest_rc caller_bench_gone(uint32_t person);
 evtest_rc caller_bench_start(uint64_t starts);
+evtest_rc caller_bench_fold_started(uint64_t starts);
 void caller_bench_fold_directly(uint16_t row, const caller_bench_record *record, uint32_t head_bytes);
 uint32_t caller_bench_find(core_str_t email);
 uint32_t caller_bench_find_text(const char *email);

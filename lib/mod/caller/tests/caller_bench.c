@@ -33,7 +33,7 @@ bool caller_bench_open(void) {
     evtest_config config = {.system_name = "demo", .area = bench_area, .area_bytes = sizeof bench_area,
                             .system_number = 1, .module = "caller.directory"};
     evtest_kit_config extra = {.journal = bench_journal, .journal_bytes = sizeof bench_journal,
-                               .inputs = bench_inputs, .input_count = 2};
+                               .step_bytes = 4096, .inputs = bench_inputs, .input_count = 2};
     memset(&bench_state, 0, sizeof bench_state);
     memset(bench_state.before, CALLER_BENCH_GUARD_FILL, sizeof bench_state.before);
     memset(bench_state.after, CALLER_BENCH_GUARD_FILL, sizeof bench_state.after);
@@ -99,6 +99,13 @@ evtest_rc caller_bench_gone(uint32_t person) {
 
 evtest_rc caller_bench_start(uint64_t starts) {
     return evtest_kit_start(&bench_kit, starts, CALLER_BENCH_TIME);
+}
+
+evtest_rc caller_bench_fold_started(uint64_t starts) {
+    ev_started started = {.starts = starts};
+    evtest_event event = {.kind = EV_KIND_STARTED, .len = sizeof started, .payload = &started,
+                          .time_us = CALLER_BENCH_TIME, .stored = true};
+    return evtest_kit_fold(&bench_kit, &event);
 }
 
 void caller_bench_fold_directly(uint16_t row, const caller_bench_record *record, uint32_t head_bytes) {
