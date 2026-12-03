@@ -1,0 +1,112 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "view_products",
+    srcs = glob(["src/*.c"]),
+    headers = ["view_products.h"] + glob(["src/*.h"]),
+    deps = [
+        "//lib/base/core:core",
+        "//lib/rt/evcontract:evcontract",
+        "//lib/view/rows:rows",
+    ],
+    exported_deps = [
+        "//lib/rt/evdecl:evdecl",
+        "//systems/money/pos/catalog:catalog",
+        "//systems/money/pos/items:items",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "bench",
+    srcs = [
+        "tests/view_products_bench.c",
+        "tests/view_products_bench_reply.c",
+        "tests/view_products_seed.c",
+    ],
+    headers = ["tests/view_products_bench.h"],
+    exported_deps = [
+        ":view_products",
+        "//lib/base/core:core",
+        "//lib/rt/evtest:evtest",
+        "//lib/view/rows:rows",
+        "//systems/money/pos/catalog:catalog",
+        "//systems/money/pos/items:items",
+    ],
+)
+
+c_test(
+    name = "view_products_list_test",
+    srcs = ["tests/view_products_list_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "view_products_change_test",
+    srcs = ["tests/view_products_change_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "view_products_write_test",
+    srcs = ["tests/view_products_write_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "view_products_refusal_test",
+    srcs = ["tests/view_products_refusal_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "view_products_budget_test",
+    srcs = ["tests/view_products_budget_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "view_products_wait_test",
+    srcs = ["tests/view_products_wait_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "view_products_text_test",
+    srcs = ["tests/view_products_text_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "view_products_broken_test",
+    srcs = ["tests/view_products_broken_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "view_products_reply_test",
+    srcs = ["tests/view_products_reply_test.c"],
+    deps = [":bench"],
+)
+
+c_library(
+    name = "model",
+    srcs = [
+        "tests/view_products_model.c",
+        "tests/view_products_model_lists.c",
+        "tests/view_products_model_plan.c",
+        "tests/view_products_model_render.c",
+    ],
+    headers = ["tests/view_products_model.h"],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//systems/money/pos/catalog:catalog",
+        "//systems/money/pos/items:items",
+    ],
+)
+
+c_fuzz(
+    name = "view_products_fuzz",
+    srcs = ["tests/view_products_fuzz.c"],
+    deps = [":bench", ":model", "//lib/rt/evcat:evcat", "//lib/rt/evtest:evtest"],
+)
