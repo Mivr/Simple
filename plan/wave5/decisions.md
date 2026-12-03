@@ -711,3 +711,12 @@ tool systems is checked by the application's wiring test (T564), not the root.
   that a blob-stored answer stops a Front without an `io.blob_stored` input: AU1 withdrawn by AV1, fixed by T560c.
   The storm burst is 16 calls (the simulator's client limit), not 100; the hourly fetch is due 3,600 s after the
   successful fetch ends; start times are counted in Front's tick seconds. Not run: J1 with a people list.
+
+## Notes from T602a
+
+- T602a (c584299): `venue_calendar`, one selector `venue.calendar` (95,312 bytes, the old slice's size), nine fold
+  rows. The old `wrong_version` and NULL-argument cases of `cal_fold` have no counterpart (the new head has no
+  version). A stored text or tail over its range counts in `n_rejected`; `event_at` and `series_at` past the array
+  return NULL. `CLUB_UTC_OFFSET_S` becomes `VENUE_CALENDAR_UTC_OFFSET_S` (7,200; new code may not depend on
+  `systems/club`). Five-argument selectors take a `venue_calendar_span` or `venue_calendar_filter`. Nine guard
+  mutations each fail a directed test and the fuzz (147 s).
