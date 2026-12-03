@@ -1,8 +1,10 @@
 /* posix_listen: plis_wait_some over the real libc table on LOOPBACK only (127.0.0.1). Public header only. */
+#define _POSIX_C_SOURCE 200809L
 #include <arpa/inet.h>
 #include <netinet/in.h>
 #include <poll.h>
 #include <string.h>
+#include <time.h>
 #include <sys/socket.h>
 #include <unistd.h>
 
@@ -64,5 +66,23 @@ static void t_wait_some_leaves_out_a_half_closed_socket(ctest_t *t) {
     CHECK_EQ_I64(t, plis_close(&p), PLIS_OK);
 }
 
+static int64_t now_ms(void) {
+    struct timespec now;
+    clock_gettime(CLOCK_MONOTONIC, &now);
+    return (int64_t)now.tv_sec * 1000 + now.tv_nsec / 1000000;
+}
+
+static void t_wait_some_with_nothing_to_watch_sleeps_the_timeout(ctest_t *t) {
+    plis_t p;
+    uint16_t port = 0;
+    CHECK(t, plis_init_real(&p));
+    CHECK_EQ_I64(t, plis_listen(&p, &port), PLIS_OK);
+    int64_t before = now_ms();
+    CHECK_EQ_I64(t, plis_wait_some(&p, 0u, SHORT_MS), PLIS_AGAIN);
+    CHECK(t, now_ms() - before >= SHORT_MS - 1);
+    CHECK_EQ_I64(t, plis_close(&p), PLIS_OK);
+}
+
 CTEST_SUITE("posix_listen_wait_some_real",
-    {"wait_some_leaves_out_a_half_closed_socket", t_wait_some_leaves_out_a_half_closed_socket})
+    {"wait_some_leaves_out_a_half_closed_socket", t_wait_some_leaves_out_a_half_closed_socket},
+    {"wait_some_with_nothing_to_watch_sleeps_the_timeout", t_wait_some_with_nothing_to_watch_sleeps_the_timeout})
