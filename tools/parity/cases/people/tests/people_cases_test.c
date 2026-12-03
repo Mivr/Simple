@@ -114,9 +114,13 @@ static bool has_prefix_after(core_str_t text, size_t at_sign, const char *prefix
     return true;
 }
 
+static bool ends_an_address(char next) {
+    return next == '@' || next == '"' || next == '\\' || next == '\n';
+}
+
 static bool address_is_an_example(core_str_t text, size_t at_sign) {
     char next = at_sign + 1 < text.len ? text.ptr[at_sign + 1] : '"';
-    return next == '@' || next == '"' || next == '\\' || has_prefix_after(text, at_sign, "example.") || has_prefix_after(text, at_sign, "eeeeeeeeee");
+    return ends_an_address(next) || has_prefix_after(text, at_sign, "example.") || has_prefix_after(text, at_sign, "eeeeeeeeee");
 }
 
 static void t_every_address_in_a_case_is_an_example_address(ctest_t *test) {
