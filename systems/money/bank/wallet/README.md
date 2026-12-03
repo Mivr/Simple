@@ -135,6 +135,11 @@ each delivered directly or as a step, with `stored` on and off, compared byte fo
 (the model's lookup is the module's search, so that it agrees on states no fold would write), the model's fold applied to a
 copy of the book, the two books compared at the end and the refold of the journal compared with the book.
 
+Results: the standard run (`-seed=1 -runs=200000`) ran clean locally in 435 s. Four guards were mutated and restored (`git status`
+clean for `src/`): the full-table check of `put_balance` (`>=` to `>`: two directed tests and the fuzz fail), the seven-gone
+limit (`+ 1`: two directed tests and the fuzz fail), the clamp of `n_txns` (two directed tests and the fuzz-built sanitizer
+report fail) and the clamp of `txn_next` (one directed test and the sanitizer report fail).
+
 ## Files
 
 | File | Content |
