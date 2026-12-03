@@ -957,3 +957,19 @@ Phase 2 is done at `52b6d7a` (verified: 1,500 result files and 12,854 tests per 
     text parts the old fold refused are `CONVERT_MAPPING`.
 - Not verified: equivalence on real old logs (T607b, T691a) and a reservations pool near capacity (T691a converts the
   full-size log).
+
+## Notes from T607b
+
+- T607b (426be15): `tools/dump/new`. The old and new dumps of the phase 3 seed are equal on every line (20 events,
+  1 brand, 128 people, 2,000 reservations) once BA1's list drops the seed's old notify record (`0x0B40`). This is the
+  proof of T606b's choices on the seed (text priming, joined-text order, `added` without `email_set`).
+- Old and new cannot link into one program (`resv` symbols clash), so the old half is committed under `golden/`
+  (`seed.dlog` 449 KB, `seed.dump` 619 KB, `rich.dump`, invented data only); `golden_old_test` links the old dump and
+  proves each golden against the old programs; the new tests link no old code.
+- Selectors: 20 in the club application, 3 compared, 17 starting empty, none derived in phase 3. 7.3 names modules
+  where it means selectors (`caller.directory`, `outcall.queue`): the real selector names are used. `declare.table`
+  and `mcpserve.calls`, not in 7.3's list, are starting empty. **For the port designer:** add both to 7.3's table.
+- A starting-empty selector prints `initial system=… selector=… bytes=… initial=0|1`; comparisons skip these lines
+  and require `initial=1`. The four `sync.*` lines are printed as constants while Money and Outside are placeholders
+  (AZ1); phase 4's dump tasks replace them.
+- Not verified: equivalence on real old logs (T691a).
