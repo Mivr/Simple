@@ -92,6 +92,11 @@ static void log_start(void) {
     log_next_seq = 1;
 }
 
+const unsigned char *kit_log_bytes(uint64_t *size) {
+    *size = log_size;
+    return log_image;
+}
+
 bool kit_reset(void) {
     bool ready = simfs_init(&old_fs, old_storage, sizeof old_storage, OLD_FILES, OLD_DATA_BYTES);
     ready = simfs_init(&new_fs, new_storage, sizeof new_storage, NEW_FILES, NEW_DATA_BYTES) && ready;

@@ -36,6 +36,7 @@ static void shadow(venue_convert *venue, const ev_head *head) {
     uint16_t scope = (uint16_t)(head->kind / EV_SCOPE_KINDS);
     if (scope == PEOPLE_SCOPE) fold_into(&venue_people_module, &venue->people, head, venue->payload);
     if (scope == RESERVATIONS_SCOPE) fold_into(&resv_module, &venue->reservations, head, venue->payload);
+    if (scope == FEEDBACK_SCOPE) fold_into(&requests_module, &venue->feedback, head, venue->payload);
 }
 
 convert_rc venue_convert_emit(venue_convert *venue, convert *frame, const venue_convert_out *out) {
