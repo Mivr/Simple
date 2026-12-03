@@ -1,0 +1,89 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "alerts",
+    srcs = glob(["src/*.c"]),
+    headers = ["alerts.h"] + glob(["src/*.h"]),
+    deps = [
+        "//lib/fmt/eutime:eutime",
+        "//lib/fmt/jutf8:jutf8",
+        "//lib/rt/evcontract:evcontract",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/rt/evdecl:evdecl",
+        "//systems/front/notify/catalog:catalog",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "bench",
+    srcs = ["tests/alerts_bench.c"],
+    headers = ["tests/alerts_bench.h"],
+    exported_deps = [
+        ":alerts",
+        "//lib/rt/evtest:evtest",
+        "//systems/front/notify/catalog:catalog",
+    ],
+)
+
+c_test(
+    name = "alerts_raise_test",
+    srcs = ["tests/alerts_raise_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "alerts_reject_test",
+    srcs = ["tests/alerts_reject_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "alerts_mark_test",
+    srcs = ["tests/alerts_mark_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "alerts_module_test",
+    srcs = ["tests/alerts_module_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "alerts_kinds_test",
+    srcs = ["tests/alerts_kinds_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "alerts_fold_test",
+    srcs = ["tests/alerts_fold_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "alerts_index_test",
+    srcs = ["tests/alerts_index_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "alerts_capacity_test",
+    srcs = ["tests/alerts_capacity_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "alerts_list_test",
+    srcs = ["tests/alerts_list_test.c"],
+    deps = [":bench", "//lib/fmt/eutime:eutime", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "alerts_replay_test",
+    srcs = ["tests/alerts_replay_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
