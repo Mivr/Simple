@@ -471,3 +471,11 @@ overflow, a call group too large stops with FULL, deliveries go into the next gr
 per system before that system's first event of a call; every old kind needs exactly one mapping, checked before
 anything is written; a strict replay must answer SAME before the move. Not provable until mappings exist: the
 value check of a delivery on its own (it shares its origin's entry).
+
+## Notes from T607a (the old state dumps), for the port designer
+
+Merged (791495b). The dump opens a hub on `app_modules` (from `systems/club/root/app/src/registry.h`)
+and replays with `dlog_open` and `hub_replay`, never `app_open` (it needs credentials); the old log is never written
+(truncate, append and remove are overridden; a torn tail is cut in memory). The line format is in its README:
+keys in fixed order, hex ids, `\xNN` escapes, lines sorted by key; the new dump (T607b) copies it exactly. A
+reservation with a waiting change prints the texts `resv_view_text` returns. Not yet run on a full-size log.
