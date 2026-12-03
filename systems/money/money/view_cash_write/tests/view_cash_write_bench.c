@@ -1,5 +1,6 @@
 #include "systems/money/money/view_cash_write/tests/view_cash_write_bench.h"
 
+#include <stddef.h>
 #include <string.h>
 
 #include "lib/fmt/eutime/eutime.h"
@@ -18,6 +19,8 @@ enum {
     SLOT_NUMBER = 3,
     FACT_BYTES = 2048,
     SEED_UTC_HOUR = 20,
+    HEAD_ROWS = 64,
+    HEAD_POOL = 65536,
     HOUR_SECONDS = 3600,
     MINUTE_SECONDS = 60,
     MICROSECONDS = 1000000
@@ -90,19 +93,61 @@ void cwb_stage_clear(void) {
     memset(&staged_ledger, 0, sizeof staged_ledger);
 }
 
-bool cwb_open(void) {
+static bool ledger_is_small(const money_ledger_shared_ledger *ledger) {
+    return ledger->n_entries <= HEAD_ROWS && ledger->n_counts <= HEAD_ROWS && ledger->n_voids <= HEAD_ROWS &&
+           ledger->pool_used <= HEAD_POOL;
+}
+
+static void clear_ledger(void) {
+    money_ledger_shared_ledger *ledger = &staged_ledger;
+    if (!ledger_is_small(ledger)) {
+        memset(ledger, 0, sizeof *ledger);
+        return;
+    }
+    memset(ledger->entries, 0, HEAD_ROWS * sizeof ledger->entries[0]);
+    memset(ledger->counts, 0, HEAD_ROWS * sizeof ledger->counts[0]);
+    memset(ledger->voids, 0, HEAD_ROWS * sizeof ledger->voids[0]);
+    memset(ledger->order, 0, 2u * HEAD_ROWS * sizeof ledger->order[0]);
+    memset(ledger->entry_text, 0, HEAD_ROWS * sizeof ledger->entry_text[0]);
+    memset(ledger->count_text, 0, HEAD_ROWS * sizeof ledger->count_text[0]);
+    memset(ledger->void_text, 0, HEAD_ROWS * sizeof ledger->void_text[0]);
+    memset(&ledger->n_entries, 0, offsetof(money_ledger_shared_ledger, pool) - offsetof(money_ledger_shared_ledger, n_entries));
+    memset(ledger->pool, 0, HEAD_POOL);
+}
+
+static void clear_sales(void) {
+    money_sales_shared_sales *sales = &staged_sales;
+    if (sales->n_nights > HEAD_ROWS || sales->n_kept > HEAD_ROWS) {
+        memset(sales, 0, sizeof *sales);
+        return;
+    }
+    memset(sales->nights, 0, HEAD_ROWS * sizeof sales->nights[0]);
+    memset(sales->kept, 0, HEAD_ROWS * sizeof sales->kept[0]);
+    memset(&sales->taken_up_to_utc, 0, sizeof *sales - offsetof(money_sales_shared_sales, taken_up_to_utc));
+}
+
+bool cwb_prepare(void) {
     static bool opened;
     if (!opened || evtest_kit_spoiled(&kit)) opened = open_kit();
     if (!opened) return false;
-    kit.journal_used = 0;
-    kit.bench.next_seq = 1;
     caller = CWB_ANA;
-    memset(&staged_ledger, 0, sizeof staged_ledger);
-    memset(&staged_sales, 0, sizeof staged_sales);
-    memset(&staged_venue, 0, sizeof staged_venue);
+    clear_ledger();
+    clear_sales();
+    memset(&staged_venue.people, 0, sizeof staged_venue.people);
     stage_people();
     cwb_now(cwb_local("2026-12-06", 18, 0));
-    return cwb_publish();
+    return true;
+}
+
+bool cwb_kit_reset(void) {
+    kit.journal_used = 0;
+    kit.bench.next_seq = 1;
+    return true;
+}
+
+bool cwb_open(void) {
+    if (!cwb_prepare()) return false;
+    return cwb_kit_reset() && cwb_publish();
 }
 
 evtest_kit *cwb_kit(void) {
@@ -373,6 +418,17 @@ evtest_rc cwb_answer(const money_answered_cash_write *answered, const char *tail
     uint32_t length = put_answer(answered, tail);
     evtest_event event = {.kind = MONEY_ANSWERED_CASH_WRITE, .len = length, .payload = answer, .time_us = now_us,
                           .stored = stored};
+    return evtest_kit_deliver(&kit, &event);
+}
+
+evtest_rc cwb_answer_bytes(const money_answered_cash_write *answered, const unsigned char *tail_bytes, uint32_t length) {
+    money_answered_cash_write fixed = *answered;
+    evtest_event event = {.kind = MONEY_ANSWERED_CASH_WRITE, .len = (uint32_t)sizeof fixed + length, .payload = answer,
+                          .time_us = now_us, .stored = true};
+    fixed.text_bytes = (uint16_t)length;
+    memset(answer, 0, sizeof answer);
+    memcpy(answer, &fixed, sizeof fixed);
+    if (length > 0u) memcpy(answer + sizeof fixed, tail_bytes, length);
     return evtest_kit_deliver(&kit, &event);
 }
 

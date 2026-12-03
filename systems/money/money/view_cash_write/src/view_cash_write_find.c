@@ -83,9 +83,10 @@ uint32_t view_cash_write_first_count_after_entry(const view_cash_write_subject *
 }
 
 uint32_t view_cash_write_first_count_after_night(const view_cash_write_subject *subject, int32_t night) {
-    money_ledger_shared_range range = {.from_night = night + 1, .to_night = MONEY_NIGHT_MAX};
+    money_ledger_shared_range range = {.from_night = 0, .to_night = MONEY_NIGHT_MAX};
     money_ledger_shared_page page = {.skip = 0, .cap = 1};
-    if (night >= MONEY_NIGHT_MAX || night < 0) return 0;
+    if (night >= MONEY_NIGHT_MAX) return 0;
+    range.from_night = night + 1;
     if (money_ledger_shared_counts_between(subject->ledger, &range, &page, subject->scratch->counts) != 1u) return 0;
     return subject->scratch->counts[0].count;
 }

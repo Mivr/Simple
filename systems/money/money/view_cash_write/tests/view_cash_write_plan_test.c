@@ -253,6 +253,44 @@ static void t_a_night_past_the_calendar_is_shown_as_the_last_night(ctest_t *test
     CHECK(test, strncmp(shown.ptr, "Refused: an entry for night 1970-01-01 would come before count 0 of 1970-01-01", 78) == 0);
 }
 
+static void t_counters_past_the_tables_are_read_through_the_selectors(ctest_t *test) {
+    money_ledger_shared_ledger *ledger = NULL;
+    core_str_t shown;
+    bool is_error = false;
+    CHECK(test, cwb_open());
+    ledger = cwb_staged();
+    ledger->n_entries = UINT32_MAX;
+    ledger->n_counts = UINT32_MAX;
+    ledger->n_voids = UINT32_MAX;
+    ledger->pool_used = UINT32_MAX;
+    CHECK(test, cwb_publish());
+    for (uint16_t outcome = MONEY_WRITE_CHANGED; outcome <= MONEY_WRITE_REFUSED; outcome++) {
+        for (uint16_t tool = ADD; tool <= TILL; tool++) {
+            money_answered_cash_write answered = cwb_answered(tool, (uint8_t)outcome);
+            answered.subject = 6144;
+            answered.reason = (uint8_t)(tool == VOID ? 5 : 8);
+            CHECK(test, cwb_direct_text(cwb_direct_plain(&answered, ""), &shown, &is_error));
+        }
+    }
+}
+
+static void t_a_stored_entry_of_an_unknown_kind_shows_empty_names(ctest_t *test) {
+    money_answered_cash_write answered = cwb_answered(ADD, MONEY_WRITE_CHANGED);
+    cwb_entry shop = cwb_plain("2026-12-03", LEDGER_SHARED_OUT, 700);
+    core_str_t shown;
+    bool is_error = false;
+    shop.counterparty = "Shop";
+    CHECK(test, cwb_open() && cwb_stage_entry(&shop) == 1u);
+    cwb_staged()->entries[0].kind = 200;
+    cwb_staged()->entries[0].category = 201;
+    cwb_staged()->entries[0].till = 99;
+    cwb_staged()->entries[0].amount_cents = INT32_MIN;
+    CHECK(test, cwb_publish());
+    answered.subject = 1;
+    CHECK(test, cwb_direct_text(cwb_direct_plain(&answered, ""), &shown, &is_error) && !is_error);
+    CHECK(test, strstr(shown.ptr, "2026-12-03 entry 1: out -21474836.48 | / | till  | Shop | balance") != NULL);
+}
+
 CTEST_SUITE("view_cash_write_plan",
             {"the_descriptor_declares_what_the_view_reads_and_emits",
              t_the_descriptor_declares_what_the_view_reads_and_emits},
@@ -276,4 +314,6 @@ CTEST_SUITE("view_cash_write_plan",
             {"user_texts_are_written_as_ledgertool_wrote_them", t_user_texts_are_written_as_ledgertool_wrote_them},
             {"stored_texts_of_every_byte_are_written_as_they_are", t_stored_texts_of_every_byte_are_written_as_they_are},
             {"stored_extremes_change_nothing_but_the_words", t_stored_extremes_change_nothing_but_the_words},
+            {"counters_past_the_tables_are_read_through_the_selectors", t_counters_past_the_tables_are_read_through_the_selectors},
+            {"a_stored_entry_of_an_unknown_kind_shows_empty_names", t_a_stored_entry_of_an_unknown_kind_shows_empty_names},
             {"a_night_past_the_calendar_is_shown_as_the_last_night", t_a_night_past_the_calendar_is_shown_as_the_last_night})

@@ -57,6 +57,8 @@ typedef struct {
 } cwb_direct_run;
 
 bool cwb_open(void);
+bool cwb_prepare(void);
+bool cwb_kit_reset(void);
 void cwb_now(int64_t utc);
 void cwb_caller(uint32_t person);
 int64_t cwb_local(const char *date, int32_t hour, int32_t minute);
@@ -86,6 +88,7 @@ const money_ledger_shared_ledger *cwb_ledger(void);
 
 money_answered_cash_write cwb_answered(uint16_t tool, uint8_t outcome);
 evtest_rc cwb_answer(const money_answered_cash_write *answered, const char *tail, bool stored);
+evtest_rc cwb_answer_bytes(const money_answered_cash_write *answered, const unsigned char *tail, uint32_t length);
 bool cwb_rendered(core_str_t *text, bool *is_error);
 bool cwb_says(const money_answered_cash_write *answered, const char *tail, const char *expected, bool is_error);
 const cwb_direct_run *cwb_direct(const cwb_direct_spec *spec);
