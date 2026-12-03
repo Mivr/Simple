@@ -46,7 +46,7 @@ with a refusal (Venue 1,048,576, Front 2,097,152; rulings AU2, AY1).
 `reservations`) to the clock. Venue has no outlet. Front declares `io.blob_stored` as an input (ruling AV1), so no binding.
 
 `club_host`: group 2,097,152 (Front's `step_bytes`), window 73,728, block 4,096, 8 steps a group. Memory is the larger of the
-host's need (group, commit, three windows, both inboxes) and a replay's (ruling AW2), 2,383,616 bytes here;
+host's need (group, commit, three windows, both inboxes) and a replay's (ruling AW2), 4,415,568 bytes here, the replay's;
 `the_template_memory_fits_a_replay`. Scratch is a union of the largest module scratches of Front and `VENUE_SCRATCH_BYTES`.
 
 ## Marks (ruling AY1)

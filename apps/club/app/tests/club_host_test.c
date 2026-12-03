@@ -155,6 +155,7 @@ static void t_the_template_memory_fits_a_replay(ctest_t *test) {
     config.window_bytes = club_host.window_bytes;
     CHECK(test, evreplay_memory_bytes(&config) > 0);
     CHECK(test, evreplay_memory_bytes(&config) <= club_host.memory.size);
+    CHECK_EQ_U64(test, club_host.memory.size, 4415568);
 }
 
 CTEST_SUITE("club_host",
