@@ -41,7 +41,7 @@ static const int64_t times[] = {INT64_MIN, INT64_MIN + 1, -1, 0, 1, 3600, 179641
 
 static const int64_t now_us[] = {0, 1796378400000000, INT64_MIN, INT64_MAX, -1, 1796443200000000, 1796443201000000};
 
-static const int32_t nights[] = {0, 1, 20000, 20791, 20792, 20793, 84004, 84005};
+static const int32_t nights[] = {0, 1, 20000, 20791, 20791, 20792, 20792, 20793, 84004, 84005};
 static const int64_t offsets[] = {0, 1, 2, 100, 129, 512, INT64_MAX};
 
 static void require(bool holds) {
@@ -213,11 +213,11 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     reader source = {.data = data, .size = size};
     if (size < MIN_BYTES) return 0;
     require(vb_reset());
+    answered_from(&current, &source);
     stage_brands(&source);
     stage_series(&source);
     stage_events(&source);
     stage_bulk(&source);
-    answered_from(&current, &source);
     tail_from(&current, &source);
     check_direct(&current);
     if (current.agree && (data[0] & 3u) == 0u) check_kit(&current);
