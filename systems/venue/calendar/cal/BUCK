@@ -1,0 +1,83 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "cal",
+    srcs = glob(["src/*.c"]),
+    headers = ["cal.h"] + glob(["src/*.h"]),
+    deps = [
+        "//lib/base/core:core",
+        "//lib/rt/evcontract:evcontract",
+    ],
+    exported_deps = [
+        "//lib/rt/evdecl:evdecl",
+        "//systems/venue/calendar/catalog:catalog",
+        "//systems/venue/shared/venue_calendar:venue_calendar",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "bench",
+    srcs = ["tests/cal_bench.c", "tests/cal_bench_send.c", "tests/cal_direct.c"],
+    headers = ["tests/cal_bench.h", "tests/cal_direct.h"],
+    exported_deps = [
+        ":cal",
+        "//lib/rt/evtest:evtest",
+        "//systems/venue/calendar/catalog:catalog",
+        "//systems/venue/shared/venue_calendar:venue_calendar",
+    ],
+)
+
+c_test(
+    name = "cal_react_test",
+    srcs = ["tests/cal_react_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "cal_series_react_test",
+    srcs = ["tests/cal_series_react_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "cal_gap_test",
+    srcs = ["tests/cal_gap_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "cal_capacity_test",
+    srcs = ["tests/cal_capacity_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "cal_series_capacity_test",
+    srcs = ["tests/cal_series_capacity_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "cal_mirror_test",
+    srcs = ["tests/cal_mirror_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "cal_open_test",
+    srcs = ["tests/cal_open_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "cal_stored_test",
+    srcs = ["tests/cal_stored_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "cal_direct_test",
+    srcs = ["tests/cal_direct_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
