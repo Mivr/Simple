@@ -95,6 +95,7 @@ void view_shifts_put_person_list(rows *builder, const view_shifts_subject *subje
     size_t total;
     size_t shown;
     subject->scratch->second = 0;
+    subject->scratch->second_started = 0;
     if (span->upcoming != 0u) {
         count = view_shifts_collect_upcoming(subject, person);
     } else {

@@ -42,3 +42,27 @@ c_test(
     srcs = ["tests/view_shifts_list_test.c"],
     deps = [":bench", "//lib/rt/evtest:evtest"],
 )
+
+c_test(
+    name = "view_shifts_person_test",
+    srcs = ["tests/view_shifts_person_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "view_shifts_assign_test",
+    srcs = ["tests/view_shifts_assign_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "view_shifts_add_test",
+    srcs = ["tests/view_shifts_add_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "view_shifts_position_test",
+    srcs = ["tests/view_shifts_position_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
