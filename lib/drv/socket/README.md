@@ -2,7 +2,7 @@
 
 `lib/drv/socket` is the loop driver for the plain HTTP listener behind the tunnel (`plan/wave5/host.md` 4.2, the
 section 2 row, D13, D18, D22, D23, D26, D31, D37, 6.7, 4.1, 4.5, 1.1, 7, 9, 10 task T549; `runtime.md` 3.10, 9.3;
-rulings V1, W6). It accepts connections on a `plis_t`, reads each request, hands the bytes to the edge
+rulings V1, W6; 4.2 "T549b", rulings AG2 and AN1, task T549b). It accepts connections on a `plis_t`, reads each request, hands the bytes to the edge
 (`edge_access_frame`), pushes the edge's `http.received` or `http.refused` into the configured system, writes the
 `http.send` parts that system emits, and pushes `http.closed` when a connection it pushed for ends. It does I/O only
 through the `plis_t` and the clock ports it is given, allocates nothing and recurses nowhere.
@@ -14,7 +14,7 @@ record layouts (section 3.1).
 |---|---|
 | `src/socket_port.c` | `sock_init`, `sock_listen`, the port (`take`, `idle_ms`, `turn`, `busy`), one turn |
 | `src/socket_slots.c` | slot state, clock helpers, conn lookup and order, restart |
-| `src/socket_accept.c` | accepting, the wait for readiness |
+| `src/socket_accept.c` | accepting, the wait for readiness (`plis_wait_some` over what the turn reads) |
 | `src/socket_read.c` | reading a request, the edge, the request push |
 | `src/socket_serve.c` | per-state service: deadlines, peer end, sending, drain |
 | `src/socket_send.c` | `http.send` parts, the `http.received` outlet, `rt.step_refused` and the 500 |
@@ -70,10 +70,12 @@ Every input goes through one `drv_inlet` whose buffer is `held`. While it holds,
 accepts nothing and reads no request; it still writes replies and still serves deadlines. Each request is pushed
 exactly once in its start: the record is copied into `held` by the inlet and the read buffer is zeroed, so a
 retry pushes the held copy and no later turn frames the same bytes again. `http.closed` is pushed once per closed
-connection that was pushed, deferred (not dropped) while an input is held.
+connection that was pushed, deferred (not dropped) while an input is held. A request gets at most one `http.closed`:
+nothing else pushes one.
 
 `http.closed.reason` follows the catalog (`SENT` 1, `SEND_FAILED` 2, `PEER_GONE` 3, `TIMEOUT` 4, `UNKNOWN` 5). The
-header's `sock_closed_reason` has another order (`SEND_FAILED` last); the driver maps it with a table.
+header's `sock_closed_reason` has another order (`SEND_FAILED` last); the driver maps it with a table. `UNKNOWN` stays
+in the enum and the catalog's range (they only grow) and is never written.
 
 ## Reply rules
 
@@ -81,8 +83,10 @@ A part is taken only when all hold: `head.len == 24 + bytes`, `bytes` at most 65
 bytes zero, `conn` of this start, `offset + bytes` within `total` when `total` is not 0, and with `last` it ends at
 `total` when `total` is not 0. It must also start at the next offset (`sent + send_len`) of a WAITING or SENDING
 slot holding `conn` that has not taken `last`. Anything else (a gap, a repeat, a part after `last`, a short last)
-writes nothing. A `last` part for a `conn` of this start with no slot pushes `http.closed {UNKNOWN, sent 0}`;
-other parts for such a `conn` are dropped.
+writes nothing. A part for a `conn` of this start with no slot is late (every `conn` a module can name was pushed in
+this start, and its connection pushed its one notice when it closed): it is dropped, pushes nothing and is counted in
+`sock.dropped` (saturating at `UINT32_MAX`; read by tests, never an event; kept across starts). A part with a bad
+layout, of another start, or marked `again` is not counted.
 
 `rt.step_refused` whose head's `cause` is a WAITING slot's `request_seq` (learned once from the `http.received`
 outlet of this start) gets today's bare 500 (`httproute_write_bare(500)`), drained and closed as in step 7. A
@@ -111,24 +115,34 @@ the held input goes in, a slot when it is freed. The longest stack frame is unde
 Socket time is the time the driver spends in its own turns: the loop's `away_ms` is added to every running
 deadline, so a slow host step never times out a client.
 
-## Known limit: waits that return at once
+## Waits
 
-`plis_wait` waits on the listener and every open socket. A socket the driver is not reading from at that moment
-but which is readable (a client that half-closed while it waits for its answer, unread bytes while an input is
-held or while the HTTPS driver is busy) makes that wait return at once, so the loop turns without sleeping until
-the state changes (at most the 110 s hold). Ending it needs a wait on the listener plus chosen sockets in
-`lib/io/posix_listen`. The fuzz target's simulated network charges 100 ms to such a wait so that its runs end.
+When a turn's pass changed nothing, the driver waits up to the turn's `wait_ms` (and never past its nearest deadline).
+A `SENDING` slot with bytes left makes it wait for that socket to take bytes (`plis_wait_conn`, writable). Otherwise
+it waits through `plis_wait_some` on exactly what it would act on: the listener only when it may accept (a free slot,
+`accept`, no input held, not low on space), and each socket only in a state it reads in this turn: `READING` when it
+may read (`accept` and no input held), `WAITING` until the peer's end, `DRAINING`. A socket it will not read (a
+client that half-closed while it waits for its answer, unread bytes while an input is held or while the HTTPS driver
+is busy, a `HELD` or `SENDING` slot) and a client queued while it may not accept leave the wait out, so they cannot
+make it return at once. With nothing to watch the call sleeps the timeout (`wait_readable` with `n` 0, ruling AN1).
 
 ## Tests
 
 `socket_serve`, `socket_read`, `socket_push`, `socket_send`, `socket_again`, `socket_tls`, `socket_memory`,
-`socket_init` and `socket_cases` (today's outcomes pinned as data) run on `socket_kit`: a simulated `plis` network
-with scheduled chunks, ends, resets and send windows, a real `evhost` on `simfs` with one Front application, a fake
-busy driver and the loop. `socket_fuzz` builds that fixture once per process and restores it per input; its
-inputs mix arrivals, peer events, direct deliveries (parts, refusals, outlets, `again`), turns, busy, low space,
-clock jumps and one restart; after every step it checks slot and network invariants and exactly-once pushes, and
-at the end it settles the run and checks that every connection closed, every pushed request got its notice,
-`sent` equals the bytes on the wire and a `SENT` answer is byte for byte the one the application emitted.
+`socket_init`, `socket_spin` and `socket_cases` (today's outcomes pinned as data) run on `socket_kit`: a simulated
+`plis` network with scheduled chunks, ends, resets and send windows, a real `evhost` on `simfs` with one Front
+application, a fake busy driver and the loop. The network's waits watch only the descriptors they are given (a wait
+with none sleeps its timeout) and count in `net_idle_waits` each wait that returns before its timeout although,
+since the previous wait, the driver moved nothing on the network (no accept, read, write or close) and no arrival,
+chunk, end or reset came due: a wait that returns at once with nothing to do. `socket_fuzz` builds that fixture once per process and restores it per input; its
+inputs mix arrivals, peer events, direct deliveries (parts, refusals, outlets, `again`; parts for closed and never
+issued conns), turns, busy, low space, clock jumps and one restart; after every step it checks slot and network
+invariants, exactly-once pushes, at most one notice per pushed request and none for any other conn, never
+`UNKNOWN`, and that the idle waits are at most the changes of state (operations and settling parts) so far; the
+network still charges 100 ms to a wait that returns ready, only as a guard that a run ends. At the end it settles the
+run and checks that every connection closed, every pushed request got exactly one notice, `sent` equals the bytes
+on the wire and a `SENT` answer is byte for byte the one the application emitted; then it sends a late part and a
+late last part for every conn of the start and checks that both are counted in `dropped` and push nothing.
 
 ## Differences from today's server
 

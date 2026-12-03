@@ -112,6 +112,7 @@ extern bool kit_check_states;
 extern uint32_t kit_outlets_again;
 extern uint32_t kit_outlets;
 extern uint32_t net_ready_cost_ms;
+extern uint32_t net_idle_waits;
 
 void kit_reset_front(void);
 void kit_answer_bytes(uint64_t conn, kit_span span, unsigned char *into);

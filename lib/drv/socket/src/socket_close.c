@@ -87,10 +87,6 @@ bool sock_retry(sock *driver) {
     return true;
 }
 
-void sock_closed_unknown(sock *driver, uint64_t conn) {
-    (void)push_closed(driver, conn, 0, SOCK_CLOSED_UNKNOWN);
-}
-
 static void close_socket(sock *driver, uint32_t index) {
     sock_connection *slot = &driver->connections[index];
     (void)plis_close_conn(driver->config.listener, index);
