@@ -176,7 +176,7 @@ static void build(const uint8_t *data, size_t size) {
         const uint8_t *bytes = data + index * CHUNK;
         uint8_t payload[CONVERT_OLD_PAYLOAD_BYTES];
         chunk part = {(uint8_t)(bytes[0] % OPS), bytes[1], bytes[2], bytes[3], payload};
-        for (size_t at = 0; at < sizeof payload; at++) payload[at] = bytes[PAYLOAD_AT + at % CHUNK_PAYLOAD];
+        for (size_t offset = 0; offset < sizeof payload; offset++) payload[offset] = bytes[PAYLOAD_AT + offset % CHUNK_PAYLOAD];
         if (part.operation < RAW_OPS) {
             raw(&part);
         } else {
