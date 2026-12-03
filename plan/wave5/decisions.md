@@ -1644,3 +1644,16 @@ The lead's reading:
   unknown admission time counts as 0, so every write night is refused and listing defaults clamp to 2000-01-01.
   The balance answer's night is 0 and `night_given` 0 when no `date`. Ledger refusals (not voided, opening not
   first, before a count, full table) are the ledger's; a count note with an empty `pieces` object counts as given.
+
+## Notes from T645a
+
+- T645a (d8a7ee9): Money's `cardpay`, 383 module lines, stateless (reads `money.bank`), 6 result files, 56 tests;
+  fuzz 146–170 s locally (first 581 s: kit steps capped at one per 64 runs, the model replays both pairing rounds, a
+  prelude puts a till sale and a receipt at the two ends of time); thirteen mutations each fail a directed test and
+  the fuzz.
+- `cardpay_match_night` and `cardpay_gap` (left by T642c) are here. A rejection's `command` is the old ordinal
+  (1 put_sale, 2 put_taken_up_to); the difference and the gap saturate; time distances are unsigned. Tests fold
+  `money.sales_shared` directly (the kit cannot host the money catalog). Old cases with no counterpart: wrong version
+  or NULL arguments, emit-buffer overflow.
+- Accepted weakness: the fuzz's kit counter carries over between runs, so which input takes the kit path depends on
+  run order (a saved input still replays). Not checked against real Viva data.
