@@ -519,3 +519,14 @@ in 511 s locally after the bench area went from 256 to 128 KiB. Choices for 4.13
 a token-triggered fetch may start when `last_call == 0`; the start fold also clears `go_seq`; `fetch_now` always sets
 `asked`; an out-of-range ended reason reads as SCHEDULE and a key count above 4 as 0; an unreadable blob is an empty
 body (BAD_ANSWER); an issuer is known only if `keyset_issuer_host` accepts it.
+
+## Notes from T551 (the composition root), for the host designer
+
+Merged as built. Seven guard mutations each fail a directed test (start check, `secrets_forget`, unbound outlet,
+low-space rate, `exchanged`, option values, reader id); the key store is zero at every one of twelve exits. To write
+into 4.12 or correct: `<program> unpoison` is named in the poisoned-file line but not built (a driver may not reach
+`lib/rt/rawfile`: say where the operator tool lives); the root sets `reserve_bytes` to D and `refusal_limit` to 8
+itself where 4.12 says the template supplies them; the lock is tried once, its deadline ignored; an application
+without outcall or blob rows gets an idle stand-in driver; the start runs at most 256 turns or until four exchanges;
+a failed name lookup (exchanged 0) is not tested (faking it needs a five-parameter function). The AL1 limit of 13
+tool systems is checked by the application's wiring test (T564), not the root.
