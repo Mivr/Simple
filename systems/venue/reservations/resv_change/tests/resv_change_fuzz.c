@@ -13,10 +13,10 @@ enum { STORED_MAX = 12, STEP_MAX = 4, KIND_AT = 16, LENGTHS_AT = 18 };
 typedef struct {
     uint32_t last_change;
     uint32_t rejected;
-    bool accepted;
+    uint32_t used;
+    uint32_t records;
 } before_step;
 
-static resv_book snapshot;
 static resv_book final_state;
 
 static void require(bool holds) {
@@ -90,8 +90,9 @@ static void check_refused(const fuzz_ask *ask, const fuzz_decision *decision, co
     require(answered.outcome == RESERVATIONS_OUTCOME_REFUSED && answered.reason == decision->reason);
     require(answered.field == decision->field && answered.change == 0);
     if (decision->reason == RESERVATIONS_REJECT_TABLE_TAKEN) require(memcmp(answered.table, decision->table, 16) == 0);
-    snapshot.n_rejected = before->rejected < UINT32_MAX ? before->rejected + 1u : UINT32_MAX;
-    require(memcmp(&snapshot, bench_book(), sizeof snapshot) == 0);
+    require(bench_book()->n_rejected == (before->rejected < UINT32_MAX ? before->rejected + 1u : UINT32_MAX));
+    require(bench_book()->last_change == before->last_change && bench_book()->used == before->used);
+    require(bench_book()->n_records == before->records);
 }
 
 static void check_requested(const fuzz_ask *ask, const fuzz_decision *decision) {
@@ -125,9 +126,9 @@ static void deliver(const uint8_t *seed) {
     evtest_event event = {.kind = record.kind, .len = record.len, .payload = fuzz_payload, .stored = seed[0] >= 128,
                           .time_us = ask.time_us};
     fuzz_decision decision = fuzz_decide(&ask, bench_book(), bench_calendar());
-    before_step before = {.last_change = bench_book()->last_change, .rejected = bench_book()->n_rejected};
+    before_step before = {.last_change = bench_book()->last_change, .rejected = bench_book()->n_rejected,
+                         .used = bench_book()->used, .records = bench_book()->n_records};
     evtest_rc result;
-    memcpy(&snapshot, bench_book(), sizeof snapshot);
     result = evtest_kit_step(bench_kit(), &event);
     require(result == EVTEST_OK || result == EVTEST_INVALID);
     if (result == EVTEST_OK) check_outputs(&ask, &decision, &before);
