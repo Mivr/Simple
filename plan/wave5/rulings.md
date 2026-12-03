@@ -1144,3 +1144,19 @@ one program, so each family keeps the old side's output as committed golden bund
 `casecmp_run` and the family's accepted entries (T608a's form). A shell driver may stay as a convenience; it is not
 the proof. `tools/parity/accepted/` gets a `BUCK` that exports each family's file (T608b adds it); a family's new
 tests read its own file, so an entry added later reaches them.
+
+## BC. Found by the implementers of T670a and T630a (phase 4 catalogs)
+
+**BC1. `notify.rejected` answers a raise only; a refused mark-done or put-note is Front's own internal
+`notify.refused`.** One entry for both would route every refused mark-done to every raising system, stored there as a
+RECEIVED copy, and each raiser's fold would have to tell the two apart to keep its raised set right (D13). So
+`notify.rejected` (external, routed to the raiser) carries the notification, kind, reason and subject of a refused
+raise and no request field; `notify.refused` (internal) carries the notification, request (1 mark-done, 2 put-note)
+and reason, and the caller gets its reply through the call as every other family's refusal. The converter (T635a)
+maps an old `rejected` by its command: a raise's to `notify.rejected` with its delivery, the others to
+`notify.refused`. An already raised pair is answered `notify.opened` again (T631a), so the raiser does not raise it
+again every tick.
+
+**BC2. Connector catalog records may carry more than 4.7's field lists where a fold of the module's own record alone
+must rebuild the conversation (AE1)**, as T670a's `parse_next` carries the call, operation, argument and done. Each
+added field is named in the catalog's README with the module that reads it. T670b–d follow T670a's form.
