@@ -1333,3 +1333,12 @@ The lead's reading:
   available`. An unknown admission time counts as the epoch (as `resv_seconds_of`). `find` filters by the old
   `matches` rule, not `venue_calendar_events_between`'s span test, which misses nights at the end of 2199. Invalid
   UTF-8 makes the whole reply the error text, except past the 32,767-byte prefix cap (an overflow, as the old tool).
+
+## Notes from T645b
+
+- T645b (b995336): Money's `wallet` (selector `bank.wallet`, the old 316,320-byte slice unchanged; no per-text slots, so
+  BF1 changes nothing), 866 code lines, 99 tests; fuzz 435 s locally; four guard mutations each caught by a directed
+  test and the fuzz or the sanitizer. `wallet_id_from_text` and `wallet_id_to_text` stay in the module (D15 moved only
+  the two shape checks); the IBAN check is `argcode_iban_valid`; `wallet_txns_between` takes a `wallet_range`;
+  `wallet_txn_count` returns the clamped count. **For T645d:** `bank_ask` resolves a beneficiary id to a payee and
+  parses ids through this module, so it also depends on T645b (the lead's scheduler adds it).
