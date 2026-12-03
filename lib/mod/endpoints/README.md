@@ -104,7 +104,7 @@ row to both and compares the verdict and the whole state byte for byte.
 |---|---|
 | `endpoints_verdict_test.c` | every verdict with its row and the state before and after (digests pinned) |
 | `endpoints_order_test.c` | the order of rules when a row breaks two; zero `own`; `own` against the system number |
-| `endpoints_caps_test.c` | every string cap at its limit and one past; 160 tools, 24 families, 192 actions, 8 endpoints; the texts and list caps |
+| `endpoints_caps_test.c` | every string cap at its limit and one past; 160 tools, 24 families, 192 actions, 8 endpoints, and one row past each; the texts and list caps |
 | `endpoints_texts_test.c` | replaced and retired rows moving the texts (literal bytes); the club-size table; a refold builds the same bytes |
 | `endpoints_readers_test.c` | `httproute_match` after every change; the tool list rendered in family order from the state; strings at every span |
 | `endpoints_stored_test.c` | ruling T1: stored rows with extreme fields; saturation; a state at every extreme; a row of a refused step |
