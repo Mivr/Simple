@@ -138,3 +138,12 @@ clean for `src/` after the last one). "Directed" is the number of failing tests 
 Two mutants are equivalent and were not counted: a mark equal to the stored one (`<=` to `<`) falls into the "less than 600
 s in the same night" rule, and a complete receipt with `complete_utc` 0 (`> 0` to `>= 0`) is refused by the night check
 (the night of time 0 is below 10,957).
+
+## Checks run
+
+- `//systems/money/money/sales/...`: 10 result files, 93 tests, all pass in release and under the sanitizers; the slowest
+  sanitizer test binary (`sales_marks_test`) runs in under a second.
+- Fuzz, the standard run `-seed=1 -runs=200000`: pass on the build farm (5 min 11 s wall) and locally (147 s).
+- Whole tree `//...`: 1,849 result files and 15,317 tests per mode, all pass (the baseline 1,839 and 15,224 plus this
+  package's 10 and 93).
+- `tools/wave5-check.sh origin/main`: 5 of 5 checks passed.
