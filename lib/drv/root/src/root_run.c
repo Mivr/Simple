@@ -35,8 +35,23 @@ static int usage(root_job *job) {
     return ROOT_EXIT_USAGE;
 }
 
+static evhost_rc failed_push(const drv_inlet *inlet) {
+    if (inlet->last_rc == EVHOST_OK || inlet->last_rc == EVHOST_FULL) return EVHOST_OK;
+    return inlet->last_rc;
+}
+
+static evhost_rc stop_cause(root_memory *memory) {
+    const drv_inlet *inlets[] = {&memory->sockets.inlet, &memory->calls.inlet, &memory->stores.inlet, &memory->issuer_inlet};
+    evhost_rc result = memory->loop.host_rc;
+    if (result != EVHOST_OK && result != EVHOST_NOT_OPEN) return result;
+    for (size_t index = 0; index < sizeof inlets / sizeof inlets[0]; index++) {
+        if (failed_push(inlets[index]) != EVHOST_OK) return failed_push(inlets[index]);
+    }
+    return result;
+}
+
 static int host_failed(root_job *job) {
-    evhost_rc result = job->memory->loop.host_rc;
+    evhost_rc result = stop_cause(job->memory);
     if (result == EVHOST_IO || result == EVHOST_NO_SPACE) {
         (void)root_fail(job, APPEND_FAILED);
         return ROOT_EXIT_HOST;
@@ -119,9 +134,19 @@ static void wipe(void *bytes, size_t len) {
     for (size_t index = 0; index < len; index++) cursor[index] = 0;
 }
 
+static void say_dropped(root_job *job) {
+    core_buf_t line;
+    if (job->memory->dropped == 0) return;
+    root_line_open(job, &line);
+    root_line_put(&line, "dropped ");
+    core_buf_put_u64(&line, job->memory->dropped);
+    root_line_say(job, &line, false);
+}
+
 static int finish(root_job *job, int code) {
     root_memory *memory = job->memory;
     const root_world *world = job->world;
+    say_dropped(job);
     secrets_forget(&memory->store);
     wipe(&memory->access, sizeof memory->access);
     wipe(memory->why, sizeof memory->why);
