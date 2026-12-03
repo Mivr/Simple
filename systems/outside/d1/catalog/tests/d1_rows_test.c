@@ -93,11 +93,25 @@ static void t_unsure_rows_equal_the_struct(ctest_t *test) {
     check_rows(test, &d1_unsure_entry, want, 2);
 }
 
+static void t_parse_slice_rows_equal_the_struct(ctest_t *test) {
+    const ev_field want[] = {
+        {.name = "go_seq", .scalar = EV_U64, .offset = 0, .count = 1},
+        {.name = "hash", .scalar = EV_U8, .offset = 8, .count = 32},
+        {.name = "offset", .scalar = EV_U32, .offset = 40, .count = 1, .bounded = true, .low = 0, .high = 1048576},
+        {.name = "rows", .scalar = EV_U32, .offset = 44, .count = 1, .bounded = true, .low = 0, .high = 1048576},
+        {.name = "phase", .scalar = EV_U8, .offset = 48, .count = 1, .bounded = true, .low = 0, .high = 7},
+        {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = 49, .count = 7}};
+    check_entry(test, &d1_parse_slice_entry, "d1.parse_slice", 56);
+    CHECK_EQ_I64(test, d1_parse_slice_entry.border, EV_INTERNAL);
+    check_rows(test, &d1_parse_slice_entry, want, 6);
+}
+
 static void t_status_records_cross_the_border_and_the_rest_do_not(ctest_t *test) {
     const ev_entry *const status[] = {&d1_started_entry, &d1_ended_entry};
-    const ev_entry *const inside[] = {&d1_parse_next_entry, &d1_pull_again_entry, &d1_unsure_entry};
+    const ev_entry *const inside[] = {&d1_parse_next_entry, &d1_pull_again_entry, &d1_unsure_entry,
+                                      &d1_parse_slice_entry};
     for (size_t index = 0; index < 2; index++) CHECK_EQ_I64(test, status[index]->border, EV_EXTERNAL);
-    for (size_t index = 0; index < 3; index++) CHECK_EQ_I64(test, inside[index]->border, EV_INTERNAL);
+    for (size_t index = 0; index < 4; index++) CHECK_EQ_I64(test, inside[index]->border, EV_INTERNAL);
 }
 
 static void t_no_own_record_holds_a_time_or_a_secret(ctest_t *test) {
@@ -118,5 +132,6 @@ CTEST_SUITE("d1_rows",
             {"parse_next_rows_equal_the_struct", t_parse_next_rows_equal_the_struct},
             {"pull_again_rows_equal_the_struct", t_pull_again_rows_equal_the_struct},
             {"unsure_rows_equal_the_struct", t_unsure_rows_equal_the_struct},
+            {"parse_slice_rows_equal_the_struct", t_parse_slice_rows_equal_the_struct},
             {"status_records_cross_the_border_and_the_rest_do_not", t_status_records_cross_the_border_and_the_rest_do_not},
             {"no_own_record_holds_a_time_or_a_secret", t_no_own_record_holds_a_time_or_a_secret})

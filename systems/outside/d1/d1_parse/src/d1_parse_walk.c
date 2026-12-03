@@ -113,7 +113,7 @@ static void on_first_of(d1_parse_envelope *envelope, const jpull_tok_t *tok, uin
     }
 }
 
-static bool element_start(d1_parse_slice *slice, const jpull_tok_t *tok) {
+static bool element_start(d1_parse_span *slice, const jpull_tok_t *tok) {
     if (slice->element >= slice->slice_end) {
         slice->pause_offset = (uint32_t)tok->offset;
         slice->paused = true;

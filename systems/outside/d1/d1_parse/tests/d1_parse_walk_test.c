@@ -63,7 +63,7 @@ static void t_a_page_over_one_slice_walks_one_slice_per_tick(ctest_t *test) {
     CHECK(test, direct_answered(&answered, body));
     CHECK_EQ_U64(test, direct_count(OUTSIDE_FOREIGN_CALENDAR_PUT_SERIES), D1_PARSE_SLICE_ROWS);
     next = next_at(0);
-    CHECK_EQ_U64(test, next.go_seq, direct_walk()->book.go_seq);
+    CHECK_EQ_U64(test, next.go_seq, direct_walk()->active);
     CHECK_EQ_U64(test, next.call, BENCH_CALL);
     CHECK_EQ_U64(test, next.operation, D1_OP_SERIES);
     CHECK_EQ_U64(test, next.phase, 0);
@@ -106,8 +106,8 @@ static void t_every_row_is_put_once_in_order_across_slices(ctest_t *test) {
 static void t_a_resume_offset_that_misses_its_row_is_a_bad_answer(ctest_t *test) {
     static const int32_t moves[2] = {1, -1};
     d1_arg_page arg = page_arg(0);
-    d1_parse_next next;
-    outcall_result result;
+    static d1_parse_next next;
+    static outcall_result result;
     for (size_t index = 0; index < 2; index++) {
         CHECK(test, direct_open());
         CHECK(test, direct_go(D1_OP_SERIES, &arg) != 0);
@@ -194,6 +194,8 @@ static void t_a_refused_slice_is_emitted_again_on_the_next_tick(ctest_t *test) {
     before = *direct_walk();
     direct_refuse_at(5);
     CHECK(test, !direct_tick());
+    CHECK(test, direct_walk()->step_first > before.step_first);
+    before.step_first = direct_walk()->step_first;
     CHECK_EQ_MEM(test, direct_walk(), sizeof before, &before, sizeof before);
     direct_refuse_at(0);
     CHECK(test, direct_tick());

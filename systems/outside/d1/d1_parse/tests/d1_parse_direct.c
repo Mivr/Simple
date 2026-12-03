@@ -30,6 +30,8 @@ static bool refused;
 static bool pending;
 static uint64_t go_seq;
 static core_str_t blob_body;
+static const unsigned char *handled;
+static uint32_t handled_bytes;
 static unsigned char blob_hash[OUTCALL_HASH_BYTES];
 
 bool direct_open(void) {
@@ -107,12 +109,19 @@ static void *fake_scratch(ev_out *out, uint32_t *bytes) {
     return scratch.bytes;
 }
 
+static bool named(const unsigned char *hash) {
+    for (uint32_t place = 0; place + OUTCALL_HASH_BYTES <= handled_bytes; place++) {
+        if (memcmp(handled + place, hash, OUTCALL_HASH_BYTES) == 0) return true;
+    }
+    return false;
+}
+
 static const unsigned char *fake_blob(const ev_view *view, const unsigned char *hash, uint32_t *bytes) {
     (void)view;
     *bytes = 0;
     if (++windows > WINDOWS_MAX) refused = true;
     if (windows > most_windows) most_windows = windows;
-    if (refused || blob_body.ptr == NULL || memcmp(hash, blob_hash, sizeof blob_hash) != 0) return NULL;
+    if (refused || blob_body.ptr == NULL || memcmp(hash, blob_hash, sizeof blob_hash) != 0 || !named(hash)) return NULL;
     *bytes = (uint32_t)blob_body.len;
     return (const unsigned char *)blob_body.ptr;
 }
@@ -132,29 +141,46 @@ static void fold_outputs(uint32_t first) {
     }
 }
 
-bool direct_step(uint16_t kind, const void *payload, uint32_t length) {
+static bool handle(const ev_head *head, const unsigned char *payload) {
     ev_view_read reads[2] = {{.state = &state.walk, .bytes = sizeof state.walk},
                              {.state = &state.brands, .bytes = sizeof state.brands}};
     ev_view view = {.reads = reads, .read_count = 2, .blob = fake_blob, .system = SYSTEM};
     ev_out out = {.reserve = fake_reserve, .commit = fake_commit, .scratch = fake_scratch};
-    ev_head head = {.len = length, .kind = kind, .seq = next_seq++};
     uint32_t first = record_count, used = area_used;
-    calling = handler_of(kind);
-    if (calling == NULL || length < calling->least) return false;
-    view.tail = (const unsigned char *)payload + calling->least;
-    view.tail_bytes = length - calling->least;
+    calling = handler_of(head->kind);
+    if (calling == NULL || head->len < calling->least) return false;
+    view.tail = payload + calling->least;
+    view.tail_bytes = head->len - calling->least;
+    handled = payload;
+    handled_bytes = head->len;
     memset(call_kinds, 0, sizeof call_kinds);
-    windows = 0;
-    reserves = 0;
+    windows = reserves = 0;
     refused = pending = false;
-    calling->handle(&view, &head, payload, &out);
-    if (refused || pending) {
-        record_count = first;
-        area_used = used;
-        return false;
-    }
+    calling->handle(&view, head, payload, &out);
+    if (!refused && !pending) return true;
+    record_count = first;
+    area_used = used;
+    return false;
+}
+
+bool direct_step(uint16_t kind, const void *payload, uint32_t length) {
+    ev_head head = {.len = length, .kind = kind, .seq = next_seq++};
+    uint32_t first = record_count;
+    if (!handle(&head, payload)) return false;
     fold_one(&head, payload);
     fold_outputs(first);
+    return true;
+}
+
+static bool cascade(uint32_t first) {
+    uint32_t last = record_count;
+    for (uint32_t index = first; index < last; index++) {
+        ev_head head = {.len = records[index].length, .kind = records[index].kind, .seq = records[index].seq};
+        uint32_t after = record_count;
+        if (head.kind != D1_PARSE_SLICE) continue;
+        if (!handle(&head, area + records[index].offset)) return false;
+        fold_outputs(after);
+    }
     return true;
 }
 
@@ -244,9 +270,10 @@ bool direct_answer_blob(core_str_t body) {
 
 bool direct_tick(void) {
     clock_tick tick;
+    uint32_t first = record_count;
     memset(&tick, 0, sizeof tick);
     ticks++;
-    return direct_step(D1_CLOCK_TICK, &tick, sizeof tick);
+    return direct_step(D1_CLOCK_TICK, &tick, sizeof tick) && cascade(first);
 }
 
 uint32_t direct_ticks(void) { return ticks; }

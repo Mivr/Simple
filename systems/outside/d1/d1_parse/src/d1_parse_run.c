@@ -32,7 +32,7 @@ static bool may_pause(const d1_parse_job *job, const d1_parse_walker *walker) {
 }
 
 static void open_slice(const d1_parse_job *job, const d1_parse_brands *brands, d1_parse_walker *walker, ev_out *out) {
-    d1_parse_slice *slice = &walker->slice;
+    d1_parse_span *slice = &walker->slice;
     d1_parse_walker_start(walker, job->operation, job->arg);
     slice->out = out;
     slice->brands = brands;

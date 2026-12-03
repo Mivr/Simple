@@ -125,7 +125,7 @@ static bool is_put(uint32_t index) {
     uint16_t kind = 0;
     uint32_t length = 0;
     (void)direct_at(index, &kind, &length);
-    return kind != D1_OUTCALL_RESULT && kind != D1_PARSE_NEXT;
+    return kind != D1_OUTCALL_RESULT && kind != D1_PARSE_NEXT && kind != D1_PARSE_SLICE;
 }
 
 static uint32_t count_puts(uint32_t *head) {

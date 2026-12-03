@@ -98,7 +98,7 @@ static void t_a_full_page_walks_from_its_blob_without_a_final_gap(ctest_t *test)
                  OUTCALL_OUTCOME_OK);
     CHECK_EQ_U64(test, direct_count(D1_PARSE_NEXT), SLICES_OF_A_FULL_PAGE - 1);
     CHECK_EQ_U64(test, done.rows, D1_PARSE_SERIES_PAGE);
-    CHECK_EQ_U64(test, direct_total(), 2 * D1_PARSE_SERIES_PAGE + SLICES_OF_A_FULL_PAGE);
+    CHECK_EQ_U64(test, direct_total(), 2 * D1_PARSE_SERIES_PAGE + 2 * SLICES_OF_A_FULL_PAGE - 1);
     CHECK_EQ_MEM(test, done.last_row, D1_ID_BYTES, last, D1_ID_BYTES);
     CHECK_EQ_MEM(test, done.last_issued, D1_ID_BYTES, last, D1_ID_BYTES);
     CHECK_EQ_U64(test, done.flags, D1_PAGE_GAPS_OK | D1_PAGE_ISSUED_ANY);

@@ -8,7 +8,7 @@ enum { MS_PER_S = 1000 };
 uint16_t d1_parse_one_more(uint16_t count) { return count == UINT16_MAX ? count : (uint16_t)(count + 1); }
 
 bool d1_parse_issue(d1_parse_walker *walker, int put, const void *fixed, core_str_t tail) {
-    d1_parse_slice *slice = &walker->slice;
+    d1_parse_span *slice = &walker->slice;
     if (walker->envelope.stopped) return false;
     if (slice->issued < UINT32_MAX) slice->issued++;
     if (!slice->live) return true;

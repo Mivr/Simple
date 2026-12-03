@@ -22,6 +22,12 @@ static void d1_parse_thunk_step_refused(const ev_view *view, const ev_head *head
     d1_parse_on_step_refused(view, head, &event, out);
 }
 
+static void d1_parse_thunk_parse_slice(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
+    d1_parse_slice event;
+    memcpy(&event, payload, sizeof event);
+    d1_parse_on_parse_slice(view, head, &event, out);
+}
+
 static void d1_parse_walk_thunk_go(void *state, const ev_head *head, const unsigned char *payload) {
     outcall_go event;
     memcpy(&event, payload, sizeof event);
@@ -64,80 +70,10 @@ static void d1_parse_walk_thunk_started(void *state, const ev_head *head, const 
     d1_parse_walk_on_started(state, head, &event);
 }
 
-static void d1_parse_walk_thunk_calendar_put_event(void *state, const ev_head *head, const unsigned char *payload) {
-    calendar_put_event event;
+static void d1_parse_walk_thunk_parse_slice(void *state, const ev_head *head, const unsigned char *payload) {
+    d1_parse_slice event;
     memcpy(&event, payload, sizeof event);
-    d1_parse_walk_on_calendar_put_event(state, head, &event);
-}
-
-static void d1_parse_walk_thunk_calendar_put_name(void *state, const ev_head *head, const unsigned char *payload) {
-    calendar_put_name event;
-    memcpy(&event, payload, sizeof event);
-    uint32_t fixed = sizeof event;
-    ev_bytes tail = {.bytes = payload + fixed, .len = head->len - fixed};
-    d1_parse_walk_on_calendar_put_name(state, head, &event, tail);
-}
-
-static void d1_parse_walk_thunk_calendar_put_slug(void *state, const ev_head *head, const unsigned char *payload) {
-    calendar_put_name event;
-    memcpy(&event, payload, sizeof event);
-    uint32_t fixed = sizeof event;
-    ev_bytes tail = {.bytes = payload + fixed, .len = head->len - fixed};
-    d1_parse_walk_on_calendar_put_slug(state, head, &event, tail);
-}
-
-static void d1_parse_walk_thunk_calendar_put_brand(void *state, const ev_head *head, const unsigned char *payload) {
-    calendar_put_brand event;
-    memcpy(&event, payload, sizeof event);
-    uint32_t fixed = sizeof event;
-    ev_bytes tail = {.bytes = payload + fixed, .len = head->len - fixed};
-    d1_parse_walk_on_calendar_put_brand(state, head, &event, tail);
-}
-
-static void d1_parse_walk_thunk_calendar_put_event_series(void *state, const ev_head *head, const unsigned char *payload) {
-    calendar_put_event_series event;
-    memcpy(&event, payload, sizeof event);
-    d1_parse_walk_on_calendar_put_event_series(state, head, &event);
-}
-
-static void d1_parse_walk_thunk_calendar_put_series(void *state, const ev_head *head, const unsigned char *payload) {
-    calendar_put_series event;
-    memcpy(&event, payload, sizeof event);
-    uint32_t fixed = sizeof event;
-    ev_bytes tail = {.bytes = payload + fixed, .len = head->len - fixed};
-    d1_parse_walk_on_calendar_put_series(state, head, &event, tail);
-}
-
-static void d1_parse_walk_thunk_calendar_drop_event_gap(void *state, const ev_head *head, const unsigned char *payload) {
-    calendar_drop_event_gap event;
-    memcpy(&event, payload, sizeof event);
-    d1_parse_walk_on_calendar_drop_event_gap(state, head, &event);
-}
-
-static void d1_parse_walk_thunk_calendar_drop_series_gap(void *state, const ev_head *head, const unsigned char *payload) {
-    calendar_drop_event_gap event;
-    memcpy(&event, payload, sizeof event);
-    d1_parse_walk_on_calendar_drop_series_gap(state, head, &event);
-}
-
-static void d1_parse_walk_thunk_reservations_put(void *state, const ev_head *head, const unsigned char *payload) {
-    reservations_core event;
-    memcpy(&event, payload, sizeof event);
-    uint32_t fixed = sizeof event;
-    ev_bytes tail = {.bytes = payload + fixed, .len = head->len - fixed};
-    d1_parse_walk_on_reservations_put(state, head, &event, tail);
-}
-
-static void d1_parse_walk_thunk_reservations_put_cancelled(void *state, const ev_head *head, const unsigned char *payload) {
-    reservations_cancelled event;
-    memcpy(&event, payload, sizeof event);
-    d1_parse_walk_on_reservations_put_cancelled(state, head, &event);
-}
-
-static void d1_parse_walk_thunk_reservations_drop(void *state, const ev_head *head, const unsigned char *payload) {
-    reservations_removal event;
-    memcpy(&event, payload, sizeof event);
-    d1_parse_walk_on_reservations_drop(state, head, &event);
+    d1_parse_walk_on_parse_slice(state, head, &event);
 }
 
 static const ev_emit d1_parse_answered_emits[] = {
@@ -157,18 +93,7 @@ static const ev_emit d1_parse_answered_emits[] = {
 };
 
 static const ev_emit d1_parse_tick_emits[] = {
-    {.kind = OUTSIDE_FOREIGN_CALENDAR_PUT_EVENT, .most = D1_PARSE_KIND_MOST, .entry = &calendar_put_event_entry},
-    {.kind = OUTSIDE_FOREIGN_CALENDAR_PUT_NAME, .most = D1_PARSE_KIND_MOST, .entry = &calendar_put_name_entry},
-    {.kind = OUTSIDE_FOREIGN_CALENDAR_PUT_SLUG, .most = D1_PARSE_KIND_MOST, .entry = &calendar_put_slug_entry},
-    {.kind = OUTSIDE_FOREIGN_CALENDAR_PUT_EVENT_SERIES, .most = D1_PARSE_KIND_MOST, .entry = &calendar_put_event_series_entry},
-    {.kind = OUTSIDE_FOREIGN_CALENDAR_PUT_SERIES, .most = D1_PARSE_KIND_MOST, .entry = &calendar_put_series_entry},
-    {.kind = OUTSIDE_FOREIGN_CALENDAR_DROP_EVENT_GAP, .most = D1_PARSE_KIND_MOST, .entry = &calendar_drop_event_gap_entry},
-    {.kind = OUTSIDE_FOREIGN_CALENDAR_DROP_SERIES_GAP, .most = D1_PARSE_KIND_MOST, .entry = &calendar_drop_series_gap_entry},
-    {.kind = OUTSIDE_FOREIGN_RESERVATIONS_PUT, .most = D1_PARSE_KIND_MOST, .entry = &reservations_put_entry},
-    {.kind = OUTSIDE_FOREIGN_RESERVATIONS_PUT_CANCELLED, .most = D1_PARSE_KIND_MOST, .entry = &reservations_put_cancelled_entry},
-    {.kind = OUTSIDE_FOREIGN_RESERVATIONS_DROP, .most = D1_PARSE_MISSING_DROP_MAX, .entry = &reservations_drop_entry},
-    {.kind = D1_OUTCALL_RESULT, .most = 1, .entry = &outcall_result_entry},
-    {.kind = D1_PARSE_NEXT, .most = 1, .entry = &d1_parse_next_entry},
+    {.kind = D1_PARSE_SLICE, .most = 1, .entry = &d1_parse_slice_entry},
 };
 
 static const ev_emit d1_parse_step_refused_emits[] = {
@@ -182,6 +107,8 @@ static const ev_handler d1_parse_handlers[] = {
      .emits = d1_parse_tick_emits, .emit_count = sizeof d1_parse_tick_emits / sizeof d1_parse_tick_emits[0]},
     {.kind = EV_KIND_STEP_REFUSED, .least = sizeof(ev_step_refused), .entry = &ev_rt_step_refused_entry, .handle = d1_parse_thunk_step_refused,
      .emits = d1_parse_step_refused_emits, .emit_count = sizeof d1_parse_step_refused_emits / sizeof d1_parse_step_refused_emits[0]},
+    {.kind = D1_PARSE_SLICE, .least = sizeof(d1_parse_slice), .entry = &d1_parse_slice_entry, .handle = d1_parse_thunk_parse_slice,
+     .emits = d1_parse_answered_emits, .emit_count = sizeof d1_parse_answered_emits / sizeof d1_parse_answered_emits[0]},
 };
 
 static const ev_fold d1_parse_walk_folds[] = {
@@ -198,28 +125,8 @@ static const ev_fold d1_parse_walk_folds[] = {
      .fold = d1_parse_walk_thunk_pull_again},
     {.kind = EV_KIND_STARTED, .least = sizeof(ev_started), .entry = &ev_rt_started_entry,
      .fold = d1_parse_walk_thunk_started},
-    {.kind = OUTSIDE_FOREIGN_CALENDAR_PUT_EVENT, .least = sizeof(calendar_put_event), .entry = &calendar_put_event_entry,
-     .fold = d1_parse_walk_thunk_calendar_put_event},
-    {.kind = OUTSIDE_FOREIGN_CALENDAR_PUT_NAME, .least = sizeof(calendar_put_name), .entry = &calendar_put_name_entry,
-     .fold = d1_parse_walk_thunk_calendar_put_name},
-    {.kind = OUTSIDE_FOREIGN_CALENDAR_PUT_SLUG, .least = sizeof(calendar_put_name), .entry = &calendar_put_slug_entry,
-     .fold = d1_parse_walk_thunk_calendar_put_slug},
-    {.kind = OUTSIDE_FOREIGN_CALENDAR_PUT_BRAND, .least = sizeof(calendar_put_brand), .entry = &calendar_put_brand_entry,
-     .fold = d1_parse_walk_thunk_calendar_put_brand},
-    {.kind = OUTSIDE_FOREIGN_CALENDAR_PUT_EVENT_SERIES, .least = sizeof(calendar_put_event_series), .entry = &calendar_put_event_series_entry,
-     .fold = d1_parse_walk_thunk_calendar_put_event_series},
-    {.kind = OUTSIDE_FOREIGN_CALENDAR_PUT_SERIES, .least = sizeof(calendar_put_series), .entry = &calendar_put_series_entry,
-     .fold = d1_parse_walk_thunk_calendar_put_series},
-    {.kind = OUTSIDE_FOREIGN_CALENDAR_DROP_EVENT_GAP, .least = sizeof(calendar_drop_event_gap), .entry = &calendar_drop_event_gap_entry,
-     .fold = d1_parse_walk_thunk_calendar_drop_event_gap},
-    {.kind = OUTSIDE_FOREIGN_CALENDAR_DROP_SERIES_GAP, .least = sizeof(calendar_drop_event_gap), .entry = &calendar_drop_series_gap_entry,
-     .fold = d1_parse_walk_thunk_calendar_drop_series_gap},
-    {.kind = OUTSIDE_FOREIGN_RESERVATIONS_PUT, .least = sizeof(reservations_core), .entry = &reservations_put_entry,
-     .fold = d1_parse_walk_thunk_reservations_put},
-    {.kind = OUTSIDE_FOREIGN_RESERVATIONS_PUT_CANCELLED, .least = sizeof(reservations_cancelled), .entry = &reservations_put_cancelled_entry,
-     .fold = d1_parse_walk_thunk_reservations_put_cancelled},
-    {.kind = OUTSIDE_FOREIGN_RESERVATIONS_DROP, .least = sizeof(reservations_removal), .entry = &reservations_drop_entry,
-     .fold = d1_parse_walk_thunk_reservations_drop},
+    {.kind = D1_PARSE_SLICE, .least = sizeof(d1_parse_slice), .entry = &d1_parse_slice_entry,
+     .fold = d1_parse_walk_thunk_parse_slice},
 };
 
 static const ev_selector d1_parse_selectors[] = {
@@ -354,6 +261,14 @@ bool d1_parse_emit_parse_next(ev_out *out, const d1_parse_next *event) {
 
 bool d1_parse_emit_pull_again(ev_out *out, const d1_pull_again *event) {
     unsigned char *payload = ev_reserve(out, D1_PULL_AGAIN, sizeof *event);
+    if (payload == NULL) return false;
+    memcpy(payload, event, sizeof *event);
+    ev_commit(out);
+    return true;
+}
+
+bool d1_parse_emit_parse_slice(ev_out *out, const d1_parse_slice *event) {
+    unsigned char *payload = ev_reserve(out, D1_PARSE_SLICE, sizeof *event);
     if (payload == NULL) return false;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);

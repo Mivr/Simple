@@ -108,13 +108,14 @@ static void t_unknown_keys_and_later_results_are_skipped_at_any_depth(ctest_t *t
     CHECK_EQ_U64(test, bench_count(OUTSIDE_FOREIGN_CALENDAR_PUT_SERIES), 1);
 }
 
-static void t_a_wrong_operation_or_reserved_byte_is_a_bad_answer(ctest_t *test) {
+static void t_an_unparsed_operation_is_unclaimed_and_a_bad_window_is_bad(ctest_t *test) {
     uint8_t done[D1_DONE_BYTES];
     uint8_t arg[D1_ARG_BYTES];
     CHECK(test, bench_open());
     memset(arg, 0, sizeof arg);
-    CHECK_EQ_U64(test, bench_call(9, arg, BENCH_HTTP_OK, fx_answer(NULL, 0)), OUTCALL_OUTCOME_BAD_ANSWER);
-    CHECK_EQ_U64(test, bench_call(0, arg, BENCH_HTTP_OK, fx_answer(NULL, 0)), OUTCALL_OUTCOME_BAD_ANSWER);
+    CHECK_EQ_U64(test, bench_call(8, arg, BENCH_HTTP_OK, fx_answer(NULL, 0)), UINT8_MAX - 1);
+    CHECK_EQ_U64(test, bench_call(0, arg, BENCH_HTTP_OK, fx_answer(NULL, 0)), UINT8_MAX - 1);
+    CHECK_EQ_U64(test, bench_total(), 0);
     arg[PAGE_RESERVED_AT + 3] = 1;
     CHECK_EQ_U64(test, bench_call(D1_OP_EVENTS, arg, BENCH_HTTP_OK, fx_answer(NULL, 0)), OUTCALL_OUTCOME_BAD_ANSWER);
     CHECK_EQ_U64(test, bench_total(), 1);
@@ -149,5 +150,6 @@ CTEST_SUITE("d1_parse_outcome",
              t_a_broken_or_unsuccessful_answer_is_a_bad_answer_with_zero_done},
             {"unknown_keys_and_later_results_are_skipped_at_any_depth",
              t_unknown_keys_and_later_results_are_skipped_at_any_depth},
-            {"a_wrong_operation_or_reserved_byte_is_a_bad_answer", t_a_wrong_operation_or_reserved_byte_is_a_bad_answer},
+            {"an_unparsed_operation_is_unclaimed_and_a_bad_window_is_bad",
+             t_an_unparsed_operation_is_unclaimed_and_a_bad_window_is_bad},
             {"a_missing_blob_or_short_tail_is_a_bad_answer", t_a_missing_blob_or_short_tail_is_a_bad_answer})

@@ -66,7 +66,10 @@ static void refuse_extremes(uint8_t selector) {
 }
 
 static void open_walk(uint64_t go_seq, const uint8_t *arg, uint8_t selector) {
-    d1_parse_next next;
+    static d1_parse_next next;
+    static outcall_answered answered;
+    answered = direct_answered_of();
+    require(direct_fold(D1_OUTCALL_ANSWERED, &answered, sizeof answered) != 0);
     memset(&next, 0, sizeof next);
     next.go_seq = go_seq;
     next.call = BENCH_CALL;
@@ -85,10 +88,12 @@ static bool all_zero(const uint8_t *bytes, size_t count) {
     return true;
 }
 
-static void check_result(void) {
+static void check_result(bool parsed) {
     outcall_result result;
     for (uint32_t tick = 0; tick < TICKS_MOST && !direct_result(NULL); tick++) require(direct_tick());
-    require(direct_count(D1_OUTCALL_RESULT) == 1 && direct_result(&result));
+    require(direct_count(D1_OUTCALL_RESULT) == (parsed ? 1u : 0u));
+    if (!parsed) return;
+    require(direct_result(&result));
     require(result.outcome <= OUTCALL_OUTCOME_MAX && result.exchanged <= 1 && result.http_status <= OUTCALL_STATUS_MAX);
     require(result.outcome == OUTCALL_OUTCOME_OK || all_zero(result.done_arg, sizeof result.done_arg));
     require(result.retry_after_s <= 3600 && direct_most_windows() <= 1);
@@ -133,7 +138,7 @@ void fuzz_raw_case(const uint8_t *data, size_t size) {
     go_seq = direct_go(operation, arg);
     if (walking) open_walk(go_seq, arg, data[2]);
     answer_raw(status, blob, text);
-    check_result();
+    check_result(operation >= D1_OP_RESV_CHANGED && operation <= D1_OP_PUSH);
     if (!walking && !blob) kit_agrees(operation, arg, status, text);
 }
 

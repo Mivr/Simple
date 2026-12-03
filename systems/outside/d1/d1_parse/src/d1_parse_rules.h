@@ -71,7 +71,7 @@ typedef struct {
     const d1_parse_brands *brands;
     uint32_t first_row, slice_end, resume_offset, pause_offset, element, issued;
     bool live, paused, misplaced, emit_failed;
-} d1_parse_slice;
+} d1_parse_span;
 
 typedef struct {
     bool shape_bad, stopped, success, error_taken, result_taken, result_seen, result_failed, code_ok;
@@ -93,7 +93,7 @@ typedef struct {
 
 typedef struct {
     jpull_t parser;
-    d1_parse_slice slice;
+    d1_parse_span slice;
     d1_parse_envelope envelope;
     d1_parse_page page;
     d1_parse_checked checked;
@@ -120,6 +120,9 @@ _Static_assert(sizeof(d1_parse_walker) <= D1_PARSE_SCRATCH_BYTES, "the walker fi
 
 void d1_parse_run(const d1_parse_job *job, const d1_parse_brands *brands, d1_parse_walker *walker, ev_out *out);
 void d1_parse_give_up(const d1_parse_job *job, uint8_t outcome, ev_out *out);
+const d1_parse_book *d1_parse_call_of(const d1_parse_walk *walk, uint64_t go_seq);
+bool d1_parse_claims(const d1_parse_walk *walk, uint64_t go_seq);
+bool d1_parse_slice_open(const d1_parse_walk *walk, const d1_parse_slice *event);
 bool d1_parse_arg_ok(uint16_t operation, const uint8_t *arg);
 void d1_parse_walker_start(d1_parse_walker *walker, uint16_t operation, const uint8_t *arg);
 int d1_parse_walk_run(d1_parse_walker *walker, core_str_t body);

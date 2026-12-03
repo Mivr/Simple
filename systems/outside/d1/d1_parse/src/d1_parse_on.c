@@ -20,11 +20,6 @@ static d1_parse_walker *walker_of(ev_out *out) {
     return (d1_parse_walker *)(void *)scratch;
 }
 
-static bool awaited(const d1_parse_walk *walk, const outcall_answered *event) {
-    const d1_parse_book *book = &walk->book;
-    return book->go_seq != 0 && book->go_seq == event->go_seq && book->answered == 0 && walk->walking == 0;
-}
-
 static core_str_t blob_body(const ev_view *view, const uint8_t *hash) {
     uint32_t bytes = 0;
     const unsigned char *body = ev_view_blob(view, hash, &bytes);
@@ -47,12 +42,10 @@ static d1_parse_job answer_job(const d1_parse_book *book, const outcall_answered
                           .inline_body = event->in_blob == 0, .arg = book->arg, .hash = event->blob_hash};
 }
 
-static d1_parse_job resume_job(const d1_parse_walk *walk) {
-    return (d1_parse_job){.go_seq = walk->next.go_seq, .call = walk->next.call,
-                          .retry_after_s = walk->book.retry_after_s, .first_row = walk->next.rows,
-                          .resume_offset = walk->next.offset, .operation = walk->next.operation,
-                          .http_status = D1_PARSE_HTTP_OK, .exchanged = 1, .arg = walk->next.arg,
-                          .hash = walk->next.hash};
+static d1_parse_job resume_job(const d1_parse_walk *walk, const d1_parse_book *call) {
+    return (d1_parse_job){.go_seq = walk->next.go_seq, .call = walk->next.call, .retry_after_s = call->retry_after_s,
+                          .first_row = walk->next.rows, .resume_offset = walk->next.offset, .operation = walk->next.operation,
+                          .http_status = D1_PARSE_HTTP_OK, .exchanged = 1, .arg = walk->next.arg, .hash = walk->next.hash};
 }
 
 void d1_parse_on_answered(const ev_view *view, const ev_head *head, const outcall_answered *event, ev_out *out) {
@@ -61,8 +54,8 @@ void d1_parse_on_answered(const ev_view *view, const ev_head *head, const outcal
     d1_parse_walker *walker = walker_of(out);
     d1_parse_job job;
     (void)head;
-    if (walk == NULL || brands == NULL || walker == NULL || !awaited(walk, event)) return;
-    job = answer_job(&walk->book, event);
+    if (walk == NULL || brands == NULL || walker == NULL || !d1_parse_claims(walk, event->go_seq)) return;
+    job = answer_job(d1_parse_call_of(walk, event->go_seq), event);
     if (event->outcome != D1_PARSE_DRIVER_ANSWERED) {
         d1_parse_give_up(&job, driver_outcome(event->outcome), out);
         return;
@@ -73,14 +66,28 @@ void d1_parse_on_answered(const ev_view *view, const ev_head *head, const outcal
 
 void d1_parse_on_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out) {
     const d1_parse_walk *walk = d1_parse_read_walk(view);
-    const d1_parse_brands *brands = d1_parse_read_brands(view);
-    d1_parse_walker *walker = walker_of(out);
-    d1_parse_job job;
+    d1_parse_slice slice;
     (void)head;
     (void)event;
-    if (walk == NULL || brands == NULL || walker == NULL || walk->walking == 0) return;
-    job = resume_job(walk);
-    job.body = blob_body(view, walk->next.hash);
+    if (walk == NULL || walk->walking == 0) return;
+    slice = (d1_parse_slice){.go_seq = walk->next.go_seq, .offset = walk->next.offset, .rows = walk->next.rows,
+                             .phase = walk->next.phase};
+    memcpy(slice.hash, walk->next.hash, sizeof slice.hash);
+    (void)d1_parse_emit_parse_slice(out, &slice);
+}
+
+void d1_parse_on_parse_slice(const ev_view *view, const ev_head *head, const d1_parse_slice *event, ev_out *out) {
+    const d1_parse_walk *walk = d1_parse_read_walk(view);
+    const d1_parse_brands *brands = d1_parse_read_brands(view);
+    d1_parse_walker *walker = walker_of(out);
+    const d1_parse_book *call;
+    d1_parse_job job;
+    (void)head;
+    if (walk == NULL || brands == NULL || walker == NULL || !d1_parse_slice_open(walk, event)) return;
+    call = d1_parse_call_of(walk, event->go_seq);
+    if (call == NULL) return;
+    job = resume_job(walk, call);
+    job.body = blob_body(view, event->hash);
     d1_parse_run(&job, brands, walker, out);
 }
 

@@ -90,7 +90,7 @@ static void t_an_answer_is_read_once_and_only_for_its_go(ctest_t *test) {
     CHECK_EQ_U64(test, bench_count(D1_OUTCALL_RESULT), 1);
     CHECK_EQ_I64(test, bench_answer(BENCH_HTTP_OK, series_body(1)), EVTEST_OK);
     CHECK_EQ_U64(test, bench_count(D1_OUTCALL_RESULT), 1);
-    CHECK_EQ_U64(test, bench_walk()->book.answered, 1);
+    CHECK_EQ_U64(test, bench_walk()->calls[0].answered, 1);
 }
 
 static void t_a_refold_rebuilds_the_walk_from_the_records(ctest_t *test) {
@@ -113,13 +113,13 @@ static void t_a_walk_open_at_a_restart_is_dropped(ctest_t *test) {
     CHECK_EQ_U64(test, bench_walk()->walking, 1);
     CHECK_EQ_I64(test, evtest_kit_start(bench_kit(), 2, 0), EVTEST_OK);
     CHECK_EQ_U64(test, bench_walk()->walking, 0);
-    CHECK_EQ_U64(test, bench_walk()->book.go_seq, 0);
+    CHECK_EQ_U64(test, bench_walk()->calls[0].go_seq, 0);
     bench_forget();
     CHECK_EQ_I64(test, bench_tick(), EVTEST_OK);
     CHECK_EQ_U64(test, bench_total(), 0);
 }
 
-static void t_a_tick_names_no_blob_so_a_later_slice_reads_nothing(ctest_t *test) {
+static void t_each_tick_reads_one_slice_in_a_parse_slice_step(ctest_t *test) {
     d1_arg_page arg = page_arg();
     outcall_result result;
     CHECK(test, bench_open());
@@ -128,10 +128,29 @@ static void t_a_tick_names_no_blob_so_a_later_slice_reads_nothing(ctest_t *test)
     CHECK_EQ_U64(test, bench_count(D1_PARSE_NEXT), 1);
     CHECK_EQ_U64(test, bench_count(OUTSIDE_FOREIGN_CALENDAR_PUT_SERIES), D1_PARSE_SLICE_ROWS);
     CHECK_EQ_I64(test, bench_tick(), EVTEST_OK);
+    CHECK_EQ_U64(test, bench_count(D1_PARSE_SLICE), 1);
+    CHECK_EQ_U64(test, bench_count(OUTSIDE_FOREIGN_CALENDAR_PUT_SERIES), 2 * D1_PARSE_SLICE_ROWS);
+    CHECK_EQ_U64(test, bench_ticks_until_result(D1_PARSE_SLICES_MAX), 2);
     CHECK(test, bench_result(&result));
-    CHECK_EQ_U64(test, result.outcome, OUTCALL_OUTCOME_BAD_ANSWER);
-    CHECK_EQ_U64(test, result.exchanged, 1);
+    CHECK_EQ_U64(test, result.outcome, OUTCALL_OUTCOME_OK);
+    CHECK_EQ_U64(test, bench_count(D1_PARSE_SLICE), 3);
+    CHECK_EQ_U64(test, bench_count(OUTSIDE_FOREIGN_CALENDAR_PUT_SERIES), D1_PARSE_SERIES_PAGE);
     CHECK_EQ_U64(test, bench_walk()->walking, 0);
+}
+
+static void t_an_answer_to_an_earlier_go_in_the_table_is_read(ctest_t *test) {
+    d1_arg_page arg = page_arg();
+    outcall_answered fixed;
+    outcall_result result;
+    CHECK(test, bench_open());
+    CHECK(test, bench_go(D1_OP_SERIES, &arg) != 0);
+    fixed = bench_answered_of(BENCH_HTTP_OK);
+    CHECK(test, bench_go(D1_OP_EVENTS, &arg) != 0);
+    CHECK_EQ_I64(test, bench_answered(&fixed, series_body(1)), EVTEST_OK);
+    CHECK(test, bench_result(&result));
+    CHECK_EQ_U64(test, result.go_seq, fixed.go_seq);
+    CHECK_EQ_U64(test, result.outcome, OUTCALL_OUTCOME_OK);
+    CHECK_EQ_U64(test, bench_count(OUTSIDE_FOREIGN_CALENDAR_PUT_SERIES), 1);
 }
 
 static uint64_t first_put_seq(void) {
@@ -194,8 +213,8 @@ CTEST_SUITE("d1_parse_flow",
             {"an_answer_is_read_once_and_only_for_its_go", t_an_answer_is_read_once_and_only_for_its_go},
             {"a_refold_rebuilds_the_walk_from_the_records", t_a_refold_rebuilds_the_walk_from_the_records},
             {"a_walk_open_at_a_restart_is_dropped", t_a_walk_open_at_a_restart_is_dropped},
-            {"a_tick_names_no_blob_so_a_later_slice_reads_nothing",
-             t_a_tick_names_no_blob_so_a_later_slice_reads_nothing},
+            {"each_tick_reads_one_slice_in_a_parse_slice_step", t_each_tick_reads_one_slice_in_a_parse_slice_step},
+            {"an_answer_to_an_earlier_go_in_the_table_is_read", t_an_answer_to_an_earlier_go_in_the_table_is_read},
             {"a_routed_refusal_of_a_put_pulls_the_window_again_once",
              t_a_routed_refusal_of_a_put_pulls_the_window_again_once},
             {"a_refusal_of_the_previous_walk_still_pulls_again", t_a_refusal_of_the_previous_walk_still_pulls_again},

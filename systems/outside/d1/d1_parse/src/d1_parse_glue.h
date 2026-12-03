@@ -27,10 +27,12 @@ bool d1_parse_emit_reservations_drop(ev_out *out, const reservations_removal *ev
 bool d1_parse_emit_result(ev_out *out, const outcall_result *event);
 bool d1_parse_emit_parse_next(ev_out *out, const d1_parse_next *event);
 bool d1_parse_emit_pull_again(ev_out *out, const d1_pull_again *event);
+bool d1_parse_emit_parse_slice(ev_out *out, const d1_parse_slice *event);
 
 void d1_parse_on_answered(const ev_view *view, const ev_head *head, const outcall_answered *event, ev_out *out);
 void d1_parse_on_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out);
 void d1_parse_on_step_refused(const ev_view *view, const ev_head *head, const ev_step_refused *event, ev_out *out);
+void d1_parse_on_parse_slice(const ev_view *view, const ev_head *head, const d1_parse_slice *event, ev_out *out);
 
 void d1_parse_walk_on_go(d1_parse_walk *state, const ev_head *head, const outcall_go *event);
 void d1_parse_walk_on_answered(d1_parse_walk *state, const ev_head *head, const outcall_answered *event);
@@ -39,16 +41,6 @@ void d1_parse_walk_on_parse_next(d1_parse_walk *state, const ev_head *head, cons
 void d1_parse_walk_on_result(d1_parse_walk *state, const ev_head *head, const outcall_result *event);
 void d1_parse_walk_on_pull_again(d1_parse_walk *state, const ev_head *head, const d1_pull_again *event);
 void d1_parse_walk_on_started(d1_parse_walk *state, const ev_head *head, const ev_started *event);
-void d1_parse_walk_on_calendar_put_event(d1_parse_walk *state, const ev_head *head, const calendar_put_event *event);
-void d1_parse_walk_on_calendar_put_name(d1_parse_walk *state, const ev_head *head, const calendar_put_name *event, ev_bytes tail);
-void d1_parse_walk_on_calendar_put_slug(d1_parse_walk *state, const ev_head *head, const calendar_put_name *event, ev_bytes tail);
-void d1_parse_walk_on_calendar_put_brand(d1_parse_walk *state, const ev_head *head, const calendar_put_brand *event, ev_bytes tail);
-void d1_parse_walk_on_calendar_put_event_series(d1_parse_walk *state, const ev_head *head, const calendar_put_event_series *event);
-void d1_parse_walk_on_calendar_put_series(d1_parse_walk *state, const ev_head *head, const calendar_put_series *event, ev_bytes tail);
-void d1_parse_walk_on_calendar_drop_event_gap(d1_parse_walk *state, const ev_head *head, const calendar_drop_event_gap *event);
-void d1_parse_walk_on_calendar_drop_series_gap(d1_parse_walk *state, const ev_head *head, const calendar_drop_event_gap *event);
-void d1_parse_walk_on_reservations_put(d1_parse_walk *state, const ev_head *head, const reservations_core *event, ev_bytes tail);
-void d1_parse_walk_on_reservations_put_cancelled(d1_parse_walk *state, const ev_head *head, const reservations_cancelled *event);
-void d1_parse_walk_on_reservations_drop(d1_parse_walk *state, const ev_head *head, const reservations_removal *event);
+void d1_parse_walk_on_parse_slice(d1_parse_walk *state, const ev_head *head, const d1_parse_slice *event);
 
 #endif
