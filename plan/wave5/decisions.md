@@ -1705,3 +1705,15 @@ The lead's reading:
   outside 0..47,481, a field past its range, a missing selector or scratch) prints `the cash ledger is not
   available.` with `isError`. The nearly-full warning counts the 256 KiB text pool (BF1). The module uses 6,688
   bytes of scratch (512-byte frame limit).
+
+## Notes from T644b
+
+- T644b (561d5e1): Money's `pos.changes`, stateless (reads `pos.menu` through `items`), about 1,630 lines, 11 result
+  files, 136 tests; handles the five requests, the four results and the three category-list inputs (`put_group`
+  stays with `items`); fuzz about 80 s; twelve guard mutations each fail a directed test and the fuzz; shape E tests
+  on all four result inputs.
+- **For T644d/e:** a request ends in `answered_products` or `answered_categories`, emitted last; the old `NO_CHANGE`
+  is `UNCHANGED` with `reason` `NO_CHANGE` (the `rejected` fact still stored); a missing menu answers `BROKEN` with
+  `pos_ask`'s text. A stored `rev` at `UINT32_MAX` is refused with `CHANGES_FULL` (the old code wrapped to 0); a
+  stored item `n_groups` above 4 is read as 4. A non-zero reserved word in a result is T3's unknown value (closes the
+  waiting change); the layout check refuses such a record at delivery, so only a direct test reaches it.
