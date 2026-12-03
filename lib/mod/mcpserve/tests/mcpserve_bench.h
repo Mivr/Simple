@@ -68,6 +68,7 @@ typedef struct {
 extern const int64_t bench_t0;
 
 bool bench_open(void);
+bool bench_reset(void);
 bool bench_open_with(const endpoints_state *table);
 evtest_kit *bench_kit(void);
 endpoints_state *bench_table(void);

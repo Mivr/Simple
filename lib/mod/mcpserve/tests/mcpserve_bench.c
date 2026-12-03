@@ -6,9 +6,9 @@
 #include "lib/view/caller/caller.h"
 
 enum {
-    AREA_BYTES = 2097152,
+    AREA_BYTES = 524288,
     JOURNAL_BYTES = 8388608,
-    STEP_BYTES = 1048576,
+    STEP_BYTES = 524288,
     DIRECTORY_CAP = 256,
     DIRECTORY_EMAIL = 64,
     PAYLOAD_ROOM = 65536
@@ -195,6 +195,17 @@ bool bench_open_with(const endpoints_state *table) {
     bench_now = bench_t0;
     if (evtest_kit_open(&kit, &config, &extra, NULL) != EVTEST_OK) return false;
     return evtest_kit_start(&kit, 1, bench_t0) == EVTEST_OK;
+}
+
+bool bench_reset(void) {
+    ev_started started = {1};
+    if (evtest_kit_spoiled(&kit)) return bench_open();
+    refusing = 0;
+    storing = false;
+    bench_now = bench_t0;
+    kit.journal_used = 0;
+    if (evtest_kit_refold(&kit) != EVTEST_OK) return false;
+    return bench_fold(EV_KIND_STARTED, &started, sizeof started) == EVTEST_OK;
 }
 
 bool bench_open(void) {
