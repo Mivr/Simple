@@ -63,9 +63,9 @@ static void t_a_part_in_another_group_stops(ctest_t *test) {
 static void t_a_note_byte_past_its_length_stops(ctest_t *test) {
     old_requests_status_t old;
     memset(&old, 0, sizeof old);
-    old.at = FB_NOW;
+    old.at_utc = FB_NOW;
     old.request = 1;
-    old.by = FB_AUTHOR;
+    old.person = FB_AUTHOR;
     old.status = 2;
     old.from = 1;
     old.note_len = 3;
@@ -95,7 +95,7 @@ static void t_a_title_length_without_its_edit_bit_stops(ctest_t *test) {
 static void t_a_reserved_byte_without_a_place_stops(ctest_t *test) {
     old_requests_comment_t old;
     memset(&old, 0, sizeof old);
-    old.id = 1;
+    old.comment_id = 1;
     old.request = 1;
     old.len = 1;
     old.reserved = 1;

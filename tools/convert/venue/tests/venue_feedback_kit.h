@@ -18,7 +18,7 @@ typedef struct {
 void fb_use(void);
 void fb_open(uint32_t corr, const fb_open_shape *shape);
 void fb_edit(uint32_t corr, uint8_t edits, const fb_open_shape *shape);
-void fb_comment(uint32_t corr, uint32_t id, uint32_t request, uint16_t length);
+void fb_comment(uint32_t corr, uint32_t comment, uint32_t request, uint16_t length);
 void fb_status(uint32_t corr, uint32_t request, uint8_t status, const char *note);
 void fb_rejected(uint32_t corr, uint16_t command, uint8_t reason);
 void fb_text(uint16_t type, uint32_t corr, uint32_t owner, const char *text);

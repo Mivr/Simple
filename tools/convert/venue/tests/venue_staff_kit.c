@@ -10,7 +10,7 @@
 enum { LINE_START = -60, LINE_END = 240, MONTH_DAY = 20000 };
 
 void st_use(void) {
-    kit_use(&venue_fuzz_app, club_host.group_bytes, club_host.window_bytes);
+    kit_use(&venue_staff_app, club_host.group_bytes, club_host.window_bytes);
 }
 
 void st_event(uint8_t *event, uint8_t seed) {
@@ -22,7 +22,7 @@ void st_stage(uint32_t corr, const st_stage_shape *shape) {
     memset(&old, 0, sizeof old);
     st_event(old.series, shape->series);
     old.first = shape->first;
-    old.n = shape->count;
+    old.count = shape->count;
     old.total = shape->total;
     for (uint8_t index = 0; index < shape->count && index < OLD_STAFF_STAGE_LINES; index++) {
         old.line[index].position = (uint8_t)(shape->first + index + 1u);

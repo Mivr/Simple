@@ -148,7 +148,7 @@ static void t_more_than_twelve_heads_stop(ctest_t *test) {
     start(test);
     memset(&old, 0, sizeof old);
     st_event(old.series, SERIES);
-    old.n = 2;
+    old.count = 2;
     old.total = 2;
     old.line[0] = (old_shifts_line_t){1, 7, 0, 60};
     old.line[1] = (old_shifts_line_t){2, 6, 0, 60};

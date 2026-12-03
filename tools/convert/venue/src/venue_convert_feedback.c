@@ -41,12 +41,12 @@ static convert_rc map_status(venue_convert *venue, const convert_old *record, co
     if (!status_fits(&old)) return CONVERT_MAPPING;
     memset(&event, 0, sizeof event);
     event.request = old.request;
-    event.changer = old.by;
+    event.changer = old.person;
     event.duplicate_of = old.duplicate_of;
     event.note_bytes = old.note_len;
     event.status = old.status;
     event.from_status = old.from;
-    out.when = old.at;
+    out.when = old.at_utc;
     out.bytes += old.note_len;
     memcpy(venue->payload, &event, sizeof event);
     memcpy(venue->payload + sizeof event, old.note, old.note_len);

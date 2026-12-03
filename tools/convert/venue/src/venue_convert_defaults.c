@@ -12,14 +12,14 @@ _Static_assert(OLD_STAFF_LINES_CAP == VENUE_CONVERT_LINES, "the staging holds a 
 _Static_assert(OLD_STAFF_ID_BYTES == sizeof(((venue_convert_staging *)0)->series), "the staging holds a series");
 
 static bool stage_fits(const old_shifts_stage_t *stage) {
-    if (stage->n == 0 || stage->n > OLD_STAFF_STAGE_LINES) return false;
+    if (stage->count == 0 || stage->count > OLD_STAFF_STAGE_LINES) return false;
     if (stage->total == 0 || stage->total > OLD_STAFF_LINES_CAP) return false;
-    return (uint32_t)stage->first + stage->n <= stage->total;
+    return (uint32_t)stage->first + stage->count <= stage->total;
 }
 
 static bool stage_clean(const old_shifts_stage_t *stage) {
     const unsigned char *bytes = (const unsigned char *)stage->line;
-    uint32_t used = (uint32_t)stage->n * (uint32_t)sizeof stage->line[0];
+    uint32_t used = (uint32_t)stage->count * (uint32_t)sizeof stage->line[0];
     if (stage->reserved != 0 || !venue_convert_zero(stage->reserved2, sizeof stage->reserved2)) return false;
     return venue_convert_zero(bytes + used, (uint32_t)sizeof stage->line - used);
 }
@@ -30,7 +30,7 @@ static void stage_into(venue_convert_staging *staging, const old_shifts_stage_t 
         memcpy(staging->series, stage->series, sizeof staging->series);
         staging->total = stage->total;
     }
-    for (uint32_t index = 0; index < stage->n; index++) {
+    for (uint32_t index = 0; index < stage->count; index++) {
         memcpy(staging->lines[stage->first + index], &stage->line[index], sizeof stage->line[index]);
         staging->have = (uint16_t)(staging->have | (1u << (stage->first + index)));
     }

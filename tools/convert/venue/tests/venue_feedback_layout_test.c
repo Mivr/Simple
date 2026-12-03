@@ -35,7 +35,7 @@ static void limits(ctest_t *test) {
 
 static void open_and_edit(ctest_t *test) {
     CHECK_EQ_U64(test, sizeof(old_requests_open_t), sizeof(requests_open_t));
-    CHECK_EQ_U64(test, offsetof(old_requests_open_t, id), offsetof(requests_open_t, id));
+    CHECK_EQ_U64(test, offsetof(old_requests_open_t, request_id), offsetof(requests_open_t, id));
     CHECK_EQ_U64(test, offsetof(old_requests_open_t, author), offsetof(requests_open_t, author));
     CHECK_EQ_U64(test, offsetof(old_requests_open_t, title_len), offsetof(requests_open_t, title_len));
     CHECK_EQ_U64(test, offsetof(old_requests_open_t, body_len), offsetof(requests_open_t, body_len));
@@ -43,7 +43,7 @@ static void open_and_edit(ctest_t *test) {
     CHECK_EQ_U64(test, offsetof(old_requests_open_t, reserved), offsetof(requests_open_t, reserved));
     CHECK_EQ_U64(test, sizeof(old_requests_edit_t), sizeof(requests_edit_t));
     CHECK_EQ_U64(test, offsetof(old_requests_edit_t, request), offsetof(requests_edit_t, request));
-    CHECK_EQ_U64(test, offsetof(old_requests_edit_t, by), offsetof(requests_edit_t, by));
+    CHECK_EQ_U64(test, offsetof(old_requests_edit_t, person), offsetof(requests_edit_t, by));
     CHECK_EQ_U64(test, offsetof(old_requests_edit_t, title_len), offsetof(requests_edit_t, title_len));
     CHECK_EQ_U64(test, offsetof(old_requests_edit_t, body_len), offsetof(requests_edit_t, body_len));
     CHECK_EQ_U64(test, offsetof(old_requests_edit_t, edits), offsetof(requests_edit_t, edits));
@@ -53,7 +53,7 @@ static void open_and_edit(ctest_t *test) {
 static void status(ctest_t *test) {
     CHECK_EQ_U64(test, sizeof(old_requests_status_t), sizeof(requests_status_t));
     CHECK_EQ_U64(test, offsetof(old_requests_status_t, request), offsetof(requests_status_t, request));
-    CHECK_EQ_U64(test, offsetof(old_requests_status_t, by), offsetof(requests_status_t, by));
+    CHECK_EQ_U64(test, offsetof(old_requests_status_t, person), offsetof(requests_status_t, by));
     CHECK_EQ_U64(test, offsetof(old_requests_status_t, duplicate_of), offsetof(requests_status_t, duplicate_of));
     CHECK_EQ_U64(test, offsetof(old_requests_status_t, status), offsetof(requests_status_t, status));
     CHECK_EQ_U64(test, offsetof(old_requests_status_t, from), offsetof(requests_status_t, from));
@@ -64,7 +64,7 @@ static void status(ctest_t *test) {
 
 static void comment_and_rejection(ctest_t *test) {
     CHECK_EQ_U64(test, sizeof(old_requests_comment_t), sizeof(requests_comment_t));
-    CHECK_EQ_U64(test, offsetof(old_requests_comment_t, id), offsetof(requests_comment_t, id));
+    CHECK_EQ_U64(test, offsetof(old_requests_comment_t, comment_id), offsetof(requests_comment_t, id));
     CHECK_EQ_U64(test, offsetof(old_requests_comment_t, request), offsetof(requests_comment_t, request));
     CHECK_EQ_U64(test, offsetof(old_requests_comment_t, author), offsetof(requests_comment_t, author));
     CHECK_EQ_U64(test, offsetof(old_requests_comment_t, len), offsetof(requests_comment_t, len));

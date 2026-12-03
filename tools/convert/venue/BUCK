@@ -159,6 +159,7 @@ c_library(
     srcs = ["tests/venue_fuzz_app.c"],
     headers = ["tests/venue_fuzz_app.h"],
     deps = [
+        "//lib/mod/clock/catalog:catalog",
         "//systems/venue/calendar/catalog:catalog",
         "//systems/venue/feedback/catalog:catalog",
         "//systems/venue/people/catalog:catalog",
@@ -172,4 +173,10 @@ c_fuzz(
     name = "venue_fuzz",
     srcs = ["tests/venue_fuzz.c"],
     deps = _TEST_DEPS + [":venue_fuzz_kit", "//lib/ds/textparts:textparts"],
+)
+
+c_fuzz(
+    name = "venue_requests_fuzz",
+    srcs = ["tests/venue_requests_fuzz.c"],
+    deps = _TEST_DEPS + [":venue_fuzz_kit"],
 )

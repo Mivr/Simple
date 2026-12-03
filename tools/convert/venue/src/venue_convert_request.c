@@ -41,7 +41,7 @@ static uint32_t held_number(const venue_convert_request *request) {
         return edit.request;
     }
     memcpy(&open, request->record, sizeof open);
-    return open.id;
+    return open.request_id;
 }
 
 static bool belongs(const venue_convert_request *request, const convert_old *record) {

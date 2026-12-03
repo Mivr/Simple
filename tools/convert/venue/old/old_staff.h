@@ -45,7 +45,7 @@ typedef struct {
 } old_shifts_line_t;
 
 typedef struct {
-    uint8_t id;
+    uint8_t position;
     uint8_t reserved[3];
     int32_t pay_cents;
     char name[OLD_STAFF_NAME_BYTES];
@@ -54,7 +54,7 @@ typedef struct {
 typedef struct {
     uint8_t series[OLD_STAFF_ID_BYTES];
     uint8_t first;
-    uint8_t n;
+    uint8_t count;
     uint8_t total;
     uint8_t reserved;
     old_shifts_line_t line[OLD_STAFF_STAGE_LINES];
@@ -107,7 +107,7 @@ typedef struct {
 } old_shifts_frozen_t;
 
 typedef struct {
-    uint8_t id[OLD_STAFF_ID_BYTES];
+    uint8_t subject[OLD_STAFF_ID_BYTES];
     uint16_t command;
     uint8_t reason;
     uint8_t position;
@@ -170,7 +170,7 @@ typedef struct {
 } old_contracts_planned_t;
 
 typedef struct {
-    uint32_t id;
+    uint32_t subject;
     uint16_t command;
     uint8_t reason;
     uint8_t reserved;

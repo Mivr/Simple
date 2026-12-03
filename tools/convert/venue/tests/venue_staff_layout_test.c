@@ -44,7 +44,7 @@ static void shift_positions(ctest_t *test) {
     CHECK_EQ_U64(test, offsetof(old_shifts_position_t, name), offsetof(shifts_position_t, name));
     CHECK_EQ_U64(test, sizeof(old_shifts_stage_t), sizeof(shifts_stage_t));
     CHECK_EQ_U64(test, offsetof(old_shifts_stage_t, first), offsetof(shifts_stage_t, first));
-    CHECK_EQ_U64(test, offsetof(old_shifts_stage_t, n), offsetof(shifts_stage_t, n));
+    CHECK_EQ_U64(test, offsetof(old_shifts_stage_t, count), offsetof(shifts_stage_t, n));
     CHECK_EQ_U64(test, offsetof(old_shifts_stage_t, total), offsetof(shifts_stage_t, total));
     CHECK_EQ_U64(test, offsetof(old_shifts_stage_t, line), offsetof(shifts_stage_t, line));
     CHECK_EQ_U64(test, offsetof(old_shifts_stage_t, reserved2), offsetof(shifts_stage_t, reserved2));

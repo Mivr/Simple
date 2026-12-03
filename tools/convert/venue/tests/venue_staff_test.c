@@ -116,7 +116,7 @@ static void t_event_frozen_keeps_its_layout(ctest_t *test) {
 static void log_rejected(uint16_t command) {
     old_shifts_rejected_t old;
     memset(&old, 0, sizeof old);
-    st_event(old.id, 4);
+    st_event(old.subject, 4);
     old.command = command;
     old.reason = STAFF_SHIFT_REASON_TAKEN;
     old.position = 2;

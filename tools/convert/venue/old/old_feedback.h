@@ -32,8 +32,8 @@ enum { OLD_REQUESTS_FIELD_TITLE = 1, OLD_REQUESTS_FIELD_BODY = 2, OLD_REQUESTS_F
 enum { OLD_REQUESTS_EDITS_TITLE = 1, OLD_REQUESTS_EDITS_BODY = 2 };
 
 typedef struct {
-    int64_t at;
-    uint32_t id;
+    int64_t at_utc;
+    uint32_t request_id;
     uint32_t author;
     uint16_t title_len;
     uint16_t body_len;
@@ -42,9 +42,9 @@ typedef struct {
 } old_requests_open_t;
 
 typedef struct {
-    int64_t at;
+    int64_t at_utc;
     uint32_t request;
-    uint32_t by;
+    uint32_t person;
     uint16_t title_len;
     uint16_t body_len;
     uint8_t edits;
@@ -52,9 +52,9 @@ typedef struct {
 } old_requests_edit_t;
 
 typedef struct {
-    int64_t at;
+    int64_t at_utc;
     uint32_t request;
-    uint32_t by;
+    uint32_t person;
     uint32_t duplicate_of;
     uint8_t status;
     uint8_t from;
@@ -64,8 +64,8 @@ typedef struct {
 } old_requests_status_t;
 
 typedef struct {
-    int64_t at;
-    uint32_t id;
+    int64_t at_utc;
+    uint32_t comment_id;
     uint32_t request;
     uint32_t author;
     uint16_t len;
@@ -89,7 +89,7 @@ typedef struct {
 } old_requests_part_t;
 
 _Static_assert(sizeof(old_requests_open_t) == 24, "the old open payload is 24 bytes");
-_Static_assert(offsetof(old_requests_open_t, id) == 8, "old_requests_open_t.id is at 8");
+_Static_assert(offsetof(old_requests_open_t, request_id) == 8, "old_requests_open_t.request_id is at 8");
 _Static_assert(offsetof(old_requests_open_t, author) == 12, "old_requests_open_t.author is at 12");
 _Static_assert(offsetof(old_requests_open_t, title_len) == 16, "old_requests_open_t.title_len is at 16");
 _Static_assert(offsetof(old_requests_open_t, body_len) == 18, "old_requests_open_t.body_len is at 18");
@@ -97,21 +97,21 @@ _Static_assert(offsetof(old_requests_open_t, kind) == 20, "old_requests_open_t.k
 _Static_assert(offsetof(old_requests_open_t, reserved) == 21, "old_requests_open_t.reserved is at 21");
 _Static_assert(sizeof(old_requests_edit_t) == 24, "the old edit payload is 24 bytes");
 _Static_assert(offsetof(old_requests_edit_t, request) == 8, "old_requests_edit_t.request is at 8");
-_Static_assert(offsetof(old_requests_edit_t, by) == 12, "old_requests_edit_t.by is at 12");
+_Static_assert(offsetof(old_requests_edit_t, person) == 12, "old_requests_edit_t.person is at 12");
 _Static_assert(offsetof(old_requests_edit_t, title_len) == 16, "old_requests_edit_t.title_len is at 16");
 _Static_assert(offsetof(old_requests_edit_t, body_len) == 18, "old_requests_edit_t.body_len is at 18");
 _Static_assert(offsetof(old_requests_edit_t, edits) == 20, "old_requests_edit_t.edits is at 20");
 _Static_assert(offsetof(old_requests_edit_t, reserved) == 21, "old_requests_edit_t.reserved is at 21");
 _Static_assert(sizeof(old_requests_status_t) == 72, "the old status payload is 72 bytes");
 _Static_assert(offsetof(old_requests_status_t, request) == 8, "old_requests_status_t.request is at 8");
-_Static_assert(offsetof(old_requests_status_t, by) == 12, "old_requests_status_t.by is at 12");
+_Static_assert(offsetof(old_requests_status_t, person) == 12, "old_requests_status_t.person is at 12");
 _Static_assert(offsetof(old_requests_status_t, duplicate_of) == 16, "old_requests_status_t.duplicate_of is at 16");
 _Static_assert(offsetof(old_requests_status_t, status) == 20, "old_requests_status_t.status is at 20");
 _Static_assert(offsetof(old_requests_status_t, from) == 21, "old_requests_status_t.from is at 21");
 _Static_assert(offsetof(old_requests_status_t, note_len) == 22, "old_requests_status_t.note_len is at 22");
 _Static_assert(offsetof(old_requests_status_t, note) == 24, "old_requests_status_t.note is at 24");
 _Static_assert(sizeof(old_requests_comment_t) == 24, "the old comment payload is 24 bytes");
-_Static_assert(offsetof(old_requests_comment_t, id) == 8, "old_requests_comment_t.id is at 8");
+_Static_assert(offsetof(old_requests_comment_t, comment_id) == 8, "old_requests_comment_t.comment_id is at 8");
 _Static_assert(offsetof(old_requests_comment_t, request) == 12, "old_requests_comment_t.request is at 12");
 _Static_assert(offsetof(old_requests_comment_t, author) == 16, "old_requests_comment_t.author is at 16");
 _Static_assert(offsetof(old_requests_comment_t, len) == 20, "old_requests_comment_t.len is at 20");
