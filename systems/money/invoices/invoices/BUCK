@@ -1,0 +1,107 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "invoices",
+    srcs = glob(["src/*.c"]),
+    headers = ["invoices.h"] + glob(["src/*.h"]),
+    deps = [
+        "//lib/fmt/jutf8:jutf8",
+        "//lib/rt/evcontract:evcontract",
+    ],
+    exported_deps = [
+        "//lib/rt/evdecl:evdecl",
+        "//systems/money/invoices/catalog:catalog",
+        "//systems/money/shared/money_bank:money_bank",
+        "//systems/money/shared/money_invoices:money_invoices",
+        "//systems/money/shared/money_ledger_shared:money_ledger_shared",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "bench",
+    srcs = ["tests/invoices_bench.c", "tests/invoices_build.c", "tests/invoices_direct.c", "tests/invoices_flows.c"],
+    headers = ["tests/invoices_bench.h", "tests/invoices_direct.h"],
+    exported_deps = [
+        ":invoices",
+        "//lib/rt/evtest:evtest",
+        "//systems/money/invoices/catalog:catalog",
+        "//systems/money/shared/money_bank:money_bank",
+        "//systems/money/shared/money_invoices:money_invoices",
+        "//systems/money/shared/money_ledger_shared:money_ledger_shared",
+    ],
+)
+
+c_test(
+    name = "invoices_file_test",
+    srcs = ["tests/invoices_file_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "invoices_reading_test",
+    srcs = ["tests/invoices_reading_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "invoices_correct_test",
+    srcs = ["tests/invoices_correct_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "invoices_payment_test",
+    srcs = ["tests/invoices_payment_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "invoices_capacity_test",
+    srcs = ["tests/invoices_capacity_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "invoices_text_test",
+    srcs = ["tests/invoices_text_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "invoices_module_test",
+    srcs = ["tests/invoices_module_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "invoices_stored_test",
+    srcs = ["tests/invoices_stored_test.c"],
+    deps = [":bench"],
+)
+
+c_library(
+    name = "model",
+    srcs = [
+        "tests/invoices_model.c",
+        "tests/invoices_model_correct.c",
+        "tests/invoices_model_file.c",
+        "tests/invoices_model_pay.c",
+        "tests/invoices_model_read.c",
+        "tests/invoices_model_state.c",
+    ],
+    headers = ["tests/invoices_model.h"],
+    exported_deps = [":bench"],
+)
+
+c_test(
+    name = "invoices_property_test",
+    srcs = ["tests/invoices_property_test.c", "tests/invoices_fuzz.c"],
+    deps = [":model"],
+)
+
+c_fuzz(
+    name = "invoices_fuzz",
+    srcs = ["tests/invoices_fuzz.c"],
+    deps = [":model"],
+)
