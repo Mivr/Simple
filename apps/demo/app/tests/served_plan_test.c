@@ -40,6 +40,7 @@ static void t_the_served_plan_sizes_are_pinned(ctest_t *test) {
     CHECK_EQ_U64(test, kinds_of(DEMO_SERVED_TALLY), 18);
     CHECK_EQ_U64(test, kinds_of(DEMO_SERVED_FRONT), 48);
     CHECK_EQ_U64(test, DEMO_SERVED_PLAN_KINDS, 75);
+    CHECK_EQ_U64(test, DEMO_SERVED_PLAN_REFS, 114);
     CHECK_EQ_U64(test, DEMO_SERVED_PLAN_INSTANCES, 18);
 }
 
