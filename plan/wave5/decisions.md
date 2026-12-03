@@ -1531,3 +1531,18 @@ The lead's reading:
   no newline; `missing` is 0. Sent back once to use the view's internal-failure wording `the requests are not
   available` (accepted differences 1 and 2 of port.md 6.4), so a client sees one text. `mine` with person 0 stays an
   argument error; `get_request`'s position defaults to the comment count.
+
+## Notes from T642d
+
+- T642d (2e78711): `money.invoices`, 1,072 module lines, 12 result files, 99 tests; fuzz 148 s locally; 28 guard
+  mutations each fail a directed test and the fuzz (one dead length guard removed).
+- BF1 gives no figure for invoices: the text pool is 524,288 bytes (old 1,572,864), the state 2,134,048 bytes (old
+  3,182,624). A text is written in place if it fits its slot's room, else takes new pool bytes, else the slot is
+  emptied and `n_refused` counts it; a per-record `text_missing` mask keeps the old "incomplete" for `problems`.
+  A `file_added` for a known invoice changes nothing; a `text_set` with no slot or 0 bytes, and a code with a bad
+  shape, are counted (the rest of the fact applies).
+- **For T646:** `pay_state`, `link_live` and `should_notify` take a caller-built `money_invoices_link` (built from
+  `money.ledger_shared` and `money.bank`); the list filters and `cash_candidates` are T646's; the README lists the
+  old cases not ported. `text_set` has a 1-byte minimum, so a lone text is not cleared (only a reading, correction,
+  mark or payment clears); the reading's `outcome` is stored as given, so the handler keeps it in 2..5.
+- **For T651b:** the converter's mapping of the old codes is not checked here.
