@@ -64,13 +64,21 @@ static void t_an_unread_body_stops_the_case(ctest_t *test) {
     CHECK_EQ_I64(test, oldkit_run("case body\nat 1750000000\nanswer signin keys 200 missing.json\nat +61\n"
                                   "call token:second_key_own_kid people.list {}\n"),
                  PARITY_OLD_E_BODY);
-    CHECK_EQ_I64(test, oldkit_run("case other\nat 1750000000\nanswer icash items 200 -\nticks 2\n"), PARITY_OLD_OK);
+}
+
+static void t_an_answer_for_another_service_is_kept(ctest_t *test) {
+    CHECK_EQ_I64(test, oldkit_run("case other\nat 1750000000\nanswer icash items 200 -\nticks 2\nat +61\n"
+                                  "call token:second_key_own_kid people.list {}\ncall token:caller01 people.list {}\n"),
+                 PARITY_OLD_OK);
     CHECK_EQ_U64(test, oldkit_runner()->queued, 1);
     CHECK_EQ_U64(test, oldkit_runner()->counts.scripted, 0);
+    CHECK_EQ_U64(test, oldkit_runner()->counts.key_fetches, 2);
+    CHECK(test, oldkit_line_starts(4, "4 0 Active people: 1."));
 }
 
 CTEST_SUITE("old_access",
             {"a_fixture_token_signs_a_caller_in", t_a_fixture_token_signs_a_caller_in},
             {"a_token_of_another_key_is_refused", t_a_token_of_another_key_is_refused},
             {"scripted_answers_reach_the_adapter", t_scripted_answers_reach_the_adapter},
-            {"an_unread_body_stops_the_case", t_an_unread_body_stops_the_case})
+            {"an_unread_body_stops_the_case", t_an_unread_body_stops_the_case},
+            {"an_answer_for_another_service_is_kept", t_an_answer_for_another_service_is_kept})

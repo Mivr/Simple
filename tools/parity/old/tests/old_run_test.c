@@ -13,7 +13,9 @@ static const char simulated_case[] =
     "ticks 3\n"
     "at +3600\n"
     "call token:caller01@example.org people.update {\"person\":$P_ID,\"name\":\"Ann B\"}\n"
-    "call token:caller02 list_people {}\n";
+    "call token:caller02 list_people {}\n"
+    "at 1749000000\n"
+    "call token:caller02 people.add {\"name\":\"Di Example\"}\n";
 
 static const char twice_case[] =
     "case twice\n"
@@ -37,11 +39,12 @@ static void t_a_case_runs_on_the_old_app_with_simulated_time(ctest_t *test) {
     CHECK_EQ_STR(test, oldkit_line(3), "3 0 ");
     CHECK(test, oldkit_line_starts(4, "4 0 "));
     CHECK(test, oldkit_line_holds(5, "person 2: Ann B; email ann@example.org; active"));
-    CHECK_EQ_U64(test, oldkit_called_times(times, TIMES), 2);
+    CHECK_EQ_U64(test, oldkit_called_times(times, TIMES), 3);
     CHECK_EQ_I64(test, times[0], CASE_TIME);
     CHECK_EQ_I64(test, times[1], CASE_TIME + 3 + 3600);
-    CHECK_EQ_U64(test, oldkit_runner()->counts.ticks, 1 + 1 + 3 + 1);
-    CHECK_EQ_U64(test, oldkit_runner()->counts.key_fetches, 2);
+    CHECK_EQ_I64(test, times[2], CASE_TIME - 1000000);
+    CHECK_EQ_U64(test, oldkit_runner()->counts.ticks, 1 + 1 + 3 + 1 + 1);
+    CHECK_EQ_U64(test, oldkit_runner()->counts.key_fetches, 3);
 }
 
 static void t_same_case_twice_same_transcript(ctest_t *test) {
@@ -68,10 +71,10 @@ static void t_keeps_the_old_log(ctest_t *test) {
     log_bytes = oldkit_log_bytes();
     CHECK(test, log_bytes > 0);
     CHECK_EQ_I64(test, oldkit_run_again("case later\nat 1760000000\ncall token:caller04 people.list {}\n"), PARITY_OLD_OK);
-    CHECK(test, oldkit_line_holds(1, "Active people: 4.\\nperson 1: caller01"));
+    CHECK(test, oldkit_line_holds(1, "Active people: 5.\\nperson 1: caller01"));
     CHECK(test, oldkit_line_holds(1, "person 2: Ann B; email ann@example.org"));
     CHECK(test, oldkit_log_bytes() > log_bytes);
-    CHECK_EQ_U64(test, oldkit_called_times(times, TIMES), 2);
+    CHECK_EQ_U64(test, oldkit_called_times(times, TIMES), 3);
 }
 
 static void t_an_unknown_token_stops_the_case(ctest_t *test) {
