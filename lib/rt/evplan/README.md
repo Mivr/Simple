@@ -91,17 +91,21 @@ still pending, there is a cycle; the reported kind is found by walking from the 
 successor as many times as the system has rows, which ends on the cycle.
 
 Start kinds and their bounds (`evplan_step_bound`): a declared input or `rt.started` (`routed` false) `C(k)`; a
-kind with `EVPLAN_ROUTED_IN` (`routed` true) `C(k) + 16`; a routed `rt.step_refused` 96 in every system. Any
-other combination is 0. Finding 24: a start bound + 80 above `step_bytes`, walking the kind rows (input bound,
-then routed bound) and then the routed refusal; `kind` the start kind, `bytes` the bound, `limit` `step_bytes`.
+kind with `EVPLAN_ROUTED_IN` (`routed` true) `C(k) + 16`; a routed `rt.step_refused` (`routed` true) 96 in a
+system where no module handles kind 0, and `max(96, C(0) + 16)` in one where a module does (T516c, ruling AE5):
+a module may handle the refusal routed back to it, and its handlers' cascade runs in that step, so the budget must
+hold it; folds of kind 0 add nothing, so a system that only folds it keeps 96. Any other combination is 0.
+Finding 24: a start bound + 80 above `step_bytes`, walking the kind rows (input bound, then routed bound) and then
+the routed refusal; `kind` the start kind, `bytes` the bound, `limit` `step_bytes`.
 Finding 25: `step_bytes` 0 or above `EV_MAX_STEP_BYTES`; with inputs, `inbox_bytes` below `largest_input` or above
 `EV_MAX_INBOX_BYTES`, `inbox_inputs` 0 or above `EV_MAX_INBOX_INPUTS`; without inputs, `inbox_bytes` or
 `inbox_inputs` not 0; `bytes` the value, `limit` the bound it broke. `step_bytes` 0 is caught by finding 24 first.
 
 The demo (tests compute exactly these): kiosk `desk.ask` 96 + 72 + 56 + 104 = 328, `rt.started` 56 + 96 = 152,
 routed `counts.added` 72 + 72 + 16 = 160, `counts.refused` 64 + 72 + 16 = 152, `roll.present` 96 + 16 = 112,
-refusal 96; tally routed `counts.add` 104 + 72 + 64 + 16 = 256, `rt.started` 152. Each plus 80 fits 1,024. The
-kiosk's largest input is 56.
+refusal 96; tally routed `counts.add` 104 + 72 + 64 + 16 = 256, `rt.started` 152, refusal 96. Each plus 80 fits
+1,024. The kiosk's largest input is 56. No demo module handles kind 0 yet, so both refusal bounds are 96; a desk
+handler of kind 0 that emits one `desk.answer` makes kiosk's 80 + 72 + 16 = 168 and leaves tally's 96.
 
 ## Termination
 
@@ -125,7 +129,9 @@ kind rows per system, W = 64 handler rows + 8 × 64 fold rows per instance, 65 k
 - Kind rows are in scope order (0, 1 to 5, 15), which equals kind order; fold references name the selector by
   its number across the system.
 - `evplan_need` is also false above the `evdecl.h` caps; the build then returns the wiring finding.
-- The routed refusal (96 + 80) is checked against every system's budget, whether or not a route leaves it.
+- The routed refusal (its bound + 80) is checked against every system's budget, whether or not a route leaves it.
+- Kind 0 is never emitted (finding 13), so it has no edge into it and cannot be on a cascade cycle; its bound is
+  solved with the other kind rows.
 - `initial` is copied with `memmove`, which stays; an `initial` that overlaps any state, its own included, is now
   refused by `state-shared` (check 4), so the overlap case never reaches the copy.
 - A fault that the wiring checks should have made impossible (a row whose kind has no kind row, a table index past
@@ -136,7 +142,7 @@ kind rows per system, W = 64 handler rows + 8 × 64 fold rows per instance, 65 k
 `tests/fixtures` copies the fixture applications of `lib/rt/evreach` (`demo`, `fleet`, `ledger`) and adds `wide`
 (a slot bound to two kinds of two subsystems, an open emit slot bound twice, initial content), `chain` (nine kinds
 each emitting 64 of the next with 65,496-byte tails, the saturating bound) and catalogs with a recorded-only
-foreign entry. `tests/kit.c` deep-copies an application so a test changes one detail; `tests/box.c` builds into
+foreign entry; `evplan_bound_test.c` adds a bank catalog with a 1,000-byte recorded-only record for a handler of kind 0. `tests/kit.c` deep-copies an application so a test changes one detail; `tests/box.c` builds into
 tables sized by `evplan_need` with guard elements on both sides. `evplan_build_fuzz` mutates rows, emits, routes,
 inputs, sizes, states and binds of four fixtures and checks, in both modes, the guards, that a wiring refusal is
 returned unchanged, that a result is repeatable, and on success the reference counts and every reference.
