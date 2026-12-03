@@ -59,23 +59,20 @@ bool caller_bench_guards_hold(void) {
     return true;
 }
 
-caller_bench_record caller_bench_known_record(uint32_t person, const void *email, uint32_t email_bytes) {
-    caller_bench_record record;
+void caller_bench_known_record(caller_bench_record *record, uint32_t person, const void *email, uint32_t email_bytes) {
     caller_known fixed = {.conn = 0, .person = person, .email_bytes = (uint16_t)email_bytes};
-    memset(&record, 0, sizeof record);
-    memcpy(record.bytes, &fixed, sizeof fixed);
-    if (email_bytes > 0u && email_bytes <= CALLER_EMAIL_MAX + 8u) memcpy(record.bytes + sizeof fixed, email, email_bytes);
-    record.length = (uint32_t)sizeof fixed + (email_bytes <= CALLER_EMAIL_MAX + 8u ? email_bytes : 0u);
-    return record;
+    uint32_t carried = email_bytes <= CALLER_EMAIL_MAX + 8u ? email_bytes : 0u;
+    memset(record, 0, sizeof *record);
+    memcpy(record->bytes, &fixed, sizeof fixed);
+    if (carried > 0u) memcpy(record->bytes + sizeof fixed, email, carried);
+    record->length = (uint32_t)sizeof fixed + carried;
 }
 
-caller_bench_record caller_bench_gone_record(uint32_t person) {
-    caller_bench_record record;
+void caller_bench_gone_record(caller_bench_record *record, uint32_t person) {
     caller_gone fixed = {.person = person};
-    memset(&record, 0, sizeof record);
-    memcpy(record.bytes, &fixed, sizeof fixed);
-    record.length = (uint32_t)sizeof fixed;
-    return record;
+    memset(record, 0, sizeof *record);
+    memcpy(record->bytes, &fixed, sizeof fixed);
+    record->length = (uint32_t)sizeof fixed;
 }
 
 evtest_rc caller_bench_fold(uint16_t kind, const caller_bench_record *record, bool stored) {
@@ -85,7 +82,8 @@ evtest_rc caller_bench_fold(uint16_t kind, const caller_bench_record *record, bo
 }
 
 evtest_rc caller_bench_known_bytes(uint32_t person, const void *email, uint32_t email_bytes) {
-    caller_bench_record record = caller_bench_known_record(person, email, email_bytes);
+    static caller_bench_record record;
+    caller_bench_known_record(&record, person, email, email_bytes);
     return caller_bench_fold(CALLER_BENCH_KNOWN, &record, false);
 }
 
@@ -94,7 +92,8 @@ evtest_rc caller_bench_known(uint32_t person, const char *email) {
 }
 
 evtest_rc caller_bench_gone(uint32_t person) {
-    caller_bench_record record = caller_bench_gone_record(person);
+    static caller_bench_record record;
+    caller_bench_gone_record(&record, person);
     return caller_bench_fold(CALLER_BENCH_GONE, &record, false);
 }
 

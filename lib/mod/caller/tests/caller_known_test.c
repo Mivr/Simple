@@ -93,7 +93,8 @@ static void t_a_known_that_changes_only_the_case_stores_the_new_spelling(ctest_t
 }
 
 static void t_a_known_answer_with_a_connection_folds_as_any_known(ctest_t *test) {
-    caller_bench_record record = caller_bench_known_record(ADA, ada_email, sizeof ada_email - 1u);
+    static caller_bench_record record;
+    caller_bench_known_record(&record, ADA, ada_email, sizeof ada_email - 1u);
     caller_known fixed;
     memcpy(&fixed, record.bytes, sizeof fixed);
     fixed.conn = UINT64_MAX;
