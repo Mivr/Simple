@@ -801,3 +801,14 @@ tool systems is checked by the application's wiring test (T564), not the root.
   `a_back_off_is_kept_across_a_restart` gives way to `a_start_clears_every_service_hold`. hostsim's crash test sweeps
   `SIMFS_FAULT_DIE` over the data file's write points until a start survives (20 points); every point ends with keys
   fetched and nothing in flight, at least one with the in-flight fetch ended unknown and fetched again.
+
+## Notes from T603a
+
+- T603a (690cda6): Venue's `people`. A handler runs before its own record is folded, so announcements are decided
+  before the fold: `people.added` and `people.email_set` announce when no other active person with a lower number
+  holds the email; a known person who loses it gets `caller.gone`; the re-send (64 list positions a batch, `done` at
+  the end) checks the folded state. A `caller.ask` that adds a person emits two `caller.known` (one with the ticket's
+  `conn`, one announcement with `conn` 0). `people.answered` copies the request's `call` and the update's given flags;
+  only `EMAIL_TAKEN` carries a text (the email). Nine guard mutations each fail a directed test and the fuzz (435 s).
+  **Not yet checked together:** the answered fields against `people_view` (T603c) and `people_ask` (T603b), and the
+  two `caller.known` against `caller.directory`: first in Venue's system (T605b) and the parity cases (T608a).
