@@ -95,13 +95,14 @@ static void t_a_brand_out_of_range_beats_a_bad_tail(ctest_t *test) {
 }
 
 static void t_a_text_longer_than_its_field_is_never_equal(ctest_t *test) {
-    static const char stored[VENUE_CALENDAR_TEXT] = "Invented";
-    core_str_t same = {"Invented", 8};
-    core_str_t longer = {"Invented plus more than the field", VENUE_CALENDAR_TEXT};
-    CHECK(test, cal_padded_equal(stored, VENUE_CALENDAR_TEXT, same));
+    static const char stored[VENUE_CALENDAR_TEXT] = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+    core_str_t same = {"aaaaaaaa", 8};
+    core_str_t longer = {stored, VENUE_CALENDAR_TEXT};
+    CHECK(test, cal_padded_equal(stored, 8, same));
     CHECK(test, !cal_padded_equal(stored, 8, longer));
     CHECK(test, !cal_padded_equal(stored, VENUE_CALENDAR_TEXT - 1u, longer));
-    CHECK(test, cal_padded_equal(stored, VENUE_CALENDAR_TEXT, (core_str_t){NULL, 0}) == false);
+    CHECK(test, cal_padded_equal(stored, VENUE_CALENDAR_TEXT, longer));
+    CHECK(test, !cal_padded_equal(stored, VENUE_CALENDAR_TEXT, same));
 }
 
 CTEST_SUITE("cal_direct",

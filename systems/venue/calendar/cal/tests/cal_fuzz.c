@@ -20,11 +20,23 @@ static void require(bool holds) {
     if (!holds) abort();
 }
 
+static bool seed_brand_of_pool(void) {
+    static const unsigned char name[] = {'I', 'n', 'v', 'e', 'n', 't', 'e', 'd'};
+    static const unsigned char url[] = {'C', 'a', 'f', 0xC3, 0xA9, ' ', 0xE2, 0x82, 0xAC};
+    calendar_brand_set head = {.brand = 1, .name_bytes = sizeof name, .url_bytes = sizeof url};
+    unsigned char bytes[sizeof head + sizeof name + sizeof url];
+    memcpy(bytes, &head, sizeof head);
+    memcpy(bytes + sizeof head, name, sizeof name);
+    memcpy(bytes + sizeof head + sizeof name, url, sizeof url);
+    return bench_fold_stored(CALENDAR_BRAND_SET, bytes, sizeof bytes);
+}
+
 static bool prepare(void) {
     calendar_put_event first = bench_core(1, 1000, 2000, 1);
     calendar_put_event second = bench_core(2, INT64_MIN, INT64_MAX, 1);
-    return bench_open() && bench_seed_brand(1) && bench_seed_event(&first) && bench_seed_event(&second) &&
-           bench_seed_series(1, "Invented Series");
+    return bench_open() && seed_brand_of_pool() && bench_seed_event(&first) && bench_seed_event(&second) &&
+           bench_seed_text(CALENDAR_EVENT_NAMED, 1, "Invented") && bench_seed_text(CALENDAR_EVENT_SLUGGED, 2, "Invented") &&
+           bench_seed_series(1, "Invented");
 }
 
 static bool reset(void) {

@@ -2,7 +2,7 @@
 
 #include "systems/venue/calendar/cal/tests/cal_fuzz.h"
 
-enum { ID_POOL = 10, SERIES_POOL = 8, TEXT_POOL = 10, TAIL_AT = 0 };
+enum { ID_POOL = 10, SERIES_POOL = 8, TEXT_POOL = 11, TAIL_AT = 0 };
 
 _Alignas(8) unsigned char fuzz_payload[FUZZ_PAYLOAD_CAP];
 
@@ -33,12 +33,15 @@ static const unsigned char widest[] = {'z', 'z', 'z', 'z', 'z', 'z', 'z', 'z', '
                                        'z', 'z', 'z', 'z', 'z', 'z', 'z', 'z', 'z', 'z', 'z', 'z', 'z', 'z', 'z', 'z', 'z', 'z',
                                        'z', 'z'};
 static const unsigned char plain[] = {'I', 'n', 'v', 'e', 'n', 't', 'e', 'd'};
+static const unsigned char longer[] = {'y', 'y', 'y', 'y', 'y', 'y', 'y', 'y', 'y', 'y', 'y', 'y', 'y', 'y', 'y', 'y', 'y', 'y', 'y', 'y',
+                                       'y', 'y', 'y', 'y', 'y', 'y', 'y', 'y', 'y', 'y', 'y', 'y', 'y', 'y', 'y', 'y', 'y', 'y', 'y', 'y',
+                                       'y', 'y', 'y', 'y', 'y', 'y', 'y', 'y', 'y', 'y', 'y', 'y', 'y', 'y', 'y', 'y', 'y', 'y', 'y', 'y'};
 
 static pooled_text text_of(uint8_t selector) {
     static const pooled_text pool[TEXT_POOL] = {
         {NULL, 0}, {plain, sizeof plain}, {accented, sizeof accented}, {broken, sizeof broken},
         {after_nul, sizeof after_nul}, {cut, sizeof cut}, {surrogate, sizeof surrogate}, {padded, sizeof padded},
-        {widest, sizeof widest}, {plain, 4}};
+        {widest, sizeof widest}, {plain, 4}, {longer, sizeof longer}};
     return pool[selector % TEXT_POOL];
 }
 
