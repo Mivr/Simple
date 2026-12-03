@@ -27,17 +27,23 @@ static int hex_digit(unsigned char letter) {
     return letter >= 'A' && letter <= 'F' ? letter - 'A' + 10 : -1;
 }
 
-static bool escape_byte(const unsigned char *text, size_t length, size_t *position, char *byte) {
-    unsigned char letter = *position + 1 < length ? text[*position + 1] : 0;
+static bool hex_byte(const unsigned char *text, size_t length, size_t *position, char *byte) {
     int high = *position + 3 < length ? hex_digit(text[*position + 2]) : -1;
     int low = *position + 3 < length ? hex_digit(text[*position + 3]) : -1;
-    if (letter == 'x' && high >= 0 && low >= 0) {
-        *byte = (char)(high * 16 + low);
-        *position += 4;
-        return true;
-    }
-    if (letter != 'n' && letter != 'r' && letter != 't' && letter != '\\') return false;
-    *byte = letter == 'n' ? '\n' : letter == 'r' ? '\r' : letter == 't' ? '\t' : '\\';
+    if (high < 0 || low < 0) return false;
+    *byte = (char)(high * 16 + low);
+    *position += 4;
+    return true;
+}
+
+static bool escape_byte(const unsigned char *text, size_t length, size_t *position, char *byte) {
+    static const char letters[] = "nrt\\";
+    static const char plain[] = "\n\r\t\\";
+    unsigned char letter = *position + 1 < length ? text[*position + 1] : 0;
+    const char *found = letter == 0 ? NULL : strchr(letters, letter);
+    if (letter == 'x') return hex_byte(text, length, position, byte);
+    if (found == NULL) return false;
+    *byte = plain[found - letters];
     *position += 2;
     return true;
 }
