@@ -88,20 +88,60 @@ static void prepare(const uint8_t *data) {
     if ((data[14] & 12u) == 0u) ask_bench_list()->n_records = (uint32_t)next_random(&state);
 }
 
+enum { SPOIL_NONE = 0, SPOIL_TOOL, SPOIL_LENGTH, SPOIL_SCRATCH, SPOIL_UNBOUND, SPOIL_RESERVED, SPOIL_ADDRESS, SPOILS };
+
+static void spoil(uint8_t how, call_request *prefix, bench_scene *scene) {
+    if (how == SPOIL_TOOL) prefix->ticket.tool = (uint16_t)(NOTIFY_ASK_TOOLS + prefix->ticket.tool);
+    if (how == SPOIL_LENGTH) prefix->args_bytes += scene->tail_bytes % 2u == 0u ? 1u : (uint32_t)-1;
+    if (how == SPOIL_SCRATCH) scene->scratch_bytes = sizeof(notify_ask_scratch) - 1u;
+    if (how == SPOIL_UNBOUND) scene->without_list = true;
+    if (how == SPOIL_RESERVED) prefix->ticket.reserved = 1;
+    if (how == SPOIL_ADDRESS) prefix->address.slot = NOTIFY_SCOPE;
+}
+
+static bool refused_for_arguments(void) {
+    notify_answered answered;
+    if (want.kind != NOTIFY_ANSWERED) return false;
+    memcpy(&answered, want.payload, sizeof answered);
+    return answered.outcome == NOTIFY_OUTCOME_BAD_ARGUMENTS;
+}
+
+static void expect_broken(const call_request *prefix) {
+    static const char text[] = "notifications are not available.";
+    notify_answered answered = {.call = *prefix, .outcome = NOTIFY_OUTCOME_REFUSED, .text_bytes = sizeof text - 1u};
+    want.kind = NOTIFY_ANSWERED;
+    want.bytes = (uint32_t)(sizeof answered + sizeof text - 1u);
+    memset(want.payload, 0, sizeof want.payload);
+    memcpy(want.payload, &answered, sizeof answered);
+    memcpy(want.payload + sizeof answered, text, sizeof text - 1u);
+}
+
+static void expect_spoiled(uint8_t how, const model_call *call, const call_request *prefix) {
+    uint32_t listed = how == SPOIL_UNBOUND ? NOTIFY_CAP : ask_bench_list()->n_records;
+    model_expect_of(call, prefix, listed, &want);
+    if (how == SPOIL_TOOL || how == SPOIL_LENGTH || how == SPOIL_SCRATCH) expect_broken(prefix);
+    if (how == SPOIL_UNBOUND && !refused_for_arguments()) expect_broken(prefix);
+}
+
 static void run_structured(const uint8_t *data) {
     model_call call;
-    bench_scene scene;
+    bench_scene scene = ask_bench_scene("");
     call_request prefix;
+    uint8_t how = data[11] % 4u == 0u ? (uint8_t)(data[11] / 4u % SPOILS) : SPOIL_NONE;
     model_choose(&call, data[1], data + 2);
-    scene = ask_bench_scene("");
     scene.tail = (const unsigned char *)json;
     scene.tail_bytes = model_json(&call, json, sizeof json);
     scene.time_us = extremes[data[12] % (sizeof extremes / sizeof extremes[0])];
     prefix = ask_bench_call(call.tool, scene.tail_bytes);
+    spoil(how, &prefix, &scene);
     ask_bench_run(&scene, &prefix, &sink);
-    require(sink.commits == 1u && sink.reserves == 1u && sink.invalid == 0u);
-    model_expect_of(&call, &prefix, ask_bench_list()->n_records, &want);
-    require(sink.kinds[0] == want.kind && sink.lengths[0] == want.bytes);
+    require(sink.invalid == 0u && sink.commits == sink.reserves);
+    if (how == SPOIL_RESERVED || how == SPOIL_ADDRESS) {
+        require(sink.reserves == 0u);
+        return;
+    }
+    expect_spoiled(how, &call, &prefix);
+    require(sink.commits == 1u && sink.kinds[0] == want.kind && sink.lengths[0] == want.bytes);
     require(memcmp(sink.bytes[0], want.payload, want.bytes) == 0);
 }
 
