@@ -41,7 +41,13 @@ bool bench_fill_events(unsigned count);
 bool bench_fill_series(unsigned count);
 bool bench_preset(const venue_calendar_calendar *calendar);
 
-evtest_rc bench_send(uint16_t kind, const void *fixed, uint32_t fixed_bytes, const void *tail, uint32_t tail_bytes);
+typedef struct {
+    const void *bytes;
+    uint32_t count;
+} bench_span;
+
+evtest_rc bench_send(uint16_t kind, const void *fixed, uint32_t fixed_bytes, const bench_span *tail);
+evtest_rc bench_send_fixed(uint16_t kind, const void *fixed, uint32_t fixed_bytes);
 evtest_rc bench_put_event(const calendar_put_event *core);
 evtest_rc bench_put_text(uint16_t kind, unsigned number, const char *text);
 evtest_rc bench_put_text_bytes(uint16_t kind, unsigned number, const uint8_t *bytes, uint32_t count);

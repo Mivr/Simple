@@ -82,23 +82,30 @@ static void fold_stored(const uint8_t *seed) {
     require(result == EVTEST_OK || result == EVTEST_INVALID);
 }
 
-static void require_fact(uint32_t index, const model_fact *fact, uint16_t kind, uint32_t length, const unsigned char *bytes) {
-    require(kind == fact->kind && length == fact->length);
-    require(memcmp(bytes, fact->bytes, length) == 0);
-    require(index < MODEL_FACTS);
+typedef struct {
+    uint16_t kind;
+    uint32_t length;
+    const unsigned char *bytes;
+} seen_fact;
+
+static void require_fact(const model_fact *fact, const seen_fact *seen) {
+    require(seen->kind == fact->kind && seen->length == fact->length);
+    require(memcmp(seen->bytes, fact->bytes, seen->length) == 0);
 }
 
 static void check_kit(void) {
     require(bench_outputs() == expected.count);
     for (uint32_t index = 0; index < expected.count; index++) {
-        require_fact(index, &expected.facts[index], bench_kind(index), bench_length(index), bench_payload(index));
+        seen_fact seen = {bench_kind(index), bench_length(index), bench_payload(index)};
+        require_fact(&expected.facts[index], &seen);
     }
 }
 
 static void check_direct(const direct_sink *sink) {
     require(sink->reserves == expected.count && sink->commits == expected.count);
     for (uint32_t index = 0; index < expected.count; index++) {
-        require_fact(index, &expected.facts[index], sink->kinds[index], sink->lengths[index], sink->bytes[index]);
+        seen_fact seen = {sink->kinds[index], sink->lengths[index], sink->bytes[index]};
+        require_fact(&expected.facts[index], &seen);
     }
 }
 

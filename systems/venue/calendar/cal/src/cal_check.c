@@ -41,11 +41,11 @@ static size_t sequence_length(const uint8_t *bytes, size_t count) {
 }
 
 static bool utf8_valid(const uint8_t *bytes, size_t count) {
-    size_t at = 0;
-    while (at < count) {
-        size_t length = sequence_length(bytes + at, count - at);
+    size_t offset = 0;
+    while (offset < count) {
+        size_t length = sequence_length(bytes + offset, count - offset);
         if (length == 0) return false;
-        at += length;
+        offset += length;
     }
     return true;
 }

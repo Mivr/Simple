@@ -60,10 +60,10 @@ static void t_changed_field_emits_exactly_that_fact(ctest_t *test) {
 
 static void t_brand_out_of_range_or_unset_is_bad_brand(ctest_t *test) {
     calendar_put_event zero = bench_core(1, 0, 1, 0), nine = bench_core(1, 0, 1, 9), unset = bench_core(1, 0, 1, 2);
-    calendar_put_event co = bench_core(1, 0, 1, 1);
+    calendar_put_event coorganizer = bench_core(1, 0, 1, 1);
     uint8_t nobody[16] = {0};
     uint8_t nine_id[16] = {9};
-    co.extra_brands = 0x04;
+    coorganizer.extra_brands = 0x04;
     CHECK(test, open_with_brand_one());
     CHECK_EQ_I64(test, bench_put_event(&zero), EVTEST_OK);
     CHECK(test, bench_only_rejected(CALENDAR_REJECTED_BAD_BRAND, zero.event_id));
@@ -71,8 +71,8 @@ static void t_brand_out_of_range_or_unset_is_bad_brand(ctest_t *test) {
     CHECK(test, bench_only_rejected(CALENDAR_REJECTED_BAD_BRAND, nine.event_id));
     CHECK_EQ_I64(test, bench_put_event(&unset), EVTEST_OK);
     CHECK(test, bench_only_rejected(CALENDAR_REJECTED_BAD_BRAND, unset.event_id));
-    CHECK_EQ_I64(test, bench_put_event(&co), EVTEST_OK);
-    CHECK(test, bench_only_rejected(CALENDAR_REJECTED_BAD_BRAND, co.event_id));
+    CHECK_EQ_I64(test, bench_put_event(&coorganizer), EVTEST_OK);
+    CHECK(test, bench_only_rejected(CALENDAR_REJECTED_BAD_BRAND, coorganizer.event_id));
     CHECK_EQ_I64(test, bench_put_brand(0, "Zero", ""), EVTEST_OK);
     CHECK(test, bench_only_rejected(CALENDAR_REJECTED_BAD_BRAND, nobody));
     CHECK_EQ_I64(test, bench_put_brand(9, "Nine", ""), EVTEST_OK);

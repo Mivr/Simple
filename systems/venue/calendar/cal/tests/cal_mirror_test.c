@@ -27,7 +27,7 @@ static uint32_t issue_gap(uint16_t kind, const uint8_t *after, const uint8_t *be
     gap.bounds = (uint8_t)((after == NULL ? CALENDAR_GAP_FROM_LOWEST : 0) | (before == NULL ? CALENDAR_GAP_TO_HIGHEST : 0));
     if (after != NULL) memcpy(gap.after, after, 16);
     if (before != NULL) memcpy(gap.before, before, 16);
-    if (bench_send(kind, &gap, sizeof gap, NULL, 0) != EVTEST_OK) return UINT32_MAX;
+    if (bench_send_fixed(kind, &gap, sizeof gap) != EVTEST_OK) return UINT32_MAX;
     return note_outputs();
 }
 

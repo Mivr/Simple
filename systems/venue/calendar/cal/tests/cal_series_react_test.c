@@ -123,7 +123,7 @@ static void t_new_commands_of_a_wrong_version_emit_nothing(ctest_t *test) {
     calendar_put_series head = {.name_bytes = 0};
     CHECK(test, reset_with_event(1));
     bench_series_id(head.series_id, 7);
-    CHECK_EQ_I64(test, bench_send(CALENDAR_SERIES_SET, &head, sizeof head, NULL, 0), EVTEST_NOT_HANDLED);
+    CHECK_EQ_I64(test, bench_send_fixed(CALENDAR_SERIES_SET, &head, sizeof head), EVTEST_NOT_HANDLED);
     CHECK_EQ_U64(test, bench_calendar()->n_series, 0);
 }
 

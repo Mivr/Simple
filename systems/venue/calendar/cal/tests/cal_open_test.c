@@ -33,6 +33,12 @@ static void t_every_input_that_changes_something_emits_its_fact_in_the_step(ctes
     CHECK(test, answered_by_one(bench_put_brand(2, "Second", "https://events.example/b/"), CALENDAR_BRAND_SET));
     CHECK(test, answered_by_one(bench_put_event_series(2, 1), CALENDAR_EVENT_SERIES_SET));
     CHECK(test, answered_by_one(bench_put_series(2, "Invented Weekly"), CALENDAR_SERIES_SET));
+}
+
+static void t_every_removing_input_emits_its_removal_in_the_step(ctest_t *test) {
+    calendar_put_event core = bench_core(2, 1000, 2000, 1);
+    CHECK(test, open_with_state());
+    CHECK(test, bench_seed_event(&core) && bench_seed_series(2, "Invented Weekly"));
     CHECK(test, answered_by_one(bench_drop_series(2), CALENDAR_SERIES_REMOVED));
     CHECK(test, answered_by_one(bench_drop_event(2), CALENDAR_EVENT_REMOVED));
     CHECK(test, answered_by_one(bench_event_gap(0, 0, CALENDAR_GAP_FROM_LOWEST | CALENDAR_GAP_TO_HIGHEST), CALENDAR_EVENT_REMOVED));
@@ -49,8 +55,8 @@ static void t_every_refusable_input_is_refused_in_its_step(ctest_t *test) {
     CHECK(test, answered_by_one(bench_put_text(CALENDAR_PUT_SLUG, 2, "\xff"), CALENDAR_REJECTED));
     CHECK(test, answered_by_one(bench_put_brand(0, "x", "y"), CALENDAR_REJECTED));
     CHECK(test, answered_by_one(bench_put_series(0, "x"), CALENDAR_REJECTED));
-    CHECK(test, answered_by_one(bench_send(CALENDAR_DROP_EVENT_GAP, &gap, sizeof gap, NULL, 0), CALENDAR_REJECTED));
-    CHECK(test, answered_by_one(bench_send(CALENDAR_DROP_SERIES_GAP, &gap, sizeof gap, NULL, 0), CALENDAR_REJECTED));
+    CHECK(test, answered_by_one(bench_send_fixed(CALENDAR_DROP_EVENT_GAP, &gap, sizeof gap), CALENDAR_REJECTED));
+    CHECK(test, answered_by_one(bench_send_fixed(CALENDAR_DROP_SERIES_GAP, &gap, sizeof gap), CALENDAR_REJECTED));
     CHECK_EQ_U64(test, bench_calendar()->n_rejected, 7);
     CHECK_EQ_MEM(test, bench_rejected(0).subject, 16, zero, 16);
 }
@@ -122,6 +128,7 @@ CTEST_SUITE("cal_open",
      t_the_module_handles_the_ten_inputs_and_reads_the_calendar},
     {"every_input_that_changes_something_emits_its_fact_in_the_step",
      t_every_input_that_changes_something_emits_its_fact_in_the_step},
+    {"every_removing_input_emits_its_removal_in_the_step", t_every_removing_input_emits_its_removal_in_the_step},
     {"every_refusable_input_is_refused_in_its_step",
      t_every_refusable_input_is_refused_in_its_step},
     {"a_refused_step_leaves_the_calendar_as_it_was", t_a_refused_step_leaves_the_calendar_as_it_was},

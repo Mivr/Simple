@@ -23,14 +23,26 @@ static bool removed_in_order(uint16_t kind, unsigned first, unsigned count) {
     return true;
 }
 
-static bool event_gap_removes(unsigned after, unsigned before, uint8_t bounds, unsigned first, unsigned count) {
+typedef struct {
+    unsigned first;
+    unsigned count;
+} removal;
+
+static bool event_gap_removes(unsigned after, unsigned before, uint8_t bounds, removal gone) {
     if (bench_event_gap(after, before, bounds) != EVTEST_OK) return false;
-    return removed_in_order(CALENDAR_EVENT_REMOVED, first, count);
+    return removed_in_order(CALENDAR_EVENT_REMOVED, gone.first, gone.count);
 }
 
-static bool series_gap_removes(unsigned after, unsigned before, uint8_t bounds, unsigned first, unsigned count) {
+static bool series_gap_removes(unsigned after, unsigned before, uint8_t bounds, removal gone) {
     if (bench_series_gap(after, before, bounds) != EVTEST_OK) return false;
-    return removed_in_order(CALENDAR_SERIES_REMOVED, first, count);
+    return removed_in_order(CALENDAR_SERIES_REMOVED, gone.first, gone.count);
+}
+
+static bool one_cause_for_all(void) {
+    for (uint32_t index = 0; index < bench_outputs(); index++) {
+        if (bench_cause(index) != bench_cause(0)) return false;
+    }
+    return true;
 }
 
 static uint32_t event_gap_count(unsigned after, unsigned before, uint8_t bounds) {
@@ -45,7 +57,7 @@ static uint32_t series_gap_count(unsigned after, unsigned before, uint8_t bounds
 
 static void t_event_gap_ends_are_exclusive(ctest_t *test) {
     CHECK(test, reset_with_events_and_series(5));
-    CHECK(test, event_gap_removes(2, 4, 0, 3, 1));
+    CHECK(test, event_gap_removes(2, 4, 0, (removal){3, 1}));
     CHECK(test, bench_entry(2) != NULL);
     CHECK(test, bench_entry(3) == NULL);
     CHECK(test, bench_entry(4) != NULL);
@@ -55,34 +67,34 @@ static void t_event_gap_ends_are_exclusive(ctest_t *test) {
 
 static void t_gap_drops_remove_between_ids(ctest_t *test) {
     CHECK(test, reset_with_events_and_series(5));
-    CHECK(test, event_gap_removes(1, 5, 0, 2, 3));
-    for (uint32_t index = 0; index < bench_outputs(); index++) CHECK(test, bench_cause(index) == bench_cause(0));
+    CHECK(test, event_gap_removes(1, 5, 0, (removal){2, 3}));
+    CHECK(test, one_cause_for_all());
     CHECK(test, bench_entry(1) != NULL && bench_entry(5) != NULL);
     CHECK(test, bench_entry(2) == NULL && bench_entry(3) == NULL && bench_entry(4) == NULL);
     CHECK_EQ_U64(test, bench_calendar()->n_events, 2);
     CHECK_EQ_U64(test, bench_calendar()->n_series, 5);
-    CHECK(test, series_gap_removes(1, 5, 0, 2, 3));
+    CHECK(test, series_gap_removes(1, 5, 0, (removal){2, 3}));
     CHECK_EQ_U64(test, bench_calendar()->n_series, 2);
     CHECK_EQ_U64(test, bench_calendar()->n_events, 2);
 }
 
 static void t_from_lowest_ignores_after(ctest_t *test) {
     CHECK(test, reset_with_events_and_series(5));
-    CHECK(test, event_gap_removes(5, 3, CALENDAR_GAP_FROM_LOWEST, 1, 2));
+    CHECK(test, event_gap_removes(5, 3, CALENDAR_GAP_FROM_LOWEST, (removal){1, 2}));
     CHECK(test, bench_entry(3) != NULL);
     CHECK_EQ_U64(test, bench_calendar()->n_events, 3);
 }
 
 static void t_to_highest_ignores_before(ctest_t *test) {
     CHECK(test, reset_with_events_and_series(5));
-    CHECK(test, event_gap_removes(3, 1, CALENDAR_GAP_TO_HIGHEST, 4, 2));
+    CHECK(test, event_gap_removes(3, 1, CALENDAR_GAP_TO_HIGHEST, (removal){4, 2}));
     CHECK(test, bench_entry(3) != NULL);
     CHECK_EQ_U64(test, bench_calendar()->n_events, 3);
 }
 
 static void t_both_bounds_name_every_id(ctest_t *test) {
     CHECK(test, reset_with_events_and_series(5));
-    CHECK(test, event_gap_removes(3, 3, BOTH, 1, 5));
+    CHECK(test, event_gap_removes(3, 3, BOTH, (removal){1, 5}));
     CHECK_EQ_U64(test, bench_calendar()->n_events, 0);
     CHECK_EQ_U64(test, event_gap_count(0, 0, BOTH), 0);
 }
@@ -99,9 +111,9 @@ static void t_empty_and_inverted_intervals_remove_nothing(ctest_t *test) {
 
 static void t_nine_inside_take_two_commands_lowest_first(ctest_t *test) {
     CHECK(test, reset_with_events_and_series(11));
-    CHECK(test, event_gap_removes(1, 11, 0, 2, 8));
+    CHECK(test, event_gap_removes(1, 11, 0, (removal){2, 8}));
     CHECK(test, bench_entry(10) != NULL);
-    CHECK(test, event_gap_removes(1, 11, 0, 10, 1));
+    CHECK(test, event_gap_removes(1, 11, 0, (removal){10, 1}));
     CHECK_EQ_U64(test, event_gap_count(1, 11, 0), 0);
     CHECK(test, bench_entry(1) != NULL);
     CHECK(test, bench_entry(11) != NULL);
@@ -111,12 +123,12 @@ static void t_nine_inside_take_two_commands_lowest_first(ctest_t *test) {
 static void t_event_gap_removes_drafts_too(ctest_t *test) {
     CHECK(test, bench_open());
     CHECK(test, bench_seed_text(CALENDAR_EVENT_NAMED, 3, "Draft Only"));
-    CHECK(test, event_gap_removes(0, 0, BOTH, 3, 1));
+    CHECK(test, event_gap_removes(0, 0, BOTH, (removal){3, 1}));
     CHECK_EQ_U64(test, bench_calendar()->n_events, 0);
 }
 
 static bool gap_rejected(const calendar_drop_event_gap *gap, uint16_t kind) {
-    if (bench_send(kind, gap, sizeof *gap, NULL, 0) != EVTEST_OK) return false;
+    if (bench_send_fixed(kind, gap, sizeof *gap) != EVTEST_OK) return false;
     return bench_only_rejected(CALENDAR_REJECTED_BAD_TEXT, gap->after);
 }
 
@@ -151,7 +163,7 @@ static void t_reserved_bytes_and_unknown_bounds_are_bad_text(ctest_t *test) {
 static void t_every_removal_copies_corr_and_time(ctest_t *test) {
     CHECK(test, reset_with_events_and_series(3));
     bench_set_time(bench_seconds(TIME_SECONDS));
-    CHECK(test, event_gap_removes(0, 0, BOTH, 1, 3));
+    CHECK(test, event_gap_removes(0, 0, BOTH, (removal){1, 3}));
     for (uint32_t index = 0; index < bench_outputs(); index++) {
         CHECK_EQ_I64(test, bench_time(index), bench_seconds(TIME_SECONDS));
         CHECK(test, bench_cause(index) == bench_cause(0));
@@ -160,18 +172,18 @@ static void t_every_removal_copies_corr_and_time(ctest_t *test) {
 
 static void t_series_gap_removes_series_only_lowest_first(ctest_t *test) {
     CHECK(test, reset_with_events_and_series(10));
-    CHECK(test, series_gap_removes(0, 0, BOTH, 1, 8));
+    CHECK(test, series_gap_removes(0, 0, BOTH, (removal){1, 8}));
     CHECK_EQ_U64(test, bench_calendar()->n_series, 2);
     CHECK_EQ_U64(test, bench_calendar()->n_events, 10);
-    CHECK(test, series_gap_removes(8, 10, 0, 9, 1));
-    CHECK(test, series_gap_removes(9, 0, CALENDAR_GAP_TO_HIGHEST, 10, 1));
+    CHECK(test, series_gap_removes(8, 10, 0, (removal){9, 1}));
+    CHECK(test, series_gap_removes(9, 0, CALENDAR_GAP_TO_HIGHEST, (removal){10, 1}));
     CHECK_EQ_U64(test, bench_calendar()->n_series, 0);
 }
 
 static void t_series_gap_ends_are_exclusive(ctest_t *test) {
     CHECK(test, reset_with_events_and_series(5));
-    CHECK(test, series_gap_removes(1, 4, 0, 2, 2));
-    CHECK(test, series_gap_removes(0, 2, CALENDAR_GAP_FROM_LOWEST, 1, 1));
+    CHECK(test, series_gap_removes(1, 4, 0, (removal){2, 2}));
+    CHECK(test, series_gap_removes(0, 2, CALENDAR_GAP_FROM_LOWEST, (removal){1, 1}));
     CHECK_EQ_U64(test, bench_calendar()->n_series, 2);
 }
 

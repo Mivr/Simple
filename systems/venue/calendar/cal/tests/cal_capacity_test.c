@@ -117,7 +117,7 @@ static void t_facts_unknown_types_and_null_args_emit_nothing(ctest_t *test) {
     direct_call without = {.kind = CALENDAR_PUT_EVENT, .payload = &core, .payload_bytes = sizeof core};
     CHECK(test, fill_with_events(0));
     memcpy(&fact, &core, sizeof fact);
-    CHECK_EQ_I64(test, bench_send(CALENDAR_EVENT_SET, &fact, sizeof fact, NULL, 0), EVTEST_NOT_HANDLED);
+    CHECK_EQ_I64(test, bench_send_fixed(CALENDAR_EVENT_SET, &fact, sizeof fact), EVTEST_NOT_HANDLED);
     CHECK_EQ_I64(test, evtest_kit_deliver(bench_kit(), &(evtest_event){.kind = CALENDAR_EVENT_SET, .len = sizeof fact,
                                                                         .payload = &fact}), EVTEST_NOT_HANDLED);
     sink = direct_run(&without);
