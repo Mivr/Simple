@@ -26,7 +26,7 @@ static const ev_handler *direct_find(uint16_t kind) {
 void direct_run(const direct_call *call, direct_sink *sink) {
     ev_view_read reads[2] = {{.state = bench_book(), .bytes = sizeof(resv_book)},
                              {.state = bench_calendar(), .bytes = sizeof(venue_calendar_calendar)}};
-    ev_view view = {.reads = reads, .read_count = 2, .tail = call->tail, .tail_bytes = call->tail_bytes};
+    ev_view view = {.reads = reads, .read_count = call->without_state ? 0u : 2u, .tail = call->tail, .tail_bytes = call->tail_bytes};
     ev_out out = {.reserve = direct_reserve, .commit = direct_commit, .host = sink};
     ev_head head = {.len = call->payload_bytes, .kind = call->kind, .seq = 1, .time_us = call->time_us};
     const ev_handler *handler = direct_find(call->kind);

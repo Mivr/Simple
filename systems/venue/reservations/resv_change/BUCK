@@ -56,3 +56,21 @@ c_test(
     srcs = ["tests/resv_change_requested_test.c"],
     deps = [":bench", "//lib/rt/evtest:evtest"],
 )
+
+c_test(
+    name = "resv_change_capacity_test",
+    srcs = ["tests/resv_change_capacity_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "resv_change_text_test",
+    srcs = ["tests/resv_change_text_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "resv_change_open_test",
+    srcs = ["tests/resv_change_open_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)

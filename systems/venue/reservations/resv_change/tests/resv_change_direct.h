@@ -23,6 +23,7 @@ typedef struct {
     const unsigned char *tail;
     uint32_t tail_bytes;
     int64_t time_us;
+    bool without_state;
 } direct_call;
 
 void direct_run(const direct_call *call, direct_sink *sink);
