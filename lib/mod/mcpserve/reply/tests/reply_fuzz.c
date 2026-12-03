@@ -180,7 +180,7 @@ static void check_reply_outputs(uint64_t conn) {
     if (sent == 1u && flagged) {
         uint32_t used = bench_answer(conn, answer, sizeof answer - 1u);
         answer[used] = '\0';
-        require(strstr(answer, "-32603") != NULL);
+        require(strncmp(answer, "HTTP/1.1 500 ", 13) == 0);
     }
     require(bench_count(BENCH_SEND) <= REPLY_PARTS_MAX);
 }
