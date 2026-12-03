@@ -12,7 +12,7 @@ static uint8_t first_bad_text(const resv_change_ask *ask) {
     for (uint8_t field = RESERVATIONS_FIELD_NAME; field <= RESERVATIONS_FIELD_REASON; field++) {
         uint32_t length = ask->lengths[field - 1u];
         if (length == 0) continue;
-        if (length > resv_change_text_limit(field) || !text_valid(cursor, length)) return field;
+        if (!text_valid(cursor, length)) return field;
         cursor += length;
     }
     return 0;

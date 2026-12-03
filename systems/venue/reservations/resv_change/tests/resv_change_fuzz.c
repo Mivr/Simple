@@ -73,6 +73,65 @@ static void check_pool(const resv_book *book) {
     require(blobs == book->n_blobs);
 }
 
+static void fold_plain(uint16_t kind, const void *payload, uint32_t length) {
+    evtest_event event = {.kind = kind, .len = length, .payload = payload, .time_us = bench_seconds(BENCH_NOW), .stored = true};
+    require(evtest_kit_fold(bench_kit(), &event) == EVTEST_OK);
+}
+
+static void fold_core(uint8_t index, unsigned event, const char *table, uint8_t status) {
+    reservations_core core = {.created_utc = BENCH_NOW, .updated_utc = BENCH_NOW, .arrival_min = 1290, .party = 4,
+                              .status = status, .lang = {'e', 'n'}};
+    fuzz_id(index, core.reservation);
+    bench_event_id(core.event, event);
+    bench_table(core.table, table);
+    fold_plain(RESERVATIONS_SET, &core, sizeof core);
+}
+
+static void fold_change(uint32_t change, uint8_t kind, uint8_t index) {
+    reservations_requested made = {.change = change, .kind = kind, .fields = RESERVATIONS_CHANGE_FIELDS_ALL, .party = 3};
+    fuzz_id(index, made.resv);
+    bench_event_id(made.event, 1);
+    bench_table(made.table, "booth-9");
+    memcpy(made.lang, "en", 2);
+    fold_plain(RESERVATIONS_REQUESTED, &made, sizeof made);
+}
+
+static void preset_book(const resv_book *book) {
+    require(evtest_kit_preset(bench_kit(), "reservations.book", book, sizeof *book) == EVTEST_OK);
+}
+
+static void prelude_counts(uint8_t selector) {
+    memcpy(&final_state, bench_book(), sizeof final_state);
+    if (selector == 3) final_state.n_records = RESV_RECORDS_CAP - 1u;
+    if (selector == 4) final_state.n_records = UINT32_MAX;
+    if (selector == 5) {
+        for (size_t index = 0; index < RESV_ENTRIES_CAP; index++) {
+            final_state.entries[index].state = RESV_ENTRY_APPLIED;
+            final_state.entries[index].request.change = selector == 5 ? 0u : (uint32_t)index;
+        }
+    }
+    preset_book(&final_state);
+}
+
+static void fuzz_failed(uint32_t change) {
+    reservations_outcome outcome = {.change = change};
+    fold_plain(RESERVATIONS_FAILED, &outcome, sizeof outcome);
+}
+
+static void prelude(uint8_t selector) {
+    if (selector == 1) {
+        fold_change(1, RESERVATIONS_KIND_BOOK, 3);
+        fuzz_failed(1);
+    } else if (selector == 2) {
+        fold_change(UINT32_MAX, RESERVATIONS_KIND_UPDATE, 2);
+    } else if (selector >= 3 && selector <= 5) {
+        prelude_counts(selector);
+    } else if (selector == 6) {
+        fold_core(2, 1, "booth-1", RESERVATIONS_STATUS_CANCELLED);
+        fold_core(3, 1, "booth-1", RESERVATIONS_STATUS_ACTIVE);
+    }
+}
+
 static void fold_stored(const uint8_t *seed) {
     fuzz_record record = fuzz_fold_record(seed);
     evtest_event event = {.kind = record.kind, .len = record.len, .payload = fuzz_payload, .stored = true};
@@ -177,6 +236,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     size_t count = size / FUZZ_OP_BYTES;
     size_t stored = size == 0 ? 0 : data[0] % (STORED_MAX + 1u);
     require(reset());
+    if (size > 1) prelude(data[1] % 16u);
     if (count > stored + STEP_MAX) count = stored + STEP_MAX;
     for (size_t index = 0; index < count; index++) {
         const uint8_t *seed = data + index * FUZZ_OP_BYTES;
