@@ -1875,3 +1875,17 @@ The lead's reading:
   check or push puts pull nothing again.
 - Moved to `d1_request` (T673b): the text parts, e-mail, manage-token and key-text cases. Brands come from the
   instance's initial state; a FAILED reason rides in the change result's `reserved_tail`; `phase` is always 0.
+
+## Notes from T647d
+
+- T647d (96eda12): Money's `monthend`, 928 code lines, 11 result files, 76 tests; fuzz about 1 m 40 s on the farm
+  against a plain-C model; ten guard mutations each fail a directed test and the fuzz.
+- No close handler here: the close request carries only the month and its figures belong to `monthcheck`, so the
+  module exports `monthend_close_check` (**for T647e**) and `monthend_closed_months` (for recon's caller). Confirm
+  and reopen answer on the status view, set-class on the P&L view; a withdraw's answer names the action withdrawn;
+  the old class case for a set `reserved2` is now a wrong EIK length.
+- Closed months: monthend accepts a first of a month in 2000-01..2099-12 not after the step's local month, with a
+  person, a known time and (reopen) a note of 1–56 printable characters. `fiscal` and `bankbook` take any first of
+  a month in 2000–2099, so they differ only on facts monthend never emits (it counts them rejected). Monthend keeps a
+  row for every month ever closed and refuses a 241st (bankbook counts only months closed now; fiscal has no limit):
+  twenty years of closes.
