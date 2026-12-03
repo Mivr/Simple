@@ -13,7 +13,7 @@ shape C (D13, D40, AE5, AE6). It replaces `payreq_react`, the reason part of `pa
 | emits | `bank.payreq_added`, `payreq_payment_marked`, `payreq_cancel_recorded`, `payreq_rejected`, `answered_requests`, `raise_refused`; `invoices.set_payment` (absolute kind, scope 4); `notify.raise` (slot 0) |
 | slots | 0 `notify.raise`, 1 `notify.opened`, 2 `notify.rejected` (resolved through `money_foreign`) |
 | selectors | `bank.payreq_raises` (`payreq_raises`, 5,344 bytes): folds `notify.raise`, `notify.opened`, `notify.rejected`, `bank.raise_refused`; `bank.payreq_reasons` (`payreq_reasons`, 49,160 bytes): folds `bank.payreq_reason_set` |
-| reads | `bank.payreq_raises`; the system-scope `money.bank` (T642c), `money.invoices` (T642d), `money.ledger_shared` (T642b), `money.sales_shared` (T642a) |
+| reads | `bank.payreq_raises`; the system-scope `money.bank` (T642c), `money.invoices` (T642d), `money.ledger_shared` (T642b), `money.sales_shared` (T642a); the gap through `cardpay_gap` of `bank.cardpay` (T645a) |
 | state | `payreq_state`, 54,504 bytes; no scratch |
 
 The module is pure: no writable data, no I/O, no allocation, no recursion, and no call into another module but the
@@ -58,8 +58,8 @@ most one notification, the old watch's choice:
   the request's amount, night 0, subject the request number (4 bytes little-endian, 12 zero bytes); else
 - `CARD_GAP` (0x0C02) for the oldest night of the last fourteen (tonight − 14 to tonight − 1) that is final in both
   `money.bank` and `money.sales_shared`, has a record on one side, and whose Viva amount minus the fiscal card total
-  is above 100 cents; title `Card gap YYYY-MM-DD`, the gap as the amount, the night, subject the night. A difference
-  outside the int64 range is no gap (T1).
+  is above 100 cents (`cardpay_gap`, T645a); title `Card gap YYYY-MM-DD`, the gap as the amount, the night, subject
+  the night. A difference outside the int64 range saturates (`cardpay_difference`).
 
 A pair (kind, subject) is skipped when it is raised (its bit is set) or pending. `bank.payreq_raises` holds the
 raised bits (one per request, one per night of 10957..47481) and 32 pending slots `{seq, subject, kind}`:
@@ -86,8 +86,8 @@ bad field. `payreq_reason_of(reasons, bank, request)` gives the held reason, els
 ## Values read from state (ruling T1)
 
 Every stored index, count and size is checked before use: subjects against their ranges before they index a bit, a
-pending slot's pair before a refusal is answered, a reason slot's `at` and `len` against the pool, the gap difference
-against the int64 range, the books' counts through their own clamping selectors.
+pending slot's pair before a refusal is answered, a reason slot's `offset` and `len` against the pool, the books'
+counts through their own clamping selectors.
 
 ## Old cases
 

@@ -10,6 +10,7 @@ c_library(
         "//lib/rt/evcontract:evcontract",
         "//lib/view/argcode:argcode",
         "//systems/front/notify/catalog:catalog",
+        "//systems/money/bank/cardpay:cardpay",
         "//systems/money/invoices/catalog:catalog",
         "//systems/money/shared/money_invoices:money_invoices",
         "//systems/money/shared/money_ledger_shared:money_ledger_shared",

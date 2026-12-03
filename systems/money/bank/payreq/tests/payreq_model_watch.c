@@ -93,8 +93,9 @@ static bool gap_of(const model_world *world, int32_t night, int64_t *gap) {
     int64_t left = viva == NO_POSITION ? 0 : world->bank->night[viva].amount_cents;
     int64_t right = fiscal == NO_POSITION ? 0 : world->sales->nights[fiscal].card_cents;
     if (!finals(world, night, fiscal) || (viva == NO_POSITION && fiscal == NO_POSITION)) return false;
-    if ((right < 0 && left > INT64_MAX + right) || (right > 0 && left < INT64_MIN + right)) return false;
-    *gap = left - right;
+    if (right < 0 && left > INT64_MAX + right) *gap = INT64_MAX;
+    else if (right > 0 && left < INT64_MIN + right) *gap = INT64_MIN;
+    else *gap = left - right;
     return *gap > GAP_MIN;
 }
 

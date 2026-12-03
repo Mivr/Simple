@@ -45,14 +45,6 @@ int32_t payreq_echo_day(int32_t day) {
     return day >= 0 && day <= BANK_DAY_MAX ? day : 0;
 }
 
-bool payreq_difference(int64_t left, int64_t right, int64_t *difference) {
-    *difference = 0;
-    if (right < 0 && left > INT64_MAX + right) return false;
-    if (right > 0 && left < INT64_MIN + right) return false;
-    *difference = left - right;
-    return true;
-}
-
 void payreq_subject_put(uint8_t subject[BANK_SUBJECT_BYTES], uint32_t number) {
     memset(subject, 0, BANK_SUBJECT_BYTES);
     for (uint32_t index = 0; index < PAYREQ_NUMBER_BYTES; index++) {

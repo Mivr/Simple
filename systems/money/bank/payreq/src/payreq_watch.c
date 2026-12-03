@@ -2,6 +2,7 @@
 #include <string.h>
 
 #include "lib/fmt/eutime/eutime.h"
+#include "systems/money/bank/cardpay/cardpay.h"
 #include "systems/money/bank/payreq/src/payreq_inner.h"
 
 typedef struct {
@@ -34,27 +35,11 @@ static bool watch_overdue(const payreq_scene *scene, ev_out *out) {
     return false;
 }
 
-static bool night_gap(const payreq_scene *scene, int32_t night, int64_t *gap_cents) {
-    const money_bank_night *viva;
-    const money_sales_shared_night *fiscal;
-    int64_t viva_cents;
-    int64_t card_cents;
-    *gap_cents = 0;
-    if (scene->sales == NULL || !money_bank_night_final(scene->bank, night)) return false;
-    if (!money_sales_shared_night_final(scene->sales, night)) return false;
-    viva = money_bank_night_of(scene->bank, night);
-    fiscal = money_sales_shared_night_of(scene->sales, night);
-    if (viva == NULL && fiscal == NULL) return false;
-    viva_cents = viva != NULL ? viva->amount_cents : 0;
-    card_cents = fiscal != NULL ? fiscal->card_cents : 0;
-    return payreq_difference(viva_cents, card_cents, gap_cents) && *gap_cents > PAYREQ_GAP_MIN_CENTS;
-}
-
 static void watch_gaps(const payreq_scene *scene, ev_out *out) {
     int32_t tonight = eutime_night(scene->now_s, PAYREQ_UTC_OFFSET_S);
     for (int32_t night = tonight - PAYREQ_GAP_LOOKBACK_NIGHTS; night < tonight; night++) {
         int64_t gap_cents = 0;
-        if (!night_gap(scene, night, &gap_cents)) continue;
+        if (!cardpay_gap(scene->bank, scene->sales, night, &gap_cents)) continue;
         if (!payreq_free_pair(scene->raises, BANK_NOTIFY_CARD_GAP, (uint32_t)night)) continue;
         if (payreq_raise_gap(out, night, gap_cents)) return;
     }

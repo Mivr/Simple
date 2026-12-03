@@ -101,15 +101,20 @@ static void t_stored_fold_outside_the_array_changes_nothing_in_a_full_state(ctes
     CHECK_EQ_U64(test, bench_reasons()->used, PAYREQ_REASON_POOL_BYTES);
 }
 
+static bool saturated_gap_raised(int32_t night) {
+    notify_raise raise;
+    core_str_t title;
+    if (bench_tick(BENCH_NOW_S) != EVTEST_OK || !bench_raised(&raise, &title)) return false;
+    if (!bench_raised_about(BANK_NOTIFY_CARD_GAP, (uint32_t)night) || raise.amount_cents != INT64_MAX) return false;
+    return bench_opened(BANK_NOTIFY_CARD_GAP, (uint32_t)night) == EVTEST_OK && quiet_tick(BENCH_NOW_S + 60);
+}
+
 static void t_gap_on_a_stored_viva_amount_past_the_limit_is_refused(ctest_t *test) {
     int32_t night = bench_tonight(BENCH_NOW_S) - 5;
     CHECK(test, bench_open());
     CHECK(test, preset_night(night, INT64_MAX, -1));
     CHECK(test, preset_night(night + 1, INT64_MIN, 1));
-    CHECK(test, quiet_tick(BENCH_NOW_S));
-    CHECK(test, preset_night(night + 2, INT64_MAX, 0));
-    CHECK_EQ_I64(test, bench_tick(BENCH_NOW_S + 60), EVTEST_OK);
-    CHECK(test, bench_raised_about(BANK_NOTIFY_CARD_GAP, (uint32_t)(night + 2)));
+    CHECK(test, saturated_gap_raised(night));
 }
 
 static void t_gap_on_a_stored_card_total_past_the_limit_is_refused(ctest_t *test) {
@@ -117,10 +122,7 @@ static void t_gap_on_a_stored_card_total_past_the_limit_is_refused(ctest_t *test
     CHECK(test, bench_open());
     CHECK(test, preset_night(night, 1, INT64_MIN));
     CHECK(test, preset_night(night + 1, -2, INT64_MAX));
-    CHECK(test, quiet_tick(BENCH_NOW_S));
-    CHECK(test, preset_night(night + 2, 0, INT64_MIN + 1));
-    CHECK_EQ_I64(test, bench_tick(BENCH_NOW_S + 60), EVTEST_OK);
-    CHECK(test, bench_raised_about(BANK_NOTIFY_CARD_GAP, (uint32_t)(night + 2)));
+    CHECK(test, saturated_gap_raised(night));
 }
 
 static void t_a_stored_pending_of_a_bad_pair_answers_no_refusal(ctest_t *test) {

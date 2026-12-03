@@ -28,7 +28,6 @@ bool payreq_day_in_range(int32_t day);
 int32_t payreq_local_day(int64_t utc);
 uint32_t payreq_echo_request(uint32_t request);
 int32_t payreq_echo_day(int32_t day);
-bool payreq_difference(int64_t left, int64_t right, int64_t *difference);
 void payreq_subject_put(uint8_t subject[BANK_SUBJECT_BYTES], uint32_t number);
 bool payreq_subject_get(const uint8_t subject[BANK_SUBJECT_BYTES], uint32_t *number);
 
