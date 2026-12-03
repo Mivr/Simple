@@ -877,3 +877,13 @@ Phase 2 is done at `52b6d7a` (verified: 1,500 result files and 12,854 tests per 
   for a listing, where host 5.3 says views have none: Venue's system (T605b) sizes its scratch for it. Old cases
   without counterpart: `a_lost_text_part_stops_the_change_and_the_tick_fails_it` and row 593 (texts arrive whole,
   D10). Fuzz 28 s.
+
+## Notes from T604c
+
+- T604c: `reservations_ask`; its answers already matched the view's table (`reservations_ask_view_test` pins every
+  field the view reads). A broken call is `REFUSED` reason 0 with the internal-failure text (host 5.1); arguments that
+  are not an object take that path (as T603b). Of 6.3's texts only 20 is an argument text; 480, 481, 496 and 527 are
+  the handler's and the view's. A missing book or calendar: the old tool said "the reservations are not available"
+  for every tool, the view says "the change could not be recorded" for the writing tools (the view's accepted
+  differences 1 and 2; no old test covers it). The fuzz calls the handler directly for three inputs in four (the kit
+  hashes 554 KB of state a turn): 320 s.
