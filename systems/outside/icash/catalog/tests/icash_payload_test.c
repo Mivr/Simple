@@ -164,6 +164,30 @@ static void t_refusal_text_takes_any_call_and_bytes(ctest_t *test) {
     CHECK_EQ_I64(test, judge(&icash_refusal_text_entry, &text, sizeof text, sizeof text + 1), EVCAT_LONG);
 }
 
+static evcat_validity judge_parse_slice(uint8_t phase, uint32_t offset, uint32_t rows) {
+    icash_parse_slice slice = {.go_seq = UINT64_MAX, .phase = phase, .offset = offset, .rows = rows};
+    memset(slice.hash, 0xff, sizeof slice.hash);
+    return judge(&icash_parse_slice_entry, &slice, sizeof slice, sizeof slice);
+}
+
+static void t_parse_slice_phase_offset_and_rows_at_their_edges(ctest_t *test) {
+    CHECK_EQ_I64(test, judge_parse_slice(0, 0, 0), EVCAT_VALID);
+    CHECK_EQ_I64(test, judge_parse_slice(7, 1048576, 1048576), EVCAT_VALID);
+    CHECK_EQ_I64(test, judge_parse_slice(8, 0, 0), EVCAT_OUT_OF_RANGE);
+    CHECK_EQ_I64(test, judge_parse_slice(0, 1048577, 0), EVCAT_OUT_OF_RANGE);
+    CHECK_EQ_I64(test, judge_parse_slice(0, 0, 1048577), EVCAT_OUT_OF_RANGE);
+}
+
+static void t_parse_slice_reserved_bytes_are_zero(ctest_t *test) {
+    icash_parse_slice slice = {.go_seq = 1};
+    for (size_t index = 0; index < ICASH_PARSE_SLICE_RESERVED_BYTES; index++) {
+        memset(slice.reserved, 0, sizeof slice.reserved);
+        slice.reserved[index] = 1;
+        CHECK_EQ_I64(test, judge(&icash_parse_slice_entry, &slice, sizeof slice, sizeof slice), EVCAT_NOT_ZERO);
+    }
+    CHECK_EQ_I64(test, judge(&icash_parse_slice_entry, &slice, sizeof slice, sizeof slice - 1), EVCAT_SHORT);
+}
+
 static void t_a_short_or_long_fixed_part_is_refused(ctest_t *test) {
     icash_unsure unsure = {.change = 1, .operation = ICASH_OP_ADD};
     CHECK_EQ_I64(test, judge(&icash_unsure_entry, &unsure, sizeof unsure, sizeof unsure - 1), EVCAT_SHORT);
@@ -186,4 +210,6 @@ CTEST_SUITE("icash_payload",
             {"queued_listing_count_and_overflow_at_their_edges", t_queued_listing_count_and_overflow_at_their_edges},
             {"listed_and_queued_reserved_bytes_are_zero", t_listed_and_queued_reserved_bytes_are_zero},
             {"refusal_text_takes_any_call_and_bytes", t_refusal_text_takes_any_call_and_bytes},
+            {"parse_slice_phase_offset_and_rows_at_their_edges", t_parse_slice_phase_offset_and_rows_at_their_edges},
+            {"parse_slice_reserved_bytes_are_zero", t_parse_slice_reserved_bytes_are_zero},
             {"a_short_or_long_fixed_part_is_refused", t_a_short_or_long_fixed_part_is_refused})

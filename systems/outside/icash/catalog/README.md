@@ -1,7 +1,7 @@
 # outside.icash catalog
 
 The subsystem catalog of the `icash` subsystem of the `outside` system of the club application (Outside, system 3,
-scope 1, kinds from 4096; `plan/wave5/port.md` sections 4.5 and 4.7 are the contract). It holds the eight own records of
+scope 1, kinds from 4096; `plan/wave5/port.md` sections 4.5 and 4.7 are the contract). It holds the nine own records of
 the iCash connector and lists the libraries `clock`, `io` and `outcall`, so the entries it uses have kinds in this
 subsystem. It has no tool rows: the `sync` family's tools are Front's and the `sync` subsystem's. Its `pos.*` and
 `call.request_3` kinds, and the mirror inputs the walk puts, are in `systems/outside/foreign` (T676a).
@@ -24,8 +24,10 @@ subsystem. It has no tool rows: the `sync` family's tools are Front's and the `s
 | 13 | `ICASH_LISTED` 4109 | `icash.listed` | internal | 72 (`icash_listed`) | none |
 | 14 | `ICASH_QUEUED` 4110 | `icash.queued` | internal | 72 (`icash_queued`) | none |
 | 15 | `ICASH_REFUSAL_TEXT` 4111 | `icash.refusal_text` | internal | 68 (`icash_refusal_text`) | none |
+| 16 | `ICASH_PARSE_SLICE` 4112 | `icash.parse_slice` | internal | 56 (`icash_parse_slice`) | none |
 
-Entries 13 to 15 are appended after the libraries by ruling BG (T672a): a catalog only grows, so no kind before them
+Entries 13 to 15 are appended after the libraries by ruling BG (T672a), entry 16 by ruling BH1 (T672c): a catalog only
+grows, so no kind before them
 moves.
 
 Of `io` only `io.blob_stored` is listed (Outside has no `io.blob_part` or `io.blob_close`, D46). No record holds a
@@ -104,6 +106,24 @@ inline answer (`icash_parse_menu`, T672c) in the step of the answer and before i
 into the reason slot of its open call and puts it into `pos.change_refused` or `pos.category_refused`. Fields: `call` u32
 (the call it belongs to), `reason` char[64] (as `pos_failure.reason`).
 
+`icash.parse_slice` (internal, ruling BH1): the order to read the next slice of a parse walk. A parse module's
+`clock.tick` handler emits it for its own open walk, from the state its `icash.parse_next` fold keeps; the same module
+handles it in the same cascade, so the engine opens the blob window (the payload names the hash, ruling A6) and the
+handler emits the slice's puts and `icash.parse_next`, or the walk's `outcall.result`. Each parse module handles only the
+slices of its own walks (the `go_seq` of a walk it opened). No fold reads it.
+
+| Offset | Field | Type | Role |
+|---|---|---|---|
+| 0 | `go_seq` | u64 | `seq` of the `outcall.go` the walk answers |
+| 8 | `hash` | u8[32] | hash of the blob |
+| 40 | `offset` | u32, 0..1,048,576 | start of the next array element in the blob |
+| 44 | `rows` | u32, 0..1,048,576 | records read so far |
+| 48 | `phase` | u8, 0..7 | the parse module's own step within the walk |
+| 49 | `reserved` | u8[7] | zero |
+
+`ICASH_OP_LOGIN` (0) names the login call (build table entry 0, ruling BH2) in `outcall.want` and `outcall.go`; no own
+record carries it (their `operation` ranges stay 1..10).
+
 ## Types
 
 `icash_arg` (56 bytes, the codec argument carried by `outcall.want`, `outcall.go`, `icash.started`, `icash.pull_again`,
@@ -131,4 +151,4 @@ operation. `phase` is bounded only to 0..7; the parse module gives the values th
 | `tests/icash_rows_test.c` | every own entry's rows against its struct, borders, no time or secret field |
 | `tests/icash_payload_test.c` | every range at its edge and one past, reserved bytes, short and long parts |
 | `tests/icash_types_test.c` | the 56 and 48 byte types, round trips through each record, the old numbers |
-| `tests/icash_values_fuzz.c` | layout and value check of every own entry, the appended three included, against a model in standard C |
+| `tests/icash_values_fuzz.c` | layout and value check of every own entry, the appended four included, against a model in standard C |
