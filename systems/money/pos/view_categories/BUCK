@@ -1,0 +1,84 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "view_categories",
+    srcs = glob(["src/*.c"]),
+    headers = ["view_categories.h"] + glob(["src/*.h"]),
+    deps = [
+        "//lib/base/core:core",
+        "//lib/rt/evcontract:evcontract",
+        "//lib/view/rows:rows",
+    ],
+    exported_deps = [
+        "//lib/rt/evdecl:evdecl",
+        "//systems/money/pos/catalog:catalog",
+        "//systems/money/pos/items:items",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "bench",
+    srcs = [
+        "tests/view_categories_bench.c",
+        "tests/view_categories_bench_reply.c",
+        "tests/view_categories_seed.c",
+    ],
+    headers = ["tests/view_categories_bench.h"],
+    exported_deps = [
+        ":view_categories",
+        "//lib/base/core:core",
+        "//lib/rt/evtest:evtest",
+        "//lib/view/rows:rows",
+        "//systems/money/pos/catalog:catalog",
+        "//systems/money/pos/items:items",
+    ],
+)
+
+c_test(
+    name = "view_categories_list_test",
+    srcs = ["tests/view_categories_list_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "view_categories_write_test",
+    srcs = ["tests/view_categories_write_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "view_categories_refusal_test",
+    srcs = ["tests/view_categories_refusal_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "view_categories_remove_test",
+    srcs = ["tests/view_categories_remove_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "view_categories_budget_test",
+    srcs = ["tests/view_categories_budget_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "view_categories_reply_test",
+    srcs = ["tests/view_categories_reply_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "view_categories_broken_test",
+    srcs = ["tests/view_categories_broken_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "view_categories_text_test",
+    srcs = ["tests/view_categories_text_test.c"],
+    deps = [":bench"],
+)
