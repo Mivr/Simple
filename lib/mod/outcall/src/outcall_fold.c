@@ -104,6 +104,10 @@ void outcall_calls_on_tick(outcall_calls *state, const ev_head *head, const cloc
 void outcall_calls_on_started(outcall_calls *state, const ev_head *head, const ev_started *event) {
     (void)head;
     state->starts = event->starts;
+    for (uint32_t service = 0; service < OUTCALL_QUEUE_SERVICES; service++) {
+        state->services[service].hold_left_s = 0;
+        state->services[service].fresh = 0;
+    }
 }
 
 void outcall_blobs_on_stored(outcall_blobs *state, const ev_head *head, const io_blob_stored *event) {

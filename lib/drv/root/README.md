@@ -55,7 +55,9 @@ host failure exits 3 (`appending to the event log failed; ...` for `EVHOST_IO` a
 (`DRVLOOP_LOW_SPACE`) prints `low disk space: <free> bytes free, <P> needed to take new requests; waiting` from
 `evhost_space_read`, at most once a minute while it lasts, and `disk space recovered` once when it ends. Every exit
 after the configuration check runs one path: `secrets_forget`, a wipe of the access values and the why buffer,
-`evhost_close`, `plis_close`, the lock released.
+`evhost_close`, `plis_close`, the lock released. The path first says `<program>: dropped <n>` when the drop binding
+counted any delivery (ruling AX7). A host stop reports its own cause: when the loop only saw a closed host, the root
+reads `last_rc` of the driver inlets (socket, HTTPS, blobs, issuer) and prints the first failed push, not `NOT_OPEN`.
 
 ## Production transport
 
@@ -79,8 +81,8 @@ it did, so a failure before any connect (no socket, a refused request, a passed 
 
 `root_check_test` (the start check, including `a_failed_start_check_exits_1_before_the_open` and
 `a_null_check_is_none`), `root_args_test`, `root_access_test`, `root_bindings_test` (`an_unbound_outlet_is_a_start_finding`,
-misfits), `root_drop_test` (the drop binding),
+misfits), `root_drop_test` (the drop binding, `the_exit_line_counts_dropped_deliveries`),
 `root_open_test` (poison, lock, cut line), `root_start_test` (issuer push, at most four exchanges before
-the listen, endpoint table, port in use), `root_space_test`, `root_exit_test` (`the_store_is_zero_at_every_exit`
-over twelve exits), `root_console_test`, `root_lock_test` (real `flock` in `$TMPDIR`), `root_transport_test`
+the listen, endpoint table, a declared table of sixty rows on a new file via `fx_use_rows`, port in use), `root_space_test`, `root_exit_test` (`the_store_is_zero_at_every_exit`
+over twelve exits, `a_refused_push_reports_its_cause`), `root_console_test`, `root_lock_test` (real `flock` in `$TMPDIR`), `root_transport_test`
 (scripted `pnet` seam), `root_main_test` (production `root_main` without a listen), and `root_args_fuzz`.

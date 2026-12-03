@@ -128,6 +128,19 @@ static void t_an_inlet_without_a_host_is_stopped(ctest_t *test) {
     CHECK(test, !evhost_is_open(&fx_host));
 }
 
+static void t_the_inlet_keeps_the_result_of_its_last_push(ctest_t *test) {
+    CHECK(test, open_with_inlet(FAKE_HOLD_BYTES));
+    CHECK_EQ_I64(test, push_calm(ACT_QUIET, 1), DRV_PUSHED);
+    CHECK_EQ_I64(test, inlet.last_rc, EVHOST_OK);
+    CHECK_EQ_I64(test, push_calm(ACT_QUIET, 2), DRV_PUSHED);
+    CHECK_EQ_I64(test, push_calm(ACT_QUIET, 3), DRV_PUSHED);
+    CHECK_EQ_I64(test, push_calm(ACT_QUIET, 4), DRV_PUSHED);
+    CHECK_EQ_I64(test, push_calm(ACT_QUIET, 5), DRV_HELD);
+    CHECK_EQ_I64(test, inlet.last_rc, EVHOST_FULL);
+    CHECK_EQ_I64(test, push_calm(ACT_QUIET, 6), DRV_STOPPED);
+    CHECK_EQ_I64(test, inlet.last_rc, EVHOST_ARG);
+}
+
 CTEST_SUITE("drvloop_inlet", {"an_input_the_host_takes_is_pushed", t_an_input_the_host_takes_is_pushed},
             {"a_full_inbox_holds_the_input_and_retry_keeps_the_order",
              t_a_full_inbox_holds_the_input_and_retry_keeps_the_order},
@@ -137,4 +150,5 @@ CTEST_SUITE("drvloop_inlet", {"an_input_the_host_takes_is_pushed", t_an_input_th
             {"a_bad_input_is_a_defect_that_stops_the_host", t_a_bad_input_is_a_defect_that_stops_the_host},
             {"a_push_to_a_closed_host_is_stopped", t_a_push_to_a_closed_host_is_stopped},
             {"a_held_input_whose_host_closed_stays_held", t_a_held_input_whose_host_closed_stays_held},
-            {"an_inlet_without_a_host_is_stopped", t_an_inlet_without_a_host_is_stopped})
+            {"an_inlet_without_a_host_is_stopped", t_an_inlet_without_a_host_is_stopped},
+            {"the_inlet_keeps_the_result_of_its_last_push", t_the_inlet_keeps_the_result_of_its_last_push})
