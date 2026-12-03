@@ -52,3 +52,21 @@ c_test(
     srcs = ["tests/view_products_write_test.c"],
     deps = [":bench"],
 )
+
+c_test(
+    name = "view_products_refusal_test",
+    srcs = ["tests/view_products_refusal_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "view_products_budget_test",
+    srcs = ["tests/view_products_budget_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "view_products_wait_test",
+    srcs = ["tests/view_products_wait_test.c"],
+    deps = [":bench"],
+)

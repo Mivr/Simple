@@ -2,7 +2,7 @@
 
 #include <string.h>
 
-enum { AREA_BYTES = 65536, JOURNAL_BYTES = 4194304, STEP_BYTES = 16384, SENT_BYTES = sizeof(pos_answered_products) + VP_TAIL_MAX + 16 };
+enum { AREA_BYTES = 262144, JOURNAL_BYTES = 4194304, STEP_BYTES = 131072, SENT_BYTES = sizeof(pos_answered_products) + VP_TAIL_MAX + 16 };
 
 static _Alignas(8) unsigned char area[AREA_BYTES];
 static _Alignas(8) unsigned char journal[JOURNAL_BYTES];
