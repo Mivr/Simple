@@ -612,3 +612,35 @@ tool systems is checked by the application's wiring test (T564), not the root.
   credentials: T677a–d need a way to give them). The 128 seeded people fill `PEOPLE_CAP`, so a case signs in only as
   `caller01` to `caller16`. The host check of `is_key_fetch` is untested (the old app makes no other outside call).
   The lead allowed `scripted_exchange` 6 parameters (it implements `app_https_t.exchange`).
+
+## Notes from T605d
+
+- T605d (32fe630): `front_table` in `systems/front/system`: families `people` (order 1) and `reservations` (order 6),
+  their ten actions, the server row and the `/mcp` endpoint row, compared with `tools/parity/golden/rows/`. The
+  `declare_tables_check` test uses tool-name-only rows from the golden `tool.name` lines (`lib/view/declare:kit` is
+  not visible outside its package). `service_email` was left NULL: AS1 corrects it in T605e.
+
+## Notes from T557
+
+- T557 (a2a726b): `declare.rows`. State is the constant `declare.table` and `declare.progress`, one 56-byte record for
+  each of 385 places (160 tools, 24 families, 192 actions, 1 server, 8 endpoints). A row is accepted only while the
+  current table's hash equals the accepted one, so an accepted row is written and hashed at every tick (well under a
+  millisecond); a row is resent on the 61st tick after its send; a refusing or unknown verdict stops resending until
+  the next start; `accepted` survives a start, the rest is cleared. The fuzz drives the module through its descriptor
+  with a small host of its own (`tests/declare_lite.c`), without the kit's state checks, which made it take 2,862 s;
+  now 31 s, and seven guard mutations each crash it and fail a directed test. The round trip with the real
+  `endpoints.table` is first exercised in the served application (T564, T565).
+
+## Notes from T601a and T601b (Venue's calendar and people catalogs)
+
+- T601b (4ca7ad6): `venue.people`, scope 2, 19 entries (kinds 8192 to 8210): 11 own, then `clock.tick`, `call.asked`,
+  `call.reply`, `declare.row` and `caller.ask`, `known`, `gone`, `refused`. `people_table` holds the four tool rows,
+  byte for byte the golden file, with rows exported per AT1. `person` is 1 to 4294967295 in requests and facts,
+  unbounded in `rejected` and `answered`; `answered.text_bytes` up to 4,096 (whether that covers T603b's longest
+  argument error text is unchecked); `people.imported_call` is internal and recorded only.
+- T601a (8e36975): `venue.calendar`, 24 entries: 10 mirror inputs from Outside and 9 facts (external), the internal
+  `calendar.answered`, then `clock.tick`, `call.asked`, `call.reply`, `declare.row`. No typed requests (all three
+  tools read). Mirror inputs carry no ranges but text lengths, so an old `cal.rejected` answer is not turned into a
+  refused step; a nonzero reserved byte is now refused by the layout check where the old reactor answered
+  `BAD_TEXT` (internal input, no client sees it). One struct serves several entries of one layout (`evlock` takes no
+  type aliases). The entry shapes are first used by T602a, T611a–c and Outside's foreign catalog.
