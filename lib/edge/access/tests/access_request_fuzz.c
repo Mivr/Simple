@@ -6,7 +6,10 @@
 
 #include "lib/edge/access/tests/edgekit.h"
 
-enum { HEAD_BYTES = 2, LOG_BIT = 1, UNSYNCED_BIT = 2, DONE_BIT = 4, FULL_BIT = 8 };
+enum { HEAD_BYTES = 2, LOG_BIT = 1, UNSYNCED_BIT = 2, DONE_BIT = 4, FULL_BIT = 8, LINES_SHIFT = 4, LINES_MASK = 7 };
+
+static const char *const empty_lines[3] = {"MCP-Protocol-Version:\r\n", "Mcp-Method:\r\n", "Mcp-Name:\r\n"};
+static const uint8_t line_bits[3] = {HTTP_HEADER_VERSION, HTTP_HEADER_METHOD, HTTP_HEADER_NAME};
 
 static const edgekit_token passing[] = {EDGEKIT_PERSON, EDGEKIT_READER, EDGEKIT_BOTH, EDGEKIT_RESERVED};
 
@@ -28,6 +31,24 @@ static size_t put(size_t used, const void *bytes, size_t len) {
     return used + take;
 }
 
+static size_t put_empty_lines(size_t used, uint8_t lines) {
+    size_t total = used;
+    for (int index = 0; index < 3; index++) {
+        if ((lines & line_bits[index]) != 0) {
+            total = put(total, empty_lines[index], strlen(empty_lines[index]));
+        }
+    }
+    return total;
+}
+
+static uint8_t lines_of(const uint8_t *data) {
+    core_str_t token = edgekit_token_text((edgekit_token)(data[1] % (EDGEKIT_TOKENS + 3)));
+    if (data[1] % (EDGEKIT_TOKENS + 3) >= EDGEKIT_TOKENS || token.ptr == NULL) {
+        return 0;
+    }
+    return (uint8_t)(data[0] >> LINES_SHIFT & LINES_MASK);
+}
+
 static size_t compose(const uint8_t *data, size_t size) {
     core_str_t token = edgekit_token_text((edgekit_token)(data[1] % (EDGEKIT_TOKENS + 3)));
     size_t used = 0;
@@ -36,8 +57,32 @@ static size_t compose(const uint8_t *data, size_t size) {
         used = put(used, "POST /mcp HTTP/1.1\r\nHost: h\r\nCf-Access-Jwt-Assertion: ", 55);
         used = put(used, token.ptr, token.len);
         used = put(used, "\r\n", 2);
+        used = put_empty_lines(used, lines_of(data));
     }
     return put(used, data + HEAD_BYTES, size - HEAD_BYTES);
+}
+
+static bool part_has_its_bit(uint16_t bytes, uint8_t bit) {
+    return bytes == 0 || (g_outcome.received.headers & bit) != 0;
+}
+
+static bool written_lines_empty(const http_received *fixed, uint8_t lines) {
+    return ((lines & HTTP_HEADER_VERSION) == 0 || fixed->version_bytes == 0) &&
+           ((lines & HTTP_HEADER_METHOD) == 0 || fixed->method_bytes == 0) &&
+           ((lines & HTTP_HEADER_NAME) == 0 || fixed->name_bytes == 0);
+}
+
+static bool headers_true(const uint8_t *data) {
+    const http_received *fixed = &g_outcome.received;
+    uint8_t lines = lines_of(data);
+    if (g_outcome.returned != EDGE_RECEIVED) {
+        return true;
+    }
+    if (!part_has_its_bit(fixed->version_bytes, HTTP_HEADER_VERSION) ||
+        !part_has_its_bit(fixed->method_bytes, HTTP_HEADER_METHOD) || !part_has_its_bit(fixed->name_bytes, HTTP_HEADER_NAME)) {
+        return false;
+    }
+    return (fixed->headers & lines) == lines && written_lines_empty(fixed, lines);
 }
 
 static bool holds_passing_token(size_t len) {
@@ -81,6 +126,7 @@ static void check_outcome(const uint8_t *data, size_t size, size_t len) {
     require(g_outcome.email.len == 0 || g_outcome.claim.len == 0);
     require(pass_earned(len));
     require(secrets_kept(data, size));
+    require(headers_true(data));
 }
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {

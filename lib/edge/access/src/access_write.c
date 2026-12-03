@@ -45,6 +45,15 @@ static size_t received_bytes(const edge_parts *parts) {
            parts->version.len + parts->method.len + parts->name.len + parts->body.len;
 }
 
+static uint8_t header_bit(core_str_t value, uint8_t bit) {
+    return value.ptr != NULL ? bit : 0u;
+}
+
+static uint8_t headers_present(const edge_request *request) {
+    return (uint8_t)(header_bit(request->version, HTTP_HEADER_VERSION) | header_bit(request->method, HTTP_HEADER_METHOD) |
+                     header_bit(request->name, HTTP_HEADER_NAME));
+}
+
 static http_received received_fixed(const edge_job *job, const edge_parts *parts) {
     http_received fixed;
     memset(&fixed, 0, sizeof fixed);
@@ -58,6 +67,7 @@ static http_received received_fixed(const edge_job *job, const edge_parts *parts
     fixed.method_bytes = (uint16_t)parts->method.len;
     fixed.name_bytes = (uint16_t)parts->name.len;
     fixed.verb = job->request.verb;
+    fixed.headers = headers_present(&job->request);
     fixed.body_bytes = (uint32_t)parts->body.len;
     return fixed;
 }

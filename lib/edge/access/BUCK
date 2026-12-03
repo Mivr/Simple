@@ -64,6 +64,8 @@ c_test(name = "access_store_test", srcs = ["tests/access_store_test.c"], deps = 
 
 c_test(name = "access_layout_test", srcs = ["tests/access_layout_test.c"], deps = [":access", ":kit"])
 
+c_test(name = "access_headers_test", srcs = ["tests/access_headers_test.c"], deps = [":access", ":kit"])
+
 c_fuzz(name = "access_request_fuzz", srcs = ["tests/access_request_fuzz.c"], deps = [":access", ":kit"])
 
 c_fuzz(name = "access_store_fuzz", srcs = ["tests/access_store_fuzz.c"], deps = [":access", ":kit"])

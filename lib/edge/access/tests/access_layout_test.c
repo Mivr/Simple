@@ -29,7 +29,7 @@ static void t_a_received_event_has_its_fields_and_parts_in_order(ctest_t *test) 
     CHECK_EQ_U64(test, field_at(event, 16, 8), EDGEKIT_EXP);
     CHECK_EQ_U64(test, field_at(event, 24, 8), EDGEKIT_NBF);
     CHECK_EQ_U64(test, field_at(event, 32, 8), (uint64_t)KID_BYTES << 16 | 4u | (uint64_t)EMAIL_BYTES << 32);
-    CHECK_EQ_U64(test, field_at(event, 40, 8), 10u | 11u << 16 | (uint64_t)12u << 32 | (uint64_t)1u << 48);
+    CHECK_EQ_U64(test, field_at(event, 40, 8), 10u | 11u << 16 | (uint64_t)12u << 32 | (uint64_t)1u << 48 | (uint64_t)7u << 56);
     CHECK_EQ_U64(test, field_at(event, 48, 8), 40u);
     CHECK_EQ_MEM(test, event + tail, 4, "/mcp", 4);
     CHECK_EQ_MEM(test, event + tail + 4, KID_BYTES, edgekit_kid, KID_BYTES);
