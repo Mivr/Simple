@@ -1,0 +1,57 @@
+#ifndef SYSTEMS_FRONT_NOTIFY_NOTIFY_VIEW_NOTIFY_VIEW_H
+#define SYSTEMS_FRONT_NOTIFY_NOTIFY_VIEW_NOTIFY_VIEW_H
+
+#include <stdint.h>
+
+#include "lib/rt/evdecl/evdecl.h"
+#include "systems/front/notify/catalog/notify_catalog.h"
+
+enum {
+    NOTIFY_VIEW_SHAPE_HEAD = 1,
+    NOTIFY_VIEW_SHAPE_LINE = 2,
+    NOTIFY_VIEW_SHAPE_TEXT = 3
+};
+
+enum {
+    NOTIFY_VIEW_KEY_NOTIFICATION = 1,
+    NOTIFY_VIEW_KEY_KIND = 2,
+    NOTIFY_VIEW_KEY_SUBJECT = 3,
+    NOTIFY_VIEW_KEY_DATE = 4,
+    NOTIFY_VIEW_KEY_TIME = 5,
+    NOTIFY_VIEW_KEY_AMOUNT = 6,
+    NOTIFY_VIEW_KEY_TITLE = 7,
+    NOTIFY_VIEW_KEY_NAME = 8,
+    NOTIFY_VIEW_KEY_PERSON = 9,
+    NOTIFY_VIEW_KEY_COUNT = 10,
+    NOTIFY_VIEW_KEY_NOTE = 11,
+    NOTIFY_VIEW_KEY_OFFSET = 12,
+    NOTIFY_VIEW_KEY_NUMBER = 13,
+    NOTIFY_VIEW_KEY_TEXT = 14,
+    NOTIFY_VIEW_KEY_ROOM = 15
+};
+
+enum {
+    NOTIFY_VIEW_TOOL_LIST_NOTIFICATIONS = 0,
+    NOTIFY_VIEW_TOOL_MARK_NOTIFICATION_DONE = 1,
+    NOTIFY_VIEW_TOOL_COUNT = 2
+};
+
+enum {
+    NOTIFY_VIEW_TEXT_BUDGET = 24000,
+    NOTIFY_VIEW_NOT_SHOWN_RESERVE = 128,
+    NOTIFY_VIEW_PAGE_LINES = 32,
+    NOTIFY_VIEW_NEARLY_FULL_PERCENT = 10,
+    NOTIFY_VIEW_NO_UPPER_DAY = INT32_MAX,
+    NOTIFY_VIEW_FIRST_DATE_DAY = 10957,
+    NOTIFY_VIEW_LAST_DATE_DAY = 47481,
+    NOTIFY_VIEW_LAST_SHOWN_DAY = 84005,
+    NOTIFY_VIEW_TIME_BYTES = 16
+};
+
+_Static_assert(NOTIFY_CAP == 2048, "the offset error and the full warning of the old tool say 2048");
+_Static_assert(NOTIFY_VIEW_NOT_SHOWN_RESERVE < NOTIFY_VIEW_TEXT_BUDGET, "the reserve leaves room for lines");
+_Static_assert(NOTIFY_VIEW_PAGE_LINES <= NOTIFY_CAP, "a page never holds more lines than notifications exist");
+
+extern const ev_module notify_view_module;
+
+#endif
