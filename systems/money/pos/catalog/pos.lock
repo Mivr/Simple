@@ -1,0 +1,136 @@
+lock 1 money.pos 2
+0 pos.put_item 9c5c8b801ab5cafb5e53a473de46c6cee5c4b4bcb959599e03a36710eda0c5c6
+1 pos.put_item_name bf9191db5604259db673af0b2dec3024f30a6b75988ae82fc2181afb7de32561
+2 pos.put_group dc8c81bae55f790b457012e410f030385915808e1a3a1bea0945839e037d711c
+3 pos.pull_complete 47992a1b87a77c9a4ea91423de531714e1ec3fb3c04a450cc67bdd167b503234
+4 pos.put_category 4c912382245ffc9a90de273b841b79dd9daf2954e70ca87b70e2a447002d0f33
+5 pos.put_category_name e7321283f5b312317fe73710ceedb518c52c7b45dd4727bb0c3f9d67feab7d44
+6 pos.categories_complete ae0a53198e83d3712771a34b7b8e6b4a3538fe0def3c39f7801f753b3bdf2936
+7 pos.change_done 0c1b2518fb9befd8f79c63979fc6f8361c168fd352b70f0299578353569dffec
+8 pos.change_refused b88f58ffdac40eda6db25361e73150f2e380eb55d3c1d183138f63cc0b3e4de9
+9 pos.category_done d948acfcf123620d3f774e425ee494594198c8f57b44de5cdc4183b06ed6aef1
+10 pos.category_refused e00fdaaa9392919028f9bfb393a0896e991f61c70e45be6eb609276a69bdd7c0
+11 pos.request_add a9b807e436fe5eb78e8e7b4a9b405e6dde3c15358270b0ce05aedb9add7cab24
+range field call.ticket.tool 0 159
+range field call.ticket.caller 1 3
+range field call.address.system 1 16
+range field call.address.slot 1 5
+range field call.args_bytes 0 65472
+12 pos.request_change be6320c7e63d8327ab0620476ce79525775fc8fa861c7027d1ac22f6295b8e4c
+range field call.ticket.tool 0 159
+range field call.ticket.caller 1 3
+range field call.address.system 1 16
+range field call.address.slot 1 5
+range field call.args_bytes 0 65472
+13 pos.request_category_add 05b68ea9a102720de01dbd87cf57e5855c305fcbd4b993fe2e174b2319f2a33c
+range field call.ticket.tool 0 159
+range field call.ticket.caller 1 3
+range field call.address.system 1 16
+range field call.address.slot 1 5
+range field call.args_bytes 0 65472
+14 pos.request_category_change 99a8caec475b7834d7ae883b0f63be1d159150265eae6942375dd07cf8a4ac02
+range field call.ticket.tool 0 159
+range field call.ticket.caller 1 3
+range field call.address.system 1 16
+range field call.address.slot 1 5
+range field call.args_bytes 0 65472
+15 pos.request_category_discard bb7cc472e391f0bba2c6ce4959e471dab8e6c174c9842ca8935cd06ed1094a7e
+range field call.ticket.tool 0 159
+range field call.ticket.caller 1 3
+range field call.address.system 1 16
+range field call.address.slot 1 5
+range field call.args_bytes 0 65472
+16 pos.item_set 31df6a511bbf99388e2bc1d613c6b478f85fd544882c4a69c05c14458489fd14
+range field key 1 4294967295
+range field pos_id 1 4294967295
+range field n_groups 0 4
+range field status 0 1
+range field forbid 0 1
+range field flags 0 134
+17 pos.item_named 2d083bfc82baaa5886075ce91402c0f8a32eb971760462d3eb96c25814b08439
+range field key 1 4294967295
+range field flags 0 129
+18 pos.item_gone 9b7ef21c91061b0a4fd29a51fc85b0f0376d67fae66f21297f2584cfba9e0809
+range field key 1 4294967295
+19 pos.item_dropped e1a55dc7568b655ef4b2170e78743bf0f936783286e34414dffee3d3e34a20b6
+range field key 1 4294967295
+20 pos.group_set 0563553b04380df0efcc555c3212e340a157572efdad1edca8511fa8e3499e6e
+range field group 1 4294967295
+range field flags 0 1
+21 pos.group_dropped 757f9f76d07b8b5b7ab87e14a141b99def4d52209a1fca151642c50c9d7284aa
+range field group 1 4294967295
+22 pos.change_set dc07314c37d248f8e7b2c50eec6cd5bfa0b10ac836dabfa84d26d407edfa4d44
+range field change 1 4294967295
+range field key 1 4294967295
+range field kind 1 2
+range field mask 0 15
+range field forbid 0 1
+23 pos.change_named 8f300d4c3fb6c6ccfdc5ab79f968e13c8580d82c7ef8ad3cb808876aec34165f
+range field change 1 4294967295
+24 pos.change_applied a0411b57efb81af40ca5f932b0f0af6739d4063317262147a6d77d70c08d96de
+range field change 1 4294967295
+range field key 1 4294967295
+range field outcome 1 2
+25 pos.change_failed 19c35f23f9eceee60fde38523071ebf5b5d034dace92d98ba7aae9d6b582a9f0
+range field change 1 4294967295
+26 pos.rejected 91d7c8dffeed85542753a67c20fd42691a6b6f2f750dcc7e0a91341382ae7232
+range field command 1792 1807
+range field reason 1 23
+27 pos.category_set 2ff94d0d3ff8a986b2b0e4be5c433bf6facd131a4fca793ea3e2358cb6c099ca
+range field group 1 4294967295
+range field flags 0 12
+28 pos.category_gone 7667ea427e2769a6d3cd5dffa941db0f997596a5864d60e5e309ca86938f1f9c
+range field group 1 4294967295
+29 pos.category_change_set ebd3f2161b3743b2ee624aaaeacfeb1d8abd37a43b678b96d098008ebc3ff85c
+range field change 1 4294967295
+range field group 1 4294967295
+range field order 0 9999
+range field kind 1 2
+range field mask 0 3
+30 pos.category_applied 74c37cce20665374bca2c15a897f1acc9d910e7bfbe4faadb61a29b33d7ecf6b
+range field change 1 4294967295
+range field group 1 4294967295
+range field outcome 1 2
+31 pos.category_failed a2e948129724fffa61d73abdb855dc6180f9355a23dcfa0107e7d2633359f00c
+range field change 1 4294967295
+32 pos.category_dropped d0956e19af686e514d40128f0be2b4b325d53bc88631e7700f777738df405f01
+range field group 1 4294967295
+33 pos.answered_products 806bed3323cac556d57ebfede3ba3929111300c2f5ad2c82277feb3c4ab8386d
+range field call.ticket.tool 0 159
+range field call.ticket.caller 1 3
+range field call.address.system 1 16
+range field call.address.slot 1 5
+range field call.args_bytes 0 65472
+range field offset 0 512
+range field text_bytes 0 4096
+range field outcome 1 7
+range field reason 0 23
+range field include_retired 0 1
+34 pos.answered_categories f277743655d886d74aba9a151fceec83e9b45ed966e99e80113f549a2f4e31cd
+range field call.ticket.tool 0 159
+range field call.ticket.caller 1 3
+range field call.address.system 1 16
+range field call.address.slot 1 5
+range field call.args_bytes 0 65472
+range field text_bytes 0 4096
+range field outcome 1 8
+range field reason 0 23
+35 pos.imported_call d0f35ec6778feb0ee74f74b31b917d7de46b1c8fb2b4a2a098df4a7a2e1b4294
+36 clock.tick c1274a25de317e69062c653930d39cd4409f4af7c4c38dc01dee60eec076097f
+37 call.asked 9850136c1a5c4ea36bef23c3c071fef7293e6e1adedd85c57cb163f0c0b31018
+range field ticket.tool 0 159
+range field ticket.caller 1 3
+range field address.system 1 16
+range field address.slot 1 5
+range field args_bytes 0 65472
+38 call.reply 0347b3077ce31be7c80bf2b4209acb4d74ecf5f0d90389bfbc716cf622de170f
+range field is_error 0 1
+range field overflow 0 1
+range field bytes 0 65488
+39 declare.row 69c55a27836dbf97f4493c3b8f5c5803dd426261e398ac399169279a738b832b
+range field address.system 1 16
+range field address.slot 1 5
+range field row_kind 1 5
+range field row 0 191
+range field wire_bytes 0 32768
+head 40 bbfdc42e597ed58a1998b07ae3a362ac8b63ca8cef5582c1b97b3642e02b2c9b

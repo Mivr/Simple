@@ -1,0 +1,100 @@
+load("@gate//rules:c.bzl", "c_embed", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "catalog",
+    srcs = [
+        "pos_answered_entries.c",
+        "pos_catalog.c",
+        "pos_category_entries.c",
+        "pos_change_entries.c",
+        "pos_input_entries.c",
+        "pos_item_entries.c",
+        "pos_request_entries.c",
+        "pos_table.c",
+    ],
+    headers = ["pos_calls.h", "pos_catalog.h", "pos_facts.h", "pos_limits.h"],
+    deps = [
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/declare/catalog:catalog",
+    ],
+    exported_deps = [
+        "//lib/mod/call/catalog:catalog",
+        "//lib/rt/evdecl:evdecl",
+        "//lib/view/declare:declare",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_embed(name = "pos_lock", src = "pos.lock", symbol = "pos_lock", max_bytes = 65536)
+
+c_library(
+    name = "kit",
+    srcs = ["tests/pos_kit.c"],
+    headers = ["tests/pos_kit.h"],
+    exported_deps = [":catalog", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "pos_lock_test",
+    srcs = ["tests/pos_lock_test.c"],
+    deps = [":catalog", ":pos_lock", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "pos_catalog_test",
+    srcs = ["tests/pos_catalog_test.c"],
+    deps = [
+        ":catalog",
+        ":pos_lock",
+        "//lib/mod/call/catalog:catalog",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/declare/catalog:catalog",
+        "//lib/rt/evcat:evcat",
+    ],
+)
+
+c_test(
+    name = "pos_shapes_test",
+    srcs = ["tests/pos_shapes_test.c"],
+    deps = [":catalog", ":kit", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "pos_values_test",
+    srcs = ["tests/pos_values_test.c"],
+    deps = [":catalog", ":kit", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "pos_inputs_test",
+    srcs = ["tests/pos_inputs_test.c"],
+    deps = [":catalog", ":kit", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "pos_facts_test",
+    srcs = ["tests/pos_facts_test.c"],
+    deps = [":catalog", ":kit", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "pos_calls_test",
+    srcs = ["tests/pos_calls_test.c"],
+    deps = [":catalog", ":kit", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "pos_table_test",
+    srcs = ["tests/pos_table_test.c"],
+    deps = [
+        ":catalog",
+        "//lib/view/declare:declare",
+        "//tools/parity/golden:rows_pos",
+    ],
+)
+
+c_fuzz(
+    name = "pos_values_fuzz",
+    srcs = ["tests/pos_values_fuzz.c"],
+    deps = [":catalog", ":kit", "//lib/rt/evcat:evcat"],
+)
