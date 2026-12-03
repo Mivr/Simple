@@ -304,3 +304,17 @@ not implemented (a fold cannot see the handler's decision, AD1): say where such 
 envelope with a ticket out of range, a caller outside 1 to 3 or non-zero reserved bytes is dropped, since
 forwarding it would get the step refused, and Front then answers at its deadline: say whether that is wanted or
 Front should be told at once.
+
+## Notes from T549 (the socket driver), for the host designer
+
+Merged as built; `socket.h` identical to 4.2; compared with today's server over 31 cases at every split point
+(not committed): the only differences are the stated ones (413 for 400, 431 for 200). Two defects to decide:
+a client that half-closes while it waits for its answer, or a socket with unread bytes while an input is held,
+makes the listener's wait return at once, so the loop turns without sleeping for up to 110 seconds (correct
+answers, a busy processor): the fix needs a wait in `lib/io/posix_listen` that ignores a readable socket the
+driver will not read now (follow-up task, with its test on the simulated listener). And a part sent after `last`
+brings a second `http.closed` (UNKNOWN) for the same request, as 4.2's rule reads; decide whether a request gets
+at most one `http.closed` (then a late part is dropped and counted) and correct the rule. Choices written into
+the code: UNKNOWN only for a `last` part; close notices held while an input is held; a request that fails before
+a whole frame is closed silently, as today. The build farm did not start its fuzz run in 15 minutes; the run was
+done locally (200,000 inputs, 431 s, clean).
