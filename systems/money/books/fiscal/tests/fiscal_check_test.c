@@ -44,7 +44,10 @@ static void t_both_z_sums_held_make_a_journal_device_ok(ctest_t *test) {
     CHECK_EQ_U64(test, device_check.mirror, BOOKS_MIRROR_NONE);
     CHECK_EQ_U64(test, device_check.held, FISCAL_HELD_PAYMENTS_ZSUM | FISCAL_HELD_VAT_ZSUM);
     CHECK_EQ_U64(test, device_check.files, 0);
-    CHECK(test, device_check.vat_ok && device_check.printed_agrees && !device_check.z_gap && device_check.ok);
+    CHECK_EQ_U64(test, device_check.vat_ok, 1);
+    CHECK_EQ_U64(test, device_check.printed_agrees, 1);
+    CHECK_EQ_U64(test, device_check.z_gap, 0);
+    CHECK_EQ_U64(test, device_check.in_order, 1);
     CHECK_EQ_U64(test, device_check.first_z, 191);
     CHECK_EQ_U64(test, device_check.previous_last_z, 0);
 }
@@ -56,7 +59,8 @@ static void t_one_missing_sum_leaves_the_device_open(ctest_t *test) {
     CHECK(test, bench_put_report(&payments));
     CHECK(test, check(DOOR, "2026-11"));
     CHECK_EQ_U64(test, device_check.held, FISCAL_HELD_PAYMENTS_ZSUM);
-    CHECK(test, !device_check.vat_ok && !device_check.ok);
+    CHECK_EQ_U64(test, device_check.vat_ok, 0);
+    CHECK_EQ_U64(test, device_check.in_order, 0);
 }
 
 static void t_a_month_without_z_reports_is_ok_and_has_no_gap(ctest_t *test) {
@@ -64,7 +68,8 @@ static void t_a_month_without_z_reports_is_ok_and_has_no_gap(ctest_t *test) {
     CHECK(test, put_sums("2026-10", 160, 190, 31));
     CHECK(test, put_sums("2026-11", 0, 0, 0));
     CHECK(test, check(DOOR, "2026-11"));
-    CHECK(test, device_check.ok && !device_check.z_gap);
+    CHECK_EQ_U64(test, device_check.in_order, 1);
+    CHECK_EQ_U64(test, device_check.z_gap, 0);
     CHECK_EQ_U64(test, device_check.first_z, 0);
     CHECK_EQ_U64(test, device_check.previous_last_z, 190);
 }
@@ -74,11 +79,13 @@ static void t_z_numbers_that_skip_one_are_a_gap(ctest_t *test) {
     CHECK(test, put_sums("2026-10", 160, 190, 31));
     CHECK(test, put_sums("2026-11", 192, 221, 30));
     CHECK(test, check(DOOR, "2026-11"));
-    CHECK(test, device_check.z_gap && !device_check.ok);
+    CHECK_EQ_U64(test, device_check.z_gap, 1);
+    CHECK_EQ_U64(test, device_check.in_order, 0);
     CHECK_EQ_U64(test, device_check.previous_last_z, 190);
     CHECK_EQ_U64(test, device_check.first_z, 192);
     CHECK(test, check(DOOR, "2026-10"));
-    CHECK(test, !device_check.z_gap && device_check.ok);
+    CHECK_EQ_U64(test, device_check.z_gap, 0);
+    CHECK_EQ_U64(test, device_check.in_order, 1);
 }
 
 static void t_a_gap_is_judged_against_the_latest_month_with_z_reports(ctest_t *test) {
@@ -88,11 +95,13 @@ static void t_a_gap_is_judged_against_the_latest_month_with_z_reports(ctest_t *t
     CHECK(test, put_sums("2026-10", 0, 0, 0));
     CHECK(test, put_sums("2026-11", 161, 190, 30));
     CHECK(test, check(DOOR, "2026-11"));
-    CHECK(test, !device_check.z_gap && device_check.ok);
+    CHECK_EQ_U64(test, device_check.z_gap, 0);
+    CHECK_EQ_U64(test, device_check.in_order, 1);
     CHECK_EQ_U64(test, device_check.previous_last_z, 160);
     CHECK(test, put_sums("2026-11", 165, 190, 26));
     CHECK(test, check(DOOR, "2026-11"));
-    CHECK(test, device_check.z_gap && !device_check.ok);
+    CHECK_EQ_U64(test, device_check.z_gap, 1);
+    CHECK_EQ_U64(test, device_check.in_order, 0);
 }
 
 static void t_a_printed_report_within_a_euro_of_its_sum_agrees(ctest_t *test) {
@@ -106,7 +115,8 @@ static void t_a_printed_report_within_a_euro_of_its_sum_agrees(ctest_t *test) {
     CHECK_EQ_U64(test, device_check.held, FISCAL_HELD_PAYMENTS_ZSUM | FISCAL_HELD_VAT_ZSUM | FISCAL_HELD_VAT_PRINTED);
     CHECK_EQ_I64(test, device_check.vat_difference[FISCAL_GROUP_B], 100);
     CHECK_EQ_I64(test, device_check.vat_difference[FISCAL_VAT_TOTAL], 16);
-    CHECK(test, device_check.printed_agrees && device_check.ok);
+    CHECK_EQ_U64(test, device_check.printed_agrees, 1);
+    CHECK_EQ_U64(test, device_check.in_order, 1);
 }
 
 static void t_a_printed_report_that_differs_leaves_the_device_open(ctest_t *test) {
@@ -118,7 +128,8 @@ static void t_a_printed_report_that_differs_leaves_the_device_open(ctest_t *test
     CHECK_EQ_I64(test, device_check.payments_difference[FISCAL_PAY_CARD], -101);
     CHECK_EQ_I64(test, device_check.payments_difference[FISCAL_PAY_TOTAL], -101);
     CHECK_EQ_U64(test, device_check.files, FISCAL_HELD_PAYMENTS_PRINTED);
-    CHECK(test, !device_check.printed_agrees && !device_check.ok);
+    CHECK_EQ_U64(test, device_check.printed_agrees, 0);
+    CHECK_EQ_U64(test, device_check.in_order, 0);
 }
 
 static void t_groups_that_do_not_add_up_leave_the_device_open(ctest_t *test) {
@@ -129,7 +140,8 @@ static void t_groups_that_do_not_add_up_leave_the_device_open(ctest_t *test) {
     vat.amounts[FISCAL_VAT_TOTAL] += 500;
     CHECK(test, bench_put_report(&vat));
     CHECK(test, check(DOOR, "2026-11"));
-    CHECK(test, !device_check.vat_ok && !device_check.ok);
+    CHECK_EQ_U64(test, device_check.vat_ok, 0);
+    CHECK_EQ_U64(test, device_check.in_order, 0);
 }
 
 static bool put_printed(uint8_t kind, uint32_t file) {
@@ -145,16 +157,18 @@ static void t_a_mirrored_device_needs_both_printed_reports_with_files(ctest_t *t
     CHECK(test, reset());
     CHECK(test, put_printed(BOOKS_REPORT_PAYMENTS, 1402));
     CHECK(test, check(BAR, "2026-11"));
-    CHECK(test, !device_check.ok && !device_check.vat_ok);
+    CHECK_EQ_U64(test, device_check.in_order, 0);
+    CHECK_EQ_U64(test, device_check.vat_ok, 0);
     CHECK(test, put_printed(BOOKS_REPORT_VAT, 0));
     CHECK(test, check(BAR, "2026-11"));
     CHECK_EQ_U64(test, device_check.held, both);
     CHECK_EQ_U64(test, device_check.files, FISCAL_HELD_PAYMENTS_PRINTED);
-    CHECK(test, device_check.vat_ok && !device_check.ok);
+    CHECK_EQ_U64(test, device_check.vat_ok, 1);
+    CHECK_EQ_U64(test, device_check.in_order, 0);
     CHECK(test, put_printed(BOOKS_REPORT_VAT, 1403));
     CHECK(test, check(BAR, "2026-11"));
     CHECK_EQ_U64(test, device_check.files, both);
-    CHECK(test, device_check.ok);
+    CHECK_EQ_U64(test, device_check.in_order, 1);
     CHECK_EQ_U64(test, device_check.mirror, BOOKS_MIRROR_POS);
 }
 
@@ -168,7 +182,7 @@ static void t_a_month_printed_in_leva_is_checked_on_its_own_figures(ctest_t *tes
     vat.currency = BENCH_LEVA;
     CHECK(test, bench_put_report(&payments) && bench_put_report(&vat));
     CHECK(test, check(DOOR, "2025-11"));
-    CHECK(test, device_check.ok);
+    CHECK_EQ_U64(test, device_check.in_order, 1);
 }
 
 static void t_bad_input_gives_false_and_a_zero_answer(ctest_t *test) {

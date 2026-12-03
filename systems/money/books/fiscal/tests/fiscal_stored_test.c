@@ -14,10 +14,10 @@ static int32_t november(void) {
     return bench_month("2026-11");
 }
 
-static books_fiscal_device_set device_of(uint8_t id, const char *serial, uint8_t mirror) {
+static books_fiscal_device_set device_of(uint8_t number, const char *serial, uint8_t mirror) {
     bench_spec spec = {"bar-x", serial, BOOKS_REGISTER_BAR, mirror, bench_month("2026-01")};
     books_fiscal_device_set device = bench_device(&spec);
-    device.device = id;
+    device.device = number;
     return device;
 }
 
@@ -79,12 +79,13 @@ static void t_compare_on_a_stored_amount_past_the_limit_saturates(ctest_t *test)
     CHECK_EQ_I64(test, compared.payments[FISCAL_PAY_TOTAL], INT64_MAX);
     CHECK_EQ_I64(test, compared.payments_difference[FISCAL_PAY_CASH], INT64_MAX);
     CHECK_EQ_I64(test, compared.vat_difference[FISCAL_GROUP_B], INT64_MAX);
-    CHECK(test, !compared.ok && !compared.vat_ok);
+    CHECK_EQ_U64(test, compared.in_order, 0);
+    CHECK_EQ_U64(test, compared.vat_ok, 0);
     CHECK(test, open_stored(INT64_MIN, INT64_MAX, INT64_MAX) && compare_bar());
     CHECK_EQ_I64(test, compared.payments[FISCAL_PAY_TOTAL], INT64_MIN);
     CHECK_EQ_I64(test, compared.payments_difference[FISCAL_PAY_CASH], INT64_MIN);
     CHECK_EQ_I64(test, compared.vat_difference[FISCAL_GROUP_B], INT64_MIN);
-    CHECK(test, !compared.ok);
+    CHECK_EQ_U64(test, compared.in_order, 0);
 }
 
 static void t_month_on_a_stored_amount_past_the_limit_saturates(ctest_t *test) {
@@ -100,11 +101,13 @@ static void t_check_on_a_stored_amount_past_the_limit_saturates(ctest_t *test) {
     CHECK(test, open_stored(INT64_MAX, INT64_MIN, 0));
     CHECK(test, fiscal_device_check_of(bench_book(), JOURNAL, november(), &device_check));
     CHECK_EQ_I64(test, device_check.payments_difference[FISCAL_PAY_CARD], INT64_MAX);
-    CHECK(test, !device_check.printed_agrees && !device_check.ok);
+    CHECK_EQ_U64(test, device_check.printed_agrees, 0);
+    CHECK_EQ_U64(test, device_check.in_order, 0);
     CHECK(test, open_stored(INT64_MIN, INT64_MAX, 0));
     CHECK(test, fiscal_device_check_of(bench_book(), JOURNAL, november(), &device_check));
     CHECK_EQ_I64(test, device_check.payments_difference[FISCAL_PAY_CARD], INT64_MIN);
-    CHECK(test, !device_check.printed_agrees && !device_check.ok);
+    CHECK_EQ_U64(test, device_check.printed_agrees, 0);
+    CHECK_EQ_U64(test, device_check.in_order, 0);
 }
 
 static void t_expected_on_a_stored_sales_sum_past_the_limit_saturates(ctest_t *test) {

@@ -80,12 +80,15 @@ static bool serial_overlaps(const fiscal_book *book, const books_fiscal_device_s
     return false;
 }
 
+static uint8_t request_problem(const books_monthend_set_device *event, const books_fiscal_device_set *record) {
+    if (!fiscal_all_zero(event->reserved, sizeof event->reserved)) return BOOKS_FISCAL_REJECT_BAD_FIELD;
+    if (event->given > BOOKS_DEVICE_GIVEN_ALL) return BOOKS_FISCAL_REJECT_BAD_FIELD;
+    return fiscal_device_problem(record);
+}
+
 static uint8_t device_problem(const fiscal_book *book, const books_fiscal_device_set *held,
                               const books_monthend_set_device *event, const books_fiscal_device_set *record) {
-    uint8_t problem = fiscal_device_problem(record);
-    bool request_ok = fiscal_all_zero(event->reserved, sizeof event->reserved) &&
-                      event->given <= BOOKS_DEVICE_GIVEN_ALL;
-    if (!request_ok) return BOOKS_FISCAL_REJECT_BAD_FIELD;
+    uint8_t problem = request_problem(event, record);
     if (problem != FISCAL_VALID) return problem;
     if (event->device != 0 && held == NULL) return BOOKS_FISCAL_REJECT_UNKNOWN;
     if (held != NULL && !fixed_equal(held, record)) return BOOKS_FISCAL_REJECT_FIXED;

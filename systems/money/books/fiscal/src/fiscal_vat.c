@@ -35,19 +35,19 @@ bool fiscal_vat_ok(const books_fiscal_report_set *report) {
 }
 
 bool fiscal_expected_of(const money_sales_shared_sales *sales, uint8_t register_kind, int32_t month_day,
-                        fiscal_expected *out) {
+                        fiscal_expected *result) {
     money_sales_shared_month month;
-    if (out != NULL) memset(out, 0, sizeof *out);
-    if (sales == NULL || out == NULL || !fiscal_month_ok(month_day)) return false;
+    if (result != NULL) memset(result, 0, sizeof *result);
+    if (sales == NULL || result == NULL || !fiscal_month_ok(month_day)) return false;
     if (!money_sales_shared_month_register(sales, register_kind, month_day, &month)) return false;
-    out->cash_cents = month.cash_cents;
-    out->card_cents = month.card_cents;
-    out->other_cents = month.other_cents;
-    out->total_cents = fiscal_sum(fiscal_sum(month.cash_cents, month.card_cents), month.other_cents);
-    out->tip_cents = month.tip_cents;
-    out->refund_cents = month.refund_cents;
-    out->turnover_cents[FISCAL_GROUP_A] = month.tip_cents;
-    out->turnover_cents[FISCAL_GROUP_B] = fiscal_difference(out->total_cents, month.tip_cents);
-    out->nights = month.nights;
+    result->cash_cents = month.cash_cents;
+    result->card_cents = month.card_cents;
+    result->other_cents = month.other_cents;
+    result->total_cents = fiscal_sum(fiscal_sum(month.cash_cents, month.card_cents), month.other_cents);
+    result->tip_cents = month.tip_cents;
+    result->refund_cents = month.refund_cents;
+    result->turnover_cents[FISCAL_GROUP_A] = month.tip_cents;
+    result->turnover_cents[FISCAL_GROUP_B] = fiscal_difference(result->total_cents, month.tip_cents);
+    result->nights = month.nights;
     return true;
 }

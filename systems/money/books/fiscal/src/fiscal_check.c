@@ -7,14 +7,14 @@
 
 enum { PAYMENTS = 0, VAT = 1, PRINTED = 0, ZSUM = 1 };
 
-static void mark_held(const fiscal_held *held, fiscal_device_check *out) {
+static void mark_held(const fiscal_held *held, fiscal_device_check *result) {
     for (unsigned kind = 0; kind < FISCAL_KINDS; kind++) {
         for (unsigned source = 0; source < FISCAL_SOURCES; source++) {
             const books_fiscal_report_set *report = held->report[kind][source];
             uint8_t bit = fiscal_held_bit((uint8_t)(kind + BOOKS_REPORT_PAYMENTS),
                                           (uint8_t)(source + BOOKS_REPORT_PRINTED));
-            if (report != NULL) out->held |= bit;
-            if (report != NULL && report->file != 0) out->files |= bit;
+            if (report != NULL) result->held |= bit;
+            if (report != NULL && report->file != 0) result->files |= bit;
         }
     }
 }
@@ -63,45 +63,47 @@ static const books_fiscal_report_set *earlier_z_report(const fiscal_book *book, 
     return NULL;
 }
 
-static void check_z(const fiscal_book *book, int32_t month_day, fiscal_device_check *out) {
-    const books_fiscal_report_set *current = z_report(book, out->device, month_day);
-    const books_fiscal_report_set *previous = earlier_z_report(book, out->device, month_day);
-    if (current != NULL) out->first_z = current->first_z;
-    if (previous != NULL) out->previous_last_z = previous->last_z;
+static void check_z(const fiscal_book *book, int32_t month_day, fiscal_device_check *result) {
+    const books_fiscal_report_set *current = z_report(book, result->device, month_day);
+    const books_fiscal_report_set *previous = earlier_z_report(book, result->device, month_day);
+    if (current != NULL) result->first_z = current->first_z;
+    if (previous != NULL) result->previous_last_z = previous->last_z;
     if (current == NULL || previous == NULL) return;
-    out->z_gap = (uint64_t)previous->last_z + 1u != current->first_z;
+    result->z_gap = (uint64_t)previous->last_z + 1u != current->first_z;
 }
 
 static void check_outside_mirror(const fiscal_book *book, const fiscal_held *held, int32_t month_day,
-                                 fiscal_device_check *out) {
+                                 fiscal_device_check *result) {
     bool payments_agree = kind_agrees(held->report[PAYMENTS][PRINTED], held->report[PAYMENTS][ZSUM],
-                                      out->payments_difference);
-    bool vat_agrees = kind_agrees(held->report[VAT][PRINTED], held->report[VAT][ZSUM], out->vat_difference);
+                                      result->payments_difference);
+    bool vat_agrees = kind_agrees(held->report[VAT][PRINTED], held->report[VAT][ZSUM], result->vat_difference);
     uint8_t both_sums = FISCAL_HELD_PAYMENTS_ZSUM | FISCAL_HELD_VAT_ZSUM;
-    out->printed_agrees = payments_agree && vat_agrees;
-    check_z(book, month_day, out);
-    out->ok = (out->held & both_sums) == both_sums && out->vat_ok && !out->z_gap && out->printed_agrees;
+    bool sums_held = (result->held & both_sums) == both_sums;
+    result->printed_agrees = payments_agree && vat_agrees;
+    check_z(book, month_day, result);
+    result->in_order = sums_held && result->vat_ok && !result->z_gap && result->printed_agrees;
 }
 
-static void check_mirrored(fiscal_device_check *out) {
+static void check_mirrored(fiscal_device_check *result) {
     uint8_t both_printed = FISCAL_HELD_PAYMENTS_PRINTED | FISCAL_HELD_VAT_PRINTED;
-    out->ok = (out->held & both_printed) == both_printed && (out->files & both_printed) == both_printed && out->vat_ok;
+    bool printed_held = (result->held & both_printed) == both_printed;
+    result->in_order = printed_held && (result->files & both_printed) == both_printed && result->vat_ok;
 }
 
-bool fiscal_device_check_of(const fiscal_book *book, uint8_t device, int32_t month_day, fiscal_device_check *out) {
+bool fiscal_device_check_of(const fiscal_book *book, uint8_t device, int32_t month_day, fiscal_device_check *result) {
     const books_fiscal_device_set *record = fiscal_device(book, device);
     fiscal_held held;
-    if (out != NULL) memset(out, 0, sizeof *out);
-    if (record == NULL || out == NULL || !fiscal_month_ok(month_day)) return false;
-    out->device = device;
-    out->mirror = record->mirror;
+    if (result != NULL) memset(result, 0, sizeof *result);
+    if (record == NULL || result == NULL || !fiscal_month_ok(month_day)) return false;
+    result->device = device;
+    result->mirror = record->mirror;
     fiscal_hold(book, device, month_day, &held);
-    mark_held(&held, out);
-    out->vat_ok = vat_reports_ok(&held);
+    mark_held(&held, result);
+    result->vat_ok = vat_reports_ok(&held);
     if (record->mirror == BOOKS_MIRROR_NONE) {
-        check_outside_mirror(book, &held, month_day, out);
+        check_outside_mirror(book, &held, month_day, result);
     } else {
-        check_mirrored(out);
+        check_mirrored(result);
     }
     return true;
 }

@@ -105,8 +105,12 @@ static void t_printed_reports_equal_to_the_receipts_are_ok(ctest_t *test) {
     CHECK_EQ_I64(test, compared.vat_difference[FISCAL_GROUP_B], 0);
     CHECK_EQ_U64(test, compared.pos_devices, 1);
     CHECK_EQ_U64(test, compared.none_devices, 1);
-    CHECK(test, compared.has_payments && compared.has_vat && compared.files_ok && compared.vat_ok);
-    CHECK(test, compared.ok && !compared.other_groups);
+    CHECK_EQ_U64(test, compared.has_payments, 1);
+    CHECK_EQ_U64(test, compared.has_vat, 1);
+    CHECK_EQ_U64(test, compared.files_ok, 1);
+    CHECK_EQ_U64(test, compared.vat_ok, 1);
+    CHECK_EQ_U64(test, compared.in_order, 1);
+    CHECK_EQ_U64(test, compared.other_groups, 0);
     CHECK_EQ_U64(test, compared.register_kind, BOOKS_REGISTER_BAR);
 }
 
@@ -119,7 +123,7 @@ static void t_a_journal_device_on_the_register_is_shown_not_compared(ctest_t *te
     CHECK_EQ_I64(test, compared.zsum_vat[FISCAL_GROUP_B], JOURNAL_CASH);
     CHECK_EQ_I64(test, compared.payments[FISCAL_PAY_CASH], CASH);
     CHECK_EQ_I64(test, compared.payments_difference[FISCAL_PAY_CASH], 0);
-    CHECK(test, compared.ok);
+    CHECK_EQ_U64(test, compared.in_order, 1);
 }
 
 static void t_a_journal_device_with_a_missing_sum_makes_the_register_open(ctest_t *test) {
@@ -127,7 +131,7 @@ static void t_a_journal_device_with_a_missing_sum_makes_the_register_open(ctest_
     books_fiscal_report_set vat = till_vat();
     CHECK(test, reset() && put_till(&payments, &vat));
     CHECK(test, compare(BOOKS_REGISTER_BAR));
-    CHECK(test, !compared.ok);
+    CHECK_EQ_U64(test, compared.in_order, 0);
     CHECK_EQ_U64(test, compared.none_devices, 1);
 }
 
@@ -141,7 +145,7 @@ static void t_differences_up_to_a_euro_are_within_tolerance(ctest_t *test) {
     CHECK(test, compare(BOOKS_REGISTER_BAR));
     CHECK_EQ_I64(test, compared.payments_difference[FISCAL_PAY_CARD], FISCAL_TOLERANCE_CENTS);
     CHECK_EQ_I64(test, compared.vat_difference[FISCAL_GROUP_A], -FISCAL_TOLERANCE_CENTS);
-    CHECK(test, compared.ok);
+    CHECK_EQ_U64(test, compared.in_order, 1);
 }
 
 static void t_a_difference_above_a_euro_is_not_ok(ctest_t *test) {
@@ -151,7 +155,7 @@ static void t_a_difference_above_a_euro_is_not_ok(ctest_t *test) {
     CHECK(test, reset() && put_till(&payments, &vat) && put_journal_sums(JOURNAL, JOURNAL_CASH));
     CHECK(test, compare(BOOKS_REGISTER_BAR));
     CHECK_EQ_I64(test, compared.payments_difference[FISCAL_PAY_STORNO], FISCAL_TOLERANCE_CENTS + 1);
-    CHECK(test, !compared.ok);
+    CHECK_EQ_U64(test, compared.in_order, 0);
 }
 
 static void t_a_missing_scan_or_report_is_not_ok(ctest_t *test) {
@@ -160,10 +164,14 @@ static void t_a_missing_scan_or_report_is_not_ok(ctest_t *test) {
     payments.file = 0;
     CHECK(test, reset() && put_till(&payments, &vat) && put_journal_sums(JOURNAL, JOURNAL_CASH));
     CHECK(test, compare(BOOKS_REGISTER_BAR));
-    CHECK(test, !compared.files_ok && !compared.ok);
+    CHECK_EQ_U64(test, compared.files_ok, 0);
+    CHECK_EQ_U64(test, compared.in_order, 0);
     CHECK(test, reset() && bench_put_report(&vat) && put_journal_sums(JOURNAL, JOURNAL_CASH));
     CHECK(test, compare(BOOKS_REGISTER_BAR));
-    CHECK(test, !compared.has_payments && compared.has_vat && compared.files_ok && !compared.ok);
+    CHECK_EQ_U64(test, compared.has_payments, 0);
+    CHECK_EQ_U64(test, compared.has_vat, 1);
+    CHECK_EQ_U64(test, compared.files_ok, 1);
+    CHECK_EQ_U64(test, compared.in_order, 0);
 }
 
 static void t_a_month_printed_in_leva_is_shown_not_compared(ctest_t *test) {
@@ -173,7 +181,9 @@ static void t_a_month_printed_in_leva_is_shown_not_compared(ctest_t *test) {
     vat.currency = BENCH_LEVA;
     CHECK(test, reset() && put_till(&payments, &vat) && put_journal_sums(JOURNAL, JOURNAL_CASH));
     CHECK(test, compare(BOOKS_REGISTER_BAR));
-    CHECK(test, !compared.has_payments && !compared.has_vat && !compared.ok);
+    CHECK_EQ_U64(test, compared.has_payments, 0);
+    CHECK_EQ_U64(test, compared.has_vat, 0);
+    CHECK_EQ_U64(test, compared.in_order, 0);
     CHECK_EQ_I64(test, compared.payments[FISCAL_PAY_TOTAL], 0);
 }
 
@@ -185,7 +195,9 @@ static void t_group_b_must_be_printed_at_twenty_percent(ctest_t *test) {
     vat.flags = BOOKS_REPORT_OTHER_GROUPS;
     CHECK(test, reset() && put_till(&payments, &vat) && put_journal_sums(JOURNAL, JOURNAL_CASH));
     CHECK(test, compare(BOOKS_REGISTER_BAR));
-    CHECK(test, compared.vat_ok && compared.other_groups && !compared.ok);
+    CHECK_EQ_U64(test, compared.vat_ok, 1);
+    CHECK_EQ_U64(test, compared.other_groups, 1);
+    CHECK_EQ_U64(test, compared.in_order, 0);
 }
 
 static void t_vat_groups_that_do_not_add_up_are_not_ok(ctest_t *test) {
@@ -194,7 +206,8 @@ static void t_vat_groups_that_do_not_add_up_are_not_ok(ctest_t *test) {
     vat.amounts[FISCAL_VAT_TOTAL] += 2000;
     CHECK(test, reset() && put_till(&payments, &vat) && put_journal_sums(JOURNAL, JOURNAL_CASH));
     CHECK(test, compare(BOOKS_REGISTER_BAR));
-    CHECK(test, !compared.vat_ok && !compared.ok);
+    CHECK_EQ_U64(test, compared.vat_ok, 0);
+    CHECK_EQ_U64(test, compared.in_order, 0);
 }
 
 static bool replace_till_mid_month(void) {
@@ -219,13 +232,13 @@ static void t_two_tills_of_one_register_in_a_month_are_summed(ctest_t *test) {
     CHECK_EQ_U64(test, compared.pos_devices, 2);
     CHECK_EQ_I64(test, compared.payments[FISCAL_PAY_TOTAL], TOTAL);
     CHECK_EQ_I64(test, compared.vat[FISCAL_GROUP_B], GROUP_B);
-    CHECK(test, compared.ok);
+    CHECK_EQ_U64(test, compared.in_order, 1);
 }
 
 static void t_a_register_without_devices_compares_nothing(ctest_t *test) {
     CHECK(test, reset());
     CHECK(test, compare(BOOKS_REGISTER_OTHER));
-    CHECK(test, compared.ok);
+    CHECK_EQ_U64(test, compared.in_order, 1);
     CHECK_EQ_U64(test, compared.pos_devices + compared.none_devices, 0);
     CHECK(test, !compare(4));
     CHECK(test, !compare_at(BOOKS_REGISTER_BAR, november() + 1, bench_sales()));
@@ -247,7 +260,7 @@ static void t_the_register_month_takes_reports_sums_and_receipts(ctest_t *test) 
     CHECK_EQ_I64(test, month_figures.vat[FISCAL_GROUP_B], GROUP_B + JOURNAL_CASH);
     CHECK_EQ_I64(test, month_figures.vat[FISCAL_VAT_TOTAL], VAT + (JOURNAL_CASH + 3) / 6);
     CHECK_EQ_U64(test, month_figures.devices, 2);
-    CHECK(test, month_figures.from_receipts);
+    CHECK_EQ_U64(test, month_figures.from_receipts, 1);
     CHECK_EQ_U64(test, month_figures.register_kind, BOOKS_REGISTER_BAR);
 }
 
@@ -258,7 +271,7 @@ static void t_complete_printed_reports_leave_the_receipts_aside(ctest_t *test) {
     CHECK(test, reset() && put_till(&payments, &vat));
     CHECK(test, register_month(BOOKS_REGISTER_BAR));
     CHECK_EQ_I64(test, month_figures.payments[FISCAL_PAY_CASH], CASH + 5);
-    CHECK(test, !month_figures.from_receipts);
+    CHECK_EQ_U64(test, month_figures.from_receipts, 0);
 }
 
 static void t_a_journal_device_without_a_sum_gives_its_printed_figures(ctest_t *test) {
@@ -268,7 +281,7 @@ static void t_a_journal_device_without_a_sum_gives_its_printed_figures(ctest_t *
     CHECK(test, register_month(BOOKS_REGISTER_DOOR));
     CHECK_EQ_I64(test, month_figures.payments[FISCAL_PAY_CARD], DOOR_CARD);
     CHECK_EQ_I64(test, month_figures.vat[FISCAL_GROUP_B], 0);
-    CHECK(test, !month_figures.from_receipts);
+    CHECK_EQ_U64(test, month_figures.from_receipts, 0);
     CHECK(test, put_journal_sums(DOOR_JOURNAL, JOURNAL_CASH));
     CHECK(test, register_month(BOOKS_REGISTER_DOOR));
     CHECK_EQ_I64(test, month_figures.payments[FISCAL_PAY_CARD], 0);
@@ -285,7 +298,7 @@ static void t_receipts_of_a_register_without_devices_are_kept(ctest_t *test) {
     CHECK(test, register_month(BOOKS_REGISTER_DOOR));
     CHECK_EQ_I64(test, month_figures.payments[FISCAL_PAY_CARD], DOOR_CARD);
     CHECK_EQ_I64(test, month_figures.vat[FISCAL_GROUP_B], DOOR_CARD);
-    CHECK(test, month_figures.from_receipts);
+    CHECK_EQ_U64(test, month_figures.from_receipts, 1);
     CHECK(test, register_month(BOOKS_REGISTER_OTHER));
     CHECK(test, !month_figures.from_receipts && month_figures.devices == 0);
     CHECK(test, !register_month(0));

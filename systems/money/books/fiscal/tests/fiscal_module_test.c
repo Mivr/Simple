@@ -105,8 +105,6 @@ static void t_an_empty_slice_holds_nothing(ctest_t *test) {
 static void t_null_inputs_give_nothing(ctest_t *test) {
     const books_fiscal_device_set *found[1];
     fiscal_key key = bench_key(1, BOOKS_REPORT_VAT, november(), BOOKS_REPORT_PRINTED);
-    fiscal_month month = {.month_day = november(), .register_kind = BOOKS_REGISTER_BAR};
-    fiscal_device_check check;
     CHECK(test, fiscal_device(NULL, 1) == NULL);
     CHECK_EQ_U64(test, fiscal_devices(NULL, found, 1), 0);
     CHECK_EQ_U64(test, fiscal_devices(&empty, NULL, 1), 0);
@@ -114,6 +112,11 @@ static void t_null_inputs_give_nothing(ctest_t *test) {
     CHECK(test, !fiscal_active(NULL, 1, november()));
     CHECK(test, fiscal_report(NULL, &key) == NULL);
     CHECK(test, fiscal_report(&empty, NULL) == NULL);
+}
+
+static void t_null_inputs_to_the_checks_give_false(ctest_t *test) {
+    fiscal_month month = {.month_day = november(), .register_kind = BOOKS_REGISTER_BAR};
+    fiscal_device_check check;
     CHECK(test, !fiscal_vat_ok(NULL));
     CHECK(test, !fiscal_expected_of(NULL, BOOKS_REGISTER_BAR, november(), NULL));
     CHECK(test, !fiscal_device_check_of(NULL, 1, november(), &check));
@@ -165,7 +168,7 @@ static void t_the_reports_compare_with_the_mirrored_receipts(ctest_t *test) {
     CHECK_EQ_I64(test, compared.expected.card_cents, CARD);
     CHECK_EQ_I64(test, compared.vat_difference[FISCAL_GROUP_A], 0);
     CHECK_EQ_I64(test, compared.payments_difference[FISCAL_PAY_TOTAL], 0);
-    CHECK(test, compared.ok);
+    CHECK_EQ_U64(test, compared.in_order, 1);
 }
 
 static void t_replaying_the_logged_facts_rebuilds_the_slices(ctest_t *test) {
@@ -197,6 +200,7 @@ CTEST_SUITE("fiscal_module",
     {"the_module_folds_its_slice_and_reads_monthend", t_the_module_folds_its_slice_and_reads_monthend},
     {"an_empty_slice_holds_nothing", t_an_empty_slice_holds_nothing},
     {"null_inputs_give_nothing", t_null_inputs_give_nothing},
+    {"null_inputs_to_the_checks_give_false", t_null_inputs_to_the_checks_give_false},
     {"the_three_modules_open_together", t_the_three_modules_open_together},
     {"a_closed_month_refuses_a_late_report_through_the_hub", t_a_closed_month_refuses_a_late_report_through_the_hub},
     {"the_reports_compare_with_the_mirrored_receipts", t_the_reports_compare_with_the_mirrored_receipts},

@@ -12,10 +12,10 @@ static int32_t november(void) {
     return bench_month("2026-11");
 }
 
-static bool fold_device(uint8_t id, const char *label, const char *serial, uint8_t mirror) {
+static bool fold_device(uint8_t number, const char *label, const char *serial, uint8_t mirror) {
     bench_spec spec = {label, serial, BOOKS_REGISTER_BAR, mirror, bench_month("2026-01")};
     books_fiscal_device_set device = bench_device(&spec);
-    device.device = id;
+    device.device = number;
     return bench_fold(BOOKS_FISCAL_DEVICE_SET, &device, sizeof device);
 }
 
@@ -94,15 +94,20 @@ static void t_a_rejection_fact_is_counted(ctest_t *test) {
     CHECK_EQ_U64(test, bench_book()->n_rejected, 2);
 }
 
+static uint32_t closed_of(const char *month, int32_t day_in_month) {
+    return fiscal_month_closed(bench_book(), bench_month(month) + day_in_month) ? 1u : 0u;
+}
+
 static void t_a_closed_month_is_kept_until_reopened(ctest_t *test) {
     CHECK(test, bench_open_direct());
-    CHECK(test, bench_close_month(november()) && bench_close_month(november()));
-    CHECK(test, fiscal_month_closed(bench_book(), november()));
-    CHECK(test, fiscal_month_closed(bench_book(), november() + 29));
-    CHECK(test, !fiscal_month_closed(bench_book(), bench_month("2026-10")));
-    CHECK(test, !fiscal_month_closed(bench_book(), bench_month("2026-12")));
+    CHECK(test, bench_close_month(november()));
+    CHECK(test, bench_close_month(november()));
+    CHECK_EQ_U64(test, closed_of("2026-11", 0), 1);
+    CHECK_EQ_U64(test, closed_of("2026-11", 29), 1);
+    CHECK_EQ_U64(test, closed_of("2026-10", 0), 0);
+    CHECK_EQ_U64(test, closed_of("2026-12", 0), 0);
     CHECK(test, bench_reopen_month(november()));
-    CHECK(test, !fiscal_month_closed(bench_book(), november()));
+    CHECK_EQ_U64(test, closed_of("2026-11", 0), 0);
     CHECK(test, bench_reopen_month(november()));
     CHECK(test, !fiscal_month_closed(NULL, november()));
 }
@@ -112,13 +117,14 @@ static void t_a_close_outside_the_hundred_years_changes_nothing(ctest_t *test) {
     memcpy(&other, bench_book(), sizeof other);
     CHECK(test, bench_close_month(bench_month("2000-01") - 31));
     CHECK(test, bench_close_month(november() + 1));
-    CHECK(test, bench_close_month(INT32_MIN) && bench_close_month(INT32_MAX));
+    CHECK(test, bench_close_month(INT32_MIN));
+    CHECK(test, bench_close_month(INT32_MAX));
     CHECK(test, bench_reopen_month(INT32_MIN));
     CHECK_EQ_MEM(test, bench_book(), sizeof other, &other, sizeof other);
     CHECK(test, bench_close_month(bench_month("2099-12")));
-    CHECK(test, fiscal_month_closed(bench_book(), bench_month("2099-12")));
+    CHECK_EQ_U64(test, closed_of("2099-12", 0), 1);
     CHECK(test, bench_close_month(bench_month("2000-01")));
-    CHECK(test, fiscal_month_closed(bench_book(), bench_month("2000-01")));
+    CHECK_EQ_U64(test, closed_of("2000-01", 0), 1);
 }
 
 CTEST_SUITE("fiscal_fold",

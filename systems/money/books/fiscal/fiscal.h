@@ -86,7 +86,7 @@ typedef struct {
     uint8_t vat_ok;
     uint8_t z_gap;
     uint8_t printed_agrees;
-    uint8_t ok;
+    uint8_t in_order;
     uint32_t previous_last_z;
     uint32_t first_z;
     int64_t payments_difference[BOOKS_AMOUNTS];
@@ -109,7 +109,7 @@ typedef struct {
     uint8_t files_ok;
     uint8_t other_groups;
     uint8_t vat_ok;
-    uint8_t ok;
+    uint8_t in_order;
     uint8_t reserved[7];
 } fiscal_compare;
 

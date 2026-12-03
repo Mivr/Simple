@@ -108,15 +108,20 @@ static bool rates_fit_kind(const books_fiscal_report_set *report) {
     return true;
 }
 
+static bool identity_fits(const books_fiscal_report_set *report) {
+    bool kind_fits = report->kind == BOOKS_REPORT_PAYMENTS || report->kind == BOOKS_REPORT_VAT;
+    bool source_fits = report->source == BOOKS_REPORT_PRINTED || report->source == BOOKS_REPORT_ZSUM;
+    return report->device != 0 && kind_fits && source_fits;
+}
+
+static bool marks_fit(const books_fiscal_report_set *report) {
+    if (report->currency == 0 || report->currency > BOOKS_CURRENCY_MAX) return false;
+    if ((report->flags & ~FISCAL_FLAGS_ALL) != 0 || (report->review & ~BOOKS_REVIEW_ALL) != 0) return false;
+    return report->source != BOOKS_REPORT_ZSUM || report->file == 0;
+}
+
 uint8_t fiscal_report_field_problem(const books_fiscal_report_set *report) {
-    bool kind_ok = report->kind == BOOKS_REPORT_PAYMENTS || report->kind == BOOKS_REPORT_VAT;
-    bool source_ok = report->source == BOOKS_REPORT_PRINTED || report->source == BOOKS_REPORT_ZSUM;
-    if (report->device == 0 || !kind_ok || !source_ok) return BOOKS_FISCAL_REJECT_BAD_FIELD;
-    if (report->currency == 0 || report->currency > BOOKS_CURRENCY_MAX) return BOOKS_FISCAL_REJECT_BAD_FIELD;
-    if ((report->flags & ~FISCAL_FLAGS_ALL) != 0 || (report->review & ~BOOKS_REVIEW_ALL) != 0) {
-        return BOOKS_FISCAL_REJECT_BAD_FIELD;
-    }
-    if (report->source == BOOKS_REPORT_ZSUM && report->file != 0) return BOOKS_FISCAL_REJECT_BAD_FIELD;
+    if (!identity_fits(report) || !marks_fit(report)) return BOOKS_FISCAL_REJECT_BAD_FIELD;
     return rates_fit_kind(report) ? FISCAL_VALID : BOOKS_FISCAL_REJECT_BAD_FIELD;
 }
 

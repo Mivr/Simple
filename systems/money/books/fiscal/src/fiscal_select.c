@@ -69,10 +69,14 @@ static bool in_use_between(const books_fiscal_device_set *device, int32_t first_
     return device->from_day <= last_day && (device->to_day == 0 || device->to_day >= first_day);
 }
 
+static bool serial_asked(core_str_t serial, int32_t day) {
+    if (serial.ptr == NULL || serial.len == 0 || serial.len > BOOKS_SERIAL_MAX) return false;
+    return day >= BOOKS_DAY_MIN && day <= BOOKS_DAY_MAX;
+}
+
 const books_fiscal_device_set *fiscal_device_by_serial(const fiscal_book *book, core_str_t serial, int32_t day) {
     uint32_t used;
-    if (book == NULL || serial.ptr == NULL || serial.len == 0 || serial.len > BOOKS_SERIAL_MAX) return NULL;
-    if (day < BOOKS_DAY_MIN || day > BOOKS_DAY_MAX) return NULL;
+    if (book == NULL || !serial_asked(serial, day)) return NULL;
     used = fiscal_devices_used(book);
     for (uint32_t position = 0; position < used; position++) {
         const books_fiscal_device_set *device = &book->devices[position];
