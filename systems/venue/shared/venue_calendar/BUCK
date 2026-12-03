@@ -17,6 +17,14 @@ c_library(
 )
 
 c_library(
+    name = "model",
+    srcs = ["tests/venue_calendar_model.c"],
+    headers = ["tests/venue_calendar_model.h"],
+    exported_deps = [":venue_calendar"],
+    deps = ["//lib/fmt/eutime:eutime"],
+)
+
+c_library(
     name = "bench",
     srcs = ["tests/venue_calendar_bench.c"],
     headers = ["tests/venue_calendar_bench.h"],
@@ -67,4 +75,10 @@ c_test(
     name = "venue_calendar_range_test",
     srcs = ["tests/venue_calendar_range_test.c"],
     deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_fuzz(
+    name = "venue_calendar_fuzz",
+    srcs = ["tests/venue_calendar_fuzz.c"],
+    deps = [":bench", ":model", "//lib/fmt/eutime:eutime", "//lib/rt/evtest:evtest"],
 )
