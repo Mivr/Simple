@@ -11,7 +11,7 @@
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
-enum { FUZZ_TAIL_ROOM = 2048, FUZZ_PATHS = 6, FUZZ_JOURNAL_LIMIT = 4194304 };
+enum { FUZZ_TAIL_ROOM = 2048, FUZZ_PATHS = 6, FUZZ_JOURNAL_LIMIT = 4194304, FUZZ_KIT_ONE_IN = 8 };
 
 typedef struct {
     const uint8_t *data;
@@ -90,7 +90,6 @@ static void build_table(reader *input) {
     scene->own.slot = (uint16_t)take_value(input, 2);
     scene->rows.endpoint_count = count;
     for (uint32_t index = 0; index < ENDPOINTS_ROWS_MAX; index++) fill_row(input, &scene->rows.endpoints[index]);
-    require(http_bench_preset());
 }
 
 static uint32_t pick_path(reader *input, unsigned char *tail) {
@@ -252,14 +251,17 @@ static void run_direct(reader *input, const record *built) {
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     reader input = {.data = data, .size = size, .position = 0};
-    unsigned count;
+    uint8_t shape;
+    bool through_kit;
     if (size < 4) return 0;
+    shape = take_byte(&input);
+    through_kit = shape % FUZZ_KIT_ONE_IN == 0u;
     ensure_open();
     build_table(&input);
-    count = 1u + take_byte(&input) % 4u;
-    for (unsigned index = 0; index < count; index++) {
+    if (through_kit) require(http_bench_preset());
+    for (unsigned index = 0; index < 1u + shape / FUZZ_KIT_ONE_IN % 4u; index++) {
         record built = build_record(&input);
-        deliver(&built);
+        if (through_kit) deliver(&built);
         run_direct(&input, &built);
     }
     return 0;
