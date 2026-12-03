@@ -4,8 +4,10 @@ c_library(
     name = "old",
     headers = [
         "old/old_calendar.h",
+        "old/old_feedback.h",
         "old/old_people.h",
         "old/old_reservations.h",
+        "old/old_staff.h",
     ],
     visibility = ["PUBLIC"],
 )
@@ -15,11 +17,17 @@ c_library(
     srcs = [
         "src/venue_convert.c",
         "src/venue_convert_calendar.c",
+        "src/venue_convert_contracts.c",
+        "src/venue_convert_defaults.c",
         "src/venue_convert_emit.c",
+        "src/venue_convert_feedback.c",
         "src/venue_convert_hold.c",
         "src/venue_convert_people.c",
+        "src/venue_convert_request.c",
+        "src/venue_convert_request_emit.c",
         "src/venue_convert_resv.c",
         "src/venue_convert_stage.c",
+        "src/venue_convert_staff.c",
     ],
     headers = [
         "src/venue_convert_internal.h",
@@ -29,10 +37,13 @@ c_library(
         ":old",
         "//systems/venue/calendar/catalog:catalog",
         "//systems/venue/people/catalog:catalog",
+        "//systems/venue/staff/catalog:catalog",
     ],
     exported_deps = [
         "//lib/base/core:core",
         "//lib/ds/textparts:textparts",
+        "//systems/venue/feedback/catalog:catalog",
+        "//systems/venue/feedback/requests:requests",
         "//systems/venue/reservations/catalog:catalog",
         "//systems/venue/reservations/resv:resv",
         "//systems/venue/shared/venue_people:venue_people",
@@ -43,9 +54,15 @@ c_library(
 
 c_library(
     name = "venue_kit",
-    srcs = ["tests/venue_kit.c", "tests/venue_resv_kit.c"],
-    headers = ["tests/venue_kit.h", "tests/venue_resv_kit.h"],
+    srcs = ["tests/venue_kit.c", "tests/venue_resv_kit.c", "tests/venue_feedback_kit.c", "tests/venue_staff_kit.c"],
+    headers = [
+        "tests/venue_kit.h",
+        "tests/venue_resv_kit.h",
+        "tests/venue_feedback_kit.h",
+        "tests/venue_staff_kit.h",
+    ],
     deps = [
+        ":venue_fuzz_kit",
         "//lib/ds/textparts:textparts",
         "//lib/rt/evreplay:evreplay",
         "//lib/sim/simfs:simfs",
@@ -57,6 +74,7 @@ c_library(
         "//apps/club/app:app",
         "//lib/rt/rawfile:rawfile",
         "//systems/venue/reservations/resv:resv",
+        "//systems/venue/staff/catalog:catalog",
         "//tools/convert/frame:frame",
     ],
 )
@@ -75,6 +93,9 @@ _TEST_DEPS = [
     "//systems/venue/reservations/resv:resv",
     "//systems/venue/shared/venue_calendar:venue_calendar",
     "//systems/venue/shared/venue_people:venue_people",
+    "//systems/venue/feedback/catalog:catalog",
+    "//systems/venue/feedback/requests:requests",
+    "//systems/venue/staff/catalog:catalog",
 ]
 
 c_test(name = "venue_calendar_test", srcs = ["tests/venue_calendar_test.c"], deps = _TEST_DEPS)
@@ -82,6 +103,20 @@ c_test(name = "venue_calendar_test", srcs = ["tests/venue_calendar_test.c"], dep
 c_test(name = "venue_people_test", srcs = ["tests/venue_people_test.c"], deps = _TEST_DEPS)
 
 c_test(name = "venue_reservations_test", srcs = ["tests/venue_reservations_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "venue_feedback_test", srcs = ["tests/venue_feedback_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "venue_feedback_more_test", srcs = ["tests/venue_feedback_more_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "venue_feedback_stops_test", srcs = ["tests/venue_feedback_stops_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "venue_feedback_pool_test", srcs = ["tests/venue_feedback_pool_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "venue_staff_test", srcs = ["tests/venue_staff_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "venue_defaults_test", srcs = ["tests/venue_defaults_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "venue_contracts_test", srcs = ["tests/venue_contracts_test.c"], deps = _TEST_DEPS)
 
 c_test(name = "venue_texts_test", srcs = ["tests/venue_texts_test.c"], deps = _TEST_DEPS)
 
@@ -99,14 +134,36 @@ c_test(
     ],
 )
 
+c_test(
+    name = "venue_feedback_layout_test",
+    srcs = ["tests/venue_feedback_layout_test.c"],
+    deps = [
+        ":old",
+        "//lib/ds/textparts:textparts",
+        "//systems/club/feedback/requests:requests",
+    ],
+)
+
+c_test(
+    name = "venue_staff_layout_test",
+    srcs = ["tests/venue_staff_layout_test.c"],
+    deps = [
+        ":old",
+        "//systems/club/staff/contracts:contracts",
+        "//systems/club/staff/shifts:shifts",
+    ],
+)
+
 c_library(
     name = "venue_fuzz_kit",
     srcs = ["tests/venue_fuzz_app.c"],
     headers = ["tests/venue_fuzz_app.h"],
     deps = [
         "//systems/venue/calendar/catalog:catalog",
+        "//systems/venue/feedback/catalog:catalog",
         "//systems/venue/people/catalog:catalog",
         "//systems/venue/reservations/catalog:catalog",
+        "//systems/venue/staff/catalog:catalog",
     ],
     exported_deps = ["//lib/rt/evdecl:evdecl"],
 )

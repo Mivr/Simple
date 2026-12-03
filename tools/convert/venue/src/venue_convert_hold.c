@@ -57,6 +57,7 @@ static bool companion(const venue_convert *venue, const convert_old *record) {
 
 bool venue_convert_keeps(const venue_convert *venue, const convert_old *record) {
     venue_convert_held held = venue->hold.held;
+    if (!venue_convert_request_keeps(venue, record)) return false;
     if (held == VENUE_CONVERT_HELD_NONE) return true;
     if (held == VENUE_CONVERT_HELD_ADDED) return venue_convert_joins_added(venue, record);
     if (record->type == OLD_RESV_TEXT_SET || record->type == OLD_RESV_REQUEST_TEXT_SET) return true;
@@ -166,7 +167,8 @@ static convert_rc flush_held(venue_convert *venue, convert *frame) {
 }
 
 convert_rc venue_convert_flush(venue_convert *venue, convert *frame) {
-    convert_rc result = flush_held(venue, frame);
+    convert_rc result = venue_convert_request_flush(venue, frame);
+    if (result == CONVERT_OK) result = flush_held(venue, frame);
     for (uint16_t index = 0; index < venue->hold.companion_count && result == CONVERT_OK; index++) {
         const venue_convert_companion *slot = &venue->hold.companions[index];
         memcpy(venue->payload, slot->payload, slot->bytes);
