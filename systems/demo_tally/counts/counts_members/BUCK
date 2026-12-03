@@ -1,0 +1,66 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "counts_members",
+    srcs = glob(["src/*.c"]),
+    headers = ["counts_members.h"] + glob(["src/*.h"]),
+    deps = [
+        "//lib/base/core:core",
+        "//lib/mod/caller/catalog:catalog",
+        "//lib/rt/evcontract:evcontract",
+        "//lib/view/caller:caller",
+    ],
+    exported_deps = [
+        "//lib/rt/evdecl:evdecl",
+        "//systems/demo_tally/counts/catalog:catalog",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "bench",
+    srcs = ["tests/members_bench.c", "tests/members_direct.c"],
+    headers = ["tests/members_bench.h"],
+    exported_deps = [
+        ":counts_members",
+        "//lib/mod/caller/catalog:catalog",
+        "//lib/rt/evtest:evtest",
+        "//systems/demo_tally/counts/catalog:catalog",
+    ],
+)
+
+c_test(
+    name = "members_ask_test",
+    srcs = ["tests/members_ask_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "members_email_test",
+    srcs = ["tests/members_email_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "members_fold_test",
+    srcs = ["tests/members_fold_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "members_start_test",
+    srcs = ["tests/members_start_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "members_refused_test",
+    srcs = ["tests/members_refused_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_fuzz(
+    name = "members_fuzz",
+    srcs = ["tests/members_fuzz.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)

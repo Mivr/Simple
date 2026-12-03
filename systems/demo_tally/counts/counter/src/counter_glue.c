@@ -101,7 +101,7 @@ bool counter_emit_refused(ev_out *out, const counts_refused *event) {
 }
 
 bool counter_emit_answered(ev_out *out, const counts_answered *event) {
-    unsigned char *payload = ev_reserve(out, COUNTS_ANSWERED, COUNTS_ANSWERED_BYTES);
+    unsigned char *payload = ev_reserve(out, COUNTS_ANSWERED, sizeof *event);
     if (payload == NULL) return false;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
