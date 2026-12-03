@@ -88,28 +88,37 @@ static uint32_t stranger(uint64_t at_ms) {
     return kit_post(at_ms, NULL, NULL, TOOLS_LIST);
 }
 
-static void check_stored(ctest_t *test, request_fn request, bool known, uint64_t bytes, uint32_t records) {
-    bytes_walk walk = stored_by(request, known);
-    CHECK_EQ_U64(test, walk.bytes, bytes);
-    CHECK_EQ_U64(test, walk.records, records);
+typedef struct {
+    request_fn request;
+    bool known;
+    uint32_t records;
+    uint64_t bytes;
+} stored_row;
+
+static void check_stored(ctest_t *test, const stored_row *row) {
+    bytes_walk walk = stored_by(row->request, row->known);
+    CHECK_EQ_U64(test, walk.bytes, row->bytes);
+    CHECK_EQ_U64(test, walk.records, row->records);
+}
+
+static void check_rows(ctest_t *test, const stored_row *rows, uint32_t count) {
+    for (uint32_t index = 0; index < count; index++) check_stored(test, &rows[index]);
 }
 
 static void t_a_tools_list_stores_its_measured_bytes(ctest_t *test) {
-    check_stored(test, list_tools, true, 1576, 4);
-    check_stored(test, initialize, true, 920, 4);
+    static const stored_row rows[] = {{list_tools, true, 4, 1576}, {initialize, true, 4, 920}};
+    check_rows(test, rows, 2);
 }
 
 static void t_a_counter_call_stores_its_measured_bytes(ctest_t *test) {
-    check_stored(test, add, false, 2200, 17);
-    check_stored(test, add, true, 1696, 12);
-    check_stored(test, show, true, 1584, 12);
-    check_stored(test, wrong, true, 1640, 11);
+    static const stored_row rows[] = {
+        {add, false, 17, 2200}, {add, true, 12, 1696}, {show, true, 12, 1584}, {wrong, true, 11, 1640}};
+    check_rows(test, rows, 4);
 }
 
 static void t_a_refused_request_stores_its_measured_bytes(ctest_t *test) {
-    check_stored(test, elsewhere, true, 464, 4);
-    check_stored(test, fetch, true, 488, 4);
-    check_stored(test, stranger, true, 1400, 3);
+    static const stored_row rows[] = {{elsewhere, true, 4, 464}, {fetch, true, 4, 488}, {stranger, true, 3, 1400}};
+    check_rows(test, rows, 3);
 }
 
 CTEST_SUITE("bytes", {"a_tools_list_stores_its_measured_bytes", t_a_tools_list_stores_its_measured_bytes},

@@ -36,23 +36,26 @@ static bool answered_once_or_never(uint32_t client) {
     return kit_tool_answered(client, "add", ADD, ADDED);
 }
 
-void crash_check_point(ctest_t *test, uint64_t point) {
-    uint32_t client = 0;
-    int64_t total;
-    CHECK_EQ_I64(test, crash_at(point, &client), HOSTSIM_RUNNING);
-    CHECK(test, answered_once_or_never(client));
-    total = kit_total(3);
+static void check_effects(ctest_t *test) {
+    int64_t total = kit_total(3);
     CHECK(test, total == 0 || total == AMOUNT);
     CHECK(test, kit_members() != NULL && kit_members()->count <= 1);
     CHECK(test, hostsim_rule_used(&kit_sim, 1) <= kit_sim.starts);
+}
+
+void crash_check_point(ctest_t *test, uint64_t point) {
+    uint32_t client = 0;
+    CHECK_EQ_I64(test, crash_at(point, &client), HOSTSIM_RUNNING);
+    CHECK(test, answered_once_or_never(client));
+    check_effects(test);
     CHECK(test, kit_stopped());
     CHECK(test, kit_kinds_in_file(FRONT_NUMBER, MCP_HTTP_RECEIVED) <= 1);
     CHECK(test, kit_kinds_in_file(FRONT_NUMBER, MCP_HTTP_SEND) <= 1);
     CHECK(test, kit_replays_same());
 }
 
-void crash_check_range(ctest_t *test, uint64_t from, uint64_t to) {
+void crash_check_range(ctest_t *test, uint64_t from, uint64_t last) {
     uint64_t points = crash_points_of_a_call();
     CHECK(test, points >= from);
-    for (uint64_t point = from; point <= to && point <= points; point++) crash_check_point(test, point);
+    for (uint64_t point = from; point <= last && point <= points; point++) crash_check_point(test, point);
 }

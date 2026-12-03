@@ -46,8 +46,8 @@ static bool served(const table_row *row) {
     return client != 0 && kit_quiet() && kit_tool_answered(client, row->action, row->arguments, row->text);
 }
 
-static void serve_rows(ctest_t *test, const table_row *list, uint32_t from, uint32_t to) {
-    for (uint32_t index = from; index < to; index++) CHECK(test, served(&list[index]));
+static void serve_rows(ctest_t *test, const table_row *list, uint32_t from, uint32_t last) {
+    for (uint32_t index = from; index < last; index++) CHECK(test, served(&list[index]));
 }
 
 static void t_every_row_of_5_6s_table_is_served(ctest_t *test) {
