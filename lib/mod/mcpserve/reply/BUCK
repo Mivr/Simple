@@ -1,0 +1,59 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "reply",
+    srcs = glob(["src/*.c"]),
+    headers = ["reply.h"] + glob(["src/*.h"]),
+    deps = [
+        "//lib/fmt/httproute:httproute",
+        "//lib/fmt/mcp:mcp",
+        "//lib/rt/evcontract:evcontract",
+        "//lib/view/rows:rows",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/mcpwrap:mcpwrap",
+        "//lib/mod/call/catalog:catalog",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/declare/catalog:catalog",
+        "//lib/mod/endpoints/catalog:catalog",
+        "//lib/mod/http/catalog:catalog",
+        "//lib/mod/mcpserve/catalog:catalog",
+        "//lib/rt/evdecl:evdecl",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "bench",
+    srcs = ["tests/reply_bench.c", "tests/reply_bench_help.c", "tests/reply_fixture.c", "tests/reply_menu.c"],
+    headers = ["tests/reply_bench.h", "tests/reply_fixture.h", "tests/reply_menu.h"],
+    deps = [
+        "//lib/fmt/httpsrv:httpsrv",
+        "//lib/fmt/jdom:jdom",
+        "//lib/view/rows:rows",
+    ],
+    exported_deps = [
+        ":reply",
+        "//lib/base/core:core",
+        "//lib/fmt/mcp:mcp",
+        "//lib/mod/call/catalog:catalog",
+        "//lib/mod/caller/catalog:catalog",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/declare/catalog:catalog",
+        "//lib/mod/endpoints/catalog:catalog",
+        "//lib/mod/http/catalog:catalog",
+        "//lib/mod/mcpserve/catalog:catalog",
+        "//lib/rt/evtest:evtest",
+    ],
+)
+
+_DEPS = [":bench", "//lib/rt/evtest:evtest"]
+
+c_test(name = "reply_wait_test", srcs = ["tests/reply_wait_test.c"], deps = _DEPS)
+
+c_test(
+    name = "reply_call_test",
+    srcs = ["tests/reply_call_test.c"],
+    deps = _DEPS + ["//lib/fmt/httproute:httproute"],
+)
