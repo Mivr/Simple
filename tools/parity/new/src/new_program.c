@@ -1,0 +1,145 @@
+#include <string.h>
+
+#include "lib/io/posix_fs/posix_fs.h"
+#include "tools/parity/new/parity_new.h"
+#include "tools/parity/new/parity_new_program.h"
+#include "tools/parity/new/src/new_files.h"
+
+enum {
+    SIM_STORE = PARITY_NEW_SIM_DATA + 1048576,
+    OLD_STORE = PARITY_NEW_OLD_DATA + 1048576,
+    DIRECTORY_MODE = 0700
+};
+
+static parity_new_runner runner;
+static case_file file;
+static char case_room[CASE_BYTES + 1];
+static char transcript_room[PARITY_NEW_TRANSCRIPT_BYTES];
+static _Alignas(16) unsigned char sim_store[SIM_STORE];
+static _Alignas(16) unsigned char old_store[OLD_STORE];
+static simfs_t sim;
+static simfs_t old_sim;
+static posix_fs_t directory;
+static char case_directory[PARITY_NEW_PATH_BYTES];
+
+static const char old_log_name[] = "club.dlog";
+
+static const char usage_text[] =
+    "usage: parity_new run <case file> <directory> <transcript file>\n"
+    "       parity_new sim <case file> <seed log or -> <transcript file> <event file>\n";
+
+static parity_new_exit say(core_buf_t *report, const char *lead, const char *detail, parity_new_exit code) {
+    core_buf_put_str(report, core_str_from_cstr(lead));
+    core_buf_put_str(report, core_str_from_cstr(detail));
+    core_buf_put_char(report, '\n');
+    return code;
+}
+
+static core_str_t old_name(void) {
+    return (core_str_t){old_log_name, sizeof old_log_name - 1u};
+}
+
+static bool read_case(const char *path, core_buf_t *report) {
+    size_t length = 0;
+    if (!new_files_read(path, case_room, sizeof case_room, &length)) {
+        say(report, "cannot read ", path, PARITY_NEW_EXIT_USAGE);
+        return false;
+    }
+    if (case_read(&file, (core_str_t){case_room, length}, report) != CASE_OK) {
+        core_buf_put_char(report, '\n');
+        return false;
+    }
+    return new_files_directory_of(path, case_directory, sizeof case_directory);
+}
+
+static parity_new_rc seed_if_old(ports_kfs_t old_files) {
+    if (new_files_has(runner.files, parity_new_file_name()) || !new_files_has(old_files, old_name())) {
+        return PARITY_NEW_OK;
+    }
+    return parity_new_seed(&runner, old_files, old_name());
+}
+
+static parity_new_rc run_case(ports_kfs_t files, ports_kfs_t old_files, core_buf_t *transcript) {
+    parity_new_rc result;
+    parity_new_prepare(&runner, files, (parity_new_bodies){case_directory, new_files_body});
+    if (!core_buf_init(transcript, transcript_room, sizeof transcript_room)) {
+        return PARITY_NEW_E_ARG;
+    }
+    result = seed_if_old(old_files);
+    return result == PARITY_NEW_OK ? parity_new_run(&runner, &file, transcript) : result;
+}
+
+static parity_new_exit finish(parity_new_rc result, core_buf_t *transcript, const char *path, core_buf_t *report) {
+    if (!new_files_write(path, core_buf_str(transcript))) {
+        return say(report, "cannot write ", path, PARITY_NEW_EXIT_USAGE);
+    }
+    if (result != PARITY_NEW_OK) {
+        return say(report, "the case stopped: ", parity_new_rc_text(result), PARITY_NEW_EXIT_FAIL);
+    }
+    return PARITY_NEW_EXIT_OK;
+}
+
+static parity_new_exit run_real(char **arguments, core_buf_t *report) {
+    core_buf_t transcript;
+    parity_new_rc result;
+    ports_kfs_t files;
+    if (!read_case(arguments[2], report)) {
+        return PARITY_NEW_EXIT_USAGE;
+    }
+    if (posix_fs_open(&directory, &posix_fs_sys_libc, NULL, arguments[3], DIRECTORY_MODE) != PORTS_KFS_OK) {
+        return say(report, "cannot open the directory ", arguments[3], PARITY_NEW_EXIT_USAGE);
+    }
+    files = posix_fs_port(&directory);
+    result = run_case(files, files, &transcript);
+    posix_fs_close(&directory);
+    return finish(result, &transcript, arguments[4], report);
+}
+
+static bool open_simulated(const char *seed) {
+    size_t need = simfs_storage_bytes(PARITY_NEW_SIM_FILES, PARITY_NEW_SIM_DATA);
+    size_t old_need = simfs_storage_bytes(PARITY_NEW_OLD_FILES, PARITY_NEW_OLD_DATA);
+    if (need == 0 || need > sizeof sim_store || old_need == 0 || old_need > sizeof old_store) {
+        return false;
+    }
+    if (!simfs_init(&sim, sim_store, need, PARITY_NEW_SIM_FILES, PARITY_NEW_SIM_DATA) ||
+        !simfs_init(&old_sim, old_store, old_need, PARITY_NEW_OLD_FILES, PARITY_NEW_OLD_DATA)) {
+        return false;
+    }
+    return strcmp(seed, "-") == 0 || new_files_load(simfs_port(&old_sim), old_name(), seed);
+}
+
+static parity_new_exit run_simulated(char **arguments, core_buf_t *report) {
+    core_buf_t transcript;
+    parity_new_rc result;
+    parity_new_exit code;
+    if (!read_case(arguments[2], report)) {
+        return PARITY_NEW_EXIT_USAGE;
+    }
+    if (!open_simulated(arguments[3])) {
+        return say(report, "cannot load the seed log ", arguments[3], PARITY_NEW_EXIT_USAGE);
+    }
+    result = run_case(simfs_port(&sim), simfs_port(&old_sim), &transcript);
+    code = finish(result, &transcript, arguments[4], report);
+    if (new_files_has(simfs_port(&sim), parity_new_file_name()) &&
+        !new_files_save(simfs_port(&sim), parity_new_file_name(), arguments[5])) {
+        return say(report, "cannot write ", arguments[5], PARITY_NEW_EXIT_USAGE);
+    }
+    return code;
+}
+
+static bool command_is(int count, char **arguments, const char *name, int wanted) {
+    return count == wanted && strcmp(arguments[1], name) == 0;
+}
+
+parity_new_exit parity_new_program(int count, char **arguments, core_buf_t *report) {
+    if (arguments == NULL || count < 2) {
+        return say(report, usage_text, "", PARITY_NEW_EXIT_USAGE);
+    }
+    if (command_is(count, arguments, "run", 5)) {
+        return run_real(arguments, report);
+    }
+    if (command_is(count, arguments, "sim", 6)) {
+        return run_simulated(arguments, report);
+    }
+    return say(report, usage_text, "", PARITY_NEW_EXIT_USAGE);
+}
