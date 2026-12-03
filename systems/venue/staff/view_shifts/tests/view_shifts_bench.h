@@ -8,6 +8,8 @@
 #include "lib/base/core/str.h"
 #include "lib/rt/evtest/evtest.h"
 #include "lib/view/rows/rows.h"
+#include "systems/venue/shared/venue_calendar/venue_calendar.h"
+#include "systems/venue/shared/venue_people/venue_people.h"
 #include "systems/venue/staff/view_shifts/view_shifts.h"
 
 enum { VB_ALEX = 1, VB_SAM = 2, VB_KIM = 3, VB_JO = 4, VB_ROBIN = 5 };
@@ -52,9 +54,16 @@ typedef struct {
 } vb_direct_run;
 
 bool vb_open(void);
+bool vb_fresh(void);
+void vb_fold(uint16_t kind, const void *payload, uint32_t bytes, int64_t time_us);
+void vb_direct_time(int64_t now_utc);
+venue_calendar_calendar *vb_calendar(void);
+venue_people_people *vb_people(void);
 bool vb_scene(void);
 bool vb_publish(void);
 const evtest *vb_get(void);
+evtest_kit *vb_kit(void);
+unsigned char *vb_scratch(size_t *bytes);
 int64_t vb_local(const char *date, int32_t hour, int32_t minute);
 int32_t vb_day(const char *date);
 void vb_id(uint8_t identity[16], const char *text);
@@ -82,7 +91,7 @@ void vb_on_shift(staff_answered_shifts *answered, uint8_t position, uint8_t slot
 evtest_rc vb_deliver(const staff_answered_shifts *answered, const char *tail, int64_t now_utc, bool stored);
 bool vb_rendered(core_str_t *text, bool *is_error);
 const char *vb_text(bool *is_error);
-evtest_rc vb_deliver_bytes(const staff_answered_shifts *answered, const unsigned char *tail, uint32_t length);
+evtest_rc vb_deliver_bytes(const staff_answered_shifts *answered, const unsigned char *tail, uint32_t length, int64_t now_utc);
 bool vb_says(const staff_answered_shifts *answered, const char *tail, const char *expected);
 bool vb_says_error(const staff_answered_shifts *answered, const char *tail, const char *expected);
 bool vb_says_at(const staff_answered_shifts *answered, int64_t now_utc, const char *expected);

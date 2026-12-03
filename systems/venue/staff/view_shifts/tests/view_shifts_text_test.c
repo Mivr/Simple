@@ -11,7 +11,7 @@ static bool shown_as_shifttool_wrote_it(unsigned byte) {
     core_str_t shown;
     bool is_error = false;
     if (byte < 0x20u || byte == 0x7Fu) wanted[2] = '?';
-    if (vb_deliver_bytes(&answered, tail, sizeof tail) != EVTEST_OK || !vb_rendered(&shown, &is_error)) return false;
+    if (vb_deliver_bytes(&answered, tail, sizeof tail, 1) != EVTEST_OK || !vb_rendered(&shown, &is_error)) return false;
     return is_error && shown.len == sizeof wanted && memcmp(shown.ptr, wanted, sizeof wanted) == 0;
 }
 
@@ -28,7 +28,7 @@ static void t_a_lone_byte_is_masked_the_same_way(ctest_t *test) {
     CHECK(test, vb_scene());
     for (unsigned byte = 0; byte < 256u; byte++) {
         tail[0] = (unsigned char)byte;
-        CHECK(test, vb_deliver_bytes(&answered, tail, 1) == EVTEST_OK && vb_rendered(&shown, &is_error));
+        CHECK(test, vb_deliver_bytes(&answered, tail, 1, 1) == EVTEST_OK && vb_rendered(&shown, &is_error));
         CHECK(test, shown.len == 2u && shown.ptr[1] == '\n');
         CHECK(test, (unsigned char)shown.ptr[0] == ((byte < 0x20u || byte == 0x7Fu) ? (unsigned)'?' : byte));
     }

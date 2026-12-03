@@ -22,7 +22,7 @@ c_library(
 
 c_library(
     name = "bench",
-    srcs = ["tests/view_shifts_bench.c"],
+    srcs = ["tests/view_shifts_bench.c", "tests/view_shifts_bench_reply.c"],
     headers = ["tests/view_shifts_bench.h"],
     deps = ["//lib/fmt/eutime:eutime"],
     exported_deps = [
