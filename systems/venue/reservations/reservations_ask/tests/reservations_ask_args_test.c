@@ -125,22 +125,32 @@ static const char *text_call(char *json, uint16_t tool, const char *key, size_t 
     return json;
 }
 
-static void check_limit(ctest_t *test, uint16_t tool, const char *key, size_t limit, const char *answer) {
+typedef struct {
+    uint16_t tool;
+    const char *key;
+    size_t limit;
+    const char *answer;
+} text_limit;
+
+static void check_limit(ctest_t *test, const text_limit *row) {
     static char json[JSON_BYTES];
-    CHECK_EQ_I64(test, ask_bench_ask(tool, text_call(json, tool, key, limit)), EVTEST_OK);
+    CHECK_EQ_I64(test, ask_bench_ask(row->tool, text_call(json, row->tool, row->key, row->limit)), EVTEST_OK);
     CHECK_EQ_U64(test, ask_bench_outputs(), 1);
     CHECK(test, ask_bench_output_kind(0) != RESERVATIONS_ANSWERED);
-    CHECK(test, ask_bench_refused(tool, text_call(json, tool, key, limit + 1u), answer));
+    CHECK(test, ask_bench_refused(row->tool, text_call(json, row->tool, row->key, row->limit + 1u), row->answer));
 }
 
 static void t_text_limits_take_the_limit_and_refuse_one_byte_more(ctest_t *test) {
     CHECK(test, ask_bench_seeded());
-    check_limit(test, RESERVATIONS_TOOL_UPDATE, "notes", RESERVATIONS_NOTES_MAX, "notes: at most 1024 bytes\n");
-    check_limit(test, RESERVATIONS_TOOL_CANCEL, "reason", RESERVATIONS_REASON_MAX, "reason: 1 to 128 bytes\n");
-    check_limit(test, RESERVATIONS_TOOL_BOOK, "guest_name", RESERVATIONS_NAME_MAX, "guest_name: 1 to 128 bytes\n");
-    check_limit(test, RESERVATIONS_TOOL_BOOK, "phone", RESERVATIONS_PHONE_MAX, "phone: at most 32 bytes\n");
-    check_limit(test, RESERVATIONS_TOOL_BOOK, "email", RESERVATIONS_EMAIL_MAX, "email: at most 128 bytes\n");
-    check_limit(test, RESERVATIONS_TOOL_BOOK, "notes", RESERVATIONS_NOTES_MAX, "notes: at most 1024 bytes\n");
+    static const text_limit rows[] = {
+        {RESERVATIONS_TOOL_UPDATE, "notes", RESERVATIONS_NOTES_MAX, "notes: at most 1024 bytes\n"},
+        {RESERVATIONS_TOOL_CANCEL, "reason", RESERVATIONS_REASON_MAX, "reason: 1 to 128 bytes\n"},
+        {RESERVATIONS_TOOL_BOOK, "guest_name", RESERVATIONS_NAME_MAX, "guest_name: 1 to 128 bytes\n"},
+        {RESERVATIONS_TOOL_BOOK, "phone", RESERVATIONS_PHONE_MAX, "phone: at most 32 bytes\n"},
+        {RESERVATIONS_TOOL_BOOK, "email", RESERVATIONS_EMAIL_MAX, "email: at most 128 bytes\n"},
+        {RESERVATIONS_TOOL_BOOK, "notes", RESERVATIONS_NOTES_MAX, "notes: at most 1024 bytes\n"},
+    };
+    for (size_t index = 0; index < sizeof rows / sizeof rows[0]; index++) check_limit(test, &rows[index]);
 }
 
 static void t_a_cancellation_needs_a_reason(ctest_t *test) {

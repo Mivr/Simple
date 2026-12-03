@@ -34,8 +34,15 @@ bool model_given(const model_pick *pick) {
     return pick->json != NULL || pick->repeat > 0u;
 }
 
-static size_t model_put_member(char *json, size_t used, size_t capacity, const model_call *call, size_t index) {
+typedef struct {
+    char *json;
+    size_t capacity;
+} model_out;
+
+static size_t model_put_member(const model_out *out, size_t used, const model_call *call, size_t index) {
     const model_pick *pick = call->chosen[index];
+    char *json = out->json;
+    size_t capacity = out->capacity;
     if (!model_given(pick)) return used;
     if (used > 1u) used = model_put(json, used, capacity, ",");
     used = model_put(json, used, capacity, "\"");
@@ -45,11 +52,12 @@ static size_t model_put_member(char *json, size_t used, size_t capacity, const m
 }
 
 uint32_t model_json(const model_call *call, char *json, size_t capacity) {
+    model_out out = {json, capacity};
     size_t used = model_put(json, 0, capacity, "{");
     if (call->unknown_at == 1u) used = model_put(json, used, capacity, "\"zz\":1");
     for (size_t step = 0; step < call->member_count; step++) {
         size_t index = call->reversed ? call->member_count - 1u - step : step;
-        used = model_put_member(json, used, capacity, call, index);
+        used = model_put_member(&out, used, call, index);
     }
     if (call->unknown_at == 2u) used = model_put(json, used, capacity, used > 1u ? ",\"zz\":1" : "\"zz\":1");
     used = model_put(json, used, capacity, "}");

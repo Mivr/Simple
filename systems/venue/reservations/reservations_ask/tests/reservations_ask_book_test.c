@@ -108,7 +108,7 @@ static const char *party_call(char *json, const char *party, const char *arrival
     return json;
 }
 
-static void t_party_and_arrival_take_their_ends_and_refuse_past_them(ctest_t *test) {
+static void t_party_and_arrival_take_their_ends(ctest_t *test) {
     static char json[JSON_BYTES];
     reservations_book two = booking_of(ASK_BENCH_WINTER, "b", 2, 1439);
     reservations_book six = booking_of(ASK_BENCH_WINTER, "b", 6, 0);
@@ -117,6 +117,11 @@ static void t_party_and_arrival_take_their_ends_and_refuse_past_them(ctest_t *te
     CHECK(test, ask_bench_standard());
     CHECK(test, booked(party_call(json, "2", "23:59"), &two, "C"));
     CHECK(test, booked(party_call(json, "6", "00:00"), &six, "C"));
+}
+
+static void t_party_and_arrival_past_their_ends_are_refused(ctest_t *test) {
+    static char json[JSON_BYTES];
+    CHECK(test, ask_bench_standard());
     CHECK(test, refused_late(party_call(json, "1", "23:59"), ASK_BENCH_WINTER, RESERVATIONS_REJECT_BAD_PARTY));
     CHECK(test, refused_late(party_call(json, "7", "23:59"), ASK_BENCH_WINTER, RESERVATIONS_REJECT_BAD_PARTY));
     CHECK(test, refused_late(party_call(json, "-9223372036854775808", "00:00"), ASK_BENCH_WINTER,
@@ -208,8 +213,8 @@ CTEST_SUITE("reservations_ask_book",
             {"a_draft_on_the_night_is_not_counted", t_a_draft_on_the_night_is_not_counted},
             {"a_ninth_event_of_a_night_is_not_seen", t_a_ninth_event_of_a_night_is_not_seen},
             {"party_and_arrival_rules_refuse_the_booking_here", t_party_and_arrival_rules_refuse_the_booking_here},
-            {"party_and_arrival_take_their_ends_and_refuse_past_them",
-             t_party_and_arrival_take_their_ends_and_refuse_past_them},
+            {"party_and_arrival_take_their_ends", t_party_and_arrival_take_their_ends},
+            {"party_and_arrival_past_their_ends_are_refused", t_party_and_arrival_past_their_ends_are_refused},
             {"late_rules_run_after_every_other_field", t_late_rules_run_after_every_other_field},
             {"event_lookup_runs_before_other_fields", t_event_lookup_runs_before_other_fields},
             {"an_ended_event_is_not_refused_by_the_ask", t_an_ended_event_is_not_refused_by_the_ask},

@@ -34,9 +34,18 @@ static void reservations_ask_offset_fits(const reservations_ask_run *run, const 
     args_fail(run->reader, core_buf_cstr(&line));
 }
 
+static void reservations_ask_listed(const reservations_ask_run *run, const reservations_ask_target *target,
+                                    bool with_cancelled, int64_t offset) {
+    reservations_answered answered = {.outcome = RESERVATIONS_OUTCOME_READ, .target = target->target};
+    if (target->target == RESERVATIONS_TARGET_EVENT) memcpy(answered.event, target->event, RESERVATIONS_ID_BYTES);
+    if (target->target == RESERVATIONS_TARGET_NIGHT) answered.night = target->night;
+    answered.include_cancelled = with_cancelled ? 1u : 0u;
+    answered.offset = (uint32_t)offset;
+    reservations_ask_read(run, &answered);
+}
+
 void reservations_ask_list(const reservations_ask_run *run) {
     reservations_ask_target target = {.target = RESERVATIONS_TARGET_NONE};
-    reservations_answered answered = {.outcome = RESERVATIONS_OUTCOME_READ};
     bool with_cancelled = false;
     int64_t offset = 0;
     (void)args_known(run->reader, &reservations_ask_list_keys);
@@ -48,12 +57,7 @@ void reservations_ask_list(const reservations_ask_run *run) {
         reservations_ask_refuse(run);
         return;
     }
-    answered.target = target.target;
-    if (target.target == RESERVATIONS_TARGET_EVENT) memcpy(answered.event, target.event, RESERVATIONS_ID_BYTES);
-    if (target.target == RESERVATIONS_TARGET_NIGHT) answered.night = target.night;
-    answered.include_cancelled = with_cancelled ? 1u : 0u;
-    answered.offset = (uint32_t)offset;
-    reservations_ask_read(run, &answered);
+    reservations_ask_listed(run, &target, with_cancelled, offset);
 }
 
 void reservations_ask_get(const reservations_ask_run *run) {

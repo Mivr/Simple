@@ -74,7 +74,7 @@ static bool dropped_directly(const call_request *call) {
     return book.reserves == 0u;
 }
 
-static void t_an_envelope_outside_its_ranges_is_dropped(ctest_t *test) {
+static void t_a_ticket_outside_its_ranges_is_dropped(ctest_t *test) {
     call_request call = ask_bench_call(RESERVATIONS_TOOL_LIST, 2);
     call.ticket.tool = CALL_TOOL_MAX + 1u;
     CHECK(test, dropped_directly(&call));
@@ -87,7 +87,10 @@ static void t_an_envelope_outside_its_ranges_is_dropped(ctest_t *test) {
     CHECK(test, !dropped_directly(&call));
     call.ticket.reserved = 1;
     CHECK(test, dropped_directly(&call));
-    call = ask_bench_call(RESERVATIONS_TOOL_LIST, 2);
+}
+
+static void t_an_address_outside_its_ranges_is_dropped(ctest_t *test) {
+    call_request call = ask_bench_call(RESERVATIONS_TOOL_LIST, 2);
     call.address.system = 0;
     CHECK(test, dropped_directly(&call));
     call.address.system = CALL_SYSTEM_MAX + 1u;
@@ -149,7 +152,8 @@ CTEST_SUITE("reservations_ask_call",
             {"with_state_and_scratch_the_direct_call_reads", t_with_state_and_scratch_the_direct_call_reads},
             {"arguments_that_are_not_an_object_are_refused", t_arguments_that_are_not_an_object_are_refused},
             {"a_tool_past_the_six_is_broken", t_a_tool_past_the_six_is_broken},
-            {"an_envelope_outside_its_ranges_is_dropped", t_an_envelope_outside_its_ranges_is_dropped},
+            {"a_ticket_outside_its_ranges_is_dropped", t_a_ticket_outside_its_ranges_is_dropped},
+            {"an_address_outside_its_ranges_is_dropped", t_an_address_outside_its_ranges_is_dropped},
             {"unknown_keys_are_echoed_as_resvtool_echoed_them", t_unknown_keys_are_echoed_as_resvtool_echoed_them},
             {"a_stored_call_is_answered_with_its_prefix", t_a_stored_call_is_answered_with_its_prefix},
             {"every_tool_answers_with_one_record", t_every_tool_answers_with_one_record})
