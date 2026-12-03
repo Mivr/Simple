@@ -172,6 +172,26 @@ evtest_rc people_bench_tick(void) {
     return send(PEOPLE_CLOCK_TICK, &tick, sizeof tick, texts, true);
 }
 
+static uint32_t pack_raw(const bench_payload *payload) {
+    if (payload->fixed_bytes + payload->tail_bytes > sizeof sent) return 0;
+    memset(sent, 0, sizeof sent);
+    memcpy(sent, payload->fixed, payload->fixed_bytes);
+    if (payload->tail_bytes > 0u) memcpy(sent + payload->fixed_bytes, payload->tail, payload->tail_bytes);
+    return payload->fixed_bytes + payload->tail_bytes;
+}
+
+evtest_rc people_bench_fold_payload(const bench_payload *payload) {
+    evtest_event event = {.kind = payload->kind, .len = pack_raw(payload), .payload = sent, .time_us = TIME_US,
+                          .stored = true};
+    return evtest_kit_fold(&kit, &event);
+}
+
+evtest_rc people_bench_deliver_payload(const bench_payload *payload) {
+    evtest_event event = {.kind = payload->kind, .len = pack_raw(payload), .payload = sent, .time_us = TIME_US,
+                          .stored = true};
+    return evtest_kit_deliver(&kit, &event);
+}
+
 uint16_t people_bench_kind(uint32_t index) {
     ev_head head;
     const unsigned char *payload = NULL;

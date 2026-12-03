@@ -92,3 +92,16 @@ c_test(
     srcs = ["tests/people_values_test.c"],
     deps = [":bench", "//lib/rt/evtest:evtest"],
 )
+
+c_library(
+    name = "model",
+    srcs = ["tests/people_model.c", "tests/people_expect.c", "tests/people_expect_caller.c"],
+    headers = ["tests/people_model.h"],
+    exported_deps = [":bench"],
+)
+
+c_fuzz(
+    name = "people_fuzz",
+    srcs = ["tests/people_fuzz.c"],
+    deps = [":model", "//lib/rt/evtest:evtest"],
+)

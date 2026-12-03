@@ -29,6 +29,14 @@ typedef struct {
     uint8_t reason;
 } bench_rejection;
 
+typedef struct {
+    uint16_t kind;
+    const void *fixed;
+    uint32_t fixed_bytes;
+    const void *tail;
+    uint32_t tail_bytes;
+} bench_payload;
+
 uint64_t people_bench_conn(void);
 bool people_bench_open(void);
 evtest_kit *people_bench_kit(void);
@@ -46,6 +54,8 @@ evtest_rc people_bench_update(uint32_t person, const char *name, const char *ema
 evtest_rc people_bench_remove(uint32_t person, bool step);
 evtest_rc people_bench_ask(const char *email, const char *name, bool step);
 evtest_rc people_bench_tick(void);
+evtest_rc people_bench_fold_payload(const bench_payload *payload);
+evtest_rc people_bench_deliver_payload(const bench_payload *payload);
 evtest_rc people_bench_deliver(uint16_t kind, const void *fixed, uint32_t fixed_bytes, const char *tail);
 
 uint16_t people_bench_kind(uint32_t index);
