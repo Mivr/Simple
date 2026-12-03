@@ -82,3 +82,28 @@ c_test(
     srcs = ["tests/ask_shifts_stored_test.c"],
     deps = [":bench"],
 )
+
+c_library(
+    name = "model",
+    srcs = [
+        "tests/ask_shifts_fuzz_state.c",
+        "tests/ask_shifts_model.c",
+        "tests/ask_shifts_model_picks.c",
+        "tests/ask_shifts_model_rest.c",
+        "tests/ask_shifts_model_shift.c",
+    ],
+    headers = ["tests/ask_shifts_fuzz.h", "tests/ask_shifts_model.h"],
+    exported_deps = [
+        ":bench",
+        "//lib/fmt/eutime:eutime",
+        "//lib/mod/call/catalog:catalog",
+        "//systems/venue/staff/catalog:catalog",
+        "//systems/venue/staff/shifts:shifts",
+    ],
+)
+
+c_fuzz(
+    name = "ask_shifts_fuzz",
+    srcs = ["tests/ask_shifts_fuzz.c"],
+    deps = [":model"],
+)

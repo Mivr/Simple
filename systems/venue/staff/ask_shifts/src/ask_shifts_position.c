@@ -53,6 +53,7 @@ static void ask_shifts_position_read(const ask_shifts_run *run, ask_shifts_posit
 
 static void ask_shifts_name_into(staff_put_position *put, core_str_t name) {
     memset(put->name, 0, sizeof put->name);
+    if (name.len == 0u) return;
     memcpy(put->name, name.ptr, name.len < sizeof put->name ? name.len : sizeof put->name);
 }
 
