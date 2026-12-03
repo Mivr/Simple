@@ -94,7 +94,15 @@ before it is printed; a stored kind or category outside the name table prints an
 
 ## Fuzz and mutation check
 
-`view_cash_books_fuzz` (`-seed=1 -runs=200000`) ran clean: 200,000 runs, about 207 seconds (the farm was not used; the binary was run
-locally). The module has no state, so there is no mutation table of guards of a state; the guards of the plan and of the budget
-are covered by directed tests (`a_range_the_ask_never_gives_is_broken`, `a_filter_the_ask_never_gives_is_broken`, the five paging
-tests) and by the model.
+`view_cash_books_fuzz` (`-seed=1 -runs=200000`) ran clean: 200,000 runs in 223 seconds (the farm was not used; the built binary
+was run locally). The module has no state, so there is no table of guards of a state; five guards of the plan, the sign and the
+budget were broken once each and run under the sanitizers (`toolchains//:linux_san` tests, and the fuzz for 60,000 runs):
+
+| Guard | Mutant | Killed by |
+|---|---|---|
+| `view_cash_books_on.c` range of at most 366 nights | `<=` 366 to 367 | `a_range_the_ask_never_gives_is_broken`; not the fuzz (answers carry ranges of up to 6 nights or the extreme values) |
+| `view_cash_books_put.c` a difference of 0 prints `+` | `>=` to `>` | seven directed tests; the fuzz (run 4,000 or so) |
+| `view_cash_books_put.c` 128 bytes kept for the cut line | the 128 dropped | `a_long_till_list_is_cut_after_a_whole_night`; not the fuzz (no input fills a 24,000-byte till list) |
+| `view_cash_books_till.c` a night of receipts is final once taken in | inverted | three directed tests; the fuzz |
+
+A fifth mutant (`reserved >= 24000` to `> 24128` in `view_cash_books_budget_left`) is equivalent: a reserve that large never occurs.
