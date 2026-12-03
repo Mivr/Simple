@@ -73,14 +73,18 @@ static convert_rc deliver(venue_convert *venue, convert *frame) {
     return venue_convert_rules(venue, frame, RESERVATIONS_TEXT_SET, (uint32_t)sizeof event + event.text_bytes);
 }
 
+static bool part_of(const convert_old *record, textparts_part_t *part) {
+    memcpy(part, record->payload, sizeof *part);
+    return textparts_part_ok(part) && venue_convert_text_bit(part->field) != 0;
+}
+
 convert_rc venue_convert_part(venue_convert *venue, const convert_old *record, uint8_t owner_kind, convert *frame) {
     textparts_part_t part;
     textparts_rc_t applied;
     size_t base = 0;
     part_mode mode;
     convert_rc result;
-    memcpy(&part, record->payload, sizeof part);
-    if (!textparts_part_ok(&part) || venue_convert_text_bit(part.field) == 0) return CONVERT_MAPPING;
+    if (!part_of(record, &part)) return CONVERT_MAPPING;
     mode = mode_of(venue, &part, owner_kind, &base);
     if (mode == MODE_NONE) return CONVERT_MAPPING;
     if (mode != MODE_CONTINUE) open_stage(venue, &part, owner_kind, base);

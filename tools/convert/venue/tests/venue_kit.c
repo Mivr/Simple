@@ -47,8 +47,30 @@ static unsigned char log_image[LOG_MAX];
 static uint64_t log_size;
 static uint64_t log_next_seq;
 
+static const ev_application *chosen_application;
+static uint32_t chosen_group;
+static uint32_t chosen_window;
+
 static const char OLD_NAME[] = "old.log";
 static const char OUT_NAME[] = "events";
+
+void kit_use(const ev_application *application, uint32_t group_bytes, uint32_t window_bytes) {
+    chosen_application = application;
+    chosen_group = group_bytes;
+    chosen_window = window_bytes;
+}
+
+static const ev_application *application_of(void) {
+    return chosen_application != NULL ? chosen_application : &club_application;
+}
+
+static uint32_t group_of(void) {
+    return chosen_application != NULL ? chosen_group : club_host.group_bytes;
+}
+
+static uint32_t window_of(void) {
+    return chosen_application != NULL ? chosen_window : club_host.window_bytes;
+}
 
 static core_str_t name_of(const char *text) {
     core_str_t name = {text, strlen(text)};
@@ -126,7 +148,7 @@ static ports_kfs_err_t kit_move(void *context, core_str_t source, core_str_t tar
 static convert_config config_of(void) {
     convert_config config;
     memset(&config, 0, sizeof config);
-    config.application = &club_application;
+    config.application = application_of();
     config.old_files = simfs_port(&old_fs);
     config.old_name = name_of(OLD_NAME);
     config.files = simfs_port(&new_fs);
@@ -135,8 +157,8 @@ static convert_config config_of(void) {
     config.random = simrng_port(&rng);
     config.mappings = mappings;
     config.mapping_count = 1;
-    config.group_bytes = club_host.group_bytes;
-    config.window_bytes = club_host.window_bytes;
+    config.group_bytes = group_of();
+    config.window_bytes = window_of();
     config.tables = club_host.tables;
     config.scratch = club_host.scratch;
     config.scratch_bytes = club_host.scratch_bytes;
@@ -188,7 +210,7 @@ int kit_read(void) {
     args.files = simfs_port(&new_fs);
     args.name = name_of(OUT_NAME);
     args.guard = &fresh;
-    args.group_max = club_host.group_bytes;
+    args.group_max = group_of();
     args.read_only = true;
     args.buffer = read_buffer;
     args.buffer_bytes = sizeof read_buffer;
@@ -218,7 +240,7 @@ const void *kit_state(const char *selector) {
     rawfile_guard fresh = {false};
     uint32_t bytes = 0;
     memset(&config, 0, sizeof config);
-    config.application = &club_application;
+    config.application = application_of();
     config.files = simfs_port(&new_fs);
     config.file_name = name_of(OUT_NAME);
     config.guard = &fresh;
@@ -227,8 +249,8 @@ const void *kit_state(const char *selector) {
     config.memory_bytes = sizeof memory;
     config.scratch = club_host.scratch;
     config.scratch_bytes = club_host.scratch_bytes;
-    config.group_bytes = club_host.group_bytes;
-    config.window_bytes = club_host.window_bytes;
+    config.group_bytes = group_of();
+    config.window_bytes = window_of();
     config.fold_only = true;
     if (evreplay_run(&kit_replay, &config, &report) != EVREPLAY_SAME) return NULL;
     return evreplay_state(&kit_replay, CLUB_VENUE, evreplay_selector(&kit_replay, CLUB_VENUE, selector), &bytes);

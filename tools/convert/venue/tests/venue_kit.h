@@ -32,6 +32,7 @@ typedef struct {
 extern venue_convert kit_venue;
 extern kit_record kit_records[KIT_RECORDS];
 
+void kit_use(const ev_application *application, uint32_t group_bytes, uint32_t window_bytes);
 bool kit_reset(void);
 void kit_log_raw(const kit_old *old);
 void kit_log(uint16_t type, uint32_t corr, const void *payload, uint32_t bytes);
