@@ -1018,3 +1018,29 @@ counts saturating), with tests and the fuzz folding stored extremes; the demo's 
 the known-limit line of its README. Plan sizes that grow by the fold and selector (`apps/demo/app`'s refs, step
 bounds) change only by the counted growth, each listed (as AO3). The club's Front (T605e) and Outside declare it
 the same way.
+
+## AW. Found by the implementer of T565 (the phase 2 exit)
+
+**AW1. The HTTPS driver writes its operator line through the root's `say`**, as every other operator line does, not
+`write(STDERR_FILENO)` (`lib/drv/https/src/https_line.c`): the driver's config takes a line sink (context and
+function, the root's `say` shape), the root passes its own, and a NULL sink writes nothing. Task **T550c**
+(`lib/drv/https`, `lib/drv/root` where it builds the driver, `lib/sim/hostsim` one test): the line's text is unchanged;
+tests `the_operator_line_goes_through_the_sink`, `a_null_sink_writes_nothing`, and in hostsim
+`an_answer_refused_by_the_echo_check_is_said_once`.
+
+**AW2. An application's template sizes its memory for the host and for a verification replay**, the larger of
+`evhost`'s need and `evreplay_memory_bytes` (a replay holds two groups, the host one). As merged, `hostsim_replay`
+returns `EVREPLAY_MEMORY` on `demo_served_host`. Task **T564b** (`apps/demo/app` `demo_served_host.c` and its tests;
+`apps/demo/root/tests` may then use `hostsim_replay` instead of the kit's own buffer, and must if it is simpler):
+test `the_template_memory_fits_a_replay`. The club's template (T605f) is sized the same way.
+
+**AW3. The signin access line keeps its prefix `clubd:`**: the club's new binary is `clubd` (T605g) and today's
+watchers read that prefix; in the demo binary it is cosmetic and accepted.
+
+**AW4. Replay checks every state after every step**, so an hour of idle ticks replays in over 10 s (T565). This is
+the checkpoint's replay figure (port.md 4.9, flag below 10,000 records a second): T609a measures it on the phase 3
+file and the lead writes it with the other figures; no change before the measurement.
+
+**AW5.** The served demo makes no request with capture rules or Basic authorization, so exit item 9's captured-
+secret and Basic-form cases are covered by `lib/drv/https`'s own tests and first run end to end by Outside's
+connectors in phase 4 (T677a–c), which the phase 4 exit lists.
