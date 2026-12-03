@@ -147,3 +147,24 @@ void fuzz_counts_check(const items_menu *menu) {
     for (uint32_t slot = 0; slot < POS_CHANGES_CAP; slot++) changes += menu->changes[slot].change != 0 ? 1u : 0u;
     fuzz_require(items == menu->n_items && groups == menu->n_groups && changes == menu->n_changes);
 }
+
+static uint32_t next_gone(const fuzz_model *model, uint32_t above, uint32_t through) {
+    uint32_t best = POS_ITEMS_CAP;
+    for (uint32_t index = 0; index < POS_ITEMS_CAP; index++) {
+        const fuzz_item *item = &model->items[index];
+        if (item->key == 0 || item->gone || item->pos_id <= above || item->pos_id > through) continue;
+        if (best == POS_ITEMS_CAP || item->pos_id < model->items[best].pos_id) best = index;
+    }
+    return best;
+}
+
+uint32_t fuzz_model_gone_run(const fuzz_model *model, const uint32_t bounds[2], uint32_t most, uint32_t *keys) {
+    uint32_t above = bounds[0], count = 0;
+    while (count < most) {
+        uint32_t index = next_gone(model, above, bounds[1]);
+        if (index == POS_ITEMS_CAP) break;
+        keys[count++] = model->items[index].key;
+        above = model->items[index].pos_id;
+    }
+    return count;
+}

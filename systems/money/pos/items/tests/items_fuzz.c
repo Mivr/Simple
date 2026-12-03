@@ -91,6 +91,36 @@ static void check_output(const ev_handler *handler, uint32_t choice, uint32_t in
     fuzz_model_apply(&model, head.kind, payload);
 }
 
+static bool refused_bad(void) {
+    for (uint32_t index = 0; index < bench_outputs(); index++) {
+        if (bench_kind(index) == POS_REJECTED && bench_rejected(index).reason == POS_REJECT_BAD_COMMAND) return true;
+    }
+    return false;
+}
+
+static uint32_t expected_run(uint32_t choice, uint32_t *expected) {
+    pos_put_item put;
+    pos_pull_complete done;
+    if (choice == 3) {
+        memcpy(&done, input_bytes, sizeof done);
+        uint32_t bounds[2] = {done.last_pos_id, UINT32_MAX};
+        return done.count == 0 ? 0 : fuzz_model_gone_run(&model, bounds, ITEMS_GONE_PER_PULL, expected);
+    }
+    memcpy(&put, input_bytes, sizeof put);
+    if (choice != 0 || refused_bad() || put.prev_pos_id >= put.pos_id) return 0;
+    uint32_t bounds[2] = {put.prev_pos_id, put.pos_id - 1u};
+    return fuzz_model_gone_run(&model, bounds, ITEMS_GONE_PER_PUT, expected);
+}
+
+static void check_gone_run(uint32_t choice) {
+    static uint32_t expected[ITEMS_GONE_PER_PULL];
+    uint32_t count = expected_run(choice, expected);
+    fuzz_require(count_kind(POS_ITEM_GONE) == count);
+    for (uint32_t index = 0; index < count; index++) {
+        fuzz_require(bench_kind(index) == POS_ITEM_GONE && bench_key_of(index) == expected[index]);
+    }
+}
+
 static void deliver(const uint8_t *record) {
     uint32_t choice = record[0] % INPUT_KINDS;
     uint32_t length = build_input(choice, record);
@@ -100,6 +130,7 @@ static void deliver(const uint8_t *record) {
     if (stepped != EVTEST_OK) return;
     const ev_handler *handler = handler_of(inputs[choice]);
     fuzz_require(handler != NULL);
+    if (model.exact) check_gone_run(choice);
     for (uint32_t index = 0; index < bench_outputs(); index++) check_output(handler, choice, index);
 }
 

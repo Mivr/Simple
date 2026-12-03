@@ -40,5 +40,6 @@ void fuzz_model_reset(fuzz_model *model);
 void fuzz_model_apply(fuzz_model *model, uint16_t kind, const unsigned char *payload);
 void fuzz_model_check(const fuzz_model *model, const items_menu *menu);
 void fuzz_counts_check(const items_menu *menu);
+uint32_t fuzz_model_gone_run(const fuzz_model *model, const uint32_t bounds[2], uint32_t most, uint32_t *keys);
 
 #endif
