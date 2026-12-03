@@ -54,7 +54,7 @@ the subsystem's own kind. Front's own subsystems get no instance (D36).
 | Number | Descriptor | Module name |
 |---|---|---|
 | 1 | `call_module` | `call.unwrap_1` |
-| 2 to 16 | `call_unwrap_2_module` to `call_unwrap_16_module` | `call.unwrap_2` to `call.unwrap_16` |
+| 2 to 16 | `call_2_module` to `call_16_module` | `call.unwrap_2` to `call.unwrap_16` |
 
 ## What a subsystem receives and must send back
 
@@ -67,15 +67,16 @@ same ticket; Front completes the call. Nothing is sent back to the module.
 
 | File | Content |
 |---|---|
-| `call.h` | the state types and the sixteen descriptors |
+| `call.h` | the state types and the sixteen descriptors (`call_module`, `call_2_module` to `call_16_module`) |
 | `src/call_on.c` | `call_on_request`: the checks and the copy |
 | `src/call_fold.c` | `call_starts_on_started` |
-| `src/call_glue.h`, `src/call_glue.c` | the glue of runtime.md 5.2, complete for number 1 (`call_module`) |
-| `src/call_modules.c` | numbers 2 to 16: per-number tables (slots, handler rows, descriptors) over one thunk and one set of selector tables |
+| `src/call_glue.h`, `src/call_glue.c` | the glue of runtime.md 5.2, complete for number 1 (`call_module`): the slot enum, the accessor and the emit function serve every number |
+| `src/call_glue_2.c` to `src/call_glue_16.c` | one numbered glue file per number: its thunks, slot table `{call_request_<n>_entry, call_asked_entry}`, emit, handler, fold, selector and read tables and `call_<n>_module` |
 | `tests/call_bench.*` | the test kit: sixteen modules, five scopes, any system number, a direct handler call |
 | `tests/call_*_test.c` | descriptors, addressing (exhaustive), unwrapping, starts, time, replies, ranges, direct calls |
 | `tests/call_fuzz.c` | folds stored starts, then delivers and steps generated envelopes against a model in standard C |
 
-Why numbers 2 to 16 are not in the glue file: `tools/evborders.py` allows exactly one descriptor, one handler table and
-one slot table in `src/call_glue.c`, and a named slot needs a fixed entry, so sixteen descriptors cannot share one glue
-file. The glue holds number 1; `src/call_modules.c` is plain data for the other fifteen.
+Why there are sixteen glue files: a handler row's kind is fixed in its descriptor and a named slot needs a fixed entry,
+so each number is its own module object. `tools/evborders.py` checks a numbered glue family (runtime.md 7.4, "One
+module object per kind"): `src/call_glue.c` is number 1 and `src/call_glue_<n>.c` holds number `n` from 2 to 16, each
+checked like the first glue file, and a descriptor or table in any other source is `declaration-outside-glue`.

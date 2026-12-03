@@ -11,7 +11,8 @@ typedef enum {
     ROOT_DRIVER_HTTPS,
     ROOT_DRIVER_BLOBS,
     ROOT_DRIVER_CONSOLE,
-    ROOT_DRIVER_CLOCK
+    ROOT_DRIVER_CLOCK,
+    ROOT_DRIVER_DROP
 } root_driver;
 
 typedef struct {

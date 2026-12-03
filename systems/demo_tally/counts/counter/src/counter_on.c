@@ -13,7 +13,7 @@ static void confirm(ev_out *out, const counts_add *event, int64_t total) {
     (void)counter_emit_added(out, &added);
 }
 
-static bool total_fits(int64_t total) {
+bool counter_total_fits(int64_t total) {
     return total >= -COUNTS_TOTAL_LIMIT && total <= COUNTS_TOTAL_LIMIT;
 }
 
@@ -27,7 +27,7 @@ void counter_on_add(const ev_view *view, const ev_head *head, const counts_add *
         return;
     }
     held = totals->total[event->counter - 1u];
-    if (!total_fits(held) || !total_fits(held + event->amount)) {
+    if (!counter_total_fits(held) || !counter_total_fits(held + event->amount)) {
         refuse(out, event, COUNTS_REFUSED_FULL);
         return;
     }

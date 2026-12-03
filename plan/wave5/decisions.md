@@ -52,6 +52,7 @@ changed here and in the work that followed from it.
 | 2026-12-02 | Whether house style becomes a gate judge or stays a script per repository (`plan/gate-events.md`, section 7) | Everything; it only affects where the check lives |
 | 2026-12-02 | Sign-in, two edge differences in the new admission library (`lib/view/caller`, T543), both stricter than today and neither reachable with tokens today's checker produces: in log mode a token whose email claim is the empty string gets "no signed-in caller" (today: "the sign-in email cannot be used here"; the stored event cannot tell an empty claim from a missing one), and in log mode a verdict value the checker never produces is refused (today it would be admitted). Accept? | Everything; both fail closed |
 | 2026-12-02 | Sign-in, log mode as it is today and stays: `ACCESS_MODE=log` admits the UNCHECKED email of a forged or expired token, with no reserved-address check. That is what log mode is for (first deployment only); the deployment notes say production runs `enforce`. Should the new server refuse to start in log mode unless a second, explicit setting says so, so that it cannot be left on by accident? | Everything; behaviour kept as today |
+| 2026-12-03 | Idle growth (AH3, port.md 4.9 M3b, Q1): ticks about 78 MB a day; connector polls add about 57 MB a day (predicted, `port.md` 4.9 M3b; measured by T677a–c); together about 135 MB, above the checkpoint's 100 MB flag. Options, none in this plan: ticks only while a conversation is open (AH3); longer idle periods for the catalog and calendar pulls; a parse module that keeps a digest per record and emits a put only for a changed one | Everything; the line is replaced by T677a–c's measured figures |
 
 ## Known limits found while building
 
@@ -560,3 +561,34 @@ tool systems is checked by the application's wiring test (T564), not the root.
   difference is three lines (case, `old`, `new`) and accepts one line. A dump line's selector is its FIRST WORD:
   T607b and the new dumps (T601c and after) must print it so. Open: a call argument cannot start with a space or hold
   a line feed; a call cannot choose the protocol version; files over 8 MB untested.
+
+## Notes from T551b
+
+- T551b (c14d25c): `ROOT_DRIVER_DROP` refuses Front's three socket input kinds, the driven entries (`outcall.request`,
+  `io.blob_part`, `io.blob_close`, `io.line`, `http.send`, `http.received`, `rt.step_refused`) and unknown kinds; every
+  delivery is counted in `root_memory.dropped`, `again` included. The drop slot sits before the socket slot because
+  the loop gives the last driver the wait. The test fixture gained an optional note outlet (`signin.keys_wanted`, off
+  by default). The sample's and club's bindings are first exercised by T564 and T565.
+
+## Notes from T605c
+
+- T605c (00fdc00): `front.mcp` is the demo's Front catalog under the club's name (kinds 4096 to 4141 of host 3.9, the
+  ten libraries in 7.1's order); its lock differs from the demo's in the first line and the head hash only.
+
+## Notes from T563c
+
+- T563c (f78e692): the counter answers `ask_add` and `ask_show`; `counts_members` is new. `DEMO_PLAN_REFS` rises from
+  16 to 19 (the counter's two handler rows and one fold row), although 5.6 says it is untouched: forced by 5.6's own
+  rows, accepted; the test `plan_sizes_are_twenty_five_nineteen_and_four` renamed for it. A BROKEN answer carries
+  counter, total and amount 0 (its ranges cannot hold the bad value); an `ask_add` amount outside ±1000 answers BROKEN;
+  an out-of-range call is dropped with no answer, as `counts.ask` does. Twelve guard mutations each fail a directed
+  test and the fuzz. Nothing is wired into the served application yet (T563d, T564).
+
+## Notes from the T522e and T558b batch (AP1)
+
+- T522e and T558b (0bea123), merged as one batch: the merge check reads a numbered glue family `src/<m>_glue_<n>.c`
+  (2 to 16, no gap, canonical decimal; member 1 must exist) and reports `declaration-outside-glue`; `lib/mod/call`
+  has sixteen checked glue files and `call_modules.c` is gone. Names per AP2 (`call_2_module` to `call_16_module`);
+  port.md D48, H2, risk 17, T650b and T676b updated by the lead. A member holding an accessor or emit function is
+  both `glue-shape` and `raw-contract-call` (rule 1); a gap is reported once on `src`. No mutation check: behaviour is
+  unchanged and the thunks are copies of unwrap 1's; the fuzz ran clean locally (200,000 runs, 346 s).

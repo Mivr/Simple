@@ -22,7 +22,8 @@ enum {
     FX_SEND = EV_SCOPE_KINDS + 8,
     FX_ISSUER = EV_SCOPE_KINDS + 9,
     FX_REQUEST = EV_SCOPE_KINDS + 10,
-    FX_ANSWERED = EV_SCOPE_KINDS + 11
+    FX_ANSWERED = EV_SCOPE_KINDS + 11,
+    FX_NOTE = EV_SCOPE_KINDS + 12
 };
 
 enum {
@@ -114,6 +115,7 @@ void fx_data_room(uint64_t free_bytes);
 void fx_data_room_back(void);
 void fx_set_endpoint(const char *path, bool accepted);
 bool fx_drop_binding(uint16_t kind);
+void fx_note_outlet(bool enabled);
 uint64_t fx_push_mark(void);
 evhost_config fx_template(void);
 

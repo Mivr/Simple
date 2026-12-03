@@ -46,6 +46,26 @@ static void apply_added(counter_totals *expected, const counts_added *added) {
     expected->changes++;
 }
 
+static bool total_in_range(int64_t total) {
+    return total >= -COUNTS_TOTAL_LIMIT && total <= COUNTS_TOTAL_LIMIT;
+}
+
+static void apply_answered(counter_totals *expected, const counts_answered *answered) {
+    if (answered->outcome != COUNTS_OUTCOME_ADDED || !total_in_range(answered->total)) return;
+    if (answered->counter < 1 || answered->counter > COUNTS_COUNTERS) return;
+    expected->total[answered->counter - 1u] = answered->total;
+    expected->changes++;
+}
+
+static void fold_answered_preset(fuzz_case *current, const uint8_t *record) {
+    counts_answered answered = {.call = counter_bench_call(), .counter = preset_counter(record[0]),
+                                .total = preset_total(record[1], record + 2),
+                                .outcome = (record[1] & 128u) != 0 ? COUNTS_OUTCOME_ADDED : (uint8_t)((record[1] >> 2) & 7u)};
+    require(counter_bench_answered(&answered, true) == EVTEST_OK);
+    apply_answered(&current->model, &answered);
+    current->last_counter = answered.counter;
+}
+
 static void fold_preset(fuzz_case *current, const uint8_t *record) {
     counts_added added = {.ticket = 3, .counter = preset_counter(record[0]), .total = preset_total(record[1], record + 2)};
     require(counter_bench_added(added.counter, added.total, true) == EVTEST_OK);
@@ -61,7 +81,10 @@ static size_t start_case(fuzz_case *current, const uint8_t *data, size_t size) {
     memset(&current->model, 0, sizeof current->model);
     current->last_counter = 1;
     require(counter_bench_open());
-    for (size_t index = 0; index < count; index++) fold_preset(current, data + HEADER_BYTES + index * PRESET_BYTES);
+    for (size_t index = 0; index < count; index++) {
+        if ((data[0] & 4u) != 0) fold_answered_preset(current, data + HEADER_BYTES + index * PRESET_BYTES);
+        else fold_preset(current, data + HEADER_BYTES + index * PRESET_BYTES);
+    }
     totals = counter_bench_totals();
     require(totals != NULL && memcmp(totals, &current->model, sizeof *totals) == 0);
     current->before = *totals;
@@ -175,12 +198,99 @@ static uint32_t shape_add(const fuzz_case *current, unsigned char *payload, uint
     return length;
 }
 
+static bool call_holds(const call_request *call) {
+    return call->ticket.tool <= CALL_TOOL_MAX && call->ticket.caller >= CALL_CALLER_PERSON &&
+           call->ticket.caller <= CALL_CALLER_LOGGED && call->args_bytes <= CALL_ARGS_MAX &&
+           call->address.system >= 1 && call->address.system <= CALL_SYSTEM_MAX && call->address.slot >= 1 &&
+           call->address.slot <= CALL_SLOT_MAX;
+}
+
+static bool answered_values_ok(const counts_answered *answered) {
+    return call_holds(&answered->call) && total_in_range(answered->total) && answered->counter <= COUNTS_COUNTERS &&
+           answered->amount >= -COUNTS_AMOUNT_LIMIT && answered->amount <= COUNTS_AMOUNT_LIMIT &&
+           answered->outcome >= COUNTS_OUTCOME_ADDED && answered->outcome <= COUNTS_OUTCOME_BROKEN;
+}
+
+static void fold_answered_case(const fuzz_case *current, const unsigned char *payload, uint8_t flags) {
+    counts_answered answered;
+    static counter_totals expected;
+    evtest_rc result;
+    memcpy(&answered, payload, sizeof answered);
+    answered.call.ticket.reserved = 0;
+    answered.text_bytes = 0;
+    memset(answered.reserved, 0, sizeof answered.reserved);
+    if ((flags & 16u) != 0) answered.call = counter_bench_call();
+    if ((flags & 32u) != 0) answered.outcome = COUNTS_OUTCOME_ADDED;
+    if ((flags & 64u) != 0) answered.counter = current->last_counter;
+    if ((flags & 128u) != 0) answered.total = (int64_t)((uint64_t)answered.total % 10001u) - COUNTS_TOTAL_LIMIT;
+    result = counter_bench_answered(&answered, current->stored);
+    require(result == (current->stored || answered_values_ok(&answered) ? EVTEST_OK : EVTEST_INVALID));
+    expected = current->before;
+    if (result == EVTEST_OK) apply_answered(&expected, &answered);
+    require(memcmp(counter_bench_totals(), &expected, sizeof expected) == 0);
+}
+
+static counts_answered expected_answer(const fuzz_case *current, const counts_ask_add *ask, bool show) {
+    counts_answered answered = {.call = ask->call, .outcome = COUNTS_OUTCOME_BROKEN};
+    int64_t held = 0;
+    bool known = ask->counter >= 1 && ask->counter <= COUNTS_COUNTERS;
+    if (known) held = current->before.total[ask->counter - 1u];
+    if (!known || !total_in_range(held)) return answered;
+    if (show) {
+        answered.counter = ask->counter;
+        answered.total = held;
+        answered.outcome = COUNTS_OUTCOME_SHOWN;
+        return answered;
+    }
+    if (ask->amount < -COUNTS_AMOUNT_LIMIT || ask->amount > COUNTS_AMOUNT_LIMIT) return answered;
+    answered.counter = ask->counter;
+    answered.amount = ask->amount;
+    answered.total = total_in_range(held + ask->amount) ? held + ask->amount : held;
+    answered.outcome = total_in_range(held + ask->amount) ? COUNTS_OUTCOME_ADDED : COUNTS_OUTCOME_FULL;
+    return answered;
+}
+
+static bool ask_values_ok(const counts_ask_add *ask, bool show) {
+    if (!call_holds(&ask->call) || ask->counter < 1 || ask->counter > COUNTS_COUNTERS) return false;
+    return show || (ask->amount >= -COUNTS_AMOUNT_LIMIT && ask->amount <= COUNTS_AMOUNT_LIMIT);
+}
+
+static void check_ask(const fuzz_case *current, evtest_rc result, const counts_ask_add *ask, bool show) {
+    counts_answered answered = expected_answer(current, ask, show);
+    require(result == (current->stored || ask_values_ok(ask, show) ? EVTEST_OK : EVTEST_INVALID));
+    require(memcmp(counter_bench_totals(), &current->before, sizeof current->before) == 0);
+    if (result != EVTEST_OK) return;
+    if (!call_holds(&ask->call)) {
+        require(evtest_output_count(counter_bench_get()) == 0);
+        return;
+    }
+    require(counter_bench_only_answered_of(&answered));
+}
+
+static void deliver_ask_case(const fuzz_case *current, const unsigned char *payload, uint8_t flags) {
+    counts_ask_add ask;
+    bool show = (flags & 128u) != 0;
+    memcpy(&ask, payload, sizeof ask);
+    ask.call.ticket.reserved = 0;
+    if ((flags & 16u) != 0) ask.call = counter_bench_call();
+    if ((flags & 32u) != 0) ask.counter = current->last_counter;
+    if ((flags & 64u) != 0) ask.amount = (int32_t)((uint32_t)ask.amount % 2001u) - COUNTS_AMOUNT_LIMIT;
+    if (show) ask.amount = 0;
+    check_ask(current, counter_bench_deliver(show ? COUNTS_ASK_SHOW : COUNTS_ASK_ADD, &ask, sizeof ask, current->stored),
+              &ask, show);
+}
+
 static void run_case(const uint8_t *data, size_t size) {
     static fuzz_case current;
     unsigned char payload[PAYLOAD_CAP] = {0};
     size_t offset = start_case(&current, data, size);
     uint32_t length = (uint32_t)(size - offset < PAYLOAD_CAP ? size - offset : PAYLOAD_CAP);
     memcpy(payload, data + offset, length);
+    if ((data[0] & 8u) != 0) {
+        if ((data[0] & 2u) != 0) fold_answered_case(&current, payload, data[0]);
+        else deliver_ask_case(&current, payload, data[0]);
+        return;
+    }
     if ((data[0] & 16u) != 0 && length > COUNTS_ADD_BYTES) length = COUNTS_ADD_BYTES;
     if ((data[0] & 2u) != 0) {
         check_fold(&current, counter_bench_fold(COUNTS_ADDED, payload, length, current.stored), payload, length);
