@@ -1118,3 +1118,14 @@ Phase 2 is done at `52b6d7a` (verified: 1,500 result files and 12,854 tests per 
   `payreq_request` carries up to 16 invoice ids and `answered_requests` one `link_reasons` code per invoice; how the
   link reaches `invoices` inside Money (a bank fact the invoices module handles, or a request of its own) is for those
   tasks, which say which in their reports. `answered_card` serves both `get_card_income` and `get_wallet`.
+
+## Notes from T640b
+
+- T640b (73bb7f0): `money.pos` catalog, scope 2, 40 entries: 11 external mirror and result inputs emitted by
+  Outside (D22), 5 internal requests, the 17 old facts (external, byte-identical to the old layouts; names stay
+  inline 56-byte arrays, no text parts), `answered_products`, `answered_categories` (with `NOT_REMOVABLE` and
+  `POS_REMOVE_*` reasons for the refusals that submit nothing) and `imported_call`, and the four library entries. The
+  10 `postool` rows equal golden (Cyrillic words of `remove_category` as octal escapes: catalog sources are ASCII).
+  `rejected.command` keeps the old ids 0x0700–0x070F. `request_category_add.order` is `u32` (old `u16`). No
+  `raise_refused`: `pos` raises nothing. Fuzz clean. **For T644a–e:** the answer fields are the contract; a gap is
+  reported before the lock changes.
