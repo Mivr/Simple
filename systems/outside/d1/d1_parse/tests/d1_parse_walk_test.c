@@ -104,19 +104,22 @@ static void t_every_row_is_put_once_in_order_across_slices(ctest_t *test) {
 }
 
 static void t_a_resume_offset_that_misses_its_row_is_a_bad_answer(ctest_t *test) {
+    static const int32_t moves[2] = {1, -1};
     d1_arg_page arg = page_arg(0);
     d1_parse_next next;
     outcall_result result;
-    CHECK(test, direct_open());
-    CHECK(test, direct_go(D1_OP_SERIES, &arg) != 0);
-    CHECK(test, direct_answer_blob(series_body(D1_PARSE_SERIES_PAGE)));
-    next = next_at(0);
-    next.offset += 1;
-    CHECK(test, direct_fold(D1_PARSE_NEXT, &next, sizeof next) != 0);
-    CHECK(test, direct_tick());
-    CHECK(test, direct_result(&result));
-    CHECK_EQ_U64(test, result.outcome, OUTCALL_OUTCOME_BAD_ANSWER);
-    CHECK_EQ_U64(test, direct_count(OUTSIDE_FOREIGN_CALENDAR_PUT_SERIES), D1_PARSE_SLICE_ROWS);
+    for (size_t index = 0; index < 2; index++) {
+        CHECK(test, direct_open());
+        CHECK(test, direct_go(D1_OP_SERIES, &arg) != 0);
+        CHECK(test, direct_answer_blob(series_body(D1_PARSE_SERIES_PAGE)));
+        next = next_at(0);
+        next.offset = (uint32_t)((int32_t)next.offset + moves[index]);
+        CHECK(test, direct_fold(D1_PARSE_NEXT, &next, sizeof next) != 0);
+        CHECK(test, direct_tick());
+        CHECK(test, direct_result(&result));
+        CHECK_EQ_U64(test, result.outcome, OUTCALL_OUTCOME_BAD_ANSWER);
+        CHECK_EQ_U64(test, direct_count(OUTSIDE_FOREIGN_CALENDAR_PUT_SERIES), D1_PARSE_SLICE_ROWS);
+    }
 }
 
 static void t_the_longest_page_ends_before_the_queue_counts_it_lost(ctest_t *test) {

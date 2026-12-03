@@ -4,6 +4,8 @@
 #include "systems/outside/d1/d1_parse/tests/d1_parse_direct.h"
 #include "systems/outside/d1/d1_parse/tests/d1_parse_model.h"
 
+enum { RESV_ROWS_MOST = 24, BROKEN = 8, BROKEN_SPREAD = 16 };
+
 enum { STATUSES = 10, OPERATIONS = 9, TICKS_MOST = 15, ARG_AT = 4, HASH_MARK = 0x6B, KINDS = 4 };
 
 static const uint16_t statuses[STATUSES] = {200, 200, 200, 400, 409, 500, 503, 401, 429, 0};
@@ -11,6 +13,16 @@ static const uint16_t statuses[STATUSES] = {200, 200, 200, 400, 409, 500, 503, 4
 static void require(bool holds) {
     if (!holds) abort();
 }
+
+typedef struct {
+    size_t column;
+    const char *value;
+} broken_value;
+
+static const broken_value broken[BROKEN] = {
+    {FX_COL_ID, "\"00000000-0000-0000-0000-000000000000\""}, {FX_COL_TBL, "7"}, {FX_COL_PARTY, "\"3\""},
+    {FX_COL_PARTY, "3.5"}, {FX_COL_ARRIVAL, "\"9:15\""}, {FX_COL_STATUS, "\"pending\""}, {FX_COL_NAME, "42"},
+    {FX_COL_LANG, "{\"code\":\"en\"}"}};
 
 static void fold_extremes(void) {
     static outcall_go request;
@@ -123,4 +135,33 @@ void fuzz_raw_case(const uint8_t *data, size_t size) {
     answer_raw(status, blob, text);
     check_result();
     if (!walking && !blob) kit_agrees(operation, arg, status, text);
+}
+
+static uint32_t resv_rows(const uint8_t *data, size_t size, fx_row *rows, uint32_t *kept) {
+    uint32_t count = 0;
+    for (size_t place = 1; place < size && count < RESV_ROWS_MOST; place++) {
+        uint8_t pick = (uint8_t)(data[place] % BROKEN_SPREAD);
+        rows[count] = fx_resv_row(fx_quoted(fx_resv_one));
+        if (pick < BROKEN) rows[count].value[broken[pick].column] = broken[pick].value;
+        *kept += pick < BROKEN ? 0u : 1u;
+        count++;
+    }
+    return count;
+}
+
+void fuzz_resv_case(const uint8_t *data, size_t size) {
+    static fx_row rows[RESV_ROWS_MOST];
+    uint8_t arg[D1_ARG_BYTES];
+    outcall_result result;
+    d1_done_page done;
+    uint32_t kept = 0, count;
+    fx_reset();
+    count = resv_rows(data, size, rows, &kept);
+    memset(arg, 0, sizeof arg);
+    require(direct_open() && direct_go(D1_OP_RESV_ALL, arg) != 0);
+    require(direct_answer_inline(BENCH_HTTP_OK, fx_answer(rows, count)));
+    require(direct_result(&result) && result.outcome == OUTCALL_OUTCOME_OK);
+    memcpy(&done, result.done_arg, sizeof done);
+    require(direct_count(OUTSIDE_FOREIGN_RESERVATIONS_PUT) == kept);
+    require(done.rows == count && done.skipped == count - kept);
 }

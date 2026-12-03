@@ -57,6 +57,7 @@ extern const char model_prefix[];
 void model_id_text(uint16_t number, char text[37]);
 void model_ident_of(uint16_t number, uint8_t ident[16]);
 void fuzz_raw_case(const uint8_t *data, size_t size);
+void fuzz_resv_case(const uint8_t *data, size_t size);
 void model_series(const model_page *page, model_result *result);
 
 #endif
