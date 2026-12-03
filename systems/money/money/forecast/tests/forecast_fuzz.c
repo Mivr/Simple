@@ -37,6 +37,11 @@ static uint64_t next_u64(reader *input) {
     return value;
 }
 
+static int32_t boundary_night(uint64_t raw) {
+    static const int32_t nights[] = {MONEY_NIGHT_MIN - 1, MONEY_NIGHT_MIN, MONEY_NIGHT_MAX, MONEY_NIGHT_MAX + 1};
+    return nights[raw % (sizeof nights / sizeof nights[0])];
+}
+
 static int32_t pick_night(reader *input) {
     uint8_t variant = next_byte(input) % 8u;
     uint64_t raw = next_u64(input);
@@ -44,7 +49,7 @@ static int32_t pick_night(reader *input) {
     if (variant == 1) return INT32_MIN;
     if (variant == 2) return INT32_MAX;
     if (variant == 3) return 0;
-    if (variant == 4) return MONEY_NIGHT_MIN - 1 + (int32_t)(raw % 2u) * (MONEY_NIGHT_MAX - MONEY_NIGHT_MIN + 2);
+    if (variant == 4) return boundary_night(raw);
     if (variant == 5) return (int32_t)raw;
     if (variant == 6) return BENCH_NIGHT + (int32_t)(raw % 1100u);
     return expected.n_nights > 0u ? expected.record[raw % (expected.n_nights < FORECAST_CAP ? expected.n_nights : FORECAST_CAP)].night

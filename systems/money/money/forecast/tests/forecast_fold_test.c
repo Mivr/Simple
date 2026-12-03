@@ -67,6 +67,16 @@ static void t_the_made_time_is_the_head_time_in_seconds(ctest_t *test) {
     CHECK_EQ_I64(test, bench_nights()->record[0].made_utc, 0);
 }
 
+static void t_a_set_of_unknown_time_is_stored_with_made_zero(ctest_t *test) {
+    forecast_record record = bench_record(BENCH_NIGHT, 10000, BENCH_MADE);
+    CHECK(test, bench_open());
+    CHECK(test, bench_store_at(&record, INT64_MIN));
+    CHECK_EQ_U64(test, bench_nights()->n_nights, 1);
+    CHECK_EQ_I64(test, bench_nights()->record[0].made_utc, 0);
+    CHECK(test, bench_store_at(&record, 1999999));
+    CHECK_EQ_I64(test, bench_nights()->record[0].made_utc, 1);
+}
+
 static void t_cleared_removes_the_night_and_keeps_order(ctest_t *test) {
     CHECK(test, bench_open());
     fill_four();
@@ -128,6 +138,7 @@ CTEST_SUITE("forecast_fold",
             {"set_replaces_the_record_of_its_night", t_set_replaces_the_record_of_its_night},
             {"same_set_twice_leaves_identical_bytes", t_same_set_twice_leaves_identical_bytes},
             {"the_made_time_is_the_head_time_in_seconds", t_the_made_time_is_the_head_time_in_seconds},
+            {"a_set_of_unknown_time_is_stored_with_made_zero", t_a_set_of_unknown_time_is_stored_with_made_zero},
             {"cleared_removes_the_night_and_keeps_order", t_cleared_removes_the_night_and_keeps_order},
             {"cleared_of_an_unknown_night_changes_nothing", t_cleared_of_an_unknown_night_changes_nothing},
             {"clearing_every_night_gives_the_empty_table", t_clearing_every_night_gives_the_empty_table},
