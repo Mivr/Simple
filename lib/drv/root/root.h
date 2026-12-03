@@ -1,0 +1,43 @@
+#ifndef LIB_DRV_ROOT_ROOT_H
+#define LIB_DRV_ROOT_ROOT_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#include "lib/rt/evhost/evhost.h"
+
+typedef enum {
+    ROOT_DRIVER_SOCKET = 1,
+    ROOT_DRIVER_HTTPS,
+    ROOT_DRIVER_BLOBS,
+    ROOT_DRIVER_CONSOLE,
+    ROOT_DRIVER_CLOCK
+} root_driver;
+
+typedef struct {
+    uint16_t system;
+    uint16_t kind;
+    uint16_t reply;
+    uint8_t driver;
+    uint8_t reserved;
+} root_binding;
+
+typedef bool (*root_check_fn)(void *context, char *problem, uint32_t capacity);
+
+typedef struct {
+    const evhost_config *host;
+    const char *program;
+    const root_binding *bindings;
+    root_check_fn check;
+    void *check_context;
+    uint16_t binding_count;
+    uint16_t front;
+    uint16_t issuer_kind;
+    uint16_t reserved;
+    const char *keys_selector;
+    const char *endpoints_selector;
+} root_config;
+
+int root_main(const root_config *config, int count, char **words);
+
+#endif

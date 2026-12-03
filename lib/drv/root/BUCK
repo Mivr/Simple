@@ -1,0 +1,94 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "root",
+    srcs = [
+        "src/root_access.c",
+        "src/root_args.c",
+        "src/root_drivers.c",
+        "src/root_flock.c",
+        "src/root_main.c",
+        "src/root_open.c",
+        "src/root_run.c",
+        "src/root_say.c",
+        "src/root_settle.c",
+        "src/root_start.c",
+        "src/root_transport.c",
+        "src/root_wiring.c",
+    ],
+    headers = [
+        "root.h",
+        "src/root_internal.h",
+        "src/root_production.h",
+    ],
+    deps = [
+        "//lib/fmt/keyset:keyset",
+        "//lib/io/posix_clock:posix_clock",
+        "//lib/io/posix_fs:posix_fs",
+        "//lib/io/posix_rand:posix_rand",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/endpoints/catalog:catalog",
+        "//lib/mod/http/catalog:catalog",
+        "//lib/mod/io/catalog:catalog",
+        "//lib/mod/outcall/catalog:catalog",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/base/ports:ports",
+        "//lib/drv/blobs:blobs",
+        "//lib/drv/https:https",
+        "//lib/drv/loop:loop",
+        "//lib/drv/secrets:secrets",
+        "//lib/drv/socket:socket",
+        "//lib/edge/access:access",
+        "//lib/edge/tokencheck:tokencheck",
+        "//lib/io/httpsx:httpsx",
+        "//lib/io/posix_listen:posix_listen",
+        "//lib/io/posix_net:posix_net",
+        "//lib/mod/signin/catalog:catalog",
+        "//lib/rt/evhost:evhost",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "root_kit",
+    srcs = [
+        "tests/fixture_app.c",
+        "tests/fixture_run.c",
+        "tests/fixture_world.c",
+    ],
+    headers = ["tests/fixture.h"],
+    deps = [
+        "//lib/fmt/credfile:credfile",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/http/catalog:catalog",
+        "//lib/mod/io/catalog:catalog",
+        "//lib/mod/outcall/catalog:catalog",
+        "//lib/sim/simrng:simrng",
+    ],
+    exported_deps = [
+        ":root",
+        "//lib/mod/endpoints/catalog:catalog",
+        "//lib/sim/simclock:simclock",
+        "//lib/sim/simfs:simfs",
+    ],
+)
+
+_DEPS = [
+    ":root",
+    ":root_kit",
+]
+
+c_test(name = "root_check_test", srcs = ["tests/root_check_test.c"], deps = _DEPS)
+c_test(name = "root_start_test", srcs = ["tests/root_start_test.c"], deps = _DEPS)
+c_test(name = "root_open_test", srcs = ["tests/root_open_test.c"], deps = _DEPS)
+c_test(name = "root_bindings_test", srcs = ["tests/root_bindings_test.c"], deps = _DEPS)
+c_test(name = "root_space_test", srcs = ["tests/root_space_test.c"], deps = _DEPS)
+c_test(name = "root_exit_test", srcs = ["tests/root_exit_test.c"], deps = _DEPS)
+c_test(name = "root_args_test", srcs = ["tests/root_args_test.c"], deps = _DEPS)
+c_test(name = "root_access_test", srcs = ["tests/root_access_test.c"], deps = _DEPS)
+c_test(name = "root_console_test", srcs = ["tests/root_console_test.c"], deps = _DEPS)
+c_test(name = "root_lock_test", srcs = ["tests/root_lock_test.c"], deps = _DEPS)
+c_test(name = "root_transport_test", srcs = ["tests/root_transport_test.c"], deps = _DEPS)
+c_test(name = "root_main_test", srcs = ["tests/root_main_test.c"], deps = [":root"])
