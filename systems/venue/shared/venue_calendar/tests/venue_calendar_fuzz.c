@@ -158,15 +158,24 @@ static void check_event_at(size_t index) {
     require(venue_calendar_event_night(entry) == night);
 }
 
+static void seat_state(const uint8_t *data) {
+    if ((data[0] & 2u) != 0) {
+        model_fill(&model, data[2] * 2u % (VENUE_CALENDAR_EVENTS_CAP + 1u), data[3] % (VENUE_CALENDAR_SERIES_CAP + 1u));
+    }
+    if ((data[0] & 4u) != 0) {
+        model.rejected_count = UINT32_MAX - data[2] % 3u;
+        model.series_count = UINT32_MAX - data[3] % 3u;
+        if ((data[1] & 16u) != 0) model.event_count = UINT32_MAX - data[1] % 3u;
+    }
+    memcpy(bench_calendar_to_change(), &model, sizeof model);
+}
+
 static size_t start_case(const uint8_t *data, size_t size) {
     size_t count = data[1] % (PRESET_MAX + 1u);
     if (count > (size - HEADER_BYTES) / RECORD_BYTES) count = (size - HEADER_BYTES) / RECORD_BYTES;
     require(bench_open());
     memset(&model, 0, sizeof model);
-    if ((data[0] & 2u) != 0) {
-        model_fill(&model, data[2] * 2u % (VENUE_CALENDAR_EVENTS_CAP + 1u), data[3] % (VENUE_CALENDAR_SERIES_CAP + 1u));
-        memcpy(bench_calendar_to_change(), &model, sizeof model);
-    }
+    seat_state(data);
     for (size_t index = 0; index < count; index++) apply_record(data + HEADER_BYTES + index * RECORD_BYTES, true);
     return HEADER_BYTES + count * RECORD_BYTES;
 }
@@ -181,7 +190,7 @@ static void run_case(const uint8_t *data, size_t size) {
     check_upcoming(tail + RECORD_BYTES + 3);
     check_series(tail + RECORD_BYTES + 5);
     check_event_at(tail[RECORD_BYTES + 7] * 4u % 520u);
-    if ((data[0] & 2u) == 0) {
+    if ((data[0] & 6u) == 0) {
         require(bench_refold());
         require_state_equals_model();
     }

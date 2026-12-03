@@ -86,17 +86,27 @@ static void t_stored_count_past_the_array_changes_nothing(ctest_t *test) {
     CHECK_EQ_I64(test, bench_entry(1)->core.end_utc, 250);
 }
 
-static void t_stored_fold_outside_the_array_changes_nothing_in_a_full_state(ctest_t *test) {
+static bool open_full(void) {
+    if (!bench_open() || !bench_fill_events(VENUE_CALENDAR_EVENTS_CAP)) return false;
+    for (unsigned number = 1; number <= VENUE_CALENDAR_SERIES_CAP; number++) {
+        if (!bench_series(number, "Filler")) return false;
+    }
+    return true;
+}
+
+static bool fold_brands_past_the_array(void) {
     calendar_brand_set brand = {.brand = 9};
-    CHECK(test, bench_open());
-    CHECK(test, bench_fill_events(VENUE_CALENDAR_EVENTS_CAP));
-    for (unsigned number = 1; number <= VENUE_CALENDAR_SERIES_CAP; number++) CHECK(test, bench_series(number, "Filler"));
-    keep_before();
-    CHECK(test, fold_stored(CALENDAR_BRAND_SET, &brand, sizeof brand));
+    bool nine = fold_stored(CALENDAR_BRAND_SET, &brand, sizeof brand);
     brand.brand = 0;
-    CHECK(test, fold_stored(CALENDAR_BRAND_SET, &brand, sizeof brand));
+    bool zero = fold_stored(CALENDAR_BRAND_SET, &brand, sizeof brand);
     brand.brand = 255;
-    CHECK(test, fold_stored(CALENDAR_BRAND_SET, &brand, sizeof brand));
+    return nine && zero && fold_stored(CALENDAR_BRAND_SET, &brand, sizeof brand);
+}
+
+static void t_stored_fold_outside_the_array_changes_nothing_in_a_full_state(ctest_t *test) {
+    CHECK(test, open_full());
+    keep_before();
+    CHECK(test, fold_brands_past_the_array());
     CHECK(test, bench_add_event(VENUE_CALENDAR_EVENTS_CAP + 1, 1, 2));
     CHECK(test, bench_series(VENUE_CALENDAR_SERIES_CAP + 1, "Late"));
     CHECK(test, bench_remove_event(VENUE_CALENDAR_EVENTS_CAP + 2));

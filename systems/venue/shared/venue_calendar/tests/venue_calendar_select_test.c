@@ -26,8 +26,8 @@ static size_t on_night(int32_t night) {
     return venue_calendar_events_on_night(bench_calendar(), night, listed, VENUE_CALENDAR_EVENTS_CAP);
 }
 
-static size_t between(int64_t from, int64_t to) {
-    venue_calendar_span span = {.from_utc = from, .to_utc = to};
+static size_t between(int64_t from, int64_t until) {
+    venue_calendar_span span = {.from_utc = from, .to_utc = until};
     return venue_calendar_events_between(bench_calendar(), &span, listed, VENUE_CALENDAR_EVENTS_CAP);
 }
 

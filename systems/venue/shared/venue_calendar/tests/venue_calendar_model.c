@@ -3,20 +3,20 @@
 #include "lib/fmt/eutime/eutime.h"
 #include "systems/venue/shared/venue_calendar/tests/venue_calendar_model.h"
 
-enum { OFFSET = VENUE_CALENDAR_UTC_OFFSET_S, ID = VENUE_CALENDAR_ID_BYTES };
+enum { OFFSET = VENUE_CALENDAR_UTC_OFFSET_S, ID_BYTES = VENUE_CALENDAR_ID_BYTES };
 
 static void reject(venue_calendar_calendar *model) {
     if (model->rejected_count != UINT32_MAX) model->rejected_count += 1;
 }
 
 static bool zero_id(const uint8_t *identity) {
-    static const uint8_t zero[ID];
-    return memcmp(identity, zero, ID) == 0;
+    static const uint8_t zero[ID_BYTES];
+    return memcmp(identity, zero, ID_BYTES) == 0;
 }
 
 static venue_calendar_entry *find_event(venue_calendar_calendar *model, const uint8_t *identity) {
     for (unsigned slot = 0; slot < VENUE_CALENDAR_EVENTS_CAP; slot++) {
-        if (model->events[slot].used && memcmp(model->events[slot].core.event_id, identity, ID) == 0) return &model->events[slot];
+        if (model->events[slot].used && memcmp(model->events[slot].core.event_id, identity, ID_BYTES) == 0) return &model->events[slot];
     }
     return NULL;
 }
@@ -28,7 +28,7 @@ static venue_calendar_entry *find_or_claim(venue_calendar_calendar *model, const
     for (unsigned slot = 0; slot < VENUE_CALENDAR_EVENTS_CAP; slot++) {
         if (model->events[slot].used) continue;
         memset(&model->events[slot], 0, sizeof model->events[slot]);
-        memcpy(model->events[slot].core.event_id, identity, ID);
+        memcpy(model->events[slot].core.event_id, identity, ID_BYTES);
         model->events[slot].used = 1;
         model->event_count += 1;
         return &model->events[slot];
@@ -83,7 +83,7 @@ static void apply_brand(venue_calendar_calendar *model, const unsigned char *pay
 static int find_series(const venue_calendar_calendar *model, const uint8_t *identity) {
     if (zero_id(identity)) return -1;
     for (int slot = 0; slot < VENUE_CALENDAR_SERIES_CAP; slot++) {
-        if (memcmp(model->series[slot].series_id, identity, ID) == 0) return slot;
+        if (memcmp(model->series[slot].series_id, identity, ID_BYTES) == 0) return slot;
     }
     return -1;
 }
@@ -111,7 +111,7 @@ static void apply_series(venue_calendar_calendar *model, const unsigned char *pa
     }
     if (zero_id(model->series[slot].series_id) && model->series_count != UINT32_MAX) model->series_count += 1;
     memset(&model->series[slot], 0, sizeof model->series[slot]);
-    memcpy(model->series[slot].series_id, head.series_id, ID);
+    memcpy(model->series[slot].series_id, head.series_id, ID_BYTES);
     memcpy(model->series[slot].name, payload + sizeof head, head.name_bytes);
 }
 
@@ -135,7 +135,7 @@ static void apply_event_fact(venue_calendar_calendar *model, uint16_t kind, cons
         return;
     }
     if (kind == CALENDAR_EVENT_SET) memcpy(&entry->core, payload, sizeof entry->core);
-    else memcpy(entry->series, payload + ID, ID);
+    else memcpy(entry->series, payload + ID_BYTES, ID_BYTES);
 }
 
 void model_apply(venue_calendar_calendar *model, uint16_t kind, const unsigned char *payload, uint32_t length) {
@@ -211,7 +211,7 @@ size_t model_series_upcoming(const venue_calendar_calendar *calendar, const uint
     for (unsigned slot = 0; slot < VENUE_CALENDAR_EVENTS_CAP && !zero_id(series); slot++) {
         const venue_calendar_entry *entry = &calendar->events[slot];
         if (entry->used && entry->core.brand != 0 && entry->core.status == 1 && entry->core.end_utc >= now_utc &&
-            memcmp(entry->series, series, ID) == 0) {
+            memcmp(entry->series, series, ID_BYTES) == 0) {
             count++;
         }
     }

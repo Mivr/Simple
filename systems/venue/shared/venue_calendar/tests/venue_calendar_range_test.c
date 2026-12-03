@@ -98,6 +98,8 @@ static void t_stored_values_past_every_range_are_kept_and_selected_safely(ctest_
     core.status = VENUE_CALENDAR_STATUS_PUBLISHED;
     CHECK_EQ_I64(test, bench_fold(CALENDAR_EVENT_SET, &core, sizeof core, true), EVTEST_OK);
     CHECK_EQ_U64(test, venue_calendar_upcoming(bench_calendar(), &filter, listed, 4), 1);
+    filter.brand = 200;
+    CHECK_EQ_U64(test, venue_calendar_upcoming(bench_calendar(), &filter, listed, 4), 0);
     filter.brand = 9;
     CHECK_EQ_U64(test, venue_calendar_upcoming(bench_calendar(), &filter, listed, 4), 0);
 }
@@ -147,6 +149,23 @@ static void t_a_freed_slot_is_claimed_first(ctest_t *test) {
     CHECK_EQ_U64(test, bench_calendar()->event_count, 4);
 }
 
+static void t_end_minus_one_on_a_stored_end_at_int64_min_is_not_taken(ctest_t *test) {
+    venue_calendar_span everything = {.from_utc = INT64_MIN, .to_utc = INT64_MAX};
+    CHECK(test, bench_open());
+    CHECK(test, bench_add_event(1, 1796414400, INT64_MIN));
+    CHECK(test, bench_add_event(2, INT64_MIN + 1, INT64_MIN));
+    CHECK_EQ_U64(test, venue_calendar_events_between(bench_calendar(), &everything, listed, 4), 2);
+    CHECK_EQ_I64(test, venue_calendar_event_night(bench_entry(1)), 20791);
+}
+
+static void t_night_plus_one_on_a_stored_night_at_int32_max_is_not_taken(ctest_t *test) {
+    CHECK(test, bench_open());
+    CHECK(test, bench_add_event(1, 1796414400, 1796443200));
+    CHECK_EQ_U64(test, venue_calendar_events_on_night(bench_calendar(), INT32_MAX, listed, 4), 0);
+    CHECK_EQ_U64(test, venue_calendar_events_on_night(bench_calendar(), INT32_MAX - 1, listed, 4), 0);
+    CHECK_EQ_U64(test, venue_calendar_events_on_night(bench_calendar(), INT32_MIN, listed, 4), 0);
+}
+
 CTEST_SUITE("venue_calendar_range",
             {"event_text_of_57_bytes_is_counted_not_stored", t_event_text_of_57_bytes_is_counted_not_stored},
             {"brand_text_past_the_range_is_counted_not_stored", t_brand_text_past_the_range_is_counted_not_stored},
@@ -154,6 +173,10 @@ CTEST_SUITE("venue_calendar_range",
             {"stored_values_past_every_range_are_kept_and_selected_safely",
              t_stored_values_past_every_range_are_kept_and_selected_safely},
             {"one_past_a_range_is_invalid_and_changes_nothing", t_one_past_a_range_is_invalid_and_changes_nothing},
+            {"end_minus_one_on_a_stored_end_at_int64_min_is_not_taken",
+             t_end_minus_one_on_a_stored_end_at_int64_min_is_not_taken},
+            {"night_plus_one_on_a_stored_night_at_int32_max_is_not_taken",
+             t_night_plus_one_on_a_stored_night_at_int32_max_is_not_taken},
             {"a_brand_is_found_only_when_set", t_a_brand_is_found_only_when_set},
             {"event_at_and_series_at_skip_unused_slots", t_event_at_and_series_at_skip_unused_slots},
             {"a_freed_slot_is_claimed_first", t_a_freed_slot_is_claimed_first})
