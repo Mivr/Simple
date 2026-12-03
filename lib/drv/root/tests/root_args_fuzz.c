@@ -16,7 +16,9 @@ enum {
     SECRET_BYTES = 2 * CREDFILE_BYTES,
     SECRET_STORAGE_BYTES = SECRET_BYTES + 8 * 1024,
     VALUE_SPLIT = 0xFE,
-    KEYS = 4
+    KEYS = 4,
+    RAW_FROM = 0x80,
+    VOCABULARY_COUNT = 14
 };
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
@@ -39,6 +41,9 @@ static const char CREDENTIALS[] = "/etc/demo/credentials";
 static const char *const KEY_NAMES[KEYS] = {"ACCESS_ISSUER=https://", "ACCESS_AUDIENCE=", "ACCESS_MODE=",
                                             "ACCESS_READER_CLIENT_ID="};
 static char composed[CREDFILE_BYTES];
+static const char *const VOCABULARY[VOCABULARY_COUNT] = {
+    "demo", "serve", "--dir", "--port", "--origin", "--credentials", "/srv/demo",
+    "8080", "0", "65535", "65536", "", "https://app.example", "-x"};
 
 static void require(bool holds) {
     if (!holds) abort();
@@ -65,22 +70,27 @@ static bool all_zero(const void *area, size_t len) {
     return true;
 }
 
+static void take_raw(fuzz_bytes *bytes, char *word) {
+    size_t used = 0;
+    while (bytes->position < bytes->size && bytes->data[bytes->position] != SPLIT_BYTE) {
+        uint8_t byte = bytes->data[bytes->position++];
+        if (byte == 0 || used + 1u >= WORD_BYTES) return;
+        word[used++] = (char)byte;
+    }
+}
+
 static int take_words(fuzz_bytes *bytes) {
     int count = 0;
-    size_t used = 0;
     memset(word_bytes, 0, sizeof word_bytes);
     while (bytes->position < bytes->size && bytes->data[bytes->position] != SPLIT_BYTE && count < WORDS_MOST) {
-        uint8_t byte = bytes->data[bytes->position++];
+        uint8_t chosen = bytes->data[bytes->position++];
         word_list[count] = word_bytes[count];
-        if (byte == 0 || used + 1u >= WORD_BYTES) {
-            count++;
-            used = 0;
-            continue;
+        if (chosen < RAW_FROM) {
+            const char *known = VOCABULARY[chosen % VOCABULARY_COUNT];
+            memcpy(word_bytes[count], known, strlen(known));
+        } else {
+            take_raw(bytes, word_bytes[count]);
         }
-        word_bytes[count][used++] = (char)byte;
-    }
-    if (used > 0 && count < WORDS_MOST) {
-        word_list[count] = word_bytes[count];
         count++;
     }
     return count;
@@ -107,6 +117,15 @@ static void parse_words(fuzz_bytes *bytes) {
     check_args(root_args_parse(&given, &args), &args);
 }
 
+static bool printable(core_str_t value, bool may_be_empty) {
+    if (value.len == 0) return may_be_empty;
+    if (value.len > EDGETOKEN_AUDIENCE_MAX) return false;
+    for (size_t index = 0; index < value.len; index++) {
+        if (value.ptr[index] < '!' || value.ptr[index] > '~') return false;
+    }
+    return true;
+}
+
 static void check_access(int code) {
     const root_access *access = &memory.access;
     if (code != ROOT_GOING) {
@@ -117,6 +136,7 @@ static void check_access(int code) {
     require(access->edge.audience.len > 0 && access->edge.audience.len <= EDGETOKEN_AUDIENCE_MAX);
     require(access->mode == ROOT_MODE_ENFORCE || access->mode == ROOT_MODE_LOG);
     require(access->host.len > 0 && access->host.len < access->edge.issuer.len);
+    require(printable(access->edge.audience, false) && printable(access->edge.reader_client_id, true));
 }
 
 static size_t put_text(size_t used, const void *text, size_t len) {
