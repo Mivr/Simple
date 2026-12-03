@@ -90,7 +90,7 @@ Every old test of `systems/club/money/sales/tests` that T642a left is below; a k
 | `tests/sales_figures_test.c` | the figures: door then bar, publish on change, a moved receipt, a totals night, the pure function, a refused step |
 | `tests/sales_marks_test.c` | nights turned final by a mark, the 64 bound, a late receipt |
 | `tests/sales_stored_test.c` | ruling T1: counts, marks, hours, totals, sources, frozen nights and kept records at the limits; refold; the head time |
-| `tests/sales_fuzz_model.*`, `tests/sales_fuzz.c` | the fuzz model in plain C from the old rules (linear searches, the figures from scratch, the shared fold for the part after) and the fuzz target: a preset part with extreme nights, hours, sources, totals, kept records and marks, up to 12 stored facts, then up to 4 requests compared with the model byte for byte and the part after; 1 in 16 through the kit with a refold at the end |
+| `tests/sales_fuzz_model.*`, `tests/sales_fuzz.c` | the fuzz model in plain C from the old rules (linear searches, the figures from scratch, the shared fold for the part after) and the fuzz target: a preset part with extreme nights, hours, sources, totals, kept records and marks, up to 12 stored facts, then up to 4 requests compared with the model byte for byte and the part after; 1 in 128 (by a hash of the input) through the kit with a refold at the end |
 
 ## Files
 

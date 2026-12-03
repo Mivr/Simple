@@ -8,7 +8,18 @@
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
-enum { STORED_MAX = 12, PUTS_MAX = 4, KIT_ONE_IN = 32, KIT_PICK = 7, KIT_STORED_MAX = 2, KIT_PUTS_MAX = 2, KEPT_MAX = 6, HOUR_S = 3600 };
+enum {
+    STORED_MAX = 12,
+    PUTS_MAX = 4,
+    KIT_ONE_IN = 128,
+    KIT_PICK = 7,
+    KIT_STORED_MAX = 2,
+    KIT_PUTS_MAX = 2,
+    KEPT_MAX = 6,
+    HOUR_S = 3600,
+    FEW_NIGHTS = 8,
+    NOISE_BYTES = 4096
+};
 
 typedef struct {
     const uint8_t *data;
@@ -19,6 +30,7 @@ typedef struct {
 } reader;
 
 static money_sales_shared_sales image;
+static uint8_t noise[NOISE_BYTES];
 static money_sales_shared_sales actual;
 static money_sales_shared_sales after;
 static direct_sink predicted;
@@ -123,12 +135,26 @@ static void preset_night(reader *input, money_sales_shared_night *night, int32_t
     if (variant % 3u == 0u) preset_hours(input, night);
 }
 
+static reader noise_from(reader *input) {
+    uint32_t state = next_u32(input) | 1u;
+    reader stream = {.data = noise, .size = sizeof noise, .place = 0, .kit = input->kit, .building = true};
+    for (uint32_t index = 0; index < NOISE_BYTES; index++) {
+        state ^= state << 13;
+        state ^= state >> 17;
+        state ^= state << 5;
+        noise[index] = (uint8_t)(state >> 24);
+    }
+    return stream;
+}
+
 static void preset_nights(reader *input) {
     static const uint32_t counts[] = {0, 0, 3, 8, 70, 1023, 1024, 1024};
     uint8_t choice = next_byte(input) % 8u;
     uint32_t count = counts[choice];
     int32_t first = BENCH_NIGHT - (int32_t)(count / 2u);
-    for (uint32_t index = 0; index < count; index++) preset_night(input, &image.nights[index], first + (int32_t)index);
+    reader stream = noise_from(input);
+    reader *source = count > FEW_NIGHTS ? &stream : input;
+    for (uint32_t index = 0; index < count; index++) preset_night(source, &image.nights[index], first + (int32_t)index);
     image.n_nights = choice == 7u ? UINT32_MAX : count;
 }
 
