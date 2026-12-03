@@ -56,7 +56,8 @@ static void t_one_action_of_every_family_runs(ctest_t *test) {
     }
 }
 
-CTEST_SUITE("sweep_old", {"one_action_of_every_family_runs", t_one_action_of_every_family_runs}, {"a_sweep_case_runs_on_the_old_app", t_a_sweep_case_runs_on_the_old_app},
+CTEST_SUITE("sweep_old", {"one_action_of_every_family_runs", t_one_action_of_every_family_runs},
+            {"a_sweep_case_runs_on_the_old_app", t_a_sweep_case_runs_on_the_old_app},
             {"every_wrong_value_is_an_answer_not_a_stop", t_every_wrong_value_is_an_answer_not_a_stop},
             {"a_case_with_an_array_and_a_long_line_runs", t_a_case_with_an_array_and_a_long_line_runs},
             {"a_case_without_arguments_runs", t_a_case_without_arguments_runs})
