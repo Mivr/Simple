@@ -40,6 +40,12 @@ c_test(
 )
 
 c_test(
+    name = "people_announce_test",
+    srcs = ["tests/people_announce_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
     name = "people_caller_test",
     srcs = ["tests/people_caller_test.c"],
     deps = [":bench", "//lib/rt/evtest:evtest"],
