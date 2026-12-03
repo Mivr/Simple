@@ -60,7 +60,7 @@ static void reservations_view_two_digits(char *out, int64_t value) {
 }
 
 void reservations_view_put_time(rows *builder, uint8_t key, int64_t utc) {
-    const int64_t last_utc = 7258118399;
+    const int64_t last_utc = 7258107599;
     char shown[TIME_BYTES];
     int64_t clamped = utc < 0 ? 0 : (utc > last_utc ? last_utc : utc);
     int64_t local = clamped + eutime_offset_s(clamped, VENUE_CALENDAR_UTC_OFFSET_S);
