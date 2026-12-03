@@ -1717,3 +1717,18 @@ The lead's reading:
   `pos_ask`'s text. A stored `rev` at `UINT32_MAX` is refused with `CHANGES_FULL` (the old code wrapped to 0); a
   stored item `n_groups` above 4 is read as 4. A non-zero reserved word in a result is T3's unknown value (closes the
   waiting change); the layout check refuses such a record at delivery, so only a direct test reaches it.
+
+## Notes from T645c
+
+- T645c (c272b43): Money's `payreq`, about 976 module lines, 10 result files, 93 tests; fuzz about 80 s on the farm;
+  six guard mutations each fail a directed test and the fuzz. Reads `money.sales_shared` and `money.ledger_shared`
+  besides the row's dependencies (the card gap and the link prediction need them). Sent back once: its own card-gap
+  copy is replaced by `cardpay_gap` (T645a; the border check accepts the call). A gap past int64 is now capped, not
+  "no gap": `gap_on_a_stored_viva_amount_past_the_limit_is_refused` and `…_card_total_past_the_limit_is_refused`
+  expect one raise of INT64_MAX (names kept).
+- `link_reasons` predicts what `invoices` (T646a) decides; the README states the rule. **For T646a:** check it
+  against your module. Invoice ids 0 or above 8192 answer UNKNOWN and nothing goes to Invoices. `notify.opened` marks
+  the pair raised even when nothing is pending (the converter delivers opened notifications for old raises); the
+  pending table holds 32 raises, nothing is raised when it is full. Answers set `module_reason` and leave `refusal`
+  0; without the bank book the answer is BROKEN / NOT_RECORDED; a malformed `call` is dropped (AF2). Overdue is a
+  date check (D11). Two required test names were over 64 characters and were shortened.
