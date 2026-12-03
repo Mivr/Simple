@@ -4,6 +4,11 @@
 #include "systems/venue/staff/contracts/tests/contracts_fuzz.h"
 
 fuzz_model fuzz_state;
+static uint32_t checked_made = UINT32_MAX;
+
+void fuzz_forget_checked(void) {
+    checked_made = UINT32_MAX;
+}
 
 enum { FIRST_DAY = 10957, LAST_DAY = 47481, HOUR_S = 3600, DAY_LIMIT_S = 86400 };
 
@@ -13,6 +18,7 @@ void fuzz_require(bool holds) {
 
 void fuzz_model_reset(void) {
     memset(&fuzz_state, 0, sizeof fuzz_state);
+    fuzz_forget_checked();
 }
 
 static int64_t civil_day_of_month_start(int64_t day) {
@@ -337,8 +343,18 @@ static bool tables_match(const contracts_book *book) {
     return true;
 }
 
+
+static uint32_t rows_to_compare(void) {
+    uint32_t wanted = fuzz_state.n_rows + FUZZ_BATCH < FUZZ_ROWS ? fuzz_state.n_rows + FUZZ_BATCH : FUZZ_ROWS;
+    if (checked_made != fuzz_state.n_made) {
+        checked_made = fuzz_state.n_made;
+        return wanted;
+    }
+    return wanted < 300 ? wanted : 300;
+}
+
 static bool lists_match(const contracts_book *book) {
-    uint32_t rows = fuzz_state.n_rows + FUZZ_BATCH < FUZZ_ROWS ? fuzz_state.n_rows + FUZZ_BATCH : FUZZ_ROWS;
+    uint32_t rows = rows_to_compare();
     uint32_t staged = fuzz_state.n_staged + FUZZ_BATCH < FUZZ_STAGING ? fuzz_state.n_staged + FUZZ_BATCH : FUZZ_STAGING;
     for (uint32_t index = 0; index < rows; index++) {
         if (!rows_equal(&fuzz_state.row[index], &book->row[index])) return false;

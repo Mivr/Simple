@@ -97,6 +97,7 @@ extern fuzz_expect fuzz_wanted;
 
 void fuzz_require(bool holds);
 void fuzz_model_reset(void);
+void fuzz_forget_checked(void);
 void fuzz_model_fold(uint16_t kind, const unsigned char *bytes, uint32_t len);
 bool fuzz_model_matches(void);
 bool fuzz_month_ok(int32_t day);
