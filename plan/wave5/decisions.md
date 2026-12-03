@@ -1129,3 +1129,26 @@ Phase 2 is done at `52b6d7a` (verified: 1,500 result files and 12,854 tests per 
   `rejected.command` keeps the old ids 0x0700–0x070F. `request_category_add.order` is `u32` (old `u16`). No
   `raise_refused`: `pos` raises nothing. Fuzz clean. **For T644a–e:** the answer fields are the contract; a gap is
   reported before the lock changes.
+
+## Notes from T670b
+
+- T670b (8940209): `outside.d1` catalog, scope 2, 13 entries (own `d1.started`, `ended`, `parse_next`, `pull_again`,
+  `unsure`; libraries `clock`, `io.blob_stored`, `outcall`), T670a's form (BC2; the README names each added field
+  and its reader). `ended` keeps icash's offsets, byte 6 reserved (d1 has no note), so the status module reads both
+  alike. `d1.unsure` is `{change, reserved}`: the push phase and round count are the sync module's state, set in the
+  fold of its own `unsure` (AE1). `parse_next` and `pull_again` take the five read operations, `started` and `ended`
+  all seven. Four 56-byte argument shapes and four 48-byte result shapes by operation; `d1_arg_change` unchanged
+  (`notes_hash` at 40); the result's verdict byte is not range-checked, so `d1_sync` checks it. Fuzz clean.
+
+## Notes from T611b
+
+- T611b (c949e38): `calendar_ask`, 55 tests; fuzz `calendar_ask_fuzz` folds up to 12 stored calendar records with
+  extreme values, then checks every answer byte for byte against a model (about 2.5 minutes for the standard run);
+  nine guard mutations caught (the empty series name never matching was caught only after a test was added).
+- BD1 applied: `CALENDAR_OUTCOME_FOUND_RANGE` 6, the lock's `outcome` range 1..5 to 1..6 (`evlock grows` accepts it,
+  0 findings). Changed expectations, all of the calendar catalog's own tests and the fuzz model: the highest valid
+  outcome 5 → 6, one past 6 → 7; `a_range_of_one_night_carries_equal_nights` (which pinned the gap) replaced by
+  `a_date_answers_found` and `a_range_of_one_night_answers_found_range`.
+- Non-object arguments answer `the calendar is not available` (as `people_ask`, `reservations_ask`); a `series_id`
+  shaped like a UUID is taken as given when no series has it, as the old tool did. Old cases on caller text buffers,
+  binding and the tool table have no counterpart (README).

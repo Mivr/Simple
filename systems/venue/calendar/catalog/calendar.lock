@@ -47,7 +47,7 @@ range field text_bytes 0 4096
 range field limit 0 50
 range field brand 0 8
 range field series_given 0 1
-range field outcome 1 5
+range field outcome 1 6
 20 clock.tick c1274a25de317e69062c653930d39cd4409f4af7c4c38dc01dee60eec076097f
 21 call.asked 9850136c1a5c4ea36bef23c3c071fef7293e6e1adedd85c57cb163f0c0b31018
 range field ticket.tool 0 159
