@@ -271,11 +271,15 @@ static void op_again(void) {
     step(run.last_kind, run.last, length, run.last_stored);
 }
 
-static void operate(const uint8_t *code) {
+static uint32_t refusal_of(uint8_t code) {
     static const uint32_t refusals[] = {OUTCALL_REFUSE_GO, OUTCALL_REFUSE_DONE, OUTCALL_REFUSE_GO | OUTCALL_REFUSE_DONE};
-    uint32_t choice = (uint32_t)(code[0] / 9u) % 12u;
-    run.refusing = choice < 3u ? refusals[choice] : 0u;
-    if (code[0] % 9u == 0u || code[0] % 9u == 8u) run.refusing = 0;
+    uint32_t choice = (uint32_t)(code / 9u) % 12u;
+    if (code % 9u == 0u || code % 9u == 8u) return 0;
+    return choice < 3u ? refusals[choice] : 0u;
+}
+
+static void operate(const uint8_t *code) {
+    run.refusing = refusal_of(code[0]);
     switch (code[0] % 9u) {
     case 0: op_want(code); break;
     case 1: case 2: op_tick(code); break;
