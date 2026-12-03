@@ -1,0 +1,24 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "d1_parse",
+    srcs = glob(["src/*.c"]),
+    headers = ["d1_parse.h"] + glob(["src/*.h"]),
+    deps = [
+        "//lib/fmt/eutime:eutime",
+        "//lib/fmt/jnum:jnum",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/rt/evcontract:evcontract",
+        "//systems/outside/foreign:foreign",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/jpull:jpull",
+        "//lib/rt/evdecl:evdecl",
+        "//lib/mod/outcall/catalog:catalog",
+        "//systems/outside/d1/catalog:catalog",
+        "//systems/venue/calendar/catalog:catalog",
+        "//systems/venue/reservations/catalog:catalog",
+    ],
+    visibility = ["PUBLIC"],
+)
