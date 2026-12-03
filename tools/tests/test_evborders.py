@@ -323,6 +323,48 @@ class Findings(unittest.TestCase):
             self.assertIn("application 'demo': apps/demo not present, not checked", output)
 
 
+def basename_findings(edits):
+    with tree(edits) as built:
+        return [finding for finding in evborders.run(built.root)[0] if finding.name == "module-basename-twice"]
+
+
+class BasenameTwice(unittest.TestCase):
+
+    def test_two_modules_with_one_name_are_refused(self):
+        for package in ("systems/demo_kiosk/desk/counter", "systems/demo_tally/shared/counter",
+                        "systems/demo_tally/other/counter", "lib/mod/roll/counter"):
+            with self.subTest(package=package):
+                findings = basename_findings([("write", f"{package}/BUCK", STRAY_BUCK)])
+                self.assertEqual(len(findings), 1, findings)
+                self.assertIn(package, findings[0].detail)
+                self.assertIn(COUNTER, findings[0].detail)
+
+    def test_a_module_named_like_a_library_is_refused(self):
+        for package in ("systems/demo_tally/counts/roll", "systems/demo_kiosk/shared/roll", "lib/mod/probe/roll"):
+            with self.subTest(package=package):
+                findings = basename_findings([("write", f"{package}/BUCK", STRAY_BUCK)])
+                self.assertEqual(len(findings), 1, findings)
+                self.assertIn("lib/mod/roll", findings[0].detail)
+                self.assertIn(package, findings[0].detail)
+
+    def test_a_catalog_or_system_directory_is_not_a_module(self):
+        extra = [("write", f"{package}/BUCK", STRAY_BUCK) for package in
+                 ("systems/demo_kiosk/other/catalog", "systems/demo_tally/other/catalog",
+                  "systems/demo_tally/foreign", "lib/mod/probe/catalog", "lib/mod/other/catalog")]
+        self.assertEqual(basename_findings(extra), [])
+
+    def test_a_legacy_or_foreign_application_package_is_not_counted(self):
+        extra = [("write", "systems/oldclub/base/counter/BUCK", STRAY_BUCK),
+                 ("write", "systems/stray/part/counter/BUCK", STRAY_BUCK)]
+        self.assertEqual(basename_findings(extra), [])
+
+    def test_the_demo_passes(self):
+        with tree() as built:
+            findings = evborders.run(built.root)[0]
+            self.assertNotIn("module-basename-twice", names(findings))
+            self.assertEqual(findings, [])
+
+
 class FailsClosed(unittest.TestCase):
 
     def test_a_package_source_that_is_not_utf8_is_an_error(self):

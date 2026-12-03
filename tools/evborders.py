@@ -758,9 +758,32 @@ def package_findings(context, package, targets):
     return findings
 
 
+def application_modules(application, found):
+    """The module, shared and generic packages one application links: its systems' and those of lib/mod."""
+    modules = []
+    for package in found:
+        place = place_of(package)
+        owned = any(under(package, system) for system in application.systems) or package.startswith("lib/mod/")
+        if place.kind in MODULE_KINDS and owned:
+            modules.append(package)
+    return modules
+
+
+def basename_findings(application, found):
+    """D50: two packages of one application with one last directory name would define the same C symbols."""
+    groups = collections.defaultdict(list)
+    for package in application_modules(application, found):
+        groups[package.rsplit("/", 1)[-1]].append(package)
+    return [Finding("module-basename-twice", f"{sorted(group)[0]}/BUCK",
+                    f"{' and '.join(sorted(group))} have the last directory name '{name}' in application "
+                    f"'{application.name}': one C prefix for several modules")
+            for name, group in sorted(groups.items()) if len(group) > 1]
+
+
 def application_findings(root, scopes, targets, notes):
     findings = []
     for application in scopes.applications:
+        findings += basename_findings(application, sorted(targets))
         if os.path.isdir(os.path.join(root, application.root)):
             findings += wiring_findings(root, application, targets)
         else:
