@@ -27,7 +27,9 @@ No expected value comes from the code under test:
 - **The file** is read by the test's own walk (`exit_walk.c`): `rawfile_open` read-only with a visitor, copied into a
   table; answers are matched to asks by following `cause` and RECEIVED origins in that table, never through `evlink`.
 - **States** are compared with the test's own fold of the file's records (`exit_model.c`: book, roster, totals,
-  labels, next numbers), written from section 4.6 and rulings T2, T4, T5, not with the modules' fold functions.
+  labels, next numbers), written from section 4.6 and rulings T2, T4, T5, AE1 and AE6, not with the modules' fold
+  functions: `desk.waiting` marks the request `forwarded`, kiosk's `counts.add` sets `sent[ticket]` to its `seq`, and
+  `desk.ask` is not folded.
 - **Outcomes and totals** come from the test's own model of the desk and the counter (`exit_model.c`), run over the
   scenario in push order.
 - **Routes** are matched by the test from `demo_application.routes` (`exit_links.c`), not by `evlink`.
@@ -67,6 +69,7 @@ builds running). Every target is under 5 s in both modes; none had to be split f
 | `replay_finds_changed_handler` | same | `amount + 1` variant: `DIFFERENT`, tally, the offset of the first differing `counts.added` | | 0.03 | 0.05 |
 | `refused_step_is_stored_routed_back_and_replayed` | same | input and `rt.step_refused` (reason 1, cause, origin kiosk) stored, routed back, both delivered, states equal a refold inside `deliver`, replay `SAME` | | 0.01 | 0.02 |
 | `refusal_limit_stops_host` | same | limit 2, three refusing asks: `EVHOST_REFUSALS` after the second refusal's group is delivered | | 0.01 | 0.02 |
+| `a_refusal_in_tally_is_answered_by_the_desk` | same | T525c: requests 0, 1 and 2 on the variant, request 1 on counter 7: tally stores one refusal, kiosk receives it, the desk answers request 1 once with outcome 6, total 0, counter 0, its `cause` the RECEIVED refusal's `seq`, delivered once; requests 0 and 2 answered outcome 1; the host's states equal `exit_model.c`'s fold, `waiting` 0; replay `SAME` | | | |
 | `every_start_is_announced_by_both_instances` | same | roster counts 1, then 3 from each system; payloads differ only in system and label | | 0.02 | 0.03 |
 | `outlets_of_last_group_are_delivered_again` | `outlets_of_last_group_are_delivered_again`, *`last_group_check_missing_redelivery_is_caught`* | `report.redelivered` equals the last step group's outlets, same (system, seq, time), `again` true | | 0.03 | 0.05 |
 | `outlet_set_of_the_file_limits_redelivery` | same | a build adding `desk.waiting` as an outlet redelivers no `desk.waiting` of an old group | | 0.02 | 0.03 |

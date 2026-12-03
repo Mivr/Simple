@@ -17,7 +17,7 @@ typedef struct {
 
 typedef struct {
     uint32_t request;
-    bool seen;
+    bool forwarded;
     bool answered;
     uint32_t waiting;
 } book_expect;
@@ -51,23 +51,34 @@ static void check_silence(ctest_t *test) {
     CHECK_EQ_U64(test, evtest_output_count(desk_bench_get()), 0);
 }
 
-static desk_book book_of(book_expect expect) {
-    desk_book book;
+static uint64_t forward_seq;
+
+static void remember_forward(void) {
+    ev_head head = {0};
+    const unsigned char *payload = NULL;
+    if (evtest_output(desk_bench_get(), 0, &head, &payload) && head.kind == DESK_BENCH_FOREIGN_ADD) forward_seq = head.seq;
+}
+
+static const desk_book *book_of(book_expect expect) {
+    static desk_book book;
     uint64_t bit = (uint64_t)1 << (expect.request % 64u);
     memset(&book, 0, sizeof book);
-    if (expect.seen) book.seen[expect.request / 64u] |= bit;
+    if (expect.forwarded) book.forwarded[expect.request / 64u] |= bit;
+    if (expect.forwarded) book.sent[expect.request] = forward_seq;
     if (expect.answered) book.answered[expect.request / 64u] |= bit;
     book.waiting = expect.waiting;
-    return book;
+    return &book;
 }
 
 static void check_book(ctest_t *test, book_expect expect) {
-    desk_book book = book_of(expect);
-    CHECK_EQ_MEM(test, desk_bench_book(), sizeof book, &book, sizeof book);
+    const desk_book *book = book_of(expect);
+    CHECK(test, !expect.forwarded || forward_seq != 0);
+    CHECK_EQ_MEM(test, desk_bench_book(), sizeof *book, book, sizeof *book);
 }
 
 static void ask_step(ctest_t *test, uint32_t request, uint32_t counter) {
     CHECK_EQ_I64(test, desk_bench_ask(request, counter, ASK_AMOUNT, ""), EVTEST_OK);
+    remember_forward();
     CHECK_EQ_I64(test, desk_bench_fold_ask(request, false), EVTEST_OK);
     CHECK_EQ_I64(test, evtest_kit_fold_outputs(desk_bench_kit()), EVTEST_OK);
 }
@@ -82,8 +93,13 @@ static void refused_step(ctest_t *test, uint32_t request, uint32_t counter, uint
     CHECK_EQ_I64(test, evtest_kit_fold_outputs(desk_bench_kit()), EVTEST_OK);
 }
 
+static bool open_conversation_bench(void) {
+    forward_seq = 0;
+    return desk_bench_open();
+}
+
 static void t_a_duplicate_before_the_reply_does_not_close_the_conversation(ctest_t *test) {
-    CHECK(test, desk_bench_open());
+    CHECK(test, open_conversation_bench());
     ask_step(test, 7, 3);
     check_forward(test, 7, 3);
     check_book(test, (book_expect){7, true, false, 1});
@@ -96,7 +112,7 @@ static void t_a_duplicate_before_the_reply_does_not_close_the_conversation(ctest
 }
 
 static void refusal_after_a_duplicate(ctest_t *test, uint16_t reason, uint16_t outcome) {
-    CHECK(test, desk_bench_open());
+    CHECK(test, open_conversation_bench());
     ask_step(test, 8, 5);
     check_forward(test, 8, 5);
     ask_step(test, 8, 6);
@@ -120,7 +136,7 @@ static void t_a_duplicate_before_a_refusal_of_an_unknown_reason_keeps_it_open(ct
 }
 
 static void t_a_duplicate_after_the_reply_leaves_the_book_unchanged(ctest_t *test) {
-    CHECK(test, desk_bench_open());
+    CHECK(test, open_conversation_bench());
     ask_step(test, 9, 2);
     added_step(test, 9, 10, 2);
     check_book(test, (book_expect){9, true, true, 0});
@@ -130,20 +146,20 @@ static void t_a_duplicate_after_the_reply_leaves_the_book_unchanged(ctest_t *tes
 }
 
 static void t_a_duplicate_of_a_rejected_ask_leaves_the_request_answered(ctest_t *test) {
-    CHECK(test, desk_bench_open());
+    CHECK(test, open_conversation_bench());
     ask_step(test, 4, 1001);
     check_answer(test, (answer_expect){0, 1001, 4, DESK_OUTCOME_REJECTED});
-    check_book(test, (book_expect){4, true, true, 0});
+    check_book(test, (book_expect){4, false, true, 0});
     ask_step(test, 4, 1001);
     check_answer(test, (answer_expect){0, 1001, 4, DESK_OUTCOME_DUPLICATE});
-    check_book(test, (book_expect){4, true, true, 0});
+    check_book(test, (book_expect){4, false, true, 0});
     ask_step(test, 4, 2);
     check_answer(test, (answer_expect){0, 2, 4, DESK_OUTCOME_DUPLICATE});
-    check_book(test, (book_expect){4, true, true, 0});
+    check_book(test, (book_expect){4, false, true, 0});
 }
 
 static void t_two_duplicates_before_the_reply_leave_the_conversation_open(ctest_t *test) {
-    CHECK(test, desk_bench_open());
+    CHECK(test, open_conversation_bench());
     ask_step(test, 12, 1);
     check_forward(test, 12, 1);
     ask_step(test, 12, 2);
@@ -158,7 +174,7 @@ static void t_two_duplicates_before_the_reply_leave_the_conversation_open(ctest_
 }
 
 static void t_a_reply_then_a_duplicate_then_the_same_reply_is_answered_once(ctest_t *test) {
-    CHECK(test, desk_bench_open());
+    CHECK(test, open_conversation_bench());
     ask_step(test, 20, 1);
     added_step(test, 20, 3, 1);
     check_answer(test, (answer_expect){3, 1, 20, DESK_OUTCOME_ADDED});
@@ -172,7 +188,7 @@ static void t_a_reply_then_a_duplicate_then_the_same_reply_is_answered_once(ctes
 }
 
 static void t_a_stored_duplicate_answer_for_an_unseen_request_changes_nothing(ctest_t *test) {
-    CHECK(test, desk_bench_open());
+    CHECK(test, open_conversation_bench());
     CHECK_EQ_I64(test, desk_bench_fold_answer(50, DESK_OUTCOME_DUPLICATE, true), EVTEST_OK);
     check_book(test, (book_expect){50, false, false, 0});
     ask_step(test, 50, 2);

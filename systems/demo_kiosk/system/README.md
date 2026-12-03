@@ -18,11 +18,19 @@ It is not a module: no handlers, no folds, no glue. `kiosk_system.h` declares on
 
 | Subsystem | Instance (module) | State object | Initial content |
 |---|---|---|---|
-| `desk` (`desk_catalog`) | `desk.desk` | `kiosk_desk_state` (`desk_state`, 200 bytes) | zero |
+| `desk` (`desk_catalog`) | `desk.desk` | `kiosk_desk_state` (`desk_state`, 2,248 bytes) | zero |
 | `desk` | `roll.call` (library `roll`) | `kiosk_roll_state` (`roll_state`, 36 bytes) | `kiosk_roll_initial`, label `kiosk desk` (length 10) |
 
 `roll.present` of `roll.call` is the slot the catalog lists as `DESK_ROLL_PRESENT`. The three slots of `desk.desk` relocate
 to the kinds of `kiosk.foreign` (`KIOSK_FOREIGN_COUNTS_ADD`, `_ADDED`, `_REFUSED`), since no catalog of kiosk lists them.
+
+The desk also handles the routed refusal (ruling AE5, T525c): when tally refuses the step of a forwarded `counts.add`,
+the runtime routes tally's `rt.step_refused` back to kiosk as a RECEIVED record of kind 0, and the desk answers the
+asker once with outcome 6. The desk folds its own `counts.add` (the slot relocated to `KIOSK_FOREIGN_COUNTS_ADD`) to
+remember the `seq` the refusal names. No input, outlet or route of the system changes: a routed refusal is not an input
+of the declaration, and it is routed back by the runtime. The plan tests count handler and fold rows from the module
+descriptors, so the extra handler row and the swapped fold row need no change there; the book check of
+`kiosk_plan_test` reads `forwarded`, `answered` and `sent` (ruling AG1).
 
 ## Input, outlet, foreign catalog
 
@@ -48,4 +56,4 @@ to the kinds of `kiosk.foreign` (`KIOSK_FOREIGN_COUNTS_ADD`, `_ADDED`, `_REFUSED
 |---|---|
 | `kiosk_instances_test` | names, tables, foreign catalog, each instance's `state_bytes` against its module, the initial label, input, outlet, budgets, the inbox against the catalog's entry size |
 | `kiosk_wiring_test` | bench mode: no finding and the plan builds; strict mode: `foreign-not-owned` for `KIOSK_FOREIGN_COUNTS_ADD` (no subsystem of another system is in the application to own it), and the strict plan is refused as wiring |
-| `kiosk_plan_test` | the kinds (runtime, desk and foreign, one row per entry), handler rows, fold rows and selectors counted from the descriptors, the slots relocated to the foreign kinds and `DESK_ROLL_PRESENT`, `roll.label` reading `kiosk desk` and the book and roster reading zero after the build and after a reset |
+| `kiosk_plan_test` | the kinds (runtime, desk and foreign, one row per entry), handler rows, fold rows and selectors counted from the descriptors, the slots relocated to the foreign kinds and `DESK_ROLL_PRESENT`, `roll.label` reading `kiosk desk` and the book (`forwarded`, `answered`, `waiting`, `sent`) and roster reading zero after the build and after a reset |

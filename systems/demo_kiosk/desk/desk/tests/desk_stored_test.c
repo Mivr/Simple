@@ -47,16 +47,16 @@ static bool fold_all_extremes(void) {
 }
 
 static void t_stored_ask_fold_past_255_changes_nothing(ctest_t *test) {
-    desk_book before;
+    static desk_book before;
     CHECK(test, desk_bench_open());
-    CHECK_EQ_I64(test, desk_bench_fold_ask(5, false), EVTEST_OK);
+    CHECK_EQ_I64(test, desk_bench_fold_waiting(5, false), EVTEST_OK);
     before = *desk_bench_book();
     CHECK(test, fold_ask_extreme(256) && fold_ask_extreme(UINT32_MAX));
     CHECK_EQ_MEM(test, desk_bench_book(), sizeof before, &before, sizeof before);
 }
 
 static void t_stored_waiting_fold_past_255_changes_nothing(ctest_t *test) {
-    desk_book before;
+    static desk_book before;
     CHECK(test, desk_bench_open());
     CHECK_EQ_I64(test, desk_bench_fold_waiting(5, false), EVTEST_OK);
     before = *desk_bench_book();
@@ -65,7 +65,7 @@ static void t_stored_waiting_fold_past_255_changes_nothing(ctest_t *test) {
 }
 
 static void t_stored_answer_fold_past_255_changes_nothing(ctest_t *test) {
-    desk_book before;
+    static desk_book before;
     CHECK(test, desk_bench_open());
     CHECK_EQ_I64(test, desk_bench_fold_waiting(5, false), EVTEST_OK);
     before = *desk_bench_book();
@@ -112,7 +112,7 @@ static void check_other_answer(ctest_t *test, uint16_t reason) {
     expected[12] = 1;
     expected[16] = DESK_OUTCOME_OTHER;
     CHECK(test, desk_bench_open());
-    CHECK_EQ_I64(test, desk_bench_fold_ask(1, false), EVTEST_OK);
+    CHECK_EQ_I64(test, desk_bench_fold_waiting(1, false), EVTEST_OK);
     CHECK_EQ_I64(test, desk_bench_refused(1, 9, reason, true), EVTEST_OK);
     CHECK(test, evtest_only_output(desk_bench_get(), &(evtest_expect){DESK_ANSWER, sizeof expected, expected}));
 }
@@ -134,7 +134,7 @@ static void t_stored_refusal_with_an_unknown_reason_past_255_answers_nothing(cte
 static void t_stored_added_with_extreme_fields_answers_with_them(ctest_t *test) {
     desk_answer expected = {.total = INT64_MIN, .counter = UINT32_MAX, .request = 255, .outcome = DESK_OUTCOME_ADDED};
     CHECK(test, desk_bench_open());
-    CHECK_EQ_I64(test, desk_bench_fold_ask(255, false), EVTEST_OK);
+    CHECK_EQ_I64(test, desk_bench_fold_waiting(255, false), EVTEST_OK);
     CHECK_EQ_I64(test, desk_bench_added(255, INT64_MIN, UINT32_MAX, true), EVTEST_OK);
     CHECK(test, evtest_only_output(desk_bench_get(), &(evtest_expect){DESK_ANSWER, sizeof expected, &expected}));
 }
@@ -142,7 +142,7 @@ static void t_stored_added_with_extreme_fields_answers_with_them(ctest_t *test) 
 static void t_stored_refused_with_an_extreme_counter_answers_with_it(ctest_t *test) {
     desk_answer expected = {.counter = UINT32_MAX, .request = 0, .outcome = DESK_OUTCOME_UNKNOWN};
     CHECK(test, desk_bench_open());
-    CHECK_EQ_I64(test, desk_bench_fold_ask(0, false), EVTEST_OK);
+    CHECK_EQ_I64(test, desk_bench_fold_waiting(0, false), EVTEST_OK);
     CHECK_EQ_I64(test, desk_bench_refused(0, UINT32_MAX, COUNTS_REFUSED_UNKNOWN, true), EVTEST_OK);
     CHECK(test, evtest_only_output(desk_bench_get(), &(evtest_expect){DESK_ANSWER, sizeof expected, &expected}));
 }
@@ -165,15 +165,16 @@ static void t_after_extreme_stored_folds_a_seen_request_is_a_duplicate(ctest_t *
 static void t_after_extreme_stored_folds_state_holds_only_the_in_range_part(ctest_t *test) {
     CHECK(test, desk_bench_open());
     CHECK(test, fold_all_extremes());
-    CHECK(test, desk_bench_bit(desk_bench_book()->seen, 255));
+    CHECK(test, desk_bench_bit(desk_bench_book()->forwarded, 255));
     CHECK(test, desk_bench_bit(desk_bench_book()->answered, 255));
-    CHECK(test, !desk_bench_bit(desk_bench_book()->seen, 0));
+    CHECK(test, !desk_bench_bit(desk_bench_book()->forwarded, 0));
     CHECK_EQ_U64(test, desk_bench_book()->waiting, 1);
     CHECK_EQ_U64(test, desk_bench_roster()->presents[15], 1);
 }
 
 static void t_stored_answer_with_nothing_waiting_leaves_waiting_zero(ctest_t *test) {
-    desk_book expected = {0};
+    static desk_book expected;
+    memset(&expected, 0, sizeof expected);
     CHECK(test, desk_bench_open());
     CHECK(test, fold_answer_extreme(3, DESK_OUTCOME_ADDED) && fold_answer_extreme(4, DESK_OUTCOME_OTHER));
     expected.answered[0] = 0x18u;
