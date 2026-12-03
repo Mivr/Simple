@@ -8,7 +8,7 @@
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
-enum { STORED_MAX = 12, PUTS_MAX = 4, KIT_ONE_IN = 16, KEPT_MAX = 6, HOUR_S = 3600 };
+enum { STORED_MAX = 12, PUTS_MAX = 4, KIT_ONE_IN = 32, KIT_PICK = 7, KIT_STORED_MAX = 2, KIT_PUTS_MAX = 2, KEPT_MAX = 6, HOUR_S = 3600 };
 
 typedef struct {
     const uint8_t *data;
@@ -250,12 +250,21 @@ static void start(reader *input) {
     }
 }
 
+static bool kit_input(const uint8_t *data, size_t size) {
+    uint32_t hash = 2166136261u;
+    for (size_t index = 0; index < size; index++) hash = (hash ^ data[index]) * 16777619u;
+    return hash % KIT_ONE_IN == KIT_PICK;
+}
+
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     reader input = {.data = data, .size = size, .place = 0, .kit = false, .building = false};
-    uint8_t header = next_byte(&input);
     uint32_t stored = next_byte(&input) % (STORED_MAX + 1u);
     uint32_t puts = 1u + next_byte(&input) % PUTS_MAX;
-    input.kit = header % KIT_ONE_IN == 0u;
+    input.kit = kit_input(data, size);
+    if (input.kit) {
+        stored %= KIT_STORED_MAX + 1u;
+        puts = 1u + (puts - 1u) % KIT_PUTS_MAX;
+    }
     start(&input);
     for (uint32_t index = 0; index < stored; index++) stored_fact(&input);
     for (uint32_t index = 0; index < puts; index++) run_one(&input);

@@ -45,8 +45,8 @@ static void push_and_fold(direct_sink *sink, money_sales_shared_sales *after, ui
     direct_fold(after, kind, bytes, length);
 }
 
-static void figures_from_scratch(const money_sales_shared_sales *part, int32_t night, sales_figures *out) {
-    const money_sales_shared_night *record = find_night(part, night);
+static void figures_of_record(const money_sales_shared_sales *part, const money_sales_shared_night *record, int32_t night,
+                              sales_figures *out) {
     memset(out, 0, sizeof *out);
     out->fixed.night = night;
     out->fixed.hours = MONEY_FIGURE_HOURS;
@@ -58,10 +58,22 @@ static void figures_from_scratch(const money_sales_shared_sales *part, int32_t n
     }
 }
 
+static void figures_from_scratch(const money_sales_shared_sales *part, int32_t night, sales_figures *out) {
+    figures_of_record(part, find_night(part, night), night, out);
+}
+
 static bool figures_change(const money_sales_shared_sales *part, const money_sales_shared_sales *after, int32_t night) {
     if (night < MONEY_NIGHT_MIN || night > MONEY_NIGHT_MAX) return false;
     figures_from_scratch(part, night, &figures_before);
     figures_from_scratch(after, night, &figures_after);
+    return memcmp(&figures_before, &figures_after, sizeof figures_after) != 0;
+}
+
+static bool turned_final(const money_sales_shared_sales *part, const money_sales_shared_sales *after, uint32_t index) {
+    int32_t night = part->nights[index].night;
+    if (night < MONEY_NIGHT_MIN || night > MONEY_NIGHT_MAX) return false;
+    figures_of_record(part, &part->nights[index], night, &figures_before);
+    figures_of_record(after, &after->nights[index], night, &figures_after);
     return memcmp(&figures_before, &figures_after, sizeof figures_after) != 0;
 }
 
@@ -166,7 +178,7 @@ static uint32_t collect_turned(const money_sales_shared_sales *part, const money
         int32_t night = part->nights[index].night;
         if (index > 0 && night <= last) continue;
         last = night;
-        if (figures_change(part, after, night)) turned[count++] = night;
+        if (turned_final(part, after, index)) turned[count++] = night;
     }
     return count;
 }
