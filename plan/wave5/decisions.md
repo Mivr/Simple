@@ -1192,3 +1192,15 @@ Phase 2 is done at `52b6d7a` (verified: 1,500 result files and 12,854 tests per 
   length, the layout check refuses first (T601a), so those are tested on the handler directly. A brand outside 1..8
   stays `BAD_BRAND`; in `put_name`, `put_slug`, `put_series` the text check comes before `FULL`. Old wrong-version and
   null-argument cases have no counterpart (README).
+
+## Notes from T670d
+
+- T670d (8f7dd6f): `outside.sync` catalog, scope 4: own `sync.run_wanted` (external, `adapter` 1..3, the subsystem
+  slot of icash, d1, viva) and `sync.answered` (internal, `outcome` 1..3, `systems` mask 0..15 in the old registry
+  order pos 1, access 2, d1 4, viva 8; text tail at most 256); libraries clock, call, declare and signin
+  (`signin.fetch_now`, `signin.fetch_status` only, routed Outside → Front and Front → Outside as 2.2 rows 27–28 and
+  D20 give them); tool rows `get_sync_status`, `sync_now` equal golden (`extern` with `SYNC_TOOLS`, AT1). No typed
+  request: `sync_ask` answers directly and emits one `sync.run_wanted` per chosen connector, as the old code sent one
+  `CLUB_SYNC_NOW` per adapter; the key fetch is `signin.fetch_now`. No `sync.imported_call` (7.2). The old "status
+  not available", "no outside systems are connected" and "could not be recorded" cannot occur: no outcome for them.
+  Fuzz clean.
