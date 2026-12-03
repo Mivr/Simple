@@ -131,45 +131,48 @@ evtest_rc people_bench_deliver(uint16_t kind, const void *fixed, uint32_t fixed_
     return evtest_kit_deliver(&kit, &event);
 }
 
-static evtest_rc send(uint16_t kind, const void *fixed, uint32_t fixed_bytes, const char *texts[2], bool step) {
-    uint32_t length = pack(fixed, fixed_bytes, texts[0], texts[1]);
-    evtest_event event = {.kind = kind, .len = length, .payload = sent, .time_us = TIME_US, .stored = true};
+typedef struct {
+    uint16_t kind;
+    const void *fixed;
+    uint32_t fixed_bytes;
+    const char *first;
+    const char *second;
+} sending;
+
+static evtest_rc send(const sending *request, bool step) {
+    uint32_t length = pack(request->fixed, request->fixed_bytes, request->first, request->second);
+    evtest_event event = {.kind = request->kind, .len = length, .payload = sent, .time_us = TIME_US, .stored = true};
     return step ? evtest_kit_step(&kit, &event) : evtest_kit_deliver(&kit, &event);
 }
 
 evtest_rc people_bench_add(const char *name, const char *email, bool step) {
-    const char *texts[2] = {name, email};
     people_add request = {.call = call_for(PEOPLE_TOOL_ADD), .name_bytes = (uint16_t)strlen(name),
                           .email_bytes = (uint16_t)strlen(email)};
-    return send(PEOPLE_ADD, &request, sizeof request, texts, step);
+    return send(&(sending){PEOPLE_ADD, &request, sizeof request, name, email}, step);
 }
 
 evtest_rc people_bench_update(uint32_t person, const char *name, const char *email, bool step) {
-    const char *texts[2] = {name, email};
     people_update request = {.call = call_for(PEOPLE_TOOL_UPDATE), .person = person,
                              .name_bytes = name == NULL ? 0u : (uint16_t)strlen(name),
                              .email_bytes = email == NULL ? 0u : (uint16_t)strlen(email),
                              .name_given = name != NULL, .email_given = email != NULL};
-    return send(PEOPLE_UPDATE, &request, sizeof request, texts, step);
+    return send(&(sending){PEOPLE_UPDATE, &request, sizeof request, name, email}, step);
 }
 
 evtest_rc people_bench_remove(uint32_t person, bool step) {
-    const char *texts[2] = {NULL, NULL};
     people_remove request = {.call = call_for(PEOPLE_TOOL_REMOVE), .person = person};
-    return send(PEOPLE_REMOVE, &request, sizeof request, texts, step);
+    return send(&(sending){PEOPLE_REMOVE, &request, sizeof request, NULL, NULL}, step);
 }
 
 evtest_rc people_bench_ask(const char *email, const char *name, bool step) {
-    const char *texts[2] = {email, name};
     caller_ask ask = {.conn = people_bench_conn(), .email_bytes = (uint16_t)strlen(email),
                       .name_bytes = (uint16_t)strlen(name)};
-    return send(PEOPLE_CALLER_ASK, &ask, sizeof ask, texts, step);
+    return send(&(sending){PEOPLE_CALLER_ASK, &ask, sizeof ask, email, name}, step);
 }
 
 evtest_rc people_bench_tick(void) {
     clock_tick tick = {.missed = 0};
-    const char *texts[2] = {NULL, NULL};
-    return send(PEOPLE_CLOCK_TICK, &tick, sizeof tick, texts, true);
+    return send(&(sending){PEOPLE_CLOCK_TICK, &tick, sizeof tick, NULL, NULL}, true);
 }
 
 static uint32_t pack_raw(const bench_payload *payload) {
@@ -202,14 +205,18 @@ uint32_t people_bench_count(void) {
     return evtest_output_count(&kit.bench);
 }
 
-static bool matches(uint32_t index, uint16_t kind, const void *fixed, uint32_t fixed_bytes, const char *tail) {
-    uint32_t length = tail == NULL ? 0u : (uint32_t)strlen(tail);
-    evtest_expect want = {.kind = kind, .len = fixed_bytes + length, .payload = expected};
-    if (fixed_bytes + length > sizeof expected) return false;
+static bool matches(uint32_t index, const bench_payload *payload) {
+    uint32_t length = payload->tail_bytes;
+    evtest_expect want = {.kind = payload->kind, .len = payload->fixed_bytes + length, .payload = expected};
+    if (payload->fixed_bytes + length > sizeof expected) return false;
     memset(expected, 0, sizeof expected);
-    memcpy(expected, fixed, fixed_bytes);
-    if (length > 0u) memcpy(expected + fixed_bytes, tail, length);
+    memcpy(expected, payload->fixed, payload->fixed_bytes);
+    if (length > 0u) memcpy(expected + payload->fixed_bytes, payload->tail, length);
     return evtest_output_is(&kit.bench, index, &want);
+}
+
+static bench_payload expectation(uint16_t kind, const void *fixed, uint32_t fixed_bytes, const char *tail) {
+    return (bench_payload){kind, fixed, fixed_bytes, tail, tail == NULL ? 0u : (uint32_t)strlen(tail)};
 }
 
 bool people_bench_answered(uint32_t index, const bench_result *result, const char *text) {
@@ -217,48 +224,57 @@ bool people_bench_answered(uint32_t index, const bench_result *result, const cha
                                 .text_bytes = text == NULL ? 0u : (uint16_t)strlen(text),
                                 .outcome = result->outcome, .reason = result->reason,
                                 .name_given = result->name_given, .email_given = result->email_given};
-    return matches(index, PEOPLE_ANSWERED, &answered, sizeof answered, text);
+    bench_payload payload = expectation(PEOPLE_ANSWERED, &answered, sizeof answered, text);
+    return matches(index, &payload);
 }
 
 bool people_bench_rejected(uint32_t index, const bench_rejection *rejection) {
     people_rejected rejected = {.person = rejection->person, .holder = rejection->holder,
                                 .request = rejection->request, .reason = rejection->reason};
-    return matches(index, PEOPLE_REJECTED, &rejected, sizeof rejected, NULL);
+    bench_payload payload = expectation(PEOPLE_REJECTED, &rejected, sizeof rejected, NULL);
+    return matches(index, &payload);
 }
 
 bool people_bench_added(uint32_t index, uint32_t person, const char *name, const char *email) {
     char text[BENCH_TEXT_MAX];
     people_added added = {.person = person, .name_bytes = (uint16_t)strlen(name), .email_bytes = (uint16_t)strlen(email)};
     (void)snprintf(text, sizeof text, "%s%s", name, email);
-    return matches(index, PEOPLE_ADDED, &added, sizeof added, text);
+    bench_payload payload = expectation(PEOPLE_ADDED, &added, sizeof added, text);
+    return matches(index, &payload);
 }
 
 bool people_bench_named(uint32_t index, uint32_t person, const char *name) {
     people_named named = {.person = person, .name_bytes = (uint16_t)strlen(name)};
-    return matches(index, PEOPLE_NAMED, &named, sizeof named, name);
+    bench_payload payload = expectation(PEOPLE_NAMED, &named, sizeof named, name);
+    return matches(index, &payload);
 }
 
 bool people_bench_email_set(uint32_t index, uint32_t person, const char *email) {
     people_email_set event = {.person = person, .email_bytes = (uint16_t)strlen(email)};
-    return matches(index, PEOPLE_EMAIL_SET, &event, sizeof event, email);
+    bench_payload payload = expectation(PEOPLE_EMAIL_SET, &event, sizeof event, email);
+    return matches(index, &payload);
 }
 
 bool people_bench_known(uint32_t index, uint64_t conn, uint32_t person, const char *email) {
     caller_known known = {.conn = conn, .person = person, .email_bytes = (uint16_t)strlen(email)};
-    return matches(index, PEOPLE_CALLER_KNOWN, &known, sizeof known, email);
+    bench_payload payload = expectation(PEOPLE_CALLER_KNOWN, &known, sizeof known, email);
+    return matches(index, &payload);
 }
 
 bool people_bench_gone(uint32_t index, uint32_t person) {
     caller_gone gone = {.person = person};
-    return matches(index, PEOPLE_CALLER_GONE, &gone, sizeof gone, NULL);
+    bench_payload payload = expectation(PEOPLE_CALLER_GONE, &gone, sizeof gone, NULL);
+    return matches(index, &payload);
 }
 
 bool people_bench_refused(uint32_t index, const char *email, uint8_t reason) {
     caller_refused refused = {.conn = people_bench_conn(), .email_bytes = (uint16_t)strlen(email), .reason = reason};
-    return matches(index, PEOPLE_CALLER_REFUSED, &refused, sizeof refused, email);
+    bench_payload payload = expectation(PEOPLE_CALLER_REFUSED, &refused, sizeof refused, email);
+    return matches(index, &payload);
 }
 
 bool people_bench_seed_next(uint32_t index, uint32_t next, uint8_t done) {
     people_seed_next event = {.next = next, .done = done};
-    return matches(index, PEOPLE_SEED_NEXT, &event, sizeof event, NULL);
+    bench_payload payload = expectation(PEOPLE_SEED_NEXT, &event, sizeof event, NULL);
+    return matches(index, &payload);
 }

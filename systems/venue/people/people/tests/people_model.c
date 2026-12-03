@@ -6,19 +6,28 @@ static unsigned char lower(unsigned char letter) {
     return letter >= 'A' && letter <= 'Z' ? (unsigned char)(letter + ('a' - 'A')) : letter;
 }
 
+static uint32_t lead_need(uint32_t lead) {
+    if (lead >= 0xF0u && lead <= 0xF7u) return 3u;
+    if (lead >= 0xE0u && lead <= 0xEFu) return 2u;
+    return lead >= 0xC0u && lead <= 0xDFu ? 1u : 0u;
+}
+
+static bool code_ok(uint32_t code, uint32_t need) {
+    uint32_t minimum = need == 3u ? 0x10000u : (need == 2u ? 0x800u : 0x80u);
+    return code >= minimum && code <= 0x10FFFFu && !(code >= 0xD800u && code <= 0xDFFFu);
+}
+
 static uint32_t sequence_length(const model_span *name, uint32_t place) {
     uint32_t lead = name->text[place];
-    uint32_t need = lead >= 0xF0u ? 3u : (lead >= 0xE0u ? 2u : 1u);
-    uint32_t code = lead & (need == 3u ? 7u : (need == 2u ? 15u : 31u));
-    uint32_t minimum = need == 3u ? 0x10000u : (need == 2u ? 0x800u : 0x80u);
-    if (lead < 0xC0u || lead > 0xF7u || place + need >= name->bytes) return 0;
+    uint32_t need = lead_need(lead);
+    uint32_t code = lead & (0x7Fu >> (need + 1u));
+    if (need == 0u || place + need >= name->bytes) return 0;
     for (uint32_t step = 1; step <= need; step++) {
         unsigned char next = name->text[place + step];
         if (next < 0x80u || next > 0xBFu) return 0;
         code = (code << 6) | (next & 0x3Fu);
     }
-    if (code < minimum || code > 0x10FFFFu || (code >= 0xD800u && code <= 0xDFFFu)) return 0;
-    return need + 1u;
+    return code_ok(code, need) ? need + 1u : 0u;
 }
 
 bool model_name_ok(const model_span *name) {

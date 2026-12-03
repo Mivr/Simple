@@ -47,26 +47,30 @@ static void fill_repeat(model_span *span, char letter, uint32_t bytes) {
     memset(span->text, letter, span->bytes);
 }
 
+static void make_long_email(model_span *span, uint8_t variant, uint8_t seed) {
+    fill_repeat(span, 'e', 57u + (variant == 6u ? 1u : 0u) + seed % 2u * 8u);
+    memcpy(span->text + span->bytes - 7u, "@x.test", 7);
+}
+
+static void make_plain_email(model_span *span, uint8_t variant) {
+    if (variant == 2) fill(span, "plainstring", 11);
+    if (variant == 3) fill(span, "a@b@c.test", 10);
+    if (variant == 4) fill(span, "sp ace@x.test", 13);
+    if (variant == 7) memset(span, 0, sizeof *span);
+}
+
 static void make_email(model_span *span, reader *input) {
     uint8_t variant = next_byte(input) % VARIANTS;
     uint8_t seed = next_byte(input);
     char text[40];
-    if (variant == 0) {
-        int written = snprintf(text, sizeof text, "u%u@x.test", seed % 9u);
-        fill(span, text, (uint32_t)written);
-    }
+    int written = snprintf(text, sizeof text, "u%u@x.test", seed % 9u);
+    if (variant == 0) fill(span, text, (uint32_t)written);
     if (variant == 1) {
         *span = model_email_of(current.people, seed % 6u + 1u);
         if (span->bytes > 0 && (seed & 0x80u) != 0) span->text[0] ^= 0x20u;
     }
-    if (variant == 2) fill(span, "plainstring", 11);
-    if (variant == 3) fill(span, "a@b@c.test", 10);
-    if (variant == 4) fill(span, "sp ace@x.test", 13);
-    if (variant == 5 || variant == 6) {
-        fill_repeat(span, 'e', 57u + (variant == 6u ? 1u : 0u) + seed % 2u * 8u);
-        memcpy(span->text + span->bytes - 7u, "@x.test", 7);
-    }
-    if (variant == 7) memset(span, 0, sizeof *span);
+    if (variant == 5 || variant == 6) make_long_email(span, variant, seed);
+    make_plain_email(span, variant);
 }
 
 static void make_name(model_span *span, reader *input) {
@@ -192,24 +196,24 @@ static void deliver(uint16_t kind, const void *fixed, uint32_t fixed_bytes, uint
     compare();
 }
 
-static void run_request(uint8_t op, reader *input) {
+static void run_request(uint8_t operation, reader *input) {
     people_add add = {.call = current.call, .name_bytes = (uint16_t)current.first.bytes, .email_bytes = (uint16_t)current.second.bytes};
     people_update update = {.call = current.call, .person = current.person, .name_bytes = add.name_bytes, .email_bytes = add.email_bytes,
                             .name_given = (uint8_t)(next_byte(input) % 3u), .email_given = (uint8_t)(next_byte(input) % 3u)};
     people_remove remove = {.call = current.call, .person = current.person};
     current.name_given = update.name_given != 0;
     current.email_given = update.email_given != 0;
-    if (op == 0) {
+    if (operation == 0) {
         current.name_given = 0;
         current.email_given = 0;
         model_add(&current, &expected);
     }
-    if (op == 0) deliver(PEOPLE_ADD, &add, sizeof add, join(&current.first, &current.second));
-    if (op == 1) {
+    if (operation == 0) deliver(PEOPLE_ADD, &add, sizeof add, join(&current.first, &current.second));
+    if (operation == 1) {
         model_update(&current, &expected);
         deliver(PEOPLE_UPDATE, &update, sizeof update, join(&current.first, &current.second));
     }
-    if (op == 2) {
+    if (operation == 2) {
         current.name_given = 0;
         current.email_given = 0;
         model_remove(&current, &expected);
@@ -224,16 +228,16 @@ static void run_ask(void) {
     deliver(PEOPLE_CALLER_ASK, &ask, sizeof ask, join(&current.first, &current.second));
 }
 
-static void run_fact(uint8_t op) {
+static void run_fact(uint8_t operation) {
     people_added added = {.person = current.person, .name_bytes = (uint16_t)current.first.bytes,
                           .email_bytes = (uint16_t)current.second.bytes};
     people_email_set set = {.person = current.person, .email_bytes = (uint16_t)current.second.bytes};
     people_removed removed = {.person = current.person};
     caller_gone gone = {.person = current.person};
-    if (op == 4) {
+    if (operation == 4) {
         model_added(&current, &expected);
         deliver(PEOPLE_ADDED, &added, sizeof added, join(&current.first, &current.second));
-    } else if (op == 5) {
+    } else if (operation == 5) {
         model_email_set(&current, &expected);
         deliver(PEOPLE_EMAIL_SET, &set, sizeof set, join(&none, &current.second));
     } else {
@@ -242,9 +246,9 @@ static void run_fact(uint8_t op) {
     }
 }
 
-static void run_clock(uint8_t op) {
+static void run_clock(uint8_t operation) {
     clock_tick tick = {.missed = 0};
-    if (op == 7) {
+    if (operation == 7) {
         require(evtest_kit_start(people_bench_kit(), 2, 7000) == EVTEST_OK);
         model_resend(&current, 0, &expected);
         compare();
@@ -254,31 +258,39 @@ static void run_clock(uint8_t op) {
     deliver(PEOPLE_CLOCK_TICK, &tick, sizeof tick, 0);
 }
 
-static void run_op(reader *input) {
-    uint8_t op = next_byte(input) % OP_KINDS;
-    uint8_t broken = next_byte(input) % 16u;
-    model_clear(&expected);
+static void prepare_texts(uint8_t operation, reader *input) {
     memset(&current.first, 0, sizeof current.first);
     memset(&current.second, 0, sizeof current.second);
+    if (operation == 6 || operation == 7) return;
+    make_name(&current.first, input);
+    make_email(&current.second, input);
+    if (operation == 5) clip(&current.second, PEOPLE_EMAIL_MAX);
+    if (operation != 3) {
+        clip_pair(&current.first, &current.second);
+        return;
+    }
+    stored_name = current.first;
+    current.first = current.second;
+    current.second = stored_name;
+}
+
+static void dispatch(uint8_t operation, reader *input) {
+    if (operation <= 2) run_request(operation, input);
+    else if (operation == 3) run_ask();
+    else if (operation <= 5 || operation == 8) run_fact(operation == 8 ? 6 : operation);
+    else run_clock(operation);
+}
+
+static void run_op(reader *input) {
+    uint8_t operation = next_byte(input) % OP_KINDS;
+    uint8_t broken = next_byte(input) % 16u;
+    model_clear(&expected);
     current.people = people_bench_people();
     current.seed = people_bench_seed();
     current.call = make_call(broken < 3u ? broken : 0u);
     current.person = make_person(input);
-    if (op != 7 && op != 6) {
-        make_name(&current.first, input);
-        make_email(&current.second, input);
-    }
-    if (op == 5) clip(&current.second, PEOPLE_EMAIL_MAX);
-    if (op != 3) clip_pair(&current.first, &current.second);
-    if (op == 3) {
-        stored_name = current.first;
-        current.first = current.second;
-        current.second = stored_name;
-    }
-    if (op <= 2) run_request(op, input);
-    else if (op == 3) run_ask();
-    else if (op <= 5 || op == 8) run_fact(op == 8 ? 6 : op);
-    else run_clock(op == 7 ? 7 : 6);
+    prepare_texts(operation, input);
+    dispatch(operation, input);
     require(!evtest_kit_spoiled(people_bench_kit()));
     require(evtest_kit_fold_outputs(people_bench_kit()) == EVTEST_OK);
 }
