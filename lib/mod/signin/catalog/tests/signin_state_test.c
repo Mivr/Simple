@@ -72,7 +72,8 @@ static void t_pace_fills_its_size_with_no_implicit_padding(ctest_t *test) {
 }
 
 static void t_store_fills_its_size_with_no_implicit_padding(ctest_t *test) {
-    size_t sum = sizeof(uint16_t) + sizeof(uint8_t) + SIGNIN_STORE_RESERVED_BYTES + sizeof(uint32_t) + SIGNIN_HOST_MAX + SIGNIN_STORE_PAD_BYTES + sizeof(keyset_store_t);
+    size_t sum = sizeof(uint16_t) + sizeof(uint8_t) + SIGNIN_STORE_RESERVED_BYTES + sizeof(uint32_t);
+    sum += SIGNIN_HOST_MAX + SIGNIN_STORE_PAD_BYTES + sizeof(keyset_store_t);
     CHECK_EQ_U64(test, sum, sizeof(signin_store));
 }
 
