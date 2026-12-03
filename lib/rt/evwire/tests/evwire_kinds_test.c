@@ -106,11 +106,60 @@ static void t_runtime_kind_handled_or_emitted(ctest_t *test) {
     roll->handlers[0].kind = EV_KIND_STEP_REFUSED;
     roll->handlers[0].entry = &ev_rt_step_refused_entry;
     roll->handlers[0].least = sizeof(ev_step_refused);
-    found(test, kit, (expect_report){EVWIRE_RUNTIME_KIND, DEMO_KIOSK, 0, 1, EV_KIND_STEP_REFUSED, 0});
+    passes(test, kit);
     roll->handlers[0] = started;
     roll->emits[0][0] = (ev_emit){.kind = EV_KIND_STARTED, .most = 1, .entry = &ev_rt_started_entry};
     found(test, kit, (expect_report){EVWIRE_RUNTIME_KIND, DEMO_KIOSK, 0, 1, EV_KIND_STARTED, 0});
+    roll->emits[0][0] = (ev_emit){.kind = EV_KIND_STEP_REFUSED, .most = 1, .entry = &ev_rt_step_refused_entry};
+    found(test, kit, (expect_report){EVWIRE_RUNTIME_KIND, DEMO_KIOSK, 0, 1, EV_KIND_STEP_REFUSED, 0});
     roll->emits[0][0] = (ev_emit){.kind = SLOT_FIRST, .most = 1, .entry = &roll_present_entry};
+    passes(test, kit);
+}
+
+static kit_module *desk_answering_refusals(kit_app *kit) {
+    kit_module *desk = kit_module_named(kit, "desk.desk");
+    desk->emits[3][0] = (ev_emit){.kind = DESK_ANSWER, .most = 1, .entry = &desk_answer_entry};
+    desk->handlers[3] = (ev_handler){.kind = EV_KIND_STEP_REFUSED, .least = sizeof(ev_step_refused),
+                                     .entry = &ev_rt_step_refused_entry, .handle = fix_handle,
+                                     .emits = desk->emits[3], .emit_count = 1};
+    desk->module.handler_count = 4;
+    return desk;
+}
+
+static void t_a_handler_of_a_routed_refusal_passes(ctest_t *test) {
+    kit_app *kit = kit_demo();
+    desk_answering_refusals(kit);
+    passes(test, kit);
+}
+
+static void t_a_fold_and_a_handler_of_a_refusal_in_one_module_pass(ctest_t *test) {
+    kit_app *kit = kit_demo();
+    kit_module *desk = desk_answering_refusals(kit);
+    desk->folds[0][3] = (ev_fold){EV_KIND_STEP_REFUSED, sizeof(ev_step_refused), &ev_rt_step_refused_entry, fix_fold};
+    desk->selectors[0].fold_count = 4;
+    passes(test, kit);
+}
+
+static void t_a_refusal_handler_emitting_a_runtime_kind_is_finding_13(ctest_t *test) {
+    kit_app *kit = kit_demo();
+    kit_module *desk = desk_answering_refusals(kit);
+    desk->emits[3][1] = (ev_emit){.kind = EV_KIND_STEP_REFUSED, .most = 1, .entry = &ev_rt_step_refused_entry};
+    desk->handlers[3].emit_count = 2;
+    found(test, kit, (expect_report){EVWIRE_RUNTIME_KIND, DEMO_KIOSK, 0, 0, EV_KIND_STEP_REFUSED, 3});
+    desk->emits[3][1] = (ev_emit){.kind = EV_KIND_STARTED, .most = 1, .entry = &ev_rt_started_entry};
+    found(test, kit, (expect_report){EVWIRE_RUNTIME_KIND, DEMO_KIOSK, 0, 0, EV_KIND_STARTED, 3});
+    desk->handlers[3].emit_count = 1;
+    passes(test, kit);
+}
+
+static void t_an_emit_of_either_runtime_kind_is_still_finding_13(ctest_t *test) {
+    kit_app *kit = kit_demo();
+    kit_module *desk = kit_module_named(kit, "desk.desk");
+    desk->emits[0][2] = (ev_emit){.kind = EV_KIND_STEP_REFUSED, .most = 1, .entry = &ev_rt_step_refused_entry};
+    found(test, kit, (expect_report){EVWIRE_RUNTIME_KIND, DEMO_KIOSK, 0, 0, EV_KIND_STEP_REFUSED, 0});
+    desk->emits[0][2] = (ev_emit){.kind = EV_KIND_STARTED, .most = 1, .entry = &ev_rt_started_entry};
+    found(test, kit, (expect_report){EVWIRE_RUNTIME_KIND, DEMO_KIOSK, 0, 0, EV_KIND_STARTED, 0});
+    desk->emits[0][2] = (ev_emit){.kind = SLOT_FIRST, .most = 1, .entry = &counts_add_entry};
     passes(test, kit);
 }
 
@@ -134,6 +183,33 @@ static void t_runtime_kind_as_input_outlet_or_route(ctest_t *test) {
     kit->routes[2] = (ev_route){DEMO_TALLY, EV_KIND_STARTED, DEMO_KIOSK, EV_KIND_STARTED, &ev_rt_started_entry, false};
     found(test, kit, (expect_report){EVWIRE_RUNTIME_KIND, DEMO_TALLY, NONE, NONE, EV_KIND_STARTED, 2});
     kit->routes[2] = demo_application.routes[2];
+    passes(test, kit);
+}
+
+static void t_each_input_outlet_and_route_of_a_runtime_kind_is_finding_13(ctest_t *test) {
+    kit_app *kit = kit_demo();
+    kit->copies[DEMO_KIOSK].inputs[0] = (ev_kind_ref){EV_KIND_STEP_REFUSED, &ev_rt_step_refused_entry};
+    found(test, kit, (expect_report){EVWIRE_RUNTIME_KIND, DEMO_KIOSK, NONE, NONE, EV_KIND_STEP_REFUSED, 0});
+    kit->copies[DEMO_KIOSK].inputs[0] = (ev_kind_ref){DESK_ASK, &desk_ask_entry};
+    kit->copies[DEMO_KIOSK].outlets[0] = (ev_kind_ref){EV_KIND_STARTED, &ev_rt_started_entry};
+    found(test, kit, (expect_report){EVWIRE_RUNTIME_KIND, DEMO_KIOSK, NONE, NONE, EV_KIND_STARTED, 0});
+    kit->copies[DEMO_KIOSK].outlets[0] = (ev_kind_ref){DESK_ANSWER, &desk_answer_entry};
+    kit->routes[2] = (ev_route){DEMO_TALLY, EV_KIND_STEP_REFUSED, DEMO_KIOSK, EV_KIND_STEP_REFUSED,
+                                &ev_rt_step_refused_entry, false};
+    found(test, kit, (expect_report){EVWIRE_RUNTIME_KIND, DEMO_TALLY, NONE, NONE, EV_KIND_STEP_REFUSED, 2});
+    kit->routes[2] = demo_application.routes[2];
+    passes(test, kit);
+}
+
+static void t_a_refusal_handler_beside_a_runtime_input_is_finding_13(ctest_t *test) {
+    kit_app *kit = kit_demo();
+    desk_answering_refusals(kit);
+    kit->copies[DEMO_KIOSK].inputs[0] = (ev_kind_ref){EV_KIND_STEP_REFUSED, &ev_rt_step_refused_entry};
+    found(test, kit, (expect_report){EVWIRE_RUNTIME_KIND, DEMO_KIOSK, NONE, NONE, EV_KIND_STEP_REFUSED, 0});
+    kit->copies[DEMO_KIOSK].inputs[0] = (ev_kind_ref){DESK_ASK, &desk_ask_entry};
+    kit->copies[DEMO_KIOSK].outlets[0] = (ev_kind_ref){EV_KIND_STEP_REFUSED, &ev_rt_step_refused_entry};
+    found(test, kit, (expect_report){EVWIRE_RUNTIME_KIND, DEMO_KIOSK, NONE, NONE, EV_KIND_STEP_REFUSED, 0});
+    kit->copies[DEMO_KIOSK].outlets[0] = (ev_kind_ref){DESK_ANSWER, &desk_answer_entry};
     passes(test, kit);
 }
 
@@ -204,8 +280,19 @@ CTEST_SUITE("evwire_kinds",
             {"entry_mismatch_in_rows_and_least", t_entry_mismatch_in_rows_and_least},
             {"entry_mismatch_in_inputs_outlets_and_routes", t_entry_mismatch_in_inputs_outlets_and_routes},
             {"runtime_kind_handled_or_emitted", t_runtime_kind_handled_or_emitted},
+            {"a_handler_of_a_routed_refusal_passes", t_a_handler_of_a_routed_refusal_passes},
+            {"a_fold_and_a_handler_of_a_refusal_in_one_module_pass",
+             t_a_fold_and_a_handler_of_a_refusal_in_one_module_pass},
+            {"a_refusal_handler_emitting_a_runtime_kind_is_finding_13",
+             t_a_refusal_handler_emitting_a_runtime_kind_is_finding_13},
+            {"an_emit_of_either_runtime_kind_is_still_finding_13",
+             t_an_emit_of_either_runtime_kind_is_still_finding_13},
             {"runtime_kind_folded_passes", t_runtime_kind_folded_passes},
             {"runtime_kind_as_input_outlet_or_route", t_runtime_kind_as_input_outlet_or_route},
+            {"each_input_outlet_and_route_of_a_runtime_kind_is_finding_13",
+             t_each_input_outlet_and_route_of_a_runtime_kind_is_finding_13},
+            {"a_refusal_handler_beside_a_runtime_input_is_finding_13",
+             t_a_refusal_handler_beside_a_runtime_input_is_finding_13},
             {"handler_twice_after_relocation", t_handler_twice_after_relocation},
             {"emit_or_fold_twice_in_one_row_list", t_emit_or_fold_twice_in_one_row_list},
             {"internal_kind_of_another_subsystem_folded_or_emitted",

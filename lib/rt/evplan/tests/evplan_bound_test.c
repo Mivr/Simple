@@ -11,6 +11,31 @@
 
 static const uint16_t NONE = EVWIRE_NONE;
 
+enum { BANK_BULK = FIX_SECOND + 4, BULK_TAIL_BYTES = 944, BULK_RECORD_BYTES = 1000, REFUSAL_BOUND = 96 };
+
+typedef struct {
+    uint32_t text_bytes;
+    uint32_t reserved;
+} bulk_note;
+
+static const ev_field bulk_fields[] = {
+    {.name = "text_bytes", .scalar = EV_U32, .role = EV_TAIL_PART, .offset = offsetof(bulk_note, text_bytes),
+     .count = 1},
+    {.name = "reserved", .scalar = EV_U32, .role = EV_RESERVED, .offset = offsetof(bulk_note, reserved), .count = 1},
+};
+
+static const ev_entry bulk_entry = {.name = "bank.bulk", .border = EV_INTERNAL, .use = EV_RECORDED_ONLY,
+                                    .fixed_bytes = sizeof(bulk_note), .fields = bulk_fields, .field_count = 2,
+                                    .tail = EV_TAIL_TEXT, .tail_max_bytes = BULK_TAIL_BYTES};
+
+static const ev_entry *const bulk_bank_entries[] = {&bank_paid_entry, &bank_slip_entry, &bank_stub_entry,
+                                                    &roll_present_entry, &bulk_entry};
+
+static const ev_catalog *const bulk_libraries[] = {&roll_library};
+
+static const ev_catalog bulk_bank_catalog = {.name = "money.bank", .scope = 2, .entries = bulk_bank_entries,
+                                             .entry_count = 5, .libraries = bulk_libraries, .library_count = 1};
+
 static void set_handler(kit_module *module, uint16_t row, uint16_t kind, const ev_entry *entry) {
     module->handlers[row] = (ev_handler){kind, sizeof(fix_mark), entry, fix_handle, module->emits[row], 0};
     if (module->module.handler_count <= row) module->module.handler_count = (uint16_t)(row + 1u);
@@ -101,6 +126,83 @@ static void t_budget_counts_a_routed_refusal(ctest_t *test) {
     expect_refused(test, &kit->application, EVPLAN_WIRING, &refusal);
     kit_system(kit, LEDGER_MONEY)->step_bytes = 176;
     expect_result(test, &kit->application, EVWIRE_STRICT, EVPLAN_OK);
+}
+
+static uint64_t bound_of(uint16_t system, uint16_t kind) {
+    const evplan_kind *row = evplan_kind_of(box_plan(), system, kind);
+    return row == NULL ? 0 : row->bound;
+}
+
+static kit_app *ledger_answering_refusals(void) {
+    kit_app *kit = kit_ledger();
+    kit_module *teller = kit_module_named(kit, "bank.teller");
+    uint16_t row = teller->module.handler_count;
+    kit_subsystem(kit, LEDGER_MONEY, LEDGER_BANK_SUBSYSTEM)->catalog = &bulk_bank_catalog;
+    teller->emits[row][0] = (ev_emit){BANK_BULK, 1, &bulk_entry};
+    teller->handlers[row] = (ev_handler){EV_KIND_STEP_REFUSED, sizeof(ev_step_refused), &ev_rt_step_refused_entry,
+                                         fix_handle, teller->emits[row], 1};
+    teller->module.handler_count = (uint16_t)(row + 1u);
+    return kit;
+}
+
+static void t_a_handled_routed_refusal_counts_its_handlers_in_the_budget(ctest_t *test) {
+    kit_app *kit = ledger_answering_refusals();
+    const uint64_t bound = BULK_RECORD_BYTES + REFUSAL_BOUND;
+    const expect_report refusal = {EVWIRE_STEP_BUDGET, LEDGER_MONEY, NONE, NONE, EV_KIND_STEP_REFUSED, NONE, bound,
+                                   bound + EV_STEP_REFUSAL_BYTES - 1u};
+    kit_system(kit, LEDGER_MONEY)->step_bytes = (uint32_t)(bound + EV_STEP_REFUSAL_BYTES - 1u);
+    expect_refused(test, &kit->application, EVPLAN_WIRING, &refusal);
+    expect_result(test, &kit->application, EVWIRE_BENCH, EVPLAN_OK);
+    kit_system(kit, LEDGER_MONEY)->step_bytes = (uint32_t)(bound + EV_STEP_REFUSAL_BYTES);
+    expect_result(test, &kit->application, EVWIRE_STRICT, EVPLAN_OK);
+    CHECK(test, bound_of(LEDGER_MONEY, BANK_BULK) == BULK_RECORD_BYTES);
+    CHECK_EQ_U64(test, evplan_step_bound(box_plan(), LEDGER_MONEY, EV_KIND_STEP_REFUSED, true), bound);
+    CHECK_EQ_U64(test, evplan_step_bound(box_plan(), LEDGER_MONEY, EV_KIND_STEP_REFUSED, false), 0);
+}
+
+static void t_a_handled_routed_refusal_counts_its_whole_cascade(ctest_t *test) {
+    kit_app *kit = ledger_answering_refusals();
+    kit_module *teller = kit_module_named(kit, "bank.teller");
+    uint16_t row = (uint16_t)(teller->module.handler_count - 1u);
+    teller->emits[row][0] = (ev_emit){BANK_SLIP, 2, &bank_slip_entry};
+    set_handler(teller, (uint16_t)(row + 1u), BANK_SLIP, &bank_slip_entry);
+    teller->emits[row + 1u][0] = (ev_emit){BANK_BULK, 3, &bulk_entry};
+    teller->handlers[row + 1u].emit_count = 1;
+    kit_system(kit, LEDGER_MONEY)->step_bytes = 8192;
+    expect_result(test, &kit->application, EVWIRE_STRICT, EVPLAN_OK);
+    CHECK_EQ_U64(test, evplan_step_bound(box_plan(), LEDGER_MONEY, EV_KIND_STEP_REFUSED, true),
+                 REFUSAL_BOUND + 2u * (56u + 3u * BULK_RECORD_BYTES));
+}
+
+static void t_an_unhandled_routed_refusal_keeps_its_fixed_bound(ctest_t *test) {
+    kit_app *kit = kit_ledger();
+    kit_module *teller = kit_module_named(kit, "bank.teller");
+    const expect_report refusal = {EVWIRE_STEP_BUDGET, LEDGER_MONEY, NONE, NONE, EV_KIND_STEP_REFUSED, NONE, 96, 175};
+    const evplan_kind *refusal_row;
+    teller->folds[0][1] = (ev_fold){EV_KIND_STEP_REFUSED, sizeof(ev_step_refused), &ev_rt_step_refused_entry, fix_fold};
+    teller->selectors[0].fold_count = 2;
+    kit_module_named(kit, "money.sales")->module.handler_count = 0;
+    kit_system(kit, LEDGER_MONEY)->step_bytes = 175;
+    expect_refused(test, &kit->application, EVPLAN_WIRING, &refusal);
+    kit_system(kit, LEDGER_MONEY)->step_bytes = 176;
+    expect_result(test, &kit->application, EVWIRE_STRICT, EVPLAN_OK);
+    refusal_row = evplan_kind_of(box_plan(), LEDGER_MONEY, EV_KIND_STEP_REFUSED);
+    CHECK_EQ_U64(test, evplan_step_bound(box_plan(), LEDGER_MONEY, EV_KIND_STEP_REFUSED, true), REFUSAL_BOUND);
+    CHECK(test, refusal_row != NULL && refusal_row->fold_count == 1 && refusal_row->handler_count == 0);
+}
+
+static void t_an_unhandled_refusal_keeps_its_bound_beside_a_handled_one(ctest_t *test) {
+    kit_app *kit = kit_demo();
+    kit_module *desk = kit_module_named(kit, "desk.desk");
+    desk->emits[3][0] = (ev_emit){DESK_ANSWER, 1, &desk_answer_entry};
+    desk->handlers[3] = (ev_handler){EV_KIND_STEP_REFUSED, sizeof(ev_step_refused), &ev_rt_step_refused_entry,
+                                     fix_handle, desk->emits[3], 1};
+    desk->module.handler_count = 4;
+    expect_result(test, &kit->application, EVWIRE_STRICT, EVPLAN_OK);
+    CHECK_EQ_U64(test, evplan_step_bound(box_plan(), DEMO_KIOSK, EV_KIND_STEP_REFUSED, true), 80 + 72 + 16);
+    CHECK_EQ_U64(test, evplan_step_bound(box_plan(), DEMO_TALLY, EV_KIND_STEP_REFUSED, true), REFUSAL_BOUND);
+    CHECK_EQ_U64(test, evplan_step_bound(box_plan(), DEMO_KIOSK, DESK_ASK, false), 328);
+    CHECK_EQ_U64(test, evplan_step_bound(box_plan(), DEMO_TALLY, COUNTS_ADD, true), 256);
 }
 
 static void t_budget_of_zero_refuses_the_first_start_kind(ctest_t *test) {
@@ -206,6 +308,12 @@ CTEST_SUITE("evplan_bound",
             {"budget_finding_names_bound_and_limit", t_budget_finding_names_bound_and_limit},
             {"budget_counts_routed_starts", t_budget_counts_routed_starts},
             {"budget_counts_a_routed_refusal", t_budget_counts_a_routed_refusal},
+            {"a_handled_routed_refusal_counts_its_handlers_in_the_budget",
+             t_a_handled_routed_refusal_counts_its_handlers_in_the_budget},
+            {"a_handled_routed_refusal_counts_its_whole_cascade", t_a_handled_routed_refusal_counts_its_whole_cascade},
+            {"an_unhandled_routed_refusal_keeps_its_fixed_bound", t_an_unhandled_routed_refusal_keeps_its_fixed_bound},
+            {"an_unhandled_refusal_keeps_its_bound_beside_a_handled_one",
+             t_an_unhandled_refusal_keeps_its_bound_beside_a_handled_one},
             {"budget_of_zero_refuses_the_first_start_kind", t_budget_of_zero_refuses_the_first_start_kind},
             {"largest_counts_saturate_instead_of_wrapping", t_largest_counts_saturate_instead_of_wrapping},
             {"three_kind_cycle_is_refused_in_both_modes", t_three_kind_cycle_is_refused_in_both_modes},
