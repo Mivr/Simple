@@ -36,12 +36,12 @@ static void t_entry_6144_is_accepted_and_6145_is_counted_not_applied(ctest_t *te
 }
 
 static void t_a_full_ledger_keeps_every_line_in_night_order(ctest_t *test) {
-    size_t matched = 0;
+    money_ledger_shared_page page = {.skip = 0, .cap = SCENE_PAGE};
     money_ledger_shared_filter filter = ledger_scene_everything();
     ledger_scene_reset(&book);
     CHECK(test, fill_entries(LEDGER_SHARED_ENTRIES_CAP));
-    CHECK_EQ_U64(test, money_ledger_shared_lines(&book, &filter, 0, views, SCENE_PAGE, &matched), SCENE_PAGE);
-    CHECK_EQ_U64(test, matched, LEDGER_SHARED_ENTRIES_CAP);
+    CHECK_EQ_U64(test, money_ledger_shared_lines(&book, &filter, &page, views), SCENE_PAGE);
+    CHECK_EQ_U64(test, page.matched, LEDGER_SHARED_ENTRIES_CAP);
     CHECK_EQ_U64(test, in_night_order(), LEDGER_SHARED_ENTRIES_CAP);
 }
 

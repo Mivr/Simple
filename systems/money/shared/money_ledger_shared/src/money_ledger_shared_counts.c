@@ -3,12 +3,18 @@
 #include "systems/money/shared/money_ledger_shared/src/money_ledger_shared_part.h"
 
 typedef struct {
-    money_ledger_shared_count_view *out;
+    money_ledger_shared_count_view *rows;
     size_t cap;
     size_t skip;
     size_t written;
     size_t seen;
-} page;
+} fill;
+
+typedef struct {
+    uint32_t first;
+    uint32_t end;
+    uint32_t left_out;
+} span;
 
 static uint16_t count_line(uint32_t count) {
     return (uint16_t)(LEDGER_SHARED_ORDER_COUNT_BASE + count - 1u);
@@ -38,67 +44,74 @@ static uint32_t previous_count_index(const ledger_part *ledger, uint32_t index) 
     return LEDGER_SHARED_NO_INDEX;
 }
 
-static void add_since(money_ledger_shared_count_view *view, const money_ledger_shared_record *record) {
+static void add_since(money_ledger_shared_count_view *figures, const money_ledger_shared_record *record) {
     if ((record->flags & LEDGER_SHARED_FLAG_VOIDED) != 0) {
-        view->since_voided++;
+        figures->since_voided++;
         return;
     }
-    view->since_entries++;
-    if (record->direction == LEDGER_SHARED_OUT) view->since_out_cents += record->amount_cents;
-    else view->since_in_cents += record->amount_cents;
+    figures->since_entries++;
+    if (record->direction == LEDGER_SHARED_OUT) figures->since_out_cents += record->amount_cents;
+    else figures->since_in_cents += record->amount_cents;
 }
 
-static void sum_since(const ledger_part *ledger, uint32_t first, uint32_t end, uint32_t left_out,
-                      money_ledger_shared_count_view *view) {
-    for (uint32_t slot = first; slot < end; slot++) {
+static void sum_since(const ledger_part *ledger, const span *window, money_ledger_shared_count_view *figures) {
+    for (uint32_t slot = window->first; slot < window->end; slot++) {
         uint16_t line = ledger->order[slot];
-        if (!money_ledger_shared_line_is_count(line) && (uint32_t)line + 1u != left_out) add_since(view, &ledger->entries[line]);
+        if (!money_ledger_shared_line_is_count(line) && (uint32_t)line + 1u != window->left_out) add_since(figures, &ledger->entries[line]);
     }
 }
 
-static void fill_previous(const ledger_part *ledger, uint32_t index, money_ledger_shared_count_view *view) {
-    uint32_t previous_at = previous_count_index(ledger, index);
-    uint32_t left_out = 0;
-    uint32_t first = 0;
-    if (previous_at != LEDGER_SHARED_NO_INDEX) {
-        view->previous = (uint32_t)(ledger->order[previous_at] - LEDGER_SHARED_ORDER_COUNT_BASE) + 1u;
-        left_out = ledger->counts[view->previous - 1u].correction_entry;
-        first = previous_at + 1u;
+static void fill_previous(const ledger_part *ledger, uint32_t index, money_ledger_shared_count_view *figures) {
+    uint32_t previous_slot = previous_count_index(ledger, index);
+    span window = {0, index, 0};
+    if (previous_slot != LEDGER_SHARED_NO_INDEX) {
+        figures->previous = (uint32_t)(ledger->order[previous_slot] - LEDGER_SHARED_ORDER_COUNT_BASE) + 1u;
+        window.left_out = ledger->counts[figures->previous - 1u].correction_entry;
+        window.first = previous_slot + 1u;
     }
-    sum_since(ledger, first, index, left_out, view);
+    sum_since(ledger, &window, figures);
 }
 
-bool money_ledger_shared_count_view_of(const ledger_part *ledger, uint32_t count, money_ledger_shared_count_view *out) {
+bool money_ledger_shared_count_view_of(const ledger_part *ledger, uint32_t count, money_ledger_shared_count_view *result) {
     const money_ledger_shared_count *recorded = money_ledger_shared_count_of(ledger, count);
     uint32_t index;
-    if (recorded == NULL || out == NULL) return false;
+    if (recorded == NULL || result == NULL) return false;
     index = money_ledger_shared_line_index(ledger, count_line(count));
     if (index == LEDGER_SHARED_NO_INDEX) return false;
-    memset(out, 0, sizeof *out);
-    out->count = count;
-    out->book_cents = money_ledger_shared_balance_before(ledger, index);
-    out->difference_cents = (int64_t)recorded->counted_cents - out->book_cents;
-    fill_previous(ledger, index, out);
+    memset(result, 0, sizeof *result);
+    result->count = count;
+    result->book_cents = money_ledger_shared_balance_before(ledger, index);
+    result->difference_cents = (int64_t)recorded->counted_cents - result->book_cents;
+    fill_previous(ledger, index, result);
     return true;
 }
 
-static void page_add(const ledger_part *ledger, page *held, uint16_t line) {
+static void fill_add(const ledger_part *ledger, fill *held, uint16_t line) {
     uint32_t count = (uint32_t)(line - LEDGER_SHARED_ORDER_COUNT_BASE) + 1u;
     held->seen++;
     if (held->seen <= held->skip || held->written >= held->cap) return;
-    if (money_ledger_shared_count_view_of(ledger, count, &held->out[held->written])) held->written++;
+    if (money_ledger_shared_count_view_of(ledger, count, &held->rows[held->written])) held->written++;
 }
 
-size_t money_ledger_shared_counts_between(const ledger_part *ledger, int32_t from_night, int32_t to_night, size_t skip,
-                                          money_ledger_shared_count_view *out, size_t cap, size_t *matched) {
-    page held = {out, cap, skip, 0, 0};
+static bool arguments_ok(const ledger_part *ledger, const money_ledger_shared_range *range, const money_ledger_shared_page *page,
+                         const money_ledger_shared_count_view *rows) {
+    if (ledger == NULL || range == NULL || page == NULL || rows == NULL) return false;
+    return page->cap != 0 && range->from_night <= range->to_night;
+}
+
+size_t money_ledger_shared_counts_between(const ledger_part *ledger, const money_ledger_shared_range *range,
+                                          money_ledger_shared_page *page, money_ledger_shared_count_view *rows) {
+    fill held = {rows, 0, 0, 0, 0};
     uint32_t used;
-    if (matched != NULL) *matched = 0;
-    if (ledger == NULL || out == NULL || matched == NULL || cap == 0 || from_night > to_night) return 0;
+    if (page != NULL) page->matched = 0;
+    if (!arguments_ok(ledger, range, page, rows)) return 0;
+    held.cap = page->cap;
+    held.skip = page->skip;
     used = money_ledger_shared_lines_used(ledger);
     for (uint32_t slot = 0; slot < used; slot++) {
-        if (line_is_wanted_count(ledger, ledger->order[slot], from_night, to_night)) page_add(ledger, &held, ledger->order[slot]);
+        uint16_t line = ledger->order[slot];
+        if (line_is_wanted_count(ledger, line, range->from_night, range->to_night)) fill_add(ledger, &held, line);
     }
-    *matched = held.seen;
+    page->matched = held.seen;
     return held.written;
 }

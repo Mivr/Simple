@@ -182,9 +182,9 @@ static size_t append_number(char *out, size_t slot, char letter, uint32_t number
 
 const char *ledger_scene_order(const money_ledger_shared_ledger *ledger) {
     money_ledger_shared_filter filter = ledger_scene_everything();
-    size_t matched = 0;
+    money_ledger_shared_page page = {.skip = 0, .cap = SCENE_ORDER_BYTES};
     size_t slot = 0;
-    size_t written = money_ledger_shared_lines(ledger, &filter, 0, scene_views, SCENE_ORDER_BYTES, &matched);
+    size_t written = money_ledger_shared_lines(ledger, &filter, &page, scene_views);
     memset(scene_order, 0, sizeof scene_order);
     for (size_t line = 0; line < written; line++) {
         bool count = scene_views[line].count != 0;

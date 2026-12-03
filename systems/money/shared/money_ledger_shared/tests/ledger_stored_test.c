@@ -33,7 +33,8 @@ static void t_stored_fold_outside_the_array_changes_nothing_in_a_full_state(ctes
 }
 
 static void t_stored_counts_past_the_arrays_never_index_past_them(ctest_t *test) {
-    size_t matched = 0;
+    money_ledger_shared_page page = {.skip = 0, .cap = VIEWS};
+    money_ledger_shared_range range = {0, INT32_MAX};
     money_ledger_shared_filter filter = ledger_scene_everything();
     money_ledger_shared_space space;
     preset_counts(UINT32_MAX, UINT32_MAX, UINT32_MAX);
@@ -46,10 +47,10 @@ static void t_stored_counts_past_the_arrays_never_index_past_them(ctest_t *test)
     CHECK(test, money_ledger_shared_entry(&book, LEDGER_SHARED_ENTRIES_CAP + 1u) == NULL);
     CHECK(test, money_ledger_shared_count_of(&book, LEDGER_SHARED_COUNTS_CAP + 1u) == NULL);
     CHECK(test, money_ledger_shared_void_of(&book, LEDGER_SHARED_ENTRIES_CAP + 1u) == NULL);
-    CHECK_EQ_U64(test, money_ledger_shared_lines(&book, &filter, 0, views, VIEWS, &matched), VIEWS);
-    CHECK_EQ_U64(test, matched, LEDGER_SHARED_LINES_CAP);
+    CHECK_EQ_U64(test, money_ledger_shared_lines(&book, &filter, &page, views), VIEWS);
+    CHECK_EQ_U64(test, page.matched, LEDGER_SHARED_LINES_CAP);
     CHECK(test, money_ledger_shared_totals_of(&book, INT32_MIN, INT32_MAX, &totals_held));
-    CHECK_EQ_U64(test, money_ledger_shared_counts_between(&book, 0, INT32_MAX, 0, count_views, VIEWS, &matched), VIEWS);
+    CHECK_EQ_U64(test, money_ledger_shared_counts_between(&book, &range, &page, count_views), VIEWS);
     CHECK(test, money_ledger_shared_space_of(&book, &space));
     CHECK_EQ_U64(test, space.entries_free | space.counts_free | space.voids_free, 0);
 }
@@ -71,10 +72,10 @@ static void t_a_stored_reference_past_the_pool_gives_no_text(ctest_t *test) {
     ledger_scene_entry given = ledger_scene_given(LEDGER_SHARED_IN, 100, NIGHT);
     ledger_scene_reset(&book);
     CHECK_EQ_U64(test, ledger_scene_add(&book, &given), 1);
-    book.entry_text[0].at = UINT32_MAX;
+    book.entry_text[0].offset = UINT32_MAX;
     CHECK_EQ_U64(test, money_ledger_shared_counterparty(&book, 1).len, 0);
     CHECK_EQ_U64(test, money_ledger_shared_note(&book, 1).len, 0);
-    book.entry_text[0].at = LEDGER_SHARED_TEXT_POOL;
+    book.entry_text[0].offset = LEDGER_SHARED_TEXT_POOL;
     CHECK_EQ_U64(test, money_ledger_shared_counterparty(&book, 1).len, 0);
 }
 

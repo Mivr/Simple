@@ -142,13 +142,13 @@ uint32_t money_ledger_shared_till_entry(const ledger_part *ledger, int32_t night
     return 0;
 }
 
-bool money_ledger_shared_space_of(const ledger_part *ledger, money_ledger_shared_space *out) {
+bool money_ledger_shared_space_of(const ledger_part *ledger, money_ledger_shared_space *space) {
     uint32_t pool_used;
-    if (ledger == NULL || out == NULL) return false;
+    if (ledger == NULL || space == NULL) return false;
     pool_used = money_ledger_shared_clamp(ledger->pool_used, LEDGER_SHARED_TEXT_POOL);
-    out->entries_free = LEDGER_SHARED_ENTRIES_CAP - money_ledger_shared_clamp(ledger->n_entries, LEDGER_SHARED_ENTRIES_CAP);
-    out->counts_free = LEDGER_SHARED_COUNTS_CAP - money_ledger_shared_clamp(ledger->n_counts, LEDGER_SHARED_COUNTS_CAP);
-    out->voids_free = LEDGER_SHARED_VOIDS_CAP - money_ledger_shared_clamp(ledger->n_voids, LEDGER_SHARED_VOIDS_CAP);
-    out->text_free = LEDGER_SHARED_TEXT_POOL - pool_used;
+    space->entries_free = LEDGER_SHARED_ENTRIES_CAP - money_ledger_shared_clamp(ledger->n_entries, LEDGER_SHARED_ENTRIES_CAP);
+    space->counts_free = LEDGER_SHARED_COUNTS_CAP - money_ledger_shared_clamp(ledger->n_counts, LEDGER_SHARED_COUNTS_CAP);
+    space->voids_free = LEDGER_SHARED_VOIDS_CAP - money_ledger_shared_clamp(ledger->n_voids, LEDGER_SHARED_VOIDS_CAP);
+    space->text_free = LEDGER_SHARED_TEXT_POOL - pool_used;
     return true;
 }

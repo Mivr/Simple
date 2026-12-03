@@ -14,7 +14,7 @@ bool money_ledger_shared_text_put(ledger_part *ledger, money_ledger_shared_text 
     if (counterparty.len > LEDGER_SHARED_COUNTERPARTY_MAX || note.len > LEDGER_SHARED_NOTE_MAX) return false;
     if (total > room) return false;
     memset(ref, 0, sizeof *ref);
-    ref->at = used;
+    ref->offset = used;
     ref->counterparty_len = (uint8_t)counterparty.len;
     ref->note_len = (uint16_t)note.len;
     ref->state = LEDGER_SHARED_TEXT_STORED;
@@ -30,14 +30,14 @@ const money_ledger_shared_text *money_ledger_shared_text_of(const money_ledger_s
 }
 
 static bool reference_sound(const ledger_part *ledger, const money_ledger_shared_text *ref) {
-    uint64_t end = (uint64_t)ref->at + ref->counterparty_len + ref->note_len;
+    uint64_t end = (uint64_t)ref->offset + ref->counterparty_len + ref->note_len;
     return ref->state != LEDGER_SHARED_TEXT_NOT_HELD && end <= LEDGER_SHARED_TEXT_POOL && ledger != NULL;
 }
 
 core_str_t money_ledger_shared_text_note(const ledger_part *ledger, const money_ledger_shared_text *ref) {
     if (ref == NULL || ref->state != LEDGER_SHARED_TEXT_STORED || !reference_sound(ledger, ref)) return no_text();
     if (ref->note_len == 0) return no_text();
-    return (core_str_t){(const char *)&ledger->pool[ref->at + ref->counterparty_len], ref->note_len};
+    return (core_str_t){(const char *)&ledger->pool[ref->offset + ref->counterparty_len], ref->note_len};
 }
 
 static const money_ledger_shared_text *entry_text(const ledger_part *ledger, uint32_t entry) {
@@ -53,7 +53,7 @@ static const money_ledger_shared_text *count_text(const ledger_part *ledger, uin
 core_str_t money_ledger_shared_counterparty(const ledger_part *ledger, uint32_t entry) {
     const money_ledger_shared_text *ref = entry_text(ledger, entry);
     if (ref == NULL || ref->counterparty_len == 0 || !reference_sound(ledger, ref)) return no_text();
-    return (core_str_t){(const char *)&ledger->pool[ref->at], ref->counterparty_len};
+    return (core_str_t){(const char *)&ledger->pool[ref->offset], ref->counterparty_len};
 }
 
 core_str_t money_ledger_shared_note(const ledger_part *ledger, uint32_t entry) {
@@ -96,5 +96,5 @@ core_str_t money_ledger_shared_void_reason(const ledger_part *ledger, uint32_t e
     slot = money_ledger_shared_void_index(ledger, entry);
     ref = &ledger->void_text[slot];
     if (ref->state != LEDGER_SHARED_TEXT_STORED || !reference_sound(ledger, ref) || ref->note_len == 0) return no_text();
-    return (core_str_t){(const char *)&ledger->pool[ref->at], ref->note_len};
+    return (core_str_t){(const char *)&ledger->pool[ref->offset], ref->note_len};
 }

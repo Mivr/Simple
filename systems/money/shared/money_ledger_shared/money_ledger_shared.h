@@ -119,7 +119,7 @@ typedef struct {
 } money_ledger_shared_count;
 
 typedef struct {
-    uint32_t at;
+    uint32_t offset;
     uint16_t note_len;
     uint8_t counterparty_len;
     uint8_t state;
@@ -194,6 +194,17 @@ typedef struct {
     uint32_t entries[LEDGER_SHARED_DIRECTION_SLOTS][LEDGER_SHARED_KIND_SLOTS][LEDGER_SHARED_CATEGORY_SLOTS];
     uint32_t reserved2;
 } money_ledger_shared_totals;
+
+typedef struct {
+    size_t skip;
+    size_t cap;
+    size_t matched;
+} money_ledger_shared_page;
+
+typedef struct {
+    int32_t from_night;
+    int32_t to_night;
+} money_ledger_shared_range;
 
 typedef struct {
     uint32_t entries_free;
@@ -277,14 +288,14 @@ core_str_t money_ledger_shared_void_reason(const money_ledger_shared_ledger *led
 int64_t money_ledger_shared_balance(const money_ledger_shared_ledger *ledger);
 int64_t money_ledger_shared_balance_after(const money_ledger_shared_ledger *ledger, int32_t night);
 int32_t money_ledger_shared_last_night(const money_ledger_shared_ledger *ledger);
-size_t money_ledger_shared_lines(const money_ledger_shared_ledger *ledger, const money_ledger_shared_filter *filter, size_t skip,
-                                 money_ledger_shared_view *out, size_t cap, size_t *matched);
+size_t money_ledger_shared_lines(const money_ledger_shared_ledger *ledger, const money_ledger_shared_filter *filter,
+                                 money_ledger_shared_page *page, money_ledger_shared_view *rows);
 
 uint32_t money_ledger_shared_last_count(const money_ledger_shared_ledger *ledger, int32_t up_to_night);
 bool money_ledger_shared_count_view_of(const money_ledger_shared_ledger *ledger, uint32_t count,
                                        money_ledger_shared_count_view *out);
-size_t money_ledger_shared_counts_between(const money_ledger_shared_ledger *ledger, int32_t from_night, int32_t to_night,
-                                          size_t skip, money_ledger_shared_count_view *out, size_t cap, size_t *matched);
+size_t money_ledger_shared_counts_between(const money_ledger_shared_ledger *ledger, const money_ledger_shared_range *range,
+                                          money_ledger_shared_page *page, money_ledger_shared_count_view *rows);
 
 bool money_ledger_shared_totals_of(const money_ledger_shared_ledger *ledger, int32_t from_night, int32_t to_night,
                                    money_ledger_shared_totals *out);

@@ -10,10 +10,22 @@ static money_ledger_shared_view views[VIEWS];
 static money_ledger_shared_count_view counts[VIEWS];
 static money_ledger_shared_totals totals_held;
 
-static uint32_t add_typed(uint8_t direction, uint8_t kind, uint8_t category, int32_t amount_cents, int32_t night) {
-    ledger_scene_entry given = ledger_scene_typed(direction, kind, category, amount_cents);
+typedef struct {
+    uint8_t direction;
+    uint8_t kind;
+    uint8_t category;
+} shape;
+
+static const shape opening = {LEDGER_SHARED_IN, LEDGER_SHARED_KIND_OPENING, LEDGER_SHARED_CATEGORY_OPERATIONS};
+static const shape income = {LEDGER_SHARED_IN, LEDGER_SHARED_KIND_INCOME, LEDGER_SHARED_CATEGORY_OPERATIONS};
+static const shape supplies = {LEDGER_SHARED_OUT, LEDGER_SHARED_KIND_EXPENSE, LEDGER_SHARED_CATEGORY_SUPPLIES};
+static const shape owner = {LEDGER_SHARED_IN, LEDGER_SHARED_KIND_TRANSFER, LEDGER_SHARED_CATEGORY_OWNER_TRANSFER};
+static const shape refund = {LEDGER_SHARED_OUT, LEDGER_SHARED_KIND_REFUND, LEDGER_SHARED_CATEGORY_OPERATIONS};
+
+static uint32_t add_typed(const shape *held, int32_t amount_cents, int32_t night) {
+    ledger_scene_entry given = ledger_scene_typed(held->direction, held->kind, held->category, amount_cents);
     given.night = night;
-    if (kind == LEDGER_SHARED_KIND_INCOME) given.till = LEDGER_SHARED_TILL_BOTH;
+    if (held->kind == LEDGER_SHARED_KIND_INCOME) given.till = LEDGER_SHARED_TILL_BOTH;
     return ledger_scene_add(&book, &given);
 }
 
@@ -24,27 +36,37 @@ static uint32_t add_replacement(uint32_t replaces, int32_t amount_cents, int32_t
 }
 
 static bool seed_entries(void) {
-    bool seeded = add_typed(LEDGER_SHARED_IN, LEDGER_SHARED_KIND_OPENING, LEDGER_SHARED_CATEGORY_OPERATIONS, 100000, NIGHT) == 1;
-    seeded = seeded && add_typed(LEDGER_SHARED_IN, LEDGER_SHARED_KIND_INCOME, LEDGER_SHARED_CATEGORY_OPERATIONS, 39500, NIGHT) == 2;
-    seeded = seeded && add_typed(LEDGER_SHARED_OUT, LEDGER_SHARED_KIND_EXPENSE, LEDGER_SHARED_CATEGORY_SUPPLIES, 1850, NIGHT) == 3;
+    bool seeded = add_typed(&opening, 100000, NIGHT) == 1;
+    seeded = seeded && add_typed(&income, 39500, NIGHT) == 2;
+    seeded = seeded && add_typed(&supplies, 1850, NIGHT) == 3;
     seeded = seeded && ledger_scene_cash(&book, LEDGER_SHARED_OUT, 8000, NIGHT) == 4;
     seeded = seeded && ledger_scene_cash(&book, LEDGER_SHARED_OUT, 6000, NIGHT + 1) == 5;
     seeded = seeded && ledger_scene_void(&book, 5, "typo") == 1;
     seeded = seeded && add_replacement(5, 7000, NIGHT + 1) == 6;
-    return seeded && add_typed(LEDGER_SHARED_IN, LEDGER_SHARED_KIND_INCOME, LEDGER_SHARED_CATEGORY_OPERATIONS, 42730, NIGHT + 1) == 7;
+    return seeded && add_typed(&income, 42730, NIGHT + 1) == 7;
 }
 
 static bool seed(void) {
     bool seeded;
     ledger_scene_reset(&book);
     seeded = seed_entries() && ledger_scene_record_cash(&book, NIGHT + 1, 164930, true) == 1;
-    seeded = seeded && add_typed(LEDGER_SHARED_IN, LEDGER_SHARED_KIND_TRANSFER, LEDGER_SHARED_CATEGORY_OWNER_TRANSFER, 20000, NIGHT + 2) == 9;
+    seeded = seeded && add_typed(&owner, 20000, NIGHT + 2) == 9;
     seeded = seeded && ledger_scene_record_cash(&book, NIGHT + 2, 184930, true) == 2;
-    return seeded && add_typed(LEDGER_SHARED_OUT, LEDGER_SHARED_KIND_REFUND, LEDGER_SHARED_CATEGORY_OPERATIONS, 1500, NIGHT + 3) == 10;
+    return seeded && add_typed(&refund, 1500, NIGHT + 3) == 10;
 }
 
 static size_t lines(const money_ledger_shared_filter *filter, size_t skip, size_t cap, size_t *matched) {
-    return money_ledger_shared_lines(&book, filter, skip, views, cap, matched);
+    money_ledger_shared_page page = {.skip = skip, .cap = cap};
+    size_t written = money_ledger_shared_lines(&book, filter, &page, views);
+    *matched = page.matched;
+    return written;
+}
+
+static size_t counts_in(const money_ledger_shared_range *range, size_t skip, size_t cap, size_t *matched) {
+    money_ledger_shared_page page = {.skip = skip, .cap = cap};
+    size_t written = money_ledger_shared_counts_between(&book, range, &page, counts);
+    *matched = page.matched;
+    return written;
 }
 
 static void t_lines_come_in_ledger_order_with_the_balance_after_each(ctest_t *test) {
@@ -100,21 +122,23 @@ static void t_filters_select_entries_and_leave_out_counts(ctest_t *test) {
 
 static void t_bad_line_arguments_give_nothing(ctest_t *test) {
     money_ledger_shared_filter filter = ledger_scene_everything();
-    size_t matched = 9;
+    money_ledger_shared_page page = {.skip = 0, .cap = VIEWS, .matched = 9};
     CHECK(test, seed());
-    CHECK_EQ_U64(test, money_ledger_shared_lines(NULL, &filter, 0, views, VIEWS, &matched), 0);
-    CHECK_EQ_U64(test, matched, 0);
-    matched = 9;
-    CHECK_EQ_U64(test, money_ledger_shared_lines(&book, NULL, 0, views, VIEWS, &matched), 0);
-    CHECK_EQ_U64(test, matched, 0);
-    CHECK_EQ_U64(test, money_ledger_shared_lines(&book, &filter, 0, NULL, VIEWS, &matched), 0);
-    CHECK_EQ_U64(test, money_ledger_shared_lines(&book, &filter, 0, views, 0, &matched), 0);
-    CHECK_EQ_U64(test, money_ledger_shared_lines(&book, &filter, 0, views, VIEWS, NULL), 0);
+    CHECK_EQ_U64(test, money_ledger_shared_lines(NULL, &filter, &page, views), 0);
+    CHECK_EQ_U64(test, page.matched, 0);
+    page.matched = 9;
+    CHECK_EQ_U64(test, money_ledger_shared_lines(&book, NULL, &page, views), 0);
+    CHECK_EQ_U64(test, page.matched, 0);
+    CHECK_EQ_U64(test, money_ledger_shared_lines(&book, &filter, &page, NULL), 0);
+    CHECK_EQ_U64(test, money_ledger_shared_lines(&book, &filter, NULL, views), 0);
+    page.cap = 0;
+    CHECK_EQ_U64(test, money_ledger_shared_lines(&book, &filter, &page, views), 0);
+    page.cap = VIEWS;
     filter.from_night = NIGHT + 1;
     filter.to_night = NIGHT;
-    matched = 9;
-    CHECK_EQ_U64(test, money_ledger_shared_lines(&book, &filter, 0, views, VIEWS, &matched), 0);
-    CHECK_EQ_U64(test, matched, 0);
+    page.matched = 9;
+    CHECK_EQ_U64(test, money_ledger_shared_lines(&book, &filter, &page, views), 0);
+    CHECK_EQ_U64(test, page.matched, 0);
 }
 
 static void t_record_selectors_refuse_bad_input(ctest_t *test) {
@@ -128,11 +152,22 @@ static void t_record_selectors_refuse_bad_input(ctest_t *test) {
     CHECK(test, money_ledger_shared_void_of(NULL, 5) == NULL);
     CHECK_EQ_U64(test, money_ledger_shared_replaced_entry(&book, 6), 5);
     CHECK_EQ_U64(test, money_ledger_shared_replaced_entry(NULL, 6), 0);
+}
+
+static void t_link_selectors_refuse_bad_input(ctest_t *test) {
+    CHECK(test, seed());
     CHECK_EQ_U64(test, money_ledger_shared_corrected_count(&book, 8), 1);
     CHECK_EQ_U64(test, money_ledger_shared_corrected_count(&book, 9), 0);
     CHECK_EQ_U64(test, money_ledger_shared_corrected_count(NULL, 8), 0);
     CHECK_EQ_U64(test, money_ledger_shared_imported_entry(NULL, NIGHT, 1), 0);
     CHECK_EQ_U64(test, money_ledger_shared_imported_count(NULL, NIGHT, 1), 0);
+    CHECK_EQ_I64(test, money_ledger_shared_balance(NULL), 0);
+    CHECK_EQ_I64(test, money_ledger_shared_balance_after(NULL, NIGHT), 0);
+    CHECK_EQ_I64(test, money_ledger_shared_last_night(NULL), 0);
+}
+
+static void t_text_selectors_refuse_bad_input(ctest_t *test) {
+    CHECK(test, seed());
     CHECK_EQ_U64(test, money_ledger_shared_counterparty(NULL, 1).len, 0);
     CHECK_EQ_U64(test, money_ledger_shared_counterparty(&book, 8).len, 0);
     CHECK_EQ_U64(test, money_ledger_shared_note(&book, 1).len, 0);
@@ -142,9 +177,6 @@ static void t_record_selectors_refuse_bad_input(ctest_t *test) {
     CHECK_EQ_U64(test, money_ledger_shared_void_reason(&book, 4).len, 0);
     CHECK(test, ledger_scene_text_is(money_ledger_shared_void_reason(&book, 5), "typo"));
     CHECK_EQ_U64(test, money_ledger_shared_void_reason(NULL, 5).len, 0);
-    CHECK_EQ_I64(test, money_ledger_shared_balance(NULL), 0);
-    CHECK_EQ_I64(test, money_ledger_shared_balance_after(NULL, NIGHT), 0);
-    CHECK_EQ_I64(test, money_ledger_shared_last_night(NULL), 0);
 }
 
 static void t_balance_after_a_night_counts_live_entries_up_to_it(ctest_t *test) {
@@ -181,23 +213,35 @@ static void t_count_views_give_the_previous_count_and_the_figures_since(ctest_t 
 
 static void t_last_count_and_counts_between_page_in_order(ctest_t *test) {
     size_t matched = 0;
+    money_ledger_shared_range all = {NIGHT, NIGHT + 3};
+    money_ledger_shared_range one = {NIGHT + 2, NIGHT + 2};
+    money_ledger_shared_range backwards = {NIGHT + 3, NIGHT};
     CHECK(test, seed());
     CHECK_EQ_U64(test, money_ledger_shared_last_count(&book, NIGHT), 0);
     CHECK_EQ_U64(test, money_ledger_shared_last_count(&book, NIGHT + 1), 1);
     CHECK_EQ_U64(test, money_ledger_shared_last_count(&book, NIGHT + 5), 2);
     CHECK_EQ_U64(test, money_ledger_shared_last_count(NULL, NIGHT + 5), 0);
-    CHECK_EQ_U64(test, money_ledger_shared_counts_between(&book, NIGHT, NIGHT + 3, 0, counts, VIEWS, &matched), 2);
+    CHECK_EQ_U64(test, counts_in(&all, 0, VIEWS, &matched), 2);
     CHECK_EQ_U64(test, matched, 2);
     CHECK_EQ_U64(test, counts[1].count, 2);
-    CHECK_EQ_U64(test, money_ledger_shared_counts_between(&book, NIGHT, NIGHT + 3, 1, counts, 1, &matched), 1);
-    CHECK_EQ_U64(test, counts[0].count, 2);
-    CHECK_EQ_U64(test, counts[0].previous, 1);
-    CHECK_EQ_U64(test, money_ledger_shared_counts_between(&book, NIGHT + 2, NIGHT + 2, 0, counts, 1, &matched), 1);
+    CHECK_EQ_U64(test, counts_in(&all, 1, 1, &matched), 1);
+    CHECK_EQ_U64(test, counts[0].count | (counts[0].previous << 8), 2 | (1u << 8));
+    CHECK_EQ_U64(test, counts_in(&one, 0, 1, &matched), 1);
     CHECK_EQ_U64(test, matched, 1);
-    CHECK_EQ_U64(test, money_ledger_shared_counts_between(&book, NIGHT + 3, NIGHT, 0, counts, 1, &matched), 0);
+    CHECK_EQ_U64(test, counts_in(&backwards, 0, 1, &matched), 0);
     CHECK_EQ_U64(test, matched, 0);
-    CHECK_EQ_U64(test, money_ledger_shared_counts_between(&book, NIGHT, NIGHT + 3, 0, counts, 0, &matched), 0);
-    CHECK_EQ_U64(test, money_ledger_shared_counts_between(NULL, NIGHT, NIGHT + 3, 0, counts, 1, &matched), 0);
+    CHECK_EQ_U64(test, counts_in(&all, 0, 0, &matched), 0);
+}
+
+static void t_counts_between_refuses_missing_arguments(ctest_t *test) {
+    money_ledger_shared_range range = {NIGHT, NIGHT + 3};
+    money_ledger_shared_page page = {.skip = 0, .cap = 1, .matched = 9};
+    CHECK(test, seed());
+    CHECK_EQ_U64(test, money_ledger_shared_counts_between(NULL, &range, &page, counts), 0);
+    CHECK_EQ_U64(test, page.matched, 0);
+    CHECK_EQ_U64(test, money_ledger_shared_counts_between(&book, NULL, &page, counts), 0);
+    CHECK_EQ_U64(test, money_ledger_shared_counts_between(&book, &range, NULL, counts), 0);
+    CHECK_EQ_U64(test, money_ledger_shared_counts_between(&book, &range, &page, NULL), 0);
 }
 
 static void t_totals_sum_live_entries_per_cell(ctest_t *test) {
@@ -257,10 +301,13 @@ CTEST_SUITE("ledger_select",
     {"filters_select_entries_and_leave_out_counts", t_filters_select_entries_and_leave_out_counts},
     {"bad_line_arguments_give_nothing", t_bad_line_arguments_give_nothing},
     {"record_selectors_refuse_bad_input", t_record_selectors_refuse_bad_input},
+    {"link_selectors_refuse_bad_input", t_link_selectors_refuse_bad_input},
+    {"text_selectors_refuse_bad_input", t_text_selectors_refuse_bad_input},
     {"balance_after_a_night_counts_live_entries_up_to_it", t_balance_after_a_night_counts_live_entries_up_to_it},
     {"count_views_give_the_previous_count_and_the_figures_since",
      t_count_views_give_the_previous_count_and_the_figures_since},
     {"last_count_and_counts_between_page_in_order", t_last_count_and_counts_between_page_in_order},
+    {"counts_between_refuses_missing_arguments", t_counts_between_refuses_missing_arguments},
     {"totals_sum_live_entries_per_cell", t_totals_sum_live_entries_per_cell},
     {"totals_of_one_night_open_with_the_balance_before_it", t_totals_of_one_night_open_with_the_balance_before_it},
     {"till_cash_and_till_entry_skip_voided_takings", t_till_cash_and_till_entry_skip_voided_takings})

@@ -47,14 +47,14 @@ static uint32_t counts_in(const ledger_part *ledger, int32_t from_night, int32_t
     return counts;
 }
 
-bool money_ledger_shared_totals_of(const ledger_part *ledger, int32_t from_night, int32_t to_night, money_ledger_shared_totals *out) {
-    if (ledger == NULL || out == NULL || from_night > to_night) return false;
-    memset(out, 0, sizeof *out);
-    out->from_night = from_night;
-    out->to_night = to_night;
-    out->opening_cents = from_night == INT32_MIN ? 0 : money_ledger_shared_balance_after(ledger, from_night - 1);
-    out->closing_cents = money_ledger_shared_balance_after(ledger, to_night);
-    add_entries(ledger, out);
-    out->counts = counts_in(ledger, from_night, to_night);
+bool money_ledger_shared_totals_of(const ledger_part *ledger, int32_t from_night, int32_t to_night, money_ledger_shared_totals *totals) {
+    if (ledger == NULL || totals == NULL || from_night > to_night) return false;
+    memset(totals, 0, sizeof *totals);
+    totals->from_night = from_night;
+    totals->to_night = to_night;
+    totals->opening_cents = from_night == INT32_MIN ? 0 : money_ledger_shared_balance_after(ledger, from_night - 1);
+    totals->closing_cents = money_ledger_shared_balance_after(ledger, to_night);
+    add_entries(ledger, totals);
+    totals->counts = counts_in(ledger, from_night, to_night);
     return true;
 }
