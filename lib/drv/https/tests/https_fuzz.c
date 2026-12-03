@@ -97,13 +97,13 @@ static core_str_t body_form(uint8_t choice) {
 }
 
 static fx_call generated(fuzz_bytes *bytes) {
-    static const uint32_t answer_most[4] = {0, HTTPS_INLINE_MAX + 100u, 70000, UINT32_MAX};
+    static const uint32_t answer_most[8] = {0, HTTPS_INLINE_MAX + 100u, 70000, 0, 1, HTTPS_INLINE_MAX, 66000, UINT32_MAX};
     uint8_t shape = next_byte(bytes);
     fx_call call = fx_get(HOSTS[shape % HOST_COUNT], next_word(bytes));
     call.method = fx_text(shape & 0x80u ? "POST" : "GET");
     call.budget_ms = next_word(bytes);
-    call.answer_max = answer_most[(shape >> 2) & 3u];
-    call.to_blob = (shape & 0x70u) == 0x70u ? 1u : 0u;
+    call.answer_max = answer_most[(shape >> 1) & 7u];
+    call.to_blob = (shape & 0x71u) == 0x71u ? 1u : 0u;
     call.auth = auth_form(next_byte(bytes));
     call.capture = capture_rules(next_byte(bytes));
     call.body = body_form(next_byte(bytes));
@@ -146,7 +146,7 @@ static void scripted_turn(fuzz_bytes *bytes, bool chosen) {
     script.advance_ms = next_byte(bytes);
     fx_next = script;
     fx_turn();
-    require(fx_index_zero() && fx_work_zero());
+    require(fx_driver.index.mixed == 0 && fx_driver.index.digits == 0 && fx_driver.index.state == CRED_INDEX_OPEN);
 }
 
 static void take_raw(fuzz_bytes *bytes) {
@@ -198,7 +198,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
         check_answer(FIRST);
         check_answer(SECOND);
     }
-    require(fx_run());
+    require(fx_run() && fx_index_zero() && fx_work_zero());
     for (uint32_t index = 0; index < SECRET_COUNT; index++) require(!fx_stored_holds(fx_text(SECRET_VALUES[index])));
     return 0;
 }
