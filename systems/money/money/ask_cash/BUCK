@@ -84,3 +84,26 @@ c_test(
     srcs = ["tests/ask_cash_stored_test.c"],
     deps = [":bench"],
 )
+
+c_library(
+    name = "model",
+    srcs = [
+        "tests/ask_cash_model.c",
+        "tests/ask_cash_model_json.c",
+        "tests/ask_cash_model_till.c",
+        "tests/ask_cash_model_write.c",
+    ],
+    headers = ["tests/ask_cash_model.h"],
+    deps = ["//lib/fmt/eutime:eutime"],
+    exported_deps = [
+        "//systems/money/money/catalog:catalog",
+        "//systems/money/shared/money_ledger_shared:money_ledger_shared",
+        "//systems/money/shared/money_sales_shared:money_sales_shared",
+    ],
+)
+
+c_fuzz(
+    name = "ask_cash_fuzz",
+    srcs = ["tests/ask_cash_fuzz.c"],
+    deps = [":bench", ":model", "//lib/fmt/eutime:eutime", "//lib/rt/evtest:evtest"],
+)
