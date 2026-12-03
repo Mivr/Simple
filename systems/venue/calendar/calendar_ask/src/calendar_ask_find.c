@@ -61,6 +61,7 @@ static void calendar_ask_nights(args_reader *reader, calendar_answered *answered
         answered->last_night = answered->first_night;
         return;
     }
+    answered->outcome = CALENDAR_OUTCOME_FOUND_RANGE;
     (void)argday_day_1970(reader, &calendar_ask_from_field, &answered->first_night);
     (void)argday_day_1970(reader, &calendar_ask_to_field, &answered->last_night);
     if (args_failing(reader)) return;

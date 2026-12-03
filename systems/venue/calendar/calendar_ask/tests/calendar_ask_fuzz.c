@@ -159,7 +159,9 @@ static bool deliver(const call_request *call, const sending *send, delivered *se
 }
 
 static void check_read(const calendar_answered *answered, uint16_t tool) {
-    require(answered->text_bytes == 0u && answered->outcome == tool + 1u);
+    bool range = answered->outcome == CALENDAR_OUTCOME_FOUND_RANGE && tool == CALENDAR_ASK_FIND;
+    require(answered->text_bytes == 0u && (answered->outcome == tool + 1u || range));
+    if (answered->outcome == CALENDAR_OUTCOME_FOUND) require(answered->first_night == answered->last_night);
     if (answered->outcome == CALENDAR_OUTCOME_UPCOMING) require(answered->limit >= 1u && answered->limit <= 50u);
     if (answered->outcome != CALENDAR_OUTCOME_UPCOMING) require(answered->limit == 0u);
     require(answered->brand <= VENUE_CALENDAR_BRANDS_CAP && answered->series_given <= 1u && answered->offset >= 0);

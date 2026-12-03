@@ -129,8 +129,8 @@ bool ask_bench_read_is(uint16_t tool, const char *arguments, const calendar_answ
     return ask_bench_answered_is(tool, arguments, answered, "");
 }
 
-bool ask_bench_found(const char *arguments, int32_t first_night, int32_t last_night) {
-    calendar_answered answered = {.outcome = CALENDAR_OUTCOME_FOUND, .first_night = first_night,
+bool ask_bench_found_range(const char *arguments, int32_t first_night, int32_t last_night) {
+    calendar_answered answered = {.outcome = CALENDAR_OUTCOME_FOUND_RANGE, .first_night = first_night,
                                   .last_night = last_night};
     return ask_bench_read_is(CALENDAR_ASK_FIND, arguments, &answered);
 }

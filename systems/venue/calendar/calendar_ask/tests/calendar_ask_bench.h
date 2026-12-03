@@ -52,7 +52,7 @@ bool ask_bench_answered_is(uint16_t tool, const char *arguments, const calendar_
 bool ask_bench_refused(uint16_t tool, const char *arguments, const char *text);
 bool ask_bench_broken(uint16_t tool, const char *arguments);
 bool ask_bench_read_is(uint16_t tool, const char *arguments, const calendar_answered *answered);
-bool ask_bench_found(const char *arguments, int32_t first_night, int32_t last_night);
+bool ask_bench_found_range(const char *arguments, int32_t first_night, int32_t last_night);
 uint32_t ask_bench_outputs(void);
 uint16_t ask_bench_output_kind(uint32_t index);
 bool ask_bench_output_payload(uint32_t index, const unsigned char **payload, uint32_t *bytes);

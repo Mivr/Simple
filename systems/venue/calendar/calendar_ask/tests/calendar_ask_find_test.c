@@ -23,7 +23,7 @@ static void expect_error(ctest_t *test, const char *arguments, const char *messa
 
 static void expect_found(ctest_t *test, const char *arguments, int32_t first_night, int32_t last_night) {
     CHECK(test, ask_bench_standard());
-    CHECK(test, ask_bench_found(arguments, first_night, last_night));
+    CHECK(test, ask_bench_found_range(arguments, first_night, last_night));
 }
 
 static void t_arguments_that_are_not_an_object_are_refused(ctest_t *test) {

@@ -116,6 +116,7 @@ static void nights(const model_call *call, model_result *result) {
         result->answered.last_night = (int32_t)call->date->number;
         return;
     }
+    result->answered.outcome = CALENDAR_OUTCOME_FOUND_RANGE;
     if (call->from->shape == MODEL_WRONG) fail(result, "from_date must be a date as YYYY-MM-DD");
     if (call->until->shape == MODEL_WRONG) fail(result, "to_date must be a date as YYYY-MM-DD");
     result->answered.first_night = (int32_t)call->from->number;

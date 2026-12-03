@@ -94,7 +94,7 @@ static void t_an_empty_series_name_never_matches(ctest_t *test) {
 }
 
 static void t_find_carries_brand_series_and_offset(ctest_t *test) {
-    calendar_answered answered = {.outcome = CALENDAR_OUTCOME_FOUND, .first_night = DEC_04_2026,
+    calendar_answered answered = {.outcome = CALENDAR_OUTCOME_FOUND_RANGE, .first_night = DEC_04_2026,
                                   .last_night = DEC_04_2026 + 2, .brand = 2, .series_given = 1, .offset = 7};
     ask_bench_series_id(answered.series_id, 3);
     CHECK(test, ask_bench_standard());
@@ -117,11 +117,22 @@ static void t_the_first_and_last_days_are_accepted(ctest_t *test) {
     CHECK(test, ask_bench_refused(CALENDAR_ASK_FIND, "{\"date\":\"1969-12-31\"}", "date must be a date as YYYY-MM-DD"));
 }
 
-static void t_a_range_of_one_night_carries_equal_nights(ctest_t *test) {
+static void t_a_date_answers_found(ctest_t *test) {
     calendar_answered answered = found_on(DEC_04_2026);
     CHECK(test, ask_bench_standard());
-    CHECK(test, find_is("{\"from_date\":\"2026-12-04\",\"to_date\":\"2026-12-04\"}", &answered));
     CHECK(test, find_is("{\"date\":\"2026-12-04\"}", &answered));
+    answered = found_on(LAST_DAY);
+    answered.brand = 1;
+    CHECK(test, find_is("{\"brand\":\"Party Hall\",\"date\":\"2199-12-31\"}", &answered));
+}
+
+static void t_a_range_of_one_night_answers_found_range(ctest_t *test) {
+    calendar_answered answered = found_on(DEC_04_2026);
+    answered.outcome = CALENDAR_OUTCOME_FOUND_RANGE;
+    CHECK(test, ask_bench_standard());
+    CHECK(test, find_is("{\"from_date\":\"2026-12-04\",\"to_date\":\"2026-12-04\"}", &answered));
+    answered.last_night = DEC_04_2026 + 61;
+    CHECK(test, find_is("{\"to_date\":\"2027-02-03\",\"from_date\":\"2026-12-04\"}", &answered));
 }
 
 static void t_arguments_are_refused(ctest_t *test) {
@@ -150,6 +161,7 @@ CTEST_SUITE("calendar_ask_lookup", {"brand_names_match_in_any_ascii_case", t_bra
             {"an_empty_series_name_never_matches", t_an_empty_series_name_never_matches},
             {"find_carries_brand_series_and_offset", t_find_carries_brand_series_and_offset},
             {"the_first_and_last_days_are_accepted", t_the_first_and_last_days_are_accepted},
-            {"a_range_of_one_night_carries_equal_nights", t_a_range_of_one_night_carries_equal_nights},
+            {"a_date_answers_found", t_a_date_answers_found},
+            {"a_range_of_one_night_answers_found_range", t_a_range_of_one_night_answers_found_range},
             {"arguments_are_refused", t_arguments_are_refused},
             {"list_series_reads_with_no_arguments", t_list_series_reads_with_no_arguments})

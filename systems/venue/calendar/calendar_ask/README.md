@@ -51,7 +51,8 @@ Every answer starts with the `call.asked` fixed part copied whole; `reserved` is
 | Outcome | Fields set | Tail |
 |---|---|---|
 | `UPCOMING` (1) | `limit` 1..50, `brand` 0 (every brand) or the slot | none |
-| `FOUND` (2) | `first_night`, `last_night` (equal for `date`; the range's ends otherwise, at most 62 nights), `brand`, `series_given` 1 with `series_id` when `series_id` was given, `offset` | none |
+| `FOUND` (2) | `find_events` with `date`: `first_night` equal to `last_night`, `brand`, `series_given` 1 with `series_id` when `series_id` was given, `offset` | none |
+| `FOUND_RANGE` (6) | `find_events` with `from_date` and `to_date`, also a range of one night (ruling BD1): the fields of `FOUND` with the range's ends, at most 62 nights | none |
 | `SERIES` (3) | nothing else | none |
 | `BAD_ARGUMENTS` (4) | nothing else | the argument error text, no newline |
 | `BROKEN` (5) | nothing else | `the calendar is not available` |
@@ -79,7 +80,7 @@ bytes unlike their slot, unterminated names and repeated series, and only then d
 | `tests/calendar_ask_bench.c`, `_seed.c`, `.h` | the bench (the calendar catalog with this instance and the real `venue.calendar` as the system's shared instance, on the kit; facts folded to seed), and a direct harness for what the kit cannot deliver |
 | `tests/calendar_ask_args_test.c` | the argument cases of the old `caltool_args_test.c` |
 | `tests/calendar_ask_find_test.c` | every case of the old `caltool_find_args_test.c`; `presence_rules_run_before_formats` |
-| `tests/calendar_ask_lookup_test.c` | brand and series lookups, the fields of `FOUND`, the date bounds, `arguments_are_refused` of the old `caltool_series_test.c` |
+| `tests/calendar_ask_lookup_test.c` | brand and series lookups, the fields of `FOUND` and `FOUND_RANGE`, the date bounds, `arguments_are_refused` of the old `caltool_series_test.c` |
 | `tests/calendar_ask_call_test.c` | broken and dropped calls, the call prefix, one record per call, the argument parts of the old `caltool_toolset_test.c` |
 | `tests/calendar_ask_model*.c`, `.h`, `tests/calendar_ask_fuzz.c` | arbitrary fixed parts and tails, and structured arguments over a calendar of stored extremes against a model in standard C; a quarter of the inputs through the kit, the rest straight to the handler |
 
@@ -103,9 +104,9 @@ bytes unlike their slot, unterminated names and repeated series, and only then d
   `the_upcoming_row_describes_the_wave1_tool`, `the_limits_in_the_descriptions_are_the_constants`,
   `the_input_schemas_list_exactly_the_arguments`) are the catalog's rows (T601a, `tool_rows_equal_golden`).
 
-## Known gap
+## Date or range (ruling BD1)
 
-`calendar.answered` has no field that says whether `find_events` was given `date` or a range, so a range of one
-night (`from_date` equal to `to_date`) answers the same record as `date` (`a_range_of_one_night_carries_equal_nights`).
-The old tool printed `on the nights X to X` for the first and `on the night of X` for the second; the view can only
-print one of them for both. Closing it needs a catalog field (the catalog is T601a's), not a change here.
+The old tool printed `on the night of X` for `date` and `on the nights X to X` for a range, also of one night. The
+outcome tells the view which: `FOUND` for `date`, `FOUND_RANGE` for `from_date` and `to_date`
+(`a_date_answers_found`, `a_range_of_one_night_answers_found_range`). The catalog's `outcome` range was widened from
+1..5 to 1..6 for it; no field was added.
