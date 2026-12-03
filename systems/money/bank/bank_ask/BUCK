@@ -79,3 +79,22 @@ c_test(
     srcs = ["tests/bank_ask_stored_test.c"],
     deps = [":bench"],
 )
+
+c_library(
+    name = "model",
+    srcs = ["tests/bank_ask_model.c", "tests/bank_ask_model_json.c", "tests/bank_ask_model_request.c"],
+    headers = ["tests/bank_ask_model.h"],
+    exported_deps = [
+        "//systems/money/bank/catalog:catalog",
+        "//systems/money/bank/wallet:wallet",
+        "//systems/money/shared/money_bank:money_bank",
+        "//systems/money/shared/money_invoices:money_invoices",
+        "//systems/money/shared/money_ledger_shared:money_ledger_shared",
+    ],
+)
+
+c_fuzz(
+    name = "bank_ask_fuzz",
+    srcs = ["tests/bank_ask_fuzz.c"],
+    deps = [":bench", ":model", "//lib/rt/evcat:evcat", "//lib/rt/evtest:evtest"],
+)

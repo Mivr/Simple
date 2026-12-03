@@ -121,6 +121,10 @@ static void t_the_due_window_names_its_last_day_from_the_call_time(ctest_t *test
     CHECK(test, bench_refused(REQUEST, "{\"iban\":\"BG95EXMP12341012345678\",\"amount\":1,\"reason\":\"a\","
                                        "\"due_date\":\"2099-12-30\"}",
                               "due_date: give a date from today to 2101-01-01."));
+    bench_set_now(INT64_MAX);
+    CHECK(test, bench_refused(REQUEST, "{\"iban\":\"BG95EXMP12341012345678\",\"amount\":1,\"reason\":\"a\","
+                                       "\"due_date\":\"2099-12-30\"}",
+                              "due_date: give a date from today to 2199-12-31."));
 }
 
 CTEST_SUITE("bank_ask_read",
