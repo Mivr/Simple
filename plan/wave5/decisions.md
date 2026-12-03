@@ -1355,3 +1355,12 @@ The lead's reading:
   cases). A stored `item_set` out of range counts as unapplied; a stored group count above 4 reads as 4.
   `change_applied` sets `pos_id` before it checks the outcome, as the old code did (parity, T652c, will show whether
   the old was a defect).
+
+## Notes from T632a
+
+- T632a (b268aee): `front.people`, a copy of `venue_people` folding `front.foreign`'s four people entries (no
+  `people.rejected`; `holder` and `by_email` dropped, Front never looks up by email; `front_people_name`, `_email`,
+  `_exists`, `_active`, `_count` for `notify_view`); `people.added` on an existing person replaces name and email.
+  The owner's 136-byte records and 17,416-byte layout are kept, `n_rejected` counting malformed or unknown facts.
+  `a_refused_step_still_copies_the_fact` over all four entries on a test-only refuser. Ten guard mutants each fail a
+  directed test, nine the fuzz (the tail-length guard is the layout check's, as in T602b). Fuzz about 1.5 minutes.
