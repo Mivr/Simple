@@ -91,7 +91,8 @@ evwire_finding evwire_find_entry_mismatch(evwire_walk *walk) {
 static bool runtime_refused(const evwire_walk *walk, const evwire_row *row, uint16_t kind) {
     (void)walk;
     if (evwire_scope_of(kind) != EV_SCOPE_RUNTIME || row->form == EVWIRE_ROW_FOLD) return false;
-    return row->form == EVWIRE_ROW_EMIT || kind != EV_KIND_STARTED;
+    if (row->form == EVWIRE_ROW_EMIT) return true;
+    return kind != EV_KIND_STARTED && kind != EV_KIND_STEP_REFUSED;
 }
 
 static evwire_finding runtime_row(evwire_walk *walk, const evwire_row *row) {

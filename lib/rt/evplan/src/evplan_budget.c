@@ -15,6 +15,14 @@ static uint64_t input_bound(const evplan_kind *row) {
     return row->bound;
 }
 
+static uint64_t refusal_bound(const evplan *plan, uint16_t system) {
+    const evplan_kind *row = evplan_kind_row(plan, system, EV_KIND_STEP_REFUSED);
+    uint64_t handled;
+    if (row == NULL || row->handler_count == 0) return EVPLAN_ROUTED_REFUSAL;
+    handled = evplan_add(row->bound, EVPLAN_RECEIVED_EXTRA);
+    return handled > EVPLAN_ROUTED_REFUSAL ? handled : EVPLAN_ROUTED_REFUSAL;
+}
+
 static bool over(uint64_t bound, uint32_t step_bytes) {
     return evplan_add(bound, EV_STEP_REFUSAL_BYTES) > step_bytes;
 }
@@ -39,7 +47,7 @@ static bool system_budget(const evplan *plan, uint16_t system, evwire_report *re
     fault.system = system;
     fault.limit = layout->step_bytes;
     fault.kind = EV_KIND_STEP_REFUSED;
-    fault.bytes = EVPLAN_ROUTED_REFUSAL;
+    fault.bytes = refusal_bound(plan, system);
     for (uint32_t row = layout->first_kind[0]; row - layout->first_kind[0] < rows && row < plan->tables.kind_cap; row++) {
         uint64_t bound;
         if (!start_over(&plan->tables.kinds[row], layout->step_bytes, &bound)) continue;
@@ -47,7 +55,7 @@ static bool system_budget(const evplan *plan, uint16_t system, evwire_report *re
         fault.bytes = bound;
         return refuse(report, EVWIRE_STEP_BUDGET, &fault);
     }
-    if (over(EVPLAN_ROUTED_REFUSAL, layout->step_bytes)) return refuse(report, EVWIRE_STEP_BUDGET, &fault);
+    if (over(fault.bytes, layout->step_bytes)) return refuse(report, EVWIRE_STEP_BUDGET, &fault);
     return true;
 }
 
@@ -90,7 +98,7 @@ bool evplan_check_inboxes(const evplan *plan, evwire_report *report) {
 uint64_t evplan_step_bound(const evplan *plan, uint16_t system, uint16_t kind, bool routed) {
     const evplan_kind *row;
     if (plan == NULL || !plan->built || evplan_system_row(plan, system) == NULL) return 0;
-    if (routed && kind == EV_KIND_STEP_REFUSED) return EVPLAN_ROUTED_REFUSAL;
+    if (routed && kind == EV_KIND_STEP_REFUSED) return refusal_bound(plan, system);
     row = evplan_kind_row(plan, system, kind);
     if (row == NULL) return 0;
     return routed ? routed_bound(row) : input_bound(row);
