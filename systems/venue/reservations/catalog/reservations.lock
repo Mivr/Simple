@@ -1,0 +1,129 @@
+lock 1 venue.reservations 3
+0 reservations.put 7ffe07facee5486ac3151985ea6dd2e37cb45c79a8af23dd20b9f758fa9be8aa
+range field arrival_min 0 1799
+range field party 1 255
+range field status 1 2
+range field texts 0 31
+range field name_bytes 0 128
+range field phone_bytes 0 32
+range field email_bytes 0 128
+range field notes_bytes 0 1024
+range field reason_bytes 0 128
+1 reservations.put_cancelled e805c019434f565ee4e951e831c8d3c7489cfea4f95c462363cf0967e0a41bc0
+2 reservations.drop 244e377e46a4f82e7bedbdc1d9e7d71119b4a8b5f53aba642154841f3e159396
+3 reservations.apply 4fd39f468800bc93a6b7362d1251dc758005aa33ea608097fe109f2c92c1f96a
+range field kind 0 4
+range field fields 0 127
+range field texts 0 31
+range field applies 0 1
+4 reservations.fail ee76ab643ea2eb662ba77013a00be00ae924fbd1003cec9ff7d7a7718760017b
+range field kind 0 4
+range field fields 0 127
+range field texts 0 31
+range field applies 0 1
+5 reservations.set 718522f66340b6f2deda322d3b851bac5355fb7ac36cee8728fc98e40713c600
+range field arrival_min 0 1799
+range field party 1 255
+range field status 1 2
+range field texts 0 31
+range field name_bytes 0 128
+range field phone_bytes 0 32
+range field email_bytes 0 128
+range field notes_bytes 0 1024
+range field reason_bytes 0 128
+6 reservations.cancelled_at e2806e460d915b6bbb958fe3fd7bc3640a4a5f046c0e30ca12d93eb868dc32ad
+7 reservations.text_set c0a01dc28fc811b0ece552f431b77867c4d5aac221c60e421b45ffa0ed0a21fb
+range field field 1 5
+range field text_bytes 0 1024
+8 reservations.removed ce870766f8e4a2f85c6b45f3fc7db17c722025035bf310729117b55db35bc2cd
+9 reservations.changed_outside 0cb699dc55a189e9180d306a5782278af4bb2c058fc0846c20a6e929dc6725cf
+range field fields 0 127
+10 reservations.requested bc1e70ca56abeaacb643190281d37d7a1e07b5379339f2d6f0e4a98802d2c380
+range field arrival_min 0 1439
+range field kind 1 4
+range field fields 0 127
+range field party 0 6
+range field texts 0 31
+range field name_bytes 0 128
+range field phone_bytes 0 32
+range field email_bytes 0 128
+range field notes_bytes 0 1024
+range field reason_bytes 0 128
+11 reservations.applied 975762f926509b9a16cb97483e69d0cebfe43f1587d30a09ff5f7fe08d4db628
+range field kind 0 4
+range field fields 0 127
+range field texts 0 31
+range field applies 0 1
+12 reservations.failed 36588926e180c1065692346fbfbd7ae67e8b348bfd4e4f43f29a8c2b876d6bf5
+range field kind 0 4
+range field fields 0 127
+range field texts 0 31
+range field applies 0 1
+13 reservations.change_forgotten c04de8bd5ef0557e8e4180b9d6caf9f15418cf356d251636732a4be50753ccc4
+14 reservations.rejected 40454469769ef48da71ce46d1e34f91ede464ca76c4e6b817b04b2d56bcee6b1
+range field command 0 8
+range field reason 1 17
+range field field 0 5
+15 reservations.book 7deb46a0d4d9ac0a950ac0a6d39fc742154dfa82c7fb98b70e7b9ad1503d80b6
+range field call.ticket.tool 0 159
+range field call.ticket.caller 1 3
+range field call.address.system 1 16
+range field call.address.slot 1 5
+range field call.args_bytes 0 65472
+range field arrival_min 0 5999
+range field name_bytes 0 128
+range field phone_bytes 0 32
+range field email_bytes 0 128
+range field notes_bytes 0 1024
+16 reservations.update 0b22d9ba539ee2a88b14fc8b878e1d134bbbc911c43f48baee4d5f88f127b27c
+range field call.ticket.tool 0 159
+range field call.ticket.caller 1 3
+range field call.address.system 1 16
+range field call.address.slot 1 5
+range field call.args_bytes 0 65472
+range field arrival_min 0 5999
+range field fields 0 15
+range field notes_bytes 0 1024
+17 reservations.cancel 7a4ea11977c71a3e853668374425a45069ad49f9421e208d76af3d0fcbd84ab3
+range field call.ticket.tool 0 159
+range field call.ticket.caller 1 3
+range field call.address.system 1 16
+range field call.address.slot 1 5
+range field call.args_bytes 0 65472
+range field reason_bytes 0 128
+18 reservations.reinstate 800187d58e8a3fa75edb543280499407d1604b12334506747d7e86d042c6b696
+range field call.ticket.tool 0 159
+range field call.ticket.caller 1 3
+range field call.address.system 1 16
+range field call.address.slot 1 5
+range field call.args_bytes 0 65472
+19 reservations.answered 4ba99e2c803af059c507e445061c8a0023550d44d4f125a1f1e0786215790484
+range field call.ticket.tool 0 159
+range field call.ticket.caller 1 3
+range field call.address.system 1 16
+range field call.address.slot 1 5
+range field call.args_bytes 0 65472
+range field text_bytes 0 4096
+range field outcome 1 4
+range field reason 0 17
+range field target 0 2
+range field include_cancelled 0 1
+range field field 0 5
+20 clock.tick c1274a25de317e69062c653930d39cd4409f4af7c4c38dc01dee60eec076097f
+21 call.asked 9850136c1a5c4ea36bef23c3c071fef7293e6e1adedd85c57cb163f0c0b31018
+range field ticket.tool 0 159
+range field ticket.caller 1 3
+range field address.system 1 16
+range field address.slot 1 5
+range field args_bytes 0 65472
+22 call.reply 0347b3077ce31be7c80bf2b4209acb4d74ecf5f0d90389bfbc716cf622de170f
+range field is_error 0 1
+range field overflow 0 1
+range field bytes 0 65488
+23 declare.row 69c55a27836dbf97f4493c3b8f5c5803dd426261e398ac399169279a738b832b
+range field address.system 1 16
+range field address.slot 1 5
+range field row_kind 1 5
+range field row 0 191
+range field wire_bytes 0 32768
+head 24 8ab5e21cd6722cd156bc3f03415b4c55426e187885e163866e738bbf101affa8

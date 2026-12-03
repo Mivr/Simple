@@ -630,3 +630,50 @@ tool systems is checked by the application's wiring test (T564), not the root.
   with a small host of its own (`tests/declare_lite.c`), without the kit's state checks, which made it take 2,862 s;
   now 31 s, and seven guard mutations each crash it and fail a directed test. The round trip with the real
   `endpoints.table` is first exercised in the served application (T564, T565).
+
+## Notes from T601a and T601b (Venue's calendar and people catalogs)
+
+- T601b (4ca7ad6): `venue.people`, scope 2, 19 entries (kinds 8192 to 8210): 11 own, then `clock.tick`, `call.asked`,
+  `call.reply`, `declare.row` and `caller.ask`, `known`, `gone`, `refused`. `people_table` holds the four tool rows,
+  byte for byte the golden file, with rows exported per AT1. `person` is 1 to 4294967295 in requests and facts,
+  unbounded in `rejected` and `answered`; `answered.text_bytes` up to 4,096 (whether that covers T603b's longest
+  argument error text is unchecked); `people.imported_call` is internal and recorded only.
+- T601a (8e36975): `venue.calendar`, 24 entries: 10 mirror inputs from Outside and 9 facts (external), the internal
+  `calendar.answered`, then `clock.tick`, `call.asked`, `call.reply`, `declare.row`. No typed requests (all three
+  tools read). Mirror inputs carry no ranges but text lengths, so an old `cal.rejected` answer is not turned into a
+  refused step; a nonzero reserved byte is now refused by the layout check where the old reactor answered
+  `BAD_TEXT` (internal input, no client sees it). One struct serves several entries of one layout (`evlock` takes no
+  type aliases). The entry shapes are first used by T602a, T611a–c and Outside's foreign catalog.
+
+## Notes from T601c
+
+- T601c (1211334): `venue.reservations`, scope 3, 24 entries: 20 own (external: the five website inputs and the six
+  outbound facts; internal: `cancelled_at`, `text_set`, `changed_outside`, `rejected`, the four requests and
+  `answered`), then `clock.tick`, `call.asked`, `call.reply`, `declare.row`. The five texts of a booking share one
+  tail of 1,440 bytes (a `book` request four in 1,312). Mirror inputs keep the old ranges; the request asks accept
+  party 0..255 and arrival 0..5999 so the late refusals stay in the handler; `rejected.command` is a new enumeration
+  0..8. **For T604a:** `reservations.apply` and `fail` still carry kind (0..4), fields and texts, which the old
+  commands required to be zero; the catalog has no "must be zero" rule, so T604a keeps the old `BAD_FIELD` check.
+
+## Notes from T563d
+
+- T563d (85d77e9): `tally_served_system` beside the unchanged `tally_system`; instances in 5.6's order (counter, roll,
+  `call.unwrap_2`, `declare.rows`, ask, view, members); `declare.rows` builds its initial table from `counts_ask_rows`
+  per AT1 (`the_initial_table_equals_counts_ask_table`). 5.6's `roll` is `roll_module` (instance `roll.call`). Tests
+  run in a second bench (`served_bench`), as `tally_bench` is fixed to `tally_system`. Strict mode is first tested
+  by T564.
+
+## Notes from T600d
+
+- T600d (7061303): `parity_sweep <list> <dir>` writes one case per action (99) from `tools_list.json`: call shapes,
+  the valid call, an unknown key, each required argument missing, every wrong JSON type, empty, blank and bad-escape
+  strings, bounds ±1; each signs in as `caller01`; all 99 run to the end on the old runner. An action's arguments
+  come from its line of the family description (the schema has no per-action required list). No bound is generated
+  for members inside object arguments or for properties of `shifts` and `lines` items. With the phase 3 seed,
+  `people.add`'s valid call meets the 128-person cap. Not yet run on the new runner (T600c).
+
+## Notes from T566b
+
+- T566b (0dd4b87): `signin.fetch` writes its keys path as one `LITERAL` template (`cred_put_literal`; `path_bytes` 21
+  to 25); `the_request_is_a_get_of_the_certs_path` changes by exactly the 4 header bytes. Dropping the header fails
+  both new tests and the changed one. The module's fuzz took 525 s locally, near the 600 s standard: watch it.
