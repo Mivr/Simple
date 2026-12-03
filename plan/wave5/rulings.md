@@ -903,3 +903,18 @@ them, and product code is unchanged (a module still may not depend on another mo
 descriptors is a sleep; the check now refuses only a NULL list with a count above 0 or a count past the table. One
 line of `lib/io/posix_listen/src/sys.c`, inside AG2's exception; test
 `wait_some_with_nothing_to_watch_sleeps_the_timeout` on the real seam. Every merged test unchanged.
+
+## AO. The seventeenth pass of the host design (the demo tool group, 5.6)
+
+**AO1. The served sample is a second application** (`demo_served_application`, with its own tally declaration),
+beside the merged `demo_application`, so phase 1's exit check runs unchanged on the first. Accepted as the
+designer decided in section 12.
+
+**AO2. An outlet nothing drives in a binary may be bound to an explicit drop** (`ROOT_DRIVER_DROP`, task T551b):
+the kiosk's `desk.answer` in the served binary. The root still refuses an outlet bound to nothing; a drop binding is
+named in the application's root bindings, every dropped record stays stored (every event is stored), and the drop is
+counted on the operator line. No product application may bind a drop without a ruling naming the outlet.
+
+**AO3.** T563a's paths grow, as AG1 allows, by the merged tests that pin the counts catalog's size
+(`lib/rt/evcat` `evcat_catalog_test.c`, `apps/demo/app/demo_app.h` `DEMO_PLAN_KINDS` 15 to 25, and whatever else the
+growth breaks): expectations change only by the counted growth, each listed.
