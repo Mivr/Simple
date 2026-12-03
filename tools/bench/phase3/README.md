@@ -39,7 +39,7 @@ seed is `parity_old seed`. Steps, in order (`--only <step>` runs some, the measu
 | `w1_sim` | W1: 400 runs from the seed, each of 250 calls (`cases.py`), on `simfs`; each run less its base case (the seed's opening, conversion and one tick); best of 5 sweeps |
 | `files` | one W1 run and its base kept on each side: stored records per call, nanoseconds per record, the largest step |
 | `w1_real` | one W1 run on a real directory under the work directory (the old log copied from the seed, the new file converted once beforehand), less its base case; best of 5 |
-| `w2_sim` | W2: 100,000 reads as 25 runs of 4,000 (a case holds at most 4,096 steps), half `people.list`; best of 5 sweeps |
+| `w2_sim` | W2: 100,000 reads as 100 runs of 1,000 (a case holds at most 4,096 steps and a transcript 8 MiB), half `people.list`; best of 5 sweeps |
 | `replay` | replay and refold of the kept W1 files: `(time of k rounds − time of 0 rounds) / k`, best of 5 |
 | `samples` | M3: 1,000 calls of each of the 10 actions; the old log's growth, and on the new side each call's records from its `http.received` to its last `http.send` with its share of COMMIT records (`eventfile.py`) |
 | `idle` | M3: the growth in one simulated hour of ticks after the seed, scaled to a day and to the 15 tick bindings of the whole application |
