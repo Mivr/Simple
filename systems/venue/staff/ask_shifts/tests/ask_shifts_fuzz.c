@@ -114,13 +114,23 @@ static void check_raw(const call_request *call, const fuzz_sending *send, const 
     fuzz_require(answered.outcome == STAFF_OUTCOME_REFUSED);
 }
 
+static void perturb(call_request *call, const uint8_t *data) {
+    const uint16_t systems[] = {0, 1, CALL_SYSTEM_MAX, CALL_SYSTEM_MAX + 1u};
+    const uint16_t slots[] = {0, 1, CALL_SLOT_MAX, CALL_SLOT_MAX + 1u};
+    call->ticket.caller = (uint8_t)(data[6] % 6u);
+    call->ticket.reserved = (uint8_t)(data[7] % 3u == 0u ? data[8] : 0u);
+    call->address.system = systems[data[9] % 4u];
+    call->address.slot = slots[data[10] % 4u];
+    call->ticket.person = (uint32_t)data[11] << (data[12] % 32u);
+}
+
 static void run_raw(const uint8_t *data, size_t size) {
     fuzz_delivered seen;
     fuzz_sending send = {.tail = data + HEADER_BYTES, .flags = data[0]};
     call_request call;
     send.tail_bytes = (uint32_t)(size - HEADER_BYTES < RAW_CAP ? size - HEADER_BYTES : RAW_CAP);
     call = bench_call((uint16_t)(data[1] % RAW_TOOLS), send.tail_bytes);
-    if ((data[0] & 4u) != 0u) memcpy(&call, data + 16, 16);
+    if ((data[0] & 4u) != 0u) perturb(&call, data);
     if ((data[0] & 8u) != 0u) call.ticket.tool = (uint16_t)(data[2] | (data[3] << 8));
     if ((data[0] & 0x40u) != 0u) call.args_bytes = (uint32_t)(data[4] | (data[5] << 8));
     if (!fuzz_deliver(&call, &send, &seen)) return;
