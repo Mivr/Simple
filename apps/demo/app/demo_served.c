@@ -53,7 +53,6 @@ const ev_application demo_served_application = {
 const root_binding demo_served_bindings[DEMO_SERVED_BINDINGS] = {
     {.system = DEMO_SERVED_FRONT, .kind = MCP_HTTP_SEND, .driver = ROOT_DRIVER_SOCKET},
     {.system = DEMO_SERVED_FRONT, .kind = MCP_HTTP_RECEIVED, .driver = ROOT_DRIVER_SOCKET},
-    {.system = DEMO_SERVED_FRONT, .kind = MCP_HTTP_REFUSED, .driver = ROOT_DRIVER_SOCKET},
     {.system = DEMO_SERVED_FRONT, .kind = EV_KIND_STEP_REFUSED, .driver = ROOT_DRIVER_SOCKET},
     {.system = DEMO_SERVED_FRONT, .kind = MCP_IO_LINE, .driver = ROOT_DRIVER_CONSOLE},
     {.system = DEMO_SERVED_FRONT, .kind = MCP_OUTCALL_REQUEST, .reply = MCP_OUTCALL_ANSWERED,
@@ -61,4 +60,5 @@ const root_binding demo_served_bindings[DEMO_SERVED_BINDINGS] = {
     {.system = DEMO_SERVED_FRONT, .kind = MCP_CLOCK_TICK, .driver = ROOT_DRIVER_CLOCK},
     {.system = DEMO_SERVED_TALLY, .kind = COUNTS_CLOCK_TICK, .driver = ROOT_DRIVER_CLOCK},
     {.system = DEMO_SERVED_KIOSK, .kind = DESK_ANSWER, .driver = ROOT_DRIVER_DROP},
+    {.system = DEMO_SERVED_FRONT, .kind = MCP_HTTP_REFUSED, .driver = ROOT_DRIVER_SOCKET},
 };
