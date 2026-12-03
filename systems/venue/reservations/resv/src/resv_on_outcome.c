@@ -4,13 +4,17 @@
 
 static const char texts_incomplete[] = "texts incomplete";
 
+static uint8_t in_range(uint8_t value, uint8_t high) {
+    return value <= high ? value : 0;
+}
+
 static reservations_outcome outcome_of(const resv_entry *entry) {
     reservations_outcome outcome;
     memset(&outcome, 0, sizeof outcome);
     outcome.change = entry->request.change;
-    outcome.kind = entry->request.kind;
-    outcome.fields = entry->request.fields;
-    outcome.texts = entry->request.texts;
+    outcome.kind = in_range(entry->request.kind, RESERVATIONS_KIND_BOOK);
+    outcome.fields = in_range(entry->request.fields, RESERVATIONS_CHANGE_FIELDS_ALL);
+    outcome.texts = in_range(entry->request.texts, RESERVATIONS_TEXTS_ALL);
     memcpy(outcome.resv, entry->request.resv, sizeof outcome.resv);
     return outcome;
 }

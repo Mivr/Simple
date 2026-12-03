@@ -73,6 +73,8 @@ static void model_fold(uint16_t kind, const unsigned char *payload, uint32_t len
     }
 }
 
+static uint8_t known_ids[FUZZ_IDS][16];
+
 static bool record_present(const resv_book *book, const uint8_t identity[16]) {
     for (uint32_t index = 0; index < RESV_RECORDS_CAP; index++) {
         const resv_record *record = &book->records[index];
@@ -81,15 +83,29 @@ static bool record_present(const resv_book *book, const uint8_t identity[16]) {
     return false;
 }
 
+static uint8_t present_mask(const resv_book *book, uint32_t *used) {
+    uint8_t mask = 0;
+    *used = 0;
+    for (uint32_t index = 0; index < RESV_RECORDS_CAP; index++) {
+        const resv_record *record = &book->records[index];
+        if ((record->flags & RESV_RECORD_USED) == 0) continue;
+        (*used)++;
+        for (uint8_t at = 0; at < FUZZ_IDS; at++) {
+            if (memcmp(record->core.reservation, known_ids[at], 16) == 0) mask = (uint8_t)(mask | (1u << at));
+        }
+    }
+    return mask;
+}
+
 static void check_model(const resv_book *book) {
-    uint8_t identity[16];
+    uint32_t used;
+    uint8_t mask = present_mask(book, &used);
     uint32_t count = 0;
     for (uint8_t at = 0; at < FUZZ_IDS; at++) {
-        fuzz_id(at, identity);
-        require(record_present(book, identity) == expected.present[at]);
+        require(((mask >> at) & 1u) == (expected.present[at] ? 1u : 0u));
         count += expected.present[at] ? 1u : 0u;
     }
-    require(book->n_records == count);
+    require(book->n_records == count && used == count);
     for (uint8_t at = 1; at < FUZZ_CHANGES; at++) {
         const resv_entry *entry = resv_entry_of(book, fuzz_changes[at]);
         require((entry == NULL ? RESV_ENTRY_FREE : entry->state) == expected.state[at]);
@@ -127,6 +143,9 @@ static void check_pool(const resv_book *book) {
         blobs++;
     }
     require(blobs == book->n_blobs);
+}
+
+static void check_pool_tail(const resv_book *book) {
     for (uint32_t index = book->used; index < RESV_POOL_BYTES; index++) require(book->pool[index] == 0);
 }
 
@@ -193,7 +212,8 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     size_t count = size / FUZZ_OP_BYTES;
     size_t stored = size == 0 ? 0 : data[0] % (STORED_MAX + 1u);
     memset(&expected, 0, sizeof expected);
-    require(bench_open());
+    for (uint8_t at = 0; at < FUZZ_IDS; at++) fuzz_id(at, known_ids[at]);
+    require(bench_reset());
     if (count > STORED_MAX + STEP_MAX) count = STORED_MAX + STEP_MAX;
     for (size_t index = 0; index < count; index++) {
         const uint8_t *op = data + index * FUZZ_OP_BYTES;
@@ -201,6 +221,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
         else deliver(op);
         check_all(op);
     }
+    check_pool_tail(bench_book());
     memcpy(&before, bench_book(), sizeof before);
     require(bench_refold());
     require(memcmp(&before, bench_book(), sizeof before) == 0);

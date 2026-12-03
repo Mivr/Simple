@@ -56,6 +56,18 @@ bool bench_open(void) {
     return evtest_kit_open(&kit, &config, &extra, NULL) == EVTEST_OK;
 }
 
+bool bench_reset(void) {
+    static bool opened;
+    if (!opened || evtest_kit_spoiled(&kit)) {
+        opened = bench_open();
+        return opened;
+    }
+    refused_kind = 0;
+    kit.journal_used = 0;
+    kit.bench.next_seq = 1;
+    return evtest_kit_refold(&kit) == EVTEST_OK;
+}
+
 void bench_refuse_on(uint16_t kind) {
     refused_kind = kind;
 }

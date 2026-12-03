@@ -24,6 +24,7 @@ typedef struct {
 } bench_texts;
 
 bool bench_open(void);
+bool bench_reset(void);
 void bench_refuse_on(uint16_t kind);
 evtest_kit *bench_kit(void);
 const resv_book *bench_book(void);

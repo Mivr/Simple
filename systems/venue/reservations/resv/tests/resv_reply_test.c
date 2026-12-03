@@ -139,6 +139,26 @@ static void t_an_apply_carrying_a_reason_is_bad_field(ctest_t *test) {
     CHECK_EQ_U64(test, resv_entry_of(bench_book(), 1)->state, RESV_ENTRY_WAITING);
 }
 
+static void t_a_stored_change_with_unknown_values_is_answered_in_range(ctest_t *test) {
+    resv_request request = bench_cancel(1);
+    CHECK(test, bench_open());
+    request.change = 1;
+    request.kind = RESERVATIONS_KIND_BOOK + 1;
+    request.fields = 0xFF;
+    request.texts = 0xFF;
+    CHECK_EQ_I64(test, bench_fold_requested(&request, NULL, true), EVTEST_OK);
+    request.change = 2;
+    CHECK_EQ_I64(test, bench_fold_requested(&request, NULL, true), EVTEST_OK);
+    CHECK_EQ_U64(test, bench_fail(1, "website: odd"), 1);
+    CHECK_EQ_U64(test, bench_kind(0), RESERVATIONS_FAILED);
+    CHECK_EQ_U64(test, bench_outcome(0).kind, 0);
+    CHECK_EQ_U64(test, bench_outcome(0).fields, 0);
+    CHECK_EQ_U64(test, bench_outcome(0).texts, 0);
+    CHECK_EQ_U64(test, bench_tick(), 1);
+    CHECK_EQ_U64(test, bench_outcome(0).change, 2);
+    CHECK_EQ_U64(test, resv_entry_of(bench_book(), 2)->state, RESV_ENTRY_FAILED);
+}
+
 CTEST_SUITE("resv_reply", {"a_first_reply_for_an_open_request_is_answered", t_a_first_reply_for_an_open_request_is_answered},
             {"a_repeated_reply_is_not_answered_again", t_a_repeated_reply_is_not_answered_again},
             {"a_reply_to_a_request_never_asked_is_not_answered", t_a_reply_to_a_request_never_asked_is_not_answered},
@@ -147,4 +167,6 @@ CTEST_SUITE("resv_reply", {"a_first_reply_for_an_open_request_is_answered", t_a_
              t_a_reply_it_does_not_know_still_completes_the_conversation},
             {"a_known_kind_fields_or_texts_in_a_reply_is_bad_field",
              t_a_known_kind_fields_or_texts_in_a_reply_is_bad_field},
-            {"an_apply_carrying_a_reason_is_bad_field", t_an_apply_carrying_a_reason_is_bad_field})
+            {"an_apply_carrying_a_reason_is_bad_field", t_an_apply_carrying_a_reason_is_bad_field},
+            {"a_stored_change_with_unknown_values_is_answered_in_range",
+             t_a_stored_change_with_unknown_values_is_answered_in_range})
