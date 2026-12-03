@@ -83,3 +83,16 @@ c_test(
     srcs = ["tests/resv_stored_test.c"],
     deps = [":bench", "//lib/rt/evtest:evtest"],
 )
+
+c_library(
+    name = "fuzz_records",
+    srcs = ["tests/resv_fuzz_records.c"],
+    headers = ["tests/resv_fuzz.h"],
+    exported_deps = [":bench"],
+)
+
+c_fuzz(
+    name = "resv_fuzz",
+    srcs = ["tests/resv_fuzz.c"],
+    deps = [":fuzz_records"],
+)

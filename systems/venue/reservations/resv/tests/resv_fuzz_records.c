@@ -1,0 +1,213 @@
+#include <string.h>
+
+#include "systems/venue/reservations/resv/tests/resv_fuzz.h"
+
+enum { TAIL_CAP = 1600 };
+
+_Alignas(8) unsigned char fuzz_payload[FUZZ_PAYLOAD_CAP];
+const uint32_t fuzz_changes[FUZZ_CHANGES] = {0, 1, 2, 3, 4, 5, 0x7FFFFFFFu, UINT32_MAX};
+
+typedef uint32_t (*builder)(const uint8_t *op);
+
+void fuzz_id(uint8_t index, uint8_t identity[16]) {
+    index = (uint8_t)(index % FUZZ_IDS);
+    memset(identity, index == 1 ? 0xFF : 0, 16);
+    if (index >= 2) bench_id(identity, index - 1u);
+}
+
+uint8_t fuzz_id_index(const uint8_t identity[16]) {
+    uint8_t probe[16];
+    for (uint8_t index = 0; index < FUZZ_IDS; index++) {
+        fuzz_id(index, probe);
+        if (memcmp(probe, identity, sizeof probe) == 0) return index;
+    }
+    return FUZZ_IDS;
+}
+
+uint8_t fuzz_change_index(uint32_t change) {
+    for (uint8_t index = 0; index < FUZZ_CHANGES; index++) {
+        if (fuzz_changes[index] == change) return index;
+    }
+    return FUZZ_CHANGES;
+}
+
+uint64_t fuzz_u64(const uint8_t *bytes) {
+    uint64_t value;
+    memcpy(&value, bytes, sizeof value);
+    return value;
+}
+
+int64_t fuzz_time(uint8_t selector, uint64_t raw) {
+    static const int64_t edges[6] = {INT64_MIN, INT64_MAX, 0, -1, 1, (int64_t)BENCH_NOW};
+    if (selector % 8u < 6u) return edges[selector % 8u];
+    return (int64_t)raw;
+}
+
+static uint16_t extreme_length(uint8_t selector) {
+    static const uint16_t edges[8] = {0, 0, 1, 12, 64, RESERVATIONS_NOTES_MAX, RESERVATIONS_NOTES_MAX + 1, UINT16_MAX};
+    return edges[selector % 8u];
+}
+
+static uint32_t fill_tail(uint32_t fixed, uint32_t wanted, uint8_t selector) {
+    uint32_t count = wanted > TAIL_CAP ? TAIL_CAP : wanted;
+    if (selector % 4u == 3u && count > 0) count--;
+    for (uint32_t index = 0; index < count; index++) {
+        fuzz_payload[fixed + index] = selector % 8u == 6u ? (unsigned char)0xFF : (unsigned char)('a' + index % 26u);
+    }
+    return fixed + count;
+}
+
+static uint32_t set_lengths(uint16_t *lengths[5], const uint8_t *op) {
+    uint32_t sum = 0;
+    uint32_t bits = (uint32_t)op[12] | ((uint32_t)op[13] << 8) | ((uint32_t)op[14] << 16);
+    for (size_t field = 0; field < 5; field++) {
+        *lengths[field] = op[15] % 2u == 0u ? 0 : extreme_length((uint8_t)(bits >> (3u * field)));
+        sum += *lengths[field];
+    }
+    return sum;
+}
+
+static void fill_core(reservations_core *core, const uint8_t *op) {
+    memset(core, 0, sizeof *core);
+    fuzz_id(op[1], core->reservation);
+    bench_event_id(core->event, 1u + op[2] % 3u);
+    if (op[3] % 5u != 0u) bench_table(core->table, op[3] % 2u == 0u ? "booth-1" : "terrace-2");
+    core->created_utc = fuzz_time(op[4], fuzz_u64(op + 8));
+    core->updated_utc = fuzz_time(op[5], fuzz_u64(op + 8) + 1u);
+    core->arrival_min = op[6] % 2u == 0u ? UINT16_MAX : (uint16_t)(op[6] * 7u);
+    core->party = op[7];
+    core->status = (uint8_t)(op[3] % 4u);
+    core->lang[0] = op[6] % 3u == 0u ? (char)0xFF : 'e';
+    core->lang[1] = 'n';
+    core->texts = op[2];
+}
+
+static uint32_t core_record(const uint8_t *op) {
+    reservations_core core;
+    uint16_t *lengths[5] = {&core.name_bytes, &core.phone_bytes, &core.email_bytes, &core.notes_bytes, &core.reason_bytes};
+    uint32_t sum;
+    fill_core(&core, op);
+    sum = set_lengths(lengths, op);
+    memcpy(fuzz_payload, &core, sizeof core);
+    return fill_tail(sizeof core, sum, op[11]);
+}
+
+static uint32_t text_set_record(const uint8_t *op) {
+    reservations_text_set text;
+    memset(&text, 0, sizeof text);
+    fuzz_id(op[1], text.reservation);
+    text.field = (uint8_t)(op[3] % 8u);
+    text.text_bytes = extreme_length(op[12]);
+    memcpy(fuzz_payload, &text, sizeof text);
+    return fill_tail(sizeof text, text.text_bytes, op[11]);
+}
+
+static uint32_t cancelled_record(const uint8_t *op) {
+    reservations_cancelled cancelled;
+    memset(&cancelled, 0, sizeof cancelled);
+    fuzz_id(op[1], cancelled.reservation);
+    cancelled.cancelled_utc = fuzz_time(op[4], fuzz_u64(op + 8));
+    memcpy(fuzz_payload, &cancelled, sizeof cancelled);
+    return sizeof cancelled;
+}
+
+static uint32_t removal_record(const uint8_t *op) {
+    reservations_removal removal;
+    fuzz_id(op[1], removal.reservation);
+    memcpy(fuzz_payload, &removal, sizeof removal);
+    return sizeof removal;
+}
+
+static uint32_t outside_record(const uint8_t *op) {
+    reservations_outside outside;
+    memset(&outside, 0, sizeof outside);
+    fuzz_id(op[1], outside.reservation);
+    outside.updated_utc = fuzz_time(op[4], fuzz_u64(op + 8));
+    outside.fields = op[6];
+    memcpy(fuzz_payload, &outside, sizeof outside);
+    return sizeof outside;
+}
+
+static uint32_t requested_record(const uint8_t *op) {
+    reservations_requested made;
+    uint16_t *lengths[5] = {&made.name_bytes, &made.phone_bytes, &made.email_bytes, &made.notes_bytes, &made.reason_bytes};
+    uint32_t sum;
+    memset(&made, 0, sizeof made);
+    fuzz_id(op[1], made.resv);
+    bench_event_id(made.event, 1u + op[2] % 3u);
+    if (op[3] % 5u != 0u) bench_table(made.table, "booth-1");
+    made.change = fuzz_changes[op[4] % FUZZ_CHANGES];
+    made.kind = op[5] % 2u == 0u ? (uint8_t)(1u + op[5] / 2u % 4u) : op[5];
+    made.fields = op[6];
+    made.party = op[7];
+    made.texts = op[2];
+    made.arrival_min = (uint16_t)(op[10] * 9u);
+    sum = set_lengths(lengths, op);
+    memcpy(fuzz_payload, &made, sizeof made);
+    return fill_tail(sizeof made, sum, op[11]);
+}
+
+static uint32_t outcome_record(const uint8_t *op) {
+    reservations_outcome outcome;
+    memset(&outcome, 0, sizeof outcome);
+    outcome.change = fuzz_changes[op[4] % FUZZ_CHANGES];
+    if (op[5] % 3u == 0u) {
+        outcome.kind = op[6];
+        outcome.fields = op[7];
+        outcome.texts = op[2];
+        outcome.applies = op[10];
+        fuzz_id(op[1], outcome.resv);
+    }
+    if (op[3] % 3u != 0u) memcpy(outcome.reason, "website: busy", 13);
+    if (op[3] % 3u == 2u) outcome.reason[RESERVATIONS_OUTCOME_REASON_BYTES - 1] = (char)op[11];
+    memcpy(fuzz_payload, &outcome, sizeof outcome);
+    return sizeof outcome;
+}
+
+static uint32_t forgotten_record(const uint8_t *op) {
+    reservations_forgotten forgotten = {fuzz_changes[op[4] % FUZZ_CHANGES], 0};
+    memcpy(fuzz_payload, &forgotten, sizeof forgotten);
+    return sizeof forgotten;
+}
+
+static uint32_t rejected_record(const uint8_t *op) {
+    reservations_rejected rejected;
+    memset(&rejected, 0, sizeof rejected);
+    fuzz_id(op[1], rejected.reservation);
+    rejected.command = op[3];
+    rejected.reason = op[5];
+    memcpy(fuzz_payload, &rejected, sizeof rejected);
+    return sizeof rejected;
+}
+
+static uint32_t tick_record(const uint8_t *op) {
+    clock_tick tick = {op[5], 0};
+    memcpy(fuzz_payload, &tick, sizeof tick);
+    return sizeof tick;
+}
+
+fuzz_record fuzz_fold_record(const uint8_t *op) {
+    static const uint16_t kinds[FUZZ_FOLD_KINDS] = {
+        RESERVATIONS_SET,      RESERVATIONS_TEXT_SET, RESERVATIONS_CANCELLED_AT, RESERVATIONS_REMOVED,
+        RESERVATIONS_CHANGED_OUTSIDE, RESERVATIONS_REQUESTED, RESERVATIONS_APPLIED, RESERVATIONS_FAILED,
+        RESERVATIONS_CHANGE_FORGOTTEN, RESERVATIONS_REJECTED,
+    };
+    static const builder builders[FUZZ_FOLD_KINDS] = {
+        core_record,      text_set_record, cancelled_record, removal_record,   outside_record,
+        requested_record, outcome_record,  outcome_record,   forgotten_record, rejected_record,
+    };
+    uint8_t choice = (uint8_t)(op[0] % FUZZ_FOLD_KINDS);
+    return (fuzz_record){kinds[choice], builders[choice](op)};
+}
+
+fuzz_record fuzz_step_record(const uint8_t *op) {
+    static const uint16_t kinds[FUZZ_STEP_KINDS] = {
+        RESERVATIONS_PUT,   RESERVATIONS_PUT_CANCELLED, RESERVATIONS_DROP,
+        RESERVATIONS_APPLY, RESERVATIONS_FAIL,          RESERVATIONS_CLOCK_TICK,
+    };
+    static const builder builders[FUZZ_STEP_KINDS] = {
+        core_record, cancelled_record, removal_record, outcome_record, outcome_record, tick_record,
+    };
+    uint8_t choice = (uint8_t)(op[0] % FUZZ_STEP_KINDS);
+    return (fuzz_record){kinds[choice], builders[choice](op)};
+}
