@@ -63,7 +63,7 @@ static venue_money_hour hour_of(const figures_op *op, uint32_t index) {
 }
 
 static evtest_rc deliver_figures(const figures_op *op) {
-    venue_money_hour hours[HOURS + 1];
+    static venue_money_hour hours[HOURS + 1];
     money_sales_night_figures fixed = {.night = op->night, .source = op->source, .final = op->final, .hours = op->hours};
     for (uint32_t index = 0; index < HOURS + 1u; index++) hours[index] = hour_of(op, index);
     return venue_money_bench_figures_raw(&fixed, hours, op->hours * (uint32_t)sizeof hours[0], true);
