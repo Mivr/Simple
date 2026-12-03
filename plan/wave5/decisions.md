@@ -1600,3 +1600,11 @@ The lead's reading:
   publishes only the latest 64; Venue never gets figures for the older ones. Live marks stay far below; **for
   T651a/T651b and the converters:** a converted log must carry figures for every final night itself, not rely on
   one mark. Nights stored out of order are found by the shared binary search (a directed test covers it).
+
+## Notes from T612e (lead fix)
+
+- T612e (1d67ed3): `shifts` answers a `set_position` that creates a position (request position 0, `CHANGED`) with
+  `holder` 1, every other answer 0, so `view_shifts` says `Added position` as the old tool did. Three directed tests;
+  the fuzz model checks `holder` on every answer; dropping the line fails two directed tests and the fuzz. Changed
+  expectation: `put_position_adds_at_the_lowest_free_id` now expects `holder` 1. The fuzz took 16 m 38 s on a
+  loaded farm (8 m 49 s locally at T612a).
