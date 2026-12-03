@@ -777,3 +777,19 @@ record's position. The runtime's strict wiring check refused a fold of a foreign
 system (finding 21) and a module handler of `rt.step_refused` (finding 13); task T516c changes both conditions,
 and T525c follows it. For the port (runtime.md 4.8 item 12): every module that forwards a request to another
 system uses this pattern.
+
+## AG. Found by the implementer of T525c (the desk fix)
+
+**AG1. T525c's paths grow by the seven merged test files the ruled change breaks.** Ruling AE1 moves the desk's
+"taken" mark from the fold of its input `desk.ask` to the folds of its own records (`desk.waiting` marks
+`forwarded`, `desk.answer` marks `answered`; open is forwarded and not answered). Seven merged test files read the
+old field or opened a request through the ask's fold: `systems/demo_kiosk/desk/desk/tests/desk_conversation_test.c`,
+`desk_output_test.c`, `desk_stored_test.c`, `desk_test.c`, `desk_edges_test.c`,
+`systems/demo_kiosk/system/tests/kiosk_plan_test.c`, `apps/demo/exit/tests/demo_run_test.c` and
+`apps/demo/exit/tests/exit_crash.c` (part of `exit_kit`). They join T525c's paths. A changed expectation is accepted
+only where it follows from AE1 or from the larger book (`sent[256]`), and each is listed with old value, new value and
+the reason; a test that opened a request by folding an ask opens it the way a host does now (the ask's step, or
+the fold of the desk's own `desk.waiting`), so that it still proves what its name says. No test is deleted. A
+2,120-byte book is not a local in a test (stack limit 512 bytes): tests keep it in static storage. `exit_kit` may
+depend on `//systems/demo_kiosk/foreign` for the slot's kind. The row's sentences "its plan tests need no change"
+and "two renamed tests" were wrong; the designer corrects 4.6 and the row at the next pass.
