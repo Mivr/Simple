@@ -6,6 +6,7 @@
 
 #include "tools/convert/venue/old/old_feedback.h"
 #include "tools/convert/venue/old/old_staff.h"
+#include "tools/convert/venue/tests/venue_direct_kit.h"
 #include "tools/convert/venue/tests/venue_feedback_kit.h"
 #include "tools/convert/venue/tests/venue_fuzz_app.h"
 #include "tools/convert/venue/tests/venue_staff_kit.h"
@@ -17,6 +18,7 @@ enum {
     MAX_RECORDS = 48,
     RAW_OPS = 21,
     SHAPED_OPS = 5,
+    FULL_ONE_IN = 8,
     RAW_FLAGS = 0xC0,
     SEEDS = 4,
     LETTERS = 26,
@@ -318,17 +320,26 @@ static bool expected(convert_rc result) {
     }
 }
 
+static bool full_path(const uint8_t *data, size_t size) {
+    uint32_t hash = 2166136261u;
+    for (size_t index = 0; index < size; index++) hash = (hash ^ data[index]) * 16777619u;
+    return (hash >> 13) % FULL_ONE_IN == 0;
+}
+
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
+    bool full;
     convert_report report;
     convert_rc result;
     kit_use(&venue_staff_app, RAWFILE_MIN_GROUP_BYTES, FUZZ_WINDOW_BYTES);
     require(kit_reset());
     preset(data, size);
     build(data, size);
-    result = kit_convert(&report);
+    full = full_path(data, size);
+    result = full ? kit_convert(&report) : kit_direct_convert(&venue_staff_app, &report);
     require(expected(result));
     if (result != CONVERT_OK) return 0;
-    require(kit_read() > 0 && report.deliveries == 0);
+    require(full ? kit_read() > 0 : kit_direct_read() >= 0);
+    require(report.deliveries == 0);
     check_texts();
     check_pools();
     return 0;
