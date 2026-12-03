@@ -45,10 +45,14 @@ bool served_input_of(const ev_system *system, uint16_t kind) {
     return listed(system->inputs, system->input_count, kind);
 }
 
+static bool socket_entry(const ev_entry *entry) {
+    return entry == &http_send_entry || entry == &http_received_entry || entry == &http_refused_entry ||
+           entry == &ev_rt_step_refused_entry;
+}
+
 static bool driven(const ev_entry *entry) {
     return entry == &outcall_request_entry || entry == &io_blob_part_entry || entry == &io_blob_close_entry ||
-           entry == &io_line_entry || entry == &http_send_entry || entry == &http_received_entry ||
-           entry == &ev_rt_step_refused_entry;
+           entry == &io_line_entry || socket_entry(entry);
 }
 
 static bool front_kind(const ev_system *system, uint16_t kind) {
@@ -66,10 +70,6 @@ static bool outcall_fits(const ev_system *system, const root_binding *binding) {
         if (catalog_of(system, scope)->entries[index] == &io_blob_stored_entry) return true;
     }
     return false;
-}
-
-static bool socket_entry(const ev_entry *entry) {
-    return entry == &http_send_entry || entry == &http_received_entry || entry == &ev_rt_step_refused_entry;
 }
 
 static bool by_driver(const ev_system *system, const root_binding *binding) {

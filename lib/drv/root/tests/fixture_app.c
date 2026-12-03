@@ -15,7 +15,7 @@
 enum {
     LINE_MOST = 64,
     METHOD_BYTES = 3,
-    FRONT_OUTLETS = 4,
+    FRONT_OUTLETS = 5,
     DESK_PLAIN_ENTRIES = 13,
     DESK_PLAIN_LIBRARIES = 5,
     DESK_INSTANCES = 3,
@@ -171,7 +171,7 @@ static const ev_kind_ref front_inputs[] = {
 static const ev_kind_ref front_outlets[] = {
     {.kind = FX_SEND, .entry = &http_send_entry}, {.kind = FX_RECEIVED, .entry = &http_received_entry},
     {.kind = FX_LINE, .entry = &io_line_entry}, {.kind = FX_REQUEST, .entry = &outcall_request_entry},
-    {.kind = FX_NOTE, .entry = &signin_keys_wanted_entry}};
+    {.kind = FX_REFUSED, .entry = &http_refused_entry}, {.kind = FX_NOTE, .entry = &signin_keys_wanted_entry}};
 
 static ev_system front_system = {
     .name = "front", .subsystems = front_subsystems, .subsystem_count = 1, .inputs = front_inputs,

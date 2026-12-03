@@ -50,7 +50,22 @@ static void t_a_call_tally_never_answers_ends_at_100_seconds(ctest_t *test) {
     CHECK(test, kit_replays_same());
 }
 
+static void t_a_refused_front_step_on_http_refused_gets_a_bare_500(ctest_t *test) {
+    uint32_t client;
+    CHECK(test, kit_serving(variant_refusing_front_root()));
+    client = kit_get(hostsim_now(&kit_sim), "/mcp");
+    CHECK(test, kit_quiet());
+    CHECK_EQ_U64(test, kit_status_of(client), 500);
+    CHECK_EQ_U64(test, kit_answers_in(client), 1);
+    CHECK(test, kit_stopped());
+    CHECK_EQ_U64(test, kit_kinds_in_file(FRONT_NUMBER, MCP_HTTP_REFUSED), 1);
+    CHECK_EQ_U64(test, kit_kinds_in_file(FRONT_NUMBER, EV_KIND_STEP_REFUSED), 1);
+    CHECK(test, kit_replays_same());
+}
+
 CTEST_SUITE("variant",
             {"a_refused_tally_step_is_answered_with_the_internal_failure_text",
              t_a_refused_tally_step_is_answered_with_the_internal_failure_text},
-            {"a_call_tally_never_answers_ends_at_100_seconds", t_a_call_tally_never_answers_ends_at_100_seconds})
+            {"a_call_tally_never_answers_ends_at_100_seconds", t_a_call_tally_never_answers_ends_at_100_seconds},
+            {"a_refused_front_step_on_http_refused_gets_a_bare_500",
+             t_a_refused_front_step_on_http_refused_gets_a_bare_500})

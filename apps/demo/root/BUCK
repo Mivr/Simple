@@ -44,6 +44,7 @@ c_library(
     name = "variant",
     srcs = [
         "tests/variant_front.c",
+        "tests/variant_http.c",
         "tests/variant_tally.c",
     ],
     headers = ["tests/variant.h"],
@@ -54,6 +55,9 @@ c_library(
         "//lib/fmt/httproute:httproute",
         "//lib/mod/call/catalog:catalog",
         "//lib/mod/declare:declare",
+        "//lib/mod/http:http",
+        "//lib/mod/io/catalog:catalog",
+        "//systems/demo_front/mcp/catalog:catalog",
         "//systems/demo_front/system:system",
         "//systems/demo_kiosk/system:system",
         "//systems/demo_tally/counts/catalog:catalog",

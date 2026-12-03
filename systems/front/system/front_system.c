@@ -66,6 +66,7 @@ static const ev_kind_ref front_inputs[] = {
 static const ev_kind_ref front_outlets[] = {
     {MCP_HTTP_SEND, &http_send_entry}, {MCP_HTTP_RECEIVED, &http_received_entry},
     {MCP_IO_LINE, &io_line_entry},     {MCP_OUTCALL_REQUEST, &outcall_request_entry},
+    {MCP_HTTP_REFUSED, &http_refused_entry},
 };
 
 const ev_system front_system = {

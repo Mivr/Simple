@@ -74,8 +74,8 @@ it did, so a failure before any connect (no socket, a refused request, a passed 
 - The lock is tried once; its deadline is not used.
 - `ROOT_DRIVER_DROP` (6) takes an outlet that has no driver in the binary: the loop counts each delivery in
   `root_memory.dropped` and drops it; nothing is pushed. `wire_one` refuses it for Front's http input kinds and for
-  the entries `outcall.request`, `io.blob_part`, `io.blob_close`, `io.line`, `http.send`, `http.received` and
-  `rt.step_refused`. An outlet with no binding at all still stops the start.
+  the entries `outcall.request`, `io.blob_part`, `io.blob_close`, `io.line`, `http.send`, `http.received`,
+  `http.refused` and `rt.step_refused`. The socket driver takes the same four (`http.refused` since T551d, ruling AX3). An outlet with no binding at all still stops the start.
 
 ## Tests
 
