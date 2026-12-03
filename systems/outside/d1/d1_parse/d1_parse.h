@@ -22,7 +22,8 @@ enum {
     D1_PARSE_BRAND_URL_MAX = 40,
     D1_PARSE_REASON_BYTES = 40,
     D1_PARSE_UTC_OFFSET_S = 7200,
-    D1_PARSE_HTTP_OK = 200
+    D1_PARSE_HTTP_OK = 200,
+    D1_PARSE_SCRATCH_BYTES = 20480
 };
 
 enum {
@@ -83,6 +84,10 @@ typedef struct {
     d1_parse_range current;
     d1_parse_range ended;
 } d1_parse_walk;
+
+typedef struct {
+    _Alignas(16) unsigned char bytes[D1_PARSE_SCRATCH_BYTES];
+} d1_parse_scratch;
 
 typedef struct {
     d1_parse_walk walk;

@@ -22,3 +22,22 @@ c_library(
     ],
     visibility = ["PUBLIC"],
 )
+
+c_library(
+    name = "bench",
+    srcs = ["tests/d1_parse_bench.c", "tests/d1_parse_fx.c"],
+    headers = ["tests/d1_parse_bench.h"],
+    exported_deps = [
+        ":d1_parse",
+        "//lib/base/core:core",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/rt/evtest:evtest",
+        "//systems/outside/foreign:foreign",
+    ],
+)
+
+c_test(
+    name = "d1_parse_outcome_test",
+    srcs = ["tests/d1_parse_outcome_test.c"],
+    deps = [":bench"],
+)

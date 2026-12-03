@@ -207,6 +207,8 @@ typedef struct {
     core_str_t body;
 } d1_parse_job;
 
+_Static_assert(sizeof(d1_parse_walker) <= D1_PARSE_SCRATCH_BYTES, "the walker fits the scratch");
+
 void d1_parse_run(const d1_parse_job *job, const d1_parse_brands *brands, d1_parse_walker *walker, ev_out *out);
 void d1_parse_give_up(const d1_parse_job *job, uint8_t outcome, ev_out *out);
 bool d1_parse_arg_ok(uint16_t operation, const uint8_t *arg);
