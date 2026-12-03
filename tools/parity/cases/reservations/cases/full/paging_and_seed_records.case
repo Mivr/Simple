@@ -1,0 +1,20 @@
+case paging-and-seed-records
+at 1760000000
+call token:caller01 reservations.list {"event_id":"00000100-0000-0000-0000-000000000000"}
+call token:caller02 reservations.list {"event_id":"00000100-0000-0000-0000-000000000000","offset":0}
+call token:caller02 reservations.list {"event_id":"00000100-0000-0000-0000-000000000000","offset":64}
+call token:caller02 reservations.list {"event_id":"00000100-0000-0000-0000-000000000000","offset":99}
+call token:caller02 reservations.list {"event_id":"00000100-0000-0000-0000-000000000000","offset":100}
+call token:caller02 reservations.list {"event_id":"00000100-0000-0000-0000-000000000000","offset":63}
+call token:caller02 reservations.list {"event_id":"00000100-0000-0000-0000-000000000000","offset":1}
+call token:caller02 reservations.list {"date":"2027-01-15","offset":64}
+call token:caller02 reservations.list {"date":"2027-01-15","offset":150}
+call token:caller02 reservations.list {"event_id":"01000100-0000-0000-0000-000000000000","include_cancelled":true,"offset":10}
+call token:caller01 reservations.get {"reservation_id":"08000200-0000-0000-0000-000000000000"}
+call token:caller01 reservations.update {"reservation_id":"08000200-0000-0000-0000-000000000000","table":"T009"}
+call token:caller01 reservations.update {"reservation_id":"08000200-0000-0000-0000-000000000000","table":"T016"}
+call token:caller01 reservations.cancel {"reservation_id":"10000200-0000-0000-0000-000000000000","reason":"seed guest called"}
+call token:caller01 reservations.update {"reservation_id":"08000200-0000-0000-0000-000000000000","table":"T016"}
+call token:caller01 reservations.reinstate {"reservation_id":"10000200-0000-0000-0000-000000000000"}
+call token:caller02 reservations.get {"reservation_id":"10000200-0000-0000-0000-000000000000"}
+call token:caller02 reservations.get {"reservation_id":"08000200-0000-0000-0000-000000000000"}

@@ -1,0 +1,19 @@
+case book-flow
+at 1760000000
+call token:caller01 book_reservation {"event_id":"00000100-0000-0000-0000-000000000000","table":"B3","party_size":4,"arrival":"22:00","guest_name":"Guest Alpha","notes":"Birthday"}
+capture RESV_ID "Reservation " ":"
+call token:caller02 get_reservation {"reservation_id":"$RESV_ID"}
+call token:caller02 list_reservations {"date":"2027-01-15"}
+call token:caller02 list_reservations {"event_id":"00000100-0000-0000-0000-000000000000","offset":0}
+call token:caller02 book_reservation {"event_id":"00000100-0000-0000-0000-000000000000","table":"B3","party_size":2,"arrival":"22:30","guest_name":"Late"}
+call token:caller01 book_reservation {"event_id":"00000100-0000-0000-0000-000000000000","table":"B5","party_size":9,"arrival":"22:00","guest_name":"Big"}
+call token:caller01 book_reservation {"event_id":"00000100-0000-0000-0000-000000000000","table":"B5","party_size":4,"arrival":"25:00","guest_name":"Late"}
+call token:caller01 update_reservation {"reservation_id":"$RESV_ID","table":"B4"}
+call token:caller01 cancel_reservation {"reservation_id":"$RESV_ID"}
+call token:caller01 cancel_reservation {"reservation_id":"$RESV_ID","reason":"guest called"}
+call token:caller01 get_reservation {"reservation_id":"$RESV_ID"}
+call token:caller01 reinstate_reservation {"reservation_id":"$RESV_ID"}
+call token:caller01 reservations.reinstate {"reservation_id":"$RESV_ID"}
+call token:caller03 get_reservation {"reservation_id":"$RESV_ID"}
+ticks 30
+call token:caller03 list_reservations {"event_id":"00000100-0000-0000-0000-000000000000","include_cancelled":true}

@@ -20,7 +20,7 @@ The old and the new runner cannot be one program (their `people` symbols clash),
   full-seed case), takes the dump of the file it wrote (`tools/dump/new`, the lines `initial ...` of the
   starting-empty selectors left out as 7.3 says) and passes it with the golden old transcript and old dump through
   `casecmp_run` (`tools/parity/case`): every transcript line and every dump line equal, or matched by one accepted entry.
-  Nothing is accepted: `tools/parity/accepted/people.txt` holds no entry, so the test starts from an empty set.
+  The accepted entries are read from `tools/parity/accepted/people.txt` (embedded by `tools/parity/accepted/BUCK`); it holds none today.
 
 To write the golden files again, run the built `people_golden_old <group>` and keep its standard output in `data/golden/<group>.old`.
 

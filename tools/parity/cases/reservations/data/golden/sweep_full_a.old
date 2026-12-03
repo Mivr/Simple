@@ -1,0 +1,62 @@
+== sweep-reservations-list-full transcript
+case sweep-reservations-list-full
+1 1 give event_id or date\n
+2 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+3 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+4 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+5 1 give event_id or date\n
+6 1 unknown argument zz_unknown\n
+7 1 event_id: expected a UUID such as 6f1c2d3e-4a5b-4c6d-8e7f-0a1b2c3d4e5f\n
+8 1 event_id: expected a UUID such as 6f1c2d3e-4a5b-4c6d-8e7f-0a1b2c3d4e5f\n
+9 1 event_id: expected a UUID such as 6f1c2d3e-4a5b-4c6d-8e7f-0a1b2c3d4e5f\n
+10 1 event_id: expected a UUID such as 6f1c2d3e-4a5b-4c6d-8e7f-0a1b2c3d4e5f\n
+11 1 event_id: expected a UUID such as 6f1c2d3e-4a5b-4c6d-8e7f-0a1b2c3d4e5f\n
+12 1 event_id: expected a UUID such as 6f1c2d3e-4a5b-4c6d-8e7f-0a1b2c3d4e5f\n
+13 1 date: expected YYYY-MM-DD\n
+14 1 date: expected YYYY-MM-DD\n
+15 1 date: expected YYYY-MM-DD\n
+16 1 date: expected YYYY-MM-DD\n
+17 1 date: expected YYYY-MM-DD\n
+18 1 date: expected YYYY-MM-DD\n
+19 1 give event_id or date\n
+20 1 give event_id or date\n
+21 1 give event_id or date\n
+22 1 give event_id or date\n
+23 1 give event_id or date\n
+24 1 give event_id or date\n
+25 1 give event_id or date\n
+26 1 give event_id or date\n
+27 1 give event_id or date\n
+28 1 give event_id or date\n
+29 1 give event_id or date\n
+30 1 give event_id or date\n
+31 1 event_id: expected a UUID such as 6f1c2d3e-4a5b-4c6d-8e7f-0a1b2c3d4e5f\n
+32 1 event_id: expected a UUID such as 6f1c2d3e-4a5b-4c6d-8e7f-0a1b2c3d4e5f\n
+33 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+34 1 date: expected YYYY-MM-DD\n
+35 1 date: expected YYYY-MM-DD\n
+36 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+37 1 give event_id or date\n
+38 1 give event_id or date\n
+== sweep-reservations-list-full dump
+=2156
+== sweep-reservations-get-full transcript
+case sweep-reservations-get-full
+1 1 reservation_id: expected a UUID such as 2b7e1516-28ae-4d2a-9f15-88094f3c4a01\n
+2 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+3 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+4 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+5 1 reservation_id: expected a UUID such as 2b7e1516-28ae-4d2a-9f15-88094f3c4a01\n
+6 1 unknown argument zz_unknown\n
+7 1 reservation_id: expected a UUID such as 2b7e1516-28ae-4d2a-9f15-88094f3c4a01\n
+8 1 reservation_id: expected a UUID such as 2b7e1516-28ae-4d2a-9f15-88094f3c4a01\n
+9 1 reservation_id: expected a UUID such as 2b7e1516-28ae-4d2a-9f15-88094f3c4a01\n
+10 1 reservation_id: expected a UUID such as 2b7e1516-28ae-4d2a-9f15-88094f3c4a01\n
+11 1 reservation_id: expected a UUID such as 2b7e1516-28ae-4d2a-9f15-88094f3c4a01\n
+12 1 reservation_id: expected a UUID such as 2b7e1516-28ae-4d2a-9f15-88094f3c4a01\n
+13 1 reservation_id: expected a UUID such as 2b7e1516-28ae-4d2a-9f15-88094f3c4a01\n
+14 1 reservation_id: expected a UUID such as 2b7e1516-28ae-4d2a-9f15-88094f3c4a01\n
+15 1 reservation_id: expected a UUID such as 2b7e1516-28ae-4d2a-9f15-88094f3c4a01\n
+16 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+== sweep-reservations-get-full dump
+=2156
