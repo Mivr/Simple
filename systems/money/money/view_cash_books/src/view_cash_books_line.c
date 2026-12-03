@@ -10,11 +10,11 @@ typedef struct {
     int64_t balance;
 } view_cash_books_entry;
 
-static void view_cash_books_put_entry_head(rows *builder, int32_t night, const char *what, uint32_t id) {
+static void view_cash_books_put_entry_head(rows *builder, int32_t night, const char *what, uint32_t number) {
     rows_begin(builder, VIEW_CASH_BOOKS_SHAPE_LINE);
     view_cash_books_put_date(builder, night);
     rows_literal(builder, what);
-    rows_unsigned(builder, VIEW_CASH_BOOKS_KEY_ID, id);
+    rows_unsigned(builder, VIEW_CASH_BOOKS_KEY_ID, number);
     rows_literal(builder, ": ");
 }
 

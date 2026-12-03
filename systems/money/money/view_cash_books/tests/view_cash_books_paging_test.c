@@ -30,11 +30,11 @@ static long next_offset(const char *text) {
 }
 
 static void collect(const char *text, const char *marker) {
-    const char *at = text;
+    const char *cursor = text;
     size_t length = strlen(marker);
-    while ((at = strstr(at, marker)) != NULL && id_count < IDS_CAP) {
-        ids[id_count++] = (uint32_t)strtoul(at + length, NULL, 10);
-        at += length;
+    while ((cursor = strstr(cursor, marker)) != NULL && id_count < IDS_CAP) {
+        ids[id_count++] = (uint32_t)strtoul(cursor + length, NULL, 10);
+        cursor += length;
     }
 }
 
@@ -58,19 +58,25 @@ static const char *ledger_page(uint32_t offset) {
     return page_text;
 }
 
+static long ledger_pass(ctest_t *test, long offset) {
+    const char *text = ledger_page((uint32_t)offset);
+    long next;
+    CHECK(test, page_fits(text));
+    CHECK(test, strncmp(text, "60 lines in the cash ledger from 2026-12-01 to 2026-12-01.", 58) == 0);
+    CHECK(test, strstr(text, "\nBook balance after 2026-12-01: ") != NULL);
+    collect(text, "2026-12-01 entry ");
+    next = next_offset(text);
+    CHECK(test, next < 0 || strlen(text) > BUDGET - 2000);
+    return next;
+}
+
 static void t_a_long_ledger_is_cut_at_the_budget_and_continued_exactly(ctest_t *test) {
     long offset = 0;
     size_t pages = 0;
     CHECK(test, open_entries(ENTRIES));
     id_count = 0;
     while (offset >= 0 && pages < 10) {
-        const char *text = ledger_page((uint32_t)offset);
-        CHECK(test, page_fits(text));
-        CHECK(test, strncmp(text, "60 lines in the cash ledger from 2026-12-01 to 2026-12-01.", 58) == 0);
-        CHECK(test, strstr(text, "\nBook balance after 2026-12-01: ") != NULL);
-        collect(text, "2026-12-01 entry ");
-        offset = next_offset(text);
-        if (offset >= 0) CHECK(test, strlen(text) > BUDGET - 2000);
+        offset = ledger_pass(test, offset);
         pages++;
     }
     CHECK(test, pages >= 2);
@@ -107,12 +113,12 @@ static void t_an_offset_past_the_end_shows_no_lines_and_no_cut_line(ctest_t *tes
 
 static int64_t moves_on(const char *text, int64_t *last_balance) {
     int64_t moved = 0;
-    const char *at = text;
-    while ((at = strstr(at, "2026-12-01 entry ")) != NULL) {
-        const char *head = strstr(at, ": ");
+    const char *cursor = text;
+    while ((cursor = strstr(cursor, "2026-12-01 entry ")) != NULL) {
+        const char *head = strstr(cursor, ": ");
         moved += strncmp(head, ": in ", 5) == 0 ? books_cents_after(head, ": in ") : -books_cents_after(head, ": out ");
-        *last_balance = books_cents_after(at, "| balance ");
-        at = head;
+        *last_balance = books_cents_after(cursor, "| balance ");
+        cursor = head;
     }
     return moved;
 }
@@ -132,6 +138,20 @@ static void t_the_pages_add_up_to_the_closing_balance(ctest_t *test) {
     CHECK_EQ_I64(test, moved, money_ledger_shared_balance(books_ledger()));
 }
 
+static long counts_pass(ctest_t *test, long offset) {
+    money_answered_cash_books answered = books_range(MONEY_TOOL_LIST_CASH_COUNTS, "2026-12-01", "2026-12-06");
+    const char *text;
+    long next;
+    answered.offset = (uint32_t)offset;
+    text = books_text(&answered, &(bool){false});
+    CHECK(test, page_fits(text));
+    CHECK(test, strncmp(text, "40 counts from 2026-12-01 to 2026-12-06. Amounts in EUR.\n", 57) == 0);
+    collect(text, "2026-12-02 count ");
+    next = next_offset(text);
+    CHECK(test, next < 0 || strstr(text, " more counts not shown; call again with offset ") != NULL);
+    return next;
+}
+
 static void t_a_long_counts_list_is_cut_and_continued(ctest_t *test) {
     long offset = 0;
     size_t pages = 0;
@@ -143,15 +163,7 @@ static void t_a_long_counts_list_is_cut_and_continued(ctest_t *test) {
     }
     id_count = 0;
     while (offset >= 0 && pages < 10) {
-        money_answered_cash_books answered = books_range(MONEY_TOOL_LIST_CASH_COUNTS, "2026-12-01", "2026-12-06");
-        const char *text;
-        answered.offset = (uint32_t)offset;
-        text = books_text(&answered, &(bool){false});
-        CHECK(test, page_fits(text));
-        CHECK(test, strncmp(text, "40 counts from 2026-12-01 to 2026-12-06. Amounts in EUR.\n", 57) == 0);
-        collect(text, "2026-12-02 count ");
-        offset = next_offset(text);
-        if (offset >= 0) CHECK(test, strstr(text, " more counts not shown; call again with offset ") != NULL);
+        offset = counts_pass(test, offset);
         pages++;
     }
     CHECK(test, pages >= 2);
@@ -169,10 +181,10 @@ static void t_a_count_offset_past_the_end_lists_only_the_head(ctest_t *test) {
 
 static size_t night_lines(const char *text) {
     size_t lines = 0;
-    const char *at = text;
-    while ((at = strstr(at, " | POS cash 0.00 | booked 10.00 | difference +10.00\n")) != NULL) {
+    const char *cursor = text;
+    while ((cursor = strstr(cursor, " | POS cash 0.00 | booked 10.00 | difference +10.00\n")) != NULL) {
         lines++;
-        at++;
+        cursor++;
     }
     return lines;
 }

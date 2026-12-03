@@ -166,21 +166,21 @@ money_answered_cash_books books_answered(uint16_t tool) {
     return answered;
 }
 
-money_answered_cash_books books_range(uint16_t tool, const char *from, const char *to) {
+money_answered_cash_books books_range(uint16_t tool, const char *from, const char *until) {
     money_answered_cash_books answered = books_answered(tool);
     answered.first_night = books_day(from);
-    answered.last_night = books_day(to);
+    answered.last_night = books_day(until);
     return answered;
 }
 
 evtest_rc books_publish(void) {
-    evtest_rc rc;
+    evtest_rc result;
     kit.journal_used = 0;
     kit.bench.next_seq = 1;
-    rc = evtest_kit_preset(&kit, "money.ledger_shared", &ledger_seed, sizeof ledger_seed);
-    if (rc != EVTEST_OK) return rc;
-    rc = evtest_kit_preset(&kit, "money.sales_shared", &sales_seed, sizeof sales_seed);
-    if (rc != EVTEST_OK) return rc;
+    result = evtest_kit_preset(&kit, "money.ledger_shared", &ledger_seed, sizeof ledger_seed);
+    if (result != EVTEST_OK) return result;
+    result = evtest_kit_preset(&kit, "money.sales_shared", &sales_seed, sizeof sales_seed);
+    if (result != EVTEST_OK) return result;
     return evtest_kit_preset(&kit, "money.venue", &venue_seed, sizeof venue_seed);
 }
 
@@ -188,8 +188,8 @@ evtest_rc books_deliver_bytes(const money_answered_cash_books *answered, const u
     money_answered_cash_books fixed = *answered;
     evtest_event event = {.kind = MONEY_ANSWERED_CASH_BOOKS, .len = MONEY_ANSWERED_BOOKS_BYTES + length, .payload = sent,
                           .time_us = 1000, .stored = true};
-    evtest_rc rc = books_publish();
-    if (rc != EVTEST_OK) return rc;
+    evtest_rc result = books_publish();
+    if (result != EVTEST_OK) return result;
     fixed.text_bytes = (uint16_t)length;
     memset(sent, 0, sizeof sent);
     memcpy(sent, &fixed, sizeof fixed);
@@ -202,8 +202,8 @@ evtest_rc books_deliver(const money_answered_cash_books *answered, const char *t
     money_answered_cash_books fixed = *answered;
     evtest_event event = {.kind = MONEY_ANSWERED_CASH_BOOKS, .len = MONEY_ANSWERED_BOOKS_BYTES + length, .payload = sent,
                           .time_us = 1000, .stored = stored};
-    evtest_rc rc = books_publish();
-    if (rc != EVTEST_OK) return rc;
+    evtest_rc result = books_publish();
+    if (result != EVTEST_OK) return result;
     fixed.text_bytes = (uint16_t)length;
     memset(sent, 0, sizeof sent);
     memcpy(sent, &fixed, sizeof fixed);
@@ -211,21 +211,26 @@ evtest_rc books_deliver(const money_answered_cash_books *answered, const char *t
     return evtest_kit_deliver(&kit, &event);
 }
 
-bool books_rendered(core_str_t *text, bool *is_error) {
-    ev_head head;
-    const unsigned char *payload = NULL;
+bool books_render_payload(const unsigned char *payload, uint32_t bytes, core_str_t *text, bool *is_error) {
     call_reply fixed;
     core_buf_t buffer;
-    if (evtest_output_count(&kit.bench) != 1u) return false;
-    if (!evtest_output(&kit.bench, 0, &head, &payload) || head.kind != MONEY_CALL_REPLY || head.len < CALL_REPLY_BYTES) return false;
+    if (bytes < CALL_REPLY_BYTES) return false;
     memcpy(&fixed, payload, sizeof fixed);
-    if (fixed.conn != 0x2233445566778899u || fixed.overflow != 0u || fixed.bytes != head.len - CALL_REPLY_BYTES) return false;
+    if (fixed.conn != 0x2233445566778899u || fixed.overflow != 0u || fixed.bytes != bytes - CALL_REPLY_BYTES) return false;
     if (!core_buf_init(&buffer, rendered, ROWS_TEXT_MAX)) return false;
     if (rows_render(payload + CALL_REPLY_BYTES, fixed.bytes, &buffer) != ROWS_RENDERED) return false;
     *text = core_buf_str(&buffer);
     rendered[text->len] = 0;
     *is_error = fixed.is_error != 0u;
     return true;
+}
+
+bool books_rendered(core_str_t *text, bool *is_error) {
+    ev_head head;
+    const unsigned char *payload = NULL;
+    if (evtest_output_count(&kit.bench) != 1u) return false;
+    if (!evtest_output(&kit.bench, 0, &head, &payload) || head.kind != MONEY_CALL_REPLY) return false;
+    return books_render_payload(payload, head.len, text, is_error);
 }
 
 const char *books_text(const money_answered_cash_books *answered, bool *is_error) {

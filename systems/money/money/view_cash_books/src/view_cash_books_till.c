@@ -27,57 +27,65 @@ static const view_cash_books_noun view_cash_books_nights = {"night", "nights"};
 static view_cash_books_night view_cash_books_night_of(const view_cash_books_subject *subject, int32_t night) {
     const money_sales_shared_night *record = money_sales_shared_night_of(subject->sales, night);
     bool receipts = record != NULL && record->source == MONEY_SOURCE_RECEIPTS;
-    view_cash_books_night view = {0};
-    view.booked = money_ledger_shared_till_entry(subject->ledger, night) != 0;
-    view.listed = view.booked || (receipts && record->cash_cents != 0);
-    view.imported = record != NULL && record->source == MONEY_SOURCE_TOTALS;
-    view.pos_cents = receipts ? record->cash_cents : 0;
-    view.final = !receipts || money_sales_shared_night_final(subject->sales, night);
-    view.booked_cents = money_ledger_shared_till_cash(subject->ledger, night);
-    return view;
+    view_cash_books_night figures = {0};
+    figures.booked = money_ledger_shared_till_entry(subject->ledger, night) != 0;
+    figures.listed = figures.booked || (receipts && record->cash_cents != 0);
+    figures.imported = record != NULL && record->source == MONEY_SOURCE_TOTALS;
+    figures.pos_cents = receipts ? record->cash_cents : 0;
+    figures.final = !receipts || money_sales_shared_night_final(subject->sales, night);
+    figures.booked_cents = money_ledger_shared_till_cash(subject->ledger, night);
+    return figures;
 }
 
-static void view_cash_books_add_night(view_cash_books_totals *totals, const view_cash_books_night *view) {
+static void view_cash_books_add_night(view_cash_books_totals *totals, const view_cash_books_night *figures) {
     totals->listed++;
-    if (view->imported) return;
+    if (figures->imported) return;
     totals->pos_nights++;
-    totals->pos_cents += view->pos_cents;
-    totals->booked_cents += view->booked_cents;
-    if (!view->booked) totals->not_booked++;
+    totals->pos_cents += figures->pos_cents;
+    totals->booked_cents += figures->booked_cents;
+    if (!figures->booked) totals->not_booked++;
 }
 
 static view_cash_books_totals view_cash_books_gather(const view_cash_books_subject *subject) {
     view_cash_books_totals totals = {0};
     for (int64_t night = subject->answered->first_night; night <= subject->answered->last_night; night++) {
-        view_cash_books_night view = view_cash_books_night_of(subject, (int32_t)night);
-        if (view.listed) view_cash_books_add_night(&totals, &view);
+        view_cash_books_night figures = view_cash_books_night_of(subject, (int32_t)night);
+        if (figures.listed) view_cash_books_add_night(&totals, &figures);
     }
     return totals;
 }
 
-static void view_cash_books_put_night(rows *builder, int32_t night, const view_cash_books_night *view) {
+static void view_cash_books_put_night_head(rows *builder, int32_t night) {
     rows_begin(builder, VIEW_CASH_BOOKS_SHAPE_LINE);
     view_cash_books_put_date(builder, night);
     rows_literal(builder, " ");
     view_cash_books_put_weekday(builder, night);
-    if (view->imported) {
-        rows_literal(builder, " | POS cash not known (imported night totals) | booked ");
-        rows_cents(builder, VIEW_CASH_BOOKS_KEY_BALANCE, view->booked_cents);
-        rows_literal(builder, "\n");
-        return;
-    }
-    rows_literal(builder, " | POS cash ");
-    rows_cents(builder, VIEW_CASH_BOOKS_KEY_AMOUNT, view->pos_cents);
-    if (!view->final) rows_literal(builder, ", not final");
-    if (!view->booked) {
+}
+
+static void view_cash_books_put_night_booked(rows *builder, const view_cash_books_night *figures) {
+    if (!figures->booked) {
         rows_literal(builder, " | booked none | not booked\n");
         return;
     }
     rows_literal(builder, " | booked ");
-    rows_cents(builder, VIEW_CASH_BOOKS_KEY_BALANCE, view->booked_cents);
+    rows_cents(builder, VIEW_CASH_BOOKS_KEY_BALANCE, figures->booked_cents);
     rows_literal(builder, " | difference ");
-    view_cash_books_put_signed(builder, VIEW_CASH_BOOKS_KEY_DIFFERENCE, view->booked_cents - view->pos_cents);
+    view_cash_books_put_signed(builder, VIEW_CASH_BOOKS_KEY_DIFFERENCE, figures->booked_cents - figures->pos_cents);
     rows_literal(builder, "\n");
+}
+
+static void view_cash_books_put_night(rows *builder, int32_t night, const view_cash_books_night *figures) {
+    view_cash_books_put_night_head(builder, night);
+    if (figures->imported) {
+        rows_literal(builder, " | POS cash not known (imported night totals) | booked ");
+        rows_cents(builder, VIEW_CASH_BOOKS_KEY_BALANCE, figures->booked_cents);
+        rows_literal(builder, "\n");
+        return;
+    }
+    rows_literal(builder, " | POS cash ");
+    rows_cents(builder, VIEW_CASH_BOOKS_KEY_AMOUNT, figures->pos_cents);
+    if (!figures->final) rows_literal(builder, ", not final");
+    view_cash_books_put_night_booked(builder, figures);
 }
 
 static void view_cash_books_put_closing(rows *builder, const view_cash_books_totals *totals) {
@@ -116,9 +124,9 @@ static uint64_t view_cash_books_put_nights(rows *builder, const view_cash_books_
     uint64_t shown = 0;
     for (int64_t night = answered->first_night; night <= answered->last_night; night++) {
         rows mark = *builder;
-        view_cash_books_night view = view_cash_books_night_of(paging->subject, (int32_t)night);
-        if (!view.listed || index++ < paging->offset) continue;
-        view_cash_books_put_night(builder, (int32_t)night, &view);
+        view_cash_books_night figures = view_cash_books_night_of(paging->subject, (int32_t)night);
+        if (!figures.listed || index++ < paging->offset) continue;
+        view_cash_books_put_night(builder, (int32_t)night, &figures);
         if (rows_shown(builder) > paging->limit) {
             rows_restore(builder, &mark);
             break;

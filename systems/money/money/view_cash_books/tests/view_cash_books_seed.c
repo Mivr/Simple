@@ -174,3 +174,16 @@ bool books_taken(int64_t utc) {
     deliver(&money_sales_shared_module, sales, MONEY_SALES_TAKEN_UP_TO, sizeof fixed);
     return sales->taken_up_to_utc == utc;
 }
+
+bool books_fold_raw(const books_raw *given) {
+    if (given->fixed_bytes + given->tail_bytes > sizeof fact) return false;
+    memset(fact, 0, sizeof fact);
+    memcpy(fact, given->fixed, given->fixed_bytes);
+    if (given->tail_bytes > 0) memcpy(fact + given->fixed_bytes, given->tail, given->tail_bytes);
+    deliver(&money_ledger_shared_module, books_ledger(), given->kind, given->fixed_bytes + given->tail_bytes);
+    return true;
+}
+
+void books_clock(int64_t utc) {
+    fact_utc = utc;
+}

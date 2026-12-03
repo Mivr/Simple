@@ -13,8 +13,6 @@
 #include "systems/money/shared/money_sales_shared/money_sales_shared.h"
 #include "systems/money/shared/money_venue/money_venue.h"
 
-enum { VIEW_CASH_BOOKS_READ_LEDGER = 0, VIEW_CASH_BOOKS_READ_SALES = 1, VIEW_CASH_BOOKS_READ_VENUE = 2 };
-
 typedef struct {
     const money_answered_cash_books *answered;
     const money_ledger_shared_ledger *ledger;
@@ -48,6 +46,9 @@ typedef struct {
     uint32_t reserved;
 } view_cash_books_paging;
 
+const money_ledger_shared_ledger *view_cash_books_read_ledger(const ev_view *view);
+const money_sales_shared_sales *view_cash_books_read_sales(const ev_view *view);
+const money_venue_venue *view_cash_books_read_venue(const ev_view *view);
 unsigned char *view_cash_books_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes);
 void view_cash_books_on_answered(const ev_view *view, const ev_head *head, const money_answered_cash_books *event, ev_out *out);
 view_cash_books_plan view_cash_books_plan_for(const view_cash_books_subject *subject, uint32_t tail_bytes);
@@ -61,7 +62,7 @@ void view_cash_books_put_direction(rows *builder, uint8_t direction);
 void view_cash_books_put_signed(rows *builder, uint8_t key, int64_t cents);
 void view_cash_books_put_count(rows *builder, uint64_t count, const char *one, const char *many);
 void view_cash_books_put_not_shown(rows *builder, uint64_t not_shown, uint64_t next_offset, const view_cash_books_noun *noun);
-void view_cash_books_put_reference(rows *builder, const char *label, uint32_t id);
+void view_cash_books_put_reference(rows *builder, const char *label, uint32_t number);
 void view_cash_books_put_note(rows *builder, const view_cash_books_note *note);
 void view_cash_books_put_nearly_full(rows *builder, const money_ledger_shared_ledger *ledger);
 void view_cash_books_put_pieces(rows *builder, const money_ledger_shared_count *count);

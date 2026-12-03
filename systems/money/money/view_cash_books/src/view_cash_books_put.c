@@ -93,10 +93,10 @@ void view_cash_books_put_not_shown(rows *builder, uint64_t not_shown, uint64_t n
     rows_literal(builder, " to see them.\n");
 }
 
-void view_cash_books_put_reference(rows *builder, const char *label, uint32_t id) {
-    if (id == 0) return;
+void view_cash_books_put_reference(rows *builder, const char *label, uint32_t number) {
+    if (number == 0) return;
     rows_literal(builder, label);
-    rows_unsigned(builder, VIEW_CASH_BOOKS_KEY_ID, id);
+    rows_unsigned(builder, VIEW_CASH_BOOKS_KEY_ID, number);
 }
 
 void view_cash_books_put_note(rows *builder, const view_cash_books_note *note) {

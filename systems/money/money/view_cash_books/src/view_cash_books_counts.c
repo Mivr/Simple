@@ -15,22 +15,22 @@ typedef struct {
 
 static const view_cash_books_noun view_cash_books_counts_noun = {"count", "counts"};
 
-void view_cash_books_put_since_line(rows *builder, const money_ledger_shared_count_view *view) {
-    if (view->previous == 0) {
+void view_cash_books_put_since_line(rows *builder, const money_ledger_shared_count_view *figures) {
+    if (figures->previous == 0) {
         rows_literal(builder, " | since the start: in ");
     } else {
         rows_literal(builder, " | since count ");
-        rows_unsigned(builder, VIEW_CASH_BOOKS_KEY_ID, view->previous);
+        rows_unsigned(builder, VIEW_CASH_BOOKS_KEY_ID, figures->previous);
         rows_literal(builder, ": in ");
     }
-    rows_cents(builder, VIEW_CASH_BOOKS_KEY_AMOUNT, view->since_in_cents);
+    rows_cents(builder, VIEW_CASH_BOOKS_KEY_AMOUNT, figures->since_in_cents);
     rows_literal(builder, ", out ");
-    rows_cents(builder, VIEW_CASH_BOOKS_KEY_AMOUNT, view->since_out_cents);
+    rows_cents(builder, VIEW_CASH_BOOKS_KEY_AMOUNT, figures->since_out_cents);
     rows_literal(builder, " in ");
-    view_cash_books_put_count(builder, view->since_entries, "entry", "entries");
-    if (view->since_voided > 0) {
+    view_cash_books_put_count(builder, figures->since_entries, "entry", "entries");
+    if (figures->since_voided > 0) {
         rows_literal(builder, " (");
-        rows_unsigned(builder, VIEW_CASH_BOOKS_KEY_NUMBER, view->since_voided);
+        rows_unsigned(builder, VIEW_CASH_BOOKS_KEY_NUMBER, figures->since_voided);
         rows_literal(builder, " voided)");
     }
     rows_literal(builder, "\n");

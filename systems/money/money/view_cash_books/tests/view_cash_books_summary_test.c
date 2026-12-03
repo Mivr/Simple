@@ -7,8 +7,8 @@
 
 static const books_receipt cash_ten = {MONEY_REG_DOOR, MONEY_RECEIPT_SALE, 1000, 0};
 
-static money_answered_cash_books summary(const char *from, const char *to) {
-    return books_range(MONEY_TOOL_GET_CASH_SUMMARY, from, to);
+static money_answered_cash_books summary(const char *from, const char *until) {
+    return books_range(MONEY_TOOL_GET_CASH_SUMMARY, from, until);
 }
 
 static bool till_entry(const char *date, uint8_t till, int32_t cents) {

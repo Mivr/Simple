@@ -41,3 +41,15 @@ unsigned char *view_cash_books_emit_call_reply(ev_out *out, const call_reply *ev
     memcpy(payload, event, sizeof *event);
     return payload + sizeof *event;
 }
+
+const money_ledger_shared_ledger *view_cash_books_read_ledger(const ev_view *view) {
+    return ev_view_state(view, 0, sizeof(money_ledger_shared_ledger));
+}
+
+const money_sales_shared_sales *view_cash_books_read_sales(const ev_view *view) {
+    return ev_view_state(view, 1, sizeof(money_sales_shared_sales));
+}
+
+const money_venue_venue *view_cash_books_read_venue(const ev_view *view) {
+    return ev_view_state(view, 2, sizeof(money_venue_venue));
+}

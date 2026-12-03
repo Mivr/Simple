@@ -64,9 +64,9 @@ static view_cash_books_subject view_cash_books_subject_of(const ev_view *view, c
     void *scratch = ev_scratch(out, &scratch_bytes);
     view_cash_books_subject subject = {
         .answered = event,
-        .ledger = ev_view_state(view, VIEW_CASH_BOOKS_READ_LEDGER, sizeof(money_ledger_shared_ledger)),
-        .sales = ev_view_state(view, VIEW_CASH_BOOKS_READ_SALES, sizeof(money_sales_shared_sales)),
-        .venue = ev_view_state(view, VIEW_CASH_BOOKS_READ_VENUE, sizeof(money_venue_venue)),
+        .ledger = view_cash_books_read_ledger(view),
+        .sales = view_cash_books_read_sales(view),
+        .venue = view_cash_books_read_venue(view),
         .text = {.ptr = (const char *)tail, .len = tail_bytes}};
     if (scratch != NULL && scratch_bytes == sizeof(view_cash_books_scratch)) subject.scratch = scratch;
     return subject;

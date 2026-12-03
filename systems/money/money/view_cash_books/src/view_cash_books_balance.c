@@ -69,16 +69,16 @@ static void view_cash_books_put_booked_as(rows *builder, const view_cash_books_s
 }
 
 static void view_cash_books_put_last_count(rows *builder, const view_cash_books_subject *subject,
-                                           const money_ledger_shared_count_view *view) {
-    const money_ledger_shared_count *count = money_ledger_shared_count_of(subject->ledger, view->count);
+                                           const money_ledger_shared_count_view *figures) {
+    const money_ledger_shared_count *count = money_ledger_shared_count_of(subject->ledger, figures->count);
     if (count == NULL) return;
     view_cash_books_put_counted_by(builder, subject, count);
     rows_literal(builder, "; the book said ");
-    rows_cents(builder, VIEW_CASH_BOOKS_KEY_BALANCE, view->book_cents);
+    rows_cents(builder, VIEW_CASH_BOOKS_KEY_BALANCE, figures->book_cents);
     rows_literal(builder, " before it; difference ");
-    view_cash_books_put_signed(builder, VIEW_CASH_BOOKS_KEY_DIFFERENCE, view->difference_cents);
+    view_cash_books_put_signed(builder, VIEW_CASH_BOOKS_KEY_DIFFERENCE, figures->difference_cents);
     rows_literal(builder, " EUR (");
-    view_cash_books_put_verdict(builder, view->difference_cents);
+    view_cash_books_put_verdict(builder, figures->difference_cents);
     rows_literal(builder, ").");
     view_cash_books_put_booked_as(builder, subject, count);
 }
@@ -157,13 +157,13 @@ void view_cash_books_put_nearly_full(rows *builder, const money_ledger_shared_le
 }
 
 static void view_cash_books_put_last(rows *builder, const view_cash_books_subject *subject, int32_t up_to_night) {
-    money_ledger_shared_count_view view;
+    money_ledger_shared_count_view figures;
     uint32_t last = money_ledger_shared_last_count(subject->ledger, up_to_night);
-    if (last == 0 || !money_ledger_shared_count_view_of(subject->ledger, last, &view)) {
+    if (last == 0 || !money_ledger_shared_count_view_of(subject->ledger, last, &figures)) {
         rows_literal(builder, "Last count: none.\n");
         return;
     }
-    view_cash_books_put_last_count(builder, subject, &view);
+    view_cash_books_put_last_count(builder, subject, &figures);
     view_cash_books_put_since(builder, subject, money_ledger_shared_count_of(subject->ledger, last), up_to_night);
 }
 

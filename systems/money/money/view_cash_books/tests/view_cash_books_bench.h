@@ -112,11 +112,22 @@ bool books_totals(const char *date, int64_t bar_cents, int64_t door_cents);
 bool books_taken(int64_t utc);
 
 money_answered_cash_books books_answered(uint16_t tool);
-money_answered_cash_books books_range(uint16_t tool, const char *from, const char *to);
+money_answered_cash_books books_range(uint16_t tool, const char *from, const char *until);
 evtest_rc books_publish(void);
 evtest_rc books_deliver(const money_answered_cash_books *answered, const char *tail, bool stored);
 evtest_rc books_deliver_bytes(const money_answered_cash_books *answered, const unsigned char *tail, uint32_t length);
 bool books_rendered(core_str_t *text, bool *is_error);
+bool books_render_payload(const unsigned char *payload, uint32_t bytes, core_str_t *text, bool *is_error);
+typedef struct {
+    uint16_t kind;
+    uint32_t fixed_bytes;
+    uint32_t tail_bytes;
+    const void *fixed;
+    const char *tail;
+} books_raw;
+
+bool books_fold_raw(const books_raw *given);
+void books_clock(int64_t utc);
 const char *books_text(const money_answered_cash_books *answered, bool *is_error);
 bool books_says(const money_answered_cash_books *answered, const char *expected);
 bool books_refuses(const money_answered_cash_books *answered, const char *tail, const char *expected);

@@ -14,7 +14,7 @@ typedef struct {
     uint32_t reserved;
 } view_cash_books_tally;
 
-static void view_cash_books_put_head(rows *builder, const money_ledger_shared_totals *totals) {
+static void view_cash_books_put_range(rows *builder, const money_ledger_shared_totals *totals) {
     uint64_t nights = (uint64_t)((int64_t)totals->to_night - totals->from_night + 1);
     rows_begin(builder, VIEW_CASH_BOOKS_SHAPE_HEAD);
     rows_literal(builder, "Cash ledger from ");
@@ -23,7 +23,12 @@ static void view_cash_books_put_head(rows *builder, const money_ledger_shared_to
     view_cash_books_put_date(builder, totals->to_night);
     rows_literal(builder, " (");
     view_cash_books_put_count(builder, nights, "night", "nights");
-    rows_literal(builder, "). Amounts in EUR.\nBook balance before ");
+    rows_literal(builder, "). Amounts in EUR.\n");
+}
+
+static void view_cash_books_put_head(rows *builder, const money_ledger_shared_totals *totals) {
+    view_cash_books_put_range(builder, totals);
+    rows_literal(builder, "Book balance before ");
     view_cash_books_put_date(builder, totals->from_night);
     rows_literal(builder, ": ");
     rows_cents(builder, VIEW_CASH_BOOKS_KEY_BALANCE, totals->opening_cents);
@@ -88,15 +93,15 @@ static void view_cash_books_put_till_booked(rows *builder, const money_ledger_sh
     rows_literal(builder, ".\n");
 }
 
-static void view_cash_books_tally_count(const view_cash_books_subject *subject, const money_ledger_shared_count_view *view,
+static void view_cash_books_tally_count(const view_cash_books_subject *subject, const money_ledger_shared_count_view *figures,
                                         view_cash_books_tally *tally) {
-    const money_ledger_shared_count *count = money_ledger_shared_count_of(subject->ledger, view->count);
-    int64_t size = view->difference_cents < 0 ? -view->difference_cents : view->difference_cents;
+    const money_ledger_shared_count *count = money_ledger_shared_count_of(subject->ledger, figures->count);
+    int64_t size = figures->difference_cents < 0 ? -figures->difference_cents : figures->difference_cents;
     if (size == 0) tally->exact++;
     else if (size <= VIEW_CASH_BOOKS_TILL_CHANGE_CENTS) tally->till_change++;
     else if (size <= VIEW_CASH_BOOKS_RECHECK_CENTS) tally->recheck++;
     else tally->real_gap++;
-    tally->differences += view->difference_cents;
+    tally->differences += figures->difference_cents;
     if (count != NULL && count->correction_entry != 0) tally->booked++;
 }
 
@@ -115,22 +120,26 @@ static view_cash_books_tally view_cash_books_gather_counts(const view_cash_books
     return tally;
 }
 
+static void view_cash_books_put_bands(rows *builder, const view_cash_books_tally *tally) {
+    rows_literal(builder, "Counts: ");
+    rows_unsigned(builder, VIEW_CASH_BOOKS_KEY_NUMBER, tally->matched);
+    rows_literal(builder, ": exact ");
+    rows_unsigned(builder, VIEW_CASH_BOOKS_KEY_NUMBER, tally->exact);
+    rows_literal(builder, ", till change ");
+    rows_unsigned(builder, VIEW_CASH_BOOKS_KEY_NUMBER, tally->till_change);
+    rows_literal(builder, ", recheck ");
+    rows_unsigned(builder, VIEW_CASH_BOOKS_KEY_NUMBER, tally->recheck);
+    rows_literal(builder, ", real gap ");
+    rows_unsigned(builder, VIEW_CASH_BOOKS_KEY_NUMBER, tally->real_gap);
+}
+
 static void view_cash_books_put_counts(rows *builder, const view_cash_books_subject *subject) {
     view_cash_books_tally tally = view_cash_books_gather_counts(subject);
     if (tally.matched == 0) {
         rows_literal(builder, "Counts: none.\n");
         return;
     }
-    rows_literal(builder, "Counts: ");
-    rows_unsigned(builder, VIEW_CASH_BOOKS_KEY_NUMBER, tally.matched);
-    rows_literal(builder, ": exact ");
-    rows_unsigned(builder, VIEW_CASH_BOOKS_KEY_NUMBER, tally.exact);
-    rows_literal(builder, ", till change ");
-    rows_unsigned(builder, VIEW_CASH_BOOKS_KEY_NUMBER, tally.till_change);
-    rows_literal(builder, ", recheck ");
-    rows_unsigned(builder, VIEW_CASH_BOOKS_KEY_NUMBER, tally.recheck);
-    rows_literal(builder, ", real gap ");
-    rows_unsigned(builder, VIEW_CASH_BOOKS_KEY_NUMBER, tally.real_gap);
+    view_cash_books_put_bands(builder, &tally);
     rows_literal(builder, "; differences sum ");
     view_cash_books_put_signed(builder, VIEW_CASH_BOOKS_KEY_DIFFERENCE, tally.differences);
     rows_literal(builder, "; ");

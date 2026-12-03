@@ -71,15 +71,21 @@ static bool month_till(void) {
            books_add(&till) == 22u;
 }
 
-bool books_story_month(void) {
-    if (!books_open()) return false;
+static bool month_first_half(void) {
     for (size_t slot = 0; slot < sizeof month / sizeof month[0]; slot++) {
         if (!month_add(&month[slot])) return false;
     }
-    if (!month_count("2026-11-20", 53430, true) || !month_add(&month_late[0])) return false;
+    return month_count("2026-11-20", 53430, true) && month_add(&month_late[0]);
+}
+
+static bool month_second_half(void) {
     if (!month_count("2026-11-22", 73000, true) || !month_till() || !month_add(&month_late[1])) return false;
     if (!books_void(23, "wrong shop", BOOKS_ANA, books_local("2026-11-30", 23, 0))) return false;
     return month_count("2026-11-28", 87000, false) && month_add(&month_late[2]);
+}
+
+bool books_story_month(void) {
+    return books_open() && month_first_half() && month_second_half();
 }
 
 static bool imported_entry(const char *date, uint8_t kind, int32_t cents, uint32_t key) {

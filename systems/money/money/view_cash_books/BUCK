@@ -105,3 +105,28 @@ c_test(
     srcs = ["tests/view_cash_books_stored_test.c"],
     deps = [":bench"],
 )
+
+c_library(
+    name = "model",
+    srcs = [
+        "tests/view_cash_books_model.c",
+        "tests/view_cash_books_model_balance.c",
+        "tests/view_cash_books_model_counts.c",
+        "tests/view_cash_books_model_list.c",
+        "tests/view_cash_books_model_summary.c",
+    ],
+    headers = ["tests/view_cash_books_model.h"],
+    deps = ["//lib/fmt/eutime:eutime"],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//systems/money/money/catalog:catalog",
+        "//systems/money/shared/money_ledger_shared:money_ledger_shared",
+        "//systems/money/shared/money_sales_shared:money_sales_shared",
+    ],
+)
+
+c_fuzz(
+    name = "view_cash_books_fuzz",
+    srcs = ["tests/view_cash_books_fuzz.c"],
+    deps = [":bench", ":model", "//lib/rt/evtest:evtest"],
+)
