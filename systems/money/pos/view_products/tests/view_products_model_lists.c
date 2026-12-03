@@ -99,9 +99,9 @@ static void vm_head(vm_model *model, size_t count) {
     vm_words(model, "; list_categories shows them.");
 }
 
-static void vm_change_line(vm_model *model, uint32_t id) {
+static void vm_change_line(vm_model *model, uint32_t item) {
     items_change_info change;
-    if (!items_change_get(model->input.menu, id, &change)) return;
+    if (!items_change_get(model->input.menu, item, &change)) return;
     vm_words(model, "\n");
     vm_product_id(model, change.pos_id, change.key);
     if (change.state == POS_STATE_FAILED) {

@@ -149,30 +149,34 @@ static void vm_addition(vm_model *model, const items_change_info *change) {
     if (change->forbid != 0u) vm_words(model, ", off sale");
 }
 
+static bool vm_has(const items_change_info *change, unsigned part) {
+    static const uint8_t masks[4] = {POS_FIELD_NAME, POS_FIELD_GROUP, POS_FIELD_PRICE, POS_FIELD_SALES};
+    return (change->mask & masks[part]) != 0u;
+}
+
+static void vm_part(vm_model *model, const items_change_info *change, unsigned part) {
+    if (part == 0u) vm_quoted(model, change);
+    if (part == 1u) {
+        vm_words(model, "category ");
+        vm_group(model, change->group);
+    }
+    if (part == 2u) {
+        vm_words(model, "price ");
+        vm_price_of(model, change);
+    }
+    if (part == 3u) vm_words(model, change->forbid != 0u ? "off sale" : "back on sale");
+}
+
 void vm_requested(vm_model *model, const items_change_info *change) {
-    const char *parts[4] = {NULL, NULL, NULL, NULL};
     unsigned shown = 0;
     if (change->kind == POS_CHANGE_ADD) {
         vm_addition(model, change);
         return;
     }
-    if ((change->mask & POS_FIELD_NAME) != 0u) parts[0] = "name";
-    if ((change->mask & POS_FIELD_GROUP) != 0u) parts[1] = "category ";
-    if ((change->mask & POS_FIELD_PRICE) != 0u) parts[2] = "price ";
-    if ((change->mask & POS_FIELD_SALES) != 0u) parts[3] = change->forbid != 0u ? "off sale" : "back on sale";
-    for (unsigned index = 0; index < 4u; index++) {
-        if (parts[index] == NULL) continue;
+    for (unsigned part = 0; part < 4u; part++) {
+        if (!vm_has(change, part)) continue;
         if (shown++ > 0u) vm_words(model, ", ");
-        if (index == 0u) vm_quoted(model, change);
-        if (index == 1u) {
-            vm_words(model, parts[index]);
-            vm_group(model, change->group);
-        }
-        if (index == 2u) {
-            vm_words(model, parts[index]);
-            vm_price_of(model, change);
-        }
-        if (index == 3u) vm_words(model, parts[index]);
+        vm_part(model, change, part);
     }
 }
 

@@ -40,7 +40,8 @@ static void vm_not_on_pos(vm_model *model) {
 static bool vm_known(vm_model *model, uint8_t reason) {
     const pos_answered_products *answered = model->input.answered;
     if (reason == POS_REJECT_ITEMS_FULL) vm_words(model, "the catalog holds 512 products, the most it can.");
-    else if (reason == POS_REJECT_CHANGES_FULL) vm_words(model, "256 changes are waiting or failed, the most the catalog holds; get_product_change lists them.");
+    else if (reason == POS_REJECT_CHANGES_FULL) vm_words(model, "256 changes are waiting or failed, the most the catalog holds; "
+                                                                "get_product_change lists them.");
     else if (reason == POS_REJECT_BAD_NAME) vm_words(model, "the name is not valid text.");
     else if (reason == POS_REJECT_BAD_PRICE) vm_words(model, "the price must be from 0.00 to 1000.00 EUR.");
     else if (reason == POS_REJECT_UNKNOWN_ITEM) vm_words(model, "unknown product.");
@@ -55,7 +56,8 @@ static bool vm_known_more(vm_model *model, uint8_t reason) {
     if (reason == POS_REJECT_NO_DEFAULTS) {
         vm_words(model, "no product of ");
         vm_group(model, model->input.answered->group);
-        vm_words(model, " is on the POS to copy the tax group and unit from; give tax_group and unit (list_categories shows the values in use).");
+        vm_words(model, " is on the POS to copy the tax group and unit from; give tax_group and unit ");
+        vm_words(model, "(list_categories shows the values in use).");
     } else if (reason == POS_REJECT_DUPLICATE_NAME) {
         vm_duplicate(model);
     } else if (reason == POS_REJECT_NOT_ON_POS) {

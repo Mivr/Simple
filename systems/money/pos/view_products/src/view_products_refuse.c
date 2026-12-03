@@ -73,6 +73,12 @@ static void view_products_put_not_on_pos(rows *builder, const view_products_subj
     rows_literal(builder, " and cannot be changed here.");
 }
 
+static void view_products_put_gone(rows *builder, uint32_t group) {
+    rows_literal(builder, "category ");
+    view_products_put_category_id(builder, group);
+    rows_literal(builder, " is gone from the POS.");
+}
+
 static bool view_products_put_subject(rows *builder, const view_products_subject *subject) {
     const pos_answered_products *answered = subject->answered;
     if (answered->reason == POS_REJECT_UNKNOWN_TAX_GROUP) {
@@ -86,9 +92,7 @@ static bool view_products_put_subject(rows *builder, const view_products_subject
     } else if (answered->reason == POS_REJECT_NOT_ON_POS) {
         view_products_put_not_on_pos(builder, subject);
     } else if (answered->reason == POS_REJECT_CATEGORY_GONE) {
-        rows_literal(builder, "category ");
-        view_products_put_category_id(builder, answered->group);
-        rows_literal(builder, " is gone from the POS.");
+        view_products_put_gone(builder, answered->group);
     } else {
         return false;
     }

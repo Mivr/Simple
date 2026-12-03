@@ -25,7 +25,7 @@ typedef struct {
     uint8_t reserved[7];
 } view_products_plan;
 
-typedef void (*view_products_line_fn)(rows *builder, const view_products_subject *subject, uint32_t id);
+typedef void (*view_products_line_fn)(rows *builder, const view_products_subject *subject, uint32_t item);
 
 typedef struct {
     const view_products_subject *subject;

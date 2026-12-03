@@ -33,46 +33,46 @@ static const char *closing_line(size_t left, size_t next, const char *tail) {
     return closing;
 }
 
-static void t_a_long_product_list_stops_within_the_budget(ctest_t *t) {
+static void t_a_long_product_list_stops_within_the_budget(ctest_t *test) {
     core_str_t text = {"", 0};
     size_t shown;
-    CHECK(t, vp_many_products(MANY_PRODUCTS) && shown_list(0, &text));
-    CHECK(t, text.len <= TEXT_BUDGET && text.len > TEXT_BUDGET - 2 * 120);
-    CHECK(t, strncmp(text.ptr, "400 products.\n", 14) == 0);
+    CHECK(test, vp_many_products(MANY_PRODUCTS) && shown_list(0, &text));
+    CHECK(test, text.len <= TEXT_BUDGET && text.len > TEXT_BUDGET - 2 * 120);
+    CHECK(test, strncmp(text.ptr, "400 products.\n", 14) == 0);
     shown = count_lines(text) - 2;
-    CHECK(t, shown > 100 && shown < MANY_PRODUCTS);
-    CHECK_EQ_STR(t, last_line(text), closing_line(MANY_PRODUCTS - shown, shown, products_tail));
+    CHECK(test, shown > 100 && shown < MANY_PRODUCTS);
+    CHECK_EQ_STR(test, last_line(text), closing_line(MANY_PRODUCTS - shown, shown, products_tail));
 }
 
-static void t_the_offset_in_the_closing_line_fetches_the_rest(ctest_t *t) {
+static void t_the_offset_in_the_closing_line_fetches_the_rest(ctest_t *test) {
     core_str_t text = {"", 0};
     size_t shown;
     size_t rest;
-    CHECK(t, vp_many_products(MANY_PRODUCTS) && shown_list(0, &text));
+    CHECK(test, vp_many_products(MANY_PRODUCTS) && shown_list(0, &text));
     shown = count_lines(text) - 2;
-    CHECK(t, shown_list((uint32_t)shown, &text));
+    CHECK(test, shown_list((uint32_t)shown, &text));
     rest = count_lines(text) - 1;
     if (strstr(text.ptr, "more not shown") != NULL) rest--;
-    CHECK(t, strncmp(text.ptr, "400 products.\n", 14) == 0 && text.len <= TEXT_BUDGET);
-    CHECK(t, shown + rest <= MANY_PRODUCTS);
+    CHECK(test, strncmp(text.ptr, "400 products.\n", 14) == 0 && text.len <= TEXT_BUDGET);
+    CHECK(test, shown + rest <= MANY_PRODUCTS);
     if (shown + rest < MANY_PRODUCTS) {
-        CHECK_EQ_STR(t, last_line(text), closing_line(MANY_PRODUCTS - shown - rest, shown + rest, products_tail));
+        CHECK_EQ_STR(test, last_line(text), closing_line(MANY_PRODUCTS - shown - rest, shown + rest, products_tail));
     } else {
-        CHECK_EQ_U64(t, shown + rest, MANY_PRODUCTS);
+        CHECK_EQ_U64(test, shown + rest, MANY_PRODUCTS);
     }
 }
 
-static void t_a_narrowed_list_fits_whole(ctest_t *t) {
+static void t_a_narrowed_list_fits_whole(ctest_t *test) {
     pos_answered_products answered = vp_answered(POS_TOOL_LIST_PRODUCTS, POS_OUTCOME_READ);
     core_str_t text = {"", 0};
     bool is_error = false;
     const char search[] = "номер 39";
-    CHECK(t, vp_many_products(MANY_PRODUCTS));
-    CHECK(t, vp_deliver(&answered, (const unsigned char *)search, sizeof search - 1u) == EVTEST_OK);
-    CHECK(t, vp_rendered(&text, &is_error));
-    CHECK_EQ_U64(t, count_lines(text), 11);
-    CHECK(t, strncmp(text.ptr, "10 products.\n1390 | ", 20) == 0);
-    CHECK(t, strstr(text.ptr, "more not shown") == NULL);
+    CHECK(test, vp_many_products(MANY_PRODUCTS));
+    CHECK(test, vp_deliver(&answered, (const unsigned char *)search, sizeof search - 1u) == EVTEST_OK);
+    CHECK(test, vp_rendered(&text, &is_error));
+    CHECK_EQ_U64(test, count_lines(text), 11);
+    CHECK(test, strncmp(text.ptr, "10 products.\n1390 | ", 20) == 0);
+    CHECK(test, strstr(text.ptr, "more not shown") == NULL);
 }
 
 static bool many_changes(uint32_t count) {
@@ -87,17 +87,17 @@ static bool many_changes(uint32_t count) {
     return true;
 }
 
-static void t_a_long_change_list_stops_within_the_budget(ctest_t *t) {
+static void t_a_long_change_list_stops_within_the_budget(ctest_t *test) {
     pos_answered_products answered = vp_answered(POS_TOOL_GET_PRODUCT_CHANGE, POS_OUTCOME_READ);
     core_str_t text = {"", 0};
     bool is_error = false;
     size_t shown;
-    CHECK(t, vp_many_products(MANY_PRODUCTS) && many_changes(POS_CHANGES_CAP));
-    CHECK(t, vp_deliver(&answered, NULL, 0) == EVTEST_OK && vp_rendered(&text, &is_error));
-    CHECK(t, text.len <= TEXT_BUDGET && strncmp(text.ptr, "256 changes: 256 waiting, 0 failed.\n", 36) == 0);
+    CHECK(test, vp_many_products(MANY_PRODUCTS) && many_changes(POS_CHANGES_CAP));
+    CHECK(test, vp_deliver(&answered, NULL, 0) == EVTEST_OK && vp_rendered(&text, &is_error));
+    CHECK(test, text.len <= TEXT_BUDGET && strncmp(text.ptr, "256 changes: 256 waiting, 0 failed.\n", 36) == 0);
     shown = count_lines(text) - 2;
-    CHECK(t, shown > 100 && shown < POS_CHANGES_CAP);
-    CHECK_EQ_STR(t, last_line(text), closing_line(POS_CHANGES_CAP - shown, shown, " shows the next ones."));
+    CHECK(test, shown > 100 && shown < POS_CHANGES_CAP);
+    CHECK_EQ_STR(test, last_line(text), closing_line(POS_CHANGES_CAP - shown, shown, " shows the next ones."));
 }
 
 CTEST_SUITE("view_products_budget",

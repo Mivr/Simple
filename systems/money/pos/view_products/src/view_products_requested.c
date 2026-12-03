@@ -30,6 +30,18 @@ static void view_products_separate(rows *builder, bool *first) {
     *first = false;
 }
 
+static void view_products_put_price_and_sales(rows *builder, const items_change_info *change, bool *first) {
+    if ((change->mask & POS_FIELD_PRICE) != 0u) {
+        view_products_separate(builder, first);
+        rows_literal(builder, "price ");
+        view_products_put_price(builder, change->price_cents);
+    }
+    if ((change->mask & POS_FIELD_SALES) != 0u) {
+        view_products_separate(builder, first);
+        rows_literal(builder, change->forbid != 0u ? "off sale" : "back on sale");
+    }
+}
+
 static void view_products_put_update(rows *builder, const items_menu *menu, const items_change_info *change) {
     bool first = true;
     if ((change->mask & POS_FIELD_NAME) != 0u) {
@@ -41,15 +53,7 @@ static void view_products_put_update(rows *builder, const items_menu *menu, cons
         rows_literal(builder, "category ");
         view_products_put_group(builder, menu, change->group);
     }
-    if ((change->mask & POS_FIELD_PRICE) != 0u) {
-        view_products_separate(builder, &first);
-        rows_literal(builder, "price ");
-        view_products_put_price(builder, change->price_cents);
-    }
-    if ((change->mask & POS_FIELD_SALES) != 0u) {
-        view_products_separate(builder, &first);
-        rows_literal(builder, change->forbid != 0u ? "off sale" : "back on sale");
-    }
+    view_products_put_price_and_sales(builder, change, &first);
 }
 
 void view_products_put_requested(rows *builder, const items_menu *menu, const items_change_info *change) {

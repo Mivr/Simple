@@ -59,9 +59,9 @@ static void view_products_put_one_change(rows *builder, const view_products_subj
     view_products_put_product_line(builder, subject->menu, &shown);
 }
 
-static void view_products_put_change_line(rows *builder, const view_products_subject *subject, uint32_t id) {
+static void view_products_put_change_line(rows *builder, const view_products_subject *subject, uint32_t item) {
     items_change_info change;
-    if (!items_change_get(subject->menu, id, &change)) return;
+    if (!items_change_get(subject->menu, item, &change)) return;
     rows_begin(builder, VIEW_PRODUCTS_SHAPE_LINE);
     rows_literal(builder, "\n");
     view_products_put_product_id(builder, change.pos_id, change.key);

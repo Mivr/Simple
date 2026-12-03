@@ -53,17 +53,17 @@ static bool shown_as_postool_wrote_it(unsigned byte) {
     return scene_of(given) && vp_says(&answered, "", wanted_for(scene_name));
 }
 
-static void t_user_texts_are_written_as_postool_wrote_them(ctest_t *t) {
-    for (unsigned byte = 1; byte < 256u; byte++) CHECK(t, shown_as_postool_wrote_it(byte));
+static void t_user_texts_are_written_as_postool_wrote_them(ctest_t *test) {
+    for (unsigned byte = 1; byte < 256u; byte++) CHECK(test, shown_as_postool_wrote_it(byte));
 }
 
-static void t_a_zero_byte_ends_a_stored_name(ctest_t *t) {
+static void t_a_zero_byte_ends_a_stored_name(ctest_t *test) {
     pos_answered_products answered = vp_answered(POS_TOOL_LIST_PRODUCTS, POS_OUTCOME_READ);
     pos_item_named named = {.key = 1};
-    CHECK(t, vp_reset() && vp_group(VP_COCKTAILS, "Cocktails") && vp_item(17, 650, VP_COCKTAILS, "Gin"));
+    CHECK(test, vp_reset() && vp_group(VP_COCKTAILS, "Cocktails") && vp_item(17, 650, VP_COCKTAILS, "Gin"));
     memcpy(named.name, "ab\0cd", 5);
-    CHECK(t, vp_fold(POS_ITEM_NAMED, &named, sizeof named));
-    CHECK(t, vp_says(&answered, "", "1 product.\n17 | ab | 6.50 EUR | Cocktails | on sale | on the POS"));
+    CHECK(test, vp_fold(POS_ITEM_NAMED, &named, sizeof named));
+    CHECK(test, vp_says(&answered, "", "1 product.\n17 | ab | 6.50 EUR | Cocktails | on sale | on the POS"));
 }
 
 static bool argument_text_is_as_it_is(unsigned byte) {
@@ -77,15 +77,15 @@ static bool argument_text_is_as_it_is(unsigned byte) {
     return is_error && shown.len == 5u && memcmp(shown.ptr, expected, 5) == 0;
 }
 
-static void t_an_argument_error_text_is_written_as_it_is(ctest_t *t) {
-    CHECK(t, vp_reset());
-    for (unsigned byte = 0; byte < 256u; byte++) CHECK(t, argument_text_is_as_it_is(byte));
+static void t_an_argument_error_text_is_written_as_it_is(ctest_t *test) {
+    CHECK(test, vp_reset());
+    for (unsigned byte = 0; byte < 256u; byte++) CHECK(test, argument_text_is_as_it_is(byte));
 }
 
-static void t_a_line_feed_inside_a_name_is_shown_as_a_space(ctest_t *t) {
+static void t_a_line_feed_inside_a_name_is_shown_as_a_space(ctest_t *test) {
     pos_answered_products answered = vp_answered(POS_TOOL_LIST_PRODUCTS, POS_OUTCOME_READ);
-    CHECK(t, vp_reset() && vp_group(VP_COCKTAILS, "Cocktails") && vp_item(17, 650, VP_COCKTAILS, "Gin\ntonic\r\tXL"));
-    CHECK(t, vp_says(&answered, "", "1 product.\n17 | Gin tonic  XL | 6.50 EUR | Cocktails | on sale | on the POS"));
+    CHECK(test, vp_reset() && vp_group(VP_COCKTAILS, "Cocktails") && vp_item(17, 650, VP_COCKTAILS, "Gin\ntonic\r\tXL"));
+    CHECK(test, vp_says(&answered, "", "1 product.\n17 | Gin tonic  XL | 6.50 EUR | Cocktails | on sale | on the POS"));
 }
 
 CTEST_SUITE("view_products_text",

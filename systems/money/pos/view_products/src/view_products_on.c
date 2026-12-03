@@ -43,22 +43,32 @@ static bool view_products_text_holds(const pos_answered_products *answered, uint
     return tail_bytes == 0u;
 }
 
-view_products_plan view_products_plan_for(const view_products_subject *subject, uint32_t tail_bytes) {
+static view_products_plan view_products_text_plan(uint32_t tail_bytes) {
+    if (tail_bytes == 0u) return view_products_broken();
+    return (view_products_plan){.fill = view_products_fill_text, .is_error = 1};
+}
+
+static view_products_plan view_products_read_plan(const view_products_subject *subject, uint32_t tail_bytes) {
     const pos_answered_products *answered = subject->answered;
-    uint16_t tool = answered->call.ticket.tool;
     rows_fill_fn fill;
-    if (answered->text_bytes != tail_bytes || !view_products_is_product_tool(tool)) return view_products_broken();
-    if (answered->outcome > POS_OUTCOME_DROPPED) return view_products_broken();
-    if (answered->outcome == POS_OUTCOME_BAD_ARGUMENTS || answered->outcome == POS_OUTCOME_BROKEN) {
-        if (tail_bytes == 0u) return view_products_broken();
-        return (view_products_plan){.fill = view_products_fill_text, .is_error = 1};
-    }
     if (subject->menu == NULL || subject->scratch == NULL || !view_products_text_holds(answered, tail_bytes)) {
         return view_products_broken();
     }
-    fill = view_products_fills[tool][answered->outcome];
+    fill = view_products_fills[answered->call.ticket.tool][answered->outcome];
     if (fill == NULL || !view_products_arguments_hold(subject)) return view_products_broken();
     return (view_products_plan){.fill = fill, .is_error = answered->outcome == POS_OUTCOME_REFUSED ? 1u : 0u};
+}
+
+view_products_plan view_products_plan_for(const view_products_subject *subject, uint32_t tail_bytes) {
+    const pos_answered_products *answered = subject->answered;
+    if (answered->text_bytes != tail_bytes || !view_products_is_product_tool(answered->call.ticket.tool)) {
+        return view_products_broken();
+    }
+    if (answered->outcome > POS_OUTCOME_DROPPED) return view_products_broken();
+    if (answered->outcome == POS_OUTCOME_BAD_ARGUMENTS || answered->outcome == POS_OUTCOME_BROKEN) {
+        return view_products_text_plan(tail_bytes);
+    }
+    return view_products_read_plan(subject, tail_bytes);
 }
 
 static view_products_subject view_products_subject_of(const ev_view *view, const pos_answered_products *event, ev_out *out) {
