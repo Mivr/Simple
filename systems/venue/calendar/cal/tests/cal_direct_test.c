@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "ctest/ctest.h"
+#include "systems/venue/calendar/cal/src/cal_glue.h"
 #include "systems/venue/calendar/cal/tests/cal_bench.h"
 #include "systems/venue/calendar/cal/tests/cal_direct.h"
 
@@ -93,9 +94,20 @@ static void t_a_brand_out_of_range_beats_a_bad_tail(ctest_t *test) {
     CHECK_EQ_MEM(test, sink->bytes[0], 16, subject, 16);
 }
 
+static void t_a_text_longer_than_its_field_is_never_equal(ctest_t *test) {
+    static const char stored[VENUE_CALENDAR_TEXT] = "Invented";
+    core_str_t same = {"Invented", 8};
+    core_str_t longer = {"Invented plus more than the field", VENUE_CALENDAR_TEXT};
+    CHECK(test, cal_padded_equal(stored, VENUE_CALENDAR_TEXT, same));
+    CHECK(test, !cal_padded_equal(stored, 8, longer));
+    CHECK(test, !cal_padded_equal(stored, VENUE_CALENDAR_TEXT - 1u, longer));
+    CHECK(test, cal_padded_equal(stored, VENUE_CALENDAR_TEXT, (core_str_t){NULL, 0}) == false);
+}
+
 CTEST_SUITE("cal_direct",
     {"a_name_longer_than_its_range_is_bad_text", t_a_name_longer_than_its_range_is_bad_text},
     {"a_tail_unlike_its_length_is_bad_text", t_a_tail_unlike_its_length_is_bad_text},
     {"a_series_tail_unlike_its_length_is_bad_text", t_a_series_tail_unlike_its_length_is_bad_text},
     {"a_brand_tail_unlike_its_lengths_is_bad_text", t_a_brand_tail_unlike_its_lengths_is_bad_text},
-    {"a_brand_out_of_range_beats_a_bad_tail", t_a_brand_out_of_range_beats_a_bad_tail})
+    {"a_brand_out_of_range_beats_a_bad_tail", t_a_brand_out_of_range_beats_a_bad_tail},
+    {"a_text_longer_than_its_field_is_never_equal", t_a_text_longer_than_its_field_is_never_equal})
