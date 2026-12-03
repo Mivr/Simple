@@ -1167,3 +1167,28 @@ Phase 2 is done at `52b6d7a` (verified: 1,500 result files and 12,854 tests per 
   inline codes: a code is present when its length is above 0, and a correction with a code bit in `fields` and length
   0 clears it, as the old fold did; T651b converts by that rule. Days carry no range (0 or 10,957..47,481): the
   handler checks them.
+
+## Notes from T670c
+
+- T670c (cbb93ce): `outside.viva` catalog, scope 3, 14 entries (own `started`, `ended`, `parse_next`, `pull_again`,
+  `unsure`, `raise_refused`; `clock.tick`, `io.blob_stored`, `outcall`), T670a's form; `ended` at icash's offsets with
+  its `note` byte; no token or secret in any record. `VIVA_OP_TOKEN` (5) is its own operation; `viva.unsure`
+  (`{call, operation, reserved}`) is declared for the five records' symmetry though viva has no write.
+  `raise_refused.kind` is the single value 0x0D01. Fuzz clean.
+- **For T674a:** the token call's result is the shape `viva_done_token` (`expires_in_s` u32 at 0; `error_code`,
+  `answer`, `flags` where `viva_done` has them). Its range, 300..86,400, cannot be stated in the lock (`done` bytes are
+  opaque to it), so `viva_done_token_valid` checks it and the answer, error, flags and reserved bytes; `viva_sync`
+  calls it before it sets `token_left_s`.
+
+## Notes from T611a
+
+- T611a (6d46245): `calendar.cal`, stateless (`state_bytes` 0), handles the 10 mirror inputs and reads
+  `venue.calendar`; each input is answered in its step with a fact, a `calendar.rejected`, or nothing when it changes
+  nothing. Every old `cal_react`, `cal_series_react`, `cal_gap`, `cal_capacity`, `cal_series_capacity` and
+  `cal_mirror` case ported by name, with `gap_drops_remove_between_ids` and `full_refuses`. Fuzz 94 s locally, clean.
+  22 guard mutations each fail a directed test, 21 also the fuzz; the `text.len > cap` guard in `cal_padded_equal` is
+  caught only by the sanitizer build.
+- Where the old reactor answered `BAD_TEXT` for reserved bytes, a text over 56 bytes or a tail unlike its declared
+  length, the layout check refuses first (T601a), so those are tested on the handler directly. A brand outside 1..8
+  stays `BAD_BRAND`; in `put_name`, `put_slug`, `put_series` the text check comes before `FULL`. Old wrong-version and
+  null-argument cases have no counterpart (README).
