@@ -81,7 +81,8 @@ static void start_cursor(icash_sync_sync *sync, uint16_t operation, const icash_
 void icash_sync_sync_on_started(icash_sync_sync *state, const ev_head *head, const icash_started *event) {
     icash_arg arg;
     (void)head;
-    if (state->operation != ICASH_SYNC_OPERATION_NONE || !icash_sync_operation_known(event->operation)) return;
+    if (state->operation != ICASH_SYNC_OPERATION_NONE || event->call == state->call) return;
+    if (!icash_sync_operation_known(event->operation)) return;
     memcpy(&arg, event->arg, sizeof arg);
     state->call = event->call;
     state->operation = event->operation;
