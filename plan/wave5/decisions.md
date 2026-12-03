@@ -574,3 +574,12 @@ tool systems is checked by the application's wiring test (T564), not the root.
 
 - T605c (00fdc00): `front.mcp` is the demo's Front catalog under the club's name (kinds 4096 to 4141 of host 3.9, the
   ten libraries in 7.1's order); its lock differs from the demo's in the first line and the head hash only.
+
+## Notes from T563c
+
+- T563c (f78e692): the counter answers `ask_add` and `ask_show`; `counts_members` is new. `DEMO_PLAN_REFS` rises from
+  16 to 19 (the counter's two handler rows and one fold row), although 5.6 says it is untouched: forced by 5.6's own
+  rows, accepted; the test `plan_sizes_are_twenty_five_nineteen_and_four` renamed for it. A BROKEN answer carries
+  counter, total and amount 0 (its ranges cannot hold the bad value); an `ask_add` amount outside ±1000 answers BROKEN;
+  an out-of-range call is dropped with no answer, as `counts.ask` does. Twelve guard mutations each fail a directed
+  test and the fuzz. Nothing is wired into the served application yet (T563d, T564).
