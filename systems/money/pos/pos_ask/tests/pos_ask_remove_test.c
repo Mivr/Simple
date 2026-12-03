@@ -48,8 +48,7 @@ static void t_removing_a_refused_add_discards_it(ctest_t *test) {
     open_listed_menu(test);
     CHECK(test, ask_bench_category_add(1, 1, "Лятно меню"));
     CHECK(test, ask_bench_category_failed(1, "name taken"));
-    CHECK(test, ask_bench_request_is(POS_TOOL_REMOVE_CATEGORY, "{\"category\":\"Лятно меню\"}",
-                                     POS_REQUEST_CATEGORY_DISCARD, &discard, sizeof discard));
+    CHECK(test, ask_bench_discard_is(POS_TOOL_REMOVE_CATEGORY, "{\"category\":\"Лятно меню\"}", &discard));
 }
 
 static void t_a_gone_category_is_refused_by_every_tool(ctest_t *test) {

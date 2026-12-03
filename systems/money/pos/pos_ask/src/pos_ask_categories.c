@@ -51,32 +51,44 @@ void pos_ask_add_category(const pos_ask_run *run) {
     (void)pos_ask_emit_pos_request_category_add(run->out, &request);
 }
 
-static void pos_ask_fill_category(pos_request_category_change *request, args_rc named, core_str_t name) {
-    if (named != ARGS_GIVEN) return;
+typedef struct {
+    args_ref category;
+    core_str_t name;
+    uint64_t order;
+    args_rc named;
+    args_rc ordered;
+} pos_ask_category_fields;
+
+static void pos_ask_category_args(const pos_ask_run *run, pos_ask_category_fields *fields) {
+    (void)args_known(run->reader, &pos_ask_update_category_keys);
+    (void)argpick_category(run->reader, &pos_ask_category_required, &fields->category);
+    fields->named = pos_ask_name(run, &pos_ask_name_optional, &fields->name);
+    fields->ordered = args_u64(run->reader, &pos_ask_order_field, &fields->order);
+    if (fields->named != ARGS_GIVEN && fields->ordered != ARGS_GIVEN) {
+        args_fail(run->reader, "give at least one of name and order");
+    }
+}
+
+static void pos_ask_fill_category(pos_request_category_change *request, const pos_ask_category_fields *fields) {
+    if (fields->ordered == ARGS_GIVEN) {
+        request->mask |= POS_CATEGORY_FIELD_ORDER;
+        request->order = (uint16_t)fields->order;
+    }
+    if (fields->named != ARGS_GIVEN) return;
     request->mask |= POS_CATEGORY_FIELD_NAME;
-    pos_ask_copy_name(request->name, name);
+    pos_ask_copy_name(request->name, fields->name);
 }
 
 void pos_ask_update_category(const pos_ask_run *run) {
     pos_request_category_change request = {.call = *run->call};
-    args_ref category = {.number = 0};
-    core_str_t name = {NULL, 0};
-    uint64_t order = 0;
-    (void)args_known(run->reader, &pos_ask_update_category_keys);
-    (void)argpick_category(run->reader, &pos_ask_category_required, &category);
-    args_rc named = pos_ask_name(run, &pos_ask_name_optional, &name);
-    args_rc ordered = args_u64(run->reader, &pos_ask_order_field, &order);
-    if (named != ARGS_GIVEN && ordered != ARGS_GIVEN) args_fail(run->reader, "give at least one of name and order");
-    if (!args_failing(run->reader)) request.group = pos_ask_find_category(run, &category);
+    pos_ask_category_fields fields = {.category = {.number = 0}, .name = {NULL, 0}, .order = 0};
+    pos_ask_category_args(run, &fields);
+    if (!args_failing(run->reader)) request.group = pos_ask_find_category(run, &fields.category);
     if (args_failing(run->reader)) {
         pos_ask_refuse(run);
         return;
     }
-    if (ordered == ARGS_GIVEN) {
-        request.mask = POS_CATEGORY_FIELD_ORDER;
-        request.order = (uint16_t)order;
-    }
-    pos_ask_fill_category(&request, named, name);
+    pos_ask_fill_category(&request, &fields);
     (void)pos_ask_emit_pos_request_category_change(run->out, &request);
 }
 

@@ -24,8 +24,7 @@ static void open_menu(ctest_t *test) {
 
 static void expect_price(ctest_t *test, const char *field, const char *value, int32_t cents) {
     pos_request_change change = {.key = PRODUCT_22_KEY, .mask = POS_FIELD_PRICE, .price_cents = cents};
-    CHECK(test, ask_bench_request_is(POS_TOOL_UPDATE_PRODUCT, reprice(field, value), POS_REQUEST_CHANGE, &change,
-                                     sizeof change));
+    CHECK(test, ask_bench_change_is(POS_TOOL_UPDATE_PRODUCT, reprice(field, value), &change));
 }
 
 static void expect_refused(ctest_t *test, const char *field, const char *value, const char *message) {
@@ -78,11 +77,9 @@ static void t_cents_in_any_other_form_are_refused(ctest_t *test) {
 static void t_the_new_price_is_shown_with_two_decimals(ctest_t *test) {
     pos_request_change change = {.key = 1, .mask = POS_FIELD_PRICE, .price_cents = 50};
     open_menu(test);
-    CHECK(test, ask_bench_request_is(POS_TOOL_UPDATE_PRODUCT, "{\"product_id\":17,\"price_eur\":0.5}",
-                                     POS_REQUEST_CHANGE, &change, sizeof change));
+    CHECK(test, ask_bench_change_is(POS_TOOL_UPDATE_PRODUCT, "{\"product_id\":17,\"price_eur\":0.5}", &change));
     change.price_cents = 1205;
-    CHECK(test, ask_bench_request_is(POS_TOOL_UPDATE_PRODUCT, "{\"product_id\":17,\"price_cents\":1205}",
-                                     POS_REQUEST_CHANGE, &change, sizeof change));
+    CHECK(test, ask_bench_change_is(POS_TOOL_UPDATE_PRODUCT, "{\"product_id\":17,\"price_cents\":1205}", &change));
 }
 
 CTEST_SUITE("pos_ask_price",

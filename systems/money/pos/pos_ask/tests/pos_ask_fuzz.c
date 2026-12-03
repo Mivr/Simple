@@ -90,6 +90,14 @@ static void fill_record(uint16_t kind, unsigned char *payload, uint32_t bytes, u
     if (name_offset(kind) != 0u && next_random(state) % 2u == 0u) put_name(payload, name_offset(kind), state);
 }
 
+static void local_add(unsigned char *payload, uint64_t *state) {
+    pos_category_change_set set = {.change = 1u + (uint32_t)(next_random(state) % 4u), .rev = 1,
+                                   .group = POS_GROUP_LOCAL + 1u + (uint32_t)(next_random(state) % 3u),
+                                   .kind = POS_CHANGE_ADD, .mask = POS_CATEGORY_FIELD_NAME};
+    memcpy(payload, &set, sizeof set);
+    put_name(payload, name_offset(POS_CATEGORY_CHANGE_SET), state);
+}
+
 static void fold_stored(uint64_t *state) {
     static _Alignas(8) unsigned char payload[PAYLOAD_CAP];
     uint16_t kind = fact_kinds[next_random(state) % (sizeof fact_kinds / sizeof fact_kinds[0])];
@@ -98,6 +106,7 @@ static void fold_stored(uint64_t *state) {
     ev_head head = {.kind = kind, .seq = 1, .time_us = 1};
     require(entry != NULL && entry->fixed_bytes <= sizeof payload);
     fill_record(kind, payload, entry->fixed_bytes, state);
+    if (kind == POS_CATEGORY_CHANGE_SET && next_random(state) % 2u == 0u) local_add(payload, state);
     if (evcat_layout(entry, payload, entry->fixed_bytes) != EVCAT_VALID) return;
     head.len = entry->fixed_bytes;
     for (uint16_t index = 0; index < selector->fold_count; index++) {
@@ -154,6 +163,18 @@ static void check_record(const delivered *seen) {
     require(evcat_values(entry, seen->payload, seen->bytes) == EVCAT_VALID);
 }
 
+static void check_broken(const delivered *seen);
+
+static void run_mismatched(const call_request *prefix, const sending *send) {
+    call_request call = *prefix;
+    delivered seen;
+    call.args_bytes = send->tail_bytes == 0u ? 1u : send->tail_bytes - 1u;
+    require(deliver(&call, send, &seen));
+    check_record(&seen);
+    require(memcmp(seen.payload, &call, sizeof call) == 0);
+    check_broken(&seen);
+}
+
 static void run_structured(const uint8_t *data, bool kit) {
     model_call call;
     call_request prefix;
@@ -162,6 +183,10 @@ static void run_structured(const uint8_t *data, bool kit) {
     model_choose(&call, data[1], data + 2);
     send.tail_bytes = model_json(&call, json, sizeof json);
     prefix = ask_bench_call(call.tool, send.tail_bytes);
+    if (!kit && (data[0] & 6u) == 6u) {
+        run_mismatched(&prefix, &send);
+        return;
+    }
     require(deliver(&prefix, &send, &seen));
     check_record(&seen);
     model_expect_of(&call, &prefix, &work, &want);
@@ -190,6 +215,7 @@ static void run_raw(const uint8_t *data, size_t size, bool kit) {
     call = ask_bench_call((uint16_t)(data[1] % (POS_TOOLS + 1u)), send.tail_bytes);
     if ((data[0] & 4u) != 0u) memcpy(&call, data + 16, 16);
     if ((data[0] & 8u) != 0u) call.args_bytes = (uint32_t)(data[2] | (data[3] << 8));
+    if ((data[0] & 0x48u) == 0x48u) call.args_bytes = CALL_ARGS_MAX - 1u + data[2] % 3u;
     if (!deliver(&call, &send, &seen)) return;
     if (!envelope_holds(&call)) {
         require(seen.count == 0u);

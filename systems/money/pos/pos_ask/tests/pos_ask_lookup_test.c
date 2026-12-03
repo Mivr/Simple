@@ -111,6 +111,15 @@ static void t_the_list_carries_search_retired_and_offset(ctest_t *test) {
                                       &answered, "Лим"));
 }
 
+static void t_a_search_of_fifty_six_bytes_is_kept(ctest_t *test) {
+    static const char search[] = "12345678901234567890123456789012345678901234567890123456";
+    pos_answered_products answered = {.outcome = POS_OUTCOME_READ};
+    open_menu(test);
+    CHECK(test, ask_bench_products_is(POS_TOOL_LIST_PRODUCTS,
+                                      "{\"search\":\" 12345678901234567890123456789012345678901234567890123456\\n\"}",
+                                      &answered, search));
+}
+
 static void t_a_product_change_carries_its_offset(ctest_t *test) {
     pos_answered_products answered = {.outcome = POS_OUTCOME_READ, .offset = 256};
     open_menu(test);
@@ -133,4 +142,5 @@ CTEST_SUITE("pos_ask_lookup",
             {"a_local_group_number_is_not_a_category_number", t_a_local_group_number_is_not_a_category_number},
             {"a_gone_category_is_found_by_number_but_not_by_name", t_a_gone_category_is_found_by_number_but_not_by_name},
             {"the_list_carries_search_retired_and_offset", t_the_list_carries_search_retired_and_offset},
+            {"a_search_of_fifty_six_bytes_is_kept", t_a_search_of_fifty_six_bytes_is_kept},
             {"a_product_change_carries_its_offset", t_a_product_change_carries_its_offset})

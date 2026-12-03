@@ -34,6 +34,12 @@ typedef struct {
 } ask_bench_book;
 
 typedef struct {
+    uint16_t kind;
+    const void *fixed;
+    uint32_t bytes;
+} ask_bench_request;
+
+typedef struct {
     const unsigned char *tail;
     uint32_t tail_bytes;
     uint32_t scratch_bytes;
@@ -64,7 +70,12 @@ bool ask_bench_categories_is(uint16_t tool, const char *arguments, const pos_ans
                              const char *text);
 bool ask_bench_refused(uint16_t tool, const char *arguments, const char *text);
 bool ask_bench_broken(uint16_t tool, const char *arguments);
-bool ask_bench_request_is(uint16_t tool, const char *arguments, uint16_t kind, const void *fixed, uint32_t bytes);
+bool ask_bench_request_is(uint16_t tool, const char *arguments, const ask_bench_request *request);
+bool ask_bench_change_is(uint16_t tool, const char *arguments, const pos_request_change *request);
+bool ask_bench_add_is(uint16_t tool, const char *arguments, const pos_request_add *request);
+bool ask_bench_category_add_is(uint16_t tool, const char *arguments, const pos_request_category_add *request);
+bool ask_bench_category_change_is(uint16_t tool, const char *arguments, const pos_request_category_change *request);
+bool ask_bench_discard_is(uint16_t tool, const char *arguments, const pos_request_category_discard *request);
 uint32_t ask_bench_outputs(void);
 uint16_t ask_bench_output_kind(uint32_t index);
 bool ask_bench_output_payload(uint32_t index, const unsigned char **payload, uint32_t *bytes);

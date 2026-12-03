@@ -117,17 +117,29 @@ static void t_a_stored_call_is_answered_as_a_live_one(ctest_t *test) {
     CHECK(test, evtest_only_output(&ask_bench_kit()->bench, &expect));
 }
 
+static bool every_emit_is_at_most_one(void) {
+    const ev_handler *handler = &pos_ask_module.handlers[0];
+    for (uint16_t index = 0; index < handler->emit_count; index++) {
+        if (handler->emits[index].most != 1u) return false;
+    }
+    return handler->emit_count == 7u;
+}
+
+static bool reads_only_the_menu(void) {
+    const ev_read *read = &pos_ask_module.reads[0];
+    if (pos_ask_module.read_count != 1u || strcmp(read->selector, "pos.menu") != 0) return false;
+    return read->bytes == sizeof(items_menu);
+}
+
 static void t_the_module_reads_the_menu_and_keeps_no_state(ctest_t *test) {
     CHECK(test, strcmp(pos_ask_module.name, "pos.ask") == 0);
-    CHECK(test, pos_ask_module.read_count == 1u && strcmp(pos_ask_module.reads[0].selector, "pos.menu") == 0);
-    CHECK(test, pos_ask_module.reads[0].bytes == sizeof(items_menu));
-    CHECK(test, pos_ask_module.state_bytes == 0u && pos_ask_module.selector_count == 0u);
+    CHECK(test, reads_only_the_menu());
+    CHECK(test, pos_ask_module.state_bytes == 0u);
+    CHECK(test, pos_ask_module.selector_count == 0u);
     CHECK(test, pos_ask_module.scratch_bytes == sizeof(pos_ask_scratch));
-    CHECK(test, pos_ask_module.handler_count == 1u && pos_ask_module.handlers[0].kind == POS_CALL_ASKED);
-    CHECK(test, pos_ask_module.handlers[0].emit_count == 7u);
-    for (uint16_t index = 0; index < pos_ask_module.handlers[0].emit_count; index++) {
-        CHECK(test, pos_ask_module.handlers[0].emits[index].most == 1u);
-    }
+    CHECK(test, pos_ask_module.handler_count == 1u);
+    CHECK(test, pos_ask_module.handlers[0].kind == POS_CALL_ASKED);
+    CHECK(test, every_emit_is_at_most_one());
 }
 
 CTEST_SUITE("pos_ask_call",

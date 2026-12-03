@@ -144,14 +144,12 @@ static void t_a_name_at_the_limit_is_accepted_after_trimming(ctest_t *test) {
     pos_request_change change = {.key = 1, .mask = POS_FIELD_NAME};
     open_menu(test);
     ask_bench_copy(change.name, sizeof change.name, cyrillic);
-    CHECK(test, ask_bench_request_is(POS_TOOL_UPDATE_PRODUCT,
-                                     "{\"product_id\":17,\"name\":\"  абвгдежзийклмнопрстуфхцчшщъь\\t\"}",
-                                     POS_REQUEST_CHANGE, &change, sizeof change));
+    CHECK(test, ask_bench_change_is(POS_TOOL_UPDATE_PRODUCT,
+                                     "{\"product_id\":17,\"name\":\"  абвгдежзийклмнопрстуфхцчшщъь\\t\"}", &change));
     change.key = 2;
     memcpy(change.name, latin, sizeof change.name);
-    CHECK(test, ask_bench_request_is(POS_TOOL_UPDATE_PRODUCT,
-                                     "{\"product_id\":18,\"name\":\"12345678901234567890123456789012345678901234567890123456\"}",
-                                     POS_REQUEST_CHANGE, &change, sizeof change));
+    CHECK(test, ask_bench_change_is(POS_TOOL_UPDATE_PRODUCT,
+                                     "{\"product_id\":18,\"name\":\"12345678901234567890123456789012345678901234567890123456\"}", &change));
 }
 
 CTEST_SUITE("pos_ask_args",

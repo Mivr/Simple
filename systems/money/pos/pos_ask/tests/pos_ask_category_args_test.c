@@ -45,10 +45,8 @@ static void t_an_order_is_a_whole_number_up_to_the_limit(ctest_t *test) {
         CHECK(test, ask_bench_refused(POS_TOOL_UPDATE_CATEGORY, "{\"category\":\"5\",\"order\":10000}", order_rule));
     }
     ask_bench_copy(add.name, sizeof add.name, "Beer");
-    CHECK(test, ask_bench_request_is(POS_TOOL_ADD_CATEGORY, "{\"name\":\"Beer\",\"order\":9999}",
-                                     POS_REQUEST_CATEGORY_ADD, &add, sizeof add));
-    CHECK(test, ask_bench_request_is(POS_TOOL_UPDATE_CATEGORY, "{\"category\":\"5\",\"order\":0}",
-                                     POS_REQUEST_CATEGORY_CHANGE, &change, sizeof change));
+    CHECK(test, ask_bench_category_add_is(POS_TOOL_ADD_CATEGORY, "{\"name\":\"Beer\",\"order\":9999}", &add));
+    CHECK(test, ask_bench_category_change_is(POS_TOOL_UPDATE_CATEGORY, "{\"category\":\"5\",\"order\":0}", &change));
 }
 
 static void t_update_category_checks_arguments_then_cross_rules_then_lookups(ctest_t *test) {
@@ -87,21 +85,18 @@ static void t_a_name_and_an_order_go_into_one_change(ctest_t *test) {
                                           .mask = POS_CATEGORY_FIELD_NAME | POS_CATEGORY_FIELD_ORDER};
     open_listed_menu(test);
     ask_bench_copy(change.name, sizeof change.name, "Топли напитки");
-    CHECK(test, ask_bench_request_is(POS_TOOL_UPDATE_CATEGORY,
-                                     "{\"order\":42,\"name\":\" Топли напитки \",\"category\":\"hot DRINKS\"}",
-                                     POS_REQUEST_CATEGORY_CHANGE, &change, sizeof change));
+    CHECK(test, ask_bench_category_change_is(POS_TOOL_UPDATE_CATEGORY,
+                                     "{\"order\":42,\"name\":\" Топли напитки \",\"category\":\"hot DRINKS\"}", &change));
     change.order = 0;
     change.mask = POS_CATEGORY_FIELD_NAME;
-    CHECK(test, ask_bench_request_is(POS_TOOL_UPDATE_CATEGORY, "{\"name\":\"Топли напитки\",\"category\":\"7\"}",
-                                     POS_REQUEST_CATEGORY_CHANGE, &change, sizeof change));
+    CHECK(test, ask_bench_category_change_is(POS_TOOL_UPDATE_CATEGORY, "{\"name\":\"Топли напитки\",\"category\":\"7\"}", &change));
 }
 
 static void t_an_add_without_an_order_names_only_the_name(ctest_t *test) {
     pos_request_category_add add = {.mask = POS_CATEGORY_FIELD_NAME};
     open_listed_menu(test);
     ask_bench_copy(add.name, sizeof add.name, "Лятно меню");
-    CHECK(test, ask_bench_request_is(POS_TOOL_ADD_CATEGORY, "{\"name\":\"Лятно меню\"}", POS_REQUEST_CATEGORY_ADD,
-                                     &add, sizeof add));
+    CHECK(test, ask_bench_category_add_is(POS_TOOL_ADD_CATEGORY, "{\"name\":\"Лятно меню\"}", &add));
 }
 
 CTEST_SUITE("pos_ask_category_args",

@@ -56,15 +56,31 @@ bool ask_bench_retired(uint32_t pos_id, int32_t price_cents, uint32_t group, con
     return put_named(&put, name);
 }
 
+typedef struct {
+    uint32_t pos_id;
+    int32_t price_cents;
+    uint32_t group;
+    const char *name;
+} seed_item;
+
+static const seed_item old_items[] = {
+    {17, 650, ASK_BENCH_COCKTAILS, "Gin tonic"}, {18, 700, ASK_BENCH_COCKTAILS, "Mojito"},
+    {22, 200, ASK_BENCH_HOT, "Espresso"},        {23, 280, ASK_BENCH_HOT, "Cappuccino"},
+    {30, 400, ASK_BENCH_SOFT, "Лимонада"},
+};
+
 bool ask_bench_menu_of_old_fixture(void) {
-    bool seeded = ask_bench_group(ASK_BENCH_COCKTAILS, "Cocktails") && ask_bench_group(ASK_BENCH_HOT, "Hot drinks");
-    seeded = seeded && ask_bench_group(ASK_BENCH_SOFT, "Soft drinks") && ask_bench_group(ASK_BENCH_DOOR, "Вход");
-    seeded = seeded && ask_bench_group(ASK_BENCH_SPECIALS, "Specials");
-    seeded = seeded && ask_bench_item(17, 650, ASK_BENCH_COCKTAILS, "Gin tonic");
-    seeded = seeded && ask_bench_item(18, 700, ASK_BENCH_COCKTAILS, "Mojito");
-    seeded = seeded && ask_bench_item(22, 200, ASK_BENCH_HOT, "Espresso");
-    seeded = seeded && ask_bench_item(23, 280, ASK_BENCH_HOT, "Cappuccino");
-    seeded = seeded && ask_bench_item(30, 400, ASK_BENCH_SOFT, "Лимонада");
+    static const uint32_t groups[] = {ASK_BENCH_COCKTAILS, ASK_BENCH_HOT, ASK_BENCH_SOFT, ASK_BENCH_DOOR,
+                                      ASK_BENCH_SPECIALS};
+    static const char *const group_names[] = {"Cocktails", "Hot drinks", "Soft drinks", "Вход", "Specials"};
+    bool seeded = true;
+    for (size_t index = 0; index < sizeof groups / sizeof groups[0]; index++) {
+        seeded = seeded && ask_bench_group(groups[index], group_names[index]);
+    }
+    for (size_t index = 0; index < sizeof old_items / sizeof old_items[0]; index++) {
+        const seed_item *item = &old_items[index];
+        seeded = seeded && ask_bench_item(item->pos_id, item->price_cents, item->group, item->name);
+    }
     seeded = seeded && ask_bench_retired(31, 250, ASK_BENCH_SOFT, "Айрян");
     return seeded && ask_bench_item(40, 1000, ASK_BENCH_DOOR, "Вход вечер");
 }

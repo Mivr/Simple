@@ -150,14 +150,39 @@ bool ask_bench_broken(uint16_t tool, const char *arguments) {
     return closed_with(tool, arguments, POS_OUTCOME_BROKEN, internal_failure);
 }
 
-bool ask_bench_request_is(uint16_t tool, const char *arguments, uint16_t kind, const void *fixed, uint32_t bytes) {
+bool ask_bench_request_is(uint16_t tool, const char *arguments, const ask_bench_request *request) {
     call_request call = ask_bench_call(tool, (uint32_t)strlen(arguments));
     unsigned char copy[sizeof(pos_request_add)];
-    if (bytes > sizeof copy || bytes < sizeof call) return false;
+    if (request->bytes > sizeof copy || request->bytes < sizeof call) return false;
     if (ask_bench_ask(tool, arguments) != EVTEST_OK) return false;
-    memcpy(copy, fixed, bytes);
+    memcpy(copy, request->fixed, request->bytes);
     memcpy(copy, &call, sizeof call);
-    return only_record(kind, copy, bytes, NULL);
+    return only_record(request->kind, copy, request->bytes, NULL);
+}
+
+bool ask_bench_change_is(uint16_t tool, const char *arguments, const pos_request_change *request) {
+    ask_bench_request wanted = {.kind = POS_REQUEST_CHANGE, .fixed = request, .bytes = sizeof *request};
+    return ask_bench_request_is(tool, arguments, &wanted);
+}
+
+bool ask_bench_add_is(uint16_t tool, const char *arguments, const pos_request_add *request) {
+    ask_bench_request wanted = {.kind = POS_REQUEST_ADD, .fixed = request, .bytes = sizeof *request};
+    return ask_bench_request_is(tool, arguments, &wanted);
+}
+
+bool ask_bench_category_add_is(uint16_t tool, const char *arguments, const pos_request_category_add *request) {
+    ask_bench_request wanted = {.kind = POS_REQUEST_CATEGORY_ADD, .fixed = request, .bytes = sizeof *request};
+    return ask_bench_request_is(tool, arguments, &wanted);
+}
+
+bool ask_bench_category_change_is(uint16_t tool, const char *arguments, const pos_request_category_change *request) {
+    ask_bench_request wanted = {.kind = POS_REQUEST_CATEGORY_CHANGE, .fixed = request, .bytes = sizeof *request};
+    return ask_bench_request_is(tool, arguments, &wanted);
+}
+
+bool ask_bench_discard_is(uint16_t tool, const char *arguments, const pos_request_category_discard *request) {
+    ask_bench_request wanted = {.kind = POS_REQUEST_CATEGORY_DISCARD, .fixed = request, .bytes = sizeof *request};
+    return ask_bench_request_is(tool, arguments, &wanted);
 }
 
 static unsigned char *direct_reserve(ev_out *out, uint16_t kind, uint32_t len) {
