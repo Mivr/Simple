@@ -1818,3 +1818,18 @@ The lead's reading:
   user texts use `ROWS_MASK_SPACE`.
 - **For T650b:** a 400-product list makes a reply tail of about 60 KB; the bench needed `step_bytes` 131,072. Size
   Money's step for this `call.reply`. **For T644e:** follow the same choices for the category tools.
+
+## Notes from T647a
+
+- T647a (e92c6fc): Money's `books.bankbook`, 1,838 code lines (port.md estimated 1,280), book 2,558,048 bytes with a
+  1 MiB text pool; 13 result files, 88 tests; fuzz 336 s locally (the farm left it queued); seven guard mutations:
+  six fail a directed test and the fuzz, the T1 clamp on the line count fails two stored-value tests only (the fuzz
+  never stores counts past the arrays).
+- Voids: the module exports the decision functions for the planner (T648b) and folds `voided`; it handles no void
+  request. An update to a held statement only replaces its file (no "changed" refusal); attaching a file to a voided
+  statement is allowed and emits `statement_set` with `void_reason` 0 while the fold keeps the void (as the old
+  module). Texts arrive whole: invalid UTF-8 is left out quietly; a control byte or a party account not upper-case
+  letters and digits stops that text and the ones after it. An IBAN left out of a change keeps the held one.
+- **Closed months, three readers:** bankbook keeps its own list of up to 240 months, fiscal (T647c) a bit per month
+  2000–2099, both from `monthend_closed`/`monthend_reopened`. **For T647d:** the owner of those facts must agree with
+  both readings (same months, first-of-month days); report any case where they would differ.
