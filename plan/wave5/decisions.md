@@ -1167,3 +1167,15 @@ Phase 2 is done at `52b6d7a` (verified: 1,500 result files and 12,854 tests per 
   inline codes: a code is present when its length is above 0, and a correction with a code bit in `fields` and length
   0 clears it, as the old fold did; T651b converts by that rule. Days carry no range (0 or 10,957..47,481): the
   handler checks them.
+
+## Notes from T670c
+
+- T670c (cbb93ce): `outside.viva` catalog, scope 3, 14 entries (own `started`, `ended`, `parse_next`, `pull_again`,
+  `unsure`, `raise_refused`; `clock.tick`, `io.blob_stored`, `outcall`), T670a's form; `ended` at icash's offsets with
+  its `note` byte; no token or secret in any record. `VIVA_OP_TOKEN` (5) is its own operation; `viva.unsure`
+  (`{call, operation, reserved}`) is declared for the five records' symmetry though viva has no write.
+  `raise_refused.kind` is the single value 0x0D01. Fuzz clean.
+- **For T674a:** the token call's result is the shape `viva_done_token` (`expires_in_s` u32 at 0; `error_code`,
+  `answer`, `flags` where `viva_done` has them). Its range, 300..86,400, cannot be stated in the lock (`done` bytes are
+  opaque to it), so `viva_done_token_valid` checks it and the answer, error, flags and reserved bytes; `viva_sync`
+  calls it before it sets `token_left_s`.
