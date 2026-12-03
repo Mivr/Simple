@@ -23,6 +23,16 @@ static void t_a_drop_binding_counts_and_drops(ctest_t *test) {
     CHECK_EQ_U64(test, fx_said_count("answered"), 3);
 }
 
+static void t_the_exit_line_counts_dropped_deliveries(ctest_t *test) {
+    fx_reset();
+    fx_note_outlet(true);
+    add_drop(FX_NOTE);
+    fx_requests = 3;
+    CHECK_EQ_I64(test, fx_serve(8), ROOT_EXIT_OK);
+    CHECK_EQ_U64(test, fx_said_count("demo: dropped 3"), 1);
+    CHECK_EQ_STR(test, fx_line_at(fx_line_count() - 1u)->text, "demo: dropped 3");
+}
+
 static void t_a_drop_binding_is_idle_without_deliveries(ctest_t *test) {
     fx_reset();
     fx_note_outlet(true);
@@ -30,6 +40,7 @@ static void t_a_drop_binding_is_idle_without_deliveries(ctest_t *test) {
     CHECK_EQ_I64(test, fx_serve(4), ROOT_EXIT_OK);
     CHECK_EQ_U64(test, fx_memory.dropped, 0);
     CHECK(test, fx_said("serving"));
+    CHECK_EQ_U64(test, fx_said_count("dropped"), 0);
 }
 
 static void misfit_is_refused(ctest_t *test, uint16_t kind) {
@@ -80,6 +91,7 @@ static void t_an_unbound_outlet_still_stops_the_start(ctest_t *test) {
 
 CTEST_SUITE("root_drop",
             {"a_drop_binding_counts_and_drops", t_a_drop_binding_counts_and_drops},
+            {"the_exit_line_counts_dropped_deliveries", t_the_exit_line_counts_dropped_deliveries},
             {"a_drop_binding_is_idle_without_deliveries", t_a_drop_binding_is_idle_without_deliveries},
             {"a_drop_binding_of_a_driven_kind_does_not_fit", t_a_drop_binding_of_a_driven_kind_does_not_fit},
             {"a_drop_binding_of_another_system_is_refused", t_a_drop_binding_of_another_system_is_refused},
