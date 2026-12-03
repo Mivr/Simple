@@ -887,3 +887,12 @@ Phase 2 is done at `52b6d7a` (verified: 1,500 result files and 12,854 tests per 
   for every tool, the view says "the change could not be recorded" for the writing tools (the view's accepted
   differences 1 and 2; no old test covers it). The fuzz calls the handler directly for three inputs in four (the kit
   hashes 554 KB of state a turn): 320 s.
+
+## Notes from T604b
+
+- T604b: `resv_change` (`reservations.change`). **Accepted difference (D10), for T608b's list:** texts that do not fit
+  refuse before any change (`BAD_TEXT` or `TEXTS_FULL` with `field`); the old tool sent them after the request and the
+  tick failed the change. A `last_change` at 4,294,967,295 refuses `CHANGES_FULL` (the old code wrapped to 0); a
+  closed change numbered 0 is never forgotten. The fuzz calls the handler directly for three inputs in four (390 s).
+  Answers match the view's table, pinned. Old cases without counterpart: wrong version and null slice (no version in
+  the head); the old mask cases (a table on a cancel, a reservation id on a book).
