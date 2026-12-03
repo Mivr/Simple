@@ -832,3 +832,11 @@ tool systems is checked by the application's wiring test (T564), not the root.
   read; on low space the hold of `WAITING` and `SENDING` slots is carried too (AX2, AX9). The socket learns
   `request_seq` from an `http.refused` delivery; the rest of AX3 is T551d. The ruling's test name was over 64
   characters: `a_mid_read_slot_survives_a_held_input_past_the_request_deadline`. Socket fuzz 478 s locally.
+
+## Notes from T551d
+
+- T551d (137208e): `wire_socket` accepts `http.refused`; both Fronts declare it as a fifth outlet; the demo binds it to
+  the socket (`DEMO_SERVED_BINDINGS` 8 to 9; plan sizes unchanged, the kind was already an input). A refused Front
+  step on `http.refused` gets the bare 500 end to end (`variant_http.c`). The outlet test is renamed
+  `outlets_are_the_five_after_ax3` in both Fronts (its old name said four). The root fixture's binding counts grow by
+  one (listed in the task's report).
