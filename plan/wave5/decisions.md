@@ -1657,3 +1657,16 @@ The lead's reading:
   or NULL arguments, emit-buffer overflow.
 - Accepted weakness: the fuzz's kit counter carries over between runs, so which input takes the kit path depends on
   run order (a saved input still replays). Not checked against real Viva data.
+
+## Notes from T671b
+
+- T671b (af821f9): `outside.money`, 1,121 module lines, 7 result files and 76 tests (with `outside_foreign`'s two
+  new tests, +8 files and +78 tests in all); fuzz 443 s locally; ten mutations of the first round and seven of the
+  item guards each fail a directed test and the fuzz. Fold rules follow the owners (`pos.items`, `money_sales_shared`,
+  `money_bank`, `bank.wallet`); sales nights come from receipts only (the totals facts are not copied).
+- Stopped once: `outside.foreign` (T676a) did not list `pos.item_set`, `pos.item_gone`, `pos.item_dropped`, so
+  pulled items had no `pos_id`, an UPDATE of one never left the waiting list, and the ADD item-full check saw only
+  local items. **Lead ruling:** fixed here, the lock grows: entries 70–72 appended (each line equals its `pos.lock`
+  line; head 70 → 73; nothing moved). Changed `outside_foreign` expectations: the count test renamed
+  `…_15_with_73_entries`; `the_notify_entries_end_the_list` renamed `the_notify_entries_follow_the_mirror_inputs`;
+  new `the_item_facts_end_the_list`.
