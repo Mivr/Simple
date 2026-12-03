@@ -50,3 +50,29 @@ reads `desk.answer` from its outlet. The systems' state objects are the declarat
 | `demo_routes_test` | the four routes against the listing, each route removed, a wrong entry, a wrong kind, the systems swapped |
 | `demo_plan_test` | kinds, handler rows, fold rows and selectors against the descriptors, the routes and slots in the plan |
 | `demo_state_test` | both `roll.label` selectors and every other state after build and reset; step and inbox budgets |
+
+## The served application (`demo_served.c`, `demo_served_check.c`, `demo_served_host.c`)
+
+`demo_served_application` is the second declaration, beside the merged `demo_application`, which does not change: kiosk
+(`DEMO_SERVED_KIOSK` 0), `tally_served_system` (`DEMO_SERVED_TALLY` 1) and Front (`DEMO_SERVED_FRONT` 2), so tally is
+system number 2 and Front system number 3. Its 11 routes are the four kiosk-tally routes of `demo_application`, then
+`call.request_2`, `endpoints.verdict` and `caller.ask` from Front into tally, then `call.reply`, `declare.row`,
+`caller.known` and `caller.refused` from tally into Front (host design 5.6; `caller.gone` has no route).
+
+| Name | What |
+|---|---|
+| `DEMO_SERVED_PLAN_KINDS`, `_REFS`, `_INSTANCES` | 75 (9 kiosk, 18 tally, 48 Front), 114, 18 |
+| `demo_served_tables[]` | `counts_ask_table`, `demo_front_table`: the `initial` table of each `declare.rows` instance, in system order |
+| `demo_served_check` | `root_config.check`: `declare_tables_check` over the list (a `demo_served_list` as context replaces it in tests); writes `tool <name> is declared twice` or `tool <name> does not run from exactly one action` |
+| `demo_served_bindings[]` | socket (Front `http.send`, `http.received`, `rt.step_refused`), console (`io.line`), HTTPS (`outcall.request` with `outcall.answered`), clock (Front and tally ticks), drop (the kiosk's `desk.answer`) |
+| `demo_served_host` | the template `evhost_config`: plan tables, memory, the scratch union, group 2,097,152, window 73,728, block 4,096, 8 steps a group |
+
+The group is 2 MiB, not 7.3's 1 MiB: `evhost` needs every `step_bytes` within the group, and Front's is 2,097,152 (ruling AU2).
+Front declares no `io.blob_stored` input (ruling AU1), so no binding sends it to Front.
+
+| Test | Checks |
+|---|---|
+| `served_plan_test` | strict and bench builds, the pinned sizes, the routes against 5.6 |
+| `served_wiring_test` | every outlet bound, each binding through the root's rules (replayed in `tests/served_kit.c`), no tool system above 13, the template host's sizes |
+| `served_tables_test` | the table list against the `declare.rows` initial tables, the check and its texts, the phase 1 application |
+| `demo_plan_test` | also `kiosk_routed_refusal_start_bound_is_168` (7.2's rule, ruling AP4) |
