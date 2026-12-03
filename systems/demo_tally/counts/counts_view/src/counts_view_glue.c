@@ -15,7 +15,7 @@ static const ev_emit counts_view_counts_answered_emits[] = {
 };
 
 static const ev_handler counts_view_handlers[] = {
-    {.kind = COUNTS_ANSWERED, .least = COUNTS_ANSWERED_BYTES, .entry = &counts_answered_entry,
+    {.kind = COUNTS_ANSWERED, .least = sizeof(counts_answered), .entry = &counts_answered_entry,
      .handle = counts_view_thunk_counts_answered, .emits = counts_view_counts_answered_emits,
      .emit_count = sizeof counts_view_counts_answered_emits / sizeof counts_view_counts_answered_emits[0]},
 };

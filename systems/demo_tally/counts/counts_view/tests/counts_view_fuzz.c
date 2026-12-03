@@ -16,6 +16,7 @@ typedef struct {
     unsigned char tail[TAIL_CAP];
     uint32_t tail_bytes;
     bool agree;
+    bool reserved_set;
 } fuzz_case;
 
 static void require(bool holds) {
@@ -48,6 +49,10 @@ static void start_case(fuzz_case *current, const uint8_t *data, size_t size) {
     current->agree = (data[61] & 1u) == 0u;
     current->answered.text_bytes = current->agree ? (uint16_t)current->tail_bytes : (uint16_t)(data[62] | (data[63] << 8));
     if (current->answered.text_bytes == current->tail_bytes) current->agree = true;
+    current->answered.call.ticket.reserved = 0;
+    memset(current->answered.reserved, 0, sizeof current->answered.reserved);
+    current->reserved_set = (data[61] & 2u) != 0u;
+    if (current->reserved_set) current->answered.reserved[data[62] % sizeof current->answered.reserved] = 1;
 }
 
 static uint32_t model_text(const fuzz_case *current, char *text, bool *is_error) {
@@ -90,6 +95,15 @@ static void check_direct(const fuzz_case *current) {
     require(reply_agrees(current, book.bytes, book.reserved_bytes));
 }
 
+static void check_kit_refused(const fuzz_case *current) {
+    static unsigned char sent[COUNTS_ANSWERED_BYTES + TAIL_CAP];
+    memcpy(sent, &current->answered, COUNTS_ANSWERED_BYTES);
+    memcpy(sent + COUNTS_ANSWERED_BYTES, current->tail, current->tail_bytes);
+    require(view_bench_open());
+    require(view_bench_deliver_stored(sent, COUNTS_ANSWERED_BYTES + current->tail_bytes) == EVTEST_INVALID);
+    require(evtest_output_count(view_bench_get()) == 0u);
+}
+
 static void check_kit(const fuzz_case *current) {
     ev_head head;
     const unsigned char *payload = NULL;
@@ -108,6 +122,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     if (size < HEADER_BYTES) return 0;
     start_case(&current, data, size);
     check_direct(&current);
-    if (current.agree) check_kit(&current);
+    if (current.agree && current.reserved_set) check_kit_refused(&current);
+    if (current.agree && !current.reserved_set) check_kit(&current);
     return 0;
 }
