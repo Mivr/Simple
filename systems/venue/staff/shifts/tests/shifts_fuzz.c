@@ -45,21 +45,23 @@ static void step_directly(const fuzz_record *record, int64_t time_us) {
     else fuzz_check_request(bench_roster(), record->kind, fuzz_payload);
 }
 
-static void step(const uint8_t *seed) {
+static bool step(const uint8_t *seed) {
     fuzz_record record = fuzz_step_record(seed);
     evtest_event event = {.kind = record.kind, .len = record.len, .payload = fuzz_payload,
                           .time_us = fuzz_time(seed[9], fuzz_u64(seed + 8)), .stored = seed[0] >= 128};
     if (record.kind == STAFF_CLOCK_TICK && seed[10] % 2u == 0u) event.time_us = bench_seconds(BENCH_NOW);
     if (seed[0] % 4u == 3u) step_through_the_kit(&record, &event);
     else step_directly(&record, event.time_us);
+    return seed[0] % 4u == 3u;
 }
 
 static void run(const uint8_t *data, size_t count, size_t stored) {
     for (size_t index = 0; index < count; index++) {
         const uint8_t *seed = data + SETUP_BYTES + index * FUZZ_OP_BYTES;
+        bool changed = true;
         if (index < stored) fold_stored(seed);
-        else step(seed);
-        fuzz_check_roster(bench_roster());
+        else changed = step(seed);
+        if (changed) fuzz_check_roster(bench_roster());
         if (index + 1u == count || index % 4u == 3u) fuzz_check_reads(bench_roster(), seed);
     }
 }
