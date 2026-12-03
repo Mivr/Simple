@@ -45,8 +45,15 @@ static void model_files_answer(model_output *output, const invoices_answered_fil
     model_put_text(output, texts->split ? texts->drive_id : none);
 }
 
-static bool model_top_up(const model_run *run, uint32_t invoice, uint8_t slot, model_text text, uint32_t *room) {
+typedef struct {
+    uint32_t invoice;
+    uint32_t room;
+} model_topping;
+
+static bool model_top_up(const model_run *run, model_topping *topping, uint8_t slot, model_text text) {
     invoices_text_set set;
+    uint32_t invoice = topping->invoice;
+    uint32_t *room = &topping->room;
     uint32_t need = model_need(run->world->invoices, invoice, slot, text.length);
     if (need > *room) return false;
     *room -= need;
@@ -61,16 +68,16 @@ static bool model_top_up(const model_run *run, uint32_t invoice, uint8_t slot, m
 
 static uint8_t model_top_ups(const model_run *run, uint32_t invoice, const model_file_texts *texts) {
     const money_invoices_record *record = model_record(run->world->invoices, invoice);
-    uint32_t room = model_free(run->world->invoices);
+    model_topping topping = {.invoice = invoice, .room = model_free(run->world->invoices)};
     uint8_t flags = 0;
     bool whole = true;
     if ((record->text_missing & 8) != 0) {
         flags = INVOICES_FILES_TOPPED_UP;
-        whole = model_top_up(run, invoice, SLOT_PATH, texts->path, &room);
+        whole = model_top_up(run, &topping, SLOT_PATH, texts->path);
     }
     if ((record->text_missing & 16) != 0) {
         flags = INVOICES_FILES_TOPPED_UP;
-        whole = model_top_up(run, invoice, SLOT_DRIVE_ID, texts->drive_id, &room) && whole;
+        whole = model_top_up(run, &topping, SLOT_DRIVE_ID, texts->drive_id) && whole;
     }
     return whole ? flags : (uint8_t)(flags | INVOICES_FILES_TEXT_INCOMPLETE);
 }

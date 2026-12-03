@@ -4,23 +4,27 @@
 
 enum { POOL = 524288, RECORDS = 8192, IBANS = 1024, ENTRIES = 6144, REQUESTS = 2048 };
 
-static int model_utf8_length(const unsigned char *bytes, uint32_t left) {
-    unsigned char lead = bytes[0];
-    uint32_t value;
-    int length;
+static const uint32_t model_lowest[5] = {0, 0, 0x80, 0x800, 0x10000};
+
+static int model_lead_length(unsigned char lead) {
     if (lead < 0x80) return 1;
-    if (lead >= 0xC2 && lead <= 0xDF) length = 2;
-    else if (lead >= 0xE0 && lead <= 0xEF) length = 3;
-    else if (lead >= 0xF0 && lead <= 0xF4) length = 4;
-    else return 0;
-    if ((uint32_t)length > left) return 0;
-    value = lead & (0x7Fu >> length);
+    if (lead < 0xC2) return 0;
+    if (lead < 0xE0) return 2;
+    if (lead < 0xF0) return 3;
+    return lead < 0xF5 ? 4 : 0;
+}
+
+static int model_utf8_length(const unsigned char *bytes, uint32_t left) {
+    int length = model_lead_length(bytes[0]);
+    uint32_t value;
+    if (length <= 1 || (uint32_t)length > left) return length > 1 ? 0 : length;
+    value = bytes[0] & (0x7Fu >> length);
     for (int place = 1; place < length; place++) {
         if ((bytes[place] & 0xC0) != 0x80) return 0;
         value = (value << 6) | (bytes[place] & 0x3Fu);
     }
-    if ((length == 3 && value < 0x800) || (length == 4 && value < 0x10000) || value > 0x10FFFF) return 0;
-    return value >= 0xD800 && value <= 0xDFFF ? 0 : length;
+    if (value < model_lowest[length] || value > 0x10FFFF || (value >= 0xD800 && value <= 0xDFFF)) return 0;
+    return length;
 }
 
 bool model_text_ok(model_text text) {
