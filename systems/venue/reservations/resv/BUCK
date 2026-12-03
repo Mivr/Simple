@@ -47,3 +47,27 @@ c_test(
     srcs = ["tests/resv_fold_change_test.c"],
     deps = [":bench", "//lib/rt/evtest:evtest"],
 )
+
+c_test(
+    name = "resv_lifecycle_test",
+    srcs = ["tests/resv_lifecycle_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "resv_view_test",
+    srcs = ["tests/resv_view_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "resv_scenario_test",
+    srcs = ["tests/resv_scenario_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "resv_capacity_test",
+    srcs = ["tests/resv_capacity_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)

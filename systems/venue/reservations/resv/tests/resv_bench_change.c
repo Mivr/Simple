@@ -49,13 +49,13 @@ resv_request bench_book_request(unsigned event, const char *table, uint8_t party
     return request;
 }
 
-static uint32_t requested_tail(const resv_request *request, const bench_texts *texts, reservations_requested *made) {
+static uint32_t requested_tail(const bench_texts *texts, reservations_requested *made) {
     uint16_t *lengths[RESV_TEXT_FIELDS] = {&made->name_bytes, &made->phone_bytes, &made->email_bytes,
                                            &made->notes_bytes, &made->reason_bytes};
     uint32_t used = 0;
     for (size_t field = 0; field < RESV_TEXT_FIELDS; field++) {
         const char *text = texts == NULL ? NULL : texts->text[field];
-        size_t length = text == NULL || (request->texts & (1u << field)) == 0 ? 0 : strlen(text);
+        size_t length = text == NULL ? 0 : strlen(text);
         *lengths[field] = (uint16_t)length;
         if (length > 0) memcpy(requested_buffer + sizeof *made + used, text, length);
         used += (uint32_t)length;
@@ -78,7 +78,7 @@ static uint32_t requested_payload(const resv_request *request, const bench_texts
     made.party = request->party;
     made.texts = request->texts;
     memcpy(made.lang, request->lang, sizeof made.lang);
-    used = requested_tail(request, texts, &made);
+    used = requested_tail(texts, &made);
     memcpy(requested_buffer, &made, sizeof made);
     return (uint32_t)sizeof made + used;
 }
