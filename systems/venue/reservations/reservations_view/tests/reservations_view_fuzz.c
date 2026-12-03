@@ -8,7 +8,9 @@
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
-enum { HEADER_BYTES = 16, TAIL_CAP = 255, ROWS = 12, BIG_TIME = 9000000000000, LISTS = 10 };
+enum { HEADER_BYTES = 16, TAIL_CAP = 255, ROWS = 12, LISTS = 10 };
+
+static const int64_t big_time = 9000000000000;
 
 typedef struct {
     reservations_answered answered;
@@ -60,8 +62,8 @@ static void seed_rows(void) {
 
 static void seed_changes(void) {
     request_extreme(1, RESERVATIONS_KIND_UPDATE, UINT32_MAX, VB_NOW);
-    request_extreme(1, 200, 0, BIG_TIME);
-    request_extreme(2, RESERVATIONS_KIND_CANCEL, 3, -BIG_TIME);
+    request_extreme(1, 200, 0, big_time);
+    request_extreme(2, RESERVATIONS_KIND_CANCEL, 3, -big_time);
     request_extreme(3, RESERVATIONS_KIND_REINSTATE, 9, 0);
     request_extreme(1000, RESERVATIONS_KIND_BOOK, 1, VB_NOW);
     request_extreme(1001, RESERVATIONS_KIND_BOOK, 2, VB_NOW);
