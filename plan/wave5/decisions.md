@@ -763,3 +763,10 @@ tool systems is checked by the application's wiring test (T564), not the root.
 - T564b: the demo template's memory is the larger of the host's need (about 2.3 MB) and a replay's (two groups and
   windows, about 4.4 MB); `the_template_memory_fits_a_replay`; T565's kit now replays through `hostsim_replay`
   (`EVREPLAY_SAME` in every kit replay test).
+
+## Notes from T605e
+
+- T605e: the club's Front, `front_system`, system 4 (port.md 4.8), slot 0 `MCPSERVE_ENVELOPE_SLOT_FIRST` bound to
+  `call.request_1`, no other slot bound (D45). AT1, AS1 and AV1 applied (`outcall.queue`'s initial holds 4). AU2:
+  Front's largest step is `clock.tick` at 1,185,992 bytes, as the demo's, so `step_bytes` is 2,097,152, pinned. The
+  table moved to its own BUCK target `table`. The lead fixed `front.mcp`'s include guard (T605c had kept the demo's).
