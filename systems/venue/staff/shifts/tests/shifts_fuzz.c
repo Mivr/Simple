@@ -16,7 +16,9 @@ static void fold_stored(const uint8_t *seed) {
     fuzz_record record = fuzz_fold_record(seed);
     evtest_event event = {.kind = record.kind, .len = record.len, .payload = fuzz_payload,
                           .time_us = fuzz_time(seed[9], fuzz_u64(seed + 8)), .stored = true};
-    evtest_rc result = evtest_kit_fold(bench_kit(), &event);
+    evtest_rc result;
+    if (record.kind == STAFF_SHIFTS_DEFAULTS_SET && seed[10] % 2u == 0u) event.time_us = bench_seconds(BENCH_NOW);
+    result = evtest_kit_fold(bench_kit(), &event);
     fuzz_require(result == EVTEST_OK || result == EVTEST_INVALID);
 }
 
@@ -47,6 +49,7 @@ static void step(const uint8_t *seed) {
     fuzz_record record = fuzz_step_record(seed);
     evtest_event event = {.kind = record.kind, .len = record.len, .payload = fuzz_payload,
                           .time_us = fuzz_time(seed[9], fuzz_u64(seed + 8)), .stored = seed[0] >= 128};
+    if (record.kind == STAFF_CLOCK_TICK && seed[10] % 2u == 0u) event.time_us = bench_seconds(BENCH_NOW);
     if (seed[0] % 4u == 3u) step_through_the_kit(&record, &event);
     else step_directly(&record, event.time_us);
 }

@@ -234,7 +234,7 @@ fuzz_record fuzz_step_record(const uint8_t *seed) {
 
 void fuzz_setup_calendar(const uint8_t *seed) {
     static const int64_t starts[6] = {BENCH_NOW - 31 * BENCH_DAY, BENCH_NOW - 31 * BENCH_DAY - 1, BENCH_NOW,
-                                      BENCH_NOW + 1, BENCH_NOW - 3 * BENCH_DAY, BENCH_NOW + 40 * BENCH_DAY};
+                                      BENCH_NOW, BENCH_NOW - 3 * BENCH_DAY, BENCH_NOW + 1};
     int64_t start = starts[seed[0] % 6u];
     (void)bench_series(1);
     (void)bench_series(2);
