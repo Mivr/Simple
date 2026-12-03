@@ -1,0 +1,61 @@
+load("@gate//rules:c.bzl", "c_embed", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "catalog",
+    srcs = ["d1_catalog.c"],
+    headers = ["d1_catalog.h"],
+    deps = [
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/io/catalog:catalog",
+    ],
+    exported_deps = [
+        "//lib/mod/outcall/catalog:catalog",
+        "//lib/rt/evdecl:evdecl",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_embed(name = "d1_lock", src = "d1.lock", symbol = "d1_lock", max_bytes = 65536)
+
+c_test(
+    name = "d1_lock_test",
+    srcs = ["tests/d1_lock_test.c"],
+    deps = [":catalog", ":d1_lock", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "d1_catalog_test",
+    srcs = ["tests/d1_catalog_test.c"],
+    deps = [
+        ":catalog",
+        ":d1_lock",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/io/catalog:catalog",
+        "//lib/mod/outcall/catalog:catalog",
+        "//lib/rt/evcat:evcat",
+    ],
+)
+
+c_test(
+    name = "d1_rows_test",
+    srcs = ["tests/d1_rows_test.c"],
+    deps = [":catalog", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "d1_payload_test",
+    srcs = ["tests/d1_payload_test.c"],
+    deps = [":catalog", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "d1_types_test",
+    srcs = ["tests/d1_types_test.c"],
+    deps = [":catalog"],
+)
+
+c_fuzz(
+    name = "d1_values_fuzz",
+    srcs = ["tests/d1_values_fuzz.c"],
+    deps = [":catalog", "//lib/rt/evcat:evcat"],
+)
