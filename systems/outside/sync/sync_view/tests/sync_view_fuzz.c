@@ -60,7 +60,8 @@ static void stage(const uint8_t *data) {
 static void start_case(model_case *current, const uint8_t *data, size_t size) {
     size_t rest = size - HEADER_BYTES;
     memset(current, 0, sizeof *current);
-    current->answered = view_bench_answered(data[0] % 4u, data[1], data[2]);
+    current->answered = view_bench_answered(data[0] % 4u, (data[3] & 8u) != 0u ? data[1] : data[1] % 4u,
+                                            (data[3] & 16u) != 0u ? data[2] : data[2] % 20u);
     current->tail_bytes = (uint32_t)(rest < MODEL_TAIL_CAP ? rest : MODEL_TAIL_CAP);
     memcpy(current->tail, data + HEADER_BYTES, current->tail_bytes);
     current->agree = (data[3] & 1u) == 0u;
@@ -97,13 +98,16 @@ static void check_kit(const model_case *current) {
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     static model_case current;
-    if (size < HEADER_BYTES) return 0;
-    start_case(&current, data, size);
-    stage(data);
+    static uint8_t padded[HEADER_BYTES + MODEL_TAIL_CAP];
+    size_t used = size < sizeof padded ? size : sizeof padded;
+    memset(padded, 0, sizeof padded);
+    memcpy(padded, data, used);
+    start_case(&current, padded, used < HEADER_BYTES ? HEADER_BYTES : used);
+    stage(padded);
     check_direct(&current);
-    if (current.agree && current.tail_bytes <= SYNC_ANSWERED_TEXT_MAX && (data[6] % KIT_EVERY) == 0u) {
+    if (current.agree && current.tail_bytes <= SYNC_ANSWERED_TEXT_MAX && (padded[6] % KIT_EVERY) == 0u) {
         require(view_bench_open());
-        stage(data);
+        stage(padded);
         check_kit(&current);
     }
     return 0;
