@@ -1342,3 +1342,16 @@ The lead's reading:
   the two shape checks); the IBAN check is `argcode_iban_valid`; `wallet_txns_between` takes a `wallet_range`;
   `wallet_txn_count` returns the clamped count. **For T645d:** `bank_ask` resolves a beneficiary id to a payee and
   parses ids through this module, so it also depends on T645b (the lead's scheduler adds it).
+
+## Notes from T644a
+
+- T644a (351272a): Money's pos `items`, 1,798 code lines, 108 tests; fuzz 331 s locally; five guard mutations each
+  caught by a directed test and the fuzz. `items` owns the whole `pos.menu` selector and all 17 folds, change and
+  category facts included, because facts cross items and changes and a fold reads only its own part (D49). The lead
+  checked this against AE1: `items` folds only records `changes` emitted (stored only when its step succeeded), never
+  an input, so a change conversation still closes only on the change module's own record. **For T644b:** `changes`
+  is stateless and reads `pos.menu` through the selectors `items` exports; its shape E tests run on that.
+- The old push and next-waiting selectors served only the adapter and are not ported (five old category-view push
+  cases). A stored `item_set` out of range counts as unapplied; a stored group count above 4 reads as 4.
+  `change_applied` sets `pos_id` before it checks the outcome, as the old code did (parity, T652c, will show whether
+  the old was a defect).
