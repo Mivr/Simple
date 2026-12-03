@@ -1232,3 +1232,27 @@ inline answers of login, `ADD`, `UPDATE`, `GROUP_ADD` and `GROUP_UPDATE` (emitti
 refusal, `icash.refusal_text`); `icash_parse_receipts` (T672d) reads `RECEIPT` and the `COMPLETED`, `OPEN` and
 `DELETED` listings. T672a adds the three entries of BG1 and BG2 to `systems/outside/icash/catalog/` (H4); T672c and
 T672d emit them. The old `icash.counts` and `icash.sync_requested` are replaced by the copies and `sync.run_wanted`.
+
+## BH. Found by the implementer of T672c (icash_parse_menu)
+
+**BH1. A walk's later slices run in the step of an own `<sub>.parse_slice`, not in the tick's.** D25 and 4.7 run the
+first slice in the `outcall.answered` step and each later one in a `clock.tick` step. The engine opens a blob
+window only for a hash named in the payload of the record being handled (ruling A6, `evstep_blob.c`), and a tick
+names none, so every later slice would read `NULL` and end the walk as a failed read. Ruled: each connector catalog
+(`outside.icash`, `outside.d1`, `outside.viva`) grows by one internal entry `<sub>.parse_slice {go_seq, hash,
+offset, rows, phase}`, appended after its last entry. The parse module's `clock.tick` handler emits it for its open
+walk (from the state its `parse_next` fold keeps); the same module handles `<sub>.parse_slice` in the same cascade
+(the payload names the hash, so the window opens), reads one window and emits the slice's puts and `parse_next`, or
+the walk's `outcall.result`. Nobody handles `parse_next`; the graph is tick → `parse_slice` → {puts, `parse_next`,
+`outcall.result`}, no cycle. The first slice stays in the `outcall.answered` step. One slice per tick, so 4.7's
+bound and its tests stand; a refused `parse_slice` step leaves the walk at its offset and the next tick emits the
+slice again. Where two parse modules share a subsystem (icash), each handles only the slices of its own walk
+(`go_seq` of a walk it opened) and ignores the rest. The catalog entry is added by the first parse task of each
+connector (H4): T672c for icash, T673c for d1, T674c for viva.
+
+**BH2. A parse module learns its calls from `outcall.go`.** `outcall.answered` carries only `go_seq`. The parse
+module folds `outcall.go` of its subsystem into a small table `go_seq → {call, operation, argument}` for the
+operations it parses (recording an input, AE1/AE4; it opens no conversation), and claims an `outcall.answered` only
+when its `go_seq` is in that table. The login is a call of its own (build table entry 0), so its operation names
+it; no field heuristic. Each `go_seq` is claimed by exactly one module: BG3's split for icash; `d1_parse` and
+`viva_parse` claim every operation of their connector that returns an answer to parse.
