@@ -973,3 +973,22 @@ Phase 2 is done at `52b6d7a` (verified: 1,500 result files and 12,854 tests per 
   and require `initial=1`. The four `sync.*` lines are printed as constants while Money and Outside are placeholders
   (AZ1); phase 4's dump tasks replace them.
 - Not verified: equivalence on real old logs (T691a).
+
+## Notes from T600c
+
+- T600c (c5b773f): `tools/parity/new`, the new side's runner over `apps/club/app` in `hostsim`, with
+  `clubd_root_config`. Fuzz of the reply parser and of BA1's filter (against a model walk of the old log), each
+  `-seed=1 -runs=200000` in about 25 s; the full conversion is in directed tests only (a fuzz converting every input
+  ran over 25 minutes). Fourteen mutations, each failing a directed test, the filter's four also the fuzz.
+- BA1: the runner copies the old log without `0x0B40` records to `seed.dlog`, renumbering `seq`, trailer and the
+  call-run `corr`, converts it and deletes it; `0x0B41` and a damaged record still stop the conversion.
+- **For the host designer:** `hostsim` allows 16 clients per run and has no reset call; the runner sets the public
+  `client_count` back to 0 once every client has settled, and `rule_count` to 0 to put scripted answers before the
+  fixture's JWKS. A `hostsim_reset_clients` and an ordered rule insert would remove both.
+- **Timing, watched at parity:** each step runs to rest over about 2 simulated seconds, and ticks count them although
+  the case clock does not move; the wall clock is reset to the step's time before each step, and a forward `at` stalls
+  the host so the next tick carries the skipped seconds. Over a long case the new side's counts of seconds can run
+  ahead of the old side's; T608a and T608b report any reply that differs because of it.
+- A request over 81,920 bytes is cut there and the client's stream ended (not exercised).
+- Not verified here: the real `parity_old seed` (T607b converted it with the same list) and runs against old
+  transcripts (T608a, T608b).
