@@ -1693,3 +1693,15 @@ The lead's reading:
   not ordered by night. The nearly-full warning counts the 262,144-byte text pool (BF1), so it fires earlier on text
   bytes than the old tool. `NOT_BOOKED` is an error except "no receipts" and "no cash"; broken answers print `Not
   added`, `Not voided` or `Not recorded: the change could not be recorded.` per tool.
+
+## Notes from T643g
+
+- T643g (fe3deba): Money's `view_cash_books`, about 1,245 module lines (port.md estimated 860), stateless, 9 result
+  files, 78 tests; the old expected strings ported, the 400-entry story reproduced byte for byte; fuzz 223 s locally
+  (the model checks the whole summary and each list line's skeleton, not each full line); four guard mutations
+  each fail a directed test, two of them also the fuzz; a fifth is equivalent.
+- Argument and internal-failure texts get their line feed here (`ask_cash` emits none). Anything the old tool never
+  met (a tool outside 3..6, an unknown outcome, a bad tail length, a `READ` with a tail, a range over 366 nights or
+  outside 0..47,481, a field past its range, a missing selector or scratch) prints `the cash ledger is not
+  available.` with `isError`. The nearly-full warning counts the 256 KiB text pool (BF1). The module uses 6,688
+  bytes of scratch (512-byte frame limit).
