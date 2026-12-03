@@ -5,11 +5,21 @@
 
 #include "lib/drv/root/tests/fixture.h"
 #include "lib/mod/clock/catalog/clock_catalog.h"
+#include "lib/mod/declare/declare.h"
+#include "lib/mod/endpoints/endpoints.h"
 #include "lib/mod/http/catalog/http_catalog.h"
 #include "lib/mod/io/catalog/io_catalog.h"
 #include "lib/mod/outcall/catalog/outcall_catalog.h"
 
-enum { LINE_MOST = 64, METHOD_BYTES = 3, FRONT_OUTLETS = 4 };
+enum {
+    LINE_MOST = 64,
+    METHOD_BYTES = 3,
+    FRONT_OUTLETS = 4,
+    DESK_PLAIN_ENTRIES = 13,
+    DESK_PLAIN_LIBRARIES = 5,
+    DESK_INSTANCES = 3,
+    ROWS_SLOT = 1
+};
 
 static bool note_enabled;
 
@@ -21,12 +31,12 @@ static const ev_entry *const desk_entries[] = {
     &clock_tick_entry,  &io_line_entry,       &io_blob_part_entry, &io_blob_close_entry,
     &io_blob_stored_entry, &http_received_entry, &http_refused_entry, &http_closed_entry,
     &http_send_entry,   &signin_issuer_entry, &outcall_request_entry, &outcall_answered_entry,
-    &signin_keys_wanted_entry};
+    &signin_keys_wanted_entry, &declare_row_entry, &endpoints_verdict_entry};
 static const ev_catalog *const desk_libraries[] = {&clock_library, &io_library, &http_library, &signin_library,
-                                                   &outcall_library};
-static const ev_catalog desk_catalog = {.name = "front.desk", .scope = 1, .entries = desk_entries,
-                                        .entry_count = sizeof desk_entries / sizeof desk_entries[0],
-                                        .libraries = desk_libraries, .library_count = 5};
+                                                   &outcall_library, &declare_library, &endpoints_library};
+static ev_catalog desk_catalog = {.name = "front.desk", .scope = 1, .entries = desk_entries,
+                                  .entry_count = DESK_PLAIN_ENTRIES, .libraries = desk_libraries,
+                                  .library_count = DESK_PLAIN_LIBRARIES};
 
 static void emit_line(ev_out *out, const char *text) {
     io_line fixed = {.bytes = (uint16_t)strlen(text), .stream = IO_STREAM_ERROR};
@@ -136,10 +146,19 @@ static const ev_module desk_module = {.name = "desk.answer", .handlers = desk_ha
                                       .selectors = desk_selectors, .selector_count = 3,
                                       .state_bytes = sizeof(fx_state)};
 
-static const ev_instance desk_instances[] = {
-    {.module = &desk_module, .state = &fx_front, .initial = &fx_initial, .state_bytes = sizeof(fx_state)}};
+static endpoints_state rows_endpoints;
+static endpoints_state rows_endpoints_initial;
+static declare_state rows_declare;
+static declare_state rows_declare_initial;
 
-static const ev_subsystem front_subsystems[] = {
+static const ev_instance desk_instances[DESK_INSTANCES] = {
+    {.module = &desk_module, .state = &fx_front, .initial = &fx_initial, .state_bytes = sizeof(fx_state)},
+    {.module = &endpoints_module, .state = &rows_endpoints, .initial = &rows_endpoints_initial,
+     .state_bytes = sizeof rows_endpoints},
+    {.module = &declare_module, .state = &rows_declare, .initial = &rows_declare_initial,
+     .state_bytes = sizeof rows_declare}};
+
+static ev_subsystem front_subsystems[] = {
     {.name = "desk", .catalog = &desk_catalog, .instances = desk_instances, .instance_count = 1}};
 
 static const ev_kind_ref front_inputs[] = {
@@ -179,4 +198,18 @@ void fx_note_outlet(bool enabled) {
     note_enabled = enabled;
     front_system.outlet_count = enabled ? FRONT_OUTLETS + 1u : FRONT_OUTLETS;
     desk_handlers[1].emit_count = enabled ? 2 : 1;
+}
+
+void fx_use_rows(bool enabled) {
+    const call_address own = {.system = FX_FRONT + 1, .slot = ROWS_SLOT};
+    memset(&rows_endpoints, 0, sizeof rows_endpoints);
+    memset(&rows_endpoints_initial, 0, sizeof rows_endpoints_initial);
+    memset(&rows_declare, 0, sizeof rows_declare);
+    memset(&rows_declare_initial, 0, sizeof rows_declare_initial);
+    rows_endpoints_initial.own = own;
+    rows_declare_initial.progress.own = own;
+    if (enabled) rows_declare_initial.table = *fx_rows_table();
+    desk_catalog.entry_count = enabled ? DESK_PLAIN_ENTRIES + 2u : DESK_PLAIN_ENTRIES;
+    desk_catalog.library_count = enabled ? DESK_PLAIN_LIBRARIES + 2u : DESK_PLAIN_LIBRARIES;
+    front_subsystems[0].instance_count = enabled ? DESK_INSTANCES : 1u;
 }

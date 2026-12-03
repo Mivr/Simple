@@ -55,13 +55,17 @@ c_library(
     name = "root_kit",
     srcs = [
         "tests/fixture_app.c",
+        "tests/fixture_rows.c",
         "tests/fixture_run.c",
         "tests/fixture_world.c",
     ],
     headers = ["tests/fixture.h"],
     deps = [
         "//lib/fmt/credfile:credfile",
+        "//lib/fmt/httproute:httproute",
         "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/declare:declare",
+        "//lib/mod/endpoints:endpoints",
         "//lib/mod/http/catalog:catalog",
         "//lib/mod/io/catalog:catalog",
         "//lib/mod/outcall/catalog:catalog",
@@ -70,6 +74,7 @@ c_library(
     exported_deps = [
         ":root",
         "//lib/mod/endpoints/catalog:catalog",
+        "//lib/view/declare:declare",
         "//lib/sim/simclock:simclock",
         "//lib/sim/simfs:simfs",
     ],
