@@ -19,8 +19,8 @@ c_library(
 
 c_library(
     name = "bench",
-    srcs = ["tests/alerts_bench.c"],
-    headers = ["tests/alerts_bench.h"],
+    srcs = ["tests/alerts_bench.c", "tests/alerts_direct.c"],
+    headers = ["tests/alerts_bench.h", "tests/alerts_direct.h"],
     exported_deps = [
         ":alerts",
         "//lib/rt/evtest:evtest",
@@ -86,4 +86,29 @@ c_test(
     name = "alerts_replay_test",
     srcs = ["tests/alerts_replay_test.c"],
     deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "alerts_direct_test",
+    srcs = ["tests/alerts_direct_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "alerts_stored_test",
+    srcs = ["tests/alerts_stored_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_library(
+    name = "model",
+    srcs = ["tests/alerts_model.c"],
+    headers = ["tests/alerts_model.h"],
+    exported_deps = [":bench"],
+)
+
+c_fuzz(
+    name = "alerts_fuzz",
+    srcs = ["tests/alerts_fuzz.c"],
+    deps = [":model", "//lib/rt/evtest:evtest"],
 )

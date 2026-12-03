@@ -11,7 +11,9 @@ uint8_t alerts_mark_problem(const alerts_list *list, const alerts_mark *mark) {
     }
     if (event->note_bytes > NOTIFY_NOTE_MAX || mark->note.len != event->note_bytes) return NOTIFY_REJECT_BAD_FIELD;
     record = alerts_get(list, event->notification);
-    if (record == NULL) return NOTIFY_REJECT_UNKNOWN;
+    if (record == NULL || (record->state != ALERTS_STATE_OPEN && record->state != ALERTS_STATE_DONE)) {
+        return NOTIFY_REJECT_UNKNOWN;
+    }
     if (record->state == ALERTS_STATE_DONE) return ALERTS_ALREADY_DONE;
     return event->note_bytes > alerts_note_room(list) ? NOTIFY_REJECT_NOTES_FULL : 0u;
 }
