@@ -88,6 +88,11 @@ static void t_a_second_record_of_one_series_is_not_counted(ctest_t *test) {
     CHECK(test, ask_bench_refused(CALENDAR_ASK_FIND, "{\"date\":\"2026-12-04\",\"series_id\":\"\"}", "unknown series"));
 }
 
+static void t_an_empty_series_name_never_matches(ctest_t *test) {
+    CHECK(test, ask_bench_standard() && ask_bench_series(4, ""));
+    CHECK(test, ask_bench_refused(CALENDAR_ASK_FIND, "{\"date\":\"2026-12-04\",\"series_id\":\"\"}", "unknown series"));
+}
+
 static void t_find_carries_brand_series_and_offset(ctest_t *test) {
     calendar_answered answered = {.outcome = CALENDAR_OUTCOME_FOUND, .first_night = DEC_04_2026,
                                   .last_night = DEC_04_2026 + 2, .brand = 2, .series_given = 1, .offset = 7};
@@ -142,6 +147,7 @@ CTEST_SUITE("calendar_ask_lookup", {"brand_names_match_in_any_ascii_case", t_bra
             {"a_uuid_series_is_taken_as_given_even_unknown", t_a_uuid_series_is_taken_as_given_even_unknown},
             {"a_removed_series_is_not_matched_by_name", t_a_removed_series_is_not_matched_by_name},
             {"a_second_record_of_one_series_is_not_counted", t_a_second_record_of_one_series_is_not_counted},
+            {"an_empty_series_name_never_matches", t_an_empty_series_name_never_matches},
             {"find_carries_brand_series_and_offset", t_find_carries_brand_series_and_offset},
             {"the_first_and_last_days_are_accepted", t_the_first_and_last_days_are_accepted},
             {"a_range_of_one_night_carries_equal_nights", t_a_range_of_one_night_carries_equal_nights},
