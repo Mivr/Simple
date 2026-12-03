@@ -1,0 +1,121 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "outside_money",
+    srcs = glob(["src/*.c"]),
+    headers = ["outside_money.h"] + glob(["src/*.h"]),
+    deps = [
+        "//lib/fmt/eutime:eutime",
+        "//lib/rt/evcontract:evcontract",
+        "//systems/outside/foreign:foreign",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/rt/evdecl:evdecl",
+        "//systems/money/bank/catalog:catalog",
+        "//systems/money/money/catalog:catalog",
+        "//systems/money/pos/catalog:catalog",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "bench",
+    srcs = [
+        "tests/outside_money_bench.c",
+        "tests/outside_money_bench_facts.c",
+        "tests/outside_money_bench_samples.c",
+    ],
+    headers = ["tests/outside_money_bench.h"],
+    deps = [
+        "//lib/fmt/eutime:eutime",
+        "//systems/outside/icash/catalog:catalog",
+    ],
+    exported_deps = [
+        ":outside_money",
+        "//lib/rt/evtest:evtest",
+        "//systems/outside/foreign:foreign",
+    ],
+)
+
+c_test(
+    name = "outside_money_module_test",
+    srcs = ["tests/outside_money_module_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "outside_money_refused_test",
+    srcs = ["tests/outside_money_refused_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "outside_money_pos_test",
+    srcs = ["tests/outside_money_pos_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "outside_money_item_test",
+    srcs = ["tests/outside_money_item_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "outside_money_category_test",
+    srcs = ["tests/outside_money_category_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "outside_money_sales_test",
+    srcs = ["tests/outside_money_sales_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "outside_money_bank_test",
+    srcs = ["tests/outside_money_bank_test.c"],
+    deps = [":bench", "//lib/fmt/eutime:eutime"],
+)
+
+c_test(
+    name = "outside_money_stored_test",
+    srcs = ["tests/outside_money_stored_test.c"],
+    deps = [":bench"],
+)
+
+c_library(
+    name = "model",
+    srcs = [
+        "tests/outside_money_model_category.c",
+        "tests/outside_money_model_item.c",
+        "tests/outside_money_model_money.c",
+        "tests/outside_money_model_pos.c",
+    ],
+    headers = ["tests/outside_money_model.h"],
+    deps = ["//lib/fmt/eutime:eutime"],
+    exported_deps = [
+        ":outside_money",
+        "//systems/outside/foreign:foreign",
+    ],
+)
+
+c_library(
+    name = "fuzzkit",
+    srcs = [
+        "tests/outside_money_fuzz_build.c",
+        "tests/outside_money_fuzz_check.c",
+        "tests/outside_money_fuzz_money.c",
+    ],
+    headers = ["tests/outside_money_fuzz.h"],
+    deps = ["//lib/fmt/eutime:eutime"],
+    exported_deps = [":bench", ":model"],
+)
+
+c_fuzz(
+    name = "outside_money_fuzz",
+    srcs = ["tests/outside_money_fuzz.c"],
+    deps = [":fuzzkit"],
+)
