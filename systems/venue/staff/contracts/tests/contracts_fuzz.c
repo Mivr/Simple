@@ -149,8 +149,8 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     fuzz_require(ready);
     bench_clear_book();
     fuzz_model_reset();
-    if (size > 2 && data[1] % 4u == 0) fill_near_full(data[2]);
-    if (size > 2 && data[1] % 4u == 1) fill_contracts(data[2]);
+    if (size > 2 && data[1] % 16u == 0) fill_near_full(data[2]);
+    if (size > 2 && data[1] % 16u == 1) fill_contracts(data[2]);
     if (count > stored + STEP_MAX) count = stored + STEP_MAX;
     run(data, count, stored);
     return 0;
