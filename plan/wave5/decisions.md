@@ -500,3 +500,12 @@ take 5 min 50 s. Wipes are `memset` through a volatile function pointer; the ind
 `reserved[0]` carry them); the production transport cannot tell a connect failure from a write failure, so any
 failure after the connect call began reports `exchanged` 1; a plain number (at most 10 digits) can never match the
 12-digit run rule, the check stays.
+
+## Notes from T554 (MCP replies), for the host designer
+
+Merged as built (9a0e388) after ruling AM1 let the border check scope `lib/mod/mcpserve/reply`. Nine guard
+mutations: eight fail a directed test and the fuzz, the ninth is a dead duplicate guard (`used == 1` checked twice).
+Choices: a reply for a call marked refused is ignored and the next tick answers it with the internal-failure answer;
+a stored empty version header gives a bare 500 (no such call can reach a tool today). The bench folds
+`mcpserve.calls` by a mirror of `mcpserve.serve`'s fold (it cannot depend on that package): a real serve-plus-reply
+run across both modules is proven only in the application tests (T562b, T565), which must include it.
