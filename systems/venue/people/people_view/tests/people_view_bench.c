@@ -22,6 +22,10 @@ static const ev_instance instances[] = {{.module = &people_view_module}};
 static const ev_subsystem subsystem = {.name = "people", .catalog = &people_catalog, .instances = instances,
                                        .instance_count = 1};
 
+uint64_t view_bench_conn(void) {
+    return 0x1122334455667788u;
+}
+
 bool view_bench_open(void) {
     evtest_config config = {.system_name = "venue", .subsystem = &subsystem, .shared = shared, .shared_count = 1,
                             .module = "people.view", .area = area, .area_bytes = sizeof area, .system_number = 1};
@@ -86,7 +90,7 @@ bool view_bench_seed_full(void) {
 }
 
 people_answered view_bench_answered(uint16_t tool, uint8_t outcome, uint32_t person) {
-    people_answered answered = {.call = {.ticket = {.conn = VIEW_BENCH_CONN, .person = 0x01020304u, .tool = tool,
+    people_answered answered = {.call = {.ticket = {.conn = view_bench_conn(), .person = 0x01020304u, .tool = tool,
                                                     .caller = CALL_CALLER_PERSON},
                                          .starts = 0x0102030405060708u, .address = {.system = 1, .slot = 2}},
                                 .person = person, .outcome = outcome};
@@ -121,7 +125,7 @@ static bool render_payload(const unsigned char *payload, uint32_t bytes, core_st
     core_buf_t buffer;
     if (bytes < CALL_REPLY_BYTES) return false;
     memcpy(&fixed, payload, sizeof fixed);
-    if (fixed.conn != VIEW_BENCH_CONN || fixed.overflow != 0u || fixed.bytes != bytes - CALL_REPLY_BYTES) return false;
+    if (fixed.conn != view_bench_conn() || fixed.overflow != 0u || fixed.bytes != bytes - CALL_REPLY_BYTES) return false;
     if (!core_buf_init(&buffer, rendered, ROWS_TEXT_MAX)) return false;
     if (rows_render(payload + CALL_REPLY_BYTES, fixed.bytes, &buffer) != ROWS_RENDERED) return false;
     *text = core_buf_str(&buffer);

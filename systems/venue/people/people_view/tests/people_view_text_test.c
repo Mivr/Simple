@@ -86,7 +86,7 @@ static void t_an_argument_error_is_written_byte_for_byte(ctest_t *test) {
 
 static void t_the_longest_argument_error_is_written_whole(ctest_t *test) {
     people_answered answered = view_bench_answered(PEOPLE_TOOL_UPDATE, PEOPLE_OUTCOME_BAD_ARGUMENTS, 0);
-    unsigned char text[PEOPLE_ANSWERED_TEXT_MAX];
+    static unsigned char text[PEOPLE_ANSWERED_TEXT_MAX];
     memset(text, 'x', sizeof text);
     CHECK(test, view_bench_seed_pair());
     expect_bytes(text, sizeof text);

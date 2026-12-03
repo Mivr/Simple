@@ -11,7 +11,7 @@
 #include "systems/venue/people/people_view/people_view.h"
 #include "systems/venue/shared/venue_people/venue_people.h"
 
-enum { VIEW_BENCH_BOOK_BYTES = 70000, VIEW_BENCH_TEXT_MAX = 4096, VIEW_BENCH_CONN = 0x1122334455667788 };
+enum { VIEW_BENCH_BOOK_BYTES = 70000, VIEW_BENCH_TEXT_MAX = 4096 };
 
 typedef struct {
     unsigned char bytes[VIEW_BENCH_BOOK_BYTES];
@@ -26,6 +26,7 @@ typedef struct {
     const char *text;
 } view_bench_reply;
 
+uint64_t view_bench_conn(void);
 bool view_bench_open(void);
 evtest *view_bench_get(void);
 void view_bench_person(uint32_t number, const char *name, const char *email, bool active);

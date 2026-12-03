@@ -34,9 +34,9 @@ static void t_an_add_of_the_last_free_id_is_shown(ctest_t *test) {
 }
 
 static void t_an_add_shows_the_longest_name_and_email(ctest_t *test) {
-    char name[PEOPLE_NAME_MAX + 1];
-    char email[PEOPLE_EMAIL_MAX + 1];
-    char expected[256];
+    static char name[PEOPLE_NAME_MAX + 1];
+    static char email[PEOPLE_EMAIL_MAX + 1];
+    static char expected[256];
     memset(name, 'N', PEOPLE_NAME_MAX);
     memset(email, 'e', PEOPLE_EMAIL_MAX);
     name[PEOPLE_NAME_MAX] = 0;

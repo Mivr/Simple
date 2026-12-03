@@ -15,7 +15,7 @@ static bool one_reply_for(uint16_t tool, uint8_t outcome, uint8_t reason) {
     if (evtest_output_count(view_bench_get()) != 1u) return false;
     if (!evtest_output(view_bench_get(), 0, &head, &payload) || head.kind != PEOPLE_CALL_REPLY) return false;
     memcpy(&fixed, payload, sizeof fixed);
-    return fixed.conn == VIEW_BENCH_CONN && fixed.overflow == 0u && fixed.bytes == head.len - CALL_REPLY_BYTES;
+    return fixed.conn == view_bench_conn() && fixed.overflow == 0u && fixed.bytes == head.len - CALL_REPLY_BYTES;
 }
 
 static void t_every_answer_gets_one_reply_for_its_conn(ctest_t *test) {

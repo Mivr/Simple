@@ -14,6 +14,7 @@ static bool list_says(uint8_t include_removed, const char *expected) {
     people_answered answered = view_bench_answered(PEOPLE_TOOL_LIST, PEOPLE_OUTCOME_READ, 0);
     view_bench_reply reply = {.is_error = false, .text = expected};
     answered.include_removed = include_removed;
+    if (include_removed > 1u) return view_bench_stored_reply_is(&answered, "", &reply);
     return view_bench_reply_is(&answered, "", &reply);
 }
 

@@ -80,8 +80,8 @@ static bool direct_is_broken(uint8_t outcome, const char *tail, uint16_t text_by
 
 static void t_a_text_length_unlike_the_tail_is_broken_for_every_outcome(ctest_t *test) {
     CHECK(test, view_bench_seed_pair());
-    CHECK(test, direct_is_broken(PEOPLE_OUTCOME_BAD_ARGUMENTS, "person is required", 18));
-    CHECK(test, direct_is_broken(PEOPLE_OUTCOME_BAD_ARGUMENTS, "person is required", 20));
+    CHECK(test, direct_is_broken(PEOPLE_OUTCOME_BAD_ARGUMENTS, "person is required", 17));
+    CHECK(test, direct_is_broken(PEOPLE_OUTCOME_BAD_ARGUMENTS, "person is required", 19));
     CHECK(test, direct_is_broken(PEOPLE_OUTCOME_BAD_ARGUMENTS, "", 1));
     CHECK(test, direct_is_broken(PEOPLE_OUTCOME_CHANGED, "abc", 2));
     CHECK(test, direct_is_broken(PEOPLE_OUTCOME_UNCHANGED, "", 3));
