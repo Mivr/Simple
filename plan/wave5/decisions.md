@@ -677,3 +677,20 @@ tool systems is checked by the application's wiring test (T564), not the root.
 - T566b (0dd4b87): `signin.fetch` writes its keys path as one `LITERAL` template (`cred_put_literal`; `path_bytes` 21
   to 25); `the_request_is_a_get_of_the_certs_path` changes by exactly the 4 header bytes. Dropping the header fails
   both new tests and the changed one. The module's fuzz took 525 s locally, near the 600 s standard: watch it.
+
+## Notes from T562b
+
+- T562b: `front_system` (`demo_front`) with the nine instances of D9; its table exports its rows per AT1. Two
+  deviations accepted as AU1 (no `io.blob_stored` input without a subscriber) and AU2 (`step_bytes` 2,097,152: the
+  measured `clock.tick` cascade is 1,185,992 bytes, 7.3 predicted 658,712). Serve and reply answer a call, and a
+  refusal routed back is answered once, on `evhost` over `simfs` with Front as system 3 and a stand-in system 2.
+
+## Notes from T564
+
+- T564 (7a29371): `demo_served_application`: 11 routes, 8 bindings (kiosk's `desk.answer` on the drop), the table list
+  and `demo_served_check`, the template `evhost_config`. Plan sizes: kinds 75 (9 + 18 + 48), instances 18, refs 114.
+  `kiosk_routed_refusal_start_bound_is_168` pins AP4's figure. `group_bytes` is 2,097,152, not 5.6's 1 MiB, since
+  every `step_bytes` must fit a group and Front's is 2 MiB (AU2); 8 steps a group, window 73,728, block 4,096. The
+  check's texts: `tool <name> is declared twice`, `tool <name> does not run from exactly one action`. The root's
+  wiring rules are internal to `lib/drv/root`, so the binding test replays them (it can drift; T565 is the real
+  check). Open: whether a large HTTPS answer stored as a blob reaches Front (AU1); T561b and T565 test it.
