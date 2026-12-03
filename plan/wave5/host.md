@@ -1,8 +1,8 @@
 # Wave 5, phase 2: the host, the drivers and the HTTP and MCP framework
 
-*2026-12-03 · revision 2, fifteenth pass · status: design for review · covers phase 2 of [plan/wave5.md](../wave5.md) ·
+*2026-12-03 · revision 2, sixteenth pass · status: design for review · covers phase 2 of [plan/wave5.md](../wave5.md) ·
 binds: [runtime.md](runtime.md) revision 5, [rulings.md](rulings.md) sections A, C3, E1, G, H, J, K, L, M, N, O, P, Q,
-R, S, T, U, V, X to AB, [arguments.md](arguments.md), [port.md](port.md) Appendix A.2*
+R, S, T, U, V, X to AF, [arguments.md](arguments.md), [port.md](port.md) Appendix A.2*
 
 This file designs the drivers, the edge libraries, the generic pure modules (HTTP, MCP serving, the caller
 directory, the endpoint table, declarations, the call envelope, access, outgoing calls), the argument and view
@@ -37,7 +37,12 @@ contract defects its implementer reported (T548). The fourteenth pass makes the 
 selector, one fold, its own address in its state) and sweeps every module for folds that need more than their own
 part and the record. The fifteenth pass writes in rulings AE: a conversation is opened and closed only by folds
 of the module's own records (the outgoing call queue rewritten as T560b, every module swept, 3.11), and every
-deadline is a count of seconds left, counted down by ticks (D18, 6.7). Section 13 lists where each is handled. Every example value (names, emails, hosts, keys,
+deadline is a count of seconds left, counted down by ticks (D18, 6.7). The sixteenth pass writes in ruling AF (the
+key store's age counted by ticks, T544b; a dropped envelope answered at Front's deadline) and what the implementers
+of the socket driver, the endpoint table, the call unwrap modules and the secret index reported: one `http.closed`
+per request and a wait that leaves out the sockets the driver will not read (T549b, T567), a check at the start
+that the tables of all systems name every tool once and run each from one action (T542b), and the endpoint table
+as merged. Section 13 lists where each is handled. Every example value (names, emails, hosts, keys,
 amounts) is invented.
 
 ## 0. Starting point
@@ -113,7 +118,7 @@ header is merged and frozen (T510); nothing here needs anything it lacks.
 | D2 | Connection identity (ruling G1, J1; B5) | The socket driver makes `conn = starts << 32 | counter`, `starts` from `evhost_starts`, `counter` from 1 per start. It is stored in `http.received` and `http.refused` | No sequence number is needed at push; the value is unique for the life of the file because `starts` grows at every open |
 | D3 | Matching a reply to its call | `conn` is also the ticket. It travels in the envelope's `call_ticket`, through `call.asked`, the typed request and the closing `answered`, and back in `call.reply`. `cause` links events inside one stream only | One key across streams; a connection carries one call |
 | D4 | Addressing a subsystem (J1; B1) | `call_address {uint16_t system; uint16_t slot;}`: the system number (index + 1, as `ev_view_system`) and the subsystem's slot (1 to 5, `ev_view_base / 4096`). Used in the envelope, declaration rows, verdicts, blob stream names and driver bindings (which use `evhost_input.system`) | A bare scope repeats in every system |
-| D5 | The envelope (G3, J1, J16) | Front emits one envelope kind per target system: library entries `call.request_1` to `call.request_16`, entry `n` for system number `n`, each routed only to its system, into that system's foreign catalog kind (D36). `mcpserve` emits them through open slots the application binds to `mcp`'s own kinds. In the target, the generic `call.unwrap_<n>` instance of each tool subsystem, whose named slot resolves to that one foreign kind, drops any envelope whose address is not its own or whose `starts` is not its own start (equality, as T558 built it: an older one is an envelope on a link at a restart, a newer one cannot exist, since a system takes `rt.started` before any routed input), and re-emits the rest as the subsystem's own `call.asked` (an external library entry its subsystem catalog lists, used inside the subsystem) | The route, not a filter, keeps an envelope out of other systems; a named slot needs a fixed entry, so the receiving module is one of 16 descriptors (ruling P, Q3) |
+| D5 | The envelope (G3, J1, J16) | Front emits one envelope kind per target system: library entries `call.request_1` to `call.request_16`, entry `n` for system number `n`, each routed only to its system, into that system's foreign catalog kind (D36). `mcpserve` emits them through open slots the application binds to `mcp`'s own kinds. In the target, the generic `call.unwrap_<n>` instance of each tool subsystem, whose named slot resolves to that one foreign kind, drops any envelope whose address is not its own or whose `starts` is not its own start (equality, as T558 built it: an older one is an envelope on a link at a restart, a newer one cannot exist, since a system takes `rt.started` before any routed input), and re-emits the rest as the subsystem's own `call.asked` (an external library entry its subsystem catalog lists, used inside the subsystem). An envelope it drops (another start, a ticket out of range, a caller outside 1 to 3, reserved bytes set) is answered by nobody in the target: Front answers the client at its 100 seconds with the unknown-outcome text (6.4; ruling AF2). Only a faulty Front writes the last three, which `mcpserve`'s tests rule out, so no faster answer is built | The route, not a filter, keeps an envelope out of other systems; a named slot needs a fixed entry, so the receiving module is one of 16 descriptors (ruling P, Q3) |
 | D6 | Arguments (ruling K) | Front checks nothing about arguments beyond what `mcp_handle` does today (`arguments.md` section 1, steps 1 to 8) and the admission of step 9. The envelope's tail is the arguments object exactly as today's tool receives it: `strip_action`'s object written by `json_write`. Each tool group has a pure `ask` module in its subsystem that reads it with `lib/view/args*` in today's order with today's texts and emits the typed request or the closing `answered` with the error text | The measured 95 actions need cross-field rules, state lookups, value texts or an order a table cannot give |
 | D7 | Declarations (G4, J17; m5) | Each subsystem's tool rows (name, title, description, schema, annotations, byte for byte) are the constant selector of its `declare.rows` instance. Families, actions, endpoints and the one server row come only from Front's table, declared by the `declare.rows` instance in Front's serving subsystem. `endpoints.table` accepts or refuses each row and emits `endpoints.verdict`, routed to every declaring system; a `declare.rows` instance folds the verdicts of its own address, which its folded part holds (3.10). After `rt.started` it sends each row whose hash is not accepted once, at most 8 rows per step (in the `rt.started` step and then one batch per `clock.tick`), so a table of any length stays under the step bound. Tool rows of a subsystem of Front itself are in Front's table (D36) | Presentation in one place; declared state follows Front's acceptance; an unchanged start writes nothing |
 | D8 | Serving MCP without changing `lib/fmt/mcp` | `lib/fmt/mcpwrap` calls `mcp_handle` twice. To route: with an admit hook that admits and a tool function that records the tool index and `json_write`s the arguments; a recorded call becomes an envelope, anything else is the answer. To answer: with a minimal request built from the stored id (written back by `json_write`), headers, family and action names, and a tool function that returns the rendered text, or false for an overflow | Byte-identical answers by construction; `lib/fmt/mcp` (old code, 1,569 lines) gains nothing (G9, m10) |
@@ -133,10 +138,10 @@ header is merged and frozen (T510); nothing here needs anything it lacks.
 | D22 | A full inbox (J4; B4) | A driver never drops an input. On `FULL` it holds the input and pushes it again at its next turn, before anything new. While the socket driver holds one it accepts and reads nothing; while the HTTPS driver holds one it starts no exchange; the clock coalesces held ticks. Inboxes are sized for the worst case (section 7.3) | No request, answer or tick is lost |
 | D23 | Duplicates of outlets (C3, G13, M2) | A delivery marked "again" (the redelivery after an open) is never performed. The HTTPS driver pushes an unknown-outcome answer for it; the socket driver drops it (the connection is gone); the blob driver ignores it (its staging files are removed at start); the console drops it. Within one run the loop drops a second delivery of one (system, `seq`). Every answer a driver pushes, that unknown-outcome answer included, is best effort: it is lost if the process dies before its step commits while a later group is durable (`runtime.md` 9.3, ruling V1), so no module counts on getting one (D37). Section 7.2 has the table | An effect requested before a crash is never sent again by a driver; `outcall` and the sync modules decide |
 | D24 | Secrets (J2, J12, J13; B2, M8, M9) | Each configured secret names its hosts (`<NAME>_HOSTS` in the credentials file); the driver fills a secret only into a request to one of them. Captured secrets live in their own namespace, values up to 4,096 bytes, 8 slots. A request with capture rules gets back only the status, the number of secrets captured and the plain fields the codec named (strings and integers within stated bounds, never equal to or holding a captured secret), never the body; a secret rule not met captures nothing. Credential templates compose base64, base64url, hex-decoding, truncation, JSON-string escaping and HMAC over runs of segments; derived credentials exist only in the driver. After every exchange the driver searches the answer for every value it filled in, raw and encoded, and stores nothing of an answer that echoes one; a fill failure is one outcome in events whatever its cause (4.3) | No credential can reach an event or another host |
-| D25 | The key store (J5; M1; S2; U2, U3) | `signin.keys` is emptied by `rt.started` and replaced whole by each `signin.keys_fetched` of the current start; its fold sets the store's `fetched_utc` to the head time of that record in whole seconds, 0 when the time is unknown or not positive (U3). `signin.fetch` (section 4.13) fetches the issuer's keys once after every start and then as today's `keysync` paces it; each fetch names its issuer. The check (`edgetoken_run`, 4.5) treats a store whose issuer is not the configured issuer's host, or whose `issuer_bytes` is out of range, as empty (`NO_KEYS`, U2), and refuses keys whose `fetched_utc` is 0 or below or more than 86,400 s old, as today | After a restart nothing is trusted until a fetch succeeds, as today; keys of unknown age are never trusted, and keys no fetch renews expire after a day, as today |
+| D25 | The key store (J5; M1; S2; U2, U3; AF1) | `signin.keys` is emptied by `rt.started` and replaced whole by each `signin.keys_fetched` of the current start; its fold sets the store's age to 0 seconds and marks it known, and the fold of every `clock.tick` adds `1 + missed`, saturating (ruling AF1, T534g, T559); `fetched_utc` keeps the head time of that record for people (U3), and no decision reads it. `signin.fetch` (section 4.13) fetches the issuer's keys once after every start and then as today's `keysync` paces it; each fetch names its issuer. The check (`edgetoken_run`, 4.5) treats a store whose issuer is not the configured issuer's host, or whose `issuer_bytes` is out of range, as empty (`NO_KEYS`, U2), and refuses keys of unknown age or of an age of 86,400 s or more (AF1, T544b) | After a restart nothing is trusted until a fetch succeeds, as today; keys of unknown age are never trusted, and keys no fetch renews expire after a day, as today, whatever the wall clock does: a clock set back keeps no old key trusted |
 | D26 | A client always gets an answer (J7, J15; M3, M11; port H14) | A reply is rendered with today's 32,768-byte text cap; a longer text, or a `call.reply` flagged as overflowing its 65,488-byte tail, gets today's internal-failure answer. A call with no reply after 100 s gets a tool result with `isError` and a fixed text saying the outcome is unknown. A refused Front step whose input was a request gets today's bare 500 from the socket driver, which learns the request's `seq` from the `http.received` outlet and sees an `rt.step_refused` whose head's `cause` is that `seq`. A refused step of another system whose input was an envelope is routed back to Front as `rt.step_refused` with the envelope's `seq` as `origin_seq`; `mcpserve.calls` folds it and `mcpserve.reply` answers that call with today's internal-failure answer at the next tick | No silent connection |
 | D27 | Calls from before a restart (J16; m9) | `mcpserve.calls` is cleared by `rt.started`; every `call.unwrap_<n>` drops an envelope whose `starts` is not its own (D5); no driver acts on a delivery marked "again" (D23) | A write never runs for a connection that is gone |
-| D28 | Old code (G9; consistency 22) | Nothing under `systems/club` and no existing library is edited. What is needed is copied: `tokencheck` into `lib/edge/tokencheck`, `keywire` into `lib/fmt/keyset`, `credentials.c` into `lib/fmt/credfile`, the route rules into `lib/fmt/httproute`, `famvalid.c` rules into `endpoints.table`, `clubd`'s argument parser into `lib/drv/root`, with new symbol prefixes so old and new can link into one test | The old code stays the oracle |
+| D28 | Old code (G9; consistency 22) | Nothing under `systems/club` and no existing library is edited, but for the additive changes 2.8 lists (T538c's wipes, T567's wait), whose old callers see no change. What is needed is copied: `tokencheck` into `lib/edge/tokencheck`, `keywire` into `lib/fmt/keyset`, `credentials.c` into `lib/fmt/credfile`, the route rules into `lib/fmt/httproute`, `famvalid.c` rules into `endpoints.table`, `clubd`'s argument parser into `lib/drv/root`, with new symbol prefixes so old and new can link into one test | The old code stays the oracle |
 | D29 | JSON rendering of rows | Deferred; rows keep a shape per row and a key per cell | No tool needs it in this wave |
 | D30 | The edge exception (consistency 9) | Edge libraries and the capture rules of `lib/fmt/cred` are the only parsing in a driver's call path; they are pure, fuzzed, and tasks for the stronger model | The frame says drivers parse nothing; the exception is recorded in `decisions.md` (ruling P, Q9) |
 | D31 | Values from events used as indices (M3) | Every fold and handler of this file checks in code each value it uses as an index, size or count (a tool index, a row index, `keys_bytes`, a tail part, a pending slot), whatever the catalog range says; out-of-range is ignored. It is counted in the module's state only where a fold can tell it from its own part and the record (ruling AD1); a module whose decision needs more counts nothing, and its range tests and fuzz target show the value ignored (T558's note). Fuzz targets feed out-of-range fixed parts to folds and handlers | A range may widen after the record was written |
@@ -186,18 +191,18 @@ replaces (`inventory.md` section 9 for libraries). Every module stays under 2,00
 | Path | What it does | Lines | Files | Depends on | Status |
 |---|---|---|---|---|---|
 | `lib/drv/loop` | Driver port types; bindings from (system, kind) to a driver; `drvloop_deliver`, the `evhost_deliver_fn` the root gives the host; the turn: each driver's `turn` with its wait and the time it spent away; `evhost_run` until idle; the periodic clock binding that pushes `clock.tick` | 550 | port, loop, run, ticks | evhost, ports, `lib/mod/clock/catalog` | merged (T546); merged (T546b) |
-| `lib/drv/socket` | Drop every delivery marked "again"; accept on 127.0.0.1 (none while the HTTPS driver is busy or an input is held), read into 77,824-byte buffers, call the edge, push `http.received` or `http.refused` (hold on `FULL`), send `http.send` parts, close, push `http.closed`; learn each request's `seq` from the `http.received` outlet and answer 500 to an `rt.step_refused` whose head's `cause` is that `seq` | 750 | accept, read, push, send, close | loop, `lib/io/posix_listen`, `lib/edge/access`, `lib/mod/http/catalog` | running (T549) |
+| `lib/drv/socket` | Drop every delivery marked "again"; accept on 127.0.0.1 (none while the HTTPS driver is busy or an input is held), read into 77,824-byte buffers, call the edge, push `http.received` or `http.refused` (hold on `FULL`), send `http.send` parts, close, push `http.closed`; learn each request's `seq` from the `http.received` outlet and answer 500 to an `rt.step_refused` whose head's `cause` is that `seq` | 750 | accept, read, push, send, close | loop, `lib/io/posix_listen`, `lib/edge/access`, `lib/mod/http/catalog` | merged (T549); waiting (T549b) |
 | `lib/drv/https` | Queue `outcall.request` (8 slots); a request delivered "again" gets an unknown-outcome answer and is never sent; per turn the oldest: refuse when it waited 5 s of the monotonic clock since its `take`, fill the path, authorization and body templates with host-bound secrets each within its own limit, one exchange of at most the budget on the monotonic clock (`exchanged` 0 only when no request byte left the host), zero the work memory, search every byte it would store for a run shared with a secret held for the host or a form it sent (echo check; on a hit nothing of the answer is stored), capture secrets fail-closed with the plain fields returned, or keep the body inline or as a blob (always as a blob when the request asks), push `outcall.answered` (hold on `FULL`); fill and capture codes only on the operator line | 950 | queue, fill, exchange, echo, answer | loop, secrets, blobs, `lib/fmt/cred`, `lib/mod/outcall/catalog`; production transport `lib/io/httpsx` | waiting (T550) |
 | `lib/drv/blobs` | Remove staging files at start and ignore parts delivered "again"; store blobs from drivers and from `io.blob_part` runs under their SHA-256, staging names qualified by system; push `io.blob_stored`; give the host a read window | 500 | store, parts, window | loop, ports kfs, `lib/mod/io/catalog` | merged (T548); waiting (T548b) |
 | `lib/drv/secrets` | Load the credentials file through `lib/fmt/credfile`, bind each secret to its hosts, keep captured secrets in a second namespace; no events | 450 | load, hosts, taken | `lib/fmt/credfile` | merged (T547); merged (T547b) |
-| `lib/drv/root` | What every application's binary shares: the command line (copied from `clubd_parse_args`), start checks, the open, the start run, the endpoint check, the serving line, exit codes; the `ports_lock_t` adapter over a lock file (`flock`); the console driver for `io.line` (a line delivered "again" is dropped: it was printed or lost with the process) | 900 | args, start, lock, console, main loop | loop, socket, https, blobs, secrets, evhost, `lib/io/posix_*` | waiting (T551) |
+| `lib/drv/root` | What every application's binary shares: the command line (copied from `clubd_parse_args`), start checks, the open, the start run, the application's start check (`root_config.check`, 7.2 step 2), the endpoint check, the serving line, exit codes; the `ports_lock_t` adapter over a lock file (`flock`); the console driver for `io.line` (a line delivered "again" is dropped: it was printed or lost with the process) | 900 | args, start, lock, console, main loop | loop, socket, https, blobs, secrets, evhost, `lib/io/posix_*` | waiting (T551) |
 
 ### 2.2 Edge libraries (`lib/edge/`: pure, called only by drivers)
 
 | Path | What it does | Lines | Files | Depends on | Status |
 |---|---|---|---|---|---|
 | `lib/edge/access` | Frames with `httpsrv_parse`; decides frame, unsynced, forged and origin in today's order; matches path and method against the endpoint rows (`httproute_match`) only to decide whether the body is stored; checks the token (`lib/edge/tokencheck`); writes `http.received` or `http.refused` into the driver's work memory; zeroes the token | 650 | frame, decide, write | `lib/fmt/httpsrv`, `lib/fmt/httproute`, `lib/edge/tokencheck`, `lib/view/caller`, `lib/mod/http/catalog`, `lib/mod/signin/catalog`, `lib/mod/endpoints/catalog` | merged (T545); waiting (T545b) |
-| `lib/edge/tokencheck` | A copy of `systems/club/access/tokencheck`, prefix `edgetoken_`, reading keys from `signin.keys` records: `edgetoken_run(input, scratch, scratch_cap, out)` (4.5, U1), the issuer match and the key age inside the check (U2, U3), one accepted difference (U4) | 450 | check, claims, times | `lib/fmt/claims`, `lib/io/rs256`, `lib/fmt/keyset`, `lib/mod/signin/catalog` | merged (T544) |
+| `lib/edge/tokencheck` | A copy of `systems/club/access/tokencheck`, prefix `edgetoken_`, reading keys from `signin.keys` records: `edgetoken_run(input, scratch, scratch_cap, out)` (4.5, U1), the issuer match and the key age inside the check (U2; U3 as AF1 revises it: the age the store carries), one accepted difference (U4) | 450 | check, claims, times | `lib/fmt/claims`, `lib/io/rs256`, `lib/fmt/keyset`, `lib/mod/signin/catalog` | merged (T544); waiting (T544b) |
 
 ### 2.3 Format libraries (`lib/fmt/`: pure)
 
@@ -220,7 +225,7 @@ replaces (`inventory.md` section 9 for libraries). Every module stays under 2,00
 | `lib/view/argtext` | Texts (rules 13 to 19, 45, 46) and identifiers given as text or number (rules 5, 36, 37, 39, 40), and `argtext_wallet_id_valid` (rule 39) for other modules (port H13) | 1,000 | printable, people, feedback, ids | merged (T540d) |
 | `lib/view/argcode` | Codes (rules 22 to 32, 44), and the plain validity functions `argcode_iban_valid` (rule 22) and `argcode_eik_valid` (rule 27) that modules other than `ask` call (port H13) | 900 | iban, eik, codes, labels | merged (T540e) |
 | `lib/view/argpick` | References, choices, maps and arrays (rules 33 to 35, 38, 41 to 43, 49 to 54, 56 to 62) | 900 | refs, words, maps, arrays | merged (T540f) |
-| `lib/view/declare` | Row types (tools, families, actions, server), the table check, the wire writer and reader, the row hash | 500 | types, wire, hash | merged (T542) |
+| `lib/view/declare` | Row types (tools, families, actions, server), the table check, the check across the tables of an application (T542b), the wire writer and reader, the row hash | 500 | types, wire, hash, tables | merged (T542); waiting (T542b) |
 | `lib/view/caller` | `caller_admit` (today's `decide` and `admit_by_class` texts), the name of a new caller (`caller.c`: the email's local part, or `Invoice reader`), email equality and the reserved-email check, verdict words, the directory refusal texts | 420 | admit, email, words | merged (T543) |
 
 ### 2.5 Library catalogs (`lib/mod/<library>/catalog`)
@@ -252,7 +257,7 @@ One form for every library `<L>`, the one T531 used for `http`:
 | `endpoints` | `endpoints.verdict`; the table's state types (`endpoints_rows`, and `endpoints_menu`, `endpoints_texts` of 3.4; `endpoints_state`, T533d); `endpoints_route_table` | 120 + 150 | merged (T533b, endpoint part); merged (T533c) |
 | `caller` | `caller.ask`, `caller.known`, `caller.gone`, `caller.refused`; the directory's state type | 200 | merged (T534a) |
 | `mcpserve` | `mcpserve.pending`, `mcpserve.resumed`; the pending table's state type | 150 | merged (T534b); merged (T534f) |
-| `signin` | `signin.issuer`, `signin.keys_wanted`, `signin.fetch_now`, `signin.fetch_status`, `signin.keys_fetched`; the state types `signin_store` (`signin.keys`: the issuer and a `keyset_store_t` of `lib/fmt/keyset`, whose records are `keyset_key_t`) and `signin_pace` | 240 | merged (T534c); merged (T534e); waiting (T534g) |
+| `signin` | `signin.issuer`, `signin.keys_wanted`, `signin.fetch_now`, `signin.fetch_status`, `signin.keys_fetched`; the state types `signin_store` (`signin.keys`: the issuer, the age counted by ticks (T534g, AF1) and a `keyset_store_t` of `lib/fmt/keyset`, whose records are `keyset_key_t`) and `signin_pace` | 240 | merged (T534c); merged (T534e); waiting (T534g) |
 | `outcall` | `outcall.want`, `outcall.go`, `outcall.result`, `outcall.done`, `outcall.request`, `outcall.answered` | 250 | merged (T534d) |
 
 State types that modules of another library read (the endpoint table, the directory, the pending table, the key
@@ -263,16 +268,16 @@ under `lib/mod/` (runtime.md 7.4).
 
 | Path | Module | What it does | Lines | Status |
 |---|---|---|---|---|
-| `lib/mod/http` | `http.route` | Reads `endpoints.table` (its `rows` part); answers in D21's order: framing statuses, then 503 for an unreadable clock, then 403 for a forged token, then 403 for the origin, then 404 for the path, then 405 for the method. On `http.refused`: a framing status as it is; else 503 when the step's time is unknown; else 403 for reasons 3 and 4; for reason `ENDPOINT` 404 or 405 from the rows. On `http.received`: 503 when the step's time is unknown; 404 or 405 when the rows no longer match; else nothing (`mcpserve.serve` takes it). Every answer through `httproute_write_bare` | 350 | waiting (T552) |
+| `lib/mod/http` | `http.route` | Reads `endpoints.table` (its `rows` part); answers in D21's order: framing statuses, then 503 for an unreadable clock, then 403 for a forged token, then 403 for the origin, then 404 for the path, then 405 for the method. On `http.refused`: a framing status as it is; else 503 when the step's time is unknown; else 403 for reasons 3 and 4; for reason `ENDPOINT` 404 or 405 from the rows. On `http.received`: 503 when the step's time is unknown; 404 or 405 when the rows no longer match; else nothing (`mcpserve.serve` takes it). Every answer through `httproute_write_bare` | 350 | running (T552) |
 | `lib/mod/mcpserve` | `mcpserve.serve` | On `http.received` whose endpoint row serves MCP: build `mcp_in_t` from the header parts and `headers` (3.1, 4.10), then route through `mcpwrap_route`; answer a non-call at once; for a call admit the caller (`lib/view/caller`, the directory), then emit the envelope to the tool's address, or park and ask, or answer the refusal; on `caller.known` resume the first call parked on that email and on each `clock.tick` the next whose email is known; on `caller.refused` answer every call parked on that email. Folds `mcpserve.calls` | 1,150 | waiting (T553) |
 | `lib/mod/mcpserve/reply` | `mcpserve.reply` | On `call.reply`: render the rows, answer through `mcpwrap_answer` with `mcp_in_t` built from `mcpserve.pending`'s parts and `headers`, emit `http.send` parts. On `clock.tick`: answer every call whose 100 seconds left that tick brings to 0 with the unknown-outcome text | 600 | waiting (T554) |
 | `lib/mod/caller` | `caller.directory` | Fold only: `caller.emails` from `caller.known` (replaces the entry of that person and of that email) and `caller.gone`, emptied by `rt.started` | 300 | running (T555) |
-| `lib/mod/endpoints` | `endpoints.table` | On `declare.row`: `endpoints_decide(state, row, wire)` (3.4: wire and hash, Front-only kinds against the state's own address, one server, caps, J1 names, names held once, the text and list caps), emit `endpoints.verdict`; one selector, `endpoints.table` (`endpoints_state`), with one fold of the same row that runs the same function on the same state and applies its change (strings packed, a replaced row's run removed) | 1,100 | running (T556) |
+| `lib/mod/endpoints` | `endpoints.table` | On `declare.row`: `endpoints_decide(state, input, decision)` (3.4: wire and hash, Front-only kinds against the state's own address, one server, caps, J1 names, names held once, the text and list caps), emit `endpoints.verdict`; one selector, `endpoints.table` (`endpoints_state`), with one fold of the same row that runs the same function on the same state and applies its change (strings packed, a replaced row's run removed, by `endpoints_apply`; 3.4 "As merged") | 1,100 | merged (T556) |
 | `lib/mod/declare` | `declare.rows` | Holds the subsystem's table (constant selector `declare.table`) and one folded selector `declare.progress` (3.10): its own address from `initial`, the verdict seen for each row from `endpoints.verdict` records of that address (a fold-only slot, so the foreign verdict kind resolves, D36), and for each row sent in this start its 60 seconds left, from its own `declare.row` records of that address, counted down by ticks (cleared by `rt.started`); in the `rt.started` step and each `clock.tick` step emits `declare.row` for at most 8 rows not accepted and either not yet sent in this start or sent with no verdict seen when their count reached 0 (3.11) | 450 | waiting (T557) |
-| `lib/mod/call` | `call.unwrap_1` to `call.unwrap_16` | On the system's envelope: drop it unless its address is the instance's own and its `starts` is the instance's; else emit `call.asked` with the ticket and the arguments. Sixteen descriptors over one set of thunks | 450 | waiting (T558) |
-| `lib/mod/signin` | `signin.check` | Access log lines with today's limiter (`io.line`); `signin.keys_wanted` on `NO_KEYS` or `KID_UNKNOWN`; folds `signin.keys` (emptied on start; the configured issuer from `signin.issuer` into its own `issuer`; replaced by a fetch whose issuer equals it) | 650 | waiting (T559) |
+| `lib/mod/call` | `call.unwrap_1` to `call.unwrap_16` | On the system's envelope: drop it unless its address is the instance's own and its `starts` is the instance's; else emit `call.asked` with the ticket and the arguments. Sixteen descriptors over one set of thunks (`call_module` and `call_unwrap_2_module` to `call_unwrap_16_module`, `lib/mod/call/call.h`) | 450 | merged (T558) |
+| `lib/mod/signin` | `signin.check` | Access log lines with today's limiter (`io.line`); `signin.keys_wanted` on `NO_KEYS` or `KID_UNKNOWN`; folds `signin.keys` (emptied on start; the configured issuer from `signin.issuer` into its own `issuer`; replaced by a fetch whose issuer equals it; its age set to 0 by that fetch and counted up by ticks, AF1) | 650 | waiting (T559) |
 | `lib/mod/signin/fetch` | `signin.fetch` | The key fetch (S2, section 4.13): today's `keysync` pacing and `keywire` request and parse, over `outcall.queue`; emits `signin.fetch_status` and `signin.keys_fetched` | 750 | waiting (T566) |
-| `lib/mod/outcall` | `outcall.queue` | Queue, one call in flight per service, budgets, start-by and deadline, `UNKNOWN` at start and `LOST` after the deadline, repeats of failures with nothing sent, back-off with `Retry-After` capped at 3,600 s; `outcall.go` only in steps started by `clock.tick` or `outcall.answered` (D18) | 800 | merged (T560); waiting (T560b) |
+| `lib/mod/outcall` | `outcall.queue` | Queue, one call in flight per service, budgets, start-by and deadline, `UNKNOWN` at start and `LOST` after the deadline, repeats of failures with nothing sent, back-off with `Retry-After` capped at 3,600 s; `outcall.go` only in steps started by `clock.tick` or `outcall.answered` (D18) | 800 | merged (T560); running (T560b) |
 
 ### 2.7 Scratch types (ruling A5, L)
 
@@ -311,8 +316,9 @@ tools, 24 families, 192 actions), 25,600 bytes. The sample's union is therefore 
 
 | Existing path | Phase 2 |
 |---|---|
-| `lib/fmt/mcp`, `lib/fmt/httpsrv`, `lib/fmt/jdom`, `lib/fmt/jw`, `lib/fmt/claims`, `lib/fmt/hmac`, `lib/fmt/pct`, `lib/fmt/jpull`, `lib/fmt/eutime` | used, unchanged, but `lib/fmt/hmac` and `lib/fmt/pct` gain the key wipes of T538c (waiting), results unchanged |
-| `lib/io/posix_listen`, `posix_clock`, `posix_fs`, `httpsx`, `tls_stream`, `posix_net`, `cabundle`, `rs256` | used, unchanged |
+| `lib/fmt/mcp`, `lib/fmt/httpsrv`, `lib/fmt/jdom`, `lib/fmt/jw`, `lib/fmt/claims`, `lib/fmt/hmac`, `lib/fmt/pct`, `lib/fmt/jpull`, `lib/fmt/eutime` | used, unchanged, but `lib/fmt/hmac` and `lib/fmt/pct` gain the key wipes of T538c (merged), results unchanged |
+| `lib/io/posix_listen` | used; gains `plis_wait_some` (4.2 "T549b", task T567), additive: `plis_wait` and every other call keep their contract, and only the new call passes the seam's `wait_readable` an empty list |
+| `lib/io/posix_clock`, `posix_fs`, `httpsx`, `tls_stream`, `posix_net`, `cabundle`, `rs256` | used, unchanged |
 | `systems/club/**` (`tokencheck`, `keywire`, `route`, `app`, `clubd`, every tool module) | unchanged until phase 6; read and copied only (D28) |
 | `lib/sim/simfs`, `simclock`, `simrng`, `simhost` | used, unchanged |
 
@@ -555,7 +561,8 @@ unsynced (503), 3 forged (403), 4 origin (403), 5 `ENDPOINT` (no row matched pat
 code for every other reason; the edge takes it from the frame, 4.5); `path` is the request target up to `?`, its
 first 256 bytes (no row path is longer than 64, so a cut path matches none). `http.closed.reason`: 1 `SENT` (after
 the last part), 2 `SEND_FAILED`, 3 `PEER_GONE` (reset before the answer), 4 `TIMEOUT` (110 s of socket time with no
-`last`), 5 `UNKNOWN` (an `http.send` for a `conn` of this start with no slot, section 4.2); `sent` is the bytes
+`last`), 5 `UNKNOWN` (kept in the range and never written after T549b: T549 wrote it for a `last` part of a `conn` of this
+start with no slot, which is always a second notice for that request, 4.2); `sent` is the bytes
 written to the socket.
 
 **Presence of the MCP headers (ruling Z1, task T531b).** A header line that is present with an empty value is not
@@ -1312,17 +1319,19 @@ unchanged start sends no row (D7), so it changes nothing.
 
 #### Folding a row and the verdicts
 
-`endpoints.table` handles `declare.row` with one decision function: `endpoints_decide(state, row, wire)` gives the
+`endpoints.table` handles `declare.row` with one decision function: `endpoints_decide(state, input, decision)` gives the
 verdict and the change from the state part and the record alone; the handler emits `endpoints.verdict` with it, and
 the one fold of the same `declare.row` runs it on the same part (folds run after the handlers, so it sees what the
 handler saw) and applies the change, so the verdict and the state never disagree. A step refused after the handler
 ran stores its input and refolds it (`runtime.md` decision 39), so the table takes the row while no verdict left;
-`declare.rows` sends the row again after its next start and rule 5 answers `ACCEPTED` with nothing changed. Rules, in
+`declare.rows` sends the row again, at the next tick from the refusal routed back to it or when its 60 seconds pass
+with no verdict (3.11), and rule 5 answers `ACCEPTED` with nothing changed. Rules, in
 order; the first that applies decides:
 
 | # | Case | Verdict | State |
 |---|---|---|---|
-| 1 | `row_kind` outside 1 to 5, `wire_bytes` above the tail, or the tail's `declare_wire_hash` not the row's `hash` | `MALFORMED` | unchanged; `ignored` counts a value out of range |
+| 1 | `address.system` outside 1 to 16, `address.slot` outside 1 to 5, `row_kind` outside 1 to 5 or `row` above 191: a row no verdict can name (the verdict's ranges) | none: nothing is emitted | `ignored` + 1 (point (b) below) |
+| 1 | `wire_bytes` above the tail, or the tail's `declare_wire_hash` not the row's `hash` | `MALFORMED` | unchanged; `ignored` + 1 for `wire_bytes` |
 | 2 | a family, action, server or endpoint row whose `address` is not the state's `own` (Front's serving subsystem, set from `initial`) | `NOT_FRONT` | unchanged |
 | 3 | a server row whose `row` is not 0 | `SECOND_SERVER` | unchanged |
 | 4 | `declare_wire_read` refuses the wire for its kind; a string above its cap; a name that is not a J1 name (`famvalid.c`'s `named`, `name.c`); an endpoint rule above | `MALFORMED` | unchanged |
@@ -1352,6 +1361,82 @@ path"), so a row index means the same in the state, the table and `http.route`. 
 equal `HTTPROUTE_ROWS_MAX` (8) and `HTTPROUTE_PATH_MAX` (64) of `lib/fmt/httproute`, as the header's two static
 assertions state (T533c, merged). Every reader checks `endpoint_count` and
 `path_bytes` against their arrays (D31), and every span against `used` and every count against its cap.
+
+#### As merged (T556), and the four points its implementer raised
+
+`lib/mod/endpoints` (T556, merged) builds this section on one selector; its fold never reads the view. Its header,
+`lib/mod/endpoints/endpoints.h`:
+
+```c
+#ifndef LIB_MOD_ENDPOINTS_ENDPOINTS_H
+#define LIB_MOD_ENDPOINTS_ENDPOINTS_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#include "lib/mod/declare/catalog/declare_catalog.h"
+#include "lib/mod/endpoints/catalog/endpoints_catalog.h"
+#include "lib/rt/evdecl/evdecl.h"
+#include "lib/view/declare/declare.h"
+
+typedef struct {
+    const declare_row *row;
+    const unsigned char *tail;
+    uint32_t tail_bytes;
+    uint32_t reserved;
+} endpoints_input;
+
+typedef struct {
+    declare_row row;
+    declare_view view;
+    uint32_t generation;
+    uint32_t old_bytes;
+    uint32_t new_bytes;
+    uint32_t old_list;
+    uint32_t new_list;
+    uint16_t slot;
+    uint8_t verdict;
+    uint8_t answered;
+    uint8_t changes;
+    uint8_t ignored;
+    uint8_t retired;
+    uint8_t fresh;
+    uint8_t reserved[4];
+} endpoints_decision;
+
+bool endpoints_decide(const endpoints_state *state, const endpoints_input *input, endpoints_decision *decision);
+void endpoints_apply(endpoints_state *state, const endpoints_decision *decision);
+
+extern const ev_module endpoints_module;
+
+#endif
+```
+
+`endpoints_decide` is the one function of (part, record) that the handler and the fold both run: `endpoints_input`
+is the row, its tail and the tail's length; `endpoints_decision` is the verdict, whether one is emitted (`answered`,
+0 for the first row of rule 1), the slot and the runs to move; the fold then calls `endpoints_apply`, the handler
+emits the verdict. The module's README is the contract for the rest (its verdict table is the one above).
+
+Choices T556 made where this section was silent, now the contract:
+
+- a row whose name is empty is retired: it stays accepted with every span `{0, 0}`, its strings dropped and its
+  index kept;
+- the text bytes a removed run frees are zeroed, so every byte past `used` is 0 and a refold builds the same state;
+- `generation` and `ignored` saturate;
+- `tool_count` counts every tool slot taken, retired ones included: a slot is never freed;
+- rule 5 compares the endpoint hash, which covers the order byte, so a row that changes only its order is a
+  replacement: `generation` grows and nothing a reader sees changes;
+- a bench or host whose system number differs from `own` decides by `own`; a zero `own` matches no address, so
+  every family, action, server and endpoint row is `NOT_FRONT`.
+
+The four points, decided in this pass:
+
+| Point | Decision | Where, task |
+|---|---|---|
+| (a) A tool name taken by the wrong subsystem: whoever declares a name first owns it, the rightful owner gets `NAME_TAKEN` every time, and an action naming that tool sends calls to the wrong subsystem | Rule 6 stays first come, first served: the table cannot know whose a name is, and rows arrive in any order. The fault is made impossible to ship, since every table is a constant of our own code: the tables of all systems of an application must name every tool once, and every tool must run from exactly one action (`famvalid.c`'s `every_tool_runs_once`, which today's start applies and the table cannot, 4.10). `declare_tables_check` (4.7, T542b) checks both, each with its own problem (`DECLARE_E_SHARED`, `DECLARE_E_UNRUN`) and the two places. The application's wiring test runs it over its tables (`apps/demo/app` now: `every_tool_is_declared_once_and_runs_once`, `the_table_list_is_every_declare_rows_table`, T564), and the root runs the application's check at start, before the open (7.2 step 2, `root_config.check`), so a real application with a clash exits 1 with today's words | 4.7, 4.12, 7.2; T542b, T551, T564 |
+| (b) A row no verdict can name (address, kind or row out of range) gets no verdict, and its declarer sends it again every 60 seconds | Kept as merged: no verdict, `ignored` counts it. Such a row is a defect of the declaring system's wiring that its tests rule out: `declare.rows` writes `own` from `initial`, which `declare_rows_own_address_matches_the_plan` checks, `declare_table_check` refuses a table past its caps, and `declare.rows` never sends a row outside the verdict's ranges (`a_row_a_verdict_cannot_name_is_never_sent`, T557). A verdict for it would need values its fields cannot hold, a range widened for a case that cannot occur. If it did occur, its cost is one stored row a minute and the count | T557 |
+| (c) An endpoint can be replaced but not removed (an empty path is `MALFORMED`) | Intended in this wave. Tables only grow (4.7): a path changes by replacing its row in place, and the one endpoint, `/mcp`, is never removed. Front's table therefore never drops an endpoint row: a row dropped from the table would stay served from the folded state, as a tool row dropped instead of retired would. When an application must remove a path, retirement as for a named row (an empty path keeps its slot and is never matched, which `endpoints_route_table` and `httproute_match` already give an empty path) is that phase's task, with rule 4 changed for it | none now; 12 |
+| (d) A fully checked step costs about 2.5 ms | The state check digests the whole 552,120-byte state before and after the step, in test builds only; stated with the budgets (7.3 "The cost of the state check") | 7.3 |
 
 ### 3.5 `caller` (`lib/mod/caller/catalog/caller_catalog.h`)
 
@@ -1759,15 +1844,36 @@ the field order of `signin_pace` is the catalog's, its fields and size are 4.13'
 No entry holds a time (S4): a fetch started and ended at its `signin.fetch_status` records' head times; the keys were
 fetched at the head time of `signin.keys_fetched`; Outside's copy reads the times from the heads, as `port.md` 2.1
 does. The fold of `signin.keys` (`signin.check`, T559) copies that head time, in whole seconds, into the store's
-`keyset_store_t.fetched_utc`, and 0 when the head time is unknown or not positive (ruling U3); the edge's check
-refuses keys whose `fetched_utc` is 0 or below or more than 86,400 s old (4.5), so keys of unknown age are never
-trusted. The time is state taken from a head, not a payload field, so S4 holds. T534e appended one field to
+`keyset_store_t.fetched_utc` for people, 0 when the head time is unknown or not positive (ruling U3); no decision
+reads it. The time is state taken from a head, not a payload field, so S4 holds. T534e appended one field to
 `signin_pace`, `uint64_t go_seq` at 320 (the size is 328, in the block above), so that `signin.fetch` acts only on the
 answer to its own go (4.13, 6.7). A tail of records and a text part in one entry is not a form `runtime.md` 3.2 allows, so the keys are the
 second text part; every reader refuses a part that is not a whole number of 656-byte records, holds more than 4, or
 names an issuer other than the one `signin.issuer` set (4.13, `refuses_keys_not_whole_records`), and `keyset_find`
 never matches a record whose `kid_len` or `key.n_len` is out of bounds (`lib/fmt/keyset` README). The fuzz target
 `signin_keys_fetched_fuzz` covers the fold (m7).
+
+**The key store's age (ruling AF1).** The edge's check reads the store's age, never a wall-clock stamp: the fold of a
+taken `signin.keys_fetched` sets `age_s` to 0 and `age_known` to 1; the fold of every `clock.tick` adds `1 + missed`
+to `age_s`, saturating at `UINT32_MAX`; `rt.started` empties the whole store, `age_known` included, and a zero
+store has `age_known` 0. The check refuses keys of unknown age (`age_known` not 1) or of an age of 86,400 or more
+(4.5, T544b). No `fresh` mark holds the count back (D18's marks are for counts down): the age counts from the next
+tick, so it is never below the time since the fetch and at most one second above it, and keys expire at most a
+second early, never late. A wall clock set back or forward changes no age. T534g changes `signin_store` (state, not
+in a lock; size 2,904 and every other offset stay): `reserved[6]` at 2 becomes `age_known` at 2, `reserved` at 3 and
+`age_s` at 4, with `SIGNIN_STORE_RESERVED_BYTES` 1 and an assertion for each offset:
+
+```c
+typedef struct {
+    uint16_t issuer_bytes;
+    uint8_t age_known;
+    uint8_t reserved[SIGNIN_STORE_RESERVED_BYTES];
+    uint32_t age_s;
+    char issuer[SIGNIN_HOST_MAX];
+    uint8_t issuer_pad[SIGNIN_STORE_PAD_BYTES];
+    keyset_store_t store;
+} signin_store;
+```
 
 ### 3.8 `outcall` (`lib/mod/outcall/catalog/outcall_catalog.h`)
 
@@ -2174,12 +2280,12 @@ each that forwards a request to another system handles the refusal routed back t
 | `outcall.queue` | a call | `outcall.want` (the asker's record, dropped with its step) and, for each attempt, its own `outcall.go` | its own `outcall.done` | the call stays as it was; `lost_left_s` ends it `LOST` | 3.8, T560b |
 | `mcpserve.serve`, `mcpserve.reply` | a client's call | its own `mcpserve.pending` (100 seconds left); its own `mcpserve.resumed` moves a parked call on | the subsystem's own `http.send` with `last` (from `mcpserve.reply`, `mcpserve.serve` or `http.route`); `http.closed` and `rt.started` only mark it gone: nothing is owed to a gone peer or a dead process | the call stays; the next tick answers it at its count, or the refusal mark (`rt.step_refused`, an input recorded) has it answered at the next tick | 3.6 (`left_s`), T553, T554 |
 | `signin.fetch` | a key fetch | its own `signin.fetch_status {started}` | its own `signin.fetch_status {ended}`, emitted on the queue's `outcall.done`; `rt.started` no longer closes it: the queue's `UNKNOWN` done for the old call ends it like any done | the fetch stays in flight until the queue's done, which the queue owes exactly once | 4.13, T566 |
-| `signin.check` | none: the key store is a fact taken from `signin.keys_fetched`; the limiter counts the lines its own decision writes | | | | none for AE1; its window counts ticks (4.13), T559 |
+| `signin.check` | none: the key store is a fact taken from `signin.keys_fetched`; the limiter counts the lines its own decision writes | | | | none for AE1; its window counts ticks (4.13) and the store's age counts ticks (AF1, 3.7), T559 |
 | `declare.rows` | a row awaiting its verdict | its own `declare.row` (60 seconds left) | the `endpoints.verdict` for its address, row and hash, recorded as seen (nothing is owed in answer to a verdict) | a row whose step in Front was refused is sent again at the next tick, from the routed refusal its fold marks (AE5); a verdict lost otherwise, when its 60 seconds reach 0 | 2.6, T557 |
 | `endpoints.table` | none of its own: the table is a fact derived from the `declare.row` input, and the verdict is the answer owed to `declare.rows`, whose deadline asks again | | | the row is in the table and no verdict left; the row sent again is answered by rule 5, `ACCEPTED`, `generation` unchanged | none: T556 builds it as 3.4 has it |
 | `caller.directory` | none: fold-only facts from `caller.known`, `caller.gone` | | | | none |
 | `http.route` | none: no state | | | | none |
-| `call.unwrap_<n>` | none: it re-emits the envelope in the same step; `starts` is recorded from `rt.started` | | | the envelope's step is refused whole; Front's call deadline answers the client | none: T558 builds it as 2.6 has it |
+| `call.unwrap_<n>` | none: it re-emits the envelope in the same step; `starts` is recorded from `rt.started` | | | the envelope's step is refused whole and its refusal is routed back to Front (D26); an envelope it drops is answered by Front's call deadline (D5, AF2) | none: merged as T558 |
 | `io` (no module); a blob stream's owner (the port's modules) | a stream awaiting `io.blob_stored` | its own `io.blob_close` (60 seconds left) | the record it emits in answer to `io.blob_stored`, or the answer recorded as seen when it emits none | the stream stays open until its count ends it "not stored" | 3.2; the port's tasks |
 
 ## 4. Public headers
@@ -2487,9 +2593,39 @@ drv sock_driver(sock *socket_driver);
 | Accept | Only when a slot is free, `turn->accept` is true and no input is held. `conn = turn->starts << 32 | ++counter` |
 | Read | Into the slot's 77,824-byte buffer (m2); after every read `edge_access_frame`. `EDGE_NEED_MORE`: read on until the request deadline. A full buffer before a frame is 413, as today (`APP_INBOX_CAP`). The deadline is 10 s of socket time: wall time minus `away_ms` |
 | Push | `EDGE_RECEIVED` and `EDGE_REFUSED` push the event the edge wrote; then the read buffer and the event buffer are zeroed (every close path zeroes them too). `DRV_HELD`: the slot waits; nothing is read or accepted until the retry succeeds |
-| Outlets | A delivery marked `again`: dropped, whatever its kind (the connection belonged to the process that died; M2). `http.send` for a `conn` of this start: append to the slot's send buffer, send within 10 s of socket time; after `last` close. For a `conn` of this start with no slot: push `http.closed {UNKNOWN}`. `http.received` of this start: record its `delivery->head.seq` as the slot's `request_seq`. `rt.step_refused` whose head's `cause` is a slot's `request_seq`: send today's bare 500 and close (D26); a routed-back one (`cause` 0) is not the socket's |
+| Outlets | A delivery marked `again`: dropped, whatever its kind (the connection belonged to the process that died; M2). `http.send` for a `conn` of this start: append to the slot's send buffer, send within 10 s of socket time; after `last` close. For a `conn` of this start with no slot: dropped and counted in `dropped`, no notice (T549b below; as merged, T549 pushes `http.closed {UNKNOWN}` for a `last` part, a second notice for the request). `http.received` of this start: record its `delivery->head.seq` as the slot's `request_seq`. `rt.step_refused` whose head's `cause` is a slot's `request_seq`: send today's bare 500 and close (D26); a routed-back one (`cause` 0) is not the socket's |
 | Close | After the last part (`SENT`), a failed send (`SEND_FAILED`), a peer reset before the answer (`PEER_GONE`), or 110 s of socket time after the push with no `last` (`TIMEOUT`, above the 100 s reply deadline); push `http.closed`. After a refused frame, drain up to 2 s before closing (as `clubd`). An end of file after a whole request is not `PEER_GONE` (half-close, m3) |
 | Time | `away_ms` is subtracted from every deadline (J8); the edge gets the wall clock read once per frame attempt |
+
+#### T549b: one notice per request, and a wait that leaves out the sockets the driver will not read
+
+The socket driver is merged (T549) as this section gives it; `socket.h` is the block above, byte for byte, until
+T549b. Compared with today's server over 31 cases at every split point, the only differences are 1.1's first two
+(413 where today answers 400, 431 where today serves). Choices T549 made where the section was silent, now the
+contract: close notices wait while an input is held and go in after it (state NOTICE), never dropped; a request
+that fails before a whole frame (the read deadline, a read error, an end of stream) is closed silently and pushes
+nothing, as today; the header's `sock_closed_reason` maps to the catalog's reasons by a table, since the orders
+differ. The README of `lib/drv/socket` is the full contract.
+
+Its implementer found two faults, decided here:
+
+| Fault | Decision | Tests |
+|---|---|---|
+| A busy loop. `plis_wait` waits on the listener and every open socket; a socket the driver will not read in this turn but that is readable (a client that half-closed while it waits for its answer, a request's unread bytes while an input is held or while the HTTPS driver is busy) makes it return at once, so the loop turns without sleeping for up to the 110 s hold: right answers, a busy processor | `lib/io/posix_listen` gains `plis_wait_some(p, watch, timeout_ms)` (T567): as `plis_wait`, but over the listener only when `watch` has `PLIS_WATCH_LISTENER` and over each open connection whose bit `1u << conn` is set (bits of slots not open are ignored); with nothing to watch it sleeps the whole timeout through one `wait_readable` call with `n` 0 (`poll` with no descriptors waits the timeout; the libc table passes `n` through as it is). The seam's lower bound for `n` becomes 0 for this call only; `plis_wait` and every other call keep their contract, so no old caller changes (D28). The socket driver (T549b) then waits on the listener only when it may accept, and on a socket only in a state it reads in this turn (READING when it may read, WAITING without the peer's end, DRAINING); the writable wait stays as merged | T567: `wait_some_watches_only_the_chosen`, `wait_some_with_nothing_sleeps_the_timeout`, `wait_some_ignores_the_bit_of_a_free_slot`, `wait_some_checks_its_arguments` (no seam call), on the real seam `wait_some_leaves_out_a_half_closed_socket`; every merged test of `plis_wait` unchanged. T549b, on the simulated listener of `socket_kit`, whose network counts each wait that returns before its timeout with nothing for the driver to do: `a_half_closed_client_does_not_spin_the_loop`, `unread_bytes_while_an_input_is_held_do_not_spin_the_loop`, `unread_bytes_while_the_https_driver_is_busy_do_not_spin_the_loop` (at most one such wait per change of state); the fuzz target checks that count and keeps its 100 ms charge only as a guard |
+| A second notice. A part sent after `last` finds no slot and pushes `http.closed {UNKNOWN}` for a request that already got its notice | A request gets at most one `http.closed`. Every `conn` a module can name came from a record the driver pushed in this start, and each such connection pushes exactly one notice when it closes; so a part for a `conn` of this start with no slot is always late, and it is dropped and counted: `sock`'s last field `reserved` becomes `uint32_t dropped` (saturating; same size and place), read by tests, no event. `SOCK_CLOSED_UNKNOWN` and the catalog's `UNKNOWN` 5 stay (an enum and a range only grow) and are never written; the rule "Outlets" above is corrected. A module that wants to know whether its answer went out reads the one notice, as before | T549b: `a_part_after_last_pushes_no_second_notice`, `a_part_for_a_closed_conn_is_counted`, `every_pushed_request_gets_exactly_one_notice` (the fuzz target's check, its inputs now with late parts and parts for closed conns); a merged test that pins `UNKNOWN` for such a part changes to the count |
+
+The header changes. In `lib/io/posix_listen/posix_listen.h` (T567), after `plis_wait`, with its rules in the header's
+comment beside `plis_wait`'s and the seam's `wait_readable` line saying `0 <= n` (0 only from `plis_wait_some`):
+
+```c
+enum { PLIS_WATCH_LISTENER = 1u << PLIS_MAX_CONN };
+
+plis_rc_t plis_wait_some(plis_t *p, uint32_t watch, uint32_t timeout_ms);
+```
+
+In `lib/drv/socket/socket.h` (T549b), the last fields of `sock` become `uint32_t counter;` and `uint32_t dropped;`.
+Every seam table that a test gives `plis_wait_some` answers `n` 0 as a wait of the timeout: `socket_kit`'s network
+(T549b) and the simulated listener of `lib/sim/hostsim` (T561).
 
 ### 4.3 `lib/drv/https/https.h`
 
@@ -3046,7 +3182,7 @@ const char *edgetoken_word(edgetoken_verdict_t verdict);
 |---|---|
 | `edgetoken_run` | Today's `tokencheck` with the prefix `edgetoken_` and its seven parameters gathered in `edgetoken_input_t` (U1): the token, the `signin.keys` store the keys reader returns, the configuration (`issuer`, `audience`; `edgetoken_config_ok` is today's check of them) and the wall clock in whole seconds. A NULL `input`, `keys`, `config`, `scratch` or `out`, or a scratch below `EDGETOKEN_SCRATCH_BYTES`, is `E_ARG`; every other type, value, limit and the order of the checks are today's. `*out` is zeroed first; on `OK` it holds the identity with the email or the client id, never both, and on every other verdict no email. The scratch is left untouched when the clock is unknown (`E_CLOCK`), as today's code does; today's README says otherwise, and the code is the oracle (T544) |
 | The issuer (U2) | A store whose `issuer_bytes` is above 253, or whose issuer is not byte-equal to the host `keyset_issuer_host` takes from `config->issuer` (lower case only, no case folding, as today's `keysync`), counts as empty: `E_NO_KEYS`. The edge has no issuer check of its own |
-| The key age (U3) | `E_NO_KEYS` when the store's `fetched_utc` is 0 or below, or `now_utc - fetched_utc` is above `EDGETOKEN_KEYS_MAX_AGE_S` (86,400). `fetched_utc` is the head time of the `signin.keys_fetched` record the store was folded from (3.7, T559), so keys of unknown age are never trusted and keys no fetch renews expire after a day, as today. Keys stamped after `now_utc` (a negative age) are used, as today; the owner is asked in `decisions.md` whether to refuse them |
+| The key age (U3 as ruling AF1 revises it; T544b) | `E_NO_KEYS` when the store's `age_known` is not 1 or its `age_s` is `EDGETOKEN_KEYS_MAX_AGE_S` (86,400) or more. The age is counted by Front's ticks from the fetch (3.7), so no wall-clock stamp is compared: a clock set back keeps no old key trusted and a clock set forward ends no trust early; `fetched_utc` is not read. Keys of unknown age are never trusted and keys no fetch renews expire after a day, as today; at exactly 86,400 s they are refused where today's code still trusted them for that second (AF1's "or more"). An age cannot be negative, so the question of keys stamped after `now_utc` (`decisions.md`) no longer arises. As merged (T544) the check compares `now_utc - fetched_utc` with 86,400 and refuses a `fetched_utc` of 0 or below; T544b replaces that. A token's own `exp` and `nbf` are absolute times by their nature and are still compared with `now_utc`; an unknown wall clock is still `E_CLOCK`, as today |
 | One accepted difference (U4) | A stored record whose modulus is above 512 bytes is skipped by `keyset_find`, so its token is `E_KID_UNKNOWN` ("uncheckable") where today's code, whose store cannot hold such a record, would say "forged"; both refuse |
 | Log mode | The check returns an email only on `OK`. The unchecked claim that log mode admits is taken by the edge (`lib/edge/access`, T545) from the token's payload when the verdict is not `OK`, as today's `caller.c` takes it, and stored as the `claim` part (D11) |
 | Identity | `EDGETOKEN_IDENTITY_EMAIL` is `caller_check.identity` 1; `EDGETOKEN_IDENTITY_SERVICE` is 2 when `out->client_id` equals `config->reader_client_id` of the edge, else 3, as today's `take_service` decides |
@@ -3422,6 +3558,38 @@ byte for byte today's constants (K4). `declare_wire_hash` is SHA-256 (mbedTLS, a
 index in `tools` is its `call_ticket.tool`; tables only grow. An endpoint row is the path string with `verbs`,
 `serve` and `order` in the header; Front's table for the club and the sample is `{.path = "/mcp", .verbs = 1 <<
 (HTTPROUTE_POST - 1), .serve = 1}`.
+
+**Across the tables of an application (T542b; 3.4 point (a)).** `declare_table_check` sees one table. What only all
+the tables together show is checked by one more call, additive to the merged header: `declare_problem` gains
+`DECLARE_E_SHARED` and `DECLARE_E_UNRUN` after `DECLARE_E_TWICE` (values 5 and 6), and after `declare_wire_hash`:
+
+```c
+enum { DECLARE_TABLES_MAX = 80 };
+
+typedef struct {
+    uint16_t first_table;
+    uint16_t first_row;
+    uint16_t second_table;
+    uint16_t second_row;
+} declare_clash;
+
+declare_problem declare_tables_check(const declare_table *const *tables, uint16_t count, declare_clash *clash);
+```
+
+`tables` are every table of the application: each `declare.rows` instance's and Front's (at most 80: 16 systems of 5
+subsystems). In order, the first that applies is returned and `*clash` names where (table index and row; the
+`second_*` fields only for a pair, else equal to `first_*`): a NULL argument, `count` 0 or above
+`DECLARE_TABLES_MAX`, or more than 160 tools in all, is `DECLARE_E_COUNT`; each table's own `declare_table_check`
+problem, with `first_table` set; a tool name held by tools of two tables is `DECLARE_E_SHARED` (both tools);
+`DECLARE_E_UNRUN` when an action's `tool` names a tool no table declares (the action), or a tool is named by no
+action or by two (the tool, and the second action). Retired rows (an empty name) are skipped. Names compare byte for
+byte, as the endpoint table compares them. This is the check today's start makes over one registry
+(`famvalid.c`'s `every_tool_runs_once`), which the endpoint table cannot make because rows of other systems arrive
+in any order. Tests: `a_tool_in_two_tables_is_shared` (in the first and the last of 80 tables too),
+`an_action_naming_no_tool_is_unrun`, `a_tool_no_action_runs_is_unrun`, `a_tool_two_actions_run_is_unrun`,
+`a_retired_tool_is_skipped`, `the_problem_of_one_table_comes_first`, `a_club_sized_set_passes` (generated in the
+test: 99 tools over 12 tables and Front's 15 families and 99 actions; a `lib/view` test may not read
+`systems/club`), `counts_at_and_past_their_limits`.
 
 ### 4.8 `lib/view/caller/caller.h`
 
@@ -4063,6 +4231,18 @@ spans equal to `cred_fill` on every input of the fill fuzz target); the fuzz tar
 independent quadratic search (its own plain unescape and fold, every pair of positions, the class rule on each common
 run); a stack probe after a search with a hit, by the rule of section 8. README: the index, its size and bounds.
 
+As merged (T538h): the index equals the merged shared-run rule (the quadratic search as the fuzz target's oracle;
+nine mutations of the windows, the streams and the case folding each fail directed tests and the fuzz). Measured at
+the caps: 2.9 million key comparisons to build, 33.7 per stored byte to search a 1 MiB text with escapes (0.12 s),
+under 1 ms to wipe. Choices T538h made where this section was silent, now the contract: a lone surrogate escape
+(`\ud800` with no low half) is kept as written, its six bytes searched as they are; a malformed escape keeps its
+backslash as an ordinary byte; an index that is not sealed, has failed, or is NULL answers true even for an empty
+text (the false for an empty text above holds for a sealed index only); `cred_fill_forms` with a NULL `forms` is
+`CRED_MALFORMED`. What the search does not find, stated and pinned by tests: a secret returned in pieces each below
+its class minimum, and a secret echoed in an encoding other than JSON escapes and hex case (HTML entities, for
+one). **`lib/fmt/cred` is at 1,968 of its 2,000 code lines**: nothing more fits; the next addition first splits the
+package, the index and its window code being the part to move (a task of its own, numbered when one is needed).
+
 The forms the club's templates send (ruling AB2), from the table of templates below:
 
 | Template | Its spans | Added to the index as forms (beside every held value, raw) |
@@ -4124,6 +4304,7 @@ in a test against the old builder.
 #ifndef LIB_DRV_ROOT_ROOT_H
 #define LIB_DRV_ROOT_ROOT_H
 
+#include <stdbool.h>
 #include <stdint.h>
 
 #include "lib/rt/evhost/evhost.h"
@@ -4144,10 +4325,14 @@ typedef struct {
     uint8_t reserved;
 } root_binding;
 
+typedef bool (*root_check_fn)(void *context, char *problem, uint32_t capacity);
+
 typedef struct {
     const evhost_config *host;
     const char *program;
     const root_binding *bindings;
+    root_check_fn check;
+    void *check_context;
     uint16_t binding_count;
     uint16_t front;
     uint16_t issuer_kind;
@@ -4170,7 +4355,11 @@ guard and the outlet, so it uses only `lib/rt/evhost` among the runtime's module
 names a system, a driver, the kind the driver takes or pushes and, for an effect outlet, the kind of its answer:
 the HTTPS driver pushes the `outcall.answered` (and the blob driver the `io.blob_stored`) of the subsystem whose
 `outcall.request` (or `io.blob_close`) it took, because each subsystem that lists the `outcall` or `io` library has
-its own kinds. `issuer_kind` is Front's `signin.issuer` input, pushed after every open. The rest is section 7.2.
+its own kinds. `issuer_kind` is Front's `signin.issuer` input, pushed after every open. `check` is the
+application's start check, NULL for none: it writes a problem of at most `capacity` bytes (with its terminator) and
+returns false to stop the start (7.2 step 2). The root cannot call `lib/view/declare` itself (a driver may not use
+`lib/view`, `tools/evscopes.toml`), so the application gives it: the demo's and the club's run
+`declare_tables_check` over every table of the application (3.4 point (a), 4.7). The rest is section 7.2.
 `apps/club/clubd` calls it with the club application and `program` `clubd` (port H12).
 
 ### 4.13 `lib/mod/signin/fetch`: the key fetch (ruling S2)
@@ -4242,7 +4431,8 @@ scratch: 401 and 403 `UNAUTHORIZED`; 429 `LIMITED`; any other status but 200 `RE
 session's store replaced whole, and `signin.keys_fetched` carries the issuer and the store's `n_keys` records (at
 most 4). `keyset_parse` writes the 48-byte `keyset_done_t` (`n_keys`, `n_skipped`, `n_dropped`, `doc_rc`) that
 `outcall.result.done_arg` carries; the session store's `fetched_utc` stays 0 and is never sent (S4): the store
-`signin.check` folds takes its `fetched_utc` from the head time of the `signin.keys_fetched` record (3.7, U3). A body the driver stored as a blob (above the inline limit) is
+`signin.check` folds takes its `fetched_utc` from the head time of the `signin.keys_fetched` record, for people
+(3.7, U3), and its age, which the edge reads, from its own count of ticks (3.7, AF1). A body the driver stored as a blob (above the inline limit) is
 read through `ev_view_blob` with the hash `outcall.answered` names. The outcome travels in `outcall.result` and its
 `done_arg`, and `Retry-After` is capped at 3,600 s by `outcall` and again
 here. A failed fetch emits no `signin.keys_fetched`, so good keys stay until a fetch replaces them; `rt.started`
@@ -4525,6 +4715,7 @@ the test of section 8.
 | Front step refused | socket driver on `rt.step_refused` | bare 500 |
 | Step of system `n` refused while handling the envelope, or the directory's step refused while handling `caller.ask` | `mcpserve.reply` at the next tick, from the folded routed refusal (ruling AE5) | today's internal-failure answer |
 | Text above 32,768 bytes or an overflowing reply | `mcpserve.reply` | today's internal-failure answer |
+| Envelope dropped by `call.unwrap_<n>` (of another start, or with a ticket, caller or reserved byte out of range) | `mcpserve.reply` in the `clock.tick` step that brings the call's 100 seconds left to 0 (D5, ruling AF2) | the unknown-outcome text: a malformed envelope is a defect of Front, not a client error |
 
 The 100 seconds are counted only by `clock.tick` steps of Front (D18, ruling AE2); a `call.reply` step carries the
 admission time T and never decides a timeout (N1).
@@ -4581,12 +4772,13 @@ The state fields AE2 changes, per header (each a module's state, in no lock):
 | Header | Before | After | Task |
 |---|---|---|---|
 | `lib/mod/outcall/outcall.h` | `outcall_slot.lost_at_us`, `anchored`; `outcall_service.backoff_until_us`, `backoff_pending_s`, `backing`; `OUTCALL_QUEUE_*_US` | `outcall_slot.lost_left_s`, `hold_s`, `repeat`, `fresh`; `outcall_service.hold_left_s`, `fresh`; `OUTCALL_QUEUE_*_S` (3.8 block) | T560b |
-| `lib/mod/signin/catalog/signin_catalog.h` | `signin_pace.started_utc`, `last_ok_utc`, `last_failure_utc` | `start_age_s`, `ok_age_s`, `failure_age_s`, `reserved_age`, `reserved_time`; new `signin_limiter` (4.13 block) | T534g |
+| `lib/mod/signin/catalog/signin_catalog.h` | `signin_pace.started_utc`, `last_ok_utc`, `last_failure_utc`; `signin_store.reserved[6]`; the key age as `now_utc - fetched_utc` | `start_age_s`, `ok_age_s`, `failure_age_s`, `reserved_age`, `reserved_time`; new `signin_limiter` (4.13 block); `signin_store.age_known`, `age_s`, counted up (3.7, ruling AF1) | T534g; T559 folds, T544b reads |
 | `lib/mod/mcpserve` (its module header, not yet written) | the planned `due_us` per call | `left_s`, `fresh` per call; `due_us` stays in `mcpserve.pending` as a stamp | T553 |
 | `lib/mod/declare` (its module header, not yet written) | none | `wait_left_s`, `fresh`, `seq` sent, refusal seen, per row of `declare.progress` | T557 |
-| a blob stream's owner (the port's modules) | a due time | `left_s`, `fresh` per stream | the port's tasks | An answer after its
-wait ended, or a second answer, changes nothing. The three
-tests of `runtime.md` 4.8 item 9 are named in each task that owns a wait (section 10).
+| a blob stream's owner (the port's modules) | a due time | `left_s`, `fresh` per stream | the port's tasks |
+
+An answer after its wait ended, or a second answer, changes nothing. The three tests of `runtime.md` 4.8 item 9 are
+named in each task that owns a wait (section 10).
 
 | Who waits (task) | For what | Deadline | At `rt.started` | What "unknown" means to the asker | Tests |
 |---|---|---|---|---|---|
@@ -4650,7 +4842,10 @@ runtime demo's kiosk–tally routes. `demo_front` has no tool subsystem, so no o
 1. Parse the command line (`clubd_parse_args` copied, with its usage text and exit code 2), minus `import`.
 2. Load the credentials through `secrets_load`; check the access configuration (`ACCESS_*`, mode, the
    `--origin` values) at once, before any file is opened or any call made (m6); exit 1 with today's texts. From
-   here on every exit calls `secrets_forget` first (4.4, `the_store_is_zero_at_every_exit`).
+   here on every exit calls `secrets_forget` first (4.4, `the_store_is_zero_at_every_exit`). Then the
+   application's `check` (4.12), still before any file is opened: false exits 1 with `<program>: the tool table is
+   invalid: <problem>`, today's words for a registry that fails its check (`<problem>` `tool <name> is declared twice`,
+   `tool <name> runs from no action` and so on, one text per problem of 4.7).
 3. Initialise the drivers and the loop; take the event file lock through the `ports_lock_t` adapter (`flock` on
    `<dir>/events.raw.lock`, today's "already running" text and exit code).
 4. `evhost_open` with the application's template `evhost_config` (`runtime.md` 3.10; plan tables, memory, scratch
@@ -4751,6 +4946,13 @@ Outside at 2 MiB; a system declaration task that measures a larger bound doubles
 
 Envelopes per step are one per bound slot because `mcpserve.serve` resumes one parked call per step (section 6.2).
 
+**The cost of the state check (test builds only).** With every state check on (`check_states`: the bench kit, the
+fuzz targets and the tests that ask for it), a step digests each state it may write before and after. For
+`endpoints.table` that is the whole 552,120-byte `endpoints_state`, about 2.5 ms a step (T556, in the fuzz build).
+A production host checks no state, so none of the budgets above pays it. A test or fuzz target that steps a large
+state through the kit budgets that cost against the 5 s a test target may take in the sanitizer build (T556's fuzz
+target steps one input in eight through the kit).
+
 ### 7.4 Where `app_t` goes (consistency 14, m8)
 
 | Field group of `systems/club/root/app/app.h` | New home |
@@ -4810,9 +5012,11 @@ that the phase 3 parity runs sign callers in through the real key fetch.
 6. With the simulated file system's free space set below the push mark, the binary prints the low-space line,
    takes no new request and loses none; when space returns it serves them in order.
 7. The phase's stored bytes per kind of request are measured and recorded (J9).
-8. `tokens_are_refused_when_the_keys_are_a_day_old` (ruling U3): after one successful fetch the scripted HTTPS
-   transport fails every later fetch; a call signed with a fixture token is served while the keys are at most
-   86,400 s old by the simulated clock and refused with the "cannot check" text from the next second on, as today.
+8. `tokens_are_refused_when_the_keys_are_a_day_old` (rulings U3, AF1): after one successful fetch the scripted
+   HTTPS transport fails every later fetch; a call signed with a fixture token is served while the keys are below
+   86,400 s old, counted by Front's ticks, and refused with the "cannot check" text from the tick that brings them
+   to 86,400 on; `a_wall_clock_set_back_keeps_no_old_key_trusted`: the same with the simulated wall clock set back
+   a day after the fetch (the fixture token's own `exp` and `nbf` still met) refuses at the same tick.
 9. No secret is ever in an event (rulings AB1 to AB4): with a credentials file of invented values and the scripted
    HTTPS transport, `an_answer_echoing_part_of_a_configured_secret_stores_nothing`,
    `an_answer_echoing_part_of_a_captured_secret_stores_nothing`, `an_answer_echoing_part_of_the_basic_form_stores_nothing`,
@@ -4848,7 +5052,7 @@ is edited only by T562b and T563d, which never run at once.
 | T534d | `lib/mod/outcall/catalog` (`outcall.answered` with the plain fields of 3.8, 104 bytes) | Sonnet | T511, T512, T522 | | merged |
 | T534e | `lib/mod/signin/catalog`, the follow-up of T534c: `signin_pace` gains `uint64_t go_seq` after `issuer_pad`, at 320, and `SIGNIN_PACE_BYTES` becomes 328 (4.13, 6.7); the offset and size assertions, the state test and the README's state section follow; no entry changes, so the lock and its test stay | Sonnet | T511, T512, T522 | T534c | merged |
 | T534f | `lib/mod/mcpserve/catalog`, ruling Z1: `mcpserve_pending.reserved` (`uint16_t` at 34) becomes `uint8_t headers` at 34 and `uint8_t reserved` at 35 (3.6), range `headers` 0..7; the lock produced again, then Front's `mcp.lock` again. Lock lines that change, in `mcpserve.lock`: `0 mcpserve.pending <hash>`, a new line `range field headers 0 7` after `range field email_bytes 0 254`, and `head 2 <hash>`; in `mcp.lock`: `33 mcpserve.pending <hash>`, the same new range line, and `head 46 <hash>`; no kind number moves (4129). Merged tests that change: `mcpserve_rows_test.c` (the `reserved` row at 34 becomes two rows), `mcpserve_payload_test.c` `pending_reserved_bytes_must_be_zero` (now the byte at 35; plus `pending_headers_above_seven_are_out_of_range`), the offset assertions, and `mcp_catalog_test.c`'s `head 46` line again | Sonnet | T511, T512, T522 | T534b, T531b (both produce Front's lock: one after the other) | merged |
-| T534g | `lib/mod/signin/catalog`: `signin_pace`'s three times become `start_age_s`, `ok_age_s`, `failure_age_s`, `reserved_age`, `reserved_time` (size and every other offset stay); `signin_limiter` (16 bytes) added (4.13, ruling AE2); assertions; README; tests `signin_state_test`'s offsets; lock unchanged (state is not in it) | Sonnet | T511, T512, T522 | T534e | waiting |
+| T534g | `lib/mod/signin/catalog`: `signin_pace`'s three times become `start_age_s`, `ok_age_s`, `failure_age_s`, `reserved_age`, `reserved_time` (size and every other offset stay); `signin_limiter` (16 bytes) added (4.13, ruling AE2); assertions; README; tests `signin_state_test`'s offsets; lock unchanged (state is not in it). Also (ruling AF1, sixteenth pass): `signin_store.reserved[6]` at 2 becomes `uint8_t age_known` at 2, `uint8_t reserved[SIGNIN_STORE_RESERVED_BYTES]` at 3 and `uint32_t age_s` at 4, `SIGNIN_STORE_RESERVED_BYTES` 1, size 2,904 and every other offset unchanged (3.7); their assertions and `signin_state_test`'s store case; README | Sonnet | T511, T512, T522 | T534e | waiting |
 | T535 | `lib/fmt/httproute` | Opus | none | | merged |
 | T535b | `lib/fmt/httproute`, the follow-up of T535 to 4.5 as the sixth pass revises it: the enum `HTTPROUTE_ROWS_MAX` 8, `HTTPROUTE_ORIGINS_MAX` 8, `HTTPROUTE_PATH_MAX` 64 and the fail-closed rules above them; `httproute_write_json` with its twin of `route.c`'s body answers (status 200 and 400 bodies, an empty body with `has_body`, a short buffer); the README's interface, limits and departures updated (no "no writer for a body" departure) | Opus | none | T535 | merged |
 | T536 | `lib/fmt/credfile` | Opus | none | | merged |
@@ -4871,8 +5075,10 @@ is edited only by T562b and T563d, which never run at once.
 | T541b | `lib/view/rows`, the follow-up of T541 to 4.6 as the eighth pass revises it: the fields `shown`, `column`, `flat`; `ROWS_TAG_SPACED` and `rows_text_spaced`; `rows_pad_to`, `rows_unsigned_right`, `rows_signed_right`, `rows_cents_right`, `rows_shown`, `rows_column`, `rows_restore`; the flat form; README. Tests: every tail T541's tests pin renders the same bytes; the four layouts of T541 again without `tests/pen.c` (deleted), each test stating the lines of view code it takes (the `people` replies of 5.3, the `resvtool` booking reply, the `closetool` profit and loss table, the `list_reservations` page cut at its budget with its "more" line, against today's tools on 192,452 bytes of text, 256,076 tail bytes; the 268,816 bytes this row first gave could not be reproduced); `a_full_text_of_small_cells_is_written_flat`; `spaced_text_matches_resvtool_put_value`; `pad_and_right_align_at_and_past_the_column`; `restore_undoes_a_line_in_both_passes` | Opus | none | T541 | merged |
 | T541c | `lib/view/rows`, the follow-up of T541b (4.6, tag 8): `ROWS_TAG_MASKED` 8, `ROWS_MASK_SPACE` 1, `ROWS_MASK_QUESTION` 2 and `rows_text_masked`; the renderer refuses any other rule; README. Tests: `masked_text_matches_postool_and_caltool` and `masked_text_matches_shifttool`, twins of those tools' loops over every byte value; `shown` and `column` of a masked cell; a masked cell inside a flat reply; a tail with rule 0 or 3 is `ROWS_MALFORMED`. Needed before phase 4 ports those tools | Opus | none | T541b | merged |
 | T542 | `lib/view/declare` (the 16-byte wire header and the caps of 4.7) | Opus | none | T533c | merged |
+| T542b | `lib/view/declare`, 4.7 "Across the tables of an application" (3.4 point (a)): `DECLARE_E_SHARED` 5 and `DECLARE_E_UNRUN` 6 appended to `declare_problem`, `DECLARE_TABLES_MAX` 80, `declare_clash` and `declare_tables_check`, additive; README. Tests: the eight of 4.7 (`a_tool_in_two_tables_is_shared` to `counts_at_and_past_their_limits`), every merged test unchanged | Sonnet | none | T542 | waiting |
 | T543 | `lib/view/caller` | Opus | none | T531 | merged |
 | T544 | `lib/edge/tokencheck` (ruling U, 4.5) | Opus | none | T534c, T537 | merged |
+| T544b | `lib/edge/tokencheck`, ruling AF1 (4.5 "The key age", 3.7): `E_NO_KEYS` when `keys->age_known` is not 1 or `keys->age_s` is 86,400 or more; `fetched_utc` no longer read; `exp`, `nbf` and `E_CLOCK` unchanged; header unchanged (the store type is the catalog's, T534g); README. Tests: `a_wall_clock_set_back_does_not_keep_old_keys_trusted` (a store of age 86,400 whose `fetched_utc` equals `now_utc` is `E_NO_KEYS`), `a_wall_clock_set_forward_does_not_end_trust_early` (age 10, `fetched_utc` two days before `now_utc`: `OK`), `keys_of_age_86399_are_trusted`, `keys_of_age_86400_are_not_trusted`, `keys_of_unknown_age_are_never_trusted` (`age_known` 0 with age 0 and a fresh `fetched_utc`), `exp_and_nbf_still_follow_the_wall_clock`; the merged tests of the age rule (`edgetoken_time_test.c`, `edgetoken_order_test.c`, the fixture `edgefx.c`, `edgetoken_records_fuzz.c`) rewritten on the age; the comparison with today's `tokencheck` feeds `age_s = now_utc - fetched_utc` where that is not negative and leaves the rest as it is. Its paths grow, as ruling AG1 allows, by the merged tests of `lib/edge/access` that build a store (`tests/edgekit.c`, `access_store_test.c`, `access_store_fuzz.c`): each sets the age where it set `fetched_utc`, expectations unchanged; so it starts after T545b merges | Opus | none | T544, T534g, T545b | waiting |
 | T545 | `lib/edge/access` (`edgetoken_run` on the store the keys reader returns, 4.5; the unchecked email claim of log mode taken from the token by the edge itself when the verdict is not `OK`, as today's `caller.c` takes it, ruling U; the service identity mapped to 2 or 3 by `ACCESS_READER_CLIENT_ID`) | Opus | none | T531, T533b, T535, T535b, T543, T544 | merged |
 | T545b | `lib/edge/access`, ruling Z1: `http_received.headers` set exactly for the MCP header lines present, an empty value included (4.5); README. Tests: `headers_match_the_lines_present` (the eight combinations, each with an empty and a non-empty value); the comparison with today's server extended to a present and empty `MCP-Protocol-Version`, `Mcp-Method` and `Mcp-Name`, alone and together, each refused or served exactly as today (`lib/fmt/httpsrv/src/lex.c:122` gives a present header a pointer even when empty; `lib/fmt/mcp/src/era.c:13` decides presence by it; `era.c:19` and `:61` to `:65` refuse an empty version as not served; `era.c:26` to `:29` take an empty method or name as present) | Opus | none | T545, T531b | waiting |
 | T546 | `lib/drv/loop` | Sonnet | T519b | T530a | merged |
@@ -4881,90 +5087,104 @@ is edited only by T562b and T563d, which never run at once.
 | T547b | `lib/drv/secrets`: `secrets_for_host_at` (4.4), additive, with the tests listed there | Sonnet | none | T547 | merged |
 | T548 | `lib/drv/blobs` | Opus | T519b | T546 | merged |
 | T548b | `lib/drv/blobs`, 4.4 "T548b": `blobs_window` of `evhost_blob_fn`'s type; `blobs_put_request.kind` and the answer to the subsystem that asked; every known failure answered at once with `io.blob_stored.outcome`; a stream idle `BLOBS_STREAM_IDLE_MS` (120,000) ended and answered `EXPIRED`; `BLOBS_WINDOWS` asserted against the engine's window count; README; the tests named in 4.4 | Opus | T519b, T517c (the engine's window count, 4.4 item 6) | T548, T530c | waiting |
-| T549 | `lib/drv/socket` | Opus | T519b | T545, T546 | running |
+| T549 | `lib/drv/socket` | Opus | T519b | T545, T546 | merged |
+| T549b | `lib/drv/socket`, 4.2 "T549b": the wait through `plis_wait_some`, on the listener only when the driver may accept and on a socket only in a state it reads in this turn; at most one `http.closed` per request, a late part dropped and counted in `sock.dropped` (the last `reserved` field renamed, same size); the "Outlets" rule as corrected; `socket_kit`'s network answers `wait_readable` with `n` 0 as a wait and counts the waits that return early with nothing to do; README ("Known limit: waits that return at once" removed). Tests: the five of 4.2 "T549b" for this task; the fuzz target's count of early waits and its exactly-one-notice check with late parts; every other merged test unchanged | Opus | T519b | T549, T567 | waiting |
 | T550 | `lib/drv/https` (with the per-output fill regions of `work`, `cred_fill_forms` for every fill, the echo check of rulings AB1 to AB4 with its `cred_index` in the driver's object (4.3), the start-by and the exchange deadline on the monotonic clock (AE2), `exchanged` 0 only when no request byte left the host with `a_failed_connect_is_not_exchanged`, `a_failed_handshake_is_not_exchanged` and `a_write_failing_after_one_byte_is_exchanged`, the status of a refused answer stored and its length on the operator line (AE3), the three duties of 4.4, the plain fields of `outcall.answered`, every fill failure as `NO_SECRET`, `blobs_put` with the asker's kind (4.4 T548b item 2), the operator lines, and the HTTPS tests of section 8); `lib/drv/secrets/README.md`'s paragraph on its one caller (the driver indexes every value it holds for a host) | Opus | T519b | T534d, T538b, T538d, T538h, T547, T547b, T548, T548b | waiting |
-| T551 | `lib/drv/root` (the low-space line from `evhost_space_read`, the unbound-outlet start finding, 7.2) | Opus | T519b | T546 to T550, T546b | waiting |
-| T552 | `lib/mod/http` (bench kit (`runtime.md` 3.12b); T1: the fuzz target presets `endpoints.rows` with counts and lengths past their caps before it delivers; it handles no reply from another system and waits for no driver, so T3, T4 and 6.7 do not apply) | Opus | T521b, T521c | T531, T533b, T535, T535b | waiting |
+| T551 | `lib/drv/root` (the low-space line from `evhost_space_read`, the unbound-outlet start finding, 7.2; `root_config.check` run at step 2, tests `a_failed_start_check_exits_1_before_the_open` (no file, no lock taken, the store zero at exit) and `a_null_check_is_none`) | Opus | T519b | T546 to T550, T546b | waiting |
+| T552 | `lib/mod/http` (bench kit (`runtime.md` 3.12b); T1: the fuzz target presets `endpoints.rows` with counts and lengths past their caps before it delivers; it handles no reply from another system and waits for no driver, so T3, T4 and 6.7 do not apply) | Opus | T521b, T521c | T531, T533b, T535, T535b | running |
 | T553 | `lib/mod/mcpserve` (`mcpserve.calls` keeps each call's `left_s` (100, `fresh`) from the fold of `mcpserve.pending`, counted down by ticks; a call is closed only by the fold of the subsystem's `http.send` with `last` and marked gone by `http.closed` and `rt.started` (3.11); a refusal routed back for an envelope or a `caller.ask` marks the call refused (AE5); tests `a_refused_step_leaves_the_conversation_open`, `a_refusal_routed_back_is_answered` (envelope and `caller.ask`), `a_wall_clock_set_back_does_not_delay_a_deadline`, `a_wall_clock_set_forward_does_not_end_one_early`, `a_long_stall_ends_every_deadline_at_the_first_tick`; the server view of 4.10, `mcpwrap`'s renamed fields `id_text` and parameter `request`, the 262,144-byte body, the answer as up to five `http.send` of 6.3; `mcp_in_t` built from the parts and `headers` (3.1, 4.10), a part with its bit clear answered as damaged, tests `an_empty_version_header_answers_as_today`, `an_empty_method_header_answers_as_today`, `a_part_without_its_bit_is_refused`; bench kit (`runtime.md` 3.12b); T1: the fuzz target folds stored `mcpserve.pending`, `mcpserve.resumed` and `caller.known` records with extreme values before it delivers; T3: a `caller.refused` reason it does not know answers the "could not be added" text; T4 on `caller.known` and `caller.refused`: `a_repeated_reply_is_not_answered_again`, `a_reply_to_a_request_never_asked_is_not_answered`; the waits of its parked calls (6.7): `a_wait_open_at_a_restart_is_settled` and `an_answer_after_the_wait_ended_changes_nothing` (a `caller.known` after the call was answered at its due time sends no envelope); the deadline test is T554's, whose module answers at the due time) | Opus | T521b, T521c | T533c, T534a, T534b, T534f, T535b, T539, T543, T545b | waiting |
 | T554 | `lib/mod/mcpserve/reply` (answers each call whose `left_s` the tick brings to 0, test `a_reply_at_100_seconds_counted_by_ticks`; `http.send` `most` 4, 6.3; `mcp_in_t` built from `mcpserve.pending`'s parts and `headers`, test `an_empty_version_header_is_answered_as_today`; bench kit (`runtime.md` 3.12b); T1: the fuzz target folds stored `mcpserve.pending` records and routed refusals with extreme values first; T3: a `call.reply` flag or a refusal reason it does not know gets today's internal-failure answer; T4 on `call.reply`: `a_repeated_reply_is_not_answered_again`, `a_reply_to_a_request_never_asked_is_not_answered`, `a_reply_after_a_stored_answer_is_not_answered`, `a_first_reply_for_a_seen_unanswered_request_is_answered`; the waits of 6.7 for sent and parked calls: `a_wait_open_at_a_restart_is_settled`, `a_wait_with_no_answer_ends_at_its_deadline`, `an_answer_after_the_wait_ended_changes_nothing`, the deadline test also with the peer gone and its `http.closed` left out) | Sonnet | T521b, T521c | T533c, T535b, T541b, T553 | waiting |
 | T555 | `lib/mod/caller` (bench kit (`runtime.md` 3.12b); T1: the fuzz target folds stored `caller.known` and `caller.gone` records with extreme values first; `an_empty_email_is_never_admitted`: a `caller.known` with an empty email adds no entry and an empty email finds none, 4.8; fold only, so T3, T4 and 6.7 do not apply) | Sonnet | T521b, T521c | T534a | running |
-| T556 | `lib/mod/endpoints` (one selector `endpoints.table` of `endpoints_state` with one fold of `declare.row`; `endpoints_decide(state, row, wire)` shared by the handler and the fold; rule 2 against `own`; rule 5 for endpoint rows against `endpoint_hash`; `endpoint_count` the highest accepted index plus one; the packed texts; tests: every verdict row of 3.4, `the_fold_and_the_verdict_agree_on_every_row` (for each fuzz input, the state after the fold equals the change the verdict announced), `a_row_of_a_refused_step_is_accepted_again_unchanged`, `a_family_row_from_another_address_changes_nothing`, a replaced and a retired row moving the texts, replay giving the same bytes, the club's full table at 125,000 text bytes, `FULL` at each cap; bench kit (`runtime.md` 3.12b); T1: the fuzz target folds stored `declare.row` records with extreme lengths and indexes first; it answers requests, not replies, and waits for no driver) | Opus | T521b, T521c | T533d, T542 | running |
-| T557 | `lib/mod/declare` (a row sent with no verdict seen is sent again when its 60 seconds, counted by ticks, reach 0, tests `a_row_whose_verdict_was_lost_is_sent_again`, `a_refusal_routed_back_is_answered` (the row sent again at the next tick), `a_refused_step_leaves_the_conversation_open` and the three clock tests of 6.7; the folded selector `declare.progress` with `own` from `initial`: the fold takes only `endpoints.verdict` and `declare.row` records whose address equals `own`; with `declare_rows_writes_its_own_address` and `a_routed_row_of_another_system_is_not_marked_sent`; bench kit (`runtime.md` 3.12b); T1: the fuzz target folds stored verdicts with extreme values first; T3: a verdict value it does not know folds as not accepted, so the row is sent again after the next start, `a_verdict_it_does_not_know_leaves_the_row_unaccepted`; verdicts are folded, never handled, so T4 holds by the fold: a verdict for another address or a row never sent changes nothing, `a_reply_to_a_request_never_asked_is_not_answered`; no driver wait, 6.7) | Sonnet | T521b, T521c | T533a, T533b, T542 | waiting |
+| T556 | `lib/mod/endpoints` (one selector `endpoints.table` of `endpoints_state` with one fold of `declare.row`; `endpoints_decide(state, row, wire)` shared by the handler and the fold; rule 2 against `own`; rule 5 for endpoint rows against `endpoint_hash`; `endpoint_count` the highest accepted index plus one; the packed texts; tests: every verdict row of 3.4, `the_fold_and_the_verdict_agree_on_every_row` (for each fuzz input, the state after the fold equals the change the verdict announced), `a_row_of_a_refused_step_is_accepted_again_unchanged`, `a_family_row_from_another_address_changes_nothing`, a replaced and a retired row moving the texts, replay giving the same bytes, the club's full table at 125,000 text bytes, `FULL` at each cap; bench kit (`runtime.md` 3.12b); T1: the fuzz target folds stored `declare.row` records with extreme lengths and indexes first; it answers requests, not replies, and waits for no driver) | Opus | T521b, T521c | T533d, T542 | merged |
+| T557 | `lib/mod/declare` (a row sent with no verdict seen is sent again when its 60 seconds, counted by ticks, reach 0, tests `a_row_whose_verdict_was_lost_is_sent_again`, `a_refusal_routed_back_is_answered` (the row sent again at the next tick), `a_refused_step_leaves_the_conversation_open` and the three clock tests of 6.7; the folded selector `declare.progress` with `own` from `initial`: the fold takes only `endpoints.verdict` and `declare.row` records whose address equals `own`; with `declare_rows_writes_its_own_address` and `a_routed_row_of_another_system_is_not_marked_sent`; `a_row_a_verdict_cannot_name_is_never_sent` (an `own` outside 1..16 or 1..5, or a row index above 191, sends nothing, 3.4 point (b)); bench kit (`runtime.md` 3.12b); T1: the fuzz target folds stored verdicts with extreme values first; T3: a verdict value it does not know folds as not accepted, so the row is sent again after the next start, `a_verdict_it_does_not_know_leaves_the_row_unaccepted`; verdicts are folded, never handled, so T4 holds by the fold: a verdict for another address or a row never sent changes nothing, `a_reply_to_a_request_never_asked_is_not_answered`; no driver wait, 6.7) | Sonnet | T521b, T521c | T533a, T533b, T542 | waiting |
 | T558 | (merged as built; D5 and D27 now say its start rule, equality, and D31 where a count lives) `lib/mod/call` (bench kit (`runtime.md` 3.12b); T1: the fuzz target folds stored `starts` and envelopes with extreme values first; it handles requests only and waits for nothing, 6.7) | Sonnet | T521b, T521c | T532 | merged |
-| T559 | `lib/mod/signin` (the limiter `signin.limiter` as 4.13 gives it, its window counted by ticks, tests `the_limiter_window_counts_ticks` and the three clock tests of 6.7; `signin.keys` folds `signin.issuer` into its own `issuer` and takes a fetch only when the record's issuer equals it, test `keys_of_another_issuer_change_nothing`; the fold of `signin.keys` sets `fetched_utc` to the head time of `signin.keys_fetched` in whole seconds, 0 when unknown or not positive, ruling U3: tests `keys_take_the_fetch_records_time` and `keys_of_unknown_time_are_never_trusted`; bench kit (`runtime.md` 3.12b); T1: `signin_keys_fetched_fuzz` folds stored records with extreme values first; it handles no reply and waits for no driver) | Opus | T521b, T521c | T534c, T537, T534g | waiting |
+| T559 | `lib/mod/signin` (the limiter `signin.limiter` as 4.13 gives it, its window counted by ticks, tests `the_limiter_window_counts_ticks` and the three clock tests of 6.7; `signin.keys` folds `signin.issuer` into its own `issuer` and takes a fetch only when the record's issuer equals it, test `keys_of_another_issuer_change_nothing`; the fold of `signin.keys` sets `fetched_utc` to the head time of `signin.keys_fetched` in whole seconds, 0 when unknown or not positive, for people (U3), and the store's age (ruling AF1, 3.7): a taken fetch sets `age_s` 0 and `age_known` 1, each `clock.tick` adds `1 + missed` saturating, `rt.started` empties the store: tests `keys_take_the_fetch_records_time`, `the_key_age_counts_ticks`, `the_key_age_ignores_the_wall_clock` (set back and forward), `keys_after_a_start_are_of_unknown_age`, `a_refused_part_leaves_the_age`, `a_long_stall_ages_the_keys_at_the_first_tick`; bench kit (`runtime.md` 3.12b); T1: `signin_keys_fetched_fuzz` folds stored records with extreme values first; it handles no reply and waits for no driver) | Opus | T521b, T521c | T534c, T537, T534g | waiting |
 | T560 | `lib/mod/outcall` (every want gets exactly one `outcall.done`, a want not yet gone kept across a start, 3.8 and 6.7; bench kit (`runtime.md` 3.12b); T1: the fuzz target folds stored wants, gos and results with extreme values first, `deadline_us` near `INT64_MAX` included; T3: an outcome it does not know ends the call `UNKNOWN`, `an_outcome_it_does_not_know_is_unknown`; T4 on `outcall.result`: `a_repeated_reply_is_not_answered_again`, `a_reply_to_a_request_never_asked_is_not_answered`, `a_reply_after_a_stored_answer_is_not_answered`, `a_first_reply_for_a_seen_unanswered_request_is_answered`; the waits: `a_wait_open_at_a_restart_is_settled`, `a_wait_with_no_answer_ends_at_its_deadline`, `an_answer_after_the_wait_ended_changes_nothing`) | Opus | T521b, T521c | T534d | merged |
-| T560b | `lib/mod/outcall`, 3.8 "The queue" (rulings AE1, AE2): the fold of `outcall.done` closes a call and applies its hold, the fold of `outcall.go` opens a flight, the fold of `outcall.result` only marks a repeat and keeps its `retry_after_s`; `lost_left_s` and the holds counted down by ticks (`outcall.h` as 3.8 gives it); a repeat goes at a tick; README. Tests: `a_refused_step_leaves_the_conversation_open` (in the shape `runtime.md` 4.8 gives it: a step refused after the result's handler emitted its done leaves the call in flight, and it ends `LOST` with exactly one done), `a_refused_tick_step_leaves_the_call_queued`, `a_refused_start_step_ends_the_call_lost`, `a_wall_clock_set_back_does_not_delay_a_deadline`, `a_wall_clock_set_forward_does_not_end_one_early`, `a_long_stall_ends_every_deadline_at_the_first_tick`, `a_deadline_set_outside_a_tick_starts_at_the_next`, `a_hold_counts_from_the_next_tick`; every merged test kept (one done per want, no go after `UNKNOWN` or `LOST`, gos only in tick steps), its time cases rewritten in seconds; the fuzz model counts seconds | Opus | T521b, T521c | T560 | waiting |
-| T561 | `lib/sim/hostsim` (with the key fixture) | Sonnet | T513, T519b, T520 | T551 | waiting |
+| T560b | `lib/mod/outcall`, 3.8 "The queue" (rulings AE1, AE2): the fold of `outcall.done` closes a call and applies its hold, the fold of `outcall.go` opens a flight, the fold of `outcall.result` only marks a repeat and keeps its `retry_after_s`; `lost_left_s` and the holds counted down by ticks (`outcall.h` as 3.8 gives it); a repeat goes at a tick; README. Tests: `a_refused_step_leaves_the_conversation_open` (in the shape `runtime.md` 4.8 gives it: a step refused after the result's handler emitted its done leaves the call in flight, and it ends `LOST` with exactly one done), `a_refused_tick_step_leaves_the_call_queued`, `a_refused_start_step_ends_the_call_lost`, `a_wall_clock_set_back_does_not_delay_a_deadline`, `a_wall_clock_set_forward_does_not_end_one_early`, `a_long_stall_ends_every_deadline_at_the_first_tick`, `a_deadline_set_outside_a_tick_starts_at_the_next`, `a_hold_counts_from_the_next_tick`; every merged test kept (one done per want, no go after `UNKNOWN` or `LOST`, gos only in tick steps), its time cases rewritten in seconds; the fuzz model counts seconds | Opus | T521b, T521c | T560 | running |
+| T561 | `lib/sim/hostsim` (with the key fixture; its simulated listener answers `wait_readable` with `n` 0 as a wait of the timeout, 4.2 "T549b") | Sonnet | T513, T519b, T520 | T551, T549b | waiting |
 | T562a | `systems/demo_front/mcp/catalog` | Sonnet | T511, T512, T522 | T530a to T534d | merged |
-| T562b | `systems/demo_front/system` (and its `tools/evscopes.toml` lines; `initial` objects with `own` for `endpoints.table` and Front's `declare.rows`, tests `endpoints_own_address_matches_the_plan` and `declare_rows_own_address_matches_the_plan`) | Sonnet | T516 | T562a, T552 to T560, T566 | waiting |
+| T562b | `systems/demo_front/system` (and its `tools/evscopes.toml` lines; `initial` objects with `own` for `endpoints.table` and Front's `declare.rows`, tests `endpoints_own_address_matches_the_plan` and `declare_rows_own_address_matches_the_plan`; Front's table runs each of tally's tools from exactly one action of `counter`, which T564's check proves) | Sonnet | T516 | T562a, T552 to T560, T566 | waiting |
 | T563a | `systems/demo_tally/counts/ask` and the `counts` catalog (the only phase 2 edit of it; bench kit (`runtime.md` 3.12b); T1: the fuzz target folds stored records with extreme values first) | Sonnet | T521b, T521c, T524 | T530a, T532, T533a, T534a, T540a, T558 | waiting |
 | T563b | `systems/demo_tally/counts/view` (bench kit (`runtime.md` 3.12b); T1 as T563a) | Sonnet | T521b, T521c | T541b, T563a | waiting |
 | T563c | `systems/demo_tally/counts/members` (bench kit (`runtime.md` 3.12b); T1 as T563a) | Sonnet | T521b, T521c | T534a, T563a | waiting |
 | T563e | `systems/demo_tally/foreign` | Sonnet | T512, T526 | T532, T533b | merged |
 | T563d | `systems/demo_tally/system` (and its `tools/evscopes.toml` lines; `declare.rows`' `initial` with its `own`, test `declare_rows_own_address_matches_the_plan`) | Sonnet | T516, T526 | T557, T558, T562b, T563a to T563c, T563e | waiting |
-| T564 | `apps/demo/app` (with the template `evhost_config` and the root bindings) | Sonnet | T516, T528 | T562b, T563d | waiting |
-| T565 | `apps/demo/root` (binary and exit tests) | Opus | T529 | T551, T561, T564 | waiting |
+| T564 | `apps/demo/app` (with the template `evhost_config` and the root bindings; the list of every table of the application and its start check for `root_config.check`, `declare_tables_check` over that list (3.4 point (a), 4.12); tests `every_tool_is_declared_once_and_runs_once`, `the_table_list_is_every_declare_rows_table` (the list equals, table for table, the `initial` table of each `declare.rows` instance the test finds by walking the application's systems, Front's included), `a_tool_in_two_tables_stops_the_check` (the check over the list with one fixture table added)) | Sonnet | T516, T528 | T562b, T563d, T542b | waiting |
+| T565 | `apps/demo/root` (binary and exit tests) | Opus | T529 | T551, T561, T564, T544b, T549b | waiting |
 | T566 | (ruling AE1: `rt.started` keeps the fetch in flight, the queue's `UNKNOWN` done ends it; AE2: the pacing reads `start_age_s`, `ok_age_s`, `failure_age_s` counted by ticks; tests `a_refused_step_leaves_the_conversation_open` and the three clock tests of 6.7) `lib/mod/signin/fetch` (section 4.13 with `go_seq`; bench kit (`runtime.md` 3.12b); the tests of 4.13: `a_wait_open_at_a_restart_is_settled`, `a_wait_with_no_answer_ends_at_its_deadline`, `an_answer_after_the_wait_ended_changes_nothing`; T4's `a_repeated_reply_is_not_answered_again`, `a_reply_to_a_request_never_asked_is_not_answered`; T3's `an_outcome_it_does_not_know_ends_the_fetch`; the fuzz target folding stored extremes first) | Opus: access decision, parses the key document | T521b, T521c | T534c, T534d, T534e, T537, T560, T560b, T534g | waiting |
+| T567 | `lib/io/posix_listen`, 4.2 "T549b": `PLIS_WATCH_LISTENER` and `plis_wait_some`, additive (D28's exception, as T538c); the header's comment states the call and the seam's `wait_readable` with `n` 0 (only from this call); the libc table unchanged (`poll` with no descriptors waits). Tests: the five of 4.2 "T549b" for this task, on the scripted seam of `tests/kit.c` and, for the half-closed socket, on the real seam; every merged test unchanged | Sonnet | none | none | waiting |
 
 The endpoint rows of D33 are in T533b (state type and table helper), T535 (`httproute_match`), T535b (the caps), T542
 (the row and its wire form), T545 (the edge's read), T552 (404 and 405 from the rows), T553 (only rows that serve
 MCP), T556 (the row rules) and T562b (Front's `/mcp` row); each task's tests include the section 5.5 table for its
 part.
 
-Status is `git log wave5` at efb7186 (task ids from the merge messages): merged, running (a task branch or worktree
+Status is `git log wave5` at 6066774 (task ids from the merge messages): merged, running (a task branch or worktree
 not yet merged), or waiting. Merged: T530a, T530b, T531, T531b, T532, T533a to T533d, T534a to T534f, T535, T535b,
 T536, T537, T538 (with T538b to T538h), T539, T540a to T540f, T541, T541b, T541c, T542 to T545, T546, T546b, T547,
-T547b, T548, T558, T560, T562a, T563e; of the runtime T510 to T519d (with T514b, T516b, T517b, T517c, T518b), T520,
-T520b, T521 to T521c, T522 to T522d, T523 to T528 (with T524b, T525b), T529b and T529f. Running: T549, T555 and
-T556. Every other task waits.
+T547b, T548, T549, T556, T558, T560, T562a, T563e; of the runtime T510 to T519d (with T514b, T516b, T516c, T517b,
+T517c, T518b), T520, T520b, T521 to T521d, T522 to T522d, T523 to T528 (with T524b, T525b), T529b and T529f.
+Running: T560b, T555 and T552 (restarted after the stop of 2026-12-03, `decisions.md` "Resumed after a stop"), and
+the runtime's T525c (the demo desk, ruling AG1). Every other task waits.
 
-The drivers: T549 (`lib/drv/socket`) is building. T550 (`lib/drv/https`) waits for T548b (the blob driver's
-follow-up), which waits for T530c, which can start now (T534f merged). T551 (`lib/drv/root`) waits for T549 and
-T550; T561 (`lib/sim/hostsim`) for T551.
+The drivers: T549 (`lib/drv/socket`) is merged; its follow-up T549b waits for T567 (`lib/io/posix_listen`), which can
+start now. T550 (`lib/drv/https`) waits for T548b, which waits for T530c, which can start now. T551 (`lib/drv/root`)
+waits for T550; T561 (`lib/sim/hostsim`) for T551 and T549b.
 
-Tasks that can start now, every dependency (host and runtime) merged, in the recommended order; at most three
-building agents at a time, and T549, T555 and T556 hold all three now, so each starts as a place frees:
+Tasks to start, in the recommended order, each when every dependency (host and runtime) has merged and a place is
+free; at most four building agents at a time, a runtime task counted, and T560b, T555, T552 and T525c hold all four
+now:
 
 | Order | Task | Model | Why here |
 |---|---|---|---|
-| 1 | T530c `systems/demo_front/mcp/catalog` | Sonnet | the drivers' path: T548b, T550, T551, T561 wait for it |
-| 2 | T560b `lib/mod/outcall` | Opus | rulings AE1, AE2; T566 waits for it |
-| 3 | T534g `lib/mod/signin/catalog` | Sonnet | small; T559 and T566 wait for it |
-| 4 | T545b `lib/edge/access` | Opus | ruling Z1; T553 waits for it |
-| 5 | T552 `lib/mod/http` | Opus | |
-| 6 | T557 `lib/mod/declare` | Sonnet | |
+| 1 | T530c `lib/mod/io/catalog` and Front's lock | Sonnet | the drivers' path: T548b, T550, T551, T561 wait for it |
+| 2 | T534g `lib/mod/signin/catalog` | Sonnet | small; T559, T566 and T544b wait for it; now also the key store's age (AF1) |
+| 3 | T545b `lib/edge/access` | Opus | ruling Z1; T553 and T544b wait for it |
+| 4 | T567 `lib/io/posix_listen` | Sonnet | small; T549b waits for it |
+| 5 | T548b `lib/drv/blobs` | Opus | after T530c; T550 waits for it |
+| 6 | T559 `lib/mod/signin` | Opus | after T534g |
+| 7 | T553 `lib/mod/mcpserve` | Opus | after T545b; T554 waits for it |
+| 8 | T542b `lib/view/declare` | Sonnet | can start now; T564 waits for it |
+| 9 | T550 `lib/drv/https` | Opus | after T548b; T551 waits for it |
+| 10 | T544b `lib/edge/tokencheck` | Opus | after T534g and T545b; T565 waits for it |
+| 11 | T549b `lib/drv/socket` | Opus | after T567; T561 and T565 wait for it |
+| 12 | T554 `lib/mod/mcpserve/reply` | Sonnet | after T553 |
 
-Then, before the rest of the list as each can start: T548b (Opus) when T530c merges; T559 (Opus) when T534g merges;
-T553 (Opus) when T545b merges; T550 (Opus) when T548b merges; T566 (Opus) when T560b and T534g merge; T563a
-(Sonnet) can start now too (T558 merged) and comes after T557.
+Then T551, T566, T557 and T563a; T561, T562b, T563b and T563c; T563d; T564; T565, as the rounds below give them.
 
-No two of them touch one path, so any three may run together. T534g and T559 both touch `lib/mod/signin`: one after
-the other. T560b and T566 touch different paths (`lib/mod/outcall`, `lib/mod/signin/fetch`).
+No two of these touch one path. Pairs that share a path run one after the other: T534g then T559 (`lib/mod/signin`),
+T545b then T544b (T544b edits three test files of `lib/edge/access`, ruling AG1), T553 then T554 (`lib/mod/mcpserve`
+and its `reply`). T549b uses T567's new call, so it follows it on another path. T530c writes Front's lock again after
+T534f (merged), and no other task of these writes it.
 
-Rounds, at most three building tasks at once (a running task counted), no two running tasks on one path. Rounds 1
-to 10 are done.
+Rounds, at most four building tasks at once (a running task counted, the runtime's T525c included), no two running
+tasks on one path. Rounds 1 to 11 are done or running.
 
 | Round | Host tasks |
 |---|---|
 | 1 to 10 | T530a to T534e, T535, T535b, T536 to T538h, T539, T540a to T540f, T541 to T541c, T542 to T548, T531b, T562a, T563e (merged) |
-| 11 | T533d, T534f, T558, T560 (merged); T549, T555, T556 (running) |
-| 12 | T530c, T560b, T534g |
-| 13 | T548b, T545b, T552 |
-| 14 | T550, T553, T559 |
-| 15 | T551, T554, T557 |
-| 16 | T561, T566, T563a |
-| 17 | T562b, T563b, T563c |
+| 11 | T533d, T534f, T549, T556, T558, T560 (merged); T555 (running) |
+| 12 | T560b, T552 (running), with T555 and the runtime's T525c |
+| 13 | T530c, T534g, T545b, T567 |
+| 14 | T548b, T559, T553, T542b |
+| 15 | T550, T544b, T549b, T554 |
+| 16 | T551, T566, T557, T563a |
+| 17 | T561, T562b, T563b, T563c |
 | 18 | T563d |
 | 19 | T564 |
 | 20 | T565 |
 
-Each task's dependencies merge in an earlier round: T548b needs T530c (12); T553 T545b (13); T559 T534g (12); T550
-T548b (13); T554 T553 (14); T551 T549 (11) and T550 (14); T566 T560b and T534g (12); T561 T551 (15); T563a T558
-(11); T562b T552 to T560b (15) and T566 (16); T563b and T563c T563a (16); T563d T557 (15), T558 (11), T562b (17),
-T563a (16), T563b and T563c (17), T563e (merged); T564 T562b (17) and T563d (18); T565 T551 (15), T561 (16) and
-T564 (19).
+Each task's dependencies merge in an earlier round: T530c needs T530b and T534f (merged); T534g T534e (merged);
+T545b T545 and T531b (merged); T567 nothing; T548b T530c (13); T559 T534g (13); T553 T545b (13); T542b T542
+(merged); T550 T548b (14); T544b T534g and T545b (13); T549b T549 (11) and T567 (13); T554 T553 (14); T551 T549 (11)
+and T550 (15); T566 T560b (12) and T534g (13); T557 T533a, T533b and T542 (merged); T563a T558 (11); T561 T551 (16)
+and T549b (15); T562b T552 to T560b (12 to 16) and T566 (16); T563b and T563c T563a (16); T563d T557 (16), T558
+(11), T562b (17), T563a (16), T563b and T563c (17), T563e (merged); T564 T562b (17), T563d (18) and T542b (14); T565
+T551 (16), T561 (17), T564 (19), T544b and T549b (15). Neither T559 nor T566 waits for T544b: T559 folds the age
+(it needs T534g's fields, not the check that reads them), and T566 paces its fetches with `signin_pace`'s own ages
+and never reads the store's; T544b and T559 both need T534g, and the exit tests (T565) need both.
 
-T567 to T569 are free. T558b (the fifteen unwrap descriptors into checked glue) is the runtime designer's, after
+T568 and T569 are free. T558b (the fifteen unwrap descriptors into checked glue) is the runtime designer's, after
 the border check learns a family of descriptors (`decisions.md`, notes from T558).
 
 ## 11. What the port design can rely on
@@ -5011,7 +5231,11 @@ helper of its own.
 table. There is no row of old names: an old tool name reaches clients through an action's `tool` field, which names
 the tool row (T542). The club's Front table declares the endpoint `{.path = "/mcp", .verbs = 1 << (HTTPROUTE_POST - 1), .serve =
 1}` (D33, section 5.5). A `declare.rows` instance's `initial` object also holds its own address, which the
-system's wiring test checks against the plan (3.10).
+system's wiring test checks against the plan (3.10). The tables of all systems of an application name every tool
+once and run each tool from exactly one action: the application's wiring test and its start check prove it with
+`declare_tables_check` (4.7, 3.4 point (a)); the table's first-come rule is not what keeps names apart. A table only
+grows: a row is retired (an empty name), never dropped, and an endpoint row is replaced, never removed (3.4 point
+(c)).
 
 **What a fold may know** (3.10): a fold gets its own selector's part, the record's head and its payload, nothing
 else. A fold never re-derives a decision that needs anything outside its own part and the record; an address, a
@@ -5032,7 +5256,10 @@ time is the head's `time_us`. No timer module: a deadline is a count of seconds 
 down by `1 + missed` in `clock.tick` steps (D18, ruling AE2). No extra tick after a writing request (N5). A module that waits for a driver's answer,
 directly or through `outcall`, ends the wait at `rt.started` and when its count reaches 0 and ignores a late or
 second answer, with the three tests of `runtime.md` 4.8 item 9 (D37, 6.7); every reply handler follows rules T1, T3 and
-T4 of 4.8 item 8, and every module test is written on the bench kit of `runtime.md` 3.12b.
+T4 of 4.8 item 8, and every module test is written on the bench kit of `runtime.md` 3.12b. An age that must not
+pass a limit (the sign-in keys' 86,400 s, ruling AF1) is a count of seconds up, set to 0 by the fold of the record
+that renews it and raised by `1 + missed` in `clock.tick` steps; no module compares a stamp with the wall clock,
+only a token's own `exp` and `nbf` are absolute times.
 
 ### 11.8 Outgoing calls
 
@@ -5087,13 +5314,14 @@ answered at once (`io.blob_stored.outcome` above 0, 3.2), and a stream left open
 ## 12. Open questions for the lead
 
 Rulings P to S settled the questions of revision 2 and the review's findings; AC4 gives the count of Outside's tick
-bindings to the port designer, AE3 and AC5 settled the other two questions of the thirteenth pass. Open from the
-fifteenth pass:
+bindings to the port designer; AF1 and AF2 settled the two questions of the fifteenth pass (the key age, a dropped
+envelope). Open from the sixteenth pass, each with the decision this file takes until ruled otherwise:
 
-| Question | Where |
-|---|---|
-| The edge refuses keys more than 86,400 s old by comparing the wall clock with `fetched_utc` (ruling U3), a wall-clock comparison AE2 does not list. Proposed: `signin.keys` keeps an age counted up by ticks (`keyset_store_t` has no field for it: a `signin_store` field, by T534g) and the edge reads that age; or U3 stays a stamp comparison, since the edge has no ticks | 4.5, 3.7 |
-| T558's third note: an envelope with a ticket out of range, a caller outside 1 to 3 or reserved bytes set is dropped by `call.unwrap_<n>`, and Front answers it at its 100 seconds. Decided here: wanted, since only a faulty Front writes such an envelope (`mcpserve` fills every field from checked values) and a drop refuses no step; telling Front at once would need a refusal or a reply kind for a fault that a test of Front already rules out. Confirm or overrule | D5, 6.4 |
+| Question | Decided here | Where |
+|---|---|---|
+| `lib/io/posix_listen` is an existing library, which D28 leaves unedited; T567 adds one call to it, as T538c added wipes to `lib/fmt/hmac` and `lib/fmt/pct`. Confirm the exception, or have the wait copied into a new library | added, additive; no old caller changes | D28, 2.8, 4.2 "T549b" |
+| An endpoint can be replaced, never removed, in this wave (T556's third point) | intended: tables only grow, `/mcp` is never removed; retirement by an empty path is the task of the phase that needs it | 3.4 point (c) |
+| Keys exactly 86,400 s old are refused (AF1's "or more"), where today's code trusts them for that one second | follows AF1; listed in 4.5 as a difference | 4.5 |
 
 `runtime.md` version 4 provides (the same sections in revision 5), as this file declared them (ruling P, Q1 and Q2b):
 
@@ -5125,6 +5353,31 @@ its four systems, raising a budget and recomputing `D` if its bounds need it; th
 (D9); the key fetch as T566 with `signin.fetch_now` from Outside; the fetch times taken from heads.
 
 ## 13. Changes in this revision
+
+Sixteenth pass (after `git merge wave5` at 6066774, with T549, T556 and the runtime's T516c merged; T560b, T555 and
+T552 building and the runtime's T525c: nothing they build changed. Of the tasks next to start, T534g gains the key
+store's age (AF1); T530c and T545b are unchanged, T545b's row checked complete):
+
+| Point | Handled in |
+|---|---|
+| AF1: the sign-in keys' age counted by ticks | D25; 2.2, 2.5, 2.6; 3.7 "The key store's age" (the `signin_store` change, by T534g); 3.11; 4.5 "The key age"; 4.13; 6.7's table; 11.7; tasks T534g (grown), T544b (new: `lib/edge/tokencheck`, with `a_wall_clock_set_back_does_not_keep_old_keys_trusted` and five more), T559 (the fold of the age), T565 (waits for T544b; section 9 item 8 counts the age by ticks and adds a wall clock set back); neither T559 nor T566 waits for T544b (section 10) |
+| AF2: a dropped envelope is answered at Front's 100 seconds | D5, 6.4 (a row), 3.11; section 12 question removed |
+| T549: the loop spins on a readable socket the driver will not read | 4.2 "T549b": `plis_wait_some` in `lib/io/posix_listen` (new task T567, Sonnet, tested on the scripted and the real seam), the socket driver's waits (T549b, Opus, tested on `socket_kit`'s simulated listener); 2.8, D28; T561's simulated listener |
+| T549: a second `http.closed` for a part after `last` | at most one notice per request; a late part dropped and counted in `sock.dropped`; 4.2 "Outlets" corrected, 3.1's `UNKNOWN` never written; T549b |
+| T549's choices (notices held while an input is held, a silent close before a frame, the reason table) | 4.2 "T549b"; 2.1 status |
+| T556 (a): a tool name taken by the wrong subsystem | 3.4 point (a): `declare_tables_check` with `DECLARE_E_SHARED` and `DECLARE_E_UNRUN` (4.7, new task T542b); the application's wiring test (T564) and the root's start check through `root_config.check` (4.12, 7.2 step 2, T551); 11.5 |
+| T556 (b): a row no verdict can name | 3.4 point (b): kept, no verdict; ruled out by the wiring; T557 test `a_row_a_verdict_cannot_name_is_never_sent`; 3.4 rule 1 split as merged |
+| T556 (c): an endpoint cannot be removed | 3.4 point (c): intended in this wave; section 12 |
+| T556 (d): the 2.5 ms fully checked step | 7.3 "The cost of the state check" |
+| T556's choices and its header | 3.4 "As merged" (the whole `endpoints.h`; retiring, zeroed bytes, saturation, `tool_count`, the order byte, `own`); 2.6 |
+| T558: the starts rule, D31's count, the dropped envelope | D5 and D27 already say equality and D31 where a count lives (fifteenth pass); AF2 written into D5 and 6.4; 2.6 status |
+| T545: presence of empty MCP header values | T545b's row checked complete (the bits, the eight combinations, the comparison with today; no merged test of `lib/drv/socket` pins the byte); unchanged |
+| T541b: tag 7 reproduces `resvtool` only | already decided in the fourteenth pass: one more cell kind, tag 8 `ROWS_TAG_MASKED` (T541c, merged); 4.6 unchanged |
+| T538h's choices, figures and the size of `lib/fmt/cred` | 4.11 "As merged (T538h)" (a lone surrogate, a malformed escape, an unready index for an empty text, what is not found, 1,968 of 2,000 lines) |
+| T543, T544, T547, `evhost_space_read`, the excerpt blocks of `declare.h` and `secrets.h` | already written in by earlier passes (4.8, 4.5, 4.4, 4.1, 4.7); every header block checked again against the merged header |
+| "Resumed after a stop"; T516c merged; ruling AG1 | section 10 status (T560b, T555, T552 restarted; T525c running), D28 and T544b (AG1's rule for test files a ruled change breaks) |
+| Section 10 | statuses as of 6066774; new rows T542b, T544b, T549b, T567; rows T534g, T551, T557, T559, T561, T562b, T564, T565 changed; the start order and rounds 12 to 20 with at most four building tasks |
+| 6.7 | the table row that had swallowed the paragraph after it is closed |
 
 Fifteenth pass (after `git merge wave5` at efb7186, with T533d, T534f, T558 and T560 merged; T549, T555 and T556
 building, nothing they build changed: 3.4 and 2.6 for T556 and `caller` for T555 are as they were):
