@@ -164,11 +164,13 @@ static const ev_field people_imported_call_fields[] = {
 
 const ev_entry people_add_entry = {
     .name = "people.add", .border = EV_INTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(people_add),
-    .fields = people_add_fields, .field_count = sizeof people_add_fields / sizeof people_add_fields[0]};
+    .fields = people_add_fields, .field_count = sizeof people_add_fields / sizeof people_add_fields[0],
+    .tail = EV_TAIL_TEXT, .tail_max_bytes = PEOPLE_TEXT_MAX};
 
 const ev_entry people_update_entry = {
     .name = "people.update", .border = EV_INTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(people_update),
-    .fields = people_update_fields, .field_count = sizeof people_update_fields / sizeof people_update_fields[0]};
+    .fields = people_update_fields, .field_count = sizeof people_update_fields / sizeof people_update_fields[0],
+    .tail = EV_TAIL_TEXT, .tail_max_bytes = PEOPLE_TEXT_MAX};
 
 const ev_entry people_remove_entry = {
     .name = "people.remove", .border = EV_INTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(people_remove),
@@ -176,15 +178,18 @@ const ev_entry people_remove_entry = {
 
 const ev_entry people_added_entry = {
     .name = "people.added", .border = EV_EXTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(people_added),
-    .fields = people_added_fields, .field_count = sizeof people_added_fields / sizeof people_added_fields[0]};
+    .fields = people_added_fields, .field_count = sizeof people_added_fields / sizeof people_added_fields[0],
+    .tail = EV_TAIL_TEXT, .tail_max_bytes = PEOPLE_TEXT_MAX};
 
 const ev_entry people_named_entry = {
     .name = "people.named", .border = EV_EXTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(people_named),
-    .fields = people_named_fields, .field_count = sizeof people_named_fields / sizeof people_named_fields[0]};
+    .fields = people_named_fields, .field_count = sizeof people_named_fields / sizeof people_named_fields[0],
+    .tail = EV_TAIL_TEXT, .tail_max_bytes = PEOPLE_NAME_MAX};
 
 const ev_entry people_email_set_entry = {
     .name = "people.email_set", .border = EV_EXTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(people_email_set),
-    .fields = people_email_set_fields, .field_count = sizeof people_email_set_fields / sizeof people_email_set_fields[0]};
+    .fields = people_email_set_fields, .field_count = sizeof people_email_set_fields / sizeof people_email_set_fields[0],
+    .tail = EV_TAIL_TEXT, .tail_max_bytes = PEOPLE_EMAIL_MAX};
 
 const ev_entry people_removed_entry = {
     .name = "people.removed", .border = EV_EXTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(people_removed),
@@ -196,16 +201,16 @@ const ev_entry people_rejected_entry = {
 
 const ev_entry people_answered_entry = {
     .name = "people.answered", .border = EV_INTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(people_answered),
-    .fields = people_answered_fields, .field_count = sizeof people_answered_fields / sizeof people_answered_fields[0]};
+    .fields = people_answered_fields, .field_count = sizeof people_answered_fields / sizeof people_answered_fields[0],
+    .tail = EV_TAIL_TEXT, .tail_max_bytes = PEOPLE_ANSWERED_TEXT_MAX};
 
 const ev_entry people_seed_next_entry = {
     .name = "people.seed_next", .border = EV_INTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(people_seed_next),
     .fields = people_seed_next_fields, .field_count = sizeof people_seed_next_fields / sizeof people_seed_next_fields[0]};
 
 const ev_entry people_imported_call_entry = {
-    .name = "people.imported_call", .border = EV_INTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(people_imported_call),
-    .fields = people_imported_call_fields, .field_count = sizeof people_imported_call_fields / sizeof people_imported_call_fields[0],
-    .tail = EV_TAIL_TEXT, .tail_max_bytes = EV_RECORDED_ONLY};
+    .name = "people.imported_call", .border = EV_INTERNAL, .use = EV_RECORDED_ONLY, .fixed_bytes = sizeof(people_imported_call),
+    .fields = people_imported_call_fields, .field_count = sizeof people_imported_call_fields / sizeof people_imported_call_fields[0]};
 
 static const ev_entry *const people_entries[] = {
     &people_add_entry, &people_update_entry, &people_remove_entry, &people_added_entry,
