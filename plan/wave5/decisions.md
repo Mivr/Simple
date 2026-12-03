@@ -1498,3 +1498,14 @@ The lead's reading:
   `list_notifications`, tool 1 `mark_notification_done`; `from_day` 0 and `to_day` `INT32_MAX` mean not given.
 - "note incomplete" now means a stored note outside the pool; the view pages 32 ids per call (512-byte frame
   limit), same output.
+
+## Notes from T612b
+
+- T612b (b04b978): Venue's `assign`, 724 module lines, 8 result files, 53 tests; fuzz 6 m 39 s locally; stateless,
+  so three guard mutations (the `TAKEN` guard, `end <= start`, the person-active check) each fail a directed test.
+- The note comes with `assign` and `add` and is handled after the row; a refused note keeps the row; the answer
+  carries `note_outcome` and `note_reason`, the refusal is a rejected record with command 7 (README lists the
+  fields per request). A stored row or default line outside the ranges of the fact that would carry it back is
+  refused as `MALFORMED` before emitting (the fuzz found the step refusal; BF1's rule). An unchanged request answers
+  `UNCHANGED` where the old reactor emitted nothing. Reserved-byte and shape checks stay in code (D41).
+- **For T616b:** `assign` is not yet in `systems/venue/system`. **For T618:** the old-versus-new parity cases.
