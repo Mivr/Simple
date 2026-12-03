@@ -289,3 +289,14 @@ size_t view_bench_lines_with(const char *part) {
     }
     return count;
 }
+
+bool view_bench_shows(const reservations_answered *answered, bool *is_error) {
+    core_str_t text;
+    return view_bench_deliver(answered, "", false) == EVTEST_OK && view_bench_rendered(&text, is_error);
+}
+
+bool view_bench_get_of(unsigned resv) {
+    reservations_answered answered = view_bench_answered(RESERVATIONS_TOOL_GET, RESERVATIONS_OUTCOME_READ, resv);
+    bool is_error = true;
+    return view_bench_shows(&answered, &is_error) && !is_error;
+}

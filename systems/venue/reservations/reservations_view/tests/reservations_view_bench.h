@@ -89,6 +89,9 @@ evtest_rc view_bench_deliver(const reservations_answered *answered, const char *
 bool view_bench_rendered(core_str_t *text, bool *is_error);
 bool view_bench_reply_is(const reservations_answered *answered, const char *tail, const view_bench_reply *reply);
 bool view_bench_stored_reply_is(const reservations_answered *answered, const char *tail, const view_bench_reply *reply);
+bool view_bench_shows(const reservations_answered *answered, bool *is_error);
+bool view_bench_seed_pair(void);
+bool view_bench_get_of(unsigned resv);
 bool view_bench_has(const char *part);
 bool view_bench_starts(const char *part);
 const char *view_bench_text(void);

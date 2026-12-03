@@ -191,3 +191,9 @@ bool view_bench_ok_as(const reservations_answered *answered, const char *expecte
     view_bench_reply reply = {.is_error = false, .text = expected};
     return view_bench_reply_is(answered, "", &reply);
 }
+
+bool view_bench_seed_pair(void) {
+    view_bench_row ana = view_bench_ana();
+    view_bench_row ben = view_bench_ben();
+    return view_bench_standard() && view_bench_put(&ana) && view_bench_put(&ben);
+}

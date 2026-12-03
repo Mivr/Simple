@@ -43,3 +43,21 @@ c_test(
     srcs = ["tests/reservations_view_get_test.c"],
     deps = [":bench", "//lib/rt/evtest:evtest"],
 )
+
+c_test(
+    name = "reservations_view_list_test",
+    srcs = ["tests/reservations_view_list_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "reservations_view_page_test",
+    srcs = ["tests/reservations_view_page_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "reservations_view_update_test",
+    srcs = ["tests/reservations_view_update_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
