@@ -812,3 +812,10 @@ tool systems is checked by the application's wiring test (T564), not the root.
   only `EMAIL_TAKEN` carries a text (the email). Nine guard mutations each fail a directed test and the fuzz (435 s).
   **Not yet checked together:** the answered fields against `people_view` (T603c) and `people_ask` (T603b), and the
   two `caller.known` against `caller.directory`: first in Venue's system (T605b) and the parity cases (T608a).
+
+## Notes from T551c
+
+- T551c: `drv_inlet.last_rc` (one byte from `reserved`; `sizeof(drv_inlet)` stays 32) keeps every push result; when the
+  loop sees only a closed host, the root reports the first failed push among the socket, HTTPS, blobs and issuer
+  inlets (a driver keeping its inlet elsewhere would still show `NOT_OPEN`). The root prints `<program>: dropped <n>`
+  on a new informational exit line when the count is not 0 (AX7).
