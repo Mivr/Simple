@@ -116,15 +116,15 @@ static uint8_t pick_verb(reader *input) {
     return shape < 200u ? (uint8_t)(shape % 9u) : take_byte(input);
 }
 
-static uint32_t fill_parts(reader *input, uint16_t *parts, uint32_t count, uint32_t at) {
+static uint32_t fill_parts(reader *input, uint16_t *parts, uint32_t count, uint32_t place) {
     for (uint32_t index = 0; index < count; index++) {
         uint32_t length = take_byte(input) % 24u;
-        if (at + length > FUZZ_TAIL_ROOM) length = 0;
+        if (place + length > FUZZ_TAIL_ROOM) length = 0;
         parts[index] = (uint16_t)length;
-        take_bytes(input, fuzz_tail + at, length);
-        at += length;
+        take_bytes(input, fuzz_tail + place, length);
+        place += length;
     }
-    return at;
+    return place;
 }
 
 static void build_received(reader *input, record *built, uint32_t path_bytes) {

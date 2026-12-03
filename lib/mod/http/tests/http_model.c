@@ -79,30 +79,30 @@ static const char *model_phrase_of(uint16_t status) {
     return "";
 }
 
-static uint32_t model_put(char *out, uint32_t at, const char *text) {
+static uint32_t model_put(char *out, uint32_t place, const char *text) {
     size_t length = strlen(text);
-    if (at + length >= HTTP_MODEL_ROOM) return HTTP_MODEL_ROOM;
-    memcpy(out + at, text, length);
-    return at + (uint32_t)length;
+    if (place + length >= HTTP_MODEL_ROOM) return HTTP_MODEL_ROOM;
+    memcpy(out + place, text, length);
+    return place + (uint32_t)length;
 }
 
-static uint32_t model_put_allow(char *out, uint32_t at, uint8_t allow) {
+static uint32_t model_put_allow(char *out, uint32_t place, uint8_t allow) {
     bool first = true;
-    if ((allow & 0x7F) == 0) return at;
-    at = model_put(out, at, "Allow: ");
+    if ((allow & 0x7F) == 0) return place;
+    place = model_put(out, place, "Allow: ");
     for (uint32_t code = 0; code < 7; code++) {
         if (((allow >> code) & 1) == 0) continue;
-        at = model_put(out, at, first ? "" : ", ");
-        at = model_put(out, at, model_methods[code]);
+        place = model_put(out, place, first ? "" : ", ");
+        place = model_put(out, place, model_methods[code]);
         first = false;
     }
-    return model_put(out, at, "\r\n");
+    return model_put(out, place, "\r\n");
 }
 
 uint32_t http_model_bytes(http_model_answer answer, char *out) {
     char digits[4] = {0, 0, 0, 0};
     uint16_t status = answer.status;
-    uint32_t at;
+    uint32_t place;
     if (status < 200 || status > 599 || status == 204 || status == 304) {
         status = 500;
         answer.allow = 0;
@@ -110,11 +110,11 @@ uint32_t http_model_bytes(http_model_answer answer, char *out) {
     digits[0] = (char)('0' + status / 100);
     digits[1] = (char)('0' + status / 10 % 10);
     digits[2] = (char)('0' + status % 10);
-    at = model_put(out, 0, "HTTP/1.1 ");
-    at = model_put(out, at, digits);
-    at = model_put(out, at, " ");
-    at = model_put(out, at, model_phrase_of(status));
-    at = model_put(out, at, "\r\n");
-    at = model_put_allow(out, at, answer.allow);
-    return model_put(out, at, "Content-Length: 0\r\nConnection: close\r\n\r\n");
+    place = model_put(out, 0, "HTTP/1.1 ");
+    place = model_put(out, place, digits);
+    place = model_put(out, place, " ");
+    place = model_put(out, place, model_phrase_of(status));
+    place = model_put(out, place, "\r\n");
+    place = model_put_allow(out, place, answer.allow);
+    return model_put(out, place, "Content-Length: 0\r\nConnection: close\r\n\r\n");
 }
