@@ -68,10 +68,17 @@ static bool model_fields_ok(const notify_raise *raise, const char *title, uint32
     return model_title_ok((const unsigned char *)title, title_bytes);
 }
 
+static bool model_same_subject(const uint8_t *left, const uint8_t *right) {
+    for (uint32_t place = 0; place < NOTIFY_SUBJECT_BYTES; place++) {
+        if (left[place] != right[place]) return false;
+    }
+    return true;
+}
+
 static const model_entry *model_find(const model_list *list, uint16_t kind, const uint8_t *subject) {
     for (uint32_t place = 0; place < model_limit(list); place++) {
         const model_entry *entry = &list->entry[place];
-        if (entry->kind == kind && memcmp(entry->subject, subject, NOTIFY_SUBJECT_BYTES) == 0 && entry->state != 0u) {
+        if (entry->kind == kind && model_same_subject(entry->subject, subject) && entry->state != 0u) {
             return entry;
         }
     }

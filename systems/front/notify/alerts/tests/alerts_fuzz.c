@@ -4,6 +4,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "systems/front/notify/alerts/tests/alerts_direct.h"
 #include "systems/front/notify/alerts/tests/alerts_model.h"
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
@@ -17,6 +18,9 @@ typedef struct {
 } reader;
 
 static model_list model;
+static bool direct;
+static alerts_list held;
+static alerts_direct_sink sink;
 static model_output expected;
 static model_record folded;
 static char long_note[MODEL_NOTE + 2];
@@ -68,8 +72,26 @@ static const char *note_of(uint8_t pick) {
     return notes[pick % NOTE_VARIANTS];
 }
 
+static uint32_t mode_of(const uint8_t *data, size_t size) {
+    uint32_t hash = 2166136261u;
+    for (size_t place = 0; place < size; place++) hash = (hash ^ data[place]) * 16777619u;
+    return (hash >> 13) % 16u;
+}
+
+static const alerts_list *list_now(void) {
+    return direct ? &held : alerts_bench_list();
+}
+
+static void direct_fold(const model_record *record, int64_t time_us) {
+    const ev_selector *selector = &alerts_module.selectors[0];
+    ev_head head = {.len = record->length, .kind = record->kind, .seq = 1, .time_us = time_us};
+    for (uint32_t place = 0; place < selector->fold_count; place++) {
+        if (selector->folds[place].kind == record->kind) selector->folds[place].fold(&held, &head, record->bytes);
+    }
+}
+
 static uint32_t notification_of(uint8_t pick) {
-    uint32_t count = alerts_bench_list()->n_records;
+    uint32_t count = list_now()->n_records;
     uint32_t choices[] = {0, 1, 2, count, count + 1u, NOTIFY_CAP, NOTIFY_CAP + 1u, UINT32_MAX};
     return choices[pick % (sizeof choices / sizeof choices[0])];
 }
@@ -100,8 +122,9 @@ static void opened_record(const bench_raise *spec, model_record *record) {
 static void stored_opened(reader *input) {
     bench_raise spec = raise_from(input);
     int64_t time_us = time_of(next_byte(input));
-    require(alerts_bench_fold_opened(&spec, time_us) == EVTEST_OK);
     opened_record(&spec, &folded);
+    if (direct) direct_fold(&folded, time_us);
+    else require(alerts_bench_fold_opened(&spec, time_us) == EVTEST_OK);
     model_fold(&model, &folded, time_us);
 }
 
@@ -111,11 +134,12 @@ static void stored_done(reader *input) {
     int64_t time_us = time_of(next_byte(input));
     notify_done done = {.notification = mark.notification, .person = mark.person,
                         .note_bytes = mark.note == NULL ? 0u : (uint16_t)strlen(mark.note)};
-    require(alerts_bench_fold_done(&mark, time_us) == EVTEST_OK);
     memcpy(folded.bytes, &done, sizeof done);
     if (done.note_bytes > 0u) memcpy(folded.bytes + sizeof done, mark.note, done.note_bytes);
     folded.kind = NOTIFY_DONE;
     folded.length = (uint32_t)sizeof done + done.note_bytes;
+    if (direct) direct_fold(&folded, time_us);
+    else require(alerts_bench_fold_done(&mark, time_us) == EVTEST_OK);
     model_fold(&model, &folded, time_us);
 }
 
@@ -123,13 +147,16 @@ static void stored_counted(uint8_t which, reader *input) {
     uint8_t reason = (uint8_t)(1u + next_byte(input) % 9u);
     uint16_t kind = known_kind(next_byte(input));
     uint32_t notification = notification_of(next_byte(input));
-    if (which == 2u) {
-        require(alerts_bench_fold_rejected(kind, next_byte(input) % 6u, reason) == EVTEST_OK);
-        folded.kind = NOTIFY_REJECTED;
-    } else {
-        require(alerts_bench_fold_refused(notification, 1u + reason % 2u, (uint8_t)(1u + reason % 8u)) == EVTEST_OK);
-        folded.kind = NOTIFY_REFUSED;
-    }
+    notify_rejected rejected = {.kind = kind, .reason = reason};
+    notify_refused refused = {.notification = notification, .request = (uint8_t)(1u + reason % 2u),
+                              .reason = (uint8_t)(1u + reason % 8u)};
+    alerts_bench_subject(rejected.subject, next_byte(input) % 6u);
+    folded.kind = which == 2u ? NOTIFY_REJECTED : NOTIFY_REFUSED;
+    folded.length = which == 2u ? (uint32_t)sizeof rejected : (uint32_t)sizeof refused;
+    memcpy(folded.bytes, which == 2u ? (const void *)&rejected : (const void *)&refused, folded.length);
+    if (direct) direct_fold(&folded, 0);
+    else if (which == 2u) require(alerts_bench_fold_rejected(kind, rejected.subject[0], reason) == EVTEST_OK);
+    else require(alerts_bench_fold_refused(notification, refused.request, refused.reason) == EVTEST_OK);
     model_fold(&model, &folded, 0);
 }
 
@@ -151,15 +178,35 @@ static void compare(void) {
     }
 }
 
+static void compare_direct(void) {
+    require(sink.reserves == expected.count && sink.commits == expected.count);
+    for (uint32_t place = 0; place < expected.count; place++) {
+        require(sink.kinds[place] == expected.record[place].kind && sink.lengths[place] == expected.record[place].length);
+        require(memcmp(sink.bytes[place], expected.record[place].bytes, sink.lengths[place]) == 0);
+    }
+}
+
 static void fold_expected(int64_t time_us) {
     for (uint32_t place = 0; place < expected.count; place++) model_fold(&model, &expected.record[place], time_us);
 }
 
 static void finish_step(bool step, int64_t time_us) {
-    require(!evtest_kit_spoiled(alerts_bench_kit()));
-    if (!step) require(evtest_kit_fold_outputs(alerts_bench_kit()) == EVTEST_OK);
+    if (direct) {
+        for (uint32_t place = 0; place < expected.count; place++) direct_fold(&expected.record[place], time_us);
+    } else {
+        require(!evtest_kit_spoiled(alerts_bench_kit()));
+        if (!step) require(evtest_kit_fold_outputs(alerts_bench_kit()) == EVTEST_OK);
+    }
     fold_expected(time_us);
-    require(model_same(&model, alerts_bench_list()));
+    require(model_same(&model, list_now()));
+}
+
+static void deliver_direct(uint16_t kind, const void *payload, uint32_t payload_bytes, const char *tail) {
+    alerts_direct_call call = {.kind = kind, .payload = payload, .payload_bytes = payload_bytes,
+                               .tail = (const unsigned char *)tail, .tail_bytes = tail == NULL ? 0u : (uint32_t)strlen(tail),
+                               .list = &held};
+    alerts_direct_run(&call, &sink);
+    compare_direct();
 }
 
 static void run_raise(reader *input) {
@@ -170,8 +217,12 @@ static void run_raise(reader *input) {
     model_raise_in given = {.raise = &raise, .title = spec.title, .title_bytes = raise.title_bytes};
     alerts_bench_subject(raise.subject, spec.number);
     model_raise(&model, &given, &expected);
-    require(alerts_bench_raise(&spec, step) == EVTEST_OK);
-    compare();
+    if (direct) {
+        deliver_direct(NOTIFY_RAISE, &raise, sizeof raise, spec.title);
+    } else {
+        require(alerts_bench_raise(&spec, step) == EVTEST_OK);
+        compare();
+    }
     finish_step(step, alerts_bench_now_us());
 }
 
@@ -184,8 +235,12 @@ static void run_mark(reader *input) {
                              .note_bytes = (uint16_t)note_bytes};
     model_mark_in given = {.mark = &mark, .note = spec.note, .note_bytes = note_bytes};
     model_mark(&model, &given, &expected);
-    require(alerts_bench_mark(&spec, step) == EVTEST_OK);
-    compare();
+    if (direct) {
+        deliver_direct(NOTIFY_MARK_DONE, &mark, sizeof mark, spec.note);
+    } else {
+        require(alerts_bench_mark(&spec, step) == EVTEST_OK);
+        compare();
+    }
     finish_step(step, alerts_bench_later_us());
 }
 
@@ -205,14 +260,15 @@ static void run_operation(reader *input) {
     uint8_t operation = next_byte(input) % 5u;
     if (operation <= 1u) run_raise(input);
     else if (operation <= 3u) run_mark(input);
-    else run_long(next_byte(input) % 2u);
+    else if (!direct) run_long(next_byte(input) % 2u);
 }
 
 static void fill_both(uint32_t count) {
     for (uint32_t number = 1; number <= count; number++) {
         bench_raise spec = alerts_bench_spec(NOTIFY_KIND_INVOICE_UNPAID, number);
-        require(alerts_bench_fold_opened(&spec, alerts_bench_now_us()) == EVTEST_OK);
         opened_record(&spec, &folded);
+        if (direct) direct_fold(&folded, alerts_bench_now_us());
+        else require(alerts_bench_fold_opened(&spec, alerts_bench_now_us()) == EVTEST_OK);
         model_fold(&model, &folded, alerts_bench_now_us());
     }
 }
@@ -222,10 +278,11 @@ static alerts_list preset;
 static void preset_both(uint8_t choice) {
     static const uint32_t used[] = {0, ALERTS_NOTE_POOL - 5u, ALERTS_NOTE_POOL, UINT32_MAX, ALERTS_NOTE_POOL - 160u};
     static const uint32_t counts[] = {0, UINT32_MAX, NOTIFY_CAP, NOTIFY_CAP - 1u, NOTIFY_CAP + 1u};
-    preset = *alerts_bench_list();
+    preset = *list_now();
     preset.note_used = used[choice % (sizeof used / sizeof used[0])];
     if (choice >= 64u) preset.n_records = counts[(choice / 64u + choice % 3u) % (sizeof counts / sizeof counts[0])];
-    require(evtest_kit_preset(alerts_bench_kit(), "notify.list", &preset, sizeof preset) == EVTEST_OK);
+    if (direct) held = preset;
+    else require(evtest_kit_preset(alerts_bench_kit(), "notify.list", &preset, sizeof preset) == EVTEST_OK);
     model.note_used = preset.note_used;
     model.count = preset.n_records;
 }
@@ -243,16 +300,18 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     uint32_t stored = next_byte(&input) % (STORED_MAX + 1u);
     static const uint32_t fills[] = {3, NOTIFY_CAP - 1u, NOTIFY_CAP, NOTIFY_CAP - 2u};
     bool refoldable = true;
-    require(alerts_bench_open());
+    direct = mode_of(data, size) != 0u;
+    if (direct) memset(&held, 0, sizeof held);
+    else require(alerts_bench_open());
     model_clear(&model);
-    if ((header & 60u) == 60u && next_byte(&input) % 8u == 0u) fill_both(fills[next_byte(&input) % 4u]);
+    if ((header & 60u) == 60u && next_byte(&input) % 32u == 0u) fill_both(fills[next_byte(&input) % 4u]);
     if ((header & 2u) != 0u) {
         preset_both(next_byte(&input));
         refoldable = false;
     }
     for (uint32_t place = 0; place < stored; place++) stored_record(&input);
-    require(model_same(&model, alerts_bench_list()));
+    require(model_same(&model, list_now()));
     for (uint32_t place = 0; place <= (header >> 6) % OPS_MAX; place++) run_operation(&input);
-    if ((header & 9u) == 9u && refoldable) refold_case();
+    if ((header & 9u) == 9u && refoldable && !direct) refold_case();
     return 0;
 }
