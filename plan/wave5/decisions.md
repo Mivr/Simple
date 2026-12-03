@@ -855,3 +855,15 @@ Phase 2 is done at `52b6d7a` (verified: 1,500 result files and 12,854 tests per 
 - Fuzz: the sweep of 60 wave targets passed; `evhost_fuzz` was brought under the standard (TF1); the exit re-sweep of
   the 30 changed targets passed, each under 10 minutes (`fuzz-sweep-2026-12-03.md`).
 - Carried into phase 3: replay speed (AW4) is measured at the checkpoint.
+
+## Notes from T604a
+
+- T604a (98f82b6): Venue's `resv`. One selector holds records, changes and the text pool (the `applied` fold moves
+  texts in one place). `change_forgotten` frees only an applied or failed change (the old code freed any; `resv`
+  emits it only for closed changes, so no reachable difference); `text_set` and the texts of `set` need an existing
+  record; the two "changed outside" events are one; a second apply of an applied change emits nothing, as today
+  (port.md 4.4 read as a rejection). The old `BAD_FIELD` check on `apply` and `fail` is kept (T601c's note). An
+  answer to a stored request with out-of-range kind, fields or texts carries 0 there (found by the fuzz), so the
+  change can always be answered. The fuzz folds at most 12 stored records and delivers at most 4 inputs (the state,
+  458 KB, is hashed twice a step): 492 s. Not checked: whether a dropped `requested` fold raises `last_change` as
+  the old code did.
