@@ -100,9 +100,9 @@ void seedlog_people(void) {
 }
 
 void seedlog_damage(uint32_t record) {
-    size_t at = OLD_HEADER + (size_t)record * OLD_RECORD + OLD_PAYLOAD_AT;
-    if (at < old_size) {
-        old_log[at] ^= 1u;
+    size_t place = OLD_HEADER + (size_t)record * OLD_RECORD + OLD_PAYLOAD_AT;
+    if (place < old_size) {
+        old_log[place] ^= 1u;
     }
 }
 
