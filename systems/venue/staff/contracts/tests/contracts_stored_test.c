@@ -159,7 +159,23 @@ static void t_the_rows_of_stored_shifts_past_the_array_are_not_read(ctest_t *tes
     CHECK_EQ_U64(test, contracts_approved_rows(bench_book(), bench_month("2026-10"), &page), 0);
 }
 
+static void t_a_fold_over_stored_shifts_past_the_rows_is_counted(ctest_t *test) {
+    int32_t month = bench_month("2026-11");
+    staff_approval again = {.month_day = month, .person = BENCH_ANA, .shifts = 200, .minutes = 7};
+    memset(&full, 0, sizeof full);
+    full.approval[0] = (staff_approval){.month_day = month, .person = BENCH_ANA, .shifts = 200};
+    full.n_approvals = 1;
+    full.n_rows = 3;
+    full.staging_month = month;
+    full.n_staged = 200;
+    memcpy(&before, &full, sizeof before);
+    CHECK(test, bench_fold_into(&full, STAFF_CONTRACTS_APPROVED, &again, sizeof again));
+    before.n_rejected = 1;
+    CHECK_EQ_MEM(test, &full, sizeof full, &before, sizeof before);
+}
+
 CTEST_SUITE("contracts_stored",
+    {"a_fold_over_stored_shifts_past_the_rows_is_counted", t_a_fold_over_stored_shifts_past_the_rows_is_counted},
     {"stored_fold_outside_the_array_changes_nothing_in_a_full_state",
      t_stored_fold_outside_the_array_changes_nothing_in_a_full_state},
     {"approve_on_a_stored_row_count_past_the_limit_is_refused_full",
