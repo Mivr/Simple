@@ -56,6 +56,16 @@ static app_https_rc_t give_scripted(parity_old_runner *runner, uint32_t step_ind
     return give(into, (uint16_t)step->answer.status, core_buf_len(into), answer);
 }
 
+static app_https_rc_t give_keys(parity_old_runner *runner, bool key_fetch, core_buf_t *into, app_https_answer_t *answer) {
+    if (!key_fetch) {
+        runner->counts.unanswered++;
+        return APP_HTTPS_UNREACHABLE;
+    }
+    runner->counts.key_fetches++;
+    core_buf_put_str(into, old_jwks());
+    return give(into, 200, core_buf_len(into), answer);
+}
+
 static app_https_rc_t scripted_exchange(void *context, const club_request_t *request, uint64_t deadline_ms, char *body,
                                         size_t capacity, app_https_answer_t *answer) {
     parity_old_runner *runner = context;
@@ -70,13 +80,7 @@ static app_https_rc_t scripted_exchange(void *context, const club_request_t *req
     if (take_answer(runner, key_fetch, &step_index)) {
         return give_scripted(runner, step_index, &into, answer);
     }
-    if (!key_fetch) {
-        runner->counts.unanswered++;
-        return APP_HTTPS_UNREACHABLE;
-    }
-    runner->counts.key_fetches++;
-    core_buf_put_str(&into, old_jwks());
-    return give(&into, 200, core_buf_len(&into), answer);
+    return give_keys(runner, key_fetch, &into, answer);
 }
 
 app_https_t old_transport(parity_old_runner *runner) {

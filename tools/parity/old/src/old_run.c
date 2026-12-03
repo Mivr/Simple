@@ -1,28 +1,29 @@
 #include "tools/parity/old/src/old_internal.h"
 
-static parity_old_rc call_arguments(parity_old_runner *runner, const case_call *call, old_ask *ask) {
-    core_buf_t substituted;
+static parity_old_rc add_action(parity_old_runner *runner, core_str_t action, old_ask *ask) {
     core_buf_t arguments;
-    core_str_t action = case_text(runner->file, call->action);
-    bool resolved = call->form == CASE_FORM_ACTION;
-    if (!core_buf_init(&substituted, runner->substituted, sizeof runner->substituted) ||
-        !core_buf_init(&arguments, runner->arguments, sizeof runner->arguments) ||
-        !case_substitute(runner->file, &runner->values, call->arguments, &substituted)) {
-        return PARITY_OLD_E_FULL;
-    }
-    ask->name = case_text(runner->file, resolved ? call->family : call->tool);
-    if (!resolved) {
-        resolved = old_resolve_tool(&runner->app, ask->name, &ask->name, &action);
-    }
-    ask->arguments = core_buf_str(&substituted);
-    if (!resolved) {
-        return PARITY_OLD_OK;
-    }
-    if (!old_with_action(action, ask->arguments, &arguments)) {
+    if (!core_buf_init(&arguments, runner->arguments, sizeof runner->arguments) ||
+        !old_with_action(action, ask->arguments, &arguments)) {
         return PARITY_OLD_E_FULL;
     }
     ask->arguments = core_buf_str(&arguments);
     return PARITY_OLD_OK;
+}
+
+static parity_old_rc call_arguments(parity_old_runner *runner, const case_call *call, old_ask *ask) {
+    core_buf_t substituted;
+    core_str_t action = case_text(runner->file, call->action);
+    bool resolved = call->form == CASE_FORM_ACTION;
+    if (!core_buf_init(&substituted, runner->substituted, sizeof runner->substituted) ||
+        !case_substitute(runner->file, &runner->values, call->arguments, &substituted)) {
+        return PARITY_OLD_E_FULL;
+    }
+    ask->name = case_text(runner->file, resolved ? call->family : call->tool);
+    ask->arguments = core_buf_str(&substituted);
+    if (!resolved) {
+        resolved = old_resolve_tool(&runner->app, ask->name, &ask->name, &action);
+    }
+    return resolved ? add_action(runner, action, ask) : PARITY_OLD_OK;
 }
 
 static parity_old_rc ask_step(parity_old_runner *runner, const case_step *step, bool *is_error) {
@@ -84,17 +85,18 @@ static parity_old_rc run_step(parity_old_runner *runner, uint32_t index, core_bu
     return result;
 }
 
+static bool runnable(const parity_old_runner *runner, const case_file *file, const core_buf_t *transcript) {
+    return runner != NULL && file != NULL && transcript != NULL && file->step_count > 0 && file->step_count <= CASE_STEPS;
+}
+
 parity_old_rc parity_old_run(parity_old_runner *runner, const case_file *file, core_buf_t *transcript) {
     parity_old_rc result;
-    if (runner == NULL || file == NULL || transcript == NULL || file->step_count == 0 || file->step_count > CASE_STEPS) {
+    if (!runnable(runner, file, transcript) || !core_buf_init(&runner->text, runner->text_room, sizeof runner->text_room)) {
         return PARITY_OLD_E_ARG;
     }
     runner->file = file;
     runner->queued = 0;
     case_values_clear(&runner->values);
-    if (!core_buf_init(&runner->text, runner->text_room, sizeof runner->text_room)) {
-        return PARITY_OLD_E_ARG;
-    }
     result = old_start(runner, file->step[0].time);
     case_put_head(transcript, case_text(file, file->case_id));
     for (uint32_t index = 0; index < file->step_count && result == PARITY_OLD_OK; index++) {
