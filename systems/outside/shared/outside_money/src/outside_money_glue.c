@@ -112,6 +112,24 @@ static void outside_money_money_thunk_wallet_txn_set(void *state, const ev_head 
     outside_money_money_on_wallet_txn_set(state, head, &event);
 }
 
+static void outside_money_money_thunk_pos_item_set(void *state, const ev_head *head, const unsigned char *payload) {
+    pos_item_set event;
+    memcpy(&event, payload, sizeof event);
+    outside_money_money_on_pos_item_set(state, head, &event);
+}
+
+static void outside_money_money_thunk_pos_item_gone(void *state, const ev_head *head, const unsigned char *payload) {
+    pos_key event;
+    memcpy(&event, payload, sizeof event);
+    outside_money_money_on_pos_item_gone(state, head, &event);
+}
+
+static void outside_money_money_thunk_pos_item_dropped(void *state, const ev_head *head, const unsigned char *payload) {
+    pos_key event;
+    memcpy(&event, payload, sizeof event);
+    outside_money_money_on_pos_item_dropped(state, head, &event);
+}
+
 static const ev_fold outside_money_money_folds[] = {
     {.kind = OUTSIDE_FOREIGN_POS_GROUP_SET, .least = sizeof(pos_group),
      .entry = &pos_group_set_entry, .fold = outside_money_money_thunk_pos_group_set},
@@ -149,6 +167,12 @@ static const ev_fold outside_money_money_folds[] = {
      .entry = &bank_wallet_balance_set_entry, .fold = outside_money_money_thunk_wallet_balance_set},
     {.kind = OUTSIDE_FOREIGN_BANK_WALLET_TXN_SET, .least = sizeof(bank_wallet_txn),
      .entry = &bank_wallet_txn_set_entry, .fold = outside_money_money_thunk_wallet_txn_set},
+    {.kind = OUTSIDE_FOREIGN_POS_ITEM_SET, .least = sizeof(pos_item_set),
+     .entry = &pos_item_set_entry, .fold = outside_money_money_thunk_pos_item_set},
+    {.kind = OUTSIDE_FOREIGN_POS_ITEM_GONE, .least = sizeof(pos_key),
+     .entry = &pos_item_gone_entry, .fold = outside_money_money_thunk_pos_item_gone},
+    {.kind = OUTSIDE_FOREIGN_POS_ITEM_DROPPED, .least = sizeof(pos_key),
+     .entry = &pos_item_dropped_entry, .fold = outside_money_money_thunk_pos_item_dropped},
 };
 
 static const ev_selector outside_money_selectors[] = {

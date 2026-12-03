@@ -192,6 +192,7 @@ void model_apply(outside_money_money *model, uint16_t kind, const unsigned char 
     if (kind >= OUTSIDE_FOREIGN_POS_CATEGORY_SET && kind <= OUTSIDE_FOREIGN_POS_CATEGORY_DROPPED) {
         model_category_apply(&model->pos, kind, payload);
     }
+    if (kind >= OUTSIDE_FOREIGN_POS_ITEM_SET && kind <= OUTSIDE_FOREIGN_POS_ITEM_DROPPED) model_item_apply(&model->pos, kind, payload);
     model_money_apply(model, kind, payload);
 }
 

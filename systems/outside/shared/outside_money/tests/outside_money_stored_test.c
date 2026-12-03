@@ -126,7 +126,7 @@ static void t_marks_at_the_top_of_time_stay_there(ctest_t *test) {
     image.card.newest_utc = INT64_MAX;
     image.wallet.newest_txn_utc = INT64_MAX;
     CHECK_EQ_I64(test, outside_money_bench_preset(&image), EVTEST_OK);
-    for (unsigned index = 12; index < BENCH_FACT_COUNT; index++) CHECK(test, outside_money_bench_fold_sample(index));
+    for (unsigned index = 12; index < BENCH_FIRST_ITEM; index++) CHECK(test, outside_money_bench_fold_sample(index));
     CHECK_EQ_I64(test, outside_money_sales_taken_up_to(state()), INT64_MAX);
     CHECK_EQ_I64(test, outside_money_card_taken_up_to(state()), INT64_MAX);
     CHECK_EQ_I64(test, outside_money_card_newest_utc(state()), INT64_MAX);

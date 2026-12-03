@@ -21,15 +21,16 @@ static void t_the_module_has_no_handler_and_no_read(ctest_t *test) {
     CHECK_EQ_U64(test, outside_money_module.scratch_bytes, 0);
 }
 
-static void t_the_module_folds_the_eighteen_copied_facts_in_order(ctest_t *test) {
+static void t_the_module_folds_the_copied_facts_in_kind_order(ctest_t *test) {
     const ev_selector *selector = &outside_money_module.selectors[0];
     CHECK_EQ_U64(test, selector->fold_count, BENCH_FACT_COUNT);
     for (uint32_t index = 0; index < BENCH_FACT_COUNT && index < selector->fold_count; index++) {
-        CHECK_EQ_U64(test, selector->folds[index].kind, OUTSIDE_FOREIGN_POS_GROUP_SET + index);
+        CHECK_EQ_U64(test, selector->folds[index].kind, outside_money_bench_kind(index));
         CHECK_EQ_U64(test, selector->folds[index].least, selector->folds[index].entry->fixed_bytes);
         CHECK(test, selector->folds[index].entry->border == EV_EXTERNAL);
     }
-    CHECK_EQ_U64(test, selector->folds[BENCH_FACT_COUNT - 1u].kind, OUTSIDE_FOREIGN_BANK_WALLET_TXN_SET);
+    CHECK_EQ_U64(test, selector->folds[BENCH_FIRST_ITEM - 1u].kind, OUTSIDE_FOREIGN_BANK_WALLET_TXN_SET);
+    CHECK_EQ_U64(test, selector->folds[BENCH_FACT_COUNT - 1u].kind, OUTSIDE_FOREIGN_POS_ITEM_DROPPED);
 }
 
 static void t_the_parts_lie_side_by_side(ctest_t *test) {
@@ -87,7 +88,7 @@ static void t_every_selector_treats_null_as_empty(ctest_t *test) {
 CTEST_SUITE("outside_money_module",
     {"the_module_is_named_outside_money_and_holds_one_selector", t_the_module_is_named_outside_money_and_holds_one_selector},
     {"the_module_has_no_handler_and_no_read", t_the_module_has_no_handler_and_no_read},
-    {"the_module_folds_the_eighteen_copied_facts_in_order", t_the_module_folds_the_eighteen_copied_facts_in_order},
+    {"the_module_folds_the_copied_facts_in_kind_order", t_the_module_folds_the_copied_facts_in_kind_order},
     {"the_parts_lie_side_by_side", t_the_parts_lie_side_by_side},
     {"the_bench_plans_it_as_a_system_scope_instance", t_the_bench_plans_it_as_a_system_scope_instance},
     {"a_new_state_is_empty", t_a_new_state_is_empty},

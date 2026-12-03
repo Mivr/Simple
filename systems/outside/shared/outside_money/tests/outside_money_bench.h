@@ -9,7 +9,8 @@
 #include "systems/outside/shared/outside_money/outside_money.h"
 
 enum {
-    BENCH_FACT_COUNT = 18,
+    BENCH_FACT_COUNT = 21,
+    BENCH_FIRST_ITEM = 18,
     BENCH_SAMPLE_BYTES = 128,
     BENCH_HOT = 10,
     BENCH_SOFT = 11,
@@ -38,6 +39,7 @@ evtest_rc outside_money_bench_fold(uint16_t kind, const void *bytes, uint32_t le
 evtest_rc outside_money_bench_fold_stored(uint16_t kind, const void *bytes, uint32_t length, bool stored);
 void outside_money_bench_fold_direct(outside_money_money *state, uint16_t kind, const void *bytes);
 evtest_rc outside_money_bench_step(uint16_t kind, const void *bytes, uint32_t length);
+uint16_t outside_money_bench_kind(unsigned index);
 void outside_money_bench_sample_of(unsigned index, outside_money_bench_sample *sample);
 bool outside_money_bench_fold_sample(unsigned index);
 bool outside_money_bench_is(core_str_t value, const char *expected);
@@ -57,6 +59,10 @@ pos_change_set outside_money_bench_change(uint32_t change, uint32_t key, uint8_t
 bool outside_money_bench_change_set(const pos_change_set *change);
 bool outside_money_bench_change_named(uint32_t change, const char *name);
 bool outside_money_bench_applied(uint32_t change, uint32_t key, uint32_t pos_id, uint8_t outcome);
+pos_item_set outside_money_bench_item(uint32_t key, uint32_t pos_id, const char *inv);
+bool outside_money_bench_item_set(const pos_item_set *item);
+bool outside_money_bench_pulled(uint32_t key, uint32_t pos_id);
+bool outside_money_bench_item_drop(uint16_t kind, uint32_t key);
 
 money_sales_receipt outside_money_bench_receipt(uint32_t receipt, uint8_t status, int32_t night);
 bool outside_money_bench_receipt_set(const money_sales_receipt *receipt);

@@ -71,6 +71,21 @@ static uint32_t build_category(uint16_t kind, const uint8_t *record, unsigned ch
     return kind == OUTSIDE_FOREIGN_POS_CATEGORY_SET ? (uint32_t)sizeof set : (uint32_t)sizeof change;
 }
 
+static uint8_t mostly_below(uint8_t value, uint8_t bound) {
+    return value == 255u ? value : (uint8_t)(value % bound);
+}
+
+static uint32_t build_item(uint16_t kind, const uint8_t *record, unsigned char *payload) {
+    pos_item_set set = {.key = numbers[record[1] % 8u], .pos_id = record[2], .price_cents = (int32_t)record[3] * 10,
+                        .groups = {BENCH_HOT}, .n_groups = mostly_below(record[3], 5u), .status = mostly_below(record[4], 2u),
+                        .forbid = mostly_below(record[5], 2u), .flags = mostly_below(record[6], 135u)};
+    pos_key key = {.key = numbers[record[1] % 8u], .reserved = record[2] == 255u ? 1u : 0u};
+    text(set.inv, sizeof set.inv, record[7]);
+    if (kind == OUTSIDE_FOREIGN_POS_ITEM_SET) memcpy(payload, &set, sizeof set);
+    else memcpy(payload, &key, sizeof key);
+    return kind == OUTSIDE_FOREIGN_POS_ITEM_SET ? (uint32_t)sizeof set : (uint32_t)sizeof key;
+}
+
 static bool is_grouping(uint16_t kind) {
     return kind == OUTSIDE_FOREIGN_POS_GROUP_SET || kind == OUTSIDE_FOREIGN_POS_GROUP_DROPPED ||
            kind == OUTSIDE_FOREIGN_POS_CATEGORY_GONE || kind == OUTSIDE_FOREIGN_POS_CATEGORY_DROPPED;
@@ -89,9 +104,10 @@ static uint32_t build_pos(uint16_t kind, const uint8_t *record, unsigned char *p
 }
 
 fuzz_record fuzz_build(const uint8_t *record, unsigned char *payload) {
-    fuzz_record built = {.kind = (uint16_t)(OUTSIDE_FOREIGN_POS_GROUP_SET + record[0] % BENCH_FACT_COUNT)};
+    fuzz_record built = {.kind = outside_money_bench_kind(record[0])};
     memset(payload, 0, FUZZ_PAYLOAD_BYTES);
-    if (built.kind <= OUTSIDE_FOREIGN_POS_CATEGORY_DROPPED) built.length = build_pos(built.kind, record, payload);
+    if (built.kind >= OUTSIDE_FOREIGN_POS_ITEM_SET) built.length = build_item(built.kind, record, payload);
+    else if (built.kind <= OUTSIDE_FOREIGN_POS_CATEGORY_DROPPED) built.length = build_pos(built.kind, record, payload);
     else built = fuzz_build_money(built.kind, record, payload);
     return built;
 }

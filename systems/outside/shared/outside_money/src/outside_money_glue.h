@@ -22,5 +22,8 @@ void outside_money_money_on_cardpay_sale_set(outside_money_money *state, const e
 void outside_money_money_on_cardpay_taken_up_to(outside_money_money *state, const ev_head *head, const bank_cardpay_mark *event);
 void outside_money_money_on_wallet_balance_set(outside_money_money *state, const ev_head *head, const bank_wallet_balance *event);
 void outside_money_money_on_wallet_txn_set(outside_money_money *state, const ev_head *head, const bank_wallet_txn *event);
+void outside_money_money_on_pos_item_set(outside_money_money *state, const ev_head *head, const pos_item_set *event);
+void outside_money_money_on_pos_item_gone(outside_money_money *state, const ev_head *head, const pos_key *event);
+void outside_money_money_on_pos_item_dropped(outside_money_money *state, const ev_head *head, const pos_key *event);
 
 #endif

@@ -103,10 +103,32 @@ static void txn_set(outside_money_bench_sample *sample) {
     put(sample, OUTSIDE_FOREIGN_BANK_WALLET_TXN_SET, &made, sizeof made);
 }
 
+static void item_set(outside_money_bench_sample *sample) {
+    pos_item_set made = outside_money_bench_item(5, 60, "INV-5");
+    put(sample, OUTSIDE_FOREIGN_POS_ITEM_SET, &made, sizeof made);
+}
+
+static void item_gone(outside_money_bench_sample *sample) {
+    pos_key gone = {.key = 5};
+    put(sample, OUTSIDE_FOREIGN_POS_ITEM_GONE, &gone, sizeof gone);
+}
+
+static void item_dropped(outside_money_bench_sample *sample) {
+    pos_key dropped = {.key = 5};
+    put(sample, OUTSIDE_FOREIGN_POS_ITEM_DROPPED, &dropped, sizeof dropped);
+}
+
 static const sample_fn samples[BENCH_FACT_COUNT] = {
     group_set,      category_set,  category_change_set, category_failed, category_applied, category_gone,
     category_dropped, change_set,  change_named,        change_failed,   change_applied,   group_dropped,
-    receipt_set,    sales_mark,    sale_set,            card_mark,       balance_set,      txn_set};
+    receipt_set,    sales_mark,    sale_set,            card_mark,       balance_set,      txn_set,
+    item_set,       item_gone,     item_dropped};
+
+uint16_t outside_money_bench_kind(unsigned index) {
+    unsigned folded = index % BENCH_FACT_COUNT;
+    if (folded < BENCH_FIRST_ITEM) return (uint16_t)(OUTSIDE_FOREIGN_POS_GROUP_SET + folded);
+    return (uint16_t)(OUTSIDE_FOREIGN_POS_ITEM_SET + folded - BENCH_FIRST_ITEM);
+}
 
 void outside_money_bench_sample_of(unsigned index, outside_money_bench_sample *sample) {
     memset(sample, 0, sizeof *sample);

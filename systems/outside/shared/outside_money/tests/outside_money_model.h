@@ -15,12 +15,14 @@ uint32_t model_count_down(uint32_t count);
 uint32_t model_find_group(const outside_money_pos *pos, uint32_t group);
 void model_pos_apply(outside_money_pos *pos, uint16_t kind, const unsigned char *payload);
 void model_category_apply(outside_money_pos *pos, uint16_t kind, const unsigned char *payload);
+void model_item_apply(outside_money_pos *pos, uint16_t kind, const unsigned char *payload);
 void model_money_apply(outside_money_money *model, uint16_t kind, const unsigned char *payload);
 void model_apply(outside_money_money *model, uint16_t kind, const unsigned char *payload);
 
 uint32_t model_next_waiting(const outside_money_pos *pos, uint32_t after);
 uint32_t model_category_next_waiting(const outside_money_pos *pos, uint32_t after);
 size_t model_open_receipts(const outside_money_sales *sales, uint32_t *out, size_t cap);
+uint32_t model_item_pos_id(const outside_money_pos *pos, uint32_t key);
 uint64_t model_primary(const outside_money_wallet *wallet, uint16_t currency);
 
 #endif

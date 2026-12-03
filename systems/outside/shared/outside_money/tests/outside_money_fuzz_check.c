@@ -77,6 +77,15 @@ void fuzz_seat(outside_money_money *model, const uint8_t *header) {
     if ((header[0] & 16u) != 0) seat_counts(model, header);
 }
 
+static bool model_holds(const outside_money_pos *pos, uint32_t change, uint32_t *key) {
+    for (uint32_t slot = 0; slot < POS_CHANGES_CAP; slot++) {
+        if (pos->changes[slot].change != change) continue;
+        *key = pos->changes[slot].key;
+        return true;
+    }
+    return false;
+}
+
 static void check_changes(const outside_money_money *state, const outside_money_money *model, const uint8_t *bytes) {
     outside_money_change_info info;
     uint32_t after = bytes[0] % 4u == 0u ? UINT32_MAX : bytes[0] % 8u;
@@ -85,11 +94,11 @@ static void check_changes(const outside_money_money *state, const outside_money_
     fuzz_require(outside_money_next_waiting(state, 0) == model_next_waiting(&model->pos, 0));
     fuzz_require(outside_money_category_next_waiting(state, 0) == model_category_next_waiting(&model->pos, 0));
     for (uint32_t change = 1; change <= 6u; change++) {
+        uint32_t key = 0;
         bool found = outside_money_change_get(state, change, &info);
-        bool held = false;
-        for (uint32_t slot = 0; slot < POS_CHANGES_CAP; slot++) held = held || model->pos.changes[slot].change == change;
-        fuzz_require(found == held);
+        fuzz_require(found == model_holds(&model->pos, change, &key));
         fuzz_require(!found || (info.change == change && info.inv.len <= POS_INV_BYTES && info.name.len <= POS_NAME_BYTES));
+        fuzz_require(!found || info.pos_id == model_item_pos_id(&model->pos, key));
     }
 }
 

@@ -16,18 +16,26 @@ static const outside_money_money *state(void) {
     return outside_money_bench_state();
 }
 
+static bool pulled_menu(void) {
+    return outside_money_bench_open() && outside_money_bench_menu() && outside_money_bench_pulled(6, 60) &&
+           outside_money_bench_pulled(7, 70) && outside_money_bench_pulled(8, 80);
+}
+
+static bool four_changes(void) {
+    return change(1, 5, POS_CHANGE_ADD, BENCH_HOT) && change(2, 6, POS_CHANGE_UPDATE, BENCH_SOFT) &&
+           change(3, 7, POS_CHANGE_UPDATE, POS_GROUP_LOCAL + 1u) && change(4, 8, POS_CHANGE_UPDATE, BENCH_HOT);
+}
+
 static void t_next_waiting_as_pos_next_waiting(ctest_t *test) {
-    CHECK(test, outside_money_bench_open() && outside_money_bench_menu());
-    CHECK(test, change(1, 5, POS_CHANGE_ADD, BENCH_HOT));
-    CHECK(test, change(2, 6, POS_CHANGE_UPDATE, BENCH_SOFT));
-    CHECK(test, change(3, 7, POS_CHANGE_UPDATE, POS_GROUP_LOCAL + 1u));
-    CHECK(test, change(4, 8, POS_CHANGE_UPDATE, BENCH_HOT));
+    CHECK(test, pulled_menu() && four_changes());
     CHECK(test, outside_money_bench_failure(OUTSIDE_FOREIGN_POS_CHANGE_FAILED, 4, "x"));
     CHECK_EQ_U64(test, outside_money_next_waiting(state(), 0), 1);
     CHECK_EQ_U64(test, outside_money_next_waiting(state(), 1), 2);
     CHECK_EQ_U64(test, outside_money_next_waiting(state(), 2), 0);
     CHECK(test, outside_money_bench_applied(1, 5, 900, POS_APPLIED_DONE));
     CHECK_EQ_U64(test, outside_money_next_waiting(state(), 0), 2);
+    CHECK(test, outside_money_bench_applied(2, 6, 60, POS_APPLIED_DONE));
+    CHECK_EQ_U64(test, outside_money_next_waiting(state(), 0), 0);
     CHECK(test, change(4, 8, POS_CHANGE_UPDATE, BENCH_HOT));
     CHECK_EQ_U64(test, outside_money_next_waiting(state(), 2), 4);
 }

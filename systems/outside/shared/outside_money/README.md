@@ -13,7 +13,7 @@ fold-only: no handler, no read, no slot, no scratch. It replaces the reads of th
 |---|---|
 | module name | `outside.money`; descriptor `outside_money_module`; C prefix `outside_money` (D50) |
 | selector | `outside.money` (`outside_money_money`, 248,784 bytes), the one member of `outside_money_state`; four parts side by side: `pos` (`outside_money_pos`, 72,208 bytes), `sales` (`outside_money_sales`, 167,960 bytes), `card` (`outside_money_card`, 8,216 bytes), `wallet` (`outside_money_wallet`, 400 bytes) |
-| folds | the 18 Money entries of `outside.foreign` (kinds `OUTSIDE_FOREIGN_POS_GROUP_SET` to `OUTSIDE_FOREIGN_BANK_WALLET_TXN_SET`) |
+| folds | the 21 Money entries of `outside.foreign`: kinds `OUTSIDE_FOREIGN_POS_GROUP_SET` to `OUTSIDE_FOREIGN_BANK_WALLET_TXN_SET`, then `OUTSIDE_FOREIGN_POS_ITEM_SET`, `_ITEM_GONE`, `_ITEM_DROPPED` (indices 70 to 72, appended by this task) |
 | reads | none |
 
 One selector holds the four parts because a change of an item names a group and a category push needs the group (D49:
@@ -23,12 +23,16 @@ a fold reads only its own selector).
 
 The rules are those of `pos.items` (`systems/money/pos/items`), `money.sales` (`systems/money/shared/money_sales_shared`),
 `money.bank` (`systems/money/shared/money_bank`) and `bank.wallet` (`systems/money/bank/wallet`), so the copy holds the
-same records as its owners for the same facts. What Outside does not receive is not copied: the item records of POS
-(see below), the sales totals (so the nights of `sales` come from receipts only), the card sale records (only their nights
+same records as its owners for the same facts. What Outside does not read is not copied: of an item only the key, `pos_id`,
+flags and inventory number are kept (no name, price or groups; `pos.item_named` is not listed), the sales totals (so
+the nights of `sales` come from receipts only), the card sale records (only their nights
 and the newest time) and the transactions (only the newest time).
 
 | Fact | Effect | Counted (`n_unapplied` or `n_rejected`, saturating) and nothing else changed |
 |---|---|---|
+| `pos.item_set` | the item of that key (a new one in the first free slot of 512) takes `pos_id` and inventory number; flags keep NAME_CUT, gain PULLED and the event's INV_CUT and GROUPS_CUT (LOCAL cleared); DELETED frees the change of the key | `n_groups` above 4, status above DELETED or `forbid` above 1; no free slot; key 0 ignored |
+| `pos.item_gone` | the change of the key is freed and the item marked GONE | never; ignored without a held item |
+| `pos.item_dropped` | the change of the key is freed, the item cleared, `n_items` down | never; ignored without a held item |
 | `pos.group_set` | the group of that id (a new one in the first free slot of 64) takes the record | no free slot |
 | `pos.group_dropped`, `pos.category_dropped` | the group and its category are cleared, `n_groups` down | never |
 | `pos.change_set` | the change of that id (a new one in the first free slot of 256) takes the core, state WAITING; an ADD for an unknown key adds a local item with inventory number `CLUB-<key>` | no free change; no free item for an ADD |
@@ -49,14 +53,13 @@ and the newest time) and the transactions (only the newest time).
 Counts saturate or floor; a stored count above its array never indexes past it (ruling T1). Applying a state fact twice
 gives the bytes of once. A copy folds the fact of a refused step like any input (AE4): `a_refused_step_still_copies_the_fact`.
 
-## Not met as written: the item facts
+## The item facts
 
-`outside.foreign` (T676a) does not list `pos.item_set`, `pos.item_gone` or `pos.item_dropped`. Without them the copy knows
-only the local items it adds itself, so: a pulled item has no `pos_id` or inventory number in `change_get`; a
-`change_applied` for a pulled item is ignored (the owner's rule for an item it does not hold), so an UPDATE of a pulled item
-never leaves the waiting list; and the item-full refusal of an ADD sees local items only.
-`next_waiting_as_pos_next_waiting` holds for the facts delivered. The fix is outside this package: list the three facts
-in `outside.foreign` (its lock grows), then add three folds here.
+The first `outside.foreign` (T676a) listed no item facts, so a pulled item had no `pos_id` or inventory number, an UPDATE of
+a pulled item never left the waiting list and the item-full refusal of an ADD saw local items only. On the lead's ruling
+this task appended `pos.item_set`, `pos.item_gone` and `pos.item_dropped` to `outside.foreign` (its lock grew by three
+entries, nothing moved) and folds them here by the rules of `pos.items`; `next_waiting_as_pos_next_waiting` now runs on
+pulled items too.
 
 ## Selectors
 
@@ -79,8 +82,8 @@ All take `const outside_money_money *` and treat NULL as empty.
 | `outside_money.h` | types, constants, selector functions, `outside_money_module` |
 | `src/outside_money_glue.h`, `.c` | the fold thunks, tables, descriptor |
 | `src/outside_money_part.h`, `_find.c`, `_nights.c`, `_check.c` | shared helpers, the searches, the sorted nights, the owners' checks |
-| `src/outside_money_pos_fold.c`, `_category_fold.c`, `_sales.c`, `_bank.c` | the folds and the money selectors |
+| `src/outside_money_pos_fold.c`, `_item_fold.c`, `_category_fold.c`, `_sales.c`, `_bank.c` | the folds and the money selectors |
 | `src/outside_money_pos_select.c`, `_category_select.c` | the POS selectors |
 | `tests/outside_money_bench*` | the bench (a test kit): Outside with `outside.foreign`, the icash catalog, a test-only refuser and this module; one sample fact per entry |
-| `tests/outside_money_{module,refused,pos,category,sales,bank,stored}_test.c` | the descriptor; refused steps; the old POS, push, sales and bank cases; stored extremes and refolds |
+| `tests/outside_money_{module,refused,pos,item,category,sales,bank,stored}_test.c` | the descriptor; refused steps; the old POS, push, sales and bank cases; the item facts; stored extremes and refolds |
 | `tests/outside_money_model_*.c`, `outside_money_fuzz*.c` | a model in plain C and the fuzz target: a seated state with extreme counts, up to 13 facts (1 input in 16 through the kit, the rest folded directly), compared with the model, then reads |

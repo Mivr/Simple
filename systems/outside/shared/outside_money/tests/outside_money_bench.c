@@ -57,6 +57,12 @@ static const ev_handler refuser_handlers[] = {
      .entry = &bank_wallet_balance_set_entry, .handle = refuser_on_fact},
     {.kind = OUTSIDE_FOREIGN_BANK_WALLET_TXN_SET, .least = sizeof(bank_wallet_txn),
      .entry = &bank_wallet_txn_set_entry, .handle = refuser_on_fact},
+    {.kind = OUTSIDE_FOREIGN_POS_ITEM_SET, .least = sizeof(pos_item_set),
+     .entry = &pos_item_set_entry, .handle = refuser_on_fact},
+    {.kind = OUTSIDE_FOREIGN_POS_ITEM_GONE, .least = sizeof(pos_key),
+     .entry = &pos_item_gone_entry, .handle = refuser_on_fact},
+    {.kind = OUTSIDE_FOREIGN_POS_ITEM_DROPPED, .least = sizeof(pos_key),
+     .entry = &pos_item_dropped_entry, .handle = refuser_on_fact},
 };
 
 static const ev_kind_ref bench_inputs[] = {
@@ -78,6 +84,9 @@ static const ev_kind_ref bench_inputs[] = {
     {OUTSIDE_FOREIGN_BANK_CARDPAY_TAKEN_UP_TO, &bank_cardpay_taken_up_to_entry},
     {OUTSIDE_FOREIGN_BANK_WALLET_BALANCE_SET, &bank_wallet_balance_set_entry},
     {OUTSIDE_FOREIGN_BANK_WALLET_TXN_SET, &bank_wallet_txn_set_entry},
+    {OUTSIDE_FOREIGN_POS_ITEM_SET, &pos_item_set_entry},
+    {OUTSIDE_FOREIGN_POS_ITEM_GONE, &pos_item_gone_entry},
+    {OUTSIDE_FOREIGN_POS_ITEM_DROPPED, &pos_item_dropped_entry},
 };
 
 static const ev_module refuser_module = {.name = "icash.refuser", .handlers = refuser_handlers,

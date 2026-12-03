@@ -64,6 +64,15 @@ static void t_a_refused_balance_and_txn_are_still_copied(ctest_t *test) {
     check_copied(test, 17);
 }
 
+static void t_a_refused_item_fact_is_still_copied(ctest_t *test) {
+    check_copied(test, BENCH_FIRST_ITEM);
+    CHECK_EQ_U64(test, outside_money_bench_state()->pos.items[0].pos_id, 60);
+    check_copied(test, BENCH_FIRST_ITEM + 1u);
+    CHECK_EQ_U64(test, outside_money_next_waiting(outside_money_bench_state(), 0), 0);
+    check_copied(test, BENCH_FIRST_ITEM + 2u);
+    CHECK_EQ_U64(test, outside_money_bench_state()->pos.items[0].key, 0);
+}
+
 static void t_without_the_refusal_the_step_is_accepted(ctest_t *test) {
     outside_money_bench_sample sample;
     CHECK(test, outside_money_bench_open());
@@ -77,4 +86,5 @@ CTEST_SUITE("outside_money_refused",
     {"a_refused_receipt_and_sales_mark_are_still_copied", t_a_refused_receipt_and_sales_mark_are_still_copied},
     {"a_refused_card_sale_and_card_mark_are_still_copied", t_a_refused_card_sale_and_card_mark_are_still_copied},
     {"a_refused_balance_and_txn_are_still_copied", t_a_refused_balance_and_txn_are_still_copied},
+    {"a_refused_item_fact_is_still_copied", t_a_refused_item_fact_is_still_copied},
     {"without_the_refusal_the_step_is_accepted", t_without_the_refusal_the_step_is_accepted})

@@ -126,6 +126,34 @@ bool outside_money_bench_applied(uint32_t change, uint32_t key, uint32_t pos_id,
     return fold(OUTSIDE_FOREIGN_POS_CHANGE_APPLIED, &applied, sizeof applied);
 }
 
+pos_item_set outside_money_bench_item(uint32_t key, uint32_t pos_id, const char *inv) {
+    pos_item_set made;
+    memset(&made, 0, sizeof made);
+    made.key = key;
+    made.pos_id = pos_id;
+    made.price_cents = 250;
+    made.groups[0] = BENCH_HOT;
+    made.n_groups = 1;
+    copy_text(made.inv, sizeof made.inv, inv);
+    return made;
+}
+
+bool outside_money_bench_item_set(const pos_item_set *item) {
+    return fold(OUTSIDE_FOREIGN_POS_ITEM_SET, item, sizeof *item);
+}
+
+bool outside_money_bench_pulled(uint32_t key, uint32_t pos_id) {
+    pos_item_set made = outside_money_bench_item(key, pos_id, "INV-PULLED");
+    return outside_money_bench_item_set(&made);
+}
+
+bool outside_money_bench_item_drop(uint16_t kind, uint32_t key) {
+    pos_key made;
+    memset(&made, 0, sizeof made);
+    made.key = key;
+    return fold(kind, &made, sizeof made);
+}
+
 money_sales_receipt outside_money_bench_receipt(uint32_t receipt, uint8_t status, int32_t night) {
     money_sales_receipt made;
     memset(&made, 0, sizeof made);
