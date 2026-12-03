@@ -1,0 +1,68 @@
+lock 1 money.foreign 15
+0 call.request_2 66d987e8e8793c1b91211c7bc7e17bc88f3ca54cd3563f2dd6ecd96bcafae998
+range field ticket.tool 0 159
+range field ticket.caller 1 3
+range field address.system 1 16
+range field address.slot 1 5
+range field args_bytes 0 65472
+1 endpoints.verdict cb64345ca050d8da554b08391e4116d6eaa652935427cbac8556fbdf88a85483
+range field address.system 1 16
+range field address.slot 1 5
+range field row_kind 1 5
+range field verdict 1 6
+range field row 0 191
+2 calendar.event_set 9b70ac725488073223529c8ac797e8cbb400150335619c2b10edb62f55f6672d
+range field brand 1 8
+range field status 0 4
+range field kind 0 3
+range field flags 0 1
+3 calendar.event_named 7eac8abae45d7e961965ad328345ab9d00f1e86c9df382f0a79490535cdbe4e1
+range field text_bytes 0 56
+4 calendar.event_slugged e9d6bc964b3533cdc4393db04832a43c31e7e688d6cc4c1342e69cd70f5858bc
+range field text_bytes 0 56
+5 calendar.event_removed c8b7bd90c9ce375d2950a41bb437feeaa3872c9f1e8fa0e9535a466252c97140
+6 calendar.event_series_set 231083d8bad6aa0cd0ac911501fa9402cb8457bf8ca29a0fff52281b5c5c0153
+7 people.added d119a25ebf43b8808f530a129f56062546463bb910800a65577a1a85aeb49d8d
+range field person 1 4294967295
+range field name_bytes 0 64
+range field email_bytes 0 64
+8 people.named 15b3fe506ca3d7927e45bd54efe94444deda75bfa7c5f8dd7e00d7b43f275be0
+range field person 1 4294967295
+range field name_bytes 1 64
+9 people.email_set 7848a653a38d998781af3d1d916baa55951d239a7391360c629b04448578e445
+range field person 1 4294967295
+range field email_bytes 0 64
+10 people.removed cd8d947372c5cbd301ddc0aa270bed815e6ef27d67108f75911766ddb875c7de
+range field person 1 4294967295
+11 staff.shifts_position_set 5a6b1459186d632a480eee2962207d89cd68dce0fa78b5a8b7140af507532214
+range field position 1 32
+range field pay_cents -1 1000000
+12 staff.shifts_defaults_set b50d1b9abe48d5185eeecaf0d84d0e1f11b06e9ade4cb69f4e0c76e5def0348f
+range field line_count 0 12
+range record position 1 32
+range record count 1 12
+range record start_offset -1440 1440
+range record end_offset -1440 1440
+13 staff.shifts_row_set 7902d10ef941e3273c11b9b4db336af4a9f941f6c31f326826d89f17b85ffe53
+range field position 1 32
+range field slot 1 255
+range field flags 0 15
+range field start_offset -1440 1440
+range field end_offset -1440 1440
+range field pay_cents -1 1000000
+14 staff.shifts_row_dropped 4b33727923ae2dffde65070368bd04670dccfdd20ad1ca10325965364ed69718
+range field position 1 32
+range field slot 1 255
+15 staff.shifts_event_frozen 787e1a0d092c7d09b7b14d1dbfe188f3fef4b218cf941aaee9eb6a518fdb506d
+16 notify.raise 9d45380a9051b7869f950d7071da261de74b271a58cf1d47c3594e29979c635b
+range field kind 1537 4101
+range field title_bytes 1 32
+range field night 0 2147483647
+17 notify.opened 3ce54c0669c28e628dd17d288cc89130ca098e2f9bd50bf54df76c6d3359a3f6
+range field kind 1537 4101
+range field title_bytes 1 32
+range field night 0 2147483647
+18 notify.rejected dce6002b17a354d26acb9715e91bd5d92ed666a384c9750d8aceb6dbf95c173b
+range field kind 1537 4101
+range field reason 1 9
+head 19 cc7415dd7a5248fbd3dc89a7c2f0dd4347cd3a9e1ffe1518092f4f6fd66fdbf7
