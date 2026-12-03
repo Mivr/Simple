@@ -57,6 +57,12 @@ static void t_only_category_changes_have_their_own_first_line(ctest_t *test) {
                                "Category changes: 1 waiting, 0 failed; list_categories shows them."));
 }
 
+static void t_only_a_failed_category_change_is_told_on_its_own(ctest_t *test) {
+    CHECK(test, vp_menu() && summer_category() && vp_category_failed(1, "Group name refused"));
+    CHECK(test, vp_changes_say(0, "0 changes: no product change is waiting for the POS.\n"
+                                  "Category changes: 0 waiting, 1 failed; list_categories shows them."));
+}
+
 static void t_a_rename_waits_and_shows_on_product_lines(ctest_t *test) {
     pos_category_change_set rename = {.change = 1, .rev = 1, .group = VP_COCKTAILS, .kind = POS_CHANGE_UPDATE,
                                       .mask = POS_CATEGORY_FIELD_NAME};
@@ -72,4 +78,5 @@ CTEST_SUITE("view_products_wait",
             {"a_product_can_be_moved_into_a_waiting_category", t_a_product_can_be_moved_into_a_waiting_category},
             {"a_product_waiting_for_a_refused_category_says_why", t_a_product_waiting_for_a_refused_category_says_why},
             {"only_category_changes_have_their_own_first_line", t_only_category_changes_have_their_own_first_line},
+            {"only_a_failed_category_change_is_told_on_its_own", t_only_a_failed_category_change_is_told_on_its_own},
             {"a_rename_waits_and_shows_on_product_lines", t_a_rename_waits_and_shows_on_product_lines})
