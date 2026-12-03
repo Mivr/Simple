@@ -56,7 +56,7 @@ static uint8_t dissolve_problem(const recon_reads *reads, const recon_dissolving
 }
 
 uint8_t recon_dissolve_check(const recon_reads *reads, const recon_dissolving *dissolving) {
-    if (reads == NULL || reads->book == NULL || dissolving == NULL) return RECON_UNCHECKED;
+    if (!recon_reads_ready(reads) || dissolving == NULL) return RECON_UNCHECKED;
     return dissolve_problem(reads, dissolving);
 }
 

@@ -92,3 +92,8 @@ bool recon_holds(const recon_matches *book, uint32_t match, const books_recon_me
     }
     return false;
 }
+
+bool recon_reads_ready(const recon_reads *reads) {
+    if (reads == NULL || reads->book == NULL || reads->ledger == NULL) return false;
+    return reads->invoices != NULL && reads->bank != NULL && reads->closed != NULL;
+}

@@ -99,9 +99,7 @@ uint8_t recon_member_check(const recon_reads *reads, const recon_draft *draft, c
     recon_plan plan = {.reads = reads, .draft = draft};
     recon_subject view;
     uint8_t problem;
-    if (reads == NULL || reads->book == NULL || draft == NULL || candidate == NULL || fact == NULL) {
-        return RECON_UNCHECKED;
-    }
+    if (!recon_reads_ready(reads) || draft == NULL || candidate == NULL || fact == NULL) return RECON_UNCHECKED;
     problem = member_problem(&plan, candidate, &view);
     if (problem != RECON_VALID) return problem;
     *fact = candidate->member;

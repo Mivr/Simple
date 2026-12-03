@@ -77,3 +77,28 @@ c_test(
     srcs = ["tests/recon_replay_test.c"],
     deps = [":world"],
 )
+
+c_library(
+    name = "bench",
+    srcs = ["tests/recon_bench.c"],
+    headers = ["tests/recon_bench.h"],
+    exported_deps = [
+        ":world",
+        "//lib/rt/evtest:evtest",
+    ],
+)
+
+c_test(
+    name = "recon_model_test",
+    srcs = ["tests/recon_model_test.c"],
+    deps = [
+        ":world",
+        "//lib/fmt/eutime:eutime",
+    ],
+)
+
+c_test(
+    name = "recon_module_test",
+    srcs = ["tests/recon_module_test.c"],
+    deps = [":bench"],
+)

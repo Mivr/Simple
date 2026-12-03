@@ -32,6 +32,7 @@ typedef struct {
 
 bool recon_all_zero(const void *bytes, size_t count);
 bool recon_printable(core_str_t text);
+bool recon_reads_ready(const recon_reads *reads);
 bool recon_day_ok(int32_t day);
 bool recon_is_money(uint8_t kind);
 bool recon_is_subject(uint8_t kind);
