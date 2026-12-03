@@ -1168,3 +1168,20 @@ added field is named in the catalog's README with the module that reads it. T670
 "on the nights X to X" for the one and "on the night of X" for the other. The lock's `outcome` range widens from
 1..5 to 1..6 (a widening, decision 23); no field is added. T611b makes the change in the calendar catalog (T601a's
 package, allowed for this task) with a test that each form gives its outcome; `calendar_view` (T611c) prints by it.
+
+## BE. Found by the implementer of T616a (Venue's foreign catalog, Money and Front entries)
+
+**BE1. Until a system is ported, the club application declares the catalogs other systems list as foreign, as
+catalog-only subsystems (no module, no instance, no state), so `evwire`'s `owned_elsewhere` holds.** A foreign
+entry must be listed by another system's own catalog (`EVWIRE_FOREIGN`, `lib/rt/evwire/src/evwire_catalogs.c`
+`foreign_owned`). Venue's foreign catalog lists Money's `money.sales_night_figures` and `books.fiscal_device_set` and
+Front's `notify.raise`, `notify.opened`, `notify.rejected`; port.md's app chain wires Venue (T616c) before Money
+(T650c) and Front's notify (T634c), so without this no order of merges passes. So: AZ1's `money` placeholder gains the
+subsystems `money` (catalog `money.money`) and `books` (catalog `money.books`); Front's system gains a catalog-only
+`notify` subsystem (catalog `front.notify`) until T634b gives it modules and instances; Outside's placeholder gains
+catalog-only subsystems the same way when a foreign catalog first lists one of its entries. T616a makes the change
+(its paths grow by `apps/club/app` and `systems/front/system` for it), with a test that the plan keeps Front at 4 and
+the placeholders hold no state and take no input. If the wiring check refuses a catalog-only subsystem (for example
+`EVWIRE_NO_SUBSCRIBER` on its inputs), the implementer stops and reports the finding. T616b/T616c, T634b/T634c and
+T650b/T650c replace the catalog-only subsystems with the real ones; Money's and Outside's foreign catalogs (T650a,
+T676a) are not in the application until their systems are, so they need nothing.
