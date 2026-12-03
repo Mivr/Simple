@@ -1805,3 +1805,16 @@ The lead's reading:
   BROKEN. A nonzero fixed field (vendor, register, mirror, serial, memory) overrides the held one and can be
   refused FIXED; the `given` bits cover label, POS register, from and to. The field `ok` is `in_order` (no
   two-letter names); `two_commands_and_three_facts_are_declared` renamed `two_requests_and_…`.
+
+## Notes from T644d
+
+- T644d (0a7ee82): Money's `view_products`, 753 module lines, 9 result files, 76 tests; fuzz 404 s locally; nine guard
+  mutations each fail a directed test, seven also the fuzz (the budget `>` to `>=` edge and the head line of a
+  failed category change are caught only by directed tests, accepted as before).
+- Replies have no closing line feed (the old `postool` wrote none; the ledger and shift views add one because their
+  old tools did). `get_product_change` for a product the menu no longer holds answers the broken text with
+  `is_error` (old: nothing; no live chain reaches it). Only combinations the ask and `changes` can emit are accepted;
+  others give the broken text. `BAD_ARGUMENTS`/`BROKEN` tails are written unmasked (the asks echo no user bytes);
+  user texts use `ROWS_MASK_SPACE`.
+- **For T650b:** a 400-product list makes a reply tail of about 60 KB; the bench needed `step_bytes` 131,072. Size
+  Money's step for this `call.reply`. **For T644e:** follow the same choices for the category tools.
