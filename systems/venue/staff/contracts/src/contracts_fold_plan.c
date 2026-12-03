@@ -82,8 +82,8 @@ static bool approval_fits(const contracts_book *book, const staff_approval *appr
     if (book->staging_month != approval->month_day || book->n_staged != approval->shifts) return false;
     if (book->n_staged == 0 || book->n_staged > CONTRACTS_STAGING_CAP) return false;
     if (!held && used >= CONTRACTS_APPROVALS_CAP) return false;
-    if (replaced > book->n_rows || book->n_rows > CONTRACTS_ROWS_CAP) return false;
-    return book->n_rows - replaced + book->n_staged <= CONTRACTS_ROWS_CAP;
+    return replaced <= book->n_rows && book->n_rows <= CONTRACTS_ROWS_CAP &&
+           book->n_rows - replaced + book->n_staged <= CONTRACTS_ROWS_CAP;
 }
 
 static bool approval_fact_ok(const staff_approval *approval) {

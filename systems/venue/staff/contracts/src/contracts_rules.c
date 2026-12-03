@@ -45,7 +45,7 @@ static bool range_ok(const contracts_range *range) {
     return contracts_day_ok(range->from_day) && contracts_day_ok(range->to_day) && range->from_day <= range->to_day;
 }
 
-static bool world_ok(const contracts_world *world) {
+bool contracts_world_ok(const contracts_world *world) {
     if (world == NULL || world->book == NULL || world->reader == NULL) return false;
     return world->reader->roster != NULL && world->reader->calendar != NULL;
 }
@@ -55,7 +55,7 @@ size_t contracts_findings(const contracts_world *world, const contracts_range *r
     contracts_walk walk = {.world = world, .visit = collect, .context = &state};
     if (found == NULL) return 0;
     found->matched = 0;
-    if (!world_ok(world) || range == NULL || !range_ok(range)) return 0;
+    if (!contracts_world_ok(world) || range == NULL || !range_ok(range)) return 0;
     if (found->items == NULL && found->cap != 0) return 0;
     state.out = found->items;
     state.cap = found->cap;

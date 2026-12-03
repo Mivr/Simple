@@ -31,31 +31,39 @@ static void add_counts(contracts_staffing *out, const uint32_t *masks, bool decl
     }
 }
 
-static void take_shift(const night_scope *night, const contracts_item *item, bool declared, uint32_t *masks,
-                       contracts_staffing *out) {
-    const contracts_book *book = night->world->book;
+typedef struct {
+    const night_scope *night;
+    bool declared;
+    uint32_t masks[CONTRACTS_REGISTERS];
+    contracts_staffing *out;
+} staffing_run;
+
+static void take_shift(staffing_run *run, const contracts_item *item) {
+    const contracts_book *book = run->night->world->book;
     uint8_t role = contracts_role_of(book, item->position);
     contracts_minutes minutes;
-    if (role == STAFF_ROLE_NONE || item->end_utc <= night->from_utc) return;
-    masks[role - 1u] |= hours_covered(item, night->from_utc);
-    if (!declared || item->night != night->night) return;
-    if (contracts_item_minutes(book, item, &minutes)) out->declared_minutes[role - 1u] += (uint32_t)minutes.worked;
+    if (role == STAFF_ROLE_NONE || item->end_utc <= run->night->from_utc) return;
+    run->masks[role - 1u] |= hours_covered(item, run->night->from_utc);
+    if (!run->declared || item->night != run->night->night) return;
+    if (contracts_item_minutes(book, item, &minutes)) {
+        run->out->declared_minutes[role - 1u] += (uint32_t)minutes.worked;
+    }
 }
 
 static void person_staffing(const night_scope *night, uint32_t person, contracts_staffing *out) {
     contracts_pick pick = {.world = night->world, .person = person,
                            .from_utc = night->from_utc - CONTRACTS_DAY_S, .to_utc = night->to_utc};
-    bool declared = contracts_declared(night->world->book, person, night->night);
-    uint32_t masks[CONTRACTS_REGISTERS] = {0, 0};
+    staffing_run run = {.night = night, .out = out};
     contracts_item items[2];
     int current = 0;
     bool more = contracts_next_shift(&pick, NULL, &items[0]);
+    run.declared = contracts_declared(night->world->book, person, night->night);
     while (more) {
-        take_shift(night, &items[current], declared, masks, out);
+        take_shift(&run, &items[current]);
         more = contracts_next_shift(&pick, &items[current], &items[1 - current]);
         current = 1 - current;
     }
-    add_counts(out, masks, declared);
+    add_counts(out, run.masks, run.declared);
 }
 
 void contracts_staff_night(const contracts_world *world, int32_t night, contracts_staffing *out) {

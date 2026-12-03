@@ -33,19 +33,17 @@ static void put_decide(ev_out *out, const contracts_scene *scene, const contract
                                .subject = contract->contract};
     if (held != NULL && memcmp(held, contract, sizeof *held) == 0) {
         result.outcome = STAFF_OUTCOME_UNCHANGED;
-        (void)contracts_answer(out, request, &result);
-        return;
-    }
-    if (held == NULL && contracts_used(scene->book) >= CONTRACTS_CAP) {
+    } else if (held == NULL && contracts_used(scene->book) >= CONTRACTS_CAP) {
         result.reason = STAFF_CONTRACT_REASON_FULL;
         (void)contracts_refuse(out, request, &result);
         return;
+    } else {
+        if (held == NULL) contract->contract = (uint16_t)(contracts_used(scene->book) + 1u);
+        if (!contracts_emit_contract_set(out, contract)) return;
+        result.outcome = STAFF_OUTCOME_CHANGED;
+        result.contract = contract->contract;
+        result.shifts = held == NULL ? 1u : 0u;
     }
-    if (held == NULL) contract->contract = (uint16_t)(contracts_used(scene->book) + 1u);
-    if (!contracts_emit_contract_set(out, contract)) return;
-    result.outcome = STAFF_OUTCOME_CHANGED;
-    result.contract = contract->contract;
-    result.shifts = held == NULL ? 1u : 0u;
     (void)contracts_answer(out, request, &result);
 }
 
@@ -75,11 +73,24 @@ static uint8_t role_problem(const contracts_scene *scene, const staff_put_role *
     return CONTRACTS_VALID;
 }
 
+static void role_decide(ev_out *out, const contracts_scene *scene, const contracts_request *request,
+                        const staff_put_role *event) {
+    staff_role fact = {.position = event->position, .role = event->role};
+    contracts_result result = {.position = event->position, .role = event->role, .subject = event->position};
+    if (contracts_role_of(scene->book, event->position) == event->role) {
+        result.outcome = STAFF_OUTCOME_UNCHANGED;
+    } else if (contracts_emit_role_set(out, &fact)) {
+        result.outcome = STAFF_OUTCOME_CHANGED;
+    } else {
+        return;
+    }
+    (void)contracts_answer(out, request, &result);
+}
+
 void contracts_on_put_role(const ev_view *view, const ev_head *head, const staff_put_role *event, ev_out *out) {
     contracts_scene scene;
     contracts_request request = {.call = &event->call, .command = STAFF_CONTRACT_COMMAND_PUT_ROLE};
     contracts_result result = {.position = event->position, .role = event->role, .subject = event->position};
-    staff_role fact = {.position = event->position, .role = event->role};
     (void)head;
     if (!contracts_open_scene(&scene, view) || !contracts_call_holds(&event->call)) return;
     result.reason = role_problem(&scene, event);
@@ -87,12 +98,5 @@ void contracts_on_put_role(const ev_view *view, const ev_head *head, const staff
         (void)contracts_refuse(out, &request, &result);
         return;
     }
-    if (contracts_role_of(scene.book, event->position) == event->role) {
-        result.outcome = STAFF_OUTCOME_UNCHANGED;
-        (void)contracts_answer(out, &request, &result);
-        return;
-    }
-    if (!contracts_emit_role_set(out, &fact)) return;
-    result.outcome = STAFF_OUTCOME_CHANGED;
-    (void)contracts_answer(out, &request, &result);
+    role_decide(out, &scene, &request, event);
 }

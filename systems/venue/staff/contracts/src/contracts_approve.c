@@ -9,12 +9,17 @@ static staff_schedule_row row_at(const contracts_approval_run *run, uint32_t ind
     return row;
 }
 
-static uint8_t fields_problem(const contracts_approval_run *run) {
+static uint8_t request_problem(const contracts_approval_run *run) {
     const staff_approve *request = run->request;
     if (run->caller == 0 || run->seconds <= 0 || request->reserved != 0) return STAFF_CONTRACT_REASON_BAD_FIELD;
     if (request->late != (contracts_late(request->month_day, run->seconds) ? 1u : 0u)) {
         return STAFF_CONTRACT_REASON_BAD_FIELD;
     }
+    return CONTRACTS_VALID;
+}
+
+static uint8_t rows_problem(const contracts_approval_run *run) {
+    const staff_approve *request = run->request;
     if (request->row_count > CONTRACTS_STAGING_CAP) return STAFF_CONTRACT_REASON_BAD_FIELD;
     if (run->tail_bytes != (uint32_t)request->row_count * sizeof(staff_schedule_row)) {
         return STAFF_CONTRACT_REASON_BAD_FIELD;
@@ -23,7 +28,14 @@ static uint8_t fields_problem(const contracts_approval_run *run) {
         staff_schedule_row row = row_at(run, index);
         if (!contracts_row_ok(&row)) return STAFF_CONTRACT_REASON_BAD_FIELD;
     }
-    return contracts_month_ok(request->month_day) ? CONTRACTS_VALID : STAFF_CONTRACT_REASON_BAD_DATE;
+    return CONTRACTS_VALID;
+}
+
+static uint8_t fields_problem(const contracts_approval_run *run) {
+    uint8_t problem = request_problem(run);
+    if (problem == CONTRACTS_VALID) problem = rows_problem(run);
+    if (problem != CONTRACTS_VALID) return problem;
+    return contracts_month_ok(run->request->month_day) ? CONTRACTS_VALID : STAFF_CONTRACT_REASON_BAD_DATE;
 }
 
 static bool people_known(const contracts_scene *scene, const contracts_approval_run *run) {

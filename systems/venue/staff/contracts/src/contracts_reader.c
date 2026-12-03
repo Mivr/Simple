@@ -92,11 +92,14 @@ static size_t peek(peek_run *run) {
     return count;
 }
 
+static bool pick_ok(const contracts_pick *pick) {
+    if (pick == NULL || pick->world == NULL || pick->person == 0) return false;
+    return pick->world->reader != NULL && pick->world->reader->roster != NULL && pick->world->reader->calendar != NULL;
+}
+
 bool contracts_next_shift(const contracts_pick *pick, const contracts_item *after, contracts_item *out) {
     peek_run run = {.pick = pick, .after = after, .out = out};
-    if (pick == NULL || pick->world == NULL || pick->world->reader == NULL || out == NULL || pick->person == 0) {
-        return false;
-    }
+    if (!pick_ok(pick) || out == NULL) return false;
     run.low = after != NULL && after->start_utc > pick->from_utc ? after->start_utc : pick->from_utc;
     for (size_t round = 0; round < ROUNDS_MAX && run.low < pick->to_utc; round++) {
         size_t count = peek(&run);

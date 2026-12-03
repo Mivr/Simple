@@ -85,6 +85,12 @@ typedef struct {
 } contracts_world;
 
 typedef struct {
+    const staff_schedule_row **rows;
+    size_t skip;
+    size_t cap;
+} contracts_rows_page;
+
+typedef struct {
     int32_t worked;
     int32_t night;
     int32_t converted;
@@ -144,7 +150,7 @@ typedef struct {
     uint8_t fail_hour[CONTRACTS_COVER_RULES];
     uint8_t fails;
     uint8_t incomplete;
-    uint8_t ok;
+    uint8_t passes;
     uint8_t reserved[6];
 } contracts_cover;
 
@@ -190,14 +196,14 @@ const staff_contract *contracts_of(const contracts_book *book, uint32_t person, 
 bool contracts_declared(const contracts_book *book, uint32_t person, int32_t day);
 uint8_t contracts_role_of(const contracts_book *book, uint8_t position);
 const staff_approval *contracts_approval_of(const contracts_book *book, int32_t month_day);
-size_t contracts_approved_rows(const contracts_book *book, int32_t month_day, size_t skip,
-                               const staff_schedule_row **out, size_t cap);
+size_t contracts_approved_rows(const contracts_book *book, int32_t month_day, const contracts_rows_page *page);
 
 bool contracts_public_holiday(int32_t day);
 bool contracts_shift_minutes(int64_t start_utc, int64_t end_utc, uint8_t break_minutes, contracts_minutes *out);
 int32_t contracts_norm_minutes(const staff_contract *contract, int32_t from_day, int32_t to_day);
 bool contracts_period(const staff_contract *contract, int32_t day, contracts_range *out);
 
+bool contracts_world_ok(const contracts_world *world);
 bool contracts_fingerprint(const contracts_world *world, int32_t month_day, contracts_print *out);
 size_t contracts_findings(const contracts_world *world, const contracts_range *range, contracts_found *found);
 void contracts_walk_all(const contracts_walk *walk);

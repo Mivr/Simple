@@ -111,17 +111,16 @@ uint32_t contracts_month_offset(const contracts_book *book, uint32_t approval) {
     return offset;
 }
 
-size_t contracts_approved_rows(const contracts_book *book, int32_t month_day, size_t skip,
-                               const staff_schedule_row **out, size_t cap) {
+size_t contracts_approved_rows(const contracts_book *book, int32_t month_day, const contracts_rows_page *page) {
     const staff_approval *approval = contracts_approval_of(book, month_day);
     size_t offset;
     size_t written = 0;
-    if (approval == NULL || out == NULL) return 0;
+    if (approval == NULL || page == NULL || page->rows == NULL) return 0;
     offset = contracts_month_offset(book, (uint32_t)(approval - book->approval));
-    while (skip + written < approval->shifts && written < cap) {
-        size_t row = offset + skip + written;
+    while (page->skip + written < approval->shifts && written < page->cap) {
+        size_t row = offset + page->skip + written;
         if (row >= CONTRACTS_ROWS_CAP || row >= book->n_rows) break;
-        out[written] = &book->row[row];
+        page->rows[written] = &book->row[row];
         written++;
     }
     return written;

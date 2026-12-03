@@ -54,10 +54,7 @@ bool contracts_fingerprint(const contracts_world *world, int32_t month_day, cont
     contracts_item items[2];
     int current = 0;
     bool more;
-    if (world == NULL || world->book == NULL || world->reader == NULL || out == NULL) return false;
-    if (world->reader->roster == NULL || world->reader->calendar == NULL || !contracts_month_ok(month_day)) {
-        return false;
-    }
+    if (!contracts_world_ok(world) || out == NULL || !contracts_month_ok(month_day)) return false;
     memset(out, 0, sizeof *out);
     out->hash = contracts_hash_start();
     window.from_utc = eutime_night_start_utc(month_day - 1, CONTRACTS_UTC_OFFSET_S);
