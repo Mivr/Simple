@@ -1,0 +1,126 @@
+#include <stdbool.h>
+#include <stdint.h>
+#include <string.h>
+
+#include "apps/club/app/club_app.h"
+#include "apps/club/app/tests/club_kit.h"
+#include "ctest/ctest.h"
+#include "lib/view/declare/declare.h"
+#include "systems/front/system/front_system.h"
+#include "systems/front/system/front_table.h"
+#include "systems/venue/people/catalog/people_catalog.h"
+#include "systems/venue/reservations/catalog/reservations_tools.h"
+#include "systems/venue/system/venue_system.h"
+
+static void same_table(ctest_t *test, const declare_table *list, const declare_table *initial) {
+    CHECK(test, list->tools == initial->tools);
+    CHECK(test, list->families == initial->families);
+    CHECK(test, list->actions == initial->actions);
+    CHECK(test, list->server == initial->server);
+    CHECK(test, list->endpoints == initial->endpoints);
+    CHECK_EQ_U64(test, list->tool_count, initial->tool_count);
+    CHECK_EQ_U64(test, list->family_count, initial->family_count);
+    CHECK_EQ_U64(test, list->action_count, initial->action_count);
+    CHECK_EQ_U64(test, list->endpoint_count, initial->endpoint_count);
+}
+
+static void t_every_tool_is_declared_once_and_run_by_one_action(ctest_t *test) {
+    declare_clash clash = {0};
+    CHECK_EQ_U64(test, declare_tables_check(club_tables, CLUB_TABLES, &clash), DECLARE_FINE);
+    CHECK_EQ_U64(test, people_table.tool_count + reservations_tool_table.tool_count, 10);
+    CHECK_EQ_U64(test, front_table.tool_count, 0);
+    CHECK_EQ_U64(test, front_table.action_count, 10);
+}
+
+static void t_the_table_list_is_every_declare_rows_table(ctest_t *test) {
+    club_rows rows[CLUB_TABLES + 2];
+    uint16_t count = club_rows_find(rows, CLUB_TABLES + 2);
+    CHECK_EQ_U64(test, count, CLUB_TABLES);
+    for (uint16_t index = 0; index < count && index < CLUB_TABLES; index++) {
+        CHECK(test, rows[index].state != NULL);
+        if (rows[index].state != NULL) same_table(test, club_tables[index], &rows[index].state->table);
+    }
+}
+
+static void t_the_list_names_people_reservations_and_then_front(ctest_t *test) {
+    CHECK(test, club_tables[0] == &people_table);
+    CHECK(test, club_tables[1] == &reservations_tool_table);
+    CHECK(test, club_tables[2] == &front_table);
+}
+
+static void t_the_declare_rows_name_their_systems_by_number(ctest_t *test) {
+    club_rows rows[CLUB_TABLES + 2];
+    uint16_t count = club_rows_find(rows, CLUB_TABLES + 2);
+    CHECK_EQ_U64(test, count, CLUB_TABLES);
+    for (uint16_t index = 0; index < count && index < 2; index++) {
+        CHECK_EQ_U64(test, rows[index].system, CLUB_VENUE);
+        CHECK_EQ_U64(test, rows[index].state->progress.own.system, VENUE_SYSTEM_NUMBER);
+    }
+    CHECK_EQ_U64(test, rows[2].system, CLUB_FRONT);
+    CHECK_EQ_U64(test, rows[2].state->progress.own.system, FRONT_SYSTEM_NUMBER);
+}
+
+static void t_front_is_system_4_while_only_two_systems_exist(ctest_t *test) {
+    CHECK_EQ_U64(test, FRONT_SYSTEM_NUMBER, 4);
+    CHECK_EQ_U64(test, CLUB_FRONT + 1u, 2);
+    CHECK_EQ_U64(test, club_application.system_count, 2);
+}
+
+static void t_the_check_passes_the_club_tables(ctest_t *test) {
+    char problem[64] = "untouched";
+    CHECK(test, club_check(NULL, problem, sizeof problem));
+    CHECK_EQ_STR(test, problem, "untouched");
+}
+
+static void t_a_tool_in_two_tables_stops_the_check(ctest_t *test) {
+    const declare_table *twice[4] = {&people_table, &people_table, &reservations_tool_table, &front_table};
+    club_list list = {.tables = twice, .count = 4};
+    char problem[64];
+    CHECK(test, !club_check(&list, problem, sizeof problem));
+    CHECK_EQ_STR(test, problem, "tool list_people is declared twice");
+}
+
+static void t_a_tool_no_action_runs_stops_the_check(ctest_t *test) {
+    const declare_table *without_front[2] = {&people_table, &reservations_tool_table};
+    club_list list = {.tables = without_front, .count = 2};
+    char problem[96];
+    CHECK(test, !club_check(&list, problem, sizeof problem));
+    CHECK(test, strstr(problem, "does not run from exactly one action") != NULL);
+}
+
+static void t_an_action_naming_no_tool_stops_the_check(ctest_t *test) {
+    const declare_table *without_people[2] = {&reservations_tool_table, &front_table};
+    club_list list = {.tables = without_people, .count = 2};
+    char problem[96];
+    CHECK(test, !club_check(&list, problem, sizeof problem));
+    CHECK(test, strstr(problem, "does not run from exactly one action") != NULL);
+}
+
+static void t_a_problem_longer_than_its_room_stays_inside_it(ctest_t *test) {
+    const declare_table *twice[4] = {&people_table, &people_table, &reservations_tool_table, &front_table};
+    club_list list = {.tables = twice, .count = 4};
+    char problem[8] = "x";
+    CHECK(test, !club_check(&list, problem, sizeof problem));
+    CHECK(test, strlen(problem) < sizeof problem);
+    CHECK_EQ_U64(test, strncmp(problem, "tool ", strlen(problem)), 0);
+}
+
+static void t_no_tables_stop_the_check_as_a_count(ctest_t *test) {
+    club_list list = {.tables = club_tables, .count = 0};
+    char problem[64];
+    CHECK(test, !club_check(&list, problem, sizeof problem));
+    CHECK_EQ_STR(test, problem, "the tool tables are too many or too large");
+}
+
+CTEST_SUITE("club_tables",
+            {"every_tool_is_declared_once_and_run_by_one_action", t_every_tool_is_declared_once_and_run_by_one_action},
+            {"the_table_list_is_every_declare_rows_table", t_the_table_list_is_every_declare_rows_table},
+            {"the_list_names_people_reservations_and_then_front", t_the_list_names_people_reservations_and_then_front},
+            {"the_declare_rows_name_their_systems_by_number", t_the_declare_rows_name_their_systems_by_number},
+            {"front_is_system_4_while_only_two_systems_exist", t_front_is_system_4_while_only_two_systems_exist},
+            {"the_check_passes_the_club_tables", t_the_check_passes_the_club_tables},
+            {"a_tool_in_two_tables_stops_the_check", t_a_tool_in_two_tables_stops_the_check},
+            {"a_tool_no_action_runs_stops_the_check", t_a_tool_no_action_runs_stops_the_check},
+            {"an_action_naming_no_tool_stops_the_check", t_an_action_naming_no_tool_stops_the_check},
+            {"a_problem_longer_than_its_room_stays_inside_it", t_a_problem_longer_than_its_room_stays_inside_it},
+            {"no_tables_stop_the_check_as_a_count", t_no_tables_stop_the_check_as_a_count})
