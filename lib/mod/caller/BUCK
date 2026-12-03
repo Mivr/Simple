@@ -1,0 +1,34 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "caller",
+    srcs = glob(["src/*.c"]),
+    headers = ["caller.h"] + glob(["src/*.h"]),
+    deps = ["//lib/rt/evcontract:evcontract", "//lib/view/caller:caller"],
+    exported_deps = ["//lib/rt/evdecl:evdecl", "//lib/mod/caller/catalog:catalog"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "bench",
+    srcs = ["tests/caller_bench.c", "tests/caller_model.c"],
+    headers = ["tests/caller_bench.h", "tests/caller_model.h"],
+    deps = ["//lib/view/caller:caller"],
+    exported_deps = [":caller", "//lib/mod/caller/catalog:catalog", "//lib/rt/evtest:evtest"],
+)
+
+c_test(name = "caller_descriptor_test", srcs = ["tests/caller_descriptor_test.c"], deps = [":bench"])
+
+c_test(name = "caller_known_test", srcs = ["tests/caller_known_test.c"], deps = [":bench"])
+
+c_test(name = "caller_gone_test", srcs = ["tests/caller_gone_test.c"], deps = [":bench"])
+
+c_test(name = "caller_email_test", srcs = ["tests/caller_email_test.c"], deps = [":bench", "//lib/view/caller:caller"])
+
+c_test(name = "caller_full_test", srcs = ["tests/caller_full_test.c"], deps = [":bench"])
+
+c_test(name = "caller_range_test", srcs = ["tests/caller_range_test.c"], deps = [":bench"])
+
+c_test(name = "caller_model_test", srcs = ["tests/caller_model_test.c"], deps = [":bench"])
+
+c_fuzz(name = "caller_fuzz", srcs = ["tests/caller_fuzz.c"], deps = [":bench", "//lib/view/caller:caller"])
