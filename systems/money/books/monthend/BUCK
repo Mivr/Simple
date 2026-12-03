@@ -1,0 +1,129 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "monthend",
+    srcs = glob(["src/*.c"]),
+    headers = ["monthend.h"] + glob(["src/*.h"]),
+    deps = [
+        "//lib/fmt/eutime:eutime",
+        "//lib/fmt/jutf8:jutf8",
+        "//lib/rt/evcontract:evcontract",
+        "//lib/view/argcode:argcode",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/rt/evdecl:evdecl",
+        "//systems/money/books/catalog:catalog",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "bench",
+    srcs = ["tests/monthend_bench.c", "tests/monthend_world.c", "tests/monthend_world_run.c"],
+    headers = ["tests/monthend_bench.h", "tests/monthend_world.h"],
+    deps = [
+        "//lib/fmt/eutime:eutime",
+    ],
+    exported_deps = [
+        ":monthend",
+        "//lib/rt/evtest:evtest",
+        "//systems/money/books/catalog:catalog",
+    ],
+)
+
+c_test(
+    name = "monthend_mark_test",
+    srcs = ["tests/monthend_mark_test.c"],
+    deps = [":bench", "//lib/fmt/eutime:eutime"],
+)
+
+c_test(
+    name = "monthend_close_test",
+    srcs = ["tests/monthend_close_test.c"],
+    deps = [":bench", "//lib/fmt/eutime:eutime"],
+)
+
+c_test(
+    name = "monthend_capacity_test",
+    srcs = ["tests/monthend_capacity_test.c"],
+    deps = [":bench", "//lib/fmt/eutime:eutime"],
+)
+
+c_test(
+    name = "monthend_class_test",
+    srcs = ["tests/monthend_class_test.c"],
+    deps = [":bench", "//lib/fmt/eutime:eutime"],
+)
+
+c_test(
+    name = "monthend_fold_test",
+    srcs = ["tests/monthend_fold_test.c"],
+    deps = [":bench", "//lib/fmt/eutime:eutime"],
+)
+
+c_test(
+    name = "monthend_select_test",
+    srcs = ["tests/monthend_select_test.c"],
+    deps = [":bench", "//lib/fmt/eutime:eutime"],
+)
+
+c_test(
+    name = "monthend_replay_test",
+    srcs = ["tests/monthend_replay_test.c"],
+    deps = [":bench", "//lib/fmt/eutime:eutime"],
+)
+
+c_test(
+    name = "monthend_module_test",
+    srcs = ["tests/monthend_module_test.c"],
+    deps = [":bench", "//lib/fmt/eutime:eutime"],
+)
+
+c_test(
+    name = "monthend_answer_test",
+    srcs = ["tests/monthend_answer_test.c"],
+    deps = [":bench", "//lib/fmt/eutime:eutime"],
+)
+
+c_test(
+    name = "monthend_stored_test",
+    srcs = ["tests/monthend_stored_test.c"],
+    deps = [":bench", "//lib/fmt/eutime:eutime"],
+)
+
+c_test(
+    name = "monthend_direct_test",
+    srcs = ["tests/monthend_direct_test.c"],
+    deps = [":bench", "//lib/fmt/eutime:eutime"],
+)
+
+c_library(
+    name = "model",
+    srcs = [
+        "tests/monthend_fuzz_preset.c",
+        "tests/monthend_fuzz_world.c",
+        "tests/monthend_model.c",
+        "tests/monthend_model_fold.c",
+        "tests/monthend_model_rules.c",
+    ],
+    headers = [
+        "tests/monthend_fuzz.h",
+        "tests/monthend_model.h",
+    ],
+    deps = [
+        "//lib/fmt/eutime:eutime",
+        "//lib/fmt/jutf8:jutf8",
+    ],
+    exported_deps = [":bench"],
+)
+
+c_fuzz(
+    name = "monthend_fuzz",
+    srcs = ["tests/monthend_fuzz.c"],
+    deps = [
+        ":model",
+        "//lib/fmt/eutime:eutime",
+        "//lib/rt/evcontract:evcontract",
+    ],
+)
