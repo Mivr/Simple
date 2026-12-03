@@ -75,14 +75,21 @@ static convert_rc window_load(convert *frame, uint64_t first, uint64_t limit) {
     return result;
 }
 
+static convert_rc scan_claim(convert *frame, const unsigned char *record) {
+    const convert_mapping *mapping;
+    uint16_t type = (uint16_t)convert_load(record, 2);
+    convert_rc result = convert_claimed(frame, type, &mapping);
+    frame->report.old_type = type;
+    frame->report.old_seq = frame->reader.next_seq;
+    frame->reader.next_seq++;
+    return result;
+}
+
 static convert_rc scan_one(convert *frame, uint64_t index, uint64_t whole, bool partial) {
     const unsigned char *record = frame->window + (index - frame->reader.window_first) * CONVERT_OLD_RECORD_BYTES;
     record_verdict verdict = record_check(record, frame->reader.next_seq);
     frame->report.old_offset = record_offset(index);
-    if (verdict == RECORD_SOUND) {
-        frame->reader.next_seq++;
-        return CONVERT_OK;
-    }
+    if (verdict == RECORD_SOUND) return scan_claim(frame, record);
     if (verdict == RECORD_TORN && index + 1u == whole && !partial) {
         frame->reader.count = index;
         frame->report.old_torn_bytes = CONVERT_OLD_RECORD_BYTES;

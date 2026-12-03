@@ -53,11 +53,16 @@ static convert_rc take_call(convert *frame, const convert_old *record) {
     return CONVERT_OK;
 }
 
-static const convert_mapping *claimer(const convert *frame, uint16_t type) {
+convert_rc convert_claimed(const convert *frame, uint16_t type, const convert_mapping **mapping) {
+    uint16_t count = type == CONVERT_OLD_CALLED ? 1u : 0u;
+    *mapping = NULL;
     for (uint16_t index = 0; index < frame->config.mapping_count; index++) {
-        if (frame->config.mappings[index].claims(type)) return &frame->config.mappings[index];
+        if (!frame->config.mappings[index].claims(type)) continue;
+        count++;
+        if (*mapping == NULL) *mapping = &frame->config.mappings[index];
     }
-    return NULL;
+    if (count == 0) return CONVERT_UNMAPPED;
+    return count == 1u ? CONVERT_OK : CONVERT_CLAIMS;
 }
 
 static void note_record(convert *frame, const convert_old *record) {
@@ -67,7 +72,8 @@ static void note_record(convert *frame, const convert_old *record) {
 }
 
 convert_rc convert_record(convert *frame, const convert_old *record) {
-    const convert_mapping *mapping;
+    const convert_mapping *mapping = NULL;
+    convert_rc claimed;
     if (!frame->run.open || record->corr != frame->run.corr) {
         convert_rc result = convert_end_run(frame);
         if (result != CONVERT_OK) return result;
@@ -75,8 +81,8 @@ convert_rc convert_record(convert *frame, const convert_old *record) {
     }
     note_record(frame, record);
     frame->run.records++;
+    claimed = convert_claimed(frame, record->type, &mapping);
+    if (claimed != CONVERT_OK) return convert_fail(frame, claimed);
     if (record->type == CONVERT_OLD_CALLED) return take_call(frame, record);
-    mapping = claimer(frame, record->type);
-    if (mapping == NULL) return convert_fail(frame, CONVERT_UNMAPPED);
     return settled(frame, mapping->record(mapping->context, record, frame));
 }

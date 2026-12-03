@@ -29,8 +29,8 @@ static void t_the_file_is_created_with_the_begun_mark(ctest_t *test) {
     uint64_t size = 0;
     CHECK(test, kit_reset());
     some_groups();
-    kit_log_note(OLD_STRANGE, 0, 1, 0);
-    CHECK_EQ_I64(test, kit_convert(&report), CONVERT_UNMAPPED);
+    kit_log_note(OLD_NOTE, 0, AMOUNT_HIGH + 1, 0);
+    CHECK_EQ_I64(test, kit_convert(&report), CONVERT_RANGE);
     CHECK_EQ_STR(test, report.temporary, "events.part1");
     CHECK(test, kit_file(&kit_new_fs, kit_name("events.part1"), image, &size));
     CHECK(test, size > BEGUN_GROUP_END);
@@ -73,8 +73,8 @@ static void t_a_file_cut_before_the_ended_mark_is_refused_by_a_host(ctest_t *tes
     int count;
     CHECK(test, kit_reset());
     some_groups();
-    kit_log_note(OLD_STRANGE, 0, 1, 0);
-    CHECK_EQ_I64(test, kit_convert(&report), CONVERT_UNMAPPED);
+    kit_log_note(OLD_NOTE, 0, AMOUNT_HIGH + 1, 0);
+    CHECK_EQ_I64(test, kit_convert(&report), CONVERT_RANGE);
     CHECK_EQ_I64(test, kit_host_open(kit_name("events.part1")), EVHOST_LINKS);
     CHECK(test, kit_reset());
     some_groups();

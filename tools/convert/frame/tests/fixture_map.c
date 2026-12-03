@@ -44,17 +44,23 @@ static convert_event event_for(uint16_t type, const convert_old *record) {
     return event;
 }
 
+static convert_rc hold(fixture_map_state *state, convert *frame, const fixture_note *note) {
+    convert_event event = {EAST, LEDGER_NOTED, 0, NULL, CONVERT_TIME_RULES, 0};
+    fixture_note pending = state->pending;
+    bool was_held = state->held;
+    state->held = true;
+    state->pending = *note;
+    if (!was_held) return CONVERT_OK;
+    return emit_note(state, frame, &pending, &event);
+}
+
 static convert_rc map_record(void *context, const convert_old *record, convert *frame) {
     fixture_map_state *state = context;
     fixture_note note = note_of(record);
     convert_event event = event_for(record->type, record);
     state->records++;
     if (record->version != OLD_FIXTURE_VERSION) return CONVERT_UNMAPPED;
-    if (record->type == OLD_HELD) {
-        state->held = true;
-        state->pending = note;
-        return CONVERT_OK;
-    }
+    if (record->type == OLD_HELD) return hold(state, frame, &note);
     if (state->emit_outside_scope) event.kind = EV_KIND_STARTED;
     return emit_note(state, frame, &note, &event);
 }

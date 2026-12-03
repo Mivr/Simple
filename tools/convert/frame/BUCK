@@ -79,3 +79,5 @@ c_test(name = "convert_check_test", srcs = ["tests/convert_check_test.c"], deps 
 c_test(name = "convert_pass_test", srcs = ["tests/convert_pass_test.c"], deps = _TEST_DEPS)
 
 c_test(name = "convert_crash_test", srcs = ["tests/convert_crash_test.c"], deps = _TEST_DEPS)
+
+c_fuzz(name = "convert_fuzz", srcs = ["tests/convert_fuzz.c"], deps = _TEST_DEPS)

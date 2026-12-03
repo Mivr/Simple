@@ -130,23 +130,10 @@ static convert_rc find_call_kinds(convert *frame) {
     return result;
 }
 
-static uint16_t claimers(const convert_config *config, uint16_t type) {
-    uint16_t count = type == CONVERT_OLD_CALLED ? 1u : 0u;
-    for (uint16_t index = 0; index < config->mapping_count; index++) {
-        if (config->mappings[index].claims(type)) count++;
-    }
-    return count;
-}
-
-static convert_rc check_mappings(convert *frame) {
+static convert_rc check_mappings(const convert *frame) {
     const convert_config *config = &frame->config;
     for (uint16_t index = 0; index < config->mapping_count; index++) {
         if (config->mappings[index].claims == NULL || config->mappings[index].record == NULL) return CONVERT_ARG;
-    }
-    for (uint32_t type = 0; type <= UINT16_MAX; type++) {
-        if (claimers(config, (uint16_t)type) <= 1u) continue;
-        frame->report.old_type = (uint16_t)type;
-        return CONVERT_CLAIMS;
     }
     return CONVERT_OK;
 }

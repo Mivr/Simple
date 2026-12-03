@@ -36,7 +36,7 @@ convert_rc convert_commit(convert *frame) {
     if (frame->group_used == 0) return CONVERT_OK;
     result = rawfile_commit(&frame->file, frame->group, frame->group_used, frame->area_bytes);
     frame->report.file = result;
-    memset(frame->group, 0, frame->area_bytes);
+    memset(frame->group, 0, (size_t)frame->group_used + RAWFILE_COMMIT_BYTES);
     frame->group_used = 0;
     if (result != RAWFILE_OK) return convert_fail(frame, CONVERT_FILE);
     frame->report.groups++;
@@ -69,7 +69,7 @@ static convert_rc write_deliveries(convert *frame) {
         if (result != CONVERT_OK) return result;
         position += staged.size;
     }
-    memset(frame->staged, 0, frame->area_bytes);
+    memset(frame->staged, 0, frame->staged_used);
     frame->staged_used = 0;
     return convert_commit(frame);
 }

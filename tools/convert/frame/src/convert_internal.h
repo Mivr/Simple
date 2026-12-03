@@ -57,6 +57,7 @@ convert_rc convert_put(convert *frame, const convert_item *item, ev_head *writte
 convert_rc convert_close_group(convert *frame);
 convert_rc convert_commit(convert *frame);
 
+convert_rc convert_claimed(const convert *frame, uint16_t type, const convert_mapping **mapping);
 convert_rc convert_record(convert *frame, const convert_old *record);
 convert_rc convert_end_run(convert *frame);
 void convert_begin_run(convert *frame, uint32_t corr, bool splittable);

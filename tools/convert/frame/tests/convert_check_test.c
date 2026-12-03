@@ -80,7 +80,7 @@ static void t_an_unmapped_kind_stops_with_its_id(ctest_t *test) {
     CHECK_EQ_U64(test, report.old_type, OLD_STRANGE);
     CHECK_EQ_U64(test, report.old_seq, 2);
     CHECK_EQ_U64(test, report.old_offset, CONVERT_OLD_HEADER_BYTES + CONVERT_OLD_RECORD_BYTES);
-    CHECK(test, !kit_exists(&kit_new_fs, kit_out_name()));
+    CHECK_EQ_U64(test, simfs_steps(&kit_new_fs), 0);
     CHECK(test, kit_reset());
     kit_log_old(&old);
     CHECK_EQ_I64(test, kit_convert(&report), CONVERT_UNMAPPED);
@@ -142,6 +142,8 @@ static void t_two_claims_of_one_kind_are_refused(ctest_t *test) {
     static convert_config config;
     convert_mapping both[2];
     CHECK(test, kit_reset());
+    kit_log_called(PERSON, NOW);
+    kit_log_note(OLD_POST, 1, 1, 0);
     CHECK(test, kit_log_store());
     config = kit_config();
     both[0] = fixture_mapping(&kit_map);
