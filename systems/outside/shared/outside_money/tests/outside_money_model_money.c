@@ -46,22 +46,40 @@ static void add_night(int32_t *nights, uint32_t *count, uint32_t cap, int32_t ni
     *count = used + 1u;
 }
 
-static bool receipt_ok(const money_sales_receipt *receipt) {
-    int64_t end = eutime_night_start_utc(MONEY_NIGHT_MAX + 1, OUTSIDE_MONEY_UTC_OFFSET_S);
-    bool complete = receipt->status == MONEY_RECEIPT_COMPLETE;
+static bool receipt_shape_ok(const money_sales_receipt *receipt) {
     if (receipt->receipt == 0 || receipt->reg < 1 || receipt->reg > 3 || receipt->status < 1 || receipt->status > 3) return false;
-    if (receipt->kind < 1 || receipt->kind > 2 || !zero_bytes(receipt->reserved, sizeof receipt->reserved)) return false;
+    return receipt->kind >= 1 && receipt->kind <= 2 && zero_bytes(receipt->reserved, sizeof receipt->reserved);
+}
+
+static bool receipt_time_ok(const money_sales_receipt *receipt) {
+    int64_t end = eutime_night_start_utc(MONEY_NIGHT_MAX + 1, OUTSIDE_MONEY_UTC_OFFSET_S);
     if (!night_in_range(receipt->night) || receipt->complete_utc < 0) return false;
-    if (complete && (receipt->complete_utc == 0 || receipt->complete_utc >= end)) return false;
-    if (complete && eutime_night(receipt->complete_utc, OUTSIDE_MONEY_UTC_OFFSET_S) != receipt->night) return false;
-    if (receipt->cash_cents < 0 || receipt->card_cents < 0 || receipt->other_cents < 0 || receipt->tip_cents < 0) return false;
-    int64_t most = MONEY_RECEIPT_MAX_CENTS;
-    if (receipt->cash_cents > most || receipt->card_cents > most || receipt->other_cents > most || receipt->tip_cents > most) return false;
-    return receipt->tip_cents <= (int64_t)receipt->cash_cents + receipt->card_cents + receipt->other_cents;
+    if (receipt->status != MONEY_RECEIPT_COMPLETE) return true;
+    if (receipt->complete_utc == 0 || receipt->complete_utc >= end) return false;
+    return eutime_night(receipt->complete_utc, OUTSIDE_MONEY_UTC_OFFSET_S) == receipt->night;
+}
+
+static bool cents_ok(int64_t cents) {
+    return cents >= 0 && cents <= MONEY_RECEIPT_MAX_CENTS;
+}
+
+static bool receipt_ok(const money_sales_receipt *receipt) {
+    if (!receipt_shape_ok(receipt) || !receipt_time_ok(receipt)) return false;
+    if (!cents_ok(receipt->cash_cents) || !cents_ok(receipt->card_cents) || !cents_ok(receipt->other_cents)) return false;
+    return cents_ok(receipt->tip_cents) && receipt->tip_cents <= receipt->cash_cents + receipt->card_cents + receipt->other_cents;
+}
+
+static uint32_t kept_slot(outside_money_sales *sales, uint32_t number) {
+    for (uint32_t slot = 0; slot < OUTSIDE_MONEY_KEPT_CAP; slot++) {
+        if (sales->kept[slot].receipt == number) return slot;
+    }
+    uint32_t slot = sales->kept_next % OUTSIDE_MONEY_KEPT_CAP;
+    if (sales->kept[slot].receipt == 0 && sales->n_kept < OUTSIDE_MONEY_KEPT_CAP) sales->n_kept++;
+    sales->kept_next = (slot + 1u) % OUTSIDE_MONEY_KEPT_CAP;
+    return slot;
 }
 
 static void receipt_set(outside_money_sales *sales, money_sales_receipt receipt) {
-    uint32_t slot = OUTSIDE_MONEY_KEPT_CAP;
     uint32_t used = at_most(sales->n_nights, OUTSIDE_MONEY_SALES_NIGHTS_CAP);
     if (receipt.status == MONEY_RECEIPT_VOID) receipt.cash_cents = receipt.card_cents = receipt.other_cents = receipt.tip_cents = 0;
     bool room = used < OUTSIDE_MONEY_SALES_NIGHTS_CAP || holds_night(sales->nights, used, receipt.night);
@@ -69,24 +87,20 @@ static void receipt_set(outside_money_sales *sales, money_sales_receipt receipt)
         sales->n_rejected = model_count_up(sales->n_rejected);
         return;
     }
-    for (uint32_t index = OUTSIDE_MONEY_KEPT_CAP; index > 0; index--) {
-        if (sales->kept[index - 1u].receipt == receipt.receipt) slot = index - 1u;
-    }
     add_night(sales->nights, &sales->n_nights, OUTSIDE_MONEY_SALES_NIGHTS_CAP, receipt.night);
-    if (slot == OUTSIDE_MONEY_KEPT_CAP) {
-        slot = sales->kept_next % OUTSIDE_MONEY_KEPT_CAP;
-        if (sales->kept[slot].receipt == 0 && sales->n_kept < OUTSIDE_MONEY_KEPT_CAP) sales->n_kept++;
-        sales->kept_next = (slot + 1u) % OUTSIDE_MONEY_KEPT_CAP;
-    }
+    uint32_t slot = kept_slot(sales, receipt.receipt);
     if (receipt.status != MONEY_RECEIPT_COMPLETE) receipt.complete_utc = 0;
     sales->kept[slot] = receipt;
 }
 
+static bool sale_shape_ok(const bank_cardpay_sale *sale) {
+    if (zero_bytes(sale->sale_id, BANK_ID_BYTES) || sale->status < 1 || sale->status > 7) return false;
+    return sale->flags <= 3 && sale->reserved == 0;
+}
+
 static bool sale_ok(const bank_cardpay_sale *sale) {
-    int64_t amount = sale->amount_cents;
-    if (amount < 0) amount = -amount;
-    if (zero_bytes(sale->sale_id, BANK_ID_BYTES) || sale->status < 1 || sale->status > 7 || sale->flags > 3) return false;
-    if (sale->reserved != 0 || !night_in_range(sale->night) || sale->ins_utc <= 0) return false;
+    int64_t amount = sale->amount_cents < 0 ? -(int64_t)sale->amount_cents : sale->amount_cents;
+    if (!sale_shape_ok(sale) || !night_in_range(sale->night) || sale->ins_utc <= 0) return false;
     if (eutime_night(sale->ins_utc, OUTSIDE_MONEY_UTC_OFFSET_S) != sale->night || amount > BANK_SALE_MAX_CENTS) return false;
     return sale->tip_cents >= 0 && sale->tip_cents <= amount && sale->commission_cents >= 0 &&
            sale->commission_cents <= BANK_SALE_MAX_CENTS;
@@ -145,9 +159,9 @@ static void balance_set(outside_money_wallet *wallet, const bank_wallet_balance 
 static void txn_set(outside_money_wallet *wallet, const bank_wallet_txn *txn) {
     bool text_ok = txn->text_len <= BANK_TXN_TEXT_MAX &&
                    zero_bytes((const uint8_t *)txn->text + txn->text_len, (size_t)(BANK_TXN_TEXT_MAX - txn->text_len));
-    bool ok = !zero_bytes(txn->txn_id, BANK_ID_BYTES) && txn->text_len <= BANK_TXN_TEXT_MAX && text_ok &&
+    bool valid = !zero_bytes(txn->txn_id, BANK_ID_BYTES) && txn->text_len <= BANK_TXN_TEXT_MAX && text_ok &&
               within_balance(txn->amount_cents) && within_balance(txn->balance_after_cents) && txn->created_utc > 0;
-    if (!ok) {
+    if (!valid) {
         wallet->n_rejected = model_count_up(wallet->n_rejected);
         return;
     }

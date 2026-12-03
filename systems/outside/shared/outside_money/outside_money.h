@@ -163,14 +163,14 @@ extern const ev_module outside_money_module;
 
 bool outside_money_group_is_local(uint32_t group);
 uint32_t outside_money_next_waiting(const outside_money_money *state, uint32_t after);
-bool outside_money_change_get(const outside_money_money *state, uint32_t change, outside_money_change_info *out);
+bool outside_money_change_get(const outside_money_money *state, uint32_t change, outside_money_change_info *result);
 void outside_money_change_counts(const outside_money_money *state, uint32_t *waiting, uint32_t *failed);
 uint32_t outside_money_category_next_waiting(const outside_money_money *state, uint32_t after);
-bool outside_money_category_push(const outside_money_money *state, uint32_t change, outside_money_push *out);
+bool outside_money_category_push(const outside_money_money *state, uint32_t change, outside_money_push *result);
 void outside_money_category_change_counts(const outside_money_money *state, uint32_t *waiting, uint32_t *failed);
 
 const money_sales_receipt *outside_money_receipt(const outside_money_money *state, uint32_t receipt);
-size_t outside_money_open_receipts(const outside_money_money *state, uint32_t *out, size_t capacity);
+size_t outside_money_open_receipts(const outside_money_money *state, uint32_t *result, size_t capacity);
 int64_t outside_money_sales_taken_up_to(const outside_money_money *state);
 
 int64_t outside_money_card_newest_utc(const outside_money_money *state);

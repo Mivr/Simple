@@ -71,10 +71,13 @@ static uint32_t build_category(uint16_t kind, const uint8_t *record, unsigned ch
     return kind == OUTSIDE_FOREIGN_POS_CATEGORY_SET ? (uint32_t)sizeof set : (uint32_t)sizeof change;
 }
 
+static bool is_grouping(uint16_t kind) {
+    return kind == OUTSIDE_FOREIGN_POS_GROUP_SET || kind == OUTSIDE_FOREIGN_POS_GROUP_DROPPED ||
+           kind == OUTSIDE_FOREIGN_POS_CATEGORY_GONE || kind == OUTSIDE_FOREIGN_POS_CATEGORY_DROPPED;
+}
+
 static uint32_t build_pos(uint16_t kind, const uint8_t *record, unsigned char *payload) {
-    bool grouping = kind == OUTSIDE_FOREIGN_POS_GROUP_SET || kind == OUTSIDE_FOREIGN_POS_GROUP_DROPPED ||
-                    kind == OUTSIDE_FOREIGN_POS_CATEGORY_GONE || kind == OUTSIDE_FOREIGN_POS_CATEGORY_DROPPED;
-    if (grouping) return build_group(kind, record, payload);
+    if (is_grouping(kind)) return build_group(kind, record, payload);
     if (kind == OUTSIDE_FOREIGN_POS_CHANGE_SET) return build_change(record, payload);
     if (kind == OUTSIDE_FOREIGN_POS_CHANGE_APPLIED || kind == OUTSIDE_FOREIGN_POS_CATEGORY_APPLIED) {
         return build_applied(kind, record, payload);

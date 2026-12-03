@@ -28,27 +28,27 @@ uint32_t outside_money_category_next_waiting(const outside_money_money *state, u
     return best;
 }
 
-static void describe_push(const outside_money_pos *pos, uint32_t slot, outside_money_push *out) {
+static void describe_push(const outside_money_pos *pos, uint32_t slot, outside_money_push *result) {
     const outside_money_category *entry = &pos->categories[slot];
     bool name = (entry->mask & POS_CATEGORY_FIELD_NAME) != 0, order = (entry->mask & POS_CATEGORY_FIELD_ORDER) != 0;
-    out->change = entry->change;
-    out->rev = entry->rev;
-    out->kind = entry->kind;
-    out->state = entry->state;
-    out->mask = entry->mask;
-    out->group = entry->kind == POS_CHANGE_ADD ? 0 : pos->groups[slot].group;
-    out->name = outside_money_text(name ? entry->want_name : pos->groups[slot].name, POS_NAME_BYTES);
-    out->order = order ? (int32_t)entry->want_order : entry->order;
-    out->send_order = entry->kind == POS_CHANGE_UPDATE || (entry->kind == POS_CHANGE_ADD && order);
-    out->pushable = pushable(pos, slot);
+    result->change = entry->change;
+    result->rev = entry->rev;
+    result->kind = entry->kind;
+    result->state = entry->state;
+    result->mask = entry->mask;
+    result->group = entry->kind == POS_CHANGE_ADD ? 0 : pos->groups[slot].group;
+    result->name = outside_money_text(name ? entry->want_name : pos->groups[slot].name, POS_NAME_BYTES);
+    result->order = order ? (int32_t)entry->want_order : entry->order;
+    result->send_order = entry->kind == POS_CHANGE_UPDATE || (entry->kind == POS_CHANGE_ADD && order);
+    result->pushable = pushable(pos, slot);
 }
 
-bool outside_money_category_push(const outside_money_money *state, uint32_t change, outside_money_push *out) {
-    if (state == NULL || change == 0 || out == NULL) return false;
+bool outside_money_category_push(const outside_money_money *state, uint32_t change, outside_money_push *result) {
+    if (state == NULL || change == 0 || result == NULL) return false;
     uint32_t slot = outside_money_category_at_change(&state->pos, change);
     if (slot == OUTSIDE_MONEY_MISSING) return false;
-    memset(out, 0, sizeof *out);
-    describe_push(&state->pos, slot, out);
+    memset(result, 0, sizeof *result);
+    describe_push(&state->pos, slot, result);
     return true;
 }
 

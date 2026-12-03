@@ -44,21 +44,17 @@ void outside_money_money_on_wallet_balance_set(outside_money_money *state, const
     uint32_t used = outside_money_used(wallet->n_wallets, OUTSIDE_MONEY_WALLETS_CAP);
     uint32_t place = 0;
     (void)head;
-    if (!outside_money_balance_valid(event)) {
+    bool valid = outside_money_balance_valid(event);
+    bool found = valid && find_balance(wallet, event->wallet, &place);
+    if (!valid || (!found && used >= OUTSIDE_MONEY_WALLETS_CAP)) {
         wallet->n_rejected = outside_money_up(wallet->n_rejected);
         return;
     }
-    if (find_balance(wallet, event->wallet, &place)) {
-        wallet->wallets[place] = *event;
-        return;
+    if (!found) {
+        memmove(&wallet->wallets[place + 1u], &wallet->wallets[place], (used - place) * sizeof wallet->wallets[0]);
+        wallet->n_wallets = used + 1u;
     }
-    if (used >= OUTSIDE_MONEY_WALLETS_CAP) {
-        wallet->n_rejected = outside_money_up(wallet->n_rejected);
-        return;
-    }
-    memmove(&wallet->wallets[place + 1u], &wallet->wallets[place], (used - place) * sizeof wallet->wallets[0]);
     wallet->wallets[place] = *event;
-    wallet->n_wallets = used + 1u;
 }
 
 void outside_money_money_on_wallet_txn_set(outside_money_money *state, const ev_head *head, const bank_wallet_txn *event) {

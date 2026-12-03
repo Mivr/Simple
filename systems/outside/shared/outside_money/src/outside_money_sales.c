@@ -59,24 +59,24 @@ const money_sales_receipt *outside_money_receipt(const outside_money_money *stat
     return slot == OUTSIDE_MONEY_KEPT_CAP ? NULL : &state->sales.kept[slot];
 }
 
-static void insert_lowest(uint32_t *out, size_t *count, size_t capacity, uint32_t receipt) {
+static void insert_lowest(uint32_t *result, size_t *count, size_t capacity, uint32_t receipt) {
     size_t place = *count < capacity ? *count : capacity;
-    if (place == capacity && receipt >= out[capacity - 1u]) return;
+    if (place == capacity && receipt >= result[capacity - 1u]) return;
     if (place == capacity) place = capacity - 1u;
-    while (place > 0 && out[place - 1u] > receipt) {
-        out[place] = out[place - 1u];
+    while (place > 0 && result[place - 1u] > receipt) {
+        result[place] = result[place - 1u];
         place--;
     }
-    out[place] = receipt;
+    result[place] = receipt;
     if (*count < capacity) (*count)++;
 }
 
-size_t outside_money_open_receipts(const outside_money_money *state, uint32_t *out, size_t capacity) {
+size_t outside_money_open_receipts(const outside_money_money *state, uint32_t *result, size_t capacity) {
     size_t count = 0;
-    if (state == NULL || out == NULL || capacity == 0) return 0;
+    if (state == NULL || result == NULL || capacity == 0) return 0;
     for (uint32_t slot = 0; slot < OUTSIDE_MONEY_KEPT_CAP; slot++) {
         const money_sales_receipt *kept = &state->sales.kept[slot];
-        if (kept->receipt != 0 && kept->status == MONEY_RECEIPT_OPEN) insert_lowest(out, &count, capacity, kept->receipt);
+        if (kept->receipt != 0 && kept->status == MONEY_RECEIPT_OPEN) insert_lowest(result, &count, capacity, kept->receipt);
     }
     return count;
 }

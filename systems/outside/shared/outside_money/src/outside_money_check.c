@@ -43,14 +43,20 @@ static int64_t magnitude(int32_t cents) {
     return cents < 0 ? -(int64_t)cents : (int64_t)cents;
 }
 
-bool outside_money_sale_valid(const bank_cardpay_sale *sale) {
-    int64_t amount = magnitude(sale->amount_cents);
+static bool sale_shape_valid(const bank_cardpay_sale *sale) {
     if (outside_money_all_zero(sale->sale_id, BANK_ID_BYTES) || sale->status < BANK_SALE_FINISHED) return false;
-    if (sale->status > BANK_SALE_OTHER || (sale->flags & ~SALE_FLAGS_KNOWN) != 0 || sale->reserved != 0) return false;
-    if (!night_valid(sale->night) || sale->ins_utc <= 0) return false;
-    if (eutime_night(sale->ins_utc, OUTSIDE_MONEY_UTC_OFFSET_S) != sale->night) return false;
-    return amount <= BANK_SALE_MAX_CENTS && sale->tip_cents >= 0 && sale->tip_cents <= amount &&
-           sale->commission_cents >= 0 && sale->commission_cents <= BANK_SALE_MAX_CENTS;
+    return sale->status <= BANK_SALE_OTHER && (sale->flags & ~SALE_FLAGS_KNOWN) == 0 && sale->reserved == 0;
+}
+
+static bool sale_amounts_valid(const bank_cardpay_sale *sale) {
+    int64_t amount = magnitude(sale->amount_cents);
+    if (amount > BANK_SALE_MAX_CENTS || sale->tip_cents < 0 || sale->tip_cents > amount) return false;
+    return sale->commission_cents >= 0 && sale->commission_cents <= BANK_SALE_MAX_CENTS;
+}
+
+bool outside_money_sale_valid(const bank_cardpay_sale *sale) {
+    if (!sale_shape_valid(sale) || !night_valid(sale->night) || sale->ins_utc <= 0) return false;
+    return eutime_night(sale->ins_utc, OUTSIDE_MONEY_UTC_OFFSET_S) == sale->night && sale_amounts_valid(sale);
 }
 
 bool outside_money_card_mark_valid(const bank_cardpay_mark *mark) {

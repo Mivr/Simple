@@ -74,7 +74,7 @@ static void t_push_of_an_update_sends_back_every_value(ctest_t *test) {
     CHECK_EQ_U64(test, push.mask, POS_CATEGORY_FIELD_ORDER);
 }
 
-static void t_an_update_is_pushable_only_when_listed_unlocked_and_whole(ctest_t *test) {
+static void t_an_update_waits_until_its_group_is_listed(ctest_t *test) {
     CHECK(test, outside_money_bench_open() && outside_money_bench_menu());
     CHECK(test, update(1, BENCH_HOT, "", 2));
     CHECK(test, !push_of(1).pushable);
@@ -82,11 +82,24 @@ static void t_an_update_is_pushable_only_when_listed_unlocked_and_whole(ctest_t 
     CHECK(test, outside_money_bench_listed(BENCH_HOT, 7, 0));
     CHECK(test, push_of(1).pushable);
     CHECK_EQ_U64(test, outside_money_category_next_waiting(state(), 0), 1);
+}
+
+static bool listed_update(void) {
+    return outside_money_bench_open() && outside_money_bench_menu() && update(1, BENCH_HOT, "", 2) &&
+           outside_money_bench_listed(BENCH_HOT, 7, 0);
+}
+
+static void t_an_update_with_extras_or_a_cut_name_is_not_pushable(ctest_t *test) {
+    CHECK(test, listed_update());
     CHECK(test, outside_money_bench_listed(BENCH_HOT, 7, POS_CATEGORY_FLAG_EXTRAS));
     CHECK(test, !push_of(1).pushable);
     CHECK(test, outside_money_bench_listed(BENCH_HOT, 7, 0));
     CHECK(test, outside_money_bench_group_set(BENCH_HOT, "Hot drinks and every tea", POS_FLAG_NAME_CUT));
     CHECK(test, !push_of(1).pushable);
+}
+
+static void t_a_failed_update_is_not_pushable(ctest_t *test) {
+    CHECK(test, listed_update());
     CHECK(test, outside_money_bench_failure(OUTSIDE_FOREIGN_POS_CATEGORY_FAILED, 1, "x"));
     CHECK(test, !push_of(1).pushable);
     CHECK_EQ_U64(test, push_of(1).state, POS_STATE_FAILED);
@@ -125,6 +138,9 @@ static void t_category_selectors_refuse_null_and_zero_inputs(ctest_t *test) {
     CHECK(test, !outside_money_category_push(state(), 1, NULL));
     CHECK(test, !outside_money_category_push(state(), 2, &push));
     CHECK_EQ_U64(test, outside_money_category_next_waiting(NULL, 0), 0);
+}
+
+static void t_group_is_local_marks_the_local_range(ctest_t *test) {
     CHECK(test, outside_money_group_is_local(POS_GROUP_LOCAL));
     CHECK(test, outside_money_group_is_local(UINT32_MAX));
     CHECK(test, !outside_money_group_is_local(0x7FFFFFFFu));
@@ -211,10 +227,13 @@ static void t_the_65th_group_is_counted_unapplied(ctest_t *test) {
 CTEST_SUITE("outside_money_category",
     {"push_of_an_add_sends_the_name_and_the_order_only_when_given", t_push_of_an_add_sends_the_name_and_the_order_only_when_given},
     {"push_of_an_update_sends_back_every_value", t_push_of_an_update_sends_back_every_value},
-    {"an_update_is_pushable_only_when_listed_unlocked_and_whole", t_an_update_is_pushable_only_when_listed_unlocked_and_whole},
+    {"an_update_waits_until_its_group_is_listed", t_an_update_waits_until_its_group_is_listed},
+    {"an_update_with_extras_or_a_cut_name_is_not_pushable", t_an_update_with_extras_or_a_cut_name_is_not_pushable},
+    {"a_failed_update_is_not_pushable", t_a_failed_update_is_not_pushable},
     {"next_waiting_skips_unpushable_changes_and_starts_after", t_next_waiting_skips_unpushable_changes_and_starts_after},
     {"change_counts_cover_waiting_and_failed_category_changes", t_change_counts_cover_waiting_and_failed_category_changes},
     {"category_selectors_refuse_null_and_zero_inputs", t_category_selectors_refuse_null_and_zero_inputs},
+    {"group_is_local_marks_the_local_range", t_group_is_local_marks_the_local_range},
     {"a_done_add_takes_the_outside_id_and_frees_the_change", t_a_done_add_takes_the_outside_id_and_frees_the_change},
     {"a_done_fact_for_another_group_or_a_taken_id_changes_nothing", t_a_done_fact_for_another_group_or_a_taken_id_changes_nothing},
     {"a_done_update_renames_the_group_and_sets_the_order", t_a_done_update_renames_the_group_and_sets_the_order},

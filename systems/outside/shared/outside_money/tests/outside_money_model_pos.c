@@ -66,13 +66,18 @@ static void local_item(outside_money_pos *pos, uint32_t slot, uint32_t key) {
     pos->n_items = model_count_up(pos->n_items);
 }
 
+static bool change_room(const outside_money_pos *pos, const pos_change_set *set, bool local, uint32_t *slot) {
+    *slot = find_change(pos, set->change);
+    if (*slot == MODEL_NONE) *slot = find_change(pos, 0);
+    return *slot != MODEL_NONE && (!local || find_item(pos, 0) != MODEL_NONE);
+}
+
 static void change_set(outside_money_pos *pos, const pos_change_set *set) {
     bool local = set->kind == POS_CHANGE_ADD && find_item(pos, set->key) == MODEL_NONE;
-    uint32_t slot = find_change(pos, set->change);
-    bool fresh = slot == MODEL_NONE;
+    bool fresh = find_change(pos, set->change) == MODEL_NONE;
+    uint32_t slot = MODEL_NONE;
     if (set->change == 0 || set->key == 0) return;
-    if (fresh) slot = find_change(pos, 0);
-    if (slot == MODEL_NONE || (local && find_item(pos, 0) == MODEL_NONE)) {
+    if (!change_room(pos, set, local, &slot)) {
         pos->n_unapplied = model_count_up(pos->n_unapplied);
         return;
     }
@@ -87,19 +92,23 @@ static void change_set(outside_money_pos *pos, const pos_change_set *set) {
     if (local) local_item(pos, find_item(pos, 0), set->key);
 }
 
+static void applied_done(outside_money_pos *pos, uint32_t item, uint32_t key) {
+    pos->items[item].flags = (uint8_t)(pos->items[item].flags & ~POS_FLAG_LOCAL);
+    for (uint32_t other = 0; other < POS_CHANGES_CAP; other++) {
+        if (pos->changes[other].change == 0 || pos->changes[other].key != key) continue;
+        memset(&pos->changes[other], 0, sizeof pos->changes[other]);
+        pos->n_changes = model_count_down(pos->n_changes);
+        return;
+    }
+}
+
 static void change_applied(outside_money_pos *pos, const pos_change_applied *applied) {
     uint32_t slot = applied->change == 0 ? MODEL_NONE : find_change(pos, applied->change);
     uint32_t item = applied->key == 0 ? MODEL_NONE : find_item(pos, applied->key);
     if (slot == MODEL_NONE || item == MODEL_NONE || pos->changes[slot].key != applied->key) return;
     pos->items[item].pos_id = applied->pos_id;
     if (applied->outcome == POS_APPLIED_DONE) {
-        pos->items[item].flags = (uint8_t)(pos->items[item].flags & ~POS_FLAG_LOCAL);
-        for (uint32_t other = 0; other < POS_CHANGES_CAP; other++) {
-            if (pos->changes[other].change == 0 || pos->changes[other].key != applied->key) continue;
-            memset(&pos->changes[other], 0, sizeof pos->changes[other]);
-            pos->n_changes = model_count_down(pos->n_changes);
-            break;
-        }
+        applied_done(pos, item, applied->key);
     } else if (applied->outcome == POS_APPLIED_STILL_WAITING) {
         pos->changes[slot].kind = POS_CHANGE_UPDATE;
         pos->changes[slot].state = POS_STATE_WAITING;

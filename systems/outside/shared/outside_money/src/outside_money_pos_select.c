@@ -17,31 +17,31 @@ uint32_t outside_money_next_waiting(const outside_money_money *state, uint32_t a
     return best;
 }
 
-static void info_of(const outside_money_pos *pos, const outside_money_change *change, outside_money_change_info *out) {
+static void info_of(const outside_money_pos *pos, const outside_money_change *change, outside_money_change_info *result) {
     uint32_t slot = outside_money_item_at(pos, change->key);
-    memset(out, 0, sizeof *out);
-    out->change = change->change;
-    out->rev = change->rev;
-    out->key = change->key;
-    out->price_cents = change->price_cents;
-    out->group = change->group;
-    out->tax_group = change->tax_group;
-    out->unit = change->unit;
-    out->kind = change->kind;
-    out->state = change->state;
-    out->mask = change->mask;
-    out->forbid = change->forbid;
-    out->name = (change->mask & POS_FIELD_NAME) != 0 ? outside_money_text(change->name, POS_NAME_BYTES) : outside_money_empty_text();
-    out->reason = outside_money_text(change->reason, POS_REASON_BYTES);
-    out->inv = slot == OUTSIDE_MONEY_MISSING ? outside_money_empty_text() : outside_money_text(pos->items[slot].inv, POS_INV_BYTES);
-    out->pos_id = slot == OUTSIDE_MONEY_MISSING ? 0 : pos->items[slot].pos_id;
+    memset(result, 0, sizeof *result);
+    result->change = change->change;
+    result->rev = change->rev;
+    result->key = change->key;
+    result->price_cents = change->price_cents;
+    result->group = change->group;
+    result->tax_group = change->tax_group;
+    result->unit = change->unit;
+    result->kind = change->kind;
+    result->state = change->state;
+    result->mask = change->mask;
+    result->forbid = change->forbid;
+    result->name = (change->mask & POS_FIELD_NAME) != 0 ? outside_money_text(change->name, POS_NAME_BYTES) : outside_money_empty_text();
+    result->reason = outside_money_text(change->reason, POS_REASON_BYTES);
+    result->inv = slot == OUTSIDE_MONEY_MISSING ? outside_money_empty_text() : outside_money_text(pos->items[slot].inv, POS_INV_BYTES);
+    result->pos_id = slot == OUTSIDE_MONEY_MISSING ? 0 : pos->items[slot].pos_id;
 }
 
-bool outside_money_change_get(const outside_money_money *state, uint32_t change, outside_money_change_info *out) {
-    if (state == NULL || change == 0 || out == NULL) return false;
+bool outside_money_change_get(const outside_money_money *state, uint32_t change, outside_money_change_info *result) {
+    if (state == NULL || change == 0 || result == NULL) return false;
     uint32_t slot = outside_money_change_at(&state->pos, change);
     if (slot == OUTSIDE_MONEY_MISSING) return false;
-    info_of(&state->pos, &state->pos.changes[slot], out);
+    info_of(&state->pos, &state->pos.changes[slot], result);
     return true;
 }
 
