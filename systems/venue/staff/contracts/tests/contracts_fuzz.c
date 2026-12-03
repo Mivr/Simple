@@ -8,7 +8,7 @@
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
-enum { STORED_MAX = 8, STEP_MAX = 3 };
+enum { STORED_MAX = 6, STEP_MAX = 3 };
 
 static staff_schedule_row tail_rows[FUZZ_STAGING + 1];
 
