@@ -1,0 +1,111 @@
+# hostsim: a whole host in simulation
+
+`lib/sim/hostsim` runs any application the composition root runs (`lib/drv/root`, T551) with its real drivers, the
+real host core and simulated surroundings: a simulated clock (`simclock`), the data, blob and credentials directories
+on `simfs`, an in-memory listener (`plis_sys_t`) driven by scripted clients, a scripted HTTPS transport, crash points
+and restarts. Contract: the T561 row of `plan/wave5/host.md` section 10, section 8 (port H11), 4.2 "T549b" and 4.12.
+The phase 2 exit tests (`apps/demo/root`, T565) and the phase 3 parity runner (`tools/parity/new`, T600c) run on it.
+
+## How it runs the root
+
+`root_main` is one call that returns only at the process's end. `hostsim` drives the same functions step by step, so a
+test can act between turns: `hostsim_start` runs the root's start (`root_args_parse`, `root_load`,
+`root_access_check`, `root_start_check`, `root_start`) and `root_serve` up to its first turn, which the world's
+`stopping` answers "stop" once, so the root has listened and said its serving line; `hostsim_turn` is one
+`root_turn`; a process that ends runs the root's exit path (`secrets_forget`, the wipes, `evhost_close`,
+`plis_close`, the lock). Two pieces of `root_run` are static and are mirrored here line for line: the start before
+`root_start` and the exit path. `a_stepped_process_writes_what_root_run_writes` runs one process stepped and the same
+one through the real `root_run`, and compares the event file byte for byte and the lines said.
+
+| Call | What it does |
+|---|---|
+| `hostsim_init(sim, config)` | `config->root` is the application's `root_config`; `credentials` the credentials file's text (NULL: the key fixture's values, enforce mode); `origin` one `--origin` (NULL: none); `data` the data directory's port (`ops` NULL: hostsim's `simfs`, so the parity runner can pass a real-file port, port.md R5); `wall_start` the wall clock in seconds (0: 1,800,000,000) |
+| `hostsim_start` | a new process: `HOSTSIM_RUNNING`, or the root's exit code (1 a start failure, 2 usage), or `HOSTSIM_CRASHED` |
+| `hostsim_turn` | one turn: `HOSTSIM_RUNNING`, the exit code of a process that ended (3 a host failure), or `HOSTSIM_CRASHED` |
+| `hostsim_run_for(sim, ms)` | turns until the simulated clock moved `ms`; `HOSTSIM_STUCK` after 100,000 turns that did not move it |
+| `hostsim_quiesce` | turns until nothing moves (below); `HOSTSIM_NOT_QUIET` after 600 s of simulated time |
+| `hostsim_stop` | a signal: the next turn exits 0 through the root's exit path |
+| `hostsim_crash` | the process dies: no exit path; its open connections are dropped, clients waiting at the listener are refused, the lock is free |
+| `hostsim_advance(sim, ms)` | a stall: time passes while the process does not run (the next tick carries `missed`) |
+| `hostsim_wall_set` | the wall clock jumps; the monotonic clock does not |
+
+## Time
+
+The clock moves only inside the listener's waits (and a scripted exchange's delay): a wait with nothing ready moves it
+to the first arrival, chunk, end or reset of what it watches, or by the whole timeout. A `wait_readable` with `n` 0,
+which `plis_wait_some` makes when the socket driver watches nothing, is a sleep of the whole timeout (4.2 "T549b").
+`hostsim_idle_waits` counts the waits that returned before their timeout although nothing moved on the network since
+the previous wait and nothing came due: a server that spins shows up there.
+
+## Quiescence
+
+After a turn the host is calm when no driver has work now (`idle_ms` above 0 and not busy), the loop left no work,
+the issuer is not held and no client that has arrived is still open. `hostsim_quiesce` returns when the host stayed
+calm for 2,000 ms of simulated time, so at least one `clock.tick` step ran with nothing else to do: a want of
+`outcall.queue` that waits for its tick is not taken for quiet. Ticks keep coming while it runs; a client scripted for a
+later time is not waited for.
+
+## Clients
+
+`hostsim_client_at(sim, at_ms, bytes, len)` scripts a connection that arrives at `at_ms` with those bytes;
+`hostsim_client_more` adds bytes that come at a later time, `hostsim_client_end` the client's end of stream (a
+half-close), `hostsim_client_reset` a reset. `hostsim_post` builds a `POST` (path `/mcp` unless given, the token as
+`Cf-Access-Jwt-Assertion`, extra header lines, `Content-Length`, the body). Connections are accepted in arrival order;
+what the server sends is kept per client (`hostsim_answer_of`, `hostsim_body_of`); `hostsim_settled` is true once the
+server closed the connection or the client was refused. 16 clients per run, 81,920 request bytes and 331,776 answer
+bytes each (five `http.send` parts fit).
+
+## The HTTPS transport
+
+Rules answer by host and path (`hostsim_rule_add`): the first rule whose host and path equal the request's and that
+has uses left (`times`, 0 for every exchange) answers with its outcome, status, `Retry-After`, body and `exchanged`;
+a `delay_ms` moves the clock, and one past the exchange's deadline is `TIMEOUT` with `exchanged` 1. A body longer than
+the driver's room is `TOO_LARGE`, `exchanged` 1, as `httpsx` answers. A request no rule takes is `UNREACHABLE` with
+`exchanged` 0 and counted in `hostsim_unmatched`. Each rule counts its exchanges (`hostsim_rule_used`, a count per
+logical request), and the first 64 exchanges are logged with their time and rule (`hostsim_exchange_at`).
+
+## The key fixture
+
+The key fixture is `tools/parity/keys` (T600e), read through its `c_embed` targets: `hostsim_jwks` (the JWKS),
+`hostsim_token(name)` (a pre-signed token of `tokens.txt` by name), `hostsim_setting(name)` (`config.txt`),
+`hostsim_issuer_host`, and `hostsim_serve_keys(sim)`, a rule that serves the JWKS for the issuer's
+`/cdn-cgi/access/certs`. The default credentials name its issuer, audience and reader in enforce mode, and the wall
+clock starts at 1,800,000,000, inside the fixture's case clock (1,700,000,000 to 1,900,000,000).
+
+## Files, faults and the event file
+
+`hostsim_files(sim, place)` gives the data, blob or credentials directory. `hostsim_fault` arms a `simfs` fault; a
+`DIE` that fires makes the process crash at the end of that turn (it never runs the exit path, as a power loss), and
+the next `hostsim_start` revives the directory (which also disarms its other faults). `hostsim_room(sim, free)` leaves
+`free` bytes free in the data directory, `hostsim_room_back` gives the room back. `hostsim_state` reads a selector of
+the running host. With no process running, `hostsim_records` visits the event file read-only and `hostsim_replay`
+runs `evreplay` over it; both use the template's memory and tables, which only a running host uses.
+
+## Choices where the contract is silent
+
+- Section 8 names the fixture `lib/sim/hostsim/tests/fixtures/keys` (copies of `tk_tokens_*.c` and a JWKS of
+  `tk_moduli.c`). Those tokens are valid for 600 s only, so exit item 8 (keys a day old) could not run on them;
+  hostsim serves the parity fixture instead, whose tokens cover the whole case clock (the brief names it as the key
+  fixture).
+- "Service and operation" of section 8 are the request's host and path: the transport sees only the wire.
+- A crash refuses the clients waiting at the listener, as a closed listening socket resets its queue; the next process
+  accepts only clients that arrive after it.
+
+## Tests
+
+On a fixture application of their own (`tests/fixture_app.c`): Front with `outcall.queue`, `signin.check`,
+`signin.fetch` and a desk module that answers every request with its token verdict and email. `hostsim_serve_test`,
+`hostsim_listener_test` (the wait with nothing to watch, readiness, refused clients, no spin), `hostsim_https_test`,
+`hostsim_keys_test`, `hostsim_life_test` (quiescence, lock, port, stop, crash and restart, a real-file port, a stall,
+the comparison with `root_run`), `hostsim_crash_test` (a `DIE` at every write point of a call: one answer or none,
+replay `SAME`), `hostsim_space_test` (low space holds requests; they are served in order when room returns).
+
+## Known limits
+
+- The merged `signin.fetch` (T566) writes the keys path raw, but the HTTPS driver takes the path as a `lib/fmt/cred`
+  template (4.11: "a template of one `LITERAL` is a plain value"), so every key fetch ends `NO_SECRET` before any
+  exchange (`https: <host>: the path could not be filled (malformed)`). The section 8 key-fetch tests that need a
+  fetch to succeed (a fetch after every start that succeeds, `NO_KEYS` until it succeeds, the storm cases, the fetch
+  answered from a blob, a fixture token signing a caller in) wait for that fix; `a_token_before_any_key_is_no_keys`
+  shows the verdict before any key.
+- The J1 test (two systems with a tool subsystem in slot 1) is not here yet.

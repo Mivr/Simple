@@ -943,3 +943,23 @@ accepts 0, 1, 2, 4 and 6: idempotence is stated only for a tool that writes, a r
 nature. Section 5.6's 5 was a defect of the design; the implementer's choice stands, pinned by a test that 5 fails
 the check. Also accepted: the three own kinds are internal; a `call.asked` whose own fixed part is out of range is
 dropped without an answer, as `call.unwrap` drops one (Front answers at its deadline, AF2).
+
+## AR. Found by the implementer of T561 (the host simulator)
+
+**AR1. `signin.fetch` writes the keys path of its `outcall.request` as a template of one `LITERAL` segment** (4.11
+"Where": the path, the authorization value and the body of `outcall.request` are templates; a template of one
+`LITERAL` is a plain value). As merged (T566) it writes the plain bytes `/cdn-cgi/access/certs`, so the HTTPS driver's
+fill refuses it (`malformed`) and every key fetch ends `NO_SECRET` before any exchange. Task **T566b** fixes it in
+`lib/mod/signin/fetch` only: the path part is the 4-byte `cred_segment` header (`CRED_LITERAL`, 0 operands, the text's
+length) followed by the text, and `path_bytes` counts both; method and host stay plain. Tests:
+`the_path_is_one_literal_template` (the bytes after method and host parse as exactly one `LITERAL` holding the keys
+path) and `the_filled_path_is_the_keys_path` (filled by `lib/fmt/cred`'s fill, as the driver fills it, it gives
+`/cdn-cgi/access/certs`); every merged test that pins the emitted size or bytes changes by exactly the 4 header bytes,
+each listed. The merged tests did not catch it because no test of the module filled its path as the driver does.
+
+**AR2. T561 merges as built; T561b adds what the fault blocked**: the key-fetch tests of host section 8 (a fetch
+after every start, `NO_KEYS` until one succeeds, the storm cases, the fetch answered from a blob, a fixture token
+signing a caller in) and the J1 test (two systems with a tool subsystem in slot 1), after T566b. T561's choices stand:
+the keys fixture is `tools/parity/keys`; hostsim steps the root through its own start, turn and serve functions (a
+stepped run writes a byte-identical event file to `root_run`, pinned); the scripted transport matches host and path;
+quiet is 2,000 ms of simulated time with no driver work, held input or open client.
