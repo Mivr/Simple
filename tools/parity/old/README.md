@@ -90,7 +90,7 @@ of a reply parsed in an 8 MiB arena; 256 outside-call turns a step; a transcript
 
 ## Proof
 
-- `old_run_test`: `a_case_runs_on_the_old_app_with_simulated_time` (the `CLUB_CALLED` times are the case's, ticks,
+- `old_run_test`: `a_case_runs_on_the_old_app_with_simulated_time` (the `CLUB_CALLED` times are the case's, forward and set back, ticks,
   the hourly key refresh), `same_case_twice_same_transcript` (and the same log size), `keeps_the_old_log`,
   `an_unknown_token_stops_the_case`.
 - `old_access_test`: `a_fixture_token_signs_a_caller_in` (by name and by email; an expired token; no token),
