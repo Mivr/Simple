@@ -842,3 +842,16 @@ tool systems is checked by the application's wiring test (T564), not the root.
   step on `http.refused` gets the bare 500 end to end (`variant_http.c`). The outlet test is renamed
   `outlets_are_the_five_after_ax3` in both Fronts (its old name said four). The root fixture's binding counts grow by
   one (listed in the task's report).
+
+## Phase 2 exit (2026-12-03)
+
+Phase 2 is done at `52b6d7a` (verified: 1,500 result files and 12,854 tests per mode, all pass, merge check 5 of 5).
+- Every exit item of host section 9 has a test and passes (T565), with AW5's two cases moved to phase 4.
+- The independent review (`review-phase2.md`) found no blocker. Its two majors and eight minors are ruled in AX1 to
+  AX9 and fixed (T557b, T549c, T553b, T560d, T551c, T551d); AX6 is wording; AX8 (a slow client stalls the host, as
+  today) is open for the owner.
+- Found and fixed on the way: AR1 (`signin.fetch`'s path template), AV1 (a blob answer stopped a Front without
+  `io.blob_stored`), AW1 (the HTTPS line), AW2 (template memory for replay).
+- Fuzz: the sweep of 60 wave targets passed; `evhost_fuzz` was brought under the standard (TF1); the exit re-sweep of
+  the 30 changed targets passed, each under 10 minutes (`fuzz-sweep-2026-12-03.md`).
+- Carried into phase 3: replay speed (AW4) is measured at the checkpoint.
