@@ -55,3 +55,18 @@ c_test(
     deps = [":bench", "//lib/rt/evtest:evtest"],
 )
 
+c_library(
+    name = "model",
+    srcs = ["tests/calendar_ask_model.c", "tests/calendar_ask_model_json.c"],
+    headers = ["tests/calendar_ask_model.h"],
+    exported_deps = [
+        "//systems/venue/calendar/catalog:catalog",
+        "//systems/venue/shared/venue_calendar:venue_calendar",
+    ],
+)
+
+c_fuzz(
+    name = "calendar_ask_fuzz",
+    srcs = ["tests/calendar_ask_fuzz.c"],
+    deps = [":bench", ":model", "//lib/rt/evtest:evtest"],
+)
