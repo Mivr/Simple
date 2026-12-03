@@ -68,9 +68,9 @@ ends `LOST` at the queue's deadline.
    `work` is zeroed, whatever the outcome.
 5. **Outcome and `exchanged`.** `exchanged` is 0 only when the transport says 0 for `UNREACHABLE`, `TLS` or
    `TIMEOUT` (a connect, a handshake or a wait that sent nothing); for every other outcome and every other value it is
-   1. A transport outcome other than `ANSWERED` to `BAD_ANSWER` (it may not give the driver's own), an answer with a
-   status above 599, and a body longer than the room are transport faults: `BAD_ANSWER`, resp. `TOO_LARGE`, with
-   `exchanged` 1. Failures carry status 0 and no body.
+   1. Transport faults: an outcome outside `ANSWERED` to `BAD_ANSWER` (the driver's own outcomes `NO_SECRET` to
+   `AGAIN`, or no outcome at all) and an answer with a status above 599 become `BAD_ANSWER`; a body longer than the
+   room becomes `TOO_LARGE`; both with `exchanged` 1. A failed exchange carries status 0 and no body.
 6. **Answer**, below. Then `answer` is zeroed over the room and the index is wiped (`cred_index_wipe`).
 
 ## Echo check and answers
