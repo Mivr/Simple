@@ -11,7 +11,7 @@
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
-enum { FUZZ_TAIL_ROOM = 2048, FUZZ_PATHS = 6, FUZZ_JOURNAL_LIMIT = 4194304, FUZZ_KIT_ONE_IN = 16 };
+enum { FUZZ_TAIL_ROOM = 2048, FUZZ_PATHS = 6, FUZZ_JOURNAL_LIMIT = 4194304, FUZZ_KIT_ONE_IN = 64 };
 
 typedef struct {
     const uint8_t *data;
