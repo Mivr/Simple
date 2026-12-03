@@ -1,4 +1,3 @@
-#include <stdbool.h>
 #include <string.h>
 
 #include "lib/fmt/eutime/eutime.h"
@@ -52,10 +51,10 @@ static void judge_period(const contracts_walk *walk, const staff_contract *contr
     contracts_report(walk, &finding);
 }
 
-static bool period_of(const staff_contract *contract, int32_t day, period_span *out) {
-    if (!contracts_period(contract, day, &out->norm)) return false;
-    out->first_day = out->norm.from_day > contract->start_day ? out->norm.from_day : contract->start_day;
-    out->last_day = out->norm.to_day < contracts_last_day(contract) ? out->norm.to_day : contracts_last_day(contract);
+static bool period_of(const staff_contract *contract, int32_t day, period_span *result) {
+    if (!contracts_period(contract, day, &result->norm)) return false;
+    result->first_day = result->norm.from_day > contract->start_day ? result->norm.from_day : contract->start_day;
+    result->last_day = result->norm.to_day < contracts_last_day(contract) ? result->norm.to_day : contracts_last_day(contract);
     return true;
 }
 

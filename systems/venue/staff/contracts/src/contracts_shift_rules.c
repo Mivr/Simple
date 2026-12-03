@@ -1,4 +1,3 @@
-#include <stdbool.h>
 #include <string.h>
 
 #include "lib/fmt/eutime/eutime.h"
@@ -15,15 +14,15 @@ bool contracts_blocking(uint8_t rule) {
            (rule >= CONTRACTS_RULE_OUTSIDE_CONTRACT && rule <= CONTRACTS_RULE_NOT_REGISTERED);
 }
 
-void contracts_finding_of(const contracts_item *item, uint8_t rule, int32_t value, contracts_finding *out) {
-    memset(out, 0, sizeof *out);
-    out->night = item->night;
-    out->person = item->person;
-    out->rule = rule;
-    out->value = value;
-    out->event_first = item->event_first;
-    out->position = item->position;
-    out->slot = item->slot;
+void contracts_finding_of(const contracts_item *item, uint8_t rule, int32_t value, contracts_finding *result) {
+    memset(result, 0, sizeof *result);
+    result->night = item->night;
+    result->person = item->person;
+    result->rule = rule;
+    result->value = value;
+    result->event_first = item->event_first;
+    result->position = item->position;
+    result->slot = item->slot;
 }
 
 void contracts_report(const contracts_walk *walk, const contracts_finding *finding) {
@@ -68,11 +67,11 @@ static void undeclared_findings(const contracts_walk *walk, const staff_contract
     }
 }
 
-static void raw_minutes(const contracts_item *item, contracts_minutes *out) {
+static void raw_minutes(const contracts_item *item, contracts_minutes *result) {
     int64_t length = contracts_gap_s(item->end_utc, item->start_utc) / CONTRACTS_MINUTE_S;
-    memset(out, 0, sizeof *out);
-    out->worked = length > INT32_MAX ? INT32_MAX : (length < INT32_MIN ? INT32_MIN : (int32_t)length);
-    out->converted = out->worked;
+    memset(result, 0, sizeof *result);
+    result->worked = length > INT32_MAX ? INT32_MAX : (length < INT32_MIN ? INT32_MIN : (int32_t)length);
+    result->converted = result->worked;
 }
 
 static void shift_findings(const shift_pass *pass, const contracts_item *item) {

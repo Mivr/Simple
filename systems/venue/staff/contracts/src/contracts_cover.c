@@ -1,4 +1,3 @@
-#include <stdbool.h>
 #include <string.h>
 
 #include "lib/fmt/eutime/eutime.h"
@@ -22,10 +21,10 @@ static uint32_t hours_covered(const contracts_item *item, int64_t night_start_ut
     return mask;
 }
 
-static void add_counts(contracts_staffing *out, const uint32_t *masks, bool declared) {
+static void add_counts(contracts_staffing *result, const uint32_t *masks, bool declared) {
     for (uint32_t reg = 0; reg < CONTRACTS_REGISTERS; reg++) {
         for (uint32_t hour = 0; hour < CONTRACTS_HOURS; hour++) {
-            uint8_t *count = declared ? &out->declared[reg][hour] : &out->not_declared[reg][hour];
+            uint8_t *count = declared ? &result->declared[reg][hour] : &result->not_declared[reg][hour];
             if ((masks[reg] & (1u << hour)) != 0 && *count < UINT8_MAX) (*count)++;
         }
     }
@@ -35,7 +34,7 @@ typedef struct {
     const night_scope *night;
     bool declared;
     uint32_t masks[CONTRACTS_REGISTERS];
-    contracts_staffing *out;
+    contracts_staffing *result;
 } staffing_run;
 
 static void take_shift(staffing_run *run, const contracts_item *item) {
@@ -46,14 +45,14 @@ static void take_shift(staffing_run *run, const contracts_item *item) {
     run->masks[role - 1u] |= hours_covered(item, run->night->from_utc);
     if (!run->declared || item->night != run->night->night) return;
     if (contracts_item_minutes(book, item, &minutes)) {
-        run->out->declared_minutes[role - 1u] += (uint32_t)minutes.worked;
+        run->result->declared_minutes[role - 1u] += (uint32_t)minutes.worked;
     }
 }
 
-static void person_staffing(const night_scope *night, uint32_t person, contracts_staffing *out) {
+static void person_staffing(const night_scope *night, uint32_t person, contracts_staffing *result) {
     contracts_pick pick = {.world = night->world, .person = person,
                            .from_utc = night->from_utc - CONTRACTS_DAY_S, .to_utc = night->to_utc};
-    staffing_run run = {.night = night, .out = out};
+    staffing_run run = {.night = night, .result = result};
     contracts_item items[2];
     int current = 0;
     bool more = contracts_next_shift(&pick, NULL, &items[0]);
@@ -63,18 +62,18 @@ static void person_staffing(const night_scope *night, uint32_t person, contracts
         more = contracts_next_shift(&pick, &items[current], &items[1 - current]);
         current = 1 - current;
     }
-    add_counts(out, run.masks, run.declared);
+    add_counts(result, run.masks, run.declared);
 }
 
-void contracts_staff_night(const contracts_world *world, int32_t night, contracts_staffing *out) {
+void contracts_staff_night(const contracts_world *world, int32_t night, contracts_staffing *result) {
     night_scope scope = {.world = world, .night = night};
     const shifts_roster *roster = world->reader->roster;
     uint32_t person = contracts_next_person(roster, 0);
-    memset(out, 0, sizeof *out);
+    memset(result, 0, sizeof *result);
     scope.from_utc = eutime_night_start_utc(night, CONTRACTS_UTC_OFFSET_S);
     scope.to_utc = eutime_night_start_utc(night + 1, CONTRACTS_UTC_OFFSET_S);
     while (person != 0) {
-        person_staffing(&scope, person, out);
+        person_staffing(&scope, person, result);
         person = contracts_next_person(roster, person);
     }
 }
@@ -83,45 +82,45 @@ static uint32_t lane_of(uint8_t reg) {
     return reg == CONTRACTS_COVER_BAR ? VENUE_MONEY_LANE_BAR : VENUE_MONEY_LANE_DOOR;
 }
 
-static void judge_turnover(uint32_t minutes, int64_t turnover_cents, uint8_t first_hour, contracts_verdict *out) {
+static void judge_turnover(uint32_t minutes, int64_t turnover_cents, uint8_t first_hour, contracts_verdict *result) {
     if (minutes == 0) {
-        out->per_staff_hour_cents = -1;
-        out->fail_hour[CONTRACTS_COVER_TURNOVER] = first_hour;
+        result->per_staff_hour_cents = -1;
+        result->fail_hour[CONTRACTS_COVER_TURNOVER] = first_hour;
         return;
     }
-    out->per_staff_hour_cents = turnover_cents * CONTRACTS_MINUTE_S / (int64_t)minutes;
-    if (out->per_staff_hour_cents > CONTRACTS_TURNOVER_PER_HOUR_CENTS) {
-        out->fail_hour[CONTRACTS_COVER_TURNOVER] = first_hour;
+    result->per_staff_hour_cents = turnover_cents * CONTRACTS_MINUTE_S / (int64_t)minutes;
+    if (result->per_staff_hour_cents > CONTRACTS_TURNOVER_PER_HOUR_CENTS) {
+        result->fail_hour[CONTRACTS_COVER_TURNOVER] = first_hour;
     }
 }
 
-static void judge_hour(const venue_money_hour *hour, uint8_t declared, uint8_t index, contracts_verdict *out) {
+static void judge_hour(const venue_money_hour *hour, uint8_t declared, uint8_t index, contracts_verdict *result) {
     uint32_t needed = ((uint32_t)hour->receipts + CONTRACTS_LOAD_RECEIPTS_PER_HOUR - 1u) /
                       CONTRACTS_LOAD_RECEIPTS_PER_HOUR;
-    if (declared < 1 && out->fail_hour[CONTRACTS_COVER_PRESENCE] == CONTRACTS_NO_HOUR) {
-        out->fail_hour[CONTRACTS_COVER_PRESENCE] = index;
+    if (declared < 1 && result->fail_hour[CONTRACTS_COVER_PRESENCE] == CONTRACTS_NO_HOUR) {
+        result->fail_hour[CONTRACTS_COVER_PRESENCE] = index;
     }
-    if (declared < needed && out->fail_hour[CONTRACTS_COVER_LOAD] == CONTRACTS_NO_HOUR) {
-        out->fail_hour[CONTRACTS_COVER_LOAD] = index;
+    if (declared < needed && result->fail_hour[CONTRACTS_COVER_LOAD] == CONTRACTS_NO_HOUR) {
+        result->fail_hour[CONTRACTS_COVER_LOAD] = index;
     }
 }
 
 void contracts_judge(const contracts_staffing *staffing, const venue_money_night *figures, uint8_t reg,
-                     contracts_verdict *out) {
+                     contracts_verdict *result) {
     uint8_t first_hour = CONTRACTS_NO_HOUR;
     int64_t turnover_cents = 0;
-    memset(out, 0, sizeof *out);
-    memset(out->fail_hour, CONTRACTS_NO_HOUR, sizeof out->fail_hour);
+    memset(result, 0, sizeof *result);
+    memset(result->fail_hour, CONTRACTS_NO_HOUR, sizeof result->fail_hour);
     if (figures == NULL || reg >= CONTRACTS_REGISTERS) return;
     for (uint8_t hour = 0; hour < CONTRACTS_HOURS; hour++) {
         const venue_money_hour *bucket = &figures->hours[lane_of(reg)][hour];
         turnover_cents += bucket->cents;
         if (bucket->receipts == 0) continue;
         if (first_hour == CONTRACTS_NO_HOUR) first_hour = hour;
-        judge_hour(bucket, staffing->declared[reg][hour], hour, out);
+        judge_hour(bucket, staffing->declared[reg][hour], hour, result);
     }
     if (reg == CONTRACTS_COVER_BAR && first_hour != CONTRACTS_NO_HOUR) {
-        judge_turnover(staffing->declared_minutes[reg], turnover_cents, first_hour, out);
+        judge_turnover(staffing->declared_minutes[reg], turnover_cents, first_hour, result);
     }
 }
 

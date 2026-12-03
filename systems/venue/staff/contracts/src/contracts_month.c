@@ -1,4 +1,3 @@
-#include <stdbool.h>
 #include <string.h>
 
 #include "lib/fmt/eutime/eutime.h"
@@ -12,25 +11,25 @@ static bool global_before(const contracts_item *left, const contracts_item *righ
     return memcmp(left->event, right->event, STAFF_ID_BYTES) < 0;
 }
 
-static bool person_after(const contracts_pick *window, const contracts_item *after, contracts_item *out) {
+static bool person_after(const contracts_pick *window, const contracts_item *after, contracts_item *result) {
     contracts_pick pick = *window;
-    if (after != NULL && pick.person == after->person) return contracts_next_shift(&pick, after, out);
+    if (after != NULL && pick.person == after->person) return contracts_next_shift(&pick, after, result);
     if (after != NULL) {
         int64_t at_least = pick.person > after->person ? after->start_utc : after->start_utc + 1;
         if (at_least > pick.from_utc) pick.from_utc = at_least;
     }
-    return contracts_next_shift(&pick, NULL, out);
+    return contracts_next_shift(&pick, NULL, result);
 }
 
-static bool global_next(const contracts_pick *window, const contracts_item *after, contracts_item *out) {
+static bool global_next(const contracts_pick *window, const contracts_item *after, contracts_item *result) {
     const shifts_roster *roster = window->world->reader->roster;
     contracts_pick pick = *window;
     contracts_item candidate;
     bool found = false;
     pick.person = contracts_next_person(roster, 0);
     while (pick.person != 0) {
-        if (person_after(&pick, after, &candidate) && (!found || global_before(&candidate, out))) {
-            *out = candidate;
+        if (person_after(&pick, after, &candidate) && (!found || global_before(&candidate, result))) {
+            *result = candidate;
             found = true;
         }
         pick.person = contracts_next_person(roster, pick.person);
@@ -38,30 +37,30 @@ static bool global_next(const contracts_pick *window, const contracts_item *afte
     return found;
 }
 
-static void take_row(const contracts_book *book, int32_t month_day, const contracts_item *item, contracts_print *out) {
+static void take_row(const contracts_book *book, int32_t month_day, const contracts_item *item, contracts_print *result) {
     staff_schedule_row row;
     contracts_minutes minutes;
     if (item->night < month_day || item->night >= eutime_month_next(month_day)) return;
     if (!contracts_declared(book, item->person, item->night)) return;
     contracts_row_of_item(item, &row);
-    out->hash = contracts_hash_row(out->hash, &row);
-    out->shifts++;
-    if (contracts_item_minutes(book, item, &minutes)) out->minutes += (uint32_t)minutes.worked;
+    result->hash = contracts_hash_row(result->hash, &row);
+    result->shifts++;
+    if (contracts_item_minutes(book, item, &minutes)) result->minutes += (uint32_t)minutes.worked;
 }
 
-bool contracts_fingerprint(const contracts_world *world, int32_t month_day, contracts_print *out) {
+bool contracts_fingerprint(const contracts_world *world, int32_t month_day, contracts_print *result) {
     contracts_pick window = {.world = world};
     contracts_item items[2];
     int current = 0;
     bool more;
-    if (!contracts_world_ok(world) || out == NULL || !contracts_month_ok(month_day)) return false;
-    memset(out, 0, sizeof *out);
-    out->hash = contracts_hash_start();
+    if (!contracts_world_ok(world) || result == NULL || !contracts_month_ok(month_day)) return false;
+    memset(result, 0, sizeof *result);
+    result->hash = contracts_hash_start();
     window.from_utc = eutime_night_start_utc(month_day - 1, CONTRACTS_UTC_OFFSET_S);
     window.to_utc = eutime_night_start_utc(eutime_month_next(month_day) + 1, CONTRACTS_UTC_OFFSET_S);
     more = global_next(&window, NULL, &items[0]);
     while (more) {
-        take_row(world->book, month_day, &items[current], out);
+        take_row(world->book, month_day, &items[current], result);
         more = global_next(&window, &items[current], &items[1 - current]);
         current = 1 - current;
     }

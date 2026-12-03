@@ -1,4 +1,3 @@
-#include <stdbool.h>
 #include <string.h>
 
 #include "lib/fmt/eutime/eutime.h"
@@ -9,7 +8,7 @@ enum { PEEK = 4, ROUNDS_MAX = SHIFTS_EVENTS_CAP * SHIFTS_PER_EVENT, BITS_PER_BYT
 typedef struct {
     const contracts_pick *pick;
     const contracts_item *after;
-    contracts_item *out;
+    contracts_item *result;
     int64_t low;
     int64_t reach;
     bool found;
@@ -58,17 +57,17 @@ static uint32_t first_bytes(const uint8_t *event_id) {
     return value;
 }
 
-static void item_of(const shifts_person_shift *seen, contracts_item *out) {
-    memset(out, 0, sizeof *out);
-    out->start_utc = seen->shift.start_utc;
-    out->end_utc = seen->shift.end_utc;
-    out->person = seen->shift.person;
-    out->position = seen->shift.position;
-    out->slot = seen->shift.slot;
-    out->flags = seen->shift.flags;
-    out->night = eutime_night(seen->event.start_utc, CONTRACTS_UTC_OFFSET_S);
-    memcpy(out->event, seen->event.identity, STAFF_ID_BYTES);
-    out->event_first = first_bytes(seen->event.identity);
+static void item_of(const shifts_person_shift *seen, contracts_item *result) {
+    memset(result, 0, sizeof *result);
+    result->start_utc = seen->shift.start_utc;
+    result->end_utc = seen->shift.end_utc;
+    result->person = seen->shift.person;
+    result->position = seen->shift.position;
+    result->slot = seen->shift.slot;
+    result->flags = seen->shift.flags;
+    result->night = eutime_night(seen->event.start_utc, CONTRACTS_UTC_OFFSET_S);
+    memcpy(result->event, seen->event.identity, STAFF_ID_BYTES);
+    result->event_first = first_bytes(seen->event.identity);
 }
 
 static bool eligible(const peek_run *run, const shifts_person_shift *seen) {
@@ -88,7 +87,7 @@ static size_t peek(peek_run *run) {
         if (best == PEEK || key_before(key_of_seen(&seen[index]), key_of_seen(&seen[best]))) best = index;
     }
     run->found = best < PEEK;
-    if (run->found) item_of(&seen[best], run->out);
+    if (run->found) item_of(&seen[best], run->result);
     return count;
 }
 
@@ -97,9 +96,9 @@ static bool pick_ok(const contracts_pick *pick) {
     return pick->world->reader != NULL && pick->world->reader->roster != NULL && pick->world->reader->calendar != NULL;
 }
 
-bool contracts_next_shift(const contracts_pick *pick, const contracts_item *after, contracts_item *out) {
-    peek_run run = {.pick = pick, .after = after, .out = out};
-    if (!pick_ok(pick) || out == NULL) return false;
+bool contracts_next_shift(const contracts_pick *pick, const contracts_item *after, contracts_item *result) {
+    peek_run run = {.pick = pick, .after = after, .result = result};
+    if (!pick_ok(pick) || result == NULL) return false;
     run.low = after != NULL && after->start_utc > pick->from_utc ? after->start_utc : pick->from_utc;
     for (size_t round = 0; round < ROUNDS_MAX && run.low < pick->to_utc; round++) {
         size_t count = peek(&run);
@@ -110,18 +109,18 @@ bool contracts_next_shift(const contracts_pick *pick, const contracts_item *afte
     return false;
 }
 
-bool contracts_item_minutes(const contracts_book *book, const contracts_item *item, contracts_minutes *out) {
+bool contracts_item_minutes(const contracts_book *book, const contracts_item *item, contracts_minutes *result) {
     const staff_contract *contract = contracts_of(book, item->person, item->night);
     uint8_t break_minutes = contract == NULL ? 0 : contract->break_minutes;
-    return contracts_shift_minutes(item->start_utc, item->end_utc, break_minutes, out);
+    return contracts_shift_minutes(item->start_utc, item->end_utc, break_minutes, result);
 }
 
-void contracts_row_of_item(const contracts_item *item, staff_schedule_row *out) {
-    memset(out, 0, sizeof *out);
-    out->start_utc = item->start_utc;
-    out->end_utc = item->end_utc;
-    out->person = item->person;
-    out->position = item->position;
-    out->slot = item->slot;
-    out->event_first = item->event_first;
+void contracts_row_of_item(const contracts_item *item, staff_schedule_row *result) {
+    memset(result, 0, sizeof *result);
+    result->start_utc = item->start_utc;
+    result->end_utc = item->end_utc;
+    result->person = item->person;
+    result->position = item->position;
+    result->slot = item->slot;
+    result->event_first = item->event_first;
 }

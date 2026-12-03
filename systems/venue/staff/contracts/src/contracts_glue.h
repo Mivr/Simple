@@ -86,7 +86,11 @@ const shifts_roster *contracts_read_roster(const ev_view *view);
 const venue_people_people *contracts_read_people(const ev_view *view);
 bool contracts_open_scene(contracts_scene *scene, const ev_view *view);
 
-bool contracts_emit_fact(ev_out *out, uint16_t kind, const void *event, uint32_t bytes);
+bool contracts_emit_contract_set(ev_out *out, const staff_contract *event);
+bool contracts_emit_role_set(ev_out *out, const staff_role *event);
+bool contracts_emit_approved(ev_out *out, const staff_approval *event);
+bool contracts_emit_rejected(ev_out *out, const staff_contract_refusal *event);
+bool contracts_emit_answered(ev_out *out, const staff_answered_records *event);
 unsigned char *contracts_emit_planned(ev_out *out, const staff_planned *event, uint32_t tail_bytes);
 
 void contracts_on_put(const ev_view *view, const ev_head *head, const staff_put_contract *event, ev_out *out);

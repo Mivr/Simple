@@ -1,5 +1,3 @@
-#include <stdbool.h>
-
 #include "lib/fmt/eutime/eutime.h"
 #include "systems/venue/staff/contracts/src/contracts_glue.h"
 

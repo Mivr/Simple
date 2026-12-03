@@ -1,4 +1,3 @@
-#include <stdbool.h>
 #include <string.h>
 
 #include "lib/fmt/eutime/eutime.h"
@@ -31,14 +30,14 @@ static bool unmirrored_active(const venue_money_money *money, uint8_t reg, int32
 }
 
 static void copy_hours(const contracts_staffing *staffing, const venue_money_night *figures, uint8_t reg,
-                       contracts_cover *out) {
+                       contracts_cover *result) {
     uint32_t lane = reg == CONTRACTS_COVER_BAR ? VENUE_MONEY_LANE_BAR : VENUE_MONEY_LANE_DOOR;
     for (uint32_t hour = 0; hour < CONTRACTS_HOURS; hour++) {
-        out->hours[hour].declared = staffing->declared[reg][hour];
-        out->hours[hour].not_declared = staffing->not_declared[reg][hour];
+        result->hours[hour].declared = staffing->declared[reg][hour];
+        result->hours[hour].not_declared = staffing->not_declared[reg][hour];
         if (figures == NULL) continue;
-        out->hours[hour].receipts = figures->hours[lane][hour].receipts;
-        out->hours[hour].cents = figures->hours[lane][hour].cents;
+        result->hours[hour].receipts = figures->hours[lane][hour].receipts;
+        result->hours[hour].cents = figures->hours[lane][hour].cents;
     }
 }
 
@@ -49,27 +48,27 @@ typedef struct {
     int32_t night;
 } cover_inputs;
 
-static void fill_register(const cover_inputs *inputs, uint8_t reg, contracts_cover *out) {
+static void fill_register(const cover_inputs *inputs, uint8_t reg, contracts_cover *result) {
     contracts_verdict verdict;
     contracts_judge(&inputs->staffing, inputs->figures, reg, &verdict);
-    copy_hours(&inputs->staffing, inputs->figures, reg, out);
-    out->turnover_per_staff_hour_cents = reg == CONTRACTS_COVER_BAR ? verdict.per_staff_hour_cents : 0;
-    out->declared_staff_minutes = inputs->staffing.declared_minutes[reg];
-    memcpy(out->fail_hour, verdict.fail_hour, sizeof out->fail_hour);
-    out->fails = contracts_verdict_fails(&verdict) ? 1u : 0u;
-    out->incomplete = unmirrored_active(inputs->money, reg, inputs->night) ? 1u : 0u;
-    out->passes = out->fails == 0 && out->incomplete == 0 ? 1u : 0u;
+    copy_hours(&inputs->staffing, inputs->figures, reg, result);
+    result->turnover_per_staff_hour_cents = reg == CONTRACTS_COVER_BAR ? verdict.per_staff_hour_cents : 0;
+    result->declared_staff_minutes = inputs->staffing.declared_minutes[reg];
+    memcpy(result->fail_hour, verdict.fail_hour, sizeof result->fail_hour);
+    result->fails = contracts_verdict_fails(&verdict) ? 1u : 0u;
+    result->incomplete = unmirrored_active(inputs->money, reg, inputs->night) ? 1u : 0u;
+    result->passes = result->fails == 0 && result->incomplete == 0 ? 1u : 0u;
 }
 
 bool contracts_coverage(const contracts_world *world, const venue_money_money *money, int32_t night,
-                        contracts_night_cover *out) {
+                        contracts_night_cover *result) {
     cover_inputs inputs = {.money = money, .night = night};
-    if (!contracts_world_ok(world) || money == NULL || out == NULL || !contracts_day_ok(night)) return false;
-    memset(out, 0, sizeof *out);
-    out->night = night;
-    out->clock_change = clock_changes(night) ? 1u : 0u;
+    if (!contracts_world_ok(world) || money == NULL || result == NULL || !contracts_day_ok(night)) return false;
+    memset(result, 0, sizeof *result);
+    result->night = night;
+    result->clock_change = clock_changes(night) ? 1u : 0u;
     contracts_staff_night(world, night, &inputs.staffing);
     inputs.figures = venue_money_night_of(money, night);
-    for (uint8_t reg = 0; reg < CONTRACTS_REGISTERS; reg++) fill_register(&inputs, reg, &out->registers[reg]);
+    for (uint8_t reg = 0; reg < CONTRACTS_REGISTERS; reg++) fill_register(&inputs, reg, &result->registers[reg]);
     return true;
 }

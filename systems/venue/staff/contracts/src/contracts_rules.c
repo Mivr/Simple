@@ -1,5 +1,3 @@
-#include <stdbool.h>
-
 #include "systems/venue/staff/contracts/src/contracts_glue.h"
 
 typedef struct {

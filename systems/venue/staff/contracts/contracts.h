@@ -176,10 +176,7 @@ typedef struct {
 _Static_assert(sizeof(contracts_book) == CONTRACTS_BOOK_BYTES, "the contracts selector is 280,864 bytes");
 _Static_assert(offsetof(contracts_book, staging_month) == 280832, "contracts_book has no implicit padding");
 _Static_assert(sizeof(contracts_state) == sizeof(contracts_book), "one selector, one state");
-_Static_assert(sizeof(contracts_minutes) == 16, "contracts_minutes has no implicit padding");
-_Static_assert(sizeof(contracts_print) == 16, "contracts_print has no implicit padding");
 _Static_assert(sizeof(contracts_finding) == 24, "a finding is 24 bytes");
-_Static_assert(sizeof(contracts_hour) == 8, "an hour bucket is 8 bytes");
 _Static_assert(sizeof(contracts_cover) == 216, "contracts_cover has no implicit padding");
 _Static_assert(sizeof(contracts_night_cover) == 440, "contracts_night_cover has no implicit padding");
 _Static_assert(CONTRACTS_ROLES_CAP == STAFF_POSITIONS_MAX, "a role per position");

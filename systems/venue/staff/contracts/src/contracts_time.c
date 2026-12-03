@@ -1,4 +1,3 @@
-#include <stdbool.h>
 #include <string.h>
 
 #include "lib/fmt/eutime/eutime.h"
@@ -36,17 +35,17 @@ static bool length_ok(int64_t start_utc, int64_t end_utc) {
     return end_utc - start_utc <= (int64_t)CONTRACTS_SHIFT_MAX_MINUTES * CONTRACTS_MINUTE_S;
 }
 
-bool contracts_shift_minutes(int64_t start_utc, int64_t end_utc, uint8_t break_minutes, contracts_minutes *out) {
+bool contracts_shift_minutes(int64_t start_utc, int64_t end_utc, uint8_t break_minutes, contracts_minutes *result) {
     int32_t length;
-    if (out == NULL) return false;
-    memset(out, 0, sizeof *out);
+    if (result == NULL) return false;
+    memset(result, 0, sizeof *result);
     if (!length_ok(start_utc, end_utc) || break_minutes > STAFF_BREAK_MAX) return false;
     length = (int32_t)((end_utc - start_utc) / CONTRACTS_MINUTE_S);
-    out->worked = length > CONTRACTS_BREAK_AFTER_MINUTES ? length - break_minutes : length;
-    out->night = (int32_t)(night_seconds(start_utc, end_utc) / CONTRACTS_MINUTE_S);
-    if (out->night > out->worked) out->night = out->worked;
-    out->converted = out->worked;
-    if (out->night >= NIGHT_CONVERT_MINUTES) out->converted += (out->night + NIGHT_DIVISOR / 2) / NIGHT_DIVISOR;
+    result->worked = length > CONTRACTS_BREAK_AFTER_MINUTES ? length - break_minutes : length;
+    result->night = (int32_t)(night_seconds(start_utc, end_utc) / CONTRACTS_MINUTE_S);
+    if (result->night > result->worked) result->night = result->worked;
+    result->converted = result->worked;
+    if (result->night >= NIGHT_CONVERT_MINUTES) result->converted += (result->night + NIGHT_DIVISOR / 2) / NIGHT_DIVISOR;
     return true;
 }
 
@@ -79,21 +78,21 @@ static int32_t first_of_month_index(int32_t index) {
     return contracts_civil_day(index / MONTHS_PER_YEAR, index % MONTHS_PER_YEAR + 1, 1);
 }
 
-static void summarised_period(const staff_contract *contract, int32_t day, contracts_range *out) {
+static void summarised_period(const staff_contract *contract, int32_t day, contracts_range *result) {
     int32_t start = month_index(contract->period_start_day);
     int32_t step = contract->reference_months;
     int32_t first = start + (month_index(day) - start) / step * step;
-    out->from_day = first_of_month_index(first);
-    out->to_day = first_of_month_index(first + step) - 1;
+    result->from_day = first_of_month_index(first);
+    result->to_day = first_of_month_index(first + step) - 1;
 }
 
-bool contracts_period(const staff_contract *contract, int32_t day, contracts_range *out) {
-    if (contract == NULL || out == NULL || !contracts_day_ok(day)) return false;
+bool contracts_period(const staff_contract *contract, int32_t day, contracts_range *result) {
+    if (contract == NULL || result == NULL || !contracts_day_ok(day)) return false;
     if (contracts_summarised_on(contract, day)) {
-        summarised_period(contract, day, out);
+        summarised_period(contract, day, result);
         return true;
     }
-    out->from_day = eutime_week_monday(day);
-    out->to_day = out->from_day + CONTRACTS_WEEK_DAYS - 1;
+    result->from_day = eutime_week_monday(day);
+    result->to_day = result->from_day + CONTRACTS_WEEK_DAYS - 1;
     return true;
 }

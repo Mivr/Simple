@@ -1,5 +1,3 @@
-#include <stdbool.h>
-
 #include "lib/fmt/eutime/eutime.h"
 #include "systems/venue/staff/contracts/src/contracts_glue.h"
 
@@ -124,4 +122,11 @@ size_t contracts_approved_rows(const contracts_book *book, int32_t month_day, co
         written++;
     }
     return written;
+}
+
+bool contracts_open_scene(contracts_scene *scene, const ev_view *view) {
+    scene->book = contracts_read_book(view);
+    scene->roster = contracts_read_roster(view);
+    scene->people = contracts_read_people(view);
+    return scene->book != NULL && scene->roster != NULL && scene->people != NULL;
 }

@@ -1,4 +1,3 @@
-#include <stdbool.h>
 #include <string.h>
 
 #include "systems/venue/staff/contracts/src/contracts_glue.h"

@@ -1,22 +1,6 @@
-#include <stdbool.h>
 #include <string.h>
 
 #include "systems/venue/staff/contracts/src/contracts_glue.h"
-
-bool contracts_emit_fact(ev_out *out, uint16_t kind, const void *event, uint32_t bytes) {
-    unsigned char *payload = ev_reserve(out, kind, bytes);
-    if (payload == NULL) return false;
-    memcpy(payload, event, bytes);
-    ev_commit(out);
-    return true;
-}
-
-unsigned char *contracts_emit_planned(ev_out *out, const staff_planned *event, uint32_t tail_bytes) {
-    unsigned char *payload = ev_reserve(out, STAFF_CONTRACTS_PLANNED_SET, STAFF_PLANNED_BYTES + tail_bytes);
-    if (payload == NULL) return NULL;
-    memcpy(payload, event, sizeof *event);
-    return payload + sizeof *event;
-}
 
 bool contracts_answer(ev_out *out, const contracts_request *request, const contracts_result *result) {
     staff_answered_records answered = {.call = *request->call, .person = result->person,
@@ -24,14 +8,14 @@ bool contracts_answer(ev_out *out, const contracts_request *request, const contr
                                        .minutes = result->minutes, .contract = result->contract,
                                        .position = result->position, .role = result->role, .late = result->late,
                                        .outcome = result->outcome, .reason = result->reason};
-    return contracts_emit_fact(out, STAFF_ANSWERED_RECORDS, &answered, sizeof answered);
+    return contracts_emit_answered(out, &answered);
 }
 
 bool contracts_refuse(ev_out *out, const contracts_request *request, const contracts_result *result) {
     staff_contract_refusal refusal = {.subject = result->subject, .command = request->command,
                                       .reason = result->reason, .person = result->person};
     contracts_result refused = *result;
-    if (!contracts_emit_fact(out, STAFF_CONTRACTS_REJECTED, &refusal, sizeof refusal)) return false;
+    if (!contracts_emit_rejected(out, &refusal)) return false;
     refused.outcome = STAFF_OUTCOME_REFUSED;
     return contracts_answer(out, request, &refused);
 }
