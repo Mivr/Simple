@@ -187,6 +187,11 @@ static call_request make_call(uint8_t variant) {
     if (variant == 1) call.ticket.tool = CALL_TOOL_MAX + 1;
     if (variant == 2) call.ticket.caller = 0;
     if (variant == 3) call.address.slot = 0;
+    if (variant == 4) call.address.slot = CALL_SLOT_MAX + 1;
+    if (variant == 5) call.ticket.caller = CALL_CALLER_LOGGED + 1;
+    if (variant == 6) call.address.system = CALL_SYSTEM_MAX + 1;
+    if (variant == 7) call.args_bytes = CALL_ARGS_MAX + 1u;
+    if (variant == 8) call.address.system = 0;
     return call;
 }
 
@@ -287,7 +292,7 @@ static void run_op(reader *input) {
     model_clear(&expected);
     current.people = people_bench_people();
     current.seed = people_bench_seed();
-    current.call = make_call(broken < 3u ? broken : 0u);
+    current.call = make_call(broken < 9u ? broken : 0u);
     current.person = make_person(input);
     prepare_texts(operation, input);
     dispatch(operation, input);
