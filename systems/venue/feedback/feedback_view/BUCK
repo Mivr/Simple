@@ -1,0 +1,102 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "feedback_view",
+    srcs = glob(["src/*.c"]),
+    headers = ["feedback_view.h"] + glob(["src/*.h"]),
+    deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/eutime:eutime",
+        "//lib/rt/evcontract:evcontract",
+        "//lib/view/rows:rows",
+    ],
+    exported_deps = [
+        "//lib/rt/evdecl:evdecl",
+        "//systems/venue/feedback/catalog:catalog",
+        "//systems/venue/feedback/requests:requests",
+        "//systems/venue/shared/venue_calendar:venue_calendar",
+        "//systems/venue/shared/venue_people:venue_people",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "bench",
+    srcs = ["tests/feedback_view_bench.c"],
+    headers = ["tests/feedback_view_bench.h"],
+    exported_deps = [
+        ":feedback_view",
+        "//lib/base/core:core",
+        "//lib/rt/evtest:evtest",
+        "//lib/view/rows:rows",
+        "//systems/venue/feedback/catalog:catalog",
+        "//systems/venue/feedback/requests:requests",
+        "//systems/venue/shared/venue_people:venue_people",
+    ],
+)
+
+c_test(
+    name = "feedback_view_add_test",
+    srcs = ["tests/feedback_view_add_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "feedback_view_write_test",
+    srcs = ["tests/feedback_view_write_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "feedback_view_get_test",
+    srcs = ["tests/feedback_view_get_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "feedback_view_list_test",
+    srcs = ["tests/feedback_view_list_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "feedback_view_status_test",
+    srcs = ["tests/feedback_view_status_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "feedback_view_refusal_test",
+    srcs = ["tests/feedback_view_refusal_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "feedback_view_broken_test",
+    srcs = ["tests/feedback_view_broken_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "feedback_view_text_test",
+    srcs = ["tests/feedback_view_text_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "feedback_view_time_test",
+    srcs = ["tests/feedback_view_time_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "feedback_view_reply_test",
+    srcs = ["tests/feedback_view_reply_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "feedback_view_budget_test",
+    srcs = ["tests/feedback_view_budget_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
