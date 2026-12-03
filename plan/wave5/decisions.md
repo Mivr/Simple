@@ -644,3 +644,13 @@ tool systems is checked by the application's wiring test (T564), not the root.
   refused step; a nonzero reserved byte is now refused by the layout check where the old reactor answered
   `BAD_TEXT` (internal input, no client sees it). One struct serves several entries of one layout (`evlock` takes no
   type aliases). The entry shapes are first used by T602a, T611a–c and Outside's foreign catalog.
+
+## Notes from T601c
+
+- T601c (1211334): `venue.reservations`, scope 3, 24 entries: 20 own (external: the five website inputs and the six
+  outbound facts; internal: `cancelled_at`, `text_set`, `changed_outside`, `rejected`, the four requests and
+  `answered`), then `clock.tick`, `call.asked`, `call.reply`, `declare.row`. The five texts of a booking share one
+  tail of 1,440 bytes (a `book` request four in 1,312). Mirror inputs keep the old ranges; the request asks accept
+  party 0..255 and arrival 0..5999 so the late refusals stay in the handler; `rejected.command` is a new enumeration
+  0..8. **For T604a:** `reservations.apply` and `fail` still carry kind (0..4), fields and texts, which the old
+  commands required to be zero; the catalog has no "must be zero" rule, so T604a keeps the old `BAD_FIELD` check.
