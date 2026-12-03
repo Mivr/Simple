@@ -163,7 +163,7 @@ static convert_config config_of(void) {
     config.scratch = club_host.scratch;
     config.scratch_bytes = club_host.scratch_bytes;
     config.memory = memory;
-    config.memory_bytes = sizeof memory;
+    config.memory_bytes = convert_memory_bytes(&config);
     return config;
 }
 
@@ -173,7 +173,7 @@ convert_rc kit_convert(convert_report *report) {
     if (files.ops->replace(files.ctx, name_of(OLD_NAME), log_image, (size_t)log_size, 0600) != PORTS_KFS_OK) {
         return CONVERT_OLD_IO;
     }
-    if (convert_memory_bytes(&config) > sizeof memory) return CONVERT_ARG;
+    if (config.memory_bytes == 0 || config.memory_bytes > sizeof memory) return CONVERT_ARG;
     return convert_run(&kit_frame, &config, report);
 }
 

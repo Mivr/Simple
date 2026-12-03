@@ -11,14 +11,15 @@
 #include "tools/convert/venue/tests/venue_resv_kit.h"
 
 enum {
-    CHUNK = 76,
+    CHUNK = 24,
+    CHUNK_PAYLOAD = CHUNK - 4,
     PAYLOAD_AT = 4,
     MAX_RECORDS = 48,
     OPS = 32,
     RAW_OPS = 25,
     SEEDS = 4,
     LETTERS = 26,
-    FUZZ_WINDOW_BYTES = 262144,
+    FUZZ_WINDOW_BYTES = RAWFILE_MIN_WINDOW_BYTES,
     NOW_STEP = 1000
 };
 
@@ -40,12 +41,71 @@ static const uint16_t STORED[RAW_OPS] = {
     OLD_RESV_REJECTED,
 };
 
+typedef struct {
+    uint32_t count;
+    uint32_t rejected;
+    uint8_t active[PEOPLE_CAP];
+    char name[PEOPLE_CAP][OLD_PEOPLE_TEXT_BYTES];
+    char email[PEOPLE_CAP][OLD_PEOPLE_TEXT_BYTES];
+} old_people_model;
+
 static uint32_t current_corr;
+static old_people_model model;
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
 static void require(bool holds) {
     if (!holds) abort();
+}
+
+static void model_reject(void) {
+    if (model.rejected < UINT32_MAX) model.rejected++;
+}
+
+static bool model_known(uint32_t person) {
+    return person != 0 && person <= model.count && person <= PEOPLE_CAP;
+}
+
+static void model_added(const old_people_text_t *old) {
+    if (old->person == 0 || old->person > PEOPLE_CAP || old->person - 1u > model.count) {
+        model_reject();
+        return;
+    }
+    model.active[old->person - 1u] = 1;
+    memcpy(model.name[old->person - 1u], old->text, OLD_PEOPLE_TEXT_BYTES);
+    if (old->person > model.count) model.count = old->person;
+}
+
+static void model_text(uint16_t type, const old_people_text_t *old) {
+    if (!model_known(old->person)) {
+        model_reject();
+        return;
+    }
+    memcpy(type == OLD_PEOPLE_NAMED ? model.name[old->person - 1u] : model.email[old->person - 1u], old->text,
+           OLD_PEOPLE_TEXT_BYTES);
+}
+
+static void model_fold(uint16_t type, const uint8_t *payload) {
+    old_people_text_t old;
+    memcpy(&old, payload, sizeof old);
+    if (type == OLD_PEOPLE_ADDED) model_added(&old);
+    if (type == OLD_PEOPLE_NAMED || type == OLD_PEOPLE_EMAIL_SET) model_text(type, &old);
+    if (type == OLD_PEOPLE_REJECTED) model_reject();
+    if (type != OLD_PEOPLE_REMOVED) return;
+    if (!model_known(old.person)) {
+        model_reject();
+        return;
+    }
+    model.active[old.person - 1u] = 0;
+}
+
+static void model_check(const venue_people_people *people) {
+    require(people->n_people == model.count && people->n_rejected == model.rejected);
+    for (uint32_t index = 0; index < model.count && index < PEOPLE_CAP; index++) {
+        require(people->person[index].active == model.active[index]);
+        require(memcmp(people->person[index].name, model.name[index], OLD_PEOPLE_TEXT_BYTES) == 0);
+        require(memcmp(people->person[index].email, model.email[index], OLD_PEOPLE_TEXT_BYTES) == 0);
+    }
 }
 
 static uint32_t corr_of(const chunk *part) {
@@ -56,6 +116,7 @@ static void raw(const chunk *part) {
     kit_old old = {STORED[part->operation], 1, corr_of(part), part->payload, CONVERT_OLD_PAYLOAD_BYTES};
     if ((part->flags & 2u) != 0) old.version = 2;
     kit_log_raw(&old);
+    if (old.version == 1) model_fold(old.type, part->payload);
 }
 
 static void text_part(const chunk *part, uint16_t type, const uint8_t *owner) {
@@ -81,6 +142,7 @@ static void person(const chunk *part) {
         old.text[index] = (char)('a' + part->payload[1u + index] % LETTERS);
     }
     kit_log(types[part->second % 3u], corr_of(part), &old, sizeof old);
+    model_fold(types[part->second % 3u], (const uint8_t *)&old);
 }
 
 static void structured(const chunk *part) {
@@ -99,9 +161,12 @@ static void structured(const chunk *part) {
 static void build(const uint8_t *data, size_t size) {
     size_t count = size / CHUNK < MAX_RECORDS ? size / CHUNK : MAX_RECORDS;
     current_corr = 0;
+    memset(&model, 0, sizeof model);
     for (size_t index = 0; index < count; index++) {
         const uint8_t *bytes = data + index * CHUNK;
-        chunk part = {(uint8_t)(bytes[0] % OPS), bytes[1], bytes[2], bytes[3], bytes + PAYLOAD_AT};
+        uint8_t payload[CONVERT_OLD_PAYLOAD_BYTES];
+        chunk part = {(uint8_t)(bytes[0] % OPS), bytes[1], bytes[2], bytes[3], payload};
+        for (size_t at = 0; at < sizeof payload; at++) payload[at] = bytes[PAYLOAD_AT + at % CHUNK_PAYLOAD];
         if (part.operation < RAW_OPS) {
             raw(&part);
         } else {
@@ -132,6 +197,8 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     build(data, size);
     result = kit_convert(&report);
     require(expected(result));
-    if (result == CONVERT_OK) require(kit_read() > 0 && report.deliveries == 0);
+    if (result != CONVERT_OK) return 0;
+    require(kit_read() > 0 && report.deliveries == 0);
+    model_check(&kit_venue.people.people);
     return 0;
 }
