@@ -867,3 +867,13 @@ Phase 2 is done at `52b6d7a` (verified: 1,500 result files and 12,854 tests per 
   change can always be answered. The fuzz folds at most 12 stored records and delivers at most 4 inputs (the state,
   458 KB, is hashed twice a step): 492 s. Not checked: whether a dropped `requested` fold raises `last_change` as
   the old code did.
+
+## Notes from T604d
+
+- T604d: `reservations_view`. Its README's table of `reservations.answered` is the contract T604b and T604c emit
+  (they were told to match it and pin it). Argument errors: the view adds the `\n` (host 5.4). `TABLE_TAKEN` prints
+  `answered.table`, else the reservation's current table. A text refusal (reason 3 or 14, `field` 1 to 5) prints
+  `the <word> could not be stored (code n); the change will not be sent.` **The view needs 223,296 bytes of scratch**
+  for a listing, where host 5.3 says views have none: Venue's system (T605b) sizes its scratch for it. Old cases
+  without counterpart: `a_lost_text_part_stops_the_change_and_the_tick_fails_it` and row 593 (texts arrive whole,
+  D10). Fuzz 28 s.
