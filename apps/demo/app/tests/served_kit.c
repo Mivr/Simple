@@ -68,12 +68,15 @@ static bool outcall_fits(const ev_system *system, const root_binding *binding) {
     return false;
 }
 
+static bool socket_entry(const ev_entry *entry) {
+    return entry == &http_send_entry || entry == &http_received_entry || entry == &ev_rt_step_refused_entry;
+}
+
 static bool by_driver(const ev_system *system, const root_binding *binding) {
     const ev_entry *entry = served_entry_of(system, binding->kind);
     if (entry == NULL) return false;
     switch (binding->driver) {
-        case ROOT_DRIVER_SOCKET:
-            return entry == &http_send_entry || entry == &http_received_entry || entry == &ev_rt_step_refused_entry;
+        case ROOT_DRIVER_SOCKET: return socket_entry(entry);
         case ROOT_DRIVER_HTTPS: return outcall_fits(system, binding);
         case ROOT_DRIVER_CONSOLE: return entry == &io_line_entry;
         case ROOT_DRIVER_CLOCK: return entry == &clock_tick_entry && served_input_of(system, binding->kind);
