@@ -361,3 +361,10 @@ lightly loaded machine and timed out at 10 s in the whole-tree run after T516c (
 a re-run does not help). Split into four tests of four unwrap numbers each, every one of the 84,480 checks kept
 (03e641f). Briefs keep asking for every test target under 5 s in the sanitizer build; a test case near that
 budget is a defect of the test, not a flake.
+
+## For the owner: stored clock ticks on an idle server (ruling AH3)
+
+The port design counts 15 tick bindings across the four systems, one stored `clock.tick` per binding per second:
+about 78 MB a day, some 28 GB a year, on a server that does nothing. It follows from "every event is stored" (G10)
+and is measured in phase 3. Option, not taken unless you choose it: a system asks for ticks only while it has a
+conversation or deadline open, which would make an idle server store nearly nothing.
