@@ -1,0 +1,11 @@
+case ended-event
+at 1799990000
+call token:caller01 book_reservation {"event_id":"00000100-0000-0000-0000-000000000000","table":"E1","party_size":2,"arrival":"20:00","guest_name":"On Time"}
+capture ON "Reservation " ":"
+at +40000
+call token:caller01 book_reservation {"event_id":"00000100-0000-0000-0000-000000000000","table":"E2","party_size":2,"arrival":"20:00","guest_name":"Too Late"}
+call token:caller01 book_reservation {"date":"2027-01-15","table":"E2","party_size":2,"arrival":"20:00","guest_name":"Too Late"}
+call token:caller01 list_reservations {"event_id":"00000100-0000-0000-0000-000000000000"}
+call token:caller01 update_reservation {"reservation_id":"$ON","party_size":3}
+call token:caller01 cancel_reservation {"reservation_id":"$ON","reason":"too late"}
+call token:caller01 reinstate_reservation {"reservation_id":"$ON"}

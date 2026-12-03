@@ -1,0 +1,39 @@
+lock 1 outside.sync 4
+0 sync.run_wanted a84557617b05841c7986ac5dcd48ef5758e81bfaa6f3912ac7da6fd53ab1c345
+range field adapter 1 3
+1 sync.answered 3e3504d515c11ea1f6d3d25224db88757e8062e5ee7527b67c955529fbb651c8
+range field call.ticket.tool 0 159
+range field call.ticket.caller 1 3
+range field call.address.system 1 16
+range field call.address.slot 1 5
+range field call.args_bytes 0 65472
+range field text_bytes 0 256
+range field outcome 1 3
+range field systems 0 15
+2 clock.tick c1274a25de317e69062c653930d39cd4409f4af7c4c38dc01dee60eec076097f
+3 call.asked 9850136c1a5c4ea36bef23c3c071fef7293e6e1adedd85c57cb163f0c0b31018
+range field ticket.tool 0 159
+range field ticket.caller 1 3
+range field address.system 1 16
+range field address.slot 1 5
+range field args_bytes 0 65472
+4 call.reply 0347b3077ce31be7c80bf2b4209acb4d74ecf5f0d90389bfbc716cf622de170f
+range field is_error 0 1
+range field overflow 0 1
+range field bytes 0 65488
+5 declare.row 69c55a27836dbf97f4493c3b8f5c5803dd426261e398ac399169279a738b832b
+range field address.system 1 16
+range field address.slot 1 5
+range field row_kind 1 5
+range field row 0 191
+range field wire_bytes 0 32768
+6 signin.fetch_now 45437c0b03d52fa7db80c764b073b361684d958f20ab696628e224da9506c823
+range field reason 5 5
+7 signin.fetch_status 4cfc6f5b824bca840abc19741ada1f05ceffabd6e45f474c4604a90cd169e4c5
+range field phase 1 2
+range field reason 1 5
+range field outcome 0 10
+range field keys 0 4
+range field http_status 0 599
+range field retry_after_s 0 3600
+head 8 13db81e3f5fa167061898fe1b105719a29a733af7a03d7fcefa0a4f7e85bae68

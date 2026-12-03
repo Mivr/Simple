@@ -1,0 +1,57 @@
+case store-full
+at 1760000000
+call token:caller01 reservations.book {"event_id":"00000100-0000-0000-0000-000000000000","table":"S00","party_size":2,"arrival":"20:00","guest_name":"Store 00"}
+call token:caller01 reservations.book {"event_id":"00000100-0000-0000-0000-000000000000","table":"S01","party_size":2,"arrival":"20:00","guest_name":"Store 01"}
+call token:caller01 reservations.book {"event_id":"00000100-0000-0000-0000-000000000000","table":"S02","party_size":2,"arrival":"20:00","guest_name":"Store 02"}
+call token:caller01 reservations.book {"event_id":"00000100-0000-0000-0000-000000000000","table":"S03","party_size":2,"arrival":"20:00","guest_name":"Store 03"}
+call token:caller01 reservations.book {"event_id":"00000100-0000-0000-0000-000000000000","table":"S04","party_size":2,"arrival":"20:00","guest_name":"Store 04"}
+call token:caller01 reservations.book {"event_id":"00000100-0000-0000-0000-000000000000","table":"S05","party_size":2,"arrival":"20:00","guest_name":"Store 05"}
+call token:caller01 reservations.book {"event_id":"00000100-0000-0000-0000-000000000000","table":"S06","party_size":2,"arrival":"20:00","guest_name":"Store 06"}
+call token:caller01 reservations.book {"event_id":"00000100-0000-0000-0000-000000000000","table":"S07","party_size":2,"arrival":"20:00","guest_name":"Store 07"}
+call token:caller01 reservations.book {"event_id":"00000100-0000-0000-0000-000000000000","table":"S08","party_size":2,"arrival":"20:00","guest_name":"Store 08"}
+call token:caller01 reservations.book {"event_id":"00000100-0000-0000-0000-000000000000","table":"S09","party_size":2,"arrival":"20:00","guest_name":"Store 09"}
+call token:caller01 reservations.book {"event_id":"00000100-0000-0000-0000-000000000000","table":"S10","party_size":2,"arrival":"20:00","guest_name":"Store 10"}
+call token:caller01 reservations.book {"event_id":"00000100-0000-0000-0000-000000000000","table":"S11","party_size":2,"arrival":"20:00","guest_name":"Store 11"}
+call token:caller01 reservations.book {"event_id":"00000100-0000-0000-0000-000000000000","table":"S12","party_size":2,"arrival":"20:00","guest_name":"Store 12"}
+call token:caller01 reservations.book {"event_id":"00000100-0000-0000-0000-000000000000","table":"S13","party_size":2,"arrival":"20:00","guest_name":"Store 13"}
+call token:caller01 reservations.book {"event_id":"00000100-0000-0000-0000-000000000000","table":"S14","party_size":2,"arrival":"20:00","guest_name":"Store 14"}
+call token:caller01 reservations.book {"event_id":"00000100-0000-0000-0000-000000000000","table":"S15","party_size":2,"arrival":"20:00","guest_name":"Store 15"}
+call token:caller01 reservations.book {"event_id":"00000100-0000-0000-0000-000000000000","table":"S16","party_size":2,"arrival":"20:00","guest_name":"Store 16"}
+call token:caller01 reservations.book {"event_id":"00000100-0000-0000-0000-000000000000","table":"S17","party_size":2,"arrival":"20:00","guest_name":"Store 17"}
+call token:caller01 reservations.book {"event_id":"00000100-0000-0000-0000-000000000000","table":"S18","party_size":2,"arrival":"20:00","guest_name":"Store 18"}
+call token:caller01 reservations.book {"event_id":"00000100-0000-0000-0000-000000000000","table":"S19","party_size":2,"arrival":"20:00","guest_name":"Store 19"}
+call token:caller01 reservations.book {"event_id":"00000100-0000-0000-0000-000000000000","table":"S20","party_size":2,"arrival":"20:00","guest_name":"Store 20"}
+call token:caller01 reservations.book {"event_id":"00000100-0000-0000-0000-000000000000","table":"S21","party_size":2,"arrival":"20:00","guest_name":"Store 21"}
+call token:caller01 reservations.book {"event_id":"00000100-0000-0000-0000-000000000000","table":"S22","party_size":2,"arrival":"20:00","guest_name":"Store 22"}
+call token:caller01 reservations.book {"event_id":"00000100-0000-0000-0000-000000000000","table":"S23","party_size":2,"arrival":"20:00","guest_name":"Store 23"}
+call token:caller01 reservations.book {"event_id":"00000100-0000-0000-0000-000000000000","table":"S24","party_size":2,"arrival":"20:00","guest_name":"Store 24"}
+call token:caller01 reservations.book {"event_id":"00000100-0000-0000-0000-000000000000","table":"S25","party_size":2,"arrival":"20:00","guest_name":"Store 25"}
+call token:caller01 reservations.book {"event_id":"00000100-0000-0000-0000-000000000000","table":"S26","party_size":2,"arrival":"20:00","guest_name":"Store 26"}
+call token:caller01 reservations.book {"event_id":"00000100-0000-0000-0000-000000000000","table":"S27","party_size":2,"arrival":"20:00","guest_name":"Store 27"}
+call token:caller01 reservations.book {"event_id":"00000100-0000-0000-0000-000000000000","table":"S28","party_size":2,"arrival":"20:00","guest_name":"Store 28"}
+call token:caller01 reservations.book {"event_id":"00000100-0000-0000-0000-000000000000","table":"S29","party_size":2,"arrival":"20:00","guest_name":"Store 29"}
+call token:caller01 reservations.book {"event_id":"00000100-0000-0000-0000-000000000000","table":"S30","party_size":2,"arrival":"20:00","guest_name":"Store 30"}
+call token:caller01 reservations.book {"event_id":"00000100-0000-0000-0000-000000000000","table":"S31","party_size":2,"arrival":"20:00","guest_name":"Store 31"}
+call token:caller01 reservations.book {"event_id":"00000100-0000-0000-0000-000000000000","table":"S32","party_size":2,"arrival":"20:00","guest_name":"Store 32"}
+call token:caller01 reservations.book {"event_id":"00000100-0000-0000-0000-000000000000","table":"S33","party_size":2,"arrival":"20:00","guest_name":"Store 33"}
+call token:caller01 reservations.book {"event_id":"00000100-0000-0000-0000-000000000000","table":"S34","party_size":2,"arrival":"20:00","guest_name":"Store 34"}
+call token:caller01 reservations.book {"event_id":"00000100-0000-0000-0000-000000000000","table":"S35","party_size":2,"arrival":"20:00","guest_name":"Store 35"}
+call token:caller01 reservations.book {"event_id":"00000100-0000-0000-0000-000000000000","table":"S36","party_size":2,"arrival":"20:00","guest_name":"Store 36"}
+call token:caller01 reservations.book {"event_id":"00000100-0000-0000-0000-000000000000","table":"S37","party_size":2,"arrival":"20:00","guest_name":"Store 37"}
+call token:caller01 reservations.book {"event_id":"00000100-0000-0000-0000-000000000000","table":"S38","party_size":2,"arrival":"20:00","guest_name":"Store 38"}
+call token:caller01 reservations.book {"event_id":"00000100-0000-0000-0000-000000000000","table":"S39","party_size":2,"arrival":"20:00","guest_name":"Store 39"}
+call token:caller01 reservations.book {"event_id":"00000100-0000-0000-0000-000000000000","table":"S40","party_size":2,"arrival":"20:00","guest_name":"Store 40"}
+call token:caller01 reservations.book {"event_id":"00000100-0000-0000-0000-000000000000","table":"S41","party_size":2,"arrival":"20:00","guest_name":"Store 41"}
+call token:caller01 reservations.book {"event_id":"00000100-0000-0000-0000-000000000000","table":"S42","party_size":2,"arrival":"20:00","guest_name":"Store 42"}
+call token:caller01 reservations.book {"event_id":"00000100-0000-0000-0000-000000000000","table":"S43","party_size":2,"arrival":"20:00","guest_name":"Store 43"}
+call token:caller01 reservations.book {"event_id":"00000100-0000-0000-0000-000000000000","table":"S44","party_size":2,"arrival":"20:00","guest_name":"Store 44"}
+call token:caller01 reservations.book {"event_id":"00000100-0000-0000-0000-000000000000","table":"S45","party_size":2,"arrival":"20:00","guest_name":"Store 45"}
+call token:caller01 reservations.book {"event_id":"00000100-0000-0000-0000-000000000000","table":"S46","party_size":2,"arrival":"20:00","guest_name":"Store 46"}
+call token:caller01 reservations.book {"event_id":"00000100-0000-0000-0000-000000000000","table":"S47","party_size":2,"arrival":"20:00","guest_name":"Store 47"}
+call token:caller01 reservations.book {"event_id":"00000100-0000-0000-0000-000000000000","table":"S48","party_size":2,"arrival":"20:00","guest_name":"Store 48"}
+call token:caller01 reservations.book {"event_id":"00000100-0000-0000-0000-000000000000","table":"S49","party_size":2,"arrival":"20:00","guest_name":"Store 49"}
+call token:caller01 reservations.book {"event_id":"00000100-0000-0000-0000-000000000000","table":"S50","party_size":2,"arrival":"20:00","guest_name":"Store 50"}
+call token:caller01 reservations.book {"event_id":"00000100-0000-0000-0000-000000000000","table":"S51","party_size":2,"arrival":"20:00","guest_name":"Store 51"}
+call token:caller02 reservations.list {"event_id":"00000100-0000-0000-0000-000000000000","offset":99}
+crash
+call token:caller02 reservations.book {"event_id":"01000100-0000-0000-0000-000000000000","table":"S99","party_size":2,"arrival":"20:00","guest_name":"Over"}

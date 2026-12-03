@@ -1160,3 +1160,47 @@ again every tick.
 **BC2. Connector catalog records may carry more than 4.7's field lists where a fold of the module's own record alone
 must rebuild the conversation (AE1)**, as T670a's `parse_next` carries the call, operation, argument and done. Each
 added field is named in the catalog's README with the module that reads it. T670b–d follow T670a's form.
+
+## BD. Found by the implementer of T611b (calendar_ask)
+
+**BD1. `calendar.answered` gets the outcome `CALENDAR_OUTCOME_FOUND_RANGE` (6)**: `find_events` with `from_date` and
+`to_date` answers 6, with `date` answers `FOUND` (2), even when the range is one night, because the old tool printed
+"on the nights X to X" for the one and "on the night of X" for the other. The lock's `outcome` range widens from
+1..5 to 1..6 (a widening, decision 23); no field is added. T611b makes the change in the calendar catalog (T601a's
+package, allowed for this task) with a test that each form gives its outcome; `calendar_view` (T611c) prints by it.
+
+## BE. Found by the implementer of T616a (Venue's foreign catalog, Money and Front entries)
+
+**BE1. Until a system is ported, the club application declares the catalogs other systems list as foreign, as
+catalog-only subsystems (no module, no instance, no state), so `evwire`'s `owned_elsewhere` holds.** A foreign
+entry must be listed by another system's own catalog (`EVWIRE_FOREIGN`, `lib/rt/evwire/src/evwire_catalogs.c`
+`foreign_owned`). Venue's foreign catalog lists Money's `money.sales_night_figures` and `books.fiscal_device_set` and
+Front's `notify.raise`, `notify.opened`, `notify.rejected`; port.md's app chain wires Venue (T616c) before Money
+(T650c) and Front's notify (T634c), so without this no order of merges passes. So: AZ1's `money` placeholder gains the
+subsystems `money` (catalog `money.money`) and `books` (catalog `money.books`); Front's system gains a catalog-only
+`notify` subsystem (catalog `front.notify`) until T634b gives it modules and instances; Outside's placeholder gains
+catalog-only subsystems the same way when a foreign catalog first lists one of its entries. T616a makes the change
+(its paths grow by `apps/club/app` and `systems/front/system` for it), with a test that the plan keeps Front at 4 and
+the placeholders hold no state and take no input. If the wiring check refuses a catalog-only subsystem (for example
+`EVWIRE_NO_SUBSCRIBER` on its inputs), the implementer stops and reports the finding. T616b/T616c, T634b/T634c and
+T650b/T650c replace the catalog-only subsystems with the real ones; Money's and Outside's foreign catalogs (T650a,
+T676a) are not in the application until their systems are, so they need nothing.
+
+## BF. Found by the implementer of T615a (feedback requests)
+
+**BF1. A module whose old state held a fixed slot per text keeps the old counts but holds its texts in a bounded
+pool**, because the runtime digests every state object around every call (AW4) and a state of megabytes can be
+neither fuzzed nor replayed at a usable speed. `requests` keeps 1,024 requests, 4,096 comments and 4,096 changes and
+the old text limits, with two 256 KiB pools (bodies and comments; state 1.1 MB, the old 9 MB). A text that does not
+fit is refused `FULL`, `COMMENTS_FULL` or, for an edit, `CHANGES_FULL`, where the old module refused only at its
+counts. This is an accepted difference of kind "capacity" (T618d lists any case that meets it as an exact entry),
+the converter (T617a) stops with the kind and the sizes if a log's texts do not fit, and the owner row gives the
+figures. Other modules with per-text slots (shifts notes, ledger texts, invoices texts, books texts) follow this
+rule and state their pools and the old capacity in their READMEs.
+
+**BF2. A raw event file replays only on the application that wrote it.** T609a's committed fixture
+(`tools/bench/phase3/tests/data/small.raw`) stopped replaying when T616a (BE1) changed the money placeholder's
+subsystems; the lead regenerated it (6b283ea). A task that commits a raw file written by `apps/club/app` names the
+command that writes it in its README, and a task that changes `apps/club/app` or a system's subsystems regenerates
+every committed raw file and its pinned sizes in the same change (`git grep -l` for `.raw` under `tools/` and
+`apps/`). This is not a production matter: today's log is converted once by the final application (7.1).

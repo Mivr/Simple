@@ -1,0 +1,6 @@
+case small
+at 1760000000
+ticks 1
+call token:caller01 people.add {"name":"Ann Example","email":"ann@example.org"}
+call token:caller01 people.update {"person":2,"name":"Ann Other"}
+call token:caller01 people.list {}

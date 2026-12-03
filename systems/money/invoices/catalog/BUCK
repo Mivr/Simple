@@ -1,0 +1,99 @@
+load("@gate//rules:c.bzl", "c_embed", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "catalog",
+    srcs = [
+        "invoices_answered_entries.c",
+        "invoices_catalog.c",
+        "invoices_file_entries.c",
+        "invoices_link_entries.c",
+        "invoices_reading_entries.c",
+        "invoices_request_entries.c",
+        "invoices_table.c",
+    ],
+    headers = ["invoices_calls.h", "invoices_catalog.h", "invoices_facts.h", "invoices_limits.h"],
+    deps = [
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/declare/catalog:catalog",
+    ],
+    exported_deps = [
+        "//lib/mod/call/catalog:catalog",
+        "//lib/rt/evdecl:evdecl",
+        "//lib/view/declare:declare",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_embed(name = "invoices_lock", src = "invoices.lock", symbol = "invoices_lock", max_bytes = 65536)
+
+c_library(
+    name = "kit",
+    srcs = ["tests/invoices_kit.c"],
+    headers = ["tests/invoices_kit.h"],
+    exported_deps = [":catalog", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "invoices_lock_test",
+    srcs = ["tests/invoices_lock_test.c"],
+    deps = [":catalog", ":invoices_lock", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "invoices_catalog_test",
+    srcs = ["tests/invoices_catalog_test.c"],
+    deps = [
+        ":catalog",
+        ":invoices_lock",
+        "//lib/mod/call/catalog:catalog",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/declare/catalog:catalog",
+        "//lib/rt/evcat:evcat",
+    ],
+)
+
+c_test(
+    name = "invoices_shapes_test",
+    srcs = ["tests/invoices_shapes_test.c"],
+    deps = [":catalog", ":kit", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "invoices_values_test",
+    srcs = ["tests/invoices_values_test.c"],
+    deps = [":catalog", ":kit", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "invoices_facts_test",
+    srcs = ["tests/invoices_facts_test.c"],
+    deps = [":catalog", ":kit", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "invoices_calls_test",
+    srcs = ["tests/invoices_calls_test.c"],
+    deps = [":catalog", ":kit", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "invoices_raise_test",
+    srcs = ["tests/invoices_raise_test.c"],
+    deps = [":catalog", ":kit", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "invoices_table_test",
+    srcs = ["tests/invoices_table_test.c"],
+    deps = [
+        ":catalog",
+        "//lib/view/declare:declare",
+        "//tools/parity/golden:rows_invoices",
+    ],
+)
+
+c_fuzz(
+    name = "invoices_values_fuzz",
+    srcs = ["tests/invoices_values_fuzz.c"],
+    deps = [":catalog", ":kit", "//lib/rt/evcat:evcat"],
+)

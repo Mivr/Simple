@@ -11,4 +11,28 @@ range field address.slot 1 5
 range field row_kind 1 5
 range field verdict 1 6
 range field row 0 191
-head 2 e6a1133722ee431f0aa170a217b8c43037ab593ea35a7e532a0d42e32faf835d
+2 money.sales_night_figures 5bcb455f0567b63aa564eac922dd7b06fa6348a6af3a139b6db2b67d32a66c17
+range field night 10957 47481
+range field source 0 2
+range field final 0 1
+range field hours 48 48
+3 books.fiscal_device_set 2b110b4a0e8078eacbba26aa78d4d9fbcc03a2dca71209f815f23bfb41aa89b9
+range field device 1 8
+range field register_kind 1 3
+range field serial_len 1 16
+range field memory_len 0 16
+range field label_len 1 16
+range field vendor 1 3
+range field mirror 1 2
+4 notify.raise 9d45380a9051b7869f950d7071da261de74b271a58cf1d47c3594e29979c635b
+range field kind 1537 4101
+range field title_bytes 1 32
+range field night 0 2147483647
+5 notify.opened 3ce54c0669c28e628dd17d288cc89130ca098e2f9bd50bf54df76c6d3359a3f6
+range field kind 1537 4101
+range field title_bytes 1 32
+range field night 0 2147483647
+6 notify.rejected dce6002b17a354d26acb9715e91bd5d92ed666a384c9750d8aceb6dbf95c173b
+range field kind 1537 4101
+range field reason 1 9
+head 7 0644f3531a9c7552d0aeddd321e769497b7bf1d091654bc0e86e7ebc004f366d

@@ -3,22 +3,29 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "tools/parity/accepted/people.h"
 #include "tools/parity/case/casecmp.h"
 #include "tools/parity/cases/people/people_goldens.h"
 #include "tools/parity/cases/people/people_new.h"
 
-enum { REPORT_BYTES = 65536, ENTRY_START_BYTES = 24 };
+enum { REPORT_BYTES = 65536, ENTRY_START_BYTES = 24, WHY_BYTES = 512 };
 
 static people_new_work work;
 static casecmp_accepted accepted;
 static char report_room[REPORT_BYTES];
+static char why_room[WHY_BYTES];
 
 static casecmp_verdict compare(core_str_t case_id, const people_block *golden, const people_block *fresh) {
     casecmp_input input = {case_id, {golden->transcript, fresh->transcript}, {golden->dump, fresh->dump}};
     casecmp_counts counts;
     core_buf_t report;
+    core_buf_t why;
+    core_str_t entries = {(const char *)parity_accepted_people, parity_accepted_people_len};
     casecmp_verdict verdict;
-    if (!core_buf_init(&report, report_room, sizeof report_room)) {
+    if (!core_buf_init(&report, report_room, sizeof report_room) || !core_buf_init(&why, why_room, sizeof why_room)) {
+        return CASECMP_E_ARG;
+    }
+    if (casecmp_read(&accepted, entries, &why) != CASE_OK) {
         return CASECMP_E_ARG;
     }
     verdict = casecmp_run(&input, &accepted, &counts, &report);

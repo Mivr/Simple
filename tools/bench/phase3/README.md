@@ -1,0 +1,70 @@
+# tools/bench/phase3: the phase 3 measurement (T609a)
+
+Measures phase 3 of the port against the old code and writes `plan/wave5/phase3-measure.md`: the tables of
+`plan/wave5/port.md` 4.9 (M1 to M4 and the prediction of M3b), filled, and nothing else. Contract: the T609a row of
+port.md 11.1, section 4.9, rulings AW4, AY1, AZ1 and BA1.
+
+The old and the new side always run as two processes. `bench.py` starts the twin runners of section 6.1
+(`tools/parity/old`, `tools/parity/new`) and the two programs of this package, each pinned to one core with
+`taskset -c`, times them from outside and reads what they write; nothing here links the runners, and no program of
+this package links old and new code together (`phase3_old` links the old dump, `phase3_new` the club application).
+
+## Programs
+
+| Program | Command | Prints |
+|---|---|---|
+| `phase3_new` | `plan` | `system <n> <name> step_bytes <b> inbox_inputs <i> bound <b>` per system (the largest static step bound of `evplan` over `rt.started`, the inputs, a routed refusal and the routed kinds, as `club_wiring_test`); `marks floor <F> step <S> drain <D> push <P>` (host 7.3's formulas over the declared budgets, as `club_host_test`); `tick <system> <subsystem>` per `clock.tick` input; `kind <system> <kind> <entry>` per kind of the plan |
+| `phase3_new` | `replay <event file> verify\|fold\|refold <rounds>` | loads the file into `simfs` once and runs `evreplay_run` verifying (`verify`), `evreplay_run` with `fold_only` (`fold`) or `evhost_open` and `evhost_close` with the club's template (`refold`, the file cut back to its length after each round) `rounds` times; `replay <pass> rounds <k> bytes <b> records <n> result <code>` |
+| `phase3_old` | `replay <old log> <rounds>` | loads the log into `simfs` once and replays it `rounds` times into a hub of the old modules through `tools/dump/old` (its sink stops at the first line); `replay old rounds <k> bytes <b> records <n> torn <t> result <code>` |
+
+Exit 0, 1 when a round failed (the line is printed on standard error), 2 for usage or a file that cannot be read.
+Files up to 16 MiB; at most 100,000 rounds. A program reads the clock nowhere: `bench.py` times it with and without
+its rounds.
+
+## The driver
+
+```
+python3 tools/bench/phase3/bench.py --work /data/simple-cache/T609a/work --core <n> \
+    --parity-old <parity_old> --parity-new <parity_new> --phase3-old <phase3_old> --phase3-new <phase3_new>
+```
+
+Release binaries of `//tools/parity/old:parity_old`, `//tools/parity/new:parity_new`,
+`//tools/bench/phase3:phase3_old` and `//tools/bench/phase3:phase3_new`. The work directory lies under `/data`; the
+seed is `parity_old seed`. Steps, in order (`--only <step>` runs some, the measures are kept in
+`<work>/measures.json`):
+
+| Step | What it measures |
+|---|---|
+| `plan`, `lines` | M4's bounds and marks and the tick bindings (`phase3_new plan`); M1 (`lines.py`) |
+| `w1_sim` | W1: 400 runs from the seed, each of 250 calls (`cases.py`), on `simfs`; each run less its base case (the seed's opening, conversion and one tick); best of 5 sweeps |
+| `files` | one W1 run and its base kept on each side: stored records per call, nanoseconds per record, the largest step |
+| `w1_real` | one W1 run on a real directory under the work directory (the old log copied from the seed, the new file converted once beforehand), less its base case; best of 5 |
+| `w2_sim` | W2: 100,000 reads as 100 runs of 1,000 (a case holds at most 4,096 steps and a transcript 8 MiB), half `people.list`; best of 5 sweeps |
+| `replay` | replay and refold of the kept W1 files: `(time of k rounds − time of 0 rounds) / k`, best of 5 |
+| `samples` | M3: 1,000 calls of each of the 10 actions; the old log's growth, and on the new side each call's records from its `http.received` to its last `http.send` with its share of COMMIT records (`eventfile.py`) |
+| `idle` | M3: the growth in one simulated hour of ticks after the seed, scaled to a day and to the 15 tick bindings of the whole application |
+| `report` | writes the report (`report.py`) |
+
+The load average is written beside every timed figure into `<work>/load.txt`.
+
+## Tests
+
+- `tests/test_lines.py`: `test_reproduces_the_inventory` (555, 541, 1,788 and 1,444 code lines, and the test lines of
+  inventory section 1), comments and tests, glue counted apart.
+- `tests/test_report.py`: `test_the_report_has_every_row_and_every_figure` on `plan/wave5/phase3-measure.md`, and the
+  check's refusals.
+- `tests/test_processes.py`: `test_old_and_new_run_as_two_processes` (two pids, both pinned to the core, old before
+  new), old and new code never in one program, a failing program or a refused call stops the measurement.
+- `tests/test_eventfile.py`, `tests/test_cases.py`: calls, steps and COMMIT shares; the workloads.
+- C: `phase3_plan_test` (the pinned bounds and marks, three tick bindings, a name for every kind),
+  `phase3_replay_test` and `phase3_old_test` (on `tests/data/small.raw` and `small.dlog`, written by the two runners
+  from `tests/data/small.case`), `phase3_new_program_test`, `phase3_old_program_test`.
+
+Python tests: `TMPDIR=<directory under /data> python3 -I -B -m unittest discover -s tools/bench/phase3/tests`.
+
+## Layout
+
+`phase3_new.h`, `phase3_old.h`, `phase3_new_program.h`, `phase3_old_program.h`: the interfaces. `src/phase3_plan.c`,
+`src/phase3_marks.c`: the plan. `src/phase3_replay.c`: replay and refold. `src/phase3_old_replay.c`: the old replay.
+`src/phase3_files.*`: reading a file and a count. `src/*_program.c`, `src/*_main.c`: the programs. `bench.py`,
+`cases.py`, `eventfile.py`, `lines.py`, `report.py`: the driver.

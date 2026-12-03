@@ -1,0 +1,87 @@
+== sweep-reservations-update-full transcript
+case sweep-reservations-update-full
+1 1 reservation_id: expected a UUID such as 2b7e1516-28ae-4d2a-9f15-88094f3c4a01\n
+2 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+3 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+4 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+5 1 reservation_id: expected a UUID such as 2b7e1516-28ae-4d2a-9f15-88094f3c4a01\n
+6 1 unknown argument zz_unknown\n
+7 1 reservation_id: expected a UUID such as 2b7e1516-28ae-4d2a-9f15-88094f3c4a01\n
+8 1 reservation_id: expected a UUID such as 2b7e1516-28ae-4d2a-9f15-88094f3c4a01\n
+9 1 reservation_id: expected a UUID such as 2b7e1516-28ae-4d2a-9f15-88094f3c4a01\n
+10 1 reservation_id: expected a UUID such as 2b7e1516-28ae-4d2a-9f15-88094f3c4a01\n
+11 1 reservation_id: expected a UUID such as 2b7e1516-28ae-4d2a-9f15-88094f3c4a01\n
+12 1 reservation_id: expected a UUID such as 2b7e1516-28ae-4d2a-9f15-88094f3c4a01\n
+13 1 reservation_id: expected a UUID such as 2b7e1516-28ae-4d2a-9f15-88094f3c4a01\n
+14 1 reservation_id: expected a UUID such as 2b7e1516-28ae-4d2a-9f15-88094f3c4a01\n
+15 1 reservation_id: expected a UUID such as 2b7e1516-28ae-4d2a-9f15-88094f3c4a01\n
+16 1 reservation_id: expected a UUID such as 2b7e1516-28ae-4d2a-9f15-88094f3c4a01\n
+17 1 reservation_id: expected a UUID such as 2b7e1516-28ae-4d2a-9f15-88094f3c4a01\n
+18 1 reservation_id: expected a UUID such as 2b7e1516-28ae-4d2a-9f15-88094f3c4a01\n
+19 1 reservation_id: expected a UUID such as 2b7e1516-28ae-4d2a-9f15-88094f3c4a01\n
+20 1 reservation_id: expected a UUID such as 2b7e1516-28ae-4d2a-9f15-88094f3c4a01\n
+21 1 reservation_id: expected a UUID such as 2b7e1516-28ae-4d2a-9f15-88094f3c4a01\n
+22 1 reservation_id: expected a UUID such as 2b7e1516-28ae-4d2a-9f15-88094f3c4a01\n
+23 1 reservation_id: expected a UUID such as 2b7e1516-28ae-4d2a-9f15-88094f3c4a01\n
+24 1 reservation_id: expected a UUID such as 2b7e1516-28ae-4d2a-9f15-88094f3c4a01\n
+25 1 reservation_id: expected a UUID such as 2b7e1516-28ae-4d2a-9f15-88094f3c4a01\n
+26 1 reservation_id: expected a UUID such as 2b7e1516-28ae-4d2a-9f15-88094f3c4a01\n
+27 1 reservation_id: expected a UUID such as 2b7e1516-28ae-4d2a-9f15-88094f3c4a01\n
+28 1 reservation_id: expected a UUID such as 2b7e1516-28ae-4d2a-9f15-88094f3c4a01\n
+29 1 reservation_id: expected a UUID such as 2b7e1516-28ae-4d2a-9f15-88094f3c4a01\n
+30 1 reservation_id: expected a UUID such as 2b7e1516-28ae-4d2a-9f15-88094f3c4a01\n
+31 1 reservation_id: expected a UUID such as 2b7e1516-28ae-4d2a-9f15-88094f3c4a01\n
+32 1 reservation_id: expected a UUID such as 2b7e1516-28ae-4d2a-9f15-88094f3c4a01\n
+33 1 reservation_id: expected a UUID such as 2b7e1516-28ae-4d2a-9f15-88094f3c4a01\n
+34 1 reservation_id: expected a UUID such as 2b7e1516-28ae-4d2a-9f15-88094f3c4a01\n
+35 1 reservation_id: expected a UUID such as 2b7e1516-28ae-4d2a-9f15-88094f3c4a01\n
+36 1 reservation_id: expected a UUID such as 2b7e1516-28ae-4d2a-9f15-88094f3c4a01\n
+37 1 reservation_id: expected a UUID such as 2b7e1516-28ae-4d2a-9f15-88094f3c4a01\n
+38 1 reservation_id: expected a UUID such as 2b7e1516-28ae-4d2a-9f15-88094f3c4a01\n
+39 1 reservation_id: expected a UUID such as 2b7e1516-28ae-4d2a-9f15-88094f3c4a01\n
+40 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+41 1 reservation_id: expected a UUID such as 2b7e1516-28ae-4d2a-9f15-88094f3c4a01\n
+42 1 reservation_id: expected a UUID such as 2b7e1516-28ae-4d2a-9f15-88094f3c4a01\n
+43 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+44 1 reservation_id: expected a UUID such as 2b7e1516-28ae-4d2a-9f15-88094f3c4a01\n
+45 1 reservation_id: expected a UUID such as 2b7e1516-28ae-4d2a-9f15-88094f3c4a01\n
+46 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+47 1 reservation_id: expected a UUID such as 2b7e1516-28ae-4d2a-9f15-88094f3c4a01\n
+48 1 reservation_id: expected a UUID such as 2b7e1516-28ae-4d2a-9f15-88094f3c4a01\n
+49 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+50 1 reservation_id: expected a UUID such as 2b7e1516-28ae-4d2a-9f15-88094f3c4a01\n
+51 1 reservation_id: expected a UUID such as 2b7e1516-28ae-4d2a-9f15-88094f3c4a01\n
+52 1 reservation_id: expected a UUID such as 2b7e1516-28ae-4d2a-9f15-88094f3c4a01\n
+53 1 reservation_id: expected a UUID such as 2b7e1516-28ae-4d2a-9f15-88094f3c4a01\n
+== sweep-reservations-update-full dump
+=2156
+== sweep-reservations-cancel-full transcript
+case sweep-reservations-cancel-full
+1 1 reservation_id: expected a UUID such as 2b7e1516-28ae-4d2a-9f15-88094f3c4a01\n
+2 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+3 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+4 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+5 1 reservation_id: expected a UUID such as 2b7e1516-28ae-4d2a-9f15-88094f3c4a01\n
+6 1 unknown argument zz_unknown\n
+7 1 reservation_id: expected a UUID such as 2b7e1516-28ae-4d2a-9f15-88094f3c4a01\n
+8 1 reservation_id: expected a UUID such as 2b7e1516-28ae-4d2a-9f15-88094f3c4a01\n
+9 1 reservation_id: expected a UUID such as 2b7e1516-28ae-4d2a-9f15-88094f3c4a01\n
+10 1 reservation_id: expected a UUID such as 2b7e1516-28ae-4d2a-9f15-88094f3c4a01\n
+11 1 reservation_id: expected a UUID such as 2b7e1516-28ae-4d2a-9f15-88094f3c4a01\n
+12 1 reservation_id: expected a UUID such as 2b7e1516-28ae-4d2a-9f15-88094f3c4a01\n
+13 1 reservation_id: expected a UUID such as 2b7e1516-28ae-4d2a-9f15-88094f3c4a01\n
+14 1 reservation_id: expected a UUID such as 2b7e1516-28ae-4d2a-9f15-88094f3c4a01\n
+15 1 reservation_id: expected a UUID such as 2b7e1516-28ae-4d2a-9f15-88094f3c4a01\n
+16 1 reservation_id: expected a UUID such as 2b7e1516-28ae-4d2a-9f15-88094f3c4a01\n
+17 1 reservation_id: expected a UUID such as 2b7e1516-28ae-4d2a-9f15-88094f3c4a01\n
+18 1 reservation_id: expected a UUID such as 2b7e1516-28ae-4d2a-9f15-88094f3c4a01\n
+19 1 reservation_id: expected a UUID such as 2b7e1516-28ae-4d2a-9f15-88094f3c4a01\n
+20 1 reservation_id: expected a UUID such as 2b7e1516-28ae-4d2a-9f15-88094f3c4a01\n
+21 1 reservation_id: expected a UUID such as 2b7e1516-28ae-4d2a-9f15-88094f3c4a01\n
+22 1 reservation_id: expected a UUID such as 2b7e1516-28ae-4d2a-9f15-88094f3c4a01\n
+23 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+24 1 reservation_id: expected a UUID such as 2b7e1516-28ae-4d2a-9f15-88094f3c4a01\n
+25 1 reservation_id: expected a UUID such as 2b7e1516-28ae-4d2a-9f15-88094f3c4a01\n
+26 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+== sweep-reservations-cancel-full dump
+=2156

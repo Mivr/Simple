@@ -13,13 +13,16 @@ enum {
     VENUE_BENCH_INSTANCES = 64,
     VENUE_BENCH_VENUE = 0,
     VENUE_BENCH_FRONT = 1,
+    VENUE_BENCH_MONEY = 2,
     VENUE_BENCH_ROUTES = 2
 };
 
 typedef struct {
     ev_system front;
-    ev_subsystem front_subsystem;
-    const ev_system *systems[2];
+    ev_subsystem front_subsystems[2];
+    ev_system money;
+    ev_subsystem money_subsystems[2];
+    const ev_system *systems[3];
     ev_route routes[VENUE_BENCH_ROUTES];
     ev_application alone;
     ev_application pair;

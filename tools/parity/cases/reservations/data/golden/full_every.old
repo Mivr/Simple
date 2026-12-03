@@ -1,0 +1,18 @@
+== every-action-with-no-arguments-full transcript
+case every-action-with-no-arguments-full
+1 1 give event_id or date\n
+2 1 reservation_id: expected a UUID such as 2b7e1516-28ae-4d2a-9f15-88094f3c4a01\n
+3 1 reservation_id: expected a UUID such as 2b7e1516-28ae-4d2a-9f15-88094f3c4a01\n
+4 1 reservation_id: expected a UUID such as 2b7e1516-28ae-4d2a-9f15-88094f3c4a01\n
+5 1 reservation_id: expected a UUID such as 2b7e1516-28ae-4d2a-9f15-88094f3c4a01\n
+6 1 give event_id or date\n
+7 1 give event_id or date\n
+8 1 reservation_id: expected a UUID such as 2b7e1516-28ae-4d2a-9f15-88094f3c4a01\n
+9 1 reservation_id: expected a UUID such as 2b7e1516-28ae-4d2a-9f15-88094f3c4a01\n
+10 1 reservation_id: expected a UUID such as 2b7e1516-28ae-4d2a-9f15-88094f3c4a01\n
+11 1 reservation_id: expected a UUID such as 2b7e1516-28ae-4d2a-9f15-88094f3c4a01\n
+12 1 give event_id or date\n
+13 1 Refused: no signed-in caller. This server answers tool calls only for requests that pass its sign-in proxy.
+14 1 http 403
+== every-action-with-no-arguments-full dump
+=2156

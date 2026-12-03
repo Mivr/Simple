@@ -1,0 +1,15 @@
+case restart-keeps-the-book
+at 1760000000
+call token:caller01 book_reservation {"event_id":"00000100-0000-0000-0000-000000000000","table":"R1","party_size":4,"arrival":"22:00","guest_name":"Guest Restart","notes":"before"}
+capture RESV_ID "Reservation " ":"
+call token:caller01 update_reservation {"reservation_id":"$RESV_ID","party_size":5}
+call token:caller02 get_reservation {"reservation_id":"$RESV_ID"}
+call token:caller02 list_reservations {"event_id":"00000100-0000-0000-0000-000000000000"}
+crash
+call token:caller02 get_reservation {"reservation_id":"$RESV_ID"}
+call token:caller02 list_reservations {"event_id":"00000100-0000-0000-0000-000000000000"}
+call token:caller01 cancel_reservation {"reservation_id":"$RESV_ID","reason":"after the restart"}
+ticks 120
+crash
+call token:caller01 reinstate_reservation {"reservation_id":"$RESV_ID"}
+call token:caller02 get_reservation {"reservation_id":"$RESV_ID"}

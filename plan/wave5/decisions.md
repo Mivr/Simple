@@ -54,6 +54,7 @@ changed here and in the work that followed from it.
 | 2026-12-02 | Sign-in, log mode as it is today and stays: `ACCESS_MODE=log` admits the UNCHECKED email of a forged or expired token, with no reserved-address check. That is what log mode is for (first deployment only); the deployment notes say production runs `enforce`. Should the new server refuse to start in log mode unless a second, explicit setting says so, so that it cannot be left on by accident? | Everything; behaviour kept as today |
 | 2026-12-03 | Idle growth (AH3, port.md 4.9 M3b, Q1): ticks about 78 MB a day; connector polls add about 57 MB a day (predicted, `port.md` 4.9 M3b; measured by T677a–c); together about 135 MB, above the checkpoint's 100 MB flag. Options, none in this plan: ticks only while a conversation is open (AH3); longer idle periods for the catalog and calendar pulls; a parse module that keeps a digest per record and emits a put only for a changed one | Everything; the line is replaced by T677a–c's measured figures |
 | 2026-12-03 | A slow-reading client can stall the whole host for up to 10 seconds per answer (phase 2 exit review m7, ruling AX8). Today's server serves one connection at a time and stalls the same way. Remove it now (a per-slot overflow, or end such an answer as failed), or keep today's behaviour? | Everything; kept as today |
+| 2026-12-03 | Phase 3 checkpoint, flagged (decisions "Phase 3 checkpoint"): (1) writes store 10–20 times today's bytes, `reservations.book` 4,394 against a 4,000 flag; (2) a read stores its reply three times, about 30 KB per list call (predicted 1,500), so the log grows with reads; (3) a verifying replay runs at 117 records a second (today 70,204), `fold_only` at 103,465; (4) 22 writing calls a second on a real file against 347 today, measured with the runner's stored rest ticks, to be measured again without them; (5) idle growth from ticks 90 MB a day measured, about 147 MB with the predicted polls. Options, none in this plan: store a reply once (Front's `http.send` referring to the routed `call.reply` instead of copying it), ticks only while a conversation is open (AH3), a replay that verifies every Nth step | Phase 4 goes ahead on the standing instruction; the figures stand for the owner's call |
 
 ## Known limits found while building
 
@@ -1057,3 +1058,384 @@ Phase 2 is done at `52b6d7a` (verified: 1,500 result files and 12,854 tests per 
   most 8, then `approved` (`approve_emits_planned_rows_then_approved`). An old two-row `planned_set` converts to a
   batch of two (T617a). The `answered_*` field sets (`target` 0..3, `note_outcome` 0..4) are the catalog's reading of
   the three views' needs: a view that needs more is a finding, reported before the lock changes.
+
+## Notes from T608b
+
+- T608b (e83da6e): `tools/parity/cases/reservations`, reworked to BB1 and BB2. 20 groups, each an old test that
+  regenerates the committed goldens (`data/golden/*.old`, dumps stored as deltas against their seed's base dump) and a
+  new test comparing through `casecmp_run` with `tools/parity/accepted/reservations.txt` (emptying it fails
+  `reservations_new_pool_test`). Seeds `pool` and `top` are committed and rebuilt by `reservations_old_seeds_test`.
+  `tools/parity/accepted/BUCK` exports both families' files; T608a's new tests read `people.txt` through it. Data
+  3.6 MB, invented names and `example.org`/`example.com` only. Slowest san target 3.2 s.
+- **Accepted differences (D10), each with its `parity.md` line:** `texts-do-not-fit-pool` (4 transcript steps, 2 dump
+  lines) and `last-change-at-the-top-top` (3 steps, 1 dump line). The comparing program matches a dump line only
+  against the same selector, so the D10 cases keep both dumps the same length (the old side's extra failed change is
+  forgotten when the full list takes the next update; both end with 256 entries).
+- Coverage (BB1): of 60 old `resvtool` names, 45 are settled by the same-named module test, 8 by case blocks
+  (`cases/blocks/resvtool_blocks.case`, 45 expectations), 7 unreachable (Outside's applied, failed and in-sync paths;
+  `parity.md`). The lead ran `coverage.py .`: 0 problems; it matches only within the same-named new test, joining the
+  test's literals and the constants it names. Case-block expectations use `#` for digits and `~` for a run without
+  a backslash where the seed's fixture values differ from the old tests'; each keeps its labels, separators and
+  status words. Three blocks (`two_queued`, `history_names`, `cyrillic_notes`) hold only what phase 3 reaches.
+- No runner, converter or timing finding: the seeds converted after BA1's list and no count of seconds ran ahead.
+- The clock jump case was dropped: the old side refuses sign-ins after about 16 months back (key age, not
+  reservations).
+
+## Notes from T640a
+
+- T640a (5494353): `money.money` catalog, 23 own entries (sales, forecast, ledger, three `answered`, `imported_call`)
+  and the clock, call and declare libraries; tool rows of the money and cash tools equal both golden files. Names
+  follow D34: the figures are `money.sales_night_figures` (T616a's row writes `sales.night_figures`; D34's name is the
+  one locked). Import-only commands (sent only by `clubd import`) are dropped; their stored facts keep entries and
+  `rejected.command` keeps the old command numbers. Fuzz of the values clean.
+- `money.sales_night_figures` holds the night, `source`, `final` and 48 hour records (24 door, then 24 bar; a records
+  tail, since a fixed part is at most 256 bytes). The lead checked the old `contracts` code: Venue reads only
+  `hours[door|bar][hour].receipts` and `.cents` and `sales_night_final`; 2.2 row 1's "registers, split" is that
+  door/bar split, so nothing is missing.
+- `book_till_cash` sends `money.ledger_add`, its till pre-checks are ask outcomes; `answered_cash_write` has no
+  "difference before" field (one tail per record), so the view derives it.
+
+## Notes from T640e
+
+- T640e (0f1eef7): `money.books` catalog, 1,958 code lines (under 2,000). The 18 old facts are external without
+  `decided_utc`, texts in tails with `text_missing` (D12); `books.raise_refused` internal, 24 bytes, `kind` 0x1001..
+  0x1005 (D13). `fifty_lines_fit_one_request` (50 lines of 376 bytes, 18,800 bytes of records). Fuzz clean.
+- Accepted departures: `view_lines` has a second answer kind, `answered_batch` (one 24-byte result per line, at most
+  50), beside D35's one kind per view; the six text answers share one 120-byte `books_answered` layout with a text
+  tail of up to 4,096 bytes, a view leaving unused fields 0, to keep the module under its line limit.
+- **For T647a–e, T648a–e, T649a–f:** days and amounts in facts carry no range (`evlock` cannot state the 10^10
+  bounds), so each handler and fold checks them; the old match commit's effects on invoices and payments, and the
+  rules passed to the planner, have no entries yet: a module task that needs one adds it (a lock may grow) and says so.
+  `id` became `subject` (rejected) and `target` (voided, and the `books.void` request).
+
+## Notes from T640c
+
+- T640c (ef060fe): `money.bank` catalog, scope 3, 25 own entries (6 mirror inputs; the 13 old stored facts, cardpay
+  3, wallet 5, payreq 5; 3 requests; `answered_card`, `answered_requests`; `bank.raise_refused`) and the clock, call
+  and declare libraries; 6 tool rows from the golden rows. D34 names. External: the mirror inputs, the cardpay and
+  payreq facts, wallet `balance_set` and `txn_set`; internal: the beneficiary facts, `wallet_rejected`,
+  `payreq_reason_set`. The import-only `payreq.put_reason` has no request. Fuzz of the values clean.
+- **For T640d, T645c and T646a:** today `request_payment` also set invoices' payment link (`invoices.set_payment`).
+  `payreq_request` carries up to 16 invoice ids and `answered_requests` one `link_reasons` code per invoice; how the
+  link reaches `invoices` inside Money (a bank fact the invoices module handles, or a request of its own) is for those
+  tasks, which say which in their reports. `answered_card` serves both `get_card_income` and `get_wallet`.
+
+## Notes from T640b
+
+- T640b (73bb7f0): `money.pos` catalog, scope 2, 40 entries: 11 external mirror and result inputs emitted by
+  Outside (D22), 5 internal requests, the 17 old facts (external, byte-identical to the old layouts; names stay
+  inline 56-byte arrays, no text parts), `answered_products`, `answered_categories` (with `NOT_REMOVABLE` and
+  `POS_REMOVE_*` reasons for the refusals that submit nothing) and `imported_call`, and the four library entries. The
+  10 `postool` rows equal golden (Cyrillic words of `remove_category` as octal escapes: catalog sources are ASCII).
+  `rejected.command` keeps the old ids 0x0700–0x070F. `request_category_add.order` is `u32` (old `u16`). No
+  `raise_refused`: `pos` raises nothing. Fuzz clean. **For T644a–e:** the answer fields are the contract; a gap is
+  reported before the lock changes.
+
+## Notes from T670b
+
+- T670b (8940209): `outside.d1` catalog, scope 2, 13 entries (own `d1.started`, `ended`, `parse_next`, `pull_again`,
+  `unsure`; libraries `clock`, `io.blob_stored`, `outcall`), T670a's form (BC2; the README names each added field
+  and its reader). `ended` keeps icash's offsets, byte 6 reserved (d1 has no note), so the status module reads both
+  alike. `d1.unsure` is `{change, reserved}`: the push phase and round count are the sync module's state, set in the
+  fold of its own `unsure` (AE1). `parse_next` and `pull_again` take the five read operations, `started` and `ended`
+  all seven. Four 56-byte argument shapes and four 48-byte result shapes by operation; `d1_arg_change` unchanged
+  (`notes_hash` at 40); the result's verdict byte is not range-checked, so `d1_sync` checks it. Fuzz clean.
+
+## Notes from T611b
+
+- T611b (c949e38): `calendar_ask`, 55 tests; fuzz `calendar_ask_fuzz` folds up to 12 stored calendar records with
+  extreme values, then checks every answer byte for byte against a model (about 2.5 minutes for the standard run);
+  nine guard mutations caught (the empty series name never matching was caught only after a test was added).
+- BD1 applied: `CALENDAR_OUTCOME_FOUND_RANGE` 6, the lock's `outcome` range 1..5 to 1..6 (`evlock grows` accepts it,
+  0 findings). Changed expectations, all of the calendar catalog's own tests and the fuzz model: the highest valid
+  outcome 5 → 6, one past 6 → 7; `a_range_of_one_night_carries_equal_nights` (which pinned the gap) replaced by
+  `a_date_answers_found` and `a_range_of_one_night_answers_found_range`.
+- Non-object arguments answer `the calendar is not available` (as `people_ask`, `reservations_ask`); a `series_id`
+  shaped like a UUID is taken as given when no series has it, as the old tool did. Old cases on caller text buffers,
+  binding and the tool table have no counterpart (README).
+
+## Notes from T640d
+
+- T640d (71970aa): `money.invoices` catalog, 17 own entries: the 7 old facts (external; texts in tails, EIK, BIC and
+  IBAN inline with their lengths), 6 requests, `answered_files` (the reader's three tools, `view_files`) and
+  `answered_list` (the other six, `view_list`), `invoices.raise_refused`; 9 tool rows equal golden. Fuzz clean.
+- **Payment link (for T645c, T646a, T648b):** `invoices.set_payment` (external request: invoice, payment request
+  number, person, `paid_by`, optional note) is emitted by `payreq` once per linked invoice and handled by `invoices`;
+  the books match uses the same entry.
+- Departures, checked by the lead against the old checks and folds: `marked` has no verdict (always "not an
+  invoice"); a reading has no `fields` or `person` (forced 0) and a correction no `outcome`, `review`, `confidence` or
+  `note_len` (forced 0). The old `codes` mask (a code value to follow as text, kept in `pending`) is replaced by the
+  inline codes: a code is present when its length is above 0, and a correction with a code bit in `fields` and length
+  0 clears it, as the old fold did; T651b converts by that rule. Days carry no range (0 or 10,957..47,481): the
+  handler checks them.
+
+## Notes from T670c
+
+- T670c (cbb93ce): `outside.viva` catalog, scope 3, 14 entries (own `started`, `ended`, `parse_next`, `pull_again`,
+  `unsure`, `raise_refused`; `clock.tick`, `io.blob_stored`, `outcall`), T670a's form; `ended` at icash's offsets with
+  its `note` byte; no token or secret in any record. `VIVA_OP_TOKEN` (5) is its own operation; `viva.unsure`
+  (`{call, operation, reserved}`) is declared for the five records' symmetry though viva has no write.
+  `raise_refused.kind` is the single value 0x0D01. Fuzz clean.
+- **For T674a:** the token call's result is the shape `viva_done_token` (`expires_in_s` u32 at 0; `error_code`,
+  `answer`, `flags` where `viva_done` has them). Its range, 300..86,400, cannot be stated in the lock (`done` bytes are
+  opaque to it), so `viva_done_token_valid` checks it and the answer, error, flags and reserved bytes; `viva_sync`
+  calls it before it sets `token_left_s`.
+
+## Notes from T611a
+
+- T611a (6d46245): `calendar.cal`, stateless (`state_bytes` 0), handles the 10 mirror inputs and reads
+  `venue.calendar`; each input is answered in its step with a fact, a `calendar.rejected`, or nothing when it changes
+  nothing. Every old `cal_react`, `cal_series_react`, `cal_gap`, `cal_capacity`, `cal_series_capacity` and
+  `cal_mirror` case ported by name, with `gap_drops_remove_between_ids` and `full_refuses`. Fuzz 94 s locally, clean.
+  22 guard mutations each fail a directed test, 21 also the fuzz; the `text.len > cap` guard in `cal_padded_equal` is
+  caught only by the sanitizer build.
+- Where the old reactor answered `BAD_TEXT` for reserved bytes, a text over 56 bytes or a tail unlike its declared
+  length, the layout check refuses first (T601a), so those are tested on the handler directly. A brand outside 1..8
+  stays `BAD_BRAND`; in `put_name`, `put_slug`, `put_series` the text check comes before `FULL`. Old wrong-version and
+  null-argument cases have no counterpart (README).
+
+## Notes from T670d
+
+- T670d (8f7dd6f): `outside.sync` catalog, scope 4: own `sync.run_wanted` (external, `adapter` 1..3, the subsystem
+  slot of icash, d1, viva) and `sync.answered` (internal, `outcome` 1..3, `systems` mask 0..15 in the old registry
+  order pos 1, access 2, d1 4, viva 8; text tail at most 256); libraries clock, call, declare and signin
+  (`signin.fetch_now`, `signin.fetch_status` only, routed Outside → Front and Front → Outside as 2.2 rows 27–28 and
+  D20 give them); tool rows `get_sync_status`, `sync_now` equal golden (`extern` with `SYNC_TOOLS`, AT1). No typed
+  request: `sync_ask` answers directly and emits one `sync.run_wanted` per chosen connector, as the old code sent one
+  `CLUB_SYNC_NOW` per adapter; the key fetch is `signin.fetch_now`. No `sync.imported_call` (7.2). The old "status
+  not available", "no outside systems are connected" and "could not be recorded" cannot occur: no outcome for them.
+  Fuzz clean.
+
+## Notes from T616a
+
+- T616a (7ec8b31): `venue.foreign` lists, after its two phase 3 entries, `money.sales_night_figures`,
+  `books.fiscal_device_set`, `notify.raise`, `notify.opened`, `notify.rejected` (indexes 2–6, D34 names; their lock
+  lines equal the owners'). `notify.raise` is a sent entry, listed in the same pointer form.
+- BE1 applied, accepted by `evwire` with no finding: the `money` placeholder's subsystems are now `money`
+  (`money.money`) and `books` (`money.books`), catalog-only (its idle subsystem is gone: its scope 1 clashed with
+  `money.money`); Front has a catalog-only `notify` (`front.notify`) after `mcp`, still system 4; Venue's bench gains
+  a Money system. `CLUB_PLAN_KINDS` 125 → 208 (references 152, instances 22, routes 10 unchanged); marks, template
+  memory and step bounds unchanged.
+- Changed merged expectations: `plan_need_equals_the_three_declared_sizes` and `plan_sizes_are_pinned` (208);
+  `the_placeholders_hold_no_state_and_take_no_input` (Money 2 subsystems, Outside 1, none with instances);
+  `the_system_is_front_with_one_mcp_subsystem` renamed `the_system_is_front_with_mcp_and_notify`;
+  `the_pair_with_front_builds_in_bench_mode` (3 systems); the foreign catalog's count, head and resolution tests.
+  New: `money_declares_its_catalogs_and_front_keeps_four`.
+
+## Notes from T641a
+
+- T641a (bf1ffe4): `lib/fmt/euro`, `euro_from_cents(cents, currency, &euro_cents)` and `euro_input_max()` (a function:
+  an `int64_t` limit does not fit an enum); `EURO_CURRENCY_EUR` 978, `EURO_CURRENCY_BGN` 975, the rate 195583 per
+  100000 copied and checked equal to the old constants. The one old test, `euro_amounts_convert_bgn_at_the_fixed_rate`,
+  is ported by name, its four refusals moved to `other_currencies_and_a_missing_slot_are_refused` (the check limit).
+  **For T698a:** `euro_differential_test` and `euro_differential_fuzz` are the only targets that depend on
+  `//systems/club/invoices/invoices`; they are deleted alone. Fuzz clean.
+
+## Notes from T634a
+
+- T634a (7f66866): `front.foreign`, scope 15, lists `people.added`, `named`, `email_set`, `removed` by pointer to
+  Venue's people catalog; each lock line equals the owner's (checked by hash and literally). Front sends nothing across
+  the border by its foreign catalog and receives no `call.request_<n>` (it emits them). **For T634b:** Front's system
+  does not declare it yet; T634b sets `.foreign`.
+
+## Notes from T609a
+
+- T609a (6212d8a): `tools/bench/phase3` (two programs, `phase3_new` and `phase3_old`, run as two processes, and the
+  Python driver) and `plan/wave5/phase3-measure.md`. Measured on the merged tree, release, one core each, best of 5,
+  while other contributors built on the machine (load 14 to 51, `/data/simple-cache/T609a/work/load.txt`); old and
+  new of one figure ran back to back. W2 runs as 100 runs of 1,000 calls (the case format's 4,096 steps); W1 on the
+  real file is one run of 250 calls, best of 5 (400 runs would take hours); the seed holds 2,048 reservations, so
+  bookings are 48 a run; `people.add` starts from an empty file. M3 adds rows for the seven actions 4.9 does not list.
+- Measuring artefact: the new runner rests about 2 simulated seconds after every step (T600c), and those ticks are
+  stored, so the new W1 and W2 speeds, the 18.8 records per W1 call and the nanoseconds per record include them; M3's
+  bytes per call do not.
+
+## Phase 3 checkpoint (2026-12-03)
+
+The figures of `plan/wave5/phase3-measure.md` against the flags of port.md 4.9 (old → new, ratio):
+
+| Figure | Old | New | Ratio | Flag | Result |
+|---|---|---|---|---|---|
+| code lines, people and reservations | 4,413 | 6,490 (1,194 glue) | 1.47 | above 6,900 | passes |
+| stored bytes per writing call, largest | 312 (`book`) | 4,394 (`book`); `reinstate` 4,158, `cancel` 4,055, `update` 3,959, `people.update` 2,050 | 14.1 | above 4,000 | **flagged** |
+| W1 calls a second, real file | 347 | 22 | 0.06 | below 100 or a third of old | **flagged** (inflated by the runner's 2 s rest of ticks, each a synced group) |
+| W1 calls a second, simulated | 7,060 | 2,506 | 0.35 | — | — |
+| W2 reads a second, simulated | 6,058 | 1,572 | 0.26 | — | — |
+| replay, records a second | 70,204 | verifying 117; `fold_only` 103,465 | 0.0017; 1.47 | below 10,000 | **flagged** (verifying; AW4) |
+| refold, ms per MiB | 143.6 | 54.8 | 0.38 | — | — |
+| idle growth a day, whole application | 0 | ticks 90,121,920 (measured, 3 bindings × 5) + polls about 57,000,000 (predicted, T677a–c) | — | above 100,000,000 | **flagged** |
+| bytes per read call | 0 | `people.list` 32,566; `reservations.list` 28,918; `reservations.get` 3,174 | — | none (predicted 1,500) | not flagged; 20 times the prediction |
+| marks `F`, `S`, `D`, `P` | — | 5.3, 7.4, 12.6, 20.0 MB | 0.56–0.60 of 4.8 | — | — |
+| step bounds, Venue and Front | — | 836,296 and 1,185,992 of 1,048,576 and 2,097,152 | — | — | — |
+
+The lead's reading:
+- A read stores its reply three times (Venue's `call.reply`, Front's RECEIVED copy, Front's `http.send` with the body),
+  so the log grows with reads, not only with writes: 100 list calls a day add about 3 MB. The design predicted 1,500
+  bytes a read.
+- Writes store 10 to 20 times the old bytes; the largest are at the flag.
+- Verifying replay is about 600 times slower than the old replay; `fold_only` is faster than the old.
+- The real-file figure is dominated by syncs of the stored ticks of the runner's rest; it needs a measurement without
+  the rest before the owner reads it as the server's speed (an open item below).
+- Phase 4 goes ahead on the owner's standing instruction of 2026-12-03 (finish the planned work and merge it to
+  `main`); each flagged figure is listed for the owner in "Open for the owner".
+
+## Lead fix after T609a
+
+- The T609a merge (d794a46) failed four `tools/bench/phase3` replay tests on the whole tree: its committed
+  `small.raw` was written before T616a changed the club application (BF2). The lead's notes commit had pushed the
+  unverified merge to `origin/wave5`; the lead regenerated the fixture with `parity_new sim` from `small.case`
+  (42,168 → 42,248 bytes, record counts unchanged) and verified the whole tree (6b283ea, 1,739 result files and
+  14,342 tests, all pass). From now on the lead pushes notes only after the merge's verification printed `VERIFIED`.
+
+## Notes from T615a
+
+- T615a (feaae31): Venue's feedback `requests`, 1,060 code lines (estimate 810), 116 tests. Fuzz over a model in
+  standard C (counts and pools preset at their limits, up to 12 stored records with extreme fields, up to 3
+  requests; outputs byte for byte and the final state against the model). Eleven guard mutations each fail a
+  directed test and the fuzz (the bad-duplicate guard only after the generators favoured duplicate chains).
+- BF1: 1,024 requests, 4,096 comments, 4,096 changes and the old text limits, texts in two 256 KiB pools (state
+  1.1 MB, the old 9 MB); a text that does not fit is refused `FULL`, `COMMENTS_FULL` or `CHANGES_FULL`.
+- `venue_people` is not read (the caller's person is the ticket's person). A time of 0 or less is `MALFORMED` (the
+  old `at <= 0`). Withdraw is `set_status` 8. The old `put_text` checks run on the request. `requests_body_complete`
+  is false for a request that does not exist (the old true). The list selectors take a `requests_page` (4
+  parameters).
+
+## Notes from T614a
+
+- T614a (087dad5): `venue.money` folds `money.sales_night_figures` and `books.fiscal_device_set`; at most 1,024
+  nights, sorted, a fact for a held night replaces it (`night_figures_replace_the_night`), a new night in a full state
+  counts in `n_rejected`; devices by the old rule (`device <= n_devices + 1`, at most 8, lengths up to 16); a night
+  outside 10,957..47,481 is rejected. `sales_night_final` is true only for a night Money published (the old one also
+  for a night with no record once taken up past it; the old `night_fails` asked for the record first, so its answers
+  are the same). `a_refused_step_still_copies_the_fact` on a test-only refuser. Nine guard mutations each fail a
+  directed test, eight the fuzz (`hours != 48` is masked by the tail-length guard). Fuzz clean.
+
+## Notes from T643b
+
+- T643b (601fdb4): Money's `forecast` (selector `money.forecast`), about 440 code lines, 81 tests; fuzz 403 s
+  locally (up to 12 stored records with extreme fields, up to 3 requests, byte for byte against a model); 16 guard
+  mutations each fail a directed test and the fuzz (two gaps closed: `a_set_of_unknown_time_is_stored_with_made_zero`
+  and boundary nights).
+- `made_utc` is not in the catalog's entries: the module stores the head time in whole seconds in its own record (the
+  `OLDER` check and "it replaces the forecast made …" work as before); an unknown head time counts as `made_utc <= 0`,
+  refused `BAD_FIELD`. A put is always a hand edit (source 2; the import put has no sender). Every request is answered
+  through `money.answered_money` with the replaced forecast. Nothing emits `money.forecast_cleared` any more; only the
+  converter writes it. **For the catalog owner:** reasons `BAD_NIGHT` 2 and `BAD_AMOUNT` 3 are named in `forecast.h`,
+  not in `money_catalog.h` (the lock's 1..5 holds them).
+
+## Notes from T611c
+
+- T611c (d2ae003): `calendar_view`, 640 code lines, 107 tests; fuzz 493 s locally (the farm run queued). 21 guard
+  mutants: 17 killed by a directed test or the fuzz, 2 equivalent, 1 dead check removed, 1 surviving (the overflow
+  guard moved by one byte at exactly 32,767 bytes of prefix). Prints outcome 6 (BD1) as "on the nights X to X".
+- `BROKEN` and every answer a tool cannot give (wrong tool, `limit` outside 1..50, `FOUND` with unequal nights, a
+  range outside 1..62 nights, `text_bytes` unlike the tail, missing selector or scratch) print `the calendar is not
+  available`. An unknown admission time counts as the epoch (as `resv_seconds_of`). `find` filters by the old
+  `matches` rule, not `venue_calendar_events_between`'s span test, which misses nights at the end of 2199. Invalid
+  UTF-8 makes the whole reply the error text, except past the 32,767-byte prefix cap (an overflow, as the old tool).
+
+## Notes from T645b
+
+- T645b (b995336): Money's `wallet` (selector `bank.wallet`, the old 316,320-byte slice unchanged; no per-text slots, so
+  BF1 changes nothing), 866 code lines, 99 tests; fuzz 435 s locally; four guard mutations each caught by a directed
+  test and the fuzz or the sanitizer. `wallet_id_from_text` and `wallet_id_to_text` stay in the module (D15 moved only
+  the two shape checks); the IBAN check is `argcode_iban_valid`; `wallet_txns_between` takes a `wallet_range`;
+  `wallet_txn_count` returns the clamped count. **For T645d:** `bank_ask` resolves a beneficiary id to a payee and
+  parses ids through this module, so it also depends on T645b (the lead's scheduler adds it).
+
+## Notes from T644a
+
+- T644a (351272a): Money's pos `items`, 1,798 code lines, 108 tests; fuzz 331 s locally; five guard mutations each
+  caught by a directed test and the fuzz. `items` owns the whole `pos.menu` selector and all 17 folds, change and
+  category facts included, because facts cross items and changes and a fold reads only its own part (D49). The lead
+  checked this against AE1: `items` folds only records `changes` emitted (stored only when its step succeeded), never
+  an input, so a change conversation still closes only on the change module's own record. **For T644b:** `changes`
+  is stateless and reads `pos.menu` through the selectors `items` exports; its shape E tests run on that.
+- The old push and next-waiting selectors served only the adapter and are not ported (five old category-view push
+  cases). A stored `item_set` out of range counts as unapplied; a stored group count above 4 reads as 4.
+  `change_applied` sets `pos_id` before it checks the outcome, as the old code did (parity, T652c, will show whether
+  the old was a defect).
+
+## Notes from T632a
+
+- T632a (b268aee): `front.people`, a copy of `venue_people` folding `front.foreign`'s four people entries (no
+  `people.rejected`; `holder` and `by_email` dropped, Front never looks up by email; `front_people_name`, `_email`,
+  `_exists`, `_active`, `_count` for `notify_view`); `people.added` on an existing person replaces name and email.
+  The owner's 136-byte records and 17,416-byte layout are kept, `n_rejected` counting malformed or unknown facts.
+  `a_refused_step_still_copies_the_fact` over all four entries on a test-only refuser. Ten guard mutants each fail a
+  directed test, nine the fuzz (the tail-length guard is the layout check's, as in T602b). Fuzz about 1.5 minutes.
+
+## Notes from T615c
+
+- T615c (3c08e89): `feedback_view`, 950 code lines (estimate 770), 98 tests; fuzz about 50 s (`feedback.answered`
+  with extreme fields over a seeded book, byte for byte against a model); guard mutants killed by tests and fuzz but
+  `used > 0 &&` in the comment budget (a comment of at most 1,024 bytes always fits; kept as the old code had it).
+- Choices, **for T615b to match:** not signed in is a refused answer with reason `NOBODY`, printed as the old
+  `Refused: you are not signed in as a person; nothing was changed.` with no request line; an argument error text gets
+  a trailing newline unless it ends with one; `answered.missing` not 0 turns the added, commented and edited replies
+  into the not-stored replies (text 2 of 6.3 is the comment one). Edited fields come from the newest change of the
+  request. A broken answer is the old not-stored text for writing tools and `the requests are not available` for list
+  and get. NEW and MOVED use the head time; a step of unknown time marks nothing.
+
+## Notes from T631a
+
+- T631a (e92bec8): Front's `alerts`, 657 code lines, 93 tests. BC1: a repeated pair is answered `notify.opened`
+  again (from the stored record), an invalid raise `notify.rejected` reason 1, a raise on a full list reason 9 (cap
+  2,048); a raise with a kind outside 0x0601..0x1005 gets no answer (`rejected.kind` cannot hold it; the layout check
+  refuses it first); marking a done notification again answers UNCHANGED. The note is the tail of `mark_done` and
+  `done` (every old `put_note` case gone). A mark-done of unknown time marks with `done_utc` 0. The list filter uses
+  `ALERTS_UTC_OFFSET_S` 7,200, the old `CLUB_UTC_OFFSET_S`.
+- Fuzz 513 s locally: 15 inputs in 16 call the handlers and folds directly, 1 in 16 through the kit (its seal of the
+  336 KB state costs 3.3 ms; 1 in 4 and 1 in 8 stayed over 10 minutes), the path chosen by a hash of the input. 17
+  guard mutations each fail a directed test; seven also the fuzz (dedupe and cap within 100 s on the standard seed,
+  the other five on hand-built reproducers).
+
+## Notes from T642a
+
+- T642a (77a2c01): `money.sales_shared` folds the five sales facts (not `money.sales_night_figures`, an output of
+  `sales`, T643a); the state is the old 819,232-byte slice unchanged (no texts, so BF1 does not apply). **For the
+  checkpoint figures:** every step of a Money module that reads it digests 0.8 MB (AW4). Stored 64-bit sums saturate
+  (T1); `nights_full` at 1,024 or more; `nights_between` takes a range; the fold does not check
+  `frozen_up_to_night` (the handler decides "too old"). Old reactor tests (react, sources, machine, property, rx,
+  window, layout) are T643a's and the catalog's; capacity cases are ported as folds (a refusal is an `n_rejected`
+  count). Fuzz 163 s (15 in 16 direct, the model deriving each night from scratch); 21 guard mutants each fail a
+  directed test, 16 the fuzz (the five others are selectors or a 25-hour night).
+
+## Notes from T617a
+
+- T617a (1c43285): `tools/convert/venue` maps the old feedback and staff kinds (7.2 rows feedback, staff/shifts,
+  staff/contracts), vendored `old/old_feedback.h` and `old/old_staff.h` (old fields `at`, `id`, `by`, `n` renamed;
+  layout tests compare offsets). 118 tests in the package, 63 new. Fuzz: the old `venue_fuzz` 570 s; the new
+  `venue_requests_fuzz` (its own five-catalog application, with calendar and reservations placeholders because the
+  frame takes `imported_call`'s kind from a catalog's position) 103 s, 7 inputs in 8 through a test-side frame reset per
+  input, 1 in 8 through `convert_run`. Four guard mutations each fail a directed test and the fuzz.
+- BF1: a log whose feedback texts do not fit stops with `CONVERT_MAPPING`, `kind`, `field` (`body_pool_bytes` or
+  `comment_pool_bytes`) and `value` (the bytes needed). A feedback part with no held record or another record's stops
+  (no standalone `text_set`); a `defaults_set` matching no staged lines or with more than 12 heads stops; reserved bytes
+  with no place stop. The old shifts commands 0x601 and 0x602 both become command 2. The removed `at`, `since_utc` and
+  `decided_utc` are carried as the head time (rule `WHEN`). Changed merged expectation: the unclaimed kind in
+  `venue_checks_test.c` 0x0340 → 0x0348 (0x0340 is now `requests.opened`).
+- Not verified: equivalence on real old logs (T617c's dumps, T691a).
+
+## Notes from T642b
+
+- T642b (7e6717f): `money.ledger_shared`, the old two ledger slices in one selector (578,592 bytes), 1,128 code lines,
+  85 tests; fuzz 73 s; 23 guard mutations each caught (three only by directed tests: the full 6,144-entry table, the
+  32-bit text reference sum, an entry id past the table). BF1: the text pool is 256 KiB (the old 1 MiB, read from the
+  old header). Entry, void and count times are the head time in seconds.
+- A text that does not fit is kept "not held" and the fact still applies (`n_texts_refused`), a defensive path only.
+  **For T643c:** by BF1 the `ledger` handler refuses an entry whose text does not fit before it emits, so the fold
+  never meets one from a live step; the converter stops on such a log. `ledger_lines` and `ledger_counts_between`
+  take a page and a range struct (they had 6 and 7 parameters); T643c–h call them that way.
+
+## Notes from T631b
+
+- T631b (fa0c20a): Front's `notify_ask`, 263 code lines, 42 tests; fuzz about 10 s; 14 guard mutations each fail a
+  directed test and the fuzz. Every old `alerttool_args_test` case ported by name: non-object arguments get the broken
+  answer (as `people_ask`, `calendar_ask`); error texts carry no trailing newline (the view adds it); a done
+  notification is still sent to `alerts`, which answers `UNCHANGED`.
+- Address check (host D36): the envelope carries the address of the declarer; the notifications tools are declared in
+  Front's table by `mcp`'s `declare.rows` at {4, 1}, so calls arrive with slot 1, not `notify`'s {4, 2}; the module
+  accepts {its view's system, `MCP_SCOPE`} and drops everything else. **For T634b:** list is tool 0 and mark is tool
+  1 (the golden order) in Front's table; the full `mcp` → `notify_ask` → `alerts` chain is tested by T634b's system
+  tests (the single-subsystem kit cannot host this module; its tests build a two-subsystem plan with `evplan_build`).

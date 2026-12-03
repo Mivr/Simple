@@ -1,0 +1,14 @@
+case empty-mirror
+at 1760000000
+call token:caller01 list_reservations {"date":"2090-01-01"}
+call token:caller01 list_reservations {}
+call token:caller01 get_reservation {"reservation_id":"00000000-0000-4000-8000-0000000000aa"}
+call token:caller01 book_reservation {"date":"2090-01-01","table":"B3","party_size":4,"arrival":"22:00","guest_name":"Nobody"}
+call token:caller01 cancel_reservation {"reservation_id":"00000000-0000-4000-8000-0000000000aa","reason":"none"}
+call token:caller01 update_reservation {"reservation_id":"00000000-0000-4000-8000-0000000000aa","table":"B4"}
+call token:caller01 reinstate_reservation {"reservation_id":"00000000-0000-4000-8000-0000000000aa"}
+call token:caller02 reservations.list {"event_id":"00000100-0000-0000-0000-000000000000"}
+call token:caller02 reservations.book {"event_id":"00000100-0000-0000-0000-000000000000","table":"B3","party_size":4,"arrival":"22:00","guest_name":"Nobody"}
+crash
+call token:caller01 list_reservations {"date":"2090-01-01"}
+call token:caller01 reservations.get {"reservation_id":"00000000-0000-4000-8000-0000000000aa"}

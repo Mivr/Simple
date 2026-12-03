@@ -31,7 +31,7 @@ static const ev_field calendar_answered_fields[] = {
     {.name = "series_given", .scalar = EV_U8, .offset = offsetof(calendar_answered, series_given), .count = 1,
      .bounded = true, .low = 0, .high = 1},
     {.name = "outcome", .scalar = EV_U8, .offset = offsetof(calendar_answered, outcome), .count = 1,
-     .bounded = true, .low = CALENDAR_OUTCOME_UPCOMING, .high = CALENDAR_OUTCOME_BROKEN},
+     .bounded = true, .low = CALENDAR_OUTCOME_UPCOMING, .high = CALENDAR_OUTCOME_FOUND_RANGE},
     {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(calendar_answered, reserved),
      .count = 2},
 };

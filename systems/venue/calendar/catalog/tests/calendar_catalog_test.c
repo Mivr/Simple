@@ -108,6 +108,7 @@ static void t_lock_holds_the_ranges_of_the_facts_and_none_for_mirror_inputs(ctes
     CHECK_EQ_U64(test, count_lines("range field text_bytes 0 56\n"), 4);
     CHECK_EQ_U64(test, count_lines("range field name_bytes 0 56\n"), 2);
     CHECK_EQ_U64(test, count_lines("range field reason 1 5\n"), 1);
+    CHECK_EQ_U64(test, count_lines("range field outcome 1 6\n"), 1);
     CHECK_EQ_U64(test, count_lines("range field offset 0 9223372036854775807\n"), 1);
     CHECK_EQ_U64(test, count_lines("range field first_night 0 84005\n"), 1);
 }

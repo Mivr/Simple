@@ -1,0 +1,13 @@
+== last-change-at-the-top-top transcript
+case last-change-at-the-top-top
+1 0 Requested; not yet on the website.\nReservation 08000200-0000-0000-0000-000000000000: change waiting.\nevent: 00000100-0000-0000-0000-000000000000 "Night 01", starts 2027-01-15 10:00\ntable: T008\nparty: 3\narrival: 20:00 local\nstatus: active\nname: Guest 0008\nphone: -\nemail: -\nlanguage: en\nnotes: -\ncreated: 2025-06-14 18:06\nupdated: 2025-06-14 18:06\ncancelled: -\nwaiting for the website: party\nchanged on the website: -\nhistory: 1 change\nchange 4294967295 | 2025-06-15 18:06 | Caller 01 | update party | waiting\n
+2 0 Reservation 08000200-0000-0000-0000-000000000000: change waiting.\nevent: 00000100-0000-0000-0000-000000000000 "Night 01", starts 2027-01-15 10:00\ntable: T008\nparty: 3\narrival: 20:00 local\nstatus: active\nname: Guest 0008\nphone: -\nemail: -\nlanguage: en\nnotes: -\ncreated: 2025-06-14 18:06\nupdated: 2025-06-14 18:06\ncancelled: -\nwaiting for the website: party\nchanged on the website: -\nhistory: 1 change\nchange 4294967295 | 2025-06-15 18:06 | Caller 01 | update party | waiting\n
+3 0 
+4 1 Refused: the reason could not be stored (code 11); the change will not be sent.\nReservation 10000200-0000-0000-0000-000000000000: in sync.\nevent: 00000100-0000-0000-0000-000000000000 "Night 01", starts 2027-01-15 10:00\ntable: T016\nparty: 3\narrival: 20:00 local\nstatus: active\nname: Guest 0016\nphone: -\nemail: -\nlanguage: en\nnotes: -\ncreated: 2025-06-14 18:06\nupdated: 2025-06-14 18:06\ncancelled: -\nwaiting for the website: -\nchanged on the website: -\nhistory: none\n
+5 1 Refused: the guest name could not be stored (code 11); the change will not be sent.\n
+6 0 Reservation 10000200-0000-0000-0000-000000000000: in sync.\nevent: 00000100-0000-0000-0000-000000000000 "Night 01", starts 2027-01-15 10:00\ntable: T016\nparty: 3\narrival: 20:00 local\nstatus: active\nname: Guest 0016\nphone: -\nemail: -\nlanguage: en\nnotes: -\ncreated: 2025-06-14 18:06\nupdated: 2025-06-14 18:06\ncancelled: -\nwaiting for the website: -\nchanged on the website: -\nhistory: none\n
+== last-change-at-the-top-top dump
+=293
+-1
++reservations.counts records=141 last_change=4294967295 dropped=0 rejected=2 waiting=1 failed=0 bookings_waiting=0 texts_refused=0
+=4
