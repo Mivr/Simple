@@ -16,3 +16,53 @@ c_library(
     ],
     visibility = ["PUBLIC"],
 )
+
+c_library(
+    name = "bench",
+    srcs = ["tests/shifts_bench.c", "tests/shifts_direct.c"],
+    headers = ["tests/shifts_bench.h", "tests/shifts_direct.h"],
+    exported_deps = [
+        ":shifts",
+        "//lib/mod/call/catalog:catalog",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/rt/evtest:evtest",
+        "//systems/venue/shared/venue_calendar:venue_calendar",
+        "//systems/venue/staff/catalog:catalog",
+    ],
+)
+
+c_test(
+    name = "shifts_fold_test",
+    srcs = ["tests/shifts_fold_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "shifts_frozen_test",
+    srcs = ["tests/shifts_frozen_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "shifts_select_test",
+    srcs = ["tests/shifts_select_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "shifts_position_test",
+    srcs = ["tests/shifts_position_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "shifts_defaults_test",
+    srcs = ["tests/shifts_defaults_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "shifts_freeze_test",
+    srcs = ["tests/shifts_freeze_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
