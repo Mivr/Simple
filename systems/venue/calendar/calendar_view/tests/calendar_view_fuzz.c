@@ -15,7 +15,7 @@ enum { TAIL_CAP = 200, MIN_BYTES = 8, EVENTS_MAX = 24, BULK = 130, SERIES_MAX = 
 typedef struct {
     const uint8_t *data;
     size_t size;
-    size_t at;
+    size_t position;
 } reader;
 
 typedef struct {
@@ -49,7 +49,7 @@ static void require(bool holds) {
 }
 
 static uint8_t take(reader *source) {
-    return source->at < source->size ? source->data[source->at++] : 0;
+    return source->position < source->size ? source->data[source->position++] : 0;
 }
 
 static void put_padded(char *place, size_t capacity, const char *text) {
@@ -163,22 +163,25 @@ static void report(const vm_result *expected, const call_reply *fixed, const cor
                   core_buf_cstr(buffer));
 }
 
+static bool text_agrees(const vm_result *expected, const call_reply *fixed, const core_buf_t *buffer, rows_render_rc result) {
+    bool agrees = fixed->overflow == 0u && result == ROWS_RENDERED && (fixed->is_error != 0u) == expected->is_error;
+    return agrees && core_buf_len(buffer) == expected->used && memcmp(core_buf_cstr(buffer), expected->text, expected->used) == 0;
+}
+
 static bool reply_agrees(const vm_result *expected, const unsigned char *payload, uint32_t bytes) {
     static char rendered[ROWS_TEXT_MAX + 1];
     core_buf_t buffer;
     call_reply fixed;
     rows_render_rc result;
-    bool agrees;
     if (bytes < CALL_REPLY_BYTES) return false;
     memcpy(&fixed, payload, sizeof fixed);
     if (fixed.conn != 0x1122334455667788u || fixed.bytes != bytes - CALL_REPLY_BYTES) return false;
     require(core_buf_init(&buffer, rendered, ROWS_TEXT_MAX));
     result = fixed.overflow != 0u ? ROWS_TOO_LONG : rows_render(payload + CALL_REPLY_BYTES, fixed.bytes, &buffer);
     if (expected->too_long) return fixed.overflow != 0u || result != ROWS_RENDERED;
-    agrees = fixed.overflow == 0u && result == ROWS_RENDERED && (fixed.is_error != 0u) == expected->is_error;
-    agrees = agrees && core_buf_len(&buffer) == expected->used && memcmp(rendered, expected->text, expected->used) == 0;
-    if (!agrees) report(expected, &fixed, &buffer, result);
-    return agrees;
+    if (text_agrees(expected, &fixed, &buffer, result)) return true;
+    report(expected, &fixed, &buffer, result);
+    return false;
 }
 
 static void check_direct(const fuzz_case *current) {

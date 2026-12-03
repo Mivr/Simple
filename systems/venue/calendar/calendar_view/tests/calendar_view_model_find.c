@@ -131,37 +131,42 @@ static void put_head(vm_result *out, const calendar_answered *answered, size_t t
     vm_text(out, ".\n");
 }
 
-static bool put_events(vm_result *out, const vm_input *input, const venue_calendar_entry **chosen, size_t total, size_t *shown) {
+typedef struct {
+    const venue_calendar_entry **items;
+    size_t total;
+    size_t shown;
+} listing;
+
+static bool put_events(vm_result *out, const vm_input *input, listing *list) {
     size_t first = (size_t)input->answered->offset;
-    *shown = 0;
-    while (first + *shown < total && *shown < 100) {
+    list->shown = 0;
+    while (first + list->shown < list->total && list->shown < 100) {
         size_t before_line = out->used;
-        if (!put_line(out, input, chosen[first + *shown])) return false;
+        if (!put_line(out, input, list->items[first + list->shown])) return false;
         if (out->used > BUDGET) {
             out->used = before_line;
             break;
         }
-        (*shown)++;
+        list->shown++;
     }
     return true;
 }
 
 void vm_find(vm_result *out, const vm_input *input) {
     static const venue_calendar_entry *chosen[512];
-    size_t total = sorted(input, chosen);
+    listing list = {.items = chosen, .total = sorted(input, chosen)};
     uint64_t offset = (uint64_t)input->answered->offset;
-    size_t shown = 0;
-    put_head(out, input->answered, total);
-    if (offset >= total) return;
-    if (!put_events(out, input, chosen, total, &shown)) {
+    put_head(out, input->answered, list.total);
+    if (offset >= list.total) return;
+    if (!put_events(out, input, &list)) {
         vm_fail(out, "the calendar holds text that is not valid UTF-8");
         return;
     }
-    if (offset + shown < total) {
-        vm_number(out, total - offset - shown);
-        vm_text(out, total - offset - shown == 1 ? " more event" : " more events");
+    if (offset + list.shown < list.total) {
+        vm_number(out, list.total - offset - list.shown);
+        vm_text(out, list.total - offset - list.shown == 1 ? " more event" : " more events");
         vm_text(out, " not shown; call find_events again with offset ");
-        vm_number(out, offset + shown);
+        vm_number(out, offset + list.shown);
         vm_text(out, ".\n");
     }
 }
@@ -175,12 +180,12 @@ static bool is_first_of_id(const venue_calendar_calendar *calendar, size_t index
     return true;
 }
 
-static size_t upcoming_of(const venue_calendar_calendar *calendar, const uint8_t id[16], int64_t now) {
+static size_t upcoming_of(const venue_calendar_calendar *calendar, const uint8_t series_id[16], int64_t now) {
     size_t count = 0;
     for (size_t index = 0; index < 512; index++) {
         const venue_calendar_entry *entry = &calendar->events[index];
         if (entry->used != 0 && entry->core.brand != 0 && entry->core.status == 1 && entry->core.end_utc >= now &&
-            memcmp(entry->series, id, 16) == 0) {
+            memcmp(entry->series, series_id, 16) == 0) {
             count++;
         }
     }
@@ -204,23 +209,33 @@ static bool put_series_line(vm_result *out, const vm_input *input, const venue_c
     return !invalid;
 }
 
+static size_t series_count(const venue_calendar_calendar *calendar) {
+    size_t total = 0;
+    for (size_t index = 0; index < 64; index++) total += is_first_of_id(calendar, index) ? 1u : 0u;
+    return total;
+}
+
+static const venue_calendar_series_entry *next_series(const venue_calendar_calendar *calendar,
+                                                      const venue_calendar_series_entry *const *done, size_t count) {
+    const venue_calendar_series_entry *best = NULL;
+    for (size_t index = 0; index < 64; index++) {
+        bool taken = false;
+        for (size_t before_index = 0; before_index < count; before_index++) taken = taken || done[before_index] == &calendar->series[index];
+        if (!is_first_of_id(calendar, index) || taken) continue;
+        if (best == NULL || series_before(&calendar->series[index], best)) best = &calendar->series[index];
+    }
+    return best;
+}
+
 void vm_series(vm_result *out, const vm_input *input) {
     static const venue_calendar_series_entry *done[64];
     int64_t now = input->time_us == INT64_MIN ? 0 : input->time_us / 1000000;
-    size_t total = 0;
-    for (size_t index = 0; index < 64; index++) total += is_first_of_id(input->calendar, index) ? 1u : 0u;
+    size_t total = series_count(input->calendar);
     vm_number(out, total);
     vm_text(out, " series.\n");
     for (size_t count = 0; count < total; count++) {
-        const venue_calendar_series_entry *best = NULL;
-        for (size_t index = 0; index < 64; index++) {
-            bool taken = false;
-            for (size_t before_index = 0; before_index < count; before_index++) taken = taken || done[before_index] == &input->calendar->series[index];
-            if (!is_first_of_id(input->calendar, index) || taken) continue;
-            if (best == NULL || series_before(&input->calendar->series[index], best)) best = &input->calendar->series[index];
-        }
-        done[count] = best;
-        if (!put_series_line(out, input, best, now)) {
+        done[count] = next_series(input->calendar, done, count);
+        if (!put_series_line(out, input, done[count], now)) {
             vm_fail(out, "the calendar holds text that is not valid UTF-8");
             return;
         }

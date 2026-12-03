@@ -17,16 +17,21 @@ static bool before(const venue_calendar_entry *left, const venue_calendar_entry 
     return memcmp(left->core.event_id, right->core.event_id, 16) < 0;
 }
 
-static size_t pick(const venue_calendar_calendar *calendar, int64_t now, uint8_t brand, const venue_calendar_entry **chosen,
-                   size_t limit) {
+typedef struct {
+    const venue_calendar_calendar *calendar;
+    int64_t now;
+    uint8_t brand;
+} selection;
+
+static size_t pick(const selection *select, const venue_calendar_entry **chosen, size_t limit) {
     size_t count = 0;
     while (count < limit) {
         const venue_calendar_entry *best = NULL;
         for (size_t index = 0; index < 512; index++) {
-            const venue_calendar_entry *entry = &calendar->events[index];
+            const venue_calendar_entry *entry = &select->calendar->events[index];
             bool taken = false;
             for (size_t done = 0; done < count; done++) taken = taken || chosen[done] == entry;
-            if (taken || !listed(entry, now, brand)) continue;
+            if (taken || !listed(entry, select->now, select->brand)) continue;
             if (best == NULL || before(entry, best)) best = entry;
         }
         if (best == NULL) break;
@@ -35,31 +40,32 @@ static size_t pick(const venue_calendar_calendar *calendar, int64_t now, uint8_t
     return count;
 }
 
-static void put_string(vm_result *out, const char *bytes, size_t length, bool *invalid) {
-    if (*invalid) return;
-    if (!vm_valid_utf8(bytes, length) && out->used < VM_TEXT_LIMIT) {
-        *invalid = true;
+typedef struct {
+    vm_result *out;
+    const venue_calendar_calendar *calendar;
+    bool invalid;
+} writer;
+
+static void put_escape(vm_result *out, unsigned char byte) {
+    char escape[8] = {'\\', 'u', '0', '0', "0123456789abcdef"[byte >> 4], "0123456789abcdef"[byte & 15]};
+    if (byte == '"') vm_text(out, "\\\"");
+    else if (byte == '\\') vm_text(out, "\\\\");
+    else vm_put(out, escape, 6);
+}
+
+static void put_string(writer *write, const char *bytes, size_t length) {
+    if (write->invalid) return;
+    if (!vm_valid_utf8(bytes, length) && write->out->used < VM_TEXT_LIMIT) {
+        write->invalid = true;
         return;
     }
-    vm_text(out, "\"");
+    vm_text(write->out, "\"");
     for (size_t index = 0; index < length; index++) {
         unsigned char byte = (unsigned char)bytes[index];
-        char escape[8];
-        if (byte == '"') vm_text(out, "\\\"");
-        else if (byte == '\\') vm_text(out, "\\\\");
-        else if (byte < 0x20) {
-            escape[0] = '\\';
-            escape[1] = 'u';
-            escape[2] = '0';
-            escape[3] = '0';
-            escape[4] = "0123456789abcdef"[byte >> 4];
-            escape[5] = "0123456789abcdef"[byte & 15];
-            vm_put(out, escape, 6);
-        } else {
-            vm_put(out, bytes + index, 1);
-        }
+        if (byte == '"' || byte == '\\' || byte < 0x20) put_escape(write->out, byte);
+        else vm_put(write->out, bytes + index, 1);
     }
-    vm_text(out, "\"");
+    vm_text(write->out, "\"");
 }
 
 static void put_time(vm_result *out, const char *key, int64_t seconds) {
@@ -71,64 +77,59 @@ static void put_time(vm_result *out, const char *key, int64_t seconds) {
     vm_text(out, "\"");
 }
 
-static void put_url(vm_result *out, const venue_calendar_calendar *calendar, const venue_calendar_entry *entry, bool *invalid) {
-    const venue_calendar_brand *brand = NULL;
-    char url[96];
-    size_t base = 0;
-    size_t slug = vm_length(entry->slug, sizeof entry->slug);
-    if (entry->core.brand >= 1 && entry->core.brand <= 8 && calendar->brands[entry->core.brand - 1].brand == entry->core.brand) {
-        brand = &calendar->brands[entry->core.brand - 1];
-        base = vm_length(brand->url_base, sizeof brand->url_base);
-    }
-    if (brand == NULL || base == 0 || slug == 0 || *invalid) return;
-    memcpy(url, brand->url_base, base);
-    memcpy(url + base, entry->slug, slug);
-    vm_text(out, ",\"url\":");
-    put_string(out, url, base + slug, invalid);
+static const venue_calendar_brand *brand_of(const venue_calendar_calendar *calendar, const venue_calendar_entry *entry) {
+    uint8_t brand = entry->core.brand;
+    if (brand >= 1 && brand <= 8 && calendar->brands[brand - 1].brand == brand) return &calendar->brands[brand - 1];
+    return NULL;
 }
 
-static void put_event(vm_result *out, const venue_calendar_calendar *calendar, const venue_calendar_entry *entry, bool first,
-                      bool *invalid) {
+static void put_url(writer *write, const venue_calendar_entry *entry) {
+    const venue_calendar_brand *brand = brand_of(write->calendar, entry);
+    char url[96];
+    size_t base = brand == NULL ? 0 : vm_length(brand->url_base, sizeof brand->url_base);
+    size_t slug = vm_length(entry->slug, sizeof entry->slug);
+    if (brand == NULL || base == 0 || slug == 0 || write->invalid) return;
+    memcpy(url, brand->url_base, base);
+    memcpy(url + base, entry->slug, slug);
+    vm_text(write->out, ",\"url\":");
+    put_string(write, url, base + slug);
+}
+
+static void put_tail(writer *write, const venue_calendar_entry *entry) {
     static const char *const kinds[] = {"none", "party", "social", "education"};
-    const venue_calendar_brand *brand = NULL;
-    size_t brand_bytes = 0;
-    if (entry->core.brand >= 1 && entry->core.brand <= 8 && calendar->brands[entry->core.brand - 1].brand == entry->core.brand) {
-        brand = &calendar->brands[entry->core.brand - 1];
-        brand_bytes = vm_length(brand->name, sizeof brand->name);
-    }
-    vm_text(out, first ? "{\"name\":" : ",{\"name\":");
-    put_string(out, entry->name, vm_length(entry->name, sizeof entry->name), invalid);
-    if (*invalid) return;
-    put_time(out, ",\"start_utc\":", entry->core.start_utc);
-    put_time(out, ",\"end_utc\":", entry->core.end_utc);
-    vm_text(out, ",\"brand\":");
-    put_string(out, brand == NULL ? "" : brand->name, brand_bytes, invalid);
-    if (*invalid) return;
-    vm_text(out, ",\"kind\":\"");
-    vm_text(out, kinds[entry->core.kind < 4 ? entry->core.kind : 0]);
-    vm_text(out, (entry->core.flags & 1) != 0 ? "\",\"sold_out\":true" : "\",\"sold_out\":false");
-    put_url(out, calendar, entry, invalid);
-    if (!*invalid) vm_text(out, "}");
+    vm_text(write->out, ",\"kind\":\"");
+    vm_text(write->out, kinds[entry->core.kind < 4 ? entry->core.kind : 0]);
+    vm_text(write->out, (entry->core.flags & 1) != 0 ? "\",\"sold_out\":true" : "\",\"sold_out\":false");
+    put_url(write, entry);
+    if (!write->invalid) vm_text(write->out, "}");
+}
+
+static void put_event(writer *write, const venue_calendar_entry *entry, bool first) {
+    const venue_calendar_brand *brand = brand_of(write->calendar, entry);
+    vm_text(write->out, first ? "{\"name\":" : ",{\"name\":");
+    put_string(write, entry->name, vm_length(entry->name, sizeof entry->name));
+    if (write->invalid) return;
+    put_time(write->out, ",\"start_utc\":", entry->core.start_utc);
+    put_time(write->out, ",\"end_utc\":", entry->core.end_utc);
+    vm_text(write->out, ",\"brand\":");
+    put_string(write, brand == NULL ? "" : brand->name, brand == NULL ? 0 : vm_length(brand->name, sizeof brand->name));
+    if (!write->invalid) put_tail(write, entry);
 }
 
 void vm_upcoming(vm_result *out, const vm_input *input) {
     static const venue_calendar_entry *chosen[512];
-    const calendar_answered *answered = input->answered;
-    int64_t now = input->time_us == INT64_MIN ? 0 : input->time_us / 1000000;
-    size_t count = pick(input->calendar, now, answered->brand, chosen, answered->limit);
+    selection select = {.calendar = input->calendar, .now = input->time_us == INT64_MIN ? 0 : input->time_us / 1000000,
+                        .brand = input->answered->brand};
+    size_t count = pick(&select, chosen, input->answered->limit);
+    writer write = {.out = out, .calendar = input->calendar};
     char iso[20];
-    bool invalid = false;
-    vm_iso(iso, now);
+    vm_iso(iso, select.now);
     vm_text(out, "{\"now_utc\":\"");
     vm_put(out, iso, 20);
     vm_text(out, "\",\"count\":");
     vm_number(out, count);
     vm_text(out, ",\"events\":[");
-    for (size_t index = 0; index < count && !invalid; index++) put_event(out, input->calendar, chosen[index], index == 0, &invalid);
-    if (!invalid) vm_text(out, "]}");
-    if (invalid) {
-        out->used = 0;
-        out->is_error = true;
-        vm_text(out, "the calendar holds text that is not valid UTF-8");
-    }
+    for (size_t index = 0; index < count && !write.invalid; index++) put_event(&write, chosen[index], index == 0);
+    if (!write.invalid) vm_text(out, "]}");
+    if (write.invalid) vm_fail(out, "the calendar holds text that is not valid UTF-8");
 }

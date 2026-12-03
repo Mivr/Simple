@@ -35,24 +35,35 @@ size_t vm_length(const char *field, size_t capacity) {
     return end == NULL ? capacity : (size_t)(end - field);
 }
 
+static size_t sequence_size(unsigned char lead) {
+    if (lead < 0x80) return 1;
+    if (lead >= 0xc2 && lead <= 0xdf) return 2;
+    if (lead >= 0xe0 && lead <= 0xef) return 3;
+    if (lead >= 0xf0 && lead <= 0xf4) return 4;
+    return 0;
+}
+
+static bool second_byte_holds(unsigned char lead, unsigned char second) {
+    if (lead == 0xe0) return second >= 0xa0;
+    if (lead == 0xed) return second <= 0x9f;
+    if (lead == 0xf0) return second >= 0x90;
+    if (lead == 0xf4) return second <= 0x8f;
+    return true;
+}
+
+static bool sequence_holds(const unsigned char *data, size_t size) {
+    for (size_t follow = 1; follow < size; follow++) {
+        if ((data[follow] & 0xc0) != 0x80) return false;
+    }
+    return size < 2 || second_byte_holds(data[0], data[1]);
+}
+
 bool vm_valid_utf8(const char *bytes, size_t length) {
     const unsigned char *data = (const unsigned char *)bytes;
     size_t position = 0;
     while (position < length) {
-        size_t size = 0;
-        unsigned char lead = data[position];
-        if (lead < 0x80) size = 1;
-        else if (lead >= 0xc2 && lead <= 0xdf) size = 2;
-        else if (lead >= 0xe0 && lead <= 0xef) size = 3;
-        else if (lead >= 0xf0 && lead <= 0xf4) size = 4;
-        if (size == 0 || position + size > length) return false;
-        for (size_t follow = 1; follow < size; follow++) {
-            if ((data[position + follow] & 0xc0) != 0x80) return false;
-        }
-        if (lead == 0xe0 && data[position + 1] < 0xa0) return false;
-        if (lead == 0xed && data[position + 1] > 0x9f) return false;
-        if (lead == 0xf0 && data[position + 1] < 0x90) return false;
-        if (lead == 0xf4 && data[position + 1] > 0x8f) return false;
+        size_t size = sequence_size(data[position]);
+        if (size == 0 || position + size > length || !sequence_holds(data + position, size)) return false;
         position += size;
     }
     return true;
