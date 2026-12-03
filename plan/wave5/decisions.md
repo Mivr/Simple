@@ -794,3 +794,10 @@ tool systems is checked by the application's wiring test (T564), not the root.
 - T557b: `declare.rows` sends endpoint rows, the server row, then tools, families and actions (AX1); two merged tests
   of the send order change their expected order (names kept). The root's test fixture gains declare and endpoints
   for one test (`fx_use_rows`) and a 64 KB host scratch for every root test.
+
+## Notes from T560d
+
+- T560d (5cf0731): `rt.started` clears every service's hold in `outcall.queue` (AX5; host 3.8 corrected by the lead);
+  `a_back_off_is_kept_across_a_restart` gives way to `a_start_clears_every_service_hold`. hostsim's crash test sweeps
+  `SIMFS_FAULT_DIE` over the data file's write points until a start survives (20 points); every point ends with keys
+  fetched and nothing in flight, at least one with the in-flight fetch ended unknown and fetched again.
