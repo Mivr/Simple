@@ -770,3 +770,10 @@ tool systems is checked by the application's wiring test (T564), not the root.
   `call.request_1`, no other slot bound (D45). AT1, AS1 and AV1 applied (`outcall.queue`'s initial holds 4). AU2:
   Front's largest step is `clock.tick` at 1,185,992 bytes, as the demo's, so `step_bytes` is 2,097,152, pinned. The
   table moved to its own BUCK target `table`. The lead fixed `front.mcp`'s include guard (T605c had kept the demo's).
+
+## Notes from T550c
+
+- T550c (c10d2ea): `https_config` takes a sink (`https_sink`, the root's `say` shape); every HTTPS operator line goes
+  through it with `error` true and reads `<program>: https: <host>: ...`; a NULL sink writes nothing. The line no
+  longer ends in a newline (the sink ends it). `sizeof(https)` grows by two pointers (3,002,360 to 3,002,376, the one
+  changed expectation). `https_fuzz` 339 s.
