@@ -583,3 +583,12 @@ tool systems is checked by the application's wiring test (T564), not the root.
   counter, total and amount 0 (its ranges cannot hold the bad value); an `ask_add` amount outside ±1000 answers BROKEN;
   an out-of-range call is dropped with no answer, as `counts.ask` does. Twelve guard mutations each fail a directed
   test and the fuzz. Nothing is wired into the served application yet (T563d, T564).
+
+## Notes from the T522e and T558b batch (AP1)
+
+- T522e and T558b (0bea123), merged as one batch: the merge check reads a numbered glue family `src/<m>_glue_<n>.c`
+  (2 to 16, no gap, canonical decimal; member 1 must exist) and reports `declaration-outside-glue`; `lib/mod/call`
+  has sixteen checked glue files and `call_modules.c` is gone. Names per AP2 (`call_2_module` to `call_16_module`);
+  port.md D48, H2, risk 17, T650b and T676b updated by the lead. A member holding an accessor or emit function is
+  both `glue-shape` and `raw-contract-call` (rule 1); a gap is reported once on `src`. No mutation check: behaviour is
+  unchanged and the thunks are copies of unwrap 1's; the fuzz ran clean locally (200,000 runs, 346 s).
