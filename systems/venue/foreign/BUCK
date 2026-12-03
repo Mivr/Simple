@@ -1,0 +1,33 @@
+load("@gate//rules:c.bzl", "c_embed", "c_library", "c_test")
+
+c_library(
+    name = "foreign",
+    srcs = ["venue_foreign.c"],
+    headers = ["venue_foreign.h"],
+    exported_deps = [
+        "//lib/mod/call/catalog:catalog",
+        "//lib/mod/endpoints/catalog:catalog",
+        "//lib/rt/evdecl:evdecl",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_embed(name = "venue_foreign_lock", src = "venue_foreign.lock", symbol = "venue_foreign_lock", max_bytes = 65536)
+
+c_test(
+    name = "venue_foreign_lock_test",
+    srcs = ["tests/venue_foreign_lock_test.c"],
+    deps = [":foreign", ":venue_foreign_lock", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "venue_foreign_entries_test",
+    srcs = ["tests/venue_foreign_entries_test.c"],
+    deps = [
+        ":foreign",
+        ":venue_foreign_lock",
+        "//lib/mod/call/catalog:catalog",
+        "//lib/mod/endpoints/catalog:catalog",
+        "//lib/rt/evcat:evcat",
+    ],
+)
