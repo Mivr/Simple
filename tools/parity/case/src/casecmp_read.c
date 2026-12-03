@@ -58,8 +58,18 @@ static bool read_place(accepted_reader *reader, casecmp_entry *entry, core_str_t
     return true;
 }
 
-static bool read_head(accepted_reader *reader, core_str_t line) {
+static bool open_entry(accepted_reader *reader, casecmp_entry **out) {
     casecmp_accepted *accepted = reader->accepted;
+    if (accepted->count >= CASECMP_ENTRIES) {
+        return refuse(reader, "there are more than 4096 entries");
+    }
+    *out = &accepted->entry[accepted->count];
+    memset(*out, 0, sizeof **out);
+    (*out)->line = reader->number;
+    return true;
+}
+
+static bool read_head(accepted_reader *reader, core_str_t line) {
     casecmp_entry *entry;
     core_str_t rest = line;
     core_str_t lead;
@@ -67,12 +77,9 @@ static bool read_head(accepted_reader *reader, core_str_t line) {
     if (!next_word(&rest, &lead) || !core_str_eq(lead, core_str_from_cstr("case"))) {
         return refuse(reader, head_text);
     }
-    if (accepted->count >= CASECMP_ENTRIES) {
-        return refuse(reader, "there are more than 4096 entries");
+    if (!open_entry(reader, &entry)) {
+        return false;
     }
-    entry = &accepted->entry[accepted->count];
-    memset(entry, 0, sizeof *entry);
-    entry->line = reader->number;
     if (!next_word(&rest, &entry->case_id) || !next_word(&rest, &place)) {
         return refuse(reader, head_text);
     }

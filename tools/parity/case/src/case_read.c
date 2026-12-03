@@ -90,7 +90,7 @@ static void empty(case_file *file) {
     file->capture_count = 0;
     file->text_len = 0;
     file->reserved = 0;
-    file->id = (case_span){0, 0};
+    file->case_id = (case_span){0, 0};
 }
 
 case_rc case_read(case_file *file, core_str_t bytes, core_buf_t *why) {

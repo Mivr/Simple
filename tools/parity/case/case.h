@@ -41,7 +41,7 @@ typedef enum { CASE_AS_NONE = 0, CASE_AS_TOKEN = 1, CASE_AS_RAW = 2 } case_crede
 typedef enum { CASE_FORM_NONE = 0, CASE_FORM_ACTION = 1, CASE_FORM_OLD_TOOL = 2 } case_form;
 
 typedef struct {
-    uint32_t at;
+    uint32_t offset;
     uint32_t len;
 } case_span;
 
@@ -85,7 +85,7 @@ typedef struct {
     uint32_t capture_count;
     uint32_t text_len;
     uint32_t reserved;
-    case_span id;
+    case_span case_id;
     case_span capture_name[CASE_CAPTURES];
     case_step step[CASE_STEPS];
     char text[CASE_BYTES];

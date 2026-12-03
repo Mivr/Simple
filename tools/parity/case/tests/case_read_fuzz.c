@@ -43,7 +43,7 @@ static void require(bool holds) {
 }
 
 static bool span_inside(case_span span) {
-    return span.at <= fuzz_file.text_len && span.len <= fuzz_file.text_len - span.at;
+    return span.offset <= fuzz_file.text_len && span.len <= fuzz_file.text_len - span.offset;
 }
 
 static bool printable(core_str_t text) {
@@ -56,20 +56,26 @@ static bool printable(core_str_t text) {
     return true;
 }
 
-static void check_step(const case_step *step) {
-    const case_span spans[] = {step->call.who,    step->call.family,  step->call.action,
-                               step->call.tool,   step->call.arguments, step->answer.service,
-                               step->answer.operation, step->answer.body, step->capture.before,
+static void check_spans(const case_step *step) {
+    const case_span spans[] = {step->call.who,         step->call.family,      step->call.action,
+                               step->call.tool,        step->call.arguments,   step->answer.service,
+                               step->answer.operation, step->answer.body,      step->capture.before,
                                step->capture.after};
-    require(step->kind >= CASE_CALL && step->kind <= CASE_INITIALIZE && step->line >= 1u);
-    require(step->time >= 0 && step->time <= CASE_TIME_MAX && step->ticks <= CASE_TICKS_MAX);
-    require(step->kind != CASE_TICKS || step->ticks >= 1u);
-    require(step->kind != CASE_ANSWER || (step->answer.status >= CASE_STATUS_MIN && step->answer.status <= CASE_STATUS_MAX));
-    require(step->kind != CASE_CAPTURE || (step->capture.slot < fuzz_file.capture_count && step->capture.after.len > 0));
     require(step->call.credential <= CASE_AS_RAW && step->call.form <= CASE_FORM_OLD_TOOL);
     for (size_t index = 0; index < sizeof spans / sizeof spans[0]; index++) {
         require(span_inside(spans[index]));
     }
+}
+
+static void check_step(const case_step *step) {
+    bool answer_ok = step->answer.status >= CASE_STATUS_MIN && step->answer.status <= CASE_STATUS_MAX;
+    bool capture_ok = step->capture.slot < fuzz_file.capture_count && step->capture.after.len > 0;
+    require(step->kind >= CASE_CALL && step->kind <= CASE_INITIALIZE && step->line >= 1u);
+    require(step->time >= 0 && step->time <= CASE_TIME_MAX && step->ticks <= CASE_TICKS_MAX);
+    require(step->kind != CASE_TICKS || step->ticks >= 1u);
+    require(step->kind != CASE_ANSWER || answer_ok);
+    require(step->kind != CASE_CAPTURE || capture_ok);
+    check_spans(step);
 }
 
 static void run_step(uint32_t index, core_str_t reply, core_buf_t *lines) {
@@ -92,7 +98,7 @@ static void compare_with_itself(core_buf_t *lines) {
     core_buf_t report;
     casecmp_counts counts;
     core_str_t text = core_buf_str(lines);
-    casecmp_input input = {case_text(&fuzz_file, fuzz_file.id), {text, text}, {text, text}};
+    casecmp_input input = {case_text(&fuzz_file, fuzz_file.case_id), {text, text}, {text, text}};
     require(core_buf_init(&report, report_memory, sizeof report_memory));
     accepted.count = 0;
     require(casecmp_run(&input, &accepted, &counts, &report) == CASECMP_PASS);
@@ -112,7 +118,7 @@ static void run_case(core_str_t bytes) {
     require(fuzz_file.text_len <= bytes.len && fuzz_file.capture_count <= CASE_CAPTURES);
     require(core_buf_init(&lines, line_memory, sizeof line_memory));
     case_values_clear(&values);
-    case_put_head(&lines, case_text(&fuzz_file, fuzz_file.id));
+    case_put_head(&lines, case_text(&fuzz_file, fuzz_file.case_id));
     for (uint32_t index = 0; index < fuzz_file.step_count; index++) {
         check_step(&fuzz_file.step[index]);
         run_step(index, bytes, &lines);

@@ -38,18 +38,33 @@ static void t_captures_and_substitutes(ctest_t *test) {
     CHECK(test, substituted(4, "{\"p\":7,\"r\":\"R-12\",\"n\":\"\",\"d\":\"$\",\"f\":\"$5 $x $\"}"));
 }
 
+static const char *taken(uint32_t step_index, const char *text) {
+    static char taken_text[CASE_CAPTURE_VALUE_MAX + 1];
+    uint32_t slot = casekit_step(step_index)->capture.slot;
+    if (!take(step_index, text)) {
+        return values.len[slot] == 0 ? "(none)" : "(none, but a value is left)";
+    }
+    memcpy(taken_text, values.value[slot], values.len[slot]);
+    taken_text[values.len[slot]] = '\0';
+    return taken_text;
+}
+
 static void t_a_value_is_the_shortest_run_on_one_line(ctest_t *test) {
     CHECK_EQ_I64(test, casekit_read("case c\nat 1\ninitialize\ncapture A \"person \" \":\"\n"
                                     "capture B \"person \" \": Bob;\"\ncapture C \"\" \" \"\ncapture D x \"\\n\"\n"),
                  CASE_OK);
-    CHECK(test, take(1, "person x\nperson 9: B: C\n") && value_is(0, "9"));
-    CHECK(test, take(2, "person 7: Ann;\nperson 8: Bob;\n") && value_is(1, "8"));
-    CHECK(test, take(3, "42 rows\n") && value_is(2, "42"));
-    CHECK(test, take(3, " 42 rows\n") && value_is(2, " 42"));
-    CHECK(test, take(4, "ax12\n") && value_is(3, "12"));
-    CHECK(test, !take(4, "x12") && !take(4, "x\n12\n") && !take(1, "person \n:") && !take(1, "person :"));
-    CHECK(test, take(1, "person ::") && value_is(0, ":"));
-    CHECK(test, !take(1, "") && !take(1, "person "));
+    CHECK_EQ_STR(test, taken(1, "person x\nperson 9: B: C\n"), "9");
+    CHECK_EQ_STR(test, taken(2, "person 7: Ann;\nperson 8: Bob;\n"), "8");
+    CHECK_EQ_STR(test, taken(3, "42 rows\n"), "42");
+    CHECK_EQ_STR(test, taken(3, " 42 rows\n"), " 42");
+    CHECK_EQ_STR(test, taken(4, "ax12\n"), "12");
+    CHECK_EQ_STR(test, taken(4, "x12"), "(none)");
+    CHECK_EQ_STR(test, taken(4, "x\n12\n"), "(none)");
+    CHECK_EQ_STR(test, taken(1, "person \n:"), "(none)");
+    CHECK_EQ_STR(test, taken(1, "person :"), "(none)");
+    CHECK_EQ_STR(test, taken(1, "person ::"), ":");
+    CHECK_EQ_STR(test, taken(1, ""), "(none)");
+    CHECK_EQ_STR(test, taken(1, "person "), "(none)");
 }
 
 static void t_a_value_is_at_most_256_bytes(ctest_t *test) {

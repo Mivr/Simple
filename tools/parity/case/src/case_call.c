@@ -44,6 +44,14 @@ bool case_read_credential(case_reader *reader, case_call *call) {
     return case_reader_fail(reader, "the credential is not -, token:<name> or raw:<text>");
 }
 
+static bool keep_tool(case_reader *reader, case_call *call, core_str_t word) {
+    call->form = CASE_FORM_OLD_TOOL;
+    if (!case_name_valid(word)) {
+        return case_reader_fail(reader, "the old tool name is not 1 to 64 bytes of a-z, 0-9 and _ starting with a letter");
+    }
+    return case_reader_keep(reader, word, &call->tool);
+}
+
 static bool read_form(case_reader *reader, case_call *call) {
     core_str_t word;
     core_str_t family;
@@ -52,11 +60,7 @@ static bool read_form(case_reader *reader, case_call *call) {
         return false;
     }
     if (!core_str_split_once(word, core_str_from_cstr("."), &family, &action)) {
-        call->form = CASE_FORM_OLD_TOOL;
-        if (!case_name_valid(word)) {
-            return case_reader_fail(reader, "the old tool name is not 1 to 64 bytes of a-z, 0-9 and _ starting with a letter");
-        }
-        return case_reader_keep(reader, word, &call->tool);
+        return keep_tool(reader, call, word);
     }
     call->form = CASE_FORM_ACTION;
     if (!case_name_valid(family) || !case_name_valid(action)) {

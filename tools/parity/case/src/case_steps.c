@@ -11,7 +11,7 @@ bool case_read_id(case_reader *reader) {
         return case_reader_fail(reader, "the case id is not 1 to 64 bytes of A-Z, a-z, 0-9, _, . and -");
     }
     reader->has_id = true;
-    return case_reader_keep(reader, word, &reader->file->id);
+    return case_reader_keep(reader, word, &reader->file->case_id);
 }
 
 static bool set_clock(case_reader *reader, core_str_t word) {
@@ -125,6 +125,19 @@ static bool capture_slot(case_reader *reader, core_str_t name, uint32_t *slot) {
     return true;
 }
 
+static bool read_capture_texts(case_reader *reader, case_capture *capture) {
+    if (!case_reader_space(reader, "capture needs the text before the value") ||
+        !case_reader_word(reader, "", &capture->before) ||
+        !case_reader_space(reader, "capture needs the text after the value") ||
+        !case_reader_word(reader, "", &capture->after) || !case_reader_end(reader)) {
+        return false;
+    }
+    if (capture->after.len == 0) {
+        return case_reader_fail(reader, "the text after the value is empty");
+    }
+    return true;
+}
+
 bool case_read_capture(case_reader *reader) {
     core_str_t name;
     case_step *step;
@@ -138,14 +151,5 @@ bool case_read_capture(case_reader *reader) {
     if (!case_capture_name_valid(name)) {
         return case_reader_fail(reader, "the capture name is not 1 to 32 bytes of A-Z, 0-9 and _ starting with a letter");
     }
-    if (!case_reader_space(reader, "capture needs the text before the value") ||
-        !case_reader_word(reader, "", &step->capture.before) ||
-        !case_reader_space(reader, "capture needs the text after the value") ||
-        !case_reader_word(reader, "", &step->capture.after) || !case_reader_end(reader)) {
-        return false;
-    }
-    if (step->capture.after.len == 0) {
-        return case_reader_fail(reader, "the text after the value is empty");
-    }
-    return capture_slot(reader, name, &step->capture.slot);
+    return read_capture_texts(reader, &step->capture) && capture_slot(reader, name, &step->capture.slot);
 }

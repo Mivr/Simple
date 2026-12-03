@@ -76,62 +76,68 @@ bool case_reader_keep(case_reader *reader, core_str_t bytes, case_span *out) {
     if (bytes.len > 0) {
         memcpy(file->text + file->text_len, bytes.ptr, bytes.len);
     }
-    out->at = file->text_len;
+    out->offset = file->text_len;
     out->len = (uint32_t)bytes.len;
     file->text_len += (uint32_t)bytes.len;
     return true;
 }
 
-static int hex_pair(core_str_t line, size_t at) {
+static int hex_pair(core_str_t line, size_t offset) {
     int high;
     int low;
-    if (at + 2u > line.len) {
+    if (offset + 2u > line.len) {
         return -1;
     }
-    high = core_parse_hex_nibble(line.ptr[at]);
-    low = core_parse_hex_nibble(line.ptr[at + 1u]);
+    high = core_parse_hex_nibble(line.ptr[offset]);
+    low = core_parse_hex_nibble(line.ptr[offset + 1u]);
     return high < 0 || low < 0 ? -1 : high * 16 + low;
 }
 
-static int escape_value(core_str_t line, size_t at, size_t *width) {
+static const char escape_letters[] = "nrt\\\"";
+static const char escape_bytes[] = "\n\r\t\\\"";
+
+static int escape_value(core_str_t line, size_t offset, size_t *width) {
+    const char *letter;
     *width = 1;
-    if (at >= line.len) {
+    if (offset >= line.len) {
         return -1;
     }
-    switch (line.ptr[at]) {
-    case 'n':
-        return '\n';
-    case 'r':
-        return '\r';
-    case 't':
-        return '\t';
-    case '\\':
-    case '"':
-        return (unsigned char)line.ptr[at];
-    case 'x':
+    if (line.ptr[offset] == 'x') {
         *width = 3;
-        return hex_pair(line, at + 1u);
-    default:
-        return -1;
+        return hex_pair(line, offset + 1u);
     }
+    letter = line.ptr[offset] == '\0' ? NULL : strchr(escape_letters, line.ptr[offset]);
+    return letter == NULL ? -1 : (unsigned char)escape_bytes[letter - escape_letters];
+}
+
+enum { BAD_ESCAPE = -1, CONTROL_BYTE = -2 };
+
+static int quoted_value(core_str_t line, size_t *position) {
+    unsigned char byte = (unsigned char)line.ptr[*position];
+    size_t width = 0;
+    int value = byte;
+    if (byte == '\\') {
+        value = escape_value(line, *position + 1u, &width);
+        if (value < 0) {
+            return BAD_ESCAPE;
+        }
+    } else if (byte < 0x20u || byte == 0x7Fu) {
+        return CONTROL_BYTE;
+    }
+    *position += 1u + width;
+    return value;
 }
 
 static bool quoted_byte(case_reader *reader, size_t *position, case_span *out) {
-    unsigned char byte = (unsigned char)reader->line.ptr[*position];
-    size_t width = 0;
-    int value = byte;
+    int value = quoted_value(reader->line, position);
+    char kept = (char)value;
     case_span piece;
-    char kept;
-    if (byte == '\\') {
-        value = escape_value(reader->line, *position + 1u, &width);
-        if (value < 0) {
-            return case_reader_fail(reader, "a quoted text holds an escape other than \\\\, \\\", \\n, \\r, \\t and \\xHH");
-        }
-    } else if (byte < 0x20u || byte == 0x7Fu) {
+    if (value == BAD_ESCAPE) {
+        return case_reader_fail(reader, "a quoted text holds an escape other than \\\\, \\\", \\n, \\r, \\t and \\xHH");
+    }
+    if (value == CONTROL_BYTE) {
         return case_reader_fail(reader, "a quoted text holds a control byte; write it as \\xHH");
     }
-    kept = (char)value;
-    *position += 1u + width;
     if (!case_reader_keep(reader, (core_str_t){&kept, 1}, &piece)) {
         return false;
     }

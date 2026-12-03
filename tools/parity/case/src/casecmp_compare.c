@@ -5,7 +5,7 @@
 
 typedef struct {
     core_str_t text;
-    size_t at;
+    size_t position;
 } line_walk;
 
 typedef struct {
@@ -30,13 +30,13 @@ typedef struct {
 static side_line next_line(line_walk *walk) {
     const char *feed;
     size_t end;
-    if (walk->at >= walk->text.len) {
+    if (walk->position >= walk->text.len) {
         return (side_line){false, {NULL, 0}};
     }
-    feed = memchr(walk->text.ptr + walk->at, '\n', walk->text.len - walk->at);
+    feed = memchr(walk->text.ptr + walk->position, '\n', walk->text.len - walk->position);
     end = feed == NULL ? walk->text.len : (size_t)(feed - walk->text.ptr);
-    side_line line = {true, {walk->text.ptr + walk->at, end - walk->at}};
-    walk->at = end + 1u;
+    side_line line = {true, {walk->text.ptr + walk->position, end - walk->position}};
+    walk->position = end + 1u;
     return line;
 }
 
@@ -122,28 +122,39 @@ static bool pair_well_formed(const line_pair *pair) {
     return step_line_valid(pair->old_side, pair->number) && step_line_valid(pair->new_side, pair->number);
 }
 
-static void judge(const comparison *state, const line_pair *pair) {
-    casecmp_entry *entry = NULL;
-    if (pair_well_formed(pair) && core_str_eq(pair->old_side.text, pair->new_side.text)) {
-        state->counts->equal++;
-        return;
-    }
-    if (pair_well_formed(pair)) {
-        entry = find_entry(state, pair);
-    }
+static void put_accepted(const comparison *state, const line_pair *pair, casecmp_entry *entry) {
+    entry->used = 1;
+    state->counts->accepted++;
     put_place(state, pair);
-    if (entry != NULL) {
-        entry->used = 1;
-        state->counts->accepted++;
-        put_text(state, ": accepted by the entry of accepted line ");
-        core_buf_put_u64(state->report, entry->line);
-        core_buf_put_char(state->report, '\n');
-        return;
-    }
+    put_text(state, ": accepted by the entry of accepted line ");
+    core_buf_put_u64(state->report, entry->line);
+    core_buf_put_char(state->report, '\n');
+}
+
+static void put_difference(const comparison *state, const line_pair *pair) {
     state->counts->differing++;
+    put_place(state, pair);
     put_text(state, ": differs\n");
     put_side(state, "old", pair->old_side);
     put_side(state, "new", pair->new_side);
+}
+
+static void judge(const comparison *state, const line_pair *pair) {
+    casecmp_entry *entry;
+    if (!pair_well_formed(pair)) {
+        put_difference(state, pair);
+        return;
+    }
+    if (core_str_eq(pair->old_side.text, pair->new_side.text)) {
+        state->counts->equal++;
+        return;
+    }
+    entry = find_entry(state, pair);
+    if (entry == NULL) {
+        put_difference(state, pair);
+        return;
+    }
+    put_accepted(state, pair, entry);
 }
 
 static void compare_lines(const comparison *state, casecmp_place place, line_walk *old_walk, line_walk *new_walk) {
@@ -171,15 +182,15 @@ static void check_end(const comparison *state, core_str_t text, const char *name
 static void check_head(const comparison *state, line_walk *walk, const char *name) {
     side_line head = next_line(walk);
     core_str_t lead = core_str_from_cstr("case ");
-    core_str_t id = state->input->case_id;
-    bool named = head.present && head.text.len == lead.len + id.len && core_str_starts_with(head.text, lead) &&
-                 core_str_eq((core_str_t){head.text.ptr + lead.len, id.len}, id);
+    core_str_t case_id = state->input->case_id;
+    bool named = head.present && head.text.len == lead.len + case_id.len && core_str_starts_with(head.text, lead) &&
+                 core_str_eq((core_str_t){head.text.ptr + lead.len, case_id.len}, case_id);
     if (!named) {
         state->counts->differing++;
         put_text(state, "the ");
         put_text(state, name);
         put_text(state, " is not a transcript of case ");
-        core_buf_put_str(state->report, id);
+        core_buf_put_str(state->report, case_id);
         core_buf_put_char(state->report, '\n');
     }
 }

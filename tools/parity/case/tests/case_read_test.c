@@ -25,7 +25,7 @@ static void t_reads_every_step_kind(ctest_t *test) {
     CHECK_EQ_I64(test, casekit_read(every_kind), CASE_OK);
     CHECK_EQ_STR(test, casekit_why(), "");
     CHECK_EQ_U64(test, casekit_file()->step_count, 9);
-    CHECK(test, casekit_text_is(casekit_file()->id, "people-basic"));
+    CHECK(test, casekit_text_is(casekit_file()->case_id, "people-basic"));
     for (uint32_t index = 0; index < 9u; index++) {
         CHECK_EQ_U64(test, casekit_step(index)->kind, kinds[index]);
         CHECK_EQ_U64(test, casekit_step(index)->line, lines[index]);

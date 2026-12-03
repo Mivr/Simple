@@ -17,17 +17,21 @@ static void put_problem(core_buf_t *report, const char *lead, const char *path) 
     core_buf_put_char(report, '\n');
 }
 
+static bool read_stream(FILE *stream, char *room, size_t *len) {
+    bool failed;
+    *len = fread(room, 1, READ_ROOM, stream);
+    failed = ferror(stream) != 0;
+    return fclose(stream) == 0 && !failed;
+}
+
 static bool read_whole(const char *path, char *room, core_str_t *bytes, core_buf_t *report) {
     FILE *stream = fopen(path, "rb");
-    size_t len;
-    bool failed;
+    size_t len = 0;
     if (stream == NULL) {
         put_problem(report, "cannot open ", path);
         return false;
     }
-    len = fread(room, 1, READ_ROOM, stream);
-    failed = ferror(stream) != 0;
-    if (fclose(stream) != 0 || failed) {
+    if (!read_stream(stream, room, &len)) {
         put_problem(report, "cannot read ", path);
         return false;
     }
@@ -55,11 +59,23 @@ static casecmp_exit exit_of(casecmp_verdict verdict) {
     return verdict == CASECMP_FAIL ? CASECMP_EXIT_FAIL : CASECMP_EXIT_ERROR;
 }
 
-casecmp_exit casecmp_program(int count, char **arguments, core_buf_t *report) {
-    core_str_t bytes[FILE_COUNT];
-    casecmp_input input;
+static casecmp_exit judge_files(const char *case_id, const core_str_t *bytes, core_buf_t *report) {
+    casecmp_input input = {core_str_from_cstr(case_id), {bytes[0], bytes[1]}, {bytes[2], bytes[3]}};
     casecmp_counts counts;
     casecmp_verdict verdict;
+    if (casecmp_read(&accepted_entries, bytes[4], report) != CASE_OK) {
+        core_buf_put_char(report, '\n');
+        return CASECMP_EXIT_ERROR;
+    }
+    verdict = casecmp_run(&input, &accepted_entries, &counts, report);
+    if (verdict == CASECMP_E_ARG) {
+        put_problem(report, "the case id is not 1 to 64 bytes of A-Z, a-z, 0-9, _, . and -: ", case_id);
+    }
+    return exit_of(verdict);
+}
+
+casecmp_exit casecmp_program(int count, char **arguments, core_buf_t *report) {
+    core_str_t bytes[FILE_COUNT];
     if (arguments == NULL || count != FILE_COUNT + 2) {
         core_buf_put_str(report, core_str_from_cstr(usage_text));
         return CASECMP_EXIT_ERROR;
@@ -67,14 +83,5 @@ casecmp_exit casecmp_program(int count, char **arguments, core_buf_t *report) {
     if (!read_files(arguments, bytes, report)) {
         return CASECMP_EXIT_ERROR;
     }
-    if (casecmp_read(&accepted_entries, bytes[4], report) != CASE_OK) {
-        core_buf_put_char(report, '\n');
-        return CASECMP_EXIT_ERROR;
-    }
-    input = (casecmp_input){core_str_from_cstr(arguments[1]), {bytes[0], bytes[1]}, {bytes[2], bytes[3]}};
-    verdict = casecmp_run(&input, &accepted_entries, &counts, report);
-    if (verdict == CASECMP_E_ARG) {
-        put_problem(report, "the case id is not 1 to 64 bytes of A-Z, a-z, 0-9, _, . and -: ", arguments[1]);
-    }
-    return exit_of(verdict);
+    return judge_files(arguments[1], bytes, report);
 }

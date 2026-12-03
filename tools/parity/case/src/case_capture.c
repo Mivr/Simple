@@ -6,8 +6,8 @@ static bool name_byte(char byte) {
     return (byte >= 'A' && byte <= 'Z') || (byte >= '0' && byte <= '9') || byte == '_';
 }
 
-size_t case_dollar(core_str_t text, size_t at, core_str_t *name) {
-    size_t end = at + 1u;
+size_t case_dollar(core_str_t text, size_t offset, core_str_t *name) {
+    size_t end = offset + 1u;
     *name = (core_str_t){text.ptr + end, 0};
     if (end < text.len && text.ptr[end] == '$') {
         return 2u;
@@ -18,15 +18,15 @@ size_t case_dollar(core_str_t text, size_t at, core_str_t *name) {
     while (end < text.len && name_byte(text.ptr[end])) {
         end++;
     }
-    name->len = end - at - 1u;
-    return end - at;
+    name->len = end - offset - 1u;
+    return end - offset;
 }
 
 core_str_t case_text(const case_file *file, case_span span) {
-    if (file == NULL || file->text_len > CASE_BYTES || span.at > file->text_len || span.len > file->text_len - span.at) {
+    if (file == NULL || file->text_len > CASE_BYTES || span.offset > file->text_len || span.len > file->text_len - span.offset) {
         return (core_str_t){NULL, 0};
     }
-    return (core_str_t){file->text + span.at, span.len};
+    return (core_str_t){file->text + span.offset, span.len};
 }
 
 bool case_slot_of(const case_file *file, core_str_t name, uint32_t *slot) {
@@ -105,38 +105,50 @@ bool case_capture_take(const case_file *file, uint32_t step_index, core_str_t re
     return true;
 }
 
-static bool put_value(const case_file *file, const case_values *values, core_str_t name, core_buf_t *out) {
+typedef struct {
+    const case_file *file;
+    const case_values *values;
+    core_buf_t *out;
+} substitution;
+
+static bool put_value(const substitution *work, core_str_t name) {
     uint32_t slot;
     uint32_t len;
     if (name.len == 0) {
-        core_buf_put_char(out, '$');
+        core_buf_put_char(work->out, '$');
         return true;
     }
-    if (!case_slot_of(file, name, &slot)) {
+    if (!case_slot_of(work->file, name, &slot)) {
         return false;
     }
-    len = values->len[slot] < CASE_CAPTURE_VALUE_MAX ? values->len[slot] : CASE_CAPTURE_VALUE_MAX;
-    core_buf_put(out, values->value[slot], len);
+    len = work->values->len[slot] < CASE_CAPTURE_VALUE_MAX ? work->values->len[slot] : CASE_CAPTURE_VALUE_MAX;
+    core_buf_put(work->out, work->values->value[slot], len);
     return true;
 }
 
+static bool put_piece(const substitution *work, core_str_t text, size_t *index) {
+    const char *dollar = memchr(text.ptr + *index, '$', text.len - *index);
+    size_t run = dollar == NULL ? text.len - *index : (size_t)(dollar - (text.ptr + *index));
+    core_str_t name;
+    core_buf_put(work->out, text.ptr + *index, run);
+    *index += run;
+    if (*index == text.len) {
+        return true;
+    }
+    *index += case_dollar(text, *index, &name);
+    return put_value(work, name);
+}
+
 bool case_substitute(const case_file *file, const case_values *values, case_span span, core_buf_t *out) {
+    substitution work = {file, values, out};
     core_str_t text = case_text(file, span);
     size_t index = 0;
-    core_str_t name;
     if (file == NULL || values == NULL || out == NULL) {
         return false;
     }
     while (index < text.len) {
-        const char *dollar = memchr(text.ptr + index, '$', text.len - index);
-        size_t run = dollar == NULL ? text.len - index : (size_t)(dollar - (text.ptr + index));
-        core_buf_put(out, text.ptr + index, run);
-        index += run;
-        if (index < text.len) {
-            index += case_dollar(text, index, &name);
-            if (!put_value(file, values, name, out)) {
-                return false;
-            }
+        if (!put_piece(&work, text, &index)) {
+            return false;
         }
     }
     return !core_buf_overflow(out);

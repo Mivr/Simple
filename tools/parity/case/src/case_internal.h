@@ -52,7 +52,7 @@ bool case_read_crash(case_reader *reader);
 bool case_read_capture(case_reader *reader);
 bool case_read_credential(case_reader *reader, case_call *call);
 
-size_t case_dollar(core_str_t text, size_t at, core_str_t *name);
+size_t case_dollar(core_str_t text, size_t offset, core_str_t *name);
 bool case_slot_of(const case_file *file, core_str_t name, uint32_t *slot);
 
 #endif
