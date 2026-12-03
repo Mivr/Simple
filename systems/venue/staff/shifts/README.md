@@ -71,6 +71,7 @@ the reason, the position of the offending line) and then `answered_shifts` with 
 | `outcome` | `CHANGED`, `UNCHANGED`, `REFUSED` | the same |
 | `reason` | the reason of a refusal, else 0 | the same |
 | `position` | the number set, or the number asked for when refused | the position of the line a `NO_POSITION` names, else 0 |
+| `holder` | 1 for a `CHANGED` that makes a new position (the request named none), else 0 | 0 |
 | `series` | zero | the series of the request |
 | every other field | 0 | 0 |
 

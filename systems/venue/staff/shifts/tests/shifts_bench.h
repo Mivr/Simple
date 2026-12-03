@@ -42,6 +42,7 @@ typedef struct {
     uint8_t reason;
     uint8_t position;
     uint8_t line_position;
+    uint32_t holder;
     unsigned series;
 } bench_answer;
 
