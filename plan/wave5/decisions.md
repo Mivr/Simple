@@ -1286,3 +1286,26 @@ The lead's reading:
   unverified merge to `origin/wave5`; the lead regenerated the fixture with `parity_new sim` from `small.case`
   (42,168 → 42,248 bytes, record counts unchanged) and verified the whole tree (6b283ea, 1,739 result files and
   14,342 tests, all pass). From now on the lead pushes notes only after the merge's verification printed `VERIFIED`.
+
+## Notes from T615a
+
+- T615a (feaae31): Venue's feedback `requests`, 1,060 code lines (estimate 810), 116 tests. Fuzz over a model in
+  standard C (counts and pools preset at their limits, up to 12 stored records with extreme fields, up to 3
+  requests; outputs byte for byte and the final state against the model). Eleven guard mutations each fail a
+  directed test and the fuzz (the bad-duplicate guard only after the generators favoured duplicate chains).
+- BF1: 1,024 requests, 4,096 comments, 4,096 changes and the old text limits, texts in two 256 KiB pools (state
+  1.1 MB, the old 9 MB); a text that does not fit is refused `FULL`, `COMMENTS_FULL` or `CHANGES_FULL`.
+- `venue_people` is not read (the caller's person is the ticket's person). A time of 0 or less is `MALFORMED` (the
+  old `at <= 0`). Withdraw is `set_status` 8. The old `put_text` checks run on the request. `requests_body_complete`
+  is false for a request that does not exist (the old true). The list selectors take a `requests_page` (4
+  parameters).
+
+## Notes from T614a
+
+- T614a (087dad5): `venue.money` folds `money.sales_night_figures` and `books.fiscal_device_set`; at most 1,024
+  nights, sorted, a fact for a held night replaces it (`night_figures_replace_the_night`), a new night in a full state
+  counts in `n_rejected`; devices by the old rule (`device <= n_devices + 1`, at most 8, lengths up to 16); a night
+  outside 10,957..47,481 is rejected. `sales_night_final` is true only for a night Money published (the old one also
+  for a night with no record once taken up past it; the old `night_fails` asked for the record first, so its answers
+  are the same). `a_refused_step_still_copies_the_fact` on a test-only refuser. Nine guard mutations each fail a
+  directed test, eight the fuzz (`hours != 48` is masked by the tail-length guard). Fuzz clean.
