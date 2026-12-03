@@ -27,10 +27,10 @@ static uint32_t answers_in(core_str_t answer) {
     uint32_t found = 0;
     core_str_t mark = core_str_from_cstr("HTTP/1.1 ");
     while (answer.len > 0) {
-        size_t at = core_str_find(answer, mark);
-        if (at == CORE_NPOS) break;
+        size_t offset = core_str_find(answer, mark);
+        if (offset == CORE_NPOS) break;
         found++;
-        answer = (core_str_t){answer.ptr + at + mark.len, answer.len - at - mark.len};
+        answer = (core_str_t){answer.ptr + offset + mark.len, answer.len - offset - mark.len};
     }
     return found;
 }

@@ -70,21 +70,25 @@ static const evhost_config *template_of(const hostsim *sim) {
     return sim->config.root->host;
 }
 
+static void records_args(hostsim *sim, rawfile_open_args *args) {
+    memset(args, 0, sizeof *args);
+    args->files = sim->config.data;
+    args->random = simrng_port(&sim->random);
+    args->name = (core_str_t){FILE_NAME, sizeof FILE_NAME - 1u};
+    args->guard = &sim->guard;
+    args->group_max = template_of(sim)->group_bytes;
+    args->read_only = true;
+    args->buffer = template_of(sim)->memory.bytes;
+    args->buffer_bytes = (uint32_t)template_of(sim)->memory.size;
+}
+
 rawfile_rc hostsim_records(hostsim *sim, rawfile_visit_fn visit, void *context) {
     rawfile_open_args args;
     rawfile_opened opened;
     rawfile file;
     rawfile_rc result;
     if (sim == NULL || sim->running || visit == NULL) return RAWFILE_ARG;
-    memset(&args, 0, sizeof args);
-    args.files = sim->config.data;
-    args.random = simrng_port(&sim->random);
-    args.name = (core_str_t){FILE_NAME, sizeof FILE_NAME - 1u};
-    args.guard = &sim->guard;
-    args.read_only = true;
-    args.group_max = template_of(sim)->group_bytes;
-    args.buffer = template_of(sim)->memory.bytes;
-    args.buffer_bytes = (uint32_t)template_of(sim)->memory.size;
+    records_args(sim, &args);
     args.visit = visit;
     args.context = context;
     sim->guard.poisoned = false;

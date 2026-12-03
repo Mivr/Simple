@@ -84,9 +84,9 @@ static void send_answer(ev_out *out, const fix_answer *answer) {
 }
 
 static core_str_t email_of(const http_received *fixed, const ev_head *head, const unsigned char *payload) {
-    uint32_t at = (uint32_t)sizeof *fixed + fixed->path_bytes + fixed->kid_bytes;
-    if (at > head->len || fixed->email_bytes > head->len - at) return (core_str_t){NULL, 0};
-    return (core_str_t){(const char *)payload + at, fixed->email_bytes};
+    uint32_t offset = (uint32_t)sizeof *fixed + fixed->path_bytes + fixed->kid_bytes;
+    if (offset > head->len || fixed->email_bytes > head->len - offset) return (core_str_t){NULL, 0};
+    return (core_str_t){(const char *)payload + offset, fixed->email_bytes};
 }
 
 static void on_received(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
