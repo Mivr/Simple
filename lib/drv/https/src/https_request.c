@@ -13,9 +13,7 @@ static core_str_t part_at(const unsigned char *bytes, uint64_t *offset, uint64_t
 
 static bool fixed_valid(const outcall_request *fixed) {
     if (fixed->method_bytes == 0 || fixed->method_bytes > OUTCALL_METHOD_MAX) return false;
-    if (fixed->host_bytes == 0 || fixed->host_bytes > OUTCALL_HOST_MAX) return false;
-    if (fixed->budget_ms > OUTCALL_BUDGET_MAX_MS || fixed->answer_max > OUTCALL_ANSWER_MAX) return false;
-    return fixed->to_blob <= 1u;
+    return fixed->host_bytes > 0 && fixed->host_bytes <= OUTCALL_HOST_MAX;
 }
 
 static uint64_t tail_bytes(const outcall_request *fixed) {

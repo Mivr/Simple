@@ -29,3 +29,30 @@ c_library(
     ],
     visibility = ["PUBLIC"],
 )
+
+c_library(
+    name = "https_kit",
+    srcs = [
+        "tests/fixture_app.c",
+        "tests/fixture_host.c",
+        "tests/fixture_net.c",
+        "tests/fixture_tools.c",
+    ],
+    headers = ["tests/fixture.h"],
+    deps = ["//lib/sim/simrng:simrng"],
+    exported_deps = [
+        ":https",
+        "//lib/mod/io/catalog:catalog",
+        "//lib/mod/outcall/catalog:catalog",
+        "//lib/rt/evhost:evhost",
+        "//lib/sim/simclock:simclock",
+        "//lib/sim/simfs:simfs",
+    ],
+)
+
+_DEPS = [
+    ":https",
+    ":https_kit",
+]
+
+c_test(name = "https_turn_test", srcs = ["tests/https_turn_test.c"], deps = _DEPS)
