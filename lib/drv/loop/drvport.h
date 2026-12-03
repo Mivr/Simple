@@ -31,11 +31,11 @@ typedef struct {
     unsigned char *bytes;
     uint32_t capacity;
     uint32_t held_len;
-    evhost_rc last_rc;
     uint16_t held_system;
     uint16_t held_kind;
     bool holding;
-    uint8_t reserved[7];
+    uint8_t last_rc;
+    uint8_t reserved[2];
 } drv_inlet;
 
 typedef struct {

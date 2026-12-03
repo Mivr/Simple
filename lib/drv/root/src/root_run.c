@@ -37,7 +37,7 @@ static int usage(root_job *job) {
 
 static evhost_rc failed_push(const drv_inlet *inlet) {
     if (inlet->last_rc == EVHOST_OK || inlet->last_rc == EVHOST_FULL) return EVHOST_OK;
-    return inlet->last_rc;
+    return (evhost_rc)inlet->last_rc;
 }
 
 static evhost_rc stop_cause(root_memory *memory) {

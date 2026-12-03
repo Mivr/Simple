@@ -121,7 +121,7 @@ by the same loop drops what that loop already delivered.
 - `turn(self, turn)`: call `drv_inlet_retry` first and do nothing new while `drv_inlet_holding` is true (D22); only
   the last driver may block, and at most `turn->wait_ms`, which is 0 while the previous turn left work.
 - `busy(self)`: true while it does work that must not overlap a new connection (J8).
-- Its inlet: `drv_inlet {host, bytes, capacity}` filled by the driver (`last_rc` keeps the `evhost_rc` of the last push or retry, for the root's report of a stop, ruling AX7), `bytes` at least its largest input.
+- Its inlet: `drv_inlet {host, bytes, capacity}` filled by the driver (`last_rc`, one byte, keeps the `evhost_rc` of the last push or retry, for the root's report of a stop, ruling AX7), `bytes` at least its largest input.
 
 What a driver may assume about the turn:
 

@@ -7,7 +7,7 @@
 
 static drv_push_rc stopped(drv_inlet *inlet, evhost_rc *result, evhost_rc cause) {
     *result = cause;
-    inlet->last_rc = cause;
+    inlet->last_rc = (uint8_t)cause;
     evhost_close(inlet->host);
     return DRV_STOPPED;
 }
@@ -33,7 +33,7 @@ drv_push_rc drvport_offer(drv_inlet *inlet, const evhost_input *input, evhost_rc
     if (input == NULL || inlet->holding) return stopped(inlet, result, EVHOST_ARG);
     pushed = evhost_push(inlet->host, input);
     *result = pushed;
-    inlet->last_rc = pushed;
+    inlet->last_rc = (uint8_t)pushed;
     if (pushed == EVHOST_OK) return DRV_PUSHED;
     if (pushed == EVHOST_FULL && can_hold(inlet, input)) return hold(inlet, input);
     return stopped(inlet, result, pushed);
@@ -43,7 +43,7 @@ static evhost_rc push_held(drv_inlet *inlet) {
     evhost_input input = {.system = inlet->held_system, .kind = inlet->held_kind, .len = inlet->held_len,
                           .payload = inlet->bytes};
     evhost_rc pushed = evhost_push(inlet->host, &input);
-    inlet->last_rc = pushed;
+    inlet->last_rc = (uint8_t)pushed;
     return pushed;
 }
 
