@@ -10,7 +10,9 @@
 #include "systems/venue/people/catalog/people_catalog.h"
 #include "systems/venue/reservations/catalog/reservations_catalog.h"
 #include "tools/convert/venue/old/old_calendar.h"
+#include "tools/convert/venue/old/old_feedback.h"
 #include "tools/convert/venue/old/old_people.h"
+#include "tools/convert/venue/old/old_staff.h"
 #include "tools/convert/venue/tests/venue_resv_kit.h"
 
 enum { NOW = 1767200000, PERSON = 2 };
@@ -25,7 +27,19 @@ static const uint16_t STORED[] = {
     OLD_RESV_REJECTED,
 };
 
-static const uint16_t NOT_CLAIMED[] = {0x0100, 0x0105, 0x0119, 0x0200, 0x0203, 0x0245, 0x0300, 0x0340,
+static const uint16_t FEEDBACK_AND_STAFF[] = {
+    OLD_REQUESTS_OPENED,       OLD_REQUESTS_TITLE_PART,  OLD_REQUESTS_BODY_PART,   OLD_REQUESTS_EDITED,
+    OLD_REQUESTS_STATUS_SET,   OLD_REQUESTS_COMMENTED,   OLD_REQUESTS_COMMENT_PART, OLD_REQUESTS_REJECTED,
+    OLD_SHIFTS_POSITION_SET,   OLD_SHIFTS_DEFAULTS_STAGED, OLD_SHIFTS_DEFAULTS_SET, OLD_SHIFTS_ROW_SET,
+    OLD_SHIFTS_ROW_DROPPED,    OLD_SHIFTS_NOTE_SET,      OLD_SHIFTS_EVENT_FROZEN,  OLD_SHIFTS_REJECTED,
+    OLD_CONTRACTS_CONTRACT_SET, OLD_CONTRACTS_ROLE_SET,  OLD_CONTRACTS_APPROVED,   OLD_CONTRACTS_REJECTED,
+    OLD_CONTRACTS_PLANNED_SET,
+};
+
+static const uint16_t NOT_CLAIMED_STORED[] = {0x0301, 0x0304, 0x0348, 0x0600, 0x0607, 0x0610, 0x0613,
+                                              0x0648, 0x064F, 0x0655, 0x063F, 0x0660, 0};
+
+static const uint16_t NOT_CLAIMED[] = {0x0100, 0x0105, 0x0119, 0x0200, 0x0203, 0x0245, 0x0300, 0x0348,
                                        0x0400, 0x0407, 0x044B, 0x0540, 0x0F40, 0x0F00, 0};
 
 static void log_calendar(void) {
@@ -197,6 +211,16 @@ static void t_claims_exactly_the_25_stored_kinds(ctest_t *test) {
     CHECK_EQ_U64(test, sizeof STORED / sizeof STORED[0], 25);
 }
 
+static void t_claims_the_21_feedback_and_staff_kinds(ctest_t *test) {
+    for (size_t index = 0; index < sizeof FEEDBACK_AND_STAFF / sizeof FEEDBACK_AND_STAFF[0]; index++) {
+        CHECK(test, venue_convert_claims(FEEDBACK_AND_STAFF[index]));
+    }
+    for (size_t index = 0; index < sizeof NOT_CLAIMED_STORED / sizeof NOT_CLAIMED_STORED[0]; index++) {
+        CHECK(test, !venue_convert_claims(NOT_CLAIMED_STORED[index]));
+    }
+    CHECK_EQ_U64(test, sizeof FEEDBACK_AND_STAFF / sizeof FEEDBACK_AND_STAFF[0], 21);
+}
+
 static void t_a_mapping_has_no_second_pass(ctest_t *test) {
     convert_mapping mapping = venue_convert_mapping(&kit_venue);
     CHECK(test, mapping.claims != NULL && mapping.record != NULL && mapping.flush != NULL);
@@ -215,4 +239,5 @@ CTEST_SUITE("venue_checks",
             {"old_reserved_bytes_without_a_place_stop", t_old_reserved_bytes_without_a_place_stop},
             {"an_unknown_command_in_a_rejection_stops", t_an_unknown_command_in_a_rejection_stops},
             {"claims_exactly_the_25_stored_kinds", t_claims_exactly_the_25_stored_kinds},
+            {"claims_the_21_feedback_and_staff_kinds", t_claims_the_21_feedback_and_staff_kinds},
             {"a_mapping_has_no_second_pass", t_a_mapping_has_no_second_pass})

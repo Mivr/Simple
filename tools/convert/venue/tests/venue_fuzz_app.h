@@ -4,5 +4,6 @@
 #include "lib/rt/evdecl/evdecl.h"
 
 extern const ev_application venue_fuzz_app;
+extern const ev_application venue_staff_app;
 
 #endif
