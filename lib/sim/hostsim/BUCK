@@ -84,3 +84,43 @@ c_test(name = "hostsim_fetch_test", srcs = ["tests/hostsim_fetch_test.c"], deps 
 c_test(name = "hostsim_storm_test", srcs = ["tests/hostsim_storm_test.c"], deps = _DEPS)
 
 c_test(name = "hostsim_backoff_test", srcs = ["tests/hostsim_backoff_test.c"], deps = _DEPS)
+
+c_library(
+    name = "hostsim_j1_kit",
+    srcs = [
+        "tests/j1_front.c",
+        "tests/j1_run.c",
+        "tests/j1_tools.c",
+    ],
+    headers = ["tests/j1.h"],
+    deps = [
+        "//lib/fmt/httproute:httproute",
+        "//lib/mod/call:call",
+        "//lib/mod/call/catalog:catalog",
+        "//lib/mod/caller:caller",
+        "//lib/mod/caller/catalog:catalog",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/declare:declare",
+        "//lib/mod/declare/catalog:catalog",
+        "//lib/mod/endpoints:endpoints",
+        "//lib/mod/http:http",
+        "//lib/mod/http/catalog:catalog",
+        "//lib/mod/io/catalog:catalog",
+        "//lib/mod/mcpserve:mcpserve",
+        "//lib/mod/mcpserve/catalog:catalog",
+        "//lib/mod/mcpserve/reply:reply",
+        "//lib/mod/outcall:outcall",
+        "//lib/mod/outcall/catalog:catalog",
+        "//lib/mod/signin:signin",
+        "//lib/mod/signin/catalog:catalog",
+        "//lib/mod/signin/fetch:fetch",
+        "//lib/view/declare:declare",
+        "//lib/view/rows:rows",
+    ],
+    exported_deps = [
+        ":hostsim",
+        "//lib/mod/endpoints/catalog:catalog",
+    ],
+)
+
+c_test(name = "hostsim_j1_test", srcs = ["tests/hostsim_j1_test.c"], deps = [":hostsim", ":hostsim_j1_kit"])
