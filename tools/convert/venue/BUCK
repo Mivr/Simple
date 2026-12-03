@@ -1,0 +1,93 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "old",
+    headers = [
+        "old/old_calendar.h",
+        "old/old_people.h",
+        "old/old_reservations.h",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "venue",
+    srcs = [
+        "src/venue_convert.c",
+        "src/venue_convert_calendar.c",
+        "src/venue_convert_emit.c",
+        "src/venue_convert_hold.c",
+        "src/venue_convert_people.c",
+        "src/venue_convert_resv.c",
+        "src/venue_convert_stage.c",
+    ],
+    headers = [
+        "src/venue_convert_internal.h",
+        "venue_convert.h",
+    ],
+    deps = [
+        ":old",
+        "//systems/venue/calendar/catalog:catalog",
+        "//systems/venue/people/catalog:catalog",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/ds/textparts:textparts",
+        "//systems/venue/reservations/catalog:catalog",
+        "//systems/venue/reservations/resv:resv",
+        "//systems/venue/shared/venue_people:venue_people",
+        "//tools/convert/frame:frame",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "venue_kit",
+    srcs = ["tests/venue_kit.c"],
+    headers = ["tests/venue_kit.h"],
+    deps = [
+        "//lib/rt/evreplay:evreplay",
+        "//lib/sim/simfs:simfs",
+        "//lib/sim/simrng:simrng",
+    ],
+    exported_deps = [
+        ":venue",
+        "//apps/club/app:app",
+        "//lib/rt/rawfile:rawfile",
+        "//tools/convert/frame:frame",
+    ],
+)
+
+_TEST_DEPS = [
+    ":old",
+    ":venue",
+    ":venue_kit",
+    "//systems/venue/calendar/catalog:catalog",
+    "//systems/venue/people/catalog:catalog",
+    "//systems/venue/reservations/catalog:catalog",
+    "//systems/venue/reservations/resv:resv",
+    "//systems/venue/shared/venue_calendar:venue_calendar",
+    "//systems/venue/shared/venue_people:venue_people",
+]
+
+c_test(name = "venue_calendar_test", srcs = ["tests/venue_calendar_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "venue_people_test", srcs = ["tests/venue_people_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "venue_reservations_test", srcs = ["tests/venue_reservations_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "venue_texts_test", srcs = ["tests/venue_texts_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "venue_checks_test", srcs = ["tests/venue_checks_test.c"], deps = _TEST_DEPS)
+
+c_test(
+    name = "venue_layout_test",
+    srcs = ["tests/venue_layout_test.c"],
+    deps = [
+        ":old",
+        "//lib/ds/textparts:textparts",
+        "//systems/club/calendar/cal:cal",
+        "//systems/club/people/people:people",
+        "//systems/club/reservations/resv:resv",
+    ],
+)
