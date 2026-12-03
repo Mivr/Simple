@@ -8,7 +8,7 @@
 
 enum {
     NOTES = 10, SECONDS_PICKS = 8, PERSONS = 4, EIKS = 8, EXTREMES = 16, MESSY = 32, CALL_MESSES = 6,
-    FIRST_DAY = 10957, PAST_LAST = 47482, MICROS = 1000000
+    FIRST_DAY = 10957, PAST_LAST = 47482, MICROS = 1000000, OFTEN = 160
 };
 
 static int32_t pool[FUZZ_POOL_MONTHS];
@@ -76,11 +76,11 @@ static void read_marked(const uint8_t *seed, books_monthend_marked *mark) {
     mark->month_day = fuzz_pool_month(seed[1]);
     mark->item = seed[3] % 11u;
     mark->action = seed[4] % 5u;
-    mark->subject = seed[5] >= 250 ? seed[5] : seed[5] % 19u;
-    mark->report = seed[6] % 4u;
+    mark->subject = seed[5] < OFTEN ? 0u : (seed[5] >= 250 ? seed[5] : seed[5] % 19u);
+    mark->report = seed[6] < OFTEN ? 0u : seed[6] % 4u;
     mark->person = persons[seed[8] % PERSONS];
     mark->reserved2 = seed[11] == 0u ? 1u : 0u;
-    put_text(mark->note, sizeof mark->note, seed[7]);
+    put_text(mark->note, sizeof mark->note, mark->action == BOOKS_MARK_WITHDRAW && seed[7] < OFTEN ? 0u : seed[7]);
 }
 
 static void read_closed(const uint8_t *seed, books_monthend_closed *closing) {
