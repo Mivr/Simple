@@ -40,8 +40,8 @@ static dump_old_rc run(void) {
 
 static size_t log_image(unsigned char *into) {
     size_t size = 0;
-    ports_kfs_t fs = files();
-    return fs.ops->read_all(fs.ctx, app_log_name(), into, IMAGE, &size) == PORTS_KFS_OK ? size : 0;
+    ports_kfs_t directory = files();
+    return directory.ops->read_all(directory.ctx, app_log_name(), into, IMAGE, &size) == PORTS_KFS_OK ? size : 0;
 }
 
 static bool same_image(size_t size) {
@@ -122,13 +122,13 @@ static void t_a_missing_sync_slice_stops_the_dump(ctest_t *test) {
 }
 
 static void t_the_old_log_is_never_written_even_with_a_torn_tail(ctest_t *test) {
-    ports_kfs_t fs;
+    ports_kfs_t directory;
     size_t size;
     start();
     three_kinds_of_facts();
     CHECK(test, fx_write_log(files()));
-    fs = files();
-    CHECK_EQ_I64(test, fs.ops->append_sync(fs.ctx, app_log_name(), "abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwx", PARTIAL),
+    directory = files();
+    CHECK_EQ_I64(test, directory.ops->append_sync(directory.ctx, app_log_name(), "abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwx", PARTIAL),
                  PORTS_KFS_OK);
     size = log_image(g_before);
     CHECK_EQ_I64(test, run(), DUMP_OLD_OK);
@@ -149,26 +149,26 @@ static void t_a_healthy_log_is_left_as_it_was(ctest_t *test) {
 }
 
 static void t_a_missing_log_is_refused_and_not_created(ctest_t *test) {
-    ports_kfs_t fs;
+    ports_kfs_t directory;
     size_t size = 0;
     start();
-    fs = files();
+    directory = files();
     CHECK_EQ_I64(test, run(), DUMP_OLD_OPEN);
     CHECK_EQ_I64(test, g_report.files, PORTS_KFS_E_NOT_FOUND);
     CHECK_EQ_U64(test, fx_line_count(), 0);
-    CHECK_EQ_I64(test, fs.ops->read_at(fs.ctx, app_log_name(), 0, NULL, 0, &size), PORTS_KFS_E_NOT_FOUND);
+    CHECK_EQ_I64(test, directory.ops->read_at(directory.ctx, app_log_name(), 0, NULL, 0, &size), PORTS_KFS_E_NOT_FOUND);
 }
 
 static void t_a_corrupt_record_is_refused(ctest_t *test) {
-    ports_kfs_t fs;
+    ports_kfs_t directory;
     size_t size;
     start();
     three_kinds_of_facts();
     CHECK(test, fx_write_log(files()));
     size = log_image(g_before);
     g_before[size / 2u] ^= 0x5au;
-    fs = files();
-    CHECK_EQ_I64(test, fs.ops->replace(fs.ctx, app_log_name(), g_before, size, 0600), PORTS_KFS_OK);
+    directory = files();
+    CHECK_EQ_I64(test, directory.ops->replace(directory.ctx, app_log_name(), g_before, size, 0600), PORTS_KFS_OK);
     CHECK_EQ_I64(test, run(), DUMP_OLD_OPEN);
     CHECK_EQ_I64(test, g_report.log, DLOG_CORRUPT);
     CHECK_EQ_U64(test, fx_line_count(), 0);

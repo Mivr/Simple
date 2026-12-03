@@ -19,9 +19,9 @@ static const resv_record_t *next_record(const resv_slice_t *slice, const uint8_t
 }
 
 static void print_record_texts(dump_old_writer *writer, const resv_slice_t *slice, const resv_texts_t *texts,
-                               const uint8_t *id) {
+                               const uint8_t *reservation) {
     for (uint8_t field = RESV_TEXT_NAME; field <= RESV_TEXT_REASON; field++) {
-        dump_old_string(writer, text_keys[field - 1u], resv_view_text(slice, texts, id, field));
+        dump_old_string(writer, text_keys[field - 1u], resv_view_text(slice, texts, reservation, field));
     }
 }
 

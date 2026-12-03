@@ -17,6 +17,7 @@ static resv_texts_t texts_slice;
 static unsigned char sync_slices[FX_SYNC_ROWS][16];
 static uint8_t forgotten_slice = 255;
 static uint8_t texts_mask;
+static uint8_t request_texts;
 static ev_t facts[FACTS_MAX];
 static size_t fact_count;
 static char text[TEXT_BYTES];
@@ -57,6 +58,7 @@ void fx_reset(void) {
     memset(sync_slices, 0, sizeof sync_slices);
     forgotten_slice = 255;
     texts_mask = 0;
+    request_texts = 0;
     fact_count = 0;
     refuse_limit = SIZE_MAX;
     fx_clear_lines();
@@ -72,10 +74,10 @@ bool fx_fact(uint16_t type, const void *payload, size_t size) {
     return true;
 }
 
-static void fill_id(uint8_t id[ID_BYTES], unsigned number) {
-    memset(id, 0, ID_BYTES);
-    id[0] = 0xa5;
-    id[ID_BYTES - 1u] = (uint8_t)number;
+static void fill_id(uint8_t identifier[ID_BYTES], unsigned number) {
+    memset(identifier, 0, ID_BYTES);
+    identifier[0] = 0xa5;
+    identifier[ID_BYTES - 1u] = (uint8_t)number;
 }
 
 static void copy_text(char *into, size_t capacity, const char *from) {
@@ -170,6 +172,10 @@ void fx_people_rejected(uint32_t person) {
     fx_fact(PEOPLE_REJECTED, &payload, sizeof payload);
 }
 
+void fx_request_texts(uint8_t mask) {
+    request_texts = mask;
+}
+
 void fx_texts_mask(uint8_t mask) {
     texts_mask = mask;
 }
@@ -208,7 +214,7 @@ void fx_cancel_reservation(unsigned number, int64_t when) {
     fx_fact(RESV_CANCELLED_AT, &payload, sizeof payload);
 }
 
-void fx_request(unsigned change, unsigned reservation, uint8_t kind, uint8_t fields, uint8_t texts) {
+void fx_request(unsigned change, unsigned reservation, uint8_t kind, uint8_t fields) {
     resv_request_t payload;
     memset(&payload, 0, sizeof payload);
     fill_id(payload.resv, reservation);
@@ -221,7 +227,7 @@ void fx_request(unsigned change, unsigned reservation, uint8_t kind, uint8_t fie
     payload.kind = kind;
     payload.fields = fields;
     payload.party = 4;
-    payload.texts = texts;
+    payload.texts = request_texts;
     memcpy(payload.lang, "en", 2);
     fx_fact(RESV_REQUESTED, &payload, sizeof payload);
 }

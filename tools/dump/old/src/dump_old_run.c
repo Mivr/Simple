@@ -52,7 +52,7 @@ static dump_old_rc replay_log(const dump_old_config *config, dump_old_report *re
     operations.truncate = keep_the_length;
     operations.append_sync = refuse_append;
     operations.remove = refuse_remove;
-    report->log = dlog_open(&log, files, app_log_name(), 1, config->writer->io, sizeof config->writer->io, replay_one,
+    report->log = dlog_open(&log, files, app_log_name(), 1, config->writer->buffer, sizeof config->writer->buffer, replay_one,
                             config->hub, &report->events, &report->torn_bytes);
     return report->log == DLOG_OK ? DUMP_OLD_OK : DUMP_OLD_OPEN;
 }
@@ -80,19 +80,19 @@ dump_old_rc dump_old_print(dump_old_writer *writer, dump_old_report *report) {
 
 dump_old_rc dump_old_run(const dump_old_config *config, dump_old_report *report) {
     dump_old_slices slices;
-    dump_old_rc rc;
+    dump_old_rc result;
     if (report == NULL) return DUMP_OLD_ARG;
     memset(report, 0, sizeof *report);
     if (!arguments_valid(config, report)) {
-        report->rc = DUMP_OLD_ARG;
+        report->result = DUMP_OLD_ARG;
         return DUMP_OLD_ARG;
     }
-    rc = open_old_log(config, report);
-    if (rc == DUMP_OLD_OK) {
+    result = open_old_log(config, report);
+    if (result == DUMP_OLD_OK) {
         slices = (dump_old_slices){config->hub, hub_slice_of};
         dump_old_writer_init(config->writer, &slices, config->sink);
-        rc = dump_old_print(config->writer, report);
+        result = dump_old_print(config->writer, report);
     }
-    report->rc = rc;
-    return rc;
+    report->result = result;
+    return result;
 }

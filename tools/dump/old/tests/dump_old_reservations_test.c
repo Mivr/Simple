@@ -78,7 +78,7 @@ static void t_a_cancelled_record_shows_when_it_was_cancelled(ctest_t *test) {
 static void t_a_waiting_change_prints_its_request_and_its_state(ctest_t *test) {
     fx_reset();
     fx_reservation(2, 1, "t-2", 4);
-    fx_request(5, 2, RESV_UPDATE, RESV_F_TABLE, 0);
+    fx_request(5, 2, RESV_UPDATE, RESV_F_TABLE);
     CHECK_EQ_I64(test, print_reservations(), DUMP_OLD_OK);
     CHECK_EQ_U64(test, fx_count("reservations.change "), 1);
     CHECK_EQ_STR(test, fx_line(1),
@@ -90,9 +90,9 @@ static void t_a_waiting_change_prints_its_request_and_its_state(ctest_t *test) {
 static void t_changes_print_in_the_order_of_their_numbers(ctest_t *test) {
     fx_reset();
     fx_reservation(2, 1, "t-2", 4);
-    fx_request(9, 2, RESV_UPDATE, RESV_F_PARTY, 0);
-    fx_request(4, 2, RESV_UPDATE, RESV_F_TABLE, 0);
-    fx_request(6, 2, RESV_UPDATE, RESV_F_NOTES, 0);
+    fx_request(9, 2, RESV_UPDATE, RESV_F_PARTY);
+    fx_request(4, 2, RESV_UPDATE, RESV_F_TABLE);
+    fx_request(6, 2, RESV_UPDATE, RESV_F_NOTES);
     print_reservations();
     CHECK(test, fx_ordered("reservations.change change=4 ", "reservations.change change=6 "));
     CHECK(test, fx_ordered("reservations.change change=6 ", "reservations.change change=9 "));
@@ -102,8 +102,8 @@ static void t_changes_print_in_the_order_of_their_numbers(ctest_t *test) {
 static void t_a_failed_change_keeps_its_reason_and_an_applied_one_its_state(ctest_t *test) {
     fx_reset();
     fx_reservation(2, 1, "t-2", 4);
-    fx_request(1, 2, RESV_UPDATE, RESV_F_TABLE, 0);
-    fx_request(2, 2, RESV_UPDATE, RESV_F_PARTY, 0);
+    fx_request(1, 2, RESV_UPDATE, RESV_F_TABLE);
+    fx_request(2, 2, RESV_UPDATE, RESV_F_PARTY);
     fx_fail_change(1, "website: no such row");
     fx_apply_change(2);
     print_reservations();
@@ -115,7 +115,8 @@ static void t_a_failed_change_keeps_its_reason_and_an_applied_one_its_state(ctes
 static void t_a_change_with_missing_texts_is_not_ready(ctest_t *test) {
     fx_reset();
     fx_reservation(2, 1, "t-2", 4);
-    fx_request(1, 2, RESV_UPDATE, RESV_F_NOTES, RESV_T_NOTES);
+    fx_request_texts(RESV_T_NOTES);
+    fx_request(1, 2, RESV_UPDATE, RESV_F_NOTES);
     print_reservations();
     CHECK(test, strstr(fx_line(1), " ready=0") != NULL);
     CHECK(test, strstr(fx_line(1), " name=") == NULL);

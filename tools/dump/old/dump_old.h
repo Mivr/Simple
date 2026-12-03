@@ -45,7 +45,7 @@ typedef struct {
     uint64_t lines;
     dump_old_rc failure;
     bool open;
-    _Alignas(8) unsigned char io[DUMP_OLD_IO_BYTES];
+    _Alignas(8) unsigned char buffer[DUMP_OLD_IO_BYTES];
     char text[DUMP_OLD_LINE_BYTES];
 } dump_old_writer;
 
@@ -64,7 +64,7 @@ typedef struct {
 } dump_old_config;
 
 typedef struct {
-    dump_old_rc rc;
+    dump_old_rc result;
     ports_kfs_err_t files;
     dlog_rc_t log;
     hub_rc_t hub;
