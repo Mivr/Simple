@@ -530,3 +530,16 @@ itself where 4.12 says the template supplies them; the lock is tried once, its d
 without outcall or blob rows gets an idle stand-in driver; the start runs at most 256 turns or until four exchanges;
 a failed name lookup (exchanged 0) is not tested (faking it needs a five-parameter function). The AL1 limit of 13
 tool systems is checked by the application's wiring test (T564), not the root.
+
+## Notes from T563a, T563b, T567, T549b
+
+- T563a (c033a7b): the counts catalog grew by kinds 4100 to 4109 (AO3); the three own kinds are internal; AQ1.
+- T563b (e96ed03): the view answers any unknown outcome or a text length unlike the tail with the broken answer;
+  a view's handler row takes `.least = sizeof(<struct>)` (the merge check refuses a byte-count constant there),
+  which every ported view copies.
+- T567 (5292762) and AN1: `plis_wait_some`; an empty wait sleeps on the real seam.
+- T549b (63a4389): the driver watches the listener only when it may accept and a socket only in a state it reads
+  now; seven mutations each fail directed tests (and the fuzz where it reaches them). One `http.closed` per request:
+  a late part is dropped and counted in `sock.dropped` (kept across restarts; parts with a bad layout, of another
+  start or marked `again` are not counted). Two merged tests renamed because their names became false. Compared with
+  today's server over the 31 cases split at every byte (about 210,000 runs a side): only the two stated differences.
