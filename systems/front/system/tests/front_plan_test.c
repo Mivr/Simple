@@ -4,7 +4,7 @@
 #include "systems/front/system/front_system.h"
 #include "systems/front/system/tests/front_rig.h"
 
-enum { KINDS = 512, REFS = 1024, INSTANCES = 32, MEASURED_BOUND = 0 };
+enum { KINDS = 512, REFS = 1024, INSTANCES = 32, MEASURED_BOUND = 1185992 };
 
 static evplan plan;
 static evwire_report report;

@@ -47,6 +47,8 @@ static void t_the_server_row_reserves_the_reader_email(ctest_t *test) {
     CHECK(test, front_server.service_name == NULL);
     CHECK(test, bytes > 0u);
     CHECK(test, declare_wire_read(wire, bytes, DECLARE_SERVER, &view));
+    CHECK_EQ_U64(test, view.texts[3].len, strlen(front_server.service_email));
+    CHECK_EQ_MEM(test, view.texts[3].ptr, view.texts[3].len, front_server.service_email, view.texts[3].len);
     CHECK_EQ_U64(test, declare_table_check(&front_table), DECLARE_FINE);
 }
 

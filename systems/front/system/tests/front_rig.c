@@ -24,7 +24,8 @@ enum {
     GROUP_STEPS = 8,
     REFUSAL_LIMIT = 8,
     BODY_ROOM = 4096,
-    IDLE_LIMIT = 400
+    IDLE_LIMIT = 400,
+    ROW_TICKS = 6
 };
 
 const char rig_call_body[] = "{\"jsonrpc\":\"2.0\",\"id\":7,\"method\":\"tools/call\",\"params\":{\"name\":\"people\","
@@ -157,6 +158,13 @@ evhost_rc rig_run_idle(void) {
     return result == EVHOST_IDLE ? EVHOST_OK : result;
 }
 
+static bool send_rows(void) {
+    for (uint32_t count = 0; count < ROW_TICKS; count++) {
+        if (rig_push_tick() != EVHOST_OK || rig_run_idle() != EVHOST_OK) return false;
+    }
+    return true;
+}
+
 bool rig_open(void) {
     evhost_config config = make_config();
     memset(&host, 0, sizeof host);
@@ -169,7 +177,7 @@ bool rig_open(void) {
     simclock_wall_set(&clock_sim, 1700000000, 0);
     simrng_seed(&random_sim, 5);
     if (evhost_open(&host, &config, NULL) != EVHOST_OK) return false;
-    return rig_run_idle() == EVHOST_OK;
+    return rig_run_idle() == EVHOST_OK && send_rows();
 }
 
 void rig_close(void) {
