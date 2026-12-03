@@ -630,3 +630,17 @@ tool systems is checked by the application's wiring test (T564), not the root.
   with a small host of its own (`tests/declare_lite.c`), without the kit's state checks, which made it take 2,862 s;
   now 31 s, and seven guard mutations each crash it and fail a directed test. The round trip with the real
   `endpoints.table` is first exercised in the served application (T564, T565).
+
+## Notes from T601a and T601b (Venue's calendar and people catalogs)
+
+- T601b (4ca7ad6): `venue.people`, scope 2, 19 entries (kinds 8192 to 8210): 11 own, then `clock.tick`, `call.asked`,
+  `call.reply`, `declare.row` and `caller.ask`, `known`, `gone`, `refused`. `people_table` holds the four tool rows,
+  byte for byte the golden file, with rows exported per AT1. `person` is 1 to 4294967295 in requests and facts,
+  unbounded in `rejected` and `answered`; `answered.text_bytes` up to 4,096 (whether that covers T603b's longest
+  argument error text is unchecked); `people.imported_call` is internal and recorded only.
+- T601a (8e36975): `venue.calendar`, 24 entries: 10 mirror inputs from Outside and 9 facts (external), the internal
+  `calendar.answered`, then `clock.tick`, `call.asked`, `call.reply`, `declare.row`. No typed requests (all three
+  tools read). Mirror inputs carry no ranges but text lengths, so an old `cal.rejected` answer is not turned into a
+  refused step; a nonzero reserved byte is now refused by the layout check where the old reactor answered
+  `BAD_TEXT` (internal input, no client sees it). One struct serves several entries of one layout (`evlock` takes no
+  type aliases). The entry shapes are first used by T602a, T611a–c and Outside's foreign catalog.
