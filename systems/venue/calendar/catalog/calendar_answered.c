@@ -1,0 +1,42 @@
+#include "systems/venue/calendar/catalog/calendar_catalog.h"
+
+static const ev_field calendar_answered_fields[] = {
+    {.name = "call.ticket.conn", .scalar = EV_U64, .offset = offsetof(calendar_answered, call.ticket.conn), .count = 1},
+    {.name = "call.ticket.person", .scalar = EV_U32, .offset = offsetof(calendar_answered, call.ticket.person), .count = 1},
+    {.name = "call.ticket.tool", .scalar = EV_U16, .offset = offsetof(calendar_answered, call.ticket.tool), .count = 1,
+     .bounded = true, .low = 0, .high = CALL_TOOL_MAX},
+    {.name = "call.ticket.caller", .scalar = EV_U8, .offset = offsetof(calendar_answered, call.ticket.caller), .count = 1,
+     .bounded = true, .low = CALL_CALLER_PERSON, .high = CALL_CALLER_LOGGED},
+    {.name = "call.ticket.reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(calendar_answered, call.ticket.reserved), .count = 1},
+    {.name = "call.starts", .scalar = EV_U64, .offset = offsetof(calendar_answered, call.starts), .count = 1},
+    {.name = "call.address.system", .scalar = EV_U16, .offset = offsetof(calendar_answered, call.address.system), .count = 1,
+     .bounded = true, .low = 1, .high = CALL_SYSTEM_MAX},
+    {.name = "call.address.slot", .scalar = EV_U16, .offset = offsetof(calendar_answered, call.address.slot), .count = 1,
+     .bounded = true, .low = 1, .high = CALL_SLOT_MAX},
+    {.name = "call.args_bytes", .scalar = EV_U32, .offset = offsetof(calendar_answered, call.args_bytes), .count = 1,
+     .bounded = true, .low = 0, .high = CALL_ARGS_MAX},
+    {.name = "offset", .scalar = EV_I64, .offset = offsetof(calendar_answered, offset), .count = 1,
+     .bounded = true, .low = 0, .high = INT64_MAX},
+    {.name = "first_night", .scalar = EV_I32, .offset = offsetof(calendar_answered, first_night), .count = 1,
+     .bounded = true, .low = 0, .high = CALENDAR_NIGHT_MAX},
+    {.name = "last_night", .scalar = EV_I32, .offset = offsetof(calendar_answered, last_night), .count = 1,
+     .bounded = true, .low = 0, .high = CALENDAR_NIGHT_MAX},
+    {.name = "series_id", .scalar = EV_U8, .offset = offsetof(calendar_answered, series_id), .count = CALENDAR_ID_BYTES},
+    {.name = "text_bytes", .scalar = EV_U16, .role = EV_TAIL_PART, .offset = offsetof(calendar_answered, text_bytes),
+     .count = 1, .bounded = true, .low = 0, .high = CALENDAR_ANSWERED_TEXT_MAX},
+    {.name = "limit", .scalar = EV_U8, .offset = offsetof(calendar_answered, limit), .count = 1,
+     .bounded = true, .low = 0, .high = CALENDAR_LIMIT_MAX},
+    {.name = "brand", .scalar = EV_U8, .offset = offsetof(calendar_answered, brand), .count = 1,
+     .bounded = true, .low = 0, .high = CALENDAR_BRANDS_MAX},
+    {.name = "series_given", .scalar = EV_U8, .offset = offsetof(calendar_answered, series_given), .count = 1,
+     .bounded = true, .low = 0, .high = 1},
+    {.name = "outcome", .scalar = EV_U8, .offset = offsetof(calendar_answered, outcome), .count = 1,
+     .bounded = true, .low = CALENDAR_OUTCOME_UPCOMING, .high = CALENDAR_OUTCOME_BROKEN},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(calendar_answered, reserved),
+     .count = 2},
+};
+
+const ev_entry calendar_answered_entry = {
+    .name = "calendar.answered", .border = EV_INTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(calendar_answered),
+    .fields = calendar_answered_fields, .field_count = sizeof calendar_answered_fields / sizeof calendar_answered_fields[0],
+    .tail = EV_TAIL_TEXT, .tail_max_bytes = CALENDAR_ANSWERED_TEXT_MAX};
