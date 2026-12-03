@@ -137,6 +137,21 @@ static void t_a_series_the_calendar_does_not_know_is_refused(ctest_t *test) {
     CHECK(test, vb_says(&answered, "", "Refused: the series is not in the calendar.\n"));
 }
 
+static void t_a_draft_event_of_the_series_does_not_follow_the_set(ctest_t *test) {
+    staff_answered_shifts set = set_of(STAFF_OUTCOME_UNCHANGED, VB_VELVET);
+    CHECK(test, vb_scene());
+    vb_calendar()->events[3].core.brand = 0;
+    CHECK(test, vb_publish());
+    CHECK(test, vb_contains(&set, "\n1 planned event of this series follows it.\n"));
+}
+
+static void t_an_event_after_the_year_does_not_follow_the_set(ctest_t *test) {
+    staff_answered_shifts set = set_of(STAFF_OUTCOME_UNCHANGED, VB_VELVET);
+    vb_event_spec late = {VB_SUN, "2028-01-06", 18, 0, 240, "Far Sunday", VB_VELVET, 0};
+    CHECK(test, vb_scene() && vb_event(&late) && vb_publish());
+    CHECK(test, vb_contains(&set, "\n2 planned events of this series follow it.\n"));
+}
+
 static void t_a_series_without_a_name_is_shown_as_no_name(ctest_t *test) {
     staff_answered_shifts set = set_of(STAFF_OUTCOME_CHANGED, "00000000-0000-4000-8000-000000000001");
     static const shifts_line lines[] = {{VB_DJ, 1, 0, 0}};
@@ -154,4 +169,6 @@ CTEST_SUITE("view_shifts_defaults",
              t_a_person_on_a_shift_that_leaves_the_set_is_kept_and_listed},
             {"defaults_are_listed_by_series_event_or_date", t_defaults_are_listed_by_series_event_or_date},
             {"a_series_the_calendar_does_not_know_is_refused", t_a_series_the_calendar_does_not_know_is_refused},
+            {"a_draft_event_of_the_series_does_not_follow_the_set", t_a_draft_event_of_the_series_does_not_follow_the_set},
+            {"an_event_after_the_year_does_not_follow_the_set", t_an_event_after_the_year_does_not_follow_the_set},
             {"a_series_without_a_name_is_shown_as_no_name", t_a_series_without_a_name_is_shown_as_no_name})

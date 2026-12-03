@@ -108,6 +108,7 @@ static void build_extremes(prng *source) {
     if (draw(source, 4) == 0u) (void)vb_frozen(ids[0], ids[4], INT64_MIN, INT64_MAX);
     if (draw(source, 4) == 0u) (void)vb_frozen(ids[1], ids[4], 1795946400, 1795950000);
     if (draw(source, 16) == 0u) (void)vb_fill_entries(SHIFTS_EVENTS_CAP);
+    if (draw(source, 12) == 0u) (void)vb_series_with_defaults(1u + draw(source, 60));
 }
 
 static void build_state(prng *source) {
