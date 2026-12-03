@@ -1,0 +1,21 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "icash_sync",
+    srcs = glob(["src/*.c"]),
+    headers = ["icash_sync.h"] + glob(["src/*.h"]),
+    deps = ["//lib/rt/evcontract:evcontract"],
+    exported_deps = [
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/outcall/catalog:catalog",
+        "//lib/rt/evdecl:evdecl",
+        "//systems/money/money/catalog:catalog",
+        "//systems/money/pos/catalog:catalog",
+        "//systems/outside/foreign:foreign",
+        "//systems/outside/icash/catalog:catalog",
+        "//systems/outside/shared/outside_money:outside_money",
+        "//systems/outside/shared/outside_venue:outside_venue",
+        "//systems/outside/sync/catalog:catalog",
+    ],
+    visibility = ["PUBLIC"],
+)
