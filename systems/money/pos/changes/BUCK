@@ -59,3 +59,9 @@ c_test(
     srcs = ["tests/changes_category_test.c"],
     deps = [":bench"],
 )
+
+c_test(
+    name = "changes_outcome_test",
+    srcs = ["tests/changes_outcome_test.c"],
+    deps = [":bench"],
+)
