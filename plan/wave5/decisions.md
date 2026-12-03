@@ -52,6 +52,7 @@ changed here and in the work that followed from it.
 | 2026-12-02 | Whether house style becomes a gate judge or stays a script per repository (`plan/gate-events.md`, section 7) | Everything; it only affects where the check lives |
 | 2026-12-02 | Sign-in, two edge differences in the new admission library (`lib/view/caller`, T543), both stricter than today and neither reachable with tokens today's checker produces: in log mode a token whose email claim is the empty string gets "no signed-in caller" (today: "the sign-in email cannot be used here"; the stored event cannot tell an empty claim from a missing one), and in log mode a verdict value the checker never produces is refused (today it would be admitted). Accept? | Everything; both fail closed |
 | 2026-12-02 | Sign-in, log mode as it is today and stays: `ACCESS_MODE=log` admits the UNCHECKED email of a forged or expired token, with no reserved-address check. That is what log mode is for (first deployment only); the deployment notes say production runs `enforce`. Should the new server refuse to start in log mode unless a second, explicit setting says so, so that it cannot be left on by accident? | Everything; behaviour kept as today |
+| 2026-12-03 | Idle growth (AH3, port.md 4.9 M3b, Q1): ticks about 78 MB a day; connector polls add about 57 MB a day (predicted, `port.md` 4.9 M3b; measured by T677a–c); together about 135 MB, above the checkpoint's 100 MB flag. Options, none in this plan: ticks only while a conversation is open (AH3); longer idle periods for the catalog and calendar pulls; a parse module that keeps a digest per record and emits a put only for a changed one | Everything; the line is replaced by T677a–c's measured figures |
 
 ## Known limits found while building
 
@@ -568,3 +569,8 @@ tool systems is checked by the application's wiring test (T564), not the root.
   delivery is counted in `root_memory.dropped`, `again` included. The drop slot sits before the socket slot because
   the loop gives the last driver the wait. The test fixture gained an optional note outlet (`signin.keys_wanted`, off
   by default). The sample's and club's bindings are first exercised by T564 and T565.
+
+## Notes from T605c
+
+- T605c (00fdc00): `front.mcp` is the demo's Front catalog under the club's name (kinds 4096 to 4141 of host 3.9, the
+  ten libraries in 7.1's order); its lock differs from the demo's in the first line and the head hash only.
