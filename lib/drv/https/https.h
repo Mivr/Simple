@@ -73,8 +73,14 @@ typedef struct {
 } https_kinds;
 
 typedef struct {
+    void *context;
+    void (*say)(void *context, bool error, core_str_t line);
+} https_sink;
+
+typedef struct {
     evhost *host;
     https_transport transport;
+    https_sink sink;
     secrets *secrets;
     blobs *blobs;
     ports_clock_t mono;

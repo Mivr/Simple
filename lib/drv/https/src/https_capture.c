@@ -12,7 +12,7 @@ static uint32_t keep_captured(https_call *call, const cred_captured *captured) {
         taken = secrets_take(store, captured->names[index], call->request.host, captured->values[index]);
     }
     if (taken == SECRETS_OK) return captured->count;
-    https_line_take(call->request.host, taken);
+    https_line_take(call->driver, call->request.host, taken);
     return 0;
 }
 
@@ -41,7 +41,7 @@ static void push_captured(https_call *call, const cred_captured *captured, cred_
     https *driver = call->driver;
     outcall_answered fixed;
     uint32_t tail;
-    if (verdict != CRED_OK) https_line_capture(call->request.host, verdict);
+    if (verdict != CRED_OK) https_line_capture(driver, call->request.host, verdict);
     https_answered(call, HTTPS_ANSWERED, &fixed);
     fixed.captured = verdict == CRED_OK ? keep_captured(call, captured) : 0u;
     tail = put_plain(&fixed, captured, driver->work + sizeof fixed);

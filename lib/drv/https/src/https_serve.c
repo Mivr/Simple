@@ -26,7 +26,7 @@ static void fill_and_exchange(https_call *call) {
     if (filled_rc != CRED_OK) {
         https_wipe(driver->work, sizeof driver->work);
         https_wipe(&driver->index, sizeof driver->index);
-        https_line_fill(call->request.host, &filled, filled_rc);
+        https_line_fill(driver, call->request.host, &filled, filled_rc);
         https_wipe(&filled, sizeof filled);
         (void)https_push_fixed(call, HTTPS_NO_SECRET);
         return;
@@ -43,7 +43,7 @@ void https_serve(https *driver, https_slot *slot) {
     call.slot = slot;
     call.row = (uint8_t)slot->reserved[HTTPS_ROW_FIELD];
     if (!https_request_read(slot->bytes, slot->len, &call.request)) {
-        https_line_malformed(slot->system);
+        https_line_malformed(driver, slot->system);
         memcpy(&call.request.fixed, slot->bytes, sizeof call.request.fixed);
         (void)https_push_fixed(&call, HTTPS_NO_SECRET);
         return;
