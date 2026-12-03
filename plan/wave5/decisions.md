@@ -1220,3 +1220,12 @@ Phase 2 is done at `52b6d7a` (verified: 1,500 result files and 12,854 tests per 
   `the_system_is_front_with_one_mcp_subsystem` renamed `the_system_is_front_with_mcp_and_notify`;
   `the_pair_with_front_builds_in_bench_mode` (3 systems); the foreign catalog's count, head and resolution tests.
   New: `money_declares_its_catalogs_and_front_keeps_four`.
+
+## Notes from T641a
+
+- T641a (bf1ffe4): `lib/fmt/euro`, `euro_from_cents(cents, currency, &euro_cents)` and `euro_input_max()` (a function:
+  an `int64_t` limit does not fit an enum); `EURO_CURRENCY_EUR` 978, `EURO_CURRENCY_BGN` 975, the rate 195583 per
+  100000 copied and checked equal to the old constants. The one old test, `euro_amounts_convert_bgn_at_the_fixed_rate`,
+  is ported by name, its four refusals moved to `other_currencies_and_a_missing_slot_are_refused` (the check limit).
+  **For T698a:** `euro_differential_test` and `euro_differential_fuzz` are the only targets that depend on
+  `//systems/club/invoices/invoices`; they are deleted alone. Fuzz clean.
