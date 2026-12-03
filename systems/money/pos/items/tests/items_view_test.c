@@ -43,6 +43,10 @@ static void t_a_waiting_change_beats_the_pos_field_by_field(ctest_t *test) {
     CHECK_EQ_U64(test, view.reason.len, 0);
 }
 
+static bool fail_both(void) {
+    return bench_change_failed(1, 1, "Item is locked") && bench_change_failed(2, 1, "Name too long");
+}
+
 static void t_a_failed_update_is_not_overlaid_but_a_failed_add_is(ctest_t *test) {
     pos_change_set add = bench_change_fact(2, 5, POS_CHANGE_ADD, POS_FIELDS_ALL);
     CHECK(test, bench_open_menu());
@@ -50,9 +54,9 @@ static void t_a_failed_update_is_not_overlaid_but_a_failed_add_is(ctest_t *test)
     CHECK(test, bench_change_named(1, "Джин"));
     add.price_cents = 300;
     add.unit = BENCH_UNIT;
-    CHECK(test, bench_change_set_fact(&add) && bench_change_named(2, "Боза"));
-    CHECK(test, bench_change_failed(1, 1, "Item is locked"));
-    CHECK(test, bench_change_failed(2, 1, "Name too long"));
+    CHECK(test, bench_change_set_fact(&add));
+    CHECK(test, bench_change_named(2, "Боза"));
+    CHECK(test, fail_both());
     CHECK(test, bench_is(bench_view(1).name, "Gin tonic"));
     items_view view = bench_view(5);
     CHECK(test, bench_is(view.name, "Боза"));
@@ -106,11 +110,8 @@ static void t_item_selectors_refuse_null_and_zero_inputs(ctest_t *test) {
     CHECK(test, !items_text_ok(NULL, 4));
 }
 
-static void t_group_and_change_selectors_refuse_null_and_zero_inputs(ctest_t *test) {
+static void check_group_refusals(ctest_t *test) {
     items_group_info info;
-    items_change_info change;
-    uint32_t waiting = 9, failed = 9;
-    CHECK(test, bench_open_menu());
     CHECK_EQ_U64(test, items_group_name(NULL, BENCH_HOT).len, 0);
     CHECK_EQ_U64(test, items_group_name(bench_menu(), 0).len, 0);
     CHECK_EQ_U64(test, items_group_name(bench_menu(), 99).len, 0);
@@ -122,6 +123,11 @@ static void t_group_and_change_selectors_refuse_null_and_zero_inputs(ctest_t *te
     CHECK_EQ_U64(test, items_group_list(NULL, keys, 4), 0);
     CHECK_EQ_U64(test, items_group_list(bench_menu(), NULL, 4), 0);
     CHECK_EQ_U64(test, items_group_list(bench_menu(), keys, 0), 0);
+}
+
+static void check_change_refusals(ctest_t *test) {
+    items_change_info change;
+    uint32_t waiting = 9, failed = 9;
     CHECK(test, !items_change_of(NULL, 1, &change));
     CHECK(test, !items_change_of(bench_menu(), 0, &change));
     CHECK(test, !items_change_of(bench_menu(), 1, NULL));
@@ -134,6 +140,12 @@ static void t_group_and_change_selectors_refuse_null_and_zero_inputs(ctest_t *te
     items_change_counts(NULL, &waiting, &failed);
     CHECK_EQ_U64(test, waiting + failed, 0);
     items_change_counts(bench_menu(), NULL, NULL);
+}
+
+static void t_group_and_change_selectors_refuse_null_and_zero_inputs(ctest_t *test) {
+    CHECK(test, bench_open_menu());
+    check_group_refusals(test);
+    check_change_refusals(test);
 }
 
 static void t_menu_read_and_key_of_pos_id(ctest_t *test) {

@@ -2,39 +2,39 @@
 
 #include "systems/money/pos/items/src/items_part.h"
 
-static void info_of(const items_menu *menu, const items_change *change, items_change_info *out) {
+static void info_of(const items_menu *menu, const items_change *change, items_change_info *result) {
     uint32_t slot = items_item_at(menu, change->key);
-    memset(out, 0, sizeof *out);
-    out->change = change->change;
-    out->rev = change->rev;
-    out->key = change->key;
-    out->price_cents = change->price_cents;
-    out->group = change->group;
-    out->tax_group = change->tax_group;
-    out->unit = change->unit;
-    out->kind = change->kind;
-    out->state = change->state;
-    out->mask = change->mask;
-    out->forbid = change->forbid;
-    out->name = (change->mask & POS_FIELD_NAME) != 0 ? items_text(change->name, POS_NAME_BYTES) : items_empty_text();
-    out->reason = items_text(change->reason, POS_REASON_BYTES);
-    out->inv = slot == ITEMS_MISSING ? items_empty_text() : items_text(menu->items[slot].inv, POS_INV_BYTES);
-    out->pos_id = slot == ITEMS_MISSING ? 0 : menu->items[slot].pos_id;
+    memset(result, 0, sizeof *result);
+    result->change = change->change;
+    result->rev = change->rev;
+    result->key = change->key;
+    result->price_cents = change->price_cents;
+    result->group = change->group;
+    result->tax_group = change->tax_group;
+    result->unit = change->unit;
+    result->kind = change->kind;
+    result->state = change->state;
+    result->mask = change->mask;
+    result->forbid = change->forbid;
+    result->name = (change->mask & POS_FIELD_NAME) != 0 ? items_text(change->name, POS_NAME_BYTES) : items_empty_text();
+    result->reason = items_text(change->reason, POS_REASON_BYTES);
+    result->inv = slot == ITEMS_MISSING ? items_empty_text() : items_text(menu->items[slot].inv, POS_INV_BYTES);
+    result->pos_id = slot == ITEMS_MISSING ? 0 : menu->items[slot].pos_id;
 }
 
-bool items_change_of(const items_menu *menu, uint32_t key, items_change_info *out) {
-    if (menu == NULL || key == 0 || out == NULL) return false;
+bool items_change_of(const items_menu *menu, uint32_t key, items_change_info *result) {
+    if (menu == NULL || key == 0 || result == NULL) return false;
     uint32_t slot = items_change_at_key(menu, key);
     if (slot == ITEMS_MISSING) return false;
-    info_of(menu, &menu->changes[slot], out);
+    info_of(menu, &menu->changes[slot], result);
     return true;
 }
 
-bool items_change_get(const items_menu *menu, uint32_t change, items_change_info *out) {
-    if (menu == NULL || change == 0 || out == NULL) return false;
+bool items_change_get(const items_menu *menu, uint32_t change, items_change_info *result) {
+    if (menu == NULL || change == 0 || result == NULL) return false;
     uint32_t slot = items_change_at(menu, change);
     if (slot == ITEMS_MISSING) return false;
-    info_of(menu, &menu->changes[slot], out);
+    info_of(menu, &menu->changes[slot], result);
     return true;
 }
 

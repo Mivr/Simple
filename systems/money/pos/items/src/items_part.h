@@ -24,6 +24,14 @@ typedef struct {
 
 typedef int (*items_order)(const items_menu *menu, uint32_t left, uint32_t right);
 
+typedef struct {
+    const items_menu *menu;
+    items_order order;
+    uint32_t *slots;
+    size_t count;
+    size_t cap;
+} items_sorted;
+
 uint32_t items_up(uint32_t count);
 uint32_t items_down(uint32_t count);
 uint32_t items_past(uint32_t next, uint32_t used);
@@ -48,10 +56,9 @@ bool items_inv_equal(const char *left, const char *right);
 void items_club_inv(uint32_t key, char *inv);
 int items_text_order(core_str_t left, core_str_t right);
 
-void items_view_at(const items_menu *menu, uint32_t slot, items_view *out);
-bool items_view_has_group(const items_view *view, uint32_t group);
-size_t items_insert_sorted(const items_menu *menu, items_order order, uint32_t *slots, size_t count, size_t cap,
-                           uint32_t slot);
+void items_view_at(const items_menu *menu, uint32_t slot, items_view *result);
+bool items_view_has_group(const items_view *shown, uint32_t group);
+void items_insert_sorted(items_sorted *sorted, uint32_t slot);
 
 bool items_entry_is(const items_category_entry *entry, unsigned flag);
 core_str_t items_category_name_at(const items_menu *menu, uint32_t slot);

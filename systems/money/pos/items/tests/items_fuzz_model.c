@@ -2,11 +2,11 @@
 
 #include "systems/money/pos/items/tests/items_fuzz.h"
 
-static uint32_t up(uint32_t count) {
+static uint32_t count_up(uint32_t count) {
     return count == UINT32_MAX ? count : count + 1u;
 }
 
-static uint32_t down(uint32_t count) {
+static uint32_t count_down(uint32_t count) {
     return count == 0 ? 0 : count - 1u;
 }
 
@@ -28,7 +28,7 @@ static fuzz_item *new_item(fuzz_model *model, uint32_t key) {
     for (uint32_t index = 0; index < POS_ITEMS_CAP; index++) {
         if (model->items[index].key != 0) continue;
         model->items[index].key = key;
-        model->n_items = up(model->n_items);
+        model->n_items = count_up(model->n_items);
         return &model->items[index];
     }
     return NULL;
@@ -39,27 +39,27 @@ static void set_item(fuzz_model *model, const pos_item_set *set) {
     if (set->key == 0) return;
     fuzz_item *item = in_range ? new_item(model, set->key) : NULL;
     if (item == NULL) {
-        model->n_unapplied = up(model->n_unapplied);
+        model->n_unapplied = count_up(model->n_unapplied);
         return;
     }
     item->pos_id = set->pos_id;
     item->gone = false;
     item->deleted = set->status == POS_STATUS_DELETED;
     item->retired = set->forbid != 0;
-    uint32_t after = up(set->key);
+    uint32_t after = count_up(set->key);
     if (after > model->next_key) model->next_key = after;
 }
 
 static void key_fact(fuzz_model *model, uint16_t kind, const pos_key *fact) {
     fuzz_item *item = item_of(model, fact->key);
-    if (kind == POS_ITEM_NAMED && item == NULL) model->n_unapplied = up(model->n_unapplied);
+    if (kind == POS_ITEM_NAMED && item == NULL) model->n_unapplied = count_up(model->n_unapplied);
     if (item == NULL || kind == POS_ITEM_NAMED) return;
     if (kind == POS_ITEM_GONE) {
         item->gone = true;
         return;
     }
     memset(item, 0, sizeof *item);
-    model->n_items = down(model->n_items);
+    model->n_items = count_down(model->n_items);
 }
 
 static uint32_t *group_of(fuzz_model *model, uint32_t group) {
@@ -74,30 +74,44 @@ static void group_fact(fuzz_model *model, uint16_t kind, uint32_t group) {
     if (group == 0 || (kind == POS_GROUP_DROPPED && slot == NULL) || (kind == POS_GROUP_SET && slot != NULL)) return;
     if (kind == POS_GROUP_DROPPED) {
         *slot = 0;
-        model->n_groups = down(model->n_groups);
+        model->n_groups = count_down(model->n_groups);
         return;
     }
     slot = group_of(model, 0);
     if (slot == NULL) {
-        model->n_unapplied = up(model->n_unapplied);
+        model->n_unapplied = count_up(model->n_unapplied);
         return;
     }
     *slot = group;
-    model->n_groups = up(model->n_groups);
+    model->n_groups = count_up(model->n_groups);
+}
+
+static void item_fact(fuzz_model *model, uint16_t kind, const unsigned char *payload) {
+    pos_item_set set;
+    pos_key key;
+    if (kind == POS_ITEM_SET) {
+        memcpy(&set, payload, sizeof set);
+        set_item(model, &set);
+        return;
+    }
+    memcpy(&key, payload, sizeof key);
+    key_fact(model, kind, &key);
 }
 
 void fuzz_model_apply(fuzz_model *model, uint16_t kind, const unsigned char *payload) {
-    pos_item_set set;
-    pos_key key;
     pos_group_id group;
-    if (kind == POS_ITEM_SET) memcpy(&set, payload, sizeof set);
-    if (kind == POS_ITEM_NAMED || kind == POS_ITEM_GONE || kind == POS_ITEM_DROPPED) memcpy(&key, payload, sizeof key);
-    if (kind == POS_GROUP_SET || kind == POS_GROUP_DROPPED) memcpy(&group, payload, sizeof group);
-    if (kind == POS_ITEM_SET) set_item(model, &set);
-    else if (kind == POS_ITEM_NAMED || kind == POS_ITEM_GONE || kind == POS_ITEM_DROPPED) key_fact(model, kind, &key);
-    else if (kind == POS_GROUP_SET || kind == POS_GROUP_DROPPED) group_fact(model, kind, group.group);
-    else if (kind == POS_REJECTED) model->n_rejected = up(model->n_rejected);
-    else model->exact = false;
+    bool item = kind == POS_ITEM_SET || kind == POS_ITEM_NAMED || kind == POS_ITEM_GONE || kind == POS_ITEM_DROPPED;
+    bool grouping = kind == POS_GROUP_SET || kind == POS_GROUP_DROPPED;
+    if (item) {
+        item_fact(model, kind, payload);
+    } else if (grouping) {
+        memcpy(&group, payload, sizeof group);
+        group_fact(model, kind, group.group);
+    } else if (kind == POS_REJECTED) {
+        model->n_rejected = count_up(model->n_rejected);
+    } else {
+        model->exact = false;
+    }
 }
 
 static uint8_t sale_of(const fuzz_item *item) {

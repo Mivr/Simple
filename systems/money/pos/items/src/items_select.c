@@ -15,19 +15,19 @@ uint32_t items_key_of_pos_id(const items_menu *menu, uint32_t pos_id) {
     return slot == ITEMS_MISSING ? 0 : menu->items[slot].key;
 }
 
-bool items_item_view(const items_menu *menu, uint32_t key, items_view *out) {
-    if (menu == NULL || key == 0 || out == NULL) return false;
+bool items_item_view(const items_menu *menu, uint32_t key, items_view *result) {
+    if (menu == NULL || key == 0 || result == NULL) return false;
     uint32_t slot = items_item_at(menu, key);
     if (slot == ITEMS_MISSING) return false;
-    items_view_at(menu, slot, out);
+    items_view_at(menu, slot, result);
     return true;
 }
 
-static bool listed(const items_view *view, const items_query *query) {
-    if (query == NULL) return view->sale == ITEMS_SALE_ON;
-    if (!query->include_retired && view->sale != ITEMS_SALE_ON) return false;
-    if (query->group != 0 && !items_view_has_group(view, query->group)) return false;
-    return query->search.len == 0 || items_fold_contains(view->name, query->search);
+static bool listed(const items_view *shown, const items_query *query) {
+    if (query == NULL) return shown->sale == ITEMS_SALE_ON;
+    if (!query->include_retired && shown->sale != ITEMS_SALE_ON) return false;
+    if (query->group != 0 && !items_view_has_group(shown, query->group)) return false;
+    return query->search.len == 0 || items_fold_contains(shown->name, query->search);
 }
 
 static int item_order(const items_menu *menu, uint32_t left, uint32_t right) {
@@ -45,32 +45,31 @@ static int item_order(const items_menu *menu, uint32_t left, uint32_t right) {
 }
 
 size_t items_list(const items_menu *menu, const items_query *query, uint32_t *keys, size_t cap) {
-    size_t count = 0;
-    items_view view;
+    items_sorted sorted = {.menu = menu, .order = item_order, .slots = keys, .count = 0, .cap = cap};
+    items_view shown;
     if (menu == NULL || keys == NULL || cap == 0) return 0;
     for (uint32_t slot = 0; slot < POS_ITEMS_CAP; slot++) {
         if (menu->items[slot].key == 0) continue;
-        items_view_at(menu, slot, &view);
-        if (listed(&view, query)) count = items_insert_sorted(menu, item_order, keys, count, cap, slot);
+        items_view_at(menu, slot, &shown);
+        if (listed(&shown, query)) items_insert_sorted(&sorted, slot);
     }
-    for (size_t index = 0; index < count; index++) keys[index] = menu->items[keys[index]].key;
-    return count;
+    for (size_t index = 0; index < sorted.count; index++) keys[index] = menu->items[keys[index]].key;
+    return sorted.count;
 }
 
-size_t items_insert_sorted(const items_menu *menu, items_order order, uint32_t *slots, size_t count, size_t cap,
-                           uint32_t slot) {
-    size_t low = 0, high = count;
+void items_insert_sorted(items_sorted *sorted, uint32_t slot) {
+    size_t low = 0, high = sorted->count;
     while (low < high) {
         size_t middle = low + (high - low) / 2u;
-        if (order(menu, slots[middle], slot) < 0) {
+        if (sorted->order(sorted->menu, sorted->slots[middle], slot) < 0) {
             low = middle + 1u;
         } else {
             high = middle;
         }
     }
-    if (low >= cap) return count;
-    if (count == cap) count--;
-    memmove(&slots[low + 1u], &slots[low], (count - low) * sizeof slots[0]);
-    slots[low] = slot;
-    return count + 1u;
+    if (low >= sorted->cap) return;
+    if (sorted->count == sorted->cap) sorted->count--;
+    memmove(&sorted->slots[low + 1u], &sorted->slots[low], (sorted->count - low) * sizeof sorted->slots[0]);
+    sorted->slots[low] = slot;
+    sorted->count++;
 }

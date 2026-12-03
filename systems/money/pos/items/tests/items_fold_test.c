@@ -152,8 +152,8 @@ static void t_group_set_and_group_dropped_write_and_free_a_group(ctest_t *test) 
 static void t_group_set_without_a_free_slot_counts_unapplied(ctest_t *test) {
     pos_group group = {.group = 0};
     CHECK(test, bench_open());
-    for (uint32_t id = 1; id <= POS_GROUPS_CAP + 1u; id++) {
-        group.group = id;
+    for (uint32_t number = 1; number <= POS_GROUPS_CAP + 1u; number++) {
+        group.group = number;
         CHECK(test, bench_fold(POS_GROUP_SET, &group, sizeof group));
     }
     CHECK_EQ_U64(test, bench_menu()->n_groups, POS_GROUPS_CAP);
@@ -202,14 +202,19 @@ static bool fold_ends(bool twice) {
     return folded;
 }
 
+static bool fold_both(bool twice_each, bool twice_ends, bool with_ends) {
+    if (!bench_open() || !fold_each(twice_each)) return false;
+    return !with_ends || fold_ends(twice_ends);
+}
+
 static void t_every_state_fact_applied_twice_gives_the_bytes_of_once(ctest_t *test) {
-    CHECK(test, bench_open() && fold_each(false));
+    CHECK(test, fold_both(false, false, false));
     memcpy(&once, bench_menu(), sizeof once);
-    CHECK(test, bench_open() && fold_each(true));
+    CHECK(test, fold_both(true, false, false));
     CHECK_EQ_MEM(test, bench_menu(), sizeof once, &once, sizeof once);
-    CHECK(test, bench_open() && fold_each(false) && fold_ends(false));
+    CHECK(test, fold_both(false, false, true));
     memcpy(&once, bench_menu(), sizeof once);
-    CHECK(test, bench_open() && fold_each(false) && fold_ends(true));
+    CHECK(test, fold_both(false, true, true));
     CHECK_EQ_MEM(test, bench_menu(), sizeof once, &once, sizeof once);
     CHECK_EQ_U64(test, once.n_items, 1);
 }

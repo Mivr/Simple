@@ -24,38 +24,46 @@ static void fill_everything(items_menu *image) {
     image->next_change = POS_CHANGES_CAP + 1u;
 }
 
-static bool fold_key(uint16_t kind, uint32_t key) {
-    pos_key fact = {.key = key};
-    return bench_fold(kind, &fact, sizeof fact);
-}
+typedef struct {
+    uint16_t kind;
+    const void *payload;
+    uint32_t bytes;
+} stored_record;
 
-static bool fold_group(uint16_t kind, uint32_t group) {
-    pos_group_id fact = {.group = group};
-    return bench_fold(kind, &fact, sizeof fact);
-}
+static const pos_key absent_key = {.key = ABSENT};
+static const pos_group_id absent_group = {.group = ABSENT};
+static const pos_change_named absent_name = {.change = ABSENT, .name = "Друго"};
+static const pos_failure absent_failure = {.change = ABSENT, .rev = 1, .reason = "Друго"};
+static const pos_change_applied absent_change = {.change = ABSENT, .rev = 1, .key = 1, .pos_id = 5,
+                                                 .outcome = POS_APPLIED_DONE};
+static const pos_change_applied absent_change_key = {.change = 1, .rev = 1, .key = ABSENT, .pos_id = 5,
+                                                     .outcome = POS_APPLIED_DONE};
+static const pos_category_applied absent_category = {.change = ABSENT, .rev = 1, .group = ABSENT, .pos_group = 70,
+                                                     .outcome = POS_APPLIED_DONE};
 
-static bool fold_category_failed(uint32_t change) {
-    pos_failure fact = {.change = change, .rev = 1};
-    return bench_fold(POS_CATEGORY_FAILED, &fact, sizeof fact);
-}
-
-static bool fold_category_applied(uint32_t change) {
-    pos_category_applied fact = {.change = change, .rev = 1, .group = ABSENT, .pos_group = 70,
-                                 .outcome = POS_APPLIED_DONE};
-    return bench_fold(POS_CATEGORY_APPLIED, &fact, sizeof fact);
-}
+static const stored_record absent_records[] = {
+    {POS_ITEM_GONE, &absent_key, sizeof absent_key},
+    {POS_ITEM_DROPPED, &absent_key, sizeof absent_key},
+    {POS_GROUP_DROPPED, &absent_group, sizeof absent_group},
+    {POS_CATEGORY_GONE, &absent_group, sizeof absent_group},
+    {POS_CATEGORY_DROPPED, &absent_group, sizeof absent_group},
+    {POS_CHANGE_NAMED, &absent_name, sizeof absent_name},
+    {POS_CHANGE_FAILED, &absent_failure, sizeof absent_failure},
+    {POS_CHANGE_APPLIED, &absent_change, sizeof absent_change},
+    {POS_CHANGE_APPLIED, &absent_change_key, sizeof absent_change_key},
+    {POS_CATEGORY_FAILED, &absent_failure, sizeof absent_failure},
+    {POS_CATEGORY_APPLIED, &absent_category, sizeof absent_category},
+};
 
 static void t_stored_fold_outside_the_array_changes_nothing_in_a_full_state(ctest_t *test) {
     CHECK(test, bench_open());
     fill_everything(bench_image());
     CHECK(test, bench_preset_image());
     memcpy(&before, bench_menu(), sizeof before);
-    CHECK(test, fold_key(POS_ITEM_GONE, ABSENT) && fold_key(POS_ITEM_DROPPED, ABSENT));
-    CHECK(test, fold_group(POS_GROUP_DROPPED, ABSENT) && fold_group(POS_CATEGORY_GONE, ABSENT));
-    CHECK(test, bench_change_named(ABSENT, "Друго") && bench_change_failed(ABSENT, 1, "Друго"));
-    CHECK(test, bench_change_applied(ABSENT, 1, 5, POS_APPLIED_DONE));
-    CHECK(test, bench_change_applied(1, ABSENT, 5, POS_APPLIED_DONE));
-    CHECK(test, fold_category_failed(ABSENT) && fold_category_applied(ABSENT));
+    for (uint32_t index = 0; index < sizeof absent_records / sizeof absent_records[0]; index++) {
+        const stored_record *record = &absent_records[index];
+        CHECK(test, bench_fold(record->kind, record->payload, record->bytes));
+    }
     CHECK_EQ_MEM(test, bench_menu(), sizeof before, &before, sizeof before);
 }
 

@@ -47,55 +47,55 @@ static uint8_t category_sync(const items_category_entry *entry) {
     return entry->change == 0 && listing == POS_CATEGORY_FLAG_LISTED ? ITEMS_SYNC_ON_POS : ITEMS_SYNC_NONE;
 }
 
-static void count_items(const items_menu *menu, uint32_t group, items_category_info *out) {
-    items_view view;
+static void count_items(const items_menu *menu, uint32_t group, items_category_info *result) {
+    items_view shown;
     for (uint32_t slot = 0; slot < POS_ITEMS_CAP; slot++) {
         if (menu->items[slot].key == 0 || (menu->items[slot].flags & POS_FLAG_GONE) != 0) continue;
-        items_view_at(menu, slot, &view);
-        if (!items_view_has_group(&view, group)) continue;
-        out->on_sale += view.sale == ITEMS_SALE_ON ? 1u : 0u;
-        out->retired += view.sale == ITEMS_SALE_RETIRED ? 1u : 0u;
-        out->deleted += view.sale == ITEMS_SALE_DELETED ? 1u : 0u;
+        items_view_at(menu, slot, &shown);
+        if (!items_view_has_group(&shown, group)) continue;
+        result->on_sale += shown.sale == ITEMS_SALE_ON ? 1u : 0u;
+        result->retired += shown.sale == ITEMS_SALE_RETIRED ? 1u : 0u;
+        result->deleted += shown.sale == ITEMS_SALE_DELETED ? 1u : 0u;
     }
-    out->empty = out->on_sale == 0 && out->retired == 0 && out->deleted == 0;
+    result->empty = result->on_sale == 0 && result->retired == 0 && result->deleted == 0;
 }
 
-static void describe_change(const items_category_entry *entry, items_category_info *out) {
-    out->key = entry->key;
-    out->flags = entry->flags;
-    out->change = entry->change;
-    out->rev = entry->rev;
-    out->kind = entry->kind;
-    out->state = entry->state;
-    out->mask = entry->mask;
-    out->sync = category_sync(entry);
-    out->reason = out->sync == ITEMS_SYNC_FAILED ? items_text(entry->reason, POS_REASON_BYTES) : items_empty_text();
+static void describe_change(const items_category_entry *entry, items_category_info *result) {
+    result->key = entry->key;
+    result->flags = entry->flags;
+    result->change = entry->change;
+    result->rev = entry->rev;
+    result->kind = entry->kind;
+    result->state = entry->state;
+    result->mask = entry->mask;
+    result->sync = category_sync(entry);
+    result->reason = result->sync == ITEMS_SYNC_FAILED ? items_text(entry->reason, POS_REASON_BYTES) : items_empty_text();
 }
 
-static void describe_listing(const items_menu *menu, uint32_t slot, items_category_info *out) {
+static void describe_listing(const items_menu *menu, uint32_t slot, items_category_info *result) {
     const items_category_entry *entry = &menu->categories.entries[slot];
-    out->name = items_category_name_at(menu, slot);
-    out->name_flags = items_category_name_flags_at(menu, slot);
-    out->order = items_category_order_at(menu, slot, &out->order_known);
-    out->stand_name = items_empty_text();
+    result->name = items_category_name_at(menu, slot);
+    result->name_flags = items_category_name_flags_at(menu, slot);
+    result->order = items_category_order_at(menu, slot, &result->order_known);
+    result->stand_name = items_empty_text();
     if (!items_entry_is(entry, POS_CATEGORY_FLAG_LISTED)) return;
-    out->stand = entry->stand;
-    out->stand_name = items_text(entry->stand_name, POS_STAND_BYTES);
+    result->stand = entry->stand;
+    result->stand_name = items_text(entry->stand_name, POS_STAND_BYTES);
 }
 
-bool items_category_describe(const items_menu *menu, uint32_t group, items_category_info *out) {
-    if (menu == NULL || group == 0 || out == NULL) return false;
+bool items_category_describe(const items_menu *menu, uint32_t group, items_category_info *result) {
+    if (menu == NULL || group == 0 || result == NULL) return false;
     uint32_t slot = items_group_at(menu, group);
     if (slot == ITEMS_MISSING) return false;
-    memset(out, 0, sizeof *out);
-    out->group = group;
-    describe_change(&menu->categories.entries[slot], out);
-    describe_listing(menu, slot, out);
-    count_items(menu, group, out);
+    memset(result, 0, sizeof *result);
+    result->group = group;
+    describe_change(&menu->categories.entries[slot], result);
+    describe_listing(menu, slot, result);
+    count_items(menu, group, result);
     uint32_t source = items_group_is_local(group) ? ITEMS_MISSING : items_default_source(menu, group);
     if (source == ITEMS_MISSING) return true;
-    out->tax_group = menu->items[source].tax_group;
-    out->unit = menu->items[source].unit;
+    result->tax_group = menu->items[source].tax_group;
+    result->unit = menu->items[source].unit;
     return true;
 }
 

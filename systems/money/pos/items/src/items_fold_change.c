@@ -26,6 +26,12 @@ static void create_local(items_menu *menu, uint32_t slot, uint32_t key) {
     menu->n_items = items_up(menu->n_items);
 }
 
+static void record_change(items_menu *state, const pos_change_set *event, uint32_t slot, bool fresh) {
+    if (fresh) memset(&state->changes[slot], 0, sizeof state->changes[slot]);
+    if (fresh) state->n_changes = items_up(state->n_changes);
+    write_change(&state->changes[slot], event);
+}
+
 void items_menu_on_change_set(items_menu *state, const ev_head *head, const pos_change_set *event) {
     (void)head;
     if (event->change == 0 || event->key == 0) return;
@@ -37,9 +43,7 @@ void items_menu_on_change_set(items_menu *state, const ev_head *head, const pos_
         items_menu_count_unapplied(state);
         return;
     }
-    if (fresh) memset(&state->changes[slot], 0, sizeof state->changes[slot]);
-    if (fresh) state->n_changes = items_up(state->n_changes);
-    write_change(&state->changes[slot], event);
+    record_change(state, event, slot, fresh);
     if (needs_item) create_local(state, item_slot, event->key);
     state->next_change = items_past(state->next_change, event->change);
     state->next_key = items_past(state->next_key, event->key);
