@@ -71,7 +71,7 @@ static void answer_now(https *driver, uint8_t row, const evhost_delivery *delive
     fixed.outcome = outcome;
     fixed.exchanged = outcome == HTTPS_AGAIN ? 1u : 0u;
     if (drv_inlet_holding(&driver->inlet)) {
-        https_line_dropped(delivery->system, delivery->head.kind, "its answer found another answer held");
+        https_line_dropped(driver, delivery->system, delivery->head.kind, "its answer found another answer held");
         return;
     }
     (void)https_push(driver, row, &fixed, (uint32_t)sizeof fixed);
@@ -92,12 +92,12 @@ static bool https_take(void *self, const evhost_delivery *delivery) {
     uint8_t row;
     if (!ready(driver) || delivery == NULL) return false;
     if (delivery->payload == NULL || delivery->head.len < OUTCALL_REQUEST_BYTES || delivery->head.len > HTTPS_REQUEST_MAX) {
-        https_line_dropped(delivery->system, delivery->head.kind, "it is not an outcall request");
+        https_line_dropped(driver, delivery->system, delivery->head.kind, "it is not an outcall request");
         return true;
     }
     row = https_row_of(driver, delivery->system, delivery->head.kind);
     if (row == HTTPS_NO_ROW) {
-        https_line_dropped(delivery->system, delivery->head.kind, "no kinds row names its subsystem");
+        https_line_dropped(driver, delivery->system, delivery->head.kind, "no kinds row names its subsystem");
         return true;
     }
     if (delivery->again) answer_now(driver, row, delivery, HTTPS_AGAIN);

@@ -83,6 +83,8 @@ c_test(name = "hostsim_fetch_test", srcs = ["tests/hostsim_fetch_test.c"], deps 
 
 c_test(name = "hostsim_storm_test", srcs = ["tests/hostsim_storm_test.c"], deps = _DEPS)
 
+c_test(name = "hostsim_echo_test", srcs = ["tests/hostsim_echo_test.c"], deps = _DEPS)
+
 c_test(name = "hostsim_backoff_test", srcs = ["tests/hostsim_backoff_test.c"], deps = _DEPS)
 
 c_library(

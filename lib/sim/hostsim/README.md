@@ -106,6 +106,7 @@ The key fetch of section 8 (ruling AR2), on the same fixture and the fixture's k
 |---|---|
 | `hostsim_fetch_test` | `a_fetch_follows_every_start` (a stop, a crash and a restart each fetch again, reason `START`), `the_keys_are_empty_after_a_start_until_its_fetch` (J5), `tokens_are_no_keys_until_a_fetch_succeeds` (verdict 5 after a failed fetch, signed in after the next one), `a_fixture_token_signs_a_caller_in`, `a_fetch_answered_from_a_blob_fills_the_keys` (a document of 65,450 bytes, above the driver's inline limit), `a_keys_answer_stored_as_a_blob_reaches_the_demo_front` (the same answer counted in `outcall.blobs`) |
 | `hostsim_storm_test` | `keysync_storm_test.c`'s token cases: a burst of 16 unknown-key calls starts one fetch, unknown keys every 30 seconds fetch once a minute, an unknown key at 59 seconds waits and one at 60 fetches, a start is never paced |
+| `hostsim_echo_test` | `an_answer_refused_by_the_echo_check_is_said_once` (a secret held for the issuer host echoed in the keys answer: one line `hostsim: https: <host>: answer refused (<n> bytes): ...` captured through `say`, the secret itself in no line) |
 | `hostsim_backoff_test` | its back-off cases: 60, 120, 240, 480, 900, 900; the hourly fetch after a success that follows failures; `Retry-After` 1800, 7200 (capped at 3600), 0 and 30 (60) |
 
 `tests/storm.c` steps the host turn by turn and notes each fetch's start and end in seconds counted by Front's ticks
