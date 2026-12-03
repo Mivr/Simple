@@ -1859,3 +1859,19 @@ The lead's reading:
 - **Differences for the Outside parity cases (T678), old and new text in the README:** T671c's four (d1 skipped
   accumulates, viva `TOO_LARGE` is a failure, iCash re-login and skipped receipts not visible); counts are read live
   at answer time, not at the sync module's last tick; the old "not available"/"no systems" texts no longer occur.
+
+## Notes from T673c
+
+- T673c (ef108ee): Outside's `d1_parse`, 1,929 module lines, 15 result files and 105 tests, plus 4 catalog tests;
+  fuzz `d1_parse_fuzz` and `d1_values_fuzz` pass on the farm (154 s locally); nine guard mutations (`resv_valid` and
+  the BH2 claim check among them) each fail a directed test and the fuzz.
+- BH1: `d1.parse_slice` (kind 8205, 56 bytes) appended to `outside.d1` (lock head 13 → 14); each tick emits one and
+  the next slice is read in its own step; a 200-row series page walks from its blob (inline it is `BAD_ANSWER`).
+  BH2: a table of the last 4 calls; an operation outside 1..7 is not claimed.
+- The 11 per-put folds of 4.7 are replaced by a refusal range from a step's input to its closing `parse_next` or
+  `result` (it kept the module under 2,000 lines). Between slices it also covers other modules' records numbered in
+  that gap, whose routed refusal makes one more read: 4.7's "a cost of one page and never a wrong state". The ranges
+  assume a step's outputs are numbered right after its input, as the kit does. Two ranges are kept; refusals of
+  check or push puts pull nothing again.
+- Moved to `d1_request` (T673b): the text parts, e-mail, manage-token and key-text cases. Brands come from the
+  instance's initial state; a FAILED reason rides in the change result's `reserved_tail`; `phase` is always 0.
