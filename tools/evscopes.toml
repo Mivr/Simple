@@ -8,6 +8,10 @@ name = "demo"
 root = "apps/demo"
 systems = [{ name = "kiosk", root = "systems/demo_kiosk" }, { name = "tally", root = "systems/demo_tally" },
            "systems/demo_front"]
+[[application]]
+name = "club"
+root = "apps/club"
+systems = ["systems/venue", "systems/money", "systems/outside", "systems/front"]
 
 [libraries]
 module_may_use = ["lib/rt/evcontract", "lib/rt/evdecl", "lib/base/core", "lib/fmt", "lib/ds", "lib/view",
@@ -32,7 +36,8 @@ roots = ["systems/club", "lib/rt/ev", "lib/rt/elog", "lib/rt/dlog", "lib/rt/mbox
 # An exception is a [[limits.allow]] entry with file, function, measure, allowed and reason; the lead adds them.
 [limits]
 checked = ["apps", "systems", "lib/rt", "lib/mod", "lib/drv", "lib/edge", "lib/view", "lib/fmt/keyset",
-           "lib/fmt/httproute", "lib/fmt/credfile", "lib/fmt/cred", "lib/fmt/mcpwrap", "tools/parity", "tools/dump"]
+           "lib/fmt/httproute", "lib/fmt/credfile", "lib/fmt/cred", "lib/fmt/mcpwrap", "lib/fmt/euro", "tools/parity",
+           "tools/dump", "tools/convert", "tools/bench", "tools/lake", "tools/loggen"]
 exempt = ["systems/club", "gate", "lib/base", "lib/ds", "lib/fmt", "lib/io", "lib/sim", "lib/rt/ev", "lib/rt/elog",
           "lib/rt/dlog", "lib/rt/mbox", "lib/rt/rx", "lib/rt/rxindex", "lib/rt/rxwire", "lib/rt/sel",
           "tools/tests/fixtures"]
