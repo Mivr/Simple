@@ -39,7 +39,7 @@ static bool apply_known(run *scene) {
     char email[48];
     uint32_t person = 1u + next_random(scene) % scene->persons;
     uint32_t bytes = spelling_of(email, sizeof email, next_random(scene) % scene->emails, scene->small);
-    caller_model_known(&model, person, (const unsigned char *)email, bytes, bytes);
+    caller_model_known_plain(&model, person, (const unsigned char *)email, bytes);
     return caller_bench_known_bytes(person, email, bytes) == EVTEST_OK;
 }
 
@@ -93,11 +93,11 @@ static void t_the_model_replaces_the_person_and_the_email(ctest_t *test) {
     unsigned char first[] = "ada@club.example";
     unsigned char second[] = "ADA@CLUB.EXAMPLE";
     caller_model_start(&model);
-    caller_model_known(&model, 1, first, 16, 16);
-    caller_model_known(&model, 2, second, 16, 16);
+    caller_model_known_plain(&model, 1, first, 16);
+    caller_model_known_plain(&model, 2, second, 16);
     CHECK_EQ_U64(test, model.count, 1);
     CHECK_EQ_U64(test, caller_model_find(&model, first, 16), 2);
-    caller_model_known(&model, 2, (const unsigned char *)"x@y.example", 11, 11);
+    caller_model_known_plain(&model, 2, (const unsigned char *)"x@y.example", 11);
     CHECK_EQ_U64(test, caller_model_find(&model, first, 16), 0);
     caller_model_gone(&model, 2);
     CHECK_EQ_U64(test, model.count, 0);
@@ -106,11 +106,12 @@ static void t_the_model_replaces_the_person_and_the_email(ctest_t *test) {
 static void t_the_model_refuses_what_the_directory_refuses(ctest_t *test) {
     unsigned char email[CALLER_EMAIL_MAX];
     memset(email, 'x', sizeof email);
+    caller_model_fact short_tail = {.person = 1, .declared = 10, .available = 9, .email = email};
     caller_model_start(&model);
-    caller_model_known(&model, 0, email, 10, 10);
-    caller_model_known(&model, 1, email, 0, 0);
-    caller_model_known(&model, 1, email, 65, 65);
-    caller_model_known(&model, 1, email, 10, 9);
+    caller_model_known_plain(&model, 0, email, 10);
+    caller_model_known_plain(&model, 1, email, 0);
+    caller_model_known_plain(&model, 1, email, 65);
+    caller_model_known(&model, &short_tail);
     CHECK_EQ_U64(test, model.count, 0);
     CHECK_EQ_U64(test, model.ignored, 4);
     CHECK_EQ_U64(test, model.full, 0);

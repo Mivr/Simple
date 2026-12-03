@@ -19,8 +19,15 @@ typedef struct {
     uint32_t ignored;
 } caller_model;
 
-void caller_model_known(caller_model *model, uint32_t person, const unsigned char *email, uint32_t declared,
-                        uint32_t available);
+typedef struct {
+    uint32_t person;
+    uint32_t declared;
+    uint32_t available;
+    const unsigned char *email;
+} caller_model_fact;
+
+void caller_model_known(caller_model *model, const caller_model_fact *fact);
+void caller_model_known_plain(caller_model *model, uint32_t person, const unsigned char *email, uint32_t bytes);
 void caller_model_gone(caller_model *model, uint32_t person);
 void caller_model_start(caller_model *model);
 void caller_model_image(const caller_model *model, caller_emails *image);

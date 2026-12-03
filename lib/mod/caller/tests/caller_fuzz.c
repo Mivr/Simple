@@ -115,7 +115,7 @@ static void do_known(reader *input) {
     caller_bench_known_record(&record, person, email, bytes);
     if (reserved) record.bytes[14] = 1;
     require(caller_bench_fold(CALLER_BENCH_KNOWN, &record, stored) == expected);
-    if (expected == EVTEST_OK) caller_model_known(&model, person, email, bytes, bytes);
+    if (expected == EVTEST_OK) caller_model_known_plain(&model, person, email, bytes);
 }
 
 static void do_direct(reader *input) {
@@ -127,7 +127,7 @@ static void do_direct(reader *input) {
     caller_bench_known_record(&record, person, email, available);
     memcpy(record.bytes + offsetof(caller_known, email_bytes), &declared, sizeof declared);
     caller_bench_fold_directly(KNOWN_ROW, &record, HEAD_BYTES + available);
-    caller_model_known(&model, person, email, declared, available);
+    caller_model_known(&model, &(caller_model_fact){person, declared, available, email});
     epoch_pure = false;
 }
 
@@ -150,7 +150,7 @@ static void do_burst(reader *input) {
     for (uint32_t index = 0; index < count; index++) {
         uint32_t bytes = unique_email(email);
         require(caller_bench_known_bytes(first + index, email, bytes) == EVTEST_OK);
-        caller_model_known(&model, first + index, email, bytes, bytes);
+        caller_model_known_plain(&model, first + index, email, bytes);
     }
 }
 

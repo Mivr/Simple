@@ -45,24 +45,29 @@ static void rebuild(caller_model *model, int position, const caller_model_pair *
     *model = next;
 }
 
-void caller_model_known(caller_model *model, uint32_t person, const unsigned char *email, uint32_t declared,
-                        uint32_t available) {
+void caller_model_known(caller_model *model, const caller_model_fact *fact) {
     caller_model_pair fresh;
     int position;
-    if (!admitted(person, declared, available)) {
+    uint32_t declared = fact->declared;
+    if (!admitted(fact->person, declared, fact->available)) {
         model->ignored++;
         return;
     }
     memset(&fresh, 0, sizeof fresh);
-    fresh.person = person;
+    fresh.person = fact->person;
     fresh.length = declared;
-    memcpy(fresh.bytes, email, declared);
-    position = position_of(model, person, fresh.bytes, declared);
+    memcpy(fresh.bytes, fact->email, declared);
+    position = position_of(model, fact->person, fresh.bytes, declared);
     if (position < 0 && model->count >= CALLER_EMAILS_CAP) {
         model->full++;
         return;
     }
     rebuild(model, position, &fresh);
+}
+
+void caller_model_known_plain(caller_model *model, uint32_t person, const unsigned char *email, uint32_t bytes) {
+    caller_model_fact fact = {.person = person, .declared = bytes, .available = bytes, .email = email};
+    caller_model_known(model, &fact);
 }
 
 void caller_model_gone(caller_model *model, uint32_t person) {
