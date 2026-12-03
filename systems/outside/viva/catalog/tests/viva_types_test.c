@@ -88,6 +88,22 @@ static void t_operation_and_answer_numbers_are_the_old_ones(ctest_t *test) {
     CHECK_EQ_U64(test, VIVA_ANSWER_MALFORMED, 7);
 }
 
+static void t_a_token_result_is_48_bytes_with_expires_in_first(ctest_t *test) {
+    CHECK_EQ_U64(test, sizeof(viva_done_token), 48);
+    CHECK_EQ_U64(test, offsetof(viva_done_token, expires_in_s), 0);
+    CHECK_EQ_U64(test, offsetof(viva_done_token, answer), offsetof(viva_done, answer));
+}
+
+static void t_a_token_result_carries_no_token_text(ctest_t *test) {
+    viva_done_token done = {.expires_in_s = 3600, .answer = VIVA_ANSWER_TOKEN};
+    viva_ended ended = {0};
+    viva_done_token back = {0};
+    memcpy(ended.done, &done, sizeof done);
+    memcpy(&back, ended.done, sizeof back);
+    CHECK_EQ_U64(test, back.expires_in_s, 3600);
+    CHECK(test, viva_done_token_valid(&back));
+}
+
 static void t_the_token_call_is_the_one_added_operation(ctest_t *test) {
     CHECK_EQ_U64(test, VIVA_OP_TOKEN, 5);
     CHECK_EQ_U64(test, VIVA_OP_TOKEN, VIVA_OP_ACCOUNT_TXNS + 1);
@@ -125,6 +141,8 @@ CTEST_SUITE("viva_types",
             {"a_window_survives_a_round_trip_through_each_record", t_a_window_survives_a_round_trip_through_each_record},
             {"a_done_survives_a_round_trip_through_each_record", t_a_done_survives_a_round_trip_through_each_record},
             {"operation_and_answer_numbers_are_the_old_ones", t_operation_and_answer_numbers_are_the_old_ones},
+            {"a_token_result_is_48_bytes_with_expires_in_first", t_a_token_result_is_48_bytes_with_expires_in_first},
+            {"a_token_result_carries_no_token_text", t_a_token_result_carries_no_token_text},
             {"the_token_call_is_the_one_added_operation", t_the_token_call_is_the_one_added_operation},
             {"flag_and_note_bits_are_the_old_ones", t_flag_and_note_bits_are_the_old_ones},
             {"a_walk_cannot_pass_the_largest_answer", t_a_walk_cannot_pass_the_largest_answer},

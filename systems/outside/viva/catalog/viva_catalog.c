@@ -109,3 +109,18 @@ const ev_catalog viva_catalog = {
     .libraries = viva_libraries,
     .library_count = sizeof viva_libraries / sizeof viva_libraries[0],
 };
+
+static bool gap_is_zero(const viva_done_token *done) {
+    for (size_t index = 0; index < sizeof done->reserved_gap; index++)
+        if (done->reserved_gap[index] != 0) return false;
+    for (size_t index = 0; index < sizeof done->reserved; index++)
+        if (done->reserved[index] != 0) return false;
+    return true;
+}
+
+bool viva_done_token_valid(const viva_done_token *done) {
+    if (done == NULL) return false;
+    if (done->expires_in_s < VIVA_TOKEN_LIFE_MIN_S || done->expires_in_s > VIVA_TOKEN_LIFE_MAX_S) return false;
+    if (done->answer != VIVA_ANSWER_TOKEN || done->error_code != 0 || done->flags != 0) return false;
+    return gap_is_zero(done);
+}

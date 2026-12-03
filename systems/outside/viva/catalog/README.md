@@ -112,8 +112,12 @@ data (the pull's window and mark), as in the table of 4.7. Old `VIVA_OP_*`, `VIV
 - **The token call is operation 5, `VIVA_OP_TOKEN`.** 4.7 lists the token call as its own operation (read only, no
   blob), and the request module sends it as its own `outcall.want`, so `started`, `ended` and `unsure` take 1..5. The
   four old operations keep their numbers; `parse_next` and `pull_again` take 1..4 (the reads that return lists). The
-  token result's `expires_in` has no field of its own in the 48-byte result: T674a to c place it (for example in
-  `rows` with `answer` `VIVA_ANSWER_TOKEN`) and say so in their READMEs.
+  token result is its own 48-byte shape, `viva_done_token`, chosen by operation as d1's result shapes are:
+  `expires_in_s` u32 at 0 (seconds, 300 to 86,400: `VIVA_TOKEN_LIFE_MIN_S`, `VIVA_TOKEN_LIFE_MAX_S`), `reserved_gap`
+  u8[32] zero, `error_code` u32 at 36, `answer` u8 at 40 (`VIVA_ANSWER_TOKEN`), `flags` u8 at 41 zero, `reserved` u8[6]
+  zero; `answer`, `error_code` and `flags` are where `viva_done` has them. It holds no token. The `done` bytes of an
+  entry are opaque to the lock, so the range is checked by `viva_done_token_valid`, which `viva_sync` calls before it
+  sets `token_left_s`; a refused token (`VIVA_ANSWER_TOKEN_REFUSED`) uses `viva_done`.
 - `viva.unsure` carries `call` and `operation` (see above) because nothing else about it is known.
 - `ended` keeps the old `note` byte (viva has `NOT_CONFIGURED`, `ACCOUNT_OFF` and `GIVEN_UP`), at icash's offset.
 - `phase` of `parse_next` is bounded only to 0..7; `viva_parse` gives the values their meaning. The verdict byte
@@ -124,7 +128,7 @@ data (the pull's window and mark), as in the table of 4.7. Old `VIVA_OP_*`, `VIV
 
 | File | Content |
 |---|---|
-| `viva_catalog.h`, `viva_catalog.c` | kinds, constants, types, field rows, entries and the catalog |
+| `viva_catalog.h`, `viva_catalog.c` | kinds, constants, types, field rows, entries, the catalog and `viva_done_token_valid` |
 | `viva.lock` | produced by `python3 -I -B tools/evlock.py write systems/outside/viva/catalog` |
 | `tests/viva_lock_test.c` | layout and the lock against the catalog through `lib/rt/evcat` |
 | `tests/viva_catalog_test.c` | name, scope, kind numbers, libraries, no collision, lock lines and head |

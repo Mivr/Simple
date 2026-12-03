@@ -1,6 +1,7 @@
 #ifndef SYSTEMS_OUTSIDE_VIVA_CATALOG_VIVA_CATALOG_H
 #define SYSTEMS_OUTSIDE_VIVA_CATALOG_VIVA_CATALOG_H
 
+#include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
 
@@ -72,7 +73,10 @@ enum {
     VIVA_NOTIFY_ADAPTER_FAILING = 0x0D01,
     VIVA_DONE_RESERVED_BYTES = 6,
     VIVA_PULL_AGAIN_RESERVED_BYTES = 6,
-    VIVA_RAISE_REFUSED_RESERVED_BYTES = 6
+    VIVA_RAISE_REFUSED_RESERVED_BYTES = 6,
+    VIVA_TOKEN_LIFE_MIN_S = 300,
+    VIVA_TOKEN_LIFE_MAX_S = 86400,
+    VIVA_DONE_TOKEN_GAP_BYTES = 32
 };
 
 typedef struct {
@@ -98,6 +102,15 @@ typedef struct {
     uint8_t flags;
     uint8_t reserved[VIVA_DONE_RESERVED_BYTES];
 } viva_done;
+
+typedef struct {
+    uint32_t expires_in_s;
+    uint8_t reserved_gap[VIVA_DONE_TOKEN_GAP_BYTES];
+    uint32_t error_code;
+    uint8_t answer;
+    uint8_t flags;
+    uint8_t reserved[VIVA_DONE_RESERVED_BYTES];
+} viva_done_token;
 
 typedef struct {
     uint32_t call;
@@ -157,6 +170,11 @@ _Static_assert(sizeof(viva_done) == VIVA_DONE_BYTES, "viva_done is 48 bytes");
 _Static_assert(offsetof(viva_done, rows) == 24, "viva_done.rows is at 24");
 _Static_assert(offsetof(viva_done, answer) == 40, "viva_done.answer is at 40");
 _Static_assert(offsetof(viva_done, reserved) == 42, "viva_done.reserved is at 42");
+_Static_assert(sizeof(viva_done_token) == VIVA_DONE_BYTES, "viva_done_token is 48 bytes");
+_Static_assert(offsetof(viva_done_token, reserved_gap) == 4, "viva_done_token.reserved_gap is at 4");
+_Static_assert(offsetof(viva_done_token, error_code) == offsetof(viva_done, error_code), "token error_code is at 36");
+_Static_assert(offsetof(viva_done_token, answer) == offsetof(viva_done, answer), "token answer is at 40");
+_Static_assert(offsetof(viva_done_token, reserved) == offsetof(viva_done, reserved), "token reserved is at 42");
 _Static_assert(sizeof(viva_started) == VIVA_STARTED_BYTES, "viva.started is 64 bytes");
 _Static_assert(offsetof(viva_started, operation) == 4, "viva_started.operation is at 4");
 _Static_assert(offsetof(viva_started, reserved) == 6, "viva_started.reserved is at 6");
@@ -196,5 +214,7 @@ extern const ev_entry viva_pull_again_entry;
 extern const ev_entry viva_unsure_entry;
 extern const ev_entry viva_raise_refused_entry;
 extern const ev_catalog viva_catalog;
+
+bool viva_done_token_valid(const viva_done_token *done);
 
 #endif

@@ -122,8 +122,21 @@ static void run_one(size_t which, const uint8_t *data, size_t size, bool shaped)
     if (accepted != model(which, length)) abort();
 }
 
+static void check_token_done(const uint8_t *data, size_t size) {
+    viva_done_token done;
+    uint8_t bytes[sizeof done] = {0};
+    bool model;
+    memcpy(bytes, data, size < sizeof bytes ? size : sizeof bytes);
+    memcpy(&done, bytes, sizeof done);
+    model = done.expires_in_s >= 300 && done.expires_in_s <= 86400 && done.answer == VIVA_ANSWER_TOKEN &&
+            done.error_code == 0 && done.flags == 0 && zeroes(done.reserved_gap, sizeof done.reserved_gap) &&
+            zeroes(done.reserved, sizeof done.reserved);
+    if (viva_done_token_valid(&done) != model) abort();
+}
+
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     if (size < 3) return 0;
+    check_token_done(data + 2, size - 2);
     run_one(data[0] % OWN_ENTRIES, data, size, (data[1] & 1u) != 0);
     return 0;
 }

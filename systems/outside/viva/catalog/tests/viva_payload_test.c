@@ -147,6 +147,39 @@ static void t_raise_refused_reserved_bytes_are_zero(ctest_t *test) {
     CHECK_EQ_I64(test, judge_raise(VIVA_NOTIFY_ADAPTER_FAILING, UINT8_MAX), EVCAT_NOT_ZERO);
 }
 
+static viva_done_token token_done(uint32_t expires) {
+    viva_done_token done = {.expires_in_s = expires, .answer = VIVA_ANSWER_TOKEN};
+    return done;
+}
+
+static void t_token_result_expires_in_is_300_to_86400(ctest_t *test) {
+    viva_done_token done = token_done(VIVA_TOKEN_LIFE_MIN_S);
+    CHECK(test, viva_done_token_valid(&done));
+    done = token_done(VIVA_TOKEN_LIFE_MAX_S);
+    CHECK(test, viva_done_token_valid(&done));
+    done = token_done(VIVA_TOKEN_LIFE_MIN_S - 1);
+    CHECK(test, !viva_done_token_valid(&done));
+    done = token_done(VIVA_TOKEN_LIFE_MAX_S + 1);
+    CHECK(test, !viva_done_token_valid(&done));
+    done = token_done(UINT32_MAX);
+    CHECK(test, !viva_done_token_valid(&done));
+    done = token_done(0);
+    CHECK(test, !viva_done_token_valid(&done));
+}
+
+static void t_token_result_refuses_other_answers_and_stray_bytes(ctest_t *test) {
+    viva_done_token done = token_done(3600);
+    done.answer = VIVA_ANSWER_DATA;
+    CHECK(test, !viva_done_token_valid(&done));
+    done = token_done(3600);
+    done.reserved_gap[VIVA_DONE_TOKEN_GAP_BYTES - 1] = 1;
+    CHECK(test, !viva_done_token_valid(&done));
+    done = token_done(3600);
+    done.error_code = 1;
+    CHECK(test, !viva_done_token_valid(&done));
+    CHECK(test, !viva_done_token_valid(NULL));
+}
+
 static void t_a_short_or_long_fixed_part_is_refused(ctest_t *test) {
     viva_unsure unsure = {.call = 1, .operation = VIVA_OP_SALES};
     CHECK_EQ_I64(test, judge(&viva_unsure_entry, &unsure, sizeof unsure, sizeof unsure - 1), EVCAT_SHORT);
@@ -168,4 +201,6 @@ CTEST_SUITE("viva_payload",
             {"unsure_takes_any_call_and_a_read_or_token_operation", t_unsure_takes_any_call_and_a_read_or_token_operation},
             {"raise_refused_takes_the_failing_kind_only", t_raise_refused_takes_the_failing_kind_only},
             {"raise_refused_reserved_bytes_are_zero", t_raise_refused_reserved_bytes_are_zero},
+            {"token_result_expires_in_is_300_to_86400", t_token_result_expires_in_is_300_to_86400},
+            {"token_result_refuses_other_answers_and_stray_bytes", t_token_result_refuses_other_answers_and_stray_bytes},
             {"a_short_or_long_fixed_part_is_refused", t_a_short_or_long_fixed_part_is_refused})
