@@ -101,7 +101,7 @@ budget were broken once each and run under the sanitizers (`toolchains//:linux_s
 | Guard | Mutant | Killed by |
 |---|---|---|
 | `view_cash_books_on.c` range of at most 366 nights | `<=` 366 to 367 | `a_range_the_ask_never_gives_is_broken`; not the fuzz (answers carry ranges of up to 6 nights or the extreme values) |
-| `view_cash_books_put.c` a difference of 0 prints `+` | `>=` to `>` | seven directed tests; the fuzz (run 4,000 or so) |
+| `view_cash_books_put.c` a difference of 0 prints `+` | `>=` to `>` | seven directed tests; the fuzz |
 | `view_cash_books_put.c` 128 bytes kept for the cut line | the 128 dropped | `a_long_till_list_is_cut_after_a_whole_night`; not the fuzz (no input fills a 24,000-byte till list) |
 | `view_cash_books_till.c` a night of receipts is final once taken in | inverted | three directed tests; the fuzz |
 
