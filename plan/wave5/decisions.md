@@ -896,3 +896,12 @@ Phase 2 is done at `52b6d7a` (verified: 1,500 result files and 12,854 tests per 
   closed change numbered 0 is never forgotten. The fuzz calls the handler directly for three inputs in four (390 s).
   Answers match the view's table, pinned. Old cases without counterpart: wrong version and null slice (no version in
   the head); the old mask cases (a table on a cancel, a reservation id on a book).
+
+## Notes from T605b
+
+- T605b (f179f89): Venue's system: `calendar` (slot 1, no instance), `people` (2), `reservations` (3); shared
+  `venue.calendar` and `venue.people`; each tool subsystem its own `call.unwrap_1` and `declare.rows` (initial from
+  the exported rows, AT1). Measured bounds: routed `call.request_1` 836,296; `rt.started` 546,416; `clock.tick` of
+  people 283,504 and of reservations 263,208. `step_bytes` 1,048,576 (lead's change, AY1); scratch 266,240. Instances
+  in 4.3 and 4.4's order (domain, ask, view, `declare.rows`, `call.unwrap_1`). Not yet run: a strict build (waits for
+  T605f's routes), the bound of Outside's website inputs (phase 4), T603a's two `caller.known` end to end.
