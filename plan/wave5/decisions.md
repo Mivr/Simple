@@ -729,3 +729,12 @@ tool systems is checked by the application's wiring test (T564), not the root.
   internal-failure text; a stored count above 128 is clamped; no "more" line (the longest list is about 20 KB, as in
   the old tool). The read of `venue.people` is in the glue file (the border check refuses `ev_view_state` in module
   code). Parity against the old runner is T608a's.
+
+## Notes from T565 (the phase 2 exit tests)
+
+- T565 (d5f2e7d): `apps/demo/root`: `main` is one `root_main` call; all ten exit items of section 9 have tests and
+  pass on hostsim (19 targets, slowest 3.2 s under the sanitizers). Clients are 16 per run, so the 5.6 table test
+  runs in two passes; the 100 s deadline, day-old keys and key retry use clock stalls (the next tick carries the
+  missed seconds). Found and ruled: AW1 (HTTPS line through the root, T550c), AW2 (template memory for replay, T564b),
+  AW3 (the `clubd:` prefix), AW4 (replay speed, measured at the checkpoint), AW5 (item 9's capture and Basic cases in
+  phase 4). A blob-bound answer that passes the echo check needs T560c (AV1).
