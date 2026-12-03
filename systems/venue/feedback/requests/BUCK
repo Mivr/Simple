@@ -1,0 +1,94 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "requests",
+    srcs = glob(["src/*.c"]),
+    headers = ["requests.h"] + glob(["src/*.h"]),
+    deps = [
+        "//lib/base/core:core",
+        "//lib/rt/evcontract:evcontract",
+    ],
+    exported_deps = [
+        "//lib/rt/evdecl:evdecl",
+        "//systems/venue/feedback/catalog:catalog",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "bench",
+    srcs = ["tests/requests_bench.c", "tests/requests_direct.c"],
+    headers = ["tests/requests_bench.h", "tests/requests_direct.h"],
+    exported_deps = [
+        ":requests",
+        "//lib/mod/call/catalog:catalog",
+        "//lib/rt/evtest:evtest",
+        "//systems/venue/feedback/catalog:catalog",
+    ],
+)
+
+c_test(
+    name = "requests_open_test",
+    srcs = ["tests/requests_open_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "requests_edit_test",
+    srcs = ["tests/requests_edit_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "requests_comment_test",
+    srcs = ["tests/requests_comment_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "requests_status_test",
+    srcs = ["tests/requests_status_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "requests_state_test",
+    srcs = ["tests/requests_state_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "requests_capacity_test",
+    srcs = ["tests/requests_capacity_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "requests_fold_test",
+    srcs = ["tests/requests_fold_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "requests_select_test",
+    srcs = ["tests/requests_select_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "requests_stored_test",
+    srcs = ["tests/requests_stored_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "requests_direct_test",
+    srcs = ["tests/requests_direct_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "requests_module_test",
+    srcs = ["tests/requests_module_test.c"],
+    deps = [":requests"],
+)
