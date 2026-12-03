@@ -1,0 +1,76 @@
+load("@gate//rules:c.bzl", "c_embed", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "catalog",
+    srcs = ["people_catalog.c", "people_table.c"],
+    headers = ["people_catalog.h"],
+    deps = [
+        "//lib/mod/caller/catalog:catalog",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/declare/catalog:catalog",
+    ],
+    exported_deps = [
+        "//lib/mod/call/catalog:catalog",
+        "//lib/rt/evdecl:evdecl",
+        "//lib/view/declare:declare",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_embed(name = "people_lock", src = "people.lock", symbol = "people_lock", max_bytes = 65536)
+
+c_test(
+    name = "people_lock_test",
+    srcs = ["tests/people_lock_test.c"],
+    deps = [":catalog", ":people_lock", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "people_catalog_test",
+    srcs = ["tests/people_catalog_test.c"],
+    deps = [
+        ":catalog",
+        ":people_lock",
+        "//lib/mod/call/catalog:catalog",
+        "//lib/mod/caller/catalog:catalog",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/declare/catalog:catalog",
+        "//lib/rt/evcat:evcat",
+    ],
+)
+
+c_test(
+    name = "people_rows_test",
+    srcs = ["tests/people_rows_test.c"],
+    deps = [":catalog", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "people_call_rows_test",
+    srcs = ["tests/people_call_rows_test.c"],
+    deps = [":catalog", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "people_payload_test",
+    srcs = ["tests/people_payload_test.c"],
+    deps = [":catalog", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "people_call_payload_test",
+    srcs = ["tests/people_call_payload_test.c"],
+    deps = [":catalog", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "people_table_test",
+    srcs = ["tests/people_table_test.c"],
+    deps = [":catalog", "//tools/parity/golden:rows_people"],
+)
+
+c_fuzz(
+    name = "people_values_fuzz",
+    srcs = ["tests/people_values_fuzz.c"],
+    deps = [":catalog", "//lib/rt/evcat:evcat"],
+)
