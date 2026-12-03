@@ -103,3 +103,38 @@ Every old test of `systems/club/money/sales/tests` that T642a left is below; a k
 | `src/sales_change.c` | the figures of one night before and after a change |
 | `src/sales_figures.c` | `sales_night_figures_of` and the publication |
 | `src/sales_receipt.c`, `src/sales_mark.c` | the two handlers |
+
+## Mutation check
+
+Each key guard of `src/` was broken once, alone; the sanitizer build of the package's tests and the fuzz target (`-seed=1
+-runs=200000`, local run of the built binary) were run each time, and `src/` was restored with `git checkout` (`git status`
+clean for `src/` after the last one). "Directed" is the number of failing tests of this package.
+
+| Mutation | Directed | Fuzz |
+|---|---|---|
+| `TOO_OLD` at the frozen night strict (`<=` to `<`) | 4 | found |
+| `TOO_OLD` also for a kept receipt | 1 | found |
+| `FULL` never | 3 | found (after the large presets were fed from seeded noise: the first run missed it) |
+| a kept equal receipt not ignored | 7 | found |
+| the match counts `complete_utc` | 3 | found |
+| dropped totals not clamped | 1 | found |
+| a void receipt not normalised | 3 | found |
+| mark step of 600 s inclusive | 1 | found |
+| mark at the upper bound accepted | 1 | found |
+| a mark publishes every turned night (no bound of 64) | 3 | found |
+| nights stored out of order walked again | 1 | found (after the fuzz preset a repeated night) |
+| stored night count not clamped | 1 (sanitizer) | found |
+| `final` strict (`>=` to `>`) | 8 | found |
+| a stored source outside 0..2 published | 1 | found |
+| a stored `reserved` published | 2 | found |
+| a complete kept record without a time tallied | 1 (`a_stored_complete_record_without_a_time_withdraws_nothing`, added after the first run found no directed failure) | found |
+| hour receipts not saturated | 1 | found |
+| a kept record withdrawn from another night | 1 | found |
+| `differs` ignores the cents | 2 | found |
+| the old night of a moved receipt not published | 2 | found |
+| tip equal to the payments refused | 16 | found |
+| the last night (47,481) refused by the figures | 1 | found |
+
+Two mutants are equivalent and were not counted: a mark equal to the stored one (`<=` to `<`) falls into the "less than 600
+s in the same night" rule, and a complete receipt with `complete_utc` 0 (`> 0` to `>= 0`) is refused by the night check
+(the night of time 0 is below 10,957).
