@@ -60,6 +60,36 @@ static const ev_field icash_unsure_fields[] = {
     {.name = "reserved", .scalar = EV_U16, .role = EV_RESERVED, .offset = offsetof(icash_unsure, reserved), .count = 1},
 };
 
+static const ev_field icash_listed_fields[] = {
+    {.name = "listing", .scalar = EV_U8, .offset = offsetof(icash_listed, listing), .count = 1,
+     .bounded = true, .low = ICASH_LISTING_COMPLETED, .high = ICASH_LISTING_OPEN},
+    {.name = "count", .scalar = EV_U8, .offset = offsetof(icash_listed, count), .count = 1,
+     .bounded = true, .low = 0, .high = ICASH_LISTED_IDS},
+    {.name = "flags", .scalar = EV_U8, .offset = offsetof(icash_listed, flags), .count = 1,
+     .bounded = true, .low = 0, .high = ICASH_LISTED_FLAGS_MAX},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(icash_listed, reserved), .count = 1},
+    {.name = "prev_id", .scalar = EV_U32, .offset = offsetof(icash_listed, prev_id), .count = 1},
+    {.name = "ids", .scalar = EV_U32, .offset = offsetof(icash_listed, ids), .count = ICASH_LISTED_IDS},
+};
+
+static const ev_field icash_queued_fields[] = {
+    {.name = "listing", .scalar = EV_U8, .offset = offsetof(icash_queued, listing), .count = 1,
+     .bounded = true, .low = ICASH_LISTING_COMPLETED, .high = ICASH_LISTING_OPEN},
+    {.name = "count", .scalar = EV_U8, .offset = offsetof(icash_queued, count), .count = 1,
+     .bounded = true, .low = 0, .high = ICASH_LISTED_IDS},
+    {.name = "overflow", .scalar = EV_U8, .offset = offsetof(icash_queued, overflow), .count = 1,
+     .bounded = true, .low = 0, .high = 1},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(icash_queued, reserved), .count = 1},
+    {.name = "reserved_tail", .scalar = EV_U32, .role = EV_RESERVED, .offset = offsetof(icash_queued, reserved_tail),
+     .count = 1},
+    {.name = "ids", .scalar = EV_U32, .offset = offsetof(icash_queued, ids), .count = ICASH_LISTED_IDS},
+};
+
+static const ev_field icash_refusal_text_fields[] = {
+    {.name = "call", .scalar = EV_U32, .offset = offsetof(icash_refusal_text, call), .count = 1},
+    {.name = "reason", .scalar = EV_CHAR, .offset = offsetof(icash_refusal_text, reason), .count = ICASH_REASON_BYTES},
+};
+
 const ev_entry icash_started_entry = {
     .name = "icash.started", .border = EV_EXTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(icash_started),
     .fields = icash_started_fields, .field_count = sizeof icash_started_fields / sizeof icash_started_fields[0]};
@@ -80,11 +110,24 @@ const ev_entry icash_unsure_entry = {
     .name = "icash.unsure", .border = EV_INTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(icash_unsure),
     .fields = icash_unsure_fields, .field_count = sizeof icash_unsure_fields / sizeof icash_unsure_fields[0]};
 
+const ev_entry icash_listed_entry = {
+    .name = "icash.listed", .border = EV_INTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(icash_listed),
+    .fields = icash_listed_fields, .field_count = sizeof icash_listed_fields / sizeof icash_listed_fields[0]};
+
+const ev_entry icash_queued_entry = {
+    .name = "icash.queued", .border = EV_INTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(icash_queued),
+    .fields = icash_queued_fields, .field_count = sizeof icash_queued_fields / sizeof icash_queued_fields[0]};
+
+const ev_entry icash_refusal_text_entry = {
+    .name = "icash.refusal_text", .border = EV_INTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(icash_refusal_text),
+    .fields = icash_refusal_text_fields,
+    .field_count = sizeof icash_refusal_text_fields / sizeof icash_refusal_text_fields[0]};
+
 static const ev_entry *const icash_entries[] = {
     &icash_started_entry, &icash_ended_entry, &icash_parse_next_entry, &icash_pull_again_entry,
     &icash_unsure_entry, &clock_tick_entry, &io_blob_stored_entry, &outcall_want_entry,
     &outcall_go_entry, &outcall_result_entry, &outcall_done_entry, &outcall_request_entry,
-    &outcall_answered_entry};
+    &outcall_answered_entry, &icash_listed_entry, &icash_queued_entry, &icash_refusal_text_entry};
 
 static const ev_catalog *const icash_libraries[] = {&clock_library, &io_library, &outcall_library};
 
