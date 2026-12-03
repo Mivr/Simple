@@ -41,14 +41,15 @@ static void t_the_rejected_counts_saturate_at_the_top(ctest_t *test) {
     CHECK(test, money_venue_bench_open());
     image = *money_venue_bench_state();
     image.calendar.n_rejected = UINT32_MAX - 1u;
+    image.calendar.n_events = MONEY_VENUE_EVENTS_CAP;
     image.people.n_rejected = UINT32_MAX - 1u;
     CHECK_EQ_I64(test, money_venue_bench_preset_state(&image), EVTEST_OK);
     for (unsigned count = 0; count < 3; count++) {
         CHECK_EQ_I64(test, money_venue_bench_removed(9), EVTEST_OK);
-        CHECK(test, money_venue_bench_link(MONEY_VENUE_EVENTS_CAP + count, 1) || true);
+        CHECK(test, money_venue_bench_event(count, 100, 200));
     }
     CHECK_EQ_U64(test, money_venue_bench_state()->people.n_rejected, UINT32_MAX);
-    CHECK_EQ_U64(test, money_venue_bench_state()->calendar.n_rejected, UINT32_MAX - 1u);
+    CHECK_EQ_U64(test, money_venue_bench_state()->calendar.n_rejected, UINT32_MAX);
 }
 
 static void t_a_stored_row_count_past_the_array_is_read_as_sixteen(ctest_t *test) {

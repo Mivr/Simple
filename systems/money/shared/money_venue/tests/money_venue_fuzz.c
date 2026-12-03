@@ -61,15 +61,22 @@ static void fill_calendar(money_venue_calendar *calendar, unsigned count) {
     calendar->n_events = count;
 }
 
-static void fill_roster(money_venue_roster *roster, unsigned count) {
+static void fill_rows(money_venue_held *entry, unsigned count) {
+    for (unsigned index = 0; index < count; index++) {
+        entry->row[index] = (money_venue_row){.position = (uint8_t)(1 + index / 4u), .slot = (uint8_t)(1 + index % 4u), .flags = 1};
+    }
+    entry->n_rows = (uint8_t)count;
+}
+
+static void fill_roster(money_venue_roster *roster, unsigned count, unsigned rows) {
     for (unsigned number = 0; number < count; number++) {
         money_venue_held *entry = &roster->event[number];
         entry->state = MONEY_VENUE_ENTRY_OPEN;
-        entry->identity[0] = 0xC1;
+        if (number < 6) money_venue_bench_id(entry->identity, number);
+        else entry->identity[0] = 0xC1;
         entry->identity[15] = (uint8_t)number;
         entry->identity[14] = (uint8_t)(number >> 8);
-        entry->n_rows = 1;
-        entry->row[0] = (money_venue_row){.position = 1, .slot = 1, .flags = 1};
+        fill_rows(entry, number < 6 ? rows : 1u);
     }
     roster->n_events = count;
 }
@@ -77,7 +84,7 @@ static void fill_roster(money_venue_roster *roster, unsigned count) {
 static void seat_state(const uint8_t *data) {
     memset(&model, 0, sizeof model);
     if ((data[0] & 2u) != 0) fill_calendar(&model.calendar, data[2] * 2u % (MONEY_VENUE_EVENTS_CAP + 1u));
-    if ((data[0] & 4u) != 0) fill_roster(&model.roster, data[3] * 3u % (MONEY_VENUE_ROSTER_EVENTS_CAP + 1u));
+    if ((data[0] & 4u) != 0) fill_roster(&model.roster, data[3] * 3u % (MONEY_VENUE_ROSTER_EVENTS_CAP + 1u), 14u + data[2] % 3u);
     if ((data[0] & 16u) != 0) {
         model.calendar.n_rejected = UINT32_MAX - data[2] % 3u;
         model.people.n_rejected = UINT32_MAX - data[3] % 3u;
