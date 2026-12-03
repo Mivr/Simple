@@ -26,22 +26,22 @@ static uint32_t hash_of(const uint8_t *data, size_t size) {
 }
 
 static evtest_event event_of(const fuzz_record *record) {
-    evtest_event event = {.kind = record->kind, .len = record->length, .payload = &record->as,
+    evtest_event event = {.kind = record->kind, .len = record->length, .payload = &record->body,
                           .time_us = record->time_us, .stored = true};
     return event;
 }
 
 static void fold_live(const fuzz_record *record) {
     ev_head head = {.len = record->length, .kind = record->kind, .seq = 1, .time_us = record->time_us};
-    if (record->kind == BOOKS_MONTHEND_MARKED) monthend_months_on_marked(&live, &head, &record->as.marked);
-    if (record->kind == BOOKS_MONTHEND_CLOSED) monthend_months_on_closed(&live, &head, &record->as.closed);
-    if (record->kind == BOOKS_MONTHEND_REOPENED) monthend_months_on_reopened(&live, &head, &record->as.reopened);
-    if (record->kind == BOOKS_MONTHEND_CLASS_SET) monthend_months_on_class_set(&live, &head, &record->as.class_set);
-    if (record->kind == BOOKS_MONTHEND_REJECTED) monthend_months_on_rejected(&live, &head, &record->as.rejected);
+    if (record->kind == BOOKS_MONTHEND_MARKED) monthend_months_on_marked(&live, &head, &record->body.marked);
+    if (record->kind == BOOKS_MONTHEND_CLOSED) monthend_months_on_closed(&live, &head, &record->body.closed);
+    if (record->kind == BOOKS_MONTHEND_REOPENED) monthend_months_on_reopened(&live, &head, &record->body.reopened);
+    if (record->kind == BOOKS_MONTHEND_CLASS_SET) monthend_months_on_class_set(&live, &head, &record->body.class_set);
+    if (record->kind == BOOKS_MONTHEND_REJECTED) monthend_months_on_rejected(&live, &head, &record->body.rejected);
 }
 
 static void fold_direct(const fuzz_record *record) {
-    model_input input = {.kind = record->kind, .payload = &record->as, .time_us = record->time_us};
+    model_input input = {.kind = record->kind, .payload = &record->body, .time_us = record->time_us};
     fold_live(record);
     model_fold(&model, &input);
 }
@@ -60,13 +60,13 @@ static void fold_both(const fuzz_record *record) {
 static void check_close(const fuzz_record *record) {
     ev_head head = {.len = record->length, .kind = record->kind, .seq = 1, .time_us = record->time_us};
     int64_t seconds = monthend_seconds(&head);
-    uint8_t decision = monthend_close_check(&live, &record->as.closed, seconds);
+    uint8_t decision = monthend_close_check(&live, &record->body.closed, seconds);
     fuzz_record fact = *record;
-    fuzz_require(decision == model_close_decision(&model, &record->as.closed, model_seconds(record->time_us)));
+    fuzz_require(decision == model_close_decision(&model, &record->body.closed, model_seconds(record->time_us)));
     if (decision != MONTHEND_EMIT) {
         fact.kind = BOOKS_MONTHEND_REJECTED;
-        fact.length = sizeof fact.as.rejected;
-        fact.as.rejected = monthend_rejected_of(BOOKS_REQUEST_MONTHEND_CLOSE, record->as.closed.month_day, decision, 0);
+        fact.length = sizeof fact.body.rejected;
+        fact.body.rejected = monthend_rejected_of(BOOKS_REQUEST_MONTHEND_CLOSE, record->body.closed.month_day, decision, 0);
     }
     fold_both(&fact);
 }
@@ -97,15 +97,15 @@ static void fold_expected(int64_t time_us) {
         const model_record *output = &expected.record[index];
         fuzz_record fact = {.kind = output->kind, .length = output->length, .time_us = time_us};
         if (output->kind == BOOKS_ANSWERED_STATUS || output->kind == BOOKS_ANSWERED_PNL) continue;
-        fuzz_require(output->length <= sizeof fact.as);
-        memcpy(&fact.as, output->bytes, output->length);
+        fuzz_require(output->length <= sizeof fact.body);
+        memcpy(&fact.body, output->bytes, output->length);
         fold_direct(&fact);
     }
 }
 
 static void deliver(const fuzz_record *record) {
-    bench_request request = {.kind = record->kind, .length = record->length, .payload = &record->as};
-    model_input input = {.kind = record->kind, .payload = &record->as, .time_us = record->time_us};
+    bench_request request = {.kind = record->kind, .length = record->length, .payload = &record->body};
+    model_input input = {.kind = record->kind, .payload = &record->body, .time_us = record->time_us};
     evtest_event event = event_of(record);
     evtest_rc result = EVTEST_OK;
     if (kit_run) result = evtest_kit_deliver(bench_kit(), &event);

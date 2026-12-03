@@ -14,6 +14,7 @@ typedef struct {
     uint8_t item;
     const char *text;
     uint32_t text_bytes;
+    const call_request *call;
 } model_asked;
 
 static const monthend_mark_row *model_stored_mark(const monthend_months *state, const books_monthend_marked *key) {
@@ -25,13 +26,17 @@ static bool model_live(const monthend_mark_row *row) {
     return row != NULL && row->action != ACTION_WITHDRAW;
 }
 
+static uint8_t model_month_state(const monthend_months *state, const books_monthend_marked *mark) {
+    bool closed = model_closed(state, mark->month_day);
+    if (mark->item == PACKAGE_SENT) return closed ? MODEL_VALID : NOT_CLOSED_YET;
+    return closed ? CLOSED_ALREADY : MODEL_VALID;
+}
+
 uint8_t model_mark_decision(const monthend_months *state, const books_monthend_marked *mark, int64_t seconds) {
     const monthend_mark_row *row = model_stored_mark(state, mark);
     uint8_t rules = model_mark_rules(mark, seconds);
-    bool closed = model_closed(state, mark->month_day);
+    if (rules == MODEL_VALID) rules = model_month_state(state, mark);
     if (rules != MODEL_VALID) return rules;
-    if (mark->item == PACKAGE_SENT && !closed) return NOT_CLOSED_YET;
-    if (mark->item != PACKAGE_SENT && closed) return CLOSED_ALREADY;
     if (mark->action == ACTION_WITHDRAW && !model_live(row)) return NOT_MARKED;
     if (row == NULL && model_marks_used(state) == MONTHEND_MARKS_CAP) return FULL;
     if (model_live(row) && row->action == mark->action && memcmp(row->note, mark->note, sizeof row->note) == 0) {
@@ -73,10 +78,9 @@ static void model_add(model_output *output, uint16_t kind, const void *bytes, ui
     memcpy(record->bytes, bytes, length);
 }
 
-static void model_answer(model_output *output, const model_asked *asked, books_answered *answered,
-                         const call_request *call) {
+static void model_answer(model_output *output, const model_asked *asked, books_answered *answered) {
     static unsigned char bytes[SINK_RECORD_BYTES];
-    answered->call = *call;
+    answered->call = *asked->call;
     answered->month_day = asked->month_day >= 0 && asked->month_day <= 47481 ? asked->month_day : 0;
     answered->text_bytes = (uint16_t)asked->text_bytes;
     memset(bytes, 0, sizeof bytes);
@@ -86,7 +90,7 @@ static void model_answer(model_output *output, const model_asked *asked, books_a
 }
 
 static void model_finish(model_output *output, const model_asked *asked, books_answered *answered,
-                         const call_request *call, uint8_t decision) {
+                         uint8_t decision) {
     books_monthend_rejected rejected;
     if (decision == MODEL_SAME) answered->outcome = UNCHANGED;
     if (decision == MODEL_VALID) answered->outcome = DONE;
@@ -101,7 +105,7 @@ static void model_finish(model_output *output, const model_asked *asked, books_a
         answered->reason = decision;
         answered->what = 0;
     }
-    model_answer(output, asked, answered, call);
+    model_answer(output, asked, answered);
 }
 
 static uint8_t model_capped(uint8_t value, uint8_t most) {
@@ -130,7 +134,7 @@ static void model_confirm(const monthend_months *state, const books_monthend_con
     books_monthend_marked mark = model_mark_of(event);
     const monthend_mark_row *row = model_stored_mark(state, &mark);
     model_asked asked = {BOOKS_REQUEST_MONTHEND_CONFIRM, BOOKS_ANSWERED_STATUS, event->month_day, event->item,
-                         event->note, model_shown(event->note_len, sizeof event->note)};
+                         event->note, model_shown(event->note_len, sizeof event->note), &event->call};
     books_answered answered;
     uint8_t decision = BAD_FIELD;
     bool shaped = model_zero(event->reserved, sizeof event->reserved) && event->note_len <= sizeof event->note &&
@@ -143,14 +147,14 @@ static void model_confirm(const monthend_months *state, const books_monthend_con
     answered.report = model_capped(event->report, 2u);
     if (mark.action == ACTION_WITHDRAW && model_live(row)) answered.what = row->action;
     if (decision == MODEL_VALID) model_add(output, BOOKS_MONTHEND_MARKED, &mark, sizeof mark);
-    model_finish(output, &asked, &answered, &event->call, decision);
+    model_finish(output, &asked, &answered, decision);
 }
 
 static void model_class(const monthend_months *state, const books_monthend_set_supplier_class *event,
                         model_output *output) {
     books_monthend_class_set entry;
     model_asked asked = {BOOKS_REQUEST_MONTHEND_SET_SUPPLIER_CLASS, BOOKS_ANSWERED_PNL, 0, 0, event->eik,
-                         model_shown(event->eik_len, sizeof event->eik)};
+                         model_shown(event->eik_len, sizeof event->eik), &event->call};
     books_answered answered;
     uint8_t decision = BAD_FIELD;
     memset(&entry, 0, sizeof entry);
@@ -163,7 +167,7 @@ static void model_class(const monthend_months *state, const books_monthend_set_s
         decision = model_class_decision(state, &entry);
     }
     if (decision == MODEL_VALID) model_add(output, BOOKS_MONTHEND_CLASS_SET, &entry, sizeof entry);
-    model_finish(output, &asked, &answered, &event->call, decision);
+    model_finish(output, &asked, &answered, decision);
 }
 
 static uint32_t model_reopens(const monthend_months *state, int32_t month_day, uint8_t decision) {
@@ -179,7 +183,7 @@ static void model_reopen(const monthend_months *state, const books_monthend_reop
                          model_output *output) {
     books_monthend_reopened reopen;
     model_asked asked = {BOOKS_REQUEST_MONTHEND_REOPEN, BOOKS_ANSWERED_STATUS, event->month_day, 0, event->reason,
-                         model_shown(event->reason_len, sizeof event->reason)};
+                         model_shown(event->reason_len, sizeof event->reason), &event->call};
     books_answered answered;
     uint8_t decision = BAD_FIELD;
     memset(&reopen, 0, sizeof reopen);
@@ -193,7 +197,7 @@ static void model_reopen(const monthend_months *state, const books_monthend_reop
     memset(&answered, 0, sizeof answered);
     answered.reopens = model_reopens(state, event->month_day, decision);
     if (decision == MODEL_VALID) model_add(output, BOOKS_MONTHEND_REOPENED, &reopen, sizeof reopen);
-    model_finish(output, &asked, &answered, &event->call, decision);
+    model_finish(output, &asked, &answered, decision);
 }
 
 void model_request(const monthend_months *state, const model_input *input, model_output *output) {

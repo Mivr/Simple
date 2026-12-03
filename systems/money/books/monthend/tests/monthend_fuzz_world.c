@@ -118,12 +118,12 @@ void fuzz_read_stored(const uint8_t *seed, fuzz_record *record) {
     record->kind = kinds[which];
     record->length = lengths[which];
     record->time_us = time_of(seed, fuzz_pool_month(seed[1]));
-    if (which == 0) read_marked(seed, &record->as.marked);
-    if (which == 1) read_closed(seed, &record->as.closed);
-    if (which == 2) read_reopened(seed, &record->as.reopened);
-    if (which == 3) read_class(seed, &record->as.class_set);
+    if (which == 0) read_marked(seed, &record->body.marked);
+    if (which == 1) read_closed(seed, &record->body.closed);
+    if (which == 2) read_reopened(seed, &record->body.reopened);
+    if (which == 3) read_class(seed, &record->body.class_set);
     if (which == 4) {
-        record->as.rejected = monthend_rejected_of(BOOKS_REQUEST_MONTHEND_CONFIRM, fuzz_pool_month(seed[1]),
+        record->body.rejected = monthend_rejected_of(BOOKS_REQUEST_MONTHEND_CONFIRM, fuzz_pool_month(seed[1]),
                                                    (uint8_t)(1u + seed[3] % 9u), seed[4]);
     }
 }
@@ -146,7 +146,7 @@ static uint8_t length_of(const char *text, size_t capacity, uint8_t mess) {
 }
 
 static void read_confirm(const uint8_t *seed, fuzz_record *record) {
-    books_monthend_confirm *event = &record->as.confirm;
+    books_monthend_confirm *event = &record->body.confirm;
     books_monthend_marked mark;
     uint8_t mess = seed[11] < MESSY ? seed[11] % 8u : 0u;
     read_marked(seed, &mark);
@@ -166,7 +166,7 @@ static void read_confirm(const uint8_t *seed, fuzz_record *record) {
 }
 
 static void read_supplier(const uint8_t *seed, fuzz_record *record) {
-    books_monthend_set_supplier_class *event = &record->as.supplier;
+    books_monthend_set_supplier_class *event = &record->body.supplier;
     uint8_t mess = seed[11] < MESSY ? seed[11] % 8u : 0u;
     event->call = bench_call(persons[seed[8] % PERSONS]);
     put_eik(event->eik, seed[9], seed[14]);
@@ -180,7 +180,7 @@ static void read_supplier(const uint8_t *seed, fuzz_record *record) {
 }
 
 static void read_reopen(const uint8_t *seed, fuzz_record *record) {
-    books_monthend_reopen *event = &record->as.reopen;
+    books_monthend_reopen *event = &record->body.reopen;
     uint8_t mess = seed[11] < MESSY ? seed[11] % 8u : 0u;
     event->call = bench_call(persons[seed[8] % PERSONS]);
     event->month_day = fuzz_pool_month(seed[1]);
@@ -201,8 +201,8 @@ void fuzz_read_request(const uint8_t *seed, fuzz_record *record) {
     if (which == 1) read_supplier(seed, record);
     if (which == 2) read_reopen(seed, record);
     if (which != 3) return;
-    read_closed(seed, &record->as.closed);
+    read_closed(seed, &record->body.closed);
     record->kind = BOOKS_MONTHEND_CLOSED;
-    record->length = sizeof record->as.closed;
+    record->length = sizeof record->body.closed;
     record->close_check = true;
 }

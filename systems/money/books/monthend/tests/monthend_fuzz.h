@@ -24,7 +24,7 @@ typedef struct {
     uint32_t length;
     int64_t time_us;
     bool close_check;
-    fuzz_payload as;
+    fuzz_payload body;
 } fuzz_record;
 
 void fuzz_require(bool holds);

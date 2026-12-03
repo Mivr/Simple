@@ -75,13 +75,15 @@ static monthend_month_row *model_add_month(monthend_months *state, int32_t month
     return &state->months[index];
 }
 
+static bool model_same_close(const monthend_month_row *month, const books_monthend_closed *closing, int64_t seconds) {
+    if (month->state != STATE_CLOSED || month->closed_by != closing->person || month->closed_utc != seconds) return false;
+    return memcmp(&month->figures, &closing->figures, sizeof month->figures) == 0;
+}
+
 static void model_fold_closed(monthend_months *state, const books_monthend_closed *closing, int64_t seconds) {
     monthend_month_row *month = NULL;
     if (model_close_rules(closing, seconds) == MODEL_VALID) month = model_month_row(state, closing->month_day);
-    if (month != NULL && month->state == STATE_CLOSED && month->closed_by == closing->person &&
-        month->closed_utc == seconds && memcmp(&month->figures, &closing->figures, sizeof month->figures) == 0) {
-        return;
-    }
+    if (month != NULL && model_same_close(month, closing, seconds)) return;
     if (model_close_rules(closing, seconds) == MODEL_VALID && month == NULL) {
         month = model_add_month(state, closing->month_day);
     }
