@@ -52,6 +52,7 @@ typedef struct {
     uint32_t person;
     int64_t at_utc;
     unsigned event;
+    const char *lang;
     const char *text[RESV_TEXT_FIELDS];
 } view_bench_change;
 

@@ -118,7 +118,7 @@ static void fill_requested(reservations_requested *made, const view_bench_change
     made->fields = change->fields;
     made->party = change->party;
     made->texts = text_bits(change->text);
-    memcpy(made->lang, "en", 2);
+    memcpy(made->lang, change->lang == NULL ? "en" : change->lang, 2);
 }
 
 uint32_t view_bench_request(const view_bench_change *change) {

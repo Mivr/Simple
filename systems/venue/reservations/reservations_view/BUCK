@@ -61,3 +61,9 @@ c_test(
     srcs = ["tests/reservations_view_update_test.c"],
     deps = [":bench", "//lib/rt/evtest:evtest"],
 )
+
+c_test(
+    name = "reservations_view_cancel_test",
+    srcs = ["tests/reservations_view_cancel_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
