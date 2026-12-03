@@ -162,7 +162,8 @@ static void start_case(fuzz_case *current, const uint8_t *data, size_t size) {
     start_answered(current, data);
     current->tail_bytes = (uint32_t)(rest < TAIL_CAP ? rest : TAIL_CAP);
     memcpy(current->tail, data + HEADER_BYTES, current->tail_bytes);
-    if ((data[12] & 3u) != 0u) {
+    if ((data[12] & 3u) != 3u) current->tail_bytes = 0;
+    if ((data[12] & 3u) == 2u) {
         current->tail_bytes = (uint32_t)strlen(pool);
         memcpy(current->tail, pool, current->tail_bytes);
     }
