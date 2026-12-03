@@ -1793,3 +1793,15 @@ The lead's reading:
   outside 2000–2099, and a text with a control byte. Signatures changed (`recon_matches_of` takes a `recon_ref`;
   `recon_transit` lost two NULL-only arguments; open money is `recon_open_cash` then `recon_open_line`). The replay
   test expects 15 events and 4 rejections (old 17 and 5: no text parts).
+
+## Notes from T647c
+
+- T647c (d9376de): Money's `fiscal`, 1,280 module lines, 11 result files, 109 tests; fuzz about 95 s on the farm;
+  ten guard mutations each fail a directed test and the fuzz.
+- **For T647d:** fiscal folds `books.monthend_closed` and `books.monthend_reopened` itself into one bit per month for
+  2000–2099, checking only that the day is a valid first of a month; monthend must agree.
+- Requests are answered with `books.answered_devices`: `added` is 1 for any request with device 0, even a refused
+  one; out-of-range values are written as 0; `refusal` and `figures_given` are unused; a missing book answers
+  BROKEN. A nonzero fixed field (vendor, register, mirror, serial, memory) overrides the held one and can be
+  refused FIXED; the `given` bits cover label, POS register, from and to. The field `ok` is `in_order` (no
+  two-letter names); `two_commands_and_three_facts_are_declared` renamed `two_requests_and_…`.
