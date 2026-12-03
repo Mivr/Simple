@@ -1,0 +1,236 @@
+load("@gate//rules:c.bzl", "c_binary", "c_embed", "c_library", "c_test")
+
+c_embed(name = "case_identity_refusals", src = "data/identity_refusals.case", symbol = "people_case_identity_refusals", max_bytes = 262144)
+
+c_embed(name = "case_identity_callers", src = "data/identity_callers.case", symbol = "people_case_identity_callers", max_bytes = 262144)
+
+c_embed(name = "case_identity_tokens", src = "data/identity_tokens.case", symbol = "people_case_identity_tokens", max_bytes = 262144)
+
+c_embed(name = "case_identity_reader", src = "data/identity_reader.case", symbol = "people_case_identity_reader", max_bytes = 262144)
+
+c_embed(name = "case_identity_tools_list", src = "data/identity_tools_list.case", symbol = "people_case_identity_tools_list", max_bytes = 262144)
+
+c_embed(name = "case_identity_full", src = "data/identity_full.case", symbol = "people_case_identity_full", max_bytes = 262144)
+
+c_embed(name = "case_people_conformance", src = "data/people_conformance.case", symbol = "people_case_people_conformance", max_bytes = 262144)
+
+c_embed(name = "case_peopletool_add", src = "data/peopletool_add.case", symbol = "people_case_peopletool_add", max_bytes = 262144)
+
+c_embed(name = "case_peopletool_add_full", src = "data/peopletool_add_full.case", symbol = "people_case_peopletool_add_full", max_bytes = 262144)
+
+c_embed(name = "case_peopletool_args", src = "data/peopletool_args.case", symbol = "people_case_peopletool_args", max_bytes = 262144)
+
+c_embed(name = "case_peopletool_list", src = "data/peopletool_list.case", symbol = "people_case_peopletool_list", max_bytes = 262144)
+
+c_embed(name = "case_peopletool_list_longest", src = "data/peopletool_list_longest.case", symbol = "people_case_peopletool_list_longest", max_bytes = 262144)
+
+c_embed(name = "case_peopletool_list_full", src = "data/peopletool_list_full.case", symbol = "people_case_peopletool_list_full", max_bytes = 262144)
+
+c_embed(name = "case_peopletool_remove", src = "data/peopletool_remove.case", symbol = "people_case_peopletool_remove", max_bytes = 262144)
+
+c_embed(name = "case_peopletool_update", src = "data/peopletool_update.case", symbol = "people_case_peopletool_update", max_bytes = 262144)
+
+c_embed(name = "case_peopletool_table", src = "data/peopletool_table.case", symbol = "people_case_peopletool_table", max_bytes = 262144)
+
+c_embed(name = "case_peopletool_refusal", src = "data/peopletool_refusal.case", symbol = "people_case_peopletool_refusal", max_bytes = 262144)
+
+c_embed(name = "peopletool_names", src = "data/peopletool_names.txt", symbol = "people_peopletool_names", max_bytes = 16384)
+
+c_embed(name = "golden_identity", src = "data/golden/identity.old", symbol = "people_golden_identity", max_bytes = 4194304)
+
+c_embed(name = "golden_conformance", src = "data/golden/conformance.old", symbol = "people_golden_conformance", max_bytes = 4194304)
+
+c_embed(name = "golden_tool_add", src = "data/golden/tool_add.old", symbol = "people_golden_tool_add", max_bytes = 4194304)
+
+c_embed(name = "golden_tool_args", src = "data/golden/tool_args.old", symbol = "people_golden_tool_args", max_bytes = 4194304)
+
+c_embed(name = "golden_tool_list", src = "data/golden/tool_list.old", symbol = "people_golden_tool_list", max_bytes = 4194304)
+
+c_embed(name = "golden_tool_rest", src = "data/golden/tool_rest.old", symbol = "people_golden_tool_rest", max_bytes = 4194304)
+
+c_embed(name = "golden_sweep_list", src = "data/golden/sweep_list.old", symbol = "people_golden_sweep_list", max_bytes = 4194304)
+
+c_embed(name = "golden_sweep_add", src = "data/golden/sweep_add.old", symbol = "people_golden_sweep_add", max_bytes = 4194304)
+
+c_embed(name = "golden_sweep_update", src = "data/golden/sweep_update.old", symbol = "people_golden_sweep_update", max_bytes = 4194304)
+
+c_embed(name = "golden_sweep_remove", src = "data/golden/sweep_remove.old", symbol = "people_golden_sweep_remove", max_bytes = 4194304)
+
+c_library(
+    name = "cases",
+    srcs = [
+        "src/people_bundle.c",
+        "src/people_cases.c",
+        "src/people_text.c",
+    ],
+    headers = [
+        "people_bundle.h",
+        "people_cases.h",
+    ],
+    deps = [
+        ":case_identity_refusals",
+        ":case_identity_callers",
+        ":case_identity_tokens",
+        ":case_identity_reader",
+        ":case_identity_tools_list",
+        ":case_identity_full",
+        ":case_people_conformance",
+        ":case_peopletool_add",
+        ":case_peopletool_add_full",
+        ":case_peopletool_args",
+        ":case_peopletool_list",
+        ":case_peopletool_list_longest",
+        ":case_peopletool_list_full",
+        ":case_peopletool_remove",
+        ":case_peopletool_update",
+        ":case_peopletool_table",
+        ":case_peopletool_refusal",
+        "//tools/parity/golden:tools_list",
+        "//tools/parity/sweep:sweep",
+    ],
+    exported_deps = ["//lib/base/core:core"],
+)
+
+c_library(
+    name = "goldens",
+    srcs = ["src/people_goldens.c"],
+    headers = ["people_goldens.h"],
+    deps = [
+        ":cases",
+        ":golden_identity",
+        ":golden_conformance",
+        ":golden_tool_add",
+        ":golden_tool_args",
+        ":golden_tool_list",
+        ":golden_tool_rest",
+        ":golden_sweep_list",
+        ":golden_sweep_add",
+        ":golden_sweep_update",
+        ":golden_sweep_remove",
+    ],
+    exported_deps = ["//lib/base/core:core"],
+)
+
+c_library(
+    name = "coverage",
+    srcs = ["src/people_coverage.c"],
+    headers = ["people_coverage.h"],
+    deps = [
+        ":cases",
+        ":goldens",
+    ],
+    exported_deps = ["//lib/base/core:core"],
+)
+
+c_library(
+    name = "old_side",
+    srcs = ["src/people_old.c"],
+    headers = ["people_old.h"],
+    deps = ["//tools/dump/new/golden:seed_log"],
+    exported_deps = [
+        ":cases",
+        "//lib/base/core:core",
+        "//tools/dump/new/golden:golden_old",
+        "//tools/parity/case:case",
+    ],
+)
+
+c_binary(name = "people_golden_old", srcs = ["src/people_golden_main.c"], deps = [":old_side"])
+
+c_library(
+    name = "new_side",
+    srcs = ["src/people_new.c"],
+    headers = ["people_new.h"],
+    deps = [
+        "//apps/club/app:app",
+        "//tools/dump/new/golden:seed_log",
+    ],
+    exported_deps = [
+        ":cases",
+        "//lib/base/core:core",
+        "//lib/sim/simfs:simfs",
+        "//tools/dump/new:dump_new",
+        "//tools/parity/case:case",
+        "//tools/parity/new:new",
+    ],
+)
+
+c_library(
+    name = "report_kit",
+    srcs = ["tests/people_report.c"],
+    headers = ["tests/people_report.h"],
+    deps = [":cases"],
+    exported_deps = ["//lib/base/core:core"],
+)
+
+c_library(
+    name = "old_check",
+    srcs = ["tests/people_old_check.c"],
+    headers = ["tests/people_old_check.h"],
+    deps = [
+        ":goldens",
+        ":old_side",
+        ":report_kit",
+    ],
+    exported_deps = ["gate//ctest:ctest"],
+)
+
+c_library(
+    name = "new_check",
+    srcs = ["tests/people_new_check.c"],
+    headers = ["tests/people_new_check.h"],
+    deps = [
+        ":goldens",
+        ":new_side",
+        "//tools/parity/case:case",
+    ],
+    exported_deps = ["gate//ctest:ctest"],
+)
+
+c_test(name = "people_old_identity_test", srcs = ["tests/people_old_identity_test.c"], deps = [":old_check"])
+
+c_test(name = "people_old_conformance_test", srcs = ["tests/people_old_conformance_test.c"], deps = [":old_check"])
+
+c_test(name = "people_old_tool_add_test", srcs = ["tests/people_old_tool_add_test.c"], deps = [":old_check"])
+
+c_test(name = "people_old_tool_args_test", srcs = ["tests/people_old_tool_args_test.c"], deps = [":old_check"])
+
+c_test(name = "people_old_tool_list_test", srcs = ["tests/people_old_tool_list_test.c"], deps = [":old_check"])
+
+c_test(name = "people_old_tool_rest_test", srcs = ["tests/people_old_tool_rest_test.c"], deps = [":old_check"])
+
+c_test(name = "people_old_sweep_list_test", srcs = ["tests/people_old_sweep_list_test.c"], deps = [":old_check"])
+
+c_test(name = "people_old_sweep_add_test", srcs = ["tests/people_old_sweep_add_test.c"], deps = [":old_check"])
+
+c_test(name = "people_old_sweep_update_test", srcs = ["tests/people_old_sweep_update_test.c"], deps = [":old_check"])
+
+c_test(name = "people_old_sweep_remove_test", srcs = ["tests/people_old_sweep_remove_test.c"], deps = [":old_check"])
+
+c_test(name = "people_new_identity_test", srcs = ["tests/people_new_identity_test.c"], deps = [":new_check"])
+
+c_test(name = "people_new_conformance_test", srcs = ["tests/people_new_conformance_test.c"], deps = [":new_check"])
+
+c_test(name = "people_new_tool_add_test", srcs = ["tests/people_new_tool_add_test.c"], deps = [":new_check"])
+
+c_test(name = "people_new_tool_args_test", srcs = ["tests/people_new_tool_args_test.c"], deps = [":new_check"])
+
+c_test(name = "people_new_tool_list_test", srcs = ["tests/people_new_tool_list_test.c"], deps = [":new_check"])
+
+c_test(name = "people_new_tool_rest_test", srcs = ["tests/people_new_tool_rest_test.c"], deps = [":new_check"])
+
+c_test(name = "people_new_sweep_list_test", srcs = ["tests/people_new_sweep_list_test.c"], deps = [":new_check"])
+
+c_test(name = "people_new_sweep_add_test", srcs = ["tests/people_new_sweep_add_test.c"], deps = [":new_check"])
+
+c_test(name = "people_new_sweep_update_test", srcs = ["tests/people_new_sweep_update_test.c"], deps = [":new_check"])
+
+c_test(name = "people_new_sweep_remove_test", srcs = ["tests/people_new_sweep_remove_test.c"], deps = [":new_check"])
+
+c_test(name = "people_cases_test", srcs = ["tests/people_cases_test.c"], deps = [":cases", "//tools/parity/case:case"])
+
+c_test(name = "people_bundle_test", srcs = ["tests/people_bundle_test.c"], deps = [":cases"])
+
+c_test(name = "people_coverage_test", srcs = ["tests/people_coverage_test.c"], deps = [":coverage", ":peopletool_names"])
+
+c_test(name = "people_golden_test", srcs = ["tests/people_golden_test.c"], deps = [":cases", ":coverage", ":goldens"])

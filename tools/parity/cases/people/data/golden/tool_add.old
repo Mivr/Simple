@@ -1,0 +1,304 @@
+== people-tool-add transcript
+case people-tool-add
+1 0 Active people: 1.\nperson 1: caller01; email caller01@example.org; active\n
+2 0 Added.\nperson 2: Mira Example; email mira@example.com; active\n
+3 0 Added.\nperson 3: Иван Пример; no email; active\n
+4 0 Added.\nperson 4: Ana Example; no email; active\n
+5 0 Added.\nperson 5: Ana Example; email ana@example.com; active\n
+6 0 Added.\nperson 6: Old Example; email old@example.com; active\n
+7 0 6
+8 0 Removed.\nperson 6: Old Example; email old@example.com; removed\n
+9 0 Added.\nperson 7: Next Example; email next@example.com; active\n
+10 0 Added.\nperson 8: mira; email mira@example.net; active\n
+11 0 Added.\nperson 9: Aleksandra Konstantinova Example Long; email aleksandra.konstantinova@example.com; active\n
+12 0 Added.\nperson 10: NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN; email eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee@eeeeeeeeeee; active\n
+13 1 Refused: the email aleksandra.konstantinova@example.com already belongs to person 9.\nperson 9: Aleksandra Konstantinova Example Long; email aleksandra.konstantinova@example.com; active\n
+14 1 Refused: the email ANA@example.com already belongs to person 5.\nperson 5: Ana Example; email ana@example.com; active\n
+15 0 Added.\nperson 11: New Example; email old@example.com; active\n
+== people-tool-add dump
+calendar.counts events=0 series=0 rejected=0
+people.person id=1 active=1 name="caller01" email="caller01@example.org"
+people.person id=2 active=1 name="Mira Example" email="mira@example.com"
+people.person id=3 active=1 name="\xd0\x98\xd0\xb2\xd0\xb0\xd0\xbd \xd0\x9f\xd1\x80\xd0\xb8\xd0\xbc\xd0\xb5\xd1\x80" email=""
+people.person id=4 active=1 name="Ana Example" email=""
+people.person id=5 active=1 name="Ana Example" email="ana@example.com"
+people.person id=6 active=0 name="Old Example" email="old@example.com"
+people.person id=7 active=1 name="Next Example" email="next@example.com"
+people.person id=8 active=1 name="mira" email="mira@example.net"
+people.person id=9 active=1 name="Aleksandra Konstantinova Example Long" email="aleksandra.konstantinova@example.com"
+people.person id=10 active=1 name="NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN" email="eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee@eeeeeeeeeee"
+people.person id=11 active=1 name="New Example" email="old@example.com"
+people.counts people=11 rejected=2
+reservations.counts records=0 last_change=0 dropped=0 rejected=0 waiting=0 failed=0 bookings_waiting=0 texts_refused=0
+sync.icash initial=1
+sync.d1 initial=1
+sync.access initial=1
+sync.viva initial=1
+== people-tool-add-full transcript
+case people-tool-add-full
+1 0 Active people: 1.\nperson 1: caller01; email caller01@example.org; active\n
+2 0 Added.\nperson 2: P2; no email; active\n
+3 0 Added.\nperson 3: P3; no email; active\n
+4 0 Added.\nperson 4: P4; no email; active\n
+5 0 Added.\nperson 5: P5; no email; active\n
+6 0 Added.\nperson 6: P6; no email; active\n
+7 0 Added.\nperson 7: P7; no email; active\n
+8 0 Added.\nperson 8: P8; no email; active\n
+9 0 Added.\nperson 9: P9; no email; active\n
+10 0 Added.\nperson 10: P10; no email; active\n
+11 0 Added.\nperson 11: P11; no email; active\n
+12 0 Added.\nperson 12: P12; no email; active\n
+13 0 Added.\nperson 13: P13; no email; active\n
+14 0 Added.\nperson 14: P14; no email; active\n
+15 0 Added.\nperson 15: P15; no email; active\n
+16 0 Added.\nperson 16: P16; no email; active\n
+17 0 Added.\nperson 17: P17; no email; active\n
+18 0 Added.\nperson 18: P18; no email; active\n
+19 0 Added.\nperson 19: P19; no email; active\n
+20 0 Added.\nperson 20: P20; no email; active\n
+21 0 Added.\nperson 21: P21; no email; active\n
+22 0 Added.\nperson 22: P22; no email; active\n
+23 0 Added.\nperson 23: P23; no email; active\n
+24 0 Added.\nperson 24: P24; no email; active\n
+25 0 Added.\nperson 25: P25; no email; active\n
+26 0 Added.\nperson 26: P26; no email; active\n
+27 0 Added.\nperson 27: P27; no email; active\n
+28 0 Added.\nperson 28: P28; no email; active\n
+29 0 Added.\nperson 29: P29; no email; active\n
+30 0 Added.\nperson 30: P30; no email; active\n
+31 0 Added.\nperson 31: P31; no email; active\n
+32 0 Added.\nperson 32: P32; no email; active\n
+33 0 Added.\nperson 33: P33; no email; active\n
+34 0 Added.\nperson 34: P34; no email; active\n
+35 0 Added.\nperson 35: P35; no email; active\n
+36 0 Added.\nperson 36: P36; no email; active\n
+37 0 Added.\nperson 37: P37; no email; active\n
+38 0 Added.\nperson 38: P38; no email; active\n
+39 0 Added.\nperson 39: P39; no email; active\n
+40 0 Added.\nperson 40: P40; no email; active\n
+41 0 Added.\nperson 41: P41; no email; active\n
+42 0 Added.\nperson 42: P42; no email; active\n
+43 0 Added.\nperson 43: P43; no email; active\n
+44 0 Added.\nperson 44: P44; no email; active\n
+45 0 Added.\nperson 45: P45; no email; active\n
+46 0 Added.\nperson 46: P46; no email; active\n
+47 0 Added.\nperson 47: P47; no email; active\n
+48 0 Added.\nperson 48: P48; no email; active\n
+49 0 Added.\nperson 49: P49; no email; active\n
+50 0 Added.\nperson 50: P50; no email; active\n
+51 0 Added.\nperson 51: P51; no email; active\n
+52 0 Added.\nperson 52: P52; no email; active\n
+53 0 Added.\nperson 53: P53; no email; active\n
+54 0 Added.\nperson 54: P54; no email; active\n
+55 0 Added.\nperson 55: P55; no email; active\n
+56 0 Added.\nperson 56: P56; no email; active\n
+57 0 Added.\nperson 57: P57; no email; active\n
+58 0 Added.\nperson 58: P58; no email; active\n
+59 0 Added.\nperson 59: P59; no email; active\n
+60 0 Added.\nperson 60: P60; no email; active\n
+61 0 Added.\nperson 61: P61; no email; active\n
+62 0 Added.\nperson 62: P62; no email; active\n
+63 0 Added.\nperson 63: P63; no email; active\n
+64 0 Added.\nperson 64: P64; no email; active\n
+65 0 Added.\nperson 65: P65; no email; active\n
+66 0 Added.\nperson 66: P66; no email; active\n
+67 0 Added.\nperson 67: P67; no email; active\n
+68 0 Added.\nperson 68: P68; no email; active\n
+69 0 Added.\nperson 69: P69; no email; active\n
+70 0 Added.\nperson 70: P70; no email; active\n
+71 0 Added.\nperson 71: P71; no email; active\n
+72 0 Added.\nperson 72: P72; no email; active\n
+73 0 Added.\nperson 73: P73; no email; active\n
+74 0 Added.\nperson 74: P74; no email; active\n
+75 0 Added.\nperson 75: P75; no email; active\n
+76 0 Added.\nperson 76: P76; no email; active\n
+77 0 Added.\nperson 77: P77; no email; active\n
+78 0 Added.\nperson 78: P78; no email; active\n
+79 0 Added.\nperson 79: P79; no email; active\n
+80 0 Added.\nperson 80: P80; no email; active\n
+81 0 Added.\nperson 81: P81; no email; active\n
+82 0 Added.\nperson 82: P82; no email; active\n
+83 0 Added.\nperson 83: P83; no email; active\n
+84 0 Added.\nperson 84: P84; no email; active\n
+85 0 Added.\nperson 85: P85; no email; active\n
+86 0 Added.\nperson 86: P86; no email; active\n
+87 0 Added.\nperson 87: P87; no email; active\n
+88 0 Added.\nperson 88: P88; no email; active\n
+89 0 Added.\nperson 89: P89; no email; active\n
+90 0 Added.\nperson 90: P90; no email; active\n
+91 0 Added.\nperson 91: P91; no email; active\n
+92 0 Added.\nperson 92: P92; no email; active\n
+93 0 Added.\nperson 93: P93; no email; active\n
+94 0 Added.\nperson 94: P94; no email; active\n
+95 0 Added.\nperson 95: P95; no email; active\n
+96 0 Added.\nperson 96: P96; no email; active\n
+97 0 Added.\nperson 97: P97; no email; active\n
+98 0 Added.\nperson 98: P98; no email; active\n
+99 0 Added.\nperson 99: P99; no email; active\n
+100 0 Added.\nperson 100: P100; no email; active\n
+101 0 Added.\nperson 101: P101; no email; active\n
+102 0 Added.\nperson 102: P102; no email; active\n
+103 0 Added.\nperson 103: P103; no email; active\n
+104 0 Added.\nperson 104: P104; no email; active\n
+105 0 Added.\nperson 105: P105; no email; active\n
+106 0 Added.\nperson 106: P106; no email; active\n
+107 0 Added.\nperson 107: P107; no email; active\n
+108 0 Added.\nperson 108: P108; no email; active\n
+109 0 Added.\nperson 109: P109; no email; active\n
+110 0 Added.\nperson 110: P110; no email; active\n
+111 0 Added.\nperson 111: P111; no email; active\n
+112 0 Added.\nperson 112: P112; no email; active\n
+113 0 Added.\nperson 113: P113; no email; active\n
+114 0 Added.\nperson 114: P114; no email; active\n
+115 0 Added.\nperson 115: P115; no email; active\n
+116 0 Added.\nperson 116: P116; no email; active\n
+117 0 Added.\nperson 117: P117; no email; active\n
+118 0 Added.\nperson 118: P118; no email; active\n
+119 0 Added.\nperson 119: P119; no email; active\n
+120 0 Added.\nperson 120: P120; no email; active\n
+121 0 Added.\nperson 121: P121; no email; active\n
+122 0 Added.\nperson 122: P122; no email; active\n
+123 0 Added.\nperson 123: P123; no email; active\n
+124 0 Added.\nperson 124: P124; no email; active\n
+125 0 Added.\nperson 125: P125; no email; active\n
+126 0 Added.\nperson 126: P126; no email; active\n
+127 0 Added.\nperson 127: P127; no email; active\n
+128 0 Added.\nperson 128: Last Example; no email; active\n
+129 1 Refused: the list of people is full (128 people, removed ones included).\n
+130 1 Refused: the list of people is full (128 people, removed ones included).\n
+== people-tool-add-full dump
+calendar.counts events=0 series=0 rejected=0
+people.person id=1 active=1 name="caller01" email="caller01@example.org"
+people.person id=2 active=1 name="P2" email=""
+people.person id=3 active=1 name="P3" email=""
+people.person id=4 active=1 name="P4" email=""
+people.person id=5 active=1 name="P5" email=""
+people.person id=6 active=1 name="P6" email=""
+people.person id=7 active=1 name="P7" email=""
+people.person id=8 active=1 name="P8" email=""
+people.person id=9 active=1 name="P9" email=""
+people.person id=10 active=1 name="P10" email=""
+people.person id=11 active=1 name="P11" email=""
+people.person id=12 active=1 name="P12" email=""
+people.person id=13 active=1 name="P13" email=""
+people.person id=14 active=1 name="P14" email=""
+people.person id=15 active=1 name="P15" email=""
+people.person id=16 active=1 name="P16" email=""
+people.person id=17 active=1 name="P17" email=""
+people.person id=18 active=1 name="P18" email=""
+people.person id=19 active=1 name="P19" email=""
+people.person id=20 active=1 name="P20" email=""
+people.person id=21 active=1 name="P21" email=""
+people.person id=22 active=1 name="P22" email=""
+people.person id=23 active=1 name="P23" email=""
+people.person id=24 active=1 name="P24" email=""
+people.person id=25 active=1 name="P25" email=""
+people.person id=26 active=1 name="P26" email=""
+people.person id=27 active=1 name="P27" email=""
+people.person id=28 active=1 name="P28" email=""
+people.person id=29 active=1 name="P29" email=""
+people.person id=30 active=1 name="P30" email=""
+people.person id=31 active=1 name="P31" email=""
+people.person id=32 active=1 name="P32" email=""
+people.person id=33 active=1 name="P33" email=""
+people.person id=34 active=1 name="P34" email=""
+people.person id=35 active=1 name="P35" email=""
+people.person id=36 active=1 name="P36" email=""
+people.person id=37 active=1 name="P37" email=""
+people.person id=38 active=1 name="P38" email=""
+people.person id=39 active=1 name="P39" email=""
+people.person id=40 active=1 name="P40" email=""
+people.person id=41 active=1 name="P41" email=""
+people.person id=42 active=1 name="P42" email=""
+people.person id=43 active=1 name="P43" email=""
+people.person id=44 active=1 name="P44" email=""
+people.person id=45 active=1 name="P45" email=""
+people.person id=46 active=1 name="P46" email=""
+people.person id=47 active=1 name="P47" email=""
+people.person id=48 active=1 name="P48" email=""
+people.person id=49 active=1 name="P49" email=""
+people.person id=50 active=1 name="P50" email=""
+people.person id=51 active=1 name="P51" email=""
+people.person id=52 active=1 name="P52" email=""
+people.person id=53 active=1 name="P53" email=""
+people.person id=54 active=1 name="P54" email=""
+people.person id=55 active=1 name="P55" email=""
+people.person id=56 active=1 name="P56" email=""
+people.person id=57 active=1 name="P57" email=""
+people.person id=58 active=1 name="P58" email=""
+people.person id=59 active=1 name="P59" email=""
+people.person id=60 active=1 name="P60" email=""
+people.person id=61 active=1 name="P61" email=""
+people.person id=62 active=1 name="P62" email=""
+people.person id=63 active=1 name="P63" email=""
+people.person id=64 active=1 name="P64" email=""
+people.person id=65 active=1 name="P65" email=""
+people.person id=66 active=1 name="P66" email=""
+people.person id=67 active=1 name="P67" email=""
+people.person id=68 active=1 name="P68" email=""
+people.person id=69 active=1 name="P69" email=""
+people.person id=70 active=1 name="P70" email=""
+people.person id=71 active=1 name="P71" email=""
+people.person id=72 active=1 name="P72" email=""
+people.person id=73 active=1 name="P73" email=""
+people.person id=74 active=1 name="P74" email=""
+people.person id=75 active=1 name="P75" email=""
+people.person id=76 active=1 name="P76" email=""
+people.person id=77 active=1 name="P77" email=""
+people.person id=78 active=1 name="P78" email=""
+people.person id=79 active=1 name="P79" email=""
+people.person id=80 active=1 name="P80" email=""
+people.person id=81 active=1 name="P81" email=""
+people.person id=82 active=1 name="P82" email=""
+people.person id=83 active=1 name="P83" email=""
+people.person id=84 active=1 name="P84" email=""
+people.person id=85 active=1 name="P85" email=""
+people.person id=86 active=1 name="P86" email=""
+people.person id=87 active=1 name="P87" email=""
+people.person id=88 active=1 name="P88" email=""
+people.person id=89 active=1 name="P89" email=""
+people.person id=90 active=1 name="P90" email=""
+people.person id=91 active=1 name="P91" email=""
+people.person id=92 active=1 name="P92" email=""
+people.person id=93 active=1 name="P93" email=""
+people.person id=94 active=1 name="P94" email=""
+people.person id=95 active=1 name="P95" email=""
+people.person id=96 active=1 name="P96" email=""
+people.person id=97 active=1 name="P97" email=""
+people.person id=98 active=1 name="P98" email=""
+people.person id=99 active=1 name="P99" email=""
+people.person id=100 active=1 name="P100" email=""
+people.person id=101 active=1 name="P101" email=""
+people.person id=102 active=1 name="P102" email=""
+people.person id=103 active=1 name="P103" email=""
+people.person id=104 active=1 name="P104" email=""
+people.person id=105 active=1 name="P105" email=""
+people.person id=106 active=1 name="P106" email=""
+people.person id=107 active=1 name="P107" email=""
+people.person id=108 active=1 name="P108" email=""
+people.person id=109 active=1 name="P109" email=""
+people.person id=110 active=1 name="P110" email=""
+people.person id=111 active=1 name="P111" email=""
+people.person id=112 active=1 name="P112" email=""
+people.person id=113 active=1 name="P113" email=""
+people.person id=114 active=1 name="P114" email=""
+people.person id=115 active=1 name="P115" email=""
+people.person id=116 active=1 name="P116" email=""
+people.person id=117 active=1 name="P117" email=""
+people.person id=118 active=1 name="P118" email=""
+people.person id=119 active=1 name="P119" email=""
+people.person id=120 active=1 name="P120" email=""
+people.person id=121 active=1 name="P121" email=""
+people.person id=122 active=1 name="P122" email=""
+people.person id=123 active=1 name="P123" email=""
+people.person id=124 active=1 name="P124" email=""
+people.person id=125 active=1 name="P125" email=""
+people.person id=126 active=1 name="P126" email=""
+people.person id=127 active=1 name="P127" email=""
+people.person id=128 active=1 name="Last Example" email=""
+people.counts people=128 rejected=2
+reservations.counts records=0 last_change=0 dropped=0 rejected=0 waiting=0 failed=0 bookings_waiting=0 texts_refused=0
+sync.icash initial=1
+sync.d1 initial=1
+sync.access initial=1
+sync.viva initial=1

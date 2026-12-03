@@ -1,0 +1,12 @@
+case people-tool-refusal
+at 1760000000
+# peopletool_refusal_test.c: a scripted reactor answers these; the real module never gives them
+call token:caller01 list_people {}
+# peopletool_refusal/a_bad_name_refusal_is_said_in_plain_words unreachable: a scripted reactor gives reason BAD_NAME
+# peopletool_refusal/a_bad_email_refusal_is_said_in_plain_words unreachable: a scripted reactor gives reason BAD_EMAIL
+# peopletool_refusal/a_bad_command_refusal_is_not_understood unreachable: a scripted reactor gives reason BAD_COMMAND
+# peopletool_refusal/an_unknown_reason_is_not_understood unreachable: a scripted reactor gives reason 0 or 200
+# peopletool_refusal/a_refusal_for_an_unknown_person_has_no_person_line unreachable: a scripted reactor gives REMOVED for a person that does not exist
+# peopletool_refusal/an_add_answered_without_facts_is_not_recorded unreachable: a scripted reactor gives a handler that answers nothing
+# peopletool_refusal/a_change_answered_without_facts_is_no_change unreachable: a scripted reactor gives a handler that answers nothing
+# peopletool_refusal/a_full_refusal_states_the_capacity full: peopletool_add_full.case

@@ -1,0 +1,11 @@
+case identity-full
+at 1760000000
+# from the full seed: 128 people, so a caller met for the first time cannot be added
+call token:caller01 list_people {}
+call token:email_utf8 list_people {}
+call token:email_utf8 list_people {}
+call token:reader_54 list_people {}
+call token:service_reader list_people {}
+call token:reader_reserved list_people {}
+call token:caller16 people.list {"include_removed":true}
+call token:email_upper list_people {}

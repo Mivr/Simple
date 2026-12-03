@@ -1,0 +1,16 @@
+case people-tool-table
+at 1760000000
+# peopletool_table_test.c: the table itself is compared through the golden tools/list and rows files
+call token:caller01 list_people {}
+# peopletool_table/the_toolset_holds_four_tools_in_order table: tools/parity/golden rows and tools_list
+# peopletool_table/titles_name_what_each_tool_does table: tools/parity/golden rows and tools_list
+# peopletool_table/flags_say_read_only_destructive_and_idempotent table: tools/parity/golden rows and tools_list
+# peopletool_table/schemas_are_the_contract table: tools/parity/golden rows and tools_list
+# peopletool_table/add_description_states_the_limits_of_the_constants table: tools/parity/golden rows and tools_list
+# peopletool_table/write_tools_say_the_change_is_immediate table: tools/parity/golden rows and tools_list
+# peopletool_table/bind_copies_the_environment unreachable: the binding of the tool function
+# peopletool_table/bind_refuses_null_arguments unreachable: the binding of the tool function
+# peopletool_table/the_server_lists_the_tools_with_their_annotations table: tools/parity/golden tools_list
+# peopletool_table/the_server_calls_a_tool_and_marks_a_refusal_as_an_error
+call token:caller01 remove_person {"person":4000}
+# expect Refused: there is no person 4000.\n

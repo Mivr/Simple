@@ -1,0 +1,42 @@
+case people-tool-add
+at 1760000000
+# peopletool_add_test.c; person ids are written # in the expectations: the caller signing in is person 1
+call token:caller01 list_people {}
+# peopletool_add/adds_a_person_with_an_email
+call token:caller01 add_person {"name":"Mira Example","email":"mira@example.com"}
+# expect Added.\nperson #: Mira Example; email mira@example.com; active\n
+# peopletool_add/adds_a_person_without_an_email
+call token:caller01 add_person {"name":"Иван Пример"}
+# expect Added.\nperson #: Иван Пример; no email; active\n
+# peopletool_add/an_empty_email_means_none
+call token:caller01 add_person {"name":"Ana Example","email":"  "}
+# expect Added.\nperson #: Ana Example; no email; active\n
+# peopletool_add/name_and_email_are_trimmed
+call token:caller01 add_person {"name":" \tAna Example\n","email":" ana@example.com "}
+# expect Added.\nperson #: Ana Example; email ana@example.com; active\n
+# peopletool_add/the_new_id_follows_the_highest_given
+call token:caller01 add_person {"name":"Old Example","email":"old@example.com"}
+capture OLD "person " ":"
+call token:caller01 remove_person {"person":$OLD}
+call token:caller01 add_person {"name":"Next Example","email":"next@example.com"}
+# expect Added.\nperson #: Next Example; email next@example.com; active\n
+# peopletool_add/a_name_equal_to_the_local_part_needs_one_command
+call token:caller01 add_person {"name":"mira","email":"mira@example.net"}
+# expect Added.\nperson #: mira; email mira@example.net; active\n
+# peopletool_add/name_and_email_that_do_not_fit_one_command_take_two
+call token:caller01 add_person {"name":"Aleksandra Konstantinova Example Long","email":"aleksandra.konstantinova@example.com"}
+# expect Added.\nperson #: Aleksandra Konstantinova Example Long; email aleksandra.konstantinova@example.com; active\n
+# peopletool_add/the_longest_name_and_email_are_added_in_two_commands
+call token:caller01 add_person {"name":"NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN","email":"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee@eeeeeeeeeee"}
+# expect Added.\nperson #: NNNN
+# peopletool_add/two_command_add_refused_for_a_taken_email_adds_nothing
+call token:caller01 add_person {"name":"Aleksandra Konstantinova Example Long Two","email":"aleksandra.konstantinova@example.com"}
+# expect Refused: the email aleksandra.konstantinova@example.com already belongs to person #.\nperson #: Aleksandra Konstantinova Example Long; email aleksandra.konstantinova@example.com; active\n
+# peopletool_add/a_taken_email_is_refused_and_names_the_holder
+call token:caller01 add_person {"name":"Other Example","email":"ANA@example.com"}
+# expect Refused: the email ANA@example.com already belongs to person #.\nperson #: Ana Example; email ana@example.com; active\n
+# peopletool_add/the_email_of_a_removed_person_can_be_given_again
+call token:caller01 add_person {"name":"New Example","email":"old@example.com"}
+# expect Added.\nperson #: New Example; email old@example.com; active\n
+# peopletool_add/a_full_list_refuses_the_next_person full: peopletool_add_full.case
+# peopletool_add/the_last_free_id_is_given full: peopletool_add_full.case
