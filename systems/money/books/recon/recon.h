@@ -194,6 +194,8 @@ _Static_assert(RECON_REQUESTS_CAP == MONEY_BANK_REQUESTS_CAP, "the payment reque
 _Static_assert(RECON_MATCH_MEMBERS_MAX == BOOKS_MATCH_MEMBERS_MAX, "the members of a match of the catalog");
 _Static_assert(RECON_NOTE_MAX == BOOKS_NOTE_MAX, "the note limit of the catalog");
 
+static const int64_t RECON_AMOUNT_MAX_CENTS = 10000000000;
+
 extern const ev_module recon_module;
 
 void recon_closed_clear(recon_closed *closed);

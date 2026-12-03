@@ -102,3 +102,18 @@ c_test(
     srcs = ["tests/recon_module_test.c"],
     deps = [":bench"],
 )
+
+c_test(
+    name = "recon_draft_test",
+    srcs = ["tests/recon_draft_test.c"],
+    deps = [
+        ":world",
+        "//lib/fmt/eutime:eutime",
+    ],
+)
+
+c_test(
+    name = "recon_stored_test",
+    srcs = ["tests/recon_stored_test.c"],
+    deps = [":world"],
+)
