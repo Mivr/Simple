@@ -1085,3 +1085,10 @@ reports its own `evhost_rc`, kept in the inlet (`drv_inlet.last_rc`), not `NOT_O
 socket waits for room inside the delivery. Today's server serves one connection at a time and stalls the same way,
 so it is accepted for the port and listed for the owner and the host designer (a per-slot overflow or ending the
 answer `SEND_FAILED` would remove it).
+
+**AX9 (T549c's findings on AX2 and AX3).** AX2's reason is corrected: `mcpserve`'s 100 seconds DO count through low
+space, since the held tick carries the missed seconds when space returns; pausing the socket's hold is what lets
+that late answer reach the client. The hold pauses on the loop's low-space flag (set below the push mark `P`, where
+every push fails as full and ticks are held too), not only below `S`, and covers `SENDING` slots as well as
+`WAITING` ones (they share the hold). AX3's socket side is merged (T549c); the root's `wire_socket` accepting
+`http.refused`, both Fronts' outlet and the demo's binding are task **T551d**.

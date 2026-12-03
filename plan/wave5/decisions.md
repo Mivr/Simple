@@ -825,3 +825,10 @@ tool systems is checked by the application's wiring test (T564), not the root.
 - T553b: a routed refusal of a `caller.ask` marks only calls still `MCPSERVE_PARKED` (AX4); the fuzz's own route check
   changed to match. If the asker was already resumed, its other parked calls are not marked either (the review's
   milder case; they are resumed by the same `caller.known` or end at their 100 seconds); not tested. Fuzz 262 s.
+
+## Notes from T549c
+
+- T549c (b8d4f4f): while the socket rests, a `READING` slot's request deadline is carried forward while it may not
+  read; on low space the hold of `WAITING` and `SENDING` slots is carried too (AX2, AX9). The socket learns
+  `request_seq` from an `http.refused` delivery; the rest of AX3 is T551d. The ruling's test name was over 64
+  characters: `a_mid_read_slot_survives_a_held_input_past_the_request_deadline`. Socket fuzz 478 s locally.
