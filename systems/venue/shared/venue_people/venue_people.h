@@ -12,7 +12,7 @@
 enum { VENUE_PEOPLE_PERSON_BYTES = 136, VENUE_PEOPLE_STATE_BYTES = 17416 };
 
 typedef struct {
-    uint32_t id;
+    uint32_t number;
     uint8_t active;
     uint8_t reserved[3];
     char name[PEOPLE_NAME_MAX];

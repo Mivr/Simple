@@ -36,7 +36,7 @@ void venue_people_people_on_added(venue_people_people *state, const ev_head *hea
         return;
     }
     record = &state->person[event->person - 1u];
-    record->id = event->person;
+    record->number = event->person;
     record->active = 1;
     memset(record->reserved, 0, sizeof record->reserved);
     store(record->name, sizeof record->name, tail.bytes, event->name_bytes);

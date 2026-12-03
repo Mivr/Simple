@@ -97,7 +97,7 @@ static void t_a_stored_count_past_the_array_still_places_person_128(ctest_t *tes
     before.n_people = UINT32_MAX;
     CHECK_EQ_I64(test, evtest_kit_preset(venue_people_bench_kit(), "venue.people", &before, sizeof before), EVTEST_OK);
     CHECK_EQ_I64(test, venue_people_bench_added(128, "Last Example", "last@example.com"), EVTEST_OK);
-    CHECK_EQ_U64(test, venue_people_bench_people()->person[127].id, 128);
+    CHECK_EQ_U64(test, venue_people_bench_people()->person[127].number, 128);
     CHECK_EQ_U64(test, venue_people_bench_people()->n_people, UINT32_MAX);
     CHECK_EQ_U64(test, venue_people_bench_people()->n_rejected, 0);
 }

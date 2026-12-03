@@ -15,7 +15,7 @@ no scratch. The modules `people`, `people_ask`, `people_view`, reservations, sta
 
 | Fact | Effect | Counted in `n_rejected` and nothing else changed |
 |---|---|---|
-| `people.added` | record `person` gets `id`, `active` 1, name and email from the tails (zero padded); `n_people` rises to `person` | `person` 0, above 128, or more than `n_people + 1`; a name or email above 64 bytes; a tail that is not name plus email |
+| `people.added` | record `person` gets `number`, `active` 1, name and email from the tails (zero padded); `n_people` rises to `person` | `person` 0, above 128, or more than `n_people + 1`; a name or email above 64 bytes; a tail that is not name plus email |
 | `people.named` | the name of a known person | an unknown person (0, above `n_people`, above 128); name above 64 bytes; a tail that is not the name |
 | `people.email_set` | the email of a known person; an empty tail clears it | the same, for the email |
 | `people.removed` | `active` 0 | an unknown person |

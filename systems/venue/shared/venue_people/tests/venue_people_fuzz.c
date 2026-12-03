@@ -11,7 +11,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 enum { OP_BYTES = 8, OP_MAX = 64, OPS = 6, TEXT_MAX = 72, PAYLOAD_CAP = 160, PRESET_CHOICES = 6 };
 
 typedef struct {
-    uint32_t id;
+    uint32_t number;
     bool active;
     uint8_t name_len;
     uint8_t email_len;
@@ -94,7 +94,7 @@ static void model_added(const operation *current) {
         return;
     }
     target = &expected.person[current->person - 1u];
-    target->id = current->person;
+    target->number = current->person;
     target->active = true;
     set_text(target->name, &target->name_len, current->name, current->name_bytes);
     set_text(target->email, &target->email_len, current->email, current->email_bytes);
@@ -180,7 +180,7 @@ static uint32_t model_holder(const uint8_t *email, uint8_t length) {
 static void check_person(const venue_people_people *state, uint32_t person) {
     const venue_people_person *actual = &state->person[person - 1u];
     const model_person *wanted = &expected.person[person - 1u];
-    require(actual->id == wanted->id && actual->active == (wanted->active ? 1u : 0u));
+    require(actual->number == wanted->number && actual->active == (wanted->active ? 1u : 0u));
     require(actual->reserved[0] == 0 && actual->reserved[1] == 0 && actual->reserved[2] == 0);
     require(equal_text(actual->name, wanted->name, wanted->name_len));
     require(equal_text(actual->email, wanted->email, wanted->email_len));

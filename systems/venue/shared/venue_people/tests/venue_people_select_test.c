@@ -73,12 +73,18 @@ static void t_exists_and_active_for_0_removed_and_unknown(ctest_t *test) {
     const venue_people_people *people = start();
     CHECK(test, !venue_people_exists(people, 0));
     CHECK(test, !venue_people_active(people, 0));
-    CHECK(test, venue_people_exists(people, 1) && venue_people_active(people, 1));
+    CHECK(test, venue_people_exists(people, 1));
+    CHECK(test, venue_people_active(people, 1));
     CHECK(test, venue_people_exists(people, 2));
     CHECK(test, !venue_people_active(people, 2));
-    CHECK(test, !venue_people_exists(people, 4) && !venue_people_active(people, 4));
+    CHECK(test, !venue_people_exists(people, 4));
+    CHECK(test, !venue_people_active(people, 4));
     CHECK(test, !venue_people_exists(people, UINT32_MAX));
-    CHECK(test, !venue_people_exists(NULL, 1) && !venue_people_active(NULL, 1));
+}
+
+static void t_exists_and_active_for_a_null_list(ctest_t *test) {
+    CHECK(test, !venue_people_exists(NULL, 1));
+    CHECK(test, !venue_people_active(NULL, 1));
 }
 
 static void t_name_and_email_for_0_removed_and_unknown(ctest_t *test) {
@@ -126,6 +132,7 @@ CTEST_SUITE("venue_people_select",
     {"by_email_does_not_find_a_person_without_email", t_by_email_does_not_find_a_person_without_email},
     {"holder_skips_the_person_named_as_except", t_holder_skips_the_person_named_as_except},
     {"exists_and_active_for_0_removed_and_unknown", t_exists_and_active_for_0_removed_and_unknown},
+    {"exists_and_active_for_a_null_list", t_exists_and_active_for_a_null_list},
     {"name_and_email_for_0_removed_and_unknown", t_name_and_email_for_0_removed_and_unknown},
     {"name_is_a_view_into_the_state", t_name_is_a_view_into_the_state},
     {"a_full_64_byte_name_has_no_terminator", t_a_full_64_byte_name_has_no_terminator},

@@ -24,12 +24,12 @@ static void t_added_creates_the_record_and_raises_n_people(ctest_t *test) {
     CHECK_EQ_I64(test, venue_people_bench_added(1, "Ana Example", "ana@example.com"), EVTEST_OK);
     people = venue_people_bench_people();
     CHECK_EQ_U64(test, people->n_people, 1);
-    CHECK_EQ_U64(test, people->person[0].id, 1);
+    CHECK_EQ_U64(test, people->person[0].number, 1);
     CHECK_EQ_U64(test, people->person[0].active, 1);
     CHECK_EQ_U64(test, people->n_rejected, 0);
     CHECK_EQ_I64(test, venue_people_bench_added(2, "Mira Example", ""), EVTEST_OK);
     CHECK_EQ_U64(test, venue_people_bench_people()->n_people, 2);
-    CHECK_EQ_U64(test, venue_people_bench_people()->person[1].id, 2);
+    CHECK_EQ_U64(test, venue_people_bench_people()->person[1].number, 2);
 }
 
 static void t_added_stores_the_name_and_the_email_from_the_tails(ctest_t *test) {
