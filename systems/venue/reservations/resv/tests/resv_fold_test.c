@@ -158,7 +158,17 @@ static void t_request_text_set_fills_the_change_blob(ctest_t *test) {
     CHECK_EQ_U64(test, bench_book()->used, RESV_BLOB_HEADER + 22);
 }
 
+static void t_a_set_of_the_zero_id_changes_nothing(ctest_t *test) {
+    reservations_core core = bench_core(1, 1, "booth-1", 4);
+    CHECK(test, bench_open());
+    memset(core.reservation, 0, sizeof core.reservation);
+    memcpy(&before, bench_book(), sizeof before);
+    CHECK_EQ_I64(test, bench_fold_set(&core, NULL), EVTEST_OK);
+    CHECK_EQ_MEM(test, bench_book(), sizeof before, &before, sizeof before);
+}
+
 CTEST_SUITE("resv_fold",
+            {"a_set_of_the_zero_id_changes_nothing", t_a_set_of_the_zero_id_changes_nothing},
             {"set_claims_a_record_seen_and_fresh_and_twice_equals_once",
              t_set_claims_a_record_seen_and_fresh_and_twice_equals_once},
             {"cancelled_at_is_stored_and_an_active_set_clears_it", t_cancelled_at_is_stored_and_an_active_set_clears_it},
