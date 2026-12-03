@@ -21,10 +21,11 @@ enum {
     D1_OUTCALL_RESULT = D1_SCOPE * EV_SCOPE_KINDS + 9,
     D1_OUTCALL_DONE = D1_SCOPE * EV_SCOPE_KINDS + 10,
     D1_OUTCALL_REQUEST = D1_SCOPE * EV_SCOPE_KINDS + 11,
-    D1_OUTCALL_ANSWERED = D1_SCOPE * EV_SCOPE_KINDS + 12
+    D1_OUTCALL_ANSWERED = D1_SCOPE * EV_SCOPE_KINDS + 12,
+    D1_PARSE_SLICE = D1_SCOPE * EV_SCOPE_KINDS + 13
 };
 
-enum { D1_ENTRY_COUNT = 13, D1_OWN_COUNT = 5, D1_LIBRARY_COUNT = 3 };
+enum { D1_ENTRY_COUNT = 14, D1_OWN_COUNT = 5, D1_LIBRARY_COUNT = 3, D1_APPENDED_COUNT = 1 };
 
 enum {
     D1_ARG_BYTES = OUTCALL_ARG_BYTES,
@@ -34,7 +35,8 @@ enum {
     D1_ENDED_BYTES = 64,
     D1_PARSE_NEXT_BYTES = 160,
     D1_PULL_AGAIN_BYTES = 64,
-    D1_UNSURE_BYTES = 8
+    D1_UNSURE_BYTES = 8,
+    D1_PARSE_SLICE_BYTES = 56
 };
 
 enum {
@@ -73,7 +75,8 @@ enum {
     D1_DONE_MISSING_RESERVED_BYTES = 40,
     D1_DONE_CHANGE_RESERVED_BYTES = 3,
     D1_DONE_CHANGE_TAIL_BYTES = 40,
-    D1_PULL_AGAIN_RESERVED_BYTES = 6
+    D1_PULL_AGAIN_RESERVED_BYTES = 6,
+    D1_PARSE_SLICE_RESERVED_BYTES = 7
 };
 
 typedef struct {
@@ -193,6 +196,15 @@ typedef struct {
     uint32_t reserved;
 } d1_unsure;
 
+typedef struct {
+    uint64_t go_seq;
+    uint8_t hash[D1_HASH_BYTES];
+    uint32_t offset;
+    uint32_t rows;
+    uint8_t phase;
+    uint8_t reserved[D1_PARSE_SLICE_RESERVED_BYTES];
+} d1_parse_slice;
+
 _Static_assert(sizeof(d1_arg_page) == D1_ARG_BYTES, "d1_arg_page is 56 bytes");
 _Static_assert(offsetof(d1_arg_page, after_issued) == 16, "d1_arg_page.after_issued is at 16");
 _Static_assert(offsetof(d1_arg_page, page) == 32, "d1_arg_page.page is at 32");
@@ -256,12 +268,19 @@ _Static_assert(offsetof(d1_pull_again, reserved) == 2, "d1_pull_again.reserved i
 _Static_assert(offsetof(d1_pull_again, arg) == 8, "d1_pull_again.arg is at 8");
 _Static_assert(sizeof(d1_unsure) == D1_UNSURE_BYTES, "d1.unsure is 8 bytes");
 _Static_assert(offsetof(d1_unsure, reserved) == 4, "d1_unsure.reserved is at 4");
+_Static_assert(sizeof(d1_parse_slice) == D1_PARSE_SLICE_BYTES, "d1.parse_slice is 56 bytes");
+_Static_assert(offsetof(d1_parse_slice, hash) == 8, "d1_parse_slice.hash is at 8");
+_Static_assert(offsetof(d1_parse_slice, offset) == 40, "d1_parse_slice.offset is at 40");
+_Static_assert(offsetof(d1_parse_slice, rows) == 44, "d1_parse_slice.rows is at 44");
+_Static_assert(offsetof(d1_parse_slice, phase) == 48, "d1_parse_slice.phase is at 48");
+_Static_assert(offsetof(d1_parse_slice, reserved) == 49, "d1_parse_slice.reserved is at 49");
 
 extern const ev_entry d1_started_entry;
 extern const ev_entry d1_ended_entry;
 extern const ev_entry d1_parse_next_entry;
 extern const ev_entry d1_pull_again_entry;
 extern const ev_entry d1_unsure_entry;
+extern const ev_entry d1_parse_slice_entry;
 extern const ev_catalog d1_catalog;
 
 #endif

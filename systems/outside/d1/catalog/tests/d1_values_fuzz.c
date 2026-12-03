@@ -9,10 +9,10 @@
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
-enum { BUFFER_BYTES = 512, OWN_ENTRIES = 5 };
+enum { BUFFER_BYTES = 512, OWN_ENTRIES = 6 };
 
 static const ev_entry *const entries[OWN_ENTRIES] = {&d1_started_entry, &d1_ended_entry, &d1_parse_next_entry,
-                                                      &d1_pull_again_entry, &d1_unsure_entry};
+                                                      &d1_pull_again_entry, &d1_unsure_entry, &d1_parse_slice_entry};
 
 static unsigned char buffer[BUFFER_BYTES];
 
@@ -60,9 +60,17 @@ static bool model_unsure(uint32_t length) {
     return unsure.reserved == 0;
 }
 
+static bool model_parse_slice(uint32_t length) {
+    d1_parse_slice slice;
+    if (length != sizeof slice) return false;
+    memcpy(&slice, buffer, sizeof slice);
+    return slice.phase <= 7 && slice.offset <= 1048576 && slice.rows <= 1048576 &&
+           zeroes(slice.reserved, sizeof slice.reserved);
+}
+
 static bool model(size_t which, uint32_t length) {
     static bool (*const models[OWN_ENTRIES])(uint32_t) = {model_started, model_ended, model_parse_next,
-                                                           model_pull_again, model_unsure};
+                                                           model_pull_again, model_unsure, model_parse_slice};
     return models[which](length);
 }
 
