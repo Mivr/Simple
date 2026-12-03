@@ -963,3 +963,26 @@ signing a caller in) and the J1 test (two systems with a tool subsystem in slot 
 the keys fixture is `tools/parity/keys`; hostsim steps the root through its own start, turn and serve functions (a
 stepped run writes a byte-identical event file to `root_run`, pinned); the scripted transport matches host and path;
 quiet is 2,000 ms of simulated time with no driver work, held input or open client.
+
+## AS. Found by the implementer of T605d (Front's declare table)
+
+**AS1. The club's server row carries `service_email` `invoice-reader@service.invalid`**, today's reserved reader
+address (`systems/club/root/app/src/access.c` `k_reader_email`; not a real address). Today's app refuses a person's
+sign-in with that email in every phase ("Refused: this sign-in email is reserved for a service."), so the port does
+too from phase 3 on; T605d left it NULL as the demo does. T605e sets it in `front_table`'s server row and adds
+`the_server_row_reserves_the_reader_email`; T608a's people cases include one sign-in with that address. `service_name`
+stays NULL until the port design names one.
+
+## AT. Found by the implementer of T563d (the tally system the server runs)
+
+**AT1. A declare table that a system's `initial` object names exports its row arrays.** `declare_state` holds its
+`declare_table` by value and a system declaration is a static initializer, so it cannot copy an `extern const
+declare_table` object (not a constant expression) nor name a `static` row array of another file. The rule, for every
+such table (the demo's `counts_ask_table`, Front's tables of the demo and the club, every Venue, Money and Outside
+table of phases 3 and 4): the table's package declares its row arrays `extern const` in its header with an enum of
+their counts (for `counts_ask`: `extern const declare_tool counts_ask_rows[];` and `enum { COUNTS_ASK_TOOLS = 2 };`),
+drops `static` from the arrays, and keeps its `declare_table` object, now built from the enum. The system's `initial`
+builds its table from the arrays and counts (address constants), and the system's tests add
+`the_initial_table_equals_<table>` comparing it field by field with the package's object, so they cannot drift. No
+behaviour changes. A task whose system names such a table may make exactly that edit in the table's package (header
+and table source, nothing else); T563d's paths grow by `systems/demo_tally/counts/counts_ask`.
