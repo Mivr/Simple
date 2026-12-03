@@ -281,25 +281,32 @@ static void expect_case(const fuzz_case *current, expectation *want) {
     if (tool == PEOPLE_TOOL_REMOVE) expect_remove(current, want);
 }
 
-static void check_bytes(const ev_head *head, const unsigned char *payload, const void *fixed, uint32_t fixed_bytes,
-                        const char *const texts[2]) {
-    size_t first = strlen(texts[0]);
-    size_t second = strlen(texts[1]);
-    require(head->len == fixed_bytes + first + second);
-    require(memcmp(payload, fixed, fixed_bytes) == 0);
-    require(memcmp(payload + fixed_bytes, texts[0], first) == 0);
-    require(memcmp(payload + fixed_bytes + first, texts[1], second) == 0);
+typedef struct {
+    const void *fixed;
+    uint32_t fixed_bytes;
+    const char *first;
+    const char *second;
+} record_parts;
+
+static void check_bytes(const ev_head *head, const unsigned char *payload, const record_parts *parts) {
+    size_t first = strlen(parts->first);
+    size_t second = strlen(parts->second);
+    require(head->len == parts->fixed_bytes + first + second);
+    require(memcmp(payload, parts->fixed, parts->fixed_bytes) == 0);
+    require(memcmp(payload + parts->fixed_bytes, parts->first, first) == 0);
+    require(memcmp(payload + parts->fixed_bytes + first, parts->second, second) == 0);
 }
 
 static void check_answered_model(const fuzz_case *current, const expectation *want, const ev_head *head,
                                  const unsigned char *payload) {
     static people_answered answered;
-    const char *const texts[2] = {want->text != NULL ? want->text : "", ""};
+    record_parts parts = {.fixed = &answered, .fixed_bytes = sizeof answered,
+                          .first = want->text != NULL ? want->text : "", .second = ""};
     answered = want->answered;
     answered.call = current->call;
     if (want->text != NULL && answered.outcome == 0u) answered.outcome = PEOPLE_OUTCOME_BAD_ARGUMENTS;
-    answered.text_bytes = (uint16_t)strlen(texts[0]);
-    check_bytes(head, payload, &answered, sizeof answered, texts);
+    answered.text_bytes = (uint16_t)strlen(parts.first);
+    check_bytes(head, payload, &parts);
 }
 
 static void check_request_model(const fuzz_case *current, const expectation *want, const ev_head *head,
@@ -307,22 +314,24 @@ static void check_request_model(const fuzz_case *current, const expectation *wan
     static people_add add;
     static people_update update;
     static people_remove removal;
-    const char *const texts[2] = {want->name, want->email};
-    const char *const none[2] = {"", ""};
+    record_parts parts = {.first = want->name, .second = want->email};
     if (want->kind == PEOPLE_ADD) {
         add = (people_add){.call = current->call, .name_bytes = (uint16_t)strlen(want->name),
                            .email_bytes = (uint16_t)strlen(want->email)};
-        check_bytes(head, payload, &add, sizeof add, texts);
+        parts.fixed = &add;
+        parts.fixed_bytes = sizeof add;
     } else if (want->kind == PEOPLE_UPDATE) {
         update = want->update;
         update.call = current->call;
         update.name_bytes = (uint16_t)strlen(want->name);
         update.email_bytes = (uint16_t)strlen(want->email);
-        check_bytes(head, payload, &update, sizeof update, texts);
+        parts.fixed = &update;
+        parts.fixed_bytes = sizeof update;
     } else {
         removal = (people_remove){.call = current->call, .person = want->update.person};
-        check_bytes(head, payload, &removal, sizeof removal, none);
+        parts = (record_parts){.fixed = &removal, .fixed_bytes = sizeof removal, .first = "", .second = ""};
     }
+    check_bytes(head, payload, &parts);
 }
 
 static void check_structured(const fuzz_case *current, const ev_head *head, const unsigned char *payload) {
@@ -343,47 +352,63 @@ static bool known_text(const unsigned char *text, uint32_t bytes) {
     return false;
 }
 
+static void check_raw_outcome(const people_answered *answered, const unsigned char *text) {
+    if (answered->outcome == PEOPLE_OUTCOME_READ) {
+        require(answered->text_bytes == 0u && answered->include_removed <= 1u);
+        return;
+    }
+    require(answered->include_removed == 0u);
+    if (answered->outcome == PEOPLE_OUTCOME_BAD_ARGUMENTS) {
+        require(known_text(text, answered->text_bytes));
+        return;
+    }
+    require(answered->outcome == PEOPLE_OUTCOME_REFUSED && answered->text_bytes == strlen(internal_failure));
+    require(memcmp(text, internal_failure, answered->text_bytes) == 0);
+}
+
 static void check_raw_answered(const fuzz_case *current, const ev_head *head, const unsigned char *payload) {
     static people_answered answered;
-    const unsigned char *text = payload + sizeof answered;
     require(head->len >= sizeof answered);
     memcpy(&answered, payload, sizeof answered);
     require(memcmp(&answered.call, &current->call, sizeof answered.call) == 0);
     require(head->len == sizeof answered + answered.text_bytes);
     require(answered.person == 0u && answered.holder == 0u && answered.reason == 0u && answered.reserved == 0u);
     require(answered.name_given == 0u && answered.email_given == 0u);
-    if (answered.outcome == PEOPLE_OUTCOME_READ) require(answered.text_bytes == 0u && answered.include_removed <= 1u);
-    if (answered.outcome == PEOPLE_OUTCOME_BAD_ARGUMENTS) require(known_text(text, answered.text_bytes));
-    if (answered.outcome == PEOPLE_OUTCOME_REFUSED) {
-        require(answered.text_bytes == strlen(internal_failure));
-        require(memcmp(text, internal_failure, answered.text_bytes) == 0);
-    }
-    require(answered.outcome == PEOPLE_OUTCOME_READ || answered.outcome == PEOPLE_OUTCOME_BAD_ARGUMENTS ||
-            answered.outcome == PEOPLE_OUTCOME_REFUSED);
+    check_raw_outcome(&answered, payload + sizeof answered);
+}
+
+static void check_raw_add(const fuzz_case *current, const ev_head *head, const unsigned char *payload) {
+    static people_add add;
+    require(current->call.ticket.tool == PEOPLE_TOOL_ADD && head->len >= sizeof add);
+    memcpy(&add, payload, sizeof add);
+    require(add.name_bytes >= 1u && add.name_bytes <= PEOPLE_NAME_MAX && add.email_bytes <= PEOPLE_EMAIL_MAX);
+    require(head->len == sizeof add + add.name_bytes + add.email_bytes && add.reserved == 0u);
+}
+
+static void check_raw_update(const fuzz_case *current, const ev_head *head, const unsigned char *payload) {
+    static people_update update;
+    require(current->call.ticket.tool == PEOPLE_TOOL_UPDATE && head->len >= sizeof update);
+    memcpy(&update, payload, sizeof update);
+    require(update.person >= 1u && (update.name_given == 1u || update.email_given == 1u));
+    require(update.name_bytes <= PEOPLE_NAME_MAX && update.email_bytes <= PEOPLE_EMAIL_MAX);
+    require(head->len == sizeof update + update.name_bytes + update.email_bytes);
+    require(update.name_given == 1u ? update.name_bytes >= 1u : update.name_bytes == 0u);
+    require(update.email_given == 1u || update.email_bytes == 0u);
+}
+
+static void check_raw_remove(const fuzz_case *current, const ev_head *head, const unsigned char *payload) {
+    static people_remove removal;
+    require(head->kind == PEOPLE_REMOVE && current->call.ticket.tool == PEOPLE_TOOL_REMOVE);
+    require(head->len == sizeof removal);
+    memcpy(&removal, payload, sizeof removal);
+    require(removal.person >= 1u && removal.reserved == 0u);
 }
 
 static void check_raw_request(const fuzz_case *current, const ev_head *head, const unsigned char *payload) {
-    static people_add add;
-    static people_update update;
-    static people_remove removal;
     require(memcmp(payload, &current->call, sizeof current->call) == 0);
-    if (head->kind == PEOPLE_ADD) {
-        require(current->call.ticket.tool == PEOPLE_TOOL_ADD && head->len >= sizeof add);
-        memcpy(&add, payload, sizeof add);
-        require(add.name_bytes >= 1u && add.name_bytes <= PEOPLE_NAME_MAX && add.email_bytes <= PEOPLE_EMAIL_MAX);
-        require(head->len == sizeof add + add.name_bytes + add.email_bytes);
-    } else if (head->kind == PEOPLE_UPDATE) {
-        require(current->call.ticket.tool == PEOPLE_TOOL_UPDATE && head->len >= sizeof update);
-        memcpy(&update, payload, sizeof update);
-        require(update.person >= 1u && (update.name_given == 1u || update.email_given == 1u));
-        require(head->len == sizeof update + update.name_bytes + update.email_bytes);
-        require(update.name_given == 1u || update.name_bytes == 0u);
-    } else {
-        require(head->kind == PEOPLE_REMOVE && current->call.ticket.tool == PEOPLE_TOOL_REMOVE);
-        require(head->len == sizeof removal);
-        memcpy(&removal, payload, sizeof removal);
-        require(removal.person >= 1u && removal.reserved == 0u);
-    }
+    if (head->kind == PEOPLE_ADD) check_raw_add(current, head, payload);
+    else if (head->kind == PEOPLE_UPDATE) check_raw_update(current, head, payload);
+    else check_raw_remove(current, head, payload);
 }
 
 static void check_output(const fuzz_case *current) {
