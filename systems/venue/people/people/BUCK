@@ -52,6 +52,18 @@ c_test(
 )
 
 c_test(
+    name = "people_direct_test",
+    srcs = ["tests/people_direct_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "people_module_test",
+    srcs = ["tests/people_module_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
     name = "people_remove_test",
     srcs = ["tests/people_remove_test.c"],
     deps = [":bench", "//lib/rt/evtest:evtest"],
@@ -60,6 +72,12 @@ c_test(
 c_test(
     name = "people_seed_test",
     srcs = ["tests/people_seed_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "people_stored_test",
+    srcs = ["tests/people_stored_test.c"],
     deps = [":bench", "//lib/rt/evtest:evtest"],
 )
 

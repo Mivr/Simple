@@ -5,6 +5,7 @@
 #include <stdint.h>
 
 #include "lib/mod/caller/catalog/caller_catalog.h"
+#include "lib/mod/clock/catalog/clock_catalog.h"
 #include "lib/rt/evtest/evtest.h"
 #include "systems/venue/people/people/people.h"
 #include "systems/venue/shared/venue_people/venue_people.h"
