@@ -1,0 +1,59 @@
+#include "apps/club/app/club_app.h"
+
+#include "lib/mod/call/catalog/call_catalog.h"
+#include "lib/mod/caller/catalog/caller_catalog.h"
+#include "lib/mod/clock/catalog/clock_catalog.h"
+#include "lib/mod/declare/catalog/declare_catalog.h"
+#include "lib/mod/endpoints/catalog/endpoints_catalog.h"
+#include "systems/front/mcp/catalog/mcp_catalog.h"
+#include "systems/front/system/front_system.h"
+#include "systems/venue/foreign/venue_foreign.h"
+#include "systems/venue/people/catalog/people_catalog.h"
+#include "systems/venue/reservations/catalog/reservations_catalog.h"
+#include "systems/venue/system/venue_system.h"
+
+static const ev_system *const club_systems[] = {&venue_system, &club_money_placeholder, &club_outside_placeholder,
+                                              &front_system};
+
+static const ev_route club_routes[CLUB_ROUTES] = {
+    {.from = CLUB_FRONT, .from_kind = MCP_CALL_REQUEST_1, .into = CLUB_VENUE, .into_kind = VENUE_FOREIGN_CALL_REQUEST_1,
+     .entry = &call_request_1_entry},
+    {.from = CLUB_FRONT, .from_kind = MCP_ENDPOINTS_VERDICT, .into = CLUB_VENUE,
+     .into_kind = VENUE_FOREIGN_ENDPOINTS_VERDICT, .entry = &endpoints_verdict_entry},
+    {.from = CLUB_FRONT, .from_kind = MCP_CALLER_ASK, .into = CLUB_VENUE, .into_kind = PEOPLE_CALLER_ASK,
+     .entry = &caller_ask_entry},
+    {.from = CLUB_VENUE, .from_kind = PEOPLE_CALL_REPLY, .into = CLUB_FRONT, .into_kind = MCP_CALL_REPLY,
+     .entry = &call_reply_entry},
+    {.from = CLUB_VENUE, .from_kind = RESERVATIONS_CALL_REPLY, .into = CLUB_FRONT, .into_kind = MCP_CALL_REPLY,
+     .entry = &call_reply_entry},
+    {.from = CLUB_VENUE, .from_kind = PEOPLE_DECLARE_ROW, .into = CLUB_FRONT, .into_kind = MCP_DECLARE_ROW,
+     .entry = &declare_row_entry},
+    {.from = CLUB_VENUE, .from_kind = RESERVATIONS_DECLARE_ROW, .into = CLUB_FRONT, .into_kind = MCP_DECLARE_ROW,
+     .entry = &declare_row_entry},
+    {.from = CLUB_VENUE, .from_kind = PEOPLE_CALLER_KNOWN, .into = CLUB_FRONT, .into_kind = MCP_CALLER_KNOWN,
+     .entry = &caller_known_entry},
+    {.from = CLUB_VENUE, .from_kind = PEOPLE_CALLER_GONE, .into = CLUB_FRONT, .into_kind = MCP_CALLER_GONE,
+     .entry = &caller_gone_entry},
+    {.from = CLUB_VENUE, .from_kind = PEOPLE_CALLER_REFUSED, .into = CLUB_FRONT, .into_kind = MCP_CALLER_REFUSED,
+     .entry = &caller_refused_entry},
+};
+
+const ev_application club_application = {
+    .name = "club",
+    .systems = club_systems,
+    .system_count = sizeof club_systems / sizeof club_systems[0],
+    .routes = club_routes,
+    .route_count = CLUB_ROUTES,
+};
+
+const root_binding club_bindings[CLUB_BINDINGS] = {
+    {.system = CLUB_FRONT, .kind = MCP_HTTP_SEND, .driver = ROOT_DRIVER_SOCKET},
+    {.system = CLUB_FRONT, .kind = MCP_HTTP_RECEIVED, .driver = ROOT_DRIVER_SOCKET},
+    {.system = CLUB_FRONT, .kind = EV_KIND_STEP_REFUSED, .driver = ROOT_DRIVER_SOCKET},
+    {.system = CLUB_FRONT, .kind = MCP_HTTP_REFUSED, .driver = ROOT_DRIVER_SOCKET},
+    {.system = CLUB_FRONT, .kind = MCP_IO_LINE, .driver = ROOT_DRIVER_CONSOLE},
+    {.system = CLUB_FRONT, .kind = MCP_OUTCALL_REQUEST, .reply = MCP_OUTCALL_ANSWERED, .driver = ROOT_DRIVER_HTTPS},
+    {.system = CLUB_FRONT, .kind = MCP_CLOCK_TICK, .driver = ROOT_DRIVER_CLOCK},
+    {.system = CLUB_VENUE, .kind = PEOPLE_CLOCK_TICK, .driver = ROOT_DRIVER_CLOCK},
+    {.system = CLUB_VENUE, .kind = RESERVATIONS_CLOCK_TICK, .driver = ROOT_DRIVER_CLOCK},
+};

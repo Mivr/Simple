@@ -1,0 +1,101 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "app",
+    srcs = ["club_app.c", "club_check.c", "club_host.c", "club_placeholders.c"],
+    headers = ["club_app.h"],
+    deps = [
+        "//lib/base/core:core",
+        "//lib/mod/call/catalog:catalog",
+        "//lib/mod/caller/catalog:catalog",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/declare:declare",
+        "//lib/mod/declare/catalog:catalog",
+        "//lib/mod/endpoints/catalog:catalog",
+        "//lib/mod/http:http",
+        "//lib/mod/mcpserve:mcpserve",
+        "//lib/mod/mcpserve/reply:reply",
+        "//lib/mod/signin:signin",
+        "//lib/mod/signin/fetch:fetch",
+        "//systems/front/mcp/catalog:catalog",
+        "//systems/front/system:system",
+        "//systems/front/system:table",
+        "//systems/venue/foreign:foreign",
+        "//systems/venue/people/catalog:catalog",
+        "//systems/venue/reservations/catalog:catalog",
+        "//systems/venue/system:system",
+    ],
+    exported_deps = [
+        "//lib/drv/root:root",
+        "//lib/rt/evdecl:evdecl",
+        "//lib/rt/evhost:evhost",
+        "//lib/view/declare:declare",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "bench",
+    srcs = ["tests/club_bench.c"],
+    headers = ["tests/club_bench.h"],
+    exported_deps = [
+        ":app",
+        "//lib/rt/evplan:evplan",
+        "//lib/rt/evreach:evreach",
+        "//lib/rt/evwire:evwire",
+    ],
+)
+
+_DEPS = [
+    ":app",
+    ":bench",
+    "//lib/mod/call/catalog:catalog",
+    "//lib/mod/caller/catalog:catalog",
+    "//lib/rt/evplan:evplan",
+    "//lib/rt/evwire:evwire",
+    "//systems/front/mcp/catalog:catalog",
+    "//systems/front/system:system",
+    "//systems/front/system:table",
+    "//systems/venue/foreign:foreign",
+    "//systems/venue/people/catalog:catalog",
+    "//systems/venue/reservations/catalog:catalog",
+    "//systems/venue/system:system",
+]
+
+c_library(
+    name = "kit",
+    srcs = ["tests/club_kit.c"],
+    headers = ["tests/club_kit.h"],
+    deps = [
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/http/catalog:catalog",
+        "//lib/mod/io/catalog:catalog",
+        "//lib/mod/outcall/catalog:catalog",
+    ],
+    exported_deps = [
+        ":app",
+        "//lib/mod/declare:declare",
+    ],
+)
+
+c_test(name = "club_wiring_test", srcs = ["tests/club_wiring_test.c"], deps = _DEPS)
+
+c_test(name = "club_tables_test", srcs = ["tests/club_tables_test.c"], deps = _DEPS + [
+    ":kit",
+    "//lib/mod/declare:declare",
+    "//lib/mod/endpoints:endpoints",
+    "//lib/mod/outcall:outcall",
+])
+
+c_test(name = "club_host_test", srcs = ["tests/club_host_test.c"], deps = _DEPS + [
+    ":kit",
+    "//lib/mod/mcpserve:mcpserve",
+    "//lib/mod/mcpserve/reply:reply",
+    "//lib/rt/evreplay:evreplay",
+])
+
+c_test(name = "club_start_test", srcs = ["tests/club_start_test.c"], deps = [
+    ":app",
+    "//lib/sim/hostsim:hostsim",
+    "//systems/front/mcp/catalog:catalog",
+])
