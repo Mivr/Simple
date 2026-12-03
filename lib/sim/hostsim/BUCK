@@ -38,8 +38,12 @@ c_library(
     srcs = [
         "tests/fixture_app.c",
         "tests/fixture_run.c",
+        "tests/storm.c",
     ],
-    headers = ["tests/fixture.h"],
+    headers = [
+        "tests/fixture.h",
+        "tests/storm.h",
+    ],
     deps = [
         "//lib/mod/clock/catalog:catalog",
         "//lib/mod/http/catalog:catalog",
@@ -76,3 +80,7 @@ c_test(name = "hostsim_crash_test", srcs = ["tests/hostsim_crash_test.c"], deps 
 c_test(name = "hostsim_space_test", srcs = ["tests/hostsim_space_test.c"], deps = _DEPS)
 
 c_test(name = "hostsim_fetch_test", srcs = ["tests/hostsim_fetch_test.c"], deps = _DEPS)
+
+c_test(name = "hostsim_storm_test", srcs = ["tests/hostsim_storm_test.c"], deps = _DEPS)
+
+c_test(name = "hostsim_backoff_test", srcs = ["tests/hostsim_backoff_test.c"], deps = _DEPS)
