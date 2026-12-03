@@ -1,0 +1,26 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "mcpserve",
+    srcs = glob(["src/*.c"]),
+    headers = ["mcpserve.h"] + glob(["src/*.h"]),
+    deps = [
+        "//lib/fmt/httproute:httproute",
+        "//lib/fmt/mcp:mcp",
+        "//lib/rt/evcontract:evcontract",
+        "//lib/view/caller:caller",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/mcpwrap:mcpwrap",
+        "//lib/mod/call/catalog:catalog",
+        "//lib/mod/caller/catalog:catalog",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/declare/catalog:catalog",
+        "//lib/mod/endpoints/catalog:catalog",
+        "//lib/mod/http/catalog:catalog",
+        "//lib/mod/mcpserve/catalog:catalog",
+        "//lib/rt/evdecl:evdecl",
+    ],
+    visibility = ["PUBLIC"],
+)
