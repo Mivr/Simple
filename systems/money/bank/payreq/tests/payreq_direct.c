@@ -44,6 +44,7 @@ static uint32_t sink_used;
 static bool sink_sound;
 static const ev_handler *sink_row;
 static uint16_t emit_counts[EV_MAX_EMITS];
+static bool reads_dropped;
 
 static const ev_instance bank_instances[] = {
     {.module = &payreq_module, .state = &payreq_instance_state, .state_bytes = sizeof payreq_instance_state},
@@ -155,6 +156,7 @@ evplan_rc direct_open(evwire_report *report) {
     memset(&sales_state, 0, sizeof sales_state);
     result = evplan_build(&plan, &args, report);
     payreq_row = result == EVPLAN_OK ? find_payreq() : NULL;
+    reads_dropped = false;
     sink_reset(NULL);
     return result;
 }
@@ -202,6 +204,7 @@ bool direct_handle(uint16_t kind, const void *payload, uint32_t bytes, int64_t t
     sink_reset(row);
     if (row == NULL || payreq_row == NULL || bytes < row->least || bytes < row->entry->fixed_bytes) return false;
     view = payreq_row->view;
+    if (reads_dropped) view.read_count = 0;
     view.tail = (const unsigned char *)payload + row->entry->fixed_bytes;
     view.tail_bytes = bytes - row->entry->fixed_bytes;
     row->handle(&view, &head, payload, &out);
@@ -235,4 +238,30 @@ bool direct_output(uint16_t kind, uint32_t nth, ev_head *head, const unsigned ch
 
 bool direct_sound(void) {
     return sink_sound && (event_count == 0 || events[event_count - 1u].committed);
+}
+
+void direct_drop_reads(bool dropped) {
+    reads_dropped = dropped;
+}
+
+bool direct_answered(bank_answered_requests *answered) {
+    ev_head head;
+    const unsigned char *payload = NULL;
+    memset(answered, 0, sizeof *answered);
+    if (direct_count(BANK_ANSWERED_REQUESTS) != 1) return false;
+    if (!direct_output(BANK_ANSWERED_REQUESTS, 0, &head, &payload)) return false;
+    memcpy(answered, payload, sizeof *answered);
+    return true;
+}
+
+bool direct_refused_with(uint8_t reason) {
+    bank_answered_requests answered;
+    bank_payreq_rejected rejected;
+    ev_head head;
+    const unsigned char *payload = NULL;
+    if (!direct_sound() || direct_count(BANK_PAYREQ_ADDED) != 0 || direct_count(INVOICES_SET_PAYMENT) != 0) return false;
+    if (!direct_output(BANK_PAYREQ_REJECTED, 0, &head, &payload)) return false;
+    memcpy(&rejected, payload, sizeof rejected);
+    if (rejected.reason != reason || !direct_answered(&answered)) return false;
+    return answered.outcome == BANK_OUTCOME_REFUSED && answered.module_reason == reason && answered.refusal == 0;
 }

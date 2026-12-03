@@ -21,5 +21,8 @@ bool direct_ask(const bank_payreq_request *request, const char *reason);
 uint32_t direct_count(uint16_t kind);
 bool direct_output(uint16_t kind, uint32_t nth, ev_head *head, const unsigned char **payload);
 bool direct_sound(void);
+void direct_drop_reads(bool dropped);
+bool direct_answered(bank_answered_requests *answered);
+bool direct_refused_with(uint8_t reason);
 
 #endif

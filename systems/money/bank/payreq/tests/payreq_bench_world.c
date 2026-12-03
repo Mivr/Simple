@@ -31,6 +31,10 @@ int64_t bench_night_start(int32_t night) {
     return eutime_night_start_utc(night, PAYREQ_UTC_OFFSET_S);
 }
 
+int64_t bench_day_start(int32_t day) {
+    return eutime_local_to_utc(day, 0, PAYREQ_UTC_OFFSET_S);
+}
+
 call_request bench_call(void) {
     call_request call = {.ticket = {.conn = 41, .person = BENCH_PERSON, .tool = 2, .caller = CALL_CALLER_PERSON},
                          .starts = 3, .address = {.system = BENCH_SYSTEM, .slot = 3}, .args_bytes = 60};

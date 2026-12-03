@@ -62,6 +62,7 @@ int64_t bench_us(int64_t seconds);
 int32_t bench_today(void);
 int32_t bench_tonight(int64_t now_s);
 int64_t bench_night_start(int32_t night);
+int64_t bench_day_start(int32_t day);
 call_request bench_call(void);
 bank_payreq_request bench_request(int32_t amount_cents, int32_t due_day, const char *iban);
 uint32_t bench_pack_request(const bank_payreq_request *request, const char *reason, unsigned char *out);

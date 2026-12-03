@@ -60,3 +60,15 @@ c_library(
 
 c_test(name = "payreq_module_test", srcs = ["tests/payreq_module_test.c"], deps = [":bench"])
 
+
+c_test(name = "payreq_request_test", srcs = ["tests/payreq_request_test.c"], deps = [":bench"])
+
+c_test(name = "payreq_link_test", srcs = ["tests/payreq_link_test.c"], deps = [":bench"])
+
+c_test(name = "payreq_close_test", srcs = ["tests/payreq_close_test.c"], deps = [":bench"])
+
+c_test(name = "payreq_capacity_test", srcs = ["tests/payreq_capacity_test.c"], deps = [":bench"])
+
+c_test(name = "payreq_reason_test", srcs = ["tests/payreq_reason_test.c"], deps = [":bench"])
+
+c_test(name = "payreq_watch_test", srcs = ["tests/payreq_watch_test.c"], deps = [":bench"])
