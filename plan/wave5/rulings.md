@@ -918,3 +918,20 @@ counted on the operator line. No product application may bind a drop without a r
 **AO3.** T563a's paths grow, as AG1 allows, by the merged tests that pin the counts catalog's size
 (`lib/rt/evcat` `evcat_catalog_test.c`, `apps/demo/app/demo_app.h` `DEMO_PLAN_KINDS` 15 to 25, and whatever else the
 growth breaks): expectations change only by the counted growth, each listed.
+
+## AP. The runtime design pass after the resume
+
+**AP1. T522e (numbered glue files `src/<m>_glue_<n>.c`, finding `declaration-outside-glue`) and T558b (the fifteen
+`call.unwrap` descriptors into checked glue) merge as one batch**, as AJ2: either alone leaves the tree failing the
+check or the descriptors unchecked. Option (a) of the T558 note, as the designer chose: a tool change and a file move,
+no merged contract reopened.
+
+**AP2.** The symbols become `call_2_module` to `call_16_module`; `port.md` D48 and rows T650b, T676b are updated by
+the port designer at the next pass.
+
+**AP3.** AJ4's clash of a module name with a catalog entry word is left to the linker and the catalog tasks; T600f's
+check as merged (two modules with one last directory name) is what D50 requires. No T522f.
+
+**AP4.** T521e fixes the bench's large presets (a fix, not a limit). Kiosk's routed refusal start bound is 168 after
+T525c, computed by 7.2's rule and pinned by no test: T521e's brief adds the test that pins it in `apps/demo/app`'s
+plan tests if that stays within its paths, otherwise the next demo task does.
