@@ -158,9 +158,13 @@ static bool deliver(const call_request *call, const sending *send, delivered *se
     return true;
 }
 
-static void check_read(const calendar_answered *answered, uint16_t tool) {
+static bool outcome_fits_tool(const calendar_answered *answered, uint16_t tool) {
     bool range = answered->outcome == CALENDAR_OUTCOME_FOUND_RANGE && tool == CALENDAR_ASK_FIND;
-    require(answered->text_bytes == 0u && (answered->outcome == tool + 1u || range));
+    return answered->outcome == tool + 1u || range;
+}
+
+static void check_read(const calendar_answered *answered, uint16_t tool) {
+    require(answered->text_bytes == 0u && outcome_fits_tool(answered, tool));
     if (answered->outcome == CALENDAR_OUTCOME_FOUND) require(answered->first_night == answered->last_night);
     if (answered->outcome == CALENDAR_OUTCOME_UPCOMING) require(answered->limit >= 1u && answered->limit <= 50u);
     if (answered->outcome != CALENDAR_OUTCOME_UPCOMING) require(answered->limit == 0u);
