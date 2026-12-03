@@ -1,0 +1,134 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "bankbook",
+    srcs = glob(["src/*.c"]),
+    headers = ["bankbook.h"] + glob(["src/*.h"]),
+    deps = [
+        "//lib/fmt/euro:euro",
+        "//lib/fmt/eutime:eutime",
+        "//lib/fmt/jutf8:jutf8",
+        "//lib/rt/evcontract:evcontract",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/rt/evdecl:evdecl",
+        "//systems/money/books/catalog:catalog",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "bench",
+    srcs = [
+        "tests/bankbook_bench.c",
+        "tests/bankbook_build.c",
+        "tests/bankbook_direct.c",
+        "tests/bankbook_facts.c",
+        "tests/bankbook_put.c",
+    ],
+    headers = ["tests/bankbook_bench.h", "tests/bankbook_direct.h"],
+    deps = ["//lib/fmt/eutime:eutime"],
+    exported_deps = [
+        ":bankbook",
+        "//lib/rt/evtest:evtest",
+        "//systems/money/books/catalog:catalog",
+    ],
+)
+
+c_test(
+    name = "bankbook_account_test",
+    srcs = ["tests/bankbook_account_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "bankbook_statement_test",
+    srcs = ["tests/bankbook_statement_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "bankbook_line_test",
+    srcs = ["tests/bankbook_line_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "bankbook_batch_test",
+    srcs = ["tests/bankbook_batch_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "bankbook_text_test",
+    srcs = ["tests/bankbook_text_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "bankbook_void_test",
+    srcs = ["tests/bankbook_void_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "bankbook_coverage_test",
+    srcs = ["tests/bankbook_coverage_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "bankbook_select_test",
+    srcs = ["tests/bankbook_select_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "bankbook_names_test",
+    srcs = ["tests/bankbook_names_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "bankbook_capacity_test",
+    srcs = ["tests/bankbook_capacity_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "bankbook_replay_test",
+    srcs = ["tests/bankbook_replay_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "bankbook_module_test",
+    srcs = ["tests/bankbook_module_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "bankbook_stored_test",
+    srcs = ["tests/bankbook_stored_test.c"],
+    deps = [":bench"],
+)
+
+c_library(
+    name = "model",
+    srcs = [
+        "tests/bankbook_fuzz_lines.c",
+        "tests/bankbook_fuzz_ops.c",
+        "tests/bankbook_model.c",
+        "tests/bankbook_model_lines.c",
+    ],
+    headers = ["tests/bankbook_fuzz.h", "tests/bankbook_model.h"],
+    deps = ["//lib/fmt/eutime:eutime"],
+    exported_deps = [":bench"],
+)
+
+c_fuzz(
+    name = "bankbook_fuzz",
+    srcs = ["tests/bankbook_fuzz.c"],
+    deps = [":model"],
+)
