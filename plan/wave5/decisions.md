@@ -1129,3 +1129,13 @@ Phase 2 is done at `52b6d7a` (verified: 1,500 result files and 12,854 tests per 
   `rejected.command` keeps the old ids 0x0700–0x070F. `request_category_add.order` is `u32` (old `u16`). No
   `raise_refused`: `pos` raises nothing. Fuzz clean. **For T644a–e:** the answer fields are the contract; a gap is
   reported before the lock changes.
+
+## Notes from T670b
+
+- T670b (8940209): `outside.d1` catalog, scope 2, 13 entries (own `d1.started`, `ended`, `parse_next`, `pull_again`,
+  `unsure`; libraries `clock`, `io.blob_stored`, `outcall`), T670a's form (BC2; the README names each added field
+  and its reader). `ended` keeps icash's offsets, byte 6 reserved (d1 has no note), so the status module reads both
+  alike. `d1.unsure` is `{change, reserved}`: the push phase and round count are the sync module's state, set in the
+  fold of its own `unsure` (AE1). `parse_next` and `pull_again` take the five read operations, `started` and `ended`
+  all seven. Four 56-byte argument shapes and four 48-byte result shapes by operation; `d1_arg_change` unchanged
+  (`notes_hash` at 40); the result's verdict byte is not range-checked, so `d1_sync` checks it. Fuzz clean.
