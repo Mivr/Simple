@@ -662,3 +662,12 @@ tool systems is checked by the application's wiring test (T564), not the root.
   per AT1 (`the_initial_table_equals_counts_ask_table`). 5.6's `roll` is `roll_module` (instance `roll.call`). Tests
   run in a second bench (`served_bench`), as `tally_bench` is fixed to `tally_system`. Strict mode is first tested
   by T564.
+
+## Notes from T600d
+
+- T600d (7061303): `parity_sweep <list> <dir>` writes one case per action (99) from `tools_list.json`: call shapes,
+  the valid call, an unknown key, each required argument missing, every wrong JSON type, empty, blank and bad-escape
+  strings, bounds ±1; each signs in as `caller01`; all 99 run to the end on the old runner. An action's arguments
+  come from its line of the family description (the schema has no per-action required list). No bound is generated
+  for members inside object arguments or for properties of `shifts` and `lines` items. With the phase 3 seed,
+  `people.add`'s valid call meets the 128-person cap. Not yet run on the new runner (T600c).
