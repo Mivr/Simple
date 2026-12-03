@@ -4,9 +4,11 @@
 #include "ctest/ctest.h"
 #include "lib/edge/tokencheck/tests/edgefx.h"
 
-enum { VALUE_COUNT = 3, BITS_PER_BYTE = 8 };
+enum { VALUE_COUNT = 3, BITS_PER_BYTE = 8, FLIP_COUNT = 3, MARK_COUNT = 256 };
 
 static const uint8_t changed_values[VALUE_COUNT] = {'A', '.', 0x00};
+
+static const uint8_t age_flips[FLIP_COUNT] = {0x01, 0x80, 0xFF};
 
 static signin_store g_original;
 
@@ -76,7 +78,7 @@ static bool byte_signs(size_t offset) {
     size_t kid_end = record + offsetof(keyset_key_t, kid) + strlen(edgefx_kid_2048);
     size_t issuer_end = offsetof(signin_store, issuer) + strlen(edgefx_issuer_host);
     if (offset < issuer_end) {
-        return offset < offsetof(signin_store, age_known) || offset >= offsetof(signin_store, issuer);
+        return offset < offsetof(signin_store, reserved) || offset >= offsetof(signin_store, issuer);
     }
     if (offset < record || offset >= record + sizeof(keyset_key_t)) {
         return false;
@@ -111,6 +113,44 @@ static void t_every_changed_byte_of_the_records_gives_a_defined_verdict(ctest_t 
     CHECK_EQ_U64(test, record_changes_that_pass(0xFF, false), 0);
 }
 
+static void t_only_an_age_known_of_one_is_trusted(ctest_t *test) {
+    signin_store *keys = edgefx_keys();
+    size_t passes = 0;
+    for (size_t mark = 0; mark < MARK_COUNT; mark++) {
+        edgetoken_verdict_t verdict;
+        keys->age_known = (uint8_t)mark;
+        verdict = edgefx_check_id(EDGEFX_OK_2048);
+        passes += verdict == EDGETOKEN_OK;
+        CHECK(test, verdict == EDGETOKEN_OK || verdict == EDGETOKEN_E_NO_KEYS);
+    }
+    CHECK_EQ_U64(test, passes, 1);
+    CHECK_EQ_U64(test, keys->age_known, MARK_COUNT - 1);
+}
+
+static size_t age_changes_judged_wrongly(uint8_t flip, size_t *trusted) {
+    signin_store *keys = edgefx_keys();
+    size_t wrong = 0;
+    for (size_t offset = 0; offset < sizeof keys->age_s; offset++) {
+        edgetoken_verdict_t verdict;
+        keys->age_s = EDGEFX_AGE;
+        ((uint8_t *)&keys->age_s)[offset] ^= flip;
+        verdict = edgefx_check_id(EDGEFX_OK_2048);
+        *trusted += verdict == EDGETOKEN_OK;
+        wrong += verdict != (keys->age_s < (uint32_t)EDGETOKEN_KEYS_MAX_AGE_S ? EDGETOKEN_OK : EDGETOKEN_E_NO_KEYS);
+    }
+    keys->age_s = EDGEFX_AGE;
+    return wrong;
+}
+
+static void t_a_changed_age_is_trusted_only_below_a_day(ctest_t *test) {
+    size_t trusted = 0;
+    for (size_t flip = 0; flip < FLIP_COUNT; flip++) {
+        CHECK_EQ_U64(test, age_changes_judged_wrongly(age_flips[flip], &trusted), 0);
+    }
+    CHECK(test, trusted > 0);
+    CHECK(test, trusted < FLIP_COUNT * sizeof edgefx_keys()->age_s);
+}
+
 static void t_records_of_extreme_values_never_pass_or_crash(ctest_t *test) {
     signin_store *keys = edgefx_keys();
     memset(keys, 0xFF, sizeof *keys);
@@ -132,4 +172,6 @@ CTEST_SUITE("edgetoken_closed", {"no_changed_byte_of_a_2048_bit_token_passes", t
              t_no_changed_byte_of_the_signing_record_or_issuer_passes},
             {"every_changed_byte_of_the_records_gives_a_defined_verdict",
              t_every_changed_byte_of_the_records_gives_a_defined_verdict},
+            {"only_an_age_known_of_one_is_trusted", t_only_an_age_known_of_one_is_trusted},
+            {"a_changed_age_is_trusted_only_below_a_day", t_a_changed_age_is_trusted_only_below_a_day},
             {"records_of_extreme_values_never_pass_or_crash", t_records_of_extreme_values_never_pass_or_crash})

@@ -838,3 +838,46 @@ edits it, at merge, with the lines a design gives.
 
 **AI4. Parity compares state, not only answers:** a case passes when the replies are byte-identical AND the state
 each side folded is equal on every selector the port maps, after every case.
+
+## AJ. The second review of the port design (`review-port-6.md`)
+
+**AJ1. Phase 3 rounds 1 to 6 may start** on revision 6. The minors go into the briefs: T600b's paths include
+`tools/parity/golden/`; T600e's key fixture also signs the odd tokens the identity cases need (an email that is
+not an address, a token from a second key, the edge cases of `caller.c`), since its private key is discarded when
+the task ends; `host.md` 5.3's path `people/view` reads `people_view`.
+
+**AJ2. Phase 4 merges Front's table, the system declaration and its table rows as one batch** (T616b with T619a,
+T650b with T650d, T676b with T676d): the lead merges the three branches together and verifies once, so the wiring
+test never sees one without the others. No route is bound before it exists.
+
+**AJ3. T606b's differential test `vendored_layouts_equal_old_headers` is deleted with the old modules it compares**
+(T698b), as `lib/fmt/keyset`'s differential test is.
+
+**AJ4.** D50's naming rule also covers names that meet across a module and a catalog entry word (`resv` and
+`resv_change`, `d1.parse_next` beside `d1_parse`): the port designer adds them at the next pass; T600f's check
+finds them.
+
+## AK. Found by the implementer of T552 (HTTP routing)
+
+**AK1. A refusal reason the module does not know, with a known time, answers a bare 500.** The edge writes only
+reasons in the catalog's range, so the case is reachable only by a forged stored record (T1); failing closed with
+an internal error tells a stranger nothing. Also accepted as built: an endpoint refusal whose row now matches
+answers 404; a framing status the writer refuses answers 500; an unreadable table answers 404; the order of D21
+equals today's.
+
+## AL. Found by the implementer of T553 (MCP serving)
+
+**AL1. At most 13 systems have tools.** A handler declares at most 16 emits, and the request handler of
+`mcpserve.serve` needs three of its own (`pending`, `ask`, `send`), so it can address 13 systems; a tool of a
+system numbered 14 to 16 gets today's internal-failure answer. The application has four systems; the limit is
+stated in 3.5 and asserted by the application's wiring test (T564), not lifted.
+
+**AL2. A refusal routed back is only ever delivered to the system it came from** (`evlink_routed` sends it to
+the system its `origin_system` names), so a fold that cannot read its own system number need not check it.
+
+**AL3. A resumed call goes out as caller 1 or 2, never 3**, because `mcpserve.pending` does not record log mode.
+Log mode is for a first deployment only and production runs enforce; recorded as a difference for the host
+designer, who either adds the presence of log mode to the record (an additive catalog change) or states the limit.
+
+**AL4.** `evtest_kit_refold` fails after a preset of a state larger than 64 KiB (the journal readback caps an
+entry): a follow-up of the bench for the runtime designer; tests build large state by folding records.

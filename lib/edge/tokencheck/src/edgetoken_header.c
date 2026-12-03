@@ -44,11 +44,11 @@ static bool issuer_named(const signin_store *keys, const edgetoken_config_t *con
     return core_str_eq((core_str_t){keys->issuer, keys->issuer_bytes}, host);
 }
 
-static bool keys_fresh(const keyset_store_t *store, int64_t now_utc) {
-    if (store->n_keys == 0 || store->n_keys > KEYSET_KEYS_CAP || store->fetched_utc <= 0) {
+static bool keys_fresh(const signin_store *keys) {
+    if (keys->store.n_keys == 0 || keys->store.n_keys > KEYSET_KEYS_CAP) {
         return false;
     }
-    return now_utc - store->fetched_utc <= EDGETOKEN_KEYS_MAX_AGE_S;
+    return keys->age_known == 1 && keys->age_s < (uint32_t)EDGETOKEN_KEYS_MAX_AGE_S;
 }
 
 static edgetoken_verdict_t kid_verdict(edgetoken_job_t *job) {
@@ -71,7 +71,7 @@ edgetoken_verdict_t edgetoken_header_verdict(edgetoken_job_t *job) {
     if (verdict != EDGETOKEN_OK) {
         return verdict;
     }
-    if (!issuer_named(job->keys, job->config) || !keys_fresh(&job->keys->store, job->now_utc)) {
+    if (!issuer_named(job->keys, job->config) || !keys_fresh(job->keys)) {
         return EDGETOKEN_E_NO_KEYS;
     }
     return kid_verdict(job);

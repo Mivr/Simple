@@ -91,10 +91,12 @@ static void modulus_too_long(signin_store *keys) {
 
 static void fetched_in_the_future(signin_store *keys) {
     keys->store.fetched_utc = INT64_MAX;
+    keys->age_s = 0;
 }
 
 static void fetched_never(signin_store *keys) {
     keys->store.fetched_utc = INT64_MIN;
+    keys->age_known = 0;
 }
 
 static void t_damaged_key_records_check_nothing(ctest_t *test) {

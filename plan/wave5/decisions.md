@@ -427,3 +427,65 @@ known age; keys of unknown AGE (after a start) are not trusted, tested in T544b 
 
 The scope file gained the club application and the port's limits paths (9f7ddb4, ruling AI2, `port.md` 4.8):
 0 findings before any club package exists.
+
+## Notes from T548b (the blob driver), for the host designer
+
+Merged as built (2437706). Every failure that was silent is now answered once with its outcome (REFUSED, LIMIT,
+DISK), the stream then ends, so nothing is answered twice; a crash before the directory sync answers DISK, after it
+OK. Seven guard mutations each fail directed tests and the fuzz. The assertion `BLOBS_WINDOWS >= EVSTEP_BLOB_WINDOWS`
+lives in a test, since a driver may not depend on `lib/rt/evstep` (accepted). A part past index 0 for a stream
+that is not open stays silent; a failed put pushes nothing and its caller answers its own record; `idle_ms` gives
+the time until the oldest open stream is due.
+
+## Notes from T552 (HTTP routing)
+
+Merged as built (ruling AK1). Compared with today's bytes over 8,904 cases per mode: 48 differ, exactly the two
+stated caps (413 past 61,440 body bytes, 431 past 3,328 header bytes), the only things a stranger learns that
+today's server does not tell. Fuzz 200,000 runs in 66 s locally after the slow kit path was taken by one input in
+sixteen (chosen by a hash of the input); the build farm never finished a fuzz run.
+
+## Notes from T544b (the token check reads the key age)
+
+Merged as built (b3c05cd). Keys are trusted only when the store holds 1 to 4 keys, `age_known` is 1 and `age_s` is
+below 86,400; `fetched_utc` is no longer read. Compared with today's check over 118 cases in both modes: the only
+differences are U4's and AG4's (age exactly 86,400 is refused). Changed on purpose: a fetch time of 0 or below
+with a known age is now trusted (AF1). In the closed test, any change of `age_known` must refuse, and a change of
+`age_s` passes exactly when the new age stays below 86,400.
+
+## Notes from T600e (the parity key fixture)
+
+Merged (c23c5de): two public JWKS (the second key's is never served), 41 pre-signed tokens over 23 invented emails,
+including every odd token of ruling AJ1; both private keys were generated outside the worktree and deleted, and
+the lead checked that the committed key files hold only `n` and `e`. The case clock is 1,700,000,000 to
+1,900,000,000 (valid tokens 1,600,000,000 to 2,000,000,000): T600b and T600c keep their simulated clocks inside it.
+The tokens' outcomes in the README are stated from reading the check's rules; T600b proves them by signing callers
+in on the old server.
+
+## Notes from T606a (the converter frame), for the port designer
+
+Merged as built (f8c31c3). Choices to write into 7.1 and 7.2: the output is written as `<name>.part<k>` and moved
+into place by a `convert_mover` the binary supplies (kfs has no rename); an existing output is refused, never
+replaced; a failed run leaves its temporary file for the operator (deliberately: nothing is deleted
+automatically); one old group becomes one new group, a run with no group may be split where a group would
+overflow, a call group too large stops with FULL, deliveries go into the next group; `imported_call` is written
+per system before that system's first event of a call; every old kind needs exactly one mapping, checked before
+anything is written; a strict replay must answer SAME before the move. Not provable until mappings exist: the
+value check of a delivery on its own (it shares its origin's entry).
+
+## Notes from T607a (the old state dumps), for the port designer
+
+Merged (791495b). The dump opens a hub on `app_modules` (from `systems/club/root/app/src/registry.h`)
+and replays with `dlog_open` and `hub_replay`, never `app_open` (it needs credentials); the old log is never written
+(truncate, append and remove are overridden; a torn tail is cut in memory). The line format is in its README:
+keys in fixed order, hex ids, `\xNN` escapes, lines sorted by key; the new dump (T607b) copies it exactly. A
+reservation with a waiting change prints the texts `resv_view_text` returns. Not yet run on a full-size log.
+
+## Notes from T553 (MCP serving)
+
+Merged as built (7f20a98), rulings AL1 to AL4. Compared with today's `route_request` over 20,664 cases: 20,124
+answers byte-identical, 432 envelopes with today's arguments, 108 differences all from one tool the bench leaves
+unbound on purpose (internal-failure answer). Four guard mutations each fail directed tests and the fuzz. The fuzz
+folds records to build state and runs a handler on one input in eight (a fully checked step digests about 830 KB
+of state). The call table holds four calls; `http.closed` removes a call; the largest body is 262,143 bytes as
+today. `lib/mod/mcpserve/reply` (T554) copies the documented layout of `mcpserve.calls`, since the borders forbid
+including `mcpserve.h`.

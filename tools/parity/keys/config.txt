@@ -1,0 +1,4 @@
+issuer https://sign-in.example.com
+audience 3a9f0c71d2e84b65a0f1c3d5e7b92864
+kid 7e3b19c4
+reader_client_id 9c4e2b7a1d3f58e60a7b4c2d9e1f3a58.access
