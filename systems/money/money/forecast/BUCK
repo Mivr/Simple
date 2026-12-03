@@ -1,0 +1,80 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "forecast",
+    srcs = glob(["src/*.c"]),
+    headers = ["forecast.h"] + glob(["src/*.h"]),
+    deps = [
+        "//lib/rt/evcontract:evcontract",
+    ],
+    exported_deps = [
+        "//lib/rt/evdecl:evdecl",
+        "//systems/money/money/catalog:catalog",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "bench",
+    srcs = ["tests/forecast_bench.c", "tests/forecast_direct.c"],
+    headers = ["tests/forecast_bench.h", "tests/forecast_direct.h"],
+    exported_deps = [
+        ":forecast",
+        "//lib/rt/evtest:evtest",
+        "//systems/money/money/catalog:catalog",
+    ],
+)
+
+c_test(
+    name = "forecast_answer_test",
+    srcs = ["tests/forecast_answer_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "forecast_capacity_test",
+    srcs = ["tests/forecast_capacity_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "forecast_direct_test",
+    srcs = ["tests/forecast_direct_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "forecast_fold_test",
+    srcs = ["tests/forecast_fold_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "forecast_module_test",
+    srcs = ["tests/forecast_module_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "forecast_put_test",
+    srcs = ["tests/forecast_put_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "forecast_replay_test",
+    srcs = ["tests/forecast_replay_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "forecast_select_test",
+    srcs = ["tests/forecast_select_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "forecast_stored_test",
+    srcs = ["tests/forecast_stored_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
