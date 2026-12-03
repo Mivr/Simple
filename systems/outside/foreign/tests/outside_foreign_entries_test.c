@@ -15,10 +15,11 @@ typedef struct {
 } listed_entry;
 
 enum {
-    LISTED_COUNT = 70,
+    LISTED_COUNT = 73,
     FIRST_FACT = 2,
     FIRST_INPUT = 33,
-    FIRST_NOTIFY = 67
+    FIRST_NOTIFY = 67,
+    FIRST_ITEM = 70
 };
 
 static const listed_entry listed[LISTED_COUNT] = {
@@ -92,6 +93,9 @@ static const listed_entry listed[LISTED_COUNT] = {
     {&notify_raise_entry, "notify.raise"},
     {&notify_opened_entry, "notify.opened"},
     {&notify_rejected_entry, "notify.rejected"},
+    {&pos_item_set_entry, "pos.item_set"},
+    {&pos_item_gone_entry, "pos.item_gone"},
+    {&pos_item_dropped_entry, "pos.item_dropped"},
 };
 
 static size_t count_lines(const char *line) {
@@ -122,7 +126,7 @@ static bool name_line_holds(size_t index, const char *name) {
     return count_lines(line) == 1;
 }
 
-static void t_catalog_is_outside_foreign_in_scope_fifteen_with_seventy_entries(ctest_t *test) {
+static void t_catalog_is_outside_foreign_in_scope_15_with_73_entries(ctest_t *test) {
     CHECK_EQ_STR(test, outside_foreign.name, "outside.foreign");
     CHECK_EQ_U64(test, outside_foreign.scope, 15);
     CHECK_EQ_U64(test, outside_foreign.entry_count, LISTED_COUNT);
@@ -156,7 +160,9 @@ static void t_kinds_are_numbered_from_the_foreign_scope_base(ctest_t *test) {
     CHECK_EQ_U64(test, OUTSIDE_FOREIGN_CALENDAR_EVENT_SET, 15 * EV_SCOPE_KINDS + FIRST_FACT);
     CHECK_EQ_U64(test, OUTSIDE_FOREIGN_CALENDAR_PUT_EVENT, 15 * EV_SCOPE_KINDS + FIRST_INPUT);
     CHECK_EQ_U64(test, OUTSIDE_FOREIGN_NOTIFY_RAISE, 15 * EV_SCOPE_KINDS + FIRST_NOTIFY);
-    CHECK_EQ_U64(test, OUTSIDE_FOREIGN_NOTIFY_REJECTED, 15 * EV_SCOPE_KINDS + LISTED_COUNT - 1);
+    CHECK_EQ_U64(test, OUTSIDE_FOREIGN_NOTIFY_REJECTED, 15 * EV_SCOPE_KINDS + FIRST_ITEM - 1);
+    CHECK_EQ_U64(test, OUTSIDE_FOREIGN_POS_ITEM_SET, 15 * EV_SCOPE_KINDS + FIRST_ITEM);
+    CHECK_EQ_U64(test, OUTSIDE_FOREIGN_POS_ITEM_DROPPED, 15 * EV_SCOPE_KINDS + LISTED_COUNT - 1);
 }
 
 static void t_each_kind_resolves_to_the_owner_entry(ctest_t *test) {
@@ -198,10 +204,17 @@ static void t_the_mirror_inputs_are_the_owners_inputs(ctest_t *test) {
     CHECK(test, outside_foreign.entries[FIRST_NOTIFY - 1] == &bank_wallet_put_txn_entry);
 }
 
-static void t_the_notify_entries_end_the_list(ctest_t *test) {
+static void t_the_notify_entries_follow_the_mirror_inputs(ctest_t *test) {
     CHECK(test, outside_foreign.entries[FIRST_NOTIFY] == &notify_raise_entry);
     CHECK(test, outside_foreign.entries[FIRST_NOTIFY + 1] == &notify_opened_entry);
     CHECK(test, outside_foreign.entries[FIRST_NOTIFY + 2] == &notify_rejected_entry);
+}
+
+static void t_the_item_facts_end_the_list(ctest_t *test) {
+    CHECK(test, outside_foreign.entries[FIRST_ITEM] == &pos_item_set_entry);
+    CHECK(test, outside_foreign.entries[FIRST_ITEM + 1] == &pos_item_gone_entry);
+    CHECK(test, outside_foreign.entries[FIRST_ITEM + 2] == &pos_item_dropped_entry);
+    CHECK_EQ_U64(test, FIRST_ITEM + 3, LISTED_COUNT);
 }
 
 static void t_lock_names_the_catalog_and_every_entry_once(ctest_t *test) {
@@ -209,7 +222,7 @@ static void t_lock_names_the_catalog_and_every_entry_once(ctest_t *test) {
     for (size_t index = 0; index < LISTED_COUNT; index++) {
         CHECK(test, name_line_holds(index, listed[index].name));
     }
-    CHECK_EQ_U64(test, count_lines("head 70 "), 1);
+    CHECK_EQ_U64(test, count_lines("head 73 "), 1);
 }
 
 static void t_lock_hash_lines_equal_the_owner_entry_hashes(ctest_t *test) {
@@ -224,11 +237,12 @@ static void t_lock_carries_the_owner_ranges(ctest_t *test) {
     CHECK_EQ_U64(test, count_lines("range field verdict 1 6\n"), 1);
     CHECK_EQ_U64(test, count_lines("range field title_bytes 1 32\n"), 2);
     CHECK_EQ_U64(test, count_lines("range field reason 1 9\n"), 1);
+    CHECK_EQ_U64(test, count_lines("range field status 0 1\n"), 1);
+    CHECK_EQ_U64(test, count_lines("range field flags 0 134\n"), 1);
 }
 
 CTEST_SUITE("outside_foreign_entries",
-            {"catalog_is_outside_foreign_in_scope_fifteen_with_seventy_entries",
-             t_catalog_is_outside_foreign_in_scope_fifteen_with_seventy_entries},
+            {"catalog_is_outside_foreign_in_scope_15_with_73_entries", t_catalog_is_outside_foreign_in_scope_15_with_73_entries},
             {"lists_call_request_3_and_endpoints_verdict", t_lists_call_request_3_and_endpoints_verdict},
             {"lists_no_envelope_of_another_system", t_lists_no_envelope_of_another_system},
             {"every_entry_is_listed_by_pointer_in_order", t_every_entry_is_listed_by_pointer_in_order},
@@ -238,7 +252,8 @@ CTEST_SUITE("outside_foreign_entries",
             {"every_entry_crosses_the_border", t_every_entry_crosses_the_border},
             {"the_copied_facts_are_the_owners_facts", t_the_copied_facts_are_the_owners_facts},
             {"the_mirror_inputs_are_the_owners_inputs", t_the_mirror_inputs_are_the_owners_inputs},
-            {"the_notify_entries_end_the_list", t_the_notify_entries_end_the_list},
+            {"the_notify_entries_follow_the_mirror_inputs", t_the_notify_entries_follow_the_mirror_inputs},
+            {"the_item_facts_end_the_list", t_the_item_facts_end_the_list},
             {"lock_names_the_catalog_and_every_entry_once", t_lock_names_the_catalog_and_every_entry_once},
             {"lock_hash_lines_equal_the_owner_entry_hashes", t_lock_hash_lines_equal_the_owner_entry_hashes},
             {"lock_carries_the_owner_ranges", t_lock_carries_the_owner_ranges})

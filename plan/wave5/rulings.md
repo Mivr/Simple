@@ -1204,3 +1204,31 @@ subsystems; the lead regenerated it (6b283ea). A task that commits a raw file wr
 command that writes it in its README, and a task that changes `apps/club/app` or a system's subsystems regenerates
 every committed raw file and its pinned sizes in the same change (`git grep -l` for `.raw` under `tools/` and
 `apps/`). This is not a production matter: today's log is converted once by the final application (7.1).
+
+## BG. Found by the implementer of T672a (icash_sync)
+
+**BG1. Listed receipt ids reach `icash_sync` through two own records of `outside.icash`.** The old `icash.listed`
+(16 receipt ids per chunk of a COMPLETED or OPEN listing) and `icash.queued` have no record in revision 6's
+`outside.icash`, so the detail queue, `icash_needs_fetch`, the RECEIPT pick, the detail budget and the head-attempt
+rule had no input. Ruled: `outside.icash` grows (appended after its last entry; nothing moves) by
+`icash.listed {listing, ids[16], count}`, emitted by `icash_parse_receipts` (T672d) for each chunk of a listing walk
+slice, and `icash.queued {ids[16], count}`, emitted by `icash_sync`'s handler of `icash.listed`, which decides from
+its own state and `outside.money` which ids need a fetch; the fold of `icash.queued` fills the queue (AE1: the
+queue changes only in the fold of the module's own record). Both are internal. The walk's refusal rules of 4.7
+cover a refused `icash.listed` slice (the walk stays at its offset; the slice is emitted again).
+
+**BG2. The POS's refusal text reaches the result fact through `icash.refusal_text`.** `pos.change_refused` and
+`pos.category_refused` carry a 64-byte reason (the POS's error message cut to 64 bytes, or "the POS made a new
+category instead of changing this one"), which only the module that reads the inline answer sees. Ruled:
+`outside.icash` grows by `icash.refusal_text {call, reason[64]}`, emitted by the parse module that reads the answer,
+in the same step and before its `outcall.result`. By runtime rule 1 (breadth first: a record emitted earlier is
+folded before a later record's handlers run) it is folded before `icash_sync` handles the `outcall.done` of that
+call. `icash_sync` folds it into the reason slot of its open call (an input that carries a fact, AE4; it opens and
+closes nothing), and its handler of the `outcall.done` puts the reason into the refusal fact; an absent reason is
+empty. `icash_sync` keeps emitting the four result facts and answering their routed refusals (D40).
+
+**BG3. Who parses the inline answers.** Section 11 names no task for them. `icash_parse_menu` (T672c) reads the
+inline answers of login, `ADD`, `UPDATE`, `GROUP_ADD` and `GROUP_UPDATE` (emitting their `outcall.result` and, for a
+refusal, `icash.refusal_text`); `icash_parse_receipts` (T672d) reads `RECEIPT` and the `COMPLETED`, `OPEN` and
+`DELETED` listings. T672a adds the three entries of BG1 and BG2 to `systems/outside/icash/catalog/` (H4); T672c and
+T672d emit them. The old `icash.counts` and `icash.sync_requested` are replaced by the copies and `sync.run_wanted`.

@@ -18,6 +18,7 @@ typedef struct {
     uint8_t position;
     uint8_t slot;
     uint32_t person;
+    uint32_t holder;
 } shifts_problem;
 
 typedef struct {

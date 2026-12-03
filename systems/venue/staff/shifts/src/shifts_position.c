@@ -43,6 +43,7 @@ static void change_position(ev_out *out, const shifts_roster *roster, const shif
         return;
     }
     if (!shifts_emit_position_set(out, &fact)) return;
+    problem.holder = event->position == 0 ? 1u : 0u;
     (void)shifts_answer(out, request, STAFF_OUTCOME_CHANGED, &problem);
 }
 

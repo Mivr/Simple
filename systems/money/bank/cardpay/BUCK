@@ -1,0 +1,85 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "cardpay",
+    srcs = glob(["src/*.c"]),
+    headers = ["cardpay.h"] + glob(["src/*.h"]),
+    deps = [
+        "//lib/fmt/eutime:eutime",
+        "//lib/rt/evcontract:evcontract",
+    ],
+    exported_deps = [
+        "//lib/rt/evdecl:evdecl",
+        "//systems/money/bank/catalog:catalog",
+        "//systems/money/shared/money_bank:money_bank",
+        "//systems/money/shared/money_sales_shared:money_sales_shared",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "bench",
+    srcs = ["tests/cardpay_bench.c", "tests/cardpay_direct.c"],
+    headers = ["tests/cardpay_bench.h", "tests/cardpay_direct.h"],
+    deps = ["//lib/fmt/eutime:eutime"],
+    exported_deps = [
+        ":cardpay",
+        "//lib/rt/evtest:evtest",
+        "//systems/money/bank/catalog:catalog",
+        "//systems/money/money/catalog:catalog",
+    ],
+)
+
+c_library(
+    name = "model",
+    srcs = [
+        "tests/cardpay_fuzz_records.c",
+        "tests/cardpay_model.c",
+        "tests/cardpay_model_match.c",
+    ],
+    headers = ["tests/cardpay_fuzz.h", "tests/cardpay_model.h"],
+    deps = ["//lib/fmt/eutime:eutime"],
+    exported_deps = [":bench"],
+)
+
+c_test(
+    name = "cardpay_put_sale_test",
+    srcs = ["tests/cardpay_put_sale_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "cardpay_put_mark_test",
+    srcs = ["tests/cardpay_put_mark_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "cardpay_match_test",
+    srcs = ["tests/cardpay_match_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "cardpay_gap_test",
+    srcs = ["tests/cardpay_gap_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "cardpay_module_test",
+    srcs = ["tests/cardpay_module_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "cardpay_stored_test",
+    srcs = ["tests/cardpay_stored_test.c"],
+    deps = [":bench"],
+)
+
+c_fuzz(
+    name = "cardpay_fuzz",
+    srcs = ["tests/cardpay_fuzz.c"],
+    deps = [":model"],
+)
