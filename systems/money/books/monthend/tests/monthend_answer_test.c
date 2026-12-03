@@ -156,6 +156,10 @@ static void t_a_call_outside_its_ranges_is_dropped_without_an_answer(ctest_t *te
     bench_direct(&request, bench_months(), mark.seconds * BENCH_MICROS, &sink);
     CHECK_EQ_U64(test, sink.reserves, 0);
     mark.request.call.address.system = BENCH_SYSTEM;
+    mark.request.call.args_bytes = CALL_ARGS_MAX + 1;
+    bench_direct(&request, bench_months(), mark.seconds * BENCH_MICROS, &sink);
+    CHECK_EQ_U64(test, sink.reserves, 0);
+    mark.request.call.args_bytes = CALL_ARGS_MAX;
     bench_direct(&request, bench_months(), mark.seconds * BENCH_MICROS, &sink);
     CHECK_EQ_U64(test, sink.commits, 2);
     bench_direct(&request, NULL, mark.seconds * BENCH_MICROS, &sink);
