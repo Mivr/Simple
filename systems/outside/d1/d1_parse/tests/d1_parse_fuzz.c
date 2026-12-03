@@ -177,6 +177,11 @@ static void check_moved(const outcall_result *result) {
     require(memcmp(result->done_arg, zero, sizeof zero) == 0);
 }
 
+static void answer_again(void) {
+    uint32_t before = direct_total();
+    require(direct_answer_inline(BENCH_HTTP_OK, fx_text("{}")) && direct_total() == before);
+}
+
 static void model_case(const uint8_t *data, size_t size) {
     outcall_result result;
     core_str_t text;
@@ -191,6 +196,7 @@ static void model_case(const uint8_t *data, size_t size) {
     require(direct_result(&result) && direct_most_windows() <= 1);
     if (mode == ADJUST_MOVED) check_moved(&result);
     else check_whole(&result, mode);
+    answer_again();
 }
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
