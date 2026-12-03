@@ -7,6 +7,7 @@ c_library(
         "src/declare_hash.c",
         "src/declare_kinds.c",
         "src/declare_read.c",
+        "src/declare_tables.c",
         "src/declare_text.c",
         "src/declare_wire.c",
     ],
@@ -49,6 +50,8 @@ c_test(name = "declare_caps_test", srcs = ["tests/declare_caps_test.c"], deps = 
 c_test(name = "declare_read_test", srcs = ["tests/declare_read_test.c"], deps = [":declare"])
 
 c_test(name = "declare_check_test", srcs = ["tests/declare_check_test.c"], deps = [":declare", ":kit"])
+
+c_test(name = "declare_tables_test", srcs = ["tests/declare_tables_test.c"], deps = [":declare"])
 
 c_test(name = "declare_hash_test", srcs = ["tests/declare_hash_test.c"], deps = [":declare"])
 
