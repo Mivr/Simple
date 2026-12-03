@@ -1670,3 +1670,13 @@ The lead's reading:
   line; head 70 → 73; nothing moved). Changed `outside_foreign` expectations: the count test renamed
   `…_15_with_73_entries`; `the_notify_entries_end_the_list` renamed `the_notify_entries_follow_the_mirror_inputs`;
   new `the_item_facts_end_the_list`.
+
+## Notes from T643d
+
+- T643d (07529ff): Money's `ask_money`, 393 module lines, 6 result files, 46 tests; fuzz 361 s locally; fifteen guard
+  mutations each fail a directed test and the fuzz (table in the README).
+- Tools 3–10 are `ask_cash`'s (T643e drops tools outside 3..10); tool 11 or more answers BROKEN here. Error texts
+  carry no newline (the view adds it); non-object or broken input gets `the money data is not available.` The "has"
+  bits live in `ask_money.h` and a test checks they equal the forecast module's part bits. Scratch 266,240 bytes (as
+  the Venue asks). The module does not read `money.sales_shared` (no argument check needs it). **For T643f:** the
+  four 6.3 "outside the nights" texts and the old `moneytool` case map are in the README.
