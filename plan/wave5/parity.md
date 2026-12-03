@@ -43,3 +43,31 @@ Each is proved by module tests that feed the state or the answer directly (T604c
 The old tool's `the reservations are not available` (not reachable in production) and the new view's two fallback texts
 (`the reservations are not available`, `the change could not be recorded`: accepted differences 1 and 2 of 6.4, only for a
 stored answer that makes no sense) are unreachable end to end for the same reason as 496: only a stored record produces them.
+
+### Old `resvtool` tests settled by a note (ruling BB1)
+
+Each has a `# resvtool_<suite>/<name> unreachable <reason>` note in `cases/blocks/resvtool_blocks.case` of `tools/parity/cases/reservations`,
+which `reservations_coverage_test` checks. Seven old names; no accepted entry. Three more settle by a case block for the strings the
+runtime can reach (`two_queued_changes_show_together_and_settle_in_order`, `history_names_who_asked_when_and_each_outcome`,
+`cyrillic_notes_in_several_parts_round_trip`): their remaining strings (a change applied or failed by the website, a record in sync after it)
+need Outside's answer, which phase 3 has not.
+
+| Old test | Reason | Initials, date |
+|---|---|---|
+| `resvtool_list/a_busy_night_is_cut_under_the_budget_and_continues_by_offset` | needs a night of eight events with sixty reservations each; the seed has at most two events a night and no tool makes events (paging by offset is case `paging-and-seed-records-full`) | lead 2026-12-03 |
+| `resvtool_book/an_applied_booking_is_in_sync_and_a_refused_one_is_not_booked` | the website's answer (applied or refused) comes from Outside | lead 2026-12-03 |
+| `resvtool_cancel/an_applied_cancellation_can_be_reinstated` | the website's answer comes from Outside | lead 2026-12-03 |
+| `resvtool_update/an_applied_update_is_in_sync_and_a_failed_one_is_marked` | the website's answer comes from Outside | lead 2026-12-03 |
+| `resvtool_submit/a_refused_text_part_names_the_field_and_the_code` | after D10 the new side refuses before any change, so the record block of the reply differs from the old one (accepted entries of `texts-do-not-fit-pool`); the first line is equal | lead 2026-12-03 |
+| `resvtool_submit/a_request_that_cannot_be_submitted_is_not_recorded` | a failing log write is accepted difference 1 of 6.4; no scripted case makes the host's write fail | lead 2026-12-03 |
+| `resvtool_args/missing_slices_and_bind_problems_are_reported` | the test calls the toolset's `bind` and an app with a missing slice, which the new runtime cannot have | lead 2026-12-03 |
+
+## people (T608a: `tools/parity/cases/people`, its README)
+
+No accepted entry. Unreachable end to end (the module tests of T603a to T603c hold them):
+
+| Item | Reason | Initials, date |
+|---|---|---|
+| 6.3 rows 498, 504 and 518 (`peopletool_refusal`) | the old test scripts a reactor that gives a refusal the real module never gives (`the change was not understood`, an unknown reason, an add or a change answered with no fact); end to end the module cannot be made to answer so | lead 2026-12-03 |
+| `no_context_is_not_available`, `bind_*`, `missing_text_or_error_flag_fails_the_call`, `a_text_buffer_that_overflows_fails_the_call` | the old tests call the tool function directly | lead 2026-12-03 |
+| `a_command_that_cannot_be_logged_is_a_tool_error` (the full-log case) | fills the old log; accepted difference 1 of 6.4 | lead 2026-12-03 |

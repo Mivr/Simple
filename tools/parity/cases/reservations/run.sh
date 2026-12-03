@@ -131,6 +131,7 @@ for seed in typical full; do
     each_case "$seed" shared
     each_case "$seed" "$seed"
 done
+each_case typical blocks
 lists
 each_case pool pool
 each_case top top
