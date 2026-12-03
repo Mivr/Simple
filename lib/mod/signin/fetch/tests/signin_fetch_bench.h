@@ -70,7 +70,7 @@ const signin_pace *signin_fetch_bench_pace(void);
 const signin_store *signin_fetch_bench_keys(void);
 const outcall_calls *signin_fetch_bench_calls(void);
 int64_t signin_fetch_bench_now(void);
-void signin_fetch_bench_refuse(bool on);
+void signin_fetch_bench_refuse(bool wanted);
 void signin_fetch_bench_blob(const void *bytes, uint32_t length, const unsigned char *hash);
 evtest_rc signin_fetch_bench_step(uint16_t kind, const void *payload, uint32_t length, int64_t time_us);
 evtest_rc signin_fetch_bench_tick_at(int64_t time_us, uint32_t missed);

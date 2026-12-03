@@ -70,14 +70,21 @@ static evtest_rc apply(input_kind which) {
     return signin_fetch_bench_deliver(SIGNIN_FETCH_BENCH_DONE, &done, sizeof done, false);
 }
 
+static uint8_t tick_expected(state_kind state) {
+    if (state == FRESH) return SIGNIN_SCHEDULE;
+    return state == ASKED ? SIGNIN_MANUAL : NOTHING;
+}
+
+static uint8_t token_expected(state_kind state, input_kind input) {
+    if (state != FRESH && state != KEYS_MINUTE_OLD) return NOTHING;
+    return input == TOKEN_UNKNOWN_KEY ? SIGNIN_UNKNOWN_KEY : SIGNIN_NO_KEYS;
+}
+
 static uint8_t expected(state_kind state, input_kind input) {
-    bool busy = state == BUSY;
-    bool may = state == FRESH || state == KEYS_MINUTE_OLD;
-    if (input == TICK) return state == FRESH ? SIGNIN_SCHEDULE : state == ASKED ? SIGNIN_MANUAL : NOTHING;
-    if (input == ISSUER) return busy ? NOTHING : SIGNIN_START;
-    if (input == TOKEN_UNKNOWN_KEY) return may ? SIGNIN_UNKNOWN_KEY : NOTHING;
-    if (input == TOKEN_NO_KEYS) return may ? SIGNIN_NO_KEYS : NOTHING;
-    if (input == DONE_MATCHING) return busy ? ENDED : NOTHING;
+    if (input == TICK) return tick_expected(state);
+    if (input == ISSUER) return state == BUSY ? NOTHING : SIGNIN_START;
+    if (input == TOKEN_UNKNOWN_KEY || input == TOKEN_NO_KEYS) return token_expected(state, input);
+    if (input == DONE_MATCHING) return state == BUSY ? ENDED : NOTHING;
     return NOTHING;
 }
 

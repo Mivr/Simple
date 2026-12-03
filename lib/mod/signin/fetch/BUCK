@@ -51,3 +51,9 @@ c_test(name = "signin_fetch_wait_test", srcs = ["tests/signin_fetch_wait_test.c"
 c_test(name = "signin_fetch_clock_test", srcs = ["tests/signin_fetch_clock_test.c"], deps = [":bench"])
 
 c_test(name = "signin_fetch_stored_test", srcs = ["tests/signin_fetch_stored_test.c"], deps = [":bench"])
+
+c_fuzz(
+    name = "signin_fetch_answer_fuzz",
+    srcs = ["tests/signin_fetch_answer_fuzz.c"],
+    deps = [":bench"],
+)

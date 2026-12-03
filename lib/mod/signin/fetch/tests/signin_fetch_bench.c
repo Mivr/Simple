@@ -139,8 +139,8 @@ int64_t signin_fetch_bench_now(void) {
     return bench_clock;
 }
 
-void signin_fetch_bench_refuse(bool on) {
-    refusing = on;
+void signin_fetch_bench_refuse(bool wanted) {
+    refusing = wanted;
 }
 
 void signin_fetch_bench_blob(const void *bytes, uint32_t length, const unsigned char *hash) {

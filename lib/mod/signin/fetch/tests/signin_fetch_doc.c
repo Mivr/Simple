@@ -45,7 +45,9 @@ static void put_group(signin_fetch_doc *doc, const uint8_t *raw, uint32_t count)
 }
 
 static void put_base64url(signin_fetch_doc *doc, const uint8_t *raw, uint32_t count) {
-    for (uint32_t at = 0; at < count; at += 3u) put_group(doc, raw + at, count - at < 3u ? count - at : 3u);
+    for (uint32_t offset = 0; offset < count; offset += 3u) {
+        put_group(doc, raw + offset, count - offset < 3u ? count - offset : 3u);
+    }
 }
 
 void signin_fetch_doc_key(signin_fetch_doc *doc, const char *kid, uint32_t seed) {
