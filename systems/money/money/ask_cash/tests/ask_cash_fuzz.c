@@ -13,6 +13,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 enum { HEADER_BYTES = 48, RAW_CAP = 900, STORED_MAX = 6, SEEDS_MAX = 12, FACT_BYTES = 1024, TIMES = 6, KIT_EVERY = 4 };
 
 static const int64_t wide[] = {INT64_MIN, INT64_MIN + 1, -1, 0, 1, 2000000, 2000001, INT64_MAX - 1, INT64_MAX};
+static const int64_t cash_edges[] = {INT64_MIN, -1, 0, 1, 2000000, 2000001, INT64_MAX};
 static const int32_t narrow[] = {INT32_MIN, -1, 0, 1, 10956, 10957, 20790, 20793, 20794, 47481, 47482, INT32_MAX};
 static const char internal_failure[] = "the cash ledger is not available.";
 
@@ -106,11 +107,13 @@ static void seed_sales(uint64_t *state) {
     static const cash_bench_receipt receipts[] = {{MONEY_REG_BAR, MONEY_RECEIPT_SALE, 1000, 0},
                                                   {MONEY_REG_DOOR, MONEY_RECEIPT_SALE, 0, 1200},
                                                   {MONEY_REG_BAR, MONEY_RECEIPT_REFUND, 1370, 0},
-                                                  {MONEY_REG_BAR, MONEY_RECEIPT_SALE, 2000001, 0}};
+                                                  {MONEY_REG_BAR, MONEY_RECEIPT_SALE, 2000001, 0},
+                                                  {MONEY_REG_BAR, MONEY_RECEIPT_SALE, 2000000, 0},
+                                                  {MONEY_REG_DOOR, MONEY_RECEIPT_SALE, 1000000, 0}};
     uint64_t choice = pick_of(state, 6);
     if (choice < 3u) {
         (void)cash_bench_receipts((uint32_t)(1 + pick_of(state, 9000)), (uint32_t)(1 + pick_of(state, 3)),
-                                  dates[pick_of(state, 6)], &receipts[pick_of(state, 4)]);
+                                  dates[pick_of(state, 6)], &receipts[pick_of(state, 6)]);
     } else if (choice == 3u) {
         (void)cash_bench_totals(dates[pick_of(state, 6)], 70000, 28000);
     } else {
@@ -128,7 +131,8 @@ static void seed(uint64_t *state) {
 }
 
 static void stage_record(uint64_t *state, money_ledger_shared_record *record) {
-    if (pick_of(state, 2) == 0u) record->kind = (uint8_t)next_random(state);
+    static const uint8_t kinds[] = {0, 6, 7, 8, UINT8_MAX};
+    if (pick_of(state, 2) == 0u) record->kind = kinds[pick_of(state, sizeof kinds)];
     if (pick_of(state, 3) == 0u) record->night = narrow[pick_of(state, sizeof narrow / sizeof narrow[0])];
     if (pick_of(state, 3) == 0u) record->amount_cents = narrow[pick_of(state, sizeof narrow / sizeof narrow[0])];
     if (pick_of(state, 4) == 0u) record->direction = (uint8_t)next_random(state);
@@ -137,9 +141,12 @@ static void stage_record(uint64_t *state, money_ledger_shared_record *record) {
 }
 
 static void stage_text(uint64_t *state, money_ledger_shared_text *text) {
-    if (pick_of(state, 4) == 0u) text->offset = (uint32_t)next_random(state);
-    if (pick_of(state, 4) == 0u) text->counterparty_len = (uint8_t)next_random(state);
-    if (pick_of(state, 4) == 0u) text->note_len = (uint16_t)next_random(state);
+    static const uint32_t offsets[] = {0, 100, LEDGER_SHARED_TEXT_POOL - 40u, UINT32_MAX};
+    static const uint8_t counterparties[] = {0, 32, 33, UINT8_MAX};
+    static const uint16_t notes[] = {0, 768, 769, UINT16_MAX};
+    if (pick_of(state, 4) == 0u) text->offset = offsets[pick_of(state, 4)];
+    if (pick_of(state, 2) == 0u) text->counterparty_len = counterparties[pick_of(state, 4)];
+    if (pick_of(state, 3) == 0u) text->note_len = notes[pick_of(state, 4)];
     if (pick_of(state, 4) == 0u) text->state = (uint8_t)pick_of(state, 5);
 }
 
@@ -157,7 +164,7 @@ static void stage_sales(uint64_t *state) {
     uint32_t used = sales->n_nights < MONEY_SALES_SHARED_NIGHTS_CAP ? sales->n_nights : MONEY_SALES_SHARED_NIGHTS_CAP;
     for (uint32_t slot = 0; slot < used; slot++) {
         money_sales_shared_night *night = &sales->nights[slot];
-        if (pick_of(state, 2) == 0u) night->cash_cents = wide[pick_of(state, sizeof wide / sizeof wide[0])];
+        if (pick_of(state, 2) == 0u) night->cash_cents = cash_edges[pick_of(state, sizeof cash_edges / sizeof cash_edges[0])];
         if (pick_of(state, 3) == 0u) night->card_cents = wide[pick_of(state, sizeof wide / sizeof wide[0])];
         if (pick_of(state, 3) == 0u) night->receipts = (uint32_t)next_random(state);
         if (pick_of(state, 3) == 0u) night->refunds = (uint32_t)next_random(state);
@@ -185,8 +192,8 @@ static void prepare(const uint8_t *data) {
         else fold_extreme_sales(&state);
     }
     for (uint8_t record = 0; record < seeds; record++) seed(&state);
-    if ((data[5] & 7u) == 0u) stage_ledger(&state);
-    if ((data[5] & 0x38u) == 0u) stage_sales(&state);
+    if ((data[5] & 3u) == 0u) stage_ledger(&state);
+    if ((data[5] & 0x18u) == 0u) stage_sales(&state);
 }
 
 static int64_t time_of(const uint8_t *data) {
@@ -263,6 +270,15 @@ static void check_output(const call_request *call, const delivered *seen) {
     require(writes && seen->kind >= MONEY_LEDGER_ADD && seen->kind <= MONEY_LEDGER_COUNT);
 }
 
+static void run_longer(const uint8_t *data, const model_call *call, const cash_bench_scene *scene) {
+    call_request prefix = cash_bench_call(call->tool, scene->tail_bytes + 1u + data[7] % 8u);
+    delivered seen;
+    require(deliver(&prefix, scene, false, &seen));
+    check_output(&prefix, &seen);
+    require(seen.bytes == MONEY_ANSWERED_BOOKS_BYTES + strlen(internal_failure));
+    require(memcmp(seen.payload + MONEY_ANSWERED_BOOKS_BYTES, internal_failure, strlen(internal_failure)) == 0);
+}
+
 static void run_structured(const uint8_t *data) {
     model_call call;
     call_request prefix;
@@ -272,6 +288,10 @@ static void run_structured(const uint8_t *data) {
     model_world world = {.ledger = cash_bench_ledger(), .sales = cash_bench_sales(), .time_us = scene.time_us};
     model_choose(&call, data[1], data + 8);
     scene.tail_bytes = model_json(&call, json, sizeof json);
+    if ((data[6] & 0xC0u) == 0xC0u) {
+        run_longer(data, &call, &scene);
+        return;
+    }
     prefix = cash_bench_call(call.tool, scene.tail_bytes);
     require(deliver(&prefix, &scene, (data[0] & 0x70u) == 0u, &seen));
     check_output(&prefix, &seen);

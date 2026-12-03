@@ -228,7 +228,7 @@ void model_choose(model_call *call, uint16_t tool, const uint8_t selectors[MODEL
     for (uint8_t index = 0; index < TOOL_KEYS && keys[index] != MODEL_KEYS; index++) {
         uint8_t key = keys[index];
         uint8_t selector = selectors[key];
-        if (selector % 5u == 0u) continue;
+        if (selector % (call->tool == MONEY_TOOL_ADD_CASH_ENTRY && key != KEY_REPLACES ? 2u : 5u) == 0u) continue;
         call->values[key] = &tables[key].picks[(selector / 5u) % tables[key].count];
     }
 }
