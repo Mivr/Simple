@@ -1,0 +1,98 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "money_ledger_shared",
+    srcs = glob(["src/*.c"]),
+    headers = ["money_ledger_shared.h"] + glob(["src/*.h"]),
+    deps = ["//lib/rt/evcontract:evcontract"],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/rt/evdecl:evdecl",
+        "//systems/money/money/catalog:catalog",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "scene",
+    srcs = ["tests/ledger_scene.c"],
+    headers = ["tests/ledger_scene.h"],
+    exported_deps = [":money_ledger_shared"],
+)
+
+c_library(
+    name = "bench",
+    srcs = ["tests/ledger_bench.c"],
+    headers = ["tests/ledger_bench.h"],
+    exported_deps = [
+        ":scene",
+        "//lib/rt/evtest:evtest",
+        "//systems/money/money/catalog:catalog",
+    ],
+)
+
+c_test(
+    name = "ledger_module_test",
+    srcs = ["tests/ledger_module_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "ledger_fold_test",
+    srcs = ["tests/ledger_fold_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "ledger_refused_test",
+    srcs = ["tests/ledger_refused_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "ledger_direct_test",
+    srcs = ["tests/ledger_direct_test.c"],
+    deps = [":scene"],
+)
+
+c_test(
+    name = "ledger_position_test",
+    srcs = ["tests/ledger_position_test.c"],
+    deps = [":scene"],
+)
+
+c_test(
+    name = "ledger_select_test",
+    srcs = ["tests/ledger_select_test.c"],
+    deps = [":scene"],
+)
+
+c_test(
+    name = "ledger_text_test",
+    srcs = ["tests/ledger_text_test.c"],
+    deps = [":scene"],
+)
+
+c_test(
+    name = "ledger_stored_test",
+    srcs = ["tests/ledger_stored_test.c"],
+    deps = [":scene"],
+)
+
+c_test(
+    name = "ledger_capacity_test",
+    srcs = ["tests/ledger_capacity_test.c"],
+    deps = [":scene"],
+)
+
+c_test(
+    name = "ledger_names_test",
+    srcs = ["tests/ledger_names_test.c"],
+    deps = [":scene"],
+)
+
+c_test(
+    name = "ledger_replay_test",
+    srcs = ["tests/ledger_replay_test.c"],
+    deps = [":bench"],
+)
