@@ -8,7 +8,10 @@
 static void t_store_size_and_offsets_equal_the_plan(ctest_t *test) {
     CHECK_EQ_U64(test, sizeof(signin_store), 2904);
     CHECK_EQ_U64(test, offsetof(signin_store, issuer_bytes), 0);
-    CHECK_EQ_U64(test, offsetof(signin_store, reserved), 2);
+    CHECK_EQ_U64(test, offsetof(signin_store, age_known), 2);
+    CHECK_EQ_U64(test, offsetof(signin_store, reserved), 3);
+    CHECK_EQ_U64(test, offsetof(signin_store, age_s), 4);
+    CHECK_EQ_U64(test, SIGNIN_STORE_RESERVED_BYTES, 1);
     CHECK_EQ_U64(test, offsetof(signin_store, issuer), 8);
     CHECK_EQ_U64(test, offsetof(signin_store, issuer_pad), 261);
     CHECK_EQ_U64(test, offsetof(signin_store, store), 264);
@@ -28,6 +31,8 @@ static void t_zeroed_store_is_the_empty_state(ctest_t *test) {
     signin_store store;
     memset(&store, 0, sizeof store);
     CHECK_EQ_U64(test, store.issuer_bytes, 0);
+    CHECK_EQ_U64(test, store.age_known, 0);
+    CHECK_EQ_U64(test, store.age_s, 0);
     CHECK_EQ_U64(test, store.store.n_keys, 0);
     CHECK_EQ_I64(test, store.store.fetched_utc, 0);
     CHECK_EQ_U64(test, (unsigned char)store.issuer[0], 0);
@@ -36,9 +41,11 @@ static void t_zeroed_store_is_the_empty_state(ctest_t *test) {
 
 static void t_pace_size_and_offsets_equal_the_plan(ctest_t *test) {
     CHECK_EQ_U64(test, sizeof(signin_pace), 328);
-    CHECK_EQ_U64(test, offsetof(signin_pace, started_utc), 0);
-    CHECK_EQ_U64(test, offsetof(signin_pace, last_ok_utc), 8);
-    CHECK_EQ_U64(test, offsetof(signin_pace, last_failure_utc), 16);
+    CHECK_EQ_U64(test, offsetof(signin_pace, start_age_s), 0);
+    CHECK_EQ_U64(test, offsetof(signin_pace, ok_age_s), 4);
+    CHECK_EQ_U64(test, offsetof(signin_pace, failure_age_s), 8);
+    CHECK_EQ_U64(test, offsetof(signin_pace, reserved_age), 12);
+    CHECK_EQ_U64(test, offsetof(signin_pace, reserved_time), 16);
     CHECK_EQ_U64(test, offsetof(signin_pace, last_call), 24);
     CHECK_EQ_U64(test, offsetof(signin_pace, in_flight), 28);
     CHECK_EQ_U64(test, offsetof(signin_pace, fetches), 32);
@@ -59,14 +66,24 @@ static void t_pace_size_and_offsets_equal_the_plan(ctest_t *test) {
 }
 
 static void t_pace_fills_its_size_with_no_implicit_padding(ctest_t *test) {
-    size_t sum = 3 * sizeof(int64_t) + 5 * sizeof(uint32_t) + sizeof(uint64_t) + 2 * sizeof(uint16_t) + 6 * sizeof(uint8_t);
+    size_t sum = 9 * sizeof(uint32_t) + 2 * sizeof(uint64_t) + 2 * sizeof(uint16_t) + 6 * sizeof(uint8_t);
     sum += SIGNIN_PACE_RESERVED_BYTES + SIGNIN_HOST_MAX + SIGNIN_PACE_PAD_BYTES;
     CHECK_EQ_U64(test, sum, sizeof(signin_pace));
 }
 
 static void t_store_fills_its_size_with_no_implicit_padding(ctest_t *test) {
-    size_t sum = sizeof(uint16_t) + SIGNIN_STORE_RESERVED_BYTES + SIGNIN_HOST_MAX + SIGNIN_STORE_PAD_BYTES + sizeof(keyset_store_t);
+    size_t sum = sizeof(uint16_t) + sizeof(uint8_t) + SIGNIN_STORE_RESERVED_BYTES + sizeof(uint32_t) + SIGNIN_HOST_MAX + SIGNIN_STORE_PAD_BYTES + sizeof(keyset_store_t);
     CHECK_EQ_U64(test, sum, sizeof(signin_store));
+}
+
+static void t_limiter_size_and_offsets_equal_the_plan(ctest_t *test) {
+    CHECK_EQ_U64(test, sizeof(signin_limiter), 16);
+    CHECK_EQ_U64(test, offsetof(signin_limiter, window_left_s), 0);
+    CHECK_EQ_U64(test, offsetof(signin_limiter, lines), 4);
+    CHECK_EQ_U64(test, offsetof(signin_limiter, suppressed), 8);
+    CHECK_EQ_U64(test, offsetof(signin_limiter, fresh), 12);
+    CHECK_EQ_U64(test, offsetof(signin_limiter, reserved), 13);
+    CHECK_EQ_U64(test, sizeof(((signin_limiter *)0)->reserved), 3);
 }
 
 static void t_zeroed_pace_is_the_empty_state(ctest_t *test) {
@@ -79,8 +96,9 @@ static void t_zeroed_pace_is_the_empty_state(ctest_t *test) {
     CHECK_EQ_U64(test, pace.go_seq, 0);
     CHECK_EQ_U64(test, pace.failures, 0);
     CHECK_EQ_U64(test, pace.fetches, 0);
-    CHECK_EQ_I64(test, pace.last_ok_utc, 0);
-    CHECK_EQ_I64(test, pace.started_utc, 0);
+    CHECK_EQ_U64(test, pace.ok_age_s, 0);
+    CHECK_EQ_U64(test, pace.start_age_s, 0);
+    CHECK_EQ_U64(test, pace.failure_age_s, 0);
 }
 
 static void t_pace_holds_the_longest_issuer_host(ctest_t *test) {
@@ -95,5 +113,6 @@ CTEST_SUITE("signin_state",
             {"pace_size_and_offsets_equal_the_plan", t_pace_size_and_offsets_equal_the_plan},
             {"pace_fills_its_size_with_no_implicit_padding", t_pace_fills_its_size_with_no_implicit_padding},
             {"store_fills_its_size_with_no_implicit_padding", t_store_fills_its_size_with_no_implicit_padding},
+            {"limiter_size_and_offsets_equal_the_plan", t_limiter_size_and_offsets_equal_the_plan},
             {"zeroed_pace_is_the_empty_state", t_zeroed_pace_is_the_empty_state},
             {"pace_holds_the_longest_issuer_host", t_pace_holds_the_longest_issuer_host})
