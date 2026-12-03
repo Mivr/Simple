@@ -1,0 +1,132 @@
+load("@gate//rules:c.bzl", "c_binary", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "old",
+    srcs = [
+        "src/old_fixture.c",
+        "src/old_golden.c",
+        "src/old_open.c",
+        "src/old_reply.c",
+        "src/old_request.c",
+        "src/old_rows.c",
+        "src/old_run.c",
+        "src/old_seed.c",
+        "src/old_transport.c",
+    ],
+    headers = [
+        "parity_old.h",
+        "src/old_internal.h",
+    ],
+    deps = [
+        "//lib/ds/textparts:textparts",
+        "//lib/fmt/jdom:jdom",
+        "//systems/club/calendar/cal:cal",
+        "//systems/club/people/people:people",
+        "//systems/club/reservations/resv:resv",
+        "//tools/parity/keys:config",
+        "//tools/parity/keys:emails",
+        "//tools/parity/keys:jwks",
+        "//tools/parity/keys:tokens",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/base/ports:ports",
+        "//lib/sim/simclock:simclock",
+        "//lib/sim/simfs:simfs",
+        "//systems/club/root/app:app",
+        "//tools/parity/case:case",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "program",
+    srcs = [
+        "src/old_files.c",
+        "src/old_program.c",
+    ],
+    headers = [
+        "parity_old_program.h",
+        "src/old_files.h",
+    ],
+    deps = [
+        ":old",
+        "//lib/io/posix_fs:posix_fs",
+    ],
+    exported_deps = ["//lib/base/core:core"],
+    visibility = ["PUBLIC"],
+)
+
+c_binary(
+    name = "parity_old",
+    srcs = ["src/parity_old_main.c"],
+    deps = [":program"],
+)
+
+c_library(
+    name = "oldkit",
+    srcs = ["tests/oldkit.c"],
+    headers = ["tests/oldkit.h"],
+    deps = [],
+    exported_deps = [
+        ":old",
+        "//lib/sim/simfs:simfs",
+        "//tools/parity/keys:other_jwks",
+    ],
+)
+
+c_test(name = "old_run_test", srcs = ["tests/old_run_test.c"], deps = [":old", ":oldkit"])
+
+c_test(name = "old_access_test", srcs = ["tests/old_access_test.c"], deps = [":old", ":oldkit"])
+
+c_test(name = "old_reply_test", srcs = ["tests/old_reply_test.c"], deps = [":old"])
+
+c_test(
+    name = "old_golden_test",
+    srcs = ["tests/old_golden_test.c"],
+    deps = [
+        ":old",
+        ":oldkit",
+        "//tools/parity/golden:initialize",
+        "//tools/parity/golden:tools_list",
+    ],
+)
+
+c_test(
+    name = "old_rows_test",
+    srcs = ["tests/old_rows_test.c"],
+    deps = [
+        ":old",
+        ":oldkit",
+        "//tools/parity/golden:rows_bank",
+        "//tools/parity/golden:rows_books",
+        "//tools/parity/golden:rows_calendar",
+        "//tools/parity/golden:rows_cash",
+        "//tools/parity/golden:rows_feedback",
+        "//tools/parity/golden:rows_invoices",
+        "//tools/parity/golden:rows_labour",
+        "//tools/parity/golden:rows_money",
+        "//tools/parity/golden:rows_monthend",
+        "//tools/parity/golden:rows_notifications",
+        "//tools/parity/golden:rows_people",
+        "//tools/parity/golden:rows_pos",
+        "//tools/parity/golden:rows_reservations",
+        "//tools/parity/golden:rows_server",
+        "//tools/parity/golden:rows_shifts",
+        "//tools/parity/golden:rows_sync",
+    ],
+)
+
+c_test(
+    name = "old_seed_test",
+    srcs = ["tests/old_seed_test.c"],
+    deps = [
+        ":old",
+        ":oldkit",
+        "//tools/dump/old:dump_old",
+    ],
+)
+
+c_test(name = "old_program_test", srcs = ["tests/old_program_test.c"], deps = [":old", ":program"])
+
+c_fuzz(name = "old_reply_fuzz", srcs = ["tests/old_reply_fuzz.c"], deps = [":old"])

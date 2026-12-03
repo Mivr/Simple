@@ -52,6 +52,7 @@ changed here and in the work that followed from it.
 | 2026-12-02 | Whether house style becomes a gate judge or stays a script per repository (`plan/gate-events.md`, section 7) | Everything; it only affects where the check lives |
 | 2026-12-02 | Sign-in, two edge differences in the new admission library (`lib/view/caller`, T543), both stricter than today and neither reachable with tokens today's checker produces: in log mode a token whose email claim is the empty string gets "no signed-in caller" (today: "the sign-in email cannot be used here"; the stored event cannot tell an empty claim from a missing one), and in log mode a verdict value the checker never produces is refused (today it would be admitted). Accept? | Everything; both fail closed |
 | 2026-12-02 | Sign-in, log mode as it is today and stays: `ACCESS_MODE=log` admits the UNCHECKED email of a forged or expired token, with no reserved-address check. That is what log mode is for (first deployment only); the deployment notes say production runs `enforce`. Should the new server refuse to start in log mode unless a second, explicit setting says so, so that it cannot be left on by accident? | Everything; behaviour kept as today |
+| 2026-12-03 | Idle growth (AH3, port.md 4.9 M3b, Q1): ticks about 78 MB a day; connector polls add about 57 MB a day (predicted, `port.md` 4.9 M3b; measured by T677a–c); together about 135 MB, above the checkpoint's 100 MB flag. Options, none in this plan: ticks only while a conversation is open (AH3); longer idle periods for the catalog and calendar pulls; a parse module that keeps a digest per record and emits a put only for a changed one | Everything; the line is replaced by T677a–c's measured figures |
 
 ## Known limits found while building
 
@@ -500,3 +501,114 @@ take 5 min 50 s. Wipes are `memset` through a volatile function pointer; the ind
 `reserved[0]` carry them); the production transport cannot tell a connect failure from a write failure, so any
 failure after the connect call began reports `exchanged` 1; a plain number (at most 10 digits) can never match the
 12-digit run rule, the check stays.
+
+## Notes from T554 (MCP replies), for the host designer
+
+Merged as built (9a0e388) after ruling AM1 let the border check scope `lib/mod/mcpserve/reply`. Nine guard
+mutations: eight fail a directed test and the fuzz, the ninth is a dead duplicate guard (`used == 1` checked twice).
+Choices: a reply for a call marked refused is ignored and the next tick answers it with the internal-failure answer;
+a stored empty version header gives a bare 500 (no such call can reach a tool today). The bench folds
+`mcpserve.calls` by a mirror of `mcpserve.serve`'s fold (it cannot depend on that package): a real serve-plus-reply
+run across both modules is proven only in the application tests (T562b, T565), which must include it.
+
+## Notes from T566 (the key fetch), for the host designer
+
+Merged as built (1feb64e) after rulings AM1 and AM2. Glue and state named after the package (`fetch_module`,
+`fetch_state`; the scratch keeps `signin_fetch_scratch`). Five guard mutations each fail a directed test and the
+fuzz (the start fold clearing `go_seq` first survived both: a test and a fuzz check were added). Fuzz 200,000 runs
+in 511 s locally after the bench area went from 256 to 128 KiB. Choices for 4.13: "never fetched" is `fetches == 0`;
+a token-triggered fetch may start when `last_call == 0`; the start fold also clears `go_seq`; `fetch_now` always sets
+`asked`; an out-of-range ended reason reads as SCHEDULE and a key count above 4 as 0; an unreadable blob is an empty
+body (BAD_ANSWER); an issuer is known only if `keyset_issuer_host` accepts it.
+
+## Notes from T551 (the composition root), for the host designer
+
+Merged as built. Seven guard mutations each fail a directed test (start check, `secrets_forget`, unbound outlet,
+low-space rate, `exchanged`, option values, reader id); the key store is zero at every one of twelve exits. To write
+into 4.12 or correct: `<program> unpoison` is named in the poisoned-file line but not built (a driver may not reach
+`lib/rt/rawfile`: say where the operator tool lives); the root sets `reserve_bytes` to D and `refusal_limit` to 8
+itself where 4.12 says the template supplies them; the lock is tried once, its deadline ignored; an application
+without outcall or blob rows gets an idle stand-in driver; the start runs at most 256 turns or until four exchanges;
+a failed name lookup (exchanged 0) is not tested (faking it needs a five-parameter function). The AL1 limit of 13
+tool systems is checked by the application's wiring test (T564), not the root.
+
+## Notes from T563a, T563b, T567, T549b
+
+- T563a (c033a7b): the counts catalog grew by kinds 4100 to 4109 (AO3); the three own kinds are internal; AQ1.
+- T563b (e96ed03): the view answers any unknown outcome or a text length unlike the tail with the broken answer;
+  a view's handler row takes `.least = sizeof(<struct>)` (the merge check refuses a byte-count constant there),
+  which every ported view copies.
+- T567 (5292762) and AN1: `plis_wait_some`; an empty wait sleeps on the real seam.
+- T549b (63a4389): the driver watches the listener only when it may accept and a socket only in a state it reads
+  now; seven mutations each fail directed tests (and the fuzz where it reaches them). One `http.closed` per request:
+  a late part is dropped and counted in `sock.dropped` (kept across restarts; parts with a bad layout, of another
+  start or marked `again` are not counted). Two merged tests renamed because their names became false. Compared with
+  today's server over the 31 cases split at every byte (about 210,000 runs a side): only the two stated differences.
+
+## Notes from T521e
+
+- T521e (6f9b5a6): a test kit journal entry is capped by its kind (a preset at `EV_MAX_STATE_BYTES`, an event at
+  `EV_MAX_PAYLOAD_BYTES`); large presets refold, start and survive a refused delivery. Reverting the fix fails five
+  of seven new tests; the two cap tests pin the refusal, not which check refuses. One test name shortened to fit
+  64 characters. AP4's test pinning kiosk's routed refusal bound at 168 was outside its paths: it moves to T564.
+
+## Notes from T600a
+
+- T600a (3a1da90): `tools/parity/case` and `parity_compare`. Where port.md section 6 left a choice: the clock is set by
+  `at <s>` or `at +<s>`; `ticks n` moves it n seconds; the crash step is `crash`; `tools/list` and `initialize` take
+  an optional credential (`-`, `token:<name>`, `raw:<text>`); `capture NAME <before> <after>` takes the shortest run
+  on one line (at most 256 bytes); every step writes one transcript line after a first line `case <id>`; an accepted
+  difference is three lines (case, `old`, `new`) and accepts one line. A dump line's selector is its FIRST WORD:
+  T607b and the new dumps (T601c and after) must print it so. Open: a call argument cannot start with a space or hold
+  a line feed; a call cannot choose the protocol version; files over 8 MB untested.
+
+## Notes from T551b
+
+- T551b (c14d25c): `ROOT_DRIVER_DROP` refuses Front's three socket input kinds, the driven entries (`outcall.request`,
+  `io.blob_part`, `io.blob_close`, `io.line`, `http.send`, `http.received`, `rt.step_refused`) and unknown kinds; every
+  delivery is counted in `root_memory.dropped`, `again` included. The drop slot sits before the socket slot because
+  the loop gives the last driver the wait. The test fixture gained an optional note outlet (`signin.keys_wanted`, off
+  by default). The sample's and club's bindings are first exercised by T564 and T565.
+
+## Notes from T605c
+
+- T605c (00fdc00): `front.mcp` is the demo's Front catalog under the club's name (kinds 4096 to 4141 of host 3.9, the
+  ten libraries in 7.1's order); its lock differs from the demo's in the first line and the head hash only.
+
+## Notes from T563c
+
+- T563c (f78e692): the counter answers `ask_add` and `ask_show`; `counts_members` is new. `DEMO_PLAN_REFS` rises from
+  16 to 19 (the counter's two handler rows and one fold row), although 5.6 says it is untouched: forced by 5.6's own
+  rows, accepted; the test `plan_sizes_are_twenty_five_nineteen_and_four` renamed for it. A BROKEN answer carries
+  counter, total and amount 0 (its ranges cannot hold the bad value); an `ask_add` amount outside ±1000 answers BROKEN;
+  an out-of-range call is dropped with no answer, as `counts.ask` does. Twelve guard mutations each fail a directed
+  test and the fuzz. Nothing is wired into the served application yet (T563d, T564).
+
+## Notes from the T522e and T558b batch (AP1)
+
+- T522e and T558b (0bea123), merged as one batch: the merge check reads a numbered glue family `src/<m>_glue_<n>.c`
+  (2 to 16, no gap, canonical decimal; member 1 must exist) and reports `declaration-outside-glue`; `lib/mod/call`
+  has sixteen checked glue files and `call_modules.c` is gone. Names per AP2 (`call_2_module` to `call_16_module`);
+  port.md D48, H2, risk 17, T650b and T676b updated by the lead. A member holding an accessor or emit function is
+  both `glue-shape` and `raw-contract-call` (rule 1); a gap is reported once on `src`. No mutation check: behaviour is
+  unchanged and the thunks are copies of unwrap 1's; the fuzz ran clean locally (200,000 runs, 346 s).
+
+## Notes from T561
+
+- T561 (a50327d): `lib/sim/hostsim`, 38 tests; six guard mutations each fail a directed test. It found that merged
+  `signin.fetch` writes its keys path plain where the HTTPS driver fills a template (AR1, fixed by T566b); the
+  key-fetch tests of section 8 and the J1 test move to T561b (AR2). `lib/sim` is outside the limits check; the
+  implementer ran `evlimits` on it in a scratch clone: no finding. The test fixture turns `check_states` off (the
+  crash-point test took 4.9 s under the sanitizers with it on).
+
+## Notes from T600b
+
+- T600b (277e174): the old runner, the golden files (99 tools, 99 actions; `tools_list.json`, `initialize.json`,
+  16 row files) and the phase 3 seed. Like `clubd`, the runner ticks once after start and once after every writing
+  call; `at` alone moves the clock without a tick. Requests use the legacy protocol `2025-11-25`, with `action` added to
+  family arguments as the conformance script adds it. A call's transcript text is the tool text; `tools/list` and
+  `initialize` give the whole body; any other answer `http <status>` and the body. `answer signin keys ...` replaces
+  the key fixture for the next fetch; answers for other services stay queued (the old app gets no connector
+  credentials: T677a–d need a way to give them). The 128 seeded people fill `PEOPLE_CAP`, so a case signs in only as
+  `caller01` to `caller16`. The host check of `is_key_fetch` is untested (the old app makes no other outside call).
+  The lead allowed `scripted_exchange` 6 parameters (it implements `app_https_t.exchange`).

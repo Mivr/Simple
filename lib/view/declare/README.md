@@ -94,6 +94,15 @@ its cap or not valid UTF-8) or `DECLARE_E_WIRE` (a reserved field set, annotatio
 non-empty name held twice: two tools, two families, two actions of one family, two actions naming one tool, two
 endpoints with one path. A table that passes writes every row, and the reader accepts every row it writes.
 
+`declare_tables_check(tables, count, clash)` runs once over every table of an application (at most
+`DECLARE_TABLES_MAX` 80; 3.4 point (a)). In order, the first that applies is returned and `*clash` names where
+(table index and row; the `second_*` fields only for a pair, else equal to `first_*`): `DECLARE_E_COUNT` for a
+`NULL` argument, a `count` of 0 or above 80, or more than 160 tools in all; each table's own
+`declare_table_check` problem, with `first_table` set; `DECLARE_E_SHARED` for a tool name held by tools of two
+tables; `DECLARE_E_UNRUN` for an action whose `tool` names no declared tool, then for a tool named by no action
+or by two (the tool, and the second action). Retired rows (an empty name) are skipped; names compare byte for byte.
+On `DECLARE_FINE` `*clash` is all zero.
+
 ## What the reader refuses
 
 `declare_wire_read` returns false, and leaves the view all zero, for: no wire or no view; fewer than 16 bytes;
@@ -108,7 +117,7 @@ it). It reads only the given bytes. On success the view's texts point into the w
 
 `declare_wire_test` pins the bytes of each kind; `declare_caps_test` writes every string at its cap and refuses
 one byte past it; `declare_read_test` covers every refusal; `declare_check_test` the table check;
-`declare_hash_test` the SHA-256 vectors; `declare_examples_test` the rows of section 5 (the `people` and
+`declare_tables_test` the check across tables; `declare_hash_test` the SHA-256 vectors; `declare_examples_test` the rows of section 5 (the `people` and
 `reservations` tool tables with today's texts, pinned by the SHA-256 of their wires, Front's families, actions,
 server and the `/mcp` endpoint). `declare_read_fuzz` reads arbitrary bytes and requires that an accepted wire is
 rewritten byte for byte; `declare_write_fuzz` writes generated rows between guard bytes and reads them back.

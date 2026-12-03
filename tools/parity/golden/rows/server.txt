@@ -1,0 +1,5 @@
+server.name simple-club
+server.version 0.2.0
+server.instructions Runs one venue: its events, people, staff, money, point of sale, bank, supplier invoices, notifications and more, some of it mirrored from outside systems. Each tool covers one area: call it with action, which names what to do, and that action's arguments; the tool's description lists its actions. Each area says whether its changes are immediate or wait for an outside system. Times are the venue's local time unless a tool says otherwise.
+server.families 15
+server.toolsets 15

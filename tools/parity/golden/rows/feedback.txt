@@ -1,0 +1,94 @@
+family.order 3
+family.name feedback
+family.title Feedback
+family.summary Feature requests and bug reports about this server, with comments and statuses. Changes are immediate.
+action.order 0
+action.family feedback
+action.name request
+action.summary Ask for a new function of this server.
+action.tool request_feature
+action.order 1
+action.family feedback
+action.name report
+action.summary Report that something on this server does not work.
+action.tool report_bug
+action.order 2
+action.family feedback
+action.name list
+action.summary Requests and reports, most recently changed first, 20 per call.
+action.tool list_requests
+action.order 3
+action.family feedback
+action.name get
+action.summary One request in full, with history and comments.
+action.tool get_request
+action.order 4
+action.family feedback
+action.name comment
+action.summary Add a comment to a request.
+action.tool comment_on_request
+action.order 5
+action.family feedback
+action.name edit
+action.summary Change the title or body of your own open request.
+action.tool edit_request
+action.order 6
+action.family feedback
+action.name withdraw
+action.summary Withdraw your own open request.
+action.tool withdraw_request
+action.order 7
+action.family feedback
+action.name set_status
+action.summary Move a request to another status.
+action.tool set_request_status
+toolset.order 3
+toolset.name reqtool
+tool.order 0
+tool.name request_feature
+tool.title Request a feature
+tool.description Records a request for a new function of this server, in the name of the person calling. The request is stored immediately with status idea and gets an id such as R-14; anyone can then follow it with list_requests and get_request. Needs a title, one line saying what is wanted (at most 160 bytes of UTF-8), and may have a body that explains what the person wants to do and why (at most 4096 bytes). Limits count bytes, not characters: a Latin letter, digit or space is 1 byte, a Cyrillic letter 2, most emoji 4. Before adding, check with list_requests whether the same request is already there; if so, comment on it with comment_on_request instead. For something that does not work as it should, use report_bug.
+tool.schema {"type":"object","properties":{"title":{"type":"string","description":"One line saying what is wanted, at most 160 bytes of UTF-8."},"body":{"type":"string","description":"Optional details: what the person wants to do and why, at most 4096 bytes of UTF-8. Line breaks are allowed."}},"required":["title"],"additionalProperties":false}
+tool.flags 0
+tool.order 1
+tool.name report_bug
+tool.title Report a bug
+tool.description Records a report that something on this server does not work as it should, in the name of the person calling. The report is stored immediately with status reported and gets an id such as R-15; anyone can then follow it with list_requests and get_request. Needs a title, one line saying what is wrong (at most 160 bytes of UTF-8), and should have a body with what the person did, what happened and what they expected (at most 4096 bytes). Limits count bytes, not characters: a Latin letter, digit or space is 1 byte, a Cyrillic letter 2, most emoji 4. Before adding, check with list_requests (kind bug) whether the problem is already reported; if so, comment on it with comment_on_request instead. For a new function, use request_feature.
+tool.schema {"type":"object","properties":{"title":{"type":"string","description":"One line saying what does not work, at most 160 bytes of UTF-8."},"body":{"type":"string","description":"What the person did, what happened and what they expected, at most 4096 bytes of UTF-8. Line breaks are allowed."}},"required":["title"],"additionalProperties":false}
+tool.flags 0
+tool.order 2
+tool.name list_requests
+tool.title List requests
+tool.description Lists feature requests and bug reports, 20 per call, the ones whose status changed most recently first, so new and moving requests are at the top. Each line has the id, kind, status and the date it was set, the previous status, the marks NEW (created in the last 7 days), MOVED (status changed in the last 7 days) and INCOMPLETE (its text was not fully received), the title, the author and creation date, and the number of comments. When more requests match, the last line says how many were not shown and which offset shows them. Filters: status (a status word, or open for every request not yet implemented or fixed, declined, duplicate or withdrawn), kind (feature or bug) and mine (only the calling person's requests). Dates are local time. Read-only. Does not show bodies, history or comments: use get_request for one request.
+tool.schema {"type":"object","properties":{"status":{"type":"string","enum":["open","idea","reported","accepted","confirmed","planned","in_progress","implemented","fixed","declined","duplicate","withdrawn"],"description":"Only requests in this status; open means not yet implemented or fixed, declined, duplicate or withdrawn. Words at the same stage are the same filter: idea = reported, accepted = confirmed, implemented = fixed."},"kind":{"type":"string","enum":["feature","bug"],"description":"Only feature requests or only bug reports."},"mine":{"type":"boolean","default":false,"description":"Only requests the calling person made."},"offset":{"type":"integer","minimum":0,"default":0,"description":"How many matching requests to skip, in the order shown; the last line of a result says which offset shows the next ones."}},"additionalProperties":false}
+tool.flags 1
+tool.order 3
+tool.name get_request
+tool.title Show a request
+tool.description Shows one feature request or bug report in full: title, kind, status, author, body, the creation and the latest 20 status changes and edits in order with who, when and the note, and the comments in order with author and time. Shows the newest comments that fit, at most 20; when earlier comments are not shown, the last line says how many and which comments_from shows them. Needs the id, for example R-12. Times are local time. Read-only.
+tool.schema {"type":"object","properties":{"id":{"type":"string","description":"The request id, for example R-12."},"comments_from":{"type":"integer","minimum":1,"description":"The number of the newest comment to show (1 is the oldest); the comments before it are shown with it as far as they fit. Without it the newest comments are shown. The last line of a result says which value shows earlier ones."}},"required":["id"],"additionalProperties":false}
+tool.flags 1
+tool.order 4
+tool.name comment_on_request
+tool.title Comment on a request
+tool.description Adds a comment to a feature request or bug report in the name of the person calling: a detail, a question, an answer, or that a problem happened again. Anyone signed in may comment on any request in any status. The comment is stored immediately and cannot be edited or removed. Needs the id (for example R-12) and the text, at most 1024 bytes of UTF-8 (a Latin letter, digit or space is 1 byte, a Cyrillic letter 2, most emoji 4); for more, add several comments. Does not change the status: use set_request_status for that.
+tool.schema {"type":"object","properties":{"id":{"type":"string","description":"The request id, for example R-12."},"text":{"type":"string","description":"The comment, at most 1024 bytes of UTF-8. Line breaks are allowed."}},"required":["id","text"],"additionalProperties":false}
+tool.flags 0
+tool.order 5
+tool.name edit_request
+tool.title Edit a request
+tool.description Replaces the title, the body or both of a request the calling person made, while it is open (not yet implemented or fixed, declined, duplicate or withdrawn). The change is immediate and is recorded in the request's history; comments stay as they are. Needs the id and at least one of title (at most 160 bytes of UTF-8) and body (at most 4096 bytes; an empty body removes it). Also use it to send the text again when a request is marked INCOMPLETE. Only the author can edit; anyone else can comment instead.
+tool.schema {"type":"object","properties":{"id":{"type":"string","description":"The request id, for example R-12."},"title":{"type":"string","description":"The new title, at most 160 bytes of UTF-8. Leave out to keep the title."},"body":{"type":"string","description":"The new body, at most 4096 bytes of UTF-8; an empty string removes the body. Leave out to keep the body."}},"required":["id"],"additionalProperties":false}
+tool.flags 0
+tool.order 6
+tool.name withdraw_request
+tool.title Withdraw a request
+tool.description Withdraws a request the calling person made and no longer wants: its status becomes withdrawn, recorded in its history with who, when and the optional note (at most 48 bytes of UTF-8). Only the author can withdraw, and only while the request is open (not yet implemented or fixed, declined or duplicate). The change is immediate; the request and its comments stay visible, and the author can reopen it later with set_request_status. Needs the id, for example R-12.
+tool.schema {"type":"object","properties":{"id":{"type":"string","description":"The request id, for example R-12."},"note":{"type":"string","description":"Optional reason, at most 48 bytes of UTF-8, one line."}},"required":["id"],"additionalProperties":false}
+tool.flags 2
+tool.order 7
+tool.name set_request_status
+tool.title Set the status of a request
+tool.description Moves a feature request or bug report to another status, in the name of the person calling; anyone signed in may do this. Statuses of a feature: idea, accepted, planned, in_progress, implemented. Of a bug: reported, confirmed, planned, in_progress, fixed. For both: declined (will not be done) and duplicate (the same as another request, named in duplicate_of). Words at the same stage are interchangeable: idea = reported, accepted = confirmed, implemented = fixed. Any status may follow any other. The change is immediate and is recorded in the request's history with who, when and the optional note (at most 48 bytes of UTF-8; put longer explanations in a comment). A withdrawn request can be reopened only by its author. To withdraw a request, use withdraw_request.
+tool.schema {"type":"object","properties":{"id":{"type":"string","description":"The request id, for example R-12."},"status":{"type":"string","enum":["idea","reported","accepted","confirmed","planned","in_progress","implemented","fixed","declined","duplicate"],"description":"The new status."},"duplicate_of":{"type":"string","description":"With status duplicate only: the id of the original request, for example R-3."},"note":{"type":"string","description":"Optional short note, at most 48 bytes of UTF-8, one line; put longer explanations in a comment."}},"required":["id","status"],"additionalProperties":false}
+tool.flags 0

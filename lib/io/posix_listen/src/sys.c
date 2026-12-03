@@ -76,7 +76,7 @@ static int64_t s_close(void *ctx, int fd) {
 static int64_t s_wait(void *ctx, const int *fds, size_t n, uint32_t timeout_ms) {
     (void)ctx;
     struct pollfd pf[1u + PLIS_MAX_CONN];
-    if (fds == NULL || n == 0u || n > 1u + PLIS_MAX_CONN) {
+    if ((fds == NULL && n != 0u) || n > 1u + PLIS_MAX_CONN) {
         return -(int64_t)EINVAL;
     }
     for (size_t i = 0; i < n; i++) {

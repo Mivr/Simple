@@ -890,3 +890,76 @@ gave `lib/mod/<L>/<sub>` no scope. The check now classes `lib/mod/<L>/<M>` (othe
 module, held to every rule of `lib/mod/<L>`, its glue named after its last directory (`src/<M>_glue.c`); a package
 one level deeper still has no scope. The last directory names stay unique across the application (D50, T600f).
 The runtime designer writes it into 7.4.
+
+**AM2. A module's tests may use the generic modules of `lib/mod`.** `host.md` 4.13 tests `signin.fetch` with
+`outcall.queue` of the same subsystem; the border check refused the bench's dependency on `//lib/mod/outcall` and
+`//lib/mod/signin`. `test_may_use` gains `lib/mod`: a test composing real modules proves more than a stand-in of
+them, and product code is unchanged (a module still may not depend on another module). Edited by the lead.
+
+## AN. Found by the implementer of T567 (the listener wait)
+
+**AN1. An empty wait sleeps its timeout on the real seam.** The libc table's `s_wait` refused `n` 0 with
+`EINVAL`, so `plis_wait_some` with nothing to watch failed (`PLIS_NET`) where 4.2 says it sleeps. `poll` with no
+descriptors is a sleep; the check now refuses only a NULL list with a count above 0 or a count past the table. One
+line of `lib/io/posix_listen/src/sys.c`, inside AG2's exception; test
+`wait_some_with_nothing_to_watch_sleeps_the_timeout` on the real seam. Every merged test unchanged.
+
+## AO. The seventeenth pass of the host design (the demo tool group, 5.6)
+
+**AO1. The served sample is a second application** (`demo_served_application`, with its own tally declaration),
+beside the merged `demo_application`, so phase 1's exit check runs unchanged on the first. Accepted as the
+designer decided in section 12.
+
+**AO2. An outlet nothing drives in a binary may be bound to an explicit drop** (`ROOT_DRIVER_DROP`, task T551b):
+the kiosk's `desk.answer` in the served binary. The root still refuses an outlet bound to nothing; a drop binding is
+named in the application's root bindings, every dropped record stays stored (every event is stored), and the drop is
+counted on the operator line. No product application may bind a drop without a ruling naming the outlet.
+
+**AO3.** T563a's paths grow, as AG1 allows, by the merged tests that pin the counts catalog's size
+(`lib/rt/evcat` `evcat_catalog_test.c`, `apps/demo/app/demo_app.h` `DEMO_PLAN_KINDS` 15 to 25, and whatever else the
+growth breaks): expectations change only by the counted growth, each listed.
+
+## AP. The runtime design pass after the resume
+
+**AP1. T522e (numbered glue files `src/<m>_glue_<n>.c`, finding `declaration-outside-glue`) and T558b (the fifteen
+`call.unwrap` descriptors into checked glue) merge as one batch**, as AJ2: either alone leaves the tree failing the
+check or the descriptors unchecked. Option (a) of the T558 note, as the designer chose: a tool change and a file move,
+no merged contract reopened.
+
+**AP2.** The symbols become `call_2_module` to `call_16_module`; `port.md` D48 and rows T650b, T676b are updated by
+the port designer at the next pass.
+
+**AP3.** AJ4's clash of a module name with a catalog entry word is left to the linker and the catalog tasks; T600f's
+check as merged (two modules with one last directory name) is what D50 requires. No T522f.
+
+**AP4.** T521e fixes the bench's large presets (a fix, not a limit). Kiosk's routed refusal start bound is 168 after
+T525c, computed by 7.2's rule and pinned by no test: T521e's brief adds the test that pins it in `apps/demo/app`'s
+plan tests if that stays within its paths, otherwise the next demo task does.
+
+## AQ. Found by the implementer of T563a (the demo's ask module)
+
+**AQ1. `counter_show` declares `DECLARE_READ_ONLY` alone (1), not 5.** The merged wire check of `lib/view/declare`
+accepts 0, 1, 2, 4 and 6: idempotence is stated only for a tool that writes, a read-only tool being idempotent by
+nature. Section 5.6's 5 was a defect of the design; the implementer's choice stands, pinned by a test that 5 fails
+the check. Also accepted: the three own kinds are internal; a `call.asked` whose own fixed part is out of range is
+dropped without an answer, as `call.unwrap` drops one (Front answers at its deadline, AF2).
+
+## AR. Found by the implementer of T561 (the host simulator)
+
+**AR1. `signin.fetch` writes the keys path of its `outcall.request` as a template of one `LITERAL` segment** (4.11
+"Where": the path, the authorization value and the body of `outcall.request` are templates; a template of one
+`LITERAL` is a plain value). As merged (T566) it writes the plain bytes `/cdn-cgi/access/certs`, so the HTTPS driver's
+fill refuses it (`malformed`) and every key fetch ends `NO_SECRET` before any exchange. Task **T566b** fixes it in
+`lib/mod/signin/fetch` only: the path part is the 4-byte `cred_segment` header (`CRED_LITERAL`, 0 operands, the text's
+length) followed by the text, and `path_bytes` counts both; method and host stay plain. Tests:
+`the_path_is_one_literal_template` (the bytes after method and host parse as exactly one `LITERAL` holding the keys
+path) and `the_filled_path_is_the_keys_path` (filled by `lib/fmt/cred`'s fill, as the driver fills it, it gives
+`/cdn-cgi/access/certs`); every merged test that pins the emitted size or bytes changes by exactly the 4 header bytes,
+each listed. The merged tests did not catch it because no test of the module filled its path as the driver does.
+
+**AR2. T561 merges as built; T561b adds what the fault blocked**: the key-fetch tests of host section 8 (a fetch
+after every start, `NO_KEYS` until one succeeds, the storm cases, the fetch answered from a blob, a fixture token
+signing a caller in) and the J1 test (two systems with a tool subsystem in slot 1), after T566b. T561's choices stand:
+the keys fixture is `tools/parity/keys`; hostsim steps the root through its own start, turn and serve functions (a
+stepped run writes a byte-identical event file to `root_run`, pinned); the scripted transport matches host and path;
+quiet is 2,000 ms of simulated time with no driver work, held input or open client.

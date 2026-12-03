@@ -1,0 +1,88 @@
+#include <stdbool.h>
+#include <stdint.h>
+#include <string.h>
+
+#include "lib/mod/signin/fetch/src/signin_fetch_rules.h"
+
+static const char https_prefix[] = "https://";
+
+static uint32_t larger(uint32_t first, uint32_t second) {
+    return first > second ? first : second;
+}
+
+static uint32_t smaller(uint32_t first, uint32_t second) {
+    return first < second ? first : second;
+}
+
+uint32_t signin_pace_backoff_s(uint8_t failures) {
+    uint32_t wait = SIGNIN_PACE_BACKOFF_FIRST_S;
+    if (failures == 0u) return 0;
+    for (uint8_t doubled = 1; doubled < failures && wait < SIGNIN_PACE_BACKOFF_MAX_S; doubled++) wait *= 2u;
+    return smaller(wait, SIGNIN_PACE_BACKOFF_MAX_S);
+}
+
+uint32_t signin_pace_wait_s(const signin_pace *pace) {
+    if (pace->failures == 0u) return 0;
+    return larger(signin_pace_backoff_s(pace->failures), smaller(pace->retry_after_s, SIGNIN_RETRY_AFTER_MAX));
+}
+
+static bool keys_are_old(const signin_pace *pace, const signin_pace_ages *ages) {
+    return pace->fetches == 0u || ages->ok_age_s >= SIGNIN_PACE_PERIOD_S;
+}
+
+bool signin_pace_due(const signin_pace *pace, const signin_pace_ages *ages) {
+    if (pace->asked != 0u) return true;
+    if (pace->failures == 0u) return keys_are_old(pace, ages);
+    return ages->start_age_s >= signin_pace_wait_s(pace);
+}
+
+bool signin_pace_may_trigger(const signin_pace *pace) {
+    return pace->last_call == 0u || pace->start_age_s >= larger(SIGNIN_PACE_TRIGGER_GAP_S, signin_pace_wait_s(pace));
+}
+
+uint32_t signin_pace_age_after(uint32_t age_s, uint32_t missed) {
+    uint64_t aged = (uint64_t)age_s + missed + 1u;
+    return aged >= UINT32_MAX ? UINT32_MAX : (uint32_t)aged;
+}
+
+signin_pace_ages signin_pace_ages_after(const signin_pace *pace, uint32_t missed) {
+    signin_pace_ages ages = {.start_age_s = signin_pace_age_after(pace->start_age_s, missed),
+                             .ok_age_s = signin_pace_age_after(pace->ok_age_s, missed)};
+    return ages;
+}
+
+void signin_pace_count(signin_pace *pace, uint32_t missed) {
+    pace->start_age_s = signin_pace_age_after(pace->start_age_s, missed);
+    pace->ok_age_s = signin_pace_age_after(pace->ok_age_s, missed);
+    pace->failure_age_s = signin_pace_age_after(pace->failure_age_s, missed);
+}
+
+bool signin_pace_awaits(const signin_pace *pace, uint32_t call) {
+    return pace->in_flight != 0u && call == pace->in_flight;
+}
+
+bool signin_pace_host_accepted(core_str_t host) {
+    char issuer[SIGNIN_FETCH_HTTPS_PREFIX_BYTES + SIGNIN_HOST_MAX];
+    core_str_t taken;
+    if (host.ptr == NULL || host.len == 0u || host.len > SIGNIN_HOST_MAX) return false;
+    memcpy(issuer, https_prefix, SIGNIN_FETCH_HTTPS_PREFIX_BYTES);
+    memcpy(issuer + SIGNIN_FETCH_HTTPS_PREFIX_BYTES, host.ptr, host.len);
+    return keyset_issuer_host((core_str_t){issuer, SIGNIN_FETCH_HTTPS_PREFIX_BYTES + host.len}, &taken);
+}
+
+uint32_t signin_pace_issuer_shown(const signin_pace *pace) {
+    return pace->issuer_bytes <= SIGNIN_HOST_MAX ? pace->issuer_bytes : 0u;
+}
+
+bool signin_pace_issuer_known(const signin_pace *pace) {
+    return signin_pace_host_accepted((core_str_t){pace->issuer, signin_pace_issuer_shown(pace)});
+}
+
+uint32_t signin_pace_next_call(uint32_t last_call) {
+    return last_call == UINT32_MAX ? 1u : last_call + 1u;
+}
+
+bool signin_pace_readable(uint16_t host_bytes, ev_bytes tail) {
+    if (host_bytes > SIGNIN_HOST_MAX) return false;
+    return host_bytes == 0u || (tail.bytes != NULL && host_bytes <= tail.len);
+}

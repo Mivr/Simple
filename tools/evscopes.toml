@@ -16,7 +16,7 @@ systems = ["systems/venue", "systems/money", "systems/outside", "systems/front"]
 [libraries]
 module_may_use = ["lib/rt/evcontract", "lib/rt/evdecl", "lib/base/core", "lib/fmt", "lib/ds", "lib/view",
                   "lib/mod/*/catalog"]
-test_may_use = ["lib/rt/evtest", "lib/rt/evcat", "lib/rt/evplan", "lib/rt/evwire", "lib/sim"]
+test_may_use = ["lib/rt/evtest", "lib/rt/evcat", "lib/rt/evplan", "lib/rt/evwire", "lib/sim", "lib/mod"]
 driver_may_use = ["lib/rt/evhost", "lib/rt/evcontract", "lib/mod/*/catalog", "lib/edge", "lib/fmt", "lib/io",
                   "lib/base"]
 edge_may_use = ["lib/fmt", "lib/io/rs256", "lib/view/caller", "lib/mod/*/catalog", "lib/base"]
@@ -71,3 +71,11 @@ function = "tear_list"
 measure = "parameter-count"
 allowed = 6
 reason = "implements ports_kfs_ops_t.list"
+
+# The one below implements app_https_t.exchange (systems/club/root/app/app.h) in the old runner's scripted transport.
+[[limits.allow]]
+file = "tools/parity/old/src/old_transport.c"
+function = "scripted_exchange"
+measure = "parameter-count"
+allowed = 6
+reason = "implements app_https_t.exchange"

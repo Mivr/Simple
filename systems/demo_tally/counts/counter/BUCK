@@ -40,6 +40,18 @@ c_test(
     deps = [":bench", "//lib/rt/evtest:evtest"],
 )
 
+c_test(
+    name = "counter_ask_test",
+    srcs = ["tests/counter_ask_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "counter_answered_test",
+    srcs = ["tests/counter_answered_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
 c_fuzz(
     name = "counter_fuzz",
     srcs = ["tests/counter_fuzz.c"],

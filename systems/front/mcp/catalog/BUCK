@@ -1,0 +1,69 @@
+load("@gate//rules:c.bzl", "c_embed", "c_library", "c_test")
+
+c_library(
+    name = "catalog",
+    srcs = ["mcp_catalog.c"],
+    headers = ["mcp_catalog.h"],
+    deps = [
+        "//lib/mod/call/catalog:catalog",
+        "//lib/mod/caller/catalog:catalog",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/declare/catalog:catalog",
+        "//lib/mod/endpoints/catalog:catalog",
+        "//lib/mod/http/catalog:catalog",
+        "//lib/mod/io/catalog:catalog",
+        "//lib/mod/mcpserve/catalog:catalog",
+        "//lib/mod/outcall/catalog:catalog",
+        "//lib/mod/signin/catalog:catalog",
+    ],
+    exported_deps = ["//lib/rt/evdecl:evdecl"],
+    visibility = ["PUBLIC"],
+)
+
+c_embed(name = "mcp_lock", src = "mcp.lock", symbol = "mcp_lock", max_bytes = 65536)
+
+c_test(
+    name = "mcp_lock_test",
+    srcs = ["tests/mcp_lock_test.c"],
+    deps = [":catalog", ":mcp_lock", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "mcp_catalog_test",
+    srcs = ["tests/mcp_catalog_test.c"],
+    deps = [
+        ":catalog",
+        ":mcp_lock",
+        "//lib/mod/call/catalog:catalog",
+        "//lib/mod/caller/catalog:catalog",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/declare/catalog:catalog",
+        "//lib/mod/endpoints/catalog:catalog",
+        "//lib/mod/http/catalog:catalog",
+        "//lib/mod/io/catalog:catalog",
+        "//lib/mod/mcpserve/catalog:catalog",
+        "//lib/mod/outcall/catalog:catalog",
+        "//lib/mod/signin/catalog:catalog",
+        "//lib/rt/evcat:evcat",
+    ],
+)
+
+c_test(
+    name = "mcp_table_test",
+    srcs = ["tests/mcp_table_test.c"],
+    deps = [
+        ":catalog",
+        ":mcp_lock",
+        "//lib/mod/call/catalog:catalog",
+        "//lib/mod/caller/catalog:catalog",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/declare/catalog:catalog",
+        "//lib/mod/endpoints/catalog:catalog",
+        "//lib/mod/http/catalog:catalog",
+        "//lib/mod/io/catalog:catalog",
+        "//lib/mod/mcpserve/catalog:catalog",
+        "//lib/mod/outcall/catalog:catalog",
+        "//lib/mod/signin/catalog:catalog",
+        "//lib/rt/evcat:evcat",
+    ],
+)

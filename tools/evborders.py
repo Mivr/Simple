@@ -511,6 +511,12 @@ ROW_KEYS = {
 DESCRIPTOR_KEYS = {"name", "handlers", "handler_count", "reads", "read_count", "selectors", "selector_count", "slots",
                    "slot_count", "state_bytes", "scratch_bytes"}
 SINGLE_ITEMS = {"handlers", "selectors", "reads", "slots", "slot-enum", "descriptor", "emit-slot"}
+MEMBER_FORBIDDEN = {"slot-enum", "accessor", "emit", "emit-slot"}
+FAMILY_FIRST, FAMILY_LAST = 2, 16
+MEMBER_FILE = re.compile(r"(\w+)_glue_(\w+)\.c")
+DECLARATION_TYPES = "ev_module|ev_handler|ev_fold|ev_selector|ev_read|ev_emit"
+DECLARATION = re.compile(rf"^[ \t]*(?:static[ \t]+)?(?:const[ \t]+)?(?:(?:{DECLARATION_TYPES})[ \t]+\w+|"
+                         rf"ev_entry[ \t]*\*[ \t]*const[ \t]+\w+)[ \t]*(?:\[[^\]\n]*\])?[ \t]*=", re.M)
 
 
 def template_pattern(template, module):
@@ -536,9 +542,14 @@ def norm(tokens):
 class Glue:
     """One glue file split into its items (section 5.2)."""
 
-    def __init__(self, path, module):
-        self.path, self.module, self.items, self.problems = path, module, [], []
-        self.patterns = [(kind, template_pattern(text, module)) for kind, text in TEMPLATES]
+    def __init__(self, path, module, number=None):
+        self.path, self.module, self.number, self.items, self.problems = path, module, number, [], []
+        self.patterns = [(kind, template_pattern(self.template(text), module)) for kind, text in TEMPLATES
+                         if number is None or kind not in MEMBER_FORBIDDEN]
+
+    def template(self, text):
+        """A member of a numbered family names its descriptor <m>_<n>_module (section 7.4)."""
+        return text if self.number is None else text.replace("<m>_module", f"<m>_{self.number}_module")
 
     def problem(self, line, detail):
         finding = Finding("glue-shape", f"{self.path}:{line}", detail)
@@ -568,8 +579,8 @@ def item_of(glue, statement):
     return None
 
 
-def read_glue(root, path, module):
-    glue = Glue(path, module)
+def read_glue(root, path, module, number=None):
+    glue = Glue(path, module, number)
     for statement in glue_statements(glue, evlock.ascii_text(evlock.read_bytes(os.path.join(root, path)), path)):
         item = item_of(glue, statement)
         glue.items += [item] if item else []
@@ -632,27 +643,31 @@ def reserved_kinds(glue):
     return kinds
 
 
-def emit_findings(glue):
-    """Every reserved kind is in an emit row; the open-slot emit needs an emit row with `.entry = NULL` (5.2)."""
+def emit_findings(glue, first):
+    """Every kind the first glue reserves is in an emit row of this file; the open-slot emit of the first glue needs
+    an emit row with `.entry = NULL` here (5.2; for a family member, rule 3 of 7.4)."""
     rows = rows_of_kind(glue, "emits")
     declared_kinds = {row.get("kind") for row in rows}
-    findings = [Finding("glue-emit-undeclared", f"{glue.path}:{line}", f"'{kind}' is in no ev_emit row of this file")
-                for kind, line in reserved_kinds(glue) if kind not in declared_kinds]
-    if glue.kinds("emit-slot") and not any(row.get("entry") == "NULL" for row in rows):
-        findings.append(Finding("glue-emit-undeclared", f"{glue.path}:{glue.kinds('emit-slot')[0][1][0].line}",
+    findings = [Finding("glue-emit-undeclared", f"{glue.path}:{line if glue is first else 1}",
+                        f"'{kind}' is in no ev_emit row of this file")
+                for kind, line in reserved_kinds(first) if kind not in declared_kinds]
+    if first.kinds("emit-slot") and not any(row.get("entry") == "NULL" for row in rows):
+        line = first.kinds("emit-slot")[0][1][0].line if glue is first else 1
+        findings.append(Finding("glue-emit-undeclared", f"{glue.path}:{line}",
                                 f"{glue.module}_emit_slot reserves an open slot, and no ev_emit row of this file "
                                 f"has '.entry = NULL'"))
     return findings
 
 
-def read_findings(glue):
+def read_findings(glue, first):
+    """Every accessor of the first glue reads a row of this file's read table that says its size."""
     sizes = [row.get("bytes") for row in rows_of_kind(glue, "reads")]
     findings = []
-    for match, tokens in glue.kinds("accessor"):
+    for match, tokens in first.kinds("accessor"):
         index = int(match.group("k")) if match.group("k").isdigit() else len(sizes)
         wanted = f"sizeof ( {match.group('type')} )"
         if index >= len(sizes) or sizes[index] != wanted:
-            findings.append(Finding("glue-read-mismatch", f"{glue.path}:{tokens[0].line}",
+            findings.append(Finding("glue-read-mismatch", f"{glue.path}:{tokens[0].line if glue is first else 1}",
                                     f"read row {match.group('k')} does not say {wanted.replace(' ', '')}"))
     return findings
 
@@ -700,30 +715,80 @@ def slot_constants(root, sources):
     return found
 
 
+def family_number(name):
+    """The member number of `<m>_glue_<n>.c` as written in canonical decimal, 2 to 16; None for any other number."""
+    found = re.fullmatch(r"\w+_glue_([1-9][0-9]*)\.c", name)
+    number = int(found.group(1)) if found else 0
+    return number if FAMILY_FIRST <= number <= FAMILY_LAST else None
+
+
+def family_findings(package, module, names):
+    """The member files in order and the glue-shape findings of the family (rule 1 of 7.4)."""
+    members, findings = {}, []
+    for name in names:
+        number = family_number(name)
+        if number is not None and name == f"{module}_glue_{number}.c":
+            members[number] = f"{package}/src/{name}"
+        elif MEMBER_FILE.fullmatch(name):
+            findings.append(Finding("glue-shape", f"{package}/src/{name}", f"a family member is src/{module}_glue_<n>.c "
+                                    f"with n written in decimal from {FAMILY_FIRST} to {FAMILY_LAST}"))
+    if sorted(members) != list(range(FAMILY_FIRST, FAMILY_FIRST + len(members))):
+        findings.append(Finding("glue-shape", f"{package}/src", f"the members of the glue family are numbered "
+                                f"{FAMILY_FIRST} upward without a gap, found {sorted(members)}"))
+    return [members[number] for number in sorted(members)], findings
+
+
 def glue_paths(root, package):
-    """The one glue file src/<module>_glue.c of a module; any other *_glue.c is a shape problem."""
+    """The first glue file src/<module>_glue.c of a module and its numbered family src/<module>_glue_<n>.c; any
+    other *_glue.c or *_glue_*.c is a shape problem. Returns the first path (None when absent), the member paths in
+    order and the findings."""
     module = os.path.basename(package)
     source = os.path.join(root, package, "src")
-    names = sorted(name for name in os.listdir(source) if name.endswith("_glue.c")) if os.path.isdir(source) else []
+    names = sorted(os.listdir(source)) if os.path.isdir(source) else []
     findings = [Finding("glue-shape", f"{package}/src/{name}", f"the glue file of this module is src/{module}_glue.c")
-                for name in names if name != f"{module}_glue.c"]
+                for name in names if name.endswith("_glue.c") and name != f"{module}_glue.c"]
+    members, family = family_findings(package, module, names)
     if f"{module}_glue.c" not in names:
         findings.append(Finding("glue-shape", package, f"module has no src/{module}_glue.c"))
-        return None, findings
-    return f"{package}/src/{module}_glue.c", findings
+        return None, [], findings + family
+    return f"{package}/src/{module}_glue.c", members, findings + family
+
+
+def glue_checks(glue, first, context):
+    check_lists(glue)
+    return emit_findings(glue, first) + read_findings(glue, first) + thunk_findings(glue, context.structs())
 
 
 def glue_findings(root, package, place, context):
-    path, findings = glue_paths(root, package)
+    path, members, findings = glue_paths(root, package)
     if path is None:
         return findings
-    glue = read_glue(root, path, os.path.basename(package))
-    check_enum(glue)
-    check_lists(glue)
-    findings += emit_findings(glue) + read_findings(glue) + thunk_findings(glue, context.structs())
-    if place.kind == "generic":
-        findings += absolute_findings(glue, slot_constants(root, module_sources(root, package)))
-    return findings + glue.problems
+    module = os.path.basename(package)
+    first = read_glue(root, path, module)
+    check_enum(first)
+    glues = [first] + [read_glue(root, member, module, family_number(os.path.basename(member))) for member in members]
+    slots = slot_constants(root, module_sources(root, package)) if place.kind == "generic" else None
+    for glue in glues:
+        findings += glue_checks(glue, first, context)
+        findings += absolute_findings(glue, slots) if slots is not None else []
+    return findings + [problem for glue in glues for problem in glue.problems]
+
+
+def declaration_findings(root, package, sources):
+    """declaration-outside-glue (rule 4 of 7.4): a module object or a slot table defined outside the glue files."""
+    module = os.path.basename(package)
+    glue = re.compile(rf"src/{module}_glue(?:_[1-9][0-9]*)?\.c")
+    findings = []
+    for path in sources:
+        if glue.fullmatch(os.path.relpath(path, package)):
+            continue
+        text = evlock.blank_comments(evlock.ascii_text(evlock.read_bytes(os.path.join(root, path)), path))
+        found = DECLARATION.search(text)
+        if found:
+            findings.append(Finding("declaration-outside-glue", f"{path}:{text.count(chr(10), 0, found.start()) + 1}",
+                                    f"'{found.group(0).strip()}' is a module object or slot table outside the glue "
+                                    f"files src/{module}_glue.c and src/{module}_glue_<n>.c"))
+    return findings
 
 
 class Context:
@@ -755,12 +820,36 @@ def package_findings(context, package, targets):
         sources = module_sources(context.root, package)
         findings += raw_call_findings(context.root, package, sources)
         findings += glue_findings(context.root, package, place, context)
+        findings += declaration_findings(context.root, package, sources)
     return findings
+
+
+def application_modules(application, found):
+    """The module, shared and generic packages one application links: its systems' and those of lib/mod."""
+    modules = []
+    for package in found:
+        place = place_of(package)
+        owned = any(under(package, system) for system in application.systems) or package.startswith("lib/mod/")
+        if place.kind in MODULE_KINDS and owned:
+            modules.append(package)
+    return modules
+
+
+def basename_findings(application, found):
+    """D50: two packages of one application with one last directory name would define the same C symbols."""
+    groups = collections.defaultdict(list)
+    for package in application_modules(application, found):
+        groups[package.rsplit("/", 1)[-1]].append(package)
+    return [Finding("module-basename-twice", f"{sorted(group)[0]}/BUCK",
+                    f"{' and '.join(sorted(group))} have the last directory name '{name}' in application "
+                    f"'{application.name}': one C prefix for several modules")
+            for name, group in sorted(groups.items()) if len(group) > 1]
 
 
 def application_findings(root, scopes, targets, notes):
     findings = []
     for application in scopes.applications:
+        findings += basename_findings(application, sorted(targets))
         if os.path.isdir(os.path.join(root, application.root)):
             findings += wiring_findings(root, application, targets)
         else:

@@ -1,0 +1,83 @@
+family.order 14
+family.name labour
+family.title Labour records
+family.summary Labour records from the recorded shifts, never changed here. Changes are immediate.
+action.order 0
+action.family labour
+action.name contracts
+action.summary Contracts and position roles.
+action.tool list_contracts
+action.order 1
+action.family labour
+action.name set_contract
+action.summary Record or change a signed contract.
+action.tool set_contract
+action.order 2
+action.family labour
+action.name set_role
+action.summary Count a position as bar, door or neither.
+action.tool set_role
+action.order 3
+action.family labour
+action.name report
+action.summary Hours per declared person and week; findings.
+action.tool get_labour_report
+action.order 4
+action.family labour
+action.name coverage
+action.summary Declared staff per hour against turnover.
+action.tool get_staff_coverage
+action.order 5
+action.family labour
+action.name approve_schedule
+action.summary Approve a month's schedule as it stands.
+action.tool approve_schedule
+action.order 6
+action.family labour
+action.name export
+action.summary A month's approved schedule or hours, as CSV.
+action.tool export_schedule
+toolset.order 14
+toolset.name labour
+tool.order 0
+tool.name list_contracts
+tool.title List labour contracts
+tool.description Lists the labour contracts and the owner's own record: person, kind (part_time, full_time, owner, civil), daily hours, summarised working time and its reference period, start and end, the Employment Register entry day, the night-work medical check, and which shift positions count as bar or door staff. Reads only.
+tool.schema {"type":"object","properties":{},"additionalProperties":false}
+tool.flags 1
+tool.order 1
+tool.name set_contract
+tool.title Add or change a labour contract
+tool.description Records a person's labour contract as signed, or the owner's own record: person, kind (part_time, full_time, owner, civil), daily_hours (part-time: for example 4), start_date, and optionally end_date, reference_months (summarised working time, 1 to 4) with period_start (YYYY-MM), break_minutes (deducted from shifts over 6 hours), register_date (the Employment Register entry), medical_date (night work check), night_worker and position (the shift position it is for). Give contract to change one; the person cannot change. Two employment or owner records of one person cannot overlap. This records what was signed; it does not file anything. The change is immediate.
+tool.schema {"type":"object","properties":{"contract":{"type":"integer","minimum":1,"maximum":64,"description":"Omit to add one."},"person":{"type":["integer","string"],"description":"Person id (the number after #) or email."},"kind":{"type":"string","enum":["part_time","full_time","owner","civil"]},"daily_hours":{"type":"number","minimum":1,"maximum":8,"description":"Hours a day in quarters: below 8 part_time, 8 full_time; omit for owner, civil."},"start_date":{"type":"string","minLength":10,"maxLength":10,"description":"YYYY-MM-DD: first day."},"end_date":{"type":"string","maxLength":10,"description":"YYYY-MM-DD: last day; \\"\\" while open."},"reference_months":{"type":"integer","minimum":0,"maximum":4,"description":"Summarised working time period in months; 0 none (default)."},"period_start":{"type":"string","minLength":7,"maxLength":7,"description":"YYYY-MM: start of the first period; with reference_months."},"break_minutes":{"type":"integer","minimum":0,"maximum":60,"description":"Deducted from shifts over 6 hours; default 0."},"register_date":{"type":"string","maxLength":10,"description":"YYYY-MM-DD: Employment Register entry; \\"\\" not yet."},"medical_date":{"type":"string","maxLength":10,"description":"YYYY-MM-DD: last night-work medical check; \\"\\" none."},"night_worker":{"type":"boolean","description":"Default false."},"position":{"type":"string","minLength":1,"maxLength":24,"description":"Name from shifts list_positions."}},"additionalProperties":false}
+tool.flags 0
+tool.order 2
+tool.name set_role
+tool.title Count a shift position as bar or door staff
+tool.description Sets whether shifts of a staff position count as bar staff, door staff or neither for the staffing of a night. The change is immediate.
+tool.schema {"type":"object","properties":{"position":{"type":"string","minLength":1,"maxLength":24,"description":"Name from shifts list_positions."},"role":{"type":"string","enum":["bar","door","none"]}},"required":["position","role"],"additionalProperties":false}
+tool.flags 4
+tool.order 3
+tool.name get_labour_report
+tool.title Show the labour report
+tool.description For a month (default the current one) or a range of at most four months (month to to_month), and optionally one person: per declared person and week, each shift with start, end, worked hours, night hours and converted hours (marked planned, not confirmed, when nobody fixed its times), the rest before it, and the week's totals; per reference period the norm, the hours worked and the difference (idle time or excess); every labour finding with the rule it breaks; the schedule approval of each month; and, apart, the shifts by people without a labour contract (not declared), which the staffing rule does not count. Built only from the recorded shifts. Reads only.
+tool.schema {"type":"object","properties":{"month":{"type":"string","minLength":7,"maxLength":7,"description":"YYYY-MM. Default: current month (report)."},"to_month":{"type":"string","minLength":7,"maxLength":7,"description":"YYYY-MM: last month, at most four."},"person":{"type":["integer","string"],"description":"Person id (the number after #) or email."},"offset":{"type":"integer","minimum":0,"maximum":8192,"description":"From a cut answer's last line."}},"additionalProperties":false}
+tool.flags 1
+tool.order 4
+tool.name get_staff_coverage
+tool.title Compare staffing with turnover
+tool.description For one night (date) or a range of at most 31 nights: the bar and door turnover and receipts per hour, the declared staff on shift per hour (people with a labour contract, and the owner), the people on shift without a contract shown apart and not counted, and the staffing rule: at least one declared person in every hour with receipts, one declared person per 45 receipts in an hour, and at most 300.00 EUR of bar turnover per declared staff-hour. Nights that fail are listed first, with the hour and rule. Reads only.
+tool.schema {"type":"object","properties":{"date":{"type":"string","minLength":10,"maxLength":10,"description":"YYYY-MM-DD: one night (the day it starts)."},"from_date":{"type":"string","minLength":10,"maxLength":10,"description":"YYYY-MM-DD: first night of a range."},"to_date":{"type":"string","minLength":10,"maxLength":10,"description":"YYYY-MM-DD: last night, at most 31 nights."},"offset":{"type":"integer","minimum":0,"maximum":8192,"description":"From a cut answer's last line."}},"additionalProperties":false}
+tool.flags 1
+tool.order 5
+tool.name approve_schedule
+tool.title Approve a month's schedule
+tool.description Approves the named schedule of a month as the shifts of declared people now stand (normally before the month starts, as summarised working time requires), keeping those rows as approved, with who approved it and when, so the approved schedule can be shown later and later changes show. Refused while the planned shifts break a blocking rule (shift length, rest, weekly hours, the norm, contract days, medical check, register entry); the answer lists them. Show the schedule to the staff after approving. The change is immediate.
+tool.schema {"type":"object","properties":{"month":{"type":"string","minLength":7,"maxLength":7,"description":"YYYY-MM. Default: current month (report)."}},"required":["month"],"additionalProperties":false}
+tool.flags 0
+tool.order 6
+tool.name export_schedule
+tool.title Export the schedule and hours
+tool.description For the accountant's package and for an inspection: the named schedule as it was approved (part schedule) or the worked hours from the recorded shifts (part hours) of a month for declared people only, as CSV (UTF-8, ';' separated, dates YYYY-MM-DD). Hours include night hours and converted hours per person and the reference-period totals; a shift whose times nobody confirmed is marked planned. People without a labour contract are not in it: it is the record of the employment contracts. Reads only.
+tool.schema {"type":"object","properties":{"month":{"type":"string","minLength":7,"maxLength":7,"description":"YYYY-MM. Default: current month (report)."},"part":{"type":"string","enum":["schedule","hours"],"description":"schedule as approved, hours as worked."},"offset":{"type":"integer","minimum":0,"maximum":8192,"description":"From a cut answer's last line."}},"required":["month","part"],"additionalProperties":false}
+tool.flags 1

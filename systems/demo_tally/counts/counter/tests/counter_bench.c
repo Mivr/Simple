@@ -1,5 +1,6 @@
 #include <stdbool.h>
 #include <stdint.h>
+#include <string.h>
 
 #include "systems/demo_tally/counts/counter/tests/counter_bench.h"
 
@@ -52,3 +53,37 @@ evtest_rc counter_bench_added(uint32_t counter, int64_t total, bool stored) {
     return counter_bench_fold(COUNTS_ADDED, &added, sizeof added, stored);
 }
 
+
+call_request counter_bench_call(void) {
+    call_request call = {.ticket = {.conn = 0x1122334455667788u, .person = 0x01020304u, .tool = 1, .caller = CALL_CALLER_READER},
+                         .starts = 0x0102030405060708u, .address = {.system = 2, .slot = 1}, .args_bytes = 24};
+    return call;
+}
+
+evtest_rc counter_bench_ask_add(uint32_t counter, int32_t amount, bool stored) {
+    counts_ask_add ask = {.call = counter_bench_call(), .counter = counter, .amount = amount};
+    return counter_bench_deliver(COUNTS_ASK_ADD, &ask, sizeof ask, stored);
+}
+
+evtest_rc counter_bench_ask_show(uint32_t counter, bool stored) {
+    counts_ask_show ask = {.call = counter_bench_call(), .counter = counter};
+    return counter_bench_deliver(COUNTS_ASK_SHOW, &ask, sizeof ask, stored);
+}
+
+evtest_rc counter_bench_answered(const counts_answered *answered, bool stored) {
+    return counter_bench_fold(COUNTS_ANSWERED, answered, sizeof *answered, stored);
+}
+
+evtest_rc counter_bench_fold_outputs(void) {
+    return evtest_kit_fold_outputs(&kit);
+}
+
+bool counter_bench_only_answered_of(const counts_answered *expected) {
+    return evtest_only_output(&kit.bench, &(evtest_expect){COUNTS_ANSWERED, sizeof *expected, expected});
+}
+
+bool counter_bench_only_answered(const counts_answered *expected) {
+    counts_answered full = *expected;
+    full.call = counter_bench_call();
+    return counter_bench_only_answered_of(&full);
+}

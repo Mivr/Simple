@@ -1,0 +1,116 @@
+family.order 12
+family.name books
+family.title Bank books
+family.summary Bank accounts, statements, lines and their matches. Changes are immediate; no money moves.
+action.order 0
+action.family books
+action.name accounts
+action.summary Accounts, statement coverage, balances.
+action.tool list_bank_accounts
+action.order 1
+action.family books
+action.name set_account
+action.summary Add or change an account.
+action.tool set_bank_account
+action.order 2
+action.family books
+action.name submit_statement
+action.summary Reader: record a statement.
+action.tool submit_bank_statement
+action.order 3
+action.family books
+action.name submit_lines
+action.summary Reader: record up to 50 statement lines.
+action.tool submit_bank_lines
+action.order 4
+action.family books
+action.name lines
+action.summary Bank lines or cash entries, with matches.
+action.tool list_bank_lines
+action.order 5
+action.family books
+action.name suggest
+action.summary Proposed matches for unmatched money.
+action.tool suggest_matches
+action.order 6
+action.family books
+action.name apply_suggestions
+action.summary Make the matches suggest marks certain.
+action.tool apply_certain_matches
+action.order 7
+action.family books
+action.name match
+action.summary Explain money by documents or a reason; must balance.
+action.tool match_money
+action.order 8
+action.family books
+action.name unmatch
+action.summary Dissolve a wrong match; it stays listed.
+action.tool dissolve_match
+action.order 9
+action.family books
+action.name void
+action.summary Take a wrong line or statement out.
+action.tool void_bank_entry
+toolset.order 12
+toolset.name books
+tool.order 0
+tool.name list_bank_accounts
+tool.title List bank accounts
+tool.description Lists the venue's bank and payment accounts with the days each opened and closed, and for each of the last three months (or the month given) whether its statements cover every active day, chain their balances, hold all their lines and have their file for the accountant. Shows the closing balance of the last statement. Reads only.
+tool.schema {"type":"object","properties":{"month":{"type":"string","minLength":7,"maxLength":7,"description":"YYYY-MM. Default: last three months (accounts), previous month (lines, suggest)."}},"additionalProperties":false}
+tool.flags 1
+tool.order 1
+tool.name set_bank_account
+tool.title Add or change a bank account
+tool.description Adds a bank or payment account the venue holds or held, or changes one: give label (short, used in file names), kind (bank, payment_institution, acquirer_wallet or other), currency, iban and opened_date to add; give account and any of label, opened_date and closed_date to change. Set closed_date when the account is closed: its last statement must end that day with a balance of 0.00. Kind, currency and IBAN cannot change; an account opened again is added as a new one. The change is immediate and lives only in this system.
+tool.schema {"type":"object","properties":{"account":{"type":"string","minLength":1,"maxLength":20,"description":"Label or id from accounts."},"label":{"type":"string","minLength":1,"maxLength":20,"description":"a-z, 0-9 or '-', starting with a letter; used in package file names."},"kind":{"type":"string","enum":["bank","payment_institution","acquirer_wallet","other"],"description":"Only when adding."},"currency":{"type":"string","enum":["EUR","BGN","USD","GBP","CHF","RON","PLN","CZK","HUF","SEK","DKK","NOK","TRY"],"description":"Only when adding."},"iban":{"type":"string","maxLength":42,"description":"Spaces allowed; only when adding."},"opened_date":{"type":"string","minLength":10,"maxLength":10,"description":"YYYY-MM-DD: first active day; required when adding."},"closed_date":{"type":"string","maxLength":10,"description":"YYYY-MM-DD: last active day; \\"\\" while open."}},"additionalProperties":false}
+tool.flags 0
+tool.order 2
+tool.name submit_bank_statement
+tool.title Submit a bank statement
+tool.description For the papers reader, or a person typing a short statement: records one statement of one account (from_date, to_date, opening and closing balance, the number of lines it holds after daily sums, and the md5 of the parsed file) and, optionally, file_id: the invoices file record of the statement document to give the accountant. Submit the lines with submit_lines. The same statement again changes nothing; for a held statement only file_id can be set. Refused for a closed month or days the account was not active.
+tool.schema {"type":"object","properties":{"account":{"type":"string","minLength":1,"maxLength":20,"description":"Label or id from accounts."},"statement_id":{"type":"integer","minimum":1,"maximum":1024,"description":"From submit_statement or accounts."},"from_date":{"type":"string","minLength":10,"maxLength":10,"description":"YYYY-MM-DD: first day of the statement or range."},"to_date":{"type":"string","minLength":10,"maxLength":10,"description":"YYYY-MM-DD: last day of the statement or range (range at most 62 days)."},"opening":{"type":"number","minimum":-100000000,"maximum":100000000,"description":"Account currency, two decimals."},"closing":{"type":"number","minimum":-100000000,"maximum":100000000,"description":"Account currency, two decimals."},"line_count":{"type":"integer","minimum":0,"maximum":8192,"description":"After the reader's nightly sums."},"md5":{"type":"string","minLength":32,"maxLength":32,"description":"Of the parsed file; omit when typed."},"file_id":{"type":"integer","minimum":1,"maximum":8192,"description":"Invoices file record of the statement document."},"entered":{"type":"string","enum":["file","typed"],"description":"Default file with md5, typed without."},"source_file_id":{"type":"integer","minimum":1,"maximum":8192,"description":"Invoices file record of the parsed source, if not file_id."}},"required":["account"],"additionalProperties":false}
+tool.flags 4
+tool.order 3
+tool.name submit_bank_lines
+tool.title Submit bank statement lines
+tool.description For the papers reader: records up to 50 lines of a statement recorded with submit_statement. Each line gives booked_date, amount (signed, in the account's currency: money in positive, out negative), bank_ref (the bank's id of the row; for rows without one, the reader's derived id), seq (its position in the statement), and optionally value_date, balance_after, kind, subtype, rows and night (for a nightly sum of card credits or their fees), name, reference and party_account. A line already held with the same content changes nothing; with other content it is refused, and the others are still recorded. Texts longer than 140 bytes are cut. The answer lists what was recorded and refused, and whether the statement is now complete.
+tool.schema {"type":"object","properties":{"account":{"type":"string","minLength":1,"maxLength":20,"description":"Label or id from accounts."},"statement_id":{"type":"integer","minimum":1,"maximum":1024,"description":"From submit_statement or accounts."},"lines":{"type":"array","minItems":1,"maxItems":50,"items":{"type":"object","properties":{"booked_date":{"type":"string","minLength":10,"maxLength":10,"description":"YYYY-MM-DD."},"amount":{"type":"number","minimum":-1000000,"maximum":1000000,"description":"Account currency, in positive, out negative; not 0."},"bank_ref":{"type":"string","minLength":1,"maxLength":36,"description":"The bank's row id, or the reader's own."},"seq":{"type":"integer","minimum":1,"maximum":65535,"description":"Position in the statement, from 1."},"value_date":{"type":"string","minLength":10,"maxLength":10,"description":"YYYY-MM-DD if not booked_date; at most 7 days apart."},"balance_after":{"type":"number","minimum":-100000000,"maximum":100000000},"kind":{"type":"string","enum":["unknown","card_settlement","fee","transfer_in","transfer_out","own_transfer","payout","cash_deposit","cash_withdrawal","card_payment","tax","salary","interest","refund","other"]},"subtype":{"type":"integer","minimum":0,"maximum":65535},"rows":{"type":"integer","minimum":1,"maximum":65535,"description":"Source rows summed; default 1."},"night":{"type":"string","minLength":10,"maxLength":10,"description":"YYYY-MM-DD bar night; required when rows is above 1."},"name":{"type":"string"},"reference":{"type":"string"},"party_account":{"type":"string","maxLength":42}},"required":["booked_date","amount","bank_ref","seq"],"additionalProperties":false}}},"required":["statement_id","lines"],"additionalProperties":false}
+tool.flags 4
+tool.order 4
+tool.name list_bank_lines
+tool.title List bank lines or cash entries
+tool.description Lists the bank lines of a month (or a date range of at most 62 days) with how each is matched, or, with source cash, the cash ledger entries taken out or put in with how each is explained. Filter by account and by status: unmatched (default), matched or all. Ids are what match takes. Totals first: lines, money in and out, and what is still unmatched. Reads only.
+tool.schema {"type":"object","properties":{"month":{"type":"string","minLength":7,"maxLength":7,"description":"YYYY-MM. Default: last three months (accounts), previous month (lines, suggest)."},"from_date":{"type":"string","minLength":10,"maxLength":10,"description":"YYYY-MM-DD: first day of the statement or range."},"to_date":{"type":"string","minLength":10,"maxLength":10,"description":"YYYY-MM-DD: last day of the statement or range (range at most 62 days)."},"account":{"type":"string","minLength":1,"maxLength":20,"description":"Label or id from accounts."},"source":{"type":"string","enum":["bank","cash"],"description":"Default bank."},"status":{"type":"string","enum":["unmatched","matched","all"],"description":"Default unmatched."},"offset":{"type":"integer","minimum":0,"maximum":16384,"description":"From a cut answer's last line."}},"additionalProperties":false}
+tool.flags 1
+tool.order 5
+tool.name suggest_matches
+tool.title Suggest matches
+tool.description Proposes how to match the unmatched money of a month: for each bank line or cash entry taken out, the candidates with why (same IBAN and amount as an unpaid invoice or a payment request, invoices of that IBAN that add up to the amount, the other side of a transfer between own accounts, a cash deposit, a fee row, a day of card settlements), and whether the candidate is certain. Certain ones can be applied together with apply_suggestions. Reads only.
+tool.schema {"type":"object","properties":{"month":{"type":"string","minLength":7,"maxLength":7,"description":"YYYY-MM. Default: last three months (accounts), previous month (lines, suggest)."},"account":{"type":"string","minLength":1,"maxLength":20,"description":"Label or id from accounts."},"source":{"type":"string","enum":["bank","cash"],"description":"Default bank."},"offset":{"type":"integer","minimum":0,"maximum":16384,"description":"From a cut answer's last line."}},"additionalProperties":false}
+tool.flags 1
+tool.order 6
+tool.name apply_certain_matches
+tool.title Apply certain suggestions
+tool.description Applies, for one month, every suggestion that suggest marks certain (transfers between own accounts, cash deposits, fee rows, card settlement nights, a single matching payment request, cash entries already linked to invoices, cash count corrections), as if match had been called for each. Refused for a closed month. Answers how many matches were made and lists what is still unmatched. The change is immediate; dissolve a wrong match with unmatch.
+tool.schema {"type":"object","properties":{"month":{"type":"string","minLength":7,"maxLength":7,"description":"YYYY-MM. Default: last three months (accounts), previous month (lines, suggest)."},"account":{"type":"string","minLength":1,"maxLength":20,"description":"Label or id from accounts."}},"required":["month"],"additionalProperties":false}
+tool.flags 0
+tool.order 7
+tool.name match_money
+tool.title Match money to documents
+tool.description Explains money: give bank line ids and/or cash entry ids, and what explains them: invoice ids, payment request ids and/or one reason (fee, card_income, salary, owner, own_transfer, refund, undocumented with class shift_pay, purchase or other, or other with a note; contributions, vat, other_tax, count_difference). Amounts are euro and default to what is still open on each item; give amounts to split (a partial payment). The match must balance: money in equals what explains it, to the cent; an own transfer is two bank lines of opposite sign, or one line with reason own_transfer while the other side is still in transit. With each true, every listed money item gets its own match with the same reason. When an invoice is fully paid by its matches, it is linked to the cash entry, or as paid by bank, if it has no payment link yet; a completed match marks a payment request paid. Refused for closed months. The change is immediate and lives only in this system; dissolve a wrong match with unmatch.
+tool.schema {"type":"object","properties":{"line_ids":{"type":"array","maxItems":16,"items":{"type":"integer","minimum":1,"maximum":16384},"description":"From lines."},"cash_ids":{"type":"array","maxItems":16,"items":{"type":"integer","minimum":1,"maximum":6144},"description":"From lines with source cash."},"invoice_ids":{"type":"array","maxItems":16,"items":{"type":"integer","minimum":1,"maximum":8192}},"request_ids":{"type":"array","maxItems":4,"items":{"type":"integer","minimum":1,"maximum":2048},"description":"Adds their invoices."},"amounts":{"type":"object","additionalProperties":{"type":"number","minimum":0.01,"maximum":1000000},"description":"Euro by key line:<id>, cash:<id>, invoice:<id>, request:<id> or reason."},"reason":{"type":"string","enum":["fee","card_income","salary","contributions","owner","own_transfer","refund","undocumented","other","vat","other_tax","count_difference"],"description":"Alone or with documents."},"class":{"type":"string","enum":["shift_pay","purchase","other"],"description":"With reason undocumented."},"night":{"type":"string","minLength":10,"maxLength":10,"description":"YYYY-MM-DD bar night, with card_income or shift_pay."},"payee":{"type":["integer","string"],"description":"Person id or email; with shift_pay (required) or salary."},"note":{"type":"string","minLength":1,"maxLength":160,"description":"Required with reason other; no line breaks."},"each":{"type":"boolean","description":"One match per money item."}},"additionalProperties":false}
+tool.flags 0
+tool.order 8
+tool.name dissolve_match
+tool.title Dissolve a match
+tool.description Dissolves a match that was wrong: its money and documents count as unmatched again; the match stays listed as dissolved with the reason. Payment links made in step with it (an invoice marked paid by bank or linked to the cash entry) are removed when they still point to it; a payment request marked paid stays paid. Refused for a closed month. The change is immediate and cannot be undone; match again instead.
+tool.schema {"type":"object","properties":{"match_id":{"type":"integer","minimum":1,"maximum":16384,"description":"From match or lines."},"why":{"type":"string","minLength":1,"maxLength":160,"description":"No line breaks."}},"required":["match_id","why"],"additionalProperties":false}
+tool.flags 2
+tool.order 9
+tool.name void_bank_entry
+tool.title Take a bank line or statement out of the books
+tool.description Takes a duplicated or wrongly imported bank line, or a whole statement with its lines, out of the books: give line_id or statement_id and void_reason (duplicate, wrong_import or other). It stays listed as voided and counts nowhere (coverage, sums, matching). Refused for a line in a live match (dissolve it with unmatch first) and for a closed month. The change is immediate and cannot be undone; submit the line again with a new bank_ref if needed.
+tool.schema {"type":"object","properties":{"line_id":{"type":"integer","minimum":1,"maximum":16384,"description":"From lines."},"statement_id":{"type":"integer","minimum":1,"maximum":1024,"description":"From submit_statement or accounts."},"void_reason":{"type":"string","enum":["duplicate","wrong_import","other"]}},"required":["void_reason"],"additionalProperties":false}
+tool.flags 2

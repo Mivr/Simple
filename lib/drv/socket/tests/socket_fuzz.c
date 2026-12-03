@@ -29,6 +29,7 @@ typedef struct {
     char plan[NET_CONNS];
     uint32_t size[NET_CONNS];
     bool touched[FIXTURE_CONNS];
+    uint32_t changes;
     bool restarted;
     bool failed;
     bool patient;
@@ -228,9 +229,11 @@ static void check_net(void) {
 
 static void check_counter(uint32_t counter) {
     const net_conn *conn = &kit_net[counter - 1u];
-    require(kit_front.received_of[counter] + kit_front.refused_of[counter] <= 1u);
-    if (kit_front.received_of[counter] + kit_front.refused_of[counter] != 0) require(conn->accepted);
-    if (kit_front.closed_of[counter] != 1 || kit_front.reason_of[counter] == HTTP_CLOSED_UNKNOWN) return;
+    uint32_t pushed = kit_front.received_of[counter] + kit_front.refused_of[counter];
+    require(pushed <= 1u && kit_front.closed_of[counter] <= pushed);
+    if (pushed != 0) require(conn->accepted);
+    if (kit_front.closed_of[counter] == 0) return;
+    require(kit_front.reason_of[counter] != HTTP_CLOSED_UNKNOWN);
     require(conn->closed && kit_front.sent_of[counter] == conn->out_len);
     if (story.touched[counter] || kit_front.reason_of[counter] != HTTP_CLOSED_SENT) return;
     if (story.plan[counter - 1u] == 'A') require(kit_answer_is(conn, counter, story.size[counter - 1u]));
@@ -240,6 +243,9 @@ static void check_front(void) {
     if (story.restarted) return;
     require(kit_sock.counter <= kit_net_count);
     for (uint32_t counter = 1; counter <= kit_sock.counter; counter++) check_counter(counter);
+    for (uint32_t counter = kit_sock.counter + 1u; counter < FIXTURE_CONNS; counter++) {
+        require(kit_front.closed_of[counter] == 0);
+    }
 }
 
 static void check(void) {
@@ -247,6 +253,7 @@ static void check(void) {
     check_net();
     check_front();
     require(drv_inlet_holding(&kit_sock.inlet) || kit_sock.inlet.held_len == 0);
+    require(net_idle_waits <= story.changes);
 }
 
 static bool settled(void) {
@@ -260,14 +267,28 @@ static bool settled(void) {
     return !drv_inlet_holding(&kit_sock.inlet) && kit_queued() == 0;
 }
 
+static void send_late_parts(void) {
+    uint64_t dropped = kit_sock.dropped;
+    uint64_t closed = kit_front.closed;
+    for (uint32_t counter = 1; counter <= kit_sock.counter; counter++) {
+        require(kit_send_part(kit_conn_of(counter), (kit_span){0, 0, 1}, 1));
+        require(kit_send_part(kit_conn_of(counter), (kit_span){1, 0, 1}, 0));
+    }
+    require(kit_run());
+    require(kit_sock.dropped == dropped + 2u * kit_sock.counter || kit_sock.dropped == UINT32_MAX);
+    require(kit_front.closed == closed);
+}
+
 static void check_settled(void) {
     require(settled());
     require(kit_driver_zero());
     for (uint32_t index = 0; index < SOCK_CONNECTIONS; index++) require(kit_sock.connections[index].conn == 0);
+    send_late_parts();
     if (story.restarted) return;
     for (uint32_t counter = 1; counter <= kit_sock.counter; counter++) {
-        if (kit_front.received_of[counter] != 0) require(kit_front.closed_of[counter] != 0);
+        require(kit_front.closed_of[counter] == kit_front.received_of[counter] + kit_front.refused_of[counter]);
     }
+    check_front();
 }
 
 static void end_silence(uint32_t index) {
@@ -277,6 +298,7 @@ static void end_silence(uint32_t index) {
     if (state != SOCK_PHASE_WAITING && state != SOCK_PHASE_SENDING) return;
     if (slot->send_len != 0 || sock_has(slot, SOCK_LAST_SEEN)) return;
     story.touched[(slot->conn & 0xFFFFFFFFu) % FIXTURE_CONNS] = true;
+    story.changes++;
     require(kit_send_part(slot->conn, (kit_span){offset, 0, offset == 0 ? 1u : 0u}, 1));
 }
 
@@ -311,6 +333,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     memset(&story, 0, sizeof story);
     for (uint32_t count = 0; count < OPERATIONS_MAX && bytes.position < bytes.size; count++) {
         operations[next_byte(&bytes) % OPERATION_KINDS](&bytes);
+        story.changes++;
         check();
     }
     settle();

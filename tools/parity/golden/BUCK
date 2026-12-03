@@ -1,0 +1,37 @@
+load("@gate//rules:c.bzl", "c_embed")
+
+c_embed(name = "tools_list", src = "tools_list.json", symbol = "golden_tools_list", max_bytes = 262144, visibility = ["PUBLIC"])
+
+c_embed(name = "initialize", src = "initialize.json", symbol = "golden_initialize", max_bytes = 65536, visibility = ["PUBLIC"])
+
+c_embed(name = "rows_bank", src = "rows/bank.txt", symbol = "golden_rows_bank", max_bytes = 262144, visibility = ["PUBLIC"])
+
+c_embed(name = "rows_books", src = "rows/books.txt", symbol = "golden_rows_books", max_bytes = 262144, visibility = ["PUBLIC"])
+
+c_embed(name = "rows_calendar", src = "rows/calendar.txt", symbol = "golden_rows_calendar", max_bytes = 262144, visibility = ["PUBLIC"])
+
+c_embed(name = "rows_cash", src = "rows/cash.txt", symbol = "golden_rows_cash", max_bytes = 262144, visibility = ["PUBLIC"])
+
+c_embed(name = "rows_feedback", src = "rows/feedback.txt", symbol = "golden_rows_feedback", max_bytes = 262144, visibility = ["PUBLIC"])
+
+c_embed(name = "rows_invoices", src = "rows/invoices.txt", symbol = "golden_rows_invoices", max_bytes = 262144, visibility = ["PUBLIC"])
+
+c_embed(name = "rows_labour", src = "rows/labour.txt", symbol = "golden_rows_labour", max_bytes = 262144, visibility = ["PUBLIC"])
+
+c_embed(name = "rows_money", src = "rows/money.txt", symbol = "golden_rows_money", max_bytes = 262144, visibility = ["PUBLIC"])
+
+c_embed(name = "rows_monthend", src = "rows/monthend.txt", symbol = "golden_rows_monthend", max_bytes = 262144, visibility = ["PUBLIC"])
+
+c_embed(name = "rows_notifications", src = "rows/notifications.txt", symbol = "golden_rows_notifications", max_bytes = 262144, visibility = ["PUBLIC"])
+
+c_embed(name = "rows_people", src = "rows/people.txt", symbol = "golden_rows_people", max_bytes = 262144, visibility = ["PUBLIC"])
+
+c_embed(name = "rows_pos", src = "rows/pos.txt", symbol = "golden_rows_pos", max_bytes = 262144, visibility = ["PUBLIC"])
+
+c_embed(name = "rows_reservations", src = "rows/reservations.txt", symbol = "golden_rows_reservations", max_bytes = 262144, visibility = ["PUBLIC"])
+
+c_embed(name = "rows_server", src = "rows/server.txt", symbol = "golden_rows_server", max_bytes = 262144, visibility = ["PUBLIC"])
+
+c_embed(name = "rows_shifts", src = "rows/shifts.txt", symbol = "golden_rows_shifts", max_bytes = 262144, visibility = ["PUBLIC"])
+
+c_embed(name = "rows_sync", src = "rows/sync.txt", symbol = "golden_rows_sync", max_bytes = 262144, visibility = ["PUBLIC"])

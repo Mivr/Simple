@@ -323,6 +323,227 @@ class Findings(unittest.TestCase):
             self.assertIn("application 'demo': apps/demo not present, not checked", output)
 
 
+def basename_findings(edits):
+    with tree(edits) as built:
+        return [finding for finding in evborders.run(built.root)[0] if finding.name == "module-basename-twice"]
+
+
+class BasenameTwice(unittest.TestCase):
+
+    def test_two_modules_with_one_name_are_refused(self):
+        for package in ("systems/demo_kiosk/desk/counter", "systems/demo_tally/shared/counter",
+                        "systems/demo_tally/other/counter", "lib/mod/roll/counter"):
+            with self.subTest(package=package):
+                findings = basename_findings([("write", f"{package}/BUCK", STRAY_BUCK)])
+                self.assertEqual(len(findings), 1, findings)
+                self.assertIn(package, findings[0].detail)
+                self.assertIn(COUNTER, findings[0].detail)
+
+    def test_a_module_named_like_a_library_is_refused(self):
+        for package in ("systems/demo_tally/counts/roll", "systems/demo_kiosk/shared/roll", "lib/mod/probe/roll"):
+            with self.subTest(package=package):
+                findings = basename_findings([("write", f"{package}/BUCK", STRAY_BUCK)])
+                self.assertEqual(len(findings), 1, findings)
+                self.assertIn("lib/mod/roll", findings[0].detail)
+                self.assertIn(package, findings[0].detail)
+
+    def test_a_catalog_or_system_directory_is_not_a_module(self):
+        extra = [("write", f"{package}/BUCK", STRAY_BUCK) for package in
+                 ("systems/demo_kiosk/other/catalog", "systems/demo_tally/other/catalog",
+                  "systems/demo_tally/foreign", "lib/mod/probe/catalog", "lib/mod/other/catalog")]
+        self.assertEqual(basename_findings(extra), [])
+
+    def test_a_legacy_or_foreign_application_package_is_not_counted(self):
+        extra = [("write", "systems/oldclub/base/counter/BUCK", STRAY_BUCK),
+                 ("write", "systems/stray/part/counter/BUCK", STRAY_BUCK)]
+        self.assertEqual(basename_findings(extra), [])
+
+    def test_the_demo_passes(self):
+        with tree() as built:
+            findings = evborders.run(built.root)[0]
+            self.assertNotIn("module-basename-twice", names(findings))
+            self.assertEqual(findings, [])
+
+
+MEMBER_TEXT = """#include <stddef.h>
+#include <string.h>
+
+#include "lib/mod/roll/src/roll_glue.h"
+
+static void roll_thunk_started(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
+    ev_started event;
+    memcpy(&event, payload, sizeof event);
+    roll_on_started(view, head, &event, out);
+}
+
+static const ev_entry *const roll_slots[] = {&roll_present_entry};
+
+static const ev_emit roll_started_emits[] = {
+    {.kind = ROLL_SLOT_PRESENT, .most = 1, .entry = &roll_present_entry},
+};
+
+static const ev_handler roll_handlers[] = {
+    {.kind = EV_KIND_STARTED, .least = sizeof(ev_started), .entry = &ev_rt_started_entry,
+     .handle = roll_thunk_started, .emits = roll_started_emits, .emit_count = 1},
+};
+
+static const ev_selector roll_selectors[] = {
+    {.name = "roll.label", .offset = offsetof(roll_state, label), .bytes = sizeof(roll_label)},
+};
+
+static const ev_read roll_reads[] = {
+    {.selector = "roll.label", .bytes = sizeof(roll_label)},
+};
+
+const ev_module roll_NUMBER_module = {
+    .name = "roll.call",
+    .handlers = roll_handlers,
+    .handler_count = sizeof roll_handlers / sizeof roll_handlers[0],
+    .reads = roll_reads,
+    .read_count = sizeof roll_reads / sizeof roll_reads[0],
+    .selectors = roll_selectors,
+    .selector_count = sizeof roll_selectors / sizeof roll_selectors[0],
+    .slots = roll_slots,
+    .slot_count = sizeof roll_slots / sizeof roll_slots[0],
+    .state_bytes = sizeof(roll_state),
+};
+"""
+ROLL_MEMBER_TWO = "lib/mod/roll/src/roll_glue_2.c"
+SLOT_ENUM = "enum { ROLL_SLOT_OTHER = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 2 };\n"
+ACCESSOR = ("const roll_label *roll_read_other(const ev_view *view) {\n"
+            "    return ev_view_state(view, 0, sizeof(roll_label));\n}\n")
+EMIT_FUNCTION = ("bool roll_emit_other(ev_out *out, const roll_present *event) {\n"
+                 "    unsigned char *payload = ev_reserve(out, ROLL_SLOT_PRESENT, sizeof *event);\n"
+                 "    if (payload == NULL) return false;\n    memcpy(payload, event, sizeof *event);\n"
+                 "    ev_commit(out);\n    return true;\n}\n")
+DECLARATIONS = ("const ev_module {0}_extra_module = {{0}};", "static const ev_handler {0}_extra_handlers[] = {{{{0}}}};",
+                "static const ev_fold {0}_extra_folds[] = {{{{0}}}};", "static const ev_selector {0}_extra_selectors[] = {{{{0}}}};",
+                "static const ev_read {0}_extra_reads[] = {{{{0}}}};", "static const ev_emit {0}_extra_emits[] = {{{{0}}}};",
+                "static const ev_entry *const {0}_extra_slots[] = {{NULL}};")
+POOL = "systems/demo_tally/shared/pool"
+
+
+def member(number, replacements=()):
+    text = MEMBER_TEXT.replace("NUMBER", str(number))
+    for old, new in replacements:
+        assert text.count(old) == 1, old
+        text = text.replace(old, new)
+    return ("write", f"lib/mod/roll/src/roll_glue_{number}.c", text)
+
+
+def family(*numbers):
+    return [member(number) for number in numbers]
+
+
+def found(edits):
+    with tree(edits) as built:
+        return evborders.run(built.root)[0]
+
+
+def pool():
+    return [("write", f"{POOL}/BUCK", STRAY_BUCK), ("write", f"{POOL}/src/pool_glue.c", "#include <stddef.h>\n")]
+
+
+def extra_source(package, name, text):
+    return [("write", f"{package}/src/{name}_extra.c", f"#include <stddef.h>\n\n{text}\n")]
+
+
+class Family(unittest.TestCase):
+
+    def only(self, finding, edits):
+        findings = found(edits)
+        self.assertEqual(names(findings), {finding}, findings)
+
+    def test_a_numbered_family_is_checked_like_the_first_glue(self):
+        self.assertEqual(found(family(2, 3)), [])
+        with tree(family(2, 3)) as built:
+            self.assertIn("5 glue files", run_main(evborders.main, ["--root", built.root])[1])
+
+    def test_a_member_thunk_of_the_wrong_type_is_thunk_entry_mismatch(self):
+        self.only("thunk-entry-mismatch", [family(2)[0], member(3, [("    ev_started event;", "    roll_present event;")])])
+
+    def test_a_member_descriptor_named_like_the_first_is_glue_shape(self):
+        self.only("glue-shape", [member(2, [("roll_2_module", "roll_module")])])
+
+    def test_a_member_descriptor_with_another_number_is_glue_shape(self):
+        self.only("glue-shape", [member(2, [("roll_2_module", "roll_3_module")])])
+
+    def test_an_accessor_emit_function_or_slot_enum_in_a_member_is_glue_shape(self):
+        for extra, raw in ((SLOT_ENUM, set()), (ACCESSOR, {"raw-contract-call"}), (EMIT_FUNCTION, {"raw-contract-call"})):
+            with self.subTest(extra=extra[:30]):
+                findings = found([("write", ROLL_MEMBER_TWO, member(2)[2] + "\n" + extra)])
+                self.assertEqual(names(findings), {"glue-shape"} | raw, findings)
+
+    def test_a_member_read_row_that_disagrees_with_an_accessor_is_glue_read_mismatch(self):
+        row = (".bytes = sizeof(roll_label)},\n};\n\nconst ev_module", ".bytes = sizeof(roll_state)},\n};\n\nconst ev_module")
+        self.only("glue-read-mismatch", [member(2, [row])])
+
+    def test_a_member_without_the_emit_row_of_a_reserved_kind_is_glue_emit_undeclared(self):
+        self.only("glue-emit-undeclared", [member(2, [(".kind = ROLL_SLOT_PRESENT", ".kind = EV_KIND_STARTED")])])
+
+    def test_a_member_without_the_null_emit_row_is_glue_emit_undeclared(self):
+        self.only("glue-emit-undeclared", open_slot() + family(2))
+        self.assertEqual(found(open_slot() + [member(2, [(ROLL_EMIT_LINE, ROLL_EMIT_LINE + "\n    {.kind = ROLL_SLOT_PRESENT, "
+                                                                           ".most = 1, .entry = NULL},")])]), [])
+
+    def test_an_absolute_kind_in_a_generic_member_is_generic_absolute_kind(self):
+        row = (ROLL_EMIT_LINE, ROLL_EMIT_LINE + "\n    {.kind = 4099, .most = 1, .entry = &roll_present_entry},")
+        self.only("generic-absolute-kind", [member(2, [row])])
+
+    def test_a_gap_a_leading_zero_member_one_or_seventeen_is_glue_shape(self):
+        cases = [family(3), family(2, 4), [member(2), ("write", "lib/mod/roll/src/roll_glue_02.c", "")],
+                 [("write", "lib/mod/roll/src/roll_glue_1.c", "")], [("write", "lib/mod/roll/src/roll_glue_17.c", "")],
+                 [("write", "lib/mod/roll/src/roll_glue_x.c", "")]]
+        for position, edits in enumerate(cases):
+            with self.subTest(case=position):
+                self.only("glue-shape", edits)
+
+    def test_a_family_of_sixteen_members_is_the_largest(self):
+        self.assertEqual(found(family(*range(2, 17))), [])
+
+    def test_a_family_without_the_first_glue_is_glue_shape(self):
+        self.only("glue-shape", [("remove", ROLL_GLUE)] + family(2))
+
+
+class DeclarationOutsideGlue(unittest.TestCase):
+
+    def places(self):
+        return [(COUNTER, "counter", []), (POOL, "pool", pool()), ("lib/mod/roll", "roll", [])]
+
+    def test_a_descriptor_or_table_outside_glue_is_reported(self):
+        for package, word, base in self.places():
+            for text in DECLARATIONS:
+                with self.subTest(package=package, text=text[:30]):
+                    findings = found(base + extra_source(package, word, text.format(word)))
+                    self.assertEqual([finding.name for finding in findings], ["declaration-outside-glue"], findings)
+                    self.assertEqual(findings[0].where.split(":")[0], f"{package}/src/{word}_extra.c")
+
+    def test_the_passing_twin_of_each_place_has_no_finding(self):
+        for _, _, base in self.places():
+            self.assertEqual(found(base), [])
+
+    def test_an_extern_declaration_is_not_reported(self):
+        texts = ["extern const ev_module counter_extra_module;", "extern const ev_entry *const counter_slots[];",
+                 "const ev_module *counter_pointer(void);", "static const ev_handler *counter_row;"]
+        for text in texts:
+            with self.subTest(text=text):
+                self.assertEqual(found(extra_source(COUNTER, "counter", text)), [])
+                self.assertEqual(found([("write", f"{COUNTER}/counter_extra.h", text + "\n")]), [])
+
+    def test_a_declaration_in_a_header_of_a_module_is_reported(self):
+        findings = found([("write", f"{COUNTER}/counter_extra.h", DECLARATIONS[0].format("counter") + "\n")])
+        self.assertEqual(names(findings), {"declaration-outside-glue"})
+
+    def test_tests_catalogs_system_declarations_and_apps_are_not_reported(self):
+        text = DECLARATIONS[0].format("other") + "\n" + DECLARATIONS[6].format("other") + "\n"
+        places = [f"{COUNTER}/tests/other_test.c", "systems/demo_tally/counts/catalog/other.c",
+                  "systems/demo_tally/system/other.c", "apps/demo/app/other.c", "lib/mod/roll/catalog/other.c",
+                  "lib/mod/roll/tests/other_test.c"]
+        for path in places:
+            with self.subTest(path=path):
+                self.assertEqual(found([("write", path, text)]), [])
+
+
 class FailsClosed(unittest.TestCase):
 
     def test_a_package_source_that_is_not_utf8_is_an_error(self):
