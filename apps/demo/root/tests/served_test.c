@@ -6,6 +6,8 @@
 #include "ctest/ctest.h"
 #include "systems/demo_front/mcp/catalog/mcp_catalog.h"
 
+enum { RETRY_MS = 120000 };
+
 static const char TOOLS_LIST[] = "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\"}";
 static const char INITIALIZE[] =
     "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-03-26\","
@@ -66,7 +68,8 @@ static void t_a_call_before_the_keys_are_fetched_is_no_keys(ctest_t *test) {
     check_equal(test, refused, kit_oracle(body, NO_KEYS_TEXT, true));
     CHECK_EQ_I64(test, kit_total(3), 0);
     CHECK(test, hostsim_serve_keys(&kit_sim) == 1);
-    CHECK_EQ_I64(test, hostsim_run_for(&kit_sim, 120000), HOSTSIM_RUNNING);
+    hostsim_advance(&kit_sim, RETRY_MS);
+    CHECK(test, kit_quiet());
     CHECK(test, kit_keys() != NULL && kit_keys()->age_known == 1);
     served = kit_call(hostsim_now(&kit_sim), body);
     CHECK(test, kit_quiet());

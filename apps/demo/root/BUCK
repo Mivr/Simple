@@ -132,6 +132,8 @@ c_test(name = "call_test", srcs = ["tests/call_test.c"], deps = _DEPS)
 
 c_test(name = "table_test", srcs = ["tests/table_test.c"], deps = _DEPS)
 
+c_test(name = "caller_test", srcs = ["tests/caller_test.c"], deps = _DEPS)
+
 c_test(name = "variant_test", srcs = ["tests/variant_test.c"], deps = _DEPS + [":variant"])
 
 c_test(name = "endpoint_test", srcs = ["tests/endpoint_test.c"], deps = _DEPS + [":variant"])
