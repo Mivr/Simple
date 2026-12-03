@@ -397,3 +397,13 @@ the last announced wins where today the lowest id does. **Duty for the port of `
 announces an email held by another active person (today's `EMAIL_TAKEN`) and never announces an empty or invalid
 email for a person who has one: otherwise `known(A,e) known(B,e) gone(B)` leaves `e` finding nobody, and an
 invalid re-announcement leaves the old email. Name a test for each in the T603 rows.
+
+## Notes from T525c (the desk), for the runtime designer
+
+Merged as built (93101f8) under ruling AG1: 1,265 result files and 11,322 tests per mode, exit check passes. The
+worked example now takes a request only from its own records (forwarded by `desk.waiting`, answered by
+`desk.answer`), remembers a forward by folding its own `counts.add`, and answers a refusal routed back from tally
+with outcome 6 exactly once. Mutations (the answered check, matching `seq - 1`, the ask's fold marking again) each
+fail directed tests and the fuzz; fuzz 200,000 runs in 438 s locally. For 4.6 and the row: three merged tests were
+renamed because their names stated the opposite of what AE1 makes true (`a_request_answered_but_never_forwarded_is_a_duplicate`,
+`selector_sizes_are_2120_and_128`, and the two the row named); `kiosk_plan_test.c` needed a change.
