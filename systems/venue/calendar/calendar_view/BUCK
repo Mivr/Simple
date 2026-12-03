@@ -1,0 +1,119 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "calendar_view",
+    srcs = glob(["src/*.c"]),
+    headers = ["calendar_view.h"] + glob(["src/*.h"]),
+    deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/eutime:eutime",
+        "//lib/fmt/jutf8:jutf8",
+        "//lib/rt/evcontract:evcontract",
+        "//lib/view/rows:rows",
+    ],
+    exported_deps = [
+        "//lib/rt/evdecl:evdecl",
+        "//systems/venue/calendar/catalog:catalog",
+        "//systems/venue/shared/venue_calendar:venue_calendar",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "bench",
+    srcs = ["tests/calendar_view_bench.c"],
+    headers = ["tests/calendar_view_bench.h"],
+    deps = ["//lib/fmt/eutime:eutime"],
+    exported_deps = [
+        ":calendar_view",
+        "//lib/base/core:core",
+        "//lib/rt/evtest:evtest",
+        "//lib/view/rows:rows",
+        "//systems/venue/calendar/catalog:catalog",
+        "//systems/venue/shared/venue_calendar:venue_calendar",
+    ],
+)
+
+c_test(
+    name = "calendar_view_upcoming_test",
+    srcs = ["tests/calendar_view_upcoming_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "calendar_view_time_test",
+    srcs = ["tests/calendar_view_time_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "calendar_view_text_test",
+    srcs = ["tests/calendar_view_text_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "calendar_view_find_test",
+    srcs = ["tests/calendar_view_find_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "calendar_view_page_test",
+    srcs = ["tests/calendar_view_page_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "calendar_view_series_test",
+    srcs = ["tests/calendar_view_series_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "calendar_view_table_test",
+    srcs = ["tests/calendar_view_table_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "calendar_view_broken_test",
+    srcs = ["tests/calendar_view_broken_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "calendar_view_stored_test",
+    srcs = ["tests/calendar_view_stored_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "calendar_view_user_test",
+    srcs = ["tests/calendar_view_user_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "calendar_view_reply_test",
+    srcs = ["tests/calendar_view_reply_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_library(
+    name = "model",
+    srcs = ["tests/calendar_view_model.c", "tests/calendar_view_model_find.c", "tests/calendar_view_model_json.c"],
+    headers = ["tests/calendar_view_model.h"],
+    deps = ["//lib/fmt/eutime:eutime"],
+    exported_deps = [
+        ":calendar_view",
+        "//systems/venue/calendar/catalog:catalog",
+        "//systems/venue/shared/venue_calendar:venue_calendar",
+    ],
+)
+
+c_fuzz(
+    name = "calendar_view_fuzz",
+    srcs = ["tests/calendar_view_fuzz.c"],
+    deps = [":bench", ":model", "//lib/rt/evtest:evtest"],
+)
