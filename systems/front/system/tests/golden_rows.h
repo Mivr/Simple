@@ -9,7 +9,7 @@
 #include "tools/parity/golden/rows_reservations.h"
 #include "tools/parity/golden/rows_server.h"
 
-enum { GOLDEN_VALUE_BYTES = 2048 };
+enum { GOLDEN_VALUE_BYTES = 64 };
 
 typedef struct {
     const unsigned char *bytes;

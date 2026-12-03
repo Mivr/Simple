@@ -48,8 +48,10 @@ bool golden_value(golden_file file, const char *key, size_t nth, char *out, size
 }
 
 bool golden_equals(golden_file file, const char *key, size_t nth, const char *expected) {
-    char value[GOLDEN_VALUE_BYTES];
-    return golden_value(file, key, nth, value, sizeof value) && strcmp(value, expected) == 0;
+    size_t length = 0;
+    const unsigned char *line = find_line(file, key, nth, &length);
+    size_t skip = strlen(key) + 1;
+    return line != NULL && length - skip == strlen(expected) && memcmp(line + skip, expected, length - skip) == 0;
 }
 
 bool golden_number(golden_file file, const char *key, size_t nth, uint32_t *number) {
