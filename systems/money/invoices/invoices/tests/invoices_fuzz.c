@@ -183,12 +183,27 @@ static void pick_reading_values(reader *input, invoices_submit_reading *reading)
     fill_code(input, reading->iban, &reading->iban_len, sizeof reading->iban);
 }
 
+static void pack_clean_reading(const bench_reading *reading) {
+    static invoices_submit_reading fixed;
+    const char *parts[4] = {reading->supplier, reading->number, reading->vat_no, "torn"};
+    fixed = reading->reading;
+    fixed.supplier_len = (uint16_t)strlen(parts[0]);
+    fixed.number_len = (uint16_t)strlen(parts[1]);
+    fixed.vat_no_len = (uint16_t)strlen(parts[2]);
+    fixed.note_len = (uint16_t)strlen(parts[3]);
+    pack(INVOICES_SUBMIT_READING, &fixed, sizeof fixed, parts);
+}
+
 static void pick_reading(reader *input) {
     static bench_reading reading;
     const char *parts[4] = {fill_text(input, 0, INVOICES_SUPPLIER_MAX), fill_text(input, 1, INVOICES_NUMBER_MAX),
                             fill_text(input, 2, INVOICES_VAT_NO_MAX), fill_text(input, 3, INVOICES_NOTE_MAX)};
     uint8_t outcome = (uint8_t)(1u + next_byte(input) % 6u);
     reading = outcome == INVOICES_READ ? bench_read_of(pick_invoice(input)) : bench_other_of(pick_invoice(input), outcome, "");
+    if (next_byte(input) % 3u == 0u) {
+        pack_clean_reading(&reading);
+        return;
+    }
     if (outcome == INVOICES_READ || next_byte(input) % 8u == 0u) pick_reading_values(input, &reading.reading);
     if (outcome != INVOICES_READ && next_byte(input) % 2u == 0u) parts[0] = parts[1] = parts[2] = "";
     reading.reading.reserved = next_byte(input) % 16u == 0u ? 1u : 0u;
@@ -201,7 +216,10 @@ static void pick_reading(reader *input) {
 }
 
 static uint16_t pick_fields(reader *input) {
-    if (next_byte(input) % 2u == 0u) return (uint16_t)(1u << (next_byte(input) % 16u));
+    static const uint16_t payment_bits[] = {0x0002u, 0x0008u, 0x0800u, 0x1000u, 0x4000u};
+    uint8_t variant = next_byte(input) % 3u;
+    if (variant == 0u) return (uint16_t)(1u << (next_byte(input) % 16u));
+    if (variant == 1u) return payment_bits[next_byte(input) % 5u];
     return (uint16_t)next_u32(input);
 }
 
@@ -409,7 +427,8 @@ static void preset_counters(reader *input) {
 static void preset_record(reader *input) {
     uint32_t used = money_invoices_count(bench_invoices());
     money_invoices_record *chosen;
-    if (used == 0u) return;
+    if (used == 0u) direct_counters(1u, bench_invoices()->n_ibans, bench_invoices()->text_used);
+    used = money_invoices_count(bench_invoices());
     chosen = &direct_invoices()->records[next_byte(input) % used];
     chosen->reader_state = (uint8_t)(INVOICES_NEW + next_byte(input) % 5u);
     chosen->verdict = (uint8_t)(next_byte(input) % 3u);
