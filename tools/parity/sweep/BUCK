@@ -66,3 +66,17 @@ c_test(name = "sweep_valid_test", srcs = ["tests/sweep_valid_test.c"], deps = ["
 c_test(name = "sweep_program_test", srcs = ["tests/sweep_program_test.c"], deps = [":program", ":sweepkit", "//tools/parity/golden:tools_list"])
 
 c_fuzz(name = "sweep_load_fuzz", srcs = ["tests/sweep_load_fuzz.c"], deps = [":sweep", "//tools/parity/case:case"])
+
+c_library(
+    name = "sweepold",
+    srcs = ["tests/sweepold.c"],
+    headers = ["tests/sweepold.h"],
+    deps = [],
+    exported_deps = [
+        ":sweepkit",
+        "//lib/sim/simfs:simfs",
+        "//tools/parity/old:old",
+    ],
+)
+
+c_test(name = "sweep_old_test", srcs = ["tests/sweep_old_test.c"], deps = [":sweepkit", ":sweepold"])

@@ -53,7 +53,7 @@ size_t sweepkit_lines(const char *text, const char *prefix) {
     bool more = rest.len > 0;
     while (more) {
         more = core_str_split_once(rest, core_str_from_cstr("\n"), &line, &tail);
-        if (core_str_starts_with(line, core_str_from_cstr(prefix))) {
+        if (line.len > 0 && core_str_starts_with(line, core_str_from_cstr(prefix))) {
             count++;
         }
         rest = tail;
