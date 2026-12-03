@@ -21,3 +21,25 @@ c_library(
     ],
     visibility = ["PUBLIC"],
 )
+
+c_library(
+    name = "bench",
+    srcs = ["tests/reservations_view_bench.c", "tests/reservations_view_bench_seed.c"],
+    headers = ["tests/reservations_view_bench.h"],
+    deps = ["//lib/mod/clock/catalog:catalog"],
+    exported_deps = [
+        ":reservations_view",
+        "//lib/base/core:core",
+        "//lib/rt/evtest:evtest",
+        "//lib/view/rows:rows",
+        "//systems/venue/reservations/catalog:catalog",
+        "//systems/venue/shared/venue_calendar:venue_calendar",
+        "//systems/venue/shared/venue_people:venue_people",
+    ],
+)
+
+c_test(
+    name = "reservations_view_get_test",
+    srcs = ["tests/reservations_view_get_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
