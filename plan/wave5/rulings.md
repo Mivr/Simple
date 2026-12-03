@@ -793,3 +793,12 @@ the fold of the desk's own `desk.waiting`), so that it still proves what its nam
 2,120-byte book is not a local in a test (stack limit 512 bytes): tests keep it in static storage. `exit_kit` may
 depend on `//systems/demo_kiosk/foreign` for the slot's kind. The row's sentences "its plan tests need no change"
 and "two renamed tests" were wrong; the designer corrects 4.6 and the row at the next pass.
+
+**AG2. `lib/io/posix_listen` may be edited by T567**, additively (`plis_wait_some`), as `lib/fmt/hmac` and
+`lib/fmt/pct` were by T538c: the existing functions and their tests stay unchanged. D28's exception list gains it.
+
+**AG3. Endpoint removal is deferred.** In this wave an endpoint row can be replaced, not removed; nothing today
+removes one.
+
+**AG4. A key store exactly 86,400 seconds old is not trusted.** Today trusts it for that one second; the new
+rule fails closed by one second, which no client can notice. Recorded as a difference in `decisions.md`.
