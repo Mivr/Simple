@@ -1,5 +1,6 @@
 #include "lib/mod/mcpserve/reply/tests/reply_fixture.h"
 
+#include <stdbool.h>
 #include <stddef.h>
 #include <string.h>
 
@@ -40,6 +41,20 @@ static void close_call(reply_calls *state, uint64_t conn) {
     if (index < REPLY_CALLS_MAX) memset(&state->calls[index], 0, sizeof state->calls[index]);
 }
 
+static bool ranges_hold(const mcpserve_pending *event) {
+    if (event->state < MCPSERVE_SENT || event->state > MCPSERVE_PARKED || event->reader > 1u) return false;
+    if (event->family > MCPSERVE_FAMILY_MAX || event->action > MCPSERVE_ACTION_MAX) return false;
+    return event->tool <= MCPSERVE_TOOL_MAX && event->reserved == 0u;
+}
+
+static bool sound(const mcpserve_pending *event, uint32_t tail_bytes) {
+    uint64_t sum = (uint64_t)event->id_bytes + event->version_bytes + event->method_bytes + event->name_bytes +
+                   event->email_bytes + event->args_bytes;
+    if (!ranges_hold(event)) return false;
+    return event->id_bytes <= MCPSERVE_ID_MAX && event->email_bytes <= MCPSERVE_EMAIL_MAX &&
+           sum <= MCPSERVE_PENDING_TAIL_MAX && sum == tail_bytes;
+}
+
 static void fold_pending(void *state, const ev_head *head, const unsigned char *payload) {
     reply_calls *calls = state;
     mcpserve_pending event;
@@ -47,7 +62,7 @@ static void fold_pending(void *state, const ev_head *head, const unsigned char *
     uint32_t tail_bytes = head->len - (uint32_t)sizeof event;
     memcpy(&event, payload, sizeof event);
     if (free_place >= REPLY_CALLS_MAX || index_of(calls, event.conn) < REPLY_CALLS_MAX) return;
-    if (tail_bytes > MCPSERVE_PENDING_TAIL_MAX) return;
+    if (!sound(&event, tail_bytes)) return;
     memset(&calls->calls[free_place], 0, sizeof calls->calls[free_place]);
     calls->calls[free_place].pending = event;
     calls->calls[free_place].opened_seq = head->seq;

@@ -35,7 +35,7 @@ typedef struct {
     uint8_t state;
     uint8_t headers;
     uint8_t reserved[6];
-    const char *id;
+    const char *id_text;
     const char *version;
     const char *method;
     const char *name;
@@ -79,7 +79,14 @@ evtest_rc bench_closed(uint64_t conn);
 evtest_rc bench_send_last(uint64_t conn);
 evtest_rc bench_refused(uint64_t origin_seq, uint8_t reason);
 
-uint32_t bench_reply_tail(const char *text, uint8_t is_error, uint64_t conn, call_reply *fixed, unsigned char *tail);
+typedef struct {
+    const char *text;
+    uint64_t conn;
+    uint8_t is_error;
+    uint8_t reserved[7];
+} bench_text;
+
+uint32_t bench_reply_tail(const bench_text *spec, call_reply *fixed, unsigned char *tail);
 evtest_rc bench_reply(uint64_t conn, const char *text, uint8_t is_error);
 evtest_rc bench_reply_raw(const call_reply *fixed, const unsigned char *tail, uint32_t tail_bytes);
 

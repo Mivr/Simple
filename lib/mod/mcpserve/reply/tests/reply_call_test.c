@@ -44,7 +44,7 @@ static void t_a_reply_is_answered_as_today(ctest_t *test) {
 static void t_a_reply_with_a_string_id_is_answered_as_today(ctest_t *test) {
     bench_pending spec = bench_sent(83);
     menu_oracle_mode plain = {MENU_ORACLE_ADMIT, 0, {0}, "pong"};
-    spec.id = "\"p-2\"";
+    spec.id_text = "\"p-2\"";
     spec.family = BENCH_FAMILY_KIOSK;
     spec.action = BENCH_ACTION_PING;
     spec.tool = MENU_KIOSK_PING;
@@ -90,18 +90,18 @@ static void t_a_reply_of_no_text_is_answered_as_today(ctest_t *test) {
 
 static void t_the_largest_reply_is_answered_in_four_parts(ctest_t *test) {
     static char text[32768];
-    static char id[257];
+    static char id_room[257];
     bench_pending spec = bench_sent(88);
     menu_oracle_mode largest = {MENU_ORACLE_ADMIT, 1, {0}, text};
     static char body[512];
     mcp_in_t request;
     memset(text, 1, sizeof text - 1u);
-    memset(id, 'a', sizeof id - 1u);
-    id[0] = '"';
-    id[sizeof id - 2u] = '"';
-    spec.id = id;
+    memset(id_room, 'a', sizeof id_room - 1u);
+    id_room[0] = '"';
+    id_room[sizeof id_room - 2u] = '"';
+    spec.id_text = id_room;
     (void)snprintf(body, sizeof body, "{\"jsonrpc\":\"2.0\",\"id\":%s,\"method\":\"tools/call\",\"params\":{\"name\":"
-                   "\"tally\",\"arguments\":{\"action\":\"add\"}}}", id);
+                   "\"tally\",\"arguments\":{\"action\":\"add\"}}}", id_room);
     open_call(test, &spec);
     request = bench_request(&spec, core_str_from_cstr(body));
     CHECK_EQ_I64(test, bench_reply(88, text, 1), EVTEST_OK);

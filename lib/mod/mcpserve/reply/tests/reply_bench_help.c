@@ -15,7 +15,7 @@ bench_pending bench_sent(uint64_t conn) {
     memset(&spec, 0, sizeof spec);
     spec.conn = conn;
     spec.state = MCPSERVE_SENT;
-    spec.id = "7";
+    spec.id_text = "7";
     spec.family = BENCH_FAMILY_TALLY;
     spec.action = BENCH_ACTION_ADD;
     spec.tool = MENU_TALLY_ADD;
@@ -48,7 +48,7 @@ uint32_t bench_pack_pending(const bench_pending *spec, unsigned char *payload, u
     event.tool = spec->tool;
     event.state = spec->state;
     event.headers = spec->headers;
-    used = put(payload, used, spec->id, &event.id_bytes);
+    used = put(payload, used, spec->id_text, &event.id_bytes);
     used = put(payload, used, spec->version, &event.version_bytes);
     used = put(payload, used, spec->method, &event.method_bytes);
     used = put(payload, used, spec->name, &event.name_bytes);
@@ -73,9 +73,9 @@ static void fill_text(rows *builder, const void *subject) {
     rows_text(builder, 1, core_str_from_cstr(subject));
 }
 
-uint32_t bench_reply_tail(const char *text, uint8_t is_error, uint64_t conn, call_reply *fixed, unsigned char *tail) {
-    rows_reply reply = {fill_text, text, is_error, {0}};
-    uint32_t bytes = rows_prepare(&reply, conn, fixed);
+uint32_t bench_reply_tail(const bench_text *spec, call_reply *fixed, unsigned char *tail) {
+    rows_reply reply = {fill_text, spec->text, spec->is_error, {0}};
+    uint32_t bytes = rows_prepare(&reply, spec->conn, fixed);
     if (bytes > BENCH_TAIL_ROOM) return 0;
     rows_fill(&reply, tail, bytes);
     return bytes;
@@ -89,7 +89,8 @@ evtest_rc bench_reply_raw(const call_reply *fixed, const unsigned char *tail, ui
 
 evtest_rc bench_reply(uint64_t conn, const char *text, uint8_t is_error) {
     call_reply fixed;
-    uint32_t bytes = bench_reply_tail(text, is_error, conn, &fixed, tail_room);
+    bench_text spec = {text, conn, is_error, {0}};
+    uint32_t bytes = bench_reply_tail(&spec, &fixed, tail_room);
     if (bytes == 0u) return EVTEST_ARG;
     return bench_reply_raw(&fixed, tail_room, bytes);
 }

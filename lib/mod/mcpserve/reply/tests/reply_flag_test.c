@@ -34,7 +34,7 @@ static void t_a_reply_flag_not_known_is_answered_internal_failure(ctest_t *test)
         call_reply fixed;
         uint32_t bytes = 0;
         open_sent(test, 91);
-        bytes = bench_reply_tail("Added.", 0, 91, &fixed, tail);
+        bytes = bench_reply_tail(&(bench_text){"Added.", 91, 0, {0}}, &fixed, tail);
         fixed.is_error = flags[pick];
         check_failure(test, 91, &fixed, bytes);
         open_sent(test, 92);
@@ -49,7 +49,7 @@ static void t_an_overflowing_reply_is_answered_internal_failure(ctest_t *test) {
     call_reply fixed;
     uint32_t bytes = 0;
     open_sent(test, 93);
-    bytes = bench_reply_tail("Added.", 0, 93, &fixed, tail);
+    bytes = bench_reply_tail(&(bench_text){"Added.", 93, 0, {0}}, &fixed, tail);
     fixed.overflow = 1;
     check_failure(test, 93, &fixed, bytes);
 }
@@ -59,7 +59,7 @@ static void t_a_text_above_the_cap_is_answered_internal_failure(ctest_t *test) {
     uint32_t bytes = 0;
     memset(text, 'x', 32768);
     open_sent(test, 94);
-    bytes = bench_reply_tail(text, 0, 94, &fixed, tail);
+    bytes = bench_reply_tail(&(bench_text){text, 94, 0, {0}}, &fixed, tail);
     check_failure(test, 94, &fixed, bytes);
 }
 

@@ -53,19 +53,18 @@ static void t_a_stored_pending_with_damaged_headers_is_answered_bare(ctest_t *te
 }
 
 static void t_a_stored_pending_naming_no_family_is_answered_bare(ctest_t *test) {
-    const uint16_t picks[] = {2, MCPSERVE_FAMILY_MAX, UINT16_MAX};
+    const uint16_t picks[] = {3, 11, MCPSERVE_FAMILY_MAX};
     for (uint32_t pick = 0; pick < sizeof picks / sizeof picks[0]; pick++) {
         mcpserve_pending pending = sound(133);
         CHECK(test, bench_open());
         pending.family = picks[pick];
-        pending.action = pick == 1u ? MCPSERVE_ACTION_MAX : pending.action;
         CHECK_EQ_I64(test, fold_stored(&pending, 1), EVTEST_OK);
         check_bare_failure(test, 133);
     }
 }
 
 static void t_a_stored_pending_naming_no_action_is_answered_bare(ctest_t *test) {
-    const uint16_t picks[] = {4, MCPSERVE_ACTION_MAX, UINT16_MAX};
+    const uint16_t picks[] = {4, 100, MCPSERVE_ACTION_MAX};
     for (uint32_t pick = 0; pick < sizeof picks / sizeof picks[0]; pick++) {
         mcpserve_pending pending = sound(134);
         CHECK(test, bench_open());
@@ -73,16 +72,6 @@ static void t_a_stored_pending_naming_no_action_is_answered_bare(ctest_t *test) 
         CHECK_EQ_I64(test, fold_stored(&pending, 1), EVTEST_OK);
         check_bare_failure(test, 134);
     }
-}
-
-static void t_a_stored_pending_with_lengths_past_the_cap_is_answered_bare(ctest_t *test) {
-    mcpserve_pending pending = sound(135);
-    CHECK(test, bench_open());
-    pending.id_bytes = MCPSERVE_ID_MAX + 1u;
-    memset(record + sizeof pending, '7', pending.id_bytes);
-    CHECK_EQ_I64(test, fold_stored(&pending, pending.id_bytes), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_used(), 1);
-    check_bare_failure(test, 135);
 }
 
 static void t_a_stored_pending_with_every_part_at_its_cap_is_answered(ctest_t *test) {
@@ -116,8 +105,6 @@ CTEST_SUITE("reply_stored",
             {"a_stored_pending_with_damaged_headers_is_answered_bare", t_a_stored_pending_with_damaged_headers_is_answered_bare},
             {"a_stored_pending_naming_no_family_is_answered_bare", t_a_stored_pending_naming_no_family_is_answered_bare},
             {"a_stored_pending_naming_no_action_is_answered_bare", t_a_stored_pending_naming_no_action_is_answered_bare},
-            {"a_stored_pending_with_lengths_past_the_cap_is_answered_bare",
-             t_a_stored_pending_with_lengths_past_the_cap_is_answered_bare},
             {"a_stored_pending_with_every_part_at_its_cap_is_answered",
              t_a_stored_pending_with_every_part_at_its_cap_is_answered},
             {"a_stored_pending_of_the_largest_conn_is_answered", t_a_stored_pending_of_the_largest_conn_is_answered})

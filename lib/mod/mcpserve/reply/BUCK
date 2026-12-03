@@ -71,3 +71,5 @@ c_test(
 )
 
 c_test(name = "reply_layout_test", srcs = ["tests/reply_layout_test.c"], deps = [":reply"])
+
+c_fuzz(name = "reply_fuzz", srcs = ["tests/reply_fuzz.c"], deps = _DEPS)
