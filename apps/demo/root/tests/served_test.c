@@ -56,6 +56,13 @@ static void t_a_counter_call_equals_todays_answer(ctest_t *test) {
     serve_one(test, body, kit_oracle(body, ADDED_TEXT, false));
 }
 
+static void fetch_later(ctest_t *test) {
+    CHECK(test, hostsim_serve_keys(&kit_sim) == 1);
+    hostsim_advance(&kit_sim, RETRY_MS);
+    CHECK(test, kit_quiet());
+    CHECK(test, kit_keys() != NULL && kit_keys()->age_known == 1);
+}
+
 static void t_a_call_before_the_keys_are_fetched_is_no_keys(ctest_t *test) {
     const char *body = kit_tool_body("add", ADD_ARGUMENTS);
     uint32_t refused;
@@ -67,10 +74,7 @@ static void t_a_call_before_the_keys_are_fetched_is_no_keys(ctest_t *test) {
     CHECK(test, kit_quiet());
     check_equal(test, refused, kit_oracle(body, NO_KEYS_TEXT, true));
     CHECK_EQ_I64(test, kit_total(3), 0);
-    CHECK(test, hostsim_serve_keys(&kit_sim) == 1);
-    hostsim_advance(&kit_sim, RETRY_MS);
-    CHECK(test, kit_quiet());
-    CHECK(test, kit_keys() != NULL && kit_keys()->age_known == 1);
+    fetch_later(test);
     served = kit_call(hostsim_now(&kit_sim), body);
     CHECK(test, kit_quiet());
     check_equal(test, served, kit_oracle(body, ADDED_TEXT, false));
