@@ -6,7 +6,7 @@
 
 #include "systems/money/bank/cardpay/tests/cardpay_direct.h"
 
-enum { FUZZ_SEED_BYTES = 16, FUZZ_RECORD_BYTES = 64, FUZZ_PRELUDES = 8, FUZZ_IDS = 6 };
+enum { FUZZ_SEED_BYTES = 16, FUZZ_RECORD_BYTES = 64, FUZZ_PRELUDES = 9, FUZZ_IDS = 6 };
 
 typedef struct {
     uint16_t kind;

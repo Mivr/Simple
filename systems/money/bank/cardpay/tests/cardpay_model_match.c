@@ -186,6 +186,47 @@ static bool fiscal_pairs_agree(const cardpay_match *match) {
     return left == match->fiscal_left && left_cents == match->fiscal_left_cents;
 }
 
+typedef struct {
+    uint16_t viva[CARDPAY_NIGHT_SALES_MAX];
+    uint16_t fiscal[CARDPAY_NIGHT_RECEIPTS_MAX];
+} model_pairs;
+
+static model_pairs chosen;
+
+static uint32_t closest(const cardpay_match *match, uint32_t sale_at, uint64_t window_s) {
+    uint32_t best = UINT32_MAX;
+    uint64_t best_apart = UINT64_MAX;
+    for (uint32_t receipt_at = 0; receipt_at < match->fiscal_receipts; receipt_at++) {
+        uint64_t distance = apart(match->fiscal[receipt_at]->complete_utc, match->viva[sale_at]->ins_utc);
+        if (chosen.fiscal[receipt_at] != 0 || match->fiscal[receipt_at]->card_cents != match->viva[sale_at]->amount_cents) {
+            continue;
+        }
+        if (distance > window_s || distance >= best_apart) continue;
+        best = receipt_at;
+        best_apart = distance;
+    }
+    return best;
+}
+
+static void choose_round(const cardpay_match *match, uint64_t window_s) {
+    for (uint32_t sale_at = 0; sale_at < match->viva_sales; sale_at++) {
+        uint32_t receipt_at;
+        if (chosen.viva[sale_at] != 0) continue;
+        receipt_at = closest(match, sale_at, window_s);
+        if (receipt_at == UINT32_MAX) continue;
+        chosen.viva[sale_at] = (uint16_t)(receipt_at + 1u);
+        chosen.fiscal[receipt_at] = (uint16_t)(sale_at + 1u);
+    }
+}
+
+static bool choices_agree(const cardpay_match *match) {
+    memset(&chosen, 0, sizeof chosen);
+    choose_round(match, CARDPAY_MATCH_NEAR_S);
+    choose_round(match, CARDPAY_MATCH_FAR_S);
+    if (memcmp(chosen.viva, match->viva_pair, sizeof chosen.viva) != 0) return false;
+    return memcmp(chosen.fiscal, match->fiscal_pair, sizeof chosen.fiscal) == 0;
+}
+
 static bool empty_lists(const cardpay_match *match) {
     return match->viva_sales == 0 && match->fiscal_receipts == 0 && match->matched_near == 0 &&
            match->matched_far == 0 && match->viva_left == 0 && match->fiscal_left == 0 && match->truncated == 0;
@@ -210,7 +251,7 @@ bool model_match_agrees(const model_night *night, const cardpay_match *match) {
     if (!flags_agree(night, match) || !totals_agree(night, match)) return false;
     if (!whole(night)) return empty_lists(match);
     if (!lists_agree(night, match)) return false;
-    return viva_pairs_agree(match) && fiscal_pairs_agree(match);
+    return viva_pairs_agree(match) && fiscal_pairs_agree(match) && choices_agree(match);
 }
 
 static bool gap_is_open(const model_night *night) {

@@ -10,7 +10,7 @@ static bool same_id(const uint8_t *left, const uint8_t *right) {
     uint64_t right_half[2];
     memcpy(left_half, left, sizeof left_half);
     memcpy(right_half, right, sizeof right_half);
-    return left_half[0] == right_half[0] && left_half[1] == right_half[1];
+    return ((left_half[0] ^ right_half[0]) | (left_half[1] ^ right_half[1])) == 0;
 }
 
 static bool zero_id(const uint8_t *sale_id) {

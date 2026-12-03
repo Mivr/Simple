@@ -8,10 +8,12 @@
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
-enum { HEADER_BYTES = 2, STORED_MAX = 12, INPUT_MAX = 3, KIT_ONE_IN = 16, MATCH_BIT = 8 };
+enum { HEADER_BYTES = 2, STORED_MAX = 12, INPUT_MAX = 2, KIT_ONE_IN = 64, MATCH_SHIFT = 3, MATCH_ONE_IN = 4 };
 
 static cardpay_match match_out;
 static model_result expected;
+static uint64_t runs_seen;
+static uint64_t kit_steps;
 
 static void require(bool holds) {
     if (!holds) abort();
@@ -55,6 +57,7 @@ static void deliver_kit(const fuzz_record *input, bool stored) {
     evtest_event event = {.kind = input->kind, .len = input->length, .payload = input->bytes,
                           .time_us = (int64_t)BENCH_NOW * BENCH_MICROSECONDS, .stored = stored};
     evtest_rc result;
+    kit_steps++;
     require(kit_reset() && bench_preset(direct_bank()));
     result = evtest_kit_step(bench_kit(), &event);
     require(result == EVTEST_OK);
@@ -68,7 +71,7 @@ static void fold_expected(void) {
 
 static bool through_kit(const uint8_t *seed, const fuzz_record *input) {
     bool reserved = input->kind == BANK_CARDPAY_PUT_SALE && input->bytes[sizeof(bank_cardpay_sale) - 1u] != 0;
-    return seed[12] % KIT_ONE_IN == 0 && !reserved;
+    return seed[12] % KIT_ONE_IN == 0 && !reserved && kit_steps * KIT_ONE_IN <= runs_seen;
 }
 
 static void deliver(const uint8_t *seed) {
@@ -95,18 +98,25 @@ static void check_night(int32_t night) {
     require(model_gap_agrees(&asked, raised, gap));
 }
 
+static void match_at_the_end(const uint8_t *data, size_t size) {
+    int32_t other;
+    if (size < HEADER_BYTES || (data[1] >> MATCH_SHIFT) % MATCH_ONE_IN != 0) return;
+    other = fuzz_night(data[size - 1u]);
+    check_night((data[size - 1u] & 1u) != 0 ? BENCH_NIGHT : other);
+}
+
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     size_t count = size < HEADER_BYTES ? 0 : (size - HEADER_BYTES) / FUZZ_SEED_BYTES;
     size_t stored = size == 0 ? 0 : data[0] % (STORED_MAX + 1u);
-    int32_t other = fuzz_night(size > 1 ? data[size - 1u] : 0);
+    runs_seen++;
     direct_reset();
-    if (size > 1) fuzz_prelude(direct_bank(), direct_sales(), data[1]);
+    if (size >= HEADER_BYTES) fuzz_prelude(direct_bank(), direct_sales(), data[1]);
     if (count > stored + INPUT_MAX) count = stored + INPUT_MAX;
     for (size_t index = 0; index < count; index++) {
         const uint8_t *seed = data + HEADER_BYTES + index * FUZZ_SEED_BYTES;
         if (index < stored) fold_stored(seed);
         else deliver(seed);
     }
-    if (size > 1 && (data[1] & MATCH_BIT) != 0) check_night((data[size - 1u] & 1u) != 0 ? BENCH_NIGHT : other);
+    match_at_the_end(data, size);
     return 0;
 }

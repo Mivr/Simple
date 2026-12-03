@@ -26,9 +26,15 @@ int32_t fuzz_night(uint8_t selector) {
     return picks[selector % PICKS];
 }
 
+static int32_t night_of(uint8_t selector, int32_t computed) {
+    if (selector < 3 * PICKS) return computed;
+    if (selector < 4 * PICKS) return NIGHT;
+    return fuzz_night(selector);
+}
+
 static bank_cardpay_sale sale_of(const uint8_t *seed) {
     bank_cardpay_sale sale = bench_sale_at(seed[1] % FUZZ_IDS + 1u, pick_time(seed[2]), pick_amount(seed[3]));
-    if (seed[4] >= 3 * PICKS) sale.night = fuzz_night(seed[4]);
+    sale.night = night_of(seed[4], sale.night);
     sale.tip_cents = seed[5] < 4 * PICKS ? pick_amount(seed[5]) : (int32_t)(seed[5] % 3u);
     sale.commission_cents = seed[6] < 4 * PICKS ? pick_amount(seed[6]) : (int32_t)(seed[6] % 5u);
     sale.status = (uint8_t)(seed[7] % 9u);
@@ -58,7 +64,7 @@ static void stored_rejected(const uint8_t *seed, fuzz_record *record) {
 
 static void stored_receipt(const uint8_t *seed, fuzz_record *record) {
     money_sales_receipt receipt = direct_receipt(seed[1] % FUZZ_IDS + 1u, pick_time(seed[2]), pick_amount(seed[3]));
-    if (seed[4] >= 3 * PICKS) receipt.night = fuzz_night(seed[4]);
+    receipt.night = night_of(seed[4], receipt.night);
     receipt.kind = (uint8_t)(seed[7] % 4u == 0 ? MONEY_RECEIPT_REFUND : MONEY_RECEIPT_SALE);
     receipt.status = (uint8_t)(seed[8] % 4u == 0 ? MONEY_RECEIPT_OPEN : MONEY_RECEIPT_COMPLETE);
     receipt.cash_cents = seed[9] % 2u == 0 ? 0 : 50;
@@ -120,6 +126,20 @@ static void extreme_sums(money_bank_bank *bank, money_sales_shared_sales *sales)
     sales->taken_up_to_utc = INT64_MAX;
 }
 
+static void extreme_times(money_bank_bank *bank, money_sales_shared_sales *sales) {
+    money_sales_shared_kept *kept = &sales->kept[0];
+    bank->kept[0] = bench_sale_at(1u, INT64_MIN, 100);
+    bank->kept[0].night = NIGHT;
+    sales->n_nights = 1;
+    sales->nights[0].night = NIGHT;
+    kept->receipt = 1;
+    kept->night = NIGHT;
+    kept->complete_utc = INT64_MAX;
+    kept->card_cents = 100;
+    kept->status = MONEY_RECEIPT_COMPLETE;
+    kept->kind = MONEY_RECEIPT_SALE;
+}
+
 void fuzz_prelude(money_bank_bank *bank, money_sales_shared_sales *sales, uint8_t selector) {
     uint8_t pick = selector % FUZZ_PRELUDES;
     if (pick == 1) bank->n_nights = UINT32_MAX;
@@ -136,4 +156,5 @@ void fuzz_prelude(money_bank_bank *bank, money_sales_shared_sales *sales, uint8_
     if (pick == 5) extreme_sums(bank, sales);
     if (pick == 6) sales->n_nights = UINT32_MAX;
     if (pick == 7) fill_kept(bank);
+    if (pick == 8) extreme_times(bank, sales);
 }
