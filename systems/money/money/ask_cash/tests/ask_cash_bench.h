@@ -16,7 +16,9 @@ enum {
     CASH_BENCH_BOOK_BYTES = 8192,
     CASH_BENCH_UTC_OFFSET = 7200,
     CASH_BENCH_SYSTEM = 2,
-    CASH_BENCH_READS = 2
+    CASH_BENCH_READS = 2,
+    CASH_BENCH_HEAD = 64,
+    CASH_BENCH_POOL_HEAD = 65536
 };
 
 typedef struct {
@@ -61,6 +63,7 @@ typedef struct {
 } cash_bench_added;
 
 bool cash_bench_start(void);
+bool cash_bench_restart(void);
 evtest_kit *cash_bench_kit(void);
 int64_t cash_bench_local(const char *date, int32_t hour, int32_t minute);
 int32_t cash_bench_day(const char *date);

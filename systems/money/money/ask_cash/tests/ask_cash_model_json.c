@@ -38,6 +38,7 @@ static const uint16_t too_many_fives[9] = {201, 0, 0, 0, 0, 0, 0, 0, 0};
 static const uint16_t just_above[9] = {199, 2, 1, 0, 0, 0, 0, 0, 0};
 static const uint16_t one_euro[9] = {0, 0, 0, 0, 0, 0, 0, 0, 1};
 static const uint16_t most_fives[9] = {9999, 0, 0, 0, 0, 0, 0, 0, 0};
+static const uint16_t no_pieces[9] = {0, 0, 0, 0, 0, 0, 0, 0, 0};
 
 static const model_pick days[] = {
     {"\"2026-12-06\"", NULL, NULL, 20793, MODEL_GOOD, {0}}, {"\"2026-12-05\"", NULL, NULL, 20792, MODEL_GOOD, {0}},
@@ -157,6 +158,7 @@ static const model_pick pieces[] = {
     {"{\"500\":199,\"200\":2,\"100\":1}", NULL, just_above, 0, MODEL_GOOD, {0}},
     {"{\"1\":1}", NULL, one_euro, 0, MODEL_GOOD, {0}},
     {"{\"500\":9999}", NULL, most_fives, 0, MODEL_GOOD, {0}},
+    {"{}", NULL, no_pieces, 0, MODEL_GOOD, {0}},
     {"[1]", NULL, NULL, 0, MODEL_WRONG, {0}},
     {"{\"3\":1}", NULL, NULL, 0, MODEL_WRONG, {0}},
     {"{\"100\":10000}", NULL, NULL, 0, MODEL_WRONG, {0}},

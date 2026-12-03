@@ -1,5 +1,6 @@
 #include "systems/money/money/ask_cash/tests/ask_cash_bench.h"
 
+#include <stddef.h>
 #include <string.h>
 
 #include "lib/fmt/eutime/eutime.h"
@@ -57,6 +58,36 @@ bool cash_bench_start(void) {
     cash_bench_now(cash_bench_local("2026-12-06", 18, 0));
     if (!opened || evtest_kit_spoiled(&kit)) opened = open_kit();
     return opened;
+}
+
+static void clear_ledger_head(money_ledger_shared_ledger *ledger) {
+    memset(ledger->entries, 0, CASH_BENCH_HEAD * sizeof ledger->entries[0]);
+    memset(ledger->counts, 0, CASH_BENCH_HEAD * sizeof ledger->counts[0]);
+    memset(ledger->voids, 0, CASH_BENCH_HEAD * sizeof ledger->voids[0]);
+    memset(ledger->order, 0, 2u * CASH_BENCH_HEAD * sizeof ledger->order[0]);
+    memset(ledger->entry_text, 0, CASH_BENCH_HEAD * sizeof ledger->entry_text[0]);
+    memset(ledger->count_text, 0, CASH_BENCH_HEAD * sizeof ledger->count_text[0]);
+    memset(ledger->void_text, 0, CASH_BENCH_HEAD * sizeof ledger->void_text[0]);
+    memset(&ledger->n_entries, 0, offsetof(money_ledger_shared_ledger, pool) - offsetof(money_ledger_shared_ledger, n_entries));
+    memset(ledger->pool, 0, CASH_BENCH_POOL_HEAD);
+}
+
+static void clear_sales_head(money_sales_shared_sales *sales) {
+    memset(sales->nights, 0, CASH_BENCH_HEAD * sizeof sales->nights[0]);
+    memset(sales->kept, 0, CASH_BENCH_HEAD * sizeof sales->kept[0]);
+    memset(&sales->taken_up_to_utc, 0, sizeof *sales - offsetof(money_sales_shared_sales, taken_up_to_utc));
+}
+
+bool cash_bench_restart(void) {
+    static bool cleared;
+    if (!cleared) {
+        cleared = cash_bench_start();
+        return cleared;
+    }
+    clear_ledger_head(&ledger_seed);
+    clear_sales_head(&sales_seed);
+    cash_bench_now(cash_bench_local("2026-12-06", 18, 0));
+    return !evtest_kit_spoiled(&kit);
 }
 
 evtest_kit *cash_bench_kit(void) {

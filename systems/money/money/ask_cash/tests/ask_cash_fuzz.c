@@ -179,7 +179,7 @@ static void prepare(const uint8_t *data) {
     uint8_t stored = (uint8_t)(data[3] % (STORED_MAX + 1u));
     uint8_t seeds = (uint8_t)(data[4] % (SEEDS_MAX + 1u));
     memcpy(&state, data + 40, sizeof state);
-    require(cash_bench_start());
+    require(cash_bench_restart());
     for (uint8_t record = 0; record < stored; record++) {
         if (pick_of(&state, 2) == 0u) fold_extreme_entry(&state);
         else fold_extreme_sales(&state);
@@ -266,7 +266,7 @@ static void run_structured(const uint8_t *data) {
     model_choose(&call, data[1], data + 8);
     scene.tail_bytes = model_json(&call, json, sizeof json);
     prefix = cash_bench_call(call.tool, scene.tail_bytes);
-    require(deliver(&prefix, &scene, (data[0] & 0x30u) == 0u, &seen));
+    require(deliver(&prefix, &scene, (data[0] & 0x70u) == 0u, &seen));
     check_output(&prefix, &seen);
     model_expect_of(&call, &prefix, &world, &want);
     require(seen.kind == want.kind && seen.bytes == want.bytes && memcmp(seen.payload, want.payload, want.bytes) == 0);
@@ -299,7 +299,7 @@ static void run_raw(const uint8_t *data, size_t size) {
     call = cash_bench_call((uint16_t)(data[1] % 13u), scene.tail_bytes);
     if ((data[0] & 4u) != 0u) memcpy(&call, data + 16, 16);
     if ((data[0] & 8u) != 0u) call.args_bytes = (uint32_t)(data[6] | (data[7] << 8));
-    if (!deliver(&call, &scene, (data[0] & 0x30u) == 0u && scene.reads == CASH_BENCH_READS, &seen)) return;
+    if (!deliver(&call, &scene, (data[0] & 0x70u) == 0u && scene.reads == CASH_BENCH_READS, &seen)) return;
     if (!answered_by_this_module(&call)) {
         require(seen.count == 0u);
         return;

@@ -50,6 +50,14 @@ static void t_every_denomination_has_its_slot(ctest_t *test) {
                                   &request, NULL));
 }
 
+static void t_an_empty_pieces_object_counts_nothing(ctest_t *test) {
+    money_ledger_count request = counted("2026-12-05", 0, LEDGER_SHARED_COUNT_HAS_PIECES | LEDGER_SHARED_COUNT_SETTLE);
+    CHECK(test, open_with_hundred());
+    CHECK(test, cash_bench_counts("{\"pieces\":{}}", &request, NULL));
+    CHECK(test, cash_bench_refused(COUNT, "{\"pieces\":{},\"total\":1}",
+                                   "total: 1.00 does not match the pieces and coins, which make 0.00.\n"));
+}
+
 static void t_a_count_left_unbooked_keeps_the_book(ctest_t *test) {
     money_ledger_count request = counted("2026-12-05", 4000, 0);
     CHECK(test, open_with_hundred());
@@ -124,6 +132,7 @@ CTEST_SUITE("ask_cash_count",
             {"a_count_of_a_total_settles_by_default", t_a_count_of_a_total_settles_by_default},
             {"a_count_of_pieces_names_each_denomination", t_a_count_of_pieces_names_each_denomination},
             {"every_denomination_has_its_slot", t_every_denomination_has_its_slot},
+            {"an_empty_pieces_object_counts_nothing", t_an_empty_pieces_object_counts_nothing},
             {"a_count_left_unbooked_keeps_the_book", t_a_count_left_unbooked_keeps_the_book},
             {"a_count_of_an_earlier_night_is_sent_for_the_ledger", t_a_count_of_an_earlier_night_is_sent_for_the_ledger},
             {"a_difference_larger_than_an_entry_is_sent_for_the_ledger",
