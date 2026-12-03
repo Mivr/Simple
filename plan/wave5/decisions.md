@@ -1509,3 +1509,15 @@ The lead's reading:
   refused as `MALFORMED` before emitting (the fuzz found the step refusal; BF1's rule). An unchanged request answers
   `UNCHANGED` where the old reactor emitted nothing. Reserved-byte and shape checks stay in code (D41).
 - **For T616b:** `assign` is not yet in `systems/venue/system`. **For T618:** the old-versus-new parity cases.
+
+## Notes from T642e
+
+- T642e (0f00d90): `money.venue`, Money's copy of the Venue calendar, people and shifts facts listed in
+  `money.foreign`; 1,370 module lines (port.md estimated 700), 13 result files, 115 tests; fuzz about 2 minutes
+  (one kit open, reset per run); six guard mutations each fail a directed test and the fuzz.
+- One selector with three parts (calendar, people, roster), since a fold reads only its own selector and the shifts
+  view needs the calendar; names and part types are the agent's (no header given). Not copied: brands, series
+  records, notes, and the `rejected` facts (not in `money.foreign`). Fold rules follow the merged owners exactly,
+  including a 17th row on an event leaving an empty open entry.
+- **For T650b/c:** a copy's defaults take `since_utc` from the routed fact's head time; the copy equals its owner
+  only if routing keeps the owner's step time. Check it in the wired application.
