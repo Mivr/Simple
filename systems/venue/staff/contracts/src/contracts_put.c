@@ -90,7 +90,8 @@ static void role_decide(ev_out *out, const contracts_scene *scene, const contrac
 void contracts_on_put_role(const ev_view *view, const ev_head *head, const staff_put_role *event, ev_out *out) {
     contracts_scene scene;
     contracts_request request = {.call = &event->call, .command = STAFF_CONTRACT_COMMAND_PUT_ROLE};
-    contracts_result result = {.position = event->position, .role = event->role, .subject = event->position};
+    contracts_result result = {.position = event->position, .subject = event->position};
+    result.role = event->role <= STAFF_ROLE_LAST ? event->role : STAFF_ROLE_NONE;
     (void)head;
     if (!contracts_open_scene(&scene, view) || !contracts_call_holds(&event->call)) return;
     result.reason = role_problem(&scene, event);

@@ -19,3 +19,26 @@ c_library(
     ],
     visibility = ["PUBLIC"],
 )
+
+c_library(
+    name = "bench",
+    srcs = ["tests/contracts_bench.c"],
+    headers = ["tests/contracts_bench.h"],
+    exported_deps = [
+        ":contracts",
+        "//lib/fmt/eutime:eutime",
+        "//lib/mod/call/catalog:catalog",
+        "//lib/rt/evtest:evtest",
+        "//systems/venue/shared/venue_calendar:venue_calendar",
+        "//systems/venue/shared/venue_money:venue_money",
+        "//systems/venue/shared/venue_people:venue_people",
+        "//systems/venue/staff/catalog:catalog",
+        "//systems/venue/staff/shifts:shifts",
+    ],
+)
+
+c_test(
+    name = "contracts_put_test",
+    srcs = ["tests/contracts_put_test.c"],
+    deps = [":bench"],
+)

@@ -75,6 +75,11 @@ static void place_approval(contracts_book *book, const staff_approval *approval,
     book->n_approvals = used + 1u;
 }
 
+static bool rows_fit(const contracts_book *book, uint32_t replaced) {
+    if (replaced > book->n_rows || book->n_rows > CONTRACTS_ROWS_CAP) return false;
+    return book->n_rows - replaced + book->n_staged <= CONTRACTS_ROWS_CAP;
+}
+
 static bool approval_fits(const contracts_book *book, const staff_approval *approval, uint32_t index) {
     uint32_t used = contracts_approvals_used(book);
     bool held = index < used && book->approval[index].month_day == approval->month_day;
@@ -82,8 +87,7 @@ static bool approval_fits(const contracts_book *book, const staff_approval *appr
     if (book->staging_month != approval->month_day || book->n_staged != approval->shifts) return false;
     if (book->n_staged == 0 || book->n_staged > CONTRACTS_STAGING_CAP) return false;
     if (!held && used >= CONTRACTS_APPROVALS_CAP) return false;
-    return replaced <= book->n_rows && book->n_rows <= CONTRACTS_ROWS_CAP &&
-           book->n_rows - replaced + book->n_staged <= CONTRACTS_ROWS_CAP;
+    return rows_fit(book, replaced);
 }
 
 static bool approval_fact_ok(const staff_approval *approval) {
