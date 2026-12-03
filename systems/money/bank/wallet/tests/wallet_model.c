@@ -18,6 +18,12 @@ void model_add_rejected(model_result *result, const uint8_t *record, uint8_t com
     model_add_fact(result, BANK_WALLET_REJECTED, &rejected, sizeof rejected);
 }
 
+static bool balance_unchanged(const bank_wallet_balance *held, const bank_wallet_balance *balance) {
+    bool same = held->amount_cents == balance->amount_cents && held->available_cents == balance->available_cents;
+    same = same && held->overdraft_cents == balance->overdraft_cents && held->currency == balance->currency;
+    return same && held->primary == balance->primary;
+}
+
 static void decide_balance(const wallet_book *book, const bank_wallet_balance *balance, model_result *result) {
     uint32_t place = 0;
     uint8_t problem = model_balance_problem(balance);
@@ -29,12 +35,7 @@ static void decide_balance(const wallet_book *book, const bank_wallet_balance *b
         model_add_rejected(result, NULL, BANK_WALLET_COMMAND_PUT_BALANCE, problem);
         return;
     }
-    if (known) {
-        const bank_wallet_balance *held = &book->wallets[place];
-        bool same = held->amount_cents == balance->amount_cents && held->available_cents == balance->available_cents;
-        same = same && held->overdraft_cents == balance->overdraft_cents && held->currency == balance->currency;
-        if (same && held->primary == balance->primary) return;
-    }
+    if (known && balance_unchanged(&book->wallets[place], balance)) return;
     model_add_fact(result, BANK_WALLET_BALANCE_SET, balance, sizeof *balance);
 }
 
