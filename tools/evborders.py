@@ -118,11 +118,14 @@ def system_place(parts):
 
 
 def library_place(parts):
-    """lib/drv/**, lib/edge/**, lib/view/** and lib/rt/<M>/** by their tier; the tier directory itself is no package."""
+    """lib/drv/**, lib/edge/**, lib/view/** and lib/rt/<M>/** by their tier; lib/mod/<L> and lib/mod/<L>/<M> are generic
+    modules (ruling AM1), lib/mod/<L>/catalog a library catalog; the tier directory itself is no package."""
     if parts[1] == "mod" and len(parts) == 3:
         return Place("generic", None, None)
     if parts[1] == "mod" and len(parts) == 4 and parts[3] == "catalog":
         return Place("library-catalog", None, None)
+    if parts[1] == "mod" and len(parts) == 4:
+        return Place("generic", None, None)
     if parts[1] in LIBRARY_TIERS and len(parts) > 2:
         return Place(LIBRARY_TIERS[parts[1]], None, None)
     return Place("unknown" if parts[1] == "mod" or len(parts) == 2 else "library", None, None)

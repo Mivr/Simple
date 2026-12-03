@@ -881,3 +881,12 @@ designer, who either adds the presence of log mode to the record (an additive ca
 
 **AL4.** `evtest_kit_refold` fails after a preset of a state larger than 64 KiB (the journal readback caps an
 entry): a follow-up of the bench for the runtime designer; tests build large state by folding records.
+
+## AM. Found by the implementer of T554 (MCP replies)
+
+**AM1. A module package inside a generic library is a generic module.** `host.md` places `mcpserve.reply` at
+`lib/mod/mcpserve/reply` and `signin.fetch` at `lib/mod/signin/fetch`, while the border check (runtime.md 7.4)
+gave `lib/mod/<L>/<sub>` no scope. The check now classes `lib/mod/<L>/<M>` (other than `catalog`) as a generic
+module, held to every rule of `lib/mod/<L>`, its glue named after its last directory (`src/<M>_glue.c`); a package
+one level deeper still has no scope. The last directory names stay unique across the application (D50, T600f).
+The runtime designer writes it into 7.4.
