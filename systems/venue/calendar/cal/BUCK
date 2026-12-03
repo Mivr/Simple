@@ -81,3 +81,16 @@ c_test(
     srcs = ["tests/cal_direct_test.c"],
     deps = [":bench", "//lib/rt/evtest:evtest"],
 )
+
+c_library(
+    name = "model",
+    srcs = ["tests/cal_model.c", "tests/cal_fuzz_records.c"],
+    headers = ["tests/cal_model.h", "tests/cal_fuzz.h"],
+    exported_deps = [":bench"],
+)
+
+c_fuzz(
+    name = "cal_fuzz",
+    srcs = ["tests/cal_fuzz.c"],
+    deps = [":model"],
+)

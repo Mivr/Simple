@@ -19,6 +19,7 @@ bool cal_brand_tail(const ev_view *view, const calendar_put_brand *event, core_s
     *url = (core_str_t){NULL, 0};
     if (event->name_bytes > VENUE_CALENDAR_BRAND_NAME || event->url_bytes > VENUE_CALENDAR_BRAND_URL) return false;
     if (tail_bytes != wanted || (tail == NULL && wanted != 0u)) return false;
+    if (wanted == 0u) return true;
     *name = (core_str_t){(const char *)tail, event->name_bytes};
     *url = (core_str_t){(const char *)tail + event->name_bytes, event->url_bytes};
     return true;

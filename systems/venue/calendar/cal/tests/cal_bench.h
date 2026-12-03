@@ -60,6 +60,7 @@ uint16_t bench_kind(uint32_t index);
 int64_t bench_time(uint32_t index);
 uint64_t bench_cause(uint32_t index);
 const unsigned char *bench_payload(uint32_t index);
+uint32_t bench_length(uint32_t index);
 calendar_rejected bench_rejected(uint32_t index);
 bool bench_only_rejected(uint8_t reason, const uint8_t subject[16]);
 bool bench_only_kind(uint16_t kind);

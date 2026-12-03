@@ -115,6 +115,11 @@ const unsigned char *bench_payload(uint32_t index) {
     return output_of(index, &head);
 }
 
+uint32_t bench_length(uint32_t index) {
+    ev_head head;
+    return output_of(index, &head) == NULL ? UINT32_MAX : head.len;
+}
+
 calendar_rejected bench_rejected(uint32_t index) {
     ev_head head;
     calendar_rejected rejected;
