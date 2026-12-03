@@ -226,14 +226,14 @@ static fuzz_row row_of_place(uint32_t place) {
 static void settle_op(const uint8_t *bytes) {
     for (uint32_t place = 0; place < DECLARE_PLACES; place++) {
         const declare_wait *wait = &bench_progress()->rows[place];
-        const fuzz_row at = row_of_place(place);
+        const fuzz_row place_row = row_of_place(place);
         endpoints_verdict verdict;
         if (wait->sent != 1u || place % 2u != bytes[2] % 2u) continue;
         memset(&verdict, 0, sizeof verdict);
         verdict.address = bench_progress()->own;
         verdict.verdict = (uint8_t)(bytes[1] % 7u);
-        verdict.row_kind = at.row_kind;
-        verdict.row = at.row;
+        verdict.row_kind = place_row.row_kind;
+        verdict.row = place_row.row;
         memcpy(verdict.hash, wait->hash, DECLARE_HASH_BYTES);
         require(bench_fold_stored(BENCH_VERDICT, &verdict, sizeof verdict) == EVTEST_OK);
     }
