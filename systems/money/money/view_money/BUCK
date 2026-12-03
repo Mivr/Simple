@@ -63,3 +63,21 @@ c_test(
     srcs = ["tests/view_money_set_test.c"],
     deps = [":bench", "//lib/fmt/eutime:eutime"],
 )
+
+c_test(
+    name = "view_money_reply_test",
+    srcs = ["tests/view_money_reply_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "view_money_stored_test",
+    srcs = ["tests/view_money_stored_test.c"],
+    deps = [":bench", "//lib/fmt/eutime:eutime"],
+)
+
+c_test(
+    name = "view_money_user_test",
+    srcs = ["tests/view_money_user_test.c"],
+    deps = [":bench"],
+)

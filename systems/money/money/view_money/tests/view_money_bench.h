@@ -73,6 +73,8 @@ bool vmb_draft(const char *uuid, const char *name);
 bool vmb_identity(const char *uuid, uint8_t identity[16]);
 bool vmb_example_week(void);
 evtest_rc vmb_publish(void);
+evtest_rc vmb_publish_venue(void);
+void vmb_hold(bool hold);
 
 money_answered_money vmb_answered(uint16_t tool, uint8_t outcome);
 money_answered_money vmb_get_night(const char *date);

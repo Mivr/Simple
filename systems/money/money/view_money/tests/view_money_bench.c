@@ -25,6 +25,7 @@ static money_sales_shared_sales staged_sales;
 static money_venue_venue staged_venue;
 static forecast_nights staged_forecasts;
 static int64_t now_us;
+static bool holding;
 static evtest_kit kit;
 
 static const ev_instance shared[] = {
@@ -53,6 +54,7 @@ bool vmb_open(void) {
                             .area_bytes = sizeof area, .system_number = 2};
     evtest_kit_config extra = {.journal = journal, .journal_bytes = sizeof journal};
     clear_staged();
+    holding = false;
     return evtest_kit_open(&kit, &config, &extra, NULL) == EVTEST_OK;
 }
 
@@ -63,6 +65,7 @@ bool vmb_reset(void) {
         return opened;
     }
     clear_staged();
+    holding = false;
     return true;
 }
 
@@ -95,6 +98,16 @@ evtest_rc vmb_publish(void) {
     result = evtest_kit_preset(&kit, "money.venue", &staged_venue, sizeof staged_venue);
     if (result != EVTEST_OK) return result;
     return evtest_kit_preset(&kit, "money.forecast", &staged_forecasts, sizeof staged_forecasts);
+}
+
+evtest_rc vmb_publish_venue(void) {
+    kit.journal_used = 0;
+    kit.bench.next_seq = 1;
+    return evtest_kit_preset(&kit, "money.venue", &staged_venue, sizeof staged_venue);
+}
+
+void vmb_hold(bool hold) {
+    holding = hold;
 }
 
 void vmb_set_now(int64_t seconds) {
@@ -311,7 +324,7 @@ evtest_rc vmb_deliver_bytes(const money_answered_money *answered, const unsigned
     money_answered_money fixed = *answered;
     evtest_event event = {.kind = MONEY_ANSWERED_MONEY, .len = MONEY_ANSWERED_MONEY_BYTES + length, .payload = sent,
                           .time_us = now_us, .stored = true};
-    evtest_rc result = vmb_publish();
+    evtest_rc result = holding ? EVTEST_OK : vmb_publish();
     if (result != EVTEST_OK || length > VMB_TEXT_MAX) return result != EVTEST_OK ? result : EVTEST_ARG;
     fixed.text_bytes = (uint16_t)length;
     memset(sent, 0, sizeof sent);
