@@ -1680,3 +1680,16 @@ The lead's reading:
   bits live in `ask_money.h` and a test checks they equal the forecast module's part bits. Scratch 266,240 bytes (as
   the Venue asks). The module does not read `money.sales_shared` (no argument check needs it). **For T643f:** the
   four 6.3 "outside the nights" texts and the old `moneytool` case map are in the README.
+
+## Notes from T643h
+
+- T643h (7b43f61): Money's `view_cash_write`, about 1,016 module lines (port.md estimated 780), stateless, 7 result
+  files, 91 tests; the write-side `ledgertool` reply cases run through the whole chain (`ask_cash`, `ledger`, the
+  view, `call.reply`); fuzz 225 s locally against a plain-C model of the old behaviour (it found a `night + 1`
+  overflow, fixed); three guard mutations each fail a directed test and the fuzz.
+- The answer has no "difference before" field: the view derives it from the entry's signed amount and its place in
+  the book's order (the weakest derivation; model and directed tests cover it). The blocking night for a count uses
+  `money_ledger_shared_last_night_not_voided` (as the ledger decides), which differs from the old scan only for books
+  not ordered by night. The nearly-full warning counts the 262,144-byte text pool (BF1), so it fires earlier on text
+  bytes than the old tool. `NOT_BOOKED` is an error except "no receipts" and "no cash"; broken answers print `Not
+  added`, `Not voided` or `Not recorded: the change could not be recorded.` per tool.
