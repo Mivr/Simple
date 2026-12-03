@@ -39,7 +39,8 @@ static bool take_delivery(void *self, const evhost_delivery *delivery) {
     if (delivery->again || delivery->system != driver->config.kinds.system) return true;
     if (delivery->head.kind == EV_KIND_STEP_REFUSED) {
         sock_take_refusal(driver, &delivery->head);
-    } else if (delivery->head.kind == driver->config.kinds.received_kind) {
+    } else if (delivery->head.kind == driver->config.kinds.received_kind ||
+               delivery->head.kind == driver->config.kinds.refused_kind) {
         sock_take_received(driver, delivery);
     } else {
         sock_take_send(driver, delivery);
@@ -97,25 +98,42 @@ static void pass(sock *driver, const drv_turn *turn) {
     sock_accept(driver, turn);
 }
 
-static void rest(sock *driver, const drv_turn *turn) {
+static void carry(sock *driver, const drv_turn *turn, uint64_t began) {
+    uint64_t now = sock_now(driver);
+    uint64_t elapsed = now > began ? now - began : 0;
+    bool reading = sock_reads_now(driver, turn);
+    for (uint32_t index = 0; index < SOCK_CONNECTIONS; index++) {
+        sock_connection *slot = &driver->connections[index];
+        uint8_t state = sock_state(slot);
+        if (state == SOCK_PHASE_READING && !reading) slot->deadline_ms = sock_later(slot->deadline_ms, elapsed);
+        if (turn->low_space && (state == SOCK_PHASE_WAITING || state == SOCK_PHASE_SENDING)) {
+            slot->socket_ms = sock_later(slot->socket_ms, elapsed);
+        }
+    }
+}
+
+static void rest(sock *driver, const drv_turn *turn, uint64_t began) {
     uint32_t timeout = idle_for(driver);
     timeout = turn->wait_ms < timeout ? turn->wait_ms : timeout;
     if (timeout == 0) return;
     sock_wait(driver, turn, timeout);
+    carry(driver, turn, began);
     pass(driver, turn);
 }
 
 static void turn_driver(void *self, const drv_turn *turn) {
     sock *driver = self;
     uint64_t before;
+    uint64_t began;
     if (driver == NULL || turn == NULL || driver->config.host == NULL) return;
     before = activity(driver);
     if (turn->starts != driver->starts) sock_restart(driver, turn->starts);
     if (!sock_retry(driver)) return;
     charge(driver, turn->away_ms);
+    began = sock_now(driver);
     pass(driver, turn);
     if (activity(driver) != before || (sock_holding(driver) && !turn->low_space)) return;
-    rest(driver, turn);
+    rest(driver, turn, began);
 }
 
 drv sock_driver(sock *socket_driver) {
