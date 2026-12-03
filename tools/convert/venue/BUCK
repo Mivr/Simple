@@ -43,17 +43,20 @@ c_library(
 
 c_library(
     name = "venue_kit",
-    srcs = ["tests/venue_kit.c"],
-    headers = ["tests/venue_kit.h"],
+    srcs = ["tests/venue_kit.c", "tests/venue_resv_kit.c"],
+    headers = ["tests/venue_kit.h", "tests/venue_resv_kit.h"],
     deps = [
+        "//lib/ds/textparts:textparts",
         "//lib/rt/evreplay:evreplay",
         "//lib/sim/simfs:simfs",
         "//lib/sim/simrng:simrng",
     ],
     exported_deps = [
+        ":old",
         ":venue",
         "//apps/club/app:app",
         "//lib/rt/rawfile:rawfile",
+        "//systems/venue/reservations/resv:resv",
         "//tools/convert/frame:frame",
     ],
 )
@@ -62,6 +65,10 @@ _TEST_DEPS = [
     ":old",
     ":venue",
     ":venue_kit",
+    "//apps/club/app:app",
+    "//lib/rt/evcat:evcat",
+    "//lib/rt/evwire:evwire",
+    "//lib/rt/rawfile:rawfile",
     "//systems/venue/calendar/catalog:catalog",
     "//systems/venue/people/catalog:catalog",
     "//systems/venue/reservations/catalog:catalog",
