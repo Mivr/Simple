@@ -5,8 +5,8 @@
 
 static items_menu before;
 
-static unsigned outputs_of(evtest_rc rc) {
-    return rc == EVTEST_OK ? bench_outputs() : UINT32_MAX;
+static unsigned outputs_of(evtest_rc result) {
+    return result == EVTEST_OK ? bench_outputs() : UINT32_MAX;
 }
 
 static unsigned pull_menu(int32_t gin_price, const char *espresso_name) {

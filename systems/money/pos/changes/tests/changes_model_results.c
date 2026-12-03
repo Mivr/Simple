@@ -95,17 +95,20 @@ static int waiting_category(const items_menu *menu, uint32_t change) {
     return slot != MODEL_NONE && menu->categories.entries[slot].state == POS_STATE_WAITING ? slot : MODEL_NONE;
 }
 
-static unsigned category_done_problem(const items_menu *menu, const pos_category_done *done, int slot, bool *taken) {
-    const items_category_entry *entry = slot == MODEL_NONE ? NULL : &menu->categories.entries[slot];
+static unsigned category_group_problem(const items_menu *menu, const pos_category_done *done, int slot, bool *taken) {
     int holder;
-    if (done->change == 0 || done->rev == 0 || done->reserved != 0) return POS_REJECT_BAD_COMMAND;
-    if (entry == NULL) return POS_REJECT_UNKNOWN_CHANGE;
-    if (done->rev > entry->rev) return POS_REJECT_STALE;
-    if (entry->kind != POS_CHANGE_ADD) return done->group != 0 ? POS_REJECT_BAD_COMMAND : 0u;
+    if (menu->categories.entries[slot].kind != POS_CHANGE_ADD) return done->group != 0 ? POS_REJECT_BAD_COMMAND : 0u;
     if (done->group == 0 || done->group >= POS_GROUP_LOCAL) return POS_REJECT_BAD_COMMAND;
     holder = model_group_slot(menu, done->group);
     *taken = holder != MODEL_NONE && holder != slot;
     return 0;
+}
+
+static unsigned category_done_problem(const items_menu *menu, const pos_category_done *done, int slot, bool *taken) {
+    if (done->change == 0 || done->rev == 0 || done->reserved != 0) return POS_REJECT_BAD_COMMAND;
+    if (slot == MODEL_NONE) return POS_REJECT_UNKNOWN_CHANGE;
+    if (done->rev > menu->categories.entries[slot].rev) return POS_REJECT_STALE;
+    return category_group_problem(menu, done, slot, taken);
 }
 
 static void category_applied_of(const items_menu *menu, const pos_category_done *done, int slot, model_outputs *out) {

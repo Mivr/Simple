@@ -149,20 +149,20 @@ evtest_rc bench_pull_complete(uint32_t last_pos_id, uint32_t count) {
     return bench_step(POS_PULL_COMPLETE, &done, sizeof done);
 }
 
-void bench_pull(uint32_t pos_id, uint32_t prev_pos_id, int32_t price_cents, uint32_t group, const char *name) {
-    pos_put_item put = bench_item(pos_id, prev_pos_id, price_cents, group);
+void bench_pull(const bench_row *row) {
+    pos_put_item put = bench_item(row->pos_id, row->prev_pos_id, row->price_cents, row->group);
     (void)bench_put_item(&put);
-    (void)bench_put_name(pos_id, name);
+    (void)bench_put_name(row->pos_id, row->name);
 }
 
 bool bench_open_menu(void) {
     bool opened = bench_open() && bench_put_group(BENCH_COCKTAILS, "Коктейли") == EVTEST_OK;
     opened = opened && bench_put_group(BENCH_HOT, "Hot drinks") == EVTEST_OK;
     opened = opened && bench_put_group(BENCH_SOFT, "Безалкохолни") == EVTEST_OK;
-    bench_pull(BENCH_GIN, 0, 650, BENCH_COCKTAILS, "Gin tonic");
-    bench_pull(BENCH_ESPRESSO, BENCH_GIN, 200, BENCH_HOT, "Espresso");
-    bench_pull(BENCH_LEMONADE, BENCH_ESPRESSO, 400, BENCH_SOFT, "Лимонада");
-    bench_pull(BENCH_MOJITO, BENCH_LEMONADE, 750, BENCH_COCKTAILS, "Мохито");
+    bench_pull(&(bench_row){BENCH_GIN, 0, 650, BENCH_COCKTAILS, "Gin tonic"});
+    bench_pull(&(bench_row){BENCH_ESPRESSO, BENCH_GIN, 200, BENCH_HOT, "Espresso"});
+    bench_pull(&(bench_row){BENCH_LEMONADE, BENCH_ESPRESSO, 400, BENCH_SOFT, "Лимонада"});
+    bench_pull(&(bench_row){BENCH_MOJITO, BENCH_LEMONADE, 750, BENCH_COCKTAILS, "Мохито"});
     return opened && bench_pull_complete(BENCH_MOJITO, 4) == EVTEST_OK;
 }
 

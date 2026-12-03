@@ -149,7 +149,7 @@ static void t_restore_checks_duplicates_and_retire_does_not(ctest_t *test) {
 static void t_a_price_only_change_ignores_old_duplicates(ctest_t *test) {
     pos_request_change request = bench_reprice(5, 700);
     CHECK(test, bench_open_menu());
-    bench_pull(50, BENCH_MOJITO, 650, BENCH_COCKTAILS, "Gin tonic");
+    bench_pull(&(bench_row){50, BENCH_MOJITO, 650, BENCH_COCKTAILS, "Gin tonic"});
     CHECK_EQ_U64(test, bench_request(&request), 1);
     request = bench_regroup(5, BENCH_COCKTAILS);
     request.mask = POS_FIELD_GROUP | POS_FIELD_PRICE;

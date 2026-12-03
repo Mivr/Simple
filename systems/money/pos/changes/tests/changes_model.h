@@ -63,6 +63,7 @@ void model_shown_of(const items_item *item, const items_change *change, model_sh
 uint32_t model_clash(const items_menu *menu, const model_shown *wanted);
 uint32_t model_category_clash(const items_menu *menu, const char *name, int except);
 void model_category_name(const items_menu *menu, int slot, char *name);
+int model_evictable_group(const items_menu *menu);
 bool model_category_order(const items_menu *menu, int slot, int32_t *order);
 
 void model_add(const model_scene *scene, const pos_request_add *add);

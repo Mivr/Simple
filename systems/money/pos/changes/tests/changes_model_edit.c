@@ -23,9 +23,9 @@ static bool bad_command(const pos_request_change *request) {
 
 static bool same_as_shown(const items_menu *menu, const model_edit *edit) {
     const pos_request_change *request = &edit->request;
-    int at = model_change_of_key(menu, request->key);
+    int position = model_change_of_key(menu, request->key);
     model_shown shown;
-    model_shown_of(&menu->items[edit->item], at == MODEL_NONE ? NULL : &menu->changes[at], &shown);
+    model_shown_of(&menu->items[edit->item], position == MODEL_NONE ? NULL : &menu->changes[position], &shown);
     if ((request->mask & POS_FIELD_NAME) != 0 && strncmp(shown.name, request->name, POS_NAME_BYTES) != 0) return false;
     if ((request->mask & POS_FIELD_PRICE) != 0 && shown.price_cents != request->price_cents) return false;
     if ((request->mask & POS_FIELD_GROUP) != 0 && (shown.n_groups != 1 || shown.groups[0] != request->group)) return false;
@@ -72,6 +72,11 @@ static unsigned value_problem(const items_menu *menu, const pos_request_change *
     return model_group_gone(menu, request->group) ? POS_REJECT_CATEGORY_GONE : 0u;
 }
 
+static unsigned change_room_problem(const items_menu *menu, const items_change *change) {
+    if (change != NULL) return 0;
+    return model_change_slot(menu, 0) == MODEL_NONE || menu->next_change == UINT32_MAX ? POS_REJECT_CHANGES_FULL : 0u;
+}
+
 static unsigned edit_problem(const items_menu *menu, const model_edit *edit, uint32_t *other) {
     const items_change *change = edit->change == MODEL_NONE ? NULL : &menu->changes[edit->change];
     unsigned problem = value_problem(menu, &edit->request);
@@ -80,8 +85,7 @@ static unsigned edit_problem(const items_menu *menu, const model_edit *edit, uin
     if (change != NULL && change->rev == UINT32_MAX) return POS_REJECT_CHANGES_FULL;
     *other = edit_clash(menu, edit);
     if (*other != 0) return POS_REJECT_DUPLICATE_NAME;
-    if (change == NULL && (model_change_slot(menu, 0) == MODEL_NONE || menu->next_change == UINT32_MAX)) return POS_REJECT_CHANGES_FULL;
-    return 0;
+    return change_room_problem(menu, change);
 }
 
 static unsigned edit_gate(const items_menu *menu, const model_edit *edit) {

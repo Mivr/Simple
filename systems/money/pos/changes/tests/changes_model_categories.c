@@ -2,31 +2,6 @@
 
 #include "systems/money/pos/changes/tests/changes_model.h"
 
-static bool referenced(const items_menu *menu, uint32_t group) {
-    for (int slot = 0; slot < POS_ITEMS_CAP; slot++) {
-        if (menu->items[slot].key != 0 && model_in_item(&menu->items[slot], group)) return true;
-    }
-    for (int slot = 0; slot < POS_CHANGES_CAP; slot++) {
-        if (menu->changes[slot].change != 0 && menu->changes[slot].group == group) return true;
-    }
-    return false;
-}
-
-static int evictable(const items_menu *menu) {
-    int best = MODEL_NONE;
-    for (int slot = 0; slot < POS_GROUPS_CAP; slot++) {
-        const items_category_entry *entry = &menu->categories.entries[slot];
-        bool gone = (entry->flags & POS_CATEGORY_FLAG_GONE) != 0;
-        bool best_gone = best != MODEL_NONE && (menu->categories.entries[best].flags & POS_CATEGORY_FLAG_GONE) != 0;
-        if (menu->groups[slot].group == 0 || entry->change != 0 || (entry->flags & POS_CATEGORY_FLAG_LOCAL) != 0) continue;
-        if (referenced(menu, menu->groups[slot].group)) continue;
-        if (best == MODEL_NONE || (gone && !best_gone) || (gone == best_gone && menu->groups[slot].group < menu->groups[best].group)) {
-            best = slot;
-        }
-    }
-    return best;
-}
-
 static bool add_bad(const pos_request_category_add *add) {
     unsigned mask = add->mask;
     if ((mask & POS_CATEGORY_FIELD_NAME) == 0 || (mask & ~(unsigned)POS_CATEGORY_FIELDS_ALL) != 0) return true;
@@ -43,7 +18,7 @@ static unsigned add_problem(const items_menu *menu, const pos_request_category_a
     if (*other != 0) return POS_REJECT_DUPLICATE_NAME;
     if (key > 0x7FFFFFFFu || menu->categories.next_change == UINT32_MAX) return POS_REJECT_GROUPS_FULL;
     if (model_group_slot(menu, 0) != MODEL_NONE) return 0;
-    *evict = evictable(menu);
+    *evict = model_evictable_group(menu);
     return *evict == MODEL_NONE ? POS_REJECT_GROUPS_FULL : 0u;
 }
 
@@ -124,15 +99,20 @@ static bool same_category(const items_menu *menu, const model_category_edit *edi
     return known && order == (int32_t)request->order;
 }
 
+static unsigned change_clash_problem(const items_menu *menu, const model_category_edit *edit, uint32_t *other) {
+    const items_category_entry *entry = &menu->categories.entries[edit->slot];
+    if ((edit->request.mask & POS_CATEGORY_FIELD_NAME) != 0) *other = model_category_clash(menu, edit->request.name, edit->slot);
+    if (*other != 0) return POS_REJECT_DUPLICATE_NAME;
+    return entry->change == 0 && menu->categories.next_change == UINT32_MAX ? POS_REJECT_CHANGES_FULL : 0u;
+}
+
 static unsigned change_problem(const items_menu *menu, const model_category_edit *edit, uint32_t *other) {
     const items_category_entry *entry = &menu->categories.entries[edit->slot];
     unsigned problem = lock_problem(menu, edit);
     if (problem != 0) return problem;
     if ((entry->change == 0 || entry->state == POS_STATE_WAITING) && same_category(menu, edit)) return POS_REJECT_NO_CHANGE;
     if (entry->change != 0 && entry->rev == UINT32_MAX) return POS_REJECT_CHANGES_FULL;
-    if ((edit->request.mask & POS_CATEGORY_FIELD_NAME) != 0) *other = model_category_clash(menu, edit->request.name, edit->slot);
-    if (*other != 0) return POS_REJECT_DUPLICATE_NAME;
-    return entry->change == 0 && menu->categories.next_change == UINT32_MAX ? POS_REJECT_CHANGES_FULL : 0u;
+    return change_clash_problem(menu, edit, other);
 }
 
 static void emit_category_change(const model_scene *scene, const model_category_edit *edit) {
@@ -167,16 +147,22 @@ void model_category_change(const model_scene *scene, const pos_request_category_
     answer_categories(scene, &answered, problem, other);
 }
 
+static uint32_t lowest_naming(const items_menu *menu, uint32_t group) {
+    uint32_t key = 0;
+    for (int index = 0; index < POS_CHANGES_CAP; index++) {
+        const items_change *change = &menu->changes[index];
+        if (change->change != 0 && change->group == group && (key == 0 || change->key < key)) key = change->key;
+    }
+    return key;
+}
+
 static unsigned discard_problem(const items_menu *menu, const pos_request_category_discard *discard, int slot, uint32_t *key) {
     const items_category_entry *entry = slot == MODEL_NONE ? NULL : &menu->categories.entries[slot];
     if (discard->group == 0 || discard->reserved != 0) return POS_REJECT_BAD_COMMAND;
     if (entry == NULL) return POS_REJECT_UNKNOWN_GROUP;
     if ((entry->flags & POS_CATEGORY_FLAG_LOCAL) == 0 || entry->change == 0) return POS_REJECT_NOT_DISCARDABLE;
     if (entry->kind != POS_CHANGE_ADD || entry->state != POS_STATE_FAILED) return POS_REJECT_NOT_DISCARDABLE;
-    for (int index = 0; index < POS_CHANGES_CAP; index++) {
-        const items_change *change = &menu->changes[index];
-        if (change->change != 0 && change->group == discard->group && (*key == 0 || change->key < *key)) *key = change->key;
-    }
+    *key = lowest_naming(menu, discard->group);
     return *key != 0 ? POS_REJECT_CATEGORY_IN_USE : 0u;
 }
 

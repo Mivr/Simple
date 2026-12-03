@@ -48,11 +48,16 @@ static unsigned add_defaults(const items_menu *menu, const pos_request_add *add,
     return 0;
 }
 
-static unsigned add_values(const items_menu *menu, const pos_request_add *add, model_plan *plan) {
+static unsigned add_checks(const items_menu *menu, const pos_request_add *add) {
     if (!model_request_name_ok(add->name)) return POS_REJECT_BAD_NAME;
     if (add->price_cents < 0 || add->price_cents > POS_PRICE_MAX_CENTS) return POS_REJECT_BAD_PRICE;
     if (add->group == 0 || model_group_slot(menu, add->group) == MODEL_NONE) return POS_REJECT_UNKNOWN_GROUP;
-    if (model_group_gone(menu, add->group)) return POS_REJECT_CATEGORY_GONE;
+    return model_group_gone(menu, add->group) ? POS_REJECT_CATEGORY_GONE : 0u;
+}
+
+static unsigned add_values(const items_menu *menu, const pos_request_add *add, model_plan *plan) {
+    unsigned problem = add_checks(menu, add);
+    if (problem != 0) return problem;
     if (add->tax_group != 0 && !used(menu, add->tax_group, true)) return POS_REJECT_UNKNOWN_TAX_GROUP;
     if (add->unit != 0 && !used(menu, add->unit, false)) return POS_REJECT_UNKNOWN_UNIT;
     return add_defaults(menu, add, plan);

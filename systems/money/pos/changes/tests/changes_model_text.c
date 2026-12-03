@@ -16,16 +16,23 @@ bool model_zero(const void *bytes, size_t count) {
     return true;
 }
 
+static size_t lead_need(unsigned lead) {
+    if (lead < 0x80) return 1;
+    if (lead >= 0xC2 && lead <= 0xDF) return 2;
+    if (lead >= 0xE0 && lead <= 0xEF) return 3;
+    return lead >= 0xF0 && lead <= 0xF4 ? 4u : 0u;
+}
+
+static bool second_in_range(unsigned lead, unsigned second) {
+    unsigned low = lead == 0xE0 ? 0xA0u : lead == 0xF0 ? 0x90u : 0x80u;
+    unsigned high = lead == 0xED ? 0x9Fu : lead == 0xF4 ? 0x8Fu : 0xBFu;
+    return second >= low && second <= high;
+}
+
 static size_t sequence_length(const unsigned char *cursor, size_t left) {
-    unsigned lead = cursor[0];
-    size_t need = lead < 0x80 ? 1u : lead >= 0xC2 && lead <= 0xDF ? 2u : lead >= 0xE0 && lead <= 0xEF ? 3u : lead >= 0xF0 && lead <= 0xF4 ? 4u : 0u;
-    unsigned low = 0x80, high = 0xBF;
+    size_t need = lead_need(cursor[0]);
     if (need == 0 || need > left) return 0;
-    if (lead == 0xE0) low = 0xA0;
-    if (lead == 0xED) high = 0x9F;
-    if (lead == 0xF0) low = 0x90;
-    if (lead == 0xF4) high = 0x8F;
-    if (need > 1 && (cursor[1] < low || cursor[1] > high)) return 0;
+    if (need > 1 && !second_in_range(cursor[0], cursor[1])) return 0;
     for (size_t index = 2; index < need; index++) {
         if (cursor[index] < 0x80 || cursor[index] > 0xBF) return 0;
     }
@@ -34,12 +41,12 @@ static size_t sequence_length(const unsigned char *cursor, size_t left) {
 
 bool model_valid_text(const char *text, size_t bytes) {
     size_t length = model_length(text, bytes);
-    size_t at = 0;
+    size_t position = 0;
     if (!model_zero(text + length, bytes - length)) return false;
-    while (at < length) {
-        size_t step = sequence_length((const unsigned char *)text + at, length - at);
+    while (position < length) {
+        size_t step = sequence_length((const unsigned char *)text + position, length - position);
         if (step == 0) return false;
-        at += step;
+        position += step;
     }
     return true;
 }
@@ -72,15 +79,15 @@ static uint32_t folded(uint32_t point) {
 
 bool model_same_name(const char *left, const char *right, size_t bytes) {
     size_t first = model_length(left, bytes), second = model_length(right, bytes);
-    size_t from = 0, to = 0, step_left, step_right;
-    while (from < first && to < second) {
+    size_t from = 0, until = 0, step_left, step_right;
+    while (from < first && until < second) {
         uint32_t one = folded(decode((const unsigned char *)left + from, &step_left));
-        uint32_t two = folded(decode((const unsigned char *)right + to, &step_right));
+        uint32_t two = folded(decode((const unsigned char *)right + until, &step_right));
         if (one != two) return false;
         from += step_left;
-        to += step_right;
+        until += step_right;
     }
-    return from == first && to == second;
+    return from == first && until == second;
 }
 
 bool model_inv_same(const char *left, const char *right) {

@@ -12,31 +12,18 @@ static unsigned name_problem(const pos_group *put) {
     return model_valid_text(put->name, POS_NAME_BYTES) ? 0u : POS_REJECT_BAD_NAME;
 }
 
+static bool binds_to(const items_menu *menu, int slot, const pos_group *put) {
+    const items_category_entry *entry = &menu->categories.entries[slot];
+    bool local_add = (entry->flags & POS_CATEGORY_FLAG_LOCAL) != 0 && entry->change != 0 && entry->kind == POS_CHANGE_ADD;
+    return menu->groups[slot].group != 0 && local_add && model_same_name(entry->want_name, put->name, POS_NAME_BYTES);
+}
+
 static int bind_slot(const items_menu *menu, const pos_group *put) {
     int best = MODEL_NONE;
     if ((put->flags & POS_FLAG_NAME_CUT) != 0 || model_group_slot(menu, put->group) != MODEL_NONE) return best;
     for (int slot = 0; slot < POS_GROUPS_CAP; slot++) {
-        const items_category_entry *entry = &menu->categories.entries[slot];
-        bool local_add = (entry->flags & POS_CATEGORY_FLAG_LOCAL) != 0 && entry->change != 0 && entry->kind == POS_CHANGE_ADD;
-        if (menu->groups[slot].group == 0 || !local_add || !model_same_name(entry->want_name, put->name, POS_NAME_BYTES)) continue;
-        if (best == MODEL_NONE || entry->key < menu->categories.entries[best].key) best = slot;
-    }
-    return best;
-}
-
-static int lowest_evictable(const items_menu *menu) {
-    int best = MODEL_NONE;
-    for (int slot = 0; slot < POS_GROUPS_CAP; slot++) {
-        const items_category_entry *entry = &menu->categories.entries[slot];
-        uint32_t group = menu->groups[slot].group;
-        bool used = false;
-        bool gone = (entry->flags & POS_CATEGORY_FLAG_GONE) != 0;
-        bool best_gone = best != MODEL_NONE && (menu->categories.entries[best].flags & POS_CATEGORY_FLAG_GONE) != 0;
-        if (group == 0 || entry->change != 0 || (entry->flags & POS_CATEGORY_FLAG_LOCAL) != 0) continue;
-        for (int index = 0; index < POS_ITEMS_CAP; index++) used = used || (menu->items[index].key != 0 && model_in_item(&menu->items[index], group));
-        for (int index = 0; index < POS_CHANGES_CAP; index++) used = used || (menu->changes[index].change != 0 && menu->changes[index].group == group);
-        if (used) continue;
-        if (best == MODEL_NONE || (gone && !best_gone) || (gone == best_gone && group < menu->groups[best].group)) best = slot;
+        if (!binds_to(menu, slot, put)) continue;
+        if (best == MODEL_NONE || menu->categories.entries[slot].key < menu->categories.entries[best].key) best = slot;
     }
     return best;
 }
@@ -47,7 +34,7 @@ static void store_name(const model_scene *scene, const pos_group *put) {
     int evict;
     if (slot != MODEL_NONE && memcmp(&menu->groups[slot], put, sizeof *put) == 0) return;
     if (slot == MODEL_NONE && model_group_slot(menu, 0) == MODEL_NONE) {
-        evict = lowest_evictable(menu);
+        evict = model_evictable_group(menu);
         if (evict == MODEL_NONE) {
             reject_group(scene, POS_REJECT_GROUPS_FULL, put->group);
             return;
@@ -78,15 +65,21 @@ void model_name_put(const model_scene *scene, const pos_group *put) {
     model_push(scene->out, POS_GROUP_SET, put, sizeof *put);
 }
 
+static bool gone_candidate(const items_menu *menu, int slot, uint32_t above, uint32_t through) {
+    uint32_t group = menu->groups[slot].group;
+    unsigned flags = menu->categories.entries[slot].flags;
+    if (group == 0 || group >= POS_GROUP_LOCAL || (flags & (POS_CATEGORY_FLAG_LOCAL | POS_CATEGORY_FLAG_GONE)) != 0) return false;
+    return group > above && group <= through;
+}
+
 static void gone_run(const model_scene *scene, uint32_t above, uint32_t through, unsigned most) {
     const items_menu *menu = scene->menu;
     for (unsigned count = 0; count < most; count++) {
         int best = MODEL_NONE;
         for (int slot = 0; slot < POS_GROUPS_CAP; slot++) {
-            uint32_t group = menu->groups[slot].group;
-            unsigned flags = menu->categories.entries[slot].flags;
-            if (group == 0 || group >= POS_GROUP_LOCAL || (flags & (POS_CATEGORY_FLAG_LOCAL | POS_CATEGORY_FLAG_GONE)) != 0) continue;
-            if (group > above && group <= through && (best == MODEL_NONE || group < menu->groups[best].group)) best = slot;
+            if (gone_candidate(menu, slot, above, through) && (best == MODEL_NONE || menu->groups[slot].group < menu->groups[best].group)) {
+                best = slot;
+            }
         }
         if (best == MODEL_NONE) return;
         above = menu->groups[best].group;
