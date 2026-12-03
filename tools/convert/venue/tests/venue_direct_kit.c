@@ -98,8 +98,8 @@ convert_rc kit_direct_convert(const ev_application *application, convert_report 
     const unsigned char *log = kit_log_bytes(&size);
     convert_rc result = CONVERT_OK;
     prepare(application);
-    for (uint64_t at = LOG_HEADER; at + RECORD_BYTES <= size && result == CONVERT_OK; at += RECORD_BYTES) {
-        convert_old old = old_of(log + at, at);
+    for (uint64_t place = LOG_HEADER; place + RECORD_BYTES <= size && result == CONVERT_OK; place += RECORD_BYTES) {
+        convert_old old = old_of(log + place, place);
         result = one(&old);
     }
     if (result == CONVERT_OK) result = end_run();
