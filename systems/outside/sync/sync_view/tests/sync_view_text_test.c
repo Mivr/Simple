@@ -7,7 +7,7 @@
 
 enum { ALL_BYTES = 256 };
 
-static unsigned char every_byte[ALL_BYTES];
+static unsigned char every_byte[ALL_BYTES * 2];
 
 static bool rendered_is_every_byte(bool is_error) {
     core_str_t text;
