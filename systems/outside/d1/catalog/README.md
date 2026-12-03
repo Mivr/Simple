@@ -1,7 +1,7 @@
 # outside.d1 catalog
 
 The subsystem catalog of the `d1` subsystem of the `outside` system of the club application (Outside, system 3,
-scope 2, kinds from 8192; `plan/wave5/port.md` sections 4.5 and 4.7 are the contract). It holds the five own records of
+scope 2, kinds from 8192; `plan/wave5/port.md` sections 4.5 and 4.7 are the contract). It holds the six own records of
 the D1 connector (the reservations database of the booking site) and lists the libraries `clock`, `io` and `outcall`,
 so the entries it uses have kinds in this subsystem. It has no tool rows: the `sync` family's tools are Front's and the
 `sync` subsystem's. Its `resv.apply`, `resv.fail` and `call.request_3` kinds, and the mirror inputs the walks put, are in
@@ -23,6 +23,9 @@ module of this subsystem; it is not listed here.
 | 10 | `D1_OUTCALL_DONE` 8202 | `outcall.done` | library | | |
 | 11 | `D1_OUTCALL_REQUEST` 8203 | `outcall.request` | library | | |
 | 12 | `D1_OUTCALL_ANSWERED` 8204 | `outcall.answered` | library | | |
+| 13 | `D1_PARSE_SLICE` 8205 | `d1.parse_slice` | internal | 56 (`d1_parse_slice`) | none |
+
+Entry 13 is appended after the libraries by ruling BH1 (T673c): a catalog only grows, so no kind before it moves.
 
 Of `io` only `io.blob_stored` is listed (Outside has no `io.blob_part` or `io.blob_close`, D46). No record holds a
 time: the time of a call is the head time of its `d1.started` and `d1.ended` (port 4.7). No record holds a secret or a
@@ -71,6 +74,20 @@ handles it (finding 23).
 | 24 | `hash` | u8[32] | hash of the blob |
 | 56 | `arg` | u8[56] | the call's argument (the window) |
 | 112 | `done` | u8[48] | the running result |
+
+`d1.parse_slice` (internal, ruling BH1): the order to read the next slice of a walk. `d1_parse`'s `clock.tick` handler
+emits it for its open walk, from the state its `d1.parse_next` fold keeps; the same module handles it in the same
+cascade, so the engine opens the blob window (the payload names the hash, ruling A6), and the handler emits the slice's
+puts and `d1.parse_next`, or the walk's `outcall.result`. Its fold in `d1_parse` marks where the slice's puts start.
+
+| Offset | Field | Type | Role |
+|---|---|---|---|
+| 0 | `go_seq` | u64 | `seq` of the `outcall.go` the walk answers |
+| 8 | `hash` | u8[32] | hash of the blob |
+| 40 | `offset` | u32, 0..1,048,576 | start of the next array element in the blob |
+| 44 | `rows` | u32, 0..1,048,576 | records read so far |
+| 48 | `phase` | u8, 0..7 | the parse module's own step within the walk |
+| 49 | `reserved` | u8[7] | zero |
 
 `d1.pull_again` (internal): emitted by `d1_parse` on a routed refusal of a put in its walk's `seq` range; folded by the
 sync module to pull the window again (port 4.7). Fields: `operation` u16 1..5, `reserved` u8[6] zero, `arg` u8[56].
@@ -131,4 +148,4 @@ Each field and the module that reads it.
 | `tests/d1_rows_test.c` | every own entry's rows against its struct, borders, no time or secret field |
 | `tests/d1_payload_test.c` | every range at its edge and one past, reserved bytes, short and long parts |
 | `tests/d1_types_test.c` | the 56 and 48 byte shapes, round trips through each record, the old numbers |
-| `tests/d1_values_fuzz.c` | layout and value check of every own entry against a model in standard C |
+| `tests/d1_values_fuzz.c` | layout and value check of every own entry, the appended one included, against a model in standard C |

@@ -148,7 +148,8 @@ static uint32_t resv_rows(const uint8_t *data, size_t size, fx_row *rows, uint32
         uint8_t pick = (uint8_t)(data[place] % BROKEN_SPREAD);
         rows[count] = fx_resv_row(fx_quoted(fx_resv_one));
         if (pick < BROKEN) rows[count].value[broken[pick].column] = broken[pick].value;
-        *kept += pick < BROKEN ? 0u : 1u;
+        if (pick == BROKEN) rows[count].tail = ",\"party\":5";
+        *kept += pick <= BROKEN ? 0u : 1u;
         count++;
     }
     return count;
