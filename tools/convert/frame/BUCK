@@ -1,0 +1,81 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "frame",
+    srcs = [
+        "src/convert_check.c",
+        "src/convert_emit.c",
+        "src/convert_group.c",
+        "src/convert_names.c",
+        "src/convert_old.c",
+        "src/convert_pass.c",
+        "src/convert_run.c",
+        "src/convert_runs.c",
+        "src/convert_setup.c",
+    ],
+    headers = [
+        "convert.h",
+        "src/convert_internal.h",
+    ],
+    deps = [],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/base/ports:ports",
+        "//lib/rt/evcat:evcat",
+        "//lib/rt/evcontract:evcontract",
+        "//lib/rt/evdecl:evdecl",
+        "//lib/rt/evplan:evplan",
+        "//lib/rt/evreplay:evreplay",
+        "//lib/rt/evwire:evwire",
+        "//lib/rt/rawfile:rawfile",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "convert_kit",
+    srcs = [
+        "tests/fixture_app.c",
+        "tests/fixture_kit.c",
+        "tests/fixture_map.c",
+        "tests/fixture_read.c",
+    ],
+    headers = [
+        "tests/fixture_app.h",
+        "tests/fixture_kit.h",
+        "tests/fixture_map.h",
+    ],
+    deps = [
+        "//lib/sim/simclock:simclock",
+        "//lib/sim/simrng:simrng",
+    ],
+    exported_deps = [
+        ":frame",
+        "//lib/base/core:core",
+        "//lib/base/ports:ports",
+        "//lib/rt/evcontract:evcontract",
+        "//lib/rt/evdecl:evdecl",
+        "//lib/rt/evhost:evhost",
+        "//lib/rt/evreplay:evreplay",
+        "//lib/rt/rawfile:rawfile",
+        "//lib/sim/simfs:simfs",
+    ],
+)
+
+_TEST_DEPS = [
+    ":convert_kit",
+    ":frame",
+    "//lib/sim/simfs:simfs",
+]
+
+c_test(name = "convert_old_test", srcs = ["tests/convert_old_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "convert_groups_test", srcs = ["tests/convert_groups_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "convert_file_test", srcs = ["tests/convert_file_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "convert_check_test", srcs = ["tests/convert_check_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "convert_pass_test", srcs = ["tests/convert_pass_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "convert_crash_test", srcs = ["tests/convert_crash_test.c"], deps = _TEST_DEPS)
