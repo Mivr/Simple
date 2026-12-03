@@ -43,9 +43,9 @@ static calendar_drop_event_gap gap_of(const char *after, const char *before, uin
 }
 
 static void t_each_series_row_puts_the_series_and_a_gap_then_a_final_gap(ctest_t *test) {
-    d1_done_page done;
-    calendar_put_series first, second;
-    calendar_drop_event_gap below, between, above;
+    static d1_done_page done;
+    static calendar_put_series first, second;
+    static calendar_drop_event_gap below, between, above;
     CHECK(test, bench_open());
     first = series_of(1, "Съботни срещи");
     second = series_of(2, "Quiet Mondays");

@@ -120,6 +120,12 @@ c_test(
     deps = [":bench"],
 )
 
+c_test(
+    name = "d1_parse_stored_test",
+    srcs = ["tests/d1_parse_stored_test.c"],
+    deps = [":bench"],
+)
+
 c_library(
     name = "fuzzkit",
     srcs = ["tests/d1_parse_model.c", "tests/d1_parse_fuzz_raw.c"],

@@ -93,28 +93,34 @@ static void kit_agrees(uint16_t operation, const uint8_t *arg, uint16_t status, 
     require(memcmp(kit.done_arg, direct.done_arg, sizeof kit.done_arg) == 0);
 }
 
+static size_t read_arg(const uint8_t *data, size_t size, uint8_t arg[D1_ARG_BYTES]) {
+    bool given = (data[3] & 8u) != 0 && size >= ARG_AT + D1_ARG_BYTES;
+    memset(arg, 0, D1_ARG_BYTES);
+    arg[offsetof(d1_arg_change, kind)] = (uint8_t)(1u + (data[3] >> 4) % KINDS);
+    if (given) memcpy(arg, data + ARG_AT, D1_ARG_BYTES);
+    return given ? ARG_AT + D1_ARG_BYTES : ARG_AT;
+}
+
+static void answer_raw(uint16_t status, bool blob, core_str_t text) {
+    outcall_answered answered = direct_answered_of();
+    answered.status = status;
+    if (blob || text.len > OUTCALL_ANSWERED_TAIL_MAX) require(direct_answered(&answered, text));
+    else require(direct_answer_inline(status, text));
+}
+
 void fuzz_raw_case(const uint8_t *data, size_t size) {
     uint8_t arg[D1_ARG_BYTES];
     uint16_t operation = (uint16_t)(data[1] % OPERATIONS), status = statuses[data[2] % STATUSES];
     bool blob = (data[3] & 1u) != 0, extreme = (data[3] & 2u) != 0, walking = (data[3] & 4u) != 0;
-    size_t start = ARG_AT;
-    outcall_answered answered;
-    core_str_t text;
+    size_t start = read_arg(data, size, arg);
+    core_str_t text = {(const char *)data + start, size - start};
     uint64_t go_seq;
-    memset(arg, 0, sizeof arg);
-    arg[offsetof(d1_arg_change, kind)] = (uint8_t)(1u + (data[3] >> 4) % KINDS);
-    if ((data[3] & 8u) != 0 && size >= start + sizeof arg) memcpy(arg, data + start, sizeof arg);
-    if ((data[3] & 8u) != 0 && size >= start + sizeof arg) start += sizeof arg;
-    text = (core_str_t){(const char *)data + start, size - start};
     require(direct_open());
     if (extreme) fold_extremes();
     if (extreme) refuse_extremes(data[2]);
     go_seq = direct_go(operation, arg);
     if (walking) open_walk(go_seq, arg, data[2]);
-    answered = direct_answered_of();
-    answered.status = status;
-    if (blob || text.len > OUTCALL_ANSWERED_TAIL_MAX) require(direct_answered(&answered, text));
-    else require(direct_answer_inline(status, text));
+    answer_raw(status, blob, text);
     check_result();
     if (!walking && !blob) kit_agrees(operation, arg, status, text);
 }

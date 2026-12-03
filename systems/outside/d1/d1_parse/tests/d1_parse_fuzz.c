@@ -18,21 +18,25 @@ static void require(bool holds) {
     if (!holds) abort();
 }
 
-static void put_row(const model_row *spec, bool first) {
+static void put_text(const char *text) { core_buf_put_str(&body, fx_text(text)); }
+
+static void put_fields(const model_row *spec) {
     char ident[37];
+    bool named = spec->shape == MODEL_VALID || spec->shape == MODEL_BAD_ID;
     model_id_text(spec->number, ident);
-    if (!first) core_buf_put_str(&body, fx_text(","));
-    if (spec->shape == MODEL_NOT_OBJECT) {
-        core_buf_put_str(&body, fx_text("7"));
-        return;
-    }
-    core_buf_put_str(&body, fx_text(spec->shape == MODEL_BAD_ID ? "{\"id\":\"x\"" : "{\"id\":\""));
-    if (spec->shape != MODEL_BAD_ID) core_buf_put_str(&body, fx_text(ident));
-    if (spec->shape != MODEL_BAD_ID) core_buf_put_str(&body, fx_text("\""));
-    if (spec->shape == MODEL_NAME_NUMBER) core_buf_put_str(&body, fx_text(",\"name\":12"));
-    if (spec->shape == MODEL_VALID || spec->shape == MODEL_BAD_ID) core_buf_put_str(&body, fx_text(",\"name\":"));
-    if (spec->shape == MODEL_VALID || spec->shape == MODEL_BAD_ID) core_buf_put_str(&body, fx_text(model_names[spec->name]));
-    core_buf_put_str(&body, fx_text("}"));
+    put_text(spec->shape == MODEL_BAD_ID ? "{\"id\":\"x\"" : "{\"id\":\"");
+    if (spec->shape != MODEL_BAD_ID) put_text(ident);
+    if (spec->shape != MODEL_BAD_ID) put_text("\"");
+    if (spec->shape == MODEL_NAME_NUMBER) put_text(",\"name\":12");
+    if (named) put_text(",\"name\":");
+    if (named) put_text(model_names[spec->name]);
+    put_text("}");
+}
+
+static void put_row(const model_row *spec, bool first) {
+    if (!first) put_text(",");
+    if (spec->shape == MODEL_NOT_OBJECT) put_text("7");
+    else put_fields(spec);
 }
 
 static core_str_t page_body(void) {

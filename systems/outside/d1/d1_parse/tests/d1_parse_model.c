@@ -42,17 +42,22 @@ void model_ident_of(uint16_t number, uint8_t ident[16]) {
     }
 }
 
-static void add(model_result *result, uint16_t kind, const void *fixed, uint8_t fixed_bytes, const char *tail) {
+static model_record *add(model_result *result, uint16_t kind, const void *fixed, uint8_t fixed_bytes) {
     model_record *record;
-    if (result->record_count >= MODEL_RECORDS_MAX) return;
+    if (result->record_count >= MODEL_RECORDS_MAX) return NULL;
     record = &result->records[result->record_count++];
     memset(record, 0, sizeof *record);
     record->kind = kind;
     record->fixed_bytes = fixed_bytes;
     memcpy(record->fixed, fixed, fixed_bytes);
+    result->commands++;
+    return record;
+}
+
+static void with_tail(model_record *record, const char *tail) {
+    if (record == NULL) return;
     record->tail_bytes = (uint8_t)strlen(tail);
     memcpy(record->tail, tail, record->tail_bytes);
-    result->commands++;
 }
 
 static void add_gap(model_result *result, const uint8_t *after, const uint8_t *before, uint8_t bounds) {
@@ -61,7 +66,7 @@ static void add_gap(model_result *result, const uint8_t *after, const uint8_t *b
     if (after != NULL) memcpy(gap.after, after, 16);
     if (before != NULL) memcpy(gap.before, before, 16);
     gap.bounds = bounds;
-    add(result, OUTSIDE_FOREIGN_CALENDAR_DROP_SERIES_GAP, &gap, sizeof gap, "");
+    (void)add(result, OUTSIDE_FOREIGN_CALENDAR_DROP_SERIES_GAP, &gap, sizeof gap);
 }
 
 static void track(model_walk *walk, const uint8_t ident[16]) {
@@ -77,7 +82,7 @@ static void issue(model_walk *walk, model_result *result, const uint8_t ident[16
     memset(&series, 0, sizeof series);
     memcpy(series.series_id, ident, 16);
     series.name_bytes = (uint16_t)strlen(kept_names[name]);
-    add(result, OUTSIDE_FOREIGN_CALENDAR_PUT_SERIES, &series, sizeof series, kept_names[name]);
+    with_tail(add(result, OUTSIDE_FOREIGN_CALENDAR_PUT_SERIES, &series, sizeof series), kept_names[name]);
     if ((walk->flags & D1_PAGE_GAPS_OK) != 0) add_gap(result, any ? walk->after_issued : NULL, ident, any ? 0 : GAP_FROM_LOWEST);
     memcpy(walk->after_issued, ident, 16);
     walk->flags |= D1_PAGE_ISSUED_ANY;

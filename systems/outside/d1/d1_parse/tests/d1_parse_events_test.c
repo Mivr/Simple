@@ -84,10 +84,10 @@ static bool brand_at(uint32_t place, uint8_t number, const char *name, const cha
 }
 
 static void t_page_zero_puts_brands_then_five_records_per_row_and_a_final_gap(ctest_t *test) {
-    fx_row rows[1];
+    static fx_row rows[1];
     d1_arg_page arg = page_arg(0, D1_PAGE_GAPS_OK);
-    d1_done_page done;
-    calendar_drop_event_gap last;
+    static d1_done_page done;
+    static calendar_drop_event_gap last;
     CHECK(test, bench_open());
     last = gap_of(fx_numbered_id(prefix, 7), NULL, CALENDAR_GAP_TO_HIGHEST);
     rows[0] = evening_row(7);
