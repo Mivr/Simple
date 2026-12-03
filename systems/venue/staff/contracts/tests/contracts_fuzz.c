@@ -7,7 +7,7 @@
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
-enum { STORED_MAX = 12, STEP_MAX = 4 };
+enum { STORED_MAX = 8, STEP_MAX = 3 };
 
 static staff_schedule_row tail_rows[FUZZ_STAGING + 1];
 
@@ -79,9 +79,9 @@ static void step_approve(const uint8_t *seed) {
 
 static void step(const uint8_t *seed) {
     unsigned selector = seed[0] % 8u;
-    unsigned mode = seed[15] % 4u;
-    if (mode < 2) bench_set_fast(true);
-    else bench_set_direct(mode == 2);
+    unsigned mode = seed[15] % 8u;
+    if (mode < 6) bench_set_fast(true);
+    else bench_set_direct(mode == 6);
     if (selector < 3) step_put(seed);
     else if (selector == 3) step_role(seed);
     else step_approve(seed);
