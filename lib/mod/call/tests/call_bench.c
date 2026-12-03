@@ -37,10 +37,9 @@ static const ev_catalog bench_catalogs[EV_SCOPE_LAST_SUBSYSTEM] = {
 };
 
 static const ev_module *const bench_modules[CALL_UNWRAP_COUNT] = {
-    &call_module,           &call_unwrap_2_module,  &call_unwrap_3_module,  &call_unwrap_4_module,
-    &call_unwrap_5_module,  &call_unwrap_6_module,  &call_unwrap_7_module,  &call_unwrap_8_module,
-    &call_unwrap_9_module,  &call_unwrap_10_module, &call_unwrap_11_module, &call_unwrap_12_module,
-    &call_unwrap_13_module, &call_unwrap_14_module, &call_unwrap_15_module, &call_unwrap_16_module,
+    &call_module,    &call_2_module,  &call_3_module,  &call_4_module,  &call_5_module,  &call_6_module,
+    &call_7_module,  &call_8_module,  &call_9_module,  &call_10_module, &call_11_module, &call_12_module,
+    &call_13_module, &call_14_module, &call_15_module, &call_16_module,
 };
 
 static _Alignas(8) unsigned char bench_area[CALL_BENCH_AREA_BYTES];

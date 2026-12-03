@@ -17,20 +17,20 @@ typedef struct {
 } call_state;
 
 extern const ev_module call_module;
-extern const ev_module call_unwrap_2_module;
-extern const ev_module call_unwrap_3_module;
-extern const ev_module call_unwrap_4_module;
-extern const ev_module call_unwrap_5_module;
-extern const ev_module call_unwrap_6_module;
-extern const ev_module call_unwrap_7_module;
-extern const ev_module call_unwrap_8_module;
-extern const ev_module call_unwrap_9_module;
-extern const ev_module call_unwrap_10_module;
-extern const ev_module call_unwrap_11_module;
-extern const ev_module call_unwrap_12_module;
-extern const ev_module call_unwrap_13_module;
-extern const ev_module call_unwrap_14_module;
-extern const ev_module call_unwrap_15_module;
-extern const ev_module call_unwrap_16_module;
+extern const ev_module call_2_module;
+extern const ev_module call_3_module;
+extern const ev_module call_4_module;
+extern const ev_module call_5_module;
+extern const ev_module call_6_module;
+extern const ev_module call_7_module;
+extern const ev_module call_8_module;
+extern const ev_module call_9_module;
+extern const ev_module call_10_module;
+extern const ev_module call_11_module;
+extern const ev_module call_12_module;
+extern const ev_module call_13_module;
+extern const ev_module call_14_module;
+extern const ev_module call_15_module;
+extern const ev_module call_16_module;
 
 #endif
