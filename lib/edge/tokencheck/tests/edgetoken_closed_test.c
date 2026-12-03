@@ -76,7 +76,7 @@ static bool byte_signs(size_t offset) {
     size_t kid_end = record + offsetof(keyset_key_t, kid) + strlen(edgefx_kid_2048);
     size_t issuer_end = offsetof(signin_store, issuer) + strlen(edgefx_issuer_host);
     if (offset < issuer_end) {
-        return offset < offsetof(signin_store, reserved) || offset >= offsetof(signin_store, issuer);
+        return offset < offsetof(signin_store, age_known) || offset >= offsetof(signin_store, issuer);
     }
     if (offset < record || offset >= record + sizeof(keyset_key_t)) {
         return false;
