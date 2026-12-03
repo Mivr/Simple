@@ -11,11 +11,15 @@ reservations_rejected resv_rejection(const uint8_t *identity, uint16_t command, 
     return rejected;
 }
 
-static bool core_fields_ok(const reservations_core *event) {
+static bool labels_ok(const reservations_core *event) {
     bool lang_ok = resv_lang_letters(event->lang) || (event->lang[0] == 0 && event->lang[1] == 0);
     bool status_ok = event->status == RESERVATIONS_STATUS_ACTIVE || event->status == RESERVATIONS_STATUS_CANCELLED;
+    return lang_ok && status_ok;
+}
+
+static bool core_fields_ok(const reservations_core *event) {
     if (resv_bytes_zero(event->reservation, RESV_ID_BYTES) || resv_bytes_zero(event->event, RESV_ID_BYTES)) return false;
-    if (!status_ok || !lang_ok || event->party == 0 || event->arrival_min > RESERVATIONS_ARRIVAL_MIRROR_MAX) return false;
+    if (!labels_ok(event) || event->party == 0 || event->arrival_min > RESERVATIONS_ARRIVAL_MIRROR_MAX) return false;
     if ((event->texts & ~RESERVATIONS_TEXTS_ALL) != 0 || event->reserved_core != 0) return false;
     return event->created_utc > 0 && event->updated_utc >= event->created_utc;
 }
@@ -62,7 +66,7 @@ static bool start_put(const ev_view *view, const reservations_core *event, resv_
                                                 event->notes_bytes, event->reason_bytes};
     uint32_t tail_bytes = 0;
     const unsigned char *tail = ev_view_tail(view, &tail_bytes);
-    uint32_t at;
+    uint32_t slot;
     bool tail_ok;
     memset(run, 0, sizeof *run);
     run->book = resv_read_book(view);
@@ -70,8 +74,8 @@ static bool start_put(const ev_view *view, const reservations_core *event, resv_
     tail_ok = resv_texts_read(&run->texts, lengths, tail, tail_bytes);
     resv_core_of(event, &run->core);
     if (run->book == NULL) return false;
-    at = resv_record_at(run->book, event->reservation);
-    run->record = at == RESV_NO_SLOT ? NULL : &run->book->records[at];
+    slot = resv_record_at(run->book, event->reservation);
+    run->record = slot == RESV_NO_SLOT ? NULL : &run->book->records[slot];
     run->changes_core = run->record == NULL || memcmp(&run->record->core, &run->core, sizeof run->core) != 0;
     return tail_ok;
 }

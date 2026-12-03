@@ -19,13 +19,13 @@ static void request_of(const reservations_requested *event, const ev_head *head,
 }
 
 static resv_entry *claim_entry(resv_book *book, uint32_t change) {
-    uint32_t at = resv_entry_at(book, change);
-    if (at == RESV_NO_SLOT) at = resv_free_entry_at(book);
-    if (at == RESV_NO_SLOT) {
+    uint32_t slot = resv_entry_at(book, change);
+    if (slot == RESV_NO_SLOT) slot = resv_free_entry_at(book);
+    if (slot == RESV_NO_SLOT) {
         resv_count_up(&book->n_dropped);
         return NULL;
     }
-    return &book->entries[at];
+    return &book->entries[slot];
 }
 
 static void remove_change_texts(resv_book *book, uint32_t change) {
@@ -51,20 +51,20 @@ void resv_book_on_requested(resv_book *state, const ev_head *head, const reserva
         return;
     }
     resv_change_owner(owner, event->change);
-    resv_store_texts(state, owner, RESV_OWNER_CHANGE, event->texts, &texts);
+    resv_store_texts(state, &(resv_owner){.identity = owner, .kind = RESV_OWNER_CHANGE}, event->texts, &texts);
 }
 
 static resv_entry *waiting_entry(resv_book *book, uint32_t change) {
-    uint32_t at = resv_entry_at(book, change);
-    if (at == RESV_NO_SLOT || book->entries[at].state != RESV_ENTRY_WAITING) return NULL;
-    return &book->entries[at];
+    uint32_t slot = resv_entry_at(book, change);
+    if (slot == RESV_NO_SLOT || book->entries[slot].state != RESV_ENTRY_WAITING) return NULL;
+    return &book->entries[slot];
 }
 
 static resv_record *apply_to_mirror(resv_book *book, const resv_request *request) {
     bool booking = request->kind == RESERVATIONS_KIND_BOOK;
-    uint32_t at = resv_record_at(book, request->resv);
+    uint32_t slot = resv_record_at(book, request->resv);
     resv_record *record = booking ? resv_claim_record(book, request->resv) : NULL;
-    if (!booking && at != RESV_NO_SLOT) record = &book->records[at];
+    if (!booking && slot != RESV_NO_SLOT) record = &book->records[slot];
     if (record == NULL) return NULL;
     if (booking) {
         memset(record, 0, sizeof *record);
@@ -95,11 +95,11 @@ void resv_book_on_failed(resv_book *state, const ev_head *head, const reservatio
 }
 
 void resv_book_on_change_forgotten(resv_book *state, const ev_head *head, const reservations_forgotten *event) {
-    uint32_t at = resv_entry_at(state, event->change);
+    uint32_t slot = resv_entry_at(state, event->change);
     (void)head;
-    if (at == RESV_NO_SLOT) return;
-    if (state->entries[at].state != RESV_ENTRY_APPLIED && state->entries[at].state != RESV_ENTRY_FAILED) return;
-    memset(&state->entries[at], 0, sizeof state->entries[at]);
+    if (slot == RESV_NO_SLOT) return;
+    if (state->entries[slot].state != RESV_ENTRY_APPLIED && state->entries[slot].state != RESV_ENTRY_FAILED) return;
+    memset(&state->entries[slot], 0, sizeof state->entries[slot]);
     remove_change_texts(state, event->change);
 }
 

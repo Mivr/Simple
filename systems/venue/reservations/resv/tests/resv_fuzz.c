@@ -28,34 +28,34 @@ static void require(bool holds) {
 }
 
 static void model_requested(const reservations_requested *made) {
-    uint8_t at = fuzz_change_index(made->change);
-    if (made->change == 0 || at >= FUZZ_CHANGES) return;
-    expected.state[at] = RESV_ENTRY_WAITING;
-    expected.kind[at] = made->kind;
-    expected.resv[at] = fuzz_id_index(made->resv);
+    uint8_t slot = fuzz_change_index(made->change);
+    if (made->change == 0 || slot >= FUZZ_CHANGES) return;
+    expected.state[slot] = RESV_ENTRY_WAITING;
+    expected.kind[slot] = made->kind;
+    expected.resv[slot] = fuzz_id_index(made->resv);
 }
 
 static void model_applied(const reservations_outcome *outcome) {
-    uint8_t at = fuzz_change_index(outcome->change);
-    if (at >= FUZZ_CHANGES || expected.state[at] != RESV_ENTRY_WAITING) return;
-    expected.state[at] = RESV_ENTRY_APPLIED;
-    if (outcome->applies == 0 || expected.kind[at] != RESERVATIONS_KIND_BOOK) return;
-    if (expected.resv[at] < FUZZ_IDS) expected.present[expected.resv[at]] = true;
+    uint8_t slot = fuzz_change_index(outcome->change);
+    if (slot >= FUZZ_CHANGES || expected.state[slot] != RESV_ENTRY_WAITING) return;
+    expected.state[slot] = RESV_ENTRY_APPLIED;
+    if (outcome->applies == 0 || expected.kind[slot] != RESERVATIONS_KIND_BOOK) return;
+    if (expected.resv[slot] < FUZZ_IDS) expected.present[expected.resv[slot]] = true;
 }
 
 static void model_closed(uint16_t kind, uint32_t change) {
-    uint8_t at = fuzz_change_index(change);
-    if (at >= FUZZ_CHANGES) return;
-    if (kind == RESERVATIONS_FAILED && expected.state[at] == RESV_ENTRY_WAITING) expected.state[at] = RESV_ENTRY_FAILED;
-    if (kind == RESERVATIONS_CHANGE_FORGOTTEN && expected.state[at] >= RESV_ENTRY_APPLIED) {
-        expected.state[at] = RESV_ENTRY_FREE;
+    uint8_t slot = fuzz_change_index(change);
+    if (slot >= FUZZ_CHANGES) return;
+    if (kind == RESERVATIONS_FAILED && expected.state[slot] == RESV_ENTRY_WAITING) expected.state[slot] = RESV_ENTRY_FAILED;
+    if (kind == RESERVATIONS_CHANGE_FORGOTTEN && expected.state[slot] >= RESV_ENTRY_APPLIED) {
+        expected.state[slot] = RESV_ENTRY_FREE;
     }
 }
 
 static void model_presence(uint16_t kind, const uint8_t identity[16]) {
-    uint8_t at = fuzz_id_index(identity);
-    if (at == 0 || at >= FUZZ_IDS) return;
-    expected.present[at] = kind == RESERVATIONS_SET;
+    uint8_t slot = fuzz_id_index(identity);
+    if (slot == 0 || slot >= FUZZ_IDS) return;
+    expected.present[slot] = kind == RESERVATIONS_SET;
 }
 
 static void model_fold(uint16_t kind, const unsigned char *payload, uint32_t length) {
@@ -90,8 +90,8 @@ static uint8_t present_mask(const resv_book *book, uint32_t *used) {
         const resv_record *record = &book->records[index];
         if ((record->flags & RESV_RECORD_USED) == 0) continue;
         (*used)++;
-        for (uint8_t at = 0; at < FUZZ_IDS; at++) {
-            if (memcmp(record->core.reservation, known_ids[at], 16) == 0) mask = (uint8_t)(mask | (1u << at));
+        for (uint8_t slot = 0; slot < FUZZ_IDS; slot++) {
+            if (memcmp(record->core.reservation, known_ids[slot], 16) == 0) mask = (uint8_t)(mask | (1u << slot));
         }
     }
     return mask;
@@ -101,14 +101,14 @@ static void check_model(const resv_book *book) {
     uint32_t used;
     uint8_t mask = present_mask(book, &used);
     uint32_t count = 0;
-    for (uint8_t at = 0; at < FUZZ_IDS; at++) {
-        require(((mask >> at) & 1u) == (expected.present[at] ? 1u : 0u));
-        count += expected.present[at] ? 1u : 0u;
+    for (uint8_t slot = 0; slot < FUZZ_IDS; slot++) {
+        require(((mask >> slot) & 1u) == (expected.present[slot] ? 1u : 0u));
+        count += expected.present[slot] ? 1u : 0u;
     }
     require(book->n_records == count && used == count);
-    for (uint8_t at = 1; at < FUZZ_CHANGES; at++) {
-        const resv_entry *entry = resv_entry_of(book, fuzz_changes[at]);
-        require((entry == NULL ? RESV_ENTRY_FREE : entry->state) == expected.state[at]);
+    for (uint8_t slot = 1; slot < FUZZ_CHANGES; slot++) {
+        const resv_entry *entry = resv_entry_of(book, fuzz_changes[slot]);
+        require((entry == NULL ? RESV_ENTRY_FREE : entry->state) == expected.state[slot]);
     }
 }
 
@@ -150,41 +150,41 @@ static void check_pool_tail(const resv_book *book) {
     require(memcmp(book->pool + book->used, zeros, RESV_POOL_BYTES - book->used) == 0);
 }
 
-static void read_all(const resv_book *book, const uint8_t *op) {
+static void read_all(const resv_book *book, const uint8_t *seed) {
     static resv_outbound out;
     static const uint16_t lengths[RESV_TEXT_FIELDS] = {1, RESERVATIONS_PHONE_MAX, 0, RESERVATIONS_NOTES_MAX, 2};
     resv_tally tally;
     uint8_t identity[16];
-    uint8_t event[16];
-    fuzz_id(op[1], identity);
-    bench_event_id(event, 1u + op[2] % 3u);
+    resv_filter filter = {.with_cancelled = seed[3] % 2u == 0u};
+    fuzz_id(seed[1], identity);
+    bench_event_id(filter.event, 1u + seed[2] % 3u);
     (void)resv_view(book, identity, &rows[0]);
     for (uint8_t field = 0; field <= RESV_TEXT_FIELDS + 1u; field++) require(resv_view_text(book, identity, field).len <= 1024);
-    (void)resv_list_event(book, event, op[3] % 2u == 0u, rows, LIST_CAP);
+    (void)resv_list_event(book, &filter, rows, LIST_CAP);
     (void)resv_history(book, identity, history, LIST_CAP);
     (void)resv_next_outbound(book, &out);
-    (void)resv_outbound_of(book, fuzz_changes[op[4] % FUZZ_CHANGES], &out);
+    (void)resv_outbound_of(book, fuzz_changes[seed[4] % FUZZ_CHANGES], &out);
     resv_counts(book, &tally);
     require(tally.records == book->n_records);
     require(resv_record_ids(book, NULL, ids, LIST_CAP) == (book->n_records < LIST_CAP ? book->n_records : LIST_CAP));
-    (void)resv_table_taken(book, identity, event, "booth-1\0\0\0\0\0\0\0\0");
+    (void)resv_table_taken(book, identity, filter.event, "booth-1\0\0\0\0\0\0\0\0");
     (void)resv_booking_room(book);
     (void)resv_forgettable(book);
-    (void)resv_first_misfit(book, fuzz_changes[op[5] % FUZZ_CHANGES], lengths);
+    (void)resv_first_misfit(book, fuzz_changes[seed[5] % FUZZ_CHANGES], lengths);
 }
 
-static void check_all(const uint8_t *op, bool read) {
+static void check_all(const uint8_t *seed, bool read) {
     const resv_book *book = bench_book();
     check_model(book);
     check_pool(book);
-    if (read) read_all(book, op);
+    if (read) read_all(book, seed);
 }
 
-static void fold_stored(const uint8_t *op) {
-    fuzz_record record = fuzz_fold_record(op);
+static void fold_stored(const uint8_t *seed) {
+    fuzz_record record = fuzz_fold_record(seed);
     evtest_event event = {.kind = record.kind, .len = record.len, .payload = fuzz_payload, .stored = true};
     evtest_rc result;
-    event.time_us = fuzz_time(op[9], fuzz_u64(op + 8));
+    event.time_us = fuzz_time(seed[9], fuzz_u64(seed + 8));
     result = evtest_kit_fold(bench_kit(), &event);
     require(result == EVTEST_OK || result == EVTEST_INVALID);
     if (result == EVTEST_OK) model_fold(record.kind, fuzz_payload, record.len);
@@ -199,11 +199,11 @@ static void fold_outputs(void) {
     }
 }
 
-static void deliver(const uint8_t *op) {
-    fuzz_record record = fuzz_step_record(op);
-    evtest_event event = {.kind = record.kind, .len = record.len, .payload = fuzz_payload, .stored = op[0] >= 128};
+static void deliver(const uint8_t *seed) {
+    fuzz_record record = fuzz_step_record(seed);
+    evtest_event event = {.kind = record.kind, .len = record.len, .payload = fuzz_payload, .stored = seed[0] >= 128};
     evtest_rc result;
-    event.time_us = fuzz_time(op[9], fuzz_u64(op + 8));
+    event.time_us = fuzz_time(seed[9], fuzz_u64(seed + 8));
     result = evtest_kit_step(bench_kit(), &event);
     require(result == EVTEST_OK || result == EVTEST_INVALID);
     if (result == EVTEST_OK) fold_outputs();
@@ -213,14 +213,14 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     size_t count = size / FUZZ_OP_BYTES;
     size_t stored = size == 0 ? 0 : data[0] % (STORED_MAX + 1u);
     memset(&expected, 0, sizeof expected);
-    for (uint8_t at = 0; at < FUZZ_IDS; at++) fuzz_id(at, known_ids[at]);
+    for (uint8_t slot = 0; slot < FUZZ_IDS; slot++) fuzz_id(slot, known_ids[slot]);
     require(bench_reset());
     if (count > stored + STEP_MAX) count = stored + STEP_MAX;
     for (size_t index = 0; index < count; index++) {
-        const uint8_t *op = data + index * FUZZ_OP_BYTES;
-        if (index < stored) fold_stored(op);
-        else deliver(op);
-        check_all(op, index + 1u == count || index % 8u == 7u);
+        const uint8_t *seed = data + index * FUZZ_OP_BYTES;
+        if (index < stored) fold_stored(seed);
+        else deliver(seed);
+        check_all(seed, index + 1u == count || index % 8u == 7u);
     }
     check_pool_tail(bench_book());
     memcpy(&before, bench_book(), sizeof before);

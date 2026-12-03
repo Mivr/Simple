@@ -22,22 +22,22 @@ void resv_core_of(const reservations_core *event, resv_core *core) {
 }
 
 resv_record *resv_claim_record(resv_book *book, const uint8_t *identity) {
-    uint32_t at = resv_record_at(book, identity);
-    if (at != RESV_NO_SLOT) return &book->records[at];
-    at = resv_free_record_at(book);
-    if (at == RESV_NO_SLOT) {
+    uint32_t slot = resv_record_at(book, identity);
+    if (slot != RESV_NO_SLOT) return &book->records[slot];
+    slot = resv_free_record_at(book);
+    if (slot == RESV_NO_SLOT) {
         resv_count_up(&book->n_dropped);
         return NULL;
     }
-    memset(&book->records[at], 0, sizeof book->records[at]);
-    book->records[at].flags = RESV_RECORD_USED;
+    memset(&book->records[slot], 0, sizeof book->records[slot]);
+    book->records[slot].flags = RESV_RECORD_USED;
     resv_count_up(&book->n_records);
-    return &book->records[at];
+    return &book->records[slot];
 }
 
 static resv_record *record_of(resv_book *book, const uint8_t *identity) {
-    uint32_t at = resv_record_at(book, identity);
-    return at == RESV_NO_SLOT ? NULL : &book->records[at];
+    uint32_t slot = resv_record_at(book, identity);
+    return slot == RESV_NO_SLOT ? NULL : &book->records[slot];
 }
 
 static resv_record *record_for_set(resv_book *book, const resv_core *core) {
@@ -53,14 +53,14 @@ static resv_record *record_for_set(resv_book *book, const resv_core *core) {
     return record;
 }
 
-void resv_store_texts(resv_book *book, const uint8_t *owner, uint8_t kind, uint8_t bits, const resv_texts *texts) {
+void resv_store_texts(resv_book *book, const resv_owner *owner, uint8_t bits, const resv_texts *texts) {
     for (uint8_t field = RESERVATIONS_FIELD_NAME; field <= RESERVATIONS_FIELD_REASON; field++) {
         core_str_t text = resv_texts_field(texts, field);
         bool declared = (bits & resv_text_bit(field)) != 0;
         if (!declared && text.len > 0) resv_count_up(&book->n_refused);
         if (declared && text.len == 0) continue;
         if (!declared) text.len = 0;
-        if (!resv_blob_write(book, owner, kind, field, text)) resv_count_up(&book->n_refused);
+        if (!resv_blob_write(book, owner, field, text)) resv_count_up(&book->n_refused);
     }
 }
 
@@ -77,7 +77,7 @@ void resv_book_on_set(resv_book *state, const ev_head *head, const reservations_
         resv_count_up(&state->n_refused);
         return;
     }
-    resv_store_texts(state, core.reservation, RESV_OWNER_RECORD, core.texts, &texts);
+    resv_store_texts(state, &(resv_owner){.identity = core.reservation, .kind = RESV_OWNER_RECORD}, core.texts, &texts);
 }
 
 void resv_book_on_text_set(resv_book *state, const ev_head *head, const reservations_text_set *event, ev_bytes tail) {
@@ -88,7 +88,7 @@ void resv_book_on_text_set(resv_book *state, const ev_head *head, const reservat
         resv_count_up(&state->n_refused);
         return;
     }
-    if (!resv_blob_write(state, event->reservation, RESV_OWNER_RECORD, event->field, text)) {
+    if (!resv_blob_write(state, &(resv_owner){.identity = event->reservation, .kind = RESV_OWNER_RECORD}, event->field, text)) {
         resv_count_up(&state->n_refused);
     }
 }

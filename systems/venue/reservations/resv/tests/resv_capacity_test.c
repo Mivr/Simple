@@ -8,8 +8,8 @@ enum { SPREAD = 16, FILL_BLOBS = RESV_POOL_BYTES / (RESV_BLOB_HEADER + RESERVATI
 
 static resv_book preset;
 
-static void fold_rows(unsigned from, unsigned to) {
-    for (unsigned resv = from; resv <= to; resv++) {
+static void fold_rows(unsigned first, unsigned last) {
+    for (unsigned resv = first; resv <= last; resv++) {
         reservations_core core = bench_core(resv, 1, "booth-1", 4);
         (void)bench_fold_set(&core, NULL);
     }

@@ -109,6 +109,11 @@ typedef struct {
 } resv_outbound;
 
 typedef struct {
+    uint8_t event[RESERVATIONS_ID_BYTES];
+    bool with_cancelled;
+} resv_filter;
+
+typedef struct {
     uint32_t records;
     uint32_t waiting;
     uint32_t failed;
@@ -130,8 +135,7 @@ _Static_assert(sizeof(resv_tally) == 16, "resv_tally has no implicit padding");
 extern const ev_module resv_module;
 
 bool resv_view(const resv_book *book, const uint8_t identity[16], resv_view_row *out);
-size_t resv_list_event(const resv_book *book, const uint8_t event[16], bool with_cancelled, resv_view_row *out,
-                       size_t cap);
+size_t resv_list_event(const resv_book *book, const resv_filter *filter, resv_view_row *out, size_t cap);
 core_str_t resv_view_text(const resv_book *book, const uint8_t identity[16], uint8_t field);
 size_t resv_history(const resv_book *book, const uint8_t identity[16], const resv_entry **out, size_t cap);
 const resv_entry *resv_entry_of(const resv_book *book, uint32_t change);

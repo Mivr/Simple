@@ -12,10 +12,10 @@ static void seed(unsigned resv, const char *table, uint16_t arrival) {
 }
 
 static size_t list(unsigned event, bool with_cancelled) {
-    uint8_t identity[16];
+    resv_filter filter = {.with_cancelled = with_cancelled};
     memset(rows, 0, sizeof rows);
-    bench_event_id(identity, event);
-    return resv_list_event(bench_book(), identity, with_cancelled, rows, 8);
+    bench_event_id(filter.event, event);
+    return resv_list_event(bench_book(), &filter, rows, 8);
 }
 
 static unsigned number_of(const resv_view_row *row) {
@@ -42,16 +42,16 @@ static void t_the_list_orders_by_arrival_then_table_then_id(ctest_t *test) {
 }
 
 static void t_the_list_counts_all_but_writes_only_cap(ctest_t *test) {
-    uint8_t identity[16];
+    resv_filter filter = {.with_cancelled = false};
     CHECK(test, bench_open());
     for (unsigned resv = 1; resv <= 12; resv++) seed(resv, "booth-1", (uint16_t)(1400 - resv));
-    bench_event_id(identity, 1);
-    CHECK_EQ_U64(test, resv_list_event(bench_book(), identity, false, rows, 3), 12);
+    bench_event_id(filter.event, 1);
+    CHECK_EQ_U64(test, resv_list_event(bench_book(), &filter, rows, 3), 12);
     CHECK_EQ_U64(test, number_of(&rows[0]), 12);
     CHECK_EQ_U64(test, number_of(&rows[2]), 10);
-    CHECK_EQ_U64(test, resv_list_event(bench_book(), identity, false, NULL, 0), 12);
-    CHECK_EQ_U64(test, resv_list_event(NULL, identity, false, rows, 3), 0);
-    CHECK_EQ_U64(test, resv_list_event(bench_book(), NULL, false, rows, 3), 0);
+    CHECK_EQ_U64(test, resv_list_event(bench_book(), &filter, NULL, 0), 12);
+    CHECK_EQ_U64(test, resv_list_event(NULL, &filter, rows, 3), 0);
+    CHECK_EQ_U64(test, resv_list_event(bench_book(), NULL, rows, 3), 0);
 }
 
 static void t_a_waiting_cancel_leaves_the_list_unless_cancelled_are_asked_for(ctest_t *test) {

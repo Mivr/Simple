@@ -16,6 +16,12 @@ typedef struct {
 } resv_texts;
 
 typedef struct {
+    const uint8_t *identity;
+    uint8_t kind;
+    uint8_t reserved[7];
+} resv_owner;
+
+typedef struct {
     uint32_t used;
     uint16_t lengths[RESV_TEXT_FIELDS];
     bool exists;
@@ -60,7 +66,7 @@ uint32_t resv_blob_size(const resv_book *book, uint32_t offset);
 uint16_t resv_blob_length(const resv_book *book, uint32_t offset, uint8_t field);
 core_str_t resv_blob_text(const resv_book *book, const uint8_t *owner, uint8_t kind, uint8_t field);
 core_str_t resv_entry_text(const resv_book *book, const resv_entry *entry, uint8_t field);
-bool resv_blob_write(resv_book *book, const uint8_t *owner, uint8_t kind, uint8_t field, core_str_t text);
+bool resv_blob_write(resv_book *book, const resv_owner *owner, uint8_t field, core_str_t text);
 void resv_blob_remove(resv_book *book, const uint8_t *owner, uint8_t kind);
 void resv_blob_take_change(resv_book *book, uint32_t change, const uint8_t *record, uint8_t covered);
 uint32_t resv_pool_move_to_end(resv_book *book, uint32_t offset);
@@ -77,7 +83,7 @@ void resv_plan_write(resv_plan *plan, uint8_t field, uint32_t length);
 void resv_count_up(uint32_t *counter);
 void resv_core_of(const reservations_core *event, resv_core *core);
 resv_record *resv_claim_record(resv_book *book, const uint8_t *identity);
-void resv_store_texts(resv_book *book, const uint8_t *owner, uint8_t kind, uint8_t bits, const resv_texts *texts);
+void resv_store_texts(resv_book *book, const resv_owner *owner, uint8_t bits, const resv_texts *texts);
 
 reservations_rejected resv_rejection(const uint8_t *identity, uint16_t command, uint8_t reason);
 bool resv_put_emit_core_or_texts(const resv_put_run *run, ev_out *out);

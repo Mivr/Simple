@@ -99,20 +99,20 @@ void resv_pool_drop_if_empty(resv_book *book, uint32_t offset) {
     memset(book->pool + offset, 0, RESV_BLOB_HEADER);
 }
 
-static bool stored_equals(const resv_book *book, const uint8_t *owner, uint8_t kind, uint8_t field, core_str_t text) {
-    core_str_t old = resv_blob_text(book, owner, kind, field);
+static bool stored_equals(const resv_book *book, const resv_owner *owner, uint8_t field, core_str_t text) {
+    core_str_t old = resv_blob_text(book, owner->identity, owner->kind, field);
     return old.len == text.len && (text.len == 0 || memcmp(old.ptr, text.ptr, text.len) == 0);
 }
 
-bool resv_blob_write(resv_book *book, const uint8_t *owner, uint8_t kind, uint8_t field, core_str_t text) {
+bool resv_blob_write(resv_book *book, const resv_owner *owner, uint8_t field, core_str_t text) {
     resv_plan plan;
     uint32_t offset;
     if (resv_text_bit(field) == 0 || text.len > resv_text_max(field) || book->used > RESV_POOL_BYTES) return false;
-    if (stored_equals(book, owner, kind, field, text)) return true;
-    resv_plan_of(book, owner, kind, &plan);
+    if (stored_equals(book, owner, field, text)) return true;
+    resv_plan_of(book, owner->identity, owner->kind, &plan);
     if (!resv_plan_fits(&plan, field, (uint32_t)text.len)) return false;
-    offset = resv_blob_at(book, owner, kind);
-    offset = offset == RESV_NO_SLOT ? append_header(book, owner, kind) : resv_pool_move_to_end(book, offset);
+    offset = resv_blob_at(book, owner->identity, owner->kind);
+    offset = offset == RESV_NO_SLOT ? append_header(book, owner->identity, owner->kind) : resv_pool_move_to_end(book, offset);
     resv_pool_set_text(book, offset, field, text);
     resv_pool_drop_if_empty(book, offset);
     return true;
