@@ -18,6 +18,7 @@ enum {
     SECRET_BYTES = 2 * CREDFILE_BYTES,
     SECRET_STORAGE_BYTES = SECRET_BYTES + 8 * 1024,
     MEMORY_BYTES = 4 * 1024 * 1024,
+    SCRATCH_BYTES = 64 * 1024,
     TABLE_KINDS = 64,
     TABLE_REFS = 64,
     TABLE_INSTANCES = 4,
@@ -34,6 +35,7 @@ typedef struct {
     evplan_ref refs[TABLE_REFS];
     evplan_instance instances[TABLE_INSTANCES];
     _Alignas(8) unsigned char memory[MEMORY_BYTES];
+    _Alignas(8) unsigned char scratch[SCRATCH_BYTES];
 } host_room;
 
 root_memory fx_memory;
@@ -89,6 +91,8 @@ evhost_config fx_template(void) {
     config.memory = (evhost_memory){.bytes = room.memory, .size = sizeof room.memory};
     config.group_bytes = FX_STEP_BYTES;
     config.window_bytes = RAWFILE_MIN_WINDOW_BYTES;
+    config.scratch = room.scratch;
+    config.scratch_bytes = sizeof room.scratch;
     config.block_bytes = BLOCK_BYTES;
     config.group_steps = GROUP_STEPS;
     config.check_states = true;
@@ -163,6 +167,7 @@ void fx_reset(void) {
     memset(&fx_initial, 0, sizeof fx_initial);
     fx_set_endpoint("/mcp", true);
     fx_note_outlet(false);
+    fx_use_rows(false);
     reset_counters();
     fx_lines_reset();
     default_config();

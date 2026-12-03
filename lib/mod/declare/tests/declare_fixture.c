@@ -114,6 +114,9 @@ static const declare_table front_table = {.tools = front_tools, .families = fron
                                           .server = &front_server, .endpoints = front_endpoints, .tool_count = 2,
                                           .family_count = 1, .action_count = 1, .endpoint_count = 1};
 
+static declare_table wide_table = {.tools = many_tools, .server = &front_server, .endpoints = front_endpoints,
+                                   .tool_count = BENCH_MANY_TOOLS, .endpoint_count = 1};
+
 static void fill_many(void) {
     for (uint32_t index = 0; index < BENCH_MANY_TOOLS; index++) {
         (void)snprintf(many_names[index], BENCH_NAME_BYTES, "tool_%02u", (unsigned)index);
@@ -169,6 +172,7 @@ const declare_table *bench_table(bench_set set) {
     }
     if (set == BENCH_BAD) return &bad_table;
     if (set == BENCH_HUGE) return &huge_table;
+    if (set == BENCH_WIDE) return &wide_table;
     if (set == BENCH_MANY) return &many_table;
     return set == BENCH_FRONT ? &front_table : &small_table;
 }

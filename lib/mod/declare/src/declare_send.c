@@ -79,7 +79,9 @@ static bool going(const declare_work *work) {
 }
 
 static void scan(declare_work *work) {
-    for (uint8_t kind = DECLARE_TOOL; kind <= DECLARE_ENDPOINT; kind++) {
+    const uint8_t order[] = {DECLARE_ENDPOINT, DECLARE_SERVER, DECLARE_TOOL, DECLARE_FAMILY, DECLARE_ACTION};
+    for (uint32_t nth = 0; nth < sizeof order; nth++) {
+        uint8_t kind = order[nth];
         uint32_t count = rows_of(work->table, kind);
         for (uint32_t row = 0; row < count && going(work); row++) {
             consider(work, (declare_ref){.row_kind = kind, .reserved = 0, .row = (uint16_t)row});
