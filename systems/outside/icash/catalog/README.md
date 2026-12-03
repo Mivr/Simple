@@ -1,7 +1,7 @@
 # outside.icash catalog
 
 The subsystem catalog of the `icash` subsystem of the `outside` system of the club application (Outside, system 3,
-scope 1, kinds from 4096; `plan/wave5/port.md` sections 4.5 and 4.7 are the contract). It holds the five own records of
+scope 1, kinds from 4096; `plan/wave5/port.md` sections 4.5 and 4.7 are the contract). It holds the eight own records of
 the iCash connector and lists the libraries `clock`, `io` and `outcall`, so the entries it uses have kinds in this
 subsystem. It has no tool rows: the `sync` family's tools are Front's and the `sync` subsystem's. Its `pos.*` and
 `call.request_3` kinds, and the mirror inputs the walk puts, are in `systems/outside/foreign` (T676a).
@@ -21,6 +21,12 @@ subsystem. It has no tool rows: the `sync` family's tools are Front's and the `s
 | 10 | `ICASH_OUTCALL_DONE` 4106 | `outcall.done` | library | | |
 | 11 | `ICASH_OUTCALL_REQUEST` 4107 | `outcall.request` | library | | |
 | 12 | `ICASH_OUTCALL_ANSWERED` 4108 | `outcall.answered` | library | | |
+| 13 | `ICASH_LISTED` 4109 | `icash.listed` | internal | 72 (`icash_listed`) | none |
+| 14 | `ICASH_QUEUED` 4110 | `icash.queued` | internal | 72 (`icash_queued`) | none |
+| 15 | `ICASH_REFUSAL_TEXT` 4111 | `icash.refusal_text` | internal | 68 (`icash_refusal_text`) | none |
+
+Entries 13 to 15 are appended after the libraries by ruling BG (T672a): a catalog only grows, so no kind before them
+moves.
 
 Of `io` only `io.blob_stored` is listed (Outside has no `io.blob_part` or `io.blob_close`, D46). No record holds a
 time: the time of a call is the head time of its `icash.started` and `icash.ended` (port 4.7). No record holds a
@@ -74,6 +80,30 @@ by the sync module to pull the window again (port 4.7). Fields: `operation` u16 
 folded to run the operation's unknown-outcome row. Fields: `change` u32 (the change or group the result was for, any
 value), `operation` u16 6..10 (`ADD` to `GROUP_UPDATE`), `reserved` u16 zero.
 
+`icash.listed` (internal, ruling BG1): one chunk of up to 16 receipt ids of a `COMPLETED` or `OPEN` listing, emitted by
+`icash_parse_receipts` (T672d) for each chunk of a listing walk slice; `icash_sync` handles it and decides which ids need a
+detail fetch. The fields are the old `icash_listed_t`, byte for byte (BC2: `flags` and `prev_id` are read by
+`icash_sync` to find the open receipts that left the open list; the ruling names `listing`, `ids`, `count`).
+
+| Offset | Field | Type | Role |
+|---|---|---|---|
+| 0 | `listing` | u8, 1..2 | `ICASH_LISTING_COMPLETED` 1, `ICASH_LISTING_OPEN` 2 (the old `pass`) |
+| 1 | `count` | u8, 0..16 | ids used (the old `n`); `icash_sync` checks that exactly the first `count` ids are not zero |
+| 2 | `flags` | u8, 0..3 | `ICASH_LISTED_END` 1 (the last chunk of the listing), `ICASH_LISTED_UNSORTED` 2 |
+| 3 | `reserved` | u8 | zero |
+| 4 | `prev_id` | u32 | the id listed before `ids[0]` in the walk |
+| 8 | `ids` | u32[16] | receipt ids |
+
+`icash.queued` (internal, ruling BG1): emitted by `icash_sync`'s handler of `icash.listed` with the ids that need a detail
+fetch; its fold fills the receipt queue (AE1). The old `icash_queued_t`: `listing` u8 1..2, `count` u8 0..16, `overflow`
+u8 0..1 (a completed listing offered more ids than the queue had room for), `reserved` u8 and `reserved_tail` u32 zero,
+`ids` u32[16].
+
+`icash.refusal_text` (internal, ruling BG2): the POS's refusal text of a write, emitted by the parse module that reads the
+inline answer (`icash_parse_menu`, T672c) in the step of the answer and before its `outcall.result`; `icash_sync` folds it
+into the reason slot of its open call and puts it into `pos.change_refused` or `pos.category_refused`. Fields: `call` u32
+(the call it belongs to), `reason` char[64] (as `pos_failure.reason`).
+
 ## Types
 
 `icash_arg` (56 bytes, the codec argument carried by `outcall.want`, `outcall.go`, `icash.started`, `icash.pull_again`,
@@ -101,4 +131,4 @@ operation. `phase` is bounded only to 0..7; the parse module gives the values th
 | `tests/icash_rows_test.c` | every own entry's rows against its struct, borders, no time or secret field |
 | `tests/icash_payload_test.c` | every range at its edge and one past, reserved bytes, short and long parts |
 | `tests/icash_types_test.c` | the 56 and 48 byte types, round trips through each record, the old numbers |
-| `tests/icash_values_fuzz.c` | layout and value check of every own entry against a model in standard C |
+| `tests/icash_values_fuzz.c` | layout and value check of every own entry, the appended three included, against a model in standard C |

@@ -1,0 +1,141 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "recon",
+    srcs = glob(["src/*.c"]),
+    headers = ["recon.h"] + glob(["src/*.h"]),
+    deps = [
+        "//lib/fmt/eutime:eutime",
+        "//lib/rt/evcontract:evcontract",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/rt/evdecl:evdecl",
+        "//systems/money/books/catalog:catalog",
+        "//systems/money/shared/money_bank:money_bank",
+        "//systems/money/shared/money_invoices:money_invoices",
+        "//systems/money/shared/money_ledger_shared:money_ledger_shared",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "world",
+    srcs = ["tests/recon_world.c", "tests/recon_world_log.c", "tests/recon_world_run.c"],
+    headers = ["tests/recon_world.h"],
+    deps = [
+        "//lib/fmt/euro:euro",
+        "//lib/fmt/eutime:eutime",
+    ],
+    exported_deps = [":recon"],
+)
+
+c_test(
+    name = "recon_member_test",
+    srcs = ["tests/recon_member_test.c"],
+    deps = [":world"],
+)
+
+c_test(
+    name = "recon_usable_test",
+    srcs = ["tests/recon_usable_test.c"],
+    deps = [":world"],
+)
+
+c_test(
+    name = "recon_balance_test",
+    srcs = ["tests/recon_balance_test.c"],
+    deps = [":world"],
+)
+
+c_test(
+    name = "recon_month_test",
+    srcs = ["tests/recon_month_test.c"],
+    deps = [":world"],
+)
+
+c_test(
+    name = "recon_cases_test",
+    srcs = ["tests/recon_cases_test.c"],
+    deps = [":world"],
+)
+
+c_test(
+    name = "recon_capacity_test",
+    srcs = ["tests/recon_capacity_test.c"],
+    deps = [":world"],
+)
+
+c_test(
+    name = "recon_text_test",
+    srcs = ["tests/recon_text_test.c"],
+    deps = [":world"],
+)
+
+c_test(
+    name = "recon_replay_test",
+    srcs = ["tests/recon_replay_test.c"],
+    deps = [":world"],
+)
+
+c_library(
+    name = "bench",
+    srcs = ["tests/recon_bench.c"],
+    headers = ["tests/recon_bench.h"],
+    exported_deps = [
+        ":world",
+        "//lib/rt/evtest:evtest",
+    ],
+)
+
+c_test(
+    name = "recon_model_test",
+    srcs = ["tests/recon_model_test.c"],
+    deps = [
+        ":world",
+        "//lib/fmt/eutime:eutime",
+    ],
+)
+
+c_test(
+    name = "recon_module_test",
+    srcs = ["tests/recon_module_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "recon_draft_test",
+    srcs = ["tests/recon_draft_test.c"],
+    deps = [
+        ":world",
+        "//lib/fmt/eutime:eutime",
+    ],
+)
+
+c_test(
+    name = "recon_stored_test",
+    srcs = ["tests/recon_stored_test.c"],
+    deps = [":world"],
+)
+
+c_library(
+    name = "model",
+    srcs = [
+        "tests/recon_fuzz_check.c",
+        "tests/recon_fuzz_world.c",
+        "tests/recon_model.c",
+        "tests/recon_model_check.c",
+    ],
+    headers = [
+        "tests/recon_fuzz.h",
+        "tests/recon_fuzz_check.h",
+        "tests/recon_model.h",
+    ],
+    exported_deps = [":bench"],
+)
+
+c_fuzz(
+    name = "recon_fuzz",
+    srcs = ["tests/recon_fuzz.c"],
+    deps = [":model"],
+)

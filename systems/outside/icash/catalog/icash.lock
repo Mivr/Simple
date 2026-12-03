@@ -55,4 +55,13 @@ range field plain_bytes_1 0 256
 range field plain_bytes_2 0 256
 range field plain_bytes_3 0 256
 range field plain_bytes_4 0 256
-head 13 f7ad5787b366393bbaa32595343618d68d25539dbaf1477b940401134eb4ef44
+13 icash.listed 98b3e25321c3addb76bbe864efc4589b44096c09a07ca7b693d5bf73d096d839
+range field listing 1 2
+range field count 0 16
+range field flags 0 3
+14 icash.queued 7a51e8f5c77072c335f971aa3750474d23ab101410a5d9f1f75f092f2dae4357
+range field listing 1 2
+range field count 0 16
+range field overflow 0 1
+15 icash.refusal_text dee5340400ce2578da1cdad566c98cdf1c5d5a3815d78663b2433fdcad31e77e
+head 16 9e40ed3a74da1dafa20deac462f0b66d796753deb8f7fd5d8eebc6d94b6f02ac

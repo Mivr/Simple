@@ -9,10 +9,12 @@
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
-enum { BUFFER_BYTES = 512, OWN_ENTRIES = 5 };
+enum { BUFFER_BYTES = 512, OWN_ENTRIES = 8 };
 
 static const ev_entry *const entries[OWN_ENTRIES] = {&icash_started_entry, &icash_ended_entry, &icash_parse_next_entry,
-                                                      &icash_pull_again_entry, &icash_unsure_entry};
+                                                      &icash_pull_again_entry, &icash_unsure_entry,
+                                                      &icash_listed_entry, &icash_queued_entry,
+                                                      &icash_refusal_text_entry};
 
 static unsigned char buffer[BUFFER_BYTES];
 
@@ -60,9 +62,29 @@ static bool model_unsure(uint32_t length) {
     return unsure.operation >= 6 && unsure.operation <= 10 && unsure.reserved == 0;
 }
 
+static bool model_listed(uint32_t length) {
+    icash_listed listed;
+    if (length != sizeof listed) return false;
+    memcpy(&listed, buffer, sizeof listed);
+    return listed.listing >= 1 && listed.listing <= 2 && listed.count <= 16 && listed.flags <= 3 && listed.reserved == 0;
+}
+
+static bool model_queued(uint32_t length) {
+    icash_queued queued;
+    if (length != sizeof queued) return false;
+    memcpy(&queued, buffer, sizeof queued);
+    return queued.listing >= 1 && queued.listing <= 2 && queued.count <= 16 && queued.overflow <= 1 &&
+           queued.reserved == 0 && queued.reserved_tail == 0;
+}
+
+static bool model_refusal_text(uint32_t length) {
+    return length == sizeof(icash_refusal_text);
+}
+
 static bool model(size_t which, uint32_t length) {
     static bool (*const models[OWN_ENTRIES])(uint32_t) = {model_started, model_ended, model_parse_next,
-                                                           model_pull_again, model_unsure};
+                                                           model_pull_again, model_unsure, model_listed,
+                                                           model_queued, model_refusal_text};
     return models[which](length);
 }
 

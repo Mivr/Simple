@@ -1633,3 +1633,163 @@ The lead's reading:
   the columns of a parsed reply with it and reads no reservation state; it belongs to `d1_parse`.
 - The copy's equality with Venue's module is shown against the owner's rules and the old cases (a test may not
   link another system's module); a wired check belongs to T676b/c.
+
+## Notes from T643e
+
+- T643e (515eecb): Money's `ask_cash`, about 1,023 module lines, 8 result files, 96 tests; fuzz 38 s locally (every
+  fourth asking call through the kit); six guard mutations each fail a directed test and the fuzz.
+- Tools outside 3..10 are dropped without a record. Non-object arguments answer BROKEN with `the cash ledger is not
+  available.` (old: `arguments: give a JSON object.`; old test name kept), as the other asks. The till pre-checks
+  (moved here from the ledger, T643c) answer NOT_BOOKED with a reason and the view decides isError from it. An
+  unknown admission time counts as 0, so every write night is refused and listing defaults clamp to 2000-01-01.
+  The balance answer's night is 0 and `night_given` 0 when no `date`. Ledger refusals (not voided, opening not
+  first, before a count, full table) are the ledger's; a count note with an empty `pieces` object counts as given.
+
+## Notes from T645a
+
+- T645a (d8a7ee9): Money's `cardpay`, 383 module lines, stateless (reads `money.bank`), 6 result files, 56 tests;
+  fuzz 146–170 s locally (first 581 s: kit steps capped at one per 64 runs, the model replays both pairing rounds, a
+  prelude puts a till sale and a receipt at the two ends of time); thirteen mutations each fail a directed test and
+  the fuzz.
+- `cardpay_match_night` and `cardpay_gap` (left by T642c) are here. A rejection's `command` is the old ordinal
+  (1 put_sale, 2 put_taken_up_to); the difference and the gap saturate; time distances are unsigned. Tests fold
+  `money.sales_shared` directly (the kit cannot host the money catalog). Old cases with no counterpart: wrong version
+  or NULL arguments, emit-buffer overflow.
+- Accepted weakness: the fuzz's kit counter carries over between runs, so which input takes the kit path depends on
+  run order (a saved input still replays). Not checked against real Viva data.
+
+## Notes from T671b
+
+- T671b (af821f9): `outside.money`, 1,121 module lines, 7 result files and 76 tests (with `outside_foreign`'s two
+  new tests, +8 files and +78 tests in all); fuzz 443 s locally; ten mutations of the first round and seven of the
+  item guards each fail a directed test and the fuzz. Fold rules follow the owners (`pos.items`, `money_sales_shared`,
+  `money_bank`, `bank.wallet`); sales nights come from receipts only (the totals facts are not copied).
+- Stopped once: `outside.foreign` (T676a) did not list `pos.item_set`, `pos.item_gone`, `pos.item_dropped`, so
+  pulled items had no `pos_id`, an UPDATE of one never left the waiting list, and the ADD item-full check saw only
+  local items. **Lead ruling:** fixed here, the lock grows: entries 70–72 appended (each line equals its `pos.lock`
+  line; head 70 → 73; nothing moved). Changed `outside_foreign` expectations: the count test renamed
+  `…_15_with_73_entries`; `the_notify_entries_end_the_list` renamed `the_notify_entries_follow_the_mirror_inputs`;
+  new `the_item_facts_end_the_list`.
+
+## Notes from T643d
+
+- T643d (07529ff): Money's `ask_money`, 393 module lines, 6 result files, 46 tests; fuzz 361 s locally; fifteen guard
+  mutations each fail a directed test and the fuzz (table in the README).
+- Tools 3–10 are `ask_cash`'s (T643e drops tools outside 3..10); tool 11 or more answers BROKEN here. Error texts
+  carry no newline (the view adds it); non-object or broken input gets `the money data is not available.` The "has"
+  bits live in `ask_money.h` and a test checks they equal the forecast module's part bits. Scratch 266,240 bytes (as
+  the Venue asks). The module does not read `money.sales_shared` (no argument check needs it). **For T643f:** the
+  four 6.3 "outside the nights" texts and the old `moneytool` case map are in the README.
+
+## Notes from T643h
+
+- T643h (7b43f61): Money's `view_cash_write`, about 1,016 module lines (port.md estimated 780), stateless, 7 result
+  files, 91 tests; the write-side `ledgertool` reply cases run through the whole chain (`ask_cash`, `ledger`, the
+  view, `call.reply`); fuzz 225 s locally against a plain-C model of the old behaviour (it found a `night + 1`
+  overflow, fixed); three guard mutations each fail a directed test and the fuzz.
+- The answer has no "difference before" field: the view derives it from the entry's signed amount and its place in
+  the book's order (the weakest derivation; model and directed tests cover it). The blocking night for a count uses
+  `money_ledger_shared_last_night_not_voided` (as the ledger decides), which differs from the old scan only for books
+  not ordered by night. The nearly-full warning counts the 262,144-byte text pool (BF1), so it fires earlier on text
+  bytes than the old tool. `NOT_BOOKED` is an error except "no receipts" and "no cash"; broken answers print `Not
+  added`, `Not voided` or `Not recorded: the change could not be recorded.` per tool.
+
+## Notes from T643g
+
+- T643g (fe3deba): Money's `view_cash_books`, about 1,245 module lines (port.md estimated 860), stateless, 9 result
+  files, 78 tests; the old expected strings ported, the 400-entry story reproduced byte for byte; fuzz 223 s locally
+  (the model checks the whole summary and each list line's skeleton, not each full line); four guard mutations
+  each fail a directed test, two of them also the fuzz; a fifth is equivalent.
+- Argument and internal-failure texts get their line feed here (`ask_cash` emits none). Anything the old tool never
+  met (a tool outside 3..6, an unknown outcome, a bad tail length, a `READ` with a tail, a range over 366 nights or
+  outside 0..47,481, a field past its range, a missing selector or scratch) prints `the cash ledger is not
+  available.` with `isError`. The nearly-full warning counts the 256 KiB text pool (BF1). The module uses 6,688
+  bytes of scratch (512-byte frame limit).
+
+## Notes from T644b
+
+- T644b (561d5e1): Money's `pos.changes`, stateless (reads `pos.menu` through `items`), about 1,630 lines, 11 result
+  files, 136 tests; handles the five requests, the four results and the three category-list inputs (`put_group`
+  stays with `items`); fuzz about 80 s; twelve guard mutations each fail a directed test and the fuzz; shape E tests
+  on all four result inputs.
+- **For T644d/e:** a request ends in `answered_products` or `answered_categories`, emitted last; the old `NO_CHANGE`
+  is `UNCHANGED` with `reason` `NO_CHANGE` (the `rejected` fact still stored); a missing menu answers `BROKEN` with
+  `pos_ask`'s text. A stored `rev` at `UINT32_MAX` is refused with `CHANGES_FULL` (the old code wrapped to 0); a
+  stored item `n_groups` above 4 is read as 4. A non-zero reserved word in a result is T3's unknown value (closes the
+  waiting change); the layout check refuses such a record at delivery, so only a direct test reaches it.
+
+## Notes from T645c
+
+- T645c (c272b43): Money's `payreq`, about 976 module lines, 10 result files, 93 tests; fuzz about 80 s on the farm;
+  six guard mutations each fail a directed test and the fuzz. Reads `money.sales_shared` and `money.ledger_shared`
+  besides the row's dependencies (the card gap and the link prediction need them). Sent back once: its own card-gap
+  copy is replaced by `cardpay_gap` (T645a; the border check accepts the call). A gap past int64 is now capped, not
+  "no gap": `gap_on_a_stored_viva_amount_past_the_limit_is_refused` and `…_card_total_past_the_limit_is_refused`
+  expect one raise of INT64_MAX (names kept).
+- `link_reasons` predicts what `invoices` (T646a) decides; the README states the rule. **For T646a:** check it
+  against your module. Invoice ids 0 or above 8192 answer UNKNOWN and nothing goes to Invoices. `notify.opened` marks
+  the pair raised even when nothing is pending (the converter delivers opened notifications for old raises); the
+  pending table holds 32 raises, nothing is raised when it is full. Answers set `module_reason` and leave `refusal`
+  0; without the bank book the answer is BROKEN / NOT_RECORDED; a malformed `call` is dropped (AF2). Overdue is a
+  date check (D11). Two required test names were over 64 characters and were shortened.
+
+## Notes from T643f
+
+- T643f (bee123e): Money's `view_money`, 761 code lines, stateless, no scratch; reproduces every `moneytool` reply
+  text of `get_night_income`, `list_income` and `set_night_forecast`; 7 result files, 66 tests; fuzz about 6 minutes
+  on the farm against a model from `moneytool` (1 input in 64 through the kit). No mutation check (stateless).
+- Sums and differences saturate (T1); the percent halves both operands once the divisor reaches 2^53 (the old
+  `rest*1000` wraps there; the text is the old one below 2^53 cents). An unknown head time counts as the epoch; the
+  night of a set answer is clamped to 1970-01-01..2199-12-31; event names are raw bytes (D43); at most 8 events per
+  night, a line names 4 and counts the rest. Answers the ask cannot give print `the money data is not available.`
+  `sixty_two_nights_are_accepted_and_sixty_three_refused` renamed `…_listed_and_sixty_three_answer_broken` (the
+  refusal text is `ask_money`'s).
+- **For T650b:** the view reads `money.sales_shared` (819,232 bytes), `money.venue` and `money.forecast` on every
+  answer, `BAD_ARGUMENTS` included; count it in the step budget (AW4).
+
+## Notes from T671c
+
+- T671c (05d5a24): `outside.status`, about 330 code lines, 6 result files, 61 tests (one per entry, eight entries,
+  and `starts_empty_after_rt_started`); fuzz a few seconds (it found a `d1.ended` with an unknown operation and an
+  APPLIED/FAILED verdict not flagged as a bad answer, fixed); eight guard mutations each fail a directed test and the
+  fuzz. No header was given: the header, state and the selectors `outside_status_adapter_of` and
+  `outside_status_line_of` are the agent's; the success/failure rules for `ended` records are in the README.
+  `rt.started` empties the status but keeps an open call (D14).
+- **Differences from the old status (for T675b and the Outside parity cases T678, to accept or close):** d1's
+  `skipped` accumulates across pages (the old status showed the last completed pull per stream; exact equality needs
+  the pull total in the catalog); a viva `SALES` `TOO_LARGE` that the old code absorbed by halving the window is a
+  failure here; an iCash re-login turned UNAUTHORIZED past its limit is not visible; a receipt skipped after three
+  failed fetches is not counted. Each needs a sync module's own state, which a fold-only module cannot read; the
+  sync tasks (T672a, T673a, T674a) may carry them in their `<sub>.ended` if the status must match.
+
+## Notes from T672a
+
+- T672a (6e57fa9): Outside's `icash_sync`, 1,471 lines, 15 result files and 186 tests, plus 8 catalog tests. The
+  agent stopped once on two gaps; the lead ruled BG. `outside.icash` grows by `icash.listed`, `icash.queued` and
+  `icash.refusal_text` (13–15, nothing moved).
+- Changed catalog expectations (BG): the past-the-last-kind check is `ICASH_REFUSAL_TEXT+1`;
+  `lock_ends_with_the_head_of_thirteen_hashes` is `…_sixteen_hashes`; the border test's internal list grew from 3 to
+  6; the no-time/no-secret loop covers the three new entries.
+- Fuzz: through the kit it ran 144 runs/s (each kit step checksums 770 KB of copies twice), so it calls the
+  handlers through a small host of its own that checks the emit table and each output's layout and values; the
+  kit path is covered by the directed tests (accepted). It runs in about 7 s. Eight guard mutations each fail a
+  directed test and the fuzz.
+- Scene timings are one second later than the old ones (a count set outside a tick starts at the next tick); a
+  malformed listing is dropped; a result is emitted before `icash.ended`. **For T676b:** `sync.run_wanted` is
+  fold-only here and must be bound. **For T672c/T672d:** emit `icash.refusal_text` before `outcall.result` and
+  `icash.listed` per chunk (BG1–BG3).
+
+## Notes from T647b
+
+- T647b (f9fcfa2): Money's `recon`, 1,425 module lines, 12 result files, 99 tests; fuzz about a minute on the farm
+  against a plain-C model (1 run in 64 through the kit); six guard mutations each fail a directed test and the fuzz
+  (the sum-overflow guards are unreachable by the fuzz, since the fold caps amounts at 10^10; directed tests cover
+  them).
+- The catalog has no recon request kind, so the old reactor's decisions are pure functions `recon_member_check` and
+  `recon_dissolve_check` taking a draft of up to 1,024 facts. **For T648a/T648b:** call them. **For the wiring:**
+  the caller passes each bank line's facts (T647a) and the closed months (T647d).
+- Notes and dissolve reasons arrive whole (D10), so the old text-part codes 12 and 13 are never returned; a missing
+  text comes only from the converter; a text to a slot that already holds one is ignored. New refusals: money dated
+  outside 2000–2099, and a text with a control byte. Signatures changed (`recon_matches_of` takes a `recon_ref`;
+  `recon_transit` lost two NULL-only arguments; open money is `recon_open_cash` then `recon_open_line`). The replay
+  test expects 15 events and 4 rejections (old 17 and 5: no text parts).

@@ -1,0 +1,154 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "icash_sync",
+    srcs = glob(["src/*.c"]),
+    headers = ["icash_sync.h"] + glob(["src/*.h"]),
+    deps = ["//lib/rt/evcontract:evcontract"],
+    exported_deps = [
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/outcall/catalog:catalog",
+        "//lib/rt/evdecl:evdecl",
+        "//systems/money/money/catalog:catalog",
+        "//systems/money/pos/catalog:catalog",
+        "//systems/outside/foreign:foreign",
+        "//systems/outside/icash/catalog:catalog",
+        "//systems/outside/shared/outside_money:outside_money",
+        "//systems/outside/shared/outside_venue:outside_venue",
+        "//systems/outside/sync/catalog:catalog",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "bench",
+    srcs = [
+        "tests/icash_sync_bench.c",
+        "tests/icash_sync_bench_money.c",
+        "tests/icash_sync_bench_records.c",
+        "tests/icash_sync_bench_scene.c",
+    ],
+    headers = ["tests/icash_sync_bench.h"],
+    deps = ["//lib/fmt/eutime:eutime"],
+    exported_deps = [
+        ":icash_sync",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/outcall/catalog:catalog",
+        "//lib/rt/evtest:evtest",
+        "//systems/money/money/catalog:catalog",
+        "//systems/money/pos/catalog:catalog",
+        "//systems/outside/foreign:foreign",
+        "//systems/outside/icash/catalog:catalog",
+        "//systems/outside/shared/outside_money:outside_money",
+        "//systems/outside/shared/outside_venue:outside_venue",
+        "//systems/outside/sync/catalog:catalog",
+    ],
+)
+
+c_test(
+    name = "icash_sync_pick_test",
+    srcs = ["tests/icash_sync_pick_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "icash_sync_select_test",
+    srcs = ["tests/icash_sync_select_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "icash_sync_backoff_test",
+    srcs = ["tests/icash_sync_backoff_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "icash_sync_fold_test",
+    srcs = ["tests/icash_sync_fold_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "icash_sync_react_test",
+    srcs = ["tests/icash_sync_react_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "icash_sync_group_fold_test",
+    srcs = ["tests/icash_sync_group_fold_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "icash_sync_group_pick_test",
+    srcs = ["tests/icash_sync_group_pick_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "icash_sync_scene_test",
+    srcs = ["tests/icash_sync_scene_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "icash_sync_scene_push_test",
+    srcs = ["tests/icash_sync_scene_push_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "icash_sync_conversation_test",
+    srcs = ["tests/icash_sync_conversation_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "icash_sync_forward_test",
+    srcs = ["tests/icash_sync_forward_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "icash_sync_clock_test",
+    srcs = ["tests/icash_sync_clock_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "icash_sync_stored_test",
+    srcs = ["tests/icash_sync_stored_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "icash_sync_queue_test",
+    srcs = ["tests/icash_sync_queue_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "icash_sync_layout_test",
+    srcs = ["tests/icash_sync_layout_test.c"],
+    deps = [":bench"],
+)
+
+c_library(
+    name = "fuzzkit",
+    srcs = [
+        "tests/icash_sync_fuzz_host.c",
+        "tests/icash_sync_fuzz_model.c",
+        "tests/icash_sync_fuzz_out.c",
+        "tests/icash_sync_fuzz_tie.c",
+    ],
+    headers = ["tests/icash_sync_fuzz.h"],
+    exported_deps = [":bench", "//lib/rt/evcat:evcat"],
+)
+
+c_fuzz(
+    name = "icash_sync_fuzz",
+    srcs = ["tests/icash_sync_fuzz.c"],
+    deps = [":fuzzkit"],
+)

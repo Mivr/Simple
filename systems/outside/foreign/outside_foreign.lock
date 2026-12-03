@@ -198,4 +198,15 @@ range field night 0 2147483647
 69 notify.rejected dce6002b17a354d26acb9715e91bd5d92ed666a384c9750d8aceb6dbf95c173b
 range field kind 1537 4101
 range field reason 1 9
-head 70 604a8c10c224f589c4de583dc2bfab15a802baa2249127af67684ea8e627dd85
+70 pos.item_set 31df6a511bbf99388e2bc1d613c6b478f85fd544882c4a69c05c14458489fd14
+range field key 1 4294967295
+range field pos_id 1 4294967295
+range field n_groups 0 4
+range field status 0 1
+range field forbid 0 1
+range field flags 0 134
+71 pos.item_gone 9b7ef21c91061b0a4fd29a51fc85b0f0376d67fae66f21297f2584cfba9e0809
+range field key 1 4294967295
+72 pos.item_dropped e1a55dc7568b655ef4b2170e78743bf0f936783286e34414dffee3d3e34a20b6
+range field key 1 4294967295
+head 73 260a126337189ef03b77b045fa5d53f79cc565420af039ee84f6d414b047d44d

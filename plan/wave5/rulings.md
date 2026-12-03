@@ -1204,3 +1204,55 @@ subsystems; the lead regenerated it (6b283ea). A task that commits a raw file wr
 command that writes it in its README, and a task that changes `apps/club/app` or a system's subsystems regenerates
 every committed raw file and its pinned sizes in the same change (`git grep -l` for `.raw` under `tools/` and
 `apps/`). This is not a production matter: today's log is converted once by the final application (7.1).
+
+## BG. Found by the implementer of T672a (icash_sync)
+
+**BG1. Listed receipt ids reach `icash_sync` through two own records of `outside.icash`.** The old `icash.listed`
+(16 receipt ids per chunk of a COMPLETED or OPEN listing) and `icash.queued` have no record in revision 6's
+`outside.icash`, so the detail queue, `icash_needs_fetch`, the RECEIPT pick, the detail budget and the head-attempt
+rule had no input. Ruled: `outside.icash` grows (appended after its last entry; nothing moves) by
+`icash.listed {listing, ids[16], count}`, emitted by `icash_parse_receipts` (T672d) for each chunk of a listing walk
+slice, and `icash.queued {ids[16], count}`, emitted by `icash_sync`'s handler of `icash.listed`, which decides from
+its own state and `outside.money` which ids need a fetch; the fold of `icash.queued` fills the queue (AE1: the
+queue changes only in the fold of the module's own record). Both are internal. The walk's refusal rules of 4.7
+cover a refused `icash.listed` slice (the walk stays at its offset; the slice is emitted again).
+
+**BG2. The POS's refusal text reaches the result fact through `icash.refusal_text`.** `pos.change_refused` and
+`pos.category_refused` carry a 64-byte reason (the POS's error message cut to 64 bytes, or "the POS made a new
+category instead of changing this one"), which only the module that reads the inline answer sees. Ruled:
+`outside.icash` grows by `icash.refusal_text {call, reason[64]}`, emitted by the parse module that reads the answer,
+in the same step and before its `outcall.result`. By runtime rule 1 (breadth first: a record emitted earlier is
+folded before a later record's handlers run) it is folded before `icash_sync` handles the `outcall.done` of that
+call. `icash_sync` folds it into the reason slot of its open call (an input that carries a fact, AE4; it opens and
+closes nothing), and its handler of the `outcall.done` puts the reason into the refusal fact; an absent reason is
+empty. `icash_sync` keeps emitting the four result facts and answering their routed refusals (D40).
+
+**BG3. Who parses the inline answers.** Section 11 names no task for them. `icash_parse_menu` (T672c) reads the
+inline answers of login, `ADD`, `UPDATE`, `GROUP_ADD` and `GROUP_UPDATE` (emitting their `outcall.result` and, for a
+refusal, `icash.refusal_text`); `icash_parse_receipts` (T672d) reads `RECEIPT` and the `COMPLETED`, `OPEN` and
+`DELETED` listings. T672a adds the three entries of BG1 and BG2 to `systems/outside/icash/catalog/` (H4); T672c and
+T672d emit them. The old `icash.counts` and `icash.sync_requested` are replaced by the copies and `sync.run_wanted`.
+
+## BH. Found by the implementer of T672c (icash_parse_menu)
+
+**BH1. A walk's later slices run in the step of an own `<sub>.parse_slice`, not in the tick's.** D25 and 4.7 run the
+first slice in the `outcall.answered` step and each later one in a `clock.tick` step. The engine opens a blob
+window only for a hash named in the payload of the record being handled (ruling A6, `evstep_blob.c`), and a tick
+names none, so every later slice would read `NULL` and end the walk as a failed read. Ruled: each connector catalog
+(`outside.icash`, `outside.d1`, `outside.viva`) grows by one internal entry `<sub>.parse_slice {go_seq, hash,
+offset, rows, phase}`, appended after its last entry. The parse module's `clock.tick` handler emits it for its open
+walk (from the state its `parse_next` fold keeps); the same module handles `<sub>.parse_slice` in the same cascade
+(the payload names the hash, so the window opens), reads one window and emits the slice's puts and `parse_next`, or
+the walk's `outcall.result`. Nobody handles `parse_next`; the graph is tick → `parse_slice` → {puts, `parse_next`,
+`outcall.result`}, no cycle. The first slice stays in the `outcall.answered` step. One slice per tick, so 4.7's
+bound and its tests stand; a refused `parse_slice` step leaves the walk at its offset and the next tick emits the
+slice again. Where two parse modules share a subsystem (icash), each handles only the slices of its own walk
+(`go_seq` of a walk it opened) and ignores the rest. The catalog entry is added by the first parse task of each
+connector (H4): T672c for icash, T673c for d1, T674c for viva.
+
+**BH2. A parse module learns its calls from `outcall.go`.** `outcall.answered` carries only `go_seq`. The parse
+module folds `outcall.go` of its subsystem into a small table `go_seq → {call, operation, argument}` for the
+operations it parses (recording an input, AE1/AE4; it opens no conversation), and claims an `outcall.answered` only
+when its `go_seq` is in that table. The login is a call of its own (build table entry 0), so its operation names
+it; no field heuristic. Each `go_seq` is claimed by exactly one module: BG3's split for icash; `d1_parse` and
+`viva_parse` claim every operation of their connector that returns an answer to parse.
