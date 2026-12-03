@@ -186,15 +186,18 @@ static void t_a_back_off_never_moves_to_an_earlier_time(ctest_t *test) {
     CHECK_EQ_U64(test, outcall_bench_go_at(0).call, 11);
 }
 
-static void t_a_back_off_is_kept_across_a_restart(ctest_t *test) {
+static void t_a_start_clears_every_service_hold(ctest_t *test) {
     open_with(test, 12, 1);
     CHECK_EQ_I64(test, reply(12, OUTCALL_OUTCOME_LIMITED, 1, 30), EVTEST_OK);
+    CHECK_EQ_U64(test, outcall_bench_calls()->services[0].hold_left_s, 30);
     CHECK_EQ_I64(test, outcall_bench_want(13, 1), EVTEST_OK);
     CHECK_EQ_I64(test, outcall_bench_start(2, outcall_bench_t0 + 2 * second), EVTEST_OK);
-    CHECK_EQ_U64(test, outcall_bench_calls()->services[0].hold_left_s, 30);
-    tick_each_second(test, outcall_bench_t0 + 3 * second, 30);
-    CHECK_EQ_I64(test, outcall_bench_tick(outcall_bench_t0 + 33 * second, 0), EVTEST_OK);
+    CHECK_EQ_U64(test, outcall_bench_calls()->services[0].hold_left_s, 0);
+    CHECK_EQ_U64(test, outcall_bench_calls()->services[0].fresh, 0);
+    CHECK_EQ_U64(test, outcall_bench_calls()->count, 1);
+    CHECK_EQ_I64(test, outcall_bench_tick(outcall_bench_t0 + 3 * second, 0), EVTEST_OK);
     CHECK_EQ_U64(test, outcall_bench_go_at(0).call, 13);
+    CHECK_EQ_U64(test, outcall_bench_go_at(0).starts, 2);
 }
 
 static void t_a_tick_of_unknown_time_starts_no_back_off(ctest_t *test) {
@@ -256,6 +259,6 @@ CTEST_SUITE("outcall_repeat",
             {"retry_after_of_one_second_holds_one_second", t_retry_after_of_one_second_holds_one_second},
             {"a_repeat_waits_for_its_retry_after", t_a_repeat_waits_for_its_retry_after},
             {"a_back_off_never_moves_to_an_earlier_time", t_a_back_off_never_moves_to_an_earlier_time},
-            {"a_back_off_is_kept_across_a_restart", t_a_back_off_is_kept_across_a_restart},
+            {"a_start_clears_every_service_hold", t_a_start_clears_every_service_hold},
             {"a_tick_of_unknown_time_starts_no_back_off", t_a_tick_of_unknown_time_starts_no_back_off},
             {"a_reply_to_a_go_marked_for_repeat_is_a_stray", t_a_reply_to_a_go_marked_for_repeat_is_a_stray})
