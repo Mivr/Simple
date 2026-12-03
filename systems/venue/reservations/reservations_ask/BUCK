@@ -1,0 +1,91 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "reservations_ask",
+    srcs = glob(["src/*.c"]),
+    headers = ["reservations_ask.h"] + glob(["src/*.h"]),
+    deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/eutime:eutime",
+        "//lib/rt/evcontract:evcontract",
+        "//lib/view/args:args",
+        "//lib/view/argday:argday",
+        "//lib/view/argtext:argtext",
+    ],
+    exported_deps = [
+        "//lib/rt/evdecl:evdecl",
+        "//systems/venue/reservations/catalog:catalog",
+        "//systems/venue/reservations/resv:resv",
+        "//systems/venue/shared/venue_calendar:venue_calendar",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "bench",
+    srcs = ["tests/reservations_ask_bench.c", "tests/reservations_ask_seed.c"],
+    headers = ["tests/reservations_ask_bench.h"],
+    exported_deps = [
+        ":reservations_ask",
+        "//lib/base/core:core",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/rt/evtest:evtest",
+        "//systems/venue/reservations/catalog:catalog",
+        "//systems/venue/reservations/resv:resv",
+        "//systems/venue/shared/venue_calendar:venue_calendar",
+    ],
+)
+
+c_test(
+    name = "reservations_ask_args_test",
+    srcs = ["tests/reservations_ask_args_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "reservations_ask_book_test",
+    srcs = ["tests/reservations_ask_book_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "reservations_ask_change_test",
+    srcs = ["tests/reservations_ask_change_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "reservations_ask_list_test",
+    srcs = ["tests/reservations_ask_list_test.c"],
+    deps = [":bench", "//lib/fmt/eutime:eutime"],
+)
+
+c_test(
+    name = "reservations_ask_view_test",
+    srcs = ["tests/reservations_ask_view_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "reservations_ask_call_test",
+    srcs = ["tests/reservations_ask_call_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+
+c_library(
+    name = "model",
+    srcs = [
+        "tests/reservations_ask_model.c",
+        "tests/reservations_ask_model_picks.c",
+        "tests/reservations_ask_model_request.c",
+    ],
+    headers = ["tests/reservations_ask_model.h"],
+    exported_deps = ["//systems/venue/reservations/catalog:catalog"],
+)
+
+c_fuzz(
+    name = "reservations_ask_fuzz",
+    srcs = ["tests/reservations_ask_fuzz.c"],
+    deps = [":bench", ":model", "//lib/rt/evtest:evtest"],
+)
