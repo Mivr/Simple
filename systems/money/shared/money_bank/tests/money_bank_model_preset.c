@@ -92,23 +92,23 @@ static void export_requests(const model *wanted, money_bank_bank *state) {
     uint32_t offset = 0;
     for (uint32_t index = 0; index < MODEL_REQUESTS; index++) {
         const model_request *from = &wanted->request[index];
-        money_bank_request *to = &state->request[index];
-        to->request = from->status == 0 ? 0 : index + 1u;
-        to->requested_by = from->requested_by;
-        to->requested_utc = from->requested_at;
-        to->amount_cents = from->amount;
-        to->due_day = from->due_day;
-        to->paid_day = from->paid_day;
-        to->closed_by = from->closed_by;
-        to->closed_utc = from->closed_at;
-        to->status = from->status;
-        to->paid_by = from->paid_by;
-        to->iban_len = from->iban_len;
-        to->text_missing = from->text_missing;
-        memcpy(to->iban, from->iban, sizeof to->iban);
-        memcpy(to->txn, from->txn, sizeof to->txn);
-        to->reason_len = (uint16_t)from->reason_len;
-        to->reason_at = offset;
+        money_bank_request *target = &state->request[index];
+        target->request = from->status == 0 ? 0 : index + 1u;
+        target->requested_by = from->requested_by;
+        target->requested_utc = from->requested_at;
+        target->amount_cents = from->amount;
+        target->due_day = from->due_day;
+        target->paid_day = from->paid_day;
+        target->closed_by = from->closed_by;
+        target->closed_utc = from->closed_at;
+        target->status = from->status;
+        target->paid_by = from->paid_by;
+        target->iban_len = from->iban_len;
+        target->text_missing = from->text_missing;
+        memcpy(target->iban, from->iban, sizeof target->iban);
+        memcpy(target->txn, from->txn, sizeof target->txn);
+        target->reason_len = (uint16_t)from->reason_len;
+        target->reason_at = offset;
         memcpy(state->reasons + offset, from->reason, from->reason_len);
         offset += from->reason_len;
     }
@@ -117,17 +117,17 @@ static void export_requests(const model *wanted, money_bank_bank *state) {
 static void export_nights(const model *wanted, money_bank_bank *state) {
     for (uint32_t index = 0; index < MODEL_NIGHTS; index++) {
         const model_night *from = &wanted->night[index];
-        money_bank_night *to = &state->night[index];
-        to->night = from->night;
-        to->sales = from->sales;
-        to->other_sales = from->other_sales;
-        to->not_counted = from->not_counted;
-        to->refused = from->refused;
-        to->amount_cents = from->amount;
-        to->tip_cents = from->tip;
-        to->other_cents = from->other;
-        to->commission_cents = from->commission;
-        to->not_counted_cents = from->not_counted_amount;
+        money_bank_night *target = &state->night[index];
+        target->night = from->night;
+        target->sales = from->sales;
+        target->other_sales = from->other_sales;
+        target->not_counted = from->not_counted;
+        target->refused = from->refused;
+        target->amount_cents = from->amount;
+        target->tip_cents = from->tip;
+        target->other_cents = from->other;
+        target->commission_cents = from->commission;
+        target->not_counted_cents = from->not_counted_amount;
     }
 }
 

@@ -156,6 +156,35 @@ static void t_a_malformed_fact_only_counts_a_rejection(ctest_t *test) {
     CHECK_EQ_I64(test, state->taken_up_to_utc, 0);
 }
 
+static void t_a_mark_at_the_end_of_the_range_is_taken_and_one_past_is_counted(ctest_t *test) {
+    int64_t last = money_bank_bench_start(MONEY_BANK_NIGHT_MAX + 1) - 1;
+    const money_bank_bank *state = money_bank_bench_direct();
+    money_bank_bench_direct_reset();
+    CHECK(test, money_bank_bench_direct_mark(last + 1));
+    CHECK(test, money_bank_bench_direct_mark(0));
+    CHECK_EQ_U64(test, state->n_rejected, 2);
+    CHECK_EQ_I64(test, state->taken_up_to_utc, 0);
+    CHECK(test, money_bank_bench_direct_mark(last));
+    CHECK_EQ_I64(test, state->taken_up_to_utc, last);
+    CHECK(test, !money_bank_night_final(state, MONEY_BANK_NIGHT_MAX));
+}
+
+static void t_a_sale_outside_the_rules_of_the_reactor_only_counts(ctest_t *test) {
+    bank_cardpay_sale bad[6];
+    const money_bank_bank *state = money_bank_bench_direct();
+    money_bank_bench_direct_reset();
+    for (int index = 0; index < 6; index++) bad[index] = till_sale(1, 4250, 250, 38);
+    bad[0].status = 0;
+    bad[1].flags = 4;
+    bad[2].amount_cents = MONEY_BANK_SALE_MAX_CENTS + 1;
+    bad[3].tip_cents = 4251;
+    bad[4].commission_cents = -1;
+    bad[5].ins_utc = money_bank_bench_start(NIGHT + 1) + 1;
+    for (int index = 0; index < 6; index++) CHECK(test, money_bank_bench_direct_sale(&bad[index]));
+    CHECK_EQ_U64(test, state->n_rejected, 6);
+    CHECK_EQ_U64(test, state->n_nights, 0);
+}
+
 static bank_cardpay_rejected rejection(int32_t night, uint8_t reason) {
     bank_cardpay_rejected rejected = {.night = night, .command = BANK_CARDPAY_COMMAND_PUT_SALE, .reason = reason};
     money_bank_bench_id(rejected.sale, 5);
@@ -189,5 +218,8 @@ CTEST_SUITE("money_bank_sale_fold",
     {"nights_are_created_in_ascending_order", t_nights_are_created_in_ascending_order},
     {"the_mark_keeps_its_maximum", t_the_mark_keeps_its_maximum},
     {"a_malformed_fact_only_counts_a_rejection", t_a_malformed_fact_only_counts_a_rejection},
+    {"a_mark_at_the_end_of_the_range_is_taken_and_one_past_is_counted",
+     t_a_mark_at_the_end_of_the_range_is_taken_and_one_past_is_counted},
+    {"a_sale_outside_the_rules_of_the_reactor_only_counts", t_a_sale_outside_the_rules_of_the_reactor_only_counts},
     {"rejections_count_and_too_old_counts_refused_on_a_held_night",
      t_rejections_count_and_too_old_counts_refused_on_a_held_night})

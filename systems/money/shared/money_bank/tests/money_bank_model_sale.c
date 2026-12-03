@@ -45,15 +45,31 @@ static void tally(model_night *night, const bank_cardpay_sale *sale, int directi
     }
 }
 
-static bool sale_ok(const bank_cardpay_sale *sale) {
-    int64_t size = sale->amount_cents < 0 ? -(int64_t)sale->amount_cents : sale->amount_cents;
-    bool zero = true;
-    for (int index = 0; index < BANK_ID_BYTES; index++) zero = zero && sale->sale_id[index] == 0;
-    if (zero || sale->status < 1 || sale->status > 7 || (sale->flags & 0xFC) != 0 || sale->reserved != 0) return false;
+static bool id_zero(const uint8_t *identity) {
+    for (int index = 0; index < BANK_ID_BYTES; index++) {
+        if (identity[index] != 0) return false;
+    }
+    return true;
+}
+
+static bool sale_fields_ok(const bank_cardpay_sale *sale) {
+    if (id_zero(sale->sale_id) || sale->status < 1 || sale->status > 7) return false;
+    return (sale->flags & 0xFC) == 0 && sale->reserved == 0;
+}
+
+static bool sale_time_ok(const bank_cardpay_sale *sale) {
     if (sale->night < 10957 || sale->night > 47481 || sale->ins_utc <= 0) return false;
-    if (eutime_night(sale->ins_utc, 7200) != sale->night) return false;
+    return eutime_night(sale->ins_utc, 7200) == sale->night;
+}
+
+static bool sale_amounts_ok(const bank_cardpay_sale *sale) {
+    int64_t size = sale->amount_cents < 0 ? -(int64_t)sale->amount_cents : sale->amount_cents;
     if (size > 10000000 || sale->tip_cents < 0 || sale->tip_cents > size) return false;
     return sale->commission_cents >= 0 && sale->commission_cents <= 10000000;
+}
+
+static bool sale_ok(const bank_cardpay_sale *sale) {
+    return sale_fields_ok(sale) && sale_time_ok(sale) && sale_amounts_ok(sale);
 }
 
 static uint32_t night_position(const model *wanted, int32_t night) {
@@ -106,21 +122,21 @@ static bool has_room(const model *wanted, int32_t night) {
 }
 
 void model_apply_sale(model *wanted, const bank_cardpay_sale *sale) {
-    uint32_t at;
+    uint32_t slot;
     model_night *night;
     if (!sale_ok(sale) || !has_room(wanted, sale->night)) {
         model_count(&wanted->n_rejected);
         return;
     }
-    at = kept_position(wanted, sale->sale_id);
-    if (at < MODEL_KEPT) {
-        night = night_find(wanted, wanted->kept[at].night);
-        if (night != NULL) tally(night, &wanted->kept[at], -1);
+    slot = kept_position(wanted, sale->sale_id);
+    if (slot < MODEL_KEPT) {
+        night = night_find(wanted, wanted->kept[slot].night);
+        if (night != NULL) tally(night, &wanted->kept[slot], -1);
     }
     night = night_slot(wanted, sale->night);
     if (night != NULL) tally(night, sale, 1);
-    if (at >= MODEL_KEPT) at = take_ring_slot(wanted);
-    wanted->kept[at] = *sale;
+    if (slot >= MODEL_KEPT) slot = take_ring_slot(wanted);
+    wanted->kept[slot] = *sale;
     if (sale->ins_utc > wanted->newest) wanted->newest = sale->ins_utc;
 }
 
