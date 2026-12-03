@@ -1389,3 +1389,14 @@ The lead's reading:
   336 KB state costs 3.3 ms; 1 in 4 and 1 in 8 stayed over 10 minutes), the path chosen by a hash of the input. 17
   guard mutations each fail a directed test; seven also the fuzz (dedupe and cap within 100 s on the standard seed,
   the other five on hand-built reproducers).
+
+## Notes from T642a
+
+- T642a (77a2c01): `money.sales_shared` folds the five sales facts (not `money.sales_night_figures`, an output of
+  `sales`, T643a); the state is the old 819,232-byte slice unchanged (no texts, so BF1 does not apply). **For the
+  checkpoint figures:** every step of a Money module that reads it digests 0.8 MB (AW4). Stored 64-bit sums saturate
+  (T1); `nights_full` at 1,024 or more; `nights_between` takes a range; the fold does not check
+  `frozen_up_to_night` (the handler decides "too old"). Old reactor tests (react, sources, machine, property, rx,
+  window, layout) are T643a's and the catalog's; capacity cases are ported as folds (a refusal is an `n_rejected`
+  count). Fuzz 163 s (15 in 16 direct, the model deriving each night from scratch); 21 guard mutants each fail a
+  directed test, 16 the fuzz (the five others are selectors or a 25-hour night).
