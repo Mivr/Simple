@@ -73,3 +73,9 @@ c_test(
     srcs = ["tests/outside_money_bank_test.c"],
     deps = [":bench", "//lib/fmt/eutime:eutime"],
 )
+
+c_test(
+    name = "outside_money_stored_test",
+    srcs = ["tests/outside_money_stored_test.c"],
+    deps = [":bench"],
+)
