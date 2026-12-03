@@ -1042,3 +1042,18 @@ Phase 2 is done at `52b6d7a` (verified: 1,500 result files and 12,854 tests per 
   Front's `notify` has no tick. The `notify.done` fixed part is 16 bytes (a fixed part with a tail is a multiple of
   8). The title and note are text tails; `put_note`, `note_set`, `subsystem` and every `*_utc` field are gone.
 - **For T631a:** an already raised pair is answered `notify.opened` again (BC1).
+
+## Notes from T610a
+
+- T610a (669fd8a): `venue.staff` catalog, scope 4, 25 own entries (9 requests, 12 facts, `raise_refused`,
+  `answered_shifts`, `answered_report`, `answered_records`); 17 tool rows equal golden (`shifts.txt`, `labour.txt`).
+  Staged defaults are one request and one fact with a tail of up to 12 six-byte lines
+  (`staged_defaults_fit_one_tail`); `since_utc` and `decided_utc` leave the payloads (D11). Fuzz of the values clean.
+- Accepted beyond 2.2: five facts are external, `shifts_position_set` and `shifts_defaults_set` besides row 6's
+  `row_set`, `row_dropped` and `event_frozen`, because Money's copy rebuilds `shifts_view` (pay by position, default
+  shifts) for `monthcheck`; a border cannot widen later.
+- **For T613a and T613c:** the approval request carries the month's planned rows as a record tail of up to 256 rows,
+  supplied by `ask_labour` from the shifts selector; the `contracts` handler emits them as `planned_set` batches of at
+  most 8, then `approved` (`approve_emits_planned_rows_then_approved`). An old two-row `planned_set` converts to a
+  batch of two (T617a). The `answered_*` field sets (`target` 0..3, `note_outcome` 0..4) are the catalog's reading of
+  the three views' needs: a view that needs more is a finding, reported before the lock changes.
