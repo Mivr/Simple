@@ -905,3 +905,21 @@ Phase 2 is done at `52b6d7a` (verified: 1,500 result files and 12,854 tests per 
   people 283,504 and of reservations 263,208. `step_bytes` 1,048,576 (lead's change, AY1); scratch 266,240. Instances
   in 4.3 and 4.4's order (domain, ask, view, `declare.rows`, `call.unwrap_1`). Not yet run: a strict build (waits for
   T605f's routes), the bound of Outside's website inputs (phase 4), T603a's two `caller.known` end to end.
+
+## Notes from T605f
+
+- T605f (bec34bc): the club application `apps/club/app` over Venue (T605b) and Front (T605e). By AZ1 it declares
+  placeholder systems `money` (2) and `outside` (3), one idle subsystem over `clock.tick` with a 4,096-byte step, no
+  instance, input, outlet or state (`the_placeholders_hold_no_state_and_take_no_input`); Front is 4
+  (`fronts_three_addresses_name_system_4`). `every_route_the_club_needs_is_present` checks all 10 routes, which covers
+  the strict-wiring gap (below).
+- Computed marks, pinned (AY1), against 4.8's predictions: `F` 5,333,296 (9,502,944), `S` 7,438,680 (13,705,480),
+  `D` 12,582,912 (20,971,520), `P` 20,021,592 (34,677,000). Plan: 125 kinds, 152 references, 22 instances. Step
+  bounds: Venue 836,296, Front 1,185,992. Template memory 4,563,024 bytes (the replay's need, AW2).
+- The placeholder catalog is declared as a one-element array, which `tools/evlock.py`'s catalog scan does not match,
+  so it takes no lock. Accepted: it is never stored, and a lock could never be removed (`lock-not-extending-base`),
+  while phase 4 deletes the placeholders. **For the runtime designer:** the scan finds catalogs by a source pattern
+  (`static const ev_catalog name = {` outside tests), so any other spelling escapes it. A check on the declared
+  application's catalogs would not depend on spelling.
+- **For the runtime designer:** strict wiring does not report a missing route 2 (`caller.ask`), 5 or 6
+  (`declare.row`); pinned by `each_removed_route_gives_its_finding`. The club's own test covers its routes.
