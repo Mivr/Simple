@@ -14,7 +14,7 @@ enum { HEADER_BYTES = 48, RAW_CAP = 700, STORED_MAX = 12, RECORD_BYTES = 512, TE
 
 static const int64_t extremes[] = {INT64_MIN, INT64_MIN + 1, -1, 0, 1, 1795946400000000, INT64_MAX - 1, INT64_MAX};
 static const uint32_t extreme_ids[] = {0, 1, 2, 3, 1024, 1025, 4096, 4097, UINT32_MAX - 1, UINT32_MAX};
-static const char internal_failure[] = "the list of requests is not available";
+static const char internal_failure[] = "the requests are not available";
 
 typedef struct {
     uint32_t count;

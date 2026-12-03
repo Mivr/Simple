@@ -10,7 +10,7 @@ static const feedback_ask_fn feedback_ask_tools[FEEDBACK_TOOLS] = {
     feedback_ask_feature, feedback_ask_bug,  feedback_ask_list,     feedback_ask_get,
     feedback_ask_comment, feedback_ask_edit, feedback_ask_withdraw, feedback_ask_status};
 
-static const char feedback_ask_internal_failure[] = "the list of requests is not available";
+static const char feedback_ask_internal_failure[] = "the requests are not available";
 
 typedef struct {
     core_arena_t arena;

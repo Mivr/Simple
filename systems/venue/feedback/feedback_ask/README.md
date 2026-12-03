@@ -24,8 +24,9 @@ caller's person), and turns the call into one typed request of `feedback.request
    dropped without an answer (ruling AQ1, AF2, as `people.ask`). Only a stored record can carry one.
 2. No `feedback.book` selector, no scratch or a smaller one, a tool of 8 or more, a tail not as long as `args_bytes`, or
    arguments that are not a JSON object (not JSON, a duplicate key, invalid UTF-8, another JSON type):
-   `feedback.answered {REFUSED, reason 0}` with the internal-failure text `the list of requests is not available` as
-   its tail (host 5.1; the catalog's reason 0). Front sends only objects, so this is a defect path.
+   `feedback.answered {REFUSED, reason 0}` with the internal-failure text `the requests are not available` as
+   its tail (host 5.1; the catalog's reason 0), the wording `feedback_view` uses for its own broken answers (accepted
+   differences 1 and 2 of `port.md` 6.4), so a client sees one text. Front sends only objects, so this is a defect path.
 3. The unknown-key check over the whole object, the first unknown key in source order echoed as `reqtool` did
    (`ARGS_ECHO_MARK_CUT`: cut to 64 bytes at a UTF-8 boundary, bytes below 0x20 and 0x7F as `?`, `...` when cut):
    `unknown argument <key>; the arguments are <list>` with the lists `title and body`, `status, kind, mine and

@@ -7,7 +7,7 @@
 
 static ask_bench_book book;
 
-static const char internal_failure[] = "the list of requests is not available";
+static const char internal_failure[] = "the requests are not available";
 
 static const char *const good_arguments[FEEDBACK_TOOLS] = {
     "{\"title\":\"a\"}", "{\"title\":\"b\"}", "{}", "{\"id\":1}", "{\"id\":1,\"text\":\"c\"}", "{\"id\":1,\"title\":\"d\"}",

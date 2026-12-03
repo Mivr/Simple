@@ -25,7 +25,7 @@ static const ev_instance instances[] = {
 static const ev_subsystem subsystem = {.name = "feedback", .catalog = &feedback_catalog, .instances = instances,
                                        .instance_count = 2};
 
-static const char internal_failure[] = "the list of requests is not available";
+static const char internal_failure[] = "the requests are not available";
 
 bool ask_bench_open(void) {
     evtest_config config = {.system_name = "venue", .subsystem = &subsystem, .module = "feedback.ask", .area = area,
