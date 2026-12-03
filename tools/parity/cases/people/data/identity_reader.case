@@ -1,0 +1,12 @@
+case identity-reader
+at 1760000000
+# ruling AS1 and caller rule 4 of port.md 4.3: the reserved reader address and the reader's email lengths
+call token:reader_reserved list_people {}
+call token:reader_reserved add_person {"name":"Invoice reader"}
+call token:service_reader list_people {}
+call token:service_reader list_people {}
+call token:reader_54 list_people {}
+call token:reader_54 list_people {"include_removed":true}
+call token:reader_55 list_people {}
+call token:service_reader add_person {"name":"Reader added","email":"reader.added@example.com"}
+call token:caller01 list_people {"include_removed":true}

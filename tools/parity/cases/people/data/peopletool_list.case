@@ -1,0 +1,29 @@
+case people-tool-list
+at 1760000000
+# peopletool_list_test.c: the caller is person 1; the old empty list has the caller in it
+# peopletool_list/empty_list_states_a_count_of_zero shifted: the caller is the one person
+call token:caller01 list_people {}
+# expect Active people: #.\nperson #: caller01; email caller01@example.org; active\n
+# peopletool_list/empty_list_with_removed_states_every_count shifted: the caller is the one person
+call token:caller01 list_people {"include_removed":true}
+# expect People: # (# active, # removed).\nperson #: caller01; email caller01@example.org; active\n
+call token:caller01 add_person {"name":"Ana Example","email":"ana@example.com"}
+call token:caller01 add_person {"name":"Old Example","email":"old@example.com"}
+capture OLD "person " ":"
+call token:caller01 remove_person {"person":$OLD}
+call token:caller01 add_person {"name":"Иван Пример","email":""}
+# peopletool_list/removed_people_are_hidden_by_default
+call token:caller01 list_people {}
+# expect Active people: #.\nperson #: caller01; email caller01@example.org; active\nperson #: Ana Example; email ana@example.com; active\nperson #: Иван Пример; no email; active\n
+# peopletool_list/include_removed_false_hides_removed_people
+call token:caller01 list_people {"include_removed":false}
+# expect Active people: #.\nperson #: caller01; email caller01@example.org; active\nperson #: Ana Example; email ana@example.com; active\nperson #: Иван Пример; no email; active\n
+# peopletool_list/include_removed_shows_everyone_in_id_order
+call token:caller01 list_people {"include_removed":true}
+# expect People: # (# active, # removed).\nperson #: caller01; email caller01@example.org; active\nperson #: Ana Example; email ana@example.com; active\nperson #: Old Example; email old@example.com; removed\nperson #: Иван Пример; no email; active\n
+# peopletool_list/empty_arguments_object_is_the_default
+call token:caller01 list_people {}
+# expect Active people: #.\nperson #: caller01; email caller01@example.org; active\nperson #: Ana Example; email ana@example.com; active\nperson #: Иван Пример; no email; active\n
+# peopletool_list/the_longest_list_is_whole_within_the_text_budget long: peopletool_list_longest.case
+# peopletool_list/the_longest_active_list_shows_only_active_people long: peopletool_list_longest.case
+# peopletool_list/a_full_list_of_short_entries_is_whole full: peopletool_list_full.case

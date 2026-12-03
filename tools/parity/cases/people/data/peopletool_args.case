@@ -1,0 +1,123 @@
+case people-tool-args
+at 1760000000
+# peopletool_args_test.c: person 1 is the caller, person 2 is Ana Example
+call token:caller01 list_people {}
+call token:caller01 add_person {"name":"Ana Example","email":"ana@example.com"}
+# peopletool_args/no_context_is_not_available unreachable: the tool is called without its context
+# peopletool_args/no_people_slice_is_not_available unreachable: the tool is called without its slice
+# peopletool_args/arguments_that_are_not_an_object_are_refused
+call token:caller01 list_people []
+call token:caller01 add_person []
+call token:caller01 update_person []
+call token:caller01 remove_person []
+call token:caller01 list_people null
+call token:caller01 add_person null
+call token:caller01 update_person null
+call token:caller01 remove_person null
+call token:caller01 list_people "name"
+call token:caller01 add_person "name"
+call token:caller01 update_person "name"
+call token:caller01 remove_person "name"
+# expect arguments must be an object
+# peopletool_args/unknown_keys_name_the_known_arguments
+call token:caller01 list_people {"include_removed":1,"all":true}
+call token:caller01 add_person {"name":1,"phone":"1"}
+call token:caller01 update_person {"person":0,"id":1}
+call token:caller01 remove_person {"person":1,"name":"Ana Example"}
+# expect unknown argument; the argument is include_removed
+# expect unknown argument; the arguments are name and email
+# expect unknown argument; the arguments are person, name and email
+# expect unknown argument; the argument is person
+# peopletool_args/include_removed_must_be_a_bool
+call token:caller01 list_people {"include_removed":1}
+call token:caller01 list_people {"include_removed":"true"}
+call token:caller01 list_people {"include_removed":null}
+# expect include_removed must be true or false
+# peopletool_args/add_needs_a_name
+call token:caller01 add_person {}
+call token:caller01 add_person {"email":"ana@example.com"}
+# expect name is required
+# peopletool_args/name_must_be_a_string
+call token:caller01 add_person {"name":7}
+call token:caller01 add_person {"name":null}
+call token:caller01 update_person {"person":1,"name":["Ana"]}
+# expect name must be a string
+# peopletool_args/name_must_be_1_to_64_bytes_after_trimming
+call token:caller01 add_person {"name":""}
+call token:caller01 add_person {"name":" \t "}
+call token:caller01 add_person {"name":"NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN"}
+call token:caller01 update_person {"person":1,"name":"  "}
+# expect name must be 1 to 64 bytes (about 32 Cyrillic letters)
+# peopletool_args/a_name_of_32_cyrillic_letters_fits
+call token:caller01 add_person {"name":"ДДДДДДДДДДДДДДДДДДДДДДДДДДДДДДДД"}
+# expect Added.\nperson #: ДДД
+# peopletool_args/name_must_be_text_without_control_characters
+call token:caller01 add_person {"name":"Ana\u0001Example"}
+call token:caller01 add_person {"name":"Ana\u0000"}
+call token:caller01 add_person {"name":"Ana\u007f"}
+call token:caller01 update_person {"person":1,"name":"A\tB"}
+# expect name must be valid UTF-8 without control characters
+# peopletool_args/email_must_be_a_string
+call token:caller01 add_person {"name":"Mira Example","email":false}
+call token:caller01 update_person {"person":1,"email":null}
+# expect email must be a string
+# peopletool_args/email_must_be_at_most_64_bytes
+call token:caller01 add_person {"name":"Mira","email":"eeeeeeeeee@eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"}
+# expect email must be at most 64 bytes
+# peopletool_args/email_must_look_like_an_address
+call token:caller01 add_person {"name":"Mira","email":"mira.example.com"}
+call token:caller01 add_person {"name":"Mira","email":"mira@@example.com"}
+call token:caller01 add_person {"name":"Mira","email":"mi ra@example.com"}
+call token:caller01 add_person {"name":"Mira","email":"@example.com"}
+call token:caller01 add_person {"name":"Mira","email":"mira@"}
+call token:caller01 add_person {"name":"Mira","email":"мира@example.com"}
+call token:caller01 update_person {"person":1,"email":"a"}
+# expect email must look like name@example.com: printable ASCII, no spaces, exactly one @
+# peopletool_args/name_is_checked_before_email
+call token:caller01 add_person {"email":7,"name":7}
+call token:caller01 update_person {"email":7,"name":"","person":1}
+# expect name must be a string
+# expect name must be 1 to 64 bytes (about 32 Cyrillic letters)
+# peopletool_args/person_is_required
+call token:caller01 update_person {}
+call token:caller01 update_person {"name":"Ana"}
+call token:caller01 remove_person {}
+# expect person is required
+# peopletool_args/person_must_be_an_integer_from_1_to_the_largest_u32
+call token:caller01 remove_person {"person":0}
+call token:caller01 update_person {"person":0,"name":"Ana"}
+call token:caller01 remove_person {"person":-1}
+call token:caller01 update_person {"person":-1,"name":"Ana"}
+call token:caller01 remove_person {"person":-0}
+call token:caller01 update_person {"person":-0,"name":"Ana"}
+call token:caller01 remove_person {"person":1.5}
+call token:caller01 update_person {"person":1.5,"name":"Ana"}
+call token:caller01 remove_person {"person":1.0}
+call token:caller01 update_person {"person":1.0,"name":"Ana"}
+call token:caller01 remove_person {"person":1e2}
+call token:caller01 update_person {"person":1e2,"name":"Ana"}
+call token:caller01 remove_person {"person":"1"}
+call token:caller01 update_person {"person":"1","name":"Ana"}
+call token:caller01 remove_person {"person":null}
+call token:caller01 update_person {"person":null,"name":"Ana"}
+call token:caller01 remove_person {"person":true}
+call token:caller01 update_person {"person":true,"name":"Ana"}
+call token:caller01 remove_person {"person":4294967296}
+call token:caller01 update_person {"person":4294967296,"name":"Ana"}
+call token:caller01 remove_person {"person":18446744073709551616}
+call token:caller01 update_person {"person":18446744073709551616,"name":"Ana"}
+call token:caller01 remove_person {"person":[1]}
+call token:caller01 update_person {"person":[1],"name":"Ana"}
+# expect person must be an integer from 1 to 4294967295
+# peopletool_args/person_is_checked_before_name_and_email
+call token:caller01 update_person {"name":7,"email":7}
+call token:caller01 update_person {"name":7,"person":0}
+# expect person is required
+# expect person must be an integer from 1 to 4294967295
+# peopletool_args/update_needs_a_name_or_an_email
+call token:caller01 update_person {"person":1}
+call token:caller01 update_person {"person":900}
+# expect give name, email or both
+# peopletool_args/a_command_that_cannot_be_logged_is_a_tool_error unreachable: a full log is accepted difference 1
+# peopletool_args/missing_text_or_error_flag_fails_the_call unreachable: a call of the tool function with no text
+# peopletool_args/a_text_buffer_that_overflows_fails_the_call unreachable: a call of the tool function with a small buffer

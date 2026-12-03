@@ -1,0 +1,6 @@
+case identity-tools-list
+at 1760000000
+# conformance lines 1571-1580: tools/list is served to a malformed token and to no token
+tools/list raw:garbage
+tools/list -
+tools/list token:caller01

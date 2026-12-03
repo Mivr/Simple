@@ -1126,3 +1126,21 @@ tests, T600c's seed conversion) drop, before converting, exactly the old records
 today `0x0B40` alone, and refuse any other unmapped kind. Each harness tests that the list drops that record and
 that a record of any other unmapped kind still stops the conversion. Phase 4 removes the list when Front's mapping
 (T635a, notify) merges; until then no converted file of a seed is kept as data.
+
+## BB. Found by the implementers of T608a and T608b (the parity cases)
+
+**BB1. Coverage of an old tool test by string (6.2) is met in either of two places.** Either the new test of the same
+name in the `ask` or view package asserts the string (D24), or a parity case block named after the old test (a
+`# <suite>/<old test name>` marker, T608a's form) has the string, with ids written `#` where the signing-in caller
+shifts them, in a reply that both runners give equal (the golden reply). The second proves the new code gives the old
+text end to end. A name is settled by one of the two, or by a note `unreachable` (the old test calls the tool function
+directly or needs a state the new runtime cannot reach, with the reason) in the case block and a line in
+`parity.md`. The coverage check reports, per old name, which of the three settles it.
+
+**BB2. The parity cases are Buck tests, so every later merge reruns them.** The old and new sides cannot link into
+one program, so each family keeps the old side's output as committed golden bundles (transcripts and dumps per case):
+`<family>_old_<group>_test` links the old runner and dump, regenerates each bundle and compares it byte for byte;
+`<family>_new_<group>_test` links the new runner and dump, runs the same cases and compares with the bundles through
+`casecmp_run` and the family's accepted entries (T608a's form). A shell driver may stay as a convenience; it is not
+the proof. `tools/parity/accepted/` gets a `BUCK` that exports each family's file (T608b adds it); a family's new
+tests read its own file, so an entry added later reaches them.

@@ -1,0 +1,2 @@
+# accepted differences of the people and identity cases (plan/wave5/port.md 6.4)
+# none: every transcript line and every dump line of every case is equal on the old and the new side
