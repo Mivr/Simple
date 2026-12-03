@@ -222,6 +222,7 @@ static void changed(const cwm_input *input, cwm_expect *expect) {
         changed_heads(input, expect);
     }
     split_expected(expect, input, counted);
+    cwm_moved(input, expect);
     expect->is_error = false;
     expect->whole = false;
 }
@@ -236,19 +237,24 @@ static void not_booked(const cwm_input *input, cwm_expect *expect) {
     tail_text(input, expect, answered->reason != 1u && answered->reason != 3u);
 }
 
+static void by_outcome(const cwm_input *input, cwm_expect *expect) {
+    const money_answered_cash_write *answered = input->answered;
+    bool texted = answered->outcome == MONEY_WRITE_BAD_ARGUMENTS || answered->outcome == MONEY_WRITE_BROKEN;
+    if (answered->outcome == MONEY_WRITE_CHANGED) changed(input, expect);
+    else if (answered->outcome == MONEY_WRITE_REFUSED) cwm_refusal(input, expect);
+    else if (answered->outcome == MONEY_WRITE_NOT_BOOKED) not_booked(input, expect);
+    else if (texted && input->tail_bytes > 0u) tail_text(input, expect, true);
+    else broken(input, expect);
+}
+
 void cwm_reply(const cwm_input *input, cwm_expect *expect) {
     const money_answered_cash_write *answered = input->answered;
     uint16_t tool = answered->call.ticket.tool;
     expect->length = 0;
     if (answered->text_bytes != input->tail_bytes || tool < TOOL_FIRST || tool >= TOOL_LIMIT || !input->state_held) {
         broken(input, expect);
-        return;
+    } else {
+        by_outcome(input, expect);
     }
-    if (answered->outcome == MONEY_WRITE_CHANGED) changed(input, expect);
-    else if (answered->outcome == MONEY_WRITE_REFUSED) cwm_refusal(input, expect);
-    else if (answered->outcome == MONEY_WRITE_NOT_BOOKED) not_booked(input, expect);
-    else if ((answered->outcome == MONEY_WRITE_BAD_ARGUMENTS || answered->outcome == MONEY_WRITE_BROKEN) &&
-             input->tail_bytes > 0u) tail_text(input, expect, true);
-    else broken(input, expect);
     expect->text[expect->length] = 0;
 }

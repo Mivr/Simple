@@ -83,7 +83,11 @@ c_test(
 
 c_library(
     name = "model",
-    srcs = ["tests/view_cash_write_model.c", "tests/view_cash_write_model_refusal.c"],
+    srcs = [
+        "tests/view_cash_write_model.c",
+        "tests/view_cash_write_model_moved.c",
+        "tests/view_cash_write_model_refusal.c",
+    ],
     headers = ["tests/view_cash_write_model.h"],
     exported_deps = [
         ":view_cash_write",

@@ -7,7 +7,7 @@
 
 #include "systems/money/money/view_cash_write/view_cash_write.h"
 
-enum { CWM_TEXT_MAX = 40000, CWM_LINE_MAX = 512 };
+enum { CWM_TEXT_MAX = 40000, CWM_LINE_MAX = 512, CWM_MOVED_MAX = 8192 };
 
 typedef struct {
     const money_answered_cash_write *answered;
@@ -27,8 +27,10 @@ typedef struct {
     char head[CWM_LINE_MAX];
     char entry_prefix[CWM_LINE_MAX];
     char balance_line[CWM_LINE_MAX];
+    char moved[CWM_MOVED_MAX];
 } cwm_expect;
 
+void cwm_moved(const cwm_input *input, cwm_expect *expect);
 void cwm_reply(const cwm_input *input, cwm_expect *expect);
 void cwm_append(cwm_expect *expect, const char *text);
 void cwm_append_bytes(cwm_expect *expect, const unsigned char *bytes, size_t length);

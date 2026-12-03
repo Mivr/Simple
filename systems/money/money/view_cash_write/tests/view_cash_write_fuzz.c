@@ -10,7 +10,7 @@
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
-enum { FACT_BYTES = 2048, KIT_EVERY = 8, TAIL_CAP = 1200, EXTREMES = 10, ORDINARY = 8 };
+enum { FACT_BYTES = 2048, KIT_EVERY = 16, TAIL_CAP = 1200, EXTREMES = 10, ORDINARY = 8 };
 
 static const int32_t narrow[] = {INT32_MIN, -1, 0, 1, 10956, 10957, 20790, 20793, 20794, 47481, 47482, INT32_MAX};
 static const int64_t moments[] = {INT64_MIN, -1, 0, 1, 1767225600, 1774400000, 1782000000, 1796000000, 4102444800};
@@ -139,31 +139,52 @@ static void ordinary_entry(uint64_t *state) {
     (void)cwb_stage_entry(&entry);
 }
 
+static void stage_void(uint64_t *state, uint32_t entries) {
+    uint32_t entry = (uint32_t)(1 + pick_of(state, entries));
+    uint32_t person = (uint32_t)pick_of(state, 6);
+    (void)cwb_stage_void(entry, person, moments[2 + pick_of(state, 7)], "wrong amount");
+}
+
 static void stage_ordinary(uint64_t *state) {
     for (size_t round = 0; round < ORDINARY; round++) {
         uint64_t choice = pick_of(state, 7);
         uint32_t entries = cwb_staged()->n_entries;
         if (choice < 4u) ordinary_entry(state);
-        else if (choice < 5u && entries > 0u) (void)cwb_stage_void((uint32_t)(1 + pick_of(state, entries)), (uint32_t)pick_of(state, 6), moments[2 + pick_of(state, 7)], "wrong amount");
+        else if (choice < 5u && entries > 0u) stage_void(state, entries);
         else if (choice < 6u) (void)cwb_stage_count(dates[pick_of(state, 5)], (int32_t)pick_of(state, 4000000), pick_of(state, 2) == 0u);
         else extreme_sales(state);
     }
 }
 
+static money_ledger_shared_ledger templates[3];
+static bool templates_built;
+
+static void build_templates(void) {
+    require(cwb_prepare(), "template prepare");
+    for (size_t index = 0; index < LEDGER_SHARED_ENTRIES_CAP; index++) {
+        cwb_entry entry = cwb_plain("2026-12-02", LEDGER_SHARED_IN, 1);
+        (void)cwb_stage_entry(&entry);
+    }
+    memcpy(&templates[0], cwb_staged(), sizeof templates[0]);
+    require(cwb_prepare(), "template prepare");
+    for (size_t index = 0; index < LEDGER_SHARED_COUNTS_CAP; index++) (void)cwb_stage_count("2026-12-06", 0, false);
+    memcpy(&templates[1], cwb_staged(), sizeof templates[1]);
+    require(cwb_prepare(), "template prepare");
+    for (size_t index = 0; index < LEDGER_SHARED_VOIDS_CAP + 4u; index++) {
+        cwb_entry entry = cwb_plain("2026-12-02", LEDGER_SHARED_IN, 1);
+        (void)cwb_stage_entry(&entry);
+    }
+    for (uint32_t entry = 1; entry <= LEDGER_SHARED_VOIDS_CAP; entry++) (void)cwb_stage_void(entry, 1, moments[3], "x");
+    memcpy(&templates[2], cwb_staged(), sizeof templates[2]);
+    templates_built = true;
+}
+
 static void stage_fill(uint64_t *state) {
     uint64_t choice = pick_of(state, 96);
-    if (choice == 0u) {
-        for (size_t index = cwb_staged()->n_entries; index < LEDGER_SHARED_ENTRIES_CAP; index++) {
-            cwb_entry entry = cwb_plain("2026-12-02", LEDGER_SHARED_IN, 1);
-            (void)cwb_stage_entry(&entry);
-        }
-    } else if (choice == 1u) {
-        for (size_t index = cwb_staged()->n_counts; index < LEDGER_SHARED_COUNTS_CAP; index++) (void)cwb_stage_count("2026-12-06", 0, false);
-    } else if (choice == 2u) {
-        for (uint32_t entry = 1; entry <= cwb_staged()->n_entries && cwb_staged()->n_voids < LEDGER_SHARED_VOIDS_CAP; entry++) {
-            (void)cwb_stage_void(entry, 1, moments[3], "x");
-        }
-    }
+    if (choice > 2u) return;
+    if (!templates_built) build_templates();
+    require(cwb_prepare(), "prepare");
+    memcpy(cwb_staged(), &templates[choice], sizeof templates[choice]);
 }
 
 static void stage_people(uint64_t *state) {
@@ -175,9 +196,9 @@ static void stage_people(uint64_t *state) {
 
 static void stage_all(uint64_t *state) {
     require(cwb_prepare(), "prepare");
+    stage_fill(state);
     stage_extremes(state);
     stage_ordinary(state);
-    stage_fill(state);
     stage_people(state);
 }
 
@@ -219,6 +240,12 @@ static cwm_input input_of(const money_answered_cash_write *answered, uint32_t le
     return input;
 }
 
+static bool moved_follows(core_str_t shown, const cwm_expect *expected) {
+    const char *line_end = strchr(shown.ptr + expected->length, '\n');
+    if (line_end == NULL) return false;
+    return strncmp(line_end + 1, expected->moved, strlen(expected->moved)) == 0;
+}
+
 static void same_text(core_str_t shown, bool is_error, const cwm_expect *expected) {
     require(is_error == expected->is_error, "is_error");
     if (expected->whole) {
@@ -229,6 +256,7 @@ static void same_text(core_str_t shown, bool is_error, const cwm_expect *expecte
     require(shown.len >= expected->length, "head length");
     require(memcmp(shown.ptr, expected->text, expected->length) == 0, "head bytes");
     require(strncmp(shown.ptr + expected->length, expected->entry_prefix, strlen(expected->entry_prefix)) == 0, "line prefix");
+    require(moved_follows(shown, expected), "counts that moved");
     require(strstr(shown.ptr, expected->balance_line) != NULL, "balance line");
 }
 

@@ -77,6 +77,18 @@ static void t_voiding_before_a_count_with_the_flag_shows_the_change(ctest_t *tes
     CHECK_EQ_U64(test, cwb_ledger()->voids[0].flags, LEDGER_SHARED_FLAG_BEFORE_COUNT);
 }
 
+static void t_a_count_before_the_voided_entry_is_not_listed_as_moved(ctest_t *test) {
+    cwb_entry late = cwb_plain("2026-12-05", OUTGOING, 400);
+    const char *text = NULL;
+    late.counterparty = "Ice";
+    late.note = "late ice";
+    CHECK(test, open_two_entries() && cwb_stage_count("2026-12-05", 8500, true) == 1u);
+    CHECK(test, cwb_stage_entry(&late) == 3u && cwb_publish());
+    text = cwb_ok(VOID, "{\"entry_id\":3,\"reason\":\"duplicate\",\"before_count\":true}");
+    CHECK(test, text != NULL && strstr(text, "\nCount ") == NULL);
+    CHECK(test, strstr(text, "\nBook balance now: 85.00 EUR.\n") != NULL);
+}
+
 static void t_voiding_a_correction_entry_marks_the_count(ctest_t *test) {
     const char *text = NULL;
     CHECK(test, open_counted());
@@ -129,6 +141,8 @@ CTEST_SUITE("view_cash_write_void",
             {"voiding_before_a_count_needs_the_flag", t_voiding_before_a_count_needs_the_flag},
             {"voiding_before_a_count_with_the_flag_shows_the_change",
              t_voiding_before_a_count_with_the_flag_shows_the_change},
+            {"a_count_before_the_voided_entry_is_not_listed_as_moved",
+             t_a_count_before_the_voided_entry_is_not_listed_as_moved},
             {"voiding_a_correction_entry_marks_the_count", t_voiding_a_correction_entry_marks_the_count},
             {"a_full_list_of_voids_refuses_the_next", t_a_full_list_of_voids_refuses_the_next},
             {"a_voided_till_booking_points_to_book_till_cash", t_a_voided_till_booking_points_to_book_till_cash},
