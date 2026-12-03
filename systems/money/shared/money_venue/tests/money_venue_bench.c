@@ -138,6 +138,18 @@ evtest_rc money_venue_bench_fold(uint16_t kind, const void *bytes, uint32_t leng
     return evtest_kit_fold(&kit, &event);
 }
 
+void money_venue_bench_fold_direct_at(uint16_t kind, const void *bytes, uint32_t length, int64_t time_us) {
+    const ev_selector *selector = &money_venue_module.selectors[0];
+    ev_head head = {.len = length, .kind = kind, .seq = 1, .time_us = time_us};
+    for (uint16_t index = 0; index < selector->fold_count; index++) {
+        if (selector->folds[index].kind == kind) selector->folds[index].fold(&bench_state.venue, &head, bytes);
+    }
+}
+
+void money_venue_bench_fold_direct(uint16_t kind, const void *bytes, uint32_t length) {
+    money_venue_bench_fold_direct_at(kind, bytes, length, BENCH_NOW * 1000000);
+}
+
 evtest_rc money_venue_bench_step(uint16_t kind, const void *bytes, uint32_t length) {
     evtest_event event = {.kind = kind, .len = length, .payload = bytes, .time_us = BENCH_NOW * 1000000, .stored = true};
     return evtest_kit_step(&kit, &event);

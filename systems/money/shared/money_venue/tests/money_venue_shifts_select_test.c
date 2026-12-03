@@ -50,7 +50,7 @@ static void t_view_cuts_at_16_and_keeps_the_row_backed_shifts(ctest_t *test) {
     CHECK_EQ_U64(test, shown[15].position * 100u + shown[15].slot, 305);
 }
 
-static void t_event_tells_planned_started_and_orphan_apart(ctest_t *test) {
+static void t_event_tells_planned_from_unknown(ctest_t *test) {
     money_venue_shifts_event event;
     uint8_t series[MONEY_VENUE_ID_BYTES];
     CHECK(test, money_venue_bench_scene());
@@ -63,6 +63,11 @@ static void t_event_tells_planned_started_and_orphan_apart(ctest_t *test) {
     CHECK(test, !money_venue_bench_shifts_event(9, &event));
     CHECK(test, money_venue_bench_draft(8));
     CHECK(test, !money_venue_bench_shifts_event(8, &event));
+}
+
+static void t_event_tells_an_orphan_when_the_calendar_dropped_it(ctest_t *test) {
+    money_venue_shifts_event event;
+    CHECK(test, money_venue_bench_scene());
     CHECK(test, add_row(2, BENCH_DOOR, 1, 0));
     CHECK(test, money_venue_bench_remove_event(2));
     CHECK(test, money_venue_bench_shifts_event(2, &event));
@@ -141,8 +146,7 @@ static void t_a_started_event_the_calendar_dropped_is_still_between(ctest_t *tes
     CHECK(test, found[0].calendar == NULL);
 }
 
-static void t_selectors_answer_null_input_with_nothing(ctest_t *test) {
-    money_venue_shifts_event event = {0};
+static void t_position_and_defaults_answer_null_input_with_nothing(ctest_t *test) {
     uint8_t identity[MONEY_VENUE_ID_BYTES] = {0};
     CHECK(test, money_venue_bench_scene());
     CHECK(test, money_venue_position_of(NULL, 1) == NULL);
@@ -152,6 +156,12 @@ static void t_selectors_answer_null_input_with_nothing(ctest_t *test) {
     CHECK(test, money_venue_position_of(money_venue_bench_state(), BENCH_DOOR) != NULL);
     CHECK(test, money_venue_defaults_of(NULL, identity) == NULL);
     CHECK(test, money_venue_defaults_of(money_venue_bench_state(), NULL) == NULL);
+}
+
+static void t_event_and_view_answer_null_input_with_nothing(ctest_t *test) {
+    money_venue_shifts_event event = {0};
+    uint8_t identity[MONEY_VENUE_ID_BYTES] = {0};
+    CHECK(test, money_venue_bench_scene());
     CHECK(test, !money_venue_shifts_event_of(NULL, identity, &event));
     CHECK(test, !money_venue_shifts_event_of(money_venue_bench_state(), NULL, &event));
     CHECK(test, !money_venue_shifts_event_of(money_venue_bench_state(), identity, NULL));
@@ -165,11 +175,13 @@ static void t_selectors_answer_null_input_with_nothing(ctest_t *test) {
 CTEST_SUITE("money_venue_shifts_select",
     {"view_orders_by_position_then_slot_with_times_and_pay", t_view_orders_by_position_then_slot_with_times_and_pay},
     {"view_cuts_at_16_and_keeps_the_row_backed_shifts", t_view_cuts_at_16_and_keeps_the_row_backed_shifts},
-    {"event_tells_planned_started_and_orphan_apart", t_event_tells_planned_started_and_orphan_apart},
+    {"event_tells_planned_from_unknown", t_event_tells_planned_from_unknown},
+    {"event_tells_an_orphan_when_the_calendar_dropped_it", t_event_tells_an_orphan_when_the_calendar_dropped_it},
     {"a_started_event_keeps_the_times_it_started_with", t_a_started_event_keeps_the_times_it_started_with},
     {"events_between_orders_by_start_then_id_and_counts_past_cap",
      t_events_between_orders_by_start_then_id_and_counts_past_cap},
     {"events_between_scans_a_crowded_calendar_in_windows", t_events_between_scans_a_crowded_calendar_in_windows},
     {"a_page_that_comes_back_full_is_halved_down_to_a_day", t_a_page_that_comes_back_full_is_halved_down_to_a_day},
     {"a_started_event_the_calendar_dropped_is_still_between", t_a_started_event_the_calendar_dropped_is_still_between},
-    {"selectors_answer_null_input_with_nothing", t_selectors_answer_null_input_with_nothing})
+    {"position_and_defaults_answer_null_input_with_nothing", t_position_and_defaults_answer_null_input_with_nothing},
+    {"event_and_view_answer_null_input_with_nothing", t_event_and_view_answer_null_input_with_nothing})

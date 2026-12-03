@@ -91,3 +91,49 @@ c_test(
     srcs = ["tests/money_venue_shifts_select_test.c"],
     deps = [":bench"],
 )
+
+c_test(
+    name = "money_venue_range_test",
+    srcs = ["tests/money_venue_range_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "money_venue_stored_test",
+    srcs = ["tests/money_venue_stored_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "money_venue_capacity_test",
+    srcs = ["tests/money_venue_capacity_test.c"],
+    deps = [":bench"],
+)
+
+c_library(
+    name = "model",
+    srcs = [
+        "tests/money_venue_model_calendar.c",
+        "tests/money_venue_model_people.c",
+        "tests/money_venue_model_roster.c",
+    ],
+    headers = ["tests/money_venue_model.h"],
+    exported_deps = [
+        ":money_venue",
+        "//lib/fmt/eutime:eutime",
+        "//systems/money/foreign:foreign",
+    ],
+)
+
+c_library(
+    name = "fuzzkit",
+    srcs = ["tests/money_venue_fuzz_build.c", "tests/money_venue_fuzz_check.c"],
+    headers = ["tests/money_venue_fuzz.h"],
+    exported_deps = [":bench", ":model"],
+)
+
+c_fuzz(
+    name = "money_venue_fuzz",
+    srcs = ["tests/money_venue_fuzz.c"],
+    deps = [":fuzzkit"],
+)

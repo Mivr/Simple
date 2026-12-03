@@ -79,7 +79,7 @@ static void t_row_set_of_a_17th_key_is_unapplied(ctest_t *test) {
     CHECK_EQ_U64(test, roster()->n_unapplied, 1);
 }
 
-static void t_row_dropped_keeps_order_and_frees_the_open_entry(ctest_t *test) {
+static void t_row_dropped_keeps_order_of_the_rows_left(ctest_t *test) {
     const money_venue_held *entry;
     CHECK(test, money_venue_bench_open());
     CHECK(test, place_row(1, 1, 1, STAFF_ROW_ADDED));
@@ -93,7 +93,14 @@ static void t_row_dropped_keeps_order_and_frees_the_open_entry(ctest_t *test) {
     CHECK(test, money_venue_bench_drop_row(1, (money_venue_bench_place){1, 2}));
     CHECK(test, money_venue_bench_drop_row(9, (money_venue_bench_place){1, 1}));
     CHECK_EQ_U64(test, roster()->n_unapplied, 0);
+}
+
+static void t_row_dropped_frees_the_open_entry_with_its_last_row(ctest_t *test) {
+    CHECK(test, money_venue_bench_open());
+    CHECK(test, place_row(1, 1, 1, STAFF_ROW_ADDED));
+    CHECK(test, place_row(1, 2, 1, STAFF_ROW_ADDED));
     CHECK(test, money_venue_bench_drop_row(1, (money_venue_bench_place){1, 1}));
+    CHECK(test, money_venue_bench_held(1) != NULL);
     CHECK(test, money_venue_bench_drop_row(1, (money_venue_bench_place){2, 1}));
     CHECK(test, money_venue_bench_held(1) == NULL);
     CHECK_EQ_U64(test, roster()->n_events, 0);
@@ -204,7 +211,8 @@ CTEST_SUITE("money_venue_shifts_fold",
     {"defaults_set_claims_keeps_since_and_frees_on_zero", t_defaults_set_claims_keeps_since_and_frees_on_zero},
     {"row_set_claims_an_entry_replaces_by_key_and_appends", t_row_set_claims_an_entry_replaces_by_key_and_appends},
     {"row_set_of_a_17th_key_is_unapplied", t_row_set_of_a_17th_key_is_unapplied},
-    {"row_dropped_keeps_order_and_frees_the_open_entry", t_row_dropped_keeps_order_and_frees_the_open_entry},
+    {"row_dropped_keeps_order_of_the_rows_left", t_row_dropped_keeps_order_of_the_rows_left},
+    {"row_dropped_frees_the_open_entry_with_its_last_row", t_row_dropped_frees_the_open_entry_with_its_last_row},
     {"event_frozen_copies_the_view_with_times_and_pay_fixed", t_event_frozen_copies_the_view_with_times_and_pay_fixed},
     {"event_frozen_leaves_a_started_entry_alone", t_event_frozen_leaves_a_started_entry_alone},
     {"a_started_entry_keeps_its_rows_sorted_by_position_then_slot",

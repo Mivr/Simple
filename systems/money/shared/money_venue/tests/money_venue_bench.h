@@ -42,6 +42,8 @@ money_venue_venue *money_venue_bench_state_to_change(void);
 void money_venue_bench_refusing(bool value);
 evtest_rc money_venue_bench_fold(uint16_t kind, const void *bytes, uint32_t length, bool stored);
 evtest_rc money_venue_bench_fold_at(uint16_t kind, const void *bytes, uint32_t length, int64_t time_us);
+void money_venue_bench_fold_direct(uint16_t kind, const void *bytes, uint32_t length);
+void money_venue_bench_fold_direct_at(uint16_t kind, const void *bytes, uint32_t length, int64_t time_us);
 evtest_rc money_venue_bench_step(uint16_t kind, const void *bytes, uint32_t length);
 void money_venue_bench_sample_of(unsigned index, money_venue_bench_sample *sample);
 
