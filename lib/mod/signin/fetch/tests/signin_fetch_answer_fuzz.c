@@ -91,13 +91,25 @@ static outcall_go go_of(const uint8_t *operation) {
     return sent;
 }
 
+static signin_pace held;
+
+static void fold_status(const signin_fetch_status *status) {
+    bool opens = status->phase == SIGNIN_STARTED;
+    bool closes;
+    memcpy(&held, signin_fetch_bench_pace(), sizeof held);
+    closes = status->phase == SIGNIN_ENDED && held.in_flight != 0u && status->call == held.in_flight;
+    require(signin_fetch_bench_fold(SIGNIN_FETCH_BENCH_STATUS, status, sizeof *status, true) == EVTEST_OK);
+    if (!opens && !closes) require(memcmp(&held, signin_fetch_bench_pace(), sizeof held) == 0);
+    if (closes) require(signin_fetch_bench_pace()->in_flight == 0u && signin_fetch_bench_pace()->go_seq == 0u);
+}
+
 static void stored_op(const uint8_t *operation, uint8_t which) {
     signin_fetch_status status = status_of(operation);
     outcall_go sent = go_of(operation);
     clock_tick tick = {.missed = pick_u32(operation[1], operation + 4), .reserved = 0};
     signin_fetch_now now = {.reason = operation[1]};
     switch (which % 5u) {
-    case 0: require(signin_fetch_bench_fold(SIGNIN_FETCH_BENCH_STATUS, &status, sizeof status, true) == EVTEST_OK); break;
+    case 0: fold_status(&status); break;
     case 1:
         require(signin_fetch_bench_fold(SIGNIN_FETCH_BENCH_ISSUER, record, issuer_record(pick_host(operation[1])),
                                         true) == EVTEST_OK);
@@ -126,6 +138,7 @@ static void answer_op(const uint8_t *operation) {
     const signin_pace *pace = signin_fetch_bench_pace();
     outcall_answered answered;
     evtest_event event;
+    bool awaited;
     uint64_t go_seq = operation[1] % 4u == 0u ? read_u32(operation + 4) : pace->go_seq;
     answered = signin_fetch_bench_answered_of(go_seq, (uint8_t)(operation[2] % 13u), statuses[operation[3] % 10u]);
     answered.retry_after_s = pick_u32(operation[5], operation + 4);
@@ -137,7 +150,9 @@ static void answer_op(const uint8_t *operation) {
                            .payload = record, .time_us = pick_time(operation[7]), .stored = true};
     require(doc.bytes <= RECORD_BYTES - sizeof answered);
     memcpy(record + sizeof answered, doc.text, doc.bytes);
+    awaited = pace->in_flight != 0u && pace->go_seq != 0u && go_seq == pace->go_seq;
     require(evtest_kit_step(signin_fetch_bench_kit(), &event) == EVTEST_OK);
+    require(signin_fetch_bench_count(SIGNIN_FETCH_BENCH_RESULT) == (awaited ? 1u : 0u));
 }
 
 static void done_op(const uint8_t *operation) {

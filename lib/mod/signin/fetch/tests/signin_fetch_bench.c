@@ -5,7 +5,7 @@
 #include "lib/mod/signin/fetch/tests/signin_fetch_bench.h"
 
 enum {
-    BENCH_AREA_BYTES = 262144,
+    BENCH_AREA_BYTES = 131072,
     BENCH_JOURNAL_BYTES = 8388608,
     BENCH_STEP_BYTES = 131072,
     BENCH_RECORD_BYTES = 70000,
