@@ -87,13 +87,12 @@ void model_put_name(const model_case *current, model_text *out, uint32_t person)
 }
 
 size_t model_name_bytes(const model_case *current, uint32_t person) {
-    model_text scratch = {.length = 0};
     size_t length;
+    size_t digits = 1;
     const char *name = name_of(current, person, &length);
     if (name != NULL && length > 0) return length;
-    model_put_text(&scratch, "person ");
-    model_put_number(&scratch, person);
-    return scratch.length;
+    for (uint32_t rest = person; rest >= 10u; rest /= 10u) digits++;
+    return strlen("person ") + digits;
 }
 
 const char *model_status_name(uint8_t kind, uint8_t status) {
