@@ -8,7 +8,7 @@
 
 static venue_people_people before;
 static venue_people_people expected;
-static char long_text[PEOPLE_NAME_MAX + 8];
+static char long_text[PEOPLE_NAME_MAX + 9];
 
 static void start_with_two(void) {
     venue_people_bench_open();
@@ -48,7 +48,7 @@ static void t_facts_for_an_unknown_person_are_counted(ctest_t *test) {
 }
 
 static void t_a_text_above_64_bytes_is_counted_not_applied(ctest_t *test) {
-    memset(long_text, 'n', sizeof long_text);
+    memset(long_text, 'n', PEOPLE_NAME_MAX + 8);
     start_with_two();
     CHECK_EQ_I64(test, venue_people_bench_texts(3, long_text, "", true), EVTEST_OK);
     CHECK(test, only_counted());
