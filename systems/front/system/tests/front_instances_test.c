@@ -66,7 +66,7 @@ static void t_front_declares_io_blob_stored(ctest_t *test) {
     CHECK_EQ_U64(test, initial->blobs.system, FRONT_SYSTEM_NUMBER);
 }
 
-static void t_outlets_are_the_four_of_7_1(ctest_t *test) {
+static void t_outlets_are_the_five_after_ax3(ctest_t *test) {
     static const uint16_t kinds[] = {MCP_HTTP_SEND, MCP_HTTP_RECEIVED, MCP_IO_LINE, MCP_OUTCALL_REQUEST};
     CHECK_EQ_U64(test, front_system.outlet_count, 5);
     for (uint16_t index = 0; index < 4; index++) CHECK_EQ_U64(test, front_system.outlets[index].kind, kinds[index]);
@@ -90,6 +90,6 @@ CTEST_SUITE("front_instances",
             {"only_the_serve_slot_of_system_1_is_bound", t_only_the_serve_slot_of_system_1_is_bound},
             {"inputs_are_the_seven_that_have_a_subscriber", t_inputs_are_the_seven_that_have_a_subscriber},
             {"front_declares_io_blob_stored", t_front_declares_io_blob_stored},
-            {"outlets_are_the_four_of_7_1", t_outlets_are_the_four_of_7_1},
+            {"outlets_are_the_five_after_ax3", t_outlets_are_the_five_after_ax3},
             {"outlets_include_http_refused", t_outlets_include_http_refused},
             {"budgets_are_those_of_7_3", t_budgets_are_those_of_7_3})
