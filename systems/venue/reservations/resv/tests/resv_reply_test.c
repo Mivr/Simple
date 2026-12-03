@@ -104,7 +104,7 @@ static void t_a_reply_it_does_not_know_still_completes_the_conversation(ctest_t 
     check_unknown_completes(test, RESERVATIONS_FAIL, outcome, "website: odd");
     outcome = bench_result(1, "website: odd");
     outcome.applies = 2;
-    outcome.reason[3] = 1;
+    outcome.reason[3] = (char)0xFF;
     check_unknown_completes(test, RESERVATIONS_FAIL, outcome, "");
 }
 

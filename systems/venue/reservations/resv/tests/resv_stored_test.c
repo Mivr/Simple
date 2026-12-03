@@ -95,8 +95,12 @@ static void t_stored_change_index_past_the_array_changes_nothing(ctest_t *test) 
     CHECK(test, same_as_before());
 }
 
-static uint8_t lone_reason(uint32_t outputs) {
-    return outputs == 1 ? bench_reason(0) : BENCH_NO_OUTPUT;
+static uint8_t refusal_in(uint32_t outputs) {
+    if (outputs > 100) return BENCH_NO_OUTPUT;
+    for (uint32_t index = 0; index < outputs; index++) {
+        if (bench_kind(index) == RESERVATIONS_REJECTED) return bench_reason(index);
+    }
+    return BENCH_NO_OUTPUT;
 }
 
 static void t_put_on_a_stored_record_count_past_the_limit_is_refused(ctest_t *test) {
@@ -106,10 +110,11 @@ static void t_put_on_a_stored_record_count_past_the_limit_is_refused(ctest_t *te
     memcpy(&preset, bench_book(), sizeof preset);
     preset.n_records = UINT32_MAX;
     CHECK(test, put_preset());
-    CHECK_EQ_U64(test, lone_reason(bench_put(&core, NULL)), RESERVATIONS_REJECT_FULL);
+    CHECK_EQ_U64(test, refusal_in(bench_put(&core, NULL)), RESERVATIONS_REJECT_FULL);
     core = bench_core(1, 1, "booth-1", 5);
-    CHECK_EQ_U64(test, bench_put(&core, NULL), 1);
+    CHECK_EQ_U64(test, bench_put(&core, NULL), 2);
     CHECK_EQ_U64(test, bench_kind(0), RESERVATIONS_SET);
+    CHECK_EQ_U64(test, bench_kind(1), RESERVATIONS_CHANGED_OUTSIDE);
 }
 
 static void t_put_text_on_a_stored_pool_use_past_the_limit_is_refused(ctest_t *test) {
@@ -121,17 +126,20 @@ static void t_put_text_on_a_stored_pool_use_past_the_limit_is_refused(ctest_t *t
     preset.used = RESV_POOL_BYTES + 1;
     CHECK(test, put_preset());
     core.texts = RESERVATIONS_TEXT_BIT_NAME;
-    CHECK_EQ_U64(test, lone_reason(bench_put(&core, &texts)), RESERVATIONS_REJECT_TEXTS_FULL);
+    CHECK_EQ_U64(test, refusal_in(bench_put(&core, &texts)), RESERVATIONS_REJECT_TEXTS_FULL);
+    CHECK_EQ_U64(test, bench_rejected(1).field, RESERVATIONS_FIELD_NAME);
     preset.used = UINT32_MAX;
     CHECK(test, put_preset());
-    CHECK_EQ_U64(test, lone_reason(bench_put(&core, &texts)), RESERVATIONS_REJECT_TEXTS_FULL);
+    CHECK_EQ_U64(test, refusal_in(bench_put(&core, &texts)), RESERVATIONS_REJECT_TEXTS_FULL);
 }
 
 static void t_a_step_older_than_the_last_is_handled(ctest_t *test) {
     resv_request request = bench_cancel(1);
     CHECK(test, bench_open());
     CHECK_EQ_U64(test, bench_seed_row(1, 1, "booth-1"), 1);
+    CHECK_EQ_U64(test, bench_seed_row(2, 1, "booth-2"), 1);
     CHECK_EQ_U64(test, bench_ask(&request, &called), 1);
+    request = bench_cancel(2);
     request.at_utc = BENCH_NOW - 3600;
     CHECK_EQ_U64(test, bench_ask(&request, &called), 2);
     CHECK_EQ_I64(test, resv_entry_of(bench_book(), 2)->request.at_utc, BENCH_NOW - 3600);
@@ -139,7 +147,8 @@ static void t_a_step_older_than_the_last_is_handled(ctest_t *test) {
                                      bench_time_us(BENCH_NOW - 7200)),
                  EVTEST_OK);
     CHECK_EQ_U64(test, bench_kind(0), RESERVATIONS_APPLIED);
-    CHECK_EQ_I64(test, bench_mirror(1)->cancelled_utc, BENCH_NOW - 3600);
+    CHECK_EQ_I64(test, bench_mirror(2)->cancelled_utc, BENCH_NOW - 3600);
+    CHECK_EQ_U64(test, resv_entry_of(bench_book(), 1)->state, RESV_ENTRY_WAITING);
 }
 
 static void t_a_step_of_unknown_time_decides_nothing_that_needs_it(ctest_t *test) {
