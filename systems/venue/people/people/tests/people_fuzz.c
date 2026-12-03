@@ -5,6 +5,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "systems/venue/people/people/tests/people_direct.h"
 #include "systems/venue/people/people/tests/people_model.h"
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
@@ -226,6 +227,23 @@ static void run_request(uint8_t operation, reader *input) {
     }
 }
 
+static direct_sink sink;
+
+static void run_mismatch(reader *input) {
+    uint32_t declared = next_byte(input) % 70u;
+    uint32_t delta = 1u + next_byte(input) % 3u;
+    people_add add = {.call = make_call(0), .name_bytes = (uint16_t)(declared / 2u), .email_bytes = (uint16_t)(declared - declared / 2u)};
+    direct_call call = {.kind = PEOPLE_ADD, .payload = &add, .payload_bytes = sizeof add, .tail = sent,
+                        .tail_bytes = declared + delta, .people = people_bench_people(), .seed = people_bench_seed()};
+    memset(sent, 'a', sizeof sent);
+    direct_run(&call, &sink);
+    require(sink.commits == 2 && sink.kinds[0] == PEOPLE_REJECTED && sink.kinds[1] == PEOPLE_ANSWERED);
+    require(sink.bytes[1][offsetof(people_answered, reason)] == PEOPLE_REJECT_BAD_COMMAND);
+    call.tail_bytes = declared - delta < declared ? declared - delta : 0u;
+    if (declared > 0u && call.tail_bytes < declared) direct_run(&call, &sink);
+    require(declared == 0u || (sink.commits == 2 && sink.bytes[1][offsetof(people_answered, reason)] == PEOPLE_REJECT_BAD_COMMAND));
+}
+
 static void run_ask(void) {
     caller_ask ask = {.conn = people_bench_conn(), .email_bytes = (uint16_t)current.first.bytes,
                       .name_bytes = (uint16_t)current.second.bytes};
@@ -283,6 +301,7 @@ static void dispatch(uint8_t operation, reader *input) {
     if (operation <= 2) run_request(operation, input);
     else if (operation == 3) run_ask();
     else if (operation <= 5 || operation == 8) run_fact(operation == 8 ? 6 : operation);
+    else if (operation == 10) run_mismatch(input);
     else run_clock(operation);
 }
 
