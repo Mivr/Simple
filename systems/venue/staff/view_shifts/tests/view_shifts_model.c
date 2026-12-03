@@ -223,11 +223,9 @@ static void shift_line(vm_model *model, const shifts_event *event, const shifts_
 
 void vm_block(vm_model *model, const shifts_event *event) {
     size_t count = vm_view(model, event);
-    shifts_shift copy[SHIFTS_PER_EVENT];
-    memcpy(copy, model->view, sizeof copy);
     header(model, event);
     if (count == 0) vm_text(model, "  no shifts\n");
-    for (size_t index = 0; index < count; index++) shift_line(model, event, &copy[index]);
+    for (size_t index = 0; index < count; index++) shift_line(model, event, &model->view[index]);
 }
 
 void vm_person_line(vm_model *model, const shifts_person_shift *item) {

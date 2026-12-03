@@ -257,12 +257,10 @@ static void kept_line(vm_model *model, const shifts_event *event, const shifts_s
 static size_t kept_lines(vm_model *model, const shifts_event *event, bool *cut) {
     size_t shown = 0;
     size_t lines = vm_view(model, event);
-    shifts_shift copy[SHIFTS_PER_EVENT];
-    memcpy(copy, model->view, sizeof copy);
     for (size_t line = 0; line < lines && !*cut; line++) {
         size_t mark = model->used;
-        if (copy[line].source != SHIFTS_KEPT) continue;
-        kept_line(model, event, &copy[line]);
+        if (model->view[line].source != SHIFTS_KEPT) continue;
+        kept_line(model, event, &model->view[line]);
         *cut = !vm_fits(model);
         if (*cut) model->used = mark;
         shown += *cut ? 0u : 1u;

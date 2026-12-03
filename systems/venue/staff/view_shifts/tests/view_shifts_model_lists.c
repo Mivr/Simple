@@ -74,14 +74,12 @@ static void orphans_of(vm_model *model, uint32_t person, size_t first, size_t *s
         const shifts_entry *entry = &model->input.roster->event[index];
         shifts_event event;
         size_t count;
-        shifts_shift copy[SHIFTS_PER_EVENT];
-        if (entry->state != SHIFTS_ENTRY_OPEN || !shifts_event_of(&reader, entry->identity, &event)) continue;
+            if (entry->state != SHIFTS_ENTRY_OPEN || !shifts_event_of(&reader, entry->identity, &event)) continue;
         if (event.state != SHIFTS_STATE_ORPHAN) continue;
         count = vm_view(model, &event);
-        memcpy(copy, model->view, sizeof copy);
-        for (size_t line = 0; line < count; line++) {
-            if (copy[line].person != person) continue;
-            if (first + *second < SHIFTS_EVENTS_CAP) model->mine[first + *second] = (shifts_person_shift){event, copy[line]};
+            for (size_t line = 0; line < count; line++) {
+            if (model->view[line].person != person) continue;
+            if (first + *second < SHIFTS_EVENTS_CAP) model->mine[first + *second] = (shifts_person_shift){event, model->view[line]};
             (*second)++;
         }
     }

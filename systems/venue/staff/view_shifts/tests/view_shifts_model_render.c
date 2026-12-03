@@ -97,7 +97,7 @@ static void chosen_series(vm_model *model) {
 
 static void all_series(vm_model *model) {
     const staff_answered_shifts *answered = model->input.answered;
-    const shifts_series *list[SHIFTS_SERIES_CAP];
+    static const shifts_series *list[SHIFTS_SERIES_CAP];
     size_t total = shifts_default_series(model->input.roster, list, SHIFTS_SERIES_CAP);
     size_t count = total < SHIFTS_SERIES_CAP ? total : SHIFTS_SERIES_CAP;
     size_t index = answered->offset;
