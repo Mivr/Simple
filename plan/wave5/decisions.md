@@ -1485,3 +1485,16 @@ The lead's reading:
 - **For T645a:** `cardpay_match_night` and `cardpay_gap` need `money.sales_shared`; the fold exposes
   `money_bank_till_sales` for them. The old reactor cases (react, match, watch, hub, layout) are not ported here; the
   README lists them for the module tasks. The old 600-sale property test uses 150 sales (8,192-slot scan per fold).
+
+## Notes from T631c
+
+- T631c (a47958a): Front's `notify_view`, about 690 lines, 13 result files, 89 tests; all 47 `alerttool` reply
+  cases ported by name; fuzz 94 s against a plain-C model of `alerttool`, byte for byte. Six guard mutations all fail
+  a directed test; the budget cut (`>` to `>=`) survives the fuzz and is caught only by
+  `a_line_ending_exactly_at_the_limit_is_still_shown` (accepted, as T612a's M8/M9).
+- The single-subsystem bench cannot resolve `mcp`'s `MCP_CALL_REPLY`, so tests run the handler on hand-built
+  states, plus an `alerts` fold cross-check and a bench-plan wiring test beside `mcp` and `alerts`. **For T634b:**
+  strict-mode wiring (event without subscriber) is proved there. Answer fields are in the README: tool 0
+  `list_notifications`, tool 1 `mark_notification_done`; `from_day` 0 and `to_day` `INT32_MAX` mean not given.
+- "note incomplete" now means a stored note outside the pool; the view pages 32 ids per call (512-byte frame
+  limit), same output.
