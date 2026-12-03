@@ -1376,3 +1376,16 @@ The lead's reading:
   into the not-stored replies (text 2 of 6.3 is the comment one). Edited fields come from the newest change of the
   request. A broken answer is the old not-stored text for writing tools and `the requests are not available` for list
   and get. NEW and MOVED use the head time; a step of unknown time marks nothing.
+
+## Notes from T631a
+
+- T631a (e92bec8): Front's `alerts`, 657 code lines, 93 tests. BC1: a repeated pair is answered `notify.opened`
+  again (from the stored record), an invalid raise `notify.rejected` reason 1, a raise on a full list reason 9 (cap
+  2,048); a raise with a kind outside 0x0601..0x1005 gets no answer (`rejected.kind` cannot hold it; the layout check
+  refuses it first); marking a done notification again answers UNCHANGED. The note is the tail of `mark_done` and
+  `done` (every old `put_note` case gone). A mark-done of unknown time marks with `done_utc` 0. The list filter uses
+  `ALERTS_UTC_OFFSET_S` 7,200, the old `CLUB_UTC_OFFSET_S`.
+- Fuzz 513 s locally: 15 inputs in 16 call the handlers and folds directly, 1 in 16 through the kit (its seal of the
+  336 KB state costs 3.3 ms; 1 in 4 and 1 in 8 stayed over 10 minutes), the path chosen by a hash of the input. 17
+  guard mutations each fail a directed test; seven also the fuzz (dedupe and cap within 100 s on the standard seed,
+  the other five on hand-built reproducers).
