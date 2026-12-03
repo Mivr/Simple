@@ -40,16 +40,20 @@ static void t_one_event_lists_each_reservation_with_its_sync_mark(ctest_t *test)
     CHECK_EQ_STR(test, view_bench_text(), two_lines);
 }
 
-static void t_cancelled_reservations_are_hidden_unless_asked_for(ctest_t *test) {
+static bool put_dan_cancelled(void) {
     view_bench_row gone = view_bench_row_of(3, VB_WINTER, "booth-2", 1200);
     gone.party = 3;
+    gone.status = RESERVATIONS_STATUS_CANCELLED;
+    gone.text[0] = "Dan Placeholder";
+    return view_bench_put(&gone);
+}
+
+static void t_cancelled_reservations_are_hidden_unless_asked_for(ctest_t *test) {
     reservations_answered hidden = view_bench_list_event(VB_WINTER, false, 0);
     reservations_answered shown = view_bench_list_event(VB_WINTER, true, 0);
     bool is_error = false;
-    gone.status = RESERVATIONS_STATUS_CANCELLED;
-    gone.text[0] = "Dan Placeholder";
     CHECK(test, seeded());
-    CHECK(test, view_bench_put(&gone));
+    CHECK(test, put_dan_cancelled());
     CHECK(test, party_five());
     CHECK(test, listed(&hidden, &is_error));
     CHECK(test, view_bench_has("2 reservations for event "));
