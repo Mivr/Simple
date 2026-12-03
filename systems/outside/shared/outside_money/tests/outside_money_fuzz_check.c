@@ -13,7 +13,7 @@ void fuzz_require(bool holds) {
 }
 
 static void seat_pos(outside_money_pos *pos, const uint8_t *header) {
-    uint32_t items = header[2] * 3u % (POS_ITEMS_CAP + 1u);
+    uint32_t items = header[2] >= 250u ? POS_ITEMS_CAP : header[2] * 3u % (POS_ITEMS_CAP + 1u);
     uint32_t changes = header[3] * 5u % (POS_CHANGES_CAP + 1u);
     uint32_t taken = header[2] % (POS_GROUPS_CAP + 1u);
     for (uint32_t slot = 0; slot < items; slot++) pos->items[slot] = (outside_money_item){.key = slot + 1u, .pos_id = slot};
