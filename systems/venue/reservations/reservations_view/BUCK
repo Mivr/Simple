@@ -85,3 +85,9 @@ c_test(
     srcs = ["tests/reservations_view_broken_test.c"],
     deps = [":bench", "//lib/rt/evtest:evtest"],
 )
+
+c_test(
+    name = "reservations_view_text_test",
+    srcs = ["tests/reservations_view_text_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)

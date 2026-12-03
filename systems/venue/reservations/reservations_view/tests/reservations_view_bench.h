@@ -76,6 +76,7 @@ typedef struct {
 bool view_bench_open(void);
 bool view_bench_standard(void);
 bool view_bench_staff(void);
+bool view_bench_person(uint32_t number, const char *name);
 bool view_bench_event(unsigned number, int64_t start_utc, int64_t end_utc, const char *name);
 bool view_bench_draft(unsigned number);
 void view_bench_event_id(uint8_t identity[16], unsigned number);

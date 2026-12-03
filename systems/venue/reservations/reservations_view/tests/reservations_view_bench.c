@@ -189,6 +189,13 @@ static void stage_person(uint32_t number, const char *name, const char *email) {
     people_staged.n_people = number;
 }
 
+bool view_bench_person(uint32_t number, const char *name) {
+    if (number < 1 || number > PEOPLE_CAP) return false;
+    stage_person(number, name, "");
+    dirty = true;
+    return true;
+}
+
 bool view_bench_staff(void) {
     stage_person(VB_MIRA, "Mira Dobreva", "mira@example.com");
     stage_person(VB_TEO, "Teo Lazarov", "teo@example.com");
