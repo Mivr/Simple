@@ -1460,3 +1460,13 @@ The lead's reading:
   five staff facts Venue's staff catalog marks external (`port.md` 2.2 row 6 names three; the shifts view also needs
   positions and defaults). Calendar `brand_set`, `series_set`, `series_removed` and `rejected` are not listed; if
   T642e (`money_venue`) needs one, the lock grows. No Outside mirror-input kinds: Money owns them (D22).
+
+## Notes from T676a
+
+- T676a (5e00b84): `outside.foreign`, 70 entries numbered from the scope-15 base: `call.request_3`,
+  `endpoints.verdict`, 31 copied facts (7 calendar, 6 reservations, 12 pos, 2 sales, 4 bank), 34 mirror inputs (each
+  issued by the old parse code) and `notify.raise`, `opened`, `rejected`; 2 result files, 16 tests.
+- Sections 2.2 and 4.5 name the copied facts by family; the agent listed those the old connector code reads. Left
+  out: `calendar.brand_set`, `calendar.rejected`, the pos item facts, the wallet beneficiary facts, the sales
+  night-totals facts. `signin.fetch_now`/`fetch_status` are in the `sync` catalog. If `outside_venue` or
+  `outside_money` needs one of them (for example `pos.item_set`), the lock grows.
