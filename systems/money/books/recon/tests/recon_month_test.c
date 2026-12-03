@@ -124,13 +124,17 @@ static void t_a_closed_month_refuses_dissolving(ctest_t *test) {
     CHECK_EQ_U64(test, world_dissolve(3, "Wrong"), BOOKS_RECON_REJECT_CLOSED);
 }
 
-static bool open_money_world(void) {
+static bool open_money_lines(void) {
     world_setup();
     if (world_line(WORLD_MAIN, "2026-10-02", -1000) != 1) return false;
     if (world_line(WORLD_MAIN, "2026-10-03", 2500) != 2) return false;
     if (world_line(WORLD_MAIN, "2026-10-04", -300) != 3) return false;
     if (world_line(WORLD_MAIN, "2026-10-05", -900) != 4 || !world_void_line(4)) return false;
-    if (world_line(WORLD_MAIN, "2026-11-05", -800) != 5) return false;
+    return world_line(WORLD_MAIN, "2026-11-05", -800) == 5;
+}
+
+static bool open_money_world(void) {
+    if (!open_money_lines()) return false;
     world_cash("2026-10-06", LEDGER_SHARED_OUT, 120);
     world_cash("2026-10-07", LEDGER_SHARED_OUT, 340);
     world_cash("2026-10-08", LEDGER_SHARED_IN, 990);
@@ -160,19 +164,22 @@ static void t_open_money_counts_what_is_not_matched(ctest_t *test) {
     CHECK(test, !recon_open_line(world_book(), &unknown, &open));
 }
 
+static bool fee_matches(void) {
+    world_setup();
+    for (uint32_t entry = 1; entry <= 4; entry++) world_cash("2026-10-10", LEDGER_SHARED_OUT, 8000);
+    return world_line(WORLD_MAIN, "2026-10-11", -30) == 1 && world_line(WORLD_MAIN, "2026-11-11", -45) == 2 &&
+           add(0, BOOKS_MEMBER_LINE, 1, -30) == WORLD_ACCEPTED && reason(1, BOOKS_REASON_FEE, 30) == WORLD_ACCEPTED &&
+           add(0, BOOKS_MEMBER_LINE, 2, -45) == WORLD_ACCEPTED && reason(2, BOOKS_REASON_FEE, 45) == WORLD_ACCEPTED;
+}
+
 static bool reasons_world(void) {
     books_recon_member_added pay = world_reason(3, BOOKS_REASON_UNDOCUMENTED, 8000);
     books_recon_member_added purchase = world_reason(4, BOOKS_REASON_UNDOCUMENTED, 1000);
-    world_setup();
-    for (uint32_t entry = 1; entry <= 4; entry++) world_cash("2026-10-10", LEDGER_SHARED_OUT, 8000);
     pay.undocumented = BOOKS_UNDOCUMENTED_SHIFT_PAY;
     pay.night = world_day("2026-10-10");
     pay.payee = 31;
     purchase.undocumented = BOOKS_UNDOCUMENTED_PURCHASE;
-    return world_line(WORLD_MAIN, "2026-10-11", -30) == 1 && world_line(WORLD_MAIN, "2026-11-11", -45) == 2 &&
-           add(0, BOOKS_MEMBER_LINE, 1, -30) == WORLD_ACCEPTED && reason(1, BOOKS_REASON_FEE, 30) == WORLD_ACCEPTED &&
-           add(0, BOOKS_MEMBER_LINE, 2, -45) == WORLD_ACCEPTED && reason(2, BOOKS_REASON_FEE, 45) == WORLD_ACCEPTED &&
-           add(0, BOOKS_MEMBER_CASH, 1, -8000) == WORLD_ACCEPTED && world_add(&pay) == WORLD_ACCEPTED &&
+    return fee_matches() && add(0, BOOKS_MEMBER_CASH, 1, -8000) == WORLD_ACCEPTED && world_add(&pay) == WORLD_ACCEPTED &&
            add(0, BOOKS_MEMBER_CASH, 2, -1000) == WORLD_ACCEPTED && world_add(&purchase) == WORLD_ACCEPTED &&
            add(0, BOOKS_MEMBER_CASH, 3, -20) == WORLD_ACCEPTED && reason(5, BOOKS_REASON_FEE, 10) == WORLD_ACCEPTED;
 }

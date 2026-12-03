@@ -114,7 +114,7 @@ static void t_dissolving_restores_allocations_and_counts(ctest_t *test) {
     CHECK_EQ_I64(test, recon_line_allocated(world_book(), 1), 0);
     CHECK_EQ_U64(test, recon_unbalanced_of(world_book(), BOOKS_MEMBER_LINE, 1), 0);
     CHECK_EQ_U64(test, recon_match_of(world_book(), 1)->dissolved_by, WORLD_PERSON);
-    CHECK_EQ_U64(test, recon_matches_of(world_book(), BOOKS_MEMBER_LINE, 1, ids, 2), 0);
+    CHECK_EQ_U64(test, recon_matches_of(world_book(), (recon_ref){.ref = 1, .kind = BOOKS_MEMBER_LINE}, ids, 2), 0);
     CHECK_EQ_U64(test, add(0, BOOKS_MEMBER_LINE, 1, -30000), WORLD_ACCEPTED);
     CHECK_EQ_U64(test, add(2, BOOKS_MEMBER_INVOICE, 1, 30000), WORLD_ACCEPTED);
     CHECK_EQ_U64(test, world_dissolve(2, "Paid twice"), WORLD_ACCEPTED);
@@ -194,6 +194,25 @@ static void t_the_unbalanced_counters_agree_with_a_full_scan(ctest_t *test) {
     CHECK_EQ_I64(test, recon_invoice_allocated(world_book(), 1), 2400);
 }
 
+static void t_matches_of_lists_the_live_holders_in_order(ctest_t *test) {
+    uint32_t ids[3] = {0, 0, 0};
+    recon_ref invoice = {.ref = 1, .kind = BOOKS_MEMBER_INVOICE};
+    world_setup();
+    build_mixed_matches();
+    CHECK_EQ_U64(test, recon_matches_of(world_book(), invoice, ids, 3), 3);
+    CHECK(test, ids[0] == 1 && ids[1] == 2 && ids[2] == 3);
+    CHECK_EQ_U64(test, recon_matches_of(world_book(), invoice, ids, 2), 2);
+    CHECK(test, ids[0] == 1 && ids[1] == 2);
+    CHECK_EQ_U64(test, world_dissolve(2, "Split wrong"), WORLD_ACCEPTED);
+    CHECK_EQ_U64(test, recon_matches_of(world_book(), invoice, ids, 3), 3);
+    CHECK(test, ids[0] == 1 && ids[1] == 3 && ids[2] == 4);
+    invoice.kind = BOOKS_MEMBER_REASON;
+    CHECK_EQ_U64(test, recon_matches_of(world_book(), invoice, ids, 3), 0);
+    invoice = (recon_ref){.ref = RECON_INVOICES_CAP + 1u, .kind = BOOKS_MEMBER_INVOICE};
+    CHECK_EQ_U64(test, recon_matches_of(world_book(), invoice, ids, 3), 0);
+    CHECK_EQ_U64(test, recon_matches_of(world_book(), invoice, ids, 0), 0);
+}
+
 CTEST_SUITE("recon_balance",
     {"a_leva_line_is_allocated_by_its_rounded_euro_value", t_a_leva_line_is_allocated_by_its_rounded_euro_value},
     {"a_leva_invoice_paid_from_a_euro_account", t_a_leva_invoice_paid_from_a_euro_account},
@@ -204,4 +223,5 @@ CTEST_SUITE("recon_balance",
     {"a_partial_payment_leaves_the_invoice_open", t_a_partial_payment_leaves_the_invoice_open},
     {"dissolving_restores_allocations_and_counts", t_dissolving_restores_allocations_and_counts},
     {"a_dissolve_needs_who_when_and_why", t_a_dissolve_needs_who_when_and_why},
-    {"the_unbalanced_counters_agree_with_a_full_scan", t_the_unbalanced_counters_agree_with_a_full_scan})
+    {"the_unbalanced_counters_agree_with_a_full_scan", t_the_unbalanced_counters_agree_with_a_full_scan},
+    {"matches_of_lists_the_live_holders_in_order", t_matches_of_lists_the_live_holders_in_order})

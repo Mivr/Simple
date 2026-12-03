@@ -68,7 +68,7 @@ typedef struct {
 } recon_month;
 
 typedef struct {
-    uint32_t at;
+    uint32_t start;
     uint8_t length;
     uint8_t state;
     uint16_t reserved;
@@ -150,6 +150,12 @@ typedef struct {
 } recon_reason_filter;
 
 typedef struct {
+    uint32_t ref;
+    uint8_t kind;
+    uint8_t reserved[3];
+} recon_ref;
+
+typedef struct {
     uint32_t count;
     uint32_t reserved;
     int64_t euro_cents;
@@ -211,21 +217,21 @@ books_recon_rejected recon_rejected_member(const books_recon_member_added *membe
 books_recon_rejected recon_rejected_dissolve(uint32_t match, uint8_t reason);
 
 const recon_match *recon_match_of(const recon_matches *book, uint32_t match);
-size_t recon_members_of(const recon_matches *book, uint32_t match, const recon_member **out, size_t cap);
+size_t recon_members_of(const recon_matches *book, uint32_t match, const recon_member **listed, size_t cap);
 int64_t recon_allocated_of(const recon_matches *book, uint8_t kind, uint32_t ref);
 int64_t recon_line_allocated(const recon_matches *book, uint32_t line);
 int64_t recon_cash_allocated(const recon_matches *book, uint32_t entry);
 int64_t recon_invoice_allocated(const recon_matches *book, uint32_t invoice);
 int64_t recon_request_allocated(const recon_matches *book, uint32_t request);
 uint8_t recon_unbalanced_of(const recon_matches *book, uint8_t kind, uint32_t ref);
-size_t recon_matches_of(const recon_matches *book, uint8_t kind, uint32_t ref, uint32_t *out, size_t cap);
+size_t recon_matches_of(const recon_matches *book, recon_ref subject, uint32_t *listed, size_t cap);
 uint32_t recon_month_unbalanced(const recon_matches *book, int32_t month_day);
 bool recon_line_matched(const recon_matches *book, const recon_line *line);
 bool recon_cash_matched(const recon_matches *book, const money_ledger_shared_ledger *ledger, uint32_t entry);
 bool recon_open_cash(const recon_matches *book, const money_ledger_shared_ledger *ledger, int32_t month_day,
-                     recon_open *out);
-bool recon_open_line(const recon_matches *book, const recon_line *line, recon_open *out);
-bool recon_transit(const recon_matches *book, int32_t month_day, recon_in_transit *out);
+                     recon_open *report);
+bool recon_open_line(const recon_matches *book, const recon_line *line, recon_open *report);
+bool recon_transit(const recon_matches *book, int32_t month_day, recon_in_transit *report);
 bool recon_reason_sum(const recon_matches *book, int32_t month_day, recon_reason_filter filter, int64_t *sum);
 core_str_t recon_text(const recon_matches *book, uint32_t match, uint8_t field);
 bool recon_text_missing(const recon_matches *book, uint32_t match, uint8_t field);

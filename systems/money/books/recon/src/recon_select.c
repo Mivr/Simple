@@ -6,13 +6,13 @@ const recon_match *recon_match_of(const recon_matches *book, uint32_t match) {
     return &book->matches[match - 1u];
 }
 
-size_t recon_members_of(const recon_matches *book, uint32_t match, const recon_member **out, size_t cap) {
+size_t recon_members_of(const recon_matches *book, uint32_t match, const recon_member **listed, size_t cap) {
     const recon_match *record = recon_match_of(book, match);
     size_t written = 0;
-    if (record == NULL || out == NULL) return 0;
+    if (record == NULL || listed == NULL) return 0;
     for (uint32_t index = record->first; index != 0 && written < cap; index = recon_member_after(book, index)) {
         if (index > recon_members_used(book)) break;
-        out[written++] = &book->members[index - 1u];
+        listed[written++] = &book->members[index - 1u];
     }
     return written;
 }
@@ -53,29 +53,35 @@ uint8_t recon_unbalanced_of(const recon_matches *book, uint8_t kind, uint32_t re
     }
 }
 
-static size_t insert_sorted(uint32_t *out, size_t count, size_t cap, uint32_t match) {
+static size_t insert_sorted(uint32_t *listed, size_t count, size_t cap, uint32_t match) {
     size_t position = count;
-    if (count == cap && match >= out[count - 1u]) return count;
+    if (count == cap && match >= listed[count - 1u]) return count;
     if (count == cap) position = count - 1u;
-    while (position > 0 && match < out[position - 1u]) {
-        out[position] = out[position - 1u];
+    while (position > 0 && match < listed[position - 1u]) {
+        listed[position] = listed[position - 1u];
         position--;
     }
-    out[position] = match;
+    listed[position] = match;
     return count < cap ? count + 1u : count;
 }
 
-size_t recon_matches_of(const recon_matches *book, uint8_t kind, uint32_t ref, uint32_t *out, size_t cap) {
+static bool ref_ok(recon_ref subject) {
+    return recon_is_subject(subject.kind) && subject.ref != 0 && subject.ref <= recon_subject_cap(subject.kind);
+}
+
+static bool live_holder(const recon_matches *book, const recon_member *member, recon_ref subject) {
+    return member->kind == subject.kind && member->ref == subject.ref && recon_live(recon_match_of(book, member->match));
+}
+
+size_t recon_matches_of(const recon_matches *book, recon_ref subject, uint32_t *listed, size_t cap) {
     uint32_t used;
     size_t count = 0;
-    if (book == NULL || out == NULL || cap == 0 || !recon_is_subject(kind)) return 0;
-    if (ref == 0 || ref > recon_subject_cap(kind)) return 0;
+    if (book == NULL || listed == NULL || cap == 0 || !ref_ok(subject)) return 0;
     used = recon_members_used(book);
     for (uint32_t position = 0; position < used; position++) {
-        const recon_member *member = &book->members[position];
-        if (member->kind != kind || member->ref != ref) continue;
-        if (!recon_live(recon_match_of(book, member->match))) continue;
-        count = insert_sorted(out, count, cap, member->match);
+        if (live_holder(book, &book->members[position], subject)) {
+            count = insert_sorted(listed, count, cap, book->members[position].match);
+        }
     }
     return count;
 }
@@ -95,8 +101,8 @@ core_str_t recon_text(const recon_matches *book, uint32_t match, uint8_t field) 
     const recon_text_ref *ref = recon_text_ref_of(book, match, field);
     core_str_t text = {NULL, 0};
     if (ref == NULL || ref->state != RECON_TEXT_STORED || ref->length > RECON_NOTE_MAX) return text;
-    if (ref->at > (uint32_t)RECON_POOL_BYTES - ref->length) return text;
-    text.ptr = (const char *)(book->pool + ref->at);
+    if (ref->start > (uint32_t)RECON_POOL_BYTES - ref->length) return text;
+    text.ptr = (const char *)(book->pool + ref->start);
     text.len = ref->length;
     return text;
 }

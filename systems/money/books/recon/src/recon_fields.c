@@ -51,16 +51,17 @@ static bool text_ok(core_str_t text, uint8_t length) {
     return text.len == length && recon_printable(text);
 }
 
+static bool header_ok(const recon_candidate *candidate) {
+    const books_recon_member_added *member = &candidate->member;
+    if (member->kind < BOOKS_MEMBER_LINE || member->kind > BOOKS_MEMBER_REASON) return false;
+    if (member->person == 0 || candidate->seconds <= 0) return false;
+    if (!recon_all_zero(member->reserved, sizeof member->reserved) || member->text_missing != 0) return false;
+    return amount_ok(member->amount_cents) && text_ok(candidate->note, member->note_len);
+}
+
 uint8_t recon_member_fields(const recon_candidate *candidate) {
     const books_recon_member_added *member = &candidate->member;
-    if (member->kind < BOOKS_MEMBER_LINE || member->kind > BOOKS_MEMBER_REASON) return BOOKS_RECON_REJECT_BAD_FIELD;
-    if (member->person == 0 || candidate->seconds <= 0) return BOOKS_RECON_REJECT_BAD_FIELD;
-    if (!recon_all_zero(member->reserved, sizeof member->reserved) || member->text_missing != 0) {
-        return BOOKS_RECON_REJECT_BAD_FIELD;
-    }
-    if (!amount_ok(member->amount_cents) || !text_ok(candidate->note, member->note_len)) {
-        return BOOKS_RECON_REJECT_BAD_FIELD;
-    }
+    if (!header_ok(candidate)) return BOOKS_RECON_REJECT_BAD_FIELD;
     if (member->kind == BOOKS_MEMBER_REASON) {
         return member->amount_cents != 0 && reason_fields_ok(member) ? RECON_VALID : BOOKS_RECON_REJECT_BAD_FIELD;
     }

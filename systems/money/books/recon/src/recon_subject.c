@@ -17,49 +17,49 @@ bool recon_subject_exists(const recon_reads *reads, const recon_candidate *candi
     }
 }
 
-static void bounded_by(recon_subject *view, int64_t signed_bound) {
+static void bounded_by(recon_subject *seen, int64_t signed_bound) {
     if (signed_bound == INT64_MIN) return;
-    view->usable = true;
-    view->bounded = true;
-    view->sign = signed_bound > 0 ? RECON_SIGN_PLUS : RECON_SIGN_MINUS;
-    view->bound = signed_bound < 0 ? -signed_bound : signed_bound;
+    seen->usable = true;
+    seen->bounded = true;
+    seen->sign = signed_bound > 0 ? RECON_SIGN_PLUS : RECON_SIGN_MINUS;
+    seen->bound = signed_bound < 0 ? -signed_bound : signed_bound;
 }
 
-static void line_view(const recon_candidate *candidate, recon_subject *view) {
+static void line_view(const recon_candidate *candidate, recon_subject *seen) {
     const recon_line *line = &candidate->line;
     if (!line_known(candidate)) return;
-    view->day = line->booked_day;
+    seen->day = line->booked_day;
     if (line->voided != 0 || line->has_euro == 0 || line->euro_cents == 0) return;
-    bounded_by(view, line->euro_cents);
+    bounded_by(seen, line->euro_cents);
 }
 
-static void cash_view(const recon_reads *reads, uint32_t ref, recon_subject *view) {
+static void cash_view(const recon_reads *reads, uint32_t ref, recon_subject *seen) {
     const money_ledger_shared_record *entry = money_ledger_shared_entry(reads->ledger, ref);
     if (entry == NULL) return;
-    view->day = entry->night;
-    view->correction = entry->kind == LEDGER_SHARED_KIND_CORRECTION;
+    seen->day = entry->night;
+    seen->correction = entry->kind == LEDGER_SHARED_KIND_CORRECTION;
     if ((entry->flags & LEDGER_SHARED_FLAG_VOIDED) != 0 || entry->amount_cents <= 0) return;
-    if (entry->direction == LEDGER_SHARED_IN) bounded_by(view, entry->amount_cents);
-    if (entry->direction == LEDGER_SHARED_OUT) bounded_by(view, -(int64_t)entry->amount_cents);
+    if (entry->direction == LEDGER_SHARED_IN) bounded_by(seen, entry->amount_cents);
+    if (entry->direction == LEDGER_SHARED_OUT) bounded_by(seen, -(int64_t)entry->amount_cents);
 }
 
-static void invoice_view(const recon_reads *reads, uint32_t ref, recon_subject *view) {
+static void invoice_view(const recon_reads *reads, uint32_t ref, recon_subject *seen) {
     const money_invoices_record *record = money_invoices_record_of(reads->invoices, ref);
     int64_t gross = money_invoices_gross_cents(reads->invoices, ref);
     if (record == NULL || money_invoices_state_of(reads->invoices, ref) != INVOICES_READ) return;
     if (record->kind == INVOICES_KIND_PROFORMA || gross == 0) return;
-    bounded_by(view, gross);
+    bounded_by(seen, gross);
 }
 
-static void request_view(const recon_reads *reads, uint32_t ref, recon_subject *view) {
+static void request_view(const recon_reads *reads, uint32_t ref, recon_subject *seen) {
     const money_bank_request *record = money_bank_request_of(reads->bank, ref);
     money_bank_request_status status = money_bank_request_state(reads->bank, ref, NULL);
     uint32_t invoice = 0;
     if (record == NULL || (status != MONEY_BANK_REQUESTED && status != MONEY_BANK_PAID)) return;
-    view->usable = true;
-    view->bounded = true;
-    view->bound = record->amount_cents > 0 ? record->amount_cents : 0;
-    view->sign = money_invoices_of_request(reads->invoices, ref, &invoice, 1) != 0 ? RECON_SIGN_ZERO : RECON_SIGN_PLUS;
+    seen->usable = true;
+    seen->bounded = true;
+    seen->bound = record->amount_cents > 0 ? record->amount_cents : 0;
+    seen->sign = money_invoices_of_request(reads->invoices, ref, &invoice, 1) != 0 ? RECON_SIGN_ZERO : RECON_SIGN_PLUS;
 }
 
 static uint8_t reason_sign(uint8_t reason) {
@@ -74,17 +74,17 @@ static uint8_t reason_sign(uint8_t reason) {
     }
 }
 
-void recon_subject_view(const recon_reads *reads, const recon_candidate *candidate, recon_subject *view) {
+void recon_subject_view(const recon_reads *reads, const recon_candidate *candidate, recon_subject *seen) {
     uint32_t ref = candidate->member.ref;
-    memset(view, 0, sizeof *view);
+    memset(seen, 0, sizeof *seen);
     switch (candidate->member.kind) {
-    case BOOKS_MEMBER_LINE: line_view(candidate, view); break;
-    case BOOKS_MEMBER_CASH: cash_view(reads, ref, view); break;
-    case BOOKS_MEMBER_INVOICE: invoice_view(reads, ref, view); break;
-    case BOOKS_MEMBER_REQUEST: request_view(reads, ref, view); break;
+    case BOOKS_MEMBER_LINE: line_view(candidate, seen); break;
+    case BOOKS_MEMBER_CASH: cash_view(reads, ref, seen); break;
+    case BOOKS_MEMBER_INVOICE: invoice_view(reads, ref, seen); break;
+    case BOOKS_MEMBER_REQUEST: request_view(reads, ref, seen); break;
     default:
-        view->usable = true;
-        view->sign = reason_sign(candidate->member.reason);
+        seen->usable = true;
+        seen->sign = reason_sign(candidate->member.reason);
         break;
     }
 }

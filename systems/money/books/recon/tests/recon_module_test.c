@@ -84,7 +84,7 @@ static void t_selectors_refuse_bad_input(ctest_t *test) {
     CHECK(test, !recon_line_matched(NULL, NULL));
     CHECK(test, !recon_cash_matched(NULL, NULL, 1));
     CHECK(test, !recon_transit(NULL, 0, &transit));
-    CHECK_EQ_U64(test, recon_matches_of(NULL, BOOKS_MEMBER_LINE, 1, ids, 1), 0);
+    CHECK_EQ_U64(test, recon_matches_of(NULL, (recon_ref){.ref = 1, .kind = BOOKS_MEMBER_LINE}, ids, 1), 0);
     CHECK_EQ_U64(test, recon_month_unbalanced(NULL, 0), 0);
     CHECK(test, !recon_open_cash(NULL, NULL, 0, &open));
     CHECK(test, !recon_open_line(NULL, NULL, &open));

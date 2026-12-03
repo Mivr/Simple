@@ -98,20 +98,12 @@ static int64_t raw_from(const uint8_t *bytes) {
 }
 
 static int64_t pick_amount(uint8_t byte, const uint8_t *bytes) {
-    switch (byte % 12u) {
-    case 0: return 0;
-    case 1: return 1;
-    case 2: return -1;
-    case 3: return AMOUNT_EDGE;
-    case 4: return -AMOUNT_EDGE;
-    case 5: return AMOUNT_EDGE + 1;
-    case 6: return -AMOUNT_EDGE - 1;
-    case 7: return INT64_MAX;
-    case 8: return INT64_MIN;
-    case 9: return raw_from(bytes);
-    case 10: return small_from(bytes) + 1;
-    default: return -small_from(bytes) - 1;
-    }
+    static const int64_t fixed[] = {0, 1, -1, AMOUNT_EDGE, -AMOUNT_EDGE, AMOUNT_EDGE + 1, -AMOUNT_EDGE - 1,
+                                    INT64_MAX, INT64_MIN};
+    uint8_t choice = (uint8_t)(byte % 12u);
+    if (choice < sizeof fixed / sizeof fixed[0]) return fixed[choice];
+    if (choice == 9) return raw_from(bytes);
+    return choice == 10 ? small_from(bytes) + 1 : -small_from(bytes) - 1;
 }
 
 static int32_t pick_night(uint8_t byte) {
@@ -205,13 +197,15 @@ static uint32_t input_match(uint8_t byte, uint32_t used) {
     }
 }
 
+static int64_t entry_bound(uint32_t ref) {
+    const fuzz_entry *entry = &fuzz_entries[ref - 1u];
+    return entry->direction == LEDGER_SHARED_OUT ? -(int64_t)entry->amount_cents : entry->amount_cents;
+}
+
 static int64_t fixture_bound(uint8_t kind, uint32_t ref) {
     if (ref == 0) return 100;
     if (kind == BOOKS_MEMBER_LINE && ref <= FUZZ_LINES) return fuzz_lines[ref - 1u].euro_cents;
-    if (kind == BOOKS_MEMBER_CASH && ref <= FUZZ_ENTRIES) {
-        const fuzz_entry *entry = &fuzz_entries[ref - 1u];
-        return entry->direction == LEDGER_SHARED_OUT ? -(int64_t)entry->amount_cents : entry->amount_cents;
-    }
+    if (kind == BOOKS_MEMBER_CASH && ref <= FUZZ_ENTRIES) return entry_bound(ref);
     if (kind == BOOKS_MEMBER_INVOICE && ref <= FUZZ_INVOICES) return fuzz_invoices[ref - 1u].signed_gross;
     if (kind == BOOKS_MEMBER_REQUEST && ref <= FUZZ_REQUESTS) return fuzz_requests[ref - 1u].amount_cents;
     return 100;

@@ -58,7 +58,7 @@ void recon_count_refused(recon_matches *book);
 uint8_t recon_member_fields(const recon_candidate *candidate);
 uint8_t recon_dissolve_fields(const recon_dissolving *dissolving);
 bool recon_subject_exists(const recon_reads *reads, const recon_candidate *candidate);
-void recon_subject_view(const recon_reads *reads, const recon_candidate *candidate, recon_subject *view);
+void recon_subject_view(const recon_reads *reads, const recon_candidate *candidate, recon_subject *seen);
 bool recon_money_is_correction(const recon_reads *reads, uint8_t kind, uint32_t ref);
 bool recon_match_touches_closed(const recon_reads *reads, uint32_t match);
 

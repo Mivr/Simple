@@ -153,6 +153,12 @@ static void t_a_step_folded_in_order_gives_the_checked_book(ctest_t *test) {
     CHECK_EQ_U64(test, step(2, BOOKS_MEMBER_INVOICE, 1, 1), BOOKS_RECON_REJECT_OVER);
 }
 
+static void close_every_month(ctest_t *test, recon_closed *closed) {
+    for (int32_t day = world_day("2000-01-01"); eutime_month_first(day) != 0; day = eutime_month_next(day)) {
+        CHECK(test, recon_closed_add(closed, day));
+    }
+}
+
 static void t_the_closed_list_keeps_each_month_once(ctest_t *test) {
     recon_closed *closed = world_closed();
     begin();
@@ -163,9 +169,7 @@ static void t_the_closed_list_keeps_each_month_once(ctest_t *test) {
     CHECK(test, !recon_closed_has(closed, world_day("2026-11-01")));
     CHECK(test, !recon_closed_add(closed, 0));
     CHECK(test, !recon_closed_has(NULL, world_day("2026-10-01")));
-    for (int32_t day = world_day("2000-01-01"); eutime_month_first(day) != 0; day = eutime_month_next(day)) {
-        CHECK(test, recon_closed_add(closed, day));
-    }
+    close_every_month(test, closed);
     CHECK_EQ_U64(test, closed->count, RECON_CLOSED_CAP);
     CHECK(test, recon_closed_add(closed, world_day("2099-12-31")));
     CHECK(test, !recon_closed_add(closed, world_day("2100-01-01")));

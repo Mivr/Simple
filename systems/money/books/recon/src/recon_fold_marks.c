@@ -14,10 +14,10 @@ static uint8_t *unbalanced_slot(recon_matches *book, uint8_t kind, uint32_t ref)
     }
 }
 
-static void step(uint8_t *counter, bool up) {
+static void step(uint8_t *counter, bool rising) {
     if (counter == NULL) return;
-    if (up && *counter < RECON_UNBALANCED_MAX) *counter = (uint8_t)(*counter + 1u);
-    if (!up && *counter > 0) *counter = (uint8_t)(*counter - 1u);
+    if (rising && *counter < RECON_UNBALANCED_MAX) *counter = (uint8_t)(*counter + 1u);
+    if (!rising && *counter > 0) *counter = (uint8_t)(*counter - 1u);
 }
 
 static recon_month *insert_month(recon_matches *book, int32_t month_day) {
@@ -41,11 +41,11 @@ static recon_month *month_of(recon_matches *book, int32_t month_day, bool create
     return create ? insert_month(book, month_day) : NULL;
 }
 
-static void step_month(recon_matches *book, int32_t month_day, bool up) {
-    recon_month *month = month_of(book, month_day, up);
+static void step_month(recon_matches *book, int32_t month_day, bool rising) {
+    recon_month *month = month_of(book, month_day, rising);
     if (month == NULL) return;
-    if (up && month->unbalanced < UINT32_MAX) month->unbalanced++;
-    if (!up && month->unbalanced > 0) month->unbalanced--;
+    if (rising && month->unbalanced < UINT32_MAX) month->unbalanced++;
+    if (!rising && month->unbalanced > 0) month->unbalanced--;
 }
 
 void recon_mark(recon_matches *book, uint32_t match, bool unbalanced) {
@@ -67,7 +67,7 @@ static void store(recon_matches *book, recon_text_ref *ref, ev_bytes text) {
         return;
     }
     memcpy(book->pool + used, text.bytes, text.len);
-    ref->at = used;
+    ref->start = used;
     ref->length = (uint8_t)text.len;
     ref->state = RECON_TEXT_STORED;
     book->pool_used = used + text.len;

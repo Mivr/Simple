@@ -23,23 +23,23 @@ bool recon_cash_matched(const recon_matches *book, const money_ledger_shared_led
 }
 
 static void open_entry(const recon_matches *book, const money_ledger_shared_ledger *ledger, uint32_t entry,
-                       recon_open *out) {
+                       recon_open *report) {
     const money_ledger_shared_record *held = money_ledger_shared_entry(ledger, entry);
-    if (held->direction != LEDGER_SHARED_OUT || eutime_month_first(held->night) != out->month_day) return;
+    if (held->direction != LEDGER_SHARED_OUT || eutime_month_first(held->night) != report->month_day) return;
     if (recon_cash_matched(book, ledger, entry)) return;
-    if (out->entries == 0) out->first_entry = entry;
-    out->entries++;
-    out->entries_cents += held->amount_cents;
+    if (report->entries == 0) report->first_entry = entry;
+    report->entries++;
+    report->entries_cents += held->amount_cents;
 }
 
 bool recon_open_cash(const recon_matches *book, const money_ledger_shared_ledger *ledger, int32_t month_day,
-                     recon_open *out) {
+                     recon_open *report) {
     int32_t month = eutime_month_first(month_day);
-    if (book == NULL || ledger == NULL || out == NULL || month == 0) return false;
-    memset(out, 0, sizeof *out);
-    out->month_day = month;
+    if (book == NULL || ledger == NULL || report == NULL || month == 0) return false;
+    memset(report, 0, sizeof *report);
+    report->month_day = month;
     for (uint32_t entry = 1; money_ledger_shared_entry(ledger, entry) != NULL; entry++) {
-        open_entry(book, ledger, entry, out);
+        open_entry(book, ledger, entry, report);
     }
     return true;
 }
@@ -50,15 +50,20 @@ static bool magnitude_of(int64_t value, int64_t *magnitude) {
     return true;
 }
 
-bool recon_open_line(const recon_matches *book, const recon_line *line, recon_open *out) {
+static bool open_ready(const recon_matches *book, const recon_line *line, const recon_open *report) {
+    if (book == NULL || line == NULL || report == NULL) return false;
+    return line->known != 0 && report->month_day != 0;
+}
+
+bool recon_open_line(const recon_matches *book, const recon_line *line, recon_open *report) {
     int64_t magnitude = 0, sum = 0;
-    if (book == NULL || line == NULL || out == NULL || line->known == 0 || out->month_day == 0) return false;
-    if (eutime_month_first(line->booked_day) != out->month_day || recon_line_matched(book, line)) return true;
+    if (!open_ready(book, line, report)) return false;
+    if (eutime_month_first(line->booked_day) != report->month_day || recon_line_matched(book, line)) return true;
     if (line->has_euro != 0 && !magnitude_of(line->euro_cents, &magnitude)) return false;
-    if (!recon_add_checked(out->lines_cents, magnitude, &sum)) return false;
-    out->lines_cents = sum;
-    if (out->lines == 0) out->first_line = line->line;
-    if (out->lines < UINT32_MAX) out->lines++;
+    if (!recon_add_checked(report->lines_cents, magnitude, &sum)) return false;
+    report->lines_cents = sum;
+    if (report->lines == 0) report->first_line = line->line;
+    if (report->lines < UINT32_MAX) report->lines++;
     return true;
 }
 

@@ -5,7 +5,7 @@
 enum { LOG_BYTES = 262144, LOG_ENTRIES = 4096 };
 
 typedef struct {
-    uint32_t at;
+    uint32_t start;
     uint32_t length;
     uint16_t kind;
     uint16_t reserved;
@@ -36,7 +36,7 @@ void world_log_put(uint16_t kind, const void *fixed, uint32_t fixed_len, ev_byte
     if (!logging || entry_count >= LOG_ENTRIES || LOG_BYTES - bytes_used < aligned(length)) return;
     memcpy(log_bytes + bytes_used, fixed, fixed_len);
     if (tail.len > 0) memcpy(log_bytes + bytes_used + fixed_len, tail.bytes, tail.len);
-    entries[entry_count] = (log_entry){.at = bytes_used, .length = length, .kind = kind, .reserved = 0};
+    entries[entry_count] = (log_entry){.start = bytes_used, .length = length, .kind = kind, .reserved = 0};
     entry_count++;
     bytes_used += aligned(length);
 }
@@ -51,6 +51,6 @@ bool world_log_entry(uint32_t index, ev_head *head, const unsigned char **payloa
     head->kind = entries[index].kind;
     head->len = entries[index].length;
     head->seq = index + 1u;
-    *payload = log_bytes + entries[index].at;
+    *payload = log_bytes + entries[index].start;
     return true;
 }

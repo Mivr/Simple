@@ -157,7 +157,7 @@ static void t_stored_counts_past_the_arrays_are_read_as_the_arrays(ctest_t *test
     world_book()->pool_used = UINT32_MAX;
     CHECK(test, recon_match_of(world_book(), RECON_MATCHES_CAP) != NULL);
     CHECK(test, recon_match_of(world_book(), RECON_MATCHES_CAP + 1u) == NULL);
-    CHECK_EQ_U64(test, recon_matches_of(world_book(), BOOKS_MEMBER_LINE, 1, ids, 2), 1);
+    CHECK_EQ_U64(test, recon_matches_of(world_book(), (recon_ref){.ref = 1, .kind = BOOKS_MEMBER_LINE}, ids, 2), 1);
     CHECK(test, recon_transit(world_book(), world_day("2026-10-01"), &transit));
     CHECK(test, recon_reason_sum(world_book(), world_day("2026-10-01"), filter, &sum));
     CHECK_EQ_U64(test, recon_month_unbalanced(world_book(), world_day("2026-10-01")), 1);
@@ -166,11 +166,11 @@ static void t_stored_counts_past_the_arrays_are_read_as_the_arrays(ctest_t *test
 
 static void t_a_stored_text_past_the_pool_reads_as_empty(ctest_t *test) {
     CHECK(test, one_line_match());
-    world_book()->texts[0][0] = (recon_text_ref){.at = RECON_POOL_BYTES - 1u, .length = 10, .state = RECON_TEXT_STORED};
+    world_book()->texts[0][0] = (recon_text_ref){.start = RECON_POOL_BYTES - 1u, .length = 10, .state = RECON_TEXT_STORED};
     CHECK_EQ_U64(test, recon_text(world_book(), 1, BOOKS_RECON_TEXT_NOTE).len, 0);
-    world_book()->texts[0][0] = (recon_text_ref){.at = UINT32_MAX, .length = 255, .state = RECON_TEXT_STORED};
+    world_book()->texts[0][0] = (recon_text_ref){.start = UINT32_MAX, .length = 255, .state = RECON_TEXT_STORED};
     CHECK_EQ_U64(test, recon_text(world_book(), 1, BOOKS_RECON_TEXT_NOTE).len, 0);
-    world_book()->texts[0][0] = (recon_text_ref){.at = 0, .length = 4, .state = 200};
+    world_book()->texts[0][0] = (recon_text_ref){.start = 0, .length = 4, .state = 200};
     CHECK_EQ_U64(test, recon_text(world_book(), 1, BOOKS_RECON_TEXT_NOTE).len, 0);
     CHECK(test, !recon_text_missing(world_book(), 1, BOOKS_RECON_TEXT_NOTE));
 }

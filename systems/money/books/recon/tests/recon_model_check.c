@@ -137,24 +137,31 @@ static bool zero_bytes(const uint8_t *bytes, uint32_t count) {
     return true;
 }
 
+static bool amount_fits(int64_t amount) {
+    return amount <= AMOUNT_EDGE && amount >= -AMOUNT_EDGE;
+}
+
+static bool header_fits(const fuzz_input *input) {
+    const books_recon_member_added *member = &input->member;
+    bool text_ok = input->text_length == member->note_len && printable(input->text, input->text_length);
+    if (member->kind < BOOKS_MEMBER_LINE || member->kind > BOOKS_MEMBER_REASON) return false;
+    if (member->person == 0 || input->seconds <= 0 || member->text_missing != 0) return false;
+    return zero_bytes(member->reserved, sizeof member->reserved) && amount_fits(member->amount_cents) && text_ok;
+}
+
+static bool subject_fields(const books_recon_member_added *member) {
+    if (member->reason != 0 || member->undocumented != 0 || member->note_len != 0) return false;
+    if (member->night != 0 || member->payee != 0 || member->ref == 0) return false;
+    return member->amount_cents != 0 || member->kind == BOOKS_MEMBER_REQUEST;
+}
+
 static uint8_t field_problem(const fuzz_input *input) {
     const books_recon_member_added *member = &input->member;
-    bool amount_ok = member->amount_cents <= AMOUNT_EDGE && member->amount_cents >= -AMOUNT_EDGE;
-    bool text_ok = input->text_length == member->note_len && printable(input->text, input->text_length);
-    if (member->kind < BOOKS_MEMBER_LINE || member->kind > BOOKS_MEMBER_REASON) return BOOKS_RECON_REJECT_BAD_FIELD;
-    if (member->person == 0 || input->seconds <= 0 || member->text_missing != 0) return BOOKS_RECON_REJECT_BAD_FIELD;
-    if (!zero_bytes(member->reserved, sizeof member->reserved) || !amount_ok || !text_ok) {
-        return BOOKS_RECON_REJECT_BAD_FIELD;
-    }
-    if (member->kind == BOOKS_MEMBER_REASON) {
-        return member->amount_cents != 0 && reason_fields(member) ? MODEL_VALID : BOOKS_RECON_REJECT_BAD_FIELD;
-    }
-    if (member->reason != 0 || member->undocumented != 0 || member->note_len != 0 || member->night != 0) {
-        return BOOKS_RECON_REJECT_BAD_FIELD;
-    }
-    if (member->payee != 0 || member->ref == 0) return BOOKS_RECON_REJECT_BAD_FIELD;
-    return member->amount_cents != 0 || member->kind == BOOKS_MEMBER_REQUEST ? MODEL_VALID
-                                                                              : BOOKS_RECON_REJECT_BAD_FIELD;
+    bool fits;
+    if (!header_fits(input)) return BOOKS_RECON_REJECT_BAD_FIELD;
+    if (member->kind == BOOKS_MEMBER_REASON) fits = member->amount_cents != 0 && reason_fields(member);
+    else fits = subject_fields(member);
+    return fits ? MODEL_VALID : BOOKS_RECON_REJECT_BAD_FIELD;
 }
 
 static bool drafted(const model_view *view, uint32_t match) {
@@ -300,12 +307,18 @@ static bool difference_in(const model_view *view, uint32_t match) {
     return false;
 }
 
-static uint8_t held_problem(const model_view *view, const books_recon_member_added *member,
-                            const model_subject_view *subject) {
+static uint8_t known_problem(const model_view *view, const books_recon_member_added *member,
+                             const model_subject_view *subject) {
     if (member->match == 0 && !money(member->kind)) return BOOKS_RECON_REJECT_NO_MONEY;
     if (member->match != 0 && !known(view, member->match)) return BOOKS_RECON_REJECT_UNKNOWN;
     if (subject_kind(member->kind) && !subject->exists) return BOOKS_RECON_REJECT_UNKNOWN;
-    if (member->match == 0) return MODEL_VALID;
+    return MODEL_VALID;
+}
+
+static uint8_t held_problem(const model_view *view, const books_recon_member_added *member,
+                            const model_subject_view *subject) {
+    uint8_t problem = known_problem(view, member, subject);
+    if (problem != MODEL_VALID || member->match == 0) return problem;
     if (!live(view, member->match)) return BOOKS_RECON_REJECT_DISSOLVED;
     if (members_in(view, member->match) >= MODEL_MATCH_MEMBERS) return BOOKS_RECON_REJECT_MATCH_FULL;
     return held_already(view, member) ? BOOKS_RECON_REJECT_TWICE : MODEL_VALID;
@@ -328,16 +341,21 @@ static bool sign_fits(uint8_t sign, int64_t amount) {
     return amount != 0;
 }
 
+static bool bound_fits(const model_view *view, const books_recon_member_added *member,
+                       const model_subject_view *subject) {
+    int64_t allocated = 0, total = 0;
+    if (!subject->bounded) return true;
+    if (!allocated_with_step(view, member->kind, member->ref, &allocated)) return false;
+    if (!model_add_checked(allocated, member->amount_cents, &total)) return false;
+    return total <= subject->bound && total >= -subject->bound;
+}
+
 static uint8_t value_problem(const model_view *view, const books_recon_member_added *member,
                              const model_subject_view *subject) {
-    int64_t allocated = 0, total = 0;
     if (!subject->usable || !difference_fits(view, member, subject)) return BOOKS_RECON_REJECT_NOT_USABLE;
     if (money(member->kind) && !day_ok(subject->day)) return BOOKS_RECON_REJECT_NOT_USABLE;
     if (!sign_fits(subject->sign, member->amount_cents)) return BOOKS_RECON_REJECT_SIGN;
-    if (!subject->bounded) return MODEL_VALID;
-    if (!allocated_with_step(view, member->kind, member->ref, &allocated)) return BOOKS_RECON_REJECT_OVER;
-    if (!model_add_checked(allocated, member->amount_cents, &total)) return BOOKS_RECON_REJECT_OVER;
-    return total <= subject->bound && total >= -subject->bound ? MODEL_VALID : BOOKS_RECON_REJECT_OVER;
+    return bound_fits(view, member, subject) ? MODEL_VALID : BOOKS_RECON_REJECT_OVER;
 }
 
 static int32_t next_month(int32_t month) {
@@ -367,18 +385,26 @@ static uint8_t room_problem(const model_view *view, const books_recon_member_add
     return pool_free(view) < member->note_len ? BOOKS_RECON_REJECT_TEXTS_FULL : MODEL_VALID;
 }
 
+static uint8_t note_problem(const model_view *view, const books_recon_member_added *member) {
+    if (member->note_len == 0 || !known(view, member->match)) return MODEL_VALID;
+    return note_taken(view, member->match) ? BOOKS_RECON_REJECT_BAD_FIELD : MODEL_VALID;
+}
+
+static uint8_t checked_problem(const model_view *view, const fuzz_input *input, const model_subject_view *subject) {
+    const books_recon_member_added *member = &input->member;
+    uint8_t problem = field_problem(input);
+    if (problem == MODEL_VALID) problem = note_problem(view, member);
+    if (problem == MODEL_VALID) problem = held_problem(view, member, subject);
+    if (problem == MODEL_VALID) problem = value_problem(view, member, subject);
+    if (problem == MODEL_VALID) problem = month_problem(view, member, subject);
+    if (problem == MODEL_VALID) problem = room_problem(view, member);
+    return problem;
+}
+
 uint8_t model_check_member(const model_view *view, const fuzz_input *input, books_recon_member_added *fact) {
     const books_recon_member_added *member = &input->member;
     model_subject_view subject = subject_view(member);
-    uint8_t problem = field_problem(input);
-    if (problem == MODEL_VALID && member->note_len > 0 && known(view, member->match) &&
-        note_taken(view, member->match)) {
-        problem = BOOKS_RECON_REJECT_BAD_FIELD;
-    }
-    if (problem == MODEL_VALID) problem = held_problem(view, member, &subject);
-    if (problem == MODEL_VALID) problem = value_problem(view, member, &subject);
-    if (problem == MODEL_VALID) problem = month_problem(view, member, &subject);
-    if (problem == MODEL_VALID) problem = room_problem(view, member);
+    uint8_t problem = checked_problem(view, input, &subject);
     if (problem != MODEL_VALID) return problem;
     *fact = *member;
     if (fact->match == 0) fact->match = view->book->n_matches + view->step->opened + 1u;
@@ -386,14 +412,18 @@ uint8_t model_check_member(const model_view *view, const fuzz_input *input, book
     return MODEL_VALID;
 }
 
+static bool dissolve_fits(const fuzz_input *input) {
+    const books_recon_dissolved *dissolved = &input->dissolved;
+    bool text_ok = input->text_length == dissolved->reason_len && printable(input->text, input->text_length);
+    if (dissolved->person == 0 || input->seconds <= 0) return false;
+    if (dissolved->reason_len == 0 || dissolved->reason_len > MODEL_TEXT_MAX) return false;
+    return dissolved->text_missing == 0 && text_ok && zero_bytes(dissolved->reserved, sizeof dissolved->reserved);
+}
+
 uint8_t model_check_dissolve(const model_view *view, const fuzz_input *input) {
     const books_recon_dissolved *dissolved = &input->dissolved;
     const model_match *match = model_match_of(view->book, dissolved->match);
-    bool text_ok = input->text_length == dissolved->reason_len && printable(input->text, input->text_length);
-    if (dissolved->person == 0 || input->seconds <= 0) return BOOKS_RECON_REJECT_BAD_FIELD;
-    if (dissolved->reason_len == 0 || dissolved->reason_len > MODEL_TEXT_MAX) return BOOKS_RECON_REJECT_BAD_FIELD;
-    if (dissolved->text_missing != 0 || !text_ok) return BOOKS_RECON_REJECT_BAD_FIELD;
-    if (!zero_bytes(dissolved->reserved, sizeof dissolved->reserved)) return BOOKS_RECON_REJECT_BAD_FIELD;
+    if (!dissolve_fits(input)) return BOOKS_RECON_REJECT_BAD_FIELD;
     if (match == NULL) return BOOKS_RECON_REJECT_UNKNOWN;
     if (match->dissolved) return BOOKS_RECON_REJECT_DISSOLVED;
     if (touches_closed(view, dissolved->match)) return BOOKS_RECON_REJECT_CLOSED;

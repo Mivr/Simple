@@ -16,7 +16,7 @@ static bool date_text(fuzz_date date, char *text) {
     return written > 0 && written < DATE_TEXT;
 }
 
-static bool build_money(void) {
+static bool build_lines(void) {
     char text[DATE_TEXT];
     for (uint32_t index = 0; index < FUZZ_LINES; index++) {
         const fuzz_line *line = &fuzz_lines[index];
@@ -25,6 +25,11 @@ static bool build_money(void) {
         }
         if (line->voided != 0 && !world_void_line(index + 1u)) return false;
     }
+    return true;
+}
+
+static bool build_entries(void) {
+    char text[DATE_TEXT];
     for (uint32_t index = 0; index < FUZZ_ENTRIES; index++) {
         const fuzz_entry *entry = &fuzz_entries[index];
         uint32_t made;
@@ -80,7 +85,7 @@ static void close_months(uint8_t flags, model_view *view) {
 bool fuzz_build_world(uint8_t flags, model_view *view) {
     static bool verified;
     world_setup();
-    if (!build_money() || !build_documents()) return false;
+    if (!build_lines() || !build_entries() || !build_documents()) return false;
     if (!verified && !fixture_agrees()) return false;
     verified = true;
     close_months(flags, view);
