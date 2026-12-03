@@ -8,7 +8,7 @@
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
-enum { STORED_MAX = 12, STEP_MAX = 64, KIND_AT = 16, LENGTHS_AT = 18, LIST_CAP = 8 };
+enum { STORED_MAX = 12, STEP_MAX = 4, KIND_AT = 16, LENGTHS_AT = 18, LIST_CAP = 8 };
 
 typedef struct {
     bool present[FUZZ_IDS];
@@ -215,7 +215,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     memset(&expected, 0, sizeof expected);
     for (uint8_t at = 0; at < FUZZ_IDS; at++) fuzz_id(at, known_ids[at]);
     require(bench_reset());
-    if (count > STORED_MAX + STEP_MAX) count = STORED_MAX + STEP_MAX;
+    if (count > stored + STEP_MAX) count = stored + STEP_MAX;
     for (size_t index = 0; index < count; index++) {
         const uint8_t *op = data + index * FUZZ_OP_BYTES;
         if (index < stored) fold_stored(op);

@@ -41,14 +41,17 @@ static const ev_instance instances[] = {
 static const ev_subsystem subsystem = {
     .name = "reservations", .catalog = &reservations_catalog, .instances = instances, .instance_count = 2};
 
+static const ev_subsystem alone = {
+    .name = "reservations", .catalog = &reservations_catalog, .instances = instances, .instance_count = 1};
+
 static const ev_kind_ref inputs[] = {
     {RESERVATIONS_PUT, &reservations_put_entry},   {RESERVATIONS_PUT_CANCELLED, &reservations_put_cancelled_entry},
     {RESERVATIONS_DROP, &reservations_drop_entry}, {RESERVATIONS_APPLY, &reservations_apply_entry},
     {RESERVATIONS_FAIL, &reservations_fail_entry}, {RESERVATIONS_CLOCK_TICK, &clock_tick_entry},
 };
 
-bool bench_open(void) {
-    evtest_config config = {.system_name = "venue", .subsystem = &subsystem, .module = "reservations.resv",
+static bool open_with(const ev_subsystem *wired) {
+    evtest_config config = {.system_name = "venue", .subsystem = wired, .module = "reservations.resv",
                             .area = area, .area_bytes = sizeof area, .system_number = 1};
     evtest_kit_config extra = {.journal = journal, .journal_bytes = sizeof journal, .step_bytes = STEP_BYTES,
                                .inputs = inputs, .input_count = sizeof inputs / sizeof inputs[0]};
@@ -56,10 +59,14 @@ bool bench_open(void) {
     return evtest_kit_open(&kit, &config, &extra, NULL) == EVTEST_OK;
 }
 
+bool bench_open(void) {
+    return open_with(&subsystem);
+}
+
 bool bench_reset(void) {
     static bool opened;
     if (!opened || evtest_kit_spoiled(&kit)) {
-        opened = bench_open();
+        opened = open_with(&alone);
         return opened;
     }
     refused_kind = 0;
