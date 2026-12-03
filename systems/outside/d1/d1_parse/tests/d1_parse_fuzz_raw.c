@@ -1,0 +1,120 @@
+#include <stdlib.h>
+#include <string.h>
+
+#include "systems/outside/d1/d1_parse/tests/d1_parse_direct.h"
+#include "systems/outside/d1/d1_parse/tests/d1_parse_model.h"
+
+enum { STATUSES = 10, OPERATIONS = 9, TICKS_MOST = 15, ARG_AT = 4, HASH_MARK = 0x6B, KINDS = 4 };
+
+static const uint16_t statuses[STATUSES] = {200, 200, 200, 400, 409, 500, 503, 401, 429, 0};
+
+static void require(bool holds) {
+    if (!holds) abort();
+}
+
+static void fold_extremes(void) {
+    static outcall_go request;
+    static d1_parse_next next;
+    static d1_pull_again again;
+    outcall_answered answered;
+    outcall_result result;
+    outcall_done lost;
+    calendar_put_event event;
+    memset(&request, 0xFF, sizeof request);
+    memset(&next, 0xFF, sizeof next);
+    memset(&again, 0xFF, sizeof again);
+    memset(&answered, 0xFF, sizeof answered);
+    memset(&result, 0xFF, sizeof result);
+    memset(&lost, 0xFF, sizeof lost);
+    memset(&event, 0xFF, sizeof event);
+    require(direct_fold(D1_OUTCALL_GO, &request, sizeof request) != 0);
+    require(direct_fold(OUTSIDE_FOREIGN_CALENDAR_PUT_EVENT, &event, sizeof event) != 0);
+    require(direct_fold(D1_PARSE_NEXT, &next, sizeof next) != 0);
+    require(direct_fold(D1_OUTCALL_ANSWERED, &answered, sizeof answered) != 0);
+    require(direct_fold(D1_PULL_AGAIN, &again, sizeof again) != 0);
+    require(direct_fold(D1_OUTCALL_RESULT, &result, sizeof result) != 0);
+    require(direct_fold(D1_OUTCALL_DONE, &lost, sizeof lost) != 0);
+}
+
+static void refuse_extremes(uint8_t selector) {
+    ev_step_refused refusal;
+    const unsigned char *bytes;
+    memset(&refusal, 0, sizeof refusal);
+    refusal.origin_seq = selector % 3u == 0 ? UINT64_MAX : (uint64_t)(selector % 12u);
+    refusal.origin_system = 3;
+    require(direct_step(EV_KIND_STEP_REFUSED, &refusal, sizeof refusal));
+    require(direct_count(D1_PULL_AGAIN) <= 1);
+    bytes = direct_record(D1_PULL_AGAIN, 0, NULL, NULL);
+    if (bytes != NULL) {
+        d1_pull_again again;
+        memcpy(&again, bytes, sizeof again);
+        require(again.operation >= D1_OP_RESV_CHANGED && again.operation <= D1_OP_SERIES);
+    }
+    direct_forget();
+}
+
+static void open_walk(uint64_t go_seq, const uint8_t *arg, uint8_t selector) {
+    d1_parse_next next;
+    memset(&next, 0, sizeof next);
+    next.go_seq = go_seq;
+    next.call = BENCH_CALL;
+    next.operation = (uint16_t)(1u + selector % 5u);
+    next.rows = selector % 2u == 0 ? UINT32_MAX : (uint32_t)selector * 63u;
+    next.offset = selector % 3u == 0 ? UINT32_MAX : selector;
+    memset(next.hash, HASH_MARK, sizeof next.hash);
+    memcpy(next.arg, arg, sizeof next.arg);
+    require(direct_fold(D1_PARSE_NEXT, &next, sizeof next) != 0);
+}
+
+static bool all_zero(const uint8_t *bytes, size_t count) {
+    for (size_t index = 0; index < count; index++) {
+        if (bytes[index] != 0) return false;
+    }
+    return true;
+}
+
+static void check_result(void) {
+    outcall_result result;
+    for (uint32_t tick = 0; tick < TICKS_MOST && !direct_result(NULL); tick++) require(direct_tick());
+    require(direct_count(D1_OUTCALL_RESULT) == 1 && direct_result(&result));
+    require(result.outcome <= OUTCALL_OUTCOME_MAX && result.exchanged <= 1 && result.http_status <= OUTCALL_STATUS_MAX);
+    require(result.outcome == OUTCALL_OUTCOME_OK || all_zero(result.done_arg, sizeof result.done_arg));
+    require(result.retry_after_s <= 3600 && direct_most_windows() <= 1);
+}
+
+static void kit_agrees(uint16_t operation, const uint8_t *arg, uint16_t status, core_str_t text) {
+    outcall_result direct, kit;
+    uint8_t outcome;
+    if (text.len > OUTCALL_ANSWERED_TAIL_MAX || !direct_result(&direct) || !bench_open()) return;
+    outcome = bench_call(operation, arg, status, text);
+    if (outcome == UINT8_MAX) return;
+    require(bench_result(&kit));
+    require(kit.outcome == direct.outcome && kit.commands == direct.commands);
+    require(memcmp(kit.done_arg, direct.done_arg, sizeof kit.done_arg) == 0);
+}
+
+void fuzz_raw_case(const uint8_t *data, size_t size) {
+    uint8_t arg[D1_ARG_BYTES];
+    uint16_t operation = (uint16_t)(data[1] % OPERATIONS), status = statuses[data[2] % STATUSES];
+    bool blob = (data[3] & 1u) != 0, extreme = (data[3] & 2u) != 0, walking = (data[3] & 4u) != 0;
+    size_t start = ARG_AT;
+    outcall_answered answered;
+    core_str_t text;
+    uint64_t go_seq;
+    memset(arg, 0, sizeof arg);
+    arg[offsetof(d1_arg_change, kind)] = (uint8_t)(1u + (data[3] >> 4) % KINDS);
+    if ((data[3] & 8u) != 0 && size >= start + sizeof arg) memcpy(arg, data + start, sizeof arg);
+    if ((data[3] & 8u) != 0 && size >= start + sizeof arg) start += sizeof arg;
+    text = (core_str_t){(const char *)data + start, size - start};
+    require(direct_open());
+    if (extreme) fold_extremes();
+    if (extreme) refuse_extremes(data[2]);
+    go_seq = direct_go(operation, arg);
+    if (walking) open_walk(go_seq, arg, data[2]);
+    answered = direct_answered_of();
+    answered.status = status;
+    if (blob || text.len > OUTCALL_ANSWERED_TAIL_MAX) require(direct_answered(&answered, text));
+    else require(direct_answer_inline(status, text));
+    check_result();
+    if (!walking && !blob) kit_agrees(operation, arg, status, text);
+}

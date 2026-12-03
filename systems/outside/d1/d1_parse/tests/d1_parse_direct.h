@@ -19,6 +19,8 @@ bool direct_result(outcall_result *result);
 const d1_parse_walk *direct_walk(void);
 uint64_t direct_go(uint16_t operation, const void *arg);
 bool direct_answer_blob(core_str_t body);
+bool direct_answer_inline(uint16_t status, core_str_t body);
+const unsigned char *direct_at(uint32_t index, uint16_t *kind, uint32_t *length);
 outcall_answered direct_answered_of(void);
 bool direct_answered(const outcall_answered *answered, core_str_t body);
 void direct_refuse_at(uint32_t nth);

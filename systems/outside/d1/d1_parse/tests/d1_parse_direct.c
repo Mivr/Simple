@@ -12,6 +12,7 @@ typedef struct {
 } record;
 
 static _Alignas(8) unsigned char area[AREA_BYTES];
+static _Alignas(8) unsigned char inline_room[sizeof(outcall_answered) + OUTCALL_ANSWERED_TAIL_MAX];
 static record records[RECORDS_MAX];
 static uint32_t record_count;
 static uint32_t area_used;
@@ -167,6 +168,13 @@ uint32_t direct_total(void) { return record_count; }
 
 uint32_t direct_most_windows(void) { return most_windows; }
 
+const unsigned char *direct_at(uint32_t index, uint16_t *kind, uint32_t *length) {
+    if (index >= record_count) return NULL;
+    *kind = records[index].kind;
+    *length = records[index].length;
+    return area + records[index].offset;
+}
+
 const unsigned char *direct_record(uint16_t kind, uint32_t nth, uint32_t *length, uint64_t *seq) {
     uint32_t seen = 0;
     for (uint32_t index = 0; index < record_count; index++) {
@@ -216,6 +224,17 @@ outcall_answered direct_answered_of(void) {
 bool direct_answered(const outcall_answered *answered, core_str_t body) {
     direct_blob(body, answered->blob_hash);
     return direct_step(D1_OUTCALL_ANSWERED, answered, sizeof *answered);
+}
+
+bool direct_answer_inline(uint16_t status, core_str_t body) {
+    outcall_answered answered = direct_answered_of();
+    if (body.len > OUTCALL_ANSWERED_TAIL_MAX) return false;
+    answered.in_blob = 0;
+    answered.status = status;
+    answered.body_bytes = (uint32_t)body.len;
+    memcpy(inline_room, &answered, sizeof answered);
+    if (body.len > 0) memcpy(inline_room + sizeof answered, body.ptr, body.len);
+    return direct_step(D1_OUTCALL_ANSWERED, inline_room, (uint32_t)(sizeof answered + body.len));
 }
 
 bool direct_answer_blob(core_str_t body) {
