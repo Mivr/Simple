@@ -43,9 +43,11 @@ static bool event_open(const calendar_event_set *core, int64_t now_utc) {
 
 static bool calendar_open(const outside_venue_venue *venue, int64_t now_utc) {
     const outside_venue_event *found[ICASH_SYNC_EVENTS_SCAN];
-    outside_venue_span span = {.from_utc = now_utc, .to_utc = now_utc + 1};
+    outside_venue_span span;
     size_t count;
     if (now_utc == INT64_MAX) return false;
+    span.from_utc = now_utc;
+    span.to_utc = now_utc + 1;
     count = outside_venue_events_between(venue, &span, found, ICASH_SYNC_EVENTS_SCAN);
     for (size_t index = 0; index < count; index++) {
         if (event_open(&found[index]->core, now_utc)) return true;
