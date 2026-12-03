@@ -93,7 +93,7 @@ static bool split_line(const unsigned char *line, size_t length, char *key, size
 
 static golden_tally read_golden(void) {
     golden_tally tally = {0, 0, 0};
-    golden_value value;
+    static golden_value value;
     char key[32];
     size_t position = 0;
     while (position < golden_rows_calendar_len) {
@@ -140,7 +140,8 @@ static void t_the_tool_rows_pass_declare_table_check(ctest_t *test) {
 }
 
 static void t_a_changed_byte_would_be_found_by_the_comparison(ctest_t *test) {
-    golden_value value = {.length = 4};
+    static golden_value value;
+    value.length = 4;
     memcpy(value.bytes, "Find", 4);
     CHECK(test, !field_matches(&calendar_table.tools[1], "tool.title", &value));
     memcpy(value.bytes, "Find events", 11);

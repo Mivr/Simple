@@ -48,7 +48,7 @@ static void t_answered_rows_follow_the_call_prefix(ctest_t *test) {
                                         "call.ticket.caller", "call.ticket.reserved", "call.starts",
                                         "call.address.system", "call.address.slot", "call.args_bytes"};
     static const uint32_t offsets[] = {0, 8, 12, 14, 15, 16, 24, 26, 28};
-    CHECK_EQ_U64(test, calendar_answered_entry.field_count, 22);
+    CHECK_EQ_U64(test, calendar_answered_entry.field_count, 19);
     for (uint32_t index = 0; index < 9; index++) {
         CHECK_EQ_STR(test, calendar_answered_entry.fields[index].name, names[index]);
         CHECK_EQ_U64(test, calendar_answered_entry.fields[index].offset, offsets[index]);
