@@ -151,7 +151,8 @@ static void t_a_reservation_removed_outside_keeps_its_waiting_change(ctest_t *te
 }
 
 static void t_a_change_whose_texts_never_arrive_is_failed_by_the_tick(ctest_t *test) {
-    resv_request request = bench_cancel(1);
+    static resv_request request;
+    request = bench_cancel(1);
     CHECK(test, bench_open());
     for (unsigned resv = 1; resv <= 4; resv++) (void)bench_seed_row(resv, 1, "booth-1");
     CHECK_EQ_U64(test, bench_ask(&request, NULL), 1);

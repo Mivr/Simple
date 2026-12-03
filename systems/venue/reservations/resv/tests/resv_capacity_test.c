@@ -46,7 +46,7 @@ static void t_the_last_free_record_is_taken_then_a_new_put_is_full(ctest_t *test
 
 static void t_a_booking_is_full_when_records_and_waiting_bookings_fill_it(ctest_t *test) {
     CHECK(test, bench_open());
-    fold_rows(1, RESV_RECORDS_CAP - 2);
+    fold_rows(BENCH_BOOKING_BASE * 10, BENCH_BOOKING_BASE * 10 + RESV_RECORDS_CAP - 3);
     CHECK(test, resv_booking_room(bench_book()));
     CHECK_EQ_U64(test, book_at(1), 1);
     CHECK(test, resv_booking_room(bench_book()));

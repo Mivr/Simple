@@ -71,3 +71,15 @@ c_test(
     srcs = ["tests/resv_capacity_test.c"],
     deps = [":bench", "//lib/rt/evtest:evtest"],
 )
+
+c_test(
+    name = "resv_reply_test",
+    srcs = ["tests/resv_reply_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "resv_stored_test",
+    srcs = ["tests/resv_stored_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)

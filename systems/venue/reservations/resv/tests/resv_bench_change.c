@@ -86,6 +86,7 @@ static uint32_t requested_payload(const resv_request *request, const bench_texts
 evtest_rc bench_fold_requested(const resv_request *request, const bench_texts *texts, bool stored) {
     uint32_t length = requested_payload(request, texts);
     if (stored) return bench_fold_stored(RESERVATIONS_REQUESTED, requested_buffer, length);
+    if (request->at_utc == INT64_MIN) return bench_fold_at(RESERVATIONS_REQUESTED, requested_buffer, length, INT64_MIN);
     return bench_fold_at(RESERVATIONS_REQUESTED, requested_buffer, length, bench_time_us(request->at_utc));
 }
 
