@@ -55,18 +55,18 @@ static int32_t pick_night(uint8_t mode, uint32_t raw) {
     return 20000 + (int32_t)(raw % 4u);
 }
 
-static venue_money_hour hour_of(const figures_op *op, uint32_t index) {
+static venue_money_hour hour_of(const figures_op *given, uint32_t index) {
     static const int32_t cents[] = {INT32_MIN, INT32_MAX, 0, -1};
-    venue_money_hour hour = venue_money_bench_hour(op->seed, index);
-    if (op->style % 3u == 1u) hour = (venue_money_hour){.receipts = UINT16_MAX, .reserved = 0, .cents = cents[(op->seed + index) % 4u]};
+    venue_money_hour hour = venue_money_bench_hour(given->seed, index);
+    if (given->style % 3u == 1u) hour = (venue_money_hour){.receipts = UINT16_MAX, .reserved = 0, .cents = cents[(given->seed + index) % 4u]};
     return hour;
 }
 
-static evtest_rc deliver_figures(const figures_op *op) {
+static evtest_rc deliver_figures(const figures_op *given) {
     static venue_money_hour hours[HOURS + 1];
-    money_sales_night_figures fixed = {.night = op->night, .source = op->source, .final = op->final, .hours = op->hours};
-    for (uint32_t index = 0; index < HOURS + 1u; index++) hours[index] = hour_of(op, index);
-    return venue_money_bench_figures_raw(&fixed, hours, op->hours * (uint32_t)sizeof hours[0], true);
+    money_sales_night_figures fixed = {.night = given->night, .source = given->source, .final = given->final, .hours = given->hours};
+    for (uint32_t index = 0; index < HOURS + 1u; index++) hours[index] = hour_of(given, index);
+    return venue_money_bench_figures_raw(&fixed, hours, given->hours * (uint32_t)sizeof hours[0], true);
 }
 
 static void count_unapplied(void) {
@@ -93,26 +93,26 @@ static model_night *model_slot(int32_t night) {
     return &expected.night[position];
 }
 
-static void model_figures(const figures_op *op) {
+static void model_figures(const figures_op *given) {
     model_night *slot;
-    bool fits = op->night >= VENUE_MONEY_NIGHT_MIN && op->night <= VENUE_MONEY_NIGHT_MAX && op->hours == HOURS;
-    slot = fits ? model_slot(op->night) : NULL;
+    bool fits = given->night >= VENUE_MONEY_NIGHT_MIN && given->night <= VENUE_MONEY_NIGHT_MAX && given->hours == HOURS;
+    slot = fits ? model_slot(given->night) : NULL;
     if (slot == NULL) {
         count_unapplied();
         return;
     }
     memset(slot, 0, sizeof *slot);
-    slot->night = op->night;
-    slot->source = op->source;
-    slot->final = op->final;
-    for (uint32_t index = 0; index < HOURS; index++) slot->hours[index] = hour_of(op, index);
+    slot->night = given->night;
+    slot->source = given->source;
+    slot->final = given->final;
+    for (uint32_t index = 0; index < HOURS; index++) slot->hours[index] = hour_of(given, index);
 }
 
 static figures_op figures_of(const uint8_t *record) {
-    figures_op op = {.night = pick_night(record[1], read_u32(record + 2)), .source = record[6], .final = record[7],
+    figures_op given = {.night = pick_night(record[1], read_u32(record + 2)), .source = record[6], .final = record[7],
                      .seed = (uint16_t)(record[8] * 257u), .style = record[9]};
-    op.hours = record[10] % 6u == 4u ? HOURS - 1u : record[10] % 6u == 5u ? HOURS + 1u : HOURS;
-    return op;
+    given.hours = record[10] % 6u == 4u ? HOURS - 1u : record[10] % 6u == 5u ? HOURS + 1u : HOURS;
+    return given;
 }
 
 static books_fiscal_device_set device_of(const uint8_t *record) {
@@ -142,13 +142,13 @@ static void model_device(const books_fiscal_device_set *device) {
 }
 
 static void apply(const uint8_t *record) {
-    figures_op op = figures_of(record);
+    figures_op given = figures_of(record);
     books_fiscal_device_set device = device_of(record);
     evtest_rc result;
     if (record[0] % 2u == 0u) {
-        result = deliver_figures(&op);
+        result = deliver_figures(&given);
         require(result == EVTEST_OK || result == EVTEST_INVALID);
-        if (result == EVTEST_OK) model_figures(&op);
+        if (result == EVTEST_OK) model_figures(&given);
         return;
     }
     result = venue_money_bench_device_raw(&device, true);
