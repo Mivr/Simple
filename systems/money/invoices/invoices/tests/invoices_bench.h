@@ -60,6 +60,8 @@ bool bench_open_direct(void);
 bool bench_direct(void);
 evtest_kit *bench_kit(void);
 const money_invoices_slice *bench_invoices(void);
+const money_ledger_shared_ledger *bench_ledger(void);
+const money_bank_bank *bench_bank(void);
 money_invoices_slice *bench_invoices_image(void);
 money_ledger_shared_ledger *bench_ledger_image(void);
 money_bank_bank *bench_bank_image(void);

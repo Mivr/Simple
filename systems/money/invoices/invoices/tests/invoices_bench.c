@@ -18,6 +18,7 @@ static evtest_kit kit;
 static direct_sink sink;
 static bool direct_mode;
 static int64_t request_time_us;
+static bool images_dirty = true;
 static uint64_t last_cause;
 
 static const ev_instance instances[] = {{.module = &invoices_module}};
@@ -56,9 +57,12 @@ static void bench_reset(bool direct) {
     direct_mode = direct;
     request_time_us = bench_time_of(BENCH_DAY);
     memset(&sink, 0, sizeof sink);
-    memset(&invoices_image, 0, sizeof invoices_image);
-    memset(&ledger_image, 0, sizeof ledger_image);
-    memset(&bank_image, 0, sizeof bank_image);
+    if (images_dirty) {
+        memset(&invoices_image, 0, sizeof invoices_image);
+        memset(&ledger_image, 0, sizeof ledger_image);
+        memset(&bank_image, 0, sizeof bank_image);
+    }
+    images_dirty = false;
     direct_reset();
 }
 
@@ -86,19 +90,32 @@ evtest_kit *bench_kit(void) {
 }
 
 const money_invoices_slice *bench_invoices(void) {
-    if (direct_mode) return direct_invoices();
+    if (direct_mode) return direct_invoices_view();
     return evtest_state(&kit.bench, "money.invoices", NULL);
 }
 
+const money_ledger_shared_ledger *bench_ledger(void) {
+    if (direct_mode) return direct_ledger_entries();
+    return evtest_state(&kit.bench, "money.ledger_shared", NULL);
+}
+
+const money_bank_bank *bench_bank(void) {
+    if (direct_mode) return direct_bank_requests();
+    return evtest_state(&kit.bench, "money.bank", NULL);
+}
+
 money_invoices_slice *bench_invoices_image(void) {
+    images_dirty = true;
     return &invoices_image.invoices;
 }
 
 money_ledger_shared_ledger *bench_ledger_image(void) {
+    images_dirty = true;
     return &ledger_image.ledger;
 }
 
 money_bank_bank *bench_bank_image(void) {
+    images_dirty = true;
     return &bank_image.bank;
 }
 
