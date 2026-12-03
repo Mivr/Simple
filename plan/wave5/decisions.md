@@ -1057,3 +1057,25 @@ Phase 2 is done at `52b6d7a` (verified: 1,500 result files and 12,854 tests per 
   most 8, then `approved` (`approve_emits_planned_rows_then_approved`). An old two-row `planned_set` converts to a
   batch of two (T617a). The `answered_*` field sets (`target` 0..3, `note_outcome` 0..4) are the catalog's reading of
   the three views' needs: a view that needs more is a finding, reported before the lock changes.
+
+## Notes from T608b
+
+- T608b (e83da6e): `tools/parity/cases/reservations`, reworked to BB1 and BB2. 20 groups, each an old test that
+  regenerates the committed goldens (`data/golden/*.old`, dumps stored as deltas against their seed's base dump) and a
+  new test comparing through `casecmp_run` with `tools/parity/accepted/reservations.txt` (emptying it fails
+  `reservations_new_pool_test`). Seeds `pool` and `top` are committed and rebuilt by `reservations_old_seeds_test`.
+  `tools/parity/accepted/BUCK` exports both families' files; T608a's new tests read `people.txt` through it. Data
+  3.6 MB, invented names and `example.org`/`example.com` only. Slowest san target 3.2 s.
+- **Accepted differences (D10), each with its `parity.md` line:** `texts-do-not-fit-pool` (4 transcript steps, 2 dump
+  lines) and `last-change-at-the-top-top` (3 steps, 1 dump line). The comparing program matches a dump line only
+  against the same selector, so the D10 cases keep both dumps the same length (the old side's extra failed change is
+  forgotten when the full list takes the next update; both end with 256 entries).
+- Coverage (BB1): of 60 old `resvtool` names, 45 are settled by the same-named module test, 8 by case blocks
+  (`cases/blocks/resvtool_blocks.case`, 45 expectations), 7 unreachable (Outside's applied, failed and in-sync paths;
+  `parity.md`). The lead ran `coverage.py .`: 0 problems; it matches only within the same-named new test, joining the
+  test's literals and the constants it names. Case-block expectations use `#` for digits and `~` for a run without
+  a backslash where the seed's fixture values differ from the old tests'; each keeps its labels, separators and
+  status words. Three blocks (`two_queued`, `history_names`, `cyrillic_notes`) hold only what phase 3 reaches.
+- No runner, converter or timing finding: the seeds converted after BA1's list and no count of seconds ran ahead.
+- The clock jump case was dropped: the old side refuses sign-ins after about 16 months back (key age, not
+  reservations).
