@@ -1092,3 +1092,12 @@ that late answer reach the client. The hold pauses on the loop's low-space flag 
 every push fails as full and ticks are held too), not only below `S`, and covers `SENDING` slots as well as
 `WAITING` ones (they share the hold). AX3's socket side is merged (T549c); the root's `wire_socket` accepting
 `http.refused`, both Fronts' outlet and the demo's binding are task **T551d**.
+
+## AY. Found by the implementer of T605b (Venue's system)
+
+**AY1. Venue's `step_bytes` in phase 3 is 1,048,576**, the next power of two above its measured largest bound (a
+routed `call.request_1`, 836,296 bytes, plus a refusal), by AU2, not 4.8's 4,194,304. Phase 4 measures again when
+Venue's other subsystems and Outside's inputs are declared (T616b) and takes the power of two above that. The marks of
+4.8 (`F`, `S`, `D`, `P`) are predictions: T605f computes them from the declared `step_bytes` of every system (Front
+2,097,152, AU2; Venue 1,048,576) and pins the computed figures, listing each against 4.8's; T609a reports them at the
+checkpoint. Venue's scratch is 266,240 bytes (its largest module's need; `reservations_view` 223,296).
