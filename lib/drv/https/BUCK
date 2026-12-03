@@ -72,3 +72,5 @@ c_test(name = "https_capture_test", srcs = ["tests/https_capture_test.c"], deps 
 c_test(name = "https_blob_test", srcs = ["tests/https_blob_test.c"], deps = _DEPS)
 
 c_test(name = "https_init_test", srcs = ["tests/https_init_test.c"], deps = _DEPS)
+
+c_test(name = "https_wipe_test", srcs = ["tests/https_wipe_test.c"], deps = _DEPS)
