@@ -1,0 +1,59 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "counts_ask",
+    srcs = glob(["src/*.c"]),
+    headers = ["counts_ask.h"] + glob(["src/*.h"]),
+    deps = [
+        "//lib/base/core:core",
+        "//lib/rt/evcontract:evcontract",
+        "//lib/view/args:args",
+    ],
+    exported_deps = [
+        "//lib/rt/evdecl:evdecl",
+        "//lib/view/declare:declare",
+        "//systems/demo_tally/counts/catalog:catalog",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "bench",
+    srcs = ["tests/counts_ask_bench.c", "tests/counts_ask_direct.c"],
+    headers = ["tests/counts_ask_bench.h"],
+    exported_deps = [
+        ":counts_ask",
+        "//lib/rt/evtest:evtest",
+        "//systems/demo_tally/counts/catalog:catalog",
+    ],
+)
+
+c_test(
+    name = "counts_ask_args_test",
+    srcs = ["tests/counts_ask_args_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "counts_ask_emit_test",
+    srcs = ["tests/counts_ask_emit_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "counts_ask_broken_test",
+    srcs = ["tests/counts_ask_broken_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "counts_ask_table_test",
+    srcs = ["tests/counts_ask_table_test.c"],
+    deps = [":counts_ask", "//lib/view/declare:declare"],
+)
+
+c_fuzz(
+    name = "counts_ask_fuzz",
+    srcs = ["tests/counts_ask_fuzz.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)

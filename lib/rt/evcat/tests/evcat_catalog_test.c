@@ -204,7 +204,7 @@ static void t_library_listed_must_be_a_valid_library(ctest_t *test) {
 static void t_entry_lookup_by_kind(ctest_t *test) {
     CHECK(test, evcat_entry(&counts_catalog, 4096) == &counts_add_entry);
     CHECK(test, evcat_entry(&counts_catalog, 4099) == &roll_present_entry);
-    CHECK(test, evcat_entry(&counts_catalog, 4100) == NULL);
+    CHECK(test, evcat_entry(&counts_catalog, 4110) == NULL);
     CHECK(test, evcat_entry(&counts_catalog, 0) == NULL);
     CHECK(test, evcat_entry(&kiosk_foreign_catalog, 15 * 4096 + 2) == &counts_refused_entry);
     CHECK(test, evcat_entry(&roll_library, 0) == NULL);
