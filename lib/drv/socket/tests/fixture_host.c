@@ -194,9 +194,10 @@ static bool loop_ready(void) {
     static drv drivers[2];
     static const drv_binding bindings[] = {{.system = FRONT, .kind = KIND_SEND, .driver = 1},
                                            {.system = FRONT, .kind = KIND_RECEIVED, .driver = 1},
+                                           {.system = FRONT, .kind = KIND_REFUSED, .driver = 1},
                                            {.system = FRONT, .kind = EV_KIND_STEP_REFUSED, .driver = 1}};
     drvloop_config config = {.host = &kit_host, .mono = simclock_port(&kit_clock), .drivers = drivers,
-                             .bindings = bindings, .driver_count = 2, .binding_count = 3};
+                             .bindings = bindings, .driver_count = 2, .binding_count = 4};
     drivers[0] = (drv){.self = NULL, .take = busy_take, .idle_ms = busy_idle, .turn = busy_turn, .busy = busy_now};
     drivers[1] = kit_port();
     return drvloop_init(&kit_loop, &config);

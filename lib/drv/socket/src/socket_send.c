@@ -106,12 +106,14 @@ void sock_take_send(sock *driver, const evhost_delivery *delivery) {
 }
 
 void sock_take_received(sock *driver, const evhost_delivery *delivery) {
-    http_received record;
+    bool received = delivery->head.kind == driver->config.kinds.received_kind;
+    uint32_t least = received ? (uint32_t)sizeof(http_received) : (uint32_t)sizeof(http_refused);
+    uint64_t conn;
     uint32_t index;
     uint8_t state;
-    if (delivery->payload == NULL || delivery->head.len < sizeof record || delivery->head.seq == 0) return;
-    memcpy(&record, delivery->payload, sizeof record);
-    index = sock_find(driver, record.conn);
+    if (delivery->payload == NULL || delivery->head.len < least || delivery->head.seq == 0) return;
+    memcpy(&conn, delivery->payload, sizeof conn);
+    index = sock_find(driver, conn);
     if (index == SOCK_NONE) return;
     state = sock_state(&driver->connections[index]);
     if (state != SOCK_PHASE_WAITING && state != SOCK_PHASE_SENDING) return;

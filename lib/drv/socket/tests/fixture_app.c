@@ -14,6 +14,7 @@ const unsigned char *kit_override;
 uint32_t kit_override_len;
 
 static const char mcp_path[] = "/mcp";
+static const char broken_path[] = "/broken";
 
 static const ev_entry *const front_entries[] = {&http_received_entry, &http_refused_entry, &http_closed_entry,
                                                 &http_send_entry};
@@ -112,9 +113,12 @@ static void on_received(const ev_view *view, const ev_head *head, const unsigned
     answer_plan(out, record.conn, payload + before, record.body_bytes);
 }
 
+static bool path_is(const http_refused *record, const unsigned char *payload, const char *path, uint32_t bytes) {
+    return record->path_bytes == bytes && memcmp(payload + sizeof *record, path, bytes) == 0;
+}
+
 static uint16_t status_for(const http_refused *record, const unsigned char *payload) {
-    bool mcp = record->path_bytes == sizeof mcp_path - 1u &&
-               memcmp(payload + sizeof *record, mcp_path, sizeof mcp_path - 1u) == 0;
+    bool mcp = path_is(record, payload, mcp_path, sizeof mcp_path - 1u);
     if (record->reason == HTTP_REFUSED_FRAME) return record->status;
     if (record->reason == HTTP_REFUSED_UNSYNCED) return STATUS_UNSYNCED;
     if (record->reason == HTTP_REFUSED_ENDPOINT) return mcp ? STATUS_NO_METHOD : STATUS_NOT_FOUND;
@@ -129,6 +133,10 @@ static void on_refused(const ev_view *view, const ev_head *head, const unsigned 
     (void)view;
     (void)head;
     memcpy(&record, payload, sizeof record);
+    if (record.reason == HTTP_REFUSED_ENDPOINT && path_is(&record, payload, broken_path, sizeof broken_path - 1u)) {
+        (void)ev_reserve(out, KIND_CLOSED, HTTP_CLOSED_BYTES);
+        return;
+    }
     status = status_for(&record, payload);
     part.conn = record.conn;
     part.bytes = kit_bare(status, status == STATUS_NO_METHOD ? 1u : 0u, bytes, sizeof bytes);
@@ -207,11 +215,12 @@ static const ev_kind_ref front_inputs[] = {{.kind = KIND_RECEIVED, .entry = &htt
                                            {.kind = KIND_REFUSED, .entry = &http_refused_entry},
                                            {.kind = KIND_CLOSED, .entry = &http_closed_entry}};
 static const ev_kind_ref front_outlets[] = {{.kind = KIND_SEND, .entry = &http_send_entry},
-                                            {.kind = KIND_RECEIVED, .entry = &http_received_entry}};
+                                            {.kind = KIND_RECEIVED, .entry = &http_received_entry},
+                                            {.kind = KIND_REFUSED, .entry = &http_refused_entry}};
 
 static const ev_system front_system = {
     .name = "front", .subsystems = front_subsystems, .subsystem_count = 1, .inputs = front_inputs, .input_count = 3,
-    .outlets = front_outlets, .outlet_count = 2, .step_bytes = FIXTURE_STEP_BYTES,
+    .outlets = front_outlets, .outlet_count = 3, .step_bytes = FIXTURE_STEP_BYTES,
     .inbox_bytes = FIXTURE_INBOX_BYTES, .inbox_inputs = FIXTURE_INBOX_INPUTS};
 
 static const ev_system *const fixture_systems[] = {&front_system};
