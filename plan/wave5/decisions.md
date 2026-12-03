@@ -1732,3 +1732,17 @@ The lead's reading:
   pending table holds 32 raises, nothing is raised when it is full. Answers set `module_reason` and leave `refusal`
   0; without the bank book the answer is BROKEN / NOT_RECORDED; a malformed `call` is dropped (AF2). Overdue is a
   date check (D11). Two required test names were over 64 characters and were shortened.
+
+## Notes from T643f
+
+- T643f (bee123e): Money's `view_money`, 761 code lines, stateless, no scratch; reproduces every `moneytool` reply
+  text of `get_night_income`, `list_income` and `set_night_forecast`; 7 result files, 66 tests; fuzz about 6 minutes
+  on the farm against a model from `moneytool` (1 input in 64 through the kit). No mutation check (stateless).
+- Sums and differences saturate (T1); the percent halves both operands once the divisor reaches 2^53 (the old
+  `rest*1000` wraps there; the text is the old one below 2^53 cents). An unknown head time counts as the epoch; the
+  night of a set answer is clamped to 1970-01-01..2199-12-31; event names are raw bytes (D43); at most 8 events per
+  night, a line names 4 and counts the rest. Answers the ask cannot give print `the money data is not available.`
+  `sixty_two_nights_are_accepted_and_sixty_three_refused` renamed `…_listed_and_sixty_three_answer_broken` (the
+  refusal text is `ask_money`'s).
+- **For T650b:** the view reads `money.sales_shared` (819,232 bytes), `money.venue` and `money.forecast` on every
+  answer, `BAD_ARGUMENTS` included; count it in the step budget (AW4).
