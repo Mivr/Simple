@@ -1,0 +1,40 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "resv_change",
+    srcs = glob(["src/*.c"]),
+    headers = ["resv_change.h"] + glob(["src/*.h"]),
+    deps = [
+        "//lib/base/core:core",
+        "//lib/ds/textparts:textparts",
+        "//lib/rt/evcontract:evcontract",
+    ],
+    exported_deps = [
+        "//lib/rt/evdecl:evdecl",
+        "//systems/venue/reservations/catalog:catalog",
+        "//systems/venue/reservations/resv:resv",
+        "//systems/venue/shared/venue_calendar:venue_calendar",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "bench",
+    srcs = ["tests/resv_change_bench.c"],
+    headers = ["tests/resv_change_bench.h"],
+    exported_deps = [
+        ":resv_change",
+        "//lib/mod/call/catalog:catalog",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/rt/evtest:evtest",
+        "//systems/venue/reservations/catalog:catalog",
+        "//systems/venue/reservations/resv:resv",
+        "//systems/venue/shared/venue_calendar:venue_calendar",
+    ],
+)
+
+c_test(
+    name = "resv_change_probe_test",
+    srcs = ["tests/resv_change_probe_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
