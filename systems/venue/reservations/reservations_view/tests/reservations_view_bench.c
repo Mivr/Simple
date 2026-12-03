@@ -357,3 +357,11 @@ bool view_bench_direct_reply(const view_bench_direct_run *run, const view_bench_
     if (is_error != reply->is_error || shown.len != wanted.len) return false;
     return wanted.len == 0u || memcmp(shown.ptr, wanted.ptr, wanted.len) == 0;
 }
+
+bool view_bench_direct_text(const view_bench_direct_run *run, core_str_t *text, bool *is_error) {
+    return render_payload(run->bytes, run->reserved_bytes, text, is_error);
+}
+
+void view_bench_stored_people_count(uint32_t count) {
+    people_staged.n_people = count;
+}

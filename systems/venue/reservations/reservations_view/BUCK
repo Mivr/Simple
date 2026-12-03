@@ -91,3 +91,15 @@ c_test(
     srcs = ["tests/reservations_view_text_test.c"],
     deps = [":bench", "//lib/rt/evtest:evtest"],
 )
+
+c_test(
+    name = "reservations_view_reply_test",
+    srcs = ["tests/reservations_view_reply_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_fuzz(
+    name = "reservations_view_fuzz",
+    srcs = ["tests/reservations_view_fuzz.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)

@@ -108,6 +108,8 @@ bool view_bench_seed_pair(void);
 bool view_bench_get_of(unsigned resv);
 bool view_bench_direct_is(const reservations_answered *answered, const char *tail, uint32_t tail_bytes,
                           view_bench_direct_run *run);
+bool view_bench_direct_text(const view_bench_direct_run *run, core_str_t *text, bool *is_error);
+void view_bench_stored_people_count(uint32_t count);
 bool view_bench_direct_reply(const view_bench_direct_run *run, const view_bench_reply *reply);
 bool view_bench_has(const char *part);
 bool view_bench_starts(const char *part);
