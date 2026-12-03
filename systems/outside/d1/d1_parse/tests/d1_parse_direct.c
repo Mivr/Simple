@@ -189,14 +189,14 @@ bool direct_result(outcall_result *result) {
 const d1_parse_walk *direct_walk(void) { return &state.walk; }
 
 uint64_t direct_go(uint16_t operation, const void *arg) {
-    outcall_go go;
-    memset(&go, 0, sizeof go);
-    go.call = BENCH_CALL;
-    go.service = BENCH_SERVICE;
-    go.operation = operation;
-    go.attempt = 1;
-    memcpy(go.arg, arg, sizeof go.arg);
-    go_seq = direct_fold(D1_OUTCALL_GO, &go, sizeof go);
+    outcall_go request;
+    memset(&request, 0, sizeof request);
+    request.call = BENCH_CALL;
+    request.service = BENCH_SERVICE;
+    request.operation = operation;
+    request.attempt = 1;
+    memcpy(request.arg, arg, sizeof request.arg);
+    go_seq = direct_fold(D1_OUTCALL_GO, &request, sizeof request);
     return go_seq;
 }
 

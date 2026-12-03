@@ -35,31 +35,32 @@ static core_str_t put_text(uint16_t kind) {
     return (core_str_t){(const char *)record + sizeof(calendar_put_name), length - sizeof(calendar_put_name)};
 }
 
+static const size_t column[RULES] = {FX_COL_ID,     FX_COL_ID,   FX_COL_ID,    FX_COL_STARTS,   FX_COL_ENDS,
+                              FX_COL_ENDS,   FX_COL_BRAND, FX_COL_BRAND, FX_COL_STATUS,  FX_COL_NAME,
+                              FX_COL_NAME,   FX_COL_SERIES, FX_COL_EXTRA, FX_COLS,        FX_COL_SOLD_OUT,
+                              FX_COL_KIND,   FX_COL_NAME,  FX_COL_STARTS, FX_COL_BRAND};
+static const char *const value[RULES] = {NULL,
+                            "\"e1e1e1e1-2222-4333-8444-00000000007A\"",
+                            "\"e1e1e1e1-2222-4333-8444-0000000000\"",
+                            "\"2027-01-16T19:30:00+02:00\"",
+                            "1800149400",
+                            "\"2027-01-16T19:29:59Z\"",
+                            "\"00000000-0000-4000-8000-000000000000\"",
+                            "1",
+                            "\"live\"",
+                            "42",
+                            "\"Северна\\u0000вечер\"",
+                            "\"series-1\"",
+                            "3",
+                            "\"e1e1e1e1-2222-4333-8444-000000000077\"",
+                            "{\"value\":1}",
+                            "[\"party\"]",
+                            NULL,
+                            "\"2027-01-16t19:30:00Z\"",
+                            "\"5C1D2E3F-4A5B-4C6D-8E7F-90A1B2C3D4E5\""};
+
 static fx_row broken_row(size_t rule) {
     fx_row row = fx_event_row(id_json);
-    const size_t column[RULES] = {FX_COL_ID,     FX_COL_ID,   FX_COL_ID,    FX_COL_STARTS,   FX_COL_ENDS,
-                                  FX_COL_ENDS,   FX_COL_BRAND, FX_COL_BRAND, FX_COL_STATUS,  FX_COL_NAME,
-                                  FX_COL_NAME,   FX_COL_SERIES, FX_COL_EXTRA, FX_COLS,        FX_COL_SOLD_OUT,
-                                  FX_COL_KIND,   FX_COL_NAME,  FX_COL_STARTS, FX_COL_BRAND};
-    const char *value[RULES] = {NULL,
-                                "\"e1e1e1e1-2222-4333-8444-00000000007A\"",
-                                "\"e1e1e1e1-2222-4333-8444-0000000000\"",
-                                "\"2027-01-16T19:30:00+02:00\"",
-                                "1800149400",
-                                "\"2027-01-16T19:29:59Z\"",
-                                "\"00000000-0000-4000-8000-000000000000\"",
-                                "1",
-                                "\"live\"",
-                                "42",
-                                "\"Северна\\u0000вечер\"",
-                                "\"series-1\"",
-                                "3",
-                                "\"e1e1e1e1-2222-4333-8444-000000000077\"",
-                                "{\"value\":1}",
-                                "[\"party\"]",
-                                NULL,
-                                "\"2027-01-16t19:30:00Z\"",
-                                "\"5C1D2E3F-4A5B-4C6D-8E7F-90A1B2C3D4E5\""};
     if (column[rule] == FX_COLS) {
         row.tail = ",\"id\":\"e1e1e1e1-2222-4333-8444-000000000077\"";
     } else {
@@ -123,11 +124,11 @@ static void t_a_series_and_an_empty_series_are_put(ctest_t *test) {
     fx_id("3a3a3a3a-0000-4000-8000-000000000003", want.series_id);
     row.value[FX_COL_SERIES] = "\"3a3a3a3a-0000-4000-8000-000000000003\"";
     CHECK_EQ_U64(test, parse_one(&row, &done), OUTCALL_OUTCOME_OK);
-    CHECK(test, bench_is(BRANDS + 3, OUTSIDE_FOREIGN_CALENDAR_PUT_EVENT_SERIES, &want, sizeof want, fx_text("")));
+    CHECK(test, bench_is(BRANDS + 3, &(bench_expect){OUTSIDE_FOREIGN_CALENDAR_PUT_EVENT_SERIES, sizeof want, &want, fx_text("")}));
     memset(want.series_id, 0, sizeof want.series_id);
     row.value[FX_COL_SERIES] = "\"\"";
     CHECK_EQ_U64(test, parse_one(&row, &done), OUTCALL_OUTCOME_OK);
-    CHECK(test, bench_is(BRANDS + 3, OUTSIDE_FOREIGN_CALENDAR_PUT_EVENT_SERIES, &want, sizeof want, fx_text("")));
+    CHECK(test, bench_is(BRANDS + 3, &(bench_expect){OUTSIDE_FOREIGN_CALENDAR_PUT_EVENT_SERIES, sizeof want, &want, fx_text("")}));
 }
 
 static void t_a_long_name_is_trimmed_and_cut_on_a_character_boundary(ctest_t *test) {

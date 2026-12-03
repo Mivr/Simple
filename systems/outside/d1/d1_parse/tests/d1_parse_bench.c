@@ -163,18 +163,18 @@ evtest_rc bench_refusal(uint64_t origin_seq, uint16_t origin_system) {
 }
 
 uint64_t bench_go(uint16_t operation, const void *arg) {
-    outcall_go go;
+    outcall_go request;
     uint64_t seq = evtest_next_seq(&kit.bench);
-    memset(&go, 0, sizeof go);
-    go.start_by_us = bench_clock;
-    go.deadline_us = bench_clock + (int64_t)BENCH_BUDGET_MS * 1000;
-    go.call = BENCH_CALL;
-    go.service = BENCH_SERVICE;
-    go.operation = operation;
-    go.budget_ms = BENCH_BUDGET_MS;
-    go.attempt = 1;
-    memcpy(go.arg, arg, sizeof go.arg);
-    if (bench_fold(D1_OUTCALL_GO, &go, sizeof go, true) != EVTEST_OK) return 0;
+    memset(&request, 0, sizeof request);
+    request.start_by_us = bench_clock;
+    request.deadline_us = bench_clock + (int64_t)BENCH_BUDGET_MS * 1000;
+    request.call = BENCH_CALL;
+    request.service = BENCH_SERVICE;
+    request.operation = operation;
+    request.budget_ms = BENCH_BUDGET_MS;
+    request.attempt = 1;
+    memcpy(request.arg, arg, sizeof request.arg);
+    if (bench_fold(D1_OUTCALL_GO, &request, sizeof request, true) != EVTEST_OK) return 0;
     last_go_seq = seq;
     return seq;
 }
@@ -288,11 +288,13 @@ uint8_t bench_walk_call(uint16_t operation, const void *arg, core_str_t body, vo
     return result.outcome;
 }
 
-bool bench_is(uint32_t index, uint16_t kind, const void *fixed, uint32_t fixed_bytes, core_str_t tail) {
+bool bench_is(uint32_t index, const bench_expect *expected) {
     const taken *item = index < taken_count ? &taken_list[index] : NULL;
     const unsigned char *bytes;
-    if (item == NULL || item->kind != kind || item->length != fixed_bytes + tail.len) return false;
+    if (item == NULL || item->kind != expected->kind || item->length != expected->fixed_bytes + expected->tail.len) {
+        return false;
+    }
     bytes = bench_log + item->offset;
-    if (memcmp(bytes, fixed, fixed_bytes) != 0) return false;
-    return tail.len == 0 || memcmp(bytes + fixed_bytes, tail.ptr, tail.len) == 0;
+    if (memcmp(bytes, expected->fixed, expected->fixed_bytes) != 0) return false;
+    return expected->tail.len == 0 || memcmp(bytes + expected->fixed_bytes, expected->tail.ptr, expected->tail.len) == 0;
 }

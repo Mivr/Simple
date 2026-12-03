@@ -32,23 +32,29 @@ static void t_time_accepts_fractions_of_one_to_six_digits_cut_to_milliseconds(ct
     CHECK(test, time_is("2027-01-16T19:30:00.000Z", ms_evening));
 }
 
+static const char *const refused_shapes[] = {
+    "2027-01-16t19:30:00Z",
+    "2027-01-16T19:30:00z",
+    "2027-01-16 19:30:00Z",
+    "2027-01-16T19:30Z",
+    "2027-01-16T24:00:00Z",
+    "2027-01-16T19:30:60Z",
+    "2027-01-16T19:60:00Z",
+    "2027-01-16T19:30:00.Z",
+    "2027-01-16T19:30:00.1234567Z",
+    "2027-01-16T19:30:00+02:00",
+    "2027-01-16T19:30:00-00:00",
+    "2027-01-16T19:30:00+0000",
+    " 2027-01-16T19:30:00Z",
+    "2027-01-16T19:30:00Z ",
+    "2027-01-16T19:30:00",
+    "",
+};
+
 static void t_time_refuses_every_listed_shape(ctest_t *test) {
-    CHECK(test, time_refused("2027-01-16t19:30:00Z"));
-    CHECK(test, time_refused("2027-01-16T19:30:00z"));
-    CHECK(test, time_refused("2027-01-16 19:30:00Z"));
-    CHECK(test, time_refused("2027-01-16T19:30Z"));
-    CHECK(test, time_refused("2027-01-16T24:00:00Z"));
-    CHECK(test, time_refused("2027-01-16T19:30:60Z"));
-    CHECK(test, time_refused("2027-01-16T19:60:00Z"));
-    CHECK(test, time_refused("2027-01-16T19:30:00.Z"));
-    CHECK(test, time_refused("2027-01-16T19:30:00.1234567Z"));
-    CHECK(test, time_refused("2027-01-16T19:30:00+02:00"));
-    CHECK(test, time_refused("2027-01-16T19:30:00-00:00"));
-    CHECK(test, time_refused("2027-01-16T19:30:00+0000"));
-    CHECK(test, time_refused(" 2027-01-16T19:30:00Z"));
-    CHECK(test, time_refused("2027-01-16T19:30:00Z "));
-    CHECK(test, time_refused("2027-01-16T19:30:00"));
-    CHECK(test, time_refused(""));
+    for (size_t place = 0; place < sizeof refused_shapes / sizeof refused_shapes[0]; place++) {
+        CHECK(test, time_refused(refused_shapes[place]));
+    }
 }
 
 static void t_time_knows_leap_years_and_the_1970_and_2199_edges(ctest_t *test) {
@@ -82,6 +88,10 @@ static void t_arrival_reads_the_outside_check_shape(ctest_t *test) {
     CHECK_EQ_U64(test, minutes, 0);
     CHECK(test, d1_parse_arrival(view("29:59"), &minutes));
     CHECK_EQ_U64(test, minutes, 1799);
+}
+
+static void t_arrival_refuses_every_other_shape(ctest_t *test) {
+    uint16_t minutes = 0;
     CHECK(test, !d1_parse_arrival(view("9:15"), &minutes));
     CHECK(test, !d1_parse_arrival(view("22:15:00"), &minutes));
     CHECK(test, !d1_parse_arrival(view("22.15"), &minutes));
@@ -115,4 +125,5 @@ CTEST_SUITE("d1_parse_time",
             {"key_reads_exactly_twenty_three_bytes_without_a_zone",
              t_key_reads_exactly_twenty_three_bytes_without_a_zone},
             {"arrival_reads_the_outside_check_shape", t_arrival_reads_the_outside_check_shape},
+            {"arrival_refuses_every_other_shape", t_arrival_refuses_every_other_shape},
             {"uuid_reads_lower_case_hex_only", t_uuid_reads_lower_case_hex_only})

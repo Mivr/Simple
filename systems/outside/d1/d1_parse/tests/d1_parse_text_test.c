@@ -73,57 +73,66 @@ static void t_cut_never_splits_a_character(ctest_t *test) {
     CHECK_EQ_U64(test, d1_parse_cut(view("ab"), 1).len, 1);
 }
 
-static bool verdict_is(const char *message, int64_t code, uint16_t status, uint8_t kind, uint8_t want,
-                       const char *reason_want) {
+typedef struct {
+    const char *message;
+    int64_t code;
+    uint16_t status;
+    uint8_t kind;
+    uint8_t want;
+    const char *reason;
+} verdict_case;
+
+static bool verdict_is(verdict_case item) {
     char reason[D1_PARSE_REASON_BYTES];
     char padded[D1_PARSE_REASON_BYTES];
     memset(reason, 'x', sizeof reason);
     memset(padded, 0, sizeof padded);
-    memcpy(padded, reason_want, strlen(reason_want));
-    return d1_parse_error_verdict(d1_parse_error_row(view(message), kind), code, status, reason) == want &&
+    memcpy(padded, item.reason, strlen(item.reason));
+    return d1_parse_error_verdict(d1_parse_error_row(view(item.message), item.kind), item.code, item.status, reason) ==
+               item.want &&
            memcmp(reason, padded, sizeof padded) == 0;
 }
 
 static void t_error_verdict_names_each_constraint(ctest_t *test) {
-    CHECK(test, verdict_is("D1_ERROR: UNIQUE constraint failed: reservations.event_id, reservations.table_id: "
+    CHECK(test, verdict_is((verdict_case){"D1_ERROR: UNIQUE constraint failed: reservations.event_id, reservations.table_id: "
                            "SQLITE_CONSTRAINT",
-                           7500, HTTP_BAD_REQUEST, RESERVATIONS_KIND_BOOK, D1_DONE_FAILED, "website: table taken"));
-    CHECK(test, verdict_is("UNIQUE constraint failed: reservations.event_id, reservations.normalized_email", 1,
-                           HTTP_SERVER, RESERVATIONS_KIND_BOOK, D1_DONE_FAILED, "website: guest already booked"));
-    CHECK(test, verdict_is("UNIQUE constraint failed: reservations.manage_token", 1, HTTP_BAD_REQUEST,
-                           RESERVATIONS_KIND_BOOK, D1_DONE_FAILED, "website: manage token clash"));
-    CHECK(test, verdict_is("UNIQUE constraint failed: reservations.id", 1, HTTP_BAD_REQUEST, RESERVATIONS_KIND_BOOK,
-                           D1_DONE_UNSURE, ""));
-    CHECK(test, verdict_is("FOREIGN KEY constraint failed", 1, HTTP_BAD_REQUEST, RESERVATIONS_KIND_UPDATE,
-                           D1_DONE_FAILED, "website: no such event"));
-    CHECK(test, verdict_is("CHECK constraint failed: party_size > 0", 1, HTTP_SERVER, RESERVATIONS_KIND_UPDATE,
-                           D1_DONE_FAILED, "website: value refused"));
-    CHECK(test, verdict_is("NOT NULL constraint failed: reservations.name", 1, HTTP_BAD_REQUEST,
-                           RESERVATIONS_KIND_BOOK, D1_DONE_FAILED, "website: value missing"));
+                           7500, HTTP_BAD_REQUEST, RESERVATIONS_KIND_BOOK, D1_DONE_FAILED, "website: table taken"}));
+    CHECK(test, verdict_is((verdict_case){"UNIQUE constraint failed: reservations.event_id, reservations.normalized_email", 1,
+                           HTTP_SERVER, RESERVATIONS_KIND_BOOK, D1_DONE_FAILED, "website: guest already booked"}));
+    CHECK(test, verdict_is((verdict_case){"UNIQUE constraint failed: reservations.manage_token", 1, HTTP_BAD_REQUEST,
+                           RESERVATIONS_KIND_BOOK, D1_DONE_FAILED, "website: manage token clash"}));
+    CHECK(test, verdict_is((verdict_case){"UNIQUE constraint failed: reservations.id", 1, HTTP_BAD_REQUEST, RESERVATIONS_KIND_BOOK,
+                           D1_DONE_UNSURE, ""}));
+    CHECK(test, verdict_is((verdict_case){"FOREIGN KEY constraint failed", 1, HTTP_BAD_REQUEST, RESERVATIONS_KIND_UPDATE,
+                           D1_DONE_FAILED, "website: no such event"}));
+    CHECK(test, verdict_is((verdict_case){"CHECK constraint failed: party_size > 0", 1, HTTP_SERVER, RESERVATIONS_KIND_UPDATE,
+                           D1_DONE_FAILED, "website: value refused"}));
+    CHECK(test, verdict_is((verdict_case){"NOT NULL constraint failed: reservations.name", 1, HTTP_BAD_REQUEST,
+                           RESERVATIONS_KIND_BOOK, D1_DONE_FAILED, "website: value missing"}));
 }
 
 static void t_error_verdict_primary_key_clash_counts_only_for_a_booking(ctest_t *test) {
-    CHECK(test, verdict_is("UNIQUE constraint failed: reservations.id", 7500, HTTP_BAD_REQUEST,
-                           RESERVATIONS_KIND_UPDATE, D1_DONE_FAILED, "website: refused (code 7500)"));
-    CHECK(test, verdict_is("UNIQUE constraint failed: reservations.id", 7500, HTTP_SERVER, RESERVATIONS_KIND_CANCEL,
-                           D1_DONE_NONE, ""));
+    CHECK(test, verdict_is((verdict_case){"UNIQUE constraint failed: reservations.id", 7500, HTTP_BAD_REQUEST,
+                           RESERVATIONS_KIND_UPDATE, D1_DONE_FAILED, "website: refused (code 7500)"}));
+    CHECK(test, verdict_is((verdict_case){"UNIQUE constraint failed: reservations.id", 7500, HTTP_SERVER, RESERVATIONS_KIND_CANCEL,
+                           D1_DONE_NONE, ""}));
 }
 
 static void t_error_verdict_other_client_errors_carry_only_the_code(ctest_t *test) {
-    CHECK(test, verdict_is("no such column: Тодор", 7500, HTTP_CONFLICT, RESERVATIONS_KIND_UPDATE, D1_DONE_FAILED,
-                           "website: refused (code 7500)"));
-    CHECK(test, verdict_is("x", 999999999, HTTP_BAD_REQUEST, RESERVATIONS_KIND_UPDATE, D1_DONE_FAILED,
-                           "website: refused (code 999999999)"));
-    CHECK(test, verdict_is("x", 0, HTTP_BAD_REQUEST, RESERVATIONS_KIND_UPDATE, D1_DONE_FAILED,
-                           "website: refused (code 0)"));
-    CHECK(test, verdict_is("x", 1000000000, HTTP_BAD_REQUEST, RESERVATIONS_KIND_UPDATE, D1_DONE_FAILED,
-                           "website: refused"));
-    CHECK(test, verdict_is("x", -1, HTTP_BAD_REQUEST, RESERVATIONS_KIND_UPDATE, D1_DONE_FAILED, "website: refused"));
+    CHECK(test, verdict_is((verdict_case){"no such column: Тодор", 7500, HTTP_CONFLICT, RESERVATIONS_KIND_UPDATE, D1_DONE_FAILED,
+                           "website: refused (code 7500)"}));
+    CHECK(test, verdict_is((verdict_case){"x", 999999999, HTTP_BAD_REQUEST, RESERVATIONS_KIND_UPDATE, D1_DONE_FAILED,
+                           "website: refused (code 999999999)"}));
+    CHECK(test, verdict_is((verdict_case){"x", 0, HTTP_BAD_REQUEST, RESERVATIONS_KIND_UPDATE, D1_DONE_FAILED,
+                           "website: refused (code 0)"}));
+    CHECK(test, verdict_is((verdict_case){"x", 1000000000, HTTP_BAD_REQUEST, RESERVATIONS_KIND_UPDATE, D1_DONE_FAILED,
+                           "website: refused"}));
+    CHECK(test, verdict_is((verdict_case){"x", -1, HTTP_BAD_REQUEST, RESERVATIONS_KIND_UPDATE, D1_DONE_FAILED, "website: refused"}));
 }
 
 static void t_error_verdict_other_server_errors_judge_nothing(ctest_t *test) {
-    CHECK(test, verdict_is("internal error", 7500, HTTP_SERVER, RESERVATIONS_KIND_BOOK, D1_DONE_NONE, ""));
-    CHECK(test, verdict_is("internal error", 7500, HTTP_OK, RESERVATIONS_KIND_BOOK, D1_DONE_NONE, ""));
+    CHECK(test, verdict_is((verdict_case){"internal error", 7500, HTTP_SERVER, RESERVATIONS_KIND_BOOK, D1_DONE_NONE, ""}));
+    CHECK(test, verdict_is((verdict_case){"internal error", 7500, HTTP_OK, RESERVATIONS_KIND_BOOK, D1_DONE_NONE, ""}));
     CHECK_EQ_U64(test, d1_parse_error_row((core_str_t){NULL, 0}, RESERVATIONS_KIND_BOOK), D1_PARSE_ERROR_ROWS);
 }
 

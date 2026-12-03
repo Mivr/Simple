@@ -35,10 +35,10 @@ static core_str_t series_body(size_t count) {
 }
 
 static uint32_t offset_of_row(core_str_t body, size_t number) {
-    const char *id = fx_numbered_id(prefix, number);
-    size_t length = strlen(id);
+    const char *ident = fx_numbered_id(prefix, number);
+    size_t length = strlen(ident);
     for (size_t place = 1; place + length <= body.len; place++) {
-        if (memcmp(body.ptr + place, id, length) == 0) return (uint32_t)(place - strlen("{\"id\":\""));
+        if (memcmp(body.ptr + place, ident, length) == 0) return (uint32_t)(place - strlen("{\"id\":\""));
     }
     return 0;
 }

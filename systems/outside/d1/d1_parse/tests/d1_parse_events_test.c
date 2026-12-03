@@ -64,11 +64,11 @@ static bool row_records_at(uint32_t place, size_t number, const char *after) {
     calendar_put_event_series series;
     memset(&series, 0, sizeof series);
     memcpy(series.event_id, core.event_id, sizeof series.event_id);
-    return bench_is(place, OUTSIDE_FOREIGN_CALENDAR_PUT_EVENT, &core, sizeof core, fx_text("")) &&
-           bench_is(place + 1, OUTSIDE_FOREIGN_CALENDAR_PUT_NAME, &name, sizeof name, fx_text(evening)) &&
-           bench_is(place + 2, OUTSIDE_FOREIGN_CALENDAR_PUT_SLUG, &slug, sizeof slug, fx_text(evening_slug)) &&
-           bench_is(place + 3, OUTSIDE_FOREIGN_CALENDAR_PUT_EVENT_SERIES, &series, sizeof series, fx_text("")) &&
-           bench_is(place + 4, OUTSIDE_FOREIGN_CALENDAR_DROP_EVENT_GAP, &gap, sizeof gap, fx_text(""));
+    return bench_is(place, &(bench_expect){OUTSIDE_FOREIGN_CALENDAR_PUT_EVENT, sizeof core, &core, fx_text("")}) &&
+           bench_is(place + 1, &(bench_expect){OUTSIDE_FOREIGN_CALENDAR_PUT_NAME, sizeof name, &name, fx_text(evening)}) &&
+           bench_is(place + 2, &(bench_expect){OUTSIDE_FOREIGN_CALENDAR_PUT_SLUG, sizeof slug, &slug, fx_text(evening_slug)}) &&
+           bench_is(place + 3, &(bench_expect){OUTSIDE_FOREIGN_CALENDAR_PUT_EVENT_SERIES, sizeof series, &series, fx_text("")}) &&
+           bench_is(place + 4, &(bench_expect){OUTSIDE_FOREIGN_CALENDAR_DROP_EVENT_GAP, sizeof gap, &gap, fx_text("")});
 }
 
 static bool brand_at(uint32_t place, uint8_t number, const char *name, const char *url) {
@@ -80,7 +80,7 @@ static bool brand_at(uint32_t place, uint8_t number, const char *name, const cha
     brand.url_bytes = (uint8_t)strlen(url);
     memcpy(tail, name, brand.name_bytes);
     memcpy(tail + brand.name_bytes, url, brand.url_bytes + 1u);
-    return bench_is(place, OUTSIDE_FOREIGN_CALENDAR_PUT_BRAND, &brand, sizeof brand, fx_text(tail));
+    return bench_is(place, &(bench_expect){OUTSIDE_FOREIGN_CALENDAR_PUT_BRAND, sizeof brand, &brand, fx_text(tail)});
 }
 
 static void t_page_zero_puts_brands_then_five_records_per_row_and_a_final_gap(ctest_t *test) {
@@ -96,7 +96,7 @@ static void t_page_zero_puts_brands_then_five_records_per_row_and_a_final_gap(ct
     CHECK(test, brand_at(0, 1, "Lantern Hall", "https://lantern.example/nights"));
     CHECK(test, brand_at(1, 2, "Кафе Пример", "https://cafe.example/program"));
     CHECK(test, row_records_at(BRANDS, 7, NULL));
-    CHECK(test, bench_is(BRANDS + PER_ROW, OUTSIDE_FOREIGN_CALENDAR_DROP_EVENT_GAP, &last, sizeof last, fx_text("")));
+    CHECK(test, bench_is(BRANDS + PER_ROW, &(bench_expect){OUTSIDE_FOREIGN_CALENDAR_DROP_EVENT_GAP, sizeof last, &last, fx_text("")}));
     CHECK_EQ_U64(test, done.verdict, D1_DONE_ROWS);
     CHECK_EQ_U64(test, done.rows, 1);
     CHECK_EQ_U64(test, done.flags, D1_PAGE_GAPS_OK | D1_PAGE_ISSUED_ANY);
@@ -177,7 +177,7 @@ static void t_an_empty_listing_sweeps_only_with_empty_ok(ctest_t *test) {
     CHECK(test, bench_open());
     CHECK_EQ_U64(test, parse_events(&arg, fx_answer(NULL, 0), &done), OUTCALL_OUTCOME_OK);
     CHECK_EQ_U64(test, bench_total(), BRANDS + 1 + 1);
-    CHECK(test, bench_is(BRANDS, OUTSIDE_FOREIGN_CALENDAR_DROP_EVENT_GAP, &all, sizeof all, fx_text("")));
+    CHECK(test, bench_is(BRANDS, &(bench_expect){OUTSIDE_FOREIGN_CALENDAR_DROP_EVENT_GAP, sizeof all, &all, fx_text("")}));
     CHECK_EQ_U64(test, done.verdict, D1_DONE_ROWS);
     arg.flags = D1_PAGE_GAPS_OK;
     CHECK_EQ_U64(test, parse_events(&arg, fx_answer(NULL, 0), &done), OUTCALL_OUTCOME_OK);

@@ -51,13 +51,7 @@ static void setup_page(d1_parse_walker *walker, uint8_t family, uint32_t columns
     memcpy(walker->page.after_issued, page.after_issued, D1_ID_BYTES);
 }
 
-static void setup_operation(d1_parse_walker *walker) {
-    d1_arg_change change;
-    memcpy(&change, walker->arg, sizeof change);
-    walker->kind = change.kind;
-    if (walker->operation == D1_OP_EVENTS) setup_page(walker, D1_PARSE_EVENT, event_columns, D1_PARSE_EVENTS_PAGE);
-    if (walker->operation == D1_OP_SERIES) setup_page(walker, D1_PARSE_SERIES, series_columns, D1_PARSE_SERIES_PAGE);
-    if (walker->operation == D1_OP_RESV_ALL) setup_page(walker, D1_PARSE_RESV, resv_columns, D1_PARSE_RESV_PAGE);
+static void setup_unpaged(d1_parse_walker *walker) {
     if (walker->operation == D1_OP_RESV_CHANGED) {
         walker->family = D1_PARSE_RESV;
         walker->columns = resv_columns | 1u << D1_PARSE_COL_KEY;
@@ -67,6 +61,16 @@ static void setup_operation(d1_parse_walker *walker) {
     if (walker->operation == D1_OP_RESV_MISSING) walker->columns = 1u << D1_PARSE_COL_ID;
     if (walker->operation == D1_OP_CHECK) walker->family = D1_PARSE_RESV;
     if (walker->operation == D1_OP_CHECK) walker->columns = resv_columns;
+}
+
+static void setup_operation(d1_parse_walker *walker) {
+    d1_arg_change change;
+    memcpy(&change, walker->arg, sizeof change);
+    walker->kind = change.kind;
+    if (walker->operation == D1_OP_EVENTS) setup_page(walker, D1_PARSE_EVENT, event_columns, D1_PARSE_EVENTS_PAGE);
+    if (walker->operation == D1_OP_SERIES) setup_page(walker, D1_PARSE_SERIES, series_columns, D1_PARSE_SERIES_PAGE);
+    if (walker->operation == D1_OP_RESV_ALL) setup_page(walker, D1_PARSE_RESV, resv_columns, D1_PARSE_RESV_PAGE);
+    setup_unpaged(walker);
 }
 
 void d1_parse_walker_start(d1_parse_walker *walker, uint16_t operation, const uint8_t *arg) {

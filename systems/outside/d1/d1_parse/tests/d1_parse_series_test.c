@@ -56,11 +56,11 @@ static void t_each_series_row_puts_the_series_and_a_gap_then_a_final_gap(ctest_t
     rows[1] = series_row(2, "\" Quiet Mondays\\t\"");
     CHECK_EQ_U64(test, parse_series(D1_PAGE_GAPS_OK, fx_answer(rows, 2), &done), OUTCALL_OUTCOME_OK);
     CHECK_EQ_U64(test, bench_total(), 5 + 1);
-    CHECK(test, bench_is(0, OUTSIDE_FOREIGN_CALENDAR_PUT_SERIES, &first, sizeof first, fx_text("Съботни срещи")));
-    CHECK(test, bench_is(1, OUTSIDE_FOREIGN_CALENDAR_DROP_SERIES_GAP, &below, sizeof below, fx_text("")));
-    CHECK(test, bench_is(2, OUTSIDE_FOREIGN_CALENDAR_PUT_SERIES, &second, sizeof second, fx_text("Quiet Mondays")));
-    CHECK(test, bench_is(3, OUTSIDE_FOREIGN_CALENDAR_DROP_SERIES_GAP, &between, sizeof between, fx_text("")));
-    CHECK(test, bench_is(4, OUTSIDE_FOREIGN_CALENDAR_DROP_SERIES_GAP, &above, sizeof above, fx_text("")));
+    CHECK(test, bench_is(0, &(bench_expect){OUTSIDE_FOREIGN_CALENDAR_PUT_SERIES, sizeof first, &first, fx_text("Съботни срещи")}));
+    CHECK(test, bench_is(1, &(bench_expect){OUTSIDE_FOREIGN_CALENDAR_DROP_SERIES_GAP, sizeof below, &below, fx_text("")}));
+    CHECK(test, bench_is(2, &(bench_expect){OUTSIDE_FOREIGN_CALENDAR_PUT_SERIES, sizeof second, &second, fx_text("Quiet Mondays")}));
+    CHECK(test, bench_is(3, &(bench_expect){OUTSIDE_FOREIGN_CALENDAR_DROP_SERIES_GAP, sizeof between, &between, fx_text("")}));
+    CHECK(test, bench_is(4, &(bench_expect){OUTSIDE_FOREIGN_CALENDAR_DROP_SERIES_GAP, sizeof above, &above, fx_text("")}));
 }
 
 static void t_every_broken_series_rule_skips_the_row(ctest_t *test) {
@@ -120,7 +120,7 @@ static void t_an_empty_series_listing_sweeps_only_with_empty_ok(ctest_t *test) {
     CHECK(test, bench_open());
     CHECK_EQ_U64(test, parse_series(D1_PAGE_GAPS_OK | D1_PAGE_EMPTY_OK, fx_answer(NULL, 0), &done), OUTCALL_OUTCOME_OK);
     CHECK_EQ_U64(test, bench_total(), 1 + 1);
-    CHECK(test, bench_is(0, OUTSIDE_FOREIGN_CALENDAR_DROP_SERIES_GAP, &all, sizeof all, fx_text("")));
+    CHECK(test, bench_is(0, &(bench_expect){OUTSIDE_FOREIGN_CALENDAR_DROP_SERIES_GAP, sizeof all, &all, fx_text("")}));
     CHECK_EQ_U64(test, parse_series(0, fx_answer(NULL, 0), &done), OUTCALL_OUTCOME_OK);
     CHECK_EQ_U64(test, bench_total(), 1);
     CHECK_EQ_U64(test, done.verdict, D1_DONE_ROWS);

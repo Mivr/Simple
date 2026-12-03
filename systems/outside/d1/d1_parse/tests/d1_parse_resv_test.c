@@ -58,7 +58,7 @@ static void t_a_row_puts_the_record_with_its_texts_in_field_order(ctest_t *test)
     rows[0] = fx_resv_row(fx_quoted(fx_resv_one));
     CHECK_EQ_U64(test, parse_all(fx_answer(rows, 1), &done), OUTCALL_OUTCOME_OK);
     CHECK_EQ_U64(test, bench_total(), 1 + 1);
-    CHECK(test, bench_is(0, OUTSIDE_FOREIGN_RESERVATIONS_PUT, &core, sizeof core, fx_text(default_texts)));
+    CHECK(test, bench_is(0, &(bench_expect){OUTSIDE_FOREIGN_RESERVATIONS_PUT, sizeof core, &core, fx_text(default_texts)}));
     CHECK_EQ_U64(test, done.rows, 1);
     CHECK_EQ_U64(test, done.verdict, D1_DONE_ROWS);
     CHECK_EQ_U64(test, done.flags, D1_PAGE_GAPS_OK | D1_PAGE_ISSUED_ANY);
@@ -71,7 +71,7 @@ static void t_the_same_row_twice_puts_the_same_bytes(ctest_t *test) {
     rows[0] = fx_resv_row(fx_quoted(fx_resv_one));
     CHECK_EQ_U64(test, parse_all(fx_answer(rows, 1), &done), OUTCALL_OUTCOME_OK);
     CHECK_EQ_U64(test, parse_all(fx_answer(rows, 1), &done), OUTCALL_OUTCOME_OK);
-    CHECK(test, bench_is(0, OUTSIDE_FOREIGN_RESERVATIONS_PUT, &core, sizeof core, fx_text(default_texts)));
+    CHECK(test, bench_is(0, &(bench_expect){OUTSIDE_FOREIGN_RESERVATIONS_PUT, sizeof core, &core, fx_text(default_texts)}));
 }
 
 static void t_an_update_before_the_creation_is_clamped_to_it(ctest_t *test) {
@@ -103,7 +103,7 @@ static void t_a_cancel_time_is_put_only_for_a_cancelled_row(ctest_t *test) {
     CHECK_EQ_U64(test, done.skipped, 1);
     rows[0].value[FX_COL_CANCELLED] = "\"2027-01-14T09:07:00.9Z\"";
     CHECK_EQ_U64(test, parse_all(fx_answer(rows, 1), &done), OUTCALL_OUTCOME_OK);
-    CHECK(test, bench_is(1, OUTSIDE_FOREIGN_RESERVATIONS_PUT_CANCELLED, &cancelled, sizeof cancelled, fx_text("")));
+    CHECK(test, bench_is(1, &(bench_expect){OUTSIDE_FOREIGN_RESERVATIONS_PUT_CANCELLED, sizeof cancelled, &cancelled, fx_text("")}));
     rows[0].value[FX_COL_CANCELLED] = "null";
     CHECK_EQ_U64(test, parse_all(fx_answer(rows, 1), &done), OUTCALL_OUTCOME_OK);
     CHECK_EQ_U64(test, bench_count(OUTSIDE_FOREIGN_RESERVATIONS_PUT_CANCELLED), 0);
