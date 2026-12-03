@@ -1416,3 +1416,14 @@ The lead's reading:
   `decided_utc` are carried as the head time (rule `WHEN`). Changed merged expectation: the unclaimed kind in
   `venue_checks_test.c` 0x0340 → 0x0348 (0x0340 is now `requests.opened`).
 - Not verified: equivalence on real old logs (T617c's dumps, T691a).
+
+## Notes from T642b
+
+- T642b (7e6717f): `money.ledger_shared`, the old two ledger slices in one selector (578,592 bytes), 1,128 code lines,
+  85 tests; fuzz 73 s; 23 guard mutations each caught (three only by directed tests: the full 6,144-entry table, the
+  32-bit text reference sum, an entry id past the table). BF1: the text pool is 256 KiB (the old 1 MiB, read from the
+  old header). Entry, void and count times are the head time in seconds.
+- A text that does not fit is kept "not held" and the fact still applies (`n_texts_refused`), a defensive path only.
+  **For T643c:** by BF1 the `ledger` handler refuses an entry whose text does not fit before it emits, so the fold
+  never meets one from a live step; the converter stops on such a log. `ledger_lines` and `ledger_counts_between`
+  take a page and a range struct (they had 6 and 7 parameters); T643c–h call them that way.
