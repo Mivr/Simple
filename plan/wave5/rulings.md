@@ -890,3 +890,8 @@ gave `lib/mod/<L>/<sub>` no scope. The check now classes `lib/mod/<L>/<M>` (othe
 module, held to every rule of `lib/mod/<L>`, its glue named after its last directory (`src/<M>_glue.c`); a package
 one level deeper still has no scope. The last directory names stay unique across the application (D50, T600f).
 The runtime designer writes it into 7.4.
+
+**AM2. A module's tests may use the generic modules of `lib/mod`.** `host.md` 4.13 tests `signin.fetch` with
+`outcall.queue` of the same subsystem; the border check refused the bench's dependency on `//lib/mod/outcall` and
+`//lib/mod/signin`. `test_may_use` gains `lib/mod`: a test composing real modules proves more than a stand-in of
+them, and product code is unchanged (a module still may not depend on another module). Edited by the lead.
