@@ -77,9 +77,9 @@ a reading has none. `id`-like fields keep their old names.
 Today `request_payment` sets the payment link of each of its invoices with `invoices.set_payment`, after the request is added.
 `invoices.set_payment` is the external request of this catalog for that: `invoice`, `reference` (the payment request number),
 `person`, `paid_by` and an optional note, no `call_request`. `payreq` emits one per invoice of its `bank.payreq_request`, with
-`paid_by` `INVOICES_PAID_BY_REQUEST` (1), `reference` the request, in the same step after its own `bank.payreq_added` (a
-handler may emit an external kind of another subsystem, and only the invoices handler handles it, runtime 4.1 rows
-`kind-unknown` and `internal-event-crosses-subsystem`); `payreq` lists `invoices.set_payment` among its emits and `invoices` its
+`paid_by` `INVOICES_PAID_BY_REQUEST` (1), `reference` the request, in the same step after its own `bank.payreq_added` (the
+wiring check refuses an internal kind of another subsystem, `internal-event-crosses-subsystem`, not an external one, and only the
+invoices handler handles it); `payreq` lists `invoices.set_payment` among its emits and `invoices` its
 handler. A refusal is the fact `invoices.rejected` (command 6, `reference` the request, the old reason), which nobody answers.
 `payreq` has no call to answer for it: the `link_reasons` of its `bank.answered_requests` are decided by the same check as the
 invoices handler over the shared `money.invoices` selectors (a state change in the same step cannot reach `payreq` in time, D27),
