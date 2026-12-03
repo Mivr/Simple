@@ -63,10 +63,15 @@ static bool answered_by(const ev_system *system, const root_binding *binding, co
     return root_entry_of(system, binding->reply) == answer;
 }
 
+static bool socket_entry(const ev_entry *entry) {
+    return entry == &http_send_entry || entry == &http_received_entry || entry == &http_refused_entry ||
+           entry == &ev_rt_step_refused_entry;
+}
+
 static bool wire_socket(root_wiring *wiring, const ev_system *system, const root_binding *binding) {
     const ev_entry *entry = root_entry_of(system, binding->kind);
     if (binding->system != wiring->sockets.system) return false;
-    if (entry != &http_send_entry && entry != &http_received_entry && entry != &ev_rt_step_refused_entry) return false;
+    if (!socket_entry(entry)) return false;
     return add_binding(wiring, binding, ROOT_SLOT_SOCKET);
 }
 
@@ -100,8 +105,7 @@ static bool wire_clock(root_wiring *wiring, const ev_system *system, const root_
 
 static bool driven_entry(const ev_entry *entry) {
     return entry == &outcall_request_entry || entry == &io_blob_part_entry || entry == &io_blob_close_entry ||
-           entry == &io_line_entry || entry == &http_send_entry || entry == &http_received_entry ||
-           entry == &ev_rt_step_refused_entry;
+           entry == &io_line_entry || socket_entry(entry);
 }
 
 static bool front_kind(const root_wiring *wiring, const root_binding *binding) {

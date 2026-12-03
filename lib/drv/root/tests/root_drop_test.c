@@ -16,7 +16,7 @@ static void t_a_drop_binding_counts_and_drops(ctest_t *test) {
     add_drop(FX_NOTE);
     fx_requests = 3;
     CHECK_EQ_I64(test, fx_serve(8), ROOT_EXIT_OK);
-    CHECK_EQ_U64(test, fx_memory.wiring.binding_count, 5);
+    CHECK_EQ_U64(test, fx_memory.wiring.binding_count, 6);
     CHECK_EQ_U64(test, fx_memory.wiring.bindings[4].driver, ROOT_SLOT_DROP);
     CHECK_EQ_U64(test, fx_front.book.answers, 3);
     CHECK_EQ_U64(test, fx_memory.dropped, 3);

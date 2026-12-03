@@ -27,7 +27,7 @@ enum {
     RANDOM_SEED = 29,
     WORDS_MOST = 16,
     WORD_BYTES = 256,
-    DEFAULT_BINDINGS = 5
+    DEFAULT_BINDINGS = 6
 };
 
 typedef struct {
@@ -107,6 +107,7 @@ static void default_bindings(void) {
                                     .driver = ROOT_DRIVER_HTTPS};
     fx_bindings[3] = (root_binding){.system = FX_FRONT, .kind = FX_LINE, .driver = ROOT_DRIVER_CONSOLE};
     fx_bindings[4] = (root_binding){.system = FX_FRONT, .kind = FX_TICK, .driver = ROOT_DRIVER_CLOCK};
+    fx_bindings[5] = (root_binding){.system = FX_FRONT, .kind = FX_REFUSED, .driver = ROOT_DRIVER_SOCKET};
 }
 
 static void default_config(void) {
