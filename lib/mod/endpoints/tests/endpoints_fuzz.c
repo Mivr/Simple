@@ -12,7 +12,7 @@
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
-enum { ROW_BYTES = 8, PRESET_BYTES = 10, PRESET_MAX = 8, SEQUENCE_MAX = 12, RAW_MAX = 96, PATHS = 6 };
+enum { ROW_BYTES = 8, PRESET_BYTES = 10, PRESET_MAX = 8, SEQUENCE_MAX = 12, RAW_MAX = 96, PATHS = 6, STEP_FROM = 0xE0 };
 
 static bench_record record;
 static httproute_row space[ENDPOINTS_ROWS_MAX];
@@ -81,6 +81,17 @@ static void step_row(void) {
     require(verdict_is(verdict, answered));
 }
 
+static void decide_and_fold_row(void) {
+    bool answered = false;
+    endpoints_decision decision;
+    endpoints_input input = {.row = &record.row, .tail = record.wire, .tail_bytes = record.row.wire_bytes};
+    uint8_t verdict = model_take(&record, record.row.wire_bytes, &answered);
+    require(endpoints_decide(endpoints_bench_state(), &input, &decision));
+    require(decision.answered == answered && decision.verdict == verdict);
+    require(!answered || decision.generation == model_table.generation);
+    require(endpoints_bench_take(BENCH_FOLD, &record, record.row.wire_bytes, true) == EVTEST_OK);
+}
+
 static size_t raw_row(const uint8_t *data, size_t size) {
     size_t bytes = size < 2 ? 0 : 2 + data[1] % RAW_MAX;
     if (bytes > size) bytes = size;
@@ -104,16 +115,21 @@ static void probe_routes(void) {
     }
 }
 
-static void step_sequence(const uint8_t *data, size_t size) {
+static size_t next_row(const uint8_t *data, size_t size) {
+    if (data[0] == 0xFF) return 1 + raw_row(data + 1, size - 1);
+    rows_generated(&record, data);
+    return ROW_BYTES;
+}
+
+static void step_sequence(const uint8_t *data, size_t size, bool step_last) {
     size_t place = 0;
     for (uint32_t steps = 0; steps < SEQUENCE_MAX && place + ROW_BYTES <= size; steps++) {
-        if (data[place] == 0xFF) {
-            place += 1 + raw_row(data + place + 1, size - place - 1);
+        place += next_row(data + place, size - place);
+        if (!step_last || (place + ROW_BYTES <= size && steps + 1 < SEQUENCE_MAX)) {
+            decide_and_fold_row();
         } else {
-            rows_generated(&record, data + place);
-            place += ROW_BYTES;
+            step_row();
         }
-        step_row();
     }
 }
 
@@ -124,7 +140,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     if (presets * PRESET_BYTES > size - 1) presets = (size - 1) / PRESET_BYTES;
     require(twin_open_front());
     fold_presets(data + 1, presets);
-    step_sequence(data + 1 + presets * PRESET_BYTES, size - 1 - presets * PRESET_BYTES);
+    step_sequence(data + 1 + presets * PRESET_BYTES, size - 1 - presets * PRESET_BYTES, data[0] >= STEP_FROM);
     require(model_matches(endpoints_bench_state()));
     require(endpoints_bench_texts_sound(endpoints_bench_state()));
     probe_routes();
