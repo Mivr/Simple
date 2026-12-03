@@ -550,3 +550,13 @@ tool systems is checked by the application's wiring test (T564), not the root.
   `EV_MAX_PAYLOAD_BYTES`); large presets refold, start and survive a refused delivery. Reverting the fix fails five
   of seven new tests; the two cap tests pin the refusal, not which check refuses. One test name shortened to fit
   64 characters. AP4's test pinning kiosk's routed refusal bound at 168 was outside its paths: it moves to T564.
+
+## Notes from T600a
+
+- T600a (3a1da90): `tools/parity/case` and `parity_compare`. Where port.md section 6 left a choice: the clock is set by
+  `at <s>` or `at +<s>`; `ticks n` moves it n seconds; the crash step is `crash`; `tools/list` and `initialize` take
+  an optional credential (`-`, `token:<name>`, `raw:<text>`); `capture NAME <before> <after>` takes the shortest run
+  on one line (at most 256 bytes); every step writes one transcript line after a first line `case <id>`; an accepted
+  difference is three lines (case, `old`, `new`) and accepts one line. A dump line's selector is its FIRST WORD:
+  T607b and the new dumps (T601c and after) must print it so. Open: a call argument cannot start with a space or hold
+  a line feed; a call cannot choose the protocol version; files over 8 MB untested.
