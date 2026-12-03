@@ -44,6 +44,8 @@ static void set_item(fuzz_model *model, const pos_item_set *set) {
     }
     item->pos_id = set->pos_id;
     item->gone = false;
+    item->deleted = set->status == POS_STATUS_DELETED;
+    item->retired = set->forbid != 0;
     uint32_t after = up(set->key);
     if (after > model->next_key) model->next_key = after;
 }
@@ -98,11 +100,16 @@ void fuzz_model_apply(fuzz_model *model, uint16_t kind, const unsigned char *pay
     else model->exact = false;
 }
 
+static uint8_t sale_of(const fuzz_item *item) {
+    if (item->deleted) return ITEMS_SALE_DELETED;
+    if (item->gone) return ITEMS_SALE_GONE;
+    return item->retired ? ITEMS_SALE_RETIRED : ITEMS_SALE_ON;
+}
+
 static void check_item(const fuzz_item *item, const items_menu *menu) {
     items_view view;
     fuzz_require(items_item_view(menu, item->key, &view));
-    fuzz_require(view.pos_id == item->pos_id);
-    fuzz_require((view.sale == ITEMS_SALE_GONE) == item->gone);
+    fuzz_require(view.pos_id == item->pos_id && view.sale == sale_of(item));
 }
 
 void fuzz_model_check(const fuzz_model *model, const items_menu *menu) {

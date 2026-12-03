@@ -13,6 +13,8 @@ typedef struct {
     uint32_t key;
     uint32_t pos_id;
     bool gone;
+    bool deleted;
+    bool retired;
 } fuzz_item;
 
 typedef struct {
