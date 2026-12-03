@@ -32,6 +32,7 @@ bool outside_money_bench_reset(void);
 evtest_kit *outside_money_bench_kit(void);
 const outside_money_money *outside_money_bench_state(void);
 evtest_rc outside_money_bench_preset(const outside_money_money *image);
+outside_money_money *outside_money_bench_state_to_change(void);
 void outside_money_bench_refusing(bool value);
 evtest_rc outside_money_bench_fold(uint16_t kind, const void *bytes, uint32_t length);
 evtest_rc outside_money_bench_fold_stored(uint16_t kind, const void *bytes, uint32_t length, bool stored);

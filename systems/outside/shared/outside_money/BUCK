@@ -49,3 +49,27 @@ c_test(
     srcs = ["tests/outside_money_refused_test.c"],
     deps = [":bench"],
 )
+
+c_test(
+    name = "outside_money_pos_test",
+    srcs = ["tests/outside_money_pos_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "outside_money_category_test",
+    srcs = ["tests/outside_money_category_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "outside_money_sales_test",
+    srcs = ["tests/outside_money_sales_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "outside_money_bank_test",
+    srcs = ["tests/outside_money_bank_test.c"],
+    deps = [":bench", "//lib/fmt/eutime:eutime"],
+)

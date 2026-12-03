@@ -125,6 +125,10 @@ evtest_rc outside_money_bench_preset(const outside_money_money *image) {
     return evtest_kit_preset(&kit, "outside.money", image, sizeof *image);
 }
 
+outside_money_money *outside_money_bench_state_to_change(void) {
+    return &bench_state.money;
+}
+
 void outside_money_bench_refusing(bool value) {
     refusing = value;
 }
