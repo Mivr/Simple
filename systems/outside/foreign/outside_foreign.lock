@@ -1,0 +1,201 @@
+lock 1 outside.foreign 15
+0 call.request_3 101db12011f7194b00f7b3b6a684a78f9519d0c8ad0098f41f050ac426ff3c68
+range field ticket.tool 0 159
+range field ticket.caller 1 3
+range field address.system 1 16
+range field address.slot 1 5
+range field args_bytes 0 65472
+1 endpoints.verdict cb64345ca050d8da554b08391e4116d6eaa652935427cbac8556fbdf88a85483
+range field address.system 1 16
+range field address.slot 1 5
+range field row_kind 1 5
+range field verdict 1 6
+range field row 0 191
+2 calendar.event_set 9b70ac725488073223529c8ac797e8cbb400150335619c2b10edb62f55f6672d
+range field brand 1 8
+range field status 0 4
+range field kind 0 3
+range field flags 0 1
+3 calendar.event_named 7eac8abae45d7e961965ad328345ab9d00f1e86c9df382f0a79490535cdbe4e1
+range field text_bytes 0 56
+4 calendar.event_slugged e9d6bc964b3533cdc4393db04832a43c31e7e688d6cc4c1342e69cd70f5858bc
+range field text_bytes 0 56
+5 calendar.event_removed c8b7bd90c9ce375d2950a41bb437feeaa3872c9f1e8fa0e9535a466252c97140
+6 calendar.event_series_set 231083d8bad6aa0cd0ac911501fa9402cb8457bf8ca29a0fff52281b5c5c0153
+7 calendar.series_set c2b4d3159fd0b53401f5ccc654798921f52c7d4dc34c1628b87383e442ae662d
+range field name_bytes 0 56
+8 calendar.series_removed f799be1e51bd7b6002c77d18fd0485ca45760e44ebdf825090066ee888f244c0
+9 reservations.requested bc1e70ca56abeaacb643190281d37d7a1e07b5379339f2d6f0e4a98802d2c380
+range field arrival_min 0 1439
+range field kind 1 4
+range field fields 0 127
+range field party 0 6
+range field texts 0 31
+range field name_bytes 0 128
+range field phone_bytes 0 32
+range field email_bytes 0 128
+range field notes_bytes 0 1024
+range field reason_bytes 0 128
+10 reservations.applied 975762f926509b9a16cb97483e69d0cebfe43f1587d30a09ff5f7fe08d4db628
+range field kind 0 4
+range field fields 0 127
+range field texts 0 31
+range field applies 0 1
+11 reservations.failed 36588926e180c1065692346fbfbd7ae67e8b348bfd4e4f43f29a8c2b876d6bf5
+range field kind 0 4
+range field fields 0 127
+range field texts 0 31
+range field applies 0 1
+12 reservations.change_forgotten c04de8bd5ef0557e8e4180b9d6caf9f15418cf356d251636732a4be50753ccc4
+13 reservations.set 718522f66340b6f2deda322d3b851bac5355fb7ac36cee8728fc98e40713c600
+range field arrival_min 0 1799
+range field party 1 255
+range field status 1 2
+range field texts 0 31
+range field name_bytes 0 128
+range field phone_bytes 0 32
+range field email_bytes 0 128
+range field notes_bytes 0 1024
+range field reason_bytes 0 128
+14 reservations.removed ce870766f8e4a2f85c6b45f3fc7db17c722025035bf310729117b55db35bc2cd
+15 pos.group_set 0563553b04380df0efcc555c3212e340a157572efdad1edca8511fa8e3499e6e
+range field group 1 4294967295
+range field flags 0 1
+16 pos.group_dropped 757f9f76d07b8b5b7ab87e14a141b99def4d52209a1fca151642c50c9d7284aa
+range field group 1 4294967295
+17 pos.change_set dc07314c37d248f8e7b2c50eec6cd5bfa0b10ac836dabfa84d26d407edfa4d44
+range field change 1 4294967295
+range field key 1 4294967295
+range field kind 1 2
+range field mask 0 15
+range field forbid 0 1
+18 pos.change_named 8f300d4c3fb6c6ccfdc5ab79f968e13c8580d82c7ef8ad3cb808876aec34165f
+range field change 1 4294967295
+19 pos.change_applied a0411b57efb81af40ca5f932b0f0af6739d4063317262147a6d77d70c08d96de
+range field change 1 4294967295
+range field key 1 4294967295
+range field outcome 1 2
+20 pos.change_failed 19c35f23f9eceee60fde38523071ebf5b5d034dace92d98ba7aae9d6b582a9f0
+range field change 1 4294967295
+21 pos.category_set 2ff94d0d3ff8a986b2b0e4be5c433bf6facd131a4fca793ea3e2358cb6c099ca
+range field group 1 4294967295
+range field flags 0 12
+22 pos.category_gone 7667ea427e2769a6d3cd5dffa941db0f997596a5864d60e5e309ca86938f1f9c
+range field group 1 4294967295
+23 pos.category_change_set ebd3f2161b3743b2ee624aaaeacfeb1d8abd37a43b678b96d098008ebc3ff85c
+range field change 1 4294967295
+range field group 1 4294967295
+range field order 0 9999
+range field kind 1 2
+range field mask 0 3
+24 pos.category_applied 74c37cce20665374bca2c15a897f1acc9d910e7bfbe4faadb61a29b33d7ecf6b
+range field change 1 4294967295
+range field group 1 4294967295
+range field outcome 1 2
+25 pos.category_failed a2e948129724fffa61d73abdb855dc6180f9355a23dcfa0107e7d2633359f00c
+range field change 1 4294967295
+26 pos.category_dropped d0956e19af686e514d40128f0be2b4b325d53bc88631e7700f777738df405f01
+range field group 1 4294967295
+27 money.sales_receipt_set 931ee29c2d7e63733996c32bb8b3e98cab8eb9a163ad41cf07bbe3c4fe4f6389
+range field receipt 1 4294967295
+range field night 10957 47481
+range field complete_utc 0 9223372036854775807
+range field cash_cents 0 10000000
+range field card_cents 0 10000000
+range field other_cents 0 10000000
+range field tip_cents 0 10000000
+range field reg 1 3
+range field status 1 3
+range field kind 1 2
+28 money.sales_taken_up_to 386d96bbb157a5fadde5b6f8698750f53fe019e9324a8214a41c98da72f9875a
+range field up_to_utc 1 4102480799
+29 bank.cardpay_sale_set 090477b9a6581629c348eb28e22c16a253ae44307339adc8e1999c8402f127e8
+range field ins_utc 1 9223372036854775807
+range field night 10957 47481
+range field amount_cents -10000000 10000000
+range field tip_cents 0 10000000
+range field commission_cents 0 10000000
+range field status 1 7
+range field flags 0 3
+30 bank.cardpay_taken_up_to 34d5b33e2b01d6fa8e2919a428712b03ee809859b9a4a2e8091635f88bab4e1f
+range field up_to_utc 1 4102480799
+31 bank.wallet_balance_set e23d85aca761ceb63a7b71fe34ed12cdae48c364f9499d3b731a4bf74ff0fd59
+range field amount_cents -2000000000 2000000000
+range field available_cents -2000000000 2000000000
+range field overdraft_cents -2000000000 2000000000
+range field changed_utc 1 9223372036854775807
+range field currency 1 999
+range field primary 0 1
+32 bank.wallet_txn_set 62c2a8573ccd80456647786364252fac63a5af4cb42a784dc4c03f6960328023
+range field created_utc 1 9223372036854775807
+range field amount_cents -2000000000 2000000000
+range field balance_after_cents -2000000000 2000000000
+range field text_len 0 20
+33 calendar.put_event 0318a69eb17fbd3666435e9d4dfdc7e1a86bb88136066c8a0e8356a808dd3201
+34 calendar.put_name 7b5c2df4414a76a4a765152574e99d801753326d0fecf712b96db8480e14a716
+range field text_bytes 0 56
+35 calendar.put_slug 556fd2c17367b9c012049338ac186306b19f8e4c83da0c7487bf6d46cc0408a1
+range field text_bytes 0 56
+36 calendar.put_brand a60777d10ad00a79c8525e5bcc2b4b0355f703a547888c7ff17e4ea8298cf45c
+range field name_bytes 0 28
+range field url_bytes 0 40
+37 calendar.drop_event 4e808880bee0f019464283a842f0b3e5602eb3ecb936f7814a537e96553becca
+38 calendar.put_event_series c96378704cae114b4caf261268f3ba2bdc32de7edbeb834a1b28e67a3bfbbc3b
+39 calendar.put_series 266ef4cc702647fb8b9c21a072b7b7b56e5182303bfcef2adf102484da9c0fa7
+range field name_bytes 0 56
+40 calendar.drop_series 7a886f093aca1bba0f93615d287ed949a93dfdd4a1cc3a7938c564810ec9e021
+41 calendar.drop_event_gap 3545ebb3adaf665232ff03ef2a4214fe91a95c281f5e5404abed1866eb965726
+42 calendar.drop_series_gap fbabb90e4fd57d5780c49d63d553af6809151b447b749442e6aaea6cdc000822
+43 reservations.put 7ffe07facee5486ac3151985ea6dd2e37cb45c79a8af23dd20b9f758fa9be8aa
+range field arrival_min 0 1799
+range field party 1 255
+range field status 1 2
+range field texts 0 31
+range field name_bytes 0 128
+range field phone_bytes 0 32
+range field email_bytes 0 128
+range field notes_bytes 0 1024
+range field reason_bytes 0 128
+44 reservations.put_cancelled e805c019434f565ee4e951e831c8d3c7489cfea4f95c462363cf0967e0a41bc0
+45 reservations.drop 244e377e46a4f82e7bedbdc1d9e7d71119b4a8b5f53aba642154841f3e159396
+46 reservations.apply 4fd39f468800bc93a6b7362d1251dc758005aa33ea608097fe109f2c92c1f96a
+range field kind 0 4
+range field fields 0 127
+range field texts 0 31
+range field applies 0 1
+47 reservations.fail ee76ab643ea2eb662ba77013a00be00ae924fbd1003cec9ff7d7a7718760017b
+range field kind 0 4
+range field fields 0 127
+range field texts 0 31
+range field applies 0 1
+48 pos.put_item 9c5c8b801ab5cafb5e53a473de46c6cee5c4b4bcb959599e03a36710eda0c5c6
+49 pos.put_item_name bf9191db5604259db673af0b2dec3024f30a6b75988ae82fc2181afb7de32561
+50 pos.put_group dc8c81bae55f790b457012e410f030385915808e1a3a1bea0945839e037d711c
+51 pos.pull_complete 47992a1b87a77c9a4ea91423de531714e1ec3fb3c04a450cc67bdd167b503234
+52 pos.put_category 4c912382245ffc9a90de273b841b79dd9daf2954e70ca87b70e2a447002d0f33
+53 pos.put_category_name e7321283f5b312317fe73710ceedb518c52c7b45dd4727bb0c3f9d67feab7d44
+54 pos.categories_complete ae0a53198e83d3712771a34b7b8e6b4a3538fe0def3c39f7801f753b3bdf2936
+55 pos.change_done 0c1b2518fb9befd8f79c63979fc6f8361c168fd352b70f0299578353569dffec
+56 pos.change_refused b88f58ffdac40eda6db25361e73150f2e380eb55d3c1d183138f63cc0b3e4de9
+57 pos.category_done d948acfcf123620d3f774e425ee494594198c8f57b44de5cdc4183b06ed6aef1
+58 pos.category_refused e00fdaaa9392919028f9bfb393a0896e991f61c70e45be6eb609276a69bdd7c0
+59 money.sales_put_receipt 55cf260cf2c064c0a4d2b6e3461a12989aefdc28a87836040a6febe11b346574
+60 money.sales_put_taken_up_to 40606c9de53fe8a418f2ba46845c700f1f4afc77c0cfe715207912fb4b48f7f5
+61 bank.cardpay_put_sale 472301f9e5ebfa5329589d47323504d00b665028ffaeb3630f0fa7a42e4f831a
+62 bank.cardpay_put_taken_up_to 10c9c3dae6a1e38fe68b7b1238909ec696a8e02010e705cef6ddd09425fdda55
+63 bank.wallet_put_balance 8aef1374f7f5d91da474ffef2697b8d826c26b32b7426d60a09ef973b1388099
+64 bank.wallet_put_beneficiary b4f59f936134a7d94b24a2f82c92d50fce4ede69b718f862a78cff7c40b2fb51
+65 bank.wallet_put_beneficiary_name f7d3844430af853cc6765f287caa5d38631d84c7f02742f1d944032adc2ad86f
+66 bank.wallet_put_txn d49ce37ae01ffb9a2850d1debbcd0639ada84837938f1576b8a78d8b0bb2ebae
+67 notify.raise 9d45380a9051b7869f950d7071da261de74b271a58cf1d47c3594e29979c635b
+range field kind 1537 4101
+range field title_bytes 1 32
+range field night 0 2147483647
+68 notify.opened 3ce54c0669c28e628dd17d288cc89130ca098e2f9bd50bf54df76c6d3359a3f6
+range field kind 1537 4101
+range field title_bytes 1 32
+range field night 0 2147483647
+69 notify.rejected dce6002b17a354d26acb9715e91bd5d92ed666a384c9750d8aceb6dbf95c173b
+range field kind 1537 4101
+range field reason 1 9
+head 70 604a8c10c224f589c4de583dc2bfab15a802baa2249127af67684ea8e627dd85
