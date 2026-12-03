@@ -26,31 +26,31 @@ static void add_record(view_money_totals *totals, const money_sales_shared_night
     if (record->source == MONEY_SOURCE_RECEIPTS) totals->receipt_nights++;
 }
 
-static void add_forecast(view_money_totals *totals, const view_money_night *view) {
-    if (view->forecast == NULL) return;
-    if (!view->started) {
-        totals->forecast_ahead = view_money_add(totals->forecast_ahead, view->forecast->expected_cents);
+static void add_forecast(view_money_totals *totals, const view_money_night *current) {
+    if (current->forecast == NULL) return;
+    if (!current->started) {
+        totals->forecast_ahead = view_money_add(totals->forecast_ahead, current->forecast->expected_cents);
         totals->ahead_nights++;
         return;
     }
-    totals->forecast_expected = view_money_add(totals->forecast_expected, view->forecast->expected_cents);
-    totals->forecast_income = view_money_add(totals->forecast_income, view_money_income(view->record));
+    totals->forecast_expected = view_money_add(totals->forecast_expected, current->forecast->expected_cents);
+    totals->forecast_income = view_money_add(totals->forecast_income, view_money_income(current->record));
     totals->forecast_nights++;
 }
 
-static void add_night(view_money_totals *totals, const view_money_night *view) {
+static void add_night(view_money_totals *totals, const view_money_night *current) {
     totals->listed++;
-    if (view->record != NULL) add_record(totals, view->record);
-    add_forecast(totals, view);
-    if (view->state == VIEW_MONEY_STATE_RUNNING || view->state == VIEW_MONEY_STATE_NOTHING_TAKEN) totals->not_final++;
+    if (current->record != NULL) add_record(totals, current->record);
+    add_forecast(totals, current);
+    if (current->state == VIEW_MONEY_STATE_RUNNING || current->state == VIEW_MONEY_STATE_NOTHING_TAKEN) totals->not_final++;
 }
 
 static view_money_totals gather(const view_money_subject *subject) {
     view_money_totals totals = {0};
-    view_money_night view;
+    view_money_night current;
     for (int32_t night = subject->answered->first_night; night <= subject->answered->last_night; night++) {
-        view_money_night_of(subject, night, &view);
-        if (view_money_night_listed(&view)) add_night(&totals, &view);
+        view_money_night_of(subject, night, &current);
+        if (view_money_night_listed(&current)) add_night(&totals, &current);
     }
     return totals;
 }
@@ -142,15 +142,15 @@ static uint32_t trailer_bytes(rows *builder, const view_money_subject *subject, 
 }
 
 static uint32_t put_lines(rows *builder, const view_money_subject *subject, int64_t limit) {
-    view_money_night view;
+    view_money_night current;
     uint32_t index = 0;
     uint32_t shown = 0;
     for (int32_t night = subject->answered->first_night; night <= subject->answered->last_night; night++) {
         rows mark = *builder;
-        view_money_night_of(subject, night, &view);
-        if (!view_money_night_listed(&view)) continue;
+        view_money_night_of(subject, night, &current);
+        if (!view_money_night_listed(&current)) continue;
         if (index++ < subject->answered->offset) continue;
-        view_money_put_night_line(builder, &view);
+        view_money_put_night_line(builder, &current);
         if ((int64_t)rows_shown(builder) > limit) {
             rows_restore(builder, &mark);
             break;

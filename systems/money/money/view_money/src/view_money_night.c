@@ -4,32 +4,32 @@
 #include "lib/fmt/eutime/eutime.h"
 #include "systems/money/money/view_money/src/view_money_glue.h"
 
-static uint8_t state_of(const view_money_subject *subject, const view_money_night *view) {
-    if (view->record != NULL && view->record->source == MONEY_SOURCE_TOTALS) return VIEW_MONEY_STATE_IMPORTED;
-    if (view->final) return view->record != NULL ? VIEW_MONEY_STATE_FINAL : VIEW_MONEY_STATE_FINAL_EMPTY;
-    if (!view->started && view->record == NULL) return VIEW_MONEY_STATE_NOT_STARTED;
+static uint8_t state_of(const view_money_subject *subject, const view_money_night *current) {
+    if (current->record != NULL && current->record->source == MONEY_SOURCE_TOTALS) return VIEW_MONEY_STATE_IMPORTED;
+    if (current->final) return current->record != NULL ? VIEW_MONEY_STATE_FINAL : VIEW_MONEY_STATE_FINAL_EMPTY;
+    if (!current->started && current->record == NULL) return VIEW_MONEY_STATE_NOT_STARTED;
     if (money_sales_shared_taken_up_to(subject->sales) == 0) return VIEW_MONEY_STATE_NOTHING_TAKEN;
     return VIEW_MONEY_STATE_RUNNING;
 }
 
-void view_money_night_of(const view_money_subject *subject, int32_t night, view_money_night *view) {
+void view_money_night_of(const view_money_subject *subject, int32_t night, view_money_night *current) {
     money_venue_span span;
-    view->night = night;
-    view->start_utc = eutime_night_start_utc(night, MONEY_VENUE_UTC_OFFSET_S);
-    view->end_utc = eutime_night_start_utc(night + 1, MONEY_VENUE_UTC_OFFSET_S);
-    view->stored = money_sales_shared_night_of(subject->sales, night);
-    view->record = view->stored != NULL && view->stored->source != MONEY_SOURCE_NONE ? view->stored : NULL;
-    view->forecast = forecast_find(subject->forecasts, night);
-    view->final = money_sales_shared_night_final(subject->sales, night);
-    view->started = subject->now_utc >= view->start_utc;
-    span.from_utc = view->start_utc;
-    span.to_utc = view->end_utc;
-    view->event_count = money_venue_events_between(subject->venue, &span, view->events, VIEW_MONEY_EVENTS_PER_NIGHT);
-    view->state = state_of(subject, view);
+    current->night = night;
+    current->start_utc = eutime_night_start_utc(night, MONEY_VENUE_UTC_OFFSET_S);
+    current->end_utc = eutime_night_start_utc(night + 1, MONEY_VENUE_UTC_OFFSET_S);
+    current->stored = money_sales_shared_night_of(subject->sales, night);
+    current->record = current->stored != NULL && current->stored->source != MONEY_SOURCE_NONE ? current->stored : NULL;
+    current->forecast = forecast_find(subject->forecasts, night);
+    current->final = money_sales_shared_night_final(subject->sales, night);
+    current->started = subject->now_utc >= current->start_utc;
+    span.from_utc = current->start_utc;
+    span.to_utc = current->end_utc;
+    current->event_count = money_venue_events_between(subject->venue, &span, current->events, VIEW_MONEY_EVENTS_PER_NIGHT);
+    current->state = state_of(subject, current);
 }
 
-bool view_money_night_listed(const view_money_night *view) {
-    return view->record != NULL || view->forecast != NULL || view->event_count > 0;
+bool view_money_night_listed(const view_money_night *current) {
+    return current->record != NULL || current->forecast != NULL || current->event_count > 0;
 }
 
 int64_t view_money_income(const money_sales_shared_night *record) {
@@ -85,9 +85,9 @@ static void put_part_versus(rows *builder, const char *label, int64_t actual, in
     rows_literal(builder, ")");
 }
 
-void view_money_put_difference(rows *builder, const view_money_night *view) {
-    const forecast_record *forecast = view->forecast;
-    const money_sales_shared_night *record = view->record;
+void view_money_put_difference(rows *builder, const view_money_night *current) {
+    const forecast_record *forecast = current->forecast;
+    const money_sales_shared_night *record = current->record;
     put_part_versus(builder, "", view_money_income(record), forecast->expected_cents);
     if ((forecast->has & FORECAST_PART_BAR) != 0) {
         put_part_versus(builder, "; bar ", record == NULL ? 0 : record->bar_cents, forecast->bar_cents);

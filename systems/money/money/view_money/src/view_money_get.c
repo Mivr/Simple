@@ -3,15 +3,15 @@
 
 #include "systems/money/money/view_money/src/view_money_glue.h"
 
-static void put_state_text(rows *builder, const view_money_night *view, int64_t taken_up_to) {
-    if (view->state == VIEW_MONEY_STATE_IMPORTED) {
+static void put_state_text(rows *builder, const view_money_night *current, int64_t taken_up_to) {
+    if (current->state == VIEW_MONEY_STATE_IMPORTED) {
         rows_literal(builder, "final, from imported night totals (bar and door only, no tips)");
-    } else if (view->state == VIEW_MONEY_STATE_FINAL) {
+    } else if (current->state == VIEW_MONEY_STATE_FINAL) {
         rows_literal(builder, "final");
-    } else if (view->state == VIEW_MONEY_STATE_FINAL_EMPTY) {
+    } else if (current->state == VIEW_MONEY_STATE_FINAL_EMPTY) {
         rows_literal(builder, "final, no receipts");
-    } else if (view->state == VIEW_MONEY_STATE_NOTHING_TAKEN) {
-        rows_literal(builder, view->record != NULL ? "not final, the receipts are still being taken in"
+    } else if (current->state == VIEW_MONEY_STATE_NOTHING_TAKEN) {
+        rows_literal(builder, current->record != NULL ? "not final, the receipts are still being taken in"
                                                    : "not final, no receipts taken in yet");
     } else {
         rows_literal(builder, "not final, receipts taken in up to ");
@@ -19,25 +19,25 @@ static void put_state_text(rows *builder, const view_money_night *view, int64_t 
     }
 }
 
-static void put_state(rows *builder, const view_money_subject *subject, const view_money_night *view) {
-    if (view->state == VIEW_MONEY_STATE_NOT_STARTED) {
+static void put_state(rows *builder, const view_money_subject *subject, const view_money_night *current) {
+    if (current->state == VIEW_MONEY_STATE_NOT_STARTED) {
         rows_literal(builder, "not started; it starts ");
-        view_money_put_local_time(builder, view->start_utc);
+        view_money_put_local_time(builder, current->start_utc);
         return;
     }
-    put_state_text(builder, view, money_sales_shared_taken_up_to(subject->sales));
-    if (view->final) return;
-    rows_literal(builder, subject->now_utc >= view->end_utc ? "; the night ended " : "; the night ends ");
-    view_money_put_local_time(builder, view->end_utc);
+    put_state_text(builder, current, money_sales_shared_taken_up_to(subject->sales));
+    if (current->final) return;
+    rows_literal(builder, subject->now_utc >= current->end_utc ? "; the night ended " : "; the night ends ");
+    view_money_put_local_time(builder, current->end_utc);
 }
 
-static void put_state_line(rows *builder, const view_money_subject *subject, const view_money_night *view) {
+static void put_state_line(rows *builder, const view_money_subject *subject, const view_money_night *current) {
     rows_literal(builder, "Night ");
-    view_money_put_date(builder, view->night);
+    view_money_put_date(builder, current->night);
     rows_literal(builder, " (");
-    view_money_put_weekday(builder, view->night, true);
+    view_money_put_weekday(builder, current->night, true);
     rows_literal(builder, "): ");
-    put_state(builder, subject, view);
+    put_state(builder, subject, current);
     rows_literal(builder, ".\n");
 }
 
@@ -49,22 +49,22 @@ static void put_event(rows *builder, const money_venue_event *event) {
     rows_literal(builder, ")");
 }
 
-static void put_events_line(rows *builder, const view_money_night *view) {
-    if (view->event_count == 0) {
+static void put_events_line(rows *builder, const view_money_night *current) {
+    if (current->event_count == 0) {
         rows_literal(builder, "Events: none in the calendar.\n");
         return;
     }
     rows_literal(builder, "Events: ");
-    for (size_t index = 0; index < view->event_count; index++) {
+    for (size_t index = 0; index < current->event_count; index++) {
         if (index > 0) rows_literal(builder, ", ");
-        put_event(builder, view->events[index]);
+        put_event(builder, current->events[index]);
     }
     rows_literal(builder, ".\n");
 }
 
-static void put_receipts_income(rows *builder, const view_money_night *view) {
-    const money_sales_shared_night *record = view->record;
-    rows_literal(builder, view->final ? "Income " : "Income so far ");
+static void put_receipts_income(rows *builder, const view_money_night *current) {
+    const money_sales_shared_night *record = current->record;
+    rows_literal(builder, current->final ? "Income " : "Income so far ");
     view_money_put_cents(builder, view_money_income(record));
     rows_literal(builder, " EUR (gross, VAT included; tips not included): bar ");
     view_money_put_cents(builder, record->bar_cents);
@@ -114,14 +114,14 @@ static void put_imported_income(rows *builder, const money_sales_shared_night *r
     rows_literal(builder, ".\n");
 }
 
-static void put_income(rows *builder, const view_money_night *view) {
-    if (view->record == NULL) {
+static void put_income(rows *builder, const view_money_night *current) {
+    if (current->record == NULL) {
         rows_literal(builder, "No income recorded.\n");
-    } else if (view->record->source == MONEY_SOURCE_TOTALS) {
-        put_imported_income(builder, view->record);
+    } else if (current->record->source == MONEY_SOURCE_TOTALS) {
+        put_imported_income(builder, current->record);
     } else {
-        put_receipts_income(builder, view);
-        put_payments(builder, view->record);
+        put_receipts_income(builder, current);
+        put_payments(builder, current->record);
     }
 }
 
@@ -145,29 +145,29 @@ static void put_notes(rows *builder, const money_sales_shared_night *stored) {
     }
 }
 
-static void put_forecast_lines(rows *builder, const view_money_night *view) {
-    if (view->forecast == NULL) {
+static void put_forecast_lines(rows *builder, const view_money_night *current) {
+    if (current->forecast == NULL) {
         rows_literal(builder, "Forecast: none.\n");
         return;
     }
     rows_literal(builder, "Forecast ");
-    view_money_put_forecast(builder, view->forecast);
+    view_money_put_forecast(builder, current->forecast);
     rows_literal(builder, ".\n");
-    if (!view->started) return;
-    rows_literal(builder, view->final ? "Difference to expected: " : "Difference to expected so far: ");
-    view_money_put_difference(builder, view);
+    if (!current->started) return;
+    rows_literal(builder, current->final ? "Difference to expected: " : "Difference to expected so far: ");
+    view_money_put_difference(builder, current);
     rows_literal(builder, ".\n");
 }
 
 void view_money_fill_get(rows *builder, const void *subject) {
     const view_money_subject *view_subject = subject;
-    view_money_night view;
-    view_money_night_of(view_subject, view_subject->answered->night, &view);
+    view_money_night current;
+    view_money_night_of(view_subject, view_subject->answered->night, &current);
     rows_begin(builder, VIEW_MONEY_SHAPE_HEAD);
-    put_state_line(builder, view_subject, &view);
-    put_events_line(builder, &view);
-    put_income(builder, &view);
-    put_notes(builder, view.stored);
-    put_forecast_lines(builder, &view);
+    put_state_line(builder, view_subject, &current);
+    put_events_line(builder, &current);
+    put_income(builder, &current);
+    put_notes(builder, current.stored);
+    put_forecast_lines(builder, &current);
     if (money_sales_shared_nights_full(view_subject->sales)) view_money_put_table_full(builder);
 }

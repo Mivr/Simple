@@ -253,14 +253,14 @@ static void put_name(money_venue_event *entry, const char *name) {
     memcpy(entry->name, name, length < NAME_BYTES ? length : NAME_BYTES);
 }
 
-bool vmb_event(const char *uuid, const char *date, int32_t start_hour, int32_t hours, const char *name) {
+bool vmb_event(const char *uuid, const char *date, int32_t start_hour, const char *name) {
     money_venue_event *entry = free_event();
     if (entry == NULL) return false;
     memset(entry, 0, sizeof *entry);
     if (!vmb_identity(uuid, entry->core.event_id)) return false;
     entry->used = 1;
     entry->core.start_utc = vmb_local(date, start_hour, 0);
-    entry->core.end_utc = entry->core.start_utc + (int64_t)hours * VMB_HOUR_S;
+    entry->core.end_utc = entry->core.start_utc + VMB_HOUR_S;
     entry->core.brand = 1;
     entry->core.status = 1;
     entry->core.kind = 1;
@@ -472,9 +472,9 @@ bool vmb_example_week(void) {
     static const int64_t saturday_parts[4] = {110000, 170000, 105000, 35000};
     int64_t made = vmb_local("2026-12-01", 11, 30);
     return vmb_receipts(vmb_night("2026-12-04"), &friday) && vmb_receipts(vmb_night("2026-12-05"), &saturday) &&
-           vmb_event("8a0c2f6e-51d3-4b7a-8e19-6c4d2b9f0a37", "2026-12-04", 22, 6, "Friday Session") &&
-           vmb_event("3f1e9a52-7c4b-4d2e-9a61-0b5c8d7e2f10", "2026-12-05", 23, 7, "Deep Frequencies") &&
-           vmb_event("c7d94e21-0b6a-4f58-a3e2-91f05d8b6c4a", "2026-12-10", 21, 5, "Vinyl Thursday") &&
+           vmb_event("8a0c2f6e-51d3-4b7a-8e19-6c4d2b9f0a37", "2026-12-04", 22, "Friday Session") &&
+           vmb_event("3f1e9a52-7c4b-4d2e-9a61-0b5c8d7e2f10", "2026-12-05", 23, "Deep Frequencies") &&
+           vmb_event("c7d94e21-0b6a-4f58-a3e2-91f05d8b6c4a", "2026-12-10", 21, "Vinyl Thursday") &&
            vmb_forecast("2026-12-04", MONEY_FORECAST_IMPORT, made, 120000) &&
            vmb_forecast("2026-12-05", MONEY_FORECAST_IMPORT, made, 140000) &&
            vmb_forecast_parts("2026-12-05", FORECAST_PART_LOW | FORECAST_PART_HIGH | FORECAST_PART_BAR | FORECAST_PART_DOOR,

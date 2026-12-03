@@ -85,46 +85,46 @@ static void put_income_segments(rows *builder, const money_sales_shared_night *r
     }
 }
 
-static void put_forecast_segment(rows *builder, const view_money_night *view) {
-    if (view->forecast == NULL) {
+static void put_forecast_segment(rows *builder, const view_money_night *current) {
+    if (current->forecast == NULL) {
         rows_literal(builder, "forecast none");
         return;
     }
     rows_literal(builder, "forecast ");
-    view_money_put_cents(builder, view->forecast->expected_cents);
-    if (!view->started) return;
+    view_money_put_cents(builder, current->forecast->expected_cents);
+    if (!current->started) return;
     rows_literal(builder, ", diff ");
-    view_money_put_versus(builder, view_money_income(view->record), view->forecast->expected_cents);
+    view_money_put_versus(builder, view_money_income(current->record), current->forecast->expected_cents);
 }
 
-static void put_events_segment(rows *builder, const view_money_night *view) {
-    if (view->event_count == 0) {
+static void put_events_segment(rows *builder, const view_money_night *current) {
+    if (current->event_count == 0) {
         rows_literal(builder, "no events");
         return;
     }
     rows_literal(builder, "events: ");
-    for (size_t index = 0; index < view->event_count && index < VIEW_MONEY_NAMES_PER_LINE; index++) {
+    for (size_t index = 0; index < current->event_count && index < VIEW_MONEY_NAMES_PER_LINE; index++) {
         if (index > 0) rows_literal(builder, "; ");
-        view_money_put_event_name(builder, view->events[index]);
-        if (view->events[index]->core.status == VIEW_MONEY_EVENT_CANCELLED) rows_literal(builder, ", cancelled");
+        view_money_put_event_name(builder, current->events[index]);
+        if (current->events[index]->core.status == VIEW_MONEY_EVENT_CANCELLED) rows_literal(builder, ", cancelled");
     }
-    if (view->event_count <= VIEW_MONEY_NAMES_PER_LINE) return;
-    put_count(builder, "; and ", view->event_count - VIEW_MONEY_NAMES_PER_LINE);
+    if (current->event_count <= VIEW_MONEY_NAMES_PER_LINE) return;
+    put_count(builder, "; and ", current->event_count - VIEW_MONEY_NAMES_PER_LINE);
     rows_literal(builder, " more");
 }
 
-void view_money_put_night_line(rows *builder, const view_money_night *view) {
+void view_money_put_night_line(rows *builder, const view_money_night *current) {
     rows_begin(builder, VIEW_MONEY_SHAPE_LINE);
-    view_money_put_date(builder, view->night);
+    view_money_put_date(builder, current->night);
     rows_literal(builder, " ");
-    view_money_put_weekday(builder, view->night, false);
+    view_money_put_weekday(builder, current->night, false);
     put_separator(builder);
-    put_state_label(builder, view->state);
+    put_state_label(builder, current->state);
     put_separator(builder);
-    put_income_segments(builder, view->record);
+    put_income_segments(builder, current->record);
     put_separator(builder);
-    put_forecast_segment(builder, view);
+    put_forecast_segment(builder, current);
     put_separator(builder);
-    put_events_segment(builder, view);
+    put_events_segment(builder, current);
     rows_literal(builder, "\n");
 }

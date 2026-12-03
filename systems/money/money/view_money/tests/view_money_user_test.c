@@ -12,8 +12,8 @@ static bool shows_bytes(const money_answered_money *answered, const char *expect
     bool flagged = false;
     if (vmb_deliver(answered, "") != EVTEST_OK || !vmb_rendered(&shown, &flagged)) return false;
     if (shown.len < length) return false;
-    for (size_t at = 0; at + length <= shown.len; at++) {
-        if (memcmp(shown.ptr + at, expected, length) == 0) return true;
+    for (size_t position = 0; position + length <= shown.len; position++) {
+        if (memcmp(shown.ptr + position, expected, length) == 0) return true;
     }
     return false;
 }
@@ -41,7 +41,7 @@ static bool name_is_written_raw(unsigned byte) {
 }
 
 static void t_user_texts_are_written_as_moneytool_wrote_them(ctest_t *test) {
-    CHECK(test, vmb_reset() && vmb_event(identity_text, "2026-12-12", 20, 2, "x"));
+    CHECK(test, vmb_reset() && vmb_event(identity_text, "2026-12-12", 20, "x"));
     vmb_set_now(vmb_local("2026-12-20", 12, 0));
     for (unsigned byte = 1; byte <= UINT8_MAX; byte++) {
         CHECK(test, name_is_written_raw(byte));
@@ -51,7 +51,7 @@ static void t_user_texts_are_written_as_moneytool_wrote_them(ctest_t *test) {
 
 static void t_a_name_is_cut_at_its_first_terminator_and_an_empty_one_is_named(ctest_t *test) {
     money_answered_money get = vmb_get_night("2026-12-12");
-    CHECK(test, vmb_reset() && vmb_event(identity_text, "2026-12-12", 20, 2, "x"));
+    CHECK(test, vmb_reset() && vmb_event(identity_text, "2026-12-12", 20, "x"));
     memcpy(vmb_venue()->calendar.events[0].name, "ab\0cd", 5);
     vmb_set_now(vmb_local("2026-12-20", 12, 0));
     CHECK(test, vmb_shows(&get) && vmb_has("Events: ab (event "));

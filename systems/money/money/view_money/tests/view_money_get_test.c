@@ -159,9 +159,9 @@ static void t_a_started_night_without_income_compares_zero_with_the_forecast(cte
 static void t_several_events_are_listed_in_start_order_cancelled_and_unnamed(ctest_t *test) {
     bool is_error = true;
     CHECK(test, vmb_reset());
-    CHECK(test, vmb_event("00000000-0000-4000-8000-000000000003", "2026-12-12", 23, 5, "Late Room"));
-    CHECK(test, vmb_event("00000000-0000-4000-8000-000000000001", "2026-12-12", 14, 3, "Afternoon Tea Dance"));
-    CHECK(test, vmb_event("00000000-0000-4000-8000-000000000002", "2026-12-12", 19, 2, ""));
+    CHECK(test, vmb_event("00000000-0000-4000-8000-000000000003", "2026-12-12", 23, "Late Room"));
+    CHECK(test, vmb_event("00000000-0000-4000-8000-000000000001", "2026-12-12", 14, "Afternoon Tea Dance"));
+    CHECK(test, vmb_event("00000000-0000-4000-8000-000000000002", "2026-12-12", 19, ""));
     CHECK(test, vmb_event_status("00000000-0000-4000-8000-000000000001", 3));
     vmb_set_now(vmb_local("2026-12-20", 12, 0));
     vmb_taken(vmb_night_end("2026-12-12"));

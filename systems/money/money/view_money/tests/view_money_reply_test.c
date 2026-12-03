@@ -115,6 +115,12 @@ static void t_the_edges_of_the_nights_and_of_the_range_are_read(ctest_t *test) {
                                                 "tips.\n"));
 }
 
+static bool broken_text(const vmb_direct_run *finished) {
+    core_str_t text;
+    bool is_error = false;
+    return vmb_direct_text(finished, &text, &is_error) && is_error && text.len == strlen(unavailable);
+}
+
 static void t_a_tail_unlike_text_bytes_is_broken(ctest_t *test) {
     money_answered_money answered = vmb_get_night("2026-12-04");
     core_str_t text;
@@ -122,23 +128,22 @@ static void t_a_tail_unlike_text_bytes_is_broken(ctest_t *test) {
     CHECK(test, vmb_reset());
     answered.text_bytes = 3;
     vmb_direct(&answered, "", 0, &run);
-    CHECK(test, vmb_direct_text(&run, &text, &is_error) && is_error && text.len == strlen(unavailable));
+    CHECK(test, broken_text(&run));
     answered.text_bytes = 0;
     vmb_direct(&answered, "abc", 3, &run);
-    CHECK(test, vmb_direct_text(&run, &text, &is_error) && is_error && text.len == strlen(unavailable));
+    CHECK(test, broken_text(&run));
     vmb_direct(&answered, "", 0, &run);
-    CHECK(test, vmb_direct_text(&run, &text, &is_error) && !is_error && text.len > strlen(unavailable));
+    CHECK(test, vmb_direct_text(&run, &text, &is_error));
+    CHECK(test, !is_error && text.len > strlen(unavailable));
 }
 
 static void t_a_missing_selector_is_broken(ctest_t *test) {
     money_answered_money answered = vmb_get_night("2026-12-04");
-    core_str_t text;
-    bool is_error = false;
     CHECK(test, vmb_reset());
     for (uint32_t missing = 1; missing <= 3; missing++) {
         run.reads_missing = missing;
         vmb_direct(&answered, "", 0, &run);
-        CHECK(test, vmb_direct_text(&run, &text, &is_error) && is_error && text.len == strlen(unavailable));
+        CHECK(test, broken_text(&run));
     }
 }
 

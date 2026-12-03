@@ -67,7 +67,7 @@ bool vmb_totals(int32_t night, int64_t bar_cents, int64_t door_cents);
 void vmb_taken(int64_t up_to_utc);
 bool vmb_forecast(const char *date, uint8_t source, int64_t made_utc, int64_t expected_cents);
 bool vmb_forecast_parts(const char *date, uint8_t has, const int64_t parts[4]);
-bool vmb_event(const char *uuid, const char *date, int32_t start_hour, int32_t hours, const char *name);
+bool vmb_event(const char *uuid, const char *date, int32_t start_hour, const char *name);
 bool vmb_event_status(const char *uuid, uint8_t status);
 bool vmb_draft(const char *uuid, const char *name);
 bool vmb_identity(const char *uuid, uint8_t identity[16]);

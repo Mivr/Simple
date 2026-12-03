@@ -152,7 +152,7 @@ static void t_more_than_four_events_name_four_and_count_the_rest(ctest_t *test) 
                                       "00000000-0000-4000-8000-000000000015", "00000000-0000-4000-8000-000000000016"};
     bool is_error = true;
     bool filled = vmb_reset();
-    for (int32_t index = 0; index < 6; index++) filled = filled && vmb_event(ids[index], "2026-12-12", 13 + index, 1, names[index]);
+    for (int32_t index = 0; index < 6; index++) filled = filled && vmb_event(ids[index], "2026-12-12", 13 + index, names[index]);
     CHECK(test, filled && vmb_event_status(ids[1], 3));
     vmb_set_now(vmb_local("2026-12-01", 12, 0));
     CHECK_EQ_STR(test, list_text("2026-12-12", "2026-12-12", &is_error),
@@ -174,10 +174,10 @@ static bool fill_long_night(int32_t night, uint32_t index) {
     bool filled;
     date[eutime_day_to_text(night, date, 10)] = 0;
     filled = vmb_receipts(night, &sale) && vmb_forecast(date, MONEY_FORECAST_IMPORT, vmb_local("2026-12-01", 9, 0), 5000);
-    for (uint32_t at = 0; at < EVENTS_PER_LONG_NIGHT && filled; at++) {
-        snprintf(identity, sizeof identity, "00000000-0000-4000-8000-%012u", index * 10u + at);
-        snprintf(name, sizeof name, "Night %02u event %u with a long invented name for budgets", index, at);
-        filled = vmb_event(identity, date, (int32_t)(13u + at), 1, name);
+    for (uint32_t position = 0; position < EVENTS_PER_LONG_NIGHT && filled; position++) {
+        snprintf(identity, sizeof identity, "00000000-0000-4000-8000-%012u", index * 10u + position);
+        snprintf(name, sizeof name, "Night %02u event %u with a long invented name for budgets", index, position);
+        filled = vmb_event(identity, date, (int32_t)(13u + position), name);
     }
     return filled;
 }

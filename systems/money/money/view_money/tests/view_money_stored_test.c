@@ -34,24 +34,29 @@ static void t_sums_of_stored_amounts_saturate_instead_of_wrapping(ctest_t *test)
     CHECK(test, vmb_has(expected));
 }
 
-static void t_totals_of_stored_amounts_saturate_both_ways(ctest_t *test) {
+static void t_totals_of_stored_amounts_saturate_upwards(ctest_t *test) {
     const vmb_figures high = {.bar = INT64_MAX, .door = INT64_MAX, .cash = INT64_MAX, .receipts = UINT32_MAX};
-    const vmb_figures low = {.bar = INT64_MIN, .door = INT64_MIN, .cash = INT64_MIN, .receipts = UINT32_MAX};
-    money_answered_money highs = vmb_list("2026-12-04", "2026-12-06", 0);
-    money_answered_money lows = vmb_list("2026-12-07", "2026-12-08", 0);
+    money_answered_money answered = vmb_list("2026-12-04", "2026-12-06", 0);
     char expected[128];
     CHECK(test, stage_night("2026-12-04", &high) && vmb_receipts(vmb_night("2026-12-05"), &high));
-    CHECK(test, vmb_receipts(vmb_night("2026-12-06"), &high) && vmb_receipts(vmb_night("2026-12-07"), &low));
-    CHECK(test, vmb_receipts(vmb_night("2026-12-08"), &low));
+    CHECK(test, vmb_receipts(vmb_night("2026-12-06"), &high));
+    vmb_set_now(vmb_local("2026-12-20", 12, 0));
+    vmb_taken(vmb_night_end("2026-12-06"));
+    snprintf(expected, sizeof expected, "Totals over 3 nights: income %s = bar %s + door %s", highest, highest, highest);
+    CHECK(test, strstr(text_of(&answered), expected) != NULL);
+    snprintf(expected, sizeof expected, "receipts %llu, voided 0", (unsigned long long)UINT32_MAX * 3u);
+    CHECK(test, vmb_has(expected) && vmb_has("cash 92233720368547758.07, card 0.00"));
+}
+
+static void t_totals_of_stored_amounts_saturate_downwards(ctest_t *test) {
+    const vmb_figures low = {.bar = INT64_MIN, .door = INT64_MIN, .cash = INT64_MIN, .receipts = 1};
+    money_answered_money answered = vmb_list("2026-12-07", "2026-12-08", 0);
+    char expected[128];
+    CHECK(test, stage_night("2026-12-07", &low) && vmb_receipts(vmb_night("2026-12-08"), &low));
     vmb_set_now(vmb_local("2026-12-20", 12, 0));
     vmb_taken(vmb_night_end("2026-12-08"));
-    snprintf(expected, sizeof expected, "Totals over 3 nights: income %s = bar %s + door %s", highest, highest, highest);
-    CHECK(test, strstr(text_of(&highs), expected) != NULL);
-    snprintf(expected, sizeof expected, "receipts %llu, voided 0", (unsigned long long)UINT32_MAX * 3u);
-    CHECK(test, vmb_has(expected));
-    CHECK(test, vmb_has("cash 92233720368547758.07, card 0.00"));
     snprintf(expected, sizeof expected, "Totals over 2 nights: income %s = bar %s + door %s", lowest, lowest, lowest);
-    CHECK(test, strstr(text_of(&lows), expected) != NULL);
+    CHECK(test, strstr(text_of(&answered), expected) != NULL);
     CHECK(test, vmb_has("cash -92233720368547758.08, card 0.00"));
 }
 
@@ -123,7 +128,7 @@ static void t_stored_source_and_status_values_outside_the_known_ones(ctest_t *te
     CHECK(test, stage_night("2026-12-04", &plain) && vmb_receipts(vmb_night("2026-12-05"), &plain));
     vmb_record(vmb_night("2026-12-04"))->source = 7;
     vmb_record(vmb_night("2026-12-05"))->source = MONEY_SOURCE_TOTALS;
-    CHECK(test, vmb_event("00000000-0000-4000-8000-000000000001", "2026-12-04", 20, 2, "Odd Status"));
+    CHECK(test, vmb_event("00000000-0000-4000-8000-000000000001", "2026-12-04", 20, "Odd Status"));
     vmb_venue()->calendar.events[0].core.status = 255;
     vmb_venue()->calendar.events[0].core.brand = 255;
     vmb_set_now(vmb_local("2026-12-20", 12, 0));
@@ -143,7 +148,7 @@ static void t_an_event_name_without_a_terminator_and_extra_events(ctest_t *test)
     for (uint32_t index = 0; index < 12u; index++) {
         char identity[37];
         snprintf(identity, sizeof identity, "00000000-0000-4000-8000-%012u", index + 1u);
-        CHECK(test, vmb_event(identity, "2026-12-12", 13, 1, "Same Start"));
+        CHECK(test, vmb_event(identity, "2026-12-12", 13, "Same Start"));
     }
     memcpy(vmb_venue()->calendar.events[0].name, name, 56);
     vmb_set_now(vmb_local("2026-12-20", 12, 0));
@@ -183,7 +188,8 @@ static void t_stored_forecast_flags_and_sources_outside_the_known_ones(ctest_t *
 
 CTEST_SUITE("view_money_stored",
             {"sums_of_stored_amounts_saturate_instead_of_wrapping", t_sums_of_stored_amounts_saturate_instead_of_wrapping},
-            {"totals_of_stored_amounts_saturate_both_ways", t_totals_of_stored_amounts_saturate_both_ways},
+            {"totals_of_stored_amounts_saturate_upwards", t_totals_of_stored_amounts_saturate_upwards},
+            {"totals_of_stored_amounts_saturate_downwards", t_totals_of_stored_amounts_saturate_downwards},
             {"a_difference_of_stored_extremes_saturates", t_a_difference_of_stored_extremes_saturates},
             {"a_percent_of_stored_extremes_does_not_wrap", t_a_percent_of_stored_extremes_does_not_wrap},
             {"stored_times_at_the_limits_are_clamped", t_stored_times_at_the_limits_are_clamped},
