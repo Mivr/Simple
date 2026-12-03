@@ -210,7 +210,7 @@ static void garbage_case(fuzz_case *current, const uint8_t *rest, size_t rest_si
     ask_case(current, current->email, current->length);
 }
 
-static void unlike_case(const uint8_t *rest, size_t rest_size) {
+static void unlike_case(size_t rest_size) {
     static members_bench_book out;
     static counts_members_state state;
     static const char tail[] = "a@b.orgabcdefghijklmnop";
@@ -238,7 +238,7 @@ static void run_case(const uint8_t *data, size_t size) {
     for (size_t index = 0; index < count; index++) fold_record(&current, data + HEADER_BYTES + index * RECORD_BYTES);
     check_book(&current);
     if ((data[0] & 0x40u) != 0 && (data[0] & 3u) == 2u) {
-        unlike_case(data + used, size - used);
+        unlike_case(size - used);
         return;
     }
     if ((data[0] & 3u) == 3u) {
