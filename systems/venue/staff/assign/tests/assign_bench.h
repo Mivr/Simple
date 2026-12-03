@@ -44,6 +44,7 @@ typedef struct {
 } bench_put;
 
 bool bench_open(void);
+bool bench_reset(void);
 bool bench_scene(void);
 evtest_kit *bench_kit(void);
 const shifts_roster *bench_roster(void);

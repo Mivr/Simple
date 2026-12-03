@@ -72,6 +72,8 @@ bool assign_call_holds(const call_request *call);
 bool assign_bytes_zero(const void *bytes, size_t count);
 bool assign_offset_ok(int16_t offset);
 bool assign_pay_ok(int32_t pay_cents);
+bool assign_place_fits(uint8_t position, uint8_t slot);
+bool assign_row_fits(const shifts_row *row);
 int64_t assign_clamped_add(int64_t base, int64_t delta);
 
 bool assign_open_world(assign_world *world, const ev_view *view);

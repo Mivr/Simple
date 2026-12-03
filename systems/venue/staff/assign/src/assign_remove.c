@@ -13,11 +13,23 @@ static uint8_t tombstone_problem(const assign_key_run *run) {
     return shifts_room_problem(&run->scope);
 }
 
-static bool bury_default(ev_out *out, const assign_key_run *run, const shifts_item *item) {
+static shifts_row buried_row(const assign_key_run *run, const shifts_item *item) {
     shifts_row row = shifts_row_for(&run->scope, item);
     row.flags = (uint8_t)((row.flags & ~STAFF_ROW_ADDED) | STAFF_ROW_REMOVED);
     row.person = 0;
+    return row;
+}
+
+static bool bury_default(ev_out *out, const assign_key_run *run, const shifts_item *item) {
+    shifts_row row = buried_row(run, item);
     return assign_emit_row(out, run->key->event, &row);
+}
+
+static uint8_t unfit_problem(const assign_key_run *run, const shifts_item *item) {
+    shifts_row row = buried_row(run, item);
+    bool fits = leaves_tombstone(&run->scope, item) ? assign_row_fits(&row)
+                                                    : assign_place_fits(run->key->position, run->key->slot);
+    return fits ? 0 : STAFF_SHIFT_REASON_MALFORMED;
 }
 
 static bool drop_row(ev_out *out, const assign_key_run *run) {
@@ -33,6 +45,7 @@ static assign_problem remove_problem(assign_key_run *run, shifts_item *item) {
         problem.person = item->person;
     }
     if (problem.reason == 0 && leaves_tombstone(&run->scope, item)) problem.reason = tombstone_problem(run);
+    if (problem.reason == 0) problem.reason = unfit_problem(run, item);
     return problem;
 }
 

@@ -32,3 +32,13 @@ int64_t assign_clamped_add(int64_t base, int64_t delta) {
     if (delta < 0 && base < INT64_MIN - delta) return INT64_MIN;
     return base + delta;
 }
+
+bool assign_place_fits(uint8_t position, uint8_t slot) {
+    return position >= 1 && position <= STAFF_POSITIONS_MAX && slot >= 1;
+}
+
+bool assign_row_fits(const shifts_row *row) {
+    if (!assign_place_fits(row->position, row->slot) || row->flags > STAFF_ROW_FLAGS_ALL) return false;
+    if (!assign_offset_ok(row->start_offset) || !assign_offset_ok(row->end_offset)) return false;
+    return assign_pay_ok(row->pay_cents);
+}

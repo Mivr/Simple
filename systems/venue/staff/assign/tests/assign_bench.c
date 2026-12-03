@@ -78,6 +78,19 @@ bool bench_open(void) {
     return evtest_kit_open(&kit, &config, &extra, NULL) == EVTEST_OK;
 }
 
+bool bench_reset(void) {
+    static bool opened;
+    if (!opened) {
+        opened = bench_open();
+        return opened;
+    }
+    refusing = false;
+    kit.journal_used = 0;
+    memset(&calendar_image, 0, sizeof calendar_image);
+    memset(&people_image, 0, sizeof people_image);
+    return evtest_kit_refold(&kit) == EVTEST_OK;
+}
+
 evtest_kit *bench_kit(void) {
     return &kit;
 }
@@ -251,15 +264,20 @@ bool bench_commit_people(void) {
     return evtest_kit_preset(&kit, "venue.people", &people_image.people, sizeof people_image.people) == EVTEST_OK;
 }
 
-bool bench_scene(void) {
+static bool scene_positions(void) {
+    return bench_position(BENCH_BARMAN, "barman", 7000) && bench_position(BENCH_HOST, "host", 6500) &&
+           bench_position(BENCH_DOOR, "door", 6000) && bench_position(BENCH_DJ, "dj", STAFF_PAY_NONE);
+}
+
+static bool scene_calendar(void) {
     shifts_line lines[2] = {{BENCH_BARMAN, 2, -60, 60}, {BENCH_HOST, 1, -30, 0}};
-    if (!bench_open() || !bench_position(BENCH_BARMAN, "barman", 7000) || !bench_position(BENCH_HOST, "host", 6500)) {
-        return false;
-    }
-    if (!bench_position(BENCH_DOOR, "door", 6000) || !bench_position(BENCH_DJ, "dj", STAFF_PAY_NONE)) return false;
     if (!bench_series(3) || !bench_defaults(3, lines, 2, BENCH_NOW)) return false;
     if (!bench_event(1, bench_start(1), bench_start(1) + 7 * BENCH_HOUR) || !bench_link(1, 3)) return false;
-    if (!bench_event(2, bench_start(2), bench_start(2) + 4 * BENCH_HOUR)) return false;
+    return bench_event(2, bench_start(2), bench_start(2) + 4 * BENCH_HOUR);
+}
+
+bool bench_scene(void) {
+    if (!bench_reset() || !scene_positions() || !scene_calendar()) return false;
     bench_person(BENCH_ALEX, true);
     bench_person(BENCH_SAM, true);
     bench_person(BENCH_KIM, true);

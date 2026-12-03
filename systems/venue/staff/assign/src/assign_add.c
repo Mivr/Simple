@@ -11,14 +11,6 @@ static uint8_t room_problem(const assign_put_run *run) {
     return shifts_top_slot(&run->scope, run->put->position) >= ASSIGN_SLOT_MAX ? STAFF_SHIFT_REASON_FULL_EVENT : 0;
 }
 
-static assign_problem add_problem(assign_put_run *run) {
-    assign_problem problem = assign_event_problem(run, true);
-    if (problem.reason == 0) problem = assign_twice_problem(run);
-    if (problem.reason == 0) problem.reason = assign_fixed_problem(run);
-    if (problem.reason == 0) problem.reason = room_problem(run);
-    return problem;
-}
-
 static void default_offsets(const shifts_scope *scope, uint8_t position, shifts_row *row) {
     const shifts_series *defaults = scope->defaults;
     for (unsigned index = 0; defaults != NULL && index < defaults->n_lines && index < SHIFTS_LINES_CAP; index++) {
@@ -40,6 +32,20 @@ static shifts_row added_row(const assign_put_run *run) {
     default_offsets(&run->scope, row.position, &row);
     assign_apply_fixed(&row, run->put);
     return row;
+}
+
+static uint8_t row_problem(const assign_put_run *run) {
+    shifts_row row = added_row(run);
+    return assign_row_fits(&row) ? 0 : STAFF_SHIFT_REASON_MALFORMED;
+}
+
+static assign_problem add_problem(assign_put_run *run) {
+    assign_problem problem = assign_event_problem(run, true);
+    if (problem.reason == 0) problem = assign_twice_problem(run);
+    if (problem.reason == 0) problem.reason = assign_fixed_problem(run);
+    if (problem.reason == 0) problem.reason = room_problem(run);
+    if (problem.reason == 0) problem.reason = row_problem(run);
+    return problem;
 }
 
 void assign_on_add(const ev_view *view, const ev_head *head, const staff_put_shift *event, ev_out *out) {

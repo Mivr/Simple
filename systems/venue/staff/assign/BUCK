@@ -81,3 +81,22 @@ c_test(
     srcs = ["tests/assign_stored_test.c"],
     deps = [":bench"],
 )
+
+c_library(
+    name = "model",
+    srcs = [
+        "tests/assign_fuzz_check.c",
+        "tests/assign_fuzz_key.c",
+        "tests/assign_fuzz_model.c",
+        "tests/assign_fuzz_put.c",
+        "tests/assign_fuzz_records.c",
+    ],
+    headers = ["tests/assign_fuzz.h", "tests/assign_fuzz_world.h"],
+    exported_deps = [":bench"],
+)
+
+c_fuzz(
+    name = "assign_fuzz",
+    srcs = ["tests/assign_fuzz.c"],
+    deps = [":model", "//lib/rt/evtest:evtest"],
+)
