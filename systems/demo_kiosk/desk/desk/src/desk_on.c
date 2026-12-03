@@ -8,12 +8,16 @@ static void answer(ev_out *out, const desk_answer *event) {
     (void)desk_emit_answer(out, event);
 }
 
-static bool seen_before(const desk_book *book, uint32_t request) {
-    return ((book->seen[request / 64u] >> (request % 64u)) & 1u) != 0u;
+static bool marked(const uint64_t *bitmap, uint32_t request) {
+    return ((bitmap[request / 64u] >> (request % 64u)) & 1u) != 0u;
+}
+
+static bool is_taken(const desk_book *book, uint32_t request) {
+    return marked(book->forwarded, request) || marked(book->answered, request);
 }
 
 static bool is_open(const desk_book *book, uint32_t request) {
-    return seen_before(book, request) && ((book->answered[request / 64u] >> (request % 64u)) & 1u) == 0u;
+    return marked(book->forwarded, request) && !marked(book->answered, request);
 }
 
 static bool ask_is_valid(const desk_ask *event) {
@@ -41,7 +45,7 @@ void desk_on_ask(const ev_view *view, const ev_head *head, const desk_ask *event
     desk_answer reply = {.counter = event->counter, .request = event->request};
     (void)head;
     if (book == NULL || event->request > DESK_REQUEST_MAX) return;
-    if (seen_before(book, event->request)) {
+    if (is_taken(book, event->request)) {
         reply.outcome = DESK_OUTCOME_DUPLICATE;
         answer(out, &reply);
     } else if (!ask_is_valid(event)) {
@@ -69,5 +73,24 @@ void desk_on_refused(const ev_view *view, const ev_head *head, const counts_refu
     if (event->reason == COUNTS_REFUSED_FULL) reply.outcome = DESK_OUTCOME_FULL;
     else if (event->reason == COUNTS_REFUSED_UNKNOWN) reply.outcome = DESK_OUTCOME_UNKNOWN;
     else reply.outcome = DESK_OUTCOME_OTHER;
+    answer(out, &reply);
+}
+
+static bool sent_request(const desk_book *book, uint64_t origin_seq, uint32_t *request) {
+    for (uint32_t index = 0; index <= DESK_REQUEST_MAX; index++) {
+        if (book->sent[index] == origin_seq && is_open(book, index)) {
+            *request = index;
+            return true;
+        }
+    }
+    return false;
+}
+
+void desk_on_step_refused(const ev_view *view, const ev_head *head, const ev_step_refused *event, ev_out *out) {
+    const desk_book *book = desk_read_book(view);
+    desk_answer reply = {.total = 0, .counter = 0, .outcome = DESK_OUTCOME_OTHER};
+    (void)head;
+    if (book == NULL || event->origin_seq == 0u || event->origin_system != ev_view_system(view)) return;
+    if (!sent_request(book, event->origin_seq, &reply.request)) return;
     answer(out, &reply);
 }

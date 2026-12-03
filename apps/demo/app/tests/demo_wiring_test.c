@@ -18,9 +18,9 @@ static void t_plan_need_equals_the_three_declared_sizes(ctest_t *test) {
     CHECK_EQ_U64(test, counts.instances, DEMO_PLAN_INSTANCES);
 }
 
-static void t_plan_sizes_are_fifteen_fifteen_and_four(ctest_t *test) {
+static void t_plan_sizes_are_fifteen_sixteen_and_four(ctest_t *test) {
     CHECK_EQ_U64(test, DEMO_PLAN_KINDS, 15);
-    CHECK_EQ_U64(test, DEMO_PLAN_REFS, 15);
+    CHECK_EQ_U64(test, DEMO_PLAN_REFS, 16);
     CHECK_EQ_U64(test, DEMO_PLAN_INSTANCES, 4);
 }
 
@@ -82,7 +82,7 @@ static void t_application_without_first_route_still_builds_in_bench_mode(ctest_t
 
 CTEST_SUITE("demo_wiring",
             {"plan_need_equals_the_three_declared_sizes", t_plan_need_equals_the_three_declared_sizes},
-            {"plan_sizes_are_fifteen_fifteen_and_four", t_plan_sizes_are_fifteen_fifteen_and_four},
+            {"plan_sizes_are_fifteen_sixteen_and_four", t_plan_sizes_are_fifteen_sixteen_and_four},
             {"system_numbers_are_kiosk_first_and_tally_second", t_system_numbers_are_kiosk_first_and_tally_second},
             {"strict_wiring_check_finds_nothing", t_strict_wiring_check_finds_nothing},
             {"strict_plan_builds_ok", t_strict_plan_builds_ok},

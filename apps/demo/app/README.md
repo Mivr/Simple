@@ -29,9 +29,10 @@ with `event-without-subscriber` (`roll.present` is consumed, and `tally` emits i
 
 ## The plan
 
-`evplan_need` reports 15 kinds, 15 references and 4 instances: `DEMO_PLAN_KINDS` (kiosk 9: two runtime, four desk, three
+`evplan_need` reports 15 kinds, 16 references and 4 instances: `DEMO_PLAN_KINDS` (kiosk 9: two runtime, four desk, three
 foreign; tally 6: two runtime, four counts), `DEMO_PLAN_REFS` (the handler and fold rows of both systems and the four route
-targets) and `DEMO_PLAN_INSTANCES`.
+targets; 16 since T525c, whose desk has one handler row more, of the routed `rt.step_refused`, and one fold row swapped,
+`counts.add` for `desk.ask`) and `DEMO_PLAN_INSTANCES`.
 
 A host opening the application declares the three tables, 8-byte aligned, with those sizes
 (`static evplan_kind kinds[DEMO_PLAN_KINDS];`, `evplan_ref refs[DEMO_PLAN_REFS];`,

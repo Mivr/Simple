@@ -65,6 +65,7 @@ c_library(
     ],
     deps = [
         "//lib/mod/roll/catalog:catalog",
+        "//systems/demo_kiosk/foreign:foreign",
         "//systems/demo_tally/counts/catalog:catalog",
     ],
     exported_deps = [
@@ -147,6 +148,8 @@ c_test(name = "replay_finds_changed_handler", srcs = ["tests/changed_handler_tes
 c_test(name = "refused_step_is_stored_routed_back_and_replayed", srcs = ["tests/refused_step_test.c"], deps = _DEPS)
 
 c_test(name = "refusal_limit_stops_host", srcs = ["tests/refusal_limit_test.c"], deps = _DEPS)
+
+c_test(name = "a_refusal_in_tally_is_answered_by_the_desk", srcs = ["tests/refusal_answer_test.c"], deps = _DEPS)
 
 c_test(name = "every_start_is_announced_by_both_instances", srcs = ["tests/starts_test.c"], deps = _DEPS)
 

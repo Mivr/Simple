@@ -21,12 +21,19 @@ static void desk_thunk_refused(const ev_view *view, const ev_head *head, const u
     desk_on_refused(view, head, &event, out);
 }
 
-static void desk_book_thunk_ask(void *state, const ev_head *head, const unsigned char *payload) {
-    desk_ask event;
+static void desk_thunk_step_refused(const ev_view *view, const ev_head *head, const unsigned char *payload,
+                                    ev_out *out) {
+    ev_step_refused event;
+    memcpy(&event, payload, sizeof event);
+    desk_on_step_refused(view, head, &event, out);
+}
+
+static void desk_book_thunk_counts_add(void *state, const ev_head *head, const unsigned char *payload) {
+    counts_add event;
     memcpy(&event, payload, sizeof event);
     uint32_t fixed = sizeof event;
     ev_bytes tail = {.bytes = payload + fixed, .len = head->len - fixed};
-    desk_book_on_ask(state, head, &event, tail);
+    desk_book_on_counts_add(state, head, &event, tail);
 }
 
 static void desk_book_thunk_waiting(void *state, const ev_head *head, const unsigned char *payload) {
@@ -65,6 +72,10 @@ static const ev_emit desk_refused_emits[] = {
     {.kind = DESK_ANSWER, .most = 1, .entry = &desk_answer_entry},
 };
 
+static const ev_emit desk_step_refused_emits[] = {
+    {.kind = DESK_ANSWER, .most = 1, .entry = &desk_answer_entry},
+};
+
 static const ev_handler desk_handlers[] = {
     {.kind = DESK_ASK, .least = sizeof(desk_ask), .entry = &desk_ask_entry, .handle = desk_thunk_ask,
      .emits = desk_ask_emits, .emit_count = sizeof desk_ask_emits / sizeof desk_ask_emits[0]},
@@ -74,10 +85,14 @@ static const ev_handler desk_handlers[] = {
     {.kind = DESK_SLOT_COUNTS_REFUSED, .least = sizeof(counts_refused), .entry = &counts_refused_entry,
      .handle = desk_thunk_refused, .emits = desk_refused_emits,
      .emit_count = sizeof desk_refused_emits / sizeof desk_refused_emits[0]},
+    {.kind = EV_KIND_STEP_REFUSED, .least = sizeof(ev_step_refused), .entry = &ev_rt_step_refused_entry,
+     .handle = desk_thunk_step_refused, .emits = desk_step_refused_emits,
+     .emit_count = sizeof desk_step_refused_emits / sizeof desk_step_refused_emits[0]},
 };
 
 static const ev_fold desk_book_folds[] = {
-    {.kind = DESK_ASK, .least = sizeof(desk_ask), .entry = &desk_ask_entry, .fold = desk_book_thunk_ask},
+    {.kind = DESK_SLOT_COUNTS_ADD, .least = sizeof(counts_add), .entry = &counts_add_entry,
+     .fold = desk_book_thunk_counts_add},
     {.kind = DESK_WAITING, .least = sizeof(desk_waiting), .entry = &desk_waiting_entry,
      .fold = desk_book_thunk_waiting},
     {.kind = DESK_ANSWER, .least = sizeof(desk_answer), .entry = &desk_answer_entry,

@@ -75,8 +75,9 @@ static bool answer_delivered(uint32_t request, bool repeat) {
     return false;
 }
 
-static bool request_seen(const desk_book *book, uint32_t request) {
-    return request < 256u && ((book->seen[request / 64u] >> (request % 64u)) & 1u) != 0u;
+static bool request_taken(const desk_book *book, uint32_t request) {
+    uint64_t bit = (uint64_t)1 << (request % 64u);
+    return request < 256u && ((book->forwarded[request / 64u] | book->answered[request / 64u]) & bit) != 0u;
 }
 
 uint32_t exit_repush(void) {
@@ -84,7 +85,7 @@ uint32_t exit_repush(void) {
     if (!exit_host_states(&exit_host, &repush_states)) return 0;
     for (uint32_t index = 0; index < EXIT_ASKS; index++) {
         const demo_load_ask *ask = &exit_scenario[index];
-        if (answer_delivered(ask->request, is_repeat(index)) || request_seen(&repush_states.book, ask->request)) continue;
+        if (answer_delivered(ask->request, is_repeat(index)) || request_taken(&repush_states.book, ask->request)) continue;
         if (exit_push(ask) == EVHOST_OK) pushed++;
     }
     return pushed;

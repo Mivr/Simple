@@ -86,7 +86,7 @@ static void t_label_of_thirty_three_bytes_is_refused_as_invalid(ctest_t *test) {
 
 static void t_added_with_ticket_two_fifty_five_is_answered(ctest_t *test) {
     CHECK(test, desk_bench_open());
-    CHECK_EQ_I64(test, desk_bench_fold_ask(255, false), EVTEST_OK);
+    CHECK_EQ_I64(test, desk_bench_fold_waiting(255, false), EVTEST_OK);
     CHECK_EQ_I64(test, desk_bench_added(255, 1, 1, false), EVTEST_OK);
     CHECK_EQ_U64(test, evtest_output_count(desk_bench_get()), 1);
 }
@@ -105,7 +105,7 @@ static void t_added_with_a_ticket_above_thirty_two_bits_answers_nothing(ctest_t 
 
 static void t_refused_with_ticket_two_fifty_five_is_answered(ctest_t *test) {
     CHECK(test, desk_bench_open());
-    CHECK_EQ_I64(test, desk_bench_fold_ask(255, false), EVTEST_OK);
+    CHECK_EQ_I64(test, desk_bench_fold_waiting(255, false), EVTEST_OK);
     CHECK_EQ_I64(test, desk_bench_refused(255, 1, COUNTS_REFUSED_FULL, false), EVTEST_OK);
     CHECK_EQ_U64(test, evtest_output_count(desk_bench_get()), 1);
 }

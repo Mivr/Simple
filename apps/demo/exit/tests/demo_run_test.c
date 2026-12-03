@@ -24,6 +24,22 @@ static uint32_t delivered_outcomes(uint16_t outcome) {
     return found;
 }
 
+static uint16_t first_outcome(uint32_t request) {
+    for (uint32_t index = 0; index < EXIT_ASKS; index++) {
+        if (exit_scenario[index].request == request) return outcomes[index].outcome;
+    }
+    return 0;
+}
+
+static void check_book_marks(ctest_t *test) {
+    for (uint32_t request = 0; request < 61u; request++) {
+        uint64_t bit = (uint64_t)1 << (request % 64u);
+        bool forwarded = (host_states.book.forwarded[request / 64u] & bit) != 0;
+        CHECK(test, forwarded == (first_outcome(request) != DESK_OUTCOME_REJECTED));
+        CHECK(test, (host_states.book.answered[request / 64u] & bit) != 0);
+    }
+}
+
 static void t_demo_run_answers_every_ask(ctest_t *test) {
     exit_answer_check answers;
     uint32_t count;
@@ -47,11 +63,7 @@ static void t_demo_run_answers_every_ask(ctest_t *test) {
     CHECK(test, exit_host_states(&exit_host, &host_states));
     CHECK_EQ_U64(test, host_states.book.waiting, 0);
     CHECK_EQ_MEM(test, &host_states.totals, sizeof totals, &totals, sizeof totals);
-    for (uint32_t request = 0; request < 61u; request++) {
-        uint64_t bit = (uint64_t)1 << (request % 64u);
-        CHECK(test, (host_states.book.seen[request / 64u] & bit) != 0);
-        CHECK(test, (host_states.book.answered[request / 64u] & bit) != 0);
-    }
+    check_book_marks(test);
 }
 
 static void t_demo_run_answer_missing_from_the_file_is_caught(ctest_t *test) {

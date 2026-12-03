@@ -165,9 +165,10 @@ static void check_label_and_book_after(ctest_t *test) {
     CHECK_EQ_MEM(test, text->text, text->len, "kiosk desk", 10);
     CHECK_EQ_U64(test, booked->waiting, 0);
     for (uint32_t word = 0; word < DESK_BITMAP_WORDS; word++) {
-        CHECK_EQ_U64(test, booked->seen[word], 0);
+        CHECK_EQ_U64(test, booked->forwarded[word], 0);
         CHECK_EQ_U64(test, booked->answered[word], 0);
     }
+    for (uint32_t request = 0; request <= DESK_REQUEST_MAX; request++) CHECK_EQ_U64(test, booked->sent[request], 0);
     for (uint32_t system = 0; system < DESK_ROSTER_SYSTEMS; system++) CHECK_EQ_U64(test, rostered->presents[system], 0);
 }
 
