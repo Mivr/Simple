@@ -1,0 +1,128 @@
+#include <string.h>
+
+#include "systems/money/pos/items/tests/items_fuzz.h"
+
+static uint32_t up(uint32_t count) {
+    return count == UINT32_MAX ? count : count + 1u;
+}
+
+static uint32_t down(uint32_t count) {
+    return count == 0 ? 0 : count - 1u;
+}
+
+void fuzz_model_reset(fuzz_model *model) {
+    memset(model, 0, sizeof *model);
+    model->exact = true;
+}
+
+static fuzz_item *item_of(fuzz_model *model, uint32_t key) {
+    for (uint32_t index = 0; key != 0 && index < POS_ITEMS_CAP; index++) {
+        if (model->items[index].key == key) return &model->items[index];
+    }
+    return NULL;
+}
+
+static fuzz_item *new_item(fuzz_model *model, uint32_t key) {
+    fuzz_item *item = item_of(model, key);
+    if (item != NULL) return item;
+    for (uint32_t index = 0; index < POS_ITEMS_CAP; index++) {
+        if (model->items[index].key != 0) continue;
+        model->items[index].key = key;
+        model->n_items = up(model->n_items);
+        return &model->items[index];
+    }
+    return NULL;
+}
+
+static void set_item(fuzz_model *model, const pos_item_set *set) {
+    bool in_range = set->n_groups <= POS_ITEM_GROUPS && set->status <= POS_STATUS_DELETED && set->forbid <= 1;
+    if (set->key == 0) return;
+    fuzz_item *item = in_range ? new_item(model, set->key) : NULL;
+    if (item == NULL) {
+        model->n_unapplied = up(model->n_unapplied);
+        return;
+    }
+    item->pos_id = set->pos_id;
+    item->gone = false;
+    uint32_t after = up(set->key);
+    if (after > model->next_key) model->next_key = after;
+}
+
+static void key_fact(fuzz_model *model, uint16_t kind, const pos_key *fact) {
+    fuzz_item *item = item_of(model, fact->key);
+    if (kind == POS_ITEM_NAMED && item == NULL) model->n_unapplied = up(model->n_unapplied);
+    if (item == NULL || kind == POS_ITEM_NAMED) return;
+    if (kind == POS_ITEM_GONE) {
+        item->gone = true;
+        return;
+    }
+    memset(item, 0, sizeof *item);
+    model->n_items = down(model->n_items);
+}
+
+static uint32_t *group_of(fuzz_model *model, uint32_t group) {
+    for (uint32_t index = 0; index < POS_GROUPS_CAP; index++) {
+        if (model->groups[index] == group) return &model->groups[index];
+    }
+    return NULL;
+}
+
+static void group_fact(fuzz_model *model, uint16_t kind, uint32_t group) {
+    uint32_t *slot = group == 0 ? NULL : group_of(model, group);
+    if (group == 0 || (kind == POS_GROUP_DROPPED && slot == NULL) || (kind == POS_GROUP_SET && slot != NULL)) return;
+    if (kind == POS_GROUP_DROPPED) {
+        *slot = 0;
+        model->n_groups = down(model->n_groups);
+        return;
+    }
+    slot = group_of(model, 0);
+    if (slot == NULL) {
+        model->n_unapplied = up(model->n_unapplied);
+        return;
+    }
+    *slot = group;
+    model->n_groups = up(model->n_groups);
+}
+
+void fuzz_model_apply(fuzz_model *model, uint16_t kind, const unsigned char *payload) {
+    pos_item_set set;
+    pos_key key;
+    pos_group_id group;
+    if (kind == POS_ITEM_SET) memcpy(&set, payload, sizeof set);
+    if (kind == POS_ITEM_NAMED || kind == POS_ITEM_GONE || kind == POS_ITEM_DROPPED) memcpy(&key, payload, sizeof key);
+    if (kind == POS_GROUP_SET || kind == POS_GROUP_DROPPED) memcpy(&group, payload, sizeof group);
+    if (kind == POS_ITEM_SET) set_item(model, &set);
+    else if (kind == POS_ITEM_NAMED || kind == POS_ITEM_GONE || kind == POS_ITEM_DROPPED) key_fact(model, kind, &key);
+    else if (kind == POS_GROUP_SET || kind == POS_GROUP_DROPPED) group_fact(model, kind, group.group);
+    else if (kind == POS_REJECTED) model->n_rejected = up(model->n_rejected);
+    else model->exact = false;
+}
+
+static void check_item(const fuzz_item *item, const items_menu *menu) {
+    items_view view;
+    fuzz_require(items_item_view(menu, item->key, &view));
+    fuzz_require(view.pos_id == item->pos_id);
+    fuzz_require((view.sale == ITEMS_SALE_GONE) == item->gone);
+}
+
+void fuzz_model_check(const fuzz_model *model, const items_menu *menu) {
+    items_group_info info;
+    if (!model->exact) return;
+    fuzz_require(menu->n_items == model->n_items && menu->n_groups == model->n_groups);
+    fuzz_require(menu->n_unapplied == model->n_unapplied && menu->n_rejected == model->n_rejected);
+    fuzz_require(menu->next_key == model->next_key && menu->n_changes == 0);
+    for (uint32_t index = 0; index < POS_ITEMS_CAP; index++) {
+        if (model->items[index].key != 0) check_item(&model->items[index], menu);
+    }
+    for (uint32_t index = 0; index < POS_GROUPS_CAP; index++) {
+        if (model->groups[index] != 0) fuzz_require(items_group_describe(menu, model->groups[index], &info));
+    }
+}
+
+void fuzz_counts_check(const items_menu *menu) {
+    uint32_t items = 0, groups = 0, changes = 0;
+    for (uint32_t slot = 0; slot < POS_ITEMS_CAP; slot++) items += menu->items[slot].key != 0 ? 1u : 0u;
+    for (uint32_t slot = 0; slot < POS_GROUPS_CAP; slot++) groups += menu->groups[slot].group != 0 ? 1u : 0u;
+    for (uint32_t slot = 0; slot < POS_CHANGES_CAP; slot++) changes += menu->changes[slot].change != 0 ? 1u : 0u;
+    fuzz_require(items == menu->n_items && groups == menu->n_groups && changes == menu->n_changes);
+}

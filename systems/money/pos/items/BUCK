@@ -104,3 +104,19 @@ c_test(
     srcs = ["tests/items_direct_test.c"],
     deps = [":bench", "//lib/rt/evtest:evtest"],
 )
+
+c_library(
+    name = "model",
+    srcs = ["tests/items_fuzz_records.c", "tests/items_fuzz_model.c"],
+    headers = ["tests/items_fuzz.h"],
+    exported_deps = [
+        ":bench",
+        "//lib/rt/evcat:evcat",
+    ],
+)
+
+c_fuzz(
+    name = "items_fuzz",
+    srcs = ["tests/items_fuzz.c"],
+    deps = [":model", "//lib/rt/evcat:evcat"],
+)
