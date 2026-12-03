@@ -1521,3 +1521,13 @@ The lead's reading:
   including a 17th row on an event leaving an empty open entry.
 - **For T650b/c:** a copy's defaults take `since_utc` from the routed fact's head time; the copy equals its owner
   only if routing keeps the owner's step time. Check it in the wired application.
+
+## Notes from T615b
+
+- T615b (faae920): Venue's `feedback_ask`, 592 module lines, 9 result files, 78 tests; fuzz 90 s locally (the kit
+  is chosen by a hash of the whole input, one in sixteen; mutants had inherited the kit choice and a third of runs
+  cost 10 ms each); seven guard mutations each fail a directed test and the fuzz.
+- Matches `feedback_view`: person 0 is `REFUSED` with reason `NOBODY` (argument errors first); argument texts carry
+  no newline; `missing` is 0. Sent back once to use the view's internal-failure wording `the requests are not
+  available` (accepted differences 1 and 2 of port.md 6.4), so a client sees one text. `mine` with person 0 stays an
+  argument error; `get_request`'s position defaults to the comment count.
