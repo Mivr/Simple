@@ -720,3 +720,12 @@ tool systems is checked by the application's wiring test (T564), not the root.
   return NULL. `CLUB_UTC_OFFSET_S` becomes `VENUE_CALENDAR_UTC_OFFSET_S` (7,200; new code may not depend on
   `systems/club`). Five-argument selectors take a `venue_calendar_span` or `venue_calendar_filter`. Nine guard
   mutations each fail a directed test and the fuzz (147 s).
+
+## Notes from T603c
+
+- T603c (ca353f3): `people_view`. A stored answer that makes no sense (a text length unlike the tail, a tool above 3,
+  an outcome the tool cannot give, an add with `UNCHANGED` or person 0, reason 0 with an empty tail) gets the old
+  tool's "not available" (list) or "not recorded" text with `is_error`; a refusal with reason 0 prints its tail as the
+  internal-failure text; a stored count above 128 is clamped; no "more" line (the longest list is about 20 KB, as in
+  the old tool). The read of `venue.people` is in the glue file (the border check refuses `ev_view_state` in module
+  code). Parity against the old runner is T608a's.
