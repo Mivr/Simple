@@ -802,3 +802,21 @@ removes one.
 
 **AG4. A key store exactly 86,400 seconds old is not trusted.** Today trusts it for that one second; the new
 rule fails closed by one second, which no client can notice. Recorded as a difference in `decisions.md`.
+
+## AH. Revision 5 of the port design
+
+**AH1. Data times stay times.** A comparison of a tick's time with data (an event's time, the local day, a pull
+window) stays a wall-clock comparison, as AF1 keeps a token's `exp` and `nbf`. Only deadlines, holds, retries,
+periods, give-ups and ages are counts of seconds (AE2). A clock set wrong then shows wrong data, as today, and never
+stalls or ends a conversation.
+
+**AH2. A parse walk remembers its records as a range of its own `seq` numbers**, accepted: the range comes from the
+walk's own records (AE1, AE6), and a false match costs one repeated read of a read-only operation. A walk that
+writes may not use it.
+
+**AH3. Idle growth goes to the owner with the phase 3 numbers.** 15 tick bindings store about 78 MB a day on an
+idle server (G10, every event is stored). The port design keeps them; the lead lists the figure in `decisions.md`
+for the owner, measured in phase 3, with the option of fewer tick bindings (a system that needs ticks only while a
+conversation is open could ask for them then).
+
+**AH4.** The requests of `port.md` section 12 to the other designs go to the next runtime and host passes.
