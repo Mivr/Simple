@@ -1114,3 +1114,15 @@ The marks and the template memory T605f pins are recomputed with the placeholder
 wiring does not report a missing route 2 (`caller.ask`), 5 or 6 (`declare.row`), pinned by
 `each_removed_route_gives_its_finding` — is listed for the runtime designer in decisions; it does not block phase 3,
 since the club application's own test asserts every route is present.
+
+## BA. Found by the implementer of T607b (the new dump)
+
+**BA1. In phase 3 a seed is converted without the old records of systems not yet ported, dropped by an exact list
+outside `tools/convert`.** The phase 3 seed (`parity_old seed`, T600b) begins with a notify record (kind `0x0B40`,
+"Unmatched money 2025-05", raised by the old month check at import), and the Venue mapping (T606b) rightly stops on a
+kind it does not map (`CONVERT_UNMAPPED`); the converter never drops a record. Phase 3 compares only Venue's people
+and reservations (6.1, 7.3), and no people or reservations reply reads notify state. So the phase 3 harnesses (T607b's
+tests, T600c's seed conversion) drop, before converting, exactly the old records whose kinds are in a fixed list,
+today `0x0B40` alone, and refuse any other unmapped kind. Each harness tests that the list drops that record and
+that a record of any other unmapped kind still stops the conversion. Phase 4 removes the list when Front's mapping
+(T635a, notify) merges; until then no converted file of a seed is kept as data.
