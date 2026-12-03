@@ -757,3 +757,9 @@ tool systems is checked by the application's wiring test (T564), not the root.
   sweep's non-object cases check it at parity (T608a). Old cases with no arguments now send `{}`. Broken answers are
   not counted (that needs state). A `call.asked` with an out-of-range fixed part is dropped (AQ1). Not ported here:
   `a_command_that_cannot_be_logged_is_a_tool_error` (the handler and host, accepted difference 1).
+
+## Notes from T564b
+
+- T564b: the demo template's memory is the larger of the host's need (about 2.3 MB) and a replay's (two groups and
+  windows, about 4.4 MB); `the_template_memory_fits_a_replay`; T565's kit now replays through `hostsim_replay`
+  (`EVREPLAY_SAME` in every kit replay test).
