@@ -1847,3 +1847,15 @@ The lead's reading:
   just-created request cannot be. **For T650b/T650c:** invoices answers UNKNOWN when the referenced request is not
   yet in `money.bank`, so `payreq` must emit `bank.payreq_added` before `invoices.set_payment` in the same step
   (runtime rule 1 then folds it first); check it in the wired application.
+
+## Notes from T675b
+
+- T675b (312860d): Outside's `sync_view`, 350 module lines, 8 result files, 48 tests; fuzz 208 s locally; four guard
+  mutations fail a directed test and the fuzz, two (the skipped-records rule, the time clamp) a directed test only.
+- Adapter names `pos`, `access`, `website`, `viva` (a systems bit is the adapter index); change counts: `pos` from
+  `outside.money` (changes plus categories, saturating), `website` from `outside.venue`, `access` and `viva` 0.
+  Texts that cannot occur (the unbound error, "no outside systems are connected") are not printed; a broken stored
+  answer gives `Failed: the sync status is not available.` as an error.
+- **Differences for the Outside parity cases (T678), old and new text in the README:** T671c's four (d1 skipped
+  accumulates, viva `TOO_LARGE` is a failure, iCash re-login and skipped receipts not visible); counts are read live
+  at answer time, not at the sync module's last tick; the old "not available"/"no systems" texts no longer occur.
