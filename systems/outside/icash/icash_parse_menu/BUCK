@@ -1,0 +1,47 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "icash_parse_menu",
+    srcs = glob(["src/*.c"]),
+    headers = ["icash_parse_menu.h"] + glob(["src/*.h"]),
+    deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/jpull:jpull",
+        "//lib/rt/evcontract:evcontract",
+    ],
+    exported_deps = [
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/outcall/catalog:catalog",
+        "//lib/rt/evdecl:evdecl",
+        "//systems/money/pos/catalog:catalog",
+        "//systems/outside/foreign:foreign",
+        "//systems/outside/icash/catalog:catalog",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "bench",
+    srcs = [
+        "tests/icash_parse_menu_bench.c",
+        "tests/icash_parse_menu_bench_doc.c",
+        "tests/icash_parse_menu_bench_records.c",
+    ],
+    headers = ["tests/icash_parse_menu_bench.h"],
+    exported_deps = [
+        ":icash_parse_menu",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/outcall:outcall",
+        "//lib/mod/outcall/catalog:catalog",
+        "//lib/rt/evtest:evtest",
+        "//systems/money/pos/catalog:catalog",
+        "//systems/outside/foreign:foreign",
+        "//systems/outside/icash/catalog:catalog",
+    ],
+)
+
+c_test(
+    name = "icash_parse_menu_items_test",
+    srcs = ["tests/icash_parse_menu_items_test.c"],
+    deps = [":bench"],
+)
