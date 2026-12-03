@@ -39,6 +39,10 @@ c_test(name = "outcall_stored_test", srcs = ["tests/outcall_stored_test.c"], dep
 
 c_test(name = "outcall_range_test", srcs = ["tests/outcall_range_test.c"], deps = [":bench", "//lib/rt/evtest:evtest"])
 
+c_test(name = "outcall_refused_test", srcs = ["tests/outcall_refused_test.c"], deps = [":bench", "//lib/rt/evtest:evtest"])
+
+c_test(name = "outcall_count_test", srcs = ["tests/outcall_count_test.c"], deps = [":bench", "//lib/rt/evtest:evtest"])
+
 c_fuzz(
     name = "outcall_fuzz",
     srcs = ["tests/outcall_fuzz.c"],

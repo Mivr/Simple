@@ -8,31 +8,33 @@
 
 enum { OUTCALL_QUEUE_SLOTS = 16, OUTCALL_QUEUE_SERVICES = 8 };
 
+enum { OUTCALL_PHASE_QUEUED = 1, OUTCALL_PHASE_FLYING = 2 };
+
 enum {
-    OUTCALL_QUEUE_START_BY_US = 5000000,
-    OUTCALL_QUEUE_LOST_AFTER_US = 15000000,
-    OUTCALL_QUEUE_WAIT_MAX_US = 35000000,
+    OUTCALL_QUEUE_START_BY_S = 5,
+    OUTCALL_QUEUE_LOST_AFTER_S = 15,
+    OUTCALL_QUEUE_WAIT_MAX_S = 35,
+    OUTCALL_QUEUE_HOLD_MAX_S = 3600,
     OUTCALL_QUEUE_BUDGET_DEFAULT_MS = 10000,
     OUTCALL_QUEUE_US_PER_MS = 1000,
     OUTCALL_QUEUE_US_PER_S = 1000000
 };
 
-enum { OUTCALL_PHASE_QUEUED = 1, OUTCALL_PHASE_FLYING = 2 };
-
 typedef struct {
     outcall_want want;
     uint64_t go_seq;
-    int64_t lost_at_us;
+    uint32_t lost_left_s;
+    uint32_t hold_s;
     uint8_t phase;
     uint8_t attempts;
-    uint8_t anchored;
-    uint8_t reserved[5];
+    uint8_t repeat;
+    uint8_t fresh;
+    uint8_t reserved[4];
 } outcall_slot;
 
 typedef struct {
-    int64_t backoff_until_us;
-    uint32_t backoff_pending_s;
-    uint8_t backing;
+    uint32_t hold_left_s;
+    uint8_t fresh;
     uint8_t reserved[3];
 } outcall_service;
 
@@ -51,8 +53,8 @@ typedef struct {
 } outcall_state;
 
 _Static_assert(sizeof(outcall_slot) == 96, "a queue slot is 96 bytes");
-_Static_assert(sizeof(outcall_service) == 16, "a service's pace is 16 bytes");
-_Static_assert(sizeof(outcall_calls) == 1688, "the queue state is 1,688 bytes");
+_Static_assert(sizeof(outcall_service) == 8, "a service's hold is 8 bytes");
+_Static_assert(sizeof(outcall_calls) == 1624, "the queue state is 1,624 bytes");
 
 extern const ev_module outcall_module;
 

@@ -46,6 +46,12 @@ static void outcall_calls_thunk_result(void *state, const ev_head *head, const u
     outcall_calls_on_result(state, head, &event);
 }
 
+static void outcall_calls_thunk_done(void *state, const ev_head *head, const unsigned char *payload) {
+    outcall_done event;
+    memcpy(&event, payload, sizeof event);
+    outcall_calls_on_done(state, head, &event);
+}
+
 static void outcall_calls_thunk_tick(void *state, const ev_head *head, const unsigned char *payload) {
     clock_tick event;
     memcpy(&event, payload, sizeof event);
@@ -99,6 +105,8 @@ static const ev_fold outcall_calls_folds[] = {
     {.kind = OUTCALL_SLOT_GO, .least = sizeof(outcall_go), .entry = &outcall_go_entry, .fold = outcall_calls_thunk_go},
     {.kind = OUTCALL_SLOT_RESULT, .least = sizeof(outcall_result), .entry = &outcall_result_entry,
      .fold = outcall_calls_thunk_result},
+    {.kind = OUTCALL_SLOT_DONE, .least = sizeof(outcall_done), .entry = &outcall_done_entry,
+     .fold = outcall_calls_thunk_done},
     {.kind = OUTCALL_SLOT_TICK, .least = sizeof(clock_tick), .entry = &clock_tick_entry,
      .fold = outcall_calls_thunk_tick},
     {.kind = EV_KIND_STARTED, .least = sizeof(ev_started), .entry = &ev_rt_started_entry,

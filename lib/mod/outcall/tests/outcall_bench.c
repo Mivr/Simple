@@ -28,6 +28,7 @@ static const ev_catalog bench_catalog = {
 static const ev_instance bench_instances[] = {
     {.module = &outcall_module, .state = &bench_queue, .state_bytes = sizeof bench_queue},
     {.module = &outcall_codec_module},
+    {.module = &outcall_refuser_module},
 };
 
 static const ev_subsystem bench_subsystem = {
@@ -48,11 +49,13 @@ bool outcall_bench_open(void) {
                                .step_bytes = BENCH_STEP_BYTES, .inputs = bench_inputs,
                                .input_count = sizeof bench_inputs / sizeof bench_inputs[0]};
     memset(&ledger, 0, sizeof ledger);
+    outcall_codec_refuse(0);
     return evtest_kit_open(&kit, &config, &extra, NULL) == EVTEST_OK;
 }
 
 bool outcall_bench_reset(void) {
     memset(&ledger, 0, sizeof ledger);
+    outcall_codec_refuse(0);
     if (evtest_kit_spoiled(&kit)) return outcall_bench_open();
     kit.journal_used = 0;
     return evtest_kit_refold(&kit) == EVTEST_OK;

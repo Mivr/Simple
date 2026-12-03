@@ -34,7 +34,7 @@ void outcall_calls_on_want(outcall_calls *state, const ev_head *head, const outc
 void outcall_calls_on_go(outcall_calls *state, const ev_head *head, const outcall_go *event) {
     uint32_t index = 0;
     outcall_slot *slot;
-    if (!outcall_queued_for_go(state, event, &index)) {
+    if (!outcall_slot_for_go(state, event, &index)) {
         count_up(&state->strays);
         return;
     }
@@ -42,16 +42,10 @@ void outcall_calls_on_go(outcall_calls *state, const ev_head *head, const outcal
     slot->phase = OUTCALL_PHASE_FLYING;
     slot->go_seq = head->seq;
     if (slot->attempts < UINT8_MAX) slot->attempts++;
-    slot->lost_at_us = outcall_lost_at(event, head);
-    slot->anchored = ev_time_known(head) ? 1u : 0u;
-}
-
-static void hold_service(outcall_calls *state, uint16_t service, uint32_t retry_after_s) {
-    outcall_service *pace;
-    uint32_t capped = outcall_retry_capped(retry_after_s);
-    if (capped == 0u || !outcall_service_known(service)) return;
-    pace = &state->services[service - 1u];
-    if (capped > pace->backoff_pending_s) pace->backoff_pending_s = capped;
+    slot->lost_left_s = outcall_lost_left(event->budget_ms);
+    slot->hold_s = 0;
+    slot->repeat = 0;
+    slot->fresh = 1;
 }
 
 void outcall_calls_on_result(outcall_calls *state, const ev_head *head, const outcall_result *event) {
@@ -63,65 +57,51 @@ void outcall_calls_on_result(outcall_calls *state, const ev_head *head, const ou
         return;
     }
     slot = &state->slots[index];
-    hold_service(state, slot->want.service, event->retry_after_s);
-    if (!outcall_repeats(slot, event)) {
-        remove_slot(state, index);
-        return;
-    }
-    slot->phase = OUTCALL_PHASE_QUEUED;
-    slot->go_seq = 0;
-    slot->lost_at_us = 0;
-    slot->anchored = 0;
+    if (!outcall_repeats(slot, event)) return;
+    slot->repeat = 1;
+    slot->hold_s = outcall_hold_capped(event->retry_after_s);
+    slot->fresh = 1;
 }
 
-static void remove_lost(outcall_calls *state, int64_t now_us) {
-    uint32_t place = 0;
-    while (place < outcall_count(state)) {
-        if (outcall_slot_lost(&state->slots[place], now_us)) remove_slot(state, place);
-        else place++;
-    }
+static void hold_service(outcall_calls *state, uint16_t service, uint32_t retry_after_s) {
+    outcall_service *hold;
+    uint32_t capped = outcall_hold_capped(retry_after_s);
+    if (!outcall_service_known(service)) return;
+    hold = &state->services[service - 1u];
+    if (capped <= hold->hold_left_s) return;
+    hold->hold_left_s = capped;
+    hold->fresh = 1;
 }
 
-static void anchor_flying(outcall_calls *state, int64_t now_us) {
-    int64_t latest = outcall_later(now_us, OUTCALL_QUEUE_WAIT_MAX_US);
-    uint32_t count = outcall_count(state);
-    for (uint32_t place = 0; place < count; place++) {
-        outcall_slot *slot = &state->slots[place];
-        if (slot->phase != OUTCALL_PHASE_FLYING || slot->anchored != 0u) continue;
-        if (latest < slot->lost_at_us) slot->lost_at_us = latest;
-        slot->anchored = 1u;
-    }
+void outcall_calls_on_done(outcall_calls *state, const ev_head *head, const outcall_done *event) {
+    uint32_t index = 0;
+    (void)head;
+    if (outcall_slot_for_done(state, event, &index)) remove_slot(state, index);
+    hold_service(state, event->service, event->retry_after_s);
 }
 
-static void pace_service(outcall_service *pace, int64_t now_us) {
-    uint32_t pending = outcall_retry_capped(pace->backoff_pending_s);
-    if (pending > 0u) {
-        int64_t until = outcall_later(now_us, (int64_t)pending * OUTCALL_QUEUE_US_PER_S);
-        if (pace->backing == 0u || until > pace->backoff_until_us) pace->backoff_until_us = until;
-        pace->backing = 1u;
-        pace->backoff_pending_s = 0;
-    } else if (pace->backing != 0u && now_us >= pace->backoff_until_us) {
-        pace->backing = 0;
-        pace->backoff_until_us = 0;
-    }
+static void count_slot(outcall_slot *slot, uint32_t missed) {
+    if (slot->phase != OUTCALL_PHASE_FLYING) return;
+    if (slot->repeat != 0u) slot->hold_s = outcall_left_after(slot->hold_s, slot->fresh, missed);
+    else slot->lost_left_s = outcall_left_after(slot->lost_left_s, slot->fresh, missed);
+    slot->fresh = 0;
+}
+
+static void count_service(outcall_service *hold, uint32_t missed) {
+    hold->hold_left_s = outcall_left_after(hold->hold_left_s, hold->fresh, missed);
+    hold->fresh = 0;
 }
 
 void outcall_calls_on_tick(outcall_calls *state, const ev_head *head, const clock_tick *event) {
-    (void)event;
-    if (!ev_time_known(head)) return;
-    remove_lost(state, head->time_us);
-    anchor_flying(state, head->time_us);
+    uint32_t count = outcall_count(state);
+    (void)head;
+    for (uint32_t place = 0; place < count; place++) count_slot(&state->slots[place], event->missed);
     for (uint32_t service = 0; service < OUTCALL_QUEUE_SERVICES; service++) {
-        pace_service(&state->services[service], head->time_us);
+        count_service(&state->services[service], event->missed);
     }
 }
 
 void outcall_calls_on_started(outcall_calls *state, const ev_head *head, const ev_started *event) {
-    uint32_t place = 0;
     (void)head;
     state->starts = event->starts;
-    while (place < outcall_count(state)) {
-        if (state->slots[place].phase == OUTCALL_PHASE_FLYING) remove_slot(state, place);
-        else place++;
-    }
 }

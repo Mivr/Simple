@@ -68,7 +68,7 @@ static void t_want_attempts_one_past_the_top_allow_eight(ctest_t *test) {
     CHECK_EQ_U64(test, attempts_made(test, UINT8_MAX), OUTCALL_ATTEMPTS_MAX);
 }
 
-static void fold_go(ctest_t *test, uint32_t budget_ms, uint8_t attempt) {
+static void fold_go(ctest_t *test, uint32_t budget_ms, uint8_t attempt, uint32_t lost_left_s) {
     outcall_want want = outcall_bench_want_of(2, 1, 0, 1);
     outcall_go sent;
     open_started(test);
@@ -82,14 +82,16 @@ static void fold_go(ctest_t *test, uint32_t budget_ms, uint8_t attempt) {
     CHECK_EQ_I64(test, outcall_bench_fold(OUTCALL_BENCH_GO, &sent, sizeof sent, outcall_bench_t0), EVTEST_OK);
     CHECK_EQ_U64(test, outcall_bench_calls()->slots[0].phase, OUTCALL_PHASE_FLYING);
     CHECK_EQ_U64(test, outcall_bench_calls()->slots[0].attempts, 1);
-    CHECK_EQ_I64(test, outcall_bench_calls()->slots[0].lost_at_us, outcall_bench_t0 + 30 * second);
+    CHECK_EQ_U64(test, outcall_bench_calls()->slots[0].lost_left_s, lost_left_s);
+    CHECK_EQ_U64(test, outcall_bench_calls()->slots[0].fresh, 1);
 }
 
 static void t_go_budget_and_attempt_at_and_past_their_edges_fold_alike(ctest_t *test) {
-    fold_go(test, OUTCALL_BUDGET_MAX_MS, OUTCALL_ATTEMPTS_MAX);
-    fold_go(test, OUTCALL_BUDGET_MAX_MS + 1u, OUTCALL_ATTEMPTS_MAX + 1u);
-    fold_go(test, 0, 1);
-    fold_go(test, 0, 0);
+    fold_go(test, OUTCALL_BUDGET_MAX_MS, OUTCALL_ATTEMPTS_MAX, OUTCALL_QUEUE_WAIT_MAX_S);
+    fold_go(test, OUTCALL_BUDGET_MAX_MS + 1u, OUTCALL_ATTEMPTS_MAX + 1u, OUTCALL_QUEUE_WAIT_MAX_S);
+    fold_go(test, UINT32_MAX, UINT8_MAX, OUTCALL_QUEUE_WAIT_MAX_S);
+    fold_go(test, 0, 1, 30);
+    fold_go(test, 0, 0, 30);
 }
 
 static void step_result(ctest_t *test, uint16_t status, uint8_t outcome, uint8_t exchanged) {

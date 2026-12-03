@@ -55,7 +55,8 @@ static void t_a_want_goes_at_the_next_tick_with_its_times(ctest_t *test) {
     CHECK_EQ_U64(test, sent.attempt, 1);
     CHECK_EQ_MEM(test, sent.arg, sizeof sent.arg, want.arg, sizeof want.arg);
     CHECK_EQ_U64(test, outcall_bench_calls()->slots[0].phase, OUTCALL_PHASE_FLYING);
-    CHECK_EQ_I64(test, outcall_bench_calls()->slots[0].lost_at_us, outcall_bench_t0 + 31 * second);
+    CHECK_EQ_U64(test, outcall_bench_calls()->slots[0].lost_left_s, 30);
+    CHECK_EQ_U64(test, outcall_bench_calls()->slots[0].fresh, 1);
     CHECK_EQ_U64(test, outcall_bench_faults(), 0);
 }
 
@@ -151,7 +152,7 @@ static void t_wants_of_one_service_go_in_the_order_they_came(ctest_t *test) {
     CHECK_EQ_U64(test, outcall_bench_faults(), 0);
 }
 
-static void check_budget(ctest_t *test, uint32_t asked, uint32_t budget_ms) {
+static void check_budget(ctest_t *test, uint32_t asked, uint32_t budget_ms, uint32_t lost_left_s) {
     outcall_want want = outcall_bench_want_of(5, 1, asked, 1);
     outcall_go sent;
     open_started(test);
@@ -161,24 +162,24 @@ static void check_budget(ctest_t *test, uint32_t asked, uint32_t budget_ms) {
     CHECK_EQ_U64(test, sent.budget_ms, budget_ms);
     CHECK_EQ_I64(test, sent.start_by_us, outcall_bench_t0 + 5 * second);
     CHECK_EQ_I64(test, sent.deadline_us, sent.start_by_us + (int64_t)budget_ms * 1000);
-    CHECK_EQ_I64(test, outcall_bench_calls()->slots[0].lost_at_us, sent.deadline_us + 15 * second);
+    CHECK_EQ_U64(test, outcall_bench_calls()->slots[0].lost_left_s, lost_left_s);
 }
 
 static void t_a_budget_of_zero_is_ten_seconds(ctest_t *test) {
-    check_budget(test, 0, 10000);
+    check_budget(test, 0, 10000, 30);
 }
 
 static void t_a_budget_of_one_millisecond_is_kept(ctest_t *test) {
-    check_budget(test, 1, 1);
+    check_budget(test, 1, 1, 21);
 }
 
 static void t_a_budget_at_fifteen_seconds_is_kept(ctest_t *test) {
-    check_budget(test, 15000, 15000);
+    check_budget(test, 15000, 15000, 35);
 }
 
 static void t_the_longest_wait_is_35_seconds_after_the_go(ctest_t *test) {
-    check_budget(test, 15000, 15000);
-    CHECK_EQ_I64(test, outcall_bench_calls()->slots[0].lost_at_us, outcall_bench_t0 + 35 * second);
+    check_budget(test, 15000, 15000, 35);
+    CHECK_EQ_U64(test, outcall_bench_calls()->slots[0].lost_left_s, OUTCALL_QUEUE_WAIT_MAX_S);
 }
 
 static void t_no_go_comes_from_a_want_a_result_or_an_answer(ctest_t *test) {
