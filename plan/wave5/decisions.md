@@ -1427,3 +1427,15 @@ The lead's reading:
   **For T643c:** by BF1 the `ledger` handler refuses an entry whose text does not fit before it emits, so the fold
   never meets one from a live step; the converter stops on such a log. `ledger_lines` and `ledger_counts_between`
   take a page and a range struct (they had 6 and 7 parameters); T643c–h call them that way.
+
+## Notes from T631b
+
+- T631b (fa0c20a): Front's `notify_ask`, 263 code lines, 42 tests; fuzz about 10 s; 14 guard mutations each fail a
+  directed test and the fuzz. Every old `alerttool_args_test` case ported by name: non-object arguments get the broken
+  answer (as `people_ask`, `calendar_ask`); error texts carry no trailing newline (the view adds it); a done
+  notification is still sent to `alerts`, which answers `UNCHANGED`.
+- Address check (host D36): the envelope carries the address of the declarer; the notifications tools are declared in
+  Front's table by `mcp`'s `declare.rows` at {4, 1}, so calls arrive with slot 1, not `notify`'s {4, 2}; the module
+  accepts {its view's system, `MCP_SCOPE`} and drops everything else. **For T634b:** list is tool 0 and mark is tool
+  1 (the golden order) in Front's table; the full `mcp` → `notify_ask` → `alerts` chain is tested by T634b's system
+  tests (the single-subsystem kit cannot host this module; its tests build a two-subsystem plan with `evplan_build`).
