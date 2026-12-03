@@ -1,0 +1,148 @@
+load("@gate//rules:c.bzl", "c_binary", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "new",
+    srcs = [
+        "src/new_answers.c",
+        "src/new_filter.c",
+        "src/new_fixture.c",
+        "src/new_open.c",
+        "src/new_reply.c",
+        "src/new_request.c",
+        "src/new_run.c",
+        "src/new_seed.c",
+    ],
+    headers = [
+        "parity_new.h",
+        "src/new_internal.h",
+    ],
+    deps = [
+        "//apps/club/app:app",
+        "//apps/club/clubd:root",
+        "//lib/drv/https:https",
+        "//lib/fmt/jdom:jdom",
+        "//lib/rt/rawfile:rawfile",
+        "//tools/parity/keys:config",
+        "//tools/parity/keys:emails",
+        "//tools/parity/keys:tokens",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/base/ports:ports",
+        "//lib/sim/hostsim:hostsim",
+        "//lib/sim/simrng:simrng",
+        "//tools/convert/frame:frame",
+        "//tools/convert/venue:venue",
+        "//tools/parity/case:case",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "program",
+    srcs = [
+        "src/new_files.c",
+        "src/new_program.c",
+    ],
+    headers = [
+        "parity_new_program.h",
+        "src/new_files.h",
+    ],
+    deps = [
+        ":new",
+        "//lib/io/posix_fs:posix_fs",
+        "//lib/sim/simfs:simfs",
+    ],
+    exported_deps = ["//lib/base/core:core"],
+    visibility = ["PUBLIC"],
+)
+
+c_binary(
+    name = "parity_new",
+    srcs = ["src/parity_new_main.c"],
+    deps = [":program"],
+)
+
+c_library(
+    name = "seedlog",
+    srcs = ["tests/seedlog.c"],
+    headers = ["tests/seedlog.h"],
+    deps = [
+        "//lib/rt/rawfile:rawfile",
+        "//tools/convert/venue:old",
+    ],
+    exported_deps = ["//lib/base/core:core"],
+)
+
+c_library(
+    name = "newkit",
+    srcs = ["tests/newkit.c"],
+    headers = ["tests/newkit.h"],
+    deps = [
+        ":seedlog",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/rt/rawfile:rawfile",
+        "//lib/sim/simfs:simfs",
+        "//tools/parity/keys:other_jwks",
+    ],
+    exported_deps = [
+        ":new",
+        "//lib/base/ports:ports",
+    ],
+)
+
+_KIT = [
+    ":new",
+    ":newkit",
+]
+
+c_test(name = "new_run_test", srcs = ["tests/new_run_test.c"], deps = _KIT + ["//systems/front/mcp/catalog:catalog"])
+
+c_test(name = "new_access_test", srcs = ["tests/new_access_test.c"], deps = _KIT)
+
+c_test(
+    name = "new_clock_test",
+    srcs = ["tests/new_clock_test.c"],
+    deps = _KIT + [
+        "//apps/club/app:app",
+        "//systems/front/mcp/catalog:catalog",
+        "//systems/venue/people/catalog:catalog",
+    ],
+)
+
+c_test(
+    name = "new_seed_test",
+    srcs = ["tests/new_seed_test.c"],
+    deps = _KIT + [
+        ":seedlog",
+        "//tools/convert/venue:old",
+    ],
+)
+
+c_test(
+    name = "new_golden_test",
+    srcs = ["tests/new_golden_test.c"],
+    deps = _KIT + [
+        "//lib/fmt/jdom:jdom",
+        "//tools/parity/golden:initialize",
+        "//tools/parity/golden:tools_list",
+    ],
+)
+
+c_test(name = "new_program_test", srcs = ["tests/new_program_test.c"], deps = [":program", ":seedlog"])
+
+c_test(name = "new_reply_test", srcs = ["tests/new_reply_test.c"], deps = [":new"])
+
+c_fuzz(name = "new_reply_fuzz", srcs = ["tests/new_reply_fuzz.c"], deps = [":new"])
+
+c_fuzz(
+    name = "new_seed_fuzz",
+    srcs = ["tests/new_seed_fuzz.c"],
+    deps = [
+        ":new",
+        ":seedlog",
+        "//lib/rt/rawfile:rawfile",
+        "//lib/sim/simfs:simfs",
+        "//tools/convert/venue:old",
+    ],
+)

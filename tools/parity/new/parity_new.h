@@ -1,0 +1,114 @@
+#ifndef TOOLS_PARITY_NEW_PARITY_NEW_H
+#define TOOLS_PARITY_NEW_PARITY_NEW_H
+
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+#include "lib/base/core/arena.h"
+#include "lib/base/core/buf.h"
+#include "lib/base/core/str.h"
+#include "lib/base/ports/ports.h"
+#include "lib/sim/hostsim/hostsim.h"
+#include "lib/sim/simrng/simrng.h"
+#include "tools/convert/frame/convert.h"
+#include "tools/convert/venue/venue_convert.h"
+#include "tools/parity/case/case.h"
+
+enum {
+    PARITY_NEW_REQUEST_BYTES = 2 * CASE_BYTES,
+    PARITY_NEW_TEXT_BYTES = HOSTSIM_ANSWER_BYTES + 64,
+    PARITY_NEW_JSON_BYTES = 8388608,
+    PARITY_NEW_ANSWERS = 8,
+    PARITY_NEW_ANSWER_BYTES = 131072,
+    PARITY_NEW_CONVERT_BYTES = 12582912,
+    PARITY_NEW_MOVE_BYTES = 65536,
+    PARITY_NEW_SECOND_MS = 1000
+};
+
+typedef enum {
+    PARITY_NEW_OK = 0,
+    PARITY_NEW_E_ARG,
+    PARITY_NEW_E_OPEN,
+    PARITY_NEW_E_TOKEN,
+    PARITY_NEW_E_BODY,
+    PARITY_NEW_E_HOST,
+    PARITY_NEW_E_SETTLE,
+    PARITY_NEW_E_FULL,
+    PARITY_NEW_E_SEED
+} parity_new_rc;
+
+typedef struct {
+    void *context;
+    bool (*read)(void *context, core_str_t path, core_buf_t *into);
+} parity_new_bodies;
+
+typedef struct {
+    uint32_t starts;
+    uint32_t quiesced;
+    uint32_t requests;
+    uint32_t scripted;
+    uint32_t stalls;
+    uint32_t recycled;
+    uint32_t kept;
+} parity_new_counts;
+
+typedef struct {
+    uint32_t rule;
+    uint32_t status;
+    uint32_t len;
+    uint32_t reserved;
+    char body[PARITY_NEW_ANSWER_BYTES];
+} parity_new_answer;
+
+typedef struct {
+    uint64_t old_seq;
+    uint64_t new_seq;
+    uint32_t run_old;
+    uint32_t run_new;
+    uint32_t dropped;
+    bool intact;
+    size_t read_bytes;
+} parity_new_filter;
+
+typedef struct {
+    convert frame;
+    convert_report report;
+    venue_convert venue;
+    simrng_t random;
+    parity_new_filter filter;
+    _Alignas(16) unsigned char memory[PARITY_NEW_CONVERT_BYTES];
+    unsigned char chunk[PARITY_NEW_MOVE_BYTES];
+} parity_new_seeder;
+
+typedef struct {
+    hostsim sim;
+    ports_kfs_t files;
+    parity_new_bodies bodies;
+    parity_new_counts counts;
+    const case_file *file;
+    int64_t case_now;
+    uint32_t keys_rule;
+    uint32_t answer_count;
+    parity_new_answer answers[PARITY_NEW_ANSWERS];
+    parity_new_seeder seeder;
+    case_values values;
+    core_arena_t arena;
+    core_buf_t text;
+    _Alignas(16) unsigned char json_memory[PARITY_NEW_JSON_BYTES];
+    char request[PARITY_NEW_REQUEST_BYTES];
+    char substituted[PARITY_NEW_REQUEST_BYTES];
+    char arguments[PARITY_NEW_REQUEST_BYTES];
+    char text_room[PARITY_NEW_TEXT_BYTES];
+} parity_new_runner;
+
+void parity_new_prepare(parity_new_runner *runner, ports_kfs_t files, parity_new_bodies bodies);
+parity_new_rc parity_new_run(parity_new_runner *runner, const case_file *file, core_buf_t *transcript);
+parity_new_rc parity_new_seed(parity_new_runner *runner, ports_kfs_t old_files, core_str_t old_name);
+bool parity_new_reply(core_str_t response, bool tool_call, core_arena_t *arena, core_buf_t *text);
+const char *parity_new_rc_text(parity_new_rc result);
+core_str_t parity_new_file_name(void);
+bool parity_new_drop_listed(parity_new_runner *runner, ports_kfs_t old_files, core_str_t old_name);
+core_str_t parity_new_seed_name(void);
+
+#endif

@@ -1,0 +1,83 @@
+#include <string.h>
+
+#include "apps/club/clubd/clubd_root.h"
+#include "tools/parity/new/src/new_internal.h"
+
+static const char file_name[] = "events.raw";
+
+core_str_t parity_new_file_name(void) {
+    return (core_str_t){file_name, sizeof file_name - 1u};
+}
+
+void parity_new_prepare(parity_new_runner *runner, ports_kfs_t files, parity_new_bodies bodies) {
+    runner->files = files;
+    runner->bodies = bodies;
+    memset(&runner->counts, 0, sizeof runner->counts);
+    runner->file = NULL;
+    runner->case_now = 0;
+    runner->keys_rule = 0;
+    runner->answer_count = 0;
+    case_values_clear(&runner->values);
+}
+
+static parity_new_rc settled(int code) {
+    if (code == HOSTSIM_RUNNING) {
+        return PARITY_NEW_OK;
+    }
+    return code == HOSTSIM_NOT_QUIET || code == HOSTSIM_STUCK ? PARITY_NEW_E_SETTLE : PARITY_NEW_E_HOST;
+}
+
+parity_new_rc new_settle(parity_new_runner *runner) {
+    int code = hostsim_quiesce(&runner->sim);
+    runner->counts.quiesced++;
+    new_count_answers(runner);
+    return settled(code);
+}
+
+static parity_new_rc boot(parity_new_runner *runner) {
+    runner->counts.starts++;
+    if (hostsim_start(&runner->sim) != HOSTSIM_RUNNING) {
+        return PARITY_NEW_E_OPEN;
+    }
+    return new_settle(runner);
+}
+
+parity_new_rc new_start(parity_new_runner *runner, int64_t now) {
+    hostsim_config config = {.root = &clubd_root_config, .data = runner->files};
+    parity_new_rc result;
+    if (!hostsim_init(&runner->sim, &config)) {
+        return PARITY_NEW_E_OPEN;
+    }
+    hostsim_wall_set(&runner->sim, now);
+    runner->case_now = now;
+    runner->answer_count = 0;
+    result = new_serve_keys(runner);
+    return result == PARITY_NEW_OK ? boot(runner) : result;
+}
+
+parity_new_rc new_restart(parity_new_runner *runner) {
+    hostsim_crash(&runner->sim);
+    return boot(runner);
+}
+
+parity_new_rc new_stop(parity_new_runner *runner) {
+    return hostsim_stop(&runner->sim) == ROOT_EXIT_OK ? PARITY_NEW_OK : PARITY_NEW_E_HOST;
+}
+
+void new_move_clock(parity_new_runner *runner, int64_t now) {
+    if (now > runner->case_now) {
+        hostsim_advance(&runner->sim, (uint64_t)(now - runner->case_now) * PARITY_NEW_SECOND_MS);
+        runner->counts.stalls++;
+    }
+    hostsim_wall_set(&runner->sim, now);
+    runner->case_now = now;
+}
+
+parity_new_rc new_ticks(parity_new_runner *runner, uint32_t ticks) {
+    int code = hostsim_run_for(&runner->sim, (uint64_t)ticks * PARITY_NEW_SECOND_MS);
+    runner->case_now += ticks;
+    if (code != HOSTSIM_RUNNING) {
+        return settled(code);
+    }
+    return new_settle(runner);
+}
