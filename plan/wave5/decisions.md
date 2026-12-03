@@ -1079,3 +1079,30 @@ Phase 2 is done at `52b6d7a` (verified: 1,500 result files and 12,854 tests per 
 - No runner, converter or timing finding: the seeds converted after BA1's list and no count of seconds ran ahead.
 - The clock jump case was dropped: the old side refuses sign-ins after about 16 months back (key age, not
   reservations).
+
+## Notes from T640a
+
+- T640a (5494353): `money.money` catalog, 23 own entries (sales, forecast, ledger, three `answered`, `imported_call`)
+  and the clock, call and declare libraries; tool rows of the money and cash tools equal both golden files. Names
+  follow D34: the figures are `money.sales_night_figures` (T616a's row writes `sales.night_figures`; D34's name is the
+  one locked). Import-only commands (sent only by `clubd import`) are dropped; their stored facts keep entries and
+  `rejected.command` keeps the old command numbers. Fuzz of the values clean.
+- `money.sales_night_figures` holds the night, `source`, `final` and 48 hour records (24 door, then 24 bar; a records
+  tail, since a fixed part is at most 256 bytes). The lead checked the old `contracts` code: Venue reads only
+  `hours[door|bar][hour].receipts` and `.cents` and `sales_night_final`; 2.2 row 1's "registers, split" is that
+  door/bar split, so nothing is missing.
+- `book_till_cash` sends `money.ledger_add`, its till pre-checks are ask outcomes; `answered_cash_write` has no
+  "difference before" field (one tail per record), so the view derives it.
+
+## Notes from T640e
+
+- T640e (0f1eef7): `money.books` catalog, 1,958 code lines (under 2,000). The 18 old facts are external without
+  `decided_utc`, texts in tails with `text_missing` (D12); `books.raise_refused` internal, 24 bytes, `kind` 0x1001..
+  0x1005 (D13). `fifty_lines_fit_one_request` (50 lines of 376 bytes, 18,800 bytes of records). Fuzz clean.
+- Accepted departures: `view_lines` has a second answer kind, `answered_batch` (one 24-byte result per line, at most
+  50), beside D35's one kind per view; the six text answers share one 120-byte `books_answered` layout with a text
+  tail of up to 4,096 bytes, a view leaving unused fields 0, to keep the module under its line limit.
+- **For T647a–e, T648a–e, T649a–f:** days and amounts in facts carry no range (`evlock` cannot state the 10^10
+  bounds), so each handler and fold checks them; the old match commit's effects on invoices and payments, and the
+  rules passed to the planner, have no entries yet: a module task that needs one adds it (a lock may grow) and says so.
+  `id` became `subject` (rejected) and `target` (voided, and the `books.void` request).
