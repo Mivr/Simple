@@ -1,0 +1,97 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "fiscal",
+    srcs = glob(["src/*.c"]),
+    headers = ["fiscal.h"] + glob(["src/*.h"]),
+    deps = [
+        "//lib/fmt/eutime:eutime",
+        "//lib/rt/evcontract:evcontract",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/rt/evdecl:evdecl",
+        "//systems/money/books/catalog:catalog",
+        "//systems/money/shared/money_sales_shared:money_sales_shared",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "bench",
+    srcs = ["tests/fiscal_bench.c", "tests/fiscal_fixture.c"],
+    headers = ["tests/fiscal_bench.h"],
+    deps = ["//lib/fmt/eutime:eutime"],
+    exported_deps = [
+        ":fiscal",
+        "//lib/rt/evtest:evtest",
+        "//systems/money/books/catalog:catalog",
+        "//systems/money/shared/money_sales_shared:money_sales_shared",
+    ],
+)
+
+c_test(
+    name = "fiscal_device_test",
+    srcs = ["tests/fiscal_device_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "fiscal_report_test",
+    srcs = ["tests/fiscal_report_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "fiscal_vat_test",
+    srcs = ["tests/fiscal_vat_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "fiscal_check_test",
+    srcs = ["tests/fiscal_check_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "fiscal_compare_test",
+    srcs = ["tests/fiscal_compare_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "fiscal_capacity_test",
+    srcs = ["tests/fiscal_capacity_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "fiscal_fold_test",
+    srcs = ["tests/fiscal_fold_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "fiscal_replay_test",
+    srcs = ["tests/fiscal_replay_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "fiscal_module_test",
+    srcs = ["tests/fiscal_module_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "fiscal_answer_test",
+    srcs = ["tests/fiscal_answer_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "fiscal_stored_test",
+    srcs = ["tests/fiscal_stored_test.c"],
+    deps = [":bench"],
+)
