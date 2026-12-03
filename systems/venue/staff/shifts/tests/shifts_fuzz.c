@@ -72,7 +72,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     if (size < SETUP_BYTES) return 0;
     count = (size - SETUP_BYTES) / FUZZ_OP_BYTES;
     stored = data[0] % (STORED_MAX + 1u);
-    fuzz_require(bench_open());
+    fuzz_require(bench_reset());
     fuzz_setup_calendar(data);
     if (count > stored + STEP_MAX) count = stored + STEP_MAX;
     run(data, count, stored);

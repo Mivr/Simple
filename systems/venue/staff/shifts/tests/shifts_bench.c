@@ -66,6 +66,18 @@ bool bench_open(void) {
     return evtest_kit_open(&kit, &config, &extra, NULL) == EVTEST_OK;
 }
 
+bool bench_reset(void) {
+    static bool opened;
+    if (!opened) {
+        opened = bench_open();
+        return opened;
+    }
+    refusing = false;
+    kit.journal_used = 0;
+    memset(&calendar_image, 0, sizeof calendar_image);
+    return evtest_kit_refold(&kit) == EVTEST_OK;
+}
+
 evtest_kit *bench_kit(void) {
     return &kit;
 }
