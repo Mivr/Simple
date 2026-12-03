@@ -1309,3 +1309,16 @@ The lead's reading:
   for a night with no record once taken up past it; the old `night_fails` asked for the record first, so its answers
   are the same). `a_refused_step_still_copies_the_fact` on a test-only refuser. Nine guard mutations each fail a
   directed test, eight the fuzz (`hours != 48` is masked by the tail-length guard). Fuzz clean.
+
+## Notes from T643b
+
+- T643b (601fdb4): Money's `forecast` (selector `money.forecast`), about 440 code lines, 81 tests; fuzz 403 s
+  locally (up to 12 stored records with extreme fields, up to 3 requests, byte for byte against a model); 16 guard
+  mutations each fail a directed test and the fuzz (two gaps closed: `a_set_of_unknown_time_is_stored_with_made_zero`
+  and boundary nights).
+- `made_utc` is not in the catalog's entries: the module stores the head time in whole seconds in its own record (the
+  `OLDER` check and "it replaces the forecast made …" work as before); an unknown head time counts as `made_utc <= 0`,
+  refused `BAD_FIELD`. A put is always a hand edit (source 2; the import put has no sender). Every request is answered
+  through `money.answered_money` with the replaced forecast. Nothing emits `money.forecast_cleared` any more; only the
+  converter writes it. **For the catalog owner:** reasons `BAD_NIGHT` 2 and `BAD_AMOUNT` 3 are named in `forecast.h`,
+  not in `money_catalog.h` (the lock's 1..5 holds them).
