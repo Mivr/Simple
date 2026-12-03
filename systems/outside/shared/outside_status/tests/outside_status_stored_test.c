@@ -90,9 +90,11 @@ static void t_a_phase_outside_one_and_two_changes_nothing(ctest_t *test) {
     for (unsigned index = 0; index < sizeof phases; index++) {
         signin_fetch_status status = {.call = CALL, .phase = phases[index], .outcome = OUTCALL_OUTCOME_OK};
         CHECK(test, outside_status_bench_reset());
+        CHECK(test, outside_status_bench_start(OUTSIDE_STATUS_ACCESS, CALL, START_S));
         CHECK_EQ_U64(test, outside_status_bench_fold_at(SYNC_SIGNIN_FETCH_STATUS, &status, sizeof status, 1), EVTEST_OK);
-        CHECK_EQ_U64(test, outside_status_bench_adapter(OUTSIDE_STATUS_ACCESS)->call, 0);
-        CHECK_EQ_I64(test, outside_status_bench_adapter(OUTSIDE_STATUS_ACCESS)->started_s, 0);
+        CHECK_EQ_U64(test, outside_status_bench_adapter(OUTSIDE_STATUS_ACCESS)->call, CALL);
+        CHECK_EQ_I64(test, outside_status_bench_adapter(OUTSIDE_STATUS_ACCESS)->started_s, START_S);
+        CHECK_EQ_I64(test, outside_status_bench_adapter(OUTSIDE_STATUS_ACCESS)->last_ok_s, 0);
     }
 }
 

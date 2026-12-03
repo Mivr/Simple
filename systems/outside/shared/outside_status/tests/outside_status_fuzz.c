@@ -36,7 +36,7 @@ static const uint16_t kinds[KIND_COUNT] = {EV_KIND_STARTED, ICASH_STARTED, ICASH
 
 static uint32_t build_ended(uint16_t kind, const uint8_t *record, unsigned char *payload) {
     outside_status_bench_result end = {.call = pick_call(record[1]), .operation = (uint16_t)(record[2] % 12u),
-                                       .note = record[3] % 5u, .outcome = record[4], .answer = record[5] % 9u,
+                                       .note = record[3] % 5u, .outcome = record[4] < 128 ? (uint8_t)(record[4] % 11u) : record[4], .answer = record[5] % 9u,
                                        .http_status = (record[7] & 4u) != 0 ? 403u : 0u,
                                        .skipped = pick_skipped(record[7])};
     outside_status_bench_sample sample;
