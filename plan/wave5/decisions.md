@@ -384,3 +384,16 @@ call, service, operation and attempts; a `LIMITED` done with attempts 0 closes n
 `io.blob_stored` gains `outcome` (3.2). The growth check against the previous tip reports exactly the two lines the
 row names (`3 io.blob_stored` in `io.lock`, `4 io.blob_stored` in Front's `mcp.lock`), as ruled; no other entry
 moved. 1,256 result files and 11,237 tests per mode.
+
+## Notes from T555 (the caller directory), for the host and port designers
+
+Merged as built. One entry per email, held by the last person announced; a known with person 0, an empty email or
+one over 64 bytes is ignored and counted; nobody is evicted when full (256); `rt.started` empties the directory,
+counters included. Mutations (empty-email guard, holder replacement, count bound) each fail directed tests and the
+fuzz; fuzz 200,000 runs in 249 s locally after a per-input reset (one start in four is stepped, so the start path
+still runs; capacity is still reached). Differences from today: no shape check of the email (today's `people`
+checks it before announcing); a gone person's entry is deleted, not kept inactive; with two people on one email
+the last announced wins where today the lowest id does. **Duty for the port of `people` (T603a):** `people` never
+announces an email held by another active person (today's `EMAIL_TAKEN`) and never announces an empty or invalid
+email for a person who has one: otherwise `known(A,e) known(B,e) gone(B)` leaves `e` finding nobody, and an
+invalid re-announcement leaves the old email. Name a test for each in the T603 rows.
