@@ -45,7 +45,7 @@ static void t_the_largest_blob_from_parts_and_one_byte_more(ctest_t *test) {
     CHECK(test, write_wide(STREAM, LAST + 1));
     CHECK_EQ_U64(test, fx_count_files().stagings, 0);
     CHECK(test, fx_close(INK, STREAM, WIDE_PARTS + 1, BLOBS_BYTES_MAX + 1u));
-    CHECK_EQ_U64(test, fx_queued(INK), 0);
+    CHECK(test, fx_answered_once(INK, IO_STORED_LIMIT, STREAM, (uint64_t)WIDE_PARTS * WIDE));
     CHECK_EQ_U64(test, fx_count_files().finals, 0);
 }
 
@@ -58,7 +58,7 @@ static void t_the_most_parts_and_one_more(ctest_t *test) {
     for (uint32_t index = 0; index <= BLOBS_PARTS_MAX; index++) CHECK(test, part_at(STREAM, index, index, 1));
     CHECK_EQ_U64(test, fx_count_files().stagings, 0);
     CHECK(test, fx_close(INK, STREAM, BLOBS_PARTS_MAX + 1, BLOBS_PARTS_MAX + 1));
-    CHECK_EQ_U64(test, fx_queued(INK), 0);
+    CHECK(test, fx_answered_once(INK, IO_STORED_LIMIT, STREAM, BLOBS_PARTS_MAX));
 }
 
 static void open_streams(ctest_t *test, uint32_t count) {
@@ -81,6 +81,7 @@ static void t_the_most_open_streams_and_one_more(ctest_t *test) {
     for (uint32_t index = 0; index <= BLOBS_STREAMS; index++) CHECK(test, fx_close(index % 2 == 0 ? INK : PAD, index, 1, 8));
     CHECK(test, drained(BLOBS_STREAMS));
     CHECK_EQ_U64(test, fx_scribe[INK].stored + fx_scribe[PAD].stored, BLOBS_STREAMS);
+    CHECK_EQ_U64(test, fx_scribe[INK].failed + fx_scribe[PAD].failed, 1);
     CHECK_EQ_U64(test, fx_count_files().finals, BLOBS_STREAMS);
     CHECK_EQ_U64(test, fx_count_files().stagings, 0);
 }

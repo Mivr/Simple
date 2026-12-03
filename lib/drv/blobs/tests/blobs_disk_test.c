@@ -57,13 +57,14 @@ static void check_still_serving(ctest_t *test) {
     CHECK_EQ_U64(test, fx_count_files().finals, 2);
 }
 
-static void t_a_close_whose_write_fails_answers_nothing(ctest_t *test) {
+static void t_a_close_whose_write_fails_is_answered_disk(ctest_t *test) {
     for (uint32_t index = 0; index < sizeof replace_faults / sizeof replace_faults[0]; index++) {
         start_with_a_kept_blob(test);
         CHECK(test, fx_part(INK, STREAM, 0, PART));
         CHECK(test, fx_part(INK, STREAM, 1, PART));
         arm(replace_faults[index]);
         CHECK(test, fx_close(INK, STREAM, 2, 2 * PART));
+        CHECK(test, fx_answered_once(INK, IO_STORED_DISK, STREAM, 2 * PART));
         check_still_serving(test);
     }
 }
@@ -78,6 +79,7 @@ static void t_a_part_whose_append_fails_ends_the_stream(ctest_t *test) {
             fx_fault(SIMFS_FAULT_NONE, 0);
             CHECK(test, fx_part(INK, STREAM, 2u - first, PART));
             CHECK(test, fx_close(INK, STREAM, 3u - first, (3u - first) * PART));
+            CHECK(test, fx_answered_once(INK, IO_STORED_DISK, STREAM, (1u - first) * PART));
             check_still_serving(test);
         }
     }
@@ -122,7 +124,7 @@ static void t_a_failed_staging_removal_at_the_first_part_opens_nothing(ctest_t *
     fx_fault(SIMFS_FAULT_FSYNC_IO, 1);
     CHECK(test, fx_part(INK, STREAM, 0, PART));
     CHECK(test, fx_close(INK, STREAM, 1, PART));
-    CHECK_EQ_U64(test, fx_queued(INK), 0);
+    CHECK(test, fx_answered_once(INK, IO_STORED_DISK, STREAM, 0));
     CHECK_EQ_U64(test, fx_count_files().stagings, 1);
     CHECK(test, fx_part(INK, STREAM, 0, PART));
     CHECK(test, fx_close(INK, STREAM, 1, PART));
@@ -131,7 +133,7 @@ static void t_a_failed_staging_removal_at_the_first_part_opens_nothing(ctest_t *
 }
 
 CTEST_SUITE("blobs_disk",
-            {"a_close_whose_write_fails_answers_nothing", t_a_close_whose_write_fails_answers_nothing},
+            {"a_close_whose_write_fails_is_answered_disk", t_a_close_whose_write_fails_is_answered_disk},
             {"a_part_whose_append_fails_ends_the_stream", t_a_part_whose_append_fails_ends_the_stream},
             {"a_put_whose_write_fails_returns_false_and_answers_nothing",
              t_a_put_whose_write_fails_returns_false_and_answers_nothing},

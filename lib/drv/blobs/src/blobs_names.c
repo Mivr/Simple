@@ -55,9 +55,9 @@ uint8_t blobs_row_taking(const blobs *store, uint16_t system, uint16_t kind, boo
     return BLOBS_NO_ROW;
 }
 
-uint8_t blobs_row_of_system(const blobs *store, uint16_t system) {
+uint8_t blobs_row_storing(const blobs *store, uint16_t system, uint16_t kind) {
     for (uint16_t index = 0; index < store->config.kind_count; index++) {
-        if (store->kinds[index].system == system) return (uint8_t)index;
+        if (store->kinds[index].system == system && store->kinds[index].stored_kind == kind) return (uint8_t)index;
     }
     return BLOBS_NO_ROW;
 }

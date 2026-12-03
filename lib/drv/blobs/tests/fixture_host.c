@@ -56,6 +56,8 @@ typedef struct {
     simrng_t rng;
     rawfile_guard guard;
     scribe_state scribe[FIXTURE_SYSTEMS];
+    ledger_state ledger;
+    uint32_t bad_answers;
     unsigned char stored_hashes[FIXTURE_STORED_KEPT][IO_HASH_BYTES];
     uint32_t stored_count;
     uint32_t window_next;
@@ -95,10 +97,6 @@ static bool lock_held(void *context) {
 }
 
 static const ports_lock_ops_t lock_ops = {.acquire = lock_acquire, .release = lock_release, .held = lock_held};
-
-static const unsigned char *window_thunk(void *context, const unsigned char *hash, uint32_t *bytes) {
-    return blobs_window(context, hash, bytes);
-}
 
 static void default_kinds(void) {
     memset(fx_kinds, 0, sizeof fx_kinds);
@@ -195,7 +193,7 @@ bool fx_start(void) {
     blobs_config config = fx_config();
     evhost_config hosting = host_config();
     if (!blobs_init(&fx_store, &config)) return false;
-    evhost_set_blobs(&fx_host, window_thunk, &fx_store);
+    evhost_set_blobs(&fx_host, blobs_window, &fx_store);
     return evhost_open(&fx_host, &hosting, NULL) == EVHOST_OK;
 }
 
@@ -220,9 +218,27 @@ bool fx_run(void) {
 }
 
 void fx_turn(bool low_space) {
+    fx_turn_after(0, low_space);
+}
+
+void fx_turn_after(uint32_t away_ms, bool low_space) {
     drv port = fx_port();
-    drv_turn turn = {.wait_ms = 0, .away_ms = 0, .starts = fx_starts(), .accept = true, .low_space = low_space};
+    drv_turn turn = {.wait_ms = 0, .away_ms = away_ms, .starts = fx_starts(), .accept = true, .low_space = low_space};
     port.turn(port.self, &turn);
+}
+
+bool fx_one_answer(uint16_t system, uint8_t outcome) {
+    uint64_t before;
+    if (system >= FIXTURE_SYSTEMS || fx_queued(system) != 1) return false;
+    before = fx_scribe[system].stored + fx_scribe[system].failed;
+    if (!fx_run() || fx_queued(system) != 0 || fx_bad_answers != 0) return false;
+    if (fx_scribe[system].stored + fx_scribe[system].failed != before + 1u) return false;
+    return fx_scribe[system].last_stored.outcome == outcome;
+}
+
+bool fx_answered_once(uint16_t system, uint8_t outcome, uint64_t stream, uint64_t received) {
+    if (!fx_one_answer(system, outcome)) return false;
+    return fx_scribe[system].last_stored.stream == stream && fx_scribe[system].last_stored.bytes == received;
 }
 
 uint64_t fx_starts(void) {
@@ -287,6 +303,8 @@ static void take_state(host_saved *into) {
     into->rng = rng;
     into->guard = guard;
     memcpy(into->scribe, fx_scribe, sizeof fx_scribe);
+    into->ledger = fx_ledger;
+    into->bad_answers = fx_bad_answers;
     memcpy(into->stored_hashes, fx_stored_hashes, sizeof fx_stored_hashes);
     into->stored_count = fx_stored_count;
     into->window_next = fx_windows.next;
@@ -303,6 +321,8 @@ static void put_state(const host_saved *from) {
     rng = from->rng;
     guard = from->guard;
     memcpy(fx_scribe, from->scribe, sizeof fx_scribe);
+    fx_ledger = from->ledger;
+    fx_bad_answers = from->bad_answers;
     memcpy(fx_stored_hashes, from->stored_hashes, sizeof fx_stored_hashes);
     fx_stored_count = from->stored_count;
     fx_windows.next = from->window_next;

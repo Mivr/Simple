@@ -11,7 +11,7 @@ static bool tear_at(uint32_t part, uint64_t torn) {
     fx_fault(SIMFS_FAULT_DIE, 2);
     crash_parts(part);
     crash_close();
-    if (fx_queued(INK) != 0) return false;
+    if (!fx_one_answer(INK, IO_STORED_DISK)) return false;
     return crash_recovered(false, false);
 }
 

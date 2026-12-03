@@ -59,10 +59,16 @@ typedef struct {
     uint64_t ended_at_start;
     uint64_t answered;
     uint64_t stored;
+    uint64_t failed;
     io_blob_stored last_stored;
     uint64_t seen;
     fixture_seen last_seen;
 } scribe_state;
+
+typedef struct {
+    uint64_t answers;
+    io_blob_stored last_stored;
+} ledger_state;
 
 typedef struct {
     uint64_t steps;
@@ -92,6 +98,8 @@ typedef struct {
 
 extern const ev_application fixture_application;
 extern scribe_state fx_scribe[FIXTURE_SYSTEMS];
+extern ledger_state fx_ledger;
+extern uint32_t fx_bad_answers;
 extern unsigned char fx_stored_hashes[FIXTURE_STORED_KEPT][IO_HASH_BYTES];
 extern uint32_t fx_stored_count;
 
@@ -129,7 +137,10 @@ drv fx_port(void);
 uint32_t fx_queued(uint16_t system);
 bool fx_run(void);
 void fx_turn(bool low_space);
+void fx_turn_after(uint32_t away_ms, bool low_space);
 uint64_t fx_starts(void);
+bool fx_one_answer(uint16_t system, uint8_t outcome);
+bool fx_answered_once(uint16_t system, uint8_t outcome, uint64_t stream, uint64_t received);
 
 bool fx_deliver(const fx_record *record);
 bool fx_part(uint16_t system, uint64_t stream, uint32_t index, uint32_t bytes);

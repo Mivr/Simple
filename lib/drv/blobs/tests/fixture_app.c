@@ -6,6 +6,8 @@
 #include "lib/drv/blobs/tests/fixture.h"
 
 scribe_state fx_scribe[FIXTURE_SYSTEMS];
+ledger_state fx_ledger;
+uint32_t fx_bad_answers;
 unsigned char fx_stored_hashes[FIXTURE_STORED_KEPT][IO_HASH_BYTES];
 uint32_t fx_stored_count;
 
@@ -37,6 +39,9 @@ static const ev_entry *const scribe_entries[] = {&io_blob_part_entry, &io_blob_c
 static const ev_catalog *const scribe_libraries[] = {&io_library};
 static const ev_catalog ink_catalog = {.name = "ink.scribe", .scope = 1, .entries = scribe_entries, .entry_count = 5,
                                        .libraries = scribe_libraries, .library_count = 1};
+static const ev_entry *const ledger_entries[] = {&io_blob_part_entry, &io_blob_close_entry, &io_blob_stored_entry};
+static const ev_catalog ledger_catalog = {.name = "ink.ledger", .scope = 2, .entries = ledger_entries,
+                                          .entry_count = 3, .libraries = scribe_libraries, .library_count = 1};
 static const ev_catalog pad_catalog = {.name = "pad.scribe", .scope = 1, .entries = scribe_entries, .entry_count = 5,
                                        .libraries = scribe_libraries, .library_count = 1};
 
@@ -75,7 +80,7 @@ static void scribe_on_stored(const ev_view *view, const ev_head *head, const uns
     unsigned char *reserved;
     (void)head;
     memcpy(&stored, payload, sizeof stored);
-    window = ev_view_blob(view, stored.hash, &bytes);
+    window = stored.outcome == IO_STORED_OK ? ev_view_blob(view, stored.hash, &bytes) : NULL;
     seen = (fixture_seen){.stream = stored.stream, .bytes = bytes, .found = window != NULL ? 1u : 0u};
     for (uint32_t index = 0; window != NULL && index < bytes; index++) seen.sum += window[index];
     reserved = ev_reserve(out, KIND_SEEN, sizeof seen);
@@ -84,17 +89,31 @@ static void scribe_on_stored(const ev_view *view, const ev_head *head, const uns
     ev_commit(out);
 }
 
+static bool answer_sound(const io_blob_stored *stored) {
+    static const uint8_t no_hash[IO_HASH_BYTES] = {0};
+    if (stored->outcome == IO_STORED_OK) return stored->source == IO_SOURCE_DRIVER || stored->source == IO_SOURCE_PARTS;
+    if (stored->outcome > IO_STORED_EXPIRED || stored->source != IO_SOURCE_PARTS) return false;
+    return memcmp(stored->hash, no_hash, IO_HASH_BYTES) == 0;
+}
+
+static void keep_answer(const io_blob_stored *stored) {
+    if (!answer_sound(stored)) fx_bad_answers++;
+    if (stored->outcome != IO_STORED_OK) return;
+    memcpy(fx_stored_hashes[fx_stored_count % FIXTURE_STORED_KEPT], stored->hash, IO_HASH_BYTES);
+    fx_stored_count++;
+}
+
 static void fold_stored(scribe_state *scribe, const unsigned char *payload) {
     io_blob_stored stored;
     memcpy(&stored, payload, sizeof stored);
-    scribe->stored++;
+    scribe->stored += stored.outcome == IO_STORED_OK ? 1u : 0u;
+    scribe->failed += stored.outcome == IO_STORED_OK ? 0u : 1u;
     scribe->last_stored = stored;
     if (scribe->waiting != 0 && stored.stream == scribe->waiting_stream) {
         scribe->waiting = 0;
         scribe->answered++;
     }
-    memcpy(fx_stored_hashes[fx_stored_count % FIXTURE_STORED_KEPT], stored.hash, IO_HASH_BYTES);
-    fx_stored_count++;
+    keep_answer(&stored);
 }
 
 static void fold_write(scribe_state *scribe, const unsigned char *payload) {
@@ -154,18 +173,44 @@ static const ev_instance ink_instances[] = {
 static const ev_instance pad_instances[] = {
     {.module = &scribe_module, .state = &fx_scribe[PAD], .state_bytes = sizeof(scribe_state)}};
 
+static void ledger_fold(void *state, const ev_head *head, const unsigned char *payload) {
+    ledger_state *ledger = state;
+    (void)head;
+    memcpy(&ledger->last_stored, payload, sizeof ledger->last_stored);
+    ledger->answers++;
+    keep_answer(&ledger->last_stored);
+}
+
+static const ev_fold ledger_folds[] = {
+    {.kind = OTHER_STORED, .least = sizeof(io_blob_stored), .entry = &io_blob_stored_entry, .fold = ledger_fold},
+};
+
+static const ev_selector ledger_selectors[] = {
+    {.name = "ledger.book", .offset = 0, .bytes = sizeof(ledger_state), .folds = ledger_folds, .fold_count = 1},
+};
+
+static const ev_module ledger_module = {.name = "ledger.keeper", .selectors = ledger_selectors, .selector_count = 1,
+                                        .state_bytes = sizeof(ledger_state)};
+
+static const ev_instance ledger_instances[] = {
+    {.module = &ledger_module, .state = &fx_ledger, .state_bytes = sizeof(ledger_state)}};
+
 static const ev_subsystem ink_subsystems[] = {
-    {.name = "scribe", .catalog = &ink_catalog, .instances = ink_instances, .instance_count = 1}};
+    {.name = "scribe", .catalog = &ink_catalog, .instances = ink_instances, .instance_count = 1},
+    {.name = "ledger", .catalog = &ledger_catalog, .instances = ledger_instances, .instance_count = 1}};
 static const ev_subsystem pad_subsystems[] = {
     {.name = "scribe", .catalog = &pad_catalog, .instances = pad_instances, .instance_count = 1}};
 
 static const ev_kind_ref scribe_inputs[] = {{.kind = KIND_WRITE, .entry = &write_entry},
                                             {.kind = KIND_STORED, .entry = &io_blob_stored_entry}};
+static const ev_kind_ref ink_inputs[] = {{.kind = KIND_WRITE, .entry = &write_entry},
+                                         {.kind = KIND_STORED, .entry = &io_blob_stored_entry},
+                                         {.kind = OTHER_STORED, .entry = &io_blob_stored_entry}};
 static const ev_kind_ref scribe_outlets[] = {{.kind = KIND_PART, .entry = &io_blob_part_entry},
                                              {.kind = KIND_CLOSE, .entry = &io_blob_close_entry}};
 
 static const ev_system ink_system = {
-    .name = "ink", .subsystems = ink_subsystems, .subsystem_count = 1, .inputs = scribe_inputs, .input_count = 2,
+    .name = "ink", .subsystems = ink_subsystems, .subsystem_count = 2, .inputs = ink_inputs, .input_count = 3,
     .outlets = scribe_outlets, .outlet_count = 2, .step_bytes = FIXTURE_STEP_BYTES,
     .inbox_bytes = FIXTURE_INBOX_BYTES, .inbox_inputs = INK_INBOX_INPUTS};
 
@@ -181,6 +226,8 @@ const ev_application fixture_application = {.name = "blobs", .systems = fixture_
 
 void fixture_reset_states(void) {
     memset(fx_scribe, 0, sizeof fx_scribe);
+    memset(&fx_ledger, 0, sizeof fx_ledger);
     memset(fx_stored_hashes, 0, sizeof fx_stored_hashes);
     fx_stored_count = 0;
+    fx_bad_answers = 0;
 }
