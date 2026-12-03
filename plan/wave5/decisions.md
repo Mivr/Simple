@@ -54,6 +54,7 @@ changed here and in the work that followed from it.
 | 2026-12-02 | Sign-in, log mode as it is today and stays: `ACCESS_MODE=log` admits the UNCHECKED email of a forged or expired token, with no reserved-address check. That is what log mode is for (first deployment only); the deployment notes say production runs `enforce`. Should the new server refuse to start in log mode unless a second, explicit setting says so, so that it cannot be left on by accident? | Everything; behaviour kept as today |
 | 2026-12-03 | Idle growth (AH3, port.md 4.9 M3b, Q1): ticks about 78 MB a day; connector polls add about 57 MB a day (predicted, `port.md` 4.9 M3b; measured by T677a–c); together about 135 MB, above the checkpoint's 100 MB flag. Options, none in this plan: ticks only while a conversation is open (AH3); longer idle periods for the catalog and calendar pulls; a parse module that keeps a digest per record and emits a put only for a changed one | Everything; the line is replaced by T677a–c's measured figures |
 | 2026-12-03 | A slow-reading client can stall the whole host for up to 10 seconds per answer (phase 2 exit review m7, ruling AX8). Today's server serves one connection at a time and stalls the same way. Remove it now (a per-slot overflow, or end such an answer as failed), or keep today's behaviour? | Everything; kept as today |
+| 2026-12-03 | Phase 3 checkpoint, flagged (decisions "Phase 3 checkpoint"): (1) writes store 10–20 times today's bytes, `reservations.book` 4,394 against a 4,000 flag; (2) a read stores its reply three times, about 30 KB per list call (predicted 1,500), so the log grows with reads; (3) a verifying replay runs at 117 records a second (today 70,204), `fold_only` at 103,465; (4) 22 writing calls a second on a real file against 347 today, measured with the runner's stored rest ticks, to be measured again without them; (5) idle growth from ticks 90 MB a day measured, about 147 MB with the predicted polls. Options, none in this plan: store a reply once (Front's `http.send` referring to the routed `call.reply` instead of copying it), ticks only while a conversation is open (AH3), a replay that verifies every Nth step | Phase 4 goes ahead on the standing instruction; the figures stand for the owner's call |
 
 ## Known limits found while building
 
@@ -1236,3 +1237,44 @@ Phase 2 is done at `52b6d7a` (verified: 1,500 result files and 12,854 tests per 
   Venue's people catalog; each lock line equals the owner's (checked by hash and literally). Front sends nothing across
   the border by its foreign catalog and receives no `call.request_<n>` (it emits them). **For T634b:** Front's system
   does not declare it yet; T634b sets `.foreign`.
+
+## Notes from T609a
+
+- T609a (6212d8a): `tools/bench/phase3` (two programs, `phase3_new` and `phase3_old`, run as two processes, and the
+  Python driver) and `plan/wave5/phase3-measure.md`. Measured on the merged tree, release, one core each, best of 5,
+  while other contributors built on the machine (load 14 to 51, `/data/simple-cache/T609a/work/load.txt`); old and
+  new of one figure ran back to back. W2 runs as 100 runs of 1,000 calls (the case format's 4,096 steps); W1 on the
+  real file is one run of 250 calls, best of 5 (400 runs would take hours); the seed holds 2,048 reservations, so
+  bookings are 48 a run; `people.add` starts from an empty file. M3 adds rows for the seven actions 4.9 does not list.
+- Measuring artefact: the new runner rests about 2 simulated seconds after every step (T600c), and those ticks are
+  stored, so the new W1 and W2 speeds, the 18.8 records per W1 call and the nanoseconds per record include them; M3's
+  bytes per call do not.
+
+## Phase 3 checkpoint (2026-12-03)
+
+The figures of `plan/wave5/phase3-measure.md` against the flags of port.md 4.9 (old → new, ratio):
+
+| Figure | Old | New | Ratio | Flag | Result |
+|---|---|---|---|---|---|
+| code lines, people and reservations | 4,413 | 6,490 (1,194 glue) | 1.47 | above 6,900 | passes |
+| stored bytes per writing call, largest | 312 (`book`) | 4,394 (`book`); `reinstate` 4,158, `cancel` 4,055, `update` 3,959, `people.update` 2,050 | 14.1 | above 4,000 | **flagged** |
+| W1 calls a second, real file | 347 | 22 | 0.06 | below 100 or a third of old | **flagged** (inflated by the runner's 2 s rest of ticks, each a synced group) |
+| W1 calls a second, simulated | 7,060 | 2,506 | 0.35 | — | — |
+| W2 reads a second, simulated | 6,058 | 1,572 | 0.26 | — | — |
+| replay, records a second | 70,204 | verifying 117; `fold_only` 103,465 | 0.0017; 1.47 | below 10,000 | **flagged** (verifying; AW4) |
+| refold, ms per MiB | 143.6 | 54.8 | 0.38 | — | — |
+| idle growth a day, whole application | 0 | ticks 90,121,920 (measured, 3 bindings × 5) + polls about 57,000,000 (predicted, T677a–c) | — | above 100,000,000 | **flagged** |
+| bytes per read call | 0 | `people.list` 32,566; `reservations.list` 28,918; `reservations.get` 3,174 | — | none (predicted 1,500) | not flagged; 20 times the prediction |
+| marks `F`, `S`, `D`, `P` | — | 5.3, 7.4, 12.6, 20.0 MB | 0.56–0.60 of 4.8 | — | — |
+| step bounds, Venue and Front | — | 836,296 and 1,185,992 of 1,048,576 and 2,097,152 | — | — | — |
+
+The lead's reading:
+- A read stores its reply three times (Venue's `call.reply`, Front's RECEIVED copy, Front's `http.send` with the body),
+  so the log grows with reads, not only with writes: 100 list calls a day add about 3 MB. The design predicted 1,500
+  bytes a read.
+- Writes store 10 to 20 times the old bytes; the largest are at the flag.
+- Verifying replay is about 600 times slower than the old replay; `fold_only` is faster than the old.
+- The real-file figure is dominated by syncs of the stored ticks of the runner's rest; it needs a measurement without
+  the rest before the owner reads it as the server's speed (an open item below).
+- Phase 4 goes ahead on the owner's standing instruction of 2026-12-03 (finish the planned work and merge it to
+  `main`); each flagged figure is listed for the owner in "Open for the owner".
