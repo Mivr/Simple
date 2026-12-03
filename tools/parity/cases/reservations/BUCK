@@ -1,0 +1,85 @@
+load("@gate//rules:c.bzl", "c_binary", "c_embed", "c_test")
+
+c_binary(
+    name = "cases_dump_old",
+    srcs = ["src/cases_dump_old_main.c"],
+    deps = [
+        "//lib/io/posix_fs:posix_fs",
+        "//tools/dump/old:dump_old",
+    ],
+)
+
+c_binary(
+    name = "cases_seed_top",
+    srcs = ["src/cases_seed_top_main.c"],
+    deps = [
+        "//lib/io/posix_fs:posix_fs",
+        "//lib/rt/dlog:dlog",
+        "//systems/club/reservations/resv:resv",
+    ],
+)
+
+c_binary(
+    name = "cases_dump_new",
+    srcs = ["src/cases_dump_new_main.c"],
+    deps = [
+        "//apps/club/app:app",
+        "//lib/io/posix_fs:posix_fs",
+        "//tools/dump/new:dump_new",
+    ],
+)
+
+c_embed(name = "case_empty_mirror", src = "cases/empty/empty_mirror.case", symbol = "case_empty_mirror_text", max_bytes = 262144)
+
+c_embed(name = "case_changes_full", src = "cases/full/changes_full.case", symbol = "case_changes_full_text", max_bytes = 262144)
+
+c_embed(name = "case_paging_and_seed_records", src = "cases/full/paging_and_seed_records.case", symbol = "case_paging_and_seed_records_text", max_bytes = 262144)
+
+c_embed(name = "case_store_full", src = "cases/full/store_full.case", symbol = "case_store_full_text", max_bytes = 262144)
+
+c_embed(name = "case_tools_and_initialize", src = "cases/lists/tools_and_initialize.case", symbol = "case_tools_and_initialize_text", max_bytes = 262144)
+
+c_embed(name = "case_texts_do_not_fit", src = "cases/pool/texts_do_not_fit.case", symbol = "case_texts_do_not_fit_text", max_bytes = 262144)
+
+c_embed(name = "case_pool", src = "cases/prep/pool.case", symbol = "case_pool_text", max_bytes = 262144)
+
+c_embed(name = "case_argument_checks", src = "cases/shared/argument_checks.case", symbol = "case_argument_checks_text", max_bytes = 262144)
+
+c_embed(name = "case_book_flow", src = "cases/shared/book_flow.case", symbol = "case_book_flow_text", max_bytes = 262144)
+
+c_embed(name = "case_book_forms", src = "cases/shared/book_forms.case", symbol = "case_book_forms_text", max_bytes = 262144)
+
+c_embed(name = "case_ended_event", src = "cases/shared/ended_event.case", symbol = "case_ended_event_text", max_bytes = 262144)
+
+c_embed(name = "case_every_action_with_no_arguments", src = "cases/shared/every_action_with_no_arguments.case", symbol = "case_every_action_with_no_arguments_text", max_bytes = 262144)
+
+c_embed(name = "case_restart_keeps_the_book", src = "cases/shared/restart_keeps_the_book.case", symbol = "case_restart_keeps_the_book_text", max_bytes = 262144)
+
+c_embed(name = "case_text_edges", src = "cases/shared/text_edges.case", symbol = "case_text_edges_text", max_bytes = 262144)
+
+c_embed(name = "case_last_change_at_the_top", src = "cases/top/last_change_at_the_top.case", symbol = "case_last_change_at_the_top_text", max_bytes = 262144)
+
+c_test(
+    name = "cases_files_test",
+    srcs = ["tests/cases_files_test.c"],
+    deps = [
+        ":case_argument_checks",
+        ":case_book_flow",
+        ":case_book_forms",
+        ":case_changes_full",
+        ":case_empty_mirror",
+        ":case_ended_event",
+        ":case_every_action_with_no_arguments",
+        ":case_last_change_at_the_top",
+        ":case_paging_and_seed_records",
+        ":case_pool",
+        ":case_restart_keeps_the_book",
+        ":case_store_full",
+        ":case_text_edges",
+        ":case_texts_do_not_fit",
+        ":case_tools_and_initialize",
+        "//tools/parity/case:case",
+        "//tools/parity/golden:tools_list",
+        "//tools/parity/sweep:sweep",
+    ],
+)

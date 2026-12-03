@@ -1,0 +1,8 @@
+case last-change-at-the-top
+at 1760001000
+call token:caller01 reservations.update {"reservation_id":"08000200-0000-0000-0000-000000000000","party_size":4}
+call token:caller02 reservations.get {"reservation_id":"08000200-0000-0000-0000-000000000000"}
+ticks 10
+call token:caller01 reservations.cancel {"reservation_id":"10000200-0000-0000-0000-000000000000","reason":"top"}
+call token:caller01 reservations.book {"event_id":"00000100-0000-0000-0000-000000000000","table":"TOP","party_size":2,"arrival":"20:00","guest_name":"Top"}
+call token:caller02 reservations.get {"reservation_id":"10000200-0000-0000-0000-000000000000"}
