@@ -46,3 +46,39 @@ c_test(
     srcs = ["tests/ask_shifts_args_test.c"],
     deps = [":bench"],
 )
+
+c_test(
+    name = "ask_shifts_assign_test",
+    srcs = ["tests/ask_shifts_assign_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "ask_shifts_time_test",
+    srcs = ["tests/ask_shifts_time_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "ask_shifts_change_test",
+    srcs = ["tests/ask_shifts_change_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "ask_shifts_view_test",
+    srcs = ["tests/ask_shifts_view_test.c"],
+    deps = [":bench", "//lib/fmt/eutime:eutime"],
+)
+
+c_test(
+    name = "ask_shifts_call_test",
+    srcs = ["tests/ask_shifts_call_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "ask_shifts_stored_test",
+    srcs = ["tests/ask_shifts_stored_test.c"],
+    deps = [":bench"],
+)
