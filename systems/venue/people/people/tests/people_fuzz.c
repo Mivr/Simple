@@ -305,11 +305,31 @@ static void refold_case(void) {
     require(memcmp(&seed_before, people_bench_seed(), sizeof seed_before) == 0);
 }
 
+static venue_people_people preset;
+
+static void preset_people(uint8_t choice) {
+    static const uint32_t sizes[] = {0, 0, 3, 64, 65, 127, 128, 128};
+    uint32_t size = sizes[choice % 8u];
+    memset(&preset, 0, sizeof preset);
+    for (uint32_t index = 0; index < size; index++) {
+        venue_people_person *person = &preset.person[index];
+        person->number = index + 1u;
+        person->active = index % 5u != 4u;
+        (void)snprintf(person->name, sizeof person->name, "P%u", index + 1u);
+        (void)snprintf(person->email, sizeof person->email, "p%u@x.test", index + 1u);
+    }
+    preset.n_people = size;
+    if (choice % 8u == 6u) preset.n_people = PEOPLE_CAP + 1u;
+    if (choice % 8u == 7u) preset.n_people = UINT32_MAX;
+    require(evtest_kit_preset(people_bench_kit(), "venue.people", &preset, sizeof preset) == EVTEST_OK);
+}
+
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     reader input = {data, size, 0};
     uint8_t header = next_byte(&input);
     uint32_t stored = next_byte(&input) % (STORED_MAX + 1u);
     require(people_bench_open());
+    if ((header & 2u) != 0u) preset_people(next_byte(&input));
     current.people = people_bench_people();
     for (uint32_t index = 0; index < stored; index++) stored_record(&input);
     for (uint32_t index = 0; index <= (header >> 6) % OPS_MAX; index++) run_op(&input);
