@@ -62,3 +62,21 @@ c_test(
     srcs = ["tests/view_cash_write_till_test.c"],
     deps = [":bench"],
 )
+
+c_test(
+    name = "view_cash_write_examples_test",
+    srcs = ["tests/view_cash_write_examples_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "view_cash_write_refusal_test",
+    srcs = ["tests/view_cash_write_refusal_test.c"],
+    deps = [":bench", "//systems/money/money/ledger:ledger"],
+)
+
+c_test(
+    name = "view_cash_write_plan_test",
+    srcs = ["tests/view_cash_write_plan_test.c"],
+    deps = [":bench"],
+)
