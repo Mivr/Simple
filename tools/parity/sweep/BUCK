@@ -1,0 +1,68 @@
+load("@gate//rules:c.bzl", "c_binary", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "sweep",
+    srcs = [
+        "src/sweep_bounds.c",
+        "src/sweep_call.c",
+        "src/sweep_case.c",
+        "src/sweep_cases.c",
+        "src/sweep_job.c",
+        "src/sweep_load.c",
+        "src/sweep_number.c",
+        "src/sweep_type.c",
+        "src/sweep_values.c",
+    ],
+    headers = [
+        "src/sweep_internal.h",
+        "sweep.h",
+    ],
+    deps = [],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/jdom:jdom",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "program",
+    srcs = [
+        "src/sweep_files.c",
+        "src/sweep_program.c",
+    ],
+    headers = [
+        "src/sweep_files.h",
+        "sweep_program.h",
+    ],
+    deps = [":sweep"],
+    exported_deps = ["//lib/base/core:core"],
+    visibility = ["PUBLIC"],
+)
+
+c_binary(
+    name = "parity_sweep",
+    srcs = ["src/sweep_main.c"],
+    deps = [":program"],
+)
+
+c_library(
+    name = "sweepkit",
+    srcs = ["tests/sweepkit.c"],
+    headers = ["tests/sweepkit.h"],
+    deps = ["//tools/parity/golden:tools_list"],
+    exported_deps = [
+        ":sweep",
+        "//tools/parity/case:case",
+    ],
+)
+
+c_test(name = "sweep_list_test", srcs = ["tests/sweep_list_test.c"], deps = [":sweep", ":sweepkit"])
+
+c_test(name = "sweep_cases_test", srcs = ["tests/sweep_cases_test.c"], deps = [":sweep", ":sweepkit"])
+
+c_test(name = "sweep_valid_test", srcs = ["tests/sweep_valid_test.c"], deps = [":sweep", ":sweepkit"])
+
+c_test(name = "sweep_program_test", srcs = ["tests/sweep_program_test.c"], deps = [":program", ":sweepkit", "//tools/parity/golden:tools_list"])
+
+c_fuzz(name = "sweep_load_fuzz", srcs = ["tests/sweep_load_fuzz.c"], deps = [":sweep", "//tools/parity/case:case"])
