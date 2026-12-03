@@ -820,3 +820,21 @@ for the owner, measured in phase 3, with the option of fewer tick bindings (a sy
 conversation is open could ask for them then).
 
 **AH4.** The requests of `port.md` section 12 to the other designs go to the next runtime and host passes.
+
+## AI. The review of the port design, revision 5 (`review-port-5.md`)
+
+**AI1. Every finding of the review is accepted** unless the port designer shows, with the file and line of merged
+code, that it is wrong; revision 6 answers each finding by number. Rounds 1 to 6 of phase 3 wait for revision 6 and
+a short second review of the changed sections; T600a and T607a may start before it.
+
+**AI2. The scope file is edited once by the lead before phase 3 starts**, with the lines revision 6 gives exactly:
+the club application's systems and packages, `tools/convert`, `tools/bench`, `tools/lake` and `tools/loggen` under
+the limits. The rule that only T562b and T563d edit `tools/evscopes.toml` holds for phase 2; in phase 3 the lead
+edits it, at merge, with the lines a design gives.
+
+**AI3. Package directory names are unique across an application** (the glue prefix is the directory name):
+`people_ask`, `people_view`, `venue_people` and their like. A table is not a module: Front's tool table lives in
+`systems/front/system`.
+
+**AI4. Parity compares state, not only answers:** a case passes when the replies are byte-identical AND the state
+each side folded is equal on every selector the port maps, after every case.
