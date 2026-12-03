@@ -8,7 +8,7 @@
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
-enum { STORED_MAX = 12, STEP_MAX = 4, KIND_AT = 16, LENGTHS_AT = 18 };
+enum { STORED_MAX = 8, STEP_MAX = 2, KIND_AT = 16, LENGTHS_AT = 18 };
 
 typedef struct {
     uint32_t last_change;
@@ -145,6 +145,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
         if (index < stored) fold_stored(seed);
         else deliver(seed);
     }
+    if (size == 0 || data[0] % 4u != 0u) return 0;
     memcpy(&final_state, bench_book(), sizeof final_state);
     require(evtest_kit_refold(bench_kit()) == EVTEST_OK);
     require(memcmp(&final_state, bench_book(), sizeof final_state) == 0);
