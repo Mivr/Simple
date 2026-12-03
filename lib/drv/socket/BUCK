@@ -74,4 +74,6 @@ c_test(name = "socket_memory_test", srcs = ["tests/socket_memory_test.c"], deps 
 
 c_test(name = "socket_init_test", srcs = ["tests/socket_init_test.c"], deps = _DEPS)
 
+c_test(name = "socket_spin_test", srcs = ["tests/socket_spin_test.c"], deps = _DEPS)
+
 c_fuzz(name = "socket_fuzz", srcs = ["tests/socket_fuzz.c"], deps = _DEPS)

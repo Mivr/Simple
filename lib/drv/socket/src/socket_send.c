@@ -82,7 +82,7 @@ static bool make_room(sock *driver, uint32_t index, uint32_t need) {
 
 static uint32_t slot_for(sock *driver, const http_send *record) {
     uint32_t index = sock_find(driver, record->conn);
-    if (index == SOCK_NONE && record->last == 1) sock_closed_unknown(driver, record->conn);
+    if (index == SOCK_NONE && driver->dropped < UINT32_MAX) driver->dropped++;
     return index;
 }
 

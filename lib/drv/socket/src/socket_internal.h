@@ -37,7 +37,6 @@ uint64_t sock_due(const sock_connection *slot);
 
 sock_push sock_push_input(sock *driver, uint16_t kind, const void *payload, uint32_t len);
 bool sock_retry(sock *driver);
-void sock_closed_unknown(sock *driver, uint64_t conn);
 void sock_close(sock *driver, uint32_t index, sock_closed_reason reason);
 void sock_drop(sock *driver, uint32_t index);
 void sock_restart(sock *driver, uint64_t starts);

@@ -86,19 +86,18 @@ static void a_part_whose_fields_do_not_hold_is_ignored(ctest_t *test) {
     CHECK(test, conn->closed);
 }
 
-static void a_last_part_for_a_conn_with_no_slot_pushes_one_unknown_closed(ctest_t *test) {
+static void a_part_for_a_conn_with_no_slot_is_dropped_and_counted(ctest_t *test) {
     (void)waiting_client(test);
     CHECK(test, kit_send_part(kit_conn_of(9), (kit_span){0, PART, PART}, 0));
     CHECK(test, kit_send_part(kit_conn_of(9), (kit_span){0, PART, PART}, 1));
     CHECK(test, kit_send_part(kit_conn_of(9) + ((uint64_t)1 << 32), (kit_span){0, PART, PART}, 1));
     CHECK(test, kit_run());
-    CHECK_EQ_U64(test, kit_front.closed, 1);
-    CHECK_EQ_U64(test, kit_front.closed_of[9], 1);
-    CHECK_EQ_U64(test, kit_front.reason_of[9], HTTP_CLOSED_UNKNOWN);
-    CHECK_EQ_U64(test, kit_front.sent_of[9], 0);
+    CHECK_EQ_U64(test, kit_front.closed, 0);
+    CHECK_EQ_U64(test, kit_front.closed_of[9], 0);
+    CHECK_EQ_U64(test, kit_sock.dropped, 2);
 }
 
-static void a_part_after_the_last_writes_nothing_and_is_closed_unknown(ctest_t *test) {
+static void a_part_after_the_last_writes_nothing_and_is_counted(ctest_t *test) {
     net_conn *conn = waiting_client(test);
     CHECK(test, kit_send_part(kit_conn_of(1), (kit_span){0, PART, PART}, 1));
     CHECK(test, kit_send_part(kit_conn_of(1), (kit_span){PART, 0, PART}, 1));
@@ -107,9 +106,57 @@ static void a_part_after_the_last_writes_nothing_and_is_closed_unknown(ctest_t *
     CHECK(test, kit_send_part(kit_conn_of(1), (kit_span){PART, 0, PART}, 1));
     CHECK_EQ_U64(test, kit_turns(1), 1);
     CHECK_EQ_U64(test, conn->out_len, PART);
-    CHECK_EQ_U64(test, kit_front.closed_of[1], 2);
-    CHECK_EQ_U64(test, kit_front.reason_of[1], HTTP_CLOSED_UNKNOWN);
-    CHECK_EQ_U64(test, kit_front.sent_of[1], 0);
+    CHECK_EQ_U64(test, kit_front.closed_of[1], 1);
+    CHECK_EQ_U64(test, kit_front.reason_of[1], HTTP_CLOSED_SENT);
+    CHECK_EQ_U64(test, kit_front.sent_of[1], PART);
+    CHECK_EQ_U64(test, kit_sock.dropped, 1);
+}
+
+static void a_part_after_last_pushes_no_second_notice(ctest_t *test) {
+    net_conn *conn = waiting_client(test);
+    CHECK(test, kit_send_part(kit_conn_of(1), (kit_span){0, PART, PART}, 1));
+    CHECK_EQ_U64(test, kit_turns(2), 2);
+    CHECK(test, conn->closed);
+    CHECK_EQ_U64(test, kit_front.closed_of[1], 1);
+    CHECK(test, kit_send_part(kit_conn_of(1), (kit_span){PART, 0, PART}, 1));
+    CHECK(test, kit_send_part(kit_conn_of(1), (kit_span){0, PART, PART}, 1));
+    CHECK(test, kit_send_part(kit_conn_of(1), (kit_span){PART, 0, PART}, 0));
+    CHECK_EQ_U64(test, kit_turns(3), 3);
+    CHECK(test, kit_run());
+    CHECK_EQ_U64(test, kit_front.closed, 1);
+    CHECK_EQ_U64(test, kit_front.closed_of[1], 1);
+    CHECK_EQ_U64(test, kit_front.reason_of[1], HTTP_CLOSED_SENT);
+    CHECK_EQ_U64(test, kit_front.sent_of[1], PART);
+    CHECK_EQ_U64(test, conn->out_len, PART);
+    CHECK_EQ_U64(test, kit_sock.dropped, 3);
+}
+
+static void a_part_for_a_closed_conn_is_counted(ctest_t *test) {
+    net_conn *conn = waiting_client(test);
+    net_reset_at(conn, kit_now());
+    CHECK_EQ_U64(test, kit_turns(2), 2);
+    CHECK(test, conn->closed);
+    CHECK_EQ_U64(test, kit_front.reason_of[1], HTTP_CLOSED_PEER_GONE);
+    CHECK(test, kit_send_part(kit_conn_of(1), (kit_span){0, PART, PART}, 0));
+    CHECK(test, kit_send_part(kit_conn_of(1), (kit_span){0, PART, PART}, 1));
+    CHECK(test, kit_send_again(kit_conn_of(1), (kit_span){0, PART, PART}, 1));
+    CHECK_EQ_U64(test, kit_turns(2), 2);
+    CHECK(test, kit_run());
+    CHECK_EQ_U64(test, kit_front.closed, 1);
+    CHECK_EQ_U64(test, kit_front.closed_of[1], 1);
+    CHECK_EQ_U64(test, kit_sock.dropped, 2);
+    CHECK_EQ_U64(test, conn->out_len, 0);
+}
+
+static void the_count_of_dropped_parts_stops_at_its_limit(ctest_t *test) {
+    (void)waiting_client(test);
+    kit_sock.dropped = UINT32_MAX - 1u;
+    CHECK(test, kit_send_part(kit_conn_of(7), (kit_span){0, PART, PART}, 1));
+    CHECK_EQ_U64(test, kit_sock.dropped, UINT32_MAX);
+    CHECK(test, kit_send_part(kit_conn_of(7), (kit_span){0, PART, PART}, 1));
+    CHECK_EQ_U64(test, kit_sock.dropped, UINT32_MAX);
+    CHECK(test, kit_run());
+    CHECK_EQ_U64(test, kit_front.closed, 0);
 }
 
 static void a_client_that_never_reads_is_closed_after_ten_seconds(ctest_t *test) {
@@ -193,9 +240,11 @@ CTEST_SUITE("socket_send", {"parts_in_order_are_one_answer_and_one_closed", part
             {"a_part_out_of_order_or_repeated_is_ignored", a_part_out_of_order_or_repeated_is_ignored},
             {"a_part_past_its_total_or_a_short_last_is_ignored", a_part_past_its_total_or_a_short_last_is_ignored},
             {"a_part_whose_fields_do_not_hold_is_ignored", a_part_whose_fields_do_not_hold_is_ignored},
-            {"a_last_part_for_a_conn_with_no_slot_pushes_one_unknown_closed",
-             a_last_part_for_a_conn_with_no_slot_pushes_one_unknown_closed},
-            {"a_part_after_the_last_writes_nothing_and_is_closed_unknown", a_part_after_the_last_writes_nothing_and_is_closed_unknown},
+            {"a_part_for_a_conn_with_no_slot_is_dropped_and_counted", a_part_for_a_conn_with_no_slot_is_dropped_and_counted},
+            {"a_part_after_the_last_writes_nothing_and_is_counted", a_part_after_the_last_writes_nothing_and_is_counted},
+            {"a_part_after_last_pushes_no_second_notice", a_part_after_last_pushes_no_second_notice},
+            {"a_part_for_a_closed_conn_is_counted", a_part_for_a_closed_conn_is_counted},
+            {"the_count_of_dropped_parts_stops_at_its_limit", the_count_of_dropped_parts_stops_at_its_limit},
             {"a_client_that_never_reads_is_closed_after_ten_seconds", a_client_that_never_reads_is_closed_after_ten_seconds},
             {"a_slow_client_and_parts_beyond_the_buffer_fail_after_ten_seconds",
              a_slow_client_and_parts_beyond_the_buffer_fail_after_ten_seconds},
