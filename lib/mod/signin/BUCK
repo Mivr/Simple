@@ -1,0 +1,54 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "signin",
+    srcs = glob(["src/*.c"]),
+    headers = ["signin.h"] + glob(["src/*.h"]),
+    deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/keyset:keyset",
+        "//lib/rt/evcontract:evcontract",
+        "//lib/view/caller:caller",
+    ],
+    exported_deps = [
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/http/catalog:catalog",
+        "//lib/mod/io/catalog:catalog",
+        "//lib/mod/signin/catalog:catalog",
+        "//lib/rt/evdecl:evdecl",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "bench",
+    srcs = ["tests/signin_bench.c", "tests/signin_model.c"],
+    headers = ["tests/signin_bench.h", "tests/signin_model.h"],
+    deps = ["//lib/fmt/keyset:keyset"],
+    exported_deps = [
+        ":signin",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/http/catalog:catalog",
+        "//lib/mod/io/catalog:catalog",
+        "//lib/mod/signin/catalog:catalog",
+        "//lib/rt/evtest:evtest",
+    ],
+)
+
+c_test(name = "signin_keys_test", srcs = ["tests/signin_keys_test.c"], deps = [":bench", "//lib/fmt/keyset:keyset"])
+
+c_test(name = "signin_age_test", srcs = ["tests/signin_age_test.c"], deps = [":bench"])
+
+c_test(name = "signin_limiter_test", srcs = ["tests/signin_limiter_test.c"], deps = [":bench"])
+
+c_test(name = "signin_line_test", srcs = ["tests/signin_line_test.c"], deps = [":bench"])
+
+c_test(name = "signin_wanted_test", srcs = ["tests/signin_wanted_test.c"], deps = [":bench"])
+
+c_test(name = "signin_model_test", srcs = ["tests/signin_model_test.c"], deps = [":bench"])
+
+c_fuzz(
+    name = "signin_keys_fetched_fuzz",
+    srcs = ["tests/signin_keys_fetched_fuzz.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
