@@ -694,3 +694,12 @@ tool systems is checked by the application's wiring test (T564), not the root.
   check's texts: `tool <name> is declared twice`, `tool <name> does not run from exactly one action`. The root's
   wiring rules are internal to `lib/drv/root`, so the binding test replays them (it can drift; T565 is the real
   check). Open: whether a large HTTPS answer stored as a blob reaches Front (AU1); T561b and T565 test it.
+
+## Notes from T602b
+
+- T602b (5949a89): `venue_people` (selector `venue.people`, type `venue_people_people`, state `venue_people_state`;
+  the person number field is `number`). A `people.added` on an existing number replaces name and email (the old fold
+  kept the email); unreachable from today's app, which adds at `n_people + 1` only, so accepted; **T606b** converts an
+  old `ADDED` and its `EMAIL_SET` so the result is the same. A malformed stored fact counts in `n_rejected` and changes
+  nothing else. Exports `venue_people_holder(state, email, except)` for T603a's update rule. Six guard mutations; the
+  tail-length guard is reached only by directed tests (the layout check guarantees it for stored input).
