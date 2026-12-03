@@ -235,7 +235,9 @@ fuzz_record fuzz_step_record(const uint8_t *seed) {
 void fuzz_setup_calendar(const uint8_t *seed) {
     static const int64_t starts[6] = {BENCH_NOW - 31 * BENCH_DAY, BENCH_NOW - 31 * BENCH_DAY - 1, BENCH_NOW,
                                       BENCH_NOW, BENCH_NOW - 3 * BENCH_DAY, BENCH_NOW + 1};
-    int64_t start = starts[seed[0] % 6u];
+    int64_t start = seed[9] % 4u == 0u ? BENCH_NOW : starts[seed[0] % 6u];
+    shifts_line line = {BENCH_BARMAN, 1, 0, 0};
+    if (seed[9] % 4u == 0u) (void)bench_defaults(1, &line, 1, BENCH_NOW);
     (void)bench_series(1);
     (void)bench_series(2);
     (void)bench_event(1, BENCH_NOW - BENCH_HOUR, BENCH_NOW + BENCH_HOUR);
@@ -244,7 +246,7 @@ void fuzz_setup_calendar(const uint8_t *seed) {
     (void)bench_event(4, BENCH_NOW - 40 * BENCH_DAY, BENCH_NOW - 39 * BENCH_DAY);
     (void)bench_link(1, 1);
     (void)bench_link(2, 2);
-    (void)bench_link(3, 1 + seed[9] % 2u);
+    (void)bench_link(3, seed[9] % 4u == 0u ? 1u : 1u + seed[9] % 2u);
     (void)bench_link(4, 1);
     (void)bench_commit_calendar();
 }
