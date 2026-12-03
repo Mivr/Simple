@@ -96,3 +96,15 @@ c_test(
     srcs = ["tests/view_shifts_refusal_test.c"],
     deps = [":bench", "//lib/rt/evtest:evtest"],
 )
+
+c_test(
+    name = "view_shifts_text_test",
+    srcs = ["tests/view_shifts_text_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "view_shifts_broken_test",
+    srcs = ["tests/view_shifts_broken_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)

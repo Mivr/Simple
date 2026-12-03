@@ -329,6 +329,17 @@ evtest_rc vb_deliver(const staff_answered_shifts *answered, const char *tail, in
     return evtest_kit_deliver(&kit, &event);
 }
 
+evtest_rc vb_deliver_bytes(const staff_answered_shifts *answered, const unsigned char *tail, uint32_t length) {
+    staff_answered_shifts fixed = *answered;
+    evtest_event event = {.kind = STAFF_ANSWERED_SHIFTS, .len = STAFF_ANSWERED_SHIFTS_BYTES + length, .payload = sent,
+                          .time_us = 1000000, .stored = true};
+    fixed.text_bytes = (uint16_t)length;
+    memset(sent, 0, sizeof sent);
+    memcpy(sent, &fixed, sizeof fixed);
+    if (length > 0) memcpy(sent + sizeof fixed, tail, length);
+    return evtest_kit_deliver(&kit, &event);
+}
+
 static bool render_payload(const unsigned char *payload, uint32_t bytes, core_str_t *text, bool *is_error) {
     call_reply fixed;
     core_buf_t buffer;
@@ -432,7 +443,10 @@ static void *direct_scratch(ev_out *out, uint32_t *bytes) {
     return run->with_scratch ? scratch : NULL;
 }
 
-void vb_direct(const staff_answered_shifts *answered, const char *tail, uint32_t tail_bytes, vb_direct_run *run) {
+static vb_direct_run direct_state;
+
+const vb_direct_run *vb_direct(const staff_answered_shifts *answered, const char *tail, uint32_t tail_bytes, bool with_scratch) {
+    vb_direct_run *run = &direct_state;
     ev_view_read reads[] = {{.state = &staged_roster, .bytes = sizeof staged_roster},
                             {.state = &staged_calendar, .bytes = sizeof staged_calendar},
                             {.state = &staged_people, .bytes = sizeof staged_people}};
@@ -441,11 +455,11 @@ void vb_direct(const staff_answered_shifts *answered, const char *tail, uint32_t
     ev_head head = {.len = STAFF_ANSWERED_SHIFTS_BYTES + tail_bytes, .kind = STAFF_ANSWERED_SHIFTS, .seq = 1,
                     .time_us = scene_now() * 1000000};
     unsigned char payload[STAFF_ANSWERED_SHIFTS_BYTES];
-    bool with_scratch = run->with_scratch;
     memcpy(payload, answered, sizeof payload);
     memset(run, 0, sizeof *run);
     run->with_scratch = with_scratch;
     view_shifts_module.handlers[0].handle(&view, &head, payload, &out);
+    return run;
 }
 
 bool vb_direct_text(const vb_direct_run *run, core_str_t *text, bool *is_error) {

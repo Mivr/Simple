@@ -83,6 +83,7 @@ void vb_on_shift(staff_answered_shifts *answered, uint8_t position, uint8_t slot
 evtest_rc vb_deliver(const staff_answered_shifts *answered, const char *tail, int64_t now_utc, bool stored);
 bool vb_rendered(core_str_t *text, bool *is_error);
 const char *vb_text(bool *is_error);
+evtest_rc vb_deliver_bytes(const staff_answered_shifts *answered, const unsigned char *tail, uint32_t length);
 bool vb_says(const staff_answered_shifts *answered, const char *tail, const char *expected);
 bool vb_says_error(const staff_answered_shifts *answered, const char *tail, const char *expected);
 bool vb_says_at(const staff_answered_shifts *answered, int64_t now_utc, const char *expected);
@@ -90,7 +91,7 @@ bool vb_says_stored(const staff_answered_shifts *answered, const char *expected)
 bool vb_starts_with(const staff_answered_shifts *answered, const char *expected);
 bool vb_stored_contains(const staff_answered_shifts *answered, const char *part);
 bool vb_contains(const staff_answered_shifts *answered, const char *part);
-void vb_direct(const staff_answered_shifts *answered, const char *tail, uint32_t tail_bytes, vb_direct_run *run);
+const vb_direct_run *vb_direct(const staff_answered_shifts *answered, const char *tail, uint32_t tail_bytes, bool with_scratch);
 bool vb_direct_text(const vb_direct_run *run, core_str_t *text, bool *is_error);
 
 #endif
