@@ -161,14 +161,14 @@ static void fill_huge(void) {
 }
 
 const declare_table *bench_table(bench_set set) {
-    if (set == BENCH_BAD) return &bad_table;
-    if (set == BENCH_HUGE) {
-        fill_huge();
-        return &huge_table;
-    }
-    if (set == BENCH_MANY) {
+    static bool filled;
+    if (!filled) {
         fill_many();
-        return &many_table;
+        fill_huge();
+        filled = true;
     }
+    if (set == BENCH_BAD) return &bad_table;
+    if (set == BENCH_HUGE) return &huge_table;
+    if (set == BENCH_MANY) return &many_table;
     return set == BENCH_FRONT ? &front_table : &small_table;
 }

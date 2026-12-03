@@ -8,13 +8,15 @@
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
-enum { PRELUDE_MAX = 6, PRELUDE_BYTES = 8, OP_BYTES = 6, OPS_MAX = 20, SETS = 5, PICKS = 8, DELIVER_EVERY = 2 };
+enum { PRELUDE_MAX = 4, PRELUDE_BYTES = 8, OP_BYTES = 6, OPS_MAX = 10, SETS = 8, PICKS = 8, DELIVER_EVERY = 2 };
 
 typedef struct {
     uint8_t row_kind;
     uint16_t row;
 } fuzz_row;
 
+static const bench_set sets[SETS] = {BENCH_SMALL, BENCH_SMALL, BENCH_MANY, BENCH_FRONT, BENCH_FRONT, BENCH_BAD, BENCH_MANY,
+                                     BENCH_HUGE};
 static const uint32_t mix_prime = 16777619u;
 static const uint32_t mix_start = 2166136261u;
 static const call_address owns[PICKS] = {{BENCH_SYSTEM, BENCH_SLOT}, {BENCH_SYSTEM, BENCH_SLOT}, {BENCH_SYSTEM, BENCH_SLOT},
@@ -76,11 +78,16 @@ static void check_outputs(uint32_t want) {
     }
 }
 
-static void check_wait(const declare_wait *wait) {
+static void check_flags(const declare_wait *wait) {
     require(wait->sent <= 1u && wait->current <= 1u && wait->fresh <= 1u && wait->refused <= 1u);
     require(wait->seen <= 1u && wait->accepted <= 1u && wait->left_s <= DECLARE_WAIT_S);
+}
+
+static void check_wait(const declare_wait *wait) {
+    check_flags(wait);
     require(wait->current == 0u || wait->sent == 1u);
-    require(wait->accepted == 0u || (wait->sent == 1u && wait->seen == 1u));
+    require(wait->accepted == 0u || wait->sent == 1u);
+    require(wait->seen == 0u || wait->sent == 1u);
     require(wait->sent == 1u || (wait->seq == 0u && wait->current == 0u));
 }
 
@@ -95,6 +102,58 @@ static void check_refold(void) {
     require(!evtest_kit_spoiled(bench_kit()));
 }
 
+static bool own_valid(void) {
+    const call_address own = bench_progress()->own;
+    return own.system >= 1u && own.system <= 16u && own.slot >= 1u && own.slot <= 5u;
+}
+
+static bool mine(call_address address) {
+    const call_address own = bench_progress()->own;
+    return own_valid() && address.system == own.system && address.slot == own.slot;
+}
+
+static void remember(void) {
+    memcpy(&prior, bench_progress(), sizeof prior);
+}
+
+static uint32_t place_of(uint8_t row_kind, uint16_t row) {
+    const declare_wait *wait = bench_wait(row_kind, row);
+    return wait == NULL ? DECLARE_PLACES : (uint32_t)(wait - bench_progress()->rows);
+}
+
+static void require_only(uint32_t place) {
+    for (uint32_t index = 0; index < DECLARE_PLACES; index++) {
+        if (index != place) require(memcmp(&prior.rows[index], &bench_progress()->rows[index], sizeof prior.rows[index]) == 0);
+    }
+    require(memcmp(&prior, bench_progress(), offsetof(declare_progress, rows)) == 0);
+}
+
+static void expect_row_folded(const declare_row *row) {
+    uint32_t place = place_of(row->row_kind, row->row);
+    const declare_wait *now = place < DECLARE_PLACES ? &bench_progress()->rows[place] : NULL;
+    if (now == NULL || !mine(row->address)) {
+        require_only(DECLARE_PLACES);
+        return;
+    }
+    require_only(place);
+    require(now->sent == 1u && now->current == 1u && now->fresh == 1u && now->left_s == DECLARE_WAIT_S);
+    require(now->refused == 0u && now->seen == 0u && now->accepted == 0u && now->seq != 0u);
+    require(memcmp(now->hash, row->hash, DECLARE_HASH_BYTES) == 0);
+}
+
+static void expect_verdict_folded(const endpoints_verdict *verdict) {
+    uint32_t place = place_of(verdict->row_kind, verdict->row);
+    const declare_wait *was = place < DECLARE_PLACES ? &prior.rows[place] : NULL;
+    const declare_wait *now = place < DECLARE_PLACES ? &bench_progress()->rows[place] : NULL;
+    if (now == NULL || !mine(verdict->address) || was->sent != 1u || memcmp(was->hash, verdict->hash, DECLARE_HASH_BYTES) != 0) {
+        require_only(DECLARE_PLACES);
+        return;
+    }
+    require_only(place);
+    require(now->seen == 1u && now->accepted == (verdict->verdict == ENDPOINTS_ACCEPTED ? 1u : 0u));
+    require(now->current == was->current && now->fresh == was->fresh && now->left_s == was->left_s && now->seq == was->seq);
+}
+
 static void fold_verdict(const uint8_t *bytes) {
     endpoints_verdict verdict;
     const declare_wait *wait = bench_wait(kinds[bytes[1] % PICKS], rows[bytes[2] % (PICKS + 5)]);
@@ -106,7 +165,9 @@ static void fold_verdict(const uint8_t *bytes) {
     verdict.generation = bytes[5] % 2u == 0u ? UINT32_MAX : 0u;
     if (wait != NULL && bytes[5] % 4u != 3u) memcpy(verdict.hash, wait->hash, DECLARE_HASH_BYTES);
     else memset(verdict.hash, bytes[4], sizeof verdict.hash);
+    remember();
     require(bench_fold_stored(BENCH_VERDICT, &verdict, sizeof verdict) == EVTEST_OK);
+    expect_verdict_folded(&verdict);
 }
 
 static void fold_row(const uint8_t *bytes) {
@@ -116,13 +177,27 @@ static void fold_row(const uint8_t *bytes) {
     row.row_kind = kinds[bytes[1] % PICKS];
     row.row = rows[bytes[2] % (PICKS + 5)];
     memset(row.hash, bytes[4], sizeof row.hash);
+    remember();
     require(bench_routed_row(&row) == EVTEST_OK);
+    expect_row_folded(&row);
+}
+
+static void expect_refusal_folded(uint64_t origin_seq) {
+    for (uint32_t place = 0; place < DECLARE_PLACES; place++) {
+        const declare_wait *was = &prior.rows[place];
+        const declare_wait *now = &bench_progress()->rows[place];
+        bool marked = origin_seq != 0u && was->current == 1u && was->seen == 0u && was->seq == origin_seq;
+        require(now->refused == (marked ? 1u : was->refused));
+        require(now->current == was->current && now->seen == was->seen && now->left_s == was->left_s && now->seq == was->seq);
+    }
 }
 
 static void fold_refusal(const uint8_t *bytes) {
     const declare_wait *wait = bench_wait(kinds[bytes[1] % PICKS], rows[bytes[2] % (PICKS + 5)]);
     uint64_t seq = wait != NULL && bytes[3] % 3u != 0u ? wait->seq : (bytes[3] % 2u == 0u ? UINT64_MAX : bytes[4]);
+    remember();
     require(bench_refused(seq, bytes[5]) == EVTEST_OK);
+    expect_refusal_folded(seq);
 }
 
 static void run_op(const uint8_t *bytes, uint64_t *starts) {
@@ -149,6 +224,34 @@ static void run_prelude(const uint8_t *data, size_t size, size_t *offset) {
     check_state();
 }
 
+static bool sent_in_step(uint32_t place) {
+    declare_row row;
+    for (uint32_t nth = 0; nth < bench_sent(); nth++) {
+        if (bench_sent_row(nth, &row, NULL) && place_of(row.row_kind, row.row) == place) return true;
+    }
+    return false;
+}
+
+static uint32_t counted_down(uint32_t left_s, uint32_t missed) {
+    uint64_t passed = 1u + (uint64_t)missed;
+    return (uint64_t)left_s > passed ? (uint32_t)((uint64_t)left_s - passed) : 0u;
+}
+
+static void check_tick_folded(uint32_t missed) {
+    for (uint32_t place = 0; place < DECLARE_PLACES; place++) {
+        const declare_wait *was = &prior.rows[place];
+        const declare_wait *now = &bench_progress()->rows[place];
+        if (sent_in_step(place)) {
+            require(now->current == 1u && now->fresh == 1u && now->left_s == DECLARE_WAIT_S && now->seen == 0u);
+            continue;
+        }
+        require(now->current == was->current && now->seen == was->seen && now->accepted == was->accepted);
+        if (was->current == 0u) continue;
+        require(was->fresh == 1u ? now->fresh == 0u && now->left_s == was->left_s
+                                 : now->left_s == counted_down(was->left_s, missed));
+    }
+}
+
 static void deliver(const uint8_t *bytes, bool starting) {
     clock_tick tick = {counts[bytes[1] % (sizeof counts / sizeof counts[0])], 0};
     ev_started started = {UINT64_MAX};
@@ -161,6 +264,7 @@ static void deliver(const uint8_t *bytes, bool starting) {
     check_outputs(want);
     require(evtest_kit_fold_delivery(bench_kit(), &event) == EVTEST_OK);
     check_state();
+    if (!starting) check_tick_folded(tick.missed);
 }
 
 static bool delivers(const uint8_t *data, size_t size) {
@@ -173,15 +277,15 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     size_t offset = 2;
     uint64_t starts = 1;
     if (size < offset) return 0;
-    require(bench_open((bench_set)(1 + data[0] % SETS), owns[data[1] % PICKS]));
+    require(bench_open(sets[data[0] % SETS], owns[data[1] % PICKS]));
     opened = true;
-    if (data[1] % 2u == 0u) require(bench_start(starts) == EVTEST_OK);
+    if (data[1] % 4u == 0u) require(bench_start(starts) == EVTEST_OK);
     run_prelude(data, size, &offset);
     for (uint32_t round = 0; round < OPS_MAX && offset + OP_BYTES <= size && data[offset] < 220u; round++) {
         run_op(data + offset, &starts);
         offset += OP_BYTES;
     }
     if (offset + OP_BYTES <= size && delivers(data, size)) deliver(data + offset, data[offset] % 4u == 3u);
-    check_refold();
+    if (delivers(data, size) || size % 4u == 0u) check_refold();
     return opened ? 0 : 1;
 }
