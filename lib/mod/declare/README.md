@@ -84,7 +84,7 @@ about 4 KB is hashed in well under a millisecond.
 | `tests/declare_stored_test.c` | T1: stored records and a state at every extreme |
 | `tests/declare_answer_test.c` | a stand-in table answering inside the step (the cascade), refused rows sent after a start |
 | `tests/declare_layout_test.c` | sizes, offsets, the descriptor |
-| `tests/declare_fuzz.c` | stored verdicts, routed rows and refusals with extreme values folded first, then ticks, starts and refusals stepped; one delivery in two is checked against an independent model of what is sent; the state's flags are checked after every operation and a refold must give the same state |
+| `tests/declare_fuzz.c` | drives the module through its descriptor with a light host (`tests/declare_lite.c`: no state checks, so 200,000 runs take about 30 seconds); stored verdicts, routed rows and refusals with extreme values folded first, then ticks, starts, refused steps and settled verdicts, at most 24 operations per input; one delivery in two is checked against an independent model of what is sent; every fold is checked against its expected effect and the state flags after every operation |
 
 `tests/declare_bench.c` is the bench kit (the module, a refuser and a table stand-in on `evtest_kit`);
 `tests/declare_fixture.c` holds the tables.

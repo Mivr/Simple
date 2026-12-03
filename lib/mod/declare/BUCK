@@ -18,8 +18,8 @@ c_library(
 
 c_library(
     name = "bench",
-    srcs = ["tests/declare_bench.c", "tests/declare_fixture.c"],
-    headers = ["tests/declare_bench.h", "tests/declare_fixture.h"],
+    srcs = ["tests/declare_bench.c", "tests/declare_fixture.c", "tests/declare_lite.c"],
+    headers = ["tests/declare_bench.h", "tests/declare_fixture.h", "tests/declare_lite.h"],
     exported_deps = [
         ":declare",
         "//lib/mod/clock/catalog:catalog",
