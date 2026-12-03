@@ -368,3 +368,13 @@ The port design counts 15 tick bindings across the four systems, one stored `clo
 about 78 MB a day, some 28 GB a year, on a server that does nothing. It follows from "every event is stored" (G10)
 and is measured in phase 3. Option, not taken unless you choose it: a system asks for ticks only while it has a
 conversation or deadline open, which would make an idle server store nearly nothing.
+
+## Notes from T560b (the queue follows its own records), for the host designer
+
+Merged as built (8e20adf): 1,256 result files and 11,236 tests per mode. All five mutations fail directed tests and
+the fuzz (the "already answered" guard needed a new directed test, `a_reply_to_a_go_marked_for_repeat_is_a_stray`).
+Fuzz 200,000 runs in 406 s locally. The three T560 sequences: no answer is gone (a want whose own step was refused
+was never stored, so nothing is owed); two answers only by folding forged stored records (T1); a deadline that never
+fires only without ticks. For 3.8: a repeat with `retry_after_s` holds the CALL (`hold_s`), not the service; the
+effect is the same since that call is always its service's oldest. 3.8 should say how a done finds its call: by
+call, service, operation and attempts; a `LIMITED` done with attempts 0 closes nothing.
