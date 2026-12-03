@@ -62,7 +62,7 @@ No tail.
 ## io.blob_stored
 
 Emitted by the blob driver (input); consumed by the module that wrote the stream and by any fold that tracks blobs.
-Crosses a border. The store's answer: the blob is ready under its hash.
+Crosses a border. The store's answer: with `outcome` 0 the blob is ready under its hash; any other `outcome` answers a store that failed, `bytes` is the bytes received and `hash` is 32 zero bytes.
 
 | Offset | Field | Type | Role |
 |---|---|---|---|
@@ -70,7 +70,8 @@ Crosses a border. The store's answer: the blob is ready under its hash.
 | 8 | `bytes` | u64 | length of the blob |
 | 16 | `system` | u16, 1..16 | system that owns the stream |
 | 18 | `source` | u8, 1..2 | 1 driver, 2 parts |
-| 19 | `reserved` | u8[5] | zero |
+| 19 | `outcome` | u8, 0..4 | 0 stored, 1 disk, 2 limit, 3 refused, 4 expired |
+| 20 | `reserved` | u8[4] | zero |
 | 24 | `hash` | u8[32] | SHA-256 of the content |
 
 No tail.

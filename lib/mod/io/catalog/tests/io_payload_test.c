@@ -190,6 +190,18 @@ static void t_blob_stored_system_is_one_to_sixteen(ctest_t *test) {
     CHECK_EQ_I64(test, verdict(&io_blob_stored_entry, finish(&fixed, sizeof fixed, 0)), EVCAT_OUT_OF_RANGE);
 }
 
+static void t_blob_stored_outcome_is_zero_to_four(ctest_t *test) {
+    io_blob_stored fixed = stored_fixed();
+    fixed.outcome = IO_STORED_OK;
+    CHECK_EQ_I64(test, verdict(&io_blob_stored_entry, finish(&fixed, sizeof fixed, 0)), EVCAT_VALID);
+    fixed.outcome = IO_STORED_EXPIRED;
+    CHECK_EQ_I64(test, verdict(&io_blob_stored_entry, finish(&fixed, sizeof fixed, 0)), EVCAT_VALID);
+    fixed.outcome = IO_STORED_EXPIRED + 1;
+    CHECK_EQ_I64(test, verdict(&io_blob_stored_entry, finish(&fixed, sizeof fixed, 0)), EVCAT_OUT_OF_RANGE);
+    fixed.outcome = UINT8_MAX;
+    CHECK_EQ_I64(test, verdict(&io_blob_stored_entry, finish(&fixed, sizeof fixed, 0)), EVCAT_OUT_OF_RANGE);
+}
+
 static void t_blob_stored_source_is_driver_or_parts(ctest_t *test) {
     io_blob_stored fixed = stored_fixed();
     fixed.source = IO_SOURCE_DRIVER;
@@ -231,5 +243,6 @@ CTEST_SUITE("io_payload",
             {"blob_stored_has_exactly_its_fixed_size", t_blob_stored_has_exactly_its_fixed_size},
             {"blob_stored_reserved_bytes_must_be_zero", t_blob_stored_reserved_bytes_must_be_zero},
             {"blob_stored_system_is_one_to_sixteen", t_blob_stored_system_is_one_to_sixteen},
+            {"blob_stored_outcome_is_zero_to_four", t_blob_stored_outcome_is_zero_to_four},
             {"blob_stored_source_is_driver_or_parts", t_blob_stored_source_is_driver_or_parts},
             {"blob_stored_hash_and_length_take_any_value", t_blob_stored_hash_and_length_take_any_value})

@@ -44,7 +44,8 @@ static const row_expect stored_rows[] = {
     {"bytes", EV_U64, EV_PLAIN, 8, 1, false, 0, 0},
     {"system", EV_U16, EV_PLAIN, 16, 1, true, 1, IO_SYSTEM_MAX},
     {"source", EV_U8, EV_PLAIN, 18, 1, true, IO_SOURCE_DRIVER, IO_SOURCE_PARTS},
-    {"reserved", EV_U8, EV_RESERVED, 19, IO_STORED_RESERVED_BYTES, false, 0, 0},
+    {"outcome", EV_U8, EV_PLAIN, 19, 1, true, IO_STORED_OK, IO_STORED_EXPIRED},
+    {"reserved", EV_U8, EV_RESERVED, 20, IO_STORED_RESERVED_BYTES, false, 0, 0},
     {"hash", EV_U8, EV_PLAIN, 24, IO_HASH_BYTES, false, 0, 0},
 };
 
