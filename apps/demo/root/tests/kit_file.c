@@ -24,7 +24,8 @@ typedef struct {
 static bool step(void *context, const rawfile_record *record) {
     kit_walk *walk = context;
     kit_record seen = {.system = record->system, .kind = record->head.kind, .type = (uint8_t)record->type,
-                       .bytes = record->size};
+                       .bytes = record->size,
+                       .payload_bytes = record->head.len, .payload = record->payload};
     if (record->type != RAWFILE_EVENT && record->type != RAWFILE_RECEIVED) seen.kind = 0;
     return walk->visit(walk->context, &seen);
 }

@@ -27,6 +27,8 @@ typedef struct {
     uint8_t type;
     uint8_t reserved[3];
     uint32_t bytes;
+    uint32_t payload_bytes;
+    const unsigned char *payload;
 } kit_record;
 
 typedef bool (*kit_visit_fn)(void *context, const kit_record *record);
@@ -34,6 +36,7 @@ typedef bool (*kit_visit_fn)(void *context, const kit_record *record);
 extern hostsim kit_sim;
 
 bool kit_bare(const root_config *config);
+bool kit_bare_with(const root_config *config, const char *credentials);
 bool kit_init(const root_config *config);
 bool kit_serving(const root_config *config);
 bool kit_quiet(void);

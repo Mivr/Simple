@@ -13,7 +13,11 @@ static char tool_body[KIT_BODY_BYTES];
 static char raw_request[KIT_BODY_BYTES * 2];
 
 bool kit_bare(const root_config *config) {
-    hostsim_config given = {.root = config};
+    return kit_bare_with(config, NULL);
+}
+
+bool kit_bare_with(const root_config *config, const char *credentials) {
+    hostsim_config given = {.root = config, .credentials = credentials};
     return hostsim_init(&kit_sim, &given);
 }
 
