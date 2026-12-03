@@ -69,23 +69,26 @@ bool members_bench_admit(const char *email) {
     return members_bench_ask(email) == EVTEST_OK && evtest_kit_fold_outputs(&kit) == EVTEST_OK;
 }
 
-static bool only_with_tail(uint16_t kind, const void *fixed, uint32_t fixed_bytes, const void *tail, uint32_t tail_bytes) {
-    evtest_expect want = {.kind = kind, .len = fixed_bytes + tail_bytes, .payload = expected};
+static uint32_t prepare(const void *fixed, uint32_t fixed_bytes, const void *tail, uint32_t tail_bytes) {
     memset(expected, 0, sizeof expected);
     memcpy(expected, fixed, fixed_bytes);
     if (tail_bytes > 0u) memcpy(expected + fixed_bytes, tail, tail_bytes);
-    return evtest_only_output(&kit.bench, &want);
+    return fixed_bytes + tail_bytes;
 }
 
 bool members_bench_only_known(uint32_t person, const char *email) {
     uint32_t length = (uint32_t)strlen(email);
     caller_known known = {.conn = members_bench_conn(), .person = person, .email_bytes = (uint16_t)length};
-    return only_with_tail(COUNTS_CALLER_KNOWN, &known, sizeof known, email, length);
+    evtest_expect want = {.kind = COUNTS_CALLER_KNOWN, .len = prepare(&known, sizeof known, email, length),
+                          .payload = expected};
+    return evtest_only_output(&kit.bench, &want);
 }
 
 bool members_bench_only_refused(const void *email, uint32_t email_bytes, uint8_t reason) {
     caller_refused refused = {.conn = members_bench_conn(), .email_bytes = (uint16_t)email_bytes, .reason = reason};
-    return only_with_tail(COUNTS_CALLER_REFUSED, &refused, sizeof refused, email, email_bytes);
+    evtest_expect want = {.kind = COUNTS_CALLER_REFUSED, .len = prepare(&refused, sizeof refused, email, email_bytes),
+                          .payload = expected};
+    return evtest_only_output(&kit.bench, &want);
 }
 
 bool members_bench_is_known(uint32_t index, uint64_t conn, uint32_t person, const char *email) {

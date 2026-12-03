@@ -11,6 +11,12 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 enum { HEADER_BYTES = 2, RECORD_BYTES = 12, RECORD_MAX = 8, LENGTH_KINDS = 11, EMAIL_CAP = CALLER_EMAIL_MAX };
 
 typedef struct {
+    uint16_t kind;
+    uint32_t fixed_bytes;
+    const void *fixed;
+} fuzz_fixed;
+
+typedef struct {
     counts_members_book model;
     unsigned char email[EMAIL_CAP];
     uint32_t length;
@@ -116,13 +122,13 @@ static void check_book(const fuzz_case *current) {
     require(memcmp(members_bench_book_state(), &current->model, sizeof current->model) == 0);
 }
 
-static void expect_output(uint16_t kind, const void *fixed, uint32_t fixed_bytes, const unsigned char *tail, uint32_t tail_bytes) {
+static void expect_output(const fuzz_fixed *fixed, const unsigned char *tail, uint32_t tail_bytes) {
     ev_head head;
     const unsigned char *payload = NULL;
     require(evtest_output(&members_bench_kit()->bench, 0, &head, &payload));
-    require(head.kind == kind && head.len == fixed_bytes + tail_bytes);
-    require(memcmp(payload, fixed, fixed_bytes) == 0);
-    if (tail_bytes > 0u) require(memcmp(payload + fixed_bytes, tail, tail_bytes) == 0);
+    require(head.kind == fixed->kind && head.len == fixed->fixed_bytes + tail_bytes);
+    require(memcmp(payload, fixed->fixed, fixed->fixed_bytes) == 0);
+    if (tail_bytes > 0u) require(memcmp(payload + fixed->fixed_bytes, tail, tail_bytes) == 0);
 }
 
 static void check_ask_output(const fuzz_case *current, const unsigned char *email, uint32_t length) {
@@ -132,19 +138,19 @@ static void check_ask_output(const fuzz_case *current, const unsigned char *emai
     require(evtest_output_count(&members_bench_kit()->bench) == 1);
     if (!well_formed(email, length)) {
         refused.reason = CALLER_BAD_EMAIL;
-        expect_output(COUNTS_CALLER_REFUSED, &refused, sizeof refused, email, length);
+        expect_output(&(fuzz_fixed){COUNTS_CALLER_REFUSED, sizeof refused, &refused}, email, length);
     } else if (held >= 0) {
         known.person = current->model.members[held].person;
         known.email_bytes = current->model.members[held].email_bytes;
-        expect_output(COUNTS_CALLER_KNOWN, &known, sizeof known, (const unsigned char *)current->model.members[held].email,
-                      known.email_bytes);
+        expect_output(&(fuzz_fixed){COUNTS_CALLER_KNOWN, sizeof known, &known},
+                      (const unsigned char *)current->model.members[held].email, known.email_bytes);
     } else if (current->model.count >= COUNTS_MEMBERS_MAX) {
         refused.reason = CALLER_FULL;
-        expect_output(COUNTS_CALLER_REFUSED, &refused, sizeof refused, email, length);
+        expect_output(&(fuzz_fixed){COUNTS_CALLER_REFUSED, sizeof refused, &refused}, email, length);
     } else {
         known.person = current->model.count + 1u;
         known.email_bytes = (uint16_t)length;
-        expect_output(COUNTS_CALLER_KNOWN, &known, sizeof known, email, length);
+        expect_output(&(fuzz_fixed){COUNTS_CALLER_KNOWN, sizeof known, &known}, email, length);
     }
 }
 

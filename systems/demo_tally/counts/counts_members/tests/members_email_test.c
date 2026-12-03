@@ -28,19 +28,14 @@ static bool admitted_as(uint32_t person, const char *email) {
 }
 
 static void t_an_email_not_well_formed_is_refused(ctest_t *test) {
+    static const char *const bad[] = {"", "plain.example.test", "a@b@example.test", "@example.test", "someone@", "@",
+                                      "some one@example.test", "some\x7F" "one@example.test", "tab\tone@example.test",
+                                      "caf\xC3\xA9@example.test", "\x20@example.test", "a@\x7F"};
     CHECK(test, members_bench_open());
+    for (uint32_t index = 0; index < sizeof bad / sizeof bad[0]; index++) CHECK(test, refused_as_bad(bad[index]));
+    CHECK(test, refused_as_bad(make_email(LONGEST + 1, 10)));
     CHECK_EQ_I64(test, members_bench_ask_bytes(NULL, 0, ""), EVTEST_OK);
     CHECK(test, members_bench_only_refused(NULL, 0, CALLER_BAD_EMAIL));
-    CHECK(test, refused_as_bad(make_email(LONGEST + 1, 10)));
-    CHECK(test, refused_as_bad("plain.example.test"));
-    CHECK(test, refused_as_bad("a@b@example.test"));
-    CHECK(test, refused_as_bad("@example.test"));
-    CHECK(test, refused_as_bad("someone@"));
-    CHECK(test, refused_as_bad("@"));
-    CHECK(test, refused_as_bad("some one@example.test"));
-    CHECK(test, refused_as_bad("some\x7F" "one@example.test"));
-    CHECK(test, refused_as_bad("tab\tone@example.test"));
-    CHECK(test, refused_as_bad("caf\xC3\xA9@example.test"));
     CHECK_EQ_U64(test, members_bench_book_state()->count, 0);
 }
 
