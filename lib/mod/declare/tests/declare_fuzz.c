@@ -27,7 +27,6 @@ static const uint32_t counts[] = {0, 1, 2, 58, 59, 60, 61, 3600, UINT32_MAX};
 static declare_progress prior;
 static declare_progress snapshot;
 static fuzz_row expected[DECLARE_SEND_MAX];
-static bool opened;
 
 static void require(bool holds) {
     if (!holds) abort();
@@ -141,11 +140,16 @@ static void expect_row_folded(const declare_row *row) {
     require(memcmp(now->hash, row->hash, DECLARE_HASH_BYTES) == 0);
 }
 
+static bool verdict_applies(const endpoints_verdict *verdict, const declare_wait *was) {
+    if (was == NULL || !mine(verdict->address) || was->sent != 1u) return false;
+    return memcmp(was->hash, verdict->hash, DECLARE_HASH_BYTES) == 0;
+}
+
 static void expect_verdict_folded(const endpoints_verdict *verdict) {
     uint32_t place = place_of(verdict->row_kind, verdict->row);
     const declare_wait *was = place < DECLARE_PLACES ? &prior.rows[place] : NULL;
     const declare_wait *now = place < DECLARE_PLACES ? &bench_progress()->rows[place] : NULL;
-    if (now == NULL || !mine(verdict->address) || was->sent != 1u || memcmp(was->hash, verdict->hash, DECLARE_HASH_BYTES) != 0) {
+    if (!verdict_applies(verdict, was)) {
         require_only(DECLARE_PLACES);
         return;
     }
@@ -200,6 +204,41 @@ static void fold_refusal(const uint8_t *bytes) {
     expect_refusal_folded(seq);
 }
 
+static void check_started(void) {
+    for (uint32_t place = 0; place < DECLARE_PLACES; place++) {
+        const declare_wait *wait = &bench_progress()->rows[place];
+        if (wait->current == 1u) continue;
+        require(wait->seen == 0u && wait->refused == 0u && wait->left_s == 0u && wait->seq == 0u && wait->fresh == 0u);
+    }
+}
+
+static void start_op(uint64_t *starts) {
+    if (bench_start(++*starts) == EVTEST_OK) check_started();
+}
+
+static fuzz_row row_of_place(uint32_t place) {
+    const uint32_t bases[] = {0, 0, 160, 184, 376, 377};
+    uint8_t kind = DECLARE_ENDPOINT;
+    while (kind > DECLARE_TOOL && place < bases[kind]) kind--;
+    return (fuzz_row){kind, (uint16_t)(place - bases[kind])};
+}
+
+static void settle_op(const uint8_t *bytes) {
+    for (uint32_t place = 0; place < DECLARE_PLACES; place++) {
+        const declare_wait *wait = &bench_progress()->rows[place];
+        const fuzz_row at = row_of_place(place);
+        endpoints_verdict verdict;
+        if (wait->sent != 1u || place % 2u != bytes[2] % 2u) continue;
+        memset(&verdict, 0, sizeof verdict);
+        verdict.address = bench_progress()->own;
+        verdict.verdict = (uint8_t)(bytes[1] % 7u);
+        verdict.row_kind = at.row_kind;
+        verdict.row = at.row;
+        memcpy(verdict.hash, wait->hash, DECLARE_HASH_BYTES);
+        require(bench_fold_stored(BENCH_VERDICT, &verdict, sizeof verdict) == EVTEST_OK);
+    }
+}
+
 static void run_op(const uint8_t *bytes, uint64_t *starts) {
     bench_refuse(bytes[5] % 9u == 8u);
     switch (bytes[0] % 7u) {
@@ -207,9 +246,9 @@ static void run_op(const uint8_t *bytes, uint64_t *starts) {
     case 1: fold_verdict(bytes); break;
     case 2: fold_row(bytes); break;
     case 3: fold_refusal(bytes); break;
-    case 4: (void)bench_start(++*starts); break;
+    case 4: start_op(starts); break;
     case 5: (void)bench_tick(0, bench_time() + (int64_t)(bytes[1] % 4u) * BENCH_SECOND); break;
-    default: fold_verdict(bytes); break;
+    default: settle_op(bytes); break;
     }
     bench_refuse(false);
     check_state();
@@ -237,18 +276,21 @@ static uint32_t counted_down(uint32_t left_s, uint32_t missed) {
     return (uint64_t)left_s > passed ? (uint32_t)((uint64_t)left_s - passed) : 0u;
 }
 
+static void check_waited(const declare_wait *was, const declare_wait *now, uint32_t missed) {
+    require(now->current == was->current && now->seen == was->seen && now->accepted == was->accepted);
+    if (was->current == 0u) return;
+    if (was->fresh == 1u) require(now->fresh == 0u && now->left_s == was->left_s);
+    else require(now->left_s == counted_down(was->left_s, missed));
+}
+
 static void check_tick_folded(uint32_t missed) {
     for (uint32_t place = 0; place < DECLARE_PLACES; place++) {
-        const declare_wait *was = &prior.rows[place];
         const declare_wait *now = &bench_progress()->rows[place];
-        if (sent_in_step(place)) {
-            require(now->current == 1u && now->fresh == 1u && now->left_s == DECLARE_WAIT_S && now->seen == 0u);
+        if (!sent_in_step(place)) {
+            check_waited(&prior.rows[place], now, missed);
             continue;
         }
-        require(now->current == was->current && now->seen == was->seen && now->accepted == was->accepted);
-        if (was->current == 0u) continue;
-        require(was->fresh == 1u ? now->fresh == 0u && now->left_s == was->left_s
-                                 : now->left_s == counted_down(was->left_s, missed));
+        require(now->current == 1u && now->fresh == 1u && now->left_s == DECLARE_WAIT_S && now->seen == 0u);
     }
 }
 
@@ -273,12 +315,10 @@ static bool delivers(const uint8_t *data, size_t size) {
     return mixed % DELIVER_EVERY == 0u;
 }
 
-int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
+static void run_case(const uint8_t *data, size_t size) {
     size_t offset = 2;
     uint64_t starts = 1;
-    if (size < offset) return 0;
     require(bench_open(sets[data[0] % SETS], owns[data[1] % PICKS]));
-    opened = true;
     if (data[1] % 4u == 0u) require(bench_start(starts) == EVTEST_OK);
     run_prelude(data, size, &offset);
     for (uint32_t round = 0; round < OPS_MAX && offset + OP_BYTES <= size && data[offset] < 220u; round++) {
@@ -287,5 +327,10 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     }
     if (offset + OP_BYTES <= size && delivers(data, size)) deliver(data + offset, data[offset] % 4u == 3u);
     if (delivers(data, size) || size % 4u == 0u) check_refold();
-    return opened ? 0 : 1;
+}
+
+int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
+    if (size < 2u) return 0;
+    run_case(data, size);
+    return 0;
 }

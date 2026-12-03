@@ -81,7 +81,10 @@ static void t_an_accepted_row_whose_hash_changed_is_sent_again(ctest_t *test) {
 static void t_the_start_clears_every_wait_and_keeps_what_was_accepted(ctest_t *test) {
     CHECK(test, bench_begin(BENCH_SMALL));
     CHECK_EQ_I64(test, bench_verdict(DECLARE_TOOL, 0, ENDPOINTS_ACCEPTED), EVTEST_OK);
+    CHECK_EQ_I64(test, bench_verdict(DECLARE_TOOL, 1, ENDPOINTS_NAME_TAKEN), EVTEST_OK);
     CHECK_EQ_I64(test, bench_start(2), EVTEST_OK);
+    CHECK_EQ_U64(test, bench_wait(DECLARE_TOOL, 0)->seen, 0);
+    CHECK_EQ_U64(test, bench_wait(DECLARE_TOOL, 1)->accepted, 0);
     CHECK_EQ_U64(test, bench_waiting(), 2);
     CHECK_EQ_U64(test, bench_wait(DECLARE_TOOL, 0)->current, 0);
     CHECK_EQ_U64(test, bench_wait(DECLARE_TOOL, 0)->accepted, 1);
