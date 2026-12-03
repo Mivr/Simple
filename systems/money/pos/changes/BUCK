@@ -18,7 +18,8 @@ c_library(
 
 c_library(
     name = "bench",
-    srcs = ["tests/changes_bench.c", "tests/changes_bench_facts.c", "tests/changes_bench_make.c", "tests/changes_direct.c"],
+    srcs = ["tests/changes_bench.c", "tests/changes_bench_facts.c", "tests/changes_bench_make.c", "tests/changes_bench_fill.c",
+            "tests/changes_direct.c"],
     headers = ["tests/changes_bench.h", "tests/changes_direct.h"],
     exported_deps = [
         ":changes",
@@ -75,5 +76,11 @@ c_test(
 c_test(
     name = "changes_category_scenario_test",
     srcs = ["tests/changes_category_scenario_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "changes_capacity_test",
+    srcs = ["tests/changes_capacity_test.c"],
     deps = [":bench"],
 )
