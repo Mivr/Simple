@@ -96,3 +96,32 @@ c_test(
     srcs = ["tests/changes_open_test.c"],
     deps = [":bench"],
 )
+
+c_library(
+    name = "model",
+    srcs = [
+        "tests/changes_model_text.c",
+        "tests/changes_model_view.c",
+        "tests/changes_model_results.c",
+        "tests/changes_model_requests.c",
+        "tests/changes_model_edit.c",
+        "tests/changes_model_categories.c",
+        "tests/changes_model_lists.c",
+        "tests/changes_model_dispatch.c",
+        "tests/changes_fuzz_records.c",
+        "tests/changes_fuzz_inputs.c",
+        "tests/changes_fuzz_seed.c",
+    ],
+    headers = ["tests/changes_model.h", "tests/changes_fuzz.h"],
+    exported_deps = [
+        ":bench",
+        "//systems/money/pos/catalog:catalog",
+        "//systems/money/pos/items:items",
+    ],
+)
+
+c_fuzz(
+    name = "changes_fuzz",
+    srcs = ["tests/changes_fuzz.c"],
+    deps = [":model", "//lib/rt/evcat:evcat"],
+)
