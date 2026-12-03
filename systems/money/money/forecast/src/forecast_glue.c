@@ -72,3 +72,27 @@ const ev_module forecast_module = {
 const forecast_nights *forecast_read_nights(const ev_view *view) {
     return ev_view_state(view, 0, sizeof(forecast_nights));
 }
+
+bool forecast_emit_money_forecast_set(ev_out *out, const money_forecast_set *event) {
+    unsigned char *payload = ev_reserve(out, MONEY_FORECAST_SET, sizeof *event);
+    if (payload == NULL) return false;
+    memcpy(payload, event, sizeof *event);
+    ev_commit(out);
+    return true;
+}
+
+bool forecast_emit_money_forecast_rejected(ev_out *out, const money_forecast_rejected *event) {
+    unsigned char *payload = ev_reserve(out, MONEY_FORECAST_REJECTED, sizeof *event);
+    if (payload == NULL) return false;
+    memcpy(payload, event, sizeof *event);
+    ev_commit(out);
+    return true;
+}
+
+bool forecast_emit_money_answered_money(ev_out *out, const money_answered_money *event) {
+    unsigned char *payload = ev_reserve(out, MONEY_ANSWERED_MONEY, sizeof *event);
+    if (payload == NULL) return false;
+    memcpy(payload, event, sizeof *event);
+    ev_commit(out);
+    return true;
+}

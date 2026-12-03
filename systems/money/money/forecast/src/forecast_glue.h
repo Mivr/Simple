@@ -18,6 +18,10 @@ typedef struct {
 
 const forecast_nights *forecast_read_nights(const ev_view *view);
 
+bool forecast_emit_money_forecast_set(ev_out *out, const money_forecast_set *event);
+bool forecast_emit_money_forecast_rejected(ev_out *out, const money_forecast_rejected *event);
+bool forecast_emit_money_answered_money(ev_out *out, const money_answered_money *event);
+
 bool forecast_emit_set(ev_out *out, const forecast_record *record);
 bool forecast_emit_rejected(ev_out *out, int32_t night, uint8_t reason);
 bool forecast_emit_answered(ev_out *out, const call_request *call, const forecast_result *result);
