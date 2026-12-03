@@ -30,6 +30,13 @@ enum {
 static const int64_t BENCH_NOW = 1830000000;
 
 typedef struct {
+    const void *fixed;
+    uint32_t fixed_bytes;
+    const void *tail;
+    uint32_t tail_bytes;
+} bench_payload;
+
+typedef struct {
     uint16_t tool;
     uint8_t outcome;
     uint8_t reason;
@@ -56,9 +63,9 @@ bool bench_fold_at(uint16_t kind, const void *payload, uint32_t bytes, int64_t t
 bool bench_position(uint8_t number, const char *name, int32_t pay_cents);
 bool bench_positions(void);
 bool bench_defaults(unsigned series, const shifts_line *lines, unsigned count, int64_t since_s);
-staff_shift_row bench_row_fact(unsigned event, uint8_t position, uint8_t slot, uint8_t flags, uint32_t person);
+staff_shift_row bench_row_fact(unsigned event, shifts_place place, uint8_t flags, uint32_t person);
 bool bench_fold_row(const staff_shift_row *row);
-bool bench_row(unsigned event, uint8_t position, uint8_t slot, uint8_t flags, uint32_t person);
+bool bench_row(unsigned event, shifts_place place, uint8_t flags, uint32_t person);
 bool bench_drop_row(unsigned event, uint8_t position, uint8_t slot);
 bool bench_note(unsigned event, uint8_t position, uint8_t slot, const char *text);
 bool bench_frozen(unsigned event, unsigned series, int64_t start, int64_t end);
@@ -75,7 +82,7 @@ evtest_rc bench_put_position(uint8_t number, const char *name, int32_t pay_cents
 evtest_rc bench_put_defaults(unsigned series, const shifts_line *lines, unsigned count, bool step);
 evtest_rc bench_tick(int64_t seconds);
 evtest_rc bench_tick_us(int64_t time_us);
-evtest_rc bench_send(uint16_t kind, const void *fixed, uint32_t fixed_bytes, const void *tail, uint32_t tail_bytes);
+evtest_rc bench_send(uint16_t kind, const bench_payload *payload);
 call_request bench_call(uint16_t tool);
 
 uint32_t bench_count(void);

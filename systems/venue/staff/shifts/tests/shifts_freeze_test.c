@@ -30,15 +30,18 @@ static uint32_t tick_count(int64_t seconds) {
 
 static void t_a_tick_freezes_only_started_events_of_the_last_31_days(ctest_t *test) {
     CHECK(test, world());
-    CHECK(test, night(10, BENCH_NOW - 31 * BENCH_DAY - 1, true) && night(11, BENCH_NOW - 5 * BENCH_DAY, true));
-    CHECK(test, night(12, BENCH_NOW + 1, true) && night(13, BENCH_NOW - BENCH_DAY, false));
+    CHECK(test, night(10, BENCH_NOW - 31 * BENCH_DAY - 1, true));
+    CHECK(test, night(11, BENCH_NOW - 5 * BENCH_DAY, true));
+    CHECK(test, night(12, BENCH_NOW + 1, true));
+    CHECK(test, night(13, BENCH_NOW - BENCH_DAY, false));
     CHECK_EQ_U64(test, tick_count(BENCH_NOW), 1);
     CHECK(test, bench_is_frozen(0, 11, 3, BENCH_NOW - 5 * BENCH_DAY));
     CHECK_EQ_I64(test, bench_entry(11)->end_utc, BENCH_NOW - 5 * BENCH_DAY + NIGHT_HOURS * BENCH_HOUR);
     CHECK_EQ_U64(test, tick_count(BENCH_NOW), 0);
     CHECK_EQ_U64(test, tick_count(BENCH_NOW + 1), 1);
     CHECK_EQ_U64(test, tick_count(BENCH_NOW + 1 + 31 * BENCH_DAY), 0);
-    CHECK(test, bench_entry(10) == NULL && bench_entry(13) == NULL);
+    CHECK(test, bench_entry(10) == NULL);
+    CHECK(test, bench_entry(13) == NULL);
 }
 
 static void t_an_event_exactly_31_days_old_is_still_frozen(ctest_t *test) {
@@ -52,7 +55,8 @@ static void t_freezes_at_most_two_events_a_tick(ctest_t *test) {
     CHECK(test, world());
     for (unsigned index = 0; index < 5; index++) CHECK(test, night(20 + index, BENCH_NOW - (int64_t)(5 - index) * BENCH_DAY, true));
     CHECK_EQ_U64(test, tick_count(BENCH_NOW), 2);
-    CHECK(test, bench_is_frozen(0, 20, 3, BENCH_NOW - 5 * BENCH_DAY) && bench_is_frozen(1, 21, 3, BENCH_NOW - 4 * BENCH_DAY));
+    CHECK(test, bench_is_frozen(0, 20, 3, BENCH_NOW - 5 * BENCH_DAY));
+    CHECK(test, bench_is_frozen(1, 21, 3, BENCH_NOW - 4 * BENCH_DAY));
     CHECK_EQ_U64(test, tick_count(BENCH_NOW + 1), 2);
     CHECK(test, bench_is_frozen(0, 22, 3, BENCH_NOW - 3 * BENCH_DAY));
     CHECK_EQ_U64(test, tick_count(BENCH_NOW + 2), 1);
@@ -74,10 +78,13 @@ static void t_a_second_tick_for_a_frozen_event_emits_nothing(ctest_t *test) {
 static void t_frozen_times_and_pay_stay_after_later_edits(ctest_t *test) {
     shifts_line lines[1] = {{BENCH_BARMAN, 1, -120, 0}};
     CHECK(test, world());
-    CHECK(test, night(11, BENCH_NOW - BENCH_HOUR, true) && bench_row(11, BENCH_BARMAN, 1, 0, BENCH_ALEX));
+    CHECK(test, night(11, BENCH_NOW - BENCH_HOUR, true));
+    CHECK(test, bench_row(11, (shifts_place){BENCH_BARMAN, 1}, 0, BENCH_ALEX));
     CHECK_EQ_U64(test, tick_count(BENCH_NOW), 1);
-    CHECK(test, bench_defaults(3, lines, 1, BENCH_NOW) && bench_position(BENCH_BARMAN, "barman", 9900));
-    CHECK(test, night(11, BENCH_NOW + 3 * BENCH_HOUR, false) && bench_commit_calendar());
+    CHECK(test, bench_defaults(3, lines, 1, BENCH_NOW));
+    CHECK(test, bench_position(BENCH_BARMAN, "barman", 9900));
+    CHECK(test, night(11, BENCH_NOW + 3 * BENCH_HOUR, false));
+    CHECK(test, bench_commit_calendar());
     CHECK_EQ_U64(test, bench_view(11, shown, SHIFTS_PER_EVENT), 3);
     CHECK_EQ_U64(test, shown[0].person, BENCH_ALEX);
     CHECK_EQ_I64(test, shown[0].start_utc, BENCH_NOW - 2 * BENCH_HOUR);
@@ -89,9 +96,12 @@ static void t_frozen_times_and_pay_stay_after_later_edits(ctest_t *test) {
 static void t_the_freeze_drops_notes_of_keys_that_leave_the_view(ctest_t *test) {
     shifts_line lines[1] = {{BENCH_BARMAN, 2, -60, 60}};
     uint8_t identity[STAFF_ID_BYTES];
-    CHECK(test, world() && night(12, BENCH_NOW + BENCH_HOUR, true));
-    CHECK(test, bench_row(12, BENCH_BARMAN, 1, 0, 0) && bench_note(12, BENCH_BARMAN, 1, "keeps"));
-    CHECK(test, bench_row(12, BENCH_HOST, 1, 0, 0) && bench_note(12, BENCH_HOST, 1, "goes"));
+    CHECK(test, world());
+    CHECK(test, night(12, BENCH_NOW + BENCH_HOUR, true));
+    CHECK(test, bench_row(12, (shifts_place){BENCH_BARMAN, 1}, 0, 0));
+    CHECK(test, bench_note(12, BENCH_BARMAN, 1, "keeps"));
+    CHECK(test, bench_row(12, (shifts_place){BENCH_HOST, 1}, 0, 0));
+    CHECK(test, bench_note(12, BENCH_HOST, 1, "goes"));
     CHECK(test, bench_defaults(3, lines, 1, BENCH_NOW));
     CHECK_EQ_U64(test, bench_roster()->n_notes, 2);
     CHECK_EQ_U64(test, tick_count(BENCH_NOW + BENCH_HOUR), 1);
@@ -104,18 +114,21 @@ static void t_the_freeze_drops_notes_of_keys_that_leave_the_view(ctest_t *test) 
 
 static void t_the_freeze_counts_the_entries_it_still_has_room_for(ctest_t *test) {
     CHECK(test, world());
-    for (unsigned index = 0; index < SHIFTS_EVENTS_CAP - 1; index++) CHECK(test, bench_row(1000 + index, BENCH_DOOR, 1, STAFF_ROW_ADDED, 0));
-    CHECK(test, night(11, BENCH_NOW - 2 * BENCH_HOUR, true) && night(12, BENCH_NOW - BENCH_HOUR, true));
+    for (unsigned index = 0; index < SHIFTS_EVENTS_CAP - 1; index++) CHECK(test, bench_row(1000 + index, (shifts_place){BENCH_DOOR, 1}, STAFF_ROW_ADDED, 0));
+    CHECK(test, night(11, BENCH_NOW - 2 * BENCH_HOUR, true));
+    CHECK(test, night(12, BENCH_NOW - BENCH_HOUR, true));
     CHECK_EQ_U64(test, tick_count(BENCH_NOW), 1);
     CHECK_EQ_U64(test, bench_roster()->n_unapplied, 0);
-    CHECK(test, bench_entry(11) != NULL && bench_entry(12) == NULL);
+    CHECK(test, bench_entry(11) != NULL);
+    CHECK(test, bench_entry(12) == NULL);
     CHECK_EQ_U64(test, tick_count(BENCH_NOW), 0);
 }
 
 static void t_a_stored_event_count_past_the_limit_freezes_only_known_entries(ctest_t *test) {
     CHECK(test, world());
-    CHECK(test, night(11, BENCH_NOW - 2 * BENCH_HOUR, true) && night(12, BENCH_NOW - BENCH_HOUR, true));
-    CHECK(test, bench_row(11, BENCH_DOOR, 1, STAFF_ROW_ADDED, 0));
+    CHECK(test, night(11, BENCH_NOW - 2 * BENCH_HOUR, true));
+    CHECK(test, night(12, BENCH_NOW - BENCH_HOUR, true));
+    CHECK(test, bench_row(11, (shifts_place){BENCH_DOOR, 1}, STAFF_ROW_ADDED, 0));
     memcpy(&preset, bench_roster(), sizeof preset);
     preset.n_events = UINT32_MAX;
     CHECK_EQ_I64(test, evtest_kit_preset(bench_kit(), "staff.roster", &preset, sizeof preset), EVTEST_OK);
@@ -126,14 +139,16 @@ static void t_a_stored_event_count_past_the_limit_freezes_only_known_entries(cte
 
 static void t_a_refused_step_leaves_the_conversation_open(ctest_t *test) {
     CHECK(test, world());
-    CHECK(test, night(11, BENCH_NOW - 2 * BENCH_HOUR, true) && night(12, BENCH_NOW - BENCH_HOUR, true));
+    CHECK(test, night(11, BENCH_NOW - 2 * BENCH_HOUR, true));
+    CHECK(test, night(12, BENCH_NOW - BENCH_HOUR, true));
     CHECK(test, bench_commit_calendar());
     memcpy(&before, bench_roster(), sizeof before);
     bench_refusing(true);
     CHECK_EQ_I64(test, bench_tick(BENCH_NOW), EVTEST_REFUSED);
     CHECK_EQ_U64(test, evtest_kit_refusal(bench_kit()).reason, EV_REFUSED_UNDECLARED_EMIT);
     CHECK_EQ_MEM(test, bench_roster(), sizeof before, &before, sizeof before);
-    CHECK(test, bench_entry(11) == NULL && bench_entry(12) == NULL);
+    CHECK(test, bench_entry(11) == NULL);
+    CHECK(test, bench_entry(12) == NULL);
     bench_refusing(false);
     CHECK_EQ_I64(test, bench_tick(BENCH_NOW + 1), EVTEST_OK);
     CHECK_EQ_U64(test, bench_count(), 2);
@@ -144,7 +159,8 @@ static void t_a_refused_step_leaves_the_conversation_open(ctest_t *test) {
 
 static void t_a_step_older_than_the_last_is_handled(ctest_t *test) {
     CHECK(test, world());
-    CHECK(test, night(11, BENCH_NOW - BENCH_HOUR, true) && night(12, BENCH_NOW - 45 * BENCH_DAY, true));
+    CHECK(test, night(11, BENCH_NOW - BENCH_HOUR, true));
+    CHECK(test, night(12, BENCH_NOW - 45 * BENCH_DAY, true));
     CHECK_EQ_U64(test, tick_count(BENCH_NOW), 1);
     CHECK(test, bench_is_frozen(0, 11, 3, BENCH_NOW - BENCH_HOUR));
     CHECK_EQ_U64(test, tick_count(BENCH_NOW - 20 * BENCH_DAY), 1);
@@ -154,7 +170,8 @@ static void t_a_step_older_than_the_last_is_handled(ctest_t *test) {
 
 static void t_a_step_of_unknown_time_decides_nothing_that_needs_it(ctest_t *test) {
     CHECK(test, world());
-    CHECK(test, night(11, BENCH_NOW - BENCH_HOUR, true) && bench_commit_calendar());
+    CHECK(test, night(11, BENCH_NOW - BENCH_HOUR, true));
+    CHECK(test, bench_commit_calendar());
     memcpy(&before, bench_roster(), sizeof before);
     CHECK_EQ_I64(test, bench_tick_us(INT64_MIN), EVTEST_OK);
     CHECK_EQ_U64(test, bench_count(), 0);
@@ -164,7 +181,8 @@ static void t_a_step_of_unknown_time_decides_nothing_that_needs_it(ctest_t *test
 
 static void t_a_tick_of_an_extreme_time_never_overflows(ctest_t *test) {
     CHECK(test, world());
-    CHECK(test, night(11, BENCH_NOW - BENCH_HOUR, true) && bench_commit_calendar());
+    CHECK(test, night(11, BENCH_NOW - BENCH_HOUR, true));
+    CHECK(test, bench_commit_calendar());
     CHECK_EQ_I64(test, bench_tick_us(INT64_MAX), EVTEST_OK);
     CHECK_EQ_I64(test, bench_tick_us(INT64_MIN + 1), EVTEST_OK);
     CHECK_EQ_I64(test, bench_tick_us(-1), EVTEST_OK);
@@ -177,7 +195,8 @@ static void t_a_tick_without_its_state_emits_nothing(ctest_t *test) {
     direct_call call = {.kind = STAFF_CLOCK_TICK, .payload = &tick, .payload_bytes = sizeof tick,
                         .roster = bench_roster(), .calendar = bench_calendar(), .time_us = bench_seconds(BENCH_NOW)};
     CHECK(test, world());
-    CHECK(test, night(11, BENCH_NOW - BENCH_HOUR, true) && bench_commit_calendar());
+    CHECK(test, night(11, BENCH_NOW - BENCH_HOUR, true));
+    CHECK(test, bench_commit_calendar());
     call.roster = NULL;
     direct_run(&call, &sink);
     CHECK_EQ_U64(test, sink.reserves, 0);

@@ -129,7 +129,8 @@ static void t_put_defaults_rejects_in_check_order(ctest_t *test) {
     CHECK_EQ_U64(test, put(3, lines, 2), STAFF_SHIFT_REASON_BAD_DEFAULTS);
     lines[1].count = 5;
     CHECK_EQ_U64(test, put(4, lines, 2), STAFF_SHIFT_REASON_NO_SERIES);
-    CHECK(test, bench_series(4) && bench_commit_calendar());
+    CHECK(test, bench_series(4));
+    CHECK(test, bench_commit_calendar());
     CHECK_EQ_U64(test, put(4, lines, 2), 0);
     CHECK_EQ_U64(test, bench_roster()->series[0].n_heads, 12);
 }
@@ -166,7 +167,7 @@ static void t_a_defaults_request_with_a_call_out_of_range_is_dropped(ctest_t *te
     CHECK(test, prepared());
     bench_series_id(request.series, 3);
     request.call.ticket.caller = 0;
-    CHECK_EQ_I64(test, bench_send(STAFF_SHIFTS_PUT_DEFAULTS, &request, sizeof request, lines, sizeof lines), EVTEST_OK);
+    CHECK_EQ_I64(test, bench_send(STAFF_SHIFTS_PUT_DEFAULTS, &(bench_payload){&request, sizeof request, lines, sizeof lines}), EVTEST_OK);
     CHECK_EQ_U64(test, bench_count(), 0);
 }
 

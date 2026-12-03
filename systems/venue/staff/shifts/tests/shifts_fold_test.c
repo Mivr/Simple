@@ -55,55 +55,60 @@ static void t_defaults_set_claims_keeps_since_and_frees_on_zero(ctest_t *test) {
 static void t_row_set_claims_an_entry_replaces_by_key_and_appends(ctest_t *test) {
     const shifts_entry *entry;
     CHECK(test, bench_open());
-    CHECK(test, bench_row(1, 1, 1, 0, 12));
+    CHECK(test, bench_row(1, (shifts_place){1, 1}, 0, 12));
     entry = bench_entry(1);
-    CHECK(test, entry != NULL && entry->state == SHIFTS_ENTRY_OPEN);
+    CHECK(test, entry != NULL);
+    CHECK(test, entry->state == SHIFTS_ENTRY_OPEN);
     CHECK_EQ_U64(test, bench_roster()->n_events, 1);
-    CHECK(test, bench_row(1, 2, 1, STAFF_ROW_ADDED, 0));
-    CHECK(test, bench_row(1, 1, 1, 0, 30));
+    CHECK(test, bench_row(1, (shifts_place){2, 1}, STAFF_ROW_ADDED, 0));
+    CHECK(test, bench_row(1, (shifts_place){1, 1}, 0, 30));
     CHECK_EQ_U64(test, entry->n_rows, 2);
     CHECK_EQ_U64(test, entry->row[0].person, 30);
     CHECK_EQ_U64(test, entry->row[1].flags, STAFF_ROW_ADDED);
-    CHECK(test, bench_row(1, 0, 1, 0, 0));
-    CHECK(test, bench_row(1, 1, 0, 0, 0));
+    CHECK(test, bench_row(1, (shifts_place){0, 1}, 0, 0));
+    CHECK(test, bench_row(1, (shifts_place){1, 0}, 0, 0));
     CHECK_EQ_U64(test, bench_roster()->n_unapplied, 2);
 }
 
 static void t_row_set_of_a_17th_key_is_unapplied(ctest_t *test) {
     CHECK(test, bench_open());
-    for (uint8_t slot = 1; slot <= SHIFTS_PER_EVENT; slot++) CHECK(test, bench_row(1, 1, slot, STAFF_ROW_ADDED, 0));
+    for (uint8_t slot = 1; slot <= SHIFTS_PER_EVENT; slot++) CHECK(test, bench_row(1, (shifts_place){1, slot}, STAFF_ROW_ADDED, 0));
     CHECK_EQ_U64(test, bench_entry(1)->n_rows, SHIFTS_PER_EVENT);
     CHECK_EQ_U64(test, bench_roster()->n_unapplied, 0);
-    CHECK(test, bench_row(1, 1, 17, STAFF_ROW_ADDED, 0));
+    CHECK(test, bench_row(1, (shifts_place){1, 17}, STAFF_ROW_ADDED, 0));
     CHECK_EQ_U64(test, bench_roster()->n_unapplied, 1);
 }
 
 static void t_a_removed_row_drops_the_note_of_its_key(ctest_t *test) {
     CHECK(test, bench_open());
-    CHECK(test, bench_row(1, 1, 1, 0, 0));
+    CHECK(test, bench_row(1, (shifts_place){1, 1}, 0, 0));
     CHECK(test, bench_note(1, 1, 1, "bring the keys"));
     CHECK_EQ_U64(test, bench_roster()->n_notes, 1);
-    CHECK(test, bench_row(1, 1, 1, STAFF_ROW_REMOVED, 0));
+    CHECK(test, bench_row(1, (shifts_place){1, 1}, STAFF_ROW_REMOVED, 0));
     CHECK_EQ_U64(test, bench_roster()->n_notes, 0);
     CHECK_EQ_U64(test, shifts_note_of(bench_roster(), bench_entry(1)->identity, 1, 1).len, 0);
 }
 
 static void t_row_dropped_keeps_order_and_frees_the_open_entry_with_its_notes(ctest_t *test) {
     const shifts_entry *entry;
-    CHECK(test, bench_open());
-    CHECK(test, bench_row(1, 1, 1, STAFF_ROW_ADDED, 0) && bench_row(1, 1, 2, STAFF_ROW_ADDED, 0));
-    CHECK(test, bench_row(1, 2, 1, STAFF_ROW_ADDED, 0));
-    CHECK(test, bench_note(1, 2, 1, "late start") && bench_note(1, 1, 2, "early start"));
+    CHECK_EQ_U64(test, bench_open(), 1);
+    CHECK_EQ_U64(test, bench_row(1, (shifts_place){1, 1}, STAFF_ROW_ADDED, 0), 1);
+    CHECK_EQ_U64(test, bench_row(1, (shifts_place){1, 2}, STAFF_ROW_ADDED, 0), 1);
+    CHECK_EQ_U64(test, bench_row(1, (shifts_place){2, 1}, STAFF_ROW_ADDED, 0), 1);
+    CHECK_EQ_U64(test, bench_note(1, 2, 1, "late start"), 1);
+    CHECK_EQ_U64(test, bench_note(1, 1, 2, "early start"), 1);
     entry = bench_entry(1);
-    CHECK(test, bench_drop_row(1, 1, 2));
+    CHECK_EQ_U64(test, bench_drop_row(1, 1, 2), 1);
     CHECK_EQ_U64(test, entry->n_rows, 2);
     CHECK_EQ_U64(test, entry->row[1].position, 2);
     CHECK_EQ_U64(test, entry->row[2].position, 0);
     CHECK_EQ_U64(test, bench_roster()->n_notes, 1);
-    CHECK(test, bench_drop_row(1, 1, 2) && bench_drop_row(9, 1, 1));
+    CHECK_EQ_U64(test, bench_drop_row(1, 1, 2), 1);
+    CHECK_EQ_U64(test, bench_drop_row(9, 1, 1), 1);
     CHECK_EQ_U64(test, bench_roster()->n_unapplied, 0);
-    CHECK(test, bench_drop_row(1, 1, 1) && bench_drop_row(1, 2, 1));
-    CHECK(test, bench_entry(1) == NULL);
+    CHECK_EQ_U64(test, bench_drop_row(1, 1, 1), 1);
+    CHECK_EQ_U64(test, bench_drop_row(1, 2, 1), 1);
+    CHECK_EQ_U64(test, bench_entry(1) == NULL, 1);
     CHECK_EQ_U64(test, bench_roster()->n_events, 0);
     CHECK_EQ_U64(test, bench_roster()->n_notes, 0);
 }
@@ -111,7 +116,8 @@ static void t_row_dropped_keeps_order_and_frees_the_open_entry_with_its_notes(ct
 static void t_note_set_claims_overwrites_and_clears(ctest_t *test) {
     core_str_t got;
     CHECK(test, bench_open());
-    CHECK(test, bench_note(1, 1, 1, "first") && bench_note(1, 1, 1, "second"));
+    CHECK(test, bench_note(1, 1, 1, "first"));
+    CHECK(test, bench_note(1, 1, 1, "second"));
     got = shifts_note_of(bench_roster(), bench_roster()->note[0].event, 1, 1);
     CHECK_EQ_U64(test, bench_roster()->n_notes, 1);
     CHECK_EQ_MEM(test, got.ptr, got.len, "second", 6);
@@ -140,8 +146,8 @@ static void base_state(void) {
     (void)bench_open();
     (void)bench_positions();
     (void)fold_defaults(5, lines, 2, 0);
-    (void)bench_row(1, BENCH_BARMAN, 1, 0, 12);
-    (void)bench_row(2, BENCH_HOST, 4, STAFF_ROW_ADDED, 0);
+    (void)bench_row(1, (shifts_place){BENCH_BARMAN, 1}, 0, 12);
+    (void)bench_row(2, (shifts_place){BENCH_HOST, 4}, STAFF_ROW_ADDED, 0);
     (void)bench_note(1, BENCH_BARMAN, 1, "keys");
     memcpy(&base, bench_roster(), sizeof base);
 }
@@ -157,7 +163,7 @@ static bool twice_equals_once(uint16_t kind, const void *payload, uint32_t bytes
 
 static void t_each_state_fact_twice_gives_the_bytes_of_once(ctest_t *test) {
     staff_position position = {.position = BENCH_HOST, .pay_cents = 6600};
-    staff_shift_row removed = bench_row_fact(1, BENCH_BARMAN, 2, STAFF_ROW_REMOVED, 0);
+    staff_shift_row removed = bench_row_fact(1, (shifts_place){BENCH_BARMAN, 2}, STAFF_ROW_REMOVED, 0);
     staff_row_drop drop = {.position = BENCH_HOST, .slot = 4};
     staff_frozen frozen = {.start_utc = 50000, .end_utc = 60000};
     unsigned char note[sizeof(staff_note) + 10] = {0};

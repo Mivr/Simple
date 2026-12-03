@@ -34,7 +34,8 @@ static void t_put_position_adds_at_the_lowest_free_id(ctest_t *test) {
 }
 
 static void t_put_position_changes_a_set_id_and_is_silent_when_identical(ctest_t *test) {
-    CHECK(test, bench_open() && bench_positions());
+    CHECK(test, bench_open());
+    CHECK(test, bench_positions());
     CHECK_EQ_I64(test, bench_put_position(1, "barman", 7500, true), EVTEST_OK);
     CHECK(test, bench_is_position_set(0, 1, "barman", 7500));
     CHECK_EQ_I64(test, shifts_position_of(bench_roster(), 1)->pay_cents, 7500);
@@ -47,7 +48,8 @@ static void t_put_position_changes_a_set_id_and_is_silent_when_identical(ctest_t
 }
 
 static void t_put_position_rejects_in_check_order(ctest_t *test) {
-    CHECK(test, bench_open() && bench_positions());
+    CHECK(test, bench_open());
+    CHECK(test, bench_positions());
     CHECK_EQ_U64(test, refused_with(33, " x", -2), STAFF_SHIFT_REASON_NO_POSITION);
     CHECK(test, answered(1, STAFF_OUTCOME_REFUSED, STAFF_SHIFT_REASON_NO_POSITION, 33));
     CHECK_EQ_U64(test, refused_with(9, "x", 1), STAFF_SHIFT_REASON_NO_POSITION);
@@ -63,7 +65,8 @@ static void t_a_rejection_names_the_position_asked_for(ctest_t *test) {
     staff_shift_refusal refusal;
     ev_head head;
     const unsigned char *payload = NULL;
-    CHECK(test, bench_open() && bench_positions());
+    CHECK(test, bench_open());
+    CHECK(test, bench_positions());
     CHECK_EQ_U64(test, refused_with(33, "x", 1), STAFF_SHIFT_REASON_NO_POSITION);
     CHECK(test, evtest_output(&bench_kit()->bench, 0, &head, &payload));
     memcpy(&refusal, payload, sizeof refusal);
@@ -83,7 +86,7 @@ static void t_a_position_name_follows_the_text_rules(ctest_t *test) {
     CHECK_EQ_U64(test, refused_with(0, "\xc0\xaf", 1), STAFF_SHIFT_REASON_BAD_TEXT);
     CHECK_EQ_U64(test, refused_with(0, "\xed\xa0\x80", 1), STAFF_SHIFT_REASON_BAD_TEXT);
     memcpy(request.name, "a\0b", 3);
-    CHECK_EQ_I64(test, bench_send(STAFF_SHIFTS_PUT_POSITION, &request, sizeof request, NULL, 0), EVTEST_OK);
+    CHECK_EQ_I64(test, bench_send(STAFF_SHIFTS_PUT_POSITION, &(bench_payload){&request, sizeof request, NULL, 0}), EVTEST_OK);
     CHECK_EQ_U64(test, bench_kind(0), STAFF_SHIFTS_REJECTED);
     CHECK(test, bench_is_rejected(0, STAFF_SHIFT_COMMAND_PUT_POSITION, STAFF_SHIFT_REASON_BAD_TEXT));
     CHECK_EQ_I64(test, bench_put_position(0, "garderobe \xc3\xa9t\xc3\xa9 crew 24b", 1, true), EVTEST_OK);
@@ -91,31 +94,16 @@ static void t_a_position_name_follows_the_text_rules(ctest_t *test) {
     CHECK_EQ_U64(test, shifts_position_of(bench_roster(), 1)->name[23], 'b');
 }
 
-static void t_the_33rd_position_is_refused_full(ctest_t *test) {
-    char name[8];
-    CHECK(test, bench_open());
-    for (uint8_t number = 1; number <= SHIFTS_POSITIONS_CAP; number++) {
-        name[0] = 'p';
-        name[1] = (char)('a' + number % 26);
-        name[2] = (char)('a' + number / 26);
-        name[3] = 0;
-        CHECK_EQ_I64(test, bench_put_position(0, name, 1, true), EVTEST_OK);
-        CHECK_EQ_U64(test, bench_kind(0), STAFF_SHIFTS_POSITION_SET);
-    }
-    CHECK_EQ_U64(test, refused_with(0, "one more", 1), STAFF_SHIFT_REASON_FULL_POSITIONS);
-    CHECK_EQ_U64(test, shifts_position_of(bench_roster(), SHIFTS_POSITIONS_CAP)->number, SHIFTS_POSITIONS_CAP);
-}
-
 static void t_a_request_with_a_call_out_of_range_is_dropped_without_an_answer(ctest_t *test) {
     staff_put_position request = {.call = bench_call(STAFF_TOOL_SET_POSITION), .pay_cents = 1};
     CHECK(test, bench_open());
     memcpy(request.name, "barman", 6);
     request.call.ticket.tool = CALL_TOOL_MAX + 1;
-    CHECK_EQ_I64(test, bench_send(STAFF_SHIFTS_PUT_POSITION, &request, sizeof request, NULL, 0), EVTEST_OK);
+    CHECK_EQ_I64(test, bench_send(STAFF_SHIFTS_PUT_POSITION, &(bench_payload){&request, sizeof request, NULL, 0}), EVTEST_OK);
     CHECK_EQ_U64(test, bench_count(), 0);
     request.call = bench_call(STAFF_TOOL_SET_POSITION);
     request.call.address.slot = CALL_SLOT_MAX + 1;
-    CHECK_EQ_I64(test, bench_send(STAFF_SHIFTS_PUT_POSITION, &request, sizeof request, NULL, 0), EVTEST_OK);
+    CHECK_EQ_I64(test, bench_send(STAFF_SHIFTS_PUT_POSITION, &(bench_payload){&request, sizeof request, NULL, 0}), EVTEST_OK);
     CHECK_EQ_U64(test, bench_count(), 0);
     CHECK(test, shifts_position_of(bench_roster(), 1) == NULL);
 }
@@ -127,6 +115,5 @@ CTEST_SUITE("shifts_position",
     {"put_position_rejects_in_check_order", t_put_position_rejects_in_check_order},
     {"a_rejection_names_the_position_asked_for", t_a_rejection_names_the_position_asked_for},
     {"a_position_name_follows_the_text_rules", t_a_position_name_follows_the_text_rules},
-    {"the_33rd_position_is_refused_full", t_the_33rd_position_is_refused_full},
     {"a_request_with_a_call_out_of_range_is_dropped_without_an_answer",
      t_a_request_with_a_call_out_of_range_is_dropped_without_an_answer})

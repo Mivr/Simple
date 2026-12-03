@@ -66,3 +66,33 @@ c_test(
     srcs = ["tests/shifts_freeze_test.c"],
     deps = [":bench", "//lib/rt/evtest:evtest"],
 )
+
+c_test(
+    name = "shifts_cases_test",
+    srcs = ["tests/shifts_cases_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "shifts_capacity_test",
+    srcs = ["tests/shifts_capacity_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "shifts_scope_test",
+    srcs = ["tests/shifts_scope_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "shifts_stored_test",
+    srcs = ["tests/shifts_stored_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "shifts_module_test",
+    srcs = ["tests/shifts_module_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
