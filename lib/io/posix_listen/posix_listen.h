@@ -1,6 +1,6 @@
 /* lib/io/posix_listen/posix_listen.h: a TCP listener bound to 127.0.0.1 ONLY (the caller names the port, or 0
  * lets the kernel pick it; the bound port is read back), with a fixed table of at most PLIS_MAX_CONN accepted connections held in caller storage. Every
- * call is ONE non-blocking attempt: no deadline, no retry. The single exception is plis_wait, which may block
+ * call is ONE non-blocking attempt: no deadline, no retry. The only exceptions are plis_wait, plis_wait_some and plis_wait_conn, which may block
  * up to the timeout the caller gives it. Everything the OS does goes through a const seam table, so the whole
  * module is testable with a scripted seam.
  *
@@ -31,8 +31,8 @@
  *   send(ctx, fd, buf, len)  one send of len >= 1 bytes with MSG_NOSIGNAL in the real table: the bytes taken
  *                          (1..len; may be short) or -errno (-EAGAIN when the buffer is full).
  *   close(ctx, fd)         closes fd; the result is ignored by the module and a close is never retried.
- *   wait_readable(ctx, fds, n, timeout_ms) blocks until at least one of the n fds (1 <= n <= 1 + PLIS_MAX_CONN,
- *                          each >= 0) is readable (POLLIN) or has hung up or failed (POLLHUP, POLLERR), or
+ *   wait_readable(ctx, fds, n, timeout_ms) blocks until at least one of the n fds (0 <= n <= 1 + PLIS_MAX_CONN,
+ *                          0 only from plis_wait_some, which then asks for a plain sleep of the timeout; each >= 0) is readable (POLLIN) or has hung up or failed (POLLHUP, POLLERR), or
  *                          until timeout_ms milliseconds passed (0 = do not block). Returns the number of ready
  *                          fds (>= 1), 0 on timeout, or -errno (-EINTR when a signal interrupted it). It must
  *                          not allocate. The fd for a listening socket is ready when a connection waits.
@@ -110,6 +110,17 @@
  * makes no accept, recv, send or close call. Readiness is a hint: a following call may still say PLIS_AGAIN.
  * With a full connection table a waiting connection stays queued (plis_accept makes no call), so the listener fd
  * keeps the wait returning at once: close a connection first.
+ *
+ * ---- plis_wait_some(watch, timeout_ms) -----------------------------------------------------------------
+ * As plis_wait, but over the fds the caller chooses: the listener fd only when `watch` has PLIS_WATCH_LISTENER,
+ * then the fd of each open connection `conn` whose bit (1u << conn) is set in `watch`, in ascending slot order.
+ * Bits of slots that are not open, and every other bit, are ignored. The list may be empty: then the one
+ * wait_readable call has n = 0 and means "sleep the whole timeout" (the real table passes n through to poll,
+ * which waits with no descriptors); n = 0 is made by this call only, plis_wait and plis_wait_conn never pass it.
+ * ARG: p NULL or not listening (no seam call). Results, state and seam calls are those of plis_wait: ONE
+ * wait_readable call, >= 1 -> PLIS_OK, 0 -> PLIS_AGAIN, -EINTR -> PLIS_AGAIN, any other negative -> PLIS_NET;
+ * no state change and no accept, recv, send or close call. A caller that leaves a readable connection out of
+ * `watch` is not woken by it, which is the point: a connection it will not read now cannot make the wait spin.
  *
  * ---- plis_wait_conn(conn, want, timeout_ms) ------------------------------------------------------------
  * Blocks until the ONE accepted connection `conn` is readable (PLIS_READABLE: it has bytes, or the peer finished
@@ -194,6 +205,11 @@ plis_rc_t plis_recv(plis_t *p, uint32_t conn, void *buf, size_t cap, size_t *n);
 plis_rc_t plis_send(plis_t *p, uint32_t conn, const void *buf, size_t len, size_t *n);
 plis_rc_t plis_close_conn(plis_t *p, uint32_t conn);
 plis_rc_t plis_wait(plis_t *p, uint32_t timeout_ms);
+
+enum { PLIS_WATCH_LISTENER = 1u << PLIS_MAX_CONN };
+
+plis_rc_t plis_wait_some(plis_t *p, uint32_t watch, uint32_t timeout_ms);
+
 plis_rc_t plis_wait_conn(plis_t *p, uint32_t conn, plis_want_t want, uint32_t timeout_ms);
 plis_rc_t plis_close(plis_t *p);
 

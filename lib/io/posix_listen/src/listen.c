@@ -138,6 +138,32 @@ plis_rc_t plis_wait(plis_t *p, uint32_t timeout_ms) {
     return r == 0 ? PLIS_AGAIN : PLIS_OK;
 }
 
+static size_t watched_fds(const plis_t *p, uint32_t watch, int *fds) {
+    size_t count = 0u;
+    if ((watch & PLIS_WATCH_LISTENER) != 0u) {
+        fds[count++] = p->lfd;
+    }
+    for (uint32_t slot = 0; slot < PLIS_MAX_CONN; slot++) {
+        if ((watch & (1u << slot)) != 0u && p->fd[slot] >= 0) {
+            fds[count++] = p->fd[slot];
+        }
+    }
+    return count;
+}
+
+plis_rc_t plis_wait_some(plis_t *p, uint32_t watch, uint32_t timeout_ms) {
+    if (p == NULL || p->lfd < 0) {
+        return PLIS_ARG;
+    }
+    int fds[1u + PLIS_MAX_CONN];
+    size_t count = watched_fds(p, watch, fds);
+    int64_t ready = p->sys->wait_readable(p->sys_ctx, fds, count, timeout_ms);
+    if (ready < 0) {
+        return ready == -(int64_t)EINTR ? PLIS_AGAIN : PLIS_NET;
+    }
+    return ready == 0 ? PLIS_AGAIN : PLIS_OK;
+}
+
 plis_rc_t plis_wait_conn(plis_t *p, uint32_t conn, plis_want_t want, uint32_t timeout_ms) {
     if (p == NULL || p->lfd < 0 || !plis_conn_open(p, conn) || (want != PLIS_READABLE && want != PLIS_WRITABLE)) {
         return PLIS_ARG;

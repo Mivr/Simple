@@ -70,3 +70,21 @@ c_test(
     srcs = ["tests/waitconn_real_test.c"],
     deps = [":posix_listen"],
 )
+
+c_test(
+    name = "waitsome_test",
+    srcs = [
+        "tests/kit.c",
+        "tests/waitsome_test.c",
+    ],
+    deps = [
+        ":posix_listen",
+        ":testkit",
+    ],
+)
+
+c_test(
+    name = "waitsome_real_test",
+    srcs = ["tests/waitsome_real_test.c"],
+    deps = [":posix_listen"],
+)
