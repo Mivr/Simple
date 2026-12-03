@@ -22,6 +22,7 @@ typedef struct {
 } payreq_refusal;
 
 bool payreq_zero(const void *bytes, size_t count);
+bool payreq_call_holds(const call_request *call);
 bool payreq_now_s(const ev_head *head, int64_t *now_s);
 bool payreq_day_in_range(int32_t day);
 int32_t payreq_local_day(int64_t utc);

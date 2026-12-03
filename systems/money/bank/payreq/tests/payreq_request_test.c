@@ -204,6 +204,26 @@ static void t_the_handlers_answer_broken_without_the_bank_book(ctest_t *test) {
     direct_drop_reads(false);
 }
 
+static void t_a_request_whose_call_is_out_of_range_is_dropped(ctest_t *test) {
+    bank_payreq_request request = bench_request(BENCH_AMOUNT, bench_today(), bench_iban_bg);
+    bank_payreq_mark_paid paid = {.call = bench_call(), .request = 1, .paid_day = bench_today()};
+    bank_payreq_cancel cancel = {.call = bench_call(), .request = 1};
+    CHECK(test, opened());
+    request.call.ticket.caller = 0;
+    CHECK(test, direct_ask(&request, bench_reason) && direct_sound());
+    CHECK_EQ_U64(test, direct_total(), 0);
+    paid.call.address.slot = CALL_SLOT_MAX + 1u;
+    CHECK(test, direct_handle(BANK_PAYREQ_MARK_PAID, &paid, sizeof paid, bench_us(BENCH_NOW_S)));
+    CHECK_EQ_U64(test, direct_total(), 0);
+    cancel.call.args_bytes = CALL_ARGS_MAX + 1u;
+    CHECK(test, direct_handle(BANK_PAYREQ_CANCEL, &cancel, sizeof cancel, bench_us(BENCH_NOW_S)));
+    CHECK_EQ_U64(test, direct_total(), 0);
+    request.call = bench_call();
+    request.call.address.system = 0;
+    CHECK(test, direct_ask(&request, bench_reason));
+    CHECK_EQ_U64(test, direct_total(), 0);
+}
+
 CTEST_SUITE("payreq_request",
             {"a_valid_request_is_added_with_the_next_id", t_a_valid_request_is_added_with_the_next_id},
             {"the_answer_echoes_the_request_and_carries_the_reason",
@@ -220,4 +240,5 @@ CTEST_SUITE("payreq_request",
             {"the_first_failing_check_names_the_reason", t_the_first_failing_check_names_the_reason},
             {"a_refusal_names_the_request_command_and_adds_nothing",
              t_a_refusal_names_the_request_command_and_adds_nothing},
-            {"the_handlers_answer_broken_without_the_bank_book", t_the_handlers_answer_broken_without_the_bank_book})
+            {"the_handlers_answer_broken_without_the_bank_book", t_the_handlers_answer_broken_without_the_bank_book},
+            {"a_request_whose_call_is_out_of_range_is_dropped", t_a_request_whose_call_is_out_of_range_is_dropped})

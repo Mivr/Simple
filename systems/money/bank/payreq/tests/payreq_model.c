@@ -20,6 +20,15 @@ bool model_now_s(int64_t time_us, int64_t *now_s) {
     return time_us != INT64_MIN && time_us >= MILLION;
 }
 
+static bool call_holds(const call_request *call) {
+    if (call->ticket.tool > CALL_TOOL_MAX || call->ticket.reserved != 0) return false;
+    if (call->ticket.caller < CALL_CALLER_PERSON || call->ticket.caller > CALL_CALLER_LOGGED) return false;
+    if (call->args_bytes > CALL_ARGS_MAX || call->address.system < 1 || call->address.system > CALL_SYSTEM_MAX) {
+        return false;
+    }
+    return call->address.slot >= 1 && call->address.slot <= CALL_SLOT_MAX;
+}
+
 static bool capital(char symbol) {
     return symbol >= 'A' && symbol <= 'Z';
 }
@@ -125,6 +134,7 @@ static void predict_links(const model_world *world, const bank_payreq_request *r
 model_answer model_request(const model_world *world, const model_ask *ask) {
     model_answer answer;
     memset(&answer, 0, sizeof answer);
+    if (!call_holds(&ask->request->call)) return answer;
     answer.outcome = BANK_OUTCOME_REFUSED;
     answer.reason = request_problem(ask);
     if (answer.reason == 0 && world->bank->n_requests >= MONEY_BANK_REQUESTS_CAP) answer.reason = BANK_PAYREQ_REJECT_FULL;
@@ -152,6 +162,7 @@ static bool paid_day_bad(const bank_payreq_mark_paid *paid, int64_t time_us) {
 model_answer model_mark(const model_world *world, const bank_payreq_mark_paid *paid, int64_t time_us) {
     model_answer answer;
     memset(&answer, 0, sizeof answer);
+    if (!call_holds(&paid->call)) return answer;
     answer.outcome = BANK_OUTCOME_REFUSED;
     answer.request = paid->request;
     answer.reason = paid->call.ticket.person == 0 ? BANK_PAYREQ_REJECT_BAD_FIELD : standing(world, paid->request);
@@ -164,6 +175,7 @@ model_answer model_cancel(const model_world *world, const bank_payreq_cancel *ca
     model_answer answer;
     int64_t now_s = 0;
     memset(&answer, 0, sizeof answer);
+    if (!call_holds(&cancel->call)) return answer;
     answer.outcome = BANK_OUTCOME_REFUSED;
     answer.request = cancel->request;
     answer.reason = BANK_PAYREQ_REJECT_BAD_FIELD;

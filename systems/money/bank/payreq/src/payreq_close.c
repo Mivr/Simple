@@ -42,6 +42,7 @@ void payreq_on_mark_paid(const ev_view *view, const ev_head *head, const bank_pa
     bank_answered_requests answered = payreq_answer_of(&event->call, BANK_OUTCOME_DONE);
     payreq_refusal refusal = {.request = event->request, .command = BANK_PAYREQ_COMMAND_MARK_PAID, .reason = 0};
     bank_payreq_payment_marked marked = marked_of(event);
+    if (!payreq_call_holds(&event->call)) return;
     if (bank == NULL) {
         payreq_broken(out, &event->call);
         return;
@@ -61,6 +62,7 @@ void payreq_on_cancel(const ev_view *view, const ev_head *head, const bank_payre
     bank_answered_requests answered = payreq_answer_of(&event->call, BANK_OUTCOME_DONE);
     payreq_refusal refusal = {.request = event->request, .command = BANK_PAYREQ_COMMAND_CANCEL, .reason = 0};
     bank_payreq_cancel_recorded cancelled = {.request = event->request, .cancelled_by = event->call.ticket.person};
+    if (!payreq_call_holds(&event->call)) return;
     if (bank == NULL) {
         payreq_broken(out, &event->call);
         return;

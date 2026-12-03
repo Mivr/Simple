@@ -127,6 +127,16 @@ void fuzz_place(fuzz_reader *input, int64_t time_us) {
     }
 }
 
+static void make_call(fuzz_reader *input, call_request *call) {
+    uint8_t choice = fuzz_byte(input) % 16u;
+    if (choice == 0u) call->ticket.caller = 0;
+    if (choice == 1u) call->address.slot = CALL_SLOT_MAX + 1u;
+    if (choice == 2u) call->address.system = 0;
+    if (choice == 3u) call->args_bytes = CALL_ARGS_MAX + 1u;
+    if (choice == 4u) call->ticket.tool = CALL_TOOL_MAX + 1u;
+    if (choice == 5u) call->ticket.reserved = 1;
+}
+
 static void make_iban(fuzz_reader *input, bank_payreq_request *request) {
     const char *iban = ibans[fuzz_byte(input) % IBANS];
     size_t length = strlen(iban);
@@ -150,6 +160,7 @@ void fuzz_make_ask(fuzz_reader *input, int64_t time_us, fuzz_ask *ask) {
     *request = bench_request((int32_t)fuzz_cents(input), fuzz_day(input, time_us), "");
     make_iban(input, request);
     make_invoices(input, request);
+    make_call(input, &request->call);
     ask->tail_bytes = fuzz_text(input, ask->text);
     request->reason_len = (uint16_t)ask->tail_bytes;
     if (fuzz_byte(input) % 8u == 0u) request->reason_len = (uint16_t)(fuzz_byte(input) % (BANK_REASON_MAX + 2u));
@@ -160,12 +171,14 @@ void fuzz_make_ask(fuzz_reader *input, int64_t time_us, fuzz_ask *ask) {
 bank_payreq_mark_paid fuzz_mark(fuzz_reader *input, int64_t time_us) {
     bank_payreq_mark_paid paid = {.call = bench_call(), .request = fuzz_request_id(input)};
     paid.paid_day = fuzz_day(input, time_us);
+    make_call(input, &paid.call);
     if (fuzz_byte(input) % 8u == 0u) paid.call.ticket.person = 0;
     return paid;
 }
 
 bank_payreq_cancel fuzz_cancel(fuzz_reader *input) {
     bank_payreq_cancel cancel = {.call = bench_call(), .request = fuzz_request_id(input)};
+    make_call(input, &cancel.call);
     if (fuzz_byte(input) % 8u == 0u) cancel.call.ticket.person = 0;
     if (fuzz_byte(input) % 8u == 0u) cancel.reserved = fuzz_u32(input);
     return cancel;

@@ -35,7 +35,7 @@ static const unsigned char *output_of(uint16_t kind, uint32_t nth, uint32_t *len
 }
 
 static void check_refused(const model_answer *expected) {
-    bank_answered_requests answered;
+    static bank_answered_requests answered;
     bank_payreq_rejected rejected;
     uint32_t len = 0;
     require(direct_total() == 2 && direct_count(BANK_PAYREQ_REJECTED) == 1 && direct_answered(&answered));
@@ -58,7 +58,7 @@ static void check_links(const model_answer *expected, const bank_answered_reques
 }
 
 static void check_added(const model_answer *expected) {
-    bank_answered_requests answered;
+    static bank_answered_requests answered;
     bank_payreq_added added;
     uint32_t len = 0;
     const unsigned char *payload;
@@ -75,7 +75,7 @@ static void check_added(const model_answer *expected) {
 static void deliver_request(fuzz_reader *input, int64_t time_us) {
     model_world world = world_now();
     model_ask asked = {.request = &ask.request, .tail_bytes = 0, .time_us = time_us};
-    model_answer expected;
+    static model_answer expected;
     uint32_t bytes;
     fuzz_make_ask(input, time_us, &ask);
     asked.tail_bytes = ask.tail_bytes;
@@ -84,17 +84,20 @@ static void deliver_request(fuzz_reader *input, int64_t time_us) {
     memcpy(packed, &ask.request, sizeof ask.request);
     memcpy(packed + sizeof ask.request, ask.text, ask.tail_bytes);
     require(direct_handle(BANK_PAYREQ_REQUEST, packed, bytes, time_us) && direct_sound());
+    if (expected.outcome == 0) require(direct_total() == 0);
     if (expected.outcome == BANK_OUTCOME_REFUSED) check_refused(&expected);
     if (expected.outcome == BANK_OUTCOME_DONE) check_added(&expected);
 }
 
 static void check_closed(const model_answer *expected, uint16_t fact) {
-    bank_answered_requests answered;
+    static bank_answered_requests answered;
     require(direct_sound());
+    if (expected->outcome == 0) require(direct_total() == 0);
     if (expected->outcome == BANK_OUTCOME_REFUSED) {
         check_refused(expected);
         return;
     }
+    if (expected->outcome == 0) return;
     require(direct_total() == 2 && direct_count(fact) == 1 && direct_answered(&answered));
     require(answered.outcome == BANK_OUTCOME_DONE && answered.request == expected->request);
 }
@@ -103,7 +106,7 @@ static void deliver_close(fuzz_reader *input, int64_t time_us, bool marking) {
     model_world world = world_now();
     bank_payreq_mark_paid paid = fuzz_mark(input, time_us);
     bank_payreq_cancel cancel = fuzz_cancel(input);
-    model_answer expected;
+    static model_answer expected;
     if (marking) {
         expected = model_mark(&world, &paid, time_us);
         require(direct_handle(BANK_PAYREQ_MARK_PAID, &paid, sizeof paid, time_us));

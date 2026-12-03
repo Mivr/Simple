@@ -78,6 +78,7 @@ void payreq_on_request(const ev_view *view, const ev_head *head, const bank_payr
     payreq_refusal refusal = {.request = 0, .command = BANK_PAYREQ_COMMAND_REQUEST, .reason = PAYREQ_VALID};
     uint32_t tail_bytes = 0;
     const unsigned char *reason = ev_view_tail(view, &tail_bytes);
+    if (!payreq_call_holds(&event->call)) return;
     if (bank == NULL) {
         payreq_broken(out, &event->call);
         return;

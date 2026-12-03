@@ -14,6 +14,14 @@ bool payreq_zero(const void *bytes, size_t count) {
     return true;
 }
 
+bool payreq_call_holds(const call_request *call) {
+    if (call->ticket.tool > CALL_TOOL_MAX || call->ticket.reserved != 0u) return false;
+    if (call->ticket.caller < CALL_CALLER_PERSON || call->ticket.caller > CALL_CALLER_LOGGED) return false;
+    if (call->args_bytes > CALL_ARGS_MAX) return false;
+    if (call->address.system < 1u || call->address.system > CALL_SYSTEM_MAX) return false;
+    return call->address.slot >= 1u && call->address.slot <= CALL_SLOT_MAX;
+}
+
 bool payreq_now_s(const ev_head *head, int64_t *now_s) {
     *now_s = 0;
     if (!ev_time_known(head) || head->time_us < PAYREQ_MICROSECONDS) return false;
