@@ -37,26 +37,34 @@ static bool stored_again(uint16_t operation) {
     return stored(D1_PULL_AGAIN, &again, sizeof again);
 }
 
-static void t_stored_fold_outside_the_array_changes_nothing_in_a_full_state(ctest_t *test) {
+static bool calls_of_others_fold_to_nothing(void) {
     d1_started started = {.call = 41, .operation = UNKNOWN_OPERATION};
+    d1_ended ended = bench_ending(OUTCALL_OUTCOME_OK, HTTP_OK, 0, NULL);
+    bool all = stored(D1_STARTED, &started, sizeof started);
+    started = (d1_started){.call = 40, .operation = D1_OP_EVENTS};
+    all = stored(D1_STARTED, &started, sizeof started) && all;
+    ended.operation = D1_OP_EVENTS;
+    all = stored(D1_ENDED, &ended, sizeof ended) && all;
+    ended.operation = UNKNOWN_OPERATION;
+    return stored(D1_ENDED, &ended, sizeof ended) && all;
+}
+
+static bool marks_of_others_fold_to_nothing(void) {
     d1_unsure unsure = {.change = CHANGE_BASE + D1_SYNC_BOOK_CAP};
     reservations_outcome outcome = {.change = CHANGE_BASE};
-    d1_ended ended;
+    bool all = stored(D1_UNSURE, &unsure, sizeof unsure);
+    all = stored_again(D1_SYNC_OPERATION_NONE) && stored_again(D1_OP_CHECK) && all;
+    all = stored_again(UNKNOWN_OPERATION) && all;
+    return stored(OUTSIDE_FOREIGN_RESERVATIONS_APPLY, &outcome, sizeof outcome) && all;
+}
+
+static void t_stored_fold_outside_the_array_changes_nothing_in_a_full_state(ctest_t *test) {
     CHECK(test, bench_reset());
     fill();
     CHECK(test, bench_preset(&image));
     before = *state();
-    CHECK(test, stored(D1_UNSURE, &unsure, sizeof unsure));
-    CHECK(test, stored_again(D1_SYNC_OPERATION_NONE) && stored_again(D1_OP_CHECK) && stored_again(UNKNOWN_OPERATION));
-    CHECK(test, stored(D1_STARTED, &started, sizeof started));
-    started = (d1_started){.call = 40, .operation = D1_OP_EVENTS};
-    CHECK(test, stored(D1_STARTED, &started, sizeof started));
-    ended = bench_ending(OUTCALL_OUTCOME_OK, HTTP_OK, 0, NULL);
-    ended.operation = D1_OP_EVENTS;
-    CHECK(test, stored(D1_ENDED, &ended, sizeof ended));
-    ended.operation = UNKNOWN_OPERATION;
-    CHECK(test, stored(D1_ENDED, &ended, sizeof ended));
-    CHECK(test, stored(OUTSIDE_FOREIGN_RESERVATIONS_APPLY, &outcome, sizeof outcome));
+    CHECK(test, calls_of_others_fold_to_nothing());
+    CHECK(test, marks_of_others_fold_to_nothing());
     CHECK(test, memcmp(state(), &before, sizeof before) == 0);
 }
 

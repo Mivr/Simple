@@ -127,7 +127,7 @@ extern const ev_module d1_sync_module;
 uint32_t d1_sync_left_after(const d1_sync_sync *sync, uint32_t count, uint32_t step_s);
 bool d1_sync_pick(const d1_sync_sync *sync, const outside_venue_venue *venue, const d1_sync_clock *clock,
                   d1_started *chosen);
-bool d1_sync_change_arg(const outside_venue_outbound *change, uint8_t rounds, d1_arg_change *out);
+bool d1_sync_change_arg(const outside_venue_outbound *change, uint8_t rounds, d1_arg_change *made);
 int64_t d1_sync_wait_s(uint8_t streak, uint32_t retry_after_s);
 
 #endif

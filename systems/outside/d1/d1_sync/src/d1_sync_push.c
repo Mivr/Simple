@@ -15,21 +15,21 @@ static uint64_t notes_hash(core_str_t notes) {
     return hash;
 }
 
-bool d1_sync_change_arg(const outside_venue_outbound *change, uint8_t rounds, d1_arg_change *out) {
+bool d1_sync_change_arg(const outside_venue_outbound *change, uint8_t rounds, d1_arg_change *made) {
     const outside_venue_request *request;
-    if (change == NULL || out == NULL) return false;
+    if (change == NULL || made == NULL) return false;
     request = &change->request;
-    memset(out, 0, sizeof *out);
-    out->change = request->change;
-    out->rounds = rounds;
-    out->kind = request->kind;
-    out->fields = request->fields;
-    out->texts = request->texts;
-    memcpy(out->resv, request->resv, sizeof out->resv);
-    memcpy(out->table, request->table, sizeof out->table);
-    out->notes_hash = notes_hash(change->text[RESERVATIONS_FIELD_NOTES - 1]);
-    out->arrival_min = request->arrival_min;
-    out->party = request->party;
+    memset(made, 0, sizeof *made);
+    made->change = request->change;
+    made->rounds = rounds;
+    made->kind = request->kind;
+    made->fields = request->fields;
+    made->texts = request->texts;
+    memcpy(made->resv, request->resv, sizeof made->resv);
+    memcpy(made->table, request->table, sizeof made->table);
+    made->notes_hash = notes_hash(change->text[RESERVATIONS_FIELD_NOTES - 1]);
+    made->arrival_min = request->arrival_min;
+    made->party = request->party;
     return true;
 }
 

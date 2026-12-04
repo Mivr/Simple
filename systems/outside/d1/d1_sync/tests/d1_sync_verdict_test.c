@@ -105,16 +105,15 @@ static void t_no_verdict_is_a_failure(ctest_t *test) {
     CHECK_EQ_U64(test, state()->push_change, BENCH_CHANGE);
 }
 
-static bool changed_rows(int64_t from_ms, uint16_t page, uint16_t rows, int64_t last_ms, uint8_t tag) {
+static bool changed_rows(int64_t from_ms, uint16_t page, d1_done_changed done) {
     d1_arg_changed arg = bench_changed_arg(from_ms, page);
-    d1_done_changed done = bench_changed_done(rows, last_ms, tag);
     return bench_open_call(D1_OP_RESV_CHANGED, &arg) && ended_ok(&done);
 }
 
 static void t_changed_rows_move_the_cursor_forward_only(ctest_t *test) {
     d1_arg_changed next;
     uint8_t identity[D1_ID_BYTES];
-    CHECK(test, bench_reset() && changed_rows(5000, 0, D1_SYNC_RESV_PAGE, 9000, 4));
+    CHECK(test, bench_reset() && changed_rows(5000, 0, bench_changed_done(D1_SYNC_RESV_PAGE, 9000, 4)));
     bench_id(4, identity);
     CHECK_EQ_I64(test, state()->cursor_ms, 9000);
     CHECK(test, memcmp(state()->cursor_id, identity, sizeof identity) == 0);
@@ -122,14 +121,14 @@ static void t_changed_rows_move_the_cursor_forward_only(ctest_t *test) {
     CHECK_EQ_I64(test, next.from_ms, 9000);
     CHECK(test, memcmp(next.from_id, identity, sizeof identity) == 0);
     CHECK_EQ_U64(test, next.page, 1);
-    CHECK(test, changed_rows(9000, 1, 3, 8000, LAST_TAG));
+    CHECK(test, changed_rows(9000, 1, bench_changed_done(3, 8000, LAST_TAG)));
     CHECK_EQ_I64(test, state()->cursor_ms, 9000);
     CHECK_EQ_U64(test, stream(D1_SYNC_STREAM_RESV_CHANGED)->going, D1_SYNC_GOING_NO);
     CHECK_EQ_U64(test, due(D1_SYNC_STREAM_RESV_CHANGED), D1_SYNC_RESV_PERIOD_S);
-    CHECK(test, changed_rows(9000, 0, 1, 9000, 6));
+    CHECK(test, changed_rows(9000, 0, bench_changed_done(1, 9000, 6)));
     bench_id(6, identity);
     CHECK(test, memcmp(state()->cursor_id, identity, sizeof identity) == 0);
-    CHECK(test, changed_rows(9000, 0, 0, 0, 0));
+    CHECK(test, changed_rows(9000, 0, bench_changed_done(0, 0, 0)));
     CHECK_EQ_I64(test, state()->cursor_ms, 9000);
 }
 
@@ -139,14 +138,14 @@ static void t_a_whole_table_pull_completes_the_reconcile(ctest_t *test) {
     image.stream[D1_SYNC_STREAM_RESV_ALL].skipped = 2;
     image.left_s[D1_SYNC_COUNT_DUE + D1_SYNC_STREAM_RESV_ALL] = FAR_DUE;
     image.left_s[D1_SYNC_COUNT_DUE + D1_SYNC_STREAM_RESV_MISSING] = FAR_DUE;
-    CHECK(test, bench_preset(&image) && changed_rows(0, 0, D1_SYNC_RESV_PAGE, 9000, 4));
+    CHECK(test, bench_preset(&image) && changed_rows(0, 0, bench_changed_done(D1_SYNC_RESV_PAGE, 9000, 4)));
     CHECK_EQ_U64(test, due(D1_SYNC_STREAM_RESV_ALL), FAR_DUE);
-    CHECK(test, changed_rows(9000, 1, 2, 9500, 5));
+    CHECK(test, changed_rows(9000, 1, bench_changed_done(2, 9500, 5)));
     CHECK_EQ_U64(test, due(D1_SYNC_STREAM_RESV_ALL), D1_SYNC_RECONCILE_PERIOD_S);
     CHECK_EQ_U64(test, stream(D1_SYNC_STREAM_RESV_ALL)->skipped_last, 2);
     CHECK_EQ_U64(test, due(D1_SYNC_STREAM_RESV_MISSING), 0);
     CHECK(test, bench_reset() && with_due(D1_SYNC_STREAM_RESV_ALL, FAR_DUE));
-    CHECK(test, changed_rows(5000, 0, 2, 9500, 5));
+    CHECK(test, changed_rows(5000, 0, bench_changed_done(2, 9500, 5)));
     CHECK_EQ_U64(test, due(D1_SYNC_STREAM_RESV_ALL), FAR_DUE);
 }
 

@@ -38,15 +38,15 @@ static bool missing_call(const outside_venue_venue *venue, const d1_arg_missing 
     return true;
 }
 
-static bool going_call(const outside_venue_venue *venue, uint8_t stream, const d1_sync_stream *view,
+static bool going_call(const outside_venue_venue *venue, uint8_t stream, const d1_sync_stream *part,
                        d1_started *chosen) {
     d1_arg_missing from;
     if (stream == D1_SYNC_STREAM_RESV_MISSING) {
-        memcpy(&from, view->next, sizeof from);
+        memcpy(&from, part->next, sizeof from);
         return missing_call(venue, &from, chosen);
     }
     chosen->operation = d1_sync_operation_of(stream);
-    memcpy(chosen->arg, view->next, sizeof chosen->arg);
+    memcpy(chosen->arg, part->next, sizeof chosen->arg);
     return true;
 }
 
@@ -90,8 +90,8 @@ static bool due_call(const d1_sync_sync *sync, const outside_venue_venue *venue,
 bool d1_sync_pick_pull(const d1_sync_sync *sync, const outside_venue_venue *venue, const d1_sync_clock *clock,
                        d1_started *chosen) {
     for (uint8_t stream = 0; stream < D1_SYNC_STREAMS; stream++) {
-        const d1_sync_stream *view = &sync->stream[stream];
-        if (view->going != D1_SYNC_GOING_NO && going_call(venue, stream, view, chosen)) return true;
+        const d1_sync_stream *part = &sync->stream[stream];
+        if (part->going != D1_SYNC_GOING_NO && going_call(venue, stream, part, chosen)) return true;
     }
     for (uint8_t stream = 0; stream < D1_SYNC_STREAMS; stream++) {
         bool due = d1_sync_count_over(sync, D1_SYNC_COUNT_DUE + stream, clock->step_s);

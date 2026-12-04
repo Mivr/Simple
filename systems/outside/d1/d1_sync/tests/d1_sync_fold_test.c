@@ -142,13 +142,17 @@ static void t_the_fold_ignores_foreign_and_unknown_records(ctest_t *test) {
     d1_started started = {.call = 4, .operation = D1_OP_PUSH + 1u};
     CHECK(test, bench_reset());
     before = *state();
-    CHECK(test, bench_run_wanted(SYNC_ADAPTER_ICASH) && bench_run_wanted(SYNC_ADAPTER_VIVA) && unchanged());
+    CHECK(test, bench_run_wanted(SYNC_ADAPTER_ICASH) && bench_run_wanted(SYNC_ADAPTER_VIVA));
     CHECK_EQ_I64(test, bench_fold(D1_STARTED, &started, sizeof started, true), EVTEST_OK);
-    CHECK(test, unchanged());
-    CHECK(test, bench_unsure(BENCH_CHANGE) && unchanged());
-    CHECK(test, bench_open_call(D1_OP_EVENTS, NULL));
+    CHECK(test, bench_unsure(BENCH_CHANGE));
+    CHECK_EQ_U64(test, unchanged(), 1);
+}
+
+static void t_a_started_while_a_call_is_open_is_ignored(ctest_t *test) {
+    CHECK(test, bench_reset() && bench_open_call(D1_OP_EVENTS, NULL));
     before = *state();
-    CHECK(test, bench_started(9, D1_OP_SERIES, NULL) && unchanged());
+    CHECK(test, bench_started(9, D1_OP_SERIES, NULL));
+    CHECK_EQ_U64(test, unchanged(), 1);
 }
 
 static void t_a_restart_keeps_the_open_call_and_the_book_only(ctest_t *test) {
@@ -184,4 +188,5 @@ CTEST_SUITE("d1_sync_fold", {"started_takes_the_call", t_started_takes_the_call}
             {"ended_of_another_call_or_op_is_ignored", t_ended_of_another_call_or_op_is_ignored},
             {"wake_makes_everything_due_and_twice_is_once", t_wake_makes_everything_due_and_twice_is_once},
             {"the_fold_ignores_foreign_and_unknown_records", t_the_fold_ignores_foreign_and_unknown_records},
+            {"a_started_while_a_call_is_open_is_ignored", t_a_started_while_a_call_is_open_is_ignored},
             {"a_restart_keeps_the_open_call_and_the_book_only", t_a_restart_keeps_the_open_call_and_the_book_only})
