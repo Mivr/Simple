@@ -2045,3 +2045,17 @@ The lead's reading:
   twice at the same start, position and slot gives tied rows, and `contracts` requires strictly increasing rows, so
   that month cannot be approved. `assign` refuses such a booking (`TWICE`), so only a converted old state can hold
   one; ties are ordered as the fingerprint does.
+
+## Notes from T613e
+
+- T613e (2651498): Venue's `view_records`, 992 code lines, 10 result files, 79 tests; fuzz 468 s locally against a
+  plain-C model; fourteen guard mutations each fail a directed test, thirteen also the fuzz (the budget `>` to `>=`
+  only directed).
+- The overlap refusal's old text names the other contract and the first shared day; the view reads them from
+  `shifts` and `month_day` when set, else `the change is not valid (reason 4)`. Text 528: the view expects
+  `REFUSED` reason 0 with the month and recomputes the blocking findings from state (falls back to 441 or 326). Any
+  other tool gets the broken text; stored times outside 0..84,005 days are clamped. `shifts_of_person` orders ties
+  by event, position, slot; the old tool by position, slot, event, so the view sorts again.
+- **Gaps, fixed by the lead task T613f (below):** the schedule export's `approved_on` column is empty (the approval
+  fact has no time, D11); the answer fields of the overlap refusal and of text 528 were read without `ask_labour`
+  (T613c) merged.
