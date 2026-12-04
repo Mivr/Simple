@@ -84,6 +84,9 @@ static void t_kind_flags_and_signed_amounts_are_read(ctest_t *test) {
     request = (invoices_submit_reading){.invoice = 1, .outcome = INVOICES_READ, .kind = INVOICES_KIND_INVOICE};
     CHECK(test, ask_bench_sends_reading("{\"invoice_id\":1,\"outcome\":\"read\",\"paid_on_document\":false}", &request,
                                         none));
+    request = (invoices_submit_reading){.invoice = 1, .outcome = INVOICES_READ, .kind = INVOICES_KIND_PROFORMA};
+    CHECK(test, ask_bench_sends_reading("{\"invoice_id\":1,\"outcome\":\"read\",\"document_kind\":\"proforma\"}", &request,
+                                        none));
 }
 
 static void t_empty_values_clear_fields(ctest_t *test) {

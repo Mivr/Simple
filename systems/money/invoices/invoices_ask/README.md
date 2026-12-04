@@ -96,4 +96,20 @@ checked with `evcat_layout` and `evcat_values`. One input in 16 goes through the
 
 ## Mutation check
 
-MUTATIONS
+Twelve guards were mutated one at a time (`src/` restored after each, `git status` clean). Each failed at least one directed
+test and the fuzz (`-seed=1 -runs=200000`, run locally on the fuzz-mode binary):
+
+| Guard | Mutant | Directed test that fails |
+|---|---|---|
+| `invoices_ask_bound` | `&&` to `\|\|` | `unbound_tools_answer_not_available_after_the_argument_checks` |
+| invoice lookup | the lookup inverted | `stored_counts_below_the_id_refuse_it` and 17 more |
+| ledger entry lookup | the lookup inverted | `a_link_is_to_a_cash_entry_or_elsewhere` and 4 more |
+| tail length | `!=` to `>` | `a_tail_unlike_its_length_is_broken` |
+| tool range | `>=` to `>` | `a_tool_past_the_table_is_broken` |
+| dates in order | `<` to `<=` | `the_list_carries_its_filters` |
+| `get` either | `==` to `&&` | `the_other_tools_fail_in_schema_order` |
+| kind default | `== 0` to `!= 2` | `kind_flags_and_signed_amounts_are_read` |
+| clearing | low 0 to 1 | `empty_values_clear_fields`, `a_correction_clears_codes_and_dates` |
+| reading fields only with `read` | words only | `reading_arguments_fail_in_schema_order` |
+| `reason` rule | `!= read` to `> unreadable` | `reading_arguments_fail_in_schema_order` |
+| refused or broken | text length `> 0` to `> 40` | the three schema-order tests and more |

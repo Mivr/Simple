@@ -156,10 +156,20 @@ static void check_broken(const delivered *seen, uint16_t tool) {
     require(memcmp(seen->payload + fixed, internal_failure, sizeof internal_failure - 1u) == 0);
 }
 
-static void run_mismatched(const call_request *prefix, const sending *send) {
+static void run_mismatched(const call_request *prefix, const sending *send, bool longer) {
     call_request call = *prefix;
     delivered seen;
-    call.args_bytes = send->tail_bytes - 1u;
+    call.args_bytes = longer ? send->tail_bytes + 1u : send->tail_bytes - 1u;
+    require(deliver(&call, send, &seen));
+    check_record(&seen);
+    require(memcmp(seen.payload, &call, sizeof call) == 0);
+    check_broken(&seen, call.ticket.tool);
+}
+
+static void run_past_table(const call_request *prefix, const sending *send, uint8_t past) {
+    call_request call = *prefix;
+    delivered seen;
+    call.ticket.tool = (uint16_t)(INVOICES_TOOLS + past % (CALL_TOOL_MAX - INVOICES_TOOLS + 1u));
     require(deliver(&call, send, &seen));
     check_record(&seen);
     require(memcmp(seen.payload, &call, sizeof call) == 0);
@@ -176,7 +186,11 @@ static void run_structured(const uint8_t *data, bool kit) {
     send.tail_bytes = model_json(&call, json, sizeof json);
     prefix = ask_bench_call(call.tool, send.tail_bytes);
     if (!kit && (data[0] & 6u) == 6u) {
-        run_mismatched(&prefix, &send);
+        run_mismatched(&prefix, &send, (data[COUNTS_AT + 2] & 2u) != 0u);
+        return;
+    }
+    if (!kit && (data[0] & 6u) == 4u && (data[COUNTS_AT + 2] & 4u) != 0u) {
+        run_past_table(&prefix, &send, data[COUNTS_AT + 3]);
         return;
     }
     if (!kit && (data[0] & 6u) == 2u) send.reads = (uint8_t)(data[COUNTS_AT + 2] & 1u);
