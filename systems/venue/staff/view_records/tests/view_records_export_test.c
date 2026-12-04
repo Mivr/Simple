@@ -114,6 +114,12 @@ static void t_the_rules_of_a_person_are_named_in_the_order_of_their_numbers(ctes
     CHECK(test, rb_last_ends_with(";NOT_REGISTERED TIMES_NOT_CONFIRMED\n"));
 }
 
+static bool comes_before(const char *shown, const char *first, const char *second) {
+    const char *at_first = shown == NULL ? NULL : strstr(shown, first);
+    const char *at_second = shown == NULL ? NULL : strstr(shown, second);
+    return at_first != NULL && at_second != NULL && at_first < at_second;
+}
+
 static void t_the_shifts_of_a_person_are_listed_by_their_start(ctest_t *test) {
     staff_answered_records answered = rb_export_answer(STAFF_PART_HOURS, "2026-12-01", 0);
     rb_row_spec later = {RB_FRI2, RB_BARMAN, 1, 0, RB_SAM};
@@ -128,8 +134,7 @@ static void t_the_shifts_of_a_person_are_listed_by_their_start(ctest_t *test) {
     shown = rb_text(&is_error);
     (void)snprintf(first, sizeof first, "Sam Sample;1;2026-12-04;");
     (void)snprintf(second, sizeof second, "Sam Sample;1;2026-12-11;");
-    CHECK(test, shown != NULL && strstr(shown, first) != NULL && strstr(shown, second) != NULL);
-    CHECK(test, strstr(shown, first) < strstr(shown, second));
+    CHECK(test, comes_before(shown, first, second));
 }
 
 static void t_a_shift_before_the_contract_started_is_not_in_the_hours(ctest_t *test) {
@@ -161,8 +166,7 @@ static void t_shifts_that_start_together_are_listed_by_position_first(ctest_t *t
     CHECK(test, rb_scene() && rb_contract(&owner) && rb_row_timed(&friday, 60, 0, -1) && rb_row_timed(&lounge, 0, 0, -1));
     CHECK(test, rb_publish() && rb_deliver(&answered, "", rb_local("2026-12-01", 12, 0), false) == EVTEST_OK);
     shown = rb_text(&is_error);
-    CHECK(test, shown != NULL && strstr(shown, "2026-12-04;23:00;05:00;") != NULL && strstr(shown, "2026-12-04;23:00;03:00;") != NULL);
-    CHECK(test, strstr(shown, "2026-12-04;23:00;05:00;") < strstr(shown, "2026-12-04;23:00;03:00;"));
+    CHECK(test, comes_before(shown, "2026-12-04;23:00;05:00;", "2026-12-04;23:00;03:00;"));
 }
 
 static void t_two_contracts_of_a_person_are_summed_each_on_its_own_nights(ctest_t *test) {
