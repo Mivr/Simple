@@ -83,6 +83,7 @@ uint64_t bench_go_seq(void);
 uint32_t bench_outputs(void);
 bool bench_output(uint32_t index, ev_head *head, const unsigned char **payload);
 bool bench_refused(void);
+bool bench_fill_sent(bench_sent *sent);
 bool bench_sent_of(bench_sent *sent);
 bool bench_built(uint16_t operation, const void *arg, bench_sent *sent);
 const char *bench_body_of(const char *sql, const char *params);

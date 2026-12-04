@@ -111,7 +111,7 @@ bool bench_refused(void) {
     return memcmp(&result, &want, sizeof want) == 0;
 }
 
-static bool fill_sent(bench_sent *sent) {
+bool bench_fill_sent(bench_sent *sent) {
     const bench_secrets *secrets = bench_default_secrets();
     if (bench_fill(sent->parts.path, CRED_PATH_MAX, secrets, &sent->path) != CRED_OK) return false;
     if (bench_fill(sent->parts.auth, CRED_AUTHORIZATION_MAX, secrets, &sent->auth) != CRED_OK) return false;
@@ -130,7 +130,7 @@ bool bench_sent_of(bench_sent *sent) {
                         &sent->parts)) {
         return false;
     }
-    return fill_sent(sent);
+    return bench_fill_sent(sent);
 }
 
 bool bench_built(uint16_t operation, const void *arg, bench_sent *sent) {
