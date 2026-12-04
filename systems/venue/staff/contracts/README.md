@@ -23,8 +23,7 @@ and T4 have nothing to apply to. It reads the step's time only to decide whether
 ## The book
 
 64 contracts, 32 roles (by position), 240 approvals ascending by month, 8,192 approved rows, a staging area of 256 rows and
-seven counts (`n_staging`-like fields: `staging_month`, `n_staged`, `n_contracts`, `n_approvals`, `n_rows`, `n_rejected`,
-`n_approvals_made`). A month's approved rows are kept in month order: they start at the sum of `shifts` of the approvals before.
+seven counts (`staging_month`, `n_staged`, `n_contracts`, `n_approvals`, `n_rows`, `n_rejected`, `n_approvals_made`). A month's approved rows are kept in month order: they start at the sum of `shifts` of the approvals before.
 The old slice held a 72-byte contract and a 40-byte approval with `decided_utc`; the catalog's records are 40 and 32 bytes
 (`since`, `decided_utc` and the reserved tails left the payloads, D11).
 
@@ -95,8 +94,8 @@ values is saturating or checked first.
 
 ## Decisions where the contract is silent
 
-- `contracts_find...` (the old `contracts_findings`) takes a `contracts_world` and a `contracts_found` because of the limit of four
-  parameters; the `contracts_range` and `contracts_pick` structs do the same for days and a person's shift window.
+- `contracts_findings` takes a `contracts_world`, a `contracts_range` and a `contracts_found` because of the limit of four
+  parameters; `contracts_pick` does the same for a person's shift window.
 - `approve` refuses a step of unknown time as `BAD_FIELD` (the old command had `decided_utc <= 0`): the module decides nothing
   that needs a time it does not have.
 - A repeated `approve` whose approval equals the held one emits its batches and `approved` again; the fold changes nothing and
@@ -109,8 +108,8 @@ values is saturating or checked first.
 | File | Content |
 |---|---|
 | `contracts.h` | types, limits, the descriptor and the selectors |
-| `src/contracts_glue.h`, `src/contracts_glue.c` | the glue of runtime 5.2 and the internal declarations |
-| `src/contracts_state.c`, `contracts_valid.c`, `contracts_emit.c` | the state selectors, the field checks, the emits and answers |
+| `src/contracts_glue.h`, `src/contracts_glue.c` | the glue of runtime 5.2 (thunks, tables, descriptor, accessors, emits) and the internal declarations |
+| `src/contracts_state.c`, `contracts_valid.c`, `contracts_emit.c` | the state selectors and the scene, the field checks, the answers |
 | `src/contracts_put.c`, `contracts_approve.c` | the three handlers |
 | `src/contracts_fold.c`, `contracts_fold_plan.c` | the five folds |
 | `src/contracts_civil.c`, `contracts_holiday.c`, `contracts_time.c`, `contracts_hash.c` | dates, holidays, shift minutes, norms and periods, the row order and the hash |
