@@ -59,13 +59,18 @@ static void model_oldest_add(const model_world *world, model_oldest *oldest, uin
     if (oldest->count < MODEL_OLDEST) oldest->count++;
 }
 
-static bool model_picks_sum(const model_world *world, const model_oldest *oldest, const uint32_t *picks, uint32_t size,
-                            int64_t target) {
+typedef struct {
+    uint32_t picks[MODEL_KEPT];
+    uint32_t size;
+    int64_t target;
+} model_picks;
+
+static bool model_picks_sum(const model_world *world, const model_oldest *oldest, const model_picks *chosen) {
     int64_t sum = 0, open = 0;
-    for (uint32_t place = 0; place < size; place++) {
-        if (!model_invoice_open(world, oldest->ids[picks[place]], &open) || !model_add(sum, open, &sum)) return false;
+    for (uint32_t place = 0; place < chosen->size; place++) {
+        if (!model_invoice_open(world, oldest->ids[chosen->picks[place]], &open) || !model_add(sum, open, &sum)) return false;
     }
-    return sum == target;
+    return sum == chosen->target;
 }
 
 static bool model_advance(uint32_t *picks, uint32_t size, uint32_t count) {
@@ -79,15 +84,16 @@ static bool model_advance(uint32_t *picks, uint32_t size, uint32_t count) {
 }
 
 static bool model_combine(const model_world *world, const model_oldest *oldest, int64_t target, model_candidate *found) {
-    uint32_t picks[MODEL_KEPT];
+    model_picks chosen = {.size = 0, .target = target};
     for (uint32_t size = 2; size <= MODEL_KEPT && size <= oldest->count; size++) {
-        for (uint32_t place = 0; place < size; place++) picks[place] = place;
+        chosen.size = size;
+        for (uint32_t place = 0; place < size; place++) chosen.picks[place] = place;
         do {
-            if (!model_picks_sum(world, oldest, picks, size, target)) continue;
-            for (uint32_t place = 0; place < size; place++) found->refs[place] = oldest->ids[picks[place]];
+            if (!model_picks_sum(world, oldest, &chosen)) continue;
+            for (uint32_t place = 0; place < size; place++) found->refs[place] = oldest->ids[chosen.picks[place]];
             found->ref_count = (uint8_t)size;
             return true;
-        } while (model_advance(picks, size, oldest->count));
+        } while (model_advance(chosen.picks, size, oldest->count));
     }
     return false;
 }

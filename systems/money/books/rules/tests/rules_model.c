@@ -35,20 +35,25 @@ static int64_t model_signed(const model_entry *entry) {
     return entry->outgoing != 0 ? -(int64_t)entry->amount : (int64_t)entry->amount;
 }
 
+static int64_t model_known_base(const model_world *world, uint8_t kind, uint32_t ref) {
+    if (ref == 0) return 0;
+    if (kind == BOOKS_MEMBER_LINE) return ref <= world->n_lines ? world->lines[ref - 1u].cents : 0;
+    if (kind == BOOKS_MEMBER_CASH) return ref <= world->n_entries ? model_signed(&world->entries[ref - 1u]) : 0;
+    return ref <= world->n_invoices ? model_gross(&world->invoices[ref - 1u]) : 0;
+}
+
 static bool model_base(const model_world *world, uint8_t kind, uint32_t ref, int64_t *base) {
     *base = 0;
-    if (kind == BOOKS_MEMBER_LINE && ref >= 1u && ref <= world->n_lines) *base = world->lines[ref - 1u].cents;
-    if (kind == BOOKS_MEMBER_CASH && ref >= 1u && ref <= world->n_entries) *base = model_signed(&world->entries[ref - 1u]);
-    if (kind == BOOKS_MEMBER_INVOICE && ref >= 1u && ref <= world->n_invoices) {
-        *base = model_gross(&world->invoices[ref - 1u]);
-    }
     if (kind == BOOKS_MEMBER_REQUEST) {
         if (ref == 0 || ref > world->n_requests || model_linked(world, INVOICES_PAID_BY_REQUEST, ref, NULL) != 0) {
             return false;
         }
         *base = world->requests[ref - 1u].amount;
+        return true;
     }
-    return kind >= BOOKS_MEMBER_LINE && kind <= BOOKS_MEMBER_REQUEST;
+    if (kind < BOOKS_MEMBER_LINE || kind > BOOKS_MEMBER_INVOICE) return false;
+    *base = model_known_base(world, kind, ref);
+    return true;
 }
 
 static int64_t model_allocated(const model_world *world, uint8_t kind, uint32_t ref) {
@@ -84,14 +89,18 @@ int64_t model_open(const model_world *world, uint8_t kind, uint32_t ref) {
     return base;
 }
 
+static bool model_line_settled(const model_world *world, uint32_t ref) {
+    const model_line *line = &world->lines[ref - 1u];
+    return line->voided != 0 || (line->allocated == line->cents && line->unbalanced == 0);
+}
+
+static bool model_entry_settled(const model_world *world, uint32_t ref) {
+    const model_entry *entry = &world->entries[ref - 1u];
+    return entry->voided != 0 || (entry->allocated == model_signed(entry) && entry->unbalanced == 0);
+}
+
 bool model_settled(const model_world *world, uint8_t kind, uint32_t ref) {
-    if (kind == BOOKS_MEMBER_LINE && ref >= 1u && ref <= world->n_lines) {
-        const model_line *line = &world->lines[ref - 1u];
-        return line->voided != 0 || (line->allocated == line->cents && line->unbalanced == 0);
-    }
-    if (kind == BOOKS_MEMBER_CASH && ref >= 1u && ref <= world->n_entries) {
-        const model_entry *entry = &world->entries[ref - 1u];
-        return entry->voided != 0 || (entry->allocated == model_signed(entry) && entry->unbalanced == 0);
-    }
-    return false;
+    if (ref == 0) return false;
+    if (kind == BOOKS_MEMBER_LINE) return ref <= world->n_lines && model_line_settled(world, ref);
+    return kind == BOOKS_MEMBER_CASH && ref <= world->n_entries && model_entry_settled(world, ref);
 }

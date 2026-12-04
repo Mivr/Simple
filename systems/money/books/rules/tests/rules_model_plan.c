@@ -14,15 +14,19 @@ static void model_member(model_plan *plan, uint8_t kind, uint32_t ref) {
     plan->count++;
 }
 
+static void model_lines(const model_world *world, const model_item *item, const model_candidate *chosen,
+                        model_plan *plan) {
+    bool paired = chosen->kind == BOOKS_MEMBER_LINE && chosen->ref_count > 0;
+    bool swapped = paired && world->lines[chosen->refs[0] - 1u].day < world->lines[item->item - 1u].day;
+    if (swapped) model_member(plan, BOOKS_MEMBER_LINE, chosen->refs[0]);
+    model_member(plan, BOOKS_MEMBER_LINE, item->item);
+    if (paired && !swapped) model_member(plan, BOOKS_MEMBER_LINE, chosen->refs[0]);
+}
+
 static void model_money(const model_world *world, const model_item *item, const model_candidate *chosen,
                         model_plan *plan) {
-    bool cash = item->source == BOOKS_FROM_CASH;
-    bool paired = chosen->kind == BOOKS_MEMBER_LINE && chosen->ref_count > 0;
-    bool swapped = paired && !cash && world->lines[chosen->refs[0] - 1u].day < world->lines[item->item - 1u].day;
-    if (swapped) model_member(plan, BOOKS_MEMBER_LINE, chosen->refs[0]);
-    if (!cash) model_member(plan, BOOKS_MEMBER_LINE, item->item);
-    if (paired && !swapped) model_member(plan, BOOKS_MEMBER_LINE, chosen->refs[0]);
-    if (cash) model_member(plan, BOOKS_MEMBER_CASH, item->item);
+    if (item->source != BOOKS_FROM_CASH) model_lines(world, item, chosen, plan);
+    if (item->source == BOOKS_FROM_CASH) model_member(plan, BOOKS_MEMBER_CASH, item->item);
     if (chosen->kind == BOOKS_MEMBER_CASH && chosen->ref_count > 0) model_member(plan, BOOKS_MEMBER_CASH, chosen->refs[0]);
 }
 

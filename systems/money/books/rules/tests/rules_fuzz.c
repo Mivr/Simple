@@ -88,7 +88,7 @@ static void compare_answer(bool kit_run) {
 }
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
-    fuzz_reader reader = {.data = data, .size = size, .at = 0};
+    fuzz_reader reader = {.data = data, .size = size, .position = 0};
     bool kit_run = runs_seen++ % KIT_ONE_IN == 0;
     fuzz_decode(&reader, &model, &range);
     fuzz_build(&model);

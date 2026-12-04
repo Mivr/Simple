@@ -23,7 +23,7 @@ void fuzz_require(bool holds) {
 }
 
 uint8_t fuzz_take(fuzz_reader *reader) {
-    return reader->at < reader->size ? reader->data[reader->at++] : 0;
+    return reader->position < reader->size ? reader->data[reader->position++] : 0;
 }
 
 static int64_t fuzz_cents(uint8_t byte) {

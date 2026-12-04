@@ -10,7 +10,7 @@
 typedef struct {
     const uint8_t *data;
     size_t size;
-    size_t at;
+    size_t position;
 } fuzz_reader;
 
 void fuzz_require(bool holds);

@@ -84,8 +84,8 @@ static void t_an_invoice_by_iban_may_combine_open_invoices(ctest_t *test) {
                  "L1: maybe R6 invoice by IBAN = invoices 1+2+3+5 open 1000 | lines 1;\n");
 }
 
-static bool small_invoices(uint32_t count) {
-    for (uint32_t made = 1; made <= count; made++) {
+static bool small_invoices(uint32_t before, uint32_t count) {
+    for (uint32_t made = before + 1u; made <= count; made++) {
         if (world_invoice(1, INVOICES_KIND_INVOICE, "S", supplier_iban) != made) return false;
         if (!world_invoice_day(made, "2026-01-05")) return false;
     }
@@ -98,20 +98,20 @@ static bool two_halves(uint32_t first) {
     return world_invoice_day(first, "2026-03-01") && world_invoice_day(first + 1u, "2026-04-01");
 }
 
-static void t_a_combination_uses_the_sixteen_oldest_invoices(ctest_t *test) {
+static void t_a_combination_may_use_the_two_oldest_invoices(ctest_t *test) {
     CHECK(test, paid_line(-1000, "Halves", supplier_iban));
     CHECK(test, two_halves(1));
-    CHECK(test, small_invoices(0) && world_invoice(1, INVOICES_KIND_INVOICE, "S", supplier_iban) == 3);
-    for (uint32_t made = 4; made <= 16; made++) {
-        CHECK_EQ_U64(test, world_invoice(1, INVOICES_KIND_INVOICE, "S", supplier_iban), made);
-    }
+    CHECK(test, small_invoices(2, 16));
     CHECK_EQ_STR(test, world_item(1, BOOKS_FROM_BANK), "L1: maybe R6 invoice by IBAN = invoices 1+2 open 1000 | lines 1;\n");
+}
+
+static void t_a_combination_uses_the_sixteen_oldest_invoices(ctest_t *test) {
     CHECK(test, paid_line(-1000, "Halves", supplier_iban));
-    CHECK(test, small_invoices(15));
+    CHECK(test, small_invoices(0, 15));
     CHECK(test, two_halves(16));
     CHECK_EQ_STR(test, world_item(1, BOOKS_FROM_BANK), "L1: none\n");
     CHECK(test, paid_line(-1000, "Halves", supplier_iban));
-    CHECK(test, small_invoices(14));
+    CHECK(test, small_invoices(0, 14));
     CHECK(test, two_halves(15));
     CHECK_EQ_STR(test, world_item(1, BOOKS_FROM_BANK),
                  "L1: maybe R6 invoice by IBAN = invoices 15+16 open 1000 | lines 1;\n");
@@ -179,6 +179,7 @@ CTEST_SUITE("rules_doc_rule", {"a_request_by_iban_reaches_thirty_days_back", t_a
             {"a_matched_request_is_not_suggested_again", t_a_matched_request_is_not_suggested_again},
             {"an_invoice_by_iban_takes_the_exact_open_amount", t_an_invoice_by_iban_takes_the_exact_open_amount},
             {"an_invoice_by_iban_may_combine_open_invoices", t_an_invoice_by_iban_may_combine_open_invoices},
+            {"a_combination_may_use_the_two_oldest_invoices", t_a_combination_may_use_the_two_oldest_invoices},
             {"a_combination_uses_the_sixteen_oldest_invoices", t_a_combination_uses_the_sixteen_oldest_invoices},
             {"proformas_and_paid_invoices_are_not_offered", t_proformas_and_paid_invoices_are_not_offered},
             {"a_credit_note_answers_money_coming_back", t_a_credit_note_answers_money_coming_back},
