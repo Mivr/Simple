@@ -37,6 +37,14 @@ evtest_rc rb_deliver(const staff_answered_records *answered, const char *tail, i
     return evtest_kit_deliver(rb_kit(), &event);
 }
 
+evtest_rc rb_deliver_unknown_time(const staff_answered_records *answered) {
+    evtest_event event = {.kind = STAFF_ANSWERED_RECORDS, .len = STAFF_ANSWERED_RECORDS_BYTES, .payload = sent,
+                          .time_us = INT64_MIN, .stored = true};
+    memset(sent, 0, sizeof sent);
+    memcpy(sent, answered, sizeof *answered);
+    return evtest_kit_deliver(rb_kit(), &event);
+}
+
 evtest_rc rb_deliver_bytes(const staff_answered_records *answered, const unsigned char *tail, uint32_t length, int64_t now_utc) {
     staff_answered_records fixed = *answered;
     evtest_event event = {.kind = STAFF_ANSWERED_RECORDS, .len = STAFF_ANSWERED_RECORDS_BYTES + length, .payload = sent,

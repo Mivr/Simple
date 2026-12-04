@@ -95,6 +95,7 @@ staff_answered_records rb_answered(uint16_t tool, uint8_t outcome);
 evtest_rc rb_deliver(const staff_answered_records *answered, const char *tail, int64_t now_utc, bool stored);
 bool rb_rendered(core_str_t *text, bool *is_error);
 const char *rb_text(bool *is_error);
+evtest_rc rb_deliver_unknown_time(const staff_answered_records *answered);
 evtest_rc rb_deliver_bytes(const staff_answered_records *answered, const unsigned char *tail, uint32_t length, int64_t now_utc);
 bool rb_says(const staff_answered_records *answered, const char *tail, const char *expected);
 bool rb_says_error(const staff_answered_records *answered, const char *tail, const char *expected);

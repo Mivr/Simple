@@ -39,6 +39,11 @@ static bool view_records_arguments_hold(const view_records_subject *subject) {
     }
 }
 
+static bool view_records_ours(uint16_t tool) {
+    return tool == STAFF_TOOL_LIST_CONTRACTS || tool == STAFF_TOOL_SET_CONTRACT || tool == STAFF_TOOL_SET_ROLE ||
+           tool == STAFF_TOOL_APPROVE_SCHEDULE || tool == STAFF_TOOL_EXPORT_SCHEDULE;
+}
+
 static bool view_records_state_holds(const view_records_subject *subject) {
     return subject->book != NULL && subject->roster != NULL && subject->calendar != NULL && subject->people != NULL &&
            subject->scratch != NULL;
@@ -47,7 +52,7 @@ static bool view_records_state_holds(const view_records_subject *subject) {
 view_records_plan view_records_plan_for(const view_records_subject *subject, uint32_t tail_bytes) {
     const staff_answered_records *event = subject->answered;
     rows_fill_fn fill;
-    if (event->text_bytes != tail_bytes || event->call.ticket.tool >= VIEW_RECORDS_TOOLS) return view_records_broken();
+    if (event->text_bytes != tail_bytes || !view_records_ours(event->call.ticket.tool)) return view_records_broken();
     if (!view_records_state_holds(subject) || event->outcome > STAFF_OUTCOME_BAD_ARGUMENTS) return view_records_broken();
     if (event->outcome == STAFF_OUTCOME_BAD_ARGUMENTS && tail_bytes > 0u) {
         return (view_records_plan){.fill = view_records_fill_bad_arguments, .is_error = 1};
