@@ -1889,3 +1889,20 @@ The lead's reading:
   a month in 2000–2099, so they differ only on facts monthend never emits (it counts them rejected). Monthend keeps a
   row for every month ever closed and refuses a 241st (bankbook counts only months closed now; fiscal has no limit):
   twenty years of closes.
+
+## Notes from T613a
+
+- T613a (e35bbaf): Venue's `contracts`, 1,997 code lines (limit 2,000), 14 result files, 97 tests; twelve guard
+  mutations: eleven fail a directed test and the fuzz, M9 (the fold's underflow guard) a directed test only (the
+  handler refuses first).
+- **Fuzz over the 10-minute standard under load:** `-seed=1 -runs=200000` is clean, 8 to 15 minutes locally depending
+  on machine load (final run 11 m 26 s with nine agents building); trimmed four times. Accepted by the lead, as
+  T612a's; listed for the owner below.
+- All computations live here (findings, fingerprint, staffing, coverage, holidays, norms) for `labourwatch`,
+  `ask_labour` and `view_report` (**T613b–d:** use these selectors). Coverage reads `venue_money`. `approve` refuses
+  an unknown or non-positive step time as `BAD_FIELD` and more than 256 rows as `FULL`; a schedule row starting
+  before 0 is refused; stored time arithmetic is clamped. **For T613e:** `answered_records` fields are in the README
+  (`shifts` 1 when a contract is new).
+- Changed old-test readings: `without_the_fiscal_slice_every_register_is_incomplete` expects `contracts_coverage`
+  without a money copy to answer false; the old `put_planned` cases test the fold of `planned_set` and `approve`
+  (the approval carries the month's rows); `a_gap_or_a_row_out_of_order_is_staging` is `STAGING` on `approve`.
