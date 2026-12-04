@@ -29,6 +29,10 @@ _Static_assert(ASK_LABOUR_MONTHS_MAX == 4 && ASK_LABOUR_NIGHTS_MAX == 31, "the r
 static void ask_labour_months_ok(const ask_labour_run *run, int32_t first_month, int32_t last_month) {
     int32_t month = first_month;
     int counted = 1;
+    if (first_month == 0) {
+        args_fail(run->reader, "month: required.");
+        return;
+    }
     if (last_month < first_month) {
         args_fail(run->reader, "to_month: must not be before month.");
         return;
