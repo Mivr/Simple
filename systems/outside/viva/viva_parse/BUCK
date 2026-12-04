@@ -1,0 +1,24 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "viva_parse",
+    srcs = glob(["src/*.c"]),
+    headers = ["viva_parse.h"] + glob(["src/*.h"]),
+    deps = [
+        "//lib/fmt/eutime:eutime",
+        "//lib/view/argcode:argcode",
+        "//lib/view/argtext:argtext",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/jpull:jpull",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/outcall/catalog:catalog",
+        "//lib/rt/evcontract:evcontract",
+        "//lib/rt/evdecl:evdecl",
+        "//systems/money/bank/catalog:catalog",
+        "//systems/outside/foreign:foreign",
+        "//systems/outside/viva/catalog:catalog",
+    ],
+    visibility = ["PUBLIC"],
+)
