@@ -1930,3 +1930,17 @@ The lead's reading:
   15, a default paid day outside 2000–2099. An unknown call time counts as 1970; the card range is clamped to
   2099-12-31; tools 6 and above and non-object arguments answer BROKEN; an unknown stored request status reads as
   cancelled (as old).
+
+## Notes from T672c
+
+- T672c (f797663): Outside's `icash_parse_menu`, 1,935 module lines, 12 result files and 107 tests, plus 3 catalog
+  tests; fuzz 200,000 runs clean; six guard mutations each fail a directed test and the fuzz (the room mutant only
+  after the fuzz gained pages of valid rows, since a second guard turns the overflow into a MALFORMED result).
+- BH1: `icash.parse_slice` appended (lock head 16 → 17); changed catalog expectations:
+  `…_sixteen_hashes` → `…_seventeen_hashes`, the internal list 6 → 7, `icash_values_fuzz` `OWN_ENTRIES` 8 → 9.
+  BH2: a go table of 4 entries; BG2: `icash.refusal_text` only for `CHANGE_REFUSED`; a login is judged from capture
+  rules 1 (`status`) and 2 (`error_message`); `phase` is 0; a walk's result has `retry_after_s` 0.
+- Weak points, accepted for iCash (pages are at most 100 rows, two slices; one call in flight per service): every
+  slice re-parses the page from its start (work grows with the square of the page over up to 13 slices); with two
+  budget guards a budget bug shows as a malformed page, not a crash; a fifth go overwrites the oldest silently.
+  **For T672d:** resume each slice at its stored offset rather than re-parse, if the receipts pages are larger.
