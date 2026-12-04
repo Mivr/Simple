@@ -45,15 +45,16 @@ static void t_retired_and_deleted_products_are_listed_but_not_gone_ones(ctest_t 
     pos_put_item deleted = vc_put_of(70, 300, VC_SPECIALS);
     deleted.status = POS_STATUS_DELETED;
     CHECK(test, vc_listed_menu());
-    CHECK(test, refused_with(&soft, "Refused: the POS does not let this server delete categories; category 9 (Soft drinks) still holds 2 "
-                                    "products. Move them to another category with update_product, then a person can delete it in the POS "
-                                    "back office (Стоки, Артикулни групи).\n9 | Soft drinks | 1 on sale, 1 retired | defaults: tax group "
-                                    "2, unit 1 | order 5 | no stand | on the POS\n31 | Айрян | 2.50 EUR | Soft drinks | retired | on the "
-                                    "POS\n30 | Лимонада | 4.00 EUR | Soft drinks | on sale | on the POS"));
+    CHECK(test, refused_with(&soft, "Refused: the POS does not let this server delete categories; category 9 (Soft drinks) still "
+                                    "holds 2 products. Move them to another category with update_product, then a person can delete it "
+                                    "in the POS back office (Стоки, Артикулни групи).\n9 | Soft drinks | 1 on sale, 1 retired | "
+                                    "defaults: tax group 2, unit 1 | order 5 | no stand | on the POS\n31 | Айрян | 2.50 EUR | Soft "
+                                    "drinks | retired | on the POS\n30 | Лимонада | 4.00 EUR | Soft drinks | on sale | on the POS"));
     CHECK(test, vc_put(&deleted, "Old punch") && vc_item(80, 350, VC_SPECIALS, "Summer punch") && vc_pull_complete(75, 1));
-    CHECK(test, refused_with(&specials, "Refused: the POS does not let this server delete categories; category 15 (Specials) still holds 1 "
-                                        "product. Move them to another category with update_product, then a person can delete it in the POS "
-                                        "back office (Стоки, Артикулни групи).\n15 | Specials | 0 on sale, 0 retired, 1 deleted on the POS | "
+    CHECK(test, refused_with(&specials, "Refused: the POS does not let this server delete categories; category 15 (Specials) still "
+                                        "holds 1 product. Move them to another category with update_product, then a person can delete it "
+                                        "in the POS back office (Стоки, Артикулни групи)."
+                                        "\n15 | Specials | 0 on sale, 0 retired, 1 deleted on the POS | "
                                         "no defaults | order 9 | no stand | on the POS\n70 | Old punch | 3.00 EUR | Specials | deleted on the "
                                         "POS | -"));
 }
@@ -119,23 +120,30 @@ static size_t lines_of(const char *text) {
     return count;
 }
 
-static void t_a_long_product_list_is_cut_at_the_budget(ctest_t *test) {
+static bool ends_with(const char *text, const char *tail) {
+    size_t length = strlen(text);
+    return length > strlen(tail) && strcmp(text + length - strlen(tail), tail) == 0;
+}
+
+static bool cut_list_is_whole_lines(core_str_t text) {
     static const char tail[] = " more not shown; list_products with category 5 and include_retired shows them.";
     static const char head[] = "Refused: the POS does not let this server delete categories; category 5 (Cocktails) still holds 402 products.";
+    const char *last = strrchr(text.ptr, '\n');
+    size_t shown = lines_of(text.ptr) - 3u;
+    if (text.len > VIEW_CATEGORIES_TEXT_BUDGET || strncmp(text.ptr, head, sizeof head - 1u) != 0) return false;
+    if (last == NULL || !ends_with(last, tail)) return false;
+    return shown > 0u && shown < MANY_DRINKS + 2u && strtoul(last + 1, NULL, 10) == MANY_DRINKS + 2u - shown;
+}
+
+static void t_a_long_product_list_is_cut_at_the_budget(ctest_t *test) {
     pos_answered_categories answered = removal(POS_OUTCOME_NOT_REMOVABLE, POS_REMOVE_HOLDING, VC_COCKTAILS);
     core_str_t text = {"", 0};
     bool is_error = false;
-    const char *last;
-    size_t shown;
     CHECK(test, vc_menu());
     add_many_drinks();
-    CHECK(test, vc_deliver(&answered, NULL, 0) == EVTEST_OK && vc_rendered(&text, &is_error) && is_error);
-    CHECK(test, text.len <= VIEW_CATEGORIES_TEXT_BUDGET && strncmp(text.ptr, head, sizeof head - 1u) == 0);
-    last = strrchr(text.ptr, '\n');
-    CHECK(test, last != NULL && strlen(last) > strlen(tail) && strcmp(last + strlen(last) - strlen(tail), tail) == 0);
-    shown = lines_of(text.ptr) - 3u;
-    CHECK(test, shown > 0u && shown < MANY_DRINKS + 2u);
-    CHECK_EQ_U64(test, strtoul(last + 1, NULL, 10), MANY_DRINKS + 2u - shown);
+    CHECK(test, vc_deliver(&answered, NULL, 0) == EVTEST_OK);
+    CHECK(test, vc_rendered(&text, &is_error) && is_error);
+    CHECK(test, cut_list_is_whole_lines(text));
 }
 
 CTEST_SUITE("view_categories_remove",

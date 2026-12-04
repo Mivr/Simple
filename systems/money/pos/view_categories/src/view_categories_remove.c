@@ -4,7 +4,9 @@
 #include "systems/money/pos/view_categories/src/view_categories_glue.h"
 
 static void view_categories_put_back_office(rows *builder) {
-    rows_literal(builder, "a person can delete it in the POS back office (Стоки, Артикулни групи).");
+    rows_literal(builder, "a person can delete it in the POS back office ("
+                          "\320\241\321\202\320\276\320\272\320\270, "
+                          "\320\220\321\200\321\202\320\270\320\272\321\203\320\273\320\275\320\270 \320\263\321\200\321\203\320\277\320\270).");
 }
 
 static void view_categories_put_info_row(rows *builder, const items_category_info *info) {

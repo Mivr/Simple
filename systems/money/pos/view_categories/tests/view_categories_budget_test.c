@@ -83,18 +83,23 @@ static bool many_moves(uint32_t count) {
     return true;
 }
 
-static void t_a_long_in_use_list_stops_within_the_budget(ctest_t *test) {
+static bool in_use_text(core_str_t *text) {
     pos_answered_categories answered = vc_answered(POS_TOOL_REMOVE_CATEGORY, POS_OUTCOME_REFUSED);
-    core_str_t text = {"", 0};
     bool is_error = false;
-    char closing[128];
-    size_t shown;
     answered.reason = POS_REJECT_CATEGORY_IN_USE;
     answered.group = POS_GROUP_LOCAL + 1u;
+    return vc_deliver(&answered, NULL, 0) == EVTEST_OK && vc_rendered(text, &is_error) && is_error;
+}
+
+static void t_a_long_in_use_list_stops_within_the_budget(ctest_t *test) {
+    static const char head[] = "Refused: 256 products wait to go into category new-1 (Лятно меню); give them";
+    core_str_t text = {"", 0};
+    char closing[128];
+    size_t shown;
     CHECK(test, vc_many_products(MANY_PRODUCTS) && vc_local_category(300, 1, "Лятно меню") && many_moves(POS_CHANGES_CAP));
-    CHECK(test, vc_deliver(&answered, NULL, 0) == EVTEST_OK && vc_rendered(&text, &is_error) && is_error);
+    CHECK(test, in_use_text(&text));
     CHECK(test, text.len <= VIEW_CATEGORIES_TEXT_BUDGET && text.len > VIEW_CATEGORIES_TEXT_BUDGET - 2 * 120);
-    CHECK(test, strncmp(text.ptr, "Refused: 256 products wait to go into category new-1 (Лятно меню); give them", 28) == 0);
+    CHECK(test, strncmp(text.ptr, head, sizeof head - 1u) == 0);
     shown = count_lines(text) - 2u;
     CHECK(test, shown > 100u && shown < POS_CHANGES_CAP);
     (void)snprintf(closing, sizeof closing, "%zu more not shown; get_product_change lists them.", POS_CHANGES_CAP - shown);
@@ -102,13 +107,9 @@ static void t_a_long_in_use_list_stops_within_the_budget(ctest_t *test) {
 }
 
 static void t_an_in_use_list_that_fits_is_shown_whole(ctest_t *test) {
-    pos_answered_categories answered = vc_answered(POS_TOOL_REMOVE_CATEGORY, POS_OUTCOME_REFUSED);
     core_str_t text = {"", 0};
-    bool is_error = false;
-    answered.reason = POS_REJECT_CATEGORY_IN_USE;
-    answered.group = POS_GROUP_LOCAL + 1u;
     CHECK(test, vc_many_products(MANY_PRODUCTS) && vc_local_category(300, 1, "Лятно меню") && many_moves(10));
-    CHECK(test, vc_deliver(&answered, NULL, 0) == EVTEST_OK && vc_rendered(&text, &is_error) && is_error);
+    CHECK(test, in_use_text(&text));
     CHECK_EQ_U64(test, count_lines(text), 11);
     CHECK(test, strstr(text.ptr, "more not shown") == NULL);
 }
