@@ -87,14 +87,24 @@ static void fuzz_invoice(fuzz_reader *reader, const model_world *world, model_in
     (void)world;
 }
 
-static void fuzz_request(fuzz_reader *reader, model_request *request) {
-    uint8_t shape = fuzz_take(reader), when = fuzz_take(reader);
-    request->amount = fuzz_small(fuzz_take(reader));
+static void fuzz_anchor(const model_world *world, uint8_t pick, uint8_t when, model_request *request) {
+    const model_line *anchor;
+    if (world->n_lines == 0) return;
+    anchor = &world->lines[(pick >> 4) % world->n_lines];
+    if ((pick & 8u) != 0 && anchor->cents < 0 && anchor->cents > INT32_MIN) request->amount = (int32_t)-anchor->cents;
+    if ((when & 1u) == 0 || anchor->day < FUZZ_BASE_DAY - 100 || anchor->day > FUZZ_BASE_DAY + 100) return;
+    request->utc = eutime_local_to_utc(anchor->day - (int32_t)((when >> 1) % 34u), FUZZ_NOON_S, FUZZ_OFFSET_S);
+}
+
+static void fuzz_request(fuzz_reader *reader, const model_world *world, model_request *request) {
+    uint8_t shape = fuzz_take(reader), when = fuzz_take(reader), pick = fuzz_take(reader);
+    request->amount = fuzz_small(pick);
     request->status = (uint8_t)(shape % 5u);
     request->iban = (uint8_t)((shape / 5u) % MODEL_PARTIES);
     request->iban_len = (uint8_t)((shape / 15u) % 8u == 0 ? MODEL_IBAN_BAD : 0u);
     request->matched = (uint8_t)(shape / 120u);
     request->utc = eutime_local_to_utc(FUZZ_BASE_DAY - 40 + (int32_t)(when % 80u), FUZZ_NOON_S, FUZZ_OFFSET_S);
+    fuzz_anchor(world, pick, when, request);
     if (when >= FUZZ_EXTREME_FROM) request->utc = when % 2u == 0 ? INT64_MAX : INT64_MIN;
     request->allocated = fuzz_allocated(fuzz_take(reader), request->amount);
 }
@@ -135,6 +145,6 @@ void fuzz_decode(fuzz_reader *reader, model_world *world, model_range *range) {
     for (uint32_t place = 0; place < world->n_lines; place++) fuzz_line(reader, &world->lines[place]);
     for (uint32_t place = 0; place < world->n_entries; place++) fuzz_entry(reader, &world->entries[place]);
     for (uint32_t place = 0; place < world->n_invoices; place++) fuzz_invoice(reader, world, &world->invoices[place]);
-    for (uint32_t place = 0; place < world->n_requests; place++) fuzz_request(reader, &world->requests[place]);
+    for (uint32_t place = 0; place < world->n_requests; place++) fuzz_request(reader, world, &world->requests[place]);
     for (uint32_t place = 0; place < world->n_draft; place++) fuzz_drafted(reader, &world->draft[place]);
 }
