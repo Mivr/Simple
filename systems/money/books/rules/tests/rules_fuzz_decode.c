@@ -88,12 +88,14 @@ static void fuzz_invoice(fuzz_reader *reader, const model_world *world, model_in
 }
 
 static void fuzz_anchor(const model_world *world, uint8_t pick, uint8_t when, model_request *request) {
+    static const int32_t back[8] = {0, 1, 15, 29, 30, 31, 30, -1};
     const model_line *anchor;
     if (world->n_lines == 0) return;
     anchor = &world->lines[(pick >> 4) % world->n_lines];
     if ((pick & 8u) != 0 && anchor->cents < 0 && anchor->cents > INT32_MIN) request->amount = (int32_t)-anchor->cents;
     if ((when & 1u) == 0 || anchor->day < FUZZ_BASE_DAY - 100 || anchor->day > FUZZ_BASE_DAY + 100) return;
-    request->utc = eutime_local_to_utc(anchor->day - (int32_t)((when >> 1) % 34u), FUZZ_NOON_S, FUZZ_OFFSET_S);
+    request->utc = eutime_local_to_utc(anchor->day - back[(when >> 1) % 8u], FUZZ_NOON_S, FUZZ_OFFSET_S);
+    request->iban = anchor->party;
 }
 
 static void fuzz_request(fuzz_reader *reader, const model_world *world, model_request *request) {
