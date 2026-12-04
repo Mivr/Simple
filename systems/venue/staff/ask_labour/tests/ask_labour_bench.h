@@ -18,7 +18,7 @@ enum { BENCH_ANA = 1, BENCH_BAR_A = 2, BENCH_CAI = 3, BENCH_DEE = 4 };
 
 enum { BENCH_BAR = 1, BENCH_DOOR = 2, BENCH_BOOTH = 3 };
 
-enum { BENCH_TAIL_MAX = 8192, BENCH_EXPECTED_MAX = 8448, BENCH_HOUR = 3600, BENCH_PART_DAILY = 240 };
+enum { BENCH_TAIL_MAX = 8192, BENCH_EXPECTED_MAX = 8448, BENCH_HOUR = 3600, BENCH_PART_DAILY = 240, BENCH_BREAK = 30 };
 
 typedef struct {
     unsigned event;
@@ -64,8 +64,12 @@ bool bench_fold(uint16_t kind, const void *payload, uint32_t bytes);
 bool bench_person(uint32_t number, const char *name, const char *email);
 bool bench_position(uint8_t number, const char *name);
 staff_contract bench_contract_of(uint32_t person, uint8_t kind, const char *start, uint16_t daily_minutes);
+staff_contract bench_employed(uint32_t person, const char *start, const char *period_month);
 bool bench_contract(const staff_contract *contract);
+staff_schedule_row bench_row(unsigned event, const char *night, int hour, int minutes);
+uint64_t bench_hash(const staff_schedule_row *rows, uint16_t count);
 bool bench_shift(const bench_shift_spec *spec);
+bool bench_shifts(const bench_shift_spec *specs, unsigned count);
 venue_calendar_calendar *bench_calendar_image(void);
 venue_people_people *bench_people_image(void);
 const contracts_book *bench_book_state(void);

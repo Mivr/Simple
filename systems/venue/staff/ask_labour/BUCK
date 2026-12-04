@@ -49,3 +49,15 @@ c_test(
     srcs = ["tests/ask_labour_args_test.c"],
     deps = [":bench"],
 )
+
+c_test(
+    name = "ask_labour_contract_test",
+    srcs = ["tests/ask_labour_contract_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "ask_labour_approve_test",
+    srcs = ["tests/ask_labour_approve_test.c"],
+    deps = [":bench"],
+)
