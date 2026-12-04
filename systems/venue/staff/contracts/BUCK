@@ -1,0 +1,140 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "contracts",
+    srcs = glob(["src/*.c"]),
+    headers = ["contracts.h"] + glob(["src/*.h"]),
+    deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/eutime:eutime",
+        "//lib/rt/evcontract:evcontract",
+    ],
+    exported_deps = [
+        "//lib/rt/evdecl:evdecl",
+        "//systems/venue/shared/venue_calendar:venue_calendar",
+        "//systems/venue/shared/venue_money:venue_money",
+        "//systems/venue/shared/venue_people:venue_people",
+        "//systems/venue/staff/catalog:catalog",
+        "//systems/venue/staff/shifts:shifts",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "bench",
+    srcs = ["tests/contracts_bench.c", "tests/contracts_bench_make.c", "tests/contracts_bench_out.c"],
+    headers = ["tests/contracts_bench.h"],
+    exported_deps = [
+        ":contracts",
+        "//lib/fmt/eutime:eutime",
+        "//lib/mod/call/catalog:catalog",
+        "//lib/rt/evtest:evtest",
+        "//systems/venue/shared/venue_calendar:venue_calendar",
+        "//systems/venue/shared/venue_money:venue_money",
+        "//systems/venue/shared/venue_people:venue_people",
+        "//systems/venue/staff/catalog:catalog",
+        "//systems/venue/staff/shifts:shifts",
+    ],
+)
+
+c_test(
+    name = "contracts_put_test",
+    srcs = ["tests/contracts_put_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "contracts_approve_test",
+    srcs = ["tests/contracts_approve_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "contracts_stage_test",
+    srcs = ["tests/contracts_stage_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "contracts_capacity_test",
+    srcs = ["tests/contracts_capacity_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "contracts_approvals_test",
+    srcs = ["tests/contracts_approvals_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "contracts_rows_test",
+    srcs = ["tests/contracts_rows_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "contracts_replay_test",
+    srcs = ["tests/contracts_replay_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "contracts_time_test",
+    srcs = ["tests/contracts_time_test.c"],
+    deps = [":bench", "//lib/fmt/eutime:eutime"],
+)
+
+c_test(
+    name = "contracts_week_test",
+    srcs = ["tests/contracts_week_test.c"],
+    deps = [":bench", "//lib/fmt/eutime:eutime"],
+)
+
+c_test(
+    name = "contracts_findings_test",
+    srcs = ["tests/contracts_findings_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "contracts_month_test",
+    srcs = ["tests/contracts_month_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "contracts_coverage_test",
+    srcs = ["tests/contracts_coverage_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "contracts_module_test",
+    srcs = ["tests/contracts_module_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "contracts_stored_test",
+    srcs = ["tests/contracts_stored_test.c"],
+    deps = [":bench", "//lib/fmt/eutime:eutime"],
+)
+
+c_library(
+    name = "model",
+    srcs = [
+        "tests/contracts_fuzz_approve.c",
+        "tests/contracts_fuzz_decide.c",
+        "tests/contracts_fuzz_gen.c",
+        "tests/contracts_fuzz_model.c",
+    ],
+    headers = ["tests/contracts_fuzz.h"],
+    exported_deps = [":bench", "//lib/fmt/eutime:eutime"],
+)
+
+c_fuzz(
+    name = "contracts_fuzz",
+    srcs = ["tests/contracts_fuzz.c"],
+    deps = [":model", "//lib/fmt/eutime:eutime", "//lib/rt/evtest:evtest"],
+)
