@@ -102,7 +102,7 @@ bool d1_sync_pick_pull(const d1_sync_sync *sync, const outside_venue_venue *venu
 
 bool d1_sync_pick(const d1_sync_sync *sync, const outside_venue_venue *venue, const d1_sync_clock *clock,
                   d1_started *chosen) {
-    if (sync == NULL || clock == NULL || chosen == NULL || !may_call(sync, clock)) return false;
+    if (sync == NULL || venue == NULL || clock == NULL || chosen == NULL || !may_call(sync, clock)) return false;
     memset(chosen, 0, sizeof *chosen);
     chosen->call = sync->call == UINT32_MAX ? 1u : sync->call + 1u;
     if (d1_sync_pick_push(sync, venue, clock, chosen)) return true;
