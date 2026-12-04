@@ -27,6 +27,7 @@ c_library(
         "tests/rules_world.c",
         "tests/rules_world_docs.c",
         "tests/rules_world_match.c",
+        "tests/rules_world_old.c",
         "tests/rules_world_plan.c",
         "tests/rules_world_text.c",
     ],
@@ -39,4 +40,24 @@ c_test(
     name = "rules_suggest_test",
     srcs = ["tests/rules_suggest_test.c"],
     deps = [":world"],
+)
+
+c_library(
+    name = "bench",
+    srcs = [
+        "tests/rules_bench.c",
+        "tests/rules_bench_direct.c",
+    ],
+    headers = ["tests/rules_bench.h"],
+    exported_deps = [
+        ":world",
+        "//lib/rt/evcontract:evcontract",
+        "//lib/rt/evtest:evtest",
+    ],
+)
+
+c_test(
+    name = "rules_module_test",
+    srcs = ["tests/rules_module_test.c"],
+    deps = [":bench"],
 )

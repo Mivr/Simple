@@ -62,5 +62,6 @@ const char *world_item(uint32_t item, uint8_t source);
 const char *world_plan(uint32_t item, uint8_t source);
 const char *world_apply(const rules_range *range);
 uint32_t world_commit(uint32_t item, uint8_t source);
+bool world_old_month(void);
 
 #endif
