@@ -1,0 +1,89 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "labourwatch",
+    srcs = glob(["src/*.c"]),
+    headers = ["labourwatch.h"] + glob(["src/*.h"]),
+    deps = [
+        "//lib/fmt/eutime:eutime",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/rt/evcontract:evcontract",
+        "//systems/venue/shared/venue_calendar:venue_calendar",
+        "//systems/venue/shared/venue_money:venue_money",
+        "//systems/venue/staff/shifts:shifts",
+    ],
+    exported_deps = [
+        "//lib/rt/evdecl:evdecl",
+        "//systems/front/notify/catalog:catalog",
+        "//systems/venue/staff/catalog:catalog",
+        "//systems/venue/staff/contracts:contracts",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "bench",
+    srcs = [
+        "tests/labourwatch_bench.c",
+        "tests/labourwatch_bench_out.c",
+        "tests/labourwatch_bench_world.c",
+        "tests/labourwatch_direct.c",
+    ],
+    headers = ["tests/labourwatch_bench.h", "tests/labourwatch_direct.h"],
+    deps = [
+        "//lib/fmt/eutime:eutime",
+        "//lib/rt/evcat:evcat",
+        "//systems/venue/calendar/catalog:catalog",
+        "//systems/venue/feedback/catalog:catalog",
+        "//systems/venue/people/catalog:catalog",
+        "//systems/venue/reservations/catalog:catalog",
+    ],
+    exported_deps = [
+        ":labourwatch",
+        "//lib/rt/evplan:evplan",
+        "//systems/venue/shared/venue_people:venue_people",
+        "//lib/base/core:core",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/rt/evtest:evtest",
+        "//systems/front/notify/catalog:catalog",
+        "//systems/venue/foreign:foreign",
+        "//systems/venue/shared/venue_calendar:venue_calendar",
+        "//systems/venue/shared/venue_money:venue_money",
+        "//systems/venue/staff/catalog:catalog",
+        "//systems/venue/staff/contracts:contracts",
+        "//systems/venue/staff/shifts:shifts",
+    ],
+)
+
+c_test(name = "labourwatch_module_test", srcs = ["tests/labourwatch_module_test.c"], deps = [":bench"])
+
+c_test(name = "labourwatch_watch_test", srcs = ["tests/labourwatch_watch_test.c"], deps = [":bench", "//lib/fmt/eutime:eutime"])
+
+c_test(name = "labourwatch_raise_test", srcs = ["tests/labourwatch_raise_test.c"], deps = [":bench"])
+
+c_test(name = "labourwatch_reply_test", srcs = ["tests/labourwatch_reply_test.c"], deps = [":bench"])
+
+c_test(name = "labourwatch_time_test", srcs = ["tests/labourwatch_time_test.c"], deps = [":bench"])
+
+c_test(name = "labourwatch_stored_test", srcs = ["tests/labourwatch_stored_test.c"], deps = [":bench"])
+
+c_library(
+    name = "model",
+    srcs = [
+        "tests/labourwatch_fuzz_input.c",
+        "tests/labourwatch_fuzz_world.c",
+        "tests/labourwatch_model.c",
+        "tests/labourwatch_model_tick.c",
+    ],
+    headers = ["tests/labourwatch_fuzz.h", "tests/labourwatch_model.h"],
+    deps = ["//lib/fmt/eutime:eutime"],
+    exported_deps = [":bench"],
+)
+
+c_fuzz(
+    name = "labourwatch_fuzz",
+    srcs = ["tests/labourwatch_fuzz.c"],
+    deps = [":model"],
+)
+
+c_test(name = "labourwatch_direct_test", srcs = ["tests/labourwatch_direct_test.c"], deps = [":model"])
