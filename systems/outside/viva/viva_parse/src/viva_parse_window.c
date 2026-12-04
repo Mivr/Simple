@@ -7,7 +7,7 @@ static bool start_day_of(const viva_parse_config *config, int64_t now_utc, int32
     if (now_utc <= 0) return false;
     if (config->start_set != 0) {
         *day = config->start_day;
-        return true;
+        return config->start_day >= BANK_DAY_MIN && config->start_day <= BANK_DAY_MAX;
     }
     if (now_utc <= VIVA_PARSE_DEFAULT_HISTORY_S) return false;
     *day = eutime_local_day(now_utc - VIVA_PARSE_DEFAULT_HISTORY_S, VIVA_PARSE_UTC_OFFSET_S);
