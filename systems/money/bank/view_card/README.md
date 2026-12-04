@@ -106,3 +106,36 @@ arithmetic cannot wrap (`view_card_budget_after`).
 `banktool_args_test.c`, `banktool_request_test.c`, `banktool_close_test.c` and `banktool_table_test.c` are the ask's and the catalog's;
 `banktool_fuzz.c` is replaced by `bank_ask_fuzz` and `view_card_fuzz`. The texts of `port.md` 6.3 for bank (113, 131, 182) are argument
 texts of `bank_ask`.
+
+## Fuzz and mutation check
+
+`view_card_fuzz` (`-seed=1 -runs=200000`, the built binary run locally) ran clean: 200,000 runs in FUZZ_SECONDS seconds, about 1 ms a run. Each
+run clears the three books, seeds pairs of a Viva payment and a receipt, lone payments and receipts, the two marks, wallets,
+beneficiaries (archived, with names, with empty names) and transactions, in one run in 256 a bulk of 150 to 1,100 payments for the
+paging, then folds up to 11 stored fields set to extremes (night sums, payment times and amounts, marks, balances, transaction amounts,
+text lengths, counts), in one run in 16 every night sum of both sides at `INT64_MAX` or `INT64_MIN`, and only then delivers an
+answer with extreme days, offsets, flags, outcomes, tools, tails and head times. 63 in 64 runs call the handler straight, the rest go
+through the kit (when the answer is inside the layout). The reply is compared byte for byte with the model of `tests/view_card_model*.c`
+(for a read), with the tail and a line feed (for a text outcome) or with the internal-failure text (for everything else).
+
+The module has no state, so there is no table of guards of a state; ten guards of the plan, the clock and the budgets were broken
+once each, alone (a source edit, the san build of the package's tests and the fuzz build run for up to 200,000 runs), and `src/` was
+restored with `git checkout` (clean after every run). The fuzz column is the run it had reached when it stopped on the mutant.
+
+| Mutant | File | Guard broken | Directed tests failing | Fuzz stopped near |
+| --- | --- | --- | --- | --- |
+| M1 | `view_card_on.c` | a tool 2 is answered like a card read | 1 (`a_tool_the_ask_never_gives_is_not_available`) | 38,111 |
+| M2 | `view_card_on.c` | 63 nights pass | 2 (`a_range_of_62_nights_is_listed_and_63_is_not_available`, `a_card_query_the_ask_never_gives_is_not_available`) | 46,568 |
+| M3 | `view_card_night.c` | tonight is "not started" | 1 (`the_head_time_decides_which_night_is_not_started`) | 29,484 |
+| M4 | `view_card_unmatched.c` | a payment that fills the page exactly is cut | 1 (`a_page_filled_to_the_last_byte_lists_its_last_payment`) | 22,272 |
+| M5 | `view_card_unmatched.c` | a receipt that fills its room exactly is cut | 1 (`a_receipt_ending_on_the_last_byte_is_listed`) | 41,966 |
+| M6 | `view_card_figures.c` | a sum past the largest 64-bit figure wraps | 1 (`stored_sums_of_the_largest_nights_saturate`) | 32,678 |
+| M7 | `view_card_wallet.c` | a beneficiary that fills its room exactly is cut | 1 (`a_beneficiary_ending_on_the_last_byte_is_listed`) | 31,728 |
+| M8 | `view_card_wallet_txn.c` | a stored note length past 20 is printed | 1 (`stored_text_lengths_past_their_fields_are_cut`) | 41,024 |
+| M9 | `view_card_wallet_txn.c` | the last day of the transactions is cut | 1 (`dates_choose_the_days_of_the_transactions`) | 38,149 |
+| M10 | `view_card_list.c` | a night with one side only is not counted | 4 | 30,976 |
+
+The three budget mutants (M4, M5, M7) survived the first tests and fuzz: a boundary at the exact last byte of a budget is rarely met, so
+`tests/view_card_exact_test.c` builds each page to the last byte (it renders a page, reads from the text how many bytes of room are
+left, and lengthens terminals, receipt numbers or names by exactly that many digits and letters), and the fuzz gained the run in which
+every night sum is extreme.

@@ -181,7 +181,7 @@ static void poke_every_night(cursor *source) {
     int64_t value = next_byte(source) % 2u == 0 ? INT64_MAX : INT64_MIN;
     for (uint32_t slot = 0; slot < bank->n_nights && slot < MONEY_BANK_NIGHTS_CAP; slot++) bank->night[slot].amount_cents = value;
     for (uint32_t slot = 0; slot < sales->n_nights && slot < MONEY_SALES_SHARED_NIGHTS_CAP; slot++) {
-        sales->nights[slot].card_cents = next_byte(source) % 2u == 0 ? value : -(value + 1);
+        sales->nights[slot].card_cents = next_byte(source) % 2u == 0 ? value : (value == INT64_MAX ? INT64_MIN : INT64_MAX);
     }
 }
 
