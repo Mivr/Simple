@@ -99,17 +99,21 @@ static bank_payreq_request sent_of(int32_t amount_cents, const char *iban) {
     return request;
 }
 
+static void paid_and_iban_refusals(ctest_t *test) {
+    CHECK(test, refused_with("[6]", BANK_REFUSAL_INVOICE_PAID, PRINTED_PAID, 0));
+    CHECK(test, refused_with("[7]", BANK_REFUSAL_INVOICE_PAID, PAID_ELSEWHERE, 0));
+    CHECK(test, refused_with("[8]", BANK_REFUSAL_INVOICE_PAID, PAID_IN_CASH, 0));
+    CHECK(test, refused_with("[4]", BANK_REFUSAL_INVOICE_NO_IBAN, NO_IBAN, 0));
+    CHECK(test, refused_naming("[5]", OTHER_IBAN, bench_other_iban));
+}
+
 static void t_each_unpayable_invoice_is_refused_before_anything_is_submitted(ctest_t *test) {
     CHECK(test, story());
     CHECK(test, refused_with("[1]", BANK_REFUSAL_INVOICE_NOT_PAYABLE, UNREAD, 0));
     CHECK(test, refused_with("[2]", BANK_REFUSAL_INVOICE_NOT_PAYABLE, CREDIT_NOTE, 0));
     CHECK(test, refused_with("[10]", BANK_REFUSAL_INVOICE_IN_REQUEST, REQUESTED, 1));
     CHECK(test, refused_with("[11]", BANK_REFUSAL_INVOICE_PAID, PAID_BY_REQUEST, 0));
-    CHECK(test, refused_with("[6]", BANK_REFUSAL_INVOICE_PAID, PRINTED_PAID, 0));
-    CHECK(test, refused_with("[7]", BANK_REFUSAL_INVOICE_PAID, PAID_ELSEWHERE, 0));
-    CHECK(test, refused_with("[8]", BANK_REFUSAL_INVOICE_PAID, PAID_IN_CASH, 0));
-    CHECK(test, refused_with("[4]", BANK_REFUSAL_INVOICE_NO_IBAN, NO_IBAN, 0));
-    CHECK(test, refused_naming("[5]", OTHER_IBAN, bench_other_iban));
+    paid_and_iban_refusals(test);
 }
 
 static void t_the_second_of_two_invoices_failing_refuses_both(ctest_t *test) {

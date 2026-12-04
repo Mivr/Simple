@@ -58,14 +58,14 @@ int64_t bench_now(void);
 int64_t bench_local_us(const char *date, int32_t hour, int32_t minute);
 int32_t bench_day(const char *date);
 
-bool bench_payee(const char *id, const char *iban, uint8_t flags);
+bool bench_payee(const char *account_id, const char *iban, uint8_t flags);
 void bench_invoice(uint32_t invoice, const char *iban);
 void bench_invoice_of(uint32_t invoice, const char *iban, uint8_t kind, uint8_t flags);
 void bench_unread(uint32_t invoice);
 void bench_link(uint32_t invoice, uint8_t paid_by, uint32_t reference);
 void bench_entry(uint32_t entry, bool voided);
 void bench_request(uint32_t request, uint8_t status, int32_t paid_day);
-bool bench_account(const char *id, uint8_t account[BANK_ID_BYTES]);
+bool bench_account(const char *account_id, uint8_t account[BANK_ID_BYTES]);
 
 call_request bench_call(uint16_t tool, uint32_t args_bytes);
 evtest_rc bench_send(const call_request *call, const void *tail, uint32_t tail_bytes);

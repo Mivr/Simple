@@ -53,16 +53,16 @@ int64_t bench_local_us(const char *date, int32_t hour, int32_t minute) {
     return eutime_local_to_utc(bench_day(date), second, BANK_ASK_UTC_OFFSET_S) * MICROSECONDS;
 }
 
-bool bench_account(const char *id, uint8_t account[BANK_ID_BYTES]) {
-    return wallet_id_from_text(core_str_from_cstr(id), account);
+bool bench_account(const char *account_id, uint8_t account[BANK_ID_BYTES]) {
+    return wallet_id_from_text(core_str_from_cstr(account_id), account);
 }
 
-bool bench_payee(const char *id, const char *iban, uint8_t flags) {
+bool bench_payee(const char *account_id, const char *iban, uint8_t flags) {
     wallet_payee *payee = &world_wallet.payees[world_wallet.n_payees];
     size_t length = strlen(iban);
     if (world_wallet.n_payees >= WALLET_PAYEES_CAP || length > BANK_IBAN_MAX) return false;
     memset(payee, 0, sizeof *payee);
-    if (!bench_account(id, payee->account)) return false;
+    if (!bench_account(account_id, payee->account)) return false;
     memcpy(payee->iban, iban, length);
     payee->iban_len = (uint8_t)length;
     payee->flags = flags;

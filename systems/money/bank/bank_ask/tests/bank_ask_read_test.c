@@ -7,12 +7,12 @@
 
 enum { CARD = BANK_ASK_TOOL_CARD_INCOME, WALLET = BANK_ASK_TOOL_WALLET, REQUEST = BANK_ASK_TOOL_REQUEST_PAYMENT };
 
-static bool range_is(const char *arguments, const char *from, const char *to) {
+static bool range_is(const char *arguments, const char *from, const char *last) {
     bank_answered_card answered;
     memset(&answered, 0, sizeof answered);
     answered.outcome = BANK_OUTCOME_READ;
     answered.from_day = bench_day(from);
-    answered.to_day = bench_day(to);
+    answered.to_day = bench_day(last);
     return bench_card_is(CARD, arguments, &answered);
 }
 
@@ -25,14 +25,21 @@ static bool night_is(const char *arguments, const char *night, uint32_t offset) 
     return bench_card_is(CARD, arguments, &answered);
 }
 
-static bool wallet_is(const char *arguments, const char *from, const char *to, uint8_t given, uint8_t archived) {
+typedef struct {
+    const char *from;
+    const char *last;
+    uint8_t given;
+    uint8_t archived;
+} wallet_want;
+
+static bool wallet_is(const char *arguments, wallet_want want) {
     bank_answered_card answered;
     memset(&answered, 0, sizeof answered);
     answered.outcome = BANK_OUTCOME_READ;
-    answered.from_day = bench_day(from);
-    answered.to_day = bench_day(to);
-    answered.dates_given = given;
-    answered.include_archived = archived;
+    answered.from_day = bench_day(want.from);
+    answered.to_day = bench_day(want.last);
+    answered.dates_given = want.given;
+    answered.include_archived = want.archived;
     return bench_card_is(WALLET, arguments, &answered);
 }
 
@@ -78,18 +85,17 @@ static void t_an_unknown_time_lists_no_default_nights(ctest_t *test) {
 
 static void t_wallet_transactions_are_listed_newest_first_by_local_day(ctest_t *test) {
     CHECK(test, bench_reset());
-    CHECK(test, wallet_is("{}", "2000-01-01", "2026-11-30", 0, 0));
-    CHECK(test, wallet_is("{\"from_date\":\"2026-11-25\",\"to_date\":\"2026-11-25\"}", "2026-11-25", "2026-11-25",
-                          BANK_DATES_ALL, 0));
-    CHECK(test, wallet_is("{\"from_date\":\"2026-11-21\"}", "2026-11-21", "2026-11-30", BANK_DATES_FROM, 0));
-    CHECK(test, wallet_is("{\"to_date\":\"2026-11-24\"}", "2000-01-01", "2026-11-24", BANK_DATES_TO, 0));
+    CHECK(test, wallet_is("{}", (wallet_want){"2000-01-01", "2026-11-30", 0, 0}));
+    CHECK(test, wallet_is("{\"from_date\":\"2026-11-25\",\"to_date\":\"2026-11-25\"}", (wallet_want){"2026-11-25", "2026-11-25", BANK_DATES_ALL, 0}));
+    CHECK(test, wallet_is("{\"from_date\":\"2026-11-21\"}", (wallet_want){"2026-11-21", "2026-11-30", BANK_DATES_FROM, 0}));
+    CHECK(test, wallet_is("{\"to_date\":\"2026-11-24\"}", (wallet_want){"2000-01-01", "2026-11-24", BANK_DATES_TO, 0}));
     CHECK(test, bench_refused(WALLET, "{\"from_date\":\"2026-12-01\"}", "to_date: must not be before from_date."));
 }
 
 static void t_archived_beneficiaries_only_when_asked_and_gone_never(ctest_t *test) {
     CHECK(test, bench_reset());
-    CHECK(test, wallet_is("{\"include_archived\":false}", "2000-01-01", "2026-11-30", 0, 0));
-    CHECK(test, wallet_is("{\"include_archived\":true}", "2000-01-01", "2026-11-30", 0, 1));
+    CHECK(test, wallet_is("{\"include_archived\":false}", (wallet_want){"2000-01-01", "2026-11-30", 0, 0}));
+    CHECK(test, wallet_is("{\"include_archived\":true}", (wallet_want){"2000-01-01", "2026-11-30", 0, 1}));
 }
 
 static void t_a_card_date_outside_the_days_is_named(ctest_t *test) {

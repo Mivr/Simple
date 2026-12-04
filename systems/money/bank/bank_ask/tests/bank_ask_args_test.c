@@ -89,13 +89,8 @@ static void t_an_unknown_name_is_cut_to_64_bytes_on_a_character_boundary(ctest_t
     CHECK(test, bench_refused(WALLET, arguments, wanted));
 }
 
-static void t_card_income_checks_dates_then_the_range_then_offset(ctest_t *test) {
+static void card_range_then_offset(ctest_t *test) {
     bank_answered_card read = {.outcome = BANK_OUTCOME_READ};
-    CHECK(test, opened());
-    CHECK(test, bench_refused(CARD, "{\"date\":\"2026-13-01\",\"offset\":-1}", expect("date", date_rule)));
-    CHECK(test, bench_refused(CARD, "{\"date\":\"1999-12-31\"}", expect("date", date_rule)));
-    CHECK(test, bench_refused(CARD, "{\"from_date\":5}", expect("from_date", date_rule)));
-    CHECK(test, bench_refused(CARD, "{\"to_date\":\"2100-01-01\"}", expect("to_date", date_rule)));
     CHECK(test, bench_refused(CARD, "{\"date\":\"2026-11-28\",\"to_date\":\"2026-11-29\"}",
                               "date: give either date or from_date and to_date."));
     CHECK(test, bench_refused(CARD, "{\"from_date\":\"2026-11-10\",\"to_date\":\"2026-11-09\"}",
@@ -110,6 +105,15 @@ static void t_card_income_checks_dates_then_the_range_then_offset(ctest_t *test)
     CHECK(test, bench_refused(CARD, "{\"offset\":1.5}", "offset: give a whole number from 0 to 1024."));
 }
 
+static void t_card_income_checks_dates_then_the_range_then_offset(ctest_t *test) {
+    CHECK(test, opened());
+    CHECK(test, bench_refused(CARD, "{\"date\":\"2026-13-01\",\"offset\":-1}", expect("date", date_rule)));
+    CHECK(test, bench_refused(CARD, "{\"date\":\"1999-12-31\"}", expect("date", date_rule)));
+    CHECK(test, bench_refused(CARD, "{\"from_date\":5}", expect("from_date", date_rule)));
+    CHECK(test, bench_refused(CARD, "{\"to_date\":\"2100-01-01\"}", expect("to_date", date_rule)));
+    card_range_then_offset(test);
+}
+
 static void t_wallet_checks_the_flag_and_the_dates(ctest_t *test) {
     CHECK(test, opened());
     CHECK(test, bench_refused(WALLET, "{\"include_archived\":\"yes\"}", "include_archived: give true or false."));
@@ -117,6 +121,14 @@ static void t_wallet_checks_the_flag_and_the_dates(ctest_t *test) {
     CHECK(test, bench_refused(WALLET, "{\"from_date\":\"30.11.2026\"}", expect("from_date", date_rule)));
     CHECK(test, bench_refused(WALLET, "{\"from_date\":\"2026-11-10\",\"to_date\":\"2026-11-01\"}",
                               "to_date: must not be before from_date."));
+}
+
+static void request_iban_checks(ctest_t *test) {
+    CHECK(test, bench_refused(REQUEST, "{\"iban\":\"BG95EXMP12341012345679\"}", iban_rule));
+    CHECK(test, bench_refused(REQUEST, "{\"iban\":\"BG95EXMP1234101234567812345678901234\"}", iban_rule));
+    CHECK(test, bench_refused(REQUEST, "{\"iban\":\"bg95 exmp 1234 1012 3456 78\"}", "amount: required."));
+    CHECK(test, bench_refused(REQUEST, "{\"beneficiary_id\":\"3B1F0C2E8A474D55B0C12E3F4A5B6C7D\"}",
+                              "amount: required."));
 }
 
 static void t_request_payment_checks_the_beneficiary_first(ctest_t *test) {
@@ -127,11 +139,7 @@ static void t_request_payment_checks_the_beneficiary_first(ctest_t *test) {
     CHECK(test, bench_refused(REQUEST, "{\"beneficiary_id\":\"not an id\"}", payee_rule));
     CHECK(test, bench_refused(REQUEST, "{\"beneficiary_id\":\"9d2e4f60-1a2b-4c3d-8e9f-0a1b2c3d4e5f\"}", payee_rule));
     CHECK(test, bench_refused(REQUEST, "{\"beneficiary_id\":7}", payee_rule));
-    CHECK(test, bench_refused(REQUEST, "{\"iban\":\"BG95EXMP12341012345679\"}", iban_rule));
-    CHECK(test, bench_refused(REQUEST, "{\"iban\":\"BG95EXMP1234101234567812345678901234\"}", iban_rule));
-    CHECK(test, bench_refused(REQUEST, "{\"iban\":\"bg95 exmp 1234 1012 3456 78\"}", "amount: required."));
-    CHECK(test, bench_refused(REQUEST, "{\"beneficiary_id\":\"3B1F0C2E8A474D55B0C12E3F4A5B6C7D\"}",
-                              "amount: required."));
+    request_iban_checks(test);
 }
 
 static void t_request_payment_checks_amount_reason_and_due_date(ctest_t *test) {
@@ -200,14 +208,7 @@ static void t_list_checks_status_request_and_offset(ctest_t *test) {
     CHECK(test, bench_requests_is(LIST, "{\"offset\":2048}", &read, ""));
 }
 
-static void t_mark_and_cancel_check_the_request_then_the_date(ctest_t *test) {
-    CHECK(test, opened());
-    CHECK(test, bench_refused(MARK, "{}", "request_id: required."));
-    CHECK(test, bench_refused(MARK, "{\"paid_date\":\"x\"}", "request_id: required."));
-    CHECK(test, bench_refused(MARK, "{\"request_id\":1}", "request_id: no request 1."));
-    CHECK(test, bench_refused(CANCEL, "{}", "request_id: required."));
-    CHECK(test, bench_refused(CANCEL, "{\"request_id\":-3}", request_rule));
-    CHECK(test, bench_refused(CANCEL, "{\"request_id\":1,\"paid_date\":\"2026-11-30\"}", "unknown argument: paid_date."));
+static void mark_paid_date_checks(ctest_t *test) {
     bench_request(1, MONEY_BANK_REQUESTED, 0);
     CHECK(test, bench_preset());
     CHECK(test, bench_refused(MARK, "{\"request_id\":1,\"paid_date\":\"x\"}", expect("paid_date", date_rule)));
@@ -216,6 +217,17 @@ static void t_mark_and_cancel_check_the_request_then_the_date(ctest_t *test) {
     CHECK(test, bench_refused(MARK, "{\"request_id\":1,\"paid_date\":\"2025-11-28\"}",
                               "paid_date: give a date from 2025-11-29 to today."));
     CHECK(test, bench_mark_is("{\"request_id\":1,\"paid_date\":\"2025-11-29\"}", 1, bench_day("2025-11-29")));
+}
+
+static void t_mark_and_cancel_check_the_request_then_the_date(ctest_t *test) {
+    CHECK(test, opened());
+    CHECK(test, bench_refused(MARK, "{}", "request_id: required."));
+    CHECK(test, bench_refused(MARK, "{\"paid_date\":\"x\"}", "request_id: required."));
+    CHECK(test, bench_refused(MARK, "{\"request_id\":1}", "request_id: no request 1."));
+    CHECK(test, bench_refused(CANCEL, "{}", "request_id: required."));
+    CHECK(test, bench_refused(CANCEL, "{\"request_id\":-3}", request_rule));
+    CHECK(test, bench_refused(CANCEL, "{\"request_id\":1,\"paid_date\":\"2026-11-30\"}", "unknown argument: paid_date."));
+    mark_paid_date_checks(test);
 }
 
 static void t_every_tool_says_when_a_slice_is_missing(ctest_t *test) {

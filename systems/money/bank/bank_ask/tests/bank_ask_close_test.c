@@ -22,10 +22,16 @@ static bank_answered_requests answer_of(uint8_t outcome, uint32_t request) {
     return answered;
 }
 
-static bool closed_with(uint16_t tool, const char *arguments, uint32_t request, uint8_t refusal, int32_t paid_day) {
+static bool paid_before(uint16_t tool, const char *arguments, uint32_t request, int32_t paid_day) {
     bank_answered_requests answered = answer_of(BANK_OUTCOME_REFUSED, request);
-    answered.refusal = refusal;
+    answered.refusal = BANK_REFUSAL_REQUEST_PAID;
     answered.paid_day = paid_day;
+    return bench_requests_is(tool, arguments, &answered, "");
+}
+
+static bool cancelled_before(uint16_t tool, const char *arguments, uint32_t request) {
+    bank_answered_requests answered = answer_of(BANK_OUTCOME_REFUSED, request);
+    answered.refusal = BANK_REFUSAL_REQUEST_CANCELLED;
     return bench_requests_is(tool, arguments, &answered, "");
 }
 
@@ -49,10 +55,10 @@ static void t_a_closed_request_is_refused_without_submitting(ctest_t *test) {
     bench_request(1, MONEY_BANK_PAID, paid);
     bench_request(2, MONEY_BANK_CANCELLED, 0);
     CHECK(test, bench_preset());
-    CHECK(test, closed_with(MARK, "{\"request_id\":1}", 1, BANK_REFUSAL_REQUEST_PAID, paid));
-    CHECK(test, closed_with(CANCEL, "{\"request_id\":1}", 1, BANK_REFUSAL_REQUEST_PAID, paid));
-    CHECK(test, closed_with(MARK, "{\"request_id\":2}", 2, BANK_REFUSAL_REQUEST_CANCELLED, 0));
-    CHECK(test, closed_with(CANCEL, "{\"request_id\":2}", 2, BANK_REFUSAL_REQUEST_CANCELLED, 0));
+    CHECK(test, paid_before(MARK, "{\"request_id\":1}", 1, paid));
+    CHECK(test, paid_before(CANCEL, "{\"request_id\":1}", 1, paid));
+    CHECK(test, cancelled_before(MARK, "{\"request_id\":2}", 2));
+    CHECK(test, cancelled_before(CANCEL, "{\"request_id\":2}", 2));
 }
 
 static void t_cancel_shows_the_cancelled_request(ctest_t *test) {

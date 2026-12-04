@@ -148,14 +148,18 @@ static uint8_t payable(const model_world *world, uint32_t invoice, uint32_t *oth
     return linked(world, record, other);
 }
 
+static bool iban_symbol_holds(char symbol, size_t index) {
+    bool capital = symbol >= 'A' && symbol <= 'Z';
+    bool digit = symbol >= '0' && symbol <= '9';
+    if (index < 2u) return capital;
+    if (index < IBAN_HEAD) return digit;
+    return capital || digit;
+}
+
 static bool iban_shaped(const char *iban, size_t length) {
     if (length < IBAN_SHORTEST || length > IBAN_LONGEST) return false;
     for (size_t index = 0; index < length; index++) {
-        bool capital = iban[index] >= 'A' && iban[index] <= 'Z';
-        bool digit = iban[index] >= '0' && iban[index] <= '9';
-        if (index < 2u && !capital) return false;
-        if (index >= 2u && index < IBAN_HEAD && !digit) return false;
-        if (!capital && !digit) return false;
+        if (!iban_symbol_holds(iban[index], index)) return false;
     }
     return true;
 }
