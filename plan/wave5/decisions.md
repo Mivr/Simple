@@ -1956,3 +1956,15 @@ The lead's reading:
   marks a pair raised even when not pending (as payreq). The eight old watch tests are kept by name: they feed back
   Front's `notify.opened` before the next tick, and "final up to a date" is the night's `final` mark. Two required
   test names over 64 characters were shortened as T645c's. **For T616b:** wire it into Venue's system.
+
+## Notes from T647e
+
+- T647e (2cc83b8): Money's `monthcheck`, 1,526 code lines, 12 result files, 93 tests; fuzz 558 s on the farm with
+  build and queue (about 220 s locally; direct path only, the kit path by directed tests); seven guard mutations
+  each fail a directed test and the fuzz.
+- After T647d it reads `books.book` (bankbook) and `books.months` (monthend) instead of folding them, uses
+  `monthend_close_check`, and owns the `books.monthend_close` handler; its own state is only the raise book (43,336
+  bytes). Close: a call that does not hold gets no answer; a set `reserved` is `BAD_FIELD` before monthend's check;
+  a month entirely before the books is `BAD_MONTH` with no item list; open items are `NOT_MARKED` with `not_ready`
+  (bit 0 is item 1, items 1–8); the checklist is checked before `TOO_EARLY` and `FULL` (old order); an uncomputable
+  checklist or figures answer `BROKEN` with no rejected fact (not reached by the fuzz).
