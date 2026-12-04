@@ -52,8 +52,9 @@ The fields the view (T613e) reads:
 - set_contract: `staff.contracts_put` with the merged contract (`contract` 0 adds one).
 - set_role: `staff.contracts_put_role {position, role}`.
 - approve_schedule: `staff.contracts_approve {hash, month_day, shifts, minutes, row_count, late}` with the month's
-  declared rows as its tail, sorted by start, person, position and slot; `late` is 1 when the step's local day is in
-  or after the month.
+  declared rows as its tail, sorted by start, person, position and slot, ties by the event's identity bytes as the
+  fingerprint orders them; `late` is 1 when the step's local day is in or after the month. A person booked twice at
+  the same start, position and slot gives tied rows, which the handler refuses (its rows must strictly increase).
 
 Every request carries the `call.asked` fixed part whole. The answer to a request is the handler's (T613a).
 
