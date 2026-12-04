@@ -54,6 +54,7 @@ bool bench_open(void);
 bool bench_world(const char *date, int hour);
 evtest_kit *bench_kit(void);
 void bench_set_now(const char *date, int hour);
+void bench_set_time_us(int64_t time_us);
 int64_t bench_now_us(void);
 void bench_set_caller(uint32_t person);
 int32_t bench_day(const char *text);

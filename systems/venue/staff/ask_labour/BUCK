@@ -79,3 +79,27 @@ c_test(
     srcs = ["tests/ask_labour_stored_test.c"],
     deps = [":bench"],
 )
+
+c_library(
+    name = "model",
+    srcs = [
+        "tests/ask_labour_fuzz_state.c",
+        "tests/ask_labour_model.c",
+        "tests/ask_labour_model_expect.c",
+        "tests/ask_labour_model_json.c",
+    ],
+    headers = ["tests/ask_labour_fuzz.h"],
+    exported_deps = [
+        ":bench",
+        "//lib/mod/call/catalog:catalog",
+        "//systems/venue/staff/catalog:catalog",
+        "//systems/venue/staff/contracts:contracts",
+        "//systems/venue/staff/shifts:shifts",
+    ],
+)
+
+c_fuzz(
+    name = "ask_labour_fuzz",
+    srcs = ["tests/ask_labour_fuzz.c"],
+    deps = [":model"],
+)

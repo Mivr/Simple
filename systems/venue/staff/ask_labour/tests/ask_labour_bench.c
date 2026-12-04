@@ -75,6 +75,10 @@ void bench_set_now(const char *date, int hour) {
     now_us = bench_at(date, hour, 0) * 1000000;
 }
 
+void bench_set_time_us(int64_t time_us) {
+    now_us = time_us;
+}
+
 int64_t bench_now_us(void) {
     return now_us;
 }
