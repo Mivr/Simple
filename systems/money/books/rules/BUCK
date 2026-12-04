@@ -67,3 +67,15 @@ c_test(
     srcs = ["tests/rules_bank_rule_test.c"],
     deps = [":world"],
 )
+
+c_test(
+    name = "rules_doc_rule_test",
+    srcs = ["tests/rules_doc_rule_test.c"],
+    deps = [":world"],
+)
+
+c_test(
+    name = "rules_cash_rule_test",
+    srcs = ["tests/rules_cash_rule_test.c"],
+    deps = [":world"],
+)
