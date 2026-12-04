@@ -31,8 +31,8 @@ static const char k_coverage[] =
     "Door | 23:00 60 rc 480.00 | 2 declared | ok\n"
     "Door | 00:00 36 rc 288.00 | 1 declared | ok\n";
 
-static bool shift(unsigned event, const char *night, int hour, int minutes, uint8_t position, uint32_t person) {
-    vr_shift_spec spec = {event, night, hour, 0, minutes, position, person, true};
+static bool shift(unsigned event, const char *night, vr_when when, vr_who who) {
+    vr_shift_spec spec = {event, night, when.hour, 0, when.minutes, who.position, who.person, true};
     return vr_shift(&spec);
 }
 
@@ -51,7 +51,7 @@ static void t_report_example(ctest_t *test) {
     vr_shift_spec unconfirmed = {2, "2026-11-07", 22, 0, 480, VR_BAR, BAR_A, false};
     staff_answered_report answered = vr_report("2026-11", NULL, BAR_A);
     CHECK(test, vr_scene(vr_local("2026-10-28", 18, 0)) && vr_people_up_to(LAST_PERSON) && vr_person(ANA, "Ana Petrova"));
-    CHECK(test, vr_person(BAR_A, "Bar A") && report_contracts() && shift(1, "2026-11-06", 22, 480, VR_BAR, BAR_A));
+    CHECK(test, vr_person(BAR_A, "Bar A") && report_contracts() && shift(1, "2026-11-06", (vr_when){22, 480}, (vr_who){VR_BAR, BAR_A}));
     CHECK(test, vr_shift(&unconfirmed) && vr_approve(vr_month("2026-11"), ANA, 0));
     vr_set_now(vr_local("2026-12-02", 11, 0));
     CHECK_EQ_STR(test, vr_text(&answered), k_report);
@@ -66,17 +66,17 @@ static bool coverage_contracts(void) {
 }
 
 static bool coverage_shifts(void) {
-    return shift(1, "2026-11-07", 22, 480, VR_BAR, BAR_B) && shift(2, "2026-11-08", 1, 60, VR_BAR, LAST_PERSON) &&
-           shift(3, "2026-11-07", 22, 480, VR_DOOR, DOOR_C) && shift(4, "2026-11-07", 22, 120, VR_DOOR, DOOR_C + 1u);
+    return shift(1, "2026-11-07", (vr_when){22, 480}, (vr_who){VR_BAR, BAR_B}) && shift(2, "2026-11-08", (vr_when){1, 60}, (vr_who){VR_BAR, LAST_PERSON}) &&
+           shift(3, "2026-11-07", (vr_when){22, 480}, (vr_who){VR_DOOR, DOOR_C}) && shift(4, "2026-11-07", (vr_when){22, 120}, (vr_who){VR_DOOR, DOOR_C + 1u});
 }
 
 static bool coverage_figures(void) {
     int32_t night = vr_day("2026-11-07");
-    return vr_figures(night, VENUE_MONEY_LANE_BAR, VR_HOUR_2300, 39, 31050) &&
-           vr_figures(night, VENUE_MONEY_LANE_BAR, VR_HOUR_0000, 44, 40200) &&
-           vr_figures(night, VENUE_MONEY_LANE_BAR, VR_HOUR_0100, 52, 45550) &&
-           vr_figures(night, VENUE_MONEY_LANE_DOOR, VR_HOUR_2300, 60, 48000) &&
-           vr_figures(night, VENUE_MONEY_LANE_DOOR, VR_HOUR_0000, 36, 28800);
+    return vr_figures(night, (vr_cell){VENUE_MONEY_LANE_BAR, VR_HOUR_2300}, 39, 31050) &&
+           vr_figures(night, (vr_cell){VENUE_MONEY_LANE_BAR, VR_HOUR_0000}, 44, 40200) &&
+           vr_figures(night, (vr_cell){VENUE_MONEY_LANE_BAR, VR_HOUR_0100}, 52, 45550) &&
+           vr_figures(night, (vr_cell){VENUE_MONEY_LANE_DOOR, VR_HOUR_2300}, 60, 48000) &&
+           vr_figures(night, (vr_cell){VENUE_MONEY_LANE_DOOR, VR_HOUR_0000}, 36, 28800);
 }
 
 static void t_coverage_example(ctest_t *test) {

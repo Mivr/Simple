@@ -99,7 +99,7 @@ void view_report_report_findings(view_report_run *run, uint32_t person, bool wit
 typedef struct {
     const view_report_subject *subject;
     const view_report_range *range;
-    view_report_undeclared *out;
+    view_report_undeclared *totals;
 } undeclared_walk;
 
 static void take_undeclared(void *context, const view_report_item *shift) {
@@ -107,21 +107,21 @@ static void take_undeclared(void *context, const view_report_item *shift) {
     contracts_minutes minutes;
     if (shift->night < walk->range->from_day || shift->night > walk->range->to_day) return;
     if (contracts_declared(walk->subject->book, shift->person, shift->night)) return;
-    if (walk->out->shifts == 0 || shift->night < walk->out->first_night) walk->out->first_night = shift->night;
-    walk->out->shifts++;
+    if (walk->totals->shifts == 0 || shift->night < walk->totals->first_night) walk->totals->first_night = shift->night;
+    walk->totals->shifts++;
     if (view_report_shift_minutes(walk->subject, shift, &minutes)) {
-        walk->out->worked = minutes.worked > INT32_MAX - walk->out->worked ? INT32_MAX : walk->out->worked + minutes.worked;
+        walk->totals->worked = minutes.worked > INT32_MAX - walk->totals->worked ? INT32_MAX : walk->totals->worked + minutes.worked;
     }
 }
 
-static void count_undeclared(const view_report_run *run, uint32_t person, view_report_undeclared *out) {
-    undeclared_walk walk = {.subject = run->subject, .range = &run->range, .out = out};
+static void count_undeclared(const view_report_run *run, uint32_t person, view_report_undeclared *totals) {
+    undeclared_walk walk = {.subject = run->subject, .range = &run->range, .totals = totals};
     view_report_scan scan = {.subject = run->subject, .person = person, .visit = take_undeclared, .context = &walk, .buffer = 1};
     scan.window.from_utc = view_report_night_start(run->range.from_day - 1);
     scan.window.to_utc = view_report_night_start(run->range.to_day + 2);
-    out->shifts = 0;
-    out->worked = 0;
-    out->first_night = 0;
+    totals->shifts = 0;
+    totals->worked = 0;
+    totals->first_night = 0;
     view_report_each_shift(&scan);
 }
 

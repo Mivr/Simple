@@ -33,6 +33,21 @@ enum {
 };
 
 typedef struct {
+    int hour;
+    int minutes;
+} vr_when;
+
+typedef struct {
+    uint8_t position;
+    uint32_t person;
+} vr_who;
+
+typedef struct {
+    uint8_t lane;
+    uint32_t hour;
+} vr_cell;
+
+typedef struct {
     unsigned event;
     const char *night;
     int hour;
@@ -68,7 +83,7 @@ bool vr_role(uint8_t position, uint8_t role);
 staff_contract vr_contract(uint32_t person, uint8_t kind, const char *start_day, uint16_t daily_minutes);
 bool vr_put(const staff_contract *contract);
 bool vr_shift(const vr_shift_spec *spec);
-bool vr_figures(int32_t night, uint8_t lane, uint32_t hour, unsigned receipts, int32_t cents);
+bool vr_figures(int32_t night, vr_cell cell, unsigned receipts, int32_t cents);
 bool vr_device(uint8_t register_kind, int32_t from_day, const char *label);
 bool vr_approve(int32_t month_day, uint32_t person, uint8_t late);
 bool vr_approve_stale(int32_t month_day, uint32_t person);

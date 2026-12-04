@@ -6,8 +6,8 @@
 
 enum { BEN = 1, CAI = 2 };
 
-static bool shift(unsigned event, const char *night, int hour, int minutes, uint8_t position, uint32_t person) {
-    vr_shift_spec spec = {event, night, hour, 0, minutes, position, person, true};
+static bool shift(unsigned event, const char *night, vr_when when, vr_who who) {
+    vr_shift_spec spec = {event, night, when.hour, 0, when.minutes, who.position, who.person, true};
     return vr_shift(&spec);
 }
 
@@ -19,8 +19,8 @@ static bool world(void) {
 
 static bool staffed_night(const char *night, unsigned event) {
     int32_t day = vr_day(night);
-    return shift(event, night, 22, 480, VR_BAR, BEN) && vr_figures(day, VENUE_MONEY_LANE_BAR, VR_HOUR_2300, 10, 10000) &&
-           vr_figures(day, VENUE_MONEY_LANE_BAR, VR_HOUR_0000, 1, 550);
+    return shift(event, night, (vr_when){22, 480}, (vr_who){VR_BAR, BEN}) && vr_figures(day, (vr_cell){VENUE_MONEY_LANE_BAR, VR_HOUR_2300}, 10, 10000) &&
+           vr_figures(day, (vr_cell){VENUE_MONEY_LANE_BAR, VR_HOUR_0000}, 1, 550);
 }
 
 static void t_an_unmirrored_device_makes_the_register_incomplete(ctest_t *test) {
@@ -56,8 +56,8 @@ static void t_a_night_without_receipts_says_so(ctest_t *test) {
 
 static void t_nobody_declared_fails_presence_and_turnover(ctest_t *test) {
     staff_answered_report answered = vr_coverage_night("2026-11-06");
-    CHECK(test, world() && shift(1, "2026-11-06", 22, 120, VR_BAR, CAI));
-    CHECK(test, vr_figures(vr_day("2026-11-06"), VENUE_MONEY_LANE_BAR, VR_HOUR_2300, 3, 6000));
+    CHECK(test, world() && shift(1, "2026-11-06", (vr_when){22, 120}, (vr_who){VR_BAR, CAI}));
+    CHECK(test, vr_figures(vr_day("2026-11-06"), (vr_cell){VENUE_MONEY_LANE_BAR, VR_HOUR_2300}, 3, 6000));
     CHECK_EQ_STR(test, vr_text(&answered),
                  "Night 2026-11-06 (Friday): bar 60.00 EUR in 3 receipts, door 0.00 EUR in 0 receipts. Fails: "
                  "presence at 23:00 (bar), load at 23:00 (bar), turnover at 23:00 (bar).\n"
@@ -69,7 +69,7 @@ static void t_nobody_declared_fails_presence_and_turnover(ctest_t *test) {
 static void t_a_range_lists_failing_nights_first(ctest_t *test) {
     staff_answered_report answered = vr_coverage_range("2026-11-04", "2026-11-08");
     CHECK(test, world() && staffed_night("2026-11-07", 1) && staffed_night("2026-11-05", 2));
-    CHECK(test, vr_figures(vr_day("2026-11-06"), VENUE_MONEY_LANE_DOOR, VR_HOUR_2300, 1, 1000));
+    CHECK(test, vr_figures(vr_day("2026-11-06"), (vr_cell){VENUE_MONEY_LANE_DOOR, VR_HOUR_2300}, 1, 1000));
     CHECK_EQ_STR(test, vr_text(&answered),
                  "Coverage 2026-11-04 to 2026-11-08: 3 nights with receipts, 1 fail, 0 incomplete.\n"
                  "2026-11-06 Fri | bar 0.00 EUR 0 rc | door 10.00 EUR 1 rc | fails: presence at 23:00 (door), load "
@@ -99,8 +99,8 @@ static void t_a_clock_change_night_says_hours_are_counted_from_noon(ctest_t *tes
 
 static void t_high_turnover_per_staff_hour_fails(ctest_t *test) {
     staff_answered_report answered = vr_coverage_night("2026-11-07");
-    CHECK(test, world() && shift(1, "2026-11-07", 23, 60, VR_BAR, BEN));
-    CHECK(test, vr_figures(vr_day("2026-11-07"), VENUE_MONEY_LANE_BAR, VR_HOUR_2300, 4, 40000));
+    CHECK(test, world() && shift(1, "2026-11-07", (vr_when){23, 60}, (vr_who){VR_BAR, BEN}));
+    CHECK(test, vr_figures(vr_day("2026-11-07"), (vr_cell){VENUE_MONEY_LANE_BAR, VR_HOUR_2300}, 4, 40000));
     CHECK_EQ_STR(test, vr_row(vr_text(&answered), 0),
                  "Night 2026-11-07 (Saturday): bar 400.00 EUR in 4 receipts, door 0.00 EUR in 0 receipts. Fails: "
                  "turnover at 23:00 (bar).");

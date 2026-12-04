@@ -285,8 +285,8 @@ static venue_money_night *night_slot(int32_t night) {
     return &money->night[place];
 }
 
-bool vr_figures(int32_t night, uint8_t lane, uint32_t hour, unsigned receipts, int32_t cents) {
-    venue_money_hour *bucket = &night_slot(night)->hours[lane][hour];
+bool vr_figures(int32_t night, vr_cell cell, unsigned receipts, int32_t cents) {
+    venue_money_hour *bucket = &night_slot(night)->hours[cell.lane][cell.hour];
     bucket->receipts = (uint16_t)(bucket->receipts + receipts);
     bucket->cents += cents;
     return true;

@@ -23,35 +23,35 @@ static bool day_holds(int32_t day) {
 
 bool view_report_range_of(const view_report_subject *subject, view_report_range *range) {
     int32_t from = subject->answered->from_day;
-    int32_t to = subject->answered->to_day;
-    if (from == 0 && to == 0) {
+    int32_t last = subject->answered->to_day;
+    if (from == 0 && last == 0) {
         range->first_month = eutime_month_first(subject->today);
         range->last_month = range->first_month;
         range->from_day = range->first_month;
         range->to_day = eutime_month_next(range->first_month) - 1;
         return true;
     }
-    if (!day_holds(from) || !day_holds(to)) return false;
+    if (!day_holds(from) || !day_holds(last)) return false;
     range->first_month = from;
-    range->last_month = eutime_month_first(to);
+    range->last_month = eutime_month_first(last);
     range->from_day = from;
-    range->to_day = to;
-    if (eutime_month_first(from) != from || eutime_month_next(range->last_month) - 1 != to) return false;
+    range->to_day = last;
+    if (eutime_month_first(from) != from || eutime_month_next(range->last_month) - 1 != last) return false;
     return months_hold(range->first_month, range->last_month);
 }
 
 bool view_report_nights_of(const view_report_subject *subject, view_report_range *range) {
     int32_t from = subject->answered->from_day;
-    int32_t to = subject->answered->to_day;
+    int32_t last = subject->answered->to_day;
     range->first_month = 0;
     range->last_month = 0;
-    if (from == 0 && to == 0) {
+    if (from == 0 && last == 0) {
         range->from_day = subject->tonight - VIEW_REPORT_DEFAULT_NIGHTS;
         range->to_day = subject->tonight - 1;
         return true;
     }
     range->from_day = from;
-    range->to_day = to == 0 ? from : to;
+    range->to_day = last == 0 ? from : last;
     if (!day_holds(from) || !day_holds(range->to_day)) return false;
     return range->to_day >= from && range->to_day - from < VIEW_REPORT_NIGHTS_MAX;
 }
@@ -106,27 +106,34 @@ static int64_t seconds_of(int64_t time_us) {
     return view_report_clamp_utc(time_us / MICROSECONDS);
 }
 
+static void open_time(view_report_subject *subject, const ev_head *head) {
+    subject->now_utc = seconds_of(head->time_us);
+    subject->today = eutime_local_day(subject->now_utc, VENUE_CALENDAR_UTC_OFFSET_S);
+    subject->tonight = eutime_night(subject->now_utc, VENUE_CALENDAR_UTC_OFFSET_S);
+}
+
+static void open_scratch(view_report_subject *subject, ev_out *out) {
+    uint32_t scratch_bytes = 0;
+    void *scratch = ev_scratch(out, &scratch_bytes);
+    subject->scratch = scratch != NULL && scratch_bytes == sizeof(view_report_scratch) ? scratch : NULL;
+    if (subject->scratch == NULL) return;
+    subject->scratch->findings_ready = 0;
+    subject->scratch->nights_ready = 0;
+}
+
 void view_report_open(view_report_subject *subject, const ev_view *view, const ev_head *head, ev_out *out) {
     uint32_t tail_bytes = 0;
-    uint32_t scratch_bytes = 0;
     const unsigned char *tail = ev_view_tail(view, &tail_bytes);
-    void *scratch = ev_scratch(out, &scratch_bytes);
     subject->book = view_report_read_book(view);
     subject->roster = view_report_read_roster(view);
     subject->calendar = view_report_read_calendar(view);
     subject->people = view_report_read_people(view);
     subject->money = view_report_read_money(view);
-    subject->scratch = scratch != NULL && scratch_bytes == sizeof(view_report_scratch) ? scratch : NULL;
-    if (subject->scratch != NULL) {
-        subject->scratch->findings_ready = 0;
-        subject->scratch->nights_ready = 0;
-    }
+    open_scratch(subject, out);
     subject->reader = (shifts_reader){.roster = subject->roster, .calendar = subject->calendar};
     subject->world = (contracts_world){.book = subject->book, .reader = &subject->reader};
     subject->text = (core_str_t){.ptr = (const char *)tail, .len = tail_bytes};
-    subject->now_utc = seconds_of(head->time_us);
-    subject->today = eutime_local_day(subject->now_utc, VENUE_CALENDAR_UTC_OFFSET_S);
-    subject->tonight = eutime_night(subject->now_utc, VENUE_CALENDAR_UTC_OFFSET_S);
+    open_time(subject, head);
 }
 
 void view_report_on_answered(const ev_view *view, const ev_head *head, const staff_answered_report *event, ev_out *out) {

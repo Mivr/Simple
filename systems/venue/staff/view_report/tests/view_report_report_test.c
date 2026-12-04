@@ -4,16 +4,16 @@
 #include "ctest/ctest.h"
 #include "systems/venue/staff/view_report/tests/view_report_bench.h"
 
-static bool shift(unsigned event, const char *night, int hour, int minutes, uint32_t person) {
-    vr_shift_spec spec = {event, night, hour, 0, minutes, VR_BAR, person, true};
+static bool shift(unsigned event, const char *night, vr_when when, uint32_t person) {
+    vr_shift_spec spec = {event, night, when.hour, 0, when.minutes, VR_BAR, person, true};
     return vr_shift(&spec);
 }
 
 static bool world(void) {
     staff_contract contract = vr_contract(VR_BAR_A, STAFF_KIND_PART_TIME, "2026-10-01", 240);
     return vr_scene(vr_local("2026-12-02", 10, 0)) && vr_person(VR_ANA, "Ana Petrova") && vr_person(VR_BAR_A, "Bar A") &&
-           vr_person(VR_CAI, "Cai Sample") && vr_put(&contract) && shift(1, "2026-11-06", 22, 480, VR_BAR_A) &&
-           shift(2, "2026-11-06", 23, 240, VR_CAI) && shift(3, "2026-11-13", 20, 300, VR_CAI);
+           vr_person(VR_CAI, "Cai Sample") && vr_put(&contract) && shift(1, "2026-11-06", (vr_when){22, 480}, VR_BAR_A) &&
+           shift(2, "2026-11-06", (vr_when){23, 240}, VR_CAI) && shift(3, "2026-11-13", (vr_when){20, 300}, VR_CAI);
 }
 
 static void t_the_whole_team_report_lists_people_without_a_contract_apart(ctest_t *test) {
@@ -45,7 +45,7 @@ static void t_a_person_without_a_contract_gets_their_findings_and_shifts(ctest_t
 
 static void t_a_range_with_to_month_shows_each_month_and_the_rest_across_it(ctest_t *test) {
     staff_answered_report answered = vr_report("2026-10", "2026-11", VR_BAR_A);
-    CHECK(test, world() && shift(4, "2026-10-30", 22, 480, VR_BAR_A));
+    CHECK(test, world() && shift(4, "2026-10-30", (vr_when){22, 480}, VR_BAR_A));
     CHECK_EQ_STR(test, vr_text(&answered),
                  "Labour report 2026-10 to 2026-11, Bar A (2): part_time 4:00 a day, no summarised time.\n"
                  "Schedule 2026-10: not approved.\n"

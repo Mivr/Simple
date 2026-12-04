@@ -6,7 +6,7 @@
 
 typedef struct {
     const view_report_subject *subject;
-    view_report_week *out;
+    view_report_week *totals;
     int32_t monday;
     int64_t to_utc;
     int64_t cursor_utc;
@@ -28,7 +28,7 @@ static int32_t saturated_sum(int32_t total, int32_t value) {
 static void take_gap(week_walk *walk, int64_t until_utc) {
     int64_t end = until_utc < walk->to_utc ? until_utc : walk->to_utc;
     int64_t gap = view_report_gap_s(end, walk->cursor_utc);
-    if (gap > walk->out->longest_rest_s) walk->out->longest_rest_s = gap;
+    if (gap > walk->totals->longest_rest_s) walk->totals->longest_rest_s = gap;
 }
 
 static void take_week_shift(void *context, const view_report_item *shift) {
@@ -39,13 +39,13 @@ static void take_week_shift(void *context, const view_report_item *shift) {
     if (eutime_week_monday(shift->night) != walk->monday) return;
     if (!contracts_declared(walk->subject->book, shift->person, shift->night)) return;
     if (!view_report_shift_minutes(walk->subject, shift, &minutes)) return;
-    walk->out->worked = saturated_sum(walk->out->worked, minutes.worked);
-    walk->out->converted = saturated_sum(walk->out->converted, minutes.converted);
+    walk->totals->worked = saturated_sum(walk->totals->worked, minutes.worked);
+    walk->totals->converted = saturated_sum(walk->totals->converted, minutes.converted);
 }
 
 void view_report_week_totals(const view_report_subject *subject, uint32_t person, int32_t monday, view_report_week *week) {
     int64_t from_utc = eutime_local_to_utc(monday, 0, VENUE_CALENDAR_UTC_OFFSET_S);
-    week_walk walk = {.subject = subject, .out = week, .monday = monday, .cursor_utc = from_utc};
+    week_walk walk = {.subject = subject, .totals = week, .monday = monday, .cursor_utc = from_utc};
     view_report_scan scan = {.subject = subject, .person = person, .visit = take_week_shift, .context = &walk, .buffer = 1};
     week->worked = 0;
     week->converted = 0;

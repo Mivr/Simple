@@ -53,15 +53,7 @@ static void put_register(rows *builder, const contracts_cover *cover, const char
     rows_literal(builder, " rc");
 }
 
-static void put_night_line(view_report_run *run, const contracts_night_cover *cover) {
-    rows *builder = run->builder;
-    view_report_page_begin(run);
-    view_report_put_date(builder, cover->night);
-    rows_literal(builder, " ");
-    view_report_put_wkd(builder, cover->night);
-    put_register(builder, &cover->registers[CONTRACTS_COVER_BAR], "bar");
-    put_register(builder, &cover->registers[CONTRACTS_COVER_DOOR], "door");
-    rows_literal(builder, " | ");
+static void put_line_verdict(rows *builder, const contracts_night_cover *cover) {
     if (view_report_any_fails(cover)) {
         rows_literal(builder, "fails: ");
         view_report_put_failures(builder, cover);
@@ -72,6 +64,18 @@ static void put_night_line(view_report_run *run, const contracts_night_cover *co
     } else {
         rows_literal(builder, "ok");
     }
+}
+
+static void put_night_line(view_report_run *run, const contracts_night_cover *cover) {
+    rows *builder = run->builder;
+    view_report_page_begin(run);
+    view_report_put_date(builder, cover->night);
+    rows_literal(builder, " ");
+    view_report_put_wkd(builder, cover->night);
+    put_register(builder, &cover->registers[CONTRACTS_COVER_BAR], "bar");
+    put_register(builder, &cover->registers[CONTRACTS_COVER_DOOR], "door");
+    rows_literal(builder, " | ");
+    put_line_verdict(builder, cover);
     view_report_page_end(run);
 }
 
@@ -121,6 +125,15 @@ static void put_amounts(rows *builder, const contracts_night_cover *cover) {
     view_report_put_count(builder, door.receipts, "receipt", "receipts");
 }
 
+static void put_head_verdict(rows *builder, const contracts_night_cover *cover) {
+    if (view_report_any_fails(cover)) {
+        rows_literal(builder, "Fails: ");
+        view_report_put_failures(builder, cover);
+    } else {
+        rows_literal(builder, view_report_any_incomplete(cover) ? "incomplete" : "ok");
+    }
+}
+
 static void put_night_head(rows *builder, const contracts_night_cover *cover) {
     rows_begin(builder, VIEW_REPORT_SHAPE_HEAD);
     rows_literal(builder, "Night ");
@@ -134,12 +147,7 @@ static void put_night_head(rows *builder, const contracts_night_cover *cover) {
     }
     put_amounts(builder, cover);
     rows_literal(builder, ". ");
-    if (view_report_any_fails(cover)) {
-        rows_literal(builder, "Fails: ");
-        view_report_put_failures(builder, cover);
-    } else {
-        rows_literal(builder, view_report_any_incomplete(cover) ? "incomplete" : "ok");
-    }
+    put_head_verdict(builder, cover);
     rows_literal(builder, ".\n");
 }
 

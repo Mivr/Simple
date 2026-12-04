@@ -14,20 +14,10 @@ static uint32_t declared_people(const view_report_run *run) {
     return count;
 }
 
-static void put_head(view_report_run *run) {
-    const staff_contract *contract;
-    rows_begin(run->builder, VIEW_REPORT_SHAPE_HEAD);
-    rows_literal(run->builder, "Labour report ");
-    view_report_put_range(run->builder, &run->range);
-    if (run->person == 0) {
-        rows_literal(run->builder, ": ");
-        view_report_put_count(run->builder, declared_people(run), "declared person.", "declared people.");
-        rows_literal(run->builder, "\n");
-        return;
-    }
+static void put_person_head(view_report_run *run) {
+    const staff_contract *contract = view_report_contract_in(run->subject, run->person, &run->range);
     rows_literal(run->builder, ", ");
     view_report_put_person(run->builder, run->subject, run->person);
-    contract = view_report_contract_in(run->subject, run->person, &run->range);
     rows_literal(run->builder, ": ");
     if (contract == NULL) {
         rows_literal(run->builder, "not declared in ");
@@ -38,6 +28,19 @@ static void put_head(view_report_run *run) {
         view_report_put_terms(run->builder, contract);
     }
     rows_literal(run->builder, ".\n");
+}
+
+static void put_head(view_report_run *run) {
+    rows_begin(run->builder, VIEW_REPORT_SHAPE_HEAD);
+    rows_literal(run->builder, "Labour report ");
+    view_report_put_range(run->builder, &run->range);
+    if (run->person != 0) {
+        put_person_head(run);
+        return;
+    }
+    rows_literal(run->builder, ": ");
+    view_report_put_count(run->builder, declared_people(run), "declared person.", "declared people.");
+    rows_literal(run->builder, "\n");
 }
 
 static bool unchanged_since(const view_report_subject *subject, const staff_approval *approval) {
