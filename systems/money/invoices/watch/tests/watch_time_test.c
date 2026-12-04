@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "ctest/ctest.h"
+#include "lib/fmt/eutime/eutime.h"
 #include "systems/money/invoices/watch/tests/watch_bench.h"
 
 enum { WINDOW_DAYS = 60, OLDER_DAYS = 20 };
@@ -131,6 +132,23 @@ static void t_without_a_due_day_it_is_overdue_after_fourteen_days(ctest_t *test)
     CHECK(test, bench_raised_about(1));
 }
 
+static void t_a_tick_past_the_old_time_range_decides_nothing(ctest_t *test) {
+    int64_t past = (int64_t)UINT32_MAX + 1;
+    money_invoices_slice *slice;
+    money_invoices_record *record;
+    CHECK(test, bench_open());
+    slice = bench_world_invoices();
+    bench_put_overdue(slice, 1);
+    record = &slice->records[0];
+    record->due_day = eutime_local_day(past, WATCH_UTC_OFFSET_S) - 5;
+    record->issued_day = record->due_day - 10;
+    record->seen_utc = 0;
+    CHECK_EQ_I64(test, bench_preset_invoices(), EVTEST_OK);
+    CHECK(test, quiet_at(past));
+    CHECK_EQ_I64(test, bench_tick(past - 1), EVTEST_OK);
+    CHECK(test, bench_raised_about(1));
+}
+
 CTEST_SUITE("watch_time",
             {"a_step_older_than_the_last_is_handled", t_a_step_older_than_the_last_is_handled},
             {"a_step_of_unknown_time_decides_nothing_that_needs_it",
@@ -143,4 +161,5 @@ CTEST_SUITE("watch_time",
              t_a_live_ledger_entry_holds_the_raise_and_a_voided_one_not},
             {"paid_elsewhere_or_printed_paid_is_not_raised", t_paid_elsewhere_or_printed_paid_is_not_raised},
             {"without_a_due_day_it_is_overdue_after_fourteen_days",
-             t_without_a_due_day_it_is_overdue_after_fourteen_days})
+             t_without_a_due_day_it_is_overdue_after_fourteen_days},
+            {"a_tick_past_the_old_time_range_decides_nothing", t_a_tick_past_the_old_time_range_decides_nothing})

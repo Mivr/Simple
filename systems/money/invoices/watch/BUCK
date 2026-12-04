@@ -60,7 +60,7 @@ c_test(name = "watch_hub_test", srcs = ["tests/watch_hub_test.c"], deps = [":ben
 
 c_test(name = "watch_raise_test", srcs = ["tests/watch_raise_test.c"], deps = [":bench"])
 
-c_test(name = "watch_time_test", srcs = ["tests/watch_time_test.c"], deps = [":bench"])
+c_test(name = "watch_time_test", srcs = ["tests/watch_time_test.c"], deps = [":bench", "//lib/fmt/eutime:eutime"])
 
 c_test(name = "watch_stored_test", srcs = ["tests/watch_stored_test.c"], deps = [":bench"])
 

@@ -188,6 +188,29 @@ static void t_a_number_ending_in_zero_bytes_is_titled_before_them(ctest_t *test)
     CHECK(test, bench_titled("Unpaid invoice 47"));
 }
 
+static void t_a_pending_of_another_kind_does_not_hold_the_invoice(ctest_t *test) {
+    CHECK(test, bench_open());
+    CHECK_EQ_U64(test, bench_overdue(), 1);
+    memset(&world_raises, 0, sizeof world_raises);
+    world_raises.pending[0] = (watch_pending){.seq = STRAY_SEQ, .invoice = 1, .kind = BENCH_OTHER_KIND, .used = 1};
+    CHECK_EQ_I64(test, bench_preset_raises(&world_raises), EVTEST_OK);
+    CHECK_EQ_I64(test, bench_tick(BENCH_NOW_S), EVTEST_OK);
+    CHECK(test, bench_raised_about(1));
+}
+
+static void t_a_pending_of_seq_zero_holds_but_answers_no_refusal(ctest_t *test) {
+    CHECK(test, bench_open());
+    CHECK_EQ_U64(test, bench_overdue(), 1);
+    memset(&world_raises, 0, sizeof world_raises);
+    world_raises.pending[0] = (watch_pending){.seq = 0, .invoice = 1, .kind = INVOICES_NOTIFY_UNPAID, .used = 1};
+    CHECK_EQ_I64(test, bench_preset_raises(&world_raises), EVTEST_OK);
+    CHECK(test, watch_waiting(bench_raises(), 1));
+    CHECK_EQ_I64(test, bench_tick(BENCH_NOW_S), EVTEST_OK);
+    CHECK_EQ_U64(test, outputs(), 0);
+    CHECK_EQ_I64(test, bench_refusal(0, BENCH_SYSTEM), EVTEST_OK);
+    CHECK_EQ_U64(test, outputs(), 0);
+}
+
 CTEST_SUITE("watch_stored",
             {"refold_gives_the_same_state", t_refold_gives_the_same_state},
             {"stored_fold_outside_the_array_changes_nothing_in_a_full_state",
@@ -199,4 +222,7 @@ CTEST_SUITE("watch_stored",
             {"a_stored_number_slot_past_the_pool_titles_by_id", t_a_stored_number_slot_past_the_pool_titles_by_id},
             {"a_number_not_printable_raises_nothing_in_that_tick", t_a_number_not_printable_raises_nothing_in_that_tick},
             {"a_number_ending_in_zero_bytes_is_titled_before_them",
-             t_a_number_ending_in_zero_bytes_is_titled_before_them})
+             t_a_number_ending_in_zero_bytes_is_titled_before_them},
+            {"a_pending_of_another_kind_does_not_hold_the_invoice",
+             t_a_pending_of_another_kind_does_not_hold_the_invoice},
+            {"a_pending_of_seq_zero_holds_but_answers_no_refusal", t_a_pending_of_seq_zero_holds_but_answers_no_refusal})

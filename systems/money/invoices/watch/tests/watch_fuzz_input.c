@@ -76,13 +76,26 @@ static int32_t day_near(fuzz_reader *input, int32_t today) {
 
 static int32_t today_of(int64_t time_us) {
     int64_t now_s = time_us >= MICROS && time_us != INT64_MIN ? time_us / MICROS : BENCH_NOW_S;
-    return eutime_local_day(now_s > (int64_t)UINT32_MAX ? BENCH_NOW_S : now_s, WATCH_UTC_OFFSET_S);
+    return eutime_local_day(now_s, WATCH_UTC_OFFSET_S);
+}
+
+static money_invoices_record *record_at(fuzz_reader *input) {
+    money_invoices_slice *slice = direct_invoices();
+    uint32_t invoice = invoice_id(input);
+    if (slice->n_records < invoice) slice->n_records = invoice;
+    return &slice->records[invoice - 1u];
+}
+
+static void place_payment(fuzz_reader *input, money_invoices_record *record) {
+    record->gross_cents = fuzz_byte(input) % 4u == 0u ? (int32_t)fuzz_u32(input) : BENCH_GROSS;
+    record->currency = fuzz_byte(input) % 4u == 0u ? (uint16_t)fuzz_u32(input) : MONEY_INVOICES_CURRENCY_EUR;
+    record->paid_by = fuzz_byte(input) % 5u;
+    record->paid_ref = fuzz_byte(input) % 8u == 0u ? fuzz_u32(input) : fuzz_byte(input) % SMALL_IDS;
+    record->flags = fuzz_byte(input) % 4u;
 }
 
 static void place_record(fuzz_reader *input, int64_t time_us) {
-    money_invoices_slice *slice = direct_invoices();
-    uint32_t invoice = invoice_id(input);
-    money_invoices_record *record = &slice->records[invoice - 1u];
+    money_invoices_record *record = record_at(input);
     int32_t today = today_of(time_us);
     record->verdict = fuzz_byte(input) % 3u;
     record->corrected = fuzz_byte(input) % 4u == 0u;
@@ -91,12 +104,27 @@ static void place_record(fuzz_reader *input, int64_t time_us) {
     record->due_day = day_near(input, today);
     record->issued_day = day_near(input, today);
     record->seen_utc = fuzz_byte(input) % 8u == 0u ? fuzz_i64(input) : time_us / MICROS - fuzz_u32(input) % 8000000u;
-    record->gross_cents = fuzz_byte(input) % 4u == 0u ? (int32_t)fuzz_u32(input) : BENCH_GROSS;
-    record->currency = fuzz_byte(input) % 4u == 0u ? (uint16_t)fuzz_u32(input) : MONEY_INVOICES_CURRENCY_EUR;
-    record->paid_by = fuzz_byte(input) % 5u;
-    record->paid_ref = fuzz_byte(input) % 8u == 0u ? fuzz_u32(input) : fuzz_byte(input) % SMALL_IDS;
-    record->flags = fuzz_byte(input) % 4u;
-    if (slice->n_records < invoice) slice->n_records = invoice;
+    place_payment(input, record);
+}
+
+static void place_overdue(fuzz_reader *input, int64_t time_us) {
+    money_invoices_record *record = record_at(input);
+    int32_t due = today_of(time_us) - 1 - (int32_t)(fuzz_byte(input) % 70u);
+    record->verdict = MONEY_INVOICES_VERDICT_INVOICE;
+    record->kind = fuzz_byte(input) % 2u == 0u ? INVOICES_KIND_INVOICE : INVOICES_KIND_DEBIT_NOTE;
+    record->due_day = fuzz_byte(input) % 4u == 0u ? 0 : due;
+    record->issued_day = due - (record->due_day == 0 ? 14 : 10);
+    record->seen_utc = eutime_local_to_utc(due - 2 + (int32_t)(fuzz_byte(input) % 4u), 0, WATCH_UTC_OFFSET_S);
+    place_payment(input, record);
+}
+
+static void place_full_pending(fuzz_reader *input) {
+    watch_raises *raises = &direct_watch()->raises;
+    for (uint32_t slot = 0; slot < WATCH_PENDING_CAP; slot++) {
+        raises->pending[slot] = (watch_pending){.seq = fuzz_seq(input), .invoice = WATCH_INVOICES_CAP - slot,
+                                                .kind = INVOICES_NOTIFY_UNPAID, .used = 1};
+    }
+    if (fuzz_byte(input) % 2u == 0u) raises->n_pending_full = UINT32_MAX - fuzz_byte(input) % 2u;
 }
 
 static void place_number(fuzz_reader *input) {
@@ -153,11 +181,13 @@ static void place_raises(fuzz_reader *input) {
 }
 
 void fuzz_place(fuzz_reader *input, int64_t time_us) {
-    switch (fuzz_byte(input) % 6u) {
+    switch (fuzz_byte(input) % 8u) {
     case 0: place_number(input); break;
     case 1: place_counts(input); break;
     case 2: place_books(input); break;
     case 3: place_raises(input); break;
-    default: place_record(input, time_us); break;
+    case 4: place_full_pending(input); break;
+    case 5: place_record(input, time_us); break;
+    default: place_overdue(input, time_us); break;
     }
 }
