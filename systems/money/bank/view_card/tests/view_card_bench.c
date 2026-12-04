@@ -1,5 +1,6 @@
 #include "systems/money/bank/view_card/tests/view_card_bench.h"
 
+#include <stddef.h>
 #include <string.h>
 
 #include "lib/fmt/eutime/eutime.h"
@@ -62,10 +63,41 @@ static bool open_kit(void) {
     return evtest_kit_open(&kit, &config, &extra, NULL) == EVTEST_OK;
 }
 
+static uint32_t clamped(uint32_t count, uint32_t cap) {
+    return count < cap ? count : cap;
+}
+
+static void clear_bank(money_bank_bank *bank) {
+    memset(bank->night, 0, clamped(bank->n_nights, MONEY_BANK_NIGHTS_CAP) * sizeof bank->night[0]);
+    memset(bank->kept, 0, clamped(bank->n_kept, MONEY_BANK_KEPT_CAP) * sizeof bank->kept[0]);
+    memset(bank->request, 0, clamped(bank->n_requests, MONEY_BANK_REQUESTS_CAP) * sizeof bank->request[0]);
+    memset(&bank->taken_up_to_utc, 0, sizeof *bank - offsetof(money_bank_bank, taken_up_to_utc));
+}
+
+static void clear_sales(money_sales_shared_sales *sales) {
+    memset(sales->nights, 0, clamped(sales->n_nights, MONEY_SALES_SHARED_NIGHTS_CAP) * sizeof sales->nights[0]);
+    memset(sales->kept, 0, clamped(sales->n_kept, MONEY_SALES_SHARED_KEPT_CAP) * sizeof sales->kept[0]);
+    memset(&sales->taken_up_to_utc, 0, sizeof *sales - offsetof(money_sales_shared_sales, taken_up_to_utc));
+}
+
+static void clear_wallet(wallet_book *book) {
+    memset(book->wallets, 0, sizeof book->wallets);
+    memset(book->payees, 0, clamped(book->n_payees, WALLET_PAYEES_CAP) * sizeof book->payees[0]);
+    memset(book->txns, 0, clamped(book->n_txns, WALLET_TXNS_CAP) * sizeof book->txns[0]);
+    memset(&book->newest_txn_utc, 0, sizeof *book - offsetof(wallet_book, newest_txn_utc));
+}
+
 bool card_open(void) {
-    memset(&bank_live, 0, sizeof bank_live);
-    memset(&sales_live, 0, sizeof sales_live);
-    memset(&wallet_live, 0, sizeof wallet_live);
+    static bool first = true;
+    if (first) {
+        memset(&bank_live, 0, sizeof bank_live);
+        memset(&sales_live, 0, sizeof sales_live);
+        memset(&wallet_live, 0, sizeof wallet_live);
+        first = false;
+    }
+    clear_bank(&bank_live.bank);
+    clear_sales(&sales_live.sales);
+    clear_wallet(&wallet_live.book);
     now_utc = card_local("2026-11-30", 14, 30);
     if (!opened || evtest_kit_spoiled(&kit)) opened = open_kit();
     return opened;

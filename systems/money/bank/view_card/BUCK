@@ -96,3 +96,30 @@ c_test(
     srcs = ["tests/view_card_reply_test.c"],
     deps = [":bench", "//systems/money/bank/bank_ask:bank_ask"],
 )
+
+c_library(
+    name = "model",
+    srcs = [
+        "tests/view_card_model.c",
+        "tests/view_card_model_card.c",
+        "tests/view_card_model_night.c",
+        "tests/view_card_model_unmatched.c",
+        "tests/view_card_model_wallet.c",
+    ],
+    headers = ["tests/view_card_model.h"],
+    deps = ["//lib/fmt/eutime:eutime"],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//systems/money/bank/cardpay:cardpay",
+        "//systems/money/bank/catalog:catalog",
+        "//systems/money/bank/wallet:wallet",
+        "//systems/money/shared/money_bank:money_bank",
+        "//systems/money/shared/money_sales_shared:money_sales_shared",
+    ],
+)
+
+c_fuzz(
+    name = "view_card_fuzz",
+    srcs = ["tests/view_card_fuzz.c"],
+    deps = [":bench", ":model", "//lib/fmt/eutime:eutime", "//lib/rt/evtest:evtest"],
+)

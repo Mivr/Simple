@@ -123,9 +123,8 @@ bool card_payee_flagged(const char *account, const char *iban, uint8_t flags) {
     return fold_into(&wallet_module, card_wallet(), BANK_WALLET_BENEFICIARY_SET, &payee);
 }
 
-bool card_payee(const char *account, const char *iban, const char *friendly, const char *name, bool archived) {
-    uint8_t flags = archived ? BANK_BENEFICIARY_ARCHIVED : 0;
-    if (!card_payee_flagged(account, iban, flags)) return false;
+bool card_payee(const char *account, const char *iban, const char *friendly, const char *name) {
+    if (!card_payee_flagged(account, iban, 0)) return false;
     return card_payee_named(account, BANK_NAME_FRIENDLY, core_str_from_cstr(friendly)) &&
            card_payee_named(account, BANK_NAME_BENEFICIARY, core_str_from_cstr(name));
 }
@@ -137,6 +136,7 @@ bool card_put_txn(const bank_wallet_txn *txn) {
 bool card_txn(uint32_t seed, int64_t created_utc, int64_t amount_cents, const char *note) {
     bank_wallet_txn txn;
     size_t length = strlen(note);
+    if (length > BANK_TXN_TEXT_MAX) return false;
     memset(&txn, 0, sizeof txn);
     memcpy(txn.txn_id, &seed, sizeof seed);
     txn.txn_id[BANK_ID_BYTES - 1u] = 0x7E;

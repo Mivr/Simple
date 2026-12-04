@@ -43,9 +43,9 @@ static void t_beneficiary_names_are_written_byte_for_byte(ctest_t *test) {
     bool is_error = true;
     for (size_t value = 0; value < NAME_BYTES; value++) everything[value] = (unsigned char)value;
     CHECK(test, card_open());
-    CHECK(test, card_payee(card_ice_id, card_ice_iban, "x", "y", false));
-    CHECK(test, card_payee(card_sound_id, card_sound_iban, "x", "y", false));
-    CHECK(test, card_payee(card_stools_id, card_other_iban, "x", "y", false));
+    CHECK(test, card_payee(card_ice_id, card_ice_iban, "x", "y"));
+    CHECK(test, card_payee(card_sound_id, card_sound_iban, "x", "y"));
+    CHECK(test, card_payee(card_stools_id, card_other_iban, "x", "y"));
     for (size_t slot = 0; slot < 3; slot++) {
         memcpy(card_wallet()->payees[slot].friendly, everything + slot * 2u * PIECE_BYTES, PIECE_BYTES);
         memcpy(card_wallet()->payees[slot].name, everything + (slot * 2u + 1u) * PIECE_BYTES, PIECE_BYTES);

@@ -23,8 +23,8 @@ static bool starts_with(const char *text, const char *prefix) {
 static bool example_story(void) {
     if (!card_open() || !card_balance(100000000001u, 421035, VIEW_CARD_CURRENCY_EUR, 1)) return false;
     if (!card_balance(100000000002u, 0, 975, 0)) return false;
-    return card_payee(card_ice_id, card_ice_iban, "Ice supplier", "Example Ice Ltd", false) &&
-           card_payee(card_sound_id, card_sound_iban, "Sound rental", "Example Audio Ltd", false);
+    return card_payee(card_ice_id, card_ice_iban, "Ice supplier", "Example Ice Ltd") &&
+           card_payee(card_sound_id, card_sound_iban, "Sound rental", "Example Audio Ltd");
 }
 
 static void t_nothing_read_says_so(ctest_t *test) {
@@ -75,12 +75,25 @@ static void t_a_book_with_no_saved_beneficiary_says_none(ctest_t *test) {
 static void t_a_book_of_beneficiaries_only_shows_dashes_for_missing_names(ctest_t *test) {
     bank_answered_card answered = card_wallet_query(false, NULL, NULL);
     CHECK(test, card_open());
-    CHECK(test, card_payee(card_ice_id, card_ice_iban, "", "", false));
+    CHECK(test, card_payee(card_ice_id, card_ice_iban, "", ""));
     CHECK(test, card_says(&answered,
                           "Viva wallet: 0 wallets, 1 saved beneficiary.\n"
                           "Saved beneficiaries:\n"
                           "- beneficiary_id 3b1f0c2e-8a47-4d55-b0c1-2e3f4a5b6c7d | - | - | IBAN BG95EXMP12341012345678\n"
                           "Wallet transactions: not available yet (Viva has not issued the credentials to read them).\n"));
+}
+
+static void t_a_name_equal_to_the_friendly_name_is_shown_once(ctest_t *test) {
+    bank_answered_card answered = card_wallet_query(false, NULL, NULL);
+    bool is_error = true;
+    const char *text;
+    CHECK(test, card_open());
+    CHECK(test, card_payee(card_ice_id, card_ice_iban, "Example Ice Ltd", "Example Ice Ltd"));
+    text = card_text(&answered, &is_error);
+    CHECK_EQ_STR(test, card_line(text, 1), "Saved beneficiaries:");
+    CHECK_EQ_STR(test, card_line(text, 2),
+                 "- beneficiary_id 3b1f0c2e-8a47-4d55-b0c1-2e3f4a5b6c7d | Example Ice Ltd | Example Ice Ltd | IBAN "
+                 "BG95EXMP12341012345678");
 }
 
 static bool three_transactions(void) {
@@ -140,6 +153,7 @@ CTEST_SUITE("view_card_wallet",
             {"the_wallet_example_is_exact", t_the_wallet_example_is_exact},
             {"archived_beneficiaries_only_when_asked_and_gone_never", t_archived_beneficiaries_only_when_asked_and_gone_never},
             {"a_book_with_no_saved_beneficiary_says_none", t_a_book_with_no_saved_beneficiary_says_none},
+            {"a_name_equal_to_the_friendly_name_is_shown_once", t_a_name_equal_to_the_friendly_name_is_shown_once},
             {"a_book_of_beneficiaries_only_shows_dashes_for_missing_names", t_a_book_of_beneficiaries_only_shows_dashes_for_missing_names},
             {"wallet_transactions_are_listed_newest_first_by_local_day", t_wallet_transactions_are_listed_newest_first_by_local_day},
             {"dates_choose_the_days_of_the_transactions", t_dates_choose_the_days_of_the_transactions},

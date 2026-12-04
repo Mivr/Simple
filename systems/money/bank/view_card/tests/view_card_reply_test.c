@@ -60,7 +60,7 @@ static void t_the_tools_are_the_tools_of_the_ask(ctest_t *test) {
 
 static void t_a_replayed_answer_gets_the_same_reply(ctest_t *test) {
     bank_answered_card answered = card_night("2026-11-29");
-    char first[CARD_TEXT_BYTES];
+    static char first[CARD_TEXT_BYTES];
     bool is_error = true;
     CHECK(test, card_story_week());
     strncpy(first, card_text(&answered, &is_error), sizeof first - 1u);

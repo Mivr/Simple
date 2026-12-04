@@ -140,7 +140,7 @@ static bool many_payees(void) {
         snprintf(name, sizeof name, "Beneficiary name %03u of a supplier, as long as allowed.....", position);
         friendly[BANK_NAME_MAX] = 0;
         name[BANK_NAME_MAX] = 0;
-        added = added && card_payee(account, card_ice_iban, friendly, name, false);
+        added = added && card_payee(account, card_ice_iban, friendly, name);
     }
     return added;
 }

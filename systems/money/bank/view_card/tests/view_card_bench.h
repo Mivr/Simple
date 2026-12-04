@@ -65,7 +65,7 @@ bool card_receipt(uint32_t receipt, int64_t complete_utc, int32_t card_cents, in
 bool card_receipts_up_to(int64_t up_to_utc);
 bool card_balance(uint64_t wallet, int64_t amount_cents, uint16_t currency, uint8_t primary);
 bool card_put_balance(const bank_wallet_balance *balance);
-bool card_payee(const char *account, const char *iban, const char *friendly, const char *name, bool archived);
+bool card_payee(const char *account, const char *iban, const char *friendly, const char *name);
 bool card_payee_flagged(const char *account, const char *iban, uint8_t flags);
 bool card_payee_named(const char *account, uint8_t field, core_str_t text);
 bool card_txn(uint32_t seed, int64_t created_utc, int64_t amount_cents, const char *note);

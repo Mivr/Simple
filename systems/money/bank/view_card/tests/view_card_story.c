@@ -58,8 +58,9 @@ static bool two_balances(void) {
 
 bool card_story_wallet(void) {
     if (!card_open() || !two_balances()) return false;
-    if (!card_payee(card_ice_id, card_ice_iban, "Ice supplier", "Example Ice Ltd", false)) return false;
-    if (!card_payee(card_sound_id, card_sound_iban, "Sound rental", "Example Audio Ltd", true)) return false;
-    if (!card_payee(card_stools_id, card_other_iban, "Bar stools", "Example Seating Ltd", false)) return false;
+    if (!card_payee(card_ice_id, card_ice_iban, "Ice supplier", "Example Ice Ltd")) return false;
+    if (!card_payee(card_sound_id, card_sound_iban, "Sound rental", "Example Audio Ltd")) return false;
+    if (!card_payee_flagged(card_sound_id, card_sound_iban, BANK_BENEFICIARY_ARCHIVED)) return false;
+    if (!card_payee(card_stools_id, card_other_iban, "Bar stools", "Example Seating Ltd")) return false;
     return card_payee_flagged(card_stools_id, card_other_iban, BANK_BENEFICIARY_GONE);
 }
