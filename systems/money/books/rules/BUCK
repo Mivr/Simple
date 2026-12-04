@@ -91,3 +91,28 @@ c_test(
     srcs = ["tests/rules_stored_test.c"],
     deps = [":world"],
 )
+
+c_library(
+    name = "model",
+    srcs = [
+        "tests/rules_fuzz_decode.c",
+        "tests/rules_fuzz_world.c",
+        "tests/rules_model.c",
+        "tests/rules_model_bank.c",
+        "tests/rules_model_docs.c",
+        "tests/rules_model_items.c",
+        "tests/rules_model_plan.c",
+    ],
+    headers = [
+        "tests/rules_fuzz.h",
+        "tests/rules_model.h",
+    ],
+    deps = ["//lib/fmt/eutime:eutime"],
+    exported_deps = [":bench"],
+)
+
+c_fuzz(
+    name = "rules_fuzz",
+    srcs = ["tests/rules_fuzz.c"],
+    deps = [":model"],
+)

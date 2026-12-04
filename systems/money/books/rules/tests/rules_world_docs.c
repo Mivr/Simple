@@ -82,7 +82,7 @@ uint32_t world_request(int32_t cents, const char *iban, const char *requested_da
     record->amount_cents = cents;
     record->status = MONEY_BANK_REQUESTED;
     record->iban_len = (uint8_t)bytes;
-    memcpy(record->iban, iban, bytes);
+    if (bytes > 0) memcpy(record->iban, iban, bytes);
     return held->n_requests;
 }
 
