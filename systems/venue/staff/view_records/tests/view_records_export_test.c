@@ -138,7 +138,7 @@ static void t_a_shift_before_the_contract_started_is_not_in_the_hours(ctest_t *t
     rb_row_spec early = {RB_FRI, RB_BARMAN, 1, 0, RB_SAM};
     rb_row_spec late = {RB_FRI2, RB_BARMAN, 1, 0, RB_SAM};
     CHECK(test, rb_scene() && rb_contract(&owner) && rb_row(&early) && rb_row(&late) && rb_publish());
-    CHECK(test, !rb_contains(&answered, "Sam Sample;1;2026-12-04;"));
+    CHECK(test, !rb_contains(&answered, "Sam Sample;;2026-12-04;") && !rb_contains(&answered, "Sam Sample;1;2026-12-04;"));
     CHECK(test, rb_contains(&answered, "Sam Sample;1;2026-12-11;"));
 }
 

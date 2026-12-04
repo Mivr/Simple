@@ -61,11 +61,15 @@ static void build_positions(prng *source) {
     }
 }
 
+static bool together;
+
 static void build_calendar(prng *source) {
     (void)rb_series(ids[4], names[draw(source, POOL)]);
+    together = draw(source, 4) == 0u;
     for (unsigned index = 0; index < 4u; index++) {
-        rb_event_spec event = {ids[index], dates[index], 22, 0, 420, names[draw(source, POOL)], NULL, (uint8_t)(1u + draw(source, 3))};
-        event.hour = draw(source, 3) == 0u ? 22 : (int32_t)(draw(source, 5) * 3u + 8u);
+        rb_event_spec event = {ids[index], together ? dates[0] : dates[index], 22, 0, 420, names[draw(source, POOL)], NULL,
+                               (uint8_t)(1u + draw(source, 3))};
+        event.hour = together || draw(source, 3) == 0u ? 22 : (int32_t)(draw(source, 5) * 3u + 8u);
         if (draw(source, 5) != 0u) (void)rb_event(&event);
     }
     if (draw(source, 8) == 0u) rb_calendar()->n_events = 100000u;
@@ -78,6 +82,14 @@ static void build_rows(prng *source) {
         rb_row_spec row = {ids[draw(source, 4)], (uint8_t)(1u + draw(source, 6)), (uint8_t)(1u + draw(source, 3)),
                            flags[draw(source, 8)], people_pool[draw(source, 10)]};
         (void)rb_row_timed(&row, (int16_t)((int)draw(source, 5) * 60 - 120), (int16_t)((int)draw(source, 5) * 60 - 120), 100);
+    }
+}
+
+static void build_ties(prng *source) {
+    uint32_t person = 1u + draw(source, 5);
+    for (unsigned index = 0; index < 2u; index++) {
+        rb_row_spec row = {ids[index], (uint8_t)(1u + draw(source, 6)), 1, STAFF_ROW_TIMES_FIXED, person};
+        (void)rb_row_timed(&row, 0, 0, 100);
     }
 }
 
@@ -141,6 +153,7 @@ static void build_state(prng *source) {
     build_calendar(source);
     build_extreme_row(source);
     build_rows(source);
+    if (together && draw(source, 2) == 0u) build_ties(source);
     build_book(source);
 }
 
