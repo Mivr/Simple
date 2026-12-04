@@ -24,6 +24,7 @@ enum {
     VR_HOUR_0000 = 12,
     VR_HOUR_0100 = 13,
     VR_TEXT_MAX = 4096,
+    VR_BUSY_NIGHTS = 120,
     VR_DIRECT_BYTES = 70000,
     VR_DIRECT_NO_SCRATCH = 1,
     VR_DIRECT_NO_MONEY = 2,
@@ -90,6 +91,8 @@ const char *vr_say(const staff_answered_report *answered, bool *is_error);
 const char *vr_text(const staff_answered_report *answered);
 const char *vr_row(const char *text, size_t row);
 size_t vr_rows(const char *text);
+bool vr_busy_world(void);
+size_t vr_number_after(const char *text, const char *marker);
 const vr_direct_run *vr_direct(const staff_answered_report *answered, const char *tail, uint32_t flags);
 bool vr_direct_text(const vr_direct_run *run, core_str_t *text, bool *is_error);
 

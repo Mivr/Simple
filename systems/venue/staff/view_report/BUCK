@@ -82,3 +82,15 @@ c_test(
     srcs = ["tests/view_report_budget_test.c"],
     deps = [":bench", "//lib/rt/evtest:evtest"],
 )
+
+c_test(
+    name = "view_report_offset_test",
+    srcs = ["tests/view_report_offset_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "view_report_paging_test",
+    srcs = ["tests/view_report_paging_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)

@@ -353,3 +353,23 @@ bool vr_scene(int64_t now_utc) {
     vr_set_now(now_utc);
     return vr_position(VR_BAR, "Bar") && vr_position(VR_DOOR, "Door") && vr_position(VR_BOOTH, "Booth");
 }
+
+bool vr_busy_world(void) {
+    staff_contract contract = vr_contract(VR_BAR_A, STAFF_KIND_PART_TIME, "2026-10-01", 240);
+    if (!vr_scene(vr_local("2027-03-02", 10, 0)) || !vr_person(VR_ANA, "Ana Petrova") || !vr_person(VR_BAR_A, "Bar A")) return false;
+    if (!vr_put(&contract)) return false;
+    for (unsigned night = 0; night < VR_BUSY_NIGHTS; night++) {
+        vr_shift_spec early = {1 + 2 * night, "2026-11-01", 12 + (int)night * 24, 0, 240, VR_BAR, VR_BAR_A, true};
+        vr_shift_spec late = {2 + 2 * night, "2026-11-01", 18 + (int)night * 24, 0, 240, VR_BAR, VR_BAR_A, true};
+        if (!vr_shift(&early) || !vr_shift(&late)) return false;
+    }
+    return true;
+}
+
+size_t vr_number_after(const char *text, const char *marker) {
+    const char *found = strstr(text, marker);
+    size_t value = 0;
+    if (found == NULL) return 0;
+    for (found += strlen(marker); *found >= '0' && *found <= '9'; found++) value = value * 10u + (size_t)(*found - '0');
+    return value;
+}
