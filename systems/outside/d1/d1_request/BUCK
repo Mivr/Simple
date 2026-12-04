@@ -83,3 +83,17 @@ c_test(
     srcs = ["tests/d1_request_module_test.c"],
     deps = [":bench"],
 )
+
+c_library(
+    name = "fuzzkit",
+    srcs = ["tests/d1_request_fuzz_input.c", "tests/d1_request_model.c", "tests/d1_request_model_push.c"],
+    headers = ["tests/d1_request_fuzz_input.h", "tests/d1_request_model.h"],
+    deps = ["//lib/fmt/eutime:eutime", "//lib/fmt/hmac:hmac", "//lib/fmt/jutf8:jutf8"],
+    exported_deps = [":bench"],
+)
+
+c_fuzz(
+    name = "d1_request_fuzz",
+    srcs = ["tests/d1_request_fuzz.c"],
+    deps = [":fuzzkit"],
+)
