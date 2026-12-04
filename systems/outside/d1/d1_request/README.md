@@ -45,7 +45,7 @@ and `deadline_us` are the go's, `go_seq` is the go's seq, `budget_ms` is the go'
 
 ## Refusals
 
-The module answers `REFUSED` when: the service is not 2; the operation is outside 1 to 7; a reserved byte of the
+The module answers `REFUSED` when: the service is not 1; the operation is outside 1 to 7; a reserved byte of the
 argument is set; a change kind is outside 1 to 4; the change is not ready in `outside.venue` (unknown, applied,
 failed, behind an older waiting change of its reservation, texts incomplete) or its argument differs from the one
 remade from it (`notes_hash` included); no mirror id is in the missing range; a key or `at_utc` is outside
@@ -58,7 +58,7 @@ the reservation of the result itself does a go end with nothing emitted.
 - The configuration checks of `d1wire_config` (account, database and token shapes, the 64 hex digits of the manage
   key, brands) are not here: the driver fills secrets, and a missing or malformed one fails the fill
   (`NOT_CONFIGURED` from the driver). A manage key of an even number of hex digits other than 64 is used as given.
-- The service is `D1_REQUEST_SERVICE` 2 (the old `CLUB_ADAPTER_D1`, and d1_parse's bench service).
+- The service is `D1_REQUEST_SERVICE` 1, the service number of the d1 subsystem's own `outcall.queue` (host D14, 3.8; `d1_sync` sends its wants as service 1). Old adapter numbers do not carry over.
 - A stored `from_ms` at or below 0 reads as the start, as the old builder did; `at_utc` comes from the time of the
   `reservations.requested` record (`outside_venue_seconds_of`, so a time of `INT64_MIN` reads as 0).
 

@@ -4,7 +4,7 @@
 #include "ctest/ctest.h"
 #include "systems/outside/d1/d1_request/tests/d1_request_direct.h"
 
-enum { ARRIVAL_LATE = 1335, NO_SUCH_CHANGE = 99, OPERATIONS = 7, WRONG_SERVICE = 1 };
+enum { ARRIVAL_LATE = 1335, NO_SUCH_CHANGE = 99, OPERATIONS = 7, WRONG_SERVICE = 0 };
 
 static uint32_t waiting_update(void) {
     reservations_requested request = fx_request(RESERVATIONS_KIND_UPDATE, fx_resv_a, RESERVATIONS_CHANGE_ARRIVAL);

@@ -11,7 +11,7 @@
 #include "systems/outside/shared/outside_venue/outside_venue.h"
 
 enum {
-    D1_REQUEST_SERVICE = 2,
+    D1_REQUEST_SERVICE = 1,
     D1_REQUEST_MISSING_PAGE = 128,
     D1_REQUEST_KEY_TEXT_BYTES = 23,
     D1_REQUEST_UUID_TEXT_BYTES = 36,

@@ -28,7 +28,7 @@ static void t_the_scratch_holds_the_work(ctest_t *test) {
 }
 
 static void t_constants_are_the_contract_values(ctest_t *test) {
-    CHECK_EQ_U64(test, D1_REQUEST_SERVICE, 2);
+    CHECK_EQ_U64(test, D1_REQUEST_SERVICE, 1);
     CHECK_EQ_U64(test, D1_REQUEST_MISSING_PAGE, 128);
     CHECK_EQ_U64(test, D1_REQUEST_KEY_TEXT_BYTES, 23);
     CHECK_EQ_U64(test, D1_REQUEST_TOKEN_RAW_BYTES, 18);

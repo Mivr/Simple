@@ -5,7 +5,7 @@
 #include "systems/outside/d1/d1_request/tests/d1_request_model.h"
 
 enum {
-    SERVICE_D1 = 2,
+    SERVICE_D1 = 1,
     MISSING_MOST = 128,
     BODY_MOST = 16384,
     LAST_DAY = 84005,
