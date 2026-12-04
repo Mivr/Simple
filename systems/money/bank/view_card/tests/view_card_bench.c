@@ -223,6 +223,14 @@ size_t card_text_length(void) {
     return rendered_length;
 }
 
+bool card_has_bytes(const void *needle, size_t length) {
+    if (length == 0 || length > rendered_length) return false;
+    for (size_t start = 0; start + length <= rendered_length; start++) {
+        if (memcmp(rendered + start, needle, length) == 0) return true;
+    }
+    return false;
+}
+
 const char *card_text(const bank_answered_card *answered, bool *is_error) {
     core_str_t text;
     if (card_deliver(answered, "", false) != EVTEST_OK || !card_rendered(&text, is_error)) return "(no reply)";

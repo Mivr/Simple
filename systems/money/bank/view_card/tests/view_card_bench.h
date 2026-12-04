@@ -88,5 +88,6 @@ bool card_refuses(const bank_answered_card *answered, const char *tail, const ch
 bool card_broken_reply(const bank_answered_card *answered, const char *tail, bool stored);
 void card_direct_run(const bank_answered_card *answered, const card_direct *given, card_book *book);
 size_t card_text_length(void);
+bool card_has_bytes(const void *needle, size_t length);
 
 #endif
