@@ -67,3 +67,24 @@ c_test(name = "watch_stored_test", srcs = ["tests/watch_stored_test.c"], deps = 
 c_test(name = "watch_limits_test", srcs = ["tests/watch_limits_test.c"], deps = [":bench"])
 
 c_test(name = "watch_module_test", srcs = ["tests/watch_module_test.c"], deps = [":bench"])
+
+c_library(
+    name = "model",
+    srcs = [
+        "tests/watch_fuzz_input.c",
+        "tests/watch_model.c",
+        "tests/watch_model_fold.c",
+    ],
+    headers = ["tests/watch_fuzz.h"],
+    deps = [
+        "//lib/fmt/eutime:eutime",
+        "//lib/fmt/jutf8:jutf8",
+    ],
+    exported_deps = [":bench"],
+)
+
+c_fuzz(
+    name = "watch_fuzz",
+    srcs = ["tests/watch_fuzz.c"],
+    deps = [":model"],
+)
