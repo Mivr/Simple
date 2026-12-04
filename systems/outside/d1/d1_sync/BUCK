@@ -58,3 +58,33 @@ c_test(
     srcs = ["tests/d1_sync_next_test.c"],
     deps = [":bench"],
 )
+
+c_test(
+    name = "d1_sync_verdict_test",
+    srcs = ["tests/d1_sync_verdict_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "d1_sync_conversation_test",
+    srcs = ["tests/d1_sync_conversation_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "d1_sync_forward_test",
+    srcs = ["tests/d1_sync_forward_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "d1_sync_clock_test",
+    srcs = ["tests/d1_sync_clock_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "d1_sync_stored_test",
+    srcs = ["tests/d1_sync_stored_test.c"],
+    deps = [":bench"],
+)

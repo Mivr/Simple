@@ -140,6 +140,16 @@ static void t_a_failed_write_goes_back_to_check_with_its_rounds(ctest_t *test) {
     CHECK_EQ_U64(test, left(D1_SYNC_COUNT_RETRY), D1_SYNC_RETRY_FIRST_S);
 }
 
+static bool refused_apply_routed_back(void) {
+    d1_done_change done = bench_change_done(D1_DONE_APPLIED, BENCH_CHANGE);
+    ev_step_refused refusal = {.at_seq = 40, .reason = EV_REFUSED_UNDECLARED_EMIT,
+                               .kind = OUTSIDE_FOREIGN_RESERVATIONS_APPLY, .origin_system = BENCH_SYSTEM};
+    if (bench_answer(OUTCALL_OUTCOME_OK, &done) != EVTEST_OK || state()->push_change != 0) return false;
+    refusal.origin_seq = bench_output_seq(OUTSIDE_FOREIGN_RESERVATIONS_APPLY);
+    return bench_step(EV_KIND_STEP_REFUSED, &refusal, sizeof refusal, false) == EVTEST_OK &&
+           bench_output_kind(0) == D1_UNSURE;
+}
+
 static void t_unknown_push_goes_to_check(ctest_t *test) {
     static const uint8_t outcomes[] = {OUTCALL_OUTCOME_UNKNOWN, OUTCALL_OUTCOME_LOST, OUTCALL_OUTCOME_TIMEOUT};
     for (uint32_t index = 0; index < sizeof outcomes; index++) {
@@ -151,6 +161,10 @@ static void t_unknown_push_goes_to_check(ctest_t *test) {
         CHECK_EQ_U64(test, state()->push_change, BENCH_CHANGE);
         CHECK_EQ_U64(test, state()->operation, D1_SYNC_OPERATION_NONE);
     }
+    CHECK(test, bench_reset() && change_call(D1_OP_PUSH, 1) && refused_apply_routed_back());
+    CHECK_EQ_U64(test, state()->push_phase, D1_SYNC_PHASE_CHECK);
+    CHECK_EQ_U64(test, state()->push_change, BENCH_CHANGE);
+    CHECK_EQ_U64(test, state()->push_rounds, 2);
 }
 
 CTEST_SUITE("d1_sync_end",
