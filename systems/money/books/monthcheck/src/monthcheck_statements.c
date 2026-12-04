@@ -3,7 +3,7 @@
 
 #include "systems/money/books/monthcheck/src/monthcheck_inner.h"
 
-static void coverage_gap(const monthcheck_coverage *coverage, monthcheck_item *gap) {
+static void coverage_gap(const bankbook_coverage *coverage, monthcheck_item *gap) {
     if (coverage->first_gap_day != 0) {
         gap->code = MONTHCHECK_CODE_STATEMENT_GAP;
         gap->day = coverage->first_gap_day;
@@ -23,11 +23,11 @@ static void coverage_gap(const monthcheck_coverage *coverage, monthcheck_item *g
 }
 
 bool monthcheck_account_failing(const monthcheck_scope *scope, uint32_t account, monthcheck_item *gap) {
-    monthcheck_coverage coverage;
+    bankbook_coverage coverage;
     memset(gap, 0, sizeof *gap);
     if (!monthcheck_active(scope->inputs->bank, account, scope->month, scope->last_day)) return false;
-    if (!monthcheck_coverage_of(scope->inputs->bank, account, scope->month, &coverage)) return false;
-    if (coverage.in_order && !coverage.closed_not_zero) return false;
+    if (!bankbook_coverage_of(scope->inputs->bank, (uint8_t)account, scope->month, &coverage)) return false;
+    if (coverage.clean && !coverage.closed_not_zero) return false;
     coverage_gap(&coverage, gap);
     gap->subject = account;
     return true;

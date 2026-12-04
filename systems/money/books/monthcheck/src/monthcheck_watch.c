@@ -87,10 +87,10 @@ static bool rule_month_open(const monthcheck_watch *watch) {
 
 static bool rule_changed_month(const monthcheck_watch *watch, int32_t month) {
     monthcheck_scope scope;
-    const monthcheck_month *row = monthcheck_month_of(watch->inputs.months, month);
+    const monthend_month_row *row = monthend_month_of(watch->inputs.months, month);
     monthcheck_month_raise raise = {.lead = "Closed month ", .rest = " changed", .month = month,
                                     .kind = BOOKS_NOTIFY_CLOSED_CHANGED};
-    if (row == NULL || row->state != MONTHCHECK_MONTH_CLOSED) return false;
+    if (row == NULL || row->state != MONTHEND_STATE_CLOSED) return false;
     raise.closes = row->closes;
     if (!month_free(watch, BOOKS_NOTIFY_CLOSED_CHANGED, month, row->closes)) return false;
     if (!monthcheck_scope_of(&watch->inputs, month, &scope) || !monthcheck_changed(&scope)) return false;
@@ -115,16 +115,19 @@ static bool run_rules(const monthcheck_watch *watch) {
     return rule_changed(watch);
 }
 
-static bool bind(monthcheck_watch *watch, const ev_view *view) {
-    watch->inputs = (monthcheck_inputs){
-        .bank = monthcheck_read_bank(view), .months = monthcheck_read_months(view),
+bool monthcheck_inputs_of(const ev_view *view, monthcheck_inputs *inputs) {
+    *inputs = (monthcheck_inputs){
+        .bank = monthcheck_read_book(view), .months = monthcheck_read_months(view),
         .recon = monthcheck_read_matches(view), .fiscal = monthcheck_read_fiscal(view),
         .ledger = monthcheck_read_ledger(view), .invoices = monthcheck_read_invoices(view),
         .sales = monthcheck_read_sales(view), .venue = monthcheck_read_venue(view)};
+    return inputs->bank != NULL && inputs->months != NULL && inputs->recon != NULL && inputs->fiscal != NULL &&
+           inputs->ledger != NULL && inputs->invoices != NULL && inputs->sales != NULL && inputs->venue != NULL;
+}
+
+static bool bind(monthcheck_watch *watch, const ev_view *view) {
     watch->raises = monthcheck_read_raises(view);
-    return watch->inputs.bank != NULL && watch->inputs.months != NULL && watch->inputs.recon != NULL &&
-           watch->inputs.fiscal != NULL && watch->inputs.ledger != NULL && watch->inputs.invoices != NULL &&
-           watch->inputs.sales != NULL && watch->inputs.venue != NULL && monthcheck_pending_room(watch->raises);
+    return monthcheck_inputs_of(view, &watch->inputs) && monthcheck_pending_room(watch->raises);
 }
 
 void monthcheck_on_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out) {

@@ -4,7 +4,7 @@
 #include "systems/money/books/monthcheck/src/monthcheck_glue.h"
 #include "systems/money/books/monthcheck/tests/monthcheck_world.h"
 
-enum { LOG_ENTRIES = 4096, LOG_BYTES = 1048576, COPY_BYTES = 4096, WORLDS = 2, MICROS = 1000000, FIRST_SEQ = 100 };
+enum { LOG_ENTRIES = 4096, LOG_BYTES = 1048576, COPY_BYTES = 4096, WORLDS = 2, MICROS = 1000000, FIRST_SEQ = 100, WORLD_TARGETS = 8 };
 
 static const int64_t START_S = 1793966400;
 
@@ -57,13 +57,17 @@ void world_time(int64_t time_s) {
     fold_time_us = time_s * MICROS;
 }
 
+void world_clock_us(int64_t time_us) {
+    fold_time_us = time_us;
+}
+
 int64_t world_time_us(void) {
     return fold_time_us;
 }
 
 monthcheck_inputs world_inputs(void) {
     world_states *world = world_now();
-    monthcheck_inputs inputs = {.bank = &world->mine.bank, .months = &world->mine.months,
+    monthcheck_inputs inputs = {.bank = &world->bankbook.book, .months = &world->monthend.months,
                                 .recon = &world->recon.matches, .fiscal = &world->fiscal.book,
                                 .ledger = &world->ledger.ledger, .invoices = &world->invoices.invoices,
                                 .sales = &world->sales.sales, .venue = &world->venue.venue};
@@ -73,7 +77,7 @@ monthcheck_inputs world_inputs(void) {
 static const ev_module *module_of(uint8_t target) {
     static const ev_module *const modules[] = {&monthcheck_module, &recon_module, &fiscal_module,
                                                &money_ledger_shared_module, &money_sales_shared_module,
-                                               &money_venue_module};
+                                               &money_venue_module, &bankbook_module, &monthend_module};
     return target < sizeof modules / sizeof modules[0] ? modules[target] : NULL;
 }
 
@@ -81,7 +85,8 @@ static unsigned char *state_of(uint8_t target) {
     world_states *world = world_now();
     unsigned char *states[] = {(unsigned char *)&world->mine, (unsigned char *)&world->recon,
                                (unsigned char *)&world->fiscal, (unsigned char *)&world->ledger,
-                               (unsigned char *)&world->sales, (unsigned char *)&world->venue};
+                               (unsigned char *)&world->sales, (unsigned char *)&world->venue,
+                               (unsigned char *)&world->bankbook, (unsigned char *)&world->monthend};
     return target < sizeof states / sizeof states[0] ? states[target] : NULL;
 }
 
@@ -118,6 +123,9 @@ bool world_fold(uint8_t target, uint16_t kind, const void *payload, uint32_t len
     world_now()->next_seq++;
     if (!fold_into(target, &head, copy)) return false;
     log_put(target, &head, copy);
+    for (uint8_t other = 0; other < WORLD_TARGETS; other++) {
+        if (other != target && fold_into(other, &head, copy)) log_put(other, &head, copy);
+    }
     return true;
 }
 

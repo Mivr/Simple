@@ -25,18 +25,6 @@ typedef struct {
 } monthcheck_scope;
 
 typedef struct {
-    int32_t needed_from;
-    int32_t needed_to;
-    int32_t first_gap_day;
-    int32_t balance_break_day;
-    int64_t closing_cents;
-    uint16_t incomplete_statement;
-    uint16_t no_file_statement;
-    uint8_t in_order;
-    uint8_t closed_not_zero;
-} monthcheck_coverage;
-
-typedef struct {
     const char *lead;
     const char *rest;
     int64_t amount_cents;
@@ -45,6 +33,13 @@ typedef struct {
     uint8_t closes;
     uint8_t reserved;
 } monthcheck_month_raise;
+
+typedef struct {
+    monthcheck_inputs inputs;
+    const books_monthend_close *event;
+    ev_out *out;
+    int64_t seconds;
+} monthcheck_closing;
 
 typedef struct {
     uint32_t staffed;
@@ -69,20 +64,14 @@ bool monthcheck_month_first(int32_t month_day);
 bool monthcheck_now_s(const ev_head *head, int64_t *now_s);
 int64_t monthcheck_seconds(const ev_head *head);
 
-uint32_t monthcheck_accounts_used(const monthcheck_bank *bank);
-uint32_t monthcheck_statements_used(const monthcheck_bank *bank);
-uint32_t monthcheck_lines_used(const monthcheck_bank *bank);
-const monthcheck_account *monthcheck_account_of(const monthcheck_bank *bank, uint32_t account);
-bool monthcheck_active(const monthcheck_bank *bank, uint32_t account, int32_t from_day, int32_t to_day);
-bool monthcheck_coverage_of(const monthcheck_bank *bank, uint32_t account, int32_t month_day,
-                            monthcheck_coverage *result);
-bool monthcheck_line_euro(const monthcheck_bank *bank, uint32_t line, int64_t *euro);
-recon_line monthcheck_recon_line(const monthcheck_bank *bank, uint32_t line);
+uint32_t monthcheck_accounts_used(const bankbook_book *bank);
+uint32_t monthcheck_lines_used(const bankbook_book *bank);
+bool monthcheck_active(const bankbook_book *bank, uint32_t account, int32_t from_day, int32_t to_day);
+recon_line monthcheck_recon_line(const bankbook_book *bank, uint32_t line);
 
-bool monthcheck_mark_valid(const books_monthend_marked *event, int64_t decided_s);
-bool monthcheck_text_valid(const char *text, size_t capacity, size_t least, size_t most);
-bool monthcheck_month_valid(int32_t month_day, int64_t decided_s);
-
+bool monthcheck_inputs_of(const ev_view *view, monthcheck_inputs *inputs);
+uint8_t monthcheck_close_decide(const monthcheck_closing *closing, books_monthend_closed *closed,
+                                books_answered *answered);
 bool monthcheck_scope_of(const monthcheck_inputs *inputs, int32_t month_day, monthcheck_scope *result);
 bool monthcheck_waived(const monthcheck_scope *scope, uint8_t item, uint8_t subject, uint8_t report);
 bool monthcheck_confirmed(const monthcheck_scope *scope, uint8_t item, int64_t after_s);

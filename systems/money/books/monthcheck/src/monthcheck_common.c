@@ -13,20 +13,20 @@ bool monthcheck_scope_of(const monthcheck_inputs *inputs, int32_t month_day, mon
     return result->next_month > month_day;
 }
 
-static const monthcheck_mark *live_mark(const monthcheck_scope *scope, uint8_t item, uint8_t subject,
-                                        uint8_t report) {
-    monthcheck_mark key = {.month_day = scope->month, .item = item, .subject = subject, .report = report};
-    return monthcheck_mark_of(scope->inputs->months, &key);
+static const monthend_mark_row *live_mark(const monthcheck_scope *scope, uint8_t item, uint8_t subject,
+                                          uint8_t report) {
+    books_monthend_marked key = {.month_day = scope->month, .item = item, .subject = subject, .report = report};
+    return monthend_mark_of(scope->inputs->months, &key);
 }
 
 bool monthcheck_waived(const monthcheck_scope *scope, uint8_t item, uint8_t subject, uint8_t report) {
-    const monthcheck_mark *mark = live_mark(scope, item, subject, report);
+    const monthend_mark_row *mark = live_mark(scope, item, subject, report);
     return mark != NULL && mark->action == BOOKS_MARK_WAIVE;
 }
 
 bool monthcheck_confirmed(const monthcheck_scope *scope, uint8_t item, int64_t after_s) {
-    const monthcheck_mark *mark = live_mark(scope, item, 0, 0);
-    return mark != NULL && mark->action == BOOKS_MARK_CONFIRM && mark->decided_s > after_s;
+    const monthend_mark_row *mark = live_mark(scope, item, 0, 0);
+    return mark != NULL && mark->action == BOOKS_MARK_CONFIRM && mark->decided_utc > after_s;
 }
 
 void monthcheck_open(monthcheck_item *item, uint8_t code, uint32_t subject) {
@@ -63,8 +63,7 @@ void monthcheck_settle(const monthcheck_scope *scope, uint8_t item_kind, bool us
 }
 
 bool monthcheck_month_closed(const monthcheck_scope *scope) {
-    const monthcheck_month *month = monthcheck_month_of(scope->inputs->months, scope->month);
-    return month != NULL && month->state == MONTHCHECK_MONTH_CLOSED;
+    return monthend_month_closed(scope->inputs->months, scope->month);
 }
 
 int32_t monthcheck_first_month(const monthcheck_inputs *inputs) {

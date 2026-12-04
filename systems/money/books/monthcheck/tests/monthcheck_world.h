@@ -25,7 +25,9 @@ enum {
     WORLD_TO_FISCAL = 2,
     WORLD_TO_LEDGER = 3,
     WORLD_TO_SALES = 4,
-    WORLD_TO_VENUE = 5
+    WORLD_TO_VENUE = 5,
+    WORLD_TO_BANK = 6,
+    WORLD_TO_MONTHS = 7
 };
 
 typedef struct {
@@ -36,6 +38,8 @@ typedef struct {
     money_invoices_state invoices;
     money_sales_shared_state sales;
     money_venue_state venue;
+    bankbook_state bankbook;
+    monthend_state monthend;
     uint64_t next_seq;
     uint32_t opened;
     uint32_t refused;
@@ -44,7 +48,7 @@ typedef struct {
 typedef struct {
     uint8_t account;
     const char *from;
-    const char *to;
+    const char *until;
     int64_t opening;
     int64_t closing;
     uint32_t lines;
@@ -107,6 +111,7 @@ void world_reset(void);
 monthcheck_inputs world_inputs(void);
 bool world_fold(uint8_t target, uint16_t kind, const void *payload, uint32_t length);
 void world_time(int64_t time_s);
+void world_clock_us(int64_t time_us);
 int64_t world_time_us(void);
 void world_replay(void);
 bool world_check(const char *month, const char *today, monthcheck_list *list);

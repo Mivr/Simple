@@ -2,10 +2,11 @@
 
 #include "systems/money/books/monthcheck/tests/monthcheck_bench.h"
 
-enum { AREA_BYTES = 65536, STEP_BYTES = 32768, JOURNAL_BYTES = 33554432, MICROS = 1000000 };
+enum { AREA_BYTES = 65536, SCRATCH_BYTES = 8192, STEP_BYTES = 32768, JOURNAL_BYTES = 33554432, MICROS = 1000000 };
 
 static _Alignas(8) unsigned char area[AREA_BYTES];
 static _Alignas(8) unsigned char journal[JOURNAL_BYTES];
+static _Alignas(16) unsigned char scratch[SCRATCH_BYTES];
 static monthcheck_state mine_state;
 static recon_state recon_kept;
 static fiscal_state fiscal_kept;
@@ -13,6 +14,8 @@ static money_ledger_shared_state ledger_kept;
 static money_invoices_state invoices_kept;
 static money_sales_shared_state sales_kept;
 static money_venue_state venue_kept;
+static bankbook_state bankbook_kept;
+static monthend_state monthend_kept;
 static evtest_kit kit;
 static bool refusing;
 
@@ -52,6 +55,8 @@ static const ev_instance instances[] = {
     {.module = &monthcheck_module, .state = &mine_state, .state_bytes = sizeof mine_state},
     {.module = &recon_module, .state = &recon_kept, .state_bytes = sizeof recon_kept},
     {.module = &fiscal_module, .state = &fiscal_kept, .state_bytes = sizeof fiscal_kept},
+    {.module = &bankbook_module, .state = &bankbook_kept, .state_bytes = sizeof bankbook_kept},
+    {.module = &monthend_module, .state = &monthend_kept, .state_bytes = sizeof monthend_kept},
     {.module = &refuser_module},
 };
 
@@ -63,14 +68,15 @@ static const ev_instance shared[] = {
 };
 
 static const ev_subsystem subsystem = {.name = "books", .catalog = &books_catalog, .instances = instances,
-                                       .instance_count = 4};
+                                       .instance_count = 6};
 
 static const ev_kind_ref inputs[] = {{BOOKS_CLOCK_TICK, &clock_tick_entry}};
 
 bool bench_open(void) {
     evtest_config config = {.system_name = "money", .subsystem = &subsystem, .foreign = &money_foreign,
                             .shared = shared, .shared_count = 4, .module = "books.monthcheck", .area = area,
-                            .area_bytes = sizeof area, .system_number = BENCH_SYSTEM};
+                            .area_bytes = sizeof area, .scratch = scratch, .scratch_bytes = sizeof scratch,
+                            .system_number = BENCH_SYSTEM};
     evtest_kit_config extra = {.journal = journal, .journal_bytes = sizeof journal, .step_bytes = STEP_BYTES,
                                .inputs = inputs, .input_count = 1};
     refusing = false;
@@ -85,12 +91,12 @@ void bench_refusing(bool value) {
     refusing = value;
 }
 
-const monthcheck_bank *bench_bank(void) {
-    return evtest_state(&kit.bench, "books.monthcheck_bank", NULL);
+const bankbook_book *bench_bank(void) {
+    return evtest_state(&kit.bench, "books.book", NULL);
 }
 
-const monthcheck_months *bench_months(void) {
-    return evtest_state(&kit.bench, "books.monthcheck_months", NULL);
+const monthend_months *bench_months(void) {
+    return evtest_state(&kit.bench, "books.months", NULL);
 }
 
 const monthcheck_raises *bench_raises(void) {
@@ -103,10 +109,10 @@ evtest_rc bench_preset(const char *selector, const void *bytes, uint32_t length)
 
 evtest_rc bench_preset_world(void) {
     const world_states *world = world_now();
-    const char *names[] = {"books.monthcheck_bank", "books.monthcheck_months", "books.monthcheck_raises",
+    const char *names[] = {"books.monthcheck_raises", "books.book", "books.months",
                            "books.matches", "books.fiscal", "money.ledger_shared", "money.invoices",
                            "money.sales_shared", "money.venue"};
-    const void *states[] = {&world->mine.bank, &world->mine.months, &world->mine.raises, &world->recon.matches,
+    const void *states[] = {&world->mine.raises, &world->bankbook.book, &world->monthend.months, &world->recon.matches,
                             &world->fiscal.book, &world->ledger.ledger, &world->invoices.invoices,
                             &world->sales.sales, &world->venue.venue};
     for (uint32_t index = 0; index < sizeof names / sizeof names[0]; index++) {

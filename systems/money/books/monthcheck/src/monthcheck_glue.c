@@ -17,46 +17,10 @@ static void monthcheck_thunk_step_refused(const ev_view *view, const ev_head *he
     monthcheck_on_step_refused(view, head, &event, out);
 }
 
-static void monthcheck_bank_thunk_account_set(void *state, const ev_head *head, const unsigned char *payload) {
-    books_bankbook_account_set event;
+static void monthcheck_thunk_close(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
+    books_monthend_close event;
     memcpy(&event, payload, sizeof event);
-    monthcheck_bank_on_account_set(state, head, &event);
-}
-
-static void monthcheck_bank_thunk_statement_set(void *state, const ev_head *head, const unsigned char *payload) {
-    books_bankbook_statement_set event;
-    memcpy(&event, payload, sizeof event);
-    monthcheck_bank_on_statement_set(state, head, &event);
-}
-
-static void monthcheck_bank_thunk_line_set(void *state, const ev_head *head, const unsigned char *payload) {
-    books_bankbook_line_set event;
-    memcpy(&event, payload, sizeof event);
-    monthcheck_bank_on_line_set(state, head, &event);
-}
-
-static void monthcheck_bank_thunk_voided(void *state, const ev_head *head, const unsigned char *payload) {
-    books_bankbook_voided event;
-    memcpy(&event, payload, sizeof event);
-    monthcheck_bank_on_voided(state, head, &event);
-}
-
-static void monthcheck_months_thunk_marked(void *state, const ev_head *head, const unsigned char *payload) {
-    books_monthend_marked event;
-    memcpy(&event, payload, sizeof event);
-    monthcheck_months_on_marked(state, head, &event);
-}
-
-static void monthcheck_months_thunk_closed(void *state, const ev_head *head, const unsigned char *payload) {
-    books_monthend_closed event;
-    memcpy(&event, payload, sizeof event);
-    monthcheck_months_on_closed(state, head, &event);
-}
-
-static void monthcheck_months_thunk_reopened(void *state, const ev_head *head, const unsigned char *payload) {
-    books_monthend_reopened event;
-    memcpy(&event, payload, sizeof event);
-    monthcheck_months_on_reopened(state, head, &event);
+    monthcheck_on_close(view, head, &event, out);
 }
 
 static void monthcheck_raises_thunk_raise(void *state, const ev_head *head, const unsigned char *payload) {
@@ -93,32 +57,21 @@ static const ev_emit monthcheck_step_refused_emits[] = {
     {.kind = BOOKS_RAISE_REFUSED, .most = 1, .entry = &books_raise_refused_entry},
 };
 
+static const ev_emit monthcheck_close_emits[] = {
+    {.kind = BOOKS_MONTHEND_CLOSED, .most = 1, .entry = &books_monthend_closed_entry},
+    {.kind = BOOKS_MONTHEND_REJECTED, .most = 1, .entry = &books_monthend_rejected_entry},
+    {.kind = BOOKS_ANSWERED_STATUS, .most = 1, .entry = &books_answered_status_entry},
+};
+
 static const ev_handler monthcheck_handlers[] = {
     {.kind = BOOKS_CLOCK_TICK, .least = sizeof(clock_tick), .entry = &clock_tick_entry, .handle = monthcheck_thunk_tick,
      .emits = monthcheck_tick_emits, .emit_count = sizeof monthcheck_tick_emits / sizeof monthcheck_tick_emits[0]},
     {.kind = EV_KIND_STEP_REFUSED, .least = sizeof(ev_step_refused), .entry = &ev_rt_step_refused_entry,
      .handle = monthcheck_thunk_step_refused, .emits = monthcheck_step_refused_emits,
      .emit_count = sizeof monthcheck_step_refused_emits / sizeof monthcheck_step_refused_emits[0]},
-};
-
-static const ev_fold monthcheck_bank_folds[] = {
-    {.kind = BOOKS_BANKBOOK_ACCOUNT_SET, .least = sizeof(books_bankbook_account_set), .entry = &books_bankbook_account_set_entry,
-     .fold = monthcheck_bank_thunk_account_set},
-    {.kind = BOOKS_BANKBOOK_STATEMENT_SET, .least = sizeof(books_bankbook_statement_set), .entry = &books_bankbook_statement_set_entry,
-     .fold = monthcheck_bank_thunk_statement_set},
-    {.kind = BOOKS_BANKBOOK_LINE_SET, .least = sizeof(books_bankbook_line_set), .entry = &books_bankbook_line_set_entry,
-     .fold = monthcheck_bank_thunk_line_set},
-    {.kind = BOOKS_BANKBOOK_VOIDED, .least = sizeof(books_bankbook_voided), .entry = &books_bankbook_voided_entry,
-     .fold = monthcheck_bank_thunk_voided},
-};
-
-static const ev_fold monthcheck_months_folds[] = {
-    {.kind = BOOKS_MONTHEND_MARKED, .least = sizeof(books_monthend_marked), .entry = &books_monthend_marked_entry,
-     .fold = monthcheck_months_thunk_marked},
-    {.kind = BOOKS_MONTHEND_CLOSED, .least = sizeof(books_monthend_closed), .entry = &books_monthend_closed_entry,
-     .fold = monthcheck_months_thunk_closed},
-    {.kind = BOOKS_MONTHEND_REOPENED, .least = sizeof(books_monthend_reopened), .entry = &books_monthend_reopened_entry,
-     .fold = monthcheck_months_thunk_reopened},
+    {.kind = BOOKS_MONTHEND_CLOSE, .least = sizeof(books_monthend_close), .entry = &books_monthend_close_entry,
+     .handle = monthcheck_thunk_close, .emits = monthcheck_close_emits,
+     .emit_count = sizeof monthcheck_close_emits / sizeof monthcheck_close_emits[0]},
 };
 
 static const ev_fold monthcheck_raises_folds[] = {
@@ -133,18 +86,14 @@ static const ev_fold monthcheck_raises_folds[] = {
 };
 
 static const ev_selector monthcheck_selectors[] = {
-    {.name = "books.monthcheck_bank", .offset = offsetof(monthcheck_state, bank), .bytes = sizeof(monthcheck_bank),
-     .folds = monthcheck_bank_folds, .fold_count = sizeof monthcheck_bank_folds / sizeof monthcheck_bank_folds[0]},
-    {.name = "books.monthcheck_months", .offset = offsetof(monthcheck_state, months), .bytes = sizeof(monthcheck_months),
-     .folds = monthcheck_months_folds, .fold_count = sizeof monthcheck_months_folds / sizeof monthcheck_months_folds[0]},
     {.name = "books.monthcheck_raises", .offset = offsetof(monthcheck_state, raises), .bytes = sizeof(monthcheck_raises),
      .folds = monthcheck_raises_folds, .fold_count = sizeof monthcheck_raises_folds / sizeof monthcheck_raises_folds[0]},
 };
 
 static const ev_read monthcheck_reads[] = {
-    {.selector = "books.monthcheck_bank", .bytes = sizeof(monthcheck_bank)},
-    {.selector = "books.monthcheck_months", .bytes = sizeof(monthcheck_months)},
     {.selector = "books.monthcheck_raises", .bytes = sizeof(monthcheck_raises)},
+    {.selector = "books.book", .bytes = sizeof(bankbook_book)},
+    {.selector = "books.months", .bytes = sizeof(monthend_months)},
     {.selector = "books.matches", .bytes = sizeof(recon_matches)},
     {.selector = "books.fiscal", .bytes = sizeof(fiscal_book)},
     {.selector = "money.ledger_shared", .bytes = sizeof(money_ledger_shared_ledger)},
@@ -166,16 +115,16 @@ const ev_module monthcheck_module = {
     .state_bytes = sizeof(monthcheck_state),
 };
 
-const monthcheck_bank *monthcheck_read_bank(const ev_view *view) {
-    return ev_view_state(view, 0, sizeof(monthcheck_bank));
-}
-
-const monthcheck_months *monthcheck_read_months(const ev_view *view) {
-    return ev_view_state(view, 1, sizeof(monthcheck_months));
-}
-
 const monthcheck_raises *monthcheck_read_raises(const ev_view *view) {
-    return ev_view_state(view, 2, sizeof(monthcheck_raises));
+    return ev_view_state(view, 0, sizeof(monthcheck_raises));
+}
+
+const bankbook_book *monthcheck_read_book(const ev_view *view) {
+    return ev_view_state(view, 1, sizeof(bankbook_book));
+}
+
+const monthend_months *monthcheck_read_months(const ev_view *view) {
+    return ev_view_state(view, 2, sizeof(monthend_months));
 }
 
 const recon_matches *monthcheck_read_matches(const ev_view *view) {
@@ -211,6 +160,30 @@ unsigned char *monthcheck_emit_notify_raise(ev_out *out, const notify_raise *eve
 
 bool monthcheck_emit_raise_refused(ev_out *out, const books_raise_refused *event) {
     unsigned char *payload = ev_reserve(out, BOOKS_RAISE_REFUSED, sizeof *event);
+    if (payload == NULL) return false;
+    memcpy(payload, event, sizeof *event);
+    ev_commit(out);
+    return true;
+}
+
+bool monthcheck_emit_monthend_closed(ev_out *out, const books_monthend_closed *event) {
+    unsigned char *payload = ev_reserve(out, BOOKS_MONTHEND_CLOSED, sizeof *event);
+    if (payload == NULL) return false;
+    memcpy(payload, event, sizeof *event);
+    ev_commit(out);
+    return true;
+}
+
+bool monthcheck_emit_monthend_rejected(ev_out *out, const books_monthend_rejected *event) {
+    unsigned char *payload = ev_reserve(out, BOOKS_MONTHEND_REJECTED, sizeof *event);
+    if (payload == NULL) return false;
+    memcpy(payload, event, sizeof *event);
+    ev_commit(out);
+    return true;
+}
+
+bool monthcheck_emit_answered_status(ev_out *out, const books_answered *event) {
+    unsigned char *payload = ev_reserve(out, BOOKS_ANSWERED_STATUS, sizeof *event);
     if (payload == NULL) return false;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);

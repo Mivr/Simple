@@ -17,8 +17,8 @@ static const uint8_t target_of_item[MONTHCHECK_ITEMS] = {
 };
 
 static int64_t last_close_s(const monthcheck_scope *scope) {
-    const monthcheck_month *month = monthcheck_month_of(scope->inputs->months, scope->month);
-    return month != NULL ? month->closed_s : 0;
+    const monthend_month_row *month = monthend_month_of(scope->inputs->months, scope->month);
+    return month != NULL ? month->closed_utc : 0;
 }
 
 static void person_item(const monthcheck_scope *scope, uint8_t item_kind, monthcheck_item *item) {

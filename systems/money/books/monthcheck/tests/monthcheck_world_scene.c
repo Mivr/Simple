@@ -8,7 +8,7 @@ static const int64_t clean_vat[BOOKS_AMOUNTS] = {0, 30000, 0, 0, 5000};
 static bool clean_bank(void) {
     uint8_t account = world_account("2026-10-01", NULL);
     uint16_t statement = world_statement(&(world_statement_spec){.account = account, .from = "2026-10-01",
-                                                                 .to = "2026-11-30", .opening = 100000,
+                                                                 .until = "2026-11-30", .opening = 100000,
                                                                  .closing = 93000, .lines = 2, .file = 5});
     uint32_t salary_line = world_line(account, statement, "2026-11-10", -12000);
     uint32_t card_line = world_line(account, statement, "2026-11-20", 5000);

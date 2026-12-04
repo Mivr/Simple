@@ -4,14 +4,14 @@
 #include "lib/fmt/eutime/eutime.h"
 #include "systems/money/books/monthcheck/src/monthcheck_inner.h"
 
-static int64_t bank_net(const monthcheck_bank *bank, int32_t month) {
+static int64_t bank_net(const bankbook_book *bank, int32_t month) {
     uint32_t used = monthcheck_lines_used(bank);
     int64_t sum = 0;
     for (uint32_t line = 1; line <= used; line++) {
-        const monthcheck_line *held = &bank->lines[line - 1u];
+        const books_bankbook_line_set *held = bankbook_line_of(bank, line);
         int64_t euro = 0;
-        if (held->void_reason != 0 || eutime_month_first(held->booked_day) != month) continue;
-        if (monthcheck_line_euro(bank, line, &euro)) sum = monthcheck_sum(sum, euro);
+        if (held == NULL || held->void_reason != 0 || eutime_month_first(held->booked_day) != month) continue;
+        if (bankbook_line_euro(bank, line, &euro)) sum = monthcheck_sum(sum, euro);
     }
     return sum;
 }
@@ -90,10 +90,10 @@ bool monthcheck_figures(const monthcheck_inputs *inputs, int32_t month_day, book
 }
 
 bool monthcheck_changed(const monthcheck_scope *scope) {
-    const monthcheck_month *month;
+    const monthend_month_row *month;
     books_month_figures now;
     if (!monthcheck_month_closed(scope)) return false;
-    month = monthcheck_month_of(scope->inputs->months, scope->month);
+    month = monthend_month_of(scope->inputs->months, scope->month);
     if (!monthcheck_figures(scope->inputs, scope->month, &now)) return false;
     return now.cash_net_cents != month->figures.cash_net_cents ||
            now.invoices_euro_cents != month->figures.invoices_euro_cents ||

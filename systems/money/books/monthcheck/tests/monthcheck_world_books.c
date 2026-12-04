@@ -10,36 +10,36 @@ static const char reopen_note[] = "late invoice found";
 
 uint8_t world_account(const char *opened, const char *closed) {
     books_bankbook_account_set account;
-    const monthcheck_bank *bank = &world_now()->mine.bank;
+    const bankbook_book *bank = &world_now()->bankbook.book;
     memset(&account, 0, sizeof account);
     account.account = (uint8_t)(bank->n_accounts + 1u);
     account.kind = BOOKS_ACCOUNT_BANK;
     account.currency = WORLD_EUR;
     account.opened_day = world_day(opened);
     account.closed_day = closed == NULL ? 0 : world_day(closed);
-    if (!world_fold(WORLD_TO_MINE, BOOKS_BANKBOOK_ACCOUNT_SET, &account, sizeof account)) return 0;
+    if (!world_fold(WORLD_TO_BANK, BOOKS_BANKBOOK_ACCOUNT_SET, &account, sizeof account)) return 0;
     return bank->n_accounts == account.account ? account.account : 0;
 }
 
 uint16_t world_statement(const world_statement_spec *spec) {
     books_bankbook_statement_set statement;
-    const monthcheck_bank *bank = &world_now()->mine.bank;
+    const bankbook_book *bank = &world_now()->bankbook.book;
     memset(&statement, 0, sizeof statement);
     statement.statement = (uint16_t)(bank->n_statements + 1u);
     statement.account = spec->account;
     statement.from_day = world_day(spec->from);
-    statement.to_day = world_day(spec->to);
+    statement.to_day = world_day(spec->until);
     statement.file = spec->file;
     statement.opening_cents = spec->opening;
     statement.closing_cents = spec->closing;
     statement.n_lines = spec->lines;
-    if (!world_fold(WORLD_TO_MINE, BOOKS_BANKBOOK_STATEMENT_SET, &statement, sizeof statement)) return 0;
+    if (!world_fold(WORLD_TO_BANK, BOOKS_BANKBOOK_STATEMENT_SET, &statement, sizeof statement)) return 0;
     return bank->n_statements == statement.statement ? statement.statement : 0;
 }
 
 uint32_t world_line(uint8_t account, uint16_t statement, const char *day, int64_t amount) {
     books_bankbook_line_set line;
-    const monthcheck_bank *bank = &world_now()->mine.bank;
+    const bankbook_book *bank = &world_now()->bankbook.book;
     memset(&line, 0, sizeof line);
     line.line = bank->n_lines + 1u;
     line.statement = statement;
@@ -48,7 +48,7 @@ uint32_t world_line(uint8_t account, uint16_t statement, const char *day, int64_
     line.value_day = line.booked_day;
     line.amount_cents = amount;
     line.rows = 1;
-    if (!world_fold(WORLD_TO_MINE, BOOKS_BANKBOOK_LINE_SET, &line, sizeof line)) return 0;
+    if (!world_fold(WORLD_TO_BANK, BOOKS_BANKBOOK_LINE_SET, &line, sizeof line)) return 0;
     return bank->n_lines == line.line ? line.line : 0;
 }
 
@@ -128,7 +128,7 @@ bool world_report(const world_report_spec *spec) {
 
 bool world_mark(const world_mark_spec *spec) {
     books_monthend_marked mark;
-    const monthcheck_months *months = &world_now()->mine.months;
+    const monthend_months *months = &world_now()->monthend.months;
     uint32_t rejected = months->n_rejected;
     memset(&mark, 0, sizeof mark);
     mark.month_day = world_day(spec->month);
@@ -139,32 +139,32 @@ bool world_mark(const world_mark_spec *spec) {
     mark.person = WORLD_PERSON;
     if (spec->action != BOOKS_MARK_WITHDRAW) memcpy(mark.note, mark_note, sizeof mark_note - 1u);
     world_time(spec->decided_s);
-    if (!world_fold(WORLD_TO_MINE, BOOKS_MONTHEND_MARKED, &mark, sizeof mark)) return false;
+    if (!world_fold(WORLD_TO_MONTHS, BOOKS_MONTHEND_MARKED, &mark, sizeof mark)) return false;
     return months->n_rejected == rejected;
 }
 
 bool world_close(const char *month, int64_t decided_s) {
     books_monthend_closed closing;
-    const monthcheck_months *months = &world_now()->mine.months;
+    const monthend_months *months = &world_now()->monthend.months;
     uint32_t rejected = months->n_rejected;
     memset(&closing, 0, sizeof closing);
     closing.month_day = world_day(month);
     closing.person = WORLD_PERSON;
     if (!world_figures(month, &closing.figures)) return false;
     world_time(decided_s);
-    if (!world_fold(WORLD_TO_MINE, BOOKS_MONTHEND_CLOSED, &closing, sizeof closing)) return false;
+    if (!world_fold(WORLD_TO_MONTHS, BOOKS_MONTHEND_CLOSED, &closing, sizeof closing)) return false;
     return months->n_rejected == rejected;
 }
 
 bool world_reopen(const char *month, int64_t decided_s) {
     books_monthend_reopened reopening;
-    const monthcheck_months *months = &world_now()->mine.months;
+    const monthend_months *months = &world_now()->monthend.months;
     uint32_t rejected = months->n_rejected;
     memset(&reopening, 0, sizeof reopening);
     reopening.month_day = world_day(month);
     reopening.person = WORLD_PERSON;
     memcpy(reopening.note, reopen_note, sizeof reopen_note - 1u);
     world_time(decided_s);
-    if (!world_fold(WORLD_TO_MINE, BOOKS_MONTHEND_REOPENED, &reopening, sizeof reopening)) return false;
+    if (!world_fold(WORLD_TO_MONTHS, BOOKS_MONTHEND_REOPENED, &reopening, sizeof reopening)) return false;
     return months->n_rejected == rejected;
 }

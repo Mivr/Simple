@@ -13,7 +13,7 @@ static const int64_t payments[BOOKS_AMOUNTS] = {100, 0, 0, 100, 0};
 static bool account_with_lines(int64_t first, int64_t second) {
     world_reset();
     return world_account("2026-10-01", NULL) == 1 &&
-           world_statement(&(world_statement_spec){.account = 1, .from = "2026-10-01", .to = "2026-11-30",
+           world_statement(&(world_statement_spec){.account = 1, .from = "2026-10-01", .until = "2026-11-30",
                                                    .lines = 2, .file = 5}) == 1 &&
            world_line(1, 1, "2026-11-05", first) == 1 && world_line(1, 1, "2026-11-06", second) == 2;
 }
@@ -21,7 +21,7 @@ static bool account_with_lines(int64_t first, int64_t second) {
 static bool account_with_balance(int64_t opening, int64_t closing) {
     world_reset();
     return world_account("2026-10-01", NULL) == 1 &&
-           world_statement(&(world_statement_spec){.account = 1, .from = "2026-10-01", .to = "2026-11-30",
+           world_statement(&(world_statement_spec){.account = 1, .from = "2026-10-01", .until = "2026-11-30",
                                                    .opening = opening, .closing = closing, .file = 5}) == 1;
 }
 

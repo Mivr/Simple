@@ -80,6 +80,12 @@ static void t_the_package_is_confirmed_after_the_last_close(ctest_t *test) {
     CHECK(test, confirm(BOOKS_ITEM_PACKAGE_SENT, BOOKS_MARK_CONFIRM, "2026-12-10"));
     CHECK(test, check_on("2026-12-11"));
     CHECK_EQ_U64(test, item(BOOKS_ITEM_PACKAGE_SENT)->state, MONTHCHECK_DONE);
+}
+
+static void t_a_reopened_month_needs_the_package_again(ctest_t *test) {
+    CHECK(test, world_clean_month());
+    CHECK(test, world_close("2026-11-01", world_utc("2026-12-09", WORLD_NOON)));
+    CHECK(test, confirm(BOOKS_ITEM_PACKAGE_SENT, BOOKS_MARK_CONFIRM, "2026-12-10"));
     CHECK(test, world_reopen("2026-11-01", world_utc("2026-12-12", WORLD_NOON)));
     CHECK(test, check_on("2026-12-12"));
     CHECK_EQ_U64(test, list.closed, 0);
@@ -90,13 +96,16 @@ static void t_the_package_is_confirmed_after_the_last_close(ctest_t *test) {
     CHECK_EQ_U64(test, item(BOOKS_ITEM_PACKAGE_SENT)->state, MONTHCHECK_OPEN);
 }
 
-static void t_a_closed_month_changes_with_its_outside_figures(ctest_t *test) {
+static void t_a_closed_month_changes_with_its_cash(ctest_t *test) {
     CHECK(test, closed_clean_month());
     CHECK(test, check_on("2026-12-10"));
     CHECK_EQ_U64(test, list.changed, 0);
     CHECK(test, world_cash("2026-11-22", LEDGER_SHARED_IN, 700) == 3);
     CHECK(test, check_on("2026-12-10"));
     CHECK_EQ_U64(test, list.changed, 1);
+}
+
+static void t_a_closed_month_changes_with_its_shifts_and_receipts(ctest_t *test) {
     CHECK(test, closed_clean_month());
     CHECK(test, world_shift(&(world_shift_spec){.night = "2026-11-14", .slot = 1, .person = WORLD_PERSON,
                                                 .flags = STAFF_ROW_TIMES_FIXED | STAFF_ROW_PAY_FIXED,
@@ -122,5 +131,8 @@ CTEST_SUITE("monthcheck_people",
             {"shifts_without_fixed_times", t_shifts_without_fixed_times},
             {"the_persons_items_need_a_live_confirmation", t_the_persons_items_need_a_live_confirmation},
             {"the_package_is_confirmed_after_the_last_close", t_the_package_is_confirmed_after_the_last_close},
-            {"a_closed_month_changes_with_its_outside_figures", t_a_closed_month_changes_with_its_outside_figures},
+            {"a_reopened_month_needs_the_package_again", t_a_reopened_month_needs_the_package_again},
+            {"a_closed_month_changes_with_its_cash", t_a_closed_month_changes_with_its_cash},
+            {"a_closed_month_changes_with_its_shifts_and_receipts",
+             t_a_closed_month_changes_with_its_shifts_and_receipts},
             {"an_open_month_is_never_changed", t_an_open_month_is_never_changed})

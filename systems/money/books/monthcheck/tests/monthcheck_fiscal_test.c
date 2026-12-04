@@ -82,12 +82,15 @@ static void t_reports_that_differ_from_the_receipts(ctest_t *test) {
     CHECK_EQ_I64(test, fiscal_item()->amount_cents, 2500);
 }
 
-static void t_a_device_waiver_and_a_report_kind_waiver(ctest_t *test) {
+static void t_a_device_waiver_waives_both_report_kinds(ctest_t *test) {
     CHECK(test, world_clean_month() && door_till());
     CHECK(test, waive(BOOKS_ITEM_FISCAL, 2, BOOKS_REPORT_BOTH));
     CHECK(test, check_on("2026-12-08"));
     CHECK_EQ_U64(test, fiscal_item()->state, MONTHCHECK_WAIVED);
     CHECK_EQ_U64(test, list.ready, 1);
+}
+
+static void t_a_report_kind_waiver_waives_only_that_kind(ctest_t *test) {
     CHECK(test, world_clean_month() && door_till());
     CHECK(test, printed(2, BOOKS_REPORT_VAT, zero, 22));
     CHECK(test, waive(BOOKS_ITEM_FISCAL, 2, BOOKS_REPORT_VAT));
@@ -97,6 +100,9 @@ static void t_a_device_waiver_and_a_report_kind_waiver(ctest_t *test) {
     CHECK(test, waive(BOOKS_ITEM_FISCAL, 2, BOOKS_REPORT_PAYMENTS));
     CHECK(test, check_on("2026-12-08"));
     CHECK_EQ_U64(test, fiscal_item()->state, MONTHCHECK_WAIVED);
+}
+
+static void t_a_waiver_for_every_device_waives_the_item(ctest_t *test) {
     CHECK(test, world_clean_month() && door_till());
     CHECK(test, waive(BOOKS_ITEM_FISCAL, 0, BOOKS_REPORT_BOTH));
     CHECK(test, check_on("2026-12-08"));
@@ -183,7 +189,9 @@ CTEST_SUITE("monthcheck_fiscal",
             {"a_printed_report_without_a_scan", t_a_printed_report_without_a_scan},
             {"group_vat_that_does_not_add_up", t_group_vat_that_does_not_add_up},
             {"reports_that_differ_from_the_receipts", t_reports_that_differ_from_the_receipts},
-            {"a_device_waiver_and_a_report_kind_waiver", t_a_device_waiver_and_a_report_kind_waiver},
+            {"a_device_waiver_waives_both_report_kinds", t_a_device_waiver_waives_both_report_kinds},
+            {"a_report_kind_waiver_waives_only_that_kind", t_a_report_kind_waiver_waives_only_that_kind},
+            {"a_waiver_for_every_device_waives_the_item", t_a_waiver_for_every_device_waives_the_item},
             {"a_journal_device_is_checked_by_its_z_sums", t_a_journal_device_is_checked_by_its_z_sums},
             {"a_printed_report_that_differs_from_the_z_sum", t_a_printed_report_that_differs_from_the_z_sum},
             {"nights_of_a_journal_device_keep_shifts_open_until_waived",

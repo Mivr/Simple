@@ -28,7 +28,7 @@ static void expect_not_set_up(ctest_t *test, uint8_t kind, uint8_t code) {
 
 static bool covered_account(const char *opened, const char *closed, const char *last_day) {
     return world_account(opened, closed) == 1 &&
-           world_statement(&(world_statement_spec){.account = 1, .from = opened, .to = last_day, .file = 5}) == 1;
+           world_statement(&(world_statement_spec){.account = 1, .from = opened, .until = last_day, .file = 5}) == 1;
 }
 
 static bool report(uint8_t kind, const int64_t *amounts, uint32_t file) {

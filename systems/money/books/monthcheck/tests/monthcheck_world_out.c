@@ -33,7 +33,7 @@ static const ev_handler *handler_of(uint16_t kind) {
 
 static void view_reads(ev_view_read reads[READS]) {
     world_states *world = world_now();
-    const void *states[READS] = {&world->mine.bank, &world->mine.months, &world->mine.raises,
+    const void *states[READS] = {&world->mine.raises, &world->bankbook.book, &world->monthend.months,
                                  &world->recon.matches, &world->fiscal.book, &world->ledger.ledger,
                                  &world->invoices.invoices, &world->sales.sales, &world->venue.venue};
     for (uint32_t index = 0; index < READS; index++) {

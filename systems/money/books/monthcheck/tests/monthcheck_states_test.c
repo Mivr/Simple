@@ -19,8 +19,8 @@ static bool second_account(const char *opened, const char *closed) {
     return world_account(opened, closed) == 2;
 }
 
-static uint16_t second_statement(const char *from, const char *to, int64_t balance, uint32_t file) {
-    return world_statement(&(world_statement_spec){.account = 2, .from = from, .to = to, .opening = balance,
+static uint16_t second_statement(const char *from, const char *until, int64_t balance, uint32_t file) {
+    return world_statement(&(world_statement_spec){.account = 2, .from = from, .until = until, .opening = balance,
                                                    .closing = balance, .lines = 0, .file = file});
 }
 
@@ -161,7 +161,7 @@ static void t_a_statement_without_a_file_or_without_its_lines(ctest_t *test) {
     CHECK_EQ_U64(test, item(BOOKS_ITEM_STATEMENTS)->count, 2);
     CHECK(test, world_clean_month());
     CHECK(test, second_account("2026-11-01", NULL));
-    CHECK_EQ_U64(test, world_statement(&(world_statement_spec){.account = 2, .from = "2026-11-01", .to = "2026-11-30",
+    CHECK_EQ_U64(test, world_statement(&(world_statement_spec){.account = 2, .from = "2026-11-01", .until = "2026-11-30",
                                                                .lines = 1, .file = 9}),
                  2);
     CHECK(test, check_on("2026-12-08"));

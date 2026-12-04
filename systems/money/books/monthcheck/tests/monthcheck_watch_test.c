@@ -19,7 +19,7 @@ static uint32_t tick(const char *day, int32_t second_of_day) {
 static bool troubled_world(void) {
     int64_t october_close = world_utc("2026-11-09", WORLD_NOON);
     return world_clean_month() && world_account("2026-10-01", NULL) == 2 &&
-           world_statement(&(world_statement_spec){.account = 2, .from = "2026-10-01", .to = "2026-10-31",
+           world_statement(&(world_statement_spec){.account = 2, .from = "2026-10-01", .until = "2026-10-31",
                                                    .file = 6}) == 2 &&
            world_device(BOOKS_REGISTER_DOOR, BOOKS_MIRROR_POS, "2026-01-01") == 2 &&
            world_line(2, 2, "2026-11-25", -3000) == 3 && world_cash("2026-11-26", LEDGER_SHARED_OUT, 450) == 3 &&

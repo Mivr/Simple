@@ -7,7 +7,6 @@ c_library(
     deps = [
         "//lib/fmt/euro:euro",
         "//lib/fmt/eutime:eutime",
-        "//lib/fmt/jutf8:jutf8",
         "//lib/mod/clock/catalog:catalog",
         "//lib/rt/evcontract:evcontract",
         "//systems/front/notify/catalog:catalog",
@@ -15,8 +14,10 @@ c_library(
     exported_deps = [
         "//lib/base/core:core",
         "//lib/rt/evdecl:evdecl",
+        "//systems/money/books/bankbook:bankbook",
         "//systems/money/books/catalog:catalog",
         "//systems/money/books/fiscal:fiscal",
+        "//systems/money/books/monthend:monthend",
         "//systems/money/books/recon:recon",
         "//systems/money/shared/money_invoices:money_invoices",
         "//systems/money/shared/money_ledger_shared:money_ledger_shared",
@@ -127,7 +128,33 @@ c_test(
 )
 
 c_test(
-    name = "monthcheck_fold_test",
-    srcs = ["tests/monthcheck_fold_test.c"],
-    deps = [":world"],
+    name = "monthcheck_close_test",
+    srcs = ["tests/monthcheck_close_test.c"],
+    deps = [":world", "//lib/fmt/eutime:eutime"],
+)
+
+c_library(
+    name = "fuzz_model",
+    srcs = [
+        "tests/monthcheck_fuzz_close.c",
+        "tests/monthcheck_fuzz_model.c",
+        "tests/monthcheck_fuzz_stored.c",
+    ],
+    headers = ["tests/monthcheck_fuzz.h"],
+    deps = ["//lib/fmt/eutime:eutime"],
+    exported_deps = [
+        ":world",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/rt/evcontract:evcontract",
+        "//systems/front/notify/catalog:catalog",
+    ],
+)
+
+c_fuzz(
+    name = "monthcheck_fuzz",
+    srcs = ["tests/monthcheck_fuzz.c"],
+    deps = [
+        ":fuzz_model",
+        "//lib/fmt/eutime:eutime",
+    ],
 )
