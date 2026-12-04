@@ -113,6 +113,10 @@ venue_people_people *vr_people(void) {
     return &people_image.people;
 }
 
+venue_calendar_calendar *vr_calendar(void) {
+    return &calendar_image.calendar;
+}
+
 venue_money_money *vr_money(void) {
     return &money_image.money;
 }

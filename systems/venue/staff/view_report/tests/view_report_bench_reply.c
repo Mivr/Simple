@@ -146,6 +146,10 @@ static void *no_scratch(ev_out *out, uint32_t *bytes) {
 }
 
 const vr_direct_run *vr_direct(const staff_answered_report *answered, const char *tail, uint32_t flags) {
+    return vr_direct_bytes(answered, (const unsigned char *)tail, (uint32_t)strlen(tail), flags);
+}
+
+const vr_direct_run *vr_direct_bytes(const staff_answered_report *answered, const unsigned char *tail, uint32_t tail_bytes, uint32_t flags) {
     vr_direct_run *run = &direct_state;
     contracts_world world = vr_world();
     ev_view_read reads[] = {{.state = world.book, .bytes = sizeof(contracts_book)},
@@ -153,8 +157,7 @@ const vr_direct_run *vr_direct(const staff_answered_report *answered, const char
                             {.state = world.reader->calendar, .bytes = sizeof(venue_calendar_calendar)},
                             {.state = (flags & VR_DIRECT_NO_PEOPLE) != 0 ? NULL : vr_people(), .bytes = sizeof(venue_people_people)},
                             {.state = vr_money(), .bytes = sizeof(venue_money_money)}};
-    uint32_t tail_bytes = (uint32_t)strlen(tail);
-    ev_view view = {.tail = (const unsigned char *)tail, .tail_bytes = tail_bytes, .reads = reads,
+    ev_view view = {.tail = tail, .tail_bytes = tail_bytes, .reads = reads,
                     .read_count = (flags & VR_DIRECT_NO_MONEY) != 0 ? 4u : 5u};
     ev_out out = {.reserve = direct_reserve, .commit = direct_commit, .host = run,
                   .scratch = (flags & VR_DIRECT_NO_SCRATCH) != 0 ? no_scratch : direct_scratch};

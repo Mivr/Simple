@@ -92,6 +92,7 @@ contracts_world vr_world(void);
 contracts_book *vr_book(void);
 shifts_roster *vr_roster(void);
 venue_people_people *vr_people(void);
+venue_calendar_calendar *vr_calendar(void);
 venue_money_money *vr_money(void);
 bool vr_fold(uint16_t kind, const void *payload, uint32_t bytes);
 
@@ -109,6 +110,7 @@ size_t vr_rows(const char *text);
 bool vr_busy_world(void);
 size_t vr_number_after(const char *text, const char *marker);
 const vr_direct_run *vr_direct(const staff_answered_report *answered, const char *tail, uint32_t flags);
+const vr_direct_run *vr_direct_bytes(const staff_answered_report *answered, const unsigned char *tail, uint32_t tail_bytes, uint32_t flags);
 bool vr_direct_text(const vr_direct_run *run, core_str_t *text, bool *is_error);
 
 #endif

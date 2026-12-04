@@ -94,3 +94,20 @@ c_test(
     srcs = ["tests/view_report_paging_test.c"],
     deps = [":bench", "//lib/rt/evtest:evtest"],
 )
+
+c_library(
+    name = "fuzz_kit",
+    srcs = ["tests/view_report_fuzz_state.c", "tests/view_report_fuzz_check.c"],
+    headers = ["tests/view_report_fuzz.h"],
+    deps = ["//lib/fmt/eutime:eutime"],
+    exported_deps = [
+        ":bench",
+        "//lib/base/core:core",
+    ],
+)
+
+c_fuzz(
+    name = "view_report_fuzz",
+    srcs = ["tests/view_report_fuzz.c"],
+    deps = [":bench", ":fuzz_kit", "//lib/rt/evtest:evtest"],
+)
