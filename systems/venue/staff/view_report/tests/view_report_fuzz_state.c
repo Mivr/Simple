@@ -7,7 +7,8 @@
 enum { POOL = 8, DAYS = 9 };
 
 static const char *const names[POOL] = {"", "Alex Example", "Sam", "\x01\x7F\xFF;", "Velvet", "a b", "NNNNNNNNNNNNNNNNNNNNNNNN", "\xD0\x98\xD0\xB2"};
-static const char *const nights[DAYS] = {"2026-10-24", "2026-11-04", "2026-11-05", "2026-11-06", "2026-11-07", "2026-11-12", "2026-11-30", "2026-12-01", "2026-12-02"};
+static const char *const nights[DAYS] = {"2026-10-24", "2026-11-04", "2026-11-05", "2026-11-06", "2026-11-07",
+                                         "2026-11-12", "2026-11-30", "2026-12-01", "2026-12-02"};
 static const uint32_t person_pool[] = {0, 1, 2, 3, 4, 5, 6, 99, UINT32_MAX};
 static const int32_t day_pool[] = {0, 1, -1, 10956, 10957, 20454, 47481, 47482, INT32_MAX, INT32_MIN};
 

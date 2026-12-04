@@ -75,11 +75,13 @@ static void check_direct(const vf_case *current, bool twice) {
 
 static void check_kit(const vf_case *current) {
     static char direct[ROWS_TEXT_MAX + 1];
+    const vr_direct_run *run;
     core_str_t shown;
     bool is_error = false;
     require(vr_publish(), "the copies are published");
     vr_set_now(current->now);
-    require(vr_direct_text(vr_direct_bytes(&current->answered, current->tail, current->tail_bytes, VR_DIRECT_RAW), &shown, &is_error), "the direct reply renders");
+    run = vr_direct_bytes(&current->answered, current->tail, current->tail_bytes, VR_DIRECT_RAW);
+    require(vr_direct_text(run, &shown, &is_error), "the direct reply renders");
     memcpy(direct, shown.ptr, shown.len + 1u);
     require(vr_deliver_bytes(&current->answered, current->tail, current->tail_bytes) == EVTEST_OK, "the kit delivers");
     require(vr_rendered(&shown, &is_error), "the kit reply renders");
