@@ -17,7 +17,7 @@ typedef struct {
 void direct_open(void);
 const outside_venue_venue *direct_venue(void);
 void direct_fold(uint16_t kind, const void *payload, uint32_t length, int64_t time_us);
-bool direct_go(const outcall_go *go, const direct_setup *setup);
+bool direct_go(const outcall_go *outgoing, const direct_setup *setup);
 uint32_t direct_outputs(void);
 const unsigned char *direct_output(uint16_t *kind, uint32_t *length);
 bool direct_refused(void);

@@ -63,30 +63,30 @@ evtest_rc bench_fold(uint16_t kind, const void *payload, uint32_t length) {
 }
 
 outcall_go bench_go_of(uint16_t operation, const void *arg) {
-    outcall_go go;
-    memset(&go, 0, sizeof go);
-    go.starts = 1;
-    go.start_by_us = bench_now_s * BENCH_MICROS + 5 * BENCH_MICROS;
-    go.deadline_us = go.start_by_us + (int64_t)BENCH_BUDGET_MS * BENCH_MILLIS;
-    go.call = BENCH_CALL;
-    go.service = D1_REQUEST_SERVICE;
-    go.operation = operation;
-    go.budget_ms = BENCH_BUDGET_MS;
-    go.attempt = 1;
-    if (arg != NULL) memcpy(go.arg, arg, sizeof go.arg);
-    return go;
+    outcall_go outgoing;
+    memset(&outgoing, 0, sizeof outgoing);
+    outgoing.starts = 1;
+    outgoing.start_by_us = bench_now_s * BENCH_MICROS + 5 * BENCH_MICROS;
+    outgoing.deadline_us = outgoing.start_by_us + (int64_t)BENCH_BUDGET_MS * BENCH_MILLIS;
+    outgoing.call = BENCH_CALL;
+    outgoing.service = D1_REQUEST_SERVICE;
+    outgoing.operation = operation;
+    outgoing.budget_ms = BENCH_BUDGET_MS;
+    outgoing.attempt = 1;
+    if (arg != NULL) memcpy(outgoing.arg, arg, sizeof outgoing.arg);
+    return outgoing;
 }
 
-evtest_rc bench_step_go(const outcall_go *go) {
-    evtest_event event = {.kind = D1_OUTCALL_GO, .len = sizeof *go, .payload = go,
+evtest_rc bench_step_go(const outcall_go *outgoing) {
+    evtest_event event = {.kind = D1_OUTCALL_GO, .len = sizeof *outgoing, .payload = outgoing,
                           .time_us = bench_now_s * BENCH_MICROS, .stored = false};
     last_go_seq = evtest_next_seq(&kit.bench);
     return evtest_kit_step(&kit, &event);
 }
 
 evtest_rc bench_go(uint16_t operation, const void *arg) {
-    outcall_go go = bench_go_of(operation, arg);
-    return bench_step_go(&go);
+    outcall_go outgoing = bench_go_of(operation, arg);
+    return bench_step_go(&outgoing);
 }
 
 uint64_t bench_go_seq(void) { return last_go_seq; }

@@ -87,11 +87,17 @@ core_str_t d1_request_table_text(const char table[RESERVATIONS_TABLE_BYTES]) {
 
 static char lower(char letter) { return letter >= 'A' && letter <= 'Z' ? (char)(letter + LOWER_CASE_STEP) : letter; }
 
-static bool put_lower(char *out, size_t cap, size_t *len, core_str_t part, bool drop_dots) {
+typedef struct {
+    char *bytes;
+    size_t cap;
+    size_t len;
+} email_room;
+
+static bool put_lower(email_room *room, core_str_t part, bool drop_dots) {
     for (size_t place = 0; place < part.len; place++) {
         if (drop_dots && part.ptr[place] == '.') continue;
-        if (*len == cap) return false;
-        out[(*len)++] = lower(part.ptr[place]);
+        if (room->len == room->cap) return false;
+        room->bytes[room->len++] = lower(part.ptr[place]);
     }
     return true;
 }
@@ -115,29 +121,29 @@ static size_t single_at(core_str_t text) {
     return found;
 }
 
-static bool put_normalized(core_str_t email, size_t at_sign, char *out, size_t cap, size_t *len) {
+static bool put_normalized(core_str_t email, size_t at_sign, email_room *room) {
     core_str_t local = {email.ptr, at_sign};
     core_str_t domain = {email.ptr + at_sign + 1, email.len - at_sign - 1};
     size_t plus = core_str_find(local, core_str_from_cstr("+"));
     bool gmail = same_lower(domain, "gmail.com") || same_lower(domain, "googlemail.com");
     if (plus != CORE_NPOS) local.len = plus;
-    if (!put_lower(out, cap, len, local, gmail) || *len == cap) return false;
-    out[(*len)++] = '@';
-    return put_lower(out, cap, len, domain, false);
+    if (!put_lower(room, local, gmail) || room->len == room->cap) return false;
+    room->bytes[room->len++] = '@';
+    return put_lower(room, domain, false);
 }
 
 size_t d1_request_normalized_email(core_str_t email, char *out, size_t cap) {
     core_str_t trimmed;
     size_t at_sign;
-    size_t len = 0;
+    email_room room = {.bytes = out, .cap = cap, .len = 0};
     bool fits;
     if (out == NULL || email.ptr == NULL) return 0;
     trimmed = core_str_trim(email);
     at_sign = single_at(trimmed);
     if (at_sign != CORE_NPOS && at_sign > 0 && at_sign + 1 < trimmed.len) {
-        fits = put_normalized(trimmed, at_sign, out, cap, &len);
+        fits = put_normalized(trimmed, at_sign, &room);
     } else {
-        fits = put_lower(out, cap, &len, trimmed, false);
+        fits = put_lower(&room, trimmed, false);
     }
-    return fits ? len : 0;
+    return fits ? room.len : 0;
 }

@@ -14,7 +14,7 @@
 #include "systems/venue/reservations/catalog/reservations_catalog.h"
 
 enum {
-    D1_REQUEST_JSON_BYTES = CRED_BODY_MAX,
+    D1_REQUEST_JSON_BYTES = CRED_BODY_MAX + 1,
     D1_REQUEST_LIST_BYTES = 5008,
     D1_REQUEST_TEMPLATE_BYTES = CRED_BODY_MAX + 128,
     D1_REQUEST_PATH_BYTES = 128,

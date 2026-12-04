@@ -59,13 +59,13 @@ static void *fake_scratch(ev_out *out, uint32_t *bytes) {
     return scratch.bytes;
 }
 
-bool direct_go(const outcall_go *go, const direct_setup *setup) {
+bool direct_go(const outcall_go *outgoing, const direct_setup *setup) {
     ev_view_read reads[1] = {{.state = &venue_state.venue, .bytes = sizeof venue_state.venue}};
     ev_view view = {.reads = reads, .read_count = setup->no_venue ? 0u : 1u, .system = BENCH_SYSTEM};
     ev_out out = {.reserve = fake_reserve, .commit = fake_commit, .scratch = fake_scratch};
-    ev_head head = {.len = sizeof *go, .kind = D1_OUTCALL_GO, .seq = DIRECT_GO_SEQ};
-    unsigned char payload[sizeof *go];
-    memcpy(payload, go, sizeof payload);
+    ev_head head = {.len = sizeof *outgoing, .kind = D1_OUTCALL_GO, .seq = DIRECT_GO_SEQ};
+    unsigned char payload[sizeof *outgoing];
+    memcpy(payload, outgoing, sizeof payload);
     output_count = 0;
     pending = false;
     room_refused = setup->no_room;

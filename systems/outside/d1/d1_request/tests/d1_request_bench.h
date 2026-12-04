@@ -77,7 +77,7 @@ const outside_venue_venue *bench_venue(void);
 void bench_at(int64_t utc_s);
 evtest_rc bench_fold(uint16_t kind, const void *payload, uint32_t length);
 outcall_go bench_go_of(uint16_t operation, const void *arg);
-evtest_rc bench_step_go(const outcall_go *go);
+evtest_rc bench_step_go(const outcall_go *outgoing);
 evtest_rc bench_go(uint16_t operation, const void *arg);
 uint64_t bench_go_seq(void);
 uint32_t bench_outputs(void);

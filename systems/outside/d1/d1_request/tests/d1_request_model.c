@@ -119,20 +119,20 @@ static bool all_zero(const uint8_t *bytes, size_t count) {
     return true;
 }
 
-static bool page_params(model_request *out, const outcall_go *go) {
+static bool page_params(model_request *out, const outcall_go *outgoing) {
     d1_arg_page page;
-    memcpy(&page, go->arg, sizeof page);
+    memcpy(&page, outgoing->arg, sizeof page);
     if (!all_zero(page.reserved, sizeof page.reserved)) return false;
     if (page.page == 0) model_param_string(out, (core_str_t){"", 0});
     else model_param_id(out, page.after_row);
     return true;
 }
 
-static bool changed_params(model_request *out, const outcall_go *go) {
+static bool changed_params(model_request *out, const outcall_go *outgoing) {
     d1_arg_changed changed;
     char key[D1_REQUEST_KEY_TEXT_BYTES];
     size_t len = 0;
-    memcpy(&changed, go->arg, sizeof changed);
+    memcpy(&changed, outgoing->arg, sizeof changed);
     if (!all_zero(changed.reserved, sizeof changed.reserved)) return false;
     if (changed.from_ms > 0 && !model_key_text(changed.from_ms, key)) return false;
     if (changed.from_ms > 0) len = sizeof key;
@@ -143,12 +143,12 @@ static bool changed_params(model_request *out, const outcall_go *go) {
     return true;
 }
 
-static bool missing_params(model_request *out, const outside_venue_venue *venue, const outcall_go *go) {
+static bool missing_params(model_request *out, const outside_venue_venue *venue, const outcall_go *outgoing) {
     static uint8_t ids[MISSING_MOST][D1_ID_BYTES];
     static char list[LIST_ROOM];
     d1_arg_missing missing;
     size_t got, len = 0;
-    memcpy(&missing, go->arg, sizeof missing);
+    memcpy(&missing, outgoing->arg, sizeof missing);
     if (!all_zero(missing.reserved, sizeof missing.reserved)) return false;
     got = outside_venue_record_ids(venue, missing.from_lowest != 0 ? NULL : missing.after, ids, MISSING_MOST);
     list[len++] = '[';
@@ -188,10 +188,10 @@ void model_change_arg(const outside_venue_outbound *outbound, uint8_t rounds, d1
     out->party = request->party;
 }
 
-static bool outbound_for(const outside_venue_venue *venue, const outcall_go *go, outside_venue_outbound *outbound) {
+static bool outbound_for(const outside_venue_venue *venue, const outcall_go *outgoing, outside_venue_outbound *outbound) {
     d1_arg_change wanted;
     d1_arg_change made;
-    memcpy(&wanted, go->arg, sizeof wanted);
+    memcpy(&wanted, outgoing->arg, sizeof wanted);
     if (!all_zero(wanted.reserved, sizeof wanted.reserved)) return false;
     if (wanted.kind < RESERVATIONS_KIND_UPDATE || wanted.kind > RESERVATIONS_KIND_BOOK) return false;
     if (!outside_venue_outbound_of(venue, wanted.change, outbound)) return false;
@@ -215,32 +215,32 @@ static void open_body(model_request *out, const char *sql) {
     put_raw(out, ",\"params\":[", strlen(",\"params\":["));
 }
 
-static bool change_params(model_request *out, const outside_venue_venue *venue, const outcall_go *go) {
+static bool change_params(model_request *out, const outside_venue_venue *venue, const outcall_go *outgoing) {
     static outside_venue_outbound outbound;
-    if (!outbound_for(venue, go, &outbound)) return false;
-    open_body(out, statement_of(go->operation, outbound.request.kind));
-    if (go->operation == D1_OP_CHECK) {
+    if (!outbound_for(venue, outgoing, &outbound)) return false;
+    open_body(out, statement_of(outgoing->operation, outbound.request.kind));
+    if (outgoing->operation == D1_OP_CHECK) {
         model_param_id(out, outbound.request.resv);
         return true;
     }
     return model_push(out, &outbound);
 }
 
-static bool params_of(model_request *out, const outside_venue_venue *venue, const outcall_go *go) {
-    switch (go->operation) {
-    case D1_OP_RESV_CHANGED: return changed_params(out, go);
-    case D1_OP_RESV_MISSING: return missing_params(out, venue, go);
+static bool params_of(model_request *out, const outside_venue_venue *venue, const outcall_go *outgoing) {
+    switch (outgoing->operation) {
+    case D1_OP_RESV_CHANGED: return changed_params(out, outgoing);
+    case D1_OP_RESV_MISSING: return missing_params(out, venue, outgoing);
     case D1_OP_RESV_ALL:
     case D1_OP_EVENTS:
-    case D1_OP_SERIES: return page_params(out, go);
-    default: return change_params(out, venue, go);
+    case D1_OP_SERIES: return page_params(out, outgoing);
+    default: return change_params(out, venue, outgoing);
     }
 }
 
-bool model_build(const outside_venue_venue *venue, const outcall_go *go, model_request *out) {
-    if (go->service != SERVICE_D1 || go->operation < D1_OP_RESV_CHANGED || go->operation > D1_OP_PUSH) return false;
-    if (go->operation != D1_OP_CHECK && go->operation != D1_OP_PUSH) open_body(out, statement_of(go->operation, 0));
-    if (!params_of(out, venue, go)) return false;
+bool model_build(const outside_venue_venue *venue, const outcall_go *outgoing, model_request *out) {
+    if (outgoing->service != SERVICE_D1 || outgoing->operation < D1_OP_RESV_CHANGED || outgoing->operation > D1_OP_PUSH) return false;
+    if (outgoing->operation != D1_OP_CHECK && outgoing->operation != D1_OP_PUSH) open_body(out, statement_of(outgoing->operation, 0));
+    if (!params_of(out, venue, outgoing)) return false;
     put_raw(out, "]}", 2);
     return !out->broken && out->len <= BODY_MOST;
 }

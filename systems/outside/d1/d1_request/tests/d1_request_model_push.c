@@ -122,12 +122,12 @@ static size_t single_at(core_str_t text) {
 
 static size_t normalized(core_str_t email, char out[EMAIL_ROOM]) {
     core_str_t text = trimmed(email);
-    size_t at = single_at(text), plus = 0, len;
+    size_t sign = single_at(text), plus = 0, len;
     core_str_t local;
     core_str_t domain;
-    if (at == text.len || at == 0 || at + 1 >= text.len) return lowered(text, false, out, 0);
-    local = (core_str_t){text.ptr, at};
-    domain = (core_str_t){text.ptr + at + 1, text.len - at - 1};
+    if (sign == text.len || sign == 0 || sign + 1 >= text.len) return lowered(text, false, out, 0);
+    local = (core_str_t){text.ptr, sign};
+    domain = (core_str_t){text.ptr + sign + 1, text.len - sign - 1};
     while (plus < local.len && local.ptr[plus] != '+') plus++;
     local.len = plus;
     len = lowered(local, same_lower(domain, "gmail.com") || same_lower(domain, "googlemail.com"), out, 0);

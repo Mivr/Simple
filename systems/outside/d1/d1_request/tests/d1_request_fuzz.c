@@ -81,34 +81,34 @@ static outcall_go go_of(fuzz_input *input, const outside_venue_venue *venue, boo
     uint8_t arg[D1_ARG_BYTES] = {0};
     uint16_t operation = operation_of(input);
     uint8_t service = fuzz_byte(input);
-    outcall_go go;
+    outcall_go outgoing;
     if (operation == D1_OP_RESV_CHANGED) changed_arg(input, arg);
     else if (operation == D1_OP_RESV_MISSING) missing_arg(input, arg);
     else if (operation == D1_OP_CHECK || operation == D1_OP_PUSH) change_arg(input, venue, arg);
     else page_arg(input, arg);
     spoil_arg(input, arg);
-    go = bench_go_of(operation, arg);
-    if ((service & SERVICE_MARK) == SERVICE_MARK) go.service = service & 0x0F;
-    go.budget_ms = budgets[fuzz_byte(input) % BUDGET_POOL];
-    go.starts = fuzz_byte(input);
-    if (kit && go.budget_ms > OUTCALL_BUDGET_MAX_MS) go.budget_ms = OUTCALL_BUDGET_MAX_MS;
-    return go;
+    outgoing = bench_go_of(operation, arg);
+    if ((service & SERVICE_MARK) == SERVICE_MARK) outgoing.service = service & 0x0F;
+    outgoing.budget_ms = budgets[fuzz_byte(input) % BUDGET_POOL];
+    outgoing.starts = fuzz_byte(input);
+    if (kit && outgoing.budget_ms > OUTCALL_BUDGET_MAX_MS) outgoing.budget_ms = OUTCALL_BUDGET_MAX_MS;
+    return outgoing;
 }
 
 static bool same(core_str_t got, const char *want, size_t len) { return got.len == len && memcmp(got.ptr, want, len) == 0; }
 
-static void check_fixed(const outcall_go *go) {
-    uint32_t budget = go->budget_ms > OUTCALL_BUDGET_MAX_MS ? (uint32_t)OUTCALL_BUDGET_MAX_MS : go->budget_ms;
-    require(sent.fixed.starts == go->starts && sent.fixed.start_by_us == go->start_by_us);
-    require(sent.fixed.deadline_us == go->deadline_us && sent.fixed.budget_ms == budget);
+static void check_fixed(const outcall_go *outgoing) {
+    uint32_t budget = outgoing->budget_ms > OUTCALL_BUDGET_MAX_MS ? (uint32_t)OUTCALL_BUDGET_MAX_MS : outgoing->budget_ms;
+    require(sent.fixed.starts == outgoing->starts && sent.fixed.start_by_us == outgoing->start_by_us);
+    require(sent.fixed.deadline_us == outgoing->deadline_us && sent.fixed.budget_ms == budget);
     require(sent.fixed.answer_max == OUTCALL_ANSWER_MAX && sent.fixed.capture_bytes == 0);
-    require(sent.fixed.to_blob == (go->operation <= D1_OP_SERIES ? 1u : 0u));
+    require(sent.fixed.to_blob == (outgoing->operation <= D1_OP_SERIES ? 1u : 0u));
     require(same(sent.parts.method, "POST", 4) && same(sent.parts.host, "api.cloudflare.com", 18));
     require(same(sent.parts.type, "application/json", 16));
 }
 
-static void check_sent(const outcall_go *go) {
-    check_fixed(go);
+static void check_sent(const outcall_go *outgoing) {
+    check_fixed(outgoing);
     require(same(sent.path, want_path, strlen(want_path)));
     require(same(sent.auth, "Bearer example-token-not-real", strlen("Bearer example-token-not-real")));
     require(same(sent.body, expected.body, expected.len));
@@ -135,35 +135,35 @@ static void fold_kit(size_t count) {
 static void run_direct(fuzz_input *input, size_t count) {
     direct_setup setup = {.scratch_bytes = sizeof(d1_request_scratch)};
     bool short_scratch;
-    outcall_go go;
+    outcall_go outgoing;
     fold_direct(count);
-    go = go_of(input, direct_venue(), false);
+    outgoing = go_of(input, direct_venue(), false);
     short_scratch = (fuzz_byte(input) & SHORT_MASK) == SHORT_MASK;
     if (short_scratch) setup.scratch_bytes = d1_request_module.scratch_bytes - 1;
-    require(direct_go(&go, &setup));
-    if (short_scratch || !model_build(direct_venue(), &go, &expected)) {
+    require(direct_go(&outgoing, &setup));
+    if (short_scratch || !model_build(direct_venue(), &outgoing, &expected)) {
         require(direct_refused());
         return;
     }
     require(direct_sent(&sent));
-    check_sent(&go);
+    check_sent(&outgoing);
 }
 
 static void run_kit(fuzz_input *input, size_t count) {
-    outcall_go go;
+    outcall_go outgoing;
     fold_kit(count);
-    go = go_of(input, bench_venue(), true);
-    require(bench_step_go(&go) == EVTEST_OK);
-    if (!model_build(bench_venue(), &go, &expected)) {
+    outgoing = go_of(input, bench_venue(), true);
+    require(bench_step_go(&outgoing) == EVTEST_OK);
+    if (!model_build(bench_venue(), &outgoing, &expected)) {
         require(bench_refused());
         return;
     }
     require(bench_sent_of(&sent));
-    check_sent(&go);
+    check_sent(&outgoing);
 }
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
-    fuzz_input input = {.data = data, .size = size, .at = 0};
+    fuzz_input input = {.data = data, .size = size, .place = 0};
     uint8_t head = fuzz_byte(&input);
     size_t count = head & FOLDS_MASK;
     fuzz_input_init();

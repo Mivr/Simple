@@ -71,21 +71,21 @@ core_str_t d1_request_text_of(const outside_venue_outbound *change, uint8_t fiel
     return text;
 }
 
-bool d1_request_change_arg(const outside_venue_outbound *change, uint8_t rounds, d1_arg_change *out) {
+bool d1_request_change_arg(const outside_venue_outbound *change, uint8_t rounds, d1_arg_change *arg) {
     const outside_venue_request *request;
-    if (change == NULL || out == NULL) return false;
+    if (change == NULL || arg == NULL) return false;
     request = &change->request;
-    memset(out, 0, sizeof *out);
-    out->change = request->change;
-    out->rounds = rounds;
-    out->kind = request->kind;
-    out->fields = request->fields;
-    out->texts = request->texts;
-    memcpy(out->resv, request->resv, sizeof out->resv);
-    memcpy(out->table, request->table, sizeof out->table);
-    out->notes_hash = d1_request_notes_hash(d1_request_text_of(change, RESERVATIONS_FIELD_NOTES));
-    out->arrival_min = request->arrival_min;
-    out->party = request->party;
+    memset(arg, 0, sizeof *arg);
+    arg->change = request->change;
+    arg->rounds = rounds;
+    arg->kind = request->kind;
+    arg->fields = request->fields;
+    arg->texts = request->texts;
+    memcpy(arg->resv, request->resv, sizeof arg->resv);
+    memcpy(arg->table, request->table, sizeof arg->table);
+    arg->notes_hash = d1_request_notes_hash(d1_request_text_of(change, RESERVATIONS_FIELD_NOTES));
+    arg->arrival_min = request->arrival_min;
+    arg->party = request->party;
     return true;
 }
 

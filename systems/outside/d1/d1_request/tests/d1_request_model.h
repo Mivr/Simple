@@ -16,7 +16,7 @@ typedef struct {
     bool broken;
 } model_request;
 
-bool model_build(const outside_venue_venue *venue, const outcall_go *go, model_request *out);
+bool model_build(const outside_venue_venue *venue, const outcall_go *outgoing, model_request *out);
 void model_change_arg(const outside_venue_outbound *outbound, uint8_t rounds, d1_arg_change *out);
 void model_param_raw(model_request *out, const char *text);
 void model_param_string(model_request *out, core_str_t text);

@@ -59,39 +59,39 @@ static const char *placeholder_guest(void) {
     return room;
 }
 
-static void t_a_booking_without_phone_or_email_binds_the_placeholders(ctest_t *t) {
+static void t_a_booking_without_phone_or_email_binds_the_placeholders(ctest_t *test) {
     const char *texts[BENCH_TEXT_FIELDS] = {"Иван Пример", NULL, NULL, NULL, NULL};
     uint32_t change = booked("A1", texts);
     const char *want = book_body(placeholder_guest(), "null");
     bench_sent sent;
-    CHECK(t, change != 0);
-    CHECK(t, fx_change_built(D1_OP_PUSH, change, 0, &sent));
-    CHECK_EQ_MEM(t, sent.body.ptr, sent.body.len, want, strlen(want));
+    CHECK(test, change != 0);
+    CHECK(test, fx_change_built(D1_OP_PUSH, change, 0, &sent));
+    CHECK_EQ_MEM(test, sent.body.ptr, sent.body.len, want, strlen(want));
 }
 
-static void t_a_booking_binds_the_email_and_its_normalized_form(ctest_t *t) {
+static void t_a_booking_binds_the_email_and_its_normalized_form(ctest_t *test) {
     const char *texts[BENCH_TEXT_FIELDS] = {"Ана Пример", "+000 000 000 002", " A.Na+club@GMail.com", "Рожден ден", NULL};
     uint32_t change = booked("A1", texts);
     const char *want = book_body("\"Ана Пример\",\"+000 000 000 002\",\" A.Na+club@GMail.com\",\"ana@gmail.com\"",
                                  "\"Рожден ден\"");
     bench_sent sent;
-    CHECK(t, change != 0);
-    CHECK(t, fx_change_built(D1_OP_PUSH, change, 0, &sent));
-    CHECK_EQ_MEM(t, sent.body.ptr, sent.body.len, want, strlen(want));
+    CHECK(test, change != 0);
+    CHECK(test, fx_change_built(D1_OP_PUSH, change, 0, &sent));
+    CHECK_EQ_MEM(test, sent.body.ptr, sent.body.len, want, strlen(want));
 }
 
-static void t_quotes_and_sql_in_every_booking_text_stay_bound_parameters(ctest_t *t) {
+static void t_quotes_and_sql_in_every_booking_text_stay_bound_parameters(ctest_t *test) {
     const char *texts[BENCH_TEXT_FIELDS] = {injected_name, injected_phone, injected_email, injected_notes, NULL};
     uint32_t change = booked(injected_table, texts);
     bench_sent sent;
-    CHECK(t, change != 0);
-    CHECK(t, fx_change_built(D1_OP_PUSH, change, 0, &sent));
-    CHECK(t, fx_sql_is(sent.body, fx_sql_book));
-    CHECK(t, fx_param_is(sent.body, 2, injected_table));
-    CHECK(t, fx_param_is(sent.body, 5, injected_name));
-    CHECK(t, fx_param_is(sent.body, 6, injected_phone));
-    CHECK(t, fx_param_is(sent.body, 7, injected_email));
-    CHECK(t, fx_param_is(sent.body, 11, injected_notes));
+    CHECK(test, change != 0);
+    CHECK(test, fx_change_built(D1_OP_PUSH, change, 0, &sent));
+    CHECK(test, fx_sql_is(sent.body, fx_sql_book));
+    CHECK(test, fx_param_is(sent.body, 2, injected_table));
+    CHECK(test, fx_param_is(sent.body, 5, injected_name));
+    CHECK(test, fx_param_is(sent.body, 6, injected_phone));
+    CHECK(test, fx_param_is(sent.body, 7, injected_email));
+    CHECK(test, fx_param_is(sent.body, 11, injected_notes));
 }
 
 static uint32_t mirror_change(uint8_t kind, uint8_t fields, const char *table, const char *const texts[BENCH_TEXT_FIELDS]) {
@@ -100,21 +100,21 @@ static uint32_t mirror_change(uint8_t kind, uint8_t fields, const char *table, c
     return fx_prepared(&request, texts);
 }
 
-static void t_quotes_and_sql_in_a_cancel_reason_stay_a_bound_parameter(ctest_t *t) {
+static void t_quotes_and_sql_in_a_cancel_reason_stay_a_bound_parameter(ctest_t *test) {
     const char *texts[BENCH_TEXT_FIELDS] = {NULL, NULL, NULL, NULL, injected_name};
     uint32_t change = mirror_change(RESERVATIONS_KIND_CANCEL, RESERVATIONS_CHANGE_STATUS, "", texts);
     bench_sent sent;
-    CHECK(t, fx_change_built(D1_OP_PUSH, change, 0, &sent) && fx_sql_is(sent.body, fx_sql_cancel));
-    CHECK(t, fx_param_is(sent.body, 1, injected_name));
+    CHECK(test, fx_change_built(D1_OP_PUSH, change, 0, &sent) && fx_sql_is(sent.body, fx_sql_cancel));
+    CHECK(test, fx_param_is(sent.body, 1, injected_name));
 }
 
-static void t_quotes_and_sql_in_a_new_table_and_notes_stay_bound_parameters(ctest_t *t) {
+static void t_quotes_and_sql_in_a_new_table_and_notes_stay_bound_parameters(ctest_t *test) {
     const char *texts[BENCH_TEXT_FIELDS] = {NULL, NULL, NULL, injected_notes, NULL};
     uint8_t fields = RESERVATIONS_CHANGE_NOTES | RESERVATIONS_CHANGE_TABLE;
     uint32_t change = mirror_change(RESERVATIONS_KIND_UPDATE, fields, injected_table, texts);
     bench_sent sent;
-    CHECK(t, fx_change_built(D1_OP_PUSH, change, 0, &sent) && fx_sql_is(sent.body, fx_sql_update));
-    CHECK(t, fx_param_is(sent.body, 1, injected_table) && fx_param_is(sent.body, 7, injected_notes));
+    CHECK(test, fx_change_built(D1_OP_PUSH, change, 0, &sent) && fx_sql_is(sent.body, fx_sql_update));
+    CHECK(test, fx_param_is(sent.body, 1, injected_table) && fx_param_is(sent.body, 7, injected_notes));
 }
 
 static const char *note_of(const char *unit, size_t times) {
@@ -124,19 +124,19 @@ static const char *note_of(const char *unit, size_t times) {
     return note;
 }
 
-static void t_a_three_part_note_is_sent_whole_from_part_zero(ctest_t *t) {
+static void t_a_three_part_note_is_sent_whole_from_part_zero(ctest_t *test) {
     const char *note = note_of("Маса до прозореца, моля. ", 3);
     const char *book_texts[BENCH_TEXT_FIELDS] = {"Иван Пример", NULL, NULL, note, NULL};
     const char *update_texts[BENCH_TEXT_FIELDS] = {NULL, NULL, NULL, note, NULL};
     bench_sent sent;
-    CHECK(t, fx_change_built(D1_OP_PUSH, booked("A1", book_texts), 0, &sent));
-    CHECK(t, fx_param_is(sent.body, 11, note));
+    CHECK(test, fx_change_built(D1_OP_PUSH, booked("A1", book_texts), 0, &sent));
+    CHECK(test, fx_param_is(sent.body, 11, note));
     note = note_of("€", LONG_NOTE_EUROS);
-    CHECK(t, fx_change_built(D1_OP_PUSH, booked("A1", book_texts), 0, &sent));
-    CHECK(t, fx_param_is(sent.body, 11, note));
-    CHECK(t, fx_change_built(D1_OP_PUSH, mirror_change(RESERVATIONS_KIND_UPDATE, RESERVATIONS_CHANGE_NOTES, "", update_texts),
+    CHECK(test, fx_change_built(D1_OP_PUSH, booked("A1", book_texts), 0, &sent));
+    CHECK(test, fx_param_is(sent.body, 11, note));
+    CHECK(test, fx_change_built(D1_OP_PUSH, mirror_change(RESERVATIONS_KIND_UPDATE, RESERVATIONS_CHANGE_NOTES, "", update_texts),
                              0, &sent));
-    CHECK(t, fx_param_is(sent.body, 7, note));
+    CHECK(test, fx_param_is(sent.body, 7, note));
 }
 
 CTEST_SUITE("d1_request_book",
