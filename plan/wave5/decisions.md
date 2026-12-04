@@ -2019,3 +2019,14 @@ The lead's reading:
   answer; a missing read answers `BROKEN`. Equal bank lines tie-break by position; source 0 is bank lines; an amount
   outside its range counts as not given. The old month arithmetic for in-transit transfers is kept (a stored day
   outside 2000–2099 counts as in transit). **For T649b:** paging with `offset` is not checked here.
+
+## Notes from T646b
+
+- T646b (9c30a83): Money's `invoices.watch`, 563 module lines, 7 result files, 57 tests; fuzz 85 s locally; 19
+  mutations, 18 fail a directed test and the fuzz, one (`time_us < 0` for `< 1e6`) equivalent (today becomes day 0
+  and no due day comes before it).
+- The raise book keeps one bit per invoice (8,192) and 32 pending slots; a title that is not printable raises nothing
+  and ends that tick's scan (as old); nothing is raised while pending is full (a saturating count); `notify.opened`
+  marks an invoice raised even when not pending (as payreq and labourwatch); a routed refusal is answered only for a
+  nonzero seq from this system matching a valid pending entry. Two required test names over 64 characters were
+  shortened as T645c's.
