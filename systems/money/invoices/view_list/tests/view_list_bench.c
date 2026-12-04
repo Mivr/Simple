@@ -1,6 +1,7 @@
 #include "systems/money/invoices/view_list/tests/view_list_bench.h"
 
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "lib/fmt/eutime/eutime.h"
@@ -278,6 +279,7 @@ bool vlb_is_error(void) {
 }
 
 bool vlb_has(const char *part) {
+    if (strstr(rendered, part) == NULL && getenv("VLB_DEBUG") != NULL) (void)fprintf(stderr, "---\n%s---\n", rendered);
     return strstr(rendered, part) != NULL;
 }
 

@@ -67,3 +67,21 @@ c_test(
     srcs = ["tests/view_list_correct_test.c"],
     deps = [":bench"],
 )
+
+c_test(
+    name = "view_list_examples_test",
+    srcs = ["tests/view_list_examples_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "view_list_reply_test",
+    srcs = ["tests/view_list_reply_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "view_list_stored_test",
+    srcs = ["tests/view_list_stored_test.c"],
+    deps = [":bench"],
+)
