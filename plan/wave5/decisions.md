@@ -1968,3 +1968,18 @@ The lead's reading:
   a month entirely before the books is `BAD_MONTH` with no item list; open items are `NOT_MARKED` with `not_ready`
   (bit 0 is item 1, items 1–8); the checklist is checked before `TOO_EARLY` and `FULL` (old order); an uncomputable
   checklist or figures answer `BROKEN` with no rejected fact (not reached by the fuzz).
+
+## Notes from T673a
+
+- T673a (fa126a0): Outside's `d1_sync`, 1,038 code lines, 12 result files, 120 tests; fuzz about 1 s locally (up to 12
+  stored records with extreme values first; plain-C model); ten guard mutations each fail a directed test and the
+  fuzz. Follows `icash_sync` (T672a).
+- `since_utc` (a data time in 4.7's table) is in the old code the start of the call in flight; it is the 120 s
+  give-up count here. One call per tick (the old "chain every call in one instant" cases wait one second longer); a
+  stale call ends `TIMEOUT` with a back-off (the old code started a new call); not configured stops calls until
+  `sync.run_wanted` or a restart (4.7 lists no retry for d1); a restart clears all but the open call and its record
+  of sent changes, so the table is read again and a waiting change starts with `CHECK`.
+- The five-unsure round limit and spotting a reservation deleted outside live in `d1_parse` (checked by the lead:
+  `D1_PARSE_PUSH_ROUNDS_MAX` 5, the missing-row drop, as the old `d1wire_finish.c`); the forward of `FAILED` and the
+  reconcile calls are tested here. A website `FAILED` with an empty reason would make a `resv.fail` Venue rejects
+  (only a corrupted answer can).
