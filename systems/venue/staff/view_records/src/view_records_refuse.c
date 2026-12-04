@@ -22,23 +22,33 @@ static void view_records_put_other(rows *builder, uint8_t reason) {
     rows_literal(builder, ")");
 }
 
-static void view_records_put_words(rows *builder, const staff_answered_records *event) {
-    switch (event->reason) {
-        case STAFF_CONTRACT_REASON_BAD_FIELD:
-            rows_literal(builder, "the ");
-            rows_literal(builder, view_records_object(event->call.ticket.tool));
-            rows_literal(builder, " is not valid (a field outside its limits)");
-            return;
+static void view_records_put_bad_field(rows *builder, uint16_t tool) {
+    rows_literal(builder, "the ");
+    rows_literal(builder, view_records_object(tool));
+    rows_literal(builder, " is not valid (a field outside its limits)");
+}
+
+static const char *view_records_fixed_words(uint8_t reason) {
+    switch (reason) {
         case STAFF_CONTRACT_REASON_BAD_DATE:
-            rows_literal(builder, "the dates are not valid (end_date before start_date, or a day outside its range)");
-            return;
-        case STAFF_CONTRACT_REASON_UNKNOWN: rows_literal(builder, "the person, contract or position is not known"); return;
-        case STAFF_CONTRACT_REASON_FIXED:
-            rows_literal(builder, "the person of a contract cannot change; add a new contract");
-            return;
-        case STAFF_CONTRACT_REASON_FULL: view_records_put_full(builder, event->call.ticket.tool); return;
-        case STAFF_CONTRACT_REASON_STAGING: rows_literal(builder, "the shifts changed while approving"); return;
-        default: view_records_put_other(builder, event->reason); return;
+            return "the dates are not valid (end_date before start_date, or a day outside its range)";
+        case STAFF_CONTRACT_REASON_UNKNOWN: return "the person, contract or position is not known";
+        case STAFF_CONTRACT_REASON_FIXED: return "the person of a contract cannot change; add a new contract";
+        case STAFF_CONTRACT_REASON_STAGING: return "the shifts changed while approving";
+        default: return NULL;
+    }
+}
+
+static void view_records_put_words(rows *builder, const staff_answered_records *event) {
+    const char *fixed = view_records_fixed_words(event->reason);
+    if (fixed != NULL) {
+        rows_literal(builder, fixed);
+    } else if (event->reason == STAFF_CONTRACT_REASON_BAD_FIELD) {
+        view_records_put_bad_field(builder, event->call.ticket.tool);
+    } else if (event->reason == STAFF_CONTRACT_REASON_FULL) {
+        view_records_put_full(builder, event->call.ticket.tool);
+    } else {
+        view_records_put_other(builder, event->reason);
     }
 }
 

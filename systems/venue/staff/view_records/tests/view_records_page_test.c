@@ -113,11 +113,69 @@ static void t_a_separator_in_a_position_is_quoted_and_an_unset_one_numbered(ctes
     CHECK(test, rb_contains(&answered, ";21:00;03:00;position 21;"));
 }
 
+typedef struct {
+    unsigned long_rows;
+    unsigned short_rows;
+    size_t short_name;
+} exact_plan;
+
+static exact_plan find_plan(void) {
+    size_t total = (size_t)LIMIT - strlen(kScheduleHeader);
+    exact_plan plan = {0, 0, 0};
+    for (unsigned count = 200; count < 216u && plan.short_rows == 0u; count++) {
+        size_t rest = total - (size_t)count * 111u;
+        for (unsigned many = 1; many < 6u && plan.short_rows == 0u; many++) {
+            if (rest % many != 0u || rest / many < 49u || rest / many > 111u) continue;
+            plan = (exact_plan){count, many, rest / many - 48u};
+        }
+    }
+    return plan;
+}
+
+static bool stage_exact(const exact_plan *plan, unsigned extra, staff_schedule_row *rows) {
+    char name[64];
+    unsigned count = plan->long_rows + plan->short_rows + extra;
+    memset(name, 'x', 63);
+    name[63] = 0;
+    if (!rb_scene()) return false;
+    rb_person(RB_ALEX, name, "alex@example.com", true);
+    name[plan->short_name] = 0;
+    rb_person(RB_SAM, name, "sam@example.com", true);
+    for (unsigned index = 0; index < count; index++) {
+        rows[index] = rb_schedule_row("2026-12-04", 21, 360, index < plan->long_rows ? RB_ALEX : RB_SAM);
+    }
+    return rb_approval(rb_day("2026-12-01"), rows, (uint16_t)count);
+}
+
+static void t_a_schedule_that_fills_the_budget_exactly_is_shown_whole(ctest_t *test) {
+    staff_answered_records answered = rb_export_answer(STAFF_PART_SCHEDULE, "2026-12-01", 0);
+    static staff_schedule_row rows[ROWS];
+    exact_plan plan = find_plan();
+    core_str_t shown;
+    bool is_error = true;
+    CHECK(test, plan.short_rows > 0u && stage_exact(&plan, 0, rows) && rb_publish());
+    CHECK(test, rb_deliver(&answered, "", rb_local("2026-12-20", 12, 0), false) == EVTEST_OK && rb_rendered(&shown, &is_error));
+    CHECK_EQ_U64(test, shown.len, LIMIT);
+    CHECK(test, strstr(shown.ptr, "more rows") == NULL);
+}
+
+static void t_one_row_past_the_budget_is_left_to_the_next_page(ctest_t *test) {
+    staff_answered_records answered = rb_export_answer(STAFF_PART_SCHEDULE, "2026-12-01", 0);
+    static staff_schedule_row rows[ROWS];
+    exact_plan plan = find_plan();
+    char closing[80];
+    CHECK(test, plan.short_rows > 0u && stage_exact(&plan, 1, rows) && rb_publish());
+    (void)snprintf(closing, sizeof closing, "1 more rows not shown; call again with offset %u.\n", plan.long_rows + plan.short_rows);
+    CHECK(test, rb_deliver(&answered, "", rb_local("2026-12-20", 12, 0), false) == EVTEST_OK && rb_last_ends_with(closing));
+}
+
 CTEST_SUITE("view_records_page",
             {"a_long_schedule_is_cut_before_the_budget_with_a_closing_line", t_a_long_schedule_is_cut_before_the_budget_with_a_closing_line},
             {"the_next_page_starts_where_the_closing_line_says", t_the_next_page_starts_where_the_closing_line_says},
             {"an_offset_past_the_rows_shows_the_header_alone", t_an_offset_past_the_rows_shows_the_header_alone},
             {"an_offset_skips_that_many_rows", t_an_offset_skips_that_many_rows},
+            {"a_schedule_that_fills_the_budget_exactly_is_shown_whole", t_a_schedule_that_fills_the_budget_exactly_is_shown_whole},
+            {"one_row_past_the_budget_is_left_to_the_next_page", t_one_row_past_the_budget_is_left_to_the_next_page},
             {"a_name_with_a_separator_or_a_quote_is_quoted", t_a_name_with_a_separator_or_a_quote_is_quoted},
             {"a_person_nobody_knows_is_written_by_number", t_a_person_nobody_knows_is_written_by_number},
             {"a_separator_in_a_position_is_quoted_and_an_unset_one_numbered",

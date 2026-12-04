@@ -25,9 +25,7 @@ static void view_records_put_shift_row(view_records_export *part, const shifts_p
     rows_literal(builder, ";");
     view_records_put_date(builder, night);
     rows_literal(builder, ";");
-    view_records_put_clock(builder, item->shift.start_utc);
-    rows_literal(builder, ";");
-    view_records_put_clock(builder, item->shift.end_utc);
+    view_records_put_span(builder, item->shift.start_utc, item->shift.end_utc);
     rows_literal(builder, (item->shift.flags & STAFF_ROW_TIMES_FIXED) != 0 ? ";yes;" : ";planned;");
     view_records_put_minutes(builder, &minutes);
     rows_literal(builder, "\n");
@@ -91,12 +89,9 @@ static void view_records_put_rule_names(rows *builder, const view_records_subjec
     }
 }
 
-static void view_records_put_period_row(view_records_export *part, const staff_contract *contract,
-                                        const contracts_range *range) {
+static void view_records_put_period_head(view_records_export *part, const staff_contract *contract,
+                                         const contracts_range *range) {
     rows *builder = part->builder;
-    contracts_minutes sums;
-    int64_t norm = contracts_norm_minutes(contract, range->from_day, range->to_day);
-    view_records_period_sums(part->subject, contract, range, &sums);
     view_records_put_csv_name(part, contract->person);
     rows_literal(builder, ";");
     rows_unsigned(builder, VIEW_RECORDS_KEY_NUMBER, contract->contract);
@@ -105,6 +100,15 @@ static void view_records_put_period_row(view_records_export *part, const staff_c
     rows_literal(builder, ";");
     view_records_put_date(builder, range->to_day);
     rows_literal(builder, ";");
+}
+
+static void view_records_put_period_row(view_records_export *part, const staff_contract *contract,
+                                        const contracts_range *range) {
+    rows *builder = part->builder;
+    contracts_minutes sums;
+    int64_t norm = contracts_norm_minutes(contract, range->from_day, range->to_day);
+    view_records_period_sums(part->subject, contract, range, &sums);
+    view_records_put_period_head(part, contract, range);
     view_records_put_hm(builder, norm);
     rows_literal(builder, ";");
     view_records_put_minutes(builder, &sums);

@@ -46,6 +46,16 @@ static void view_records_put_flags(rows *builder, const view_records_subject *su
     rows_literal(builder, " min");
 }
 
+static void view_records_put_dates(rows *builder, const staff_contract *contract) {
+    view_records_put_date(builder, contract->start_day);
+    rows_literal(builder, " to ");
+    view_records_put_date_or(builder, contract->end_day, "open");
+    rows_literal(builder, " | register ");
+    view_records_put_date_or(builder, contract->register_day, "not yet");
+    rows_literal(builder, " | medical ");
+    view_records_put_date_or(builder, contract->medical_day, "none");
+}
+
 void view_records_put_contract_line(rows *builder, const view_records_subject *subject, const staff_contract *contract) {
     rows_begin(builder, VIEW_RECORDS_SHAPE_LINE);
     rows_literal(builder, "Contract ");
@@ -59,13 +69,7 @@ void view_records_put_contract_line(rows *builder, const view_records_subject *s
     rows_literal(builder, " | ");
     view_records_put_summarised(builder, contract);
     rows_literal(builder, " | ");
-    view_records_put_date(builder, contract->start_day);
-    rows_literal(builder, " to ");
-    view_records_put_date_or(builder, contract->end_day, "open");
-    rows_literal(builder, " | register ");
-    view_records_put_date_or(builder, contract->register_day, "not yet");
-    rows_literal(builder, " | medical ");
-    view_records_put_date_or(builder, contract->medical_day, "none");
+    view_records_put_dates(builder, contract);
     view_records_put_flags(builder, subject, contract);
     rows_literal(builder, "\n");
 }

@@ -103,18 +103,15 @@ static void view_records_put_approved_row(view_records_export *part, const staff
     int32_t night = eutime_night(row->start_utc, VENUE_CALENDAR_UTC_OFFSET_S);
     const staff_contract *contract = contracts_of(part->subject->book, row->person, night);
     contracts_minutes minutes = {0, 0, 0, 0};
-    if (!contracts_shift_minutes(row->start_utc, row->end_utc, contract == NULL ? 0 : contract->break_minutes, &minutes)) {
-        minutes.worked = 0;
-    }
+    uint8_t break_minutes = contract == NULL ? 0 : contract->break_minutes;
+    if (!contracts_shift_minutes(row->start_utc, row->end_utc, break_minutes, &minutes)) minutes.worked = 0;
     view_records_put_csv_name(part, row->person);
     rows_literal(builder, ";");
     view_records_put_contract_id(part, row->person, night);
     rows_literal(builder, ";");
     view_records_put_date(builder, night);
     rows_literal(builder, ";");
-    view_records_put_clock(builder, row->start_utc);
-    rows_literal(builder, ";");
-    view_records_put_clock(builder, row->end_utc);
+    view_records_put_span(builder, row->start_utc, row->end_utc);
     rows_literal(builder, ";");
     view_records_put_csv_position(part, row->position);
     rows_literal(builder, ";");

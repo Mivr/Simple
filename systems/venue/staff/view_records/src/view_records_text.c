@@ -84,6 +84,12 @@ void view_records_put_clock(rows *builder, int64_t utc) {
     rows_text(builder, VIEW_RECORDS_KEY_TIME, (core_str_t){shown, sizeof shown});
 }
 
+void view_records_put_span(rows *builder, int64_t start_utc, int64_t end_utc) {
+    view_records_put_clock(builder, start_utc);
+    rows_literal(builder, ";");
+    view_records_put_clock(builder, end_utc);
+}
+
 void view_records_put_count(rows *builder, uint64_t count, const char *one, const char *many) {
     rows_unsigned(builder, VIEW_RECORDS_KEY_COUNT, count);
     rows_literal(builder, " ");

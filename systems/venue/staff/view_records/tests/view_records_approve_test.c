@@ -102,10 +102,22 @@ static void t_a_month_that_is_not_a_first_day_is_not_recorded(ctest_t *test) {
     CHECK(test, rb_says_error(&answered, "", "Not approved: the change could not be recorded.\n"));
 }
 
+static void t_a_finding_that_does_not_block_is_not_listed(ctest_t *test) {
+    staff_answered_records answered = rb_answered(STAFF_TOOL_APPROVE_SCHEDULE, STAFF_OUTCOME_REFUSED);
+    staff_contract part = rb_contract_of(RB_ALEX, STAFF_KIND_PART_TIME, "2026-11-01", 240);
+    rb_row_spec row = {RB_FRI, RB_BARMAN, 1, 0, RB_ALEX};
+    answered.month_day = rb_day("2026-12-01");
+    CHECK(test, rb_scene() && rb_contract(&part) && rb_row(&row) && rb_publish());
+    CHECK(test, rb_says(&answered, "",
+                        "Refused: the schedule of 2026-12 breaks 1 rule; nothing approved.\n"
+                        "- SHIFT_TOO_LONG Alex Example (1) Fri 2026-12-04 (rule 1)\n"));
+}
+
 CTEST_SUITE("view_records_approve",
             {"an_approval_tells_the_shifts_and_the_hours", t_an_approval_tells_the_shifts_and_the_hours},
             {"an_approval_after_the_month_started_says_so", t_an_approval_after_the_month_started_says_so},
             {"an_approval_of_no_shift_tells_zero_shifts_and_no_hours", t_an_approval_of_no_shift_tells_zero_shifts_and_no_hours},
+            {"a_finding_that_does_not_block_is_not_listed", t_a_finding_that_does_not_block_is_not_listed},
             {"a_schedule_that_breaks_blocking_rules_lists_them", t_a_schedule_that_breaks_blocking_rules_lists_them},
             {"two_rules_are_counted_and_each_finding_is_listed", t_two_rules_are_counted_and_each_finding_is_listed},
             {"a_month_with_no_planned_shift_of_a_declared_person", t_a_month_with_no_planned_shift_of_a_declared_person},

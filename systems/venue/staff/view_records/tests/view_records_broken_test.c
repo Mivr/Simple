@@ -34,13 +34,17 @@ static void t_a_tool_the_records_view_does_not_answer_is_broken(ctest_t *test) {
     CHECK(test, broken_of(STAFF_TOOLS + 3, STAFF_OUTCOME_READ, kUnavailable));
 }
 
-static void t_an_outcome_a_tool_cannot_give_is_broken(ctest_t *test) {
-    staff_contract owner = rb_contract_of(RB_SAM, STAFF_KIND_OWNER, "2026-01-01", 0);
-    CHECK(test, rb_scene() && rb_contract(&owner) && rb_publish());
+static void t_an_outcome_a_read_tool_cannot_give_is_broken(ctest_t *test) {
+    CHECK(test, rb_scene());
     CHECK(test, broken_of(STAFF_TOOL_LIST_CONTRACTS, STAFF_OUTCOME_CHANGED, kUnavailable));
     CHECK(test, broken_of(STAFF_TOOL_LIST_CONTRACTS, STAFF_OUTCOME_REFUSED, kUnavailable));
     CHECK(test, broken_of(STAFF_TOOL_EXPORT_SCHEDULE, STAFF_OUTCOME_REFUSED, kUnavailable));
     CHECK(test, broken_of(STAFF_TOOL_EXPORT_SCHEDULE, STAFF_OUTCOME_CHANGED, kUnavailable));
+}
+
+static void t_an_outcome_a_write_tool_cannot_give_is_broken(ctest_t *test) {
+    staff_contract owner = rb_contract_of(RB_SAM, STAFF_KIND_OWNER, "2026-01-01", 0);
+    CHECK(test, rb_scene() && rb_contract(&owner) && rb_publish());
     CHECK(test, broken_of(STAFF_TOOL_SET_CONTRACT, STAFF_OUTCOME_READ, kNotChanged));
     CHECK(test, broken_of(STAFF_TOOL_SET_ROLE, STAFF_OUTCOME_READ, kNotChanged));
     CHECK(test, broken_of(STAFF_TOOL_APPROVE_SCHEDULE, STAFF_OUTCOME_READ, kNotApproved));
@@ -140,7 +144,8 @@ static void t_stored_counts_past_the_arrays_are_read_within_them(ctest_t *test) 
 
 CTEST_SUITE("view_records_broken",
             {"a_tool_the_records_view_does_not_answer_is_broken", t_a_tool_the_records_view_does_not_answer_is_broken},
-            {"an_outcome_a_tool_cannot_give_is_broken", t_an_outcome_a_tool_cannot_give_is_broken},
+            {"an_outcome_a_read_tool_cannot_give_is_broken", t_an_outcome_a_read_tool_cannot_give_is_broken},
+            {"an_outcome_a_write_tool_cannot_give_is_broken", t_an_outcome_a_write_tool_cannot_give_is_broken},
             {"an_outcome_past_the_last_is_broken", t_an_outcome_past_the_last_is_broken},
             {"bad_arguments_without_a_text_are_broken", t_bad_arguments_without_a_text_are_broken},
             {"an_export_of_no_part_or_no_month_is_broken", t_an_export_of_no_part_or_no_month_is_broken},

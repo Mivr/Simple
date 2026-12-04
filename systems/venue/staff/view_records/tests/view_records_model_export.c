@@ -304,19 +304,24 @@ static uint32_t next_declared(uint32_t after, int32_t from_day, int32_t to_day) 
     return best;
 }
 
+static bool due(const contracts_finding *finding) {
+    int32_t today = eutime_local_day(rm_in()->now, VENUE_CALENDAR_UTC_OFFSET_S);
+    int32_t tonight = eutime_night(rm_in()->now, VENUE_CALENDAR_UTC_OFFSET_S);
+    if (finding->rule == 13) return finding->night < tonight;
+    if (finding->rule == 5 || finding->rule == 6) return finding->night < today;
+    return true;
+}
+
 static void rule_names(rm_buf *buf, uint32_t person, const contracts_range *range) {
     rm_world held = make_world();
     contracts_found found = {.items = findings, .cap = RM_FINDINGS};
     size_t written = contracts_findings(&held.world, range, &found);
-    int32_t today = eutime_local_day(rm_in()->now, VENUE_CALENDAR_UTC_OFFSET_S);
-    int32_t tonight = eutime_night(rm_in()->now, VENUE_CALENDAR_UTC_OFFSET_S);
     uint32_t seen = 0;
     bool any = false;
     for (size_t index = 0; index < written; index++) {
-        bool shown = true;
-        if (findings[index].rule == 13) shown = findings[index].night < tonight;
-        if (findings[index].rule == 5 || findings[index].rule == 6) shown = findings[index].night < today;
-        if (shown && findings[index].person == person && findings[index].rule < 16) seen |= 1u << findings[index].rule;
+        if (due(&findings[index]) && findings[index].person == person && findings[index].rule < 16) {
+            seen |= 1u << findings[index].rule;
+        }
     }
     for (unsigned rule = 1; rule < 16u; rule++) {
         if ((seen & (1u << rule)) == 0u) continue;
@@ -378,6 +383,12 @@ static void contract_periods(rm_buf *buf, rm_page *page, const staff_contract *c
     }
 }
 
+static bool summarised(const staff_contract *contract, const contracts_range *days) {
+    if (contract->kind != 1 && contract->kind != 2) return false;
+    if (contract->reference_months == 0 || contract->start_day > days->to_day) return false;
+    return contract->end_day == 0 || contract->end_day >= days->from_day;
+}
+
 static void periods(rm_buf *buf, rm_page *page, int32_t from_day, int32_t to_day) {
     static const char header[] = "person;contract;period_from;period_to;norm;worked;night;converted;difference;findings";
     uint32_t used = rm_in()->book->n_contracts < 64u ? rm_in()->book->n_contracts : 64u;
@@ -390,9 +401,7 @@ static void periods(rm_buf *buf, rm_page *page, int32_t from_day, int32_t to_day
     for (; person != 0; person = next_declared(person, from_day, to_day)) {
         for (uint32_t index = 0; index < used; index++) {
             const staff_contract *contract = &rm_in()->book->contract[index];
-            bool summarised = (contract->kind == 1 || contract->kind == 2) && contract->reference_months != 0 &&
-                              contract->start_day <= to_day && (contract->end_day == 0 || contract->end_day >= from_day);
-            if (contract->person == person && summarised) contract_periods(buf, page, contract, &days);
+            if (contract->person == person && summarised(contract, &days)) contract_periods(buf, page, contract, &days);
         }
     }
 }

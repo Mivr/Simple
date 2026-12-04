@@ -321,17 +321,25 @@ static bool month_first(int32_t month_day) {
     return month_day >= 10957 && month_day <= 47481 && eutime_month_first(month_day) == month_day;
 }
 
+static bool contract_holds(const staff_answered_records *answered) {
+    if (answered->outcome == STAFF_OUTCOME_REFUSED) return true;
+    return answered->contract >= 1u && answered->contract <= current->book->n_contracts && answered->contract <= 64u;
+}
+
+static bool role_holds(const staff_answered_records *answered) {
+    if (answered->outcome == STAFF_OUTCOME_REFUSED) return true;
+    return answered->role <= 2 && answered->position >= 1 && answered->position <= 32;
+}
+
 static bool fields_hold(void) {
     const staff_answered_records *answered = current->answered;
-    uint16_t tool = answered->call.ticket.tool;
-    bool refused_outcome = answered->outcome == STAFF_OUTCOME_REFUSED;
-    if (tool == STAFF_TOOL_SET_CONTRACT) {
-        return refused_outcome || (answered->contract >= 1u && answered->contract <= current->book->n_contracts && answered->contract <= 64u);
+    switch (answered->call.ticket.tool) {
+        case STAFF_TOOL_SET_CONTRACT: return contract_holds(answered);
+        case STAFF_TOOL_SET_ROLE: return role_holds(answered);
+        case STAFF_TOOL_APPROVE_SCHEDULE: return month_first(answered->month_day);
+        case STAFF_TOOL_EXPORT_SCHEDULE: return month_first(answered->month_day) && answered->part >= 1 && answered->part <= 2;
+        default: return true;
     }
-    if (tool == STAFF_TOOL_SET_ROLE) return refused_outcome || (answered->role <= 2 && answered->position >= 1 && answered->position <= 32);
-    if (tool == STAFF_TOOL_APPROVE_SCHEDULE) return month_first(answered->month_day);
-    if (tool == STAFF_TOOL_EXPORT_SCHEDULE) return month_first(answered->month_day) && answered->part >= 1 && answered->part <= 2;
-    return true;
 }
 
 static void body(rm_buf *buf) {
@@ -354,19 +362,28 @@ static void bad_arguments(rm_buf *buf) {
     rm_text(buf, "\n");
 }
 
+static bool is_ours(uint16_t tool) {
+    switch (tool) {
+        case STAFF_TOOL_LIST_CONTRACTS:
+        case STAFF_TOOL_SET_CONTRACT:
+        case STAFF_TOOL_SET_ROLE:
+        case STAFF_TOOL_APPROVE_SCHEDULE:
+        case STAFF_TOOL_EXPORT_SCHEDULE: return true;
+        default: return false;
+    }
+}
+
 void rm_render(rm_model *model, const rm_input *input) {
     const staff_answered_records *answered = input->answered;
     rm_buf buf = {.text = model->text, .used = 0, .cap = RM_TEXT_CAP};
-    uint16_t tool = answered->call.ticket.tool;
-    bool ours = tool == STAFF_TOOL_LIST_CONTRACTS || tool == STAFF_TOOL_SET_CONTRACT || tool == STAFF_TOOL_SET_ROLE ||
-                tool == STAFF_TOOL_APPROVE_SCHEDULE || tool == STAFF_TOOL_EXPORT_SCHEDULE;
-    bool sound = answered->text_bytes == input->tail_bytes && ours && answered->outcome <= STAFF_OUTCOME_BAD_ARGUMENTS;
+    bool sound = answered->text_bytes == input->tail_bytes && is_ours(answered->call.ticket.tool) &&
+                 answered->outcome <= STAFF_OUTCOME_BAD_ARGUMENTS;
     model->input = *input;
     current = &model->input;
     model->is_error = true;
     if (sound && answered->outcome == STAFF_OUTCOME_BAD_ARGUMENTS && input->tail_bytes > 0u) {
         bad_arguments(&buf);
-    } else if (sound && outcome_fits(tool, answered->outcome) && fields_hold()) {
+    } else if (sound && outcome_fits(answered->call.ticket.tool, answered->outcome) && fields_hold()) {
         model->is_error = answered->outcome == STAFF_OUTCOME_REFUSED;
         body(&buf);
     } else {

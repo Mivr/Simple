@@ -75,6 +75,7 @@ void view_records_put_month(rows *builder, int32_t day);
 void view_records_put_weekday(rows *builder, int32_t day);
 void view_records_put_hm(rows *builder, int64_t minutes);
 void view_records_put_clock(rows *builder, int64_t utc);
+void view_records_put_span(rows *builder, int64_t start_utc, int64_t end_utc);
 void view_records_put_count(rows *builder, uint64_t count, const char *one, const char *many);
 void view_records_put_name(rows *builder, const view_records_subject *subject, uint32_t person);
 void view_records_put_person(rows *builder, const view_records_subject *subject, uint32_t person);
