@@ -1944,3 +1944,15 @@ The lead's reading:
   slice re-parses the page from its start (work grows with the square of the page over up to 13 slices); with two
   budget guards a budget bug shows as a malformed page, not a crash; a fifth go overwrites the oldest silently.
   **For T672d:** resume each slice at its stored offset rather than re-parse, if the receipts pages are larger.
+
+## Notes from T613b
+
+- T613b (5781005): Venue's `staff.labourwatch`, 568 code lines, 7 result files, 47 tests; fuzz about 2 minutes on the
+  farm (63 s locally; the model reads `contracts`' public functions, never `labourwatch`); thirteen guard mutations
+  each fail a directed test and the fuzz.
+- The raised set stores whole (kind, 16-byte subject) pairs, up to 2,048 (Front's `NOTIFY_CAP`), answering exactly
+  what the old `notify_raised` did (a labour subject has no fixed range for a bit-per-day set). A subject not in the
+  expected layout counts in `n_ignored`; nothing is raised while all 32 pending slots are full; `notify.opened`
+  marks a pair raised even when not pending (as payreq). The eight old watch tests are kept by name: they feed back
+  Front's `notify.opened` before the next tick, and "final up to a date" is the night's `final` mark. Two required
+  test names over 64 characters were shortened as T645c's. **For T616b:** wire it into Venue's system.
