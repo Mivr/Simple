@@ -1907,3 +1907,14 @@ The lead's reading:
 - Changed old-test readings: `without_the_fiscal_slice_every_register_is_incomplete` expects `contracts_coverage`
   without a money copy to answer false; the old `put_planned` cases test the fold of `planned_set` and `approve`
   (the approval carries the month's rows); `a_gap_or_a_row_out_of_order_is_staging` is `STAGING` on `approve`.
+
+## Notes from T644e
+
+- T644e (066fd56): Money's `view_categories`, 750 code lines, stateless with a 2,048-byte scratch, 8 result files,
+  57 tests; fuzz 222 s locally (1 input in 16 a big menu aimed at the two long lists); ten guard mutations each fail
+  a directed test, nine also the fuzz (the budget `>` to `>=` edge only directed, as in `view_products`).
+- `UNCHANGED` only for `update_category`; `remove_category` takes `DROPPED`, `REFUSED`, `NOT_REMOVABLE`; other
+  pairings give the broken text. `NOT_REMOVABLE` needs a reason 1..4 and a category the menu holds (the old tool
+  refused an unknown category in the argument check). `list_categories` has no text budget (as old); the two
+  product lists keep the old 24,000-byte budget (128 reserved), both edges pinned. Cyrillic back-office text is
+  written as octal escapes (the border check rejects non-ASCII source).
