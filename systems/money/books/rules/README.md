@@ -88,6 +88,6 @@ transit, as before.
 
 The old `apply_*` cases (matches made once, refusals, the 200 cap) belong to the planner (T648b).
 
-Fuzz: `-seed=1 -runs=200000` passes, 297 s locally. Mutation check, each mutant failing a directed test and the
+Fuzz: `-seed=1 -runs=200000` passes, 287 s locally. Mutation check, each mutant failing a directed test and the
 fuzz: near days `>` to `>=`, fee limit `<` to `<=`, request window `>=` to `>`, the `INT64_MIN` open guard removed,
 the in-transit month end `<` to `<=`.
