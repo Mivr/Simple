@@ -37,7 +37,7 @@ static bool export_scene(uint8_t reference_months) {
     return rb_scene() && two_contracts(reference_months) && friday_rows() && approved_month() && rb_publish();
 }
 
-static void t_a_month_nobody_approved_exports_the_header_and_a_note(ctest_t *test) {
+static void t_a_month_without_approval_exports_the_header_and_not_approved(ctest_t *test) {
     staff_answered_records answered = rb_export_answer(STAFF_PART_SCHEDULE, "2026-11-01", 0);
     char expected[200];
     CHECK(test, export_scene(0));
@@ -186,7 +186,7 @@ static void t_two_contracts_of_a_person_are_summed_each_on_its_own_nights(ctest_
 }
 
 CTEST_SUITE("view_records_export",
-            {"a_month_nobody_approved_exports_the_header_and_a_note", t_a_month_nobody_approved_exports_the_header_and_a_note},
+            {"a_month_without_approval_exports_the_header_and_not_approved", t_a_month_without_approval_exports_the_header_and_not_approved},
             {"the_approved_rows_are_exported_with_their_hours", t_the_approved_rows_are_exported_with_their_hours},
             {"the_hours_are_exported_from_the_recorded_shifts", t_the_hours_are_exported_from_the_recorded_shifts},
             {"a_person_without_a_contract_is_not_in_the_hours", t_a_person_without_a_contract_is_not_in_the_hours},

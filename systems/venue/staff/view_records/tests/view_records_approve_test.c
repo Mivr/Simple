@@ -28,7 +28,7 @@ static void t_an_approval_tells_the_shifts_and_the_hours(ctest_t *test) {
     CHECK(test, rb_says(&one, "", "Approved the schedule of 2026-12: 1 shift, 8:00 planned.\n"));
 }
 
-static void t_an_approval_after_the_month_started_says_so(ctest_t *test) {
+static void t_an_approval_after_the_month_started_is_late(ctest_t *test) {
     staff_answered_records answered = approve_answer(STAFF_OUTCOME_CHANGED, 2, 600);
     answered.late = 1;
     CHECK(test, rb_scene());
@@ -58,7 +58,7 @@ static void t_two_rules_are_counted_and_each_finding_is_listed(ctest_t *test) {
     CHECK(test, rb_contains(&answered, "- NOT_REGISTERED Alex Example (1) Fri 2026-12-04 (rule 9)\n"));
 }
 
-static void t_a_month_with_no_planned_shift_of_a_declared_person(ctest_t *test) {
+static void t_a_month_without_declared_shifts_is_refused(ctest_t *test) {
     staff_answered_records answered = approve_answer(STAFF_OUTCOME_REFUSED, 0, 0);
     CHECK(test, rb_scene());
     CHECK(test, rb_says(&answered, "", "Refused: 2026-12 has no planned shift of a declared person; nothing approved.\n"));
@@ -75,7 +75,7 @@ static void t_shifts_that_changed_while_approving_are_told(ctest_t *test) {
     CHECK(test, rb_says(&staging, "", "Not approved: the shifts changed while approving; call again.\n"));
 }
 
-static void t_a_module_refusal_is_told_with_the_words_of_its_reason(ctest_t *test) {
+static void t_refusals_while_approving_print_their_words(ctest_t *test) {
     static const struct {
         uint8_t reason;
         const char *text;
@@ -115,12 +115,12 @@ static void t_a_finding_that_does_not_block_is_not_listed(ctest_t *test) {
 
 CTEST_SUITE("view_records_approve",
             {"an_approval_tells_the_shifts_and_the_hours", t_an_approval_tells_the_shifts_and_the_hours},
-            {"an_approval_after_the_month_started_says_so", t_an_approval_after_the_month_started_says_so},
+            {"an_approval_after_the_month_started_is_late", t_an_approval_after_the_month_started_is_late},
             {"an_approval_of_no_shift_tells_zero_shifts_and_no_hours", t_an_approval_of_no_shift_tells_zero_shifts_and_no_hours},
             {"a_finding_that_does_not_block_is_not_listed", t_a_finding_that_does_not_block_is_not_listed},
             {"a_schedule_that_breaks_blocking_rules_lists_them", t_a_schedule_that_breaks_blocking_rules_lists_them},
             {"two_rules_are_counted_and_each_finding_is_listed", t_two_rules_are_counted_and_each_finding_is_listed},
-            {"a_month_with_no_planned_shift_of_a_declared_person", t_a_month_with_no_planned_shift_of_a_declared_person},
+            {"a_month_without_declared_shifts_is_refused", t_a_month_without_declared_shifts_is_refused},
             {"shifts_that_changed_while_approving_are_told", t_shifts_that_changed_while_approving_are_told},
-            {"a_module_refusal_is_told_with_the_words_of_its_reason", t_a_module_refusal_is_told_with_the_words_of_its_reason},
+            {"refusals_while_approving_print_their_words", t_refusals_while_approving_print_their_words},
             {"a_month_that_is_not_a_first_day_is_not_recorded", t_a_month_that_is_not_a_first_day_is_not_recorded})

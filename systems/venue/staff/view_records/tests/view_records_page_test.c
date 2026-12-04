@@ -78,7 +78,7 @@ static void t_an_offset_skips_that_many_rows(ctest_t *test) {
     CHECK(test, rb_says(&answered, "", expected));
 }
 
-static void t_a_name_with_a_separator_or_a_quote_is_quoted(ctest_t *test) {
+static void t_a_field_with_a_semicolon_is_quoted(ctest_t *test) {
     staff_answered_records answered = rb_export_answer(STAFF_PART_SCHEDULE, "2026-12-01", 0);
     staff_schedule_row rows[3];
     rows[0] = rb_schedule_row("2026-12-04", 21, 360, RB_ALEX);
@@ -176,7 +176,7 @@ CTEST_SUITE("view_records_page",
             {"an_offset_skips_that_many_rows", t_an_offset_skips_that_many_rows},
             {"a_schedule_that_fills_the_budget_exactly_is_shown_whole", t_a_schedule_that_fills_the_budget_exactly_is_shown_whole},
             {"one_row_past_the_budget_is_left_to_the_next_page", t_one_row_past_the_budget_is_left_to_the_next_page},
-            {"a_name_with_a_separator_or_a_quote_is_quoted", t_a_name_with_a_separator_or_a_quote_is_quoted},
+            {"a_field_with_a_semicolon_is_quoted", t_a_field_with_a_semicolon_is_quoted},
             {"a_person_nobody_knows_is_written_by_number", t_a_person_nobody_knows_is_written_by_number},
             {"a_separator_in_a_position_is_quoted_and_an_unset_one_numbered",
              t_a_separator_in_a_position_is_quoted_and_an_unset_one_numbered})

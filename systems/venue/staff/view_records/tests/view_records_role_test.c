@@ -25,7 +25,7 @@ static void t_a_position_now_counts_as_door_staff(ctest_t *test) {
                                        "Positions: bar barman; door door; others not counted.\n"));
 }
 
-static void t_a_position_can_stop_counting_as_staff(ctest_t *test) {
+static void t_roles_set_clear_and_stay(ctest_t *test) {
     staff_answered_records answered = role_answer(STAFF_OUTCOME_CHANGED, RB_BARMAN, STAFF_ROLE_NONE);
     CHECK(test, rb_scene());
     CHECK(test, rb_says(&answered, "", "Shifts of barman no longer count as staff.\n"
@@ -49,7 +49,7 @@ static void t_a_position_nobody_set_is_shown_by_number(ctest_t *test) {
     CHECK(test, rb_starts_with(&answered, "Shifts of position 20 now count as bar staff.\n"));
 }
 
-static void t_a_role_refusal_is_told_with_the_words_of_its_reason(ctest_t *test) {
+static void t_role_refusals_and_failures(ctest_t *test) {
     staff_answered_records bad = role_answer(STAFF_OUTCOME_REFUSED, RB_BARMAN, 0);
     staff_answered_records unknown = role_answer(STAFF_OUTCOME_REFUSED, 20, STAFF_ROLE_BAR);
     bad.reason = STAFF_CONTRACT_REASON_BAD_FIELD;
@@ -70,8 +70,8 @@ static void t_a_role_past_the_last_one_is_not_recorded(ctest_t *test) {
 CTEST_SUITE("view_records_role",
             {"a_position_now_counts_as_bar_staff", t_a_position_now_counts_as_bar_staff},
             {"a_position_now_counts_as_door_staff", t_a_position_now_counts_as_door_staff},
-            {"a_position_can_stop_counting_as_staff", t_a_position_can_stop_counting_as_staff},
+            {"roles_set_clear_and_stay", t_roles_set_clear_and_stay},
             {"the_role_held_again_is_unchanged", t_the_role_held_again_is_unchanged},
             {"a_position_nobody_set_is_shown_by_number", t_a_position_nobody_set_is_shown_by_number},
-            {"a_role_refusal_is_told_with_the_words_of_its_reason", t_a_role_refusal_is_told_with_the_words_of_its_reason},
+            {"role_refusals_and_failures", t_role_refusals_and_failures},
             {"a_role_past_the_last_one_is_not_recorded", t_a_role_past_the_last_one_is_not_recorded})

@@ -69,7 +69,7 @@ static void t_a_summarised_full_time_contract_shows_its_terms(ctest_t *test) {
     CHECK(test, rb_contains(&answered, " | night worker | position position 30\n"));
 }
 
-static void t_an_overlap_names_the_other_contract_and_the_day(ctest_t *test) {
+static void t_overlapping_records_are_refused_with_the_first_shared_day(ctest_t *test) {
     staff_answered_records answered = put_answer(STAFF_OUTCOME_REFUSED, 2, RB_ALEX);
     answered.reason = STAFF_CONTRACT_REASON_OVERLAP;
     answered.shifts = 1;
@@ -85,7 +85,7 @@ static void t_an_overlap_that_names_nothing_is_the_general_refusal(ctest_t *test
     CHECK(test, rb_says(&answered, "", "Refused: the change is not valid (reason 4); nothing changed.\n"));
 }
 
-static void t_a_refusal_is_told_with_the_words_of_its_reason(ctest_t *test) {
+static void t_rejections_print_their_words(ctest_t *test) {
     static const struct {
         uint8_t reason;
         const char *text;
@@ -112,6 +112,6 @@ CTEST_SUITE("view_records_contract",
             {"the_same_contract_again_is_unchanged", t_the_same_contract_again_is_unchanged},
             {"a_contract_that_the_book_does_not_hold_is_not_recorded", t_a_contract_that_the_book_does_not_hold_is_not_recorded},
             {"a_summarised_full_time_contract_shows_its_terms", t_a_summarised_full_time_contract_shows_its_terms},
-            {"an_overlap_names_the_other_contract_and_the_day", t_an_overlap_names_the_other_contract_and_the_day},
+            {"overlapping_records_are_refused_with_the_first_shared_day", t_overlapping_records_are_refused_with_the_first_shared_day},
             {"an_overlap_that_names_nothing_is_the_general_refusal", t_an_overlap_that_names_nothing_is_the_general_refusal},
-            {"a_refusal_is_told_with_the_words_of_its_reason", t_a_refusal_is_told_with_the_words_of_its_reason})
+            {"rejections_print_their_words", t_rejections_print_their_words})
