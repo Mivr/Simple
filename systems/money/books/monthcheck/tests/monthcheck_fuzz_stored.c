@@ -83,7 +83,7 @@ static void bank_statement(fuzz_cursor *cursor) {
 static void bank_line(fuzz_cursor *cursor) {
     books_bankbook_line_set fact;
     memset(&fact, 0, sizeof fact);
-    fact.line = 1u + fuzz_byte(cursor) % LINES_TRIED;
+    fact.line = fuzz_byte(cursor) < 200u ? world_now()->bankbook.book.n_lines + 1u : 1u + fuzz_byte(cursor) % LINES_TRIED;
     fact.statement = (uint16_t)(fuzz_byte(cursor) % 9u);
     fact.account = (uint8_t)(fuzz_byte(cursor) % 4u);
     fact.booked_day = fuzz_day(cursor);
@@ -94,9 +94,32 @@ static void bank_line(fuzz_cursor *cursor) {
     (void)world_fold(WORLD_TO_BANK, BOOKS_BANKBOOK_LINE_SET, &fact, sizeof fact);
 }
 
+static void bank_lines(fuzz_cursor *cursor) {
+    books_bankbook_line_set fact;
+    books_bankbook_account_set account = {.account = 1, .kind = BOOKS_ACCOUNT_BANK, .currency = WORLD_EUR,
+                                          .opened_day = NOVEMBER_2026 - 400};
+    uint8_t count = (uint8_t)(2u + fuzz_byte(cursor) % 3u);
+    int32_t day = fuzz_day(cursor);
+    if (world_now()->bankbook.book.n_accounts == 0u) {
+        (void)world_fold(WORLD_TO_BANK, BOOKS_BANKBOOK_ACCOUNT_SET, &account, sizeof account);
+    }
+    for (uint8_t index = 0; index < count; index++) {
+        memset(&fact, 0, sizeof fact);
+        fact.line = world_now()->bankbook.book.n_lines + 1u;
+        fact.account = 1;
+        fact.booked_day = day;
+        fact.value_day = day;
+        fact.amount_cents = fuzz_amount(cursor);
+        fact.rows = 1;
+        (void)world_fold(WORLD_TO_BANK, BOOKS_BANKBOOK_LINE_SET, &fact, sizeof fact);
+    }
+}
+
 static void stored_report(fuzz_cursor *cursor) {
     books_fiscal_report_set fact;
-    if (world_now()->fiscal.book.n_devices < 2u) (void)world_device(BOOKS_REGISTER_BAR, BOOKS_MIRROR_POS, "2026-01-01");
+    while (world_now()->fiscal.book.n_devices < 2u) {
+        if (world_device(BOOKS_REGISTER_BAR, BOOKS_MIRROR_POS, "2026-01-01") == 0u) break;
+    }
     memset(&fact, 0, sizeof fact);
     fact.device = (uint8_t)(fuzz_byte(cursor) % 4u);
     fact.kind = fuzz_byte(cursor) < 128u ? BOOKS_REPORT_PAYMENTS : BOOKS_REPORT_VAT;
@@ -168,7 +191,8 @@ static void outside_money(fuzz_cursor *cursor) {
 }
 
 void stored_fold(fuzz_cursor *cursor, uint8_t choice) {
-    static void (*const folds[])(fuzz_cursor *) = {bank_account, bank_statement, bank_line, stored_report,
-                                                   month_mark,   month_close,    stored_member, outside_money};
+    static void (*const folds[])(fuzz_cursor *) = {bank_account, bank_statement, bank_line,     bank_lines,
+                                                   stored_report, month_mark,   month_close, stored_member,
+                                                   outside_money};
     folds[choice % (sizeof folds / sizeof folds[0])](cursor);
 }

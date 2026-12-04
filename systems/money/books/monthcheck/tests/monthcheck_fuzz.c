@@ -7,7 +7,7 @@
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
-enum { STORED_KINDS = 8, OPS = 12, STORED_FIRST_MAX = 24, OPS_MAX = 96, FULL_FROM = 216, HUGE_FROM = 240 };
+enum { STORED_KINDS = 9, OPS = 14, STORED_FIRST_MAX = 24, OPS_MAX = 96, FULL_FROM = 216, HUGE_FROM = 240 };
 
 static model_book model;
 
@@ -136,12 +136,28 @@ static void refusal(fuzz_cursor *cursor) {
     fold_answer(2, refused.kind, refused.subject);
 }
 
+static void probe(fuzz_cursor *cursor) {
+    monthcheck_inputs inputs = world_inputs();
+    monthcheck_list list;
+    books_month_figures figures;
+    int32_t month = fuzz_month(cursor);
+    int32_t today = fuzz_day(cursor);
+    if (monthcheck_check(&inputs, month, today, &list)) {
+        for (uint32_t index = 0; index < MONTHCHECK_ITEMS; index++) {
+            fuzz_require(list.items[index].state >= MONTHCHECK_DONE && list.items[index].state <= MONTHCHECK_BEFORE_BOOKS);
+        }
+        fuzz_require(list.month_day == month && list.ready <= 1u && list.closed <= 1u);
+    }
+    (void)monthcheck_figures(&inputs, month, &figures);
+}
+
 static void run_op(fuzz_cursor *cursor, uint8_t operation) {
     if (operation < STORED_KINDS) stored_fold(cursor, operation);
     if (operation == STORED_KINDS) raise_fold(cursor);
     if (operation == STORED_KINDS + 1u) tick(cursor);
     if (operation == STORED_KINDS + 2u) refusal(cursor);
     if (operation == STORED_KINDS + 3u) close_request(cursor);
+    if (operation == STORED_KINDS + 4u) probe(cursor);
     compare_book();
 }
 
