@@ -65,7 +65,7 @@ static void build_calendar(prng *source) {
     (void)rb_series(ids[4], names[draw(source, POOL)]);
     for (unsigned index = 0; index < 4u; index++) {
         rb_event_spec event = {ids[index], dates[index], 22, 0, 420, names[draw(source, POOL)], NULL, (uint8_t)(1u + draw(source, 3))};
-        event.hour = (int32_t)(draw(source, 5) * 3u + 8u);
+        event.hour = draw(source, 3) == 0u ? 22 : (int32_t)(draw(source, 5) * 3u + 8u);
         if (draw(source, 5) != 0u) (void)rb_event(&event);
     }
     if (draw(source, 8) == 0u) rb_calendar()->n_events = 100000u;
