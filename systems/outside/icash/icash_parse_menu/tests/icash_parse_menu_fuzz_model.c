@@ -170,6 +170,16 @@ static bool puts_before(uint32_t count) {
     return true;
 }
 
+static bool puts_end_well(uint32_t count, uint32_t slices) {
+    const fuzz_output *last = fuzz_output_at(count - 1u);
+    outcall_result result;
+    icash_done done;
+    if (count < 2 || last->head.kind != ICASH_OUTCALL_RESULT || slices >= ICASH_PARSE_MENU_SLICES_MAX - 1u) return true;
+    memcpy(&result, last->payload, sizeof result);
+    memcpy(&done, result.done_arg, sizeof done);
+    return done.answer != ICASH_ANSWER_MALFORMED;
+}
+
 static bool answer_kind_holds(const fuzz_output *last, uint16_t operation) {
     outcall_result result;
     icash_done done;
@@ -194,15 +204,19 @@ static bool refusal_first(const icash_parse_menu_go *sent, uint32_t count) {
            done.answer == ICASH_ANSWER_CHANGE_REFUSED;
 }
 
+static bool next_holds(const icash_parse_menu_go *sent, const outcall_answered *answered, const fuzz_output *last) {
+    icash_parse_next next;
+    memcpy(&next, last->payload, sizeof next);
+    if (answered->in_blob == 0 || next.go_seq != answered->go_seq || next.operation != sent->operation) return false;
+    return memcmp(next.hash, answered->blob_hash, 32) == 0 && next.rows > 0 && next.call == sent->call;
+}
+
 static bool body_answer_holds(const icash_parse_menu_go *sent, const outcall_answered *answered, uint32_t count) {
     const fuzz_output *last = fuzz_output_at(count - 1u);
-    icash_parse_next next;
     if (!listing(sent->operation)) return refusal_first(sent, count) && result_holds(last, answered->go_seq, 200);
-    if (!puts_before(count - 1u)) return false;
+    if (!puts_before(count - 1u) || (answered->in_blob != 0 && !puts_end_well(count, 0))) return false;
     if (last->head.kind != ICASH_PARSE_NEXT) return result_holds(last, answered->go_seq, 200);
-    memcpy(&next, last->payload, sizeof next);
-    return answered->in_blob != 0 && next.go_seq == answered->go_seq && next.operation == sent->operation &&
-           memcmp(next.hash, answered->blob_hash, 32) == 0 && next.rows > 0 && next.call == sent->call;
+    return next_holds(sent, answered, last);
 }
 
 static bool plain_answer_holds(const icash_parse_menu_go *sent, const outcall_answered *answered, uint32_t count) {
@@ -254,7 +268,7 @@ bool model_slice_holds(const icash_parse_menu_menu *state, const icash_parse_sli
     uint32_t count = fuzz_outputs();
     const fuzz_output *last = fuzz_output_at(count == 0 ? 0 : count - 1u);
     if (!slice_of(walk, slice)) return count == 0;
-    if (count == 0 || !puts_before(count - 1u)) return false;
+    if (count == 0 || !puts_before(count - 1u) || !puts_end_well(count, walk->slices)) return false;
     return last->head.kind == ICASH_PARSE_NEXT || result_holds(last, walk->go_seq, 200);
 }
 

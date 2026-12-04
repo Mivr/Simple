@@ -13,6 +13,7 @@ typedef struct {
     uint32_t used;
     uint64_t state;
     uint32_t next_id;
+    bool clean;
 } doc_writer;
 
 static const char *const values[] = {
@@ -32,6 +33,14 @@ static const char *const group_keys[GROUP_KEYS] = {
     "SaleItemGroupImage", "SaleItemGroupOrder", "SaleItemGroupBulmarCreditSmetka",
     "SaleItemGroupBulmarCreditSubSmetka", "SaleItemGroupBulmarDebitSmetka", "SaleItemGroupBulmarDebitSubSmetka",
     "SaleItemGroupCreateUserID", "SaleItemGroupCreateDate", "SaleItemGroupColor",
+};
+
+static const char *const item_values[ITEM_KEYS] = {
+    "", "'Normal'", "0", "'6.500000'", "2", "1", "'1041'", "'3,7'", "'Бира, Наливна'", "'Лимонада'",
+};
+
+static const char *const group_values[GROUP_KEYS] = {
+    "", "'Напитки'", "null", "null", "''", "null", "1", "''", "''", "''", "''", "7", "'2025-03-14 19:05:00'", "",
 };
 
 static uint32_t draw(doc_writer *writer, uint32_t below) {
@@ -58,8 +67,29 @@ static void put_value(doc_writer *writer, bool identity) {
     put(writer, values[draw(writer, sizeof values / sizeof values[0])]);
 }
 
+static void put_key(doc_writer *writer, const char *key, bool first) {
+    put(writer, first ? "'" : ",'");
+    put(writer, key);
+    put(writer, "':");
+}
+
+static void put_clean(doc_writer *writer, const char *const *keys, const char *const *good, uint32_t count) {
+    put(writer, "{");
+    for (uint32_t index = 0; index < count; index++) {
+        if (good[index][0] == 0 && index > 0) continue;
+        put_key(writer, keys[index], index == 0);
+        if (index == 0 || draw(writer, 40) == 0) put_value(writer, index == 0);
+        else put(writer, good[index]);
+    }
+    put(writer, "}");
+}
+
 static void put_row(doc_writer *writer, const char *const *keys, uint32_t count) {
     bool first = true;
+    if (writer->clean) {
+        put_clean(writer, keys, count == ITEM_KEYS ? item_values : group_values, count);
+        return;
+    }
     if (draw(writer, 24) == 0) {
         put(writer, values[draw(writer, sizeof values / sizeof values[0])]);
         return;
@@ -68,10 +98,8 @@ static void put_row(doc_writer *writer, const char *const *keys, uint32_t count)
     for (uint32_t index = 0; index < count; index++) {
         uint32_t times = draw(writer, 12) == 0 ? 0u : draw(writer, 30) == 0 ? 2u : 1u;
         for (uint32_t turn = 0; turn < times; turn++) {
-            put(writer, first ? "'" : ",'");
+            put_key(writer, keys[index], first);
             first = false;
-            put(writer, keys[index]);
-            put(writer, "':");
             put_value(writer, index == 0);
         }
     }
@@ -90,6 +118,7 @@ static void put_total(doc_writer *writer, uint32_t rows) {
 static void put_list(doc_writer *writer, bool items) {
     static const char *const statuses[] = {"1", "1", "1", "'1'", "0", "2"};
     uint32_t rows = draw(writer, ROWS_MOST);
+    writer->clean = draw(writer, 2) == 0;
     put(writer, "{'status':");
     put(writer, statuses[draw(writer, 6)]);
     put(writer, ",'error_message':'sort must be in list: x','data':{");
@@ -119,7 +148,7 @@ static void put_write(doc_writer *writer) {
 }
 
 uint32_t fuzz_document(const uint8_t *data, uint32_t size, unsigned char *body, uint32_t room) {
-    doc_writer writer = {.body = body, .room = room, .used = 0, .state = 0x9E3779B97F4A7C15u, .next_id = 0};
+    doc_writer writer = {.body = body, .room = room, .used = 0, .state = 0x9E3779B97F4A7C15u, .next_id = 0, .clean = false};
     uint32_t mode = size == 0 ? 0 : data[0] % DOC_MODES;
     for (uint32_t index = 0; index < size && index < 8; index++) writer.state ^= (uint64_t)data[index] << (8u * index);
     if (writer.state == 0) writer.state = 1;
