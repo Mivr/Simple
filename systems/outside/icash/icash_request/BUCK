@@ -25,10 +25,11 @@ c_library(
     name = "bench",
     srcs = [
         "tests/icash_request_bench.c",
+        "tests/icash_request_direct.c",
         "tests/icash_request_fill.c",
         "tests/icash_request_money.c",
     ],
-    headers = ["tests/icash_request_bench.h"],
+    headers = ["tests/icash_request_bench.h", "tests/icash_request_direct.h"],
     exported_deps = [
         ":icash_request",
         "//lib/base/core:core",
@@ -63,5 +64,29 @@ c_test(
 c_test(
     name = "icash_request_session_test",
     srcs = ["tests/icash_request_session_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "icash_request_conversation_test",
+    srcs = ["tests/icash_request_conversation_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "icash_request_module_test",
+    srcs = ["tests/icash_request_module_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "icash_request_stored_test",
+    srcs = ["tests/icash_request_stored_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "icash_request_trap_test",
+    srcs = ["tests/icash_request_trap_test.c"],
     deps = [":bench"],
 )
