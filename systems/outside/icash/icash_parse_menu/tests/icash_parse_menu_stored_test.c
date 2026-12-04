@@ -88,6 +88,20 @@ static void t_rows_on_a_stored_walk_past_the_page_is_refused(ctest_t *test) {
     CHECK(test, walk_failed());
 }
 
+static void t_a_stored_walk_past_the_record_ranges_asks_no_slice(ctest_t *test) {
+    CHECK(test, walk_open());
+    image.walk.offset = ICASH_WALK_BYTES_MAX + 1u;
+    CHECK(test, save());
+    bench_clear();
+    CHECK_EQ_U64(test, bench_tick(), EVTEST_OK);
+    CHECK_EQ_U64(test, bench_records(), 0);
+    image.walk.offset = 0;
+    image.walk.phase = ICASH_WALK_PHASE_MAX + 1u;
+    CHECK(test, save());
+    CHECK_EQ_U64(test, bench_tick(), EVTEST_OK);
+    CHECK_EQ_U64(test, bench_records(), 0);
+}
+
 static void t_a_stored_walk_of_another_operation_is_not_read(ctest_t *test) {
     CHECK(test, walk_open());
     image.walk.operation = ICASH_OP_RECEIPT;
@@ -113,5 +127,6 @@ CTEST_SUITE("icash_parse_menu_stored",
              t_stored_fold_outside_the_array_changes_nothing_in_a_full_state},
             {"slices_on_a_stored_count_past_the_limit_is_refused", t_slices_on_a_stored_count_past_the_limit_is_refused},
             {"rows_on_a_stored_walk_past_the_page_is_refused", t_rows_on_a_stored_walk_past_the_page_is_refused},
+            {"a_stored_walk_past_the_record_ranges_asks_no_slice", t_a_stored_walk_past_the_record_ranges_asks_no_slice},
             {"a_stored_walk_of_another_operation_is_not_read", t_a_stored_walk_of_another_operation_is_not_read},
             {"refold_gives_the_same_state", t_refold_gives_the_same_state})

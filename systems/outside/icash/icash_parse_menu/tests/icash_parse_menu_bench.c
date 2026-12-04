@@ -149,6 +149,12 @@ uint32_t bench_blob_reads_most(void) {
     return blob_reads_most;
 }
 
+void bench_set_blob(const unsigned char *hash, const unsigned char *bytes, uint32_t length) {
+    blob_length = length < sizeof bench_blob_bytes ? length : (uint32_t)sizeof bench_blob_bytes;
+    memcpy(blob_hash, hash, sizeof blob_hash);
+    if (blob_length > 0) memcpy(bench_blob_bytes, bytes, blob_length);
+}
+
 static evtest_event event_of(uint16_t kind, const void *bytes, uint32_t length) {
     evtest_event event = {.kind = kind, .len = length, .payload = bytes, .time_us = bench_now_s * MICROS};
     return event;

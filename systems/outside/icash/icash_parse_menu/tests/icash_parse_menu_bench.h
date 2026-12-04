@@ -81,6 +81,7 @@ void bench_refusing(bool enabled);
 void bench_blob_missing(bool missing);
 uint32_t bench_blob_reads(void);
 uint32_t bench_blob_reads_most(void);
+void bench_set_blob(const unsigned char *hash, const unsigned char *bytes, uint32_t length);
 
 icash_arg bench_arg(void);
 uint64_t bench_go(uint16_t operation, const icash_arg *arg);

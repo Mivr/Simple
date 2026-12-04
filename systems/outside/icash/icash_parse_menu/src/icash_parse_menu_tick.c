@@ -4,12 +4,16 @@
 
 enum { HTTP_OK = 200 };
 
+static bool walk_in_ranges(const icash_parse_menu_walk *walk) {
+    return walk->offset <= ICASH_WALK_BYTES_MAX && walk->rows <= ICASH_WALK_BYTES_MAX && walk->phase <= ICASH_WALK_PHASE_MAX;
+}
+
 void icash_parse_menu_on_clock_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out) {
     const icash_parse_menu_menu *menu = icash_parse_menu_read_menu(view);
     icash_parse_slice slice;
     (void)head;
     (void)event;
-    if (menu == NULL || menu->walk.open == 0) return;
+    if (menu == NULL || menu->walk.open == 0 || !walk_in_ranges(&menu->walk)) return;
     memset(&slice, 0, sizeof slice);
     slice.go_seq = menu->walk.go_seq;
     memcpy(slice.hash, menu->walk.hash, sizeof slice.hash);

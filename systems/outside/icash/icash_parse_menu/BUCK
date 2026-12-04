@@ -111,3 +111,20 @@ c_test(
     srcs = ["tests/icash_parse_menu_stored_test.c"],
     deps = [":bench"],
 )
+
+c_library(
+    name = "fuzzkit",
+    srcs = [
+        "tests/icash_parse_menu_fuzz_doc.c",
+        "tests/icash_parse_menu_fuzz_host.c",
+        "tests/icash_parse_menu_fuzz_model.c",
+    ],
+    headers = ["tests/icash_parse_menu_fuzz.h"],
+    exported_deps = [":bench", "//lib/rt/evcat:evcat"],
+)
+
+c_fuzz(
+    name = "icash_parse_menu_fuzz",
+    srcs = ["tests/icash_parse_menu_fuzz.c"],
+    deps = [":fuzzkit"],
+)
