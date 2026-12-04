@@ -33,6 +33,23 @@ static bool fold_answer(uint16_t slot_offset, const model_raise *raised) {
     return direct_fold_seq((uint16_t)(DIRECT_RAISE_SLOT + slot_offset), &opened, sizeof opened, ++next_seq);
 }
 
+static bool raised_as(const model_raise *expected, uint16_t kind, const char *title) {
+    return expected->raised && expected->kind == kind &&
+           bench_is((core_str_t){expected->title, expected->title_bytes}, title);
+}
+
+static bool step_in_order(uint16_t kind, const char *title) {
+    model_raise expected;
+    if (!tick_matches_model(bench_noon("2026-11-25"), &expected) || !raised_as(&expected, kind, title)) return false;
+    return fold_answer(0, &expected) && fold_answer(1, &expected);
+}
+
+static bool raised_and_opened(int64_t now_s, uint16_t kind) {
+    model_raise expected;
+    if (!tick_matches_model(now_s, &expected) || !expected.raised || expected.kind != kind) return false;
+    return fold_answer(1, &expected);
+}
+
 static void t_the_fuzz_world_raises_in_the_old_order(ctest_t *test) {
     static const uint16_t kinds[ORDER] = {NOTIFY_KIND_LABOUR_FINDING, NOTIFY_KIND_LABOUR_FINDING,
                                           NOTIFY_KIND_SCHEDULE_UNAPPROVED, NOTIFY_KIND_COVERAGE, NOTIFY_KIND_COVERAGE};
@@ -41,12 +58,7 @@ static void t_the_fuzz_world_raises_in_the_old_order(ctest_t *test) {
                                               "Staffing 2026-11-19"};
     model_raise expected;
     CHECK(test, fuzz_world_build());
-    for (uint32_t step = 0; step < ORDER; step++) {
-        CHECK(test, tick_matches_model(bench_noon("2026-11-25"), &expected));
-        CHECK(test, expected.raised && expected.kind == kinds[step]);
-        CHECK(test, bench_is((core_str_t){expected.title, expected.title_bytes}, titles[step]));
-        CHECK(test, fold_answer(0, &expected) && fold_answer(1, &expected));
-    }
+    for (uint32_t step = 0; step < ORDER; step++) CHECK(test, step_in_order(kinds[step], titles[step]));
     CHECK(test, tick_matches_model(bench_noon("2026-11-25"), &expected));
     CHECK(test, !expected.raised);
     CHECK_EQ_U64(test, labourwatch_raised_count(direct_raises()), ORDER);
@@ -55,12 +67,8 @@ static void t_the_fuzz_world_raises_in_the_old_order(ctest_t *test) {
 static void t_an_approved_month_is_not_asked_for_in_the_fuzz_world(ctest_t *test) {
     model_raise expected;
     CHECK(test, fuzz_world_build());
-    CHECK(test, tick_matches_model(bench_noon("2026-12-26"), &expected));
-    CHECK(test, expected.raised && expected.kind == NOTIFY_KIND_LABOUR_FINDING);
-    CHECK(test, fold_answer(1, &expected));
-    CHECK(test, tick_matches_model(bench_noon("2026-12-26"), &expected));
-    CHECK(test, expected.raised && expected.kind == NOTIFY_KIND_COVERAGE);
-    CHECK(test, fold_answer(1, &expected));
+    CHECK(test, raised_and_opened(bench_noon("2026-12-26"), NOTIFY_KIND_LABOUR_FINDING));
+    CHECK(test, raised_and_opened(bench_noon("2026-12-26"), NOTIFY_KIND_COVERAGE));
     CHECK(test, tick_matches_model(bench_noon("2026-12-26"), &expected));
     CHECK(test, !expected.raised);
 }

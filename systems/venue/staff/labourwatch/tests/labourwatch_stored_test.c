@@ -161,6 +161,18 @@ static void t_a_stored_used_mark_of_any_value_holds_its_slot(ctest_t *test) {
     CHECK(test, !labourwatch_waiting(bench_raises(), NOTIFY_KIND_LABOUR_FINDING, finding));
 }
 
+static void t_a_refusal_naming_seq_zero_answers_nothing(ctest_t *test) {
+    CHECK(test, short_rest_open());
+    memset(&world, 0, sizeof world);
+    world.pending[0] = (labourwatch_pending){.seq = 0, .used = 1};
+    world.pending[0].pair.kind = NOTIFY_KIND_LABOUR_FINDING;
+    memcpy(world.pending[0].pair.subject, finding, sizeof finding);
+    CHECK(test, preset_world());
+    CHECK_EQ_I64(test, bench_refusal(0, BENCH_SYSTEM), EVTEST_OK);
+    CHECK_EQ_U64(test, bench_total(), 0);
+    CHECK(test, labourwatch_waiting(bench_raises(), NOTIFY_KIND_LABOUR_FINDING, finding));
+}
+
 CTEST_SUITE("labourwatch_stored",
             {"refold_gives_the_same_state", t_refold_gives_the_same_state},
             {"stored_fold_outside_the_array_changes_nothing_in_a_full_state",
@@ -169,4 +181,5 @@ CTEST_SUITE("labourwatch_stored",
              t_append_on_a_stored_raised_count_past_the_limit_is_refused},
             {"counts_saturate_at_the_top_of_their_type", t_counts_saturate_at_the_top_of_their_type},
             {"a_stored_pending_of_a_bad_pair_answers_no_refusal", t_a_stored_pending_of_a_bad_pair_answers_no_refusal},
-            {"a_stored_used_mark_of_any_value_holds_its_slot", t_a_stored_used_mark_of_any_value_holds_its_slot})
+            {"a_stored_used_mark_of_any_value_holds_its_slot", t_a_stored_used_mark_of_any_value_holds_its_slot},
+            {"a_refusal_naming_seq_zero_answers_nothing", t_a_refusal_naming_seq_zero_answers_nothing})

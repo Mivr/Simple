@@ -123,10 +123,10 @@ void bench_month_of(const char *month, uint8_t subject[NOTIFY_SUBJECT_BYTES]) {
     labourwatch_day_subject(bench_month(month), subject);
 }
 
-uint32_t bench_word(const uint8_t subject[NOTIFY_SUBJECT_BYTES], uint32_t at) {
+uint32_t bench_word(const uint8_t subject[NOTIFY_SUBJECT_BYTES], uint32_t offset) {
     uint32_t value = 0;
     for (uint32_t index = 0; index < WORD_BYTES; index++) {
-        value |= (uint32_t)subject[at + index] << (BYTE_BITS * index);
+        value |= (uint32_t)subject[offset + index] << (BYTE_BITS * index);
     }
     return value;
 }

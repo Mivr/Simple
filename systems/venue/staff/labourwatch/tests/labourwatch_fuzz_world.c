@@ -22,7 +22,7 @@ static const world_shift world_shifts[] = {
     {7, "2026-12-15", 22, 480, BENCH_BEN}, {8, "2026-12-16", 17, 300, BENCH_BEN},
 };
 
-static const char *const world_nights[] = {"2026-11-12", "2026-11-19", "2026-12-04", "2026-12-12"};
+static const char *const world_nights[] = {"2000-01-03", "2026-11-12", "2026-11-19", "2026-12-04", "2026-12-12"};
 
 static void world_event_id(uint8_t identity[STAFF_ID_BYTES], unsigned number) {
     memset(identity, 0, STAFF_ID_BYTES);
@@ -79,7 +79,7 @@ static void world_money(void) {
     for (uint32_t index = 0; index < sizeof world_nights / sizeof world_nights[0]; index++) {
         venue_money_night *night = &money->night[money->n_nights++];
         night->night = bench_day(world_nights[index]);
-        night->final = index == 2u ? 0u : 1u;
+        night->final = index == 3u ? 0u : 1u;
         night->hours[VENUE_MONEY_LANE_BAR][BENCH_H_2300].receipts = (uint16_t)(30u + index * 40u);
         night->hours[VENUE_MONEY_LANE_BAR][BENCH_H_2300].cents = (int32_t)(30u + index * 40u) * 900;
     }

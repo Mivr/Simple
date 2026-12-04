@@ -99,6 +99,6 @@ bool bench_is(core_str_t value, const char *expected);
 void bench_finding(uint32_t person, const char *night, uint8_t rule, uint8_t subject[NOTIFY_SUBJECT_BYTES]);
 void bench_day_of(const char *day, uint8_t subject[NOTIFY_SUBJECT_BYTES]);
 void bench_month_of(const char *month, uint8_t subject[NOTIFY_SUBJECT_BYTES]);
-uint32_t bench_word(const uint8_t subject[NOTIFY_SUBJECT_BYTES], uint32_t at);
+uint32_t bench_word(const uint8_t subject[NOTIFY_SUBJECT_BYTES], uint32_t offset);
 
 #endif
