@@ -146,4 +146,26 @@ a catalog row. `banktool_fuzz.c` is replaced by `bank_ask_fuzz.c` here and the v
 
 ## Mutation check
 
-MUTATION_TABLE
+Each key guard of `src/` was broken once, alone; the san build of the package's tests and the fuzz target
+(`-seed=1 -runs=200000`, a local run of the fuzz build) were run each time against the final tests and fuzz, and
+`src/` was restored with `git checkout` (clean after every run). The fuzz column is the input count the run had
+reached when it stopped on the mutant.
+
+| Mutant | File | Guard broken | Directed tests failing | Fuzz stopped near |
+| --- | --- | --- | --- | --- |
+| M1 | `bank_ask_on.c` | a tool of 159 (`CALL_TOOL_MAX`) is dropped | 1 (`a_tool_past_the_table_is_broken_on_the_card_answer`) | 10,534 |
+| M2 | `bank_ask_on.c` | a tail longer than `args_bytes` passes | 1 (`a_tail_unlike_its_length_is_broken`) | 1,495 |
+| M3 | `bank_ask_on.c` | no scratch size check | 1 (`no_scratch_or_a_small_one_is_broken`) | 1,566 |
+| M4 | `bank_ask_request.c` | a due date of today is refused | 1 (`due_date_runs_from_today_to_a_year_ahead`) | 11,493 |
+| M5 | `bank_ask_close.c` | a paid date of today is refused | 7 | 2,114 |
+| M6 | `bank_ask_card.c` | 63 nights pass | 1 (`card_income_checks_dates_then_the_range_then_offset`) | 16,366 |
+| M7 | `bank_ask_allowed.c` | a full request list is not refused | 2 | 22,047 |
+| M8 | `bank_ask_allowed.c` | a gone beneficiary is paid | 2 | 12,625 |
+| M9 | `bank_ask_allowed.c` | a stored beneficiary IBAN of 1 to 14 bytes is sent | 1 (`a_stored_beneficiary_iban_of_a_bad_length_is_not_valid`) | 29,774 |
+| M10 | `bank_ask_text.c` | a stored day of 1999-12-31 is echoed | 1 (`a_stored_paid_day_outside_the_days_is_echoed_as_zero`) | 114,364 |
+| M11 | `bank_ask_text.c` | a shown day past 2199-12-31 is not cut | 1 (`the_due_window_names_its_last_day_from_the_call_time`) | 89,673 |
+| M12 | `bank_ask_text.c` | request 3 is found without a record | 1 (`a_request_beyond_the_count_is_not_found`) | 30,840 |
+| M13 | `bank_ask_request.c` | invoice ids up to 100 need not exist | 1 (`invoice_ids_are_one_to_sixteen_different_existing_ids`) | 13,565 |
+| M14 | `bank_ask_card.c` | a range from tonight runs past it | 1 (`a_range_lists_each_night_with_a_record`) | 4,778 |
+| M15 | `bank_ask_allowed.c` | `other_request` is not named | 1 (`each_unpayable_invoice_is_refused_before_anything_is_submitted`) | 26,491 |
+| M16 | `bank_ask_on.c` | slot 6 is answered | 1 (`an_address_outside_its_ranges_is_dropped`) | 15,596 |

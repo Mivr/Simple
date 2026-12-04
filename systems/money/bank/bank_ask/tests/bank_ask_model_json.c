@@ -234,7 +234,7 @@ static void choose_request(model_call *call, const model_world *world, const uin
 }
 
 static void choose_closing(model_call *call, const model_world *world, const uint8_t selectors[MODEL_SELECTORS]) {
-    call->request = pick(requests, sizeof requests / sizeof requests[0], selectors[1] % 16u == 0u ? selectors[2] : 0u);
+    call->request = selectors[1] % 16u == 1u ? &absent : mostly(requests, sizeof requests / sizeof requests[0], 4, selectors[2]);
     if (call->tool == MODEL_LIST) {
         call->status = seldom(statuses, sizeof statuses / sizeof statuses[0], selectors[3]);
         call->offset = seldom(list_offsets, sizeof list_offsets / sizeof list_offsets[0], selectors[6]);

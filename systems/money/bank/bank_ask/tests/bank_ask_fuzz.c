@@ -315,12 +315,28 @@ static void check_raw(const call_request *call, const sending *send, const deliv
     }
 }
 
+static const uint16_t edge_tools[] = {0, 1, 2, 3, 4, 5, 6, 7, CALL_TOOL_MAX - 1u, CALL_TOOL_MAX, CALL_TOOL_MAX + 1u,
+                                     UINT16_MAX};
+static const uint8_t edge_callers[] = {0, CALL_CALLER_PERSON, 2, CALL_CALLER_LOGGED, CALL_CALLER_LOGGED + 1u, UINT8_MAX};
+static const uint16_t edge_systems[] = {0, 1, BENCH_SYSTEM, CALL_SYSTEM_MAX, CALL_SYSTEM_MAX + 1u, UINT16_MAX};
+static const uint16_t edge_slots[] = {0, 1, BENCH_SLOT, CALL_SLOT_MAX, CALL_SLOT_MAX + 1u, UINT16_MAX};
+
 static void scramble(call_request *call, const uint8_t *bytes) {
-    call->ticket.tool = (uint16_t)(bytes[0] % 4u == 0u ? (unsigned)(bytes[1] | (bytes[2] << 8)) : bytes[1] % 170u);
-    call->ticket.caller = (uint8_t)(bytes[3] % 5u);
+    call->ticket.tool = edge_tools[bytes[0] % (sizeof edge_tools / sizeof edge_tools[0])];
+    if (bytes[0] >= 0xF0u) call->ticket.tool = (uint16_t)(bytes[1] | (bytes[2] << 8));
+    call->ticket.caller = edge_callers[bytes[3] % sizeof edge_callers];
     call->ticket.reserved = (uint8_t)(bytes[4] % 4u == 0u ? bytes[5] : 0u);
-    call->address.system = (uint16_t)(bytes[6] % 18u);
-    call->address.slot = (uint16_t)(bytes[7] % 7u);
+    call->address.system = edge_systems[bytes[6] % (sizeof edge_systems / sizeof edge_systems[0])];
+    call->address.slot = edge_slots[bytes[7] % (sizeof edge_slots / sizeof edge_slots[0])];
+}
+
+static uint32_t args_bytes_of(const uint8_t *bytes, uint32_t tail_bytes) {
+    static const uint32_t limits[] = {0, 1, CALL_ARGS_MAX, CALL_ARGS_MAX + 1u, UINT32_MAX};
+    uint8_t choice = bytes[0] % 8u;
+    if (choice == 0u) return tail_bytes + 1u;
+    if (choice == 1u && tail_bytes > 0u) return tail_bytes - 1u;
+    if (choice == 2u) return (uint32_t)(bytes[1] | (bytes[2] << 8));
+    return limits[bytes[3] % (sizeof limits / sizeof limits[0])];
 }
 
 static void run_raw(const uint8_t *data, const uint8_t *tail, size_t tail_bytes) {
@@ -330,7 +346,7 @@ static void run_raw(const uint8_t *data, const uint8_t *tail, size_t tail_bytes)
     send.tail_bytes = (uint32_t)(tail_bytes < RAW_CAP ? tail_bytes : RAW_CAP);
     call = bench_call((uint16_t)(data[1] % 8u), send.tail_bytes);
     if ((data[0] & 4u) != 0u) scramble(&call, data + SELECTORS_AT);
-    if ((data[0] & 8u) != 0u) call.args_bytes = (uint32_t)(data[2] | (data[3] << 8));
+    if ((data[0] & 8u) != 0u) call.args_bytes = args_bytes_of(data + 2, send.tail_bytes);
     if (!deliver(&call, &send, &seen)) return;
     check_raw(&call, &send, &seen);
 }

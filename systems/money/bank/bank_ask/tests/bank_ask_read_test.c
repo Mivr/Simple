@@ -47,6 +47,7 @@ static void t_a_range_lists_each_night_with_a_record(ctest_t *test) {
     CHECK(test, bench_reset());
     CHECK(test, range_is("{\"from_date\":\"2026-11-24\",\"to_date\":\"2026-11-30\"}", "2026-11-24", "2026-11-30"));
     CHECK(test, range_is("{\"from_date\":\"2026-11-26\"}", "2026-11-26", "2026-11-30"));
+    CHECK(test, range_is("{\"from_date\":\"2026-11-30\"}", "2026-11-30", "2026-11-30"));
     CHECK(test, range_is("{\"from_date\":\"2026-11-02\"}", "2026-11-02", "2026-11-08"));
     CHECK(test, range_is("{\"to_date\":\"2026-11-28\"}", "2026-11-22", "2026-11-28"));
     CHECK(test, range_is("{\"from_date\":\"2026-12-02\"}", "2026-12-02", "2026-12-08"));
