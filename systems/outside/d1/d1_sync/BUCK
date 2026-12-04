@@ -114,3 +114,22 @@ c_test(
     srcs = ["tests/d1_sync_layout_test.c"],
     deps = [":bench"],
 )
+
+c_library(
+    name = "fuzzkit",
+    srcs = [
+        "tests/d1_sync_fuzz_host.c",
+        "tests/d1_sync_fuzz_model.c",
+        "tests/d1_sync_fuzz_model_end.c",
+        "tests/d1_sync_fuzz_out.c",
+        "tests/d1_sync_fuzz_tie.c",
+    ],
+    headers = ["tests/d1_sync_fuzz.h"],
+    exported_deps = [":bench", "//lib/rt/evcat:evcat"],
+)
+
+c_fuzz(
+    name = "d1_sync_fuzz",
+    srcs = ["tests/d1_sync_fuzz.c"],
+    deps = [":fuzzkit"],
+)
