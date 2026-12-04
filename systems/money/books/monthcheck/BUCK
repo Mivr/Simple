@@ -25,3 +25,109 @@ c_library(
     ],
     visibility = ["PUBLIC"],
 )
+
+c_library(
+    name = "world",
+    srcs = [
+        "tests/monthcheck_world.c",
+        "tests/monthcheck_world_books.c",
+        "tests/monthcheck_world_night.c",
+        "tests/monthcheck_world_out.c",
+        "tests/monthcheck_world_scene.c",
+    ],
+    headers = ["tests/monthcheck_world.h"],
+    deps = [
+        "//lib/fmt/eutime:eutime",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/rt/evcontract:evcontract",
+        "//systems/front/notify/catalog:catalog",
+        "//systems/money/foreign:foreign",
+    ],
+    exported_deps = [":monthcheck"],
+)
+
+c_test(
+    name = "monthcheck_states_test",
+    srcs = ["tests/monthcheck_states_test.c"],
+    deps = [":world"],
+)
+
+c_test(
+    name = "monthcheck_money_test",
+    srcs = ["tests/monthcheck_money_test.c"],
+    deps = [":world"],
+)
+
+c_test(
+    name = "monthcheck_people_test",
+    srcs = ["tests/monthcheck_people_test.c"],
+    deps = [":world"],
+)
+
+c_test(
+    name = "monthcheck_fiscal_test",
+    srcs = ["tests/monthcheck_fiscal_test.c"],
+    deps = [":world"],
+)
+
+c_test(
+    name = "monthcheck_figures_test",
+    srcs = ["tests/monthcheck_figures_test.c"],
+    deps = [":world"],
+)
+
+c_test(
+    name = "monthcheck_watch_test",
+    srcs = ["tests/monthcheck_watch_test.c"],
+    deps = [":world"],
+)
+
+c_test(
+    name = "monthcheck_replay_test",
+    srcs = ["tests/monthcheck_replay_test.c"],
+    deps = [":world"],
+)
+
+c_test(
+    name = "monthcheck_empty_test",
+    srcs = ["tests/monthcheck_empty_test.c"],
+    deps = [":world"],
+)
+
+c_library(
+    name = "bench",
+    srcs = ["tests/monthcheck_bench.c", "tests/monthcheck_bench_out.c"],
+    headers = ["tests/monthcheck_bench.h"],
+    exported_deps = [
+        ":world",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/rt/evcontract:evcontract",
+        "//lib/rt/evtest:evtest",
+        "//systems/front/notify/catalog:catalog",
+        "//systems/money/foreign:foreign",
+    ],
+)
+
+c_test(
+    name = "monthcheck_raise_test",
+    srcs = ["tests/monthcheck_raise_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "monthcheck_stored_test",
+    srcs = ["tests/monthcheck_stored_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "monthcheck_limits_test",
+    srcs = ["tests/monthcheck_limits_test.c"],
+    deps = [":world"],
+)
+
+c_test(
+    name = "monthcheck_fold_test",
+    srcs = ["tests/monthcheck_fold_test.c"],
+    deps = [":world"],
+)
