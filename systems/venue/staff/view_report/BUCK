@@ -1,0 +1,48 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "view_report",
+    srcs = glob(["src/*.c"]),
+    headers = ["view_report.h"] + glob(["src/*.h"]),
+    deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/eutime:eutime",
+        "//lib/rt/evcontract:evcontract",
+        "//lib/view/rows:rows",
+    ],
+    exported_deps = [
+        "//lib/rt/evdecl:evdecl",
+        "//systems/venue/shared/venue_calendar:venue_calendar",
+        "//systems/venue/shared/venue_money:venue_money",
+        "//systems/venue/shared/venue_people:venue_people",
+        "//systems/venue/staff/catalog:catalog",
+        "//systems/venue/staff/contracts:contracts",
+        "//systems/venue/staff/shifts:shifts",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "bench",
+    srcs = ["tests/view_report_bench.c", "tests/view_report_bench_reply.c"],
+    headers = ["tests/view_report_bench.h"],
+    deps = ["//lib/fmt/eutime:eutime"],
+    exported_deps = [
+        ":view_report",
+        "//lib/base/core:core",
+        "//lib/rt/evtest:evtest",
+        "//lib/view/rows:rows",
+        "//systems/venue/shared/venue_calendar:venue_calendar",
+        "//systems/venue/shared/venue_money:venue_money",
+        "//systems/venue/shared/venue_people:venue_people",
+        "//systems/venue/staff/catalog:catalog",
+        "//systems/venue/staff/contracts:contracts",
+        "//systems/venue/staff/shifts:shifts",
+    ],
+)
+
+c_test(
+    name = "view_report_report_test",
+    srcs = ["tests/view_report_report_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
