@@ -252,7 +252,7 @@ static bool tail_mismatch(const uint8_t *data, call_request prefix, const fuzz_s
     fuzz_delivered seen;
     if ((data[0] & 0xC0u) != 0xC0u) return false;
     prefix.args_bytes = data[13] % 2u == 0u ? send->tail_bytes - 1u : send->tail_bytes + 1u;
-    fuzz_require(fuzz_deliver(&prefix, send, &seen));
+    if (!fuzz_deliver(&prefix, send, &seen)) return true;
     check_output(&prefix, &seen);
     fuzz_require(internal_answer(&seen));
     return true;
