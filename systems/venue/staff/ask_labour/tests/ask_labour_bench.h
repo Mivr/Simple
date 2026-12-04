@@ -1,0 +1,94 @@
+#ifndef SYSTEMS_VENUE_STAFF_ASK_LABOUR_TESTS_ASK_LABOUR_BENCH_H
+#define SYSTEMS_VENUE_STAFF_ASK_LABOUR_TESTS_ASK_LABOUR_BENCH_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#include "lib/mod/call/catalog/call_catalog.h"
+#include "lib/rt/evtest/evtest.h"
+#include "systems/venue/shared/venue_calendar/venue_calendar.h"
+#include "systems/venue/shared/venue_people/venue_people.h"
+#include "systems/venue/staff/ask_labour/ask_labour.h"
+#include "systems/venue/staff/catalog/staff_catalog.h"
+#include "systems/venue/staff/catalog/staff_tools.h"
+#include "systems/venue/staff/contracts/contracts.h"
+#include "systems/venue/staff/shifts/shifts.h"
+
+enum { BENCH_ANA = 1, BENCH_BAR_A = 2, BENCH_CAI = 3, BENCH_DEE = 4 };
+
+enum { BENCH_BAR = 1, BENCH_DOOR = 2, BENCH_BOOTH = 3 };
+
+enum { BENCH_TAIL_MAX = 8192, BENCH_EXPECTED_MAX = 8448, BENCH_HOUR = 3600, BENCH_PART_DAILY = 240, BENCH_BREAK = 30 };
+
+typedef struct {
+    unsigned event;
+    const char *night;
+    int hour;
+    int minutes;
+    uint8_t position;
+    uint32_t person;
+} bench_shift_spec;
+
+typedef struct {
+    unsigned char bytes[BENCH_EXPECTED_MAX];
+    uint32_t reserved_bytes;
+    uint16_t reserved_kind;
+    uint32_t reserves;
+    uint32_t commits;
+    uint32_t scratch_bytes;
+    bool without_state;
+} bench_book;
+
+typedef struct {
+    const unsigned char *tail;
+    uint32_t tail_bytes;
+    uint32_t scratch_bytes;
+    int64_t time_us;
+    const contracts_book *book;
+    const shifts_roster *roster;
+    const venue_calendar_calendar *calendar;
+    const venue_people_people *people;
+} bench_scene_state;
+
+bool bench_open(void);
+bool bench_world(const char *date, int hour);
+evtest_kit *bench_kit(void);
+void bench_set_now(const char *date, int hour);
+void bench_set_time_us(int64_t time_us);
+int64_t bench_now_us(void);
+void bench_set_caller(uint32_t person);
+int32_t bench_day(const char *text);
+int32_t bench_month(const char *text);
+int64_t bench_at(const char *date, int hour, int minute);
+
+bool bench_fold(uint16_t kind, const void *payload, uint32_t bytes);
+bool bench_person(uint32_t number, const char *name, const char *email);
+bool bench_position(uint8_t number, const char *name);
+staff_contract bench_contract_of(uint32_t person, uint8_t kind, const char *start, uint16_t daily_minutes);
+staff_contract bench_employed(uint32_t person, const char *start, const char *period_month);
+bool bench_contract(const staff_contract *contract);
+staff_schedule_row bench_row(unsigned event, const char *night, int hour, int minutes);
+uint64_t bench_hash(const staff_schedule_row *rows, uint16_t count);
+bool bench_shift(const bench_shift_spec *spec);
+bool bench_shifts(const bench_shift_spec *specs, unsigned count);
+venue_calendar_calendar *bench_calendar_image(void);
+venue_people_people *bench_people_image(void);
+const contracts_book *bench_book_state(void);
+shifts_reader bench_reader(void);
+
+call_request bench_call(uint16_t tool, uint32_t args_bytes);
+evtest_rc bench_send(const call_request *call, const void *tail, uint32_t tail_bytes, bool stored);
+evtest_rc bench_ask(uint16_t tool, const char *arguments);
+bool bench_refused(uint16_t tool, const char *arguments, const char *text);
+bool bench_broken(uint16_t tool, const char *arguments);
+bool bench_records(uint16_t tool, const char *arguments, const staff_answered_records *answered);
+bool bench_report(uint16_t tool, const char *arguments, const staff_answered_report *answered);
+bool bench_put_is(const char *arguments, const staff_contract *contract);
+bool bench_role_is(const char *arguments, uint8_t position, uint8_t role);
+bool bench_approve_is(const char *arguments, const staff_approve *request, const staff_schedule_row *rows);
+bool bench_silent(uint16_t tool, const char *arguments);
+uint32_t bench_outputs(void);
+bool bench_output(uint32_t index, uint16_t *kind, const unsigned char **payload, uint32_t *bytes);
+void bench_direct(const bench_scene_state *scene, const call_request *call, bench_book *book);
+
+#endif
