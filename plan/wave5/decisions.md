@@ -2030,3 +2030,18 @@ The lead's reading:
   marks an invoice raised even when not pending (as payreq and labourwatch); a routed refusal is answered only for a
   nonzero seq from this system matching a valid pending entry. Two required test names over 64 characters were
   shortened as T645c's.
+
+## Notes from T613c
+
+- T613c (99c3e73): Venue's `ask_labour`, 1,028 code lines, 6 result files, 47 tests; fuzz 183 s locally (the farm took
+  over 15 minutes); eight guard mutations each fail a directed test, seven also the fuzz (the rows' tie order only
+  `a_double_booking_keeps_the_order_of_the_fingerprint`).
+- Approval refused by rule findings answers REFUSED with no text; `shifts` carries the blocking findings, `minutes`
+  the broken rules, and the view renders the list. Coverage: one night `{date, 0}`, a range `{from, to}`, default
+  `{0, 0}`. A step time unknown or outside 2000–2099 gives no default month ("month: required."); non-object
+  arguments get the internal-failure answer; end_date against start_date is the handler's (BAD_DATE, as old);
+  approval sends at most 256 rows (a 257th answers store-full).
+- **Known limit (recorded):** approval rows are ordered by start, person, position and slot only; a person booked
+  twice at the same start, position and slot gives tied rows, and `contracts` requires strictly increasing rows, so
+  that month cannot be approved. `assign` refuses such a booking (`TWICE`), so only a converted old state can hold
+  one; ties are ordered as the fingerprint does.
