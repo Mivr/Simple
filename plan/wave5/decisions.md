@@ -1918,3 +1918,15 @@ The lead's reading:
   refused an unknown category in the argument check). `list_categories` has no text budget (as old); the two
   product lists keep the old 24,000-byte budget (128 reserved), both edges pinned. Cyrillic back-office text is
   written as octal escapes (the border check rejects non-ASCII source).
+
+## Notes from T645d
+
+- T645d (0073b43): Money's `bank_ask`, 895 module lines, 6 result files, 61 tests; fuzz 369 s on the farm (about
+  100 s locally; up to 12 stored fields set to extremes before each call; 1 input in 256 through the kit); sixteen
+  guard mutations each fail a directed test and the fuzz.
+- Reads `money.ledger_shared` (a voided cash payment) and `bank.wallet` (`beneficiary_id`) besides the row's
+  dependencies. An IBAN mismatch refusal carries the invoice's IBAN as text and the request's in `iban`. Refused
+  here as `NOT_VALID` with `payreq`'s reason code (the old code sent them on): a stored beneficiary IBAN shorter than
+  15, a default paid day outside 2000–2099. An unknown call time counts as 1970; the card range is clamped to
+  2099-12-31; tools 6 and above and non-object arguments answer BROKEN; an unknown stored request status reads as
+  cancelled (as old).
