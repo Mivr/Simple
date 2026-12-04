@@ -92,6 +92,12 @@ c_test(
 )
 
 c_test(
+    name = "view_card_exact_test",
+    srcs = ["tests/view_card_exact_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
     name = "view_card_reply_test",
     srcs = ["tests/view_card_reply_test.c"],
     deps = [":bench", "//systems/money/bank/bank_ask:bank_ask"],

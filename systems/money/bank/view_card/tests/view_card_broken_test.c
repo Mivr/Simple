@@ -32,7 +32,8 @@ static card_direct plain(void) {
 static void t_a_tool_the_ask_never_gives_is_not_available(ctest_t *test) {
     CHECK(test, card_open());
     for (uint16_t tool = 2; tool <= CALL_TOOL_MAX; tool++) {
-        bank_answered_card answered = card_answered(tool);
+        bank_answered_card answered = card_night("2026-11-20");
+        answered.call.ticket.tool = tool;
         CHECK(test, card_broken_reply(&answered, "", false));
     }
 }

@@ -175,8 +175,19 @@ static void poke_wallet(cursor *source) {
     else book->n_wallets = next_byte(source) % 3u == 0 ? small[next_pick(source, 9)] : book->n_wallets;
 }
 
+static void poke_every_night(cursor *source) {
+    money_bank_bank *bank = card_bank();
+    money_sales_shared_sales *sales = card_sales();
+    int64_t value = next_byte(source) % 2u == 0 ? INT64_MAX : INT64_MIN;
+    for (uint32_t slot = 0; slot < bank->n_nights && slot < MONEY_BANK_NIGHTS_CAP; slot++) bank->night[slot].amount_cents = value;
+    for (uint32_t slot = 0; slot < sales->n_nights && slot < MONEY_SALES_SHARED_NIGHTS_CAP; slot++) {
+        sales->nights[slot].card_cents = next_byte(source) % 2u == 0 ? value : -(value + 1);
+    }
+}
+
 static void pokes(cursor *source) {
     uint32_t count = next_byte(source) % POKE_MAX;
+    if (next_byte(source) % 16u == 0) poke_every_night(source);
     for (uint32_t slot = 0; slot < count; slot++) {
         uint8_t pick = next_byte(source) % 3u;
         if (pick == 0u) poke_bank(source);
