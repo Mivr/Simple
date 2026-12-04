@@ -149,6 +149,20 @@ static uint8_t outcome_for(uint16_t tool, uint8_t pick) {
     return writes[pick % 8u];
 }
 
+static void aim_at_long_lists(pos_answered_categories *answered, uint8_t pick) {
+    answered->call.ticket.tool = POS_TOOL_REMOVE_CATEGORY;
+    answered->text_bytes = 0;
+    if ((pick & 3u) == 1u) {
+        answered->outcome = POS_OUTCOME_NOT_REMOVABLE;
+        answered->reason = POS_REMOVE_HOLDING;
+        answered->group = VC_COCKTAILS;
+    } else {
+        answered->outcome = POS_OUTCOME_REFUSED;
+        answered->reason = POS_REJECT_CATEGORY_IN_USE;
+        answered->group = (pick & 3u) == 2u ? POS_GROUP_LOCAL + 1u : 0u;
+    }
+}
+
 static void start_answered(fuzz_case *current, const uint8_t *data) {
     static const uint16_t tools[] = {POS_TOOL_LIST_CATEGORIES, POS_TOOL_ADD_CATEGORY,   POS_TOOL_UPDATE_CATEGORY,
                                      POS_TOOL_REMOVE_CATEGORY, POS_TOOL_REMOVE_CATEGORY, POS_TOOL_UPDATE_CATEGORY,
@@ -161,6 +175,7 @@ static void start_answered(fuzz_case *current, const uint8_t *data) {
     if (answered->outcome == POS_OUTCOME_NOT_REMOVABLE && (data[3] & 0x80u) != 0u) answered->reason = data[3] % 6u;
     answered->other = group_pool[data[5] % (sizeof group_pool / sizeof group_pool[0])];
     answered->group = group_pool[data[6] % (sizeof group_pool / sizeof group_pool[0])];
+    if ((data[14] & 15u) == 0u && (data[7] & 3u) != 0u) aim_at_long_lists(answered, data[7]);
 }
 
 static void start_case(fuzz_case *current, const uint8_t *data, size_t size) {
