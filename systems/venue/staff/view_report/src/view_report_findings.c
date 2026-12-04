@@ -12,7 +12,7 @@ static bool shown_now(const view_report_subject *subject, const contracts_findin
     return true;
 }
 
-size_t view_report_collect_findings(const view_report_subject *subject, const view_report_range *range) {
+static size_t collect(const view_report_subject *subject, const view_report_range *range) {
     contracts_finding *findings = subject->scratch->finding;
     contracts_range window = {.from_day = range->from_day, .to_day = range->to_day};
     contracts_found found = {.items = findings, .cap = VIEW_REPORT_FINDINGS_CAP};
@@ -22,6 +22,15 @@ size_t view_report_collect_findings(const view_report_subject *subject, const vi
         if (shown_now(subject, &findings[index])) findings[kept++] = findings[index];
     }
     return kept;
+}
+
+size_t view_report_collect_findings(const view_report_subject *subject, const view_report_range *range) {
+    view_report_scratch *scratch = subject->scratch;
+    if (scratch->findings_ready == 0) {
+        scratch->findings_kept = (uint32_t)collect(subject, range);
+        scratch->findings_ready = 1;
+    }
+    return scratch->findings_kept;
 }
 
 static bool month_rule(uint8_t rule) {
@@ -107,7 +116,7 @@ static void take_undeclared(void *context, const view_report_item *shift) {
 
 static void count_undeclared(const view_report_run *run, uint32_t person, view_report_undeclared *out) {
     undeclared_walk walk = {.subject = run->subject, .range = &run->range, .out = out};
-    view_report_scan scan = {.subject = run->subject, .person = person, .visit = take_undeclared, .context = &walk};
+    view_report_scan scan = {.subject = run->subject, .person = person, .visit = take_undeclared, .context = &walk, .buffer = 1};
     scan.window.from_utc = view_report_night_start(run->range.from_day - 1);
     scan.window.to_utc = view_report_night_start(run->range.to_day + 2);
     out->shifts = 0;

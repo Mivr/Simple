@@ -46,7 +46,7 @@ static void take_week_shift(void *context, const view_report_item *shift) {
 void view_report_week_totals(const view_report_subject *subject, uint32_t person, int32_t monday, view_report_week *week) {
     int64_t from_utc = eutime_local_to_utc(monday, 0, VENUE_CALENDAR_UTC_OFFSET_S);
     week_walk walk = {.subject = subject, .out = week, .monday = monday, .cursor_utc = from_utc};
-    view_report_scan scan = {.subject = subject, .person = person, .visit = take_week_shift, .context = &walk};
+    view_report_scan scan = {.subject = subject, .person = person, .visit = take_week_shift, .context = &walk, .buffer = 1};
     week->worked = 0;
     week->converted = 0;
     week->longest_rest_s = 0;
@@ -69,7 +69,7 @@ static void take_period_shift(void *context, const view_report_item *shift) {
 int32_t view_report_period_converted(const view_report_subject *subject, const staff_contract *contract,
                                      const contracts_range *period) {
     period_walk walk = {.subject = subject, .contract = contract, .period = period};
-    view_report_scan scan = {.subject = subject, .person = contract->person, .visit = take_period_shift, .context = &walk};
+    view_report_scan scan = {.subject = subject, .person = contract->person, .visit = take_period_shift, .context = &walk, .buffer = 1};
     scan.window.from_utc = view_report_night_start(period->from_day - 1);
     scan.window.to_utc = view_report_night_start(period->to_day + 2);
     view_report_each_shift(&scan);

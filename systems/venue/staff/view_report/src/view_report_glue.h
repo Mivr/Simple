@@ -113,6 +113,7 @@ typedef struct {
     view_report_window window;
     view_report_visit_fn visit;
     void *context;
+    uint8_t buffer;
 } view_report_scan;
 
 unsigned char *view_report_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes);

@@ -98,7 +98,7 @@ static void take_shift(void *context, const view_report_item *shift) {
 
 static void put_weeks(view_report_run *run, uint32_t person) {
     walk_state walk = {.run = run, .person = person};
-    view_report_scan scan = {.subject = run->subject, .person = person, .visit = take_shift, .context = &walk};
+    view_report_scan scan = {.subject = run->subject, .person = person, .visit = take_shift, .context = &walk, .buffer = 0};
     scan.window.to_utc = view_report_night_start(run->range.to_day + VIEW_REPORT_LOOK_AFTER_DAYS);
     view_report_each_shift(&scan);
     if (walk.monday != 0) put_week_line(&walk);

@@ -5,41 +5,23 @@
 #include "lib/fmt/eutime/eutime.h"
 #include "systems/venue/staff/view_report/src/view_report_glue.h"
 
-enum { PEEK = 4, ROUNDS_MAX = SHIFTS_EVENTS_CAP * SHIFTS_PER_EVENT };
-
-typedef struct {
-    const view_report_subject *subject;
-    uint32_t person;
-    view_report_window window;
-    const view_report_item *after;
-    view_report_item *result;
-    int64_t low;
-    int64_t reach;
-    bool found;
-} peek_run;
-
-typedef struct {
-    int64_t start_utc;
-    const uint8_t *event;
-    uint8_t position;
-    uint8_t slot;
-} shift_key;
-
-static shift_key key_of_seen(const shifts_person_shift *seen) {
-    shift_key key = {seen->shift.start_utc, seen->event.identity, seen->shift.position, seen->shift.slot};
-    return key;
+static bool seen_before(const shifts_person_shift *left, const shifts_person_shift *right) {
+    if (left->shift.start_utc != right->shift.start_utc) return left->shift.start_utc < right->shift.start_utc;
+    if (left->shift.position != right->shift.position) return left->shift.position < right->shift.position;
+    if (left->shift.slot != right->shift.slot) return left->shift.slot < right->shift.slot;
+    return memcmp(left->event.identity, right->event.identity, STAFF_ID_BYTES) < 0;
 }
 
-static shift_key key_of_item(const view_report_item *item) {
-    shift_key key = {item->start_utc, item->event, item->position, item->slot};
-    return key;
-}
-
-static bool key_before(shift_key left, shift_key right) {
-    if (left.start_utc != right.start_utc) return left.start_utc < right.start_utc;
-    if (left.position != right.position) return left.position < right.position;
-    if (left.slot != right.slot) return left.slot < right.slot;
-    return memcmp(left.event, right.event, STAFF_ID_BYTES) < 0;
+static void settle_ties(shifts_person_shift *seen, size_t count) {
+    for (size_t index = 1; index < count; index++) {
+        shifts_person_shift moved = seen[index];
+        size_t place = index;
+        while (place > 0 && seen_before(&moved, &seen[place - 1u])) {
+            seen[place] = seen[place - 1u];
+            place--;
+        }
+        seen[place] = moved;
+    }
 }
 
 static void item_of(const shifts_person_shift *seen, view_report_item *result) {
@@ -54,54 +36,23 @@ static void item_of(const shifts_person_shift *seen, view_report_item *result) {
     memcpy(result->event, seen->event.identity, STAFF_ID_BYTES);
 }
 
-static bool eligible(const peek_run *run, const shifts_person_shift *seen) {
-    if (seen->shift.start_utc < run->window.from_utc || seen->shift.start_utc >= run->window.to_utc) return false;
-    return run->after == NULL || key_before(key_of_item(run->after), key_of_seen(seen));
-}
-
-static size_t peek(peek_run *run) {
-    shifts_person_shift seen[PEEK];
-    shifts_query query = {.person = run->person, .from_utc = run->low, .to_utc = run->window.to_utc};
-    size_t count = shifts_of_person(&run->subject->reader, &query, seen, PEEK);
-    size_t best = PEEK;
-    run->reach = run->low;
-    for (size_t index = 0; index < count && index < PEEK; index++) {
-        if (seen[index].shift.end_utc > run->reach) run->reach = seen[index].shift.end_utc;
-        if (!eligible(run, &seen[index])) continue;
-        if (best == PEEK || key_before(key_of_seen(&seen[index]), key_of_seen(&seen[best]))) best = index;
-    }
-    run->found = best < PEEK;
-    if (run->found) item_of(&seen[best], run->result);
-    return count;
-}
-
-static bool next_shift(peek_run *run) {
-    for (size_t round = 0; round < ROUNDS_MAX && run->low < run->window.to_utc; round++) {
-        size_t count = peek(run);
-        if (run->found) return true;
-        if (count <= PEEK || run->reach <= run->low) return false;
-        run->low = run->reach;
-    }
-    return false;
-}
-
-static bool first_after(peek_run *run, const view_report_item *after, view_report_item *result) {
-    run->after = after;
-    run->result = result;
-    if (run->person == 0 || run->subject->roster == NULL || run->subject->calendar == NULL) return false;
-    run->low = after != NULL && after->start_utc > run->window.from_utc ? after->start_utc : run->window.from_utc;
-    return next_shift(run);
+static size_t fetch(const view_report_scan *scan, shifts_person_shift *seen) {
+    shifts_query query = {.person = scan->person, .from_utc = scan->window.from_utc, .to_utc = scan->window.to_utc};
+    size_t count;
+    if (scan->person == 0 || scan->subject->roster == NULL || scan->subject->calendar == NULL) return 0;
+    count = shifts_of_person(&scan->subject->reader, &query, seen, SHIFTS_EVENTS_CAP);
+    return count < SHIFTS_EVENTS_CAP ? count : SHIFTS_EVENTS_CAP;
 }
 
 void view_report_each_shift(const view_report_scan *scan) {
-    peek_run run = {.subject = scan->subject, .person = scan->person, .window = scan->window};
-    view_report_item items[2];
-    int current = 0;
-    bool more = first_after(&run, NULL, &items[0]);
-    while (more) {
-        scan->visit(scan->context, &items[current]);
-        more = first_after(&run, &items[current], &items[1 - current]);
-        current = 1 - current;
+    shifts_person_shift *seen = scan->subject->scratch->seen[scan->buffer];
+    size_t count = fetch(scan, seen);
+    view_report_item item;
+    settle_ties(seen, count);
+    for (size_t index = 0; index < count; index++) {
+        if (seen[index].shift.start_utc < scan->window.from_utc || seen[index].shift.start_utc >= scan->window.to_utc) continue;
+        item_of(&seen[index], &item);
+        scan->visit(scan->context, &item);
     }
 }
 

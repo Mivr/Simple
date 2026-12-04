@@ -8,6 +8,7 @@
 #include "systems/venue/staff/catalog/staff_catalog.h"
 #include "systems/venue/staff/catalog/staff_tools.h"
 #include "systems/venue/staff/contracts/contracts.h"
+#include "systems/venue/staff/shifts/shifts.h"
 
 enum { VIEW_REPORT_SHAPE_HEAD = 1, VIEW_REPORT_SHAPE_LINE = 2, VIEW_REPORT_SHAPE_TEXT = 3 };
 
@@ -31,15 +32,21 @@ enum {
     VIEW_REPORT_DEFAULT_NIGHTS = 7,
     VIEW_REPORT_DAY_MIN = STAFF_DAY_MIN,
     VIEW_REPORT_DAY_MAX = STAFF_DAY_MAX,
-    VIEW_REPORT_SHOWN_DAY_MAX = 84005
+    VIEW_REPORT_SHOWN_DAY_MAX = 84005,
+    VIEW_REPORT_BUFFERS = 2
 };
 
 typedef struct {
     contracts_finding finding[VIEW_REPORT_FINDINGS_CAP];
     contracts_night_cover cover;
     contracts_print print;
+    uint32_t night_tally[3];
+    uint32_t findings_kept;
     uint8_t night_state[VIEW_REPORT_NIGHTS_MAX];
-    uint8_t reserved[1];
+    uint8_t findings_ready;
+    uint8_t nights_ready;
+    uint8_t reserved[7];
+    shifts_person_shift seen[VIEW_REPORT_BUFFERS][SHIFTS_EVENTS_CAP];
 } view_report_scratch;
 
 extern const ev_module view_report_module;

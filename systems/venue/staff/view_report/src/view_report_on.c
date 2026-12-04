@@ -117,6 +117,10 @@ void view_report_open(view_report_subject *subject, const ev_view *view, const e
     subject->people = view_report_read_people(view);
     subject->money = view_report_read_money(view);
     subject->scratch = scratch != NULL && scratch_bytes == sizeof(view_report_scratch) ? scratch : NULL;
+    if (subject->scratch != NULL) {
+        subject->scratch->findings_ready = 0;
+        subject->scratch->nights_ready = 0;
+    }
     subject->reader = (shifts_reader){.roster = subject->roster, .calendar = subject->calendar};
     subject->world = (contracts_world){.book = subject->book, .reader = &subject->reader};
     subject->text = (core_str_t){.ptr = (const char *)tail, .len = tail_bytes};

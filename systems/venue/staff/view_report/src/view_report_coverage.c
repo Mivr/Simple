@@ -14,7 +14,7 @@ static uint8_t state_of(const contracts_night_cover *cover) {
     return view_report_any_incomplete(cover) ? VIEW_REPORT_STATE_INCOMPLETE : VIEW_REPORT_STATE_OK;
 }
 
-static tally classify(const view_report_subject *subject, const view_report_range *range) {
+static tally classify_nights(const view_report_subject *subject, const view_report_range *range) {
     tally counted = {0, 0, 0};
     for (int32_t night = range->from_day; night <= range->to_day; night++) {
         uint8_t *state = &subject->scratch->night_state[night - range->from_day];
@@ -27,6 +27,19 @@ static tally classify(const view_report_subject *subject, const view_report_rang
         if (*state == VIEW_REPORT_STATE_INCOMPLETE) counted.incomplete++;
     }
     return counted;
+}
+
+static tally classify(const view_report_subject *subject, const view_report_range *range) {
+    view_report_scratch *scratch = subject->scratch;
+    tally counted;
+    if (scratch->nights_ready == 0) {
+        counted = classify_nights(subject, range);
+        scratch->night_tally[0] = counted.nights;
+        scratch->night_tally[1] = counted.failing;
+        scratch->night_tally[2] = counted.incomplete;
+        scratch->nights_ready = 1;
+    }
+    return (tally){scratch->night_tally[0], scratch->night_tally[1], scratch->night_tally[2]};
 }
 
 static void put_register(rows *builder, const contracts_cover *cover, const char *word) {
