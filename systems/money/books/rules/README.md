@@ -53,7 +53,7 @@ count difference only).
 `rules_plan_of(inputs, item, candidate, plan)` lists the members of the match (`books_match_member`, at most 32): the
 money first (the two lines of R1 by booked day, the line, the cash entry), then the explanation (the invoices, a
 request after its linked invoices, or one reason member with ref 0). `rules_allocation` gives each member's amount:
-its open amount, or a given `amount_cents` (0 to 10,000,000,000, signed like the member's money or gross) when
+its open amount, or a given `amount_cents` (0 to 100,000,000, signed like the member's money or gross) when
 `amount_given`; a request with linked invoices allocates 0; the reason takes minus the sum of the others, or a given
 amount signed by the reason (fee, salary, contributions, other tax, undocumented +; card income -; else by the
 balance). `rules_money_sum` and `rules_explained_sum` add them. A `recon_draft` in the inputs lowers what is open by
