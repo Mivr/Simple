@@ -112,3 +112,9 @@ c_fuzz(
     srcs = ["tests/view_records_fuzz.c"],
     deps = [":bench", ":model", "//lib/rt/evtest:evtest"],
 )
+
+c_test(
+    name = "view_records_bytes_test",
+    srcs = ["tests/view_records_bytes_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
