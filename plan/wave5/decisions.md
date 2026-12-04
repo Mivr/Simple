@@ -1997,3 +1997,13 @@ The lead's reading:
   key-length and brand checks are gone (the driver fills the secrets; a manage key of the wrong length is used as
   given). `a_three_part_note_is_sent_whole_from_part_zero` now means a long note (up to 1,023 bytes) goes whole. The
   16,384-byte body limit is unreachable (`outside.venue` caps stored text lengths); a test proves the largest fit.
+
+## Notes from T646c
+
+- T646c (76cf0ae): Money's `invoices.ask`, 992 module lines, 5 result files, 37 tests; fuzz 296 s locally (the farm
+  held the final version over 14 minutes; stored `money.invoices` records with extreme values are folded through
+  that module's own folds before each call); twelve guard mutations each fail a directed test and the fuzz.
+- `[]` as arguments answers BROKEN (old: "arguments: give a JSON object."), as the other asks; with a selector
+  missing the argument checks run first, then BROKEN (as old); a tool from 9 up answers BROKEN on `answered_list`;
+  `get` by md5 resolves here (the first invoice with that checksum, or 0). **For T646d:** the list filters and cash
+  candidates are passed to the view as given; the old reply, table, bind and example cases are the view's.
