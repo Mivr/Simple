@@ -3,9 +3,9 @@
 #include "ctest/ctest.h"
 #include "systems/venue/staff/ask_labour/tests/ask_labour_bench.h"
 
-static staff_answered_report span(const char *from, const char *to) {
-    staff_answered_report report = {.from_day = from == NULL ? 0 : bench_day(from),
-                                    .to_day = to == NULL ? 0 : bench_day(to)};
+static staff_answered_report span(const char *first, const char *last) {
+    staff_answered_report report = {.from_day = first == NULL ? 0 : bench_day(first),
+                                    .to_day = last == NULL ? 0 : bench_day(last)};
     return report;
 }
 

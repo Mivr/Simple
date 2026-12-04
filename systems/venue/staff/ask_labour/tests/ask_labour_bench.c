@@ -131,12 +131,17 @@ bool bench_output(uint32_t index, uint16_t *kind, const unsigned char **payload,
     return true;
 }
 
-static bool only(uint16_t kind, const void *fixed, uint32_t fixed_bytes, const void *tail, uint32_t tail_bytes) {
-    evtest_expect want = {.kind = kind, .len = fixed_bytes + tail_bytes, .payload = expected};
-    if (fixed_bytes + tail_bytes > sizeof expected) return false;
+typedef struct {
+    const void *bytes;
+    uint32_t count;
+} bench_piece;
+
+static bool only(uint16_t kind, bench_piece fixed, bench_piece tail) {
+    evtest_expect want = {.kind = kind, .len = fixed.count + tail.count, .payload = expected};
+    if (fixed.count + tail.count > sizeof expected) return false;
     memset(expected, 0, sizeof expected);
-    memcpy(expected, fixed, fixed_bytes);
-    if (tail_bytes > 0u) memcpy(expected + fixed_bytes, tail, tail_bytes);
+    memcpy(expected, fixed.bytes, fixed.count);
+    if (tail.count > 0u) memcpy(expected + fixed.count, tail.bytes, tail.count);
     return evtest_only_output(&kit.bench, &want);
 }
 
@@ -146,10 +151,10 @@ static bool answered(uint16_t tool, const char *arguments, uint8_t outcome, cons
     if (bench_ask(tool, arguments) != EVTEST_OK) return false;
     if (tool == STAFF_TOOL_GET_LABOUR_REPORT || tool == STAFF_TOOL_GET_STAFF_COVERAGE) {
         staff_answered_report report = {.call = call, .outcome = outcome, .text_bytes = (uint16_t)length};
-        return only(STAFF_ANSWERED_REPORT, &report, sizeof report, text, length);
+        return only(STAFF_ANSWERED_REPORT, (bench_piece){&report, (uint32_t)sizeof report}, (bench_piece){text, length});
     }
     staff_answered_records records = {.call = call, .outcome = outcome, .text_bytes = (uint16_t)length};
-    return only(STAFF_ANSWERED_RECORDS, &records, sizeof records, text, length);
+    return only(STAFF_ANSWERED_RECORDS, (bench_piece){&records, (uint32_t)sizeof records}, (bench_piece){text, length});
 }
 
 bool bench_refused(uint16_t tool, const char *arguments, const char *text) {
@@ -164,7 +169,7 @@ bool bench_records(uint16_t tool, const char *arguments, const staff_answered_re
     staff_answered_records fixed = *answer;
     fixed.call = bench_call(tool, (uint32_t)strlen(arguments));
     if (bench_ask(tool, arguments) != EVTEST_OK) return false;
-    return only(STAFF_ANSWERED_RECORDS, &fixed, sizeof fixed, NULL, 0);
+    return only(STAFF_ANSWERED_RECORDS, (bench_piece){&fixed, (uint32_t)sizeof fixed}, (bench_piece){NULL, 0});
 }
 
 bool bench_report(uint16_t tool, const char *arguments, const staff_answered_report *answer) {
@@ -172,7 +177,7 @@ bool bench_report(uint16_t tool, const char *arguments, const staff_answered_rep
     fixed.call = bench_call(tool, (uint32_t)strlen(arguments));
     fixed.outcome = STAFF_OUTCOME_READ;
     if (bench_ask(tool, arguments) != EVTEST_OK) return false;
-    return only(STAFF_ANSWERED_REPORT, &fixed, sizeof fixed, NULL, 0);
+    return only(STAFF_ANSWERED_REPORT, (bench_piece){&fixed, (uint32_t)sizeof fixed}, (bench_piece){NULL, 0});
 }
 
 bool bench_put_is(const char *arguments, const staff_contract *contract) {
@@ -185,21 +190,22 @@ bool bench_put_is(const char *arguments, const staff_contract *contract) {
                               .medical_day = contract->medical_day, .period_start_day = contract->period_start_day,
                               .position = contract->position};
     if (bench_ask(STAFF_TOOL_SET_CONTRACT, arguments) != EVTEST_OK) return false;
-    return only(STAFF_CONTRACTS_PUT, &put, sizeof put, NULL, 0);
+    return only(STAFF_CONTRACTS_PUT, (bench_piece){&put, (uint32_t)sizeof put}, (bench_piece){NULL, 0});
 }
 
 bool bench_role_is(const char *arguments, uint8_t position, uint8_t role) {
     staff_put_role put = {.call = bench_call(STAFF_TOOL_SET_ROLE, (uint32_t)strlen(arguments)), .position = position,
                           .role = role};
     if (bench_ask(STAFF_TOOL_SET_ROLE, arguments) != EVTEST_OK) return false;
-    return only(STAFF_CONTRACTS_PUT_ROLE, &put, sizeof put, NULL, 0);
+    return only(STAFF_CONTRACTS_PUT_ROLE, (bench_piece){&put, (uint32_t)sizeof put}, (bench_piece){NULL, 0});
 }
 
 bool bench_approve_is(const char *arguments, const staff_approve *request, const staff_schedule_row *rows) {
     staff_approve fixed = *request;
     fixed.call = bench_call(STAFF_TOOL_APPROVE_SCHEDULE, (uint32_t)strlen(arguments));
     if (bench_ask(STAFF_TOOL_APPROVE_SCHEDULE, arguments) != EVTEST_OK) return false;
-    return only(STAFF_CONTRACTS_APPROVE, &fixed, sizeof fixed, rows, request->row_count * sizeof rows[0]);
+    return only(STAFF_CONTRACTS_APPROVE, (bench_piece){&fixed, (uint32_t)sizeof fixed},
+                (bench_piece){rows, request->row_count * (uint32_t)sizeof rows[0]});
 }
 
 bool bench_silent(uint16_t tool, const char *arguments) {
