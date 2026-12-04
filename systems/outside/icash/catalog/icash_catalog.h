@@ -24,10 +24,11 @@ enum {
     ICASH_OUTCALL_ANSWERED = ICASH_SCOPE * EV_SCOPE_KINDS + 12,
     ICASH_LISTED = ICASH_SCOPE * EV_SCOPE_KINDS + 13,
     ICASH_QUEUED = ICASH_SCOPE * EV_SCOPE_KINDS + 14,
-    ICASH_REFUSAL_TEXT = ICASH_SCOPE * EV_SCOPE_KINDS + 15
+    ICASH_REFUSAL_TEXT = ICASH_SCOPE * EV_SCOPE_KINDS + 15,
+    ICASH_PARSE_SLICE = ICASH_SCOPE * EV_SCOPE_KINDS + 16
 };
 
-enum { ICASH_ENTRY_COUNT = 16, ICASH_OWN_COUNT = 5, ICASH_LIBRARY_COUNT = 3, ICASH_APPENDED_COUNT = 3 };
+enum { ICASH_ENTRY_COUNT = 17, ICASH_OWN_COUNT = 5, ICASH_LIBRARY_COUNT = 3, ICASH_APPENDED_COUNT = 4 };
 
 enum {
     ICASH_ARG_BYTES = OUTCALL_ARG_BYTES,
@@ -40,7 +41,8 @@ enum {
     ICASH_UNSURE_BYTES = 8,
     ICASH_LISTED_BYTES = 72,
     ICASH_QUEUED_BYTES = 72,
-    ICASH_REFUSAL_TEXT_BYTES = 68
+    ICASH_REFUSAL_TEXT_BYTES = 68,
+    ICASH_PARSE_SLICE_BYTES = 56
 };
 
 enum { ICASH_LISTED_IDS = 16, ICASH_REASON_BYTES = 64 };
@@ -50,6 +52,7 @@ enum { ICASH_LISTING_COMPLETED = 1, ICASH_LISTING_OPEN = 2 };
 enum { ICASH_LISTED_END = 1, ICASH_LISTED_UNSORTED = 2, ICASH_LISTED_FLAGS_MAX = 3 };
 
 enum {
+    ICASH_OP_LOGIN = 0,
     ICASH_OP_ITEMS = 1,
     ICASH_OP_COMPLETED = 2,
     ICASH_OP_DELETED = 3,
@@ -90,7 +93,7 @@ enum { ICASH_WALK_PHASE_MAX = 7, ICASH_WALK_BYTES_MAX = OUTCALL_ANSWER_MAX };
 
 enum { ICASH_ARG_RESERVED_BYTES = 3, ICASH_DONE_RESERVED_BYTES = 13 };
 
-enum { ICASH_PULL_AGAIN_RESERVED_BYTES = 6 };
+enum { ICASH_PULL_AGAIN_RESERVED_BYTES = 6, ICASH_PARSE_SLICE_RESERVED_BYTES = 7 };
 
 typedef struct {
     int64_t now_utc;
@@ -187,6 +190,15 @@ typedef struct {
     char reason[ICASH_REASON_BYTES];
 } icash_refusal_text;
 
+typedef struct {
+    uint64_t go_seq;
+    uint8_t hash[ICASH_HASH_BYTES];
+    uint32_t offset;
+    uint32_t rows;
+    uint8_t phase;
+    uint8_t reserved[ICASH_PARSE_SLICE_RESERVED_BYTES];
+} icash_parse_slice;
+
 _Static_assert(sizeof(icash_arg) == ICASH_ARG_BYTES, "icash_arg is 56 bytes");
 _Static_assert(offsetof(icash_arg, from_utc) == 8, "icash_arg.from_utc is at 8");
 _Static_assert(offsetof(icash_arg, mark_utc) == 16, "icash_arg.mark_utc is at 16");
@@ -251,6 +263,12 @@ _Static_assert(offsetof(icash_queued, reserved_tail) == 4, "icash_queued.reserve
 _Static_assert(offsetof(icash_queued, ids) == 8, "icash_queued.ids is at 8");
 _Static_assert(sizeof(icash_refusal_text) == ICASH_REFUSAL_TEXT_BYTES, "icash.refusal_text is 68 bytes");
 _Static_assert(offsetof(icash_refusal_text, reason) == 4, "icash_refusal_text.reason is at 4");
+_Static_assert(sizeof(icash_parse_slice) == ICASH_PARSE_SLICE_BYTES, "icash.parse_slice is 56 bytes");
+_Static_assert(offsetof(icash_parse_slice, hash) == 8, "icash_parse_slice.hash is at 8");
+_Static_assert(offsetof(icash_parse_slice, offset) == 40, "icash_parse_slice.offset is at 40");
+_Static_assert(offsetof(icash_parse_slice, rows) == 44, "icash_parse_slice.rows is at 44");
+_Static_assert(offsetof(icash_parse_slice, phase) == 48, "icash_parse_slice.phase is at 48");
+_Static_assert(offsetof(icash_parse_slice, reserved) == 49, "icash_parse_slice.reserved is at 49");
 
 extern const ev_entry icash_started_entry;
 extern const ev_entry icash_ended_entry;
@@ -260,6 +278,7 @@ extern const ev_entry icash_unsure_entry;
 extern const ev_entry icash_listed_entry;
 extern const ev_entry icash_queued_entry;
 extern const ev_entry icash_refusal_text_entry;
+extern const ev_entry icash_parse_slice_entry;
 extern const ev_catalog icash_catalog;
 
 #endif

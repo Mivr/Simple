@@ -129,12 +129,26 @@ static void t_refusal_text_rows_equal_the_struct(ctest_t *test) {
     check_rows(test, &icash_refusal_text_entry, want, 2);
 }
 
+static void t_parse_slice_rows_equal_the_struct(ctest_t *test) {
+    const ev_field want[] = {
+        {.name = "go_seq", .scalar = EV_U64, .offset = 0, .count = 1},
+        {.name = "hash", .scalar = EV_U8, .offset = 8, .count = 32},
+        {.name = "offset", .scalar = EV_U32, .offset = 40, .count = 1, .bounded = true, .low = 0, .high = 1048576},
+        {.name = "rows", .scalar = EV_U32, .offset = 44, .count = 1, .bounded = true, .low = 0, .high = 1048576},
+        {.name = "phase", .scalar = EV_U8, .offset = 48, .count = 1, .bounded = true, .low = 0, .high = 7},
+        {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = 49, .count = 7}};
+    check_entry(test, &icash_parse_slice_entry, "icash.parse_slice", 56);
+    CHECK_EQ_I64(test, icash_parse_slice_entry.border, EV_INTERNAL);
+    check_rows(test, &icash_parse_slice_entry, want, 6);
+}
+
 static void t_status_records_cross_the_border_and_the_rest_do_not(ctest_t *test) {
     const ev_entry *const status[] = {&icash_started_entry, &icash_ended_entry};
     const ev_entry *const inside[] = {&icash_parse_next_entry, &icash_pull_again_entry, &icash_unsure_entry,
-                                      &icash_listed_entry, &icash_queued_entry, &icash_refusal_text_entry};
+                                      &icash_listed_entry, &icash_queued_entry, &icash_refusal_text_entry,
+                                      &icash_parse_slice_entry};
     for (size_t index = 0; index < 2; index++) CHECK_EQ_I64(test, status[index]->border, EV_EXTERNAL);
-    for (size_t index = 0; index < 6; index++) CHECK_EQ_I64(test, inside[index]->border, EV_INTERNAL);
+    for (size_t index = 0; index < 7; index++) CHECK_EQ_I64(test, inside[index]->border, EV_INTERNAL);
 }
 
 static void t_no_own_record_holds_a_time_or_a_secret(ctest_t *test) {
@@ -159,5 +173,6 @@ CTEST_SUITE("icash_rows",
             {"listed_rows_equal_the_struct", t_listed_rows_equal_the_struct},
             {"queued_rows_equal_the_struct", t_queued_rows_equal_the_struct},
             {"refusal_text_rows_equal_the_struct", t_refusal_text_rows_equal_the_struct},
+            {"parse_slice_rows_equal_the_struct", t_parse_slice_rows_equal_the_struct},
             {"status_records_cross_the_border_and_the_rest_do_not", t_status_records_cross_the_border_and_the_rest_do_not},
             {"no_own_record_holds_a_time_or_a_secret", t_no_own_record_holds_a_time_or_a_secret})

@@ -55,6 +55,7 @@ changed here and in the work that followed from it.
 | 2026-12-03 | Idle growth (AH3, port.md 4.9 M3b, Q1): ticks about 78 MB a day; connector polls add about 57 MB a day (predicted, `port.md` 4.9 M3b; measured by T677a–c); together about 135 MB, above the checkpoint's 100 MB flag. Options, none in this plan: ticks only while a conversation is open (AH3); longer idle periods for the catalog and calendar pulls; a parse module that keeps a digest per record and emits a put only for a changed one | Everything; the line is replaced by T677a–c's measured figures |
 | 2026-12-03 | A slow-reading client can stall the whole host for up to 10 seconds per answer (phase 2 exit review m7, ruling AX8). Today's server serves one connection at a time and stalls the same way. Remove it now (a per-slot overflow, or end such an answer as failed), or keep today's behaviour? | Everything; kept as today |
 | 2026-12-03 | Phase 3 checkpoint, flagged (decisions "Phase 3 checkpoint"): (1) writes store 10–20 times today's bytes, `reservations.book` 4,394 against a 4,000 flag; (2) a read stores its reply three times, about 30 KB per list call (predicted 1,500), so the log grows with reads; (3) a verifying replay runs at 117 records a second (today 70,204), `fold_only` at 103,465; (4) 22 writing calls a second on a real file against 347 today, measured with the runner's stored rest ticks, to be measured again without them; (5) idle growth from ticks 90 MB a day measured, about 147 MB with the predicted polls. Options, none in this plan: store a reply once (Front's `http.send` referring to the routed `call.reply` instead of copying it), ticks only while a conversation is open (AH3), a replay that verifies every Nth step | Phase 4 goes ahead on the standing instruction; the figures stand for the owner's call |
+| 2026-12-04 | Fuzz runs past the 10-minute standard under machine load, accepted by the lead: `shifts` (T612a: 8 m 49 s locally, 11 m on an earlier run; 16 m 38 s on a loaded farm at T612e) and `contracts` (T613a: 8 to 15 minutes locally, 11 m 26 s final, with nine agents building; the module is at 1,997 of 2,000 lines). Keep them, or have them trimmed (fewer kit inputs, a smaller seed corpus) before the gate runs fuzz in CI? | Everything; each fuzz passes clean |
 
 ## Known limits found while building
 
@@ -1889,3 +1890,96 @@ The lead's reading:
   a month in 2000–2099, so they differ only on facts monthend never emits (it counts them rejected). Monthend keeps a
   row for every month ever closed and refuses a 241st (bankbook counts only months closed now; fiscal has no limit):
   twenty years of closes.
+
+## Notes from T613a
+
+- T613a (e35bbaf): Venue's `contracts`, 1,997 code lines (limit 2,000), 14 result files, 97 tests; twelve guard
+  mutations: eleven fail a directed test and the fuzz, M9 (the fold's underflow guard) a directed test only (the
+  handler refuses first).
+- **Fuzz over the 10-minute standard under load:** `-seed=1 -runs=200000` is clean, 8 to 15 minutes locally depending
+  on machine load (final run 11 m 26 s with nine agents building); trimmed four times. Accepted by the lead, as
+  T612a's; listed for the owner below.
+- All computations live here (findings, fingerprint, staffing, coverage, holidays, norms) for `labourwatch`,
+  `ask_labour` and `view_report` (**T613b–d:** use these selectors). Coverage reads `venue_money`. `approve` refuses
+  an unknown or non-positive step time as `BAD_FIELD` and more than 256 rows as `FULL`; a schedule row starting
+  before 0 is refused; stored time arithmetic is clamped. **For T613e:** `answered_records` fields are in the README
+  (`shifts` 1 when a contract is new).
+- Changed old-test readings: `without_the_fiscal_slice_every_register_is_incomplete` expects `contracts_coverage`
+  without a money copy to answer false; the old `put_planned` cases test the fold of `planned_set` and `approve`
+  (the approval carries the month's rows); `a_gap_or_a_row_out_of_order_is_staging` is `STAGING` on `approve`.
+
+## Notes from T644e
+
+- T644e (066fd56): Money's `view_categories`, 750 code lines, stateless with a 2,048-byte scratch, 8 result files,
+  57 tests; fuzz 222 s locally (1 input in 16 a big menu aimed at the two long lists); ten guard mutations each fail
+  a directed test, nine also the fuzz (the budget `>` to `>=` edge only directed, as in `view_products`).
+- `UNCHANGED` only for `update_category`; `remove_category` takes `DROPPED`, `REFUSED`, `NOT_REMOVABLE`; other
+  pairings give the broken text. `NOT_REMOVABLE` needs a reason 1..4 and a category the menu holds (the old tool
+  refused an unknown category in the argument check). `list_categories` has no text budget (as old); the two
+  product lists keep the old 24,000-byte budget (128 reserved), both edges pinned. Cyrillic back-office text is
+  written as octal escapes (the border check rejects non-ASCII source).
+
+## Notes from T645d
+
+- T645d (0073b43): Money's `bank_ask`, 895 module lines, 6 result files, 61 tests; fuzz 369 s on the farm (about
+  100 s locally; up to 12 stored fields set to extremes before each call; 1 input in 256 through the kit); sixteen
+  guard mutations each fail a directed test and the fuzz.
+- Reads `money.ledger_shared` (a voided cash payment) and `bank.wallet` (`beneficiary_id`) besides the row's
+  dependencies. An IBAN mismatch refusal carries the invoice's IBAN as text and the request's in `iban`. Refused
+  here as `NOT_VALID` with `payreq`'s reason code (the old code sent them on): a stored beneficiary IBAN shorter than
+  15, a default paid day outside 2000–2099. An unknown call time counts as 1970; the card range is clamped to
+  2099-12-31; tools 6 and above and non-object arguments answer BROKEN; an unknown stored request status reads as
+  cancelled (as old).
+
+## Notes from T672c
+
+- T672c (f797663): Outside's `icash_parse_menu`, 1,935 module lines, 12 result files and 107 tests, plus 3 catalog
+  tests; fuzz 200,000 runs clean; six guard mutations each fail a directed test and the fuzz (the room mutant only
+  after the fuzz gained pages of valid rows, since a second guard turns the overflow into a MALFORMED result).
+- BH1: `icash.parse_slice` appended (lock head 16 → 17); changed catalog expectations:
+  `…_sixteen_hashes` → `…_seventeen_hashes`, the internal list 6 → 7, `icash_values_fuzz` `OWN_ENTRIES` 8 → 9.
+  BH2: a go table of 4 entries; BG2: `icash.refusal_text` only for `CHANGE_REFUSED`; a login is judged from capture
+  rules 1 (`status`) and 2 (`error_message`); `phase` is 0; a walk's result has `retry_after_s` 0.
+- Weak points, accepted for iCash (pages are at most 100 rows, two slices; one call in flight per service): every
+  slice re-parses the page from its start (work grows with the square of the page over up to 13 slices); with two
+  budget guards a budget bug shows as a malformed page, not a crash; a fifth go overwrites the oldest silently.
+  **For T672d:** resume each slice at its stored offset rather than re-parse, if the receipts pages are larger.
+
+## Notes from T613b
+
+- T613b (5781005): Venue's `staff.labourwatch`, 568 code lines, 7 result files, 47 tests; fuzz about 2 minutes on the
+  farm (63 s locally; the model reads `contracts`' public functions, never `labourwatch`); thirteen guard mutations
+  each fail a directed test and the fuzz.
+- The raised set stores whole (kind, 16-byte subject) pairs, up to 2,048 (Front's `NOTIFY_CAP`), answering exactly
+  what the old `notify_raised` did (a labour subject has no fixed range for a bit-per-day set). A subject not in the
+  expected layout counts in `n_ignored`; nothing is raised while all 32 pending slots are full; `notify.opened`
+  marks a pair raised even when not pending (as payreq). The eight old watch tests are kept by name: they feed back
+  Front's `notify.opened` before the next tick, and "final up to a date" is the night's `final` mark. Two required
+  test names over 64 characters were shortened as T645c's. **For T616b:** wire it into Venue's system.
+
+## Notes from T647e
+
+- T647e (2cc83b8): Money's `monthcheck`, 1,526 code lines, 12 result files, 93 tests; fuzz 558 s on the farm with
+  build and queue (about 220 s locally; direct path only, the kit path by directed tests); seven guard mutations
+  each fail a directed test and the fuzz.
+- After T647d it reads `books.book` (bankbook) and `books.months` (monthend) instead of folding them, uses
+  `monthend_close_check`, and owns the `books.monthend_close` handler; its own state is only the raise book (43,336
+  bytes). Close: a call that does not hold gets no answer; a set `reserved` is `BAD_FIELD` before monthend's check;
+  a month entirely before the books is `BAD_MONTH` with no item list; open items are `NOT_MARKED` with `not_ready`
+  (bit 0 is item 1, items 1–8); the checklist is checked before `TOO_EARLY` and `FULL` (old order); an uncomputable
+  checklist or figures answer `BROKEN` with no rejected fact (not reached by the fuzz).
+
+## Notes from T673a
+
+- T673a (fa126a0): Outside's `d1_sync`, 1,038 code lines, 12 result files, 120 tests; fuzz about 1 s locally (up to 12
+  stored records with extreme values first; plain-C model); ten guard mutations each fail a directed test and the
+  fuzz. Follows `icash_sync` (T672a).
+- `since_utc` (a data time in 4.7's table) is in the old code the start of the call in flight; it is the 120 s
+  give-up count here. One call per tick (the old "chain every call in one instant" cases wait one second longer); a
+  stale call ends `TIMEOUT` with a back-off (the old code started a new call); not configured stops calls until
+  `sync.run_wanted` or a restart (4.7 lists no retry for d1); a restart clears all but the open call and its record
+  of sent changes, so the table is read again and a waiting change starts with `CHECK`.
+- The five-unsure round limit and spotting a reservation deleted outside live in `d1_parse` (checked by the lead:
+  `D1_PARSE_PUSH_ROUNDS_MAX` 5, the missing-row drop, as the old `d1wire_finish.c`); the forward of `FAILED` and the
+  reconcile calls are tested here. A website `FAILED` with an empty reason would make a `resv.fail` Venue rejects
+  (only a corrupted answer can).
