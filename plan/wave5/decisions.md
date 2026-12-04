@@ -2007,3 +2007,15 @@ The lead's reading:
   missing the argument checks run first, then BROKEN (as old); a tool from 9 up answers BROKEN on `answered_list`;
   `get` by md5 resolves here (the first invoice with that checksum, or 0). **For T646d:** the list filters and cash
   candidates are passed to the view as given; the old reply, table, bind and example cases are the view's.
+
+## Notes from T648a
+
+- T648a (c4fc05e): Money's `books.rules`, 1,129 lines, 7 result files, 64 tests; fuzz 287 s locally (9–10 minutes on
+  the farm with queueing); five window and limit mutations each fail a directed test and the fuzz.
+- The module answers only `books.suggest`; planning is exported as functions. **For T648b:** call them for
+  `books.apply_suggestions`; open amounts subtract a draft of members accepted in the same step; the old `apply_*`
+  cases (matches made once, refusals, the 200 cap) are yours. `count` is the items in the range, `item` those with a
+  suggestion; request fields are echoed when in range, else 0. A bad call or a nonzero reserved byte gets no
+  answer; a missing read answers `BROKEN`. Equal bank lines tie-break by position; source 0 is bank lines; an amount
+  outside its range counts as not given. The old month arithmetic for in-transit transfers is kept (a stored day
+  outside 2000–2099 counts as in transit). **For T649b:** paging with `offset` is not checked here.
