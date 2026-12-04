@@ -85,3 +85,9 @@ c_test(
     srcs = ["tests/rules_plan_test.c"],
     deps = [":world"],
 )
+
+c_test(
+    name = "rules_stored_test",
+    srcs = ["tests/rules_stored_test.c"],
+    deps = [":world"],
+)
