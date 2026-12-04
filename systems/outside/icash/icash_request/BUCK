@@ -1,0 +1,67 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "icash_request",
+    srcs = glob(["src/*.c"]),
+    headers = ["icash_request.h"] + glob(["src/*.h"]),
+    deps = [
+        "//lib/fmt/eutime:eutime",
+        "//lib/fmt/pct:pct",
+        "//lib/rt/evcontract:evcontract",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/cred:cred",
+        "//lib/mod/outcall/catalog:catalog",
+        "//lib/rt/evdecl:evdecl",
+        "//systems/money/pos/catalog:catalog",
+        "//systems/outside/icash/catalog:catalog",
+        "//systems/outside/shared/outside_money:outside_money",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "bench",
+    srcs = [
+        "tests/icash_request_bench.c",
+        "tests/icash_request_fill.c",
+        "tests/icash_request_money.c",
+    ],
+    headers = ["tests/icash_request_bench.h"],
+    exported_deps = [
+        ":icash_request",
+        "//lib/base/core:core",
+        "//lib/fmt/cred:cred",
+        "//lib/mod/outcall/catalog:catalog",
+        "//lib/rt/evtest:evtest",
+        "//systems/money/pos/catalog:catalog",
+        "//systems/outside/foreign:foreign",
+        "//systems/outside/icash/catalog:catalog",
+        "//systems/outside/shared/outside_money:outside_money",
+    ],
+)
+
+c_test(
+    name = "icash_request_build_test",
+    srcs = ["tests/icash_request_build_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "icash_request_groups_test",
+    srcs = ["tests/icash_request_groups_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "icash_request_refuse_test",
+    srcs = ["tests/icash_request_refuse_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "icash_request_session_test",
+    srcs = ["tests/icash_request_session_test.c"],
+    deps = [":bench"],
+)
