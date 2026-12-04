@@ -58,12 +58,13 @@ const char *model_day_text(uint8_t pick);
 const char *model_person_text(uint8_t pick);
 const char *model_offset_text(uint8_t pick);
 int32_t model_month_value(uint8_t pick);
-int32_t model_day_value(uint8_t pick);
 bool model_month_wrong(uint8_t pick);
-bool model_day_wrong(uint8_t pick);
 int64_t model_person_value(uint8_t pick);
 int64_t model_offset_value(uint8_t pick);
 const char *model_position_text(uint8_t pick);
+const char *model_cover_text(uint8_t which, uint8_t pick);
+int32_t model_cover_value(uint8_t which, uint8_t pick);
+bool model_cover_wrong(uint8_t which, uint8_t pick);
 const char *model_role_text(uint8_t pick);
 const char *model_part_text(uint8_t pick);
 

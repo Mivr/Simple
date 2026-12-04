@@ -43,6 +43,43 @@ static const model_date days[DAYS_MENU] = {
     {"\"2026-02-30\"", 0, 0, 0},
     {"\"1999-12-31\"", 0, 0, 0}};
 
+static const model_date cover_dates[] = {{NULL, 0, 0, 0}, {NULL, 0, 0, 0}, {NULL, 0, 0, 0},
+                                         {"\"2026-11-06\"", 2026, 11, 6}, {"\"2026-02-30\"", 0, 0, 0}};
+
+static const model_date cover_froms[] = {{NULL, 0, 0, 0}, {"\"2026-11-01\"", 2026, 11, 1},
+                                         {"\"2026-11-30\"", 2026, 11, 30}, {"\"2026-02-30\"", 0, 0, 0}};
+
+static const model_date cover_tos[] = {{NULL, 0, 0, 0},           {"\"2026-11-30\"", 2026, 11, 30},
+                                       {"\"2026-12-01\"", 2026, 12, 1}, {"\"2026-12-02\"", 2026, 12, 2},
+                                       {"\"2026-12-31\"", 2026, 12, 31}, {"\"2026-10-31\"", 2026, 10, 31},
+                                       {"\"2026-02-30\"", 0, 0, 0}};
+
+typedef struct {
+    const model_date *dates;
+    uint8_t count;
+} model_menu_of_days;
+
+static const model_menu_of_days cover_menus[3] = {{cover_dates, 5}, {cover_froms, 4}, {cover_tos, 7}};
+
+static const model_date *cover_date(uint8_t which, uint8_t pick) {
+    const model_menu_of_days *menu = &cover_menus[which % 3u];
+    return &menu->dates[pick % menu->count];
+}
+
+const char *model_cover_text(uint8_t which, uint8_t pick) {
+    return cover_date(which, pick)->text;
+}
+
+int32_t model_cover_value(uint8_t which, uint8_t pick) {
+    const model_date *date = cover_date(which, pick);
+    return date->year == 0 ? 0 : model_days(date->year, date->month, date->day);
+}
+
+bool model_cover_wrong(uint8_t which, uint8_t pick) {
+    const model_date *date = cover_date(which, pick);
+    return date->text != NULL && date->year == 0;
+}
+
 static const model_word persons[PERSONS_MENU] = {{NULL, 0},
                                                  {"1", 1},
                                                  {"2", 2},
@@ -141,17 +178,8 @@ int32_t model_month_value(uint8_t pick) {
     return date->year == 0 ? 0 : model_days(date->year, date->month, 1);
 }
 
-int32_t model_day_value(uint8_t pick) {
-    const model_date *date = &days[pick % DAYS_MENU];
-    return date->year == 0 ? 0 : model_days(date->year, date->month, date->day);
-}
-
 bool model_month_wrong(uint8_t pick) {
     return pick % MONTHS_MENU == MONTHS_MENU - 1;
-}
-
-bool model_day_wrong(uint8_t pick) {
-    return pick % DAYS_MENU >= DAYS_MENU - 2;
 }
 
 int64_t model_person_value(uint8_t pick) {

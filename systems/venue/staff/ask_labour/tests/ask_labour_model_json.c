@@ -34,6 +34,18 @@ static const char *reference_text(uint8_t pick) {
     return references_menu[pick % (sizeof references_menu / sizeof references_menu[0])];
 }
 
+static const char *date_text(uint8_t pick) {
+    return model_cover_text(0, pick);
+}
+
+static const char *from_text(uint8_t pick) {
+    return model_cover_text(1, pick);
+}
+
+static const char *to_text(uint8_t pick) {
+    return model_cover_text(2, pick);
+}
+
 static const char *end_text(uint8_t pick) {
     return pick % 11u == 10u ? "\"\"" : model_day_text(pick);
 }
@@ -57,8 +69,8 @@ static const model_key contract_keys[] = {{"contract", contract_text},       {"p
 static const model_key role_keys[] = {{"position", model_position_text}, {"role", model_role_text}};
 static const model_key report_keys[] = {{"month", model_month_text}, {"to_month", model_month_text},
                                         {"person", model_person_text}, {"offset", model_offset_text}};
-static const model_key coverage_keys[] = {{"date", model_day_text}, {"from_date", model_day_text},
-                                          {"to_date", model_day_text}, {"offset", model_offset_text}};
+static const model_key coverage_keys[] = {{"date", date_text}, {"from_date", from_text}, {"to_date", to_text},
+                                          {"offset", model_offset_text}};
 static const model_key approve_keys[] = {{"month", model_month_text}};
 static const model_key export_keys[] = {{"month", model_month_text}, {"part", model_part_text},
                                         {"offset", model_offset_text}};

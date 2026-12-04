@@ -64,15 +64,17 @@ static void expect_report_tool(const model_call *call, model_judge *judge) {
 }
 
 static void coverage_checks(const uint8_t *picks, model_judge *judge) {
-    bool has_date = model_day_text(picks[0]) != NULL;
-    bool has_from = model_day_text(picks[1]) != NULL;
-    bool has_to = model_day_text(picks[2]) != NULL;
-    int32_t from = model_day_value(picks[1]);
-    int32_t last = model_day_value(picks[2]);
-    fail_when(judge, model_day_wrong(picks[0]), "date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.");
-    fail_when(judge, model_day_wrong(picks[1]),
+    bool has_date = model_cover_text(0, picks[0]) != NULL;
+    bool has_from = model_cover_text(1, picks[1]) != NULL;
+    bool has_to = model_cover_text(2, picks[2]) != NULL;
+    int32_t from = model_cover_value(1, picks[1]);
+    int32_t last = model_cover_value(2, picks[2]);
+    fail_when(judge, model_cover_wrong(0, picks[0]),
+              "date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.");
+    fail_when(judge, model_cover_wrong(1, picks[1]),
               "from_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.");
-    fail_when(judge, model_day_wrong(picks[2]), "to_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.");
+    fail_when(judge, model_cover_wrong(2, picks[2]),
+              "to_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.");
     fail_when(judge, model_offset_value(picks[3]) == FAILS, offset_wrong);
     fail_when(judge, has_date && (has_from || has_to), "date: give either date or from_date and to_date.");
     fail_when(judge, has_from && !has_to, "to_date: required with from_date.");
@@ -85,11 +87,11 @@ static void expect_coverage_tool(const model_call *call, model_judge *judge) {
     staff_answered_report answered = {.call = *judge->prefix, .outcome = STAFF_OUTCOME_READ};
     coverage_checks(call->picks, judge);
     if (judge->failed) return;
-    if (model_day_text(call->picks[0]) != NULL) {
-        answered.from_day = model_day_value(call->picks[0]);
-    } else if (model_day_text(call->picks[1]) != NULL) {
-        answered.from_day = model_day_value(call->picks[1]);
-        answered.to_day = model_day_value(call->picks[2]);
+    if (model_cover_text(0, call->picks[0]) != NULL) {
+        answered.from_day = model_cover_value(0, call->picks[0]);
+    } else if (model_cover_text(1, call->picks[1]) != NULL) {
+        answered.from_day = model_cover_value(1, call->picks[1]);
+        answered.to_day = model_cover_value(2, call->picks[2]);
     }
     answered.offset = (uint32_t)model_offset_value(call->picks[3]);
     expect_report(judge->want, &answered);

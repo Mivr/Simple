@@ -43,6 +43,10 @@ static void t_missing_state_scratch_or_tail_answers_the_failure(ctest_t *test) {
     scene.tail_bytes = 1;
     bench_direct(&scene, &call, &book);
     CHECK(test, direct_broken(&book, &call));
+    call.args_bytes = 1;
+    scene = scene_of(no_arguments);
+    bench_direct(&scene, &call, &book);
+    CHECK(test, direct_broken(&book, &call));
 }
 
 static void t_with_state_and_scratch_the_direct_call_reads(ctest_t *test) {
