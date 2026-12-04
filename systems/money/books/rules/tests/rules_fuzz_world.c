@@ -90,10 +90,10 @@ static void fuzz_build_invoice(const model_invoice *invoice, uint32_t ref) {
 static void fuzz_hold_request(uint32_t ref, uint8_t matched) {
     recon_matches *matches = world_matches();
     recon_member *member = &matches->members[matches->n_members++];
-    matches->matches[0].flags = matched == 2 ? RECON_MATCH_DISSOLVED : 0;
-    matches->matches[0].n_members = 1;
-    matches->n_matches = 1;
-    member->match = 1;
+    recon_match *match = &matches->matches[matches->n_matches++];
+    match->flags = matched == 2 ? RECON_MATCH_DISSOLVED : 0;
+    match->n_members = 1;
+    member->match = matches->n_matches;
     member->kind = BOOKS_MEMBER_REQUEST;
     member->ref = ref;
 }
