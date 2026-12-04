@@ -2059,3 +2059,15 @@ The lead's reading:
 - **Gaps, fixed by the lead task T613f (below):** the schedule export's `approved_on` column is empty (the approval
   fact has no time, D11); the answer fields of the overlap refusal and of text 528 were read without `ask_labour`
   (T613c) merged.
+
+## Notes from T645e
+
+- T645e (d87d6ce): Money's `bank.view_card`, about 966 code lines (port.md estimated 680), 10 result files, 66 tests;
+  fuzz 221 s locally against a plain-C model of the old `banktool` (it reads the owners' selectors and
+  `cardpay_match_night`); ten guard mutations each fail a directed test, seven also the fuzz (the three exact-last-
+  byte budget edges only `view_card_exact_test.c`, as the other views).
+- "Tonight" from the head time (unknown counts as 1970), as `bank_ask`. A record the old tool never met prints `the
+  bank tools are not available.` (a tool above 1, another outcome, a bad text length, a day outside 2000–2099, more
+  than 62 nights, `dates_given` above 3, `include_archived` above 1, a missing selector or scratch). `INT64_MIN` in
+  the difference text saturates to `INT64_MAX`; wallet amounts of `INT64_MIN` print whole (the old code overflowed).
+  **For T650b:** wire the view's `reads` and `scratch`.
