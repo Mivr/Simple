@@ -14,6 +14,7 @@ static const int32_t day_values[] = {INT32_MIN, -1, 0, STAFF_DAY_MIN, 20727, 207
 static const uint32_t person_values[] = {0, 1, 2, 3, 4, 128, UINT32_MAX};
 static const uint16_t minute_values[] = {0, 59, 60, 240, 465, 479, 480, UINT16_MAX};
 static const int16_t offset_values[] = {INT16_MIN, -1441, -60, 0, 60, 1440, INT16_MAX};
+static const unsigned event_numbers[] = {1, 2, 3, 4, 5, 6, 7, 256};
 
 static contracts_book base_book;
 static shifts_state base_roster;
@@ -92,7 +93,7 @@ static void stored_row(uint64_t *state) {
     static const uint8_t slots[] = {0, 1, 2, 16, 255};
     staff_shift_row fact;
     memset(&fact, 0, sizeof fact);
-    event_identity(fact.event, 1u + (unsigned)pick_of(state, BASE_EVENTS + 2));
+    event_identity(fact.event, event_numbers[pick_of(state, sizeof event_numbers / sizeof event_numbers[0])]);
     fact.position = (uint8_t)pick_of(state, 5);
     fact.slot = slots[pick_of(state, sizeof slots)];
     fact.flags = (uint8_t)next_random(state);
@@ -108,7 +109,7 @@ static void stored_event(uint64_t *state) {
     venue_calendar_entry *entry = &calendar_work.events[EXTRA_SLOT + pick_of(state, 3)];
     memset(entry, 0, sizeof *entry);
     entry->used = 1;
-    event_identity(entry->core.event_id, 1u + (unsigned)pick_of(state, BASE_EVENTS + 2));
+    event_identity(entry->core.event_id, event_numbers[pick_of(state, sizeof event_numbers / sizeof event_numbers[0])]);
     entry->core.brand = (uint8_t)pick_of(state, 2);
     entry->core.status = (uint8_t)pick_of(state, 4);
     entry->core.kind = 1;

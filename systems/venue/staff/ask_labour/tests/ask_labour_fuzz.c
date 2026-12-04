@@ -248,6 +248,16 @@ static void run_raw(const uint8_t *data, size_t size) {
     check_raw(&call, &send, &seen);
 }
 
+static bool tail_mismatch(const uint8_t *data, call_request prefix, const fuzz_sending *send) {
+    fuzz_delivered seen;
+    if ((data[0] & 0xC0u) != 0xC0u) return false;
+    prefix.args_bytes = data[13] % 2u == 0u ? send->tail_bytes - 1u : send->tail_bytes + 1u;
+    fuzz_require(fuzz_deliver(&prefix, send, &seen));
+    check_output(&prefix, &seen);
+    fuzz_require(internal_answer(&seen));
+    return true;
+}
+
 static void run_structured(const uint8_t *data) {
     model_call call;
     call_request prefix;
@@ -260,6 +270,7 @@ static void run_structured(const uint8_t *data) {
     today = call.today;
     fuzz_require(send.tail_bytes > 0u);
     prefix = bench_call(call.tool, send.tail_bytes);
+    if (tail_mismatch(data, prefix, &send)) return;
     fuzz_require(fuzz_deliver(&prefix, &send, &seen));
     check_output(&prefix, &seen);
     model_expect_of(&call, &prefix, &want);
