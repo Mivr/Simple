@@ -7,11 +7,11 @@
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
-enum { FOLDS_MASK = 7, KIT_MARK = 0xF8, OPERATIONS = 9, RAW_OPERATION = 0xFF, SERVICE_MARK = 0xF0, MS_POOL = 9,
+enum { FOLDS_MASK = 7, KIT_MARK = 0xF8, OPERATIONS = 9, RAW_OPERATION = 0xFF, SERVICE_MARK = 0xF0, MS_POOL = 10,
        BUDGET_POOL = 6, FACT_ROOM = 8192, MICROS = 1000000, SHORT_MASK = 0x1F };
 
 static const int64_t from_ms[MS_POOL] = {INT64_MIN, -1, 0, 1, 1796119500250, 7258118399999, 7258118400000, INT64_MAX,
-                                         86399999};
+                                         86399999, 371086902374400000};
 static const uint32_t budgets[BUDGET_POOL] = {0, 1, 10000, 15000, 15001, UINT32_MAX};
 static const char want_path[] = "/client/v4/accounts/0123456789abcdef0123456789abcdef/d1/database/"
                                 "4f1e2d3c-5b6a-4978-8a9b-0c1d2e3f4a5b/query";

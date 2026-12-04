@@ -33,12 +33,12 @@ static outcall_go changed_go(int64_t from_ms) {
 }
 
 static void t_a_changed_key_outside_the_years_builds_nothing(ctest_t *test) {
-    const int64_t extremes[2] = {INT64_MAX, 7258118400000};
+    const int64_t extremes[3] = {INT64_MAX, 7258118400000, 371086902374400000};
     const int64_t before[3] = {INT64_MIN, -1, 0};
     outcall_go outgoing;
     static bench_sent sent;
     direct_open();
-    for (size_t place = 0; place < 2; place++) {
+    for (size_t place = 0; place < 3; place++) {
         outgoing = changed_go(extremes[place]);
         CHECK(test, go_refused(&outgoing));
     }
@@ -96,6 +96,18 @@ static void t_a_cancel_time_of_zero_or_int64_min_sends_1970(ctest_t *test) {
     CHECK(test, stored(RESERVATIONS_KIND_CANCEL, RESERVATIONS_CHANGE_STATUS, NULL, INT64_MIN) == CHANGE);
     outgoing = direct_change_go(D1_OP_PUSH, CHANGE);
     CHECK(test, go_sent(&outgoing, &sent) && fx_contains(sent.body.ptr, sent.body.len, "\"1970-01-01T00:00:00Z\""));
+}
+
+static void t_a_stored_change_kind_outside_one_to_four_builds_nothing(ctest_t *test) {
+    const uint8_t kinds[3] = {0, RESERVATIONS_KIND_BOOK + 1, UINT8_MAX};
+    for (size_t place = 0; place < 3; place++) {
+        outcall_go outgoing;
+        CHECK(test, stored(kinds[place], RESERVATIONS_CHANGE_FIELDS_ALL, NULL, at_us) == CHANGE);
+        outgoing = direct_change_go(D1_OP_CHECK, CHANGE);
+        CHECK(test, go_refused(&outgoing));
+        outgoing = direct_change_go(D1_OP_PUSH, CHANGE);
+        CHECK(test, go_refused(&outgoing));
+    }
 }
 
 static void t_invalid_utf8_in_a_stored_text_builds_nothing(ctest_t *test) {
@@ -168,6 +180,8 @@ CTEST_SUITE("d1_request_stored",
             {"a_stored_cancel_time_outside_the_years_builds_nothing",
              t_a_stored_cancel_time_outside_the_years_builds_nothing},
             {"a_cancel_time_of_zero_or_int64_min_sends_1970", t_a_cancel_time_of_zero_or_int64_min_sends_1970},
+            {"a_stored_change_kind_outside_one_to_four_builds_nothing",
+             t_a_stored_change_kind_outside_one_to_four_builds_nothing},
             {"invalid_utf8_in_a_stored_text_builds_nothing", t_invalid_utf8_in_a_stored_text_builds_nothing},
             {"invalid_utf8_in_a_stored_table_or_lang_builds_nothing",
              t_invalid_utf8_in_a_stored_table_or_lang_builds_nothing},
