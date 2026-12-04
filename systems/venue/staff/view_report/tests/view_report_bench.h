@@ -27,7 +27,8 @@ enum {
     VR_DIRECT_BYTES = 70000,
     VR_DIRECT_NO_SCRATCH = 1,
     VR_DIRECT_NO_MONEY = 2,
-    VR_DIRECT_NO_PEOPLE = 4
+    VR_DIRECT_NO_PEOPLE = 4,
+    VR_DIRECT_RAW = 8
 };
 
 typedef struct {

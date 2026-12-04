@@ -162,7 +162,7 @@ const vr_direct_run *vr_direct(const staff_answered_report *answered, const char
                     .time_us = vr_now() * SECONDS};
     unsigned char payload[STAFF_ANSWERED_REPORT_BYTES];
     staff_answered_report fixed = *answered;
-    fixed.text_bytes = (uint16_t)tail_bytes;
+    if ((flags & VR_DIRECT_RAW) == 0) fixed.text_bytes = (uint16_t)tail_bytes;
     memcpy(payload, &fixed, sizeof payload);
     memset(run, 0, sizeof *run);
     view_report_module.handlers[0].handle(&view, &head, payload, &out);
