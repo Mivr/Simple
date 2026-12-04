@@ -94,6 +94,19 @@ static void t_blocking_findings_refuse_without_text(ctest_t *test) {
     CHECK(test, bench_records(STAFF_TOOL_APPROVE_SCHEDULE, "{\"month\":\"2026-12\"}", &refused));
 }
 
+static void t_a_double_booking_keeps_the_order_of_the_fingerprint(ctest_t *test) {
+    staff_contract contract = bench_contract_of(BENCH_BAR_A, STAFF_KIND_OWNER, "2026-10-01", 0);
+    bench_shift_spec specs[2] = {{1, "2026-11-06", 22, SHIFT_MINUTES, BENCH_BAR, BENCH_BAR_A},
+                                 {256, "2026-11-06", 22, 240, BENCH_BAR, BENCH_BAR_A}};
+    staff_schedule_row rows[2] = {bench_row(256, "2026-11-06", 22, 240), bench_row(1, "2026-11-06", 22, SHIFT_MINUTES)};
+    staff_approve request = {.month_day = bench_month("2026-11"), .shifts = 2, .minutes = 720, .row_count = 2};
+    rows[0].person = BENCH_BAR_A;
+    rows[1].person = BENCH_BAR_A;
+    request.hash = bench_hash(rows, 2);
+    CHECK(test, bench_world("2026-10-28", 18) && bench_contract(&contract) && bench_shifts(specs, 2));
+    CHECK(test, bench_approve_is(k_month, &request, rows));
+}
+
 static bench_shift_spec many[MANY];
 static char many_nights[MANY][11];
 
@@ -126,4 +139,6 @@ CTEST_SUITE("ask_labour_approve",
             {"the_month_is_required_and_checked", t_the_month_is_required_and_checked},
             {"an_approval_by_nobody_is_still_asked", t_an_approval_by_nobody_is_still_asked},
             {"blocking_findings_refuse_without_text", t_blocking_findings_refuse_without_text},
-            {"more_rows_than_one_request_holds_is_refused", t_more_rows_than_one_request_holds_is_refused})
+            {"more_rows_than_one_request_holds_is_refused", t_more_rows_than_one_request_holds_is_refused},
+            {"a_double_booking_keeps_the_order_of_the_fingerprint",
+             t_a_double_booking_keeps_the_order_of_the_fingerprint})

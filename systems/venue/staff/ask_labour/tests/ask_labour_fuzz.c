@@ -153,7 +153,7 @@ static void check_rows(const staff_approve *request, const unsigned char *tail) 
     uint64_t hash = 14695981039346656037u;
     for (uint16_t index = 0; index < request->row_count; index++) {
         memcpy(&rows[index % 2u], tail + index * sizeof rows[0], sizeof rows[0]);
-        if (index > 0u) fuzz_require(row_before(&rows[(index + 1u) % 2u], &rows[index % 2u]));
+        if (index > 0u) fuzz_require(!row_before(&rows[index % 2u], &rows[(index + 1u) % 2u]));
         hash = mix(hash, (uint64_t)rows[index % 2u].start_utc, 8);
         hash = mix(hash, (uint64_t)rows[index % 2u].end_utc, 8);
         hash = mix(mix(hash, rows[index % 2u].person, 4), rows[index % 2u].position, 1);

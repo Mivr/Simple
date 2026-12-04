@@ -24,12 +24,20 @@ static uint32_t ask_labour_first_bytes(const uint8_t *identity) {
     return value;
 }
 
+static uint32_t ask_labour_byte_order(uint32_t first) {
+    uint32_t key = 0;
+    for (int index = 0; index < ASK_LABOUR_FIRST_BYTES; index++) {
+        key = (key << ASK_LABOUR_BITS_PER_BYTE) | ((first >> (ASK_LABOUR_BITS_PER_BYTE * index)) & 0xFFu);
+    }
+    return key;
+}
+
 static bool ask_labour_row_before(const staff_schedule_row *left, const staff_schedule_row *right) {
     if (left->start_utc != right->start_utc) return left->start_utc < right->start_utc;
     if (left->person != right->person) return left->person < right->person;
     if (left->position != right->position) return left->position < right->position;
     if (left->slot != right->slot) return left->slot < right->slot;
-    return left->event_first < right->event_first;
+    return ask_labour_byte_order(left->event_first) < ask_labour_byte_order(right->event_first);
 }
 
 static void ask_labour_insert(ask_labour_rows *rows, const staff_schedule_row *row) {
