@@ -118,6 +118,49 @@ static void t_a_beneficiary_ending_on_the_last_byte_is_listed(ctest_t *test) {
     CHECK_EQ_U64(test, room_without(text, card_text_length(), " more saved beneficiaries not shown."), 0);
 }
 
+static bool seed_receipts(const uint32_t *extra) {
+    if (!card_open()) return false;
+    for (uint32_t slot = 0; slot < 60u; slot++) {
+        if (!card_sale(10u + slot, card_local("2026-11-20", 13, 0) + slot * 60, 101 + (int32_t)slot)) return false;
+    }
+    for (uint32_t slot = 0; slot < 600u; slot++) {
+        uint32_t number = 10u + slot;
+        for (uint32_t digit = 0; digit < extra[slot]; digit++) number *= 10u;
+        if (!card_receipt(number, card_local("2026-11-20", 13, 0) + slot * 60, 50000 + (int32_t)slot, 0)) return false;
+    }
+    return true;
+}
+
+static size_t receipts_room(const char *text, size_t length) {
+    size_t cut_line = line_length_of(text, " without a Viva payment not shown.");
+    size_t more_line = line_length_of(text, " more not shown; call again");
+    return (size_t)BUDGET - RESERVE - (length - cut_line - more_line);
+}
+
+static void t_a_receipt_ending_on_the_last_byte_is_listed(ctest_t *test) {
+    static uint32_t extra[600];
+    bank_answered_card answered = card_night("2026-11-20");
+    bool is_error = true;
+    const char *text;
+    size_t listed;
+    size_t room;
+    CHECK(test, seed_receipts(extra));
+    text = card_text(&answered, &is_error);
+    listed = count_of(text, " EUR receipt ");
+    room = receipts_room(text, card_text_length());
+    CHECK(test, listed > 10 && listed < 600 && room < 400);
+    for (size_t slot = 0; slot < listed && room > 0; slot++) {
+        extra[slot] = room < DIGITS_MAX - 1u ? (uint32_t)room : DIGITS_MAX - 1u;
+        room -= extra[slot];
+    }
+    CHECK_EQ_U64(test, room, 0);
+    CHECK(test, seed_receipts(extra));
+    text = card_text(&answered, &is_error);
+    CHECK_EQ_U64(test, count_of(text, " EUR receipt "), listed);
+    CHECK_EQ_U64(test, receipts_room(text, card_text_length()), 0);
+}
+
 CTEST_SUITE("view_card_exact",
             {"a_page_filled_to_the_last_byte_lists_its_last_payment", t_a_page_filled_to_the_last_byte_lists_its_last_payment},
+            {"a_receipt_ending_on_the_last_byte_is_listed", t_a_receipt_ending_on_the_last_byte_is_listed},
             {"a_beneficiary_ending_on_the_last_byte_is_listed", t_a_beneficiary_ending_on_the_last_byte_is_listed})
