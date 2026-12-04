@@ -1983,3 +1983,17 @@ The lead's reading:
   `D1_PARSE_PUSH_ROUNDS_MAX` 5, the missing-row drop, as the old `d1wire_finish.c`); the forward of `FAILED` and the
   reconcile calls are tested here. A website `FAILED` with an empty reason would make a `resv.fail` Venue rejects
   (only a corrupted answer can).
+
+## Notes from T673b
+
+- T673b (6574cf0): Outside's `d1_request`, 798 module lines, 7 result files, 56 tests; fuzz 140 s locally (1 input in
+  32 through the kit, about 30 ms each under san); twelve guard mutations each fail a directed test and the fuzz.
+- Sent back once: it used service 2 (the old d1 adapter number). **The service is per `outcall.queue` instance and
+  each connector subsystem has its own queue (host D14, 3.8), so every connector uses service 1** (`d1_sync`,
+  `icash_sync`, Front's key fetch). Now `D1_REQUEST_SERVICE` 1; the refuse test's wrong service is 0 (and 2).
+  **For T672b, T674a, T674b:** service 1. Lead fix: `d1_parse`'s test bench `BENCH_SERVICE` 2 → 1 (the module
+  checks no service; cosmetic).
+- Every build failure answers `outcall.result` REFUSED (as the old builder). The old account, database, token,
+  key-length and brand checks are gone (the driver fills the secrets; a manage key of the wrong length is used as
+  given). `a_three_part_note_is_sent_whole_from_part_zero` now means a long note (up to 1,023 bytes) goes whole. The
+  16,384-byte body limit is unreachable (`outside.venue` caps stored text lengths); a test proves the largest fit.
