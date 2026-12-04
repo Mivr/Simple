@@ -122,6 +122,7 @@ core_str_t view_list_kind_name(uint8_t kind);
 core_str_t view_list_mime_name(uint8_t mime);
 core_str_t view_list_currency_code(uint16_t currency);
 uint16_t view_list_missing_bit(uint8_t field);
+size_t view_list_text_limit(uint8_t field);
 uint32_t view_list_incomplete_fields(uint16_t text_missing);
 
 core_str_t view_list_text(const view_list_subject *subject, uint32_t invoice, uint8_t field);

@@ -27,7 +27,8 @@ static bool view_list_bound(const view_list_subject *subject) {
 static view_list_plan view_list_arguments(const view_list_subject *subject) {
     const invoices_answered_list *answered = subject->answered;
     if (answered->text_bytes != subject->text.len || answered->supplier_bytes != 0u) return view_list_broken();
-    if (answered->outcome == INVOICES_OUTCOME_BAD_ARGUMENTS && answered->text_bytes > 0u) {
+    if (answered->outcome == INVOICES_OUTCOME_BAD_ARGUMENTS && answered->text_bytes > 0u &&
+        answered->text_bytes <= INVOICES_ANSWERED_TEXT_MAX) {
         return (view_list_plan){.fill = view_list_fill_bad_arguments, .is_error = 1};
     }
     return view_list_broken();

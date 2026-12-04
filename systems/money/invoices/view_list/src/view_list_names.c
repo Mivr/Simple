@@ -76,3 +76,16 @@ uint32_t view_list_incomplete_fields(uint16_t text_missing) {
     }
     return incomplete;
 }
+
+size_t view_list_text_limit(uint8_t field) {
+    switch (field) {
+    case INVOICES_FIELD_SUPPLIER: return INVOICES_SUPPLIER_MAX;
+    case INVOICES_FIELD_VAT_NO: return INVOICES_VAT_NO_MAX;
+    case INVOICES_FIELD_NUMBER: return INVOICES_NUMBER_MAX;
+    case INVOICES_FIELD_PATH: return INVOICES_PATH_MAX;
+    case INVOICES_FIELD_DRIVE_ID: return INVOICES_DRIVE_ID_MAX;
+    case INVOICES_FIELD_READER_NOTE:
+    case INVOICES_FIELD_PERSON_NOTE: return INVOICES_NOTE_MAX;
+    default: return 0;
+    }
+}

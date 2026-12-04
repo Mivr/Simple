@@ -4,7 +4,10 @@
 #include "systems/money/invoices/view_list/src/view_list_glue.h"
 
 core_str_t view_list_text(const view_list_subject *subject, uint32_t invoice, uint8_t field) {
-    return money_invoices_text_of(subject->invoices, invoice, field);
+    core_str_t text = money_invoices_text_of(subject->invoices, invoice, field);
+    size_t limit = view_list_text_limit(field);
+    if (text.len > limit) text.len = limit;
+    return text;
 }
 
 bool view_list_text_missing(const view_list_subject *subject, uint32_t invoice, uint8_t field) {
