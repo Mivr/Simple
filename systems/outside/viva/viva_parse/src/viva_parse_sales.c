@@ -86,6 +86,12 @@ static bool optional_cents(const viva_parse_reader *reader, jpull_kind_t kind, i
     return true;
 }
 
+static void take_terminal(viva_parse_walker *walker, jpull_kind_t kind) {
+    uint64_t value = 0;
+    if (kind != JP_NULL && !viva_parse_value_u64(&walker->reader, kind, UINT32_MAX, &value)) walker->sale.bad = true;
+    walker->sale.sale.terminal = (uint32_t)value;
+}
+
 static void take_numbers(viva_parse_walker *walker, uint8_t key, jpull_kind_t kind) {
     viva_parse_sale_row *row = &walker->sale;
     const viva_parse_reader *reader = &walker->reader;
@@ -93,10 +99,7 @@ static void take_numbers(viva_parse_walker *walker, uint8_t key, jpull_kind_t ki
     if (key == SALE_AMOUNT) row->amount_ok = viva_parse_value_cents(reader, kind, &row->amount);
     if (key == SALE_TIP && !optional_cents(reader, kind, &row->tip)) row->bad = true;
     if (key == SALE_COMMISSION && !optional_cents(reader, kind, &row->commission)) row->bad = true;
-    if (key == SALE_TERMINAL) {
-        if (kind != JP_NULL && !viva_parse_value_u64(reader, kind, UINT32_MAX, &value)) row->bad = true;
-        row->sale.terminal = (uint32_t)value;
-    }
+    if (key == SALE_TERMINAL) take_terminal(walker, kind);
     if (key == SALE_CURRENCY) {
         row->currency_ok =
             viva_parse_value_u64(reader, kind, UINT32_MAX, &value) && value == VIVA_PARSE_CURRENCY_EUR;

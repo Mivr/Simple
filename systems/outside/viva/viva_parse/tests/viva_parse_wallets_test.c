@@ -71,11 +71,7 @@ static void t_invalid_wallets_are_skipped(ctest_t *test) {
     CHECK_EQ_I64(test, balance_at(0).amount_cents, BANK_BALANCE_MAX_CENTS);
 }
 
-static void t_a_short_transaction_page_completes_the_list(ctest_t *test) {
-    viva_arg arg = bench_arg();
-    bench_parsed parsed;
-    bank_wallet_txn first, second;
-    CHECK(test, bench_open());
+static core_str_t short_page(void) {
     fx_reset();
     fx_put("[");
     fx_txn("5e6f7a8b-9c0d-4e1f-a2b3-c4d5e6f70801", "402100000001",
@@ -84,8 +80,16 @@ static void t_a_short_transaction_page_completes_the_list(ctest_t *test) {
     fx_txn("5e6f7a8b-9c0d-4e1f-a2b3-c4d5e6f70802", "'402100000001'",
            ",'userDescription':null,'counterPart':'Example Supplier Ltd'");
     fx_put(",{'accountTransactionId':'5e6f7a8b-9c0d-4e1f-a2b3-c4d5e6f70803','walletId':1}]");
+    return fx_doc();
+}
+
+static void t_a_short_transaction_page_completes_the_list(ctest_t *test) {
+    viva_arg arg = bench_arg();
+    bench_parsed parsed;
+    bank_wallet_txn first, second;
+    CHECK(test, bench_open());
     arg.page = 2;
-    parsed = bench_parse(VIVA_OP_ACCOUNT_TXNS, &arg, 200, fx_doc());
+    parsed = bench_parse(VIVA_OP_ACCOUNT_TXNS, &arg, 200, short_page());
     first = txn_at(0);
     second = txn_at(1);
     CHECK_EQ_U64(test, parsed.done.answer, VIVA_ANSWER_DATA);

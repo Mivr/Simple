@@ -43,6 +43,13 @@ static bool marked(uint32_t index, uint8_t flags, uint16_t currency) {
     return payee.flags == flags && payee.currency == currency;
 }
 
+static bool chained(const uint8_t *first, const uint8_t *second, const uint8_t *third) {
+    bool first_ok = account_is(0, first, zero) && iban_is(0, iban_one) && marked(0, 0, 978);
+    bool second_ok = account_is(3, second, first) && iban_is(3, iban_two);
+    bool third_ok = account_is(6, third, second) && iban_is(6, iban_three) && marked(6, BANK_BENEFICIARY_ARCHIVED, 0);
+    return first_ok && second_ok && third_ok && account_is(9, zero, third);
+}
+
 static bench_parsed parse_payees(core_str_t json) {
     viva_arg arg = bench_arg();
     return bench_parse(VIVA_OP_BENEFICIARIES, &arg, 200, json);
@@ -66,15 +73,7 @@ static void t_unsorted_rows_come_out_sorted_with_the_prev_chain_and_an_end(ctest
     CHECK_EQ_U64(test, parsed.commands, 10);
     CHECK_EQ_U64(test, parsed.done.flags, VIVA_DONE_LIST_COMPLETE);
     CHECK_EQ_U64(test, parsed.done.put, 9);
-    CHECK(test, account_is(0, first, zero));
-    CHECK(test, iban_is(0, iban_one));
-    CHECK(test, marked(0, 0, 978));
-    CHECK(test, account_is(3, second, first));
-    CHECK(test, iban_is(3, iban_two));
-    CHECK(test, account_is(6, third, second));
-    CHECK(test, iban_is(6, iban_three));
-    CHECK(test, marked(6, BANK_BENEFICIARY_ARCHIVED, 0));
-    CHECK(test, account_is(9, zero, third));
+    CHECK(test, chained(first, second, third));
 }
 
 static void t_both_names_follow_each_beneficiary(ctest_t *test) {

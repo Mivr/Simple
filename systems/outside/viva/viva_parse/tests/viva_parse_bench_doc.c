@@ -61,9 +61,9 @@ void fx_sales_close(void) {
     fx_put("],'ErrorCode':0,'ErrorText':null,'Success':true}");
 }
 
-void fx_txn(const char *id, const char *wallet, const char *texts) {
+void fx_txn(const char *txn_id, const char *wallet, const char *texts) {
     fx_put("{'accountTransactionId':'");
-    fx_put(id);
+    fx_put(txn_id);
     fx_put("','created':'2026-11-28T10:00:00.1234567+02:00','walletId':");
     fx_put(wallet);
     fx_put(",'typeId':3,'subTypeId':5,'amount':-1.25,'targetAmount':1000.00");

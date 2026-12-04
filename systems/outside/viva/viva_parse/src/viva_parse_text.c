@@ -112,20 +112,23 @@ static size_t fraction_end(core_str_t text, size_t position) {
     return position + 1 + count;
 }
 
-bool viva_parse_time_utc(core_str_t text, int64_t *utc) {
-    core_str_t day_text, zone;
-    int32_t day, second, offset;
-    size_t zone_at;
-    int64_t value;
-    if (text.ptr == NULL || text.len < LOCAL_TEXT_BYTES + 1) return false;
-    day_text = (core_str_t){text.ptr, DATE_BYTES};
+static bool local_seconds(core_str_t text, int64_t *seconds) {
+    core_str_t day_text = {text.ptr, DATE_BYTES};
+    int32_t day, second;
     if (text.ptr[DATE_BYTES] != 'T' || !eutime_day_from_text(day_text, &day)) return false;
     if (!clock_text(text.ptr + CLOCK_AT, &second)) return false;
+    *seconds = (int64_t)day * SECONDS_PER_DAY + second;
+    return true;
+}
+
+bool viva_parse_time_utc(core_str_t text, int64_t *utc) {
+    int32_t offset;
+    size_t zone_at;
+    int64_t value;
+    if (text.ptr == NULL || text.len < LOCAL_TEXT_BYTES + 1 || !local_seconds(text, &value)) return false;
     zone_at = fraction_end(text, LOCAL_TEXT_BYTES);
-    if (zone_at == 0) return false;
-    zone = (core_str_t){text.ptr + zone_at, text.len - zone_at};
-    if (!zone_text(zone, &offset)) return false;
-    value = (int64_t)day * SECONDS_PER_DAY + second - offset;
+    if (zone_at == 0 || !zone_text((core_str_t){text.ptr + zone_at, text.len - zone_at}, &offset)) return false;
+    value -= offset;
     if (value <= 0) return false;
     *utc = value;
     return true;

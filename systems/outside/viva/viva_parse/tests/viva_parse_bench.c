@@ -3,9 +3,9 @@
 #include "systems/outside/viva/viva_parse/tests/viva_parse_bench.h"
 
 enum {
-    BENCH_AREA_BYTES = 4194304,
+    BENCH_AREA_BYTES = 131072,
     BENCH_JOURNAL_BYTES = 16777216,
-    BENCH_STEP_BYTES = 1048576,
+    BENCH_STEP_BYTES = 131072,
     BENCH_ROOM_BYTES = OUTCALL_ANSWERED_BYTES + OUTCALL_ANSWERED_TAIL_MAX,
     BENCH_SECOND = 1000000,
     BENCH_BUDGET_MS = OUTCALL_BUDGET_MAX_MS,
@@ -179,6 +179,12 @@ uint32_t bench_blob_reads(void) {
 
 uint32_t bench_blob_reads_most(void) {
     return blob_reads_most;
+}
+
+void bench_set_blob(const unsigned char *hash, core_str_t body) {
+    memcpy(blob_hash, hash, sizeof blob_hash);
+    blob_bytes = (const unsigned char *)body.ptr;
+    blob_length = (uint32_t)body.len;
 }
 
 static evtest_rc step(uint16_t kind, const void *payload, uint32_t length) {

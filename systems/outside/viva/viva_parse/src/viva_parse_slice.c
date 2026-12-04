@@ -35,7 +35,8 @@ static int read_slice(const viva_parse_job *job, viva_parse_walker *walker) {
     if (job->operation == VIVA_OP_SALES) return viva_parse_sales(walker, job);
     if (job->operation == VIVA_OP_WALLETS) return viva_parse_wallets(walker);
     if (job->operation == VIVA_OP_ACCOUNT_TXNS) return viva_parse_txns(walker);
-    return viva_parse_payees_slice(walker, job);
+    if (job->operation == VIVA_OP_BENEFICIARIES) return viva_parse_payees_slice(walker, job);
+    return VIVA_PARSE_BROKEN;
 }
 
 static bool emit_next(const viva_parse_job *job, const viva_parse_walker *walker, ev_out *out) {

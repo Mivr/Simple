@@ -115,3 +115,21 @@ c_test(
     srcs = ["tests/viva_parse_stored_test.c"],
     deps = [":bench"],
 )
+
+c_library(
+    name = "fuzzkit",
+    srcs = [
+        "tests/viva_parse_fuzz_host.c",
+        "tests/viva_parse_fuzz_model.c",
+        "tests/viva_parse_fuzz_page.c",
+        "tests/viva_parse_fuzz_state.c",
+    ],
+    headers = ["tests/viva_parse_fuzz.h"],
+    exported_deps = [":bench", "//lib/rt/evcat:evcat"],
+)
+
+c_fuzz(
+    name = "viva_parse_fuzz",
+    srcs = ["tests/viva_parse_fuzz.c"],
+    deps = [":fuzzkit"],
+)

@@ -54,6 +54,7 @@ void bench_refusing(bool enabled);
 void bench_blob_missing(bool missing);
 uint32_t bench_blob_reads(void);
 uint32_t bench_blob_reads_most(void);
+void bench_set_blob(const unsigned char *hash, core_str_t body);
 
 uint64_t bench_go(uint16_t operation, const viva_arg *arg);
 uint64_t bench_last_go(void);
@@ -92,7 +93,7 @@ core_str_t fx_json(const char *text);
 void fx_id(const char *uuid, uint8_t ident[16]);
 void fx_sales_open(void);
 void fx_sales_close(void);
-void fx_txn(const char *id, const char *wallet, const char *texts);
+void fx_txn(const char *txn_id, const char *wallet, const char *texts);
 core_str_t fx_txn_page(uint32_t rows);
 core_str_t fx_sales_page(uint32_t rows);
 core_str_t fx_payee_page(uint32_t rows);

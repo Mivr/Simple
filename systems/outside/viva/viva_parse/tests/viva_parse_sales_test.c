@@ -94,6 +94,14 @@ static void t_a_card_charge_becomes_a_put_sale(ctest_t *test) {
     CHECK_EQ_U64(test, sale.type, 5);
     CHECK_EQ_U64(test, sale.flags, BANK_SALE_TILL);
     CHECK_EQ_U64(test, sale.reserved, 0);
+}
+
+static void t_a_card_charge_counts_one_row_in_its_window(ctest_t *test) {
+    viva_arg arg = bench_window_arg();
+    sale_text row = good_row();
+    bench_parsed parsed;
+    CHECK(test, bench_open());
+    parsed = parse_rows(&arg, &row, 1);
     CHECK_EQ_I64(test, parsed.done.newest_utc, INS_UTC);
     CHECK_EQ_U64(test, parsed.done.rows, 1);
     CHECK_EQ_U64(test, parsed.done.put, 1);
@@ -303,6 +311,7 @@ static void t_no_mark_without_the_last_window_flag_or_a_mark(ctest_t *test) {
 }
 
 CTEST_SUITE("viva_parse_sales", {"a_card_charge_becomes_a_put_sale", t_a_card_charge_becomes_a_put_sale},
+            {"a_card_charge_counts_one_row_in_its_window", t_a_card_charge_counts_one_row_in_its_window},
             {"every_status_letter_is_mapped", t_every_status_letter_is_mapped},
             {"tips_null_tips_and_numbers_as_strings_are_read", t_tips_null_tips_and_numbers_as_strings_are_read},
             {"a_refund_with_a_parent_carries_the_parent_flag", t_a_refund_with_a_parent_carries_the_parent_flag},

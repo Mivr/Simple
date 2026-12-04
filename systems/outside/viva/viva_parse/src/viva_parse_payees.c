@@ -16,13 +16,20 @@ static bool take_account(const viva_parse_reader *reader, jpull_kind_t kind, uin
     return viva_parse_account_id(reader->tok.text, account);
 }
 
-static bool take_name(const viva_parse_reader *reader, jpull_kind_t kind, char *out, uint8_t *length, uint8_t *flags) {
+static bool take_name(const viva_parse_reader *reader, jpull_kind_t kind, viva_parse_payee *payee, bool friendly) {
     core_str_t text;
     bool cut = false;
+    uint8_t length;
     if (kind == JP_NULL) return true;
     if (!viva_parse_value_string(reader, kind, &text)) return false;
-    *length = (uint8_t)viva_parse_clean_copy(text, out, BANK_NAME_MAX, &cut);
-    *flags = cut ? BANK_NAME_CUT : 0;
+    length = (uint8_t)viva_parse_clean_copy(text, friendly ? payee->friendly : payee->name, BANK_NAME_MAX, &cut);
+    if (friendly) {
+        payee->friendly_len = length;
+        payee->friendly_flags = cut ? BANK_NAME_CUT : 0;
+    } else {
+        payee->name_len = length;
+        payee->name_flags = cut ? BANK_NAME_CUT : 0;
+    }
     return true;
 }
 
@@ -36,10 +43,8 @@ static bool take_currency(const viva_parse_reader *reader, jpull_kind_t kind, ui
 }
 
 static bool take_names(const viva_parse_reader *reader, viva_parse_payee *payee, uint8_t key, jpull_kind_t kind) {
-    if (key == PAYEE_NAME) return take_name(reader, kind, payee->name, &payee->name_len, &payee->name_flags);
-    if (key == PAYEE_FRIENDLY) {
-        return take_name(reader, kind, payee->friendly, &payee->friendly_len, &payee->friendly_flags);
-    }
+    if (key == PAYEE_NAME) return take_name(reader, kind, payee, false);
+    if (key == PAYEE_FRIENDLY) return take_name(reader, kind, payee, true);
     if (key == PAYEE_CURRENCY) return take_currency(reader, kind, &payee->currency);
     if (key == PAYEE_ARCHIVED) return take_flag(payee, kind);
     return true;

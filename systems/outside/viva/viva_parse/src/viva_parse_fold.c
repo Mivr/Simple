@@ -18,7 +18,8 @@ const viva_parse_book *viva_parse_call_of(const viva_parse_walk *walk, uint64_t 
 
 bool viva_parse_claims(const viva_parse_walk *walk, uint64_t go_seq) {
     const viva_parse_book *call = viva_parse_call_of(walk, go_seq);
-    return call != NULL && call->answered == 0 && walk->walking == 0;
+    if (call == NULL || call->operation < VIVA_OP_SALES || call->operation > VIVA_OP_TOKEN) return false;
+    return call->answered == 0 && walk->walking == 0;
 }
 
 bool viva_parse_slice_open(const viva_parse_walk *walk, const viva_parse_slice *event) {

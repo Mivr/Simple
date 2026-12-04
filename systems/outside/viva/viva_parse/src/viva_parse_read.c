@@ -43,16 +43,22 @@ static bool opens(jpull_kind_t kind) {
     return kind == JP_BEGIN_OBJ || kind == JP_BEGIN_ARR;
 }
 
+static bool closes(jpull_kind_t kind) {
+    return kind == JP_END_OBJ || kind == JP_END_ARR;
+}
+
+static bool value_start(jpull_kind_t kind) {
+    return kind != JP_ERROR && kind != JP_END && kind != JP_KEY && !closes(kind);
+}
+
 bool viva_parse_skip(viva_parse_reader *reader, jpull_kind_t first) {
     size_t depth = opens(first) ? 1 : 0;
-    if (first == JP_ERROR || first == JP_END || first == JP_END_OBJ || first == JP_END_ARR || first == JP_KEY) {
-        return false;
-    }
+    if (!value_start(first)) return false;
     while (depth > 0) {
         jpull_kind_t kind = viva_parse_next_token(reader);
         if (kind == JP_ERROR || kind == JP_END) return false;
         if (opens(kind)) depth++;
-        if (kind == JP_END_OBJ || kind == JP_END_ARR) depth--;
+        if (closes(kind)) depth--;
     }
     return true;
 }
