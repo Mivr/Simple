@@ -57,6 +57,19 @@ static const ev_field d1_unsure_fields[] = {
     {.name = "reserved", .scalar = EV_U32, .role = EV_RESERVED, .offset = offsetof(d1_unsure, reserved), .count = 1},
 };
 
+static const ev_field d1_parse_slice_fields[] = {
+    {.name = "go_seq", .scalar = EV_U64, .offset = offsetof(d1_parse_slice, go_seq), .count = 1},
+    {.name = "hash", .scalar = EV_U8, .offset = offsetof(d1_parse_slice, hash), .count = D1_HASH_BYTES},
+    {.name = "offset", .scalar = EV_U32, .offset = offsetof(d1_parse_slice, offset), .count = 1,
+     .bounded = true, .low = 0, .high = D1_WALK_BYTES_MAX},
+    {.name = "rows", .scalar = EV_U32, .offset = offsetof(d1_parse_slice, rows), .count = 1,
+     .bounded = true, .low = 0, .high = D1_WALK_BYTES_MAX},
+    {.name = "phase", .scalar = EV_U8, .offset = offsetof(d1_parse_slice, phase), .count = 1,
+     .bounded = true, .low = 0, .high = D1_WALK_PHASE_MAX},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(d1_parse_slice, reserved),
+     .count = D1_PARSE_SLICE_RESERVED_BYTES},
+};
+
 const ev_entry d1_started_entry = {
     .name = "d1.started", .border = EV_EXTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(d1_started),
     .fields = d1_started_fields, .field_count = sizeof d1_started_fields / sizeof d1_started_fields[0]};
@@ -77,11 +90,15 @@ const ev_entry d1_unsure_entry = {
     .name = "d1.unsure", .border = EV_INTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(d1_unsure),
     .fields = d1_unsure_fields, .field_count = sizeof d1_unsure_fields / sizeof d1_unsure_fields[0]};
 
+const ev_entry d1_parse_slice_entry = {
+    .name = "d1.parse_slice", .border = EV_INTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(d1_parse_slice),
+    .fields = d1_parse_slice_fields, .field_count = sizeof d1_parse_slice_fields / sizeof d1_parse_slice_fields[0]};
+
 static const ev_entry *const d1_entries[] = {
     &d1_started_entry, &d1_ended_entry, &d1_parse_next_entry, &d1_pull_again_entry,
     &d1_unsure_entry, &clock_tick_entry, &io_blob_stored_entry, &outcall_want_entry,
     &outcall_go_entry, &outcall_result_entry, &outcall_done_entry, &outcall_request_entry,
-    &outcall_answered_entry};
+    &outcall_answered_entry, &d1_parse_slice_entry};
 
 static const ev_catalog *const d1_libraries[] = {&clock_library, &io_library, &outcall_library};
 

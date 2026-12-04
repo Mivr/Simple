@@ -1805,3 +1805,87 @@ The lead's reading:
   BROKEN. A nonzero fixed field (vendor, register, mirror, serial, memory) overrides the held one and can be
   refused FIXED; the `given` bits cover label, POS register, from and to. The field `ok` is `in_order` (no
   two-letter names); `two_commands_and_three_facts_are_declared` renamed `two_requests_and_…`.
+
+## Notes from T644d
+
+- T644d (0a7ee82): Money's `view_products`, 753 module lines, 9 result files, 76 tests; fuzz 404 s locally; nine guard
+  mutations each fail a directed test, seven also the fuzz (the budget `>` to `>=` edge and the head line of a
+  failed category change are caught only by directed tests, accepted as before).
+- Replies have no closing line feed (the old `postool` wrote none; the ledger and shift views add one because their
+  old tools did). `get_product_change` for a product the menu no longer holds answers the broken text with
+  `is_error` (old: nothing; no live chain reaches it). Only combinations the ask and `changes` can emit are accepted;
+  others give the broken text. `BAD_ARGUMENTS`/`BROKEN` tails are written unmasked (the asks echo no user bytes);
+  user texts use `ROWS_MASK_SPACE`.
+- **For T650b:** a 400-product list makes a reply tail of about 60 KB; the bench needed `step_bytes` 131,072. Size
+  Money's step for this `call.reply`. **For T644e:** follow the same choices for the category tools.
+
+## Notes from T647a
+
+- T647a (e92c6fc): Money's `books.bankbook`, 1,838 code lines (port.md estimated 1,280), book 2,558,048 bytes with a
+  1 MiB text pool; 13 result files, 88 tests; fuzz 336 s locally (the farm left it queued); seven guard mutations:
+  six fail a directed test and the fuzz, the T1 clamp on the line count fails two stored-value tests only (the fuzz
+  never stores counts past the arrays).
+- Voids: the module exports the decision functions for the planner (T648b) and folds `voided`; it handles no void
+  request. An update to a held statement only replaces its file (no "changed" refusal); attaching a file to a voided
+  statement is allowed and emits `statement_set` with `void_reason` 0 while the fold keeps the void (as the old
+  module). Texts arrive whole: invalid UTF-8 is left out quietly; a control byte or a party account not upper-case
+  letters and digits stops that text and the ones after it. An IBAN left out of a change keeps the held one.
+- **Closed months, three readers:** bankbook keeps its own list of up to 240 months, fiscal (T647c) a bit per month
+  2000–2099, both from `monthend_closed`/`monthend_reopened`. **For T647d:** the owner of those facts must agree with
+  both readings (same months, first-of-month days); report any case where they would differ.
+
+## Notes from T646a
+
+- T646a (acd07b4): Money's `invoices.invoices`, 1,136 module lines, 9 result files, 78 tests; fuzz 352 s locally
+  (the farm took about 13 minutes); sixteen guard mutations each fail a directed test and the fuzz (the fuzz presets
+  raw records, squeezes the pool, sends well-formed readings).
+- Text that is not valid UTF-8 is refused BAD_FIELD; TEXTS_FULL counts text that fits a record's existing slot; the
+  top-up of missing texts applies to files only; an unlink involving a cancelled request answers with no request
+  number; `INVOICES_FIXED_*` sizes live in `src/invoices_glue.h` (the catalog has no `_BYTES` constants).
+- `payreq`'s `link_reasons` (T645c) matches in rule and order (UNKNOWN, unchanged if paid by this request,
+  NOT_PAYABLE, ALREADY_LINKED); invoices also checks UNUSABLE (a cancelled request) before ALREADY_LINKED, which a
+  just-created request cannot be. **For T650b/T650c:** invoices answers UNKNOWN when the referenced request is not
+  yet in `money.bank`, so `payreq` must emit `bank.payreq_added` before `invoices.set_payment` in the same step
+  (runtime rule 1 then folds it first); check it in the wired application.
+
+## Notes from T675b
+
+- T675b (312860d): Outside's `sync_view`, 350 module lines, 8 result files, 48 tests; fuzz 208 s locally; four guard
+  mutations fail a directed test and the fuzz, two (the skipped-records rule, the time clamp) a directed test only.
+- Adapter names `pos`, `access`, `website`, `viva` (a systems bit is the adapter index); change counts: `pos` from
+  `outside.money` (changes plus categories, saturating), `website` from `outside.venue`, `access` and `viva` 0.
+  Texts that cannot occur (the unbound error, "no outside systems are connected") are not printed; a broken stored
+  answer gives `Failed: the sync status is not available.` as an error.
+- **Differences for the Outside parity cases (T678), old and new text in the README:** T671c's four (d1 skipped
+  accumulates, viva `TOO_LARGE` is a failure, iCash re-login and skipped receipts not visible); counts are read live
+  at answer time, not at the sync module's last tick; the old "not available"/"no systems" texts no longer occur.
+
+## Notes from T673c
+
+- T673c (ef108ee): Outside's `d1_parse`, 1,929 module lines, 15 result files and 105 tests, plus 4 catalog tests;
+  fuzz `d1_parse_fuzz` and `d1_values_fuzz` pass on the farm (154 s locally); nine guard mutations (`resv_valid` and
+  the BH2 claim check among them) each fail a directed test and the fuzz.
+- BH1: `d1.parse_slice` (kind 8205, 56 bytes) appended to `outside.d1` (lock head 13 → 14); each tick emits one and
+  the next slice is read in its own step; a 200-row series page walks from its blob (inline it is `BAD_ANSWER`).
+  BH2: a table of the last 4 calls; an operation outside 1..7 is not claimed.
+- The 11 per-put folds of 4.7 are replaced by a refusal range from a step's input to its closing `parse_next` or
+  `result` (it kept the module under 2,000 lines). Between slices it also covers other modules' records numbered in
+  that gap, whose routed refusal makes one more read: 4.7's "a cost of one page and never a wrong state". The ranges
+  assume a step's outputs are numbered right after its input, as the kit does. Two ranges are kept; refusals of
+  check or push puts pull nothing again.
+- Moved to `d1_request` (T673b): the text parts, e-mail, manage-token and key-text cases. Brands come from the
+  instance's initial state; a FAILED reason rides in the change result's `reserved_tail`; `phase` is always 0.
+
+## Notes from T647d
+
+- T647d (96eda12): Money's `monthend`, 928 code lines, 11 result files, 76 tests; fuzz about 1 m 40 s on the farm
+  against a plain-C model; ten guard mutations each fail a directed test and the fuzz.
+- No close handler here: the close request carries only the month and its figures belong to `monthcheck`, so the
+  module exports `monthend_close_check` (**for T647e**) and `monthend_closed_months` (for recon's caller). Confirm
+  and reopen answer on the status view, set-class on the P&L view; a withdraw's answer names the action withdrawn;
+  the old class case for a set `reserved2` is now a wrong EIK length.
+- Closed months: monthend accepts a first of a month in 2000-01..2099-12 not after the step's local month, with a
+  person, a known time and (reopen) a note of 1–56 printable characters. `fiscal` and `bankbook` take any first of
+  a month in 2000–2099, so they differ only on facts monthend never emits (it counts them rejected). Monthend keeps a
+  row for every month ever closed and refuses a 241st (bankbook counts only months closed now; fiscal has no limit):
+  twenty years of closes.

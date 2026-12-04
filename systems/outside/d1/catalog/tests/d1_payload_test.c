@@ -123,6 +123,30 @@ static void t_unsure_takes_any_change_and_a_zero_reserved_word(ctest_t *test) {
     CHECK_EQ_I64(test, judge_unsure(UINT32_MAX), EVCAT_NOT_ZERO);
 }
 
+static evcat_validity judge_parse_slice(uint8_t phase, uint32_t offset, uint32_t rows) {
+    d1_parse_slice slice = {.go_seq = UINT64_MAX, .phase = phase, .offset = offset, .rows = rows};
+    memset(slice.hash, 0xff, sizeof slice.hash);
+    return judge(&d1_parse_slice_entry, &slice, sizeof slice, sizeof slice);
+}
+
+static void t_parse_slice_phase_offset_and_rows_at_their_edges(ctest_t *test) {
+    CHECK_EQ_I64(test, judge_parse_slice(0, 0, 0), EVCAT_VALID);
+    CHECK_EQ_I64(test, judge_parse_slice(7, 1048576, 1048576), EVCAT_VALID);
+    CHECK_EQ_I64(test, judge_parse_slice(8, 0, 0), EVCAT_OUT_OF_RANGE);
+    CHECK_EQ_I64(test, judge_parse_slice(0, 1048577, 0), EVCAT_OUT_OF_RANGE);
+    CHECK_EQ_I64(test, judge_parse_slice(0, 0, 1048577), EVCAT_OUT_OF_RANGE);
+}
+
+static void t_parse_slice_reserved_bytes_are_zero(ctest_t *test) {
+    d1_parse_slice slice = {.go_seq = 1};
+    for (size_t index = 0; index < D1_PARSE_SLICE_RESERVED_BYTES; index++) {
+        memset(slice.reserved, 0, sizeof slice.reserved);
+        slice.reserved[index] = 1;
+        CHECK_EQ_I64(test, judge(&d1_parse_slice_entry, &slice, sizeof slice, sizeof slice), EVCAT_NOT_ZERO);
+    }
+    CHECK_EQ_I64(test, judge(&d1_parse_slice_entry, &slice, sizeof slice, sizeof slice - 1), EVCAT_SHORT);
+}
+
 static void t_a_short_or_long_fixed_part_is_refused(ctest_t *test) {
     d1_unsure unsure = {.change = 1};
     CHECK_EQ_I64(test, judge(&d1_unsure_entry, &unsure, sizeof unsure, sizeof unsure - 1), EVCAT_SHORT);
@@ -142,4 +166,6 @@ CTEST_SUITE("d1_payload",
             {"parse_next_op_and_reserved_byte", t_parse_next_op_and_reserved_byte},
             {"pull_again_op_and_reserved_bytes", t_pull_again_op_and_reserved_bytes},
             {"unsure_takes_any_change_and_a_zero_reserved_word", t_unsure_takes_any_change_and_a_zero_reserved_word},
+            {"parse_slice_phase_offset_and_rows_at_their_edges", t_parse_slice_phase_offset_and_rows_at_their_edges},
+            {"parse_slice_reserved_bytes_are_zero", t_parse_slice_reserved_bytes_are_zero},
             {"a_short_or_long_fixed_part_is_refused", t_a_short_or_long_fixed_part_is_refused})
