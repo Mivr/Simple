@@ -83,4 +83,41 @@ bool bench_event(uint8_t tag);
 bool bench_series(uint8_t tag);
 uint8_t bench_mirror_party(uint8_t tag);
 
+enum { SCENE_CALLS_CAP = 2048, SCENE_ROWS = 30, SCENE_ROWS_MAX = 64 };
+
+typedef struct {
+    int64_t at_utc;
+    uint32_t call;
+    uint16_t operation;
+    uint8_t reserved[2];
+    uint8_t arg[D1_ARG_BYTES];
+} scene_call;
+
+typedef void (*scene_answer)(const scene_call *call, d1_ended *ended);
+
+typedef struct {
+    int64_t row_ms[SCENE_ROWS_MAX + 1];
+    uint32_t rows;
+    uint32_t calendar;
+    uint32_t applied_change;
+    uint32_t timeouts_that_land;
+    uint32_t timeouts_that_fail;
+    uint32_t unsure_writes;
+} scene_site;
+
+bool scene_open(void);
+d1_sync_sync *scene_state(void);
+scene_site *scene_world(void);
+int64_t scene_row_ms(uint8_t tag);
+void scene_fold(const ev_entry *entry, const void *payload, int64_t now_s);
+void scene_tick(int64_t now_s, uint32_t missed, scene_answer answer);
+void scene_run(int64_t from_s, int64_t to_s, scene_answer answer);
+void scene_site_answer(const scene_call *call, d1_ended *ended);
+void scene_settle(const scene_call *call, const d1_ended *ended);
+uint32_t scene_count(void);
+const scene_call *scene_nth_from(int64_t from_s, uint32_t nth);
+uint16_t scene_op_from(int64_t from_s, uint32_t nth);
+uint32_t scene_between(uint16_t operation, int64_t from_s, int64_t to_s);
+uint32_t scene_most_in_window(uint16_t operation, int64_t window_s);
+
 #endif

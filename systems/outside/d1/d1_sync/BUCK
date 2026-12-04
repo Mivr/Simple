@@ -24,6 +24,8 @@ c_library(
     srcs = [
         "tests/d1_sync_bench.c",
         "tests/d1_sync_bench_records.c",
+        "tests/d1_sync_bench_scene.c",
+        "tests/d1_sync_bench_site.c",
         "tests/d1_sync_bench_venue.c",
     ],
     headers = ["tests/d1_sync_bench.h"],
@@ -86,5 +88,23 @@ c_test(
 c_test(
     name = "d1_sync_stored_test",
     srcs = ["tests/d1_sync_stored_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "d1_sync_scene_test",
+    srcs = ["tests/d1_sync_scene_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "d1_sync_scene_trouble_test",
+    srcs = ["tests/d1_sync_scene_trouble_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "d1_sync_scene_push_test",
+    srcs = ["tests/d1_sync_scene_push_test.c"],
     deps = [":bench"],
 )
