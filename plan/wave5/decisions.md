@@ -2469,3 +2469,25 @@ The lead's reading:
   repeatable with `setarch -R … -reload=0`). A first mutant survived: it removed a voided shortcut that `recon`
   makes redundant; the shortcut stays (a dead guard, named in the README).
 - Whole tree at this merge: 2,424 result files and 20,081 tests per mode, all pass.
+
+## Notes from T617c
+
+- T617c (75281cd3): `tools/dump/new` prints Venue's feedback, shifts, contracts, labour and Venue's money facts; on
+  a converted seed the old and the new dump are byte-equal (`old_and_new_dumps_equal`). 8 result files and 43
+  tests in the package; no merged expectation and no golden file changed.
+- The Venue lines print only with `DUMP_NEW_VENUE` in `dump_new_config.families`, as on the old side (T617b); the
+  default output is unchanged. `dump_new_row` gained the field `printed` (the counts line its printer always
+  prints, or NULL for starting-empty rows and the two Front rows).
+- **Lines left out of the comparison are named by exact key, from the classification** (`dump_new_no_old_keys`,
+  `dump_new_has_no_old_line`): `labour.raised`, `labour.counts`, `money.venue_night`, `money.venue_hour`,
+  `money.venue_device`, `money.venue_counts`. Any other line is compared
+  (`only_lines_classed_without_an_old_line_are_left_out`). **For Money's old dump (T65x):** move the
+  `money.venue_*` keys to "compared" when the old side prints them.
+- BN4 corrected: Venue has five such selectors, not six (`feedback.book`, `staff.roster`, `staff.contracts`,
+  `staff.labourwatch_raises`, `venue.money`), each now with its printer; the sixth BN4 counted was probably
+  `people.seed`, a starting-empty row printed as an `initial` line. `notify.list` and `front.people` stay for T635c.
+  The classes test finds Venue's 24 selectors by walking the club application's plan.
+- Labour: `labourwatch`'s raised set is derived and compared with the notify side built from the merged
+  `systems/front/notify` selectors (no notify dump line exists until T635b and T635c).
+- Not verified: logs of real size; the owner's real log.
+- Whole tree at this merge: 2,426 result files and 20,096 tests per mode, all pass.
