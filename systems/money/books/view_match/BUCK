@@ -1,0 +1,53 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "view_match",
+    srcs = glob(["src/*.c"]),
+    headers = ["view_match.h"] + glob(["src/*.h"]),
+    deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/eutime:eutime",
+        "//lib/fmt/euro:euro",
+        "//lib/rt/evcontract:evcontract",
+        "//lib/view/rows:rows",
+    ],
+    exported_deps = [
+        "//lib/rt/evdecl:evdecl",
+        "//systems/money/books/bankbook:bankbook",
+        "//systems/money/books/catalog:catalog",
+        "//systems/money/books/planner:planner",
+        "//systems/money/books/recon:recon",
+        "//systems/money/books/rules:rules",
+        "//systems/money/shared/money_bank:money_bank",
+        "//systems/money/shared/money_invoices:money_invoices",
+        "//systems/money/shared/money_ledger_shared:money_ledger_shared",
+        "//systems/money/shared/money_venue:money_venue",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "bench",
+    srcs = ["tests/view_match_bench.c"],
+    headers = ["tests/view_match_bench.h"],
+    deps = ["//lib/fmt/eutime:eutime"],
+    exported_deps = [
+        ":view_match",
+        "//lib/base/core:core",
+        "//lib/rt/evtest:evtest",
+        "//lib/view/rows:rows",
+        "//systems/money/books/bankbook:bankbook",
+        "//systems/money/books/catalog:catalog",
+        "//systems/money/books/recon:recon",
+        "//systems/money/shared/money_bank:money_bank",
+        "//systems/money/shared/money_invoices:money_invoices",
+        "//systems/money/shared/money_ledger_shared:money_ledger_shared",
+        "//systems/money/shared/money_venue:money_venue",
+    ],
+)
+
+c_test(
+    name = "view_match_basic_test",
+    srcs = ["tests/view_match_basic_test.c"],
+    deps = [":bench"],
+)
