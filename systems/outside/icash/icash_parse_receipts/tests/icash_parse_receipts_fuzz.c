@@ -269,6 +269,69 @@ static void kit_agrees(uint16_t kind, uint32_t length, bool stored) {
     }
 }
 
+static void page_go(uint16_t operation) {
+    outcall_go sent;
+    memset(&sent, 0, sizeof sent);
+    sent.call = BENCH_CALL;
+    sent.service = BENCH_SERVICE;
+    sent.operation = operation;
+    fold_both(fold_row_of(ICASH_OUTCALL_GO), (const unsigned char *)&sent, sizeof sent, ++next_seq);
+}
+
+static void page_answer(uint64_t go_seq) {
+    memset(&answered, 0, sizeof answered);
+    answered.go_seq = go_seq;
+    answered.status = 200;
+    answered.in_blob = 1;
+    answered.exchanged = 1;
+    memcpy(answered.blob_hash, shared_hash, sizeof answered.blob_hash);
+    memcpy(final_bytes, &answered, sizeof answered);
+    fuzz_abort_unless(deliver(ICASH_OUTCALL_ANSWERED, final_bytes, sizeof answered, false));
+    fuzz_abort_unless(model_answer_holds(&state, &answered));
+    fold_outputs();
+}
+
+static void refuse_after(bool elsewhere) {
+    const icash_parse_receipts_range *range = state.last.used != 0 ? &state.last : &state.current;
+    memset(&refused, 0, sizeof refused);
+    refused.origin_seq = range->low_seq + (range->high_seq - range->low_seq) / 2u;
+    refused.reason = EV_REFUSED_UNDECLARED_EMIT;
+    refused.kind = OUTSIDE_FOREIGN_MONEY_SALES_PUT_RECEIPT;
+    refused.origin_system = elsewhere ? BENCH_SYSTEM + 1u : BENCH_SYSTEM;
+    for (uint32_t turn = 0; turn < 2; turn++) {
+        fuzz_abort_unless(deliver(EV_KIND_STEP_REFUSED, (const unsigned char *)&refused, sizeof refused, false));
+        fuzz_abort_unless(model_refusal_holds(&state, &refused, BENCH_SYSTEM));
+        fold_outputs();
+    }
+}
+
+static void run_page(fuzz_reader *reader, uint8_t choice) {
+    static const uint16_t pages[] = {ICASH_OP_COMPLETED, ICASH_OP_OPEN, ICASH_OP_OPEN, ICASH_OP_DELETED};
+    uint16_t operation = pages[take_byte(reader) % 4u];
+    memset(&state, 0, sizeof state);
+    model = state;
+    body_length = fuzz_page(reader->data + reader->offset, (uint32_t)(reader->size - reader->offset), operation, body);
+    fuzz_set_body(shared_hash, body, body_length);
+    page_go(operation);
+    page_answer(next_seq);
+    if ((choice & 0x80u) != 0 && state.walk.open != 0) {
+        state.walk.slices = ICASH_PARSE_RECEIPTS_SLICES_MAX - 1u;
+        model.walk.slices = state.walk.slices;
+    }
+    walk_on();
+    refuse_after((choice & 0x10u) != 0);
+}
+
+static void make_body(fuzz_reader *reader, uint8_t choice) {
+    uint32_t final = choice % FINAL_KINDS;
+    body_length = 0;
+    if (final == 0 || final == 2 || (choice & 0x40u) != 0) {
+        body_length = fuzz_document(reader->data + reader->offset, (uint32_t)(reader->size - reader->offset), body,
+                                    sizeof body);
+    }
+    fuzz_set_body(shared_hash, body, body_length);
+}
+
 static void run_final(fuzz_reader *reader, uint8_t choice, bool stored) {
     uint32_t final = choice % FINAL_KINDS;
     if (final == 0) final_answer(reader, stored);
@@ -285,8 +348,11 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     next_seq = take_byte(&reader);
     seed(&reader);
     seed_tills(&reader, (extra & 6u) == 6u);
-    body_length = fuzz_document(data + reader.offset, (uint32_t)(size - reader.offset), body, sizeof body);
-    fuzz_set_body(shared_hash, body, body_length);
+    if ((extra & 0x0Eu) == 0x08u && (choice & 0x20u) != 0) {
+        run_page(&reader, choice);
+        return 0;
+    }
+    make_body(&reader, choice);
     for (uint32_t index = 0; index < stored; index++) fold_stored(&reader);
     run_final(&reader, choice, stored_final);
     if ((choice % FINAL_KINDS) == 0 && (extra >> 4) % KIT_EVERY == 0 && fuzz_outputs() > 0) {

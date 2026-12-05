@@ -5,7 +5,8 @@
 
 #include "systems/outside/icash/icash_parse_receipts/tests/icash_parse_receipts_fuzz.h"
 
-enum { ROWS_MOST = 150, DOC_MODES = 4, OP_KEYS = 8, PAYMENT_KEYS = 2, LINE_KEYS = 4, PARTS_MOST = 6 };
+enum { LIST_MOST = 24, PAGE_LEAST = 65, PAGE_MOST = 90, LONG_LEAST = 132, LONG_MOST = 160 };
+enum { DOC_MODES = 4, OP_KEYS = 8, PAYMENT_KEYS = 2, LINE_KEYS = 4, PARTS_MOST = 6 };
 
 typedef struct {
     unsigned char *body;
@@ -53,15 +54,16 @@ static void put(doc_writer *writer, const char *text) {
     }
 }
 
-static void put_value(doc_writer *writer, bool identity) {
+static void put_id(doc_writer *writer) {
     char number[16];
-    if (identity && draw(writer, 4) != 0) {
-        writer->next_id += draw(writer, 6) == 0 ? 0u : 1u + draw(writer, 3);
-        snprintf(number, sizeof number, "%u", (unsigned)writer->next_id);
-        put(writer, number);
-        return;
-    }
-    put(writer, values[draw(writer, sizeof values / sizeof values[0])]);
+    writer->next_id += draw(writer, 6) == 0 ? 0u : 1u + draw(writer, 3);
+    snprintf(number, sizeof number, "%u", (unsigned)writer->next_id);
+    put(writer, number);
+}
+
+static void put_value(doc_writer *writer, bool identity) {
+    if (identity && draw(writer, 4) != 0) put_id(writer);
+    else put(writer, values[draw(writer, sizeof values / sizeof values[0])]);
 }
 
 static void put_key(doc_writer *writer, const char *key, bool first) {
@@ -71,10 +73,13 @@ static void put_key(doc_writer *writer, const char *key, bool first) {
 }
 
 static void put_clean(doc_writer *writer, const char *status) {
+    uint32_t keys = (status == statuses[1] ? 0x27u : 0x0Fu) | (draw(writer, 4) == 0 ? 0xFFu : 0xC0u & draw(writer, 256));
     put(writer, "{");
     for (uint32_t index = 0; index < OP_KEYS; index++) {
+        if ((keys & (1u << index)) == 0) continue;
         put_key(writer, op_keys[index], index == 0);
-        if (index == 0 || draw(writer, 40) == 0) put_value(writer, index == 0);
+        if (index == 0) put_id(writer);
+        else if (draw(writer, 60) == 0) put_value(writer, false);
         else put(writer, index == 1 ? status : op_values[index]);
     }
     put(writer, "}");
@@ -126,17 +131,21 @@ static void put_head(doc_writer *writer) {
     put(writer, ",'data':{");
 }
 
-static void put_list(doc_writer *writer) {
-    uint32_t rows = draw(writer, ROWS_MOST);
-    const char *status = statuses[draw(writer, 3)];
-    writer->clean = draw(writer, 2) == 0;
-    put_head(writer);
+static void put_rows(doc_writer *writer, const char *status, uint32_t least, uint32_t most) {
+    uint32_t rows = least + draw(writer, most - least);
     put_total(writer, rows);
     put(writer, "'Data':[");
     for (uint32_t index = 0; index < rows; index++) {
         if (index > 0) put(writer, draw(writer, 200) == 0 ? " ,\n" : ",");
         put_row(writer, status);
     }
+}
+
+static void put_list(doc_writer *writer) {
+    const char *status = statuses[draw(writer, 3)];
+    writer->clean = draw(writer, 2) == 0;
+    put_head(writer);
+    put_rows(writer, status, 0, LIST_MOST);
     put(writer, draw(writer, 40) == 0 ? "]}" : "]}}");
 }
 
@@ -166,11 +175,16 @@ static void put_receipt(doc_writer *writer) {
     put(writer, "}}");
 }
 
-uint32_t fuzz_document(const uint8_t *data, uint32_t size, unsigned char *body, uint32_t room) {
+static doc_writer writer_for(const uint8_t *data, uint32_t size, unsigned char *body, uint32_t room) {
     doc_writer writer = {.body = body, .room = room, .used = 0, .state = 0x9E3779B97F4A7C15u, .next_id = 0, .clean = false};
-    uint32_t mode = size == 0 ? 0 : data[0] % DOC_MODES;
     for (uint32_t index = 0; index < size && index < 8; index++) writer.state ^= (uint64_t)data[index] << (8u * index);
     if (writer.state == 0) writer.state = 1;
+    return writer;
+}
+
+uint32_t fuzz_document(const uint8_t *data, uint32_t size, unsigned char *body, uint32_t room) {
+    doc_writer writer = writer_for(data, size, body, room);
+    uint32_t mode = size == 0 ? 0 : data[0] % DOC_MODES;
     if (mode == 0) {
         uint32_t length = size < room ? size : room;
         if (length > 0) memcpy(body, data, length);
@@ -178,5 +192,16 @@ uint32_t fuzz_document(const uint8_t *data, uint32_t size, unsigned char *body, 
     }
     if (mode == 3) put_receipt(&writer);
     else put_list(&writer);
+    return writer.used;
+}
+
+uint32_t fuzz_page(const uint8_t *data, uint32_t size, uint16_t operation, unsigned char *body) {
+    doc_writer writer = writer_for(data, size, body, FUZZ_BODY_BYTES);
+    uint32_t status = operation == ICASH_OP_COMPLETED ? 0u : operation == ICASH_OP_OPEN ? 1u : 2u;
+    writer.clean = draw(&writer, 4) != 0;
+    put(&writer, "{'status':1,'data':{");
+    if (draw(&writer, 8) == 0) put_rows(&writer, statuses[status], LONG_LEAST, LONG_MOST);
+    else put_rows(&writer, statuses[status], PAGE_LEAST, PAGE_MOST);
+    put(&writer, "]}}");
     return writer.used;
 }

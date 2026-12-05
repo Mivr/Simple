@@ -6,7 +6,7 @@
 
 #include "systems/outside/icash/icash_parse_receipts/tests/icash_parse_receipts_bench.h"
 
-enum { FUZZ_PAYLOAD_BYTES = 192, FUZZ_BODY_BYTES = 32768, FUZZ_OUTPUTS = 200, FUZZ_RECORD_BYTES = 160 };
+enum { FUZZ_PAYLOAD_BYTES = 192, FUZZ_BODY_BYTES = 65536, FUZZ_OUTPUTS = 200, FUZZ_RECORD_BYTES = 160 };
 
 typedef struct {
     const unsigned char *payload;
@@ -39,5 +39,6 @@ bool model_slice_holds(const icash_parse_receipts_receipts *state, const icash_p
 bool model_refusal_holds(const icash_parse_receipts_receipts *state, const ev_step_refused *refused, uint16_t system);
 
 uint32_t fuzz_document(const uint8_t *data, uint32_t size, unsigned char *body, uint32_t room);
+uint32_t fuzz_page(const uint8_t *data, uint32_t size, uint16_t operation, unsigned char *body);
 
 #endif
