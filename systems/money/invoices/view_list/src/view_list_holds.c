@@ -3,7 +3,7 @@
 
 #include "systems/money/invoices/view_list/src/view_list_glue.h"
 
-bool view_list_refusal_needs_record(uint16_t tool, uint8_t reason) {
+bool invoices_lines_refusal_needs_record(uint16_t tool, uint8_t reason) {
     switch (tool) {
     case VIEW_LIST_TOOL_CORRECT:
     case VIEW_LIST_TOOL_UNLINK: return reason == INVOICES_REJECT_REQUEST_ACTIVE;
@@ -21,7 +21,7 @@ static bool view_list_list_holds(const invoices_answered_list *answered) {
 
 static bool view_list_get_holds(const view_list_subject *subject) {
     const invoices_answered_list *answered = subject->answered;
-    bool known = money_invoices_exists(subject->invoices, answered->invoice);
+    bool known = money_invoices_exists(subject->world.invoices, answered->invoice);
     if (answered->supplier_bytes != 0u) return false;
     return answered->by_md5 != 0u ? (answered->invoice == 0u || known) : known;
 }
@@ -40,9 +40,9 @@ static bool view_list_result_holds(const invoices_answered_list *answered) {
 static bool view_list_change_holds(const view_list_subject *subject) {
     const invoices_answered_list *answered = subject->answered;
     bool needs = answered->outcome == INVOICES_OUTCOME_DONE ||
-                 view_list_refusal_needs_record(answered->call.ticket.tool, answered->refusal);
+                 invoices_lines_refusal_needs_record(answered->call.ticket.tool, answered->refusal);
     if (answered->supplier_bytes != 0u || !view_list_result_holds(answered)) return false;
-    return !needs || money_invoices_exists(subject->invoices, answered->invoice);
+    return !needs || money_invoices_exists(subject->world.invoices, answered->invoice);
 }
 
 bool view_list_holds(const view_list_subject *subject) {

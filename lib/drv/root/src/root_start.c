@@ -65,7 +65,7 @@ static void prepare_hosting(root_job *job) {
     hosting->outlet = (evhost_outlet){.context = &memory->loop, .deliver = drvloop_deliver};
     hosting->guard = &memory->guard;
     hosting->refusal_limit = ROOT_REFUSAL_LIMIT;
-    hosting->reserve_bytes = root_drain_bound(hosting->application);
+    hosting->reserve_bytes = evhost_drain_bytes(hosting);
     memory->push_mark = root_push_mark(hosting);
 }
 

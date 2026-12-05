@@ -7,6 +7,7 @@
 #include "lib/mod/mcpserve/reply/reply.h"
 #include "lib/mod/signin/fetch/signin_fetch.h"
 #include "lib/mod/signin/signin.h"
+#include "systems/front/mcp/catalog/mcp_catalog.h"
 #include "systems/front/system/front_system.h"
 #include "systems/venue/system/venue_system.h"
 
@@ -37,6 +38,7 @@ static _Alignas(16) club_scratch club_room;
 static _Alignas(8) evplan_kind club_kinds[CLUB_PLAN_KINDS];
 static _Alignas(8) evplan_ref club_refs[CLUB_PLAN_REFS];
 static _Alignas(8) evplan_instance club_instances[CLUB_PLAN_INSTANCES];
+static const evhost_wait_kind club_waits[] = {{.system = CLUB_FRONT, .kind = MCP_HTTP_CLOSED}};
 
 const evhost_config club_host = {
     .application = &club_application,
@@ -49,4 +51,6 @@ const evhost_config club_host = {
     .window_bytes = CLUB_WINDOW_BYTES,
     .block_bytes = CLUB_BLOCK_BYTES,
     .group_steps = CLUB_GROUP_STEPS,
+    .wait_kinds = club_waits,
+    .wait_kind_count = 1,
 };

@@ -328,6 +328,64 @@ def basename_findings(edits):
         return [finding for finding in evborders.run(built.root)[0] if finding.name == "module-basename-twice"]
 
 
+HELPER = "systems/demo_tally/counts/format"
+HELPER_BUCK = ('load("@gate//rules:c.bzl", "c_library")\n\nc_library(\n    name = "format",\n    srcs = glob(["src/*.c"]),\n'
+               '    headers = ["format.h"],\n    deps = ["//lib/base/core:core"],\n    visibility = ["PUBLIC"],\n)\n')
+HELPER_FILES = [("write", f"{HELPER}/BUCK", HELPER_BUCK), ("write", f"{HELPER}/format.h", "int format_line(void);\n"),
+                ("write", f"{HELPER}/src/format.c", "int format_line(void) {\n    return 1;\n}\n")]
+HELPER_LABEL = "//systems/demo_tally/counts/format:format"
+DESK_BUCK = "systems/demo_kiosk/desk/desk/BUCK"
+DESK_DEPS = 'deps = ["//lib/rt/evcontract:evcontract"],'
+APP_DEPS = "exported_deps = [\"//lib/rt/evdecl:evdecl\"],"
+
+
+def helper_findings(edits):
+    with tree(HELPER_FILES + edits) as built:
+        return evborders.run(built.root)[0]
+
+
+class Helper(unittest.TestCase):
+
+    def test_a_package_with_a_header_and_no_glue_or_descriptor_is_a_helper(self):
+        with tree(HELPER_FILES) as built:
+            self.assertEqual(evborders.run(built.root)[0], [])
+            self.assertEqual(evborders.place_of(HELPER).kind, "helper")
+
+    def test_a_module_of_its_subsystem_and_its_tests_may_use_a_helper(self):
+        edits = [counter_dep(HELPER_LABEL), counter_test_dep(HELPER_LABEL)]
+        self.assertEqual(helper_findings(edits), [])
+
+    def test_a_package_with_a_glue_file_is_still_a_module(self):
+        edits = [("write", f"{HELPER}/src/format_glue.c", "int format_glue_line(void);\n")]
+        findings = helper_findings(edits)
+        self.assertEqual(names(findings), {"glue-shape"}, findings)
+
+    def test_a_package_defining_an_ev_module_without_glue_is_still_a_module(self):
+        edits = [("write", f"{HELPER}/src/format_module.c", "const ev_module format_module = {0};\n")]
+        self.assertIn("glue-shape", names(helper_findings(edits)))
+
+    def test_an_ev_module_in_a_comment_or_a_string_is_no_definition(self):
+        edits = [("write", f"{HELPER}/src/format_note.c", '/* an ev_module */\nconst char *format_note = "ev_module";\n')]
+        self.assertEqual(helper_findings(edits), [])
+
+    def test_a_module_of_another_subsystem_or_system_using_a_helper_is_helper_used_outside(self):
+        for edit_ in (add_dep(DESK_BUCK, DESK_DEPS, HELPER_LABEL), add_dep(APP_BUCK, APP_DEPS, HELPER_LABEL)):
+            findings = helper_findings([edit_])
+            self.assertIn("helper-used-outside", names(findings), findings)
+
+    def test_a_helper_depending_on_a_module_or_a_catalog_is_helper_depends_on_module(self):
+        for label in ("//systems/demo_tally/counts/counter:counter", "//systems/demo_tally/counts/catalog:catalog"):
+            edits = [edit(f"{HELPER}/BUCK", 'deps = ["//lib/base/core:core"]', f'deps = ["//lib/base/core:core", "{label}"]')]
+            findings = helper_findings(edits)
+            self.assertEqual(names(findings), {"helper-depends-on-module"}, findings)
+
+    def test_a_helper_may_depend_on_a_lib_library_and_its_own_test_may_use_a_catalog(self):
+        edits = [("edit", f"{HELPER}/BUCK", "\n)\n", "\n)\n\nc_library(name = \"bench\", srcs = [\"tests/bench.c\"], "
+                  "headers = [\"tests/bench.h\"], deps = [\":format\", \"//systems/demo_tally/counts/catalog:catalog\"])\n"),
+                 ("write", f"{HELPER}/tests/bench.c", "int bench;\n"), ("write", f"{HELPER}/tests/bench.h", "extern int bench;\n")]
+        self.assertEqual(helper_findings(edits), [])
+
+
 class BasenameTwice(unittest.TestCase):
 
     def test_two_modules_with_one_name_are_refused(self):

@@ -64,8 +64,11 @@ pinned in `club_host_test` (run, not derived by hand). 4.8's figures are predict
 |---|---|---|
 | `F` | 10,576,176 | 9,502,944 |
 | `S` | 14,778,712 | 13,705,480 |
-| `D` | 25,165,824 | 20,971,520 |
-| `P` | 39,944,536 | 34,677,000 |
+| `D` | 27,262,976 | 20,971,520 |
+| `P` | 42,041,688 | 34,677,000 |
+
+`D` is `evhost_drain_bytes(&club_host)`: Front's `http.closed` may wait (P703, ruling BS2), so Front counts one input
+more than its 4 (25,165,824 before P703, `P` 39,944,536).
 
 ## Tests
 

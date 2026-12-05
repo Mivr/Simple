@@ -77,6 +77,20 @@ nothing else pushes one.
 header's `sock_closed_reason` has another order (`SEND_FAILED` last); the driver maps it with a table. `UNKNOWN` stays
 in the enum and the catalog's range (they only grow) and is never written.
 
+## A close that waits (P703, ruling BS)
+
+The driver pushes `http.closed` as before; it keeps nothing for it. Whether the close takes a group of its own is
+the host's policy: an application that lists `{system, closed_kind}` in `evhost_config.wait_kinds` (the club does)
+lets the close wait in the host's slot for Front (outside the inbox, so it takes no request's place) for the next
+group written anyway (the next request, a routed record, the next tick) or, with nothing after it, for the first
+run a second after its push by the host's wall port. The driver
+needs no state for it: a crash loses only the close, and a new start closes every socket of the old one without a
+notice (`sock_restart`), as Front's start step treats every open connection as closed. `socket_wait_test` runs the
+kit with the mark set (`kit_closes_wait`): `a_close_waits_for_the_next_group`,
+`a_waiting_close_is_written_within_a_second`, `an_unsynced_wall_writes_the_close_at_once`,
+`a_waiting_close_never_refuses_a_ready_request` (four requests right after a close: none held, one group),
+`a_crash_before_the_close_recovers_the_connection_as_closed`. Every other test runs without the mark.
+
 ## Reply rules
 
 A part is taken only when all hold: `head.len == 24 + bytes`, `bytes` at most 65,480, `last` 0 or 1, the reserved
@@ -140,7 +154,7 @@ make it return at once. With nothing to watch the call sleeps the timeout (`wait
 ## Tests
 
 `socket_serve`, `socket_read`, `socket_push`, `socket_send`, `socket_again`, `socket_tls`, `socket_memory`,
-`socket_init`, `socket_spin`, `socket_hold` and `socket_cases` (today's outcomes pinned as data) run on `socket_kit`: a simulated
+`socket_init`, `socket_spin`, `socket_hold`, `socket_wait` and `socket_cases` (today's outcomes pinned as data) run on `socket_kit`: a simulated
 `plis` network with scheduled chunks, ends, resets and send windows, a real `evhost` on `simfs` with one Front
 application (its outlets `http.send`, `http.received` and `http.refused` bound to the driver; a refused request to
 `/broken` makes its step break its contract), a fake busy driver and the loop. The network's waits watch only the descriptors they are given (a wait
