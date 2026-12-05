@@ -1629,6 +1629,7 @@ Listed so that nobody fixes them inside the port.
 | 18 | `monthend` device label | `"0"` and `"0007"` go to the label lookup as given; a device with an empty label matches `""` (T540f note) |
 | 19 | sign-in keys (host's copy in `lib/fmt/keyset`) | today's key code reports success with a bad answer when its work memory is too small, and accepts an issuer address with an empty label (`decisions.md`, known limits) |
 | 20 | books `apply_certain_matches` (`planner`) | today's tool tries a month's certain suggestions in list order, at most 200 attempts a call, and a failed one stays in the list: 200 persistently failing items at a month's head hide the items behind them on every call (ruling BP3; pinned by `apply_makes_at_most_two_hundred_matches`) |
+| 21 | books `get_month_pnl` against the figures stored at close (`monthcheck`) | an invoice with no tax day and no issued day falls in the month it was found for the stored figures and in no month for the P&L reply and the supplier class lists, so the two can disagree on it (ruling BT2; pinned by `the_two_month_rules_differ_only_without_tax_and_issued_day`) |
 
 ## Changes in this revision
 
