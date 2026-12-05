@@ -21,7 +21,7 @@ c_library(
 
 c_library(
     name = "world",
-    srcs = ["tests/recon_world.c", "tests/recon_world_log.c", "tests/recon_world_run.c"],
+    srcs = ["tests/recon_world.c", "tests/recon_world_log.c", "tests/recon_world_run.c", "tests/recon_world_transit.c"],
     headers = ["tests/recon_world.h"],
     deps = [
         "//lib/fmt/euro:euro",
@@ -45,6 +45,12 @@ c_test(
 c_test(
     name = "recon_balance_test",
     srcs = ["tests/recon_balance_test.c"],
+    deps = [":world"],
+)
+
+c_test(
+    name = "recon_in_transit_test",
+    srcs = ["tests/recon_in_transit_test.c"],
     deps = [":world"],
 )
 

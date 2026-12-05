@@ -2,8 +2,7 @@
 #include <stdint.h>
 
 #include "ctest/ctest.h"
-
-int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
+#include "systems/money/invoices/invoices/tests/invoices_check.h"
 
 enum { INPUTS = 3000, INPUT_BYTES = 512 };
 
@@ -19,7 +18,7 @@ static void t_random_requests_match_the_model(ctest_t *test) {
     for (uint32_t round = 0; round < INPUTS; round++) {
         size_t size = 16u + next_random(&state) % (INPUT_BYTES - 16u);
         for (size_t place = 0; place < size; place++) input[place] = (uint8_t)next_random(&state);
-        CHECK_EQ_U64(test, LLVMFuzzerTestOneInput(input, size), 0);
+        CHECK_EQ_U64(test, invoices_check_input(input, size), 0);
     }
 }
 

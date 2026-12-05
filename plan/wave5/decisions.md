@@ -2676,3 +2676,84 @@ What Simple fixes, and where:
   when Money's last modules are merged (T645f, T646e, T649b to T649f).
 - The table test `only_families_of_present_subsystems_are_declared` becomes "every declared family is a golden one, in
   golden order" once all 15 are present.
+
+## Notes from T649b
+
+- T649b (f1105532): `systems/money/books/view_match`, the replies of `ask_match`'s tools 5 to 9 (match, unmatch,
+  suggestions, explain, void); 24 sources, about 1,500 code lines.
+- **One in-transit rule:** `recon_match_in_transit(book, match)` in `recon.h` shares `recon_transit`'s walker;
+  `match_in_transit_agrees_with_the_month_report` checks over generated books that the matches it calls in transit
+  give exactly `recon_transit`'s count and sum, and the recon fuzz compares them too. `view_lines`' private copy
+  (`view_lines_transit.c`) is deleted; its tests passed unchanged (the copy agreed). This is the differential test
+  owed by "Notes from T649a".
+- The fuzz model (plain C from the old reply code) produces the full text of every outcome of the four tools and
+  compares byte for byte (some inputs seed 260 lines to reach the text budget). Nine mutants, each killed by a
+  directed test and the repeatable fuzz run.
+- `view_match_words_test`: 15 planner refusals and 16 recon rejections byte for byte from the old `booktool`. Two
+  texts were wrong and are fixed: unmatch and void NOT_RECORDED print "Not dissolved: the change could not be
+  recorded." and "Not voided: the change could not be recorded.".
+- All six reads plus scratch are required for any non-text outcome (else the broken text); BROKEN with no tail gives
+  the broken text; night and payee of "explained by reason" come from the stored reason member.
+- Whole tree at this merge (59a3ee77): 2,480 result files and 20,443 tests per mode, all pass.
+
+## Notes from T695a
+
+- T695a (e4f5aba6) did the six items of "Gate dry run on wave5": `crash` and `echo` are header-only test helpers;
+  `demo_perf` is no `c_perf` target (`demo_perf_is_repeatable` compiles and runs it twice at 1,000 asks, with
+  `gate//ctest:perf`; the README says what it measures); the https fixture token is `alpha-token-with-some-words`;
+  the invoices property body is `invoices_check_input` and only `invoices_fuzz.c` holds the fuzzer entry;
+  `fuzz_check_sound` is in `fuzz_model` (`tests/planner_fuzz_sound.c`); evcat's `runtime.lock` fixture is a regular
+  copy and `fixture_runtime_lock_equals_evdecl` compares it with a `c_embed` of evdecl's lock (shown to fail on a
+  changed byte). No symlink is left in the tree.
+- **Known-answer vectors stay fixed** (lead): the d1 contract token (`d1_request_book_test.c:8`,
+  `d1_request_config_test.c:9`, `d1_request_text_test.c:22`), the cred forms vectors (`cred_forms_test.c` 15, 73, 75,
+  94, 178, 180, 281, 283, 295) and the viva Basic forms (`viva_request_secret_test.c` 6, 7). Recomputing them in the
+  test would lose the compatibility they pin. The gate accepts each hit by an owner-signed `suppression` approval
+  kept in the gate's approvals (scope `<path>:<line>-<pattern>`; a moved line needs a new signature), listed by the
+  gate at registration. **Do not move these lines without telling the lead.**
+- Whole tree at this merge (feaf51e9): 2,482 result files and 20,445 tests per mode, all pass.
+
+## The gate reads Simple's catalogs (owner's choice (c), 2026-12-05)
+
+- The C gate adopts `evcat`'s canonical text as its entry hash and Simple's lock text as its lock format, and reads
+  the `ev_field` / `ev_entry` / `ev_catalog` initializers under gate-owned spelling rules (literals, enumerators,
+  unary `-`, `+`, `*`, `sizeof`, `offsetof`, the count idiom). Every lock must be reproduced byte for byte by the gate.
+- **Contract from now on:** the type and member names of `ev_field`, `ev_entry` and `ev_catalog`, and the lock text
+  format, are a gate contract. A task that renames them or changes how a lock is written STOPS and asks the lead,
+  who tells the gate session first. Catalog initializers use only the spellings above (no function calls, no macros,
+  no other expressions).
+- Later the gate's `catalog` judge may replace `evlock.py check` and `grows` in `tools/wave5-check.sh`.
+
+## Notes from T651a
+
+- T651a (ca58ddda): `tools/convert/money` converts the old money, pos and bank records (14 result files, 88 tests;
+  every old kind listed in its README with its new records or why none). One text stage per family; a ledger text
+  part in a later group stops (`text_without_record`); a payment request with `reason_len` 0 stops (the old command
+  and the new fold both refuse it); a reason cut at a group's end gives `text_missing` 1 and a later
+  `bank.payreq_reason_set`; the pool check (BF1) counts every text byte before the fold; night figures only for nights
+  the log touched.
+- **BT1 done here:** `pos.imported_call` removed from `money.pos`; `POS_CLOCK_TICK` 8227, `CALL_ASKED` 8228,
+  `CALL_REPLY` 8229, `DECLARE_ROW` 8230, `CLOCK_WAKE` 8231 (one down each); `pos.lock` rewritten; the test golden
+  `pos_before_wake.lock` renumbered. `evlock grows HEAD~1` reports the six lines at this merge, as BT1 allows; the
+  gate's catalog test pins to this merge (the last deliberate change to an existing entry; appends only from here).
+- **Differential, by pinned digest:** old and new sales libraries define the same global names, so no binary links
+  both. Over 300 logs from the fuzz's generator (1,510 nights, 177 non-empty hour cells) the old code's night
+  figures (`money_old_nights_test`) and the converted figures (`money_real_test`) give the same pinned digest. The
+  fuzz checks that figures exist exactly for the nights the log touched (it cannot run the old code).
+- `money.foreign` is left out of the converter's app (the wiring check refuses it without owning modules).
+- Whole tree at this merge (8f0e5354): 2,496 result files and 20,532 tests per mode, all pass.
+
+## Notes from P721
+
+- P721 (2ec510d6): `lib/drv/clock`, the clock driver, dense mode (328 product lines; 7 result files, 54 tests; 496
+  bytes of static memory, 24 per binding, both pinned). Every test name of the row, `dense_mode_writes_at_s_and_
+  leaves_asked_s_0`, and one test per rule D1 to D6. The test kit runs the real host and loop with the driver in
+  slot 0. Fuzz: a plain-C model of D1 to D6 checks every tick field for field and the m2 sum (`1 + missed` per
+  process); wakes arrive while a tick is held and in the delivery that pushes it. 15 mutants, each killed by a
+  directed test and the repeatable fuzz run.
+- **For P723 and P724:** `drv` has one inlet, so the loop offers only one held tick before each take; other held
+  ticks are pushed at the driver's own turn. In dense mode a binding's first tick counts second 0 itself
+  (`missed = N`), so totals match the loop's. Seconds stop at `UINT32_MAX` (no ticks after; the loop kept ticking).
+  A wake of an unknown kind or wrong length makes `take` answer false, which stops the server as a wiring defect.
+  A binding is `{system, tick_kind, wake_kind}`, the wake in the tick's scope. `drvclock_holding` added (5.2's cover).
+- Whole tree at this merge (c76fb60d): 2,503 result files and 20,586 tests per mode, all pass.
