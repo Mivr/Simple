@@ -60,6 +60,12 @@ static void check_instances(ctest_t *test, const ev_subsystem *subsystem, const 
     }
 }
 
+static void check_modules(ctest_t *test, const ev_subsystem *subsystem, const ev_module *const *expected, uint16_t count) {
+    for (uint16_t index = 0; index < subsystem->instance_count && index < count; index++) {
+        CHECK(test, subsystem->instances[index].module == expected[index]);
+    }
+}
+
 static void t_the_system_has_five_subsystems_in_slot_order(ctest_t *test) {
     CHECK_EQ_STR(test, venue_system.name, "venue");
     CHECK_EQ_U64(test, venue_system.subsystem_count, 5);
@@ -85,59 +91,40 @@ static void t_the_slots_are_the_positions_of_the_subsystems(ctest_t *test) {
 
 static void t_the_calendar_instances_are_in_order(ctest_t *test) {
     const ev_subsystem *subsystem = &venue_system.subsystems[0];
+    const ev_module *const expected[] = {&cal_module, &calendar_ask_module, &calendar_view_module, &declare_module, &call_module};
     check_instances(test, subsystem, calendar_order, VENUE_CALENDAR_INSTANCES);
-    CHECK(test, subsystem->instances[0].module == &cal_module);
-    CHECK(test, subsystem->instances[1].module == &calendar_ask_module);
-    CHECK(test, subsystem->instances[2].module == &calendar_view_module);
-    CHECK(test, subsystem->instances[3].module == &declare_module);
-    CHECK(test, subsystem->instances[4].module == &call_module);
+    check_modules(test, subsystem, expected, VENUE_CALENDAR_INSTANCES);
 }
 
 static void t_the_people_instances_are_in_order(ctest_t *test) {
     const ev_subsystem *subsystem = &venue_system.subsystems[1];
+    const ev_module *const expected[] = {&people_module, &people_ask_module, &people_view_module, &declare_module, &call_module};
     check_instances(test, subsystem, people_order, VENUE_PEOPLE_INSTANCES);
-    CHECK(test, subsystem->instances[0].module == &people_module);
-    CHECK(test, subsystem->instances[1].module == &people_ask_module);
-    CHECK(test, subsystem->instances[2].module == &people_view_module);
-    CHECK(test, subsystem->instances[3].module == &declare_module);
-    CHECK(test, subsystem->instances[4].module == &call_module);
+    check_modules(test, subsystem, expected, VENUE_PEOPLE_INSTANCES);
 }
 
 static void t_the_reservations_instances_are_in_order(ctest_t *test) {
     const ev_subsystem *subsystem = &venue_system.subsystems[2];
+    const ev_module *const expected[] = {
+        &resv_module, &resv_change_module, &reservations_ask_module, &reservations_view_module, &declare_module, &call_module};
     check_instances(test, subsystem, reservations_order, VENUE_RESERVATIONS_INSTANCES);
-    CHECK(test, subsystem->instances[0].module == &resv_module);
-    CHECK(test, subsystem->instances[1].module == &resv_change_module);
-    CHECK(test, subsystem->instances[2].module == &reservations_ask_module);
-    CHECK(test, subsystem->instances[3].module == &reservations_view_module);
-    CHECK(test, subsystem->instances[4].module == &declare_module);
-    CHECK(test, subsystem->instances[5].module == &call_module);
+    check_modules(test, subsystem, expected, VENUE_RESERVATIONS_INSTANCES);
 }
 
 static void t_the_staff_instances_are_in_order(ctest_t *test) {
     const ev_subsystem *subsystem = &venue_system.subsystems[3];
+    const ev_module *const expected[] = {
+        &shifts_module, &assign_module, &contracts_module, &labourwatch_module, &ask_shifts_module, &ask_labour_module,
+        &view_shifts_module, &view_report_module, &view_records_module, &declare_module, &call_module};
     check_instances(test, subsystem, staff_order, VENUE_STAFF_INSTANCES);
-    CHECK(test, subsystem->instances[0].module == &shifts_module);
-    CHECK(test, subsystem->instances[1].module == &assign_module);
-    CHECK(test, subsystem->instances[2].module == &contracts_module);
-    CHECK(test, subsystem->instances[3].module == &labourwatch_module);
-    CHECK(test, subsystem->instances[4].module == &ask_shifts_module);
-    CHECK(test, subsystem->instances[5].module == &ask_labour_module);
-    CHECK(test, subsystem->instances[6].module == &view_shifts_module);
-    CHECK(test, subsystem->instances[7].module == &view_report_module);
-    CHECK(test, subsystem->instances[8].module == &view_records_module);
-    CHECK(test, subsystem->instances[9].module == &declare_module);
-    CHECK(test, subsystem->instances[10].module == &call_module);
+    check_modules(test, subsystem, expected, VENUE_STAFF_INSTANCES);
 }
 
 static void t_the_feedback_instances_are_in_order(ctest_t *test) {
     const ev_subsystem *subsystem = &venue_system.subsystems[4];
+    const ev_module *const expected[] = {&requests_module, &feedback_ask_module, &feedback_view_module, &declare_module, &call_module};
     check_instances(test, subsystem, feedback_order, VENUE_FEEDBACK_INSTANCES);
-    CHECK(test, subsystem->instances[0].module == &requests_module);
-    CHECK(test, subsystem->instances[1].module == &feedback_ask_module);
-    CHECK(test, subsystem->instances[2].module == &feedback_view_module);
-    CHECK(test, subsystem->instances[3].module == &declare_module);
-    CHECK(test, subsystem->instances[4].module == &call_module);
+    check_modules(test, subsystem, expected, VENUE_FEEDBACK_INSTANCES);
 }
 
 static void t_the_shared_instances_are_calendar_people_money(ctest_t *test) {
