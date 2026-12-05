@@ -92,8 +92,9 @@ the same values (source, final, the hour cells), so the new figures equal what t
 
 `tests/money_fuzz.c`: up to 48 old records, raw (any stored kind, any bytes) or shaped (calls, receipts, totals, ledger
 entries and counts with whole or cut notes, voids, payment requests with reasons in the same or a later group,
-rejections, pos keys), a pool preset near its capacity. One input in eight runs the whole frame, the others call the
-mapping directly. Checks: only the expected results; a shaped log converts or stops only on a pool, with the named pool
+rejections, pos keys, and broken records the converter must refuse: bytes past an old payload, a rejection of an
+unknown command, a request without a reason), a pool preset near its capacity. One input in eight runs the whole frame, the others call the
+mapping directly. Checks: only the expected results; a shaped log with a broken record stops; any other shaped log converts or stops only on a pool, with the named pool
 and a value past it; no module refused a text; every written ledger and payreq tail has the length its head declares
 and the letters the shaped records wrote; `text_missing` exactly when the note is not whole; one figures record per
 touched night.
@@ -103,6 +104,19 @@ buck2 build //tools/convert/money:money_fuzz__bin --target-platforms toolchains/
 <binary> -seed=1 -runs=200000 -rss_limit_mb=2048
 setarch -R <binary> -seed=1 -runs=200000 -reload=0 -rss_limit_mb=2048
 ```
+
+## Mutation check of the key guards
+
+Each mutant below was built in release mode with the tests and in fuzz mode, then restored (`git status` clean for
+`src/`). Every one fails a directed test and stops the fuzz (`-seed=1`, within 9,000 runs).
+
+| Guard | Mutant | Directed test that fails |
+|---|---|---|
+| pool check (BF1), `money_convert_emit.c` | never stops | `a_ledger_text_past_the_pool_stops`, `a_reason_past_the_pool_stops`, `a_reason_set_past_the_pool_stops` |
+| zero bytes past an old payload, `money_convert.c` | not checked | `bytes_past_the_old_payload_stop` |
+| command range of a rejection, `money_convert_simple.c` | `>=` becomes `>` | `a_rejection_of_an_unknown_command_stops` |
+| a note is whole only at `note_len`, `money_convert_ledger.c` | any whole text is the note | `a_whole_note_short_of_note_len_is_missing` |
+| `reason_len` 0, `money_convert_payreq.c` | accepted | `a_request_without_a_reason_stops` |
 
 ## Ambiguities and choices
 
