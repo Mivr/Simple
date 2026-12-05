@@ -2385,3 +2385,23 @@ The lead's reading:
 - Nine guard mutations each fail a directed test and the fuzz; the serial-overlap mutant first survived both and
   got a test (a serial used before the other device's first day) and a fuzz case. Fuzz 205 s, the last run local.
 - Whole tree at this merge: 2,400 result files and 19,910 tests per mode, all pass.
+
+## Notes from T674b
+
+- T674b (7a206be2): `systems/outside/viva/viva_request`, the Viva request builder (463 code lines; 6 result files,
+  42 tests). Stateless; it reads `viva.config` from `viva_parse`, so the request window and the parse window
+  always agree. No catalog entry added; `viva_sync` left no gap (the module never logs in by itself).
+- Credentials and the bearer are templates the host fills (`token_never_in_an_event`, `no_secret_in_any_event`).
+  Sales, wallets, beneficiaries and the account search go to a blob; the token call is answered inline. A `TOKEN`
+  go applies the search's checks (page above 0, a valid window), because it carries the search's argument. An
+  invalid configured start day refuses every operation, as the old builder did. Dates are limited to 1970 to 2199.
+  The old key checks and configuration text are gone: a missing secret comes back from the driver as
+  `NOT_CONFIGURED`.
+- **Found: the token cannot reach the host that needs it** (ruling BO): a captured value is bound to the host it
+  was taken from (`accounts.vivapayments.com`), the search goes to `api.vivapayments.com`. Task T547c in the host;
+  T677c depends on it. Until then the account search of the new Outside ends `NOT_CONFIGURED` against a real driver.
+- Six guard mutations are each caught by the same repeatable fuzz run (`setarch -R … -reload=0`, 39 s); a seventh
+  (the budget cap) changed no behaviour and was dropped: the cap is unreachable behind the window checks (say so in
+  T676b's README or remove it there).
+- Not verified: real Viva endpoints; the production wiring of the `viva.config` read (T676b).
+- Whole tree at this merge: 2,406 result files and 19,952 tests per mode, all pass.

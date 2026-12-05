@@ -1526,3 +1526,37 @@ design's idle figures assumed shared groups and are recounted after P714.
 **BN4. The dump tool does not compare seven new selectors yet.** `front.people` and six of Venue's are classed
 "compared" or "derived" as port 7.3 says, but their printers are T617c's and T635c's; until those merge, dump
 comparisons do not cover them.
+
+## BO. The lead on a captured value used at another host (found by T674b)
+
+**BO1. The gap.** Host D24 and 4.4 bind a captured value to the host it was taken from, "and to nothing else"
+(`secrets_take(store, name, call->request.host, value)` in `https_capture.c`; `secrets_taken(store, name, host)`
+in `https_fill.c`). Viva's token is taken from `accounts.vivapayments.com` and is the bearer of the calls to
+`api.vivapayments.com` (4.11: `GROUP(LITERAL "Bearer ", TAKEN access_token)`). As merged, the fill of the search
+finds no value, the call ends `NOT_CONFIGURED`, and `viva_sync` switches the account search off. The modules
+(`viva_request`, `viva_sync`, `viva_parse`) are right and stay as merged; the defect is in the host design. It would
+first show end to end in T677c. iCash's session value is taken from and sent to one host and is not affected.
+
+**BO2. Ruled: only the operator's credentials file may widen where a captured value goes.** D24's guarantee is "no
+credential can reach an event or another host"; for a configured secret the file names its hosts. The same holds
+for a captured one: a value taken from host H is filled into a request to host G ≠ H only when the credentials file
+names that passage, H and G both written out; with no such line the value goes to H alone, as today. No module, no
+event, no template and no catalog entry names it, so no compiled or stored input can send a captured value to a
+host the operator did not write. Rejected: the request's capture rule naming further hosts (a module would decide
+where a secret goes); a rule by domain suffix (a guess); taking the token again per host (Viva issues it at one
+host only).
+
+**BO3. Task T547c** (`lib/drv/secrets`, `lib/drv/https` where it looks a captured value up, `lib/fmt/credfile`
+only if the line form needs it; host.md 4.4 and D24 amended by the lead from the task's report), Opus, design
+first: the contributor establishes from the code the least line form (an existing host line read a second way is
+preferred to new grammar; a file without the new lines parses and behaves exactly as today, and for every file the
+old parser accepted the copy stays equal to it), reports it and waits for the lead before coding. Tests by
+behaviour: `a_taken_value_is_not_sent_to_an_unnamed_host`; `a_taken_value_reaches_a_host_the_file_names`;
+`the_passage_is_one_way_from_the_taking_host`; `a_configured_secret_gains_no_host_by_a_passage`;
+`a_reload_forgets_the_passages_with_the_values`; `the_echo_search_covers_a_value_filled_at_the_second_host`; the
+secrets and credfile fuzz targets extended. The club's file gains the Viva line in the deployment notes (phase 6),
+not in the repository. T677c depends on T547c.
+
+**BO4. For the owner (no answer needed to go on; nothing is deployed):** this adds one line to the club's
+credentials file at deployment and changes D24's wording from "the host it was taken from" to "that host and the
+hosts the file names for it".
