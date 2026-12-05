@@ -2774,3 +2774,19 @@ What Simple fixes, and where:
   nearly-full warning after a known file follows `TOPPED_UP`. Mutation: library 6, `view_files` 16, `view_list` 10,
   all killed by directed tests; the fuzz misses one in each view (covered by a directed test).
 - Whole tree at this merge (44022a97): 2,512 result files and 20,668 tests per mode, all pass.
+
+## Notes from T649c
+
+- T649c (b1c5e319): `systems/money/books/view_status`, the replies of tools 10, 11, 19 and 20 (1,189 module lines;
+  7 result files, 50 tests). The books tool split, found from the old code: `view_status` 10, 11, 19, 20;
+  `view_devices` 12 to 15; `view_pnl` 16, 17; `view_export` 18 (`view_lines` 0 to 4 and 21 up, `view_match` 5 to 9).
+- Every subsystem fact comes from a public function. Fuzz with a full-text model (1 in 5 inputs renders an injected
+  checklist); 15 mutants, each killed by a directed test and the repeatable fuzz run.
+- Choices: BAD_MONTH on a close says "is before the books" when `ready_day` is set, else "has not started yet"; the
+  "can be closed from" date is the answer's `ready_day` (the old view's fallback is `ask_close`'s now); a DONE close
+  with no stored month row gives the broken text; the UNKNOWN-item-to-module-name mapping is the view's own words.
+  `aligned_lines_follow_the_column` here checks no leading or doubled spaces (no status text is padded).
+- **Follow-up (phase 5):** the venue's base offset (7200 s, with EU summer time applied by `eutime`) is a constant
+  in about ten new modules (`VIEW_STATUS_UTC_OFFSET_S`, `ALERTS_`, `ICASH_*`, `VIVA_SYNC_`, `SYNC_VIEW_`,
+  `VENUE_CALENDAR_` ...), as `CLUB_UTC_OFFSET_S` in the old code. It should be one constant every module reads.
+- Whole tree at this merge (04ddbe6a): 2,519 result files and 20,718 tests per mode, all pass.
