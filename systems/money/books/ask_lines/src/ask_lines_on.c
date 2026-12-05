@@ -42,8 +42,13 @@ void ask_lines_answer(const ask_lines_run *run, books_answered *answered, core_s
 
 bool ask_lines_refused(const ask_lines_run *run) {
     books_answered answered = {.outcome = BOOKS_OUTCOME_BAD_ARGUMENTS};
+    core_str_t text = core_buf_str(run->reader->text);
     if (!args_failing(run->reader)) return false;
-    ask_lines_emit_answer(run->call, &answered, core_buf_str(run->reader->text), run->out);
+    if (text.len == 0u) {
+        ask_lines_broken(run->call, run->out);
+        return true;
+    }
+    ask_lines_emit_answer(run->call, &answered, text, run->out);
     return true;
 }
 

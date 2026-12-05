@@ -126,5 +126,5 @@ int32_t ask_lines_this_month(int32_t today) {
 
 int32_t ask_lines_last_month(int32_t today) {
     int32_t month = eutime_month_first(ask_lines_this_month(today) - 1);
-    return month != 0 ? month : BOOKS_DAY_MIN;
+    return month >= BOOKS_DAY_MIN ? month : BOOKS_DAY_MIN;
 }

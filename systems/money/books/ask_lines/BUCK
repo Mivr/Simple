@@ -24,3 +24,42 @@ c_library(
     ],
     visibility = ["PUBLIC"],
 )
+
+c_library(
+    name = "bench",
+    srcs = ["tests/ask_lines_bench.c", "tests/ask_lines_expect.c"],
+    headers = ["tests/ask_lines_bench.h"],
+    deps = ["//lib/fmt/eutime:eutime"],
+    exported_deps = [
+        ":ask_lines",
+        "//lib/base/core:core",
+        "//lib/rt/evtest:evtest",
+        "//systems/money/books/bankbook:bankbook",
+        "//systems/money/books/catalog:catalog",
+        "//systems/money/shared/money_invoices:money_invoices",
+    ],
+)
+
+c_test(
+    name = "ask_lines_args_test",
+    srcs = ["tests/ask_lines_args_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "ask_lines_request_test",
+    srcs = ["tests/ask_lines_request_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "ask_lines_call_test",
+    srcs = ["tests/ask_lines_call_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "ask_lines_stored_test",
+    srcs = ["tests/ask_lines_stored_test.c"],
+    deps = [":bench"],
+)
