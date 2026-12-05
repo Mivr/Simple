@@ -1997,3 +1997,106 @@ The lead's reading:
   key-length and brand checks are gone (the driver fills the secrets; a manage key of the wrong length is used as
   given). `a_three_part_note_is_sent_whole_from_part_zero` now means a long note (up to 1,023 bytes) goes whole. The
   16,384-byte body limit is unreachable (`outside.venue` caps stored text lengths); a test proves the largest fit.
+
+## Notes from T646c
+
+- T646c (76cf0ae): Money's `invoices.ask`, 992 module lines, 5 result files, 37 tests; fuzz 296 s locally (the farm
+  held the final version over 14 minutes; stored `money.invoices` records with extreme values are folded through
+  that module's own folds before each call); twelve guard mutations each fail a directed test and the fuzz.
+- `[]` as arguments answers BROKEN (old: "arguments: give a JSON object."), as the other asks; with a selector
+  missing the argument checks run first, then BROKEN (as old); a tool from 9 up answers BROKEN on `answered_list`;
+  `get` by md5 resolves here (the first invoice with that checksum, or 0). **For T646d:** the list filters and cash
+  candidates are passed to the view as given; the old reply, table, bind and example cases are the view's.
+
+## Notes from T648a
+
+- T648a (c4fc05e): Money's `books.rules`, 1,129 lines, 7 result files, 64 tests; fuzz 287 s locally (9–10 minutes on
+  the farm with queueing); five window and limit mutations each fail a directed test and the fuzz.
+- The module answers only `books.suggest`; planning is exported as functions. **For T648b:** call them for
+  `books.apply_suggestions`; open amounts subtract a draft of members accepted in the same step; the old `apply_*`
+  cases (matches made once, refusals, the 200 cap) are yours. `count` is the items in the range, `item` those with a
+  suggestion; request fields are echoed when in range, else 0. A bad call or a nonzero reserved byte gets no
+  answer; a missing read answers `BROKEN`. Equal bank lines tie-break by position; source 0 is bank lines; an amount
+  outside its range counts as not given. The old month arithmetic for in-transit transfers is kept (a stored day
+  outside 2000–2099 counts as in transit). **For T649b:** paging with `offset` is not checked here.
+
+## Notes from T646b
+
+- T646b (9c30a83): Money's `invoices.watch`, 563 module lines, 7 result files, 57 tests; fuzz 85 s locally; 19
+  mutations, 18 fail a directed test and the fuzz, one (`time_us < 0` for `< 1e6`) equivalent (today becomes day 0
+  and no due day comes before it).
+- The raise book keeps one bit per invoice (8,192) and 32 pending slots; a title that is not printable raises nothing
+  and ends that tick's scan (as old); nothing is raised while pending is full (a saturating count); `notify.opened`
+  marks an invoice raised even when not pending (as payreq and labourwatch); a routed refusal is answered only for a
+  nonzero seq from this system matching a valid pending entry. Two required test names over 64 characters were
+  shortened as T645c's.
+
+## Notes from T613c
+
+- T613c (99c3e73): Venue's `ask_labour`, 1,028 code lines, 6 result files, 47 tests; fuzz 183 s locally (the farm took
+  over 15 minutes); eight guard mutations each fail a directed test, seven also the fuzz (the rows' tie order only
+  `a_double_booking_keeps_the_order_of_the_fingerprint`).
+- Approval refused by rule findings answers REFUSED with no text; `shifts` carries the blocking findings, `minutes`
+  the broken rules, and the view renders the list. Coverage: one night `{date, 0}`, a range `{from, to}`, default
+  `{0, 0}`. A step time unknown or outside 2000–2099 gives no default month ("month: required."); non-object
+  arguments get the internal-failure answer; end_date against start_date is the handler's (BAD_DATE, as old);
+  approval sends at most 256 rows (a 257th answers store-full).
+- **Known limit (recorded):** approval rows are ordered by start, person, position and slot only; a person booked
+  twice at the same start, position and slot gives tied rows, and `contracts` requires strictly increasing rows, so
+  that month cannot be approved. `assign` refuses such a booking (`TWICE`), so only a converted old state can hold
+  one; ties are ordered as the fingerprint does.
+
+## Notes from T613e
+
+- T613e (2651498): Venue's `view_records`, 992 code lines, 10 result files, 79 tests; fuzz 468 s locally against a
+  plain-C model; fourteen guard mutations each fail a directed test, thirteen also the fuzz (the budget `>` to `>=`
+  only directed).
+- The overlap refusal's old text names the other contract and the first shared day; the view reads them from
+  `shifts` and `month_day` when set, else `the change is not valid (reason 4)`. Text 528: the view expects
+  `REFUSED` reason 0 with the month and recomputes the blocking findings from state (falls back to 441 or 326). Any
+  other tool gets the broken text; stored times outside 0..84,005 days are clamped. `shifts_of_person` orders ties
+  by event, position, slot; the old tool by position, slot, event, so the view sorts again.
+- **Gaps, fixed by the lead task T613f (below):** the schedule export's `approved_on` column is empty (the approval
+  fact has no time, D11); the answer fields of the overlap refusal and of text 528 were read without `ask_labour`
+  (T613c) merged.
+
+## Notes from T645e
+
+- T645e (d87d6ce): Money's `bank.view_card`, about 966 code lines (port.md estimated 680), 10 result files, 66 tests;
+  fuzz 221 s locally against a plain-C model of the old `banktool` (it reads the owners' selectors and
+  `cardpay_match_night`); ten guard mutations each fail a directed test, seven also the fuzz (the three exact-last-
+  byte budget edges only `view_card_exact_test.c`, as the other views).
+- "Tonight" from the head time (unknown counts as 1970), as `bank_ask`. A record the old tool never met prints `the
+  bank tools are not available.` (a tool above 1, another outcome, a bad text length, a day outside 2000–2099, more
+  than 62 nights, `dates_given` above 3, `include_archived` above 1, a missing selector or scratch). `INT64_MIN` in
+  the difference text saturates to `INT64_MAX`; wallet amounts of `INT64_MIN` print whole (the old code overflowed).
+  **For T650b:** wire the view's `reads` and `scratch`.
+
+## Notes from T613d
+
+- T613d (0a88177, resumed 2026-12-05): Venue's `view_report`, 1,655 code lines, 9 result files, 41 tests; fuzz
+  505 s locally against a plain-C model. No mutation check: the view keeps no state; its guards are covered by
+  directed tests and the fuzz model. The ported coverage case `without_the_fiscal_records_every_register_is_
+  incomplete` is now `without_the_money_copy_no_night_counts` (README).
+- Lead reading: every request value is range-checked before use (days 10,957..47,481 by `day_holds`, at most
+  `VIEW_REPORT_MONTHS_MAX` months and `VIEW_REPORT_NIGHTS_MAX` nights); a missing selector or scratch answers the
+  broken text.
+- Whole tree at 04313e8: 2,319 result files and 19,226 tests per mode, all pass.
+- Club request R-2 ("1 nights") needed no code: fixed by e34e863 on 2026-11-30 and deployed in 57b2879. R-1 is
+  served by `pos add_category` (T272). R-5 (receipt lines and product mix) is planned for the new code (lane B).
+
+## Notes from T672d
+
+- T672d (7648f44, resumed 2026-12-05): Outside's `icash_parse_receipts`, 1,758 code lines, 9 result files, 80 tests;
+  fuzz 308 s locally, now also over whole listing pages of 65 to 160 rows walked slice by slice. Eight guard
+  mutations each failed a directed test and the fuzz (run by the first contributor, before the page extension;
+  not re-run).
+- Choices where the design was silent (README): a slice flushes its last chunk under 16 ids; the table of
+  `outcall.go`s holds 4, a fifth overwrites the oldest; rows left after the 13th slice are MALFORMED and that
+  slice's puts stand; `commands` of a resumed slice is rebuilt from stored progress.
+- Lead reading: stored offset, rows and phase are range-checked before a slice is asked for; the slice counter
+  saturates; `rt.started` closes an open walk and clears the go table (V1).
+- **For R-5 (club request, receipt lines and product mix):** this parser emits `money.sales_receipt` only; the
+  lines of a `get-operation` answer are read and dropped. R-5 adds a stored fact for lines and is designed after
+  T676b (lane B).
+- Whole tree at 4520453: 2,328 result files and 19,306 tests per mode, all pass.

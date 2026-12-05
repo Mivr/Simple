@@ -1,0 +1,116 @@
+#ifndef SYSTEMS_OUTSIDE_ICASH_ICASH_PARSE_RECEIPTS_ICASH_PARSE_RECEIPTS_H
+#define SYSTEMS_OUTSIDE_ICASH_ICASH_PARSE_RECEIPTS_ICASH_PARSE_RECEIPTS_H
+
+#include <stddef.h>
+#include <stdint.h>
+
+#include "lib/rt/evdecl/evdecl.h"
+#include "systems/outside/icash/catalog/icash_catalog.h"
+
+enum {
+    ICASH_PARSE_RECEIPTS_GOS = 4,
+    ICASH_PARSE_RECEIPTS_EMITS_MAX = 64,
+    ICASH_PARSE_RECEIPTS_SLICES_MAX = 13,
+    ICASH_PARSE_RECEIPTS_PAGE_ROWS = 100,
+    ICASH_PARSE_RECEIPTS_STRING_BYTES = 4096,
+    ICASH_PARSE_RECEIPTS_JSON_DEPTH = 16,
+    ICASH_PARSE_RECEIPTS_MAP_IDS = 8,
+    ICASH_PARSE_RECEIPTS_TIP_ITEMS = 4,
+    ICASH_PARSE_RECEIPTS_TIP_BYTES = 20,
+    ICASH_PARSE_RECEIPTS_UTC_OFFSET_S = 7200,
+    ICASH_PARSE_RECEIPTS_PHASE_TOTAL = 1,
+    ICASH_PARSE_RECEIPTS_SCRATCH_BYTES = 7168
+};
+
+enum {
+    ICASH_PARSE_RECEIPTS_DRIVER_ANSWERED = 0,
+    ICASH_PARSE_RECEIPTS_DRIVER_UNREACHABLE = 1,
+    ICASH_PARSE_RECEIPTS_DRIVER_TLS = 2,
+    ICASH_PARSE_RECEIPTS_DRIVER_TIMEOUT = 3,
+    ICASH_PARSE_RECEIPTS_DRIVER_TOO_LARGE = 4,
+    ICASH_PARSE_RECEIPTS_DRIVER_BAD_ANSWER = 5,
+    ICASH_PARSE_RECEIPTS_DRIVER_NO_SECRET = 6,
+    ICASH_PARSE_RECEIPTS_DRIVER_BUSY = 7,
+    ICASH_PARSE_RECEIPTS_DRIVER_NO_ROOM = 8,
+    ICASH_PARSE_RECEIPTS_DRIVER_AGAIN = 9
+};
+
+typedef struct {
+    uint64_t go_seq;
+    uint32_t call;
+    uint16_t operation;
+    uint8_t used;
+    uint8_t taken;
+    uint8_t arg[ICASH_ARG_BYTES];
+} icash_parse_receipts_go;
+
+typedef struct {
+    uint64_t low_seq;
+    uint64_t high_seq;
+    uint16_t operation;
+    uint8_t used;
+    uint8_t again;
+    uint32_t reserved;
+    uint8_t arg[ICASH_ARG_BYTES];
+} icash_parse_receipts_range;
+
+typedef struct {
+    uint64_t go_seq;
+    uint32_t call;
+    uint32_t offset;
+    uint32_t rows;
+    uint32_t slices;
+    uint16_t operation;
+    uint8_t open;
+    uint8_t phase;
+    uint32_t reserved;
+    uint8_t hash[ICASH_HASH_BYTES];
+    uint8_t arg[ICASH_ARG_BYTES];
+    uint8_t done[ICASH_DONE_BYTES];
+} icash_parse_receipts_walk;
+
+typedef struct {
+    icash_parse_receipts_go gos[ICASH_PARSE_RECEIPTS_GOS];
+    uint32_t go_next;
+    uint32_t reserved;
+    icash_parse_receipts_walk walk;
+    icash_parse_receipts_range current;
+    icash_parse_receipts_range last;
+} icash_parse_receipts_receipts;
+
+typedef struct {
+    uint32_t door[ICASH_PARSE_RECEIPTS_MAP_IDS];
+    uint32_t bar[ICASH_PARSE_RECEIPTS_MAP_IDS];
+    uint32_t cash[ICASH_PARSE_RECEIPTS_MAP_IDS];
+    uint32_t card[ICASH_PARSE_RECEIPTS_MAP_IDS];
+    char tip[ICASH_PARSE_RECEIPTS_TIP_ITEMS][ICASH_PARSE_RECEIPTS_TIP_BYTES];
+    uint8_t tip_bytes[ICASH_PARSE_RECEIPTS_TIP_ITEMS];
+    uint8_t door_count;
+    uint8_t bar_count;
+    uint8_t cash_count;
+    uint8_t card_count;
+    uint8_t tip_count;
+    uint8_t reserved[7];
+} icash_parse_receipts_tills;
+
+typedef struct {
+    icash_parse_receipts_receipts receipts;
+    icash_parse_receipts_tills tills;
+} icash_parse_receipts_state;
+
+typedef struct {
+    _Alignas(16) unsigned char bytes[ICASH_PARSE_RECEIPTS_SCRATCH_BYTES];
+} icash_parse_receipts_scratch;
+
+_Static_assert(sizeof(icash_parse_receipts_go) == 72, "a go of the table is 72 bytes");
+_Static_assert(sizeof(icash_parse_receipts_range) == 80, "a range of puts is 80 bytes");
+_Static_assert(sizeof(icash_parse_receipts_walk) == 168, "the walk is 168 bytes");
+_Static_assert(offsetof(icash_parse_receipts_receipts, walk) == 296, "the walk follows the table of gos");
+_Static_assert(sizeof(icash_parse_receipts_receipts) == 624, "the selector icash.receipts is 624 bytes");
+_Static_assert(offsetof(icash_parse_receipts_tills, tip_bytes) == 208, "the tip lengths follow the tip items");
+_Static_assert(sizeof(icash_parse_receipts_tills) == 224, "the selector icash.tills is 224 bytes");
+_Static_assert(offsetof(icash_parse_receipts_state, tills) == 624, "the tills follow the receipts");
+
+extern const ev_module icash_parse_receipts_module;
+
+#endif
