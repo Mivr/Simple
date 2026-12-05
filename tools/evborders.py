@@ -106,8 +106,13 @@ def under(path, root):
     return path == root or path.startswith(root + "/")
 
 
+HELPERS = frozenset()
+
+
 def system_place(parts):
     system = parts[1] if len(parts) > 1 else None
+    if len(parts) == 4 and "/".join(parts) in HELPERS:
+        return Place("helper", system, parts[2])
     if len(parts) == 3 and parts[2] in ("foreign", "system"):
         return Place(parts[2], system, None)
     if len(parts) == 4 and parts[2] == "shared":
@@ -272,6 +277,28 @@ def parse_buck(root, package):
     return targets
 
 
+EV_MODULE_WORD = re.compile(r"\bev_module\b")
+
+
+def is_helper(root, package):
+    """Ruling BU1: a package systems/<system>/<subsystem>/<name> with its header <name>.h and no src/<name>_glue.c, whose own sources (src/ and the
+    headers beside BUCK; tests/ and nested packages are not read) never name the type ev_module outside comments and
+    literals. The word test is textual and cheap: a descriptor in any other file of the package keeps it a module."""
+    parts = package.split("/")
+    if len(parts) != 4 or parts[0] != "systems" or parts[2] in ("foreign", "system", "shared") or parts[3] == "catalog":
+        return False
+    name = parts[3]
+    if not os.path.isfile(os.path.join(root, package, f"{name}.h")):
+        return False
+    if os.path.isfile(os.path.join(root, package, "src", f"{name}_glue.c")):
+        return False
+    for path in module_sources(root, package):
+        text = evlock.ascii_text(evlock.read_bytes(os.path.join(root, path)), path)
+        if EV_MODULE_WORD.search(COMMENT_OR_LITERAL.sub(" ", text)):
+            return False
+    return True
+
+
 def packages(root, scopes):
     """Packages under the roots of section 7.4, and the number of legacy packages left unchecked."""
     found, legacy = [], 0
@@ -335,15 +362,27 @@ def test_rule(place, other, shown):
     return None
 
 
+def outside_helper_rule(target, dep, other):
+    if other.kind == "helper" and not is_test(target):
+        return "helper-used-outside", f"'{dep}' is a helper of {other.system}/{other.subsystem}, used outside its subsystem"
+    return None
+
+
 def system_rule(target, place, dep, scopes):
     """Systems are compared by root, which the scope file maps one to one onto names; findings print the name."""
-    if not dep.startswith("systems/") or place.system is None:
+    if not dep.startswith("systems/"):
         return None
     other = place_of(dep)
+    if place.system is None:
+        return outside_helper_rule(target, dep, other)
     shown = system_name(scopes, other.system)
-    if place.kind in ("module", "shared") and is_test(target):
+    if other.kind == "helper" and not is_test(target) and (place.system, place.subsystem) != (other.system, other.subsystem):
+        return "helper-used-outside", f"'{dep}' is a helper of {other.system}/{other.subsystem}, used outside its subsystem"
+    if place.kind == "helper" and not is_test(target) and other.kind in ("module", "catalog", "foreign", "system"):
+        return "helper-depends-on-module", f"'{dep}' is a {other.kind}, not a lib/ library or a shared module"
+    if place.kind in ("module", "shared", "helper") and is_test(target):
         return test_rule(place, other, shown)
-    if place.kind in ("module", "shared", "catalog", "foreign", "system") and other.system != place.system:
+    if place.kind in ("module", "shared", "catalog", "foreign", "system", "helper") and other.system != place.system:
         if other.kind not in ("catalog", "foreign"):
             return "crosses-system", f"'{dep}' is a {other.kind} of system '{shown}'"
         return None
@@ -858,8 +897,10 @@ def application_findings(root, scopes, targets, notes):
 
 
 def run(root):
+    global HELPERS
     scopes = load_scopes(root)
     found, legacy = packages(root, scopes)
+    HELPERS = frozenset(package for package in found if is_helper(root, package))
     targets = {package: parse_buck(root, package) for package in found}
     context, notes = Context(root, scopes), []
     findings = [finding for package in found for finding in package_findings(context, package, targets[package]) +
