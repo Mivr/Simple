@@ -117,3 +117,9 @@ c_fuzz(
     srcs = ["tests/view_requests_fuzz.c"],
     deps = [":bench", ":model", "//lib/fmt/eutime:eutime"],
 )
+
+c_test(
+    name = "view_requests_exact_test",
+    srcs = ["tests/view_requests_exact_test.c"],
+    deps = [":bench"],
+)

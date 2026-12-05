@@ -55,8 +55,13 @@ static const char *iban_of(cursor *source) {
     return ibans[next_pick(source, 3)];
 }
 
-static void seed_people(cursor *source) {
+static void seed_people(cursor *source, bool heavy) {
     uint32_t count = next_byte(source) % PEOPLE_MAX;
+    if (heavy) {
+        (void)rqb_person(1, "Ana Petrova-Ivanova-Kolev-Georgieva-Dimitrova-Stoyanova-Long");
+        (void)rqb_payee(rqb_ice_id, rqb_ice_iban, labels[4], "Registered name of the beneficiary, long, 52 chars!!");
+        return;
+    }
     for (uint32_t number = 1; number <= count; number++) (void)rqb_person(number, names[next_pick(source, 5)]);
 }
 
@@ -74,9 +79,12 @@ static void seed_payees(cursor *source) {
 static void seed_request(cursor *source, uint32_t slot, bool heavy) {
     rqb_new made = {.person = next_byte(source) % 8u, .iban = iban_of(source), .due = dates[next_pick(source, 5)],
                     .reason = reasons[next_pick(source, 4)], .cents = amounts[next_pick(source, 5)]};
-    if (heavy) made.reason = "A reason that is long enough to fill a good part of the line budget, repeated twice: A reason that is long enough";
+    if (heavy) made.person = 1;
+    if (heavy) made.reason = "A reason that is long enough to fill a good part of the line budget, repeated twice: A reason that is long enough!!";
+    if (heavy) made.iban = rqb_ice_iban;
     if (!rqb_add(&made)) return;
-    if (next_byte(source) % 4u == 0) (void)rqb_mark(slot + 1u, next_byte(source) % 8u, dates[next_pick(source, 5)]);
+    if (heavy) (void)rqb_mark(slot + 1u, 1, dates[next_pick(source, 5)]);
+    else if (next_byte(source) % 4u == 0) (void)rqb_mark(slot + 1u, next_byte(source) % 8u, dates[next_pick(source, 5)]);
     else if (next_byte(source) % 5u == 0) (void)rqb_cancel(slot + 1u, next_byte(source) % 8u);
 }
 
@@ -214,8 +222,8 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     uint32_t tail_bytes;
     uint32_t requests;
     if (!rqb_open()) abort();
-    seed_people(&source);
-    seed_payees(&source);
+    seed_people(&source, heavy);
+    if (!heavy) seed_payees(&source);
     requests = seed_requests(&source, heavy);
     seed_invoices(&source, requests);
     pokes(&source);
