@@ -187,11 +187,10 @@ How. The inboxes stay first in, first out; nothing is reordered. Per system the 
 `waits[system]`: entries pushed and taken since open, the push number of the last entry of an unmarked kind, and
 the push number and stamp of the oldest waiting entry it stamped (read from `config.wall` at the push of a marked
 entry when no older stamped one is still queued). `evhost_open` zeroes it; nothing of it is stored or recovered.
-A push of an unmarked kind, or of a marked kind while a stamped one is queued (rule 4), sets the last number. An
-inbox counts as ready by itself when it holds such an entry (the marked one ahead of it goes with it, in order),
-when its marked entry is not the stamped one (a marked entry pushed after the stamped one was taken: it is not
-held), or when the stamp is due (2, 3). The due test reads `config.wall` once per
-`evhost_run`, and only while some inbox holds marked entries alone.
+A push of an unmarked kind, or of a marked kind while a stamped one is queued (rule 4), sets the last number. An inbox
+counts as ready by itself when it holds such an entry (the marked one ahead of it goes with it, in order), or when the
+stamp is due (2, 3). A marked entry pushed into an inbox whose stamped one was taken is stamped itself. The due test
+reads `config.wall` once per `evhost_run`, and only while some inbox holds a marked entry alone.
 
 Inside a group, a waiting inbox takes no step in the first pass (its system may still take its routed record, which
 counts for the alternation as before); when that pass ends because a whole round took no step, and only then, a

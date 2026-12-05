@@ -50,7 +50,7 @@ void evhost_wait_taken(evhost *host, uint16_t system) {
 bool evhost_inbox_plain(const evhost *host, uint16_t system) {
     const evhost_waits *waits = &host->waits[system];
     if (host->flushing || waits->due) return true;
-    return waits->plain > waits->taken || waits->stamped <= waits->taken;
+    return waits->plain > waits->taken;
 }
 
 static bool waited(int64_t stamp_us, int64_t now_us) {
