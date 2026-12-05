@@ -332,3 +332,75 @@ restore, and checks that a refused area holds exactly the input and the refusal.
 | `tests/evstep_digest_test.c` | on the fixture `tests/flip.c` (two systems, three states of 21, 21 and 13 bytes at odd addresses, a fold owning bytes 3 to 9 of the first): every bit of every state changed by a handler and by a fold refused through the real guard; every value of sampled bytes (first, last, tail, around the owned bytes); swapped and moved words; changes that cancel in a sum or an XOR; a change of the length alone; a change keeping the low 32 bits of the states digest; the fold's own bytes and an unchanged state accepted (section "The state digest") |
 | `tests/evstep_digest_fuzz.c` | the word digest, whole and as two chained regions, against CRC-32C on random multi-word changes, swaps, moves, compensated sums, top- and low-byte changes, any length to 512 bytes at any of 8 alignments: no change the CRC finds is missed, and no change inside one word |
 | `tests/evstep_input_fuzz.c` | generated inputs and scripted handler behaviours, the cheats of the memory checks included (a change of the handled record with and without a reseal, a byte past the reservation, past the budget or beyond the guard window, a byte past the declared scratch, a write into the plan, a state of another system, and a fold armed to write another state, a record, the plan or the window): the area is a valid run of sealed records or exactly the input plus a refusal; with the flag on no step in which a cheat wrote completes; the plan and its tables are unchanged after every step without a cheat; guards around the area, the scratch and the states hold; two runs from the same state give the same bytes; folds of fuzzed payloads stay in bounds |
+
+## The state digest (P702)
+
+The guard's state check (the last row of the table above, and the fold guard) digests every state with
+`evstep_word_digest` (`src/evstep_digest.c`) instead of the bytewise CRC-32C, which was 94.5% to 98.3% of a verifying
+replay (`plan/wave5/perf.md` section 5.2). The records' and the plan's digests stay CRC-32C. Nothing stores a state
+digest: it lives in `evstep_work` for the length of one call or fold and is compared with the next one; no file, record,
+catalog, lock or other module sees it.
+
+**Definition.** For `n` bytes at any address: the words `w_0 .. w_{m-1}`, `m = n / 8`, each copied with `memcpy` into a
+`uint64_t` (no alignment, no type punning); when `n % 8 > 0` one more word `w_m` holding the last `n % 8` bytes in its
+first bytes and zeros after them. With `k_i = (i + 1) G` (`G = 0x9e3779b97f4a7c15`, odd) and `f` the finalizer of
+SplitMix64 (`x ^= x >> 30; x *= 0xbf58476d1ce4e5b9; x ^= x >> 27; x *= 0x94d049bb133111eb; x ^= x >> 31`):
+
+    S = sum of f(w_i + k_i) mod 2^64,     word_digest = f(S + f(n + L))     (L a fixed odd constant)
+
+The state digest chains the regions in plan order (systems, then instances), `h = f(f(h) + d)` from `h = 0`; for a fold
+its own selector's bytes are left out by digesting the bytes before them and the bytes after them as two regions, as
+the CRC did. Every byte of every state is read before and after every handler call and every fold, none skipped.
+
+**Why a change inside one 8-byte word is always found.** `f` is a bijection of 64-bit words (each `x ^= x >> s` is
+invertible and each multiplier is odd), and so is `w -> w + k_i`. Fix every word but `w_j`: the term `f(w_j + k_j)`
+takes a different value for every value of `w_j`, so `S` changes by a non-zero amount mod 2^64, and `f(S + c)` is a
+bijection of `S`. The chain step is a bijection of either argument when the other is fixed, so a changed region digest
+changes the running value, and every later link keeps it different. Hence every change confined to one word (the tail
+word included) of one state, so every single-bit and single-byte change, changes the digest, for any data: a proof,
+not a probability, as CRC-32C's for a burst of up to 32 bits.
+
+**Position and length.** `k_i` enters every term, so swapping two different words or moving a word changes the
+digest except by collision; a plain sum or XOR of the words would miss both, and `f` being non-linear, two changes
+that cancel in a sum (`+d` and `-d`, or bit 63 of two words) are found too. `n` enters the last step, so the same
+bytes with one more zero byte give another digest. Changes spread over several words are missed only when the changes
+of the terms add up to zero mod 2^64: a 64-bit collision, against CRC-32C's 32 bits. `perf_digest_words` (FNV over
+words), which P701 timed, was not taken: its multiply carries a difference only upwards, so two changes confined to
+the top byte of two words cancel with probability 2^-8, a structural weakness the fuzz target is built to find.
+
+**Proof in tests** (`tests/evstep_digest_test.c` on the fixture `tests/flip.c`: two systems, three states of 21, 21 and
+13 bytes at addresses 1, 5 and 3 past an 8-byte boundary, a fold owning bytes 3 to 9 of the first):
+`a_change_of_any_bit_of_any_state_is_found` flips every bit of every state through the real guard, once from a handler
+and once from a fold (outside the fold's own bytes), each refused `EV_REFUSED_STATE_CHANGED` naming the writer;
+`a_change_of_any_value_of_a_sampled_byte_is_found` sets every other value of the first, last and tail bytes of both
+odd sizes and of the bytes around the owned ones; `swapped_words_are_found`, `a_moved_word_is_found`,
+`two_changes_that_cancel_in_a_sum_are_found`, `a_change_of_only_the_length_is_found`;
+`a_change_that_keeps_the_low_half_of_the_digest_is_found` searches (birthday, about 2^16 tries) two values of a word
+whose state digests agree in their low 32 bits and differ in the high ones, and has the guard refuse that change
+(a comparison of 32 of the 64 bits accepts it). `tests/evstep_digest_fuzz.c` compares the word digest, whole and split
+in two chained regions, with CRC-32C on random changes of up to 16 operations (bytes, words xored, swapped, moved,
+compensated sums, top-byte and low-byte changes, any length up to 512 bytes, any of 8 alignments): any change the CRC
+finds and the word digest misses, or any change inside one word the word digest misses, stops it.
+
+**Measured** (`plan/wave5/perf.md` section 0, step P replay: `python3 -I -B tools/bench/perf/perf.py --work <work>
+--core 15 --bin <bin> --only replay`, `<bin>` the release builds of section 0 at `wave5` 93e5337 and at this change,
+the seed from `parity_old seed <work>/seed`; one core by `taskset`, best of five, the 1-minute load beside each run in
+`<work>/perf/perf-load.txt`). The W1 file is byte for byte the same in both runs and replays `SAME` (`phase3_new replay
+w1.raw verify 1`: result 0).
+
+| Replay of the W1 file (7,267 records) | Seconds | Records a second | Load (1 minute) during the five runs |
+|---|---|---|---|
+| verify, before (CRC-32C) | 60.88 | 119 | 11.8 to 188.3 |
+| verify, after (word digest) | 5.61 | 1,294 (10.8 times) | 77.2 to 89.0 |
+| `fold_only`, before / after | 0.0709 / 0.0711 | 102,502 / 102,265 | 58.6 to 62.7 / 74.9 to 212.6 |
+
+Where the verify time goes after the change (`perf record -F 2000`): `evstep_word_digest` 63.6% (with
+`evstep_states_digest` 0.2%: the state digest), `rawfile_crc32c` 14.3% (the records' and the plan's digests),
+`evstep_area_clear` 6.8%, `evstep_guard_after` 5.9%, `evstep_check_rest` 3.8%, `memset` 3.0%; before it,
+`rawfile_crc32c` was 98.1%. The fuzz target ran `-seed=1 -runs=200000` clean, its run well under a minute.
+
+**Mutations** (each alone, release build of `evstep_digest_test`, then restored): dropping the tail bytes, dropping
+the position key, digesting the bytes before a fold's selector twice instead of before and after, skipping the last
+state of each system, comparing 32 of the 64 bits (handler guard; fold guard), starting at word 1, a chain that
+forgets the running value and a digest without the length each fail at least one directed test of
+`tests/evstep_digest_test.c`.
