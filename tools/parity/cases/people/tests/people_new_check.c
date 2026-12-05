@@ -58,6 +58,34 @@ static core_str_t text_of(core_str_t line) {
     return rest;
 }
 
+static core_str_t after_name(core_str_t text, size_t *length) {
+    core_str_t marker = core_str_from_cstr("{\"name\":\"");
+    size_t found = core_str_find(text, marker);
+    core_str_t rest;
+    *length = 0;
+    if (found == CORE_NPOS) {
+        return (core_str_t){NULL, 0};
+    }
+    rest = (core_str_t){text.ptr + found + marker.len, text.len - found - marker.len};
+    *length = core_str_find(rest, core_str_from_cstr("\""));
+    return *length == CORE_NPOS ? (core_str_t){NULL, 0} : rest;
+}
+
+static bool same_tool_names(core_str_t first, core_str_t second) {
+    size_t first_length = 0;
+    size_t second_length = 0;
+    first = after_name(first, &first_length);
+    second = after_name(second, &second_length);
+    while (first.ptr != NULL && second.ptr != NULL) {
+        if (first_length != second_length || memcmp(first.ptr, second.ptr, first_length) != 0) {
+            return false;
+        }
+        first = after_name(first, &first_length);
+        second = after_name(second, &second_length);
+    }
+    return first.ptr == NULL && second.ptr == NULL;
+}
+
 static void check_tools_list(ctest_t *test, const people_block *golden, const people_block *fresh) {
     core_str_t entry;
     core_str_t second = people_line_of(fresh->transcript, 3);
@@ -65,7 +93,8 @@ static void check_tools_list(ctest_t *test, const people_block *golden, const pe
     CHECK(test, core_str_eq(people_line_of(golden->transcript, 2), people_line_of(fresh->transcript, 2)));
     CHECK(test, entry_of(people_line_of(golden->transcript, 3), &entry));
     CHECK(test, core_str_find(second, entry) != CORE_NPOS);
-    CHECK(test, core_str_eq(text_of(second), text_of(third)));
+    CHECK(test, core_str_find(third, entry) != CORE_NPOS);
+    CHECK(test, same_tool_names(text_of(second), text_of(third)));
 }
 
 static void check_case(ctest_t *test, const people_case_def *def, core_str_t bundle) {

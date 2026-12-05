@@ -63,13 +63,17 @@ outside (3) placeholders have no selector (ruling AZ1). The club application has
 | `signin.keys`, `signin.limiter`, `signin.pace` | Front (`signin`, `signin.fetch`) | starting empty | `initial` |
 | `outcall.calls`, `outcall.blobs` | Front (`outcall`: 7.3's `outcall.queue`) | starting empty | `initial` |
 | `mcpserve.calls` | Front | starting empty | `initial` |
-| `feedback.book` | Venue `feedback/requests` | starting empty | `initial` |
-| `venue.money` | Venue, shared | starting empty | `initial` |
-| `staff.contracts`, `staff.roster`, `staff.labourwatch_raises` | Venue `staff` | starting empty | `initial` |
-| `notify.list` | Front `notify/alerts` | starting empty | `initial` |
-| `front.people` | Front, shared | starting empty | `initial` |
+| `feedback.book` | Venue `feedback/requests` | compared (7.3: `requests`) | not yet: T617c |
+| `staff.roster`, `staff.contracts` | Venue `staff/shifts`, `staff/contracts` | compared (7.3: `shifts`, `contracts`) | not yet: T617c |
+| `staff.labourwatch_raises` | Venue `staff/labourwatch` | derived (7.3: a raiser's raised set) | not yet: T617c |
+| `venue.money` | Venue, shared | derived (7.3: a copy of another system's facts) | not yet: T617c |
+| `notify.list` | Front `notify/alerts` | compared (7.3: the `notify` states) | not yet: T635c |
+| `front.people` | Front, shared | derived (7.3: a copy of another system's facts) | not yet: T635c |
 
-No selector of phase 3 is derived (no raiser, no copy of another system's facts). The row names are the declared names of the
+The phase 3 selectors have no derived one. The seven selectors of Venue's other subsystems and Front's `notify` take
+7.3's classes; their lines come with the dump tasks of their families (T617c, T635c), so until then the dump prints
+nothing for them and a comparison does not cover them. `front.people` is not starting empty: a converted or live
+`people.added` reaches it by the route Venue to Front (port.md 2.3, 7.1). The row names are the declared names of the
 modules; 7.3 names modules (`caller.directory`, `outcall.queue`), not selectors, in two places.
 
 ## Tests
@@ -78,7 +82,7 @@ modules; 7.3 names modules (`caller.directory`, `outcall.queue`), not selectors,
 |---|---|
 | `dump_new_line_test` | the writer (the old writer's cases) |
 | `dump_new_frame_test` | `an_empty_file_dumps_initial_states`, `no_side_file_is_written` (no fsync, same file bytes and names, a torn tail kept and reported), a missing file, too little memory, bad arguments, a refusing sink |
-| `dump_new_classes_test` | `every_selector_is_classified` (36 selectors, 3 compared, 33 starting empty), no stale row, an application with other selectors stops with `DUMP_NEW_UNCLASSIFIED` |
+| `dump_new_classes_test` | `every_selector_is_classified` (36 selectors, 7 compared, 3 derived, 26 starting empty), no stale row, an application with other selectors stops with `DUMP_NEW_UNCLASSIFIED` |
 | `dump_new_seed_test` | `old_and_new_dumps_of_the_phase3_seed_are_equal`: the seed log of `tools/parity/old` converted by `tools/convert` (frame and Venue mapping), dumped new, equal line for line to the old dump |
 | `dump_new_rich_test` | the same for a small log made by `fixture/` that fills every kind of line: brands, series, events with and without texts, a removed event, people renamed and removed, reservations with all five texts and a 3-part note, a cancelled one, waiting, failed and applied changes, a booking, a change text, a change from outside, rejections, UTF-8 and escaped bytes |
 | `golden/golden_old_test` | the other half: the goldens are what the old runner and the old dump produce |

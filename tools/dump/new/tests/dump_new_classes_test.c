@@ -5,7 +5,7 @@
 #include "ctest/ctest.h"
 #include "tools/dump/new/tests/dumpkit.h"
 
-enum { COMPARED_IN_CLUB = 3, STARTING_IN_CLUB = 33, SELECTORS_IN_CLUB = 36 };
+enum { COMPARED_IN_CLUB = 7, DERIVED_IN_CLUB = 3, STARTING_IN_CLUB = 26, SELECTORS_IN_CLUB = 36 };
 
 typedef struct {
     size_t by_class[DUMP_NEW_STARTING_EMPTY + 1];
@@ -46,7 +46,7 @@ static void t_every_selector_is_classified(ctest_t *test) {
     CHECK_EQ_U64(test, counts.total, SELECTORS_IN_CLUB);
     CHECK_EQ_U64(test, counts.unknown, 0);
     CHECK_EQ_U64(test, counts.by_class[DUMP_NEW_COMPARED], COMPARED_IN_CLUB);
-    CHECK_EQ_U64(test, counts.by_class[DUMP_NEW_DERIVED], 0);
+    CHECK_EQ_U64(test, counts.by_class[DUMP_NEW_DERIVED], DERIVED_IN_CLUB);
     CHECK_EQ_U64(test, counts.by_class[DUMP_NEW_STARTING_EMPTY], STARTING_IN_CLUB);
 }
 

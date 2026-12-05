@@ -76,7 +76,7 @@ static void t_same_case_twice_same_transcript(ctest_t *test) {
     CHECK_EQ_STR(test, newkit_line(5), "5 1 Refused: no signed-in caller. This server answers tool calls only for requests "
                                        "that pass its sign-in proxy.");
     CHECK(test, newkit_line_holds(6, "person 2: Bo Example; no email; active"));
-    CHECK(test, newkit_line_starts(7, "7 0 {\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"tools\":[{\"name\":\"people\""));
+    CHECK(test, newkit_line_starts(7, "7 0 {\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"tools\":[{\"name\":\"calendar\""));
     CHECK_EQ_U64(test, newkit_runner()->counts.starts, 2);
 }
 

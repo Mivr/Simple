@@ -103,6 +103,11 @@ static void t_every_converted_record_passes_layout_and_values(ctest_t *test) {
     CHECK_EQ_I64(test, checked, 7);
 }
 
+static void check_people_copy(ctest_t *test, const kit_record *record) {
+    CHECK_EQ_U64(test, record->system, CLUB_FRONT + 1);
+    CHECK(test, evwire_kind_entry(&club_application, CLUB_FRONT, record->head.kind) == &people_added_entry);
+}
+
 static void t_system_numbers_are_the_club_applications(ctest_t *test) {
     convert_report report;
     int count;
@@ -110,11 +115,12 @@ static void t_system_numbers_are_the_club_applications(ctest_t *test) {
     CHECK(test, kit_reset());
     log_mixed();
     CHECK_EQ_I64(test, kit_convert(&report), CONVERT_OK);
-    CHECK_EQ_U64(test, report.deliveries, 0);
+    CHECK_EQ_U64(test, report.deliveries, 1);
     count = kit_read();
     CHECK(test, count > 1);
     for (int index = 0; index < count; index++) {
         if (kit_records[index].type == RAWFILE_EVENT) CHECK_EQ_U64(test, kit_records[index].system, 1);
+        if (kit_records[index].type == RAWFILE_RECEIVED) check_people_copy(test, &kit_records[index]);
     }
     if (count > 1) CHECK_EQ_U64(test, kit_records[count - 1].copy[0], CLUB_SYSTEMS);
 }
