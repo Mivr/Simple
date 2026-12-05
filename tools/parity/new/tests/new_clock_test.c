@@ -6,7 +6,7 @@
 #include "systems/venue/people/catalog/people_catalog.h"
 #include "tools/parity/new/tests/newkit.h"
 
-enum { RECORDS = 256, CASE_TIME = 1750000000, MICROS = 1000000, STALL = 100, TICKS = 3, DECLARING_RESTS = 2 };
+enum { RECORDS = 256, CASE_TIME = 1750000000, MICROS = 1000000, STALL = 100, TICKS = 3 };
 
 static const char quiet_case[] =
     "case quiet\n"
@@ -47,7 +47,7 @@ static void t_runs_to_quiescence_between_steps(ctest_t *test) {
     CHECK_EQ_STR(test, newkit_line(4), "4 0 ");
     CHECK(test, newkit_line_holds(6, "{\"name\":\"reservations\""));
     CHECK_EQ_U64(test, newkit_runner()->counts.starts, 3);
-    CHECK_EQ_U64(test, newkit_runner()->counts.quiesced, 3 + 4 + DECLARING_RESTS);
+    CHECK_EQ_U64(test, newkit_runner()->counts.quiesced, 3 + 4);
     CHECK_EQ_U64(test, hostsim_rule_used(&newkit_runner()->sim, newkit_runner()->keys_rule), 3);
     CHECK_EQ_U64(test, newkit_runner()->sim.client_count, 1);
     CHECK(test, hostsim_settled(&newkit_runner()->sim, 1));

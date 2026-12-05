@@ -38,14 +38,15 @@ or no client slot was free), `E_FULL` (a request, a reply, the transcript or the
   runner's files as the data directory; the default credentials of `hostsim` (the key fixture's issuer, audience and
   reader, enforce mode). The wall clock is set to the time of the first step, a rule serves the fixture's JWKS for the
   issuer's host at the literal path `/cdn-cgi/access/certs` (rulings AR1, AR2), the host starts and runs to rest, so
-  the start's key fetch is done before the first step. Then the runner rests tick by tick (one simulated second,
-  then to rest again) until Front's declarations are complete: `endpoints_complete` over Front's `endpoints.table`
-  and `declare.table`, read with `hostsim_state` (ruling BN2; until then Front answers every request 503 with
-  `Retry-After: 1`). The bound is 30 ticks: past it the case stops with `E_SETTLE` ("Front's declarations were not
-  complete 30 ticks after a start"), never runs its steps. Today a new log needs 3 ticks after the first rest
-  (complete at Front's sixth tick); with Money's and Outside's families about 12. A `crash` step's restart rests the
-  same way (a full log is complete at once). The rest moves the simulated clocks, not the case's own time: a step's
-  `at` sets the wall clock as before. A 503 inside a case is not waited out: it stays in the transcript as a failure.
+  the start's key fetch is done before the first step. Then the runner rests until Front's declarations are
+  complete: `endpoints_complete` over Front's `endpoints.table` and `declare.table`, read with `hostsim_state`
+  (ruling BN2; until then Front answers every request 503 with `Retry-After: 1`), checked after every turn of the host
+  (`hostsim_run_for` of 1 ms: a turn, the clock moving to the next tick when the host waits), so the rest ends at the
+  step whose verdict completes the table and adds no quiet period. The bound is 30 ticks (30 simulated seconds): past
+  it the case stops with `E_SETTLE` ("Front's declarations were not complete 30 ticks after a start"), never runs its
+  steps. Today a new log is complete at Front's sixth tick, three ticks after the first rest; with Money's and
+  Outside's families about twelve. A `crash` step's restart rests the same way (a full log is complete at once). The
+  rest moves the simulated clocks, not the case's own time: a step's `at` sets the wall clock as before. A 503 inside a case is not waited out: it stays in the transcript as a failure.
 - **Clock.** Before each step the wall clock is set to the step's time, so every input of the step carries the case's
   time in its head. A step later than the case clock first stalls the host by the difference (`hostsim_advance`: time
   passes while the process does not run), so the next tick carries the skipped seconds in `missed` as the loop
@@ -132,8 +133,7 @@ file (the largest, `changes_full` on the full seed, 4,129,648 bytes), one cut si
   case's, forward and set back), `same_case_twice_same_transcript` (and the same file, byte for byte),
   `keeps_the_new_file`, `an_unknown_token_stops_the_case`, `a_runner_without_files_refuses_the_case`.
 - `new_clock_test`: `runs_to_quiescence_between_steps` (a `tools/list` right after the start and after a crash lists both
-  families; a call right after a crash is signed in; one key fetch per start; every client settled; two rests of a
-  tick after the first start until Front's declarations are complete, none after a crash: the log is full),
+  families; a call right after a crash is signed in; one key fetch per start; every client settled),
   `ticks_carry_missed_seconds_as_the_case_moves_the_clock` (one Front and one `people` tick carry the 100 skipped
   seconds, every other Front tick none; the call times are the case's).
 - `new_access_test`: `a_fixture_token_signs_a_caller_in` (by name and by email; an expired token; no token; the reserved

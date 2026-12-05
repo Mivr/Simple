@@ -49,22 +49,17 @@ static bool declared(const parity_new_runner *runner) {
     return endpoints_complete(table, front);
 }
 
-static parity_new_rc rest_a_tick(parity_new_runner *runner) {
-    int code = hostsim_run_for(&runner->sim, PARITY_NEW_SECOND_MS);
-    return code == HOSTSIM_RUNNING ? new_settle(runner) : settled(code);
-}
-
 static parity_new_rc rest_until_declared(parity_new_runner *runner) {
     parity_new_rc result = new_settle(runner);
-    uint32_t ticks = 0;
-    while (result == PARITY_NEW_OK && !declared(runner)) {
-        if (ticks == NEW_DECLARING_TICKS) {
+    uint64_t began = hostsim_now(&runner->sim);
+    int code = HOSTSIM_RUNNING;
+    while (result == PARITY_NEW_OK && code == HOSTSIM_RUNNING && !declared(runner)) {
+        if (hostsim_now(&runner->sim) - began >= (uint64_t)NEW_DECLARING_TICKS * PARITY_NEW_SECOND_MS) {
             return PARITY_NEW_E_SETTLE;
         }
-        result = rest_a_tick(runner);
-        ticks++;
+        code = hostsim_run_for(&runner->sim, 1);
     }
-    return result;
+    return result == PARITY_NEW_OK ? settled(code) : result;
 }
 
 static parity_new_rc boot(parity_new_runner *runner) {
