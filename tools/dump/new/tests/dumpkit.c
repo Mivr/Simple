@@ -161,11 +161,17 @@ static bool ends_with(core_str_t line, const char *suffix) {
     return line.len >= length && memcmp(line.ptr + line.len - length, suffix, length) == 0;
 }
 
+static char new_text[STORE_LINE_BYTES];
+
+static const char *copy_line(core_str_t line) {
+    memcpy(new_text, line.ptr, line.len);
+    new_text[line.len] = '\0';
+    return new_text;
+}
+
 static bool take_new(void *context, core_str_t line) {
     (void)context;
-    if (core_str_starts_with(line, core_str_from_cstr("labour.")) || core_str_starts_with(line, core_str_from_cstr("money."))) {
-        return keep_line(&derived_lines, line);
-    }
+    if (line.len < sizeof new_text && dump_new_has_no_old_line(copy_line(line))) return keep_line(&derived_lines, line);
     if (!core_str_starts_with(line, core_str_from_cstr("initial "))) return keep_line(&new_lines, line);
     initial_lines++;
     if (ends_with(line, " initial=1")) initial_equal++;

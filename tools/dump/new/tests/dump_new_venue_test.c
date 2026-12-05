@@ -97,6 +97,33 @@ static void t_an_empty_log_prints_the_venue_counts_at_zero(ctest_t *test) {
     CHECK_EQ_STR(test, dumpkit_derived_line(1), "money.venue_counts nights=0 devices=0 rejected=0");
 }
 
+static bool derived_lines_are_listed(void) {
+    for (size_t index = 0; index < dumpkit_derived_count(); index++) {
+        if (!dump_new_has_no_old_line(dumpkit_derived_line(index))) return false;
+    }
+    return dumpkit_derived_count() > 0;
+}
+
+static bool compared_lines_are_not_listed(void) {
+    for (size_t index = 0; index < dumpkit_new_count(); index++) {
+        if (dump_new_has_no_old_line(dumpkit_new_line(index))) return false;
+    }
+    return true;
+}
+
+static void t_only_lines_classed_without_an_old_line_are_left_out(ctest_t *test) {
+    dump_new_report report;
+    CHECK(test, dumped_venue(&report));
+    CHECK(test, derived_lines_are_listed());
+    CHECK(test, compared_lines_are_not_listed());
+    CHECK(test, !dump_new_has_no_old_line("money.other x=1"));
+    CHECK(test, !dump_new_has_no_old_line("labour.other"));
+    CHECK(test, !dump_new_has_no_old_line("money.venue_counts_more x=1"));
+    CHECK(test, !dump_new_has_no_old_line("labour.raise"));
+    CHECK(test, dump_new_has_no_old_line("labour.raised kind=1"));
+    CHECK(test, !dump_new_has_no_old_line(NULL));
+}
+
 CTEST_SUITE("dump_new_venue",
             {"old_and_new_dumps_equal_for_feedback_shifts_and_contracts",
              t_old_and_new_dumps_equal_for_feedback_shifts_and_contracts},
@@ -105,4 +132,5 @@ CTEST_SUITE("dump_new_venue",
             {"the_shifts_lines_are_pinned", t_the_shifts_lines_are_pinned},
             {"the_contracts_lines_are_pinned", t_the_contracts_lines_are_pinned},
             {"a_log_without_venue_families_prints_none_of_their_lines", t_a_log_without_venue_families_prints_none_of_their_lines},
+            {"only_lines_classed_without_an_old_line_are_left_out", t_only_lines_classed_without_an_old_line_are_left_out},
             {"an_empty_log_prints_the_venue_counts_at_zero", t_an_empty_log_prints_the_venue_counts_at_zero})

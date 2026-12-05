@@ -94,6 +94,24 @@ static void t_only_fronts_compared_and_derived_selectors_have_no_printer(ctest_t
     CHECK(test, dump_new_row_of("front.people")->printed == NULL);
 }
 
+static bool key_of_a_compared_selector(const char *key) {
+    for (size_t row = 0; row < dump_new_row_count; row++) {
+        const char *printed = dump_new_rows[row].printed;
+        size_t family = printed == NULL ? 0 : strcspn(printed, ".");
+        if (dump_new_rows[row].kind != DUMP_NEW_COMPARED || printed == NULL) continue;
+        if (strcmp(key, printed) == 0 || strncmp(key, printed, family + 1u) == 0) return true;
+    }
+    return false;
+}
+
+static void t_the_list_without_old_lines_holds_no_key_of_a_compared_selector(ctest_t *test) {
+    CHECK(test, dump_new_no_old_key_count > 0);
+    for (size_t key = 0; key < dump_new_no_old_key_count; key++) {
+        CHECK(test, !key_of_a_compared_selector(dump_new_no_old_keys[key]));
+        CHECK(test, strncmp(dump_new_no_old_keys[key], "labour.", 7) == 0 || strncmp(dump_new_no_old_keys[key], "money.venue_", 12) == 0);
+    }
+}
+
 static void t_every_class_row_names_a_selector_of_the_application(ctest_t *test) {
     CHECK(test, dumpkit_prepare_empty());
     walk_club();
@@ -137,6 +155,8 @@ CTEST_SUITE("dump_new_classes", {"every_selector_is_classified", t_every_selecto
             {"every_venue_selector_is_classified_and_has_a_printer", t_every_venue_selector_is_classified_and_has_a_printer},
             {"only_fronts_compared_and_derived_selectors_have_no_printer",
              t_only_fronts_compared_and_derived_selectors_have_no_printer},
+            {"the_list_without_old_lines_holds_no_key_of_a_compared_selector",
+             t_the_list_without_old_lines_holds_no_key_of_a_compared_selector},
             {"every_class_row_names_a_selector_of_the_application",
              t_every_class_row_names_a_selector_of_the_application},
             {"a_row_is_named_once", t_a_row_is_named_once},

@@ -139,3 +139,12 @@ a non-labour record is not).
 
 The lines `labour.*` and `money.venue_*` are new only: the kit keeps them apart from the compared lines
 (`dumpkit_derived_count`, `dumpkit_derived_line`) so the byte comparison with the old text covers what the old dump prints.
+
+### Lines left out of the byte comparison
+
+The kit leaves out of the comparison exactly the lines whose key (the text before the first space) is in `dump_new_no_old_keys`
+(`dump_new_has_no_old_line`): `labour.raised`, `labour.counts`, `money.venue_night`, `money.venue_hour`, `money.venue_device`,
+`money.venue_counts`. These are classed derived with no old line: the old dump prints no `labour.*` (its old side is
+`notify_raised` of the notify slice) and no Money line yet. Any other line, `money.other` or `labour.other` included, is compared
+(`only_lines_classed_without_an_old_line_are_left_out`), and the list holds no key of a compared selector (classes test). When
+Money's old dump (a later task) prints `money.venue_*` lines, those keys must move out of this list to "compared".

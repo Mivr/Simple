@@ -36,3 +36,21 @@ const dump_new_row *dump_new_row_of(const char *selector) {
     }
     return NULL;
 }
+
+const char *const dump_new_no_old_keys[] = {
+    "labour.raised",       "labour.counts",     "money.venue_night",
+    "money.venue_hour",    "money.venue_device", "money.venue_counts",
+};
+
+const size_t dump_new_no_old_key_count = sizeof dump_new_no_old_keys / sizeof dump_new_no_old_keys[0];
+
+bool dump_new_has_no_old_line(const char *line) {
+    size_t length = 0;
+    if (line == NULL) return false;
+    while (line[length] != '\0' && line[length] != ' ') length++;
+    for (size_t index = 0; index < dump_new_no_old_key_count; index++) {
+        const char *key = dump_new_no_old_keys[index];
+        if (strlen(key) == length && memcmp(key, line, length) == 0) return true;
+    }
+    return false;
+}

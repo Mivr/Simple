@@ -94,6 +94,8 @@ typedef bool (*dump_new_visit_fn)(void *context, const dump_new_selector *select
 
 extern const dump_new_row dump_new_rows[];
 extern const size_t dump_new_row_count;
+extern const char *const dump_new_no_old_keys[];
+extern const size_t dump_new_no_old_key_count;
 
 void dump_new_writer_init(dump_new_writer *writer, const evreplay *replay, dump_new_sink sink);
 void dump_new_families(dump_new_writer *writer, unsigned families);
@@ -108,6 +110,7 @@ void dump_new_fail(dump_new_writer *writer, dump_new_rc failure);
 dump_new_rc dump_new_status(const dump_new_writer *writer);
 
 const dump_new_row *dump_new_row_of(const char *selector);
+bool dump_new_has_no_old_line(const char *line);
 bool dump_new_walk(const evreplay *replay, const ev_application *application, dump_new_visit_fn visit, void *context);
 const void *dump_new_state_of(dump_new_writer *writer, const char *selector, uint32_t bytes);
 
