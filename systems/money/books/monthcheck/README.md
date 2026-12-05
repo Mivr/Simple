@@ -49,3 +49,7 @@ loss reply and the supplier class lists: the tax day, else the issued day; an in
 which no real month equals). They differ only for an invoice with no tax day and no issued day whose found day is in
 2000 to 2099 (`the_two_month_rules_differ_only_without_tax_and_issued_day`). The port carries the difference over; making
 them one rule is for the owner after phase 6.
+
+`monthcheck_invoice_counted(slice, invoice, month)` is the old `closetool_counted_invoice`: the invoice is read (not new,
+unreadable, not an invoice or skipped), its kind is not proforma, and `monthcheck_invoice_month_issued` is the month asked.
+The profit and loss view and the export view use it.

@@ -114,6 +114,7 @@ bool monthcheck_figures(const monthcheck_inputs *inputs, int32_t month_day, book
 int32_t monthcheck_first_month(const monthcheck_inputs *inputs);
 int32_t monthcheck_invoice_month(const money_invoices_slice *slice, uint32_t invoice);
 int32_t monthcheck_invoice_month_issued(const money_invoices_slice *slice, uint32_t invoice);
+bool monthcheck_invoice_counted(const money_invoices_slice *slice, uint32_t invoice, int32_t month);
 
 int32_t monthcheck_month_index(int32_t month_day);
 bool monthcheck_raised(const monthcheck_raises *raises, uint16_t kind, const uint8_t subject[BOOKS_SUBJECT_BYTES]);

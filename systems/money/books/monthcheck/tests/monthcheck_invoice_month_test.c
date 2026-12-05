@@ -89,6 +89,48 @@ static void t_the_issued_rule_never_gives_a_month_outside_2000_to_2099(ctest_t *
     }
 }
 
+static uint32_t counted_case(uint8_t state, uint8_t kind, int32_t tax_day, int32_t issued_day) {
+    uint32_t held = invoice(tax_day, issued_day, 0);
+    slice.records[0].reader_state = state;
+    slice.records[0].kind = kind;
+    return held;
+}
+
+static void t_a_read_invoice_is_counted_in_the_month_of_its_tax_day(ctest_t *test) {
+    uint32_t held = counted_case(INVOICES_READ, INVOICES_KIND_INVOICE, day_of("2026-10-28"), day_of("2026-11-02"));
+    CHECK(test, monthcheck_invoice_counted(&slice, held, day_of("2026-10-01")));
+    CHECK(test, !monthcheck_invoice_counted(&slice, held, day_of("2026-11-01")));
+}
+
+static void t_a_read_invoice_without_a_tax_day_is_counted_in_its_issued_month(ctest_t *test) {
+    uint32_t held = counted_case(INVOICES_READ, INVOICES_KIND_CREDIT_NOTE, 0, day_of("2026-11-02"));
+    CHECK(test, monthcheck_invoice_counted(&slice, held, day_of("2026-11-01")));
+    CHECK(test, !monthcheck_invoice_counted(&slice, held, day_of("2026-12-01")));
+}
+
+static void t_an_invoice_that_is_not_read_is_not_counted(ctest_t *test) {
+    uint8_t states[] = {INVOICES_NEW, INVOICES_UNREADABLE, INVOICES_NOT_INVOICE, INVOICES_SKIPPED};
+    for (size_t place = 0; place < sizeof states; place++) {
+        uint32_t held = counted_case(states[place], INVOICES_KIND_INVOICE, 0, day_of("2026-11-02"));
+        CHECK(test, !monthcheck_invoice_counted(&slice, held, day_of("2026-11-01")));
+    }
+}
+
+static void t_a_proforma_is_not_counted_and_the_other_kinds_are(ctest_t *test) {
+    uint8_t kinds[] = {INVOICES_KIND_INVOICE, INVOICES_KIND_CREDIT_NOTE, INVOICES_KIND_DEBIT_NOTE, INVOICES_KIND_PROFORMA};
+    for (size_t place = 0; place < sizeof kinds; place++) {
+        uint32_t held = counted_case(INVOICES_READ, kinds[place], 0, day_of("2026-11-02"));
+        CHECK_EQ_U64(test, monthcheck_invoice_counted(&slice, held, day_of("2026-11-01")), kinds[place] != INVOICES_KIND_PROFORMA);
+    }
+}
+
+static void t_an_invoice_without_days_or_unknown_is_counted_in_no_real_month(ctest_t *test) {
+    uint32_t held = counted_case(INVOICES_READ, INVOICES_KIND_INVOICE, 0, 0);
+    CHECK(test, !monthcheck_invoice_counted(&slice, held, day_of("2026-11-01")));
+    CHECK(test, !monthcheck_invoice_counted(&slice, 2, day_of("2026-11-01")));
+    CHECK(test, !monthcheck_invoice_counted(&slice, 0, day_of("2026-11-01")));
+}
+
 CTEST_SUITE("monthcheck_invoice_month", {"the_tax_day_sets_the_month_in_both_rules", t_the_tax_day_sets_the_month_in_both_rules},
             {"the_issued_day_sets_the_month_without_a_tax_day", t_the_issued_day_sets_the_month_without_a_tax_day},
             {"the_found_day_serves_only_the_stored_figures_rule", t_the_found_day_serves_only_the_stored_figures_rule},
@@ -97,4 +139,12 @@ CTEST_SUITE("monthcheck_invoice_month", {"the_tax_day_sets_the_month_in_both_rul
             {"the_two_month_rules_differ_only_without_tax_and_issued_day",
              t_the_two_month_rules_differ_only_without_tax_and_issued_day},
             {"the_issued_rule_never_gives_a_month_outside_2000_to_2099",
-             t_the_issued_rule_never_gives_a_month_outside_2000_to_2099})
+             t_the_issued_rule_never_gives_a_month_outside_2000_to_2099},
+            {"a_read_invoice_is_counted_in_the_month_of_its_tax_day", t_a_read_invoice_is_counted_in_the_month_of_its_tax_day},
+            {"a_read_invoice_without_a_tax_day_is_counted_in_its_issued_month",
+             t_a_read_invoice_without_a_tax_day_is_counted_in_its_issued_month},
+            {"an_invoice_that_is_not_read_is_not_counted", t_an_invoice_that_is_not_read_is_not_counted},
+            {"a_proforma_is_not_counted_and_the_other_kinds_are", t_a_proforma_is_not_counted_and_the_other_kinds_are},
+            {"an_invoice_without_days_or_unknown_is_counted_in_no_real_month",
+             t_an_invoice_without_days_or_unknown_is_counted_in_no_real_month})
+
