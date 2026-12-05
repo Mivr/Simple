@@ -120,4 +120,4 @@ nothing. The module posts no `clock.wake` yet (tasks P720 onward).
 | `src/viva_parse_glue.c`, `glue.h` | declarations, thunks and emits in the evborders templates |
 | `tests/viva_parse_bench.c`, `bench_records.c`, `bench_doc.c` | the evtest kit bench (plain and with the outcall queue), its record log and invented fixtures |
 | `tests/*_test.c` | one suite per behaviour family |
-| `tests/viva_parse_fuzz*.c` | the fuzz: a plain C model of transaction pages (whole walks, moved offsets, a second answer) and of the walk folds, with up to 12 extreme stored records folded before a final answer, tick, slice or refusal |
+| `tests/viva_parse_fuzz*.c` | the fuzz: a plain C model of transaction pages (whole walks, moved offsets, lifted slice counts, a second answer) and of the walk folds, with up to 12 extreme stored records folded before a final answer, tick, slice or refusal, and continuations shaped from their call with one field spoiled, starts and lifted slice counts |
