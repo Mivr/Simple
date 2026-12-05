@@ -60,7 +60,10 @@ c_test(
 c_test(
     name = "planner_module_test",
     srcs = ["tests/planner_module_test.c"],
-    deps = [":world"],
+    deps = [
+        ":world",
+        "//lib/rt/evtest:evtest",
+    ],
 )
 
 c_test(
@@ -78,5 +81,11 @@ c_test(
 c_test(
     name = "planner_void_test",
     srcs = ["tests/planner_void_test.c"],
+    deps = [":world"],
+)
+
+c_test(
+    name = "planner_apply_test",
+    srcs = ["tests/planner_apply_test.c"],
     deps = [":world"],
 )
