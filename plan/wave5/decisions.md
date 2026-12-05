@@ -2432,3 +2432,62 @@ The lead's reading:
 - **For the tick design:** recount the idle day and the isolated call of `perf-ticks.md` section 9 with these
   groups (BN3 said so).
 - Whole tree at this merge: 2,411 result files and 19,974 tests per mode, all pass (five new test targets).
+
+## Notes from T617b
+
+- T617b (ed995b0f): `tools/dump/old` prints Venue's feedback, shifts and contracts (4 result files and 36 tests
+  more; 88 in the package). No merged expectation changed.
+- **The Venue families are printed only when asked:** `dump_old_families(writer, DUMP_OLD_VENUE)` before
+  `dump_old_run` or `dump_old_print`. The default run prints exactly what it printed before, because merged golden
+  texts are pinned to it (`golden_old_test` of `tools/dump/new`, five `people_old_*` cases). **For T617c:** set the
+  flag on the writer. `dump_old_config` did not get a field, since other packages initialise it by position.
+- **No labour line.** `labourwatch`'s raised set has no old state of its own: the old raiser asks `notify_raised`
+  of the notify slice. Its old side is the notify dump (T635b); T617c derives the new set and compares with that.
+- `approved_on` is a derived key: the new approval stores the local day, not `decided_utc`, so the old side prints
+  the day computed from it. Shifts staging is not printed (old side only; the converter joins staged rows into the
+  committed set); contract staging is state on both sides and is printed.
+- No fuzz target and no parser of its own: the dump reads only logs the old code wrote. Not verified: the new
+  side's lines against a real T617c dump; a log of real size.
+- Whole tree at this merge: 2,415 result files and 20,010 tests per mode, all pass.
+
+## Notes from T649a
+
+- T649a (4150838e): `systems/money/books/view_lines`, the reply texts of the listing tools of the books family
+  (the tools `ask_lines` answers `READ`); 1,612 lines in the header and sources, 9 result files, 71 tests. No
+  merged expectation changed. It answers nothing for a tool outside its set (a test).
+- Choices where the design was silent: all three selectors and the scratch are needed, else the broken text;
+  `text_bytes` must equal the tail length, else the broken text; tool 4 checks its query (source, status, account,
+  a window under 62 days, offset); an empty text tail gives "the bank books are not available."; a refusal ends
+  ". Nothing changed." when its words hold a ';', else "; nothing changed."; the text budget is 24,000 bytes; a
+  `stopped` field above 3 prints an empty name. **For T649b to T649f:** the same endings and the same budget.
+- **A copy of an owner's rule:** whether one match is in transit is decided privately (`view_lines_transit.c`, walk
+  cap 32, same month window, pairing before opposite), because `recon` exports only the month's report
+  (`recon_transit`). Owed, with the differential test of `planner_predict.c` (T652): over generated books, the
+  matches the view calls in transit give exactly `recon_transit`'s count and sum for the month.
+- Cash settled with an invalid direction counts as an amount in `recon` and as 0 in the view, as the old tool did.
+- Six guard mutations each fail a directed test and the fuzz (31 s locally, a plain-C model of the old reply;
+  repeatable with `setarch -R … -reload=0`). A first mutant survived: it removed a voided shortcut that `recon`
+  makes redundant; the shortcut stays (a dead guard, named in the README).
+- Whole tree at this merge: 2,424 result files and 20,081 tests per mode, all pass.
+
+## Notes from T617c
+
+- T617c (75281cd3): `tools/dump/new` prints Venue's feedback, shifts, contracts, labour and Venue's money facts; on
+  a converted seed the old and the new dump are byte-equal (`old_and_new_dumps_equal`). 8 result files and 43
+  tests in the package; no merged expectation and no golden file changed.
+- The Venue lines print only with `DUMP_NEW_VENUE` in `dump_new_config.families`, as on the old side (T617b); the
+  default output is unchanged. `dump_new_row` gained the field `printed` (the counts line its printer always
+  prints, or NULL for starting-empty rows and the two Front rows).
+- **Lines left out of the comparison are named by exact key, from the classification** (`dump_new_no_old_keys`,
+  `dump_new_has_no_old_line`): `labour.raised`, `labour.counts`, `money.venue_night`, `money.venue_hour`,
+  `money.venue_device`, `money.venue_counts`. Any other line is compared
+  (`only_lines_classed_without_an_old_line_are_left_out`). **For Money's old dump (T65x):** move the
+  `money.venue_*` keys to "compared" when the old side prints them.
+- BN4 corrected: Venue has five such selectors, not six (`feedback.book`, `staff.roster`, `staff.contracts`,
+  `staff.labourwatch_raises`, `venue.money`), each now with its printer; the sixth BN4 counted was probably
+  `people.seed`, a starting-empty row printed as an `initial` line. `notify.list` and `front.people` stay for T635c.
+  The classes test finds Venue's 24 selectors by walking the club application's plan.
+- Labour: `labourwatch`'s raised set is derived and compared with the notify side built from the merged
+  `systems/front/notify` selectors (no notify dump line exists until T635b and T635c).
+- Not verified: logs of real size; the owner's real log.
+- Whole tree at this merge: 2,426 result files and 20,096 tests per mode, all pass.

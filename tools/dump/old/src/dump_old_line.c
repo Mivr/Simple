@@ -53,6 +53,10 @@ void dump_old_writer_init(dump_old_writer *writer, const dump_old_slices *slices
     writer->sink = sink;
 }
 
+void dump_old_families(dump_old_writer *writer, unsigned families) {
+    writer->families = families;
+}
+
 void dump_old_begin(dump_old_writer *writer, const char *name) {
     if (writer->failure != DUMP_OLD_OK) return;
     writer->length = 0;

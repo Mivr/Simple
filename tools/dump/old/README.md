@@ -3,14 +3,19 @@
 The old side of the state comparison of `plan/wave5/port.md` sections 6 and 7.3 (ruling AI4). `dump_old_run` replays
 an old log (`club.dlog` in one directory) into a hub of the old modules (`app_modules`, the registry of
 `systems/club/root/app`) and prints one canonical line per record of each slice fed by stored facts, through the old
-selector functions where they exist. Phase 3 prints the calendar, people and reservations; the other subsystems add a
-printer to `src/dump_old_printers.c` (the table `dump_old_printers`). The four sync slices are checked, not
+selector functions where they exist. Phase 3 prints the calendar, people and reservations; T617b adds Venue's feedback, shifts and contracts; the other
+subsystems add a printer to `src/dump_old_printers.c` (the table `dump_old_printers`, in this order: calendar, people,
+reservations, feedback, shifts, contracts, sync). The four sync slices are checked, not
 printed as state: each must be initial (all bytes zero, the empty state of the hub), and a line says so.
 
 The package links old code and is deleted with it (T695b). The new side, `tools/dump/new`, prints the same lines
 from the new states.
 
 ## Use
+
+The Venue families (feedback, shifts, contracts) are printed only when asked: `dump_old_families(writer, DUMP_OLD_VENUE)` on the
+writer, before `dump_old_run` (which keeps it) or `dump_old_print`; zero, the default, is phase 3 alone. The default run prints exactly the phase 3 lines, so the pinned dumps of other packages (the goldens of
+`tools/dump/new`, the parity cases) stay as they are until their tasks ask for the new families (T617c).
 
 ```c
 static hub_t hub;
@@ -55,11 +60,43 @@ lines are sorted by their key (id, person, change number), never by slot, so slo
 | `reservations.record` | id, event, table, created, updated, arrival, party, status, lang, texts, cancelled, outside, outside_fields, flags, name, phone, email, notes, cancel_reason | used records by id; the five texts are `resv_view_text` (the record's text, or the newest waiting change's text that covers the field) |
 | `reservations.change` | change, state, resv, event, table, at, person, arrival, kind, fields, party, texts, lang, outcome, ready, [name, phone, email, notes, cancel_reason] | change entries not free, by change number then slot; `ready` is `resv_outbound`, the five texts only when it is 1 |
 | `reservations.counts` | records, last_change, dropped, rejected, waiting, failed, bookings_waiting, texts_refused | `n_records`, `last_change`, `n_dropped`, `n_rejected`, `resv_counts`, `texts.n_refused` |
+| `feedback.request` | id, kind, status, prev_status, author, changed_by, duplicate_of, created, changed, edited, commented, comments, title_complete, title, body_complete, body | requests `1 ..` (`requests_get`), by id; the texts are `requests_title` and `requests_body` (empty when incomplete), the flags `requests_title_complete`, `requests_body_complete` |
+| `feedback.comment` | id, request, author, at, complete, text | comment slots in order (id is slot + 1); `requests_comment_complete`, `requests_comment_text` |
+| `feedback.change` | index, request, at, by, from, status, duplicate_of, edits, note | history entries in order (index is slot + 1): a status change has `status`, `from` and the note, an edit has `edits` |
+| `feedback.counts` | requests, comments, changes, rejected | `n_requests`, `n_comments`, `n_changes`, `n_rejected` |
+| `shifts.position` | number, pay_cents, name | positions set (`shifts_position`), by number |
+| `shifts.defaults` | series, since, lines, heads | default sets with lines, by series id |
+| `shifts.line` | series, index, position, count, start_offset, end_offset | the lines of one default set, in order |
+| `shifts.event` | id, start, end, state, rows | roster entries not free, by id; `state` is the stored entry state (open or frozen), not the calendar state |
+| `shifts.row` | event, position, slot, flags, person, start_offset, end_offset, pay_cents | the rows of an entry, by position then slot |
+| `shifts.note` | event, position, slot, text | notes with a position, by event, position, slot |
+| `shifts.counts` | events, series, notes, rejected, unapplied | the slice's counts |
+| `contracts.contract` | id, kind, reference_months, person, start_day, end_day, daily_minutes, break_minutes, flags, register_day, medical_day, period_start_day, position | `contracts_get`, by number |
+| `contracts.role` | position, role | roles set (position not 0), by position; a role of 0 (none) is printed |
+| `contracts.approval` | month, person, shifts, minutes, hash, late, approved_on | approvals, ascending by month; `approved_on` is the local day (offset 7,200 s) of the stored `decided_utc`, 0 if that is not positive |
+| `contracts.row` | month, index, start, end, person, position, slot, event_first | the approved rows of each month (`contracts_approved_rows`), in order |
+| `contracts.staged` | index, start, end, person, position, slot, event_first | the staging area (rows planned and not yet approved), in order |
+| `contracts.counts` | contracts, approvals, rows, rejected, approvals_made, staged, staging_month | the slice's counts |
 | `sync.icash`, `sync.d1`, `sync.access`, `sync.viva` | initial=1 | printed when the slice is all zero; otherwise `DUMP_OLD_SYNC` and no line |
 
 Left out on purpose: the `reserved` bytes, the text pool's layout (`used`, `n_blobs`, the stage), the slot an entry
 lives in. The text of a change that is not ready cannot be read through a selector, so a text-less change prints
 `ready=0` and nothing more.
+
+## Venue's other families: what is old only (T617b)
+
+Port.md 7.3 classes: `requests`, `shifts` and `contracts` are compared. A value held only by the old side is not printed as
+it is, or is printed as the value the new state keeps:
+
+- `decided_utc` of an approval is old only (the new approval has no such field); `approved_on` is the new state's local day,
+  which the old side derives from it, so the two lines can be equal.
+- the staging of default sets (`shifts_staging_t`, rows staged and not yet committed) is old only: the converter joins staged
+  rows into the committed `defaults_set` (port.md 7.2), so a log that ends inside a staging has no new counterpart. It is
+  not printed. The staging of contracts (`contracts.staged`) is state of both sides and is printed.
+- the raised set of `labourwatch` (class derived) has no old slice of its own: today's raiser asks `notify_raised` of the notify
+  slice (`contracts_watch.c`). Its old side is the notify dump (T635b) over every (kind, subject) of that slice, so this
+  package prints no `labour.*` line; T617c compares the derived set with `notify_raised` through that dump.
+- `n_unapplied` of the new feedback book and the textual pools are new only; the old counts are printed.
 
 ## Limits of what is proved
 
@@ -72,6 +109,6 @@ lives in. The text of a change that is not ready cannot be read through a select
 
 `tests/dumpfx.c` folds generated facts into the old slices (never a production log) and writes them as an old log
 through `dlog_append` on `lib/sim/simfs`. `dump_old_line_test` (the writer), `dump_old_calendar_test`,
-`dump_old_people_test`, `dump_old_reservations_test` (printers over folded slices) and `dump_old_frame_test` (the
+`dump_old_people_test`, `dump_old_reservations_test`, `dump_old_feedback_test`, `dump_old_shifts_test` and `dump_old_contracts_test` (printers over folded slices; `dumpfx_venue.c` holds the Venue facts) and `dump_old_venue_test` (the Venue seed through the old hub: an empty log, one test per family, a log dump equal to the dump of the folded facts, the log's bytes unchanged) and `dump_old_frame_test` (the
 whole run over a generated log: an empty log, one line per record, the sync slices, a torn tail and a healthy log
 left byte for byte as they were, a missing, a corrupt log, bad arguments, too little memory, a refusing sink).

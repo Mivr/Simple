@@ -18,6 +18,8 @@ enum {
     DUMP_OLD_MEMORY_BYTES = APP_SLICE_BYTES
 };
 
+enum { DUMP_OLD_PHASE3 = 0, DUMP_OLD_VENUE = 1 };
+
 typedef enum {
     DUMP_OLD_OK = 0,
     DUMP_OLD_ARG,
@@ -43,6 +45,7 @@ typedef struct {
     dump_old_sink sink;
     size_t length;
     uint64_t lines;
+    unsigned families;
     dump_old_rc failure;
     bool open;
     _Alignas(8) unsigned char buffer[DUMP_OLD_IO_BYTES];
@@ -52,6 +55,7 @@ typedef struct {
 typedef struct {
     const char *name;
     void (*print)(dump_old_writer *writer);
+    unsigned family;
 } dump_old_printer;
 
 typedef struct {
@@ -78,6 +82,7 @@ extern const dump_old_printer dump_old_printers[];
 extern const size_t dump_old_printer_count;
 
 void dump_old_writer_init(dump_old_writer *writer, const dump_old_slices *slices, dump_old_sink sink);
+void dump_old_families(dump_old_writer *writer, unsigned families);
 void dump_old_begin(dump_old_writer *writer, const char *name);
 void dump_old_unsigned(dump_old_writer *writer, const char *key, uint64_t value);
 void dump_old_signed(dump_old_writer *writer, const char *key, int64_t value);
@@ -93,6 +98,9 @@ const void *dump_old_slice(dump_old_writer *writer, uint8_t slice, size_t bytes)
 void dump_old_calendar(dump_old_writer *writer);
 void dump_old_people(dump_old_writer *writer);
 void dump_old_reservations(dump_old_writer *writer);
+void dump_old_feedback(dump_old_writer *writer);
+void dump_old_shifts(dump_old_writer *writer);
+void dump_old_contracts(dump_old_writer *writer);
 void dump_old_sync(dump_old_writer *writer);
 
 dump_old_rc dump_old_print(dump_old_writer *writer, dump_old_report *report);

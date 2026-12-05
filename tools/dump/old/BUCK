@@ -4,18 +4,26 @@ c_library(
     name = "dump_old",
     srcs = [
         "src/dump_old_calendar.c",
+        "src/dump_old_contracts.c",
+        "src/dump_old_feedback.c",
         "src/dump_old_line.c",
         "src/dump_old_people.c",
         "src/dump_old_printers.c",
         "src/dump_old_reservations.c",
+        "src/dump_old_roster.c",
         "src/dump_old_run.c",
+        "src/dump_old_shifts.c",
         "src/dump_old_sync.c",
     ],
-    headers = ["dump_old.h"],
+    headers = ["dump_old.h", "src/dump_old_staff.h"],
     deps = [
+        "//lib/fmt/eutime:eutime",
         "//systems/club/calendar/cal:cal",
+        "//systems/club/feedback/requests:requests",
         "//systems/club/people/people:people",
         "//systems/club/reservations/resv:resv",
+        "//systems/club/staff/contracts:contracts",
+        "//systems/club/staff/shifts:shifts",
     ],
     exported_deps = [
         "//lib/base/core:core",
@@ -29,14 +37,18 @@ c_library(
 
 c_library(
     name = "dump_kit",
-    srcs = ["tests/dumpfx.c"],
+    srcs = ["tests/dumpfx.c", "tests/dumpfx_venue.c"],
     headers = ["tests/dumpfx.h"],
     deps = [
         "//lib/ds/textparts:textparts",
+        "//lib/fmt/eutime:eutime",
         "//lib/rt/dlog:dlog",
         "//systems/club/calendar/cal:cal",
+        "//systems/club/feedback/requests:requests",
         "//systems/club/people/people:people",
         "//systems/club/reservations/resv:resv",
+        "//systems/club/staff/contracts:contracts",
+        "//systems/club/staff/shifts:shifts",
     ],
     exported_deps = [
         ":dump_old",
@@ -51,6 +63,9 @@ _TEST_DEPS = [
     "//systems/club/calendar/cal:cal",
     "//systems/club/people/people:people",
     "//systems/club/reservations/resv:resv",
+    "//systems/club/feedback/requests:requests",
+    "//systems/club/staff/contracts:contracts",
+    "//systems/club/staff/shifts:shifts",
 ]
 
 c_test(name = "dump_old_line_test", srcs = ["tests/dump_old_line_test.c"], deps = _TEST_DEPS)
@@ -60,5 +75,13 @@ c_test(name = "dump_old_calendar_test", srcs = ["tests/dump_old_calendar_test.c"
 c_test(name = "dump_old_people_test", srcs = ["tests/dump_old_people_test.c"], deps = _TEST_DEPS)
 
 c_test(name = "dump_old_reservations_test", srcs = ["tests/dump_old_reservations_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "dump_old_feedback_test", srcs = ["tests/dump_old_feedback_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "dump_old_shifts_test", srcs = ["tests/dump_old_shifts_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "dump_old_contracts_test", srcs = ["tests/dump_old_contracts_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "dump_old_venue_test", srcs = ["tests/dump_old_venue_test.c"], deps = _TEST_DEPS)
 
 c_test(name = "dump_old_frame_test", srcs = ["tests/dump_old_frame_test.c"], deps = _TEST_DEPS)

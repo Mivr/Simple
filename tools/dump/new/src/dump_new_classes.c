@@ -3,28 +3,28 @@
 #include "tools/dump/new/dump_new.h"
 
 const dump_new_row dump_new_rows[] = {
-    {"venue.calendar", DUMP_NEW_COMPARED},
-    {"venue.people", DUMP_NEW_COMPARED},
-    {"reservations.book", DUMP_NEW_COMPARED},
-    {"people.seed", DUMP_NEW_STARTING_EMPTY},
-    {"declare.table", DUMP_NEW_STARTING_EMPTY},
-    {"declare.progress", DUMP_NEW_STARTING_EMPTY},
-    {"call.starts", DUMP_NEW_STARTING_EMPTY},
-    {"caller.emails", DUMP_NEW_STARTING_EMPTY},
-    {"endpoints.table", DUMP_NEW_STARTING_EMPTY},
-    {"signin.keys", DUMP_NEW_STARTING_EMPTY},
-    {"signin.limiter", DUMP_NEW_STARTING_EMPTY},
-    {"signin.pace", DUMP_NEW_STARTING_EMPTY},
-    {"outcall.calls", DUMP_NEW_STARTING_EMPTY},
-    {"outcall.blobs", DUMP_NEW_STARTING_EMPTY},
-    {"mcpserve.calls", DUMP_NEW_STARTING_EMPTY},
-    {"feedback.book", DUMP_NEW_COMPARED},
-    {"venue.money", DUMP_NEW_DERIVED},
-    {"staff.contracts", DUMP_NEW_COMPARED},
-    {"staff.roster", DUMP_NEW_COMPARED},
-    {"staff.labourwatch_raises", DUMP_NEW_DERIVED},
-    {"notify.list", DUMP_NEW_COMPARED},
-    {"front.people", DUMP_NEW_DERIVED},
+    {"venue.calendar", DUMP_NEW_COMPARED, "calendar.counts"},
+    {"venue.people", DUMP_NEW_COMPARED, "people.counts"},
+    {"reservations.book", DUMP_NEW_COMPARED, "reservations.counts"},
+    {"people.seed", DUMP_NEW_STARTING_EMPTY, NULL},
+    {"declare.table", DUMP_NEW_STARTING_EMPTY, NULL},
+    {"declare.progress", DUMP_NEW_STARTING_EMPTY, NULL},
+    {"call.starts", DUMP_NEW_STARTING_EMPTY, NULL},
+    {"caller.emails", DUMP_NEW_STARTING_EMPTY, NULL},
+    {"endpoints.table", DUMP_NEW_STARTING_EMPTY, NULL},
+    {"signin.keys", DUMP_NEW_STARTING_EMPTY, NULL},
+    {"signin.limiter", DUMP_NEW_STARTING_EMPTY, NULL},
+    {"signin.pace", DUMP_NEW_STARTING_EMPTY, NULL},
+    {"outcall.calls", DUMP_NEW_STARTING_EMPTY, NULL},
+    {"outcall.blobs", DUMP_NEW_STARTING_EMPTY, NULL},
+    {"mcpserve.calls", DUMP_NEW_STARTING_EMPTY, NULL},
+    {"feedback.book", DUMP_NEW_COMPARED, "feedback.counts"},
+    {"venue.money", DUMP_NEW_DERIVED, "money.venue_counts"},
+    {"staff.contracts", DUMP_NEW_COMPARED, "contracts.counts"},
+    {"staff.roster", DUMP_NEW_COMPARED, "shifts.counts"},
+    {"staff.labourwatch_raises", DUMP_NEW_DERIVED, "labour.counts"},
+    {"notify.list", DUMP_NEW_COMPARED, NULL},
+    {"front.people", DUMP_NEW_DERIVED, NULL},
 };
 
 const size_t dump_new_row_count = sizeof dump_new_rows / sizeof dump_new_rows[0];
@@ -35,4 +35,22 @@ const dump_new_row *dump_new_row_of(const char *selector) {
         if (strcmp(dump_new_rows[index].name, selector) == 0) return &dump_new_rows[index];
     }
     return NULL;
+}
+
+const char *const dump_new_no_old_keys[] = {
+    "labour.raised",       "labour.counts",     "money.venue_night",
+    "money.venue_hour",    "money.venue_device", "money.venue_counts",
+};
+
+const size_t dump_new_no_old_key_count = sizeof dump_new_no_old_keys / sizeof dump_new_no_old_keys[0];
+
+bool dump_new_has_no_old_line(const char *line) {
+    size_t length = 0;
+    if (line == NULL) return false;
+    while (line[length] != '\0' && line[length] != ' ') length++;
+    for (size_t index = 0; index < dump_new_no_old_key_count; index++) {
+        const char *key = dump_new_no_old_keys[index];
+        if (strlen(key) == length && memcmp(key, line, length) == 0) return true;
+    }
+    return false;
 }

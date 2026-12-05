@@ -26,11 +26,21 @@ static evreplay_config replay_config(const dump_new_config *config) {
     return replay;
 }
 
+static void print_venue(dump_new_writer *writer) {
+    if ((writer->families & DUMP_NEW_VENUE) == 0) return;
+    dump_new_feedback(writer);
+    dump_new_shifts(writer);
+    dump_new_contracts(writer);
+    dump_new_labour(writer);
+    dump_new_money(writer);
+}
+
 dump_new_rc dump_new_print(dump_new_writer *writer, const ev_application *application, dump_new_report *report) {
     if (dump_new_classify(writer->replay, application, report) != DUMP_NEW_OK) return report->result;
     dump_new_calendar(writer);
     dump_new_people(writer);
     dump_new_reservations(writer);
+    print_venue(writer);
     dump_new_sync(writer);
     dump_new_starting_empty(writer, application);
     report->lines = writer->lines;
@@ -51,5 +61,6 @@ dump_new_rc dump_new_run(const dump_new_config *config, dump_new_report *report)
         return report->result;
     }
     dump_new_writer_init(&config->work->writer, &config->work->replay, config->sink);
+    dump_new_families(&config->work->writer, config->families);
     return dump_new_print(&config->work->writer, config->application, report);
 }

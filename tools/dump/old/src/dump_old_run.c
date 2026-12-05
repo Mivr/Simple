@@ -71,11 +71,18 @@ size_t dump_old_memory_bytes(void) {
 
 dump_old_rc dump_old_print(dump_old_writer *writer, dump_old_report *report) {
     for (size_t index = 0; index < dump_old_printer_count && dump_old_status(writer) == DUMP_OLD_OK; index++) {
+        if (dump_old_printers[index].family != DUMP_OLD_PHASE3 && (dump_old_printers[index].family & writer->families) == 0) continue;
         dump_old_printers[index].print(writer);
         if (dump_old_status(writer) != DUMP_OLD_OK) report->printer = dump_old_printers[index].name;
     }
     report->lines = writer->lines;
     return dump_old_status(writer);
+}
+
+static void prepare_writer(const dump_old_config *config, const dump_old_slices *slices) {
+    unsigned families = config->writer->families;
+    dump_old_writer_init(config->writer, slices, config->sink);
+    dump_old_families(config->writer, families);
 }
 
 dump_old_rc dump_old_run(const dump_old_config *config, dump_old_report *report) {
@@ -90,7 +97,7 @@ dump_old_rc dump_old_run(const dump_old_config *config, dump_old_report *report)
     result = open_old_log(config, report);
     if (result == DUMP_OLD_OK) {
         slices = (dump_old_slices){config->hub, hub_slice_of};
-        dump_old_writer_init(config->writer, &slices, config->sink);
+        prepare_writer(config, &slices);
         result = dump_old_print(config->writer, report);
     }
     report->result = result;
