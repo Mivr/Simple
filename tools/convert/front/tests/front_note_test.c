@@ -68,6 +68,24 @@ static void t_a_note_continued_in_another_group_is_a_cut_note(ctest_t *test) {
     stops_with(test, "note_incomplete", 70);
 }
 
+static void t_a_record_between_two_parts_stops(ctest_t *test) {
+    build_opened spec = build_opened_of(BUILD_MONEY_KIND, 1);
+    CHECK(test, kit_reset());
+    build_log_done(CORR_ONE, 3, 70, BUILD_NOW);
+    log_part(CORR_ONE, &(raw_part){3, OLD_NOTIFY_NOTE_FIELD, 0, 2, 52});
+    build_log_opened(CORR_ONE, &spec);
+    log_part(CORR_ONE, &(raw_part){3, OLD_NOTIFY_NOTE_FIELD, 1, 2, 18});
+    stops_with(test, "note_incomplete", 70);
+}
+
+static void t_a_part_that_skips_one_stops(ctest_t *test) {
+    CHECK(test, kit_reset());
+    build_log_done(CORR_ONE, 3, 70, BUILD_NOW);
+    log_part(CORR_ONE, &(raw_part){3, OLD_NOTIFY_NOTE_FIELD, 0, 3, 52});
+    log_part(CORR_ONE, &(raw_part){3, OLD_NOTIFY_NOTE_FIELD, 2, 3, 18});
+    stops_with(test, "note_part", 3);
+}
+
 static void t_a_part_with_no_done_stops(ctest_t *test) {
     CHECK(test, kit_reset());
     log_part(CORR_ONE, &(raw_part){3, OLD_NOTIFY_NOTE_FIELD, 0, 1, 5});
@@ -217,6 +235,8 @@ CTEST_SUITE("front_note", {"a_done_with_a_note_and_no_part_is_a_cut_note", t_a_d
             {"a_note_with_only_its_first_part_is_a_cut_note", t_a_note_with_only_its_first_part_is_a_cut_note},
             {"another_record_cuts_a_note_in_progress", t_another_record_cuts_a_note_in_progress},
             {"a_note_continued_in_another_group_is_a_cut_note", t_a_note_continued_in_another_group_is_a_cut_note},
+            {"a_record_between_two_parts_stops", t_a_record_between_two_parts_stops},
+            {"a_part_that_skips_one_stops", t_a_part_that_skips_one_stops},
             {"a_part_with_no_done_stops", t_a_part_with_no_done_stops},
             {"a_part_after_a_complete_note_stops", t_a_part_after_a_complete_note_stops},
             {"a_part_of_another_notification_stops", t_a_part_of_another_notification_stops},

@@ -22,6 +22,7 @@ enum {
 typedef struct {
     uint32_t count;
     bool fault;
+    const char *field;
     bool held;
     uint32_t last_corr;
     bool started;
@@ -106,10 +107,15 @@ static bool kind_listed(uint32_t kind) {
     return false;
 }
 
+static void fail(const char *field) {
+    if (!state.fault) state.field = field;
+    state.fault = true;
+}
+
 static model_event *next_event(uint16_t kind, uint32_t bytes) {
     model_event *event;
     if (state.count >= MODEL_EVENTS) {
-        state.fault = true;
+        fail("");
         return NULL;
     }
     event = &state.events[state.count++];
@@ -123,22 +129,23 @@ static bool when_fits(int64_t when) {
     return when >= INT64_MIN / MICROS && when <= INT64_MAX / MICROS;
 }
 
-static bool title_fault(const unsigned char *payload, uint32_t length) {
-    if (length == 0 || !all_zero(payload + 32 + length, 32 - length)) return true;
-    return !well_formed(payload + 32, length, true);
-}
-
-static bool opened_fault(const unsigned char *payload, uint32_t length) {
-    if (load(payload + 70, 2) != 0 || !kind_listed((uint32_t)load(payload + 68, 2))) return true;
-    if (title_fault(payload, length) || all_zero(payload + 16, 16)) return true;
-    return (int32_t)load(payload + 64, 4) < 0 || !when_fits((int64_t)load(payload, 8));
+static const char *opened_fault(const unsigned char *payload, uint32_t length) {
+    if (load(payload + 70, 2) != 0) return "reserved";
+    if (!kind_listed((uint32_t)load(payload + 68, 2))) return "kind";
+    if (length == 0 || !all_zero(payload + 32 + length, 32 - length)) return "title";
+    if (!well_formed(payload + 32, length, true)) return "title";
+    if (all_zero(payload + 16, 16)) return "subject";
+    if (!when_fits((int64_t)load(payload, 8))) return "time";
+    return (int32_t)load(payload + 64, 4) < 0 ? "range" : NULL;
 }
 
 static void opened(const unsigned char *payload) {
     uint32_t length = 0;
+    const char *problem;
     model_event *event;
     while (length < 32 && payload[32 + length] != 0) length++;
-    if (opened_fault(payload, length)) state.fault = true;
+    problem = opened_fault(payload, length);
+    if (problem != NULL) fail(problem);
     if (state.fault) return;
     event = next_event(KIND_OPENED, 32 + length);
     if (event == NULL) return;
@@ -152,8 +159,19 @@ static void opened(const unsigned char *payload) {
     event->when = (int64_t)load(payload, 8);
 }
 
+static const char *done_emit_fault(const unsigned char *done) {
+    uint32_t notification = (uint32_t)load(done, 4);
+    if (!when_fits((int64_t)load(done + 8, 8))) return "time";
+    if (notification == 0 || notification > CAP || load(done + 4, 4) == 0) return "range";
+    return NULL;
+}
+
 static void emit_done(const unsigned char *done, const char *note, uint32_t length) {
-    model_event *event = next_event(KIND_DONE, 16 + length);
+    const char *problem = done_emit_fault(done);
+    model_event *event;
+    if (problem != NULL) fail(problem);
+    if (state.fault) return;
+    event = next_event(KIND_DONE, 16 + length);
     if (event == NULL) return;
     store(event->payload, load(done, 4), 4);
     store(event->payload + 4, load(done + 4, 4), 4);
@@ -165,12 +183,16 @@ static void emit_done(const unsigned char *done, const char *note, uint32_t leng
     state.held = false;
 }
 
+static const char *done_fault(const unsigned char *payload, uint32_t length) {
+    if (!all_zero(payload + 18, 6)) return "reserved";
+    if (length > NOTE_MAX) return "note_bytes";
+    return state.pool + length > POOL ? "note_pool_bytes" : NULL;
+}
+
 static void done(const unsigned char *payload) {
-    uint32_t notification = (uint32_t)load(payload, 4);
     uint32_t length = (uint32_t)load(payload + 16, 2);
-    if (notification == 0 || notification > CAP || load(payload + 4, 4) == 0 || length > NOTE_MAX) state.fault = true;
-    if (!all_zero(payload + 18, 6) || !when_fits((int64_t)load(payload + 8, 8))) state.fault = true;
-    if (state.pool + length > POOL) state.fault = true;
+    const char *problem = done_fault(payload, length);
+    if (problem != NULL) fail(problem);
     if (state.fault) return;
     if (length == 0) {
         emit_done(payload, NULL, 0);
@@ -209,10 +231,10 @@ static bool part_fits(const unsigned char *part) {
 }
 
 static void note_part(const unsigned char *payload) {
-    if (!state.held || !part_fits(payload)) {
-        state.fault = true;
-        return;
-    }
+    if (!state.held) fail("note_without_done");
+    if (state.fault) return;
+    if (!part_fits(payload)) fail("note_part");
+    if (state.fault) return;
     memcpy(state.note + (payload[17] == 0 ? 0 : state.note_have), payload + 20, payload[19]);
     state.note_have = (payload[17] == 0 ? 0 : state.note_have) + payload[19];
     state.parts_next = payload[17] + 1u;
@@ -223,8 +245,9 @@ static void note_part(const unsigned char *payload) {
 static void rejected(const unsigned char *payload) {
     uint32_t command = (uint32_t)load(payload + 4, 2);
     model_event *event;
-    if ((command != 0x0B00 && command != 0x0B01) || payload[7] != 0) state.fault = true;
-    if (payload[6] == 0 || payload[6] > 8 || state.fault) state.fault = true;
+    if (command != 0x0B00 && command != 0x0B01) fail("command");
+    if (payload[7] != 0) fail("reserved");
+    if (payload[6] == 0 || payload[6] > 8) fail("range");
     if (state.fault) return;
     event = next_event(KIND_REFUSED, 8);
     if (event == NULL) return;
@@ -241,10 +264,15 @@ static uint32_t size_of_type(uint16_t type) {
 
 void model_reset(void) {
     memset(&state, 0, sizeof state);
+    state.field = "";
+}
+
+void model_preset_pool(uint32_t pool) {
+    state.pool = pool;
 }
 
 static void boundary(uint32_t corr) {
-    if (state.started && corr != state.last_corr && state.held) state.fault = true;
+    if (state.started && corr != state.last_corr && state.held) fail("note_incomplete");
     state.started = true;
     state.last_corr = corr;
 }
@@ -253,19 +281,21 @@ void model_call(uint32_t corr) {
     if (!state.fault) boundary(corr);
 }
 
-static bool feed_fault(uint16_t type, uint8_t version, const unsigned char *payload) {
+static const char *feed_fault(uint16_t type, uint8_t version, const unsigned char *payload) {
     uint32_t size = size_of_type(type);
-    if (size == 0 || version != 1 || !all_zero(payload + size, MODEL_PAYLOAD_IN - size)) return true;
-    return state.held && type != TYPE_NOTE_SET;
+    if (size == 0 || version != 1) return "unmapped";
+    if (!all_zero(payload + size, MODEL_PAYLOAD_IN - size)) return "";
+    return state.held && type != TYPE_NOTE_SET ? "note_incomplete" : NULL;
 }
 
 void model_feed(uint16_t type, uint8_t version, uint32_t corr, const unsigned char *payload) {
+    const char *problem;
     if (state.fault) return;
     boundary(corr);
-    if (state.fault || feed_fault(type, version, payload)) {
-        state.fault = true;
-        return;
-    }
+    if (state.fault) return;
+    problem = feed_fault(type, version, payload);
+    if (problem != NULL) fail(problem);
+    if (state.fault) return;
     if (type == TYPE_OPENED) opened(payload);
     if (type == TYPE_DONE) done(payload);
     if (type == TYPE_NOTE_SET) note_part(payload);
@@ -273,11 +303,15 @@ void model_feed(uint16_t type, uint8_t version, uint32_t corr, const unsigned ch
 }
 
 void model_finish(void) {
-    if (state.held) state.fault = true;
+    if (state.held) fail("note_incomplete");
 }
 
 bool model_faulty(void) {
     return state.fault;
+}
+
+const char *model_field(void) {
+    return state.field;
 }
 
 uint32_t model_count(void) {

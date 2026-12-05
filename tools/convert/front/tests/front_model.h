@@ -15,6 +15,8 @@ typedef struct {
 } model_event;
 
 void model_reset(void);
+void model_preset_pool(uint32_t pool);
+const char *model_field(void);
 void model_call(uint32_t corr);
 void model_feed(uint16_t type, uint8_t version, uint32_t corr, const unsigned char *payload);
 void model_finish(void);

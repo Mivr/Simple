@@ -5,6 +5,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "systems/front/notify/alerts/alerts.h"
 #include "tools/convert/front/old/old_notify.h"
 #include "tools/convert/front/tests/front_direct_kit.h"
 #include "tools/convert/front/tests/front_fuzz_app.h"
@@ -76,28 +77,43 @@ static void letters(char *text, uint32_t count, const uint8_t *seed) {
     for (uint32_t index = 0; index < count; index++) text[index] = (char)('a' + seed[index % 16u] % LETTERS);
 }
 
+static void damage_opened(uint8_t *payload, uint8_t damage) {
+    if (damage == 1) store(payload + 68, 0x0604u + damage, 2);
+    if (damage == 2) payload[70] = 1;
+    if (damage == 3) payload[60] = 'z';
+    if (damage == 4) payload[34] = 0x07;
+    if (damage == 5) memset(payload + 16, 0, 16);
+    if (damage == 6) payload[33] = 0xC3;
+    if (damage == 7) payload[32] = 0;
+    if (damage == 8) memcpy(payload + 32, "\xD0\x9C\xD0\xB5\xD1\x81", 6);
+    if (damage == 9) payload[36] = 0x7F;
+}
+
 static void opened(const chunk *part) {
     uint8_t payload[CONVERT_OLD_PAYLOAD_BYTES] = {0};
     uint16_t kind = KINDS[part->first % KIND_COUNT];
-    uint32_t length = part->payload[0] % (OLD_NOTIFY_TITLE_BYTES + 2u);
+    uint32_t length = 3u + part->payload[0] % (OLD_NOTIFY_TITLE_BYTES - 2u);
     store(payload, part->payload[2] % 4u == 0 ? (uint64_t)part->payload[3] << 40 : (uint64_t)NOW + part->payload[2], 8);
     store(payload + 8, (uint64_t)part->payload[4] * 100u, 8);
     store(payload + 16, part->second, 4);
     store(payload + 20, (uint64_t)part->payload[5] + 1u, 4);
-    letters((char *)payload + 32, length > OLD_NOTIFY_TITLE_BYTES ? OLD_NOTIFY_TITLE_BYTES : length, part->payload + 6);
+    letters((char *)payload + 32, length, part->payload + 6);
     store(payload + 64, part->payload[1] == 0 ? 0xFFFFFFFFu : 20000u + part->payload[1], 4);
     store(payload + 68, kind, 2);
+    damage_opened(payload, part->payload[7] % 32u);
     put(OLD_NOTIFY_OPENED, 1, corr_of(part), payload);
 }
 
 static void put_part(uint32_t corr, uint32_t notification, const uint8_t *text, const uint8_t *shape) {
     uint8_t payload[CONVERT_OLD_PAYLOAD_BYTES] = {0};
-    store(payload, notification, 4);
-    payload[16] = OLD_NOTIFY_NOTE_FIELD;
+    store(payload, notification + (shape[3] == 1 ? 1u : 0u), 4);
+    payload[16] = shape[3] == 2 ? 2 : OLD_NOTIFY_NOTE_FIELD;
     payload[17] = shape[0];
-    payload[18] = shape[1];
+    payload[18] = (uint8_t)(shape[1] + (shape[3] == 3 ? 1u : 0u));
     payload[19] = shape[2];
     memcpy(payload + 20, text, shape[2]);
+    if (shape[3] == 4) payload[9] = 1;
+    if (shape[3] == 5 && shape[2] < PART_BYTES) payload[20 + shape[2]] = 'q';
     put(OLD_NOTIFY_NOTE_SET, 1, corr, payload);
 }
 
@@ -110,7 +126,8 @@ static void note_parts(const chunk *part, uint32_t notification, uint32_t length
         uint32_t shifted = (part->flags & 16u) != 0 && count > 1 ? (index + 1u) % count : index;
         uint32_t start = shifted * PART_BYTES;
         uint32_t left = length - start;
-        uint8_t shape[3] = {(uint8_t)shifted, (uint8_t)count, (uint8_t)(left < PART_BYTES ? left : PART_BYTES)};
+        uint8_t shape[4] = {(uint8_t)shifted, (uint8_t)count, (uint8_t)(left < PART_BYTES ? left : PART_BYTES), 0};
+        shape[3] = index == 0 ? (uint8_t)(part->payload[9] % 24u) : 0;
         put_part(corr_of(part), notification, (const uint8_t *)text + start, shape);
     }
 }
@@ -122,9 +139,11 @@ static void done(const chunk *part) {
     store(payload, notification, 4);
     store(payload + 4, part->payload[3] % 3u, 4);
     store(payload + 8, (uint64_t)NOW + part->payload[1] * 1000u, 8);
+    if (part->payload[7] % 16u == 0) length = OLD_NOTIFY_NOTE_MAX + 1u + part->payload[8] % 3u;
+    if (part->payload[7] % 16u == 1) payload[20] = 1;
     store(payload + 16, length, 2);
     put(OLD_NOTIFY_DONE, 1, corr_of(part), payload);
-    if (length > 0 && (part->flags & 2u) != 0) note_parts(part, notification, length);
+    if (length > 0 && length <= OLD_NOTIFY_NOTE_MAX && (part->flags & 2u) != 0) note_parts(part, notification, length);
 }
 
 static void rejected(const chunk *part) {
@@ -132,11 +151,12 @@ static void rejected(const chunk *part) {
     store(payload, part->first % 4u, 4);
     store(payload + 4, COMMANDS[part->second % 3u], 2);
     payload[6] = part->payload[0] % 10u;
+    if (part->payload[7] % 8u == 0) payload[7] = 1;
     put(OLD_NOTIFY_REJECTED, 1, corr_of(part), payload);
 }
 
 static void stray_part(const chunk *part) {
-    uint8_t shape[3] = {part->payload[0] % 2u, 2, (uint8_t)(1u + part->payload[1] % PART_BYTES)};
+    uint8_t shape[4] = {part->payload[0] % 2u, 2, (uint8_t)(1u + part->payload[1] % PART_BYTES), 0};
     uint8_t text[PART_BYTES];
     letters((char *)text, PART_BYTES, part->payload);
     put_part(corr_of(part), 1u + part->first % 5u, text, shape);
@@ -159,6 +179,10 @@ static void build(const uint8_t *data, size_t size) {
     size_t count = size / CHUNK < MAX_RECORDS ? size / CHUNK : MAX_RECORDS;
     current_corr = 0;
     model_reset();
+    if (size > 1 && data[0] % 4u == 0) {
+        kit_front.pool_used = ALERTS_NOTE_POOL - data[1] % 200u;
+        model_preset_pool(kit_front.pool_used);
+    }
     for (size_t index = 0; index < count; index++) {
         const uint8_t *bytes = data + index * CHUNK;
         uint8_t payload[CONVERT_OLD_PAYLOAD_BYTES];
@@ -192,6 +216,13 @@ static void check_events(void) {
     require(next == model_count(), "fewer events than the model expects");
 }
 
+static const char *class_of(convert_rc result, const convert_report *report) {
+    if (result == CONVERT_UNMAPPED) return "unmapped";
+    if (result == CONVERT_RANGE) return "range";
+    if (result == CONVERT_TIME) return "time";
+    return report->field == NULL ? "" : report->field;
+}
+
 static bool expected(convert_rc result) {
     switch (result) {
     case CONVERT_OK:
@@ -222,7 +253,10 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     result = full ? kit_convert(&report) : kit_direct_convert(&front_fuzz_app, &report);
     require(expected(result), "unexpected result");
     require((result == CONVERT_OK) == !model_faulty(), "result and model disagree");
-    if (result != CONVERT_OK) return 0;
+    if (result != CONVERT_OK) {
+        require(strcmp(class_of(result, &report), model_field()) == 0, "stop differs from the model's");
+        return 0;
+    }
     require((full ? kit_read() : kit_direct_read()) >= 0 && report.deliveries == 0, "file or deliveries");
     check_events();
     return 0;
