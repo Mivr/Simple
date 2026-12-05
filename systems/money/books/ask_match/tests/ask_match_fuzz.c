@@ -160,14 +160,18 @@ static void check_broken(const delivered *seen, const char *text) {
     require(memcmp(seen->payload + sizeof(books_answered), text, length) == 0);
 }
 
+static const char *broken_text(uint8_t mode, uint16_t tool) {
+    if (mode == 4u) return tool == ASK_MATCH_VOID ? NULL : matching_failure;
+    return mode >= 1u && mode <= 3u ? books_failure : NULL;
+}
+
 static const char *spoil_call(const uint8_t *data, call_request *call, sending *send) {
     uint8_t mode = (uint8_t)((data[0] >> 1) & 7u);
     if (mode == 1u) call->args_bytes = (data[SPOIL_AT] & 1u) != 0u ? call->args_bytes + 1u : call->args_bytes - 1u;
     if (mode == 2u) send->scene.reads = 0;
     if (mode == 3u) send->scene.scratch_bytes = data[SPOIL_AT] % 2u == 0u ? 0u : sizeof(ask_match_scratch) - 1u;
     if (mode == 4u) send->scene.reads = (uint8_t)(1u + data[SPOIL_AT] % (ASK_BENCH_READS - 1u));
-    if (mode == 4u) return call->ticket.tool == ASK_MATCH_VOID ? NULL : matching_failure;
-    return mode >= 1u && mode <= 3u ? books_failure : NULL;
+    return broken_text(mode, call->ticket.tool);
 }
 
 static void run_structured(const uint8_t *data, bool kit) {

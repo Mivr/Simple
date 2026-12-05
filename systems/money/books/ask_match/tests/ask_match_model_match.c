@@ -198,12 +198,18 @@ static void note_rule(model_run *run, const books_match *request) {
     model_fail(run, text);
 }
 
-static void why_rules(model_run *run, const books_match *request) {
+static bool class_rule(model_run *run, const books_match *request) {
     if (request->undocumented != 0u && request->reason != BOOKS_REASON_UNDOCUMENTED) {
         model_fail(run, "class: only with reason undocumented.");
     } else if (request->reason == BOOKS_REASON_UNDOCUMENTED && request->undocumented == 0u) {
         model_fail(run, "class: required with reason undocumented.");
-    } else if (request->night != 0 && request->reason != BOOKS_REASON_CARD_INCOME && !shift_pay(request)) {
+    }
+    return !run->failed;
+}
+
+static void why_rules(model_run *run, const books_match *request) {
+    if (!class_rule(run, request)) return;
+    if (request->night != 0 && request->reason != BOOKS_REASON_CARD_INCOME && !shift_pay(request)) {
         model_fail(run, "night: only with card_income or shift_pay.");
     } else if (request->payee != 0u && request->reason != BOOKS_REASON_SALARY && !shift_pay(request)) {
         model_fail(run, "payee: only with shift_pay or salary.");

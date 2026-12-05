@@ -40,16 +40,21 @@ static const model_pick void_reason_picks[] = {
     {.json = "\"other\"", .number = BOOKS_VOID_OTHER},
     {.json = "\"typo\"", .wrong = "void_reason: give duplicate, wrong_import or other."}};
 
-static const model_slot suggest_slots[] = {{"month", month_picks, sizeof month_picks / sizeof month_picks[0], {0}},
-                                           {"account", account_picks, sizeof account_picks / sizeof account_picks[0], {0}},
-                                           {"source", source_picks, sizeof source_picks / sizeof source_picks[0], {0}},
-                                           {"offset", offset_picks, sizeof offset_picks / sizeof offset_picks[0], {0}}};
-static const model_slot apply_slots[] = {{"month", required_month_picks, sizeof required_month_picks / sizeof required_month_picks[0], {0}},
-                                         {"account", account_picks, sizeof account_picks / sizeof account_picks[0], {0}}};
-static const model_slot unmatch_slots[] = {{"match_id", match_id_picks, sizeof match_id_picks / sizeof match_id_picks[0], {0}}, {"why", why_picks, sizeof why_picks / sizeof why_picks[0], {0}}};
-static const model_slot void_slots[] = {{"line_id", line_id_picks, sizeof line_id_picks / sizeof line_id_picks[0], {0}},
-                                        {"statement_id", statement_id_picks, sizeof statement_id_picks / sizeof statement_id_picks[0], {0}},
-                                        {"void_reason", void_reason_picks, sizeof void_reason_picks / sizeof void_reason_picks[0], {0}}};
+static const model_slot suggest_slots[] = {
+    {"month", month_picks, sizeof month_picks / sizeof month_picks[0], {0}},
+    {"account", account_picks, sizeof account_picks / sizeof account_picks[0], {0}},
+    {"source", source_picks, sizeof source_picks / sizeof source_picks[0], {0}},
+    {"offset", offset_picks, sizeof offset_picks / sizeof offset_picks[0], {0}}};
+static const model_slot apply_slots[] = {
+    {"month", required_month_picks, sizeof required_month_picks / sizeof required_month_picks[0], {0}},
+    {"account", account_picks, sizeof account_picks / sizeof account_picks[0], {0}}};
+static const model_slot unmatch_slots[] = {
+    {"match_id", match_id_picks, sizeof match_id_picks / sizeof match_id_picks[0], {0}},
+    {"why", why_picks, sizeof why_picks / sizeof why_picks[0], {0}}};
+static const model_slot void_slots[] = {
+    {"line_id", line_id_picks, sizeof line_id_picks / sizeof line_id_picks[0], {0}},
+    {"statement_id", statement_id_picks, sizeof statement_id_picks / sizeof statement_id_picks[0], {0}},
+    {"void_reason", void_reason_picks, sizeof void_reason_picks / sizeof void_reason_picks[0], {0}}};
 
 extern const model_slot model_match_slots[MODEL_SLOTS];
 
