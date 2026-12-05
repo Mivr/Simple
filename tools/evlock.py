@@ -27,6 +27,8 @@ SCOPE_FILE = "tools/evscopes.toml"
 SYSTEM_ROOT = re.compile(r"systems/[a-z][a-z0-9_]*")
 SYSTEM_NAME = re.compile(r"[a-z][a-z0-9_]*")
 SCAN_ROOTS = ("lib", "systems", "apps")
+CLOCK_LIBRARY = "clock"
+CLOCK_DIRECTORY = "lib/mod/clock/catalog"
 LIBRARY_SCOPE = 16
 MAX_NAME_BYTES = 47
 MAX_LOCK_LINE = 159
@@ -946,12 +948,23 @@ def name_finding(catalog, names):
                    f"'{wanted}'")
 
 
+def clock_finding(catalog):
+    """clock-library-elsewhere (P726): evwire knows the wake as the entry `clock.wake` of the library named `clock`, so
+    only lib/mod/clock/catalog may define a catalog of that name."""
+    if catalog.name != CLOCK_LIBRARY or catalog.directory == CLOCK_DIRECTORY:
+        return None
+    return Finding("clock-library-elsewhere", f"{catalog.unit.path}:{catalog.line}", f"a catalog named '{CLOCK_LIBRARY}' "
+                   f"in {catalog.directory}; only {CLOCK_DIRECTORY} may define it")
+
+
 def name_findings(index, root):
     """catalog-name-path (section 7.3, revision 5): a catalog's name follows the directory it lives in, and the
-    system word the name the scope file gives that system's root."""
+    system word the name the scope file gives that system's root; clock-library-elsewhere."""
     names = load_system_names(root) if any(catalog.directory.startswith("systems/") for catalog in index.catalogs) \
         else {}
-    return [finding for finding in (name_finding(catalog, names) for catalog in index.catalogs) if finding]
+    findings = (name_finding(catalog, names) for catalog in index.catalogs)
+    return [finding for finding in findings if finding] + [finding for finding in map(clock_finding, index.catalogs)
+                                                           if finding]
 
 
 def lint_findings(index, root):

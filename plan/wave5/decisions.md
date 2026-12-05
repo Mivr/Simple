@@ -2491,3 +2491,79 @@ The lead's reading:
   `systems/front/notify` selectors (no notify dump line exists until T635b and T635c).
 - Not verified: logs of real size; the owner's real log.
 - Whole tree at this merge: 2,426 result files and 20,096 tests per mode, all pass.
+
+## Notes from T648g (ruling BP2)
+
+- T648g (820d6be2): `systems/money/books/planner`, 9 source lines added and 3 removed. The room test of an item
+  counts `recon_member_added` alone; `planner_rejection_answered` stores a `recon_rejected` only while fewer than 64
+  were stored in the step, after that the outcome word is kept and nothing is stored. The step bound of apply is
+  unchanged (47,872 bytes before and after, `the_step_bound_of_apply_is_unchanged`).
+- Shown: `an_apply_passes_64_failing_items` (63 lines at the 255-match limit, then 10 good ones: one call makes the
+  10; at the parent commit five calls made 0 each: the livelock); `rejections_take_no_room_from_members` (4
+  failing, then 32 made; the parent made 30); `a_rejection_past_the_64th_of_a_step_is_answered_not_stored`;
+  `thirty_three_failures_no_longer_stop_a_32_member_item`; `an_incomplete_match_is_held_on_the_next_call`.
+- Design fact added: a line beyond `recon`'s amount limit (over 10^10 cents) is also refused per item, persists and
+  leaves good items behind; it stores a `recon_rejected` like the subject cap, so the rule holds.
+- The fuzz model first applied the room test only to items that succeed; the planner was right (the room test runs
+  before every item). Four mutants each fail a directed test and the same repeatable fuzz run (47 s).
+- Owner (BQ5): 32 matches a call accepted. **For T649b:** `count` above `item` prints today's continuation line.
+- Whole tree at this merge: 2,427 result files and 20,102 tests per mode, all pass.
+
+## Notes from T547c (ruling BO)
+
+- T547c (fcf27c29): `lib/fmt/credfile` reads a `<LABEL>_TAKEN_HOSTS` line whose secret is absent as a passage
+  (`CREDFILE_PASSAGE`, `credfile_passage_at`); `lib/drv/secrets` adds `secrets_taken_for_host` (the value taken at
+  the asked host first, else the one taken at its single giver); `lib/drv/https` changes one call
+  (`https_fill.c`). No memory added. A file is refused when a host heads two passages or receives from two (each
+  with its own text); "a host given twice" already covered a passage to itself. 48 tests in 6 directed files.
+- Old files: a copy of the old parser fuzzed against the new one, 4 million inputs seeded from 254 test files: no
+  difference except files holding a `_TAKEN_HOSTS` line without its secret (the new form). The harness is not
+  committed (`/data/simple-cache/T547c/diff/harness`).
+- Six guard mutants (taking host, named host, namespace separation, direction, the two load refusals) each fail
+  directed tests and the secrets fuzz (417 s, repeatable form); the credfile fuzz catches the two load refusals.
+- **For deployment (phase 6):** the club's credentials file gains one passage line for Viva. **For T677c:** the
+  Viva account search reaches its host only with that line in the test's credentials.
+- Whole tree at this merge: 2,431 result files and 20,133 tests per mode, all pass.
+
+## Notes from T646d
+
+- T646d (7b1c88ce, resumed after the crash of 2026-12-05): `systems/money/invoices/view_list` (18 sources, 1,951
+  lines; 9 result files, 75 tests). The earlier contributor's `src/` was kept unchanged after review against the
+  old `invtool`; 21 limit findings in the tests were fixed; README, mutation script and six directed tests added.
+- **Size:** 1,951 lines against the design's estimate of 820, under the 2,000-line module cap with little room.
+  **For T650b and later changes:** a feature added to this view must split it first.
+- Twelve mutations: nine fail a directed test and the fuzz (five only after new tests or fuzz inputs); two only a
+  directed test (the 512-group cap and the nearly-full line: the fuzz world holds at most 14 records); one is
+  equivalent (the saturating sum cannot overflow 64 bits with at most 8,192 32-bit values) and is dropped.
+- Not verified: text parity beyond the ported cases; the reading and file cases belong to `view_files` (T646e).
+- Whole tree at this merge (21e5fb4f): 2,440 result files and 20,208 tests per mode, all pass; merge check 5 of 5
+  against `origin/main` and `HEAD~1`. The lead's verify script refused the push because the lead gave it the wrong
+  expected counts (2,436 / 20,177, the contributor's base instead of the tip); the merge reached `origin` with the
+  next plan commit (d40f83a2), whose message names these notes although they were missing from it.
+
+## Notes from P720 (tick change, catalogs)
+
+- P720 (aa568f90): `clock.tick` is `{missed, at_s, asked_s, reserved}`, a 16-byte fixed part (64-byte record);
+  `clock.wake {after_s, from_s}` (no range) is an entry of `clock_library`. Every catalog that lists `clock` (17,
+  found from the code, as the design counted) appends `&clock_wake_entry` after its last entry with a kind constant
+  `<SUB>_CLOCK_WAKE`; the club's `placeholder.idle` catalog got it too (no lock). Each catalog has a `<name>_wake_test`
+  (the two contract tests) on a shared kit, checked against a committed copy of its lock from before the change.
+- **The one changed entry:** `clock.tick`'s hash changes in all 18 locks, a change of an existing entry that the
+  tick design makes on purpose (revision 4, section 3; rulings BK, BL). `evlock.py grows HEAD~1` reports it (the
+  merge check against `origin/main` passes: `main` has no such catalogs). Nothing is deployed and every committed raw
+  file was regenerated; no other entry moved (`no_listed_kind_moves`).
+- Until the clock driver (P721, P723) the loop writes `at_s` and `asked_s` as 0 (`drvloop_ticks.c:44`).
+- Moved, measured: `CLUB_PLAN_KINDS` 255 → 264, `DEMO_PLAN_KINDS` 25 → 26, `DEMO_SERVED_PLAN_KINDS` 75 → 77,
+  `TALLY_BENCH_KINDS` 16 → 17; Front's step bound 1,915,992 → 1,916,000; Venue's tick bounds +8 each (calendar and
+  feedback 262,976; people 283,512; reservations 263,216; staff 263,280); twelve positional tick initializers in
+  tests became designated; `small.raw` 136,000 → 131,392 bytes, still 450 records (+632 bytes of ticks; the rest is
+  P714's grouping: 46 groups instead of 177).
+- `drvloop_tick_test`'s "a tick into a system that does not declare it stops the loop" held only because the old
+  tick was shorter than the target's payload; it now sends into a 24-byte kind
+  (`a_tick_into_a_kind_of_another_size_stops_the_loop`). The name-based check is P723's
+  (`a_tick_binding_to_a_kind_not_named_clock_tick_stops_the_start`, added to its row).
+- `tools/evlock.py` refuses a library named `clock` outside `lib/mod/clock/catalog` (`clock-library-elsewhere`,
+  the P726 follow-up), with tests in `tools/tests/test_evlock.py`.
+- Regenerating after a later catalog merge: `evlock.py write` on each catalog; `small.raw` with
+  `parity_new sim tools/bench/phase3/tests/data/small.case - <transcript> tools/bench/phase3/tests/data/small.raw`.
+- Whole tree at this merge: 2,458 result files and 20,254 tests per mode, all pass.

@@ -7,7 +7,9 @@
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
-enum { WILD_FROM = 192, STORED_FIRST_MAX = 24, OPS_MAX = 64, MODEL_OPS = 7 };
+enum { WILD_FROM = 192, STORED_FIRST_MAX = 24, OPS_MAX = 64, MODEL_OPS = 9, MODEL_BULK_MAX = 80 };
+
+static const int64_t MODEL_REFUSED_CENTS = -10000000001;
 
 static model_world model;
 
@@ -59,14 +61,41 @@ void fuzz_check_answer(uint16_t kind, const call_request *call, const model_answ
     fuzz_check_sound(kind, call);
 }
 
-static void model_line_op(fuzz_cursor *cursor) {
-    int64_t cents = fuzz_cents(cursor);
-    int32_t day = MODEL_FIRST_DAY + (int32_t)(fuzz_word(cursor) % MODEL_DAYS);
+static void model_put_line(int64_t cents, int32_t day) {
     uint32_t line;
     if (model.n_lines >= MODEL_LINES) return;
     line = scene_line(1, "2026-01-01", cents, SCENE_KIND_FEE);
     fuzz_require(line == model.n_lines + 1u && model_add_line(&model, cents, day));
     scene_book()->lines[line - 1u].line.booked_day = day;
+}
+
+static void model_line_op(fuzz_cursor *cursor) {
+    int64_t cents = fuzz_cents(cursor);
+    model_put_line(cents, MODEL_FIRST_DAY + (int32_t)(fuzz_word(cursor) % MODEL_DAYS));
+}
+
+static void model_bulk_op(fuzz_cursor *cursor) {
+    uint32_t count = fuzz_byte(cursor) % MODEL_BULK_MAX + 1u;
+    int64_t cents = fuzz_byte(cursor) < 96u ? MODEL_REFUSED_CENTS - (int64_t)fuzz_word(cursor) : fuzz_cents(cursor);
+    int32_t day = MODEL_FIRST_DAY + (int32_t)(fuzz_word(cursor) % MODEL_DAYS);
+    if (model.n_lines > 0u && fuzz_byte(cursor) < 160u) day = model.lines[model.n_lines - 1u].day;
+    for (uint32_t made = 0; made < count; made++) model_put_line(cents, day);
+}
+
+static void model_apply_op(fuzz_cursor *cursor) {
+    static model_applied expected;
+    books_apply_suggestions apply;
+    uint8_t pick = fuzz_byte(cursor);
+    int32_t day = MODEL_FIRST_DAY + (int32_t)(fuzz_word(cursor) % MODEL_DAYS);
+    if (model.n_lines > 0u && pick < 224u) day = model.lines[pick % model.n_lines].day;
+    memset(&apply, 0, sizeof apply);
+    apply.call = direct_call();
+    apply.month_day = model_month_first(day);
+    apply.account = (uint8_t)(fuzz_byte(cursor) % 4u);
+    model_apply_month(&model, apply.month_day, apply.account, &expected);
+    fuzz_require(direct_handle(BOOKS_APPLY_SUGGESTIONS, &apply, sizeof apply));
+    fuzz_check_applied(&apply.call, &expected);
+    model_apply_made(&model, &expected);
 }
 
 static void model_close_op(fuzz_cursor *cursor) {
@@ -134,6 +163,8 @@ static void model_op(fuzz_cursor *cursor) {
     if (pick == 4u) model_void_op(cursor);
     if (pick == 5u) model_unmatch_op(cursor);
     if (pick == 6u && model.n_lines > 0u) model_given_op(cursor);
+    if (pick == 7u) model_bulk_op(cursor);
+    if (pick == 8u) model_apply_op(cursor);
 }
 
 static void wild_run(fuzz_cursor *cursor, uint8_t start) {

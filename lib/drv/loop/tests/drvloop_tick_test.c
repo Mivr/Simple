@@ -127,7 +127,7 @@ static void t_no_extra_tick_follows_a_writing_request(ctest_t *test) {
     CHECK_EQ_U64(test, fixture_tock.ticks, 2);
 }
 
-static void t_a_tick_into_a_system_that_does_not_declare_it_stops_the_loop(ctest_t *test) {
+static void t_a_tick_into_a_kind_of_another_size_stops_the_loop(ctest_t *test) {
     fx_reset();
     fx_settings.ticks[0] = (drv_tick){.system = CALM, .kind = TOCK_TICK + 7};
     CHECK(test, fx_open());
@@ -137,7 +137,7 @@ static void t_a_tick_into_a_system_that_does_not_declare_it_stops_the_loop(ctest
     CHECK_EQ_I64(test, drvloop_turn(&fx_loop), DRVLOOP_DRIVER);
     CHECK_EQ_U64(test, fixture_calm.inputs, 0);
     fx_reset();
-    fx_settings.ticks[0] = (drv_tick){.system = CALM, .kind = CALM_ASK};
+    fx_settings.ticks[0] = (drv_tick){.system = CALM, .kind = CALM_WIDE};
     CHECK(test, fx_open());
     CHECK_EQ_I64(test, drvloop_turn(&fx_loop), DRVLOOP_DRIVER);
     CHECK_EQ_I64(test, fx_loop.host_rc, EVHOST_INVALID);
@@ -155,5 +155,5 @@ CTEST_SUITE("drvloop_tick",
             {"seconds_beyond_the_inbox_size_are_one_tick_too", t_seconds_beyond_the_inbox_size_are_one_tick_too},
             {"one_held_tick_does_not_hold_another_systems_tick", t_one_held_tick_does_not_hold_another_systems_tick},
             {"no_extra_tick_follows_a_writing_request", t_no_extra_tick_follows_a_writing_request},
-            {"a_tick_into_a_system_that_does_not_declare_it_stops_the_loop",
-             t_a_tick_into_a_system_that_does_not_declare_it_stops_the_loop})
+            {"a_tick_into_a_kind_of_another_size_stops_the_loop",
+             t_a_tick_into_a_kind_of_another_size_stops_the_loop})

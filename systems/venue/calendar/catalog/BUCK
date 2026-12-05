@@ -71,3 +71,11 @@ c_fuzz(
     srcs = ["tests/calendar_values_fuzz.c"],
     deps = [":catalog", "//lib/rt/evcat:evcat"],
 )
+
+c_embed(name = "calendar_before_wake", src = "tests/calendar_before_wake.lock", symbol = "calendar_before_wake", max_bytes = 65536)
+
+c_test(
+    name = "calendar_wake_test",
+    srcs = ["tests/calendar_wake_test.c"],
+    deps = [":catalog", ":calendar_before_wake", ":calendar_lock", "//lib/mod/clock/catalog:listing_kit"],
+)

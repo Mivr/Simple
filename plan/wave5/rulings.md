@@ -1602,3 +1602,67 @@ subject-capped fee lines, then 10 good ones: one call makes the 10), `rejections
 (`view_match`) follows T648g and has `apply_stopped_by_the_step_says_call_again` (`count` above `item` prints the
 old continuation line). T652's books cases: `an_apply_passes_64_failing_items` without the "below 64" condition of
 the T648d note, and an apply of 150 fee rows with its kind 9 entries.
+
+## BQ. The owner's answers on the tick design (2026-12-05 evening, asked in the session)
+
+**BQ1. BK3 accepted:** after any step a system stores as refused, the clock driver ticks every binding of that
+system each second until a tick step is accepted or the refusal limit stops the server (D5).
+
+**BQ2. BK6's reading of BI2 accepted:** the socket, HTTPS and TLS I/O deadlines keep reading the same replaceable
+clock port as the clock driver; only that port reads the real clock.
+
+**BQ3. `clock.keep` is dropped.** No subsystem gets a periodic wake; every wake comes from a module's own need
+(M1 to M9). Asked whether a cheaper guard should replace it (a driver-side warning), the owner chose none: the
+proofs are the guard (the per-module predicate P with the kit hook, the whole-application check under `hostsim`,
+`tools/clockcheck` L1 to L6, `held_timeouts`), and a forgotten wake is a defect they must find in tests. So:
+- Tasks P729 (`lib/mod/clock/keep`), P732 and P733 (its instances) are WITHDRAWN. P734 depends on P727, P730 and
+  P731 instead of P732 and P733. The demo's idle test (`an_idle_server_appends_only_ticks_wakes_and_hourly_fetches`,
+  without the keep) moves to P751, the switch.
+- The idle-day target is the design's figure without the keep: 1.81 MB and 16,164 syncs (`perf-ticks.md` 9.2),
+  within `perf.md`'s 2 MB; recounted after P714 (BN3).
+- `perf-ticks.md` sections 7 and 10.2 are read with this ruling; the lead amends them when the module tasks start.
+
+**BQ4. No module task waits for the owner any more.** P734 to P751 run in the performance lane in the design's
+order (at most two tick tasks side by side, BM4), each leaving the tree green.
+
+**BQ5. BP4 accepted:** `apply_certain_matches` makes at most 64 member records (32 two-member matches) a call; the
+rest comes with today's words "K more certain suggestion(s); call again for the rest." Port 6.4 kind 9 stands; no
+walk across steps.
+
+## BR. The owner on the C gate and Simple's main (2026-12-05 evening)
+
+**BR1. Main may be touched for the gate, and only for this:** the missing direct BUCK dependencies (the gate's
+list and script, BUCK files only) and the `gate` submodule pin, moved to the commit the gate session names once its
+change notes are in. Each is one commit on `main`, made by the lead, with the whole tree of `main` passing in both
+modes before and after with the same counts; the same change is made on `wave5` so the branches do not diverge. No
+other change reaches `main` before phase 6.
+
+**BR2. Relayed by the gate session, owner's decisions:** the gate registers Simple's `main` now (the owner signs the
+baselines); the direct dependencies are fixed in Simple, not baselined; `lib/rt` is 21 scopes, one per runtime
+package, each under the 2,000-line module cap (no single host-core cap).
+
+## BS. The lead on P703 (a lone `http.closed` waits for the next group)
+
+**BS1. Found by P703:** after the tick switch (P751) nothing would bound a waiting close: ticks come only on wakes,
+and Front frees the call when the reply's last part is sent. Recovery already treats every open connection as
+closed (`mcpserve_calls_on_started`, `sock_restart`), so a close never written loses nothing.
+
+**BS2. Ruled: the bound is the host's, read from the source it already stamps records with** (no new reader of
+time; it must be the replaceable port of BI2/BQ2, else the task stops). An input of a kind marked "may wait" makes
+its system ready only when another input makes a group anyway, or its push is at least 1,000 ms old by that source,
+or the source is unknown or went backwards. Bookkeeping is in host memory, reset at open; inbox order is kept. The
+mark is an additive per-system list in `evhost_config`, empty by default; the club application marks Front's
+`http.closed`. Rejected: a bound in the socket driver (saves only back-to-back calls) and a wake of 1 after the
+reply (a tick group of its own: isolated calls save nothing).
+
+**BO5 (after T547c).** The passage line is `<LABEL>_TAKEN_HOSTS=<taking host>,<to>[,<to>,<to>]` where
+`<LABEL>_TAKEN` is not a secret of the file (for Viva: one line naming the accounts host, then the API host). A file
+is refused when a host heads two passages or receives from two. host.md D24 and 4.4 amended. Open (follow-up, not
+scheduled): an operator line when a taken name is held only for another host with no passage (a new HTTPS operator
+line and a query `secrets_taken_elsewhere`); until then such a call ends `NOT_CONFIGURED` as before.
+
+**BR3 (owner, 2026-12-05 evening, asked in the session).** The gate's `buckfiles` check fails on `main` (593
+findings in 41 of 105 BUCK files: module-level lists such as `_DEPS = [...]`, names and `+` joins inside argument
+values). The owner allows the flattening on `main` too, in the SAME commit as the direct dependencies of BR1 (the
+gate's kit writes both, each deps line once; BUCK files only; whole tree equal before and after; the same on
+`wave5`). Afterwards wave 5's own BUCK files follow the gate's form: every value a plain list.

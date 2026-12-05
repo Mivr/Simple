@@ -98,3 +98,11 @@ c_fuzz(
     srcs = ["tests/books_values_fuzz.c"],
     deps = [":catalog", ":kit", "//lib/rt/evcat:evcat"],
 )
+
+c_embed(name = "books_before_wake", src = "tests/books_before_wake.lock", symbol = "books_before_wake", max_bytes = 65536)
+
+c_test(
+    name = "books_wake_test",
+    srcs = ["tests/books_wake_test.c"],
+    deps = [":catalog", ":books_before_wake", ":books_lock", "//lib/mod/clock/catalog:listing_kit"],
+)

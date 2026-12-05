@@ -137,6 +137,14 @@ Each field and the module that reads it.
 - The verdict byte of `done` is not range-checked in the catalog (the four shapes share byte 0 and a stored result is
   checked in code, T1).
 
+## `clock.wake`
+
+`clock.wake` (`D1_CLOCK_WAKE` 8206, index 14) is appended after the last entry, so no kind listed before it moves;
+`clock.tick` is now 16 bytes (`at_s`, `asked_s`), so its line and the head of `d1.lock` changed and the lock was
+produced again with `tools/evlock.py write`. `tests/d1_wake_test.c` checks both against `tests/d1_before_wake.lock`,
+this catalog's lock before the wake (`no_listed_kind_moves`, `every_listing_lock_is_produced_again`). No module emits or
+folds the wake yet.
+
 ## Files
 
 | File | Content |

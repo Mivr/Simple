@@ -187,7 +187,7 @@ range field flags 0 7
 range field pay_before 0 3
 16 invoices.raise_refused a7dfd012791d0e888f81668dcdc8883faacd44f90b263872f477ac101f8bbd7c
 range field kind 3585 3585
-17 clock.tick c1274a25de317e69062c653930d39cd4409f4af7c4c38dc01dee60eec076097f
+17 clock.tick 10114b5fba110f46a3959a4e70096c54f80fd9780913ebeb8b4cac8856aa7c75
 18 call.asked 9850136c1a5c4ea36bef23c3c071fef7293e6e1adedd85c57cb163f0c0b31018
 range field ticket.tool 0 159
 range field ticket.caller 1 3
@@ -204,4 +204,5 @@ range field address.slot 1 5
 range field row_kind 1 5
 range field row 0 191
 range field wire_bytes 0 32768
-head 21 eafe7922f91047d1f8e9bbb58c652b99899aa1bacef2aaac06ab96edbf8bb0a7
+21 clock.wake 126082e466c2ca5e92926095df476974ca91dfa885ae225492a808ba66ffb803
+head 22 536ab1ab574530fec199ec89bcf27c9bec176bdd3d6f173e0fee4385f8d4a3ec

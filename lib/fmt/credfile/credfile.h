@@ -17,7 +17,7 @@ enum {
 
 typedef enum { CREDFILE_OK = 0, CREDFILE_E_ARG, CREDFILE_E_TOO_LARGE, CREDFILE_E_INVALID } credfile_rc;
 
-typedef enum { CREDFILE_SECRET = 0, CREDFILE_HOST_LINE = 1 } credfile_kind;
+typedef enum { CREDFILE_SECRET = 0, CREDFILE_HOST_LINE = 1, CREDFILE_PASSAGE = 2 } credfile_kind;
 
 typedef struct {
     uint16_t key_at;
@@ -44,6 +44,7 @@ typedef struct {
 credfile_rc credfile_parse(credfile *file, core_str_t bytes, core_buf_t *why);
 core_str_t credfile_value(const credfile *file, core_str_t name);
 credfile_hosts credfile_hosts_of(const credfile *file, core_str_t name);
+credfile_hosts credfile_passage_at(const credfile *file, uint32_t position);
 void credfile_forget(credfile *file);
 void credfile_put_unreadable(core_buf_t *why);
 void credfile_put_too_large(core_buf_t *why);

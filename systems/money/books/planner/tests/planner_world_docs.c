@@ -120,6 +120,30 @@ uint32_t scene_settle(uint32_t line, uint8_t reason) {
     return scene_matches()->n_matches == match ? match : 0;
 }
 
+static bool scene_fee_fold(uint32_t match, int32_t night) {
+    books_recon_member_added member;
+    memset(&member, 0, sizeof member);
+    member.match = match;
+    member.kind = BOOKS_MEMBER_REASON;
+    member.reason = BOOKS_REASON_FEE;
+    member.night = night;
+    member.person = SCENE_PERSON;
+    member.amount_cents = 1;
+    return scene_fold(BOOKS_RECON_MEMBER_ADDED, &member, sizeof member);
+}
+
+bool scene_hold(uint32_t line, uint32_t matches, uint32_t reasons) {
+    for (uint32_t held = 0; held < matches; held++) {
+        uint32_t match = scene_matches()->n_matches + 1u;
+        if (!scene_member_fold(match, BOOKS_MEMBER_LINE, line, -(int64_t)reasons)) return false;
+        for (uint32_t reason = 1; reason <= reasons; reason++) {
+            if (!scene_fee_fold(match, (int32_t)reason)) return false;
+        }
+        if (scene_matches()->n_matches != match) return false;
+    }
+    return true;
+}
+
 bool scene_match_world(void) {
     scene_reset();
     if (scene_account("bank-main", BOOKS_ACCOUNT_BANK, SCENE_EUR) != 1) return false;

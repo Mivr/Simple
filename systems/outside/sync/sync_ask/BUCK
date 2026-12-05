@@ -1,0 +1,72 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "sync_ask",
+    srcs = glob(["src/*.c"]),
+    headers = ["sync_ask.h"] + glob(["src/*.h"]),
+    deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/jdom:jdom",
+        "//lib/rt/evcontract:evcontract",
+        "//lib/view/args:args",
+        "//lib/view/argpick:argpick",
+    ],
+    exported_deps = [
+        "//lib/rt/evdecl:evdecl",
+        "//systems/outside/sync/catalog:catalog",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "bench",
+    srcs = ["tests/sync_ask_bench.c", "tests/sync_ask_direct.c"],
+    headers = ["tests/sync_ask_bench.h"],
+    exported_deps = [
+        ":sync_ask",
+        "//lib/rt/evtest:evtest",
+        "//systems/outside/sync/catalog:catalog",
+    ],
+)
+
+c_library(
+    name = "model",
+    srcs = ["tests/sync_ask_model.c"],
+    headers = ["tests/sync_ask_model.h"],
+)
+
+c_test(
+    name = "sync_ask_now_test",
+    srcs = ["tests/sync_ask_now_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "sync_ask_status_test",
+    srcs = ["tests/sync_ask_status_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "sync_ask_order_test",
+    srcs = ["tests/sync_ask_order_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "sync_ask_call_test",
+    srcs = ["tests/sync_ask_call_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "sync_ask_broken_test",
+    srcs = ["tests/sync_ask_broken_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_fuzz(
+    name = "sync_ask_fuzz",
+    srcs = ["tests/sync_ask_fuzz.c"],
+    deps = [":bench", ":model", "//lib/rt/evtest:evtest"],
+)

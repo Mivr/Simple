@@ -56,7 +56,7 @@ range field email_given 0 1
 range field next 0 128
 range field done 0 1
 10 people.imported_call 1f6eac76c42229a79557b891f8097f93587393ca74d91f7c476ef1a5ab958c94
-11 clock.tick c1274a25de317e69062c653930d39cd4409f4af7c4c38dc01dee60eec076097f
+11 clock.tick 10114b5fba110f46a3959a4e70096c54f80fd9780913ebeb8b4cac8856aa7c75
 12 call.asked 9850136c1a5c4ea36bef23c3c071fef7293e6e1adedd85c57cb163f0c0b31018
 range field ticket.tool 0 159
 range field ticket.caller 1 3
@@ -83,4 +83,5 @@ range field email_bytes 0 254
 18 caller.refused c69397a3078459bdc56670eafc352a717ba1d4bba083d9e445672627245caee2
 range field email_bytes 0 254
 range field reason 1 3
-head 19 0b8679448bddcec148929c47023a92e03796449997c68f5d4defa175638e57aa
+19 clock.wake 126082e466c2ca5e92926095df476974ca91dfa885ae225492a808ba66ffb803
+head 20 665db71c063a87df831cc625171431919f3923dc602776336c31b399c90d1368

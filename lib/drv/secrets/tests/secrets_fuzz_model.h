@@ -39,5 +39,8 @@ core_str_t model_local(core_str_t name);
 secrets_rc model_take(core_str_t name, core_str_t host, core_str_t value);
 core_str_t model_taken(core_str_t name, core_str_t host);
 core_str_t model_for_host_at(core_str_t host, size_t position);
+bool model_is_passage(core_str_t key);
+core_str_t model_taken_for(core_str_t name, core_str_t host);
+void model_check_passages(void);
 
 #endif

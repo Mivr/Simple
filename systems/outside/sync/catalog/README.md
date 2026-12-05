@@ -74,6 +74,14 @@ AT1). The table has no family, action or endpoint row: Front's table has them (T
   could not be recorded` cannot occur in the new system (the four systems are fixed, nothing is submitted through a
   sink that can fail); the view does not print them and the catalog has no outcome for them.
 
+## `clock.wake`
+
+`clock.wake` (`SYNC_CLOCK_WAKE` 16392, index 8) is appended after the last entry, so no kind listed before it moves;
+`clock.tick` is now 16 bytes (`at_s`, `asked_s`), so its line and the head of `sync.lock` changed and the lock was
+produced again with `tools/evlock.py write`. `tests/sync_wake_test.c` checks both against `tests/sync_before_wake.lock`,
+this catalog's lock before the wake (`no_listed_kind_moves`, `every_listing_lock_is_produced_again`). No module emits or
+folds the wake yet.
+
 ## Files
 
 | File | Content |

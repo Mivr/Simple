@@ -41,12 +41,18 @@ static recon_candidate planner_candidate_of(const planner_run *run, const rules_
     return candidate;
 }
 
+static bool planner_rejection_answered(planner_run *run, const books_recon_rejected *rejected) {
+    if (run->scratch->rejected >= PLANNER_DRAFTED_MOST) return true;
+    if (!planner_emit_recon_rejected(run->out, rejected)) return false;
+    run->scratch->rejected++;
+    return true;
+}
+
 static planner_failure planner_member_refused(planner_run *run, const recon_candidate *candidate, uint32_t member,
                                               uint8_t problem) {
     books_recon_rejected rejected = recon_rejected_member(&candidate->member, problem);
     if (problem == RECON_UNCHECKED) return planner_failing(PLANNER_FAIL_NOT_RECORDED, 0, 0, 0);
-    if (!planner_emit_recon_rejected(run->out, &rejected)) return planner_failing(PLANNER_FAIL_NOT_RECORDED, 0, 0, 0);
-    run->scratch->rejected++;
+    if (!planner_rejection_answered(run, &rejected)) return planner_failing(PLANNER_FAIL_NOT_RECORDED, 0, 0, 0);
     if (member == 0u) return planner_failing(PLANNER_FAIL_REJECTED, 0, problem, 0);
     return planner_failing(PLANNER_FAIL_INCOMPLETE, member, 0, candidate->member.match);
 }

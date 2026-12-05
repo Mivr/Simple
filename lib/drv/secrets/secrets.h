@@ -20,6 +20,7 @@ core_str_t secrets_for_host(const secrets *store, core_str_t name, core_str_t ho
 secrets_rc secrets_take(secrets *store, core_str_t name, core_str_t host, core_str_t value);
 core_str_t secrets_taken(const secrets *store, core_str_t name, core_str_t host);
 core_str_t secrets_for_host_at(const secrets *store, core_str_t host, uint16_t position);
+core_str_t secrets_taken_for_host(const secrets *store, core_str_t name, core_str_t host);
 void secrets_forget(secrets *store);
 
 typedef struct {

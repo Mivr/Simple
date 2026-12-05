@@ -17,7 +17,7 @@ static const char *const entry_names[INVOICES_ENTRIES] = {
     "invoices.payment_set", "invoices.rejected", "invoices.submit_file", "invoices.submit_reading",
     "invoices.correct", "invoices.link_payment", "invoices.unlink_payment", "invoices.mark_not_invoice",
     "invoices.set_payment", "invoices.answered_files", "invoices.answered_list", "invoices.raise_refused",
-    "clock.tick", "call.asked", "call.reply", "declare.row"};
+    "clock.tick", "call.asked", "call.reply", "declare.row", "clock.wake"};
 
 static size_t count_lines(const char *line) {
     size_t found = 0;
@@ -33,11 +33,11 @@ static bool is_external(uint16_t index) {
     return index <= 6 || index == INVOICES_SET_PAYMENT - INVOICES_FILE_ADDED;
 }
 
-static void t_catalog_is_money_invoices_in_scope_four_with_21_entries(ctest_t *test) {
+static void t_catalog_is_money_invoices_in_scope_four_with_22_entries(ctest_t *test) {
     CHECK_EQ_STR(test, invoices_catalog.name, "money.invoices");
     CHECK_EQ_U64(test, invoices_catalog.scope, 4);
     CHECK_EQ_U64(test, invoices_catalog.entry_count, INVOICES_ENTRIES);
-    CHECK_EQ_U64(test, INVOICES_ENTRIES, 21);
+    CHECK_EQ_U64(test, INVOICES_ENTRIES, 22);
     CHECK_EQ_U64(test, INVOICES_OWN_ENTRIES, 17);
     CHECK_EQ_U64(test, invoices_catalog.library_count, INVOICES_LIBRARIES);
 }
@@ -50,6 +50,7 @@ static void t_lists_clock_call_and_declare(ctest_t *test) {
     CHECK(test, evcat_entry(&invoices_catalog, INVOICES_CALL_ASKED) == &call_asked_entry);
     CHECK(test, evcat_entry(&invoices_catalog, INVOICES_CALL_REPLY) == &call_reply_entry);
     CHECK(test, evcat_entry(&invoices_catalog, INVOICES_DECLARE_ROW) == &declare_row_entry);
+    CHECK(test, evcat_entry(&invoices_catalog, INVOICES_CLOCK_WAKE) == &clock_wake_entry);
 }
 
 static void t_lists_no_caller_request_verdict_or_notify_entry(ctest_t *test) {
@@ -70,6 +71,7 @@ static void t_kinds_are_numbered_from_the_scope_base_in_entry_order(ctest_t *tes
     CHECK_EQ_U64(test, INVOICES_ANSWERED_FILES, 16398);
     CHECK_EQ_U64(test, INVOICES_RAISE_REFUSED, 16400);
     CHECK_EQ_U64(test, INVOICES_DECLARE_ROW, 16404);
+    CHECK_EQ_U64(test, INVOICES_CLOCK_WAKE, 16405);
     for (uint16_t index = 0; index < INVOICES_ENTRIES; index++)
         CHECK_EQ_STR(test, evcat_entry(&invoices_catalog, INVOICES_FILE_ADDED + index)->name, entry_names[index]);
 }
@@ -85,7 +87,7 @@ static void t_each_own_kind_resolves_to_its_entry(ctest_t *test) {
 }
 
 static void t_kinds_past_the_last_entry_and_of_other_scopes_have_no_entry(ctest_t *test) {
-    CHECK(test, evcat_entry(&invoices_catalog, INVOICES_DECLARE_ROW + 1) == NULL);
+    CHECK(test, evcat_entry(&invoices_catalog, INVOICES_CLOCK_WAKE + 1) == NULL);
     CHECK(test, evcat_entry(&invoices_catalog, 0) == NULL);
     CHECK(test, evcat_entry(&invoices_catalog, 3 * EV_SCOPE_KINDS) == NULL);
     CHECK(test, evcat_entry(&invoices_catalog, 5 * EV_SCOPE_KINDS) == NULL);
@@ -124,7 +126,7 @@ static void t_lock_names_the_catalog_and_every_entry_once(ctest_t *test) {
         snprintf(line, sizeof line, "%u %s ", index, entry_names[index]);
         CHECK_EQ_U64(test, count_lines(line), 1);
     }
-    CHECK_EQ_U64(test, count_lines("head 21 eafe7922f91047d1f8e9bbb58c652b99899aa1bacef2aaac06ab96edbf8bb0a7\n"), 1);
+    CHECK_EQ_U64(test, count_lines("head 22 536ab1ab574530fec199ec89bcf27c9bec176bdd3d6f173e0fee4385f8d4a3ec\n"), 1);
 }
 
 static void t_lock_holds_the_range_lines_of_every_bounded_field(ctest_t *test) {
@@ -136,7 +138,7 @@ static void t_lock_holds_the_range_lines_of_every_bounded_field(ctest_t *test) {
     CHECK_EQ_U64(test, count_lines("range field note_len 1 160\n"), 1);
 }
 
-static void t_lock_head_is_the_chain_of_its_21_hashes(ctest_t *test) {
+static void t_lock_head_is_the_chain_of_its_22_hashes(ctest_t *test) {
     uint8_t head[EVCAT_HASH_BYTES];
     CHECK(test, evcat_head(&invoices_catalog, INVOICES_ENTRIES, head));
     CHECK(test, evcat_head(&invoices_catalog, 1, head));
@@ -144,8 +146,8 @@ static void t_lock_head_is_the_chain_of_its_21_hashes(ctest_t *test) {
 }
 
 CTEST_SUITE("invoices_catalog",
-            {"catalog_is_money_invoices_in_scope_four_with_21_entries",
-             t_catalog_is_money_invoices_in_scope_four_with_21_entries},
+            {"catalog_is_money_invoices_in_scope_four_with_22_entries",
+             t_catalog_is_money_invoices_in_scope_four_with_22_entries},
             {"lists_clock_call_and_declare", t_lists_clock_call_and_declare},
             {"lists_no_caller_request_verdict_or_notify_entry", t_lists_no_caller_request_verdict_or_notify_entry},
             {"kinds_are_numbered_from_the_scope_base_in_entry_order",
@@ -160,4 +162,4 @@ CTEST_SUITE("invoices_catalog",
             {"the_old_names_stay_by_d34_for_the_invoices_family", t_the_old_names_stay_by_d34_for_the_invoices_family},
             {"lock_names_the_catalog_and_every_entry_once", t_lock_names_the_catalog_and_every_entry_once},
             {"lock_holds_the_range_lines_of_every_bounded_field", t_lock_holds_the_range_lines_of_every_bounded_field},
-            {"lock_head_is_the_chain_of_its_21_hashes", t_lock_head_is_the_chain_of_its_21_hashes})
+            {"lock_head_is_the_chain_of_its_22_hashes", t_lock_head_is_the_chain_of_its_22_hashes})

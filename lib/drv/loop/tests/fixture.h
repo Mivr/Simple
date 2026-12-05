@@ -21,6 +21,7 @@ enum {
     CALM_ASK = EV_SCOPE_KINDS + 0,
     CALM_DONE = EV_SCOPE_KINDS + 1,
     CALM_NOTE = EV_SCOPE_KINDS + 2,
+    CALM_WIDE = EV_SCOPE_KINDS + 3,
     ECHO_TICK = EV_SCOPE_KINDS + 0,
     LONE_TICK = EV_SCOPE_KINDS + 0,
     LONE_ASK = EV_SCOPE_KINDS + 1,
@@ -58,6 +59,12 @@ typedef struct {
 typedef struct {
     uint64_t value;
 } fixture_note;
+
+typedef struct {
+    uint64_t value;
+    uint64_t mark;
+    uint64_t spare;
+} fixture_wide;
 
 typedef struct {
     uint64_t ticks;

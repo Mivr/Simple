@@ -104,7 +104,7 @@ evtest_rc bench_start(uint64_t starts) {
 }
 
 evtest_rc bench_tick(uint32_t missed, int64_t time_us) {
-    clock_tick tick = {missed, 0};
+    clock_tick tick = {.missed = missed, .reserved = 0};
     evtest_event event = {.kind = BENCH_TICK, .len = sizeof tick, .payload = &tick, .time_us = time_us, .stored = false};
     now_us = time_us;
     return evtest_kit_step(&kit, &event);
