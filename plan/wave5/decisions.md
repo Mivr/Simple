@@ -2272,3 +2272,136 @@ The lead's reading:
 - Nine guard mutants each fail a directed test, eight also the fuzz (the slice handler's second row bound is now
   shadowed by the fold's check). The fuzz ran locally only: 200,000 runs in 571 s, close to the 10-minute limit.
 - Whole tree at this merge: 2,370 result files and 19,642 tests per mode, all pass.
+
+## Notes from P726 (tick change, infrastructure)
+
+- P726 (e2c12096): `lib/rt/evwire` finding 10 gains its one exception (BK4, BM1): a handler BOUND (through a slot)
+  to a record kind of another subsystem of its system passes exactly when every emit it declares is `clock.wake`
+  of its own subsystem and it declares at least one. A slot both folded and handled that way passes
+  (`a_slot_folded_and_handled_only_to_wake_is_accepted`: the shape of `sync.run_wanted` in the sync modules);
+  anything else stays `slot-unresolved`. `evreach` and `evplan` accept the bind; the handler gets its own
+  subsystem's view.
+- **How the wake is recognised:** by name, since `lib/rt` may depend only on `lib/base`: the emitted kind is an entry
+  of the subsystem's own catalog named `clock.wake` and listed by one of that catalog's libraries; findings 5 and 3
+  then force the library's name to be `clock`. **For P720:** name the entry `clock.wake` in `clock_library`;
+  nothing else. Open: a second library object named `clock` outside `lib/mod/clock/catalog` would be accepted; the
+  catalog naming check of `tools/wave5-check` should refuse a second `clock` library (follow-up, with P720).
+- **BM1 applies to binds only.** A handler row that names another subsystem's EXTERNAL kind directly, without a
+  slot, is not refused today and Front's `ask` modules rely on it (host D36). The wake handlers of P741 onward use
+  binds, so the exception covers them.
+- Each of the exception's 11 conditions removed fails a directed test; the fuzz reaches the accept path.
+- Whole tree at this merge: 2,372 result files and 19,657 tests per mode, all pass.
+
+## Notes from T648d
+
+- T648d (b620f608, resumed 2026-12-05): `systems/money/books/ask_match`, the conversation module of the old
+  `booktool`'s matching requests (764 code lines; 4 result files, 31 tests). The previous contributor's sources
+  followed the old order and texts and were kept; fixed: the default month follows `ask_lines` (unknown time counts
+  as 1970, the month kept within 2000-01 to 2099-12; it answered "month: required."), `void` needs only the bank
+  book as the old void did, and the test journal's size.
+- The old tool's argument rules the planner left out are here: `each` needs a reason, a match needs money, at most
+  32 items a match including the reason (a 33rd is refused), so `each` is at most 31 money items and 62 members.
+  No request of this module can push the planner past a step.
+- **Apply in steps:** the module keeps no state and sends only the month and the account; the planner's answer
+  (`count` found, `item` processed) goes to the view; the caller goes on by calling `apply_certain_matches` again
+  with the same arguments, and the matches already made drop out of the list.
+- **OPEN, a defect of the design of apply (T648b's 64-record step), found here:** an item that FAILS during an
+  apply stays a certain suggestion and comes first again on the next call, and each failure stores one
+  `recon_rejected`, which counts against the step's 64 records. With 64 or more persistently failing certain
+  suggestions at the head of a month, repeated calls never reach the items behind them; the old tool passed them
+  within its 200 attempts of one call. Not verified end to end. Task T648f (design first): either the request says
+  where to go on, or apply becomes a walk over steps that answers when it is done, or a failed suggestion is
+  remembered so the next call skips it without a record; with the parity case `an_apply_passes_64_failing_items`.
+  Until then T652's parity cases keep a month's failing certain suggestions below 64, stated in the case.
+- Tools outside 5 to 9 are dropped (`ask_lines` answers 21 and above): **for T648e**, the three asks together must
+  answer every tool of the family exactly once.
+- Thirteen guard mutations each fail a directed test and the fuzz (225 s locally, a plain-C model of the old order).
+- Whole tree at this merge: 2,376 result files and 19,688 tests per mode, all pass.
+
+## Notes from T674a
+
+- T674a (cbc9d969): `systems/outside/viva/viva_sync` (1,254 code lines; 13 result files, 149 tests), the pass plan
+  of the Viva connector, the token's life and the raise after a day of failures. No catalog entry added.
+- **The token:** held by the driver as a secret; the module holds its lifetime only (`token_never_in_an_event`). It
+  is renewed on demand before an account call when its seconds left reach the margin; a 401 on the search drops
+  it, a 403 keeps it. The first account call after a start is therefore TOKEN, then ACCOUNT_TXNS.
+- **Never more than four Viva calls in flight** (`never_more_than_four_viva_calls_in_flight`): `viva_parse`'s go
+  table holds four. `viva.started` is accepted only with the next call number.
+- **Written to the tick rules:** counts lowered by `1 + missed`, level-triggered expiry, a `fresh` mark on every
+  count or age set outside a tick step, and `viva_sync_need_s(state, reads, time_known)` with a test per gate.
+  Counts set outside a tick therefore fire one tick later than the old cases (account off at 21,601 s, CONFIG at
+  901 s, Retry-After at +121 s); a not-configured day makes at least 90 calls (the old case said 100). "None
+  without configuration" was read as: need is none only without reads or with the asked table full; a
+  not-configured module waits on its CONFIG count. While a pass runs, need is the smaller of the running and the
+  idle period. The `rt.started` duty is in the fold (the open call and its CALL count are kept); the handler that
+  posts the wake comes with the tick tasks. **For the tick task of `viva_sync`:** add that handler.
+- **Fuzz runs are not repeatable by seed alone** (found here, true of every merged fuzz target): libFuzzer's
+  comparison tracing records pointer values, which move with address randomisation, and its corpus reload runs by
+  wall time. With `-use_cmp=0`, or with `setarch -R` and `-reload=0`, two runs are identical in coverage and
+  corpus; the merged `icash_sync_fuzz` shows the same. Not a defect of a module. The repeatable command is
+  `setarch -R <binary> -seed=1 -runs=200000 -reload=0`; the contributor brief (COMMON5) should name it for
+  mutation checks, where a mutant must be caught by the SAME run.
+- Thirteen guard mutations each fail a directed test and the fuzz (some only after inputs were steered to the token
+  margin and an event's end). Not verified: the old case names in the README's "no counterpart" table.
+- Whole tree at this merge: 2,389 result files and 19,837 tests per mode, all pass.
+
+## Notes from T605g (no partial tool list, ruling BN2)
+
+- T605g (b0be5151): until Front's `endpoints.table` holds every row of its `declare.table`, every request is
+  answered 503 with `Retry-After: 1` and `mcpserve.serve` stays silent and routes nothing. One function,
+  `endpoints_complete` (`lib/mod/endpoints/catalog`, target `:complete`), compares the two tables by content, not
+  by hash; `http.route` and `mcpserve.serve` both call it. No catalog entry and no lock changed.
+- `http.route`'s order: framing statuses, the clock's 503, the declaring 503, then 403/404/405. No caller can
+  change completeness; it is decided again after every start. `the_two_modules_never_both_answer_nor_both_stay_silent`
+  walks all 4,500 states of the pair.
+- **How long a start answers 503:** a new log is complete at Front's 6th tick (about 6 s; about 14 s once Money's
+  and Outside's families declare, 8 rows a step); a restart on a full log is complete at once; an upgrade with
+  changed rows answers 503 until they are accepted. Not applied: 16 rows a step would lift Front's step bound from
+  1,915,992 to about 2,178,520 bytes, above its `step_bytes` of 2,097,152. Decide after P714 (a step then reserves
+  its own kind's bound) and with the tick change (declaring then goes on by wakes of 1, not dense ticks).
+- **The parity runner** (`tools/parity/new`) rests turn by turn after every start and restart until the table is
+  complete, at most 30 ticks, else the run fails with `E_SETTLE`; cases never see a 503. The people case's
+  comparison of two tool lists became byte equality. The clubd `people_test` waits for completeness; the Front
+  stand-in declares 38 tools and has its own tick input.
+- Pins: `small.raw` 134,120 to 136,000 bytes, 430 to 450 records (folded 429 to 449); `new_clock` quiesced count
+  stays 7. No transcript, answer or parity result changed.
+- No `io.line` for the operator while declaring (it would change Front's step bound): a follow-up for the
+  operator's view of a start (phase 5).
+- Whole tree at this merge: 2,394 result files and 19,866 tests per mode, all pass.
+
+## Notes from T648e
+
+- T648e (c57a8281): `systems/money/books/ask_close`, the argument side of the old `closetool` (1,214 lines in the
+  header and sources; 6 result files, 44 tests). No merged expectation changed.
+- **The three asks answer every books tool exactly once** (`the_three_asks_answer_every_books_tool_once` calls the
+  three real modules for every tool number): `ask_lines` tools 0 to 4 and everything from 21 up, `ask_match` 5 to
+  9, `ask_close` 10 to 20.
+- Every tool needs all four reads, checked before the arguments. Refusals that come from stored state answer
+  `REFUSED` without words, with NEW refusal codes: 1 a label already taken, 2 a serial already taken, 3 a
+  printed-only device; a change of a fixed device field uses the existing `FIXED` reason. A refused `reopen_month`
+  keeps the reason text in the tail, as `monthend` answers. Errors that depend on state but read as argument
+  errors ("no file N", "pos_register: not with mirror none", the device-change message) stay `BAD_ARGUMENTS` with
+  their text. **For T649 (the views):** render codes 1 to 3 with the old words; not verified that a view does.
+- Nine guard mutations each fail a directed test and the fuzz; the serial-overlap mutant first survived both and
+  got a test (a serial used before the other device's first day) and a fuzz case. Fuzz 205 s, the last run local.
+- Whole tree at this merge: 2,400 result files and 19,910 tests per mode, all pass.
+
+## Notes from T674b
+
+- T674b (7a206be2): `systems/outside/viva/viva_request`, the Viva request builder (463 code lines; 6 result files,
+  42 tests). Stateless; it reads `viva.config` from `viva_parse`, so the request window and the parse window
+  always agree. No catalog entry added; `viva_sync` left no gap (the module never logs in by itself).
+- Credentials and the bearer are templates the host fills (`token_never_in_an_event`, `no_secret_in_any_event`).
+  Sales, wallets, beneficiaries and the account search go to a blob; the token call is answered inline. A `TOKEN`
+  go applies the search's checks (page above 0, a valid window), because it carries the search's argument. An
+  invalid configured start day refuses every operation, as the old builder did. Dates are limited to 1970 to 2199.
+  The old key checks and configuration text are gone: a missing secret comes back from the driver as
+  `NOT_CONFIGURED`.
+- **Found: the token cannot reach the host that needs it** (ruling BO): a captured value is bound to the host it
+  was taken from (`accounts.vivapayments.com`), the search goes to `api.vivapayments.com`. Task T547c in the host;
+  T677c depends on it. Until then the account search of the new Outside ends `NOT_CONFIGURED` against a real driver.
+- Six guard mutations are each caught by the same repeatable fuzz run (`setarch -R … -reload=0`, 39 s); a seventh
+  (the budget cap) changed no behaviour and was dropped: the cap is unreachable behind the window checks (say so in
+  T676b's README or remove it there).
+- Not verified: real Viva endpoints; the production wiring of the `viva.config` read (T676b).
+- Whole tree at this merge: 2,406 result files and 19,952 tests per mode, all pass.

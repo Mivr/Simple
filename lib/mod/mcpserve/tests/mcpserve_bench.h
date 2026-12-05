@@ -13,6 +13,7 @@
 #include "lib/mod/mcpserve/mcpserve.h"
 #include "lib/mod/mcpserve/tests/mcpserve_menu.h"
 #include "lib/rt/evtest/evtest.h"
+#include "lib/view/declare/declare.h"
 
 enum {
     BENCH_TICK = 4096,
@@ -70,6 +71,8 @@ extern const int64_t bench_t0;
 bool bench_open(void);
 bool bench_reset(void);
 bool bench_open_with(const endpoints_state *table);
+bool bench_front(const declare_table *table);
+const ev_catalog *bench_catalog_of(void);
 evtest_kit *bench_kit(void);
 endpoints_state *bench_table(void);
 const mcpserve_calls *bench_calls(void);

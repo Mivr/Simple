@@ -18,9 +18,11 @@ c_library(
         "//lib/mod/clock/catalog:catalog",
         "//lib/mod/declare/catalog:catalog",
         "//lib/mod/endpoints/catalog:catalog",
+        "//lib/mod/endpoints/catalog:complete",
         "//lib/mod/http/catalog:catalog",
         "//lib/mod/mcpserve/catalog:catalog",
         "//lib/rt/evdecl:evdecl",
+        "//lib/view/declare:declare",
     ],
     visibility = ["PUBLIC"],
 )
@@ -49,6 +51,18 @@ c_library(
     ],
 )
 
+c_library(
+    name = "pair",
+    srcs = ["tests/mcpserve_pair.c"],
+    headers = ["tests/mcpserve_pair.h"],
+    deps = ["//lib/mod/http:http"],
+    exported_deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(name = "mcpserve_pair_test", srcs = ["tests/mcpserve_pair_test.c"], deps = [":pair"])
+
+c_fuzz(name = "mcpserve_pair_fuzz", srcs = ["tests/mcpserve_pair_fuzz.c"], deps = [":pair"])
+
 c_test(name = "mcpserve_answer_test", srcs = ["tests/mcpserve_answer_test.c"], deps = [":bench", "//lib/rt/evtest:evtest"])
 
 c_test(name = "mcpserve_call_test", srcs = ["tests/mcpserve_call_test.c"], deps = [":bench", "//lib/rt/evtest:evtest"])
@@ -58,6 +72,8 @@ c_test(
     srcs = ["tests/mcpserve_park_test.c"],
     deps = [":bench", "//lib/rt/evtest:evtest", "//lib/view/caller:caller"],
 )
+
+c_test(name = "mcpserve_declaring_test", srcs = ["tests/mcpserve_declaring_test.c"], deps = [":bench", "//lib/rt/evtest:evtest"])
 
 c_test(name = "mcpserve_clock_test", srcs = ["tests/mcpserve_clock_test.c"], deps = [":bench", "//lib/rt/evtest:evtest"])
 

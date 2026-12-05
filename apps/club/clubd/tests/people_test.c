@@ -19,6 +19,7 @@ static void t_serves_people_over_mcp_in_simulation(ctest_t *test) {
     uint32_t second;
     memset(&report, 0, sizeof report);
     CHECK(test, kit_serving());
+    CHECK(test, kit_declared());
     first = kit_tool(hostsim_now(&kit_sim), "people", LIST_ARGUMENTS);
     CHECK(test, kit_quiet());
     CHECK(test, answered_with(first, "caller01@example.org"));

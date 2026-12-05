@@ -52,7 +52,7 @@ block. A block with a note starting `unreachable` or `table` is settled by its n
   refusal the real module never gives (`peopletool_refusal`: the texts of 6.3 rows 498, 504 and 518, `the change was
   not understood`, an unknown reason, an add or a change answered with no fact). The texts of 498, 504 and 518 have
   a module test of their own (T603a, T603c); end to end they cannot be reached.
-- `table`: the tool table; the golden `tools/list` and rows files compare it (`tools_list_of_the_present_tools_equals_golden`).
+- `table`: the tool table; the golden `tools/list` and rows files compare it (`the_first_tools_list_after_complete_equals_the_golden`).
 
 Row 515 (`Refused: the list of people is full ...`) is reached end to end (`peopletool_add_full`, `peopletool_list_full`).
 
@@ -64,7 +64,8 @@ Row 515 (`Refused: the list of people is full ...`) is reached end to end (`peop
   the people lists name the callers instead.
 - `tools/list` with a malformed token: the runners are in enforce mode, so `raw:garbage` is refused with `http 403` by
   both sides; the script expects 200 from its non-enforcing server. `identity_tools_list` checks that the new reply
-  for no caller and for a fixture token equal each other and hold the old entry of `people` byte for byte (phase 3
+  for no caller and for a fixture token equal each other byte for byte (`two_tools_lists_are_byte_equal`) and hold the
+  old entry of `people` byte for byte (phase 3
   compares the tools present only).
 
 ## Limits and layout

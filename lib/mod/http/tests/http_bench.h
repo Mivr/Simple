@@ -8,6 +8,7 @@
 #include "lib/mod/http/catalog/http_catalog.h"
 #include "lib/mod/http/http.h"
 #include "lib/rt/evtest/evtest.h"
+#include "lib/view/declare/declare.h"
 
 enum {
     HTTP_BENCH_RECEIVED_KIND = 4096,
@@ -34,6 +35,9 @@ bool http_bench_open(void);
 evtest_kit *http_bench_kit(void);
 endpoints_state *http_bench_scene(void);
 bool http_bench_preset(void);
+bool http_bench_front(const declare_table *table);
+const endpoints_state *http_bench_table_now(void);
+const declare_table *http_bench_front_now(void);
 void http_bench_add_row(uint8_t index, const char *path, uint8_t verbs);
 void http_bench_mcp_table(void);
 http_bench_request http_bench_ask(const char *path, uint8_t verb);

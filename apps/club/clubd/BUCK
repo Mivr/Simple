@@ -22,7 +22,7 @@ c_library(
     name = "kit",
     srcs = ["tests/kit.c"],
     headers = ["tests/kit.h"],
-    deps = ["//lib/base/core:core"],
+    deps = ["//apps/club/app:app", "//lib/base/core:core", "//lib/mod/endpoints/catalog:complete"],
     exported_deps = [
         ":root",
         "//lib/rt/evreplay:evreplay",

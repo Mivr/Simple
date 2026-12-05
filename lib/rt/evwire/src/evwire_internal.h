@@ -93,6 +93,7 @@ const ev_entry *evwire_system_entry(const ev_system *system, uint16_t kind);
 uint16_t evwire_route_into(const ev_route *route);
 uint16_t evwire_route_into_kind(const ev_route *route);
 const ev_instance *evwire_numbered(const ev_system *system, uint16_t number);
+bool evwire_emits_only_wake(const evwire_walk *walk, uint16_t handler);
 
 size_t evwire_name_bytes(const char *name);
 uint32_t evwire_name_words(const char *name);

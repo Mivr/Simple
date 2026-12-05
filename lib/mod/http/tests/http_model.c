@@ -25,7 +25,13 @@ static const model_phrase model_phrases[] = {
 static const char *const model_methods[] = {"POST", "GET", "HEAD", "PUT", "DELETE", "OPTIONS", "PATCH"};
 
 static http_model_answer model_status(uint16_t status) {
-    http_model_answer answer = {.answers = true, .status = status, .allow = 0};
+    http_model_answer answer = {.answers = true, .retry = false, .status = status, .allow = 0, .serve = 0};
+    return answer;
+}
+
+static http_model_answer model_declaring(void) {
+    http_model_answer answer = model_status(503);
+    answer.retry = true;
     return answer;
 }
 
@@ -50,6 +56,7 @@ static http_model_answer model_rows(const http_model_scene *scene, uint32_t path
         const endpoints_endpoint *row = &rows->endpoints[index];
         if (!model_row_holds(row, scene->tail, path_bytes)) continue;
         if (verb >= 1 && verb <= 7 && ((row->verbs >> (verb - 1)) & 1) != 0) answer.answers = false;
+        answer.serve = row->serve;
         answer.status = 405;
         answer.allow = row->verbs;
         return answer;
@@ -61,15 +68,27 @@ http_model_answer http_model_refused(const http_model_scene *scene, const http_r
     http_model_answer answer;
     if (event->reason == 1) return model_status(event->status);
     if (scene->time_us == INT64_MIN || event->reason == 2) return model_status(503);
+    if (!scene->complete) return model_declaring();
     if (event->reason == 3 || event->reason == 4) return model_status(403);
     if (event->reason != 5) return model_status(500);
     answer = model_rows(scene, event->path_bytes, event->verb);
     return answer.answers ? answer : model_status(404);
 }
 
+static bool model_parts_whole(const http_model_scene *scene, const http_received *event) {
+    uint64_t parts = (uint64_t)event->path_bytes + event->kid_bytes + event->email_bytes + event->claim_bytes +
+                     event->version_bytes + event->method_bytes + event->name_bytes + event->body_bytes;
+    return parts == scene->tail_bytes;
+}
+
 http_model_answer http_model_received(const http_model_scene *scene, const http_received *event) {
+    http_model_answer answer;
     if (scene->time_us == INT64_MIN) return model_status(503);
-    return model_rows(scene, event->path_bytes, event->verb);
+    if (!scene->complete) return model_declaring();
+    answer = model_rows(scene, event->path_bytes, event->verb);
+    if (answer.answers) return answer;
+    if (answer.serve != 1 || !model_parts_whole(scene, event)) return model_status(500);
+    return answer;
 }
 
 static const char *model_phrase_of(uint16_t status) {
@@ -115,6 +134,7 @@ uint32_t http_model_bytes(http_model_answer answer, char *out) {
     place = model_put(out, place, " ");
     place = model_put(out, place, model_phrase_of(status));
     place = model_put(out, place, "\r\n");
+    if (answer.retry) place = model_put(out, place, "Retry-After: 1\r\n");
     place = model_put_allow(out, place, answer.allow);
     return model_put(out, place, "Content-Length: 0\r\nConnection: close\r\n\r\n");
 }

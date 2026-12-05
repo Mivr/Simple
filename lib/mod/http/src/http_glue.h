@@ -4,6 +4,7 @@
 #include <stdint.h>
 
 #include "lib/mod/endpoints/catalog/endpoints_catalog.h"
+#include "lib/view/declare/declare.h"
 #include "lib/mod/http/catalog/http_catalog.h"
 #include "lib/mod/http/http.h"
 #include "lib/rt/evcontract/evcontract.h"
@@ -16,6 +17,7 @@ enum {
 };
 
 const endpoints_state *http_read_table(const ev_view *view);
+const declare_table *http_read_front(const ev_view *view);
 unsigned char *http_emit_send(ev_out *out, const http_send *event, uint32_t tail_bytes);
 
 void http_on_received(const ev_view *view, const ev_head *head, const http_received *event, ev_out *out);

@@ -137,9 +137,11 @@ static void t_the_module_is_http_route_with_no_state(ctest_t *test) {
     CHECK_EQ_U64(test, http_module.selector_count, 0);
     CHECK_EQ_U64(test, http_module.scratch_bytes, HTTP_ROUTE_ANSWER_BYTES);
     CHECK_EQ_U64(test, http_module.handler_count, 2);
-    CHECK_EQ_U64(test, http_module.read_count, 1);
+    CHECK_EQ_U64(test, http_module.read_count, 2);
     CHECK_EQ_STR(test, http_module.reads[0].selector, "endpoints.table");
     CHECK_EQ_U64(test, http_module.reads[0].bytes, ENDPOINTS_STATE_BYTES);
+    CHECK_EQ_STR(test, http_module.reads[1].selector, "declare.table");
+    CHECK_EQ_U64(test, http_module.reads[1].bytes, sizeof(declare_table));
     CHECK_EQ_U64(test, http_module.handlers[0].emits[0].most, 1);
     CHECK_EQ_U64(test, http_module.handlers[1].emits[0].most, 1);
 }
