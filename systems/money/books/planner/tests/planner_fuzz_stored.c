@@ -173,8 +173,25 @@ static void wild_other(fuzz_cursor *cursor, uint8_t pick) {
     if (pick == 2u) wild_deliver(BOOKS_APPLY_SUGGESTIONS, sizeof apply);
 }
 
+static void wild_bulk(fuzz_cursor *cursor) {
+    books_apply_suggestions apply;
+    uint32_t count = fuzz_byte(cursor) % 48u + 24u;
+    for (uint32_t line = 0; line < count; line++) {
+        (void)scene_line(1, "2026-11-10", -(int64_t)(fuzz_byte(cursor) % 90u) - 1, SCENE_KIND_FEE);
+    }
+    memset(&apply, 0, sizeof apply);
+    apply.call = direct_call();
+    apply.month_day = scene_day("2026-11-01");
+    memcpy(wild_bytes, &apply, sizeof apply);
+    wild_deliver(BOOKS_APPLY_SUGGESTIONS, sizeof apply);
+}
+
 void wild_request(fuzz_cursor *cursor) {
-    uint8_t pick = fuzz_byte(cursor) % 4u;
+    uint8_t pick = fuzz_byte(cursor) % 5u;
+    if (pick == 4u) {
+        wild_bulk(cursor);
+        return;
+    }
     direct_person(fuzz_byte(cursor) < 8u ? 0u : SCENE_PERSON);
     if (pick == 3u) wild_match(cursor);
     else wild_other(cursor, pick);

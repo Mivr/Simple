@@ -55,6 +55,7 @@ bool model_closed(const model_world *model, int32_t day);
 bool model_close(model_world *model, int32_t month_day);
 bool model_add_line(model_world *model, int64_t cents, int32_t day);
 model_answer model_fee_match(const model_world *model, uint32_t line);
+model_answer model_given_match(const model_world *model, uint32_t line, int64_t given);
 model_answer model_void_line(const model_world *model, uint32_t line);
 model_answer model_unmatch(const model_world *model, uint32_t match);
 void model_apply(model_world *model, uint16_t kind, uint32_t ref, const model_answer *answer);

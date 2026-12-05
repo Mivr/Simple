@@ -114,6 +114,16 @@ model_answer model_fee_match(const model_world *model, uint32_t ref) {
     return model_done(next, 3);
 }
 
+model_answer model_given_match(const model_world *model, uint32_t ref, int64_t given) {
+    const model_line *line = ref >= 1u && ref <= model->n_lines ? &model->lines[ref - 1u] : NULL;
+    model_answer answer = model_fee_match(model, ref);
+    if (line == NULL || (answer.outcome == BOOKS_OUTCOME_REFUSED && answer.refusal < PLANNER_FAIL_SIGN)) return answer;
+    if (line->cents > INT64_MAX - given || line->cents + given != 0) {
+        return model_refused(PLANNER_FAIL_UNBALANCED, 0, MODEL_NO_MATCH, 1);
+    }
+    return model_done(model->n_matches + 1u, 3);
+}
+
 model_answer model_void_line(const model_world *model, uint32_t ref) {
     const model_line *line = ref >= 1u && ref <= model->n_lines ? &model->lines[ref - 1u] : NULL;
     if (line == NULL) return model_refused(PLANNER_FAIL_REJECTED, BOOKS_BANKBOOK_REJECT_UNKNOWN, MODEL_NO_MATCH, 2);

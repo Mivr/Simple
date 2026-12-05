@@ -46,6 +46,15 @@ static void t_extreme_stored_amounts_are_refused(ctest_t *test) {
     CHECK_EQ_U64(test, scene_matches()->n_matches, 0);
 }
 
+static void t_a_sum_past_the_largest_amount_is_unbalanced(ctest_t *test) {
+    scene_why fee = scene_reason(BOOKS_REASON_FEE);
+    fee.reason_cents_given = 1;
+    fee.reason_cents = 100;
+    CHECK(test, one_fee_line(INT64_MAX));
+    CHECK_EQ_U64(test, direct_match(one_line, 1, &fee)->refusal, PLANNER_FAIL_UNBALANCED);
+    CHECK(test, direct_sound() && direct_total() == 1);
+}
+
 static void t_extreme_stored_days_do_not_overflow(ctest_t *test) {
     rules_item item;
     CHECK(test, one_fee_line(-500));
@@ -90,6 +99,7 @@ static void t_a_request_without_a_person_is_refused_by_its_owner(ctest_t *test) 
 
 CTEST_SUITE("planner_stored", {"counts_past_their_arrays_stay_in_bounds", t_counts_past_their_arrays_stay_in_bounds},
             {"extreme_stored_amounts_are_refused", t_extreme_stored_amounts_are_refused},
+            {"a_sum_past_the_largest_amount_is_unbalanced", t_a_sum_past_the_largest_amount_is_unbalanced},
             {"extreme_stored_days_do_not_overflow", t_extreme_stored_days_do_not_overflow},
             {"a_long_stored_label_keeps_the_note_whole", t_a_long_stored_label_keeps_the_note_whole},
             {"a_request_without_a_person_is_refused_by_its_owner",

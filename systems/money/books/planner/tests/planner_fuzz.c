@@ -7,7 +7,7 @@
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
-enum { WILD_FROM = 192, STORED_FIRST_MAX = 24, OPS_MAX = 64, MODEL_OPS = 6 };
+enum { WILD_FROM = 192, STORED_FIRST_MAX = 24, OPS_MAX = 64, MODEL_OPS = 7 };
 
 static model_world model;
 
@@ -91,6 +91,22 @@ static void model_match_op(fuzz_cursor *cursor) {
     model_apply(&model, BOOKS_MATCH, ref, &expected);
 }
 
+static void model_given_op(fuzz_cursor *cursor) {
+    uint32_t ref = fuzz_byte(cursor) % model.n_lines + 1u;
+    books_match_member members[] = {scene_member(BOOKS_MEMBER_LINE, ref)};
+    scene_why fee = scene_reason(BOOKS_REASON_FEE);
+    call_request call = direct_call();
+    int64_t cents = model.lines[ref - 1u].cents;
+    model_answer expected;
+    fee.reason_cents_given = 1;
+    fee.reason_cents = (int64_t)(fuzz_word(cursor) % 100000000u) + 1;
+    if (fuzz_byte(cursor) < 128u && cents < 0 && cents >= -100000000) fee.reason_cents = -cents;
+    expected = model_given_match(&model, ref, fee.reason_cents);
+    (void)direct_match(members, 1, &fee);
+    fuzz_check_answer(BOOKS_MATCH, &call, &expected);
+    model_apply(&model, BOOKS_MATCH, ref, &expected);
+}
+
 static void model_void_op(fuzz_cursor *cursor) {
     uint32_t ref = fuzz_byte(cursor) % (model.n_lines + 2u) + 1u;
     uint8_t reason = (uint8_t)(fuzz_byte(cursor) % 3u + 1u);
@@ -117,6 +133,7 @@ static void model_op(fuzz_cursor *cursor) {
     if (pick == 3u) model_match_op(cursor);
     if (pick == 4u) model_void_op(cursor);
     if (pick == 5u) model_unmatch_op(cursor);
+    if (pick == 6u && model.n_lines > 0u) model_given_op(cursor);
 }
 
 static void wild_run(fuzz_cursor *cursor, uint8_t start) {
