@@ -99,7 +99,7 @@ static bool approval_fact_ok(const staff_approval *approval) {
 void contracts_book_on_approved(contracts_book *state, const ev_head *head, const staff_approval *event) {
     const staff_approval *held;
     uint32_t index;
-    int32_t day = head->time_us > 0 ? eutime_local_day(head->time_us / CONTRACTS_MICROSECONDS, CONTRACTS_UTC_OFFSET_S) : 0;
+    int32_t day = eutime_local_day(head->time_us / CONTRACTS_MICROSECONDS, CONTRACTS_UTC_OFFSET_S);
     if (!approval_fact_ok(event)) {
         contracts_count_up(&state->n_rejected);
         return;

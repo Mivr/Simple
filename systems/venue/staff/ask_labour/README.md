@@ -77,7 +77,7 @@ Every request carries the `call.asked` fixed part whole. The answer to a request
 | `tests/ask_labour_contract_test.c`, `_approve_test.c`, `_read_test.c` | the contract, role, schedule and example calls; the read answers |
 | `tests/ask_labour_call_test.c` | broken calls, dropped envelopes, silent tools, the call prefix, one record per call |
 | `tests/ask_labour_stored_test.c` | stored extremes (T1) |
-| `tests/ask_labour_model*.c`, `tests/ask_labour_fuzz*.c`, `.h` | up to 10 stored records with extreme fields folded first, then arbitrary fixed parts and tails, and structured arguments against a model of the old order; a quarter through the kit, the rest straight to the handler |
+| `tests/ask_labour_model*.c`, `tests/ask_labour_fuzz*.c`, `.h` | up to 10 stored records with extreme fields folded first, then arbitrary fixed parts and tails, and structured arguments against a model of the old order, a quarter of `set_contract` calls aimed at a held contract of persons 2 and 3 to check the overlap fields; a quarter through the kit, the rest straight to the handler |
 
 ## Old cases not ported here
 

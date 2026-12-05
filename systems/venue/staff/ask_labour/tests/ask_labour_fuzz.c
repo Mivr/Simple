@@ -283,12 +283,24 @@ static bool tail_mismatch(const uint8_t *data, call_request prefix, const fuzz_s
     return true;
 }
 
+static void aim_at_overlap(model_call *call, uint8_t aim) {
+    static const uint8_t terms[][2] = {{2, 2}, {3, 0}};
+    const uint8_t *chosen = terms[(aim >> 2) & 1u];
+    call->picks[0] = 0;
+    call->picks[1] = (uint8_t)(2u + ((aim >> 3) & 1u));
+    call->picks[2] = chosen[0];
+    call->picks[3] = chosen[1];
+    call->picks[6] = 0;
+    call->picks[7] = 0;
+}
+
 static void run_structured(const uint8_t *data) {
     model_call call;
     call_request prefix;
     fuzz_delivered seen;
     fuzz_sending send = {.tail = (const unsigned char *)json, .flags = data[0]};
     model_choose(&call, data + 1);
+    if (call.tool == STAFF_TOOL_SET_CONTRACT && data[12] % 4u == 0u) aim_at_overlap(&call, data[12]);
     fuzz_keep_people();
     send.tail_bytes = model_json(&call, json, sizeof json);
     send.time_us = call.time_us;
