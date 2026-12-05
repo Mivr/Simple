@@ -1,0 +1,120 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "planner",
+    srcs = glob(["src/*.c"]),
+    headers = ["planner.h"] + glob(["src/*.h"]),
+    deps = [
+        "//lib/fmt/eutime:eutime",
+        "//lib/rt/evcontract:evcontract",
+        "//systems/money/bank/catalog:catalog",
+        "//systems/money/invoices/catalog:catalog",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/rt/evdecl:evdecl",
+        "//systems/money/books/bankbook:bankbook",
+        "//systems/money/books/catalog:catalog",
+        "//systems/money/books/monthend:monthend",
+        "//systems/money/books/recon:recon",
+        "//systems/money/books/rules:rules",
+        "//systems/money/shared/money_bank:money_bank",
+        "//systems/money/shared/money_invoices:money_invoices",
+        "//systems/money/shared/money_ledger_shared:money_ledger_shared",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "world",
+    srcs = [
+        "tests/planner_calls.c",
+        "tests/planner_direct.c",
+        "tests/planner_world.c",
+        "tests/planner_world_docs.c",
+        "tests/planner_world_old.c",
+    ],
+    headers = ["tests/planner_world.h"],
+    deps = [
+        "//lib/fmt/eutime:eutime",
+        "//lib/rt/evcat:evcat",
+        "//systems/money/foreign:foreign",
+        "//systems/money/money/catalog:catalog",
+        "//systems/money/pos/catalog:catalog",
+    ],
+    exported_deps = [
+        ":planner",
+        "//lib/rt/evcontract:evcontract",
+        "//lib/rt/evplan:evplan",
+        "//systems/money/bank/catalog:catalog",
+        "//systems/money/invoices/catalog:catalog",
+    ],
+)
+
+c_test(
+    name = "planner_match_test",
+    srcs = ["tests/planner_match_test.c"],
+    deps = [":world"],
+)
+
+c_test(
+    name = "planner_module_test",
+    srcs = ["tests/planner_module_test.c"],
+    deps = [
+        ":world",
+        "//lib/rt/evtest:evtest",
+    ],
+)
+
+c_test(
+    name = "planner_refuse_test",
+    srcs = ["tests/planner_refuse_test.c"],
+    deps = [":world"],
+)
+
+c_test(
+    name = "planner_world_test",
+    srcs = ["tests/planner_world_test.c"],
+    deps = [":world"],
+)
+
+c_test(
+    name = "planner_void_test",
+    srcs = ["tests/planner_void_test.c"],
+    deps = [":world"],
+)
+
+c_test(
+    name = "planner_apply_test",
+    srcs = ["tests/planner_apply_test.c"],
+    deps = [":world"],
+)
+
+c_test(
+    name = "planner_stored_test",
+    srcs = ["tests/planner_stored_test.c"],
+    deps = [":world"],
+)
+
+c_test(
+    name = "planner_words_test",
+    srcs = ["tests/planner_words_test.c"],
+    deps = [":world"],
+)
+
+c_library(
+    name = "fuzz_model",
+    srcs = [
+        "tests/planner_fuzz_model.c",
+        "tests/planner_fuzz_stored.c",
+    ],
+    headers = ["tests/planner_fuzz.h"],
+    deps = ["//lib/rt/evcat:evcat"],
+    exported_deps = [":world"],
+)
+
+c_fuzz(
+    name = "planner_fuzz",
+    srcs = ["tests/planner_fuzz.c"],
+    deps = [":fuzz_model"],
+)
