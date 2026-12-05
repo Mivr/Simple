@@ -2712,3 +2712,14 @@ What Simple fixes, and where:
   kept in the gate's approvals (scope `<path>:<line>-<pattern>`; a moved line needs a new signature), listed by the
   gate at registration. **Do not move these lines without telling the lead.**
 - Whole tree at this merge (feaf51e9): 2,482 result files and 20,445 tests per mode, all pass.
+
+## The gate reads Simple's catalogs (owner's choice (c), 2026-12-05)
+
+- The C gate adopts `evcat`'s canonical text as its entry hash and Simple's lock text as its lock format, and reads
+  the `ev_field` / `ev_entry` / `ev_catalog` initializers under gate-owned spelling rules (literals, enumerators,
+  unary `-`, `+`, `*`, `sizeof`, `offsetof`, the count idiom). Every lock must be reproduced byte for byte by the gate.
+- **Contract from now on:** the type and member names of `ev_field`, `ev_entry` and `ev_catalog`, and the lock text
+  format, are a gate contract. A task that renames them or changes how a lock is written STOPS and asks the lead,
+  who tells the gate session first. Catalog initializers use only the spellings above (no function calls, no macros,
+  no other expressions).
+- Later the gate's `catalog` judge may replace `evlock.py check` and `grows` in `tools/wave5-check.sh`.
