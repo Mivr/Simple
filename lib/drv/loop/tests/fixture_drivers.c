@@ -8,6 +8,8 @@ fake_driver fake_drivers[FIXTURE_DRIVERS];
 uint8_t turn_log[TURN_LOG];
 uint32_t turn_log_count;
 uint8_t take_log[TURN_LOG];
+uint8_t take_held_log[TURN_LOG];
+uint32_t first_unoffered;
 uint32_t take_log_count;
 void (*fake_turn_hook)(void);
 
@@ -18,6 +20,8 @@ void fake_reset(void) {
     memset(turn_log, 0, sizeof turn_log);
     turn_log_count = 0;
     memset(take_log, 0, sizeof take_log);
+    memset(take_held_log, 0, sizeof take_held_log);
+    first_unoffered = 0;
     take_log_count = 0;
     fake_turn_hook = NULL;
     for (uint8_t index = 0; index < FIXTURE_DRIVERS; index++) {
@@ -61,11 +65,34 @@ static void spin_again(fake_driver *driver, const evhost_delivery *delivery) {
     driver->spins++;
 }
 
+static uint8_t holding_mask(void) {
+    uint8_t mask = 0;
+    for (uint8_t index = 0; index < FIXTURE_DRIVERS; index++) {
+        if (drv_inlet_holding(&fake_drivers[index].inlet)) mask |= (uint8_t)(1u << index);
+    }
+    return mask;
+}
+
+static bool inbox_is_full(uint16_t system) {
+    if (system >= FIXTURE_SYSTEMS) return true;
+    return evinbox_count(&fx_host.inboxes[system]) >= fixture_application.systems[system]->inbox_inputs;
+}
+
+static void check_first_offer(void) {
+    const fake_driver *first = &fake_drivers[0];
+    evhost_space space;
+    if (!first->offer_first || !first->inlet.holding || (first->spin && first->spin_left > 0)) return;
+    if (!evhost_space_read(&fx_host, &space) || space.free_bytes < space.push_mark) return;
+    if (!inbox_is_full(first->inlet.held_system)) first_unoffered++;
+}
+
 static bool fake_take(void *self, const evhost_delivery *delivery) {
     fake_driver *driver = self;
     fixture_ask ask;
+    check_first_offer();
     remember(driver, delivery);
     spin_again(driver, delivery);
+    if (take_log_count < TURN_LOG) take_held_log[take_log_count] = holding_mask();
     if (take_log_count < TURN_LOG) take_log[take_log_count++] = driver->number;
     if (driver->answer_again && delivery->again) {
         evhost_input input = fx_input(CALM, ACT_QUIET, UNKNOWN_BASE + delivery->head.seq, &ask);
@@ -126,7 +153,8 @@ static void fake_turn(void *self, const drv_turn *turn) {
 }
 
 drv fake_port(fake_driver *driver) {
-    drv port = {.self = driver, .take = fake_take, .idle_ms = fake_idle, .turn = fake_turn, .busy = fake_busy};
+    drv port = {.self = driver, .take = fake_take, .idle_ms = fake_idle, .turn = fake_turn, .busy = fake_busy,
+                .inlet = driver->offer_first ? &driver->inlet : NULL};
     return port;
 }
 

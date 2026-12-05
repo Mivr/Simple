@@ -46,6 +46,25 @@ enum `DRVLOOP_RUN_STEPS` added after the first enum, `drvloop_config` and `drvlo
 every driver's `idle_ms`, the milliseconds until the next tick is due (0 when one is due or the first tick has not
 been pushed; not counted without tick bindings) and `DRVLOOP_WAIT_MAX_MS` (1,000).
 
+### The first driver (slot 0)
+
+The driver in slot 0 is the loop's first driver (the clock driver of `plan/wave5/perf-ticks.md` section 6 once it is
+wired; the console today). Two rules of the loop, both true whatever the driver does:
+
+- It turns first in every turn: the drivers turn in array order and slot 0 is first, after the tick part of step 2
+  (the order is pinned by `the_tick_part_still_runs_before_the_first_driver`: the tick is in its inbox when slot 0
+  turns).
+- An input it holds is offered again before any `take`. `drv.inlet` (last field, NULL by default) is the driver's
+  own `drv_inlet`; only slot 0's is read. `drvloop_deliver` offers, in this order, every held tick (the tick part)
+  and then the held input of slot 0's inlet, before it calls any `take` (also slot 0's own). A held input of another
+  driver is never offered by the loop: it goes in at that driver's own retry. With `inlet` NULL nothing changes.
+
+Order of one turn today: the tick part (held ticks offered, then the due tick per binding), the drivers' turns in
+array order (each retries its own held input first, D22), the bounded run, and inside the run for every delivery the
+held ticks, the held input of slot 0, then the `take` of each bound driver. The root puts the console in slot 0
+and sets no `inlet`, so the root's behaviour is unchanged (P723 puts the clock driver there). The tick part stays
+until P724.
+
 ### The tick guarantee
 
 A tick due at second N is in its system's inbox at the latest at the start of the second loop turn that begins at
@@ -84,7 +103,7 @@ space.
 
 | Table | Row | Meaning |
 |---|---|---|
-| `drivers` | `drv {self, take, idle_ms, turn, busy}` | at most `DRVLOOP_DRIVERS` (8); every function present |
+| `drivers` | `drv {self, take, idle_ms, turn, busy, inlet}` | at most `DRVLOOP_DRIVERS` (8); every function present |
 | `bindings` | `drv_binding {system, kind, driver}` | an outlet of `system` (index, 0-based, as `evhost_delivery.system`) with `head.kind == kind` goes to `drivers[driver]`; at most `DRVLOOP_BINDINGS` (128); `rt.step_refused` is kind 0; one row given twice is refused; several drivers may share one (system, kind) and take it in row order |
 | `ticks` | `drv_tick {system, kind}` | one `clock.tick` per second into this (system, kind); at most `DRVLOOP_TICKS` (16); a pair given twice is refused |
 
@@ -229,9 +248,10 @@ one turn, held inputs in order), `drvloop_tick_test`, `drvloop_tick_limits_test`
 per binding per turn, `missed`, backward steps, no wall clock, the catalog checks, saturation),
 `drvloop_flood_test`, `drvloop_flood_small_test` and `drvloop_flood_two_test` (the tick guarantee under a driver
 that floods an inbox and pushes again in every `take`, for an inbox of 4, of 1, and two systems),
-`drvloop_bound_test` (64 steps a turn, both spinning systems progress, 32-step fairness), `drvloop_long_test`
+`drvloop_first_test` (slot 0 turns first, its held input offered before any `take`, another driver's not, the tick part
+first), `drvloop_bound_test` (64 steps a turn, both spinning systems progress, 32-step fairness), `drvloop_long_test`
 (thousands of simulated seconds with `FULL` and low space; a crash and reopen), and the fuzz target
-`drvloop_fuzz` (random clock steps forward and back, scripted pushes, a flooding driver, a spinning outlet, low-space
+`drvloop_fuzz` (a first driver with an inlet that holds an input is in its model: at no `take` does it hold while its inbox has room; random clock steps forward and back, scripted pushes, a flooding driver, a spinning outlet, low-space
 episodes, crashes and reopens, deliveries with extreme fields; after every turn: a declared result, at most
 `63 + group_steps` steps, no tick late by the guarantee outside low space, `work_left` and `low_space` as the result
 says; at the end: every outlet reached exactly its bound drivers once, and for each of the three tick bindings the

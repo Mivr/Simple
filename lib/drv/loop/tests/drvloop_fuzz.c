@@ -17,6 +17,7 @@ typedef struct {
 typedef struct {
     uint32_t budget[FIXTURE_DRIVERS];
     bool started;
+    bool first_holds;
     bool stopped;
     int64_t first;
     int64_t latest;
@@ -59,6 +60,7 @@ static bool seen_twice(const fake_driver *driver, uint32_t upto) {
 }
 
 static void check_drivers(void) {
+    require(first_unoffered == 0);
     for (uint8_t number = 0; number < FIXTURE_DRIVERS; number++) {
         const fake_driver *driver = &fake_drivers[number];
         require(driver->seen_count <= FAKE_SEEN);
@@ -75,6 +77,8 @@ static void restart(void) {
     (void)simfs_revive(&fx_fs);
     fx_process_died();
     fake_reset();
+    fake_drivers[0].offer_first = model.first_holds;
+    fake_drivers[1].offer_first = true;
     require(fx_open());
 }
 
@@ -251,6 +255,9 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     memset(&model, 0, sizeof model);
     for (uint8_t number = 0; number < FIXTURE_DRIVERS; number++) model.budget[number] = DELIVERY_BUDGET;
     fx_reset();
+    model.first_holds = (next_byte(&bytes) & 1u) != 0;
+    fake_drivers[0].offer_first = model.first_holds;
+    fake_drivers[1].offer_first = true;
     fx_settings.ticks[fx_settings.tick_count++] = (drv_tick){.system = ECHO, .kind = ECHO_TICK};
     fx_settings.ticks[fx_settings.tick_count++] = (drv_tick){.system = LONE, .kind = LONE_TICK};
     fx_ring_to(1);
