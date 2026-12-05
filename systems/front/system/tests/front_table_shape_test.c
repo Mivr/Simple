@@ -6,19 +6,15 @@
 #include "systems/front/system/tests/golden_rows.h"
 #include "tools/parity/golden/rows_bank.h"
 #include "tools/parity/golden/rows_books.h"
-#include "tools/parity/golden/rows_calendar.h"
 #include "tools/parity/golden/rows_cash.h"
-#include "tools/parity/golden/rows_feedback.h"
 #include "tools/parity/golden/rows_invoices.h"
-#include "tools/parity/golden/rows_labour.h"
 #include "tools/parity/golden/rows_money.h"
 #include "tools/parity/golden/rows_monthend.h"
 #include "tools/parity/golden/rows_notifications.h"
 #include "tools/parity/golden/rows_pos.h"
-#include "tools/parity/golden/rows_shifts.h"
 #include "tools/parity/golden/rows_sync.h"
 
-enum { OTHER_FAMILIES = 13, TOOL_ROWS = 16, NAME_BYTES = 64 };
+enum { OTHER_FAMILIES = 9, TOOL_ROWS = 40, TOOL_TABLES = 7, NAME_BYTES = 64 };
 
 typedef struct {
     const unsigned char *bytes;
@@ -27,11 +23,9 @@ typedef struct {
 
 static const other_row others[OTHER_FAMILIES] = {
     {golden_rows_bank, &golden_rows_bank_len}, {golden_rows_books, &golden_rows_books_len},
-    {golden_rows_calendar, &golden_rows_calendar_len}, {golden_rows_cash, &golden_rows_cash_len},
-    {golden_rows_feedback, &golden_rows_feedback_len}, {golden_rows_invoices, &golden_rows_invoices_len},
-    {golden_rows_labour, &golden_rows_labour_len}, {golden_rows_money, &golden_rows_money_len},
-    {golden_rows_monthend, &golden_rows_monthend_len}, {golden_rows_notifications, &golden_rows_notifications_len},
-    {golden_rows_pos, &golden_rows_pos_len}, {golden_rows_shifts, &golden_rows_shifts_len},
+    {golden_rows_cash, &golden_rows_cash_len}, {golden_rows_invoices, &golden_rows_invoices_len},
+    {golden_rows_money, &golden_rows_money_len}, {golden_rows_monthend, &golden_rows_monthend_len},
+    {golden_rows_notifications, &golden_rows_notifications_len}, {golden_rows_pos, &golden_rows_pos_len},
     {golden_rows_sync, &golden_rows_sync_len}};
 
 static golden_file other_file(size_t index) {
@@ -47,9 +41,13 @@ static bool family_declared(const char *name) {
 
 static void t_only_families_of_present_subsystems_are_declared(ctest_t *test) {
     char name[NAME_BYTES];
-    CHECK_EQ_U64(test, front_table.family_count, 2);
+    CHECK_EQ_U64(test, front_table.family_count, 6);
+    CHECK(test, family_declared("calendar"));
     CHECK(test, family_declared("people"));
+    CHECK(test, family_declared("feedback"));
     CHECK(test, family_declared("reservations"));
+    CHECK(test, family_declared("shifts"));
+    CHECK(test, family_declared("labour"));
     for (size_t index = 0; index < OTHER_FAMILIES; index++) {
         CHECK(test, golden_value(other_file(index), (golden_key){"family.name", 0}, name, sizeof name));
         CHECK(test, !family_declared(name));
@@ -76,6 +74,7 @@ static void t_the_mcp_endpoint_is_a_row(ctest_t *test) {
 
 static char tool_names[TOOL_ROWS][NAME_BYTES];
 static declare_tool tool_rows[TOOL_ROWS];
+static declare_table tool_tables[TOOL_TABLES - 1];
 
 static uint16_t fill_tools(golden_file file, uint16_t used) {
     size_t count = golden_count(file, "tool.name");
@@ -87,14 +86,19 @@ static uint16_t fill_tools(golden_file file, uint16_t used) {
 }
 
 static void t_every_action_runs_a_tool_of_the_golden_toolsets(ctest_t *test) {
-    uint16_t people_count = fill_tools(golden_people(), 0);
-    uint16_t total = fill_tools(golden_reservations(), people_count);
-    declare_table people_table = {.tools = tool_rows, .tool_count = people_count};
-    declare_table reservations_table = {.tools = tool_rows + people_count, .tool_count = (uint16_t)(total - people_count)};
-    const declare_table *const tables[3] = {&front_table, &people_table, &reservations_table};
+    const golden_file files[TOOL_TABLES - 1] = {golden_calendar(), golden_people(), golden_feedback(),
+                                                golden_reservations(), golden_shifts(), golden_labour()};
+    const declare_table *tables[TOOL_TABLES] = {&front_table};
+    uint16_t total = 0;
     declare_clash clash;
+    for (size_t index = 0; index < TOOL_TABLES - 1; index++) {
+        uint16_t used = fill_tools(files[index], total);
+        tool_tables[index] = (declare_table){.tools = tool_rows + total, .tool_count = (uint16_t)(used - total)};
+        tables[index + 1] = &tool_tables[index];
+        total = used;
+    }
     CHECK_EQ_U64(test, total, front_table.action_count);
-    CHECK_EQ_U64(test, declare_tables_check(tables, 3, &clash), DECLARE_FINE);
+    CHECK_EQ_U64(test, declare_tables_check(tables, TOOL_TABLES, &clash), DECLARE_FINE);
 }
 
 static void t_declare_table_check_passes(ctest_t *test) {

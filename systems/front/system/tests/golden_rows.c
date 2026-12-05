@@ -69,3 +69,11 @@ golden_file golden_people(void) { return (golden_file){golden_rows_people, golde
 golden_file golden_reservations(void) { return (golden_file){golden_rows_reservations, golden_rows_reservations_len}; }
 
 golden_file golden_server(void) { return (golden_file){golden_rows_server, golden_rows_server_len}; }
+
+golden_file golden_calendar(void) { return (golden_file){golden_rows_calendar, golden_rows_calendar_len}; }
+
+golden_file golden_feedback(void) { return (golden_file){golden_rows_feedback, golden_rows_feedback_len}; }
+
+golden_file golden_labour(void) { return (golden_file){golden_rows_labour, golden_rows_labour_len}; }
+
+golden_file golden_shifts(void) { return (golden_file){golden_rows_shifts, golden_rows_shifts_len}; }

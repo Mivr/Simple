@@ -12,8 +12,8 @@ exports its row arrays (`front_server`, `front_families`, `front_actions`, `fron
 | Rows | Content |
 |---|---|
 | server (row 0) | the old server's `name`, `version` and `instructions` as in `tools/parity/golden/rows/server.txt`; `has_directory` 1; `service_email` `invoice-reader@service.invalid` (ruling AS1); no service name |
-| families | `people` (order 1) and `reservations` (order 6), the families of the subsystems that exist (D45) |
-| actions | the 4 `people` and the 6 `reservations` actions, in the order of the golden files |
+| families | `calendar` (order 0), `people` (1), `feedback` (3), `reservations` (6), `shifts` (7), `labour` (14): the families of Venue's five subsystems (D45, T619a), in registry order; the order field is the golden registry index |
+| actions | the 3 `calendar`, 4 `people`, 8 `feedback`, 6 `reservations`, 10 `shifts` and 7 `labour` actions (38), in the order of the golden files |
 | endpoints | row 0: `/mcp`, `POST`, MCP, order 0 (host 5.5) |
 | tools | none: the tool rows belong to the subsystems that answer them (D36) |
 
@@ -21,9 +21,9 @@ Later tasks of the Front chain add the families and actions of the other subsyst
 
 ## Tests of the table
 
-`front_table_golden_test` compares each family, action and the server row with `tools/parity/golden/rows/`.
-`front_table_shape_test` checks that only the present families are declared, the `/mcp` endpoint row and its wire bytes,
-`declare_table_check`, and `declare_tables_check` against tool tables named by the golden toolsets.
+`front_table_golden_test` compares each family (`calendar`, `people`, `feedback`, `reservations`, `shifts`, `labour`), its actions and the server row with `tools/parity/golden/rows/` (`<family>_rows_equal_golden`).
+`front_table_shape_test` checks that only the present families are declared (`only_families_of_present_subsystems_are_declared`: money, cash, pos, bank, invoices, books, monthend, notifications and sync stay out), the `/mcp` endpoint row and its wire bytes,
+`declare_table_check`, and `declare_tables_check` against seven tool tables named by the golden toolsets of the six families (38 tools).
 
 ## The system declaration
 
