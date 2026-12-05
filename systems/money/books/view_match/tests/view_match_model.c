@@ -79,21 +79,29 @@ static bool each_holds(const model_state *state, const books_answered *answered)
     return true;
 }
 
+static model_reply match_done(const model_state *state, const model_call *call) {
+    const books_answered *answered = call->answered;
+    if (answered->status == 1u) {
+        if (call->tail_bytes != 0u || !each_holds(state, answered)) return broken();
+        model_reset();
+        model_each(state, answered);
+        return finished(false);
+    }
+    if (!notes_hold(state, call)) return broken();
+    model_reset();
+    model_matched(state, call);
+    return finished(false);
+}
+
 static model_reply match_reply(const model_state *state, const model_call *call) {
     const books_answered *answered = call->answered;
-    model_reply empty = {0};
     if (answered->outcome == BOOKS_OUTCOME_REFUSED && call->tail_bytes == 0u && answered->status <= 1u) {
         model_reset();
         model_match_refused(state, answered);
         return finished(true);
     }
     if (answered->outcome != BOOKS_OUTCOME_DONE || answered->status > 1u) return broken();
-    if (answered->status == 1u && (call->tail_bytes != 0u || !each_holds(state, answered))) return broken();
-    if (answered->status == 0u && !notes_hold(state, call)) return broken();
-    model_reset();
-    if (answered->status == 1u) model_each(state, answered); else model_matched(state, call);
-    empty = finished(false);
-    return empty;
+    return match_done(state, call);
 }
 
 static model_reply unmatch_reply(const model_state *state, const model_call *call) {
@@ -137,6 +145,16 @@ static model_reply suggest_reply(const model_state *state, const model_call *cal
     return finished(false);
 }
 
+static model_reply by_tool(const model_state *state, const model_call *call) {
+    switch (call->answered->call.ticket.tool) {
+    case 5: return suggest_reply(state, call);
+    case 6: return apply_reply(state, call);
+    case 7: return match_reply(state, call);
+    case 8: return unmatch_reply(state, call);
+    default: return void_reply(state, call);
+    }
+}
+
 model_reply model_answered(const model_state *state, const model_call *call) {
     const books_answered *answered = call->answered;
     uint16_t tool = answered->call.ticket.tool;
@@ -145,11 +163,5 @@ model_reply model_answered(const model_state *state, const model_call *call) {
     if (answered->text_bytes != call->tail_bytes) return broken();
     if (text) return text_reply(call);
     if (!state->complete) return broken();
-    switch (tool) {
-    case 5: return suggest_reply(state, call);
-    case 6: return apply_reply(state, call);
-    case 7: return match_reply(state, call);
-    case 8: return unmatch_reply(state, call);
-    default: return void_reply(state, call);
-    }
+    return by_tool(state, call);
 }

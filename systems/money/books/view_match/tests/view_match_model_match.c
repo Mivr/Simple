@@ -137,6 +137,10 @@ void model_dissolved(const model_state *state, const model_call *call) {
 void model_unmatch_refused(const model_state *state, const books_answered *answered) {
     model_failure failure;
     model_failure_of(state, answered, &failure);
+    if (failure.kind == PLANNER_FAIL_NOT_RECORDED) {
+        model_put("Not dissolved: the change could not be recorded.\n");
+        return;
+    }
     if (failure.kind != PLANNER_FAIL_DISSOLVED) {
         model_refusal(&failure);
         return;
@@ -217,6 +221,6 @@ void model_void_refused(const books_answered *answered) {
     } else if (answered->refusal == PLANNER_FAIL_REJECTED) {
         void_rejected(answered);
     } else {
-        model_put("Refused: the change could not be recorded; nothing changed.\n");
+        model_put("Not voided: the change could not be recorded.\n");
     }
 }

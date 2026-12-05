@@ -39,7 +39,9 @@ static rules_inputs inputs_of(const model_state *state) {
     return inputs;
 }
 
-static void held_state(const model_state *state, uint8_t kind, uint32_t ref, const uint32_t *matches, size_t count) {
+static void held_state(const model_state *state, recon_ref subject, const uint32_t *matches, size_t count) {
+    uint8_t kind = subject.kind;
+    uint32_t ref = subject.ref;
     rules_inputs inputs = inputs_of(state);
     uint32_t unbalanced = first_unbalanced(state, matches, count);
     if (rules_settled(&inputs, kind, ref)) {
@@ -68,7 +70,7 @@ static void state_text(const model_state *state, uint8_t kind, uint32_t ref) {
         model_put("unmatched");
         return;
     }
-    held_state(state, kind, ref, matches, count);
+    held_state(state, held, matches, count);
 }
 
 static void line_state(const model_state *state, const books_bankbook_line_set *line) {

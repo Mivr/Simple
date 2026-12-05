@@ -50,6 +50,10 @@ void view_match_fill_unmatch_refused(rows *builder, const void *subject) {
     view_match_failure failure;
     view_match_failure_of(held, &failure);
     rows_begin(builder, VIEW_MATCH_SHAPE_HEAD);
+    if (failure.kind == PLANNER_FAIL_NOT_RECORDED) {
+        rows_literal(builder, "Not dissolved: the change could not be recorded.\n");
+        return;
+    }
     if (failure.kind != PLANNER_FAIL_DISSOLVED) {
         view_match_put_refusal(builder, &failure);
         return;
@@ -151,7 +155,7 @@ static void view_match_put_void_refusal(rows *builder, const books_answered *ans
     } else if (answered->refusal == PLANNER_FAIL_REJECTED) {
         view_match_put_void_rejected(builder, answered);
     } else {
-        rows_literal(builder, "Refused: the change could not be recorded; nothing changed.\n");
+        rows_literal(builder, "Not voided: the change could not be recorded.\n");
     }
 }
 

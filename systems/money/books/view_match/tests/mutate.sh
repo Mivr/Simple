@@ -35,5 +35,7 @@ semicolon@view_match_fail.c@    if (failure->kind == PLANNER_FAIL_UNBALANCED || 
 void_reason@view_match_on.c@answered->reason >= BOOKS_VOID_DUPLICATE && answered->reason <= BOOKS_VOID_OTHER;@answered->reason <= BOOKS_VOID_OTHER;
 reads@view_match_on.c@    return subject->scratch != NULL && reads->book != NULL@    return reads->book != NULL
 continuation@view_match_apply.c@    if (answered->item >= answered->count) return;@    if (answered->item > answered->count) return;
+note@view_match_notes.c@ is now marked paid by bank (it had no payment link).\n@ is now marked paid by bank.\n
+still_open@view_match_apply.c@rows_literal(builder, "Still unmatched in ");@rows_literal(builder, "Still unmatched on ");
 LIST
 git -C "$root" status --short systems/money/books/view_match/src
