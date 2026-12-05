@@ -49,14 +49,14 @@ static void t_bad_arguments_without_a_text_or_with_paths_are_broken(ctest_t *tes
     CHECK(test, broken(&empty, &none) && broken(&with_path, &path));
 }
 
-static void t_a_tool_outside_the_view_gets_no_reply(ctest_t *test) {
+static void t_a_files_answer_for_another_tool_gets_the_broken_text(ctest_t *test) {
     const vfb_tail none = {0};
     CHECK(test, opened());
     for (uint16_t tool = VIEW_FILES_TOOL_SUBMIT_READING + 1u; tool <= CALL_TOOL_MAX && tool < 14u; tool++) {
         invoices_answered_files answered = vfb_waiting(false, 0);
         answered.call.ticket.tool = tool;
-        CHECK(test, vfb_deliver(&answered, &none) == EVTEST_OK);
-        CHECK_EQ_U64(test, evtest_output_count(&vfb_kit()->bench), 0);
+        CHECK(test, broken(&answered, &none));
+        CHECK_EQ_U64(test, evtest_output_count(&vfb_kit()->bench), 1);
     }
 }
 
@@ -267,7 +267,7 @@ CTEST_SUITE("view_files_reply",
             {"bad_arguments_are_the_text_and_a_line_end", t_bad_arguments_are_the_text_and_a_line_end},
             {"a_broken_answer_is_the_unavailable_text", t_a_broken_answer_is_the_unavailable_text},
             {"bad_arguments_without_a_text_or_with_paths_are_broken", t_bad_arguments_without_a_text_or_with_paths_are_broken},
-            {"a_tool_outside_the_view_gets_no_reply", t_a_tool_outside_the_view_gets_no_reply},
+            {"a_files_answer_for_another_tool_gets_the_broken_text", t_a_files_answer_for_another_tool_gets_the_broken_text},
             {"outcomes_a_tool_cannot_have_are_broken", t_outcomes_a_tool_cannot_have_are_broken},
             {"a_waiting_list_has_nothing_else_set", t_a_waiting_list_has_nothing_else_set},
             {"a_file_needs_its_invoice_its_texts_and_its_result", t_a_file_needs_its_invoice_its_texts_and_its_result},

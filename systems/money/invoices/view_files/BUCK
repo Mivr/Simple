@@ -15,6 +15,7 @@ c_library(
     exported_deps = [
         "//lib/rt/evdecl:evdecl",
         "//systems/money/invoices/catalog:catalog",
+        "//systems/money/invoices/invoices_lines:invoices_lines",
         "//systems/money/shared/money_bank:money_bank",
         "//systems/money/shared/money_invoices:money_invoices",
         "//systems/money/shared/money_ledger_shared:money_ledger_shared",
@@ -37,6 +38,7 @@ c_library(
         "//lib/rt/evtest:evtest",
         "//lib/view/rows:rows",
         "//systems/money/invoices/catalog:catalog",
+        "//systems/money/invoices/invoices_lines:invoices_lines",
         "//systems/money/shared/money_bank:money_bank",
         "//systems/money/shared/money_invoices:money_invoices",
         "//systems/money/shared/money_ledger_shared:money_ledger_shared",
@@ -99,6 +101,7 @@ c_library(
     exported_deps = [
         "//lib/base/core:core",
         "//systems/money/invoices/catalog:catalog",
+        "//systems/money/invoices/invoices_lines:invoices_lines",
         "//systems/money/shared/money_bank:money_bank",
         "//systems/money/shared/money_invoices:money_invoices",
         "//systems/money/shared/money_ledger_shared:money_ledger_shared",

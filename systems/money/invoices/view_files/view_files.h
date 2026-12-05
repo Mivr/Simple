@@ -26,7 +26,6 @@ enum { VIEW_FILES_TOOL_SUBMIT_FILE = 0, VIEW_FILES_TOOL_LIST_FILES = 1, VIEW_FIL
 enum {
     VIEW_FILES_TEXT_BUDGET = 24000,
     VIEW_FILES_NOT_SHOWN_RESERVE = 128,
-    VIEW_FILES_NEARLY_FULL_PERCENT = 10
 };
 
 _Static_assert(VIEW_FILES_TOOL_SUBMIT_READING + 1 < INVOICES_TOOLS, "the three file tools lead the tool rows of invoices_table");

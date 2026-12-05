@@ -5,14 +5,14 @@
 
 void view_files_fill_bad_arguments(rows *builder, const void *subject) {
     const view_files_subject *view_subject = subject;
-    rows_begin(builder, VIEW_FILES_SHAPE_TEXT);
-    view_files_put_user(builder, view_subject->text);
+    rows_begin(builder, INVOICES_LINES_SHAPE_TEXT);
+    invoices_lines_put_user(builder, view_subject->text);
     rows_literal(builder, "\n");
 }
 
 void view_files_fill_broken(rows *builder, const void *subject) {
     (void)subject;
-    rows_begin(builder, VIEW_FILES_SHAPE_TEXT);
+    rows_begin(builder, INVOICES_LINES_SHAPE_TEXT);
     rows_literal(builder, "the invoice list is not available.\n");
 }
 
@@ -24,6 +24,6 @@ void view_files_put_refusal(rows *builder, const char *what, uint8_t reason) {
     rows_literal(builder, "Refused: ");
     rows_literal(builder, what);
     rows_literal(builder, " is not valid (reason ");
-    view_files_put_number(builder, reason);
+    invoices_lines_put_number(builder, reason);
     rows_literal(builder, "); nothing changed.\n");
 }

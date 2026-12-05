@@ -17,7 +17,7 @@ static view_files_plan view_files_broken(void) {
 }
 
 static bool view_files_bound(const view_files_subject *subject) {
-    return subject->invoices != NULL && subject->ledger != NULL && subject->bank != NULL && subject->venue != NULL;
+    return subject->world.invoices != NULL && subject->world.ledger != NULL && subject->world.bank != NULL && subject->world.venue != NULL;
 }
 
 static view_files_plan view_files_arguments(const view_files_subject *subject) {
@@ -47,7 +47,7 @@ view_files_plan view_files_plan_for(const view_files_subject *subject, uint32_t 
 }
 
 static int32_t view_files_today_of(int64_t seconds) {
-    const int64_t last = (int64_t)VIEW_FILES_LAST_DAY * VIEW_FILES_SECONDS_PER_DAY;
+    const int64_t last = (int64_t)INVOICES_LINES_LAST_DAY * INVOICES_LINES_SECONDS_PER_DAY;
     int64_t clamped = seconds < 0 ? 0 : (seconds > last ? last : seconds);
     return eutime_local_day(clamped, MONEY_INVOICES_UTC_OFFSET_S);
 }
@@ -64,10 +64,10 @@ static view_files_subject view_files_subject_of(const ev_view *view, const ev_he
     uint32_t tail_bytes = 0;
     uint32_t used = 0;
     const unsigned char *tail = ev_view_tail(view, &tail_bytes);
-    view_files_subject subject = {.answered = event, .invoices = view_files_read_invoices(view),
-                                  .ledger = view_files_read_ledger(view), .bank = view_files_read_bank(view),
-                                  .venue = view_files_read_venue(view)};
-    subject.today = view_files_today_of(view_files_seconds_of(head->time_us));
+    view_files_subject subject = {.answered = event,
+                                  .world = {.invoices = view_files_read_invoices(view), .ledger = view_files_read_ledger(view),
+                                            .bank = view_files_read_bank(view), .venue = view_files_read_venue(view)}};
+    subject.world.today = view_files_today_of(invoices_lines_seconds_of(head->time_us));
     subject.text = view_files_part(tail, tail_bytes, &used, event->text_bytes);
     subject.path = view_files_part(tail, tail_bytes, &used, event->path_len);
     subject.drive_id = view_files_part(tail, tail_bytes, &used, event->drive_id_len);
@@ -82,7 +82,6 @@ void view_files_on_answered_files(const ev_view *view, const ev_head *head, cons
     call_reply fixed = {0};
     uint32_t bytes;
     unsigned char *reply_tail;
-    if (event->call.ticket.tool > VIEW_FILES_TOOL_SUBMIT_READING) return;
     (void)ev_view_tail(view, &tail_bytes);
     plan = view_files_plan_for(&subject, tail_bytes);
     reply = (rows_reply){.fill = plan.fill, .subject = &subject, .is_error = plan.is_error};

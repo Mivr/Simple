@@ -35,16 +35,15 @@ file_drive_length@view_files_holds.c@answered->path_len == 0u || answered->drive
 file_flags@view_files_holds.c@return answered->result == INVOICES_RESULT_UNCHANGED || answered->flags == 0u;@return true;
 same_copy@view_files_file.c@if (!view_files_same_copy(subject, answered->invoice)) view_files_put_copy(builder, subject);@
 incomplete_flag@view_files_file.c@(answered->flags & INVOICES_FILES_TEXT_INCOMPLETE) != 0u@(answered->flags & INVOICES_FILES_TOPPED_UP) != 0u
-topped_flag@view_files_file.c@if ((answered->flags & INVOICES_FILES_TOPPED_UP) != 0u) view_files_put_warning(builder, subject);@
+topped_flag@view_files_file.c@if ((answered->flags & INVOICES_FILES_TOPPED_UP) != 0u) invoices_lines_put_warning(builder, &subject->world);@
 ibans_flag@view_files_reading.c@(answered->flags & INVOICES_FILES_IBANS_FULL) != 0u@(answered->flags & INVOICES_FILES_TEXT_INCOMPLETE) != 0u
-reading_warning@view_files_reading.c@if (answered->result == INVOICES_RESULT_DONE) view_files_put_warning(builder, view_subject);@
+reading_warning@view_files_reading.c@if (answered->result == INVOICES_RESULT_DONE) invoices_lines_put_warning(builder, &view_subject->world);@
 reading_state_range@view_files_holds.c@answered->reading_state > INVOICES_SKIPPED@answered->reading_state >= INVOICES_SKIPPED
 needs_record@view_files_holds.c@(!needs || money_invoices_exists@(needs || money_invoices_exists
 offset_skip@view_files_waiting.c@index++ < subject->answered->offset@index++ <= subject->answered->offset
 page_budget@view_files_waiting.c@(int64_t)VIEW_FILES_TEXT_BUDGET - VIEW_FILES_NOT_SHOWN_RESERVE@(int64_t)VIEW_FILES_TEXT_BUDGET
 include_unreadable@view_files_waiting.c@(subject->answered->include_unreadable != 0u && state == INVOICES_UNREADABLE)@(subject->answered->include_unreadable == 0u && state == INVOICES_UNREADABLE)
-tool_outside@view_files_on.c@    if (event->call.ticket.tool > VIEW_FILES_TOOL_SUBMIT_READING) return;@
+tool_range@view_files_on.c@tool > VIEW_FILES_TOOL_SUBMIT_READING || parts@tool >= VIEW_FILES_TOOL_SUBMIT_READING || parts
 full_text@view_files_file.c@if (reason != INVOICES_REJECT_FULL) {@if (reason == INVOICES_REJECT_FULL) {
-nearly_full@view_files_checks.c@capacity * VIEW_FILES_NEARLY_FULL_PERCENT@capacity * (VIEW_FILES_NEARLY_FULL_PERCENT + 1)
 LIST
 git -C "$root" status --short systems/money/invoices/view_files/src

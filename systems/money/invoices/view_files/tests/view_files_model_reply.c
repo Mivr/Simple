@@ -71,15 +71,11 @@ static bool arguments_hold(const invoices_answered_files *answered) {
            answered->path_len == 0 && answered->drive_id_len == 0;
 }
 
-bool fmodel_replies(const fmodel_call *call) {
-    return call->answered->call.ticket.tool <= MODEL_READING;
-}
-
 bool fmodel_reply(const fmodel_call *call, fmodel_text *text, bool *is_error) {
     const invoices_answered_files *answered = call->answered;
     uint64_t parts = (uint64_t)answered->text_bytes + answered->path_len + answered->drive_id_len;
     *is_error = true;
-    if (parts != call->tail_bytes) return fmodel_broken_text(text);
+    if (answered->call.ticket.tool > MODEL_READING || parts != call->tail_bytes) return fmodel_broken_text(text);
     if (answered->outcome < INVOICES_OUTCOME_READ || answered->outcome == INVOICES_OUTCOME_BROKEN) return fmodel_broken_text(text);
     if (answered->outcome > INVOICES_OUTCOME_REFUSED) {
         if (!arguments_hold(answered)) return fmodel_broken_text(text);

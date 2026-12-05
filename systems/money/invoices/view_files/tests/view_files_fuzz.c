@@ -143,10 +143,6 @@ static int64_t run_direct(const invoices_answered_files *answered, uint32_t tail
     call.bound = missing == 0;
     direct_run.reads_missing = missing;
     vfb_direct(answered, (const char *)tail, tail_bytes, &direct_run);
-    if (!fmodel_replies(&call)) {
-        require(direct_run.reserves == 0 && direct_run.commits == 0, "no reply outside the view");
-        return now_us;
-    }
     (void)fmodel_reply(&call, &expected, &expected_error);
     require(vfb_direct_text(&direct_run, &shown, &is_error), "direct reply");
     compare(&expected, expected_error, &shown, is_error);
@@ -161,7 +157,6 @@ static void run_kit(const invoices_answered_files *answered, uint32_t tail_bytes
     world.today = today_of(now_us);
     expected.len = 0;
     expected_error = true;
-    if (!fmodel_replies(&call)) return;
     (void)fmodel_reply(&call, &expected, &expected_error);
     vfb_set_time_us(now_us);
     if (vfb_deliver_bytes(answered, tail, tail_bytes) != EVTEST_OK || !vfb_rendered(&shown, &is_error)) return;

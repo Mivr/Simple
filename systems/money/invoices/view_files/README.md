@@ -16,8 +16,8 @@ and the notes of T642d, T646a, T646c and T646d in `plan/wave5/decisions.md`.
 
 `invoices_ask` and `invoices` send every answer of tools 0 to 2 as `answered_files` and every answer of tools 3 to 8 as
 `answered_list`, so each kind has one view and each view answers every outcome of its tools: a call gets exactly one reply. This module
-answers nothing (no `call.reply` at all) for an `answered_files` of a tool above 2, which no module emits; a test checks it for the
-tools 3 to 40 and every outcome, and a second test hands every tool and outcome of the family to the view that owns its kind and
+answers an `answered_files` of a tool above 2, which no module emits, as a broken answer: the "not available" text as an error, as
+`view_list` does; a test checks it for the tools 3 to 39 and every outcome (`a_files_answer_for_another_tool_gets_the_broken_text`), and a second test hands every tool and outcome of the family to the view that owns its kind and
 counts one reply each (`view_files_module_test`).
 
 ## Contract
@@ -56,7 +56,7 @@ ALREADY_READ refusals), `path_len` or `drive_id_len` is 0 on a file `DONE`, or a
   file id that the record still marks as missing.
 - The old tool printed the nearly-full warning after a top-up it had sent; here that is the flag `TOPPED_UP`.
 - The IBAN warning and the "Check: ... not recorded completely" lines come from `IBANS_FULL` and from the record's missing-text bits.
-- A user text is written through `rows_text` under `VIEW_FILES_KEY_TEXT`, as the other view modules write theirs; the `reply` tests
+- A user text is written through `rows_text` under `INVOICES_LINES_KEY_TEXT`, as the other view modules write theirs; the `reply` tests
   check that every byte value survives.
 - The invoice, file and check lines are the same text as `view_list` writes (the helpers are copied, as modules call no other module):
   the two views must stay equal in those lines.
@@ -103,9 +103,15 @@ handler, the rest through the kit. Repeat a run with:
 ## Mutation check
 
 `tests/mutate.sh <worktree>` (`ONLY=<regex of names>` picks some) applies guard mutations one at a time, runs the tests and the fuzz
-binary (`setarch -R`, same seed), restores `src/` and prints `git status`. Sixteen mutations: fourteen are killed by a directed test and
+binary (`setarch -R`, same seed), restores `src/` and prints `git status`. Sixteen mutations: fifteen are killed by a directed test and
 by the fuzz (the list flag range, the tail length, the file's path and Drive file id lengths, the file flags, the "this copy" line,
 the three flag lines of a file and a reading, the nearly-full warning after a reading, the reading state range, the record a refusal
-needs, the offset skip, the unreadable switch, the early return for a tool outside the view, the FULL text). Two are killed by a
-directed test only: the page budget (the page-cut line) and the nearly-full threshold (the fuzz world holds at most 14 records and
-reaches the warning only far from its boundary).
+needs, the offset skip, the unreadable switch, the broken answer for a tool outside the view, the FULL text). One is killed by a
+directed test only: the page budget (the page-cut line). The nearly-full threshold moved with the helpers to `invoices_lines`, whose own
+`tests/mutate.sh` guards it.
+
+## The line helpers
+
+The invoice and file lines, the checks, the pay and due words, the text and name helpers and the nearly-full warning are not here: they
+live once in `systems/money/invoices/invoices_lines`, which `view_list` calls too. This module holds only what is its own: the plan
+per tool and outcome, the holds, the three tools and the refusal texts.

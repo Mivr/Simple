@@ -74,12 +74,12 @@ static void t_the_module_opens_in_the_kit_with_the_shared_selectors(ctest_t *tes
     CHECK(test, !evtest_kit_spoiled(vfb_kit()));
 }
 
-static void t_a_tool_outside_the_view_is_answered_with_nothing(ctest_t *test) {
+static void t_a_files_answer_for_another_tool_gets_the_broken_text(ctest_t *test) {
     CHECK(test, vfb_reset());
     for (uint16_t tool = VIEW_FILES_TOOL_SUBMIT_READING + 1u; tool <= CALL_TOOL_MAX && tool < 40u; tool++) {
         for (uint8_t outcome = INVOICES_OUTCOME_READ; outcome <= INVOICES_OUTCOME_BROKEN; outcome++) {
             invoices_answered_files answered = vfb_answered(tool, outcome);
-            CHECK_EQ_U64(test, replies_of(&view_files_module, &answered, sizeof answered), 0);
+            CHECK_EQ_U64(test, replies_of(&view_files_module, &answered, sizeof answered), 1);
         }
     }
 }
@@ -127,6 +127,6 @@ static void t_the_file_tools_are_the_first_three_rows_of_the_table(ctest_t *test
 CTEST_SUITE("view_files_module",
             {"the_module_declares_its_handler_and_reads", t_the_module_declares_its_handler_and_reads},
             {"the_module_opens_in_the_kit_with_the_shared_selectors", t_the_module_opens_in_the_kit_with_the_shared_selectors},
-            {"a_tool_outside_the_view_is_answered_with_nothing", t_a_tool_outside_the_view_is_answered_with_nothing},
+            {"a_files_answer_for_another_tool_gets_the_broken_text", t_a_files_answer_for_another_tool_gets_the_broken_text},
             {"the_two_views_answer_every_outcome_of_every_tool_once", t_the_two_views_answer_every_outcome_of_every_tool_once},
             {"the_file_tools_are_the_first_three_rows_of_the_table", t_the_file_tools_are_the_first_three_rows_of_the_table})

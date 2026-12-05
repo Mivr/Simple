@@ -20,7 +20,7 @@ static bool view_files_file_holds(const view_files_subject *subject) {
     uint8_t allowed = INVOICES_FILES_TOPPED_UP | INVOICES_FILES_TEXT_INCOMPLETE;
     if (!view_files_quiet(answered) || answered->reading_state != 0u) return false;
     if (answered->outcome == INVOICES_OUTCOME_REFUSED) return view_files_reason_holds(answered);
-    if (!view_files_result_holds(answered) || !money_invoices_exists(subject->invoices, answered->invoice)) return false;
+    if (!view_files_result_holds(answered) || !money_invoices_exists(subject->world.invoices, answered->invoice)) return false;
     if (answered->path_len == 0u || answered->drive_id_len == 0u || (answered->flags & ~allowed) != 0u) return false;
     return answered->result == INVOICES_RESULT_UNCHANGED || answered->flags == 0u;
 }
@@ -31,18 +31,18 @@ static bool view_files_waiting_holds(const invoices_answered_files *answered) {
     return answered->reading_state == 0u && answered->flags == 0u && answered->include_unreadable <= 1u;
 }
 
-static bool view_files_refused_reading_holds(const view_files_subject *subject) {
+static bool invoices_lines_refused_reading_holds(const view_files_subject *subject) {
     const invoices_answered_files *answered = subject->answered;
     bool needs = answered->refusal == INVOICES_REJECT_PERSON_DECIDED || answered->refusal == INVOICES_REJECT_ALREADY_READ;
-    return view_files_reason_holds(answered) && (!needs || money_invoices_exists(subject->invoices, answered->invoice));
+    return view_files_reason_holds(answered) && (!needs || money_invoices_exists(subject->world.invoices, answered->invoice));
 }
 
 static bool view_files_reading_holds(const view_files_subject *subject) {
     const invoices_answered_files *answered = subject->answered;
     uint8_t allowed = INVOICES_FILES_TEXT_INCOMPLETE | INVOICES_FILES_IBANS_FULL;
     if (!view_files_quiet(answered) || answered->path_len != 0u || answered->drive_id_len != 0u) return false;
-    if (answered->outcome == INVOICES_OUTCOME_REFUSED) return view_files_refused_reading_holds(subject);
-    if (!view_files_result_holds(answered) || !money_invoices_exists(subject->invoices, answered->invoice)) return false;
+    if (answered->outcome == INVOICES_OUTCOME_REFUSED) return invoices_lines_refused_reading_holds(subject);
+    if (!view_files_result_holds(answered) || !money_invoices_exists(subject->world.invoices, answered->invoice)) return false;
     if (answered->reading_state < INVOICES_READ || answered->reading_state > INVOICES_SKIPPED) return false;
     return (answered->flags & ~allowed) == 0u;
 }

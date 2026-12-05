@@ -20,7 +20,7 @@ static view_list_plan view_list_broken(void) {
 }
 
 static bool view_list_bound(const view_list_subject *subject) {
-    return subject->invoices != NULL && subject->ledger != NULL && subject->bank != NULL && subject->venue != NULL &&
+    return subject->world.invoices != NULL && subject->world.ledger != NULL && subject->world.bank != NULL && subject->world.venue != NULL &&
            subject->scratch != NULL;
 }
 
@@ -53,7 +53,7 @@ view_list_plan view_list_plan_for(const view_list_subject *subject, uint32_t tai
 }
 
 static int32_t view_list_today_of(int64_t seconds) {
-    const int64_t last = (int64_t)VIEW_LIST_LAST_DAY * VIEW_LIST_SECONDS_PER_DAY;
+    const int64_t last = (int64_t)INVOICES_LINES_LAST_DAY * INVOICES_LINES_SECONDS_PER_DAY;
     int64_t clamped = seconds < 0 ? 0 : (seconds > last ? last : seconds);
     return eutime_local_day(clamped, MONEY_INVOICES_UTC_OFFSET_S);
 }
@@ -66,10 +66,10 @@ static view_list_subject view_list_subject_of(const ev_view *view, const ev_head
     void *scratch = ev_scratch(out, &scratch_bytes);
     uint32_t text_bytes = event->text_bytes <= tail_bytes ? event->text_bytes : tail_bytes;
     const char *later = tail == NULL ? NULL : (const char *)tail + text_bytes;
-    view_list_subject subject = {.answered = event, .invoices = view_list_read_invoices(view),
-                                 .ledger = view_list_read_ledger(view), .bank = view_list_read_bank(view),
-                                 .venue = view_list_read_venue(view)};
-    subject.today = view_list_today_of(view_list_seconds_of(head->time_us));
+    view_list_subject subject = {.answered = event,
+                                 .world = {.invoices = view_list_read_invoices(view), .ledger = view_list_read_ledger(view),
+                                           .bank = view_list_read_bank(view), .venue = view_list_read_venue(view)}};
+    subject.world.today = view_list_today_of(invoices_lines_seconds_of(head->time_us));
     subject.text = (core_str_t){.ptr = (const char *)tail, .len = text_bytes};
     subject.supplier = (core_str_t){.ptr = later, .len = tail_bytes - text_bytes};
     if (scratch != NULL && scratch_bytes == sizeof(view_list_scratch)) subject.scratch = scratch;

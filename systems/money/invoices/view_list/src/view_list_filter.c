@@ -38,22 +38,22 @@ static bool view_list_contains_folded(core_str_t text, core_str_t part) {
 static bool view_list_supplier_passes(const view_list_subject *subject, const view_list_filter *filter, uint32_t invoice) {
     if (filter->supplier.len == 0) return true;
     if (view_list_all_digits(filter->supplier)) {
-        return core_str_eq(money_invoices_code(subject->invoices, invoice, INVOICES_FIELD_EIK), filter->supplier);
+        return core_str_eq(money_invoices_code(subject->world.invoices, invoice, INVOICES_FIELD_EIK), filter->supplier);
     }
-    return view_list_contains_folded(view_list_text(subject, invoice, INVOICES_FIELD_SUPPLIER), filter->supplier);
+    return view_list_contains_folded(invoices_lines_text(&subject->world, invoice, INVOICES_FIELD_SUPPLIER), filter->supplier);
 }
 
 static bool view_list_status_passes(const view_list_subject *subject, const view_list_filter *filter, uint32_t invoice) {
     uint8_t pay;
     if (filter->status == INVOICES_LIST_ALL) return true;
-    if (filter->status == INVOICES_LIST_PROBLEMS) return money_invoices_problems(subject->invoices, invoice) != 0;
-    pay = view_list_pay_state(subject, invoice);
+    if (filter->status == INVOICES_LIST_PROBLEMS) return money_invoices_problems(subject->world.invoices, invoice) != 0;
+    pay = invoices_lines_pay_state(&subject->world, invoice);
     if (filter->status == INVOICES_LIST_PAID) return pay == INVOICES_PAY_PAID;
     return pay == INVOICES_PAY_UNPAID || pay == INVOICES_PAY_REQUESTED;
 }
 
 bool view_list_matches(const view_list_subject *subject, const view_list_filter *filter, uint32_t invoice) {
-    int32_t day = money_invoices_date(subject->invoices, invoice);
+    int32_t day = money_invoices_date(subject->world.invoices, invoice);
     if (filter->from_day != 0 && day < filter->from_day) return false;
     if (filter->to_day != 0 && day > filter->to_day) return false;
     return view_list_supplier_passes(subject, filter, invoice) && view_list_status_passes(subject, filter, invoice);

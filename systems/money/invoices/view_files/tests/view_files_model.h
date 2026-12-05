@@ -67,7 +67,6 @@ void fmodel_put_invoice_line(fmodel_text *text, const fmodel_world *world, uint3
 void fmodel_put_checks(fmodel_text *text, const fmodel_world *world, uint32_t invoice);
 void fmodel_put_warning(fmodel_text *text, const fmodel_world *world);
 
-bool fmodel_replies(const fmodel_call *call);
 bool fmodel_reply(const fmodel_call *call, fmodel_text *text, bool *is_error);
 bool fmodel_broken_text(fmodel_text *text);
 bool fmodel_waiting(const fmodel_call *call, fmodel_text *text);
