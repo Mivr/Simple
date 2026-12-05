@@ -46,9 +46,14 @@ static void staff_seed(void) {
     fx_approval(MONTH, 1, FX_FIRST_NIGHT);
 }
 
-static dump_old_rc run(void) {
+static dump_old_rc run_with(unsigned families) {
     dump_old_config config = {&g_hub, g_memory, sizeof g_memory, files(), fx_sink(), &g_writer};
+    dump_old_families(&g_writer, families);
     return dump_old_run(&config, &g_report);
+}
+
+static dump_old_rc run(void) {
+    return run_with(DUMP_OLD_VENUE);
 }
 
 static size_t log_image(unsigned char *into) {
@@ -68,6 +73,19 @@ static void t_an_empty_log_dumps_the_venue_counts(ctest_t *test) {
     CHECK(test, fx_has("feedback.counts requests=0 comments=0 changes=0 rejected=0"));
     CHECK(test, fx_has("shifts.counts events=0 series=0 notes=0 rejected=0 unapplied=0"));
     CHECK(test, fx_has("contracts.counts contracts=0 approvals=0 rows=0 rejected=0 approvals_made=0 staged=0 staging_month=0"));
+}
+
+static void t_the_venue_families_are_left_out_unless_asked_for(ctest_t *test) {
+    start();
+    feedback_seed();
+    staff_seed();
+    CHECK(test, fx_write_log(files()));
+    CHECK_EQ_I64(test, run_with(DUMP_OLD_PHASE3), DUMP_OLD_OK);
+    CHECK_EQ_U64(test, fx_count("feedback."), 0);
+    CHECK_EQ_U64(test, fx_count("shifts."), 0);
+    CHECK_EQ_U64(test, fx_count("contracts."), 0);
+    CHECK_EQ_U64(test, fx_count("calendar.counts "), 1);
+    CHECK_EQ_U64(test, fx_count("sync."), FX_SYNC_ROWS);
 }
 
 static void t_the_feedback_seed_dumps_through_the_old_hub(ctest_t *test) {
@@ -114,6 +132,7 @@ static void t_the_contracts_seed_dumps_through_the_old_hub(ctest_t *test) {
 }
 
 static void t_a_log_dump_equals_the_dump_of_the_folded_facts(ctest_t *test) {
+    dump_old_writer *writer;
     size_t lines;
     start();
     feedback_seed();
@@ -122,7 +141,9 @@ static void t_a_log_dump_equals_the_dump_of_the_folded_facts(ctest_t *test) {
     CHECK_EQ_I64(test, run(), DUMP_OLD_OK);
     lines = fx_line_count();
     memset(&g_report, 0, sizeof g_report);
-    CHECK_EQ_I64(test, dump_old_print(fx_writer(), &g_report), DUMP_OLD_OK);
+    writer = fx_writer();
+    dump_old_families(writer, DUMP_OLD_VENUE);
+    CHECK_EQ_I64(test, dump_old_print(writer, &g_report), DUMP_OLD_OK);
     CHECK_EQ_U64(test, fx_line_count(), 2 * lines);
     for (size_t index = 0; index < lines; index++) CHECK_EQ_STR(test, fx_line(index), fx_line(lines + index));
 }
@@ -142,6 +163,7 @@ static void t_the_old_log_is_unchanged_after_a_venue_dump(ctest_t *test) {
 }
 
 CTEST_SUITE("dump_old_venue", {"an_empty_log_dumps_the_venue_counts", t_an_empty_log_dumps_the_venue_counts},
+            {"the_venue_families_are_left_out_unless_asked_for", t_the_venue_families_are_left_out_unless_asked_for},
             {"the_feedback_seed_dumps_through_the_old_hub", t_the_feedback_seed_dumps_through_the_old_hub},
             {"the_shifts_seed_dumps_through_the_old_hub", t_the_shifts_seed_dumps_through_the_old_hub},
             {"the_contracts_seed_dumps_through_the_old_hub", t_the_contracts_seed_dumps_through_the_old_hub},
