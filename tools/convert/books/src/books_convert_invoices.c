@@ -5,7 +5,7 @@
 
 #include "tools/convert/books/src/books_convert_internal.h"
 
-enum { CORRECTABLE_CODES = 0x001A };
+enum { CORRECTABLE_CODES = 0x001A, CODE_COUNT = 3 };
 
 static const char RESERVED[] = "reserved";
 static const char FIELDS[] = "fields";
@@ -18,31 +18,43 @@ static const char NOTE_LEN[] = "note_len";
 static const char CODES[] = "codes";
 static const char VERDICT[] = "verdict";
 
+static void file_event(invoices_file_added *event, const old_invoices_file_t *file, const books_convert_texts *texts) {
+    memset(event, 0, sizeof *event);
+    event->invoice = file->invoice;
+    event->size = file->size;
+    event->modified_utc = file->modified_utc;
+    memcpy(event->checksum, file->checksum, sizeof event->checksum);
+    event->path_len = texts->length[0];
+    event->drive_id_len = texts->length[1];
+    event->mime = file->mime;
+    event->text_missing = texts->missing;
+}
+
 convert_rc books_convert_write_file(books_convert *books, const books_convert_row *row, const unsigned char *old, convert *frame) {
     old_invoices_file_t file;
     invoices_file_added event;
     books_convert_texts texts;
-    books_convert_shape shape = {INVOICES_FILE_ADDED, sizeof event, 2, CONVERT_TIME_WHEN, 0};
+    books_convert_shape shape = {INVOICES_FILE_ADDED, sizeof event, 2, CONVERT_TIME_WHEN, 0, &event};
     memcpy(&file, old, sizeof file);
     (void)row;
     if (!books_convert_zero(file.reserved, sizeof file.reserved)) return books_convert_stop(frame, shape.kind, RESERVED, file.reserved[0]);
     books_convert_gather(books, BOOKS_CONVERT_HELD_FILE, old, &texts);
-    memset(&event, 0, sizeof event);
-    event.invoice = file.invoice;
-    event.size = file.size;
-    event.modified_utc = file.modified_utc;
-    memcpy(event.checksum, file.checksum, sizeof event.checksum);
-    event.path_len = texts.length[0];
-    event.drive_id_len = texts.length[1];
-    event.mime = file.mime;
-    event.text_missing = texts.missing;
+    file_event(&event, &file, &texts);
     shape.when = file.seen_utc;
-    return books_convert_finish(books, frame, &event, &shape, &texts);
+    return books_convert_finish(books, frame, &shape, &texts);
 }
 
-static void code_into(const books_convert *books, uint32_t index, const books_convert_texts *texts, char *into, uint8_t *length) {
-    memcpy(into, books->stage[index].text, texts->length[index]);
-    *length = (uint8_t)texts->length[index];
+typedef struct {
+    char *text;
+    uint8_t *length;
+} code_slot;
+
+static void codes_into(const books_convert *books, const books_convert_texts *texts, const code_slot *slots) {
+    for (uint32_t index = 0; index < CODE_COUNT; index++) {
+        uint32_t stage = BOOKS_CONVERT_EIK_STAGE + index;
+        memcpy(slots[index].text, books->stage[stage].text, texts->length[stage]);
+        *slots[index].length = (uint8_t)texts->length[stage];
+    }
 }
 
 static convert_rc reading_checked(const old_invoices_reading_t *old, convert *frame) {
@@ -72,7 +84,8 @@ convert_rc books_convert_write_reading(books_convert *books, const books_convert
     old_invoices_reading_t reading;
     invoices_reading_set event;
     books_convert_texts texts;
-    books_convert_shape shape = {INVOICES_READING_SET, sizeof event, 4, CONVERT_TIME_RULES, 0};
+    books_convert_shape shape = {INVOICES_READING_SET, sizeof event, 4, CONVERT_TIME_RULES, 0, &event};
+    code_slot slots[CODE_COUNT] = {{event.eik, &event.eik_len}, {event.bic, &event.bic_len}, {event.iban, &event.iban_len}};
     convert_rc result;
     memcpy(&reading, old, sizeof reading);
     (void)row;
@@ -80,10 +93,8 @@ convert_rc books_convert_write_reading(books_convert *books, const books_convert
     if (result != CONVERT_OK) return result;
     books_convert_gather(books, BOOKS_CONVERT_HELD_READING, old, &texts);
     reading_event(&event, &reading, &texts);
-    code_into(books, BOOKS_CONVERT_EIK_STAGE, &texts, event.eik, &event.eik_len);
-    code_into(books, BOOKS_CONVERT_BIC_STAGE, &texts, event.bic, &event.bic_len);
-    code_into(books, BOOKS_CONVERT_IBAN_STAGE, &texts, event.iban, &event.iban_len);
-    return books_convert_finish(books, frame, &event, &shape, &texts);
+    codes_into(books, &texts, slots);
+    return books_convert_finish(books, frame, &shape, &texts);
 }
 
 static convert_rc correction_checked(const old_invoices_reading_t *old, convert *frame) {
@@ -123,7 +134,8 @@ convert_rc books_convert_write_corrected(books_convert *books, const books_conve
     old_invoices_reading_t correction;
     invoices_corrected event;
     books_convert_texts texts;
-    books_convert_shape shape = {INVOICES_CORRECTED, sizeof event, 3, CONVERT_TIME_WHEN, 0};
+    books_convert_shape shape = {INVOICES_CORRECTED, sizeof event, 3, CONVERT_TIME_WHEN, 0, &event};
+    code_slot slots[CODE_COUNT] = {{event.eik, &event.eik_len}, {event.bic, &event.bic_len}, {event.iban, &event.iban_len}};
     convert_rc result;
     memcpy(&correction, old, sizeof correction);
     (void)row;
@@ -131,18 +143,16 @@ convert_rc books_convert_write_corrected(books_convert *books, const books_conve
     if (result != CONVERT_OK) return result;
     books_convert_gather(books, BOOKS_CONVERT_HELD_CORRECTED, old, &texts);
     corrected_event(&event, &correction, &texts);
-    code_into(books, BOOKS_CONVERT_EIK_STAGE, &texts, event.eik, &event.eik_len);
-    code_into(books, BOOKS_CONVERT_BIC_STAGE, &texts, event.bic, &event.bic_len);
-    code_into(books, BOOKS_CONVERT_IBAN_STAGE, &texts, event.iban, &event.iban_len);
+    codes_into(books, &texts, slots);
     shape.when = correction.decided_utc;
-    return books_convert_finish(books, frame, &event, &shape, &texts);
+    return books_convert_finish(books, frame, &shape, &texts);
 }
 
 convert_rc books_convert_write_mark(books_convert *books, const books_convert_row *row, const unsigned char *old, convert *frame) {
     old_invoices_mark_t mark;
     invoices_marked event;
     books_convert_texts texts;
-    books_convert_shape shape = {INVOICES_MARKED, sizeof event, 1, CONVERT_TIME_WHEN, 0};
+    books_convert_shape shape = {INVOICES_MARKED, sizeof event, 1, CONVERT_TIME_WHEN, 0, &event};
     memcpy(&mark, old, sizeof mark);
     (void)row;
     if (mark.verdict != OLD_INVOICES_VERDICT_NOT_INVOICE) return books_convert_stop(frame, shape.kind, VERDICT, mark.verdict);
@@ -154,14 +164,14 @@ convert_rc books_convert_write_mark(books_convert *books, const books_convert_ro
     event.note_len = texts.length[0];
     event.text_missing = texts.missing;
     shape.when = mark.decided_utc;
-    return books_convert_finish(books, frame, &event, &shape, &texts);
+    return books_convert_finish(books, frame, &shape, &texts);
 }
 
 convert_rc books_convert_write_payment(books_convert *books, const books_convert_row *row, const unsigned char *old, convert *frame) {
     old_invoices_payment_t payment;
     invoices_payment_set event;
     books_convert_texts texts;
-    books_convert_shape shape = {INVOICES_PAYMENT_SET, sizeof event, 1, CONVERT_TIME_WHEN, 0};
+    books_convert_shape shape = {INVOICES_PAYMENT_SET, sizeof event, 1, CONVERT_TIME_WHEN, 0, &event};
     memcpy(&payment, old, sizeof payment);
     (void)row;
     if (!books_convert_zero(payment.reserved, sizeof payment.reserved)) {
@@ -169,12 +179,10 @@ convert_rc books_convert_write_payment(books_convert *books, const books_convert
     }
     books_convert_gather(books, BOOKS_CONVERT_HELD_PAYMENT, old, &texts);
     memset(&event, 0, sizeof event);
-    event.invoice = payment.invoice;
-    event.reference = payment.reference;
-    event.person = payment.person;
+    memcpy(&event, &payment, offsetof(old_invoices_payment_t, paid_by));
     event.note_len = texts.length[0];
     event.paid_by = payment.paid_by;
     event.text_missing = texts.missing;
     shape.when = payment.decided_utc;
-    return books_convert_finish(books, frame, &event, &shape, &texts);
+    return books_convert_finish(books, frame, &shape, &texts);
 }

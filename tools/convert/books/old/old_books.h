@@ -125,7 +125,7 @@ typedef struct {
 } old_bankbook_line_t;
 
 typedef struct {
-    uint32_t id;
+    uint32_t target;
     uint8_t what;
     uint8_t reason;
     uint16_t reserved;
@@ -135,7 +135,7 @@ typedef struct {
 } old_bankbook_void_t;
 
 typedef struct {
-    uint32_t id;
+    uint32_t subject;
     int32_t day;
     uint16_t command;
     uint8_t reason;

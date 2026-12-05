@@ -21,14 +21,14 @@ typedef struct {
 } build_texts;
 
 typedef struct {
+    uint16_t type;
     uint32_t corr;
-    uint32_t id;
-    uint8_t first;
-    uint8_t second;
-    uint8_t third;
-} build_ids;
+    uint32_t owner;
+    uint8_t field;
+} build_slot;
 
-void build_text(uint16_t type, uint32_t corr, uint32_t owner, uint8_t field, const char *text);
+void build_text(const build_slot *slot, const char *text);
+void build_base(void);
 void build_file(uint32_t corr, uint32_t invoice, const char *path, const char *drive);
 old_invoices_reading_t build_reading_of(uint32_t invoice, const build_texts *texts);
 void build_reading(uint32_t corr, uint32_t invoice, const build_texts *texts);

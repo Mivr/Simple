@@ -30,12 +30,17 @@ static bool run_ok(ctest_t *test) {
     return kit_read() > 0;
 }
 
-static void same_after(ctest_t *test, uint16_t type, uint16_t kind, const void *old, uint32_t bytes) {
-    int index = kit_one(type, old, bytes, kind);
+typedef struct {
+    uint16_t type;
+    uint16_t kind;
+} same_kind;
+
+static void same_after(ctest_t *test, const same_kind *pair, const void *old, uint32_t bytes) {
+    int index = kit_one(pair->type, old, bytes, pair->kind);
     CHECK(test, index >= 0);
     if (index < 0) return;
     CHECK_EQ_I64(test, kit_records[index].bytes, bytes);
-    CHECK_EQ_MEM(test, kit_payload(kind, 0), bytes, old, bytes);
+    CHECK_EQ_MEM(test, kit_payload(pair->kind, 0), bytes, old, bytes);
 }
 
 static void t_account_set_is_copied(ctest_t *test) {
@@ -49,7 +54,7 @@ static void t_account_set_is_copied(ctest_t *test) {
     old.label_len = 3;
     memcpy(old.label, "lbl", 3);
     memcpy(old.iban, "XX00", 4);
-    same_after(test, OLD_BANKBOOK_ACCOUNT_SET, BOOKS_BANKBOOK_ACCOUNT_SET, &old, sizeof old);
+    same_after(test, &(same_kind){OLD_BANKBOOK_ACCOUNT_SET, BOOKS_BANKBOOK_ACCOUNT_SET}, &old, sizeof old);
 }
 
 static void t_statement_set_keeps_every_amount(ctest_t *test) {
@@ -61,7 +66,7 @@ static void t_statement_set_keeps_every_amount(ctest_t *test) {
     old.opening_cents = BIG;
     old.closing_cents = -BIG;
     old.n_lines = 4000000000u;
-    same_after(test, OLD_BANKBOOK_STATEMENT_SET, BOOKS_BANKBOOK_STATEMENT_SET, &old, sizeof old);
+    same_after(test, &(same_kind){OLD_BANKBOOK_STATEMENT_SET, BOOKS_BANKBOOK_STATEMENT_SET}, &old, sizeof old);
 }
 
 static void t_line_set_joins_three_texts_and_keeps_amounts(ctest_t *test) {
@@ -105,29 +110,6 @@ static const char *long_of(size_t length, char letter) {
     return long_text;
 }
 
-static void log_base(void) {
-    old_bankbook_account_t account;
-    old_bankbook_statement_t statement;
-    memset(&account, 0, sizeof account);
-    account.account = 1;
-    account.kind = 1;
-    account.currency = 978;
-    account.opened_day = BUILD_DAY;
-    account.iban_len = 4;
-    account.label_len = 3;
-    memcpy(account.iban, "XX00", 4);
-    memcpy(account.label, "lbl", 3);
-    kit_log(OLD_BANKBOOK_ACCOUNT_SET, 0, &account, sizeof account);
-    memset(&statement, 0, sizeof statement);
-    statement.statement = 1;
-    statement.account = 1;
-    statement.source = 1;
-    statement.from_day = BUILD_DAY;
-    statement.to_day = BUILD_DAY + 30;
-    statement.n_lines = 1;
-    kit_log(OLD_BANKBOOK_STATEMENT_SET, 0, &statement, sizeof statement);
-}
-
 static void log_cut_line(uint32_t line, uint8_t name_len) {
     old_bankbook_line_t old;
     kit_text cut = {OLD_BANKBOOK_TEXT_SET, 1, line, OLD_BANKBOOK_TEXT_NAME, long_of(name_len, 'n'), 1};
@@ -147,7 +129,7 @@ static void t_bankbook_text_set_alone_is_one_text_event(ctest_t *test) {
     books_bankbook_text_set event;
     kit_text whole = {OLD_BANKBOOK_TEXT_SET, 2, 1, OLD_BANKBOOK_TEXT_NAME, NULL, 255};
     CHECK(test, kit_reset());
-    log_base();
+    build_base();
     log_cut_line(1, 100);
     whole.text = long_of(100, 'n');
     CHECK(test, kit_log_text(&whole) > 0);
@@ -190,7 +172,7 @@ static void t_member_with_a_note_gets_it_after_its_group(ctest_t *test) {
     CHECK(test, kit_reset());
     build_member(1, 4, NULL);
     build_member(1, 4, NOTE);
-    build_text(OLD_RECON_TEXT_SET, 1, 4, OLD_RECON_TEXT_NOTE, NOTE);
+    build_text(&(build_slot){OLD_RECON_TEXT_SET, 1, 4, OLD_RECON_TEXT_NOTE}, NOTE);
     if (!run_ok(test)) return;
     CHECK_EQ_I64(test, kit_count(BOOKS_RECON_MEMBER_ADDED), 2);
     memcpy(&event, kit_payload(BOOKS_RECON_MEMBER_ADDED, 0), sizeof event);
@@ -280,7 +262,7 @@ static void t_fiscal_device_set_is_copied(ctest_t *test) {
     memcpy(old.label, "lbl", 3);
     memcpy(old.serial, "SN01", 4);
     old.mirror = 1;
-    same_after(test, OLD_FISCAL_DEVICE_SET, BOOKS_FISCAL_DEVICE_SET, &old, sizeof old);
+    same_after(test, &(same_kind){OLD_FISCAL_DEVICE_SET, BOOKS_FISCAL_DEVICE_SET}, &old, sizeof old);
 }
 
 static void t_fiscal_report_keeps_every_amount(ctest_t *test) {
@@ -292,7 +274,7 @@ static void t_fiscal_report_keeps_every_amount(ctest_t *test) {
     old.source = 1;
     for (int index = 0; index < OLD_FISCAL_AMOUNTS; index++) old.amounts[index] = BIG + (int64_t)index * 3;
     old.rates[1] = 2000;
-    same_after(test, OLD_FISCAL_REPORT_SET, BOOKS_FISCAL_REPORT_SET, &old, sizeof old);
+    same_after(test, &(same_kind){OLD_FISCAL_REPORT_SET, BOOKS_FISCAL_REPORT_SET}, &old, sizeof old);
 }
 
 static void t_fiscal_rejected_maps_each_command(ctest_t *test) {
@@ -363,7 +345,7 @@ static void t_month_class_set_is_copied(ctest_t *test) {
     memcpy(old.eik, "123456789", 9);
     old.class_kind = 2;
     old.person = 5;
-    same_after(test, OLD_MONTHEND_CLASS_SET, BOOKS_MONTHEND_CLASS_SET, &old, sizeof old);
+    same_after(test, &(same_kind){OLD_MONTHEND_CLASS_SET, BOOKS_MONTHEND_CLASS_SET}, &old, sizeof old);
 }
 
 static void t_month_rejected_maps_each_command(ctest_t *test) {
@@ -406,7 +388,7 @@ static void t_a_recon_note_in_a_later_group_stops(ctest_t *test) {
     convert_report report;
     CHECK(test, kit_reset());
     build_member(1, 4, NOTE);
-    build_text(OLD_RECON_TEXT_SET, 2, 4, OLD_RECON_TEXT_NOTE, NOTE);
+    build_text(&(build_slot){OLD_RECON_TEXT_SET, 2, 4, OLD_RECON_TEXT_NOTE}, NOTE);
     CHECK_EQ_I64(test, kit_convert(&report), CONVERT_MAPPING);
     CHECK(test, report.field != NULL);
 }

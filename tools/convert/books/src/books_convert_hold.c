@@ -99,25 +99,32 @@ convert_rc books_convert_begin(books_convert *books, const convert_old *record, 
     return CONVERT_OK;
 }
 
+typedef struct {
+    uint16_t type;
+    uint8_t field;
+    uint16_t capacity;
+} lone_limit;
+
+static const lone_limit LONE_LIMITS[] = {
+    {OLD_BANKBOOK_TEXT_SET, OLD_BANKBOOK_TEXT_NAME, OLD_BANKBOOK_NAME_MAX},
+    {OLD_BANKBOOK_TEXT_SET, OLD_BANKBOOK_TEXT_REFERENCE, OLD_BANKBOOK_NAME_MAX},
+    {OLD_BANKBOOK_TEXT_SET, OLD_BANKBOOK_TEXT_PARTY_ACCOUNT, OLD_BANKBOOK_PARTY_ACCOUNT_MAX},
+    {OLD_RECON_TEXT_SET, OLD_RECON_TEXT_NOTE, OLD_RECON_NOTE_MAX},
+    {OLD_RECON_TEXT_SET, OLD_RECON_TEXT_DISSOLVE, OLD_RECON_NOTE_MAX},
+    {OLD_INVOICES_TEXT_SET, OLD_INVOICES_FIELD_SUPPLIER, OLD_INVOICES_SUPPLIER_MAX},
+    {OLD_INVOICES_TEXT_SET, OLD_INVOICES_FIELD_VAT_NO, OLD_INVOICES_VAT_NO_MAX},
+    {OLD_INVOICES_TEXT_SET, OLD_INVOICES_FIELD_NUMBER, OLD_INVOICES_NUMBER_MAX},
+    {OLD_INVOICES_TEXT_SET, OLD_INVOICES_FIELD_PATH, OLD_INVOICES_PATH_MAX},
+    {OLD_INVOICES_TEXT_SET, OLD_INVOICES_FIELD_DRIVE_ID, OLD_INVOICES_DRIVE_ID_MAX},
+    {OLD_INVOICES_TEXT_SET, OLD_INVOICES_FIELD_READER_NOTE, OLD_INVOICES_NOTE_MAX},
+    {OLD_INVOICES_TEXT_SET, OLD_INVOICES_FIELD_PERSON_NOTE, OLD_INVOICES_NOTE_MAX},
+};
+
 static uint16_t lone_capacity(uint16_t type, uint8_t field) {
-    uint16_t family = (uint16_t)(type & BOOKS_CONVERT_FAMILY_MASK);
-    if (family == (OLD_BANKBOOK_TEXT_SET & BOOKS_CONVERT_FAMILY_MASK)) {
-        if (field == OLD_BANKBOOK_TEXT_PARTY_ACCOUNT) return OLD_BANKBOOK_PARTY_ACCOUNT_MAX;
-        return field == OLD_BANKBOOK_TEXT_NAME || field == OLD_BANKBOOK_TEXT_REFERENCE ? OLD_BANKBOOK_NAME_MAX : 0;
+    for (uint32_t index = 0; index < sizeof LONE_LIMITS / sizeof LONE_LIMITS[0]; index++) {
+        if (LONE_LIMITS[index].type == type && LONE_LIMITS[index].field == field) return LONE_LIMITS[index].capacity;
     }
-    if (family == (OLD_RECON_TEXT_SET & BOOKS_CONVERT_FAMILY_MASK)) {
-        return field == OLD_RECON_TEXT_NOTE || field == OLD_RECON_TEXT_DISSOLVE ? OLD_RECON_NOTE_MAX : 0;
-    }
-    switch (field) {
-    case OLD_INVOICES_FIELD_SUPPLIER: return OLD_INVOICES_SUPPLIER_MAX;
-    case OLD_INVOICES_FIELD_VAT_NO: return OLD_INVOICES_VAT_NO_MAX;
-    case OLD_INVOICES_FIELD_NUMBER: return OLD_INVOICES_NUMBER_MAX;
-    case OLD_INVOICES_FIELD_PATH: return OLD_INVOICES_PATH_MAX;
-    case OLD_INVOICES_FIELD_DRIVE_ID: return OLD_INVOICES_DRIVE_ID_MAX;
-    case OLD_INVOICES_FIELD_READER_NOTE:
-    case OLD_INVOICES_FIELD_PERSON_NOTE: return OLD_INVOICES_NOTE_MAX;
-    default: return 0;
-    }
+    return 0;
 }
 
 convert_rc books_convert_lone(books_convert *books, const convert_old *record, convert *frame) {

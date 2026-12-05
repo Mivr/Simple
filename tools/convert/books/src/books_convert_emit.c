@@ -74,10 +74,9 @@ convert_rc books_convert_rules(books_convert *books, convert *frame, uint16_t ki
     return books_convert_emit(books, frame, &out);
 }
 
-convert_rc books_convert_finish(books_convert *books, convert *frame, const void *event, const books_convert_shape *shape,
-                                const books_convert_texts *texts) {
+convert_rc books_convert_finish(books_convert *books, convert *frame, const books_convert_shape *shape, const books_convert_texts *texts) {
     books_convert_out out = {shape->kind, shape->fixed, shape->time, shape->when, texts->total};
-    memcpy(books->payload, event, shape->fixed);
+    memcpy(books->payload, shape->event, shape->fixed);
     out.bytes += books_convert_append(books, books->payload + shape->fixed, texts, shape->tail_rows);
     return books_convert_emit(books, frame, &out);
 }

@@ -34,8 +34,13 @@ convert_rc books_convert_write_rejected(books_convert *books, const books_conver
     return books_convert_rules(books, frame, row->new_kind, row->old_bytes);
 }
 
-static convert_rc without_time(books_convert *books, const books_convert_row *row, const unsigned char *old, uint32_t time_at,
-                               convert *frame) {
+static uint32_t time_at_of(uint16_t kind) {
+    if (kind == BOOKS_BANKBOOK_VOIDED) return VOID_TIME_AT;
+    return kind == BOOKS_MONTHEND_MARKED ? MARK_TIME_AT : CLOSED_TIME_AT;
+}
+
+static convert_rc without_time(books_convert *books, const books_convert_row *row, const unsigned char *old, convert *frame) {
+    uint32_t time_at = time_at_of(row->new_kind);
     books_convert_out out = {row->new_kind, row->old_bytes - TIME_BYTES, CONVERT_TIME_WHEN, 0, 0};
     memcpy(&out.when, old + time_at, sizeof out.when);
     memcpy(books->payload, old, time_at);
@@ -44,19 +49,19 @@ static convert_rc without_time(books_convert *books, const books_convert_row *ro
 }
 
 convert_rc books_convert_write_voided(books_convert *books, const books_convert_row *row, const unsigned char *old, convert *frame) {
-    return without_time(books, row, old, VOID_TIME_AT, frame);
+    return without_time(books, row, old, frame);
 }
 
 convert_rc books_convert_write_month_mark(books_convert *books, const books_convert_row *row, const unsigned char *old,
                                           convert *frame) {
-    return without_time(books, row, old, MARK_TIME_AT, frame);
+    return without_time(books, row, old, frame);
 }
 
 convert_rc books_convert_write_closed(books_convert *books, const books_convert_row *row, const unsigned char *old, convert *frame) {
-    return without_time(books, row, old, CLOSED_TIME_AT, frame);
+    return without_time(books, row, old, frame);
 }
 
 convert_rc books_convert_write_reopened(books_convert *books, const books_convert_row *row, const unsigned char *old,
                                         convert *frame) {
-    return without_time(books, row, old, CLOSED_TIME_AT, frame);
+    return without_time(books, row, old, frame);
 }

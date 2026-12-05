@@ -64,6 +64,7 @@ typedef struct {
     uint32_t tail_rows;
     convert_time time;
     int64_t when;
+    const void *event;
 } books_convert_shape;
 
 typedef struct {
@@ -78,8 +79,7 @@ const books_convert_row *books_convert_rows(uint32_t *count);
 bool books_convert_zero(const unsigned char *bytes, uint32_t count);
 convert_rc books_convert_stop(convert *frame, uint16_t kind, const char *field, uint64_t value);
 convert_rc books_convert_emit(books_convert *books, convert *frame, const books_convert_out *out);
-convert_rc books_convert_finish(books_convert *books, convert *frame, const void *event, const books_convert_shape *shape,
-                                const books_convert_texts *texts);
+convert_rc books_convert_finish(books_convert *books, convert *frame, const books_convert_shape *shape, const books_convert_texts *texts);
 convert_rc books_convert_rules(books_convert *books, convert *frame, uint16_t kind, uint32_t bytes);
 
 bool books_convert_part_of(const convert_old *record, textparts_part_t *part, uint32_t *owner);
@@ -94,7 +94,7 @@ uint16_t books_convert_declared(const books_convert_text *text, const unsigned c
 void books_convert_open_stages(books_convert *books, const unsigned char *old, books_convert_held held, uint16_t codes);
 uint16_t books_convert_codes_of(const unsigned char *old, books_convert_held held);
 void books_convert_gather(const books_convert *books, books_convert_held held, const unsigned char *old, books_convert_texts *texts);
-uint32_t books_convert_append(const books_convert *books, unsigned char *at, const books_convert_texts *texts, uint32_t tail_rows);
+uint32_t books_convert_append(const books_convert *books, unsigned char *cursor, const books_convert_texts *texts, uint32_t tail_rows);
 
 bool books_convert_keeps(const books_convert *books, const convert_old *record);
 convert_rc books_convert_take(books_convert *books, const convert_old *record, convert *frame);

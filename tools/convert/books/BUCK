@@ -89,3 +89,41 @@ _TEST_DEPS = [
 
 c_test(name = "books_invoices_test", srcs = ["tests/books_invoices_test.c"], deps = _TEST_DEPS)
 c_test(name = "books_books_test", srcs = ["tests/books_books_test.c"], deps = _TEST_DEPS)
+c_test(name = "books_claims_test", srcs = ["tests/books_claims_test.c"], deps = _TEST_DEPS)
+
+c_library(
+    name = "fuzz_gen",
+    srcs = ["tests/books_fuzz_gen.c"],
+    headers = ["tests/books_fuzz_gen.h"],
+    deps = [
+        ":kit",
+        ":old",
+        ":oldlog",
+        "//tools/convert/frame:frame",
+    ],
+)
+
+c_library(
+    name = "fuzz_checks",
+    srcs = ["tests/books_fuzz_checks.c"],
+    headers = ["tests/books_fuzz_checks.h"],
+    deps = [
+        ":fuzz_gen",
+        ":kit",
+        ":old",
+        "//systems/money/books/catalog:catalog",
+        "//systems/money/invoices/catalog:catalog",
+    ],
+    exported_deps = ["//tools/convert/frame:frame"],
+)
+
+c_fuzz(
+    name = "books_fuzz",
+    srcs = ["tests/books_fuzz.c"],
+    deps = [
+        ":fuzz_checks",
+        ":fuzz_gen",
+        ":kit",
+    ],
+)
+c_test(name = "books_checks_test", srcs = ["tests/books_checks_test.c"], deps = _TEST_DEPS)

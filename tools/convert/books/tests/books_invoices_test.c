@@ -116,7 +116,7 @@ static void t_a_code_that_never_came_is_missing(ctest_t *test) {
     CHECK(test, kit_reset());
     reading = build_reading_of(4, &texts);
     kit_log(OLD_INVOICES_READING_SET, 0, &reading, sizeof reading);
-    build_text(OLD_INVOICES_TEXT_SET, 0, 4, OLD_INVOICES_FIELD_SUPPLIER, SUPPLIER);
+    build_text(&(build_slot){OLD_INVOICES_TEXT_SET, 0, 4, OLD_INVOICES_FIELD_SUPPLIER}, SUPPLIER);
     CHECK(test, converted(&count));
     memcpy(&event, kit_payload(INVOICES_READING_SET, 0), sizeof event);
     CHECK_EQ_U64(test, event.iban_len, 0);
@@ -159,7 +159,7 @@ static void t_text_set_alone_becomes_one_text_event(ctest_t *test) {
     const unsigned char *payload;
     int count;
     CHECK(test, kit_reset());
-    build_text(OLD_INVOICES_TEXT_SET, 0, 6, OLD_INVOICES_FIELD_DRIVE_ID, DRIVE);
+    build_text(&(build_slot){OLD_INVOICES_TEXT_SET, 0, 6, OLD_INVOICES_FIELD_DRIVE_ID}, DRIVE);
     CHECK(test, converted(&count));
     payload = kit_payload(INVOICES_TEXT_SET, 0);
     memcpy(&event, payload, sizeof event);
@@ -243,7 +243,7 @@ static void t_a_cut_alone_text_stops_with_its_field(ctest_t *test) {
 static void t_a_code_without_its_record_stops(ctest_t *test) {
     convert_report report;
     CHECK(test, kit_reset());
-    build_text(OLD_INVOICES_TEXT_SET, 0, 6, OLD_INVOICES_FIELD_EIK, EIK);
+    build_text(&(build_slot){OLD_INVOICES_TEXT_SET, 0, 6, OLD_INVOICES_FIELD_EIK}, EIK);
     CHECK_EQ_I64(test, kit_convert(&report), CONVERT_MAPPING);
     CHECK_EQ_STR(test, report.field, "text_field");
     CHECK_EQ_U64(test, report.value, OLD_INVOICES_FIELD_EIK);

@@ -10,8 +10,8 @@ static uint8_t length_of(const char *text) {
     return text == NULL ? 0 : (uint8_t)strlen(text);
 }
 
-void build_text(uint16_t type, uint32_t corr, uint32_t owner, uint8_t field, const char *text) {
-    kit_text parts = {type, corr, owner, field, text, 255};
+void build_text(const build_slot *slot, const char *text) {
+    kit_text parts = {slot->type, slot->corr, slot->owner, slot->field, text, 255};
     if (text != NULL) (void)kit_log_text(&parts);
 }
 
@@ -27,8 +27,8 @@ void build_file(uint32_t corr, uint32_t invoice, const char *path, const char *d
     file.path_len = length_of(path);
     file.drive_id_len = length_of(drive);
     kit_log(OLD_INVOICES_FILE_ADDED, corr, &file, sizeof file);
-    build_text(OLD_INVOICES_TEXT_SET, corr, invoice, OLD_INVOICES_FIELD_PATH, path);
-    build_text(OLD_INVOICES_TEXT_SET, corr, invoice, OLD_INVOICES_FIELD_DRIVE_ID, drive);
+    build_text(&(build_slot){OLD_INVOICES_TEXT_SET, corr, invoice, OLD_INVOICES_FIELD_PATH}, path);
+    build_text(&(build_slot){OLD_INVOICES_TEXT_SET, corr, invoice, OLD_INVOICES_FIELD_DRIVE_ID}, drive);
 }
 
 static uint16_t codes_of(const build_texts *texts) {
@@ -63,13 +63,13 @@ old_invoices_reading_t build_reading_of(uint32_t invoice, const build_texts *tex
 }
 
 static void send_texts(uint32_t corr, uint32_t invoice, const build_texts *texts) {
-    build_text(OLD_INVOICES_TEXT_SET, corr, invoice, OLD_INVOICES_FIELD_SUPPLIER, texts->supplier);
-    build_text(OLD_INVOICES_TEXT_SET, corr, invoice, OLD_INVOICES_FIELD_NUMBER, texts->number);
-    build_text(OLD_INVOICES_TEXT_SET, corr, invoice, OLD_INVOICES_FIELD_VAT_NO, texts->vat_no);
-    build_text(OLD_INVOICES_TEXT_SET, corr, invoice, OLD_INVOICES_FIELD_READER_NOTE, texts->note);
-    build_text(OLD_INVOICES_TEXT_SET, corr, invoice, OLD_INVOICES_FIELD_EIK, texts->eik);
-    build_text(OLD_INVOICES_TEXT_SET, corr, invoice, OLD_INVOICES_FIELD_BIC, texts->bic);
-    build_text(OLD_INVOICES_TEXT_SET, corr, invoice, OLD_INVOICES_FIELD_IBAN, texts->iban);
+    build_text(&(build_slot){OLD_INVOICES_TEXT_SET, corr, invoice, OLD_INVOICES_FIELD_SUPPLIER}, texts->supplier);
+    build_text(&(build_slot){OLD_INVOICES_TEXT_SET, corr, invoice, OLD_INVOICES_FIELD_NUMBER}, texts->number);
+    build_text(&(build_slot){OLD_INVOICES_TEXT_SET, corr, invoice, OLD_INVOICES_FIELD_VAT_NO}, texts->vat_no);
+    build_text(&(build_slot){OLD_INVOICES_TEXT_SET, corr, invoice, OLD_INVOICES_FIELD_READER_NOTE}, texts->note);
+    build_text(&(build_slot){OLD_INVOICES_TEXT_SET, corr, invoice, OLD_INVOICES_FIELD_EIK}, texts->eik);
+    build_text(&(build_slot){OLD_INVOICES_TEXT_SET, corr, invoice, OLD_INVOICES_FIELD_BIC}, texts->bic);
+    build_text(&(build_slot){OLD_INVOICES_TEXT_SET, corr, invoice, OLD_INVOICES_FIELD_IBAN}, texts->iban);
 }
 
 void build_reading(uint32_t corr, uint32_t invoice, const build_texts *texts) {
@@ -99,7 +99,7 @@ void build_mark(uint32_t corr, uint32_t invoice, const char *note) {
     mark.verdict = OLD_INVOICES_VERDICT_NOT_INVOICE;
     mark.note_len = length_of(note);
     kit_log(OLD_INVOICES_MARKED, corr, &mark, sizeof mark);
-    build_text(OLD_INVOICES_TEXT_SET, corr, invoice, OLD_INVOICES_FIELD_PERSON_NOTE, note);
+    build_text(&(build_slot){OLD_INVOICES_TEXT_SET, corr, invoice, OLD_INVOICES_FIELD_PERSON_NOTE}, note);
 }
 
 void build_payment(uint32_t corr, uint32_t invoice, uint8_t paid_by, const char *note) {
@@ -112,7 +112,7 @@ void build_payment(uint32_t corr, uint32_t invoice, uint8_t paid_by, const char 
     payment.note_len = length_of(note);
     payment.decided_utc = BUILD_STAMP + 150;
     kit_log(OLD_INVOICES_PAYMENT_SET, corr, &payment, sizeof payment);
-    build_text(OLD_INVOICES_TEXT_SET, corr, invoice, OLD_INVOICES_FIELD_PERSON_NOTE, note);
+    build_text(&(build_slot){OLD_INVOICES_TEXT_SET, corr, invoice, OLD_INVOICES_FIELD_PERSON_NOTE}, note);
 }
 
 void build_line(uint32_t corr, uint32_t line, const build_texts *texts) {
@@ -132,9 +132,9 @@ void build_line(uint32_t corr, uint32_t line, const build_texts *texts) {
     record.reference_len = length_of(texts->number);
     record.party_account_len = length_of(texts->iban);
     kit_log(OLD_BANKBOOK_LINE_SET, corr, &record, sizeof record);
-    build_text(OLD_BANKBOOK_TEXT_SET, corr, line, OLD_BANKBOOK_TEXT_NAME, texts->supplier);
-    build_text(OLD_BANKBOOK_TEXT_SET, corr, line, OLD_BANKBOOK_TEXT_REFERENCE, texts->number);
-    build_text(OLD_BANKBOOK_TEXT_SET, corr, line, OLD_BANKBOOK_TEXT_PARTY_ACCOUNT, texts->iban);
+    build_text(&(build_slot){OLD_BANKBOOK_TEXT_SET, corr, line, OLD_BANKBOOK_TEXT_NAME}, texts->supplier);
+    build_text(&(build_slot){OLD_BANKBOOK_TEXT_SET, corr, line, OLD_BANKBOOK_TEXT_REFERENCE}, texts->number);
+    build_text(&(build_slot){OLD_BANKBOOK_TEXT_SET, corr, line, OLD_BANKBOOK_TEXT_PARTY_ACCOUNT}, texts->iban);
 }
 
 void build_member(uint32_t corr, uint32_t match, const char *note) {
@@ -160,5 +160,27 @@ void build_dissolve(uint32_t corr, uint32_t match, const char *reason) {
     dissolve.decided_utc = BUILD_STAMP + 250;
     dissolve.reason_len = length_of(reason);
     kit_log(OLD_RECON_DISSOLVED, corr, &dissolve, sizeof dissolve);
-    build_text(OLD_RECON_TEXT_SET, corr, match, OLD_RECON_TEXT_DISSOLVE, reason);
+    build_text(&(build_slot){OLD_RECON_TEXT_SET, corr, match, OLD_RECON_TEXT_DISSOLVE}, reason);
+}
+
+void build_base(void) {
+    old_bankbook_account_t account;
+    old_bankbook_statement_t statement;
+    memset(&account, 0, sizeof account);
+    account.account = 1;
+    account.kind = 1;
+    account.currency = 978;
+    account.opened_day = BUILD_DAY;
+    account.iban_len = 4;
+    account.label_len = 3;
+    memcpy(account.iban, "XX00", 4);
+    memcpy(account.label, "lbl", 3);
+    kit_log(OLD_BANKBOOK_ACCOUNT_SET, 0, &account, sizeof account);
+    memset(&statement, 0, sizeof statement);
+    statement.statement = 1;
+    statement.account = 1;
+    statement.source = 1;
+    statement.from_day = BUILD_DAY;
+    statement.to_day = BUILD_DAY + 30;
+    kit_log(OLD_BANKBOOK_STATEMENT_SET, 0, &statement, sizeof statement);
 }

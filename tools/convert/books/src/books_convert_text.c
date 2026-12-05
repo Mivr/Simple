@@ -120,11 +120,11 @@ void books_convert_gather(const books_convert *books, books_convert_held held, c
     }
 }
 
-uint32_t books_convert_append(const books_convert *books, unsigned char *at, const books_convert_texts *texts, uint32_t tail_rows) {
+uint32_t books_convert_append(const books_convert *books, unsigned char *cursor, const books_convert_texts *texts, uint32_t tail_rows) {
     uint32_t used = 0;
     for (uint32_t index = 0; index < tail_rows; index++) {
         if (texts->length[index] == 0) continue;
-        memcpy(at + used, books->stage[index].text, texts->length[index]);
+        memcpy(cursor + used, books->stage[index].text, texts->length[index]);
         used += texts->length[index];
     }
     return used;
