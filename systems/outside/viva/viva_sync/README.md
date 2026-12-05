@@ -134,3 +134,13 @@ The module does not emit `clock.wake`.
 The fuzz calls the handlers through a small host of its own (the view's three reads, an `ev_out` that holds the
 handler to its emit table and checks each output's layout and values), as `icash_sync`'s does; the kit path is the
 directed tests'.
+
+The run is the same for the same seed only when libFuzzer is given no address or wall-clock input: its comparison
+tracing records pointer operands (the null and entry checks), which move with ASLR, and `-reload` (default 1) rereads
+the corpus directory every second. With `-use_cmp=0`, or with ASLR off and `-reload=0`, two runs give the same
+coverage line and the same corpus (`icash_sync_fuzz` behaves the same way):
+
+    mkdir c1 c2
+    setarch "$(uname -m)" -R ./viva_sync_fuzz__bin -seed=1 -runs=200000 -reload=0 c1
+    setarch "$(uname -m)" -R ./viva_sync_fuzz__bin -seed=1 -runs=200000 -reload=0 c2
+    diff <(ls c1) <(ls c2)
