@@ -1256,3 +1256,31 @@ operations it parses (recording an input, AE1/AE4; it opens no conversation), an
 when its `go_seq` is in that table. The login is a call of its own (build table entry 0), so its operation names
 it; no field heuristic. Each `go_seq` is claimed by exactly one module: BG3's split for icash; `d1_parse` and
 `viva_parse` claim every operation of their connector that returns an answer to parse.
+
+## BI. The owner on time (2026-12-05), after `perf.md` and `perf-ticks.md`
+
+The owner's words: "the wake me after X time should be an event posted and some system module executes the wake
+event and only that module touches real clock over an interface that is mocked for simulations and tests. The 10
+minute tick is a private case of the above the modules should request the next wake on each tick as to their
+internal logic."
+
+**BI1. A wake is an event; one driver executes it.** A module that needs time posts `clock.wake {after_s}`. One
+driver, the clock driver, takes the wakes and answers each with a `clock.tick`. Nothing else produces a tick. This
+replaces ruling G10 ("a clock event is stored every second in each system that asks for it") and AH3.
+
+**BI2. Only the clock driver reads the real clock,** through a port that simulations and tests replace
+(`ports_clock_t`, `ports_wall_t`, `lib/sim/simclock` today). The design names every other reader of a clock port in
+the product (the loop's tick part, the host's time stamp on driver inputs, the socket's and the HTTPS driver's
+deadlines, the TLS stream) and says for each whether it moves behind the clock driver or why it may stay; the lead
+rules on that list before code changes.
+
+**BI3. There is no built-in schedule.** No heartbeat, no first-turn tick and no retry tick is a rule of the driver.
+Each is a wake some module posts by its own logic: a module that wants a periodic tick posts its next wake in every
+tick step; a module that needs time after a start posts a wake in its `rt.started` step; a module whose tick step
+was refused posts a wake in its `rt.step_refused` step. A module that posts no wake gets no tick.
+
+**BI4. What the design must then prove,** since nothing bounds a forgotten wake any more: for every module that
+waits on time, that a wait can never be open without a wake pending for it (stated as an invariant over its state
+and checked in its tests and fuzz, not only by the dense-against-sparse comparison); and for the application, what
+a reader of the log sees on an idle day and which module, if any, posts a periodic wake so the log shows the server
+was alive.
