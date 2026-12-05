@@ -1683,3 +1683,9 @@ unchanged (Appendix B row 21) and keeps each rule in one place: `monthcheck` exp
 `monthcheck_invoice_month` and `monthcheck_invoice_month_issued` (the closetool rule), side by side, with a test
 `the_two_month_rules_differ_only_without_tax_and_issued_day`. `view_pnl` calls the second; no view writes either
 formula. Making them one rule is for the owner after phase 6.
+
+**BS2 (lead, 2026-12-05, from P703).** Confirmed additions to BS: at most one entry waits per inbox (a second makes
+the first ready); a waiting entry takes room in a group only after every ready input; `evhost_close` writes waiting
+entries before closing. New: a waiting entry never takes an inbox slot that a ready input needs (P703 measured four
+calls together rising from 2.04 to 3.01 syncs a call because the waiting close held one of Front's four slots).
+The space reserve comes from one function only.
