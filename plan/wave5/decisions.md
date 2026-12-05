@@ -2234,3 +2234,22 @@ The lead's reading:
 - Not verified: where the replay test's time goes (`perf` cannot open events on this machine now); why the fourth
   connection's close of `perf_drive` waits 2 s (it looks like the socket driver's 2,000 ms drain).
 - Whole tree at 671d360b: 2,354 result files and 19,500 tests per mode, all pass.
+
+## Notes from T648c
+
+- T648c (3f5f69ef, resumed 2026-12-05): `systems/money/books/ask_lines`, the conversation module of the old
+  `booktool`'s line requests (1,046 code lines; 4 result files, 33 tests). The previous contributor's sources
+  matched the old tool's order and texts and were kept; fixed: a 696-byte stack frame, a reader that failed with no
+  text (now `BROKEN`), the `lines` default month clamped at 2000-01.
+- House choices as the merged asks: arguments that are not a JSON object, a missing selector or scratch, and tools
+  21 and above answer `BROKEN`; the missing-selector check comes before the arguments, as in the old tool.
+- The fixed-field and label-taken refusals are `REFUSED` with no wording here. **For T649a (`view_lines`):** the
+  words are yours, and so are the old reply-text cases, which were not ported here.
+- **Own SHA-256:** `ask_lines_ref.c` is a one-block SHA-256, a port of the old `booktool_ref.c`, for the reference
+  of a bank line of no known form (`lib/fmt/hmac` offers only the keyed function, over mbedTLS). Follow-up: a plain
+  hash in the library when a second module needs one.
+- Scratch 285,040 bytes, larger than `invoices_ask`'s. **For T650b:** size Money's scratch for it.
+- Thirteen guard mutations each fail a directed test and the fuzz (two only after exact-boundary values were added
+  to the model). Fuzz run locally, 198 s. Not covered: `ask_lines_refused`'s empty-text branch has no test; the
+  fuzz's structured calls use one fixed world and one call time.
+- Whole tree at this merge: 2,358 result files and 19,533 tests per mode, all pass.
