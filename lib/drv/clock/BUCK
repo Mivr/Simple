@@ -1,0 +1,54 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "clock",
+    srcs = [
+        "src/drvclock.c",
+        "src/drvclock_take.c",
+        "src/drvclock_turn.c",
+    ],
+    headers = [
+        "drvclock.h",
+        "src/drvclock_internal.h",
+    ],
+    exported_deps = [
+        "//lib/base/ports:ports",
+        "//lib/drv/loop:loop",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/rt/evhost:evhost",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "clock_kit",
+    srcs = [
+        "tests/kit_app.c",
+        "tests/kit_host.c",
+    ],
+    headers = ["tests/kit.h"],
+    exported_deps = [
+        ":clock",
+        "//lib/drv/loop:loop",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/sim/simclock:simclock",
+        "//lib/sim/simfs:simfs",
+        "//lib/sim/simrng:simrng",
+    ],
+)
+
+c_test(name = "drvclock_init_test", srcs = ["tests/drvclock_init_test.c"], deps = [":clock", ":clock_kit"])
+
+c_test(name = "drvclock_wake_test", srcs = ["tests/drvclock_wake_test.c"], deps = [":clock", ":clock_kit"])
+
+c_test(name = "drvclock_turn_test", srcs = ["tests/drvclock_turn_test.c"], deps = [":clock", ":clock_kit"])
+
+c_test(name = "drvclock_hold_test", srcs = ["tests/drvclock_hold_test.c"], deps = [":clock", ":clock_kit"])
+
+c_test(name = "drvclock_refusal_test", srcs = ["tests/drvclock_refusal_test.c"], deps = [":clock", ":clock_kit"])
+
+c_test(name = "drvclock_dense_test", srcs = ["tests/drvclock_dense_test.c"], deps = [":clock", ":clock_kit"])
+
+c_test(name = "drvclock_rules_test", srcs = ["tests/drvclock_rules_test.c"], deps = [":clock", ":clock_kit"])
+
+c_fuzz(name = "drvclock_fuzz", srcs = ["tests/drvclock_fuzz.c"], deps = [":clock", ":clock_kit"])
