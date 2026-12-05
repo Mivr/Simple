@@ -2019,3 +2019,55 @@ The lead's reading:
   answer; a missing read answers `BROKEN`. Equal bank lines tie-break by position; source 0 is bank lines; an amount
   outside its range counts as not given. The old month arithmetic for in-transit transfers is kept (a stored day
   outside 2000–2099 counts as in transit). **For T649b:** paging with `offset` is not checked here.
+
+## Notes from T646b
+
+- T646b (9c30a83): Money's `invoices.watch`, 563 module lines, 7 result files, 57 tests; fuzz 85 s locally; 19
+  mutations, 18 fail a directed test and the fuzz, one (`time_us < 0` for `< 1e6`) equivalent (today becomes day 0
+  and no due day comes before it).
+- The raise book keeps one bit per invoice (8,192) and 32 pending slots; a title that is not printable raises nothing
+  and ends that tick's scan (as old); nothing is raised while pending is full (a saturating count); `notify.opened`
+  marks an invoice raised even when not pending (as payreq and labourwatch); a routed refusal is answered only for a
+  nonzero seq from this system matching a valid pending entry. Two required test names over 64 characters were
+  shortened as T645c's.
+
+## Notes from T613c
+
+- T613c (99c3e73): Venue's `ask_labour`, 1,028 code lines, 6 result files, 47 tests; fuzz 183 s locally (the farm took
+  over 15 minutes); eight guard mutations each fail a directed test, seven also the fuzz (the rows' tie order only
+  `a_double_booking_keeps_the_order_of_the_fingerprint`).
+- Approval refused by rule findings answers REFUSED with no text; `shifts` carries the blocking findings, `minutes`
+  the broken rules, and the view renders the list. Coverage: one night `{date, 0}`, a range `{from, to}`, default
+  `{0, 0}`. A step time unknown or outside 2000–2099 gives no default month ("month: required."); non-object
+  arguments get the internal-failure answer; end_date against start_date is the handler's (BAD_DATE, as old);
+  approval sends at most 256 rows (a 257th answers store-full).
+- **Known limit (recorded):** approval rows are ordered by start, person, position and slot only; a person booked
+  twice at the same start, position and slot gives tied rows, and `contracts` requires strictly increasing rows, so
+  that month cannot be approved. `assign` refuses such a booking (`TWICE`), so only a converted old state can hold
+  one; ties are ordered as the fingerprint does.
+
+## Notes from T613e
+
+- T613e (2651498): Venue's `view_records`, 992 code lines, 10 result files, 79 tests; fuzz 468 s locally against a
+  plain-C model; fourteen guard mutations each fail a directed test, thirteen also the fuzz (the budget `>` to `>=`
+  only directed).
+- The overlap refusal's old text names the other contract and the first shared day; the view reads them from
+  `shifts` and `month_day` when set, else `the change is not valid (reason 4)`. Text 528: the view expects
+  `REFUSED` reason 0 with the month and recomputes the blocking findings from state (falls back to 441 or 326). Any
+  other tool gets the broken text; stored times outside 0..84,005 days are clamped. `shifts_of_person` orders ties
+  by event, position, slot; the old tool by position, slot, event, so the view sorts again.
+- **Gaps, fixed by the lead task T613f (below):** the schedule export's `approved_on` column is empty (the approval
+  fact has no time, D11); the answer fields of the overlap refusal and of text 528 were read without `ask_labour`
+  (T613c) merged.
+
+## Notes from T645e
+
+- T645e (d87d6ce): Money's `bank.view_card`, about 966 code lines (port.md estimated 680), 10 result files, 66 tests;
+  fuzz 221 s locally against a plain-C model of the old `banktool` (it reads the owners' selectors and
+  `cardpay_match_night`); ten guard mutations each fail a directed test, seven also the fuzz (the three exact-last-
+  byte budget edges only `view_card_exact_test.c`, as the other views).
+- "Tonight" from the head time (unknown counts as 1970), as `bank_ask`. A record the old tool never met prints `the
+  bank tools are not available.` (a tool above 1, another outcome, a bad text length, a day outside 2000–2099, more
+  than 62 nights, `dates_given` above 3, `include_archived` above 1, a missing selector or scratch). `INT64_MIN` in
+  the difference text saturates to `INT64_MAX`; wallet amounts of `INT64_MIN` print whole (the old code overflowed).
+  **For T650b:** wire the view's `reads` and `scratch`.
