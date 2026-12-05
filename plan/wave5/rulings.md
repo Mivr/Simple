@@ -1492,3 +1492,37 @@ idle day 2.52 MB and 16,932 syncs (1.81 MB without `clock.keep`); an hour with o
 **BM4. Start.** P720 to P731 change no module's behaviour and run in the performance lane after P702, one at a
 time, P722 and P726 first (they depend on nothing and touch no catalog); P720 merges with the lead producing again
 the lock of any catalog a porting task changed meanwhile. P732 and later wait for the owner.
+
+## BN. The lead on the batch "Venue's five subsystems and Front's notify" (T619a, T616b, T634b, T616c, T634c)
+
+**BN1. The `money` placeholder may hold stub instances until T650c.** The strict check wants a route for each of
+Money's two facts Venue folds (`EVWIRE_CROSS_WITHOUT_LINK`), and the plan wants every route fed
+(`EVPLAN_ROUTE_UNFED`). So each of the placeholder's two subsystems holds one stateless instance, declared in
+`apps/club/app/club_placeholders.c`, whose `rt.started` handler declares the routed kind as an emit and emits
+nothing. No record can travel on those routes; the placeholder still holds no state and takes no input (pinned).
+This refines BE1 ("catalog-only") and AJ2 ("no route before it exists") for this one case; T650b and T650c delete
+the stubs with the placeholder. The notifications side needed no stub: T634b and T634c joined the batch, so Front's
+real `notify` consumes Venue's raises.
+
+**BN2. Front serves no partial tool list.** `declare.rows` sends 8 rows a step, a step a tick, so for seconds after
+a start `tools/list` is incomplete (staff has 17 tools; Front's own table is longer). Until the declarations are
+complete, a request to `/mcp` is answered 503 with `Retry-After: 1`, in D21's place for an unknown clock; nothing
+is admitted or routed. Completeness is a fact read from state. Task T605g builds it and restores the byte-equality
+of two `tools/list` answers in the people identity check, which the batch had to weaken to equal tool names, and
+removes the waits the batch added before a `tools/list` comparison. The old server's list was static; this is the
+new code's equivalent of never answering a wrong list.
+
+**BN3. A step reserves its system's whole `step_bytes`, so the group cut defeats grouping** (found by the batch's
+`perf_drive`). With `group_bytes` the largest `step_bytes` (port 4.8), a group holds exactly one Venue step: syncs
+at start rose from 42 to 152 and for one second of ticks from 6 to 78 against the application before the batch.
+The application's sizes stay as port 4.8 gives them; `perf_drive`'s comparison of calls together against calls
+alone runs at 8 MiB until this is fixed. The fix is the performance lane's, as P714, before the other group
+changes: the host reserves the bound of the step's own start kind (the plan has it per kind; a Venue tick is
+283,504 bytes, not 4,194,304) instead of the system's `step_bytes`, so that the ticks of a second and the steps of
+a call share groups again. Its proof: the bound check that guards a step is unchanged; no step can write past its
+reservation; crash points; replay `SAME`; the sync counts above back at or below their old values. The tick
+design's idle figures assumed shared groups and are recounted after P714.
+
+**BN4. The dump tool does not compare seven new selectors yet.** `front.people` and six of Venue's are classed
+"compared" or "derived" as port 7.3 says, but their printers are T617c's and T635c's; until those merge, dump
+comparisons do not cover them.
