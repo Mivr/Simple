@@ -28,6 +28,7 @@ bool credkit_why_hides(const char *secret);
 bool credkit_why_printable(void);
 credfile_hosts credkit_hosts(const char *name);
 bool credkit_hosts_are(const char *name, const char *joined);
+bool credkit_passage_is(uint32_t position, const char *joined);
 const char *credkit_refusal_fault(const credkit_refusal *refusal);
 size_t credkit_put_keys(char *room, size_t count, const char *line_tail);
 

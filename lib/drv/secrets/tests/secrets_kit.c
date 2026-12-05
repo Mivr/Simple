@@ -108,6 +108,10 @@ core_str_t kit_taken(const char *name, const char *host) {
     return secrets_taken(&kit_secrets, kit_view(name), kit_view(host));
 }
 
+core_str_t kit_taken_for(const char *name, const char *host) {
+    return secrets_taken_for_host(&kit_secrets, kit_view(name), kit_view(host));
+}
+
 secrets_rc kit_take(const char *name, const char *host, const char *value) {
     return secrets_take(&kit_secrets, kit_view(name), kit_view(host), kit_view(value));
 }

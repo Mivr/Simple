@@ -22,6 +22,8 @@ static const credfile_text texts[CREDFILE_WHY_COUNT] = {
     [CREDFILE_WHY_HOST_BAD] = {": ", " names a host that is not 1 to 253 bytes of a-z, 0-9, . and - with no . or - at either end"},
     [CREDFILE_WHY_HOST_TWICE] = {": ", " names a host twice"},
     [CREDFILE_WHY_UNBOUND] = {": ", " binds a name that is not a secret of the file"},
+    [CREDFILE_WHY_TAKES_TWICE] = {": ", " takes from a host that an earlier passage takes from"},
+    [CREDFILE_WHY_PASSES_TWICE] = {": ", " passes to a host that an earlier passage passes to"},
 };
 
 static void put_text(core_buf_t *why, const char *text) { core_buf_put_str(why, core_str_from_cstr(text)); }

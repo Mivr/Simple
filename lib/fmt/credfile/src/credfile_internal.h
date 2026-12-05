@@ -20,6 +20,8 @@ typedef enum {
     CREDFILE_WHY_HOST_BAD,
     CREDFILE_WHY_HOST_TWICE,
     CREDFILE_WHY_UNBOUND,
+    CREDFILE_WHY_TAKES_TWICE,
+    CREDFILE_WHY_PASSES_TWICE,
     CREDFILE_WHY_COUNT
 } credfile_why;
 
@@ -36,6 +38,9 @@ core_str_t credfile_entry_value(const credfile *file, const credfile_entry *entr
 size_t credfile_find(const credfile *file, core_str_t key);
 bool credfile_names_hosts(core_str_t key);
 bool credfile_hosts_ok(core_str_t value, credfile_why *reason);
-bool credfile_bindings_ok(const credfile *file, core_buf_t *why);
+bool credfile_split_hosts(core_str_t value, credfile_hosts *hosts);
+bool credfile_names_passage(core_str_t key);
+bool credfile_passage_fits(const credfile *file, size_t index, credfile_why *reason);
+bool credfile_bindings_ok(credfile *file, core_buf_t *why);
 
 #endif
