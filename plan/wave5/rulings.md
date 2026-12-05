@@ -1699,3 +1699,14 @@ headers, never on a module. `tools/evborders.py` gives it the place kind `helper
 whose `src/` has no `<name>_glue.c` and that defines no `ev_module`) and checks those dependency rules. The first is
 `systems/money/invoices/invoices_lines` (T646e: the line helpers `view_list` and `view_files` both print). A rule of
 a module (a month, a total, a state) is never a helper: it is the owning module's public function (as BT2, T649b).
+
+**BU2 (lead, 2026-12-06, from T649f).** The reply formatters (date, month, clock, EUR amount, amount with currency,
+count with its noun, number) are written privately in about twenty view packages of Venue, Money and Front
+(`<view>_put_date`, `_put_euro`, `_put_count` ...), and the copies are not all identical. One rule in one place: task
+**T696a** (Opus) inventories every copy, finds the real variants from the old tools' texts (a variant the old app
+printed differently stays a separate, named function, e.g. by its format; a difference that is only spelling of the
+same output is merged), and moves them into ONE library `lib/view/words` (generic, no system code), switching every
+merged view to it with every merged test unchanged (a test whose expected text would change STOPS the task: it shows
+two copies that disagreed). Views still in flight keep their copies and are switched by **T696b** after they merge.
+Domain-specific helpers (a person's name, an account label, a device label) are not generic: they stay in their
+subsystem, as a BU1 helper when two modules need them.
