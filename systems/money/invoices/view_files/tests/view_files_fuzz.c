@@ -52,15 +52,19 @@ static uint32_t pick_invoice(fuzz_random *random, const fuzz_extent *extent) {
     return fuzz_below(random, 3) == 0 ? picks[fuzz_below(random, sizeof picks / sizeof picks[0])] : 1u + fuzz_below(random, extent->records + 1u);
 }
 
+static uint8_t stray(fuzz_random *random, uint8_t usual, uint32_t wide) {
+    return fuzz_below(random, 8) == 0 ? (uint8_t)fuzz_below(random, wide) : usual;
+}
+
 static void fill_numbers(fuzz_random *random, invoices_answered_files *answered, const fuzz_extent *extent) {
     uint16_t tool = answered->call.ticket.tool;
     answered->invoice = tool == 1u && fuzz_below(random, 8) != 0 ? 0u : pick_invoice(random, extent);
     answered->offset = fuzz_below(random, 4) == 0 ? (uint32_t)fuzz_next(random) : fuzz_below(random, 4);
-    answered->include_unreadable = (uint8_t)(fuzz_below(random, 2) == 0 ? 1u : fuzz_skewed(random, 8, 4, 1) * (tool == 1u ? 0u : 1u));
-    answered->result = (uint8_t)(tool == 1u ? fuzz_skewed(random, 8, 4, 1) * 0u : 1u + fuzz_skewed(random, 6, 4, 2));
-    answered->refusal = (uint8_t)fuzz_skewed(random, 8, 256, 19);
-    answered->reading_state = (uint8_t)(tool == 2u ? 1u + fuzz_skewed(random, 8, 256, 5) : fuzz_skewed(random, 12, 8, 1) * 0u);
-    answered->flags = (uint8_t)(fuzz_below(random, 4) == 0 ? fuzz_below(random, 256) : fuzz_below(random, 8));
+    answered->include_unreadable = stray(random, (uint8_t)(tool == 1u ? fuzz_below(random, 2) : 0u), 4);
+    answered->result = stray(random, (uint8_t)(tool == 1u ? 0u : 1u + fuzz_below(random, 2)), 4);
+    answered->refusal = tool == 1u && fuzz_below(random, 8) != 0 ? 0u : (uint8_t)fuzz_skewed(random, 8, 256, 19);
+    answered->reading_state = stray(random, (uint8_t)(tool == 2u ? 2u + fuzz_below(random, 4) : 0u), 8);
+    answered->flags = tool == 1u && fuzz_below(random, 8) != 0 ? 0u : (uint8_t)(fuzz_below(random, 4) == 0 ? fuzz_below(random, 256) : fuzz_below(random, 8));
 }
 
 static invoices_answered_files make_answered(fuzz_random *random, const fuzz_extent *extent) {
