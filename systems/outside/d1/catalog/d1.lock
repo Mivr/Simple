@@ -14,7 +14,7 @@ range field rows 0 1048576
 3 d1.pull_again 49a1070f5be73a818900db67ceadfaf4d89708052c4051dc6ad92b90429cc07f
 range field operation 1 5
 4 d1.unsure 39b3a4812b57f373f3ecea0a9ddcb3bd4b1f3c0be88c01fea04416b0e8843ab6
-5 clock.tick c1274a25de317e69062c653930d39cd4409f4af7c4c38dc01dee60eec076097f
+5 clock.tick 10114b5fba110f46a3959a4e70096c54f80fd9780913ebeb8b4cac8856aa7c75
 6 io.blob_stored a2744d8b3a477e2abe88a941deb960852237408b57660752bec5169b57b5932c
 range field system 1 16
 range field source 1 2
@@ -57,4 +57,5 @@ range field plain_bytes_4 0 256
 range field offset 0 1048576
 range field rows 0 1048576
 range field phase 0 7
-head 14 1a7ac94f81a46af9bc98b71c5788903dbf216a674b5f4c6c48f5422034e14528
+14 clock.wake 126082e466c2ca5e92926095df476974ca91dfa885ae225492a808ba66ffb803
+head 15 48430fe405302f2f5a60006e4dceec4f84f8c96c4fda8508b4a7603eee80be6f

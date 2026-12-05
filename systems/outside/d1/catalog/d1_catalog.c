@@ -98,7 +98,7 @@ static const ev_entry *const d1_entries[] = {
     &d1_started_entry, &d1_ended_entry, &d1_parse_next_entry, &d1_pull_again_entry,
     &d1_unsure_entry, &clock_tick_entry, &io_blob_stored_entry, &outcall_want_entry,
     &outcall_go_entry, &outcall_result_entry, &outcall_done_entry, &outcall_request_entry,
-    &outcall_answered_entry, &d1_parse_slice_entry};
+    &outcall_answered_entry, &d1_parse_slice_entry, &clock_wake_entry};
 
 static const ev_catalog *const d1_libraries[] = {&clock_library, &io_library, &outcall_library};
 

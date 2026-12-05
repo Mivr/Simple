@@ -12,7 +12,7 @@ static const ev_entry *const reservations_entries[] = {
     &reservations_failed_entry, &reservations_change_forgotten_entry, &reservations_rejected_entry,
     &reservations_book_entry, &reservations_update_entry, &reservations_cancel_entry,
     &reservations_reinstate_entry, &reservations_answered_entry, &clock_tick_entry,
-    &call_asked_entry, &call_reply_entry, &declare_row_entry};
+    &call_asked_entry, &call_reply_entry, &declare_row_entry, &clock_wake_entry};
 
 static const ev_catalog *const reservations_libraries[] = {&clock_library, &call_library,
                                                            &declare_library};
