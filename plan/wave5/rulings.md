@@ -1640,3 +1640,17 @@ other change reaches `main` before phase 6.
 **BR2. Relayed by the gate session, owner's decisions:** the gate registers Simple's `main` now (the owner signs the
 baselines); the direct dependencies are fixed in Simple, not baselined; `lib/rt` is 21 scopes, one per runtime
 package, each under the 2,000-line module cap (no single host-core cap).
+
+## BS. The lead on P703 (a lone `http.closed` waits for the next group)
+
+**BS1. Found by P703:** after the tick switch (P751) nothing would bound a waiting close: ticks come only on wakes,
+and Front frees the call when the reply's last part is sent. Recovery already treats every open connection as
+closed (`mcpserve_calls_on_started`, `sock_restart`), so a close never written loses nothing.
+
+**BS2. Ruled: the bound is the host's, read from the source it already stamps records with** (no new reader of
+time; it must be the replaceable port of BI2/BQ2, else the task stops). An input of a kind marked "may wait" makes
+its system ready only when another input makes a group anyway, or its push is at least 1,000 ms old by that source,
+or the source is unknown or went backwards. Bookkeeping is in host memory, reset at open; inbox order is kept. The
+mark is an additive per-system list in `evhost_config`, empty by default; the club application marks Front's
+`http.closed`. Rejected: a bound in the socket driver (saves only back-to-back calls) and a wake of 1 after the
+reply (a tick group of its own: isolated calls save nothing).
