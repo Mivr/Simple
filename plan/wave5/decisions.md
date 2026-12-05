@@ -2567,3 +2567,20 @@ The lead's reading:
 - Regenerating after a later catalog merge: `evlock.py write` on each catalog; `small.raw` with
   `parity_new sim tools/bench/phase3/tests/data/small.case - <transcript> tools/bench/phase3/tests/data/small.raw`.
 - Whole tree at this merge: 2,458 result files and 20,254 tests per mode, all pass.
+
+## Notes from T675a
+
+- T675a (aec5b99e): `systems/outside/sync/sync_ask`, the only ask module of the sync family, for both tools
+  (`get_sync_status`, `sync_now`); 6 files, 209 code lines (estimate 120); 5 result files, 41 tests.
+- **No broken outcome:** `sync.answered` has three outcomes and its lock fixes them, so a broken call (no scratch,
+  unknown tool, wrong tail length, arguments not a JSON object) answers `BAD_ARGUMENTS`; `sync_view` prints it as the
+  old "Failed: the sync status is not available." (the same text as for a broken answer). Scratch is checked before
+  the arguments (they cannot be read without it; unreachable in a wired system).
+- **The four systems:** `pos` → iCash, `website` → d1, `viva` → Viva, each by `sync.run_wanted`; `access` → Front's
+  key fetch by `signin.fetch_now` (reason manual). **For T676b/T676d:** that outlet goes to Front; the routes of 4.8
+  must carry it.
+- **For T676b:** the module needs a scratch of 262,400 bytes (`_Static_assert` in `sync_ask.h`).
+- Mutation: 11 guards, each failing a directed test; the fuzz catches all but the scratch-size check (the fuzz always
+  supplies the full scratch).
+- Not verified: behaviour in the wired application (no Outside system yet).
+- Whole tree at this merge (2c6348d6): 2,463 result files and 20,295 tests per mode, all pass.
