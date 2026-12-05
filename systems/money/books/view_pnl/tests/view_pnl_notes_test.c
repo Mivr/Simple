@@ -185,6 +185,39 @@ static void t_a_card_income_line_needs_a_bank_night_or_card_receipts(ctest_t *te
                  "Card income received by the bank: 7.50 EUR; card payments on the receipts: 0.00 EUR.\n");
 }
 
+static void t_shift_pay_owed_without_a_payment_is_noted(ctest_t *test) {
+    books_answered answered = vp_pnl("2026-11-01", BOOKS_VIEW_REAL);
+    CHECK(test, vp_open());
+    CHECK(test, vp_shift("2026-11-07", 41, 5000));
+    CHECK_EQ_STR(test, vp_says(&answered, NULL),
+                 "Profit and loss 2026-11 (open; figures can still change).\n"
+                 "Sales net of VAT                         0.00\n"
+                 "Result                                   0.00\n"
+                 "Shift pay owed by the shifts of 2026-11: 50.00 EUR; paid as shift pay: 0.00 EUR documented by nothing, "
+                 "50.00 EUR not yet paid or paid otherwise.\n");
+}
+
+static void t_shift_pay_paid_without_shifts_is_noted(ctest_t *test) {
+    books_answered answered = vp_pnl("2026-11-01", BOOKS_VIEW_REAL);
+    CHECK(test, vp_open());
+    CHECK(test, vp_reason("2026-11-01", BOOKS_REASON_UNDOCUMENTED, BOOKS_UNDOCUMENTED_SHIFT_PAY, 3000) != 0);
+    CHECK(test, strstr(vp_says(&answered, NULL), "Shift pay owed by the shifts of 2026-11: 0.00 EUR; paid as shift pay: 30.00 EUR") != NULL);
+}
+
+static void t_a_zsum_device_with_printed_reports_names_only_the_zsums(ctest_t *test) {
+    static const int64_t amounts[BOOKS_AMOUNTS] = {0, 12000, 0, 0, 2000};
+    books_answered answered = vp_pnl("2026-11-01", BOOKS_VIEW_ACCOUNTING);
+    uint8_t device;
+    vp_report_seed printed = {.kind = BOOKS_REPORT_VAT, .source = BOOKS_REPORT_PRINTED, .month = "2026-11-01", .amounts = amounts};
+    vp_report_seed summed = {.kind = BOOKS_REPORT_VAT, .source = BOOKS_REPORT_ZSUM, .month = "2026-11-01", .amounts = amounts};
+    CHECK(test, vp_open());
+    device = vp_device(BOOKS_REGISTER_DOOR, BOOKS_MIRROR_NONE, "2026-02-01");
+    printed.device = device;
+    summed.device = device;
+    CHECK(test, vp_report(&printed) && vp_report(&summed));
+    CHECK(test, strstr(vp_says(&answered, NULL), "100.00   (door: Z sums)\n") != NULL);
+}
+
 CTEST_SUITE("view_pnl_notes", {"an_empty_month_has_a_sales_row_and_a_result", t_an_empty_month_has_a_sales_row_and_a_result},
             {"a_refunded_vat_is_worded_as_refunded", t_a_refunded_vat_is_worded_as_refunded},
             {"a_reason_of_another_month_is_not_counted", t_a_reason_of_another_month_is_not_counted},
@@ -198,4 +231,7 @@ CTEST_SUITE("view_pnl_notes", {"an_empty_month_has_a_sales_row_and_a_result", t_
             {"a_closed_month_names_the_day_it_was_closed", t_a_closed_month_names_the_day_it_was_closed},
             {"a_closed_month_says_when_the_figures_changed", t_a_closed_month_says_when_the_figures_changed},
             {"sales_without_reports_come_from_the_receipts", t_sales_without_reports_come_from_the_receipts},
-            {"a_card_income_line_needs_a_bank_night_or_card_receipts", t_a_card_income_line_needs_a_bank_night_or_card_receipts})
+            {"a_card_income_line_needs_a_bank_night_or_card_receipts", t_a_card_income_line_needs_a_bank_night_or_card_receipts},
+            {"shift_pay_owed_without_a_payment_is_noted", t_shift_pay_owed_without_a_payment_is_noted},
+            {"shift_pay_paid_without_shifts_is_noted", t_shift_pay_paid_without_shifts_is_noted},
+            {"a_zsum_device_with_printed_reports_names_only_the_zsums", t_a_zsum_device_with_printed_reports_names_only_the_zsums})
