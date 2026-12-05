@@ -59,8 +59,14 @@ static void item_or_name(fuzz_input *input, fuzz_record *record, bool item) {
     else put(record, OUTSIDE_FOREIGN_POS_CHANGE_NAMED, &named, sizeof named);
 }
 
+static uint32_t group_of(fuzz_input *input) {
+    uint8_t pick = fuzz_byte(input);
+    if ((pick & 0x80) == 0 || input->tie_group == 0) input->tie_group = groups[pick % GROUP_POOL];
+    return input->tie_group;
+}
+
 static void group_fact(fuzz_input *input, fuzz_record *record, bool listed) {
-    pos_group named = {.group = groups[fuzz_byte(input) % GROUP_POOL], .flags = fuzz_byte(input) % 2u};
+    pos_group named = {.group = group_of(input), .flags = fuzz_byte(input) % 2u};
     pos_category_set set = {.group = named.group, .order = prices[fuzz_byte(input) % PRICE_POOL]};
     set.flags = (uint8_t)(fuzz_byte(input) & POS_CATEGORY_SET_FLAGS_ALL);
     text_into(input, named.name, sizeof named.name);
@@ -70,7 +76,9 @@ static void group_fact(fuzz_input *input, fuzz_record *record, bool listed) {
 
 static void category_change(fuzz_input *input, fuzz_record *record) {
     pos_category_change_set set = {.change = 1u + fuzz_byte(input) % 4u, .rev = fuzz_byte(input) % 3u};
-    set.group = groups[fuzz_byte(input) % GROUP_POOL];
+    set.group = group_of(input);
+    input->tie_change = set.change;
+    input->tie_rev = (uint8_t)set.rev;
     set.order = (uint16_t)(fuzz_byte(input) * 40u);
     set.kind = fuzz_byte(input) % 4u;
     set.mask = fuzz_byte(input) % 4u;
@@ -97,6 +105,24 @@ void fuzz_money_fact(fuzz_input *input, fuzz_record *record) {
     else ending(input, record, fuzz_byte(input) % 3u);
 }
 
+size_t fuzz_scenario(fuzz_input *input, fuzz_record *records) {
+    uint32_t group = groups[fuzz_byte(input) % GROUP_POOL];
+    pos_group named = {.group = group};
+    pos_category_set listed = {.group = group, .order = prices[fuzz_byte(input) % PRICE_POOL]};
+    pos_category_change_set set = {.change = 1u + fuzz_byte(input) % 4u, .rev = fuzz_byte(input) % 3u, .group = group};
+    set.kind = POS_CHANGE_UPDATE;
+    set.mask = POS_CATEGORY_FIELD_NAME;
+    text_into(input, named.name, sizeof named.name);
+    text_into(input, set.name, sizeof set.name);
+    put(&records[0], OUTSIDE_FOREIGN_POS_GROUP_SET, &named, sizeof named);
+    put(&records[1], OUTSIDE_FOREIGN_POS_CATEGORY_SET, &listed, sizeof listed);
+    put(&records[2], OUTSIDE_FOREIGN_POS_CATEGORY_CHANGE_SET, &set, sizeof set);
+    input->tie_group = group;
+    input->tie_change = set.change;
+    input->tie_rev = (uint8_t)set.rev;
+    return FUZZ_SCENARIO_RECORDS;
+}
+
 static icash_arg arg_of(fuzz_input *input) {
     icash_arg arg = {.now_utc = fuzz_time(input), .from_utc = fuzz_time(input)};
     uint8_t spoil = fuzz_byte(input);
@@ -107,6 +133,11 @@ static icash_arg arg_of(fuzz_input *input) {
     arg.group = groups[fuzz_byte(input) % GROUP_POOL];
     if ((spoil & 0xF0) == 0xF0) arg.reserved[spoil % 3u] = 1;
     if (spoil == 0xEF) arg.reserved_tail = 1;
+    if ((spoil & 3) == 2) {
+        arg.item_id = input->tie_change;
+        arg.rev = input->tie_rev;
+        arg.group = input->tie_group;
+    }
     return arg;
 }
 

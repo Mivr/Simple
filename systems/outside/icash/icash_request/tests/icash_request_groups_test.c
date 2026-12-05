@@ -158,6 +158,16 @@ static void t_the_op_must_match_the_kind_and_the_group(ctest_t *test) {
     CHECK(test, !refused(ICASH_OP_GROUP_UPDATE, &update));
 }
 
+static void t_an_update_of_a_group_id_above_the_max_is_refused(ctest_t *test) {
+    uint32_t above = (uint32_t)ICASH_REQUEST_GROUP_ID_MAX + 1u;
+    icash_arg arg = fx_push_arg(2, 1, above);
+    CHECK(test, bench_open() && fx_group(above, "Напитки", 2, 0) && change_category(2, above, "Коктейли", 0));
+    CHECK(test, refused(ICASH_OP_GROUP_UPDATE, &arg));
+    arg = fx_push_arg(3, 1, FX_DRINKS);
+    CHECK(test, fx_group(FX_DRINKS, "Кафе", 4, 0) && change_category(3, FX_DRINKS, "Коктейли", 0));
+    CHECK(test, !refused(ICASH_OP_GROUP_UPDATE, &arg));
+}
+
 static void t_a_product_for_a_local_category_waits_for_the_category_id(ctest_t *test) {
     const char *parts[] = {fx_head, fx_ses, "&SaleItemInventoryID=CLUB-5&SaleItemName=", tonic,
                            "&SaleItemCashRegisterName=", tonic,
@@ -201,6 +211,7 @@ CTEST_SUITE("icash_request_groups",
             {"an_update_of_a_cut_name_without_a_new_name_is_refused",
              t_an_update_of_a_cut_name_without_a_new_name_is_refused},
             {"the_op_must_match_the_kind_and_the_group", t_the_op_must_match_the_kind_and_the_group},
+            {"an_update_of_a_group_id_above_the_max_is_refused", t_an_update_of_a_group_id_above_the_max_is_refused},
             {"a_product_for_a_local_category_waits_for_the_category_id",
              t_a_product_for_a_local_category_waits_for_the_category_id},
             {"a_product_moved_into_a_local_category_is_refused", t_a_product_moved_into_a_local_category_is_refused})

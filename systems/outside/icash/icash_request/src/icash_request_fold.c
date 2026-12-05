@@ -9,7 +9,7 @@ static uint8_t answer_of(const uint8_t *done_arg) {
 }
 
 static bool reported(uint8_t outcome) {
-    return outcome != OUTCALL_OUTCOME_UNKNOWN && outcome <= OUTCALL_OUTCOME_NOT_CONFIGURED;
+    return outcome <= OUTCALL_OUTCOME_NOT_CONFIGURED;
 }
 
 void icash_request_session_on_go(icash_request_session *state, const ev_head *head, const outcall_go *event) {

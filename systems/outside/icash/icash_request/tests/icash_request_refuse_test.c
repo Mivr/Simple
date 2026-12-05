@@ -31,6 +31,26 @@ static void t_another_adapter_an_unknown_op_and_no_time_are_refused(ctest_t *tes
     CHECK(test, refused(ICASH_OP_LOGIN, &arg));
 }
 
+static bool refused_alone(uint16_t operation, const icash_arg *arg, uint16_t service) {
+    outcall_go outgoing = bench_go_of(operation, arg);
+    outgoing.service = service;
+    return bench_step_go(&outgoing) == EVTEST_OK && bench_refused() && bench_session()->login_open == 0;
+}
+
+static void t_a_refused_go_without_a_session_asks_for_no_login(ctest_t *test) {
+    icash_arg arg = bench_arg();
+    CHECK(test, bench_open());
+    CHECK(test, refused_alone(ICASH_OP_ITEMS, &arg, 2));
+    arg.now_utc = 0;
+    CHECK(test, refused_alone(ICASH_OP_ITEMS, &arg, ICASH_REQUEST_SERVICE));
+    arg.now_utc = -1;
+    CHECK(test, refused_alone(ICASH_OP_RECEIPT, &arg, ICASH_REQUEST_SERVICE));
+    arg = bench_arg();
+    arg.reserved[0] = 1;
+    CHECK(test, refused_alone(ICASH_OP_GROUPS, &arg, ICASH_REQUEST_SERVICE));
+    CHECK(test, refused_alone(11, &arg, ICASH_REQUEST_SERVICE));
+}
+
 static void t_a_set_reserved_byte_of_the_argument_is_refused(ctest_t *test) {
     icash_arg arg = bench_arg();
     CHECK(test, bench_open());
@@ -99,6 +119,7 @@ static void t_a_refusal_sends_nothing_and_answers_once(ctest_t *test) {
 CTEST_SUITE("icash_request_refuse",
             {"another_adapter_an_unknown_op_and_no_time_are_refused",
              t_another_adapter_an_unknown_op_and_no_time_are_refused},
+            {"a_refused_go_without_a_session_asks_for_no_login", t_a_refused_go_without_a_session_asks_for_no_login},
             {"a_set_reserved_byte_of_the_argument_is_refused", t_a_set_reserved_byte_of_the_argument_is_refused},
             {"a_push_without_a_catalog_or_a_waiting_change_is_refused",
              t_a_push_without_a_catalog_or_a_waiting_change_is_refused},

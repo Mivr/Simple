@@ -7,12 +7,15 @@
 
 #include "systems/outside/icash/icash_request/tests/icash_request_bench.h"
 
-enum { FUZZ_FACT_BYTES = 256 };
+enum { FUZZ_FACT_BYTES = 256, FUZZ_SCENARIO_RECORDS = 3 };
 
 typedef struct {
     const uint8_t *data;
     size_t size;
     size_t place;
+    uint32_t tie_group;
+    uint32_t tie_change;
+    uint8_t tie_rev;
 } fuzz_input;
 
 typedef struct {
@@ -26,6 +29,7 @@ uint32_t fuzz_u32(fuzz_input *input);
 int64_t fuzz_time(fuzz_input *input);
 void fuzz_money_fact(fuzz_input *input, fuzz_record *record);
 void fuzz_session_record(fuzz_input *input, fuzz_record *record);
+size_t fuzz_scenario(fuzz_input *input, fuzz_record *records);
 outcall_go fuzz_go(fuzz_input *input, bool kit);
 void fuzz_raw_session(fuzz_input *input, icash_request_session *session);
 

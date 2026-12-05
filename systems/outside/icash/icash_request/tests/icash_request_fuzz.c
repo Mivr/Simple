@@ -7,10 +7,10 @@
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
-enum { RECORDS_MASK = 15, RECORDS_MAX = 12, FACTS_MASK = 7, KIT_MARK = 0xF0, LOGIN_BUDGET = 10000 };
+enum { RECORDS_MASK = 15, RECORDS_MAX = 12, FACTS_MASK = 7, SCENARIO_MARK = 8, KIT_MARK = 0xF0, LOGIN_BUDGET = 10000 };
 
 static const direct_setup full = {.scratch_bytes = sizeof(icash_request_scratch), .reads = 2};
-static fuzz_record facts[FACTS_MASK + 1];
+static fuzz_record facts[FACTS_MASK + 1 + FUZZ_SCENARIO_RECORDS];
 static fuzz_record records[RECORDS_MASK + 1];
 static model_request expected;
 static bench_sent sent;
@@ -146,10 +146,11 @@ static void run_kit(fuzz_input *input, size_t fact_count, size_t record_count) {
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     fuzz_input input = {.data = data, .size = size, .place = 0};
     uint8_t head = fuzz_byte(&input);
-    size_t fact_count = fuzz_byte(&input) & FACTS_MASK;
+    uint8_t shape = fuzz_byte(&input);
+    size_t fact_count = (shape & SCENARIO_MARK) != 0 ? fuzz_scenario(&input, facts) : 0;
     size_t record_count = head & RECORDS_MASK;
     if (record_count > RECORDS_MAX) record_count = RECORDS_MAX;
-    for (size_t index = 0; index < fact_count; index++) fuzz_money_fact(&input, &facts[index]);
+    for (size_t index = 0; index < (shape & FACTS_MASK); index++) fuzz_money_fact(&input, &facts[fact_count++]);
     for (size_t index = 0; index < record_count; index++) fuzz_session_record(&input, &records[index]);
     if ((head & KIT_MARK) == KIT_MARK) run_kit(&input, fact_count, record_count);
     else run_direct(&input, fact_count, record_count);
