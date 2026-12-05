@@ -54,6 +54,19 @@ static void t_the_supplier_filter_folds_a_name_and_matches_an_eik_whole(ctest_t 
     CHECK_EQ_STR(test, vlb_line(0), "No unpaid invoices of supplier \"a very long name that no supplier has at all\".");
 }
 
+static void t_the_supplier_filter_folds_the_whole_alphabet_and_every_digit(ctest_t *test) {
+    CHECK(test, opened() && vlb_invoice(1, "204123459", "2026-11-02", 1000) == 1);
+    CHECK(test, vlb_text_set(1, INVOICES_FIELD_SUPPLIER, "Zed Zinc EOOD"));
+    named(INVOICES_LIST_UNPAID, NULL, NULL, "zed zinc");
+    CHECK_EQ_STR(test, vlb_line(0), "1 unpaid invoice of supplier \"zed zinc\".");
+    named(INVOICES_LIST_UNPAID, NULL, NULL, "ZINC EOOD");
+    CHECK_EQ_STR(test, vlb_line(0), "1 unpaid invoice of supplier \"ZINC EOOD\".");
+    named(INVOICES_LIST_UNPAID, NULL, NULL, "204123459");
+    CHECK_EQ_STR(test, vlb_line(0), "1 unpaid invoice of supplier \"204123459\".");
+    named(INVOICES_LIST_UNPAID, NULL, NULL, "20412345");
+    CHECK_EQ_STR(test, vlb_line(0), "No unpaid invoices of supplier \"20412345\".");
+}
+
 static void t_the_problems_filter_lists_what_needs_a_look(ctest_t *test) {
     vlb_reading bare;
     CHECK(test, opened() && vlb_invoice(1, "204123454", "2026-11-02", 1000) == 1 && vlb_filler(2) == 2 && vlb_filler(3) == 3);
@@ -89,18 +102,23 @@ static void t_an_offset_past_the_matches_adds_no_more_line(ctest_t *test) {
     CHECK(test, vlb_has("Total unpaid: 20.00 EUR in 2 invoices.\n"));
 }
 
+static bool has_cut_line(void) {
+    return strstr(vlb_text(), "call again with offset ") != NULL && strstr(vlb_text(), " more files not shown; ") != NULL;
+}
+
+static uint32_t cut_offset(void) {
+    const char *found = strstr(vlb_text(), "call again with offset ");
+    return found == NULL ? 0u : (uint32_t)strtoul(found + 23, NULL, 10);
+}
+
 static void t_files_are_cut_at_the_budget_and_the_offset_continues(ctest_t *test) {
     invoices_answered_list answered = vlb_list(INVOICES_LIST_ALL, NULL, NULL, 0);
-    const char *found;
-    uint32_t offset;
     CHECK(test, opened() && vlb_fillers(200));
     CHECK(test, strcmp(vlb_listed(&answered, ""), "(error)") != 0);
     CHECK(test, vlb_text_bytes() <= BUDGET && vlb_text_bytes() + 200u > BUDGET - 128u);
-    found = strstr(vlb_text(), "call again with offset ");
-    CHECK(test, found != NULL && strstr(vlb_text(), " more files not shown; ") != NULL);
-    offset = found == NULL ? 0u : (uint32_t)strtoul(found + 23, NULL, 10);
-    CHECK_EQ_U64(test, offset, vlb_lines() - 2u);
-    answered.offset = offset;
+    CHECK(test, has_cut_line());
+    answered.offset = cut_offset();
+    CHECK_EQ_U64(test, answered.offset, vlb_lines() - 2u);
     CHECK(test, strcmp(vlb_listed(&answered, ""), "(error)") != 0);
     CHECK(test, vlb_has("\ninvoice 200 |") && !vlb_has("not shown"));
 }
@@ -111,6 +129,8 @@ CTEST_SUITE("view_list_filter",
              t_a_file_without_an_issue_date_is_dated_by_the_day_it_was_found},
             {"the_supplier_filter_folds_a_name_and_matches_an_eik_whole",
              t_the_supplier_filter_folds_a_name_and_matches_an_eik_whole},
+            {"the_supplier_filter_folds_the_whole_alphabet_and_every_digit",
+             t_the_supplier_filter_folds_the_whole_alphabet_and_every_digit},
             {"the_problems_filter_lists_what_needs_a_look", t_the_problems_filter_lists_what_needs_a_look},
             {"a_requested_payment_is_unpaid_and_a_dead_link_is_not_paid",
              t_a_requested_payment_is_unpaid_and_a_dead_link_is_not_paid},

@@ -25,6 +25,7 @@ typedef struct {
 
 uint64_t fuzz_next(fuzz_random *random);
 uint32_t fuzz_below(fuzz_random *random, uint32_t limit);
+uint32_t fuzz_skewed(fuzz_random *random, uint32_t rare, uint32_t wide, uint32_t narrow);
 void fuzz_world_clear(const fuzz_extent *extent);
 fuzz_extent fuzz_world_records(fuzz_random *random);
 void fuzz_world_extremes(fuzz_random *random, fuzz_extent *extent);

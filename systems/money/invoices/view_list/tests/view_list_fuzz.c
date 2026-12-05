@@ -15,7 +15,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 enum { SEED_BYTES = 8, TAIL_CAP = 400, STORED_MAX = 4, PAYLOAD_CAP = 512 };
 
 static const char *const argument_texts[] = {"", "status: give unpaid, paid, all or problems.", "x", "\x01\xFF\n", "to_date: must not be before from_date."};
-static const char *const suppliers[] = {"", "Supplier", "supplier a", "204123454", "20412", "LEMON", "N1", "\xD0\x92"};
+static const char *const suppliers[] = {"", "Supplier", "supplier a", "204123454", "20412", "LEMON", "zed zinc", "204123459", "N1", "\xD0\x92"};
 
 static model_text expected;
 static bool expected_error;
@@ -53,16 +53,16 @@ static uint32_t pick_invoice(fuzz_random *random, const fuzz_extent *extent) {
 
 static void fill_numbers(fuzz_random *random, invoices_answered_list *answered) {
     const int32_t picks[] = {0, 20770, 20780, 20788, 20800, 10957, 47481, INT32_MAX, INT32_MIN, 84006};
-    answered->status = (uint8_t)(fuzz_below(random, 8) == 0 ? fuzz_below(random, 256) : 1u + fuzz_below(random, 4));
+    answered->status = (uint8_t)(1u + fuzz_skewed(random, 8, 256, 4));
     answered->from_day = fuzz_below(random, 2) == 0 ? 0 : picks[fuzz_below(random, sizeof picks / sizeof picks[0])];
     answered->to_day = fuzz_below(random, 2) == 0 ? 0 : picks[fuzz_below(random, sizeof picks / sizeof picks[0])];
     answered->offset = fuzz_below(random, 4) == 0 ? (uint32_t)fuzz_next(random) : fuzz_below(random, 4);
-    answered->entry = fuzz_below(random, 3) == 0 ? fuzz_below(random, 12) : 0;
-    answered->given = fuzz_below(random, 3) == 0 ? (uint16_t)fuzz_next(random) : (uint16_t)(1u << fuzz_below(random, 16));
-    answered->result = (uint8_t)(fuzz_below(random, 8) == 0 ? fuzz_below(random, 256) : fuzz_below(random, 3));
-    answered->refusal = (uint8_t)(fuzz_below(random, 8) == 0 ? fuzz_below(random, 256) : fuzz_below(random, 19));
-    answered->flags = (uint8_t)(fuzz_below(random, 8) == 0 ? fuzz_below(random, 256) : fuzz_below(random, 8));
-    answered->pay_before = (uint8_t)(fuzz_below(random, 8) == 0 ? fuzz_below(random, 256) : fuzz_below(random, 4));
+    answered->entry = fuzz_skewed(random, 3, 12, 1);
+    answered->given = fuzz_below(random, 3) == 0 ? (uint16_t)fuzz_next(random) : (uint16_t)((1u << fuzz_below(random, 16)) * fuzz_below(random, 2));
+    answered->result = (uint8_t)fuzz_skewed(random, 8, 256, 3);
+    answered->refusal = (uint8_t)fuzz_skewed(random, 8, 256, 19);
+    answered->flags = (uint8_t)fuzz_skewed(random, 8, 256, 8);
+    answered->pay_before = (uint8_t)fuzz_skewed(random, 8, 256, 4);
 }
 
 static invoices_answered_list make_answered(fuzz_random *random, const fuzz_extent *extent) {
@@ -80,6 +80,11 @@ static invoices_answered_list make_answered(fuzz_random *random, const fuzz_exte
     return answered;
 }
 
+static uint32_t skew_tail(fuzz_random *random, uint32_t total) {
+    if (fuzz_below(random, 16) != 0) return total;
+    return total == 0 || fuzz_below(random, 2) == 0 ? total + 1u : total - 1u;
+}
+
 static uint32_t fill_tail(fuzz_random *random, invoices_answered_list *answered) {
     const char *argument = argument_texts[fuzz_below(random, sizeof argument_texts / sizeof argument_texts[0])];
     const char *supplier = suppliers[fuzz_below(random, sizeof suppliers / sizeof suppliers[0])];
@@ -89,7 +94,7 @@ static uint32_t fill_tail(fuzz_random *random, invoices_answered_list *answered)
     memcpy(tail + text_bytes, supplier, supplier_bytes);
     answered->text_bytes = (uint16_t)text_bytes;
     answered->supplier_bytes = (uint16_t)supplier_bytes;
-    return (uint32_t)(text_bytes + supplier_bytes);
+    return skew_tail(random, (uint32_t)(text_bytes + supplier_bytes));
 }
 
 static void compare(const model_text *want, bool want_error, const core_str_t *shown, bool is_error) {

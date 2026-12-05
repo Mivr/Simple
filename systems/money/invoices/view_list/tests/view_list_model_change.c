@@ -85,12 +85,7 @@ static void link_refused(const model_call *call, model_text *text) {
     }
 }
 
-static void link(const model_call *call, model_text *text) {
-    const invoices_answered_list *answered = call->answered;
-    if (answered->outcome == INVOICES_OUTCOME_REFUSED) {
-        link_refused(call, text);
-        return;
-    }
+static void link_head(const invoices_answered_list *answered, model_text *text) {
     if (answered->result == INVOICES_RESULT_UNCHANGED) {
         model_put(text, "Already linked; nothing changed.\n");
     } else if (answered->entry != 0) {
@@ -104,20 +99,31 @@ static void link(const model_call *call, model_text *text) {
         model_put_u64(text, answered->invoice);
         model_put(text, " as paid elsewhere.\n");
     }
-    model_put_invoice_line(text, call->world, answered->invoice);
-    if (answered->entry != 0) {
-        const money_ledger_shared_record *entry = money_ledger_shared_entry(call->world->ledger, answered->entry);
-        model_put_cash_entry(text, call->world, answered->entry, false);
-        if (entry != NULL && model_linked_euro(call->world, answered->entry) != entry->amount_cents) {
-            model_put(text, "Warning: cash entry ");
-            model_put_u64(text, answered->entry);
-            model_put(text, " is ");
-            model_put_euro(text, entry->amount_cents);
-            model_put(text, " but the invoices linked to it come to ");
-            model_put_euro(text, model_linked_euro(call->world, answered->entry));
-            model_put(text, ".\n");
-        }
+}
+
+static void link_entry(const model_call *call, model_text *text) {
+    uint32_t number = call->answered->entry;
+    const money_ledger_shared_record *entry = money_ledger_shared_entry(call->world->ledger, number);
+    model_put_cash_entry(text, call->world, number, false);
+    if (entry == NULL || model_linked_euro(call->world, number) == entry->amount_cents) return;
+    model_put(text, "Warning: cash entry ");
+    model_put_u64(text, number);
+    model_put(text, " is ");
+    model_put_euro(text, entry->amount_cents);
+    model_put(text, " but the invoices linked to it come to ");
+    model_put_euro(text, model_linked_euro(call->world, number));
+    model_put(text, ".\n");
+}
+
+static void link(const model_call *call, model_text *text) {
+    const invoices_answered_list *answered = call->answered;
+    if (answered->outcome == INVOICES_OUTCOME_REFUSED) {
+        link_refused(call, text);
+        return;
     }
+    link_head(answered, text);
+    model_put_invoice_line(text, call->world, answered->invoice);
+    if (answered->entry != 0) link_entry(call, text);
     if ((answered->flags & INVOICES_LIST_TEXT_INCOMPLETE) != 0) model_put(text, "Warning: the note was not recorded completely.\n");
     if (answered->result == INVOICES_RESULT_DONE) model_put_warning(text, call->world);
 }

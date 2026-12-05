@@ -4,7 +4,8 @@
 
 #include "systems/money/invoices/view_list/tests/view_list_bench.h"
 
-static const char primary_supplier[] = "\xD0\x9F\xD1\x80\xD0\xB8\xD0\xBC\xD0\xB5\xD1\x80\xD0\xBD\xD0\xB0 \xD0\xA2\xD1\x8A\xD1\x80\xD0\xB3\xD0\xBE\xD0\xB2\xD0\xB8\xD1\x8F \xD0\x9E\xD0\x9E\xD0\x94";
+static const char primary_supplier[] = "\xD0\x9F\xD1\x80\xD0\xB8\xD0\xBC\xD0\xB5\xD1\x80\xD0\xBD\xD0\xB0 "
+                                       "\xD0\xA2\xD1\x8A\xD1\x80\xD0\xB3\xD0\xBE\xD0\xB2\xD0\xB8\xD1\x8F \xD0\x9E\xD0\x9E\xD0\x94";
 static const uint8_t lemon_confidence[INVOICES_FIELDS] = {93, 97, 0, 0, 0, 95, 98, 98, 0, 96, 96, 99, 99, 94, 99, 91};
 static const uint8_t primary_confidence[INVOICES_FIELDS] = {96, 99, 99, 84, 97, 99, 98, 95, 93, 97, 97, 99, 99, 92, 99, 90};
 

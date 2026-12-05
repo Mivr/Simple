@@ -42,15 +42,22 @@ static bool digits_only(core_str_t text) {
     return true;
 }
 
-static bool wanted(const model_world *world, const list_filter *filter, uint32_t invoice) {
+static bool in_window(const model_world *world, const list_filter *filter, uint32_t invoice) {
     int32_t day = money_invoices_date(world->invoices, invoice);
+    if (filter->from_day != 0 && day < filter->from_day) return false;
+    return filter->to_day == 0 || day <= filter->to_day;
+}
+
+static bool of_supplier(const model_world *world, const list_filter *filter, uint32_t invoice) {
+    bool exact;
+    if (filter->supplier.len == 0) return true;
+    exact = core_str_eq(money_invoices_code(world->invoices, invoice, 2), filter->supplier);
+    return digits_only(filter->supplier) ? exact : contains(model_slot_text(world, invoice, 1), filter->supplier);
+}
+
+static bool wanted(const model_world *world, const list_filter *filter, uint32_t invoice) {
     uint8_t pay;
-    if ((filter->from_day != 0 && day < filter->from_day) || (filter->to_day != 0 && day > filter->to_day)) return false;
-    if (filter->supplier.len > 0) {
-        bool exact = core_str_eq(money_invoices_code(world->invoices, invoice, 2), filter->supplier);
-        bool named = contains(model_slot_text(world, invoice, 1), filter->supplier);
-        if (!(digits_only(filter->supplier) ? exact : named)) return false;
-    }
+    if (!in_window(world, filter, invoice) || !of_supplier(world, filter, invoice)) return false;
     if (filter->status == INVOICES_LIST_ALL) return true;
     if (filter->status == INVOICES_LIST_PROBLEMS) return money_invoices_problems(world->invoices, invoice) != 0;
     pay = model_pay_state(world, invoice);
@@ -120,33 +127,38 @@ static void put_group(model_text *text, const model_world *world, const model_gr
     model_put(text, "\n");
 }
 
-static void put_totals(model_text *text, const model_world *world, const list_filter *filter, const list_totals *totals) {
-    if (totals->matched == 0 || (filter->status != INVOICES_LIST_UNPAID && filter->status != INVOICES_LIST_PAID)) return;
-    if (filter->status == INVOICES_LIST_PAID) {
-        model_put(text, "Total paid: ");
-    } else {
-        model_put(text, "To pay, by supplier and IBAN (");
-        model_put_count(text, totals->groups, "group", "groups");
-        model_put(text, "):\n");
-        for (uint32_t position = 0; position < totals->groups && position < 30u; position++) put_group(text, world, &totals->table[position]);
-        if (totals->groups > 30u) {
-            model_put_count(text, totals->groups - 30u, "more group not shown.", "more groups not shown.");
-            model_put(text, "\n");
-        }
-        model_put(text, "Total unpaid: ");
+static void put_unpaid_groups(model_text *text, const model_world *world, const list_totals *totals) {
+    model_put(text, "To pay, by supplier and IBAN (");
+    model_put_count(text, totals->groups, "group", "groups");
+    model_put(text, "):\n");
+    for (uint32_t position = 0; position < totals->groups && position < 30u; position++) put_group(text, world, &totals->table[position]);
+    if (totals->groups > 30u) {
+        model_put_count(text, totals->groups - 30u, "more group not shown.", "more groups not shown.");
+        model_put(text, "\n");
     }
-    model_put_euro(text, totals->euro_cents);
-    model_put(text, " in ");
-    model_put_count(text, totals->invoices, "invoice", "invoices");
-    if (filter->status == INVOICES_LIST_UNPAID && totals->other > 0) {
+    model_put(text, "Total unpaid: ");
+}
+
+static void put_unpaid_notes(model_text *text, const list_totals *totals) {
+    if (totals->other > 0) {
         model_put(text, "; ");
         model_put_u64(text, totals->other);
         model_put(text, " in other currencies not summed");
     }
-    if (filter->status == INVOICES_LIST_UNPAID && totals->duplicates > 0) {
+    if (totals->duplicates > 0) {
         model_put(text, "; ");
         model_put_count(text, totals->duplicates, "possible duplicate not summed", "possible duplicates not summed");
     }
+}
+
+static void put_totals(model_text *text, const model_world *world, const list_filter *filter, const list_totals *totals) {
+    if (totals->matched == 0 || (filter->status != INVOICES_LIST_UNPAID && filter->status != INVOICES_LIST_PAID)) return;
+    if (filter->status == INVOICES_LIST_PAID) model_put(text, "Total paid: ");
+    else put_unpaid_groups(text, world, totals);
+    model_put_euro(text, totals->euro_cents);
+    model_put(text, " in ");
+    model_put_count(text, totals->invoices, "invoice", "invoices");
+    if (filter->status == INVOICES_LIST_UNPAID) put_unpaid_notes(text, totals);
     model_put(text, ".\n");
 }
 

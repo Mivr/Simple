@@ -117,19 +117,17 @@ static bool needs_record(uint16_t tool, uint8_t reason) {
     return tool == 8 && (reason == INVOICES_REJECT_ALREADY_MARKED || reason == INVOICES_REJECT_LINKED);
 }
 
+static bool result_holds(const invoices_answered_list *answered, uint16_t tool) {
+    if (answered->outcome == INVOICES_OUTCOME_REFUSED) return answered->refusal >= 1 && answered->refusal <= INVOICES_REJECT_MAX;
+    if (answered->result == INVOICES_RESULT_UNCHANGED) return tool == 5 || tool == 6;
+    return answered->result == INVOICES_RESULT_DONE && !(tool == 5 && answered->given == 0);
+}
+
 static bool change_holds(const model_call *call) {
     const invoices_answered_list *answered = call->answered;
     uint16_t tool = answered->call.ticket.tool;
-    bool both = tool == 5 || tool == 6;
     bool needs = answered->outcome == INVOICES_OUTCOME_DONE || needs_record(tool, answered->refusal);
-    if (answered->supplier_bytes != 0) return false;
-    if (answered->outcome == INVOICES_OUTCOME_REFUSED) {
-        if (answered->refusal < 1 || answered->refusal > INVOICES_REJECT_MAX) return false;
-    } else if (answered->result == INVOICES_RESULT_UNCHANGED) {
-        if (!both) return false;
-    } else if (answered->result != INVOICES_RESULT_DONE || (tool == 5 && answered->given == 0)) {
-        return false;
-    }
+    if (answered->supplier_bytes != 0 || !result_holds(answered, tool)) return false;
     return !needs || money_invoices_record_of(call->world->invoices, answered->invoice) != NULL;
 }
 
@@ -144,21 +142,31 @@ static bool reads_hold(const model_call *call) {
     return answered->by_md5 != 0 ? (answered->invoice == 0 || known) : known;
 }
 
+static bool bad_arguments_hold(const invoices_answered_list *answered) {
+    return answered->supplier_bytes == 0 && answered->text_bytes != 0 && answered->text_bytes <= 4096;
+}
+
+static bool outcome_holds(const model_call *call) {
+    const invoices_answered_list *answered = call->answered;
+    uint16_t tool = answered->call.ticket.tool;
+    if (!call->bound) return false;
+    if (answered->outcome < INVOICES_OUTCOME_READ || answered->outcome > INVOICES_OUTCOME_REFUSED || answered->text_bytes != 0) return false;
+    if ((tool <= 4) != (answered->outcome == INVOICES_OUTCOME_READ)) return false;
+    return tool <= 4 ? reads_hold(call) : change_holds(call);
+}
+
 bool model_reply(const model_call *call, model_text *text, bool *is_error) {
     const invoices_answered_list *answered = call->answered;
     uint16_t tool = answered->call.ticket.tool;
     *is_error = true;
     if (tool < 3 || tool > 8 || (uint32_t)answered->text_bytes + answered->supplier_bytes != call->tail_bytes) return model_broken_text(text);
     if (answered->outcome == INVOICES_OUTCOME_BAD_ARGUMENTS) {
-        if (answered->supplier_bytes != 0 || answered->text_bytes == 0 || answered->text_bytes > 4096) return model_broken_text(text);
+        if (!bad_arguments_hold(answered)) return model_broken_text(text);
         model_put_bytes(text, call->tail, answered->text_bytes);
         model_put(text, "\n");
         return true;
     }
-    if (!call->bound) return model_broken_text(text);
-    if (answered->outcome < INVOICES_OUTCOME_READ || answered->outcome > INVOICES_OUTCOME_REFUSED || answered->text_bytes != 0) return model_broken_text(text);
-    if ((tool <= 4) != (answered->outcome == INVOICES_OUTCOME_READ)) return model_broken_text(text);
-    if (tool <= 4 ? !reads_hold(call) : !change_holds(call)) return model_broken_text(text);
+    if (!outcome_holds(call)) return model_broken_text(text);
     *is_error = answered->outcome == INVOICES_OUTCOME_REFUSED;
     if (tool == 3) return model_list(call, text);
     if (tool == 4) return model_get(call, text);

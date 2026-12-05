@@ -178,21 +178,34 @@ static void t_an_argument_text_keeps_every_byte_value(ctest_t *test) {
     CHECK(test, is_error && shown.len == 257u && memcmp(shown.ptr, tail, 256) == 0 && shown.ptr[256] == '\n');
 }
 
-static void t_user_texts_are_written_as_invtool_wrote_them(ctest_t *test) {
-    invoices_answered_list answered = vlb_get_invoice(1);
+static bool reply_holds(invoices_answered_list *answered, const char *supplier, const char *needle) {
     core_str_t shown = {NULL, 0};
     bool is_error = false;
+    if (vlb_deliver(answered, "", supplier) != EVTEST_OK || !vlb_rendered(&shown, &is_error)) return false;
+    return core_str_find(shown, core_str_from_cstr(needle)) != CORE_NPOS;
+}
+
+static void t_user_texts_are_written_as_invtool_wrote_them(ctest_t *test) {
+    invoices_answered_list answered = vlb_get_invoice(1);
     CHECK(test, opened());
     CHECK(test, vlb_text_set(1, INVOICES_FIELD_READER_NOTE, every_byte_text(1, 160)));
-    CHECK(test, vlb_deliver(&answered, "", NULL) == EVTEST_OK && vlb_rendered(&shown, &is_error));
-    CHECK(test, core_str_find(shown, core_str_from_cstr(every_byte_text(1, 160))) != CORE_NPOS);
+    CHECK(test, reply_holds(&answered, NULL, every_byte_text(1, 160)));
     CHECK(test, vlb_text_set(1, INVOICES_FIELD_PATH, every_byte_text(1, 255)));
-    CHECK(test, vlb_deliver(&answered, "", NULL) == EVTEST_OK && vlb_rendered(&shown, &is_error));
-    CHECK(test, core_str_find(shown, core_str_from_cstr(every_byte_text(1, 255))) != CORE_NPOS);
+    CHECK(test, reply_holds(&answered, NULL, every_byte_text(1, 255)));
+}
+
+static void t_a_supplier_text_is_written_as_invtool_wrote_it(ctest_t *test) {
+    invoices_answered_list answered = vlb_list(INVOICES_LIST_ALL, NULL, NULL, 0);
+    CHECK(test, opened());
     CHECK(test, vlb_text_set(1, INVOICES_FIELD_SUPPLIER, every_byte_text(1, 120)));
-    answered = vlb_list(INVOICES_LIST_ALL, NULL, NULL, 0);
-    CHECK(test, vlb_deliver(&answered, "", every_byte_text(1, 120)) == EVTEST_OK && vlb_rendered(&shown, &is_error));
-    CHECK(test, core_str_find(shown, core_str_from_cstr(every_byte_text(1, 120))) != CORE_NPOS);
+    CHECK(test, reply_holds(&answered, every_byte_text(1, 120), every_byte_text(1, 120)));
+}
+
+static bool broken_reply(invoices_answered_list *answered, vlb_direct_run *run) {
+    core_str_t shown = {NULL, 0};
+    bool is_error = false;
+    vlb_direct(answered, "", 0, run);
+    return vlb_direct_text(run, &shown, &is_error) && is_error && shown.len == strlen(unavailable);
 }
 
 static void t_a_missing_selector_or_scratch_is_broken(ctest_t *test) {
@@ -207,13 +220,25 @@ static void t_a_missing_selector_or_scratch_is_broken(ctest_t *test) {
     CHECK(test, vlb_direct_text(&run, &shown, &is_error) && !is_error);
     for (uint32_t missing = 1; missing <= 4u; missing++) {
         run.reads_missing = missing;
-        vlb_direct(&answered, "", 0, &run);
-        CHECK(test, vlb_direct_text(&run, &shown, &is_error) && is_error && shown.len == strlen(unavailable));
+        CHECK(test, broken_reply(&answered, &run));
     }
     run.reads_missing = 0;
     run.with_scratch = false;
-    vlb_direct(&answered, "", 0, &run);
-    CHECK(test, vlb_direct_text(&run, &shown, &is_error) && is_error && shown.len == strlen(unavailable));
+    CHECK(test, broken_reply(&answered, &run));
+}
+
+static void t_bad_arguments_with_a_supplier_part_are_broken(ctest_t *test) {
+    invoices_answered_list answered = vlb_answered(VIEW_LIST_TOOL_LIST, INVOICES_OUTCOME_BAD_ARGUMENTS);
+    static vlb_direct_run run;
+    core_str_t shown = {NULL, 0};
+    bool is_error = false;
+    CHECK(test, opened());
+    answered.text_bytes = 2;
+    answered.supplier_bytes = 1;
+    run.with_scratch = true;
+    vlb_direct(&answered, "abc", 3, &run);
+    CHECK(test, vlb_direct_text(&run, &shown, &is_error) && is_error);
+    CHECK_EQ_U64(test, shown.len, strlen(unavailable));
 }
 
 static void t_an_unknown_time_never_counts_overdue_days(ctest_t *test) {
@@ -239,5 +264,7 @@ CTEST_SUITE("view_list_reply",
             {"the_reply_echoes_the_connection_once", t_the_reply_echoes_the_connection_once},
             {"an_argument_text_keeps_every_byte_value", t_an_argument_text_keeps_every_byte_value},
             {"user_texts_are_written_as_invtool_wrote_them", t_user_texts_are_written_as_invtool_wrote_them},
+            {"a_supplier_text_is_written_as_invtool_wrote_it", t_a_supplier_text_is_written_as_invtool_wrote_it},
             {"a_missing_selector_or_scratch_is_broken", t_a_missing_selector_or_scratch_is_broken},
+            {"bad_arguments_with_a_supplier_part_are_broken", t_bad_arguments_with_a_supplier_part_are_broken},
             {"an_unknown_time_never_counts_overdue_days", t_an_unknown_time_never_counts_overdue_days})

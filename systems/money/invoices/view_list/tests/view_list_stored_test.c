@@ -60,16 +60,18 @@ static void t_amounts_at_the_limits_are_printed_exactly(ctest_t *test) {
     CHECK(test, vlb_has("Check: net 21474836.47 EUR + VAT 21474836.47 EUR is 42949672.94 EUR, not the gross -21474836.48 EUR.\n"));
 }
 
-static void t_days_at_the_limits_are_clamped_and_never_overflow(ctest_t *test) {
+static void clamp_round(ctest_t *test, size_t index) {
     const int32_t days[4] = {INT32_MIN, INT32_MAX, -1, 84006};
+    vlb_record(1)->issued_day = days[index];
+    vlb_record(1)->due_day = days[3u - index];
+    vlb_record(1)->tax_day = days[index];
+    CHECK(test, (get_text(1) != NULL && vlb_starts("Invoice 1: read;")));
+    CHECK(test, vlb_text_bytes() > 0 && vlb_text_bytes() <= BUDGET);
+}
+
+static void t_days_at_the_limits_are_clamped_and_never_overflow(ctest_t *test) {
     CHECK(test, opened() && vlb_invoice(1, "204123454", "2026-11-20", 1000) == 1);
-    for (size_t index = 0; index < 4u; index++) {
-        vlb_record(1)->issued_day = days[index];
-        vlb_record(1)->due_day = days[3u - index];
-        vlb_record(1)->tax_day = days[index];
-        CHECK(test, (get_text(1) != NULL && vlb_starts("Invoice 1: read;")));
-        CHECK(test, vlb_text_bytes() > 0 && vlb_text_bytes() <= BUDGET);
-    }
+    for (size_t index = 0; index < 4u; index++) clamp_round(test, index);
     vlb_record(1)->issued_day = INT32_MAX;
     vlb_record(1)->due_day = 0;
     CHECK(test, (get_text(1) != NULL && vlb_starts("Invoice 1: read; unpaid, due 2199-12-31 (none printed).")));

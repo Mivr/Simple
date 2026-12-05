@@ -7,39 +7,55 @@
 static const char *const kinds[] = {"", "invoice", "credit_note", "debit_note", "proforma"};
 static const char *const methods[] = {"", "bank_transfer", "card", "cash", "other"};
 
+static bool put_word(model_text *text, const model_world *world, uint32_t invoice, uint8_t field) {
+    core_str_t word = model_slot_text(world, invoice, field);
+    model_put_or(text, word, model_missing_text(world, invoice, field), "");
+    return word.len > 0 || model_missing_text(world, invoice, field);
+}
+
+static bool put_code_value(model_text *text, const model_world *world, uint32_t invoice, uint8_t field) {
+    core_str_t code = money_invoices_code(world->invoices, invoice, field);
+    bool missing = field == 4 && model_missing_text(world, invoice, 4);
+    model_put_or(text, code, missing, "");
+    return code.len > 0 || missing;
+}
+
+static bool put_day_value(model_text *text, const money_invoices_record *record, uint8_t field) {
+    const int32_t days[3] = {record->issued_day, record->tax_day, record->due_day};
+    if (days[field - 7u] != 0) model_put_date(text, days[field - 7u]);
+    return days[field - 7u] != 0;
+}
+
+static bool put_cents_value(model_text *text, const money_invoices_record *record, uint8_t field) {
+    const int32_t cents[3] = {record->net_cents, record->vat_cents, record->gross_cents};
+    if (cents[field - 10u] != 0) model_put_amount(text, cents[field - 10u], record->currency, field == 12);
+    return cents[field - 10u] != 0;
+}
+
+static bool put_text_value(model_text *text, const model_world *world, uint32_t invoice, uint8_t field) {
+    if (field == 1 || field == 3 || field == 6) return put_word(text, world, invoice, field);
+    return put_code_value(text, world, invoice, field);
+}
+
 static bool put_value(model_text *text, const model_world *world, uint32_t invoice, uint8_t field) {
     const money_invoices_record *record = money_invoices_record_of(world->invoices, invoice);
-    core_str_t word = model_slot_text(world, invoice, field);
-    core_str_t code = money_invoices_code(world->invoices, invoice, field);
-    const int32_t days[3] = {record->issued_day, record->tax_day, record->due_day};
-    const int32_t cents[3] = {record->net_cents, record->vat_cents, record->gross_cents};
-    if (field == 1 || field == 3 || field == 6) {
-        model_put_or(text, word, model_missing_text(world, invoice, field), "");
-        return word.len > 0 || model_missing_text(world, invoice, field);
-    }
-    if (field == 2 || field == 4 || field == 5) {
-        model_put_or(text, code, field == 4 && model_missing_text(world, invoice, 4), "");
-        return code.len > 0 || (field == 4 && model_missing_text(world, invoice, 4));
-    }
-    if (field >= 7 && field <= 9) {
-        if (days[field - 7u] != 0) model_put_date(text, days[field - 7u]);
-        return days[field - 7u] != 0;
-    }
-    if (field >= 10 && field <= 12) {
-        if (cents[field - 10u] != 0) model_put_amount(text, cents[field - 10u], record->currency, field == 12);
-        return cents[field - 10u] != 0;
-    }
-    return false;
+    if (field <= 6) return put_text_value(text, world, invoice, field);
+    if (field <= 9) return put_day_value(text, record, field);
+    return put_cents_value(text, record, field);
+}
+
+static const char *rest_name(const money_invoices_record *record, uint8_t field) {
+    if (field == 14 && record->method >= 1 && record->method <= 4) return methods[record->method];
+    if (field == 15 && record->kind >= 1 && record->kind <= 4) return kinds[record->kind];
+    return "";
 }
 
 static bool put_rest(model_text *text, const money_invoices_record *record, uint8_t field) {
-    const char *name = "";
+    const char *name = rest_name(record, field);
     if (field == 13 && record->currency != 0) {
         model_put_currency(text, record->currency);
         return true;
     }
-    if (field == 14 && record->method >= 1 && record->method <= 4) name = methods[record->method];
-    if (field == 15 && record->kind >= 1 && record->kind <= 4) name = kinds[record->kind];
     if (field == 16) {
         model_put(text, (record->flags & 1u) != 0 ? "yes" : "no");
         return true;
@@ -138,24 +154,31 @@ static int64_t gap_of(const model_world *world, uint32_t invoice, uint32_t entry
     return gap < 0 ? -gap : gap;
 }
 
+static size_t insert_nearest(const model_world *world, uint32_t invoice, uint32_t *found, size_t count) {
+    uint32_t entry = found[count];
+    size_t place = 0;
+    while (place < count && gap_of(world, invoice, found[place]) <= gap_of(world, invoice, entry)) place++;
+    if (place >= 5u) return count;
+    memmove(&found[place + 1u], &found[place], (count < 5u ? count - place : 4u - place) * sizeof found[0]);
+    found[place] = entry;
+    return count < 5u ? count + 1u : count;
+}
+
 static size_t nearest(const model_world *world, uint32_t invoice, uint32_t *found) {
     size_t count = 0;
     const money_invoices_record *record = money_invoices_record_of(world->invoices, invoice);
     if (money_invoices_gross_cents(world->invoices, invoice) <= 0 || record->issued_day == 0) return 0;
     for (uint32_t entry = 1; entry <= 6144u && money_ledger_shared_entry(world->ledger, entry) != NULL; entry++) {
-        size_t place = 0;
-        if (!candidate(world, invoice, entry)) continue;
-        while (place < count && gap_of(world, invoice, found[place]) <= gap_of(world, invoice, entry)) place++;
-        if (place >= 5u) continue;
-        memmove(&found[place + 1u], &found[place], (count < 5u ? count - place : 4u - place) * sizeof found[0]);
-        found[place] = entry;
-        if (count < 5u) count++;
+        if (candidate(world, invoice, entry)) {
+            found[count] = entry;
+            count = insert_nearest(world, invoice, found, count);
+        }
     }
     return count;
 }
 
 void model_put_cash_candidates(model_text *text, const model_world *world, uint32_t invoice) {
-    uint32_t found[5] = {0};
+    uint32_t found[6] = {0};
     size_t count = nearest(world, invoice, found);
     if (count == 0) {
         model_put(text, "No cash entry of ");
