@@ -112,6 +112,8 @@ extern const ev_module monthcheck_module;
 bool monthcheck_check(const monthcheck_inputs *inputs, int32_t month_day, int32_t today, monthcheck_list *result);
 bool monthcheck_figures(const monthcheck_inputs *inputs, int32_t month_day, books_month_figures *result);
 int32_t monthcheck_first_month(const monthcheck_inputs *inputs);
+int32_t monthcheck_invoice_month(const money_invoices_slice *slice, uint32_t invoice);
+int32_t monthcheck_invoice_month_issued(const money_invoices_slice *slice, uint32_t invoice);
 
 int32_t monthcheck_month_index(int32_t month_day);
 bool monthcheck_raised(const monthcheck_raises *raises, uint16_t kind, const uint8_t subject[BOOKS_SUBJECT_BYTES]);

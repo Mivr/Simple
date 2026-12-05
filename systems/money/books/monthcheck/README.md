@@ -40,3 +40,12 @@ Every count read from another module's state is capped at its array, every sum s
 subtract that would overflow makes the item unknown. The fuzz target (`monthcheck_fuzz`) folds bank, fiscal, month,
 match and outside-money records with extreme values through the real modules before it delivers ticks, refusals and
 closes, and checks the raise book and every answer against a plain-C model in `tests/monthcheck_fuzz_model.c`.
+
+## The two invoice-month rules (ruling BT2)
+
+`monthcheck_invoice_month` is the month of the figures stored at close: the tax day, else the invoice's date (the issued
+day, else the day it was found). `monthcheck_invoice_month_issued` is the old `closetool` rule used by the profit and
+loss reply and the supplier class lists: the tax day, else the issued day; an invoice with neither is in no month (0,
+which no real month equals). They differ only for an invoice with no tax day and no issued day whose found day is in
+2000 to 2099 (`the_two_month_rules_differ_only_without_tax_and_issued_day`). The port carries the difference over; making
+them one rule is for the owner after phase 6.

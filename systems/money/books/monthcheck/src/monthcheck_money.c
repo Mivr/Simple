@@ -19,6 +19,12 @@ int32_t monthcheck_invoice_month(const money_invoices_slice *slice, uint32_t inv
     return day > 0 ? eutime_month_first(day) : 0;
 }
 
+int32_t monthcheck_invoice_month_issued(const money_invoices_slice *slice, uint32_t invoice) {
+    const money_invoices_record *record = money_invoices_record_of(slice, invoice);
+    if (record == NULL) return 0;
+    return eutime_month_first(record->tax_day != 0 ? record->tax_day : record->issued_day);
+}
+
 static void look_at_invoice(const monthcheck_scope *scope, uint32_t invoice, monthcheck_invoice_findings *found) {
     const money_invoices_slice *slice = scope->inputs->invoices;
     uint8_t state = money_invoices_state_of(slice, invoice);

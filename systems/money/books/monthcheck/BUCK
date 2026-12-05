@@ -48,6 +48,12 @@ c_library(
 )
 
 c_test(
+    name = "monthcheck_invoice_month_test",
+    srcs = ["tests/monthcheck_invoice_month_test.c"],
+    deps = [":monthcheck", "//lib/fmt/eutime:eutime"],
+)
+
+c_test(
     name = "monthcheck_states_test",
     srcs = ["tests/monthcheck_states_test.c"],
     deps = [":world"],
