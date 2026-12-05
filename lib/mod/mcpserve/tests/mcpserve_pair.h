@@ -14,7 +14,8 @@ enum {
     PAIR_TIMES = 2,
     PAIR_STORES = 2,
     PAIR_BODIES = 3,
-    PAIR_CHOICES = 7
+    PAIR_CHOICES = 7,
+    PAIR_STATES = 4500
 };
 
 typedef struct {
@@ -38,6 +39,8 @@ typedef struct {
 bool pair_open(uint8_t front, uint8_t table);
 bool pair_deliver(const pair_state *state, pair_outcome *outcome);
 bool pair_exactly_one(const pair_state *state);
+bool pair_direct_exactly_one(const pair_state *state);
 pair_state pair_state_of(const uint8_t *bytes);
+pair_state pair_state_at(uint32_t index);
 
 #endif

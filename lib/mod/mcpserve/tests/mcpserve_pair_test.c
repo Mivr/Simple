@@ -4,29 +4,14 @@
 #include "ctest/ctest.h"
 #include "lib/mod/mcpserve/tests/mcpserve_pair.h"
 
-static uint32_t paths_of(ctest_t *test, pair_state *state) {
-    uint32_t failed = 0;
-    for (state->path = 0; state->path < PAIR_PATHS; state->path++) {
-        for (state->verb = 0; state->verb < PAIR_VERBS; state->verb++) {
-            for (state->time = 0; state->time < PAIR_TIMES; state->time++) {
-                for (state->stored = 0; state->stored < PAIR_STORES; state->stored++) {
-                    for (state->body = 0; state->body < PAIR_BODIES; state->body++) failed += !pair_exactly_one(state);
-                }
-            }
-        }
-    }
-    (void)test;
-    return failed;
-}
-
 static void t_the_two_modules_never_both_answer_nor_both_stay_silent(ctest_t *test) {
-    pair_state state = {0};
+    pair_state state;
     uint32_t failed = 0;
-    for (state.front = 0; state.front < PAIR_FRONTS; state.front++) {
-        for (state.table = 0; state.table < PAIR_TABLES; state.table++) {
-            CHECK(test, pair_open(state.front, state.table));
-            failed += paths_of(test, &state);
-        }
+    for (uint32_t index = 0; index < PAIR_STATES; index++) {
+        state = pair_state_at(index);
+        if (index % (PAIR_STATES / (PAIR_FRONTS * PAIR_TABLES)) == 0u) CHECK(test, pair_open(state.front, state.table));
+        failed += !pair_exactly_one(&state);
+        failed += !pair_direct_exactly_one(&state);
     }
     CHECK_EQ_U64(test, failed, 0);
 }

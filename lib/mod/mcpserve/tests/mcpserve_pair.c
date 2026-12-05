@@ -85,6 +85,21 @@ static void table_of(uint8_t table) {
     table_first.rows.endpoints[1].serve = 2;
 }
 
+enum { DIRECT_RESERVE = 524288, DIRECT_SLOTS = 64 };
+
+typedef struct {
+    uint32_t reserves;
+    uint32_t commits;
+} direct_book;
+
+static _Alignas(16) unsigned char direct_scratch[sizeof(mcpserve_scratch)];
+static _Alignas(8) unsigned char direct_reserved[DIRECT_RESERVE];
+static _Alignas(8) unsigned char direct_payload[PAIR_ROOM];
+static _Alignas(8) unsigned char direct_directory[PAIR_DIRECTORY];
+static endpoints_state direct_table;
+static mcpserve_calls direct_calls;
+static uint16_t direct_slots[DIRECT_SLOTS];
+
 static bool pair_opened;
 static endpoints_state *tables_in[PAIR_KITS];
 static declare_table *fronts_in[PAIR_KITS];
@@ -98,6 +113,8 @@ static bool open_both(void) {
         memcpy(&variant_rows[table], &table_first.rows, sizeof variant_rows[table]);
     }
     menu_default(&table_first);
+    menu_default(&direct_table);
+    for (uint16_t slot = 0; slot < DIRECT_SLOTS; slot++) direct_slots[slot] = (uint16_t)(BENCH_TICK + 64u + slot);
     if (!open_one(&served_kit, "mcpserve.serve", served_area, served_journal)) return false;
     if (!open_one(&routed_kit, "http.route", routed_area, routed_journal)) return false;
     for (uint32_t kit = 0; kit < PAIR_KITS; kit++) {
@@ -108,6 +125,41 @@ static bool open_both(void) {
         if (fronts_in[kit] == NULL || bytes != sizeof(declare_table)) return false;
     }
     return true;
+}
+
+static unsigned char *direct_reserve(ev_out *out, uint16_t kind, uint32_t len) {
+    direct_book *book = out->host;
+    (void)kind;
+    book->reserves++;
+    return len <= sizeof direct_reserved ? direct_reserved : NULL;
+}
+
+static void direct_commit(ev_out *out) {
+    direct_book *book = out->host;
+    book->commits++;
+}
+
+static void *direct_scratch_of(ev_out *out, uint32_t *bytes) {
+    (void)out;
+    *bytes = sizeof direct_scratch;
+    return direct_scratch;
+}
+
+static const ev_handler *received_of(const ev_module *module) {
+    for (uint16_t index = 0; index < module->handler_count; index++) {
+        if (module->handlers[index].entry == &http_received_entry) return &module->handlers[index];
+    }
+    return NULL;
+}
+
+static uint32_t direct_run(const ev_module *module, const ev_view *view, const ev_head *head) {
+    direct_book book = {0, 0};
+    ev_out out = {.reserve = direct_reserve, .commit = direct_commit, .scratch = direct_scratch_of, .host = &book};
+    const ev_handler *handler = received_of(module);
+    if (handler == NULL) return UINT32_MAX;
+    memcpy(direct_payload, pair_room, head->len);
+    handler->handle(view, head, direct_payload, &out);
+    return book.commits;
 }
 
 bool pair_open(uint8_t front, uint8_t table) {
@@ -156,10 +208,49 @@ bool pair_exactly_one(const pair_state *state) {
     return (outcome.routed > 0u) != (outcome.served > 0u);
 }
 
+static bool direct_answers(const pair_state *state, pair_outcome *outcome) {
+    const declare_table *front = &pair_fronts[state->front % PAIR_FRONTS];
+    ev_view_read served_reads[4] = {{&direct_table, sizeof direct_table, 0}, {direct_directory, PAIR_DIRECTORY, 0},
+                                    {&direct_calls, sizeof direct_calls, 0}, {front, sizeof(declare_table), 0}};
+    ev_view_read routed_reads[2] = {{&direct_table, sizeof direct_table, 0}, {front, sizeof(declare_table), 0}};
+    ev_view view = {.reads = served_reads, .slots = direct_slots, .read_count = 4, .slot_count = DIRECT_SLOTS,
+                    .system = BENCH_FRONT, .base = BENCH_TICK};
+    ev_head head = {.len = pack(state), .kind = BENCH_RECEIVED, .seq = 1};
+    head.time_us = state->time % PAIR_TIMES == 0u ? bench_t0 : INT64_MIN;
+    if (head.len == 0u || !pair_opened) return false;
+    view.tail = pair_room + sizeof(http_received);
+    view.tail_bytes = head.len - (uint32_t)sizeof(http_received);
+    memcpy(&direct_table.rows, &variant_rows[state->table % PAIR_TABLES], sizeof direct_table.rows);
+    outcome->served = direct_run(&mcpserve_module, &view, &head);
+    view.reads = routed_reads;
+    view.read_count = 2;
+    outcome->routed = direct_run(&http_module, &view, &head);
+    return outcome->served != UINT32_MAX && outcome->routed != UINT32_MAX;
+}
+
+bool pair_direct_exactly_one(const pair_state *state) {
+    pair_outcome outcome = {0, 0, EVTEST_OK, EVTEST_OK};
+    if (state->stored % PAIR_STORES == 0u && !verb_in_range(state)) return true;
+    if (!direct_answers(state, &outcome)) return false;
+    return (outcome.routed > 0u) != (outcome.served > 0u);
+}
+
 pair_state pair_state_of(const uint8_t *bytes) {
     pair_state state = {(uint8_t)(bytes[0] % PAIR_FRONTS), (uint8_t)(bytes[1] % PAIR_TABLES),
                         (uint8_t)(bytes[2] % PAIR_PATHS),  (uint8_t)(bytes[3] % PAIR_VERBS),
                         (uint8_t)(bytes[4] % PAIR_TIMES),  (uint8_t)(bytes[5] % PAIR_STORES),
                         (uint8_t)(bytes[6] % PAIR_BODIES), 0};
     return state;
+}
+
+pair_state pair_state_at(uint32_t index) {
+    uint8_t bytes[PAIR_CHOICES];
+    uint32_t rest = index;
+    static const uint8_t radix[PAIR_CHOICES] = {PAIR_BODIES, PAIR_STORES, PAIR_TIMES, PAIR_VERBS,
+                                                PAIR_PATHS,  PAIR_TABLES, PAIR_FRONTS};
+    for (uint32_t place = 0; place < PAIR_CHOICES; place++) {
+        bytes[PAIR_CHOICES - 1u - place] = (uint8_t)(rest % radix[place]);
+        rest /= radix[place];
+    }
+    return pair_state_of(bytes);
 }

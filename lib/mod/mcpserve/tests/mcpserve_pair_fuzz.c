@@ -6,6 +6,8 @@
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
+enum { KIT_EVERY = 0xF0 };
+
 static int16_t opened_front = -1;
 static int16_t opened_table = -1;
 
@@ -22,6 +24,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
         opened_front = state.front;
         opened_table = state.table;
     }
-    require(pair_exactly_one(&state));
+    require(pair_direct_exactly_one(&state));
+    if ((data[PAIR_CHOICES - 1] & KIT_EVERY) == 0u) require(pair_exactly_one(&state));
     return 0;
 }

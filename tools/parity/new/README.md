@@ -132,7 +132,8 @@ file (the largest, `changes_full` on the full seed, 4,129,648 bytes), one cut si
   case's, forward and set back), `same_case_twice_same_transcript` (and the same file, byte for byte),
   `keeps_the_new_file`, `an_unknown_token_stops_the_case`, `a_runner_without_files_refuses_the_case`.
 - `new_clock_test`: `runs_to_quiescence_between_steps` (a `tools/list` right after the start and after a crash lists both
-  families; a call right after a crash is signed in; one key fetch per start; every client settled),
+  families; a call right after a crash is signed in; one key fetch per start; every client settled; two rests of a
+  tick after the first start until Front's declarations are complete, none after a crash: the log is full),
   `ticks_carry_missed_seconds_as_the_case_moves_the_clock` (one Front and one `people` tick carry the 100 skipped
   seconds, every other Front tick none; the call times are the case's).
 - `new_access_test`: `a_fixture_token_signs_a_caller_in` (by name and by email; an expired token; no token; the reserved

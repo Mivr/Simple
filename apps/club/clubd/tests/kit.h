@@ -16,6 +16,7 @@ extern const char kit_usage[];
 
 bool kit_ready(const char *credentials);
 bool kit_serving(void);
+bool kit_declared(void);
 bool kit_quiet(void);
 bool kit_stopped(void);
 int kit_run(char *const *words, uint32_t count);
