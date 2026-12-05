@@ -34,8 +34,8 @@ static void t_every_tool_is_declared_once_and_run_by_one_action(ctest_t *test) {
     CHECK_EQ_U64(test, declare_tables_check(club_tables, CLUB_TABLES, &clash), DECLARE_FINE);
     CHECK_EQ_U64(test, calendar_table.tool_count + people_table.tool_count + reservations_tool_table.tool_count +
                            staff_tool_table.tool_count + feedback_table.tool_count, 38);
-    CHECK_EQ_U64(test, front_table.tool_count, 0);
-    CHECK_EQ_U64(test, front_table.action_count, 38);
+    CHECK_EQ_U64(test, front_table.tool_count, 2);
+    CHECK_EQ_U64(test, front_table.action_count, 40);
 }
 
 static void t_the_table_list_is_every_declare_rows_table(ctest_t *test) {

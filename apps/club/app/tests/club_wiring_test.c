@@ -10,6 +10,7 @@
 #include "lib/mod/endpoints/catalog/endpoints_catalog.h"
 #include "lib/rt/evplan/evplan.h"
 #include "lib/rt/evwire/evwire.h"
+#include "systems/front/foreign/front_foreign.h"
 #include "systems/front/mcp/catalog/mcp_catalog.h"
 #include "systems/front/notify/catalog/notify_catalog.h"
 #include "systems/front/system/front_system.h"
@@ -23,7 +24,7 @@
 #include "systems/venue/staff/catalog/staff_catalog.h"
 #include "systems/venue/system/venue_system.h"
 
-enum { VENUE_BOUND = 0, FRONT_BOUND = 1185992 };
+enum { VENUE_BOUND = 2329936, FRONT_BOUND = 1915992 };
 
 static club_bench bench;
 static evwire_report report;
@@ -60,10 +61,10 @@ static void t_plan_need_equals_the_three_declared_sizes(ctest_t *test) {
 }
 
 static void t_plan_sizes_are_pinned(ctest_t *test) {
-    CHECK_EQ_U64(test, CLUB_PLAN_KINDS, 251);
-    CHECK_EQ_U64(test, CLUB_PLAN_REFS, 248);
-    CHECK_EQ_U64(test, CLUB_PLAN_INSTANCES, 44);
-    CHECK_EQ_U64(test, CLUB_ROUTES, 21);
+    CHECK_EQ_U64(test, CLUB_PLAN_KINDS, 255);
+    CHECK_EQ_U64(test, CLUB_PLAN_REFS, 266);
+    CHECK_EQ_U64(test, CLUB_PLAN_INSTANCES, 50);
+    CHECK_EQ_U64(test, CLUB_ROUTES, 25);
     CHECK_EQ_U64(test, CLUB_BINDINGS, 12);
 }
 
@@ -119,6 +120,7 @@ static const evwire_finding removed_finding[CLUB_ROUTES] = {
     EVWIRE_OK, EVWIRE_OK, EVWIRE_NO_SUBSCRIBER, EVWIRE_NO_SUBSCRIBER, EVWIRE_NO_SUBSCRIBER,
     EVWIRE_NO_SUBSCRIBER, EVWIRE_NO_SUBSCRIBER, EVWIRE_NO_SUBSCRIBER, EVWIRE_OK, EVWIRE_OK,
     EVWIRE_OK, EVWIRE_CROSS_WITHOUT_LINK, EVWIRE_CROSS_WITHOUT_LINK, EVWIRE_CROSS_WITHOUT_LINK,
+    EVWIRE_CROSS_WITHOUT_LINK, EVWIRE_CROSS_WITHOUT_LINK, EVWIRE_CROSS_WITHOUT_LINK, EVWIRE_CROSS_WITHOUT_LINK,
     EVWIRE_CROSS_WITHOUT_LINK, EVWIRE_CROSS_WITHOUT_LINK,
 };
 
@@ -166,6 +168,10 @@ static const ev_route wanted_routes[CLUB_ROUTES] = {
     {CLUB_FRONT, NOTIFY_OPENED, CLUB_VENUE, VENUE_FOREIGN_NOTIFY_OPENED, &notify_opened_entry, false},
     {CLUB_FRONT, NOTIFY_REJECTED, CLUB_VENUE, VENUE_FOREIGN_NOTIFY_REJECTED, &notify_rejected_entry, false},
     {CLUB_VENUE, VENUE_FOREIGN_NOTIFY_RAISE, CLUB_FRONT, NOTIFY_RAISE, &notify_raise_entry, false},
+    {CLUB_VENUE, PEOPLE_ADDED, CLUB_FRONT, FRONT_FOREIGN_PEOPLE_ADDED, &people_added_entry, false},
+    {CLUB_VENUE, PEOPLE_NAMED, CLUB_FRONT, FRONT_FOREIGN_PEOPLE_NAMED, &people_named_entry, false},
+    {CLUB_VENUE, PEOPLE_EMAIL_SET, CLUB_FRONT, FRONT_FOREIGN_PEOPLE_EMAIL_SET, &people_email_set_entry, false},
+    {CLUB_VENUE, PEOPLE_REMOVED, CLUB_FRONT, FRONT_FOREIGN_PEOPLE_REMOVED, &people_removed_entry, false},
 };
 
 static void t_the_routes_are_section_2_3s(ctest_t *test) {
@@ -189,6 +195,17 @@ static void t_every_route_the_club_needs_is_present(ctest_t *test) {
     CHECK_EQ_U64(test, club_application.route_count, CLUB_ROUTES);
 }
 
+static void check_no_state(ctest_t *test, const ev_subsystem *subsystem, uint16_t instances) {
+    CHECK_EQ_U64(test, subsystem->instance_count, instances);
+    for (uint16_t index = 0; index < subsystem->instance_count; index++) {
+        CHECK_EQ_U64(test, subsystem->instances[index].state_bytes, 0);
+        CHECK(test, subsystem->instances[index].state == NULL);
+        CHECK(test, subsystem->instances[index].initial == NULL);
+        CHECK_EQ_U64(test, subsystem->instances[index].module->state_bytes, 0);
+        CHECK_EQ_U64(test, subsystem->instances[index].bind_count, 0);
+    }
+}
+
 static void t_the_placeholders_hold_no_state_and_take_no_input(ctest_t *test) {
     const uint16_t subsystems[2] = {2, 1};
     for (uint16_t system = CLUB_MONEY; system <= CLUB_OUTSIDE; system++) {
@@ -196,7 +213,7 @@ static void t_the_placeholders_hold_no_state_and_take_no_input(ctest_t *test) {
         CHECK_EQ_U64(test, placeholder->step_bytes, 4096);
         CHECK_EQ_U64(test, placeholder->subsystem_count, subsystems[system - CLUB_MONEY]);
         for (uint16_t index = 0; index < placeholder->subsystem_count; index++) {
-            CHECK_EQ_U64(test, placeholder->subsystems[index].instance_count, 0);
+            check_no_state(test, &placeholder->subsystems[index], system == CLUB_MONEY ? 1u : 0u);
         }
         CHECK_EQ_U64(test, placeholder->input_count, 0);
         CHECK_EQ_U64(test, placeholder->outlet_count, 0);
@@ -204,13 +221,15 @@ static void t_the_placeholders_hold_no_state_and_take_no_input(ctest_t *test) {
     }
 }
 
-static void t_money_declares_its_catalogs_and_front_keeps_four(ctest_t *test) {
+static void t_money_declares_its_catalogs_and_front_runs_notify(ctest_t *test) {
     const ev_system *money = club_application.systems[CLUB_MONEY];
     CHECK_EQ_STR(test, money->subsystems[0].catalog->name, "money.money");
     CHECK_EQ_STR(test, money->subsystems[1].catalog->name, "money.books");
     CHECK_EQ_STR(test, front_system.subsystems[1].catalog->name, "front.notify");
     CHECK_EQ_U64(test, FRONT_SYSTEM_NUMBER, 4);
-    CHECK_EQ_U64(test, front_system.subsystems[1].instance_count, 0);
+    CHECK_EQ_U64(test, front_system.subsystems[1].instance_count, FRONT_NOTIFY_INSTANCES);
+    CHECK_EQ_U64(test, front_system.shared_count, FRONT_SHARED_INSTANCES);
+    CHECK(test, front_system.foreign == &front_foreign);
 }
 
 static void t_the_step_bounds_are_pinned_and_below_the_budgets(ctest_t *test) {
@@ -244,6 +263,6 @@ CTEST_SUITE("club_wiring",
             {"the_routes_are_section_2_3s", t_the_routes_are_section_2_3s},
             {"every_route_the_club_needs_is_present", t_every_route_the_club_needs_is_present},
             {"the_placeholders_hold_no_state_and_take_no_input", t_the_placeholders_hold_no_state_and_take_no_input},
-            {"money_declares_its_catalogs_and_front_keeps_four", t_money_declares_its_catalogs_and_front_keeps_four},
+            {"money_declares_its_catalogs_and_front_runs_notify", t_money_declares_its_catalogs_and_front_runs_notify},
             {"the_step_bounds_are_pinned_and_below_the_budgets", t_the_step_bounds_are_pinned_and_below_the_budgets},
             {"the_budgets_are_the_phase_4_ones", t_the_budgets_are_the_phase_4_ones})

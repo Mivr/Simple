@@ -5,6 +5,7 @@
 #include "lib/mod/clock/catalog/clock_catalog.h"
 #include "lib/mod/declare/catalog/declare_catalog.h"
 #include "lib/mod/endpoints/catalog/endpoints_catalog.h"
+#include "systems/front/foreign/front_foreign.h"
 #include "systems/front/mcp/catalog/mcp_catalog.h"
 #include "systems/front/notify/catalog/notify_catalog.h"
 #include "systems/front/system/front_system.h"
@@ -64,6 +65,14 @@ static const ev_route club_routes[CLUB_ROUTES] = {
      .entry = &notify_rejected_entry},
     {.from = CLUB_VENUE, .from_kind = VENUE_FOREIGN_NOTIFY_RAISE, .into = CLUB_FRONT, .into_kind = NOTIFY_RAISE,
      .entry = &notify_raise_entry},
+    {.from = CLUB_VENUE, .from_kind = PEOPLE_ADDED, .into = CLUB_FRONT, .into_kind = FRONT_FOREIGN_PEOPLE_ADDED,
+     .entry = &people_added_entry},
+    {.from = CLUB_VENUE, .from_kind = PEOPLE_NAMED, .into = CLUB_FRONT, .into_kind = FRONT_FOREIGN_PEOPLE_NAMED,
+     .entry = &people_named_entry},
+    {.from = CLUB_VENUE, .from_kind = PEOPLE_EMAIL_SET, .into = CLUB_FRONT, .into_kind = FRONT_FOREIGN_PEOPLE_EMAIL_SET,
+     .entry = &people_email_set_entry},
+    {.from = CLUB_VENUE, .from_kind = PEOPLE_REMOVED, .into = CLUB_FRONT, .into_kind = FRONT_FOREIGN_PEOPLE_REMOVED,
+     .entry = &people_removed_entry},
 };
 
 const ev_application club_application = {
