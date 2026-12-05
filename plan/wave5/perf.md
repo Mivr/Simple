@@ -1,8 +1,9 @@
 # Wave 5: where the new code spends bytes and time (P701)
 
 *2026-12-05 · task P701 · measured on `wave5` d3ae680 (eabb51f changes no figure here) · release builds, one core
-each (`taskset`), best of five where timed, while other contributors built on the machine (load 13 to 36, written
-beside every timed figure in `<work>/load.txt` and `<work>/perf/perf-load.txt`)*
+each (`taskset`), best of five where timed, while other contributors built on the machine (load 13 to 50 for most runs, written
+beside every timed figure in `<work>/load.txt` and `<work>/perf/perf-load.txt`; the load rose to 537 during W1
+sweeps 4 and 5, whose results the best of five did not take)*
 
 The owner, 2026-12-05: "we seem a bit too slow and disk heavy than we should. I think we can have the same reliability
 for less resources". This file measures where the bytes and the time go, attributes every figure to its parts (each
@@ -17,7 +18,7 @@ Binaries: release builds of `//tools/bench/perf:perf_bench`, `//tools/parity/new
 
 | Figures | Command |
 |---|---|
-| R: the phase 3 bench again (section 1) | `python3 -I -B tools/bench/phase3/bench.py --work <work> --core 11 --parity-old <bin>/parity_old --parity-new <bin>/parity_new --phase3-old <bin>/phase3_old --phase3-new <bin>/phase3_new --report <work>/phase3-measure.md` (W2 ran beside it in `<work>2` on core 13 with `--only plan --only w2_sim`) |
+| R: the phase 3 bench again (section 1) | `python3 -I -B tools/bench/phase3/bench.py --work <work> --core 11 --parity-old <bin>/parity_old --parity-new <bin>/parity_new --phase3-old <bin>/phase3_old --phase3-new <bin>/phase3_new --report <work>/phase3-measure.md` (W1 steps; W2 ran beside it in `<work>2` on core 13 with `--only plan --only w2_sim`, its `speed.w2_sim` copied into `<work>/measures.json`, then `--only report`) |
 | P: bytes by part, role and kind; idle ticks; drives without rest; replay timing and profile; digest speed; instruction counts | `python3 -I -B tools/bench/perf/perf.py --work <work> --core 15 --bin <bin>` (steps `entries bytes drive idle replay digest callgrind`; measures in `<work>/perf/perf.json`) |
 | the tables of sections 2 to 5 | `python3 -I -B tools/bench/perf/tables.py <work>/perf/perf.json` |
 | state sizes, fixed parts, folds and handlers per kind | `perf_bench entries` |
@@ -38,21 +39,21 @@ its `http.closed` (which phase 3's M3 left out: 104 bytes a call, the only diffe
 | bytes per `people.update` (with its `http.closed`) | 208 | 2,050 (without) | 2,154 | P bytes |
 | bytes per `reservations.book` | 312 | 4,394 | 4,497 | P bytes |
 | bytes per `people.list` (a read) | 0 | 32,566 | 32,670 | P bytes |
-| stored records per W1 call, rest ticks excluded | 2.0 | 18.8 (with rest ticks) | 12.5 | P drive file |
-| syncs per W1 call | about 1 (computed: `dlog` writes a call's records with one `append_sync`; 347 calls/s at 2.6 ms a sync) | not measured | **8.50** | P drive |
-| W1 calls a second, real file, without rest | 347 (T609a) | 22 (with rest) | **45.2** | P drive |
-| W1 calls a second, real file, with the runner's rest | {R w1_real old} | 22 | {R w1_real new} | R |
+| stored records per W1 call | 2.0 | 18.8 (rest ticks included) | 12.5 without rest ticks (R: 18.8 with) | P drive file (`attribute.records`), R |
+| syncs per W1 call | about 1 (computed: `dlog` writes a call's records with one `append_sync`; 331 calls a second at 2.6 ms a sync) | not measured | **8.50** | P drive |
+| W1 calls a second, real file, without rest | 331 (R; 347 in T609a) | not measured | **45.2** | P drive |
+| W1 calls a second, real file, with the runner's rest | 331 | 22 | 25 | R |
 | W1 calls a second, simulated, without rest | — | — | 4,544 | P drive |
-| W1 calls a second, simulated, with rest | {R w1_sim old} | 2,506 | {R w1_sim new} | R |
-| W2 reads a second, simulated | {R w2 old} | 1,572 | {R w2 new} | R |
-| verifying replay, records a second | {R replay old} (fold only, nothing re-run) | 117 | 118 | P replay, R |
+| W1 calls a second, simulated, with rest | 6,764 | 2,506 | 2,501 | R |
+| W2 reads a second, simulated | 5,921 | 1,572 | 1,552 | R |
+| verifying replay, records a second | 70,596 (`hub_replay`, which re-runs nothing) | 117 | 118 (R: 116) | P replay, R |
 | `fold_only` replay, records a second | — | 103,465 | 101,966 | P replay |
 | idle bytes a day, phase 3 (3 tick bindings) | 0 | 18,024,384 (751,016 an hour) | 18,024,384 | P idle |
 | idle bytes a day, whole application (15 bindings) | 0 | 90,121,920 (scaled) | 76,032,000 (computed: one group a second, section 4) | P idle |
 
 Reading: the real-file rate is set by syncs, not by computing. A W1 call costs 8.50 syncs of 2.60 ms each (5.525 s
 for 2,126 syncs, of which 0.055 s is the simulated rate's CPU time): 22.1 ms a call, 45 calls a second. Without the
-rest the new server is 7.7 times slower than the old one on a real file, not 16.
+rest the new server is 7.3 times slower than the old one on a real file (331 against 45), not 13 (331 against 25).
 
 ## 2. Bytes of a call
 
@@ -109,7 +110,7 @@ write; the request is stored five times (as bytes received, as Front's routed re
 | venue `call.reply` | 181 | 892 | 11,631 | 0 | reply |
 | front `http.received` | 311 | 403 | 275 | 2 | request |
 | venue RECEIVED `call.request_1` | 147 | 229 | 104 | 1 handler | request |
-| front `call.request_1` | 132 | 218 | 95 | 0 | request |
+| front `call.request_1` | 132 | 218 | 95 | 1 | request |
 | venue `call.asked` | 131 | 213 | 88 | 0 (1 handler) | request |
 | venue typed request | 122 | 146 | — | 0 (1 handler) | request |
 | front `mcpserve.pending` | 111 | 109 | 112 | 1 | connection |
@@ -179,8 +180,9 @@ are not measurable before Outside exists.
 
 ### 5.2 Where the time goes
 
-Cycles (`perf record -F 2000`, W1 file, verify): `rawfile_crc32c` 98.27%, `evstep_area_clear` 0.50%, `evstep_guard_after` 0.43%, `evstep_check_rest` 0.29%, `memset` 0.25%, nothing else above 0.1%. Instructions (callgrind on
-`tools/bench/phase3/tests/data/small.raw`, 178 records, 8.60 billion instructions under `callgrind`; P callgrind):
+Cycles (`perf record -F 2000`, W1 file, verify): `rawfile_crc32c` 98.27%, `evstep_area_clear` 0.50%,
+`evstep_guard_after` 0.43%, `evstep_check_rest` 0.29%, `memset` 0.25%, nothing else above 0.1%. Instructions
+(`callgrind` on `tools/bench/phase3/tests/data/small.raw`, 178 records; P callgrind):
 
 | Where (exclusive; sums to the total) | Instructions | Share |
 |---|---|---|
@@ -197,9 +199,9 @@ Cycles (`perf record -F 2000`, W1 file, verify): `rawfile_crc32c` 98.27%, `evste
 
 The guard of ruling AW4 digests **every state of every system** (1,474,072 bytes: Venue 614,768, Front 859,304;
 `entries`) with a bytewise table CRC-32C before and after every handler call and every fold: about six digests a
-record, 2.26 ms each. `rawfile_crc32c` runs at 652 MB a second (2.26 ms for the states); a 64-bit word digest in standard C
+record. `rawfile_crc32c` runs at 652 MB a second (2.26 ms for the states); a 64-bit word digest in standard C
 (`perf_digest_words`, xor then multiply by an odd constant per 8 bytes, so any change of one word always changes
-the result) at 10.3 GB a second (0.143 ms), 15.8 times faster.
+the result) at 10.3 GB a second (0.143 ms), 15.8 times faster (P digest).
 
 ## 6. Proposal, ranked by saving per unit of risk
 
@@ -210,12 +212,13 @@ near and why it holds. Savings marked "computed" follow from sections 2 to 5; "m
 
 | Rank | Option | Saving | Guarantee near it, and why it holds | Risk |
 |---|---|---|---|---|
-| 1 | **V1. Word digest for the replay guard** instead of the bytewise CRC-32C of every state | verify replay 9 to 13 times faster (computed: 94.5% to 98.3% of the time is CRC, the word digest is 15.8 times faster, measured): 118 → about 1,000 to 1,500 records a second | full replay verifies: the guard still reads every state byte before and after every call and fold; a change of one 64-bit word always changes a multiply-xor digest (proved in `perf_digest_test` for every bit of a state), CRC-32C misses 1 in 2^32 multi-word changes, the word digest 1 in 2^64 | low: a private function of `evstep`; no file, catalog or event changes |
+| 1 | **V1. Word digest for the replay guard** instead of the bytewise CRC-32C of every state | verify replay 9 to 13 times faster (computed: 94.5% to 98.3% of the time is CRC, the word digest is 15.8 times faster, measured): 118 → about 1,000 to 1,500 records a second | full replay verifies: the guard still reads every state byte before and after every call and fold; the word digest keeps 64 bits (CRC-32C 32) and always finds a change inside one 8-byte word (`perf_digest_test`, every bit), as CRC-32C always finds a burst of up to 32 bits; a change across words is missed only by a collision, which P702 measures with a fuzz of random multi-word changes against both | low: a private function of `evstep`; no file, catalog or event changes |
 | 2 | **B4. `http.closed` rides in the next group**: the host does not close a group for a lone close; the close waits in Front's inbox for the next group written anyway (the next request, the next second's ticks) | −2 syncs and −40 bytes a call (computed): 8.50 → 6.50 syncs, 45 → about 58 calls a second, real file | every event stored: the close is stored, at most one second later; a crash before that loses a close of a connection the crash closes anyway (recovery treats every open connection as closed) | low-medium: the group cut of `lib/rt/evhost` (an input kind marked "may wait"), `lib/drv/socket` |
-| 3 | **T2. Ticks only while a module waits on time, plus a heartbeat**: a system asks for its next second (a deadline, a poll period) and gets a tick then and at most once a minute otherwise; the tick carries the seconds passed (`missed` exists) | idle 76.0 MB a day → about 1.3 MB (computed: 15 × 56 + 40 bytes a minute) for the whole application; phase 3: 18.0 MB → 0.3 MB | host stamps time; replay reproduces: the ticks stored are the ticks the steps saw; the six watchers of G10 react at their deadline, not later | medium: overturns lead ruling G10/AH3; every tick fold must accept gaps (they take `missed` today); clock binding in `lib/drv/root`, `lib/mod/clock` |
+| 3 | **T2. Ticks only while a module waits on time, plus a heartbeat**: a system asks for its next second (a deadline, a poll period) and gets a tick then and at most once a minute otherwise; the tick carries the seconds passed (`missed` exists) | idle 76.0 MB a day → about 1.3 MB (computed: 15 × 56 + 40 bytes a minute) for the whole application; phase 3: 18.0 MB → 0.3 MB | host stamps time; replay reproduces: the ticks stored are the ticks the steps saw; every tick fold and handler (Front 6 and 5, each Venue scope 1 and 2; `entries`) still sees its deadline second | medium: overturns lead ruling G10/AH3; every tick fold must accept gaps (they take `missed` today); clock binding in `lib/drv/root`, `lib/mod/clock` |
+| 3a | **T1. One tick record per system and second** (if G10 stands): the clock binding stores one `clock.tick` per system that the host delivers to every bound scope, as a RECEIVED copy is delivered today | whole application 15 → 4 records a second: 76.0 → 22.8 MB a day (computed: 4 × 56 + 40 bytes a second); phase 3: 208 → 152 bytes a second | host stamps time, every event stored: one stored tick is what every scope folds, replay delivers it the same way | low-medium: `lib/drv/root` clock binding, evplan delivery of one input to several scopes |
 | 4 | **B1. Store a reply once in Front**: `http.send` names the RECEIVED `call.reply` it renders (its `seq`) instead of carrying the body; the host hands the driver the body from the same committed group | −289 bytes `people.update`, −836 `reservations.book`, −8,409 `people.list` (computed from 2.3, keeping a 72-byte record) | every event stored: the body is stored once in Front (and once in Venue); the driver still acts only on committed records | medium: `lib/mod/mcpserve` (send), the host outlet, `lib/drv/socket`; the lake reader resolves the reference |
 | 5 | **B3. No `call.asked`**: the routed request enters the subsystem's scope under its own kind; the subsystem's ask module reads it directly | −131 / −213 / −88 bytes and one record a call (computed) | state from folds: `call.asked` has no fold (0) | medium: `lib/mod/call` unwrap, evplan scope routing, every subsystem's ask glue |
-| 6 | **B5. `mcpserve.pending` folded from Front's `call.request_1`** (which carries no fold today) | about −100 bytes and one record a call (computed) | state from folds: the same fact folded from another stored record | low-medium: `lib/mod/mcpserve` fold and catalog (a new entry; old stays) |
+| 6 | **B5. `mcpserve.pending` folded from Front's `call.request_1`**, written in the same step and already folded once | about −100 bytes and one record a call (computed) | state from folds: the same fact folded from another stored record | low-medium: `lib/mod/mcpserve` fold and catalog (a new entry; old stays) |
 | 7 | **V2. One guard per step, not per call and per fold**, digesting before the step and after it, excluding only the regions the step's folds own; on a refused comparison re-run the step with today's per-call guard to name the module | digests a record about 6 → 2 (computed): with V1, verify about 2.5 times faster again | full replay verifies: any byte changed outside an owned region during the step is still found; only the naming of the guilty call moves to the re-run | low-medium: `lib/rt/evstep` guard |
 | 8 | **V3. Guard the stepping system's states only**, plus one full digest per group | a Venue step digests 615 KB instead of 1,474 KB, a Front step 859 KB (−42% to −58% of digest bytes, computed) | a stray write into another system's state is still caught at the group's end, one group later | low-medium: `lib/rt/evstep`, `lib/rt/evreplay` |
 | 9 | **V4. Clear and check only the used part of the step area** (plus a guard word after it) instead of 2 MiB per step | 4.9% now; after V1–V3 about half of what is left (computed) | none: the check of untouched area moves to a canary | low: `lib/rt/evstep` |
@@ -225,7 +228,9 @@ near and why it holds. Savings marked "computed" follow from sections 2 to 5; "m
 | 13 | **B6. A compact head on disk**: per group one stamp of `time_us`, `seq` implied (replay already demands "next"), `cause` as a back-distance, `len` from size and a pad count | about 24 of 48 framing bytes per record: −240 to −320 bytes a write (computed, 10 to 13 records) | none of the owner's: the in-memory `ev_head` stays 32 bytes; only the file encoding changes | high: `lib/rt/rawfile` format version 2, every reader, CRC per record, every crash test |
 
 Not proposed: dropping replies or reads from the log (owner: every event stored); one sync per group (C1); verifying
-every Nth step (a full replay must verify); dropping `io.line` (watchers read it).
+every Nth step (a full replay must verify); dropping `io.line` (watchers read it); an incremental digest over the
+regions a step wrote (a write outside its regions is what the guard is for, so it cannot trust them; V3 is the safe
+part of it).
 
 ### 6.1 What the ranked options give together (computed from sections 2 to 5)
 
@@ -235,7 +240,7 @@ every Nth step (a full replay must verify); dropping `io.line` (watchers read it
 | bytes per `reservations.book` | 312 | 4,497 | about 3,300 | about 1,960 |
 | bytes per `people.list` | 0 | 32,670 | about 24,000 | about 12,140 |
 | syncs per writing call | about 1 | 8.50 | 6.50 | about 2 (sequential), 2/k under load |
-| calls a second, real file, sequential | 347 | 45 | about 58 | about 190 |
+| calls a second, real file, sequential | 331 | 45 | about 58 | about 190 |
 | verify replay, records a second | — | 118 | about 9 times today | about 25 to 50 times today (V1–V4) |
 | idle bytes a day, whole application | 0 | 76,000,000 | about 1,300,000 | about 1,300,000 |
 
@@ -248,18 +253,19 @@ every Nth step (a full replay must verify); dropping `io.line` (watchers read it
 | bytes per read (`people.list`, a 11.6 KB reply) | 0 | 32,670 | at most the reply plus 1,000 (12,700) | B1, B2 |
 | bytes per idle day, whole application, polls excluded | 0 | 76 MB | at most 2 MB | T2 |
 | syncs per writing call, sequential | about 1 | 8.5 | at most 2 | B4, S1 |
-| calls a second, real file, sequential (W1) | 347 | 45 | at least 150 | B4, S1 |
-| verifying replay, records a second | 70,204 (old replay, which re-runs nothing; R) | 118 | at least 3,000 (25 times today) | V1–V4 |
+| calls a second, real file, sequential (W1) | 331 | 45 | at least 150 | B4, S1 |
+| verifying replay, records a second | 70,596 (old replay, which re-runs nothing; R) | 118 | at least 3,000 (25 times today) | V1–V4 |
 
 ## 8. Follow-up tasks
 
-One module per task (H3); each proves its saving with the P command of section 0 and keeps every existing test.
+Paths name every module a row touches; under H3 a row of several modules becomes one task per module, in the order
+listed. Each proves its saving with the P command of section 0 and keeps every existing test.
 
 | Id | Paths | Depends on | Proof | Model |
 |---|---|---|---|---|
 | P702 | `lib/rt/evstep/` (`evstep_states.c`, `evstep_guard.c`: the word digest of V1) | — | `a_change_of_any_bit_of_any_state_is_found` (every bit of a small plan's states, handler and fold guards); every `evstep_call_guard_test` cheat still refused; `evreplay` and `evhost` suites unchanged; phase 3 W1 file replays `SAME`; P replay figure | Opus |
 | P703 | `lib/rt/evhost/` (B4: an input that may wait for the next group), then `lib/drv/socket/` | — | `a_close_waits_for_the_next_group`; `a_waiting_close_is_written_within_a_second`; `a_crash_before_the_close_is_written_recovers_the_connection_as_closed`; crash points on `simfs`; replay `SAME`; parity cases unchanged; P drive: 6.5 syncs a call | Opus |
-| P704 | `lib/mod/clock/`, `lib/drv/root/` (T2), then one row per system for its tick folds | owner ruling on G10/AH3 | `no_tick_while_nothing_waits` beyond the heartbeat; `a_deadline_gets_its_second`; `missed_counts_the_gap`; the six watchers' cases at their deadlines; a replay of an idle day `SAME`; P idle | Opus |
+| P704 | `lib/mod/clock/`, `lib/drv/root/` (T2, or T1 if G10 stands), then one row per system for its tick folds | owner ruling on G10/AH3 | `no_tick_while_nothing_waits` beyond the heartbeat; `a_deadline_gets_its_second`; `missed_counts_the_gap`; every tick fold and handler case at its deadline; a replay of an idle day `SAME`; P idle | Opus |
 | P705 | `lib/mod/mcpserve/` (B1; the outlet hand-over in `lib/rt/evhost/`) | P703 | `the_body_is_sent_from_the_received_reply`; `a_send_naming_a_missing_reply_is_refused`; crash points between the two groups; lake output unchanged after resolving; P bytes | Opus |
 | P706 | `lib/mod/call/` and the ask glue of each subsystem (B3) | — | `the_request_reaches_the_subsystem_once`; every subsystem's ask tests; parity cases; P bytes | Sonnet |
 | P707 | `lib/mod/mcpserve/` (B5, a new catalog entry, lock regenerated) | P705 | `pending_follows_from_the_request`; lock grows only; P bytes | Sonnet |
