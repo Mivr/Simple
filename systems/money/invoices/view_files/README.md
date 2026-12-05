@@ -79,7 +79,7 @@ None are intended. The old argument cases belong to `invoices_ask`; the old fixt
 
 ## Tests
 
-Seven `c_test` targets (`file`, `reading`, `waiting`, `reply`, `stored`, `module`) run the module in the evtest kit beside the merged
+Six `c_test` targets (`file`, `reading`, `waiting`, `reply`, `stored`, `module`) run the module in the evtest kit beside the merged
 `money.invoices` (the bench in `tests/view_files_bench.c` builds worlds through its real folds), and call the handler directly for the
 paths the kit refuses (a tail of the wrong length, missing selectors). The ported old cases: the file cases of `invtool_file_test`
 (known checksum, refused part, each refusal text, new copy), the reading cases of `invtool_reading_test` (normalised codes are state,
@@ -103,5 +103,9 @@ handler, the rest through the kit. Repeat a run with:
 ## Mutation check
 
 `tests/mutate.sh <worktree>` (`ONLY=<regex of names>` picks some) applies guard mutations one at a time, runs the tests and the fuzz
-binary (`setarch -R`, same seed), restores `src/` and prints `git status`. The result is in the T646e notes of
-`plan/wave5/decisions.md`.
+binary (`setarch -R`, same seed), restores `src/` and prints `git status`. Sixteen mutations: fourteen are killed by a directed test and
+by the fuzz (the list flag range, the tail length, the file's path and Drive file id lengths, the file flags, the "this copy" line,
+the three flag lines of a file and a reading, the nearly-full warning after a reading, the reading state range, the record a refusal
+needs, the offset skip, the unreadable switch, the early return for a tool outside the view, the FULL text). Two are killed by a
+directed test only: the page budget (the page-cut line) and the nearly-full threshold (the fuzz world holds at most 14 records and
+reaches the warning only far from its boundary).
