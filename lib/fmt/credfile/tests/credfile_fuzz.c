@@ -6,9 +6,11 @@
 
 #include "lib/fmt/credfile/credfile.h"
 
-enum { WHY_BYTES = 512, PROBE_BYTES = 72, SEED_COUNT = 16, BIG_ROOM = CREDFILE_BYTES + 1 };
+enum { WHY_BYTES = 512, PROBE_BYTES = 72, SEED_COUNT = 21, BIG_ROOM = CREDFILE_BYTES + 1 };
 
 static const char refusal_start[] = "the credentials file is ";
+static const char passage_suffix[] = "_TAKEN_HOSTS";
+static const char hosts_suffix[] = "_HOSTS";
 
 static const char *const seeds[SEED_COUNT] = {
     "# invented\n\nEXAMPLE_HOST=pos.example.com\nEXAMPLE_TOKEN=fake= key ==\nB2=x",
@@ -27,6 +29,11 @@ static const char *const seeds[SEED_COUNT] = {
     "HOSTS=fake\nHOSTS_HOSTS=a.example\nXHOSTS=fake",
     "KEY=fake\nKEY_HOSTS=a..b,0,a-b.c-d,9.9.9.9\n#\n",
     "K0=v\nK1=v\nK2=v\nK0=v\n",
+    "V_TAKEN_HOSTS=login.example,api.example\nV_KEY=fake\n",
+    "A_TAKEN_HOSTS=one.example,two.example\nB_TAKEN_HOSTS=three.example,two.example\n",
+    "A_TAKEN_HOSTS=one.example,two.example\nB_TAKEN_HOSTS=one.example,three.example\n",
+    "A_TAKEN_HOSTS=one.example,one.example\n",
+    "X_TAKEN=fake\nX_TAKEN_HOSTS=a.example,b.example\nY_TAKEN_HOSTS=b.example,a.example\nZ_TAKEN_HOSTS=c.example\n",
 };
 
 static credfile fuzz_file;
@@ -56,6 +63,22 @@ static void check_hosts(const credfile *file, core_str_t key, core_str_t bytes) 
     }
 }
 
+static bool ends_with(core_str_t key, const char *suffix) {
+    size_t len = strlen(suffix);
+    return key.len > len && memcmp(key.ptr + key.len - len, suffix, len) == 0;
+}
+
+static void check_line(const credfile *file, const credfile_entry *entry, core_str_t key) {
+    core_str_t name = {key.ptr, key.len - (sizeof hosts_suffix - 1u)};
+    require(ends_with(key, hosts_suffix) && credfile_value(file, key).ptr == NULL);
+    if (entry->kind == CREDFILE_HOST_LINE) {
+        require(credfile_value(file, name).ptr != NULL);
+        return;
+    }
+    require(entry->kind == CREDFILE_PASSAGE && ends_with(key, passage_suffix));
+    require(credfile_value(file, name).ptr == NULL && credfile_hosts_of(file, name).count == 0);
+}
+
 static void check_entry(const credfile *file, const credfile_entry *entry, core_str_t bytes) {
     core_str_t key = {bytes.ptr + entry->key_at, entry->key_len};
     core_str_t value = {bytes.ptr + entry->value_at, entry->value_len};
@@ -68,8 +91,51 @@ static void check_entry(const credfile *file, const credfile_entry *entry, core_
         require(found.ptr == value.ptr && found.len == value.len);
         check_hosts(file, key, bytes);
     } else {
-        require(entry->kind == CREDFILE_HOST_LINE && credfile_value(file, key).ptr == NULL);
+        check_line(file, entry, key);
     }
+}
+
+static bool shares_host(const credfile_hosts *one, const credfile_hosts *two) {
+    for (uint32_t first = 1; first < one->count && first < CREDFILE_HOSTS; first++) {
+        for (uint32_t second = 1; second < two->count && second < CREDFILE_HOSTS; second++) {
+            if (core_str_eq(one->host[first], two->host[second])) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+static void check_own(const credfile_hosts *own, core_str_t bytes) {
+    require(own->count >= 1 && own->count <= CREDFILE_HOSTS);
+    for (uint32_t first = 0; first < own->count && first < CREDFILE_HOSTS; first++) {
+        core_str_t host = own->host[first];
+        require(host.len > 0 && host.len <= CREDFILE_HOST_MAX && inside(host, bytes) && memchr(host.ptr, ',', host.len) == NULL);
+        for (uint32_t second = first + 1u; second < own->count && second < CREDFILE_HOSTS; second++) {
+            require(!core_str_eq(host, own->host[second]));
+        }
+    }
+}
+
+static uint32_t passage_entries(const credfile *file) {
+    uint32_t count = 0;
+    for (uint32_t index = 0; index < file->count && index < CREDFILE_KEYS; index++) {
+        count += file->entry[index].kind == CREDFILE_PASSAGE ? 1u : 0u;
+    }
+    return count;
+}
+
+static void check_passages(const credfile *file, core_str_t bytes) {
+    uint32_t count = passage_entries(file);
+    for (uint32_t mine = 0; mine < count; mine++) {
+        credfile_hosts own = credfile_passage_at(file, mine);
+        check_own(&own, bytes);
+        for (uint32_t theirs = mine + 1u; theirs < count; theirs++) {
+            credfile_hosts other = credfile_passage_at(file, theirs);
+            require(!core_str_eq(own.host[0], other.host[0]) && !shares_host(&own, &other));
+        }
+    }
+    require(credfile_passage_at(file, count).count == 0 && credfile_passage_at(file, UINT32_MAX).count == 0);
 }
 
 static void check_refusal(const credfile *file, const core_buf_t *why) {
@@ -110,6 +176,7 @@ static void run_one(core_str_t bytes) {
     for (uint32_t index = 0; index < fuzz_file.count; index++) {
         check_entry(&fuzz_file, &fuzz_file.entry[index], bytes);
     }
+    check_passages(&fuzz_file, bytes);
     probe(&fuzz_file, bytes);
 }
 

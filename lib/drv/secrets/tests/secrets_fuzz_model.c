@@ -197,10 +197,94 @@ static core_str_t configured_at(core_str_t host, size_t *left) {
     return nothing();
 }
 
+static core_str_t piece_at(core_str_t hosts, size_t wanted) {
+    size_t start = 0;
+    size_t piece = 0;
+    for (size_t index = 0; index <= hosts.len; index++) {
+        if (index < hosts.len && hosts.ptr[index] != ',') {
+            continue;
+        }
+        if (piece++ == wanted) {
+            return (core_str_t){hosts.ptr + start, index - start};
+        }
+        start = index + 1u;
+    }
+    return nothing();
+}
+
+bool model_is_passage(core_str_t key) {
+    static const char suffix[] = "_TAKEN_HOSTS";
+    size_t len = sizeof suffix - 1u;
+    if (key.len <= len || memcmp(key.ptr + key.len - len, suffix, len) != 0) {
+        return false;
+    }
+    return model_value((core_str_t){key.ptr, key.len - MODEL_SUFFIX_BYTES}).ptr == NULL;
+}
+
+static bool passes_to(core_str_t hosts, core_str_t host) {
+    for (size_t piece = 1; piece < SECRETS_HOSTS; piece++) {
+        if (folded_equal(host, piece_at(hosts, piece))) {
+            return true;
+        }
+    }
+    return false;
+}
+
+static core_str_t model_giver(core_str_t host) {
+    for (size_t index = 0; index < model.count; index++) {
+        if (model_is_passage(model.lines[index].key) && passes_to(model.lines[index].value, host)) {
+            return piece_at(model.lines[index].value, 0);
+        }
+    }
+    return nothing();
+}
+
+core_str_t model_taken_for(core_str_t name, core_str_t host) {
+    core_str_t own = model_taken(name, host);
+    core_str_t giver = model_giver(host);
+    if (own.ptr != NULL || giver.ptr == NULL) {
+        return own;
+    }
+    return model_taken(name, giver);
+}
+
+static bool apart(core_str_t one, core_str_t two) {
+    for (size_t first = 1; first < SECRETS_HOSTS; first++) {
+        if (piece_at(one, first).ptr != NULL && passes_to(two, piece_at(one, first))) {
+            return false;
+        }
+    }
+    return !core_str_eq(piece_at(one, 0), piece_at(two, 0));
+}
+
+void model_check_passages(void) {
+    for (size_t index = 0; index < model.count; index++) {
+        if (!model_is_passage(model.lines[index].key)) {
+            continue;
+        }
+        fuzz_require(!passes_to(model.lines[index].value, piece_at(model.lines[index].value, 0)));
+        for (size_t later = index + 1u; later < model.count; later++) {
+            fuzz_require(!model_is_passage(model.lines[later].key) || apart(model.lines[index].value, model.lines[later].value));
+        }
+    }
+}
+
+static bool walked(const model_slot *slot, core_str_t host, core_str_t giver) {
+    core_str_t from = {slot->host, slot->host_len};
+    if (!slot->used) {
+        return false;
+    }
+    if (folded_equal(host, from)) {
+        return true;
+    }
+    return giver.ptr != NULL && folded_equal(giver, from) && model_taken((core_str_t){slot->name, slot->name_len}, host).ptr == NULL;
+}
+
 static core_str_t taken_at(core_str_t host, size_t left) {
+    core_str_t giver = model_giver(host);
     for (size_t index = 0; index < SECRETS_TAKEN; index++) {
         const model_slot *slot = &model_slots[index];
-        if (!slot->used || !folded_equal(host, (core_str_t){slot->host, slot->host_len})) {
+        if (!walked(slot, host, giver)) {
             continue;
         }
         if (left == 0) {

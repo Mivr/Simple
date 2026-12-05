@@ -6,6 +6,7 @@ c_library(
         "src/credfile_hosts.c",
         "src/credfile_lookup.c",
         "src/credfile_parse.c",
+        "src/credfile_passage.c",
         "src/credfile_texts.c",
     ],
     headers = [
@@ -32,6 +33,8 @@ c_test(name = "credfile_twin_test", srcs = ["tests/credfile_twin_test.c"], deps 
 c_test(name = "credfile_hosts_test", srcs = ["tests/credfile_hosts_test.c"], deps = [":credfile", ":credkit"])
 
 c_test(name = "credfile_refusal_test", srcs = ["tests/credfile_refusal_test.c"], deps = [":credfile", ":credkit"])
+
+c_test(name = "credfile_passage_test", srcs = ["tests/credfile_passage_test.c"], deps = [":credfile", ":credkit"])
 
 c_test(name = "credfile_lookup_test", srcs = ["tests/credfile_lookup_test.c"], deps = [":credfile", ":credkit"])
 

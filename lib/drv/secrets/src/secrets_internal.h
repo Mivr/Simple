@@ -12,5 +12,6 @@ bool secrets_view_ok(core_str_t view);
 bool secrets_same_host(core_str_t asked, core_str_t bound);
 core_str_t secrets_none(void);
 core_str_t secrets_taken_at(const secrets *store, core_str_t host, uint32_t position);
+core_str_t secrets_giver(const secrets *store, core_str_t host);
 
 #endif

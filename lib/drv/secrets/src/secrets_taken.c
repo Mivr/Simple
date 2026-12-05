@@ -112,11 +112,24 @@ core_str_t secrets_taken(const secrets *store, core_str_t name, core_str_t host)
     return (core_str_t){store->slots[position].value, store->slots[position].value_len};
 }
 
+static bool held_for(const secrets *store, const secrets_slot *held, core_str_t host, core_str_t giver) {
+    core_str_t from = {held->host, held->host_len};
+    if (!slot_sound(held)) {
+        return false;
+    }
+    if (secrets_same_host(host, from)) {
+        return true;
+    }
+    return giver.len > 0 && secrets_same_host(giver, from) &&
+           find_slot(store, (core_str_t){held->name, held->name_len}, host) == SECRETS_TAKEN;
+}
+
 core_str_t secrets_taken_at(const secrets *store, core_str_t host, uint32_t position) {
     uint32_t left = position;
+    core_str_t giver = secrets_giver(store, host);
     for (size_t slot = 0; slot < SECRETS_TAKEN; slot++) {
         const secrets_slot *held = &store->slots[slot];
-        if (!slot_sound(held) || !secrets_same_host(host, (core_str_t){held->host, held->host_len})) {
+        if (!held_for(store, held, host, giver)) {
             continue;
         }
         if (left == 0) {
