@@ -1,0 +1,99 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "d1_request",
+    srcs = glob(["src/*.c"]),
+    headers = ["d1_request.h"] + glob(["src/*.h"]),
+    deps = [
+        "//lib/fmt/eutime:eutime",
+        "//lib/rt/evcontract:evcontract",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/cred:cred",
+        "//lib/fmt/jw:jw",
+        "//lib/mod/outcall/catalog:catalog",
+        "//lib/rt/evdecl:evdecl",
+        "//systems/outside/d1/catalog:catalog",
+        "//systems/outside/shared/outside_venue:outside_venue",
+        "//systems/venue/reservations/catalog:catalog",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "bench",
+    srcs = [
+        "tests/d1_request_bench.c",
+        "tests/d1_request_direct.c",
+        "tests/d1_request_fill.c",
+        "tests/d1_request_fx.c",
+        "tests/d1_request_sql_fx.c",
+    ],
+    headers = ["tests/d1_request_bench.h", "tests/d1_request_direct.h"],
+    deps = ["//lib/fmt/jdom:jdom"],
+    exported_deps = [
+        ":d1_request",
+        "//lib/base/core:core",
+        "//lib/fmt/cred:cred",
+        "//lib/rt/evtest:evtest",
+        "//systems/outside/foreign:foreign",
+        "//systems/outside/shared/outside_venue:outside_venue",
+    ],
+)
+
+c_test(
+    name = "d1_request_build_test",
+    srcs = ["tests/d1_request_build_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "d1_request_book_test",
+    srcs = ["tests/d1_request_book_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "d1_request_refuse_test",
+    srcs = ["tests/d1_request_refuse_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "d1_request_config_test",
+    srcs = ["tests/d1_request_config_test.c"],
+    deps = [":bench", "//lib/fmt/jdom:jdom"],
+)
+
+c_test(
+    name = "d1_request_text_test",
+    srcs = ["tests/d1_request_text_test.c"],
+    deps = [":bench", "//lib/fmt/eutime:eutime"],
+)
+
+c_test(
+    name = "d1_request_stored_test",
+    srcs = ["tests/d1_request_stored_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "d1_request_module_test",
+    srcs = ["tests/d1_request_module_test.c"],
+    deps = [":bench"],
+)
+
+c_library(
+    name = "fuzzkit",
+    srcs = ["tests/d1_request_fuzz_input.c", "tests/d1_request_model.c", "tests/d1_request_model_push.c"],
+    headers = ["tests/d1_request_fuzz_input.h", "tests/d1_request_model.h"],
+    deps = ["//lib/fmt/eutime:eutime", "//lib/fmt/hmac:hmac", "//lib/fmt/jutf8:jutf8"],
+    exported_deps = [":bench"],
+)
+
+c_fuzz(
+    name = "d1_request_fuzz",
+    srcs = ["tests/d1_request_fuzz.c"],
+    deps = [":fuzzkit"],
+)

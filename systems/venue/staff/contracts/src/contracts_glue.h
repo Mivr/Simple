@@ -119,7 +119,7 @@ uint32_t contracts_month_offset(const contracts_book *book, uint32_t approval);
 
 uint8_t contracts_contract_problem(const staff_contract *contract);
 uint8_t contracts_contract_date_problem(const staff_contract *contract);
-bool contracts_overlaps(const contracts_book *book, const staff_contract *contract);
+const staff_contract *contracts_overlaps(const contracts_book *book, const staff_contract *contract);
 bool contracts_row_ok(const staff_schedule_row *row);
 bool contracts_rows_ok(const staff_schedule_row *rows, uint32_t count);
 bool contracts_late(int32_t month_day, int64_t seconds);

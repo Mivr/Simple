@@ -1,0 +1,136 @@
+#include <stdbool.h>
+#include <stdint.h>
+#include <string.h>
+
+#include "systems/money/invoices/watch/tests/watch_bench.h"
+
+enum { AREA_BYTES = 65536, STEP_BYTES = 32768, JOURNAL_BYTES = 33554432 };
+
+static _Alignas(8) unsigned char bench_area[AREA_BYTES];
+static _Alignas(8) unsigned char bench_journal[JOURNAL_BYTES];
+static watch_state bench_watch_state;
+static money_invoices_state bench_invoices_state;
+static money_bank_state bench_bank_state;
+static money_ledger_shared_state bench_ledger_state;
+static money_bank_bank world_bank;
+static money_ledger_shared_ledger world_ledger;
+static money_invoices_slice world_invoices;
+static evtest_kit kit;
+static bool refusing;
+
+static void refuser_on_raise(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
+    (void)view;
+    (void)head;
+    (void)payload;
+    if (refusing) (void)ev_reserve(out, INVOICES_REJECTED, 16);
+}
+
+static const ev_entry *const refuser_slots[] = {&notify_raise_entry};
+
+static const ev_handler refuser_handlers[] = {
+    {.kind = EV_SCOPE_SLOT * EV_SCOPE_KINDS, .least = sizeof(notify_raise), .entry = &notify_raise_entry,
+     .handle = refuser_on_raise},
+};
+
+static const ev_module refuser_module = {.name = "invoices.refuser", .handlers = refuser_handlers,
+                                         .handler_count = 1, .slots = refuser_slots, .slot_count = 1};
+
+static const ev_selector bank_selectors[] = {{.name = "money.bank", .bytes = sizeof(money_bank_bank)}};
+static const ev_selector ledger_selectors[] = {
+    {.name = "money.ledger_shared", .bytes = sizeof(money_ledger_shared_ledger)}};
+
+static const ev_module bank_standin = {.name = "money.bank", .selectors = bank_selectors, .selector_count = 1,
+                                       .state_bytes = sizeof(money_bank_state)};
+static const ev_module ledger_standin = {.name = "money.ledger_shared", .selectors = ledger_selectors,
+                                         .selector_count = 1, .state_bytes = sizeof(money_ledger_shared_state)};
+
+static const ev_instance bench_instances[] = {
+    {.module = &watch_module, .state = &bench_watch_state, .state_bytes = sizeof bench_watch_state},
+    {.module = &refuser_module},
+};
+
+static const ev_instance bench_shared[] = {
+    {.module = &money_invoices_module, .state = &bench_invoices_state, .state_bytes = sizeof bench_invoices_state},
+    {.module = &bank_standin, .state = &bench_bank_state, .state_bytes = sizeof bench_bank_state},
+    {.module = &ledger_standin, .state = &bench_ledger_state, .state_bytes = sizeof bench_ledger_state},
+};
+
+static const ev_subsystem bench_subsystem = {.name = "invoices", .catalog = &invoices_catalog,
+                                             .instances = bench_instances, .instance_count = 2};
+
+static const ev_kind_ref bench_inputs[] = {{INVOICES_CLOCK_TICK, &clock_tick_entry}};
+
+bool bench_open(void) {
+    evtest_config config = {.system_name = "money", .subsystem = &bench_subsystem, .foreign = &money_foreign,
+                            .shared = bench_shared, .shared_count = 3, .module = "invoices.watch",
+                            .area = bench_area, .area_bytes = sizeof bench_area, .system_number = BENCH_SYSTEM};
+    evtest_kit_config extra = {.journal = bench_journal, .journal_bytes = sizeof bench_journal,
+                               .step_bytes = STEP_BYTES, .inputs = bench_inputs, .input_count = 1};
+    refusing = false;
+    memset(&world_bank, 0, sizeof world_bank);
+    memset(&world_ledger, 0, sizeof world_ledger);
+    memset(&world_invoices, 0, sizeof world_invoices);
+    return evtest_kit_open(&kit, &config, &extra, NULL) == EVTEST_OK;
+}
+
+evtest_kit *bench_kit(void) {
+    return &kit;
+}
+
+void bench_refusing(bool value) {
+    refusing = value;
+}
+
+const watch_raises *bench_raises(void) {
+    return evtest_state(&kit.bench, "invoices.watch_raises", NULL);
+}
+
+const money_invoices_slice *bench_invoices(void) {
+    return evtest_state(&kit.bench, "money.invoices", NULL);
+}
+
+money_bank_bank *bench_world_bank(void) {
+    return &world_bank;
+}
+
+money_ledger_shared_ledger *bench_world_ledger(void) {
+    return &world_ledger;
+}
+
+money_invoices_slice *bench_world_invoices(void) {
+    const money_invoices_slice *slice = bench_invoices();
+    if (slice != NULL) memcpy(&world_invoices, slice, sizeof world_invoices);
+    return &world_invoices;
+}
+
+evtest_rc bench_preset_bank(void) {
+    return evtest_kit_preset(&kit, "money.bank", &world_bank, sizeof world_bank);
+}
+
+evtest_rc bench_preset_ledger(void) {
+    return evtest_kit_preset(&kit, "money.ledger_shared", &world_ledger, sizeof world_ledger);
+}
+
+evtest_rc bench_preset_invoices(void) {
+    return evtest_kit_preset(&kit, "money.invoices", &world_invoices, sizeof world_invoices);
+}
+
+evtest_rc bench_preset_raises(const watch_raises *raises) {
+    return evtest_kit_preset(&kit, "invoices.watch_raises", raises, sizeof *raises);
+}
+
+void bench_put_request(uint32_t request, uint8_t status) {
+    money_bank_request *record = &world_bank.request[request - 1u];
+    if (world_bank.n_requests < request) world_bank.n_requests = request;
+    memset(record, 0, sizeof *record);
+    record->request = request;
+    record->status = status;
+    record->amount_cents = BENCH_AMOUNT;
+}
+
+void bench_put_entry(uint32_t entry, bool voided) {
+    if (world_ledger.n_entries < entry) world_ledger.n_entries = entry;
+    memset(&world_ledger.entries[entry - 1u], 0, sizeof world_ledger.entries[0]);
+    world_ledger.entries[entry - 1u].amount_cents = BENCH_AMOUNT;
+    world_ledger.entries[entry - 1u].flags = voided ? LEDGER_SHARED_FLAG_VOIDED : 0;
+}

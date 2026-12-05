@@ -55,6 +55,7 @@ typedef struct {
     uint32_t minutes;
     uint64_t hash;
     uint8_t late;
+    int32_t day;
 } fuzz_approval;
 
 typedef struct {
@@ -98,7 +99,7 @@ extern fuzz_expect fuzz_wanted;
 void fuzz_require(bool holds);
 void fuzz_model_reset(void);
 void fuzz_forget_checked(void);
-void fuzz_model_fold(uint16_t kind, const unsigned char *bytes, uint32_t len);
+void fuzz_model_fold(uint16_t kind, const unsigned char *bytes, uint32_t len, int64_t time_us);
 bool fuzz_model_matches(void);
 bool fuzz_month_ok(int32_t day);
 bool fuzz_row_ok(const fuzz_row *row);
@@ -114,6 +115,7 @@ int32_t fuzz_pick_day(uint8_t selector);
 uint32_t fuzz_pick_person(uint8_t selector);
 uint8_t fuzz_pick_position(uint8_t selector);
 int64_t fuzz_pick_time(uint8_t selector);
+int64_t fuzz_stored_time(uint8_t selector);
 staff_put_contract fuzz_put_request(const uint8_t *seed);
 staff_put_role fuzz_role_request(const uint8_t *seed);
 staff_approve fuzz_approve_request(const uint8_t *seed, const fuzz_tail *tail);

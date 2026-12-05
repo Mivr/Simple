@@ -149,6 +149,22 @@ static void t_two_employment_records_of_one_person_cannot_share_a_day(ctest_t *t
     CHECK_EQ_U64(test, put_outcome(&second), BENCH_ACCEPTED);
 }
 
+static void t_an_overlap_names_the_other_contract_and_the_first_shared_day(ctest_t *test) {
+    staff_contract owner = bench_contract(BENCH_BEN, STAFF_KIND_OWNER, "2026-11-01", 0);
+    staff_contract later = bench_contract(BENCH_BEN, STAFF_KIND_FULL_TIME, "2026-12-15", 480);
+    staff_answered_records answered;
+    CHECK(test, bench_scene());
+    CHECK(test, bench_put(&owner));
+    CHECK_EQ_U64(test, put_outcome(&later), STAFF_CONTRACT_REASON_OVERLAP);
+    answered = bench_answered(bench_count() - 1u);
+    CHECK_EQ_U64(test, answered.shifts, 1);
+    CHECK_EQ_I64(test, answered.month_day, bench_day("2026-12-15"));
+    CHECK_EQ_U64(test, answered.person, BENCH_BEN);
+    later.start_day = bench_day("2026-10-01");
+    CHECK_EQ_U64(test, put_outcome(&later), STAFF_CONTRACT_REASON_OVERLAP);
+    CHECK_EQ_I64(test, bench_answered(bench_count() - 1u).month_day, bench_day("2026-11-01"));
+}
+
 static void t_a_contract_ending_the_day_another_starts_overlaps(ctest_t *test) {
     staff_contract later = bench_contract(BENCH_BEN, STAFF_KIND_FULL_TIME, "2026-12-01", 480);
     staff_contract earlier = bench_contract(BENCH_BEN, STAFF_KIND_PART_TIME, "2026-10-15", BENCH_PART_DAILY);
@@ -233,6 +249,8 @@ CTEST_SUITE("contracts_put",
      t_an_equal_contract_changes_nothing_and_a_change_keeps_the_id},
     {"two_employment_records_of_one_person_cannot_share_a_day",
      t_two_employment_records_of_one_person_cannot_share_a_day},
+    {"an_overlap_names_the_other_contract_and_the_first_shared_day",
+     t_an_overlap_names_the_other_contract_and_the_first_shared_day},
     {"a_contract_ending_the_day_another_starts_overlaps", t_a_contract_ending_the_day_another_starts_overlaps},
     {"the_sixty_fifth_contract_is_full", t_the_sixty_fifth_contract_is_full},
     {"a_role_is_set_once_and_checked", t_a_role_is_set_once_and_checked},
