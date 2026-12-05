@@ -1956,3 +1956,118 @@ The lead's reading:
   marks a pair raised even when not pending (as payreq). The eight old watch tests are kept by name: they feed back
   Front's `notify.opened` before the next tick, and "final up to a date" is the night's `final` mark. Two required
   test names over 64 characters were shortened as T645c's. **For T616b:** wire it into Venue's system.
+
+## Notes from T647e
+
+- T647e (2cc83b8): Money's `monthcheck`, 1,526 code lines, 12 result files, 93 tests; fuzz 558 s on the farm with
+  build and queue (about 220 s locally; direct path only, the kit path by directed tests); seven guard mutations
+  each fail a directed test and the fuzz.
+- After T647d it reads `books.book` (bankbook) and `books.months` (monthend) instead of folding them, uses
+  `monthend_close_check`, and owns the `books.monthend_close` handler; its own state is only the raise book (43,336
+  bytes). Close: a call that does not hold gets no answer; a set `reserved` is `BAD_FIELD` before monthend's check;
+  a month entirely before the books is `BAD_MONTH` with no item list; open items are `NOT_MARKED` with `not_ready`
+  (bit 0 is item 1, items 1–8); the checklist is checked before `TOO_EARLY` and `FULL` (old order); an uncomputable
+  checklist or figures answer `BROKEN` with no rejected fact (not reached by the fuzz).
+
+## Notes from T673a
+
+- T673a (fa126a0): Outside's `d1_sync`, 1,038 code lines, 12 result files, 120 tests; fuzz about 1 s locally (up to 12
+  stored records with extreme values first; plain-C model); ten guard mutations each fail a directed test and the
+  fuzz. Follows `icash_sync` (T672a).
+- `since_utc` (a data time in 4.7's table) is in the old code the start of the call in flight; it is the 120 s
+  give-up count here. One call per tick (the old "chain every call in one instant" cases wait one second longer); a
+  stale call ends `TIMEOUT` with a back-off (the old code started a new call); not configured stops calls until
+  `sync.run_wanted` or a restart (4.7 lists no retry for d1); a restart clears all but the open call and its record
+  of sent changes, so the table is read again and a waiting change starts with `CHECK`.
+- The five-unsure round limit and spotting a reservation deleted outside live in `d1_parse` (checked by the lead:
+  `D1_PARSE_PUSH_ROUNDS_MAX` 5, the missing-row drop, as the old `d1wire_finish.c`); the forward of `FAILED` and the
+  reconcile calls are tested here. A website `FAILED` with an empty reason would make a `resv.fail` Venue rejects
+  (only a corrupted answer can).
+
+## Notes from T673b
+
+- T673b (6574cf0): Outside's `d1_request`, 798 module lines, 7 result files, 56 tests; fuzz 140 s locally (1 input in
+  32 through the kit, about 30 ms each under san); twelve guard mutations each fail a directed test and the fuzz.
+- Sent back once: it used service 2 (the old d1 adapter number). **The service is per `outcall.queue` instance and
+  each connector subsystem has its own queue (host D14, 3.8), so every connector uses service 1** (`d1_sync`,
+  `icash_sync`, Front's key fetch). Now `D1_REQUEST_SERVICE` 1; the refuse test's wrong service is 0 (and 2).
+  **For T672b, T674a, T674b:** service 1. Lead fix: `d1_parse`'s test bench `BENCH_SERVICE` 2 → 1 (the module
+  checks no service; cosmetic).
+- Every build failure answers `outcall.result` REFUSED (as the old builder). The old account, database, token,
+  key-length and brand checks are gone (the driver fills the secrets; a manage key of the wrong length is used as
+  given). `a_three_part_note_is_sent_whole_from_part_zero` now means a long note (up to 1,023 bytes) goes whole. The
+  16,384-byte body limit is unreachable (`outside.venue` caps stored text lengths); a test proves the largest fit.
+
+## Notes from T646c
+
+- T646c (76cf0ae): Money's `invoices.ask`, 992 module lines, 5 result files, 37 tests; fuzz 296 s locally (the farm
+  held the final version over 14 minutes; stored `money.invoices` records with extreme values are folded through
+  that module's own folds before each call); twelve guard mutations each fail a directed test and the fuzz.
+- `[]` as arguments answers BROKEN (old: "arguments: give a JSON object."), as the other asks; with a selector
+  missing the argument checks run first, then BROKEN (as old); a tool from 9 up answers BROKEN on `answered_list`;
+  `get` by md5 resolves here (the first invoice with that checksum, or 0). **For T646d:** the list filters and cash
+  candidates are passed to the view as given; the old reply, table, bind and example cases are the view's.
+
+## Notes from T648a
+
+- T648a (c4fc05e): Money's `books.rules`, 1,129 lines, 7 result files, 64 tests; fuzz 287 s locally (9–10 minutes on
+  the farm with queueing); five window and limit mutations each fail a directed test and the fuzz.
+- The module answers only `books.suggest`; planning is exported as functions. **For T648b:** call them for
+  `books.apply_suggestions`; open amounts subtract a draft of members accepted in the same step; the old `apply_*`
+  cases (matches made once, refusals, the 200 cap) are yours. `count` is the items in the range, `item` those with a
+  suggestion; request fields are echoed when in range, else 0. A bad call or a nonzero reserved byte gets no
+  answer; a missing read answers `BROKEN`. Equal bank lines tie-break by position; source 0 is bank lines; an amount
+  outside its range counts as not given. The old month arithmetic for in-transit transfers is kept (a stored day
+  outside 2000–2099 counts as in transit). **For T649b:** paging with `offset` is not checked here.
+
+## Notes from T646b
+
+- T646b (9c30a83): Money's `invoices.watch`, 563 module lines, 7 result files, 57 tests; fuzz 85 s locally; 19
+  mutations, 18 fail a directed test and the fuzz, one (`time_us < 0` for `< 1e6`) equivalent (today becomes day 0
+  and no due day comes before it).
+- The raise book keeps one bit per invoice (8,192) and 32 pending slots; a title that is not printable raises nothing
+  and ends that tick's scan (as old); nothing is raised while pending is full (a saturating count); `notify.opened`
+  marks an invoice raised even when not pending (as payreq and labourwatch); a routed refusal is answered only for a
+  nonzero seq from this system matching a valid pending entry. Two required test names over 64 characters were
+  shortened as T645c's.
+
+## Notes from T613c
+
+- T613c (99c3e73): Venue's `ask_labour`, 1,028 code lines, 6 result files, 47 tests; fuzz 183 s locally (the farm took
+  over 15 minutes); eight guard mutations each fail a directed test, seven also the fuzz (the rows' tie order only
+  `a_double_booking_keeps_the_order_of_the_fingerprint`).
+- Approval refused by rule findings answers REFUSED with no text; `shifts` carries the blocking findings, `minutes`
+  the broken rules, and the view renders the list. Coverage: one night `{date, 0}`, a range `{from, to}`, default
+  `{0, 0}`. A step time unknown or outside 2000–2099 gives no default month ("month: required."); non-object
+  arguments get the internal-failure answer; end_date against start_date is the handler's (BAD_DATE, as old);
+  approval sends at most 256 rows (a 257th answers store-full).
+- **Known limit (recorded):** approval rows are ordered by start, person, position and slot only; a person booked
+  twice at the same start, position and slot gives tied rows, and `contracts` requires strictly increasing rows, so
+  that month cannot be approved. `assign` refuses such a booking (`TWICE`), so only a converted old state can hold
+  one; ties are ordered as the fingerprint does.
+
+## Notes from T613e
+
+- T613e (2651498): Venue's `view_records`, 992 code lines, 10 result files, 79 tests; fuzz 468 s locally against a
+  plain-C model; fourteen guard mutations each fail a directed test, thirteen also the fuzz (the budget `>` to `>=`
+  only directed).
+- The overlap refusal's old text names the other contract and the first shared day; the view reads them from
+  `shifts` and `month_day` when set, else `the change is not valid (reason 4)`. Text 528: the view expects
+  `REFUSED` reason 0 with the month and recomputes the blocking findings from state (falls back to 441 or 326). Any
+  other tool gets the broken text; stored times outside 0..84,005 days are clamped. `shifts_of_person` orders ties
+  by event, position, slot; the old tool by position, slot, event, so the view sorts again.
+- **Gaps, fixed by the lead task T613f (below):** the schedule export's `approved_on` column is empty (the approval
+  fact has no time, D11); the answer fields of the overlap refusal and of text 528 were read without `ask_labour`
+  (T613c) merged.
+
+## Notes from T645e
+
+- T645e (d87d6ce): Money's `bank.view_card`, about 966 code lines (port.md estimated 680), 10 result files, 66 tests;
+  fuzz 221 s locally against a plain-C model of the old `banktool` (it reads the owners' selectors and
+  `cardpay_match_night`); ten guard mutations each fail a directed test, seven also the fuzz (the three exact-last-
+  byte budget edges only `view_card_exact_test.c`, as the other views).
+- "Tonight" from the head time (unknown counts as 1970), as `bank_ask`. A record the old tool never met prints `the
+  bank tools are not available.` (a tool above 1, another outcome, a bad text length, a day outside 2000–2099, more
+  than 62 nights, `dates_given` above 3, `include_archived` above 1, a missing selector or scratch). `INT64_MIN` in
+  the difference text saturates to `INT64_MAX`; wallet amounts of `INT64_MIN` print whole (the old code overflowed).
+  **For T650b:** wire the view's `reads` and `scratch`.
