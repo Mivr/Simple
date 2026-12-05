@@ -2071,3 +2071,16 @@ The lead's reading:
   than 62 nights, `dates_given` above 3, `include_archived` above 1, a missing selector or scratch). `INT64_MIN` in
   the difference text saturates to `INT64_MAX`; wallet amounts of `INT64_MIN` print whole (the old code overflowed).
   **For T650b:** wire the view's `reads` and `scratch`.
+
+## Notes from T613d
+
+- T613d (0a88177, resumed 2026-12-05): Venue's `view_report`, 1,655 code lines, 9 result files, 41 tests; fuzz
+  505 s locally against a plain-C model. No mutation check: the view keeps no state; its guards are covered by
+  directed tests and the fuzz model. The ported coverage case `without_the_fiscal_records_every_register_is_
+  incomplete` is now `without_the_money_copy_no_night_counts` (README).
+- Lead reading: every request value is range-checked before use (days 10,957..47,481 by `day_holds`, at most
+  `VIEW_REPORT_MONTHS_MAX` months and `VIEW_REPORT_NIGHTS_MAX` nights); a missing selector or scratch answers the
+  broken text.
+- Whole tree at 04313e8: 2,319 result files and 19,226 tests per mode, all pass.
+- Club request R-2 ("1 nights") needed no code: fixed by e34e863 on 2026-11-30 and deployed in 57b2879. R-1 is
+  served by `pos add_category` (T272). R-5 (receipt lines and product mix) is planned for the new code (lane B).
