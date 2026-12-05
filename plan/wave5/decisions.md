@@ -2272,3 +2272,22 @@ The lead's reading:
 - Nine guard mutants each fail a directed test, eight also the fuzz (the slice handler's second row bound is now
   shadowed by the fold's check). The fuzz ran locally only: 200,000 runs in 571 s, close to the 10-minute limit.
 - Whole tree at this merge: 2,370 result files and 19,642 tests per mode, all pass.
+
+## Notes from P726 (tick change, infrastructure)
+
+- P726 (e2c12096): `lib/rt/evwire` finding 10 gains its one exception (BK4, BM1): a handler BOUND (through a slot)
+  to a record kind of another subsystem of its system passes exactly when every emit it declares is `clock.wake`
+  of its own subsystem and it declares at least one. A slot both folded and handled that way passes
+  (`a_slot_folded_and_handled_only_to_wake_is_accepted`: the shape of `sync.run_wanted` in the sync modules);
+  anything else stays `slot-unresolved`. `evreach` and `evplan` accept the bind; the handler gets its own
+  subsystem's view.
+- **How the wake is recognised:** by name, since `lib/rt` may depend only on `lib/base`: the emitted kind is an entry
+  of the subsystem's own catalog named `clock.wake` and listed by one of that catalog's libraries; findings 5 and 3
+  then force the library's name to be `clock`. **For P720:** name the entry `clock.wake` in `clock_library`;
+  nothing else. Open: a second library object named `clock` outside `lib/mod/clock/catalog` would be accepted; the
+  catalog naming check of `tools/wave5-check` should refuse a second `clock` library (follow-up, with P720).
+- **BM1 applies to binds only.** A handler row that names another subsystem's EXTERNAL kind directly, without a
+  slot, is not refused today and Front's `ask` modules rely on it (host D36). The wake handlers of P741 onward use
+  binds, so the exception covers them.
+- Each of the exception's 11 conditions removed fails a directed test; the fuzz reaches the accept path.
+- Whole tree at this merge: 2,372 result files and 19,657 tests per mode, all pass.
