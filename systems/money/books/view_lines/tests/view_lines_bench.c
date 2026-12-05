@@ -63,12 +63,28 @@ static void clear_book(bankbook_book *book) {
     memset(&book->n_accounts, 0, sizeof *book - offsetof(bankbook_book, n_accounts));
 }
 
+static uint32_t clamped(uint32_t count, uint32_t cap) {
+    return count < cap ? count : cap;
+}
+
 static void clear_matches(recon_matches *matches) {
-    memset(matches, 0, sizeof *matches);
+    memset(matches->matches, 0, clamped(matches->n_matches, RECON_MATCHES_CAP) * sizeof matches->matches[0]);
+    memset(matches->members, 0, clamped(matches->n_members, RECON_MEMBERS_CAP) * sizeof matches->members[0]);
+    memset(matches->line_allocated, 0, sizeof matches->line_allocated);
+    memset(matches->cash_allocated, 0, sizeof matches->cash_allocated);
+    memset(matches->line_unbalanced, 0, sizeof matches->line_unbalanced);
+    memset(matches->cash_unbalanced, 0, sizeof matches->cash_unbalanced);
+    matches->n_matches = 0;
+    matches->n_members = 0;
 }
 
 static void clear_ledger(money_ledger_shared_ledger *ledger) {
-    memset(ledger, 0, sizeof *ledger);
+    uint32_t entries = clamped(ledger->n_entries, LEDGER_SHARED_ENTRIES_CAP);
+    memset(ledger->entries, 0, entries * sizeof ledger->entries[0]);
+    memset(ledger->entry_text, 0, entries * sizeof ledger->entry_text[0]);
+    memset(ledger->pool, 0, clamped(ledger->pool_used, LEDGER_SHARED_TEXT_POOL));
+    ledger->n_entries = 0;
+    ledger->pool_used = 0;
 }
 
 bool lines_open(void) {

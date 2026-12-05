@@ -38,6 +38,41 @@ c_library(
     ],
 )
 
+c_library(
+    name = "model",
+    srcs = [
+        "tests/view_lines_model.c",
+        "tests/view_lines_model_account.c",
+        "tests/view_lines_model_batch.c",
+        "tests/view_lines_model_lines.c",
+        "tests/view_lines_model_text.c",
+        "tests/view_lines_model_transit.c",
+        "tests/view_lines_model_write.c",
+    ],
+    headers = ["tests/view_lines_model.h"],
+    deps = ["//lib/fmt/euro:euro", "//lib/fmt/eutime:eutime"],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//systems/money/books/bankbook:bankbook",
+        "//systems/money/books/catalog:catalog",
+        "//systems/money/books/recon:recon",
+        "//systems/money/shared/money_ledger_shared:money_ledger_shared",
+    ],
+)
+
+c_library(
+    name = "seed",
+    srcs = ["tests/view_lines_fuzz_seed.c"],
+    headers = ["tests/view_lines_fuzz_seed.h"],
+    exported_deps = [":bench"],
+)
+
+c_fuzz(
+    name = "view_lines_fuzz",
+    srcs = ["tests/view_lines_fuzz.c"],
+    deps = [":bench", ":model", ":seed", "//lib/rt/evtest:evtest"],
+)
+
 c_test(
     name = "view_lines_account_test",
     srcs = ["tests/view_lines_account_test.c"],

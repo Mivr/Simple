@@ -192,6 +192,7 @@ void view_lines_fill_accounts(rows *builder, const void *subject) {
     rows_literal(builder, "Accounts: ");
     view_lines_put_number(builder, accounts);
     rows_literal(builder, ".\n");
+    if (accounts == 0u) return;
     for (uint32_t account = 1; account <= accounts; account++) {
         view_lines_put_account_line(builder, book, account);
         view_lines_put_months(builder, book, account, months, count);

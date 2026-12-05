@@ -16,9 +16,7 @@ static void view_lines_take_member(const recon_member *member, view_lines_transi
     if (member->kind == BOOKS_MEMBER_LINE || member->kind == BOOKS_MEMBER_CASH) {
         seen->money_members++;
     } else if (member->kind == BOOKS_MEMBER_REASON && member->reason == BOOKS_REASON_OWN_TRANSFER) {
-        int64_t sum = view_lines_sum(seen->transfer, member->amount_cents);
-        seen->overflow = seen->overflow || sum != seen->transfer + member->amount_cents;
-        seen->transfer = sum;
+        seen->overflow = seen->overflow || __builtin_add_overflow(seen->transfer, member->amount_cents, &seen->transfer);
     } else if (member->kind != BOOKS_MEMBER_REASON) {
         seen->explained_elsewhere = true;
     }
