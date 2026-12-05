@@ -2540,3 +2540,30 @@ The lead's reading:
   against `origin/main` and `HEAD~1`. The lead's verify script refused the push because the lead gave it the wrong
   expected counts (2,436 / 20,177, the contributor's base instead of the tip); the merge reached `origin` with the
   next plan commit (d40f83a2), whose message names these notes although they were missing from it.
+
+## Notes from P720 (tick change, catalogs)
+
+- P720 (aa568f90): `clock.tick` is `{missed, at_s, asked_s, reserved}`, a 16-byte fixed part (64-byte record);
+  `clock.wake {after_s, from_s}` (no range) is an entry of `clock_library`. Every catalog that lists `clock` (17,
+  found from the code, as the design counted) appends `&clock_wake_entry` after its last entry with a kind constant
+  `<SUB>_CLOCK_WAKE`; the club's `placeholder.idle` catalog got it too (no lock). Each catalog has a `<name>_wake_test`
+  (the two contract tests) on a shared kit, checked against a committed copy of its lock from before the change.
+- **The one changed entry:** `clock.tick`'s hash changes in all 18 locks, a change of an existing entry that the
+  tick design makes on purpose (revision 4, section 3; rulings BK, BL). `evlock.py grows HEAD~1` reports it (the
+  merge check against `origin/main` passes: `main` has no such catalogs). Nothing is deployed and every committed raw
+  file was regenerated; no other entry moved (`no_listed_kind_moves`).
+- Until the clock driver (P721, P723) the loop writes `at_s` and `asked_s` as 0 (`drvloop_ticks.c:44`).
+- Moved, measured: `CLUB_PLAN_KINDS` 255 → 264, `DEMO_PLAN_KINDS` 25 → 26, `DEMO_SERVED_PLAN_KINDS` 75 → 77,
+  `TALLY_BENCH_KINDS` 16 → 17; Front's step bound 1,915,992 → 1,916,000; Venue's tick bounds +8 each (calendar and
+  feedback 262,976; people 283,512; reservations 263,216; staff 263,280); twelve positional tick initializers in
+  tests became designated; `small.raw` 136,000 → 131,392 bytes, still 450 records (+632 bytes of ticks; the rest is
+  P714's grouping: 46 groups instead of 177).
+- `drvloop_tick_test`'s "a tick into a system that does not declare it stops the loop" held only because the old
+  tick was shorter than the target's payload; it now sends into a 24-byte kind
+  (`a_tick_into_a_kind_of_another_size_stops_the_loop`). The name-based check is P723's
+  (`a_tick_binding_to_a_kind_not_named_clock_tick_stops_the_start`, added to its row).
+- `tools/evlock.py` refuses a library named `clock` outside `lib/mod/clock/catalog` (`clock-library-elsewhere`,
+  the P726 follow-up), with tests in `tools/tests/test_evlock.py`.
+- Regenerating after a later catalog merge: `evlock.py write` on each catalog; `small.raw` with
+  `parity_new sim tools/bench/phase3/tests/data/small.case - <transcript> tools/bench/phase3/tests/data/small.raw`.
+- Whole tree at this merge: 2,458 result files and 20,254 tests per mode, all pass.
