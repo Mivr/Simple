@@ -23,22 +23,22 @@ static void view_card_put_balance(rows *builder, const bank_wallet_balance *bala
     rows_literal(builder, "Wallet ");
     rows_unsigned(builder, VIEW_CARD_KEY_ID, balance->wallet);
     view_card_put_wallet_kind(builder, balance);
-    view_card_put_money(builder, balance->amount_cents, balance->currency);
+    bank_lines_put_money(builder, balance->amount_cents, balance->currency);
     rows_literal(builder, ", available ");
-    view_card_put_money(builder, balance->available_cents, balance->currency);
+    bank_lines_put_money(builder, balance->available_cents, balance->currency);
     if (balance->overdraft_cents != 0) {
         rows_literal(builder, ", overdraft ");
-        view_card_put_money(builder, balance->overdraft_cents, balance->currency);
+        bank_lines_put_money(builder, balance->overdraft_cents, balance->currency);
     }
     rows_literal(builder, "; as of ");
-    view_card_put_time(builder, balance->changed_utc);
+    bank_lines_put_time(builder, balance->changed_utc);
     rows_literal(builder, ".\n");
 }
 
 static void view_card_put_payee_line(rows *builder, const wallet_payee *payee) {
     rows_begin(builder, VIEW_CARD_SHAPE_LINE);
     rows_literal(builder, "- beneficiary_id ");
-    view_card_put_account(builder, payee->account);
+    bank_lines_put_account(builder, payee->account);
     rows_literal(builder, " | ");
     view_card_put_text_or_dash(builder, VIEW_CARD_KEY_NAME, wallet_payee_friendly(payee));
     rows_literal(builder, " | ");
@@ -83,7 +83,7 @@ static void view_card_put_book(rows *builder, const view_card_subject *subject) 
     uint32_t start = rows_shown(builder);
     size_t wallet_count = wallet_balances(subject->wallet, scratch->balances, WALLET_WALLETS_CAP);
     size_t payee_count = wallet_payees(subject->wallet, answered->include_archived != 0, scratch->payees, WALLET_PAYEES_CAP);
-    uint32_t room = view_card_budget_after(view_card_limit(start), view_card_txns_bytes(builder, subject, wallet_count), 0);
+    uint32_t room = view_card_budget_after(bank_lines_limit(start), view_card_txns_bytes(builder, subject, wallet_count), 0);
     rows_begin(builder, VIEW_CARD_SHAPE_HEAD);
     rows_literal(builder, "Viva wallet: ");
     view_card_put_count(builder, wallet_count, &view_card_wallets);

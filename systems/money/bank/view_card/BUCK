@@ -12,6 +12,7 @@ c_library(
     ],
     exported_deps = [
         "//lib/rt/evdecl:evdecl",
+        "//systems/money/bank/bank_lines:bank_lines",
         "//systems/money/bank/cardpay:cardpay",
         "//systems/money/bank/catalog:catalog",
         "//systems/money/bank/wallet:wallet",

@@ -33,9 +33,9 @@ static uint32_t view_card_skip_unpaired(const cardpay_match *match, uint32_t off
 static void view_card_put_payment(rows *builder, const bank_cardpay_sale *sale) {
     rows_begin(builder, VIEW_CARD_SHAPE_LINE);
     rows_literal(builder, "- ");
-    view_card_put_time(builder, sale->ins_utc);
+    bank_lines_put_time(builder, sale->ins_utc);
     rows_literal(builder, " ");
-    view_card_put_eur(builder, sale->amount_cents);
+    bank_lines_put_eur(builder, sale->amount_cents);
     rows_literal(builder, " terminal ");
     rows_unsigned(builder, VIEW_CARD_KEY_TERMINAL, sale->terminal);
     rows_literal(builder, " payment ");
@@ -46,20 +46,20 @@ static void view_card_put_payment(rows *builder, const bank_cardpay_sale *sale) 
 static void view_card_put_suggestion(rows *builder, const bank_cardpay_sale *sale) {
     rows_begin(builder, VIEW_CARD_SHAPE_LINE);
     rows_literal(builder, "- ");
-    view_card_put_eur(builder, sale->amount_cents);
+    bank_lines_put_eur(builder, sale->amount_cents);
     rows_literal(builder, " for the payment at ");
-    view_card_put_time(builder, sale->ins_utc);
+    bank_lines_put_time(builder, sale->ins_utc);
     rows_literal(builder, ": if it was a tip, one tip line of ");
-    view_card_put_eur(builder, sale->amount_cents);
+    bank_lines_put_eur(builder, sale->amount_cents);
     rows_literal(builder, " paid by card; if drinks were sold, the drinks at their menu prices, once the owner says what was sold.\n");
 }
 
 static void view_card_put_receipt(rows *builder, const money_sales_shared_kept *receipt) {
     rows_begin(builder, VIEW_CARD_SHAPE_LINE);
     rows_literal(builder, "- ");
-    view_card_put_time(builder, receipt->complete_utc);
+    bank_lines_put_time(builder, receipt->complete_utc);
     rows_literal(builder, " ");
-    view_card_put_eur(builder, receipt->card_cents);
+    bank_lines_put_eur(builder, receipt->card_cents);
     rows_literal(builder, " receipt ");
     rows_unsigned(builder, VIEW_CARD_KEY_ID, receipt->receipt);
     rows_literal(builder, "\n");
@@ -68,7 +68,7 @@ static void view_card_put_receipt(rows *builder, const money_sales_shared_kept *
 static void view_card_put_heading(rows *builder, const cardpay_match *match) {
     rows_begin(builder, VIEW_CARD_SHAPE_HEAD);
     rows_literal(builder, "Suggested lines to ring up on the bar till (a receipt rung up now carries today's date; night ");
-    view_card_put_date(builder, match->night);
+    bank_lines_put_date(builder, match->night);
     rows_literal(builder, " keeps its own record)");
     if (match->viva_final == 0 || match->fiscal_final == 0) rows_literal(builder, " (the night is not final; this may change)");
     rows_literal(builder, ":\n");
@@ -79,7 +79,7 @@ static void view_card_put_left(rows *builder, const char *label, uint32_t count,
     rows_literal(builder, label);
     rows_unsigned(builder, VIEW_CARD_KEY_NUMBER, count);
     rows_literal(builder, ", ");
-    view_card_put_eur(builder, cents);
+    bank_lines_put_eur(builder, cents);
     rows_literal(builder, ".\n");
 }
 
@@ -176,7 +176,7 @@ static void view_card_put_receipts(rows *builder, const cardpay_match *match, ui
 void view_card_put_unmatched(rows *builder, const view_card_subject *subject, uint32_t start) {
     const cardpay_match *match = &subject->scratch->match;
     uint32_t offset = subject->answered->offset;
-    view_card_page page = {.first = view_card_skip_unpaired(match, offset), .limit = view_card_limit(start)};
+    view_card_page page = {.first = view_card_skip_unpaired(match, offset), .limit = bank_lines_limit(start)};
     uint32_t heading = 0;
     view_card_put_left(builder, "Viva payments without a receipt: ", match->viva_left, match->viva_left_cents);
     view_card_plan_page(builder, match, &page);
@@ -188,6 +188,6 @@ void view_card_put_unmatched(rows *builder, const view_card_subject *subject, ui
         view_card_put_payments(builder, match, &page, true);
     }
     if ((uint64_t)offset + page.listed < match->viva_left) {
-        view_card_put_not_shown(builder, match->viva_left - offset - page.listed, (uint64_t)offset + page.listed);
+        bank_lines_put_not_shown(builder, match->viva_left - offset - page.listed, (uint64_t)offset + page.listed);
     }
 }

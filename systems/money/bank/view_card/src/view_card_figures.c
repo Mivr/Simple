@@ -2,12 +2,6 @@
 
 #include "systems/money/bank/view_card/src/view_card_glue.h"
 
-int64_t view_card_sum(int64_t first, int64_t second) {
-    if (second > 0 && first > INT64_MAX - second) return INT64_MAX;
-    if (second < 0 && first < INT64_MIN - second) return INT64_MIN;
-    return first + second;
-}
-
 int64_t view_card_sub(int64_t first, int64_t second) {
     if (second < 0 && first > INT64_MAX + second) return INT64_MAX;
     if (second > 0 && first < INT64_MIN + second) return INT64_MIN;
@@ -22,11 +16,11 @@ void view_card_put_difference(rows *builder, int64_t difference, bool sentence) 
     rows_literal(builder, sentence ? "Difference: " : "difference: ");
     if (difference > 0) {
         rows_literal(builder, "Viva has ");
-        view_card_put_eur(builder, difference);
+        bank_lines_put_eur(builder, difference);
         rows_literal(builder, " more than the receipts");
     } else if (difference < 0) {
         rows_literal(builder, "the receipts have ");
-        view_card_put_eur(builder, view_card_negated(difference));
+        bank_lines_put_eur(builder, view_card_negated(difference));
         rows_literal(builder, " more card money than Viva");
     } else {
         rows_literal(builder, "none");

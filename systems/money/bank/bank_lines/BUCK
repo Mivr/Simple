@@ -1,0 +1,23 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "bank_lines",
+    srcs = glob(["src/*.c"]),
+    headers = ["bank_lines.h"],
+    deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/eutime:eutime",
+    ],
+    exported_deps = [
+        "//lib/view/rows:rows",
+        "//systems/money/bank/catalog:catalog",
+        "//systems/money/bank/wallet:wallet",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "bank_lines_text_test",
+    srcs = ["tests/bank_lines_text_test.c"],
+    deps = [":bank_lines", "//lib/base/core:core", "//lib/view/rows:rows"],
+)

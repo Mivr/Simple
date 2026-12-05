@@ -17,11 +17,11 @@ static void view_card_put_txn(rows *builder, const bank_wallet_txn *txn, uint16_
     core_str_t note = {txn->text, txn->text_len <= WALLET_NOTE_MAX ? txn->text_len : WALLET_NOTE_MAX};
     rows_begin(builder, VIEW_CARD_SHAPE_LINE);
     rows_literal(builder, "- ");
-    view_card_put_time(builder, txn->created_utc);
+    bank_lines_put_time(builder, txn->created_utc);
     rows_literal(builder, " ");
     view_card_put_signed_money(builder, txn->amount_cents, currency);
     rows_literal(builder, " | balance after ");
-    view_card_put_money(builder, txn->balance_after_cents, currency);
+    bank_lines_put_money(builder, txn->balance_after_cents, currency);
     rows_literal(builder, " | type ");
     rows_unsigned(builder, VIEW_CARD_KEY_TYPE, txn->type);
     rows_literal(builder, "/");
@@ -51,7 +51,7 @@ static int32_t view_card_shown_from(const view_card_subject *subject, size_t cou
     int64_t oldest;
     if ((answered->dates_given & BANK_DATES_FROM) != 0) return answered->from_day;
     if (count == 0) return answered->to_day;
-    oldest = view_card_clamped_moment(subject->scratch->txns[count - 1u]->created_utc);
+    oldest = bank_lines_clamped_moment(subject->scratch->txns[count - 1u]->created_utc);
     return eutime_local_day(oldest, VIEW_CARD_UTC_OFFSET_S);
 }
 
@@ -64,9 +64,9 @@ void view_card_put_txns(rows *builder, const view_card_subject *subject, size_t 
     }
     count = view_card_find_txns(subject);
     rows_literal(builder, "Wallet transactions ");
-    view_card_put_date(builder, view_card_shown_from(subject, count));
+    bank_lines_put_date(builder, view_card_shown_from(subject, count));
     rows_literal(builder, " to ");
-    view_card_put_date(builder, subject->answered->to_day);
+    bank_lines_put_date(builder, subject->answered->to_day);
     rows_literal(builder, ": ");
     rows_unsigned(builder, VIEW_CARD_KEY_NUMBER, count);
     rows_literal(builder, ".\n");

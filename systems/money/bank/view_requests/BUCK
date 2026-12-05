@@ -1,0 +1,55 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "view_requests",
+    srcs = glob(["src/*.c"]),
+    headers = ["view_requests.h"] + glob(["src/*.h"]),
+    deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/eutime:eutime",
+        "//lib/rt/evcontract:evcontract",
+        "//lib/view/rows:rows",
+    ],
+    exported_deps = [
+        "//lib/rt/evdecl:evdecl",
+        "//systems/money/bank/bank_lines:bank_lines",
+        "//systems/money/bank/catalog:catalog",
+        "//systems/money/bank/payreq:payreq",
+        "//systems/money/bank/wallet:wallet",
+        "//systems/money/invoices/catalog:catalog",
+        "//systems/money/shared/money_bank:money_bank",
+        "//systems/money/shared/money_invoices:money_invoices",
+        "//systems/money/shared/money_venue:money_venue",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "bench",
+    srcs = [
+        "tests/view_requests_bench.c",
+        "tests/view_requests_seed.c",
+    ],
+    headers = ["tests/view_requests_bench.h"],
+    deps = ["//lib/fmt/eutime:eutime"],
+    exported_deps = [
+        ":view_requests",
+        "//lib/base/core:core",
+        "//lib/rt/evtest:evtest",
+        "//lib/view/rows:rows",
+        "//systems/money/bank/catalog:catalog",
+        "//systems/money/bank/payreq:payreq",
+        "//systems/money/bank/wallet:wallet",
+        "//systems/money/foreign:foreign",
+        "//systems/money/invoices/catalog:catalog",
+        "//systems/money/shared/money_bank:money_bank",
+        "//systems/money/shared/money_invoices:money_invoices",
+        "//systems/money/shared/money_venue:money_venue",
+    ],
+)
+
+c_test(
+    name = "view_requests_example_test",
+    srcs = ["tests/view_requests_example_test.c"],
+    deps = [":bench"],
+)
