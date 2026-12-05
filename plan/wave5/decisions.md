@@ -2676,3 +2676,22 @@ What Simple fixes, and where:
   when Money's last modules are merged (T645f, T646e, T649b to T649f).
 - The table test `only_families_of_present_subsystems_are_declared` becomes "every declared family is a golden one, in
   golden order" once all 15 are present.
+
+## Notes from T649b
+
+- T649b (f1105532): `systems/money/books/view_match`, the replies of `ask_match`'s tools 5 to 9 (match, unmatch,
+  suggestions, explain, void); 24 sources, about 1,500 code lines.
+- **One in-transit rule:** `recon_match_in_transit(book, match)` in `recon.h` shares `recon_transit`'s walker;
+  `match_in_transit_agrees_with_the_month_report` checks over generated books that the matches it calls in transit
+  give exactly `recon_transit`'s count and sum, and the recon fuzz compares them too. `view_lines`' private copy
+  (`view_lines_transit.c`) is deleted; its tests passed unchanged (the copy agreed). This is the differential test
+  owed by "Notes from T649a".
+- The fuzz model (plain C from the old reply code) produces the full text of every outcome of the four tools and
+  compares byte for byte (some inputs seed 260 lines to reach the text budget). Nine mutants, each killed by a
+  directed test and the repeatable fuzz run.
+- `view_match_words_test`: 15 planner refusals and 16 recon rejections byte for byte from the old `booktool`. Two
+  texts were wrong and are fixed: unmatch and void NOT_RECORDED print "Not dissolved: the change could not be
+  recorded." and "Not voided: the change could not be recorded.".
+- All six reads plus scratch are required for any non-text outcome (else the broken text); BROKEN with no tail gives
+  the broken text; night and payee of "explained by reason" come from the stored reason member.
+- Whole tree at this merge (59a3ee77): 2,480 result files and 20,443 tests per mode, all pass.

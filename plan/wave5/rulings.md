@@ -1666,3 +1666,11 @@ findings in 41 of 105 BUCK files: module-level lists such as `_DEPS = [...]`, na
 values). The owner allows the flattening on `main` too, in the SAME commit as the direct dependencies of BR1 (the
 gate's kit writes both, each deps line once; BUCK files only; whole tree equal before and after; the same on
 `wave5`). Afterwards wave 5's own BUCK files follow the gate's form: every value a plain list.
+
+**BT1 (lead, 2026-12-05, from T651a).** One `<subsystem>.imported_call` per system (port.md 7.2, runtime.md §12.2):
+Money's is `money.imported_call`. The `money.pos` catalog's `pos.imported_call` (entry 35, from T640b) is a defect:
+the converter frame refuses a system with two (`CONVERT_CALL_ENTRY`), so no real Money log could convert. It is
+removed from `money.pos` together with its type, constant and tests; the entries after it move down one and
+`pos.lock` is rewritten. Allowed although the lock check against the previous tip reports it: nothing is deployed,
+no committed raw file holds `money.pos` events, and no module emits or reads `pos.imported_call`. Done in T651a's
+branch (paths widened to `systems/money/pos/catalog/`).
