@@ -40,26 +40,39 @@ static void t_no_secret_in_any_event(ctest_t *test) {
     }
 }
 
+static bool bearer_fills_from_the_driver(core_str_t template_bytes) {
+    bench_secrets secrets = *bench_default_secrets();
+    core_str_t filled;
+    secrets.value[4] = other_token;
+    if (bench_fill(template_bytes, CRED_AUTHORIZATION_MAX, &secrets, &filled) != CRED_OK) return false;
+    if (!bench_is(filled, "Bearer another-fake-token-0002")) return false;
+    secrets.taken[4] = false;
+    return bench_fill(template_bytes, CRED_AUTHORIZATION_MAX, &secrets, &filled) == CRED_NO_SECRET;
+}
+
 static void t_token_never_in_an_event(ctest_t *test) {
     viva_arg arg = bench_window(BENCH_WINTER_NOW, BENCH_WINTER_FROM, 0);
-    bench_secrets secrets = *bench_default_secrets();
     const unsigned char *payload = NULL;
     uint32_t length = 0;
     static bench_sent sent;
-    core_str_t filled;
     CHECK(test, bench_open());
     arg.page = 1;
     CHECK(test, bench_go(VIVA_OP_ACCOUNT_TXNS, &arg) == EVTEST_OK && output_bytes(&payload, &length));
     CHECK(test, !bench_holds(payload, length, fx_token));
     CHECK(test, bench_sent_of(&sent));
     CHECK(test, bench_holds(sent.parts.auth.ptr, sent.parts.auth.len, "access_token"));
-    secrets.value[4] = other_token;
-    CHECK(test, bench_fill(sent.parts.auth, CRED_AUTHORIZATION_MAX, &secrets, &filled) == CRED_OK);
-    CHECK(test, bench_is(filled, "Bearer another-fake-token-0002"));
-    secrets.taken[4] = false;
-    CHECK(test, bench_fill(sent.parts.auth, CRED_AUTHORIZATION_MAX, &secrets, &filled) == CRED_NO_SECRET);
+    CHECK(test, bearer_fills_from_the_driver(sent.parts.auth));
+}
+
+static void t_the_token_call_holds_no_token_either(ctest_t *test) {
+    viva_arg arg = bench_window(BENCH_WINTER_NOW, BENCH_WINTER_FROM, 0);
+    const unsigned char *payload = NULL;
+    uint32_t length = 0;
+    CHECK(test, bench_open());
+    arg.page = 1;
     CHECK(test, bench_go(VIVA_OP_TOKEN, &arg) == EVTEST_OK && output_bytes(&payload, &length));
     CHECK(test, !bench_holds(payload, length, fx_token));
+    CHECK(test, bench_holds(payload, length, "access_token"));
 }
 
 static void t_the_token_capture_puts_the_lifetime_where_viva_parse_reads_it(ctest_t *test) {
@@ -104,6 +117,7 @@ static void t_only_the_token_call_has_capture_rules(ctest_t *test) {
 
 CTEST_SUITE("viva_request_secret", {"no_secret_in_any_event", t_no_secret_in_any_event},
             {"token_never_in_an_event", t_token_never_in_an_event},
+            {"the_token_call_holds_no_token_either", t_the_token_call_holds_no_token_either},
             {"the_token_capture_puts_the_lifetime_where_viva_parse_reads_it",
              t_the_token_capture_puts_the_lifetime_where_viva_parse_reads_it},
             {"a_lifetime_above_a_day_is_not_given", t_a_lifetime_above_a_day_is_not_given},

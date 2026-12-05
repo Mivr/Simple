@@ -26,10 +26,17 @@ static void t_another_adapter_an_unknown_op_or_no_clock_is_refused(ctest_t *test
     CHECK(test, bench_refused_go(UINT16_MAX, &arg));
     arg.now_utc = 0;
     CHECK(test, bench_refused_go(VIVA_OP_WALLETS, &arg));
+}
+
+static void t_a_clock_outside_the_years_is_refused(ctest_t *test) {
+    viva_arg arg = sales_arg(BENCH_WINTER_FROM, BENCH_WINTER_TO);
+    CHECK(test, bench_open());
     arg.now_utc = -60;
     CHECK(test, bench_refused_go(VIVA_OP_WALLETS, &arg));
     arg.now_utc = VIVA_REQUEST_UTC_MAX;
     CHECK(test, bench_refused_go(VIVA_OP_WALLETS, &arg));
+    arg.now_utc = VIVA_REQUEST_UTC_MAX - 1;
+    CHECK(test, !bench_refused_go(VIVA_OP_WALLETS, &arg));
 }
 
 static void t_sales_windows_must_be_forward_and_at_most_seventy_two_hours(ctest_t *test) {
@@ -132,6 +139,7 @@ static void t_a_refused_reservation_ends_the_go_with_nothing(ctest_t *test) {
 CTEST_SUITE("viva_request_refuse",
             {"another_adapter_an_unknown_op_or_no_clock_is_refused",
              t_another_adapter_an_unknown_op_or_no_clock_is_refused},
+            {"a_clock_outside_the_years_is_refused", t_a_clock_outside_the_years_is_refused},
             {"sales_windows_must_be_forward_and_at_most_seventy_two_hours",
              t_sales_windows_must_be_forward_and_at_most_seventy_two_hours},
             {"a_search_page_zero_is_refused", t_a_search_page_zero_is_refused},

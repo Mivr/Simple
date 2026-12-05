@@ -77,3 +77,24 @@ c_test(
     srcs = ["tests/viva_request_text_test.c"],
     deps = [":viva_request", "//lib/fmt/eutime:eutime"],
 )
+
+c_library(
+    name = "fuzzkit",
+    srcs = [
+        "tests/viva_request_fuzz_input.c",
+        "tests/viva_request_model.c",
+        "tests/viva_request_model_text.c",
+    ],
+    headers = [
+        "tests/viva_request_fuzz_input.h",
+        "tests/viva_request_model.h",
+    ],
+    deps = ["//lib/fmt/eutime:eutime"],
+    exported_deps = [":bench"],
+)
+
+c_fuzz(
+    name = "viva_request_fuzz",
+    srcs = ["tests/viva_request_fuzz.c"],
+    deps = [":fuzzkit"],
+)
