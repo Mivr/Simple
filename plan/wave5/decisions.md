@@ -2155,3 +2155,23 @@ The lead's reading:
 - Possibly wrong, as the old tool is: a line of exactly `INT64_MIN` is refused as "nothing open" (`HELD`), not as
   an invalid amount (the fuzz model reproduces it).
 - Whole tree at a5efcb80: 2,343 result files and 19,384 tests per mode, all pass.
+
+## Notes from T672b
+
+- T672b (25c89f79, resumed 2026-12-05): `systems/outside/icash/icash_request`, the old iCash request builder as one
+  pure module (736 code lines; 9 result files, 74 tests). On an `outcall.go` of service 1 it emits the signed
+  `outcall.request`, or answers the go itself with an `outcall.result`. The signed head is a `lib/fmt/cred` template
+  and the session id is the driver's (`TAKEN data.session_id`): `no_secret_in_any_event`.
+- **Who logs in (the design was silent; the lead accepts the choice):** the request module. A go without a session
+  emits its own `outcall.want` of `LOGIN` and is answered `REFUSED` with `SESSION_LOST`, which `icash_sync` counts
+  as a relogin and tries again. A failed login is stored and reported once on the next go.
+- **AE1:** the session opens and closes in the fold of `outcall.done`, an input. Accepted: the module emits nothing
+  in reaction to a done, so a refused step loses no output. `rt.started` closes the session.
+- New selector `icash.session` (72 bytes). **For T676b:** wire it. **For T678b:** classify it.
+- Changed from the old builder: `ICASH_RECEIPTS_FROM` is gone (`from_utc` 0 means 7 days back); configuration and
+  map checks are the host's; reserved bytes must be zero; dates bounded to 1970–2199; `NOT_CONFIGURED` ends the
+  session. The README maps every old `icashwire` case to its test or the reason it has none.
+- Eleven guard mutations each fail a directed test and the fuzz (two only after tests and a fuzz case were added;
+  one guard was equivalent and removed). The final fuzz target ran its standard run on the farm only: locally the
+  agents' 20 GB memory cap was full (the earlier version took 250 s locally).
+- Whole tree at 34c49e62: 2,352 result files and 19,458 tests per mode, all pass.
