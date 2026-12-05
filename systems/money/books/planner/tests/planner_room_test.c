@@ -13,6 +13,10 @@ static uint32_t made_in(uint32_t processed) {
     return made;
 }
 
+static bool answered_as(const books_answered *answered, uint32_t count, uint32_t item) {
+    return direct_sound() && answered->count == count && answered->item == item;
+}
+
 static bool capped_lines(uint32_t count) {
     for (uint32_t made = 0; made < count; made++) {
         uint32_t line = scene_line(1, "2026-11-10", -1000, SCENE_KIND_FEE);
@@ -73,7 +77,8 @@ static void t_an_apply_passes_64_failing_items(ctest_t *test) {
     CHECK_EQ_U64(test, direct_count(BOOKS_RECON_MEMBER_ADDED), 20);
     CHECK_EQ_U64(test, scene_matches()->n_matches, 63u * RECON_SUBJECT_MATCHES_MAX + 10u);
     answered = direct_apply("2026-11-01", 0);
-    CHECK(test, direct_sound() && answered->count == 63 && answered->item == 63 && made_in(63) == 0);
+    CHECK(test, answered_as(answered, 63, 63));
+    CHECK_EQ_U64(test, made_in(63), 0);
 }
 
 static void t_rejections_take_no_room_from_members(ctest_t *test) {
@@ -112,17 +117,21 @@ static void t_an_incomplete_match_is_held_on_the_next_call(ctest_t *test) {
     uint32_t word = 0;
     planner_outcome outcome;
     CHECK(test, scene_open() && scene_match_world());
-    CHECK(test, held_before(1279, 31) && held_before(1, 30) && good_lines(1));
+    CHECK(test, held_before(1279, 31));
+    CHECK(test, held_before(1, 30));
+    CHECK(test, good_lines(1));
     CHECK_EQ_U64(test, scene_matches()->n_members, RECON_MEMBERS_CAP - 1u);
     answered = direct_apply("2026-11-01", 0);
     outcome = direct_applied(0, &word);
-    CHECK(test, direct_sound() && answered->count == 1 && answered->item == 1);
+    CHECK(test, answered_as(answered, 1, 1));
     CHECK_EQ_U64(test, outcome.failure, PLANNER_FAIL_INCOMPLETE);
     CHECK_EQ_U64(test, outcome.member, 1);
     CHECK_EQ_U64(test, outcome.match, 1281);
-    CHECK(test, direct_count(BOOKS_RECON_MEMBER_ADDED) == 1 && direct_count(BOOKS_RECON_REJECTED) == 1);
+    CHECK_EQ_U64(test, direct_count(BOOKS_RECON_MEMBER_ADDED), 1);
+    CHECK_EQ_U64(test, direct_count(BOOKS_RECON_REJECTED), 1);
     answered = direct_apply("2026-11-01", 0);
-    CHECK(test, direct_sound() && answered->count == 0 && answered->item == 0 && direct_total() == 1);
+    CHECK(test, answered_as(answered, 0, 0));
+    CHECK_EQ_U64(test, direct_total(), 1);
 }
 
 static void t_thirty_three_failures_no_longer_stop_a_32_member_item(ctest_t *test) {
