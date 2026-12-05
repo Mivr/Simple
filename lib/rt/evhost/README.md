@@ -329,3 +329,36 @@ input: the states against the fold at every reopen and at the end, every byte ke
 file.
 The
 fixture systems (`front`, `back`, `audit`) are in `tests/pair_*.c`; the kit in `tests/kit*.c`.
+
+## Measured: the reservation by start kind (P714)
+
+Before = `6c0098d1` (groups cut at `step_bytes`), after = P714; both built in release, run on the same machine pinned
+to core 11 with `taskset`, times the best of five with the case's base subtracted. The machine was shared: the load
+average beside the drive runs was 10 to 100 before and 60 to 144 after, beside the replay runs 22 to 72 and 15 to
+34, so the times are rough; the sync and byte counts do not depend on load. Commands (`<w>` =
+`/data/simple-cache/P714/work-<side>`, `<b>` its binaries, seed `parity_old seed <w>/seed`):
+`python3 -I -B tools/bench/perf/perf.py --work <w> --core 11 --bin <b> --only entries --only bytes --only drive
+--only idle --only replay`, with `ACTIONS` cut to the seven changing actions (the `people.list`, `reservations.get`
+and `reservations.list` samples stop with "did not come to rest" in `parity_new sim` before and after alike, at
+about 26 MB of file), and `perf_bench drive <case> <dir> <1|4>` on four `people.update` or four `reservations.book`
+calls and on a case of two ticks, from the base file of the bench.
+
+| Figure | Before | After |
+|---|---|---|
+| syncs (groups) at start, the club's base file | 58 (29) | 42 (21) |
+| syncs (groups) for one second of ticks | 10 (5) | 2 (1) |
+| groups an hour of idle ticks (`idle`) | 18,003 | 3,602 |
+| stored bytes an hour of idle ticks | 1,731,488 | 1,155,504 |
+| syncs a `people.update`, alone / four together | 10.5 / 6.5 | 8 / 3.5 |
+| syncs a `reservations.book`, alone / four together | 10.5 / 7 | 8 / 3.5 |
+| bytes a call `people.update` / `reservations.book` (`bytes`) | 2,275.0 / 4,497.2 | 2,213.5 / 4,487.5 |
+| groups a call `people.update` / `reservations.book` (`bytes`) | 5.5 / 4.0 | 4.0 / 4.0 |
+| W1 on a real file, one call at a time: syncs a call, calls a second | 8.04, 49.1 | 8.00, 46.5 |
+| W1 on a real file, four together: syncs a call, calls a second | 4.06, 96.5 | 2.04, 181.5 |
+| W1 in `hostsim`, four together: calls a second | 4,150 | 4,413 |
+| verifying replay of W1 (9,004 records): records a second | 457 | 509 |
+| folding replay: records a second | 124,081 | 126,746 |
+
+The single-call drive takes the same eight syncs a call before and after (a call's steps follow each other through
+the link, so each is its own group either way); the difference in its calls a second is within the load noise.
+Only the byte counts of COMMIT records change (fewer groups); every other part of a record is the same.
