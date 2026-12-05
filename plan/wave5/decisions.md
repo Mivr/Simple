@@ -2368,3 +2368,20 @@ The lead's reading:
 - No `io.line` for the operator while declaring (it would change Front's step bound): a follow-up for the
   operator's view of a start (phase 5).
 - Whole tree at this merge: 2,394 result files and 19,866 tests per mode, all pass.
+
+## Notes from T648e
+
+- T648e (c57a8281): `systems/money/books/ask_close`, the argument side of the old `closetool` (1,214 lines in the
+  header and sources; 6 result files, 44 tests). No merged expectation changed.
+- **The three asks answer every books tool exactly once** (`the_three_asks_answer_every_books_tool_once` calls the
+  three real modules for every tool number): `ask_lines` tools 0 to 4 and everything from 21 up, `ask_match` 5 to
+  9, `ask_close` 10 to 20.
+- Every tool needs all four reads, checked before the arguments. Refusals that come from stored state answer
+  `REFUSED` without words, with NEW refusal codes: 1 a label already taken, 2 a serial already taken, 3 a
+  printed-only device; a change of a fixed device field uses the existing `FIXED` reason. A refused `reopen_month`
+  keeps the reason text in the tail, as `monthend` answers. Errors that depend on state but read as argument
+  errors ("no file N", "pos_register: not with mirror none", the device-change message) stay `BAD_ARGUMENTS` with
+  their text. **For T649 (the views):** render codes 1 to 3 with the old words; not verified that a view does.
+- Nine guard mutations each fail a directed test and the fuzz; the serial-overlap mutant first survived both and
+  got a test (a serial used before the other device's first day) and a fuzz case. Fuzz 205 s, the last run local.
+- Whole tree at this merge: 2,400 result files and 19,910 tests per mode, all pass.
