@@ -78,6 +78,7 @@ bool ask_bench_start(void) {
 bool ask_bench_seeded(void) {
     books_fiscal_device_set bar = ask_bench_till(1, "bar-a", "QB000017", BOOKS_MIRROR_POS);
     books_fiscal_device_set gate = ask_bench_till(2, "gate-b", "QD000029", BOOKS_MIRROR_NONE);
+    books_fiscal_device_set old = ask_bench_till(3, "old-c", "QN7", BOOKS_MIRROR_NONE);
     if (!ask_bench_start()) return false;
     bar.vendor = BOOKS_VENDOR_DAISY;
     bar.pos_register = 3;
@@ -88,8 +89,10 @@ bool ask_bench_seeded(void) {
     gate.from_day = ASK_BENCH_GATE_FROM;
     memcpy(gate.memory, "06000029", 8);
     gate.memory_len = 8;
+    old.to_day = ASK_BENCH_DECEMBER - 1;
     ask_bench_device(&bar);
     ask_bench_device(&gate);
+    ask_bench_device(&old);
     ask_bench_account(1, "till-old");
     ask_bench_account(2, "wallet-x");
     ask_bench_account(3, "spare-bank");

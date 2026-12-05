@@ -55,6 +55,8 @@ static void t_a_device_changes_only_what_may_change(ctest_t *test) {
                         NULL));
     CHECK(test, refuses(ASK_CLOSE_SET_DEVICE, "{\"device\":\"1\",\"label\":\"bar-main\",\"mirror\":\"none\"}", &fixed,
                         NULL));
+    CHECK(test, refuses(ASK_CLOSE_SET_DEVICE, "{\"device\":\"1\",\"label\":\"bar-main\",\"fiscal_memory\":\"\"}",
+                        &fixed, NULL));
     fixed = device_refusal(1, ASK_CLOSE_REFUSAL_LABEL_TAKEN, 2);
     CHECK(test, refuses(ASK_CLOSE_SET_DEVICE, "{\"device\":\"1\",\"label\":\"gate-b\"}", &fixed, "gate-b"));
     request = ask_bench_change_of(2, BOOKS_DEVICE_GIVEN_TO);
@@ -120,6 +122,22 @@ static void t_a_serial_is_free_after_its_last_day(ctest_t *test) {
     CHECK(test, sends_device("{\"label\":\"gate-c\",\"vendor\":\"datecs\",\"register\":\"door\",\"mirror\":\"pos\","
                              "\"pos_register\":7,\"serial\":\"QD000029\",\"fiscal_memory\":\"ab12\","
                              "\"from_date\":\"2026-12-01\",\"to_date\":\"2027-03-31\"}",
+                             &request));
+}
+
+static void t_a_serial_is_free_before_its_first_day(ctest_t *test) {
+    books_monthend_set_device request = ask_bench_change_of(0, BOOKS_DEVICE_GIVEN_LABEL | BOOKS_DEVICE_GIVEN_FROM);
+    CHECK(test, ask_bench_seeded());
+    request.given |= BOOKS_DEVICE_GIVEN_TO;
+    request.vendor = BOOKS_VENDOR_DATECS;
+    request.register_kind = BOOKS_REGISTER_DOOR;
+    request.mirror = BOOKS_MIRROR_NONE;
+    request.from_day = ASK_BENCH_BAR_FROM;
+    request.to_day = ASK_BENCH_GATE_FROM - 1;
+    put_text(request.label, &request.label_len, "gate-early");
+    put_text(request.serial, &request.serial_len, "QD000029");
+    CHECK(test, sends_device("{\"label\":\"gate-early\",\"vendor\":\"datecs\",\"register\":\"door\",\"mirror\":\"none\","
+                             "\"serial\":\"QD000029\",\"from_date\":\"2025-05-01\",\"to_date\":\"2026-02-28\"}",
                              &request));
 }
 
@@ -197,6 +215,7 @@ CTEST_SUITE("ask_close_device", {"a_device_changes_only_what_may_change", t_a_de
             {"held_codes_may_be_given_again", t_held_codes_may_be_given_again},
             {"a_new_device_needs_its_fields_and_a_free_serial", t_a_new_device_needs_its_fields_and_a_free_serial},
             {"a_serial_is_free_after_its_last_day", t_a_serial_is_free_after_its_last_day},
+            {"a_serial_is_free_before_its_first_day", t_a_serial_is_free_before_its_first_day},
             {"reports_refuse_with_the_contract_words", t_reports_refuse_with_the_contract_words},
             {"a_printed_report_carries_its_figures", t_a_printed_report_carries_its_figures},
             {"a_summed_vat_report_carries_its_rates", t_a_summed_vat_report_carries_its_rates},

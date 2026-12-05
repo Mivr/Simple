@@ -203,7 +203,7 @@ static void t_the_first_error_in_contract_order_wins(ctest_t *test) {
                                   "device: give a device label or id from devices."));
     CHECK(test, ask_bench_refused(ASK_CLOSE_REPORT, "{\"device\":\"9\",\"kind\":\"vat\"}",
                                   "device: give a device label or id from devices."));
-    CHECK(test, ask_bench_refused(ASK_CLOSE_REPORT, "{\"device\":\"3\",\"kind\":\"vat\"}",
+    CHECK(test, ask_bench_refused(ASK_CLOSE_REPORT, "{\"device\":\"4\",\"kind\":\"vat\"}",
                                   "device: give a device label or id from devices."));
 }
 

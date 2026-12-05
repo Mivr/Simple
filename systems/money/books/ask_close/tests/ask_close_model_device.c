@@ -92,6 +92,7 @@ static const model_pick from_picks[] = {
     {.json = "\"1999-12-31\"", .wrong = "from_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31."}};
 static const model_pick to_picks[] = {
     {.json = NULL}, {.json = "\"\"", .number = 0}, {.json = "\"2026-11-30\"", .number = 20787},
+    {.json = "\"2025-12-31\"", .number = 20453},
     {.json = "\"2026-02-30\"", .wrong = "to_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31."}};
 
 const model_slot model_device_slots[] = {
@@ -107,8 +108,9 @@ const model_slot model_device_slots[] = {
     {"to_date", to_picks, NULL, sizeof to_picks / sizeof to_picks[0], {0}}};
 
 const model_till model_tills[MODEL_DEVICES] = {
-    {"bar-a", "QB000017", "77000017", BOOKS_VENDOR_DAISY, BOOKS_REGISTER_BAR, BOOKS_MIRROR_POS, 0, 20209},
-    {"gate-b", "QD000029", "06000029", BOOKS_VENDOR_DATECS, BOOKS_REGISTER_DOOR, BOOKS_MIRROR_NONE, 0, 20513}};
+    {"bar-a", "QB000017", "77000017", BOOKS_VENDOR_DAISY, BOOKS_REGISTER_BAR, BOOKS_MIRROR_POS, 0, 20209, 0, 0},
+    {"gate-b", "QD000029", "06000029", BOOKS_VENDOR_DATECS, BOOKS_REGISTER_DOOR, BOOKS_MIRROR_NONE, 0, 20513, 0, 0},
+    {"old-c", "QN7", "", BOOKS_VENDOR_DATECS, BOOKS_REGISTER_BAR, BOOKS_MIRROR_NONE, 0, 20513, 20787, 0}};
 
 static uint8_t number_of(const model_run *run, uint8_t slot) {
     return (uint8_t)model_picked(run, slot)->number;
@@ -252,7 +254,7 @@ static model_record merged(const model_run *run, const books_monthend_set_device
     model_record record = {"", "", 0, 0};
     if (request->device != 0u) {
         const model_till *held = &model_tills[request->device - 1u];
-        record = (model_record){held->label, held->serial, held->from_day, 0};
+        record = (model_record){held->label, held->serial, held->from_day, held->to_day};
     }
     if (model_given(run, DEVICE_LABEL)) record.label = model_picked(run, DEVICE_LABEL)->text;
     if (model_given(run, DEVICE_SERIAL)) record.serial = model_picked(run, DEVICE_SERIAL)->text;
@@ -271,7 +273,7 @@ static uint8_t clash(const model_record *record, uint8_t device, bool by_label) 
         if (other == device) continue;
         if (by_label && strcmp(record->label, held->label) == 0) return other;
         if (!by_label && strcmp(record->serial, held->serial) == 0 && held->from_day <= last_day(record->to_day) &&
-            record->from_day <= BOOKS_DAY_MAX) {
+            record->from_day <= last_day(held->to_day)) {
             return other;
         }
     }

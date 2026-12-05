@@ -23,7 +23,7 @@ enum {
     MODEL_LAST_MONTH = 20758,
     MODEL_CLOSED_MONTH = 20697,
     MODEL_FILES = 40,
-    MODEL_DEVICES = 2,
+    MODEL_DEVICES = 3,
     MODEL_EURO = 978,
     MODEL_LEV = 975
 };
@@ -94,6 +94,8 @@ typedef struct {
     uint8_t mirror;
     uint8_t reserved;
     int32_t from_day;
+    int32_t to_day;
+    uint32_t spare;
 } model_till;
 
 extern const model_tool model_tools[MODEL_TOOLS];
