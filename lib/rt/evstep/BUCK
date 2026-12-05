@@ -70,4 +70,15 @@ c_test(name = "evstep_fold_guard_test", srcs = ["tests/evstep_fold_guard_test.c"
 
 c_test(name = "evstep_blob_test", srcs = ["tests/evstep_blob_test.c"] + _TEST_SRCS, deps = _TEST_DEPS)
 
+c_library(
+    name = "flip",
+    srcs = ["tests/flip.c"],
+    headers = ["tests/flip.h"],
+    exported_deps = [":evstep", ":lab"],
+)
+
+c_test(name = "evstep_digest_test", srcs = ["tests/evstep_digest_test.c"], deps = [":evstep", ":flip"])
+
 c_fuzz(name = "evstep_input_fuzz", srcs = ["tests/evstep_input_fuzz.c"], deps = _TEST_DEPS)
+
+c_fuzz(name = "evstep_digest_fuzz", srcs = ["tests/evstep_digest_fuzz.c"], deps = [":evstep"])

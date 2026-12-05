@@ -20,7 +20,8 @@ against the same states gives the same bytes. `evstep.h` is a byte-for-byte copy
   32 head bytes, whose stored form is the little-endian image of `ev_head`; a `_Static_assert` refuses other hosts).
 - Records are touched only through `rawfile_put_event`, `rawfile_seal`, `rawfile_parse`, `memcpy` and `memset`;
   nothing is read or written through a typed pointer into the area.
-- States are touched only by the fold thunks of the plan and by `rawfile_crc32c` for the state check.
+- States are touched only by the fold thunks of the plan and, for the state check, read by `evstep_word_digest`
+  through `memcpy` into a `uint64_t` (any address, any size).
 - Every index, count and length taken from a record or from the plan is checked in code before use (handler and fold
   rows against their counts and the `evdecl.h` caps, selector offsets against `state_bytes`, `len` against the row's
   `least`, reference indices with 64-bit sums). All size arithmetic that could wrap is 64-bit.
@@ -184,7 +185,7 @@ the offset where the call's records begin, `end` the end of what it committed.
 | the rest of the area past the step's last record, `[end, cap)` | must be zero, one pass when the step ends (and when an `evstep_call` ends) | `EV_REFUSED_INVALID_EMIT`, naming no instance |
 | the engine scratch past the module's size | the whole engine scratch is zeroed before the call; the part past the module's `scratch_bytes` must be zero after it | `EV_REFUSED_STATE_CHANGED` |
 | the plan: the `evplan` object, kind rows, references and instances (views and `reads` included) up to the counts in use, which the engine computes once per step from the systems' layouts and the kind rows | a chained CRC-32C taken after the four per-call view fields are set and compared right after the call, before they are cleared | `EV_REFUSED_STATE_CHANGED` |
-| every state object of every system | a chained CRC-32C of each instance's state, before and after the call | `EV_REFUSED_STATE_CHANGED` |
+| every state object of every system | a 64-bit word digest of each instance's state, chained over the instances (below, "The state digest"), before and after the call | `EV_REFUSED_STATE_CHANGED` |
 
 **A stray byte past the reservation** is caught at once and attributed when it lies in the call's guard window; one
 farther away is caught when the step ends and names no instance (`module` `EV_NO_INSTANCE`, `emit_kind`
@@ -200,14 +201,16 @@ With the flag, around every fold call of a step the engine checks, in this order
 after, `EV_REFUSED_STATE_CHANGED`); the step's records `[start, end)` (the streamed digest, `EV_REFUSED_SEAL_BROKEN`);
 the guard window after the step's last record (`EV_REFUSED_INVALID_EMIT`); every state of the application except
 the fold's own selector bytes (one chained digest before and one after, the owned bytes left out of their instance's
-CRC, `EV_REFUSED_STATE_CHANGED`). The refusal names the instance whose fold ran, the kind folded and its `seq`.
+digest, `EV_REFUSED_STATE_CHANGED`). The refusal names the instance whose fold ran, the kind folded and its `seq`.
 `evstep_fold` (recovery) does not check.
 
 On entry, `[used, cap)` must be zero (`EVSTEP_ARG`, nothing written), checked last among the argument checks, so a
 non-zero byte after a call is that call's write; a refusal zeroes `[start, cap)`, so the area then holds exactly the
 input and the refusal. When the step ends the flag also re-parses every record of the step (`EV_REFUSED_SEAL_BROKEN`,
-no instance). The digests are 32 bits: a change is missed with probability 2^-32 per region and call, enough against
-defects, no defence against a forged collision.
+no instance). The digests of the step's bytes and of the plan are 32 bits (CRC-32C): a change is missed with
+probability 2^-32 per region and call. The state digest is 64 bits and never misses a change inside one 8-byte word of
+a state; a change across words is missed only by a 64-bit collision. Enough against defects, no defence against a
+forged collision.
 
 **Without the flag** the only guarantee beyond the merged engine's is the zeroing at `reserve`. Detected then: a
 record of the step that no longer parses when the loop reaches it (a later record changed by an earlier handler,
@@ -223,7 +226,7 @@ a defect shows as a difference in verification replay or after a refold.
 caller's `input->payload` during `evstep_run`, globals of a module, the area before `start` of the current step,
 which is the host's check); a wrong value a fold writes into its own selector (a fold defect, not a memory fault);
 a stray byte past the reservation that the same step then covers with a later `reserve` (zeroed, it never reaches a
-record); a 32-bit digest collision.
+record); a digest collision (32 bits for records and the plan, 64 bits for states and never inside one word).
 
 ### Cost, measured
 
@@ -294,7 +297,8 @@ Section 3.8 adopted the merged engine's choices; each is implemented as stated t
 - A handler or fold reference the engine cannot follow (an instance, row or selector out of range, a NULL thunk, a
   `len` below `least`) is skipped (already so); with the flag, a write into the plan is refused before any later
   reference is read.
-- The state check is one chained 32-bit digest per call (already so), now over the states of every system.
+- The state check is one chained digest per call (already so), now over the states of every system; since P702 it is
+  64 bits wide and made of word digests, not CRC-32C ("The state digest", below).
 - `evstep_call`'s budget is `step_bytes - EV_STEP_REFUSAL_BYTES` from `area->used` (already so).
 
 ## Tests
@@ -325,4 +329,6 @@ restore, and checks that a refused area holds exactly the input and the refusal.
 | `tests/evstep_view_test.c` | scratch zeroed and sized before every call and only its declared bytes; no scratch for a module without one; the tail during the call only; the blob window for a named hash, NULL for another hash and without a window |
 | `tests/evstep_blob_test.c` | on a fixture system of its own with a blob function of two buffers used in turn, as the driver's: a third read overwrites nothing and is refused; a third window in one call refused naming the reader, with and without the flag, with a blob function of three buffers so no bytes could be wrong, and through `evstep_call`; an unnamed hash not counted and a missing blob counted; two windows holding their own bytes (checksums emitted after the second read); a window not outliving its call (a kept view answers NULL, the cascade's next handler has two of its own) |
 | `tests/evstep_call_test.c` | `evstep_call` (no cascade, no folds, numbering, refusal discards outputs, checks, argument results) and `evstep_fold` |
+| `tests/evstep_digest_test.c` | on the fixture `tests/flip.c` (two systems, three states of 21, 21 and 13 bytes at odd addresses, a fold owning bytes 3 to 9 of the first): every bit of every state changed by a handler and by a fold refused through the real guard; every value of sampled bytes (first, last, tail, around the owned bytes); swapped and moved words; changes that cancel in a sum or an XOR; a change of the length alone; a change keeping the low 32 bits of the states digest; the fold's own bytes and an unchanged state accepted (section "The state digest") |
+| `tests/evstep_digest_fuzz.c` | the word digest, whole and as two chained regions, against CRC-32C on random multi-word changes, swaps, moves, compensated sums, top- and low-byte changes, any length to 512 bytes at any of 8 alignments: no change the CRC finds is missed, and no change inside one word |
 | `tests/evstep_input_fuzz.c` | generated inputs and scripted handler behaviours, the cheats of the memory checks included (a change of the handled record with and without a reseal, a byte past the reservation, past the budget or beyond the guard window, a byte past the declared scratch, a write into the plan, a state of another system, and a fold armed to write another state, a record, the plan or the window): the area is a valid run of sealed records or exactly the input plus a refusal; with the flag on no step in which a cheat wrote completes; the plan and its tables are unchanged after every step without a cheat; guards around the area, the scratch and the states hold; two runs from the same state give the same bytes; folds of fuzzed payloads stay in bounds |
