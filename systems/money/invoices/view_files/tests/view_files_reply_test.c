@@ -171,10 +171,17 @@ static void t_a_tail_unlike_its_parts_is_broken_when_it_reaches_the_view(ctest_t
     bad.text_bytes = 5;
     vfb_direct(&bad, "abcd", 4, &run);
     CHECK(test, vfb_direct_text(&run, &shown, &is_error) && is_error && shown.len == strlen(unavailable));
-    bad = vfb_done(VIEW_FILES_TOOL_SUBMIT_FILE, 1, INVOICES_RESULT_DONE);
-    bad.path_len = 2;
-    bad.drive_id_len = 2;
-    vfb_direct(&bad, "abc", 3, &run);
+}
+
+static void t_a_file_tail_unlike_its_parts_is_broken_at_the_view(ctest_t *test) {
+    invoices_answered_files file = vfb_done(VIEW_FILES_TOOL_SUBMIT_FILE, 1, INVOICES_RESULT_DONE);
+    static vfb_direct_run run;
+    core_str_t shown = {NULL, 0};
+    bool is_error = false;
+    CHECK(test, opened());
+    file.path_len = 2;
+    file.drive_id_len = 2;
+    vfb_direct(&file, "abc", 3, &run);
     CHECK(test, vfb_direct_text(&run, &shown, &is_error) && is_error && shown.len == strlen(unavailable));
 }
 
@@ -270,6 +277,7 @@ CTEST_SUITE("view_files_reply",
             {"a_tail_that_does_not_fit_is_broken", t_a_tail_that_does_not_fit_is_broken},
             {"a_tail_unlike_its_parts_is_broken_when_it_reaches_the_view",
              t_a_tail_unlike_its_parts_is_broken_when_it_reaches_the_view},
+            {"a_file_tail_unlike_its_parts_is_broken_at_the_view", t_a_file_tail_unlike_its_parts_is_broken_at_the_view},
             {"the_reply_echoes_the_connection_once", t_the_reply_echoes_the_connection_once},
             {"an_argument_text_keeps_every_byte_value", t_an_argument_text_keeps_every_byte_value},
             {"user_texts_are_written_as_invtool_wrote_them", t_user_texts_are_written_as_invtool_wrote_them},

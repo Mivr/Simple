@@ -24,12 +24,17 @@ static bool nothing_else(const invoices_answered_files *answered, bool with_path
     return with_paths || (answered->path_len == 0 && answered->drive_id_len == 0);
 }
 
+static bool done_holds(const fmodel_call *call) {
+    const invoices_answered_files *answered = call->answered;
+    if (answered->outcome != INVOICES_OUTCOME_DONE || !known_invoice(call)) return false;
+    return answered->result == 1 || answered->result == 2;
+}
+
 static bool file_holds(const fmodel_call *call) {
     const invoices_answered_files *answered = call->answered;
     if (!nothing_else(answered, true) || answered->reading_state != 0) return false;
     if (answered->outcome == INVOICES_OUTCOME_REFUSED) return reason_ok(answered);
-    if (answered->outcome != INVOICES_OUTCOME_DONE || !known_invoice(call)) return false;
-    if (answered->result != 1 && answered->result != 2) return false;
+    if (!done_holds(call)) return false;
     if (answered->path_len < 1 || answered->drive_id_len < 1 || (answered->flags & ~3u) != 0) return false;
     return answered->result == 2 || answered->flags == 0;
 }
@@ -49,8 +54,7 @@ static bool reading_holds(const fmodel_call *call) {
         bool needs = answered->refusal == 5 || answered->refusal == 6;
         return reason_ok(answered) && (!needs || known_invoice(call));
     }
-    if (answered->outcome != INVOICES_OUTCOME_DONE || !known_invoice(call)) return false;
-    if (answered->result != 1 && answered->result != 2) return false;
+    if (!done_holds(call)) return false;
     if (answered->reading_state < 2 || answered->reading_state > 5) return false;
     return (answered->flags & ~5u) == 0;
 }

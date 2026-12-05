@@ -50,8 +50,13 @@ static void t_days_at_the_limits_are_clamped_and_never_overflow(ctest_t *test) {
         vfb_record(1)->due_day = days[3u - index];
         vfb_record(1)->tax_day = days[index];
         CHECK(test, reading_text(1)[0] == 'A');
-        CHECK(test, vfb_text_bytes() > 0 && vfb_text_bytes() <= BUDGET);
+        CHECK(test, vfb_text_bytes() > 0);
+        CHECK(test, vfb_text_bytes() <= BUDGET);
     }
+}
+
+static void t_the_largest_and_smallest_days_print_at_the_ends(ctest_t *test) {
+    CHECK(test, opened() && vfb_invoice(1, "204123454", "2026-11-20", 1000) == 1);
     vfb_record(1)->issued_day = INT32_MAX;
     vfb_record(1)->due_day = 0;
     CHECK(test, reading_text(1)[0] == 'A' && vfb_has("| 2199-12-31 | "));
@@ -138,6 +143,7 @@ CTEST_SUITE("view_files_stored",
             {"stored_counts_past_the_tables_are_read_as_the_tables", t_stored_counts_past_the_tables_are_read_as_the_tables},
             {"a_full_table_of_waiting_files_is_cut_and_counted", t_a_full_table_of_waiting_files_is_cut_and_counted},
             {"days_at_the_limits_are_clamped_and_never_overflow", t_days_at_the_limits_are_clamped_and_never_overflow},
+            {"the_largest_and_smallest_days_print_at_the_ends", t_the_largest_and_smallest_days_print_at_the_ends},
             {"amounts_at_the_limits_are_printed_exactly", t_amounts_at_the_limits_are_printed_exactly},
             {"times_at_the_limits_are_clamped", t_times_at_the_limits_are_clamped},
             {"text_references_past_the_pool_read_as_empty", t_text_references_past_the_pool_read_as_empty},

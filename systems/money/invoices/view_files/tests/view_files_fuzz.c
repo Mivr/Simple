@@ -62,9 +62,14 @@ static void fill_numbers(fuzz_random *random, invoices_answered_files *answered,
     answered->offset = fuzz_below(random, 4) == 0 ? (uint32_t)fuzz_next(random) : fuzz_below(random, 4);
     answered->include_unreadable = stray(random, (uint8_t)(tool == 1u ? fuzz_below(random, 2) : 0u), 4);
     answered->result = stray(random, (uint8_t)(tool == 1u ? 0u : 1u + fuzz_below(random, 2)), 4);
-    answered->refusal = tool == 1u && fuzz_below(random, 8) != 0 ? 0u : (uint8_t)fuzz_skewed(random, 8, 256, 19);
     answered->reading_state = stray(random, (uint8_t)(tool == 2u ? 2u + fuzz_below(random, 4) : 0u), 8);
-    answered->flags = tool == 1u && fuzz_below(random, 8) != 0 ? 0u : (uint8_t)(fuzz_below(random, 4) == 0 ? fuzz_below(random, 256) : fuzz_below(random, 8));
+}
+
+static void fill_reasons(fuzz_random *random, invoices_answered_files *answered) {
+    bool quiet = answered->call.ticket.tool == 1u && fuzz_below(random, 8) != 0;
+    uint32_t wide = fuzz_below(random, 4) == 0 ? 256u : 8u;
+    answered->refusal = quiet ? 0u : (uint8_t)fuzz_skewed(random, 8, 256, 19);
+    answered->flags = quiet ? 0u : (uint8_t)fuzz_below(random, wide);
 }
 
 static invoices_answered_files make_answered(fuzz_random *random, const fuzz_extent *extent) {
@@ -75,6 +80,7 @@ static invoices_answered_files make_answered(fuzz_random *random, const fuzz_ext
     if (fuzz_below(random, 12) == 0) outcome = INVOICES_OUTCOME_BAD_ARGUMENTS;
     answered.outcome = outcome;
     fill_numbers(random, &answered, extent);
+    fill_reasons(random, &answered);
     return answered;
 }
 
