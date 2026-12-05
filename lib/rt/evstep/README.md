@@ -72,9 +72,10 @@ an `origin`. The bound is the plan's static worst case of the step (section 3.6)
 cascade, `most` records of each declared emit at their largest; a routed `rt.step_refused` is at least its 96-byte
 RECEIVED record. Seals live inside the record overhead. The one term the bound leaves out is the refusal record a
 refused step adds after its input (80 bytes), so the reservation adds it and the limit of every `reserve` is
-`start + bound`. Where the bound is 0 (a kind that is not a start of this kind: the step is `EVSTEP_NOT_INPUT`) or
-the bound plus 80 exceeds `step_bytes` (a bench-mode plan, whose budgets are not checked), the reservation is
-`step_bytes`, so those results and their order are what they were. In a strict plan finding 24 guarantees
+`start + bound`. Where the plan was built in bench mode (`evtest`, the bench plans of the tests: budgets are not
+checked there and `evtest` defines the step budget as its area), the bound is 0 (a kind that is not a start: the
+step is `EVSTEP_NOT_INPUT`) or the bound plus 80 exceeds `step_bytes`, the reservation is `step_bytes`, so those
+results and their order are what they were. The host and the replay always build strict plans. In a strict plan finding 24 guarantees
 `bound + 80 <= step_bytes`, so no step reserves more than before.
 
 Why a correct module never reaches the limit and a defective one is refused as before: `reserve` refuses an

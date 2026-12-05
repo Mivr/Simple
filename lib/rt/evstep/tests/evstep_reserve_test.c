@@ -167,6 +167,23 @@ static void t_a_step_writing_past_its_bound_is_refused_over_budget(ctest_t *test
     expect_done(test, kit, 1u + GO_OUT_MOST);
 }
 
+static void t_a_bench_plan_reserves_step_bytes_as_today(ctest_t *test) {
+    probe_go order = {.act = GO_QUIET, .arg = 0, .script_bytes = 0, .reserved = 0};
+    lab_kit *kit = kit_open(&lab_application, EVWIRE_BENCH);
+    CHECK_EQ_I64(test, kit->built, EVPLAN_OK);
+    kit_go(kit, &order, NULL);
+    kit->area.cap = LAB_STEP_BYTES - 8u;
+    CHECK(test, LAB_GO_RESERVATION < kit->area.cap);
+    CHECK_EQ_I64(test, kit_run(kit), EVSTEP_NO_ROOM);
+    CHECK_EQ_U64(test, kit->area.used, 0);
+    kit->area.cap = LAB_STEP_BYTES;
+    CHECK_EQ_I64(test, kit_run(kit), EVSTEP_DONE);
+    kit = kit_open(&lab_application, EVWIRE_STRICT);
+    kit_go(kit, &order, NULL);
+    kit->area.cap = LAB_GO_RESERVATION;
+    CHECK_EQ_I64(test, kit_run(kit), EVSTEP_DONE);
+}
+
 static void t_the_bounds_are_the_plans(ctest_t *test) {
     lab_kit *kit = open_fill(test);
     CHECK_EQ_U64(test, evplan_step_bound(&kit->plan, 0, PUMP_GO, false), GO_BOUND);
@@ -186,4 +203,5 @@ CTEST_SUITE("evstep_reserve", {"a_step_at_exactly_its_bound_fits", t_a_step_at_e
              t_a_module_emitting_more_than_most_is_refused_as_before},
             {"a_step_writing_past_its_bound_is_refused_over_budget",
              t_a_step_writing_past_its_bound_is_refused_over_budget},
+            {"a_bench_plan_reserves_step_bytes_as_today", t_a_bench_plan_reserves_step_bytes_as_today},
             {"the_bounds_are_the_plans", t_the_bounds_are_the_plans})
