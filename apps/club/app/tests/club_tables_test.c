@@ -10,8 +10,11 @@
 #include "lib/view/declare/declare.h"
 #include "systems/front/system/front_system.h"
 #include "systems/front/system/front_table.h"
+#include "systems/venue/calendar/catalog/calendar_catalog.h"
+#include "systems/venue/feedback/catalog/feedback_catalog.h"
 #include "systems/venue/people/catalog/people_catalog.h"
 #include "systems/venue/reservations/catalog/reservations_tools.h"
+#include "systems/venue/staff/catalog/staff_tools.h"
 #include "systems/venue/system/venue_system.h"
 
 static void same_table(ctest_t *test, const declare_table *list, const declare_table *initial) {
@@ -29,9 +32,10 @@ static void same_table(ctest_t *test, const declare_table *list, const declare_t
 static void t_every_tool_is_declared_once_and_run_by_one_action(ctest_t *test) {
     declare_clash clash = {0};
     CHECK_EQ_U64(test, declare_tables_check(club_tables, CLUB_TABLES, &clash), DECLARE_FINE);
-    CHECK_EQ_U64(test, people_table.tool_count + reservations_tool_table.tool_count, 10);
+    CHECK_EQ_U64(test, calendar_table.tool_count + people_table.tool_count + reservations_tool_table.tool_count +
+                           staff_tool_table.tool_count + feedback_table.tool_count, 38);
     CHECK_EQ_U64(test, front_table.tool_count, 0);
-    CHECK_EQ_U64(test, front_table.action_count, 10);
+    CHECK_EQ_U64(test, front_table.action_count, 38);
 }
 
 static void t_the_table_list_is_every_declare_rows_table(ctest_t *test) {
@@ -44,22 +48,26 @@ static void t_the_table_list_is_every_declare_rows_table(ctest_t *test) {
     }
 }
 
-static void t_the_list_names_people_reservations_and_then_front(ctest_t *test) {
-    CHECK(test, club_tables[0] == &people_table);
-    CHECK(test, club_tables[1] == &reservations_tool_table);
-    CHECK(test, club_tables[2] == &front_table);
+static void t_the_list_names_the_five_subsystems_and_then_front(ctest_t *test) {
+    CHECK(test, club_tables[0] == &calendar_table);
+    CHECK(test, club_tables[1] == &people_table);
+    CHECK(test, club_tables[2] == &reservations_tool_table);
+    CHECK(test, club_tables[3] == &staff_tool_table);
+    CHECK(test, club_tables[4] == &feedback_table);
+    CHECK(test, club_tables[5] == &front_table);
 }
 
 static void t_the_declare_rows_name_their_systems_by_number(ctest_t *test) {
     club_rows rows[CLUB_TABLES + 2];
     uint16_t count = club_rows_find(rows, CLUB_TABLES + 2);
     CHECK_EQ_U64(test, count, CLUB_TABLES);
-    for (uint16_t index = 0; index < count && index < 2; index++) {
+    for (uint16_t index = 0; index < count && index < CLUB_TABLES - 1u; index++) {
         CHECK_EQ_U64(test, rows[index].system, CLUB_VENUE);
         CHECK_EQ_U64(test, rows[index].state->progress.own.system, VENUE_SYSTEM_NUMBER);
+        CHECK_EQ_U64(test, rows[index].state->progress.own.slot, index + 1u);
     }
-    CHECK_EQ_U64(test, rows[2].system, CLUB_FRONT);
-    CHECK_EQ_U64(test, rows[2].state->progress.own.system, FRONT_SYSTEM_NUMBER);
+    CHECK_EQ_U64(test, rows[CLUB_TABLES - 1].system, CLUB_FRONT);
+    CHECK_EQ_U64(test, rows[CLUB_TABLES - 1].state->progress.own.system, FRONT_SYSTEM_NUMBER);
 }
 
 static const ev_instance *instance_of(const ev_system *system, const ev_module *module) {
@@ -81,7 +89,7 @@ static void t_fronts_three_addresses_name_system_4(ctest_t *test) {
     CHECK(test, endpoints != NULL && outcall != NULL);
     if (endpoints == NULL || outcall == NULL) return;
     CHECK_EQ_U64(test, ((const endpoints_state *)endpoints->initial)->own.system, 4);
-    CHECK_EQ_U64(test, rows[2].state->progress.own.system, 4);
+    CHECK_EQ_U64(test, rows[CLUB_TABLES - 1].state->progress.own.system, 4);
     CHECK_EQ_U64(test, ((const outcall_state *)outcall->initial)->blobs.system, 4);
 }
 
@@ -134,7 +142,7 @@ static void t_no_tables_stop_the_check_as_a_count(ctest_t *test) {
 CTEST_SUITE("club_tables",
             {"every_tool_is_declared_once_and_run_by_one_action", t_every_tool_is_declared_once_and_run_by_one_action},
             {"the_table_list_is_every_declare_rows_table", t_the_table_list_is_every_declare_rows_table},
-            {"the_list_names_people_reservations_and_then_front", t_the_list_names_people_reservations_and_then_front},
+            {"the_list_names_the_five_subsystems_and_then_front", t_the_list_names_the_five_subsystems_and_then_front},
             {"the_declare_rows_name_their_systems_by_number", t_the_declare_rows_name_their_systems_by_number},
             {"fronts_three_addresses_name_system_4", t_fronts_three_addresses_name_system_4},
             {"the_check_passes_the_club_tables", t_the_check_passes_the_club_tables},
