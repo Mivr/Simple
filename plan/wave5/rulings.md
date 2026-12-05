@@ -1467,3 +1467,28 @@ a tick step is accepted or the refusal limit stops the server; the one tick no a
 reading of BI2: I/O deadlines of the socket, HTTPS and TLS code keep reading the replaceable clock port. (3)
 `clock.keep` in every subsystem: a ceiling on silence that no test may lean on, 0.64 MB and 768 syncs of the idle
 day; without it a forgotten wake is a wait that never ends, found only by `clockcheck` and the held-timeout count.
+
+## BM. The lead on revision 4 of the tick design (`perf-ticks.md`, P704g)
+
+Revision 4 holds BL6 to BL11 and is the design the tasks P720 to P751 are written from.
+
+**BM1. A gate lifted by a record of another subsystem is an opening path too (design 12.2).** A module whose
+`need_s` depends on a read of another subsystem's selector (the calendar for `shifts`; Venue's and Money's shared
+facts for the watchers; `outside_venue` for `d1_sync`'s push) binds a handler to each record kind that changes
+that read, and the handler's only emit is its own subsystem's `clock.wake` of 1 (M9's form: nothing when its
+pending wake is already 1). This is BK4's exception to evwire finding 10, host D36 and port D42, used wherever it
+is needed; the wiring check accepts a handler bound across subsystems exactly when `clock.wake` of its own
+subsystem is its only emit, and each module's README lists the kinds. Bounds of an hour on a freeze or a day rule
+are not accepted as tolerances. The whole-application check of 5.2 evaluates every module's `need_s` with its
+current reads after every host step, so a kind left out fails there.
+
+**BM2. BL10's bound corrected (design 12.1):** the key age may be overcounted by the time an outside call was in
+flight, at most its lost count (35 s), not one second. It errs to distrust; the choice stands.
+
+**BM3. Figures with the 16-byte tick (BL7's field `asked_s`):** an isolated call 2,810 bytes and 12.5 syncs; an
+idle day 2.52 MB and 16,932 syncs (1.81 MB without `clock.keep`); an hour with one connector down about 6 KB and
+40 syncs. BL4's reasoning stands.
+
+**BM4. Start.** P720 to P731 change no module's behaviour and run in the performance lane after P702, one at a
+time, P722 and P726 first (they depend on nothing and touch no catalog); P720 merges with the lead producing again
+the lock of any catalog a porting task changed meanwhile. P732 and later wait for the owner.
