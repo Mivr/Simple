@@ -1085,6 +1085,7 @@ T608b) with the same case and step, the reason, and the lead's initials and date
 | 6 | a books account id that does not fit 32 bits is refused where today it wraps (`4294967297` read as account 1) | the new reader refuses a number it cannot hold (`decisions.md`, open item of T540e, (3)) |
 | 7 | a wall clock set back or forward no longer moves a connector's next pull, retry or give-up | counts of seconds (D39); only timing, no text |
 | 8 | a call that a refused step in Venue, Money or Outside stopped gets today's internal-failure text at the next tick, not a bare 500 | host D26; today such a call never reaches a refused step |
+| 9 | `apply_certain_matches` makes matches of at most 64 member records a call (32 matches of two members) where today one call makes up to 200; the rest comes with today's words "K more certain suggestion(s); call again for the rest." | a step stores at most 64 records of a kind (`EV_MAX_MOST`); ruling BP. Open with the owner |
 
 The client-visible differences of the host (60 KiB bodies, 256-byte ids, the outcome-unknown answer after 100 s,
 four requests at once, the key age of AG4) are `host.md`'s, section 1.1, and `decisions.md`'s.
@@ -1627,6 +1628,7 @@ Listed so that nobody fixes them inside the port.
 | 17 | `books` payee | the payee maximum 1,000,000,000 can never be reached (9 digits) (T540f note) |
 | 18 | `monthend` device label | `"0"` and `"0007"` go to the label lookup as given; a device with an empty label matches `""` (T540f note) |
 | 19 | sign-in keys (host's copy in `lib/fmt/keyset`) | today's key code reports success with a bad answer when its work memory is too small, and accepts an issuer address with an empty label (`decisions.md`, known limits) |
+| 20 | books `apply_certain_matches` (`planner`) | today's tool tries a month's certain suggestions in list order, at most 200 attempts a call, and a failed one stays in the list: 200 persistently failing items at a month's head hide the items behind them on every call (ruling BP3; pinned by `apply_makes_at_most_two_hundred_matches`) |
 
 ## Changes in this revision
 

@@ -1560,3 +1560,45 @@ not in the repository. T677c depends on T547c.
 **BO4. For the owner (no answer needed to go on; nothing is deployed):** this adds one line to the club's
 credentials file at deployment and changes D24's wording from "the host it was taken from" to "that host and the
 hosts the file names for it".
+
+## BP. The lead on `apply_certain_matches` and the 64 records of a step (design T648f)
+
+The design is `/data/simple-cache/T648f/design.md` (read at 072322ec, no build); its findings are taken as the
+facts below and T648g checks each by test.
+
+**BP1. What was wrong in the notes.** (a) The planner adds its two record kinds into one budget of 64
+(`planner_apply.c:35-38`) though each kind has its own `most` of 64: a call stops when rejections plus the next
+item's members pass 64, so the livelock of "Notes from T648d" needs 65 minus the next good item's members (33 at
+the least), not 64. (b) Only a refusal of `recon` AFTER the planner's own check passed stores a record; check
+failures store nothing and are passed 200 attempts a call, as today. The one such refusal that persists with good
+items behind it is the subject cap (255 live matches on one line or entry). (c) A predicted link refusal is not a
+failure (links are sent after the match is made): that clause of the T648d note is withdrawn. (d) A made match is
+at least two member records, so a call makes at most 32 matches: 150 matches are 5 calls, not the "two calls" of
+the T648b note.
+
+**BP2. Ruled: the design's D1.** In `planner` only: the room test of an item counts `recon_member_added` alone
+(`draft.count + members(plan) <= 64`); a `recon_rejected` is emitted while fewer than 64 were emitted in the step,
+and after that a failure is answered in its outcome word and not stored. No state, no record, no catalog, `recon`,
+`ask_match` or wiring change; `most` stays 64, so the step bound (AU2) does not move. Failures can no longer stop a
+call. Reply texts equal today's in every failure case; the folded state equals today's unless one call meets more
+than 64 refusals (the book at its caps, or an unknown time), where `recon`'s rejected count differs by the excess
+(an accepted dump entry if a case reaches it). Rejected: A, a walk across ticks that answers once (the only option
+equal to today's one-call answer; a stateful call open across steps against D8, a new module and catalog entry, new
+failure modes at a restart, at Front's deadline and between slices): kept as the way back if BP4 is answered "one
+call"; B (reorders the "Not made" lines); C (differs in state on every refusal); D2 (leaves it).
+
+**BP3. Carried over, not fixed:** today's tool has the same head-of-line defect at 200 attempts (port Appendix B
+row 20).
+
+**BP4. Open with the owner: 32 matches a call.** Port 6.4 gains kind 9. A month with 150 certain matches is applied
+by 5 calls, each ending with today's words "K more certain suggestion(s); call again for the rest.", where today
+one call does it. The lead goes on with BP2 and asks; if the owner wants one call, the ways are A, or a larger
+`most` for this one handler (a runtime change: `EV_MAX_MOST` is 64 by runtime.md), decided then.
+
+**BP5. Tasks.** T648g (`systems/money/books/planner/`, after T648b, Opus): `an_apply_passes_64_failing_items` (63
+subject-capped fee lines, then 10 good ones: one call makes the 10), `rejections_take_no_room_from_members`,
+`a_rejection_past_the_64th_of_a_step_is_answered_not_stored`, `an_incomplete_match_is_held_on_the_next_call`;
+`apply_stops_at_sixty_four_records_for_the_next_call` kept; the fuzz model gains the per-kind room. T649b
+(`view_match`) follows T648g and has `apply_stopped_by_the_step_says_call_again` (`count` above `item` prints the
+old continuation line). T652's books cases: `an_apply_passes_64_failing_items` without the "below 64" condition of
+the T648d note, and an apply of 150 fee rows with its kind 9 entries.
