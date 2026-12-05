@@ -37,12 +37,16 @@ static evhost_rc push_bulk(uint64_t value) {
     return evhost_push(&kit_host, &input);
 }
 
+static bool first_second(void) {
+    bool pushed = true;
+    for (uint64_t value = 1; value <= 5; value++) pushed = pushed && push_tick(VENUE, value) == EVHOST_OK;
+    return pushed && push_tick(LOBBY, 6) == EVHOST_OK;
+}
+
 static bool scenario(void) {
     bool pushed = true;
     if (kit_open(&config, NULL) != EVHOST_OK) return false;
-    for (uint64_t value = 1; value <= 5; value++) pushed = pushed && push_tick(VENUE, value) == EVHOST_OK;
-    pushed = pushed && push_tick(LOBBY, 6) == EVHOST_OK;
-    pushed = pushed && kit_drain(NULL) == EVHOST_IDLE;
+    pushed = first_second() && kit_drain(NULL) == EVHOST_IDLE;
     pushed = pushed && push_bulk(7) == EVHOST_OK && push_tick(VENUE, 8) == EVHOST_OK;
     pushed = pushed && push_tick(LOBBY, 9) == EVHOST_OK && push_bulk(10) == EVHOST_OK;
     pushed = pushed && kit_drain(NULL) == EVHOST_IDLE;
