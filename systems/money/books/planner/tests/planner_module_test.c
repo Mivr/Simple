@@ -119,7 +119,8 @@ static void t_a_void_runs_through_the_kit(ctest_t *test) {
     ev_head head;
     const unsigned char *payload = NULL;
     books_answered answered;
-    CHECK(test, scene_open() && scene_match_world());
+    CHECK_EQ_U64(test, scene_open(), true);
+    CHECK_EQ_U64(test, scene_match_world(), true);
     CHECK_EQ_U64(test, scene_line(1, "2026-11-04", 3000, SCENE_KIND_TRANSFER_IN), 1);
     CHECK_EQ_U64(test, kit_open(), EVTEST_OK);
     CHECK(test, kit_preset());
@@ -131,12 +132,15 @@ static void t_a_void_runs_through_the_kit(ctest_t *test) {
     CHECK_EQ_U64(test, evtest_kit_step(&kit, &input), EVTEST_OK);
     CHECK_EQ_U64(test, evtest_kit_refusal(&kit).reason, EV_REFUSED_NONE);
     CHECK_EQ_U64(test, evtest_output_count(&kit.bench), 2);
-    CHECK(test, evtest_output(&kit.bench, 0, &head, &payload) && head.kind == BOOKS_BANKBOOK_VOIDED);
-    CHECK(test, evtest_output(&kit.bench, 1, &head, &payload) && head.kind == BOOKS_ANSWERED_MATCH);
+    CHECK_EQ_U64(test, evtest_output(&kit.bench, 0, &head, &payload), true);
+    CHECK_EQ_I64(test, head.kind, BOOKS_BANKBOOK_VOIDED);
+    CHECK_EQ_U64(test, evtest_output(&kit.bench, 1, &head, &payload), true);
+    CHECK_EQ_I64(test, head.kind, BOOKS_ANSWERED_MATCH);
     memset(&answered, 0, sizeof answered);
     if (payload != NULL) memcpy(&answered, payload, sizeof answered);
-    CHECK(test, answered.outcome == BOOKS_OUTCOME_DONE && answered.subject == 1);
-    CHECK(test, memcmp(&answered.call, &event.call, sizeof event.call) == 0);
+    CHECK_EQ_I64(test, answered.outcome, BOOKS_OUTCOME_DONE);
+    CHECK_EQ_I64(test, answered.subject, 1);
+    CHECK_EQ_I64(test, memcmp(&answered.call, &event.call, sizeof event.call), 0);
 }
 
 static bool dropped(uint16_t kind, const void *payload, uint32_t bytes) {

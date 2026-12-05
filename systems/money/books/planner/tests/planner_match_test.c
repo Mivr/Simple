@@ -27,10 +27,11 @@ static void t_an_unbalanced_match_is_refused_with_its_difference(ctest_t *test) 
     CHECK_EQ_U64(test, answered->refusal, PLANNER_FAIL_UNBALANCED);
     CHECK_EQ_I64(test, answered->money_cents, -2000);
     CHECK_EQ_I64(test, answered->explained_cents, 1500);
-    CHECK(test, direct_sound() && direct_total() == 1);
+    CHECK_EQ_U64(test, direct_sound() ? direct_total() : 0u, 1);
     members[0] = scene_given(BOOKS_MEMBER_LINE, 1, 1500);
     answered = direct_match(members, 2, &none);
-    CHECK(test, direct_sound() && answered->outcome == BOOKS_OUTCOME_DONE && answered->match == 1);
+    CHECK_EQ_U64(test, direct_sound() ? answered->match : 0u, 1);
+    CHECK_EQ_I64(test, answered->outcome, BOOKS_OUTCOME_DONE);
     CHECK_EQ_U64(test, direct_count(BOOKS_RECON_MEMBER_ADDED), 2);
     CHECK_EQ_U64(test, direct_note_of(1), PLANNER_NOTE_BANK);
     CHECK(test, direct_find(INVOICES_SET_PAYMENT, 0, note, sizeof payment + 30));
@@ -40,7 +41,9 @@ static void t_an_unbalanced_match_is_refused_with_its_difference(ctest_t *test) 
     CHECK_EQ_U64(test, invoice_record(1)->paid_by, INVOICES_PAID_ELSEWHERE);
     members[0] = scene_member(BOOKS_MEMBER_LINE, 1);
     answered = direct_match(members, 1, &fee);
-    CHECK(test, direct_sound() && answered->outcome == BOOKS_OUTCOME_DONE && answered->match == 2);
+    CHECK_EQ_U64(test, direct_sound(), true);
+    CHECK_EQ_I64(test, answered->outcome, BOOKS_OUTCOME_DONE);
+    CHECK_EQ_I64(test, answered->match, 2);
     CHECK_EQ_I64(test, recon_line_allocated(scene_matches(), 1), -2000);
 }
 
@@ -139,16 +142,20 @@ static void t_a_request_brings_its_invoices_with_amount_zero(ctest_t *test) {
                                     scene_member(BOOKS_MEMBER_REQUEST, 1)};
     scene_why none = scene_reason(0);
     books_recon_member_added added;
-    CHECK(test, scene_open() && scene_match_world());
+    CHECK_EQ_U64(test, scene_open(), true);
+    CHECK_EQ_U64(test, scene_match_world(), true);
     CHECK_EQ_U64(test, scene_line(1, "2026-11-10", -7000, SCENE_KIND_TRANSFER_OUT), 1);
     CHECK_EQ_U64(test, scene_invoice(7000, INVOICES_KIND_INVOICE, "S-9", main_iban), 1);
     CHECK_EQ_U64(test, scene_request(7000, main_iban, "2026-11-02"), 1);
     CHECK(test, scene_link(1, INVOICES_PAID_BY_REQUEST, 1));
     CHECK_EQ_U64(test, direct_match(members, 3, &none)->count, 3);
-    CHECK(test, direct_sound() && direct_answer()->match == 1);
+    CHECK_EQ_U64(test, direct_sound(), true);
+    CHECK_EQ_I64(test, direct_answer()->match, 1);
     CHECK(test, direct_find(BOOKS_RECON_MEMBER_ADDED, 2, &added, sizeof added));
-    CHECK(test, added.kind == BOOKS_MEMBER_REQUEST && added.amount_cents == 0);
-    CHECK(test, direct_note_of(1) == PLANNER_NOTE_NONE && direct_note_of(2) == PLANNER_NOTE_PAID);
+    CHECK_EQ_I64(test, added.kind, BOOKS_MEMBER_REQUEST);
+    CHECK_EQ_I64(test, added.amount_cents, 0);
+    CHECK_EQ_I64(test, direct_note_of(1), PLANNER_NOTE_NONE);
+    CHECK_EQ_I64(test, direct_note_of(2), PLANNER_NOTE_PAID);
     CHECK_EQ_U64(test, direct_count(INVOICES_SET_PAYMENT), 0);
     CHECK_EQ_U64(test, invoice_record(1)->paid_by, INVOICES_PAID_BY_REQUEST);
 }
@@ -159,16 +166,23 @@ static void t_each_makes_one_match_per_money_item(ctest_t *test) {
     const books_answered *answered;
     books_recon_member_added added;
     fee.each = 1;
-    CHECK(test, scene_open() && scene_match_world());
+    CHECK_EQ_U64(test, scene_open(), true);
+    CHECK_EQ_U64(test, scene_match_world(), true);
     CHECK_EQ_U64(test, scene_line(1, "2026-11-03", -30, SCENE_KIND_FEE), 1);
     CHECK_EQ_U64(test, scene_line(3, "2026-11-04", -88, SCENE_KIND_FEE), 2);
     answered = direct_match(members, 2, &fee);
-    CHECK(test, direct_sound() && answered->outcome == BOOKS_OUTCOME_DONE);
-    CHECK(test, answered->status == 1 && answered->added == 1 && answered->count == 2 && answered->offset == 2);
+    CHECK_EQ_U64(test, direct_sound(), true);
+    CHECK_EQ_I64(test, answered->outcome, BOOKS_OUTCOME_DONE);
+    CHECK_EQ_I64(test, answered->status, 1);
+    CHECK_EQ_I64(test, answered->added, 1);
+    CHECK_EQ_I64(test, answered->count, 2);
+    CHECK_EQ_I64(test, answered->offset, 2);
     CHECK_EQ_U64(test, answered->match, 1);
     CHECK_EQ_U64(test, direct_count(BOOKS_RECON_MEMBER_ADDED), 4);
     CHECK(test, direct_find(BOOKS_RECON_MEMBER_ADDED, 3, &added, sizeof added));
-    CHECK(test, added.match == 2 && added.kind == BOOKS_MEMBER_REASON && added.amount_cents == 45);
+    CHECK_EQ_I64(test, added.match, 2);
+    CHECK_EQ_I64(test, added.kind, BOOKS_MEMBER_REASON);
+    CHECK_EQ_I64(test, added.amount_cents, 45);
     CHECK_EQ_U64(test, scene_matches()->n_matches, 2);
 }
 

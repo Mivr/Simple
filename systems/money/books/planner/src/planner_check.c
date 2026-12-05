@@ -50,16 +50,18 @@ static bool planner_corrections_only(const planner_run *run, const rules_plan *p
     return true;
 }
 
+static uint8_t planner_paper_usability(const planner_run *run, uint8_t kind, uint32_t ref) {
+    if (kind == BOOKS_MEMBER_INVOICE) return planner_invoice_usable(run, ref) ? PLANNER_FAIL_NONE : PLANNER_FAIL_UNUSABLE;
+    return planner_request_usable(run, ref) ? PLANNER_FAIL_NONE : PLANNER_FAIL_CANCELLED;
+}
+
 static uint8_t planner_usability(const planner_run *run, const rules_plan *plan, uint32_t member) {
     uint8_t kind = plan->members[member].kind;
     uint32_t ref = plan->members[member].ref;
-    switch (kind) {
-    case BOOKS_MEMBER_LINE: return rules_line_euro(&run->rules, ref) != 0 ? PLANNER_FAIL_NONE : PLANNER_FAIL_UNUSABLE;
-    case BOOKS_MEMBER_CASH: return rules_cash_signed(&run->rules, ref) != 0 ? PLANNER_FAIL_NONE : PLANNER_FAIL_UNUSABLE;
-    case BOOKS_MEMBER_INVOICE: return planner_invoice_usable(run, ref) ? PLANNER_FAIL_NONE : PLANNER_FAIL_UNUSABLE;
-    case BOOKS_MEMBER_REQUEST: return planner_request_usable(run, ref) ? PLANNER_FAIL_NONE : PLANNER_FAIL_CANCELLED;
-    default: break;
+    if (kind == BOOKS_MEMBER_LINE || kind == BOOKS_MEMBER_CASH) {
+        return planner_base(run, kind, ref) != 0 ? PLANNER_FAIL_NONE : PLANNER_FAIL_UNUSABLE;
     }
+    if (kind == BOOKS_MEMBER_INVOICE || kind == BOOKS_MEMBER_REQUEST) return planner_paper_usability(run, kind, ref);
     if (plan->reason != BOOKS_REASON_COUNT_DIFFERENCE || planner_corrections_only(run, plan)) return PLANNER_FAIL_NONE;
     return PLANNER_FAIL_UNUSABLE;
 }

@@ -98,20 +98,26 @@ static model_answer model_done(uint32_t match, uint32_t total) {
     return answer;
 }
 
+static bool model_held(const model_line *line, model_answer *answer) {
+    if (line->cents == INT64_MIN) *answer = model_refused(PLANNER_FAIL_HELD, 0, MODEL_NO_MATCH, 1);
+    else if (line->cents != 0 && line->match != MODEL_NO_MATCH) *answer = model_refused(PLANNER_FAIL_HELD, 0, line->match, 1);
+    else if (line->voided != 0u) *answer = model_refused(PLANNER_FAIL_VOIDED, 0, MODEL_NO_MATCH, 1);
+    else return false;
+    return true;
+}
+
 model_answer model_fee_match(const model_world *model, uint32_t ref) {
     const model_line *line = ref >= 1u && ref <= model->n_lines ? &model->lines[ref - 1u] : NULL;
-    uint32_t next = model->n_matches + 1u;
+    model_answer answer = model_done(model->n_matches + 1u, 3);
     if (line == NULL) return model_refused(PLANNER_FAIL_UNUSABLE, 0, MODEL_NO_MATCH, 1);
     if (model_closed(model, line->day)) return model_refused(PLANNER_FAIL_CLOSED, 0, MODEL_NO_MATCH, 1);
-    if (line->cents == INT64_MIN) return model_refused(PLANNER_FAIL_HELD, 0, MODEL_NO_MATCH, 1);
-    if (line->cents != 0 && line->match != MODEL_NO_MATCH) return model_refused(PLANNER_FAIL_HELD, 0, line->match, 1);
-    if (line->voided != 0u) return model_refused(PLANNER_FAIL_VOIDED, 0, MODEL_NO_MATCH, 1);
+    if (model_held(line, &answer)) return answer;
     if (line->cents == 0) return model_refused(PLANNER_FAIL_UNUSABLE, 0, MODEL_NO_MATCH, 1);
     if (line->cents > 0) return model_refused(PLANNER_FAIL_SIGN, 0, MODEL_NO_MATCH, 1);
     if (line->cents < -MODEL_AMOUNT_MAX) {
         return model_refused(PLANNER_FAIL_REJECTED, BOOKS_RECON_REJECT_BAD_FIELD, MODEL_NO_MATCH, 2);
     }
-    return model_done(next, 3);
+    return answer;
 }
 
 model_answer model_given_match(const model_world *model, uint32_t ref, int64_t given) {

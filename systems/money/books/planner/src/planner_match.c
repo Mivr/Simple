@@ -82,12 +82,7 @@ static bool planner_each_checked(planner_run *run, uint32_t count, books_answere
     return true;
 }
 
-static void planner_match_each(planner_run *run, books_answered *answered) {
-    uint32_t count = planner_each_count(&run->scratch->plan), first = 0;
-    answered->status = PLANNER_EACH_MODE;
-    answered->count = count;
-    if (!planner_each_checked(run, count, answered)) return;
-    answered->added = 1;
+static bool planner_each_committed(planner_run *run, uint32_t count, books_answered *answered, uint32_t *first) {
     for (uint32_t position = 0; position < count; position++) {
         planner_failure failure;
         planner_each_plan(&run->scratch->plan, position, &run->scratch->each);
@@ -95,10 +90,20 @@ static void planner_match_each(planner_run *run, books_answered *answered) {
         if (failure.kind != PLANNER_FAIL_NONE) {
             answered->offset = position;
             planner_refuse_plan(run, &run->scratch->each, &failure, answered);
-            return;
+            return false;
         }
-        if (position == 0u) first = failure.match;
+        if (position == 0u) *first = failure.match;
     }
+    return true;
+}
+
+static void planner_match_each(planner_run *run, books_answered *answered) {
+    uint32_t count = planner_each_count(&run->scratch->plan), first = 0;
+    answered->status = PLANNER_EACH_MODE;
+    answered->count = count;
+    if (!planner_each_checked(run, count, answered)) return;
+    answered->added = 1;
+    if (!planner_each_committed(run, count, answered, &first)) return;
     answered->match = first;
     answered->offset = count;
     answered->reason = run->scratch->plan.reason;

@@ -47,6 +47,13 @@ static const refusal_case cases[] = {
     {{{0, 2, BOOKS_MEMBER_LINE, 0, {0}}, {0, 0, 0, 0, {0}}}, 1, BOOKS_REASON_COUNT_DIFFERENCE, 0, PLANNER_FAIL_UNUSABLE, 1, 0},
 };
 
+static bool answered_as(const refusal_case *given, const books_answered *answered) {
+    uint32_t count = given->count + (given->reason != 0 ? 1u : 0u);
+    if (answered->outcome != BOOKS_OUTCOME_REFUSED || answered->refusal != given->refusal) return false;
+    if (answered->item != given->item || answered->count != count) return false;
+    return given->given == 0 || answered->amount_cents == given->given;
+}
+
 static bool refused_as(const refusal_case *given) {
     scene_why why = scene_reason(given->reason);
     uint32_t members = scene_matches()->n_members;
@@ -55,9 +62,7 @@ static bool refused_as(const refusal_case *given) {
     why.night = given->undocumented != 0 ? scene_day("2026-11-03") : 0;
     answered = direct_match(given->members, given->count, &why);
     if (!direct_sound() || direct_total() != 1 || scene_matches()->n_members != members) return false;
-    if (answered->outcome != BOOKS_OUTCOME_REFUSED || answered->refusal != given->refusal) return false;
-    if (answered->item != given->item || answered->count != given->count + (given->reason != 0 ? 1u : 0u)) return false;
-    return given->given == 0 || answered->amount_cents == given->given;
+    return answered_as(given, answered);
 }
 
 static void t_match_refuses_before_submitting_anything(ctest_t *test) {
@@ -126,9 +131,15 @@ static void t_each_stops_at_the_member_that_fails(ctest_t *test) {
     CHECK(test, three_fee_lines());
     scene_matches()->n_members = RECON_MEMBERS_CAP - 3u;
     answered = direct_match(members, 3, &fee);
-    CHECK(test, direct_sound() && answered->outcome == BOOKS_OUTCOME_REFUSED);
-    CHECK(test, answered->status == 1 && answered->added == 1 && answered->offset == 1 && answered->count == 3);
-    CHECK(test, answered->refusal == PLANNER_FAIL_INCOMPLETE && answered->match == 2 && answered->item == 1);
+    CHECK_EQ_U64(test, direct_sound(), true);
+    CHECK_EQ_I64(test, answered->outcome, BOOKS_OUTCOME_REFUSED);
+    CHECK_EQ_I64(test, answered->status, 1);
+    CHECK_EQ_I64(test, answered->added, 1);
+    CHECK_EQ_I64(test, answered->offset, 1);
+    CHECK_EQ_I64(test, answered->count, 3);
+    CHECK_EQ_I64(test, answered->refusal, PLANNER_FAIL_INCOMPLETE);
+    CHECK_EQ_I64(test, answered->match, 2);
+    CHECK_EQ_I64(test, answered->item, 1);
     CHECK_EQ_U64(test, direct_count(BOOKS_RECON_MEMBER_ADDED), 3);
 }
 

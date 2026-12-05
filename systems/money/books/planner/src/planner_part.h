@@ -12,6 +12,12 @@
 
 enum { PLANNER_BANK_NOTE_BYTES = 64, PLANNER_LOCAL_OFFSET_S = 7200 };
 
+enum {
+    PLANNER_DRAFTED_MOST = PLANNER_RECORDS_MAX,
+    PLANNER_MATCH_MOST = 2 * PLANNER_EACH_MAX,
+    PLANNER_LINKS_MOST = RULES_PLAN_MAX
+};
+
 typedef struct {
     uint8_t reason;
     uint8_t undocumented;

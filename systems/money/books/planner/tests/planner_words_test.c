@@ -56,14 +56,21 @@ static void t_an_item_without_a_certain_rule_has_no_word(ctest_t *test) {
 static void t_a_failed_word_keeps_its_kind_member_and_match(ctest_t *test) {
     planner_failure failure = planner_failing(PLANNER_FAIL_SPAN, 3, 0, 4242);
     planner_outcome outcome = planner_outcome_of(planner_failed_word(&failure));
-    CHECK(test, outcome.failure == PLANNER_FAIL_SPAN && outcome.member == 3 && outcome.match == 4242);
+    CHECK_EQ_I64(test, outcome.failure, PLANNER_FAIL_SPAN);
+    CHECK_EQ_I64(test, outcome.member, 3);
+    CHECK_EQ_I64(test, outcome.match, 4242);
     failure = planner_failing(PLANNER_FAIL_REJECTED, 31, BOOKS_RECON_REJECT_FULL, 9);
     outcome = planner_outcome_of(planner_failed_word(&failure));
-    CHECK(test, outcome.failure == PLANNER_FAIL_REJECTED && outcome.member == 31);
-    CHECK(test, outcome.aux == BOOKS_RECON_REJECT_FULL && outcome.match == 0);
+    CHECK_EQ_I64(test, outcome.failure, PLANNER_FAIL_REJECTED);
+    CHECK_EQ_I64(test, outcome.member, 31);
+    CHECK_EQ_I64(test, outcome.aux, BOOKS_RECON_REJECT_FULL);
+    CHECK_EQ_I64(test, outcome.match, 0);
     outcome = planner_outcome_of(0x01A47FFFu);
-    CHECK(test, outcome.failure == PLANNER_FAIL_NONE && outcome.match == 0x7FFF);
-    CHECK(test, outcome.note == 0 && outcome.member == 9 && outcome.code == 3);
+    CHECK_EQ_I64(test, outcome.failure, PLANNER_FAIL_NONE);
+    CHECK_EQ_I64(test, outcome.match, 0x7FFF);
+    CHECK_EQ_I64(test, outcome.note, 0);
+    CHECK_EQ_I64(test, outcome.member, 9);
+    CHECK_EQ_I64(test, outcome.code, 3);
 }
 
 static core_str_t text_of(const char *text) {
@@ -76,21 +83,27 @@ static void t_apply_lines_read_back_and_refuse_bad_text(ctest_t *test) {
     uint32_t item = 0, outcome = 0;
     CHECK_EQ_U64(test, planner_apply_lines(text_of("0000000a 80e00001\n00000001 0000000")), 1);
     CHECK(test, planner_apply_line(text_of("0000000a 80e00001\n"), 0, &item, &outcome));
-    CHECK(test, item == 10 && outcome == 0x80E00001u);
+    CHECK_EQ_I64(test, item, 10);
+    CHECK_EQ_I64(test, outcome, 0x80E00001u);
     CHECK(test, !planner_apply_line(text_of("0000000A 80e00001\n"), 0, &item, &outcome));
     CHECK(test, !planner_apply_line(text_of("0000000a-80e00001\n"), 0, &item, &outcome));
     CHECK(test, !planner_apply_line(text_of("0000000a 80e00001 "), 0, &item, &outcome));
     CHECK(test, !planner_apply_line(text_of("0000000a 80e0000g\n"), 0, &item, &outcome));
     CHECK(test, !planner_apply_line(text_of("0000000a 80e00001\n"), 1, &item, &outcome));
     CHECK(test, !planner_apply_line(text_of("0000000a 80e00001\n"), 0, NULL, &outcome));
-    CHECK(test, planner_apply_lines(none) == 0 && planner_note_lines(none) == 0);
+    CHECK_EQ_I64(test, planner_apply_lines(none), 0);
+    CHECK_EQ_I64(test, planner_note_lines(none), 0);
 }
 
 static void t_note_lines_read_back_and_refuse_bad_text(ctest_t *test) {
     uint8_t note = 0, code = 0;
     CHECK_EQ_U64(test, planner_note_lines(text_of("00000000\n00000305\n0000")), 2);
-    CHECK(test, planner_note_line(text_of("00000000\n00000305\n"), 1, &note, &code) && note == 5 && code == 3);
-    CHECK(test, planner_note_line(text_of("00000000\n"), 0, &note, &code) && note == 0 && code == 0);
+    CHECK_EQ_U64(test, planner_note_line(text_of("00000000\n00000305\n"), 1, &note, &code), true);
+    CHECK_EQ_I64(test, note, 5);
+    CHECK_EQ_I64(test, code, 3);
+    CHECK_EQ_U64(test, planner_note_line(text_of("00000000\n"), 0, &note, &code), true);
+    CHECK_EQ_I64(test, note, 0);
+    CHECK_EQ_I64(test, code, 0);
     CHECK(test, !planner_note_line(text_of("00000305 "), 0, &note, &code));
     CHECK(test, !planner_note_line(text_of("0000030x\n"), 0, &note, &code));
     CHECK(test, !planner_note_line(text_of("00000305\n"), 1, &note, &code));

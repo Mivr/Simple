@@ -15,10 +15,14 @@ static uint32_t made_count(uint32_t processed) {
 static void t_apply_makes_the_certain_matches_once(ctest_t *test) {
     const books_answered *answered;
     uint32_t word = 0;
-    CHECK(test, scene_open() && scene_old_month());
+    CHECK_EQ_U64(test, scene_open(), true);
+    CHECK_EQ_U64(test, scene_old_month(), true);
     answered = direct_apply("2026-11-01", 0);
-    CHECK(test, direct_sound() && answered->outcome == BOOKS_OUTCOME_DONE);
-    CHECK(test, answered->count == 9 && answered->item == 9 && answered->month_day == scene_day("2026-11-01"));
+    CHECK_EQ_U64(test, direct_sound(), true);
+    CHECK_EQ_I64(test, answered->outcome, BOOKS_OUTCOME_DONE);
+    CHECK_EQ_I64(test, answered->count, 9);
+    CHECK_EQ_I64(test, answered->item, 9);
+    CHECK_EQ_I64(test, answered->month_day, scene_day("2026-11-01"));
     CHECK_EQ_U64(test, made_count(9), 8);
     CHECK_EQ_U64(test, direct_applied(0, &word).match, 1);
     CHECK_EQ_U64(test, word & 0x3FFFu, 0);
@@ -29,7 +33,10 @@ static void t_apply_makes_the_certain_matches_once(ctest_t *test) {
     CHECK_EQ_U64(test, money_bank_request_of(scene_bank(), 1)->status, MONEY_BANK_PAID);
     CHECK_EQ_U64(test, scene_matches()->n_matches, 8);
     answered = direct_apply("2026-11-01", 0);
-    CHECK(test, direct_sound() && answered->count == 0 && answered->item == 0 && direct_total() == 1);
+    CHECK_EQ_U64(test, direct_sound(), true);
+    CHECK_EQ_I64(test, answered->count, 0);
+    CHECK_EQ_I64(test, answered->item, 0);
+    CHECK_EQ_I64(test, direct_total(), 1);
     CHECK_EQ_U64(test, direct_answer_text().len, 0);
 }
 
@@ -37,17 +44,28 @@ static void t_an_applied_word_names_its_item_and_rule(ctest_t *test) {
     rules_item item;
     uint32_t word = 0;
     planner_outcome outcome;
-    CHECK(test, scene_open() && scene_old_month());
+    CHECK_EQ_U64(test, scene_open(), true);
+    CHECK_EQ_U64(test, scene_old_month(), true);
     (void)direct_apply("2026-11-01", 0);
     outcome = direct_applied(5, &word);
     CHECK(test, planner_item_of(scene_book(), word, &item));
-    CHECK(test, item.item == 11 && item.source == BOOKS_FROM_BANK && item.candidates[0].rule == RULES_REQUEST_BY_IBAN);
-    CHECK(test, item.candidates[0].ref_count == 1 && item.candidates[0].refs[0] == 1);
-    CHECK(test, outcome.match == 5 && outcome.note == PLANNER_NOTE_PAID && outcome.member == 1);
+    CHECK_EQ_I64(test, item.item, 11);
+    CHECK_EQ_I64(test, item.source, BOOKS_FROM_BANK);
+    CHECK_EQ_I64(test, item.candidates[0].rule, RULES_REQUEST_BY_IBAN);
+    CHECK_EQ_I64(test, item.candidates[0].ref_count, 1);
+    CHECK_EQ_I64(test, item.candidates[0].refs[0], 1);
+    CHECK_EQ_I64(test, outcome.match, 5);
+    CHECK_EQ_I64(test, outcome.note, PLANNER_NOTE_PAID);
+    CHECK_EQ_I64(test, outcome.member, 1);
     outcome = direct_applied(7, &word);
-    CHECK(test, planner_item_of(scene_book(), word, &item) && item.source == BOOKS_FROM_CASH && item.item == 4);
-    CHECK(test, item.candidates[0].rule == RULES_LINKED_INVOICES && outcome.match == 7);
-    CHECK(test, planner_item_of(scene_book(), 0, &item) && item.item == 1 && item.candidates[0].rule == RULES_FEE_ROW);
+    CHECK_EQ_U64(test, planner_item_of(scene_book(), word, &item), true);
+    CHECK_EQ_I64(test, item.source, BOOKS_FROM_CASH);
+    CHECK_EQ_I64(test, item.item, 4);
+    CHECK_EQ_I64(test, item.candidates[0].rule, RULES_LINKED_INVOICES);
+    CHECK_EQ_I64(test, outcome.match, 7);
+    CHECK_EQ_U64(test, planner_item_of(scene_book(), 0, &item), true);
+    CHECK_EQ_I64(test, item.item, 1);
+    CHECK_EQ_I64(test, item.candidates[0].rule, RULES_FEE_ROW);
 }
 
 static bool closed_pairs(uint32_t pairs) {
@@ -66,14 +84,22 @@ static void t_apply_reports_refused_matches_and_closed_months(ctest_t *test) {
     uint32_t word = 0;
     CHECK(test, closed_pairs(1));
     answered = direct_apply("2026-12-01", 2);
-    CHECK(test, direct_sound() && answered->outcome == BOOKS_OUTCOME_DONE && answered->account == 2);
-    CHECK(test, answered->count == 1 && answered->item == 1 && direct_total() == 1);
+    CHECK_EQ_U64(test, direct_sound(), true);
+    CHECK_EQ_I64(test, answered->outcome, BOOKS_OUTCOME_DONE);
+    CHECK_EQ_I64(test, answered->account, 2);
+    CHECK_EQ_I64(test, answered->count, 1);
+    CHECK_EQ_I64(test, answered->item, 1);
+    CHECK_EQ_I64(test, direct_total(), 1);
     outcome = direct_applied(0, &word);
-    CHECK(test, outcome.failure == PLANNER_FAIL_CLOSED && outcome.member == 0);
+    CHECK_EQ_I64(test, outcome.failure, PLANNER_FAIL_CLOSED);
+    CHECK_EQ_I64(test, outcome.member, 0);
     answered = direct_apply("2026-11-01", 0);
-    CHECK(test, direct_sound() && answered->outcome == BOOKS_OUTCOME_REFUSED);
-    CHECK(test, answered->refusal == PLANNER_FAIL_CLOSED && answered->month_day == scene_day("2026-11-01"));
-    CHECK(test, direct_total() == 1 && direct_answer_text().len == 0);
+    CHECK_EQ_U64(test, direct_sound(), true);
+    CHECK_EQ_I64(test, answered->outcome, BOOKS_OUTCOME_REFUSED);
+    CHECK_EQ_I64(test, answered->refusal, PLANNER_FAIL_CLOSED);
+    CHECK_EQ_I64(test, answered->month_day, scene_day("2026-11-01"));
+    CHECK_EQ_I64(test, direct_total(), 1);
+    CHECK_EQ_I64(test, direct_answer_text().len, 0);
 }
 
 static void t_apply_makes_at_most_two_hundred_matches(ctest_t *test) {
