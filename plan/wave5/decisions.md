@@ -2723,3 +2723,22 @@ What Simple fixes, and where:
   who tells the gate session first. Catalog initializers use only the spellings above (no function calls, no macros,
   no other expressions).
 - Later the gate's `catalog` judge may replace `evlock.py check` and `grows` in `tools/wave5-check.sh`.
+
+## Notes from T651a
+
+- T651a (ca58ddda): `tools/convert/money` converts the old money, pos and bank records (14 result files, 88 tests;
+  every old kind listed in its README with its new records or why none). One text stage per family; a ledger text
+  part in a later group stops (`text_without_record`); a payment request with `reason_len` 0 stops (the old command
+  and the new fold both refuse it); a reason cut at a group's end gives `text_missing` 1 and a later
+  `bank.payreq_reason_set`; the pool check (BF1) counts every text byte before the fold; night figures only for nights
+  the log touched.
+- **BT1 done here:** `pos.imported_call` removed from `money.pos`; `POS_CLOCK_TICK` 8227, `CALL_ASKED` 8228,
+  `CALL_REPLY` 8229, `DECLARE_ROW` 8230, `CLOCK_WAKE` 8231 (one down each); `pos.lock` rewritten; the test golden
+  `pos_before_wake.lock` renumbered. `evlock grows HEAD~1` reports the six lines at this merge, as BT1 allows; the
+  gate's catalog test pins to this merge (the last deliberate change to an existing entry; appends only from here).
+- **Differential, by pinned digest:** old and new sales libraries define the same global names, so no binary links
+  both. Over 300 logs from the fuzz's generator (1,510 nights, 177 non-empty hour cells) the old code's night
+  figures (`money_old_nights_test`) and the converted figures (`money_real_test`) give the same pinned digest. The
+  fuzz checks that figures exist exactly for the nights the log touched (it cannot run the old code).
+- `money.foreign` is left out of the converter's app (the wiring check refuses it without owning modules).
+- Whole tree at this merge (8f0e5354): 2,496 result files and 20,532 tests per mode, all pass.
