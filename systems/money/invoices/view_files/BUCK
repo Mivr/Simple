@@ -79,3 +79,43 @@ c_test(
     srcs = ["tests/view_files_module_test.c"],
     deps = [":bench", "//systems/money/invoices/view_list:view_list"],
 )
+
+c_library(
+    name = "model",
+    srcs = [
+        "tests/view_files_model_files.c",
+        "tests/view_files_model_line.c",
+        "tests/view_files_model_pay.c",
+        "tests/view_files_model_reply.c",
+        "tests/view_files_model_text.c",
+        "tests/view_files_model_waiting.c",
+    ],
+    headers = ["tests/view_files_model.h"],
+    deps = [
+        "//lib/fmt/euro:euro",
+        "//lib/fmt/eutime:eutime",
+        "//lib/view/argcode:argcode",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//systems/money/invoices/catalog:catalog",
+        "//systems/money/shared/money_bank:money_bank",
+        "//systems/money/shared/money_invoices:money_invoices",
+        "//systems/money/shared/money_ledger_shared:money_ledger_shared",
+        "//systems/money/shared/money_venue:money_venue",
+    ],
+)
+
+c_library(
+    name = "fuzz_world",
+    srcs = ["tests/view_files_fuzz_world.c"],
+    headers = ["tests/view_files_fuzz_world.h"],
+    deps = ["//lib/rt/evcat:evcat"],
+    exported_deps = [":bench"],
+)
+
+c_fuzz(
+    name = "view_files_fuzz",
+    srcs = ["tests/view_files_fuzz.c"],
+    deps = [":bench", ":fuzz_world", ":model", "//lib/fmt/eutime:eutime", "//lib/rt/evcat:evcat"],
+)

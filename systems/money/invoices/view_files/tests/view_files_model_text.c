@@ -17,8 +17,8 @@ core_str_t fmodel_field_name(uint8_t field) {
 }
 
 void fmodel_put_bytes(fmodel_text *text, const void *bytes, size_t count) {
-    if (count > 0 && text->len + count <= MODEL_CAP) memcpy(text->bytes + text->len, bytes, count);
-    if (text->len + count <= MODEL_CAP) text->len += count;
+    if (count > 0 && text->len + count <= FMODEL_CAP) memcpy(text->bytes + text->len, bytes, count);
+    if (text->len + count <= FMODEL_CAP) text->len += count;
 }
 
 void fmodel_put(fmodel_text *text, const char *literal) {

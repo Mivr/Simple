@@ -11,7 +11,7 @@
 #include "systems/money/shared/money_ledger_shared/money_ledger_shared.h"
 #include "systems/money/shared/money_venue/money_venue.h"
 
-enum { FMODEL_CAP = 70000, FMODEL_BUDGET = 24000, FMODEL_GROUPS = 512 };
+enum { FMODEL_CAP = 70000, FMODEL_BUDGET = 24000 };
 
 typedef struct {
     const money_invoices_slice *invoices;
@@ -29,15 +29,8 @@ typedef struct {
 } fmodel_text;
 
 typedef struct {
-    uint32_t first;
-    uint32_t invoices;
-    uint32_t requested;
-    int64_t euro_cents;
-} fmodel_group;
-
-typedef struct {
     const fmodel_world *world;
-    const invoices_answered_list *answered;
+    const invoices_answered_files *answered;
     const unsigned char *tail;
     uint32_t tail_bytes;
     bool bound;
@@ -73,15 +66,12 @@ void fmodel_put_file_line(fmodel_text *text, const fmodel_world *world, uint32_t
 void fmodel_put_invoice_line(fmodel_text *text, const fmodel_world *world, uint32_t invoice);
 void fmodel_put_checks(fmodel_text *text, const fmodel_world *world, uint32_t invoice);
 void fmodel_put_warning(fmodel_text *text, const fmodel_world *world);
-void fmodel_put_field_lines(fmodel_text *text, const fmodel_world *world, uint32_t invoice);
-void fmodel_put_cash_entry(fmodel_text *text, const fmodel_world *world, uint32_t entry, bool show_voided);
-void fmodel_put_cash_candidates(fmodel_text *text, const fmodel_world *world, uint32_t invoice);
-int64_t fmodel_linked_euro(const fmodel_world *world, uint32_t entry);
 
-bool fmodel_list(const fmodel_call *call, fmodel_text *text);
-bool fmodel_get(const fmodel_call *call, fmodel_text *text);
-bool fmodel_change(const fmodel_call *call, fmodel_text *text, bool *is_error);
+bool fmodel_replies(const fmodel_call *call);
 bool fmodel_reply(const fmodel_call *call, fmodel_text *text, bool *is_error);
 bool fmodel_broken_text(fmodel_text *text);
+bool fmodel_waiting(const fmodel_call *call, fmodel_text *text);
+bool fmodel_file(const fmodel_call *call, fmodel_text *text);
+bool fmodel_reading(const fmodel_call *call, fmodel_text *text);
 
 #endif
