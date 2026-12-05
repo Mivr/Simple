@@ -2742,3 +2742,18 @@ What Simple fixes, and where:
   fuzz checks that figures exist exactly for the nights the log touched (it cannot run the old code).
 - `money.foreign` is left out of the converter's app (the wiring check refuses it without owning modules).
 - Whole tree at this merge (8f0e5354): 2,496 result files and 20,532 tests per mode, all pass.
+
+## Notes from P721
+
+- P721 (2ec510d6): `lib/drv/clock`, the clock driver, dense mode (328 product lines; 7 result files, 54 tests; 496
+  bytes of static memory, 24 per binding, both pinned). Every test name of the row, `dense_mode_writes_at_s_and_
+  leaves_asked_s_0`, and one test per rule D1 to D6. The test kit runs the real host and loop with the driver in
+  slot 0. Fuzz: a plain-C model of D1 to D6 checks every tick field for field and the m2 sum (`1 + missed` per
+  process); wakes arrive while a tick is held and in the delivery that pushes it. 15 mutants, each killed by a
+  directed test and the repeatable fuzz run.
+- **For P723 and P724:** `drv` has one inlet, so the loop offers only one held tick before each take; other held
+  ticks are pushed at the driver's own turn. In dense mode a binding's first tick counts second 0 itself
+  (`missed = N`), so totals match the loop's. Seconds stop at `UINT32_MAX` (no ticks after; the loop kept ticking).
+  A wake of an unknown kind or wrong length makes `take` answer false, which stops the server as a wiring defect.
+  A binding is `{system, tick_kind, wake_kind}`, the wake in the tick's scope. `drvclock_holding` added (5.2's cover).
+- Whole tree at this merge (c76fb60d): 2,503 result files and 20,586 tests per mode, all pass.
