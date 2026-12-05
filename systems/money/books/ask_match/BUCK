@@ -1,0 +1,87 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "ask_match",
+    srcs = glob(["src/*.c"]),
+    headers = ["ask_match.h"] + glob(["src/*.h"]),
+    deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/eutime:eutime",
+        "//lib/fmt/jdom:jdom",
+        "//lib/rt/evcontract:evcontract",
+        "//lib/view/argday:argday",
+        "//lib/view/argpick:argpick",
+        "//lib/view/args:args",
+        "//lib/view/argtext:argtext",
+    ],
+    exported_deps = [
+        "//lib/rt/evdecl:evdecl",
+        "//systems/money/books/bankbook:bankbook",
+        "//systems/money/books/catalog:catalog",
+        "//systems/money/books/recon:recon",
+        "//systems/money/shared/money_bank:money_bank",
+        "//systems/money/shared/money_invoices:money_invoices",
+        "//systems/money/shared/money_ledger_shared:money_ledger_shared",
+        "//systems/money/shared/money_venue:money_venue",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "bench",
+    srcs = ["tests/ask_match_bench.c", "tests/ask_match_expect.c"],
+    headers = ["tests/ask_match_bench.h"],
+    exported_deps = [
+        ":ask_match",
+        "//lib/base/core:core",
+        "//lib/fmt/eutime:eutime",
+        "//lib/rt/evtest:evtest",
+        "//systems/money/books/bankbook:bankbook",
+        "//systems/money/books/catalog:catalog",
+        "//systems/money/books/recon:recon",
+        "//systems/money/shared/money_bank:money_bank",
+        "//systems/money/shared/money_invoices:money_invoices",
+        "//systems/money/shared/money_ledger_shared:money_ledger_shared",
+        "//systems/money/shared/money_venue:money_venue",
+    ],
+)
+
+c_test(
+    name = "ask_match_args_test",
+    srcs = ["tests/ask_match_args_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "ask_match_request_test",
+    srcs = ["tests/ask_match_request_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "ask_match_call_test",
+    srcs = ["tests/ask_match_call_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "ask_match_stored_test",
+    srcs = ["tests/ask_match_stored_test.c"],
+    deps = [":bench"],
+)
+
+c_library(
+    name = "model",
+    srcs = ["tests/ask_match_model.c", "tests/ask_match_model_match.c"],
+    headers = ["tests/ask_match_model.h"],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//systems/money/books/catalog:catalog",
+    ],
+)
+
+c_fuzz(
+    name = "ask_match_fuzz",
+    srcs = ["tests/ask_match_fuzz.c"],
+    deps = [":bench", ":model", "//lib/rt/evcat:evcat"],
+)
