@@ -100,7 +100,7 @@ static void t_the_phase_1_application_is_unchanged(ctest_t *test) {
     CHECK(test, demo_application.systems[DEMO_KIOSK] == &kiosk_system);
     CHECK(test, demo_application.systems[DEMO_TALLY] == &tally_system);
     CHECK_EQ_U64(test, demo_application.route_count, 4);
-    CHECK_EQ_U64(test, DEMO_PLAN_KINDS, 25);
+    CHECK_EQ_U64(test, DEMO_PLAN_KINDS, 26);
     CHECK_EQ_U64(test, DEMO_PLAN_REFS, 19);
     CHECK_EQ_U64(test, DEMO_PLAN_INSTANCES, 4);
     CHECK_EQ_U64(test, demo_application.routes[3].into_kind, DESK_ROLL_PRESENT);

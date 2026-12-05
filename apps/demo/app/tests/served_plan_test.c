@@ -37,9 +37,9 @@ static void t_the_served_plan_builds_in_strict_mode(ctest_t *test) {
 static void t_the_served_plan_sizes_are_pinned(ctest_t *test) {
     CHECK_EQ_U64(test, served_bench_build(&bench, EVWIRE_STRICT), EVPLAN_OK);
     CHECK_EQ_U64(test, kinds_of(DEMO_SERVED_KIOSK), 9);
-    CHECK_EQ_U64(test, kinds_of(DEMO_SERVED_TALLY), 18);
-    CHECK_EQ_U64(test, kinds_of(DEMO_SERVED_FRONT), 48);
-    CHECK_EQ_U64(test, DEMO_SERVED_PLAN_KINDS, 75);
+    CHECK_EQ_U64(test, kinds_of(DEMO_SERVED_TALLY), 19);
+    CHECK_EQ_U64(test, kinds_of(DEMO_SERVED_FRONT), 49);
+    CHECK_EQ_U64(test, DEMO_SERVED_PLAN_KINDS, 77);
     CHECK_EQ_U64(test, DEMO_SERVED_PLAN_REFS, 115);
     CHECK_EQ_U64(test, DEMO_SERVED_PLAN_INSTANCES, 18);
 }
