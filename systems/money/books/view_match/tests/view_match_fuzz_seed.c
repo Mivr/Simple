@@ -43,20 +43,21 @@ static int64_t modest(fuzz_cursor *source) {
 
 static void seed_book(fuzz_cursor *source) {
     vm_account_seed account = {.label = "main", .kind = BOOKS_ACCOUNT_BANK, .currency = VM_EUR, .opened = "2026-01-01"};
-    vm_statement_seed statement = {.account = 1, .from = "2026-11-01", .until = "2026-11-30", .n_lines = FUZZ_LINES};
+    uint32_t total = fuzz_pick(source, 12) == 0u ? FUZZ_FLOOD : FUZZ_LINES;
+    vm_statement_seed statement = {.account = 1, .from = "2026-11-01", .until = "2026-11-30", .n_lines = total};
     vm_account(&account);
     account.label = "leva;two";
     account.currency = currencies[fuzz_pick(source, 4)];
     vm_account(&account);
     vm_statement(&statement);
-    for (uint32_t place = 0; place < FUZZ_LINES; place++) {
+    for (uint32_t place = 0; place < total; place++) {
         vm_line_seed line = {.statement = 1, .booked = days[fuzz_pick(source, 6)], .seq = (uint16_t)(place + 1u),
                              .kind = (uint8_t)(1u + fuzz_pick(source, 5)), .amount_cents = modest(source),
                              .name = names[fuzz_pick(source, 4)], .reference = names[fuzz_pick(source, 4)],
                              .party_account = fuzz_pick(source, 3) == 0u ? "BG95EXMP12341012345678" : NULL};
         vm_line(&line);
     }
-    for (uint32_t place = 0; place < FUZZ_LINES; place++) {
+    for (uint32_t place = 0; place < total; place++) {
         books_bankbook_line_set *held = &vm_book()->lines[place].line;
         if (fuzz_pick(source, 8) == 0u) held->void_reason = (uint8_t)(1u + fuzz_pick(source, 5));
         if (fuzz_pick(source, 8) == 0u) held->flags |= BOOKS_LINE_AGGREGATE;

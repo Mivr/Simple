@@ -4,7 +4,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-enum { FUZZ_LINES = 6, FUZZ_ENTRIES = 3, FUZZ_INVOICES = 3, FUZZ_REQUESTS = 2, FUZZ_MATCHES = 5 };
+enum { FUZZ_LINES = 6, FUZZ_ENTRIES = 3, FUZZ_INVOICES = 3, FUZZ_REQUESTS = 2, FUZZ_MATCHES = 5, FUZZ_FLOOD = 260 };
 
 typedef struct {
     const uint8_t *data;

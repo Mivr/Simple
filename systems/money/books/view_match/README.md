@@ -23,20 +23,17 @@ no state and takes no tick. It reads `books.book`, `books.matches`, `money.ledge
   The "could not be recorded" texts of the old tools for a note or a reason are not reachable now (the note travels inline).
 - Payee and night of an "explained by reason" come from the stored reason member.
 
-## Open point (STOPPED)
+## In transit
 
-A line state "in transit" needs a per-match in-transit rule. `recon` has no public function for it and the brief forbids a
-third private copy, so `view_match_in_transit` returns false: a line settled by exactly one in-transit match prints "matched".
-What is needed: a public `recon_match_in_transit(const recon_matches *, uint32_t match)` (or an export of `recon`'s walker).
+The line state "in transit" comes from `recon_match_in_transit` in `recon`, the same walker `recon_transit` uses.
 
 ## Tests and fuzz
 
 Directed tests are in `tests/`. The fuzz `view_match_fuzz` builds a small random book and random answers (tools, outcomes,
-tails, missing reads) and compares the module with a plain-C model of the reply class: silence, text echo, broken text, tool and
-outcome fit, the "Suggestions " head. It does not model the full text of a DONE reply; those texts are covered by the directed
-tests, which port the old reply cases with invented values. One input in 64 goes through the event kit. Repeat a run with:
+tails, missing reads) and compares the module byte for byte with a plain-C model of the full reply text of the four tools (suggest, apply, match,
+unmatch, void), every outcome. The model never calls the module. Some runs seed 260 lines to reach the text budget. One input in 64 goes through the event kit. Repeat a run with:
 
     setarch -R <binary> -seed=1 -runs=200000 -reload=0
 
-(about 45 seconds). `tests/mutate.sh <worktree>` applies seven guard mutations one at a time, runs the tests and the fuzz,
+(about 45 seconds). `tests/mutate.sh <worktree>` applies nine mutations one at a time, runs the tests and the fuzz,
 restores `src/` and prints `git status`.
