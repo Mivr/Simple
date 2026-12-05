@@ -11,6 +11,7 @@ typedef struct {
     uint32_t counts[FUZZ_KINDS];
     uint64_t amounts;
     uint32_t cut;
+    uint64_t requests;
     uint64_t text_bytes;
     uint32_t next_line;
     uint32_t next_match;

@@ -156,6 +156,12 @@ static void report(const kit_record *record, fuzz_seen *seen) {
     for (uint32_t index = 0; index < BOOKS_AMOUNTS; index++) seen->amounts += (uint64_t)event.amounts[index];
 }
 
+static void rejected(const kit_record *record, fuzz_seen *seen) {
+    books_monthend_rejected event;
+    memcpy(&event, record->copy, sizeof event);
+    seen->requests += event.request;
+}
+
 static void one(const kit_record *record, fuzz_seen *seen) {
     if (record->type != RAWFILE_EVENT || record->system != KIT_BOOKS + 1u) return;
     if (record->head.kind == INVOICES_READING_SET) reading(record, seen);
@@ -166,6 +172,7 @@ static void one(const kit_record *record, fuzz_seen *seen) {
     if (record->head.kind == BOOKS_RECON_DISSOLVED) dissolved(record, seen);
     if (record->head.kind == BOOKS_MONTHEND_CLOSED) closed(record, seen);
     if (record->head.kind == BOOKS_FISCAL_REPORT_SET) report(record, seen);
+    if (record->head.kind == BOOKS_MONTHEND_REJECTED) rejected(record, seen);
 }
 
 static void check_counts(void) {
@@ -192,5 +199,6 @@ void fuzz_check_records(bool raw_used) {
     check_counts();
     fuzz_require(seen.text_bytes == fuzz_generated.text_bytes);
     fuzz_require(seen.amounts == fuzz_generated.amounts);
+    fuzz_require(seen.requests == fuzz_generated.requests);
     fuzz_require(seen.missing_bits == fuzz_generated.cut);
 }

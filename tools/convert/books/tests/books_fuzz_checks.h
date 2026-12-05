@@ -10,6 +10,7 @@
 typedef struct {
     uint64_t text_bytes;
     uint64_t amounts;
+    uint64_t requests;
     uint32_t missing_bits;
 } fuzz_seen;
 

@@ -99,6 +99,7 @@ c_library(
         ":kit",
         ":old",
         ":oldlog",
+        "//systems/money/invoices/catalog:catalog",
         "//tools/convert/frame:frame",
     ],
 )

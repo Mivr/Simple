@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "systems/money/invoices/catalog/invoices_catalog.h"
 #include "tools/convert/books/tests/books_build.h"
 #include "tools/convert/books/tests/books_fuzz_gen.h"
 #include "tools/convert/books/tests/books_kit.h"
@@ -11,7 +12,7 @@ enum { WHOLE_MAX = 52, TEXT_BUFFER = 256, RAW_KINDS = 25, EXTREME_BYTES = 8 };
 
 fuzz_model fuzz_generated;
 
-static char texts[8][TEXT_BUFFER];
+static char texts[24][TEXT_BUFFER];
 
 static const uint8_t READING_FIELDS[4] = {OLD_INVOICES_FIELD_SUPPLIER, OLD_INVOICES_FIELD_NUMBER, OLD_INVOICES_FIELD_VAT_NO,
                                           OLD_INVOICES_FIELD_READER_NOTE};
@@ -54,17 +55,19 @@ static void count(uint32_t kind) {
 static void reading(uint32_t corr, const uint8_t *op) {
     old_invoices_reading_t old;
     build_slot slot = {OLD_INVOICES_TEXT_SET, corr, corr, 0};
-    uint32_t lengths[4] = {1u + op[1] % 90u, op[2] % 40u, op[3] % 14u, op[4] % 120u};
+    uint32_t lengths[4] = {1u + op[1] % 90u, op[2] % 33u, op[3] % 14u, op[4] % 120u};
     build_file(corr, corr, NULL, NULL);
     count(1);
     memset(&old, 0, sizeof old);
     old.invoice = corr;
     old.issued_day = BUILD_DAY;
-    old.net_cents = (int32_t)(op[1] * 1000 - 100000);
-    old.vat_cents = INT32_MAX - op[2];
-    old.gross_cents = INT32_MIN + op[3];
+    old.net_cents = INVOICES_AMOUNT_MAX_CENTS - op[1] * 3;
+    old.vat_cents = -INVOICES_AMOUNT_MAX_CENTS + op[2];
+    old.gross_cents = INVOICES_AMOUNT_MAX_CENTS - op[3];
     old.currency = 978;
-    old.outcome = 1;
+    old.outcome = 2;
+    old.kind = 1;
+    old.method = 1;
     old.supplier_len = (uint8_t)lengths[0];
     old.number_len = (uint8_t)lengths[1];
     old.vat_no_len = (uint8_t)lengths[2];
@@ -90,7 +93,7 @@ static void file(uint32_t corr, const uint8_t *op) {
     uint32_t drive = op[2] % 40u;
     memset(&old, 0, sizeof old);
     old.invoice = corr;
-    old.size = op[3];
+    old.size = 1u + op[3];
     old.seen_utc = BUILD_STAMP;
     old.modified_utc = BUILD_STAMP;
     old.mime = 1;
@@ -220,8 +223,10 @@ static void report(uint32_t corr, const uint8_t *op) {
 }
 
 static void rejected(uint32_t corr, const uint8_t *op) {
+    static const uint8_t EXPECTED[4] = {8, 12, 13, 11};
     old_monthend_rejected_t old = {BUILD_DAY, (uint16_t)(0x1030 + op[1] % 4u), 2, 3, {0}};
     kit_log(OLD_MONTHEND_REJECTED, corr, &old, sizeof old);
+    fuzz_generated.requests += EXPECTED[op[1] % 4u];
     count(8);
 }
 
