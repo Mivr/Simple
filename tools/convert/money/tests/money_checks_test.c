@@ -33,6 +33,9 @@ static void t_exactly_the_old_stored_kinds_are_claimed(ctest_t *test) {
     CHECK_EQ_U64(test, claimed, 43);
     CHECK(test, money_convert_claims(OLD_SALES_RECEIPT_SET) && money_convert_claims(OLD_PAYREQ_REJECTED));
     CHECK(test, money_convert_claims(OLD_POS_ITEM_SET) && money_convert_claims(OLD_POS_CATEGORY_DROPPED));
+}
+
+static void t_the_old_commands_are_not_claimed(ctest_t *test) {
     CHECK(test, !money_convert_claims(OLD_SALES_PUT_RECEIPT) && !money_convert_claims(OLD_SALES_REJECTED + 1u));
     CHECK(test, !money_convert_claims(OLD_POS_PUT_ITEM) && !money_convert_claims(OLD_POS_CATEGORY_DROPPED + 1u));
     CHECK(test, !money_convert_claims(OLD_LEDGER_ADD_ENTRY) && !money_convert_claims(OLD_PAYREQ_REQUEST));
@@ -169,6 +172,7 @@ static void t_a_reason_set_past_the_pool_stops(ctest_t *test) {
 }
 
 CTEST_SUITE("money_convert_checks", {"exactly_the_old_stored_kinds_are_claimed", t_exactly_the_old_stored_kinds_are_claimed},
+            {"the_old_commands_are_not_claimed", t_the_old_commands_are_not_claimed},
             {"a_version_other_than_one_is_unmapped", t_a_version_other_than_one_is_unmapped},
             {"bytes_past_the_old_payload_stop", t_bytes_past_the_old_payload_stop},
             {"the_ledger_pool_fits_to_its_last_byte", t_the_ledger_pool_fits_to_its_last_byte},

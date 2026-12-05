@@ -12,8 +12,13 @@ enum { NIGHT = 20100, STAMP = 1736600000, WALLET = 7 };
 
 static const char IBAN[] = "XX00TEST0000000000000001";
 
-static const kit_record *one_record(ctest_t *test, uint16_t type, const void *payload, uint32_t bytes, uint16_t kind) {
-    int found = kit_one(type, payload, bytes, kind);
+typedef struct {
+    uint16_t type;
+    uint16_t kind;
+} kind_pair;
+
+static const kit_record *one_record(ctest_t *test, kind_pair pair, const void *payload, uint32_t bytes) {
+    int found = kit_one(pair.type, payload, bytes, pair.kind);
     CHECK(test, found >= 0);
     return found < 0 ? &kit_records[0] : &kit_records[found];
 }
@@ -22,8 +27,8 @@ static void identity(uint8_t *bytes, uint8_t seed) {
     for (uint8_t index = 0; index < OLD_BANK_ID_BYTES; index++) bytes[index] = (uint8_t)(seed + index * 3u);
 }
 
-static void same_bytes(ctest_t *test, uint16_t type, const void *old, uint32_t bytes, uint16_t kind) {
-    const kit_record *record = one_record(test, type, old, bytes, kind);
+static void same_bytes(ctest_t *test, kind_pair pair, const void *old, uint32_t bytes) {
+    const kit_record *record = one_record(test, pair, old, bytes);
     CHECK_EQ_U64(test, record->bytes, bytes);
     CHECK_EQ_MEM(test, record->copy, bytes, old, bytes);
 }
@@ -41,12 +46,12 @@ static void t_cardpay_sale_set_keeps_its_bytes(ctest_t *test) {
     old.status = 1;
     old.type = 1;
     old.flags = 1;
-    same_bytes(test, OLD_CARDPAY_SALE_SET, &old, sizeof old, BANK_CARDPAY_SALE_SET);
+    same_bytes(test, (kind_pair){OLD_CARDPAY_SALE_SET, BANK_CARDPAY_SALE_SET}, &old, sizeof old);
 }
 
 static void t_cardpay_taken_up_to_keeps_its_mark(ctest_t *test) {
     old_cardpay_taken_up_to_t old = {STAMP};
-    same_bytes(test, OLD_CARDPAY_TAKEN_UP_TO, &old, sizeof old, BANK_CARDPAY_TAKEN_UP_TO);
+    same_bytes(test, (kind_pair){OLD_CARDPAY_TAKEN_UP_TO, BANK_CARDPAY_TAKEN_UP_TO}, &old, sizeof old);
 }
 
 static void t_cardpay_rejected_maps_each_command(ctest_t *test) {
@@ -58,7 +63,7 @@ static void t_cardpay_rejected_maps_each_command(ctest_t *test) {
         old.night = NIGHT;
         old.command = (uint16_t)(OLD_CARDPAY_PUT_SALE + command);
         old.reason = 3;
-        memcpy(&event, one_record(test, OLD_CARDPAY_REJECTED, &old, sizeof old, BANK_CARDPAY_REJECTED)->copy, sizeof event);
+        memcpy(&event, one_record(test, (kind_pair){OLD_CARDPAY_REJECTED, BANK_CARDPAY_REJECTED}, &old, sizeof old)->copy, sizeof event);
         CHECK_EQ_U64(test, event.command, command + 1u);
         CHECK_EQ_U64(test, event.reason, 3);
         CHECK_EQ_MEM(test, event.sale, sizeof event.sale, old.sale, sizeof old.sale);
@@ -75,7 +80,7 @@ static void t_wallet_balance_set_keeps_its_bytes(ctest_t *test) {
     old.changed_utc = STAMP;
     old.currency = 999;
     old.primary = 1;
-    same_bytes(test, OLD_WALLET_BALANCE_SET, &old, sizeof old, BANK_WALLET_BALANCE_SET);
+    same_bytes(test, (kind_pair){OLD_WALLET_BALANCE_SET, BANK_WALLET_BALANCE_SET}, &old, sizeof old);
 }
 
 static void t_wallet_beneficiary_set_keeps_its_bytes(ctest_t *test) {
@@ -87,7 +92,7 @@ static void t_wallet_beneficiary_set_keeps_its_bytes(ctest_t *test) {
     old.iban_len = sizeof IBAN - 1u;
     old.flags = 1;
     old.currency = 999;
-    same_bytes(test, OLD_WALLET_BENEFICIARY_SET, &old, sizeof old, BANK_WALLET_BENEFICIARY_SET);
+    same_bytes(test, (kind_pair){OLD_WALLET_BENEFICIARY_SET, BANK_WALLET_BENEFICIARY_SET}, &old, sizeof old);
 }
 
 static void t_wallet_beneficiary_named_keeps_its_bytes(ctest_t *test) {
@@ -97,7 +102,7 @@ static void t_wallet_beneficiary_named_keeps_its_bytes(ctest_t *test) {
     old.field = 1;
     old.len = 12;
     memcpy(old.text, "Test Company", 12);
-    same_bytes(test, OLD_WALLET_BENEFICIARY_NAMED, &old, sizeof old, BANK_WALLET_BENEFICIARY_NAMED);
+    same_bytes(test, (kind_pair){OLD_WALLET_BENEFICIARY_NAMED, BANK_WALLET_BENEFICIARY_NAMED}, &old, sizeof old);
 }
 
 static void t_wallet_txn_set_keeps_its_bytes(ctest_t *test) {
@@ -112,7 +117,7 @@ static void t_wallet_txn_set_keeps_its_bytes(ctest_t *test) {
     old.type = 2;
     old.text_len = 9;
     memcpy(old.text, "card fees", 9);
-    same_bytes(test, OLD_WALLET_TXN_SET, &old, sizeof old, BANK_WALLET_TXN_SET);
+    same_bytes(test, (kind_pair){OLD_WALLET_TXN_SET, BANK_WALLET_TXN_SET}, &old, sizeof old);
 }
 
 static void t_wallet_rejected_maps_each_command(ctest_t *test) {
@@ -123,7 +128,7 @@ static void t_wallet_rejected_maps_each_command(ctest_t *test) {
         identity(old.record, 8);
         old.command = (uint16_t)(OLD_WALLET_PUT_BALANCE + command);
         old.reason = 5;
-        memcpy(&event, one_record(test, OLD_WALLET_REJECTED, &old, sizeof old, BANK_WALLET_REJECTED)->copy, sizeof event);
+        memcpy(&event, one_record(test, (kind_pair){OLD_WALLET_REJECTED, BANK_WALLET_REJECTED}, &old, sizeof old)->copy, sizeof event);
         CHECK_EQ_U64(test, event.command, command + 1u);
         CHECK_EQ_U64(test, event.reason, 5);
     }

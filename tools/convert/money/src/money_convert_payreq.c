@@ -37,7 +37,6 @@ convert_rc money_convert_write_request(money_convert *money, convert *frame) {
     event = added_event(&old, reason);
     memcpy(money->payload, &event, sizeof event);
     memcpy(money->payload + sizeof event, money->reason.text, reason);
-    if (reason != 0) money->reason.open = 0;
     out.bytes = (uint32_t)(sizeof event + reason);
     out.when = old.requested_utc;
     out.text_bytes = reason;
@@ -72,8 +71,13 @@ static convert_rc write_reason(money_convert *money, convert *frame) {
     event.text_bytes = length;
     memcpy(money->payload, &event, sizeof event);
     memcpy(money->payload + sizeof event, money->reason.text, length);
-    money->reason.open = 0;
     return money_convert_emit(money, frame, &out);
+}
+
+static bool reason_opens(money_convert *money, const textparts_part_t *part, uint32_t request) {
+    if (part->part != 0 || !reason_expected(money, request)) return false;
+    money_convert_stage_open(&money->reason, request, part->field, BANK_REASON_MAX);
+    return true;
 }
 
 static convert_rc reason_alone(money_convert *money, const convert_old *record, convert *frame) {
@@ -85,10 +89,8 @@ static convert_rc reason_alone(money_convert *money, const convert_old *record, 
         return money_convert_stop(frame, BANK_PAYREQ_REASON_SET, NO_REQUEST, request);
     }
     owned = money_convert_stage_owns(&money->reason, request, part.field);
-    if (!owned && (part.part != 0 || !reason_expected(money, request))) {
-        return money_convert_stop(frame, BANK_PAYREQ_REASON_SET, NO_REQUEST, request);
-    }
-    if (!owned) money_convert_stage_open(&money->reason, request, part.field, BANK_REASON_MAX);
+    if (owned && money_convert_stage_repeats(&money->reason, &part)) return CONVERT_OK;
+    if (!owned && !reason_opens(money, &part, request)) return money_convert_stop(frame, BANK_PAYREQ_REASON_SET, NO_REQUEST, request);
     result = money_convert_stage_apply(&money->reason, &part, frame, BANK_PAYREQ_REASON_SET);
     if (result != CONVERT_OK || !money_convert_stage_complete(&money->reason)) return result;
     return write_reason(money, frame);

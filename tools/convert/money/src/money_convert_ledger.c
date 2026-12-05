@@ -41,6 +41,10 @@ static money_ledger_entry_added entry_event(const old_ledger_entry_t *old, uint1
     return event;
 }
 
+static bool ends_in_zeros(const char *text, uint32_t size, uint32_t used) {
+    return used <= size && money_convert_zero((const unsigned char *)text + used, size - used);
+}
+
 convert_rc money_convert_write_entry(money_convert *money, convert *frame) {
     old_ledger_entry_t old;
     money_ledger_entry_added event;
@@ -49,9 +53,7 @@ convert_rc money_convert_write_entry(money_convert *money, convert *frame) {
     uint16_t note;
     memcpy(&old, money->hold.record, sizeof old);
     counterparty = text_length(old.counterparty, sizeof old.counterparty);
-    if (!money_convert_zero((const unsigned char *)old.counterparty + counterparty, (uint32_t)(sizeof old.counterparty - counterparty))) {
-        return money_convert_stop(frame, out.kind, COUNTERPARTY, counterparty);
-    }
+    if (!ends_in_zeros(old.counterparty, sizeof old.counterparty, counterparty)) return money_convert_stop(frame, out.kind, COUNTERPARTY, counterparty);
     if (old.reserved != 0) return money_convert_stop(frame, out.kind, RESERVED, old.reserved);
     note = note_bytes(money, old.entry, OLD_LEDGER_TEXT_ENTRY_NOTE, old.note_len);
     event = entry_event(&old, counterparty, note);
@@ -103,10 +105,7 @@ static convert_rc write_void(money_convert *money, const convert_old *record, co
     money_ledger_entry_voided event;
     money_convert_out out = {MONEY_LEDGER_ENTRY_VOIDED, sizeof event, CONVERT_TIME_WHEN, 0, 0};
     memcpy(&old, record->payload, sizeof old);
-    if (old.reason_len > sizeof old.reason ||
-        !money_convert_zero((const unsigned char *)old.reason + old.reason_len, (uint32_t)(sizeof old.reason - old.reason_len))) {
-        return money_convert_stop(frame, out.kind, REASON, old.reason_len);
-    }
+    if (!ends_in_zeros(old.reason, sizeof old.reason, old.reason_len)) return money_convert_stop(frame, out.kind, REASON, old.reason_len);
     memset(&event, 0, sizeof event);
     event.entry = old.entry;
     event.voided_by = old.voided_by;
@@ -132,13 +131,14 @@ static convert_rc apply_part(money_convert *money, const convert_old *record, co
     textparts_part_t part;
     uint32_t owner = 0;
     uint16_t kind = money->hold.held == MONEY_CONVERT_HELD_COUNT ? MONEY_LEDGER_COUNT_RECORDED : MONEY_LEDGER_ENTRY_ADDED;
-    bool kept = money->hold.held != MONEY_CONVERT_HELD_NONE && money->hold.held != MONEY_CONVERT_HELD_REQUEST;
-    if (!money_convert_part_of(record, &part, &owner) || !kept || !money_convert_stage_owns(&money->note, owner, part.field)) {
+    bool held = money->hold.held != MONEY_CONVERT_HELD_NONE && money->hold.held != MONEY_CONVERT_HELD_REQUEST;
+    if (!money_convert_part_of(record, &part, &owner) || !money_convert_stage_owns(&money->note, owner, part.field)) {
         return money_convert_stop(frame, kind, NO_RECORD, owner);
     }
     if (money_convert_stage_complete(&money->note) && money->note.state.len == money->note.capacity) {
         return part_matches(&money->note, &part) ? CONVERT_OK : money_convert_stop(frame, kind, TEXT_DONE, part.part);
     }
+    if (!held) return money_convert_stage_repeats(&money->note, &part) ? CONVERT_OK : money_convert_stop(frame, kind, NO_RECORD, owner);
     return money_convert_stage_apply(&money->note, &part, frame, kind);
 }
 

@@ -13,7 +13,7 @@
 enum { POKES = 6, KEY = 11, GROUP = 3, CHANGE = 5 };
 
 typedef struct {
-    uint8_t at;
+    uint8_t offset;
     uint8_t bytes;
     uint32_t value;
 } poke;
@@ -52,7 +52,7 @@ static void fill(const pos_case *row, unsigned char *payload) {
     memset(payload, 0, CONVERT_OLD_PAYLOAD_BYTES);
     for (uint32_t index = 0; index < POKES && row->pokes[index].bytes != 0; index++) {
         for (uint32_t byte = 0; byte < row->pokes[index].bytes; byte++) {
-            payload[row->pokes[index].at + byte] = (unsigned char)(row->pokes[index].value >> (8u * byte));
+            payload[row->pokes[index].offset + byte] = (unsigned char)(row->pokes[index].value >> (8u * byte));
         }
     }
     if (row->text != NULL) memcpy(payload + row->text_at, row->text, strlen(row->text));

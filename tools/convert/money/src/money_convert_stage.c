@@ -31,14 +31,14 @@ bool money_convert_stage_owns(const money_convert_stage *stage, uint32_t owner, 
     return stage->open != 0 && stage->owner == owner && stage->field == field;
 }
 
-static bool already_applied(const money_convert_stage *stage, const textparts_part_t *part) {
+bool money_convert_stage_repeats(const money_convert_stage *stage, const textparts_part_t *part) {
     const textparts_state_t *state = &stage->state;
     if (state->n_parts != part->n_parts || state->next_part != part->part + 1u || state->len < part->len) return false;
     return memcmp(stage->text + state->len - part->len, part->text, part->len) == 0;
 }
 
 convert_rc money_convert_stage_apply(money_convert_stage *stage, const textparts_part_t *part, convert *frame, uint16_t kind) {
-    if (already_applied(stage, part)) return CONVERT_OK;
+    if (money_convert_stage_repeats(stage, part)) return CONVERT_OK;
     if (textparts_apply(&stage->state, stage->text, stage->capacity, part) == TEXTPARTS_REFUSED) {
         return money_convert_stop(frame, kind, PART, part->part);
     }

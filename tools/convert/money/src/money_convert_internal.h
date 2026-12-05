@@ -57,6 +57,7 @@ void money_convert_stage_open(money_convert_stage *stage, uint32_t owner, uint8_
 bool money_convert_stage_owns(const money_convert_stage *stage, uint32_t owner, uint8_t field);
 convert_rc money_convert_stage_apply(money_convert_stage *stage, const textparts_part_t *part, convert *frame, uint16_t kind);
 bool money_convert_stage_complete(const money_convert_stage *stage);
+bool money_convert_stage_repeats(const money_convert_stage *stage, const textparts_part_t *part);
 
 bool money_convert_keeps(const money_convert *money, const convert_old *record);
 convert_rc money_convert_take(money_convert *money, const convert_old *record, convert *frame);

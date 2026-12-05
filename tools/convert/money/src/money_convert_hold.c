@@ -72,7 +72,6 @@ convert_rc money_convert_flush(money_convert *money, convert *frame) {
     if (money->hold.held == MONEY_CONVERT_HELD_NONE) return CONVERT_OK;
     result = write_held(money, frame);
     money->hold.held = MONEY_CONVERT_HELD_NONE;
-    money->note.open = 0;
     for (uint32_t index = 0; index < money->hold.queued && result == CONVERT_OK; index++) {
         result = money_convert_rejected(money, &money->hold.queue[index], frame);
     }

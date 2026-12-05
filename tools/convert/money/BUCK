@@ -140,3 +140,21 @@ c_test(
         "//systems/club/bank/wallet:wallet",
     ],
 )
+
+c_library(
+    name = "fuzz_checks",
+    srcs = ["tests/money_fuzz_checks.c"],
+    headers = ["tests/money_fuzz_checks.h"],
+    deps = [
+        ":kit",
+        "//systems/money/bank/catalog:catalog",
+        "//systems/money/money/catalog:catalog",
+    ],
+    exported_deps = ["//tools/convert/frame:frame"],
+)
+
+c_fuzz(
+    name = "money_fuzz",
+    srcs = ["tests/money_fuzz.c"],
+    deps = _TEST_DEPS + [":fuzz_checks"],
+)
