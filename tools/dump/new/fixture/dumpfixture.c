@@ -69,7 +69,7 @@ const void *fixture_image(size_t *bytes) {
     return image;
 }
 
-static void fact(uint16_t type, const void *payload, size_t bytes) {
+void fixture_fact(uint16_t type, const void *payload, size_t bytes) {
     unsigned char *record = image + image_bytes;
     if (image_bytes + RECORD_BYTES > sizeof image) return;
     memset(record, 0, RECORD_BYTES);
@@ -101,7 +101,7 @@ static void brand(uint8_t number, const char *name, const char *url) {
     payload.brand = number;
     copy_text(payload.name, sizeof payload.name, name);
     copy_text(payload.url_base, sizeof payload.url_base, url);
-    fact(OLD_CAL_BRAND_SET, &payload, sizeof payload);
+    fixture_fact(OLD_CAL_BRAND_SET, &payload, sizeof payload);
 }
 
 static void calendar_text(uint16_t type, unsigned number, const char *words) {
@@ -109,7 +109,7 @@ static void calendar_text(uint16_t type, unsigned number, const char *words) {
     memset(&payload, 0, sizeof payload);
     fill_id(payload.identity, number);
     copy_text(payload.text, sizeof payload.text, words);
-    fact(type, &payload, sizeof payload);
+    fixture_fact(type, &payload, sizeof payload);
 }
 
 static void event(unsigned number, uint8_t extra_brands) {
@@ -123,7 +123,7 @@ static void event(unsigned number, uint8_t extra_brands) {
     core.status = 1;
     core.kind = (uint8_t)(number % 3u);
     core.flags = (uint8_t)(number % 2u);
-    fact(OLD_CAL_EVENT_SET, &core, sizeof core);
+    fixture_fact(OLD_CAL_EVENT_SET, &core, sizeof core);
 }
 
 static void series(unsigned number, const char *name) {
@@ -131,20 +131,20 @@ static void series(unsigned number, const char *name) {
     memset(&payload, 0, sizeof payload);
     fill_id(payload.identity, number);
     copy_text(payload.name, sizeof payload.name, name);
-    fact(OLD_CAL_SERIES_SET, &payload, sizeof payload);
+    fixture_fact(OLD_CAL_SERIES_SET, &payload, sizeof payload);
 }
 
 static void event_series(unsigned number, unsigned series_number) {
     old_cal_event_series_t payload;
     fill_id(payload.identity, number);
     fill_id(payload.series, series_number);
-    fact(OLD_CAL_EVENT_SERIES_SET, &payload, sizeof payload);
+    fixture_fact(OLD_CAL_EVENT_SERIES_SET, &payload, sizeof payload);
 }
 
 static void remove_event(unsigned number) {
     old_cal_event_id_t payload;
     fill_id(payload.identity, number);
-    fact(OLD_CAL_EVENT_REMOVED, &payload, sizeof payload);
+    fixture_fact(OLD_CAL_EVENT_REMOVED, &payload, sizeof payload);
 }
 
 static void calendar_rejected(unsigned number) {
@@ -152,7 +152,7 @@ static void calendar_rejected(unsigned number) {
     memset(&payload, 0, sizeof payload);
     fill_id(payload.identity, number);
     payload.reason = REJECT_BAD_TIME;
-    fact(OLD_CAL_REJECTED, &payload, sizeof payload);
+    fixture_fact(OLD_CAL_REJECTED, &payload, sizeof payload);
 }
 
 void fixture_calendar(void) {
@@ -177,7 +177,7 @@ static void person_text(uint16_t type, uint32_t person, const char *words) {
     memset(&payload, 0, sizeof payload);
     payload.person = person;
     copy_text(payload.text, sizeof payload.text, words);
-    fact(type, &payload, sizeof payload);
+    fixture_fact(type, &payload, sizeof payload);
 }
 
 static void person(uint32_t number, const char *name, const char *email) {
@@ -193,8 +193,8 @@ void fixture_people(void) {
     person(3, "Third \xc3\xa9", "third@example.org");
     person(4, "Fourth", NULL);
     person_text(OLD_PEOPLE_NAMED, 2, "Second Renamed");
-    fact(OLD_PEOPLE_REMOVED, &removal, sizeof removal);
-    fact(OLD_PEOPLE_REJECTED, &rejection, sizeof rejection);
+    fixture_fact(OLD_PEOPLE_REMOVED, &removal, sizeof removal);
+    fixture_fact(OLD_PEOPLE_REJECTED, &rejection, sizeof rejection);
 }
 
 static void reservation(unsigned number, unsigned event_number, uint8_t texts) {
@@ -210,7 +210,7 @@ static void reservation(unsigned number, unsigned event_number, uint8_t texts) {
     core.status = STATUS_ACTIVE;
     core.texts = texts;
     memcpy(core.lang, "bg", 2);
-    fact(OLD_RESV_SET, &core, sizeof core);
+    fixture_fact(OLD_RESV_SET, &core, sizeof core);
 }
 
 static void change_owner(uint8_t owner[ID_BYTES], uint32_t change) {
@@ -227,7 +227,7 @@ static void text_parts(uint16_t type, const uint8_t *owner, uint8_t field, const
         textparts_make(text, index, &part);
         memcpy(part.owner, owner, ID_BYTES);
         part.field = field;
-        fact(type, &part, sizeof part);
+        fixture_fact(type, &part, sizeof part);
     }
 }
 
@@ -255,7 +255,7 @@ void fixture_reservations(void) {
     reservation_text(4, TEXT_NAME, "Guest Four");
     reservation_text(4, TEXT_REASON, "changed plans");
     fill_id(cancelled.identity, 4);
-    fact(OLD_RESV_CANCELLED_AT, &cancelled, sizeof cancelled);
+    fixture_fact(OLD_RESV_CANCELLED_AT, &cancelled, sizeof cancelled);
 }
 
 static void request(unsigned change, unsigned number, uint8_t kind, uint8_t fields) {
@@ -273,7 +273,7 @@ static void request(unsigned change, unsigned number, uint8_t kind, uint8_t fiel
     payload.party = 4;
     payload.texts = (fields & FIELD_NOTES) != 0 ? BIT_NOTES : 0;
     memcpy(payload.lang, "en", 2);
-    fact(OLD_RESV_REQUESTED, &payload, sizeof payload);
+    fixture_fact(OLD_RESV_REQUESTED, &payload, sizeof payload);
 }
 
 static void outcome(uint16_t type, unsigned change, unsigned number, const char *reason) {
@@ -285,7 +285,7 @@ static void outcome(uint16_t type, unsigned change, unsigned number, const char 
     payload.applies = 1;
     fill_id(payload.resv, number);
     copy_text(payload.reason, sizeof payload.reason, reason);
-    fact(type, &payload, sizeof payload);
+    fixture_fact(type, &payload, sizeof payload);
 }
 
 void fixture_changes(void) {
@@ -301,9 +301,9 @@ void fixture_changes(void) {
     outcome(OLD_RESV_APPLIED, 3, 3, "");
     request(4, 8, KIND_BOOK, FIELDS_BOOK);
     fill_id(outside.identity, 2);
-    fact(OLD_RESV_CHANGED_OUTSIDE, &outside, sizeof outside);
+    fixture_fact(OLD_RESV_CHANGED_OUTSIDE, &outside, sizeof outside);
     fill_id(rejection.identity, 5);
-    fact(OLD_RESV_REJECTED, &rejection, sizeof rejection);
+    fixture_fact(OLD_RESV_REJECTED, &rejection, sizeof rejection);
 }
 
 static uint64_t load(const unsigned char *bytes, uint32_t count) {

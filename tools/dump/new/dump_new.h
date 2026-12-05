@@ -14,6 +14,8 @@
 
 enum { DUMP_NEW_LINE_BYTES = 8192, DUMP_NEW_SYNC_ROWS = 4, DUMP_NEW_QUALIFIED_BYTES = 112 };
 
+enum { DUMP_NEW_PHASE3 = 0, DUMP_NEW_VENUE = 1 };
+
 typedef enum {
     DUMP_NEW_OK = 0,
     DUMP_NEW_ARG,
@@ -36,6 +38,7 @@ typedef struct {
     dump_new_sink sink;
     size_t length;
     uint64_t lines;
+    unsigned families;
     dump_new_rc failure;
     bool open;
     char text[DUMP_NEW_LINE_BYTES];
@@ -60,6 +63,7 @@ typedef struct {
     uint32_t window_bytes;
     dump_new_sink sink;
     dump_new_work *work;
+    unsigned families;
 } dump_new_config;
 
 typedef struct {
@@ -83,6 +87,7 @@ typedef struct {
 typedef struct {
     const char *name;
     dump_new_class kind;
+    const char *printed;
 } dump_new_row;
 
 typedef bool (*dump_new_visit_fn)(void *context, const dump_new_selector *selector);
@@ -91,6 +96,7 @@ extern const dump_new_row dump_new_rows[];
 extern const size_t dump_new_row_count;
 
 void dump_new_writer_init(dump_new_writer *writer, const evreplay *replay, dump_new_sink sink);
+void dump_new_families(dump_new_writer *writer, unsigned families);
 void dump_new_begin(dump_new_writer *writer, const char *name);
 void dump_new_unsigned(dump_new_writer *writer, const char *key, uint64_t value);
 void dump_new_signed(dump_new_writer *writer, const char *key, int64_t value);
@@ -108,6 +114,11 @@ const void *dump_new_state_of(dump_new_writer *writer, const char *selector, uin
 void dump_new_calendar(dump_new_writer *writer);
 void dump_new_people(dump_new_writer *writer);
 void dump_new_reservations(dump_new_writer *writer);
+void dump_new_feedback(dump_new_writer *writer);
+void dump_new_shifts(dump_new_writer *writer);
+void dump_new_contracts(dump_new_writer *writer);
+void dump_new_labour(dump_new_writer *writer);
+void dump_new_money(dump_new_writer *writer);
 void dump_new_sync(dump_new_writer *writer);
 void dump_new_starting_empty(dump_new_writer *writer, const ev_application *application);
 

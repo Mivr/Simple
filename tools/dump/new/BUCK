@@ -5,20 +5,31 @@ c_library(
     srcs = [
         "src/dump_new_calendar.c",
         "src/dump_new_classes.c",
+        "src/dump_new_contracts.c",
+        "src/dump_new_feedback.c",
         "src/dump_new_initial.c",
+        "src/dump_new_labour.c",
         "src/dump_new_line.c",
+        "src/dump_new_money.c",
         "src/dump_new_people.c",
         "src/dump_new_reservations.c",
+        "src/dump_new_roster.c",
         "src/dump_new_run.c",
+        "src/dump_new_shifts.c",
         "src/dump_new_state.c",
         "src/dump_new_sync.c",
         "src/dump_new_walk.c",
     ],
-    headers = ["dump_new.h"],
+    headers = ["dump_new.h", "src/dump_new_staff.h"],
     deps = [
+        "//systems/venue/feedback/requests:requests",
         "//systems/venue/reservations/resv:resv",
         "//systems/venue/shared/venue_calendar:venue_calendar",
+        "//systems/venue/shared/venue_money:venue_money",
         "//systems/venue/shared/venue_people:venue_people",
+        "//systems/venue/staff/contracts:contracts",
+        "//systems/venue/staff/labourwatch:labourwatch",
+        "//systems/venue/staff/shifts:shifts",
     ],
     exported_deps = [
         "//lib/base/core:core",
@@ -40,6 +51,7 @@ c_library(
         "//lib/rt/rawfile:rawfile",
         "//lib/sim/simfs:simfs",
         "//lib/sim/simrng:simrng",
+        "//systems/front/notify/catalog:catalog",
         "//tools/convert/venue:venue",
         "//tools/dump/new/fixture:fixture",
     ],
@@ -78,5 +90,20 @@ c_test(
     deps = _TEST_DEPS + [
         "//tools/dump/new/golden:seed_dump",
         "//tools/dump/new/golden:seed_log",
+    ],
+)
+
+c_test(
+    name = "dump_new_venue_test",
+    srcs = ["tests/dump_new_venue_test.c"],
+    deps = _TEST_DEPS + ["//tools/dump/new/golden:venue_dump"],
+)
+
+c_test(
+    name = "dump_new_labour_test",
+    srcs = ["tests/dump_new_labour_test.c"],
+    deps = _TEST_DEPS + [
+        "//systems/front/notify/alerts:alerts",
+        "//systems/venue/staff/labourwatch:labourwatch",
     ],
 )

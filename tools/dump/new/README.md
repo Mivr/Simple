@@ -1,4 +1,4 @@
-# dump/new: the new side's state as text lines (T607b)
+# dump/new: the new side's state as text lines (T607b, T617c)
 
 The new side of the state comparison of `plan/wave5/port.md` sections 6 and 7.3 (ruling AI4). `dump_new_run` folds a raw
 event file of the club application (`apps/club/app`) with `evreplay_run` in `fold_only` mode, resolves every selector with
@@ -29,13 +29,21 @@ size than its declaration. `DUMP_NEW_LINE_TOO_LONG`: a line above 8,192 bytes (n
 ## What is printed
 
 In this order: the compared selectors (calendar, people, reservations: the lines of the old dump, same keys, same order),
-the four `sync.*` lines, then one `initial` line per starting-empty selector.
+then, only when the writer's families hold `DUMP_NEW_VENUE` (`dump_new_config.families`, `dump_new_families`), Venue's other
+families (T617c: `feedback.*`, `shifts.*`, `contracts.*`, the same lines as `tools/dump/old` prints with `DUMP_OLD_VENUE`, then the derived
+`labour.*` and `money.venue_*` lines, which have no old counterpart), the four `sync.*` lines, then one `initial` line per
+starting-empty selector. The default (`DUMP_NEW_PHASE3`, 0) prints what T607b printed, because the committed golden texts are pinned to it.
 
 | Line | Source |
 |---|---|
 | `calendar.brand`, `calendar.event`, `calendar.series`, `calendar.counts` | `venue.calendar` (`venue_calendar_*` accessors) |
 | `people.person`, `people.counts` | `venue.people` |
 | `reservations.record`, `reservations.change`, `reservations.counts` | `reservations.book` (`resv_view_text`, `resv_outbound_of`, `resv_counts`) |
+| `feedback.request`, `feedback.comment`, `feedback.change`, `feedback.counts` | `feedback.book` (`requests_*` accessors): keys, order and escapes of the old dump (`tools/dump/old/README.md`) |
+| `shifts.position`, `shifts.defaults`, `shifts.line`, `shifts.event`, `shifts.row`, `shifts.note`, `shifts.counts` | `staff.roster` |
+| `contracts.contract`, `contracts.role`, `contracts.approval`, `contracts.row`, `contracts.staged`, `contracts.counts` | `staff.contracts`; `approved_on` is the stored local day (the old side derives it from `decided_utc`); the shifts staging is old only and is printed by neither side |
+| `labour.raised` (kind, subject as hex), `labour.counts` (raised, pending, raised_full, pending_full, ignored) | `staff.labourwatch_raises`: the raised set, sorted by kind then subject (derived; no old line: its old side is `notify_raised` of the notify slice) |
+| `money.venue_night`, `money.venue_hour`, `money.venue_device`, `money.venue_counts` | `venue.money` (derived copy of Money's facts; its owner's old lines come with Money's dump tasks, so no comparison yet) |
 | `sync.icash`, `sync.d1`, `sync.access`, `sync.viva` | constants `initial=1`: Money and Outside are placeholders in phase 3 (ruling AZ1) with no state to check; phase 4 replaces each by the check of its selector |
 | `initial system="<system>" selector="<subsystem>/<name>" bytes=<n> initial=<0 or 1>` | one per starting-empty selector; `initial=1` when the state equals the instance's initial content (zeroes when it has none) |
 
@@ -63,16 +71,19 @@ outside (3) placeholders have no selector (ruling AZ1). The club application has
 | `signin.keys`, `signin.limiter`, `signin.pace` | Front (`signin`, `signin.fetch`) | starting empty | `initial` |
 | `outcall.calls`, `outcall.blobs` | Front (`outcall`: 7.3's `outcall.queue`) | starting empty | `initial` |
 | `mcpserve.calls` | Front | starting empty | `initial` |
-| `feedback.book` | Venue `feedback/requests` | compared (7.3: `requests`) | not yet: T617c |
-| `staff.roster`, `staff.contracts` | Venue `staff/shifts`, `staff/contracts` | compared (7.3: `shifts`, `contracts`) | not yet: T617c |
-| `staff.labourwatch_raises` | Venue `staff/labourwatch` | derived (7.3: a raiser's raised set) | not yet: T617c |
-| `venue.money` | Venue, shared | derived (7.3: a copy of another system's facts) | not yet: T617c |
+| `feedback.book` | Venue `feedback/requests` | compared (7.3: `requests`) | `feedback.*` (T617c) |
+| `staff.roster`, `staff.contracts` | Venue `staff/shifts`, `staff/contracts` | compared (7.3: `shifts`, `contracts`) | `shifts.*`, `contracts.*` (T617c) |
+| `staff.labourwatch_raises` | Venue `staff/labourwatch` | derived (7.3: a raiser's raised set) | `labour.*` (T617c) |
+| `venue.money` | Venue, shared | derived (7.3: a copy of another system's facts) | `money.venue_*` (T617c) |
 | `notify.list` | Front `notify/alerts` | compared (7.3: the `notify` states) | not yet: T635c |
 | `front.people` | Front, shared | derived (7.3: a copy of another system's facts) | not yet: T635c |
 
-The phase 3 selectors have no derived one. The seven selectors of Venue's other subsystems and Front's `notify` take
-7.3's classes; their lines come with the dump tasks of their families (T617c, T635c), so until then the dump prints
-nothing for them and a comparison does not cover them. `front.people` is not starting empty: a converted or live
+Each row of `dump_new_rows` has a third field, `printed`: the name of the first line (a counts line) its printer always
+prints, or NULL for a starting-empty selector and for the two Front selectors that have no printer yet. Ruling BN4 named seven
+selectors without a printer; Venue's are the five rows above (`feedback.book`, `staff.roster`, `staff.contracts`,
+`staff.labourwatch_raises`, `venue.money`; BN4 says six, there are five in the application), and each now has its printer.
+The two left are Front's `notify.list` and `front.people` (T635c): until then the dump prints nothing for them and a
+comparison does not cover them. `front.people` is not starting empty: a converted or live
 `people.added` reaches it by the route Venue to Front (port.md 2.3, 7.1). The row names are the declared names of the
 modules; 7.3 names modules (`caller.directory`, `outcall.queue`), not selectors, in two places.
 
@@ -82,10 +93,12 @@ modules; 7.3 names modules (`caller.directory`, `outcall.queue`), not selectors,
 |---|---|
 | `dump_new_line_test` | the writer (the old writer's cases) |
 | `dump_new_frame_test` | `an_empty_file_dumps_initial_states`, `no_side_file_is_written` (no fsync, same file bytes and names, a torn tail kept and reported), a missing file, too little memory, bad arguments, a refusing sink |
-| `dump_new_classes_test` | `every_selector_is_classified` (36 selectors, 7 compared, 3 derived, 26 starting empty), no stale row, an application with other selectors stops with `DUMP_NEW_UNCLASSIFIED` |
+| `dump_new_classes_test` | `every_selector_is_classified` (36 selectors, 7 compared, 3 derived, 26 starting empty), no stale row, an application with other selectors stops with `DUMP_NEW_UNCLASSIFIED`; `every_venue_selector_is_classified_and_has_a_printer` (24 selectors of the Venue system found by the walk, each in a class, the 8 compared or derived ones each with a printer whose counts line the dump holds); `only_fronts_compared_and_derived_selectors_have_no_printer` (BN4's two that remain) |
 | `dump_new_seed_test` | `old_and_new_dumps_of_the_phase3_seed_are_equal`: the seed log of `tools/parity/old` converted by `tools/convert` (frame and Venue mapping), dumped new, equal line for line to the old dump |
+| `dump_new_venue_test` | `old_and_new_dumps_equal_for_feedback_shifts_and_contracts` (a log of `fixture_feedback`, `fixture_shifts`, `fixture_contracts` and the people, converted by `tools/convert/venue`, dumped new with `DUMP_NEW_VENUE`, equal line for line to `golden/venue.dump`), one pin test per family, a cut text, the families left out by default, an empty log |
+| `dump_new_labour_test` | `labourwatchs_raised_set_is_derived_and_equals_notify_raised`, the derived lines, a pair neither side holds |
 | `dump_new_rich_test` | the same for a small log made by `fixture/` that fills every kind of line: brands, series, events with and without texts, a removed event, people renamed and removed, reservations with all five texts and a 3-part note, a cancelled one, waiting, failed and applied changes, a booking, a change text, a change from outside, rejections, UTF-8 and escaped bytes |
-| `golden/golden_old_test` | the other half: the goldens are what the old runner and the old dump produce |
+| `golden/golden_old_test` | the other half (now also `venue.dump`, the old dump with `DUMP_OLD_VENUE` of the log of the Venue fixture): the goldens are what the old runner and the old dump produce |
 
 The old and the new `resv` cannot be linked into one program, so the old half is a committed golden (the precedent of
 `tools/parity/golden`): `golden/seed.dlog` (what `parity_old seed <directory>` writes, 449,104 bytes), `golden/seed.dump` (the old
@@ -107,6 +120,22 @@ convert the seed meet the same record.
 
 `dump_new.h` (the interface), `src/dump_new_line.c` (the writer), `src/dump_new_classes.c` (the table), `src/dump_new_walk.c`
 (every selector), `src/dump_new_initial.c` (classification and `initial` lines), `src/dump_new_state.c` (a state by name),
-`src/dump_new_calendar.c`, `_people.c`, `_reservations.c` (printers), `src/dump_new_sync.c`, `src/dump_new_run.c`.
+`src/dump_new_calendar.c`, `_people.c`, `_reservations.c`, `_feedback.c`, `_shifts.c`, `_roster.c`, `_contracts.c`, `_labour.c`, `_money.c` (printers; `src/dump_new_staff.h` is shared by the two roster files), `src/dump_new_sync.c`, `src/dump_new_run.c`.
 `fixture/` is the log builder of the rich test and the notify strip, `golden/` the goldens and their old half, `tests/` the new tests
 and `tests/dumpkit.c`, the test kit (converts a log into a simulated file, dumps it, compares with a golden).
+
+## Venue's families (T617c)
+
+`golden/venue.dump` is the old dump (`golden_old_main venue > golden/venue.dump`, families `DUMP_OLD_VENUE`) of the log that
+`fixture_people`, `fixture_feedback`, `fixture_shifts` and `fixture_contracts` write (invented data only: four requests, one of
+them cut in its body; two positions, two default sets, a frozen event, notes; two contracts, two approvals, a staged third
+month). The new side converts the same log plus four notification records (`fixture_notifications`, old kind `0x0BF0`, a kind
+that exists only in the kit): the kit's own mapping writes each as a Front `notify.opened`, and the frame delivers it to
+`staff.labourwatch` by the routes of the club application (7.1), exactly as T635's mapping will. They change no compared line.
+`labourwatch_raised_set` is not compared with a dump line of the notify side (T635b and T635c do not exist yet): the test reads
+the folded `notify.list` through `alerts_raised` and `alerts_get` and the raised set from `staff.labourwatch_raises`, and
+requires the two to hold the same pairs (every raised pair is in the notify list; every labour record of the list is raised;
+a non-labour record is not).
+
+The lines `labour.*` and `money.venue_*` are new only: the kit keeps them apart from the compared lines
+(`dumpkit_derived_count`, `dumpkit_derived_line`) so the byte comparison with the old text covers what the old dump prints.

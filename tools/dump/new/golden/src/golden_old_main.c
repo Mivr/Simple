@@ -20,11 +20,12 @@ static int write_dump(void) {
 
 int main(int count, char **arguments) {
     golden_old_log kind;
-    if (count != 2) return fail("usage: golden_old empty|rich|seed", EXIT_USAGE);
+    if (count != 2) return fail("usage: golden_old empty|rich|seed|venue", EXIT_USAGE);
     if (strcmp(arguments[1], "empty") == 0) kind = GOLDEN_OLD_EMPTY;
     else if (strcmp(arguments[1], "rich") == 0) kind = GOLDEN_OLD_RICH;
     else if (strcmp(arguments[1], "seed") == 0) kind = GOLDEN_OLD_SEED;
-    else return fail("usage: golden_old empty|rich|seed", EXIT_USAGE);
+    else if (strcmp(arguments[1], "venue") == 0) kind = GOLDEN_OLD_VENUE;
+    else return fail("usage: golden_old empty|rich|seed|venue", EXIT_USAGE);
     if (golden_old_make_log(&work, kind) != GOLDEN_OLD_OK) return fail("the old log could not be made", EXIT_FAILED);
     if (golden_old_dump(&work) != GOLDEN_OLD_OK) return fail("the old dump failed", EXIT_FAILED);
     return write_dump();

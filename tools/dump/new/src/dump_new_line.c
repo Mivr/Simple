@@ -53,6 +53,10 @@ void dump_new_writer_init(dump_new_writer *writer, const evreplay *replay, dump_
     writer->sink = sink;
 }
 
+void dump_new_families(dump_new_writer *writer, unsigned families) {
+    writer->families = families;
+}
+
 void dump_new_begin(dump_new_writer *writer, const char *name) {
     if (writer->failure != DUMP_NEW_OK) return;
     writer->length = 0;
