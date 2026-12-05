@@ -38,8 +38,7 @@ static bool family_declared(const char *name) {
     return false;
 }
 
-static void t_only_families_of_present_subsystems_are_declared(ctest_t *test) {
-    char name[NAME_BYTES];
+static void t_the_present_families_are_declared(ctest_t *test) {
     CHECK_EQ_U64(test, front_table.family_count, 7);
     CHECK(test, family_declared("calendar"));
     CHECK(test, family_declared("people"));
@@ -48,6 +47,11 @@ static void t_only_families_of_present_subsystems_are_declared(ctest_t *test) {
     CHECK(test, family_declared("shifts"));
     CHECK(test, family_declared("notifications"));
     CHECK(test, family_declared("labour"));
+}
+
+static void t_only_families_of_present_subsystems_are_declared(ctest_t *test) {
+    char name[NAME_BYTES];
+    CHECK_EQ_U64(test, front_table.family_count, 7);
     for (size_t index = 0; index < OTHER_FAMILIES; index++) {
         CHECK(test, golden_value(other_file(index), (golden_key){"family.name", 0}, name, sizeof name));
         CHECK(test, !family_declared(name));
@@ -105,7 +109,8 @@ static void t_declare_table_check_passes(ctest_t *test) {
     CHECK_EQ_U64(test, declare_table_check(&front_table), DECLARE_FINE);
 }
 
-CTEST_SUITE("front_table_shape", {"only_families_of_present_subsystems_are_declared", t_only_families_of_present_subsystems_are_declared},
+CTEST_SUITE("front_table_shape", {"the_present_families_are_declared", t_the_present_families_are_declared},
+            {"only_families_of_present_subsystems_are_declared", t_only_families_of_present_subsystems_are_declared},
             {"every_action_belongs_to_a_declared_family", t_every_action_belongs_to_a_declared_family},
             {"the_mcp_endpoint_is_a_row", t_the_mcp_endpoint_is_a_row},
             {"every_action_runs_a_tool_of_the_golden_toolsets", t_every_action_runs_a_tool_of_the_golden_toolsets},
