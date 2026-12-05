@@ -1660,3 +1660,9 @@ reply (a tick group of its own: isolated calls save nothing).
 is refused when a host heads two passages or receives from two. host.md D24 and 4.4 amended. Open (follow-up, not
 scheduled): an operator line when a taken name is held only for another host with no passage (a new HTTPS operator
 line and a query `secrets_taken_elsewhere`); until then such a call ends `NOT_CONFIGURED` as before.
+
+**BR3 (owner, 2026-12-05 evening, asked in the session).** The gate's `buckfiles` check fails on `main` (593
+findings in 41 of 105 BUCK files: module-level lists such as `_DEPS = [...]`, names and `+` joins inside argument
+values). The owner allows the flattening on `main` too, in the SAME commit as the direct dependencies of BR1 (the
+gate's kit writes both, each deps line once; BUCK files only; whole tree equal before and after; the same on
+`wave5`). Afterwards wave 5's own BUCK files follow the gate's form: every value a plain list.
