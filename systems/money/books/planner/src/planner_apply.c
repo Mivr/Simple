@@ -32,6 +32,11 @@ static bool planner_taken(const planner_run *run, const rules_plan *plan) {
     return false;
 }
 
+static bool planner_room_for(const planner_run *run, const rules_plan *plan) {
+    uint32_t used = run->scratch->draft.count + run->scratch->rejected;
+    return used <= PLANNER_RECORDS_MAX && planner_members_used(plan) <= PLANNER_RECORDS_MAX - used;
+}
+
 static uint32_t planner_apply_one(planner_run *run, uint32_t word) {
     planner_scratch *scratch = run->scratch;
     planner_failure failure = planner_failing(PLANNER_FAIL_NOT_RECORDED, 0, 0, 0);
@@ -41,6 +46,8 @@ static uint32_t planner_apply_one(planner_run *run, uint32_t word) {
     }
     failure = planner_failing(PLANNER_FAIL_SKIPPED, 0, 0, 0);
     if (planner_taken(run, &scratch->plan)) return planner_failed_word(&failure);
+    scratch->full = planner_room_for(run, &scratch->plan) ? 0u : 1u;
+    if (scratch->full != 0u) return planner_failed_word(&failure);
     failure = planner_check(run, &scratch->plan);
     if (failure.kind == PLANNER_FAIL_NONE) failure = planner_commit(run, &scratch->plan);
     if (failure.kind != PLANNER_FAIL_NONE) return planner_failed_word(&failure);
@@ -54,6 +61,7 @@ static uint32_t planner_apply_all(planner_run *run) {
     uint32_t processed = 0, attempts = 0;
     for (; processed < scratch->stored && processed < PLANNER_KEPT_MAX && attempts < PLANNER_APPLY_MAX; processed++) {
         uint32_t outcome = planner_apply_one(run, scratch->words[processed]);
+        if (scratch->full != 0u) break;
         scratch->outcomes[processed] = outcome;
         if (planner_outcome_of(outcome).failure != PLANNER_FAIL_SKIPPED) attempts++;
     }
@@ -78,6 +86,8 @@ static void planner_apply_range(planner_run *run, int32_t first, uint8_t account
                          .source = BOOKS_FROM_BANK};
     run->scratch->stored = 0;
     run->scratch->total = 0;
+    run->scratch->rejected = 0;
+    run->scratch->full = 0;
     planner_collect_from(run, &range);
     if (account != 0u) return;
     range.source = BOOKS_FROM_CASH;

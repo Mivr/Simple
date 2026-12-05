@@ -47,6 +47,8 @@ bool planner_run_open(planner_run *run, const ev_view *view, const ev_head *head
     run->scratch = ev_scratch(out, &bytes);
     if (run->scratch == NULL || bytes < sizeof(planner_scratch) || !planner_reads_whole(run)) return false;
     recon_draft_clear(&run->scratch->draft);
+    run->scratch->rejected = 0;
+    run->scratch->full = 0;
     run->rules.draft = &run->scratch->draft;
     run->recon = (recon_reads){.book = run->rules.matches, .ledger = run->rules.ledger,
                                .invoices = run->rules.invoices, .bank = run->rules.bank,

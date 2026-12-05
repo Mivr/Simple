@@ -46,6 +46,8 @@ typedef struct {
     char bank_note[PLANNER_BANK_NOTE_BYTES];
     uint32_t stored;
     uint32_t total;
+    uint32_t rejected;
+    uint32_t full;
 } planner_scratch;
 
 typedef struct {

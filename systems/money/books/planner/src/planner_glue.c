@@ -5,7 +5,7 @@
 #include "systems/money/books/planner/src/planner_glue.h"
 
 enum {
-    PLANNER_DRAFTED_MOST = RECON_DRAFT_MAX,
+    PLANNER_DRAFTED_MOST = PLANNER_RECORDS_MAX,
     PLANNER_MATCH_MOST = 2 * PLANNER_EACH_MAX,
     PLANNER_LINKS_MOST = RULES_PLAN_MAX
 };
@@ -37,7 +37,7 @@ static void planner_thunk_void(const ev_view *view, const ev_head *head, const u
 
 static const ev_emit planner_apply_emits[] = {
     {.kind = BOOKS_RECON_MEMBER_ADDED, .most = PLANNER_DRAFTED_MOST, .entry = &books_recon_member_added_entry},
-    {.kind = BOOKS_RECON_REJECTED, .most = PLANNER_APPLY_MAX, .entry = &books_recon_rejected_entry},
+    {.kind = BOOKS_RECON_REJECTED, .most = PLANNER_DRAFTED_MOST, .entry = &books_recon_rejected_entry},
     {.kind = INVOICES_SET_PAYMENT, .most = PLANNER_DRAFTED_MOST, .entry = &invoices_set_payment_entry},
     {.kind = BANK_PAYREQ_PAYMENT_MARKED, .most = PLANNER_DRAFTED_MOST, .entry = &bank_payreq_payment_marked_entry},
     {.kind = BANK_PAYREQ_REJECTED, .most = PLANNER_DRAFTED_MOST, .entry = &bank_payreq_rejected_entry},
