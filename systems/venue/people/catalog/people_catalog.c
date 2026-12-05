@@ -217,7 +217,7 @@ static const ev_entry *const people_entries[] = {
     &people_named_entry, &people_email_set_entry, &people_removed_entry, &people_rejected_entry,
     &people_answered_entry, &people_seed_next_entry, &people_imported_call_entry, &clock_tick_entry,
     &call_asked_entry, &call_reply_entry, &declare_row_entry, &caller_ask_entry,
-    &caller_known_entry, &caller_gone_entry, &caller_refused_entry};
+    &caller_known_entry, &caller_gone_entry, &caller_refused_entry, &clock_wake_entry};
 
 static const ev_catalog *const people_libraries[] = {&clock_library, &call_library, &declare_library, &caller_library};
 

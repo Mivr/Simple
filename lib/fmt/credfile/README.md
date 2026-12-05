@@ -6,12 +6,12 @@ nothing itself, holds no writable static data, and copies no byte of a value: ev
 the caller gave.
 
 Contract: `plan/wave5/host.md` section 2.3 (the `lib/fmt/credfile` row), D24, D28, 1.2 and 4.4 (`secrets_load`);
-rulings J13 and P (Q8); review finding M9. The driver `lib/drv/secrets` reads the file and calls this library.
+rulings J13, P (Q8) and BO (passages, T547c); review finding M9. The driver `lib/drv/secrets` reads the file and calls this library.
 
 **This is a copy** of the parser in `systems/club/root/app/src/credentials.c` (D28: the old code is copied, never
 edited). For every file without a `_HOSTS` key it must stay equal to the old parser, input for input: the same lines
 accepted and refused, the same names, values and offsets, the same limits and the same texts, byte for byte, until the
-old parser is deleted. The only addition is the host lines.
+old parser is deleted. The only additions are the host lines and, among them, the passages (T547c).
 
 ## Interface
 
@@ -20,12 +20,13 @@ old parser is deleted. The only addition is the host lines.
 | `credfile_parse(file, bytes, why)` | Empties `file`, then indexes `bytes`. `CREDFILE_OK`; `CREDFILE_E_ARG` (NULL `file` or `why`, or NULL bytes with a length; nothing is touched); `CREDFILE_E_TOO_LARGE` (over 16,384 bytes); `CREDFILE_E_INVALID` (a refused line). On every refusal the text is appended to `why` and `file` is left empty |
 | `credfile_value(file, name)` | The value of the secret `name`, a view into the parsed bytes, or `{NULL, 0}`: no such secret, a host line's key, a NULL name, nothing parsed |
 | `credfile_hosts_of(file, name)` | The hosts the secret `name` may be sent to: `count` 0 to 4 and the views `host[0..count)`, in the order of the line; the rest are `{NULL, 0}`. A secret with no host line, or an unknown name, gives `count` 0 |
+| `credfile_passage_at(file, position)` | The hosts of the `position`-th passage (below), in file order: `host[0]` the taking host, `host[1..count)` the hosts its taken values may also go to, views into the bytes. `count` 0 past the last passage, for a NULL file and for a corrupt count |
 | `credfile_forget(file)` | Zeroes the index (the bytes belong to the caller, who wipes them) |
 | `credfile_put_unreadable(why)` | Appends `cannot read the credentials file`, for the driver when the file cannot be read |
 | `credfile_put_too_large(why)` | Appends `the credentials file is larger than 16384 bytes`, for the driver when the read says the file is too big |
 
 `credfile` holds the caller's byte pointer and up to 48 entries `{key_at, value_at, value_len, line, key_len, kind}`
-(offsets into the bytes, the 1-based line, `CREDFILE_SECRET` or `CREDFILE_HOST_LINE`): 592 bytes, kept in static
+(offsets into the bytes, the 1-based line, `CREDFILE_SECRET`, `CREDFILE_HOST_LINE` or `CREDFILE_PASSAGE`): 592 bytes, kept in static
 storage by the caller. The bytes must stay unchanged while the index is used. The text is appended to `why` with
 `core_buf`'s all-or-nothing appends in the old order (the lead, the line number, the detail, the key, the tail), so a
 short `why` keeps exactly the pieces the old code kept.
@@ -63,7 +64,9 @@ the first refused line wins; within a line the rules apply in the order of this 
 | an empty host | `... at line N: KEY names an empty host` |
 | a host outside the host rule | `... at line N: KEY names a host that is not 1 to 253 bytes of a-z, 0-9, . and - with no . or - at either end` |
 | a host given twice in the line | `... at line N: KEY names a host twice` |
-| a host line whose `<NAME>` is not a secret of the file | `... at line N: KEY binds a name that is not a secret of the file` |
+| a host line whose `<NAME>` is not a secret of the file, unless it is a passage | `... at line N: KEY binds a name that is not a secret of the file` |
+| a passage whose taking host heads an earlier passage | `... at line N: KEY takes from a host that an earlier passage takes from` |
+| a passage that names a host an earlier passage passes to | `... at line N: KEY passes to a host that an earlier passage passes to` |
 
 `cannot read the credentials file` is the driver's, through `credfile_put_unreadable`.
 
@@ -87,23 +90,48 @@ the first refused line wins; within a line the rules apply in the order of this 
 - **A secret without a host line** is bound to no host: `credfile_hosts_of` gives `count` 0.
 - `credfile_value` never returns a host line, and `credfile_hosts_of` of a host line's own key gives nothing.
 
+## Passages (ruling BO, T547c)
+
+- **A host line whose key ends in `_TAKEN_HOSTS` and whose `<NAME>` (the key without `_HOSTS`, so `<LABEL>_TAKEN`)
+  is not a secret of the file is a passage**, kind `CREDFILE_PASSAGE`, instead of the unbound refusal. Its first host
+  is the taking host; its further hosts (0 to 3) are the hosts that values captured from the taking host may also be
+  sent to. `lib/drv/secrets` reads them with `credfile_passage_at`; this library only parses them.
+- **When `<LABEL>_TAKEN` is a secret, the line binds it**, as before: every file accepted before passages existed is
+  accepted with the same index. Every other host line without its secret is refused as before.
+- A passage obeys every host line rule first (value rules, 4 hosts, the host rule, a host given twice: so a passage
+  cannot name its taking host again). It counts toward the 48 keys. A one-host passage is accepted and passes nothing.
+- **No two passages share a taking host, and no host is passed to by two passages**, so a host has at most one giving
+  host. Checked in the same pass as the bindings, in file order, each passage against the earlier ones (the taking
+  host first, then the further hosts); the first refused line in file order gives its text, whatever its kind.
+  A chain (`a` to `b`, `b` to `c`) and a pair of opposite passages are accepted; the reader does not chain them.
+- `credfile_value` of a passage's key or `<NAME>` gives nothing, and `credfile_hosts_of` of its `<NAME>` gives nothing.
+
 ## Proof
 
 - `credfile_twin_test`: the ten tests of `app_credentials_test`, one twin each, texts pinned.
 - `credfile_refusal_test`: every refusal hides its value and leaves an empty index; appending; a short `why`; the
   order of the rules in a line; keys over 64 bytes; line numbers to 16,384.
 - `credfile_hosts_test`: every host line case above.
+- `credfile_passage_test`: a passage and its kind; `<LABEL>_TAKEN` with its secret binding as before; other unbound
+  lines still refused; the two A1 refusals with their texts and line numbers, values and hosts hidden; a passage naming
+  its taking host again; one host; chains and opposite passages; file order of refusals; the host line rules; the 48
+  keys; views into the bytes; nothing past the end, without a file or with a corrupt count.
 - `credfile_lookup_test`: views, odd value bytes, byte-for-byte names, a corrupt count.
 - `credfile_fuzz`: parse and both lookups on any bytes, with the edge cases above and files of 16,384 and 16,385
   bytes as seeds; checks the index stays inside the bytes, lookups agree with the index, and a refusal leaves an empty
-  index and a printable text.
+  index and a printable text. Every host line binds a secret; every passage ends in `_TAKEN_HOSTS`, binds no secret and
+  has 1 to 4 distinct hosts inside the bytes; no two passages share a taking host or a further host (seeds hold both
+  refused cases). Repeatable run: `setarch -R <credfile_fuzz__bin> -seed=1 -runs=200000 -reload=0`.
 - The comparison with the old parser is not committed (no library depends on `systems`): it linked both parsers and
-  compared 400,732 generated files with zero differences (T536 report).
+  compared 400,732 generated files with zero differences (T536 report). T547c compared the parser with passages against
+  its own copy as merged before them (uncommitted, renamed copy of the four sources, a libFuzzer target over both): a
+  result differs only for a file the earlier copy refused with `<...>_TAKEN_HOSTS binds a name that is not a secret of the
+  file`; every other file gives the same result, text and index bytes (the T547c report gives the counts).
 
 ## Layout
 
 - `credfile.h`: the interface. `src/credfile_parse.c`: the line pass. `src/credfile_hosts.c`: host lines, bindings,
-  `credfile_hosts_of`. `src/credfile_lookup.c`: `credfile_value`, `credfile_forget`. `src/credfile_texts.c`: every
+  `credfile_hosts_of`. `src/credfile_passage.c`: passages, their checks, `credfile_passage_at`. `src/credfile_lookup.c`: `credfile_value`, `credfile_forget`. `src/credfile_texts.c`: every
   text. `tests/credkit.*`: the test kit.
 
 ## Departures from the old code

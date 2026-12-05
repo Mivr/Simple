@@ -261,7 +261,7 @@ static const ev_entry *const feedback_entries[] = {
     &feedback_open_entry, &feedback_edit_entry, &feedback_set_status_entry, &feedback_comment_entry,
     &feedback_opened_entry, &feedback_edited_entry, &feedback_status_set_entry, &feedback_commented_entry,
     &feedback_rejected_entry, &feedback_answered_entry, &clock_tick_entry, &call_asked_entry,
-    &call_reply_entry, &declare_row_entry};
+    &call_reply_entry, &declare_row_entry, &clock_wake_entry};
 
 static const ev_catalog *const feedback_libraries[] = {&clock_library, &call_library, &declare_library};
 

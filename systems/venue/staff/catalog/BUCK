@@ -86,3 +86,11 @@ c_fuzz(
     srcs = ["tests/staff_values_fuzz.c"],
     deps = [":catalog", ":kit", "//lib/rt/evcat:evcat"],
 )
+
+c_embed(name = "staff_before_wake", src = "tests/staff_before_wake.lock", symbol = "staff_before_wake", max_bytes = 65536)
+
+c_test(
+    name = "staff_wake_test",
+    srcs = ["tests/staff_wake_test.c"],
+    deps = [":catalog", ":staff_before_wake", ":staff_lock", "//lib/mod/clock/catalog:listing_kit"],
+)

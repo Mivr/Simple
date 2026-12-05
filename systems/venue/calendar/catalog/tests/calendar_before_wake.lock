@@ -1,0 +1,68 @@
+lock 1 venue.calendar 1
+0 calendar.put_event 0318a69eb17fbd3666435e9d4dfdc7e1a86bb88136066c8a0e8356a808dd3201
+1 calendar.put_name 7b5c2df4414a76a4a765152574e99d801753326d0fecf712b96db8480e14a716
+range field text_bytes 0 56
+2 calendar.put_slug 556fd2c17367b9c012049338ac186306b19f8e4c83da0c7487bf6d46cc0408a1
+range field text_bytes 0 56
+3 calendar.put_brand a60777d10ad00a79c8525e5bcc2b4b0355f703a547888c7ff17e4ea8298cf45c
+range field name_bytes 0 28
+range field url_bytes 0 40
+4 calendar.drop_event 4e808880bee0f019464283a842f0b3e5602eb3ecb936f7814a537e96553becca
+5 calendar.put_event_series c96378704cae114b4caf261268f3ba2bdc32de7edbeb834a1b28e67a3bfbbc3b
+6 calendar.put_series 266ef4cc702647fb8b9c21a072b7b7b56e5182303bfcef2adf102484da9c0fa7
+range field name_bytes 0 56
+7 calendar.drop_series 7a886f093aca1bba0f93615d287ed949a93dfdd4a1cc3a7938c564810ec9e021
+8 calendar.drop_event_gap 3545ebb3adaf665232ff03ef2a4214fe91a95c281f5e5404abed1866eb965726
+9 calendar.drop_series_gap fbabb90e4fd57d5780c49d63d553af6809151b447b749442e6aaea6cdc000822
+10 calendar.event_set 9b70ac725488073223529c8ac797e8cbb400150335619c2b10edb62f55f6672d
+range field brand 1 8
+range field status 0 4
+range field kind 0 3
+range field flags 0 1
+11 calendar.event_named 7eac8abae45d7e961965ad328345ab9d00f1e86c9df382f0a79490535cdbe4e1
+range field text_bytes 0 56
+12 calendar.event_slugged e9d6bc964b3533cdc4393db04832a43c31e7e688d6cc4c1342e69cd70f5858bc
+range field text_bytes 0 56
+13 calendar.brand_set beb7bbfc70772a485e261a1ecea817cade1bc73bb6be415035ca2fd77a9d559c
+range field brand 1 8
+range field name_bytes 0 28
+range field url_bytes 0 40
+14 calendar.event_removed c8b7bd90c9ce375d2950a41bb437feeaa3872c9f1e8fa0e9535a466252c97140
+15 calendar.rejected a381711c9b48cbe9e796d33059757dbfcc9f3e87b365cb22e533186af3000001
+range field reason 1 5
+16 calendar.event_series_set 231083d8bad6aa0cd0ac911501fa9402cb8457bf8ca29a0fff52281b5c5c0153
+17 calendar.series_set c2b4d3159fd0b53401f5ccc654798921f52c7d4dc34c1628b87383e442ae662d
+range field name_bytes 0 56
+18 calendar.series_removed f799be1e51bd7b6002c77d18fd0485ca45760e44ebdf825090066ee888f244c0
+19 calendar.answered 51741e594db8dcd4f5294f29c562c0e927ed957d4958edccb829b166b013c3c5
+range field call.ticket.tool 0 159
+range field call.ticket.caller 1 3
+range field call.address.system 1 16
+range field call.address.slot 1 5
+range field call.args_bytes 0 65472
+range field offset 0 9223372036854775807
+range field first_night 0 84005
+range field last_night 0 84005
+range field text_bytes 0 4096
+range field limit 0 50
+range field brand 0 8
+range field series_given 0 1
+range field outcome 1 6
+20 clock.tick c1274a25de317e69062c653930d39cd4409f4af7c4c38dc01dee60eec076097f
+21 call.asked 9850136c1a5c4ea36bef23c3c071fef7293e6e1adedd85c57cb163f0c0b31018
+range field ticket.tool 0 159
+range field ticket.caller 1 3
+range field address.system 1 16
+range field address.slot 1 5
+range field args_bytes 0 65472
+22 call.reply 0347b3077ce31be7c80bf2b4209acb4d74ecf5f0d90389bfbc716cf622de170f
+range field is_error 0 1
+range field overflow 0 1
+range field bytes 0 65488
+23 declare.row 69c55a27836dbf97f4493c3b8f5c5803dd426261e398ac399169279a738b832b
+range field address.system 1 16
+range field address.slot 1 5
+range field row_kind 1 5
+range field row 0 191
+range field wire_bytes 0 32768
+head 24 ba265db78652caf6d1449ae27262f6331eb7fb54bbf2ee99fca53d330286d3a2

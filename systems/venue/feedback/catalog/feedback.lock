@@ -79,7 +79,7 @@ range field word 0 12
 range field kind 0 2
 range field mine 0 1
 range field missing 0 3
-10 clock.tick c1274a25de317e69062c653930d39cd4409f4af7c4c38dc01dee60eec076097f
+10 clock.tick 10114b5fba110f46a3959a4e70096c54f80fd9780913ebeb8b4cac8856aa7c75
 11 call.asked 9850136c1a5c4ea36bef23c3c071fef7293e6e1adedd85c57cb163f0c0b31018
 range field ticket.tool 0 159
 range field ticket.caller 1 3
@@ -96,4 +96,5 @@ range field address.slot 1 5
 range field row_kind 1 5
 range field row 0 191
 range field wire_bytes 0 32768
-head 14 8d2a6a207bcf0ff0f0272d8d69b8e113f30d46a7f70c46bfdb6b9048ae12633f
+14 clock.wake 126082e466c2ca5e92926095df476974ca91dfa885ae225492a808ba66ffb803
+head 15 2d7e162171e6e21a5deb8555fa1e6b43664c8fb8f0d74c10be29d65186db2e3d

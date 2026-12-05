@@ -135,7 +135,7 @@ static const ev_entry *const counts_entries[] = {
     &counts_add_entry, &counts_added_entry, &counts_refused_entry, &roll_present_entry,
     &counts_ask_add_entry, &counts_ask_show_entry, &counts_answered_entry, &clock_tick_entry,
     &call_asked_entry, &call_reply_entry, &declare_row_entry, &caller_ask_entry,
-    &caller_known_entry, &caller_refused_entry};
+    &caller_known_entry, &caller_refused_entry, &clock_wake_entry};
 
 static const ev_catalog *const counts_libraries[] = {&roll_library, &clock_library, &call_library, &declare_library,
                                                    &caller_library};

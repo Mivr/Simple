@@ -56,7 +56,7 @@ static void t_catalog_is_venue_reservations_in_scope_three(ctest_t *test) {
     CHECK_EQ_STR(test, reservations_catalog.name, "venue.reservations");
     CHECK_EQ_U64(test, reservations_catalog.scope, 3);
     CHECK_EQ_U64(test, reservations_catalog.entry_count, RESERVATIONS_ENTRY_COUNT);
-    CHECK_EQ_U64(test, reservations_catalog.entry_count, 24);
+    CHECK_EQ_U64(test, reservations_catalog.entry_count, 25);
     CHECK_EQ_U64(test, reservations_catalog.library_count, RESERVATIONS_LIBRARY_COUNT);
 }
 
@@ -86,6 +86,7 @@ static void t_lists_clock_call_and_declare(ctest_t *test) {
     CHECK(test, evcat_entry(&reservations_catalog, RESERVATIONS_CALL_ASKED) == &call_asked_entry);
     CHECK(test, evcat_entry(&reservations_catalog, RESERVATIONS_CALL_REPLY) == &call_reply_entry);
     CHECK(test, evcat_entry(&reservations_catalog, RESERVATIONS_DECLARE_ROW) == &declare_row_entry);
+    CHECK(test, evcat_entry(&reservations_catalog, RESERVATIONS_CLOCK_WAKE) == &clock_wake_entry);
 }
 
 static void t_the_foreign_kinds_are_not_listed_here(ctest_t *test) {

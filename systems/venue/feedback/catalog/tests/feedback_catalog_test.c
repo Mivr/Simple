@@ -25,7 +25,8 @@ static const expected_kind expected[] = {
     {FEEDBACK_STATUS_SET, 20486, &feedback_status_set_entry}, {FEEDBACK_COMMENTED, 20487, &feedback_commented_entry},
     {FEEDBACK_REJECTED, 20488, &feedback_rejected_entry}, {FEEDBACK_ANSWERED, 20489, &feedback_answered_entry},
     {FEEDBACK_CLOCK_TICK, 20490, &clock_tick_entry}, {FEEDBACK_CALL_ASKED, 20491, &call_asked_entry},
-    {FEEDBACK_CALL_REPLY, 20492, &call_reply_entry}, {FEEDBACK_DECLARE_ROW, 20493, &declare_row_entry}};
+    {FEEDBACK_CALL_REPLY, 20492, &call_reply_entry}, {FEEDBACK_DECLARE_ROW, 20493, &declare_row_entry},
+    {FEEDBACK_CLOCK_WAKE, 20494, &clock_wake_entry}};
 
 enum { EXPECTED_COUNT = sizeof expected / sizeof expected[0] };
 
@@ -80,7 +81,7 @@ static void t_no_two_kinds_collide_and_none_lies_past_the_last(ctest_t *test) {
             CHECK(test, expected[index].kind != expected[other].kind);
             CHECK(test, expected[index].entry != expected[other].entry);
         }
-    CHECK(test, evcat_entry(&feedback_catalog, FEEDBACK_DECLARE_ROW + 1) == NULL);
+    CHECK(test, evcat_entry(&feedback_catalog, FEEDBACK_CLOCK_WAKE + 1) == NULL);
     CHECK(test, evcat_entry(&feedback_catalog, 0) == NULL);
     CHECK(test, evcat_entry(&feedback_catalog, 4 * EV_SCOPE_KINDS) == NULL);
 }
@@ -106,12 +107,12 @@ static void t_lock_names_the_catalog_and_every_entry_once(ctest_t *test) {
     }
 }
 
-static void t_lock_ends_with_the_head_of_fourteen_hashes(ctest_t *test) {
+static void t_lock_ends_with_the_head_of_fifteen_hashes(ctest_t *test) {
     uint8_t head[EVCAT_HASH_BYTES];
     CHECK_EQ_U64(test, count_lines("head "), 1);
-    CHECK_EQ_U64(test, count_lines("head 14 8d2a6a207bcf0ff0f0272d8d69b8e113f30d46a7f70c46bfdb6b9048ae12633f\n"), 1);
-    CHECK(test, evcat_head(&feedback_catalog, 14, head));
-    CHECK(test, !evcat_head(&feedback_catalog, 15, head));
+    CHECK_EQ_U64(test, count_lines("head 15 2d7e162171e6e21a5deb8555fa1e6b43664c8fb8f0d74c10be29d65186db2e3d\n"), 1);
+    CHECK(test, evcat_head(&feedback_catalog, 15, head));
+    CHECK(test, !evcat_head(&feedback_catalog, 16, head));
 }
 
 CTEST_SUITE("feedback_catalog",
@@ -122,4 +123,4 @@ CTEST_SUITE("feedback_catalog",
             {"no_two_kinds_collide_and_none_lies_past_the_last", t_no_two_kinds_collide_and_none_lies_past_the_last},
             {"the_entries_are_internal_and_follow_the_old_kinds", t_the_entries_are_internal_and_follow_the_old_kinds},
             {"lock_names_the_catalog_and_every_entry_once", t_lock_names_the_catalog_and_every_entry_once},
-            {"lock_ends_with_the_head_of_fourteen_hashes", t_lock_ends_with_the_head_of_fourteen_hashes})
+            {"lock_ends_with_the_head_of_fifteen_hashes", t_lock_ends_with_the_head_of_fifteen_hashes})

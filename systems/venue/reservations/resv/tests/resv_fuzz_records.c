@@ -181,7 +181,7 @@ static uint32_t rejected_record(const uint8_t *seed) {
 }
 
 static uint32_t tick_record(const uint8_t *seed) {
-    clock_tick tick = {seed[5], 0};
+    clock_tick tick = {.missed = seed[5], .reserved = 0};
     memcpy(fuzz_payload, &tick, sizeof tick);
     return sizeof tick;
 }

@@ -28,7 +28,7 @@ static void t_a_verifying_replay_of_a_club_file_is_same(ctest_t *test) {
     CHECK(test, phase3_replay_run(&room, small_file(), PHASE3_VERIFY, 2));
     CHECK_EQ_U64(test, room.result, EVREPLAY_SAME);
     CHECK_EQ_U64(test, room.records, SMALL_RECORDS);
-    CHECK(test, core_str_eq(printed(), core_str_from_cstr("replay verify rounds 2 bytes 136000 records 450 result 0\n")));
+    CHECK(test, core_str_eq(printed(), core_str_from_cstr("replay verify rounds 2 bytes 131392 records 450 result 0\n")));
 }
 
 static void t_a_fold_only_replay_reads_every_record(ctest_t *test) {
@@ -58,7 +58,7 @@ static void t_a_refold_opens_the_same_file_every_round(ctest_t *test) {
 static void t_zero_rounds_only_load_the_file(ctest_t *test) {
     CHECK(test, phase3_replay_run(&room, small_file(), PHASE3_VERIFY, 0));
     CHECK_EQ_U64(test, room.records, 0);
-    CHECK(test, core_str_eq(printed(), core_str_from_cstr("replay verify rounds 0 bytes 136000 records 0 result 0\n")));
+    CHECK(test, core_str_eq(printed(), core_str_from_cstr("replay verify rounds 0 bytes 131392 records 0 result 0\n")));
 }
 
 static void t_a_damaged_file_is_refused(ctest_t *test) {

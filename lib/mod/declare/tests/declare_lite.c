@@ -102,7 +102,7 @@ static void settle(bool refused) {
 }
 
 bool lite_tick(uint32_t missed, bool refused) {
-    clock_tick tick = {missed, 0};
+    clock_tick tick = {.missed = missed, .reserved = 0};
     handle(LITE_HANDLE_TICK, &tick, sizeof tick);
     settle(refused);
     fold(LITE_FOLD_TICK, &tick, sizeof tick);

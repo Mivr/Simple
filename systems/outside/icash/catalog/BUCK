@@ -59,3 +59,11 @@ c_fuzz(
     srcs = ["tests/icash_values_fuzz.c"],
     deps = [":catalog", "//lib/rt/evcat:evcat"],
 )
+
+c_embed(name = "icash_before_wake", src = "tests/icash_before_wake.lock", symbol = "icash_before_wake", max_bytes = 65536)
+
+c_test(
+    name = "icash_wake_test",
+    srcs = ["tests/icash_wake_test.c"],
+    deps = [":catalog", ":icash_before_wake", ":icash_lock", "//lib/mod/clock/catalog:listing_kit"],
+)

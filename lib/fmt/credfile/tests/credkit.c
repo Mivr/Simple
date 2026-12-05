@@ -60,8 +60,7 @@ bool credkit_why_printable(void) {
 
 credfile_hosts credkit_hosts(const char *name) { return credfile_hosts_of(&kit_file, core_str_from_cstr(name)); }
 
-bool credkit_hosts_are(const char *name, const char *joined) {
-    credfile_hosts hosts = credkit_hosts(name);
+static bool joined_is(credfile_hosts hosts, const char *joined) {
     core_buf_t built;
     if (!core_buf_init(&built, kit_joined, sizeof kit_joined)) {
         return false;
@@ -73,6 +72,12 @@ bool credkit_hosts_are(const char *name, const char *joined) {
         core_buf_put_str(&built, hosts.host[index]);
     }
     return !core_buf_overflow(&built) && core_str_eq(core_buf_str(&built), core_str_from_cstr(joined));
+}
+
+bool credkit_hosts_are(const char *name, const char *joined) { return joined_is(credkit_hosts(name), joined); }
+
+bool credkit_passage_is(uint32_t position, const char *joined) {
+    return joined_is(credfile_passage_at(&kit_file, position), joined);
 }
 
 static bool index_empty(void) {

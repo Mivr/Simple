@@ -21,7 +21,7 @@ static core_str_t lookup_held(const void *context, core_str_t name, bool taken) 
     size_t kept = name.len < SECRETS_NAME_MAX ? name.len : SECRETS_NAME_MAX;
     if (name.ptr != NULL) memcpy(filled->name, name.ptr, kept);
     filled->name_len = (uint8_t)(name.ptr != NULL ? kept : 0u);
-    if (taken) return secrets_taken(lookup->store, name, lookup->host);
+    if (taken) return secrets_taken_for_host(lookup->store, name, lookup->host);
     return secrets_for_host(lookup->store, name, lookup->host);
 }
 

@@ -108,6 +108,14 @@ it, as today.
 byte; `invoices_rows` is exported with `INVOICES_TOOLS` (ruling AT1) and is the `initial` content of Money's invoices
 `declare.rows` instance (T650b). `tool_rows_equal_golden_invoices` compares them with `tools/parity/golden/rows/invoices.txt`.
 
+## `clock.wake`
+
+`clock.wake` (`INVOICES_CLOCK_WAKE` 16405, index 21) is appended after the last entry, so no kind listed before it
+moves; `clock.tick` is now 16 bytes (`at_s`, `asked_s`), so its line and the head of `invoices.lock` changed and the
+lock was produced again with `tools/evlock.py write`. `tests/invoices_wake_test.c` checks both against
+`tests/invoices_before_wake.lock`, this catalog's lock before the wake (`no_listed_kind_moves`,
+`every_listing_lock_is_produced_again`). No module emits or folds the wake yet.
+
 ## Files
 
 | File | Content |

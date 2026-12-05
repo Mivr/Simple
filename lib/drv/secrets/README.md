@@ -6,7 +6,7 @@ reads no event and prints nothing: the stored log holds nothing secret, and this
 out of it. It is state that the root (`lib/drv/root`) and the HTTPS driver (`lib/drv/https`) use; it has no turn.
 
 Contract: `plan/wave5/host.md` section 4.4 (`secrets.h` and its rules), 4.3 (the HTTPS driver: lookups, capture, the
-echo check, "Short secrets"), 4.11 (`lib/fmt/cred`), 7.2 (the start), D24; rulings J2, J12, J13, Q8. It depends on
+echo check, "Short secrets"), 4.11 (`lib/fmt/cred`), 7.2 (the start), D24; rulings J2, J12, J13, Q8, BO (T547c). It depends on
 `lib/fmt/credfile` (the file format, its limits and every refusal text) and `lib/base` only.
 
 ## The header
@@ -15,7 +15,7 @@ echo check, "Short secrets"), 4.11 (`lib/fmt/cred`), 7.2 (the start), D24; rulin
 includes, the forward declaration `typedef struct secrets_store secrets;`, the layout of the store (`secrets_slot`,
 `struct secrets_store`) and the `_Static_assert`s that tie `SECRETS_KEYS`, `SECRETS_NAME_MAX`, `SECRETS_VALUE_MAX` and
 `SECRETS_HOSTS` to the `CREDFILE_*` values), with the one declaration T547b adds after `secrets_taken`:
-`secrets_for_host_at`.
+`secrets_for_host_at`, and the one T547c adds after it: `secrets_taken_for_host`.
 
 ## What it holds and for how long
 
@@ -44,8 +44,9 @@ club needs the fixed 52,352 bytes and a file of at most 16,384 bytes (test `the_
 | `secrets_local(store, name)` | The value of `name` when it is a secret of the file with **no** host line: the values the host uses itself (`ACCESS_*`) and configuration. Else `{NULL, 0}` |
 | `secrets_for_host(store, name, host)` | The value of `name` only when its host line names `host` (the rule below). Else `{NULL, 0}` |
 | `secrets_take(store, name, host, value)` | Stores a captured `value` under `name` for `host`. `SECRETS_OK`; `SECRETS_E_FULL` (8 other name and host pairs held: nothing changes); `SECRETS_E_TOO_LONG` (name over 64, host over 253, value over 4,096 bytes); `SECRETS_E_ARG` (NULL store, an empty or NULL view, a host byte outside 0x21 to 0x7E, or a name, host or value that lies inside the store). A failed take changes nothing, also the value it would have replaced |
-| `secrets_taken(store, name, host)` | The value captured under `name` from `host`, else `{NULL, 0}` |
-| `secrets_for_host_at(store, host, position)` | The `position`-th secret held for `host` (T547b, ruling X2): first the configured secrets whose host line names `host`, in the file order of their own lines (not of their host lines), then the values taken from `host`, in slot order. `{NULL, 0}` at the count and past it, for a NULL store, an empty or NULL host. The host is compared exactly as `secrets_for_host` and `secrets_taken` compare it (the next section); a secret without a host line is never visited |
+| `secrets_taken(store, name, host)` | The value captured under `name` from `host`, else `{NULL, 0}`; passages never widen it |
+| `secrets_taken_for_host(store, name, host)` | The captured value under `name` that may be sent to `host` (T547c, ruling BO): the value taken from `host` itself if held; else, when a passage of the file names `host` as a further host, the value under `name` taken from that passage's taking host; else `{NULL, 0}` (also for a NULL store, a NULL view with a length, an empty host). It never gives a configured secret |
+| `secrets_for_host_at(store, host, position)` | The `position`-th secret held for `host` (T547b, ruling X2): first the configured secrets whose host line names `host`, in the file order of their own lines (not of their host lines), then the captured values `secrets_taken_for_host` can give for `host` (taken from `host`, and taken from its giving host under a name not also taken from `host`), in slot order. `{NULL, 0}` at the count and past it, for a NULL store, an empty or NULL host. The host is compared exactly as `secrets_for_host` and `secrets_taken` compare it (the next section); a secret without a host line is never visited |
 | `secrets_forget(store)` | Zeroes the whole store (`credfile_forget` for the index, then every byte). NULL does nothing |
 
 Every returned value is a view into the store, valid until the next `secrets_load`, `secrets_take` or
@@ -56,14 +57,16 @@ forget give `{NULL, 0}`.
 
 `secrets_for_host_at` lets the HTTPS driver, its one caller, apply the shared-run rule of rulings X2 and AB1 to AB3
 (`plan/wave5/host.md` 4.3, "Echo check"): before each exchange it calls `secrets_for_host_at(store, host, p)` for `p`
-from 0 until the view is empty, with the request's host, and indexes every value it holds for that host with
+from 0 until the view is empty, with the request's host, and indexes every value it may fill for that host with
 `cred_index_add` of `lib/fmt/cred`, beside the secret forms its fills marked; it seals the index, searches every byte
 it would store with `cred_index_finds`, and wipes the index before its turn ends. It visits exactly the values
-`secrets_for_host` and `secrets_taken` would give for that host, each once, as the same views into the store: a
-configured value is found through `secrets_for_host` itself, a taken one by the slot test of `secrets_taken`. The
+`secrets_for_host` and `secrets_taken_for_host` would give for that host, each once, as the same views into the store: a
+configured value is found through `secrets_for_host` itself, a taken one by the slot test of `secrets_taken` (and, for a
+value passed to the host, the giving host's slot whose name the host does not hold itself). The
 driver builds the index before the exchange and takes nothing before the search, so no view outlives a
 `secrets_take`. The bound: a file holds 48 keys and a secret sent to a host needs its own host line, so at most 24
-configured secrets name one host; with the 8 slots that is at most 32 positions for a host (test
+configured secrets name one host (a passage is a key too); with the 8 slots, which a passage only lets a second host
+see, that is at most 32 positions for a host (test
 `a_host_holds_at_most_32_secrets`). Each call scans the index from the start (at most 48 entries, each one lookup), so
 a whole walk costs at most 33 such scans; building and searching the driver's index dominates by far.
 
@@ -97,8 +100,28 @@ An internationalised name can only be bound as its A-label: a host line with a U
 Loaded secrets answer `secrets_local` and `secrets_for_host`; captured values answer `secrets_taken` only. Neither ever
 answers for the other, so a captured name never shadows a loaded one, even when it is spelled the same (the HTTPS
 driver's lookup passes `cred`'s `taken` flag and calls one or the other). A captured value is bound to the host it was
-taken from, compared as above (ASCII case ignored), and to nothing else. The name is the capture rule's field path
-(`access_token`, `data.session_id`).
+taken from, compared as above (ASCII case ignored), and to the hosts a passage of the file names for that host, and to
+nothing else. The name is the capture rule's field path (`access_token`, `data.session_id`).
+
+## Passages (ruling BO, T547c)
+
+A value captured from host H goes to host G only when the credentials file holds a passage naming H first and G after
+it: `<LABEL>_TAKEN_HOSTS=<H>,<G>[,<G2>[,<G3>]]` where `<LABEL>_TAKEN` is not a secret of the file (`credfile`'s README,
+"Passages"). For example `VENDOR_TAKEN_HOSTS=login.example,api.example`: a token captured from `login.example` may be the
+bearer of calls to `api.example`. Without such a line every captured value goes to its own host alone, as before.
+
+- **Per taking host, one way**: every value taken from H may go to the further hosts; nothing taken from G goes to H
+  unless a second passage says so. No chains: a passage is read only from the host a value was taken from.
+- **Exact hosts**: the slot's host (stored as captured) must equal H, and the asked host one of the further hosts,
+  compared as in "The host rule" (ASCII case ignored, nothing else). A one-host passage changes nothing.
+- **The own host first**: `secrets_taken_for_host(name, G)` gives the value under `name` taken from G if held, else the
+  one taken from G's giving host. The file has at most one giving host per host (`credfile` refuses two passages to one
+  host and two passages from one host), so no answer depends on the order of the takes.
+- **The namespaces stay**: a passage widens nothing for a configured secret (`secrets_for_host` never reads one), and a
+  captured value never answers `secrets_for_host` or `secrets_local`, nor a configured one `secrets_taken_for_host`.
+- **Lifetime**: passages are entries of the loaded file; a load or a forget drops them with the values.
+- No memory is added: passages are views into the file's bytes, read through `credfile_passage_at` at each lookup (at
+  most 48 entries and 4 hosts each).
 
 Capacity is 8 name and host pairs (`SECRETS_TAKEN`). A take of a pair already held replaces its value (the slot is
 zeroed first, then written; the host is stored as given). A take of a new pair uses the first free slot, and with
@@ -152,7 +175,8 @@ The root:
 - calls `secrets_forget` before it exits, on every path.
 
 The HTTPS driver:
-- looks up a value with `secrets_for_host` or `secrets_taken` for the request's own host, and with nothing else;
+- looks up a value with `secrets_for_host` or `secrets_taken_for_host` for the request's own host, and with nothing
+  else;
 - captures with `secrets_take` under the host the answer came from, only after the echo check passed;
 - never calls `secrets_local`, which gives values that must never leave the host.
 
@@ -177,6 +201,15 @@ view across a `secrets_take`, `secrets_load` or `secrets_forget`.
 - `secrets_walk_change_test`: the host comparison of the lookups (case, empty, NULL, 253 and 254 bytes, control and NUL
   bytes, a trailing dot, a port), a take and a load changing the walk, a replaced taken value walked with its new value,
   nothing walked after a forget, a refused file or a missing one, and 24 configured plus 8 taken values for one host.
+- `secrets_passage_test` (BO3): a taken value reaches a host the file names and no other (case, trailing dot, subdomain,
+  port, empty and NULL views); one way; a configured secret gains no host and the namespaces stay; a reload, a forget
+  and a refused file drop passages and values; the walk at the second host lists the passed value; the own host first;
+  no chains; the two load refusals.
+- `secrets_passage_limits_test`: a file without passages behaves as before (the merged tests' files, 8 takes and a
+  replacement: `secrets_taken_for_host` equals `secrets_taken` for every name and host, the walk lists exactly the own
+  slots); the taking host matched exactly; a passage to the taking host itself; 12 passages of four 253-byte hosts in
+  48 keys with 8 takes (one of a 64-byte name and a 4,096-byte value), a ninth `E_FULL`, a 49th key refused; the same
+  takes in two orders give the same answers and walks.
 - `secrets_wipe_test`: the whole store scanned for every fixture value after a failed load, a refused file, a too
   large file, a reload, a replacement and a forget; every returned text scanned for the values.
 - `secrets_fuzz`: file bytes and a script of lookups, takes, forgets and reloads. After every load it checks the store
@@ -185,10 +218,16 @@ view across a `secrets_take`, `secrets_load` or `secrets_forget`.
   agrees with the model, and every take and captured lookup agrees with a model of the slots. For each host of the pools, after every load, take
   and lookup step, the walk `secrets_for_host_at` gives the views the model allows for that host, in its order (a
   configured value at the same offset in the store as in the file, a taken value with the same bytes), then empty, at
-  most 32 of them, and nothing at position 65,535. A refused load must leave
+  most 32 of them, and nothing at position 65,535. `secrets_taken_for_host` agrees with the model's passages for every
+  pair, and after each take for the taken name at the first 48 pooled hosts and, with the walk, at every host a passage
+  names; after each accepted load the model finds no two
+  passages sharing a taking or a further host; at the end of each case the slots are taken again in reverse order into
+  a second store loaded from the same file, which must give the same answers and walk lengths. A refused load must leave
   the whole store zero, which holds no run of a value's bytes (a value of NUL bytes aside, as zero is what a wipe
   writes).
 
 The load runs over `lib/sim/simfs`. The library writes no file, so there is no crash point to test. `simfs` cannot
 fail a read with partial output, and a faulting kfs fake needs a five-parameter `read_all`, over the limit of four;
 the partial-read path is the same code as every other read failure (forget the whole store), which the tests cover.
+
+Repeatable fuzz run: `setarch -R <secrets_fuzz__bin> -seed=1 -runs=200000 -reload=0`.

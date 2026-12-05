@@ -63,3 +63,11 @@ c_test(
     srcs = ["tests/counts_ask_payload_test.c"],
     deps = [":catalog", "//lib/rt/evcat:evcat"],
 )
+
+c_embed(name = "counts_before_wake", src = "tests/counts_before_wake.lock", symbol = "counts_before_wake", max_bytes = 65536)
+
+c_test(
+    name = "counts_wake_test",
+    srcs = ["tests/counts_wake_test.c"],
+    deps = [":catalog", ":counts_before_wake", ":counts_lock", "//lib/mod/clock/catalog:listing_kit"],
+)

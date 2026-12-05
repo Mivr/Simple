@@ -1640,3 +1640,29 @@ other change reaches `main` before phase 6.
 **BR2. Relayed by the gate session, owner's decisions:** the gate registers Simple's `main` now (the owner signs the
 baselines); the direct dependencies are fixed in Simple, not baselined; `lib/rt` is 21 scopes, one per runtime
 package, each under the 2,000-line module cap (no single host-core cap).
+
+## BS. The lead on P703 (a lone `http.closed` waits for the next group)
+
+**BS1. Found by P703:** after the tick switch (P751) nothing would bound a waiting close: ticks come only on wakes,
+and Front frees the call when the reply's last part is sent. Recovery already treats every open connection as
+closed (`mcpserve_calls_on_started`, `sock_restart`), so a close never written loses nothing.
+
+**BS2. Ruled: the bound is the host's, read from the source it already stamps records with** (no new reader of
+time; it must be the replaceable port of BI2/BQ2, else the task stops). An input of a kind marked "may wait" makes
+its system ready only when another input makes a group anyway, or its push is at least 1,000 ms old by that source,
+or the source is unknown or went backwards. Bookkeeping is in host memory, reset at open; inbox order is kept. The
+mark is an additive per-system list in `evhost_config`, empty by default; the club application marks Front's
+`http.closed`. Rejected: a bound in the socket driver (saves only back-to-back calls) and a wake of 1 after the
+reply (a tick group of its own: isolated calls save nothing).
+
+**BO5 (after T547c).** The passage line is `<LABEL>_TAKEN_HOSTS=<taking host>,<to>[,<to>,<to>]` where
+`<LABEL>_TAKEN` is not a secret of the file (for Viva: one line naming the accounts host, then the API host). A file
+is refused when a host heads two passages or receives from two. host.md D24 and 4.4 amended. Open (follow-up, not
+scheduled): an operator line when a taken name is held only for another host with no passage (a new HTTPS operator
+line and a query `secrets_taken_elsewhere`); until then such a call ends `NOT_CONFIGURED` as before.
+
+**BR3 (owner, 2026-12-05 evening, asked in the session).** The gate's `buckfiles` check fails on `main` (593
+findings in 41 of 105 BUCK files: module-level lists such as `_DEPS = [...]`, names and `+` joins inside argument
+values). The owner allows the flattening on `main` too, in the SAME commit as the direct dependencies of BR1 (the
+gate's kit writes both, each deps line once; BUCK files only; whole tree equal before and after; the same on
+`wave5`). Afterwards wave 5's own BUCK files follow the gate's form: every value a plain list.

@@ -348,7 +348,7 @@ evtest_rc bench_caller_refused(uint64_t conn, uint8_t reason, const char *email)
 }
 
 evtest_rc bench_tick(uint32_t missed, int64_t time_us) {
-    clock_tick tick = {missed, 0};
+    clock_tick tick = {.missed = missed, .reserved = 0};
     return bench_step_at(BENCH_TICK, &tick, sizeof tick, time_us);
 }
 

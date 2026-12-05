@@ -94,6 +94,8 @@ LINT_CASES = [
 PROBE_MOVED = [("move", "lib/mod/probe/catalog", "lib/mod/other/catalog"),
                edit("lib/mod/other/catalog/probe_catalog.c", '#include "lib/mod/probe/catalog/probe_catalog.h"',
                     '#include "lib/mod/other/catalog/probe_catalog.h"')]
+PROBE_AS_CLOCK = [edit("{}/probe_catalog.c", '.name = "probe"', '.name = "clock"'),
+                  edit("{}/probe_catalog.c", '.name = "probe.nested"', '.name = "clock.nested"')]
 SCOPES = "tools/evscopes.toml"
 KIOSK_MAPPED = '{ name = "kiosk", root = "systems/demo_kiosk" }'
 TALLY_MAPPED = '{ name = "tally", root = "systems/demo_tally" }'
@@ -107,6 +109,10 @@ NAME_CASES = [
     ("catalog-name-path", [edit(SCOPES, TALLY_MAPPED, '"systems/demo_tally"')]),
     ("catalog-name-path", PROBE_MOVED),
     ("catalog-outside-system", DESK_MOVED),
+    ("clock-library-elsewhere", [("move", "lib/mod/probe/catalog", "apps/demo/probe"),
+                                 edit("apps/demo/probe/probe_catalog.c", '#include "lib/mod/probe/catalog/probe_catalog.h"',
+                                      '#include "apps/demo/probe/probe_catalog.h"')] +
+     [(kind, path.format("apps/demo/probe"), old, new) for kind, path, old, new in PROBE_AS_CLOCK]),
 ]
 SCOPE_ERRORS = [
     [edit(SCOPES, TALLY_MAPPED, '{ name = "kiosk", root = "systems/demo_tally" }')],
@@ -122,6 +128,10 @@ LINT_PASSING = [
      edit(FOREIGN_C, '.name = "kiosk.foreign"', '.name = "demo_kiosk.foreign"')],
     PROBE_MOVED + [edit("lib/mod/other/catalog/probe_catalog.c", '.name = "probe"', '.name = "other"'),
                    edit("lib/mod/other/catalog/probe_catalog.c", '.name = "probe.nested"', '.name = "other.nested"')],
+    [("move", "lib/mod/probe/catalog", "lib/mod/clock/catalog"),
+     edit("lib/mod/clock/catalog/probe_catalog.c", '#include "lib/mod/probe/catalog/probe_catalog.h"',
+          '#include "lib/mod/clock/catalog/probe_catalog.h"')] +
+    [(kind, path.format("lib/mod/clock/catalog"), old, new) for kind, path, old, new in PROBE_AS_CLOCK],
     [edit(DESK_C, ASK_RESERVED, ASK_RESERVED[:-1] + ", .bounded = false, .low = 1, .high = 9}")],
 ]
 CHECK_CASES = [
