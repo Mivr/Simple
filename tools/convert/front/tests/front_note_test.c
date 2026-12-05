@@ -128,6 +128,21 @@ static void t_a_part_longer_than_the_note_stops(ctest_t *test) {
     stops_with(test, "note_part", 2);
 }
 
+static void t_a_first_part_longer_than_the_note_stops(ctest_t *test) {
+    CHECK(test, kit_reset());
+    build_log_done(CORR_ONE, 3, 30, BUILD_NOW);
+    log_part(CORR_ONE, &(raw_part){3, OLD_NOTIFY_NOTE_FIELD, 0, 2, 52});
+    stops_with(test, "note_part", 2);
+}
+
+static void t_a_part_out_of_order_stops_with_note_part(ctest_t *test) {
+    CHECK(test, kit_reset());
+    build_log_done(CORR_ONE, 3, 70, BUILD_NOW);
+    log_part(CORR_ONE, &(raw_part){3, OLD_NOTIFY_NOTE_FIELD, 0, 3, 52});
+    log_part(CORR_ONE, &(raw_part){3, OLD_NOTIFY_NOTE_FIELD, 1, 2, 18});
+    stops_with(test, "note_part", 3);
+}
+
 static void t_a_last_part_that_leaves_the_note_short_stops(ctest_t *test) {
     CHECK(test, kit_reset());
     build_log_done(CORR_ONE, 3, 70, BUILD_NOW);
@@ -237,6 +252,8 @@ CTEST_SUITE("front_note", {"a_done_with_a_note_and_no_part_is_a_cut_note", t_a_d
             {"a_note_continued_in_another_group_is_a_cut_note", t_a_note_continued_in_another_group_is_a_cut_note},
             {"a_record_between_two_parts_stops", t_a_record_between_two_parts_stops},
             {"a_part_that_skips_one_stops", t_a_part_that_skips_one_stops},
+            {"a_first_part_longer_than_the_note_stops", t_a_first_part_longer_than_the_note_stops},
+            {"a_part_out_of_order_stops_with_note_part", t_a_part_out_of_order_stops_with_note_part},
             {"a_part_with_no_done_stops", t_a_part_with_no_done_stops},
             {"a_part_after_a_complete_note_stops", t_a_part_after_a_complete_note_stops},
             {"a_part_of_another_notification_stops", t_a_part_of_another_notification_stops},

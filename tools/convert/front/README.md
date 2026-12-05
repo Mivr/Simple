@@ -88,5 +88,14 @@ takes the frame's `RULES`.
 | `tests/front_layout_test.c` | `vendored_layouts_equal_old_headers`: every kind number, size and offset of `old/` against the old header (ruling AJ3) |
 | `tests/front_fuzz.c` | up to 48 old records, raw (random bytes, a version, trailing bytes) or shaped (valid and damaged `opened`, `done` with whole, cut and misordered parts, stray parts, rejections, calls), on a Front of the `mcp` and `notify` catalogs only: the result is `OK` exactly when a model in plain C of the old behaviour (`tests/front_model.c`, written from the old reactor and fold, never calling the mapping) finds no fault, and every Front event written equals the model's in kind, bytes, payload and time |
 
-Fuzz, standard run: `gate/tools/buck2 build '//tools/convert/front:front_fuzz[report]' --target-platforms toolchains//:linux_fuzz`
-(`-seed=1 -runs=200000`). The repeatable run on the built binary: `setarch -R <binary> -seed=1 -runs=200000 -reload=0`.
+The package has 64 tests (release and san). The fuzz runs most inputs through a direct path (the frame's rows called
+without the kit) and one in sixteen through the kit; it also compares the name of each stop with the model's.
+Repeatable run, 200,000 runs in about 30 seconds:
+`setarch -R <binary> -seed=1 -runs=200000 -reload=0 -rss_limit_mb=2048`, the binary built with
+`gate/tools/buck2 build '//tools/convert/front:front_fuzz__bin' --target-platforms toolchains//:linux_fuzz --show-full-output`.
+
+Mutation: `tools/convert/front/tests/mutate.sh` (from the repository root) breaks one guard at a time and prints
+whether the directed tests and the fuzz each kill it; its last line is `SURVIVORS 0`. The order of the parts is not
+guarded here: `textparts_apply` refuses a part that does not follow, and the converter maps that refusal to the stop
+`note_part`; the overshoot of the done's length is refused by `textparts_apply` too (the note buffer is as long as the
+done says); the last part's exactness (a note left short) is checked here, and the fuzz covers both.

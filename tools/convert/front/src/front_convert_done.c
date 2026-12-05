@@ -63,17 +63,14 @@ static bool owner_is_held(const front_convert *front, const textparts_part_t *pa
     return number == front->done.notification;
 }
 
-static bool order_holds(const front_convert *front, const textparts_part_t *part) {
-    uint32_t total;
-    if (part->part != 0 && (part->part != front->state.next_part || part->n_parts != front->state.n_parts)) return false;
-    total = (part->part == 0 ? 0u : front->state.len) + part->len;
-    if (total > front->done.note_len) return false;
+static bool last_part_exact(const front_convert *front, const textparts_part_t *part) {
+    uint32_t total = (part->part == 0 ? 0u : front->state.len) + part->len;
     return part->part + 1u != part->n_parts || total == front->done.note_len;
 }
 
 static bool part_holds(const front_convert *front, const textparts_part_t *part) {
     if (!textparts_part_ok(part) || part->field != OLD_NOTIFY_NOTE_FIELD) return false;
-    return owner_is_held(front, part) && order_holds(front, part);
+    return owner_is_held(front, part) && last_part_exact(front, part);
 }
 
 convert_rc front_convert_part(front_convert *front, const convert_old *record, convert *frame) {

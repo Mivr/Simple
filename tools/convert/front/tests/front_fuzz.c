@@ -117,16 +117,23 @@ static void put_part(uint32_t corr, uint32_t notification, const uint8_t *text, 
     put(OLD_NOTIFY_NOTE_SET, 1, corr, payload);
 }
 
+static uint8_t part_length(const chunk *part, uint32_t index, uint32_t count, uint32_t left) {
+    uint32_t size = left < PART_BYTES ? left : PART_BYTES;
+    if (index + 1u == count && count > 1 && size > 1 && part->payload[10] % 8u == 0) return (uint8_t)(size - 1u);
+    return (uint8_t)size;
+}
+
 static void note_parts(const chunk *part, uint32_t notification, uint32_t length) {
     char text[OLD_NOTIFY_NOTE_MAX];
-    uint32_t count = (length + PART_BYTES - 1u) / PART_BYTES;
-    uint32_t sent = count - ((part->flags & 8u) != 0 ? 1u : 0u);
-    letters(text, length, part->payload);
+    bool overshoot = length < PART_BYTES && part->payload[10] % 8u == 1;
+    uint32_t count = overshoot ? 2u : (length + PART_BYTES - 1u) / PART_BYTES;
+    uint32_t sent = overshoot ? 1u : count - ((part->flags & 8u) != 0 ? 1u : 0u);
+    letters(text, OLD_NOTIFY_NOTE_MAX, part->payload);
     for (uint32_t index = 0; index < sent; index++) {
         uint32_t shifted = (part->flags & 16u) != 0 && count > 1 ? (index + 1u) % count : index;
         uint32_t start = shifted * PART_BYTES;
-        uint32_t left = length - start;
-        uint8_t shape[4] = {(uint8_t)shifted, (uint8_t)count, (uint8_t)(left < PART_BYTES ? left : PART_BYTES), 0};
+        uint32_t left = overshoot ? PART_BYTES : length - start;
+        uint8_t shape[4] = {(uint8_t)shifted, (uint8_t)count, part_length(part, index, count, left), 0};
         shape[3] = index == 0 ? (uint8_t)(part->payload[9] % 24u) : 0;
         put_part(corr_of(part), notification, (const uint8_t *)text + start, shape);
     }
