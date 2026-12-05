@@ -9,7 +9,7 @@
 
 enum {
     KIT_FILES = 8,
-    KIT_DATA = 33554432,
+    KIT_DATA = 67108864,
     KIT_STORE = KIT_DATA + 65536,
     KIT_OLD_FILES = 2,
     KIT_OLD_DATA = 262144,

@@ -20,7 +20,7 @@ dump_new_report report;
 dump_new_rc result = dump_new_run(&config, &report);
 ```
 
-`memory` holds a replay (`evreplay_memory_bytes`, 4,563,024 bytes for the club template). `sink.line(context, text)` receives
+`memory` holds a replay (`evreplay_memory_bytes`, 8,757,328 bytes for the club template). `sink.line(context, text)` receives
 each line without its newline and returns false to stop (`DUMP_NEW_SINK`). `DUMP_NEW_REPLAY`: the replay did not end `SAME`
 (`report.replay.result` says why). `DUMP_NEW_UNCLASSIFIED`: a selector of the application is in no class (`report.system`,
 `report.selector`). `DUMP_NEW_SELECTOR`: a selector did not resolve through `evreplay_selector`/`evreplay_state` or has another
@@ -48,7 +48,7 @@ ends `initial=1` (the converted seed has no `rt.started`, so even `call.starts` 
 `dump_new_walk` visits every selector of every instance of every system of the application (shared instances included).
 `dump_new_classify` stops with `DUMP_NEW_UNCLASSIFIED` on one that is in no row of `dump_new_rows`
 (`every_selector_is_classified`); no row may be unused (`every_class_row_names_a_selector_of_the_application`). The money (2) and
-outside (3) placeholders have no selector (ruling AZ1). The club application has 20 selectors:
+outside (3) placeholders have no selector (ruling AZ1). The club application has 36 selectors (20 before Venue's other three subsystems and Front's `notify`):
 
 | Selector | Where | Class | Printed as |
 |---|---|---|---|
@@ -63,6 +63,11 @@ outside (3) placeholders have no selector (ruling AZ1). The club application has
 | `signin.keys`, `signin.limiter`, `signin.pace` | Front (`signin`, `signin.fetch`) | starting empty | `initial` |
 | `outcall.calls`, `outcall.blobs` | Front (`outcall`: 7.3's `outcall.queue`) | starting empty | `initial` |
 | `mcpserve.calls` | Front | starting empty | `initial` |
+| `feedback.book` | Venue `feedback/requests` | starting empty | `initial` |
+| `venue.money` | Venue, shared | starting empty | `initial` |
+| `staff.contracts`, `staff.roster`, `staff.labourwatch_raises` | Venue `staff` | starting empty | `initial` |
+| `notify.list` | Front `notify/alerts` | starting empty | `initial` |
+| `front.people` | Front, shared | starting empty | `initial` |
 
 No selector of phase 3 is derived (no raiser, no copy of another system's facts). The row names are the declared names of the
 modules; 7.3 names modules (`caller.directory`, `outcall.queue`), not selectors, in two places.
@@ -73,7 +78,7 @@ modules; 7.3 names modules (`caller.directory`, `outcall.queue`), not selectors,
 |---|---|
 | `dump_new_line_test` | the writer (the old writer's cases) |
 | `dump_new_frame_test` | `an_empty_file_dumps_initial_states`, `no_side_file_is_written` (no fsync, same file bytes and names, a torn tail kept and reported), a missing file, too little memory, bad arguments, a refusing sink |
-| `dump_new_classes_test` | `every_selector_is_classified` (20 selectors, 3 compared, 17 starting empty), no stale row, an application with other selectors stops with `DUMP_NEW_UNCLASSIFIED` |
+| `dump_new_classes_test` | `every_selector_is_classified` (36 selectors, 3 compared, 33 starting empty), no stale row, an application with other selectors stops with `DUMP_NEW_UNCLASSIFIED` |
 | `dump_new_seed_test` | `old_and_new_dumps_of_the_phase3_seed_are_equal`: the seed log of `tools/parity/old` converted by `tools/convert` (frame and Venue mapping), dumped new, equal line for line to the old dump |
 | `dump_new_rich_test` | the same for a small log made by `fixture/` that fills every kind of line: brands, series, events with and without texts, a removed event, people renamed and removed, reservations with all five texts and a 3-part note, a cancelled one, waiting, failed and applied changes, a booking, a change text, a change from outside, rejections, UTF-8 and escaped bytes |
 | `golden/golden_old_test` | the other half: the goldens are what the old runner and the old dump produce |

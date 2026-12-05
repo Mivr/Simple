@@ -37,23 +37,26 @@ static uint32_t lines_starting(core_str_t text, const char *word) {
 
 static void t_the_plan_gives_the_pinned_step_bounds(ctest_t *test) {
     core_str_t text = printed();
-    CHECK(test, has_line(text, "system 1 venue step_bytes 1048576 inbox_inputs 4 bound 836296"));
-    CHECK(test, has_line(text, "system 4 front step_bytes 2097152 inbox_inputs 4 bound 1185992"));
+    CHECK(test, has_line(text, "system 1 venue step_bytes 4194304 inbox_inputs 4 bound 2329936"));
+    CHECK(test, has_line(text, "system 4 front step_bytes 2097152 inbox_inputs 4 bound 1915992"));
     CHECK_EQ_U64(test, lines_starting(text, "system "), CLUB_SYSTEMS);
 }
 
 static void t_the_marks_are_the_computed_ones(ctest_t *test) {
     phase3_marks marks = phase3_marks_of();
-    CHECK(test, has_line(printed(), "marks floor 5333296 step 7438680 drain 12582912 push 20021592"));
+    CHECK(test, has_line(printed(), "marks floor 10576176 step 14778712 drain 25165824 push 39944536"));
     CHECK_EQ_U64(test, marks.push, marks.step + marks.drain);
 }
 
-static void t_the_three_tick_bindings_are_named(ctest_t *test) {
+static void t_the_six_tick_bindings_are_named(ctest_t *test) {
     core_str_t text = printed();
+    CHECK(test, has_line(text, "tick 1 calendar"));
     CHECK(test, has_line(text, "tick 1 people"));
     CHECK(test, has_line(text, "tick 1 reservations"));
+    CHECK(test, has_line(text, "tick 1 staff"));
+    CHECK(test, has_line(text, "tick 1 feedback"));
     CHECK(test, has_line(text, "tick 4 mcp"));
-    CHECK_EQ_U64(test, lines_starting(text, "tick "), 3);
+    CHECK_EQ_U64(test, lines_starting(text, "tick "), 6);
 }
 
 static void t_every_kind_of_the_plan_has_a_name(ctest_t *test) {
@@ -74,6 +77,6 @@ static void t_a_short_buffer_is_refused(ctest_t *test) {
 CTEST_SUITE("phase3_plan",
             {"the_plan_gives_the_pinned_step_bounds", t_the_plan_gives_the_pinned_step_bounds},
             {"the_marks_are_the_computed_ones", t_the_marks_are_the_computed_ones},
-            {"the_three_tick_bindings_are_named", t_the_three_tick_bindings_are_named},
+            {"the_six_tick_bindings_are_named", t_the_six_tick_bindings_are_named},
             {"every_kind_of_the_plan_has_a_name", t_every_kind_of_the_plan_has_a_name},
             {"a_short_buffer_is_refused", t_a_short_buffer_is_refused})

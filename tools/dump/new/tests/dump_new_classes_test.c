@@ -5,7 +5,7 @@
 #include "ctest/ctest.h"
 #include "tools/dump/new/tests/dumpkit.h"
 
-enum { COMPARED_IN_CLUB = 3, STARTING_IN_CLUB = 17, SELECTORS_IN_CLUB = 20 };
+enum { COMPARED_IN_CLUB = 3, STARTING_IN_CLUB = 33, SELECTORS_IN_CLUB = 36 };
 
 typedef struct {
     size_t by_class[DUMP_NEW_STARTING_EMPTY + 1];
