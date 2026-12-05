@@ -91,6 +91,7 @@ bool bench_body_is(const bench_sent *sent, const char *sql, const char *params);
 
 void fx_id(const char *uuid, uint8_t identity[D1_ID_BYTES]);
 core_str_t fx_str(const char *text);
+const char *fx_contract_token(void);
 bool fx_contains(const void *bytes, size_t count, const char *needle);
 const char *fx_repeat(const char *unit, size_t times);
 const char *fx_numbered_id(const char *prefix, size_t number);

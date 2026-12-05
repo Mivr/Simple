@@ -89,46 +89,45 @@ _DEPS = [
 
 c_library(
     name = "crash",
-    srcs = ["tests/crash.c"],
+    srcs = [],
     headers = ["tests/crash.h"],
-    deps = [
+    exported_deps = [
         ":kit",
         "//systems/demo_front/mcp/catalog:catalog",
     ],
-    exported_deps = ["gate//ctest:ctest"],
 )
 
-c_test(name = "crash_points_1_test", srcs = ["tests/crash_points_1_test.c"], deps = [":crash"])
+c_test(name = "crash_points_1_test", srcs = ["tests/crash_points_1_test.c", "tests/crash.c"], deps = [":crash"])
 
-c_test(name = "crash_points_2_test", srcs = ["tests/crash_points_2_test.c"], deps = [":crash"])
+c_test(name = "crash_points_2_test", srcs = ["tests/crash_points_2_test.c", "tests/crash.c"], deps = [":crash"])
 
-c_test(name = "crash_points_3_test", srcs = ["tests/crash_points_3_test.c"], deps = [":crash"])
+c_test(name = "crash_points_3_test", srcs = ["tests/crash_points_3_test.c", "tests/crash.c"], deps = [":crash"])
 
-c_test(name = "crash_points_4_test", srcs = ["tests/crash_points_4_test.c"], deps = [":crash"])
+c_test(name = "crash_points_4_test", srcs = ["tests/crash_points_4_test.c", "tests/crash.c"], deps = [":crash"])
 
-c_test(name = "crash_points_5_test", srcs = ["tests/crash_points_5_test.c"], deps = [":crash"])
+c_test(name = "crash_points_5_test", srcs = ["tests/crash_points_5_test.c", "tests/crash.c"], deps = [":crash"])
 
-c_test(name = "crash_points_6_test", srcs = ["tests/crash_points_6_test.c"], deps = [":crash"])
+c_test(name = "crash_points_6_test", srcs = ["tests/crash_points_6_test.c", "tests/crash.c"], deps = [":crash"])
 
-c_test(name = "crash_points_7_test", srcs = ["tests/crash_points_7_test.c"], deps = [":crash"])
+c_test(name = "crash_points_7_test", srcs = ["tests/crash_points_7_test.c", "tests/crash.c"], deps = [":crash"])
 
-c_test(name = "crash_points_8_test", srcs = ["tests/crash_points_8_test.c"], deps = [":crash"])
+c_test(name = "crash_points_8_test", srcs = ["tests/crash_points_8_test.c", "tests/crash.c"], deps = [":crash"])
 
 
 c_library(
     name = "echo",
-    srcs = ["tests/echo.c"],
+    srcs = [],
     headers = ["tests/echo.h"],
-    deps = [
+    exported_deps = [
         ":kit",
+        "//lib/base/core:core",
         "//lib/drv/https:https",
         "//lib/mod/outcall/catalog:catalog",
         "//systems/demo_front/mcp/catalog:catalog",
     ],
-    exported_deps = ["gate//ctest:ctest"],
 )
 
-c_test(name = "echo_test", srcs = ["tests/echo_test.c"], deps = [":echo"])
+c_test(name = "echo_test", srcs = ["tests/echo_test.c", "tests/echo.c"], deps = [":echo"])
 
 c_test(name = "served_test", srcs = ["tests/served_test.c"], deps = _DEPS)
 

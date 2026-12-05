@@ -17,8 +17,17 @@ damaged inbox and the removed route with pending records (section "T529b" below)
 | `tests/exit_twice.c`, `tests/exit_reopen.c` | `:exit_kit` | T529b: the second and third process, a snapshot of the simulated disk after the first process (`exit_snapshot_take`, `exit_snapshot_restore` in `exit_rig.c`), the death inside `deliver`, the stand-in accounting of the stated limit V1 |
 | `tests/exit_damage.c`, `tests/exit_damage_cases.c` | `:exit_kit` | T529b: the damaged file (one byte changed, optionally resealed), the run of the replay and the host on it, the judge, and the cases with the answers of sections 8 and 10 |
 | `tests/twice_steps.c`, `tests/reopen_steps.c`, `tests/damage_steps.c` | `:crash_kit` | T529b: the loops of the split targets, compiled into each target as `crash_steps.c` is |
-| `perf/demo_perf.c` | `demo_perf` (`c_perf`) | the perf driver |
+| `perf/demo_perf.c` | `demo_perf_is_repeatable` (`c_test`) | the perf driver, compiled into a test that runs it twice; the gate writes the perf row |
 | `bench/` | `:bench`, `demo_bench` (`c_binary`) | the bench on `lib/io/posix_fs` and `lib/io/posix_clock` |
+
+## What `demo_perf` measures
+
+`perf/demo_perf.c` is the perf driver of the demo application's load path `:load`. `perf_gen` writes the asks of a
+size class from a seed (`simrng`); `perf_run` opens a fresh host on the simulated files (`simfs`) with the simulated
+clock as the wall clock, pushes every ask, drains in batches of 64 and returns a digest of the states of the
+`desk.book`, `desk.roster`, `counts.totals` and `roll.label` parts. The sizes are 1,000 and 4,000 asks, the seed is 1.
+Only `perf_run` is counted. The test `demo_perf_is_repeatable` runs size 1,000 twice and checks the same digest and
+that it is not `PERF_ERR`. The product declares no perf target; the gate writes the perf row in its own policy.
 
 ## Independence
 

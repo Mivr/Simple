@@ -161,8 +161,9 @@ count in code.
 ## Tests
 
 `tests/fixtures/` holds copies of every entry layout of `runtime.md` sections 4.1, 4.6 and 4.7 and the probe of
-section 3.3, and every lock block of the design. `tests/fixtures/runtime.lock` is a symbolic link to
-`lib/rt/evdecl/runtime.lock`, so `evcat_runtime_lock_test` checks the real runtime lock. Each result code has a
+section 3.3, and every lock block of the design. `tests/fixtures/runtime.lock` is a regular copy of
+`lib/rt/evdecl/runtime.lock`;
+`fixture_runtime_lock_equals_evdecl` fails when the two differ by one byte. Each result code has a
 test named after it; the wrap seeds (parts summing past 2^32, count × size past 2^32) are tests and seeds of
 `evcat_layout_fuzz`, which compares `evcat_layout` with an independent 64-bit oracle; `evcat_lock_fuzz` checks
 that an accepted lock equals the fixture byte for byte.

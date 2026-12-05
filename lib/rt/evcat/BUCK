@@ -56,6 +56,12 @@ _DEPS = [
     ":testkit",
 ]
 
+c_test(
+    name = "fixture_runtime_lock_equals_evdecl",
+    srcs = ["tests/evcat_fixture_lock_test.c"],
+    deps = [":runtime_lock", "//lib/rt/evdecl:runtime_lock_bytes"],
+)
+
 c_test(name = "evcat_runtime_lock_test", srcs = ["tests/evcat_runtime_lock_test.c"], deps = [":evcat", ":runtime_lock"])
 
 c_test(name = "evcat_vectors_test", srcs = ["tests/evcat_vectors_test.c"] + _KIT, deps = _DEPS)

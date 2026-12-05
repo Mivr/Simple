@@ -90,18 +90,18 @@ c_library(
         "tests/invoices_model_read.c",
         "tests/invoices_model_state.c",
     ],
-    headers = ["tests/invoices_model.h"],
+    headers = ["tests/invoices_check.h", "tests/invoices_model.h"],
     exported_deps = [":bench"],
 )
 
 c_test(
     name = "invoices_property_test",
-    srcs = ["tests/invoices_property_test.c", "tests/invoices_fuzz.c"],
+    srcs = ["tests/invoices_property_test.c", "tests/invoices_check.c"],
     deps = [":model"],
 )
 
 c_fuzz(
     name = "invoices_fuzz",
-    srcs = ["tests/invoices_fuzz.c"],
+    srcs = ["tests/invoices_fuzz.c", "tests/invoices_check.c"],
     deps = [":model"],
 )

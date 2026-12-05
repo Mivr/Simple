@@ -110,7 +110,8 @@ pool room by `money_invoices_space_of`, a text slot's room by `money_invoices_te
 | `tests/invoices_direct.*` | a direct `ev_view`/`ev_out` sink that calls the handlers and the shared folds (the fuzz's fast path) |
 | `tests/invoices_model*.c`, `invoices_model.h` | a standard-C model of the old behaviour over the raw shared states; it never calls this module |
 | `tests/*_test.c` | the cases below; `invoices_property_test` runs 3,000 seeded inputs through the fuzz entry |
-| `tests/invoices_fuzz.c` | stored facts with extreme values folded first, shared presets, then up to four requests compared byte for byte with the model; 1 input in 16 through the kit (with a refold check), the rest direct |
+| `tests/invoices_fuzz.c` | the fuzz entry point (`LLVMFuzzerTestOneInput`, in `invoices_fuzz` only), which calls `invoices_check_input` |
+| `tests/invoices_check.c` | `invoices_check_input` (used by `invoices_fuzz` and `invoices_property_test`): stored facts with extreme values folded first, shared presets, then up to four requests compared byte for byte with the model; 1 input in 16 through the kit (with a refold check), the rest direct |
 
 ## Old cases
 

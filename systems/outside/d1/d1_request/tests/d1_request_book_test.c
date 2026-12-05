@@ -5,7 +5,6 @@
 
 enum { BODY_ROOM = 16384, GUEST_ROOM = 512, ARRIVAL_EIGHT = 1200, PARTY_TWO = 2, LONG_NOTE_EUROS = 341 };
 
-static const char contract_token[] = "DtMWltMUzRDvkL4Eyy2s7RA7";
 static const char injected_name[] = "Robert'); DROP TABLE reservations;--";
 static const char injected_phone[] = "'; DELETE FROM event; --";
 static const char injected_email[] = "x\"; DROP TABLE event; --@example.com";
@@ -38,7 +37,7 @@ static const char *book_body(const char *guest, const char *notes) {
     core_buf_put_str(&body, fx_str("\",\"11111111-2222-4333-8444-000000000001\",\"A1\",2,\"20:00\","));
     core_buf_put_str(&body, fx_str(guest));
     core_buf_put_str(&body, fx_str(",\""));
-    core_buf_put_str(&body, fx_str(contract_token));
+    core_buf_put_str(&body, fx_str(fx_contract_token()));
     core_buf_put_str(&body, fx_str("\",\"bg\","));
     core_buf_put_str(&body, fx_str(notes));
     core_buf_put_str(&body, fx_str("]}"));

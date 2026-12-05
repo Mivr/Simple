@@ -29,9 +29,10 @@ c_library(
         "tests/d1_request_fill.c",
         "tests/d1_request_fx.c",
         "tests/d1_request_sql_fx.c",
+        "tests/d1_request_token.c",
     ],
     headers = ["tests/d1_request_bench.h", "tests/d1_request_direct.h"],
-    deps = ["//lib/fmt/jdom:jdom"],
+    deps = ["//lib/fmt/hmac:hmac", "//lib/fmt/jdom:jdom"],
     exported_deps = [
         ":d1_request",
         "//lib/base/core:core",

@@ -6,8 +6,7 @@
 
 enum { ASKED_MOST = 16, JDOM_ROOM = 65536, ARRIVAL_EIGHT = 1200, PARTY_TWO = 2, LISTINGS = 5, STARTS_SEEN = 3 };
 
-static const char contract_token[] = "DtMWltMUzRDvkL4Eyy2s7RA7";
-static const char *secret_texts[5] = {fx_account, fx_database, fx_token, fx_manage_key, contract_token};
+static const char *secret_texts[4] = {fx_account, fx_database, fx_token, fx_manage_key};
 
 typedef struct {
     core_str_t names[ASKED_MOST];
@@ -139,7 +138,7 @@ static bool holds_no_secret(void) {
     for (size_t index = 0; index < sizeof secret_texts / sizeof secret_texts[0]; index++) {
         if (fx_contains(payload, head.len, secret_texts[index])) return false;
     }
-    return true;
+    return !fx_contains(payload, head.len, fx_contract_token());
 }
 
 static void t_no_secret_in_any_event(ctest_t *test) {
@@ -151,7 +150,7 @@ static void t_no_secret_in_any_event(ctest_t *test) {
     }
     CHECK(test, fx_change_built(D1_OP_PUSH, booking(), 0, &sent));
     CHECK(test, holds_no_secret());
-    CHECK(test, fx_contains(sent.body.ptr, sent.body.len, contract_token));
+    CHECK(test, fx_contains(sent.body.ptr, sent.body.len, fx_contract_token()));
     CHECK(test, fx_change_built(D1_OP_CHECK, booking(), 0, &sent));
     CHECK(test, holds_no_secret());
 }
@@ -161,9 +160,9 @@ static void t_manage_token_by_template_only(ctest_t *test) {
     CHECK(test, fx_change_built(D1_OP_PUSH, booking(), 0, &sent));
     CHECK(test, fx_contains(sent.parts.body.ptr, sent.parts.body.len, "D1_MANAGE_KEY"));
     CHECK(test, fx_contains(sent.parts.body.ptr, sent.parts.body.len, fx_resv_a));
-    CHECK(test, !fx_contains(sent.parts.body.ptr, sent.parts.body.len, contract_token));
+    CHECK(test, !fx_contains(sent.parts.body.ptr, sent.parts.body.len, fx_contract_token()));
     CHECK(test, !fx_contains(sent.parts.body.ptr, sent.parts.body.len, fx_manage_key));
-    CHECK(test, fx_param_is(sent.body, 9, contract_token));
+    CHECK(test, fx_param_is(sent.body, 9, fx_contract_token()));
     CHECK(test, fx_change_built(D1_OP_CHECK, booking(), 0, &sent));
     CHECK(test, !fx_contains(sent.parts.body.ptr, sent.parts.body.len, "D1_MANAGE_KEY"));
 }
