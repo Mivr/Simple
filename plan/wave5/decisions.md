@@ -2449,3 +2449,23 @@ The lead's reading:
 - No fuzz target and no parser of its own: the dump reads only logs the old code wrote. Not verified: the new
   side's lines against a real T617c dump; a log of real size.
 - Whole tree at this merge: 2,415 result files and 20,010 tests per mode, all pass.
+
+## Notes from T649a
+
+- T649a (4150838e): `systems/money/books/view_lines`, the reply texts of the listing tools of the books family
+  (the tools `ask_lines` answers `READ`); 1,612 lines in the header and sources, 9 result files, 71 tests. No
+  merged expectation changed. It answers nothing for a tool outside its set (a test).
+- Choices where the design was silent: all three selectors and the scratch are needed, else the broken text;
+  `text_bytes` must equal the tail length, else the broken text; tool 4 checks its query (source, status, account,
+  a window under 62 days, offset); an empty text tail gives "the bank books are not available."; a refusal ends
+  ". Nothing changed." when its words hold a ';', else "; nothing changed."; the text budget is 24,000 bytes; a
+  `stopped` field above 3 prints an empty name. **For T649b to T649f:** the same endings and the same budget.
+- **A copy of an owner's rule:** whether one match is in transit is decided privately (`view_lines_transit.c`, walk
+  cap 32, same month window, pairing before opposite), because `recon` exports only the month's report
+  (`recon_transit`). Owed, with the differential test of `planner_predict.c` (T652): over generated books, the
+  matches the view calls in transit give exactly `recon_transit`'s count and sum for the month.
+- Cash settled with an invalid direction counts as an amount in `recon` and as 0 in the view, as the old tool did.
+- Six guard mutations each fail a directed test and the fuzz (31 s locally, a plain-C model of the old reply;
+  repeatable with `setarch -R … -reload=0`). A first mutant survived: it removed a voided shortcut that `recon`
+  makes redundant; the shortcut stays (a dead guard, named in the README).
+- Whole tree at this merge: 2,424 result files and 20,081 tests per mode, all pass.
