@@ -105,6 +105,21 @@ static void t_a_cut_note_keeps_text_missing(ctest_t *test) {
     CHECK(test, ledger != NULL && money_ledger_shared_note_missing(ledger, ENTRY));
 }
 
+static void t_a_whole_note_short_of_note_len_is_missing(ctest_t *test) {
+    convert_report report;
+    money_ledger_entry_added event;
+    old_ledger_entry_t old = entry_of(sizeof NOTE);
+    kit_text text = {OLD_LEDGER_TEXT_SET, 0, ENTRY, OLD_LEDGER_TEXT_ENTRY_NOTE, NOTE, 255};
+    CHECK(test, kit_reset());
+    kit_log(OLD_LEDGER_ENTRY_ADDED, 0, &old, sizeof old);
+    kit_log_text(&text);
+    CHECK_EQ_I64(test, kit_convert(&report), CONVERT_OK);
+    CHECK(test, kit_read() > 0);
+    memcpy(&event, kit_payload(MONEY_LEDGER_ENTRY_ADDED, 0), sizeof event);
+    CHECK_EQ_U64(test, event.note_bytes, 0);
+    CHECK_EQ_U64(test, event.text_missing, 1);
+}
+
 static void t_entry_voided_carries_its_reason(ctest_t *test) {
     old_ledger_void_t old;
     money_ledger_entry_voided event;
@@ -212,6 +227,7 @@ static void t_bytes_after_the_counterparty_stop(ctest_t *test) {
 CTEST_SUITE("money_convert_ledger", {"entry_added_moves_its_texts_to_the_tail", t_entry_added_moves_its_texts_to_the_tail},
             {"text_set_parts_join_the_note", t_text_set_parts_join_the_note},
             {"a_cut_note_keeps_text_missing", t_a_cut_note_keeps_text_missing},
+            {"a_whole_note_short_of_note_len_is_missing", t_a_whole_note_short_of_note_len_is_missing},
             {"entry_voided_carries_its_reason", t_entry_voided_carries_its_reason},
             {"count_recorded_joins_its_note", t_count_recorded_joins_its_note},
             {"ledger_rejected_maps_each_command", t_ledger_rejected_maps_each_command},

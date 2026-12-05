@@ -44,6 +44,7 @@ typedef struct {
     uint32_t requests;
     uint32_t voids;
     bool raw_used;
+    bool must_stop;
     uint16_t declared[ENTRIES + 1];
 } fuzz_model;
 
@@ -220,10 +221,35 @@ static void shaped_pos(const chunk *part) {
     kit_log((part->second & 1u) != 0 ? OLD_POS_ITEM_GONE : OLD_POS_ITEM_DROPPED, model.corr, &old, sizeof old);
 }
 
+static void broken_request(void) {
+    old_payreq_request_t old;
+    memset(&old, 0, sizeof old);
+    old.request = ++model.requests;
+    old.requested_by = CLERK;
+    old.requested_utc = STAMP;
+    old.amount_cents = 1;
+    old.due_day = NIGHT;
+    old.iban_len = sizeof IBAN - 1u;
+    memcpy(old.iban, IBAN, sizeof IBAN - 1u);
+    kit_log(OLD_PAYREQ_ADDED, model.corr, &old, sizeof old);
+}
+
+static void shaped_broken(const chunk *part) {
+    uint8_t payload[CONVERT_OLD_PAYLOAD_BYTES] = {0};
+    old_ledger_rejected_t old = {part->first, NIGHT, (uint16_t)(OLD_LEDGER_ADD_ENTRY + 6u + part->second % 2u), 1, 0, 0};
+    old_forecast_night_id_t night = {NIGHT, 0};
+    model.must_stop = true;
+    memcpy(payload, &night, sizeof night);
+    payload[sizeof night + part->second % (sizeof payload - sizeof night)] = (uint8_t)(1u + part->flags % 255u);
+    if (part->first % 3u == 0) kit_log(OLD_FORECAST_CLEARED, model.corr, payload, sizeof payload);
+    if (part->first % 3u == 1) kit_log(OLD_LEDGER_REJECTED, model.corr, &old, sizeof old);
+    if (part->first % 3u == 2) broken_request();
+}
+
 static void shaped(const chunk *part) {
     static void (*const OPS[SHAPED_OPS])(const chunk *) = {shaped_call, shaped_receipt, shaped_totals, shaped_entry,
                                                            shaped_count, shaped_void, shaped_request, shaped_rejected,
-                                                           shaped_pos, shaped_call};
+                                                           shaped_pos, shaped_broken};
     OPS[part->operation](part);
 }
 
@@ -264,7 +290,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     build(data, size);
     full = fuzz_full_path(data, size);
     result = full ? kit_convert(&report) : kit_direct_convert(&report);
-    fuzz_check_result(result, &report, model.raw_used);
+    fuzz_check_result(result, &report, model.raw_used, model.must_stop);
     if (result != CONVERT_OK) return 0;
     fuzz_require(full ? kit_read() > 0 : kit_direct_read() >= 0);
     fuzz_check_pools(model.raw_used);

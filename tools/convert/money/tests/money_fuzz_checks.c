@@ -43,12 +43,16 @@ static bool pool_stop(const convert_report *report) {
     return report->in_tail && report->value > capacity_of(report->field);
 }
 
-void fuzz_check_result(convert_rc result, const convert_report *report, bool raw_used) {
+void fuzz_check_result(convert_rc result, const convert_report *report, bool raw_used, bool must_stop) {
     fuzz_require(expected(result));
     if (result == CONVERT_MAPPING && report->field != NULL && capacity_of(report->field) != UINT64_MAX) {
         fuzz_require(pool_stop(report));
     }
     if (raw_used) return;
+    if (must_stop) {
+        fuzz_require(result == CONVERT_MAPPING);
+        return;
+    }
     fuzz_require(result == CONVERT_OK || (result == CONVERT_MAPPING && pool_stop(report)));
 }
 
