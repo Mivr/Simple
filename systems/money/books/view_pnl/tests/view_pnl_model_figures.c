@@ -2,15 +2,17 @@
 
 #include "systems/money/books/view_pnl/tests/view_pnl_model.h"
 
-static bool has_report(const fiscal_book *book, uint8_t device, int32_t month, uint8_t kind, uint8_t source) {
-    fiscal_key key = {.month_day = month, .currency = FISCAL_EURO, .device = device, .kind = kind, .source = source};
+static bool has_report(const fiscal_book *book, fiscal_key key, uint8_t kind, uint8_t source) {
+    key.kind = kind;
+    key.source = source;
     return fiscal_report(book, &key) != NULL;
 }
 
 static uint8_t device_sources(const fiscal_book *book, uint8_t device, int32_t month, uint8_t mirror) {
-    bool printed = has_report(book, device, month, BOOKS_REPORT_VAT, BOOKS_REPORT_PRINTED) ||
-                   has_report(book, device, month, BOOKS_REPORT_PAYMENTS, BOOKS_REPORT_PRINTED);
-    bool summed = has_report(book, device, month, BOOKS_REPORT_VAT, BOOKS_REPORT_ZSUM);
+    fiscal_key key = {.month_day = month, .currency = FISCAL_EURO, .device = device};
+    bool printed = has_report(book, key, BOOKS_REPORT_VAT, BOOKS_REPORT_PRINTED) ||
+                   has_report(book, key, BOOKS_REPORT_PAYMENTS, BOOKS_REPORT_PRINTED);
+    bool summed = has_report(book, key, BOOKS_REPORT_VAT, BOOKS_REPORT_ZSUM);
     if (mirror == BOOKS_MIRROR_POS) return printed ? 1u : 0u;
     if (summed) return 2u;
     return printed ? 4u : 0u;
