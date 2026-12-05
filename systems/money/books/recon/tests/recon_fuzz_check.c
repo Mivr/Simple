@@ -169,4 +169,5 @@ void fuzz_compare(const model_book *model) {
         for (uint32_t ref = 1; ref <= FUZZ_LINES; ref++) compare_subject(model, kind, ref);
     }
     compare_money(model);
+    fuzz_require(world_transit_agrees());
 }

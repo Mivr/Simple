@@ -165,7 +165,7 @@ static void fold_route(const uint8_t *bytes) {
 }
 
 static void fold_tick(const uint8_t *bytes) {
-    clock_tick tick = {pick_count(bytes[1]), 0};
+    clock_tick tick = {.missed = pick_count(bytes[1]), .reserved = 0};
     clock_us += (int64_t)(bytes[2] % 4u) * BENCH_SECOND - (bytes[3] < 16u ? 3600 * (int64_t)BENCH_SECOND : 0);
     require(fold_as(BENCH_TICK, &tick, sizeof tick, false) == EVTEST_OK);
     check_tick(tick.missed);
@@ -269,7 +269,7 @@ static void check_answers(void) {
 static void deliver(const uint8_t *bytes, const uint8_t *rest, size_t rest_size) {
     static const uint16_t kinds[] = {BENCH_RECEIVED, BENCH_RECEIVED, BENCH_KNOWN, BENCH_CALLER_REFUSED, BENCH_TICK};
     uint16_t kind = kinds[bytes[0] % (sizeof kinds / sizeof kinds[0])];
-    clock_tick tick = {pick_count(bytes[1]), 0};
+    clock_tick tick = {.missed = pick_count(bytes[1]), .reserved = 0};
     evtest_event event = {.kind = kind, .payload = packed, .time_us = bytes[6] < 8u ? INT64_MIN : clock_us,
                           .stored = true};
     evtest_rc result;

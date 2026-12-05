@@ -40,10 +40,11 @@ enum {
     BANK_CLOCK_TICK = BANK_SCOPE * EV_SCOPE_KINDS + 25,
     BANK_CALL_ASKED = BANK_SCOPE * EV_SCOPE_KINDS + 26,
     BANK_CALL_REPLY = BANK_SCOPE * EV_SCOPE_KINDS + 27,
-    BANK_DECLARE_ROW = BANK_SCOPE * EV_SCOPE_KINDS + 28
+    BANK_DECLARE_ROW = BANK_SCOPE * EV_SCOPE_KINDS + 28,
+    BANK_CLOCK_WAKE = BANK_SCOPE * EV_SCOPE_KINDS + 29
 };
 
-enum { BANK_OWN_ENTRIES = 25, BANK_LIBRARIES = 3, BANK_ENTRIES = 29, BANK_TOOLS = 6 };
+enum { BANK_OWN_ENTRIES = 25, BANK_LIBRARIES = 3, BANK_ENTRIES = 30, BANK_TOOLS = 6 };
 
 extern const ev_entry bank_cardpay_put_sale_entry;
 extern const ev_entry bank_cardpay_put_taken_up_to_entry;

@@ -120,6 +120,5 @@ int64_t view_lines_item_amount(const view_lines_subject *subject, uint32_t item)
 bool view_lines_item_voided(const view_lines_subject *subject, uint32_t item);
 bool view_lines_item_settled(const view_lines_subject *subject, uint32_t item);
 int64_t view_lines_item_open(const view_lines_subject *subject, uint32_t item);
-bool view_lines_in_transit(const recon_matches *matches, uint32_t match);
 
 #endif

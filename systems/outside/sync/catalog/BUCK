@@ -62,3 +62,11 @@ c_fuzz(
     srcs = ["tests/sync_values_fuzz.c"],
     deps = [":catalog", "//lib/rt/evcat:evcat"],
 )
+
+c_embed(name = "sync_before_wake", src = "tests/sync_before_wake.lock", symbol = "sync_before_wake", max_bytes = 65536)
+
+c_test(
+    name = "sync_wake_test",
+    srcs = ["tests/sync_wake_test.c"],
+    deps = [":catalog", ":sync_before_wake", ":sync_lock", "//lib/mod/clock/catalog:listing_kit"],
+)

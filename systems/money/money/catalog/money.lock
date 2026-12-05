@@ -141,7 +141,7 @@ range field call.args_bytes 0 65472
 range field text_bytes 0 4096
 range field outcome 1 5
 22 money.imported_call 3990964907240e8b1df26362935ac5f26dcf5256c1523bf7b6f3a943535c2675
-23 clock.tick c1274a25de317e69062c653930d39cd4409f4af7c4c38dc01dee60eec076097f
+23 clock.tick 10114b5fba110f46a3959a4e70096c54f80fd9780913ebeb8b4cac8856aa7c75
 24 call.asked 9850136c1a5c4ea36bef23c3c071fef7293e6e1adedd85c57cb163f0c0b31018
 range field ticket.tool 0 159
 range field ticket.caller 1 3
@@ -158,4 +158,5 @@ range field address.slot 1 5
 range field row_kind 1 5
 range field row 0 191
 range field wire_bytes 0 32768
-head 27 0cc80bbe6a48cb7c56030ad909b5110697cdf4a11d6cffdb1f77d030a2c24bb1
+27 clock.wake 126082e466c2ca5e92926095df476974ca91dfa885ae225492a808ba66ffb803
+head 28 827ba4a8af6f268aa1eaa8f7d75b17f729caf9ff1654d05d90e83983be5b72e4

@@ -88,6 +88,14 @@ subsystem's state. A view or ask task that needs a field this layout lacks repor
 rows are the `initial` content of Money's pos `declare.rows` instance (T650b). `tool_rows_equal_golden` compares them with
 `tools/parity/golden/rows/pos.txt`.
 
+## `clock.wake`
+
+`clock.wake` (`POS_CLOCK_WAKE` 8232, index 40) is appended after the last entry, so no kind listed before it moves;
+`clock.tick` is now 16 bytes (`at_s`, `asked_s`), so its line and the head of `pos.lock` changed and the lock was
+produced again with `tools/evlock.py write`. `tests/pos_wake_test.c` checks both against `tests/pos_before_wake.lock`,
+this catalog's lock before the wake (`no_listed_kind_moves`, `every_listing_lock_is_produced_again`). No module emits or
+folds the wake yet.
+
 ## Files
 
 | File | Content |

@@ -33,7 +33,8 @@ static const expected_kind expected[] = {
     {VIVA_OUTCALL_DONE, 12299, &outcall_done_entry},
     {VIVA_OUTCALL_REQUEST, 12300, &outcall_request_entry},
     {VIVA_OUTCALL_ANSWERED, 12301, &outcall_answered_entry},
-    {VIVA_PARSE_SLICE, 12302, &viva_parse_slice_entry}};
+    {VIVA_PARSE_SLICE, 12302, &viva_parse_slice_entry},
+    {VIVA_CLOCK_WAKE, 12303, &clock_wake_entry}};
 
 enum { EXPECTED_COUNT = sizeof expected / sizeof expected[0] };
 
@@ -101,7 +102,7 @@ static void t_no_two_kinds_collide_and_none_lies_past_the_last(ctest_t *test) {
             CHECK(test, expected[index].kind != expected[other].kind);
             CHECK(test, expected[index].entry != expected[other].entry);
         }
-    CHECK(test, evcat_entry(&viva_catalog, VIVA_PARSE_SLICE + 1) == NULL);
+    CHECK(test, evcat_entry(&viva_catalog, VIVA_CLOCK_WAKE + 1) == NULL);
     CHECK(test, evcat_entry(&viva_catalog, 0) == NULL);
     CHECK(test, evcat_entry(&viva_catalog, 4 * EV_SCOPE_KINDS) == NULL);
 }
@@ -115,12 +116,12 @@ static void t_lock_names_the_catalog_and_every_entry_once(ctest_t *test) {
     }
 }
 
-static void t_lock_ends_with_the_head_of_fifteen_hashes(ctest_t *test) {
+static void t_lock_ends_with_the_head_of_sixteen_hashes(ctest_t *test) {
     uint8_t head[EVCAT_HASH_BYTES];
     CHECK_EQ_U64(test, count_lines("head "), 1);
-    CHECK_EQ_U64(test, count_lines("head 15 0c7c8bd6d20748ff3018c161bee8363c3af41a6fad4353c2871fb9110460a431\n"), 1);
-    CHECK(test, evcat_head(&viva_catalog, 15, head));
-    CHECK(test, !evcat_head(&viva_catalog, 16, head));
+    CHECK_EQ_U64(test, count_lines("head 16 27c719e5ac0840f5a8decf89a94bee717254869476bd92e13f4badf3b248dd0d\n"), 1);
+    CHECK(test, evcat_head(&viva_catalog, 16, head));
+    CHECK(test, !evcat_head(&viva_catalog, 17, head));
 }
 
 static void t_the_appended_record_follows_the_libraries(ctest_t *test) {
@@ -128,6 +129,7 @@ static void t_the_appended_record_follows_the_libraries(ctest_t *test) {
     CHECK_EQ_U64(test, first, 14);
     CHECK(test, viva_catalog.entries[first] == &viva_parse_slice_entry);
     CHECK_EQ_STR(test, viva_catalog.entries[first]->name, "viva.parse_slice");
+    CHECK(test, viva_catalog.entries[first + 1] == &clock_wake_entry);
 }
 
 CTEST_SUITE("viva_catalog",
@@ -139,5 +141,5 @@ CTEST_SUITE("viva_catalog",
             {"every_kind_has_the_number_the_design_gives", t_every_kind_has_the_number_the_design_gives},
             {"no_two_kinds_collide_and_none_lies_past_the_last", t_no_two_kinds_collide_and_none_lies_past_the_last},
             {"lock_names_the_catalog_and_every_entry_once", t_lock_names_the_catalog_and_every_entry_once},
-            {"lock_ends_with_the_head_of_fifteen_hashes", t_lock_ends_with_the_head_of_fifteen_hashes},
+            {"lock_ends_with_the_head_of_sixteen_hashes", t_lock_ends_with_the_head_of_sixteen_hashes},
             {"the_appended_record_follows_the_libraries", t_the_appended_record_follows_the_libraries})

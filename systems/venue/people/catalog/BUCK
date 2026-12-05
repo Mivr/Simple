@@ -74,3 +74,11 @@ c_fuzz(
     srcs = ["tests/people_values_fuzz.c"],
     deps = [":catalog", "//lib/rt/evcat:evcat"],
 )
+
+c_embed(name = "people_before_wake", src = "tests/people_before_wake.lock", symbol = "people_before_wake", max_bytes = 65536)
+
+c_test(
+    name = "people_wake_test",
+    srcs = ["tests/people_wake_test.c"],
+    deps = [":catalog", ":people_before_wake", ":people_lock", "//lib/mod/clock/catalog:listing_kit"],
+)

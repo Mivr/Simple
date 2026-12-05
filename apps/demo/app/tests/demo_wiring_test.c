@@ -19,7 +19,7 @@ static void t_plan_need_equals_the_three_declared_sizes(ctest_t *test) {
 }
 
 static void t_plan_sizes_are_twenty_five_nineteen_and_four(ctest_t *test) {
-    CHECK_EQ_U64(test, DEMO_PLAN_KINDS, 25);
+    CHECK_EQ_U64(test, DEMO_PLAN_KINDS, 26);
     CHECK_EQ_U64(test, DEMO_PLAN_REFS, 19);
     CHECK_EQ_U64(test, DEMO_PLAN_INSTANCES, 4);
 }

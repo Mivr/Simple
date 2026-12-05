@@ -29,7 +29,8 @@ static const expected_kind expected[] = {
     {PEOPLE_CALL_ASKED, 8204, &call_asked_entry}, {PEOPLE_CALL_REPLY, 8205, &call_reply_entry},
     {PEOPLE_DECLARE_ROW, 8206, &declare_row_entry}, {PEOPLE_CALLER_ASK, 8207, &caller_ask_entry},
     {PEOPLE_CALLER_KNOWN, 8208, &caller_known_entry}, {PEOPLE_CALLER_GONE, 8209, &caller_gone_entry},
-    {PEOPLE_CALLER_REFUSED, 8210, &caller_refused_entry}};
+    {PEOPLE_CALLER_REFUSED, 8210, &caller_refused_entry},
+    {PEOPLE_CLOCK_WAKE, 8211, &clock_wake_entry}};
 
 enum { EXPECTED_COUNT = sizeof expected / sizeof expected[0] };
 
@@ -91,7 +92,7 @@ static void t_no_two_kinds_collide_and_none_lies_past_the_last(ctest_t *test) {
             CHECK(test, expected[index].kind != expected[other].kind);
             CHECK(test, expected[index].entry != expected[other].entry);
         }
-    CHECK(test, evcat_entry(&people_catalog, PEOPLE_CALLER_REFUSED + 1) == NULL);
+    CHECK(test, evcat_entry(&people_catalog, PEOPLE_CLOCK_WAKE + 1) == NULL);
     CHECK(test, evcat_entry(&people_catalog, 0) == NULL);
     CHECK(test, evcat_entry(&people_catalog, 3 * EV_SCOPE_KINDS) == NULL);
 }
@@ -105,12 +106,12 @@ static void t_lock_names_the_catalog_and_every_entry_once(ctest_t *test) {
     }
 }
 
-static void t_lock_ends_with_the_head_of_nineteen_hashes(ctest_t *test) {
+static void t_lock_ends_with_the_head_of_twenty_hashes(ctest_t *test) {
     uint8_t head[EVCAT_HASH_BYTES];
     CHECK_EQ_U64(test, count_lines("head "), 1);
-    CHECK_EQ_U64(test, count_lines("head 19 0b8679448bddcec148929c47023a92e03796449997c68f5d4defa175638e57aa\n"), 1);
-    CHECK(test, evcat_head(&people_catalog, 19, head));
-    CHECK(test, !evcat_head(&people_catalog, 20, head));
+    CHECK_EQ_U64(test, count_lines("head 20 665db71c063a87df831cc625171431919f3923dc602776336c31b399c90d1368\n"), 1);
+    CHECK(test, evcat_head(&people_catalog, 20, head));
+    CHECK(test, !evcat_head(&people_catalog, 21, head));
 }
 
 CTEST_SUITE("people_catalog",
@@ -121,4 +122,4 @@ CTEST_SUITE("people_catalog",
             {"every_kind_has_the_number_the_design_gives", t_every_kind_has_the_number_the_design_gives},
             {"no_two_kinds_collide_and_none_lies_past_the_last", t_no_two_kinds_collide_and_none_lies_past_the_last},
             {"lock_names_the_catalog_and_every_entry_once", t_lock_names_the_catalog_and_every_entry_once},
-            {"lock_ends_with_the_head_of_nineteen_hashes", t_lock_ends_with_the_head_of_nineteen_hashes})
+            {"lock_ends_with_the_head_of_twenty_hashes", t_lock_ends_with_the_head_of_twenty_hashes})

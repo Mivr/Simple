@@ -306,7 +306,7 @@ evhost_rc rig_push_call(uint64_t conn, const char *body) {
 }
 
 evhost_rc rig_push_tick(void) {
-    clock_tick tick = {0, 0};
+    clock_tick tick = {.missed = 0, .reserved = 0};
     evhost_input input = {.system = RIG_FRONT, .kind = MCP_CLOCK_TICK, .len = sizeof tick, .payload = &tick};
     evhost_input standin = {.system = RIG_STANDIN, .kind = STANDIN_CLOCK_TICK, .len = sizeof tick, .payload = &tick};
     evhost_rc result = evhost_push(&host, &input);

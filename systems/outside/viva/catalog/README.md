@@ -143,6 +143,14 @@ data (the pull's window and mark), as in the table of 4.7. Old `VIVA_OP_*`, `VIV
   of the result is not range-checked in the catalog (a stored result is checked in code, T1).
 - `kind` of `raise_refused` is exactly 0x0D01, the one notification kind of viva; a catalog range of one value.
 
+## `clock.wake`
+
+`clock.wake` (`VIVA_CLOCK_WAKE` 12303, index 15) is appended after the last entry, so no kind listed before it moves;
+`clock.tick` is now 16 bytes (`at_s`, `asked_s`), so its line and the head of `viva.lock` changed and the lock was
+produced again with `tools/evlock.py write`. `tests/viva_wake_test.c` checks both against `tests/viva_before_wake.lock`,
+this catalog's lock before the wake (`no_listed_kind_moves`, `every_listing_lock_is_produced_again`). No module emits or
+folds the wake yet.
+
 ## Files
 
 | File | Content |
