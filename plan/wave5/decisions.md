@@ -2524,3 +2524,19 @@ The lead's reading:
 - **For deployment (phase 6):** the club's credentials file gains one passage line for Viva. **For T677c:** the
   Viva account search reaches its host only with that line in the test's credentials.
 - Whole tree at this merge: 2,431 result files and 20,133 tests per mode, all pass.
+
+## Notes from T646d
+
+- T646d (7b1c88ce, resumed after the crash of 2026-12-05): `systems/money/invoices/view_list` (18 sources, 1,951
+  lines; 9 result files, 75 tests). The earlier contributor's `src/` was kept unchanged after review against the
+  old `invtool`; 21 limit findings in the tests were fixed; README, mutation script and six directed tests added.
+- **Size:** 1,951 lines against the design's estimate of 820, under the 2,000-line module cap with little room.
+  **For T650b and later changes:** a feature added to this view must split it first.
+- Twelve mutations: nine fail a directed test and the fuzz (five only after new tests or fuzz inputs); two only a
+  directed test (the 512-group cap and the nearly-full line: the fuzz world holds at most 14 records); one is
+  equivalent (the saturating sum cannot overflow 64 bits with at most 8,192 32-bit values) and is dropped.
+- Not verified: text parity beyond the ported cases; the reading and file cases belong to `view_files` (T646e).
+- Whole tree at this merge (21e5fb4f): 2,440 result files and 20,208 tests per mode, all pass; merge check 5 of 5
+  against `origin/main` and `HEAD~1`. The lead's verify script refused the push because the lead gave it the wrong
+  expected counts (2,436 / 20,177, the contributor's base instead of the tip); the merge reached `origin` with the
+  next plan commit (d40f83a2), whose message names these notes although they were missing from it.
