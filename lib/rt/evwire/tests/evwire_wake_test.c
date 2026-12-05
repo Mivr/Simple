@@ -32,12 +32,22 @@ static void refused(ctest_t *test, kit_app *kit) {
     expect_mode(test, &kit->application, EVWIRE_BENCH, &REFUSED);
 }
 
+static void handles_started(kit_module *shifts, ev_emit emitted) {
+    shifts->emits[1][0] = emitted;
+    shifts->handlers[1] = (ev_handler){.kind = EV_KIND_STARTED, .least = sizeof(ev_started),
+                                       .entry = &ev_rt_started_entry, .handle = fix_handle,
+                                       .emits = shifts->emits[1], .emit_count = 1};
+    shifts->module.handler_count = 2;
+}
+
 static void t_cross_handler_emitting_only_its_wake_is_accepted(ctest_t *test) {
     kit_app *kit = kit_clockwork();
     expect_passes(test, &kit->application);
     CHECK_EQ_U64(test, evwire_slot_kind(&kit->application, &SHIFTS, 0), CALENDAR_EVENT);
     CHECK_EQ_U64(test, shifts_of(kit)->module.handler_count, 1);
     CHECK_EQ_U64(test, shifts_of(kit)->emits[0][0].kind, STAFF_CLOCK_WAKE);
+    handles_started(shifts_of(kit), (ev_emit){.kind = STAFF_ROSTER, .most = 1, .entry = &staff_roster_entry});
+    expect_passes(test, &kit->application);
 }
 
 static void t_one_emitting_anything_else_is_slot_unresolved(ctest_t *test) {
@@ -118,11 +128,7 @@ static void t_a_wake_through_its_named_slot_is_accepted(ctest_t *test) {
 static void t_a_wake_handled_slot_that_is_also_emitted_is_refused(ctest_t *test) {
     kit_app *kit = kit_clockwork();
     kit_module *shifts = shifts_of(kit);
-    shifts->emits[1][0] = (ev_emit){.kind = WORK_SLOT_EVENT, .most = 1, .entry = &calendar_event_entry};
-    shifts->handlers[1] = (ev_handler){.kind = EV_KIND_STARTED, .least = sizeof(ev_started),
-                                       .entry = &ev_rt_started_entry, .handle = fix_handle,
-                                       .emits = shifts->emits[1], .emit_count = 1};
-    shifts->module.handler_count = 2;
+    handles_started(shifts, (ev_emit){.kind = WORK_SLOT_EVENT, .most = 1, .entry = &calendar_event_entry});
     refused(test, kit);
     shifts->emits[1][0] = (ev_emit){.kind = STAFF_CLOCK_WAKE, .most = 1, .entry = &work_wake_entry};
     expect_passes(test, &kit->application);

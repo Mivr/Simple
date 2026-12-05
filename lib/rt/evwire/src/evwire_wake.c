@@ -16,9 +16,7 @@ static bool listed_by_a_library(const ev_catalog *catalog, const ev_entry *entry
 
 static bool own_wake(const evwire_walk *walk, uint16_t kind) {
     const ev_catalog *own = walk->subsystem_decl == NULL ? NULL : walk->subsystem_decl->catalog;
-    const ev_entry *entry;
-    if (own == NULL || evwire_scope_of(kind) != walk->scope) return false;
-    entry = evcat_entry(own, kind);
+    const ev_entry *entry = evcat_entry(own, kind);
     if (entry == NULL || !evwire_same_name(entry->name, WAKE_ENTRY)) return false;
     return listed_by_a_library(own, entry);
 }
