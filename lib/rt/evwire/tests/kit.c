@@ -5,6 +5,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/rt/evwire/tests/fixtures/clockwork.h"
 #include "lib/rt/evwire/tests/fixtures/fixtures.h"
 
 static kit_app the_kit;
@@ -134,6 +135,10 @@ kit_app *kit_demo(void) {
 
 kit_app *kit_money(void) {
     return kit_copy(&money_application);
+}
+
+kit_app *kit_clockwork(void) {
+    return kit_copy(&clockwork_application);
 }
 
 kit_module *kit_module_named(kit_app *kit, const char *name) {

@@ -17,6 +17,7 @@ c_library(
     headers = [
         "tests/expect.h",
         "tests/fixtures/bulk.h",
+        "tests/fixtures/clockwork.h",
         "tests/fixtures/fixtures.h",
         "tests/kit.h",
     ],
@@ -25,6 +26,7 @@ c_library(
 
 _KIT = [
     "tests/fixtures/bulk.c",
+    "tests/fixtures/clockwork.c",
     "tests/fixtures/fixtures.c",
     "tests/fixtures/fixtures_modules.c",
     "tests/fixtures/fixtures_systems.c",
@@ -51,5 +53,17 @@ c_test(name = "evwire_catalogs_test", srcs = ["tests/evwire_catalogs_test.c"] + 
 c_test(name = "evwire_slots_test", srcs = ["tests/evwire_slots_test.c"] + _TEST_KIT, deps = _DEPS)
 
 c_test(name = "evwire_kinds_test", srcs = ["tests/evwire_kinds_test.c"] + _TEST_KIT, deps = _DEPS)
+
+c_test(name = "evwire_wake_test", srcs = ["tests/evwire_wake_test.c"] + _TEST_KIT, deps = _DEPS)
+
+c_test(
+    name = "evwire_wake_plan_test",
+    srcs = ["tests/evwire_wake_plan_test.c"] + _TEST_KIT,
+    deps = [
+        ":evwire",
+        ":testkit",
+        "//lib/rt/evplan:evplan",
+    ],
+)
 
 c_fuzz(name = "evwire_check_fuzz", srcs = ["tests/evwire_check_fuzz.c"] + _KIT, deps = _DEPS)
