@@ -2807,3 +2807,12 @@ What Simple fixes, and where:
   hostsim's 48 MiB simulated disk); six of ten guard mutants survive the evhost fuzz (it checks only that nothing
   waits too long).
 - Whole tree at this merge (b956ccff): 2,522 result files and 20,746 tests per mode, all pass.
+
+## Correction (lead, 2026-12-06): `lib/io` does not leave in phase 6
+
+"Gate dry run on wave5" said the old `lib/io` drivers go in phase 6. Wrong: section 9 deletes `systems/club/**` and
+the tools that link it (`tools/parity/old`, `tools/bench/phase3`, `tools/dump/old`), and T699a only `lib/` modules
+with no reverse dependency. Every `lib/io` package is still used by new code (`lib/drv/root`: httpsx, posix_clock,
+posix_fs, posix_listen, posix_net, posix_rand; `lib/drv/socket`: posix_listen; posix_fs: osal; httpsx: cabundle,
+tls_stream; rs256: `lib/fmt/keyset`, `lib/edge/tokencheck`). So their gate findings (denied libc calls included) are
+to be fixed or exempted by the owner, as any other code's.
