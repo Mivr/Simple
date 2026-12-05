@@ -118,6 +118,17 @@ static void t_a_fold_only_bind_is_accepted_as_before(ctest_t *test) {
     refused(test, kit);
 }
 
+static void t_an_absolute_cross_subsystem_handler_passes_as_before(ctest_t *test) {
+    kit_app *kit = kit_clockwork();
+    kit_module *shifts = shifts_of(kit);
+    shifts->handlers[0].kind = CALENDAR_EVENT;
+    emits_one(shifts, STAFF_ROSTER, &staff_roster_entry);
+    expect_passes(test, &kit->application);
+    shifts->folds[0][0] = shifts->folds[0][1];
+    shifts->selectors[0].fold_count = 1;
+    refused(test, kit);
+}
+
 static void t_a_wake_through_its_named_slot_is_accepted(ctest_t *test) {
     kit_app *kit = kit_clockwork();
     emits_one(shifts_of(kit), WORK_SLOT_WAKE, &work_wake_entry);
@@ -165,7 +176,9 @@ CTEST_SUITE("evwire_wake",
             {"one_emitting_its_wake_and_another_kind_is_refused", t_one_emitting_its_wake_and_another_kind_is_refused},
             {"a_handler_across_systems_is_still_refused", t_a_handler_across_systems_is_still_refused},
             {"a_fold_only_bind_is_accepted_as_before", t_a_fold_only_bind_is_accepted_as_before},
-            {"a_wake_through_its_named_slot_is_accepted", t_a_wake_through_its_named_slot_is_accepted},
+            {"an_absolute_cross_subsystem_handler_passes_as_before",
+             t_an_absolute_cross_subsystem_handler_passes_as_before},
+            {"a_wake_through_its_named_slot_is_accepted",t_a_wake_through_its_named_slot_is_accepted},
             {"a_wake_handled_slot_that_is_also_emitted_is_refused",
              t_a_wake_handled_slot_that_is_also_emitted_is_refused},
             {"a_look_alike_wake_outside_a_library_is_refused", t_a_look_alike_wake_outside_a_library_is_refused})
