@@ -67,6 +67,14 @@ static void t_a_need_below_the_pending_wake_posts_1(ctest_t *test) {
     CHECK_EQ_U64(test, need_state_of(&kit)->wake_s, 1);
 }
 
+static void t_a_need_equal_to_the_pending_wake_posts_nothing(ctest_t *test) {
+    CHECK(test, need_open(&kit));
+    CHECK_EQ_I64(test, need_step_due(&kit, 5, 0), EVTEST_OK);
+    CHECK_EQ_I64(test, need_step_due(&kit, 1, 0), EVTEST_OK);
+    CHECK_EQ_U64(test, evtest_wake_count(&kit.bench), 0);
+    CHECK_EQ_U64(test, need_state_of(&kit)->wake_s, 1);
+}
+
 static void t_a_need_not_below_the_pending_wake_posts_nothing(ctest_t *test) {
     CHECK(test, need_open(&kit));
     CHECK_EQ_I64(test, need_step_due(&kit, 5, 0), EVTEST_OK);
@@ -118,6 +126,7 @@ CTEST_SUITE("need_hook",
             {"a_broken_start_step_is_caught_where_a_right_one_passes", t_a_broken_start_step_is_caught_where_a_right_one_passes},
             {"the_fault_is_cleared_by_the_next_step", t_the_fault_is_cleared_by_the_next_step},
             {"a_need_below_the_pending_wake_posts_1", t_a_need_below_the_pending_wake_posts_1},
+            {"a_need_equal_to_the_pending_wake_posts_nothing", t_a_need_equal_to_the_pending_wake_posts_nothing},
             {"a_need_not_below_the_pending_wake_posts_nothing", t_a_need_not_below_the_pending_wake_posts_nothing},
             {"a_data_time_wake_is_the_need_and_not_1", t_a_data_time_wake_is_the_need_and_not_1},
             {"an_unknown_time_is_given_to_need_as_unknown", t_an_unknown_time_is_given_to_need_as_unknown},
