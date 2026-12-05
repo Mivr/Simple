@@ -2,7 +2,7 @@ load("@gate//rules:c.bzl", "c_library")
 
 c_library(
     name = "fixture",
-    srcs = ["dumpfixture.c"],
+    srcs = ["dumpfixture.c", "dumpfixture_venue.c"],
     headers = ["dumpfixture.h"],
     deps = [
         "//lib/ds/textparts:textparts",

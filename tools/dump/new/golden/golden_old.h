@@ -17,7 +17,7 @@ enum {
     GOLDEN_OLD_ROOM_BYTES = 1048576
 };
 
-typedef enum { GOLDEN_OLD_EMPTY = 1, GOLDEN_OLD_RICH, GOLDEN_OLD_SEED, GOLDEN_OLD_RAW_SEED } golden_old_log;
+typedef enum { GOLDEN_OLD_EMPTY = 1, GOLDEN_OLD_RICH, GOLDEN_OLD_SEED, GOLDEN_OLD_RAW_SEED, GOLDEN_OLD_VENUE } golden_old_log;
 
 typedef enum {
     GOLDEN_OLD_OK = 0,
@@ -34,6 +34,7 @@ typedef struct {
     hub_t hub;
     dump_old_writer writer;
     size_t length;
+    unsigned families;
     bool overflow;
     _Alignas(16) unsigned char storage[GOLDEN_OLD_STORAGE_BYTES];
     _Alignas(64) unsigned char memory[DUMP_OLD_MEMORY_BYTES];

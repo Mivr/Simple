@@ -6,6 +6,7 @@
 #include "lib/sim/simrng/simrng.h"
 #include "tools/convert/venue/venue_convert.h"
 #include "tools/dump/new/fixture/dumpfixture.h"
+#include "systems/front/notify/catalog/notify_catalog.h"
 #include "tools/dump/new/tests/dumpkit.h"
 
 enum {
@@ -21,7 +22,8 @@ enum {
     LOG_HEADER_BYTES = 32,
     LOG_MODE = 0600,
     STORE_LINE_BYTES = 8193,
-    SEED_ROOM_BYTES = 1048576
+    SEED_ROOM_BYTES = 1048576,
+    NOTIFY_OLD_OPENED = 0x0BF0
 };
 
 typedef struct {
@@ -37,9 +39,11 @@ static venue_convert venue;
 static simfs_t old_fs;
 static simfs_t new_fs;
 static simrng_t rng;
-static convert_mapping mappings[1];
+static convert_mapping mappings[2];
 static dump_new_work work;
 static line_store new_lines;
+static line_store derived_lines;
+static unsigned dump_families;
 static size_t initial_lines;
 static size_t initial_equal;
 static _Alignas(16) unsigned char old_storage[STORAGE_BYTES];
@@ -56,12 +60,26 @@ static core_str_t name_of(const char *text) {
     return (core_str_t){text, strlen(text)};
 }
 
+static bool notify_claims(uint16_t type) {
+    return type == NOTIFY_OLD_OPENED;
+}
+
+static convert_rc notify_record(void *context, const convert_old *record, convert *running) {
+    convert_event event = {CLUB_FRONT, NOTIFY_OPENED, NOTIFY_OPENED_BYTES, record->payload, CONVERT_TIME_RULES, 0};
+    const notify_opened *opened = (const notify_opened *)record->payload;
+    (void)context;
+    event.len += opened->title_bytes;
+    return convert_emit(running, &event, NULL);
+}
+
 bool dumpkit_reset(void) {
     bool ready = simfs_init(&old_fs, old_storage, sizeof old_storage, FILES, DATA_BYTES);
     ready = simfs_init(&new_fs, new_storage, sizeof new_storage, FILES, DATA_BYTES) && ready;
     simrng_seed(&rng, RNG_SEED);
     venue_convert_reset(&venue);
     mappings[0] = venue_convert_mapping(&venue);
+    dump_families = DUMP_NEW_PHASE3;
+    mappings[1] = (convert_mapping){notify_claims, notify_record, NULL, NULL, NULL};
     return ready;
 }
 
@@ -103,7 +121,7 @@ static convert_config convert_settings(void) {
     config.mover = (convert_mover){move_file, &new_fs};
     config.random = simrng_port(&rng);
     config.mappings = mappings;
-    config.mapping_count = 1;
+    config.mapping_count = 2;
     config.group_bytes = club_host.group_bytes;
     config.window_bytes = club_host.window_bytes;
     config.tables = club_host.tables;
@@ -143,8 +161,17 @@ static bool ends_with(core_str_t line, const char *suffix) {
     return line.len >= length && memcmp(line.ptr + line.len - length, suffix, length) == 0;
 }
 
+static char new_text[STORE_LINE_BYTES];
+
+static const char *copy_line(core_str_t line) {
+    memcpy(new_text, line.ptr, line.len);
+    new_text[line.len] = '\0';
+    return new_text;
+}
+
 static bool take_new(void *context, core_str_t line) {
     (void)context;
+    if (line.len < sizeof new_text && dump_new_has_no_old_line(copy_line(line))) return keep_line(&derived_lines, line);
     if (!core_str_starts_with(line, core_str_from_cstr("initial "))) return keep_line(&new_lines, line);
     initial_lines++;
     if (ends_with(line, " initial=1")) initial_equal++;
@@ -166,11 +193,13 @@ dump_new_config dumpkit_new_config(ports_kfs_t files) {
     config.window_bytes = club_host.window_bytes;
     config.sink = (dump_new_sink){NULL, take_new};
     config.work = &work;
+    config.families = dump_families;
     return config;
 }
 
 dump_new_rc dumpkit_run_config(const dump_new_config *config, dump_new_report *report) {
     clear_store(&new_lines);
+    clear_store(&derived_lines);
     initial_lines = 0;
     initial_equal = 0;
     return dump_new_run(config, report);
@@ -197,6 +226,18 @@ bool dumpkit_prepare_empty(void) {
     return convert_fixture();
 }
 
+bool dumpkit_prepare_venue(void) {
+    fixture_start();
+    fixture_people();
+    fixture_feedback();
+    fixture_shifts();
+    fixture_contracts();
+    fixture_notifications();
+    if (!convert_fixture()) return false;
+    dump_families = DUMP_NEW_VENUE;
+    return true;
+}
+
 bool dumpkit_prepare_rich(void) {
     fixture_start();
     fixture_calendar();
@@ -220,6 +261,18 @@ static const char *line_of(const line_store *store, size_t index) {
 
 const char *dumpkit_new_line(size_t index) {
     return line_of(&new_lines, index);
+}
+
+size_t dumpkit_derived_count(void) {
+    return derived_lines.count;
+}
+
+const char *dumpkit_derived_line(size_t index) {
+    return line_of(&derived_lines, index);
+}
+
+void dumpkit_set_families(unsigned families) {
+    dump_families = families;
 }
 
 size_t dumpkit_initial_count(void) {
@@ -271,12 +324,16 @@ size_t dumpkit_first_difference(const unsigned char *golden, size_t length) {
     return total == new_lines.count ? SIZE_MAX : common;
 }
 
-size_t dumpkit_count_prefix(const char *prefix) {
+static size_t count_in(const line_store *store, const char *prefix) {
     size_t found = 0;
-    for (size_t index = 0; index < new_lines.count; index++) {
-        if (strncmp(line_of(&new_lines, index), prefix, strlen(prefix)) == 0) found++;
+    for (size_t index = 0; index < store->count; index++) {
+        if (strncmp(line_of(store, index), prefix, strlen(prefix)) == 0) found++;
     }
     return found;
+}
+
+size_t dumpkit_count_prefix(const char *prefix) {
+    return count_in(&new_lines, prefix) + count_in(&derived_lines, prefix);
 }
 
 uint32_t dumpkit_new_checksum(size_t *bytes) {
