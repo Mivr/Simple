@@ -19,7 +19,7 @@ static const ev_handler view_match_handlers[] = {
      .emit_count = sizeof view_match_answered_emits / sizeof view_match_answered_emits[0]},
 };
 
-static const ev_read view_match_reads_table[] = {
+static const ev_read view_match_reads[] = {
     {.selector = "books.book", .bytes = sizeof(bankbook_book)},
     {.selector = "books.matches", .bytes = sizeof(recon_matches)},
     {.selector = "money.ledger_shared", .bytes = sizeof(money_ledger_shared_ledger)},
@@ -32,8 +32,8 @@ const ev_module view_match_module = {
     .name = "books.view_match",
     .handlers = view_match_handlers,
     .handler_count = sizeof view_match_handlers / sizeof view_match_handlers[0],
-    .reads = view_match_reads_table,
-    .read_count = sizeof view_match_reads_table / sizeof view_match_reads_table[0],
+    .reads = view_match_reads,
+    .read_count = sizeof view_match_reads / sizeof view_match_reads[0],
     .state_bytes = 0,
     .scratch_bytes = sizeof(view_match_scratch),
 };

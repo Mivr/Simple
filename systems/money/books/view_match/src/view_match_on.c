@@ -17,7 +17,7 @@ static view_match_plan view_match_ready(rows_fill_fn fill, bool is_error) {
 }
 
 bool view_match_valid_reads(const view_match_subject *subject) {
-    const view_match_reads *reads = &subject->reads;
+    const view_match_sources *reads = &subject->reads;
     return subject->scratch != NULL && reads->book != NULL && reads->matches != NULL && reads->ledger != NULL && reads->invoices != NULL &&
            reads->bank != NULL && reads->venue != NULL;
 }
@@ -178,7 +178,7 @@ void view_match_on_answered(const ev_view *view, const ev_head *head, const book
     void *scratch = ev_scratch(out, &scratch_bytes);
     (void)head;
     if (scratch != NULL && scratch_bytes == sizeof(view_match_scratch)) subject.scratch = scratch;
-    subject.reads = (view_match_reads){.book = view_match_read_book(view), .matches = view_match_read_matches(view),
+    subject.reads = (view_match_sources){.book = view_match_read_book(view), .matches = view_match_read_matches(view),
                                        .ledger = view_match_read_ledger(view), .invoices = view_match_read_invoices(view),
                                        .bank = view_match_read_bank(view), .venue = view_match_read_venue(view)};
     subject.rules = (rules_inputs){.book = subject.reads.book, .matches = subject.reads.matches,

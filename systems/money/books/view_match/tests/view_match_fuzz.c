@@ -141,18 +141,26 @@ static bool void_holds(const books_answered *answered) {
     return (line || statement) && answered->reason >= 1u && answered->reason <= 3u;
 }
 
+static model_reply suggest_model(const fuzz_call *call) {
+    model_reply broken = {.broken = true, .is_error = true};
+    if (call->answered.outcome != BOOKS_OUTCOME_READ || call->tail_bytes != 0u) return broken;
+    return (model_reply){.prefix = "Suggestions "};
+}
+
+static bool void_fits(const fuzz_call *call) {
+    const books_answered *answered = &call->answered;
+    if (call->tail_bytes != 0u) return false;
+    return answered->outcome != BOOKS_OUTCOME_DONE || void_holds(answered);
+}
+
 static model_reply outcome_model(const fuzz_call *call) {
     const books_answered *answered = &call->answered;
     uint16_t tool = answered->call.ticket.tool;
     model_reply broken = {.broken = true, .is_error = true};
     if (answered->outcome == BOOKS_OUTCOME_UNCHANGED) return broken;
-    if (tool == VIEW_MATCH_TOOL_SUGGEST) {
-        if (answered->outcome != BOOKS_OUTCOME_READ || call->tail_bytes != 0u) return broken;
-        return (model_reply){.prefix = "Suggestions "};
-    }
+    if (tool == VIEW_MATCH_TOOL_SUGGEST) return suggest_model(call);
     if (answered->outcome == BOOKS_OUTCOME_READ) return broken;
-    if (tool == VIEW_MATCH_TOOL_VOID && call->tail_bytes != 0u) return broken;
-    if (tool == VIEW_MATCH_TOOL_VOID && answered->outcome == BOOKS_OUTCOME_DONE && !void_holds(answered)) return broken;
+    if (tool == VIEW_MATCH_TOOL_VOID && !void_fits(call)) return broken;
     return (model_reply){.is_error = answered->outcome == BOOKS_OUTCOME_REFUSED};
 }
 

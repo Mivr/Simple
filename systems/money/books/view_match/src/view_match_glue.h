@@ -17,11 +17,11 @@ typedef struct {
     const money_invoices_slice *invoices;
     const money_bank_bank *bank;
     const money_venue_venue *venue;
-} view_match_reads;
+} view_match_sources;
 
 typedef struct {
     const books_answered *answered;
-    view_match_reads reads;
+    view_match_sources reads;
     rules_inputs rules;
     core_str_t text;
     view_match_scratch *scratch;
