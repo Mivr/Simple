@@ -31,11 +31,13 @@ c_library(
         "tests/pair_catalog.c",
         "tests/pair_modules.c",
         "tests/pair_systems.c",
+        "tests/wide.c",
     ],
     headers = [
         "tests/crash.h",
         "tests/kit.h",
         "tests/pair.h",
+        "tests/wide.h",
     ],
     exported_deps = [
         ":evhost",
@@ -88,6 +90,8 @@ c_test(name = "evhost_link_test", srcs = ["tests/evhost_link_test.c"], deps = _D
 c_test(name = "evhost_removed_test", srcs = ["tests/evhost_removed_test.c"], deps = _DEPS)
 
 c_test(name = "evhost_crash_die_test", srcs = ["tests/evhost_crash_die_test.c"], deps = _DEPS)
+
+c_test(name = "evhost_reserve_test", srcs = ["tests/evhost_reserve_test.c"], deps = _DEPS)
 
 c_test(name = "evhost_crash_point_test", srcs = ["tests/evhost_crash_point_test.c"], deps = _DEPS)
 

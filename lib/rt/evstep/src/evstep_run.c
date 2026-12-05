@@ -26,18 +26,30 @@ static uint64_t input_bytes(const evstep_input *input) {
     return rawfile_event_bytes(type, input->head.len);
 }
 
-static evstep_rc run_checks(const evstep_engine *engine, const evstep_input *input, const evstep_area *area) {
+uint32_t evstep_reservation(const evplan *plan, uint16_t system, uint16_t kind, bool routed) {
+    uint32_t step_bytes = evplan_step_bytes(plan, system);
+    uint64_t bound = evplan_step_bound(plan, system, kind, routed);
+    if (bound == 0 || bound > step_bytes || step_bytes - bound < EV_STEP_REFUSAL_BYTES) return step_bytes;
+    return (uint32_t)bound + EV_STEP_REFUSAL_BYTES;
+}
+
+static evstep_rc run_checks(const evstep_engine *engine, const evstep_input *input, const evstep_area *area,
+                            uint32_t *reservation) {
     const evplan_kind *row;
-    uint32_t step_bytes;
     if (!arguments_hold(engine, input, area)) return EVSTEP_ARG;
-    step_bytes = evplan_step_bytes(engine->plan, input->system);
-    if ((uint64_t)area->cap - area->used < step_bytes) return EVSTEP_NO_ROOM;
+    *reservation = evstep_reservation(engine->plan, input->system, input->head.kind, input->origin != NULL);
+    if ((uint64_t)area->cap - area->used < *reservation) return EVSTEP_NO_ROOM;
     row = evplan_kind_of(engine->plan, input->system, input->head.kind);
     if (row == NULL || !is_input(row, input)) return EVSTEP_NOT_INPUT;
     if (!evstep_valid(row->entry, input->payload, input->head.len, input->stored)) return EVSTEP_INVALID;
-    if (input_bytes(input) + EV_STEP_REFUSAL_BYTES > step_bytes) return EVSTEP_NO_ROOM;
+    if (input_bytes(input) + EV_STEP_REFUSAL_BYTES > *reservation) return EVSTEP_NO_ROOM;
     if (engine->check_states && !evstep_area_clear(area)) return EVSTEP_ARG;
     return EVSTEP_DONE;
+}
+
+void evstep_limit(evstep_work *work, uint32_t reservation) {
+    work->limit = (uint64_t)work->start + reservation;
+    work->limit = work->limit > EV_STEP_REFUSAL_BYTES ? work->limit - EV_STEP_REFUSAL_BYTES : 0;
 }
 
 void evstep_begin(evstep_work *work, const evstep_engine *engine, evstep_area *area, uint16_t system) {
@@ -48,8 +60,7 @@ void evstep_begin(evstep_work *work, const evstep_engine *engine, evstep_area *a
     work->system = system;
     work->start = area->used;
     work->end = area->used;
-    work->limit = (uint64_t)area->used + evplan_step_bytes(engine->plan, system);
-    work->limit = work->limit > EV_STEP_REFUSAL_BYTES ? work->limit - EV_STEP_REFUSAL_BYTES : 0;
+    evstep_limit(work, evplan_step_bytes(engine->plan, system));
     work->fault.reason = EV_REFUSED_NONE;
     work->fault.instance = EV_NO_INSTANCE;
     work->fault.kind = EV_NO_KIND;
@@ -85,10 +96,12 @@ evstep_rc evstep_run(const evstep_engine *engine, const evstep_input *input, evs
                      evstep_result *result) {
     evstep_work work;
     evstep_rc checked;
+    uint32_t reservation = 0;
     if (engine == NULL || input == NULL || area == NULL || result == NULL) return EVSTEP_ARG;
-    checked = run_checks(engine, input, area);
+    checked = run_checks(engine, input, area, &reservation);
     if (checked != EVSTEP_DONE) return checked;
     evstep_begin(&work, engine, area, input->system);
+    evstep_limit(&work, reservation);
     evstep_guard_open(&work, area->used, NULL, 0);
     if (!start_input(&work, input)) return EVSTEP_ARG;
     evstep_process(&work);

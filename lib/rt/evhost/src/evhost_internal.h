@@ -46,7 +46,7 @@ evhost_rc evhost_start_group(evhost *host);
 
 int64_t evhost_wall_stamp(const evhost *host);
 void evhost_group_start(evhost_group *group, evhost *host);
-bool evhost_group_fits(const evhost_group *group, uint16_t system);
+bool evhost_group_fits(const evhost_group *group, uint16_t system, uint16_t kind, bool routed);
 evhost_rc evhost_group_step(evhost_group *group, const evstep_input *input, evhost_rc failure);
 bool evhost_trail(const unsigned char *bytes, uint32_t from, uint32_t upto, uint32_t *digest);
 evhost_rc evhost_group_finish(evhost_group *group);
