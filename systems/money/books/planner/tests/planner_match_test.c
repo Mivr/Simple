@@ -41,9 +41,8 @@ static void t_an_unbalanced_match_is_refused_with_its_difference(ctest_t *test) 
     CHECK_EQ_U64(test, invoice_record(1)->paid_by, INVOICES_PAID_ELSEWHERE);
     members[0] = scene_member(BOOKS_MEMBER_LINE, 1);
     answered = direct_match(members, 1, &fee);
-    CHECK_EQ_U64(test, direct_sound(), true);
+    CHECK_EQ_U64(test, direct_sound() ? answered->match : 0u, 2);
     CHECK_EQ_I64(test, answered->outcome, BOOKS_OUTCOME_DONE);
-    CHECK_EQ_I64(test, answered->match, 2);
     CHECK_EQ_I64(test, recon_line_allocated(scene_matches(), 1), -2000);
 }
 

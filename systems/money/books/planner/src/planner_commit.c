@@ -53,7 +53,7 @@ static planner_failure planner_member_refused(planner_run *run, const recon_cand
 
 static bool planner_record_member(planner_run *run, const books_recon_member_added *fact, core_str_t note) {
     if (!recon_draft_add(&run->scratch->draft, run->rules.matches, fact)) return false;
-    return planner_emit_member_added(run->out, fact, note);
+    return planner_put_member_added(run->out, fact, note);
 }
 
 planner_failure planner_commit(planner_run *run, const rules_plan *plan) {

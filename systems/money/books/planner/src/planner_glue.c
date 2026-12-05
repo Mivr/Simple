@@ -115,3 +115,71 @@ const money_invoices_slice *planner_read_invoices(const ev_view *view) {
 const money_bank_bank *planner_read_bank(const ev_view *view) {
     return ev_view_state(view, 5, sizeof(money_bank_bank));
 }
+
+bool planner_emit_recon_rejected(ev_out *out, const books_recon_rejected *event) {
+    unsigned char *payload = ev_reserve(out, BOOKS_RECON_REJECTED, sizeof *event);
+    if (payload == NULL) return false;
+    memcpy(payload, event, sizeof *event);
+    ev_commit(out);
+    return true;
+}
+
+bool planner_emit_voided(ev_out *out, const books_bankbook_voided *event) {
+    unsigned char *payload = ev_reserve(out, BOOKS_BANKBOOK_VOIDED, sizeof *event);
+    if (payload == NULL) return false;
+    memcpy(payload, event, sizeof *event);
+    ev_commit(out);
+    return true;
+}
+
+bool planner_emit_bankbook_rejected(ev_out *out, const books_bankbook_rejected *event) {
+    unsigned char *payload = ev_reserve(out, BOOKS_BANKBOOK_REJECTED, sizeof *event);
+    if (payload == NULL) return false;
+    memcpy(payload, event, sizeof *event);
+    ev_commit(out);
+    return true;
+}
+
+bool planner_emit_payment_marked(ev_out *out, const bank_payreq_payment_marked *event) {
+    unsigned char *payload = ev_reserve(out, BANK_PAYREQ_PAYMENT_MARKED, sizeof *event);
+    if (payload == NULL) return false;
+    memcpy(payload, event, sizeof *event);
+    ev_commit(out);
+    return true;
+}
+
+bool planner_emit_payreq_rejected(ev_out *out, const bank_payreq_rejected *event) {
+    unsigned char *payload = ev_reserve(out, BANK_PAYREQ_REJECTED, sizeof *event);
+    if (payload == NULL) return false;
+    memcpy(payload, event, sizeof *event);
+    ev_commit(out);
+    return true;
+}
+
+unsigned char *planner_emit_member_added(ev_out *out, const books_recon_member_added *event, uint32_t tail_bytes) {
+    unsigned char *payload = ev_reserve(out, BOOKS_RECON_MEMBER_ADDED, PLANNER_MEMBER_ADDED_BYTES + tail_bytes);
+    if (payload == NULL) return NULL;
+    memcpy(payload, event, sizeof *event);
+    return payload + sizeof *event;
+}
+
+unsigned char *planner_emit_dissolved(ev_out *out, const books_recon_dissolved *event, uint32_t tail_bytes) {
+    unsigned char *payload = ev_reserve(out, BOOKS_RECON_DISSOLVED, PLANNER_DISSOLVED_BYTES + tail_bytes);
+    if (payload == NULL) return NULL;
+    memcpy(payload, event, sizeof *event);
+    return payload + sizeof *event;
+}
+
+unsigned char *planner_emit_set_payment(ev_out *out, const invoices_set_payment *event, uint32_t tail_bytes) {
+    unsigned char *payload = ev_reserve(out, INVOICES_SET_PAYMENT, PLANNER_SET_PAYMENT_BYTES + tail_bytes);
+    if (payload == NULL) return NULL;
+    memcpy(payload, event, sizeof *event);
+    return payload + sizeof *event;
+}
+
+unsigned char *planner_emit_answered_match(ev_out *out, const books_answered *event, uint32_t tail_bytes) {
+    unsigned char *payload = ev_reserve(out, BOOKS_ANSWERED_MATCH, PLANNER_ANSWERED_BYTES + tail_bytes);
+    if (payload == NULL) return NULL;
+    memcpy(payload, event, sizeof *event);
+    return payload + sizeof *event;
+}

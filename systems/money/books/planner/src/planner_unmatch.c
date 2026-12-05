@@ -81,7 +81,7 @@ static void planner_unmatch_run(planner_run *run, const books_unmatch *event, co
     answered->reason = plan->reason;
     if (planner_unmatch_refused(run, event->match, answered)) return;
     if (planner_dissolve_refused(run, &dissolving, answered)) return;
-    if (!planner_emit_dissolved(run->out, &dissolving.dissolved, dissolving.reason)) return;
+    if (!planner_put_dissolved(run->out, &dissolving.dissolved, dissolving.reason)) return;
     planner_notes_clear(run);
     planner_unlink(run, plan, event->match);
     planner_answer(run, answered, planner_put_notes(run, planner_members_used(plan)));

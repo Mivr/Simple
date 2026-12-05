@@ -89,7 +89,7 @@ static void planner_link_invoice(planner_run *run, uint32_t member, uint32_t inv
     if (money->lines != 0u) note = planner_bank_note(run, money);
     payment.note_len = (uint16_t)note.len;
     problem = planner_link_problem(run, &payment);
-    (void)planner_emit_set_payment(run->out, &payment, note);
+    (void)planner_put_set_payment(run->out, &payment, note);
     if (problem != PLANNER_VALID) planner_mark(run, member, PLANNER_NOTE_WARNED, problem);
     if (problem == PLANNER_VALID) planner_mark(run, member, money->lines == 0u ? PLANNER_NOTE_CASH : PLANNER_NOTE_BANK, 0);
 }
@@ -175,7 +175,7 @@ static void planner_unlink_invoice(planner_run *run, const rules_plan *plan, uin
     core_str_t none = {NULL, 0};
     if (made == PLANNER_NOTE_NONE) return;
     problem = planner_unlink_problem(run, &payment);
-    (void)planner_emit_set_payment(run->out, &payment, none);
+    (void)planner_put_set_payment(run->out, &payment, none);
     planner_mark(run, member, problem == PLANNER_VALID ? made : PLANNER_NOTE_WARNED, problem);
 }
 

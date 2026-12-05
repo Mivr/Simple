@@ -71,13 +71,13 @@ void planner_answer(planner_run *run, const books_answered *answered, uint32_t t
     books_answered sent = *answered;
     if (tail_bytes > BOOKS_ANSWERED_TEXT_MAX) text.len = BOOKS_ANSWERED_TEXT_MAX;
     sent.text_bytes = (uint16_t)text.len;
-    (void)planner_emit_answered_match(run->out, &sent, text);
+    (void)planner_put_answered_match(run->out, &sent, text);
 }
 
 void planner_broken(ev_out *out, const call_request *call) {
     books_answered answered = planner_answer_of(call, BOOKS_OUTCOME_BROKEN);
     core_str_t none = {NULL, 0};
-    (void)planner_emit_answered_match(out, &answered, none);
+    (void)planner_put_answered_match(out, &answered, none);
 }
 
 void planner_refuse(planner_run *run, books_answered *answered, const planner_failure *failure) {
