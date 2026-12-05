@@ -130,13 +130,20 @@ static bool replied(const char *text, bool is_error) {
     return core_str_eq(core_buf_str(&buffer), core_str_from_cstr(text));
 }
 
-static bool answered_with(uint8_t outcome, uint8_t reason, uint32_t shifts) {
+static bool answered_with(uint8_t outcome, uint8_t reason, uint32_t shifts, uint32_t minutes) {
     const unsigned char *payload = NULL;
     uint32_t bytes = 0;
     staff_answered_records answered;
     if (!output_found(STAFF_ANSWERED_RECORDS, &payload, &bytes) || bytes != sizeof answered) return false;
     memcpy(&answered, payload, sizeof answered);
-    return answered.outcome == outcome && answered.reason == reason && answered.shifts == shifts;
+    if (answered.outcome != outcome || answered.reason != reason) return false;
+    return answered.shifts == shifts && answered.minutes == minutes;
+}
+
+static const contracts_book *chain_book(void) {
+    uint32_t bytes = 0;
+    const contracts_book *book = evtest_state(&kit.bench, "staff.contracts", &bytes);
+    return bytes == sizeof *book ? book : NULL;
 }
 
 static int64_t chain_now(void) {
@@ -147,18 +154,14 @@ static bool owners_scene(void) {
     staff_contract alex = rb_contract_of(RB_ALEX, STAFF_KIND_OWNER, "2026-12-01", 0);
     staff_contract sam = rb_contract_of(RB_SAM, STAFF_KIND_OWNER, "2026-11-01", 0);
     rb_row_spec row = {RB_FRI, RB_BARMAN, 2, 0, RB_SAM};
-    rb_person(RB_JO, "", "jo@example.com", true);
     return rb_scene() && rb_contract(&alex) && rb_contract(&sam) && rb_row(&row) && chain_open();
 }
 
 static void t_an_overlap_refused_by_the_ask_reads_as_the_old_text(ctest_t *test) {
-    staff_contract nameless = rb_contract_of(RB_JO, STAFF_KIND_OWNER, "2026-10-01", 0);
-    CHECK(test, rb_contract(&nameless) || true);
-    CHECK(test, rb_scene() && rb_contract(&nameless) && chain_open());
     CHECK(test, owners_scene());
     CHECK(test, asked(STAFF_TOOL_SET_CONTRACT, "{\"person\":1,\"kind\":\"owner\",\"start_date\":\"2026-12-15\"}",
                       chain_now()));
-    CHECK(test, answered_with(STAFF_OUTCOME_REFUSED, STAFF_CONTRACT_REASON_OVERLAP, 1));
+    CHECK(test, answered_with(STAFF_OUTCOME_REFUSED, STAFF_CONTRACT_REASON_OVERLAP, 1, 0));
     CHECK(test, replied("Refused: Alex Example (1) already has contract 1 on 2026-12-15; end it first. Nothing changed.\n",
                         true));
     CHECK(test, asked(STAFF_TOOL_SET_CONTRACT,
@@ -172,15 +175,15 @@ static void t_an_overlap_refused_by_the_ask_reads_as_the_old_text(ctest_t *test)
 static void t_an_overlap_refused_by_the_handler_reads_as_the_old_text(ctest_t *test) {
     staff_put_contract request = {.call = chain_call(STAFF_TOOL_SET_CONTRACT, 0), .kind = STAFF_KIND_OWNER,
                                   .person = RB_ALEX, .start_day = rb_day("2026-12-15")};
+    staff_contract nameless = rb_contract_of(RB_JO, STAFF_KIND_OWNER, "2026-10-01", 0);
     CHECK(test, owners_scene());
     CHECK(test, put_stepped(&request, chain_now()));
-    CHECK(test, answered_with(STAFF_OUTCOME_REFUSED, STAFF_CONTRACT_REASON_OVERLAP, 1));
+    CHECK(test, answered_with(STAFF_OUTCOME_REFUSED, STAFF_CONTRACT_REASON_OVERLAP, 1, 0));
     CHECK(test, replied("Refused: Alex Example (1) already has contract 1 on 2026-12-15; end it first. Nothing changed.\n",
                         true));
     request.person = RB_JO;
     request.start_day = rb_day("2026-11-20");
-    CHECK(test, rb_scene() && rb_contract(&(staff_contract){.kind = STAFF_KIND_OWNER, .person = RB_JO,
-                                                            .start_day = rb_day("2026-10-01")}));
+    CHECK(test, rb_scene() && rb_contract(&nameless));
     rb_person(RB_JO, "", "jo@example.com", true);
     CHECK(test, chain_open() && put_stepped(&request, chain_now()));
     CHECK(test, replied("Refused: person 4 (4) already has contract 1 on 2026-11-20; end it first. Nothing changed.\n",
@@ -192,18 +195,19 @@ static void t_an_approval_refused_by_rule_findings_lists_them_as_the_old_text(ct
     rb_row_spec row = {RB_FRI, RB_BARMAN, 1, STAFF_ROW_TIMES_FIXED, RB_ALEX};
     CHECK(test, rb_scene() && rb_contract(&part) && rb_row(&row) && chain_open());
     CHECK(test, asked(STAFF_TOOL_APPROVE_SCHEDULE, "{\"month\":\"2026-12\"}", chain_now()));
-    CHECK(test, answered_with(STAFF_OUTCOME_REFUSED, 0, 1));
+    CHECK(test, answered_with(STAFF_OUTCOME_REFUSED, 0, 1, 1));
     CHECK(test, replied("Refused: the schedule of 2026-12 breaks 1 rule; nothing approved.\n"
                         "- SHIFT_TOO_LONG Alex Example (1) Fri 2026-12-04 (rule 1)\n",
                         true));
-    CHECK(test, contracts_approval_of(rb_book(), rb_day("2026-12-01")) == NULL);
+    CHECK(test, chain_book() != NULL && contracts_approval_of(chain_book(), rb_day("2026-12-01")) == NULL);
 }
 
 static void t_an_approved_schedule_exports_the_day_it_was_approved(ctest_t *test) {
     CHECK(test, owners_scene());
     CHECK(test, asked(STAFF_TOOL_APPROVE_SCHEDULE, "{\"month\":\"2026-12\"}", chain_now()));
-    CHECK(test, answered_with(STAFF_OUTCOME_CHANGED, 0, 1));
+    CHECK(test, answered_with(STAFF_OUTCOME_CHANGED, 0, 1, 540));
     CHECK(test, replied("Approved the schedule of 2026-12: 1 shift, 9:00 planned.\n", false));
+    CHECK_EQ_I64(test, contracts_approved_on(chain_book(), rb_day("2026-12-01")), rb_day("2026-11-28"));
     CHECK(test, asked(STAFF_TOOL_EXPORT_SCHEDULE, "{\"month\":\"2026-12\",\"part\":\"schedule\"}",
                       rb_local("2026-12-20", 9, 0)));
     CHECK(test, replied("person;contract;date;start;end;position;worked;night;converted;approved_on\n"

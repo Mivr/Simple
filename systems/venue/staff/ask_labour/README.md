@@ -12,7 +12,7 @@ month's findings, fingerprint and rows), and turns the call into one typed reque
 | module name | `staff.ask_labour`; descriptor `ask_labour_module` (`src/ask_labour_glue.c`) |
 | handles | `call.asked` (`STAFF_CALL_ASKED`, with its tail: the arguments object) |
 | emits | `staff.contracts_put`, `staff.contracts_put_role`, `staff.contracts_approve`, `staff.answered_report`, `staff.answered_records` (each at most 1, one record per call) |
-| reads | `staff.contracts` (`contracts_get`, `contracts_declared`, `contracts_findings`, `contracts_blocking`, `contracts_fingerprint`), `staff.roster` (`shifts_event_of`, `shifts_view`, `shifts_position_by_name`), `venue.calendar` (through the shifts selectors), `venue.people` (`venue_people_exists`, `venue_people_by_email`, `venue_people_name`) |
+| reads | `staff.contracts` (`contracts_get`, `contracts_declared`, `contracts_findings`, `contracts_blocking`, `contracts_fingerprint`), `staff.roster` (`shifts_event_of`, `shifts_view`, `shifts_position_by_name`), `venue.calendar` (through the shifts selectors), `venue.people` (`venue_people_exists`, `venue_people_by_email`) |
 | state | none; scratch `ask_labour_scratch` (arena 262,144, text 4,096: 266,240 bytes); approve takes 512 findings, 256 rows and 16 shifts from the arena |
 | tool index | `call.ticket.tool`: 10 list_contracts, 11 set_contract, 12 set_role, 13 get_labour_report, 14 get_staff_coverage, 15 approve_schedule, 16 export_schedule (`STAFF_TOOL_*`) |
 
@@ -49,6 +49,9 @@ The fields the view (T613e) reads:
 - export_schedule: `staff.answered_records {READ, month_day, part 1 (schedule) or 2 (hours), offset}`.
 - approve_schedule refused by blocking findings: `staff.answered_records {REFUSED, reason 0, month_day, shifts = the
   blocking findings, minutes = the rules they break}` without text; the view lists them.
+- set_contract refused by an overlap (T613f): `staff.answered_records {REFUSED, reason OVERLAP, person = the person,
+  contract = the number asked for (0 for an addition), shifts = the other contract, month_day = the first shared day}`
+  without text, the same fields `contracts` gives when its handler refuses an overlap; the view writes the old text.
 - set_contract: `staff.contracts_put` with the merged contract (`contract` 0 adds one).
 - set_role: `staff.contracts_put_role {position, role}`.
 - approve_schedule: `staff.contracts_approve {hash, month_day, shifts, minutes, row_count, late}` with the month's
@@ -91,3 +94,5 @@ they now give. `rejections_print_their_words`, `role_refusals_and_failures`, `a_
 - approve_schedule sends the rows in one request; at most 256 rows, more is refused with the store-full text.
 - A step time outside 2000 to 2099 (or unknown) gives no default month: the report asks for `month`.
 - Overlaps compare the stored contract numbers 1 to 64, as `labourtool` did.
+- The overlap refusal is a REFUSED answer with fields (T613f), not argument text: the view writes the person's name as
+  it is, as `labourtool` did (argument text is masked).

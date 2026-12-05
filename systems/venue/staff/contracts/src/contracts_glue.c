@@ -51,7 +51,8 @@ static void contracts_book_thunk_rejected(void *state, const ev_head *head, cons
 static void contracts_book_thunk_planned_set(void *state, const ev_head *head, const unsigned char *payload) {
     staff_planned event;
     memcpy(&event, payload, sizeof event);
-    ev_bytes tail = {.bytes = payload + sizeof event, .len = head->len - (uint32_t)sizeof event};
+    uint32_t fixed = sizeof event;
+    ev_bytes tail = {.bytes = payload + fixed, .len = head->len - fixed};
     contracts_book_on_planned_set(state, head, &event, tail);
 }
 
@@ -134,32 +135,44 @@ const venue_people_people *contracts_read_people(const ev_view *view) {
     return ev_view_state(view, 2, sizeof(venue_people_people));
 }
 
-static bool contracts_emit_fixed(ev_out *out, uint16_t kind, const void *event, uint32_t bytes) {
-    unsigned char *payload = ev_reserve(out, kind, bytes);
+bool contracts_emit_contract_set(ev_out *out, const staff_contract *event) {
+    unsigned char *payload = ev_reserve(out, STAFF_CONTRACTS_CONTRACT_SET, sizeof *event);
     if (payload == NULL) return false;
-    memcpy(payload, event, bytes);
+    memcpy(payload, event, sizeof *event);
     ev_commit(out);
     return true;
 }
 
-bool contracts_emit_contract_set(ev_out *out, const staff_contract *event) {
-    return contracts_emit_fixed(out, STAFF_CONTRACTS_CONTRACT_SET, event, sizeof *event);
-}
-
 bool contracts_emit_role_set(ev_out *out, const staff_role *event) {
-    return contracts_emit_fixed(out, STAFF_CONTRACTS_ROLE_SET, event, sizeof *event);
+    unsigned char *payload = ev_reserve(out, STAFF_CONTRACTS_ROLE_SET, sizeof *event);
+    if (payload == NULL) return false;
+    memcpy(payload, event, sizeof *event);
+    ev_commit(out);
+    return true;
 }
 
 bool contracts_emit_approved(ev_out *out, const staff_approval *event) {
-    return contracts_emit_fixed(out, STAFF_CONTRACTS_APPROVED, event, sizeof *event);
+    unsigned char *payload = ev_reserve(out, STAFF_CONTRACTS_APPROVED, sizeof *event);
+    if (payload == NULL) return false;
+    memcpy(payload, event, sizeof *event);
+    ev_commit(out);
+    return true;
 }
 
 bool contracts_emit_rejected(ev_out *out, const staff_contract_refusal *event) {
-    return contracts_emit_fixed(out, STAFF_CONTRACTS_REJECTED, event, sizeof *event);
+    unsigned char *payload = ev_reserve(out, STAFF_CONTRACTS_REJECTED, sizeof *event);
+    if (payload == NULL) return false;
+    memcpy(payload, event, sizeof *event);
+    ev_commit(out);
+    return true;
 }
 
 bool contracts_emit_answered(ev_out *out, const staff_answered_records *event) {
-    return contracts_emit_fixed(out, STAFF_ANSWERED_RECORDS, event, sizeof *event);
+    unsigned char *payload = ev_reserve(out, STAFF_ANSWERED_RECORDS, sizeof *event);
+    if (payload == NULL) return false;
+    memcpy(payload, event, sizeof *event);
+    ev_commit(out);
+    return true;
 }
 
 unsigned char *contracts_emit_planned(ev_out *out, const staff_planned *event, uint32_t tail_bytes) {
