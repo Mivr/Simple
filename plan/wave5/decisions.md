@@ -2567,3 +2567,159 @@ The lead's reading:
 - Regenerating after a later catalog merge: `evlock.py write` on each catalog; `small.raw` with
   `parity_new sim tools/bench/phase3/tests/data/small.case - <transcript> tools/bench/phase3/tests/data/small.raw`.
 - Whole tree at this merge: 2,458 result files and 20,254 tests per mode, all pass.
+
+## Notes from T675a
+
+- T675a (aec5b99e): `systems/outside/sync/sync_ask`, the only ask module of the sync family, for both tools
+  (`get_sync_status`, `sync_now`); 6 files, 209 code lines (estimate 120); 5 result files, 41 tests.
+- **No broken outcome:** `sync.answered` has three outcomes and its lock fixes them, so a broken call (no scratch,
+  unknown tool, wrong tail length, arguments not a JSON object) answers `BAD_ARGUMENTS`; `sync_view` prints it as the
+  old "Failed: the sync status is not available." (the same text as for a broken answer). Scratch is checked before
+  the arguments (they cannot be read without it; unreachable in a wired system).
+- **The four systems:** `pos` → iCash, `website` → d1, `viva` → Viva, each by `sync.run_wanted`; `access` → Front's
+  key fetch by `signin.fetch_now` (reason manual). **For T676b/T676d:** that outlet goes to Front; the routes of 4.8
+  must carry it.
+- **For T676b:** the module needs a scratch of 262,400 bytes (`_Static_assert` in `sync_ask.h`).
+- Mutation: 11 guards, each failing a directed test; the fuzz catches all but the scratch-size check (the fuzz always
+  supplies the full scratch).
+- Not verified: behaviour in the wired application (no Outside system yet).
+- Whole tree at this merge (2c6348d6): 2,463 result files and 20,295 tests per mode, all pass.
+
+## Gate dry run on wave5 (2980fc71), 2026-12-05
+
+The gate session's lane 3 ran the gate's static checks on a clone of wave5 (findings kept privately by the lead).
+What Simple fixes, and where:
+- **T695a (new, one Sonnet task, small):**
+  1. `apps/demo/root`: `crash` and `echo` stop exporting `gate//ctest:ctest` (refused on purpose: it carries the test
+     runtime into products). They become header-only helpers under `tests/`, with their `.c` files in each `c_test`'s
+     `srcs`, as `lib/io/posix_fs/BUCK` does on `main`.
+  2. `apps/demo/exit/BUCK`: the `c_perf` load and call go (a product cannot declare a perf target; the gate writes
+     perf rows in its own policy). `perf/demo_perf.c` stays; its README says what it measures (the demo application's
+     load path `:load` over the simulated clock and files, sizes 1,000 and 4,000, seed 1, digest of the states) so the
+     gate can write the row.
+  3. Seven test tokens that look random become placeholder tokens of dictionary words (no comments in Simple):
+     `systems/outside/d1/d1_request/tests/` (three), `systems/outside/viva/viva_request/tests/viva_request_secret_test.c`,
+     `lib/fmt/cred/tests/cred_forms_test.c`, `lib/fmt/cred/README.md`, `lib/drv/https/tests/https_turn_test.c`.
+     Every test keeps its meaning (a token's length or alphabet that a test depends on is kept).
+  4. `systems/money/invoices/invoices/tests/invoices_property_test.c`: no `LLVMFuzzerTestOneInput` in a `c_test`; the
+     test calls a plain function, the entry point lives only in the `c_fuzz` target.
+  5. `systems/money/books/planner`: `fuzz_check_sound` moves from `tests/planner_fuzz.c` into the `fuzz_model`
+     library (a library cannot depend on a fuzz target).
+  6. `lib/rt/evcat/tests/fixtures/runtime.lock` (a symlink; the gate refuses every symlink) becomes a copy, with a
+     test that it equals `lib/rt/evdecl/runtime.lock` byte for byte.
+- **`lib/drv/root` is 1,387 lines; the gate's driver cap is 1,000.** P723 adds the clock to it: **P723 splits the
+  root first** (by what it does: start, slot table, turn), each part a driver under 1,000, before adding the clock.
+- **Near the module cap by the gate's count** (which runs lower than `evlimits.py`; the gate's decides):
+  `venue/staff/contracts` 1,999, then nine modules from 1,738 to 1,968 (`lib/fmt/cred`, `money/books/catalog`,
+  `outside/icash/icash_parse_menu`, `outside/d1/d1_parse`, `outside/viva/viva_parse`, `money/books/bankbook`,
+  `money/pos/items`, `outside/icash/icash_parse_receipts`, `venue/reservations/resv`). **Any change that adds lines
+  to one of them splits it first.**
+- **Denied libc calls:** 66 in 36 targets, outside tests and tools only in `lib/drv/root` (`open`) and the old
+  `lib/io` drivers. The old drivers go in phase 6; `lib/drv/root`'s `open` is for P723's split to remove (through the
+  file port) or for the owner to sign as an exemption.
+- The gate is adding two scope-file forms for Simple: several applications each with its own cap, and a table kind
+  for a system's `system/`, `foreign/` and `shared/` packages.
+
+## Notes from T676b
+
+- T676b (28b4ef0f): `systems/outside/system` declares Outside: four subsystems (5, 4, 4 and 4 instances; `sync` is
+  slot 3's call module, AP2), three shared modules, the three `outcall.queue` instances (`initial` names system 3),
+  10 inputs and 3 outlets of 4.8, and three fold-only binds of the `sync.run_wanted` slot (`icash.sync`, `d1.sync`,
+  `viva.sync`). Scratch 262,400 bytes (`sync_ask`); `inbox_inputs` 4, `inbox_bytes` 196,608.
+- **`step_bytes` is 1,048,576, not 4.8's 2,097,152:** the largest bound is the d1 tick, 694,856 with the reservation
+  (AU2: the next power of two). 4.8's figure was an estimate; the pinned bounds in `outside_bounds_test` decide.
+- Strict build with generated stand-ins for Venue, Money and Front (club order; Outside is system 3); routes both
+  ways; `signin.fetch_now` reaches Front's `mcp` and Front's catalogs allow it. **For T676c:** the real Front handler.
+- **No `initial` for `d1.brands`, `viva.config`, `icash.tills`:** they hold the venue's configuration, which this
+  public repository cannot carry; they start unconfigured. **For T676c and the deployment (phase 6):** the club
+  application fills them from the host's configuration (never from a committed file).
+- `calendar.drop_event` and `calendar.drop_series` are in `outside_foreign` but no Outside module emits them, so no
+  route (an unfed route fails the plan). **Open:** which old behaviour they served; checked in T676c's parity.
+- `evwire` strict mode does not report a missing `declare.row` route (known since T605f); pinned by a test here.
+- Whole tree at this merge (68836cb0): 2,469 result files and 20,338 tests per mode, all pass.
+
+## The gate's BUCK kit on main (rulings BR1, BR3), 2026-12-05
+
+- `main` dd9407c6 (on 3e3d6608): the gate's kit wrote 59 BUCK files and nothing else (every value a plain list; the
+  1,138 missing direct deps of 468 targets). Checked by the lead on a scratch worktree before the push: the diff
+  equals the kit's expected diff byte for byte; a second run changed nothing; release and san build and test of
+  `//...` gave 777 result files and 7,493 tests, all passing, before and after; `buck2 targets` lists the same 4,681.
+- **For wave5:** the same kit at a quiet point, with a pairs file made at that tip (`deps-list.sh`), verified the same
+  way; then `git merge origin/main` into wave5 (main's BUCK changes conflict with nothing on wave5 that the kit has not
+  already rewritten the same way; resolve any conflict by re-running the kit). Until then new BUCK files on wave5 may
+  still use names and `+`; T695a and later tasks write plain lists.
+
+## Notes from T635a
+
+- T635a (c7ab7d53): `tools/convert/front` converts the old notification records (2,332 lines; 6 result files, 64
+  tests). Old rejected → `notify.refused` by command (0x0B00 → request 1, 0x0B01 → request 2); a note whose parts are
+  cut off stops with `CONVERT_MAPPING`, field `note_incomplete` (never written short); a pool overflow stops with the
+  pool name, `in_tail`, used plus length (BF1); the old rejection of a raise (BC1) has no new record and cannot be
+  converted.
+- **One rule in one place:** the converter's own part-order and part-total guards were deleted: `textparts_apply`
+  refuses both (`follows`; the note buffer is exactly the done's `note_len`) and the converter maps its refusal to
+  `note_part`, each with a directed test. `last_part_exact` stays. Mutation: 15 mutants, each killed by a directed
+  test and the repeatable fuzz run (`setarch -R … -seed=1 -runs=200000 -reload=0`).
+- Not verified here: T636a's "raises nothing new in a day of ticks".
+- Whole tree at this merge (e09066d7): 2,475 result files and 20,402 tests per mode, all pass.
+
+## T650d and T676d parked (2026-12-05)
+
+- `task/T650d` (843e7cb9, Front's system only): Front's table with all 15 families and 99 actions (rows from the
+  golden files, one `<family>_rows_equal_golden` each), slots 1 and 2 bound to `call.request_2` and `call.request_3`,
+  `mcpserve_slots_bind_the_present_systems`, `a_bound_slot_without_its_system_does_not_plan`; Front's measured step
+  bound 1,916,000 → 2,047,104 (`step_bytes` 2,097,152 stays). Its own package is green.
+- **Not merged alone:** Front's table is static, so declaring the Money and sync families makes the club application
+  need their tool tables and routes; 86 tests in `apps/club`, `tools/parity` and `tools/bench` fail until the club
+  wires Money and Outside. **Ruling (AJ2, as the T616b batch):** T650d/T676d merge in ONE batch with T650b (Money's
+  system), T650c and T676c (the club's routes, tool tables and pins, every raw file regenerated, BF2). The batch starts
+  when Money's last modules are merged (T645f, T646e, T649b to T649f).
+- The table test `only_families_of_present_subsystems_are_declared` becomes "every declared family is a golden one, in
+  golden order" once all 15 are present.
+
+## Notes from T649b
+
+- T649b (f1105532): `systems/money/books/view_match`, the replies of `ask_match`'s tools 5 to 9 (match, unmatch,
+  suggestions, explain, void); 24 sources, about 1,500 code lines.
+- **One in-transit rule:** `recon_match_in_transit(book, match)` in `recon.h` shares `recon_transit`'s walker;
+  `match_in_transit_agrees_with_the_month_report` checks over generated books that the matches it calls in transit
+  give exactly `recon_transit`'s count and sum, and the recon fuzz compares them too. `view_lines`' private copy
+  (`view_lines_transit.c`) is deleted; its tests passed unchanged (the copy agreed). This is the differential test
+  owed by "Notes from T649a".
+- The fuzz model (plain C from the old reply code) produces the full text of every outcome of the four tools and
+  compares byte for byte (some inputs seed 260 lines to reach the text budget). Nine mutants, each killed by a
+  directed test and the repeatable fuzz run.
+- `view_match_words_test`: 15 planner refusals and 16 recon rejections byte for byte from the old `booktool`. Two
+  texts were wrong and are fixed: unmatch and void NOT_RECORDED print "Not dissolved: the change could not be
+  recorded." and "Not voided: the change could not be recorded.".
+- All six reads plus scratch are required for any non-text outcome (else the broken text); BROKEN with no tail gives
+  the broken text; night and payee of "explained by reason" come from the stored reason member.
+- Whole tree at this merge (59a3ee77): 2,480 result files and 20,443 tests per mode, all pass.
+
+## Notes from T695a
+
+- T695a (e4f5aba6) did the six items of "Gate dry run on wave5": `crash` and `echo` are header-only test helpers;
+  `demo_perf` is no `c_perf` target (`demo_perf_is_repeatable` compiles and runs it twice at 1,000 asks, with
+  `gate//ctest:perf`; the README says what it measures); the https fixture token is `alpha-token-with-some-words`;
+  the invoices property body is `invoices_check_input` and only `invoices_fuzz.c` holds the fuzzer entry;
+  `fuzz_check_sound` is in `fuzz_model` (`tests/planner_fuzz_sound.c`); evcat's `runtime.lock` fixture is a regular
+  copy and `fixture_runtime_lock_equals_evdecl` compares it with a `c_embed` of evdecl's lock (shown to fail on a
+  changed byte). No symlink is left in the tree.
+- **Known-answer vectors stay fixed** (lead): the d1 contract token (`d1_request_book_test.c:8`,
+  `d1_request_config_test.c:9`, `d1_request_text_test.c:22`), the cred forms vectors (`cred_forms_test.c` 15, 73, 75,
+  94, 178, 180, 281, 283, 295) and the viva Basic forms (`viva_request_secret_test.c` 6, 7). Recomputing them in the
+  test would lose the compatibility they pin. The gate accepts each hit by an owner-signed `suppression` approval
+  kept in the gate's approvals (scope `<path>:<line>-<pattern>`; a moved line needs a new signature), listed by the
+  gate at registration. **Do not move these lines without telling the lead.**
+- Whole tree at this merge (feaf51e9): 2,482 result files and 20,445 tests per mode, all pass.
+
+## The gate reads Simple's catalogs (owner's choice (c), 2026-12-05)
+
+- The C gate adopts `evcat`'s canonical text as its entry hash and Simple's lock text as its lock format, and reads
+  the `ev_field` / `ev_entry` / `ev_catalog` initializers under gate-owned spelling rules (literals, enumerators,
+  unary `-`, `+`, `*`, `sizeof`, `offsetof`, the count idiom). Every lock must be reproduced byte for byte by the gate.
+- **Contract from now on:** the type and member names of `ev_field`, `ev_entry` and `ev_catalog`, and the lock text
+  format, are a gate contract. A task that renames them or changes how a lock is written STOPS and asks the lead,
+  who tells the gate session first. Catalog initializers use only the spellings above (no function calls, no macros,
+  no other expressions).
+- Later the gate's `catalog` judge may replace `evlock.py check` and `grows` in `tools/wave5-check.sh`.

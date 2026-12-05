@@ -232,6 +232,7 @@ bool recon_open_cash(const recon_matches *book, const money_ledger_shared_ledger
                      recon_open *report);
 bool recon_open_line(const recon_matches *book, const recon_line *line, recon_open *report);
 bool recon_transit(const recon_matches *book, int32_t month_day, recon_in_transit *report);
+bool recon_match_in_transit(const recon_matches *book, uint32_t match);
 bool recon_reason_sum(const recon_matches *book, int32_t month_day, recon_reason_filter filter, int64_t *sum);
 core_str_t recon_text(const recon_matches *book, uint32_t match, uint8_t field);
 bool recon_text_missing(const recon_matches *book, uint32_t match, uint8_t field);

@@ -290,7 +290,7 @@ A codec builds a template into its emit tail with a zeroed `cred_writer` whose `
 | icash body | `LITERAL "api_key="`, `PERCENT(SECRET ICASH_KEY)`, `LITERAL "&nonce=<nonce>&signature="`, the signature, then for the login `LITERAL "&WareHouseID="`, `PERCENT(SECRET ICASH_WAREHOUSE)`, `LITERAL "&UserID="`, `PERCENT(SECRET ICASH_USER)`, or for another call `ses` as `PERCENT(TAKEN data.session_id)` | as today's form writer |
 | icash session | rules `TAKEN data.session_id`, `PLAIN_TEXT status` (most 8), `PLAIN_TEXT error_message` (most 256) | |
 | d1 bearer | `GROUP(LITERAL "Bearer ", SECRET D1_TOKEN)` | `Bearer fake-d1-token-0123456789` |
-| d1 manage token | `JSON_STRING(BASE64URL(TRUNCATE 18(HMAC_SHA256(HEX_DECODE(SECRET D1_MANAGE_KEY), LITERAL "<uuid>"))))` | `00112233445566778899aabbccddeeff` twice and `2b7e1516-28ae-4d2a-9f15-88094f3c4a01`: `"DtMWltMUzRDvkL4Eyy2s7RA7"`, as `d1wire_manage_token` |
+| d1 manage token | `JSON_STRING(BASE64URL(TRUNCATE 18(HMAC_SHA256(HEX_DECODE(SECRET D1_MANAGE_KEY), LITERAL "<uuid>"))))` | `00112233445566778899aabbccddeeff` twice and `2b7e1516-28ae-4d2a-9f15-88094f3c4a01`: the fixed 24-letter base64url vector of `cred_forms_test`, as `d1wire_manage_token` |
 
 ## Tests
 

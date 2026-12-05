@@ -1666,3 +1666,26 @@ findings in 41 of 105 BUCK files: module-level lists such as `_DEPS = [...]`, na
 values). The owner allows the flattening on `main` too, in the SAME commit as the direct dependencies of BR1 (the
 gate's kit writes both, each deps line once; BUCK files only; whole tree equal before and after; the same on
 `wave5`). Afterwards wave 5's own BUCK files follow the gate's form: every value a plain list.
+
+**BT1 (lead, 2026-12-05, from T651a).** One `<subsystem>.imported_call` per system (port.md 7.2, runtime.md §12.2):
+Money's is `money.imported_call`. The `money.pos` catalog's `pos.imported_call` (entry 35, from T640b) is a defect:
+the converter frame refuses a system with two (`CONVERT_CALL_ENTRY`), so no real Money log could convert. It is
+removed from `money.pos` together with its type, constant and tests; the entries after it move down one and
+`pos.lock` is rewritten. Allowed although the lock check against the previous tip reports it: nothing is deployed,
+no committed raw file holds `money.pos` events, and no module emits or reads `pos.imported_call`. Done in T651a's
+branch (paths widened to `systems/money/pos/catalog/`).
+
+**BT2 (lead, 2026-12-05, from T649d).** The old app has two invoice-month rules: `monthcheck_invoice_month` (tax day,
+else the invoice's date: issued day, else the day it was found) for the figures stored at close, and `closetool`'s
+(tax day, else issued day; an invoice with neither falls in no month) for the `get_month_pnl` reply and the supplier
+class lists. They differ only for an invoice with no tax day and no issued day. The port carries the difference over
+unchanged (Appendix B row 21) and keeps each rule in one place: `monthcheck` exports both from `monthcheck.h`,
+`monthcheck_invoice_month` and `monthcheck_invoice_month_issued` (the closetool rule), side by side, with a test
+`the_two_month_rules_differ_only_without_tax_and_issued_day`. `view_pnl` calls the second; no view writes either
+formula. Making them one rule is for the owner after phase 6.
+
+**BS2 (lead, 2026-12-05, from P703).** Confirmed additions to BS: at most one entry waits per inbox (a second makes
+the first ready); a waiting entry takes room in a group only after every ready input; `evhost_close` writes waiting
+entries before closing. New: a waiting entry never takes an inbox slot that a ready input needs (P703 measured four
+calls together rising from 2.04 to 3.01 syncs a call because the waiting close held one of Front's four slots).
+The space reserve comes from one function only.
