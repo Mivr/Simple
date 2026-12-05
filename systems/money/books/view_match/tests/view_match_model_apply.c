@@ -14,6 +14,8 @@ static rules_inputs inputs_of(const model_state *state) {
     return inputs;
 }
 
+static pick_t scratch_pick;
+
 static bool pick_of(const model_state *state, core_str_t tail, uint32_t index, pick_t *pick) {
     rules_inputs inputs = inputs_of(state);
     uint32_t item_word = 0;
@@ -72,12 +74,12 @@ static void match_items(const model_state *state, uint32_t match) {
 static void head_text(const model_state *state, const books_answered *answered, const model_call *call) {
     uint32_t made_count = 0;
     uint32_t failed = 0;
-    pick_t pick;
+    pick_t *pick = &scratch_pick;
     core_str_t tail = {(const char *)call->tail, call->tail_bytes};
     for (uint32_t index = 0; index < answered->item; index++) {
-        if (!pick_of(state, tail, index, &pick)) continue;
-        if (made(&pick)) made_count++;
-        if (not_made(&pick)) failed++;
+        if (!pick_of(state, tail, index, pick)) continue;
+        if (made(pick)) made_count++;
+        if (not_made(pick)) failed++;
     }
     model_put(answered->count == 0u ? "No certain suggestions for " : "Applied certain suggestions for ");
     model_month(answered->month_day);
@@ -108,10 +110,10 @@ static void failure_words(const model_state *state, const pick_t *pick) {
     failure.members = pick->plan.count < RULES_PLAN_MAX ? pick->plan.count : RULES_PLAN_MAX;
     if (outcome->failure == PLANNER_FAIL_REJECTED) failure.reject = (uint8_t)outcome->aux;
     if (held != NULL) failure.held = held->n_members;
-    for (uint32_t member = 0; member < failure.members && first_day == 0; member++) {
-        if (rules_is_money(pick->plan.members[member].kind)) {
-            first_day = rules_money_day(&inputs, pick->plan.members[member].kind, pick->plan.members[member].ref);
-        }
+    for (uint32_t member = 0; member < failure.members; member++) {
+        if (!rules_is_money(pick->plan.members[member].kind)) continue;
+        first_day = rules_money_day(&inputs, pick->plan.members[member].kind, pick->plan.members[member].ref);
+        break;
     }
     if (outcome->member < failure.members) {
         const books_match_member *member = &pick->plan.members[outcome->member];
@@ -143,27 +145,27 @@ static void rule_text(const model_state *state, const pick_t *pick) {
 
 static void one_pass(const model_state *state, const model_call *call, int pass) {
     core_str_t tail = {(const char *)call->tail, call->tail_bytes};
-    pick_t pick;
+    pick_t *pick = &scratch_pick;
     for (uint32_t index = 0; index < call->answered->item; index++) {
-        if (!pick_of(state, tail, index, &pick)) continue;
-        if (pass == 0 && made(&pick)) {
+        if (!pick_of(state, tail, index, pick)) continue;
+        if (pass == 0 && made(pick)) {
             model_put("Match ");
-            model_u64(pick.outcome.match);
+            model_u64(pick->outcome.match);
             model_put(": ");
-            match_items(state, pick.outcome.match);
+            match_items(state, pick->outcome.match);
             model_put(" (");
-            rule_text(state, &pick);
+            rule_text(state, pick);
             model_put(")\n");
         }
-        if (pass == 1 && not_made(&pick)) {
+        if (pass == 1 && not_made(pick)) {
             model_put("Not made: ");
-            plan_items(state, &pick);
+            plan_items(state, pick);
             model_put(": ");
-            failure_words(state, &pick);
+            failure_words(state, pick);
             model_put(".\n");
         }
-        if (pass == 2 && made(&pick)) model_note(&pick.plan, pick.outcome.member, pick.outcome.note, pick.outcome.match);
-        if (pass == 3 && made(&pick)) model_warning(&pick.plan, pick.outcome.member, pick.outcome.note, pick.outcome.code);
+        if (pass == 2 && made(pick)) model_note(&pick->plan, pick->outcome.member, pick->outcome.note, pick->outcome.match);
+        if (pass == 3 && made(pick)) model_warning(&pick->plan, pick->outcome.member, pick->outcome.note, pick->outcome.code);
     }
 }
 

@@ -58,8 +58,10 @@ static void held_state(const model_state *state, uint8_t kind, uint32_t ref, con
     }
 }
 
+static uint32_t shared_matches[RECON_SUBJECT_MATCHES_MAX];
+
 static void state_text(const model_state *state, uint8_t kind, uint32_t ref) {
-    uint32_t matches[RECON_SUBJECT_MATCHES_MAX];
+    uint32_t *matches = shared_matches;
     recon_ref held = {.ref = ref, .kind = kind};
     size_t count = recon_matches_of(state->matches, held, matches, RECON_SUBJECT_MATCHES_MAX);
     if (count == 0u) {

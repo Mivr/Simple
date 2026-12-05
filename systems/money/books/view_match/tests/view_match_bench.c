@@ -262,8 +262,8 @@ static uint32_t open_match(recon_matches *matches, bool balanced, int32_t month)
 
 static void allocate_line(recon_matches *matches, uint32_t line, bool balanced) {
     int64_t euro = 0;
+    if (!bankbook_line_euro(vm_book(), line, &euro)) return;
     matches->line_allocated[line - 1u] = (int64_t)((uint64_t)matches->line_allocated[line - 1u] + (uint64_t)euro);
-    matches->line_allocated[line - 1u] += euro;
     if (!balanced) matches->line_unbalanced[line - 1u] = 1;
 }
 
@@ -286,7 +286,7 @@ uint32_t vm_match_cash(uint32_t entry, bool balanced) {
     recon_member given = {.ref = entry, .kind = BOOKS_MEMBER_CASH, .amount_cents = signed_cents};
     uint32_t match = open_match(matches, balanced, 0);
     add_member(matches, match, &given);
-    matches->cash_allocated[entry - 1u] += signed_cents;
+    matches->cash_allocated[entry - 1u] = (int64_t)((uint64_t)matches->cash_allocated[entry - 1u] + (uint64_t)signed_cents);
     if (!balanced) matches->cash_unbalanced[entry - 1u] = 1;
     return match;
 }

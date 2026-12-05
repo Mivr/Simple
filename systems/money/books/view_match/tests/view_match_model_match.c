@@ -2,6 +2,9 @@
 
 #include "systems/money/books/view_match/tests/view_match_model.h"
 
+static const recon_member *shared_members[RECON_MATCH_MEMBERS_MAX];
+static rules_plan shared_plan;
+
 static int64_t money_of(const recon_member *const *members, size_t count) {
     int64_t sum = 0;
     for (size_t place = 0; place < count; place++) {
@@ -28,13 +31,13 @@ static void explained(const model_state *state, const recon_member *const *membe
 
 void model_matched(const model_state *state, const model_call *call) {
     const books_answered *answered = call->answered;
-    const recon_member *members[RECON_MATCH_MEMBERS_MAX];
+    const recon_member **members = shared_members;
     size_t count = model_members(state, answered->match, members);
     core_str_t tail = {(const char *)call->tail, call->tail_bytes};
-    rules_plan plan;
+    rules_plan *planned = &shared_plan;
     uint8_t note = 0;
     uint8_t code = 0;
-    model_plan_of(&plan, members, count);
+    model_plan_of(planned, members, count);
     model_put("Matched ");
     model_u64(answered->count);
     model_put(" items as match ");
@@ -46,10 +49,10 @@ void model_matched(const model_state *state, const model_call *call) {
     model_put(".\n");
     model_documents(state, members, count);
     for (uint32_t member = 0; member < count; member++) {
-        if (planner_note_line(tail, member, &note, &code)) model_note(&plan, member, note, answered->match);
+        if (planner_note_line(tail, member, &note, &code)) model_note(planned, member, note, answered->match);
     }
     for (uint32_t member = 0; member < count; member++) {
-        if (planner_note_line(tail, member, &note, &code)) model_warning(&plan, member, note, code);
+        if (planner_note_line(tail, member, &note, &code)) model_warning(planned, member, note, code);
     }
 }
 
@@ -118,17 +121,17 @@ static void member_lines(const model_state *state, const recon_member *const *me
 }
 
 void model_dissolved(const model_state *state, const model_call *call) {
-    const recon_member *members[RECON_MATCH_MEMBERS_MAX];
+    const recon_member **members = shared_members;
     size_t count = model_members(state, call->answered->match, members);
-    rules_plan plan;
-    model_plan_of(&plan, members, count);
+    rules_plan *planned = &shared_plan;
+    model_plan_of(planned, members, count);
     model_put("Dissolved match ");
     model_u64(call->answered->match);
     model_put(".\n");
     for (size_t place = 0; place < count; place++) model_money_line(state, members[place]->kind, members[place]->ref);
     member_lines(state, members, count);
-    removals(call, &plan, call->answered->match, false);
-    removals(call, &plan, call->answered->match, true);
+    removals(call, planned, call->answered->match, false);
+    removals(call, planned, call->answered->match, true);
 }
 
 void model_unmatch_refused(const model_state *state, const books_answered *answered) {

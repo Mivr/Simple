@@ -8,6 +8,8 @@ static rules_inputs inputs_of(const model_state *state) {
     return inputs;
 }
 
+static uint32_t shared_ids[RULES_LINKED_MAX];
+
 static void invoices_what(const model_state *state, const uint32_t *invoices, size_t count) {
     rules_inputs inputs = inputs_of(state);
     int64_t sum = 0;
@@ -24,7 +26,7 @@ static void invoices_what(const model_state *state, const uint32_t *invoices, si
 
 static void what_text(const model_state *state, const rules_item *item, const rules_candidate *candidate) {
     rules_inputs inputs = inputs_of(state);
-    uint32_t invoices[RULES_LINKED_MAX];
+    uint32_t *invoices = shared_ids;
     model_why why = {candidate->reason, candidate->undocumented, candidate->night, 0};
     const books_bankbook_line_set *line;
     if (candidate->kind == BOOKS_MEMBER_LINE) {
@@ -67,7 +69,7 @@ static void word_text(const char *name, core_str_t word, bool *first) {
 
 static void arguments(const model_state *state, const rules_item *item, const rules_candidate *candidate) {
     rules_inputs inputs = inputs_of(state);
-    uint32_t ids[RULES_LINKED_MAX];
+    uint32_t *ids = shared_ids;
     bool first = true;
     model_put("{");
     list_text("line_ids", ids, rules_line_ids(&inputs, item, candidate, ids), &first);
@@ -110,6 +112,8 @@ static void item_text(const model_state *state, rules_item *item) {
     }
 }
 
+static rules_item shared_item;
+
 static void items(const model_state *state, const books_answered *answered) {
     rules_inputs inputs = inputs_of(state);
     rules_range range = {.from_day = answered->from_day, .to_day = answered->to_day, .account = answered->account,
@@ -117,13 +121,13 @@ static void items(const model_state *state, const books_answered *answered) {
     uint64_t seen = 0;
     uint64_t shown = 0;
     rules_cursor cursor;
-    rules_item item;
+    rules_item *item = &shared_item;
     rules_cursor_start(&cursor);
-    while (rules_next_item(&inputs, &range, &cursor, &item)) {
+    while (rules_next_item(&inputs, &range, &cursor, item)) {
         size_t mark = model_length();
         uint64_t consumed;
         if (seen++ < answered->offset) continue;
-        item_text(state, &item);
+        item_text(state, item);
         if (model_length() > MODEL_BUDGET - MODEL_RESERVE) {
             model_truncate(mark);
             consumed = (uint64_t)answered->offset + shown;
