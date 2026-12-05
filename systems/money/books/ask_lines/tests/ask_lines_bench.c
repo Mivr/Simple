@@ -76,6 +76,14 @@ money_invoices_slice *bench_invoices(void) {
     return &invoices_image;
 }
 
+bankbook_book *bench_book_aside(void) {
+    return &book_image;
+}
+
+money_invoices_slice *bench_invoices_aside(void) {
+    return &invoices_image;
+}
+
 int32_t bench_day(const char *text) {
     int32_t day = 0;
     if (text == NULL || !eutime_day_from_text(core_str_from_cstr(text), &day)) return 0;

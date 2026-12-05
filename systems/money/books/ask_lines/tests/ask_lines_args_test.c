@@ -235,15 +235,7 @@ static void t_submit_lines_argument_errors_in_order(ctest_t *test) {
     check_rows(test, lines_rows, sizeof lines_rows / sizeof lines_rows[0]);
 }
 
-static void t_line_field_errors_name_the_line(ctest_t *test) {
-    CHECK(test, world());
-    CHECK(test, bench_refused(LINES,
-                              "{\"statement_id\":1,\"lines\":[{\"booked_date\":\"2026-11-03\",\"amount\":1.5,"
-                              "\"bank_ref\":\"77\",\"seq\":0}]}",
-                              "lines[0].seq: give a whole number from 1 to 65535.\n"));
-    CHECK(test, line_refused(",\"value_date\":\"x\"", "value_date", day_words));
-    CHECK(test, line_refused(",\"balance_after\":1.001", "balance_after",
-                             ": give an amount with at most two decimals, at most 100000000 in size.\n"));
+static void check_late_line_fields(ctest_t *test) {
     CHECK(test, line_refused(",\"kind\":\"card\"", "kind",
                              ": give one of unknown, card_settlement, fee, transfer_in, transfer_out, own_transfer, "
                              "payout, cash_deposit, cash_withdrawal, card_payment, tax, salary, interest, refund or "
@@ -257,6 +249,18 @@ static void t_line_field_errors_name_the_line(ctest_t *test) {
                              ": give 1 to 34 letters and digits; spaces are removed.\n"));
     CHECK(test, line_refused(",\"party_account\":\"   \"", "party_account",
                              ": give 1 to 34 letters and digits; spaces are removed.\n"));
+}
+
+static void t_line_field_errors_name_the_line(ctest_t *test) {
+    CHECK(test, world());
+    CHECK(test, bench_refused(LINES,
+                              "{\"statement_id\":1,\"lines\":[{\"booked_date\":\"2026-11-03\",\"amount\":1.5,"
+                              "\"bank_ref\":\"77\",\"seq\":0}]}",
+                              "lines[0].seq: give a whole number from 1 to 65535.\n"));
+    CHECK(test, line_refused(",\"value_date\":\"x\"", "value_date", day_words));
+    CHECK(test, line_refused(",\"balance_after\":1.001", "balance_after",
+                             ": give an amount with at most two decimals, at most 100000000 in size.\n"));
+    check_late_line_fields(test);
 }
 
 static void t_line_combinations_come_after_the_fields(ctest_t *test) {

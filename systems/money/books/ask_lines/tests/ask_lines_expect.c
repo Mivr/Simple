@@ -68,8 +68,8 @@ static void *direct_scratch_of(ev_out *out, uint32_t *bytes) {
 }
 
 void bench_direct(const bench_scene *scene, const call_request *call, int64_t time_us, bench_capture *capture) {
-    const ev_view_read reads[BENCH_READS] = {{.state = bench_book(), .bytes = sizeof(bankbook_book)},
-                                             {.state = bench_invoices(), .bytes = sizeof(money_invoices_slice)}};
+    const ev_view_read reads[BENCH_READS] = {{.state = bench_book_aside(), .bytes = sizeof(bankbook_book)},
+                                             {.state = bench_invoices_aside(), .bytes = sizeof(money_invoices_slice)}};
     ev_view view = {.reads = reads, .read_count = scene->reads, .tail = scene->tail, .tail_bytes = scene->tail_bytes};
     ev_out out = {.reserve = direct_reserve, .commit = direct_commit, .host = capture, .scratch = direct_scratch_of};
     unsigned char payload[CALL_REQUEST_BYTES];

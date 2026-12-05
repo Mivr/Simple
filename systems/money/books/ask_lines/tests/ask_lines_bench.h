@@ -52,6 +52,8 @@ bool bench_start(void);
 evtest_kit *bench_kit(void);
 bankbook_book *bench_book(void);
 money_invoices_slice *bench_invoices(void);
+bankbook_book *bench_book_aside(void);
+money_invoices_slice *bench_invoices_aside(void);
 uint8_t bench_account(const bench_account_seed *seed);
 uint16_t bench_statement(uint8_t account, const char *from, const char *to);
 void bench_files(uint32_t count);

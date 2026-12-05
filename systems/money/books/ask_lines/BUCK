@@ -63,3 +63,20 @@ c_test(
     srcs = ["tests/ask_lines_stored_test.c"],
     deps = [":bench"],
 )
+
+c_library(
+    name = "model",
+    srcs = ["tests/ask_lines_model.c", "tests/ask_lines_model_lines.c", "tests/ask_lines_model_tools.c"],
+    headers = ["tests/ask_lines_model.h"],
+    deps = ["//lib/fmt/eutime:eutime"],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//systems/money/books/catalog:catalog",
+    ],
+)
+
+c_fuzz(
+    name = "ask_lines_fuzz",
+    srcs = ["tests/ask_lines_fuzz.c"],
+    deps = [":bench", ":model", "//lib/rt/evcat:evcat"],
+)

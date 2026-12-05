@@ -149,12 +149,7 @@ static void t_lines_read_a_range_of_an_account(ctest_t *test) {
                                &answered, NULL));
 }
 
-static void t_lines_range_errors_in_order(ctest_t *test) {
-    CHECK(test, world());
-    CHECK(test, bench_refused(LINES_TOOL, "{\"source\":\"till\"}", "source: give bank or cash.\n"));
-    CHECK(test, bench_refused(LINES_TOOL, "{\"status\":\"open\"}", "status: give unmatched, matched or all.\n"));
-    CHECK(test, bench_refused(LINES_TOOL, "{\"offset\":16385}", "offset: give a whole number from 0 to 16384.\n"));
-    CHECK(test, bench_refused(LINES_TOOL, "{\"account\":\"cash\"}", "account: give an account label or id from accounts.\n"));
+static void check_range_joins(ctest_t *test) {
     CHECK(test, bench_refused(LINES_TOOL, "{\"month\":\"2026-11\",\"from_date\":\"2026-11-01\",\"to_date\":\"2026-11-02\"}",
                               "month: give either month or from_date and to_date.\n"));
     CHECK(test, bench_refused(LINES_TOOL, "{\"from_date\":\"2026-11-01\"}", "to_date: required with from_date.\n"));
@@ -164,6 +159,15 @@ static void t_lines_range_errors_in_order(ctest_t *test) {
     CHECK(test, bench_refused(LINES_TOOL, "{\"from_date\":\"2026-10-01\",\"to_date\":\"2026-12-02\"}",
                               "to_date: give at most 62 days from from_date.\n"));
     CHECK(test, bench_refused(LINES_TOOL, "{\"account\":\"1\",\"source\":\"cash\"}", "account: not with source cash.\n"));
+}
+
+static void t_lines_range_errors_in_order(ctest_t *test) {
+    CHECK(test, world());
+    CHECK(test, bench_refused(LINES_TOOL, "{\"source\":\"till\"}", "source: give bank or cash.\n"));
+    CHECK(test, bench_refused(LINES_TOOL, "{\"status\":\"open\"}", "status: give unmatched, matched or all.\n"));
+    CHECK(test, bench_refused(LINES_TOOL, "{\"offset\":16385}", "offset: give a whole number from 0 to 16384.\n"));
+    CHECK(test, bench_refused(LINES_TOOL, "{\"account\":\"cash\"}", "account: give an account label or id from accounts.\n"));
+    check_range_joins(test);
 }
 
 static void t_an_unknown_time_reads_the_first_months(ctest_t *test) {
