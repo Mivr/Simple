@@ -185,6 +185,21 @@ static void t_a_waiting_close_is_written_when_the_host_closes(ctest_t *test) {
     CHECK_EQ_U64(test, kit_host.waits[VENUE].pushed, 0);
 }
 
+static void t_a_second_waiting_close_makes_both_ready(ctest_t *test) {
+    uint64_t fsyncs;
+    open_waiting(test);
+    CHECK_EQ_I64(test, push_bulk(1), EVHOST_OK);
+    expect_run(test, EVHOST_IDLE, 0);
+    CHECK_EQ_I64(test, push_bulk(2), EVHOST_OK);
+    CHECK_EQ_I64(test, push_bulk(3), EVHOST_OK);
+    fsyncs = simfs_fsyncs(&kit_fs);
+    expect_run(test, EVHOST_OK, 3);
+    CHECK_EQ_U64(test, simfs_fsyncs(&kit_fs) - fsyncs, 2);
+    CHECK_EQ_U64(test, wide_hall_state()->bulks, 3);
+    CHECK_EQ_I64(test, push_bulk(4), EVHOST_OK);
+    expect_run(test, EVHOST_IDLE, 0);
+}
+
 static bool ticks_scenario(const evhost_wait_kind *waits, uint16_t count, unsigned char *into, uint64_t *size) {
     bool going = open_wide(waits, count) == EVHOST_OK;
     for (uint64_t value = 1; value <= 3 && going; value++) {
@@ -238,5 +253,6 @@ CTEST_SUITE("evhost_wait", {"a_close_waits_for_the_next_group", t_a_close_waits_
             {"a_lone_close_with_no_further_input_is_written_by_the_next_tick",
              t_a_lone_close_with_no_further_input_is_written_by_the_next_tick},
             {"a_waiting_close_is_written_when_the_host_closes", t_a_waiting_close_is_written_when_the_host_closes},
+            {"a_second_waiting_close_makes_both_ready", t_a_second_waiting_close_makes_both_ready},
             {"an_empty_mark_list_groups_as_before", t_an_empty_mark_list_groups_as_before},
             {"a_mark_list_the_host_cannot_keep_is_refused", t_a_mark_list_the_host_cannot_keep_is_refused})

@@ -193,7 +193,9 @@ static int64_t wall_now_us(void) {
 
 static bool waiting_alone(uint16_t system, int64_t now_us) {
     const evhost_waits *waits = &kit_host.waits[system];
-    if (evinbox_count(&kit_host.inboxes[system]) == 0) return true;
+    const evinbox *inbox = &kit_host.inboxes[system];
+    if (evinbox_count(inbox) == 0) return true;
+    if (evinbox_count(inbox) > 1) return false;
     if (waits->plain > waits->taken || waits->stamped <= waits->taken) return false;
     if (waits->stamp_us == INT64_MIN || now_us == INT64_MIN || now_us < waits->stamp_us) return false;
     return (uint64_t)now_us - (uint64_t)waits->stamp_us < (uint64_t)EVHOST_WAIT_MS * MICROSECONDS_PER_MILLISECOND;

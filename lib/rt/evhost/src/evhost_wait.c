@@ -35,11 +35,10 @@ static bool may_wait(const evhost *host, uint16_t system, uint16_t kind) {
 void evhost_wait_pushed(evhost *host, uint16_t system, uint16_t kind) {
     evhost_waits *waits = &host->waits[system];
     waits->pushed++;
-    if (!may_wait(host, system, kind)) {
+    if (!may_wait(host, system, kind) || waits->stamped > waits->taken) {
         waits->plain = waits->pushed;
         return;
     }
-    if (waits->stamped > waits->taken) return;
     waits->stamped = waits->pushed;
     waits->stamp_us = evhost_wall_stamp(host);
 }

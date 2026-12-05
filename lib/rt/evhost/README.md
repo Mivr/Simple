@@ -174,13 +174,23 @@ An input of a marked kind makes its system ready only when
    every record's `time_us` is read from (`evhost_wall_stamp`; no other clock is read), or
 3. that source was unknown at its push, is unknown now, or reads earlier than at its push.
 
+One more condition makes it ready at once, earlier, never later (it is not in ruling BS; P703 adds it so that
+waiting closes never fill an inbox): 4. another entry of a marked kind is pushed while it waits; both then make
+the group, in order (`a_second_waiting_close_makes_both_ready`). So at most one entry per inbox is ever held.
+Front's inbox takes 4 inputs: without rule 4, after four calls together their four closes filled it, the next
+request was refused `EVHOST_FULL` and held by the socket (`drv_inlet` holding; no reading meanwhile), the next
+batch split in two, and four calls together cost 3.00 syncs a call instead of 2.04. One held close (a 40-byte
+`http.closed` entry) beside the largest `http.received` (65,448 tail bytes) fits Front's 131,072 inbox bytes, so a
+single request is never refused because of it.
+
 How. The inboxes stay first in, first out; nothing is reordered. Per system the host keeps, in its own memory,
 `waits[system]`: entries pushed and taken since open, the push number of the last entry of an unmarked kind, and
 the push number and stamp of the oldest waiting entry it stamped (read from `config.wall` at the push of a marked
 entry when no older stamped one is still queued). `evhost_open` zeroes it; nothing of it is stored or recovered.
-An inbox counts as ready by itself when it holds an unmarked entry (the marked ones ahead of it go with it, in
-order), when it holds marked entries whose stamp the host did not keep (a later marked entry whose stamped
-predecessor was taken: it is not held), or when the stamp is due (2, 3). The due test reads `config.wall` once per
+A push of an unmarked kind, or of a marked kind while a stamped one is queued (rule 4), sets the last number. An
+inbox counts as ready by itself when it holds such an entry (the marked one ahead of it goes with it, in order),
+when its marked entry is not the stamped one (a marked entry pushed after the stamped one was taken: it is not
+held), or when the stamp is due (2, 3). The due test reads `config.wall` once per
 `evhost_run`, and only while some inbox holds marked entries alone.
 
 Inside a group, a waiting inbox takes no step in the first pass (its system may still take its routed record, which
@@ -390,7 +400,7 @@ the commit's last step or in a refold); the next open delivers them. At every re
 the event file held before the open is afterwards in the event file or in a whole, CRC-valid record of `<file>.cut`. The
 fuzz also picks no mark, Front's `desk.ask`, Back's `work.job` or both as inputs that may wait, checks after every
 idle run that each inbox holding entries holds only marked entries whose stamp is under a second old, and at the
-end advances the wall a second and checks that every inbox drains; a reopen whose close may write groups counts as
+end advances the wall a second and checks that every inbox drains (and that no idle inbox holds more than one entry); a reopen whose close may write groups counts as
 a stop for the redelivery check. The cost is bounded so that 200,000 runs take about 4 minutes instead of 17 (the open of a host costs about 16 million
 instructions, and the per-step state checks of a host with `check_states` most of the rest): an input is at most 24
 operations, with one explicit reopen (a second reopen operation is a run), no reopen at the end unless the host is
