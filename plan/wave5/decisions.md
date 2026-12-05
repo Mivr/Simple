@@ -2589,7 +2589,7 @@ The lead's reading:
 
 The gate session's lane 3 ran the gate's static checks on a clone of wave5 (findings kept privately by the lead).
 What Simple fixes, and where:
-- **T695a (new, one Sonnet task, small):**
+- **T695a (new, one Sonnet task, small; renamed T700a by ruling BU3):**
   1. `apps/demo/root`: `crash` and `echo` stop exporting `gate//ctest:ctest` (refused on purpose: it carries the test
      runtime into products). They become header-only helpers under `tests/`, with their `.c` files in each `c_test`'s
      `srcs`, as `lib/io/posix_fs/BUCK` does on `main`.
@@ -2696,7 +2696,7 @@ What Simple fixes, and where:
   the broken text; night and payee of "explained by reason" come from the stored reason member.
 - Whole tree at this merge (59a3ee77): 2,480 result files and 20,443 tests per mode, all pass.
 
-## Notes from T695a
+## Notes from T695a (renamed T700a by BU3)
 
 - T695a (e4f5aba6) did the six items of "Gate dry run on wave5": `crash` and `echo` are header-only test helpers;
   `demo_perf` is no `c_perf` target (`demo_perf_is_repeatable` compiles and runs it twice at 1,000 asks, with
