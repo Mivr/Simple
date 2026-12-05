@@ -2637,3 +2637,14 @@ What Simple fixes, and where:
   route (an unfed route fails the plan). **Open:** which old behaviour they served; checked in T676c's parity.
 - `evwire` strict mode does not report a missing `declare.row` route (known since T605f); pinned by a test here.
 - Whole tree at this merge (68836cb0): 2,469 result files and 20,338 tests per mode, all pass.
+
+## The gate's BUCK kit on main (rulings BR1, BR3), 2026-12-05
+
+- `main` dd9407c6 (on 3e3d6608): the gate's kit wrote 59 BUCK files and nothing else (every value a plain list; the
+  1,138 missing direct deps of 468 targets). Checked by the lead on a scratch worktree before the push: the diff
+  equals the kit's expected diff byte for byte; a second run changed nothing; release and san build and test of
+  `//...` gave 777 result files and 7,493 tests, all passing, before and after; `buck2 targets` lists the same 4,681.
+- **For wave5:** the same kit at a quiet point, with a pairs file made at that tip (`deps-list.sh`), verified the same
+  way; then `git merge origin/main` into wave5 (main's BUCK changes conflict with nothing on wave5 that the kit has not
+  already rewritten the same way; resolve any conflict by re-running the kit). Until then new BUCK files on wave5 may
+  still use names and `+`; T695a and later tasks write plain lists.
