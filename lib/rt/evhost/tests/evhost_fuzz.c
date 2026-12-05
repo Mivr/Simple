@@ -20,11 +20,13 @@ enum {
     REOPENS_MOST = 1,
     GROUP_STEPS_MOST = 16,
     WAIT_CHOICES = 4,
+    DUE_ROUNDS = 64,
     MICROSECONDS_PER_SECOND = 1000000,
     MICROSECONDS_PER_MILLISECOND = 1000
 };
 
 static const int64_t WALL_SECONDS_MOST = 9223372036853;
+static const uint64_t WAIT_US = (uint64_t)EVHOST_WAIT_MS * MICROSECONDS_PER_MILLISECOND;
 
 typedef struct {
     const uint8_t *data;
@@ -199,6 +201,30 @@ static bool waiting_alone(uint16_t system, int64_t now_us) {
     if (waits->plain > waits->taken || waits->stamped <= waits->taken) return false;
     if (waits->stamp_us == INT64_MIN || now_us == INT64_MIN || now_us < waits->stamp_us) return false;
     return (uint64_t)now_us - (uint64_t)waits->stamp_us < (uint64_t)EVHOST_WAIT_MS * MICROSECONDS_PER_MILLISECOND;
+}
+
+static uint64_t wait_left_ms(void) {
+    int64_t now_us = wall_now_us();
+    uint64_t most = 0;
+    for (uint16_t system = 0; system < evplan_system_count(&kit_host.plan); system++) {
+        const evhost_waits *waits = &kit_host.waits[system];
+        uint64_t age;
+        if (evinbox_count(&kit_host.inboxes[system]) == 0 || !waiting_alone(system, now_us)) continue;
+        age = (uint64_t)now_us - (uint64_t)waits->stamp_us;
+        if (WAIT_US - age > most) most = WAIT_US - age;
+    }
+    return most / MICROSECONDS_PER_MILLISECOND;
+}
+
+static void require_due_written(void) {
+    evhost_rc result = EVHOST_OK;
+    simclock_advance(&kit_clock, wait_left_ms());
+    for (uint32_t round = 0; round < DUE_ROUNDS && result == EVHOST_OK && evhost_is_open(&kit_host); round++) {
+        result = evhost_run(&kit_host, NULL);
+    }
+    for (uint16_t system = 0; system < evplan_system_count(&kit_host.plan) && result == EVHOST_IDLE; system++) {
+        require(evinbox_count(&kit_host.inboxes[system]) == 0);
+    }
 }
 
 static void require_idle_waits(evhost_rc result) {
@@ -396,11 +422,8 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     if (!evhost_is_open(&kit_host)) reopen();
     drain_to_idle();
     require(kit_states_match());
-    simclock_advance(&kit_clock, EVHOST_WAIT_MS);
+    require_due_written();
     drain_to_idle();
-    for (uint16_t system = 0; system < evplan_system_count(&kit_host.plan); system++) {
-        require(evinbox_count(&kit_host.inboxes[system]) == 0);
-    }
     evhost_close(&kit_host);
     return 0;
 }

@@ -8,11 +8,7 @@ static const uint64_t MICROSECONDS_PER_MILLISECOND = 1000;
 
 bool evhost_waits_listed(const evhost_config *config) {
     if (config->wait_kind_count == 0) return true;
-    if (config->wait_kind_count > EVHOST_MAX_WAIT_KINDS || config->wait_kinds == NULL) return false;
-    for (uint16_t index = 0; index < config->wait_kind_count; index++) {
-        if (config->wait_kinds[index].system >= config->application->system_count) return false;
-    }
-    return true;
+    return config->wait_kind_count <= EVHOST_MAX_WAIT_KINDS && config->wait_kinds != NULL;
 }
 
 bool evhost_waits_hold(const evhost *host) {

@@ -92,15 +92,14 @@ without a push or a port call.
 1. Checks: NULL host or config, a host already open or inside `deliver`, NULL `deliver` or guard, a port table with
    a NULL entry, a bad file name (empty, above `RAWFILE_MAX_NAME_BYTES`, or failing the kfs name rules), a bad size,
    memory, tables or scratch not 8-aligned, scratch below the largest module scratch, a mark list (`wait_kinds`) of
-   more than `EVHOST_MAX_WAIT_KINDS` (16) entries, NULL with a count, or naming a system outside the application:
-   `EVHOST_ARG`. Memory below
+   more than `EVHOST_MAX_WAIT_KINDS` (16) entries, or NULL with a count: `EVHOST_ARG`. Memory below
    `evhost_memory_bytes` or a table below `evplan_need`: `EVHOST_MEMORY`. The host is reset; a blob window set
    before is kept.
 2. The lock: one `acquire(lock_key, EVHOST_LOCK_DEADLINE)`; anything but OK is `EVHOST_LOCKED`, with nothing else
    touched. From here every failure releases the lock.
 3. `evplan_build` in strict mode (`EVHOST_WIRING`, `EVHOST_MEMORY`, `EVHOST_ARG`); a marked kind that is not an
-   input of its system, or `rt.started`, is `EVHOST_ARG` (the lock is released); marks; layout; inboxes initialised
-   empty, the inbox first.
+   input of its system (or names a system outside the application), or `rt.started`, is `EVHOST_ARG` (the lock is
+   released); marks; layout; inboxes initialised empty, the inbox first.
 4. `rawfile_open` with `group_max = group_bytes`, the group area as buffer and the recovery visit: for EVENT and
    RECEIVED records the system must be in the build (`EVHOST_SYSTEMS`), the kind must have an entry and pass
    `evcat_layout`, and `seq` must be the system's next number (`EVHOST_SEQUENCE`); then `evlink_apply` and
