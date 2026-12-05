@@ -28,6 +28,7 @@ money_invoices_slice *world_invoices(void);
 recon_closed *world_closed(void);
 int32_t world_day(const char *text);
 void world_setup(void);
+bool world_transit_agrees(void);
 
 uint32_t world_line(uint8_t account, const char *day, int64_t amount);
 bool world_void_line(uint32_t line);

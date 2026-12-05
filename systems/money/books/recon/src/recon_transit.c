@@ -50,14 +50,23 @@ static bool paired(const recon_matches *book, uint32_t match, const transit_view
     return before < opposite;
 }
 
+static bool in_transit_seen(const recon_matches *book, uint32_t match, transit_view *seen) {
+    return alone_transfer(book, match, seen) && !paired(book, match, seen);
+}
+
+bool recon_match_in_transit(const recon_matches *book, uint32_t match) {
+    transit_view seen;
+    if (book == NULL) return false;
+    return in_transit_seen(book, match, &seen);
+}
+
 bool recon_transit(const recon_matches *book, int32_t month_day, recon_in_transit *report) {
     int32_t month = eutime_month_first(month_day);
     recon_in_transit found = {0, 0, 0};
     transit_view seen;
     if (book == NULL || report == NULL || month == 0) return false;
     for (uint32_t match = 1; match <= recon_matches_used(book); match++) {
-        if (book->matches[match - 1u].month_day != month || !alone_transfer(book, match, &seen)) continue;
-        if (paired(book, match, &seen)) continue;
+        if (book->matches[match - 1u].month_day != month || !in_transit_seen(book, match, &seen)) continue;
         if (!recon_add_checked(found.euro_cents, seen.money, &found.euro_cents)) return false;
         found.count++;
     }
