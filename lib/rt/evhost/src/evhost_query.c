@@ -24,6 +24,7 @@ evhost_rc evhost_fail(evhost *host, evhost_rc result) {
 
 void evhost_close(evhost *host) {
     if (host == NULL || host->delivering) return;
+    evhost_flush(host);
     evhost_shut(host);
 }
 

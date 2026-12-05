@@ -105,6 +105,18 @@ static void t_a_file_written_after_replays_same(ctest_t *test) {
     CHECK(test, step_groups() < BEFORE_GROUPS);
 }
 
+static void t_a_file_with_waiting_inputs_replays_same(ctest_t *test) {
+    static const evhost_wait_kind waits[] = {{.system = VENUE, .kind = HALL_BULK}};
+    evreplay_report replayed;
+    start();
+    config.wait_kinds = waits;
+    config.wait_kind_count = 1;
+    CHECK(test, scenario());
+    CHECK_EQ_I64(test, replay_now(&replayed), EVREPLAY_SAME);
+    CHECK_EQ_U64(test, replayed.steps, SCENARIO_STEPS);
+    CHECK_EQ_U64(test, wide_hall_state()->bulks, 2);
+}
+
 static void t_a_file_written_before_replays_same(ctest_t *test) {
     evreplay_report replayed;
     start();
@@ -128,5 +140,6 @@ static void t_a_file_written_before_and_continued_replays_same(ctest_t *test) {
 }
 
 CTEST_SUITE("evhost_replay", {"a_file_written_after_replays_same", t_a_file_written_after_replays_same},
+            {"a_file_with_waiting_inputs_replays_same", t_a_file_with_waiting_inputs_replays_same},
             {"a_file_written_before_replays_same", t_a_file_written_before_replays_same},
             {"a_file_written_before_and_continued_replays_same", t_a_file_written_before_and_continued_replays_same})

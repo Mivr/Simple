@@ -25,18 +25,19 @@ static evhost_rc damaged_inbox(evhost *host) {
     return host->delivering ? EVHOST_DAMAGED : evhost_fail(host, EVHOST_DAMAGED);
 }
 
+static evhost_rc push_entry(evhost *host, const evhost_input *input) {
+    evinbox_entry entry = {.kind = input->kind, .len = input->len, .payload = input->payload};
+    evinbox_rc result = evinbox_push(&host->inboxes[input->system], &entry);
+    if ((uint32_t)result >= sizeof INBOX_RESULTS / sizeof INBOX_RESULTS[0]) return EVHOST_ARG;
+    if (result == EVINBOX_OK) evhost_wait_pushed(host, input->system, input->kind);
+    return INBOX_RESULTS[result];
+}
+
 evhost_rc evhost_push(evhost *host, const evhost_input *input) {
-    evinbox_entry entry;
-    evinbox_rc result;
     if (host == NULL || input == NULL) return EVHOST_ARG;
     if (!host->open) return EVHOST_NOT_OPEN;
     if (input->system >= evplan_system_count(&host->plan) || (input->payload == NULL && input->len > 0)) return EVHOST_ARG;
     if (!evinbox_sound(&host->inboxes[input->system])) return damaged_inbox(host);
     if (host->free_bytes < host->push_mark) return input_check(host, input);
-    entry.kind = input->kind;
-    entry.len = input->len;
-    entry.payload = input->payload;
-    result = evinbox_push(&host->inboxes[input->system], &entry);
-    if ((uint32_t)result >= sizeof INBOX_RESULTS / sizeof INBOX_RESULTS[0]) return EVHOST_ARG;
-    return INBOX_RESULTS[result];
+    return push_entry(host, input);
 }

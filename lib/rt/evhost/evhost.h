@@ -17,6 +17,8 @@
 
 enum { EVHOST_NONE = 0xFFFF, EVHOST_MAX_GROUP_STEPS = 4096, EVHOST_LOCK_DEADLINE = 1 };
 
+enum { EVHOST_MAX_WAIT_KINDS = 16, EVHOST_WAIT_MS = 1000 };
+
 typedef enum {
     EVHOST_OK = 0,
     EVHOST_IDLE,
@@ -66,6 +68,11 @@ typedef struct {
 } evhost_memory;
 
 typedef struct {
+    uint16_t system;
+    uint16_t kind;
+} evhost_wait_kind;
+
+typedef struct {
     const ev_application *application;
     ports_kfs_t files;
     core_str_t file_name;
@@ -86,6 +93,8 @@ typedef struct {
     uint16_t refusal_limit;
     uint64_t reserve_bytes;
     bool check_states;
+    const evhost_wait_kind *wait_kinds;
+    uint16_t wait_kind_count;
 } evhost_config;
 
 typedef struct {
@@ -120,6 +129,15 @@ typedef struct {
 } evhost_ran;
 
 typedef struct {
+    uint64_t pushed;
+    uint64_t taken;
+    uint64_t plain;
+    uint64_t stamped;
+    int64_t stamp_us;
+    bool due;
+} evhost_waits;
+
+typedef struct {
     evhost_config config;
     evplan plan;
     rawfile file;
@@ -141,6 +159,8 @@ typedef struct {
     bool open;
     bool delivering;
     bool starting;
+    bool flushing;
+    evhost_waits waits[EV_MAX_SYSTEMS];
 } evhost;
 
 size_t evhost_memory_bytes(const evhost_config *config);

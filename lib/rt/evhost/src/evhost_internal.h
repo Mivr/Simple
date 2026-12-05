@@ -13,7 +13,8 @@ enum {
     EVHOST_MIN_BLOCK = 512,
     EVHOST_MAX_BLOCK = 65536,
     EVHOST_SLACK_BLOCKS = 2,
-    EVHOST_STARTED_BYTES = 8
+    EVHOST_STARTED_BYTES = 8,
+    EVHOST_FLUSH_GROUPS = 64
 };
 
 typedef struct {
@@ -26,6 +27,8 @@ typedef struct {
     uint32_t outlets;
     uint32_t trail;
     uint16_t refused_system;
+    bool full;
+    bool late;
 } evhost_group;
 
 uint64_t evhost_round8(uint64_t value);
@@ -54,6 +57,15 @@ evhost_rc evhost_group_finish(evhost_group *group);
 bool evhost_is_outlet(const evhost *host, const rawfile_record *record);
 bool evhost_deliver_record(evhost *host, const rawfile_record *record, bool again);
 evhost_rc evhost_refold(evhost *host, uint16_t system);
+
+bool evhost_waits_listed(const evhost_config *config);
+bool evhost_waits_hold(const evhost *host);
+void evhost_wait_pushed(evhost *host, uint16_t system, uint16_t kind);
+void evhost_wait_taken(evhost *host, uint16_t system);
+bool evhost_inbox_plain(const evhost *host, uint16_t system);
+bool evhost_waits_due(evhost *host);
+bool evhost_inbox_left(const evhost *host);
+void evhost_flush(evhost *host);
 
 void evhost_shut(evhost *host);
 evhost_rc evhost_fail(evhost *host, evhost_rc result);

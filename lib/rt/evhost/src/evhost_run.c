@@ -23,8 +23,10 @@ static evhost_rc inbox_step(evhost_group *group, uint16_t system) {
                            .cause = 0, .time_us = evhost_wall_stamp(host)};
     input.payload = entry.payload;
     result = evhost_group_step(group, &input, EVHOST_DAMAGED);
-    if (result == EVHOST_OK) evinbox_take(inbox);
-    return result;
+    if (result != EVHOST_OK) return result;
+    evinbox_take(inbox);
+    evhost_wait_taken(host, system);
+    return EVHOST_OK;
 }
 
 static evhost_rc link_step(evhost_group *group, uint16_t system, const evlink_delivery *delivery) {
@@ -47,44 +49,58 @@ static uint16_t inbox_kind(const evinbox *inbox) {
     return evinbox_peek(inbox, &entry) ? entry.kind : EV_NO_KIND;
 }
 
-static evhost_rc take_turn(evhost_group *group, uint16_t system, bool *took, bool *full) {
+static bool inbox_ready(const evhost_group *group, uint16_t system) {
+    const evhost *host = group->host;
+    if (evinbox_count(&host->inboxes[system]) == 0) return false;
+    return group->late || evhost_inbox_plain(host, system);
+}
+
+static evhost_rc take_turn(evhost_group *group, uint16_t system, bool *took) {
     evhost *host = group->host;
     evlink_delivery delivery;
     bool link_ready = false;
+    bool inbox_now;
     bool from_inbox;
     evhost_rc result = link_state(host, system, &delivery, &link_ready);
     *took = false;
     if (result != EVHOST_OK) return result;
     if (!evinbox_sound(&host->inboxes[system])) return EVHOST_DAMAGED;
-    if (!link_ready && evinbox_count(&host->inboxes[system]) == 0) return EVHOST_OK;
-    from_inbox = evinbox_first(&host->inboxes[system], link_ready);
-    *full = !evhost_group_fits(group, system, from_inbox ? inbox_kind(&host->inboxes[system]) : delivery.kind,
-                               !from_inbox);
-    if (*full) return EVHOST_OK;
+    inbox_now = inbox_ready(group, system);
+    if (!link_ready && !inbox_now) return EVHOST_OK;
+    from_inbox = inbox_now && evinbox_first(&host->inboxes[system], link_ready);
+    group->full = !evhost_group_fits(group, system, from_inbox ? inbox_kind(&host->inboxes[system]) : delivery.kind,
+                                     !from_inbox);
+    if (group->full) return EVHOST_OK;
     *took = true;
     return from_inbox ? inbox_step(group, system) : link_step(group, system, &delivery);
 }
 
-static bool group_open(const evhost_group *group, bool full, uint16_t idle, uint16_t count) {
-    if (full || idle >= count || group->refused_system != EVHOST_NONE) return false;
+static bool group_open(const evhost_group *group, uint16_t idle, uint16_t count) {
+    if (group->full || idle >= count || group->refused_system != EVHOST_NONE) return false;
     return group->steps < group->host->config.group_steps;
 }
 
-static evhost_rc fill_group(evhost_group *group) {
+static evhost_rc fill_pass(evhost_group *group) {
     evhost *host = group->host;
     uint16_t count = evplan_system_count(&host->plan);
     uint16_t system = host->last_system >= count ? 0 : (uint16_t)((host->last_system + 1u) % count);
     uint16_t idle = 0;
-    bool full = false;
-    while (group_open(group, full, idle, count)) {
+    while (group_open(group, idle, count)) {
         bool took = false;
-        evhost_rc result = take_turn(group, system, &took, &full);
+        evhost_rc result = take_turn(group, system, &took);
         if (result != EVHOST_OK) return result;
         if (took) host->last_system = system;
         idle = took ? 0 : (uint16_t)(idle + 1u);
         system = (uint16_t)((system + 1u) % count);
     }
     return EVHOST_OK;
+}
+
+static evhost_rc fill_group(evhost_group *group) {
+    evhost_rc result = fill_pass(group);
+    if (result != EVHOST_OK || !group_open(group, 0, 1) || !evhost_inbox_left(group->host)) return result;
+    group->late = true;
+    return fill_pass(group);
 }
 
 static evhost_rc any_ready(evhost *host, bool *ready) {
@@ -96,7 +112,7 @@ static evhost_rc any_ready(evhost *host, bool *ready) {
         evhost_rc result = link_state(host, system, &delivery, &link_ready);
         if (result != EVHOST_OK) return result;
         if (!evinbox_sound(&host->inboxes[system])) return EVHOST_DAMAGED;
-        *ready = link_ready || evinbox_count(&host->inboxes[system]) > 0;
+        *ready = link_ready || (evinbox_count(&host->inboxes[system]) > 0 && evhost_inbox_plain(host, system));
     }
     return EVHOST_OK;
 }
@@ -133,6 +149,14 @@ static evhost_rc run_group(evhost *host, evhost_ran *ran) {
     return result;
 }
 
+static evhost_rc find_ready(evhost *host, bool *ready) {
+    evhost_rc result = read_space(host);
+    if (result == EVHOST_OK) result = any_ready(host, ready);
+    if (result != EVHOST_OK) return result;
+    if (host->config.wait_kind_count > 0 && evhost_waits_due(host)) *ready = true;
+    return EVHOST_OK;
+}
+
 evhost_rc evhost_run(evhost *host, evhost_ran *ran) {
     bool ready = false;
     evhost_rc result;
@@ -140,12 +164,19 @@ evhost_rc evhost_run(evhost *host, evhost_ran *ran) {
     if (host == NULL) return EVHOST_ARG;
     if (!host->open) return EVHOST_NOT_OPEN;
     if (host->delivering || host->starting) return EVHOST_ARG;
-    result = read_space(host);
-    if (result == EVHOST_OK) result = any_ready(host, &ready);
+    result = find_ready(host, &ready);
     if (result != EVHOST_OK) return evhost_fail(host, result);
     if (!ready) return EVHOST_IDLE;
     if (host->free_bytes < host->step_mark) return EVHOST_LOW_SPACE;
     return run_group(host, ran);
+}
+
+void evhost_flush(evhost *host) {
+    uint32_t groups = 0;
+    if (!host->open || host->starting || !evhost_inbox_left(host)) return;
+    host->flushing = true;
+    while (groups < EVHOST_FLUSH_GROUPS && evhost_run(host, NULL) == EVHOST_OK) groups++;
+    host->flushing = false;
 }
 
 evhost_rc evhost_open_space(evhost *host, evhost_report *report) {

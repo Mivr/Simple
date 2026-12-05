@@ -156,6 +156,13 @@ static void t_the_template_memory_fits_a_replay(ctest_t *test) {
     CHECK_EQ_U64(test, club_host.memory.size, 8757328);
 }
 
+static void t_only_fronts_close_may_wait(ctest_t *test) {
+    CHECK_EQ_U64(test, club_host.wait_kind_count, 1);
+    CHECK_EQ_U64(test, club_host.wait_kinds[0].system, CLUB_FRONT);
+    CHECK_EQ_U64(test, club_host.wait_kinds[0].kind, MCP_HTTP_CLOSED);
+    CHECK(test, club_input_of(club_application.systems[CLUB_FRONT], MCP_HTTP_CLOSED));
+}
+
 CTEST_SUITE("club_host",
             {"every_outlet_has_a_binding", t_every_outlet_has_a_binding},
             {"every_binding_fits_the_root", t_every_binding_fits_the_root},
@@ -171,4 +178,5 @@ CTEST_SUITE("club_host",
             {"the_group_is_the_largest_step_budget", t_the_group_is_the_largest_step_budget},
             {"the_template_host_holds_the_application", t_the_template_host_holds_the_application},
             {"the_template_tables_and_scratch_hold_the_plan", t_the_template_tables_and_scratch_hold_the_plan},
-            {"the_template_memory_fits_a_replay", t_the_template_memory_fits_a_replay})
+            {"the_template_memory_fits_a_replay", t_the_template_memory_fits_a_replay},
+            {"only_fronts_close_may_wait", t_only_fronts_close_may_wait})
