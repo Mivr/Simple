@@ -75,6 +75,34 @@ static void t_an_inactive_device_is_left_out(ctest_t *test) {
     CHECK_EQ_I64(test, groups_of(BOOKS_REGISTER_BAR), 0);
 }
 
+static void t_a_device_closed_before_the_month_is_left_out(ctest_t *test) {
+    bench_spec spec = {"bar-1", "XB000101", BOOKS_REGISTER_BAR, BOOKS_MIRROR_POS, bench_month("2026-01")};
+    books_fiscal_device_set device = bench_device(&spec);
+    CHECK(test, bench_open() && bench_add_device(&device));
+    CHECK(test, put_vat(1, 462030, 77005));
+    CHECK_EQ_I64(test, groups_of(BOOKS_REGISTER_BAR), 77005);
+    device.device = 1;
+    device.to_day = bench_day("2026-10-31");
+    CHECK(test, bench_add_device(&device));
+    CHECK_EQ_I64(test, groups_of(BOOKS_REGISTER_BAR), 0);
+}
+
+static void t_stored_figures_past_their_limits_are_clamped(ctest_t *test) {
+    static fiscal_book image;
+    int64_t limit = FISCAL_AMOUNT_MAX_CENTS;
+    int64_t rate = FISCAL_RATE_STANDARD;
+    CHECK(test, bench_open() && add_device("bar-1", "XB000101", BOOKS_REGISTER_BAR, BOOKS_MIRROR_POS));
+    CHECK(test, put_vat(1, 462030, 77005));
+    memcpy(&image, bench_book(), sizeof image);
+    image.reports[0].amounts[FISCAL_GROUP_B] = INT64_MIN;
+    image.reports[0].amounts[FISCAL_GROUP_V] = INT64_MAX;
+    image.reports[0].rates[FISCAL_GROUP_V] = UINT16_MAX;
+    CHECK(test, bench_preset(&image));
+    CHECK_EQ_I64(test, groups_of(BOOKS_REGISTER_BAR),
+                 -((limit * rate * 2 + (10000 + rate)) / (2 * (10000 + rate))) +
+                     ((limit * BOOKS_RATE_MAX * 2 + (10000 + BOOKS_RATE_MAX)) / (2 * (10000 + BOOKS_RATE_MAX))));
+}
+
 static void t_another_register_is_left_out(ctest_t *test) {
     CHECK(test, bench_open() && add_device("bar-1", "XB000101", BOOKS_REGISTER_BAR, BOOKS_MIRROR_POS));
     CHECK(test, put_vat(1, 462030, 77005));
@@ -153,6 +181,8 @@ CTEST_SUITE("fiscal_groups",
     {"no_report_gives_zero", t_no_report_gives_zero},
     {"a_device_not_mirrored_is_left_out", t_a_device_not_mirrored_is_left_out},
     {"an_inactive_device_is_left_out", t_an_inactive_device_is_left_out},
+    {"a_device_closed_before_the_month_is_left_out", t_a_device_closed_before_the_month_is_left_out},
+    {"stored_figures_past_their_limits_are_clamped", t_stored_figures_past_their_limits_are_clamped},
     {"another_register_is_left_out", t_another_register_is_left_out},
     {"several_devices_of_one_register_are_summed", t_several_devices_of_one_register_are_summed},
     {"a_month_or_register_out_of_range_gives_zero", t_a_month_or_register_out_of_range_gives_zero},
