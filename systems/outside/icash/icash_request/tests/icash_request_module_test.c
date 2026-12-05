@@ -61,17 +61,22 @@ static bool categories(void) {
            fx_category(&rename, POS_CHANGE_UPDATE, "Чай");
 }
 
+static const uint8_t listing_of[] = {0, 1, 1, 1, 1, 0, 0, 0, 1, 0, 0};
+
+_Static_assert(sizeof listing_of == sizeof every_operation / sizeof every_operation[0], "one mark per operation");
+
+static bool built_open(uint16_t operation, bench_sent *sent) {
+    icash_arg arg = arg_for(operation);
+    return bench_session_open() && bench_built(operation, &arg, sent);
+}
+
 static void t_listings_set_to_blob(ctest_t *test) {
     bench_sent sent;
     CHECK(test, prepared() && categories());
     for (size_t index = 0; index < sizeof every_operation / sizeof every_operation[0]; index++) {
-        uint16_t operation = every_operation[index];
-        icash_arg arg = arg_for(operation);
-        bool listing = operation == ICASH_OP_ITEMS || operation == ICASH_OP_COMPLETED || operation == ICASH_OP_DELETED ||
-                       operation == ICASH_OP_OPEN || operation == ICASH_OP_GROUPS;
-        CHECK(test, bench_session_open() && bench_built(operation, &arg, &sent));
-        CHECK_EQ_U64(test, sent.fixed.to_blob, listing ? 1u : 0u);
-        CHECK_EQ_U64(test, sent.fixed.capture_bytes > 0, operation == ICASH_OP_LOGIN);
+        CHECK(test, built_open(every_operation[index], &sent));
+        CHECK_EQ_U64(test, sent.fixed.to_blob, listing_of[index]);
+        CHECK_EQ_U64(test, sent.fixed.capture_bytes > 0, every_operation[index] == ICASH_OP_LOGIN);
     }
 }
 
@@ -104,10 +109,10 @@ static void t_no_secret_in_any_event(ctest_t *test) {
     bench_sent sent;
     icash_arg arg = bench_arg();
     CHECK(test, prepared() && categories());
-    CHECK(test, bench_go(ICASH_OP_ITEMS, &arg) == EVTEST_OK && outputs_clean());
+    CHECK(test, bench_go(ICASH_OP_ITEMS, &arg) == EVTEST_OK);
+    CHECK(test, outputs_clean());
     for (size_t index = 0; index < sizeof every_operation / sizeof every_operation[0]; index++) {
-        arg = arg_for(every_operation[index]);
-        CHECK(test, bench_session_open() && bench_built(every_operation[index], &arg, &sent));
+        CHECK(test, built_open(every_operation[index], &sent));
         CHECK(test, outputs_clean());
         CHECK(test, holds(sent.body.ptr, sent.body.len, "k3y"));
         CHECK(test, holds(sent.parts.body.ptr, sent.parts.body.len, "ICASH_SECRET"));

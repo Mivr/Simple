@@ -25,13 +25,16 @@ icash_request_session *direct_session(void) { return &session_state.session; }
 
 const outside_money_money *direct_money(void) { return &money_state.money; }
 
-static void fold_into(const ev_selector *selector, unsigned char *state, uint16_t kind, const void *payload,
-                      uint32_t length) {
-    ev_head head = {.len = length, .kind = kind, .seq = DIRECT_GO_SEQ, .time_us = (int64_t)BENCH_NOW * 1000000};
+static void fold_into(const ev_selector *selector, unsigned char *state, const ev_head *head, const void *payload) {
     for (uint16_t index = 0; index < selector->fold_count; index++) {
         const ev_fold *row = &selector->folds[index];
-        if (row->kind == kind && length >= row->least) row->fold(state + selector->offset, &head, payload);
+        if (row->kind == head->kind && head->len >= row->least) row->fold(state + selector->offset, head, payload);
     }
+}
+
+static ev_head head_of(uint16_t kind, uint32_t length) {
+    ev_head head = {.len = length, .kind = kind, .seq = DIRECT_GO_SEQ, .time_us = (int64_t)BENCH_NOW * 1000000};
+    return head;
 }
 
 void direct_set_money(const outside_money_money *money) {
@@ -39,11 +42,13 @@ void direct_set_money(const outside_money_money *money) {
 }
 
 void direct_fold_money(uint16_t kind, const void *payload, uint32_t length) {
-    fold_into(&outside_money_module.selectors[0], (unsigned char *)&money_state, kind, payload, length);
+    ev_head head = head_of(kind, length);
+    fold_into(&outside_money_module.selectors[0], (unsigned char *)&money_state, &head, payload);
 }
 
 void direct_fold_session(uint16_t kind, const void *payload, uint32_t length) {
-    fold_into(&icash_request_module.selectors[0], (unsigned char *)&session_state, kind, payload, length);
+    ev_head head = head_of(kind, length);
+    fold_into(&icash_request_module.selectors[0], (unsigned char *)&session_state, &head, payload);
 }
 
 static const ev_emit *emit_of(uint16_t kind) {

@@ -1,0 +1,76 @@
+# outside.icash request
+
+The request builder of the `icash` subsystem of Outside (T672b; `plan/wave5/port.md` 4.1 and the T672b row; rulings T1,
+T3, T4, AE1). It is the old builder of `systems/club` as one pure module: on each `outcall.go` of service 1 it emits the
+signed `outcall.request` of the call, or answers the go itself with an `outcall.result`. It also holds the iCash session:
+it asks for a login with its own `outcall.want` when a call comes without a session, and keeps the nonce.
+
+| Part | Content |
+|---|---|
+| module | `icash.request`; descriptor `icash_request_module`; C prefix `icash_request` |
+| selector | `icash.session` (`icash_request_session`, 72 bytes), the one member of `icash_request_state` |
+| handler | `outcall.go` → `outcall.request`, or `outcall.want` + `outcall.result`, or `outcall.result` (each at most one) |
+| folds | `outcall.go`, `outcall.want`, `outcall.done`, `rt.started` |
+| reads | `icash.session`, `outside.money` |
+| service | 1 (the old adapter numbers do not carry over) |
+
+## The request
+
+Every request is `POST https://v5.icash.bg/clientapi/v1/<method>`, content type `application/x-www-form-urlencoded`,
+no authorization header. The body starts with the signed head
+`api_key=<ICASH_KEY>&nonce=<nonce>&signature=<HEX_UPPER(HMAC_SHA256(ICASH_SECRET, nonce ICASH_WAREHOUSE ICASH_KEY))>`,
+written as a `lib/fmt/cred` template so that no secret is in any event (`no_secret_in_any_event`). Then:
+
+| Operation | Method | Fields after the head | `to_blob` |
+|---|---|---|---|
+| `LOGIN` (0) | `login` | `WareHouseID`, `UserID`; capture `data.session_id`, `status`, `error_message` | no |
+| `ITEMS` | `get-sale-items` | `sort=SaleItemID&order=ASC` unless flag 1, `offset`, `count=100` | yes |
+| `COMPLETED` | `operations-list` | `NORMAL`, `Sell,ReturnClient`, `OperationCompleteDateFrom`, page by `OperationCompleteDate` | yes |
+| `DELETED` | `operations-list` | `DELETED`, `OperationCreateDateFrom`, page by `OperationID` | yes |
+| `OPEN` | `operations-list` | `POS_OPEN`, page by `OperationID` | yes |
+| `RECEIPT` | `get-operation` | `OperationID` | no |
+| `ADD`, `UPDATE` | `add-sale-item`, `update-sale-item` | the change of `outside.money`, as the old builder | no |
+| `GROUPS` | `get-sale-item-groups` | page by `SaleItemGroupID` | yes |
+| `GROUP_ADD`, `GROUP_UPDATE` | `add-sale-item-group` | the category push of `outside.money`, as the old builder | no |
+
+Every call but the login carries `&ses=<PERCENT(TAKEN data.session_id)>`. Dates are local time (UTC+2 with the EU
+summer rule) as `YYYY-MM-DD HH:MM:SS`; a `from_utc` of 0 means `now_utc` minus 7 days (`COMPLETED`) or 1 day
+(`DELETED`). The budget is capped at 15 s; `starts` is copied from the go.
+
+A go is refused (the step is refused, nothing is emitted) when its service is not 1, its operation is above 10, its
+`now_utc` is not positive, a reserved byte of its argument is not zero, a date is outside `0 < utc < 7258032000`, the
+nonce cannot advance, the body does not fit, or the change or category is not one to send (not `WAITING`, another rev,
+a local group, the wrong kind or `pos_id` for the operation, not pushable).
+
+## The session (design choice)
+
+The design does not say who logs in. Here the request module does it, so that the sync module stays unchanged:
+
+- A go of `LOGIN` builds the login request. Its done (matched by call number) opens the session when it is `OK` with
+  answer `LOGGED_IN`; any other login done closes it.
+- A go of another operation with an open session builds the call. Without a session and with no stored failure, the
+  module emits `outcall.want` of `LOGIN` (next login call number, 10 s, one attempt, the go's `now_utc`) and answers the
+  go with `outcall.result` `REFUSED`, `exchanged` 0, answer `SESSION_LOST`; the sync module counts it as a relogin and
+  tries again.
+- A failed login done with an outcome from 0 to 8 is stored and reported once, as the result of the next go without a
+  session: its outcome (`OK` or above 10 becomes `BAD_ANSWER`), http status (above 599 becomes 0) and `done_arg`.
+  `UNKNOWN` and `LOST` are not stored, so the next go asks again.
+- A call done with answer `SESSION_LOST`, or outcome `NOT_CONFIGURED`, closes the session.
+- The nonce is `max(last + 1, now_utc)`, advanced by the fold of every go that builds (a refused build or a refused
+  step uses one too). Answer `BAD_SIGNATURE` adds 3,600 s (saturating). `rt.started` closes the session and clears the
+  stored failure.
+
+## Changes from the old builder
+
+`ICASH_RECEIPTS_FROM` is gone (`from_utc` 0 means 7 days back); the configuration and map checks are gone (the secrets
+are the host's); the login is its own call, and the call that needed it is answered `SESSION_LOST`; a login failure is
+reported on the next go; reserved bytes must be zero; dates are bounded to 1970–2199; `NOT_CONFIGURED` ends the session.
+The old cases about configuration keys and the receipts-from date have no counterpart.
+
+## Files
+
+`src/icash_request_plan.c` (checks of a go, plan, nonce), `_fold.c` (the session), `_on.c` (the handler), `_form.c`
+(form fields), `_push.c` (changes and categories), `_wire.c` (methods, templates, the fixed part), `_text.c` (local
+time), `_glue.c` (the descriptor). Tests: `build`, `groups`, `refuse`, `session`, `conversation`, `module`, `stored`,
+`trap`; the fuzz `icash_request_fuzz` compares the module with a model of its own (`tests/icash_request_model*.c`), on a
+direct path for most inputs and through the kit for one in sixteen.

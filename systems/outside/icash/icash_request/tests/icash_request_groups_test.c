@@ -135,11 +135,15 @@ static void t_an_update_of_a_cut_name_without_a_new_name_is_refused(ctest_t *tes
     CHECK(test, refused(ICASH_OP_GROUP_UPDATE, &arg));
 }
 
+static bool two_categories(void) {
+    return open_listed() && add_category(1, "Шотове", 0, POS_CATEGORY_FIELD_NAME) &&
+           change_category(2, FX_DRINKS, "Коктейли", 0);
+}
+
 static void t_the_op_must_match_the_kind_and_the_group(ctest_t *test) {
     icash_arg add = fx_push_arg(1, 1, 0);
     icash_arg update = fx_push_arg(2, 1, FX_DRINKS);
-    CHECK(test, open_listed() && add_category(1, "Шотове", 0, POS_CATEGORY_FIELD_NAME));
-    CHECK(test, change_category(2, FX_DRINKS, "Коктейли", 0));
+    CHECK(test, two_categories());
     CHECK(test, refused(ICASH_OP_GROUP_UPDATE, &add));
     add.group = FX_DRINKS;
     CHECK(test, refused(ICASH_OP_GROUP_ADD, &add));

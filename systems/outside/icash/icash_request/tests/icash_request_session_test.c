@@ -3,17 +3,23 @@
 #include "ctest/ctest.h"
 #include "systems/outside/icash/icash_request/tests/icash_request_bench.h"
 
-static bool asked_for_a_login(uint32_t call, outcall_want *want) {
-    outcall_result result;
-    icash_done done;
+static bool login_want_is(const outcall_want *want, uint32_t call) {
     icash_arg arg;
-    if (bench_outputs() != 2 || !bench_output_of(ICASH_OUTCALL_WANT, want, sizeof *want)) return false;
-    if (!bench_result(&result)) return false;
-    memcpy(&done, result.done_arg, sizeof done);
     memcpy(&arg, want->arg, sizeof arg);
     if (want->call != call || want->service != ICASH_REQUEST_SERVICE || want->operation != ICASH_OP_LOGIN) return false;
-    if (want->budget_ms != ICASH_REQUEST_LOGIN_BUDGET_MS || want->attempts_max != 1 || arg.now_utc != BENCH_NOW) return false;
-    return result.outcome == OUTCALL_OUTCOME_REFUSED && result.exchanged == 0 && done.answer == ICASH_ANSWER_SESSION_LOST;
+    return want->budget_ms == ICASH_REQUEST_LOGIN_BUDGET_MS && want->attempts_max == 1 && arg.now_utc == BENCH_NOW;
+}
+
+static bool session_lost(const outcall_result *result) {
+    icash_done done;
+    memcpy(&done, result->done_arg, sizeof done);
+    return result->outcome == OUTCALL_OUTCOME_REFUSED && result->exchanged == 0 && done.answer == ICASH_ANSWER_SESSION_LOST;
+}
+
+static bool asked_for_a_login(uint32_t call, outcall_want *want) {
+    outcall_result result;
+    if (bench_outputs() != 2 || !bench_output_of(ICASH_OUTCALL_WANT, want, sizeof *want)) return false;
+    return bench_result(&result) && login_want_is(want, call) && session_lost(&result);
 }
 
 static bool logged_in(uint32_t call) {
