@@ -52,27 +52,32 @@ static void count(uint32_t kind) {
     fuzz_generated.counts[kind % FUZZ_KINDS]++;
 }
 
-static void reading(uint32_t corr, const uint8_t *op) {
+static void reading_amounts(old_invoices_reading_t *old, const uint8_t *chunk) {
+    old->net_cents = INVOICES_AMOUNT_MAX_CENTS - chunk[1] * 3;
+    old->vat_cents = -INVOICES_AMOUNT_MAX_CENTS + chunk[2];
+    old->gross_cents = INVOICES_AMOUNT_MAX_CENTS - chunk[3];
+    fuzz_generated.amounts += (uint64_t)(int64_t)old->net_cents + (uint64_t)(int64_t)old->vat_cents + (uint64_t)(int64_t)old->gross_cents;
+}
+
+static void reading(uint32_t corr, const uint8_t *chunk) {
     old_invoices_reading_t old;
     build_slot slot = {OLD_INVOICES_TEXT_SET, corr, corr, 0};
-    uint32_t lengths[4] = {1u + op[1] % 90u, op[2] % 33u, op[3] % 14u, op[4] % 120u};
+    uint32_t lengths[4] = {1u + chunk[1] % 90u, chunk[2] % 33u, chunk[3] % 14u, chunk[4] % 120u};
     build_file(corr, corr, NULL, NULL);
     count(1);
     memset(&old, 0, sizeof old);
     old.invoice = corr;
     old.issued_day = BUILD_DAY;
-    old.net_cents = INVOICES_AMOUNT_MAX_CENTS - op[1] * 3;
-    old.vat_cents = -INVOICES_AMOUNT_MAX_CENTS + op[2];
-    old.gross_cents = INVOICES_AMOUNT_MAX_CENTS - op[3];
     old.currency = 978;
     old.outcome = 2;
     old.kind = 1;
     old.method = 1;
+    reading_amounts(&old, chunk);
     old.supplier_len = (uint8_t)lengths[0];
     old.number_len = (uint8_t)lengths[1];
     old.vat_no_len = (uint8_t)lengths[2];
     old.note_len = (uint8_t)lengths[3];
-    if ((op[5] & 1u) != 0 && lengths[0] < WHOLE_MAX) old.supplier_len = (uint8_t)(lengths[0] + 1u);
+    if ((chunk[5] & 1u) != 0 && lengths[0] < WHOLE_MAX) old.supplier_len = (uint8_t)(lengths[0] + 1u);
     kit_log(OLD_INVOICES_READING_SET, corr, &old, sizeof old);
     for (uint32_t index = 0; index < 4u; index++) {
         slot.field = READING_FIELDS[index];
@@ -82,18 +87,17 @@ static void reading(uint32_t corr, const uint8_t *op) {
         fuzz_generated.cut++;
         fuzz_generated.text_bytes -= lengths[0];
     }
-    fuzz_generated.amounts += (uint64_t)(int64_t)old.net_cents + (uint64_t)(int64_t)old.vat_cents + (uint64_t)(int64_t)old.gross_cents;
     count(0);
 }
 
-static void file(uint32_t corr, const uint8_t *op) {
+static void file(uint32_t corr, const uint8_t *chunk) {
     old_invoices_file_t old;
     build_slot slot = {OLD_INVOICES_TEXT_SET, corr, corr, OLD_INVOICES_FIELD_PATH};
-    uint32_t path = 1u + op[1] % 120u;
-    uint32_t drive = op[2] % 40u;
+    uint32_t path = 1u + chunk[1] % 120u;
+    uint32_t drive = chunk[2] % 40u;
     memset(&old, 0, sizeof old);
     old.invoice = corr;
-    old.size = 1u + op[3];
+    old.size = 1u + chunk[3];
     old.seen_utc = BUILD_STAMP;
     old.modified_utc = BUILD_STAMP;
     old.mime = 1;
@@ -106,9 +110,9 @@ static void file(uint32_t corr, const uint8_t *op) {
     count(1);
 }
 
-static void mark(uint32_t corr, const uint8_t *op) {
+static void mark(uint32_t corr, const uint8_t *chunk) {
     build_slot slot = {OLD_INVOICES_TEXT_SET, corr, corr, OLD_INVOICES_FIELD_PERSON_NOTE};
-    uint32_t length = op[1] % 100u;
+    uint32_t length = chunk[1] % 100u;
     old_invoices_mark_t old;
     memset(&old, 0, sizeof old);
     old.invoice = corr;
@@ -127,10 +131,10 @@ static void base(void) {
     build_base();
 }
 
-static void line(uint32_t corr, const uint8_t *op) {
+static void line(uint32_t corr, const uint8_t *chunk) {
     old_bankbook_line_t old;
     build_slot slot = {OLD_BANKBOOK_TEXT_SET, corr, 0, 1};
-    uint32_t lengths[3] = {op[1] % 100u, op[2] % 60u, op[3] % 34u};
+    uint32_t lengths[3] = {chunk[1] % 100u, chunk[2] % 60u, chunk[3] % 34u};
     base();
     memset(&old, 0, sizeof old);
     old.line = ++fuzz_generated.next_line;
@@ -139,8 +143,8 @@ static void line(uint32_t corr, const uint8_t *op) {
     old.kind = 3;
     old.rows = 1;
     old.seq = 1;
-    old.amount_cents = big(op[4]);
-    old.balance_cents = big(op[5]);
+    old.amount_cents = big(chunk[4]);
+    old.balance_cents = big(chunk[5]);
     old.name_len = (uint8_t)lengths[0];
     old.reference_len = (uint8_t)lengths[1];
     old.party_account_len = (uint8_t)lengths[2];
@@ -154,15 +158,15 @@ static void line(uint32_t corr, const uint8_t *op) {
     count(3);
 }
 
-static void member(uint32_t corr, const uint8_t *op) {
+static void member(uint32_t corr, const uint8_t *chunk) {
     old_recon_member_t old;
     build_slot slot = {OLD_RECON_TEXT_SET, corr, 0, OLD_RECON_TEXT_NOTE};
-    uint32_t length = op[1] % 120u;
+    uint32_t length = chunk[1] % 120u;
     memset(&old, 0, sizeof old);
     old.match = ++fuzz_generated.next_match;
     old.kind = 1;
     old.ref = old.match;
-    old.amount_cents = (int64_t)op[2] * 100;
+    old.amount_cents = (int64_t)chunk[2] * 100;
     old.night = BUILD_NIGHT;
     old.note_len = (uint8_t)length;
     old.decided_utc = BUILD_STAMP;
@@ -174,10 +178,10 @@ static void member(uint32_t corr, const uint8_t *op) {
     count(4);
 }
 
-static void dissolve(uint32_t corr, const uint8_t *op) {
+static void dissolve(uint32_t corr, const uint8_t *chunk) {
     old_recon_dissolve_t old;
     build_slot slot = {OLD_RECON_TEXT_SET, corr, 0, OLD_RECON_TEXT_DISSOLVE};
-    uint32_t length = 1u + op[1] % 100u;
+    uint32_t length = 1u + chunk[1] % 100u;
     if (fuzz_generated.live_match == 0) return;
     memset(&old, 0, sizeof old);
     old.match = fuzz_generated.live_match;
@@ -191,7 +195,7 @@ static void dissolve(uint32_t corr, const uint8_t *op) {
     count(5);
 }
 
-static void closed(uint32_t corr, const uint8_t *op) {
+static void closed(uint32_t corr, const uint8_t *chunk) {
     old_monthend_close_t old;
     int64_t figures[7];
     memset(&old, 0, sizeof old);
@@ -199,7 +203,7 @@ static void closed(uint32_t corr, const uint8_t *op) {
     old.person = BUILD_PERSON;
     old.decided_utc = BUILD_STAMP;
     for (uint32_t index = 0; index < 7u; index++) {
-        figures[index] = big((uint8_t)(op[1] + index * op[2]));
+        figures[index] = big((uint8_t)(chunk[1] + index * chunk[2]));
         fuzz_generated.amounts += (uint64_t)figures[index];
     }
     memcpy(&old.figures, figures, sizeof figures);
@@ -207,7 +211,7 @@ static void closed(uint32_t corr, const uint8_t *op) {
     count(6);
 }
 
-static void report(uint32_t corr, const uint8_t *op) {
+static void report(uint32_t corr, const uint8_t *chunk) {
     old_fiscal_report_t old;
     memset(&old, 0, sizeof old);
     old.device = 1;
@@ -215,69 +219,62 @@ static void report(uint32_t corr, const uint8_t *op) {
     old.currency = 978;
     old.source = 1;
     for (uint32_t index = 0; index < OLD_FISCAL_AMOUNTS; index++) {
-        old.amounts[index] = big((uint8_t)(op[1] + index));
+        old.amounts[index] = big((uint8_t)(chunk[1] + index));
         fuzz_generated.amounts += (uint64_t)old.amounts[index];
     }
     kit_log(OLD_FISCAL_REPORT_SET, corr, &old, sizeof old);
     count(7);
 }
 
-static void rejected(uint32_t corr, const uint8_t *op) {
+static void rejected(uint32_t corr, const uint8_t *chunk) {
     static const uint8_t EXPECTED[4] = {8, 12, 13, 11};
-    old_monthend_rejected_t old = {BUILD_DAY, (uint16_t)(0x1030 + op[1] % 4u), 2, 3, {0}};
+    old_monthend_rejected_t old = {BUILD_DAY, (uint16_t)(0x1030 + chunk[1] % 4u), 2, 3, {0}};
     kit_log(OLD_MONTHEND_REJECTED, corr, &old, sizeof old);
-    fuzz_generated.requests += EXPECTED[op[1] % 4u];
+    fuzz_generated.requests += EXPECTED[chunk[1] % 4u];
     count(8);
 }
 
-static void broken(uint32_t corr, const uint8_t *op) {
+static void broken(uint32_t corr, const uint8_t *chunk) {
     unsigned char payload[72];
     old_bankbook_void_t old = {7, 1, 2, 0, 5, 0, BUILD_STAMP};
     old_invoices_reading_t reading;
     build_texts none = {NULL, NULL, NULL, NULL, NULL, NULL, NULL};
     memset(payload, 0, sizeof payload);
     fuzz_generated.must_stop = true;
-    if (op[1] % 2u == 0u) {
+    if (chunk[1] % 2u == 0u) {
         memcpy(payload, &old, sizeof old);
-        payload[24u + op[2] % 48u] = 1;
+        payload[24u + chunk[2] % 48u] = 1;
         kit_log(OLD_BANKBOOK_VOIDED, corr, payload, sizeof payload);
         return;
     }
     reading = build_reading_of(corr, &none);
-    reading.person = 1u + op[2];
+    reading.person = 1u + chunk[2];
     kit_log(OLD_INVOICES_READING_SET, corr, &reading, sizeof reading);
 }
 
-static void raw(uint32_t corr, const uint8_t *op, size_t left) {
+static void raw(uint32_t corr, const uint8_t *chunk, size_t left) {
     static const uint16_t TYPES[RAW_KINDS] = {
         0x0E40, 0x0E41, 0x0E42, 0x0E43, 0x0E44, 0x0E45, 0x0E46, 0x1040, 0x1041, 0x1042, 0x1043, 0x1044, 0x1045,
         0x1050, 0x1051, 0x1052, 0x1053, 0x1060, 0x1061, 0x1062, 0x1070, 0x1071, 0x1072, 0x1073, 0x1074};
     unsigned char payload[72];
-    kit_old old = {TYPES[op[1] % RAW_KINDS], 1, corr, payload, 72};
+    kit_old old = {TYPES[chunk[1] % RAW_KINDS], 1, corr, payload, 72};
     memset(payload, 0, sizeof payload);
-    for (size_t index = 0; index < sizeof payload && index < left; index++) payload[index] = op[index];
-    if (op[2] % 4u == 0u) old.version = op[3];
+    for (size_t index = 0; index < sizeof payload && index < left; index++) payload[index] = chunk[index];
+    if (chunk[2] % 4u == 0u) old.version = chunk[3];
     fuzz_generated.raw_used = true;
     kit_log_raw(&old);
 }
 
-static void one(uint32_t corr, const uint8_t *op, size_t left) {
-    if ((op[0] & 0x80u) != 0) {
-        raw(corr, op, left);
+typedef void (*generator)(uint32_t corr, const uint8_t *chunk);
+
+static const generator GENERATORS[10] = {reading, file, mark, line, member, dissolve, closed, report, rejected, broken};
+
+static void one(uint32_t corr, const uint8_t *chunk, size_t left) {
+    if ((chunk[0] & 0x80u) != 0) {
+        raw(corr, chunk, left);
         return;
     }
-    switch (op[0] % 10u) {
-    case 0: reading(corr, op); break;
-    case 1: file(corr, op); break;
-    case 2: mark(corr, op); break;
-    case 3: line(corr, op); break;
-    case 4: member(corr, op); break;
-    case 5: dissolve(corr, op); break;
-    case 6: closed(corr, op); break;
-    case 7: report(corr, op); break;
-    case 8: rejected(corr, op); break;
-    default: broken(corr, op); break;
-    }
+    GENERATORS[chunk[0] % 10u](corr, chunk);
 }
 
 void fuzz_generate(const uint8_t *data, size_t size) {

@@ -72,8 +72,13 @@ static void bits(fuzz_seen *seen, uint8_t missing) {
     for (uint32_t bit = 0; bit < 8u; bit++) seen->missing_bits += (missing >> bit) & 1u;
 }
 
-static void part(fuzz_seen *seen, const unsigned char **tail, uint32_t length, uint32_t owner, uint32_t field) {
-    fuzz_require(letters(*tail, length, owner, field));
+typedef struct {
+    uint32_t owner;
+    uint32_t field;
+} text_key;
+
+static void part(fuzz_seen *seen, const unsigned char **tail, uint32_t length, text_key key) {
+    fuzz_require(letters(*tail, length, key.owner, key.field));
     *tail += length;
     seen->text_bytes += length;
 }
@@ -83,10 +88,10 @@ static void reading(const kit_record *record, fuzz_seen *seen) {
     const unsigned char *tail = record->copy + sizeof event;
     memcpy(&event, record->copy, sizeof event);
     fuzz_require(record->bytes == sizeof event + event.supplier_len + event.number_len + event.vat_no_len + event.note_len);
-    part(seen, &tail, event.supplier_len, event.invoice, OLD_INVOICES_FIELD_SUPPLIER);
-    part(seen, &tail, event.number_len, event.invoice, OLD_INVOICES_FIELD_NUMBER);
-    part(seen, &tail, event.vat_no_len, event.invoice, OLD_INVOICES_FIELD_VAT_NO);
-    part(seen, &tail, event.note_len, event.invoice, OLD_INVOICES_FIELD_READER_NOTE);
+    part(seen, &tail, event.supplier_len, (text_key){event.invoice, OLD_INVOICES_FIELD_SUPPLIER});
+    part(seen, &tail, event.number_len, (text_key){event.invoice, OLD_INVOICES_FIELD_NUMBER});
+    part(seen, &tail, event.vat_no_len, (text_key){event.invoice, OLD_INVOICES_FIELD_VAT_NO});
+    part(seen, &tail, event.note_len, (text_key){event.invoice, OLD_INVOICES_FIELD_READER_NOTE});
     bits(seen, event.text_missing);
     seen->amounts += (uint64_t)(int64_t)event.net_cents + (uint64_t)(int64_t)event.vat_cents + (uint64_t)(int64_t)event.gross_cents;
 }
@@ -96,8 +101,8 @@ static void file(const kit_record *record, fuzz_seen *seen) {
     const unsigned char *tail = record->copy + sizeof event;
     memcpy(&event, record->copy, sizeof event);
     fuzz_require(record->bytes == sizeof event + event.path_len + event.drive_id_len);
-    part(seen, &tail, event.path_len, event.invoice, OLD_INVOICES_FIELD_PATH);
-    part(seen, &tail, event.drive_id_len, event.invoice, OLD_INVOICES_FIELD_DRIVE_ID);
+    part(seen, &tail, event.path_len, (text_key){event.invoice, OLD_INVOICES_FIELD_PATH});
+    part(seen, &tail, event.drive_id_len, (text_key){event.invoice, OLD_INVOICES_FIELD_DRIVE_ID});
     bits(seen, event.text_missing);
 }
 
@@ -106,7 +111,7 @@ static void mark(const kit_record *record, fuzz_seen *seen) {
     const unsigned char *tail = record->copy + sizeof event;
     memcpy(&event, record->copy, sizeof event);
     fuzz_require(record->bytes == sizeof event + event.note_len);
-    part(seen, &tail, event.note_len, event.invoice, OLD_INVOICES_FIELD_PERSON_NOTE);
+    part(seen, &tail, event.note_len, (text_key){event.invoice, OLD_INVOICES_FIELD_PERSON_NOTE});
     bits(seen, event.text_missing);
 }
 
@@ -115,9 +120,9 @@ static void line(const kit_record *record, fuzz_seen *seen) {
     const unsigned char *tail = record->copy + sizeof event;
     memcpy(&event, record->copy, sizeof event);
     fuzz_require(record->bytes == sizeof event + event.name_len + event.reference_len + event.party_account_len);
-    part(seen, &tail, event.name_len, event.line, OLD_BANKBOOK_TEXT_NAME);
-    part(seen, &tail, event.reference_len, event.line, OLD_BANKBOOK_TEXT_REFERENCE);
-    part(seen, &tail, event.party_account_len, event.line, OLD_BANKBOOK_TEXT_PARTY_ACCOUNT);
+    part(seen, &tail, event.name_len, (text_key){event.line, OLD_BANKBOOK_TEXT_NAME});
+    part(seen, &tail, event.reference_len, (text_key){event.line, OLD_BANKBOOK_TEXT_REFERENCE});
+    part(seen, &tail, event.party_account_len, (text_key){event.line, OLD_BANKBOOK_TEXT_PARTY_ACCOUNT});
     bits(seen, event.text_missing);
     seen->amounts += (uint64_t)event.amount_cents + (uint64_t)event.balance_cents;
 }
@@ -127,7 +132,7 @@ static void member(const kit_record *record, fuzz_seen *seen) {
     const unsigned char *tail = record->copy + sizeof event;
     memcpy(&event, record->copy, sizeof event);
     fuzz_require(record->bytes == sizeof event + event.note_len);
-    part(seen, &tail, event.note_len, event.match, OLD_RECON_TEXT_NOTE);
+    part(seen, &tail, event.note_len, (text_key){event.match, OLD_RECON_TEXT_NOTE});
     bits(seen, event.text_missing);
     seen->amounts += (uint64_t)event.amount_cents;
 }
@@ -137,7 +142,7 @@ static void dissolved(const kit_record *record, fuzz_seen *seen) {
     const unsigned char *tail = record->copy + sizeof event;
     memcpy(&event, record->copy, sizeof event);
     fuzz_require(record->bytes == sizeof event + event.reason_len);
-    part(seen, &tail, event.reason_len, event.match, OLD_RECON_TEXT_DISSOLVE);
+    part(seen, &tail, event.reason_len, (text_key){event.match, OLD_RECON_TEXT_DISSOLVE});
     bits(seen, event.text_missing);
 }
 
@@ -162,17 +167,22 @@ static void rejected(const kit_record *record, fuzz_seen *seen) {
     seen->requests += event.request;
 }
 
+typedef struct {
+    uint16_t kind;
+    void (*check)(const kit_record *record, fuzz_seen *seen);
+} kind_check;
+
+static const kind_check CHECKS[] = {
+    {INVOICES_READING_SET, reading}, {INVOICES_FILE_ADDED, file}, {INVOICES_MARKED, mark}, {BOOKS_BANKBOOK_LINE_SET, line},
+    {BOOKS_RECON_MEMBER_ADDED, member}, {BOOKS_RECON_DISSOLVED, dissolved}, {BOOKS_MONTHEND_CLOSED, closed},
+    {BOOKS_FISCAL_REPORT_SET, report}, {BOOKS_MONTHEND_REJECTED, rejected},
+};
+
 static void one(const kit_record *record, fuzz_seen *seen) {
     if (record->type != RAWFILE_EVENT || record->system != KIT_BOOKS + 1u) return;
-    if (record->head.kind == INVOICES_READING_SET) reading(record, seen);
-    if (record->head.kind == INVOICES_FILE_ADDED) file(record, seen);
-    if (record->head.kind == INVOICES_MARKED) mark(record, seen);
-    if (record->head.kind == BOOKS_BANKBOOK_LINE_SET) line(record, seen);
-    if (record->head.kind == BOOKS_RECON_MEMBER_ADDED) member(record, seen);
-    if (record->head.kind == BOOKS_RECON_DISSOLVED) dissolved(record, seen);
-    if (record->head.kind == BOOKS_MONTHEND_CLOSED) closed(record, seen);
-    if (record->head.kind == BOOKS_FISCAL_REPORT_SET) report(record, seen);
-    if (record->head.kind == BOOKS_MONTHEND_REJECTED) rejected(record, seen);
+    for (uint32_t index = 0; index < sizeof CHECKS / sizeof CHECKS[0]; index++) {
+        if (record->head.kind == CHECKS[index].kind) CHECKS[index].check(record, seen);
+    }
 }
 
 static void check_counts(void) {
