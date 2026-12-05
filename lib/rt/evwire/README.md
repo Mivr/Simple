@@ -122,7 +122,7 @@ application into static storage so that each test changes one detail and checks 
 restores it and checks the twin passes. `evwire_check_fuzz` mutates kinds, entries, binds, routes, names, counts
 and sizes of the fixture applications and checks every result, the accessors and the absence of any read out of
 bounds. `tests/fixtures/clockwork.c` holds a `clock`-shaped test library (`clock.tick`, `clock.wake`), a system
-`venue` whose `staff.shifts` handles `calendar.event` of the `calendar` subsystem through a bind and emits only
+`venue` whose `staff.shifts` folds and handles `calendar.event` of the `calendar` subsystem through one bound slot and emits only
 `staff`'s `clock.wake`, and a system `outpost`; `evwire_wake_test` proves the wake exception and
 `evwire_wake_plan_test` builds its plan; the fuzz also starts from it and adds binds and emits to kinds near the
 scopes' first entries.

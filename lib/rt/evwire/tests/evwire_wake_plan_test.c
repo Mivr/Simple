@@ -5,6 +5,7 @@
 #include "ctest/ctest.h"
 #include "lib/rt/evplan/evplan.h"
 #include "lib/rt/evwire/evwire.h"
+#include "lib/rt/evwire/tests/expect.h"
 #include "lib/rt/evwire/tests/fixtures/clockwork.h"
 #include "lib/rt/evwire/tests/kit.h"
 
@@ -68,8 +69,44 @@ static void t_the_plan_refuses_what_the_wiring_check_refuses(ctest_t *test) {
     CHECK_EQ_U64(test, report.kind, CALENDAR_EVENT);
 }
 
+static bool folds_and_handles_one_slot(const kit_module *shifts) {
+    return shifts->module.handler_count == 1 && shifts->handlers[0].kind == WORK_SLOT_EVENT &&
+           shifts->folds[0][0].kind == WORK_SLOT_EVENT;
+}
+
+static void t_a_slot_folded_and_handled_only_to_wake_is_accepted(ctest_t *test) {
+    kit_app *kit = kit_clockwork();
+    const evwire_place place = {.system = WORK_VENUE, .subsystem = WORK_STAFF, .instance = 0};
+    evwire_report report;
+    const evplan_kind *event;
+    CHECK(test, folds_and_handles_one_slot(kit_module_named(kit, "staff.shifts")));
+    CHECK_EQ_U64(test, kit_binds(kit, &place)[0].kind, CALENDAR_EVENT);
+    expect_passes(test, &kit->application);
+    CHECK_EQ_I64(test, build(&kit->application, &report), EVPLAN_OK);
+    event = evplan_kind_of(&the_plan, WORK_VENUE, CALENDAR_EVENT);
+    CHECK(test, event != NULL && event->handler_count == 1 && event->fold_count == 1);
+    CHECK_EQ_U64(test, evplan_instance_at(&the_plan, WORK_VENUE, 0)->view.slots[0], CALENDAR_EVENT);
+    CHECK_EQ_U64(test, evplan_instance_at(&the_plan, WORK_VENUE, 0)->view.base, 2 * EV_SCOPE_KINDS);
+}
+
+static void t_a_slot_folded_and_handled_emitting_more_is_refused(ctest_t *test) {
+    const expect_report refused = {EVWIRE_SLOT, WORK_VENUE, WORK_STAFF, 0, CALENDAR_EVENT, 0};
+    kit_app *kit = kit_clockwork();
+    kit_module *shifts = kit_module_named(kit, "staff.shifts");
+    evwire_report report;
+    shifts->emits[0][1] = (ev_emit){.kind = STAFF_ROSTER, .most = 1, .entry = &staff_roster_entry};
+    shifts->handlers[0].emit_count = 2;
+    CHECK(test, folds_and_handles_one_slot(shifts));
+    expect_found(test, &kit->application, &refused);
+    expect_mode(test, &kit->application, EVWIRE_BENCH, &refused);
+    CHECK_EQ_I64(test, build(&kit->application, &report), EVPLAN_WIRING);
+    CHECK_EQ_I64(test, report.finding, EVWIRE_SLOT);
+}
+
 CTEST_SUITE("evwire_wake_plan",
             {"the_cross_handler_gets_its_reference_and_bound", t_the_cross_handler_gets_its_reference_and_bound},
             {"the_cross_handler_gets_the_view_of_its_own_subsystem",
              t_the_cross_handler_gets_the_view_of_its_own_subsystem},
+            {"a_slot_folded_and_handled_only_to_wake_is_accepted", t_a_slot_folded_and_handled_only_to_wake_is_accepted},
+            {"a_slot_folded_and_handled_emitting_more_is_refused", t_a_slot_folded_and_handled_emitting_more_is_refused},
             {"the_plan_refuses_what_the_wiring_check_refuses", t_the_plan_refuses_what_the_wiring_check_refuses})
