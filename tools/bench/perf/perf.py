@@ -34,6 +34,7 @@ IDLE_SECONDS = 3600
 SECONDS_A_DAY = 86400
 TICK_BINDINGS_WHOLE = 15
 PROFILE_RATE = "2000"
+STATE_BYTES = 1474072
 
 
 class Perf:
@@ -162,6 +163,28 @@ class Perf:
         found["profile"] = self.profile(event_file)
         self.measures["replay"] = found
 
+    def step_digest(self):
+        found = {"bytes": STATE_BYTES, "rounds": DIGEST_ROUNDS}
+        for kind in ("crc", "words"):
+            best = None
+            for _ in range(REPEATS):
+                idle, _ = self.run([self.program("perf_bench"), "digest", kind, "0"])
+                spent, _ = self.run([self.program("perf_bench"), "digest", kind, str(DIGEST_ROUNDS)])
+                best = (spent - idle) / DIGEST_ROUNDS if best is None else min(best, (spent - idle) / DIGEST_ROUNDS)
+            found[kind] = {"seconds": best, "bytes_a_second": STATE_BYTES / best}
+        self.measures["digest"] = found
+
+    def step_callgrind(self):
+        small = os.path.join(os.path.dirname(HERE), "phase3", "tests", "data", "small.raw")
+        output = self.path("out", "small.callgrind")
+        self.run(["valgrind", "--tool=callgrind", "--callgrind-out-file=" + output, self.program("phase3_new"), "replay",
+                  small, "verify", "1"])
+        found = {}
+        for inclusive in ("yes", "no"):
+            _, text = self.run(["callgrind_annotate", "--inclusive=" + inclusive, "--threshold=100", output])
+            found["inclusive" if inclusive == "yes" else "exclusive"] = callgrind_lines(text)
+        self.measures["callgrind"] = found
+
     def profile(self, event_file):
         data = self.path("out", "verify.perf")
         self.run(["perf", "record", "-q", "-o", data, "-F", PROFILE_RATE, "--", self.program("phase3_new"), "replay",
@@ -181,6 +204,18 @@ def drive_counts(text):
     return counts
 
 
+def callgrind_lines(text):
+    found = {"total": 0}
+    for line in text.splitlines():
+        words = line.split()
+        if len(words) >= 3 and words[1] == "(100.0%)" and words[2] == "PROGRAM":
+            found["total"] = int(words[0].replace(",", ""))
+        for site in CALLGRIND_SITES:
+            if len(words) >= 3 and words[-2].endswith(":" + site):
+                found[site] = int(words[0].replace(",", ""))
+    return found
+
+
 def profile_lines(text):
     found = []
     for line in text.splitlines():
@@ -190,7 +225,11 @@ def profile_lines(text):
     return found
 
 
-STEPS = ["entries", "bytes", "drive", "idle", "replay"]
+STEPS = ["entries", "bytes", "drive", "idle", "replay", "digest", "callgrind"]
+DIGEST_ROUNDS = 200
+CALLGRIND_SITES = ["rawfile_crc32c", "evstep_states_digest", "evstep_guard_before", "evstep_guard_after",
+                   "evstep_guard_fold_before", "evstep_guard_fold_after", "evstep_area_clear", "evstep_check_rest",
+                   "evstep_plan_digest", "evstep_handle", "evstep_fold_step", "evstep_run"]
 
 
 def options_of(arguments):
