@@ -100,6 +100,7 @@ uint32_t vm_line(const vm_line_seed *seed);
 uint32_t vm_entry(const vm_entry_seed *seed);
 uint32_t vm_match(const uint32_t *lines, uint32_t count, bool balanced);
 uint32_t vm_match_cash(uint32_t entry, bool balanced);
+uint32_t vm_match_of(const recon_member *given, uint32_t count);
 uint32_t vm_transfer(uint32_t line, int64_t cents, int32_t month);
 
 books_answered vm_answered(uint16_t tool, uint8_t outcome);
@@ -112,9 +113,6 @@ const char *vm_text(const books_answered *answered, bool *is_error);
 const char *vm_says(const books_answered *answered);
 bool vm_error_is(const books_answered *answered, const char *tail, const char *expected);
 bool vm_broken_reply(const books_answered *answered, const char *tail, bool stored);
-const char *vm_row(const char *text, size_t index);
-size_t vm_rows(const char *text);
-bool vm_has_bytes(const void *needle, size_t length);
 void vm_direct_run(const books_answered *answered, const vm_direct *given, vm_capture *capture);
 
 #endif

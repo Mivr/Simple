@@ -100,7 +100,45 @@ static void t_an_unmatch_of_a_dissolved_match_is_refused(ctest_t *test) {
     CHECK_EQ_STR(test, vm_says(&answered), "Refused: match 7 is already dissolved; nothing changed.\n");
 }
 
+static void t_a_text_not_as_long_as_its_length_is_not_available(ctest_t *test) {
+    books_answered answered = vm_answered(VIEW_MATCH_TOOL_MATCH, BOOKS_OUTCOME_BAD_ARGUMENTS);
+    vm_direct given = {.tail = (const unsigned char *)"abc", .tail_bytes = 3};
+    static vm_capture capture;
+    core_str_t text;
+    bool is_error = false;
+    CHECK(test, world());
+    answered.text_bytes = 2;
+    vm_direct_run(&answered, &given, &capture);
+    CHECK(test, vm_render_payload(capture.bytes, capture.reserved_bytes, &text, &is_error));
+    CHECK(test, is_error && text.len == strlen(vm_not_available) && memcmp(text.ptr, vm_not_available, text.len) == 0);
+}
+
+static void t_a_void_without_a_known_reason_is_not_available(ctest_t *test) {
+    books_answered answered = vm_answered(VIEW_MATCH_TOOL_VOID, BOOKS_OUTCOME_DONE);
+    CHECK(test, world());
+    answered.what = BOOKS_VOID_LINE;
+    answered.subject = 1;
+    answered.reason = 0;
+    CHECK(test, vm_broken_reply(&answered, "", false));
+}
+
+static void t_a_missing_read_is_not_available(ctest_t *test) {
+    books_answered answered = vm_answered(VIEW_MATCH_TOOL_VOID, BOOKS_OUTCOME_REFUSED);
+    vm_direct given = {.tail = (const unsigned char *)"", .without_invoices = true};
+    static vm_capture capture;
+    core_str_t text;
+    bool is_error = false;
+    CHECK(test, world());
+    answered.refusal = PLANNER_FAIL_IN_MATCH;
+    vm_direct_run(&answered, &given, &capture);
+    CHECK(test, vm_render_payload(capture.bytes, capture.reserved_bytes, &text, &is_error));
+    CHECK(test, is_error && text.len == strlen(vm_not_available) && memcmp(text.ptr, vm_not_available, text.len) == 0);
+}
+
 CTEST_SUITE("view_match_basic",
+            {"a_text_not_as_long_as_its_length_is_not_available", t_a_text_not_as_long_as_its_length_is_not_available},
+            {"a_void_without_a_known_reason_is_not_available", t_a_void_without_a_known_reason_is_not_available},
+            {"a_missing_read_is_not_available", t_a_missing_read_is_not_available},
             {"a_tool_outside_five_to_nine_gets_no_reply", t_a_tool_outside_five_to_nine_gets_no_reply},
             {"a_text_outcome_prints_its_text_as_an_error", t_a_text_outcome_prints_its_text_as_an_error},
             {"a_text_outcome_without_a_text_is_not_available", t_a_text_outcome_without_a_text_is_not_available},

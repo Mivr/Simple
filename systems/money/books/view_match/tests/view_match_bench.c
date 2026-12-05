@@ -303,6 +303,16 @@ uint32_t vm_transfer(uint32_t line, int64_t cents, int32_t month) {
     return match;
 }
 
+uint32_t vm_match_of(const recon_member *given, uint32_t count) {
+    recon_matches *matches = vm_matches();
+    uint32_t match = open_match(matches, true, 0);
+    for (uint32_t place = 0; place < count; place++) {
+        add_member(matches, match, &given[place]);
+        if (given[place].kind == BOOKS_MEMBER_LINE) allocate_line(matches, given[place].ref, true);
+    }
+    return match;
+}
+
 books_answered vm_answered(uint16_t tool, uint8_t outcome) {
     books_answered answered;
     memset(&answered, 0, sizeof answered);
@@ -400,38 +410,6 @@ bool vm_broken_reply(const books_answered *answered, const char *tail, bool stor
         return false;
     }
     return is_error && strcmp(rendered, vm_not_available) == 0;
-}
-
-const char *vm_row(const char *text, size_t index) {
-    static char row[VM_TAIL_MAX];
-    const char *cursor = text;
-    size_t length;
-    for (size_t skipped = 0; skipped < index && cursor != NULL; skipped++) {
-        cursor = strchr(cursor, '\n');
-        if (cursor != NULL) cursor++;
-    }
-    if (cursor == NULL) return "";
-    length = strcspn(cursor, "\n");
-    if (length >= sizeof row) length = sizeof row - 1u;
-    memcpy(row, cursor, length);
-    row[length] = 0;
-    return row;
-}
-
-size_t vm_rows(const char *text) {
-    size_t count = 0;
-    for (const char *cursor = text; *cursor != '\0'; cursor++) {
-        if (*cursor == '\n') count++;
-    }
-    return count;
-}
-
-bool vm_has_bytes(const void *needle, size_t length) {
-    if (length == 0 || length > rendered_length) return false;
-    for (size_t start = 0; start + length <= rendered_length; start++) {
-        if (memcmp(rendered + start, needle, length) == 0) return true;
-    }
-    return false;
 }
 
 static unsigned char *direct_reserve(ev_out *out, uint16_t kind, uint32_t len) {

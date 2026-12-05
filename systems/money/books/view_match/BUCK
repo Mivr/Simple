@@ -51,3 +51,21 @@ c_test(
     srcs = ["tests/view_match_basic_test.c"],
     deps = [":bench"],
 )
+
+c_test(
+    name = "view_match_scene_test",
+    srcs = ["tests/view_match_scene_test.c"],
+    deps = [":bench"],
+)
+
+c_fuzz(
+    name = "view_match_fuzz",
+    srcs = ["tests/view_match_fuzz.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "view_match_refuse_test",
+    srcs = ["tests/view_match_refuse_test.c"],
+    deps = [":bench"],
+)
