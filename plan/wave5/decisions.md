@@ -2117,3 +2117,20 @@ The lead's reading:
   ask glue, so after the port's modules are written). P710 to P713 (file format 2, a call in one group) come back
   to the owner with measured figures after those.
 - Whole tree at 3100359: 2,333 result files and 19,332 tests per mode, all pass.
+
+## Notes from T613f
+
+- T613f (5a19f5b, resumed 2026-12-05): `contracts`' fold of its own approval keeps the approval's local day from
+  the head time (`contracts_approved_on`; the book grows from 280,864 to 281,824 bytes); `view_records` fills the
+  export's `approved_on`. An overlap refusal now names the other contract in `shifts` and the first shared day in
+  `month_day`; `ask_labour` answers it as REFUSED/OVERLAP with those fields (it was BAD_ARGUMENTS with ready text)
+  and the view writes the old text. Text 528 needed no change.
+- `contracts` is at 1,999 of 2,000 code lines; the lines were paid for in `contracts_valid.c`. Its fuzz took 668 s
+  locally (over the 10-minute standard, as noted for T613a under "Open for the owner").
+- Changed expectations: `a_step_older_than_the_last_is_handled` counts 2 approvals (a re-approval on another day is
+  placed again, as the old tool did); five `ask_labour` overlap checks expect fields instead of text.
+- Eight guard mutations each fail a directed test and the fuzz (the first-shared-day mutation only after a quarter
+  of the fuzz's `set_contract` calls were aimed at held contracts).
+- **Left:** `view_report` could print the old "approved <date>" line from `contracts_approved_on` (follow-up, with
+  the labour parity cases T618c).
+- Whole tree at 50b05ee: 2,335 result files and 19,343 tests per mode, all pass.
