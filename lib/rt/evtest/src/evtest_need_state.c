@@ -19,19 +19,28 @@ static bool within(const unsigned char *state, uint32_t bytes, const unsigned ch
     return size <= bytes - (uint32_t)(place - state);
 }
 
-static bool locate(const evtest *bench, need_place *where) {
+static const evplan_instance *instance_of(const evtest *bench) {
     const evplan_instance *instance;
+    if (bench->need.need == NULL || bench->need.wake_selector == NULL || bench->instance == EVPLAN_NONE) return NULL;
+    instance = evplan_instance_at(&bench->plan, EVTEST_SYSTEM, bench->instance);
+    if (instance == NULL || instance->state == NULL || instance->module == NULL) return NULL;
+    return instance;
+}
+
+static const unsigned char *wake_place(const evtest *bench) {
     const unsigned char *place;
     uint32_t size = 0;
-    uint16_t selector;
-    if (bench->need.need == NULL || bench->need.wake_selector == NULL || bench->instance == EVPLAN_NONE) return false;
-    instance = evplan_instance_at(&bench->plan, EVTEST_SYSTEM, bench->instance);
-    selector = evplan_selector_named(&bench->plan, EVTEST_SYSTEM, bench->need.wake_selector);
-    if (instance == NULL || instance->state == NULL || instance->module == NULL || selector == EVPLAN_NONE) return false;
+    uint16_t selector = evplan_selector_named(&bench->plan, EVTEST_SYSTEM, bench->need.wake_selector);
+    if (selector == EVPLAN_NONE) return NULL;
     place = evtest_selector_place(bench, selector, &size);
-    if (place == NULL || size < sizeof(uint32_t) || bench->need.wake_offset > size - sizeof(uint32_t)) return false;
-    place += bench->need.wake_offset;
-    if (!within(instance->state, instance->module->state_bytes, place, sizeof(uint32_t))) return false;
+    if (place == NULL || size < sizeof(uint32_t) || bench->need.wake_offset > size - sizeof(uint32_t)) return NULL;
+    return place + bench->need.wake_offset;
+}
+
+static bool locate(const evtest *bench, need_place *where) {
+    const evplan_instance *instance = instance_of(bench);
+    const unsigned char *place = instance == NULL ? NULL : wake_place(bench);
+    if (place == NULL || !within(instance->state, instance->module->state_bytes, place, sizeof(uint32_t))) return false;
     *where = (need_place){.state = instance->state, .bytes = instance->module->state_bytes,
                           .wake_at = (uint32_t)(place - (const unsigned char *)instance->state)};
     return true;
