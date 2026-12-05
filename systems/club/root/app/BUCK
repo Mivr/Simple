@@ -95,41 +95,181 @@ c_library(
     visibility = ["PUBLIC"],
 )
 
-_TEST_DEPS = [
-    ":app",
-    ":appfx",
-    "//systems/club/access/keysync:keysync",
-    "//lib/base/core:core",
-    "//lib/base/ports:ports",
-    "//lib/fmt/jdom:jdom",
-    "//lib/rt/dlog:dlog",
-    "//lib/rt/ev:ev",
-    "//lib/sim/simclock:simclock",
-    "//lib/sim/simfs:simfs",
-    "//systems/club/base/kit:kit",
-    "//systems/club/calendar/cal:cal",
-    "//systems/club/calendar/caltool:caltool",
-    "//systems/club/people/people:people",
-]
+c_test(
+    name = "app_import_test",
+    srcs = [
+        "tests/app_import_test.c",
+        "tests/appfx.c",
+        "tests/appjwt.c",
+    ],
+    deps = [
+        ":app",
+        ":appfx",
+        "//systems/club/access/keysync:keysync",
+        "//lib/base/core:core",
+        "//lib/base/ports:ports",
+        "//lib/fmt/jdom:jdom",
+        "//lib/rt/dlog:dlog",
+        "//lib/rt/ev:ev",
+        "//lib/sim/simclock:simclock",
+        "//lib/sim/simfs:simfs",
+        "//systems/club/base/kit:kit",
+        "//systems/club/calendar/cal:cal",
+        "//systems/club/calendar/caltool:caltool",
+        "//systems/club/people/people:people",
+    ],
+)
 
-_FIXTURES = ["tests/appfx.c", "tests/appjwt.c"]
+c_test(
+    name = "app_serve_test",
+    srcs = [
+        "tests/app_serve_test.c",
+        "tests/appfx.c",
+        "tests/appjwt.c",
+    ],
+    deps = [
+        ":app",
+        ":appfx",
+        "//systems/club/access/keysync:keysync",
+        "//lib/base/core:core",
+        "//lib/base/ports:ports",
+        "//lib/fmt/jdom:jdom",
+        "//lib/rt/dlog:dlog",
+        "//lib/rt/ev:ev",
+        "//lib/sim/simclock:simclock",
+        "//lib/sim/simfs:simfs",
+        "//systems/club/base/kit:kit",
+        "//systems/club/calendar/cal:cal",
+        "//systems/club/calendar/caltool:caltool",
+        "//systems/club/people/people:people",
+    ],
+)
 
-c_test(name = "app_import_test", srcs = ["tests/app_import_test.c"] + _FIXTURES, deps = _TEST_DEPS)
+c_test(
+    name = "app_caller_test",
+    srcs = [
+        "tests/app_caller_test.c",
+        "tests/appfx.c",
+        "tests/appjwt.c",
+    ],
+    deps = [
+        ":app",
+        ":appfx",
+        "//systems/club/access/keysync:keysync",
+        "//lib/base/core:core",
+        "//lib/base/ports:ports",
+        "//lib/fmt/jdom:jdom",
+        "//lib/rt/dlog:dlog",
+        "//lib/rt/ev:ev",
+        "//lib/sim/simclock:simclock",
+        "//lib/sim/simfs:simfs",
+        "//systems/club/base/kit:kit",
+        "//systems/club/calendar/cal:cal",
+        "//systems/club/calendar/caltool:caltool",
+        "//systems/club/people/people:people",
+    ],
+)
 
-c_test(name = "app_serve_test", srcs = ["tests/app_serve_test.c"] + _FIXTURES, deps = _TEST_DEPS)
+c_test(
+    name = "app_write_test",
+    srcs = [
+        "tests/app_write_test.c",
+        "tests/appfx.c",
+        "tests/appjwt.c",
+    ],
+    deps = [
+        ":app",
+        ":appfx",
+        "//systems/club/access/keysync:keysync",
+        "//lib/base/core:core",
+        "//lib/base/ports:ports",
+        "//lib/fmt/jdom:jdom",
+        "//lib/rt/dlog:dlog",
+        "//lib/rt/ev:ev",
+        "//lib/sim/simclock:simclock",
+        "//lib/sim/simfs:simfs",
+        "//systems/club/base/kit:kit",
+        "//systems/club/calendar/cal:cal",
+        "//systems/club/calendar/caltool:caltool",
+        "//systems/club/people/people:people",
+    ],
+)
 
-c_test(name = "app_caller_test", srcs = ["tests/app_caller_test.c"] + _FIXTURES, deps = _TEST_DEPS)
+c_test(
+    name = "app_families_test",
+    srcs = [
+        "tests/app_families_test.c",
+        "tests/appfx.c",
+        "tests/appjwt.c",
+    ],
+    deps = [
+        ":app",
+        ":appfx",
+        "//systems/club/access/keysync:keysync",
+        "//lib/base/core:core",
+        "//lib/base/ports:ports",
+        "//lib/fmt/jdom:jdom",
+        "//lib/rt/dlog:dlog",
+        "//lib/rt/ev:ev",
+        "//lib/sim/simclock:simclock",
+        "//lib/sim/simfs:simfs",
+        "//systems/club/base/kit:kit",
+        "//systems/club/calendar/cal:cal",
+        "//systems/club/calendar/caltool:caltool",
+        "//systems/club/people/people:people",
+    ],
+)
 
-c_test(name = "app_write_test", srcs = ["tests/app_write_test.c"] + _FIXTURES, deps = _TEST_DEPS)
-
-c_test(name = "app_families_test", srcs = ["tests/app_families_test.c"] + _FIXTURES, deps = _TEST_DEPS)
-
-c_test(name = "app_wave1_log_test", srcs = ["tests/app_wave1_log_test.c"] + _FIXTURES, deps = _TEST_DEPS)
+c_test(
+    name = "app_wave1_log_test",
+    srcs = [
+        "tests/app_wave1_log_test.c",
+        "tests/appfx.c",
+        "tests/appjwt.c",
+    ],
+    deps = [
+        ":app",
+        ":appfx",
+        "//systems/club/access/keysync:keysync",
+        "//lib/base/core:core",
+        "//lib/base/ports:ports",
+        "//lib/fmt/jdom:jdom",
+        "//lib/rt/dlog:dlog",
+        "//lib/rt/ev:ev",
+        "//lib/sim/simclock:simclock",
+        "//lib/sim/simfs:simfs",
+        "//systems/club/base/kit:kit",
+        "//systems/club/calendar/cal:cal",
+        "//systems/club/calendar/caltool:caltool",
+        "//systems/club/people/people:people",
+    ],
+)
 
 c_test(
     name = "app_registry_test",
-    srcs = ["tests/app_registry_test.c", "tests/appreg.c"] + _FIXTURES,
-    deps = _TEST_DEPS,
+    srcs = [
+        "tests/app_registry_test.c",
+        "tests/appreg.c",
+        "tests/appfx.c",
+        "tests/appjwt.c",
+    ],
+    deps = [
+        ":app",
+        ":appfx",
+        "//systems/club/access/keysync:keysync",
+        "//lib/base/core:core",
+        "//lib/base/ports:ports",
+        "//lib/fmt/jdom:jdom",
+        "//lib/rt/dlog:dlog",
+        "//lib/rt/ev:ev",
+        "//lib/sim/simclock:simclock",
+        "//lib/sim/simfs:simfs",
+        "//systems/club/base/kit:kit",
+        "//systems/club/calendar/cal:cal",
+        "//systems/club/calendar/caltool:caltool",
+        "//systems/club/people/people:people",
+        "//lib/rt/rx:rx",
+    ],
 )
 
 c_library(
@@ -152,6 +292,7 @@ c_library(
         "//lib/sim/simclock:simclock",
         "//lib/sim/simfs:simfs",
         "//systems/club/calendar/cal:cal",
+        "//lib/rt/dlog:dlog",
     ],
     exported_deps = [
         ":app",
@@ -162,62 +303,358 @@ c_library(
     visibility = ["PUBLIC"],
 )
 
-_NET_DEPS = _TEST_DEPS + [":netfx"]
+c_test(
+    name = "app_net_test",
+    srcs = ["tests/app_net_test.c", "tests/netreg.c"],
+    deps = [
+        ":app",
+        ":appfx",
+        "//systems/club/access/keysync:keysync",
+        "//lib/base/core:core",
+        "//lib/base/ports:ports",
+        "//lib/fmt/jdom:jdom",
+        "//lib/rt/dlog:dlog",
+        "//lib/rt/ev:ev",
+        "//lib/sim/simclock:simclock",
+        "//lib/sim/simfs:simfs",
+        "//systems/club/base/kit:kit",
+        "//systems/club/calendar/cal:cal",
+        "//systems/club/calendar/caltool:caltool",
+        "//systems/club/people/people:people",
+        ":netfx",
+    ],
+)
 
-c_test(name = "app_net_test", srcs = ["tests/app_net_test.c", "tests/netreg.c"], deps = _NET_DEPS)
+c_test(
+    name = "app_net_guard_test",
+    srcs = ["tests/app_net_guard_test.c", "tests/netreg.c"],
+    deps = [
+        ":app",
+        ":appfx",
+        "//systems/club/access/keysync:keysync",
+        "//lib/base/core:core",
+        "//lib/base/ports:ports",
+        "//lib/fmt/jdom:jdom",
+        "//lib/rt/dlog:dlog",
+        "//lib/rt/ev:ev",
+        "//lib/sim/simclock:simclock",
+        "//lib/sim/simfs:simfs",
+        "//systems/club/base/kit:kit",
+        "//systems/club/calendar/cal:cal",
+        "//systems/club/calendar/caltool:caltool",
+        "//systems/club/people/people:people",
+        ":netfx",
+    ],
+)
 
-c_test(name = "app_net_guard_test", srcs = ["tests/app_net_guard_test.c", "tests/netreg.c"], deps = _NET_DEPS)
+c_test(
+    name = "app_tick_test",
+    srcs = ["tests/app_tick_test.c", "tests/netreg.c"],
+    deps = [
+        ":app",
+        ":appfx",
+        "//systems/club/access/keysync:keysync",
+        "//lib/base/core:core",
+        "//lib/base/ports:ports",
+        "//lib/fmt/jdom:jdom",
+        "//lib/rt/dlog:dlog",
+        "//lib/rt/ev:ev",
+        "//lib/sim/simclock:simclock",
+        "//lib/sim/simfs:simfs",
+        "//systems/club/base/kit:kit",
+        "//systems/club/calendar/cal:cal",
+        "//systems/club/calendar/caltool:caltool",
+        "//systems/club/people/people:people",
+        ":netfx",
+    ],
+)
 
-c_test(name = "app_tick_test", srcs = ["tests/app_tick_test.c", "tests/netreg.c"], deps = _NET_DEPS)
+c_test(
+    name = "app_adapters_test",
+    srcs = ["tests/app_adapters_test.c", "tests/netreg.c"],
+    deps = [
+        ":app",
+        ":appfx",
+        "//systems/club/access/keysync:keysync",
+        "//lib/base/core:core",
+        "//lib/base/ports:ports",
+        "//lib/fmt/jdom:jdom",
+        "//lib/rt/dlog:dlog",
+        "//lib/rt/ev:ev",
+        "//lib/sim/simclock:simclock",
+        "//lib/sim/simfs:simfs",
+        "//systems/club/base/kit:kit",
+        "//systems/club/calendar/cal:cal",
+        "//systems/club/calendar/caltool:caltool",
+        "//systems/club/people/people:people",
+        ":netfx",
+    ],
+)
 
-c_test(name = "app_adapters_test", srcs = ["tests/app_adapters_test.c", "tests/netreg.c"], deps = _NET_DEPS)
+c_test(
+    name = "app_too_many_adapters_test",
+    srcs = ["tests/app_too_many_adapters_test.c", "tests/netreg5.c"],
+    deps = [
+        ":app",
+        ":appfx",
+        "//systems/club/access/keysync:keysync",
+        "//lib/base/core:core",
+        "//lib/base/ports:ports",
+        "//lib/fmt/jdom:jdom",
+        "//lib/rt/dlog:dlog",
+        "//lib/rt/ev:ev",
+        "//lib/sim/simclock:simclock",
+        "//lib/sim/simfs:simfs",
+        "//systems/club/base/kit:kit",
+        "//systems/club/calendar/cal:cal",
+        "//systems/club/calendar/caltool:caltool",
+        "//systems/club/people/people:people",
+        ":netfx",
+    ],
+)
 
-c_test(name = "app_too_many_adapters_test", srcs = ["tests/app_too_many_adapters_test.c", "tests/netreg5.c"], deps = _NET_DEPS)
+c_test(
+    name = "app_icash_test",
+    srcs = ["tests/app_icash_test.c"],
+    deps = [
+        ":app",
+        ":appfx",
+        "//systems/club/access/keysync:keysync",
+        "//lib/base/core:core",
+        "//lib/base/ports:ports",
+        "//lib/fmt/jdom:jdom",
+        "//lib/rt/dlog:dlog",
+        "//lib/rt/ev:ev",
+        "//lib/sim/simclock:simclock",
+        "//lib/sim/simfs:simfs",
+        "//systems/club/base/kit:kit",
+        "//systems/club/calendar/cal:cal",
+        "//systems/club/calendar/caltool:caltool",
+        "//systems/club/people/people:people",
+        ":netfx",
+    ],
+)
 
-c_test(name = "app_icash_test", srcs = ["tests/app_icash_test.c"], deps = _NET_DEPS)
+c_test(
+    name = "app_d1_test",
+    srcs = ["tests/app_d1_test.c"],
+    deps = [
+        ":app",
+        ":appfx",
+        "//systems/club/access/keysync:keysync",
+        "//lib/base/core:core",
+        "//lib/base/ports:ports",
+        "//lib/fmt/jdom:jdom",
+        "//lib/rt/dlog:dlog",
+        "//lib/rt/ev:ev",
+        "//lib/sim/simclock:simclock",
+        "//lib/sim/simfs:simfs",
+        "//systems/club/base/kit:kit",
+        "//systems/club/calendar/cal:cal",
+        "//systems/club/calendar/caltool:caltool",
+        "//systems/club/people/people:people",
+        ":netfx",
+        "//systems/club/d1/d1sync:d1sync",
+    ],
+)
 
-c_test(name = "app_d1_test", srcs = ["tests/app_d1_test.c"], deps = _NET_DEPS + ["//systems/club/d1/d1sync:d1sync"])
+c_test(
+    name = "app_access_open_test",
+    srcs = ["tests/app_access_open_test.c", "tests/netreg.c"],
+    deps = [
+        ":app",
+        ":appfx",
+        "//systems/club/access/keysync:keysync",
+        "//lib/base/core:core",
+        "//lib/base/ports:ports",
+        "//lib/fmt/jdom:jdom",
+        "//lib/rt/dlog:dlog",
+        "//lib/rt/ev:ev",
+        "//lib/sim/simclock:simclock",
+        "//lib/sim/simfs:simfs",
+        "//systems/club/base/kit:kit",
+        "//systems/club/calendar/cal:cal",
+        "//systems/club/calendar/caltool:caltool",
+        "//systems/club/people/people:people",
+        ":netfx",
+    ],
+)
 
-c_test(name = "app_access_open_test", srcs = ["tests/app_access_open_test.c", "tests/netreg.c"], deps = _NET_DEPS)
+c_test(
+    name = "app_access_test",
+    srcs = ["tests/app_access_test.c", "tests/netreg.c"],
+    deps = [
+        ":app",
+        ":appfx",
+        "//systems/club/access/keysync:keysync",
+        "//lib/base/core:core",
+        "//lib/base/ports:ports",
+        "//lib/fmt/jdom:jdom",
+        "//lib/rt/dlog:dlog",
+        "//lib/rt/ev:ev",
+        "//lib/sim/simclock:simclock",
+        "//lib/sim/simfs:simfs",
+        "//systems/club/base/kit:kit",
+        "//systems/club/calendar/cal:cal",
+        "//systems/club/calendar/caltool:caltool",
+        "//systems/club/people/people:people",
+        ":netfx",
+    ],
+)
 
-c_test(name = "app_access_test", srcs = ["tests/app_access_test.c", "tests/netreg.c"], deps = _NET_DEPS)
+c_test(
+    name = "app_access_reader_test",
+    srcs = ["tests/app_access_reader_test.c", "tests/netreg.c"],
+    deps = [
+        ":app",
+        ":appfx",
+        "//systems/club/access/keysync:keysync",
+        "//lib/base/core:core",
+        "//lib/base/ports:ports",
+        "//lib/fmt/jdom:jdom",
+        "//lib/rt/dlog:dlog",
+        "//lib/rt/ev:ev",
+        "//lib/sim/simclock:simclock",
+        "//lib/sim/simfs:simfs",
+        "//systems/club/base/kit:kit",
+        "//systems/club/calendar/cal:cal",
+        "//systems/club/calendar/caltool:caltool",
+        "//systems/club/people/people:people",
+        ":netfx",
+    ],
+)
 
-c_test(name = "app_access_reader_test", srcs = ["tests/app_access_reader_test.c", "tests/netreg.c"], deps = _NET_DEPS)
+c_test(
+    name = "app_access_log_test",
+    srcs = ["tests/app_access_log_test.c", "tests/netreg.c"],
+    deps = [
+        ":app",
+        ":appfx",
+        "//systems/club/access/keysync:keysync",
+        "//lib/base/core:core",
+        "//lib/base/ports:ports",
+        "//lib/fmt/jdom:jdom",
+        "//lib/rt/dlog:dlog",
+        "//lib/rt/ev:ev",
+        "//lib/sim/simclock:simclock",
+        "//lib/sim/simfs:simfs",
+        "//systems/club/base/kit:kit",
+        "//systems/club/calendar/cal:cal",
+        "//systems/club/calendar/caltool:caltool",
+        "//systems/club/people/people:people",
+        ":netfx",
+    ],
+)
 
-c_test(name = "app_access_log_test", srcs = ["tests/app_access_log_test.c", "tests/netreg.c"], deps = _NET_DEPS)
+c_test(
+    name = "app_no_access_test",
+    srcs = ["tests/app_no_access_test.c", "tests/noaccessreg.c"],
+    deps = [
+        ":app",
+        ":appfx",
+        "//systems/club/access/keysync:keysync",
+        "//lib/base/core:core",
+        "//lib/base/ports:ports",
+        "//lib/fmt/jdom:jdom",
+        "//lib/rt/dlog:dlog",
+        "//lib/rt/ev:ev",
+        "//lib/sim/simclock:simclock",
+        "//lib/sim/simfs:simfs",
+        "//systems/club/base/kit:kit",
+        "//systems/club/calendar/cal:cal",
+        "//systems/club/calendar/caltool:caltool",
+        "//systems/club/people/people:people",
+        ":netfx",
+    ],
+)
 
-c_test(name = "app_no_access_test", srcs = ["tests/app_no_access_test.c", "tests/noaccessreg.c"], deps = _NET_DEPS)
+c_test(
+    name = "app_credentials_test",
+    srcs = [
+        "tests/app_credentials_test.c",
+        "tests/appfx.c",
+        "tests/appjwt.c",
+    ],
+    deps = [
+        ":app",
+        ":appfx",
+        "//systems/club/access/keysync:keysync",
+        "//lib/base/core:core",
+        "//lib/base/ports:ports",
+        "//lib/fmt/jdom:jdom",
+        "//lib/rt/dlog:dlog",
+        "//lib/rt/ev:ev",
+        "//lib/sim/simclock:simclock",
+        "//lib/sim/simfs:simfs",
+        "//systems/club/base/kit:kit",
+        "//systems/club/calendar/cal:cal",
+        "//systems/club/calendar/caltool:caltool",
+        "//systems/club/people/people:people",
+    ],
+)
 
-c_test(name = "app_credentials_test", srcs = ["tests/app_credentials_test.c"] + _FIXTURES, deps = _TEST_DEPS)
-
-c_test(name = "app_import_poll_test", srcs = ["tests/app_import_poll_test.c"] + _FIXTURES, deps = _TEST_DEPS)
-
-_WAVE3_DEPS = [
-    "//systems/club/bank/banktool:banktool",
-    "//systems/club/bank/cardpay:cardpay",
-    "//systems/club/bank/payreq:payreq",
-    "//systems/club/bank/wallet:wallet",
-    "//systems/club/invoices/invoices:invoices",
-    "//systems/club/invoices/invtool:invtool",
-    "//systems/club/notify/alerts:alerts",
-    "//systems/club/notify/alerttool:alerttool",
-    "//systems/club/viva/vivasync:vivasync",
-]
-
-_WAVE4_DEPS = [
-    "//systems/club/books/bankbook:bankbook",
-    "//systems/club/books/booktool:booktool",
-    "//systems/club/books/closetool:closetool",
-    "//systems/club/books/fiscal:fiscal",
-    "//systems/club/books/monthcheck:monthcheck",
-    "//systems/club/books/monthend:monthend",
-    "//systems/club/books/recon:recon",
-    "//systems/club/staff/contracts:contracts",
-    "//systems/club/staff/labourtool:labourtool",
-]
+c_test(
+    name = "app_import_poll_test",
+    srcs = [
+        "tests/app_import_poll_test.c",
+        "tests/appfx.c",
+        "tests/appjwt.c",
+    ],
+    deps = [
+        ":app",
+        ":appfx",
+        "//systems/club/access/keysync:keysync",
+        "//lib/base/core:core",
+        "//lib/base/ports:ports",
+        "//lib/fmt/jdom:jdom",
+        "//lib/rt/dlog:dlog",
+        "//lib/rt/ev:ev",
+        "//lib/sim/simclock:simclock",
+        "//lib/sim/simfs:simfs",
+        "//systems/club/base/kit:kit",
+        "//systems/club/calendar/cal:cal",
+        "//systems/club/calendar/caltool:caltool",
+        "//systems/club/people/people:people",
+    ],
+)
 
 c_test(
     name = "app_full_registry_test",
     srcs = ["tests/app_full_registry_test.c"],
-    deps = _NET_DEPS + _WAVE3_DEPS + _WAVE4_DEPS,
+    deps = [
+        ":app",
+        ":appfx",
+        "//systems/club/access/keysync:keysync",
+        "//lib/base/core:core",
+        "//lib/base/ports:ports",
+        "//lib/fmt/jdom:jdom",
+        "//lib/rt/dlog:dlog",
+        "//lib/rt/ev:ev",
+        "//lib/sim/simclock:simclock",
+        "//lib/sim/simfs:simfs",
+        "//systems/club/base/kit:kit",
+        "//systems/club/calendar/cal:cal",
+        "//systems/club/calendar/caltool:caltool",
+        "//systems/club/people/people:people",
+        ":netfx",
+        "//systems/club/bank/banktool:banktool",
+        "//systems/club/bank/cardpay:cardpay",
+        "//systems/club/bank/payreq:payreq",
+        "//systems/club/bank/wallet:wallet",
+        "//systems/club/invoices/invoices:invoices",
+        "//systems/club/invoices/invtool:invtool",
+        "//systems/club/notify/alerts:alerts",
+        "//systems/club/notify/alerttool:alerttool",
+        "//systems/club/viva/vivasync:vivasync",
+        "//systems/club/books/bankbook:bankbook",
+        "//systems/club/books/booktool:booktool",
+        "//systems/club/books/closetool:closetool",
+        "//systems/club/books/fiscal:fiscal",
+        "//systems/club/books/monthcheck:monthcheck",
+        "//systems/club/books/monthend:monthend",
+        "//systems/club/books/recon:recon",
+        "//systems/club/staff/contracts:contracts",
+        "//systems/club/staff/labourtool:labourtool",
+        "//systems/club/base/hub:hub",
+    ],
 )

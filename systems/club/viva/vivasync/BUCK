@@ -7,6 +7,7 @@ c_library(
     deps = [
         "//lib/fmt/eutime:eutime",
         "//systems/club/notify/alerts:alerts",
+        "//lib/base/core:core",
     ],
     exported_deps = [
         "//lib/rt/ev:ev",
@@ -33,24 +34,171 @@ c_library(
     ],
 )
 
-_DEPS = [":vivasync", ":vsfx"]
+c_test(
+    name = "vivasync_layout_test",
+    srcs = [
+        "tests/vivasync_layout_test.c",
+        "tests/vshub.c",
+        "tests/vsviva.c",
+    ],
+    deps = [
+        ":vivasync",
+        ":vsfx",
+        "//lib/base/core:core",
+        "//lib/fmt/eutime:eutime",
+        "//lib/rt/ev:ev",
+        "//systems/club/bank/cardpay:cardpay",
+        "//systems/club/bank/wallet:wallet",
+        "//systems/club/base/hub:hub",
+        "//systems/club/base/kit:kit",
+        "//systems/club/calendar/cal:cal",
+        "//systems/club/notify/alerts:alerts",
+        "//systems/club/viva/vivawire:vivawire",
+    ],
+)
 
-_UNIT = ["tests/vsfx.c"]
+c_test(
+    name = "vivasync_fold_test",
+    srcs = [
+        "tests/vivasync_fold_test.c",
+        "tests/vsfx.c",
+    ],
+    deps = [
+        ":vivasync",
+        ":vsfx",
+        "//lib/fmt/eutime:eutime",
+        "//lib/rt/ev:ev",
+        "//systems/club/bank/cardpay:cardpay",
+        "//systems/club/bank/wallet:wallet",
+        "//systems/club/base/kit:kit",
+        "//systems/club/calendar/cal:cal",
+        "//systems/club/notify/alerts:alerts",
+        "//systems/club/viva/vivawire:vivawire",
+    ],
+)
 
-_HUB = ["tests/vshub.c", "tests/vsviva.c"]
+c_test(
+    name = "vivasync_backoff_test",
+    srcs = [
+        "tests/vivasync_backoff_test.c",
+        "tests/vsfx.c",
+    ],
+    deps = [
+        ":vivasync",
+        ":vsfx",
+        "//lib/fmt/eutime:eutime",
+        "//lib/rt/ev:ev",
+        "//systems/club/bank/cardpay:cardpay",
+        "//systems/club/bank/wallet:wallet",
+        "//systems/club/base/kit:kit",
+        "//systems/club/calendar/cal:cal",
+        "//systems/club/notify/alerts:alerts",
+        "//systems/club/viva/vivawire:vivawire",
+    ],
+)
 
-c_test(name = "vivasync_layout_test", srcs = ["tests/vivasync_layout_test.c"] + _HUB, deps = _DEPS)
+c_test(
+    name = "vivasync_pick_test",
+    srcs = [
+        "tests/vivasync_pick_test.c",
+        "tests/vsfx.c",
+    ],
+    deps = [
+        ":vivasync",
+        ":vsfx",
+        "//lib/fmt/eutime:eutime",
+        "//lib/rt/ev:ev",
+        "//systems/club/bank/cardpay:cardpay",
+        "//systems/club/bank/wallet:wallet",
+        "//systems/club/base/kit:kit",
+        "//systems/club/calendar/cal:cal",
+        "//systems/club/notify/alerts:alerts",
+        "//systems/club/viva/vivawire:vivawire",
+    ],
+)
 
-c_test(name = "vivasync_fold_test", srcs = ["tests/vivasync_fold_test.c"] + _UNIT, deps = _DEPS)
+c_test(
+    name = "vivasync_react_test",
+    srcs = [
+        "tests/vivasync_react_test.c",
+        "tests/vsfx.c",
+    ],
+    deps = [
+        ":vivasync",
+        ":vsfx",
+        "//lib/fmt/eutime:eutime",
+        "//lib/rt/ev:ev",
+        "//systems/club/bank/cardpay:cardpay",
+        "//systems/club/bank/wallet:wallet",
+        "//systems/club/base/kit:kit",
+        "//systems/club/calendar/cal:cal",
+        "//systems/club/notify/alerts:alerts",
+        "//systems/club/viva/vivawire:vivawire",
+    ],
+)
 
-c_test(name = "vivasync_backoff_test", srcs = ["tests/vivasync_backoff_test.c"] + _UNIT, deps = _DEPS)
+c_test(
+    name = "vivasync_select_test",
+    srcs = [
+        "tests/vivasync_select_test.c",
+        "tests/vsfx.c",
+    ],
+    deps = [
+        ":vivasync",
+        ":vsfx",
+        "//lib/fmt/eutime:eutime",
+        "//lib/rt/ev:ev",
+        "//systems/club/bank/cardpay:cardpay",
+        "//systems/club/bank/wallet:wallet",
+        "//systems/club/base/kit:kit",
+        "//systems/club/calendar/cal:cal",
+        "//systems/club/notify/alerts:alerts",
+        "//systems/club/viva/vivawire:vivawire",
+    ],
+)
 
-c_test(name = "vivasync_pick_test", srcs = ["tests/vivasync_pick_test.c"] + _UNIT, deps = _DEPS)
+c_test(
+    name = "vivasync_pass_test",
+    srcs = [
+        "tests/vivasync_pass_test.c",
+        "tests/vshub.c",
+        "tests/vsviva.c",
+    ],
+    deps = [
+        ":vivasync",
+        ":vsfx",
+        "//lib/base/core:core",
+        "//lib/fmt/eutime:eutime",
+        "//lib/rt/ev:ev",
+        "//systems/club/bank/cardpay:cardpay",
+        "//systems/club/bank/wallet:wallet",
+        "//systems/club/base/hub:hub",
+        "//systems/club/base/kit:kit",
+        "//systems/club/calendar/cal:cal",
+        "//systems/club/notify/alerts:alerts",
+        "//systems/club/viva/vivawire:vivawire",
+    ],
+)
 
-c_test(name = "vivasync_react_test", srcs = ["tests/vivasync_react_test.c"] + _UNIT, deps = _DEPS)
-
-c_test(name = "vivasync_select_test", srcs = ["tests/vivasync_select_test.c"] + _UNIT, deps = _DEPS)
-
-c_test(name = "vivasync_pass_test", srcs = ["tests/vivasync_pass_test.c"] + _HUB, deps = _DEPS)
-
-c_test(name = "vivasync_trouble_test", srcs = ["tests/vivasync_trouble_test.c"] + _HUB, deps = _DEPS)
+c_test(
+    name = "vivasync_trouble_test",
+    srcs = [
+        "tests/vivasync_trouble_test.c",
+        "tests/vshub.c",
+        "tests/vsviva.c",
+    ],
+    deps = [
+        ":vivasync",
+        ":vsfx",
+        "//lib/base/core:core",
+        "//lib/fmt/eutime:eutime",
+        "//lib/rt/ev:ev",
+        "//systems/club/bank/cardpay:cardpay",
+        "//systems/club/bank/wallet:wallet",
+        "//systems/club/base/hub:hub",
+        "//systems/club/base/kit:kit",
+        "//systems/club/calendar/cal:cal",
+        "//systems/club/notify/alerts:alerts",
+        "//systems/club/viva/vivawire:vivawire",
+    ],
+)

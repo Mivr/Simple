@@ -15,46 +15,139 @@ c_library(
     visibility = ["PUBLIC"],
 )
 
-SALES_TEST_DEPS = [":sales", "//lib/fmt/eutime:eutime"]
+c_test(
+    name = "sales_layout_test",
+    srcs = ["tests/sales_layout_test.c", "tests/salesfx.c"],
+    deps = [
+        ":sales",
+        "//lib/fmt/eutime:eutime",
+        "//lib/rt/ev:ev",
+        "//lib/rt/rxwire:rxwire",
+    ],
+)
 
-c_test(name = "sales_layout_test", srcs = ["tests/sales_layout_test.c", "tests/salesfx.c"], deps = SALES_TEST_DEPS)
+c_test(
+    name = "sales_fold_test",
+    srcs = ["tests/sales_fold_test.c", "tests/salesfx.c"],
+    deps = [
+        ":sales",
+        "//lib/fmt/eutime:eutime",
+        "//lib/rt/ev:ev",
+    ],
+)
 
-c_test(name = "sales_fold_test", srcs = ["tests/sales_fold_test.c", "tests/salesfx.c"], deps = SALES_TEST_DEPS)
+c_test(
+    name = "sales_react_test",
+    srcs = ["tests/sales_react_test.c", "tests/salesfx.c"],
+    deps = [
+        ":sales",
+        "//lib/fmt/eutime:eutime",
+        "//lib/rt/ev:ev",
+    ],
+)
 
-c_test(name = "sales_react_test", srcs = ["tests/sales_react_test.c", "tests/salesfx.c"], deps = SALES_TEST_DEPS)
+c_test(
+    name = "sales_sources_test",
+    srcs = ["tests/sales_sources_test.c", "tests/salesfx.c"],
+    deps = [
+        ":sales",
+        "//lib/fmt/eutime:eutime",
+        "//lib/rt/ev:ev",
+    ],
+)
 
-c_test(name = "sales_sources_test", srcs = ["tests/sales_sources_test.c", "tests/salesfx.c"], deps = SALES_TEST_DEPS)
+c_test(
+    name = "sales_machine_test",
+    srcs = ["tests/sales_machine_test.c", "tests/salesfx.c"],
+    deps = [
+        ":sales",
+        "//lib/fmt/eutime:eutime",
+        "//lib/rt/ev:ev",
+    ],
+)
 
-c_test(name = "sales_machine_test", srcs = ["tests/sales_machine_test.c", "tests/salesfx.c"], deps = SALES_TEST_DEPS)
+c_test(
+    name = "sales_capacity_test",
+    srcs = ["tests/sales_capacity_test.c", "tests/salesfx.c"],
+    deps = [
+        ":sales",
+        "//lib/fmt/eutime:eutime",
+        "//lib/rt/ev:ev",
+    ],
+)
 
-c_test(name = "sales_capacity_test", srcs = ["tests/sales_capacity_test.c", "tests/salesfx.c"], deps = SALES_TEST_DEPS)
+c_test(
+    name = "sales_select_test",
+    srcs = ["tests/sales_select_test.c", "tests/salesfx.c"],
+    deps = [
+        ":sales",
+        "//lib/fmt/eutime:eutime",
+        "//lib/rt/ev:ev",
+    ],
+)
 
-c_test(name = "sales_select_test", srcs = ["tests/sales_select_test.c", "tests/salesfx.c"], deps = SALES_TEST_DEPS)
+c_test(
+    name = "sales_split_test",
+    srcs = ["tests/sales_split_test.c", "tests/salesfx.c"],
+    deps = [
+        ":sales",
+        "//lib/fmt/eutime:eutime",
+        "//lib/rt/ev:ev",
+    ],
+)
 
-c_test(name = "sales_split_test", srcs = ["tests/sales_split_test.c", "tests/salesfx.c"], deps = SALES_TEST_DEPS)
-
-c_test(name = "sales_receipts_test", srcs = ["tests/sales_receipts_test.c", "tests/salesfx.c"], deps = SALES_TEST_DEPS)
+c_test(
+    name = "sales_receipts_test",
+    srcs = ["tests/sales_receipts_test.c", "tests/salesfx.c"],
+    deps = [
+        ":sales",
+        "//lib/fmt/eutime:eutime",
+        "//lib/rt/ev:ev",
+    ],
+)
 
 c_test(
     name = "sales_property_test",
     srcs = ["tests/sales_property_test.c", "tests/salesfx.c", "tests/salesmodel.c"],
-    deps = SALES_TEST_DEPS,
+    deps = [
+        ":sales",
+        "//lib/fmt/eutime:eutime",
+        "//lib/rt/ev:ev",
+    ],
 )
 
 c_test(
     name = "sales_window_test",
     srcs = ["tests/sales_window_test.c", "tests/salesfx.c", "tests/salesmodel.c"],
-    deps = SALES_TEST_DEPS,
+    deps = [
+        ":sales",
+        "//lib/fmt/eutime:eutime",
+        "//lib/rt/ev:ev",
+    ],
 )
 
 c_test(
     name = "sales_replay_test",
     srcs = ["tests/sales_replay_test.c", "tests/salesfx.c"],
-    deps = SALES_TEST_DEPS + ["//lib/rt/rx:rx", "//lib/rt/elog:elog", "//lib/rt/rxindex:rxindex"],
+    deps = [
+        ":sales",
+        "//lib/fmt/eutime:eutime",
+        "//lib/rt/rx:rx",
+        "//lib/rt/elog:elog",
+        "//lib/rt/rxindex:rxindex",
+        "//lib/rt/ev:ev",
+    ],
 )
 
 c_test(
     name = "sales_rx_test",
     srcs = ["tests/sales_rx_test.c", "tests/salesfx.c"],
-    deps = SALES_TEST_DEPS + ["//lib/rt/rx:rx", "//lib/rt/elog:elog", "//lib/rt/rxindex:rxindex"],
+    deps = [
+        ":sales",
+        "//lib/fmt/eutime:eutime",
+        "//lib/rt/rx:rx",
+        "//lib/rt/elog:elog",
+        "//lib/rt/rxindex:rxindex",
+        "//lib/rt/ev:ev",
+    ],
 )

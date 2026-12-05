@@ -16,19 +16,57 @@ c_library(
     visibility = ["PUBLIC"],
 )
 
-_TEST_DEPS = [
-    ":claims",
-    "//lib/base/core:core",
-]
+c_test(
+    name = "claims_split_test",
+    srcs = ["tests/split_test.c"],
+    deps = [
+        ":claims",
+        "//lib/base/core:core",
+    ],
+)
 
-c_test(name = "claims_split_test", srcs = ["tests/split_test.c"], deps = _TEST_DEPS)
+c_test(
+    name = "claims_decode_test",
+    srcs = ["tests/decode_test.c"],
+    deps = [
+        ":claims",
+        "//lib/base/core:core",
+    ],
+)
 
-c_test(name = "claims_decode_test", srcs = ["tests/decode_test.c"], deps = _TEST_DEPS)
+c_test(
+    name = "claims_string_test",
+    srcs = ["tests/string_test.c", "tests/token.c"],
+    deps = [
+        ":claims",
+        "//lib/base/core:core",
+    ],
+)
 
-c_test(name = "claims_string_test", srcs = ["tests/string_test.c", "tests/token.c"], deps = _TEST_DEPS)
+c_test(
+    name = "claims_i64_test",
+    srcs = ["tests/i64_test.c", "tests/token.c"],
+    deps = [
+        ":claims",
+        "//lib/base/core:core",
+    ],
+)
 
-c_test(name = "claims_i64_test", srcs = ["tests/i64_test.c", "tests/token.c"], deps = _TEST_DEPS)
+c_test(
+    name = "claims_has_string_test",
+    srcs = ["tests/has_string_test.c", "tests/token.c"],
+    deps = [
+        ":claims",
+        "//lib/base/core:core",
+    ],
+)
 
-c_test(name = "claims_has_string_test", srcs = ["tests/has_string_test.c", "tests/token.c"], deps = _TEST_DEPS)
-
-c_fuzz(name = "claims_fuzz", srcs = ["tests/claims_fuzz.c"], deps = _TEST_DEPS + ["//lib/fmt/jutf8:jutf8"])
+c_fuzz(
+    name = "claims_fuzz",
+    srcs = ["tests/claims_fuzz.c"],
+    deps = [
+        ":claims",
+        "//lib/base/core:core",
+        "//lib/fmt/jutf8:jutf8",
+    ],
+)

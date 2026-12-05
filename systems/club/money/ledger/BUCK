@@ -21,29 +21,29 @@ c_library(
     name = "lgfx",
     srcs = ["tests/lgfx.c", "tests/lgfx_run.c"],
     headers = ["tests/lgfx.h"],
-    deps = ["//lib/fmt/eutime:eutime"],
+    deps = ["//lib/fmt/eutime:eutime", "//lib/base/core:core", "//lib/ds/textparts:textparts", "//lib/rt/ev:ev", "//systems/club/base/kit:kit"],
     exported_deps = [":ledger"],
 )
 
-c_test(name = "ledger_layout_test", srcs = ["tests/ledger_layout_test.c"], deps = [":lgfx"])
+c_test(name = "ledger_layout_test", srcs = ["tests/ledger_layout_test.c"], deps = [":lgfx", "//lib/rt/ev:ev", "//lib/rt/rxwire:rxwire", "//systems/club/money/ledger:ledger"])
 
-c_test(name = "ledger_names_test", srcs = ["tests/ledger_names_test.c"], deps = [":lgfx"])
+c_test(name = "ledger_names_test", srcs = ["tests/ledger_names_test.c"], deps = [":lgfx", "//systems/club/money/ledger:ledger"])
 
-c_test(name = "ledger_entry_test", srcs = ["tests/ledger_entry_test.c"], deps = [":lgfx"])
+c_test(name = "ledger_entry_test", srcs = ["tests/ledger_entry_test.c"], deps = [":lgfx", "//systems/club/money/ledger:ledger"])
 
-c_test(name = "ledger_position_test", srcs = ["tests/ledger_position_test.c"], deps = [":lgfx"])
+c_test(name = "ledger_position_test", srcs = ["tests/ledger_position_test.c"], deps = [":lgfx", "//systems/club/money/ledger:ledger"])
 
-c_test(name = "ledger_count_test", srcs = ["tests/ledger_count_test.c"], deps = [":lgfx"])
+c_test(name = "ledger_count_test", srcs = ["tests/ledger_count_test.c"], deps = [":lgfx", "//systems/club/money/ledger:ledger"])
 
-c_test(name = "ledger_text_test", srcs = ["tests/ledger_text_test.c"], deps = [":lgfx"])
+c_test(name = "ledger_text_test", srcs = ["tests/ledger_text_test.c"], deps = [":lgfx", "//lib/ds/textparts:textparts", "//systems/club/money/ledger:ledger"])
 
-c_test(name = "ledger_import_test", srcs = ["tests/ledger_import_test.c"], deps = [":lgfx"])
+c_test(name = "ledger_import_test", srcs = ["tests/ledger_import_test.c"], deps = [":lgfx", "//systems/club/money/ledger:ledger"])
 
-c_test(name = "ledger_capacity_test", srcs = ["tests/ledger_capacity_test.c"], deps = [":lgfx"])
+c_test(name = "ledger_capacity_test", srcs = ["tests/ledger_capacity_test.c"], deps = [":lgfx", "//systems/club/money/ledger:ledger"])
 
-c_test(name = "ledger_fold_test", srcs = ["tests/ledger_fold_test.c"], deps = [":lgfx"])
+c_test(name = "ledger_fold_test", srcs = ["tests/ledger_fold_test.c"], deps = [":lgfx", "//systems/club/money/ledger:ledger"])
 
-c_test(name = "ledger_select_test", srcs = ["tests/ledger_select_test.c"], deps = [":lgfx"])
+c_test(name = "ledger_select_test", srcs = ["tests/ledger_select_test.c"], deps = [":lgfx", "//systems/club/money/ledger:ledger"])
 
 c_library(
     name = "lgmodel",
@@ -53,7 +53,7 @@ c_library(
     exported_deps = [":ledger"],
 )
 
-c_test(name = "ledger_property_test", srcs = ["tests/ledger_property_test.c"], deps = [":lgfx", ":lgmodel"])
+c_test(name = "ledger_property_test", srcs = ["tests/ledger_property_test.c"], deps = [":lgfx", ":lgmodel", "//systems/club/money/ledger:ledger"])
 
 c_test(
     name = "ledger_rx_test",
@@ -64,15 +64,16 @@ c_test(
         "//lib/rt/elog:elog",
         "//lib/rt/rxindex:rxindex",
         "//systems/club/base/hub:hub",
+        "//systems/club/money/ledger:ledger",
     ],
 )
 
-c_test(name = "ledger_amount_test", srcs = ["tests/ledger_amount_test.c"], deps = [":lgfx"])
+c_test(name = "ledger_amount_test", srcs = ["tests/ledger_amount_test.c"], deps = [":lgfx", "//systems/club/money/ledger:ledger"])
 
-c_test(name = "ledger_replay_test", srcs = ["tests/ledger_replay_test.c"], deps = [":lgfx"])
+c_test(name = "ledger_replay_test", srcs = ["tests/ledger_replay_test.c"], deps = [":lgfx", "//systems/club/money/ledger:ledger"])
 
-c_test(name = "ledger_reasons_test", srcs = ["tests/ledger_reasons_test.c"], deps = [":lgfx"])
+c_test(name = "ledger_reasons_test", srcs = ["tests/ledger_reasons_test.c"], deps = [":lgfx", "//systems/club/money/ledger:ledger"])
 
-c_test(name = "ledger_voided_line_test", srcs = ["tests/ledger_voided_line_test.c"], deps = [":lgfx"])
+c_test(name = "ledger_voided_line_test", srcs = ["tests/ledger_voided_line_test.c"], deps = [":lgfx", "//systems/club/money/ledger:ledger"])
 
-c_test(name = "ledger_live_replay_test", srcs = ["tests/ledger_live_replay_test.c"], deps = [":lgfx"])
+c_test(name = "ledger_live_replay_test", srcs = ["tests/ledger_live_replay_test.c"], deps = [":lgfx", "//systems/club/money/ledger:ledger"])

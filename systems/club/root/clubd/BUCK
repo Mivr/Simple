@@ -52,23 +52,55 @@ c_library(
     visibility = ["PUBLIC"],
 )
 
-_TEST_DEPS = [
-    ":lisfx",
-    ":server",
-    "//lib/base/core:core",
-    "//lib/base/ports:ports",
-    "//lib/io/posix_listen:posix_listen",
-    "//lib/sim/simfs:simfs",
-    "//systems/club/access/keysync:keysync",
-    "//systems/club/people/people:people",
-    "//systems/club/root/app:app",
-    "//systems/club/root/app:netfx",
-]
-
 c_test(name = "args_test", srcs = ["tests/args_test.c"], deps = [":server", "//lib/base/core:core"])
 
-c_test(name = "loop_test", srcs = ["tests/loop_test.c", "tests/loopreg.c"], deps = _TEST_DEPS)
+c_test(
+    name = "loop_test",
+    srcs = ["tests/loop_test.c", "tests/loopreg.c"],
+    deps = [
+        ":lisfx",
+        ":server",
+        "//lib/base/core:core",
+        "//lib/base/ports:ports",
+        "//lib/io/posix_listen:posix_listen",
+        "//lib/sim/simfs:simfs",
+        "//systems/club/access/keysync:keysync",
+        "//systems/club/people/people:people",
+        "//systems/club/root/app:app",
+        "//systems/club/root/app:netfx",
+    ],
+)
 
-c_test(name = "loop_net_test", srcs = ["tests/loop_net_test.c", "tests/loopreg.c"], deps = _TEST_DEPS)
+c_test(
+    name = "loop_net_test",
+    srcs = ["tests/loop_net_test.c", "tests/loopreg.c"],
+    deps = [
+        ":lisfx",
+        ":server",
+        "//lib/base/core:core",
+        "//lib/base/ports:ports",
+        "//lib/io/posix_listen:posix_listen",
+        "//lib/sim/simfs:simfs",
+        "//systems/club/access/keysync:keysync",
+        "//systems/club/people/people:people",
+        "//systems/club/root/app:app",
+        "//systems/club/root/app:netfx",
+    ],
+)
 
-c_test(name = "client_test", srcs = ["tests/client_test.c", "tests/loopreg.c"], deps = _TEST_DEPS)
+c_test(
+    name = "client_test",
+    srcs = ["tests/client_test.c", "tests/loopreg.c"],
+    deps = [
+        ":lisfx",
+        ":server",
+        "//lib/base/core:core",
+        "//lib/base/ports:ports",
+        "//lib/io/posix_listen:posix_listen",
+        "//lib/sim/simfs:simfs",
+        "//systems/club/access/keysync:keysync",
+        "//systems/club/people/people:people",
+        "//systems/club/root/app:app",
+        "//systems/club/root/app:netfx",
+    ],
+)

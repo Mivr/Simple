@@ -9,6 +9,7 @@ c_library(
         "//lib/fmt/eutime:eutime",
         "//lib/fmt/jdom:jdom",
         "//lib/fmt/jutf8:jutf8",
+        "//lib/ds/textparts:textparts",
     ],
     exported_deps = [
         "//lib/fmt/mcp:mcp",
@@ -29,30 +30,80 @@ c_library(
         "//lib/fmt/eutime:eutime",
         "//lib/fmt/jdom:jdom",
         "//systems/club/base/hub:hub",
+        "//lib/ds/textparts:textparts",
+        "//lib/rt/ev:ev",
+        "//systems/club/base/kit:kit",
+        "//systems/club/notify/alerts:alerts",
+        "//systems/club/people/people:people",
     ],
     exported_deps = [":alerttool"],
 )
 
-_TEST_DEPS = [":atfx"]
+c_test(
+    name = "alerttool_examples_test",
+    srcs = ["tests/alerttool_examples_test.c"],
+    deps = [
+        ":atfx",
+        "//systems/club/notify/alerts:alerts",
+    ],
+)
 
-c_test(name = "alerttool_examples_test", srcs = ["tests/alerttool_examples_test.c"], deps = _TEST_DEPS)
+c_test(
+    name = "alerttool_args_test",
+    srcs = ["tests/alerttool_args_test.c"],
+    deps = [
+        ":atfx",
+    ],
+)
 
-c_test(name = "alerttool_args_test", srcs = ["tests/alerttool_args_test.c"], deps = _TEST_DEPS)
+c_test(
+    name = "alerttool_line_test",
+    srcs = ["tests/alerttool_line_test.c"],
+    deps = [
+        ":atfx",
+        "//systems/club/notify/alerts:alerts",
+    ],
+)
 
-c_test(name = "alerttool_line_test", srcs = ["tests/alerttool_line_test.c"], deps = _TEST_DEPS)
+c_test(
+    name = "alerttool_subject_test",
+    srcs = ["tests/alerttool_subject_test.c"],
+    deps = [
+        ":atfx",
+    ],
+)
 
-c_test(name = "alerttool_subject_test", srcs = ["tests/alerttool_subject_test.c"], deps = _TEST_DEPS)
+c_test(
+    name = "alerttool_mark_test",
+    srcs = ["tests/alerttool_mark_test.c"],
+    deps = [
+        ":atfx",
+        "//systems/club/notify/alerts:alerts",
+    ],
+)
 
-c_test(name = "alerttool_mark_test", srcs = ["tests/alerttool_mark_test.c"], deps = _TEST_DEPS)
+c_test(
+    name = "alerttool_paging_test",
+    srcs = ["tests/alerttool_paging_test.c"],
+    deps = [
+        ":atfx",
+    ],
+)
 
-c_test(name = "alerttool_paging_test", srcs = ["tests/alerttool_paging_test.c"], deps = _TEST_DEPS)
-
-c_test(name = "alerttool_warning_test", srcs = ["tests/alerttool_warning_test.c"], deps = _TEST_DEPS)
+c_test(
+    name = "alerttool_warning_test",
+    srcs = ["tests/alerttool_warning_test.c"],
+    deps = [
+        ":atfx",
+        "//systems/club/notify/alerts:alerts",
+    ],
+)
 
 c_test(
     name = "alerttool_table_test",
     srcs = ["tests/alerttool_table_test.c"],
-    deps = _TEST_DEPS + [
+    deps = [
+        ":atfx",
         ":alerttool",
         "//lib/base/core:core",
         "//lib/fmt/jdom:jdom",
@@ -62,10 +113,12 @@ c_test(
 c_fuzz(
     name = "alerttool_fuzz",
     srcs = ["tests/alerttool_fuzz.c"],
-    deps = _TEST_DEPS + [
+    deps = [
+        ":atfx",
         ":alerttool",
         "//lib/base/core:core",
         "//lib/fmt/jdom:jdom",
         "//lib/fmt/jutf8:jutf8",
+        "//systems/club/notify/alerts:alerts",
     ],
 )

@@ -13,22 +13,74 @@ c_library(
     visibility = ["PUBLIC"],
 )
 
-_TEST_DEPS = [
-    ":dlog",
-    "//lib/sim/simfs:simfs",
-    "//lib/base/ports:ports",
-    "//lib/base/core:core",
-    "//lib/rt/ev:ev",
-]
+c_test(
+    name = "dlog_open_test",
+    srcs = ["tests/dlog_open_test.c"],
+    deps = [
+        ":dlog",
+        "//lib/sim/simfs:simfs",
+        "//lib/base/ports:ports",
+        "//lib/base/core:core",
+        "//lib/rt/ev:ev",
+    ],
+)
 
-c_test(name = "dlog_open_test", srcs = ["tests/dlog_open_test.c"], deps = _TEST_DEPS)
+c_test(
+    name = "dlog_replay_test",
+    srcs = ["tests/dlog_replay_test.c"],
+    deps = [
+        ":dlog",
+        "//lib/sim/simfs:simfs",
+        "//lib/base/ports:ports",
+        "//lib/base/core:core",
+        "//lib/rt/ev:ev",
+    ],
+)
 
-c_test(name = "dlog_replay_test", srcs = ["tests/dlog_replay_test.c"], deps = _TEST_DEPS)
+c_test(
+    name = "dlog_torn_test",
+    srcs = ["tests/dlog_torn_test.c"],
+    deps = [
+        ":dlog",
+        "//lib/sim/simfs:simfs",
+        "//lib/base/ports:ports",
+        "//lib/base/core:core",
+        "//lib/rt/ev:ev",
+    ],
+)
 
-c_test(name = "dlog_torn_test", srcs = ["tests/dlog_torn_test.c"], deps = _TEST_DEPS)
+c_test(
+    name = "dlog_fault_test",
+    srcs = ["tests/dlog_fault_test.c"],
+    deps = [
+        ":dlog",
+        "//lib/sim/simfs:simfs",
+        "//lib/base/ports:ports",
+        "//lib/base/core:core",
+        "//lib/rt/ev:ev",
+    ],
+)
 
-c_test(name = "dlog_fault_test", srcs = ["tests/dlog_fault_test.c"], deps = _TEST_DEPS)
+c_test(
+    name = "dlog_batch_test",
+    srcs = ["tests/dlog_batch_test.c"],
+    deps = [
+        ":dlog",
+        "//lib/sim/simfs:simfs",
+        "//lib/base/ports:ports",
+        "//lib/base/core:core",
+        "//lib/rt/ev:ev",
+    ],
+)
 
-c_test(name = "dlog_batch_test", srcs = ["tests/dlog_batch_test.c"], deps = _TEST_DEPS)
-
-c_test(name = "dlog_batch_fault_test", srcs = ["tests/dlog_batch_fault_test.c"], deps = _TEST_DEPS)
+c_test(
+    name = "dlog_batch_fault_test",
+    srcs = ["tests/dlog_batch_fault_test.c"],
+    deps = [
+        ":dlog",
+        "//lib/sim/simfs:simfs",
+        "//lib/base/ports:ports",
+        "//lib/base/core:core",
+        "//lib/rt/ev:ev",
+    ],
+)

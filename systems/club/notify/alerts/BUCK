@@ -22,36 +22,36 @@ c_library(
     name = "nfx",
     srcs = ["tests/nfx.c"],
     headers = ["tests/nfx.h"],
-    deps = [],
+    deps = ["//lib/ds/textparts:textparts", "//lib/rt/ev:ev", "//systems/club/base/kit:kit"],
     exported_deps = [":alerts"],
 )
 
-c_test(name = "alerts_layout_test", srcs = ["tests/alerts_layout_test.c"], deps = [":nfx"])
+c_test(name = "alerts_layout_test", srcs = ["tests/alerts_layout_test.c"], deps = [":nfx", "//lib/rt/ev:ev", "//systems/club/notify/alerts:alerts"])
 
-c_test(name = "alerts_kinds_test", srcs = ["tests/alerts_kinds_test.c"], deps = [":nfx"])
+c_test(name = "alerts_kinds_test", srcs = ["tests/alerts_kinds_test.c"], deps = [":nfx", "//systems/club/notify/alerts:alerts"])
 
-c_test(name = "alerts_raise_test", srcs = ["tests/alerts_raise_test.c"], deps = [":nfx"])
+c_test(name = "alerts_raise_test", srcs = ["tests/alerts_raise_test.c"], deps = [":nfx", "//systems/club/notify/alerts:alerts"])
 
-c_test(name = "alerts_done_test", srcs = ["tests/alerts_done_test.c"], deps = [":nfx"])
+c_test(name = "alerts_done_test", srcs = ["tests/alerts_done_test.c"], deps = [":nfx", "//systems/club/notify/alerts:alerts"])
 
-c_test(name = "alerts_note_test", srcs = ["tests/alerts_note_test.c"], deps = [":nfx"])
+c_test(name = "alerts_note_test", srcs = ["tests/alerts_note_test.c"], deps = [":nfx", "//lib/ds/textparts:textparts", "//systems/club/notify/alerts:alerts"])
 
-c_test(name = "alerts_fold_test", srcs = ["tests/alerts_fold_test.c"], deps = [":nfx"])
+c_test(name = "alerts_fold_test", srcs = ["tests/alerts_fold_test.c"], deps = [":nfx", "//systems/club/notify/alerts:alerts"])
 
-c_test(name = "alerts_index_test", srcs = ["tests/alerts_index_test.c"], deps = [":nfx"])
+c_test(name = "alerts_index_test", srcs = ["tests/alerts_index_test.c"], deps = [":nfx", "//systems/club/notify/alerts:alerts"])
 
-c_test(name = "alerts_capacity_test", srcs = ["tests/alerts_capacity_test.c"], deps = [":nfx"])
+c_test(name = "alerts_capacity_test", srcs = ["tests/alerts_capacity_test.c"], deps = [":nfx", "//systems/club/notify/alerts:alerts"])
 
-c_test(name = "alerts_list_test", srcs = ["tests/alerts_list_test.c"], deps = [":nfx", "//lib/fmt/eutime:eutime"])
+c_test(name = "alerts_list_test", srcs = ["tests/alerts_list_test.c"], deps = [":nfx", "//lib/fmt/eutime:eutime", "//systems/club/notify/alerts:alerts"])
 
-c_test(name = "alerts_replay_test", srcs = ["tests/alerts_replay_test.c"], deps = [":nfx"])
+c_test(name = "alerts_replay_test", srcs = ["tests/alerts_replay_test.c"], deps = [":nfx", "//systems/club/notify/alerts:alerts"])
 
-c_test(name = "alerts_close_labour_kinds_test", srcs = ["tests/alerts_close_labour_kinds_test.c"], deps = [":nfx"])
+c_test(name = "alerts_close_labour_kinds_test", srcs = ["tests/alerts_close_labour_kinds_test.c"], deps = [":nfx", "//systems/club/notify/alerts:alerts"])
 
-c_test(name = "alerts_old_log_test", srcs = ["tests/alerts_old_log_test.c"], deps = [":nfx"])
+c_test(name = "alerts_old_log_test", srcs = ["tests/alerts_old_log_test.c"], deps = [":nfx", "//systems/club/notify/alerts:alerts"])
 
 c_test(
     name = "alerts_hub_test",
     srcs = ["tests/alerts_hub_test.c"],
-    deps = [":nfx", "//lib/rt/rx:rx", "//systems/club/base/hub:hub"],
+    deps = [":nfx", "//lib/rt/rx:rx", "//systems/club/base/hub:hub", "//lib/rt/ev:ev", "//systems/club/base/kit:kit", "//systems/club/notify/alerts:alerts"],
 )

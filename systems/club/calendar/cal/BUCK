@@ -16,46 +16,112 @@ c_library(
     visibility = ["PUBLIC"],
 )
 
-c_test(name = "cal_layout_test", srcs = ["tests/cal_layout_test.c", "tests/calfx.c"], deps = [":cal"])
+c_test(name = "cal_layout_test", srcs = ["tests/cal_layout_test.c", "tests/calfx.c"], deps = [":cal", "//lib/rt/ev:ev", "//lib/rt/rxwire:rxwire"])
 
-c_test(name = "cal_fold_test", srcs = ["tests/cal_fold_test.c", "tests/calfx.c"], deps = [":cal"])
+c_test(name = "cal_fold_test", srcs = ["tests/cal_fold_test.c", "tests/calfx.c"], deps = [":cal", "//lib/rt/ev:ev"])
 
-c_test(name = "cal_react_test", srcs = ["tests/cal_react_test.c", "tests/calfx.c"], deps = [":cal"])
+c_test(name = "cal_react_test", srcs = ["tests/cal_react_test.c", "tests/calfx.c"], deps = [":cal", "//lib/rt/ev:ev"])
 
-c_test(name = "cal_capacity_test", srcs = ["tests/cal_capacity_test.c", "tests/calfx.c"], deps = [":cal"])
+c_test(name = "cal_capacity_test", srcs = ["tests/cal_capacity_test.c", "tests/calfx.c"], deps = [":cal", "//lib/rt/ev:ev"])
 
-c_test(name = "cal_upcoming_test", srcs = ["tests/cal_upcoming_test.c", "tests/calfx.c"], deps = [":cal"])
+c_test(name = "cal_upcoming_test", srcs = ["tests/cal_upcoming_test.c", "tests/calfx.c"], deps = [":cal", "//lib/rt/ev:ev"])
 
 c_test(
     name = "cal_rx_test",
     srcs = ["tests/cal_rx_test.c", "tests/calfx.c"],
-    deps = [":cal", "//lib/rt/rx:rx", "//lib/rt/elog:elog", "//lib/rt/rxindex:rxindex"],
+    deps = [":cal", "//lib/rt/rx:rx", "//lib/rt/elog:elog", "//lib/rt/rxindex:rxindex", "//lib/rt/ev:ev"],
 )
 
-_SERIES_FX = ["tests/calfx.c", "tests/calsfx.c"]
+c_test(name = "cal_series_layout_test", srcs = ["tests/cal_series_layout_test.c"], deps = [":cal", "//lib/rt/ev:ev"])
 
-c_test(name = "cal_series_layout_test", srcs = ["tests/cal_series_layout_test.c"], deps = [":cal"])
+c_test(
+    name = "cal_series_fold_test",
+    srcs = [
+        "tests/cal_series_fold_test.c",
+        "tests/calfx.c",
+        "tests/calsfx.c",
+    ],
+    deps = [":cal", "//lib/rt/ev:ev"],
+)
 
-c_test(name = "cal_series_fold_test", srcs = ["tests/cal_series_fold_test.c"] + _SERIES_FX, deps = [":cal"])
+c_test(
+    name = "cal_series_react_test",
+    srcs = [
+        "tests/cal_series_react_test.c",
+        "tests/calfx.c",
+        "tests/calsfx.c",
+    ],
+    deps = [":cal", "//lib/rt/ev:ev"],
+)
 
-c_test(name = "cal_series_react_test", srcs = ["tests/cal_series_react_test.c"] + _SERIES_FX, deps = [":cal"])
+c_test(
+    name = "cal_gap_test",
+    srcs = [
+        "tests/cal_gap_test.c",
+        "tests/calfx.c",
+        "tests/calsfx.c",
+    ],
+    deps = [":cal", "//lib/rt/ev:ev"],
+)
 
-c_test(name = "cal_gap_test", srcs = ["tests/cal_gap_test.c"] + _SERIES_FX, deps = [":cal"])
+c_test(
+    name = "cal_series_capacity_test",
+    srcs = [
+        "tests/cal_series_capacity_test.c",
+        "tests/calfx.c",
+        "tests/calsfx.c",
+    ],
+    deps = [":cal", "//lib/rt/ev:ev"],
+)
 
-c_test(name = "cal_series_capacity_test", srcs = ["tests/cal_series_capacity_test.c"] + _SERIES_FX, deps = [":cal"])
+c_test(
+    name = "cal_select_test",
+    srcs = [
+        "tests/cal_select_test.c",
+        "tests/calfx.c",
+        "tests/calsfx.c",
+    ],
+    deps = [":cal", "//lib/rt/ev:ev"],
+)
 
-c_test(name = "cal_select_test", srcs = ["tests/cal_select_test.c"] + _SERIES_FX, deps = [":cal"])
+c_test(
+    name = "cal_series_select_test",
+    srcs = [
+        "tests/cal_series_select_test.c",
+        "tests/calfx.c",
+        "tests/calsfx.c",
+    ],
+    deps = [":cal", "//lib/rt/ev:ev"],
+)
 
-c_test(name = "cal_series_select_test", srcs = ["tests/cal_series_select_test.c"] + _SERIES_FX, deps = [":cal"])
+c_test(
+    name = "cal_mirror_test",
+    srcs = [
+        "tests/cal_mirror_test.c",
+        "tests/calfx.c",
+        "tests/calsfx.c",
+    ],
+    deps = [":cal", "//lib/rt/ev:ev"],
+)
 
-c_test(name = "cal_mirror_test", srcs = ["tests/cal_mirror_test.c"] + _SERIES_FX, deps = [":cal"])
-
-c_test(name = "cal_wave1_log_test", srcs = ["tests/cal_wave1_log_test.c"] + _SERIES_FX, deps = [":cal"])
+c_test(
+    name = "cal_wave1_log_test",
+    srcs = [
+        "tests/cal_wave1_log_test.c",
+        "tests/calfx.c",
+        "tests/calsfx.c",
+    ],
+    deps = [":cal", "//lib/rt/ev:ev"],
+)
 
 c_test(
     name = "cal_module_rx_test",
-    srcs = ["tests/cal_module_rx_test.c"] + _SERIES_FX,
-    deps = [":cal", "//lib/rt/rx:rx", "//lib/rt/elog:elog", "//lib/rt/rxindex:rxindex"],
+    srcs = [
+        "tests/cal_module_rx_test.c",
+        "tests/calfx.c",
+        "tests/calsfx.c",
+    ],
+    deps = [":cal", "//lib/rt/rx:rx", "//lib/rt/elog:elog", "//lib/rt/rxindex:rxindex", "//lib/rt/ev:ev", "//lib/rt/rxwire:rxwire"],
 )
 
-c_fuzz(name = "cal_react_fuzz", srcs = ["tests/cal_react_fuzz.c"], deps = [":cal"])
+c_fuzz(name = "cal_react_fuzz", srcs = ["tests/cal_react_fuzz.c"], deps = [":cal", "//lib/rt/ev:ev"])

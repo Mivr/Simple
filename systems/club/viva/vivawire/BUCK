@@ -27,32 +27,149 @@ c_library(
     exported_deps = [":vivawire"],
 )
 
-_FX = ["tests/vivafx.c"]
+c_test(name = "vivawire_layout_test", srcs = ["tests/vivawire_layout_test.c"], deps = [":vivawire", "//lib/rt/ev:ev"])
 
-_FX_DEPS = [":vivafx", ":vivawire", "//lib/fmt/eutime:eutime"]
+c_test(
+    name = "vivawire_text_test",
+    srcs = [
+        "tests/vivawire_text_test.c",
+        "tests/vivafx.c",
+    ],
+    deps = [
+        ":vivafx",
+        ":vivawire",
+        "//lib/fmt/eutime:eutime",
+        "//lib/base/core:core",
+        "//lib/rt/ev:ev",
+        "//systems/club/bank/cardpay:cardpay",
+        "//systems/club/bank/wallet:wallet",
+    ],
+)
 
-c_test(name = "vivawire_layout_test", srcs = ["tests/vivawire_layout_test.c"], deps = [":vivawire"])
+c_test(
+    name = "vivawire_build_test",
+    srcs = [
+        "tests/vivawire_build_test.c",
+        "tests/vivafx.c",
+    ],
+    deps = [
+        ":vivafx",
+        ":vivawire",
+        "//lib/fmt/eutime:eutime",
+        "//lib/base/core:core",
+        "//lib/rt/ev:ev",
+        "//systems/club/bank/cardpay:cardpay",
+        "//systems/club/bank/wallet:wallet",
+    ],
+)
 
-c_test(name = "vivawire_text_test", srcs = ["tests/vivawire_text_test.c"] + _FX, deps = _FX_DEPS)
+c_test(
+    name = "vivawire_refuse_test",
+    srcs = [
+        "tests/vivawire_refuse_test.c",
+        "tests/vivafx.c",
+    ],
+    deps = [
+        ":vivafx",
+        ":vivawire",
+        "//lib/fmt/eutime:eutime",
+        "//lib/base/core:core",
+        "//lib/rt/ev:ev",
+        "//systems/club/bank/cardpay:cardpay",
+        "//systems/club/bank/wallet:wallet",
+    ],
+)
 
-c_test(name = "vivawire_build_test", srcs = ["tests/vivawire_build_test.c"] + _FX, deps = _FX_DEPS)
+c_test(
+    name = "vivawire_answer_test",
+    srcs = [
+        "tests/vivawire_answer_test.c",
+        "tests/vivafx.c",
+    ],
+    deps = [
+        ":vivafx",
+        ":vivawire",
+        "//lib/fmt/eutime:eutime",
+        "//lib/base/core:core",
+        "//lib/rt/ev:ev",
+        "//systems/club/bank/cardpay:cardpay",
+        "//systems/club/bank/wallet:wallet",
+    ],
+)
 
-c_test(name = "vivawire_refuse_test", srcs = ["tests/vivawire_refuse_test.c"] + _FX, deps = _FX_DEPS)
+c_test(
+    name = "vivawire_token_test",
+    srcs = [
+        "tests/vivawire_token_test.c",
+        "tests/vivafx.c",
+    ],
+    deps = [
+        ":vivafx",
+        ":vivawire",
+        "//lib/fmt/eutime:eutime",
+        "//lib/base/core:core",
+        "//lib/rt/ev:ev",
+        "//systems/club/bank/cardpay:cardpay",
+        "//systems/club/bank/wallet:wallet",
+    ],
+)
 
-c_test(name = "vivawire_answer_test", srcs = ["tests/vivawire_answer_test.c"] + _FX, deps = _FX_DEPS)
+c_test(
+    name = "vivawire_sales_test",
+    srcs = [
+        "tests/vivawire_sales_test.c",
+        "tests/vivafx.c",
+    ],
+    deps = [
+        ":vivafx",
+        ":vivawire",
+        "//lib/fmt/eutime:eutime",
+        "//lib/base/core:core",
+        "//lib/rt/ev:ev",
+        "//systems/club/bank/cardpay:cardpay",
+        "//systems/club/bank/wallet:wallet",
+    ],
+)
 
-c_test(name = "vivawire_token_test", srcs = ["tests/vivawire_token_test.c"] + _FX, deps = _FX_DEPS)
+c_test(
+    name = "vivawire_wallets_test",
+    srcs = [
+        "tests/vivawire_wallets_test.c",
+        "tests/vivafx.c",
+    ],
+    deps = [
+        ":vivafx",
+        ":vivawire",
+        "//lib/fmt/eutime:eutime",
+        "//lib/base/core:core",
+        "//lib/rt/ev:ev",
+        "//systems/club/bank/cardpay:cardpay",
+        "//systems/club/bank/wallet:wallet",
+    ],
+)
 
-c_test(name = "vivawire_sales_test", srcs = ["tests/vivawire_sales_test.c"] + _FX, deps = _FX_DEPS)
-
-c_test(name = "vivawire_wallets_test", srcs = ["tests/vivawire_wallets_test.c"] + _FX, deps = _FX_DEPS)
-
-c_test(name = "vivawire_payees_test", srcs = ["tests/vivawire_payees_test.c"] + _FX, deps = _FX_DEPS)
+c_test(
+    name = "vivawire_payees_test",
+    srcs = [
+        "tests/vivawire_payees_test.c",
+        "tests/vivafx.c",
+    ],
+    deps = [
+        ":vivafx",
+        ":vivawire",
+        "//lib/fmt/eutime:eutime",
+        "//lib/base/core:core",
+        "//lib/rt/ev:ev",
+        "//systems/club/bank/cardpay:cardpay",
+        "//systems/club/bank/wallet:wallet",
+        "//systems/club/base/kit:kit",
+    ],
+)
 
 c_fuzz(
     name = "viva_parse_fuzz",
     srcs = ["tests/viva_parse_fuzz.c"],
-    deps = [":vivawire", "//lib/fmt/eutime:eutime"],
+    deps = [":vivawire", "//lib/fmt/eutime:eutime", "//lib/base/core:core", "//lib/rt/ev:ev", "//systems/club/bank/cardpay:cardpay", "//systems/club/bank/wallet:wallet"],
 )
 
-c_fuzz(name = "viva_build_fuzz", srcs = ["tests/viva_build_fuzz.c"], deps = [":vivawire"])
+c_fuzz(name = "viva_build_fuzz", srcs = ["tests/viva_build_fuzz.c"], deps = [":vivawire", "//lib/base/core:core"])

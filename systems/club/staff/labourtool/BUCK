@@ -42,40 +42,81 @@ c_library(
         "//systems/club/notify/alerts:alerts",
         "//systems/club/people/people:people",
         "//systems/club/staff/shifts:shifts",
+        "//lib/rt/ev:ev",
+        "//systems/club/staff/contracts:contracts",
     ],
     exported_deps = [":labourtool"],
 )
 
-_TEST_DEPS = [":ltfx"]
+c_test(
+    name = "labourtool_examples_test",
+    srcs = ["tests/labourtool_examples_test.c"],
+    deps = [
+        ":ltfx",
+    ],
+)
 
-c_test(name = "labourtool_examples_test", srcs = ["tests/labourtool_examples_test.c"], deps = _TEST_DEPS)
-
-c_test(name = "labourtool_args_test", srcs = ["tests/labourtool_args_test.c"], deps = _TEST_DEPS)
+c_test(
+    name = "labourtool_args_test",
+    srcs = ["tests/labourtool_args_test.c"],
+    deps = [
+        ":ltfx",
+    ],
+)
 
 c_test(
     name = "labourtool_table_test",
     srcs = ["tests/labourtool_table_test.c"],
-    deps = _TEST_DEPS + [
+    deps = [
+        ":ltfx",
         "//lib/base/core:core",
         "//lib/fmt/jdom:jdom",
         "//lib/fmt/mcp:mcp",
+        "//systems/club/staff/labourtool:labourtool",
     ],
 )
 
-c_test(name = "labourtool_contract_test", srcs = ["tests/labourtool_contract_test.c"], deps = _TEST_DEPS)
+c_test(
+    name = "labourtool_contract_test",
+    srcs = ["tests/labourtool_contract_test.c"],
+    deps = [
+        ":ltfx",
+    ],
+)
 
-c_test(name = "labourtool_report_test", srcs = ["tests/labourtool_report_test.c"], deps = _TEST_DEPS)
+c_test(
+    name = "labourtool_report_test",
+    srcs = ["tests/labourtool_report_test.c"],
+    deps = [
+        ":ltfx",
+    ],
+)
 
-c_test(name = "labourtool_schedule_test", srcs = ["tests/labourtool_schedule_test.c"], deps = _TEST_DEPS)
+c_test(
+    name = "labourtool_schedule_test",
+    srcs = ["tests/labourtool_schedule_test.c"],
+    deps = [
+        ":ltfx",
+        "//systems/club/staff/contracts:contracts",
+    ],
+)
 
-c_test(name = "labourtool_coverage_test", srcs = ["tests/labourtool_coverage_test.c"], deps = _TEST_DEPS)
+c_test(
+    name = "labourtool_coverage_test",
+    srcs = ["tests/labourtool_coverage_test.c"],
+    deps = [
+        ":ltfx",
+    ],
+)
 
 c_fuzz(
     name = "labourtool_fuzz",
     srcs = ["tests/labourtool_fuzz.c"],
-    deps = _TEST_DEPS + [
+    deps = [
+        ":ltfx",
         "//lib/base/core:core",
         "//lib/fmt/jdom:jdom",
         "//lib/fmt/jutf8:jutf8",
+        "//systems/club/staff/labourtool:labourtool",
     ],
 )

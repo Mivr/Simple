@@ -16,16 +16,54 @@ c_library(
     visibility = ["PUBLIC"],
 )
 
-_FIXTURE = ["tests/kwfx.c", "tests/kwfx_moduli.c"]
+c_test(
+    name = "keywire_doc_test",
+    srcs = [
+        "tests/doc_test.c",
+        "tests/kwfx.c",
+        "tests/kwfx_moduli.c",
+    ],
+    deps = [":keywire", "//lib/base/core:core", "//lib/io/rs256:rs256"],
+)
 
-c_test(name = "keywire_doc_test", srcs = ["tests/doc_test.c"] + _FIXTURE, deps = [":keywire"])
+c_test(
+    name = "keywire_skip_test",
+    srcs = [
+        "tests/skip_test.c",
+        "tests/kwfx.c",
+        "tests/kwfx_moduli.c",
+    ],
+    deps = [":keywire", "//lib/base/core:core"],
+)
 
-c_test(name = "keywire_skip_test", srcs = ["tests/skip_test.c"] + _FIXTURE, deps = [":keywire"])
+c_test(
+    name = "keywire_host_test",
+    srcs = [
+        "tests/host_test.c",
+        "tests/kwfx.c",
+        "tests/kwfx_moduli.c",
+    ],
+    deps = [":keywire", "//lib/base/core:core"],
+)
 
-c_test(name = "keywire_host_test", srcs = ["tests/host_test.c"] + _FIXTURE, deps = [":keywire"])
+c_test(name = "keywire_build_test", srcs = ["tests/build_test.c"], deps = [":keywire", "//lib/base/core:core"])
 
-c_test(name = "keywire_build_test", srcs = ["tests/build_test.c"], deps = [":keywire"])
+c_test(
+    name = "keywire_parse_test",
+    srcs = [
+        "tests/parse_test.c",
+        "tests/kwfx.c",
+        "tests/kwfx_moduli.c",
+    ],
+    deps = [":keywire", "//lib/base/core:core"],
+)
 
-c_test(name = "keywire_parse_test", srcs = ["tests/parse_test.c"] + _FIXTURE, deps = [":keywire"])
-
-c_fuzz(name = "keywire_fuzz", srcs = ["tests/keywire_fuzz.c"] + _FIXTURE, deps = [":keywire"])
+c_fuzz(
+    name = "keywire_fuzz",
+    srcs = [
+        "tests/keywire_fuzz.c",
+        "tests/kwfx.c",
+        "tests/kwfx_moduli.c",
+    ],
+    deps = [":keywire", "//lib/base/core:core", "//lib/io/rs256:rs256"],
+)

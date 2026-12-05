@@ -10,6 +10,7 @@ c_library(
         "//lib/fmt/jnum:jnum",
         "//lib/fmt/jpull:jpull",
         "//lib/fmt/jw:jw",
+        "//lib/rt/ev:ev",
     ],
     exported_deps = [
         "//lib/base/core:core",
@@ -25,23 +26,23 @@ c_library(
     name = "d1fx",
     srcs = ["tests/d1fx.c", "tests/d1fx_sql.c"],
     headers = ["tests/d1fx.h"],
-    deps = [],
+    deps = ["//lib/base/core:core", "//lib/ds/textparts:textparts", "//lib/rt/ev:ev", "//systems/club/base/kit:kit", "//systems/club/calendar/cal:cal", "//systems/club/reservations/resv:resv"],
     exported_deps = [":d1wire"],
 )
 
-c_test(name = "d1wire_time_test", srcs = ["tests/d1wire_time_test.c"], deps = [":d1wire"])
+c_test(name = "d1wire_time_test", srcs = ["tests/d1wire_time_test.c"], deps = [":d1wire", "//lib/base/core:core"])
 
-c_test(name = "d1wire_text_test", srcs = ["tests/d1wire_text_test.c"], deps = [":d1wire", "//lib/fmt/eutime:eutime"])
+c_test(name = "d1wire_text_test", srcs = ["tests/d1wire_text_test.c"], deps = [":d1wire", "//lib/fmt/eutime:eutime", "//lib/base/core:core", "//systems/club/base/kit:kit"])
 
-c_test(name = "d1wire_config_test", srcs = ["tests/d1wire_config_test.c"], deps = [":d1wire", ":d1fx", "//lib/fmt/jdom:jdom"])
+c_test(name = "d1wire_config_test", srcs = ["tests/d1wire_config_test.c"], deps = [":d1wire", ":d1fx", "//lib/fmt/jdom:jdom", "//lib/base/core:core"])
 
-c_test(name = "d1wire_build_test", srcs = ["tests/d1wire_build_test.c"], deps = [":d1wire", ":d1fx", "//lib/fmt/jdom:jdom"])
+c_test(name = "d1wire_build_test", srcs = ["tests/d1wire_build_test.c"], deps = [":d1wire", ":d1fx", "//lib/fmt/jdom:jdom", "//lib/base/core:core", "//systems/club/reservations/resv:resv"])
 
-c_test(name = "d1wire_book_test", srcs = ["tests/d1wire_book_test.c"], deps = [":d1wire", ":d1fx", "//lib/fmt/jdom:jdom"])
+c_test(name = "d1wire_book_test", srcs = ["tests/d1wire_book_test.c"], deps = [":d1wire", ":d1fx", "//lib/fmt/jdom:jdom", "//lib/base/core:core", "//systems/club/base/kit:kit", "//systems/club/reservations/resv:resv"])
 
-c_test(name = "d1wire_refuse_test", srcs = ["tests/d1wire_refuse_test.c"], deps = [":d1wire", ":d1fx", "//lib/fmt/jdom:jdom"])
+c_test(name = "d1wire_refuse_test", srcs = ["tests/d1wire_refuse_test.c"], deps = [":d1wire", ":d1fx", "//lib/fmt/jdom:jdom", "//lib/base/core:core", "//systems/club/reservations/resv:resv"])
 
-c_test(name = "d1wire_layout_test", srcs = ["tests/d1wire_layout_test.c"], deps = [":d1wire", ":d1fx", "//lib/fmt/jdom:jdom"])
+c_test(name = "d1wire_layout_test", srcs = ["tests/d1wire_layout_test.c"], deps = [":d1wire", ":d1fx", "//lib/fmt/jdom:jdom", "//lib/base/core:core"])
 
 c_test(name = "d1wire_events_test", srcs = ["tests/d1wire_events_test.c"], deps = [":d1wire", ":d1fx"])
 
@@ -49,20 +50,20 @@ c_test(name = "d1wire_event_rows_test", srcs = ["tests/d1wire_event_rows_test.c"
 
 c_test(name = "d1wire_series_test", srcs = ["tests/d1wire_series_test.c"], deps = [":d1wire", ":d1fx"])
 
-c_test(name = "d1wire_resv_test", srcs = ["tests/d1wire_resv_test.c"], deps = [":d1wire", ":d1fx"])
+c_test(name = "d1wire_resv_test", srcs = ["tests/d1wire_resv_test.c"], deps = [":d1wire", ":d1fx", "//lib/base/core:core", "//lib/ds/textparts:textparts", "//systems/club/reservations/resv:resv"])
 
-c_test(name = "d1wire_resv_rules_test", srcs = ["tests/d1wire_resv_rules_test.c"], deps = [":d1wire", ":d1fx"])
+c_test(name = "d1wire_resv_rules_test", srcs = ["tests/d1wire_resv_rules_test.c"], deps = [":d1wire", ":d1fx", "//systems/club/reservations/resv:resv"])
 
 c_test(name = "d1wire_missing_test", srcs = ["tests/d1wire_missing_test.c"], deps = [":d1wire", ":d1fx"])
 
-c_test(name = "d1wire_check_test", srcs = ["tests/d1wire_check_test.c"], deps = [":d1wire", ":d1fx"])
+c_test(name = "d1wire_check_test", srcs = ["tests/d1wire_check_test.c"], deps = [":d1wire", ":d1fx", "//systems/club/base/kit:kit", "//systems/club/reservations/resv:resv"])
 
-c_test(name = "d1wire_push_test", srcs = ["tests/d1wire_push_test.c"], deps = [":d1wire", ":d1fx"])
+c_test(name = "d1wire_push_test", srcs = ["tests/d1wire_push_test.c"], deps = [":d1wire", ":d1fx", "//lib/base/core:core", "//systems/club/reservations/resv:resv"])
 
 c_test(name = "d1wire_outcome_test", srcs = ["tests/d1wire_outcome_test.c"], deps = [":d1wire", ":d1fx"])
 
-c_test(name = "d1wire_guest_test", srcs = ["tests/d1wire_guest_test.c"], deps = [":d1wire", ":d1fx"])
+c_test(name = "d1wire_guest_test", srcs = ["tests/d1wire_guest_test.c"], deps = [":d1wire", ":d1fx", "//lib/base/core:core", "//systems/club/reservations/resv:resv"])
 
-c_fuzz(name = "d1wire_parse_fuzz", srcs = ["tests/d1wire_parse_fuzz.c"], deps = [":d1wire", ":d1fx"])
+c_fuzz(name = "d1wire_parse_fuzz", srcs = ["tests/d1wire_parse_fuzz.c"], deps = [":d1wire", ":d1fx", "//lib/rt/ev:ev", "//systems/club/reservations/resv:resv"])
 
-c_fuzz(name = "d1wire_build_fuzz", srcs = ["tests/d1wire_build_fuzz.c"], deps = [":d1wire", ":d1fx", "//lib/fmt/jdom:jdom"])
+c_fuzz(name = "d1wire_build_fuzz", srcs = ["tests/d1wire_build_fuzz.c"], deps = [":d1wire", ":d1fx", "//lib/fmt/jdom:jdom", "//lib/base/core:core", "//systems/club/reservations/resv:resv"])

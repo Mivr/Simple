@@ -31,32 +31,148 @@ c_library(
     ],
 )
 
-_TEST_DEPS = [
-    ":reqtool",
-    ":rtfx",
-    "//lib/base/core:core",
-    "//lib/fmt/jdom:jdom",
-    "//systems/club/base/hub:hub",
-]
+c_test(
+    name = "reqtool_create_test",
+    srcs = [
+        "tests/reqtool_create_test.c",
+        "tests/rtfx.c",
+    ],
+    deps = [
+        ":reqtool",
+        ":rtfx",
+        "//lib/base/core:core",
+        "//lib/fmt/jdom:jdom",
+        "//systems/club/base/hub:hub",
+        "//lib/rt/ev:ev",
+        "//systems/club/feedback/requests:requests",
+        "//systems/club/people/people:people",
+    ],
+)
 
-_FIXTURE = ["tests/rtfx.c"]
+c_test(
+    name = "reqtool_list_test",
+    srcs = [
+        "tests/reqtool_list_test.c",
+        "tests/rtfx.c",
+    ],
+    deps = [
+        ":reqtool",
+        ":rtfx",
+        "//lib/base/core:core",
+        "//lib/fmt/jdom:jdom",
+        "//systems/club/base/hub:hub",
+        "//lib/rt/ev:ev",
+        "//systems/club/feedback/requests:requests",
+        "//systems/club/people/people:people",
+    ],
+)
 
-c_test(name = "reqtool_create_test", srcs = ["tests/reqtool_create_test.c"] + _FIXTURE, deps = _TEST_DEPS)
+c_test(
+    name = "reqtool_get_test",
+    srcs = [
+        "tests/reqtool_get_test.c",
+        "tests/rtfx.c",
+    ],
+    deps = [
+        ":reqtool",
+        ":rtfx",
+        "//lib/base/core:core",
+        "//lib/fmt/jdom:jdom",
+        "//systems/club/base/hub:hub",
+        "//lib/rt/ev:ev",
+        "//systems/club/feedback/requests:requests",
+        "//systems/club/people/people:people",
+    ],
+)
 
-c_test(name = "reqtool_list_test", srcs = ["tests/reqtool_list_test.c"] + _FIXTURE, deps = _TEST_DEPS)
+c_test(
+    name = "reqtool_write_test",
+    srcs = [
+        "tests/reqtool_write_test.c",
+        "tests/rtfx.c",
+    ],
+    deps = [
+        ":reqtool",
+        ":rtfx",
+        "//lib/base/core:core",
+        "//lib/fmt/jdom:jdom",
+        "//systems/club/base/hub:hub",
+        "//lib/rt/ev:ev",
+        "//systems/club/feedback/requests:requests",
+        "//systems/club/people/people:people",
+    ],
+)
 
-c_test(name = "reqtool_get_test", srcs = ["tests/reqtool_get_test.c"] + _FIXTURE, deps = _TEST_DEPS)
+c_test(
+    name = "reqtool_status_test",
+    srcs = [
+        "tests/reqtool_status_test.c",
+        "tests/rtfx.c",
+    ],
+    deps = [
+        ":reqtool",
+        ":rtfx",
+        "//lib/base/core:core",
+        "//lib/fmt/jdom:jdom",
+        "//systems/club/base/hub:hub",
+        "//lib/rt/ev:ev",
+        "//systems/club/feedback/requests:requests",
+        "//systems/club/people/people:people",
+    ],
+)
 
-c_test(name = "reqtool_write_test", srcs = ["tests/reqtool_write_test.c"] + _FIXTURE, deps = _TEST_DEPS)
-
-c_test(name = "reqtool_status_test", srcs = ["tests/reqtool_status_test.c"] + _FIXTURE, deps = _TEST_DEPS)
-
-c_test(name = "reqtool_args_test", srcs = ["tests/reqtool_args_test.c"] + _FIXTURE, deps = _TEST_DEPS)
+c_test(
+    name = "reqtool_args_test",
+    srcs = [
+        "tests/reqtool_args_test.c",
+        "tests/rtfx.c",
+    ],
+    deps = [
+        ":reqtool",
+        ":rtfx",
+        "//lib/base/core:core",
+        "//lib/fmt/jdom:jdom",
+        "//systems/club/base/hub:hub",
+        "//lib/rt/ev:ev",
+        "//systems/club/feedback/requests:requests",
+        "//systems/club/people/people:people",
+    ],
+)
 
 c_test(
     name = "reqtool_table_test",
-    srcs = ["tests/reqtool_table_test.c"] + _FIXTURE,
-    deps = _TEST_DEPS + ["//lib/fmt/mcp:mcp"],
+    srcs = [
+        "tests/reqtool_table_test.c",
+        "tests/rtfx.c",
+    ],
+    deps = [
+        ":reqtool",
+        ":rtfx",
+        "//lib/base/core:core",
+        "//lib/fmt/jdom:jdom",
+        "//systems/club/base/hub:hub",
+        "//lib/fmt/mcp:mcp",
+        "//lib/rt/ev:ev",
+        "//systems/club/base/kit:kit",
+        "//systems/club/feedback/requests:requests",
+        "//systems/club/people/people:people",
+    ],
 )
 
-c_fuzz(name = "reqtool_args_fuzz", srcs = ["tests/reqtool_args_fuzz.c"] + _FIXTURE, deps = _TEST_DEPS)
+c_fuzz(
+    name = "reqtool_args_fuzz",
+    srcs = [
+        "tests/reqtool_args_fuzz.c",
+        "tests/rtfx.c",
+    ],
+    deps = [
+        ":reqtool",
+        ":rtfx",
+        "//lib/base/core:core",
+        "//lib/fmt/jdom:jdom",
+        "//systems/club/base/hub:hub",
+        "//lib/rt/ev:ev",
+        "//systems/club/feedback/requests:requests",
+        "//systems/club/people/people:people",
+    ],
+)

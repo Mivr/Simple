@@ -17,27 +17,80 @@ c_library(
     exported_deps = [":rs256"],
 )
 
-_FIXTURE = ["tests/fixture.c", "tests/vectors.c", "tests/forged.c"]
+c_test(
+    name = "key_test",
+    srcs = [
+        "tests/key_test.c",
+        "tests/fixture.c",
+        "tests/vectors.c",
+        "tests/forged.c",
+    ],
+    deps = [":rs256", ":testkit"],
+)
 
-c_test(name = "key_test", srcs = ["tests/key_test.c"] + _FIXTURE, deps = [":rs256", ":testkit"])
+c_test(
+    name = "verify_test",
+    srcs = [
+        "tests/verify_test.c",
+        "tests/fixture.c",
+        "tests/vectors.c",
+        "tests/forged.c",
+    ],
+    deps = [":rs256", ":testkit"],
+)
 
-c_test(name = "verify_test", srcs = ["tests/verify_test.c"] + _FIXTURE, deps = [":rs256", ":testkit"])
+c_test(
+    name = "forged_test",
+    srcs = [
+        "tests/forged_test.c",
+        "tests/fixture.c",
+        "tests/vectors.c",
+        "tests/forged.c",
+    ],
+    deps = [":rs256", ":testkit"],
+)
 
-c_test(name = "forged_test", srcs = ["tests/forged_test.c"] + _FIXTURE, deps = [":rs256", ":testkit"])
+c_test(
+    name = "flip_test",
+    srcs = [
+        "tests/flip_test.c",
+        "tests/fixture.c",
+        "tests/vectors.c",
+        "tests/forged.c",
+    ],
+    deps = [":rs256", ":testkit"],
+)
 
-c_test(name = "flip_test", srcs = ["tests/flip_test.c"] + _FIXTURE, deps = [":rs256", ":testkit"])
-
-c_test(name = "work_test", srcs = ["tests/work_test.c"] + _FIXTURE, deps = [":rs256", ":testkit"])
+c_test(
+    name = "work_test",
+    srcs = [
+        "tests/work_test.c",
+        "tests/fixture.c",
+        "tests/vectors.c",
+        "tests/forged.c",
+    ],
+    deps = [":rs256", ":testkit"],
+)
 
 c_test(
     name = "hooks_test",
-    srcs = ["tests/hooks_test.c"] + _FIXTURE,
+    srcs = [
+        "tests/hooks_test.c",
+        "tests/fixture.c",
+        "tests/vectors.c",
+        "tests/forged.c",
+    ],
     deps = [":rs256", ":testkit", "gate//third_party/mbedtls:mbedtls"],
 )
 
 c_test(
     name = "tls_mix_test",
-    srcs = ["tests/tls_mix_test.c"] + _FIXTURE,
+    srcs = [
+        "tests/tls_mix_test.c",
+        "tests/fixture.c",
+        "tests/vectors.c",
+        "tests/forged.c",
+    ],
     deps = [
         ":rs256",
         ":testkit",

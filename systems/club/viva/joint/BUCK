@@ -14,36 +14,122 @@ c_library(
     ],
 )
 
-_FX = [
-    "tests/vjoint_calls.c",
-    "tests/vjoint_config.c",
-    "tests/vjoint_data.c",
-    "tests/vjoint_hub.c",
-    "tests/vjoint_mirror.c",
-    "tests/vjoint_rows.c",
-    "tests/vjoint_text.c",
-    "tests/vjoint_viva.c",
-]
+c_test(
+    name = "vjoint_backfill_test",
+    srcs = [
+        "tests/vjoint_backfill_test.c",
+        "tests/vjoint_calls.c",
+        "tests/vjoint_config.c",
+        "tests/vjoint_data.c",
+        "tests/vjoint_hub.c",
+        "tests/vjoint_mirror.c",
+        "tests/vjoint_rows.c",
+        "tests/vjoint_text.c",
+        "tests/vjoint_viva.c",
+    ],
+    deps = [
+        ":vjoint",
+        "//lib/base/core:core",
+        "//lib/fmt/eutime:eutime",
+        "//lib/fmt/jw:jw",
+        "//systems/club/bank/cardpay:cardpay",
+        "//systems/club/bank/wallet:wallet",
+        "//systems/club/base/hub:hub",
+        "//systems/club/base/kit:kit",
+        "//systems/club/calendar/cal:cal",
+        "//systems/club/notify/alerts:alerts",
+        "//systems/club/viva/vivasync:vivasync",
+        "//systems/club/viva/vivawire:vivawire",
+        "//lib/rt/ev:ev",
+    ],
+)
 
-_DEPS = [
-    ":vjoint",
-    "//lib/base/core:core",
-    "//lib/fmt/eutime:eutime",
-    "//lib/fmt/jw:jw",
-    "//systems/club/bank/cardpay:cardpay",
-    "//systems/club/bank/wallet:wallet",
-    "//systems/club/base/hub:hub",
-    "//systems/club/base/kit:kit",
-    "//systems/club/calendar/cal:cal",
-    "//systems/club/notify/alerts:alerts",
-    "//systems/club/viva/vivasync:vivasync",
-    "//systems/club/viva/vivawire:vivawire",
-]
+c_test(
+    name = "vjoint_night_test",
+    srcs = [
+        "tests/vjoint_night_test.c",
+        "tests/vjoint_calls.c",
+        "tests/vjoint_config.c",
+        "tests/vjoint_data.c",
+        "tests/vjoint_hub.c",
+        "tests/vjoint_mirror.c",
+        "tests/vjoint_rows.c",
+        "tests/vjoint_text.c",
+        "tests/vjoint_viva.c",
+    ],
+    deps = [
+        ":vjoint",
+        "//lib/base/core:core",
+        "//lib/fmt/eutime:eutime",
+        "//lib/fmt/jw:jw",
+        "//systems/club/bank/cardpay:cardpay",
+        "//systems/club/bank/wallet:wallet",
+        "//systems/club/base/hub:hub",
+        "//systems/club/base/kit:kit",
+        "//systems/club/calendar/cal:cal",
+        "//systems/club/notify/alerts:alerts",
+        "//systems/club/viva/vivasync:vivasync",
+        "//systems/club/viva/vivawire:vivawire",
+        "//lib/rt/ev:ev",
+    ],
+)
 
-c_test(name = "vjoint_backfill_test", srcs = ["tests/vjoint_backfill_test.c"] + _FX, deps = _DEPS)
+c_test(
+    name = "vjoint_payees_test",
+    srcs = [
+        "tests/vjoint_payees_test.c",
+        "tests/vjoint_calls.c",
+        "tests/vjoint_config.c",
+        "tests/vjoint_data.c",
+        "tests/vjoint_hub.c",
+        "tests/vjoint_mirror.c",
+        "tests/vjoint_rows.c",
+        "tests/vjoint_text.c",
+        "tests/vjoint_viva.c",
+    ],
+    deps = [
+        ":vjoint",
+        "//lib/base/core:core",
+        "//lib/fmt/eutime:eutime",
+        "//lib/fmt/jw:jw",
+        "//systems/club/bank/cardpay:cardpay",
+        "//systems/club/bank/wallet:wallet",
+        "//systems/club/base/hub:hub",
+        "//systems/club/base/kit:kit",
+        "//systems/club/calendar/cal:cal",
+        "//systems/club/notify/alerts:alerts",
+        "//systems/club/viva/vivasync:vivasync",
+        "//systems/club/viva/vivawire:vivawire",
+        "//lib/rt/ev:ev",
+    ],
+)
 
-c_test(name = "vjoint_night_test", srcs = ["tests/vjoint_night_test.c"] + _FX, deps = _DEPS)
-
-c_test(name = "vjoint_payees_test", srcs = ["tests/vjoint_payees_test.c"] + _FX, deps = _DEPS)
-
-c_test(name = "vjoint_trouble_test", srcs = ["tests/vjoint_trouble_test.c"] + _FX, deps = _DEPS)
+c_test(
+    name = "vjoint_trouble_test",
+    srcs = [
+        "tests/vjoint_trouble_test.c",
+        "tests/vjoint_calls.c",
+        "tests/vjoint_config.c",
+        "tests/vjoint_data.c",
+        "tests/vjoint_hub.c",
+        "tests/vjoint_mirror.c",
+        "tests/vjoint_rows.c",
+        "tests/vjoint_text.c",
+        "tests/vjoint_viva.c",
+    ],
+    deps = [
+        ":vjoint",
+        "//lib/base/core:core",
+        "//lib/fmt/eutime:eutime",
+        "//lib/fmt/jw:jw",
+        "//systems/club/bank/cardpay:cardpay",
+        "//systems/club/bank/wallet:wallet",
+        "//systems/club/base/hub:hub",
+        "//systems/club/base/kit:kit",
+        "//systems/club/calendar/cal:cal",
+        "//systems/club/notify/alerts:alerts",
+        "//systems/club/viva/vivasync:vivasync",
+        "//systems/club/viva/vivawire:vivawire",
+        "//lib/rt/ev:ev",
+    ],
+)

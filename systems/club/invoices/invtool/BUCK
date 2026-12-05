@@ -10,6 +10,7 @@ c_library(
         "//lib/fmt/jdom:jdom",
         "//lib/fmt/jutf8:jutf8",
         "//systems/club/bank/payreq:payreq",
+        "//lib/ds/textparts:textparts",
     ],
     exported_deps = [
         "//lib/fmt/mcp:mcp",
@@ -33,6 +34,12 @@ c_library(
         "//systems/club/base/hub:hub",
         "//systems/club/money/sales:sales",
         "//systems/club/notify/alerts:alerts",
+        "//lib/rt/ev:ev",
+        "//systems/club/bank/cardpay:cardpay",
+        "//systems/club/base/kit:kit",
+        "//systems/club/invoices/invoices:invoices",
+        "//systems/club/money/ledger:ledger",
+        "//systems/club/people/people:people",
     ],
     exported_deps = [
         ":invtool",
@@ -40,39 +47,98 @@ c_library(
     ],
 )
 
-_TEST_DEPS = [":itfx"]
+c_test(
+    name = "invtool_examples_test",
+    srcs = ["tests/invtool_examples_test.c"],
+    deps = [
+        ":itfx",
+    ],
+)
 
-c_test(name = "invtool_examples_test", srcs = ["tests/invtool_examples_test.c"], deps = _TEST_DEPS)
+c_test(
+    name = "invtool_args_test",
+    srcs = ["tests/invtool_args_test.c"],
+    deps = [
+        ":itfx",
+    ],
+)
 
-c_test(name = "invtool_args_test", srcs = ["tests/invtool_args_test.c"], deps = _TEST_DEPS)
+c_test(
+    name = "invtool_file_test",
+    srcs = ["tests/invtool_file_test.c"],
+    deps = [
+        ":itfx",
+    ],
+)
 
-c_test(name = "invtool_file_test", srcs = ["tests/invtool_file_test.c"], deps = _TEST_DEPS)
+c_test(
+    name = "invtool_reading_test",
+    srcs = ["tests/invtool_reading_test.c"],
+    deps = [
+        ":itfx",
+        "//lib/base/core:core",
+        "//systems/club/invoices/invoices:invoices",
+    ],
+)
 
-c_test(name = "invtool_reading_test", srcs = ["tests/invtool_reading_test.c"], deps = _TEST_DEPS)
+c_test(
+    name = "invtool_list_test",
+    srcs = ["tests/invtool_list_test.c"],
+    deps = [
+        ":itfx",
+    ],
+)
 
-c_test(name = "invtool_list_test", srcs = ["tests/invtool_list_test.c"], deps = _TEST_DEPS)
+c_test(
+    name = "invtool_get_test",
+    srcs = ["tests/invtool_get_test.c"],
+    deps = [
+        ":itfx",
+    ],
+)
 
-c_test(name = "invtool_get_test", srcs = ["tests/invtool_get_test.c"], deps = _TEST_DEPS)
+c_test(
+    name = "invtool_correct_test",
+    srcs = ["tests/invtool_correct_test.c"],
+    deps = [
+        ":itfx",
+        "//systems/club/invoices/invoices:invoices",
+    ],
+)
 
-c_test(name = "invtool_correct_test", srcs = ["tests/invtool_correct_test.c"], deps = _TEST_DEPS)
+c_test(
+    name = "invtool_link_test",
+    srcs = ["tests/invtool_link_test.c"],
+    deps = [
+        ":itfx",
+    ],
+)
 
-c_test(name = "invtool_link_test", srcs = ["tests/invtool_link_test.c"], deps = _TEST_DEPS)
-
-c_test(name = "invtool_text_test", srcs = ["tests/invtool_text_test.c"], deps = _TEST_DEPS)
+c_test(
+    name = "invtool_text_test",
+    srcs = ["tests/invtool_text_test.c"],
+    deps = [
+        ":itfx",
+    ],
+)
 
 c_test(
     name = "invtool_table_test",
     srcs = ["tests/invtool_table_test.c"],
-    deps = _TEST_DEPS + [
+    deps = [
+        ":itfx",
         "//lib/base/core:core",
         "//lib/fmt/jdom:jdom",
+        "//systems/club/invoices/invoices:invoices",
+        "//systems/club/invoices/invtool:invtool",
     ],
 )
 
 c_fuzz(
     name = "invtool_fuzz",
     srcs = ["tests/invtool_fuzz.c"],
-    deps = _TEST_DEPS + [
+    deps = [
+        ":itfx",
         ":invtool",
         "//lib/base/core:core",
         "//lib/fmt/jdom:jdom",

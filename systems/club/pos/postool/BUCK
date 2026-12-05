@@ -25,47 +25,171 @@ c_library(
     exported_deps = [":postool"],
 )
 
-_TEST_DEPS = [
-    ":postool",
-    ":ptfx",
-    "//lib/base/core:core",
-    "//lib/fmt/jdom:jdom",
-    "//lib/rt/ev:ev",
-    "//systems/club/base/hub:hub",
-]
+c_test(
+    name = "postool_table_test",
+    srcs = ["tests/postool_table_test.c", "tests/ptfx.c"],
+    deps = [
+        ":postool",
+        ":ptfx",
+        "//lib/base/core:core",
+        "//lib/fmt/jdom:jdom",
+        "//lib/rt/ev:ev",
+        "//systems/club/base/hub:hub",
+        "//systems/club/pos/catalog:catalog",
+    ],
+)
 
-c_test(name = "postool_table_test", srcs = ["tests/postool_table_test.c", "tests/ptfx.c"], deps = _TEST_DEPS)
+c_test(
+    name = "postool_args_test",
+    srcs = ["tests/postool_args_test.c", "tests/ptfx.c"],
+    deps = [
+        ":postool",
+        ":ptfx",
+        "//lib/base/core:core",
+        "//lib/fmt/jdom:jdom",
+        "//lib/rt/ev:ev",
+        "//systems/club/base/hub:hub",
+        "//systems/club/pos/catalog:catalog",
+    ],
+)
 
-c_test(name = "postool_args_test", srcs = ["tests/postool_args_test.c", "tests/ptfx.c"], deps = _TEST_DEPS)
+c_test(
+    name = "postool_price_test",
+    srcs = ["tests/postool_price_test.c", "tests/ptfx.c"],
+    deps = [
+        ":postool",
+        ":ptfx",
+        "//lib/base/core:core",
+        "//lib/fmt/jdom:jdom",
+        "//lib/rt/ev:ev",
+        "//systems/club/base/hub:hub",
+        "//systems/club/pos/catalog:catalog",
+    ],
+)
 
-c_test(name = "postool_price_test", srcs = ["tests/postool_price_test.c", "tests/ptfx.c"], deps = _TEST_DEPS)
+c_test(
+    name = "postool_list_test",
+    srcs = ["tests/postool_list_test.c", "tests/ptfx.c"],
+    deps = [
+        ":postool",
+        ":ptfx",
+        "//lib/base/core:core",
+        "//lib/fmt/jdom:jdom",
+        "//lib/rt/ev:ev",
+        "//systems/club/base/hub:hub",
+        "//systems/club/pos/catalog:catalog",
+    ],
+)
 
-c_test(name = "postool_list_test", srcs = ["tests/postool_list_test.c", "tests/ptfx.c"], deps = _TEST_DEPS)
+c_test(
+    name = "postool_write_test",
+    srcs = ["tests/postool_write_test.c", "tests/ptfx.c"],
+    deps = [
+        ":postool",
+        ":ptfx",
+        "//lib/base/core:core",
+        "//lib/fmt/jdom:jdom",
+        "//lib/rt/ev:ev",
+        "//systems/club/base/hub:hub",
+        "//systems/club/pos/catalog:catalog",
+    ],
+)
 
-c_test(name = "postool_write_test", srcs = ["tests/postool_write_test.c", "tests/ptfx.c"], deps = _TEST_DEPS)
+c_test(
+    name = "postool_change_test",
+    srcs = ["tests/postool_change_test.c", "tests/ptfx.c"],
+    deps = [
+        ":postool",
+        ":ptfx",
+        "//lib/base/core:core",
+        "//lib/fmt/jdom:jdom",
+        "//lib/rt/ev:ev",
+        "//systems/club/base/hub:hub",
+        "//systems/club/pos/catalog:catalog",
+    ],
+)
 
-c_test(name = "postool_change_test", srcs = ["tests/postool_change_test.c", "tests/ptfx.c"], deps = _TEST_DEPS)
+c_test(
+    name = "postool_refusal_test",
+    srcs = ["tests/postool_refusal_test.c", "tests/ptfx.c"],
+    deps = [
+        ":postool",
+        ":ptfx",
+        "//lib/base/core:core",
+        "//lib/fmt/jdom:jdom",
+        "//lib/rt/ev:ev",
+        "//systems/club/base/hub:hub",
+        "//systems/club/pos/catalog:catalog",
+    ],
+)
 
-c_test(name = "postool_refusal_test", srcs = ["tests/postool_refusal_test.c", "tests/ptfx.c"], deps = _TEST_DEPS)
+c_test(
+    name = "postool_budget_test",
+    srcs = ["tests/postool_budget_test.c", "tests/ptfx.c"],
+    deps = [
+        ":postool",
+        ":ptfx",
+        "//lib/base/core:core",
+        "//lib/fmt/jdom:jdom",
+        "//lib/rt/ev:ev",
+        "//systems/club/base/hub:hub",
+        "//systems/club/pos/catalog:catalog",
+    ],
+)
 
-c_test(name = "postool_budget_test", srcs = ["tests/postool_budget_test.c", "tests/ptfx.c"], deps = _TEST_DEPS)
-
-c_test(name = "postool_category_test", srcs = ["tests/postool_category_test.c", "tests/ptfx.c"], deps = _TEST_DEPS)
+c_test(
+    name = "postool_category_test",
+    srcs = ["tests/postool_category_test.c", "tests/ptfx.c"],
+    deps = [
+        ":postool",
+        ":ptfx",
+        "//lib/base/core:core",
+        "//lib/fmt/jdom:jdom",
+        "//lib/rt/ev:ev",
+        "//systems/club/base/hub:hub",
+        "//systems/club/pos/catalog:catalog",
+    ],
+)
 
 c_test(
     name = "postool_category_args_test",
     srcs = ["tests/postool_category_args_test.c", "tests/ptfx.c"],
-    deps = _TEST_DEPS,
+    deps = [
+        ":postool",
+        ":ptfx",
+        "//lib/base/core:core",
+        "//lib/fmt/jdom:jdom",
+        "//lib/rt/ev:ev",
+        "//systems/club/base/hub:hub",
+        "//systems/club/pos/catalog:catalog",
+    ],
 )
 
 c_test(
     name = "postool_category_refusal_test",
     srcs = ["tests/postool_category_refusal_test.c", "tests/ptfx.c"],
-    deps = _TEST_DEPS,
+    deps = [
+        ":postool",
+        ":ptfx",
+        "//lib/base/core:core",
+        "//lib/fmt/jdom:jdom",
+        "//lib/rt/ev:ev",
+        "//systems/club/base/hub:hub",
+        "//systems/club/pos/catalog:catalog",
+    ],
 )
 
 c_fuzz(
     name = "postool_args_fuzz",
     srcs = ["tests/postool_args_fuzz.c", "tests/ptfx.c"],
-    deps = _TEST_DEPS + ["//lib/fmt/jutf8:jutf8"],
+    deps = [
+        ":postool",
+        ":ptfx",
+        "//lib/base/core:core",
+        "//lib/fmt/jdom:jdom",
+        "//lib/rt/ev:ev",
+        "//systems/club/base/hub:hub",
+        "//lib/fmt/jutf8:jutf8",
+        "//systems/club/pos/catalog:catalog",
+    ],
 )

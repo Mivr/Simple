@@ -27,38 +27,245 @@ c_library(
     ],
 )
 
-_FX = ["tests/sfx.c", "tests/sfx_make.c", "tests/sfx_scene.c", "tests/sfx_wire.c"]
+c_test(
+    name = "shifts_layout_test",
+    srcs = [
+        "tests/shifts_layout_test.c",
+        "tests/sfx.c",
+        "tests/sfx_make.c",
+        "tests/sfx_scene.c",
+        "tests/sfx_wire.c",
+    ],
+    deps = [
+        ":shifts",
+        ":shifts_testkit",
+        "//systems/club/calendar/cal:cal",
+        "//systems/club/people/people:people",
+        "//lib/base/core:core",
+        "//lib/rt/ev:ev",
+        "//lib/rt/rxwire:rxwire",
+        "//systems/club/base/kit:kit",
+    ],
+)
+c_test(
+    name = "shifts_fold_test",
+    srcs = [
+        "tests/shifts_fold_test.c",
+        "tests/sfx.c",
+        "tests/sfx_make.c",
+        "tests/sfx_scene.c",
+        "tests/sfx_wire.c",
+    ],
+    deps = [
+        ":shifts",
+        ":shifts_testkit",
+        "//systems/club/calendar/cal:cal",
+        "//systems/club/people/people:people",
+        "//lib/base/core:core",
+        "//lib/rt/ev:ev",
+        "//systems/club/base/kit:kit",
+    ],
+)
 
-_FX_DEPS = [
-    ":shifts",
-    ":shifts_testkit",
-    "//systems/club/calendar/cal:cal",
-    "//systems/club/people/people:people",
-]
+c_test(
+    name = "shifts_react_defaults_test",
+    srcs = [
+        "tests/shifts_react_defaults_test.c",
+        "tests/sfx.c",
+        "tests/sfx_make.c",
+        "tests/sfx_scene.c",
+        "tests/sfx_wire.c",
+    ],
+    deps = [
+        ":shifts",
+        ":shifts_testkit",
+        "//systems/club/calendar/cal:cal",
+        "//systems/club/people/people:people",
+        "//lib/base/core:core",
+        "//lib/rt/ev:ev",
+        "//systems/club/base/kit:kit",
+    ],
+)
 
-c_test(name = "shifts_layout_test", srcs = ["tests/shifts_layout_test.c"] + _FX, deps = _FX_DEPS)
-c_test(name = "shifts_fold_test", srcs = ["tests/shifts_fold_test.c"] + _FX, deps = _FX_DEPS)
+c_test(
+    name = "shifts_react_assign_test",
+    srcs = [
+        "tests/shifts_react_assign_test.c",
+        "tests/sfx.c",
+        "tests/sfx_make.c",
+        "tests/sfx_scene.c",
+        "tests/sfx_wire.c",
+    ],
+    deps = [
+        ":shifts",
+        ":shifts_testkit",
+        "//systems/club/calendar/cal:cal",
+        "//systems/club/people/people:people",
+        "//lib/base/core:core",
+        "//lib/rt/ev:ev",
+        "//systems/club/base/kit:kit",
+    ],
+)
 
-c_test(name = "shifts_react_defaults_test", srcs = ["tests/shifts_react_defaults_test.c"] + _FX, deps = _FX_DEPS)
+c_test(
+    name = "shifts_react_repeat_test",
+    srcs = [
+        "tests/shifts_react_repeat_test.c",
+        "tests/sfx.c",
+        "tests/sfx_make.c",
+        "tests/sfx_scene.c",
+        "tests/sfx_wire.c",
+    ],
+    deps = [
+        ":shifts",
+        ":shifts_testkit",
+        "//systems/club/calendar/cal:cal",
+        "//systems/club/people/people:people",
+        "//lib/base/core:core",
+        "//lib/rt/ev:ev",
+        "//systems/club/base/kit:kit",
+    ],
+)
 
-c_test(name = "shifts_react_assign_test", srcs = ["tests/shifts_react_assign_test.c"] + _FX, deps = _FX_DEPS)
+c_test(
+    name = "shifts_react_keys_test",
+    srcs = [
+        "tests/shifts_react_keys_test.c",
+        "tests/sfx.c",
+        "tests/sfx_make.c",
+        "tests/sfx_scene.c",
+        "tests/sfx_wire.c",
+    ],
+    deps = [
+        ":shifts",
+        ":shifts_testkit",
+        "//systems/club/calendar/cal:cal",
+        "//systems/club/people/people:people",
+        "//lib/base/core:core",
+        "//lib/rt/ev:ev",
+        "//systems/club/base/kit:kit",
+    ],
+)
 
-c_test(name = "shifts_react_repeat_test", srcs = ["tests/shifts_react_repeat_test.c"] + _FX, deps = _FX_DEPS)
+c_test(
+    name = "shifts_select_test",
+    srcs = [
+        "tests/shifts_select_test.c",
+        "tests/sfx.c",
+        "tests/sfx_make.c",
+        "tests/sfx_scene.c",
+        "tests/sfx_wire.c",
+    ],
+    deps = [
+        ":shifts",
+        ":shifts_testkit",
+        "//systems/club/calendar/cal:cal",
+        "//systems/club/people/people:people",
+        "//lib/base/core:core",
+        "//lib/rt/ev:ev",
+        "//systems/club/base/kit:kit",
+    ],
+)
 
-c_test(name = "shifts_react_keys_test", srcs = ["tests/shifts_react_keys_test.c"] + _FX, deps = _FX_DEPS)
+c_test(
+    name = "shifts_capacity_test",
+    srcs = [
+        "tests/shifts_capacity_test.c",
+        "tests/sfx.c",
+        "tests/sfx_make.c",
+        "tests/sfx_scene.c",
+        "tests/sfx_wire.c",
+    ],
+    deps = [
+        ":shifts",
+        ":shifts_testkit",
+        "//systems/club/calendar/cal:cal",
+        "//systems/club/people/people:people",
+        "//lib/base/core:core",
+        "//lib/rt/ev:ev",
+        "//systems/club/base/kit:kit",
+    ],
+)
 
-c_test(name = "shifts_select_test", srcs = ["tests/shifts_select_test.c"] + _FX, deps = _FX_DEPS)
+c_test(
+    name = "shifts_cases_test",
+    srcs = [
+        "tests/shifts_cases_test.c",
+        "tests/sfx.c",
+        "tests/sfx_make.c",
+        "tests/sfx_scene.c",
+        "tests/sfx_wire.c",
+    ],
+    deps = [
+        ":shifts",
+        ":shifts_testkit",
+        "//systems/club/calendar/cal:cal",
+        "//systems/club/people/people:people",
+        "//lib/base/core:core",
+        "//lib/rt/ev:ev",
+        "//systems/club/base/kit:kit",
+    ],
+)
 
-c_test(name = "shifts_capacity_test", srcs = ["tests/shifts_capacity_test.c"] + _FX, deps = _FX_DEPS)
+c_test(
+    name = "shifts_freeze_test",
+    srcs = [
+        "tests/shifts_freeze_test.c",
+        "tests/sfx.c",
+        "tests/sfx_make.c",
+        "tests/sfx_scene.c",
+        "tests/sfx_wire.c",
+    ],
+    deps = [
+        ":shifts",
+        ":shifts_testkit",
+        "//systems/club/calendar/cal:cal",
+        "//systems/club/people/people:people",
+        "//lib/base/core:core",
+        "//lib/rt/ev:ev",
+        "//systems/club/base/kit:kit",
+    ],
+)
 
-c_test(name = "shifts_cases_test", srcs = ["tests/shifts_cases_test.c"] + _FX, deps = _FX_DEPS)
-
-c_test(name = "shifts_freeze_test", srcs = ["tests/shifts_freeze_test.c"] + _FX, deps = _FX_DEPS)
-
-c_test(name = "shifts_replay_test", srcs = ["tests/shifts_replay_test.c"] + _FX, deps = _FX_DEPS)
+c_test(
+    name = "shifts_replay_test",
+    srcs = [
+        "tests/shifts_replay_test.c",
+        "tests/sfx.c",
+        "tests/sfx_make.c",
+        "tests/sfx_scene.c",
+        "tests/sfx_wire.c",
+    ],
+    deps = [
+        ":shifts",
+        ":shifts_testkit",
+        "//systems/club/calendar/cal:cal",
+        "//systems/club/people/people:people",
+        "//lib/base/core:core",
+        "//lib/rt/ev:ev",
+        "//systems/club/base/kit:kit",
+    ],
+)
 
 c_test(
     name = "shifts_rx_test",
-    srcs = ["tests/shifts_rx_test.c"] + _FX,
-    deps = _FX_DEPS + ["//lib/rt/rx:rx", "//lib/rt/elog:elog", "//lib/rt/rxindex:rxindex"],
+    srcs = [
+        "tests/shifts_rx_test.c",
+        "tests/sfx.c",
+        "tests/sfx_make.c",
+        "tests/sfx_scene.c",
+        "tests/sfx_wire.c",
+    ],
+    deps = [
+        ":shifts",
+        ":shifts_testkit",
+        "//systems/club/calendar/cal:cal",
+        "//systems/club/people/people:people",
+        "//lib/rt/rx:rx",
+        "//lib/rt/elog:elog",
+        "//lib/rt/rxindex:rxindex",
+        "//lib/base/core:core",
+        "//lib/rt/ev:ev",
+        "//systems/club/base/kit:kit",
+    ],
 )

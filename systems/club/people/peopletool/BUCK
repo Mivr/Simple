@@ -6,6 +6,7 @@ c_library(
     headers = ["peopletool.h"] + glob(["src/*.h"]),
     deps = [
         "//lib/fmt/jdom:jdom",
+        "//lib/rt/ev:ev",
     ],
     exported_deps = [
         "//lib/base/core:core",
@@ -29,34 +30,137 @@ c_library(
     visibility = ["PUBLIC"],
 )
 
-_TEST_DEPS = [
-    ":peopletool",
-    ":ptfx",
-    "//lib/base/core:core",
-    "//lib/fmt/jdom:jdom",
-    "//lib/fmt/mcp:mcp",
-    "//systems/club/base/hub:hub",
-    "//systems/club/people/people:people",
-]
+c_test(
+    name = "peopletool_table_test",
+    srcs = [
+        "tests/peopletool_table_test.c",
+        "tests/ptfx.c",
+    ],
+    deps = [
+        ":peopletool",
+        ":ptfx",
+        "//lib/base/core:core",
+        "//lib/fmt/jdom:jdom",
+        "//lib/fmt/mcp:mcp",
+        "//systems/club/base/hub:hub",
+        "//systems/club/people/people:people",
+        "//lib/rt/ev:ev",
+        "//systems/club/base/kit:kit",
+    ],
+)
 
-_FIXTURES = ["tests/ptfx.c"]
+c_test(
+    name = "peopletool_args_test",
+    srcs = [
+        "tests/peopletool_args_test.c",
+        "tests/ptfx.c",
+    ],
+    deps = [
+        ":peopletool",
+        ":ptfx",
+        "//lib/base/core:core",
+        "//lib/fmt/jdom:jdom",
+        "//lib/fmt/mcp:mcp",
+        "//systems/club/base/hub:hub",
+        "//systems/club/people/people:people",
+        "//lib/rt/ev:ev",
+        "//systems/club/base/kit:kit",
+    ],
+)
 
-c_test(name = "peopletool_table_test", srcs = ["tests/peopletool_table_test.c"] + _FIXTURES, deps = _TEST_DEPS)
+c_test(
+    name = "peopletool_list_test",
+    srcs = [
+        "tests/peopletool_list_test.c",
+        "tests/ptfx.c",
+    ],
+    deps = [
+        ":peopletool",
+        ":ptfx",
+        "//lib/base/core:core",
+        "//lib/fmt/jdom:jdom",
+        "//lib/fmt/mcp:mcp",
+        "//systems/club/base/hub:hub",
+        "//systems/club/people/people:people",
+        "//lib/rt/ev:ev",
+        "//systems/club/base/kit:kit",
+    ],
+)
 
-c_test(name = "peopletool_args_test", srcs = ["tests/peopletool_args_test.c"] + _FIXTURES, deps = _TEST_DEPS)
+c_test(
+    name = "peopletool_add_test",
+    srcs = [
+        "tests/peopletool_add_test.c",
+        "tests/ptfx.c",
+    ],
+    deps = [
+        ":peopletool",
+        ":ptfx",
+        "//lib/base/core:core",
+        "//lib/fmt/jdom:jdom",
+        "//lib/fmt/mcp:mcp",
+        "//systems/club/base/hub:hub",
+        "//systems/club/people/people:people",
+        "//lib/rt/ev:ev",
+        "//systems/club/base/kit:kit",
+    ],
+)
 
-c_test(name = "peopletool_list_test", srcs = ["tests/peopletool_list_test.c"] + _FIXTURES, deps = _TEST_DEPS)
+c_test(
+    name = "peopletool_update_test",
+    srcs = [
+        "tests/peopletool_update_test.c",
+        "tests/ptfx.c",
+    ],
+    deps = [
+        ":peopletool",
+        ":ptfx",
+        "//lib/base/core:core",
+        "//lib/fmt/jdom:jdom",
+        "//lib/fmt/mcp:mcp",
+        "//systems/club/base/hub:hub",
+        "//systems/club/people/people:people",
+        "//lib/rt/ev:ev",
+        "//systems/club/base/kit:kit",
+    ],
+)
 
-c_test(name = "peopletool_add_test", srcs = ["tests/peopletool_add_test.c"] + _FIXTURES, deps = _TEST_DEPS)
-
-c_test(name = "peopletool_update_test", srcs = ["tests/peopletool_update_test.c"] + _FIXTURES, deps = _TEST_DEPS)
-
-c_test(name = "peopletool_remove_test", srcs = ["tests/peopletool_remove_test.c"] + _FIXTURES, deps = _TEST_DEPS)
+c_test(
+    name = "peopletool_remove_test",
+    srcs = [
+        "tests/peopletool_remove_test.c",
+        "tests/ptfx.c",
+    ],
+    deps = [
+        ":peopletool",
+        ":ptfx",
+        "//lib/base/core:core",
+        "//lib/fmt/jdom:jdom",
+        "//lib/fmt/mcp:mcp",
+        "//systems/club/base/hub:hub",
+        "//systems/club/people/people:people",
+        "//lib/rt/ev:ev",
+        "//systems/club/base/kit:kit",
+    ],
+)
 
 c_test(
     name = "peopletool_refusal_test",
-    srcs = ["tests/peopletool_refusal_test.c"] + _FIXTURES,
-    deps = _TEST_DEPS,
+    srcs = [
+        "tests/peopletool_refusal_test.c",
+        "tests/ptfx.c",
+    ],
+    deps = [
+        ":peopletool",
+        ":ptfx",
+        "//lib/base/core:core",
+        "//lib/fmt/jdom:jdom",
+        "//lib/fmt/mcp:mcp",
+        "//systems/club/base/hub:hub",
+        "//systems/club/people/people:people",
+        "//lib/rt/ev:ev",
+        "//systems/club/base/kit:kit",
+    ],
 )
 
 c_fuzz(

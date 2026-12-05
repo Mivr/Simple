@@ -26,33 +26,33 @@ c_library(
     name = "rcfx",
     srcs = ["tests/rcfx.c", "tests/rcfx_run.c"],
     headers = ["tests/rcfx.h"],
-    deps = ["//lib/fmt/eutime:eutime"],
+    deps = ["//lib/fmt/eutime:eutime", "//lib/base/core:core", "//lib/ds/textparts:textparts", "//lib/rt/ev:ev", "//systems/club/base/kit:kit", "//systems/club/books/bankbook:bankbook"],
     exported_deps = [":recon", "//systems/club/books/monthend:monthend"],
 )
 
-c_test(name = "recon_layout_test", srcs = ["tests/recon_layout_test.c"], deps = [":rcfx"])
+c_test(name = "recon_layout_test", srcs = ["tests/recon_layout_test.c"], deps = [":rcfx", "//lib/base/core:core", "//lib/rt/ev:ev", "//systems/club/books/recon:recon"])
 
-c_test(name = "recon_member_test", srcs = ["tests/recon_member_test.c"], deps = [":rcfx"])
+c_test(name = "recon_member_test", srcs = ["tests/recon_member_test.c"], deps = [":rcfx", "//lib/rt/ev:ev", "//systems/club/books/recon:recon"])
 
-c_test(name = "recon_usable_test", srcs = ["tests/recon_usable_test.c"], deps = [":rcfx"])
+c_test(name = "recon_usable_test", srcs = ["tests/recon_usable_test.c"], deps = [":rcfx", "//systems/club/books/recon:recon"])
 
-c_test(name = "recon_cases_test", srcs = ["tests/recon_cases_test.c"], deps = [":rcfx"])
+c_test(name = "recon_cases_test", srcs = ["tests/recon_cases_test.c"], deps = [":rcfx", "//systems/club/books/recon:recon"])
 
-c_test(name = "recon_balance_test", srcs = ["tests/recon_balance_test.c"], deps = [":rcfx"])
+c_test(name = "recon_balance_test", srcs = ["tests/recon_balance_test.c"], deps = [":rcfx", "//systems/club/books/bankbook:bankbook", "//systems/club/books/recon:recon", "//systems/club/invoices/invoices:invoices"])
 
-c_test(name = "recon_month_test", srcs = ["tests/recon_month_test.c"], deps = [":rcfx"])
+c_test(name = "recon_month_test", srcs = ["tests/recon_month_test.c"], deps = [":rcfx", "//systems/club/books/recon:recon"])
 
-c_test(name = "recon_text_test", srcs = ["tests/recon_text_test.c"], deps = [":rcfx"])
+c_test(name = "recon_text_test", srcs = ["tests/recon_text_test.c"], deps = [":rcfx", "//systems/club/books/recon:recon"])
 
-c_test(name = "recon_capacity_test", srcs = ["tests/recon_capacity_test.c"], deps = [":rcfx"])
+c_test(name = "recon_capacity_test", srcs = ["tests/recon_capacity_test.c"], deps = [":rcfx", "//systems/club/books/recon:recon"])
 
 c_test(
     name = "recon_model_test",
     srcs = ["tests/recon_model_test.c"],
-    deps = [":rcfx", "//lib/fmt/eutime:eutime"],
+    deps = [":rcfx", "//lib/fmt/eutime:eutime", "//systems/club/bank/payreq:payreq", "//systems/club/books/bankbook:bankbook", "//systems/club/books/recon:recon", "//systems/club/invoices/invoices:invoices", "//systems/club/money/ledger:ledger"],
 )
 
-c_test(name = "recon_replay_test", srcs = ["tests/recon_replay_test.c"], deps = [":rcfx"])
+c_test(name = "recon_replay_test", srcs = ["tests/recon_replay_test.c"], deps = [":rcfx", "//lib/base/core:core", "//lib/ds/textparts:textparts", "//systems/club/books/recon:recon"])
 
 c_test(
     name = "recon_hub_test",
@@ -63,5 +63,12 @@ c_test(
         "//systems/club/base/hub:hub",
         "//systems/club/money/sales:sales",
         "//systems/club/notify/alerts:alerts",
+        "//lib/rt/ev:ev",
+        "//systems/club/bank/payreq:payreq",
+        "//systems/club/books/bankbook:bankbook",
+        "//systems/club/books/monthend:monthend",
+        "//systems/club/books/recon:recon",
+        "//systems/club/invoices/invoices:invoices",
+        "//systems/club/money/ledger:ledger",
     ],
 )

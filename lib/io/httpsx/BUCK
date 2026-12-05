@@ -31,35 +31,137 @@ c_library(
     visibility = ["PUBLIC"],
 )
 
-_TEST_SRCS = [
+c_test(
+    name = "framing_test",
+    srcs = [
+        "tests/framing_test.c",
+        "tests/kit.c",
+        "tests/kit_net.c",
+    ],
+    deps = [
+        ":httpsx",
+        ":testkit",
+        "//lib/base/core:core",
+        "//lib/base/ports:ports",
+        "//lib/io/posix_net:posix_net",
+        "gate//third_party/tls_peer:tls_peer",
+    ],
+)
+
+c_test(
+    name = "retry_after_test",
+    srcs = [
+        "tests/retry_after_test.c",
+        "tests/kit.c",
+        "tests/kit_net.c",
+    ],
+    deps = [
+        ":httpsx",
+        ":testkit",
+        "//lib/base/core:core",
+        "//lib/base/ports:ports",
+        "//lib/io/posix_net:posix_net",
+        "gate//third_party/tls_peer:tls_peer",
+        "//lib/base/core:core",
+    ],
+)
+
+c_test(
+    name = "limits_test",
+    srcs = [
+        "tests/limits_test.c",
+        "tests/kit.c",
+        "tests/kit_net.c",
+    ],
+    deps = [
+        ":httpsx",
+        ":testkit",
+        "//lib/base/core:core",
+        "//lib/base/ports:ports",
+        "//lib/io/posix_net:posix_net",
+        "gate//third_party/tls_peer:tls_peer",
+    ],
+)
+
+c_test(
+    name = "failure_test",
+    srcs = [
+        "tests/failure_test.c",
+        "tests/kit.c",
+        "tests/kit_net.c",
+    ],
+    deps = [
+        ":httpsx",
+        ":testkit",
+        "//lib/base/core:core",
+        "//lib/base/ports:ports",
+        "//lib/io/posix_net:posix_net",
+        "gate//third_party/tls_peer:tls_peer",
+    ],
+)
+
+c_test(
+    name = "deadline_test",
+    srcs = [
+        "tests/deadline_test.c",
+        "tests/kit.c",
+        "tests/kit_net.c",
+    ],
+    deps = [
+        ":httpsx",
+        ":testkit",
+        "//lib/base/core:core",
+        "//lib/base/ports:ports",
+        "//lib/io/posix_net:posix_net",
+        "gate//third_party/tls_peer:tls_peer",
+    ],
+)
+
+c_test(
+    name = "memo_test",
+    srcs = [
+        "tests/memo_test.c",
+        "tests/kit.c",
+        "tests/kit_net.c",
+    ],
+    deps = [
+        ":httpsx",
+        ":testkit",
+        "//lib/base/core:core",
+        "//lib/base/ports:ports",
+        "//lib/io/posix_net:posix_net",
+        "gate//third_party/tls_peer:tls_peer",
+    ],
+)
+
+c_test(
+    name = "request_test",
+    srcs = [
+        "tests/request_test.c",
+        "tests/kit.c",
+        "tests/kit_net.c",
+    ],
+    deps = [
+        ":httpsx",
+        ":testkit",
+        "//lib/base/core:core",
+        "//lib/base/ports:ports",
+        "//lib/io/posix_net:posix_net",
+        "gate//third_party/tls_peer:tls_peer",
+    ],
+)
+
+c_test(name = "init_test", srcs = [
+    "tests/init_test.c",
     "tests/kit.c",
     "tests/kit_net.c",
-]
-
-_TEST_DEPS = [
+], deps = [
     ":httpsx",
     ":testkit",
     "//lib/base/core:core",
     "//lib/base/ports:ports",
     "//lib/io/posix_net:posix_net",
     "gate//third_party/tls_peer:tls_peer",
-]
-
-c_test(name = "framing_test", srcs = ["tests/framing_test.c"] + _TEST_SRCS, deps = _TEST_DEPS)
-
-c_test(name = "retry_after_test", srcs = ["tests/retry_after_test.c"] + _TEST_SRCS, deps = _TEST_DEPS + ["//lib/base/core:core"])
-
-c_test(name = "limits_test", srcs = ["tests/limits_test.c"] + _TEST_SRCS, deps = _TEST_DEPS)
-
-c_test(name = "failure_test", srcs = ["tests/failure_test.c"] + _TEST_SRCS, deps = _TEST_DEPS)
-
-c_test(name = "deadline_test", srcs = ["tests/deadline_test.c"] + _TEST_SRCS, deps = _TEST_DEPS)
-
-c_test(name = "memo_test", srcs = ["tests/memo_test.c"] + _TEST_SRCS, deps = _TEST_DEPS)
-
-c_test(name = "request_test", srcs = ["tests/request_test.c"] + _TEST_SRCS, deps = _TEST_DEPS)
-
-c_test(name = "init_test", srcs = ["tests/init_test.c"] + _TEST_SRCS, deps = _TEST_DEPS + [
     "//lib/io/cabundle:cacert",
     "//lib/io/tls_stream:tls_stream",
 ])

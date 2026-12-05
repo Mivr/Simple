@@ -21,7 +21,7 @@ c_library(
     name = "cpfx",
     srcs = ["tests/cpfx.c"],
     headers = ["tests/cpfx.h"],
-    deps = ["//lib/fmt/eutime:eutime"],
+    deps = ["//lib/fmt/eutime:eutime", "//lib/rt/ev:ev", "//systems/club/base/kit:kit", "//systems/club/money/sales:sales"],
     exported_deps = [":cardpay"],
 )
 
@@ -33,24 +33,24 @@ c_library(
     exported_deps = [":cardpay"],
 )
 
-c_test(name = "cardpay_layout_test", srcs = ["tests/cardpay_layout_test.c"], deps = [":cpfx"])
+c_test(name = "cardpay_layout_test", srcs = ["tests/cardpay_layout_test.c"], deps = [":cpfx", "//lib/rt/ev:ev", "//systems/club/bank/cardpay:cardpay"])
 
-c_test(name = "cardpay_react_test", srcs = ["tests/cardpay_react_test.c"], deps = [":cpfx", "//lib/fmt/eutime:eutime"])
+c_test(name = "cardpay_react_test", srcs = ["tests/cardpay_react_test.c"], deps = [":cpfx", "//lib/fmt/eutime:eutime", "//systems/club/bank/cardpay:cardpay"])
 
-c_test(name = "cardpay_fold_test", srcs = ["tests/cardpay_fold_test.c"], deps = [":cpfx"])
+c_test(name = "cardpay_fold_test", srcs = ["tests/cardpay_fold_test.c"], deps = [":cpfx", "//systems/club/bank/cardpay:cardpay"])
 
-c_test(name = "cardpay_select_test", srcs = ["tests/cardpay_select_test.c"], deps = [":cpfx"])
+c_test(name = "cardpay_select_test", srcs = ["tests/cardpay_select_test.c"], deps = [":cpfx", "//systems/club/bank/cardpay:cardpay"])
 
-c_test(name = "cardpay_capacity_test", srcs = ["tests/cardpay_capacity_test.c"], deps = [":cpfx"])
+c_test(name = "cardpay_capacity_test", srcs = ["tests/cardpay_capacity_test.c"], deps = [":cpfx", "//systems/club/bank/cardpay:cardpay"])
 
-c_test(name = "cardpay_property_test", srcs = ["tests/cardpay_property_test.c"], deps = [":cpfx", ":cpmodel"])
+c_test(name = "cardpay_property_test", srcs = ["tests/cardpay_property_test.c"], deps = [":cpfx", ":cpmodel", "//systems/club/bank/cardpay:cardpay"])
 
-c_test(name = "cardpay_window_test", srcs = ["tests/cardpay_window_test.c"], deps = [":cpfx", ":cpmodel"])
+c_test(name = "cardpay_window_test", srcs = ["tests/cardpay_window_test.c"], deps = [":cpfx", ":cpmodel", "//systems/club/bank/cardpay:cardpay"])
 
-c_test(name = "cardpay_match_test", srcs = ["tests/cardpay_match_test.c"], deps = [":cpfx"])
+c_test(name = "cardpay_match_test", srcs = ["tests/cardpay_match_test.c"], deps = [":cpfx", "//systems/club/bank/cardpay:cardpay"])
 
 c_test(
     name = "cardpay_hub_test",
     srcs = ["tests/cardpay_hub_test.c"],
-    deps = [":cpfx", "//systems/club/base/hub:hub"],
+    deps = [":cpfx", "//systems/club/base/hub:hub", "//systems/club/bank/cardpay:cardpay", "//systems/club/money/sales:sales"],
 )

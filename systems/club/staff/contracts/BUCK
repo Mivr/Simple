@@ -32,6 +32,9 @@ c_library(
         "//systems/club/money/sales:sales",
         "//systems/club/people/people:people",
         "//systems/club/staff/shifts:shifts",
+        "//lib/base/core:core",
+        "//lib/rt/ev:ev",
+        "//systems/club/base/kit:kit",
     ],
     exported_deps = [
         ":contracts",
@@ -40,13 +43,13 @@ c_library(
     ],
 )
 
-c_test(name = "contracts_layout_test", srcs = ["tests/contracts_layout_test.c"], deps = [":cfx"])
+c_test(name = "contracts_layout_test", srcs = ["tests/contracts_layout_test.c"], deps = [":cfx", "//lib/rt/ev:ev", "//systems/club/base/hub:hub", "//systems/club/staff/contracts:contracts"])
 
-c_test(name = "contracts_time_test", srcs = ["tests/contracts_time_test.c"], deps = [":cfx"])
+c_test(name = "contracts_time_test", srcs = ["tests/contracts_time_test.c"], deps = [":cfx", "//systems/club/staff/contracts:contracts"])
 
-c_test(name = "contracts_react_test", srcs = ["tests/contracts_react_test.c"], deps = [":cfx"])
+c_test(name = "contracts_react_test", srcs = ["tests/contracts_react_test.c"], deps = [":cfx", "//systems/club/staff/contracts:contracts"])
 
-c_test(name = "contracts_schedule_test", srcs = ["tests/contracts_schedule_test.c"], deps = [":cfx"])
+c_test(name = "contracts_schedule_test", srcs = ["tests/contracts_schedule_test.c"], deps = [":cfx", "//systems/club/staff/contracts:contracts"])
 
 c_test(
     name = "contracts_capacity_test",
@@ -54,7 +57,7 @@ c_test(
     deps = [":cfx", "//lib/fmt/eutime:eutime"],
 )
 
-c_test(name = "contracts_findings_test", srcs = ["tests/contracts_findings_test.c"], deps = [":cfx"])
+c_test(name = "contracts_findings_test", srcs = ["tests/contracts_findings_test.c"], deps = [":cfx", "//systems/club/staff/contracts:contracts"])
 
 c_test(
     name = "contracts_week_test",
@@ -62,14 +65,14 @@ c_test(
     deps = [":cfx", "//lib/fmt/eutime:eutime"],
 )
 
-c_test(name = "contracts_month_test", srcs = ["tests/contracts_month_test.c"], deps = [":cfx"])
+c_test(name = "contracts_month_test", srcs = ["tests/contracts_month_test.c"], deps = [":cfx", "//systems/club/staff/contracts:contracts"])
 
-c_test(name = "contracts_coverage_test", srcs = ["tests/contracts_coverage_test.c"], deps = [":cfx"])
+c_test(name = "contracts_coverage_test", srcs = ["tests/contracts_coverage_test.c"], deps = [":cfx", "//systems/club/staff/contracts:contracts"])
 
 c_test(
     name = "contracts_watch_test",
     srcs = ["tests/contracts_watch_test.c"],
-    deps = [":cfx", "//lib/fmt/eutime:eutime"],
+    deps = [":cfx", "//lib/fmt/eutime:eutime", "//systems/club/notify/alerts:alerts"],
 )
 
-c_test(name = "contracts_replay_test", srcs = ["tests/contracts_replay_test.c"], deps = [":cfx"])
+c_test(name = "contracts_replay_test", srcs = ["tests/contracts_replay_test.c"], deps = [":cfx", "//systems/club/base/hub:hub", "//systems/club/notify/alerts:alerts", "//systems/club/staff/contracts:contracts"])

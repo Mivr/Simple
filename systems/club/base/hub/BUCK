@@ -24,29 +24,138 @@ c_library(
     visibility = ["PUBLIC"],
 )
 
-_TEST_DEPS = [
-    ":hub",
-    ":hubfx",
-    "//lib/rt/ev:ev",
-    "//lib/rt/rx:rx",
-    "//lib/rt/rxwire:rxwire",
-    "//systems/club/base/kit:kit",
-]
+c_test(
+    name = "hub_open_test",
+    srcs = [
+        "tests/hub_open_test.c",
+        "tests/hubfx.c",
+        "tests/hubgen.c",
+    ],
+    deps = [
+        ":hub",
+        ":hubfx",
+        "//lib/rt/ev:ev",
+        "//lib/rt/rx:rx",
+        "//lib/rt/rxwire:rxwire",
+        "//systems/club/base/kit:kit",
+    ],
+)
 
-_FIXTURES = ["tests/hubfx.c", "tests/hubgen.c"]
+c_test(
+    name = "hub_limits_test",
+    srcs = [
+        "tests/hub_limits_test.c",
+        "tests/hubfx.c",
+        "tests/hubgen.c",
+    ],
+    deps = [
+        ":hub",
+        ":hubfx",
+        "//lib/rt/ev:ev",
+        "//lib/rt/rx:rx",
+        "//lib/rt/rxwire:rxwire",
+        "//systems/club/base/kit:kit",
+    ],
+)
 
-c_test(name = "hub_open_test", srcs = ["tests/hub_open_test.c"] + _FIXTURES, deps = _TEST_DEPS)
+c_test(
+    name = "hub_checks_test",
+    srcs = [
+        "tests/hub_checks_test.c",
+        "tests/hubfx.c",
+        "tests/hubgen.c",
+    ],
+    deps = [
+        ":hub",
+        ":hubfx",
+        "//lib/rt/ev:ev",
+        "//lib/rt/rx:rx",
+        "//lib/rt/rxwire:rxwire",
+        "//systems/club/base/kit:kit",
+    ],
+)
 
-c_test(name = "hub_limits_test", srcs = ["tests/hub_limits_test.c"] + _FIXTURES, deps = _TEST_DEPS)
+c_test(
+    name = "hub_run_test",
+    srcs = [
+        "tests/hub_run_test.c",
+        "tests/hubfx.c",
+        "tests/hubgen.c",
+    ],
+    deps = [
+        ":hub",
+        ":hubfx",
+        "//lib/rt/ev:ev",
+        "//lib/rt/rx:rx",
+        "//lib/rt/rxwire:rxwire",
+        "//systems/club/base/kit:kit",
+    ],
+)
 
-c_test(name = "hub_checks_test", srcs = ["tests/hub_checks_test.c"] + _FIXTURES, deps = _TEST_DEPS)
+c_test(
+    name = "hub_dense_test",
+    srcs = [
+        "tests/hub_dense_test.c",
+        "tests/hubfx.c",
+        "tests/hubgen.c",
+    ],
+    deps = [
+        ":hub",
+        ":hubfx",
+        "//lib/rt/ev:ev",
+        "//lib/rt/rx:rx",
+        "//lib/rt/rxwire:rxwire",
+        "//systems/club/base/kit:kit",
+    ],
+)
 
-c_test(name = "hub_run_test", srcs = ["tests/hub_run_test.c"] + _FIXTURES, deps = _TEST_DEPS)
+c_test(
+    name = "hub_replay_test",
+    srcs = [
+        "tests/hub_replay_test.c",
+        "tests/hubfx.c",
+        "tests/hubgen.c",
+    ],
+    deps = [
+        ":hub",
+        ":hubfx",
+        "//lib/rt/ev:ev",
+        "//lib/rt/rx:rx",
+        "//lib/rt/rxwire:rxwire",
+        "//systems/club/base/kit:kit",
+    ],
+)
 
-c_test(name = "hub_dense_test", srcs = ["tests/hub_dense_test.c"] + _FIXTURES, deps = _TEST_DEPS)
+c_test(
+    name = "hub_sink_test",
+    srcs = [
+        "tests/hub_sink_test.c",
+        "tests/hubfx.c",
+        "tests/hubgen.c",
+    ],
+    deps = [
+        ":hub",
+        ":hubfx",
+        "//lib/rt/ev:ev",
+        "//lib/rt/rx:rx",
+        "//lib/rt/rxwire:rxwire",
+        "//systems/club/base/kit:kit",
+    ],
+)
 
-c_test(name = "hub_replay_test", srcs = ["tests/hub_replay_test.c"] + _FIXTURES, deps = _TEST_DEPS)
-
-c_test(name = "hub_sink_test", srcs = ["tests/hub_sink_test.c"] + _FIXTURES, deps = _TEST_DEPS)
-
-c_test(name = "hub_memlog_test", srcs = ["tests/hub_memlog_test.c"] + _FIXTURES, deps = _TEST_DEPS)
+c_test(
+    name = "hub_memlog_test",
+    srcs = [
+        "tests/hub_memlog_test.c",
+        "tests/hubfx.c",
+        "tests/hubgen.c",
+    ],
+    deps = [
+        ":hub",
+        ":hubfx",
+        "//lib/rt/ev:ev",
+        "//lib/rt/rx:rx",
+        "//lib/rt/rxwire:rxwire",
+        "//systems/club/base/kit:kit",
+    ],
+)

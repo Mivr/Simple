@@ -32,26 +32,202 @@ c_library(
     ],
 )
 
-_TEST_DEPS = [
-    ":resvtool",
-    ":rvtfx",
-    "//lib/base/core:core",
-    "//lib/ds/textparts:textparts",
-    "//lib/fmt/jdom:jdom",
-    "//lib/fmt/mcp:mcp",
-    "//systems/club/base/hub:hub",
-    "//systems/club/people/people:people",
-]
+c_test(
+    name = "resvtool_get_test",
+    srcs = [
+        "tests/resvtool_get_test.c",
+        "tests/rvtfx.c",
+        "tests/rvtfx_words.c",
+    ],
+    deps = [
+        ":resvtool",
+        ":rvtfx",
+        "//lib/base/core:core",
+        "//lib/ds/textparts:textparts",
+        "//lib/fmt/jdom:jdom",
+        "//lib/fmt/mcp:mcp",
+        "//systems/club/base/hub:hub",
+        "//systems/club/people/people:people",
+        "//lib/rt/ev:ev",
+        "//systems/club/base/kit:kit",
+        "//systems/club/calendar/cal:cal",
+        "//systems/club/reservations/resv:resv",
+    ],
+)
+c_test(
+    name = "resvtool_update_test",
+    srcs = [
+        "tests/resvtool_update_test.c",
+        "tests/rvtfx.c",
+        "tests/rvtfx_words.c",
+    ],
+    deps = [
+        ":resvtool",
+        ":rvtfx",
+        "//lib/base/core:core",
+        "//lib/ds/textparts:textparts",
+        "//lib/fmt/jdom:jdom",
+        "//lib/fmt/mcp:mcp",
+        "//systems/club/base/hub:hub",
+        "//systems/club/people/people:people",
+        "//lib/rt/ev:ev",
+        "//systems/club/base/kit:kit",
+        "//systems/club/calendar/cal:cal",
+        "//systems/club/reservations/resv:resv",
+    ],
+)
+c_test(
+    name = "resvtool_cancel_test",
+    srcs = [
+        "tests/resvtool_cancel_test.c",
+        "tests/rvtfx.c",
+        "tests/rvtfx_words.c",
+    ],
+    deps = [
+        ":resvtool",
+        ":rvtfx",
+        "//lib/base/core:core",
+        "//lib/ds/textparts:textparts",
+        "//lib/fmt/jdom:jdom",
+        "//lib/fmt/mcp:mcp",
+        "//systems/club/base/hub:hub",
+        "//systems/club/people/people:people",
+        "//lib/rt/ev:ev",
+        "//systems/club/base/kit:kit",
+        "//systems/club/calendar/cal:cal",
+        "//systems/club/reservations/resv:resv",
+    ],
+)
+c_test(
+    name = "resvtool_book_test",
+    srcs = [
+        "tests/resvtool_book_test.c",
+        "tests/rvtfx.c",
+        "tests/rvtfx_words.c",
+    ],
+    deps = [
+        ":resvtool",
+        ":rvtfx",
+        "//lib/base/core:core",
+        "//lib/ds/textparts:textparts",
+        "//lib/fmt/jdom:jdom",
+        "//lib/fmt/mcp:mcp",
+        "//systems/club/base/hub:hub",
+        "//systems/club/people/people:people",
+        "//lib/rt/ev:ev",
+        "//systems/club/base/kit:kit",
+        "//systems/club/calendar/cal:cal",
+        "//systems/club/reservations/resv:resv",
+    ],
+)
+c_test(
+    name = "resvtool_list_test",
+    srcs = [
+        "tests/resvtool_list_test.c",
+        "tests/rvtfx.c",
+        "tests/rvtfx_words.c",
+    ],
+    deps = [
+        ":resvtool",
+        ":rvtfx",
+        "//lib/base/core:core",
+        "//lib/ds/textparts:textparts",
+        "//lib/fmt/jdom:jdom",
+        "//lib/fmt/mcp:mcp",
+        "//systems/club/base/hub:hub",
+        "//systems/club/people/people:people",
+        "//lib/rt/ev:ev",
+        "//systems/club/base/kit:kit",
+        "//systems/club/calendar/cal:cal",
+        "//systems/club/reservations/resv:resv",
+    ],
+)
+c_test(
+    name = "resvtool_args_test",
+    srcs = [
+        "tests/resvtool_args_test.c",
+        "tests/rvtfx.c",
+        "tests/rvtfx_words.c",
+    ],
+    deps = [
+        ":resvtool",
+        ":rvtfx",
+        "//lib/base/core:core",
+        "//lib/ds/textparts:textparts",
+        "//lib/fmt/jdom:jdom",
+        "//lib/fmt/mcp:mcp",
+        "//systems/club/base/hub:hub",
+        "//systems/club/people/people:people",
+        "//lib/rt/ev:ev",
+        "//systems/club/base/kit:kit",
+        "//systems/club/calendar/cal:cal",
+        "//systems/club/reservations/resv:resv",
+    ],
+)
+c_test(
+    name = "resvtool_table_test",
+    srcs = [
+        "tests/resvtool_table_test.c",
+        "tests/rvtfx.c",
+        "tests/rvtfx_words.c",
+    ],
+    deps = [
+        ":resvtool",
+        ":rvtfx",
+        "//lib/base/core:core",
+        "//lib/ds/textparts:textparts",
+        "//lib/fmt/jdom:jdom",
+        "//lib/fmt/mcp:mcp",
+        "//systems/club/base/hub:hub",
+        "//systems/club/people/people:people",
+        "//lib/rt/ev:ev",
+        "//systems/club/base/kit:kit",
+        "//systems/club/calendar/cal:cal",
+        "//systems/club/reservations/resv:resv",
+    ],
+)
+c_test(
+    name = "resvtool_submit_test",
+    srcs = [
+        "tests/resvtool_submit_test.c",
+        "tests/rvtfx.c",
+        "tests/rvtfx_words.c",
+    ],
+    deps = [
+        ":resvtool",
+        ":rvtfx",
+        "//lib/base/core:core",
+        "//lib/ds/textparts:textparts",
+        "//lib/fmt/jdom:jdom",
+        "//lib/fmt/mcp:mcp",
+        "//systems/club/base/hub:hub",
+        "//systems/club/people/people:people",
+        "//lib/rt/ev:ev",
+        "//systems/club/base/kit:kit",
+        "//systems/club/calendar/cal:cal",
+        "//systems/club/reservations/resv:resv",
+    ],
+)
 
-_FIXTURE = ["tests/rvtfx.c", "tests/rvtfx_words.c"]
-
-c_test(name = "resvtool_get_test", srcs = ["tests/resvtool_get_test.c"] + _FIXTURE, deps = _TEST_DEPS)
-c_test(name = "resvtool_update_test", srcs = ["tests/resvtool_update_test.c"] + _FIXTURE, deps = _TEST_DEPS)
-c_test(name = "resvtool_cancel_test", srcs = ["tests/resvtool_cancel_test.c"] + _FIXTURE, deps = _TEST_DEPS)
-c_test(name = "resvtool_book_test", srcs = ["tests/resvtool_book_test.c"] + _FIXTURE, deps = _TEST_DEPS)
-c_test(name = "resvtool_list_test", srcs = ["tests/resvtool_list_test.c"] + _FIXTURE, deps = _TEST_DEPS)
-c_test(name = "resvtool_args_test", srcs = ["tests/resvtool_args_test.c"] + _FIXTURE, deps = _TEST_DEPS)
-c_test(name = "resvtool_table_test", srcs = ["tests/resvtool_table_test.c"] + _FIXTURE, deps = _TEST_DEPS)
-c_test(name = "resvtool_submit_test", srcs = ["tests/resvtool_submit_test.c"] + _FIXTURE, deps = _TEST_DEPS)
-
-c_fuzz(name = "resvtool_args_fuzz", srcs = ["tests/resvtool_args_fuzz.c"] + _FIXTURE, deps = _TEST_DEPS)
+c_fuzz(
+    name = "resvtool_args_fuzz",
+    srcs = [
+        "tests/resvtool_args_fuzz.c",
+        "tests/rvtfx.c",
+        "tests/rvtfx_words.c",
+    ],
+    deps = [
+        ":resvtool",
+        ":rvtfx",
+        "//lib/base/core:core",
+        "//lib/ds/textparts:textparts",
+        "//lib/fmt/jdom:jdom",
+        "//lib/fmt/mcp:mcp",
+        "//systems/club/base/hub:hub",
+        "//systems/club/people/people:people",
+        "//lib/rt/ev:ev",
+        "//systems/club/base/kit:kit",
+        "//systems/club/calendar/cal:cal",
+        "//systems/club/reservations/resv:resv",
+    ],
+)

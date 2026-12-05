@@ -11,23 +11,56 @@ c_library(
     visibility = ["PUBLIC"],
 )
 
-_TEST_DEPS = [
-    ":textparts",
-    "//lib/base/core:core",
-]
+c_test(
+    name = "textparts_count_test",
+    srcs = ["tests/textparts_count_test.c", "tests/tpfx.c"],
+    deps = [
+        ":textparts",
+        "//lib/base/core:core",
+    ],
+)
 
-c_test(name = "textparts_count_test", srcs = ["tests/textparts_count_test.c", "tests/tpfx.c"], deps = _TEST_DEPS)
+c_test(
+    name = "textparts_make_test",
+    srcs = ["tests/textparts_make_test.c", "tests/tpfx.c"],
+    deps = [
+        ":textparts",
+        "//lib/base/core:core",
+    ],
+)
 
-c_test(name = "textparts_make_test", srcs = ["tests/textparts_make_test.c", "tests/tpfx.c"], deps = _TEST_DEPS)
+c_test(
+    name = "textparts_part_ok_test",
+    srcs = ["tests/textparts_part_ok_test.c", "tests/tpfx.c"],
+    deps = [
+        ":textparts",
+        "//lib/base/core:core",
+    ],
+)
 
-c_test(name = "textparts_part_ok_test", srcs = ["tests/textparts_part_ok_test.c", "tests/tpfx.c"], deps = _TEST_DEPS)
-
-c_test(name = "textparts_apply_test", srcs = ["tests/textparts_apply_test.c", "tests/tpfx.c"], deps = _TEST_DEPS)
+c_test(
+    name = "textparts_apply_test",
+    srcs = ["tests/textparts_apply_test.c", "tests/tpfx.c"],
+    deps = [
+        ":textparts",
+        "//lib/base/core:core",
+    ],
+)
 
 c_test(
     name = "textparts_round_trip_test",
     srcs = ["tests/textparts_round_trip_test.c", "tests/tpfx.c"],
-    deps = _TEST_DEPS,
+    deps = [
+        ":textparts",
+        "//lib/base/core:core",
+    ],
 )
 
-c_fuzz(name = "textparts_fuzz", srcs = ["tests/textparts_fuzz.c"], deps = _TEST_DEPS)
+c_fuzz(
+    name = "textparts_fuzz",
+    srcs = ["tests/textparts_fuzz.c"],
+    deps = [
+        ":textparts",
+        "//lib/base/core:core",
+    ],
+)

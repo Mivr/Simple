@@ -25,30 +25,30 @@ c_library(
     name = "prfx",
     srcs = ["tests/prfx.c"],
     headers = ["tests/prfx.h"],
-    deps = ["//lib/fmt/eutime:eutime"],
+    deps = ["//lib/fmt/eutime:eutime", "//lib/base/core:core", "//lib/ds/textparts:textparts", "//lib/rt/ev:ev", "//systems/club/bank/cardpay:cardpay", "//systems/club/base/kit:kit", "//systems/club/money/sales:sales"],
     exported_deps = [":payreq", "//systems/club/notify/alerts:alerts"],
 )
 
-c_test(name = "payreq_layout_test", srcs = ["tests/payreq_layout_test.c"], deps = [":prfx"])
+c_test(name = "payreq_layout_test", srcs = ["tests/payreq_layout_test.c"], deps = [":prfx", "//lib/rt/ev:ev", "//systems/club/bank/payreq:payreq"])
 
-c_test(name = "payreq_request_test", srcs = ["tests/payreq_request_test.c"], deps = [":prfx"])
+c_test(name = "payreq_request_test", srcs = ["tests/payreq_request_test.c"], deps = [":prfx", "//lib/rt/ev:ev", "//systems/club/bank/payreq:payreq"])
 
-c_test(name = "payreq_reason_test", srcs = ["tests/payreq_reason_test.c"], deps = [":prfx"])
+c_test(name = "payreq_reason_test", srcs = ["tests/payreq_reason_test.c"], deps = [":prfx", "//lib/base/core:core", "//lib/ds/textparts:textparts", "//systems/club/bank/payreq:payreq"])
 
-c_test(name = "payreq_close_test", srcs = ["tests/payreq_close_test.c"], deps = [":prfx"])
+c_test(name = "payreq_close_test", srcs = ["tests/payreq_close_test.c"], deps = [":prfx", "//systems/club/bank/payreq:payreq"])
 
-c_test(name = "payreq_fold_test", srcs = ["tests/payreq_fold_test.c"], deps = [":prfx"])
+c_test(name = "payreq_fold_test", srcs = ["tests/payreq_fold_test.c"], deps = [":prfx", "//systems/club/bank/payreq:payreq"])
 
-c_test(name = "payreq_capacity_test", srcs = ["tests/payreq_capacity_test.c"], deps = [":prfx"])
+c_test(name = "payreq_capacity_test", srcs = ["tests/payreq_capacity_test.c"], deps = [":prfx", "//systems/club/bank/payreq:payreq"])
 
-c_test(name = "payreq_select_test", srcs = ["tests/payreq_select_test.c"], deps = [":prfx"])
+c_test(name = "payreq_select_test", srcs = ["tests/payreq_select_test.c"], deps = [":prfx", "//systems/club/bank/payreq:payreq"])
 
-c_test(name = "payreq_replay_test", srcs = ["tests/payreq_replay_test.c"], deps = [":prfx"])
+c_test(name = "payreq_replay_test", srcs = ["tests/payreq_replay_test.c"], deps = [":prfx", "//systems/club/bank/payreq:payreq"])
 
-c_test(name = "payreq_watch_test", srcs = ["tests/payreq_watch_test.c"], deps = [":prfx"])
+c_test(name = "payreq_watch_test", srcs = ["tests/payreq_watch_test.c"], deps = [":prfx", "//systems/club/bank/payreq:payreq", "//systems/club/base/kit:kit", "//systems/club/notify/alerts:alerts"])
 
 c_test(
     name = "payreq_hub_test",
     srcs = ["tests/payreq_hub_test.c"],
-    deps = [":prfx", "//systems/club/base/hub:hub"],
+    deps = [":prfx", "//systems/club/base/hub:hub", "//systems/club/bank/cardpay:cardpay", "//systems/club/bank/payreq:payreq", "//systems/club/base/kit:kit", "//systems/club/money/sales:sales", "//systems/club/notify/alerts:alerts"],
 )

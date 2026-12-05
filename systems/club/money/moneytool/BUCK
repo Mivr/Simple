@@ -8,6 +8,7 @@ c_library(
         "//lib/base/core:core",
         "//lib/fmt/eutime:eutime",
         "//lib/fmt/jdom:jdom",
+        "//lib/rt/ev:ev",
     ],
     exported_deps = [
         "//lib/fmt/mcp:mcp",
@@ -29,29 +30,135 @@ c_library(
     visibility = [],
 )
 
-_TEST_DEPS = [
-    ":moneytool",
-    ":mtfx",
-    "//lib/base/core:core",
-    "//lib/fmt/eutime:eutime",
-    "//lib/fmt/jdom:jdom",
-    "//systems/club/base/hub:hub",
-]
+c_test(
+    name = "moneytool_get_test",
+    srcs = [
+        "tests/moneytool_get_test.c",
+        "tests/mtfx.c",
+        "tests/mtweek.c",
+    ],
+    deps = [
+        ":moneytool",
+        ":mtfx",
+        "//lib/base/core:core",
+        "//lib/fmt/eutime:eutime",
+        "//lib/fmt/jdom:jdom",
+        "//systems/club/base/hub:hub",
+        "//lib/rt/ev:ev",
+        "//systems/club/base/kit:kit",
+        "//systems/club/calendar/cal:cal",
+        "//systems/club/money/forecast:forecast",
+        "//systems/club/money/sales:sales",
+    ],
+)
 
-_FIXTURES = ["tests/mtfx.c", "tests/mtweek.c"]
+c_test(
+    name = "moneytool_list_test",
+    srcs = [
+        "tests/moneytool_list_test.c",
+        "tests/mtfx.c",
+        "tests/mtweek.c",
+    ],
+    deps = [
+        ":moneytool",
+        ":mtfx",
+        "//lib/base/core:core",
+        "//lib/fmt/eutime:eutime",
+        "//lib/fmt/jdom:jdom",
+        "//systems/club/base/hub:hub",
+        "//lib/rt/ev:ev",
+        "//systems/club/base/kit:kit",
+        "//systems/club/calendar/cal:cal",
+        "//systems/club/money/forecast:forecast",
+        "//systems/club/money/sales:sales",
+    ],
+)
 
-c_test(name = "moneytool_get_test", srcs = ["tests/moneytool_get_test.c"] + _FIXTURES, deps = _TEST_DEPS)
+c_test(
+    name = "moneytool_set_test",
+    srcs = [
+        "tests/moneytool_set_test.c",
+        "tests/mtfx.c",
+        "tests/mtweek.c",
+    ],
+    deps = [
+        ":moneytool",
+        ":mtfx",
+        "//lib/base/core:core",
+        "//lib/fmt/eutime:eutime",
+        "//lib/fmt/jdom:jdom",
+        "//systems/club/base/hub:hub",
+        "//lib/rt/ev:ev",
+        "//systems/club/base/kit:kit",
+        "//systems/club/calendar/cal:cal",
+        "//systems/club/money/forecast:forecast",
+        "//systems/club/money/sales:sales",
+    ],
+)
 
-c_test(name = "moneytool_list_test", srcs = ["tests/moneytool_list_test.c"] + _FIXTURES, deps = _TEST_DEPS)
+c_test(
+    name = "moneytool_text_test",
+    srcs = [
+        "tests/moneytool_text_test.c",
+        "tests/mtfx.c",
+        "tests/mtweek.c",
+    ],
+    deps = [
+        ":moneytool",
+        ":mtfx",
+        "//lib/base/core:core",
+        "//lib/fmt/eutime:eutime",
+        "//lib/fmt/jdom:jdom",
+        "//systems/club/base/hub:hub",
+        "//lib/rt/ev:ev",
+        "//systems/club/base/kit:kit",
+        "//systems/club/calendar/cal:cal",
+        "//systems/club/money/forecast:forecast",
+        "//systems/club/money/sales:sales",
+    ],
+)
 
-c_test(name = "moneytool_set_test", srcs = ["tests/moneytool_set_test.c"] + _FIXTURES, deps = _TEST_DEPS)
-
-c_test(name = "moneytool_text_test", srcs = ["tests/moneytool_text_test.c"] + _FIXTURES, deps = _TEST_DEPS)
-
-c_test(name = "moneytool_args_test", srcs = ["tests/moneytool_args_test.c"] + _FIXTURES, deps = _TEST_DEPS)
+c_test(
+    name = "moneytool_args_test",
+    srcs = [
+        "tests/moneytool_args_test.c",
+        "tests/mtfx.c",
+        "tests/mtweek.c",
+    ],
+    deps = [
+        ":moneytool",
+        ":mtfx",
+        "//lib/base/core:core",
+        "//lib/fmt/eutime:eutime",
+        "//lib/fmt/jdom:jdom",
+        "//systems/club/base/hub:hub",
+        "//lib/rt/ev:ev",
+        "//systems/club/base/kit:kit",
+        "//systems/club/calendar/cal:cal",
+        "//systems/club/money/forecast:forecast",
+        "//systems/club/money/sales:sales",
+    ],
+)
 
 c_fuzz(
     name = "moneytool_fuzz",
-    srcs = ["tests/moneytool_fuzz.c"] + _FIXTURES,
-    deps = _TEST_DEPS + ["//lib/fmt/jutf8:jutf8"],
+    srcs = [
+        "tests/moneytool_fuzz.c",
+        "tests/mtfx.c",
+        "tests/mtweek.c",
+    ],
+    deps = [
+        ":moneytool",
+        ":mtfx",
+        "//lib/base/core:core",
+        "//lib/fmt/eutime:eutime",
+        "//lib/fmt/jdom:jdom",
+        "//systems/club/base/hub:hub",
+        "//lib/fmt/jutf8:jutf8",
+        "//lib/rt/ev:ev",
+        "//systems/club/base/kit:kit",
+        "//systems/club/calendar/cal:cal",
+        "//systems/club/money/forecast:forecast",
+        "//systems/club/money/sales:sales",
+    ],
 )

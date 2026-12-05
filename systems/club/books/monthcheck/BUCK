@@ -29,11 +29,11 @@ c_library(
     name = "mcfx",
     srcs = ["tests/mcfx.c", "tests/mcfx_books.c", "tests/mcfx_night.c", "tests/mcfx_scene.c"],
     headers = ["tests/mcfx.h"],
-    deps = ["//lib/fmt/eutime:eutime", "//lib/ds/textparts:textparts"],
+    deps = ["//lib/fmt/eutime:eutime", "//lib/ds/textparts:textparts", "//lib/base/core:core", "//lib/rt/ev:ev", "//systems/club/base/kit:kit", "//systems/club/books/bankbook:bankbook", "//systems/club/books/fiscal:fiscal", "//systems/club/books/monthend:monthend", "//systems/club/books/recon:recon", "//systems/club/calendar/cal:cal", "//systems/club/invoices/invoices:invoices", "//systems/club/money/ledger:ledger", "//systems/club/money/sales:sales", "//systems/club/staff/shifts:shifts"],
     exported_deps = [":monthcheck", "//systems/club/notify/alerts:alerts"],
 )
 
-c_test(name = "monthcheck_states_test", srcs = ["tests/monthcheck_states_test.c"], deps = [":mcfx"])
+c_test(name = "monthcheck_states_test", srcs = ["tests/monthcheck_states_test.c"], deps = [":mcfx", "//systems/club/books/monthcheck:monthcheck"])
 
 c_test(name = "monthcheck_fiscal_test", srcs = ["tests/monthcheck_fiscal_test.c"], deps = [":mcfx"])
 
@@ -41,10 +41,10 @@ c_test(name = "monthcheck_money_test", srcs = ["tests/monthcheck_money_test.c"],
 
 c_test(name = "monthcheck_people_test", srcs = ["tests/monthcheck_people_test.c"], deps = [":mcfx"])
 
-c_test(name = "monthcheck_figures_test", srcs = ["tests/monthcheck_figures_test.c"], deps = [":mcfx"])
+c_test(name = "monthcheck_figures_test", srcs = ["tests/monthcheck_figures_test.c"], deps = [":mcfx", "//systems/club/books/monthcheck:monthcheck"])
 
-c_test(name = "monthcheck_watch_test", srcs = ["tests/monthcheck_watch_test.c"], deps = [":mcfx"])
+c_test(name = "monthcheck_watch_test", srcs = ["tests/monthcheck_watch_test.c"], deps = [":mcfx", "//systems/club/notify/alerts:alerts"])
 
-c_test(name = "monthcheck_replay_test", srcs = ["tests/monthcheck_replay_test.c"], deps = [":mcfx"])
+c_test(name = "monthcheck_replay_test", srcs = ["tests/monthcheck_replay_test.c"], deps = [":mcfx", "//systems/club/books/monthcheck:monthcheck", "//systems/club/notify/alerts:alerts"])
 
 c_test(name = "monthcheck_empty_test", srcs = ["tests/monthcheck_empty_test.c"], deps = [":mcfx"])

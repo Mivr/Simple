@@ -25,6 +25,8 @@ c_library(
     deps = [
         "//lib/fmt/eutime:eutime",
         "//systems/club/money/sales:sales",
+        "//lib/base/core:core",
+        "//lib/rt/ev:ev",
     ],
     exported_deps = [
         ":fiscal",
@@ -32,23 +34,23 @@ c_library(
     ],
 )
 
-c_test(name = "fiscal_layout_test", srcs = ["tests/fiscal_layout_test.c"], deps = [":fifx"])
+c_test(name = "fiscal_layout_test", srcs = ["tests/fiscal_layout_test.c"], deps = [":fifx", "//lib/base/core:core", "//systems/club/books/fiscal:fiscal"])
 
-c_test(name = "fiscal_device_test", srcs = ["tests/fiscal_device_test.c"], deps = [":fifx"])
+c_test(name = "fiscal_device_test", srcs = ["tests/fiscal_device_test.c"], deps = [":fifx", "//lib/base/core:core", "//systems/club/books/fiscal:fiscal"])
 
-c_test(name = "fiscal_report_test", srcs = ["tests/fiscal_report_test.c"], deps = [":fifx"])
+c_test(name = "fiscal_report_test", srcs = ["tests/fiscal_report_test.c"], deps = [":fifx", "//systems/club/books/fiscal:fiscal"])
 
-c_test(name = "fiscal_vat_test", srcs = ["tests/fiscal_vat_test.c"], deps = [":fifx"])
+c_test(name = "fiscal_vat_test", srcs = ["tests/fiscal_vat_test.c"], deps = [":fifx", "//systems/club/books/fiscal:fiscal"])
 
-c_test(name = "fiscal_check_test", srcs = ["tests/fiscal_check_test.c"], deps = [":fifx"])
+c_test(name = "fiscal_check_test", srcs = ["tests/fiscal_check_test.c"], deps = [":fifx", "//systems/club/books/fiscal:fiscal"])
 
-c_test(name = "fiscal_compare_test", srcs = ["tests/fiscal_compare_test.c"], deps = [":fifx"])
+c_test(name = "fiscal_compare_test", srcs = ["tests/fiscal_compare_test.c"], deps = [":fifx", "//systems/club/books/fiscal:fiscal"])
 
-c_test(name = "fiscal_capacity_test", srcs = ["tests/fiscal_capacity_test.c"], deps = [":fifx"])
+c_test(name = "fiscal_capacity_test", srcs = ["tests/fiscal_capacity_test.c"], deps = [":fifx", "//systems/club/books/fiscal:fiscal"])
 
-c_test(name = "fiscal_fold_test", srcs = ["tests/fiscal_fold_test.c"], deps = [":fifx"])
+c_test(name = "fiscal_fold_test", srcs = ["tests/fiscal_fold_test.c"], deps = [":fifx", "//systems/club/books/fiscal:fiscal"])
 
-c_test(name = "fiscal_replay_test", srcs = ["tests/fiscal_replay_test.c"], deps = [":fifx"])
+c_test(name = "fiscal_replay_test", srcs = ["tests/fiscal_replay_test.c"], deps = [":fifx", "//systems/club/books/fiscal:fiscal"])
 
 c_test(
     name = "fiscal_hub_test",
@@ -58,5 +60,6 @@ c_test(
         "//systems/club/base/hub:hub",
         "//systems/club/books/monthend:monthend",
         "//systems/club/money/sales:sales",
+        "//systems/club/books/fiscal:fiscal",
     ],
 )

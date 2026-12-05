@@ -33,29 +33,95 @@ c_library(
     visibility = ["PUBLIC"],
 )
 
-_TEST_DEPS = [
-    ":mcp",
-    "//lib/base/core:core",
-    "//lib/fmt/jdom:jdom",
-]
+c_test(
+    name = "legacy_test",
+    srcs = ["tests/legacy_test.c", "tests/fixture.c"],
+    deps = [
+        ":mcp",
+        "//lib/base/core:core",
+        "//lib/fmt/jdom:jdom",
+    ],
+)
 
-c_test(name = "legacy_test", srcs = ["tests/legacy_test.c", "tests/fixture.c"], deps = _TEST_DEPS)
+c_test(
+    name = "modern_test",
+    srcs = ["tests/modern_test.c", "tests/fixture.c"],
+    deps = [
+        ":mcp",
+        "//lib/base/core:core",
+        "//lib/fmt/jdom:jdom",
+    ],
+)
 
-c_test(name = "modern_test", srcs = ["tests/modern_test.c", "tests/fixture.c"], deps = _TEST_DEPS)
+c_test(
+    name = "headers_test",
+    srcs = ["tests/headers_test.c", "tests/fixture.c"],
+    deps = [
+        ":mcp",
+        "//lib/base/core:core",
+        "//lib/fmt/jdom:jdom",
+    ],
+)
 
-c_test(name = "headers_test", srcs = ["tests/headers_test.c", "tests/fixture.c"], deps = _TEST_DEPS)
+c_test(
+    name = "rpc_test",
+    srcs = ["tests/rpc_test.c", "tests/fixture.c"],
+    deps = [
+        ":mcp",
+        "//lib/base/core:core",
+        "//lib/fmt/jdom:jdom",
+    ],
+)
 
-c_test(name = "rpc_test", srcs = ["tests/rpc_test.c", "tests/fixture.c"], deps = _TEST_DEPS)
+c_test(
+    name = "tools_test",
+    srcs = ["tests/tools_test.c", "tests/fixture.c"],
+    deps = [
+        ":mcp",
+        "//lib/base/core:core",
+        "//lib/fmt/jdom:jdom",
+    ],
+)
 
-c_test(name = "tools_test", srcs = ["tests/tools_test.c", "tests/fixture.c"], deps = _TEST_DEPS)
+c_test(
+    name = "limits_test",
+    srcs = ["tests/limits_test.c", "tests/fixture.c"],
+    deps = [
+        ":mcp",
+        "//lib/base/core:core",
+        "//lib/fmt/jdom:jdom",
+    ],
+)
 
-c_test(name = "limits_test", srcs = ["tests/limits_test.c", "tests/fixture.c"], deps = _TEST_DEPS)
+c_test(
+    name = "annotations_test",
+    srcs = ["tests/annotations_test.c", "tests/fixture.c"],
+    deps = [
+        ":mcp",
+        "//lib/base/core:core",
+        "//lib/fmt/jdom:jdom",
+    ],
+)
 
-c_test(name = "annotations_test", srcs = ["tests/annotations_test.c", "tests/fixture.c"], deps = _TEST_DEPS)
+c_test(
+    name = "toolsets_test",
+    srcs = ["tests/toolsets_test.c", "tests/fixture.c", "tests/setfx.c"],
+    deps = [
+        ":mcp",
+        "//lib/base/core:core",
+        "//lib/fmt/jdom:jdom",
+    ],
+)
 
-c_test(name = "toolsets_test", srcs = ["tests/toolsets_test.c", "tests/fixture.c", "tests/setfx.c"], deps = _TEST_DEPS)
-
-c_test(name = "admit_test", srcs = ["tests/admit_test.c", "tests/fixture.c", "tests/setfx.c"], deps = _TEST_DEPS)
+c_test(
+    name = "admit_test",
+    srcs = ["tests/admit_test.c", "tests/fixture.c", "tests/setfx.c"],
+    deps = [
+        ":mcp",
+        "//lib/base/core:core",
+        "//lib/fmt/jdom:jdom",
+    ],
+)
 
 c_library(
     name = "famfx",
@@ -65,10 +131,42 @@ c_library(
     exported_deps = [":mcp"],
 )
 
-_FAMILY_SRCS = ["tests/fixture.c", "tests/famfx.c"]
+c_test(
+    name = "families_test",
+    srcs = [
+        "tests/families_test.c",
+        "tests/fixture.c",
+        "tests/famfx.c",
+    ],
+    deps = [
+        ":mcp",
+        "//lib/base/core:core",
+        "//lib/fmt/jdom:jdom",
+        ":famfx",
+    ],
+)
 
-c_test(name = "families_test", srcs = ["tests/families_test.c"] + _FAMILY_SRCS, deps = _TEST_DEPS + [":famfx"])
+c_test(
+    name = "famcall_test",
+    srcs = [
+        "tests/famcall_test.c",
+        "tests/fixture.c",
+        "tests/famfx.c",
+    ],
+    deps = [
+        ":mcp",
+        "//lib/base/core:core",
+        "//lib/fmt/jdom:jdom",
+        ":famfx",
+    ],
+)
 
-c_test(name = "famcall_test", srcs = ["tests/famcall_test.c"] + _FAMILY_SRCS, deps = _TEST_DEPS + [":famfx"])
-
-c_fuzz(name = "handle_fuzz", srcs = ["tests/handle_fuzz.c"], deps = _TEST_DEPS)
+c_fuzz(
+    name = "handle_fuzz",
+    srcs = ["tests/handle_fuzz.c"],
+    deps = [
+        ":mcp",
+        "//lib/base/core:core",
+        "//lib/fmt/jdom:jdom",
+    ],
+)

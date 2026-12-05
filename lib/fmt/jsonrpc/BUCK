@@ -13,21 +13,68 @@ c_library(
     visibility = ["PUBLIC"],
 )
 
-_TEST_DEPS = [
-    ":jsonrpc",
-    "//lib/base/core:core",
-    "//lib/fmt/jdom:jdom",
-    "//lib/fmt/jw:jw",
-]
+c_test(
+    name = "parse_test",
+    srcs = ["tests/parse_test.c"],
+    deps = [
+        ":jsonrpc",
+        "//lib/base/core:core",
+        "//lib/fmt/jdom:jdom",
+        "//lib/fmt/jw:jw",
+    ],
+)
 
-c_test(name = "parse_test", srcs = ["tests/parse_test.c"], deps = _TEST_DEPS)
+c_test(
+    name = "id_test",
+    srcs = ["tests/id_test.c"],
+    deps = [
+        ":jsonrpc",
+        "//lib/base/core:core",
+        "//lib/fmt/jdom:jdom",
+        "//lib/fmt/jw:jw",
+    ],
+)
 
-c_test(name = "id_test", srcs = ["tests/id_test.c"], deps = _TEST_DEPS)
+c_test(
+    name = "limits_test",
+    srcs = ["tests/limits_test.c"],
+    deps = [
+        ":jsonrpc",
+        "//lib/base/core:core",
+        "//lib/fmt/jdom:jdom",
+        "//lib/fmt/jw:jw",
+    ],
+)
 
-c_test(name = "limits_test", srcs = ["tests/limits_test.c"], deps = _TEST_DEPS)
+c_test(
+    name = "write_test",
+    srcs = ["tests/write_test.c"],
+    deps = [
+        ":jsonrpc",
+        "//lib/base/core:core",
+        "//lib/fmt/jdom:jdom",
+        "//lib/fmt/jw:jw",
+    ],
+)
 
-c_test(name = "write_test", srcs = ["tests/write_test.c"], deps = _TEST_DEPS)
+c_test(
+    name = "echo_test",
+    srcs = ["tests/echo_test.c"],
+    deps = [
+        ":jsonrpc",
+        "//lib/base/core:core",
+        "//lib/fmt/jdom:jdom",
+        "//lib/fmt/jw:jw",
+    ],
+)
 
-c_test(name = "echo_test", srcs = ["tests/echo_test.c"], deps = _TEST_DEPS)
-
-c_fuzz(name = "parse_fuzz", srcs = ["tests/parse_fuzz.c"], deps = _TEST_DEPS)
+c_fuzz(
+    name = "parse_fuzz",
+    srcs = ["tests/parse_fuzz.c"],
+    deps = [
+        ":jsonrpc",
+        "//lib/base/core:core",
+        "//lib/fmt/jdom:jdom",
+        "//lib/fmt/jw:jw",
+    ],
+)

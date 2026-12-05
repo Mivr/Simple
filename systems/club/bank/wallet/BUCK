@@ -22,28 +22,28 @@ c_library(
     exported_deps = [":wallet"],
 )
 
-c_test(name = "wallet_layout_test", srcs = ["tests/wallet_layout_test.c"], deps = [":wallet"])
+c_test(name = "wallet_layout_test", srcs = ["tests/wallet_layout_test.c"], deps = [":wallet", "//lib/rt/ev:ev"])
 
-c_test(name = "wallet_id_test", srcs = ["tests/wallet_id_test.c"], deps = [":wallet"])
+c_test(name = "wallet_id_test", srcs = ["tests/wallet_id_test.c"], deps = [":wallet", "//lib/base/core:core"])
 
-c_test(name = "wallet_balance_test", srcs = ["tests/wallet_balance_test.c", "tests/wlfx.c"], deps = [":wlfx"])
+c_test(name = "wallet_balance_test", srcs = ["tests/wallet_balance_test.c", "tests/wlfx.c"], deps = [":wlfx", "//lib/rt/ev:ev", "//systems/club/bank/wallet:wallet"])
 
-c_test(name = "wallet_payee_test", srcs = ["tests/wallet_payee_test.c", "tests/wlfx.c"], deps = [":wlfx"])
+c_test(name = "wallet_payee_test", srcs = ["tests/wallet_payee_test.c", "tests/wlfx.c"], deps = [":wlfx", "//lib/rt/ev:ev", "//systems/club/bank/wallet:wallet"])
 
-c_test(name = "wallet_name_test", srcs = ["tests/wallet_name_test.c", "tests/wlfx.c"], deps = [":wlfx"])
+c_test(name = "wallet_name_test", srcs = ["tests/wallet_name_test.c", "tests/wlfx.c"], deps = [":wlfx", "//lib/rt/ev:ev", "//systems/club/bank/wallet:wallet"])
 
-c_test(name = "wallet_txn_test", srcs = ["tests/wallet_txn_test.c", "tests/wlfx.c"], deps = [":wlfx"])
+c_test(name = "wallet_txn_test", srcs = ["tests/wallet_txn_test.c", "tests/wlfx.c"], deps = [":wlfx", "//lib/rt/ev:ev", "//systems/club/bank/wallet:wallet"])
 
-c_test(name = "wallet_fold_test", srcs = ["tests/wallet_fold_test.c", "tests/wlfx.c"], deps = [":wlfx"])
+c_test(name = "wallet_fold_test", srcs = ["tests/wallet_fold_test.c", "tests/wlfx.c"], deps = [":wlfx", "//lib/rt/ev:ev", "//systems/club/bank/wallet:wallet"])
 
-c_test(name = "wallet_capacity_test", srcs = ["tests/wallet_capacity_test.c", "tests/wlfx.c"], deps = [":wlfx"])
+c_test(name = "wallet_capacity_test", srcs = ["tests/wallet_capacity_test.c", "tests/wlfx.c"], deps = [":wlfx", "//lib/rt/ev:ev", "//systems/club/bank/wallet:wallet"])
 
-c_test(name = "wallet_select_test", srcs = ["tests/wallet_select_test.c", "tests/wlfx.c"], deps = [":wlfx"])
+c_test(name = "wallet_select_test", srcs = ["tests/wallet_select_test.c", "tests/wlfx.c"], deps = [":wlfx", "//lib/base/core:core", "//lib/rt/ev:ev", "//systems/club/bank/wallet:wallet"])
 
-c_test(name = "wallet_scenario_test", srcs = ["tests/wallet_scenario_test.c", "tests/wlfx.c"], deps = [":wlfx"])
+c_test(name = "wallet_scenario_test", srcs = ["tests/wallet_scenario_test.c", "tests/wlfx.c"], deps = [":wlfx", "//lib/rt/ev:ev", "//systems/club/bank/wallet:wallet"])
 
 c_test(
     name = "wallet_hub_test",
     srcs = ["tests/wallet_hub_test.c", "tests/wlfx.c"],
-    deps = [":wlfx", "//systems/club/base/hub:hub"],
+    deps = [":wlfx", "//systems/club/base/hub:hub", "//lib/rt/ev:ev", "//systems/club/bank/wallet:wallet"],
 )

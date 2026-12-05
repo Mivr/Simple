@@ -31,36 +31,269 @@ c_library(
     ],
 )
 
-_DEPS = [":icashsync", ":syncfx"]
+c_test(
+    name = "icashsync_layout_test",
+    srcs = [
+        "tests/icashsync_layout_test.c",
+        "tests/synchub.c",
+        "tests/syncpos.c",
+    ],
+    deps = [
+        ":icashsync",
+        ":syncfx",
+        "//lib/fmt/eutime:eutime",
+        "//lib/rt/ev:ev",
+        "//systems/club/base/hub:hub",
+        "//systems/club/calendar/cal:cal",
+        "//systems/club/icash/icashwire:icashwire",
+        "//systems/club/money/sales:sales",
+        "//systems/club/pos/catalog:catalog",
+    ],
+)
 
-_UNIT = ["tests/syncfx.c"]
+c_test(
+    name = "icashsync_fold_test",
+    srcs = [
+        "tests/icashsync_fold_test.c",
+        "tests/syncfx.c",
+    ],
+    deps = [
+        ":icashsync",
+        ":syncfx",
+        "//lib/fmt/eutime:eutime",
+        "//lib/rt/ev:ev",
+        "//systems/club/base/kit:kit",
+        "//systems/club/calendar/cal:cal",
+        "//systems/club/icash/icashwire:icashwire",
+        "//systems/club/money/sales:sales",
+        "//systems/club/pos/catalog:catalog",
+    ],
+)
 
-_HUB = ["tests/synchub.c", "tests/syncpos.c"]
+c_test(
+    name = "icashsync_backoff_test",
+    srcs = [
+        "tests/icashsync_backoff_test.c",
+        "tests/syncfx.c",
+    ],
+    deps = [
+        ":icashsync",
+        ":syncfx",
+        "//lib/fmt/eutime:eutime",
+        "//lib/rt/ev:ev",
+        "//systems/club/base/kit:kit",
+        "//systems/club/calendar/cal:cal",
+        "//systems/club/icash/icashwire:icashwire",
+        "//systems/club/money/sales:sales",
+        "//systems/club/pos/catalog:catalog",
+    ],
+)
 
-c_test(name = "icashsync_layout_test", srcs = ["tests/icashsync_layout_test.c"] + _HUB, deps = _DEPS)
+c_test(
+    name = "icashsync_react_test",
+    srcs = [
+        "tests/icashsync_react_test.c",
+        "tests/syncfx.c",
+    ],
+    deps = [
+        ":icashsync",
+        ":syncfx",
+        "//lib/fmt/eutime:eutime",
+        "//lib/rt/ev:ev",
+        "//systems/club/base/kit:kit",
+        "//systems/club/calendar/cal:cal",
+        "//systems/club/icash/icashwire:icashwire",
+        "//systems/club/money/sales:sales",
+        "//systems/club/pos/catalog:catalog",
+    ],
+)
 
-c_test(name = "icashsync_fold_test", srcs = ["tests/icashsync_fold_test.c"] + _UNIT, deps = _DEPS)
+c_test(
+    name = "icashsync_table_test",
+    srcs = [
+        "tests/icashsync_table_test.c",
+        "tests/syncfx.c",
+    ],
+    deps = [
+        ":icashsync",
+        ":syncfx",
+        "//lib/fmt/eutime:eutime",
+        "//lib/rt/ev:ev",
+        "//systems/club/base/kit:kit",
+        "//systems/club/calendar/cal:cal",
+        "//systems/club/icash/icashwire:icashwire",
+        "//systems/club/money/sales:sales",
+        "//systems/club/pos/catalog:catalog",
+    ],
+)
 
-c_test(name = "icashsync_backoff_test", srcs = ["tests/icashsync_backoff_test.c"] + _UNIT, deps = _DEPS)
+c_test(
+    name = "icashsync_pick_test",
+    srcs = [
+        "tests/icashsync_pick_test.c",
+        "tests/syncfx.c",
+    ],
+    deps = [
+        ":icashsync",
+        ":syncfx",
+        "//lib/fmt/eutime:eutime",
+        "//lib/rt/ev:ev",
+        "//systems/club/base/kit:kit",
+        "//systems/club/calendar/cal:cal",
+        "//systems/club/icash/icashwire:icashwire",
+        "//systems/club/money/sales:sales",
+        "//systems/club/pos/catalog:catalog",
+    ],
+)
 
-c_test(name = "icashsync_react_test", srcs = ["tests/icashsync_react_test.c"] + _UNIT, deps = _DEPS)
+c_test(
+    name = "icashsync_select_test",
+    srcs = [
+        "tests/icashsync_select_test.c",
+        "tests/syncfx.c",
+    ],
+    deps = [
+        ":icashsync",
+        ":syncfx",
+        "//lib/fmt/eutime:eutime",
+        "//lib/rt/ev:ev",
+        "//systems/club/base/kit:kit",
+        "//systems/club/calendar/cal:cal",
+        "//systems/club/icash/icashwire:icashwire",
+        "//systems/club/money/sales:sales",
+        "//systems/club/pos/catalog:catalog",
+    ],
+)
 
-c_test(name = "icashsync_table_test", srcs = ["tests/icashsync_table_test.c"] + _UNIT, deps = _DEPS)
+c_test(
+    name = "icashsync_start_test",
+    srcs = [
+        "tests/icashsync_start_test.c",
+        "tests/synchub.c",
+        "tests/syncpos.c",
+    ],
+    deps = [
+        ":icashsync",
+        ":syncfx",
+        "//lib/fmt/eutime:eutime",
+        "//lib/rt/ev:ev",
+        "//systems/club/base/hub:hub",
+        "//systems/club/calendar/cal:cal",
+        "//systems/club/money/sales:sales",
+        "//systems/club/pos/catalog:catalog",
+    ],
+)
 
-c_test(name = "icashsync_pick_test", srcs = ["tests/icashsync_pick_test.c"] + _UNIT, deps = _DEPS)
+c_test(
+    name = "icashsync_push_test",
+    srcs = [
+        "tests/icashsync_push_test.c",
+        "tests/synchub.c",
+        "tests/syncpos.c",
+    ],
+    deps = [
+        ":icashsync",
+        ":syncfx",
+        "//lib/fmt/eutime:eutime",
+        "//lib/rt/ev:ev",
+        "//systems/club/base/hub:hub",
+        "//systems/club/calendar/cal:cal",
+        "//systems/club/money/sales:sales",
+        "//systems/club/pos/catalog:catalog",
+    ],
+)
 
-c_test(name = "icashsync_select_test", srcs = ["tests/icashsync_select_test.c"] + _UNIT, deps = _DEPS)
+c_test(
+    name = "icashsync_trouble_test",
+    srcs = [
+        "tests/icashsync_trouble_test.c",
+        "tests/synchub.c",
+        "tests/syncpos.c",
+    ],
+    deps = [
+        ":icashsync",
+        ":syncfx",
+        "//lib/fmt/eutime:eutime",
+        "//lib/rt/ev:ev",
+        "//systems/club/base/hub:hub",
+        "//systems/club/calendar/cal:cal",
+        "//systems/club/money/sales:sales",
+        "//systems/club/pos/catalog:catalog",
+    ],
+)
 
-c_test(name = "icashsync_start_test", srcs = ["tests/icashsync_start_test.c"] + _HUB, deps = _DEPS)
+c_test(
+    name = "icashsync_night_test",
+    srcs = [
+        "tests/icashsync_night_test.c",
+        "tests/synchub.c",
+        "tests/syncpos.c",
+    ],
+    deps = [
+        ":icashsync",
+        ":syncfx",
+        "//lib/fmt/eutime:eutime",
+        "//lib/rt/ev:ev",
+        "//systems/club/base/hub:hub",
+        "//systems/club/calendar/cal:cal",
+        "//systems/club/money/sales:sales",
+        "//systems/club/pos/catalog:catalog",
+    ],
+)
 
-c_test(name = "icashsync_push_test", srcs = ["tests/icashsync_push_test.c"] + _HUB, deps = _DEPS)
+c_test(
+    name = "icashsync_group_pick_test",
+    srcs = [
+        "tests/icashsync_group_pick_test.c",
+        "tests/syncfx.c",
+    ],
+    deps = [
+        ":icashsync",
+        ":syncfx",
+        "//lib/fmt/eutime:eutime",
+        "//lib/rt/ev:ev",
+        "//systems/club/base/kit:kit",
+        "//systems/club/calendar/cal:cal",
+        "//systems/club/icash/icashwire:icashwire",
+        "//systems/club/money/sales:sales",
+        "//systems/club/pos/catalog:catalog",
+    ],
+)
 
-c_test(name = "icashsync_trouble_test", srcs = ["tests/icashsync_trouble_test.c"] + _HUB, deps = _DEPS)
+c_test(
+    name = "icashsync_group_fold_test",
+    srcs = [
+        "tests/icashsync_group_fold_test.c",
+        "tests/syncfx.c",
+    ],
+    deps = [
+        ":icashsync",
+        ":syncfx",
+        "//lib/fmt/eutime:eutime",
+        "//lib/rt/ev:ev",
+        "//systems/club/base/kit:kit",
+        "//systems/club/calendar/cal:cal",
+        "//systems/club/icash/icashwire:icashwire",
+        "//systems/club/money/sales:sales",
+        "//systems/club/pos/catalog:catalog",
+    ],
+)
 
-c_test(name = "icashsync_night_test", srcs = ["tests/icashsync_night_test.c"] + _HUB, deps = _DEPS)
-
-c_test(name = "icashsync_group_pick_test", srcs = ["tests/icashsync_group_pick_test.c"] + _UNIT, deps = _DEPS)
-
-c_test(name = "icashsync_group_fold_test", srcs = ["tests/icashsync_group_fold_test.c"] + _UNIT, deps = _DEPS)
-
-c_test(name = "icashsync_group_test", srcs = ["tests/icashsync_group_test.c"] + _HUB, deps = _DEPS)
+c_test(
+    name = "icashsync_group_test",
+    srcs = [
+        "tests/icashsync_group_test.c",
+        "tests/synchub.c",
+        "tests/syncpos.c",
+    ],
+    deps = [
+        ":icashsync",
+        ":syncfx",
+        "//lib/fmt/eutime:eutime",
+        "//lib/rt/ev:ev",
+        "//systems/club/base/hub:hub",
+        "//systems/club/calendar/cal:cal",
+        "//systems/club/money/sales:sales",
+        "//systems/club/pos/catalog:catalog",
+    ],
+)

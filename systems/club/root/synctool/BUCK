@@ -29,27 +29,75 @@ c_library(
     visibility = ["PUBLIC"],
 )
 
-_TEST_DEPS = [
-    ":stfx",
-    ":synctool",
-    "//lib/base/core:core",
-    "//lib/fmt/jdom:jdom",
-    "//lib/rt/ev:ev",
-    "//lib/rt/rx:rx",
-    "//systems/club/base/hub:hub",
-    "//systems/club/base/kit:kit",
-]
+c_test(
+    name = "synctool_table_test",
+    srcs = [
+        "tests/synctool_table_test.c",
+        "tests/stfx.c",
+    ],
+    deps = [
+        ":stfx",
+        ":synctool",
+        "//lib/base/core:core",
+        "//lib/fmt/jdom:jdom",
+        "//lib/rt/ev:ev",
+        "//lib/rt/rx:rx",
+        "//systems/club/base/hub:hub",
+        "//systems/club/base/kit:kit",
+    ],
+)
 
-_FIXTURE = ["tests/stfx.c"]
+c_test(
+    name = "synctool_status_test",
+    srcs = [
+        "tests/synctool_status_test.c",
+        "tests/stfx.c",
+    ],
+    deps = [
+        ":stfx",
+        ":synctool",
+        "//lib/base/core:core",
+        "//lib/fmt/jdom:jdom",
+        "//lib/rt/ev:ev",
+        "//lib/rt/rx:rx",
+        "//systems/club/base/hub:hub",
+        "//systems/club/base/kit:kit",
+    ],
+)
 
-c_test(name = "synctool_table_test", srcs = ["tests/synctool_table_test.c"] + _FIXTURE, deps = _TEST_DEPS)
-
-c_test(name = "synctool_status_test", srcs = ["tests/synctool_status_test.c"] + _FIXTURE, deps = _TEST_DEPS)
-
-c_test(name = "synctool_now_test", srcs = ["tests/synctool_now_test.c"] + _FIXTURE, deps = _TEST_DEPS)
+c_test(
+    name = "synctool_now_test",
+    srcs = [
+        "tests/synctool_now_test.c",
+        "tests/stfx.c",
+    ],
+    deps = [
+        ":stfx",
+        ":synctool",
+        "//lib/base/core:core",
+        "//lib/fmt/jdom:jdom",
+        "//lib/rt/ev:ev",
+        "//lib/rt/rx:rx",
+        "//systems/club/base/hub:hub",
+        "//systems/club/base/kit:kit",
+    ],
+)
 
 c_fuzz(
     name = "synctool_args_fuzz",
-    srcs = ["tests/synctool_args_fuzz.c"] + _FIXTURE,
-    deps = _TEST_DEPS + ["//lib/fmt/jutf8:jutf8"],
+    srcs = [
+        "tests/synctool_args_fuzz.c",
+        "tests/stfx.c",
+    ],
+    deps = [
+        ":stfx",
+        ":synctool",
+        "//lib/base/core:core",
+        "//lib/fmt/jdom:jdom",
+        "//lib/rt/ev:ev",
+        "//lib/rt/rx:rx",
+        "//systems/club/base/hub:hub",
+        "//systems/club/base/kit:kit",
+        "//lib/fmt/jutf8:jutf8",
+    ],
 )

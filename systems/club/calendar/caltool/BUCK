@@ -22,25 +22,25 @@ c_library(
 c_test(
     name = "caltool_time_test",
     srcs = ["tests/caltool_time_test.c", "tests/ctfx.c"],
-    deps = [":caltool", "//lib/base/core:core", "//lib/fmt/jdom:jdom"],
+    deps = [":caltool", "//lib/base/core:core", "//lib/fmt/jdom:jdom", "//lib/rt/ev:ev", "//systems/club/calendar/cal:cal"],
 )
 
 c_test(
     name = "caltool_list_test",
     srcs = ["tests/caltool_list_test.c", "tests/ctfx.c"],
-    deps = [":caltool", "//lib/base/core:core", "//lib/fmt/jdom:jdom"],
+    deps = [":caltool", "//lib/base/core:core", "//lib/fmt/jdom:jdom", "//lib/rt/ev:ev", "//systems/club/calendar/cal:cal"],
 )
 
 c_test(
     name = "caltool_args_test",
     srcs = ["tests/caltool_args_test.c", "tests/ctfx.c"],
-    deps = [":caltool", "//lib/base/core:core", "//lib/fmt/jdom:jdom"],
+    deps = [":caltool", "//lib/base/core:core", "//lib/fmt/jdom:jdom", "//lib/rt/ev:ev", "//systems/club/calendar/cal:cal"],
 )
 
 c_test(
     name = "caltool_text_test",
     srcs = ["tests/caltool_text_test.c", "tests/ctfx.c"],
-    deps = [":caltool", "//lib/base/core:core", "//lib/fmt/jdom:jdom"],
+    deps = [":caltool", "//lib/base/core:core", "//lib/fmt/jdom:jdom", "//lib/rt/ev:ev", "//systems/club/calendar/cal:cal"],
 )
 
 c_library(
@@ -52,40 +52,84 @@ c_library(
     visibility = ["PUBLIC"],
 )
 
-_HUB_TEST_DEPS = [":caltool", ":cthub", "//lib/base/core:core", "//lib/fmt/jdom:jdom", "//systems/club/base/hub:hub"]
-
 c_test(
     name = "caltool_toolset_test",
     srcs = ["tests/caltool_toolset_test.c", "tests/cthub.c"],
-    deps = _HUB_TEST_DEPS,
+    deps = [
+        ":caltool",
+        ":cthub",
+        "//lib/base/core:core",
+        "//lib/fmt/jdom:jdom",
+        "//systems/club/base/hub:hub",
+        "//lib/rt/ev:ev",
+        "//systems/club/base/kit:kit",
+        "//systems/club/calendar/cal:cal",
+    ],
 )
 
 c_test(
     name = "caltool_find_args_test",
     srcs = ["tests/caltool_find_args_test.c", "tests/cthub.c"],
-    deps = _HUB_TEST_DEPS,
+    deps = [
+        ":caltool",
+        ":cthub",
+        "//lib/base/core:core",
+        "//lib/fmt/jdom:jdom",
+        "//systems/club/base/hub:hub",
+        "//lib/rt/ev:ev",
+        "//systems/club/base/kit:kit",
+        "//systems/club/calendar/cal:cal",
+    ],
 )
 
 c_test(
     name = "caltool_find_test",
     srcs = ["tests/caltool_find_test.c", "tests/cthub.c"],
-    deps = _HUB_TEST_DEPS + ["//lib/fmt/eutime:eutime"],
+    deps = [
+        ":caltool",
+        ":cthub",
+        "//lib/base/core:core",
+        "//lib/fmt/jdom:jdom",
+        "//systems/club/base/hub:hub",
+        "//lib/fmt/eutime:eutime",
+        "//lib/rt/ev:ev",
+        "//systems/club/base/kit:kit",
+        "//systems/club/calendar/cal:cal",
+    ],
 )
 
 c_test(
     name = "caltool_find_page_test",
     srcs = ["tests/caltool_find_page_test.c", "tests/cthub.c"],
-    deps = _HUB_TEST_DEPS,
+    deps = [
+        ":caltool",
+        ":cthub",
+        "//lib/base/core:core",
+        "//lib/fmt/jdom:jdom",
+        "//systems/club/base/hub:hub",
+        "//lib/rt/ev:ev",
+        "//systems/club/base/kit:kit",
+        "//systems/club/calendar/cal:cal",
+    ],
 )
 
 c_test(
     name = "caltool_series_test",
     srcs = ["tests/caltool_series_test.c", "tests/cthub.c"],
-    deps = _HUB_TEST_DEPS,
+    deps = [
+        ":caltool",
+        ":cthub",
+        "//lib/base/core:core",
+        "//lib/fmt/jdom:jdom",
+        "//systems/club/base/hub:hub",
+        "//lib/rt/ev:ev",
+        "//systems/club/base/kit:kit",
+        "//systems/club/calendar/cal:cal",
+    ],
 )
 
 c_fuzz(
     name = "caltool_args_fuzz",
     srcs = ["tests/caltool_args_fuzz.c"],
-    deps = [":caltool", "//lib/base/core:core", "//lib/fmt/jdom:jdom", "//lib/fmt/jutf8:jutf8"],
+    deps = [":caltool", "//lib/base/core:core", "//lib/fmt/jdom:jdom", "//lib/fmt/jutf8:jutf8", "//lib/rt/ev:ev", "//systems/club/calendar/cal:cal"],
 )

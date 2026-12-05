@@ -32,46 +32,225 @@ c_library(
     ],
 )
 
-_FX = ["tests/icashfx.c", "tests/icashfx_pos.c"]
+c_test(name = "icashwire_layout_test", srcs = ["tests/icashwire_layout_test.c"], deps = [":icashwire", "//lib/rt/ev:ev"])
 
-_FX_DEPS = [
-    ":icashfx",
-    ":icashwire",
-    "//lib/fmt/eutime:eutime",
-    "//systems/club/base/hub:hub",
-    "//systems/club/money/sales:sales",
-]
+c_test(name = "icashwire_text_test", srcs = ["tests/icashwire_text_test.c"], deps = [":icashwire", "//lib/base/core:core"])
 
-c_test(name = "icashwire_layout_test", srcs = ["tests/icashwire_layout_test.c"], deps = [":icashwire"])
+c_test(
+    name = "icashwire_build_test",
+    srcs = [
+        "tests/icashwire_build_test.c",
+        "tests/icashfx.c",
+        "tests/icashfx_pos.c",
+    ],
+    deps = [
+        ":icashfx",
+        ":icashwire",
+        "//lib/fmt/eutime:eutime",
+        "//systems/club/base/hub:hub",
+        "//systems/club/money/sales:sales",
+        "//lib/base/core:core",
+        "//lib/rt/ev:ev",
+        "//systems/club/pos/catalog:catalog",
+    ],
+)
 
-c_test(name = "icashwire_text_test", srcs = ["tests/icashwire_text_test.c"], deps = [":icashwire"])
+c_test(
+    name = "icashwire_refuse_test",
+    srcs = [
+        "tests/icashwire_refuse_test.c",
+        "tests/icashfx.c",
+        "tests/icashfx_pos.c",
+    ],
+    deps = [
+        ":icashfx",
+        ":icashwire",
+        "//lib/fmt/eutime:eutime",
+        "//systems/club/base/hub:hub",
+        "//systems/club/money/sales:sales",
+        "//lib/base/core:core",
+        "//lib/rt/ev:ev",
+        "//systems/club/pos/catalog:catalog",
+    ],
+)
 
-c_test(name = "icashwire_build_test", srcs = ["tests/icashwire_build_test.c"] + _FX, deps = _FX_DEPS)
+c_test(
+    name = "icashwire_answer_test",
+    srcs = [
+        "tests/icashwire_answer_test.c",
+        "tests/icashfx.c",
+        "tests/icashfx_pos.c",
+    ],
+    deps = [
+        ":icashfx",
+        ":icashwire",
+        "//lib/fmt/eutime:eutime",
+        "//systems/club/base/hub:hub",
+        "//systems/club/money/sales:sales",
+        "//lib/base/core:core",
+        "//lib/rt/ev:ev",
+        "//systems/club/pos/catalog:catalog",
+    ],
+)
 
-c_test(name = "icashwire_refuse_test", srcs = ["tests/icashwire_refuse_test.c"] + _FX, deps = _FX_DEPS)
+c_test(
+    name = "icashwire_items_test",
+    srcs = [
+        "tests/icashwire_items_test.c",
+        "tests/icashfx.c",
+        "tests/icashfx_pos.c",
+    ],
+    deps = [
+        ":icashfx",
+        ":icashwire",
+        "//lib/fmt/eutime:eutime",
+        "//systems/club/base/hub:hub",
+        "//systems/club/money/sales:sales",
+        "//lib/base/core:core",
+        "//lib/rt/ev:ev",
+        "//systems/club/pos/catalog:catalog",
+    ],
+)
 
-c_test(name = "icashwire_answer_test", srcs = ["tests/icashwire_answer_test.c"] + _FX, deps = _FX_DEPS)
+c_test(
+    name = "icashwire_lists_test",
+    srcs = [
+        "tests/icashwire_lists_test.c",
+        "tests/icashfx.c",
+        "tests/icashfx_pos.c",
+    ],
+    deps = [
+        ":icashfx",
+        ":icashwire",
+        "//lib/fmt/eutime:eutime",
+        "//systems/club/base/hub:hub",
+        "//systems/club/money/sales:sales",
+        "//lib/base/core:core",
+        "//lib/rt/ev:ev",
+        "//systems/club/pos/catalog:catalog",
+    ],
+)
 
-c_test(name = "icashwire_items_test", srcs = ["tests/icashwire_items_test.c"] + _FX, deps = _FX_DEPS)
+c_test(
+    name = "icashwire_receipt_test",
+    srcs = [
+        "tests/icashwire_receipt_test.c",
+        "tests/icashfx.c",
+        "tests/icashfx_pos.c",
+    ],
+    deps = [
+        ":icashfx",
+        ":icashwire",
+        "//lib/fmt/eutime:eutime",
+        "//systems/club/base/hub:hub",
+        "//systems/club/money/sales:sales",
+        "//lib/base/core:core",
+        "//lib/rt/ev:ev",
+        "//systems/club/pos/catalog:catalog",
+    ],
+)
 
-c_test(name = "icashwire_lists_test", srcs = ["tests/icashwire_lists_test.c"] + _FX, deps = _FX_DEPS)
+c_test(
+    name = "icashwire_groups_build_test",
+    srcs = [
+        "tests/icashwire_groups_build_test.c",
+        "tests/icashfx.c",
+        "tests/icashfx_pos.c",
+    ],
+    deps = [
+        ":icashfx",
+        ":icashwire",
+        "//lib/fmt/eutime:eutime",
+        "//systems/club/base/hub:hub",
+        "//systems/club/money/sales:sales",
+        "//lib/base/core:core",
+        "//lib/rt/ev:ev",
+        "//systems/club/pos/catalog:catalog",
+    ],
+)
 
-c_test(name = "icashwire_receipt_test", srcs = ["tests/icashwire_receipt_test.c"] + _FX, deps = _FX_DEPS)
+c_test(
+    name = "icashwire_groups_test",
+    srcs = [
+        "tests/icashwire_groups_test.c",
+        "tests/icashfx_groups.c",
+        "tests/icashfx.c",
+        "tests/icashfx_pos.c",
+    ],
+    deps = [
+        ":icashfx",
+        ":icashwire",
+        "//lib/fmt/eutime:eutime",
+        "//systems/club/base/hub:hub",
+        "//systems/club/money/sales:sales",
+        "//lib/base/core:core",
+        "//lib/rt/ev:ev",
+        "//systems/club/pos/catalog:catalog",
+    ],
+)
 
-c_test(name = "icashwire_groups_build_test", srcs = ["tests/icashwire_groups_build_test.c"] + _FX, deps = _FX_DEPS)
+c_test(
+    name = "icashwire_groups_list_test",
+    srcs = [
+        "tests/icashwire_groups_list_test.c",
+        "tests/icashfx_groups.c",
+        "tests/icashfx.c",
+        "tests/icashfx_pos.c",
+    ],
+    deps = [
+        ":icashfx",
+        ":icashwire",
+        "//lib/fmt/eutime:eutime",
+        "//systems/club/base/hub:hub",
+        "//systems/club/money/sales:sales",
+        "//lib/base/core:core",
+        "//lib/rt/ev:ev",
+        "//systems/club/pos/catalog:catalog",
+    ],
+)
 
-c_test(name = "icashwire_groups_test", srcs = ["tests/icashwire_groups_test.c", "tests/icashfx_groups.c"] + _FX, deps = _FX_DEPS)
+c_test(
+    name = "icashwire_list_end_test",
+    srcs = [
+        "tests/icashwire_list_end_test.c",
+        "tests/icashfx.c",
+        "tests/icashfx_pos.c",
+    ],
+    deps = [
+        ":icashfx",
+        ":icashwire",
+        "//lib/fmt/eutime:eutime",
+        "//systems/club/base/hub:hub",
+        "//systems/club/money/sales:sales",
+        "//lib/base/core:core",
+        "//lib/rt/ev:ev",
+        "//systems/club/pos/catalog:catalog",
+    ],
+)
 
-c_test(name = "icashwire_groups_list_test", srcs = ["tests/icashwire_groups_list_test.c", "tests/icashfx_groups.c"] + _FX, deps = _FX_DEPS)
-
-c_test(name = "icashwire_list_end_test", srcs = ["tests/icashwire_list_end_test.c"] + _FX, deps = _FX_DEPS)
-
-c_test(name = "icashwire_groups_answer_test", srcs = ["tests/icashwire_groups_answer_test.c"] + _FX, deps = _FX_DEPS)
+c_test(
+    name = "icashwire_groups_answer_test",
+    srcs = [
+        "tests/icashwire_groups_answer_test.c",
+        "tests/icashfx.c",
+        "tests/icashfx_pos.c",
+    ],
+    deps = [
+        ":icashfx",
+        ":icashwire",
+        "//lib/fmt/eutime:eutime",
+        "//systems/club/base/hub:hub",
+        "//systems/club/money/sales:sales",
+        "//lib/base/core:core",
+        "//lib/rt/ev:ev",
+        "//systems/club/pos/catalog:catalog",
+    ],
+)
 
 c_fuzz(
     name = "icash_parse_fuzz",
     srcs = ["tests/icash_parse_fuzz.c"],
-    deps = [":icashwire", "//systems/club/money/sales:sales"],
+    deps = [":icashwire", "//systems/club/money/sales:sales", "//lib/base/core:core", "//lib/rt/ev:ev", "//systems/club/pos/catalog:catalog"],
 )
 
-c_fuzz(name = "icash_build_fuzz", srcs = ["tests/icash_build_fuzz.c"], deps = [":icashwire"])
+c_fuzz(name = "icash_build_fuzz", srcs = ["tests/icash_build_fuzz.c"], deps = [":icashwire", "//lib/base/core:core", "//systems/club/pos/catalog:catalog"])

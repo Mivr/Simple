@@ -55,6 +55,11 @@ c_library(
         "//systems/club/notify/alerts:alerts",
         "//systems/club/people/people:people",
         "//systems/club/staff/shifts:shifts",
+        "//lib/rt/ev:ev",
+        "//systems/club/base/kit:kit",
+        "//systems/club/books/fiscal:fiscal",
+        "//systems/club/books/monthend:monthend",
+        "//systems/club/invoices/invoices:invoices",
     ],
     exported_deps = [
         ":closetool",
@@ -63,37 +68,100 @@ c_library(
     ],
 )
 
-_TEST_DEPS = [":ctfx"]
+c_test(
+    name = "closetool_status_test",
+    srcs = ["tests/closetool_status_test.c"],
+    deps = [
+        ":ctfx",
+    ],
+)
 
-c_test(name = "closetool_status_test", srcs = ["tests/closetool_status_test.c"], deps = _TEST_DEPS)
-
-c_test(name = "closetool_examples_test", srcs = ["tests/closetool_examples_test.c"], deps = _TEST_DEPS)
+c_test(
+    name = "closetool_examples_test",
+    srcs = ["tests/closetool_examples_test.c"],
+    deps = [
+        ":ctfx",
+    ],
+)
 
 c_test(
     name = "closetool_table_test",
     srcs = ["tests/closetool_table_test.c"],
-    deps = _TEST_DEPS + [
+    deps = [
+        ":ctfx",
         "//lib/base/core:core",
         "//lib/fmt/jdom:jdom",
+        "//lib/fmt/mcp:mcp",
+        "//systems/club/books/closetool:closetool",
     ],
 )
 
-c_test(name = "closetool_args_test", srcs = ["tests/closetool_args_test.c"], deps = _TEST_DEPS)
+c_test(
+    name = "closetool_args_test",
+    srcs = ["tests/closetool_args_test.c"],
+    deps = [
+        ":ctfx",
+    ],
+)
 
-c_test(name = "closetool_close_test", srcs = ["tests/closetool_close_test.c"], deps = _TEST_DEPS)
-c_test(name = "closetool_export_test", srcs = ["tests/closetool_export_test.c"], deps = _TEST_DEPS)
-c_test(name = "closetool_pnl_test", srcs = ["tests/closetool_pnl_test.c"], deps = _TEST_DEPS)
-c_test(name = "closetool_class_test", srcs = ["tests/closetool_class_test.c"], deps = _TEST_DEPS)
-c_test(name = "closetool_confirm_test", srcs = ["tests/closetool_confirm_test.c"], deps = _TEST_DEPS)
-c_test(name = "closetool_devices_test", srcs = ["tests/closetool_devices_test.c"], deps = _TEST_DEPS)
-c_test(name = "closetool_slices_test", srcs = ["tests/closetool_slices_test.c"], deps = _TEST_DEPS)
+c_test(
+    name = "closetool_close_test",
+    srcs = ["tests/closetool_close_test.c"],
+    deps = [
+        ":ctfx",
+    ],
+)
+c_test(
+    name = "closetool_export_test",
+    srcs = ["tests/closetool_export_test.c"],
+    deps = [
+        ":ctfx",
+    ],
+)
+c_test(
+    name = "closetool_pnl_test",
+    srcs = ["tests/closetool_pnl_test.c"],
+    deps = [
+        ":ctfx",
+    ],
+)
+c_test(
+    name = "closetool_class_test",
+    srcs = ["tests/closetool_class_test.c"],
+    deps = [
+        ":ctfx",
+    ],
+)
+c_test(
+    name = "closetool_confirm_test",
+    srcs = ["tests/closetool_confirm_test.c"],
+    deps = [
+        ":ctfx",
+    ],
+)
+c_test(
+    name = "closetool_devices_test",
+    srcs = ["tests/closetool_devices_test.c"],
+    deps = [
+        ":ctfx",
+    ],
+)
+c_test(
+    name = "closetool_slices_test",
+    srcs = ["tests/closetool_slices_test.c"],
+    deps = [
+        ":ctfx",
+    ],
+)
 
 c_fuzz(
     name = "closetool_fuzz",
     srcs = ["tests/closetool_fuzz.c"],
-    deps = _TEST_DEPS + [
+    deps = [
+        ":ctfx",
         "//lib/base/core:core",
         "//lib/fmt/jdom:jdom",
         "//lib/fmt/jutf8:jutf8",
+        "//systems/club/books/closetool:closetool",
     ],
 )

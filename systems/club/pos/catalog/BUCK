@@ -22,86 +22,86 @@ c_library(
     exported_deps = [":catalog"],
 )
 
-c_test(name = "catalog_layout_test", srcs = ["tests/catalog_layout_test.c", "tests/posfx.c"], deps = [":catalog", ":posfx"])
+c_test(name = "catalog_layout_test", srcs = ["tests/catalog_layout_test.c", "tests/posfx.c"], deps = [":catalog", ":posfx", "//lib/base/core:core", "//lib/rt/ev:ev", "//lib/rt/rxwire:rxwire"])
 
-c_test(name = "catalog_fold_test", srcs = ["tests/catalog_fold_test.c", "tests/posfx.c"], deps = [":catalog", ":posfx"])
+c_test(name = "catalog_fold_test", srcs = ["tests/catalog_fold_test.c", "tests/posfx.c"], deps = [":catalog", ":posfx", "//lib/base/core:core", "//lib/rt/ev:ev"])
 
-c_test(name = "catalog_pull_test", srcs = ["tests/catalog_pull_test.c", "tests/posfx.c"], deps = [":catalog", ":posfx"])
+c_test(name = "catalog_pull_test", srcs = ["tests/catalog_pull_test.c", "tests/posfx.c"], deps = [":catalog", ":posfx", "//lib/base/core:core", "//lib/rt/ev:ev"])
 
-c_test(name = "catalog_add_test", srcs = ["tests/catalog_add_test.c", "tests/posfx.c"], deps = [":catalog", ":posfx"])
+c_test(name = "catalog_add_test", srcs = ["tests/catalog_add_test.c", "tests/posfx.c"], deps = [":catalog", ":posfx", "//lib/base/core:core", "//lib/rt/ev:ev"])
 
-c_test(name = "catalog_change_test", srcs = ["tests/catalog_change_test.c", "tests/posfx.c"], deps = [":catalog", ":posfx"])
+c_test(name = "catalog_change_test", srcs = ["tests/catalog_change_test.c", "tests/posfx.c"], deps = [":catalog", ":posfx", "//lib/base/core:core", "//lib/rt/ev:ev"])
 
-c_test(name = "catalog_view_test", srcs = ["tests/catalog_view_test.c", "tests/posfx.c"], deps = [":catalog", ":posfx"])
+c_test(name = "catalog_view_test", srcs = ["tests/catalog_view_test.c", "tests/posfx.c"], deps = [":catalog", ":posfx", "//lib/base/core:core", "//lib/rt/ev:ev"])
 
 c_test(
     name = "catalog_capacity_test",
     srcs = ["tests/catalog_capacity_test.c", "tests/posfx.c"],
-    deps = [":catalog", ":posfx"],
+    deps = [":catalog", ":posfx", "//lib/base/core:core", "//lib/rt/ev:ev"],
 )
 
 c_test(
     name = "catalog_scenario_test",
     srcs = ["tests/catalog_scenario_test.c", "tests/posfx.c"],
-    deps = [":catalog", ":posfx"],
+    deps = [":catalog", ":posfx", "//lib/base/core:core", "//lib/rt/ev:ev"],
 )
 
 c_test(
     name = "catalog_rx_test",
     srcs = ["tests/catalog_rx_test.c", "tests/posfx.c"],
-    deps = [":catalog", ":posfx", "//lib/rt/elog:elog", "//lib/rt/rx:rx", "//lib/rt/rxindex:rxindex"],
+    deps = [":catalog", ":posfx", "//lib/rt/elog:elog", "//lib/rt/rx:rx", "//lib/rt/rxindex:rxindex", "//lib/base/core:core", "//lib/rt/ev:ev"],
 )
 
 c_test(
     name = "catalog_category_test",
     srcs = ["tests/catalog_category_test.c", "tests/posfx.c", "tests/catfx.c"],
-    deps = [":catalog", ":posfx"],
+    deps = [":catalog", ":posfx", "//lib/base/core:core", "//lib/rt/ev:ev"],
 )
 
 c_test(
     name = "catalog_category_fold_test",
     srcs = ["tests/catalog_category_fold_test.c", "tests/posfx.c", "tests/catfx.c"],
-    deps = [":catalog", ":posfx"],
+    deps = [":catalog", ":posfx", "//lib/base/core:core", "//lib/rt/ev:ev"],
 )
 
 c_test(
     name = "catalog_category_request_test",
     srcs = ["tests/catalog_category_request_test.c", "tests/posfx.c", "tests/catfx.c"],
-    deps = [":catalog", ":posfx"],
+    deps = [":catalog", ":posfx", "//lib/base/core:core", "//lib/rt/ev:ev"],
 )
 
 c_test(
     name = "catalog_category_view_test",
     srcs = ["tests/catalog_category_view_test.c", "tests/posfx.c", "tests/catfx.c"],
-    deps = [":catalog", ":posfx"],
+    deps = [":catalog", ":posfx", "//lib/base/core:core", "//lib/rt/ev:ev"],
 )
 
 c_test(
     name = "catalog_category_capacity_test",
     srcs = ["tests/catalog_category_capacity_test.c", "tests/posfx.c", "tests/catfx.c"],
-    deps = [":catalog", ":posfx"],
+    deps = [":catalog", ":posfx", "//lib/base/core:core", "//lib/rt/ev:ev"],
 )
 
 c_test(
     name = "catalog_category_scenario_test",
     srcs = ["tests/catalog_category_scenario_test.c", "tests/posfx.c", "tests/catfx.c"],
-    deps = [":catalog", ":posfx"],
+    deps = [":catalog", ":posfx", "//lib/base/core:core", "//lib/rt/ev:ev"],
 )
 
 c_test(
     name = "catalog_compat_test",
     srcs = ["tests/catalog_compat_test.c", "tests/posfx.c", "tests/catfx.c"],
-    deps = [":catalog", ":posfx"],
+    deps = [":catalog", ":posfx", "//lib/base/core:core", "//lib/rt/ev:ev"],
 )
 
 c_test(
     name = "catalog_category_rx_test",
     srcs = ["tests/catalog_category_rx_test.c", "tests/posfx.c", "tests/catfx.c"],
-    deps = [":catalog", ":posfx", "//lib/rt/elog:elog", "//lib/rt/rx:rx", "//lib/rt/rxindex:rxindex"],
+    deps = [":catalog", ":posfx", "//lib/rt/elog:elog", "//lib/rt/rx:rx", "//lib/rt/rxindex:rxindex", "//lib/base/core:core", "//lib/rt/ev:ev"],
 )
 
 c_test(
     name = "catalog_category_outcome_test",
     srcs = ["tests/catalog_category_outcome_test.c", "tests/posfx.c", "tests/catfx.c"],
-    deps = [":catalog", ":posfx"],
+    deps = [":catalog", ":posfx", "//lib/base/core:core", "//lib/rt/ev:ev"],
 )

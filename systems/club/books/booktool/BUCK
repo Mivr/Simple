@@ -15,6 +15,7 @@ c_library(
         "//systems/club/money/ledger:ledger",
         "//systems/club/money/sales:sales",
         "//systems/club/people/people:people",
+        "//lib/ds/textparts:textparts",
     ],
     exported_deps = [
         "//lib/fmt/mcp:mcp",
@@ -47,6 +48,12 @@ c_library(
         "//systems/club/money/sales:sales",
         "//systems/club/notify/alerts:alerts",
         "//systems/club/people/people:people",
+        "//lib/ds/textparts:textparts",
+        "//lib/rt/ev:ev",
+        "//systems/club/base/kit:kit",
+        "//systems/club/books/bankbook:bankbook",
+        "//systems/club/books/recon:recon",
+        "//systems/club/invoices/invoices:invoices",
     ],
     exported_deps = [
         ":booktool",
@@ -54,46 +61,119 @@ c_library(
     ],
 )
 
-_TEST_DEPS = [":btfx"]
+c_test(
+    name = "booktool_examples_test",
+    srcs = ["tests/booktool_examples_test.c"],
+    deps = [
+        ":btfx",
+    ],
+)
 
-c_test(name = "booktool_examples_test", srcs = ["tests/booktool_examples_test.c"], deps = _TEST_DEPS)
-
-c_test(name = "booktool_args_test", srcs = ["tests/booktool_args_test.c"], deps = _TEST_DEPS)
+c_test(
+    name = "booktool_args_test",
+    srcs = ["tests/booktool_args_test.c"],
+    deps = [
+        ":btfx",
+    ],
+)
 
 c_test(
     name = "booktool_table_test",
     srcs = ["tests/booktool_table_test.c"],
-    deps = _TEST_DEPS + [
+    deps = [
+        ":btfx",
         "//lib/base/core:core",
         "//lib/fmt/jdom:jdom",
         "//lib/fmt/mcp:mcp",
+        "//systems/club/books/booktool:booktool",
     ],
 )
 
-c_test(name = "booktool_account_test", srcs = ["tests/booktool_account_test.c"], deps = _TEST_DEPS)
+c_test(
+    name = "booktool_account_test",
+    srcs = ["tests/booktool_account_test.c"],
+    deps = [
+        ":btfx",
+    ],
+)
 
-c_test(name = "booktool_statement_test", srcs = ["tests/booktool_statement_test.c"], deps = _TEST_DEPS)
+c_test(
+    name = "booktool_statement_test",
+    srcs = ["tests/booktool_statement_test.c"],
+    deps = [
+        ":btfx",
+        "//systems/club/books/bankbook:bankbook",
+    ],
+)
 
-c_test(name = "booktool_lines_test", srcs = ["tests/booktool_lines_test.c"], deps = _TEST_DEPS)
+c_test(
+    name = "booktool_lines_test",
+    srcs = ["tests/booktool_lines_test.c"],
+    deps = [
+        ":btfx",
+        "//systems/club/books/bankbook:bankbook",
+    ],
+)
 
-c_test(name = "booktool_coverage_test", srcs = ["tests/booktool_coverage_test.c"], deps = _TEST_DEPS)
+c_test(
+    name = "booktool_coverage_test",
+    srcs = ["tests/booktool_coverage_test.c"],
+    deps = [
+        ":btfx",
+    ],
+)
 
-c_test(name = "booktool_match_examples_test", srcs = ["tests/booktool_match_examples_test.c"], deps = _TEST_DEPS)
+c_test(
+    name = "booktool_match_examples_test",
+    srcs = ["tests/booktool_match_examples_test.c"],
+    deps = [
+        ":btfx",
+    ],
+)
 
-c_test(name = "booktool_match_args_test", srcs = ["tests/booktool_match_args_test.c"], deps = _TEST_DEPS)
+c_test(
+    name = "booktool_match_args_test",
+    srcs = ["tests/booktool_match_args_test.c"],
+    deps = [
+        ":btfx",
+    ],
+)
 
-c_test(name = "booktool_match_test", srcs = ["tests/booktool_match_test.c"], deps = _TEST_DEPS)
+c_test(
+    name = "booktool_match_test",
+    srcs = ["tests/booktool_match_test.c"],
+    deps = [
+        ":btfx",
+        "//systems/club/bank/payreq:payreq",
+        "//systems/club/books/bankbook:bankbook",
+        "//systems/club/invoices/invoices:invoices",
+    ],
+)
 
-c_test(name = "booktool_suggest_test", srcs = ["tests/booktool_suggest_test.c"], deps = _TEST_DEPS)
+c_test(
+    name = "booktool_suggest_test",
+    srcs = ["tests/booktool_suggest_test.c"],
+    deps = [
+        ":btfx",
+    ],
+)
 
-c_test(name = "booktool_unmatch_void_test", srcs = ["tests/booktool_unmatch_void_test.c"], deps = _TEST_DEPS)
+c_test(
+    name = "booktool_unmatch_void_test",
+    srcs = ["tests/booktool_unmatch_void_test.c"],
+    deps = [
+        ":btfx",
+    ],
+)
 
 c_fuzz(
     name = "booktool_fuzz",
     srcs = ["tests/booktool_fuzz.c"],
-    deps = _TEST_DEPS + [
+    deps = [
+        ":btfx",
         "//lib/base/core:core",
         "//lib/fmt/jdom:jdom",
         "//lib/fmt/jutf8:jutf8",
+        "//systems/club/books/booktool:booktool",
     ],
 )

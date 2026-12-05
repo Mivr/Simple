@@ -22,36 +22,36 @@ c_library(
     name = "mefx",
     srcs = ["tests/mefx.c", "tests/mefx_run.c"],
     headers = ["tests/mefx.h"],
-    deps = ["//lib/fmt/eutime:eutime"],
+    deps = ["//lib/fmt/eutime:eutime", "//lib/base/core:core", "//lib/rt/ev:ev"],
     exported_deps = [":monthend"],
 )
 
-c_test(name = "monthend_layout_test", srcs = ["tests/monthend_layout_test.c"], deps = [":mefx"])
+c_test(name = "monthend_layout_test", srcs = ["tests/monthend_layout_test.c"], deps = [":mefx", "//lib/rt/ev:ev", "//systems/club/books/monthend:monthend"])
 
-c_test(name = "monthend_mark_test", srcs = ["tests/monthend_mark_test.c"], deps = [":mefx"])
+c_test(name = "monthend_mark_test", srcs = ["tests/monthend_mark_test.c"], deps = [":mefx", "//lib/rt/ev:ev", "//systems/club/books/monthend:monthend"])
 
 c_test(
     name = "monthend_close_test",
     srcs = ["tests/monthend_close_test.c"],
-    deps = [":mefx", "//lib/fmt/eutime:eutime"],
+    deps = [":mefx", "//lib/fmt/eutime:eutime", "//systems/club/books/monthend:monthend"],
 )
 
-c_test(name = "monthend_class_test", srcs = ["tests/monthend_class_test.c"], deps = [":mefx"])
+c_test(name = "monthend_class_test", srcs = ["tests/monthend_class_test.c"], deps = [":mefx", "//lib/base/core:core", "//lib/rt/ev:ev", "//systems/club/books/monthend:monthend"])
 
-c_test(name = "monthend_select_test", srcs = ["tests/monthend_select_test.c"], deps = [":mefx"])
+c_test(name = "monthend_select_test", srcs = ["tests/monthend_select_test.c"], deps = [":mefx", "//lib/base/core:core", "//systems/club/books/monthend:monthend"])
 
 c_test(
     name = "monthend_capacity_test",
     srcs = ["tests/monthend_capacity_test.c"],
-    deps = [":mefx", "//lib/fmt/eutime:eutime"],
+    deps = [":mefx", "//lib/fmt/eutime:eutime", "//systems/club/books/monthend:monthend"],
 )
 
-c_test(name = "monthend_fold_test", srcs = ["tests/monthend_fold_test.c"], deps = [":mefx"])
+c_test(name = "monthend_fold_test", srcs = ["tests/monthend_fold_test.c"], deps = [":mefx", "//systems/club/books/monthend:monthend"])
 
-c_test(name = "monthend_replay_test", srcs = ["tests/monthend_replay_test.c"], deps = [":mefx"])
+c_test(name = "monthend_replay_test", srcs = ["tests/monthend_replay_test.c"], deps = [":mefx", "//systems/club/books/monthend:monthend"])
 
 c_test(
     name = "monthend_hub_test",
     srcs = ["tests/monthend_hub_test.c"],
-    deps = [":mefx", "//systems/club/base/hub:hub"],
+    deps = [":mefx", "//systems/club/base/hub:hub", "//lib/base/core:core", "//systems/club/books/monthend:monthend"],
 )
