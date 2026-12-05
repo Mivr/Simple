@@ -72,12 +72,55 @@ All amounts are integers in cents in both codes and are copied as integers: invo
 `*_are_not_wrapped` convert `INT64_MAX`/`INT64_MIN` neighbours and compare, and the fuzz adds all amounts of the log
 (wrapping unsigned) and compares the sum with the sum over the written records.
 
-## Tests, fuzz, mutation
+## Tests
 
-`books_invoices_test`, `books_books_test`, `books_claims_test`; the fuzz `books_fuzz` (see below).
+`books_invoices_test` (13), `books_books_test` (22: one test per old books kind, amounts, texts cut or alone),
+`books_claims_test` (3), `books_checks_test` (8: bytes past an old payload, a reading with a person, a correction with a
+note, a text short of its length, the three pools). Out-of-range stored values (for example an invoice amount past
+100,000,000 cents, which the catalog bounds) stop the conversion with `CONVERT_RANGE`; they are never clamped.
+
+## Fuzz
+
+`tests/books_fuzz.c`, generator `tests/books_fuzz_gen.c` and checks `tests/books_fuzz_checks.c` (plain C written from the old
+behaviour; they never call the module). Up to 40 old records: invoice readings (each after its file), files, marks, bank
+lines (after an account and a statement), recon members with notes and dissolutions, month closes, fiscal reports, month
+rejections, broken records the converter must refuse (bytes past an old payload, a reading with a person), and raw records of
+any claimed kind with any bytes. Texts are whole, cut (longer than one part, one part logged) or declared longer than they
+are. One of three pools is preset near its capacity for a quarter of the inputs. One input in eight runs the whole frame, the
+others call the mapping directly. Checks: only expected results; a shaped log converts, or stops only on a pool that was
+preset; a broken record stops; no module refused a text; every written tail has the length its head declares and the letters
+the generator wrote; the total tail bytes and the number of `text_missing` bits equal the model's; the wrapping sum of all
+amounts and the sum of the month-rejection requests equal the model's; the counts of every generated kind equal the model's.
 
 ```
 buck2 build //tools/convert/books:books_fuzz__bin --target-platforms toolchains//:linux_fuzz --show-full-output
 <binary> -seed=1 -runs=200000 -rss_limit_mb=2048
 setarch -R <binary> -seed=1 -runs=200000 -reload=0 -rss_limit_mb=2048
 ```
+
+## Mutation check
+
+`tests/mutate.sh` applies each mutant to `src/`, builds the tests (release) and the fuzz, runs the repeatable fuzz, and restores
+`src/` with `git checkout` (`git status` is clean for `src/` at its end). Every mutant fails a directed test and stops the fuzz.
+
+| Guard | Mutant | Directed test that fails |
+|---|---|---|
+| pool check (BF1), `books_convert_emit.c` | never stops | `a_line_past_the_bankbook_pool_stops`, `a_reading_past_the_invoices_pool_stops`, `a_note_past_the_recon_pool_stops` |
+| zero bytes past an old payload, `books_convert.c` | not checked | `bytes_past_the_old_payload_stop` |
+| month rejection request, `books_convert.c` | 0x1033 gives 10 | `month_rejected_maps_each_command` |
+| a text is whole only at its declared length, `books_convert_text.c` | any whole text counts | `a_text_short_of_its_length_is_missing` |
+| reading `person` must be 0, `books_convert_invoices.c` | not checked | `a_reading_with_a_person_stops` |
+| time field of a close, `books_convert_plain.c` | at 4 instead of 8 | `month_closed_keeps_every_figure`, `month_reopened_carries_its_note` |
+
+## Ambiguities and choices
+
+- The pool check is a refusal check: after each written record it is folded into shadow copies of the real modules and a rise
+  of any `n_refused` stops the conversion with the pool field. A refusal for another reason (a text for a record the module
+  does not hold) therefore also reports a pool field. A lone text (a later group) is accepted only when the module holds the
+  record.
+- The old code held a code (EIK, BIC) that was announced and never arrived as a pending state; the new record has only a
+  length, so such a code becomes length 0 without a `text_missing` bit (the IBAN has `INVOICES_MISSING_IBAN`).
+- Recon notes: only the member with `note_len` above 0 receives the note.
+- A text cut off inside a group (fewer parts than declared) is not an error: the record is written with the text missing. Only
+  a lone text cut at the end of the log stops.
+- Differential test against the old code: NOT done (see the report); the fuzz model and the directed tests are the evidence.
