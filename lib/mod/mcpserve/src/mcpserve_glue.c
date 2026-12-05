@@ -245,6 +245,7 @@ static const ev_read mcpserve_reads[] = {
     {.selector = "endpoints.table", .bytes = sizeof(endpoints_state)},
     {.selector = "caller.emails", .bytes = sizeof(mcpserve_directory)},
     {.selector = "mcpserve.calls", .bytes = sizeof(mcpserve_calls)},
+    {.selector = "declare.table", .bytes = sizeof(declare_table)},
 };
 
 const ev_module mcpserve_module = {
@@ -271,6 +272,10 @@ const mcpserve_directory *mcpserve_read_emails(const ev_view *view) {
 
 const mcpserve_calls *mcpserve_read_calls(const ev_view *view) {
     return ev_view_state(view, 2, sizeof(mcpserve_calls));
+}
+
+const declare_table *mcpserve_read_front(const ev_view *view) {
+    return ev_view_state(view, 3, sizeof(declare_table));
 }
 
 unsigned char *mcpserve_emit_slot(ev_out *out, const ev_view *view, uint16_t slot, uint32_t bytes) {

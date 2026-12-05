@@ -69,11 +69,11 @@ static core_str_t last_reply(void) {
     return core_buf_str(&newkit_runner()->text);
 }
 
-static void t_tools_list_of_the_present_tools_equals_golden(ctest_t *test) {
+static void t_the_first_tools_list_after_complete_equals_the_golden(ctest_t *test) {
     const json_value_t *golden;
     const json_value_t *present;
     size_t last = SIZE_MAX;
-    CHECK_EQ_I64(test, newkit_run("case listed\nat 1750000000\nticks 2\ntools/list -\ntools/list token:caller01\n"), PARITY_NEW_OK);
+    CHECK_EQ_I64(test, newkit_run("case listed\nat 1750000000\ntools/list -\ntools/list token:caller01\n"), PARITY_NEW_OK);
     CHECK_EQ_STR(test, newkit_line(1) + BODY_AT, newkit_line(2) + BODY_AT);
     golden = tools_of((core_str_t){(const char *)golden_tools_list, golden_tools_list_len}, golden_room);
     present = tools_of(last_reply(), new_room);
@@ -90,5 +90,5 @@ static void t_initialize_equals_golden(ctest_t *test) {
 }
 
 CTEST_SUITE("new_golden",
-            {"tools_list_of_the_present_tools_equals_golden", t_tools_list_of_the_present_tools_equals_golden},
+            {"the_first_tools_list_after_complete_equals_the_golden", t_the_first_tools_list_after_complete_equals_the_golden},
             {"initialize_equals_golden", t_initialize_equals_golden})

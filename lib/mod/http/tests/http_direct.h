@@ -7,6 +7,7 @@
 #include "lib/mod/endpoints/catalog/endpoints_catalog.h"
 #include "lib/mod/http/catalog/http_catalog.h"
 #include "lib/mod/http/http.h"
+#include "lib/view/declare/declare.h"
 
 enum { HTTP_DIRECT_ROOM = HTTP_SEND_BYTES + 512, HTTP_DIRECT_RECEIVED = 0, HTTP_DIRECT_REFUSED = 1 };
 
@@ -25,6 +26,7 @@ typedef struct {
 typedef struct {
     const endpoints_state *table;
     uint32_t read_bytes;
+    const declare_table *front;
     const unsigned char *tail;
     uint32_t tail_bytes;
     int64_t time_us;

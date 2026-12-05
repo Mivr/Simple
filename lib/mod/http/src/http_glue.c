@@ -37,6 +37,7 @@ static const ev_handler http_handlers[] = {
 
 static const ev_read http_reads[] = {
     {.selector = "endpoints.table", .bytes = sizeof(endpoints_state)},
+    {.selector = "declare.table", .bytes = sizeof(declare_table)},
 };
 
 const ev_module http_module = {
@@ -53,6 +54,10 @@ const ev_module http_module = {
 
 const endpoints_state *http_read_table(const ev_view *view) {
     return ev_view_state(view, 0, sizeof(endpoints_state));
+}
+
+const declare_table *http_read_front(const ev_view *view) {
+    return ev_view_state(view, 1, sizeof(declare_table));
 }
 
 unsigned char *http_emit_send(ev_out *out, const http_send *event, uint32_t tail_bytes) {

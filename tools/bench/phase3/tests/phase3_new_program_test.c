@@ -49,7 +49,7 @@ static void t_plan_prints_the_plan(ctest_t *test) {
 static void t_replay_reads_the_file_it_is_given(ctest_t *test) {
     const char *words[] = {"phase3_new", "replay", saved_file(), "fold", "2"};
     CHECK_EQ_I64(test, run_program(5, words), PHASE3_NEW_EXIT_OK);
-    CHECK_EQ_STR(test, core_buf_cstr(&output), "replay fold rounds 2 bytes 134120 records 430 result 0\n");
+    CHECK_EQ_STR(test, core_buf_cstr(&output), "replay fold rounds 2 bytes 136000 records 450 result 0\n");
 }
 
 static void t_a_bad_command_line_is_refused(ctest_t *test) {

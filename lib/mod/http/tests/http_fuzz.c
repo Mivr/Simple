@@ -34,12 +34,23 @@ static const int64_t fuzz_times[] = {INT64_MIN, INT64_MIN + 1, -1, 0, 1, 1764965
 static const uint16_t fuzz_statuses[] = {0, 199, 200, 204, 299, 304, 400, 403, 404, 405, 411, 413, 431,
                                          500, 501, 503, 505, 599, 600, UINT16_MAX};
 
+enum { FUZZ_OWES_NOTHING = 0, FUZZ_OWES_THE_ENDPOINT = 1, FUZZ_OWES_A_FAMILY = 2, FUZZ_FRONTS = 3 };
+
+static const declare_endpoint fuzz_endpoints[] = {{.path = "/mcp", .verbs = 1, .serve = 1}};
+static const declare_family fuzz_families[] = {{.name = "lamps", .title = "Lamps", .summary = "Lamps.", .order = 0}};
+static const declare_table fuzz_fronts[FUZZ_FRONTS] = {
+    {0},
+    {.endpoints = fuzz_endpoints, .endpoint_count = 1},
+    {.endpoints = fuzz_endpoints, .families = fuzz_families, .endpoint_count = 1, .family_count = 1},
+};
+
 static _Alignas(8) unsigned char fuzz_tail[FUZZ_TAIL_ROOM];
 static unsigned char fuzz_edge[FUZZ_TAIL_ROOM];
 static _Alignas(8) unsigned char fuzz_payload[HTTP_RECEIVED_BYTES + FUZZ_TAIL_ROOM];
 static char fuzz_expected[HTTP_MODEL_ROOM];
 static http_direct_book fuzz_book;
 static bool fuzz_open;
+static uint8_t fuzz_front;
 
 static void require(bool holds) {
     if (!holds) abort();
@@ -80,6 +91,17 @@ static void fill_row(reader *input, endpoints_endpoint *row) {
     row->serve = take_byte(input);
 }
 
+static void declare_the_endpoint(endpoints_state *scene) {
+    endpoints_endpoint *first = &scene->rows.endpoints[0];
+    memset(first, 0, sizeof *first);
+    memcpy(first->path, "/mcp", 4);
+    first->path_bytes = 4;
+    first->verbs = 1;
+    first->serve = 1;
+    first->accepted = 1;
+    if (scene->rows.endpoint_count == 0u) scene->rows.endpoint_count = 1;
+}
+
 static void build_table(reader *input) {
     endpoints_state *scene = http_bench_scene();
     uint8_t shape = take_byte(input);
@@ -90,6 +112,18 @@ static void build_table(reader *input) {
     scene->own.slot = (uint16_t)take_value(input, 2);
     scene->rows.endpoint_count = count;
     for (uint32_t index = 0; index < ENDPOINTS_ROWS_MAX; index++) fill_row(input, &scene->rows.endpoints[index]);
+    fuzz_front = (uint8_t)(take_byte(input) % FUZZ_FRONTS);
+    if (shape % 3u == 0u && fuzz_front == FUZZ_OWES_THE_ENDPOINT) declare_the_endpoint(scene);
+}
+
+static bool model_complete(const endpoints_rows *rows) {
+    const endpoints_endpoint *first = NULL;
+    if (rows == NULL) return false;
+    if (fuzz_front == FUZZ_OWES_NOTHING) return true;
+    if (fuzz_front == FUZZ_OWES_A_FAMILY || rows->endpoint_count == 0u) return false;
+    first = &rows->endpoints[0];
+    if (first->accepted != 1u || first->verbs != 1u || first->serve != 1u || first->path_bytes != 4u) return false;
+    return memcmp(first->path, "/mcp", 4) == 0;
 }
 
 static uint32_t pick_path(reader *input, unsigned char *tail) {
@@ -192,7 +226,8 @@ static evtest_rc expected_result(const record *built, uint32_t length) {
 }
 
 static http_model_answer model_of(const record *built, const endpoints_rows *rows, const unsigned char *tail) {
-    http_model_scene scene = {.rows = rows, .tail = tail, .tail_bytes = built->tail_bytes, .time_us = built->time_us};
+    http_model_scene scene = {.rows = rows, .tail = tail, .tail_bytes = built->tail_bytes, .time_us = built->time_us,
+                              .complete = model_complete(rows)};
     if (built->received) return http_model_received(&scene, &built->receipt);
     return http_model_refused(&scene, &built->refusal);
 }
@@ -230,8 +265,8 @@ static void deliver(const record *built) {
 static void run_direct(reader *input, const record *built) {
     const unsigned char *tail = fuzz_edge + FUZZ_TAIL_ROOM - built->tail_bytes;
     bool readable = take_byte(input) % 8u != 0u;
-    http_direct_scene scene = {.table = http_bench_scene(), .tail = tail, .tail_bytes = built->tail_bytes,
-                               .time_us = built->time_us};
+    http_direct_scene scene = {.table = http_bench_scene(), .front = &fuzz_fronts[fuzz_front], .tail = tail,
+                               .tail_bytes = built->tail_bytes, .time_us = built->time_us};
     http_model_answer answer;
     uint32_t length;
     scene.read_bytes = readable ? (uint32_t)sizeof(endpoints_state) : (uint32_t)sizeof(endpoints_state) + 8u;
@@ -264,7 +299,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     through_kit = kit_chosen(data, size);
     ensure_open();
     build_table(&input);
-    if (through_kit) require(http_bench_preset());
+    if (through_kit) require(http_bench_preset() && http_bench_front(&fuzz_fronts[fuzz_front]));
     for (unsigned index = 0; index < 1u + shape % 4u; index++) {
         record built = build_record(&input);
         if (through_kit) deliver(&built);

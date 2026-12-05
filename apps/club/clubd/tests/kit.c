@@ -4,9 +4,11 @@
 #include <string.h>
 
 #include "apps/club/clubd/tests/kit.h"
+#include "apps/club/app/club_app.h"
 #include "lib/base/core/buf.h"
+#include "lib/mod/endpoints/catalog/endpoints_complete.h"
 
-enum { BODY_BYTES = 1024 };
+enum { BODY_BYTES = 1024, DECLARING_TICKS = 30, TICK_MS = 1000 };
 
 hostsim kit_sim;
 
@@ -25,6 +27,22 @@ bool kit_quiet(void) {
 
 bool kit_serving(void) {
     return kit_ready(NULL) && hostsim_serve_keys(&kit_sim) == 1 && hostsim_start(&kit_sim) == HOSTSIM_RUNNING && kit_quiet();
+}
+
+static bool declared(void) {
+    uint32_t table_bytes = 0;
+    uint32_t front_bytes = 0;
+    const endpoints_state *table = hostsim_state(&kit_sim, CLUB_FRONT, "endpoints.table", &table_bytes);
+    const declare_table *front = hostsim_state(&kit_sim, CLUB_FRONT, "declare.table", &front_bytes);
+    if (table_bytes != sizeof(endpoints_state) || front_bytes != sizeof(declare_table)) return false;
+    return endpoints_complete(table, front);
+}
+
+bool kit_declared(void) {
+    for (uint32_t tick = 0; tick < DECLARING_TICKS && !declared(); tick++) {
+        if (hostsim_run_for(&kit_sim, TICK_MS) != HOSTSIM_RUNNING || !kit_quiet()) return false;
+    }
+    return declared();
 }
 
 bool kit_stopped(void) {
