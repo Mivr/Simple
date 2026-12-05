@@ -46,12 +46,8 @@ static void view_devices_put_unknown(rows *builder, const view_devices_refusal *
     rows_literal(builder, " is not known");
 }
 
-static bool view_devices_put_known_words(rows *builder, const fiscal_book *book, const view_devices_refusal *refusal) {
+static bool view_devices_put_fixed_words(rows *builder, const fiscal_book *book, const view_devices_refusal *refusal) {
     switch (refusal->reason) {
-    case BOOKS_FISCAL_REJECT_BAD_FIELD: view_devices_put_object(builder, refusal); return true;
-    case BOOKS_FISCAL_REJECT_BAD_DATE: rows_literal(builder, "the days, the month or the Z numbers are not valid"); return true;
-    case BOOKS_FISCAL_REJECT_BAD_AMOUNT: rows_literal(builder, "a figure is above 100000000 in size"); return true;
-    case BOOKS_FISCAL_REJECT_UNKNOWN: view_devices_put_unknown(builder, refusal); return true;
     case BOOKS_FISCAL_REJECT_NOT_ACTIVE: view_devices_put_not_active(builder, book, refusal); return true;
     case BOOKS_FISCAL_REJECT_CLOSED: view_devices_put_month_said(builder, refusal, " is closed; reopen it first"); return true;
     case BOOKS_FISCAL_REJECT_FIXED:
@@ -61,6 +57,16 @@ static bool view_devices_put_known_words(rows *builder, const fiscal_book *book,
     case BOOKS_FISCAL_REJECT_PERSON_DECIDED: view_devices_put_report_named(builder, book, refusal); return true;
     case BOOKS_FISCAL_REJECT_FULL: view_devices_put_full(builder, refusal); return true;
     default: return false;
+    }
+}
+
+static bool view_devices_put_known_words(rows *builder, const fiscal_book *book, const view_devices_refusal *refusal) {
+    switch (refusal->reason) {
+    case BOOKS_FISCAL_REJECT_BAD_FIELD: view_devices_put_object(builder, refusal); return true;
+    case BOOKS_FISCAL_REJECT_BAD_DATE: rows_literal(builder, "the days, the month or the Z numbers are not valid"); return true;
+    case BOOKS_FISCAL_REJECT_BAD_AMOUNT: rows_literal(builder, "a figure is above 100000000 in size"); return true;
+    case BOOKS_FISCAL_REJECT_UNKNOWN: view_devices_put_unknown(builder, refusal); return true;
+    default: return view_devices_put_fixed_words(builder, book, refusal);
     }
 }
 

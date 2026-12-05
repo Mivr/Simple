@@ -86,14 +86,20 @@ int32_t devices_day(const char *text) {
     return day;
 }
 
-static bool fold_into(const ev_selector *selector, uint16_t kind, void *state, const void *payload, size_t size) {
+typedef struct {
+    const ev_selector *selector;
+    void *state;
+} fold_target;
+
+static bool fold_into(const fold_target *target, uint16_t kind, const void *payload, size_t size) {
+    const ev_selector *selector = target->selector;
     static _Alignas(8) unsigned char bytes[FOLD_BYTES];
     ev_head head = {.len = (uint32_t)size, .kind = kind, .seq = 1, .time_us = (int64_t)1796112000 * MICROSECONDS};
     memset(bytes, 0, sizeof bytes);
     memcpy(bytes, payload, size);
     for (uint32_t index = 0; index < selector->fold_count; index++) {
         if (selector->folds[index].kind != kind) continue;
-        selector->folds[index].fold(state, &head, bytes);
+        selector->folds[index].fold(target->state, &head, bytes);
         return true;
     }
     return false;
@@ -119,7 +125,7 @@ uint8_t devices_device(const devices_device_seed *seed) {
     put_text(device.label, &device.label_len, seed->label, BOOKS_DEVICE_LABEL_MAX);
     put_text(device.serial, &device.serial_len, seed->serial, BOOKS_SERIAL_MAX);
     put_text(device.memory, &device.memory_len, seed->memory, BOOKS_MEMORY_MAX);
-    if (!fold_into(&fiscal_module.selectors[0], BOOKS_FISCAL_DEVICE_SET, &fiscal_live, &device, sizeof device)) return 0;
+    if (!fold_into(&(fold_target){&fiscal_module.selectors[0], &fiscal_live}, BOOKS_FISCAL_DEVICE_SET, &device, sizeof device)) return 0;
     return device.device;
 }
 
@@ -140,31 +146,24 @@ bool devices_report(const devices_report_seed *seed) {
     report.z_count = seed->z_count;
     memcpy(report.amounts, seed->amounts, sizeof report.amounts);
     memcpy(report.rates, seed->rates, sizeof report.rates);
-    return fold_into(&fiscal_module.selectors[0], BOOKS_FISCAL_REPORT_SET, &fiscal_live, &report, sizeof report) &&
+    return fold_into(&(fold_target){&fiscal_module.selectors[0], &fiscal_live}, BOOKS_FISCAL_REPORT_SET, &report, sizeof report) &&
            fiscal_live.book.n_reports == before + 1u;
 }
 
-static bool put_receipt(const char *night, uint8_t register_kind, uint8_t kind, int32_t cash, int32_t card, int32_t tip) {
+bool devices_receipt(const devices_sale *given) {
     money_sales_receipt sale;
     memset(&sale, 0, sizeof sale);
     sale.receipt = ++receipts;
-    sale.night = devices_day(night);
+    sale.night = devices_day(given->night);
     sale.complete_utc = eutime_night_start_utc(sale.night, 7200) + EVENING_S;
-    sale.cash_cents = cash;
-    sale.card_cents = card;
-    sale.tip_cents = tip;
-    sale.reg = register_kind;
+    sale.cash_cents = given->cash;
+    sale.card_cents = given->card;
+    sale.tip_cents = given->tip;
+    sale.reg = given->register_kind;
     sale.status = MONEY_RECEIPT_COMPLETE;
-    sale.kind = kind;
-    return fold_into(&money_sales_shared_module.selectors[0], MONEY_SALES_RECEIPT_SET, &sales_live.sales, &sale, sizeof sale);
-}
-
-bool devices_receipt(const char *night, uint8_t register_kind, int32_t cash, int32_t card, int32_t tip) {
-    return put_receipt(night, register_kind, MONEY_RECEIPT_SALE, cash, card, tip);
-}
-
-bool devices_refund(const char *night, uint8_t register_kind, int32_t cash) {
-    return put_receipt(night, register_kind, MONEY_RECEIPT_REFUND, cash, 0, 0);
+    sale.kind = given->refund ? MONEY_RECEIPT_REFUND : MONEY_RECEIPT_SALE;
+    return fold_into(&(fold_target){&money_sales_shared_module.selectors[0], &sales_live.sales}, MONEY_SALES_RECEIPT_SET, &sale,
+                     sizeof sale);
 }
 
 bool devices_waive(const char *month, uint8_t subject, uint8_t report) {
@@ -177,7 +176,7 @@ bool devices_waive(const char *month, uint8_t subject, uint8_t report) {
     mark.report = report;
     mark.person = 1;
     memcpy(mark.note, "checked by hand", 15);
-    return fold_into(&monthend_module.selectors[0], BOOKS_MONTHEND_MARKED, &months_live, &mark, sizeof mark);
+    return fold_into(&(fold_target){&monthend_module.selectors[0], &months_live}, BOOKS_MONTHEND_MARKED, &mark, sizeof mark);
 }
 
 books_answered devices_answered(uint16_t tool, uint8_t outcome) {
@@ -333,17 +332,17 @@ static bool november_bar(void) {
 bool devices_door(void) {
     devices_device_seed door = {.label = "door-1", .serial = "XD000201", .memory = "02000201", .vendor = BOOKS_VENDOR_DATECS,
                                 .register_kind = BOOKS_REGISTER_DOOR, .mirror = BOOKS_MIRROR_NONE, .from = "2026-02-01"};
-    uint8_t id = devices_device(&door);
-    devices_report_seed october_payments = seed_of(id, BOOKS_REPORT_PAYMENTS, "2026-10-01");
-    devices_report_seed october_vat = seed_of(id, BOOKS_REPORT_VAT, "2026-10-01");
-    devices_report_seed november_payments = seed_of(id, BOOKS_REPORT_PAYMENTS, "2026-11-01");
-    devices_report_seed november_vat = seed_of(id, BOOKS_REPORT_VAT, "2026-11-01");
+    uint8_t door_id = devices_device(&door);
+    devices_report_seed october_payments = seed_of(door_id, BOOKS_REPORT_PAYMENTS, "2026-10-01");
+    devices_report_seed october_vat = seed_of(door_id, BOOKS_REPORT_VAT, "2026-10-01");
+    devices_report_seed november_payments = seed_of(door_id, BOOKS_REPORT_PAYMENTS, "2026-11-01");
+    devices_report_seed november_vat = seed_of(door_id, BOOKS_REPORT_VAT, "2026-11-01");
     memcpy(october_payments.amounts, (int64_t[BOOKS_AMOUNTS]){100000, 0, 0, 100000, 0}, sizeof october_payments.amounts);
     memcpy(october_vat.amounts, (int64_t[BOOKS_AMOUNTS]){0, 100000, 0, 0, 16667}, sizeof october_vat.amounts);
     memcpy(november_payments.amounts, (int64_t[BOOKS_AMOUNTS]){152040, 131020, 0, 283060, 0}, sizeof november_payments.amounts);
     memcpy(november_vat.amounts, (int64_t[BOOKS_AMOUNTS]){0, 283060, 0, 0, 47177}, sizeof november_vat.amounts);
     devices_report_seed *all[4] = {&october_payments, &october_vat, &november_payments, &november_vat};
-    if (id == 0u) return false;
+    if (door_id == 0u) return false;
     for (size_t index = 0; index < 4; index++) {
         all[index]->source = BOOKS_REPORT_ZSUM;
         all[index]->first_z = index < 2 ? 160 : 191;
@@ -358,8 +357,10 @@ bool devices_november(void) {
     devices_device_seed bar = {.label = "bar-1", .serial = "XB000101", .memory = "50000101", .vendor = BOOKS_VENDOR_DAISY,
                                .register_kind = BOOKS_REGISTER_BAR, .mirror = BOOKS_MIRROR_POS, .pos_register = 2,
                                .from = "2025-06-01"};
-    return devices_open() && devices_device(&bar) == DEVICES_BAR && devices_door() && november_bar() && devices_receipt("2026-11-14", BOOKS_REGISTER_BAR, 211650, 329520, 21030) &&
-           devices_refund("2026-11-14", BOOKS_REGISTER_BAR, 1200);
+    devices_sale sale = {.night = "2026-11-14", .register_kind = BOOKS_REGISTER_BAR, .cash = 211650, .card = 329520, .tip = 21030};
+    devices_sale refund = {.night = "2026-11-14", .register_kind = BOOKS_REGISTER_BAR, .cash = 1200, .refund = true};
+    return devices_open() && devices_device(&bar) == DEVICES_BAR && devices_door() && november_bar() && devices_receipt(&sale) &&
+           devices_receipt(&refund);
 }
 
 const char *devices_joined(const char *const *parts, size_t count) {

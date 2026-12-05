@@ -87,9 +87,13 @@ static void seed_sales(fuzz_cursor *source) {
         char day[11];
         memcpy(day, night, 11);
         day[8] = (char)('0' + 1 + fuzz_pick(source, 2));
-        (void)devices_receipt(day, (uint8_t)(1u + fuzz_pick(source, 3)), (int32_t)(fuzz_word(source) % 900000u),
-                              (int32_t)(fuzz_word(source) % 900000u), (int32_t)(fuzz_word(source) % 90000u));
-        if (fuzz_pick(source, 6) == 0u) (void)devices_refund(day, (uint8_t)(1u + fuzz_pick(source, 3)), (int32_t)(fuzz_word(source) % 5000u));
+        devices_sale sale = {.night = day, .register_kind = (uint8_t)(1u + fuzz_pick(source, 3)),
+                             .cash = (int32_t)(fuzz_word(source) % 900000u), .card = (int32_t)(fuzz_word(source) % 900000u),
+                             .tip = (int32_t)(fuzz_word(source) % 90000u)};
+        devices_sale refund = {.night = day, .register_kind = (uint8_t)(1u + fuzz_pick(source, 3)),
+                               .cash = (int32_t)(fuzz_word(source) % 5000u), .refund = true};
+        (void)devices_receipt(&sale);
+        if (fuzz_pick(source, 6) == 0u) (void)devices_receipt(&refund);
     }
 }
 

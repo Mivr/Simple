@@ -49,14 +49,22 @@ static void t_no_device_lists_only_the_count(ctest_t *test) {
     CHECK_EQ_STR(test, devices_says(&answered), "Devices: 0.\n");
 }
 
-static void t_a_waiver_turns_missing_into_waived(ctest_t *test) {
+static void t_a_waiver_of_the_month_turns_missing_into_waived(ctest_t *test) {
     books_answered answered = devices_read(VIEW_DEVICES_TOOL_LIST, "2026-12-01", true);
     CHECK(test, devices_november());
     CHECK(test, devices_waive("2026-12-01", 0, BOOKS_REPORT_BOTH));
     CHECK(test, strstr(devices_says(&answered), "  2026-12: payments waived, vat waived\n") != NULL);
-    CHECK(test, devices_open() && devices_november() && devices_waive("2026-12-01", DEVICES_BAR, BOOKS_REPORT_VAT));
+}
+
+static void t_a_waiver_of_one_report_waives_that_report(ctest_t *test) {
+    books_answered answered = devices_read(VIEW_DEVICES_TOOL_LIST, "2026-12-01", true);
+    CHECK(test, devices_november() && devices_waive("2026-12-01", DEVICES_BAR, BOOKS_REPORT_VAT));
     CHECK(test, strstr(devices_says(&answered), "  2026-12: payments missing, vat waived\n") != NULL);
-    CHECK(test, devices_open() && devices_november() && devices_waive("2026-12-01", DEVICES_DOOR, BOOKS_REPORT_BOTH));
+}
+
+static void t_a_waiver_of_one_device_leaves_the_other(ctest_t *test) {
+    books_answered answered = devices_read(VIEW_DEVICES_TOOL_LIST, "2026-12-01", true);
+    CHECK(test, devices_november() && devices_waive("2026-12-01", DEVICES_DOOR, BOOKS_REPORT_BOTH));
     CHECK(test, strstr(devices_says(&answered), "  2026-12: payments missing, vat missing\nDevice 2") != NULL);
     CHECK(test, strstr(devices_says(&answered), "  2026-12: payments waived, vat waived\n") != NULL);
 }
@@ -78,5 +86,7 @@ CTEST_SUITE("view_devices_list",
     {"a_given_month_lists_that_month_only", t_a_given_month_lists_that_month_only},
     {"a_month_before_a_device_started_is_not_in_use", t_a_month_before_a_device_started_is_not_in_use},
     {"no_device_lists_only_the_count", t_no_device_lists_only_the_count},
-    {"a_waiver_turns_missing_into_waived", t_a_waiver_turns_missing_into_waived},
+    {"a_waiver_of_the_month_turns_missing_into_waived", t_a_waiver_of_the_month_turns_missing_into_waived},
+    {"a_waiver_of_one_report_waives_that_report", t_a_waiver_of_one_report_waives_that_report},
+    {"a_waiver_of_one_device_leaves_the_other", t_a_waiver_of_one_device_leaves_the_other},
     {"both_currencies_and_sources_are_joined", t_both_currencies_and_sources_are_joined})

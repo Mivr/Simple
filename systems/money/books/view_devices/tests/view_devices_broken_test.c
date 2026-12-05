@@ -77,26 +77,36 @@ static void t_a_text_length_unlike_the_tail_is_the_broken_text(ctest_t *test) {
     CHECK(test, replied_broken(&capture));
 }
 
-static bool combination_is_broken(uint16_t tool, uint8_t outcome, uint8_t refusal, const char *tail) {
-    books_answered answered = devices_answered(tool, outcome);
-    answered.refusal = refusal;
-    return devices_broken_reply(&answered, tail, false);
+typedef struct {
+    uint16_t tool;
+    uint8_t outcome;
+    uint8_t refusal;
+    const char *tail;
+} odd_combination;
+
+static bool combination_is_broken(const odd_combination *odd) {
+    books_answered answered = devices_answered(odd->tool, odd->outcome);
+    answered.refusal = odd->refusal;
+    return devices_broken_reply(&answered, odd->tail, false);
 }
 
 static void t_a_combination_the_asks_do_not_send_is_the_broken_text(ctest_t *test) {
+    static const odd_combination odd[] = {
+        {VIEW_DEVICES_TOOL_SET, BOOKS_OUTCOME_READ, 0, ""},
+        {VIEW_DEVICES_TOOL_LIST, BOOKS_OUTCOME_DONE, 0, ""},
+        {VIEW_DEVICES_TOOL_MONTH, BOOKS_OUTCOME_REFUSED, 0, ""},
+        {VIEW_DEVICES_TOOL_SET, BOOKS_OUTCOME_REFUSED, VIEW_DEVICES_REFUSAL_LABEL_TAKEN, ""},
+        {VIEW_DEVICES_TOOL_SET, BOOKS_OUTCOME_REFUSED, VIEW_DEVICES_REFUSAL_PRINTED_ONLY, "x"},
+        {VIEW_DEVICES_TOOL_SET, BOOKS_OUTCOME_REFUSED, 0, "x"},
+        {VIEW_DEVICES_TOOL_SET, BOOKS_OUTCOME_DONE, 0, "x"},
+        {VIEW_DEVICES_TOOL_REPORT, BOOKS_OUTCOME_REFUSED, VIEW_DEVICES_REFUSAL_LABEL_TAKEN, "x"},
+        {VIEW_DEVICES_TOOL_REPORT, BOOKS_OUTCOME_DONE, VIEW_DEVICES_REFUSAL_PRINTED_ONLY, ""},
+        {VIEW_DEVICES_TOOL_REPORT, BOOKS_OUTCOME_DONE, 0, "x"},
+        {VIEW_DEVICES_TOOL_MONTH, BOOKS_OUTCOME_READ, 0, "x"},
+        {VIEW_DEVICES_TOOL_SET, BOOKS_OUTCOME_REFUSED, 7, ""},
+    };
     CHECK(test, devices_november());
-    CHECK(test, combination_is_broken(VIEW_DEVICES_TOOL_SET, BOOKS_OUTCOME_READ, 0, ""));
-    CHECK(test, combination_is_broken(VIEW_DEVICES_TOOL_LIST, BOOKS_OUTCOME_DONE, 0, ""));
-    CHECK(test, combination_is_broken(VIEW_DEVICES_TOOL_MONTH, BOOKS_OUTCOME_REFUSED, 0, ""));
-    CHECK(test, combination_is_broken(VIEW_DEVICES_TOOL_SET, BOOKS_OUTCOME_REFUSED, VIEW_DEVICES_REFUSAL_LABEL_TAKEN, ""));
-    CHECK(test, combination_is_broken(VIEW_DEVICES_TOOL_SET, BOOKS_OUTCOME_REFUSED, VIEW_DEVICES_REFUSAL_PRINTED_ONLY, "x"));
-    CHECK(test, combination_is_broken(VIEW_DEVICES_TOOL_SET, BOOKS_OUTCOME_REFUSED, 0, "x"));
-    CHECK(test, combination_is_broken(VIEW_DEVICES_TOOL_SET, BOOKS_OUTCOME_DONE, 0, "x"));
-    CHECK(test, combination_is_broken(VIEW_DEVICES_TOOL_REPORT, BOOKS_OUTCOME_REFUSED, VIEW_DEVICES_REFUSAL_LABEL_TAKEN, "x"));
-    CHECK(test, combination_is_broken(VIEW_DEVICES_TOOL_REPORT, BOOKS_OUTCOME_DONE, VIEW_DEVICES_REFUSAL_PRINTED_ONLY, ""));
-    CHECK(test, combination_is_broken(VIEW_DEVICES_TOOL_REPORT, BOOKS_OUTCOME_DONE, 0, "x"));
-    CHECK(test, combination_is_broken(VIEW_DEVICES_TOOL_MONTH, BOOKS_OUTCOME_READ, 0, "x"));
-    CHECK(test, combination_is_broken(VIEW_DEVICES_TOOL_SET, BOOKS_OUTCOME_REFUSED, 7, ""));
+    for (size_t index = 0; index < sizeof odd / sizeof odd[0]; index++) CHECK(test, combination_is_broken(&odd[index]));
 }
 
 static void t_a_month_outside_the_calendar_is_the_broken_text(ctest_t *test) {

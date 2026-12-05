@@ -91,36 +91,44 @@ static void t_a_report_refused_for_a_mirrored_device_says_printed_only(ctest_t *
                                  "Refused: bar-1 is mirrored through the POS; its reports are printed, not summed. Nothing changed.\n"));
 }
 
-static bool refused_with(uint8_t reason, uint8_t kind, uint8_t source, const char *words) {
-    books_answered answered = report_done(BOOKS_OUTCOME_REFUSED, DEVICES_BAR, kind, source);
-    answered.reason = reason;
-    return devices_error_is(&answered, "", words);
+typedef struct {
+    uint8_t reason;
+    uint8_t kind;
+    uint8_t source;
+    const char *words;
+} refused_case;
+
+static bool refused_with(const refused_case *row) {
+    books_answered answered = report_done(BOOKS_OUTCOME_REFUSED, DEVICES_BAR, row->kind, row->source);
+    answered.reason = row->reason;
+    return devices_error_is(&answered, "", row->words);
 }
 
 static void t_a_report_refused_by_the_book_uses_the_old_words(ctest_t *test) {
+    static const refused_case rows[] = {
+        {BOOKS_FISCAL_REJECT_PERSON_DECIDED, 1, 1,
+         "Refused: a person already checked the payments report (printed) of bar-1 for 2026-11; give checked true to replace it. "
+         "Nothing changed.\n"},
+        {BOOKS_FISCAL_REJECT_CLOSED, 1, 1, "Refused: 2026-11 is closed; reopen it first. Nothing changed.\n"},
+        {BOOKS_FISCAL_REJECT_NOT_ACTIVE, 2, 2, "Refused: bar-1 was not in use in 2026-11; nothing changed.\n"},
+        {BOOKS_FISCAL_REJECT_BAD_AMOUNT, 1, 1, "Refused: a figure is above 100000000 in size; nothing changed.\n"},
+        {BOOKS_FISCAL_REJECT_BAD_DATE, 1, 1, "Refused: the days, the month or the Z numbers are not valid; nothing changed.\n"},
+        {BOOKS_FISCAL_REJECT_BAD_FIELD, 1, 1, "Refused: the report is not valid (a field outside its limits); nothing changed.\n"},
+        {BOOKS_FISCAL_REJECT_FULL, 1, 1, "Refused: the list of fiscal reports is full (1024); nothing changed.\n"},
+        {BOOKS_FISCAL_REJECT_UNKNOWN, 1, 1, "Refused: device 1 is not known; nothing changed.\n"},
+        {BOOKS_FISCAL_REJECT_FIXED, 1, 1,
+         "Refused: serial, fiscal memory, vendor, mirror and register cannot change; add the device again from the first of a "
+         "month. Nothing changed.\n"},
+        {42, 1, 1, "Refused: the change is not valid (reason 42); nothing changed.\n"},
+    };
     CHECK(test, devices_november());
-    CHECK(test, refused_with(BOOKS_FISCAL_REJECT_PERSON_DECIDED, 1, 1,
-                             "Refused: a person already checked the payments report (printed) of bar-1 for 2026-11; give "
-                             "checked true to replace it. Nothing changed.\n"));
-    CHECK(test, refused_with(BOOKS_FISCAL_REJECT_CLOSED, 1, 1, "Refused: 2026-11 is closed; reopen it first. Nothing changed.\n"));
-    CHECK(test, refused_with(BOOKS_FISCAL_REJECT_NOT_ACTIVE, 2, 2, "Refused: bar-1 was not in use in 2026-11; nothing changed.\n"));
-    CHECK(test, refused_with(BOOKS_FISCAL_REJECT_BAD_AMOUNT, 1, 1, "Refused: a figure is above 100000000 in size; nothing changed.\n"));
-    CHECK(test, refused_with(BOOKS_FISCAL_REJECT_BAD_DATE, 1, 1,
-                             "Refused: the days, the month or the Z numbers are not valid; nothing changed.\n"));
-    CHECK(test, refused_with(BOOKS_FISCAL_REJECT_BAD_FIELD, 1, 1,
-                             "Refused: the report is not valid (a field outside its limits); nothing changed.\n"));
-    CHECK(test, refused_with(BOOKS_FISCAL_REJECT_FULL, 1, 1, "Refused: the list of fiscal reports is full (1024); nothing changed.\n"));
-    CHECK(test, refused_with(BOOKS_FISCAL_REJECT_UNKNOWN, 1, 1, "Refused: device 1 is not known; nothing changed.\n"));
-    CHECK(test, refused_with(BOOKS_FISCAL_REJECT_FIXED, 1, 1,
-                             "Refused: serial, fiscal memory, vendor, mirror and register cannot change; add the device again "
-                             "from the first of a month. Nothing changed.\n"));
-    CHECK(test, refused_with(42, 1, 1, "Refused: the change is not valid (reason 42); nothing changed.\n"));
+    for (size_t index = 0; index < sizeof rows / sizeof rows[0]; index++) CHECK(test, refused_with(&rows[index]));
 }
 
 static void t_a_semicolon_in_a_label_changes_the_ending(ctest_t *test) {
     CHECK(test, devices_november());
     devices_book()->devices[0].label[1] = ';';
-    CHECK(test, refused_with(BOOKS_FISCAL_REJECT_NOT_ACTIVE, 2, 2, "Refused: b;r-1 was not in use in 2026-11. Nothing changed.\n"));
+    CHECK(test, refused_with(&(refused_case){BOOKS_FISCAL_REJECT_NOT_ACTIVE, 2, 2, "Refused: b;r-1 was not in use in 2026-11. Nothing changed.\n"}));
 }
 
 CTEST_SUITE("view_devices_report",

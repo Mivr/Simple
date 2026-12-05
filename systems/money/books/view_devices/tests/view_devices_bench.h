@@ -66,6 +66,15 @@ typedef struct {
     uint8_t z_count;
 } devices_report_seed;
 
+typedef struct {
+    const char *night;
+    uint8_t register_kind;
+    bool refund;
+    int32_t cash;
+    int32_t card;
+    int32_t tip;
+} devices_sale;
+
 bool devices_open(void);
 evtest_kit *devices_kit(void);
 fiscal_book *devices_book(void);
@@ -74,8 +83,7 @@ money_sales_shared_sales *devices_sales(void);
 int32_t devices_day(const char *text);
 uint8_t devices_device(const devices_device_seed *seed);
 bool devices_report(const devices_report_seed *seed);
-bool devices_receipt(const char *night, uint8_t register_kind, int32_t cash, int32_t card, int32_t tip);
-bool devices_refund(const char *night, uint8_t register_kind, int32_t cash);
+bool devices_receipt(const devices_sale *sale);
 bool devices_waive(const char *month, uint8_t subject, uint8_t report);
 const char *devices_joined(const char *const *parts, size_t count);
 bool devices_door(void);

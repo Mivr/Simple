@@ -79,8 +79,6 @@ const char *view_devices_figure_word(uint8_t kind, uint8_t index);
 void view_devices_problem(view_devices_problems *problems, const char *first, const char *later);
 
 void view_devices_put_device_line(rows *builder, const fiscal_book *book, uint8_t device);
-void view_devices_put_held(rows *builder, const view_devices_inputs *reads, uint8_t device, uint8_t kind,
-                           int32_t month);
 void view_devices_put_both_held(rows *builder, const view_devices_inputs *reads, uint8_t device, int32_t month);
 void view_devices_put_register_block(rows *builder, const view_devices_inputs *reads, uint8_t register_kind,
                                      int32_t month);

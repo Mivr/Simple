@@ -119,9 +119,12 @@ static bool view_devices_kind_waived(const monthend_months *months, uint8_t devi
            view_devices_waived(months, month, device, BOOKS_REPORT_BOTH) || view_devices_waived(months, month, device, kind);
 }
 
-void view_devices_put_held(rows *builder, const view_devices_inputs *reads, uint8_t device, uint8_t kind, int32_t month) {
-    fiscal_key key = {.month_day = month, .device = device, .kind = kind, .source = BOOKS_REPORT_PRINTED};
+static void view_devices_put_held(rows *builder, const view_devices_inputs *reads, fiscal_key key) {
+    uint8_t device = key.device;
+    uint8_t kind = key.kind;
+    int32_t month = key.month_day;
     bool held;
+    key.source = BOOKS_REPORT_PRINTED;
     rows_literal(builder, view_devices_kind_word(kind));
     rows_literal(builder, " ");
     held = view_devices_put_source(builder, reads->fiscal, key, false);
@@ -132,7 +135,9 @@ void view_devices_put_held(rows *builder, const view_devices_inputs *reads, uint
 }
 
 void view_devices_put_both_held(rows *builder, const view_devices_inputs *reads, uint8_t device, int32_t month) {
-    view_devices_put_held(builder, reads, device, BOOKS_REPORT_PAYMENTS, month);
+    fiscal_key key = {.month_day = month, .device = device, .kind = BOOKS_REPORT_PAYMENTS};
+    view_devices_put_held(builder, reads, key);
     rows_literal(builder, ", ");
-    view_devices_put_held(builder, reads, device, BOOKS_REPORT_VAT, month);
+    key.kind = BOOKS_REPORT_VAT;
+    view_devices_put_held(builder, reads, key);
 }

@@ -98,15 +98,19 @@ static bool differs(const int64_t *values) {
     return false;
 }
 
-static void put_checks(const fiscal_device_check *check) {
-    problems state = {false};
+static void put_zsum_checks(problems *state, const fiscal_device_check *check) {
     if (check->z_gap != 0u) {
-        problem(&state, "    ", "; ");
+        problem(state, "    ", "; ");
         model_put("Z gap: previous month ended at ");
         model_u64(check->previous_last_z);
     }
-    if ((check->held & 2u) == 0u) problem(&state, "    ", "; "), model_put("missing: payments Z sum");
-    if ((check->held & 8u) == 0u) problem(&state, "    ", "; "), model_put("missing: vat Z sum");
+    if ((check->held & 2u) == 0u) problem(state, "    ", "; "), model_put("missing: payments Z sum");
+    if ((check->held & 8u) == 0u) problem(state, "    ", "; "), model_put("missing: vat Z sum");
+}
+
+static void put_checks(const fiscal_device_check *check) {
+    problems state = {false};
+    put_zsum_checks(&state, check);
     if ((check->held & 12u) != 0u && check->vat_ok == 0u) problem(&state, "    ", "; "), model_put("the groups' VAT does not add up");
     if ((check->held & 1u) != 0u && differs(check->payments_difference)) {
         problem(&state, "    ", "; ");
@@ -178,8 +182,10 @@ static void put_rows(const fiscal_compare *compare) {
     }
 }
 
-static void put_unlisted(const model_state *state, problems *found, uint8_t register_kind, int32_t month, bool scans) {
+static void put_unlisted(const model_state *state, problems *found, const fiscal_month *asked, bool scans) {
     const books_fiscal_device_set *record;
+    uint8_t register_kind = asked->register_kind;
+    int32_t month = asked->month_day;
     for (uint8_t device = 1; (record = fiscal_device(state->fiscal, device)) != NULL; device++) {
         if (record->register_kind != register_kind || record->mirror != BOOKS_MIRROR_POS) continue;
         if (!fiscal_active(state->fiscal, device, month)) continue;
@@ -240,8 +246,8 @@ static void comparison(const model_state *state, uint8_t register_kind, int32_t 
     model_cents(fiscal_register_groups_vat(state->fiscal, &asked));
     model_put("\n");
     put_differences(&found, &compare);
-    put_unlisted(state, &found, register_kind, month, false);
-    put_unlisted(state, &found, register_kind, month, true);
+    put_unlisted(state, &found, &asked, false);
+    put_unlisted(state, &found, &asked, true);
     if (leva_printed(state, register_kind, month)) problem(&found, "  ", "; "), model_put("printed in BGN: shown, not compared");
     if (compare.has_vat != 0u && compare.vat_ok == 0u) problem(&found, "  ", "; "), model_put("the groups' VAT does not add up");
     model_put(found.any ? "\n" : "  ok\n");

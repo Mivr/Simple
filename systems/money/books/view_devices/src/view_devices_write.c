@@ -143,6 +143,14 @@ static void view_devices_put_waiting(rows *builder, const fiscal_book *book, int
     rows_literal(builder, listed ? ".\n" : "No figures wait for a check.\n");
 }
 
+static void view_devices_put_blocks(rows *builder, const view_devices_inputs *reads, int32_t month) {
+    for (uint8_t register_kind = BOOKS_REGISTER_DOOR; register_kind <= BOOKS_REGISTER_OTHER; register_kind++) {
+        if (view_devices_register_in_use(reads->fiscal, register_kind, month)) {
+            view_devices_put_register_block(builder, reads, register_kind, month);
+        }
+    }
+}
+
 void view_devices_fill_month(rows *builder, const void *subject) {
     const view_devices_subject *held = subject;
     int32_t month = held->answered->month_day;
@@ -157,10 +165,6 @@ void view_devices_fill_month(rows *builder, const void *subject) {
     }
     rows_literal(builder, all_ok ? ": ok.\n" : ": not ok.\n");
     rows_literal(builder, "The VAT split from receipts assumes the tip line is the only group A item.\n");
-    for (uint8_t register_kind = BOOKS_REGISTER_DOOR; register_kind <= BOOKS_REGISTER_OTHER; register_kind++) {
-        if (view_devices_register_in_use(held->reads.fiscal, register_kind, month)) {
-            view_devices_put_register_block(builder, &held->reads, register_kind, month);
-        }
-    }
+    view_devices_put_blocks(builder, &held->reads, month);
     view_devices_put_waiting(builder, held->reads.fiscal, month);
 }

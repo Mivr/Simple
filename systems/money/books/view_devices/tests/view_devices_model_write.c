@@ -2,7 +2,7 @@
 
 #include "systems/money/books/view_devices/tests/view_devices_model.h"
 
-static bool put_words(const model_state *state, const books_answered *answered, bool device) {
+static void put_first_words(const books_answered *answered, bool device) {
     uint8_t reason = answered->reason;
     if (reason == 1u) model_put(device ? "the device is not valid (a field outside its limits)" : "the report is not valid (a field outside its limits)");
     if (reason == 2u) model_put("the days, the month or the Z numbers are not valid");
@@ -12,6 +12,11 @@ static bool put_words(const model_state *state, const books_answered *answered, 
         model_u64(answered->device);
         model_put(" is not known");
     }
+}
+
+static bool put_words(const model_state *state, const books_answered *answered, bool device) {
+    uint8_t reason = answered->reason;
+    put_first_words(answered, device);
     if (reason == 5u) {
         model_device_label(state, answered->device);
         model_put(" was not in use in ");
@@ -70,13 +75,24 @@ static void taken(const books_answered *answered, const model_call *call) {
     model_put(" first. Nothing changed.\n");
 }
 
+static void set_refused(const model_state *state, const model_call *call) {
+    const books_answered *answered = call->answered;
+    if (answered->refusal != 0u) {
+        taken(answered, call);
+        return;
+    }
+    if (answered->reason == 2u) {
+        model_put("Refused: to_date is before from_date; nothing changed.\n");
+        return;
+    }
+    refuse(state, answered, true);
+}
+
 void model_set(const model_state *state, const model_call *call) {
     const books_answered *answered = call->answered;
     bool adding = answered->added != 0u;
     if (answered->outcome == BOOKS_OUTCOME_REFUSED) {
-        if (answered->refusal != 0u) taken(answered, call);
-        if (answered->refusal == 0u && answered->reason == 2u) model_put("Refused: to_date is before from_date; nothing changed.\n");
-        if (answered->refusal == 0u && answered->reason != 2u) refuse(state, answered, true);
+        set_refused(state, call);
         return;
     }
     if (answered->outcome == BOOKS_OUTCOME_UNCHANGED) {

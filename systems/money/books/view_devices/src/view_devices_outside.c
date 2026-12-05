@@ -54,10 +54,9 @@ static uint8_t view_devices_largest_at(const int64_t *values, int64_t *largest) 
     return found;
 }
 
+static void view_devices_put_differs(rows *builder, const fiscal_device_check *check);
+
 static void view_devices_put_printed_verdict(rows *builder, const fiscal_device_check *check) {
-    int64_t largest = 0;
-    uint8_t payments_at;
-    uint8_t vat_at;
     rows_literal(builder, "; printed: ");
     if ((check->held & (FISCAL_HELD_PAYMENTS_PRINTED | FISCAL_HELD_VAT_PRINTED)) == 0u) {
         rows_literal(builder, "none");
@@ -67,8 +66,13 @@ static void view_devices_put_printed_verdict(rows *builder, const fiscal_device_
         rows_literal(builder, "agrees");
         return;
     }
-    payments_at = view_devices_largest_at(check->payments_difference, &largest);
-    vat_at = view_devices_largest_at(check->vat_difference, &largest);
+    view_devices_put_differs(builder, check);
+}
+
+static void view_devices_put_differs(rows *builder, const fiscal_device_check *check) {
+    int64_t largest = 0;
+    uint8_t payments_at = view_devices_largest_at(check->payments_difference, &largest);
+    uint8_t vat_at = view_devices_largest_at(check->vat_difference, &largest);
     rows_literal(builder, "differs by ");
     view_devices_put_amount(builder, largest);
     rows_literal(builder, " on ");
@@ -115,19 +119,23 @@ static void view_devices_put_outside_problems(rows *builder, const fiscal_device
     rows_literal(builder, problems.any ? "\n" : "    ok\n");
 }
 
-void view_devices_put_outside_device(rows *builder, const view_devices_inputs *reads, uint8_t device, int32_t month) {
-    const fiscal_book *book = reads->fiscal;
-    const books_fiscal_device_set *record = fiscal_device(book, device);
-    const books_fiscal_report_set *payments = view_devices_shown_report(book, device, BOOKS_REPORT_PAYMENTS, month);
-    const books_fiscal_report_set *vat = view_devices_shown_report(book, device, BOOKS_REPORT_VAT, month);
-    fiscal_device_check check;
-    bool checked = fiscal_device_check_of(book, device, month, &check);
+static void view_devices_put_outside_head(rows *builder, const view_devices_inputs *reads, uint8_t device, int32_t month) {
+    const books_fiscal_device_set *record = fiscal_device(reads->fiscal, device);
     rows_literal(builder, "  ");
-    view_devices_put_label(builder, book, device);
+    view_devices_put_label(builder, reads->fiscal, device);
     rows_literal(builder, " (");
     rows_literal(builder, view_devices_vendor_word(record->vendor));
     rows_literal(builder, ", not mirrored): ");
     view_devices_put_both_held(builder, reads, device, month);
+}
+
+void view_devices_put_outside_device(rows *builder, const view_devices_inputs *reads, uint8_t device, int32_t month) {
+    const fiscal_book *book = reads->fiscal;
+    const books_fiscal_report_set *payments = view_devices_shown_report(book, device, BOOKS_REPORT_PAYMENTS, month);
+    const books_fiscal_report_set *vat = view_devices_shown_report(book, device, BOOKS_REPORT_VAT, month);
+    fiscal_device_check check;
+    bool checked = fiscal_device_check_of(book, device, month, &check);
+    view_devices_put_outside_head(builder, reads, device, month);
     if (checked) view_devices_put_printed_verdict(builder, &check);
     rows_literal(builder, ".\n");
     if (payments != NULL) view_devices_put_payments(builder, payments);

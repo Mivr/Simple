@@ -132,6 +132,10 @@ static void render(const model_state *state, const model_call *call) {
     }
 }
 
+static model_reply text_reply(const model_call *call) {
+    return call->tail_bytes == 0u ? broken() : echoed(call);
+}
+
 model_reply model_answered(const model_state *state, const model_call *call) {
     const books_answered *answered = call->answered;
     uint16_t tool = answered->call.ticket.tool;
@@ -139,7 +143,7 @@ model_reply model_answered(const model_state *state, const model_call *call) {
     model_reply silent = {.silent = true};
     if (tool < FIRST_TOOL || tool > LAST_TOOL) return silent;
     if (answered->text_bytes != call->tail_bytes) return broken();
-    if (text) return call->tail_bytes == 0u ? broken() : echoed(call);
+    if (text) return text_reply(call);
     if (state->fiscal == NULL || state->months == NULL || state->sales == NULL) return broken();
     if (!combination_ok(answered, call->tail_bytes)) return broken();
     render(state, call);
