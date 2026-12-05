@@ -80,3 +80,27 @@ c_test(
     srcs = ["tests/view_pnl_stored_test.c"],
     deps = [":bench"],
 )
+
+c_library(
+    name = "model",
+    srcs = glob(["tests/view_pnl_model*.c"]),
+    headers = ["tests/view_pnl_model.h"],
+    deps = [
+        "//lib/fmt/euro:euro",
+        "//lib/fmt/eutime:eutime",
+    ],
+    exported_deps = [":view_pnl"],
+)
+
+c_library(
+    name = "seed",
+    srcs = ["tests/view_pnl_fuzz_seed.c"],
+    headers = ["tests/view_pnl_fuzz_seed.h"],
+    exported_deps = [":bench"],
+)
+
+c_fuzz(
+    name = "view_pnl_fuzz",
+    srcs = ["tests/view_pnl_fuzz.c"],
+    deps = [":bench", ":model", ":seed", "//lib/rt/evtest:evtest"],
+)
