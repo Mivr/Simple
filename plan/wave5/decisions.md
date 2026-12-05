@@ -2100,3 +2100,20 @@ The lead's reading:
   lines of a `get-operation` answer are read and dropped. R-5 adds a stored fact for lines and is designed after
   T676b (lane B).
 - Whole tree at 4520453: 2,328 result files and 19,306 tests per mode, all pass.
+
+## Performance lane (2026-12-05)
+
+- The owner, 2026-12-05: "we seem a bit too slow and disk heavy than we should. I think we can have the same
+  reliability for less resources". A fourth lane measures and proposes; `plan/wave5/perf.md` (P701, e9cd1de) is
+  its first report, tools in `tools/bench/perf`. No product code changed.
+- Measured: 8.5 syncs a writing call (4.25 groups, two syncs each) against about 1 today, so 45 calls a second on a
+  real file against 331 (the 22 of the phase 3 checkpoint included the runner's rest ticks); the request stored
+  five times and the reply three; verifying replay 118 records a second, 98% of it a bytewise CRC over all
+  1.47 MB of state about six times a record; idle 76 MB a day (the checkpoint's 90 MB scaled the COMMIT wrongly)
+  and two syncs every second.
+- Lead's order, product code waiting for the owner's go on the figures: P702 (word digest in the replay guard),
+  P703 (`http.closed` rides in the next group), the tick change after its design (P704d, `perf-ticks.md`, which
+  would overturn ruling G10), P705 (a reply stored once in Front), P707, P708, P709, P706 last (it touches every
+  ask glue, so after the port's modules are written). P710 to P713 (file format 2, a call in one group) come back
+  to the owner with measured figures after those.
+- Whole tree at 3100359: 2,333 result files and 19,332 tests per mode, all pass.
