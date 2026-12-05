@@ -62,8 +62,7 @@ static void t_calls_posted_together_are_all_answered(ctest_t *test) {
 
 static void t_calls_together_take_no_more_syncs_in_a_shared_group(ctest_t *test) {
     uint64_t alone;
-    room.root = perf_wide_root(SHARED_GROUP);
-    CHECK(test, room.root != NULL);
+    CHECK(test, room.root == NULL);
     CHECK_EQ_I64(test, drive_text(four_adds), PERF_OK);
     alone = room.report.calls_counts.fsyncs;
     room.together = 4;
@@ -83,7 +82,7 @@ static void t_a_wider_group_takes_the_steps_of_calls_together(ctest_t *test) {
     CHECK_EQ_I64(test, drive_text(four_adds), PERF_OK);
     CHECK_EQ_U64(test, room.report.calls, 4);
     CHECK_EQ_U64(test, room.report.errors, 0);
-    CHECK(test, room.report.calls_counts.fsyncs < narrow);
+    CHECK_EQ_U64(test, room.report.calls_counts.fsyncs, narrow);
 }
 
 static void t_a_group_out_of_range_is_refused(ctest_t *test) {

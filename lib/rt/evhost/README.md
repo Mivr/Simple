@@ -120,7 +120,7 @@ without a push or a port call.
    record that is an outlet in this build and passes `evlink_prior_outlet` is delivered with `again` true.
    `deliver` false is `EVHOST_OUTLET`.
 10. The start group: one `rt.started` step per system in index order, stamped from the wall clock. A group closes
-    when the next step would not fit, after a refusal, or at `group_steps`; each is committed, refolded, delivered
+    when the next step's reservation (the bound of `rt.started` plus 80) would not fit, after a refusal, or at `group_steps`; each is committed, refolded, delivered
     (`again` false) and its refusals counted, as in a run.
 11. `EVHOST_OK`; the round robin starts again at system 0, and every system's next source is its inbox.
 
@@ -141,8 +141,13 @@ dropped. Then one group:
 - **Order.** Systems take turns in index order, starting after the system that took the last step (system 0 after
   open). A system with nothing ready is skipped. A system with both an inbox entry and a routed record ready
   alternates through `evinbox_first`: the inbox first after open, then whichever was not taken last.
-- **Close rules.** The group closes when the next ready system's `step_bytes` does not fit in what is left of the
-  group, after a step is refused, at `group_steps` steps, or after a whole round in which no system took a step.
+- **Close rules.** The group closes when the reservation of the next ready system's step does not fit in what is
+  left of the group, after a step is refused, at `group_steps` steps, or after a whole round in which no system took
+  a step. The reservation is the one `evstep_run` checks (`lib/rt/evstep/README.md`, "The reservation of a step"):
+  the plan's bound of the kind the step starts with (the inbox's first input, or the routed record, which counts as
+  RECEIVED) plus `EV_STEP_REFUSAL_BYTES`; `step_bytes` when the kind is not a start or the bound does not fit it. The
+  host first picks the source the system would take (the alternation above), then checks that source's
+  reservation; a step that does not fit closes the group and is the first of the next.
 - **Time.** A driver input and `rt.started` carry the wall clock in microseconds, or unknown (`INT64_MIN`) when the
   wall clock is not synced, the seconds are outside ±9,223,372,036,853, or the milliseconds are above 999. A routed
   input carries its origin's `time_us`.
@@ -294,11 +299,16 @@ changing nothing.
 
 `evhost_open_test`, `evhost_sequence_test`, `evhost_order_test`, `evhost_time_test`, `evhost_push_test`,
 `evhost_space_test`, `evhost_fail_test`, `evhost_refusal_test`, `evhost_damage_test`, `evhost_outlet_test`,
-`evhost_link_test`, `evhost_removed_test`, `evhost_inbox_test` (damaged inbox storage), `evhost_limit_test` (the
+`evhost_link_test`, `evhost_removed_test`, `evhost_reserve_test` (the reservation by start kind on the fixture
+`tests/wide.c`: ticks sharing a group, a step cut at one byte past the room, a step at exactly its bound, the start
+group), `evhost_replay_test` (a committed file `tests/data/wide_before.raw` written by the host before P714 replays
+`SAME`, alone and continued after it), `evhost_crash_wide_test` (groups holding steps of both systems cut at every
+file step, by a dying disk and by a crash), `evhost_inbox_test` (damaged inbox storage), `evhost_limit_test` (the
 stated limit V1), `evhost_crash_die_test`, `evhost_crash_point_test`, `evhost_cut_test` (the saved cut:
 `open_reports_the_saved_cut`, `open_fails_unsaved_and_releases_the_lock`, `a_disk_filled_by_others_gives_unsaved`,
 `the_floor_leaves_room_for_one_saved_cut`, `replay_never_reads_the_side_file`; it reads `<file>.cut` with its own
-reader), and the fuzz target `evhost_fuzz`, which
+reader), and the fuzz target `evhost_fuzz`, which picks the `pair` or the roomier `pair_roomy` application and 1 to 16
+steps a group per input (so steps of different bounds share groups), and
 mixes pushes of valid and random inputs, runs, reopens, wall-clock changes, a dying disk, cheating steps and a
 refusing driver, and checks every result code and, at each reopen, the states against an independent fold. It also
 checks delivery after every fourth run, whenever the host is stopped, whenever 64 deliveries are unchecked, at every reopen and at the end of an input, against a walk of the file: every delivery is an outlet of a
