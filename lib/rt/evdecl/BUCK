@@ -1,4 +1,4 @@
-load("@gate//rules:c.bzl", "c_library", "c_test")
+load("@gate//rules:c.bzl", "c_embed", "c_library", "c_test")
 
 c_library(
     name = "evdecl",
@@ -7,6 +7,8 @@ c_library(
     exported_deps = ["//lib/rt/evcontract:evcontract"],
     visibility = ["PUBLIC"],
 )
+
+c_embed(name = "runtime_lock_bytes", src = "runtime.lock", symbol = "evdecl_runtime_lock", max_bytes = 65536, visibility = ["PUBLIC"])
 
 c_test(name = "evdecl_runtime_rows_test", srcs = ["tests/evdecl_runtime_rows_test.c"], deps = [":evdecl"])
 

@@ -194,7 +194,7 @@ bool fx_start_with(const char *credentials) {
 }
 
 bool fx_start(void) {
-    return fx_start_with("ALPHA_TOKEN=alpha-token-0123456789-wxyz\nALPHA_TOKEN_HOSTS=alpha.example\n");
+    return fx_start_with("ALPHA_TOKEN=alpha-token-with-some-words\nALPHA_TOKEN_HOSTS=alpha.example\n");
 }
 
 bool fx_run(void) {

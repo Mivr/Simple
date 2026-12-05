@@ -5,7 +5,7 @@
 #include "ctest/ctest.h"
 #include "lib/drv/https/tests/fixture.h"
 
-static const char TOKEN[] = "alpha-token-0123456789-wxyz";
+static const char TOKEN[] = "alpha-token-with-some-words";
 
 static void t_an_answer_is_pushed_inline_with_its_status_and_retry_after(ctest_t *test) {
     fx_call call;
@@ -41,7 +41,7 @@ static void t_the_wire_carries_the_request_parts_and_the_filled_secret(ctest_t *
     CHECK(test, core_str_eq(fx_wire.host, fx_text("alpha.example")));
     CHECK(test, core_str_eq(fx_wire.path, fx_text("/v1/items")));
     CHECK(test, core_str_eq(fx_wire.type, fx_text("application/json")));
-    CHECK(test, core_str_eq(fx_wire.authorization, fx_text("Bearer alpha-token-0123456789-wxyz")));
+    CHECK(test, core_str_eq(fx_wire.authorization, fx_text("Bearer alpha-token-with-some-words")));
     CHECK_EQ_U64(test, fx_wire.body.len, 0);
     CHECK(test, fx_answer_is(FIRST, HTTPS_ANSWERED, 1));
     CHECK(test, !fx_logged(fx_text(TOKEN)));
