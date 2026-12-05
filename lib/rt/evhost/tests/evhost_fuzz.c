@@ -156,25 +156,52 @@ static bool pushed_well(evhost_rc result) {
            result == EVHOST_INVALID;
 }
 
+typedef struct {
+    evhost_waits waits;
+    uint32_t inbox;
+} fuzz_queue;
+
+static fuzz_queue queue_of(uint16_t system) {
+    fuzz_queue queue = {.waits = kit_host.waits[system], .inbox = evinbox_count(&kit_host.inboxes[system])};
+    return queue;
+}
+
+static bool queue_kept(uint16_t system, const fuzz_queue *before, evhost_rc result) {
+    fuzz_queue after = queue_of(system);
+    if (result != EVHOST_OK || (!before->waits.held && before->inbox == 0)) return true;
+    if (after.inbox != before->inbox + 1u || after.waits.held != before->waits.held) return false;
+    if (after.waits.kind != before->waits.kind || after.waits.len != before->waits.len) return false;
+    if (after.waits.stamp_us != before->waits.stamp_us) return false;
+    return memcmp(after.waits.bytes, before->waits.bytes, sizeof after.waits.bytes) == 0;
+}
+
+static void require_pushed(uint16_t system, const fuzz_queue *before, evhost_rc result) {
+    require(pushed_well(result));
+    require(queue_kept(system, before, result));
+}
+
 static void push_raw(fuzz_bytes *bytes) {
     uint16_t system = next_byte(bytes) % 3u;
     uint16_t kind = (uint16_t)(next_byte(bytes) % 4u + (next_byte(bytes) % 3u) * EV_SCOPE_KINDS);
     uint32_t len = next_byte(bytes) % PAYLOAD_MAX;
     evhost_input input;
     for (uint32_t index = 0; index < len; index++) payload[index] = next_byte(bytes);
+    fuzz_queue before = queue_of(system);
     input = kit_input(system, kind, payload, len);
-    require(pushed_well(evhost_push(&kit_host, &input)));
+    require_pushed(system, &before, evhost_push(&kit_host, &input));
 }
 
 static void push_ask(fuzz_bytes *bytes) {
     uint8_t value = next_byte(bytes);
     uint16_t act = next_byte(bytes) % 8u;
-    require(pushed_well(kit_ask(value, act)));
+    fuzz_queue before = queue_of(FRONT);
+    require_pushed(FRONT, &before, kit_ask(value, act));
 }
 
 static void push_job(fuzz_bytes *bytes) {
     uint8_t value = next_byte(bytes);
-    require(pushed_well(kit_job(value == 255 ? REFUSED_VALUE : value)));
+    fuzz_queue before = queue_of(BACK);
+    require_pushed(BACK, &before, kit_job(value == 255 ? REFUSED_VALUE : value));
 }
 
 static bool run_well(evhost_rc result, bool was_open) {
