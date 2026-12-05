@@ -65,10 +65,8 @@ static void ask_match_offset(const ask_match_run *run, uint32_t *offset) {
 }
 
 static int32_t ask_match_previous_month(int32_t today) {
-    int32_t month = 0;
-    if (today < BOOKS_DAY_MIN || today > BOOKS_DAY_MAX) return 0;
-    month = eutime_month_first(eutime_month_first(today) - 1);
-    return month >= BOOKS_DAY_MIN && month <= BOOKS_DAY_MAX ? month : 0;
+    int32_t month = eutime_month_first(eutime_month_first(today) - 1);
+    return month >= BOOKS_DAY_MIN ? month : BOOKS_DAY_MIN;
 }
 
 static void ask_match_suggest_range(const ask_match_run *run, books_suggest *request, int32_t month) {
@@ -79,10 +77,6 @@ static void ask_match_suggest_range(const ask_match_run *run, books_suggest *req
         return;
     }
     if (first == 0) first = ask_match_previous_month(run->today);
-    if (first == 0) {
-        args_fail(run->reader, "month: required.");
-        return;
-    }
     request->from_day = first;
     request->to_day = eutime_month_next(first) - 1;
 }

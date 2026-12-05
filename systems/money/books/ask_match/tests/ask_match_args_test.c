@@ -2,8 +2,15 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include <stdio.h>
+
 #include "ctest/ctest.h"
 #include "systems/money/books/ask_match/tests/ask_match_bench.h"
+
+enum { ARGS_BYTES = 2048, BOOKS_FULL_LINES = 16, BOOKS_FULL_INVOICES = 32 };
+
+static const char invoice_words[] = "invoice_ids: give at most 16 different ids.";
+static const char full_words[] = "line_ids: a match holds at most 32 items.";
 
 typedef struct {
     uint16_t tool;
@@ -110,7 +117,7 @@ static void check_cases(ctest_t *test, const refusal_case *cases, size_t count) 
     }
 }
 
-static void t_suggest_and_apply_check_arguments_in_order(ctest_t *test) {
+static void t_lines_suggest_and_apply_check_arguments_in_order(ctest_t *test) {
     CHECK(test, small_world());
     check_cases(test, range_cases, sizeof range_cases / sizeof range_cases[0]);
 }
@@ -146,8 +153,59 @@ static void t_the_first_unknown_key_wins_before_any_value(ctest_t *test) {
     CHECK(test, ask_bench_refused(ASK_MATCH_UNMATCH, "{\"match_id\":99,\"a\":1}", "unknown argument: a."));
 }
 
-CTEST_SUITE("ask_match_args", {"suggest_and_apply_check_arguments_in_order", t_suggest_and_apply_check_arguments_in_order},
+static char built[ARGS_BYTES];
+
+static const char *id_list(const char *name, uint32_t first, uint32_t count) {
+    int used = snprintf(built, sizeof built, "{\"%s\":[", name);
+    for (uint32_t index = 0; index < count && used > 0 && (size_t)used < sizeof built; index++) {
+        used += snprintf(built + used, sizeof built - (size_t)used, "%s%u", index == 0u ? "" : ",", first + index);
+    }
+    if (used > 0 && (size_t)used < sizeof built) (void)snprintf(built + used, sizeof built - (size_t)used, "]}");
+    return built;
+}
+
+static const char *full_match(const char *extra) {
+    (void)snprintf(built, sizeof built,
+                   "{\"line_ids\":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16],"
+                   "\"cash_ids\":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16]%s}",
+                   extra);
+    return built;
+}
+
+static bool full_world(void) {
+    if (!ask_bench_start()) return false;
+    ask_bench_account(1, "bank-main");
+    ask_bench_counts(BOOKS_FULL_LINES, 1, BOOKS_FULL_LINES, BOOKS_FULL_INVOICES);
+    ask_bench_requests(2, 1);
+    for (uint32_t invoice = 1; invoice <= BOOKS_FULL_INVOICES; invoice++) ask_bench_link(invoice, 2);
+    ask_bench_link(1, 1);
+    return true;
+}
+
+static void t_invoice_ids_take_at_most_sixteen_different_ids(ctest_t *test) {
+    CHECK(test, full_world());
+    CHECK(test, ask_bench_refused(ASK_MATCH_MATCH, id_list("invoice_ids", 1, 17), invoice_words));
+    CHECK(test, ask_bench_refused(ASK_MATCH_MATCH, "{\"line_ids\":[1],\"invoice_ids\":[3,3]}", invoice_words));
+    CHECK(test, ask_bench_refused(ASK_MATCH_MATCH, "{\"line_ids\":[1],\"invoice_ids\":[0]}", invoice_words));
+    CHECK(test, ask_bench_refused(ASK_MATCH_MATCH, "{\"line_ids\":[1],\"invoice_ids\":[8193]}", invoice_words));
+    CHECK(test, ask_bench_refused(ASK_MATCH_MATCH, "{\"line_ids\":[1],\"invoice_ids\":\"1\"}", invoice_words));
+    CHECK(test, ask_bench_refused(ASK_MATCH_MATCH, id_list("invoice_ids", 1, 16), "line_ids: give line_ids or cash_ids."));
+}
+
+static void t_a_match_holds_at_most_thirty_two_items(ctest_t *test) {
+    CHECK(test, full_world());
+    CHECK(test, ask_bench_refused(ASK_MATCH_MATCH, full_match(",\"reason\":\"other\""), full_words));
+    CHECK(test, ask_bench_refused(ASK_MATCH_MATCH, full_match(",\"invoice_ids\":[1]"), full_words));
+    CHECK(test, ask_bench_refused(ASK_MATCH_MATCH, "{\"line_ids\":[1],\"request_ids\":[2]}", full_words));
+    CHECK(test, ask_bench_refused(ASK_MATCH_MATCH, full_match(",\"request_ids\":[1]"), full_words));
+    CHECK(test, ask_bench_outputs() == 1u);
+}
+
+CTEST_SUITE("ask_match_args",
+            {"lines_suggest_and_apply_check_arguments_in_order", t_lines_suggest_and_apply_check_arguments_in_order},
             {"match_checks_arguments_then_their_combinations", t_match_checks_arguments_then_their_combinations},
             {"unmatch_and_void_check_arguments", t_unmatch_and_void_check_arguments},
             {"unknown_keys_are_cut_and_control_bytes_shown", t_unknown_keys_are_cut_and_control_bytes_shown},
-            {"the_first_unknown_key_wins_before_any_value", t_the_first_unknown_key_wins_before_any_value})
+            {"the_first_unknown_key_wins_before_any_value", t_the_first_unknown_key_wins_before_any_value},
+            {"invoice_ids_take_at_most_sixteen_different_ids", t_invoice_ids_take_at_most_sixteen_different_ids},
+            {"a_match_holds_at_most_thirty_two_items", t_a_match_holds_at_most_thirty_two_items})

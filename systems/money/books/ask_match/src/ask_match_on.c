@@ -80,8 +80,9 @@ static ask_match_inputs ask_match_reads_of(const ev_view *view) {
     return reads;
 }
 
-static const char *ask_match_missing(const ask_match_inputs *reads) {
+static const char *ask_match_missing(const ask_match_inputs *reads, uint16_t tool) {
     if (reads->book == NULL) return ask_match_books_failure;
+    if (tool == ASK_MATCH_VOID) return NULL;
     if (reads->matches == NULL || reads->ledger == NULL || reads->invoices == NULL) return ask_match_matching_failure;
     if (reads->bank == NULL || reads->venue == NULL) return ask_match_matching_failure;
     return NULL;
@@ -100,11 +101,12 @@ static bool ask_match_open(ask_match_work *work, const call_request *call, const
 }
 
 static int32_t ask_match_today(const ev_head *head) {
-    int64_t seconds = 0;
-    if (!ev_time_known(head)) return 0;
-    seconds = head->time_us / ask_match_microseconds;
-    if (seconds < ask_match_first_second || seconds >= ask_match_end_second) return 0;
-    return eutime_local_day(seconds, ASK_MATCH_UTC_OFFSET_S);
+    int64_t seconds = ev_time_known(head) ? head->time_us / ask_match_microseconds : 0;
+    int32_t day = 0;
+    if (seconds < ask_match_first_second) return BOOKS_DAY_MIN;
+    if (seconds >= ask_match_end_second) return BOOKS_DAY_MAX;
+    day = eutime_local_day(seconds, ASK_MATCH_UTC_OFFSET_S);
+    return day > BOOKS_DAY_MAX ? BOOKS_DAY_MAX : day;
 }
 
 void ask_match_on_call_asked(const ev_view *view, const ev_head *head, const call_request *event, ev_out *out) {
@@ -112,7 +114,7 @@ void ask_match_on_call_asked(const ev_view *view, const ev_head *head, const cal
     ask_match_work work;
     ask_match_run run = {.call = event, .reader = &work.reader, .reads = &reads, .today = ask_match_today(head),
                          .out = out};
-    const char *missing = ask_match_missing(&reads);
+    const char *missing = ask_match_missing(&reads, event->ticket.tool);
     if (!ask_match_envelope_holds(event) || !ask_match_owned(event)) return;
     if (missing != NULL) {
         ask_match_broken(event, missing, out);
