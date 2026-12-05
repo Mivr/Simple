@@ -56,27 +56,27 @@ static void put_word(unsigned char *bytes, uint8_t index, uint64_t word) {
     memcpy(word_place(bytes, index), &word, sizeof word);
 }
 
-static void apply_word_op(const fuzz_op *op) {
-    uint64_t first = word_at(fuzz.after, op->first);
-    uint64_t second = word_at(fuzz.after, op->second);
+static void apply_word_op(const fuzz_op *operation) {
+    uint64_t first = word_at(fuzz.after, operation->first);
+    uint64_t second = word_at(fuzz.after, operation->second);
     uint64_t delta = next_random();
-    if (op->kind == 1) put_word(fuzz.after, op->first, first ^ delta);
-    if (op->kind == 2) put_word(fuzz.after, op->first, second);
-    if (op->kind == 2) put_word(fuzz.after, op->second, first);
-    if (op->kind == 3) put_word(fuzz.after, op->first, first + delta);
-    if (op->kind == 3) put_word(fuzz.after, op->second, word_at(fuzz.after, op->second) - delta);
-    if (op->kind == 4) put_word(fuzz.after, op->first, first ^ ((uint64_t)op->value << 56));
-    if (op->kind == 5) put_word(fuzz.after, op->second, first);
-    if (op->kind == 6) put_word(fuzz.after, op->first, first + op->value);
+    if (operation->kind == 1) put_word(fuzz.after, operation->first, first ^ delta);
+    if (operation->kind == 2) put_word(fuzz.after, operation->first, second);
+    if (operation->kind == 2) put_word(fuzz.after, operation->second, first);
+    if (operation->kind == 3) put_word(fuzz.after, operation->first, first + delta);
+    if (operation->kind == 3) put_word(fuzz.after, operation->second, word_at(fuzz.after, operation->second) - delta);
+    if (operation->kind == 4) put_word(fuzz.after, operation->first, first ^ ((uint64_t)operation->value << 56));
+    if (operation->kind == 5) put_word(fuzz.after, operation->second, first);
+    if (operation->kind == 6) put_word(fuzz.after, operation->first, first + operation->value);
 }
 
-static void apply_op(const fuzz_op *op) {
-    uint32_t place = ((uint32_t)op->first | (uint32_t)op->second << 8) % fuzz.count;
-    if (op->kind == 0 || fuzz.count < WORD) {
-        fuzz.after[fuzz.shift + place] ^= (unsigned char)(op->value | 1u);
+static void apply_op(const fuzz_op *operation) {
+    uint32_t place = ((uint32_t)operation->first | (uint32_t)operation->second << 8) % fuzz.count;
+    if (operation->kind == 0 || fuzz.count < WORD) {
+        fuzz.after[fuzz.shift + place] ^= (unsigned char)(operation->value | 1u);
         return;
     }
-    apply_word_op(op);
+    apply_word_op(operation);
 }
 
 static void open_case(const uint8_t *data, size_t size) {
@@ -125,8 +125,8 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     ops = (size - HEAD_BYTES) / OP_BYTES;
     for (size_t index = 0; index < ops && index < MOST_OPS; index++) {
         const uint8_t *bytes = data + HEAD_BYTES + index * OP_BYTES;
-        fuzz_op op = {(uint8_t)(bytes[0] % OP_KINDS), bytes[1], bytes[2], bytes[3]};
-        apply_op(&op);
+        fuzz_op operation = {(uint8_t)(bytes[0] % OP_KINDS), bytes[1], bytes[2], bytes[3]};
+        apply_op(&operation);
     }
     compare();
     return 0;
