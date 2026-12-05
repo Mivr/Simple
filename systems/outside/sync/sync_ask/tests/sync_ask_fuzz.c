@@ -18,8 +18,11 @@ typedef struct {
     uint32_t tail_bytes;
     bool stored;
     bool structured;
+    bool direct;
     model_call model;
 } fuzz_case;
+
+static ask_bench_book book;
 
 static const uint8_t adapters_by_bit[SYSTEM_BITS] = {SYNC_ADAPTER_ICASH, 0, SYNC_ADAPTER_D1, SYNC_ADAPTER_VIVA};
 
@@ -51,11 +54,45 @@ static void shape_call(fuzz_case *current, const uint8_t *data, bool forced) {
     if ((data[0] & 0x80u) == 0u || forced) current->call.args_bytes = current->tail_bytes;
 }
 
+typedef struct {
+    size_t offset;
+    size_t bytes;
+    uint32_t value;
+} skew;
+
+static const skew skews[] = {
+    {offsetof(call_request, ticket.caller), 1, 0},
+    {offsetof(call_request, ticket.caller), 1, CALL_CALLER_LOGGED + 1u},
+    {offsetof(call_request, ticket.caller), 1, CALL_CALLER_LOGGED},
+    {offsetof(call_request, ticket.reserved), 1, 1},
+    {offsetof(call_request, address.system), 2, 0},
+    {offsetof(call_request, address.system), 2, CALL_SYSTEM_MAX + 1u},
+    {offsetof(call_request, address.system), 2, CALL_SYSTEM_MAX},
+    {offsetof(call_request, address.slot), 2, 0},
+    {offsetof(call_request, address.slot), 2, CALL_SLOT_MAX + 1u},
+    {offsetof(call_request, address.slot), 2, CALL_SLOT_MAX},
+    {offsetof(call_request, ticket.tool), 2, CALL_TOOL_MAX + 1u},
+    {offsetof(call_request, ticket.tool), 2, CALL_TOOL_MAX},
+    {offsetof(call_request, ticket.tool), 2, SYNC_TOOL_COUNT},
+    {offsetof(call_request, args_bytes), 4, CALL_ARGS_MAX + 1u},
+};
+
+static void skew_call(call_request *call, uint8_t selector) {
+    const skew *chosen = &skews[selector % (sizeof skews / sizeof skews[0])];
+    unsigned char *bytes = (unsigned char *)call + chosen->offset;
+    uint32_t value = chosen->value;
+    for (size_t index = 0; index < chosen->bytes; index++) {
+        bytes[index] = (unsigned char)(value & 0xFFu);
+        value >>= 8;
+    }
+}
+
 static void start_case(fuzz_case *current, const uint8_t *data, size_t size) {
     size_t rest = size - HEADER_BYTES;
     memset(current, 0, sizeof *current);
     current->stored = (data[0] & 1u) != 0u;
     current->structured = (data[0] & 2u) != 0u;
+    current->direct = (data[0] & 0x10u) != 0u;
     if (current->structured) {
         start_model(current, data);
     } else {
@@ -63,6 +100,9 @@ static void start_case(fuzz_case *current, const uint8_t *data, size_t size) {
         memcpy(current->tail, data + HEADER_BYTES, current->tail_bytes);
     }
     shape_call(current, data + CALL_AT, (data[0] & 4u) != 0u || current->structured);
+    if ((data[0] & 8u) != 0u) skew_call(&current->call, data[CALL_AT - 1]);
+    if ((data[0] & 0x20u) != 0u) current->call.args_bytes = data[CALL_AT - 2];
+    current->model.tool = current->call.ticket.tool;
 }
 
 static bool values_hold(const call_request *call) {
@@ -147,6 +187,31 @@ static void check_raw(const fuzz_case *current) {
     check_raw_answer(current, &answered, payload + sizeof answered, count - 1u);
 }
 
+static bool book_holds_requests(const call_request *call) {
+    sync_answered answered;
+    uint32_t last = book.commits - 1u;
+    if (book.commits == 0u || book.commits > 5u || book.kinds[last] != SYNC_ANSWERED) return false;
+    memcpy(&answered, book.bytes[last], sizeof answered);
+    if (memcmp(&answered.call, call, sizeof *call) != 0) return false;
+    return answered.outcome != SYNC_OUTCOME_REQUESTED || call->ticket.tool == SYNC_TOOL_NOW;
+}
+
+static void run_direct(const fuzz_case *current) {
+    ask_bench_scene scene = {.tail = current->tail, .tail_bytes = current->tail_bytes,
+                             .scratch_bytes = sizeof(sync_ask_scratch)};
+    const call_request *call = &current->call;
+    ask_bench_direct(&scene, call, &book);
+    if (!values_hold(call) || call->ticket.reserved != 0u) {
+        require(book.reserves == 0u);
+        return;
+    }
+    if (call->args_bytes != current->tail_bytes || call->ticket.tool >= SYNC_TOOL_COUNT) {
+        require(ask_bench_book_broken(&book, call));
+        return;
+    }
+    require(book_holds_requests(call));
+}
+
 static void run_case(const fuzz_case *current) {
     evtest_rc result = ask_bench_send(&current->call, current->tail, current->tail_bytes, current->stored);
     bool values = values_hold(&current->call);
@@ -166,6 +231,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     if (size < HEADER_BYTES) return 0;
     require(ask_bench_open());
     start_case(&current, data, size);
-    run_case(&current);
+    if (current.direct) run_direct(&current);
+    else run_case(&current);
     return 0;
 }
