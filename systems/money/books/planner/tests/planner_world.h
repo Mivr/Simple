@@ -69,6 +69,7 @@ bool scene_close_month(const char *month_first);
 bool scene_void(uint8_t what, uint32_t target, uint8_t reason);
 bool scene_void_cash(uint32_t entry);
 uint32_t scene_settle(uint32_t line, uint8_t reason);
+bool scene_hold(uint32_t line, uint32_t matches, uint32_t reasons);
 bool scene_old_month(void);
 bool scene_match_world(void);
 
