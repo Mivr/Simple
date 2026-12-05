@@ -39,6 +39,14 @@ static void t_a_stored_iban_length_past_its_field_is_cut(ctest_t *test) {
     CHECK(test, strstr(one_line(1), "| IBAN AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA | due ") != NULL);
 }
 
+static void t_a_stored_iban_length_of_one_past_its_field_is_cut(ctest_t *test) {
+    CHECK(test, rqb_story_two());
+    memset(rqb_bank()->request[0].iban, 'A', BANK_IBAN_MAX);
+    rqb_bank()->request[0].iban_len = BANK_IBAN_MAX + 1u;
+    rqb_bank()->request[0].reason_len = 'B';
+    CHECK(test, strstr(one_line(1), "| IBAN AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA | due ") != NULL);
+}
+
 static void t_a_stored_request_count_past_the_table_is_cut(ctest_t *test) {
     bank_answered_requests all = rqb_list("all", 0, 0);
     bool is_error = false;
@@ -83,6 +91,7 @@ CTEST_SUITE("view_requests_stored",
             {"stored_days_and_times_are_clamped_when_printed", t_stored_days_and_times_are_clamped_when_printed},
             {"a_stored_amount_of_either_extreme_is_printed", t_a_stored_amount_of_either_extreme_is_printed},
             {"a_stored_iban_length_past_its_field_is_cut", t_a_stored_iban_length_past_its_field_is_cut},
+            {"a_stored_iban_length_of_one_past_its_field_is_cut", t_a_stored_iban_length_of_one_past_its_field_is_cut},
             {"a_stored_request_count_past_the_table_is_cut", t_a_stored_request_count_past_the_table_is_cut},
             {"a_stored_invoice_count_past_the_table_is_cut", t_a_stored_invoice_count_past_the_table_is_cut},
             {"a_stored_reason_slot_past_the_pool_is_incomplete", t_a_stored_reason_slot_past_the_pool_is_incomplete},

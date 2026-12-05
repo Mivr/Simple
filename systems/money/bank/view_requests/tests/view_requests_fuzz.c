@@ -25,7 +25,7 @@ static const char *const reasons[] = {"Ice", "Sound rental for the night", "\x01
 static const char *const dates[] = {"2026-11-27", "2026-11-30", "2026-12-01", "2026-12-05", "2027-01-15"};
 static const int64_t wide[] = {0, 1, -1, INT64_MAX, INT64_MIN, 86400000000, INT32_MAX, INT32_MIN};
 static const int32_t amounts[] = {1, 100, 1250, 9000, 10000000, 10000001, INT32_MAX, INT32_MIN, 0, -5};
-static const uint8_t small[] = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 77, 255};
+static const uint8_t small[] = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 16, 35, 77, 255};
 
 static uint8_t next_byte(cursor *source) {
     return source->index < source->size ? source->data[source->index++] : 0;
@@ -218,7 +218,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     static uint8_t tail[TAIL_CAP + 1];
     cursor source = {data, size, 0};
     bool heavy = ++runs % HEAVY_EVERY == 0u;
-    bank_answered_requests answered;
+    static bank_answered_requests answered;
     uint32_t tail_bytes;
     uint32_t requests;
     if (!rqb_open()) abort();

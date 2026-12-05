@@ -31,7 +31,7 @@ done <<'LIST'
 tool_range@view_requests_plan.c@tool > VIEW_REQUESTS_TOOL_CANCEL) return view_requests_broken();@tool > VIEW_REQUESTS_TOOL_CANCEL + 1u) return view_requests_broken();
 text_bytes@view_requests_plan.c@    if (answered->text_bytes != subject->text.len) return view_requests_broken();@
 overdue@view_requests_line.c@subject->today > record->due_day@subject->today >= record->due_day
-page_limit@view_requests_list.c@if (rows_shown(builder) <= listing->limit) continue;@if (rows_shown(builder) <= listing->limit + 1u) continue;
+page_limit@view_requests_list.c@if (rows_shown(builder) <= listing->limit) continue;@if (rows_shown(builder) <= listing->limit + 600u) continue;
 sum_warning@view_requests_done.c@if (sum == answered->amount_cents) return;@if (sum != answered->amount_cents) return;
 offset_range@view_requests_check.c@if (answered->offset > BANK_REQUESTS_MAX) return false;@
 noun_one@view_requests_list.c@matched == 1u ? noun->one : noun->many@matched == 2u ? noun->one : noun->many

@@ -37,6 +37,15 @@ static void t_a_tool_the_ask_never_gives_is_not_available(ctest_t *test) {
     }
 }
 
+static void t_a_tool_the_ask_never_gives_still_answers_a_text(ctest_t *test) {
+    bank_answered_requests answered = rqb_answered(VIEW_REQUESTS_TOOL_CANCEL + 1u, BANK_OUTCOME_BAD_ARGUMENTS);
+    CHECK(test, rqb_open());
+    answered.text_bytes = 1;
+    CHECK(test, rqb_broken_reply(&answered, "x", false));
+    answered.call.ticket.tool = VIEW_REQUESTS_TOOL_REQUEST_PAYMENT - 1u;
+    CHECK(test, rqb_broken_reply(&answered, "x", false));
+}
+
 static void t_an_outcome_nobody_sends_is_not_available(ctest_t *test) {
     bank_answered_requests answered = rqb_list("open", 0, 0);
     CHECK(test, rqb_story_two());
@@ -222,6 +231,7 @@ static void t_a_close_refusal_the_ask_never_gives_is_not_available(ctest_t *test
 
 CTEST_SUITE("view_requests_broken",
             {"a_tool_the_ask_never_gives_is_not_available", t_a_tool_the_ask_never_gives_is_not_available},
+            {"a_tool_the_ask_never_gives_still_answers_a_text", t_a_tool_the_ask_never_gives_still_answers_a_text},
             {"an_outcome_nobody_sends_is_not_available", t_an_outcome_nobody_sends_is_not_available},
             {"a_list_never_finishes_or_refuses", t_a_list_never_finishes_or_refuses},
             {"a_list_refusal_is_not_available", t_a_list_refusal_is_not_available},
