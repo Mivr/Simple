@@ -80,7 +80,7 @@ static void check_refold(void) {
 
 static void fold_op(const uint8_t *bytes) {
     uint64_t conn = conns[bytes[1] % PICKS];
-    clock_tick tick = {counts[bytes[1] % (sizeof counts / sizeof counts[0])], 0};
+    clock_tick tick = {.missed = counts[bytes[1] % (sizeof counts / sizeof counts[0])], .reserved = 0};
     clock_us += (int64_t)(bytes[2] % 4u) * BENCH_SECOND;
     switch (bytes[0] % KINDS) {
     case 0:
@@ -188,7 +188,7 @@ static void check_reply_outputs(uint64_t conn) {
 }
 
 static void deliver_tick(uint32_t missed) {
-    clock_tick tick = {missed, 0};
+    clock_tick tick = {.missed = missed, .reserved = 0};
     evtest_event event = {.kind = BENCH_TICK, .len = sizeof tick, .payload = &tick, .time_us = clock_us, .stored = false};
     memcpy(&prior, bench_calls(), sizeof prior);
     require(evtest_kit_deliver(bench_kit(), &event) == EVTEST_OK);

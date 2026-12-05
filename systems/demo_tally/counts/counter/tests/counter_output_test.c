@@ -145,7 +145,7 @@ static void t_the_module_handles_nothing_but_add(ctest_t *test) {
 static void t_a_kind_of_no_entry_is_unknown(ctest_t *test) {
     counts_add add = {.ticket = 1, .counter = 1};
     CHECK(test, counter_bench_open());
-    CHECK_EQ_I64(test, counter_bench_deliver(COUNTS_CALLER_REFUSED + 1, &add, sizeof add, false), EVTEST_UNKNOWN_KIND);
+    CHECK_EQ_I64(test, counter_bench_deliver(COUNTS_CLOCK_WAKE + 1, &add, sizeof add, false), EVTEST_UNKNOWN_KIND);
 }
 
 CTEST_SUITE("counter_output",
