@@ -67,12 +67,6 @@ static const ev_field pos_answered_categories_fields[] = {
      .offset = offsetof(pos_answered_categories, reserved), .count = 4},
 };
 
-static const ev_field pos_imported_call_fields[] = {
-    {.name = "person", .scalar = EV_U32, .offset = offsetof(pos_imported_call, person), .count = 1},
-    {.name = "toolset", .scalar = EV_U16, .offset = offsetof(pos_imported_call, toolset), .count = 1},
-    {.name = "tool", .scalar = EV_U16, .offset = offsetof(pos_imported_call, tool), .count = 1},
-};
-
 const ev_entry pos_answered_products_entry = {
     .name = "pos.answered_products", .border = EV_INTERNAL, .use = EV_CONSUMED,
     .fixed_bytes = sizeof(pos_answered_products), .fields = pos_answered_products_fields,
@@ -84,8 +78,3 @@ const ev_entry pos_answered_categories_entry = {
     .fixed_bytes = sizeof(pos_answered_categories), .fields = pos_answered_categories_fields,
     .field_count = sizeof pos_answered_categories_fields / sizeof pos_answered_categories_fields[0],
     .tail = EV_TAIL_TEXT, .tail_max_bytes = POS_ANSWERED_TEXT_MAX};
-
-const ev_entry pos_imported_call_entry = {
-    .name = "pos.imported_call", .border = EV_INTERNAL, .use = EV_RECORDED_ONLY,
-    .fixed_bytes = sizeof(pos_imported_call), .fields = pos_imported_call_fields,
-    .field_count = sizeof pos_imported_call_fields / sizeof pos_imported_call_fields[0]};

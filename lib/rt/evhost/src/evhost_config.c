@@ -61,7 +61,7 @@ static bool tables_fit(const evhost_config *config) {
 static bool parts_hold(const evhost_config *config) {
     if (config->outlet.deliver == NULL || config->guard == NULL || !ports_hold(config)) return false;
     if (!name_holds(config->file_name) || !tables_hold(&config->tables) || !scratch_holds(config)) return false;
-    return aligned(config->memory.bytes);
+    return aligned(config->memory.bytes) && evhost_waits_listed(config);
 }
 
 evhost_rc evhost_config_check(const evhost_config *config) {

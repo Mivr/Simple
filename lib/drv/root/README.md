@@ -22,7 +22,7 @@ production world (`src/root_main.c`); the tests build a simulated one (`tests/fi
 |---|---|
 | `src/root_args.c` | `serve --dir D --port P [--origin O]... [--credentials PATH]`; anything else is the usage line and exit 2 |
 | `src/root_access.c` | the secrets load, the `ACCESS_*` checks, the start check (`root_config.check`) |
-| `src/root_wiring.c` | bindings to driver rows, the unbound-outlet finding, the drain bound `D` and the push mark |
+| `src/root_wiring.c` | bindings to driver rows, the unbound-outlet finding and the push mark (the drain bound `D` is `evhost_drain_bytes`) |
 | `src/root_drivers.c` | the console driver, the exchange counter, the lock hold, the driver and loop set-up |
 | `src/root_start.c`, `src/root_open.c` | data directory, lock, blob directory, the hosting config, `evhost_open`, the cut line |
 | `src/root_settle.c` | the issuer push, the run until idle, the endpoint table check |
@@ -39,7 +39,8 @@ before any data directory, lock or file is touched. 3. Wiring: each binding must
 `the binding <system> <kind> does not fit the application`); the front system's `http.received`, `http.refused` and
 `http.closed` inputs give the socket rows. 4. The data directory, the lock `<dir>/events.raw.lock` (busy:
 `another server is already running on <key>`), the blob directory `<dir>/blobs`. 5. Drivers, then `evhost_open`
-over `events.raw` with `reserve_bytes` = `D` (the sum of `inbox_inputs x step_bytes` over systems with inputs) and
+over `events.raw` with `reserve_bytes` = `D` = `evhost_drain_bytes` (the sum of `inbox_inputs x step_bytes` over
+systems with inputs, one more input for a system with inputs that may wait; root keeps no formula of its own) and
 `refusal_limit` 8. A saved torn end prints `cut <n> bytes from the end of events.raw at offset <C>; saved in
 events.raw.cut at <at>`, `C` read from the side file's head. 6. Every outlet of every system must have a binding
 (`the outlet <system> <kind> has no driver`, exit 1). 7. The issuer host goes into the front system as

@@ -39,6 +39,7 @@ plis_t kit_listener;
 bool kit_wall_synced = true;
 bool kit_busy;
 bool kit_check_states = true;
+bool kit_closes_wait;
 uint32_t kit_outlets;
 uint32_t kit_outlets_again;
 
@@ -49,6 +50,7 @@ static rawfile_guard guard;
 static bool lock_taken;
 static uint64_t delivery_seq;
 static endpoints_rows rows;
+static const evhost_wait_kind close_waits[] = {{.system = FRONT, .kind = KIND_CLOSED}};
 static const char FILE_NAME[] = "events";
 static const char LOCK_KEY[] = "events.lock";
 
@@ -185,8 +187,10 @@ static evhost_config host_config(void) {
     config.block_bytes = BLOCK_BYTES;
     config.group_steps = GROUP_STEPS;
     config.refusal_limit = REFUSAL_LIMIT;
-    config.reserve_bytes = (uint64_t)FIXTURE_INBOX_INPUTS * FIXTURE_STEP_BYTES;
     config.check_states = kit_check_states;
+    config.wait_kinds = kit_closes_wait ? close_waits : NULL;
+    config.wait_kind_count = kit_closes_wait ? 1u : 0u;
+    config.reserve_bytes = evhost_drain_bytes(&config);
     return config;
 }
 
@@ -211,6 +215,7 @@ void kit_reset(void) {
     simrng_seed(&rng, RANDOM_SEED);
     fill_rows();
     kit_wall_synced = true;
+    kit_closes_wait = false;
     kit_busy = false;
     kit_override = NULL;
     kit_override_len = 0;

@@ -115,19 +115,18 @@ range field call.args_bytes 0 65472
 range field text_bytes 0 4096
 range field outcome 1 8
 range field reason 0 23
-35 pos.imported_call d0f35ec6778feb0ee74f74b31b917d7de46b1c8fb2b4a2a098df4a7a2e1b4294
-36 clock.tick c1274a25de317e69062c653930d39cd4409f4af7c4c38dc01dee60eec076097f
-37 call.asked 9850136c1a5c4ea36bef23c3c071fef7293e6e1adedd85c57cb163f0c0b31018
+35 clock.tick c1274a25de317e69062c653930d39cd4409f4af7c4c38dc01dee60eec076097f
+36 call.asked 9850136c1a5c4ea36bef23c3c071fef7293e6e1adedd85c57cb163f0c0b31018
 range field ticket.tool 0 159
 range field ticket.caller 1 3
 range field address.system 1 16
 range field address.slot 1 5
 range field args_bytes 0 65472
-38 call.reply 0347b3077ce31be7c80bf2b4209acb4d74ecf5f0d90389bfbc716cf622de170f
+37 call.reply 0347b3077ce31be7c80bf2b4209acb4d74ecf5f0d90389bfbc716cf622de170f
 range field is_error 0 1
 range field overflow 0 1
 range field bytes 0 65488
-39 declare.row 69c55a27836dbf97f4493c3b8f5c5803dd426261e398ac399169279a738b832b
+38 declare.row 69c55a27836dbf97f4493c3b8f5c5803dd426261e398ac399169279a738b832b
 range field address.system 1 16
 range field address.slot 1 5
 range field row_kind 1 5

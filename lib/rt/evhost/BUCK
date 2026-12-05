@@ -108,6 +108,10 @@ c_test(name = "evhost_same_test", srcs = ["tests/evhost_same_test.c"], deps = _D
 
 c_test(name = "evhost_crash_wide_test", srcs = ["tests/evhost_crash_wide_test.c"], deps = _DEPS)
 
+c_test(name = "evhost_wait_test", srcs = ["tests/evhost_wait_test.c"], deps = _DEPS)
+
+c_test(name = "evhost_wait_crash_test", srcs = ["tests/evhost_wait_crash_test.c"], deps = _DEPS)
+
 c_test(name = "evhost_crash_point_test", srcs = ["tests/evhost_crash_point_test.c"], deps = _DEPS)
 
 c_test(name = "evhost_cut_test", srcs = ["tests/evhost_cut_test.c"], deps = _DEPS + ["//lib/rt/evreplay:evreplay"])

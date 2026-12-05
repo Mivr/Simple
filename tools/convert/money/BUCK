@@ -1,0 +1,221 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "old",
+    headers = [
+        "old/old_bank.h",
+        "old/old_money.h",
+        "old/old_pos.h",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "money",
+    srcs = [
+        "src/money_convert.c",
+        "src/money_convert_emit.c",
+        "src/money_convert_figures.c",
+        "src/money_convert_hold.c",
+        "src/money_convert_ledger.c",
+        "src/money_convert_payreq.c",
+        "src/money_convert_simple.c",
+        "src/money_convert_stage.c",
+    ],
+    headers = [
+        "money_convert.h",
+        "src/money_convert_internal.h",
+    ],
+    deps = [
+        ":old",
+        "//systems/money/money/sales:sales",
+        "//systems/money/pos/catalog:catalog",
+    ],
+    exported_deps = [
+        "//lib/ds/textparts:textparts",
+        "//systems/money/bank/catalog:catalog",
+        "//systems/money/bank/payreq:payreq",
+        "//systems/money/money/catalog:catalog",
+        "//systems/money/shared/money_bank:money_bank",
+        "//systems/money/shared/money_ledger_shared:money_ledger_shared",
+        "//tools/convert/frame:frame",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "kit",
+    srcs = ["tests/money_app.c", "tests/money_direct.c", "tests/money_kit.c"],
+    headers = ["tests/money_app.h", "tests/money_kit.h"],
+    deps = [
+        "//apps/club/app:app",
+        "//lib/rt/evreplay:evreplay",
+        "//lib/sim/simfs:simfs",
+        "//lib/sim/simrng:simrng",
+        "//systems/money/books/catalog:catalog",
+        "//systems/money/invoices/catalog:catalog",
+        "//systems/money/pos/catalog:catalog",
+        "//systems/money/shared/money_sales_shared:money_sales_shared",
+        "//systems/venue/people/catalog:catalog",
+    ],
+    exported_deps = [
+        ":money",
+        ":old",
+        ":oldlog",
+        "//lib/rt/rawfile:rawfile",
+        "//tools/convert/frame:frame",
+    ],
+)
+
+_TEST_DEPS = [
+    ":kit",
+    ":money",
+    ":old",
+    "//lib/ds/textparts:textparts",
+    "//systems/money/bank/catalog:catalog",
+    "//systems/money/money/catalog:catalog",
+    "//systems/money/pos/catalog:catalog",
+    "//systems/money/shared/money_bank:money_bank",
+    "//systems/money/shared/money_ledger_shared:money_ledger_shared",
+    "//systems/money/shared/money_sales_shared:money_sales_shared",
+]
+
+c_test(name = "money_sales_test", srcs = ["tests/money_sales_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "money_ledger_test", srcs = ["tests/money_ledger_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "money_pos_test", srcs = ["tests/money_pos_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "money_bank_test", srcs = ["tests/money_bank_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "money_payreq_test", srcs = ["tests/money_payreq_test.c"], deps = _TEST_DEPS + ["//systems/money/bank/payreq:payreq"])
+
+c_library(
+    name = "night_fixture",
+    srcs = ["tests/money_night_fixture.c"],
+    headers = ["tests/money_night_fixture.h"],
+    deps = [":old"],
+)
+
+c_test(name = "money_figures_test", srcs = ["tests/money_figures_test.c"], deps = _TEST_DEPS + [":night_fixture"])
+
+c_test(
+    name = "money_old_figures_test",
+    srcs = ["tests/money_old_figures_test.c"],
+    deps = [
+        ":night_fixture",
+        "//lib/fmt/eutime:eutime",
+        "//systems/club/money/sales:sales",
+    ],
+)
+
+c_test(name = "money_amounts_test", srcs = ["tests/money_amounts_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "money_checks_test", srcs = ["tests/money_checks_test.c"], deps = _TEST_DEPS + ["//systems/money/bank/payreq:payreq"])
+
+c_test(
+    name = "money_layout_test",
+    srcs = ["tests/money_layout_test.c"],
+    deps = [
+        ":old",
+        "//systems/club/money/forecast:forecast",
+        "//systems/club/money/ledger:ledger",
+        "//systems/club/money/sales:sales",
+    ],
+)
+
+c_test(
+    name = "money_pos_layout_test",
+    srcs = ["tests/money_pos_layout_test.c"],
+    deps = [
+        ":old",
+        "//systems/club/pos/catalog:catalog",
+    ],
+)
+
+c_test(
+    name = "money_bank_layout_test",
+    srcs = ["tests/money_bank_layout_test.c"],
+    deps = [
+        ":old",
+        "//systems/club/bank/cardpay:cardpay",
+        "//systems/club/bank/payreq:payreq",
+        "//systems/club/bank/wallet:wallet",
+    ],
+)
+
+c_library(
+    name = "fuzz_checks",
+    srcs = ["tests/money_fuzz_checks.c"],
+    headers = ["tests/money_fuzz_checks.h"],
+    deps = [
+        ":kit",
+        "//systems/money/bank/catalog:catalog",
+        "//systems/money/money/catalog:catalog",
+    ],
+    exported_deps = ["//tools/convert/frame:frame"],
+)
+
+c_library(
+    name = "oldlog",
+    srcs = ["tests/money_oldlog.c"],
+    headers = ["tests/money_oldlog.h"],
+    deps = [
+        "//lib/ds/textparts:textparts",
+        "//lib/rt/rawfile:rawfile",
+        "//tools/convert/frame:frame",
+    ],
+)
+
+c_library(
+    name = "fuzz_gen",
+    srcs = ["tests/money_fuzz_gen.c"],
+    headers = ["tests/money_fuzz_gen.h"],
+    deps = [
+        ":old",
+        ":oldlog",
+        "//lib/ds/textparts:textparts",
+        "//systems/money/bank/catalog:catalog",
+        "//systems/money/money/catalog:catalog",
+        "//tools/convert/frame:frame",
+    ],
+)
+
+c_library(
+    name = "generated",
+    srcs = ["tests/money_generated.c"],
+    headers = ["tests/money_generated.h"],
+    deps = [
+        ":fuzz_gen",
+        ":old",
+        ":oldlog",
+    ],
+)
+
+c_library(
+    name = "old_sales",
+    srcs = ["tests/money_old_sales.c"],
+    headers = ["tests/money_old_sales.h"],
+    deps = [
+        ":generated",
+        "//systems/club/money/sales:sales",
+    ],
+)
+
+c_test(name = "money_old_nights_test", srcs = ["tests/money_old_nights_test.c"], deps = [
+    ":generated",
+    ":old_sales",
+    ":oldlog",
+])
+
+c_test(name = "money_real_test", srcs = ["tests/money_real_test.c"], deps = _TEST_DEPS + [":generated"])
+
+c_fuzz(
+    name = "money_fuzz",
+    srcs = ["tests/money_fuzz.c"],
+    deps = _TEST_DEPS + [
+        ":fuzz_checks",
+        ":fuzz_gen",
+        ":generated",
+    ],
+)

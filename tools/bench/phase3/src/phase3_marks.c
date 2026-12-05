@@ -16,20 +16,11 @@ static uint64_t floor_mark(void) {
     return floor;
 }
 
-static uint64_t drain_mark(void) {
-    uint64_t drain = 0;
-    for (uint16_t system = 0; system < club_application.system_count; system++) {
-        const ev_system *declared = club_application.systems[system];
-        drain += (uint64_t)declared->inbox_inputs * declared->step_bytes;
-    }
-    return drain;
-}
-
 phase3_marks phase3_marks_of(void) {
     phase3_marks marks;
     marks.floor = floor_mark();
     marks.step = marks.floor + group_with_commit();
-    marks.drain = drain_mark();
+    marks.drain = evhost_drain_bytes(&club_host);
     marks.push = marks.step + marks.drain;
     return marks;
 }
