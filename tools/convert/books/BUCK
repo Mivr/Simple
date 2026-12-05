@@ -1,0 +1,91 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "old",
+    headers = [
+        "old/old_books.h",
+        "old/old_invoices.h",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "books",
+    srcs = [
+        "src/books_convert.c",
+        "src/books_convert_books.c",
+        "src/books_convert_emit.c",
+        "src/books_convert_hold.c",
+        "src/books_convert_invoices.c",
+        "src/books_convert_plain.c",
+        "src/books_convert_stage.c",
+        "src/books_convert_text.c",
+    ],
+    headers = [
+        "books_convert.h",
+        "src/books_convert_internal.h",
+    ],
+    deps = [":old"],
+    exported_deps = [
+        "//lib/ds/textparts:textparts",
+        "//systems/money/books/bankbook:bankbook",
+        "//systems/money/books/catalog:catalog",
+        "//systems/money/books/recon:recon",
+        "//systems/money/invoices/catalog:catalog",
+        "//systems/money/shared/money_invoices:money_invoices",
+        "//tools/convert/frame:frame",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "oldlog",
+    srcs = ["tests/books_oldlog.c", "tests/books_build.c"],
+    headers = ["tests/books_oldlog.h", "tests/books_build.h"],
+    deps = [
+        ":old",
+        "//lib/ds/textparts:textparts",
+        "//lib/rt/rawfile:rawfile",
+        "//tools/convert/frame:frame",
+    ],
+)
+
+c_library(
+    name = "kit",
+    srcs = ["tests/books_app.c", "tests/books_direct.c", "tests/books_kit.c"],
+    headers = ["tests/books_app.h", "tests/books_kit.h"],
+    deps = [
+        "//apps/club/app:app",
+        "//lib/rt/evreplay:evreplay",
+        "//lib/sim/simfs:simfs",
+        "//lib/sim/simrng:simrng",
+        "//systems/money/bank/catalog:catalog",
+        "//systems/money/money/catalog:catalog",
+        "//systems/money/pos/catalog:catalog",
+        "//systems/money/shared/money_bank:money_bank",
+        "//systems/money/shared/money_ledger_shared:money_ledger_shared",
+        "//systems/money/shared/money_sales_shared:money_sales_shared",
+        "//systems/venue/people/catalog:catalog",
+    ],
+    exported_deps = [
+        ":books",
+        ":old",
+        ":oldlog",
+        "//lib/rt/rawfile:rawfile",
+        "//systems/money/books/catalog:catalog",
+        "//systems/money/invoices/catalog:catalog",
+        "//tools/convert/frame:frame",
+    ],
+)
+
+_TEST_DEPS = [
+    ":books",
+    ":kit",
+    ":old",
+    "//lib/ds/textparts:textparts",
+    "//systems/money/books/catalog:catalog",
+    "//systems/money/invoices/catalog:catalog",
+]
+
+c_test(name = "books_invoices_test", srcs = ["tests/books_invoices_test.c"], deps = _TEST_DEPS)
+c_test(name = "books_books_test", srcs = ["tests/books_books_test.c"], deps = _TEST_DEPS)
