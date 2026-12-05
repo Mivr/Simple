@@ -1,4 +1,4 @@
-load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+load("@gate//rules:c.bzl", "c_embed", "c_fuzz", "c_library", "c_test")
 
 c_library(
     name = "evhost",
@@ -92,6 +92,19 @@ c_test(name = "evhost_removed_test", srcs = ["tests/evhost_removed_test.c"], dep
 c_test(name = "evhost_crash_die_test", srcs = ["tests/evhost_crash_die_test.c"], deps = _DEPS)
 
 c_test(name = "evhost_reserve_test", srcs = ["tests/evhost_reserve_test.c"], deps = _DEPS)
+
+c_embed(name = "wide_before_raw", src = "tests/data/wide_before.raw", symbol = "wide_before_raw", max_bytes = 65536)
+
+c_test(
+    name = "evhost_replay_test",
+    srcs = ["tests/evhost_replay_test.c"],
+    deps = _DEPS + [
+        ":wide_before_raw",
+        "//lib/rt/evreplay:evreplay",
+    ],
+)
+
+c_test(name = "evhost_crash_wide_test", srcs = ["tests/evhost_crash_wide_test.c"], deps = _DEPS)
 
 c_test(name = "evhost_crash_point_test", srcs = ["tests/evhost_crash_point_test.c"], deps = _DEPS)
 
