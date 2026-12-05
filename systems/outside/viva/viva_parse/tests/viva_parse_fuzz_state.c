@@ -223,16 +223,19 @@ static void check_refusal(uint32_t outputs) {
     fuzz_require(memcmp(bytes, &again, sizeof again) == 0);
 }
 
+static void check_slice(uint32_t outputs) {
+    const viva_parse_slice *slice = (const viva_parse_slice *)(const void *)final_bytes;
+    if (outputs == 0) return;
+    fuzz_require(state.walking != 0);
+    fuzz_require(slice->go_seq == state.next.go_seq && ends_the_step(outputs));
+    if (state.slices >= VIVA_PARSE_SLICES_MAX - 1) fuzz_require(output_kind(outputs - 1u) == VIVA_OUTCALL_RESULT);
+}
+
 static void check_outputs(uint32_t final) {
     uint32_t outputs = evtest_output_count(&bench_kit()->bench);
-    const viva_parse_slice *slice = (const viva_parse_slice *)(const void *)final_bytes;
     if (final == 0) check_answer(outputs);
     if (final == 1) fuzz_require(outputs == (state.walking != 0 ? 1u : 0u));
-    if (final == 2) fuzz_require(outputs == 0 || state.walking != 0);
-    if (final == 2 && outputs > 0) fuzz_require(slice->go_seq == state.next.go_seq && ends_the_step(outputs));
-    if (final == 2 && outputs > 0 && state.slices >= VIVA_PARSE_SLICES_MAX - 1) {
-        fuzz_require(output_kind(outputs - 1u) == VIVA_OUTCALL_RESULT);
-    }
+    if (final == 2) check_slice(outputs);
     if (final == 3) check_refusal(outputs);
 }
 
