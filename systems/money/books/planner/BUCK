@@ -113,6 +113,7 @@ c_library(
     srcs = [
         "tests/planner_fuzz_apply.c",
         "tests/planner_fuzz_model.c",
+        "tests/planner_fuzz_sound.c",
         "tests/planner_fuzz_stored.c",
     ],
     headers = ["tests/planner_fuzz.h"],

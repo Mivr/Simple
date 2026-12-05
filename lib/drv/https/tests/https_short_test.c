@@ -64,11 +64,11 @@ static void t_an_answer_from_a_host_without_secrets_is_not_searched(ctest_t *tes
     fx_call call;
     CHECK(test, fx_start());
     call = fx_get("gamma.example", 4);
-    CHECK(test, served_with(&call, "{\"echo\":\"alpha-token-0123456789-wxyz\"}", HTTPS_ANSWERED));
+    CHECK(test, served_with(&call, "{\"echo\":\"alpha-token-with-some-words\"}", HTTPS_ANSWERED));
     CHECK_EQ_U64(test, fx_wire.index_keys, 0);
     CHECK_EQ_U64(test, fx_wire.index_state, CRED_INDEX_SEALED);
     call = fx_get("alpha.example", 5);
-    CHECK(test, served_with(&call, "{\"echo\":\"alpha-token-0123456789-wxyz\"}", HTTPS_BAD_ANSWER));
+    CHECK(test, served_with(&call, "{\"echo\":\"alpha-token-with-some-words\"}", HTTPS_BAD_ANSWER));
     CHECK(test, fx_wire.index_keys > 0);
 }
 
