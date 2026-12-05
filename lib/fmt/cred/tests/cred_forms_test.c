@@ -1,12 +1,8 @@
 #include <stdbool.h>
-#include <stddef.h>
-#include <stdint.h>
-#include <stdio.h>
 #include <string.h>
 
 #include "ctest/ctest.h"
 #include "lib/fmt/cred/cred.h"
-#include "lib/fmt/hmac/hmac.h"
 #include "lib/fmt/cred/tests/credfx.h"
 
 enum { TEMPLATE_ROOM = 2048, TAKEN_ROOM = CRED_VALUE_MAX + 1, BODY_ROOM = 5000, BEARER_BYTES = 7 };
@@ -18,8 +14,6 @@ static const char invented_key[] = "a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f6
 static const char icash_login_body[] = "api_key=api-key%20fake%2F1&nonce=1764000123&signature="
                                        "4DB3025300299760C4A3DB7D565A29A1E6F0C82A7AE577659D1E68454F785457"
                                        "&WareHouseID=wh%2042&UserID=user%2B7";
-
-static const char base64url[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
 
 static char g_template_room[TEMPLATE_ROOM];
 static core_buf_t g_template;
@@ -281,44 +275,24 @@ static cred_rc fill_manage(const char *key, const char *uuid) {
     return credfx_fill(&g_filled, core_buf_str(&g_template), &store);
 }
 
-static void put_token_group(const uint8_t *raw, char *out) {
-    uint32_t bits = (uint32_t)raw[0] << 16 | (uint32_t)raw[1] << 8 | raw[2];
-    for (size_t letter = 0; letter < 4; letter++) out[letter] = base64url[bits >> (18 - 6 * letter) & 63];
-}
-
-static const char *manage_token_quoted(const char *key_hex, const char *uuid) {
-    static char text[27];
-    uint8_t key[32];
-    uint8_t mac[32];
-    if (!hmac_hex_decode(key_hex, strlen(key_hex), key)) return "";
-    if (!hmac_sha256(key, sizeof key, (const uint8_t *)uuid, strlen(uuid), mac)) return "";
-    for (size_t group = 0; group < 6; group++) put_token_group(mac + group * 3, text + 1 + group * 4);
-    text[0] = '"';
-    text[25] = '"';
-    text[26] = '\0';
-    return text;
-}
-
 static void t_d1_manage_token_equals_d1wire(ctest_t *test) {
     CHECK(test, fill_manage(vector_key, vector_uuid) == CRED_OK);
     CHECK(test, written_whole());
-    CHECK(test, credfx_output_is(&g_filled, manage_token_quoted(vector_key, vector_uuid)));
+    CHECK(test, credfx_output_is(&g_filled, "\"DtMWltMUzRDvkL4Eyy2s7RA7\""));
     CHECK(test, fill_manage(invented_key, manage_uuid) == CRED_OK);
-    CHECK(test, credfx_output_is(&g_filled, manage_token_quoted(invented_key, manage_uuid)));
+    CHECK(test, credfx_output_is(&g_filled, "\"yvtiU1fh53LHMSp0F2FtnWfo\""));
 }
 
 static void t_d1_manage_token_sits_in_a_body_run(ctest_t *test) {
     credfx_secret secrets[] = {{"D1_MANAGE_KEY", vector_key, "db.example", false}};
     credfx_store store = {secrets, 1, "db.example"};
-    char want[64];
     start_writer();
     cred_put_literal(&g_writer, view("{\"params\":[\"x\","));
     write_manage_token(vector_uuid);
     cred_put_literal(&g_writer, view(",\"en\"]}"));
     CHECK(test, written_whole());
     CHECK(test, credfx_fill(&g_filled, core_buf_str(&g_template), &store) == CRED_OK);
-    snprintf(want, sizeof want, "{\"params\":[\"x\",%s,\"en\"]}", manage_token_quoted(vector_key, vector_uuid));
-    CHECK(test, credfx_output_is(&g_filled, want));
+    CHECK(test, credfx_output_is(&g_filled, "{\"params\":[\"x\",\"DtMWltMUzRDvkL4Eyy2s7RA7\",\"en\"]}"));
 }
 
 static void t_d1_manage_key_that_is_not_hex_is_malformed(ctest_t *test) {

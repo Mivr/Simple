@@ -19,6 +19,7 @@ enum {
 
 static const int64_t ms_2026_12_05_19h = 1796497200000;
 static const int64_t ms_last_of_2199 = 7258118399999;
+static const char contract_token[] = "DtMWltMUzRDvkL4Eyy2s7RA7";
 
 static bool email_is(const char *email, const char *want) {
     char out[EMAIL_ROOM];
@@ -64,8 +65,8 @@ static bool booking_sent(bench_sent *sent) {
 static void t_manage_token_matches_the_contract_vector(ctest_t *test) {
     bench_sent sent;
     CHECK(test, booking_sent(&sent));
-    CHECK(test, fx_param_is(sent.body, 9, fx_contract_token()));
-    CHECK_EQ_U64(test, strlen(fx_contract_token()), D1_REQUEST_TOKEN_TEXT_BYTES);
+    CHECK(test, fx_param_is(sent.body, 9, contract_token));
+    CHECK_EQ_U64(test, strlen(contract_token), D1_REQUEST_TOKEN_TEXT_BYTES);
 }
 
 static cred_rc body_with_key(const bench_sent *sent, const char *key) {

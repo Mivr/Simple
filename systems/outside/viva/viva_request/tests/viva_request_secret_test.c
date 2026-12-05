@@ -1,18 +1,11 @@
-#include <stdbool.h>
-#include <stddef.h>
-#include <stdint.h>
-#include <stdio.h>
 #include <string.h>
 
 #include "ctest/ctest.h"
 #include "systems/outside/viva/viva_request/tests/viva_request_bench.h"
 
-enum { FORM_ROOM = 96 };
-
-static const char alphabet[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-static char merchant_form[FORM_ROOM];
-static char account_form[FORM_ROOM];
-static const char other_token[] = "another-fake-token-goes-here";
+static const char merchant_form[] = "ZXhhbXBsZS1tZXJjaGFudDpleGFtcGxlLWtleQ";
+static const char account_form[] = "YWNjdC1jbGllbnQ6YWNjdC1zM2NyZXQ";
+static const char other_token[] = "another-fake-token-0002";
 
 static bool output_bytes(const unsigned char **payload, uint32_t *length) {
     ev_head head;
@@ -21,30 +14,9 @@ static bool output_bytes(const unsigned char **payload, uint32_t *length) {
     return head.kind == VIVA_OUTCALL_REQUEST;
 }
 
-static size_t put_chunk(const unsigned char *bytes, size_t count, char *out) {
-    uint32_t bits = 0;
-    size_t letters = count + 1;
-    for (size_t index = 0; index < 3; index++) bits = bits << 8 | (index < count ? bytes[index] : 0u);
-    for (size_t letter = 0; letter < letters; letter++) out[letter] = alphabet[bits >> (18 - 6 * letter) & 63];
-    return letters;
-}
-
-static void basic_form(const char *user, const char *password, char out[FORM_ROOM]) {
-    char joined[FORM_ROOM];
-    size_t length = (size_t)snprintf(joined, sizeof joined, "%s:%s", user, password);
-    size_t place = 0;
-    for (size_t start = 0; start < length; start += 3) {
-        size_t left = length - start;
-        place += put_chunk((const unsigned char *)joined + start, left < 3 ? left : 3, out + place);
-    }
-    out[place] = '\0';
-}
-
 static bool holds_no_secret(const unsigned char *payload, uint32_t length) {
     const char *const secrets[] = {fx_merchant, fx_api_key, fx_client, fx_client_secret, fx_token, merchant_form,
                                    account_form};
-    basic_form(fx_merchant, fx_api_key, merchant_form);
-    basic_form(fx_client, fx_client_secret, account_form);
     for (size_t index = 0; index < sizeof secrets / sizeof secrets[0]; index++) {
         if (bench_holds(payload, length, secrets[index])) return false;
     }
@@ -73,7 +45,7 @@ static bool bearer_fills_from_the_driver(core_str_t template_bytes) {
     core_str_t filled;
     secrets.value[4] = other_token;
     if (bench_fill(template_bytes, CRED_AUTHORIZATION_MAX, &secrets, &filled) != CRED_OK) return false;
-    if (!bench_is(filled, "Bearer another-fake-token-goes-here")) return false;
+    if (!bench_is(filled, "Bearer another-fake-token-0002")) return false;
     secrets.taken[4] = false;
     return bench_fill(template_bytes, CRED_AUTHORIZATION_MAX, &secrets, &filled) == CRED_NO_SECRET;
 }
@@ -104,7 +76,7 @@ static void t_the_token_call_holds_no_token_either(ctest_t *test) {
 }
 
 static void t_the_token_capture_puts_the_lifetime_where_viva_parse_reads_it(ctest_t *test) {
-    static const char answer[] = "{\"access_token\":\"fake-token-not-real-one\",\"expires_in\":3600,\"token_type\":\"Bearer\"}";
+    static const char answer[] = "{\"access_token\":\"fake-token-not-real-01\",\"expires_in\":3600,\"token_type\":\"Bearer\"}";
     static bench_sent sent;
     static cred_captured captured;
     viva_arg arg = bench_window(BENCH_WINTER_NOW, BENCH_WINTER_FROM, 0);
@@ -114,14 +86,14 @@ static void t_the_token_capture_puts_the_lifetime_where_viva_parse_reads_it(ctes
     CHECK(test, cred_capture(sent.parts.capture, core_str_from_cstr(answer), &captured) == CRED_OK);
     CHECK_EQ_U64(test, captured.count, 1);
     CHECK(test, bench_is(captured.names[0], "access_token"));
-    CHECK(test, bench_is(captured.values[0], "fake-token-not-real-one"));
+    CHECK(test, bench_is(captured.values[0], "fake-token-not-real-01"));
     CHECK_EQ_U64(test, captured.plain_count, VIVA_PARSE_PLAIN_EXPIRES_IN + 1);
     CHECK_EQ_U64(test, captured.plain_state[VIVA_PARSE_PLAIN_EXPIRES_IN], CRED_PLAIN_GIVEN);
     CHECK_EQ_U64(test, captured.plain_number[VIVA_PARSE_PLAIN_EXPIRES_IN], 3600);
 }
 
 static void t_a_lifetime_above_a_day_is_not_given(ctest_t *test) {
-    static const char answer[] = "{\"access_token\":\"fake-token-not-real-one\",\"expires_in\":86401}";
+    static const char answer[] = "{\"access_token\":\"fake-token-not-real-01\",\"expires_in\":86401}";
     static bench_sent sent;
     static cred_captured captured;
     viva_arg arg = bench_window(BENCH_WINTER_NOW, BENCH_WINTER_FROM, 0);
