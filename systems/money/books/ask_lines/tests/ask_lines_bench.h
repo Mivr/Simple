@@ -55,7 +55,7 @@ money_invoices_slice *bench_invoices(void);
 bankbook_book *bench_book_aside(void);
 money_invoices_slice *bench_invoices_aside(void);
 uint8_t bench_account(const bench_account_seed *seed);
-uint16_t bench_statement(uint8_t account, const char *from, const char *to);
+uint16_t bench_statement(uint8_t account, const char *from, const char *until);
 void bench_files(uint32_t count);
 int32_t bench_day(const char *text);
 

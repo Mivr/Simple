@@ -46,14 +46,14 @@ static void model_range_pair(model_run *run, bool has_from, bool has_to) {
 static void model_range_days(model_run *run) {
     const model_pick *const *top = run->call->top;
     bool has_from = model_given(top[RANGE_FROM]), has_to = model_given(top[RANGE_TO]);
-    int32_t from = model_day(top[RANGE_FROM]->text), to = model_day(top[RANGE_TO]->text);
+    int32_t from = model_day(top[RANGE_FROM]->text), until = model_day(top[RANGE_TO]->text);
     if (model_given(top[RANGE_MONTH]) && (has_from || has_to)) {
         model_fail(run, "month: give either month or from_date and to_date.");
     }
     model_range_pair(run, has_from, has_to);
     if (!has_from || !has_to) return;
-    if (to < from) model_fail(run, "to_date: must not be before from_date.");
-    if (to - from >= MODEL_RANGE_DAYS) model_fail(run, "to_date: give at most 62 days from from_date.");
+    if (until < from) model_fail(run, "to_date: must not be before from_date.");
+    if (until - from >= MODEL_RANGE_DAYS) model_fail(run, "to_date: give at most 62 days from from_date.");
 }
 
 static void model_range_window(const model_pick *const *top, books_answered *answered) {
@@ -197,13 +197,13 @@ static void model_range_ready(model_run *run) {
     static const char *const needed[] = {"from_date: required.", "to_date: required.", "opening: required.",
                                          "closing: required.", "line_count: required."};
     const model_pick *const *top = run->call->top;
-    int32_t from = model_day(top[PUT_FROM]->text), to = model_day(top[PUT_TO]->text);
+    int32_t from = model_day(top[PUT_FROM]->text), until = model_day(top[PUT_TO]->text);
     for (uint8_t slot = PUT_FROM; slot <= PUT_COUNT; slot++) {
         if (!model_has(run, slot)) model_fail(run, needed[slot - PUT_FROM]);
     }
     if (run->failed) return;
-    if (to < from) model_fail(run, "to_date: must not be before from_date.");
-    if (to - from >= MODEL_STATEMENT_DAYS) model_fail(run, "to_date: give at most 400 days from from_date.");
+    if (until < from) model_fail(run, "to_date: must not be before from_date.");
+    if (until - from >= MODEL_STATEMENT_DAYS) model_fail(run, "to_date: give at most 400 days from from_date.");
     if (model_entered(run) == BOOKS_STATEMENT_FILE && !model_has(run, PUT_MD5)) {
         model_fail(run, "md5: required with entered file.");
     }

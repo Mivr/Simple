@@ -117,8 +117,8 @@ static void t_accounts_read_this_month_or_the_month_given(ctest_t *test) {
     CHECK(test, bench_answered(ACCOUNTS_TOOL, "{\"month\":\"2026-02\"}", &answered, NULL));
 }
 
-static books_answered lines_read(const char *from, const char *to) {
-    books_answered answered = {.outcome = BOOKS_OUTCOME_READ, .from_day = bench_day(from), .to_day = bench_day(to),
+static books_answered lines_read(const char *from, const char *until) {
+    books_answered answered = {.outcome = BOOKS_OUTCOME_READ, .from_day = bench_day(from), .to_day = bench_day(until),
                                .source = BOOKS_FROM_BANK, .status = BOOKS_STATUS_UNMATCHED};
     return answered;
 }

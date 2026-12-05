@@ -109,7 +109,7 @@ uint8_t bench_account(const bench_account_seed *seed) {
     return held->account;
 }
 
-uint16_t bench_statement(uint8_t account, const char *from, const char *to) {
+uint16_t bench_statement(uint8_t account, const char *from, const char *until) {
     bankbook_book *book = bench_book();
     books_bankbook_statement_set *held = NULL;
     if (book->n_statements >= BOOKS_STATEMENTS_MAX) return 0;
@@ -119,7 +119,7 @@ uint16_t bench_statement(uint8_t account, const char *from, const char *to) {
     held->account = account;
     held->source = BOOKS_STATEMENT_TYPED;
     held->from_day = bench_day(from);
-    held->to_day = bench_day(to);
+    held->to_day = bench_day(until);
     book->n_statements++;
     return held->statement;
 }

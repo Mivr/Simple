@@ -82,12 +82,12 @@ static void t_the_same_values_again_change_nothing(ctest_t *test) {
                                     &request));
 }
 
-static books_submit_statement statement_request(uint8_t account, const char *from, const char *to) {
+static books_submit_statement statement_request(uint8_t account, const char *from, const char *until) {
     books_submit_statement request;
     memset(&request, 0, sizeof request);
     request.account = account;
     request.from_day = bench_day(from);
-    request.to_day = bench_day(to);
+    request.to_day = bench_day(until);
     return request;
 }
 
