@@ -2757,3 +2757,20 @@ What Simple fixes, and where:
   A wake of an unknown kind or wrong length makes `take` answer false, which stops the server as a wiring defect.
   A binding is `{system, tick_kind, wake_kind}`, the wake in the tick's scope. `drvclock_holding` added (5.2's cover).
 - Whole tree at this merge (c76fb60d): 2,503 result files and 20,586 tests per mode, all pass.
+
+## Notes from T646e
+
+- T646e (83e452ce): `systems/money/invoices/view_files`, the replies of `invoices.answered_files` (tools 0 to 2:
+  `submit_file`, `list_files`, `submit_reading`); `view_list` keeps 3 to 8. Reads `money.invoices`,
+  `money.ledger_shared`, `money.bank`, `money.venue`; no state, no scratch. An answer of its kind for another tool
+  gets the family's "not available" text (every call gets a reply), as `view_list` does; a test hands every tool and
+  outcome to the view that owns its kind and gets exactly one reply.
+- **The first helper library (BU1):** `systems/money/invoices/invoices_lines` (627 code lines: line, checks, pay,
+  text, names; writes through a `rows` builder) replaces two identical copies; `view_list` 1,951 → 1,322 lines with
+  its tests unchanged. `tools/evborders.py`: kind `helper` (has `<name>.h`, no `src/<name>_glue.c`, no `ev_module` in
+  its sources, comments and strings stripped); findings `helper-used-outside`, `helper-depends-on-module`; mutable
+  state in a helper is left to review (no cheap check).
+- Texts travel whole: the old "not recorded completely" line follows the answer's `TEXT_INCOMPLETE` flag; the
+  nearly-full warning after a known file follows `TOPPED_UP`. Mutation: library 6, `view_files` 16, `view_list` 10,
+  all killed by directed tests; the fuzz misses one in each view (covered by a directed test).
+- Whole tree at this merge (44022a97): 2,512 result files and 20,668 tests per mode, all pass.
