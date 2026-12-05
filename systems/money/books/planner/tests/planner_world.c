@@ -67,6 +67,7 @@ void scene_reset(void) {
     memset(&bank_state, 0, sizeof bank_state);
     direct_time(SCENE_TIME_US);
     direct_drop_reads(false);
+    direct_person(SCENE_PERSON);
 }
 
 bool scene_open(void) {

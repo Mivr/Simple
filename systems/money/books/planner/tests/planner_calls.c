@@ -6,11 +6,17 @@ enum { CALLS_BYTES = 1024 };
 
 static _Alignas(8) unsigned char request[CALLS_BYTES];
 
+static uint32_t calls_person = SCENE_PERSON;
+
+void direct_person(uint32_t person) {
+    calls_person = person;
+}
+
 call_request direct_call(void) {
     call_request call;
     memset(&call, 0, sizeof call);
     call.ticket.conn = 41;
-    call.ticket.person = SCENE_PERSON;
+    call.ticket.person = calls_person;
     call.ticket.tool = SCENE_TOOL;
     call.ticket.caller = CALL_CALLER_PERSON;
     call.starts = 3;

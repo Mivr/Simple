@@ -89,3 +89,15 @@ c_test(
     srcs = ["tests/planner_apply_test.c"],
     deps = [":world"],
 )
+
+c_test(
+    name = "planner_stored_test",
+    srcs = ["tests/planner_stored_test.c"],
+    deps = [":world"],
+)
+
+c_test(
+    name = "planner_words_test",
+    srcs = ["tests/planner_words_test.c"],
+    deps = [":world"],
+)
