@@ -51,9 +51,9 @@ void ask_match_unmatch(const ask_match_run *run) {
                      (uint32_t)why.len);
 }
 
-static void ask_match_id(const ask_match_run *run, const args_field *field, uint32_t *id) {
+static void ask_match_id(const ask_match_run *run, const args_field *field, uint32_t *target) {
     uint64_t number = 0;
-    if (args_u64(run->reader, field, &number) == ARGS_GIVEN) *id = (uint32_t)number;
+    if (args_u64(run->reader, field, &number) == ARGS_GIVEN) *target = (uint32_t)number;
 }
 
 static void ask_match_void_reason(const ask_match_run *run, uint8_t *reason) {

@@ -69,3 +69,19 @@ c_test(
     srcs = ["tests/ask_match_stored_test.c"],
     deps = [":bench"],
 )
+
+c_library(
+    name = "model",
+    srcs = ["tests/ask_match_model.c", "tests/ask_match_model_match.c"],
+    headers = ["tests/ask_match_model.h"],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//systems/money/books/catalog:catalog",
+    ],
+)
+
+c_fuzz(
+    name = "ask_match_fuzz",
+    srcs = ["tests/ask_match_fuzz.c"],
+    deps = [":bench", ":model", "//lib/rt/evcat:evcat"],
+)

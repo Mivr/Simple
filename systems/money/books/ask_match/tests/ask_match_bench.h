@@ -68,7 +68,14 @@ evtest_rc ask_bench_send(const call_request *call, const void *tail, uint32_t ta
 evtest_rc ask_bench_ask(uint16_t tool, const char *arguments);
 uint32_t ask_bench_outputs(void);
 bool ask_bench_output(uint32_t index, uint16_t *kind, const unsigned char **payload, uint32_t *bytes);
-bool ask_bench_only(uint16_t kind, const void *fixed, uint32_t fixed_bytes, const void *tail, uint32_t tail_bytes);
+typedef struct {
+    const void *fixed;
+    const void *tail;
+    uint32_t fixed_bytes;
+    uint32_t tail_bytes;
+} ask_bench_record;
+
+bool ask_bench_only(uint16_t kind, const ask_bench_record *record);
 
 bool ask_bench_refused(uint16_t tool, const char *arguments, const char *text);
 bool ask_bench_broken(uint16_t tool, const char *arguments, const char *text);

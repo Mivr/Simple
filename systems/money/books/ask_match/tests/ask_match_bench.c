@@ -201,11 +201,11 @@ bool ask_bench_output(uint32_t index, uint16_t *kind, const unsigned char **payl
     return true;
 }
 
-bool ask_bench_only(uint16_t kind, const void *fixed, uint32_t fixed_bytes, const void *tail, uint32_t tail_bytes) {
-    evtest_expect want = {.kind = kind, .len = fixed_bytes + tail_bytes, .payload = expected};
-    if (fixed_bytes + tail_bytes > sizeof expected) return false;
+bool ask_bench_only(uint16_t kind, const ask_bench_record *record) {
+    evtest_expect want = {.kind = kind, .len = record->fixed_bytes + record->tail_bytes, .payload = expected};
+    if (record->fixed_bytes + record->tail_bytes > sizeof expected) return false;
     memset(expected, 0, sizeof expected);
-    memcpy(expected, fixed, fixed_bytes);
-    if (tail_bytes > 0u) memcpy(expected + fixed_bytes, tail, tail_bytes);
+    memcpy(expected, record->fixed, record->fixed_bytes);
+    if (record->tail_bytes > 0u) memcpy(expected + record->fixed_bytes, record->tail, record->tail_bytes);
     return evtest_only_output(&kit.bench, &want);
 }

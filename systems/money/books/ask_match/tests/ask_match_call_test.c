@@ -47,7 +47,7 @@ static bool closed_with(uint16_t tool, const ask_bench_scene *scene, const char 
     return ask_bench_closed_directly(&captured, &call, BOOKS_OUTCOME_BROKEN, text);
 }
 
-static void t_an_envelope_out_of_range_is_dropped(ctest_t *test) {
+static void t_a_ticket_out_of_range_is_dropped(ctest_t *test) {
     call_request call = ask_bench_call(ASK_MATCH_VOID, sizeof void_args - 1u);
     CHECK(test, world());
     CHECK(test, !dropped(call) && captured.reserved_kind == BOOKS_VOID);
@@ -61,7 +61,11 @@ static void t_an_envelope_out_of_range_is_dropped(ctest_t *test) {
     CHECK(test, dropped(call));
     call.ticket.caller = CALL_CALLER_LOGGED + 1u;
     CHECK(test, dropped(call));
-    call.ticket.caller = CALL_CALLER_PERSON;
+}
+
+static void t_an_address_or_size_out_of_range_is_dropped(ctest_t *test) {
+    call_request call = ask_bench_call(ASK_MATCH_VOID, sizeof void_args - 1u);
+    CHECK(test, world());
     call.address.system = 0;
     CHECK(test, dropped(call));
     call.address.system = CALL_SYSTEM_MAX + 1u;
@@ -160,7 +164,8 @@ static void t_an_unknown_time_reads_the_first_month(ctest_t *test) {
     CHECK(test, suggests_from(ASK_BENCH_TIME_US, ASK_BENCH_NOVEMBER));
 }
 
-CTEST_SUITE("ask_match_call", {"an_envelope_out_of_range_is_dropped", t_an_envelope_out_of_range_is_dropped},
+CTEST_SUITE("ask_match_call", {"a_ticket_out_of_range_is_dropped", t_a_ticket_out_of_range_is_dropped},
+            {"an_address_or_size_out_of_range_is_dropped", t_an_address_or_size_out_of_range_is_dropped},
             {"tools_of_the_other_groups_are_left_alone", t_tools_of_the_other_groups_are_left_alone},
             {"arguments_that_are_not_an_object_are_broken", t_arguments_that_are_not_an_object_are_broken},
             {"a_tail_unlike_the_arguments_is_broken", t_a_tail_unlike_the_arguments_is_broken},

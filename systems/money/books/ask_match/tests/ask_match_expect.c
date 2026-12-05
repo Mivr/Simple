@@ -14,7 +14,9 @@ static bool closing_is(uint16_t tool, const char *arguments, uint8_t outcome, co
     answered.outcome = outcome;
     answered.text_bytes = (uint16_t)length_of(text);
     if (ask_bench_ask(tool, arguments) != EVTEST_OK) return false;
-    return ask_bench_only(BOOKS_ANSWERED_MATCH, &answered, sizeof answered, text, length_of(text));
+    ask_bench_record record = {.fixed = &answered, .fixed_bytes = sizeof answered, .tail = text,
+                                 .tail_bytes = length_of(text)};
+    return ask_bench_only(BOOKS_ANSWERED_MATCH, &record);
 }
 
 bool ask_bench_refused(uint16_t tool, const char *arguments, const char *text) {
@@ -29,7 +31,8 @@ bool ask_bench_sends_suggest(const char *arguments, const books_suggest *request
     books_suggest fixed = *request;
     fixed.call = ask_bench_call(ASK_MATCH_SUGGEST, length_of(arguments));
     if (ask_bench_ask(ASK_MATCH_SUGGEST, arguments) != EVTEST_OK) return false;
-    return ask_bench_only(BOOKS_SUGGEST, &fixed, sizeof fixed, NULL, 0);
+    ask_bench_record record = {.fixed = &fixed, .fixed_bytes = sizeof fixed};
+    return ask_bench_only(BOOKS_SUGGEST, &record);
 }
 
 bool ask_bench_sends_apply(const char *arguments, int32_t month_day, uint8_t account) {
@@ -39,7 +42,8 @@ bool ask_bench_sends_apply(const char *arguments, int32_t month_day, uint8_t acc
     fixed.month_day = month_day;
     fixed.account = account;
     if (ask_bench_ask(ASK_MATCH_APPLY, arguments) != EVTEST_OK) return false;
-    return ask_bench_only(BOOKS_APPLY_SUGGESTIONS, &fixed, sizeof fixed, NULL, 0);
+    ask_bench_record record = {.fixed = &fixed, .fixed_bytes = sizeof fixed};
+    return ask_bench_only(BOOKS_APPLY_SUGGESTIONS, &record);
 }
 
 bool ask_bench_sends_match(const char *arguments, const books_match *request, const books_match_member *members,
@@ -48,7 +52,9 @@ bool ask_bench_sends_match(const char *arguments, const books_match *request, co
     fixed.call = ask_bench_call(ASK_MATCH_MATCH, length_of(arguments));
     fixed.member_count = count;
     if (ask_bench_ask(ASK_MATCH_MATCH, arguments) != EVTEST_OK) return false;
-    return ask_bench_only(BOOKS_MATCH, &fixed, sizeof fixed, members, count * (uint32_t)sizeof *members);
+    ask_bench_record record = {.fixed = &fixed, .fixed_bytes = sizeof fixed, .tail = members,
+                                 .tail_bytes = count * (uint32_t)sizeof *members};
+    return ask_bench_only(BOOKS_MATCH, &record);
 }
 
 bool ask_bench_sends_unmatch(const char *arguments, uint32_t match, const char *why) {
@@ -58,7 +64,8 @@ bool ask_bench_sends_unmatch(const char *arguments, uint32_t match, const char *
     fixed.match = match;
     fixed.why_len = (uint16_t)length_of(why);
     if (ask_bench_ask(ASK_MATCH_UNMATCH, arguments) != EVTEST_OK) return false;
-    return ask_bench_only(BOOKS_UNMATCH, &fixed, sizeof fixed, why, length_of(why));
+    ask_bench_record record = {.fixed = &fixed, .fixed_bytes = sizeof fixed, .tail = why, .tail_bytes = length_of(why)};
+    return ask_bench_only(BOOKS_UNMATCH, &record);
 }
 
 bool ask_bench_sends_void(const char *arguments, uint32_t target, uint8_t what, uint8_t reason) {
@@ -69,7 +76,8 @@ bool ask_bench_sends_void(const char *arguments, uint32_t target, uint8_t what, 
     fixed.what = what;
     fixed.reason = reason;
     if (ask_bench_ask(ASK_MATCH_VOID, arguments) != EVTEST_OK) return false;
-    return ask_bench_only(BOOKS_VOID, &fixed, sizeof fixed, NULL, 0);
+    ask_bench_record record = {.fixed = &fixed, .fixed_bytes = sizeof fixed};
+    return ask_bench_only(BOOKS_VOID, &record);
 }
 
 books_match ask_bench_match_of(uint8_t reason, uint8_t count) {
