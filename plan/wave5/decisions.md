@@ -2405,3 +2405,30 @@ The lead's reading:
   T676b's README or remove it there).
 - Not verified: real Viva endpoints; the production wiring of the `viva.config` read (T676b).
 - Whole tree at this merge: 2,406 result files and 19,952 tests per mode, all pass.
+
+## Notes from P714 (performance lane, ruling BN3)
+
+- P714 (11d50150): a step reserves, checks and limits itself by the bound of its own start kind plus the refusal
+  record, not by its system's `step_bytes`. One function, `evstep_reservation(plan, system, kind, routed)`
+  (`evstep.h`), is used by the engine's room check, input check and reserve limit and by the host's group check
+  (`the_host_and_the_engine_reserve_the_same_bytes`). A plan not built strict, or a kind without a bound, keeps
+  `step_bytes`. runtime.md 3.8 and 9.1 are edited by the lead in the same push.
+- **Measured** (the bench of `tools/bench/perf`, figures at the end of `lib/rt/evhost/README.md`; machine load 10
+  to 144, so times are rough, counts are exact): syncs at start 58 to 42; one second of ticks 10 to 2; a call alone
+  (`people.update`, `reservations.book`) 10.5 to 8; four calls together about 7 to 3.5 each; four together on a
+  real file 96.5 to 181.5 calls a second.
+- A file written before the change replays after it and the reverse (a test of both); the crash points of fuller
+  groups are covered. The demo's pinned write points fall 40 to 28 (its 8 crash targets cover 3 points each; their
+  test names changed). Two `evstep_args` tests and one `evhost_order` test moved to the new limits.
+- `perf_drive`'s wider-group test now checks EQUAL syncs: "fewer" held only because Venue's `step_bytes` (4 MiB)
+  equalled the club's group, so no step could join a Venue step. Groups now close at the 8-step limit
+  (`group_steps`), never for lack of bytes; Venue's largest reservation is 2,330,016 bytes. **For P703 onward:**
+  the next limit on grouping is `group_steps` 8 (five tick steps and three calls fill a group, and the fourth
+  call's `http.received` waits for the next one), not bytes.
+- Not done: `perf.py`'s `bytes` step leaves out the list and get samples (`parity_new sim` stops on them, before
+  and after alike): a defect of the bench, for P705. The area scans are unchanged and wait for P708.
+- Eight engine and host mutants and three of the shared function each fail a directed test; both fuzz targets pass
+  on the final code (evstep 188 s, evhost 227 s, local).
+- **For the tick design:** recount the idle day and the isolated call of `perf-ticks.md` section 9 with these
+  groups (BN3 said so).
+- Whole tree at this merge: 2,411 result files and 19,974 tests per mode, all pass (five new test targets).
