@@ -2662,3 +2662,17 @@ What Simple fixes, and where:
   test and the repeatable fuzz run (`setarch -R … -seed=1 -runs=200000 -reload=0`).
 - Not verified here: T636a's "raises nothing new in a day of ticks".
 - Whole tree at this merge (e09066d7): 2,475 result files and 20,402 tests per mode, all pass.
+
+## T650d and T676d parked (2026-12-05)
+
+- `task/T650d` (843e7cb9, Front's system only): Front's table with all 15 families and 99 actions (rows from the
+  golden files, one `<family>_rows_equal_golden` each), slots 1 and 2 bound to `call.request_2` and `call.request_3`,
+  `mcpserve_slots_bind_the_present_systems`, `a_bound_slot_without_its_system_does_not_plan`; Front's measured step
+  bound 1,916,000 → 2,047,104 (`step_bytes` 2,097,152 stays). Its own package is green.
+- **Not merged alone:** Front's table is static, so declaring the Money and sync families makes the club application
+  need their tool tables and routes; 86 tests in `apps/club`, `tools/parity` and `tools/bench` fail until the club
+  wires Money and Outside. **Ruling (AJ2, as the T616b batch):** T650d/T676d merge in ONE batch with T650b (Money's
+  system), T650c and T676c (the club's routes, tool tables and pins, every raw file regenerated, BF2). The batch starts
+  when Money's last modules are merged (T645f, T646e, T649b to T649f).
+- The table test `only_families_of_present_subsystems_are_declared` becomes "every declared family is a golden one, in
+  golden order" once all 15 are present.
