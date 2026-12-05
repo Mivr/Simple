@@ -53,3 +53,45 @@ c_test(
     srcs = ["tests/view_requests_example_test.c"],
     deps = [":bench"],
 )
+
+c_test(
+    name = "view_requests_close_test",
+    srcs = ["tests/view_requests_close_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "view_requests_refuse_test",
+    srcs = ["tests/view_requests_refuse_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "view_requests_done_test",
+    srcs = ["tests/view_requests_done_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "view_requests_line_test",
+    srcs = ["tests/view_requests_line_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "view_requests_broken_test",
+    srcs = ["tests/view_requests_broken_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "view_requests_stored_test",
+    srcs = ["tests/view_requests_stored_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "view_requests_reply_test",
+    srcs = ["tests/view_requests_reply_test.c"],
+    deps = [":bench", "//systems/money/bank/bank_ask:bank_ask"],
+)
